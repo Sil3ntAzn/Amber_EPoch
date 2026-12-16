@@ -1,0 +1,196 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(160, 112)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 112)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(48, 36)
+
+[node name="CanopyBasin" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "fernwood_canopy"
+display_name = "Canopy Basin"
+subtitle = "Jurassic Wetlands • Amber Preserve, Trials 4–5 & Conduit Fossil"
+era_theme = "Jurassic"
+biome_palette = "jurassic_canopy"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "FernwoodSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="FernwoodSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 304)
+
+[node name="FromAmberlinkHub" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 512)
+
+[node name="FromStormcrest" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 288)
+
+[node name="SouthToAmberlinkHub" type="Area2D" parent="Warps"]
+position = Vector2(416, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/amberlink_hub.tscn"
+target_spawn_id = "FromCanopyBasin"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToAmberlinkHub"]
+shape = SubResource("Rect_1")
+
+[node name="WestToStormcrestHighlands" type="Area2D" parent="Warps"]
+position = Vector2(16, 288)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/stormcrest_highlands.tscn"
+target_spawn_id = "FromCanopyBasin"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToStormcrestHighlands"]
+shape = SubResource("Rect_2")
+
+[node name="CanopyWetlandsWest" type="Area2D" parent="YSortEntities"]
+position = Vector2(176, 416)
+script = ExtResource("habitat")
+zone_id = "sunlit_canopy"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CanopyWetlandsWest"]
+shape = SubResource("Rect_3")
+
+[node name="CanopyJungleEast" type="Area2D" parent="YSortEntities"]
+position = Vector2(640, 416)
+script = ExtResource("habitat")
+zone_id = "sunlit_canopy"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CanopyJungleEast"]
+shape = SubResource("Rect_4")
+
+[node name="CanopyRiverWest" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 288)
+script = ExtResource("liquid")
+liquid_type = "water"
+zone_size = Vector2(144, 80)
+encounter_habitat_id = "tidepool_coast"
+
+[node name="CanopyLagoonEast" type="Area2D" parent="YSortEntities"]
+position = Vector2(624, 288)
+script = ExtResource("liquid")
+liquid_type = "water"
+zone_size = Vector2(144, 80)
+encounter_habitat_id = "tidepool_coast"
+
+[node name="TheAmberPreserveLobby" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 152)
+script = ExtResource("building")
+building_preset = "custom"
+building_id = "canopy_amber_preserve"
+building_title = "THE AMBER PRESERVE"
+interior_scene_path = "res://overworld/amber_preserve_lobby.tscn"
+hologram_icon = "dna"
+accent_color = Color(0.28, 0.94, 0.56, 1.0)
+
+[node name="Trial04SorenArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "canopy_trial_04_soren"
+building_title = "TRIAL 4: WARDEN SOREN"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_04_soren"
+hologram_icon = "arena"
+accent_color = Color(0.0, 0.9, 1.0, 1.0)
+
+[node name="Trial05YaraArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(640, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "canopy_trial_05_yara"
+building_title = "TRIAL 5: WARDEN YARA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_05_yara"
+hologram_icon = "arena"
+accent_color = Color(0.3, 0.96, 0.54, 1.0)
+
+[node name="CanopyStormWingVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 224)
+script = ExtResource("dig")
+dig_spot_id = "dig_canopy_01"
+fossil_item_id = "storm_wing_fossil"
+is_repeatable_postgame = false
+
+[node name="CanopyAmberHollow" type="Area2D" parent="YSortEntities"]
+position = Vector2(768, 128)
+script = ExtResource("grotto")
+grotto_id = "grotto_jurassic_canopy"
+entrance_style = "fern_arch"
+fallback_overworld_scene = "res://scenes/overworld/canopy_basin.tscn"
+
+[node name="Act2AdminSeraEncounter" type="Area2D" parent="YSortEntities"]
+position = Vector2(320, 272)
+script = ExtResource("syndicate")
+event_flag_to_set = "act2_hub_lockdown_cleared"
+required_trials_count = 3
+launch_boss_battle = true
+boss_id = "admin_sera"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Sera", "text": "The Conduit Fossil's electromagnetic song belongs to Director Vespera!" }, { "speaker": "Admin Sera", "text": "Let's test whether you can escape my Perish Song & Taunt lock!" }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act2AdminSeraEncounter"]
+shape = SubResource("Rect_5")
+
+[node name="ConduitFossilEncounter" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(736, 224)
+script = ExtResource("legendary")
+fossil_id = "conduit_fossil"
+boss_display_name = "Voltrax Prime"
+boss_level = 52
+required_story_flag = "act2_hub_lockdown_cleared"
+completion_flag = "act2_conduit_fossil_freed"
+hazard_preset_id = "storm_conduits"
+enables_phase_shift = false

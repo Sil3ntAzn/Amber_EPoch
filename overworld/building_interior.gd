@@ -91,7 +91,7 @@ const PRESET_DEFAULTS: Dictionary = {
 @export var pixel_font: Font
 
 @export_group("Transitions & Preset Hooks")
-@export_file("*.tscn") var fallback_exit_scene: String = "res://overworld/zones/basalt_haven.tscn"
+@export_file("*.tscn") var fallback_exit_scene: String = "res://scenes/overworld/basalt_haven.tscn"
 @export var fade_duration: float = 0.22
 @export var trial_gate_required_flag: String = "prof_valencia_intro_done"
 @export var trial_gate_required_trials: int = 0

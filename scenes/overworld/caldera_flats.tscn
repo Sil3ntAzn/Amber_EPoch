@@ -1,0 +1,178 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(176, 96)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 96)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(48, 36)
+
+[node name="CalderaFlats" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "caldera_flats"
+display_name = "Caldera Flats & Obsidian Spire"
+subtitle = "Volcanic Route • Trial 2, Admin Korr & Ignition Fossil"
+era_theme = "Triassic"
+biome_palette = "volcanic_caldera"
+habitat_id = "basalt_caldera"
+default_spawn_id = "CalderaFlatsSpawn"
+is_fusion_region = false
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Triassic"
+effect_area_size = Vector2(800, 544)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="CalderaFlatsSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 288)
+
+[node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 288)
+
+[node name="FromAmberlinkHub" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 64)
+
+[node name="WestToSparkcragCity" type="Area2D" parent="Warps"]
+position = Vector2(16, 288)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
+target_spawn_id = "FromCalderaFlats"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToSparkcragCity"]
+shape = SubResource("Rect_1")
+
+[node name="NorthSkybridgeToAmberlink" type="Area2D" parent="Warps"]
+position = Vector2(400, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/amberlink_hub.tscn"
+target_spawn_id = "FromCalderaFlats"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthSkybridgeToAmberlink"]
+shape = SubResource("Rect_2")
+
+[node name="CalderaVolcanicGrassWest" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 416)
+script = ExtResource("habitat")
+zone_id = "basalt_caldera"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CalderaVolcanicGrassWest"]
+shape = SubResource("Rect_3")
+
+[node name="CalderaVolcanicGrassEast" type="Area2D" parent="YSortEntities"]
+position = Vector2(608, 400)
+script = ExtResource("habitat")
+zone_id = "basalt_caldera"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CalderaVolcanicGrassEast"]
+shape = SubResource("Rect_4")
+
+[node name="Trial02MireiObsidianSpire" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(224, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "caldera_trial_02_mirei"
+building_title = "TRIAL 2: WARDEN MIREI"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_02_mirei"
+hologram_icon = "arena"
+accent_color = Color(1.0, 0.44, 0.16, 1.0)
+
+[node name="CalderaPyroAce" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(336, 352)
+script = ExtResource("trainer")
+trainer_id = "trainer_caldera_cole"
+display_name = "Pyro Ace Cole"
+facing_dir = Vector2(0, -1)
+sight_range_px = 68.0
+prize_money = 1100
+party_roster = Array[Dictionary]([{ "species_id": "pyrodon", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
+intro_lines = Array[String](["Shatter the volcanic basalt walls with your Sonic Breaker to reach Admin Korr's relay!"])
+defeated_lines = Array[String](["Heat's rising! Be ready for Korr's Tectonic Substitute tactics."])
+
+[node name="CalderaCrestVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(720, 240)
+script = ExtResource("dig")
+dig_spot_id = "dig_caldera_01"
+fossil_item_id = "basalt_crest_fossil"
+is_repeatable_postgame = false
+
+[node name="CalderaRelayBasaltWall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 192)
+script = ExtResource("basalt")
+obstacle_id = "wall_caldera_relay"
+obstacle_type = "basalt"
+
+[node name="CalderaFossilBasaltWall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(672, 240)
+script = ExtResource("basalt")
+obstacle_id = "wall_caldera_fossil"
+obstacle_type = "basalt"
+
+[node name="Act1AdminKorrBattle" type="Area2D" parent="YSortEntities"]
+position = Vector2(560, 176)
+script = ExtResource("syndicate")
+event_flag_to_set = "act1_korr_relay_cleared"
+required_trials_count = 1
+launch_boss_battle = true
+boss_id = "admin_korr"
+arena_hazard_preset = "tectonic_pulses"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "The Amber Syndicate claims the Ignition Fossil! Face my Tectonic Wall!" }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act1AdminKorrBattle"]
+shape = SubResource("Rect_5")
+
+[node name="IgnitionFossilEncounter" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(672, 128)
+script = ExtResource("legendary")
+fossil_id = "ignition_fossil"
+boss_display_name = "Ignisaur Prime"
+boss_level = 40
+required_story_flag = "act1_korr_relay_cleared"
+completion_flag = "act1_ignition_fossil_resolved"
+hazard_preset_id = "caldera_vents"
+enables_phase_shift = false

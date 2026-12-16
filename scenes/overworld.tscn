@@ -1,5 +1,5 @@
 [gd_scene load_steps=2 format=3]
 
-[ext_resource type="PackedScene" path="res://overworld/zones/basalt_haven.tscn" id="1_basalt_haven"]
+[ext_resource type="PackedScene" path="res://scenes/overworld/basalt_haven.tscn" id="1_basalt_haven"]
 
 [node name="Overworld2D" instance=ExtResource("1_basalt_haven")]

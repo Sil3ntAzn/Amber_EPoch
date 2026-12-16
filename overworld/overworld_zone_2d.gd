@@ -176,6 +176,20 @@ func _ready() -> void:
 	zone_ready.emit(zone_id)
 
 
+func _process(delta: float) -> void:
+	if is_instance_valid(roof_canopy_layer) and is_instance_valid(player):
+		var pt := Vector2i(
+			int(floor(player.global_position.x / float(TILE_SIZE))),
+			int(floor(player.global_position.y / float(TILE_SIZE)))
+		)
+		var under_canopy := (
+			roof_canopy_layer.get_cell_source_id(pt) != -1
+			or roof_canopy_layer.get_cell_source_id(pt + Vector2i(0, -1)) != -1
+		)
+		var target_alpha := 0.40 if under_canopy else 1.0
+		roof_canopy_layer.modulate.a = move_toward(roof_canopy_layer.modulate.a, target_alpha, delta * 4.5)
+
+
 func get_map_pixel_size() -> Vector2:
 	return Vector2(float(map_tiles_w * TILE_SIZE), float(map_tiles_h * TILE_SIZE))
 
@@ -214,10 +228,12 @@ func _ensure_layers() -> void:
 	roof_canopy_layer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	roof_canopy_layer.z_index = 12
 
-	spawns_root = get_node_or_null("Spawns") as Node2D
+	spawns_root = get_node_or_null("SpawnMarkers") as Node2D
+	if spawns_root == null:
+		spawns_root = get_node_or_null("Spawns") as Node2D
 	if spawns_root == null:
 		spawns_root = Node2D.new()
-		spawns_root.name = "Spawns"
+		spawns_root.name = "SpawnMarkers"
 		add_child(spawns_root)
 
 	warps_root = get_node_or_null("Warps") as Node2D

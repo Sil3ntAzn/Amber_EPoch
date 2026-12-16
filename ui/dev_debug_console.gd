@@ -75,7 +75,7 @@ func _build_warp_entries() -> void:
 	for node in GameState.WORLD_MAP_NODES:
 		_warp_entries.append({
 			"label": "[MAP] %s (%s)" % [str(node["display_name"]), str(node["era"])],
-			"scene_path": str(node.get("scene_path", "res://overworld/zones/basalt_haven.tscn")),
+			"scene_path": str(node.get("scene_path", "res://scenes/overworld/basalt_haven.tscn")),
 			"spawn_id": str(node.get("fast_travel_spawn_id", "")),
 			"zone_id": str(node["zone_id"]),
 		})
@@ -201,7 +201,7 @@ func execute_quick_warp(index: int) -> Dictionary:
 	if index < 0 or index >= _warp_entries.size():
 		return {}
 	var target: Dictionary = _warp_entries[index]
-	var scene_path := str(target.get("scene_path", "res://overworld/zones/basalt_haven.tscn"))
+	var scene_path := str(target.get("scene_path", "res://scenes/overworld/basalt_haven.tscn"))
 	var spawn_id := str(target.get("spawn_id", ""))
 	if target.has("zone_id"):
 		GameState.mark_zone_visited(str(target["zone_id"]), true, false)

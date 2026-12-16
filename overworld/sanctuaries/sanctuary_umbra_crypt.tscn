@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
 
-[node name="SanctuaryUmbraCrypt" type="Node2D"]
+[node name="SanctuaryConduitSpire" type="Node2D"]
 texture_filter = 1
 script = ExtResource("sanctuary")
 interior_preset = "custom"
 sanctuary_id = "sanctuary_umbra_crypt"
 legendary_species_id = "mewtwo"
-boss_level = 82
+boss_level = 84
 cave_theme = "astral_rift"
 arena_hazard_preset = "storm_conduits"
-fallback_exit_scene = "res://overworld/zones/umbra_crypt.tscn"
+fallback_exit_scene = "res://scenes/overworld/fusion_conduit_spire.tscn"

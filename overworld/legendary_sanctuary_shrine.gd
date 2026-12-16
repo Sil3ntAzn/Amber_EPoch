@@ -1,0 +1,109 @@
+class_name LegendarySanctuaryShrine
+extends StaticBody2D
+
+## Interactable Overworld Legendary Sanctuary Shrine Monument.
+## Placed across the 6 Fusion Archipelago islands; checks optional key items / field gear
+## (e.g., deep_dive_module, thermal_skimmer), bookmarks exact doorstep return coordinates,
+## and fades cleanly into its dedicated LegendarySanctuaryChamber .tscn boss chamber.
+
+signal shrine_entered(sanctuary_id: String, chamber_scene_path: String)
+signal shrine_blocked(reason: String)
+
+@export var sanctuary_id: String = "sanctuary_glacier_vault"
+@export var shrine_title: String = "LEGENDARY SANCTUARY SHRINE"
+@export_file("*.tscn") var chamber_scene_path: String = "res://overworld/sanctuaries/sanctuary_glacier_vault.tscn"
+@export var required_key_item: String = ""
+@export var required_flag: String = ""
+@export var exit_tile_offset: Vector2 = Vector2(0.0, 22.0)
+@export var accent_color: Color = Color(0.0, 0.90, 1.0)
+@export var secondary_color: Color = Color(1.0, 0.69, 0.13)
+@export var perform_scene_change: bool = true
+@export var fade_duration: float = 0.24
+@export var pixel_font: Font
+
+var _is_entering: bool = false
+var _anim_t: float = 0.0
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not is_in_group("interactables"):
+		add_to_group("interactables")
+	if not is_in_group("legendary_sanctuary_shrines"):
+		add_to_group("legendary_sanctuary_shrines")
+	if get_node_or_null("CollisionShape2D") == null:
+		var col := CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(34.0, 20.0)
+		col.shape = shape
+		add_child(col)
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	queue_redraw()
+
+
+func get_interact_prompt() -> String:
+	return "ENTER %s" % shrine_title.to_upper()
+
+
+func can_enter() -> Dictionary:
+	if not required_flag.strip_edges().is_empty():
+		if not bool(GameState.get_flag(required_flag.strip_edges(), false)):
+			return { "ok": false, "reason": "Requires %s!" % required_flag.replace("_", " ").capitalize() }
+	if not required_key_item.strip_edges().is_empty():
+		var k := required_key_item.strip_edges().to_lower()
+		var has_key := int(GameState.bag.get(k, 0)) > 0 or bool(GameState.get_flag(k + "_unlocked", false))
+		if not has_key:
+			return { "ok": false, "reason": "Requires %s!" % k.replace("_", " ").capitalize() }
+	return { "ok": true, "reason": "" }
+
+
+func interact(player: OverworldPlayer = null) -> Dictionary:
+	if _is_entering:
+		return { "ok": false, "reason": "entering" }
+	var check := can_enter()
+	if not bool(check["ok"]):
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)
+		shrine_blocked.emit(str(check["reason"]))
+		return check
+
+	_is_entering = true
+	if is_instance_valid(player):
+		player.set_movement_locked(true)
+
+	var current_scene_path := ""
+	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
+		current_scene_path = get_tree().current_scene.scene_file_path
+	GameState.set_last_building_exit(
+		current_scene_path,
+		global_position + exit_tile_offset,
+		Vector2.DOWN,
+		sanctuary_id,
+		false
+	)
+
+	if AudioManager != null:
+		AudioManager.play_sfx("door_slide", 0.02, -1.0)
+	shrine_entered.emit(sanctuary_id, chamber_scene_path)
+
+	if perform_scene_change and not chamber_scene_path.is_empty():
+		await GameState.transition_to_scene(chamber_scene_path, "", fade_duration)
+	_is_entering = false
+	return { "ok": true, "sanctuary_id": sanctuary_id, "chamber_scene_path": chamber_scene_path }
+
+
+func _draw() -> void:
+	var captured := GameState.is_legendary_captured(sanctuary_id)
+	var pulse := 0.55 + 0.45 * sin(_anim_t * 3.8)
+	var col_main := accent_color.darkened(0.45) if captured else accent_color
+	# Carved basalt monolith arch + glowing portal
+	draw_rect(Rect2(-18.0, -30.0, 36.0, 36.0), Color(0.10, 0.11, 0.16, 0.98), true)
+	draw_rect(Rect2(-18.0, -30.0, 36.0, 36.0), col_main, false, 1.5)
+	draw_rect(Rect2(-10.0, -18.0, 20.0, 24.0), Color(col_main.r, col_main.g, col_main.b, 0.22 + (0.0 if captured else 0.22 * pulse)), true)
+	draw_rect(Rect2(-10.0, -18.0, 20.0, 24.0), secondary_color if not captured else col_main, false, 1.0)
+	if not captured:
+		draw_circle(Vector2(0.0, -24.0), 3.0 + pulse * 1.2, Color(secondary_color.r, secondary_color.g, secondary_color.b, 0.85))

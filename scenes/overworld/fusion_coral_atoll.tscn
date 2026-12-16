@@ -1,0 +1,149 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_shrine.gd" id="shrine"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 96)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(160, 96)
+
+[node name="FusionCoralAtoll" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "prism_shoreline"
+display_name = "Coral Atoll"
+subtitle = "Fusion Coast • Deep-Water Dive Spots & Sanctuary Shrine #1"
+era_theme = "Jurassic"
+biome_palette = "prism_coast"
+habitat_id = "prism_shoreline"
+default_spawn_id = "PrismShorelineSpawn"
+is_fusion_region = true
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(800, 544)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="PrismShorelineSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 288)
+
+[node name="FromSplicePort" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 288)
+
+[node name="FromBasaltIsles" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(736, 288)
+
+[node name="FromAbyssalTrench" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 64)
+
+[node name="WestToSplicePort" type="Area2D" parent="Warps"]
+position = Vector2(16, 288)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_splice_port.tscn"
+target_spawn_id = "FromCoralAtoll"
+target_habitat_id = "splice_port"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToSplicePort"]
+shape = SubResource("Rect_1")
+
+[node name="EastToBasaltIsles" type="Area2D" parent="Warps"]
+position = Vector2(784, 288)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_basalt_isles.tscn"
+target_spawn_id = "FromCoralAtoll"
+target_habitat_id = "caldera_arch"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToBasaltIsles"]
+shape = SubResource("Rect_2")
+
+[node name="NorthToAbyssalTrench" type="Area2D" parent="Warps"]
+position = Vector2(400, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_abyssal_trench.tscn"
+target_spawn_id = "FromCoralAtoll"
+target_habitat_id = "glacier_vault"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToAbyssalTrench"]
+shape = SubResource("Rect_3")
+
+[node name="CoralAtollShoreGrassNorth" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("habitat")
+zone_id = "prism_shoreline"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CoralAtollShoreGrassNorth"]
+shape = SubResource("Rect_4")
+
+[node name="CoralAtollShoreGrassSouth" type="Area2D" parent="YSortEntities"]
+position = Vector2(592, 416)
+script = ExtResource("habitat")
+zone_id = "prism_shoreline"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/CoralAtollShoreGrassSouth"]
+shape = SubResource("Rect_5")
+
+[node name="CoralDeepWaterDiveSpot" type="Area2D" parent="YSortEntities"]
+position = Vector2(224, 416)
+script = ExtResource("liquid")
+liquid_type = "water"
+zone_size = Vector2(192, 96)
+encounter_habitat_id = "prism_shoreline"
+
+[node name="CoralAtollScout" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(448, 224)
+script = ExtResource("trainer")
+trainer_id = "trainer_coral_atoll_mara"
+display_name = "Atoll Breeder Mara"
+facing_dir = Vector2(0, 1)
+sight_range_px = 68.0
+prize_money = 3400
+party_roster = Array[Dictionary]([{ "species_id": "blastoise", "level": 70 }, { "species_id": "lapras", "level": 72 }])
+intro_lines = Array[String](["Unfused ported species thrive along Coral Atoll's reefs!"])
+defeated_lines = Array[String](["Sanctuary Shrine #1 glows northeast of this shoal."])
+
+[node name="LegendarySanctuaryShrine1" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(608, 160)
+script = ExtResource("shrine")
+sanctuary_id = "sanctuary_glacier_vault"
+shrine_title = "CORAL STARLIGHT SHRINE #1"
+chamber_scene_path = "res://overworld/sanctuaries/sanctuary_glacier_vault.tscn"
+accent_color = Color(0.32, 0.94, 1.0, 1.0)

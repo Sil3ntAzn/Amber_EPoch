@@ -1,0 +1,207 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
+[ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(160, 96)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 96)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(48, 36)
+[sub_resource type="RectangleShape2D" id="Rect_6"]
+size = Vector2(48, 36)
+
+[node name="StormcrestHighlands" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "storm_glass_lattice"
+display_name = "Stormcrest Highlands"
+subtitle = "Cretaceous Cliffs • Trials 6–7, Project K-Pg & Extinction Fossil"
+era_theme = "Cretaceous"
+biome_palette = "storm_lattice"
+habitat_id = "obsidian_peak"
+default_spawn_id = "StormGlassSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="StormGlassSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 304)
+
+[node name="FromCanopyBasin" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(768, 304)
+
+[node name="FromDrakeperch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 304)
+
+[node name="EastToCanopyBasin" type="Area2D" parent="Warps"]
+position = Vector2(816, 304)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/canopy_basin.tscn"
+target_spawn_id = "FromStormcrest"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToCanopyBasin"]
+shape = SubResource("Rect_1")
+
+[node name="WestToDrakeperchSummit" type="Area2D" parent="Warps"]
+position = Vector2(16, 304)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/drakeperch_summit.tscn"
+target_spawn_id = "FromStormcrest"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToDrakeperchSummit"]
+shape = SubResource("Rect_2")
+
+[node name="StormcrestRidgeWest" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 432)
+script = ExtResource("habitat")
+zone_id = "obsidian_peak"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/StormcrestRidgeWest"]
+shape = SubResource("Rect_3")
+
+[node name="StormcrestRidgeEast" type="Area2D" parent="YSortEntities"]
+position = Vector2(624, 432)
+script = ExtResource("habitat")
+zone_id = "obsidian_peak"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/StormcrestRidgeEast"]
+shape = SubResource("Rect_4")
+
+[node name="Trial06CaelArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "stormcrest_trial_06_cael"
+building_title = "TRIAL 6: WARDEN CAEL"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_06_cael"
+hologram_icon = "arena"
+accent_color = Color(0.24, 0.92, 1.0, 1.0)
+
+[node name="Trial07OrinArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "stormcrest_trial_07_orin"
+building_title = "TRIAL 7: WARDEN ORIN"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_07_orin"
+hologram_icon = "arena"
+accent_color = Color(0.62, 0.88, 1.0, 1.0)
+
+[node name="StormcrestMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 152)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "stormcrest_med_bay"
+building_title = "STORMCREST MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="StormcrestTectonicVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 416)
+script = ExtResource("dig")
+dig_spot_id = "dig_stormcrest_01"
+fossil_item_id = "tectonic_plate_fossil"
+is_repeatable_postgame = false
+
+[node name="StormcrestRiftHollow" type="Area2D" parent="YSortEntities"]
+position = Vector2(768, 128)
+script = ExtResource("grotto")
+grotto_id = "grotto_cretaceous_rift"
+entrance_style = "storm_glass_crack"
+fallback_overworld_scene = "res://scenes/overworld/stormcrest_highlands.tscn"
+
+[node name="StormcrestWestRail" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 240)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)
+
+[node name="StormcrestEastRail" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(528, 240)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)
+
+[node name="Act3SpireBreachTrigger" type="Area2D" parent="YSortEntities"]
+position = Vector2(416, 368)
+script = ExtResource("syndicate")
+event_flag_to_set = "act3_spire_breached"
+required_trials_count = 6
+launch_boss_battle = false
+boss_id = "none"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Vex", "text": "The storm-glass conduits are overloading! Director Vespera is firing Project K-Pg ahead!" }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3SpireBreachTrigger"]
+shape = SubResource("Rect_5")
+
+[node name="Act3DirectorVesperaClimax" type="Area2D" parent="YSortEntities"]
+position = Vector2(416, 448)
+script = ExtResource("syndicate")
+event_flag_to_set = "project_kpg_stopped"
+required_trials_count = 6
+launch_boss_battle = true
+boss_id = "director_vespera"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "At last! With the Extinction Fossil awakened, Project K-Pg will reforge the Mesozoic!" }, { "speaker": "Director Vespera", "text": "Witness the apex of Paleo-Tech — Haze, Baton Pass, and Overclock!" }])
+required_flags = PackedStringArray("act3_spire_breached")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3DirectorVesperaClimax"]
+shape = SubResource("Rect_6")
+
+[node name="ExtinctionFossilEncounter" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(416, 512)
+script = ExtResource("legendary")
+fossil_id = "extinction_fossil"
+boss_display_name = "K-Pg Apex"
+boss_level = 65
+required_story_flag = "act3_spire_breached"
+completion_flag = "act3_extinction_fossil_resolved"
+hazard_preset_id = "tectonic_pulses"
+enables_phase_shift = true

@@ -21,6 +21,7 @@ const CORE_SCENE_PATHS: Array[String] = [
 	"res://overworld/sanctuaries/sanctuary_umbra_crypt.tscn",
 	"res://overworld/sanctuaries/sanctuary_helix_atoll.tscn",
 	"res://overworld/sanctuaries/sanctuary_caldera_arch.tscn",
+	"res://overworld/sanctuaries/sanctuary_abyssal_trench.tscn",
 	"res://overworld/sanctuaries/sanctuary_distortion_spire.tscn",
 ]
 
@@ -331,6 +332,13 @@ func _audit_scene_and_warp_paths(errors: Array[String], _warnings: Array[String]
 				if not f_spawns.has(f_spawn.to_lower()):
 					errors.append("[ERROR] ConduitFerryTerminal '%s' in '%s' targets missing Marker2D '%s' in '%s'" % [str(fd.get("name", "?")), str(src_path), f_spawn, f_scene])
 
+		for sh_dict in (info.get("shrines", []) as Array):
+			var sd := sh_dict as Dictionary
+			var sh_scene := str(sd.get("chamber_scene", "")).strip_edges()
+			checks += 1
+			if sh_scene.is_empty() or not ResourceLoader.exists(sh_scene):
+				errors.append("[ERROR] LegendarySanctuaryShrine '%s' in '%s' targets missing chamber '%s'" % [str(sd.get("name", "?")), str(src_path), sh_scene])
+
 	# 2. Default HiddenGrottoEntrance scene path & core game scenes
 	var probe_grotto := HiddenGrottoEntrance.new()
 	var default_grotto_scene := probe_grotto.grotto_scene_path
@@ -374,13 +382,16 @@ func _inspect_overworld_scene(scene_path: String, cache: Dictionary) -> Dictiona
 	var warps: Array[Dictionary] = []
 	var buildings: Array[Dictionary] = []
 	var ferries: Array[Dictionary] = []
-	_collect_scene_audit_nodes(inst, spawns, warps, buildings, ferries)
+	var shrines: Array[Dictionary] = []
+	_collect_scene_audit_nodes(inst, spawns, warps, buildings, ferries, shrines)
 
 	var has_layers := (
 		inst.get_node_or_null("GroundLayer") is TileMapLayer
 		and inst.get_node_or_null("DetailLayer") is TileMapLayer
 		and inst.get_node_or_null("RoofCanopyLayer") is TileMapLayer
 		and inst.get_node_or_null("YSortEntities") is Node2D
+		and inst.get_node_or_null("OverworldAtmosphere") is OverworldAtmosphere
+		and inst.get_node_or_null("SpawnMarkers") is Node2D
 	)
 	inst.free()
 
@@ -391,6 +402,7 @@ func _inspect_overworld_scene(scene_path: String, cache: Dictionary) -> Dictiona
 		"warps": warps,
 		"buildings": buildings,
 		"ferries": ferries,
+		"shrines": shrines,
 	}
 	cache[scene_path] = result
 	return result
@@ -401,7 +413,8 @@ func _collect_scene_audit_nodes(
 	spawns: Dictionary,
 	warps: Array[Dictionary],
 	buildings: Array[Dictionary],
-	ferries: Array[Dictionary]
+	ferries: Array[Dictionary],
+	shrines: Array[Dictionary]
 ) -> void:
 	if node is Marker2D:
 		spawns[node.name.to_lower()] = true
@@ -427,8 +440,14 @@ func _collect_scene_audit_nodes(
 			"dest_scene": cf.destination_scene_path,
 			"dest_spawn": cf.destination_spawn_id,
 		})
+	elif node is LegendarySanctuaryShrine:
+		var sh := node as LegendarySanctuaryShrine
+		shrines.append({
+			"name": sh.name,
+			"chamber_scene": sh.chamber_scene_path,
+		})
 	for child in node.get_children():
-		_collect_scene_audit_nodes(child, spawns, warps, buildings, ferries)
+		_collect_scene_audit_nodes(child, spawns, warps, buildings, ferries, shrines)
 
 
 func _audit_progression_and_gear(errors: Array[String], _warnings: Array[String]) -> int:

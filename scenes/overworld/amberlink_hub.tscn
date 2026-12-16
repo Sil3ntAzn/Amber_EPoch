@@ -1,0 +1,146 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/conduit_ferry_terminal.gd" id="ferry"]
+[ext_resource type="Script" path="res://overworld/expedition_hub_npc.gd" id="expedition"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+
+[node name="AmberlinkHub" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "amberlink_hub"
+display_name = "Amberlink Hub"
+subtitle = "Central Jurassic Metropolis • Arcade, Trial 3, Ferry & Expeditions"
+era_theme = "Jurassic"
+biome_palette = "jurassic_hub"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "AmberlinkHubSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="AmberlinkHubSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 304)
+
+[node name="FromCalderaFlats" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 512)
+
+[node name="FromCanopyBasin" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 64)
+
+[node name="FromFusionSplicePort" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(688, 288)
+
+[node name="SouthToCalderaFlats" type="Area2D" parent="Warps"]
+position = Vector2(416, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/caldera_flats.tscn"
+target_spawn_id = "FromAmberlinkHub"
+target_habitat_id = "basalt_caldera"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToCalderaFlats"]
+shape = SubResource("Rect_1")
+
+[node name="NorthToCanopyBasin" type="Area2D" parent="Warps"]
+position = Vector2(416, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/canopy_basin.tscn"
+target_spawn_id = "FromAmberlinkHub"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToCanopyBasin"]
+shape = SubResource("Rect_2")
+
+[node name="Trial03GarrickArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "amberlink_trial_03_garrick"
+building_title = "TRIAL 3: WARDEN GARRICK"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_03_garrick"
+hologram_icon = "arena"
+accent_color = Color(1.0, 0.54, 0.18, 1.0)
+
+[node name="TheAmberArcade" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(608, 160)
+script = ExtResource("building")
+building_preset = "custom"
+building_id = "amberlink_amber_arcade"
+building_title = "THE AMBER ARCADE"
+interior_scene_path = "res://overworld/amber_arcade_interior.tscn"
+hologram_icon = "wrench"
+accent_color = Color(1.0, 0.69, 0.13, 1.0)
+
+[node name="AmberlinkMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(192, 416)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "amberlink_med_bay"
+building_title = "AMBERLINK MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="AmberlinkTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 416)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "amberlink_tech_mart"
+building_title = "AMBERLINK TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="ConduitFerryTerminal" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(704, 320)
+script = ExtResource("ferry")
+terminal_name = "CONDUIT SKYRAIL — FUSION ARCHIPELAGO FERRY"
+destination_zone_id = "splice_port"
+destination_scene_path = "res://scenes/overworld/fusion_splice_port.tscn"
+destination_spawn_id = "SplicePortSpawn"
+requires_prime_sovereign = true
+
+[node name="ExpeditionHubNpc" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(544, 384)
+script = ExtResource("expedition")
+npc_name = "Deep-Core Scout Rhea"
+
+[node name="AmberlinkDirectory" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 224)
+script = ExtResource("lore")
+npc_name = "AMBERLINK CONCOURSE"
+prop_style = "holo_kiosk"
+dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to cross Canopy Basin's Jurassic rivers!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port!"] }

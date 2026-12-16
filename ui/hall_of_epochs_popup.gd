@@ -25,7 +25,7 @@ const UNLOCK_LINES: Array[String] = [
 	"GRAND WARDEN AURELIUS UNLOCKED IN BATTLEDOJO",
 ]
 
-@export_file("*.tscn") var return_scene_path: String = "res://overworld/zones/basalt_haven.tscn"
+@export_file("*.tscn") var return_scene_path: String = "res://scenes/overworld/basalt_haven.tscn"
 @export var return_spawn_id: String = "BasaltHavenSpawn"
 @export var perform_scene_change: bool = true
 @export var auto_save_on_exit: bool = true

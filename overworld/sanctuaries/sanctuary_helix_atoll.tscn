@@ -2,13 +2,13 @@
 
 [ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
 
-[node name="SanctuaryHelixAtoll" type="Node2D"]
+[node name="SanctuaryVerdantHollow" type="Node2D"]
 texture_filter = 1
 script = ExtResource("sanctuary")
 interior_preset = "custom"
 sanctuary_id = "sanctuary_helix_atoll"
 legendary_species_id = "dragonite"
-boss_level = 78
+boss_level = 82
 cave_theme = "overgrown_shrine"
 arena_hazard_preset = "canopy_spores"
-fallback_exit_scene = "res://overworld/zones/helix_atoll.tscn"
+fallback_exit_scene = "res://scenes/overworld/fusion_verdant_hollow.tscn"

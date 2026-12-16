@@ -1,0 +1,189 @@
+[gd_scene load_steps=16 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://scripts/world/overworld_pickup.gd" id="pickup"]
+[ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
+[ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(160, 144)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 144)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(144, 96)
+[sub_resource type="RectangleShape2D" id="Rect_6"]
+size = Vector2(16, 14)
+
+[node name="Route1" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "route_1"
+display_name = "Route 1 — Cycad Trail"
+subtitle = "Triassic Wilds • Amber Hollow & Basalt Shortcut"
+era_theme = "Triassic"
+biome_palette = "triassic_town"
+habitat_id = "cycad_trail"
+default_spawn_id = "Route1Spawn"
+is_fusion_region = false
+map_tiles_w = 48
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Triassic"
+effect_area_size = Vector2(768, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Route1Spawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 304)
+
+[node name="FromBasaltHaven" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 512)
+
+[node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 64)
+
+[node name="SouthToBasaltHaven" type="Area2D" parent="Warps"]
+position = Vector2(384, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/basalt_haven.tscn"
+target_spawn_id = "FromRoute1"
+target_habitat_id = "cycad_trail"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToBasaltHaven"]
+shape = SubResource("Rect_1")
+
+[node name="NorthToSparkcragCity" type="Area2D" parent="Warps"]
+position = Vector2(384, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
+target_spawn_id = "FromRoute1"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToSparkcragCity"]
+shape = SubResource("Rect_2")
+
+[node name="Route1WestDetourGrass" type="Area2D" parent="YSortEntities"]
+position = Vector2(176, 368)
+script = ExtResource("habitat")
+zone_id = "cycad_trail"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1WestDetourGrass"]
+shape = SubResource("Rect_3")
+
+[node name="Route1EastDetourGrass" type="Area2D" parent="YSortEntities"]
+position = Vector2(592, 320)
+script = ExtResource("habitat")
+zone_id = "cycad_trail"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1EastDetourGrass"]
+shape = SubResource("Rect_4")
+
+[node name="Route1NorthMarshGrass" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("habitat")
+zone_id = "amber_marsh"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1NorthMarshGrass"]
+shape = SubResource("Rect_5")
+
+[node name="Route1ScoutKian" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 416)
+script = ExtResource("trainer")
+trainer_id = "trainer_r1_kian"
+display_name = "Scout Kian"
+facing_dir = Vector2(1, 0)
+sight_range_px = 68.0
+prize_money = 320
+party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 6 }])
+intro_lines = Array[String](["Welcome to Route 1! Let's test your real-time dodge & cooldowns!"])
+defeated_lines = Array[String](["Clean footwork! Watch for rare creatures in the east Amber Hollow."])
+
+[node name="Route1RangerMira" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(480, 272)
+script = ExtResource("trainer")
+trainer_id = "trainer_r1_mira"
+display_name = "Ranger Mira"
+facing_dir = Vector2(-1, 0)
+sight_range_px = 68.0
+prize_money = 420
+party_roster = Array[Dictionary]([{ "species_id": "finnyx", "level": 7 }, { "species_id": "ankylith", "level": 8 }])
+intro_lines = Array[String](["Two-creature squad incoming — ready to swap on the fly?"])
+defeated_lines = Array[String](["Nice bench swap! Sparkcrag City is just north of this ridge."])
+
+[node name="Route1FossilHunterRex" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(224, 240)
+script = ExtResource("trainer")
+trainer_id = "trainer_r1_rex"
+display_name = "Fossil Hunter Rex"
+facing_dir = Vector2(0, 1)
+sight_range_px = 68.0
+prize_money = 480
+party_roster = Array[Dictionary]([{ "species_id": "tricerock", "level": 9 }])
+intro_lines = Array[String](["That cracked basalt wall to the northeast hides something rare!"])
+defeated_lines = Array[String](["Beat Warden Taro in Sparkcrag City to unlock the Sonic Breaker!"])
+
+[node name="Route1HiddenFossil" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(688, 224)
+script = ExtResource("dig")
+dig_spot_id = "dig_route1_01"
+fossil_item_id = "amber_claw_fossil"
+is_repeatable_postgame = false
+
+[node name="Route1SupplyPod" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 448)
+script = ExtResource("pickup")
+pickup_id = "pickup_route1_super_potion"
+item_id = "super_potion"
+quantity = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1SupplyPod"]
+shape = SubResource("Rect_6")
+
+[node name="Route1AmberHollow" type="Area2D" parent="YSortEntities"]
+position = Vector2(688, 144)
+script = ExtResource("grotto")
+grotto_id = "grotto_triassic_ridge"
+entrance_style = "basalt_fissure"
+fallback_overworld_scene = "res://scenes/overworld/route_1.tscn"
+
+[node name="Route1SonicTeaserWall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 176)
+script = ExtResource("basalt")
+obstacle_id = "wall_route1_teaser"
+obstacle_type = "basalt"

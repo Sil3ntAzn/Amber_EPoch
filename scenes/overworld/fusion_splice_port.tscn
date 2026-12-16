@@ -1,6 +1,7 @@
-[gd_scene load_steps=11 format=3]
+[gd_scene load_steps=12 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
@@ -15,12 +16,12 @@ size = Vector2(48, 24)
 [sub_resource type="RectangleShape2D" id="Rect_3"]
 size = Vector2(144, 80)
 
-[node name="SplicePortZone" type="Node2D"]
+[node name="FusionSplicePort" type="Node2D"]
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "splice_port"
 display_name = "Splice Port"
-subtitle = "Fusion Archipelago Harbour • Grand Fuse Crucible"
+subtitle = "Fusion Archipelago Dock • Grand Fusion Lab & Amber Splicer"
 era_theme = "Jurassic"
 biome_palette = "prism_coast"
 habitat_id = "splice_port"
@@ -46,67 +47,70 @@ texture_filter = 1
 texture_filter = 1
 z_index = 12
 
-[node name="Spawns" type="Node2D" parent="."]
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(800, 544)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
 
 [node name="Warps" type="Node2D" parent="."]
 
-[node name="Habitats" type="Node2D" parent="."]
+[node name="SplicePortSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 304)
 
-[node name="SplicePortSpawn" type="Marker2D" parent="Spawns"]
-position = Vector2(384, 304)
-
-[node name="FromPrismShoreline" type="Marker2D" parent="Spawns"]
+[node name="FromCoralAtoll" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(736, 304)
 
-[node name="FromHelixAtoll" type="Marker2D" parent="Spawns"]
-position = Vector2(384, 64)
+[node name="FromVerdantHollow" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 64)
 
-[node name="EastToPrismShoreline" type="Area2D" parent="Warps"]
+[node name="EastToCoralAtoll" type="Area2D" parent="Warps"]
 position = Vector2(784, 304)
 script = ExtResource("warp")
-target_scene_path = "res://overworld/zones/prism_shoreline.tscn"
+target_scene_path = "res://scenes/overworld/fusion_coral_atoll.tscn"
 target_spawn_id = "FromSplicePort"
 target_habitat_id = "prism_shoreline"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToPrismShoreline"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToCoralAtoll"]
 shape = SubResource("Rect_1")
 
-[node name="NorthToHelixAtoll" type="Area2D" parent="Warps"]
-position = Vector2(384, 16)
+[node name="NorthToVerdantHollow" type="Area2D" parent="Warps"]
+position = Vector2(400, 16)
 script = ExtResource("warp")
-target_scene_path = "res://overworld/zones/helix_atoll.tscn"
+target_scene_path = "res://scenes/overworld/fusion_verdant_hollow.tscn"
 target_spawn_id = "FromSplicePort"
 target_habitat_id = "helix_atoll"
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToHelixAtoll"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToVerdantHollow"]
 shape = SubResource("Rect_2")
 
-[node name="SpliceBreakwaterGrass" type="Area2D" parent="Habitats"]
-position = Vector2(592, 416)
+[node name="SpliceBreakwaterGrass" type="Area2D" parent="YSortEntities"]
+position = Vector2(608, 416)
 script = ExtResource("habitat")
 zone_id = "splice_port"
 use_postgame_encounters = true
 encounter_rate_per_step = 0.14
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/SpliceBreakwaterGrass"]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/SpliceBreakwaterGrass"]
 shape = SubResource("Rect_3")
 
-[node name="GrandFusionLab" type="StaticBody2D" parent="YSortEntities"]
+[node name="FusionLabBuilding" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(208, 160)
 script = ExtResource("building")
 building_preset = "paleo_lab"
-building_id = "splice_fusion_lab"
+building_id = "fusion_splice_lab"
 building_title = "GRAND FUSION LAB"
 interior_scene_path = "res://overworld/interiors/paleo_lab_interior.tscn"
 hologram_icon = "dna"
 accent_color = Color(1.0, 0.69, 0.13, 1.0)
 
 [node name="SplicePortMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(560, 160)
+position = Vector2(592, 160)
 script = ExtResource("building")
 building_preset = "med_bay"
-building_id = "splice_med_bay"
-building_title = "SPLICE PORT MED-BAY"
+building_id = "fusion_splice_med_bay"
+building_title = "SPLICE MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
@@ -114,26 +118,26 @@ hologram_icon = "med"
 position = Vector2(208, 416)
 script = ExtResource("building")
 building_preset = "tech_mart"
-building_id = "splice_tech_mart"
-building_title = "SPLICE PROVISIONER"
+building_id = "fusion_splice_tech_mart"
+building_title = "SPLICE TECH MART"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
-[node name="ReturnFerryToPrimordialShelf" type="StaticBody2D" parent="YSortEntities"]
+[node name="ReturnFerryToAmberlinkHub" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(112, 304)
 script = ExtResource("ferry")
-terminal_name = "RETURN SKYRAIL — MESOZOIC BASIN"
-destination_zone_id = "primordial_shelf"
-destination_scene_path = "res://overworld/zones/primordial_shelf.tscn"
-destination_spawn_id = "FromSplicePort"
+terminal_name = "CONDUIT FERRY — RETURN TO AMBERLINK HUB"
+destination_zone_id = "amberlink_hub"
+destination_scene_path = "res://scenes/overworld/amberlink_hub.tscn"
+destination_spawn_id = "FromFusionSplicePort"
 requires_prime_sovereign = false
 
-[node name="SplicePortExpeditionScout" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(496, 256)
+[node name="SpliceExpeditionScout" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(528, 256)
 script = ExtResource("expedition")
 npc_name = "Deep-Core Liaison Rhea"
 
-[node name="SplicePortFuseCrucible" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(384, 208)
+[node name="AmberSplicerCrucible" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(400, 208)
 script = ExtResource("crucible")
-station_name = "GRAND FUSE CRUCIBLE"
+station_name = "AMBER SPLICER — GRAND CRUCIBLE"

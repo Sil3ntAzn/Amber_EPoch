@@ -1,0 +1,165 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
+[ext_resource type="Script" path="res://overworld/battle_facility_entrance.gd" id="facility"]
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_shrine.gd" id="shrine"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 112)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(160, 112)
+
+[node name="FusionApexSanctum" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "apex_distortion_spire"
+display_name = "Fusion Apex Sanctum"
+subtitle = "Ultimate Post-Game Summit • Mythical Shrine & Rematch Hub"
+era_theme = "Cretaceous"
+biome_palette = "umbra_distortion"
+habitat_id = "apex_distortion_spire"
+default_spawn_id = "DistortionSpireSpawn"
+is_fusion_region = true
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="DistortionSpireSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 304)
+
+[node name="FromVerdantHollow" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(160, 512)
+
+[node name="FromAbyssalTrench" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 512)
+
+[node name="FromConduitSpire" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(672, 512)
+
+[node name="SouthWestToVerdantHollow" type="Area2D" parent="Warps"]
+position = Vector2(160, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_verdant_hollow.tscn"
+target_spawn_id = "FromApexSanctum"
+target_habitat_id = "helix_atoll"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthWestToVerdantHollow"]
+shape = SubResource("Rect_1")
+
+[node name="SouthToAbyssalTrench" type="Area2D" parent="Warps"]
+position = Vector2(416, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_abyssal_trench.tscn"
+target_spawn_id = "FromApexSanctum"
+target_habitat_id = "glacier_vault"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToAbyssalTrench"]
+shape = SubResource("Rect_2")
+
+[node name="SouthEastToConduitSpire" type="Area2D" parent="Warps"]
+position = Vector2(672, 560)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_conduit_spire.tscn"
+target_spawn_id = "FromApexSanctum"
+target_habitat_id = "umbra_crypt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthEastToConduitSpire"]
+shape = SubResource("Rect_3")
+
+[node name="ApexSanctumLv95AnomalyWest" type="Area2D" parent="YSortEntities"]
+position = Vector2(208, 368)
+script = ExtResource("habitat")
+zone_id = "apex_distortion_spire"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/ApexSanctumLv95AnomalyWest"]
+shape = SubResource("Rect_4")
+
+[node name="ApexSanctumLv95AnomalyEast" type="Area2D" parent="YSortEntities"]
+position = Vector2(624, 368)
+script = ExtResource("habitat")
+zone_id = "apex_distortion_spire"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/ApexSanctumLv95AnomalyEast"]
+shape = SubResource("Rect_5")
+
+[node name="ApexSanctumMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(192, 160)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "fusion_apex_med_bay"
+building_title = "SANCTUM MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="ApexSanctumSovereign" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 288)
+script = ExtResource("trainer")
+trainer_id = "trainer_apex_sanctum_darius"
+display_name = "Rift Sovereign Darius"
+facing_dir = Vector2(1, 0)
+sight_range_px = 68.0
+prize_money = 7200
+party_roster = Array[Dictionary]([{ "species_id": "dragonite", "level": 88 }, { "species_id": "tyranitar", "level": 90 }])
+intro_lines = Array[String](["You conquered every island of the Fusion Archipelago. Test your ultimate squad!"])
+defeated_lines = Array[String](["Unstoppable! The Apex Mythical Sanctum and Sovereign Rematch Hub stand before you."])
+
+[node name="ApexSanctumRail" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(416, 224)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)
+
+[node name="EndgameSovereignRematchHub" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(640, 160)
+script = ExtResource("facility")
+facility_mode = "apex_rematch"
+facility_title = "SOVEREIGN REMATCH HUB"
+accent_color = Color(1.0, 0.84, 0.26, 1.0)
+
+[node name="UltimateApexSanctuaryShrine" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 144)
+script = ExtResource("shrine")
+sanctuary_id = "sanctuary_distortion_spire"
+shrine_title = "APEX MYTHICAL SANCTUM"
+chamber_scene_path = "res://overworld/sanctuaries/sanctuary_distortion_spire.tscn"
+accent_color = Color(0.28, 0.98, 0.66, 1.0)

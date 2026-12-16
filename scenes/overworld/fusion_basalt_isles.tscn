@@ -1,0 +1,130 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_shrine.gd" id="shrine"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(176, 96)
+
+[node name="FusionBasaltIsles" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "caldera_arch"
+display_name = "Basalt Isles"
+subtitle = "Volcanic Archipelago • Rift Outbreaks & Sanctuary Shrine #2"
+era_theme = "Triassic"
+biome_palette = "volcanic_caldera"
+habitat_id = "caldera_arch"
+default_spawn_id = "CalderaArchSpawn"
+is_fusion_region = true
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Triassic"
+effect_area_size = Vector2(800, 544)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="CalderaArchSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 288)
+
+[node name="FromCoralAtoll" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(64, 288)
+
+[node name="FromConduitSpire" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 64)
+
+[node name="WestToCoralAtoll" type="Area2D" parent="Warps"]
+position = Vector2(16, 288)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_coral_atoll.tscn"
+target_spawn_id = "FromBasaltIsles"
+target_habitat_id = "prism_shoreline"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToCoralAtoll"]
+shape = SubResource("Rect_1")
+
+[node name="NorthToConduitSpire" type="Area2D" parent="Warps"]
+position = Vector2(400, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/fusion_conduit_spire.tscn"
+target_spawn_id = "FromBasaltIsles"
+target_habitat_id = "umbra_crypt"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToConduitSpire"]
+shape = SubResource("Rect_2")
+
+[node name="BasaltIslesRiftOutbreakZone" type="Area2D" parent="YSortEntities"]
+position = Vector2(224, 416)
+script = ExtResource("habitat")
+zone_id = "caldera_arch"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/BasaltIslesRiftOutbreakZone"]
+shape = SubResource("Rect_3")
+
+[node name="BasaltIslesLavaChannel" type="Area2D" parent="YSortEntities"]
+position = Vector2(608, 416)
+script = ExtResource("liquid")
+liquid_type = "lava"
+zone_size = Vector2(160, 96)
+encounter_habitat_id = "caldera_arch"
+
+[node name="BasaltIslesFossilVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(160, 144)
+script = ExtResource("dig")
+dig_spot_id = "dig_fusion_basalt_01"
+fossil_item_id = "basalt_crest_fossil"
+is_repeatable_postgame = true
+
+[node name="BasaltIslesCaveWall1" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(528, 176)
+script = ExtResource("basalt")
+obstacle_id = "wall_fusion_basalt_1"
+obstacle_type = "basalt"
+
+[node name="BasaltIslesCaveWall2" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(240, 176)
+script = ExtResource("basalt")
+obstacle_id = "wall_fusion_basalt_2"
+obstacle_type = "basalt"
+
+[node name="LegendarySanctuaryShrine2" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 144)
+script = ExtResource("shrine")
+sanctuary_id = "sanctuary_caldera_arch"
+shrine_title = "VOLCANIC APEX SHRINE #2"
+chamber_scene_path = "res://overworld/sanctuaries/sanctuary_caldera_arch.tscn"
+accent_color = Color(1.0, 0.44, 0.16, 1.0)

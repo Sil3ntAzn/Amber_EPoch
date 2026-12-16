@@ -1,0 +1,176 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/battle_facility_entrance.gd" id="facility"]
+[ext_resource type="Script" path="res://scripts/world/progression_gate.gd" id="gate"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(144, 80)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(96, 14)
+
+[node name="DrakeperchSummit" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "kpg_central_spire"
+display_name = "Drakeperch Summit"
+subtitle = "Final Cretaceous Gauntlet • Trial 8, Battle Tower & Battle Dojo"
+era_theme = "Cretaceous"
+biome_palette = "kpg_spire"
+habitat_id = "obsidian_peak"
+default_spawn_id = "CentralSpireSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="CentralSpireSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 304)
+
+[node name="FromStormcrest" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(768, 304)
+
+[node name="FromEpochApproach" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 80)
+
+[node name="EastToStormcrestHighlands" type="Area2D" parent="Warps"]
+position = Vector2(816, 304)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/stormcrest_highlands.tscn"
+target_spawn_id = "FromDrakeperch"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToStormcrestHighlands"]
+shape = SubResource("Rect_1")
+
+[node name="NorthSkybridgeToEpochApproach" type="Area2D" parent="Warps"]
+position = Vector2(416, 16)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/epoch_citadel_approach.tscn"
+target_spawn_id = "FromDrakeperch"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthSkybridgeToEpochApproach"]
+shape = SubResource("Rect_2")
+
+[node name="DrakeperchApexGrass" type="Area2D" parent="YSortEntities"]
+position = Vector2(464, 448)
+script = ExtResource("habitat")
+zone_id = "obsidian_peak"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/DrakeperchApexGrass"]
+shape = SubResource("Rect_3")
+
+[node name="Trial08DrakaArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "drakeperch_trial_08_draka"
+building_title = "TRIAL 8: WARDEN DRAKA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_08_draka"
+hologram_icon = "arena"
+accent_color = Color(1.0, 0.3, 0.36, 1.0)
+
+[node name="DrakeperchMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 160)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "drakeperch_med_bay"
+building_title = "DRAKEPERCH MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="DrakeperchTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 416)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "drakeperch_tech_mart"
+building_title = "SUMMIT TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="SummitAceValkyrie" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(528, 256)
+script = ExtResource("trainer")
+trainer_id = "trainer_drakeperch_valkyrie"
+display_name = "Apex Ace Sela"
+facing_dir = Vector2(0, 1)
+sight_range_px = 68.0
+prize_money = 3200
+party_roster = Array[Dictionary]([{ "species_id": "spinosurge", "level": 62 }, { "species_id": "cryodon", "level": 64 }])
+intro_lines = Array[String](["Only trainers ready for the Epoch Council survive Drakeperch Summit!"])
+defeated_lines = Array[String](["Trial 8 is west, and the Battle Tower & Dojo are right down south!"])
+
+[node name="SummitVeteranBram" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 272)
+script = ExtResource("trainer")
+trainer_id = "trainer_drakeperch_bram"
+display_name = "Veteran Dax"
+facing_dir = Vector2(1, 0)
+sight_range_px = 68.0
+prize_money = 3600
+party_roster = Array[Dictionary]([{ "species_id": "pyrodon", "level": 65 }, { "species_id": "tidalyx", "level": 66 }])
+intro_lines = Array[String](["Show me your endgame synergy before challenging Warden Draka!"])
+defeated_lines = Array[String](["You're Epoch Citadel material. Cross the north skybridge once you beat Draka!"])
+
+[node name="PaleoBattleTowerEntrance" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 416)
+script = ExtResource("facility")
+facility_mode = "battle_tower"
+facility_title = "PALEO BATTLE TOWER"
+accent_color = Color(1.0, 0.72, 0.18, 1.0)
+
+[node name="PaleoBattleDojoEntrance" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(320, 416)
+script = ExtResource("facility")
+facility_mode = "battle_dojo"
+facility_title = "PALEO BATTLE DOJO"
+accent_color = Color(0.0, 0.9, 1.0, 1.0)
+
+[node name="EpochSkybridge8EmblemGate" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 48)
+script = ExtResource("gate")
+gate_id = "drakeperch_epoch_skybridge_gate"
+required_flag = ""
+required_trials_count = 8
+blocked_message = "The Epoch Skybridge requires all 8 Apex Trial Emblems to cross!"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/EpochSkybridge8EmblemGate"]
+shape = SubResource("Rect_4")

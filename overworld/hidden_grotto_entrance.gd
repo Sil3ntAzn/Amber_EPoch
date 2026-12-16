@@ -17,7 +17,7 @@ signal proximity_chime_played(grotto_id: String)
 @export_file("*.tscn") var grotto_scene_path: String = "res://overworld/hidden_grotto_interior.tscn"
 @export var required_story_flag: String = ""
 @export var exit_return_offset: Vector2 = Vector2(0.0, 20.0)
-@export var fallback_overworld_scene: String = "res://overworld/zones/basalt_haven.tscn"
+@export var fallback_overworld_scene: String = "res://scenes/overworld/basalt_haven.tscn"
 @export var fade_duration: float = 0.22
 @export var perform_scene_change: bool = true
 

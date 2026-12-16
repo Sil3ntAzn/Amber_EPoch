@@ -18,6 +18,7 @@ var _was_unlocked: bool = false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	if not is_in_group("progression_gates"):
@@ -29,6 +30,21 @@ func _ready() -> void:
 		GameState.apex_trial_cleared.connect(_on_apex_trial_cleared)
 
 	refresh_gate_state()
+	queue_redraw()
+
+
+func _draw() -> void:
+	if get_child_count() > 1:
+		return
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var sz := Vector2(64.0, 12.0)
+	if col != null and col.shape is RectangleShape2D:
+		sz = (col.shape as RectangleShape2D).size
+	var half := sz * 0.5
+	draw_rect(Rect2(-half, sz), Color(1.0, 0.34, 0.24, 0.34), true)
+	draw_rect(Rect2(-half, sz), Color(1.0, 0.72, 0.22, 0.92), false, 1.5)
+	draw_rect(Rect2(-half.x - 4.0, -half.y - 3.0, 6.0, sz.y + 6.0), Color(0.16, 0.20, 0.28), true)
+	draw_rect(Rect2(half.x - 2.0, -half.y - 3.0, 6.0, sz.y + 6.0), Color(0.16, 0.20, 0.28), true)
 
 
 func _exit_tree() -> void:
