@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -10,6 +10,7 @@
 [ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
 [ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
 [ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -179,10 +180,19 @@ required_trials_count = 3
 launch_boss_battle = true
 boss_id = "admin_sera"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Sera", "text": "The Conduit Fossil's electromagnetic song belongs to Director Vespera!" }, { "speaker": "Admin Sera", "text": "Let's test whether you can escape my Perish Song & Taunt lock!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Sera", "text": "You think Project K-Pg is merely awakening the 3 Legendary Fossils? How naive!" }, { "speaker": "Admin Sera", "text": "Director Vespera is forging a forbidden TRI-CORE SPLICE — merging Ignition, Conduit, and Extinction into a single Extinction-class Apex!" }, { "speaker": "Admin Sera", "text": "You won't survive my Perish Song & Taunt lock long enough to stop her!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act2AdminSeraEncounter"]
 shape = SubResource("Rect_5")
+
+[node name="AdminKorrFieldLog" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(368, 224)
+script = ExtResource("lore")
+npc_name = "SYNDICATE RELAY LOG // KORR"
+prop_style = "holo_kiosk"
+accent_color = Color(1.0, 0.62, 0.20, 1.0)
+flag_to_set_on_read = "act2_tricore_log_found"
+dialogue_by_act = { 1: ["[ADMIN KORR FIELD NOTE] Relay harmonic locked. Conduit Fossil resonance is feeding Vespera's Tri-Core prototype."], 2: ["[ADMIN KORR FIELD NOTE] Three-way DNA splicing destabilizes standard Crucibles! Vespera intends to bind Ignition, Conduit, and Extinction into an unstable Tri-Core Chimera atop Stormcrest Highlands!"], 3: ["[ADMIN KORR FIELD NOTE] Warning: Tri-Core Chimera core temperature critical! Three-segment overdrive barrier detected."] }
 
 [node name="ConduitFossilEncounter" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(736, 224)

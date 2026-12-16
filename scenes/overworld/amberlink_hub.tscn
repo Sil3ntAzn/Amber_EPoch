@@ -143,4 +143,13 @@ position = Vector2(416, 224)
 script = ExtResource("lore")
 npc_name = "AMBERLINK CONCOURSE"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to cross Canopy Basin's Jurassic rivers!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port!"] }
+dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Amber Syndicate Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. Von Valencius!"] }
+
+[node name="SyndicateTriCoreLogTerminal" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 224)
+script = ExtResource("lore")
+npc_name = "INTERCEPTED SYNDICATE LOG // K-PG"
+prop_style = "holo_kiosk"
+accent_color = Color(1.0, 0.34, 0.26, 1.0)
+flag_to_set_on_read = "act2_tricore_log_found"
+dialogue_by_act = { 1: ["[ENCRYPTED AMBER SYNDICATE LOG] Director Vespera's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — ADMIN KORR TO VESPERA] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[VESPERA REPLY] Instability is acceptable. The Tri-Core Chimera will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Director Vespera deployed the unstable Tri-Core Chimera at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for Von Valencius's stabilized Tri-Core Protocol!"] }

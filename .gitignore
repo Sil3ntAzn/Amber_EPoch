@@ -10,6 +10,9 @@ build/
 *.tmp
 *.bak
 
+# Massive locally ported Infinite Fusion PNG sprites (loaded on-demand via PortedDexLoader LRU)
+assets/ported_dex/sprites/
+
 # User saves & local runtime settings
 save_slot_*.json
 trainer_settings.cfg

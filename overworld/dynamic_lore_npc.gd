@@ -26,15 +26,21 @@ signal dialogue_finished
 	3: ["Storm-glass alarms are blaring toward the K-Pg Crater. All Eight Apex Trials have led to this moment!"],
 	4: ["The skies are clear again! Trainers from across the Basin are testing their teams at the Epoch Citadel."],
 }
+@export var flag_to_set_on_read: String = ""
 @export var flag_override_dialogue: Dictionary = {
+	"tricore_splicer_unlocked": ["Incredible—Professor Von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
 	"is_prime_sovereign": ["Prime Sovereign! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
-	"project_kpg_stopped": ["You actually stopped Project K-Pg! The amber conduits are humming peacefully again thanks to you."],
+	"project_kpg_stopped": ["You actually stopped Project K-Pg and shattered Vespera's Tri-Core Chimera! The amber conduits are humming peacefully again."],
+	"act2_tricore_log_found": ["Wait—you decrypted those Syndicate logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
 }
 @export var flag_priority_order: PackedStringArray = PackedStringArray([
+	"tricore_splicer_unlocked",
 	"is_prime_sovereign",
 	"project_kpg_stopped",
+	"act3_chimera_defeated",
 	"act3_spire_breached",
 	"act2_vespera_reveal_seen",
+	"act2_tricore_log_found",
 	"act1_ignition_fossil_resolved",
 	"cleared_trial_01_taro",
 ])
@@ -156,6 +162,8 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 		return {}
 
 	var resolved := resolve_active_dialogue()
+	if not flag_to_set_on_read.strip_edges().is_empty():
+		GameState.set_flag(flag_to_set_on_read.strip_edges(), true, false)
 	_active_lines = resolved["lines"] as PackedStringArray
 	if _active_lines.is_empty():
 		return resolved

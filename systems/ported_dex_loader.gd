@@ -12,11 +12,13 @@ const DEFAULT_SPECIES_DB_PATH: String = "res://assets/ported_dex/species_db.json
 const DEFAULT_FUSION_MANIFEST_PATH: String = "res://assets/ported_dex/fusion_manifest.json"
 const DEFAULT_BASE_SPRITES_DIR: String = "res://assets/ported_dex/sprites/base/"
 const DEFAULT_FUSION_SPRITES_DIR: String = "res://assets/ported_dex/sprites/fusions/"
+const DEFAULT_TRIPLE_SPRITES_DIR: String = "res://assets/ported_dex/sprites/triples/"
 const DEFAULT_MAX_CACHED_TEXTURES: int = 128
 
 static var max_cached_textures: int = DEFAULT_MAX_CACHED_TEXTURES
 static var base_sprites_dir: String = DEFAULT_BASE_SPRITES_DIR
 static var fusion_sprites_dir: String = DEFAULT_FUSION_SPRITES_DIR
+static var triple_sprites_dir: String = DEFAULT_TRIPLE_SPRITES_DIR
 static var fusion_manifest_path: String = DEFAULT_FUSION_MANIFEST_PATH
 
 static var _is_loaded: bool = false
@@ -24,6 +26,8 @@ static var _manifest_loaded: bool = false
 static var _species_by_id: Dictionary = {}      # species_id -> normalized species dict
 static var _species_by_dex_id: Dictionary = {}  # int dex_id -> species_id
 static var _fusion_manifest: Dictionary = {}    # "<head>.<body>" -> { "badass": [...], "reference": [...], "alts": [...] }
+static var _triple_manifest: Dictionary = {}    # "<id1>.<id2>.<id3>" -> { "primary": [...], "alts": [...], "species": [...] }
+static var _triple_sorted_index: Dictionary = {} # sorted sig (slug or dex) -> canonical triple key
 static var _manifest_artists: Dictionary = {}   # texture_path -> artist credit string
 static var _lru_cache: Dictionary = {}          # cache_key -> Texture2D
 static var _lru_order: Array[String] = []       # oldest at index 0, MRU at back
@@ -51,9 +55,12 @@ static func reset_loader() -> void:
 	_species_by_id.clear()
 	_species_by_dex_id.clear()
 	_fusion_manifest.clear()
+	_triple_manifest.clear()
+	_triple_sorted_index.clear()
 	_manifest_artists.clear()
 	base_sprites_dir = DEFAULT_BASE_SPRITES_DIR
 	fusion_sprites_dir = DEFAULT_FUSION_SPRITES_DIR
+	triple_sprites_dir = DEFAULT_TRIPLE_SPRITES_DIR
 	fusion_manifest_path = DEFAULT_FUSION_MANIFEST_PATH
 	clear_cache()
 
@@ -61,6 +68,8 @@ static func reset_loader() -> void:
 static func load_fusion_manifest(json_path: String = "") -> int:
 	var target_path := json_path if not json_path.strip_edges().is_empty() else fusion_manifest_path
 	_fusion_manifest.clear()
+	_triple_manifest.clear()
+	_triple_sorted_index.clear()
 	_manifest_artists.clear()
 	_manifest_loaded = true
 	if not FileAccess.file_exists(target_path):
@@ -79,7 +88,7 @@ static func load_fusion_manifest(json_path: String = "") -> int:
 	var loaded_pairs: int = 0
 	for raw_key in pairs_dict.keys():
 		var pair_key := str(raw_key).strip_edges().to_lower()
-		if pair_key in ["schema_version", "generated_by", "summary"]:
+		if pair_key in ["schema_version", "generated_by", "summary", "sprite_size", "triple_fusions"]:
 			continue
 		var entry_val: Variant = pairs_dict[raw_key]
 		if not (entry_val is Dictionary):
@@ -99,6 +108,42 @@ static func load_fusion_manifest(json_path: String = "") -> int:
 				"alts": alts_list,
 			}
 			loaded_pairs += 1
+
+	var triples_raw: Variant = root_dict.get("triple_fusions", {})
+	if triples_raw is Dictionary:
+		for raw_tk in (triples_raw as Dictionary).keys():
+			var t_key := str(raw_tk).strip_edges().to_lower()
+			var t_val: Variant = (triples_raw as Dictionary)[raw_tk]
+			if not (t_val is Dictionary):
+				continue
+			var td := t_val as Dictionary
+			var default_artist := str(td.get("artist", "")).strip_edges()
+			var credits_map: Dictionary = td.get("credits", {}) as Dictionary if td.get("credits") is Dictionary else {}
+			var primary_list := _parse_manifest_slot(td.get("primary", td.get("badass", [])), default_artist, credits_map)
+			var alts_list := _parse_manifest_slot(td.get("alts", []), default_artist, credits_map)
+			if primary_list.is_empty() and alts_list.is_empty():
+				continue
+			var sp_arr: Array[String] = []
+			var raw_sp: Variant = td.get("species", [])
+			if raw_sp is Array:
+				for rs in (raw_sp as Array):
+					var s := str(rs).strip_edges().to_lower()
+					if not s.is_empty():
+						sp_arr.append(s)
+			_triple_manifest[t_key] = {
+				"primary": primary_list,
+				"alts": alts_list,
+				"species": sp_arr,
+			}
+			var key_parts := t_key.split(".")
+			if key_parts.size() == 3:
+				var p_arr: Array[String] = [key_parts[0], key_parts[1], key_parts[2]]
+				p_arr.sort()
+				_triple_sorted_index["|".join(PackedStringArray(p_arr))] = t_key
+			if sp_arr.size() == 3:
+				var s_arr: Array[String] = sp_arr.duplicate()
+				s_arr.sort()
+				_triple_sorted_index["|".join(PackedStringArray(s_arr))] = t_key
 	return loaded_pairs
 
 
@@ -143,6 +188,106 @@ static func ensure_manifest_loaded() -> void:
 static func get_manifest_pair_count() -> int:
 	ensure_manifest_loaded()
 	return _fusion_manifest.size()
+
+
+static func get_manifest_triple_count() -> int:
+	ensure_manifest_loaded()
+	return _triple_manifest.size()
+
+
+static func get_manifest_triple_variants(species_refs: Array) -> Dictionary:
+	ensure_loaded()
+	ensure_manifest_loaded()
+	if species_refs.size() != 3:
+		return { "primary": [], "alts": [] }
+
+	var slugs: Array[String] = []
+	var dex_strs: Array[String] = []
+	for raw_ref in species_refs:
+		var sl := _normalize_species_slug(raw_ref)
+		if not sl.is_empty():
+			slugs.append(sl)
+		var did := get_dex_id_for_species(raw_ref)
+		if did > 0:
+			dex_strs.append(str(did))
+
+	var matched_keys: PackedStringArray = PackedStringArray()
+	if dex_strs.size() == 3:
+		var exact_dex := ".".join(PackedStringArray(dex_strs))
+		if _triple_manifest.has(exact_dex):
+			matched_keys.append(exact_dex)
+		var sorted_dex: Array[String] = dex_strs.duplicate()
+		sorted_dex.sort()
+		var sig_d := "|".join(PackedStringArray(sorted_dex))
+		if _triple_sorted_index.has(sig_d):
+			var mk := str(_triple_sorted_index[sig_d])
+			if not matched_keys.has(mk):
+				matched_keys.append(mk)
+
+	if slugs.size() == 3:
+		var exact_slug := ".".join(PackedStringArray(slugs))
+		if _triple_manifest.has(exact_slug) and not matched_keys.has(exact_slug):
+			matched_keys.append(exact_slug)
+		var sorted_slugs: Array[String] = slugs.duplicate()
+		sorted_slugs.sort()
+		var sig_s := "|".join(PackedStringArray(sorted_slugs))
+		if _triple_sorted_index.has(sig_s):
+			var mk2 := str(_triple_sorted_index[sig_s])
+			if not matched_keys.has(mk2):
+				matched_keys.append(mk2)
+
+	var pri_out: Array[String] = []
+	var alt_out: Array[String] = []
+	for k in matched_keys:
+		if not _triple_manifest.has(k):
+			continue
+		var entry: Dictionary = _triple_manifest[k] as Dictionary
+		for p in (entry.get("primary", []) as Array):
+			var ps := str(p)
+			if not pri_out.has(ps):
+				pri_out.append(ps)
+		for p in (entry.get("alts", []) as Array):
+			var ps := str(p)
+			if not alt_out.has(ps) and not pri_out.has(ps):
+				alt_out.append(ps)
+
+	# Direct disk convention fallback if manifest hasn't indexed a newly dropped triple PNG
+	if pri_out.is_empty():
+		var stems: PackedStringArray = PackedStringArray()
+		if dex_strs.size() == 3:
+			stems.append(".".join(PackedStringArray(dex_strs)))
+		if slugs.size() == 3:
+			stems.append(".".join(PackedStringArray(slugs)))
+		for stem in stems:
+			var cand := "%s%s.png" % [triple_sprites_dir, stem]
+			if _path_exists_on_disk(cand) and not pri_out.has(cand):
+				pri_out.append(cand)
+
+	return {
+		"primary": pri_out,
+		"alts": alt_out,
+	}
+
+
+static func resolve_triple_sprite_paths(species_refs: Array) -> Array[String]:
+	var entry := get_manifest_triple_variants(species_refs)
+	var out: Array[String] = []
+	for raw_p in (entry.get("primary", []) as Array):
+		var p := str(raw_p).strip_edges()
+		if not p.is_empty() and _path_exists_on_disk(p) and not out.has(p):
+			out.append(p)
+	for raw_a in (entry.get("alts", []) as Array):
+		var p := str(raw_a).strip_edges()
+		if not p.is_empty() and _path_exists_on_disk(p) and not out.has(p):
+			out.append(p)
+	return out
+
+
+static func resolve_triple_sprite_path(species_refs: Array, variant_index: int = 0) -> String:
+	var paths := resolve_triple_sprite_paths(species_refs)
+	if paths.is_empty():
+		return ""
+	return paths[clampi(variant_index, 0, paths.size() - 1)]
 
 
 static func get_manifest_variants(head_ref: Variant, body_ref: Variant) -> Dictionary:
@@ -349,11 +494,6 @@ static func get_dex_id_for_species(species_id: Variant) -> int:
 		return int(key)
 	if _species_by_id.has(key):
 		return int((_species_by_id[key] as Dictionary).get("dex_id", 0))
-	var gs := _get_game_state()
-	if gs != null:
-		for spec in gs.get("PALEODEX_CATALOG"):
-			if str(spec.get("id", "")).to_lower() == key:
-				return int(spec.get("dex_no", 0))
 	return 0
 
 

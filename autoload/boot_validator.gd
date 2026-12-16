@@ -257,6 +257,15 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 			if not recognized:
 				errors.append("[ERROR] ShopPopup.SHOP_CATALOG['%s'] sells item '%s' missing from GameState Bag catalogs" % [str(cat_name), item_id])
 
+	# 9. TriCoreRegistry Mesozoic trios & PortedDexLoader triple manifest sanity
+	for trio in TriCoreRegistry.REGISTERED_TRIOS:
+		if bool(trio.get("is_mesozoic", false)):
+			for raw_sp in (trio.get("species", []) as Array):
+				var sp_id := str(raw_sp).strip_edges().to_lower()
+				checks += 1
+				if not GameState.has_species(sp_id):
+					errors.append("[ERROR] TriCoreRegistry Mesozoic trio '%s' references unknown species_id '%s'" % [str(trio.get("trio_id", "?")), sp_id])
+
 	return checks
 
 

@@ -148,7 +148,15 @@ func open_sprite_gallery() -> SpriteGalleryStrip:
 		GameState.set_party_member_sprite(target_idx, sprite_key, false)
 		if set_as_default and target_idx >= 0 and target_idx < GameState.party.size():
 			var m := GameState.party[target_idx]
-			var pref_target := "%s.%s" % [str(m.get("head_species_id", m.get("head_id", ""))), str(m.get("body_species_id", m.get("body_id", "")))] if bool(m.get("is_fused", false)) else str(m.get("species_id", ""))
+			var pref_target := ""
+			if bool(m.get("is_triple_fused", false)):
+				var tids: Array = m.get("triple_species_ids", []) as Array
+				if tids.size() == 3:
+					pref_target = "%s.%s.%s" % [str(tids[0]), str(tids[1]), str(tids[2])]
+			elif bool(m.get("is_fused", false)):
+				pref_target = "%s.%s" % [str(m.get("head_species_id", m.get("head_id", ""))), str(m.get("body_species_id", m.get("body_id", "")))]
+			else:
+				pref_target = str(m.get("species_id", ""))
 			GameState.set_preferred_species_sprite(pref_target, sprite_key, false)
 		_refresh_view()
 		sprite_changed.emit(target_idx, sprite_key)
@@ -317,11 +325,12 @@ func _build_overview_tab(mon: Dictionary) -> void:
 	var sp_id := str(mon.get("species_id", "kindlony")).to_lower()
 	var is_shiny := bool(mon.get("is_shiny", false))
 	var is_fused := bool(mon.get("is_fused", false))
-	var era := "DNA Fusion" if is_fused else GameState.get_species_era(sp_id)
+	var is_triple := bool(mon.get("is_triple_fused", false))
+	var era := "Tri-Core Splice" if is_triple else ("DNA Fusion" if is_fused else GameState.get_species_era(sp_id))
 
 	var spr_frame := PanelContainer.new()
 	spr_frame.custom_minimum_size = Vector2(110.0, 68.0)
-	spr_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.12), Color(1.0, 0.84, 0.28) if is_shiny else (Color(0.76, 0.44, 1.0) if is_fused else Color(0.24, 0.86, 0.96)), 1, 4))
+	spr_frame.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.12), Color(1.0, 0.84, 0.28) if (is_shiny or is_triple) else (Color(0.76, 0.44, 1.0) if is_fused else Color(0.24, 0.86, 0.96)), 1, 4))
 	left.add_child(spr_frame)
 
 	var tex_rect := TextureRect.new()
@@ -332,9 +341,15 @@ func _build_overview_tab(mon: Dictionary) -> void:
 	FusionSpriteBuilder.apply_creature_visual(tex_rect, mon)
 	spr_frame.add_child(tex_rect)
 
-	var era_col := Color(0.84, 0.56, 1.0) if is_fused else (Color(1.0, 0.56, 0.22) if era == "Triassic" else (Color(0.30, 0.92, 0.50) if era == "Jurassic" else Color(0.42, 0.82, 1.0)))
+	var era_col := Color(1.0, 0.82, 0.28) if is_triple else (Color(0.84, 0.56, 1.0) if is_fused else (Color(1.0, 0.56, 0.22) if era == "Triassic" else (Color(0.30, 0.92, 0.50) if era == "Jurassic" else Color(0.42, 0.82, 1.0))))
 	var era_lbl := Label.new()
-	if is_fused:
+	if is_triple:
+		var tids: Array = mon.get("triple_species_ids", []) as Array
+		var parts := PackedStringArray()
+		for t_sp in tids:
+			parts.append(str(t_sp).left(4).to_upper())
+		era_lbl.text = "%s✦ %s" % ["★ " if is_shiny else "", "+".join(parts)]
+	elif is_fused:
 		var fh := str(mon.get("head_species_id", mon.get("head_id", "?"))).to_upper()
 		var fb := str(mon.get("body_species_id", mon.get("body_id", "?"))).to_upper()
 		era_lbl.text = "%s%s + %s" % ["★ " if is_shiny else "", fh, fb]
@@ -344,20 +359,44 @@ func _build_overview_tab(mon: Dictionary) -> void:
 	_style_label(era_lbl, 6, era_col)
 	left.add_child(era_lbl)
 
-	var type_row := HBoxContainer.new()
-	type_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	type_row.add_theme_constant_override("separation", 4)
-	left.add_child(type_row)
-	for tp in mon.get("types", ["Normal"]):
-		var t_str := str(tp)
-		var t_col: Color = MoveDatabase.TYPE_COLORS.get(t_str, Color(0.75, 0.78, 0.84)) as Color
-		var pill := PanelContainer.new()
-		pill.add_theme_stylebox_override("panel", _make_box_style(t_col.darkened(0.68), t_col, 1, 2))
-		var tl := Label.new()
-		tl.text = t_str.to_upper()
-		_style_label(tl, 6, t_col.lightened(0.28))
-		pill.add_child(tl)
-		type_row.add_child(pill)
+	# Compact non-clipping 1–4 type pill rows (automatically compacts for 3–4 types!)
+	var raw_types: Array = mon.get("types", ["Normal"]) as Array
+	var clean_types: Array[String] = []
+	for tp in raw_types:
+		var ts := str(tp).strip_edges()
+		if not ts.is_empty() and not clean_types.has(ts) and clean_types.size() < 4:
+			clean_types.append(ts)
+	if clean_types.is_empty():
+		clean_types = ["Normal"]
+
+	var compact_types: bool = clean_types.size() >= 3
+	var type_box := VBoxContainer.new()
+	type_box.name = "SummaryTypePillsBox"
+	type_box.add_theme_constant_override("separation", 2)
+	left.add_child(type_box)
+
+	var per_row: int = 2 if clean_types.size() == 4 else clean_types.size()
+	var row_start: int = 0
+	while row_start < clean_types.size():
+		var type_row := HBoxContainer.new()
+		type_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		type_row.add_theme_constant_override("separation", 2 if compact_types else 4)
+		type_box.add_child(type_row)
+		var row_end: int = mini(clean_types.size(), row_start + per_row)
+		for ti in range(row_start, row_end):
+			var t_str := clean_types[ti]
+			var t_col: Color = MoveDatabase.TYPE_COLORS.get(t_str, Color(0.75, 0.78, 0.84)) as Color
+			var pill := PanelContainer.new()
+			var psb := _make_box_style(t_col.darkened(0.68), t_col, 1, 1 if compact_types else 2)
+			psb.content_margin_left = 3 if compact_types else 4
+			psb.content_margin_right = 3 if compact_types else 4
+			pill.add_theme_stylebox_override("panel", psb)
+			var tl := Label.new()
+			tl.text = str(BattleHUD.COMPACT_TYPE_TAGS.get(t_str.to_lower(), t_str.left(3).to_upper())) if compact_types else t_str.to_upper()
+			_style_label(tl, 5 if compact_types else 6, t_col.lightened(0.28))
+			pill.add_child(tl)
+			type_row.add_child(pill)
+		row_start = row_end
 
 	var change_spr_btn := _make_btn("[S] CHANGE SPRITE", Color(0.09, 0.19, 0.28), Color(0.24, 0.94, 1.0))
 	change_spr_btn.name = "ChangeSpriteButton"
@@ -434,8 +473,8 @@ func _build_overview_tab(mon: Dictionary) -> void:
 	_style_label(origin_lbl, 6, Color(0.68, 0.78, 0.88))
 	right.add_child(origin_lbl)
 
-	# Fusion Controls: Sprite Variant Toggle (BADASS / REFERENCE / custom alts) + DNA Reverse
-	if is_fused:
+	# Fusion Controls: Sprite Variant Toggle (BADASS / REFERENCE / custom alts) + DNA Reverse (2-part) / Tri-Core badge
+	if is_fused and not is_triple:
 		var fusion_row := HBoxContainer.new()
 		fusion_row.name = "FusionControlsRow"
 		fusion_row.add_theme_constant_override("separation", 4)

@@ -103,6 +103,9 @@ const DEFAULT_TYPE_CHART: Dictionary = {
 @export var sp_def: int = 50
 @export var spd: int = 50
 @export var types: Array[String] = ["Normal"]
+var is_triple_fused: bool = false
+var is_unstable_chimera: bool = false
+var boss_hp_segments: int = 1
 @export var ability: String = ""
 @export var held_item: String = ""
 @export var status: int = StatusCondition.NONE
@@ -314,6 +317,9 @@ func sync_from_party(index: int = -1) -> void:
 		types.clear()
 		for t in member_types:
 			types.append(str(t))
+	is_triple_fused = bool(member.get("is_triple_fused", false))
+	is_unstable_chimera = bool(member.get("is_unstable_chimera", false))
+	boss_hp_segments = maxi(1, int(member.get("boss_hp_segments", 1)))
 
 
 func _sync_hp_to_party() -> void:
@@ -3254,6 +3260,16 @@ func _load_type_chart() -> void:
 	_type_chart = DEFAULT_TYPE_CHART.duplicate(true)
 
 
+func has_stab(move_type: String) -> bool:
+	var elem_lower: String = move_type.strip_edges().to_lower()
+	if elem_lower.is_empty():
+		return false
+	for t in types:
+		if str(t).strip_edges().to_lower() == elem_lower:
+			return true
+	return false
+
+
 func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> float:
 	if _type_chart.is_empty():
 		_load_type_chart()
@@ -3262,10 +3278,15 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> fl
 		defender_types = (defender_or_types as ArenaBattler).types
 	elif defender_or_types is Array:
 		defender_types = defender_or_types
-	var row: Dictionary = _type_chart.get(move_type.to_lower(), {})
+	var row: Dictionary = _type_chart.get(move_type.strip_edges().to_lower(), {})
 	var mult: float = 1.0
+	var seen_types: Dictionary = {}
 	for dt in defender_types:
-		mult *= float(row.get(str(dt).to_lower(), 1.0))
+		var dt_key := str(dt).strip_edges().to_lower()
+		if dt_key.is_empty() or seen_types.has(dt_key):
+			continue
+		seen_types[dt_key] = true
+		mult *= float(row.get(dt_key, 1.0))
 	return mult
 
 

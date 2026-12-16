@@ -1508,6 +1508,149 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var act_deck := AudioManager.get_active_bgm_deck()
 	_check(not AudioManager.is_bgm_ducked and (act_deck == null or not act_deck.stream_paused), "AudioManager never leaves BGM permanently ducked or paused after interrupted jingles")
 
+	# 3.11 Tri-Core Splicing (Storyline, Protocol Quest, +10% Apex Math, 3–4 Type Combat, Sprite Picker & Overflow Unfuse)
+	# A. Act 2 Foreshadowing Log + Act 3 Director Vespera Unstable Tri-Core Chimera
+	var vespera_trig := SyndicateEventTrigger.new()
+	vespera_trig.boss_id = "director_vespera"
+	var vespera_roster := vespera_trig.build_boss_roster()
+	vespera_trig.free()
+	var chimera_mon: Dictionary = vespera_roster[vespera_roster.size() - 1] if not vespera_roster.is_empty() else {}
+	_check(bool(chimera_mon.get("is_triple_fused", false)) and bool(chimera_mon.get("is_unstable_chimera", false)) and int(chimera_mon.get("boss_hp_segments", 1)) == 3 and (chimera_mon.get("types", []) as Array).size() == 3, "Act 3 Director Vespera deploys 3-type unstable Tri-Core Chimera with 3-segment HP bar", str(chimera_mon.get("types", [])))
+
+	# B. Post-Game Tri-Core Protocol Quest (Splice Port Prof. Von Valencius + Rival Vex Starter Trio + 3 Shards)
+	GameState.tricore_shard_sources = PackedStringArray()
+	GameState.set_flag(GameState.StoryFlags.TRICORE_SPLICER_UNLOCKED, false, false)
+	GameState.set_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false, false)
+	GameState.set_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false, false)
+
+	var locked_crucible := FuseCruciblePopup.new()
+	add_child(locked_crucible)
+	await _tick(1)
+	_check(not locked_crucible.set_mode("tricore") and locked_crucible.get_mode() == "dual", "FuseCruciblePopup blocks TRI-CORE MODE until StoryFlags.TRICORE_SPLICER_UNLOCKED is earned")
+	locked_crucible.close_popup()
+	await _tick(1)
+
+	var sp_port_ps := load("res://scenes/overworld/fusion_splice_port.tscn") as PackedScene
+	var sp_port := sp_port_ps.instantiate() if sp_port_ps != null else null
+	_check(sp_port != null, "Splice Port scene loads with Tri-Core Protocol NPCs")
+	if sp_port != null:
+		add_child(sp_port)
+		await _tick(2)
+		var val_npc := sp_port.get_node_or_null("YSortEntities/ProfValenciusTriCore") as TriCoreQuestNPC
+		var vex_npc := sp_port.get_node_or_null("YSortEntities/RivalVexTriCore") as TriCoreQuestNPC
+		_check(val_npc != null and vex_npc != null, "Splice Port contains Prof. Von Valencius & Post-Game Rival Vex Tri-Core NPCs")
+		if val_npc != null and vex_npc != null:
+			val_npc.interact()
+			_check(bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false)), "Talking to Prof. Von Valencius starts The Tri-Core Protocol quest")
+			var vex_ctx := vex_npc.build_vex_battle_context()
+			var vex_roster: Array = vex_ctx.get("party_roster", []) as Array
+			var vex_ace: Dictionary = vex_roster[vex_roster.size() - 1] if not vex_roster.is_empty() else {}
+			_check(bool(vex_ace.get("is_triple_fused", false)) and str(vex_ace.get("triple_trio_id", "")) == "mesozoic_starters", "Post-Game Rival Vex unveils Kindlony+Finnyx+Cycylo Tri-Epoch Sovereign")
+			# Collect 2 shards via Legendary Sanctuaries + 1 shard via Rival Vex victory = 3 shards!
+			GameState.resolve_battle_exit("catch", { "is_legendary_encounter": true, "sanctuary_id": "sanctuary_glacier_vault", "legendary_species_id": "jirachi" }, false)
+			GameState.resolve_battle_exit("catch", { "is_legendary_encounter": true, "sanctuary_id": "sanctuary_umbra_crypt", "legendary_species_id": "mewtwo" }, false)
+			GameState.resolve_battle_exit("win", vex_ctx, false)
+			_check(GameState.get_tricore_shard_count() == 3 and bool(GameState.get_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false)), "3 Tri-Core Stabilizer Shards earned via Sanctuaries + Post-Game Rival Vex", "shards=%d" % GameState.get_tricore_shard_count())
+			var unlock_talk := val_npc.interact()
+			_check(str(unlock_talk.get("status", "")) == "unlocked" and GameState.is_tricore_splicer_unlocked(), "Turning in 3 Stabilizer Shards to Von Valencius unlocks TRICORE_SPLICER_UNLOCKED")
+		sp_port.queue_free()
+		await _tick(2)
+
+	# C. Tri-Core Splicing in FuseCruciblePopup (+10% Apex Stat Bonus + 4 Moves & 1 Ability Selection)
+	var tc_k := GameState.create_creature("kindlony", 50)
+	var tc_f := GameState.create_creature("finnyx", 50)
+	var tc_c := GameState.create_creature("cycylo", 50)
+	var expected_hp_base: int = int(round((float(int((tc_k["base_stats"] as Dictionary)["hp"])) + float(int((tc_f["base_stats"] as Dictionary)["hp"])) + float(int((tc_c["base_stats"] as Dictionary)["hp"]))) / 3.0 * 1.10))
+	GameState.party = [tc_k, tc_f, tc_c]
+	GameState.party_changed.emit()
+
+	var tc_crucible := FuseCruciblePopup.new()
+	add_child(tc_crucible)
+	await _tick(2)
+	_check(tc_crucible.set_mode("tricore") and tc_crucible.get_mode() == "tricore", "FuseCruciblePopup enters TRI-CORE MODE cleanly once unlocked")
+	var picked_moves := tc_crucible.get_tricore_selected_moves()
+	var picked_ab := tc_crucible.cycle_tricore_ability(1)
+	var tc_res := tc_crucible.confirm_triple_fusion(false)
+	var tc_mon: Dictionary = tc_res.get("creature", {}) as Dictionary
+	var tc_bs: Dictionary = tc_mon.get("base_stats", {}) as Dictionary
+	_check(bool(tc_res.get("ok", false)) and bool(tc_mon.get("is_triple_fused", false)) and int(tc_bs.get("hp", 0)) == expected_hp_base and str(tc_mon.get("ability", "")) == picked_ab and (tc_mon.get("moves", []) as Array).size() == picked_moves.size(), "Tri-Core Splice produces Tri-Epoch Sovereign with exact +10%% Apex stat bonus, chosen moves & chosen ability", "hp=%d(exp %d) ab=%s" % [int(tc_bs.get("hp", 0)), expected_hp_base, str(tc_mon.get("ability", ""))])
+	tc_crucible.close_popup()
+	await _tick(1)
+
+	# D. 3-Type & 4-Type Combat Math (Stacked Multipliers + STAB on All Types + Non-Clipping BattleHUD/Summary Pills)
+	var zapmolcuno_enemy := {
+		"species_id": "tricore_articuno_zapdos_moltres",
+		"display_name": "Zapmolcuno",
+		"is_fused": true,
+		"is_triple_fused": true,
+		"is_unstable_chimera": true,
+		"boss_hp_segments": 3,
+		"triple_trio_id": "legendary_birds",
+		"triple_species_ids": ["articuno", "zapdos", "moltres"],
+		"types": ["Ice", "Electric", "Fire", "Flying"],
+		"level": 75,
+		"max_hp": 320,
+		"hp": 320,
+		"atk": 150,
+		"def": 140,
+		"sp_atk": 180,
+		"sp_def": 150,
+		"spd": 150,
+		"moves": ["ice_beam", "thunderbolt", "flamethrower", "hurricane"],
+	}
+	var tri_arena := await _mount_arena_battle({
+		"mode": "wild",
+		"habitat_id": "obsidian_peak",
+		"encounter": zapmolcuno_enemy,
+	})
+	var t_pb := tri_arena.player_battler
+	var t_eb := tri_arena.enemy_battler
+	var rock_vs_4 := t_pb.get_type_effectiveness("Rock", t_eb.types)
+	var ground_vs_4 := t_pb.get_type_effectiveness("Ground", t_eb.types)
+	var all_3_stab := t_pb.has_stab("Fire") and t_pb.has_stab("Water") and t_pb.has_stab("Grass")
+	var all_4_stab := t_eb.has_stab("Ice") and t_eb.has_stab("Electric") and t_eb.has_stab("Fire") and t_eb.has_stab("Flying")
+	_check(is_equal_approx(rock_vs_4, 8.0) and is_equal_approx(ground_vs_4, 0.0) and all_3_stab and all_4_stab, "Multi-type (3–4 type) math stacks 8x Rock weakness, 0x Ground immunity & grants STAB on every type", "rock=%.1fx ground=%.1fx" % [rock_vs_4, ground_vs_4])
+	_check(tri_arena.battle_hud.get_type_pill_count(true) == 3 and tri_arena.battle_hud.get_type_pill_count(false) == 4, "BattleHUD displays compact 3-type & 4-type pills without clipping", "p=%d e=%d" % [tri_arena.battle_hud.get_type_pill_count(true), tri_arena.battle_hud.get_type_pill_count(false)])
+	await _cleanup_arena(tri_arena, "")
+
+	# E. Triple Fusion [S] CHANGE SPRITE Picker (Procedural Mesozoic + Custom Manifest Triple Alts!)
+	var tri_sum := CreatureSummaryPopup.new()
+	tri_sum.setup(0)
+	add_child(tri_sum)
+	await _tick(1)
+	var tri_gal := tri_sum.open_sprite_gallery()
+	await _tick(1)
+	var tri_opts := tri_gal.get_options()
+	_check(tri_opts.size() >= 1 and str(tri_opts[0].get("key", "")) == "procedural_tricore", "Mesozoic Tri-Core Fusion falls back to Tri-Core Aura Shader in [S] Sprite Gallery")
+	tri_gal.confirm_selection(false)
+	tri_sum.close_popup()
+	await _tick(1)
+
+	# Verify custom Infinite Fusion Triple PNG + alts (144.145.146 Zapmolcuno) if manifest populated
+	var birds_probe := {
+		"is_fused": true,
+		"is_triple_fused": true,
+		"triple_species_ids": ["articuno", "zapdos", "moltres"],
+	}
+	var bird_opts := FusionSpriteBuilder.get_available_sprites(birds_probe)
+	var bird_custom_count := 0
+	for bo in bird_opts:
+		if not str(bo.get("texture_path", "")).is_empty():
+			bird_custom_count += 1
+	_check(bird_opts.size() >= 1 and (PortedDexLoader.get_manifest_triple_count() == 0 or bird_custom_count >= 2), "Infinite Fusion Triple (144.145.146) exposes custom primary + alt sprites for [S] CHANGE SPRITE", "triples_in_manifest=%d bird_custom=%d" % [PortedDexLoader.get_manifest_triple_count(), bird_custom_count])
+
+	# F. Safe Triple Unfusing (3-Way EXP Split + AmberBox Overflow When Party Has < 2 Open Slots!)
+	GameState.party[0]["exp"] = 900
+	GameState.storage_box.clear()
+	while GameState.party.size() < GameState.MAX_PARTY_SIZE - 1:
+		GameState.party.append(GameState.create_creature("velorix", 20))
+	# Party now has 5 members (only 1 open slot, but unfusing a Triple needs 2 extra slots -> 1 must overflow to AmberBox!)
+	var unfuse_tri := GameState.unfuse_party_member(0, false)
+	var parents_out: Array = unfuse_tri.get("parents", []) as Array
+	_check(bool(unfuse_tri.get("ok", false)) and bool(unfuse_tri.get("is_triple", false)) and int(unfuse_tri.get("split_exp", 0)) == 300 and parents_out.size() == 3 and GameState.party.size() == GameState.MAX_PARTY_SIZE and int(unfuse_tri.get("overflow_count", 0)) == 1 and GameState.storage_box.size() == 1, "Unfusing Triple Fusion splits EXP 3-ways (300 each) & safely routes overflow parent to AmberBox", str(unfuse_tri.get("destinations", [])))
+	GameState.load_game(QA_SAVE_PATH)
+	await _tick(1)
+
 
 # ==============================================================================
 # Live F11 Paleo-Tech Storm-Glass QA Overlay UI

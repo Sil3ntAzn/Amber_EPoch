@@ -104,8 +104,78 @@ void fragment() {
 }
 """
 
+const TRICORE_FALLBACK_SHADER_CODE: String = """
+shader_type canvas_item;
+
+uniform vec4 core_color_a : source_color = vec4(1.0, 0.48, 0.18, 1.0);
+uniform vec4 core_color_b : source_color = vec4(0.18, 0.92, 1.0, 1.0);
+uniform vec4 core_color_c : source_color = vec4(0.32, 0.96, 0.50, 1.0);
+uniform vec4 ring_gold : source_color = vec4(1.0, 0.84, 0.24, 1.0);
+uniform vec4 ring_cyan : source_color = vec4(0.14, 0.96, 1.0, 1.0);
+uniform float unstable_mode : hint_range(0.0, 1.0) = 0.0;
+uniform float shiny_boost : hint_range(0.0, 1.0) = 0.0;
+
+void fragment() {
+	vec4 tex = texture(TEXTURE, UV);
+	vec2 px = TEXTURE_PIXEL_SIZE;
+	vec2 centered = UV - vec2(0.5, 0.52);
+	float dist = length(centered);
+	float ang = atan(centered.y, centered.x);
+
+	// Pulsing gold-and-cyan triple-ring aura (or unstable crimson-amber destabilization aura)
+	vec3 aura_primary = mix(ring_gold.rgb, vec3(1.0, 0.22, 0.20), unstable_mode);
+	vec3 aura_secondary = mix(ring_cyan.rgb, vec3(1.0, 0.68, 0.14), unstable_mode);
+	float r1 = smoothstep(0.022, 0.0, abs(dist - (0.31 + 0.015 * sin(TIME * 4.5 + ang * 3.0))));
+	float r2 = smoothstep(0.020, 0.0, abs(dist - (0.38 + 0.015 * cos(TIME * 3.8 - ang * 3.0))));
+	float r3 = smoothstep(0.018, 0.0, abs(dist - (0.45 + 0.012 * sin(TIME * 5.2 + ang * 6.0))));
+	float ring_alpha = clamp(r1 * 0.65 + r2 * 0.55 + r3 * 0.45, 0.0, 0.85);
+	vec3 ring_col = mix(aura_primary, aura_secondary, clamp(r2 + r3 * 0.5, 0.0, 1.0));
+
+	if (tex.a < 0.05) {
+		float neighbor_a = max(
+			max(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
+			max(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a)
+		);
+		if (neighbor_a > 0.35) {
+			float rim_pulse = 0.68 + 0.32 * sin(TIME * 6.0 + UV.y * 14.0);
+			COLOR = vec4(mix(aura_primary, aura_secondary, 0.5 + 0.5 * sin(TIME * 3.0 + UV.x * 8.0)), 0.62 * rim_pulse);
+		} else if (ring_alpha > 0.08) {
+			float pulse = 0.72 + 0.28 * sin(TIME * 5.0 + dist * 18.0);
+			COLOR = vec4(ring_col, ring_alpha * 0.58 * pulse);
+		} else {
+			discard;
+		}
+	} else {
+		float min_neighbor_a = min(
+			min(texture(TEXTURE, UV + vec2(px.x, 0.0)).a, texture(TEXTURE, UV - vec2(px.x, 0.0)).a),
+			min(texture(TEXTURE, UV + vec2(0.0, px.y)).a, texture(TEXTURE, UV - vec2(0.0, px.y)).a)
+		);
+		float is_edge = 1.0 - step(0.25, min_neighbor_a);
+		float lum = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+		float contrasted = clamp((lum - 0.5) * 1.28 + 0.5, 0.0, 1.0);
+
+		// Tri-band chromatic synthesis across all 3 parent species
+		vec3 tri_col = mix(core_color_b.rgb, core_color_a.rgb, smoothstep(0.15, 0.55, UV.x + (1.0 - UV.y) * 0.25));
+		tri_col = mix(tri_col, core_color_c.rgb, smoothstep(0.45, 0.88, UV.y));
+		vec3 fused = mix(tex.rgb, tri_col * (0.48 + contrasted * 0.96), 0.58);
+
+		// Subtle energy vein shimmer + dark obsidian pixel outline
+		float shimmer = smoothstep(0.84, 0.98, sin((UV.x * 2.0 - UV.y) * 10.0 - TIME * 4.2)) * 0.28;
+		fused += mix(aura_primary, aura_secondary, 0.5) * shimmer;
+		vec3 rim_col = mix(vec3(0.06, 0.05, 0.10), aura_primary, 0.45);
+		fused = mix(fused, rim_col, is_edge * 0.76);
+
+		if (shiny_boost > 0.01) {
+			fused = mix(fused, vec3(1.0, 0.94, 0.58) * (0.68 + contrasted * 0.52), shiny_boost * 0.40);
+		}
+		COLOR = vec4(clamp(fused, 0.0, 1.0), tex.a);
+	}
+}
+"""
+
 static var _badass_shader: Shader = null
 static var _reference_shader: Shader = null
+static var _tricore_shader: Shader = null
 
 
 static func _get_game_state() -> Node:
@@ -127,6 +197,13 @@ static func _get_reference_shader() -> Shader:
 		_reference_shader = Shader.new()
 		_reference_shader.code = REFERENCE_FALLBACK_SHADER_CODE
 	return _reference_shader
+
+
+static func _get_tricore_shader() -> Shader:
+	if _tricore_shader == null:
+		_tricore_shader = Shader.new()
+		_tricore_shader.code = TRICORE_FALLBACK_SHADER_CODE
+	return _tricore_shader
 
 
 static func normalize_variant(variant: String) -> String:
@@ -298,10 +375,120 @@ static func apply_fusion_visual(
 	return vis
 
 
+static func build_triple_fusion_visual(
+	species_refs: Array,
+	is_shiny: bool = false,
+	variant_index: int = 0,
+	unstable: bool = false
+) -> Dictionary:
+	PortedDexLoader.ensure_loaded()
+	PortedDexLoader.ensure_manifest_loaded()
+	var clean_idx := maxi(0, variant_index)
+	var col_a: Color = _resolve_species_primary_color(species_refs[0]) if species_refs.size() > 0 else Color(1.0, 0.50, 0.18)
+	var col_b: Color = _resolve_species_primary_color(species_refs[1]) if species_refs.size() > 1 else Color(0.18, 0.92, 1.0)
+	var col_c: Color = _resolve_species_primary_color(species_refs[2]) if species_refs.size() > 2 else Color(0.32, 0.96, 0.50)
+
+	# 1. Check custom Triple Fusion PNG via Manifest + bounded LRU cache (unless unstable boss aura requested)
+	var custom_paths := PortedDexLoader.resolve_triple_sprite_paths(species_refs)
+	if not unstable and not custom_paths.is_empty():
+		var chosen_path := custom_paths[clampi(clean_idx, 0, custom_paths.size() - 1)]
+		var custom_tex := PortedDexLoader.get_texture_cached(chosen_path)
+		if custom_tex != null:
+			return {
+				"texture": custom_tex,
+				"material": null,
+				"is_custom_sprite": true,
+				"is_triple": true,
+				"source_path": chosen_path,
+				"variant": VARIANT_BADASS,
+				"variant_index": clampi(clean_idx, 0, custom_paths.size() - 1),
+				"sprite_key": "triple:%d" % clampi(clean_idx, 0, custom_paths.size() - 1),
+				"available_count": custom_paths.size() + 1,
+			}
+
+	# 2. Procedural Tri-Core Composite with pulsing Gold-and-Cyan triple-ring aura shader
+	var base_tex: Texture2D = null
+	for ref in species_refs:
+		base_tex = _resolve_base_texture(ref)
+		if base_tex != null:
+			break
+
+	var mat := ShaderMaterial.new()
+	mat.shader = _get_tricore_shader()
+	mat.set_shader_parameter("core_color_a", col_a)
+	mat.set_shader_parameter("core_color_b", col_b)
+	mat.set_shader_parameter("core_color_c", col_c)
+	mat.set_shader_parameter("unstable_mode", 1.0 if unstable else 0.0)
+	mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+
+	return {
+		"texture": base_tex,
+		"material": mat,
+		"is_custom_sprite": false,
+		"is_triple": true,
+		"source_path": "procedural_tricore_shader",
+		"variant": VARIANT_BADASS,
+		"variant_index": 0,
+		"sprite_key": "procedural_tricore",
+		"available_count": custom_paths.size() + 1,
+	}
+
+
+static func apply_triple_fusion_visual(
+	target_node: CanvasItem,
+	species_refs: Array,
+	is_shiny: bool = false,
+	variant_index: int = 0,
+	unstable: bool = false
+) -> Dictionary:
+	var vis := build_triple_fusion_visual(species_refs, is_shiny, variant_index, unstable)
+	_apply_visual_dict(target_node, vis, is_shiny)
+	return vis
+
+
 static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 	PortedDexLoader.ensure_loaded()
 	PortedDexLoader.ensure_manifest_loaded()
 	var options: Array[Dictionary] = []
+
+	if bool(creature.get("is_triple_fused", false)):
+		var triple_ids: Array = creature.get("triple_species_ids", []) as Array
+		if triple_ids.size() == 3:
+			var manifest_entry := PortedDexLoader.get_manifest_triple_variants(triple_ids)
+			var pri_list: Array = manifest_entry.get("primary", []) as Array
+			for i in range(pri_list.size()):
+				var p := str(pri_list[i]).strip_edges()
+				if p.is_empty() or not PortedDexLoader._path_exists_on_disk(p):
+					continue
+				options.append({
+					"key": "triple:%d" % i,
+					"label": "TRI-CORE" if i == 0 else "TRI-CORE #%d" % (i + 1),
+					"category": "BADASS",
+					"texture_path": p,
+					"artist": PortedDexLoader.get_manifest_sprite_artist(p),
+				})
+			var alt_list: Array = manifest_entry.get("alts", []) as Array
+			var alt_idx := 0
+			for raw_alt in alt_list:
+				var ap := str(raw_alt).strip_edges()
+				if ap.is_empty() or not PortedDexLoader._path_exists_on_disk(ap):
+					continue
+				options.append({
+					"key": "alt:%d" % alt_idx,
+					"label": "TRI-ALT #%d" % (alt_idx + 1),
+					"category": "ALT",
+					"texture_path": ap,
+					"artist": PortedDexLoader.get_manifest_sprite_artist(ap),
+				})
+				alt_idx += 1
+		options.append({
+			"key": "procedural_tricore",
+			"label": "TRI-CORE AURA SHADER",
+			"category": "PROCEDURAL",
+			"texture_path": "",
+			"artist": "Procedural Tri-Core",
+		})
+		return options
 
 	if bool(creature.get("is_fused", false)):
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
@@ -386,7 +573,13 @@ static func resolve_effective_sprite_key(mon: Dictionary) -> String:
 
 	var gs := _get_game_state()
 	if gs != null and gs.has_method("get_preferred_species_sprite"):
-		if bool(mon.get("is_fused", false)):
+		if bool(mon.get("is_triple_fused", false)):
+			var t_ids: Array = mon.get("triple_species_ids", []) as Array
+			if t_ids.size() == 3:
+				var t_pref := str(gs.call("get_preferred_species_sprite", "%s.%s.%s" % [str(t_ids[0]), str(t_ids[1]), str(t_ids[2])]))
+				if not t_pref.is_empty():
+					return t_pref
+		elif bool(mon.get("is_fused", false)):
 			var h_id := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 			var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
 			var pair_pref := str(gs.call("get_preferred_species_sprite", "%s.%s" % [h_id, b_id]))
@@ -408,6 +601,48 @@ static func apply_sprite_option(
 	var is_shiny: bool = bool(creature.get("is_shiny", creature.get("shiny", false)))
 	var opt_key := str(option.get("key", "")).strip_edges().to_lower()
 	var tex_path := str(option.get("texture_path", "")).strip_edges()
+
+	if bool(creature.get("is_triple_fused", false)):
+		var t_ids: Array = creature.get("triple_species_ids", []) as Array
+		var unstable: bool = bool(creature.get("is_unstable_chimera", false))
+		if opt_key == "procedural_tricore":
+			var p_vis := build_triple_fusion_visual(t_ids, is_shiny, 0, unstable)
+			var base_tex: Texture2D = null
+			for ref in t_ids:
+				base_tex = _resolve_base_texture(ref)
+				if base_tex != null:
+					break
+			var mat := ShaderMaterial.new()
+			mat.shader = _get_tricore_shader()
+			mat.set_shader_parameter("core_color_a", _resolve_species_primary_color(t_ids[0]) if t_ids.size() > 0 else Color(1.0, 0.50, 0.18))
+			mat.set_shader_parameter("core_color_b", _resolve_species_primary_color(t_ids[1]) if t_ids.size() > 1 else Color(0.18, 0.92, 1.0))
+			mat.set_shader_parameter("core_color_c", _resolve_species_primary_color(t_ids[2]) if t_ids.size() > 2 else Color(0.32, 0.96, 0.50))
+			mat.set_shader_parameter("unstable_mode", 1.0 if unstable else 0.0)
+			mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+			p_vis["texture"] = base_tex
+			p_vis["material"] = mat
+			p_vis["is_custom_sprite"] = false
+			p_vis["source_path"] = "procedural_tricore_shader"
+			p_vis["sprite_key"] = "procedural_tricore"
+			_apply_visual_dict(target_node, p_vis, is_shiny)
+			return p_vis
+		if not tex_path.is_empty():
+			var custom_tex := PortedDexLoader.get_texture_cached(tex_path)
+			if custom_tex != null:
+				var c_vis := {
+					"texture": custom_tex,
+					"material": null,
+					"is_custom_sprite": true,
+					"is_triple": true,
+					"source_path": tex_path,
+					"variant": VARIANT_BADASS,
+					"variant_index": maxi(0, int(opt_key.get_slice(":", 1))) if opt_key.contains(":") else 0,
+					"sprite_key": opt_key,
+				}
+				_apply_visual_dict(target_node, c_vis, is_shiny)
+				return c_vis
+		var idx := maxi(0, int(opt_key.get_slice(":", 1))) if opt_key.contains(":") else 0
+		return apply_triple_fusion_visual(target_node, t_ids, is_shiny, idx, unstable)
 
 	if bool(creature.get("is_fused", false)):
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
@@ -520,10 +755,15 @@ static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> D
 			if str(opt.get("key", "")) == effective_key:
 				return apply_sprite_option(target_node, mon, opt)
 		# Handle explicit procedural keys even if somehow absent
-		if effective_key == "procedural_badass" or effective_key == "procedural_reference":
+		if effective_key == "procedural_badass" or effective_key == "procedural_reference" or effective_key == "procedural_tricore":
 			return apply_sprite_option(target_node, mon, { "key": effective_key, "texture_path": "" })
 
 	var is_shiny: bool = bool(mon.get("is_shiny", mon.get("shiny", false)))
+	if bool(mon.get("is_triple_fused", false)):
+		var t_ids: Array = mon.get("triple_species_ids", []) as Array
+		var v_idx := maxi(0, int(mon.get("fusion_sprite_index", 0)))
+		var unstable := bool(mon.get("is_unstable_chimera", false))
+		return apply_triple_fusion_visual(target_node, t_ids, is_shiny, v_idx, unstable)
 	if bool(mon.get("is_fused", false)):
 		var h_id := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()

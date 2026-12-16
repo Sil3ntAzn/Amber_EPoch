@@ -169,7 +169,7 @@ func resolve_project_kpg_victory(auto_save: bool = true) -> void:
 	BattleSFX.play_cue("level_up", self)
 	_show_comms_toast(
 		"PROF. VON VALENCIUS & RIVAL VEX",
-		"Project K-Pg has been shut down! VEX: \"The Epoch Council Citadel gate is open—meet me at the summit!\"",
+		"Project K-Pg and Vespera's unstable Tri-Core Chimera are stopped! VALENCIUS: \"I've confiscated her Tri-Core schematics for study at Splice Port.\" VEX: \"Meet me at the Epoch Citadel!\"",
 		Color(1.0, 0.86, 0.32)
 	)
 	project_kpg_resolved.emit()

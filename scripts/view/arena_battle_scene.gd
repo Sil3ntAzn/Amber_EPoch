@@ -766,6 +766,9 @@ func _load_enemy_from_dict(mon: Dictionary, prefix: String) -> void:
 	enemy_battler.sp_def = maxi(1, int(hydrated.get("sp_def", 20)))
 	enemy_battler.spd = maxi(1, int(hydrated.get("spd", 20)))
 	enemy_battler.is_shiny = bool(hydrated.get("is_shiny", false))
+	enemy_battler.is_triple_fused = bool(hydrated.get("is_triple_fused", false))
+	enemy_battler.is_unstable_chimera = bool(hydrated.get("is_unstable_chimera", false))
+	enemy_battler.boss_hp_segments = maxi(1, int(hydrated.get("boss_hp_segments", 3 if enemy_battler.is_unstable_chimera else 1)))
 	enemy_battler.types.clear()
 	for t in hydrated.get("types", ["Normal"]):
 		enemy_battler.types.append(str(t))
@@ -1638,6 +1641,11 @@ func _draw() -> void:
 	# 3. Classic BW2 Battle Turf Platforms + Shadows under each battler
 	if player_battler != null:
 		_draw_battle_platform(player_battler.position + Vector2(0, 26), 44.0, 12.0)
+		if player_battler.is_triple_fused and player_battler.hp > 0:
+			var tr_r: float = 30.0 + sin(_anim_time * 5.0) * 2.5
+			draw_arc(player_battler.position, tr_r, _anim_time * 2.2, _anim_time * 2.2 + PI * 1.6, 30, Color(1.0, 0.84, 0.24, 0.65), 1.6)
+			draw_arc(player_battler.position, tr_r + 5.0, -_anim_time * 2.8, -_anim_time * 2.8 + PI * 1.5, 30, Color(0.18, 0.94, 1.0, 0.58), 1.4)
+			draw_arc(player_battler.position, tr_r + 10.0, _anim_time * 1.6, _anim_time * 1.6 + PI * 1.2, 28, Color(1.0, 0.92, 0.48, 0.42), 1.1)
 		if player_battler.is_primal_awakened and player_battler.hp > 0:
 			var aura_r: float = 34.0 + sin(_anim_time * 7.0) * 3.0
 			draw_arc(player_battler.position, aura_r, 0.0, TAU, 32, Color(1.0, 0.72, 0.16, 0.72), 2.0)
@@ -1666,6 +1674,18 @@ func _draw() -> void:
 			draw_arc(enemy_battler.position, lerpf(8.0, 140.0, bp), 0.0, TAU, 32, Color(1.0, 0.72, 0.18, ba * 0.85), 2.0)
 		if enemy_battler.boss_shield_active and enemy_battler.hp > 0:
 			draw_arc(enemy_battler.position, 32.0 + sin(_anim_time * 6.0) * 2.5, 0.0, TAU, 28, Color(0.0, 0.90, 1.0, 0.82), 2.0)
+		if enemy_battler.is_unstable_chimera and enemy_battler.hp > 0:
+			# Pulsing amber/red destabilization aura for Director Vespera's Act 3 Tri-Core Chimera
+			var destab_p := 0.5 + 0.5 * sin(_anim_time * 9.0)
+			var c_r: float = 30.0 + sin(_anim_time * 7.5) * 3.5
+			draw_circle(enemy_battler.position, c_r * 0.72, Color(1.0, 0.22, 0.16, 0.14 + 0.10 * destab_p))
+			draw_arc(enemy_battler.position, c_r, 0.0, TAU, 32, Color(1.0, 0.24, 0.20, 0.82), 2.2)
+			draw_arc(enemy_battler.position, c_r + 6.0, _anim_time * 4.0, _anim_time * 4.0 + PI * 1.45, 28, Color(1.0, 0.70, 0.16, 0.78), 1.6)
+			draw_arc(enemy_battler.position, c_r + 11.0, -_anim_time * 3.4, -_anim_time * 3.4 + PI * 1.25, 24, Color(1.0, 0.36, 0.22, 0.55), 1.2)
+		elif enemy_battler.is_triple_fused and enemy_battler.hp > 0:
+			var et_r: float = 29.0 + sin(_anim_time * 5.0) * 2.5
+			draw_arc(enemy_battler.position, et_r, _anim_time * 2.0, _anim_time * 2.0 + PI * 1.5, 28, Color(1.0, 0.84, 0.24, 0.65), 1.6)
+			draw_arc(enemy_battler.position, et_r + 5.0, -_anim_time * 2.5, -_anim_time * 2.5 + PI * 1.5, 28, Color(0.18, 0.94, 1.0, 0.58), 1.4)
 		if enemy_battler.is_shiny and enemy_battler.hp > 0:
 			for si in range(4):
 				var ang := _anim_time * 3.0 + float(si) * (TAU * 0.25)
@@ -1710,7 +1730,13 @@ func _draw_battler_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y
 	var hp_col := Color(0.16, 0.82, 0.38) if ratio > 0.5 else (Color(0.96, 0.64, 0.12) if ratio > 0.22 else Color(0.92, 0.24, 0.24))
 	draw_rect(Rect2(x + 6, y + 14, 126, 6), Color(0.16, 0.15, 0.18))
 	draw_rect(Rect2(x + 6, y + 14, 126.0 * trail_r, 6), Color(0.98, 0.94, 0.86))
-	draw_rect(Rect2(x + 6, y + 14, 126.0 * ratio, 6), hp_col)
+	draw_rect(Rect2(x + 6, y + 14, 126.0 * ratio, 6), Color(1.0, 0.30, 0.20) if b.is_unstable_chimera else hp_col)
+	# Multi-segment HP Bar dividers for Tri-Core Chimera & multi-phase bosses
+	if b.boss_hp_segments > 1:
+		for seg_i in range(1, b.boss_hp_segments):
+			var notch_x: float = x + 6.0 + (126.0 * float(seg_i) / float(b.boss_hp_segments))
+			draw_line(Vector2(notch_x, y + 13.5), Vector2(notch_x, y + 20.5), Color(0.05, 0.05, 0.09, 0.96), 1.5)
+		draw_rect(Rect2(x + 5.5, y + 13.5, 127.0, 7.0), Color(1.0, 0.56, 0.18, 0.88), false, 1.0)
 	# Multi-segment Boss Shield bar overlay (Expedition Floor 4 Primal Overclock)
 	if b.boss_shield_active and b.boss_shield_max_bars > 0:
 		var seg_count: int = b.boss_shield_max_bars

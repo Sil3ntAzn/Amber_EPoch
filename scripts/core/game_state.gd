@@ -898,15 +898,20 @@ class StoryFlags:
 	const ACT2_HUB_LOCKDOWN_CLEARED := "act2_hub_lockdown_cleared"
 	const ACT2_CONDUIT_FOSSIL_FREED := "act2_conduit_fossil_freed"
 	const ACT2_VESPERA_REVEAL_SEEN := "act2_vespera_reveal_seen"
+	const ACT2_TRICORE_LOG_FOUND := "act2_tricore_log_found"
 
 	# Act 3: Cretaceous Storm — Project K-Pg Climax
 	const ACT3_SPIRE_BREACHED := "act3_spire_breached"
 	const ACT3_GAUNTLET_CLEARED := "act3_gauntlet_cleared"
+	const ACT3_CHIMERA_DEFEATED := "act3_chimera_defeated"
 	const ACT3_EXTINCTION_FOSSIL_RESOLVED := "act3_extinction_fossil_resolved"
 	const PROJECT_KPG_STOPPED := "project_kpg_stopped"
 
-	# Post-Game: Epoch Council Citadel
+	# Post-Game: Epoch Council Citadel & Tri-Core Protocol
 	const EPOCH_COUNCIL_CLEARED := "epoch_council_cleared"
+	const TRICORE_QUEST_STARTED := "tricore_quest_started"
+	const TRICORE_VEX_DEFEATED := "tricore_vex_defeated"
+	const TRICORE_SPLICER_UNLOCKED := "tricore_splicer_unlocked"
 
 const VALID_LEGENDARY_STATES: Array[String] = ["unencountered", "calmed", "defeated", "caught", "captured"]
 
@@ -1675,6 +1680,12 @@ var fossils_revived_count: int = 0
 var best_preserve_catch_run: int = 0
 var tower_total_wins: int = 0
 
+# --- Post-Game Tri-Core Splicing ("The Tri-Core Protocol") ---
+const TRICORE_SHARDS_REQUIRED: int = 3
+signal tricore_shards_changed(count: int, required: int)
+signal tricore_splicer_unlocked
+var tricore_shard_sources: PackedStringArray = PackedStringArray()
+
 # --- Overworld Habitat, Warp & Battle Return State ---
 var trainer_name: String = "SCOUT"
 var trainer_style: String = "scout_a"
@@ -1961,6 +1972,25 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 			out_dict["original_head_snapshot"] = (mon["original_head_snapshot"] as Dictionary).duplicate(true)
 		if mon.get("original_body_snapshot") is Dictionary and not (mon["original_body_snapshot"] as Dictionary).is_empty():
 			out_dict["original_body_snapshot"] = (mon["original_body_snapshot"] as Dictionary).duplicate(true)
+	if bool(mon.get("is_triple_fused", false)):
+		out_dict["is_fused"] = true
+		out_dict["is_triple_fused"] = true
+		out_dict["triple_trio_id"] = str(mon.get("triple_trio_id", "")).strip_edges().to_lower()
+		out_dict["is_unstable_chimera"] = bool(mon.get("is_unstable_chimera", false))
+		var t_ids: Array[String] = []
+		if mon.get("triple_species_ids") is Array:
+			for raw_tid in (mon["triple_species_ids"] as Array):
+				var ts := str(raw_tid).strip_edges().to_lower()
+				if not ts.is_empty():
+					t_ids.append(ts)
+		out_dict["triple_species_ids"] = t_ids
+		var snaps_out: Array[Dictionary] = []
+		if mon.get("original_parent_snapshots") is Array:
+			for raw_s in (mon["original_parent_snapshots"] as Array):
+				if raw_s is Dictionary and not (raw_s as Dictionary).is_empty():
+					snaps_out.append((raw_s as Dictionary).duplicate(true))
+		if not snaps_out.is_empty():
+			out_dict["original_parent_snapshots"] = snaps_out
 	return out_dict
 
 
@@ -2106,6 +2136,7 @@ func to_save_dict() -> Dictionary:
 		"fusion_dex_entries": fusion_dex_entries.duplicate(true),
 		"active_rift_outbreaks": active_rift_outbreaks.duplicate(true),
 		"preferred_species_sprites": preferred_species_sprites.duplicate(true),
+		"tricore_shard_sources": Array(tricore_shard_sources),
 	}
 
 
@@ -2429,6 +2460,14 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			if not p_key.is_empty() and not p_val.is_empty():
 				preferred_species_sprites[p_key] = p_val
 
+	tricore_shard_sources = PackedStringArray()
+	var raw_tc_shards: Variant = data.get("tricore_shard_sources", [])
+	if raw_tc_shards is Array:
+		for raw_src in (raw_tc_shards as Array):
+			var sk := str(raw_src).strip_edges().to_lower()
+			if not sk.is_empty() and not tricore_shard_sources.has(sk):
+				tricore_shard_sources.append(sk)
+
 	# Citadel gauntlet & Amber Preserve session state are strictly transient across saves/loads
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
@@ -2723,6 +2762,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	fusion_dex_entries.clear()
 	active_rift_outbreaks.clear()
 	preferred_species_sprites.clear()
+	tricore_shard_sources = PackedStringArray()
 	current_habitat_id = "fernhollow_camp"
 	current_overworld_weather = Weather.NONE
 	visited_zones = PackedStringArray(["basalt_haven"])
@@ -2825,6 +2865,18 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 		mon["body_species_id"] = b_sp
 		mon["fusion_sprite_variant"] = FusionSpriteBuilder.normalize_variant(str(mon.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
 		mon["fusion_sprite_index"] = maxi(0, int(mon.get("fusion_sprite_index", 0)))
+	if bool(mon.get("is_triple_fused", false)):
+		mon["is_fused"] = true
+		mon["is_triple_fused"] = true
+		mon["triple_trio_id"] = str(mon.get("triple_trio_id", "")).strip_edges().to_lower()
+		mon["is_unstable_chimera"] = bool(mon.get("is_unstable_chimera", false))
+		var norm_tids: Array[String] = []
+		if mon.get("triple_species_ids") is Array:
+			for raw_tid in (mon["triple_species_ids"] as Array):
+				var ts := str(raw_tid).strip_edges().to_lower()
+				if not ts.is_empty():
+					norm_tids.append(ts)
+		mon["triple_species_ids"] = norm_tids
 	return mon
 
 
@@ -3987,7 +4039,12 @@ func set_preferred_species_sprite(species_or_pair_key: String, sprite_key: Strin
 func _apply_sprite_key_to_member(member: Dictionary, sprite_key: String) -> void:
 	var sk := sprite_key.strip_edges().to_lower()
 	member["selected_sprite_key"] = sk
-	if bool(member.get("is_fused", false)):
+	if bool(member.get("is_triple_fused", false)):
+		if sk == "procedural_tricore":
+			member["fusion_sprite_index"] = 0
+		elif sk.contains(":"):
+			member["fusion_sprite_index"] = maxi(0, int(sk.get_slice(":", 1)))
+	elif bool(member.get("is_fused", false)):
 		if sk == "procedural_badass":
 			member["fusion_sprite_variant"] = FusionSpriteBuilder.VARIANT_BADASS
 			member["fusion_sprite_index"] = 0
@@ -4026,7 +4083,7 @@ func can_reverse_party_fusion(party_index: int, free_at_lab: bool = false) -> bo
 	if party_index < 0 or party_index >= party.size():
 		return false
 	var member: Dictionary = party[party_index]
-	if not bool(member.get("is_fused", false)):
+	if not bool(member.get("is_fused", false)) or bool(member.get("is_triple_fused", false)):
 		return false
 	if free_at_lab:
 		return true
@@ -4091,8 +4148,11 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
 	var fused: Dictionary = party[party_index]
-	if not bool(fused.get("is_fused", false)):
+	if not bool(fused.get("is_fused", false)) and not bool(fused.get("is_triple_fused", false)):
 		return { "ok": false, "reason": "not_fused" }
+
+	if bool(fused.get("is_triple_fused", false)):
+		return _unfuse_triple_party_member(party_index, auto_save)
 
 	var head_sp := str(fused.get("head_species_id", fused.get("head_id", ""))).strip_edges().to_lower()
 	var body_sp := str(fused.get("body_species_id", fused.get("body_id", ""))).strip_edges().to_lower()
@@ -4147,6 +4207,440 @@ func unfuse_party_member(party_index: int, auto_save: bool = true) -> Dictionary
 		"split_exp": split_exp,
 		"body_destination": body_dest,
 	}
+
+
+# ==============================================================================
+# Tri-Core Splicing (Triple Fusions) — Stats, Fusing, Unfusing & Protocol Quest
+# ==============================================================================
+
+func is_tricore_splicer_unlocked() -> bool:
+	return bool(get_flag(StoryFlags.TRICORE_SPLICER_UNLOCKED, false))
+
+
+func get_tricore_shard_count() -> int:
+	return tricore_shard_sources.size()
+
+
+func award_tricore_stabilizer_shard(source_id: String, auto_save: bool = true) -> Dictionary:
+	var key := source_id.strip_edges().to_lower()
+	if key.is_empty():
+		return { "awarded": false, "count": get_tricore_shard_count(), "required": TRICORE_SHARDS_REQUIRED }
+	if tricore_shard_sources.has(key):
+		return { "awarded": false, "already_collected": true, "count": get_tricore_shard_count(), "required": TRICORE_SHARDS_REQUIRED }
+	tricore_shard_sources.append(key)
+	var cnt := tricore_shard_sources.size()
+	tricore_shards_changed.emit(cnt, TRICORE_SHARDS_REQUIRED)
+	if auto_save:
+		save_game()
+	return {
+		"awarded": true,
+		"source_id": key,
+		"count": cnt,
+		"required": TRICORE_SHARDS_REQUIRED,
+		"ready_to_unlock": cnt >= TRICORE_SHARDS_REQUIRED,
+	}
+
+
+func try_complete_tricore_protocol(auto_save: bool = true) -> Dictionary:
+	if is_tricore_splicer_unlocked():
+		return { "ok": true, "already_unlocked": true, "shards": get_tricore_shard_count() }
+	var cnt := get_tricore_shard_count()
+	if cnt < TRICORE_SHARDS_REQUIRED:
+		return { "ok": false, "reason": "need_more_shards", "shards": cnt, "required": TRICORE_SHARDS_REQUIRED }
+	set_flag(StoryFlags.TRICORE_QUEST_STARTED, true, false)
+	set_flag(StoryFlags.TRICORE_SPLICER_UNLOCKED, true, false)
+	tricore_splicer_unlocked.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "already_unlocked": false, "shards": cnt, "required": TRICORE_SHARDS_REQUIRED }
+
+
+func compute_triple_fusion_stats(
+	species_ids: Array,
+	level: int = 50,
+	parent_mons: Array = []
+) -> Dictionary:
+	PortedDexLoader.ensure_loaded()
+	PortedDexLoader.ensure_manifest_loaded()
+	var trio := TriCoreRegistry.find_trio(species_ids)
+	if trio.is_empty():
+		return { "ok": false, "reason": "invalid_trio" }
+
+	var canonical_sp: Array[String] = []
+	for raw_s in (trio.get("species", []) as Array):
+		canonical_sp.append(str(raw_s).strip_edges().to_lower())
+	if canonical_sp.size() != 3:
+		return { "ok": false, "reason": "invalid_trio" }
+
+	# Align provided parent_mons to canonical_sp order when possible
+	var aligned_parents: Array[Dictionary] = []
+	for sp_id in canonical_sp:
+		var matched: Dictionary = {}
+		for pm in parent_mons:
+			if pm is Dictionary and str((pm as Dictionary).get("species_id", "")).strip_edges().to_lower() == sp_id:
+				matched = pm as Dictionary
+				break
+		aligned_parents.append(matched)
+
+	var default_bs := { "hp": 70, "atk": 70, "def": 70, "sp_atk": 70, "sp_def": 70, "spd": 70 }
+	var stat_sums: Dictionary = { "hp": 0.0, "atk": 0.0, "def": 0.0, "sp_atk": 0.0, "sp_def": 0.0, "spd": 0.0 }
+	var derived_types: Array[String] = []
+	var move_pool: Array[String] = []
+	var ability_pool: Array[String] = []
+
+	for i in range(3):
+		var sp_id := canonical_sp[i]
+		var pm := aligned_parents[i]
+		var sp_data := get_species_data(sp_id)
+		var bs: Dictionary = (pm.get("base_stats", sp_data.get("base_stats", default_bs)) as Dictionary)
+		for k in EV_STAT_KEYS:
+			stat_sums[k] = float(stat_sums[k]) + float(int(bs.get(k, 70)))
+
+		var p_types: Array = (pm.get("types", sp_data.get("types", ["Normal"])) as Array)
+		if not p_types.is_empty():
+			var t0 := str(p_types[0]).strip_edges()
+			if not t0.is_empty() and not derived_types.has(t0):
+				derived_types.append(t0)
+
+		var p_moves: Array = pm.get("moves", get_default_moves_for_level(sp_id, level)) as Array
+		for mv in p_moves:
+			var m_id := str(mv).strip_edges().to_lower()
+			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and not move_pool.has(m_id):
+				move_pool.append(m_id)
+		for ls_mv in get_default_moves_for_level(sp_id, level):
+			var m_id := str(ls_mv).strip_edges().to_lower()
+			if not m_id.is_empty() and MoveDatabase.has_move(m_id) and not move_pool.has(m_id):
+				move_pool.append(m_id)
+
+		var p_ab := str(pm.get("ability", "")).strip_edges().to_lower()
+		if not p_ab.is_empty() and not ability_pool.has(p_ab):
+			ability_pool.append(p_ab)
+		var sp_abs: Variant = sp_data.get("abilities", [])
+		if sp_abs is Array:
+			for raw_a in (sp_abs as Array):
+				var a_id := str(raw_a).strip_edges().to_lower()
+				if not a_id.is_empty() and not ability_pool.has(a_id):
+					ability_pool.append(a_id)
+		var sp_hab := str(sp_data.get("hidden_ability", get_species_hidden_ability(sp_id))).strip_edges().to_lower()
+		if not sp_hab.is_empty() and not ability_pool.has(sp_hab):
+			ability_pool.append(sp_hab)
+
+	# Average of all 3 parents' base stats + 10% Tri-Core Apex Bonus
+	var fused_base: Dictionary = {}
+	for k in EV_STAT_KEYS:
+		var avg_val: float = float(stat_sums[k]) / 3.0
+		fused_base[k] = maxi(1, int(round(avg_val * TriCoreRegistry.TRICORE_STAT_BONUS_MULT)))
+
+	# Prefer explicit 3–4 types from TriCoreRegistry; otherwise ensure up to 4 deduplicated types
+	var final_types: Array[String] = []
+	var reg_types: Array = trio.get("types", []) as Array
+	if not reg_types.is_empty():
+		for rt in reg_types:
+			var ts := str(rt).strip_edges()
+			if not ts.is_empty() and not final_types.has(ts) and final_types.size() < 4:
+				final_types.append(ts)
+	else:
+		for dt in derived_types:
+			if final_types.size() < 4:
+				final_types.append(dt)
+		# Fill secondary types from parents if fewer than 3 unique primary types
+		if final_types.size() < 3:
+			for i in range(3):
+				var sp_data := get_species_data(canonical_sp[i])
+				for raw_t in (sp_data.get("types", []) as Array):
+					var ts := str(raw_t).strip_edges()
+					if not ts.is_empty() and not final_types.has(ts) and final_types.size() < 4:
+						final_types.append(ts)
+	if final_types.is_empty():
+		final_types = ["Normal"]
+
+	if move_pool.is_empty():
+		move_pool.append("tackle")
+	if ability_pool.is_empty():
+		ability_pool.append("pressure")
+
+	return {
+		"ok": true,
+		"trio_id": str(trio["trio_id"]),
+		"display_name": str(trio["display_name"]),
+		"subtitle": str(trio.get("subtitle", "Tri-Core Sovereign")),
+		"species_id": "tricore_" + "_".join(PackedStringArray(canonical_sp)),
+		"triple_species_ids": canonical_sp,
+		"head_species_id": canonical_sp[0],
+		"body_species_id": canonical_sp[1],
+		"types": final_types,
+		"base_stats": fused_base,
+		"move_pool": move_pool,
+		"ability_pool": ability_pool,
+		"moves": move_pool.slice(0, MAX_MOVES),
+		"ability": ability_pool[0],
+		"accent_color": trio.get("accent_color", Color(1.0, 0.78, 0.22)),
+		"secondary_color": trio.get("secondary_color", Color(0.18, 0.94, 1.0)),
+	}
+
+
+func fuse_triple_party_members(
+	party_indices: Array,
+	chosen_moves: Array = [],
+	chosen_ability: String = "",
+	sprite_key: String = "",
+	auto_save: bool = true,
+	require_unlock: bool = true
+) -> Dictionary:
+	if require_unlock and not is_tricore_splicer_unlocked():
+		return { "ok": false, "reason": "tricore_locked" }
+	if party_indices.size() != 3:
+		return { "ok": false, "reason": "need_three_members" }
+
+	var idx_list: Array[int] = []
+	for raw_i in party_indices:
+		var idx := int(raw_i)
+		if idx < 0 or idx >= party.size() or idx_list.has(idx):
+			return { "ok": false, "reason": "invalid_or_duplicate_index" }
+		idx_list.append(idx)
+
+	var parent_snaps: Array[Dictionary] = []
+	var sp_ids: Array[String] = []
+	var lvl_sum: float = 0.0
+	var any_shiny: bool = false
+	for idx in idx_list:
+		var m: Dictionary = party[idx].duplicate(true)
+		if bool(m.get("is_fused", false)) or bool(m.get("is_triple_fused", false)):
+			return { "ok": false, "reason": "already_fused" }
+		parent_snaps.append(m)
+		sp_ids.append(str(m.get("species_id", "")).strip_edges().to_lower())
+		lvl_sum += float(int(m.get("level", 1)))
+		if bool(m.get("is_shiny", false)):
+			any_shiny = true
+
+	var fused_level: int = clampi(int(round(lvl_sum / 3.0)), 1, MAX_LEVEL)
+	var calc := compute_triple_fusion_stats(sp_ids, fused_level, parent_snaps)
+	if not bool(calc.get("ok", false)):
+		return calc
+
+	var move_pool: Array = calc["move_pool"] as Array
+	var ab_pool: Array = calc["ability_pool"] as Array
+
+	var final_moves: Array[String] = []
+	for raw_m in chosen_moves:
+		var ms := str(raw_m).strip_edges().to_lower()
+		if not ms.is_empty() and MoveDatabase.has_move(ms) and not final_moves.has(ms):
+			final_moves.append(ms)
+			if final_moves.size() >= MAX_MOVES:
+				break
+	for fallback_m in move_pool:
+		if final_moves.size() >= MAX_MOVES:
+			break
+		var ms := str(fallback_m).strip_edges().to_lower()
+		if not ms.is_empty() and not final_moves.has(ms):
+			final_moves.append(ms)
+	if final_moves.is_empty():
+		final_moves.append("tackle")
+
+	var clean_ab := chosen_ability.strip_edges().to_lower()
+	if clean_ab.is_empty() or (not ab_pool.is_empty() and not ab_pool.has(clean_ab)):
+		clean_ab = str(calc["ability"])
+
+	var canonical_sp: Array = calc["triple_species_ids"] as Array
+	var ordered_snaps: Array[Dictionary] = []
+	for c_sp in canonical_sp:
+		for snap in parent_snaps:
+			if str(snap.get("species_id", "")).strip_edges().to_lower() == str(c_sp):
+				ordered_snaps.append(snap)
+				break
+	if ordered_snaps.size() != 3:
+		ordered_snaps = parent_snaps
+
+	var trio_key := "%s.%s.%s" % [str(canonical_sp[0]), str(canonical_sp[1]), str(canonical_sp[2])]
+	var pref_key := get_preferred_species_sprite(trio_key)
+	var init_sprite_key := sprite_key.strip_edges().to_lower()
+	if init_sprite_key.is_empty():
+		init_sprite_key = pref_key
+
+	var fused: Dictionary = {
+		"species_id": str(calc["species_id"]),
+		"display_name": str(calc["display_name"]),
+		"is_nicknamed": false,
+		"is_fused": true,
+		"is_triple_fused": true,
+		"triple_trio_id": str(calc["trio_id"]),
+		"triple_species_ids": canonical_sp.duplicate(),
+		"head_species_id": str(canonical_sp[0]),
+		"body_species_id": str(canonical_sp[1]),
+		"head_id": str(canonical_sp[0]),
+		"body_id": str(canonical_sp[1]),
+		"fusion_sprite_variant": FusionSpriteBuilder.VARIANT_BADASS,
+		"fusion_sprite_index": 0,
+		"selected_sprite_key": init_sprite_key,
+		"types": (calc["types"] as Array).duplicate(),
+		"level": fused_level,
+		"exp": 0,
+		"nature": str(ordered_snaps[0].get("nature", "hardy")),
+		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
+		"moves": final_moves,
+		"evs": _ensure_member_evs(ordered_snaps[0]).duplicate(true),
+		"held_item": str(ordered_snaps[0].get("held_item", "")),
+		"status": "",
+		"ability": clean_ab,
+		"is_shiny": any_shiny,
+		"origin_zone": str(ordered_snaps[0].get("origin_zone", current_zone_id)),
+		"move_cooldowns": {},
+		"original_parent_snapshots": ordered_snaps,
+	}
+	_recalculate_member_stats(fused)
+	fused["hp"] = int(fused.get("max_hp", 20))
+
+	idx_list.sort()
+	# Remove highest two indices first, replace lowest index with the Tri-Core Sovereign
+	party.remove_at(idx_list[2])
+	party.remove_at(idx_list[1])
+	party[idx_list[0]] = fused
+
+	var dex_entry_key := "triple:%s" % str(calc["trio_id"])
+	fusion_dex_entries[dex_entry_key] = {
+		"trio_id": str(calc["trio_id"]),
+		"species": canonical_sp.duplicate(),
+		"display_name": str(calc["display_name"]),
+		"is_triple": true,
+		"shiny": any_shiny,
+	}
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "party_index": idx_list[0], "creature": fused, "trio_id": str(calc["trio_id"]) }
+
+
+func _unfuse_triple_party_member(party_index: int, auto_save: bool = true) -> Dictionary:
+	var fused: Dictionary = party[party_index]
+	var t_ids: Array = fused.get("triple_species_ids", []) as Array
+	if t_ids.size() != 3:
+		return { "ok": false, "reason": "missing_triple_parents" }
+
+	var fused_lvl: int = clampi(int(fused.get("level", 1)), 1, MAX_LEVEL)
+	var fused_exp: int = maxi(0, int(fused.get("exp", 0)))
+	var split_exp: int = int(floor(float(fused_exp) / 3.0))
+	var raw_snaps: Array = fused.get("original_parent_snapshots", []) as Array
+
+	var restored_parents: Array[Dictionary] = []
+	for i in range(3):
+		var sp_id := str(t_ids[i]).strip_edges().to_lower()
+		var parent_mon: Dictionary = {}
+		if i < raw_snaps.size() and raw_snaps[i] is Dictionary and not (raw_snaps[i] as Dictionary).is_empty():
+			parent_mon = (raw_snaps[i] as Dictionary).duplicate(true)
+		else:
+			parent_mon = create_creature(sp_id, fused_lvl)
+		parent_mon["species_id"] = sp_id
+		parent_mon["is_fused"] = false
+		parent_mon["is_triple_fused"] = false
+		parent_mon.erase("triple_species_ids")
+		parent_mon.erase("triple_trio_id")
+		parent_mon.erase("original_parent_snapshots")
+		parent_mon["level"] = maxi(int(parent_mon.get("level", 1)), fused_lvl)
+		parent_mon["exp"] = int(parent_mon.get("exp", 0)) + split_exp
+		if i == 0:
+			parent_mon["held_item"] = str(fused.get("held_item", parent_mon.get("held_item", "")))
+		_recalculate_member_stats(parent_mon)
+		if i == 0:
+			parent_mon["hp"] = mini(int(parent_mon.get("max_hp", 20)), maxi(1, int(fused.get("hp", int(parent_mon.get("max_hp", 20))))))
+		else:
+			parent_mon["hp"] = int(parent_mon.get("max_hp", 20))
+		restored_parents.append(parent_mon)
+
+	# Parent 0 takes the fused slot; Parents 1 & 2 fill open party slots or route safely to AmberBox!
+	party[party_index] = restored_parents[0]
+	var destinations: Array[String] = ["party"]
+	var overflow_count: int = 0
+	for i in range(1, 3):
+		if party.size() < MAX_PARTY_SIZE:
+			party.append(restored_parents[i])
+			destinations.append("party")
+		else:
+			storage_box.append(restored_parents[i])
+			destinations.append("storage_box")
+			overflow_count += 1
+
+	if overflow_count > 0:
+		storage_box_changed.emit()
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"is_triple": true,
+		"parents": restored_parents,
+		"split_exp": split_exp,
+		"destinations": destinations,
+		"overflow_count": overflow_count,
+	}
+
+
+func create_vespera_tricore_chimera(level: int = 62) -> Dictionary:
+	var lv := clampi(level, 1, MAX_LEVEL)
+	var calc := compute_triple_fusion_stats(["ignition_fossil", "conduit_fossil", "extinction_fossil"], lv)
+	var chimera: Dictionary = {
+		"species_id": "tricore_ignition_conduit_extinction",
+		"display_name": "Tri-Core Chimera",
+		"is_nicknamed": true,
+		"is_fused": true,
+		"is_triple_fused": true,
+		"is_unstable_chimera": true,
+		"boss_hp_segments": 3,
+		"triple_trio_id": "legendary_fossils",
+		"triple_species_ids": ["ignition_fossil", "conduit_fossil", "extinction_fossil"],
+		"head_species_id": "ignition_fossil",
+		"body_species_id": "conduit_fossil",
+		"types": ["Fire", "Electric", "Dragon"],
+		"level": lv,
+		"exp": 0,
+		"nature": "timid",
+		"base_stats": (calc.get("base_stats", { "hp": 115, "atk": 122, "def": 105, "sp_atk": 135, "sp_def": 105, "spd": 118 }) as Dictionary).duplicate(true),
+		"moves": ["fire_blast", "thunderbolt", "draco_meteor", "hyper_voice"],
+		"evs": { "hp": 120, "atk": 0, "def": 40, "sp_atk": 200, "sp_def": 40, "spd": 110 },
+		"held_item": "life_orb",
+		"status": "",
+		"ability": "apex_predator",
+		"is_shiny": false,
+		"origin_zone": "storm_glass_lattice",
+		"selected_sprite_key": "procedural_tricore",
+	}
+	_recalculate_member_stats(chimera)
+	# Multi-segment raid boss durability boost for Vespera's Act 3 Climax Chimera
+	chimera["max_hp"] = int(round(float(int(chimera.get("max_hp", 200))) * 1.35))
+	chimera["hp"] = int(chimera["max_hp"])
+	return chimera
+
+
+func create_vex_starter_tricore(level: int = 74) -> Dictionary:
+	var lv := clampi(level, 1, MAX_LEVEL)
+	var calc := compute_triple_fusion_stats(["kindlony", "finnyx", "cycylo"], lv)
+	var ace: Dictionary = {
+		"species_id": "tricore_kindlony_finnyx_cycylo",
+		"display_name": "Tri-Epoch Sovereign",
+		"is_nicknamed": true,
+		"is_fused": true,
+		"is_triple_fused": true,
+		"is_unstable_chimera": false,
+		"triple_trio_id": "mesozoic_starters",
+		"triple_species_ids": ["kindlony", "finnyx", "cycylo"],
+		"head_species_id": "kindlony",
+		"body_species_id": "finnyx",
+		"types": ["Fire", "Water", "Grass"],
+		"level": lv,
+		"exp": 0,
+		"nature": "jolly",
+		"base_stats": (calc.get("base_stats", { "hp": 96, "atk": 108, "def": 92, "sp_atk": 106, "sp_def": 94, "spd": 104 }) as Dictionary).duplicate(true),
+		"moves": ["flare_blitz", "hydro_pump", "leaf_blade", "dragon_dance"],
+		"evs": { "hp": 60, "atk": 180, "def": 0, "sp_atk": 120, "sp_def": 0, "spd": 150 },
+		"held_item": "focus_sash",
+		"status": "",
+		"ability": "adaptability",
+		"is_shiny": false,
+		"origin_zone": "splice_port",
+		"selected_sprite_key": "procedural_tricore",
+	}
+	_recalculate_member_stats(ace)
+	ace["hp"] = int(ace.get("max_hp", 200))
+	return ace
 
 
 func has_everstone(party_index: int) -> bool:
@@ -5976,11 +6470,16 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	elif clean_outcome == "blackout" and citadel_run_active:
 		reset_citadel_run()
 
-	# 3. Syndicate story event / boss battle flag completion
+	# 3. Syndicate story event / boss battle flag completion & Tri-Core Stabilizer Shards
 	if did_win and not bool(battle_context.get("no_story_side_effects", false)):
 		var ev_flag := str(battle_context.get("event_flag_to_set", "")).strip_edges()
 		if not ev_flag.is_empty():
 			set_flag(ev_flag, true, false)
+		if str(battle_context.get("boss_id", "")).strip_edges().to_lower() == "director_vespera":
+			set_flag(StoryFlags.ACT3_CHIMERA_DEFEATED, true, false)
+		if bool(battle_context.get("awards_tricore_shard", false)):
+			var shard_src := str(battle_context.get("tricore_shard_source", "tricore_boss")).strip_edges().to_lower()
+			award_tricore_stabilizer_shard(shard_src, false)
 
 	# 4. Legendary Fossil & Endgame Sanctuary encounter outcome ("caught"/"captured", "calmed", or "defeated")
 	var fossil_id := str(battle_context.get("fossil_id", "")).strip_edges().to_lower()
@@ -6003,6 +6502,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if prev_sanct_state in ["caught", "captured"] and sanct_state == "defeated":
 			sanct_state = prev_sanct_state
 		set_legendary_state(sanctuary_id, sanct_state, false)
+		# Clearing any Legendary Sanctuary boss awards a Tri-Core Stabilizer Shard!
+		award_tricore_stabilizer_shard("sanctuary:" + sanctuary_id, false)
 		if sanct_state == "captured":
 			var leg_sp := str(battle_context.get("legendary_species_id", "")).strip_edges().to_lower()
 			if not leg_sp.is_empty():

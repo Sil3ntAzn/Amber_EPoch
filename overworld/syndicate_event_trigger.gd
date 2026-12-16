@@ -212,10 +212,8 @@ func build_boss_roster() -> Array[Dictionary]:
 			var mid := GameState.create_creature("verdalo", cap + 2, "adamant")
 			mid["moves"] = ["swords_dance", "baton_pass", "leaf_blade", "earthquake"]
 			mid["held_item"] = "weakness_policy"
-			var ace := GameState.create_creature("pyrodon", cap + 4, "timid")
-			ace["moves"] = ["nasty_plot", "fire_blast", "earth_power", "hyper_voice"]
-			ace["held_item"] = "focus_sash"
-			return [lead, mid, ace]
+			var chimera := GameState.create_vespera_tricore_chimera(cap + 4)
+			return [lead, mid, chimera]
 		_:
 			var grunt_mon := GameState.create_creature("kindlony", maxi(10, cap - 2), "jolly")
 			grunt_mon["moves"] = GameState.get_default_moves_for_level("kindlony", maxi(10, cap - 2))

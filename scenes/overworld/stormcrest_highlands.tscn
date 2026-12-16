@@ -189,7 +189,7 @@ required_trials_count = 6
 launch_boss_battle = true
 boss_id = "director_vespera"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "At last! With the Extinction Fossil awakened, Project K-Pg will reforge the Mesozoic!" }, { "speaker": "Director Vespera", "text": "Witness the apex of Paleo-Tech — Haze, Baton Pass, and Overclock!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "At last! Ignition, Conduit, and Extinction — forced together into my forbidden TRI-CORE CHIMERA!" }, { "speaker": "Director Vespera", "text": "Before the Extinction Fossil breaks free, witness a 3-type Extinction-class Sovereign tear reality apart!" }])
 required_flags = PackedStringArray("act3_spire_breached")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3DirectorVesperaClimax"]

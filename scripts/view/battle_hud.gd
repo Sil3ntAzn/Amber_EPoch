@@ -44,6 +44,27 @@ const STAGE_SHORT_LABELS: Dictionary = {
 	"spd": "SPE",
 }
 
+const COMPACT_TYPE_TAGS: Dictionary = {
+	"normal": "NRM",
+	"fire": "FIR",
+	"water": "WAT",
+	"grass": "GRS",
+	"electric": "ELE",
+	"ice": "ICE",
+	"fighting": "FGT",
+	"poison": "PSN",
+	"ground": "GRD",
+	"flying": "FLY",
+	"psychic": "PSY",
+	"bug": "BUG",
+	"rock": "RCK",
+	"ghost": "GHO",
+	"dragon": "DRG",
+	"dark": "DRK",
+	"steel": "STL",
+	"fairy": "FRY",
+}
+
 @export var player_battler_path: NodePath
 @export var pixel_font: Font
 @export var hud_font: Font
@@ -94,6 +115,8 @@ var _enemy_sub_label: Label
 
 var _player_stages_box: HBoxContainer
 var _enemy_stages_box: HBoxContainer
+var _player_types_box: HBoxContainer
+var _enemy_types_box: HBoxContainer
 var _player_focus_pill: PanelContainer
 var _enemy_focus_pill: PanelContainer
 
@@ -213,6 +236,7 @@ func bind_battlers(player: ArenaBattler, enemy: ArenaBattler) -> void:
 
 func _bind_battler(battler: ArenaBattler, is_player: bool) -> void:
 	if not is_instance_valid(battler):
+		_update_type_pills(is_player, [])
 		_update_status_badge(is_player, 0)
 		_update_item_badge(is_player, "")
 		_update_stage_pills(is_player, {})
@@ -264,6 +288,7 @@ func _bind_battler(battler: ArenaBattler, is_player: bool) -> void:
 			battler.fainted.connect(_on_enemy_fainted_refresh_trap)
 
 	# Immediate initial sync
+	_update_type_pills(is_player, battler.types)
 	_update_status_badge(is_player, battler.status)
 	_update_item_badge(is_player, battler.get_held_item_id())
 	_update_stage_pills(is_player, battler.stat_stages)
@@ -665,11 +690,76 @@ func _build_ui() -> void:
 
 
 func _attach_battler_badges(player_hp_container: BoxContainer, enemy_hp_container: BoxContainer) -> void:
+	_player_types_box = _create_type_pill_row(true)
+	player_hp_container.add_child(_player_types_box)
 	player_hp_container.add_child(_create_battler_badge_row(true))
 	player_hp_container.add_child(_create_stages_and_focus_row(true))
 
+	_enemy_types_box = _create_type_pill_row(false)
+	enemy_hp_container.add_child(_enemy_types_box)
 	enemy_hp_container.add_child(_create_battler_badge_row(false))
 	enemy_hp_container.add_child(_create_stages_and_focus_row(false))
+
+
+func _create_type_pill_row(is_player: bool) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	row.name = "PlayerTypePillsRow" if is_player else "EnemyTypePillsRow"
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_theme_constant_override("separation", 2)
+	row.alignment = BoxContainer.ALIGNMENT_BEGIN if is_player else BoxContainer.ALIGNMENT_END
+	return row
+
+
+func _update_type_pills(is_player: bool, battler_types: Array) -> void:
+	var container := _player_types_box if is_player else _enemy_types_box
+	if not is_instance_valid(container):
+		return
+	for ch in container.get_children():
+		container.remove_child(ch)
+		ch.queue_free()
+
+	var clean_types: Array[String] = []
+	for raw_t in battler_types:
+		var ts := str(raw_t).strip_edges()
+		if not ts.is_empty() and not clean_types.has(ts) and clean_types.size() < 4:
+			clean_types.append(ts)
+	if clean_types.is_empty():
+		return
+
+	var compact := clean_types.size() >= 3
+	for t_str in clean_types:
+		var t_col: Color = MoveDatabase.TYPE_COLORS.get(t_str, Color(0.75, 0.78, 0.84)) as Color
+		var pill := PanelContainer.new()
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = t_col.darkened(0.68)
+		sb.border_color = t_col
+		sb.anti_aliasing = false
+		sb.set_border_width_all(1)
+		sb.content_margin_left = 3 if compact else 4
+		sb.content_margin_right = 3 if compact else 4
+		sb.content_margin_top = 0
+		sb.content_margin_bottom = 0
+		pill.add_theme_stylebox_override("panel", sb)
+
+		var lbl := Label.new()
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		lbl.text = str(COMPACT_TYPE_TAGS.get(t_str.to_lower(), t_str.left(3).to_upper())) if compact else t_str.to_upper()
+		_style_hud_label(lbl, 5 if compact else 6, t_col.lightened(0.28))
+		pill.add_child(lbl)
+		container.add_child(pill)
+
+
+func get_type_pill_count(is_player: bool) -> int:
+	var container := _player_types_box if is_player else _enemy_types_box
+	if not is_instance_valid(container):
+		return 0
+	var cnt := 0
+	for ch in container.get_children():
+		if not ch.is_queued_for_deletion():
+			cnt += 1
+	return cnt
 
 
 func _create_battler_badge_row(is_player: bool) -> HBoxContainer:
@@ -1275,6 +1365,14 @@ static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBatt
 			"bg": Color(0.24, 0.06, 0.08, 0.96),
 			"border": Color(0.96, 0.28, 0.32),
 			"fg": Color(1.0, 0.74, 0.76),
+		}
+	if eff >= 4.0:
+		return {
+			"visible": true,
+			"tag": "8x!" if eff >= 8.0 else "4x!",
+			"bg": Color(0.38, 0.16, 0.04, 0.98),
+			"border": Color(1.0, 0.62, 0.18),
+			"fg": Color(1.0, 0.96, 0.56),
 		}
 	if eff >= 2.0:
 		return {
