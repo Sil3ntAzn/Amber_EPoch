@@ -181,7 +181,8 @@ func reverse_active_fusion(free_override: bool = false) -> Dictionary:
 		return res
 	if AudioManager != null:
 		AudioManager.play_sfx("pc_boot", 0.02, -2.0)
-		AudioManager.play_cry(str(res.get("head_species_id", "")), 1.05)
+		var reversed_cry_target: Variant = GameState.party[party_index] if (party_index >= 0 and party_index < GameState.party.size()) else str(res.get("head_species_id", ""))
+		AudioManager.play_cry(reversed_cry_target, 1.02)
 	_refresh_view()
 	fusion_reversed.emit(party_index, str(res["head_species_id"]), str(res["body_species_id"]))
 	return res

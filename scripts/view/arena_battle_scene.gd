@@ -668,7 +668,8 @@ func trigger_primal_awakening() -> bool:
 	EpochMedalManager.notify_event("primal_awakening", { "species_id": player_battler.species_id })
 	if AudioManager != null:
 		AudioManager.play_sfx("stat_up", 0.02, 2.0)
-		AudioManager.play_cry(player_battler.species_id, 0.88)
+		var cry_payload: Variant = GameState.party[player_battler.party_index] if (player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size()) else player_battler.species_id
+		AudioManager.play_cry(cry_payload, 0.92)
 	if is_instance_valid(enemy_battler) and enemy_battler.boss_shield_active:
 		enemy_battler.break_boss_shield_bars(1)
 	_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())

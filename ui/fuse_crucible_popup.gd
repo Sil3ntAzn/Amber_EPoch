@@ -274,7 +274,7 @@ func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dict
 	var fused_mon: Dictionary = res["creature"] as Dictionary
 	if AudioManager != null:
 		AudioManager.play_jingle("evolution_complete")
-		AudioManager.play_cry(str(fused_mon.get("head_species_id", "")), 1.0)
+		AudioManager.play_cry(fused_mon, 1.0)
 	if is_instance_valid(_status_lbl):
 		_status_lbl.text = "✦ SPLICED %s (%s)! ✦" % [str(fused_mon.get("display_name", "???")).to_upper(), chosen_var.to_upper()]
 	fusion_completed.emit(int(res["party_index"]), fused_mon)
@@ -470,7 +470,7 @@ func confirm_triple_fusion(auto_save: bool = false) -> Dictionary:
 	var fused_mon: Dictionary = res["creature"] as Dictionary
 	if AudioManager != null:
 		AudioManager.play_jingle("evolution_complete")
-		AudioManager.play_cry(str(fused_mon.get("head_species_id", "")), 0.92)
+		AudioManager.play_cry(fused_mon, 0.96)
 	if is_instance_valid(_status_lbl):
 		_status_lbl.text = "✦ TRI-CORE SPLICED %s (+10%% APEX)! ✦" % str(fused_mon.get("display_name", "???")).to_upper()
 	triple_fusion_completed.emit(int(res["party_index"]), fused_mon)

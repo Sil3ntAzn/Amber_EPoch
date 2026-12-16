@@ -17,6 +17,7 @@ signal low_hp_alert_changed(active: bool)
 signal jingle_started(jingle_id: String)
 signal jingle_finished(jingle_id: String)
 signal audio_catalog_scanned(counts: Dictionary)
+signal cry_played(cry_mode: String, species_ids: Array[String])
 
 const AUDIO_ROOT: String = "res://assets/audio"
 const BGM_DIR: String = "res://assets/audio/bgm"
@@ -25,7 +26,13 @@ const JINGLES_DIR: String = "res://assets/audio/jingles"
 const CRIES_DIR: String = "res://assets/audio/cries"
 const SUPPORTED_EXTENSIONS: Array[String] = ["ogg", "wav", "mp3"]
 
-const SFX_POOL_SIZE: int = 6
+const SFX_POOL_SIZE: int = 10
+const FUSION_HEAD_PITCH: float = 1.06
+const FUSION_BODY_PITCH: float = 0.90
+const FUSION_BODY_DELAY_SEC: float = 0.06
+const TRIPLE_CHORUS_DELAYS: Array[float] = [0.0, 0.05, 0.10]
+const TRIPLE_CHORUS_PITCHES: Array[float] = [1.06, 0.98, 0.88]
+const TRIPLE_APEX_DB_BOOST: float = 1.5
 const MUTE_DB: float = -40.0
 const NORMAL_BGM_DB: float = 0.0
 const DUCKED_BGM_DB: float = -18.0
@@ -144,6 +151,7 @@ var low_hp_alert_active: bool = false
 var is_jingle_playing: bool = false
 var active_jingle_id: String = ""
 var is_bgm_ducked: bool = false
+var last_cry_info: Dictionary = {}
 
 # Auto-discovered external audio maps: id -> "res://assets/audio/<cat>/<file>.<ext>"
 var discovered_bgm: Dictionary = {}
@@ -679,9 +687,38 @@ func play_sfx(sfx_id: String, pitch_variance: float = 0.05, volume_db: float = 0
 	return player
 
 
-func play_cry(species_id: String, pitch_override: float = 1.0) -> AudioStreamPlayer:
+func play_cry(creature_dict_or_id: Variant, pitch_override: float = 1.0) -> AudioStreamPlayer:
 	if _sfx_pool.is_empty():
 		_setup_sfx_pool()
+
+	# 1. Creature Dictionary payload: auto-detect Triple Fusion vs 2-Part Fusion vs Base Species
+	if creature_dict_or_id is Dictionary:
+		var mon := creature_dict_or_id as Dictionary
+		if bool(mon.get("is_triple_fused", false)):
+			var raw_tri: Variant = mon.get("triple_species_ids", [])
+			if raw_tri is Array and (raw_tri as Array).size() >= 3:
+				return play_triple_fusion_cry(raw_tri as Array, pitch_override)
+		if bool(mon.get("is_fused", false)):
+			var h_id := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
+			var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
+			if not h_id.is_empty() and not b_id.is_empty():
+				return play_fusion_cry(h_id, b_id, pitch_override)
+		var base_sp := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
+		return _play_base_cry(base_sp, pitch_override)
+
+	# 2. String ID: supports base ("pikachu"), 2-part ("charizard.blastoise"), or 3-part ("articuno.zapdos.moltres")
+	var raw_str := str(creature_dict_or_id).strip_edges().to_lower()
+	if raw_str.contains("."):
+		var parts := raw_str.split(".", false)
+		if parts.size() >= 3:
+			return play_triple_fusion_cry([parts[0], parts[1], parts[2]], pitch_override)
+		if parts.size() == 2:
+			return play_fusion_cry(parts[0], parts[1], pitch_override)
+
+	return _play_base_cry(raw_str, pitch_override)
+
+
+func _play_base_cry(species_id: String, pitch_override: float = 1.0) -> AudioStreamPlayer:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		key = "kindlony"
@@ -689,12 +726,117 @@ func play_cry(species_id: String, pitch_override: float = 1.0) -> AudioStreamPla
 	if stream == null:
 		return null
 
+	var p_val := clampf(pitch_override, 0.5, 2.0)
 	var player := _acquire_sfx_player()
 	player.stream = stream
 	player.volume_db = -1.0
-	player.pitch_scale = clampf(pitch_override, 0.5, 2.0)
+	player.pitch_scale = p_val
+	player.play()
+
+	var sp_arr: Array[String] = [key]
+	last_cry_info = {
+		"mode": "base",
+		"species": sp_arr,
+		"external": discovered_cries.has(key),
+		"layers": [{ "species_id": key, "delay": 0.0, "pitch": p_val, "volume_db": -1.0 }],
+	}
+	cry_played.emit("base", sp_arr)
+	return player
+
+
+func play_fusion_cry(head_id: String, body_id: String, pitch_override: float = 1.0) -> AudioStreamPlayer:
+	if _sfx_pool.is_empty():
+		_setup_sfx_pool()
+	var h_key := head_id.strip_edges().to_lower()
+	var b_key := body_id.strip_edges().to_lower()
+	if h_key.is_empty():
+		h_key = "kindlony"
+	if b_key.is_empty():
+		return _play_base_cry(h_key, pitch_override)
+
+	var h_pitch := clampf(FUSION_HEAD_PITCH * pitch_override, 0.5, 2.0)
+	var b_pitch := clampf(FUSION_BODY_PITCH * pitch_override, 0.5, 2.0)
+	var h_db := -1.0
+	var b_db := -1.5
+
+	var lead_player := _play_cry_voice(h_key, h_pitch, h_db)
+	_schedule_cry_voice(b_key, b_pitch, b_db, FUSION_BODY_DELAY_SEC)
+
+	var sp_arr: Array[String] = [h_key, b_key]
+	last_cry_info = {
+		"mode": "fusion_2",
+		"species": sp_arr,
+		"layers": [
+			{ "species_id": h_key, "delay": 0.0, "pitch": h_pitch, "volume_db": h_db },
+			{ "species_id": b_key, "delay": FUSION_BODY_DELAY_SEC, "pitch": b_pitch, "volume_db": b_db },
+		],
+	}
+	cry_played.emit("fusion_2", sp_arr)
+	return lead_player
+
+
+func play_triple_fusion_cry(species_ids: Array, pitch_override: float = 1.0) -> AudioStreamPlayer:
+	if _sfx_pool.is_empty():
+		_setup_sfx_pool()
+	var clean_ids: Array[String] = []
+	for raw_id in species_ids:
+		var sid := str(raw_id).strip_edges().to_lower()
+		if not sid.is_empty():
+			clean_ids.append(sid)
+		if clean_ids.size() >= 3:
+			break
+	if clean_ids.is_empty():
+		return _play_base_cry("kindlony", pitch_override)
+	if clean_ids.size() == 1:
+		return _play_base_cry(clean_ids[0], pitch_override)
+	if clean_ids.size() == 2:
+		return play_fusion_cry(clean_ids[0], clean_ids[1], pitch_override)
+
+	var apex_db: float = -1.0 + TRIPLE_APEX_DB_BOOST # +1.5 dB Apex presence
+	var lead_player: AudioStreamPlayer = null
+	var layers_info: Array[Dictionary] = []
+
+	for i in range(3):
+		var sid := clean_ids[i]
+		var delay_s: float = TRIPLE_CHORUS_DELAYS[i]
+		var p_val: float = clampf(TRIPLE_CHORUS_PITCHES[i] * pitch_override, 0.5, 2.0)
+		layers_info.append({ "species_id": sid, "delay": delay_s, "pitch": p_val, "volume_db": apex_db })
+		if delay_s <= 0.001:
+			lead_player = _play_cry_voice(sid, p_val, apex_db)
+		else:
+			_schedule_cry_voice(sid, p_val, apex_db, delay_s)
+
+	last_cry_info = {
+		"mode": "fusion_3",
+		"species": clean_ids,
+		"apex_db_boost": TRIPLE_APEX_DB_BOOST,
+		"layers": layers_info,
+	}
+	cry_played.emit("fusion_3", clean_ids)
+	return lead_player
+
+
+func _play_cry_voice(species_id: String, pitch_val: float, vol_db: float) -> AudioStreamPlayer:
+	var stream := _resolve_cry_stream(species_id)
+	if stream == null:
+		return null
+	var player := _acquire_sfx_player()
+	player.stream = stream
+	player.volume_db = vol_db
+	player.pitch_scale = clampf(pitch_val, 0.5, 2.0)
 	player.play()
 	return player
+
+
+func _schedule_cry_voice(species_id: String, pitch_val: float, vol_db: float, delay_sec: float) -> void:
+	if delay_sec <= 0.001 or not is_inside_tree() or get_tree() == null:
+		_play_cry_voice(species_id, pitch_val, vol_db)
+		return
+	var timer := get_tree().create_timer(delay_sec, true, false, true)
+	timer.timeout.connect(func() -> void:
+		if is_inside_tree():
+			_play_cry_voice(species_id, pitch_val, vol_db)
+	, CONNECT_ONE_SHOT)
 
 
 func _acquire_sfx_player() -> AudioStreamPlayer:

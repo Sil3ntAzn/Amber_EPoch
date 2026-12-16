@@ -1508,6 +1508,37 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var act_deck := AudioManager.get_active_bgm_deck()
 	_check(not AudioManager.is_bgm_ducked and (act_deck == null or not act_deck.stream_paused), "AudioManager never leaves BGM permanently ducked or paused after interrupted jingles")
 
+	# Verify 565 ported Gen 1-9 .ogg cries + 2-Part Fusion layered cry + 3-Part Triple Fusion chorus cry
+	var cries_ok := (
+		AudioManager.discovered_cries.size() >= 565
+		and AudioManager.has_external_audio("cries", "pikachu")
+		and AudioManager.has_external_audio("cries", "magnezone")
+		and AudioManager.has_external_audio("cries", "u_necrozma")
+	)
+	_check(cries_ok, "AudioManager auto-discovers all 565 ported Gen 1-9 .ogg cries (including IF Dex > 251 & forms)", "cries=%d" % AudioManager.discovered_cries.size())
+
+	AudioManager.play_cry("charizard")
+	var base_cry_ok := str(AudioManager.last_cry_info.get("mode", "")) == "base" and bool(AudioManager.last_cry_info.get("external", false))
+	AudioManager.play_cry({ "is_fused": true, "head_species_id": "charizard", "body_species_id": "blastoise" })
+	var f2_layers: Array = AudioManager.last_cry_info.get("layers", []) as Array
+	var f2_ok := (
+		str(AudioManager.last_cry_info.get("mode", "")) == "fusion_2"
+		and f2_layers.size() == 2
+		and is_equal_approx(float((f2_layers[0] as Dictionary).get("pitch", 0.0)), 1.06)
+		and is_equal_approx(float((f2_layers[1] as Dictionary).get("pitch", 0.0)), 0.90)
+		and is_equal_approx(float((f2_layers[1] as Dictionary).get("delay", 0.0)), 0.06)
+	)
+	AudioManager.play_cry({ "is_triple_fused": true, "triple_species_ids": ["articuno", "zapdos", "moltres"] })
+	var f3_layers: Array = AudioManager.last_cry_info.get("layers", []) as Array
+	var f3_ok := (
+		str(AudioManager.last_cry_info.get("mode", "")) == "fusion_3"
+		and f3_layers.size() == 3
+		and is_equal_approx(float(AudioManager.last_cry_info.get("apex_db_boost", 0.0)), 1.5)
+		and is_equal_approx(float((f3_layers[1] as Dictionary).get("delay", 0.0)), 0.05)
+		and is_equal_approx(float((f3_layers[2] as Dictionary).get("delay", 0.0)), 0.10)
+	)
+	_check(base_cry_ok and f2_ok and f3_ok, "AudioManager.play_cry plays real .ogg base cries, 1.06x/0.90x 2-part fusion cries & +1.5dB 3-part chorus cries")
+
 	# 3.11 Tri-Core Splicing (Storyline, Protocol Quest, +10% Apex Math, 3–4 Type Combat, Sprite Picker & Overflow Unfuse)
 	# A. Act 2 Foreshadowing Log + Act 3 Director Vespera Unstable Tri-Core Chimera
 	var vespera_trig := SyndicateEventTrigger.new()
