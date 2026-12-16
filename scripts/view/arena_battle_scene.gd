@@ -76,6 +76,8 @@ var _catch_btn: Button = null
 var _used_tactical_swap_this_battle: bool = false
 var _player_kos_this_battle: int = 0
 
+var player_animator: BattleSpriteAnimator = null
+var enemy_animator: BattleSpriteAnimator = null
 var _player_sprite: Sprite2D
 var _enemy_sprite: Sprite2D
 var _tex_grass: Texture2D
@@ -132,10 +134,13 @@ func _ready() -> void:
 	player_battler.position = Vector2(98, 128)
 	add_child(player_battler)
 
-	_player_sprite = Sprite2D.new()
-	_player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_player_sprite.scale = Vector2(1.18, 1.18)
-	player_battler.add_child(_player_sprite)
+	player_animator = BattleSpriteAnimator.new()
+	player_animator.name = "PlayerSpriteAnimator"
+	player_animator.position = Vector2(0.0, 26.0)
+	player_animator.base_scale = Vector2(1.18, 1.18)
+	player_animator.set_flip_h(false)
+	player_battler.add_child(player_animator)
+	_player_sprite = player_animator.get_sprite_2d()
 
 	enemy_battler = ArenaBattler.new()
 	enemy_battler.name = "EnemyBattler"
@@ -143,11 +148,16 @@ func _ready() -> void:
 	enemy_battler.position = Vector2(284, 114)
 	add_child(enemy_battler)
 
-	_enemy_sprite = Sprite2D.new()
-	_enemy_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_enemy_sprite.flip_h = true
-	_enemy_sprite.scale = Vector2(1.12, 1.12)
-	enemy_battler.add_child(_enemy_sprite)
+	enemy_animator = BattleSpriteAnimator.new()
+	enemy_animator.name = "EnemySpriteAnimator"
+	enemy_animator.position = Vector2(0.0, 24.0)
+	enemy_animator.base_scale = Vector2(1.12, 1.12)
+	enemy_animator.set_flip_h(true)
+	enemy_battler.add_child(enemy_animator)
+	_enemy_sprite = enemy_animator.get_sprite_2d()
+
+	player_battler.move_executed.connect(_on_battler_move_executed.bind(true))
+	enemy_battler.move_executed.connect(_on_battler_move_executed.bind(false))
 
 	# BattleSFX grouped instance for weather ability audio feedback
 	var battle_sfx := BattleSFX.new()
@@ -184,6 +194,10 @@ func _ready() -> void:
 		return is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open
 	)
 	add_child(camera_juice)
+	if is_instance_valid(player_animator):
+		player_animator.bind_camera_juice(camera_juice)
+	if is_instance_valid(enemy_animator):
+		enemy_animator.bind_camera_juice(camera_juice)
 
 	# Tactical Slow-Mo Bench Swap Wheel ([TAB] hold or BattleHUD Swap button)
 	tactical_swap_wheel = TacticalSwapWheel.new()
@@ -580,23 +594,16 @@ func _process(delta: float) -> void:
 		queue_redraw()
 		return
 
-	_player_lunge = move_toward(_player_lunge, 0.0, delta * 95.0)
-	_enemy_lunge = move_toward(_enemy_lunge, 0.0, delta * 95.0)
-
-	if _player_sprite != null:
-		_player_sprite.position = Vector2(_player_lunge, sin(_anim_time * 3.6) * 2.2)
-		_player_sprite.visible = player_battler.hp > 0
-		if player_battler.is_primal_awakened:
-			var pulse := 0.5 + 0.5 * sin(_anim_time * 8.0)
-			_player_sprite.modulate = Color(1.18 + pulse * 0.16, 1.06 + pulse * 0.10, 0.84 + pulse * 0.28, 1.0)
-		else:
-			_player_sprite.modulate = Color.WHITE
-	if _enemy_sprite != null:
-		_enemy_sprite.position = Vector2(-_enemy_lunge, cos(_anim_time * 3.1) * 2.2)
-		_enemy_sprite.visible = enemy_battler.hp > 0 or is_enemy_stunned_for_catch
-		if is_enemy_stunned_for_catch:
-			var daze_pulse := 0.55 + 0.45 * sin(_anim_time * 12.0)
-			_enemy_sprite.modulate = Color(0.75 + 0.25 * daze_pulse, 0.92, 1.15, 0.92)
+	if is_instance_valid(player_animator) and player_battler != null:
+		player_animator.set_hp_ratio(float(player_battler.hp) / float(maxi(1, player_battler.max_hp)))
+		player_animator.set_primal_awakened(player_battler.is_primal_awakened)
+		player_animator.set_status(ArenaBattler.status_to_string(player_battler.status))
+		player_animator.visible = player_battler.hp > 0 or player_animator.is_fainted
+	if is_instance_valid(enemy_animator) and enemy_battler != null:
+		enemy_animator.set_hp_ratio(float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp)))
+		enemy_animator.set_stunned(is_enemy_stunned_for_catch)
+		enemy_animator.set_status(ArenaBattler.status_to_string(enemy_battler.status))
+		enemy_animator.visible = enemy_battler.hp > 0 or is_enemy_stunned_for_catch or enemy_animator.is_fainted
 
 	# Smooth warm-white HP lag trails
 	if player_battler != null:
@@ -622,8 +629,28 @@ func _process(delta: float) -> void:
 func _on_player_move_feedback(mv: MoveVFXData) -> void:
 	if _battle_over or mv == null:
 		return
-	_player_lunge = 18.0
 	_set_log("%s used %s!" % [player_battler.display_name, mv.display_name])
+
+
+func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, result: Dictionary, is_player_attacker: bool) -> void:
+	if move_data == null:
+		return
+	var atk_anim: BattleSpriteAnimator = player_animator if is_player_attacker else enemy_animator
+	var def_anim: BattleSpriteAnimator = enemy_animator if is_player_attacker else player_animator
+
+	if is_instance_valid(atk_anim):
+		if move_data.category == MoveVFXData.Category.PHYSICAL:
+			var dst_pos: Vector2 = def_anim.global_position if is_instance_valid(def_anim) else (atk_anim.global_position + Vector2(atk_anim.facing_sign * 48.0, 0.0))
+			atk_anim.play_physical_attack(dst_pos)
+		else:
+			var rim_col: Color = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#00E5FF") if is_player_attacker else Color("#FFB020")) as Color
+			atk_anim.play_special_attack(rim_col)
+
+	var dealt: int = int(result.get("damage", 0))
+	if dealt > 0 and is_instance_valid(def_anim):
+		var is_crit: bool = bool(result.get("crit", false))
+		var is_super: bool = float(result.get("effectiveness", 1.0)) > 1.05
+		def_anim.play_hit_reaction(is_crit, is_super)
 
 
 func _on_primal_awaken_requested() -> void:
@@ -828,7 +855,6 @@ func _run_enemy_ai_turn() -> void:
 	var chosen: MoveVFXData = enemy_battler.choose_best_move(player_battler)
 	if chosen == null:
 		return
-	_enemy_lunge = 18.0
 	if is_instance_valid(battle_tutorial_controller):
 		battle_tutorial_controller.notify_enemy_telegraph()
 	var res: Dictionary = enemy_battler.use_move(chosen, player_battler)
@@ -858,6 +884,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		enemy_battler.on_switch_in()
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 		_refresh_sprites()
+		if is_instance_valid(enemy_animator):
+			enemy_animator.play_switch_in(Color("#FFB020"))
 		if _is_major_boss_battle() and _trainer_roster_idx == _trainer_roster.size() - 1:
 			AudioManager.set_battle_intensity("final_creature")
 		_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), enemy_battler.display_name])
@@ -907,6 +935,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			_catch_btn.disabled = false
 			_catch_btn.text = "STUN-CATCH (%.1fs)" % stun_to_catch_timer
 		enemy_stunned_for_catch.emit(stun_to_catch_timer)
+	elif is_instance_valid(enemy_animator):
+		enemy_animator.play_faint()
 
 	var exp_total: int = int(exp_res.get("total", 0))
 	var prize_total: int = int(prize_res.get("total", 0))
@@ -926,6 +956,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 
 func _on_battle_defeat(wiped: bool) -> void:
 	_player_kos_this_battle += 1
+	if is_instance_valid(player_animator):
+		player_animator.play_faint()
 	_clear_hit_stop()
 	if wiped and is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
 		tactical_swap_wheel.close_wheel(true)
@@ -971,6 +1003,8 @@ func _switch_to_party_member(new_idx: int) -> void:
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
+	if is_instance_valid(player_animator):
+		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Go! %s!" % player_battler.display_name)
 
 
@@ -984,6 +1018,8 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_refresh_sprites()
+	if is_instance_valid(player_animator):
+		player_animator.play_switch_in(Color("#FFB020"))
 	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
 
 
@@ -997,6 +1033,8 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_refresh_sprites()
+	if is_instance_valid(player_animator):
+		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
 
 
@@ -1010,6 +1048,8 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_refresh_sprites()
+	if is_instance_valid(player_animator):
+		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
 	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
 
 
@@ -1024,10 +1064,8 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_refresh_sprites()
-	if is_instance_valid(_player_sprite) and is_inside_tree():
-		_player_sprite.scale = Vector2(0.45, 1.55)
-		var sw_t := create_tween()
-		sw_t.tween_property(_player_sprite, "scale", Vector2(1.18, 1.18), 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(player_animator):
+		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Conduit Swap! Go, %s! (0.4s Phase Guard)" % player_battler.display_name)
 
 
@@ -1135,16 +1173,33 @@ func _find_first_alive_party_index() -> int:
 
 
 func _refresh_sprites() -> void:
-	if player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
-		FusionSpriteBuilder.apply_creature_visual(_player_sprite, GameState.party[player_battler.party_index])
-	else:
-		_player_sprite.material = null
-		_player_sprite.texture = BW2SpriteAtlas.get_species_texture(player_battler.species_id)
+	if is_instance_valid(player_animator):
+		var player_visual_dict: Dictionary = {}
+		if player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
+			player_visual_dict = GameState.party[player_battler.party_index]
+		else:
+			player_visual_dict = {
+				"species_id": player_battler.species_id,
+				"types": player_battler.types,
+				"ability": player_battler.ability,
+				"is_shiny": player_battler.is_shiny,
+				"is_fused": false,
+			}
+		player_animator.apply_creature_visual(player_visual_dict)
+		player_animator.set_hp_ratio(float(player_battler.hp) / float(maxi(1, player_battler.max_hp)))
 
-	var enemy_visual_dict: Dictionary = _active_enemy_dict
-	if enemy_visual_dict.is_empty():
-		enemy_visual_dict = { "species_id": enemy_battler.species_id, "is_fused": false }
-	FusionSpriteBuilder.apply_creature_visual(_enemy_sprite, enemy_visual_dict)
+	if is_instance_valid(enemy_animator):
+		var enemy_visual_dict: Dictionary = _active_enemy_dict
+		if enemy_visual_dict.is_empty():
+			enemy_visual_dict = {
+				"species_id": enemy_battler.species_id,
+				"types": enemy_battler.types,
+				"ability": enemy_battler.ability,
+				"is_shiny": enemy_battler.is_shiny,
+				"is_fused": false,
+			}
+		enemy_animator.apply_creature_visual(enemy_visual_dict)
+		enemy_animator.set_hp_ratio(float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp)))
 
 
 func _build_moves_for_battler(b: ArenaBattler) -> Array[MoveVFXData]:

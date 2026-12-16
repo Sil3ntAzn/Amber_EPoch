@@ -1891,6 +1891,83 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	GameState.load_game(QA_SAVE_PATH)
 	await _tick(1)
 
+	# 3.13 BattleSpriteAnimator (Hybrid 96x96 Static + SpriteFrames, Grounded Bottom-Center Pivot, BW2 Lunge/Cast/Hit/Faint)
+	var anim_arena := await _mount_arena_battle({ "mode": "wild", "habitat_id": "cycad_trail" })
+	var p_anim := anim_arena.player_animator
+	var e_anim := anim_arena.enemy_animator
+	_check(is_instance_valid(p_anim) and is_instance_valid(e_anim) and p_anim.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST, "ArenaBattleScene mounts BattleSpriteAnimator rigs on both combatants with TEXTURE_FILTER_NEAREST")
+
+	# Verify bottom-center pivot anchoring on a static 96x96 PNG texture
+	var img_96 := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	img_96.fill(Color(0.95, 0.55, 0.20, 1.0))
+	var tex_96 := ImageTexture.create_from_image(img_96)
+	p_anim.set_static_texture(tex_96, null, false)
+	_check(p_anim.sprite_mode == BattleSpriteAnimator.SpriteMode.STATIC_RIG and is_equal_approx(p_anim.get_sprite_offset().y, -48.0), "Static 96x96 sprite anchors pivot cleanly at bottom-center (offset.y = -48.0)", "offset=%s" % str(p_anim.get_sprite_offset()))
+
+	# Verify external procedural FusionSpriteBuilder ShaderMaterial is preserved while FX overlay handles flash/rim
+	var proc_fus := {
+		"species_id": "kindlony_finnyx",
+		"is_fused": true,
+		"head_species_id": "kindlony",
+		"body_species_id": "finnyx",
+		"fusion_sprite_variant": FusionSpriteBuilder.VARIANT_BADASS,
+		"selected_sprite_key": "procedural_badass",
+		"types": ["Fire", "Water"],
+	}
+	p_anim.apply_creature_visual(proc_fus)
+	var kept_fusion_shader := p_anim._uses_external_shader and p_anim.get_sprite_2d().material is ShaderMaterial and p_anim.get_sprite_2d().material != p_anim._fx_material
+	p_anim.play_hit_reaction(true, true)
+	p_anim._process(0.016)
+	var overlay_flashed := p_anim._fx_overlay_sprite.visible
+	_check(kept_fusion_shader and overlay_flashed, "BattleSpriteAnimator preserves FusionSpriteBuilder procedural shader & routes hit flash to FX overlay")
+	p_anim.reset_pose(true)
+
+	# Verify multi-frame SpriteFrames auto-detection (idle / attack / hurt)
+	var test_sf := SpriteFrames.new()
+	for anim_id in ["idle", "attack", "hurt"]:
+		if not test_sf.has_animation(anim_id):
+			test_sf.add_animation(anim_id)
+		test_sf.add_frame(anim_id, tex_96)
+	e_anim.set_sprite_frames(test_sf, false)
+	e_anim.play_hit_reaction(false, false)
+	var mf_ok := e_anim.sprite_mode == BattleSpriteAnimator.SpriteMode.MULTI_FRAME and e_anim.get_animated_sprite_2d().animation == &"hurt" and is_equal_approx(e_anim.get_sprite_offset().y, -48.0)
+	_check(mf_ok, "BattleSpriteAnimator auto-detects SpriteFrames & plays native idle/attack/hurt frames with bottom-center offset")
+	e_anim.set_static_texture(tex_96, null, false)
+
+	# Verify Grounded breathing volume preservation vs Floating hover + shadow shrink sync
+	p_anim.set_floating(false)
+	p_anim.set_hp_ratio(1.0)
+	p_anim._idle_time = 0.0
+	p_anim._process(0.25)
+	var grounded_scale := p_anim.get_rig_root().scale
+	p_anim.set_floating(true)
+	p_anim._process(0.25)
+	var floating_shadow := p_anim.get_current_shadow_scale()
+	_check(grounded_scale.x > 0.9 and grounded_scale.y > 0.9 and floating_shadow < 0.96, "Grounded breathing preserves volume while Floating hover dynamically shrinks elliptical shadow", "shadow=%.2f" % floating_shadow)
+
+	# Verify Physical Lunge + Special Cast + Screen-Shake-Off gating + Faint + 2.0x speed-up restoration
+	var prev_spd_b := TrainerSettings.game_speed_multiplier
+	var prev_shk_b := TrainerSettings.screen_shake_enabled
+	TrainerSettings.set_game_speed_multiplier(2.0, false)
+	TrainerSettings.set_screen_shake_enabled(false, false)
+	p_anim.set_floating(false)
+	p_anim.play_physical_attack(e_anim.global_position, 0.04)
+	var phys_started := p_anim.current_action == "physical_attack"
+	e_anim.play_hit_reaction(true, true)
+	var no_jitter_when_shake_off := is_equal_approx(e_anim._jitter_amp, 0.0)
+	p_anim.play_special_attack(Color("#00E5FF"))
+	var spec_started := p_anim.current_action == "special_attack"
+	e_anim.play_faint()
+	var faint_started := e_anim.is_fainted and e_anim.current_action == "faint"
+	anim_arena.camera_juice.clear_hit_stop()
+	var kept_2x := is_equal_approx(Engine.time_scale, 2.0)
+	_check(phys_started and spec_started and faint_started and no_jitter_when_shake_off and kept_2x, "Physical lunge, special cast, faint & hit recoil respect screen_shake_enabled=false and preserve 2.0x speed-up")
+	TrainerSettings.set_game_speed_multiplier(prev_spd_b, false)
+	TrainerSettings.set_screen_shake_enabled(prev_shk_b, false)
+	await _cleanup_arena(anim_arena, "")
+	GameState.load_game(QA_SAVE_PATH)
+	await _tick(1)
+
 
 # ==============================================================================
 # Live F11 Paleo-Tech Storm-Glass QA Overlay UI

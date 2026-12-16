@@ -24,6 +24,7 @@ signal primal_charge_changed(charge: float, is_awakened: bool)
 signal primal_awakened(battler: ArenaBattler)
 signal boss_shield_changed(bars_left: int, max_bars: int)
 signal boss_shield_shattered(battler: ArenaBattler)
+signal move_executed(move_data: MoveVFXData, target: ArenaBattler, result: Dictionary)
 signal fainted(battler: ArenaBattler)
 signal callout_triggered(text: String, color: Color)
 
@@ -2545,7 +2546,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			elif move_data.triggers_pivot_switch:
 				execute_pivot_switch(move_data)
 
-	return {
+	var out_res: Dictionary = {
 		"ok": true,
 		"damage": total_dealt,
 		"sub_damage": total_sub_dealt,
@@ -2556,6 +2557,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		"recoil": recoil_taken,
 		"pivot_switch": move_data.triggers_pivot_switch and total_hit_dmg > 0 and state != State.FAINT and hp > 0,
 	}
+	move_executed.emit(move_data, target, out_res)
+	return out_res
 
 
 func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = null) -> void:
