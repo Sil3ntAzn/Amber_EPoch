@@ -143,9 +143,18 @@ func _apply_pending_spawn_or_return() -> void:
 	# 4. Door / route warp Marker2D placement
 	var spawn_id: String = GameState.consume_pending_warp_spawn_id()
 	if not spawn_id.is_empty():
-		var search_root: Node = get_tree().current_scene if (is_inside_tree() and get_tree() != null and get_tree().current_scene != null) else get_parent()
-		if search_root != null:
-			OverworldWarp.place_player_at_spawn(search_root, self, spawn_id)
+		var placed := false
+		if owner != null:
+			placed = OverworldWarp.place_player_at_spawn(owner, self, spawn_id)
+		if not placed:
+			var ancestor := get_parent()
+			while ancestor != null and not placed:
+				if ancestor.is_in_group("overworld_zones") or ancestor is BuildingInterior:
+					placed = OverworldWarp.place_player_at_spawn(ancestor, self, spawn_id)
+					break
+				ancestor = ancestor.get_parent()
+		if not placed and is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
+			OverworldWarp.place_player_at_spawn(get_tree().current_scene, self, spawn_id)
 
 
 func set_facing(dir: Vector2) -> void:

@@ -11,7 +11,7 @@ signal transit_departed(destination_zone_id: String, destination_scene_path: Str
 @export_group("Transit Configuration")
 @export var terminal_name: String = "CONDUIT SKYRAIL — SPLICE PORT FERRY"
 @export var destination_zone_id: String = "splice_port"
-@export_file("*.tscn") var destination_scene_path: String = "res://scenes/overworld.tscn"
+@export_file("*.tscn") var destination_scene_path: String = "res://overworld/zones/splice_port.tscn"
 @export var destination_spawn_id: String = "SplicePortSpawn"
 @export var requires_prime_sovereign: bool = true
 @export var perform_scene_change: bool = true

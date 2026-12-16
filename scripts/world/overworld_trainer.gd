@@ -31,11 +31,36 @@ var _is_challenging: bool = false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	if not is_in_group("overworld_trainers"):
 		add_to_group("overworld_trainers")
+	if get_node_or_null("CollisionShape2D") == null:
+		var col := CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(14.0, 12.0)
+		col.shape = shape
+		add_child(col)
 	_ensure_sight_ray()
+	queue_redraw()
+
+
+func _draw() -> void:
+	# Crisp Gen 5 Paleo-Tech trainer sprite fallback (if no Sprite2D child is attached)
+	if get_node_or_null("Sprite2D") != null:
+		return
+	var defeated := is_defeated()
+	var coat := Color(0.42, 0.46, 0.54) if defeated else Color(0.78, 0.24, 0.28)
+	var trim := Color(0.62, 0.68, 0.76) if defeated else Color(1.0, 0.72, 0.22)
+	draw_circle(Vector2(0.0, 5.0), 6.0, Color(0.0, 0.0, 0.0, 0.34))
+	draw_rect(Rect2(-5.0, -9.0, 10.0, 12.0), coat, true)
+	draw_rect(Rect2(-5.0, -4.0, 10.0, 2.0), trim, true)
+	draw_rect(Rect2(-4.0, -16.0, 8.0, 7.0), Color(0.95, 0.80, 0.66), true)
+	draw_rect(Rect2(-5.0, -18.0, 10.0, 3.0), trim, true)
+	if not defeated:
+		draw_circle(Vector2(0.0, -22.0), 2.0, Color(1.0, 0.82, 0.22, 0.85))
 
 
 func _ensure_sight_ray() -> void:

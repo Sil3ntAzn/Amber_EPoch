@@ -91,7 +91,7 @@ const PRESET_DEFAULTS: Dictionary = {
 @export var pixel_font: Font
 
 @export_group("Transitions & Preset Hooks")
-@export_file("*.tscn") var fallback_exit_scene: String = "res://scenes/overworld.tscn"
+@export_file("*.tscn") var fallback_exit_scene: String = "res://overworld/zones/basalt_haven.tscn"
 @export var fade_duration: float = 0.22
 @export var trial_gate_required_flag: String = "prof_valencia_intro_done"
 @export var trial_gate_required_trials: int = 0
@@ -512,28 +512,36 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 	# 1. ProgressionGate Energy Barrier gating access to the Warden pedestal
 	var barrier := ProgressionGate.new()
 	barrier.name = "TrialEnergyBarrier"
-	barrier.gate_id = "%s_barrier" % trial_id
+	var active_tid: String = GameState.active_trial_id.strip_edges().to_lower()
+	var effective_tid: String = active_tid if not active_tid.is_empty() else trial_id
+	var trial_meta: Dictionary = GameState.get_trial_data(effective_tid)
+	var trial_idx: int = 0
+	for i in range(GameState.APEX_TRIALS.size()):
+		if str(GameState.APEX_TRIALS[i].get("trial_id", "")) == str(trial_meta.get("trial_id", effective_tid)):
+			trial_idx = i
+			break
+
+	barrier.gate_id = "%s_barrier" % effective_tid
 	barrier.required_flag = trial_gate_required_flag
-	barrier.required_trials_count = trial_gate_required_trials
-	barrier.blocked_message = "Complete Professor Von Valencia's briefing or earn more Apex Emblems to challenge this Trial!"
+	barrier.required_trials_count = maxi(trial_gate_required_trials, trial_idx)
+	barrier.blocked_message = "Complete Professor Von Valencius's briefing or earn %d Apex Emblem(s) to challenge this Trial!" % barrier.required_trials_count
 	barrier.callout_font = pixel_font
 	barrier.position = Vector2(0.0, 34.0)
 	_attach_box_collider(barrier, Vector2(room_size.x - 40.0, 12.0))
 	var barrier_vis := _EnergyBarrierVisual.new()
 	barrier_vis.width = room_size.x - 40.0
-	barrier_vis.accent = accent_color
+	barrier_vis.accent = trial_meta.get("emblem_color", accent_color) as Color
 	barrier.add_child(barrier_vis)
 	parent.add_child(barrier)
 
 	# 2. Warden / Boss Trigger at the northern Apex Arena Pedestal
-	var warden := StoryNPC.new()
+	var warden := ApexWardenNPC.new()
 	warden.name = "ApexTrialWarden"
-	warden.cast_role = "warden_taro"
-	warden.display_name = "Warden Taro"
-	warden.trial_id = trial_id
+	warden.trial_id = str(trial_meta.get("trial_id", effective_tid))
+	if trial_idx > 0:
+		warden.required_previous_trial_id = str(GameState.APEX_TRIALS[trial_idx - 1].get("trial_id", ""))
+	warden.pixel_font = pixel_font
 	warden.position = Vector2(0.0, -68.0)
-	_attach_box_collider(warden, Vector2(22.0, 16.0))
-	_attach_npc_visual(warden, Color(0.86, 0.34, 0.26), secondary_accent, "WARDEN")
 	parent.add_child(warden)
 
 

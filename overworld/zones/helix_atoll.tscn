@@ -1,0 +1,159 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://overworld/fuse_crucible_station.gd" id="crucible"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(160, 96)
+
+[node name="HelixAtollZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "helix_atoll"
+display_name = "Helix Atoll Wilds"
+subtitle = "Spiral Jungle Island • Fusion Masters & Shrine"
+era_theme = "Jurassic"
+biome_palette = "jurassic_canopy"
+habitat_id = "helix_atoll"
+default_spawn_id = "HelixAtollSpawn"
+is_fusion_region = true
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="HelixAtollSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 288)
+
+[node name="FromSplicePort" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 480)
+
+[node name="FromCalderaArch" type="Marker2D" parent="Spawns"]
+position = Vector2(576, 64)
+
+[node name="FromApexDistortionSpire" type="Marker2D" parent="Spawns"]
+position = Vector2(736, 288)
+
+[node name="SouthToSplicePort" type="Area2D" parent="Warps"]
+position = Vector2(384, 528)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/splice_port.tscn"
+target_spawn_id = "FromHelixAtoll"
+target_habitat_id = "splice_port"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToSplicePort"]
+shape = SubResource("Rect_1")
+
+[node name="NorthEastToCalderaArch" type="Area2D" parent="Warps"]
+position = Vector2(576, 16)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/caldera_arch.tscn"
+target_spawn_id = "FromHelixAtoll"
+target_habitat_id = "caldera_arch"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthEastToCalderaArch"]
+shape = SubResource("Rect_2")
+
+[node name="EastSkybridgeToDistortionSpire" type="Area2D" parent="Warps"]
+position = Vector2(784, 288)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/apex_distortion_spire.tscn"
+target_spawn_id = "FromHelixAtoll"
+target_habitat_id = "apex_distortion_spire"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastSkybridgeToDistortionSpire"]
+shape = SubResource("Rect_3")
+
+[node name="HelixJungleGrass" type="Area2D" parent="Habitats"]
+position = Vector2(608, 400)
+script = ExtResource("habitat")
+zone_id = "helix_atoll"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/HelixJungleGrass"]
+shape = SubResource("Rect_4")
+
+[node name="HelixSanctuaryShrineDoor" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 152)
+script = ExtResource("building")
+building_preset = "custom"
+building_id = "shrine_helix_atoll"
+building_title = "HELIX ATOLL SHRINE"
+interior_scene_path = "res://overworld/sanctuaries/sanctuary_helix_atoll.tscn"
+hologram_icon = "dna"
+accent_color = Color(0.32, 0.96, 0.54, 1.0)
+
+[node name="HelixMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(400, 152)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "helix_med_bay"
+building_title = "ATOLL MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="HelixTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(192, 416)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "helix_tech_mart"
+building_title = "ATOLL TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="RivalFusionMaster" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(640, 256)
+script = ExtResource("trainer")
+trainer_id = "trainer_helix_fusion_master"
+display_name = "Fusion Master Lyra-X"
+facing_dir = Vector2(-1, 0)
+sight_range_px = 72.0
+prize_money = 4800
+party_roster = Array[Dictionary]([{ "species_id": "venusaur", "level": 78 }, { "species_id": "scizor", "level": 80 }])
+intro_lines = Array[String](["Only true Splicers earn passage across the Distortion Skybridge!"])
+defeated_lines = Array[String](["Magnificent synergy! Distortion Spire Peak lies straight east."])
+
+[node name="HelixAtollLagoon" type="Area2D" parent="Habitats"]
+position = Vector2(160, 272)
+script = ExtResource("liquid")
+liquid_type = "water"
+zone_size = Vector2(128, 80)
+encounter_habitat_id = "helix_atoll"
+
+[node name="AtollFieldCrucible" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(528, 224)
+script = ExtResource("crucible")
+station_name = "HELIX FIELD SPLICER"

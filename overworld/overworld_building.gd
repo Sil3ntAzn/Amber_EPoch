@@ -89,6 +89,7 @@ const PRESET_CONFIGS: Dictionary = {
 @export var building_id: String = ""
 @export var building_title: String = "PALEO-TECH FACILITY"
 @export_file("*.tscn") var interior_scene_path: String = "res://overworld/building_interior.tscn"
+@export var target_trial_id: String = ""
 @export var exit_tile_offset: Vector2 = Vector2(0.0, 18.0)
 @export var fade_duration: float = 0.22
 @export var auto_enter_on_step: bool = true
@@ -412,6 +413,9 @@ func enter_building(player: Node2D = null, perform_scene_change: bool = true) ->
 		building_id,
 		false
 	)
+
+	if not target_trial_id.strip_edges().is_empty():
+		GameState.active_trial_id = target_trial_id.strip_edges().to_lower()
 
 	building_entered.emit(building_id, interior_scene_path)
 

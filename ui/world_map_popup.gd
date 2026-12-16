@@ -242,7 +242,7 @@ func execute_fast_travel() -> void:
 	_confirm_panel.visible = false
 
 	var node := GameState.get_world_map_node(_selected_zone_id)
-	var scene_path := str(node.get("scene_path", "res://scenes/overworld.tscn"))
+	var scene_path := str(node.get("scene_path", "res://overworld/zones/basalt_haven.tscn"))
 	var spawn_id := str(node.get("fast_travel_spawn_id", ""))
 
 	GameState.mark_zone_visited(_selected_zone_id, true, false)

@@ -17,6 +17,11 @@ const CORE_SCENE_PATHS: Array[String] = [
 	"res://overworld/hidden_grotto_interior.tscn",
 	"res://overworld/epoch_citadel_hub.tscn",
 	"res://overworld/apex_observatory.tscn",
+	"res://overworld/sanctuaries/sanctuary_glacier_vault.tscn",
+	"res://overworld/sanctuaries/sanctuary_umbra_crypt.tscn",
+	"res://overworld/sanctuaries/sanctuary_helix_atoll.tscn",
+	"res://overworld/sanctuaries/sanctuary_caldera_arch.tscn",
+	"res://overworld/sanctuaries/sanctuary_distortion_spire.tscn",
 ]
 
 var last_report: Dictionary = {}
@@ -256,14 +261,75 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 
 func _audit_scene_and_warp_paths(errors: Array[String], _warnings: Array[String]) -> int:
 	var checks: int = 0
+	var zone_meta_cache: Dictionary = {}
 
-	# 1. WORLD_MAP_NODES scene_path existence
+	# 1. WORLD_MAP_NODES scene_path existence, non-legacy 2D TileMapLayer check & fast-travel Marker2D check
 	for node in GameState.WORLD_MAP_NODES:
 		var zid := str(node.get("zone_id", "unknown"))
 		var spath := str(node.get("scene_path", "")).strip_edges()
+		var ft_spawn := str(node.get("fast_travel_spawn_id", "")).strip_edges()
 		checks += 1
 		if spath.is_empty() or not ResourceLoader.exists(spath):
 			errors.append("[ERROR] WORLD_MAP_NODES['%s'] missing scene_path '%s'" % [zid, spath])
+			continue
+		checks += 1
+		if spath == "res://scenes/overworld.tscn" or spath == "res://scenes/fernhollow_camp.tscn":
+			errors.append("[ERROR] WORLD_MAP_NODES['%s'] still points to legacy sandbox '%s'" % [zid, spath])
+			continue
+
+		var info := _inspect_overworld_scene(spath, zone_meta_cache)
+		checks += 1
+		if not bool(info.get("ok", false)):
+			errors.append("[ERROR] WORLD_MAP_NODES['%s'] failed to instantiate '%s'" % [zid, spath])
+			continue
+		checks += 1
+		if not bool(info.get("has_tilemap_layers", false)):
+			errors.append("[ERROR] WORLD_MAP_NODES['%s'] ('%s') missing GroundLayer/DetailLayer/RoofCanopyLayer/YSortEntities" % [zid, spath])
+		if not ft_spawn.is_empty():
+			var spawns: Dictionary = info.get("spawns", {}) as Dictionary
+			checks += 1
+			if not spawns.has(ft_spawn.to_lower()):
+				errors.append("[ERROR] WORLD_MAP_NODES['%s'] missing fast_travel_spawn_id Marker2D '%s' in '%s'" % [zid, ft_spawn, spath])
+
+	# 1b. Cross-zone OverworldWarp, OverworldBuilding & ConduitFerryTerminal validation
+	for src_path in zone_meta_cache.keys():
+		var info: Dictionary = zone_meta_cache[src_path] as Dictionary
+		for w_dict in (info.get("warps", []) as Array):
+			var wd := w_dict as Dictionary
+			var tgt_scene := str(wd.get("target_scene", "")).strip_edges()
+			var tgt_spawn := str(wd.get("target_spawn", "")).strip_edges()
+			checks += 1
+			if tgt_scene.is_empty() or not ResourceLoader.exists(tgt_scene):
+				errors.append("[ERROR] OverworldWarp '%s' in '%s' targets missing scene '%s'" % [str(wd.get("name", "?")), str(src_path), tgt_scene])
+				continue
+			if not tgt_spawn.is_empty():
+				var tgt_info := _inspect_overworld_scene(tgt_scene, zone_meta_cache)
+				var tgt_spawns: Dictionary = tgt_info.get("spawns", {}) as Dictionary
+				checks += 1
+				if not tgt_spawns.has(tgt_spawn.to_lower()):
+					errors.append("[ERROR] OverworldWarp '%s' in '%s' targets missing Marker2D '%s' in '%s'" % [str(wd.get("name", "?")), str(src_path), tgt_spawn, tgt_scene])
+
+		for b_dict in (info.get("buildings", []) as Array):
+			var bd := b_dict as Dictionary
+			var int_scene := str(bd.get("interior_scene", "")).strip_edges()
+			checks += 1
+			if int_scene.is_empty() or not ResourceLoader.exists(int_scene):
+				errors.append("[ERROR] OverworldBuilding '%s' in '%s' targets missing interior '%s'" % [str(bd.get("name", "?")), str(src_path), int_scene])
+
+		for f_dict in (info.get("ferries", []) as Array):
+			var fd := f_dict as Dictionary
+			var f_scene := str(fd.get("dest_scene", "")).strip_edges()
+			var f_spawn := str(fd.get("dest_spawn", "")).strip_edges()
+			checks += 1
+			if f_scene.is_empty() or not ResourceLoader.exists(f_scene):
+				errors.append("[ERROR] ConduitFerryTerminal '%s' in '%s' targets missing scene '%s'" % [str(fd.get("name", "?")), str(src_path), f_scene])
+				continue
+			if not f_spawn.is_empty():
+				var f_info := _inspect_overworld_scene(f_scene, zone_meta_cache)
+				var f_spawns: Dictionary = f_info.get("spawns", {}) as Dictionary
+				checks += 1
+				if not f_spawns.has(f_spawn.to_lower()):
+					errors.append("[ERROR] ConduitFerryTerminal '%s' in '%s' targets missing Marker2D '%s' in '%s'" % [str(fd.get("name", "?")), str(src_path), f_spawn, f_scene])
 
 	# 2. Default HiddenGrottoEntrance scene path & core game scenes
 	var probe_grotto := HiddenGrottoEntrance.new()
@@ -288,6 +354,81 @@ func _audit_scene_and_warp_paths(errors: Array[String], _warnings: Array[String]
 					errors.append("[ERROR] HiddenGrottoEntrance '%s' missing scene '%s'" % [g_node.name, g_path])
 
 	return checks
+
+
+func _inspect_overworld_scene(scene_path: String, cache: Dictionary) -> Dictionary:
+	if cache.has(scene_path):
+		return cache[scene_path] as Dictionary
+	var ps := load(scene_path) as PackedScene
+	if ps == null:
+		var fail := { "ok": false }
+		cache[scene_path] = fail
+		return fail
+	var inst := ps.instantiate()
+	if inst == null:
+		var fail2 := { "ok": false }
+		cache[scene_path] = fail2
+		return fail2
+
+	var spawns: Dictionary = {}
+	var warps: Array[Dictionary] = []
+	var buildings: Array[Dictionary] = []
+	var ferries: Array[Dictionary] = []
+	_collect_scene_audit_nodes(inst, spawns, warps, buildings, ferries)
+
+	var has_layers := (
+		inst.get_node_or_null("GroundLayer") is TileMapLayer
+		and inst.get_node_or_null("DetailLayer") is TileMapLayer
+		and inst.get_node_or_null("RoofCanopyLayer") is TileMapLayer
+		and inst.get_node_or_null("YSortEntities") is Node2D
+	)
+	inst.free()
+
+	var result := {
+		"ok": true,
+		"has_tilemap_layers": has_layers,
+		"spawns": spawns,
+		"warps": warps,
+		"buildings": buildings,
+		"ferries": ferries,
+	}
+	cache[scene_path] = result
+	return result
+
+
+func _collect_scene_audit_nodes(
+	node: Node,
+	spawns: Dictionary,
+	warps: Array[Dictionary],
+	buildings: Array[Dictionary],
+	ferries: Array[Dictionary]
+) -> void:
+	if node is Marker2D:
+		spawns[node.name.to_lower()] = true
+		if node.has_meta("spawn_id"):
+			spawns[str(node.get_meta("spawn_id")).strip_edges().to_lower()] = true
+	elif node is OverworldWarp:
+		var ow := node as OverworldWarp
+		warps.append({
+			"name": ow.name,
+			"target_scene": ow.target_scene_path,
+			"target_spawn": ow.target_spawn_id,
+		})
+	elif node is OverworldBuilding:
+		var ob := node as OverworldBuilding
+		buildings.append({
+			"name": ob.name,
+			"interior_scene": ob.interior_scene_path,
+		})
+	elif node is ConduitFerryTerminal:
+		var cf := node as ConduitFerryTerminal
+		ferries.append({
+			"name": cf.name,
+			"dest_scene": cf.destination_scene_path,
+			"dest_spawn": cf.destination_spawn_id,
+		})
+	for child in node.get_children():
+		_collect_scene_audit_nodes(child, spawns, warps, buildings, ferries)
 
 
 func _audit_progression_and_gear(errors: Array[String], _warnings: Array[String]) -> int:

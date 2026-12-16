@@ -1,0 +1,186 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
+[ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
+[ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(144, 96)
+
+[node name="StormGlassLatticeZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "storm_glass_lattice"
+display_name = "Storm-Glass Lattice"
+subtitle = "Cretaceous Sky-Arches • Trials 6 & 7"
+era_theme = "Cretaceous"
+biome_palette = "storm_lattice"
+habitat_id = "obsidian_peak"
+default_spawn_id = "StormGlassSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="StormGlassSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(416, 288)
+
+[node name="FromFernwoodCanopy" type="Marker2D" parent="Spawns"]
+position = Vector2(768, 288)
+
+[node name="FromKpgCentralSpire" type="Marker2D" parent="Spawns"]
+position = Vector2(416, 512)
+
+[node name="FromEpochCitadel" type="Marker2D" parent="Spawns"]
+position = Vector2(64, 288)
+
+[node name="EastToFernwoodCanopy" type="Area2D" parent="Warps"]
+position = Vector2(816, 288)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/fernwood_canopy.tscn"
+target_spawn_id = "FromStormGlassLattice"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToFernwoodCanopy"]
+shape = SubResource("Rect_1")
+
+[node name="SouthToKpgCentralSpire" type="Area2D" parent="Warps"]
+position = Vector2(416, 560)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/kpg_central_spire.tscn"
+target_spawn_id = "FromStormGlassLattice"
+target_habitat_id = "basalt_caldera"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToKpgCentralSpire"]
+shape = SubResource("Rect_2")
+
+[node name="WestToEpochCitadel" type="Area2D" parent="Warps"]
+position = Vector2(16, 288)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/epoch_citadel.tscn"
+target_spawn_id = "FromStormGlassLattice"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToEpochCitadel"]
+shape = SubResource("Rect_3")
+
+[node name="StormRidgeGrass" type="Area2D" parent="Habitats"]
+position = Vector2(624, 416)
+script = ExtResource("habitat")
+zone_id = "obsidian_peak"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/StormRidgeGrass"]
+shape = SubResource("Rect_4")
+
+[node name="Trial06CaelArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(224, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "trial_06_cael_arena"
+building_title = "TRIAL 6: WARDEN CAEL"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_06_cael"
+hologram_icon = "arena"
+accent_color = Color(0.28, 0.88, 1.0, 1.0)
+
+[node name="Trial07OrinArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(608, 152)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "trial_07_orin_arena"
+building_title = "TRIAL 7: WARDEN ORIN"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_07_orin"
+hologram_icon = "arena"
+accent_color = Color(0.62, 0.88, 1.0, 1.0)
+
+[node name="LatticeMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 152)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "lattice_med_bay"
+building_title = "LATTICE MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="LatticeTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 432)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "lattice_tech_mart"
+building_title = "LATTICE TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="StormLatticeAce" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 320)
+script = ExtResource("trainer")
+trainer_id = "trainer_lattice_ace"
+display_name = "Storm Pilot Vance"
+facing_dir = Vector2(1, 0)
+sight_range_px = 72.0
+prize_money = 2400
+party_roster = Array[Dictionary]([{ "species_id": "cryodon", "level": 54 }, { "species_id": "pteravolt", "level": 56 }])
+intro_lines = Array[String](["High-voltage gusts up here! Can you keep your footing?"])
+defeated_lines = Array[String](["The K-Pg Spire lies south. Epoch Citadel waits to the west."])
+
+[node name="TectonicPlateVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 416)
+script = ExtResource("dig")
+dig_spot_id = "dig_lattice_01"
+fossil_item_id = "tectonic_plate_fossil"
+is_repeatable_postgame = false
+
+[node name="CretaceousRiftGrotto" type="Area2D" parent="YSortEntities"]
+position = Vector2(768, 128)
+script = ExtResource("grotto")
+grotto_id = "grotto_cretaceous_rift"
+entrance_style = "storm_glass_crack"
+fallback_overworld_scene = "res://overworld/zones/storm_glass_lattice.tscn"
+
+[node name="LatticeRiftWall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(736, 168)
+script = ExtResource("basalt")
+obstacle_id = "wall_lattice_grotto"
+obstacle_type = "basalt"
+
+[node name="LatticeSkyAnchor" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(520, 320)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)

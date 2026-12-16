@@ -1,0 +1,155 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/expedition_hub_npc.gd" id="expedition"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(48, 36)
+
+[node name="AmberlinkHubZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "amberlink_hub"
+display_name = "Amberlink Canopy Hub"
+subtitle = "Jurassic Skyrail Hub • Preserve, Arcade & Expeditions"
+era_theme = "Jurassic"
+biome_palette = "jurassic_hub"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "AmberlinkHubSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="AmberlinkHubSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(416, 304)
+
+[node name="FromCalderaFlats" type="Marker2D" parent="Spawns"]
+position = Vector2(416, 512)
+
+[node name="FromFernwoodCanopy" type="Marker2D" parent="Spawns"]
+position = Vector2(416, 64)
+
+[node name="SouthSkybridgeToCaldera" type="Area2D" parent="Warps"]
+position = Vector2(416, 560)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/caldera_flats.tscn"
+target_spawn_id = "FromAmberlinkHub"
+target_habitat_id = "basalt_caldera"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthSkybridgeToCaldera"]
+shape = SubResource("Rect_1")
+
+[node name="NorthToFernwoodCanopy" type="Area2D" parent="Warps"]
+position = Vector2(416, 16)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/fernwood_canopy.tscn"
+target_spawn_id = "FromAmberlinkHub"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToFernwoodCanopy"]
+shape = SubResource("Rect_2")
+
+[node name="Trial04SorenArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "trial_04_soren_arena"
+building_title = "TRIAL 4: WARDEN SOREN"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_04_soren"
+hologram_icon = "arena"
+accent_color = Color(0.0, 0.9, 1.0, 1.0)
+
+[node name="AmberPreserveLobbyBuilding" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 160)
+script = ExtResource("building")
+building_preset = "custom"
+building_id = "amberlink_preserve_lobby"
+building_title = "THE AMBER PRESERVE"
+interior_scene_path = "res://overworld/amber_preserve_lobby.tscn"
+hologram_icon = "dna"
+accent_color = Color(0.28, 0.94, 0.56, 1.0)
+
+[node name="AmberlinkMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(176, 400)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "amberlink_med_bay"
+building_title = "AMBERLINK MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="AmberlinkTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(304, 400)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "amberlink_tech_mart"
+building_title = "AMBERLINK TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="AmberlinkArcadeHall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 400)
+script = ExtResource("building")
+building_preset = "custom"
+building_id = "amberlink_arcade"
+building_title = "AMBER ARCADE HUB"
+interior_scene_path = "res://overworld/amber_arcade_interior.tscn"
+hologram_icon = "wrench"
+accent_color = Color(1.0, 0.69, 0.13, 1.0)
+
+[node name="Act2AdminSeraLockdown" type="Area2D" parent="Habitats"]
+position = Vector2(416, 128)
+script = ExtResource("syndicate")
+event_flag_to_set = "act2_hub_lockdown_cleared"
+required_trials_count = 3
+launch_boss_battle = true
+boss_id = "admin_sera"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Sera", "text": "Amberlink's skyrail grid is locked down under Syndicate Decree!" }, { "speaker": "Admin Sera", "text": "Let's hear how your squad handles Perish Song and sonic disruption!" }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/Act2AdminSeraLockdown"]
+shape = SubResource("Rect_3")
+
+[node name="AmberlinkExpeditionScout" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 240)
+script = ExtResource("expedition")
+npc_name = "Deep-Core Scout Rhea"
+
+[node name="AmberlinkHubGuide" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 260)
+script = ExtResource("lore")
+npc_name = "Skyrail Dispatcher"
+prop_style = "holo_kiosk"
+dialogue_by_act = { 1: ["AMBERLINK HUB — Home to the Amber Preserve Safari Dome, Arcade, and Deep-Core Expeditions!"], 2: ["ALERT: Admin Sera jammed the north gate to Fernwood Canopy! Clear Trial 3 & push north!"], 3: ["Skyrail conduits stabilized across the Jurassic Canopy. Safe travels, Ranger!"] }

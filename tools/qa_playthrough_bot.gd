@@ -743,6 +743,77 @@ func _run_phase_1_campaign() -> void:
 	sov_title.queue_free()
 	await _tick(2)
 
+	# 1.12 Connected 2D TileMapLayer Overworld Walkability & Warp Verification (All 9 Mesozoic Basin Zones)
+	var legacy_count := 0
+	for wm_node in GameState.WORLD_MAP_NODES:
+		var sp := str(wm_node.get("scene_path", ""))
+		if sp == "res://scenes/overworld.tscn" or sp == "res://scenes/fernhollow_camp.tscn":
+			legacy_count += 1
+	_check(legacy_count == 0 and GameState.WORLD_MAP_NODES.size() == 16, "All 16 WORLD_MAP_NODES point to dedicated 2D TileMapLayer scenes (0 legacy 3D sandbox links)", "legacy=%d total=%d" % [legacy_count, GameState.WORLD_MAP_NODES.size()])
+
+	# Mount Basalt Haven 2D -> test real OverworldPlayer walking -> Lab door -> East Route 1 warp -> Sparkcrag -> Warden Taro Arena
+	var bh_zone := (load("res://overworld/zones/basalt_haven.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(bh_zone)
+	await _tick(2)
+	var bh_x0 := bh_zone.player.global_position.x
+	var move_ev := InputEventAction.new()
+	move_ev.action = "move_right"
+	move_ev.pressed = true
+	Input.parse_input_event(move_ev)
+	await _tick(6)
+	var move_up := InputEventAction.new()
+	move_up.action = "move_right"
+	move_up.pressed = false
+	Input.parse_input_event(move_up)
+	await _tick(1)
+	var walked_ok := bh_zone.player.global_position.x > bh_x0 + 2.0
+	var lab_bldg := bh_zone.ysort_entities.get_node_or_null("ValenciusPaleoLab") as OverworldBuilding
+	var r1_warp := bh_zone.warps_root.get_node_or_null("EastToSparkcrag") as OverworldWarp
+	_check(
+		walked_ok and bh_zone.ground_layer is TileMapLayer and bh_zone.detail_layer is TileMapLayer and bh_zone.roof_canopy_layer is TileMapLayer and lab_bldg != null and r1_warp != null,
+		"Basalt Haven 2D TileMapLayer zone supports real player walking, Von Valencius Lab door & Route 1 East warp",
+		"dx=%.1f" % (bh_zone.player.global_position.x - bh_x0)
+	)
+	var spark_target_scene := r1_warp.target_scene_path if r1_warp != null else ""
+	var spark_target_spawn := r1_warp.target_spawn_id if r1_warp != null else ""
+	bh_zone.queue_free()
+	await _tick(2)
+
+	# Follow Route 1 warp into Sparkcrag City & verify Marker2D spawn placement + Warden Taro Trial 1 Arena
+	GameState.pending_warp_spawn_id = spark_target_spawn
+	var sc_zone := (load(spark_target_scene) as PackedScene).instantiate() as OverworldZone2D
+	add_child(sc_zone)
+	await _tick(2)
+	var sc_spawn_marker := sc_zone.spawns_root.get_node_or_null("FromBasaltHaven") as Marker2D
+	var taro_arena := sc_zone.ysort_entities.get_node_or_null("Trial01TaroArena") as OverworldBuilding
+	_check(
+		sc_spawn_marker != null and sc_zone.player.global_position.distance_to(sc_spawn_marker.global_position) < 4.0 and taro_arena != null and taro_arena.target_trial_id == "trial_01_taro",
+		"Basalt Haven -> Sparkcrag warp snaps OverworldPlayer to FromBasaltHaven Marker2D & links Warden Taro Trial 1 Arena"
+	)
+	sc_zone.queue_free()
+	await _tick(2)
+
+	# Mount & verify all 9 Mesozoic Basin 2D zones (TileMapLayers, Spawns, Warps, Buildings)
+	var basin_ok_count := 0
+	var basin_total_warps := 0
+	for wm in GameState.WORLD_MAP_NODES:
+		if str(wm.get("region_id", "")) != "mesozoic_basin":
+			continue
+		var z_scene := (load(str(wm["scene_path"])) as PackedScene).instantiate() as OverworldZone2D
+		add_child(z_scene)
+		await _tick(1)
+		var has_ft := z_scene.spawns_root.get_node_or_null(str(wm["fast_travel_spawn_id"])) is Marker2D
+		var all_w_ok := true
+		for ow in z_scene.get_all_warps():
+			basin_total_warps += 1
+			if not ResourceLoader.exists(ow.target_scene_path):
+				all_w_ok = false
+		if has_ft and all_w_ok and z_scene.ground_layer is TileMapLayer and is_instance_valid(z_scene.player):
+			basin_ok_count += 1
+		z_scene.queue_free()
+		await _tick(1)
+	_check(basin_ok_count == 9 and basin_total_warps >= 18, "All 9 Mesozoic Basin 2D zones mount cleanly with valid TileMapLayers, spawns & warps", "zones=%d/9 warps=%d" % [basin_ok_count, basin_total_warps])
+
 
 # ==============================================================================
 # PHASE 2: POST-GAME, INFINITE FUSION 2, ARCADES & EXPEDITIONS
@@ -773,8 +844,32 @@ func _run_phase_2_postgame_fusion_arcade_expeditions() -> void:
 	add_child(ferry)
 	await _tick(1)
 	var ferry_res := await ferry.interact()
-	_check(bool(ferry_res.get("ok", false)) and str(ferry_res.get("destination_zone_id", "")) == "splice_port", "ConduitFerryTerminal transports Prime Sovereign to Splice Port")
+	_check(bool(ferry_res.get("ok", false)) and str(ferry_res.get("destination_zone_id", "")) == "splice_port" and str(ferry_res.get("destination_scene_path", "")) == "res://overworld/zones/splice_port.tscn", "ConduitFerryTerminal transports Prime Sovereign to 2D Splice Port")
 	ferry.queue_free()
+
+	# Mount & verify all 7 Post-Game Fusion Archipelago 2D zones + Grand Fuse Crucible + 5 Sanctuary Chambers
+	var fusion_ok_count := 0
+	var fusion_total_warps := 0
+	var has_crucible_station := false
+	for wm in GameState.WORLD_MAP_NODES:
+		if str(wm.get("region_id", "")) != "fusion_region":
+			continue
+		var fz := (load(str(wm["scene_path"])) as PackedScene).instantiate() as OverworldZone2D
+		add_child(fz)
+		await _tick(1)
+		var has_ft := fz.spawns_root.get_node_or_null(str(wm["fast_travel_spawn_id"])) is Marker2D
+		var all_w_ok := true
+		for ow in fz.get_all_warps():
+			fusion_total_warps += 1
+			if not ResourceLoader.exists(ow.target_scene_path):
+				all_w_ok = false
+		if fz.ysort_entities.get_node_or_null("SplicePortFuseCrucible") is FuseCrucibleStation:
+			has_crucible_station = true
+		if has_ft and all_w_ok and fz.ground_layer is TileMapLayer and is_instance_valid(fz.player):
+			fusion_ok_count += 1
+		fz.queue_free()
+		await _tick(1)
+	_check(fusion_ok_count == 7 and fusion_total_warps >= 14 and has_crucible_station, "All 7 Fusion Archipelago 2D zones mount cleanly with Splice Port Fuse Crucible & valid warps", "zones=%d/7 warps=%d" % [fusion_ok_count, fusion_total_warps])
 
 	var wmap := (load("res://ui/world_map_popup.tscn") as PackedScene).instantiate() as WorldMapPopup
 	add_child(wmap)

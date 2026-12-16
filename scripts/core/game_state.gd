@@ -1177,7 +1177,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Basalt Haven",
 		"era": "Triassic",
 		"map_pos": Vector2(0.18, 0.78),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/basalt_haven.tscn",
 		"fast_travel_spawn_id": "BasaltHavenSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1194,7 +1194,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Sparkcrag & Obsidian Spire",
 		"era": "Triassic",
 		"map_pos": Vector2(0.46, 0.84),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/sparkcrag_city.tscn",
 		"fast_travel_spawn_id": "SparkcragSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_01_taro",
@@ -1211,7 +1211,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Caldera Flats Dig Site",
 		"era": "Triassic",
 		"map_pos": Vector2(0.76, 0.76),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/caldera_flats.tscn",
 		"fast_travel_spawn_id": "CalderaFlatsSpawn",
 		"can_fast_travel": false,
 		"linked_trial_id": "trial_03_garrick",
@@ -1228,7 +1228,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Amberlink Canopy Hub",
 		"era": "Jurassic",
 		"map_pos": Vector2(0.84, 0.48),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/amberlink_hub.tscn",
 		"fast_travel_spawn_id": "AmberlinkHubSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_04_soren",
@@ -1245,7 +1245,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Fernwood Canopy",
 		"era": "Jurassic",
 		"map_pos": Vector2(0.68, 0.22),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/fernwood_canopy.tscn",
 		"fast_travel_spawn_id": "FernwoodSpawn",
 		"can_fast_travel": false,
 		"linked_trial_id": "trial_05_yara",
@@ -1262,7 +1262,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Storm-Glass Lattice",
 		"era": "Cretaceous",
 		"map_pos": Vector2(0.36, 0.20),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/storm_glass_lattice.tscn",
 		"fast_travel_spawn_id": "StormGlassSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_06_cael",
@@ -1279,7 +1279,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "K-Pg Crater & Central Spire",
 		"era": "Cretaceous",
 		"map_pos": Vector2(0.50, 0.50),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/kpg_central_spire.tscn",
 		"fast_travel_spawn_id": "CentralSpireSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_08_draka",
@@ -1296,7 +1296,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "The Epoch Citadel",
 		"era": "Endgame",
 		"map_pos": Vector2(0.16, 0.36),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/epoch_citadel.tscn",
 		"fast_travel_spawn_id": "EpochCitadelSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1313,7 +1313,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "The Primordial Shelf",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.14, 0.14),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/primordial_shelf.tscn",
 		"fast_travel_spawn_id": "PrimordialShelfSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1331,7 +1331,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Splice Port",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.18, 0.78),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/splice_port.tscn",
 		"fast_travel_spawn_id": "SplicePortSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1348,7 +1348,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Prism Shoreline",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.44, 0.84),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/prism_shoreline.tscn",
 		"fast_travel_spawn_id": "PrismShorelineSpawn",
 		"can_fast_travel": false,
 		"linked_trial_id": "",
@@ -1365,7 +1365,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Glacier Vault Caverns",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.76, 0.72),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/glacier_vault.tscn",
 		"fast_travel_spawn_id": "GlacierVaultSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1382,7 +1382,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Umbra Storm Ruins",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.84, 0.36),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/umbra_crypt.tscn",
 		"fast_travel_spawn_id": "UmbraCryptSpawn",
 		"can_fast_travel": false,
 		"linked_trial_id": "",
@@ -1399,7 +1399,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Helix Atoll Wilds",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.24, 0.42),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/helix_atoll.tscn",
 		"fast_travel_spawn_id": "HelixAtollSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1416,7 +1416,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Obsidian Caldera Arch",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.62, 0.18),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/caldera_arch.tscn",
 		"fast_travel_spawn_id": "CalderaArchSpawn",
 		"can_fast_travel": false,
 		"linked_trial_id": "",
@@ -1433,7 +1433,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"display_name": "Distortion Spire Peak",
 		"era": "Post-Game",
 		"map_pos": Vector2(0.46, 0.46),
-		"scene_path": "res://scenes/overworld.tscn",
+		"scene_path": "res://overworld/zones/apex_distortion_spire.tscn",
 		"fast_travel_spawn_id": "DistortionSpireSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
@@ -1687,7 +1687,7 @@ var is_extinction_mode: bool:
 var player_starter_id: String = ""
 var rival_starter_id: String = ""
 var playtime_seconds: float = 0.0
-var last_saved_scene_path: String = "res://scenes/overworld.tscn"
+var last_saved_scene_path: String = "res://overworld/zones/basalt_haven.tscn"
 var last_saved_position: Vector2 = Vector2.ZERO
 var player_position: Vector2:
 	get:
@@ -2149,9 +2149,9 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	player_starter_id = str(data.get("player_starter_id", "")).strip_edges().to_lower()
 	rival_starter_id = str(data.get("rival_starter_id", "")).strip_edges().to_lower()
 	playtime_seconds = maxf(0.0, float(data.get("playtime_seconds", 0.0)))
-	last_saved_scene_path = str(data.get("last_saved_scene_path", "res://scenes/overworld.tscn"))
+	last_saved_scene_path = str(data.get("last_saved_scene_path", "res://overworld/zones/basalt_haven.tscn"))
 	if last_saved_scene_path.is_empty():
-		last_saved_scene_path = "res://scenes/overworld.tscn"
+		last_saved_scene_path = "res://overworld/zones/basalt_haven.tscn"
 
 	# Inventory & Economy
 	wallet = maxi(0, int(data.get("currency", data.get("wallet", 1000))))
@@ -2612,9 +2612,9 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 	var t_name := str(data.get("trainer_name", "SCOUT")).strip_edges()
 	if t_name.is_empty():
 		t_name = "SCOUT"
-	var scene_p := str(data.get("last_saved_scene_path", "res://scenes/overworld.tscn"))
+	var scene_p := str(data.get("last_saved_scene_path", "res://overworld/zones/basalt_haven.tscn"))
 	if scene_p.is_empty():
-		scene_p = "res://scenes/overworld.tscn"
+		scene_p = "res://overworld/zones/basalt_haven.tscn"
 	var is_ext := bool(data.get("is_extinction_mode", str(data.get("ruleset_mode", "standard")) == "extinction"))
 	var saved_pos := _vec2_from_json(
 		data.get("player_position", null),
@@ -2659,7 +2659,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	player_starter_id = ""
 	rival_starter_id = ""
 	playtime_seconds = 0.0
-	last_saved_scene_path = "res://scenes/overworld.tscn"
+	last_saved_scene_path = "res://overworld/zones/basalt_haven.tscn"
 	last_saved_position = Vector2.ZERO
 	player_facing = Vector2.DOWN
 	wallet = 1000
@@ -5627,7 +5627,7 @@ func consume_last_building_exit(only_if_pending: bool = false) -> Dictionary:
 	return snap
 
 
-func exit_current_building(fallback_scene_path: String = "res://scenes/overworld.tscn", fade_duration: float = 0.22) -> void:
+func exit_current_building(fallback_scene_path: String = "res://overworld/zones/basalt_haven.tscn", fade_duration: float = 0.22) -> void:
 	var target_scene: String = str(last_building_exit.get("scene_path", ""))
 	if target_scene.is_empty():
 		target_scene = fallback_scene_path
@@ -5773,7 +5773,7 @@ func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_
 	await transition_to_scene(battle_scene_path, "")
 
 
-func return_from_battle(outcome: String = "win", fallback_scene_path: String = "res://scenes/overworld.tscn") -> void:
+func return_from_battle(outcome: String = "win", fallback_scene_path: String = "res://overworld/zones/basalt_haven.tscn") -> void:
 	pending_battle_context.clear()
 	if outcome == "blackout" or is_party_wiped():
 		return_overworld_state.clear()

@@ -17,9 +17,21 @@ var _is_warping: bool = false
 
 
 func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	monitoring = true
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
+	queue_redraw()
+
+
+func _draw() -> void:
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var sz := Vector2(28.0, 20.0)
+	if col != null and col.shape is RectangleShape2D:
+		sz = (col.shape as RectangleShape2D).size
+	var half := sz * 0.5
+	draw_rect(Rect2(-half, sz), Color(0.0, 0.90, 1.0, 0.16), true)
+	draw_rect(Rect2(-half, sz), Color(1.0, 0.72, 0.18, 0.72), false, 1.0)
 
 
 func _on_body_entered(body: Node) -> void:

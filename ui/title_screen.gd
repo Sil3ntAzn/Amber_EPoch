@@ -23,7 +23,7 @@ enum ScreenState { PRESS_START, MAIN_MENU, CONFIRM_OVERWRITE, SETTINGS_OPEN, TRA
 @export_group("Scene & Save Wiring")
 @export var save_file_path: String = GameState.SAVE_PATH
 @export_file("*.tscn") var new_game_scene_path: String = "res://ui/professor_intro.tscn"
-@export_file("*.tscn") var default_continue_scene_path: String = "res://scenes/overworld.tscn"
+@export_file("*.tscn") var default_continue_scene_path: String = "res://overworld/zones/basalt_haven.tscn"
 @export var perform_scene_change: bool = true
 @export var allow_process_quit: bool = true
 @export var scroll_speed: float = 14.0

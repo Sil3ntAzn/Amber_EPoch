@@ -9,6 +9,7 @@ signal player_entered_zone(zone_id: String)
 signal encounter_triggered(encounter_data: Dictionary)
 
 @export var zone_id: String = "cycad_trail"
+@export var use_postgame_encounters: bool = false
 @export_range(0.0, 1.0, 0.01) var encounter_rate_per_step: float = 0.14
 @export var step_distance_px: float = 16.0
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -72,7 +73,18 @@ func trigger_encounter(player_node: Node = null, force_shiny: bool = false) -> D
 		p_node.call("set_movement_locked", true)
 
 	GameState.set_current_habitat(zone_id, GameState.current_overworld_weather)
-	var encounter: Dictionary = GameState.roll_habitat_encounter(zone_id, GameState.BASE_SHINY_ODDS, force_shiny)
+	var encounter: Dictionary = {}
+	var is_fusion_zone: bool = use_postgame_encounters
+	if not is_fusion_zone:
+		PostgameEncounterManager.ensure_loaded()
+		is_fusion_zone = not PostgameEncounterManager.get_habitat_table(zone_id).is_empty()
+
+	if is_fusion_zone:
+		encounter = PostgameEncounterManager.roll_fusion_region_encounter(zone_id, force_shiny)
+	elif GameState.is_prime_sovereign and not GameState.get_temporal_outbreak_for_zone(zone_id).is_empty() and randf() < 0.35:
+		encounter = PostgameEncounterManager.roll_outbreak_encounter(zone_id, force_shiny)
+	else:
+		encounter = GameState.roll_habitat_encounter(zone_id, GameState.BASE_SHINY_ODDS, force_shiny)
 	encounter_triggered.emit(encounter)
 
 	if auto_launch_battle and not battle_scene_path.is_empty():

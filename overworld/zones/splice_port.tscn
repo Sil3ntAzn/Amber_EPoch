@@ -1,0 +1,139 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/conduit_ferry_terminal.gd" id="ferry"]
+[ext_resource type="Script" path="res://overworld/expedition_hub_npc.gd" id="expedition"]
+[ext_resource type="Script" path="res://overworld/fuse_crucible_station.gd" id="crucible"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(144, 80)
+
+[node name="SplicePortZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "splice_port"
+display_name = "Splice Port"
+subtitle = "Fusion Archipelago Harbour • Grand Fuse Crucible"
+era_theme = "Jurassic"
+biome_palette = "prism_coast"
+habitat_id = "splice_port"
+default_spawn_id = "SplicePortSpawn"
+is_fusion_region = true
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="SplicePortSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 304)
+
+[node name="FromPrismShoreline" type="Marker2D" parent="Spawns"]
+position = Vector2(736, 304)
+
+[node name="FromHelixAtoll" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 64)
+
+[node name="EastToPrismShoreline" type="Area2D" parent="Warps"]
+position = Vector2(784, 304)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/prism_shoreline.tscn"
+target_spawn_id = "FromSplicePort"
+target_habitat_id = "prism_shoreline"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToPrismShoreline"]
+shape = SubResource("Rect_1")
+
+[node name="NorthToHelixAtoll" type="Area2D" parent="Warps"]
+position = Vector2(384, 16)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/helix_atoll.tscn"
+target_spawn_id = "FromSplicePort"
+target_habitat_id = "helix_atoll"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToHelixAtoll"]
+shape = SubResource("Rect_2")
+
+[node name="SpliceBreakwaterGrass" type="Area2D" parent="Habitats"]
+position = Vector2(592, 416)
+script = ExtResource("habitat")
+zone_id = "splice_port"
+use_postgame_encounters = true
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/SpliceBreakwaterGrass"]
+shape = SubResource("Rect_3")
+
+[node name="GrandFusionLab" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 160)
+script = ExtResource("building")
+building_preset = "paleo_lab"
+building_id = "splice_fusion_lab"
+building_title = "GRAND FUSION LAB"
+interior_scene_path = "res://overworld/interiors/paleo_lab_interior.tscn"
+hologram_icon = "dna"
+accent_color = Color(1.0, 0.69, 0.13, 1.0)
+
+[node name="SplicePortMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(560, 160)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "splice_med_bay"
+building_title = "SPLICE PORT MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="SplicePortTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 416)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "splice_tech_mart"
+building_title = "SPLICE PROVISIONER"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
+
+[node name="ReturnFerryToPrimordialShelf" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 304)
+script = ExtResource("ferry")
+terminal_name = "RETURN SKYRAIL — MESOZOIC BASIN"
+destination_zone_id = "primordial_shelf"
+destination_scene_path = "res://overworld/zones/primordial_shelf.tscn"
+destination_spawn_id = "FromSplicePort"
+requires_prime_sovereign = false
+
+[node name="SplicePortExpeditionScout" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 256)
+script = ExtResource("expedition")
+npc_name = "Deep-Core Liaison Rhea"
+
+[node name="SplicePortFuseCrucible" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(384, 208)
+script = ExtResource("crucible")
+station_name = "GRAND FUSE CRUCIBLE"

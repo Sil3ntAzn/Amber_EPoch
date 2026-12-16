@@ -1,0 +1,183 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(160, 112)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(144, 112)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(48, 36)
+
+[node name="FernwoodCanopyZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "fernwood_canopy"
+display_name = "Fernwood Canopy"
+subtitle = "Jurassic Jungle • Trial 5 & Conduit Fossil"
+era_theme = "Jurassic"
+biome_palette = "jurassic_canopy"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "FernwoodSpawn"
+is_fusion_region = false
+map_tiles_w = 48
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="FernwoodSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 304)
+
+[node name="FromAmberlinkHub" type="Marker2D" parent="Spawns"]
+position = Vector2(384, 480)
+
+[node name="FromStormGlassLattice" type="Marker2D" parent="Spawns"]
+position = Vector2(64, 240)
+
+[node name="SouthToAmberlinkHub" type="Area2D" parent="Warps"]
+position = Vector2(384, 528)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/amberlink_hub.tscn"
+target_spawn_id = "FromFernwoodCanopy"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToAmberlinkHub"]
+shape = SubResource("Rect_1")
+
+[node name="WestSkybridgeToStormGlass" type="Area2D" parent="Warps"]
+position = Vector2(16, 240)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/storm_glass_lattice.tscn"
+target_spawn_id = "FromFernwoodCanopy"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestSkybridgeToStormGlass"]
+shape = SubResource("Rect_2")
+
+[node name="FernwoodTallGrassWest" type="Area2D" parent="Habitats"]
+position = Vector2(208, 384)
+script = ExtResource("habitat")
+zone_id = "sunlit_canopy"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/FernwoodTallGrassWest"]
+shape = SubResource("Rect_3")
+
+[node name="FernwoodTallGrassEast" type="Area2D" parent="Habitats"]
+position = Vector2(592, 368)
+script = ExtResource("habitat")
+zone_id = "sunlit_canopy"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/FernwoodTallGrassEast"]
+shape = SubResource("Rect_4")
+
+[node name="Trial05YaraArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(560, 160)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "trial_05_yara_arena"
+building_title = "TRIAL 5: WARDEN YARA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_05_yara"
+hologram_icon = "arena"
+accent_color = Color(0.3, 0.94, 0.52, 1.0)
+
+[node name="CanopyStalker" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(304, 288)
+script = ExtResource("trainer")
+trainer_id = "trainer_fernwood_stalker"
+display_name = "Ranger Tessa"
+facing_dir = Vector2(1, 0)
+sight_range_px = 72.0
+prize_money = 1800
+party_roster = Array[Dictionary]([{ "species_id": "verdalo", "level": 40 }, { "species_id": "spinosurge", "level": 42 }])
+intro_lines = Array[String](["The Jurassic canopy hides more than ferns — brace for spore terrain!"])
+defeated_lines = Array[String](["Warden Yara's Conduit Grapple trial will push you even further."])
+
+[node name="StormWingVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(160, 112)
+script = ExtResource("dig")
+dig_spot_id = "dig_fernwood_01"
+fossil_item_id = "storm_wing_fossil"
+is_repeatable_postgame = false
+
+[node name="JurassicCanopyGrotto" type="Area2D" parent="YSortEntities"]
+position = Vector2(688, 128)
+script = ExtResource("grotto")
+grotto_id = "grotto_jurassic_canopy"
+entrance_style = "fern_arch"
+fallback_overworld_scene = "res://overworld/zones/fernwood_canopy.tscn"
+
+[node name="JurassicRiverCrossing" type="Area2D" parent="Habitats"]
+position = Vector2(224, 176)
+script = ExtResource("liquid")
+liquid_type = "water"
+zone_size = Vector2(160, 80)
+encounter_habitat_id = "tidepool_coast"
+
+[node name="CanopyCliffAnchor" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(464, 224)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)
+
+[node name="Act2VesperaReveal" type="Area2D" parent="Habitats"]
+position = Vector2(144, 240)
+script = ExtResource("syndicate")
+event_flag_to_set = "act2_vespera_reveal_seen"
+required_trials_count = 4
+launch_boss_battle = false
+boss_id = "none"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "Splendid progress, young Ranger. All three Legendary Fossils resonate on one frequency." }, { "speaker": "Director Vespera", "text": "Meet me at the K-Pg Central Spire when you are ready to witness Project K-Pg." }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/Act2VesperaReveal"]
+shape = SubResource("Rect_5")
+
+[node name="ConduitFossilBoss" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(352, 112)
+script = ExtResource("legendary")
+fossil_id = "conduit_fossil"
+boss_display_name = "Voltrax Prime"
+boss_level = 52
+required_story_flag = "act2_hub_lockdown_cleared"
+completion_flag = "act2_conduit_fossil_freed"
+hazard_preset_id = "storm_conduits"
+enables_phase_shift = false

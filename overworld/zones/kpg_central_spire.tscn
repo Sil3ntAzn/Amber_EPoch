@@ -1,0 +1,167 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/thermal_liquid_zone.gd" id="liquid"]
+[ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
+[ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
+[ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(48, 24)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_3"]
+size = Vector2(144, 80)
+[sub_resource type="RectangleShape2D" id="Rect_4"]
+size = Vector2(48, 36)
+[sub_resource type="RectangleShape2D" id="Rect_5"]
+size = Vector2(48, 36)
+
+[node name="KpgCentralSpireZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "kpg_central_spire"
+display_name = "K-Pg Crater & Central Spire"
+subtitle = "Project K-Pg Epicenter • Trial 8 & Extinction Fossil"
+era_theme = "Cretaceous"
+biome_palette = "kpg_spire"
+habitat_id = "basalt_caldera"
+default_spawn_id = "CentralSpireSpawn"
+is_fusion_region = false
+map_tiles_w = 50
+map_tiles_h = 34
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="CentralSpireSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(400, 304)
+
+[node name="FromStormGlassLattice" type="Marker2D" parent="Spawns"]
+position = Vector2(400, 64)
+
+[node name="FromEpochCitadel" type="Marker2D" parent="Spawns"]
+position = Vector2(64, 304)
+
+[node name="NorthToStormGlass" type="Area2D" parent="Warps"]
+position = Vector2(400, 16)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/storm_glass_lattice.tscn"
+target_spawn_id = "FromKpgCentralSpire"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToStormGlass"]
+shape = SubResource("Rect_1")
+
+[node name="WestSkybridgeToCitadel" type="Area2D" parent="Warps"]
+position = Vector2(16, 304)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/epoch_citadel.tscn"
+target_spawn_id = "FromKpgCentralSpire"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestSkybridgeToCitadel"]
+shape = SubResource("Rect_2")
+
+[node name="CraterRimGrass" type="Area2D" parent="Habitats"]
+position = Vector2(416, 432)
+script = ExtResource("habitat")
+zone_id = "basalt_caldera"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/CraterRimGrass"]
+shape = SubResource("Rect_3")
+
+[node name="Trial08DrakaArena" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(224, 160)
+script = ExtResource("building")
+building_preset = "trial_arena"
+building_id = "trial_08_draka_arena"
+building_title = "TRIAL 8: WARDEN DRAKA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_08_draka"
+hologram_icon = "arena"
+accent_color = Color(1.0, 0.3, 0.36, 1.0)
+
+[node name="CraterMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(208, 416)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "kpg_med_bay"
+building_title = "CRATER MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="CraterMagmaMoat" type="Area2D" parent="Habitats"]
+position = Vector2(624, 416)
+script = ExtResource("liquid")
+liquid_type = "lava"
+zone_size = Vector2(144, 80)
+encounter_habitat_id = "basalt_caldera"
+
+[node name="SpireBreachAnchor" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(528, 256)
+script = ExtResource("grapple")
+fallback_zip_offset = Vector2(0, -64)
+
+[node name="Act3SpireBreach" type="Area2D" parent="Habitats"]
+position = Vector2(512, 304)
+script = ExtResource("syndicate")
+event_flag_to_set = "act3_spire_breached"
+required_trials_count = 7
+launch_boss_battle = false
+boss_id = "none"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Vex", "text": "The Central Spire shielding is down! K-Pg Apex is awakening on the north dais!" }])
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/Act3SpireBreach"]
+shape = SubResource("Rect_4")
+
+[node name="Act3DirectorVesperaClimax" type="Area2D" parent="Habitats"]
+position = Vector2(624, 240)
+script = ExtResource("syndicate")
+event_flag_to_set = "project_kpg_stopped"
+required_trials_count = 7
+launch_boss_battle = true
+boss_id = "director_vespera"
+arena_hazard_preset = "storm_conduits"
+dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "At last! With the Extinction Fossil's core, Project K-Pg will rewrite evolution itself!" }, { "speaker": "Director Vespera", "text": "Stand aside or be erased by the Apex Overclock!" }])
+required_flags = PackedStringArray("act3_spire_breached")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/Act3DirectorVesperaClimax"]
+shape = SubResource("Rect_5")
+
+[node name="ExtinctionFossilBoss" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(640, 128)
+script = ExtResource("legendary")
+fossil_id = "extinction_fossil"
+boss_display_name = "K-Pg Apex"
+boss_level = 65
+required_story_flag = "act3_spire_breached"
+completion_flag = "act3_extinction_fossil_resolved"
+hazard_preset_id = "tectonic_pulses"
+enables_phase_shift = true

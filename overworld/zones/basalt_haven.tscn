@@ -1,0 +1,130 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
+[ext_resource type="Script" path="res://overworld/fossil_dig_spot.gd" id="dig"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+
+[sub_resource type="RectangleShape2D" id="Rect_1"]
+size = Vector2(24, 48)
+[sub_resource type="RectangleShape2D" id="Rect_2"]
+size = Vector2(144, 96)
+
+[node name="BasaltHavenZone" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "basalt_haven"
+display_name = "Basalt Haven"
+subtitle = "Prof. Von Valencius's Frontier Town"
+era_theme = "Triassic"
+biome_palette = "triassic_town"
+habitat_id = "cycad_trail"
+default_spawn_id = "BasaltHavenSpawn"
+is_fusion_region = false
+map_tiles_w = 44
+map_tiles_h = 32
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="Spawns" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="Habitats" type="Node2D" parent="."]
+
+[node name="BasaltHavenSpawn" type="Marker2D" parent="Spawns"]
+position = Vector2(320, 272)
+
+[node name="FromSparkcrag" type="Marker2D" parent="Spawns"]
+position = Vector2(640, 272)
+
+[node name="EastToSparkcrag" type="Area2D" parent="Warps"]
+position = Vector2(688, 272)
+script = ExtResource("warp")
+target_scene_path = "res://overworld/zones/sparkcrag_city.tscn"
+target_spawn_id = "FromBasaltHaven"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToSparkcrag"]
+shape = SubResource("Rect_1")
+
+[node name="Route1CycadGrass" type="Area2D" parent="Habitats"]
+position = Vector2(552, 344)
+script = ExtResource("habitat")
+zone_id = "cycad_trail"
+use_postgame_encounters = false
+encounter_rate_per_step = 0.14
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Habitats/Route1CycadGrass"]
+shape = SubResource("Rect_2")
+
+[node name="ValenciusPaleoLab" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(224, 152)
+script = ExtResource("building")
+building_preset = "paleo_lab"
+building_id = "basalt_valencius_lab"
+building_title = "VON VALENCIUS LAB"
+interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
+hologram_icon = "dna"
+
+[node name="BasaltMedBay" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 152)
+script = ExtResource("building")
+building_preset = "med_bay"
+building_id = "basalt_med_bay"
+building_title = "BASALT MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+hologram_icon = "med"
+
+[node name="PlayerResidenceWorkshop" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(176, 360)
+script = ExtResource("building")
+building_preset = "residence_workshop"
+building_id = "basalt_residence"
+building_title = "RANGER WORKSHOP"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+hologram_icon = "wrench"
+
+[node name="Route1Scout" type="CharacterBody2D" parent="YSortEntities"]
+position = Vector2(544, 240)
+script = ExtResource("trainer")
+trainer_id = "trainer_basalt_route1_scout"
+display_name = "Scout Kian"
+facing_dir = Vector2(0, 1)
+sight_range_px = 72.0
+prize_money = 320
+party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 6 }])
+intro_lines = Array[String](["First time on Route 1? Let's test your starter's cooldowns!"])
+defeated_lines = Array[String](["Whoa, crisp movement! Sparkcrag City is straight east."])
+
+[node name="BasaltAmberVein" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(464, 408)
+script = ExtResource("dig")
+dig_spot_id = "dig_basalt_haven_01"
+fossil_item_id = "amber_claw_fossil"
+is_repeatable_postgame = false
+
+[node name="BasaltTownSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(304, 224)
+script = ExtResource("lore")
+npc_name = "BASALT HAVEN DIRECTORY"
+prop_style = "signpost"
+dialogue_by_act = { 1: ["BASALT HAVEN — North-West: Prof. Von Valencius's Lab | East: Route 1 -> Sparkcrag City."], 2: ["BASALT HAVEN — Return to the Lab's Revival Matrix anytime to revive Jurassic fossils!"], 3: ["BASALT HAVEN — All conduits are surging toward the K-Pg Central Spire. Stay safe, Ranger!"] }

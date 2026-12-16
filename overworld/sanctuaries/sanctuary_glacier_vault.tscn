@@ -1,0 +1,14 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+
+[node name="SanctuaryGlacierVault" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "sanctuary_glacier_vault"
+legendary_species_id = "jirachi"
+boss_level = 75
+cave_theme = "glacial"
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://overworld/zones/glacier_vault.tscn"
