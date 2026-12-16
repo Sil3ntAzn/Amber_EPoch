@@ -95,6 +95,10 @@ func _exit_tree() -> void:
 
 func _process(delta: float) -> void:
 	if _shake_time > 0.0 and is_instance_valid(_panel):
+		if TrainerSettings != null and not TrainerSettings.screen_shake_enabled:
+			_shake_time = 0.0
+			_panel.position = _panel_base_pos
+			return
 		_shake_time = maxf(0.0, _shake_time - delta)
 		if _shake_time > 0.0:
 			var mag: float = _shake_time * 18.0

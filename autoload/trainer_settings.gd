@@ -9,6 +9,7 @@ extends Node
 signal settings_loaded
 signal settings_saved(path: String)
 signal settings_changed
+signal game_speed_changed(multiplier: float)
 signal controls_changed(action_name: String)
 signal input_device_changed(device: String)
 
@@ -39,6 +40,12 @@ var text_speed: String = "normal"
 var screen_shake_enabled: bool = true
 var auto_save_enabled: bool = true
 var battle_tutorial_prompts: bool = true
+var game_speed_multiplier: float = 1.0 # 1.0 or 2.0 (toggled via Options or F2)
+var instant_text_enabled: bool = false
+
+# Compact top-left "2x >>" HUD indicator when 2x speed-up is active
+var _speed_hud_layer: CanvasLayer = null
+var _speed_hud_pill: PanelContainer = null
 
 # Cached default control specs so reset_controls_to_default() is deterministic
 var _default_control_specs: Dictionary = {}
@@ -49,9 +56,11 @@ func _ready() -> void:
 	_ensure_audio_buses()
 	_init_default_control_specs()
 	_ensure_default_actions_exist()
+	_build_speed_hud_pill()
 	if not load_settings(SETTINGS_PATH):
 		apply_audio_settings()
 		_apply_default_controls()
+	apply_base_time_scale()
 
 
 # ==============================================================================
@@ -63,6 +72,12 @@ func _input(event: InputEvent) -> void:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
 			set_active_input_device("keyboard")
+			if k.keycode == KEY_F2:
+				toggle_game_speed(false)
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed:
@@ -296,7 +311,99 @@ func set_battle_tutorial_prompts(enabled: bool, auto_save: bool = false) -> void
 		save_settings()
 
 
+func get_base_time_scale() -> float:
+	return 2.0 if game_speed_multiplier >= 1.5 else 1.0
+
+
+func apply_base_time_scale() -> void:
+	Engine.time_scale = get_base_time_scale()
+	_refresh_speed_hud_pill()
+
+
+func set_game_speed_multiplier(mult: float, auto_save: bool = false) -> float:
+	var snapped: float = 2.0 if mult >= 1.5 else 1.0
+	var changed: bool = absf(game_speed_multiplier - snapped) > 0.01
+	game_speed_multiplier = snapped
+	# Only overwrite Engine.time_scale immediately when not inside an active slow-mo / hit-stop window
+	if Engine.time_scale >= 0.5:
+		Engine.time_scale = game_speed_multiplier
+	_refresh_speed_hud_pill()
+	if changed:
+		game_speed_changed.emit(game_speed_multiplier)
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+	return game_speed_multiplier
+
+
+func toggle_game_speed(auto_save: bool = false) -> float:
+	var next_mult: float = 1.0 if game_speed_multiplier >= 1.5 else 2.0
+	return set_game_speed_multiplier(next_mult, auto_save)
+
+
+func set_instant_text_enabled(enabled: bool, auto_save: bool = false) -> void:
+	instant_text_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func is_instant_text_active() -> bool:
+	return instant_text_enabled or text_speed == "instant"
+
+
+func get_speed_hud_pill() -> PanelContainer:
+	return _speed_hud_pill
+
+
+func _build_speed_hud_pill() -> void:
+	if is_instance_valid(_speed_hud_layer):
+		return
+	_speed_hud_layer = CanvasLayer.new()
+	_speed_hud_layer.name = "SpeedUpHUDLayer"
+	_speed_hud_layer.layer = 98
+	_speed_hud_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_speed_hud_layer)
+
+	_speed_hud_pill = PanelContainer.new()
+	_speed_hud_pill.name = "SpeedUpPill"
+	_speed_hud_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_speed_hud_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_speed_hud_pill.position = Vector2(6.0, 6.0)
+	_speed_hud_pill.visible = false
+
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.05, 0.07, 0.12, 0.92)
+	style.border_color = Color("#FFB020")
+	style.anti_aliasing = false
+	style.set_border_width_all(1)
+	style.content_margin_left = 5
+	style.content_margin_right = 5
+	style.content_margin_top = 2
+	style.content_margin_bottom = 2
+	_speed_hud_pill.add_theme_stylebox_override("panel", style)
+
+	var lbl := Label.new()
+	lbl.name = "SpeedLabel"
+	lbl.text = "2x >>"
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_color_override("font_color", Color("#FFB020"))
+	_speed_hud_pill.add_child(lbl)
+
+	_speed_hud_layer.add_child(_speed_hud_pill)
+
+
+func _refresh_speed_hud_pill() -> void:
+	if not is_instance_valid(_speed_hud_pill):
+		return
+	_speed_hud_pill.visible = game_speed_multiplier >= 1.5
+
+
 func get_typewriter_cps() -> float:
+	if is_instant_text_active():
+		return 0.0
 	match text_speed:
 		"slow":
 			return 24.0
@@ -317,6 +424,8 @@ func to_dict() -> Dictionary:
 		"screen_shake_enabled": screen_shake_enabled,
 		"auto_save_enabled": auto_save_enabled,
 		"battle_tutorial_prompts": battle_tutorial_prompts,
+		"game_speed_multiplier": game_speed_multiplier,
+		"instant_text_enabled": instant_text_enabled,
 	}
 
 
@@ -337,6 +446,17 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		auto_save_enabled = bool(values["auto_save_enabled"])
 	if values.has("battle_tutorial_prompts"):
 		battle_tutorial_prompts = bool(values["battle_tutorial_prompts"])
+	if values.has("instant_text_enabled"):
+		instant_text_enabled = bool(values["instant_text_enabled"])
+	if values.has("game_speed_multiplier"):
+		var mult := 2.0 if float(values["game_speed_multiplier"]) >= 1.5 else 1.0
+		var changed := absf(game_speed_multiplier - mult) > 0.01
+		game_speed_multiplier = mult
+		if Engine.time_scale >= 0.5:
+			Engine.time_scale = game_speed_multiplier
+		_refresh_speed_hud_pill()
+		if changed:
+			game_speed_changed.emit(game_speed_multiplier)
 
 	apply_audio_settings()
 	settings_changed.emit()
@@ -529,6 +649,8 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("gameplay", "screen_shake_enabled", screen_shake_enabled)
 	cfg.set_value("gameplay", "auto_save_enabled", auto_save_enabled)
 	cfg.set_value("gameplay", "battle_tutorial_prompts", battle_tutorial_prompts)
+	cfg.set_value("gameplay", "game_speed_multiplier", game_speed_multiplier)
+	cfg.set_value("gameplay", "instant_text_enabled", instant_text_enabled)
 
 	# [controls]
 	for action in REBINDABLE_ACTIONS:
@@ -580,6 +702,9 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	screen_shake_enabled = bool(cfg.get_value("gameplay", "screen_shake_enabled", true))
 	auto_save_enabled = bool(cfg.get_value("gameplay", "auto_save_enabled", true))
 	battle_tutorial_prompts = bool(cfg.get_value("gameplay", "battle_tutorial_prompts", true))
+	var loaded_mult: float = float(cfg.get_value("gameplay", "game_speed_multiplier", 1.0))
+	game_speed_multiplier = 2.0 if loaded_mult >= 1.5 else 1.0
+	instant_text_enabled = bool(cfg.get_value("gameplay", "instant_text_enabled", false))
 
 	# [controls]
 	for action in REBINDABLE_ACTIONS:
@@ -590,6 +715,7 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
 
 	apply_audio_settings()
+	apply_base_time_scale()
 	settings_loaded.emit()
 	settings_changed.emit()
 	return true

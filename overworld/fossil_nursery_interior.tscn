@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/fossil_nursery_interior.gd" id="1_nursery"]
+
+[node name="FossilNurseryInterior" type="Node2D"]
+script = ExtResource("1_nursery")
+interior_preset = "custom"
+room_size = Vector2(288, 196)
+accent_color = Color(1, 0.690196, 0.12549, 1)
+secondary_accent = Color(0, 0.898039, 1, 1)
+allow_follower = true
+override_follower_policy = true
+fallback_exit_scene = "res://scenes/overworld/route_1.tscn"

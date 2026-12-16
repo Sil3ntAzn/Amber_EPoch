@@ -173,6 +173,13 @@ func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
 	var active := player_battler if is_player else enemy_battler
 	if not is_instance_valid(active) or active.state == ArenaBattler.State.FAINT or active.hp <= 0:
 		return false
+	if is_player:
+		if target_party_index < 0 or target_party_index >= GameState.party.size():
+			return false
+		if bool(GameState.party[target_party_index].get("is_egg", false)):
+			return false
+		if int(GameState.party[target_party_index].get("hp", 0)) <= 0:
+			return false
 
 	var trap_source := active.get_trapping_ability_name()
 	if trap_source != "":
@@ -204,6 +211,8 @@ func _choose_switch_target(is_player: bool) -> int:
 		var cur_idx: int = player_battler.party_index if is_instance_valid(player_battler) else 0
 		for offset in range(1, GameState.party.size()):
 			var candidate: int = (cur_idx + offset) % GameState.party.size()
+			if bool(GameState.party[candidate].get("is_egg", false)):
+				continue
 			if int(GameState.party[candidate].get("hp", 0)) > 0:
 				return candidate
 	return -1

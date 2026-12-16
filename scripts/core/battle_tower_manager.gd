@@ -191,6 +191,8 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 	# Restore Lv.50 normalized HP, status, and consumed berries/items between Tower rounds
 	_install_normalized_tower_party()
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
+	if GameState.tower_best_streak >= 10:
+		EpochMedalManager.evaluate_all_medals(true)
 	tower_round_won.emit(GameState.tower_current_streak, bp_awarded)
 
 	if auto_save:

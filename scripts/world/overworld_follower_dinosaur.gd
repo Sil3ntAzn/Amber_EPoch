@@ -88,9 +88,14 @@ func _get_lead_member() -> Dictionary:
 	if GameState.party.is_empty():
 		return {}
 	for member in GameState.party:
+		if bool(member.get("is_egg", false)):
+			continue
 		if int(member.get("hp", 0)) > 0:
 			return member
-	return GameState.party[0]
+	for member in GameState.party:
+		if not bool(member.get("is_egg", false)):
+			return member
+	return {}
 
 
 func sync_with_lead_party_member() -> void:

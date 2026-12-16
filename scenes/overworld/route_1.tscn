@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://scripts/world/overworld_pickup.gd" id="pickup"]
 [ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
 [ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -28,7 +29,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "route_1"
 display_name = "Route 1 — Cycad Trail"
-subtitle = "Triassic Wilds • Amber Hollow & Basalt Shortcut"
+subtitle = "Triassic Wilds • Fossil Nursery & Amber Hollow"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "cycad_trail"
@@ -187,3 +188,12 @@ position = Vector2(624, 176)
 script = ExtResource("basalt")
 obstacle_id = "wall_route1_teaser"
 obstacle_type = "basalt"
+
+[node name="FossilNurseryBuilding" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(576, 480)
+script = ExtResource("building")
+building_preset = "residence_workshop"
+building_id = "route1_fossil_nursery"
+building_title = "FOSSIL NURSERY"
+interior_scene_path = "res://overworld/fossil_nursery_interior.tscn"
+hologram_icon = "dna"

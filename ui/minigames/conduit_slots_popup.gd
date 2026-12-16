@@ -324,6 +324,7 @@ func _finish_spin() -> void:
 	if triggered_fever:
 		fever_spins_left += FEVER_FREE_SPINS
 		fever_mode_changed.emit(true, fever_spins_left)
+		EpochMedalManager.notify_event("slots_777", { "payout": payout })
 
 	if payout > 0 and GameState != null:
 		GameState.add_tokens(payout, auto_save_on_payout)

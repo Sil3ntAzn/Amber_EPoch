@@ -111,7 +111,7 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	_disconnect_battlers()
 	if _is_showing_callout:
-		Engine.time_scale = 1.0
+		Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 		_is_showing_callout = false
 
 
@@ -252,7 +252,7 @@ func dismiss_current_callout() -> void:
 
 	current_step_id = ""
 	_is_showing_callout = false
-	Engine.time_scale = 1.0
+	Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 	if is_instance_valid(_root):
 		_root.visible = false
 	if AudioManager != null:
@@ -274,7 +274,7 @@ func skip_tutorial() -> void:
 	_pending_queue.clear()
 	current_step_id = ""
 	_is_showing_callout = false
-	Engine.time_scale = 1.0
+	Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 	if is_instance_valid(_root):
 		_root.visible = false
 	if AudioManager != null:

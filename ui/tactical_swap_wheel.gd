@@ -40,8 +40,9 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if is_open or Engine.time_scale < 0.99:
-		Engine.time_scale = 1.0
+	var base_scale: float = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
+	if is_open or absf(Engine.time_scale - base_scale) > 0.01:
+		Engine.time_scale = base_scale
 	is_open = false
 
 
@@ -80,7 +81,7 @@ func close_wheel(immediate_restore: bool = true) -> void:
 	is_open = false
 	_hold_tab_active = false
 	if immediate_restore:
-		Engine.time_scale = 1.0
+		Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 		_vignette_alpha = 0.0
 	if is_instance_valid(_root):
 		_root.visible = false
@@ -91,6 +92,8 @@ func select_party_slot(party_index: int) -> bool:
 	if party_index < 0 or party_index >= GameState.party.size():
 		return false
 	if party_index == _active_party_index:
+		return false
+	if bool(GameState.party[party_index].get("is_egg", false)):
 		return false
 	if int(GameState.party[party_index].get("hp", 0)) <= 0:
 		return false
@@ -243,6 +246,16 @@ func _refresh_slots() -> void:
 
 		if i < GameState.party.size():
 			var mon: Dictionary = GameState.party[i]
+			var is_egg := bool(mon.get("is_egg", false))
+			if is_egg:
+				var steps_left: int = maxi(0, int(mon.get("hatch_steps_remaining", 0)))
+				slot_btn.text = "[%d] EGG\n%d STEPS" % [i + 1, steps_left]
+				slot_btn.disabled = true
+				slot_btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.11, 0.10, 0.07), Color(0.96, 0.72, 0.24), 1, 2))
+				slot_btn.add_theme_color_override("font_disabled_color", Color(0.98, 0.84, 0.42))
+				_slots_row.add_child(slot_btn)
+				_slot_buttons.append(slot_btn)
+				continue
 			var nm := str(mon.get("display_name", "?")).substr(0, 7).to_upper()
 			var hp_v: int = int(mon.get("hp", 0))
 			var max_hp_v: int = maxi(1, int(mon.get("max_hp", 1)))

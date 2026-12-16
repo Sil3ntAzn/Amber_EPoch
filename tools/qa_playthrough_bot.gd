@@ -1651,6 +1651,246 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	GameState.load_game(QA_SAVE_PATH)
 	await _tick(1)
 
+	# 3.12 BW2 QoL Systems: Epoch Medals, Fossil Nursery & Egg Incubator, Speed-Up & Accessibility Toggles
+	# A. Epoch Medals (22 Medals, Adventure/Battle/Fusion Triggers, Toast, Popup & Save/Load Persistence)
+	GameState.unlocked_medals.clear()
+	GameState.medal_progress.clear()
+	var all_medals := EpochMedalManager.get_all_medals()
+	_check(all_medals.size() >= 20, "EpochMedalManager defines 20+ concrete BW2-style Epoch Medals", "count=%d" % all_medals.size())
+
+	# Trigger Adventure, Battle, and Fusion/Expeditions/Arcade medals
+	GameState.set_flag("starter_chosen", true, false)
+	EpochMedalManager.notify_event("rival_vex_win", {}, false)
+	for _pa in range(10):
+		EpochMedalManager.notify_event("primal_awakening", {}, false)
+	EpochMedalManager.notify_event("perfect_pivot_win", { "used_tactical_swap": true, "player_kos": 0 }, false)
+	EpochMedalManager.notify_event("expedition_cleared", { "victory": true, "lives_left": 4, "max_lives": 4 }, false)
+	EpochMedalManager.notify_event("slots_777", { "payout": 150 }, false)
+	EpochMedalManager.notify_event("triple_splice", {}, false)
+	GameState.set_amber_flip_level(8, false)
+	GameState.tower_best_streak = 10
+	GameState.mark_zone_visited("splice_port", false, false)
+	EpochMedalManager.evaluate_all_medals(false)
+
+	var medals_ok := (
+		GameState.is_medal_unlocked("first_awakening")
+		and GameState.is_medal_unlocked("primal_overclock")
+		and GameState.is_medal_unlocked("perfect_pivot")
+		and GameState.is_medal_unlocked("flawless_delver")
+		and GameState.is_medal_unlocked("primal_fever")
+		and GameState.is_medal_unlocked("first_splice")
+		and GameState.is_medal_unlocked("tri_core_architect")
+		and GameState.is_medal_unlocked("amber_flip_master")
+		and GameState.is_medal_unlocked("tower_climber")
+		and GameState.is_medal_unlocked("archipelago_explorer")
+	)
+	_check(medals_ok, "Epoch Medals unlock cleanly across Adventure, Battle, Fusion, Expeditions & Arcade triggers", "unlocked=%d" % GameState.unlocked_medals.size())
+
+	# Verify non-blocking Medal Toast & EpochMedalsPopup via OverworldPauseMenu
+	var toast_layer := EpochMedalManager.show_medal_toast(EpochMedalManager.get_medal_meta("primal_fever"))
+	_check(is_instance_valid(toast_layer) and toast_layer.layer == 95, "EpochMedalManager spawns non-blocking top-right obsidian/gold Medal Toast")
+	if is_instance_valid(toast_layer):
+		toast_layer.queue_free()
+	var medals_pause := OverworldPauseMenu.new()
+	add_child(medals_pause)
+	var medals_pop := medals_pause.open_medals()
+	await _tick(1)
+	_check(is_instance_valid(medals_pop), "EpochMedalsPopup opens cleanly from OverworldPauseMenu")
+	medals_pop.select_tab("battle")
+	medals_pop.close()
+	medals_pause.queue_free()
+	await _tick(1)
+
+	# Verify Medal persistence across save_game / load_game
+	var qa_qol_save := "user://qa_qol_medals_nursery.json"
+	GameState.save_game(qa_qol_save)
+	var saved_medal_count := GameState.unlocked_medals.size()
+	var saved_primal_prog := GameState.get_medal_progress("primal_awakenings")
+	GameState.unlocked_medals.clear()
+	GameState.medal_progress.clear()
+	GameState.load_game(qa_qol_save)
+	_check(GameState.unlocked_medals.size() == saved_medal_count and GameState.get_medal_progress("primal_awakenings") == saved_primal_prog and GameState.is_medal_unlocked("tri_core_architect"), "Epoch Medals & progress counters persist losslessly across JSON save/load")
+
+	# B. Fossil Nursery & Egg Incubator (Route 1 Building, Interior, Fused Rejection, 5-IV Knot, Everstone, Masuda, Egg Skip & Flame Body 2x Hatch)
+	var r1_packed := load("res://scenes/overworld/route_1.tscn") as PackedScene
+	var r1_inst := r1_packed.instantiate() if r1_packed != null else null
+	var nursery_bldg := r1_inst.get_node_or_null("YSortEntities/FossilNurseryBuilding") if r1_inst != null else null
+	_check(nursery_bldg != null and str(nursery_bldg.get("interior_scene_path")) == "res://overworld/fossil_nursery_interior.tscn", "Route 1 hosts FossilNurseryBuilding wired to res://overworld/fossil_nursery_interior.tscn")
+	if is_instance_valid(r1_inst):
+		r1_inst.free()
+
+	var nursery_packed := load("res://overworld/fossil_nursery_interior.tscn") as PackedScene
+	var nursery_scene := nursery_packed.instantiate() as FossilNurseryInterior
+	add_child(nursery_scene)
+	await _tick(1)
+	var nursery_pop := nursery_scene.open_nursery_console()
+	await _tick(1)
+	_check(is_instance_valid(nursery_pop), "FossilNurseryInterior opens FossilNurseryPopup cleanly")
+	nursery_pop.close()
+	nursery_scene.queue_free()
+	await _tick(1)
+
+	# Prepare parents: Original Mesozoic Kindlony (Everstone, adamant) + Ported Charmander (Destiny Knot, all 31 IVs) + 1 fused creature + 1 bench Fire battler
+	GameState.nursery_parents.clear()
+	GameState.nursery_step_counter = 0
+	GameState.nursery_egg_ready = {}
+	GameState.party.clear()
+
+	var p_kindlony := GameState.create_creature("kindlony", 15, "adamant")
+	p_kindlony["held_item"] = "everstone"
+	p_kindlony["ivs"] = { "hp": 31, "atk": 31, "def": 31, "sp_atk": 31, "sp_def": 31, "spd": 31 }
+	p_kindlony["moves"] = ["ember", "flame_burst", "quick_attack", "dragon_claw"]
+
+	var p_charmander := GameState.create_creature("charmander", 15, "modest")
+	p_charmander["held_item"] = "destiny_knot"
+	p_charmander["ivs"] = { "hp": 31, "atk": 31, "def": 31, "sp_atk": 31, "sp_def": 31, "spd": 31 }
+	p_charmander["moves"] = ["ember", "flamethrower", "dragon_pulse", "scratch"]
+
+	var p_fused := GameState.create_creature("finnyx", 15, "calm")
+	p_fused["is_fused"] = true
+	var p_flame_lead := GameState.create_creature("pyrodon", 20, "jolly")
+	p_flame_lead["ability"] = "flame_body"
+
+	GameState.party = [p_kindlony, p_charmander, p_fused, p_flame_lead]
+
+	# Reject fused parent cleanly
+	var fused_dep := NurseryManager.deposit_parent(2, false)
+	_check(not bool(fused_dep.get("ok", false)) and str(fused_dep.get("reason", "")) == "fused_must_unfuse", "Fossil Nursery rejects fused creatures with clear unfuse requirement", str(fused_dep.get("reason", "")))
+
+	# Deposit compatible Original x Ported parents (Masuda + Everstone + Destiny Knot!)
+	var dep_a := NurseryManager.deposit_parent(0, false)
+	var dep_b := NurseryManager.deposit_parent(0, false) # Charmander shifted to index 0
+	var compat := NurseryManager.check_compatibility(GameState.nursery_parents[0], GameState.nursery_parents[1])
+	_check(bool(dep_a.get("ok", false)) and bool(dep_b.get("ok", false)) and bool(compat.get("compatible", false)) and int(compat.get("iv_inherit_count", 0)) == 5 and bool(compat.get("is_masuda", false)), "Nursery accepts compatible Original x Ported parents with 5-IV Destiny Knot & Masuda bonus", str(compat.get("message", "")))
+
+	# Walk 256 steps -> Egg spawns!
+	GameState.on_player_step(NurseryManager.EGG_SPAWN_STEPS)
+	_check(not GameState.nursery_egg_ready.is_empty() and bool(GameState.nursery_egg_ready.get("is_egg", false)), "256 overworld steps spawn a Fossil Egg in GameState.nursery_egg_ready")
+	var egg_ivs: Dictionary = GameState.nursery_egg_ready.get("ivs", {}) as Dictionary
+	var max_iv_count := 0
+	for k in NurseryManager.IV_KEYS:
+		if int(egg_ivs.get(k, 0)) == 31:
+			max_iv_count += 1
+	_check(max_iv_count >= 5 and str(GameState.nursery_egg_ready.get("nature", "")) == "adamant", "Egg inherits 5 IVs from Destiny Knot & locked Adamant Nature from Everstone", "31_ivs=%d nature=%s" % [max_iv_count, str(GameState.nursery_egg_ready.get("nature", ""))])
+
+	# Claim Egg into party and put Egg at slot 0 to stress-test Egg-skipping everywhere!
+	var claim_res := NurseryManager.claim_ready_egg(false)
+	_check(bool(claim_res.get("ok", false)), "Player claims Fossil Egg cleanly into GameState.party")
+	var claimed_egg: Dictionary = GameState.party.pop_back()
+	GameState.party.push_front(claimed_egg) # Slot 0 is now the Egg!
+
+	# Verify Egg-skipping in GameState, OverworldFollowerDinosaur, ArenaBattleScene, TacticalSwapWheel, and BattleController
+	var follower_probe := OverworldFollowerDinosaur.new()
+	add_child(follower_probe)
+	var follower_lead := follower_probe._get_lead_member()
+	_check(not bool(follower_lead.get("is_egg", false)) and GameState.get_first_battle_ready_party_index() > 0, "OverworldFollowerDinosaur & GameState skip party Egg in Slot 0")
+	follower_probe.queue_free()
+
+	var egg_arena := await _mount_arena_battle({ "mode": "wild", "habitat_id": "cycad_trail" })
+	var egg_swap_rejected := not egg_arena.tactical_swap_wheel.select_party_slot(0)
+	var egg_ctrl_rejected := not egg_arena.battle_controller.request_manual_switch(true, 0)
+	_check(egg_arena.player_battler.party_index > 0 and egg_swap_rejected and egg_ctrl_rejected, "ArenaBattleScene, TacticalSwapWheel & BattleController never send Eggs into combat", "active_idx=%d" % egg_arena.player_battler.party_index)
+	await _cleanup_arena(egg_arena, "")
+
+	# Persist Nursery state + party Egg across save/load
+	GameState.save_game(qa_qol_save)
+	GameState.nursery_parents.clear()
+	GameState.party.clear()
+	GameState.load_game(qa_qol_save)
+	_check(GameState.nursery_parents.size() == 2 and bool(GameState.party[0].get("is_egg", false)) and int(GameState.party[0].get("hatch_steps_remaining", 0)) == NurseryManager.DEFAULT_HATCH_STEPS, "Fossil Nursery parents & party Egg persist cleanly across JSON save/load")
+
+	# Step 128 steps with Fire-type/Flame Body Pyrodon in party -> 2x boost hatches 256-step Egg in 128 steps!
+	var hatch_signal_fired := [false]
+	var on_ready := func(_pidx: int, _egg_d: Dictionary) -> void: hatch_signal_fired[0] = true
+	GameState.party_egg_ready_to_hatch.connect(on_ready)
+	var step_info := NurseryManager.on_overworld_step(128)
+	GameState.party_egg_ready_to_hatch.disconnect(on_ready)
+	_check(bool(step_info.get("flame_boost_active", false)) and int(step_info.get("effective_hatch_steps", 0)) == 256 and hatch_signal_fired[0], "Fire-type / Flame Body halves Egg hatch steps (128 steps -> 256 hatch progress) and emits party_egg_ready_to_hatch")
+
+	# Launch EggHatchPopup cutscene & verify Lv.1 hatchling reveal, Paleodex & Cradle of Epochs medal!
+	var hatch_pop := EggHatchPopup.launch_hatch_sequence(0, self, null)
+	await _tick(1)
+	var h_res := hatch_pop.complete_immediately()
+	hatch_pop.close()
+	await _tick(1)
+	var hatched_mon: Dictionary = GameState.party[0]
+	_check(bool(h_res.get("ok", false)) and not bool(hatched_mon.get("is_egg", false)) and int(hatched_mon.get("level", 0)) == 1 and str(hatched_mon.get("nature", "")) == "adamant" and GameState.is_medal_unlocked("first_hatchling"), "EggHatchPopup hatches Lv.1 creature with inherited IVs/Nature, registers Paleodex & unlocks Cradle of Epochs medal")
+
+	# C. Speed-Up (2.0x + F2 + HUD Pill), Screen Shake Gate (BattleCameraJuice), Instant Text & Time-Scale Restoration
+	var prev_speed := TrainerSettings.game_speed_multiplier
+	var prev_shake := TrainerSettings.screen_shake_enabled
+	var prev_instant := TrainerSettings.instant_text_enabled
+	var qa_cfg_path := "user://qa_qol_settings.cfg"
+
+	# Toggle 2.0x via synthetic F2 InputEventKey
+	TrainerSettings.set_game_speed_multiplier(1.0, false)
+	var f2_ev := InputEventKey.new()
+	f2_ev.keycode = KEY_F2
+	f2_ev.pressed = true
+	TrainerSettings._input(f2_ev)
+	var speed_pill := TrainerSettings.get_speed_hud_pill()
+	_check(is_equal_approx(TrainerSettings.get_base_time_scale(), 2.0) and is_equal_approx(Engine.time_scale, 2.0) and is_instance_valid(speed_pill) and speed_pill.visible, "Pressing [F2] toggles 2.0x speed-up and reveals top-left '2x >>' amber HUD pill")
+
+	# Verify BattleCameraJuice hit-stop, TacticalSwapWheel slow-mo & BattleTutorialController ALL restore Engine.time_scale to 2.0!
+	var spd_arena := await _mount_arena_battle({ "mode": "wild", "habitat_id": "cycad_trail" })
+	# Screen shake toggle test on BattleCameraJuice
+	TrainerSettings.set_screen_shake_enabled(true, false)
+	var shake_on_ok := spd_arena.camera_juice.add_shake(5.0, 0.20)
+	TrainerSettings.set_screen_shake_enabled(false, false)
+	var shake_off_blocked := not spd_arena.camera_juice.add_shake(5.0, 0.20) and not spd_arena.camera_juice.is_shaking()
+	_check(shake_on_ok and shake_off_blocked, "BattleCameraJuice.add_shake() fires when enabled and returns cleanly when screen_shake_enabled is OFF")
+
+	# Hit-stop restore to 2.0x
+	spd_arena.trigger_hit_stop(0.05)
+	var hitstop_dropped := Engine.time_scale < 0.2
+	spd_arena._clear_hit_stop()
+	var hitstop_restored_2x := is_equal_approx(Engine.time_scale, 2.0)
+
+	# TacticalSwapWheel slow-mo restore to 2.0x
+	spd_arena.tactical_swap_wheel.open_wheel(spd_arena._active_party_idx, spd_arena.enemy_battler)
+	Engine.time_scale = TacticalSwapWheel.SLOW_MO_TIME_SCALE
+	spd_arena.tactical_swap_wheel.close_wheel(true)
+	var swap_restored_2x := is_equal_approx(Engine.time_scale, 2.0)
+
+	# BattleTutorialController restore to 2.0x
+	spd_arena.battle_tutorial_controller._is_showing_callout = true
+	Engine.time_scale = BattleTutorialController.SLOW_TIME_SCALE
+	spd_arena.battle_tutorial_controller.dismiss_current_callout()
+	var tut_restored_2x := is_equal_approx(Engine.time_scale, 2.0)
+	_check(hitstop_dropped and hitstop_restored_2x and swap_restored_2x and tut_restored_2x, "Hit-stop, TacticalSwapWheel & BattleTutorialController restore Engine.time_scale to TrainerSettings.get_base_time_scale() (2.0x)")
+	await _cleanup_arena(spd_arena, "")
+
+	# Verify Instant Text snaps DynamicLoreNPC immediately + TrainerSettings CFG persistence
+	TrainerSettings.set_instant_text_enabled(true, false)
+	var lore_probe := DynamicLoreNPC.new()
+	lore_probe.npc_name = "QA Chronicler"
+	add_child(lore_probe)
+	lore_probe.interact(null)
+	var snapped_instant := lore_probe._line_complete and is_instance_valid(lore_probe._text_lbl) and lore_probe._text_lbl.visible_characters == -1
+	lore_probe._close_dialogue()
+	lore_probe.queue_free()
+	await _tick(1)
+	_check(TrainerSettings.is_instant_text_active() and is_equal_approx(TrainerSettings.get_typewriter_cps(), 0.0) and snapped_instant, "Instant Text toggle snaps DynamicLoreNPC & typewriter CPS immediately")
+
+	# Verify TrainerSettings save/load persistence for new keys
+	TrainerSettings.save_settings(qa_cfg_path)
+	TrainerSettings.set_game_speed_multiplier(1.0, false)
+	TrainerSettings.set_instant_text_enabled(false, false)
+	TrainerSettings.load_settings(qa_cfg_path)
+	_check(is_equal_approx(TrainerSettings.game_speed_multiplier, 2.0) and TrainerSettings.instant_text_enabled, "TrainerSettings persists game_speed_multiplier & instant_text_enabled cleanly to ConfigFile")
+
+	# Toggle F2 back to 1.0x and clean up temp files & restore original settings
+	TrainerSettings._input(f2_ev)
+	_check(is_equal_approx(TrainerSettings.get_base_time_scale(), 1.0) and is_equal_approx(Engine.time_scale, 1.0) and not speed_pill.visible, "Pressing [F2] again restores 1.0x speed and hides '2x >>' HUD pill")
+	TrainerSettings.set_game_speed_multiplier(prev_speed, false)
+	TrainerSettings.set_screen_shake_enabled(prev_shake, false)
+	TrainerSettings.set_instant_text_enabled(prev_instant, false)
+	for tmp_p in [qa_qol_save, GameState.get_backup_save_path(qa_qol_save), qa_cfg_path]:
+		if FileAccess.file_exists(tmp_p):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_p))
+	GameState.load_game(QA_SAVE_PATH)
+	await _tick(1)
+
 
 # ==============================================================================
 # Live F11 Paleo-Tech Storm-Glass QA Overlay UI

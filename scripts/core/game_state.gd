@@ -67,6 +67,11 @@ signal amber_flip_level_changed(new_level: int)
 signal expedition_routes_changed(routes: Array[String])
 signal expedition_legendary_captured(species_id: String)
 signal expedition_ore_changed(new_ore: int)
+signal medal_unlocked(medal_id: String, meta: Dictionary)
+signal medal_progress_changed(counter_id: String, value: int)
+signal nursery_changed
+signal nursery_egg_spawned(egg: Dictionary)
+signal party_egg_ready_to_hatch(party_index: int, egg: Dictionary)
 
 # --- Constants ---
 const SAVE_SCHEMA_VERSION: int = 1
@@ -1051,7 +1056,10 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"sitrus_berry":     { "display_name": "Sitrus Berry",     "price": 800,  "bp_cost": 6,  "min_trials": 0, "desc": "Automatically restores 25% max HP when holder drops to half HP." },
 	"light_clay":       { "display_name": "Light Clay",       "price": 1800, "bp_cost": 12, "min_trials": 2, "desc": "Extends Reflect, Light Screen, and Aurora Veil duration on the field." },
 	"lucky_egg":        { "display_name": "Lucky Egg",        "price": 4500, "bp_cost": 30, "min_trials": 4, "desc": "Grants 1.5x EXP from every battle victory." },
-	"everstone":        { "display_name": "Everstone",        "price": 1200, "bp_cost": 8,  "min_trials": 0, "desc": "Prevents automatic level-up evolution while held." },
+	"everstone":        { "display_name": "Everstone",        "price": 1200, "bp_cost": 8,  "min_trials": 0, "desc": "Prevents automatic level-up evolution and passes Nature in the Fossil Nursery." },
+	"amber_anchor":     { "display_name": "Amber Anchor",     "price": 1800, "bp_cost": 12, "min_trials": 1, "desc": "Paleo-Tech Everstone relic: locks holder's Nature onto Fossil Nursery Eggs." },
+	"destiny_knot":     { "display_name": "Destiny Knot",     "price": 2400, "bp_cost": 16, "min_trials": 1, "desc": "Passes 5 random IVs from parents to Eggs at the Fossil Nursery." },
+	"conduit_knot":     { "display_name": "Conduit Knot",     "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Paleo-Tech genetic relay: passes 5 random IVs from parents to Nursery Eggs." },
 	"macho_brace":      { "display_name": "Macho Brace",      "price": 2000, "bp_cost": 12, "min_trials": 1, "desc": "Doubles Effort Values (EVs) earned from battle." },
 	"shed_shell":       { "display_name": "Shed Shell",       "price": 1800, "bp_cost": 12, "min_trials": 1, "desc": "Allows switching out even against Shadow Tag, Arena Trap, or Mean Look." },
 }
@@ -1686,6 +1694,15 @@ signal tricore_shards_changed(count: int, required: int)
 signal tricore_splicer_unlocked
 var tricore_shard_sources: PackedStringArray = PackedStringArray()
 
+# --- BW2-Style Epoch Medals (Achievement Case) ---
+var unlocked_medals: Dictionary = {} # medal_id -> { "unlocked_at": int, "count": int }
+var medal_progress: Dictionary = {}  # counter_id -> int
+
+# --- Fossil Nursery (Breeding & Egg Incubator) ---
+var nursery_parents: Array[Dictionary] = [] # Max 2 compatible parent creatures
+var nursery_step_counter: int = 0
+var nursery_egg_ready: Dictionary = {}
+
 # --- Overworld Habitat, Warp & Battle Return State ---
 var trainer_name: String = "SCOUT"
 var trainer_style: String = "scout_a"
@@ -1991,6 +2008,30 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 					snaps_out.append((raw_s as Dictionary).duplicate(true))
 		if not snaps_out.is_empty():
 			out_dict["original_parent_snapshots"] = snaps_out
+	if bool(mon.get("is_egg", false)):
+		out_dict["is_egg"] = true
+		out_dict["hp"] = 0
+		out_dict["egg_species_id"] = str(mon.get("egg_species_id", out_dict["species_id"])).strip_edges().to_lower()
+		out_dict["hatch_steps_remaining"] = maxi(0, int(mon.get("hatch_steps_remaining", NurseryManager.DEFAULT_HATCH_STEPS)))
+		out_dict["hatch_steps_total"] = maxi(1, int(mon.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+		out_dict["egg_accent_hex"] = str(mon.get("egg_accent_hex", "ffb020"))
+		out_dict["egg_parent_a_species"] = str(mon.get("egg_parent_a_species", "")).strip_edges().to_lower()
+		out_dict["egg_parent_b_species"] = str(mon.get("egg_parent_b_species", "")).strip_edges().to_lower()
+		out_dict["egg_is_masuda"] = bool(mon.get("egg_is_masuda", false))
+		var clean_em: Array[String] = []
+		if mon.get("egg_moves") is Array:
+			for emv in (mon["egg_moves"] as Array):
+				var ems := str(emv).strip_edges().to_lower()
+				if not ems.is_empty():
+					clean_em.append(ems)
+		out_dict["egg_moves"] = clean_em
+		var clean_ik: Array[String] = []
+		if mon.get("egg_inherited_iv_keys") is Array:
+			for ik in (mon["egg_inherited_iv_keys"] as Array):
+				var iks := str(ik).strip_edges().to_lower()
+				if not iks.is_empty():
+					clean_ik.append(iks)
+		out_dict["egg_inherited_iv_keys"] = clean_ik
 	return out_dict
 
 
@@ -2137,6 +2178,15 @@ func to_save_dict() -> Dictionary:
 		"active_rift_outbreaks": active_rift_outbreaks.duplicate(true),
 		"preferred_species_sprites": preferred_species_sprites.duplicate(true),
 		"tricore_shard_sources": Array(tricore_shard_sources),
+
+		# BW2-Style Epoch Medals
+		"unlocked_medals": unlocked_medals.duplicate(true),
+		"medal_progress": medal_progress.duplicate(true),
+
+		# Fossil Nursery & Egg Incubator
+		"nursery_parents": _serialize_creature_array(nursery_parents),
+		"nursery_step_counter": maxi(0, nursery_step_counter),
+		"nursery_egg_ready": _serialize_creature_dict(nursery_egg_ready) if not nursery_egg_ready.is_empty() else {},
 	}
 
 
@@ -2468,6 +2518,46 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			if not sk.is_empty() and not tricore_shard_sources.has(sk):
 				tricore_shard_sources.append(sk)
 
+	# BW2-Style Epoch Medals
+	unlocked_medals.clear()
+	var raw_medals: Variant = data.get("unlocked_medals", {})
+	if raw_medals is Dictionary:
+		for raw_mid in (raw_medals as Dictionary).keys():
+			var mid := str(raw_mid).strip_edges().to_lower()
+			if mid.is_empty():
+				continue
+			var mv: Variant = (raw_medals as Dictionary)[raw_mid]
+			if mv is Dictionary:
+				var md := mv as Dictionary
+				unlocked_medals[mid] = {
+					"unlocked_at": int(md.get("unlocked_at", 0)),
+					"count": maxi(1, int(md.get("count", 1))),
+				}
+			elif bool(mv):
+				unlocked_medals[mid] = { "unlocked_at": 0, "count": 1 }
+
+	medal_progress.clear()
+	var raw_mprog: Variant = data.get("medal_progress", {})
+	if raw_mprog is Dictionary:
+		for raw_ck in (raw_mprog as Dictionary).keys():
+			var ck := str(raw_ck).strip_edges().to_lower()
+			if not ck.is_empty():
+				medal_progress[ck] = maxi(0, int((raw_mprog as Dictionary)[raw_ck]))
+
+	# Fossil Nursery & Egg Incubator
+	nursery_parents.clear()
+	var raw_np: Variant = data.get("nursery_parents", [])
+	if raw_np is Array:
+		for raw_p in (raw_np as Array):
+			if raw_p is Dictionary and nursery_parents.size() < NurseryManager.MAX_PARENTS:
+				nursery_parents.append(_normalize_creature_dict(raw_p as Dictionary))
+	nursery_step_counter = maxi(0, int(data.get("nursery_step_counter", 0)))
+	var raw_egg: Variant = data.get("nursery_egg_ready", {})
+	if raw_egg is Dictionary and not (raw_egg as Dictionary).is_empty() and bool((raw_egg as Dictionary).get("is_egg", false)):
+		nursery_egg_ready = _normalize_creature_dict(raw_egg as Dictionary)
+	else:
+		nursery_egg_ready = {}
+
 	# Citadel gauntlet & Amber Preserve session state are strictly transient across saves/loads
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
@@ -2763,6 +2853,11 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	active_rift_outbreaks.clear()
 	preferred_species_sprites.clear()
 	tricore_shard_sources = PackedStringArray()
+	unlocked_medals.clear()
+	medal_progress.clear()
+	nursery_parents.clear()
+	nursery_step_counter = 0
+	nursery_egg_ready = {}
 	current_habitat_id = "fernhollow_camp"
 	current_overworld_weather = Weather.NONE
 	visited_zones = PackedStringArray(["basalt_haven"])
@@ -2877,6 +2972,16 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 				if not ts.is_empty():
 					norm_tids.append(ts)
 		mon["triple_species_ids"] = norm_tids
+	if bool(mon.get("is_egg", false)):
+		mon["is_egg"] = true
+		mon["hp"] = 0
+		mon["egg_species_id"] = str(mon.get("egg_species_id", sp_id)).strip_edges().to_lower()
+		mon["hatch_steps_remaining"] = maxi(0, int(mon.get("hatch_steps_remaining", NurseryManager.DEFAULT_HATCH_STEPS)))
+		mon["hatch_steps_total"] = maxi(1, int(mon.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+		mon["egg_accent_hex"] = str(mon.get("egg_accent_hex", "ffb020"))
+		mon["egg_parent_a_species"] = str(mon.get("egg_parent_a_species", "")).strip_edges().to_lower()
+		mon["egg_parent_b_species"] = str(mon.get("egg_parent_b_species", "")).strip_edges().to_lower()
+		mon["egg_is_masuda"] = bool(mon.get("egg_is_masuda", false))
 	return mon
 
 
@@ -2887,6 +2992,9 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 func heal_full_party(auto_save: bool = true) -> void:
 	for member in party:
 		if not (member is Dictionary):
+			continue
+		if bool(member.get("is_egg", false)):
+			member["hp"] = 0
 			continue
 		var max_hp_val: int = maxi(1, int(member.get("max_hp", member.get("hp", 1))))
 		member["hp"] = max_hp_val
@@ -2928,9 +3036,21 @@ func is_party_wiped() -> bool:
 	if party.is_empty():
 		return false
 	for member in party:
+		if bool(member.get("is_egg", false)):
+			continue
 		if int(member.get("hp", 0)) > 0:
 			return false
 	return true
+
+
+func get_first_battle_ready_party_index() -> int:
+	for i in range(party.size()):
+		var member: Dictionary = party[i]
+		if bool(member.get("is_egg", false)):
+			continue
+		if int(member.get("hp", 0)) > 0:
+			return i
+	return -1
 
 
 func consume_pending_respawn() -> Variant:
@@ -3918,6 +4038,8 @@ func fuse_party_members(
 
 	var head_mon: Dictionary = party[head_party_index].duplicate(true)
 	var body_mon: Dictionary = party[body_party_index].duplicate(true)
+	if bool(head_mon.get("is_egg", false)) or bool(body_mon.get("is_egg", false)):
+		return { "ok": false, "reason": "cannot_fuse_egg" }
 	if bool(head_mon.get("is_fused", false)) or bool(body_mon.get("is_fused", false)):
 		return { "ok": false, "reason": "already_fused" }
 
@@ -3972,6 +4094,7 @@ func fuse_party_members(
 	party[lo_idx] = fused
 
 	mark_fusion_registered(h_key, b_key, is_shiny, false)
+	EpochMedalManager.notify_event("first_splice", { "is_shiny": is_shiny })
 	party_changed.emit()
 	if auto_save:
 		save_game()
@@ -4405,6 +4528,8 @@ func fuse_triple_party_members(
 	var any_shiny: bool = false
 	for idx in idx_list:
 		var m: Dictionary = party[idx].duplicate(true)
+		if bool(m.get("is_egg", false)):
+			return { "ok": false, "reason": "cannot_fuse_egg" }
 		if bool(m.get("is_fused", false)) or bool(m.get("is_triple_fused", false)):
 			return { "ok": false, "reason": "already_fused" }
 		parent_snaps.append(m)
@@ -4504,6 +4629,7 @@ func fuse_triple_party_members(
 		"is_triple": true,
 		"shiny": any_shiny,
 	}
+	EpochMedalManager.notify_event("triple_splice", { "trio_id": str(calc["trio_id"]), "is_shiny": any_shiny })
 	party_changed.emit()
 	if auto_save:
 		save_game()
@@ -5843,6 +5969,10 @@ func mark_species_seen(species_id: String, is_shiny: bool = false, auto_save: bo
 	if changed:
 		paleodex[key] = entry
 		paleodex_updated.emit(key, entry.duplicate())
+		if is_shiny:
+			EpochMedalManager.notify_event("shiny_obtained", { "species_id": key })
+		else:
+			EpochMedalManager.evaluate_all_medals(true)
 		if auto_save:
 			save_game()
 		_check_paleodex_completion()
@@ -5871,6 +6001,10 @@ func mark_species_caught(species_id: String, is_shiny: bool = false, auto_save: 
 	if changed:
 		paleodex[key] = entry
 		paleodex_updated.emit(key, entry.duplicate())
+		if is_shiny:
+			EpochMedalManager.notify_event("shiny_obtained", { "species_id": key })
+		else:
+			EpochMedalManager.evaluate_all_medals(true)
 		if auto_save:
 			save_game()
 		_check_paleodex_completion()
@@ -6576,6 +6710,8 @@ func set_amber_flip_level(level: int, auto_save: bool = false) -> int:
 	if amber_flip_level != clamped:
 		amber_flip_level = clamped
 		amber_flip_level_changed.emit(amber_flip_level)
+		if amber_flip_level >= MAX_AMBER_FLIP_LEVEL:
+			EpochMedalManager.evaluate_all_medals(true)
 	if auto_save:
 		save_game()
 	return amber_flip_level
@@ -6951,6 +7087,10 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 	unlock_fusion_region(false)
 
 	reset_citadel_run()
+	EpochMedalManager.notify_event("champion_cleared", {
+		"is_extinction_mode": is_extinction_mode,
+		"party_snapshot": snapshot,
+	})
 	if auto_save:
 		save_game()
 
@@ -7348,6 +7488,7 @@ func clear_grotto(grotto_id: String, auto_save: bool = true) -> void:
 
 func on_player_step(step_count: int = 1, regen_chance_override: float = -1.0) -> Array[String]:
 	var steps := maxi(1, step_count)
+	NurseryManager.on_overworld_step(steps)
 	grotto_step_counter += steps
 	var regenerated_ids: Array[String] = []
 	if grotto_step_counter < GROTTO_REGEN_STEPS:
@@ -7823,6 +7964,7 @@ func revive_fossil(
 		storage_box_changed.emit()
 
 	fossil_revived.emit(f_key, creature.duplicate(true), destination)
+	EpochMedalManager.evaluate_all_medals(true)
 	if auto_save:
 		save_game()
 
@@ -8034,6 +8176,8 @@ func mark_zone_visited(zone_id: String, set_as_current: bool = true, auto_save: 
 		visited_zones.append(key)
 		added = true
 		zone_visited.emit(key)
+		if key == "splice_port" or key == "fusion_splice_port":
+			EpochMedalManager.evaluate_all_medals(true)
 	if set_as_current and current_zone_id != key:
 		current_zone_id = key
 		current_zone_changed.emit(key)
@@ -8207,6 +8351,7 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 			newly_unlocked_gear = granted_gear_id
 
 	apex_trial_cleared.emit(key, emblem_name, new_cap)
+	EpochMedalManager.evaluate_all_medals(true)
 	if auto_save:
 		save_game()
 
@@ -8485,6 +8630,56 @@ static func _make_popup_button_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.content_margin_top = 4
 	sb.content_margin_bottom = 4
 	return sb
+
+
+# ==============================================================================
+# W. BW2-Style Epoch Medals Persistence Helpers
+# ==============================================================================
+
+func is_medal_unlocked(medal_id: String) -> bool:
+	var key := medal_id.strip_edges().to_lower()
+	return unlocked_medals.has(key)
+
+
+func get_medal_unlock_record(medal_id: String) -> Dictionary:
+	var key := medal_id.strip_edges().to_lower()
+	if unlocked_medals.has(key) and unlocked_medals[key] is Dictionary:
+		return (unlocked_medals[key] as Dictionary).duplicate(true)
+	return {}
+
+
+func unlock_medal(medal_id: String, auto_save: bool = false) -> bool:
+	var key := medal_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	if unlocked_medals.has(key):
+		return false
+	var meta := EpochMedalManager.get_medal_meta(key)
+	unlocked_medals[key] = {
+		"unlocked_at": int(Time.get_unix_time_from_system()),
+		"count": 1,
+	}
+	medal_unlocked.emit(key, meta.duplicate(true))
+	if auto_save:
+		save_game()
+	return true
+
+
+func get_medal_progress(counter_id: String) -> int:
+	var key := counter_id.strip_edges().to_lower()
+	return maxi(0, int(medal_progress.get(key, 0)))
+
+
+func increment_medal_progress(counter_id: String, delta: int = 1, auto_save: bool = false) -> int:
+	var key := counter_id.strip_edges().to_lower()
+	if key.is_empty():
+		return 0
+	var next_val: int = maxi(0, int(medal_progress.get(key, 0)) + delta)
+	medal_progress[key] = next_val
+	medal_progress_changed.emit(key, next_val)
+	if auto_save:
+		save_game()
+	return next_val
 
 
 # ==============================================================================

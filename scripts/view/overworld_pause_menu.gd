@@ -22,6 +22,8 @@ var _summary_popup: CreatureSummaryPopup = null
 var _bag_popup: BagPopup = null
 var _shop_popup: TradingPostShopPopup = null
 var _research_popup: ResearchBoardPopup = null
+var _medals_popup: EpochMedalsPopup = null
+var _settings_popup: TrainerSettingsPopup = null
 var _dev_console: DevDebugConsole = null
 var _expanded_ev_index: int = 0
 var _root_control: Control
@@ -104,7 +106,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _world_map_popup != null and is_instance_valid(_world_map_popup):
 		return
-	if is_instance_valid(_summary_popup) or is_instance_valid(_bag_popup) or is_instance_valid(_shop_popup) or is_instance_valid(_research_popup):
+	if is_instance_valid(_summary_popup) or is_instance_valid(_bag_popup) or is_instance_valid(_shop_popup) or is_instance_valid(_research_popup) or is_instance_valid(_medals_popup) or is_instance_valid(_settings_popup):
 		return
 	if is_instance_valid(_dev_console) and _dev_console.is_open:
 		return
@@ -177,6 +179,12 @@ func close_menu() -> void:
 	if is_instance_valid(_research_popup):
 		_research_popup.queue_free()
 		_research_popup = null
+	if is_instance_valid(_medals_popup):
+		_medals_popup.queue_free()
+		_medals_popup = null
+	if is_instance_valid(_settings_popup):
+		_settings_popup.queue_free()
+		_settings_popup = null
 	_is_open = false
 	_root_control.visible = false
 	if get_tree() != null:
@@ -331,6 +339,16 @@ func _build_ui() -> void:
 	shop_btn.pressed.connect(open_shop)
 	quick_row.add_child(shop_btn)
 
+	var medals_btn := _make_button("MEDALS", Color(0.24, 0.18, 0.06), Color("#FFB020"))
+	medals_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	medals_btn.pressed.connect(open_medals)
+	quick_row.add_child(medals_btn)
+
+	var options_btn := _make_button("OPTIONS", Color(0.10, 0.18, 0.28), Color("#00E5FF"))
+	options_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	options_btn.pressed.connect(open_settings)
+	quick_row.add_child(options_btn)
+
 	# Utility Rig (Field Traversal Gear) status bar
 	_gear_label = Label.new()
 	_gear_label.text = "RIG: 🔒 SONIC BREAKER  |  🔒 THERMAL SKIMMER  |  🔒 CONDUIT GRAPPLE"
@@ -372,9 +390,10 @@ func _refresh_party() -> void:
 
 	for i in range(GameState.party.size()):
 		var member: Dictionary = GameState.party[i]
+		var is_egg := bool(member.get("is_egg", false))
 		var row_panel := PanelContainer.new()
 		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_panel.add_theme_stylebox_override("panel", _make_box_style(BG_ROW, Color(0.30, 0.36, 0.48), 1, 4))
+		row_panel.add_theme_stylebox_override("panel", _make_box_style(BG_ROW, Color("#FFB020") if is_egg else Color(0.30, 0.36, 0.48), 1, 4))
 		_party_list.add_child(row_panel)
 
 		var row_vbox := VBoxContainer.new()
@@ -384,6 +403,26 @@ func _refresh_party() -> void:
 		var row_hbox := HBoxContainer.new()
 		row_hbox.add_theme_constant_override("separation", 6)
 		row_vbox.add_child(row_hbox)
+
+		if is_egg:
+			var egg_info := VBoxContainer.new()
+			egg_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			egg_info.add_theme_constant_override("separation", 1)
+			row_hbox.add_child(egg_info)
+
+			var steps_left: int = maxi(0, int(member.get("hatch_steps_remaining", 0)))
+			var steps_tot: int = maxi(1, int(member.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+			var flame_tag := "  [🔥 2x INCUBATION]" if NurseryManager.has_hatch_accelerator_in_party() else ""
+			var egg_top := Label.new()
+			egg_top.text = "🥚 FOSSIL EGG  —  %d / %d STEPS LEFT%s" % [steps_left, steps_tot, flame_tag]
+			_style_label(egg_top, 8, Color("#FFB020"))
+			egg_info.add_child(egg_top)
+
+			var egg_sub := Label.new()
+			egg_sub.text = "Warming quietly in your party. Cannot enter battle until hatched."
+			_style_label(egg_sub, 7, Color(0.74, 0.84, 0.94))
+			egg_info.add_child(egg_sub)
+			continue
 
 		var icon := TextureRect.new()
 		icon.custom_minimum_size = Vector2(28, 28)
@@ -661,6 +700,28 @@ func open_research_board() -> ResearchBoardPopup:
 	)
 	add_child(_research_popup)
 	return _research_popup
+
+
+func open_medals() -> EpochMedalsPopup:
+	if is_instance_valid(_medals_popup):
+		return _medals_popup
+	_medals_popup = EpochMedalsPopup.new(pixel_font)
+	_medals_popup.closed.connect(func() -> void:
+		_medals_popup = null
+	)
+	add_child(_medals_popup)
+	return _medals_popup
+
+
+func open_settings() -> TrainerSettingsPopup:
+	if is_instance_valid(_settings_popup):
+		return _settings_popup
+	_settings_popup = TrainerSettingsPopup.new(pixel_font)
+	_settings_popup.closed.connect(func() -> void:
+		_settings_popup = null
+	)
+	add_child(_settings_popup)
+	return _settings_popup
 
 
 func get_dev_console() -> DevDebugConsole:

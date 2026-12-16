@@ -342,6 +342,8 @@ func trigger_sanctuary_encounter(interactor: OverworldPlayer = null) -> Dictiona
 
 
 func _play_camera_shake(duration: float, magnitude: float) -> void:
+	if TrainerSettings != null and not TrainerSettings.screen_shake_enabled:
+		return
 	if not is_instance_valid(active_camera) or not is_inside_tree():
 		return
 	var orig_offset := active_camera.offset

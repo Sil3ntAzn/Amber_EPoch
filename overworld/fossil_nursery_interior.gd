@@ -1,0 +1,175 @@
+class_name FossilNurseryInterior
+extends BuildingInterior
+
+## Gen 5 Paleo-Tech Fossil Nursery & Egg Incubator Interior (res://overworld/fossil_nursery_interior.gd).
+## Placed off Route 1 (inspired by BW2 Route 3 Day Care). Features:
+##  - Interactable Nursery Caretaker Dr. Vera -> opens FossilNurseryPopup
+##  - Two glowing Bio-Incubator Pods reacting live to GameState.nursery_parents & nursery_egg_ready
+##  - On-site AmberBox PC Terminal for convenient parent & egg storage swaps
+
+signal nursery_opened(popup: FossilNurseryPopup)
+signal nursery_closed
+
+var caretaker_npc: _NurseryCaretakerNPC = null
+var active_popup: CanvasLayer = null
+var _pods_visual: _IncubatorPodsVisual = null
+var _locked_player: OverworldPlayer = null
+
+
+func _ready() -> void:
+	interior_preset = "custom"
+	if room_size.x <= 16.0 or room_size.y <= 16.0:
+		room_size = Vector2(288.0, 196.0)
+	if accent_color.a <= 0.01:
+		accent_color = Color("#FFB020")
+	if secondary_accent.a <= 0.01:
+		secondary_accent = Color("#00E5FF")
+	override_follower_policy = true
+	allow_follower = true
+
+	super._ready()
+	_title_text = "ROUTE 1 FOSSIL NURSERY"
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(false)
+		_locked_player = null
+
+
+func _populate_preset_contents() -> void:
+	if entities_layer.get_node_or_null("NurseryProps") != null:
+		return
+
+	var props_root := Node2D.new()
+	props_root.name = "NurseryProps"
+	props_root.y_sort_enabled = true
+	props_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	entities_layer.add_child(props_root)
+
+	# Glowing dual bio-incubator tanks along north wall
+	_pods_visual = _IncubatorPodsVisual.new()
+	_pods_visual.name = "BioIncubatorPods"
+	_pods_visual.position = Vector2(0.0, -48.0)
+	_pods_visual.z_index = -1
+	props_root.add_child(_pods_visual)
+
+	# Nursery Caretaker Dr. Vera behind central desk
+	caretaker_npc = _NurseryCaretakerNPC.new()
+	caretaker_npc.name = "NurseryCaretaker"
+	caretaker_npc.position = Vector2(0.0, -14.0)
+	caretaker_npc.interacted.connect(_on_caretaker_interacted)
+	props_root.add_child(caretaker_npc)
+
+	# Convenient AmberBox Storage Terminal on East wall
+	var terminal := AmberBoxTerminal.new()
+	terminal.name = "NurseryAmberBoxPC"
+	terminal.terminal_name = "NURSERY AMBERBOX TERMINAL"
+	terminal.pixel_font = pixel_font
+	terminal.position = Vector2(96.0, -34.0)
+	_attach_box_collider(terminal, Vector2(22.0, 20.0))
+	_attach_terminal_visual(terminal, secondary_accent, accent_color, "BOX")
+	props_root.add_child(terminal)
+
+
+func open_nursery_console(acting_player: OverworldPlayer = null) -> FossilNurseryPopup:
+	if is_instance_valid(active_popup):
+		return active_popup as FossilNurseryPopup
+	_locked_player = acting_player
+	if is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(true)
+
+	var popup := FossilNurseryPopup.new(pixel_font)
+	active_popup = popup
+	popup.closed.connect(func() -> void:
+		active_popup = null
+		if is_instance_valid(_locked_player):
+			_locked_player.set_movement_locked(false)
+			_locked_player = null
+		nursery_closed.emit()
+	)
+	add_child(popup)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
+	nursery_opened.emit(popup)
+	return popup
+
+
+func _on_caretaker_interacted(acting_player: OverworldPlayer) -> void:
+	open_nursery_console(acting_player)
+
+
+class _NurseryCaretakerNPC extends StaticBody2D:
+	signal interacted(player: OverworldPlayer)
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(44.0, 22.0)
+		col.shape = rect
+		add_child(col)
+
+	func interact(player_node: OverworldPlayer = null) -> void:
+		interacted.emit(player_node)
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		# Obsidian-and-amber caretaker console desk
+		draw_rect(Rect2(-24.0, -4.0, 48.0, 16.0), Color(0.11, 0.15, 0.22))
+		draw_rect(Rect2(-24.0, -4.0, 48.0, 16.0), Color("#FFB020"), false, 1.5)
+		draw_rect(Rect2(-18.0, -1.0, 36.0, 4.0), Color(0.0, 0.898, 1.0, 0.72))
+
+		# Caretaker Dr. Vera sprite silhouette (coat + amber visor)
+		var bob := sin(_t * 3.0) * 1.0
+		draw_rect(Rect2(-5.0, -20.0 + bob, 10.0, 14.0), Color(0.90, 0.94, 0.98))
+		draw_rect(Rect2(-4.0, -14.0 + bob, 8.0, 6.0), Color(0.16, 0.56, 0.44))
+		draw_circle(Vector2(0.0, -23.0 + bob), 5.0, Color(0.94, 0.80, 0.68))
+		draw_rect(Rect2(-4.0, -25.0 + bob, 8.0, 2.5), Color("#FFB020"))
+
+		# Floating pulsing Egg alert icon if an Egg is ready to claim!
+		if GameState != null and not GameState.nursery_egg_ready.is_empty():
+			var alert_y := -36.0 + sin(_t * 7.0) * 2.5
+			draw_circle(Vector2(0.0, alert_y), 6.0, Color("#FFB020"))
+			draw_circle(Vector2(0.0, alert_y), 4.0, Color(0.06, 0.08, 0.14))
+			draw_circle(Vector2(0.0, alert_y), 2.2, Color("#00E5FF"))
+
+
+class _IncubatorPodsVisual extends Node2D:
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var p_count: int = GameState.nursery_parents.size() if GameState != null else 0
+		var has_egg: bool = GameState != null and not GameState.nursery_egg_ready.is_empty()
+		var pulse := 0.7 + 0.3 * sin(_t * 4.5)
+
+		# Left & Right Parent Bio-Pods
+		for idx in range(2):
+			var px := -54.0 if idx == 0 else 54.0
+			var active := idx < p_count
+			var col := Color("#00E5FF") if active else Color(0.24, 0.32, 0.44)
+			draw_rect(Rect2(px - 18.0, -18.0, 36.0, 34.0), Color(0.07, 0.11, 0.18, 0.94))
+			draw_rect(Rect2(px - 18.0, -18.0, 36.0, 34.0), col, false, 1.5)
+			if active:
+				draw_circle(Vector2(px, -2.0), 8.0 + pulse * 1.5, Color(0.0, 0.898, 1.0, 0.28))
+				draw_circle(Vector2(px, -2.0), 5.0, Color(0.32, 0.96, 0.72, 0.90))
+
+		# Center Egg Incubator Cradle
+		var egg_col := Color("#FFB020") if has_egg else Color(0.28, 0.36, 0.48)
+		draw_rect(Rect2(-16.0, -16.0, 32.0, 28.0), Color(0.09, 0.11, 0.18, 0.95))
+		draw_rect(Rect2(-16.0, -16.0, 32.0, 28.0), egg_col, false, 1.5)
+		if has_egg:
+			draw_circle(Vector2(0.0, -3.0), 7.5 + pulse * 2.0, Color(1.0, 0.69, 0.12, 0.32))
+			draw_circle(Vector2(0.0, -2.0), 5.0, Color("#FFB020"))
+			draw_circle(Vector2(0.0, -5.0), 3.5, Color("#FFB020"))

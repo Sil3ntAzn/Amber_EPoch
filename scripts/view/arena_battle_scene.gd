@@ -50,6 +50,8 @@ var arena_environment: ArenaEnvironment
 var battle_tutorial: BattleTutorialOverlay = null
 var battle_tutorial_controller: BattleTutorialController = null
 var tactical_swap_wheel: TacticalSwapWheel = null
+var camera_juice: BattleCameraJuice = null
+var battle_camera: Camera2D = null
 var preserve_capture_mode: PreserveCaptureMode = null
 var blackout_perform_scene_change: bool = true
 @export var enable_stun_to_catch: bool = true
@@ -71,6 +73,8 @@ var _expedition_catch_vbox: VBoxContainer = null
 var _battle_exit_outcome: String = "win"
 var _battle_exit_resolved: bool = false
 var _catch_btn: Button = null
+var _used_tactical_swap_this_battle: bool = false
+var _player_kos_this_battle: int = 0
 
 var _player_sprite: Sprite2D
 var _enemy_sprite: Sprite2D
@@ -165,6 +169,22 @@ func _ready() -> void:
 	battle_hud.swap_wheel_requested.connect(_open_tactical_swap_wheel)
 	add_child(battle_hud)
 
+	# BattleCameraJuice + dedicated Camera2D (respects TrainerSettings.screen_shake_enabled & 2x speed)
+	battle_camera = Camera2D.new()
+	battle_camera.name = "BattleCamera2D"
+	battle_camera.position = Vector2(192.0, 120.0)
+	battle_camera.enabled = true
+	add_child(battle_camera)
+	battle_camera.make_current()
+
+	camera_juice = BattleCameraJuice.new()
+	camera_juice.name = "BattleCameraJuice"
+	camera_juice.bind_camera(battle_camera)
+	camera_juice.set_suppress_time_restore_callback(func() -> bool:
+		return is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open
+	)
+	add_child(camera_juice)
+
 	# Tactical Slow-Mo Bench Swap Wheel ([TAB] hold or BattleHUD Swap button)
 	tactical_swap_wheel = TacticalSwapWheel.new()
 	tactical_swap_wheel.name = "TacticalSwapWheel"
@@ -209,10 +229,14 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	_clear_hit_stop()
+	if is_instance_valid(camera_juice):
+		camera_juice.clear_shake()
+		camera_juice.clear_hit_stop()
 	if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
 		tactical_swap_wheel.close_wheel(true)
-	if Engine.time_scale < 0.99:
-		Engine.time_scale = 1.0
+	var base_scale: float = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
+	if absf(Engine.time_scale - base_scale) > 0.01:
+		Engine.time_scale = base_scale
 	if AudioManager != null:
 		AudioManager.set_low_hp_alert(false)
 		AudioManager.set_battle_intensity("normal")
@@ -222,22 +246,32 @@ func _exit_tree() -> void:
 		GameState.terrain_changed.disconnect(_on_terrain_changed)
 
 
+func add_camera_shake(intensity: float = 4.5, duration: float = 0.22) -> bool:
+	if is_instance_valid(camera_juice):
+		return camera_juice.add_shake(intensity, duration)
+	return false
+
+
 func trigger_hit_stop(duration: float = 0.055) -> void:
 	if duration <= 0.0:
 		return
+	if is_instance_valid(camera_juice):
+		camera_juice.trigger_hit_stop(duration)
 	_hit_stop_timer = maxf(_hit_stop_timer, duration)
 	if not _hit_stop_active:
 		_hit_stop_active = true
 		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
-			Engine.time_scale = 0.08
+			Engine.time_scale = BattleCameraJuice.HIT_STOP_TIME_SCALE
 
 
 func _clear_hit_stop() -> void:
 	_hit_stop_timer = 0.0
+	if is_instance_valid(camera_juice) and camera_juice.is_hit_stop_active():
+		camera_juice.clear_hit_stop()
 	if _hit_stop_active:
 		_hit_stop_active = false
 		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
-			Engine.time_scale = 1.0
+			Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 
 
 func _setup_terrain_overlay() -> void:
@@ -603,6 +637,8 @@ func trigger_primal_awakening() -> bool:
 		return false
 	_primal_freeze_timer = 0.45
 	_primal_shockwave_t = 0.0
+	add_camera_shake(5.5, 0.24)
+	EpochMedalManager.notify_event("primal_awakening", { "species_id": player_battler.species_id })
 	if AudioManager != null:
 		AudioManager.play_sfx("stat_up", 0.02, 2.0)
 		AudioManager.play_cry(player_battler.species_id, 0.88)
@@ -615,6 +651,8 @@ func trigger_primal_awakening() -> bool:
 
 func _start_new_encounter() -> void:
 	_battle_over = false
+	_used_tactical_swap_this_battle = false
+	_player_kos_this_battle = 0
 	_enemy_ai_timer = 2.4
 	if _victory_panel != null:
 		_victory_panel.visible = false
@@ -798,6 +836,7 @@ func _run_enemy_ai_turn() -> void:
 		battle_tutorial.notify_enemy_attack()
 	var dmg: int = int(res.get("damage", 0))
 	if dmg > 0:
+		add_camera_shake(3.0, 0.14)
 		_set_log("%s used %s for %d dmg!" % [enemy_battler.display_name, chosen.display_name, dmg])
 	else:
 		_set_log("%s used %s!" % [enemy_battler.display_name, chosen.display_name])
@@ -834,12 +873,20 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	var no_story := bool(_battle_context.get("no_story_side_effects", false))
 	if not simulated and not no_story and str(_battle_context.get("mode", "")) == "trainer":
 		var t_id := str(_battle_context.get("trainer_id", ""))
+		var t_name := str(_battle_context.get("trainer_name", "")).strip_edges().to_lower()
 		if not t_id.is_empty():
 			GameState.mark_trainer_defeated(t_id, false)
+		if t_id.to_lower().contains("rival_vex") or t_name.contains("rival vex"):
+			EpochMedalManager.notify_event("rival_vex_win", { "trainer_id": t_id })
 		if bool(_battle_context.get("is_apex_trial", false)) and GameState.active_trial_id.is_empty():
 			var tr_id := str(_battle_context.get("trial_id", ""))
 			if not tr_id.is_empty():
 				GameState.complete_apex_trial(tr_id, true)
+	if _used_tactical_swap_this_battle and _player_kos_this_battle == 0:
+		EpochMedalManager.notify_event("perfect_pivot_win", {
+			"used_tactical_swap": true,
+			"player_kos": 0,
+		})
 	if not simulated and not no_story and bool(_battle_context.get("is_hidden_grotto_encounter", false)):
 		var gid := str(_battle_context.get("grotto_id", "")).strip_edges().to_lower()
 		if not gid.is_empty():
@@ -878,6 +925,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 
 
 func _on_battle_defeat(wiped: bool) -> void:
+	_player_kos_this_battle += 1
 	_clear_hit_stop()
 	if wiped and is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
 		tactical_swap_wheel.close_wheel(true)
@@ -997,6 +1045,8 @@ func _on_tactical_swap_selected(target_idx: int) -> void:
 		return
 	if not battle_controller.request_manual_switch(true, target_idx):
 		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
+	else:
+		_used_tactical_swap_this_battle = true
 
 
 func _on_switch_pressed() -> void:
@@ -1008,6 +1058,8 @@ func _on_switch_pressed() -> void:
 		return
 	for offset in range(1, GameState.party.size()):
 		var candidate := (_active_party_idx + offset) % GameState.party.size()
+		if bool(GameState.party[candidate].get("is_egg", false)):
+			continue
 		if int(GameState.party[candidate].get("hp", 0)) > 0:
 			if not battle_controller.request_manual_switch(true, candidate):
 				_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
@@ -1075,6 +1127,8 @@ func _on_cycle_terrain_pressed() -> void:
 
 func _find_first_alive_party_index() -> int:
 	for i in range(GameState.party.size()):
+		if bool(GameState.party[i].get("is_egg", false)):
+			continue
 		if int(GameState.party[i].get("hp", 0)) > 0:
 			return i
 	return -1

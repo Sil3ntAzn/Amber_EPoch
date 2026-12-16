@@ -39,6 +39,8 @@ var _tether_target_world: Vector2 = Vector2.ZERO
 var _tether_timer: float = 0.0
 var _current_ray_target: Object = null
 var _interact_prompt_pill: InputPromptPill = null
+var _active_egg_hatch_popup: EggHatchPopup = null
+var _pending_hatch_indices: Array[int] = []
 
 
 func _ready() -> void:
@@ -51,6 +53,39 @@ func _ready() -> void:
 	_apply_pending_spawn_or_return()
 	_reset_breadcrumbs()
 	snap_follower_to_player()
+	if GameState != null and not GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
+		GameState.party_egg_ready_to_hatch.connect(_on_party_egg_ready_to_hatch)
+
+
+func _exit_tree() -> void:
+	if GameState != null and GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
+		GameState.party_egg_ready_to_hatch.disconnect(_on_party_egg_ready_to_hatch)
+
+
+func _on_party_egg_ready_to_hatch(party_index: int, _egg: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_active_egg_hatch_popup):
+		if not _pending_hatch_indices.has(party_index):
+			_pending_hatch_indices.append(party_index)
+		return
+	_launch_egg_hatch_popup(party_index)
+
+
+func _launch_egg_hatch_popup(party_index: int) -> void:
+	if GameState == null or party_index < 0 or party_index >= GameState.party.size():
+		return
+	if not bool(GameState.party[party_index].get("is_egg", false)):
+		return
+	var host := get_tree().current_scene if get_tree() != null else self
+	_active_egg_hatch_popup = EggHatchPopup.launch_hatch_sequence(party_index, host, self)
+	if is_instance_valid(_active_egg_hatch_popup):
+		_active_egg_hatch_popup.closed.connect(func() -> void:
+			_active_egg_hatch_popup = null
+			if not _pending_hatch_indices.is_empty():
+				var next_idx: int = _pending_hatch_indices.pop_front()
+				_launch_egg_hatch_popup(next_idx)
+		, CONNECT_ONE_SHOT)
 
 
 func _ensure_interact_prompt_pill() -> void:

@@ -290,17 +290,21 @@ func say(char_id: String, raw_text: String, expr_hint: String = "") -> void:
 		_skip_requested = false
 		_advance_requested = false
 
-		if text_speed_cps >= 9999:
+		var instant_mode: bool = text_speed_cps >= 9999 or (TrainerSettings != null and TrainerSettings.is_instant_text_active())
+		if instant_mode:
 			_body.visible_characters = -1
 		else:
 			_is_typing = true
 			_body.visible_characters = 0
+			var eff_step: int = maxi(1, text_speed_cps)
+			if TrainerSettings != null and TrainerSettings.text_speed == "fast":
+				eff_step = maxi(eff_step, 2)
 			var talk_step := 0
 			while _body.visible_characters < page.length():
 				if _skip_requested:
 					_body.visible_characters = -1
 					break
-				_body.visible_characters = mini(page.length(), _body.visible_characters + maxi(1, text_speed_cps))
+				_body.visible_characters = mini(page.length(), _body.visible_characters + eff_step)
 				talk_step += 1
 				_por.position.y = 3.5 if (talk_step % 4 < 2) else 6.0
 				var ch := page[maxi(0, _body.visible_characters - 1)]

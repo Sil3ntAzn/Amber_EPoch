@@ -171,6 +171,8 @@ func interact(player_node: OverworldPlayer = null) -> void:
 
 
 func _play_screen_shake(duration: float) -> void:
+	if TrainerSettings != null and not TrainerSettings.screen_shake_enabled:
+		return
 	var cam := get_viewport().get_camera_2d() if is_inside_tree() and get_viewport() != null else null
 	if cam == null:
 		if is_inside_tree() and get_tree() != null:

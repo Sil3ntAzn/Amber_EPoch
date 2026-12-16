@@ -248,8 +248,9 @@ func _show_current_line() -> void:
 		return
 	var line_txt: String = _active_lines[_line_index]
 	_text_lbl.text = line_txt
+	var instant: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
 	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 48.0
-	if cps >= 500.0:
+	if instant or cps <= 0.0 or cps >= 500.0:
 		_visible_chars = float(line_txt.length())
 		_text_lbl.visible_characters = -1
 		_line_complete = true

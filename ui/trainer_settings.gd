@@ -18,6 +18,8 @@ var _master_val_lbl: Label = null
 var _bgm_val_lbl: Label = null
 var _sfx_val_lbl: Label = null
 var _speed_btn: Button = null
+var _game_speed_btn: Button = null
+var _instant_text_btn: Button = null
 var _shake_btn: Button = null
 var _autosave_btn: Button = null
 var _tutorial_btn: Button = null
@@ -153,6 +155,28 @@ func _build_ui() -> void:
 	)
 	row2.add_child(_tutorial_btn)
 
+	var row3 := HBoxContainer.new()
+	row3.add_theme_constant_override("separation", 5)
+	vbox.add_child(row3)
+
+	_game_speed_btn = _make_button("SPEED: 1.0x [F2]")
+	_game_speed_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_game_speed_btn.pressed.connect(func() -> void:
+		TrainerSettings.toggle_game_speed(false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row3.add_child(_game_speed_btn)
+
+	_instant_text_btn = _make_button("INSTANT TEXT: OFF")
+	_instant_text_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_instant_text_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_instant_text_enabled(not TrainerSettings.instant_text_enabled, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row3.add_child(_instant_text_btn)
+
 	# [controls] live binding readout + reset
 	var ctrl_panel := PanelContainer.new()
 	ctrl_panel.add_theme_stylebox_override(
@@ -250,7 +274,12 @@ func _update_labels() -> void:
 	_shake_btn.text = "SHAKE: %s" % ("ON" if TrainerSettings.screen_shake_enabled else "OFF")
 	_autosave_btn.text = "AUTOSAVE: %s" % ("ON" if TrainerSettings.auto_save_enabled else "OFF")
 	_tutorial_btn.text = "TUTORIALS: %s" % ("ON" if TrainerSettings.battle_tutorial_prompts else "OFF")
-	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  MOVES: %s/%s/%s/%s" % [
+	if is_instance_valid(_game_speed_btn):
+		var spd_tag := "2.0x >>" if TrainerSettings.get_base_time_scale() >= 1.5 else "1.0x"
+		_game_speed_btn.text = "SPEED: %s [F2]" % spd_tag
+	if is_instance_valid(_instant_text_btn):
+		_instant_text_btn.text = "INSTANT TEXT: %s" % ("ON" if TrainerSettings.instant_text_enabled else "OFF")
+	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  SPEED: F2  |  MOVES: %s/%s/%s/%s" % [
 		TrainerSettings.get_action_binding_label("interact"),
 		TrainerSettings.get_action_binding_label("open_map"),
 		TrainerSettings.get_action_binding_label("move_1"),

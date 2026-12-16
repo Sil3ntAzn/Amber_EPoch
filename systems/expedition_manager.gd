@@ -528,6 +528,12 @@ func finalize_expedition_rewards(force_shiny_indices: Array[int] = []) -> Dictio
 		"route_already_saved": already_saved,
 	}
 	expedition_ready_for_rewards.emit(reward_summary.duplicate(true))
+	if boss_defeated:
+		EpochMedalManager.notify_event("expedition_cleared", {
+			"victory": true,
+			"lives_left": lives_left,
+			"max_lives": MAX_LIVES,
+		})
 	return reward_summary
 
 
