@@ -652,6 +652,17 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func is_dizzy_orbit_active() -> bool:
+	return is_stunned and _faint_alpha > 0.05
+
+
+func get_effective_rim_strength() -> float:
+	if is_primal_awakened and _faint_alpha > 0.05:
+		var pulse_rim: float = 0.58 + 0.28 * sin(_idle_time * 6.5)
+		return maxf(_rim_strength, pulse_rim)
+	return _rim_strength
+
+
 func _apply_shader_uniforms() -> void:
 	var st_tint: Color = Color.WHITE
 	var st_mix: float = 0.0
@@ -672,22 +683,25 @@ func _apply_shader_uniforms() -> void:
 			st_tint = Color(0.78, 0.84, 0.98)
 			st_mix = 0.24
 
+	var eff_rim_strength: float = get_effective_rim_strength()
+	var eff_rim_color: Color = _rim_color if _rim_strength > 0.05 else Color("#FFB020")
+
 	if _uses_external_shader:
 		if is_instance_valid(_fx_overlay_sprite) and _overlay_material != null:
-			var show_fx: bool = (_flash_amount > 0.01 or _rim_strength > 0.01) and _faint_alpha > 0.05
+			var show_fx: bool = (_flash_amount > 0.01 or eff_rim_strength > 0.01) and _faint_alpha > 0.05
 			_fx_overlay_sprite.visible = show_fx
 			if show_fx:
 				_overlay_material.set_shader_parameter("flash_amount", _flash_amount)
 				_overlay_material.set_shader_parameter("flash_color", _flash_color)
-				_overlay_material.set_shader_parameter("rim_strength", _rim_strength)
-				_overlay_material.set_shader_parameter("rim_color", _rim_color)
+				_overlay_material.set_shader_parameter("rim_strength", eff_rim_strength)
+				_overlay_material.set_shader_parameter("rim_color", eff_rim_color)
 	elif _fx_material != null:
 		if is_instance_valid(_fx_overlay_sprite):
 			_fx_overlay_sprite.visible = false
 		_fx_material.set_shader_parameter("flash_amount", _flash_amount)
 		_fx_material.set_shader_parameter("flash_color", _flash_color)
-		_fx_material.set_shader_parameter("rim_strength", _rim_strength)
-		_fx_material.set_shader_parameter("rim_color", _rim_color)
+		_fx_material.set_shader_parameter("rim_strength", eff_rim_strength)
+		_fx_material.set_shader_parameter("rim_color", eff_rim_color)
 		_fx_material.set_shader_parameter("status_tint", st_tint)
 		_fx_material.set_shader_parameter("status_mix", st_mix)
 
@@ -775,3 +789,29 @@ func _draw() -> void:
 		var aura_pts := outer_pts.duplicate()
 		aura_pts.append(outer_pts[0])
 		draw_polyline(aura_pts, Color(1.0, 0.72, 0.18, 0.75 * _faint_alpha), 1.5)
+
+	# Dizzy Stun-to-Catch orbiting star ring above the creature's crown
+	if is_dizzy_orbit_active():
+		var crown_h: float = absf(get_sprite_offset().y) * 1.9 * base_scale.y
+		var orbit_center := Vector2(sx, sy - _hover_height + _jump_offset_y - maxf(34.0, crown_h) - 6.0)
+		var orb_rx: float = 17.0
+		var orb_ry: float = 5.0
+		var ring_pts := PackedVector2Array()
+		for ri in range(18):
+			var ra := (float(ri) / 18.0) * TAU
+			ring_pts.append(orbit_center + Vector2(cos(ra) * orb_rx, sin(ra) * orb_ry))
+		ring_pts.append(ring_pts[0])
+		draw_polyline(ring_pts, Color(0.0, 0.898, 1.0, 0.42 * _faint_alpha), 1.0)
+		for si in range(3):
+			var ang := _idle_time * 5.2 + float(si) * (TAU / 3.0)
+			var star_pos := orbit_center + Vector2(cos(ang) * orb_rx, sin(ang) * orb_ry)
+			var star_col := Color("#FFB020") if si % 2 == 0 else Color("#00E5FF")
+			star_col.a = _faint_alpha
+			var sr: float = 3.2 if sin(ang) >= 0.0 else 2.2
+			var star_poly := PackedVector2Array([
+				star_pos + Vector2(0.0, -sr), star_pos + Vector2(sr * 0.4, -sr * 0.4),
+				star_pos + Vector2(sr, 0.0), star_pos + Vector2(sr * 0.4, sr * 0.4),
+				star_pos + Vector2(0.0, sr), star_pos + Vector2(-sr * 0.4, sr * 0.4),
+				star_pos + Vector2(-sr, 0.0), star_pos + Vector2(-sr * 0.4, -sr * 0.4),
+			])
+			draw_colored_polygon(star_poly, star_col)

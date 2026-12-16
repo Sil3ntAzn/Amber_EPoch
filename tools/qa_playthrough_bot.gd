@@ -1957,11 +1957,16 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	var no_jitter_when_shake_off := is_equal_approx(e_anim._jitter_amp, 0.0)
 	p_anim.play_special_attack(Color("#00E5FF"))
 	var spec_started := p_anim.current_action == "special_attack"
+	p_anim.set_primal_awakened(true)
+	var primal_rim_ok := p_anim.get_effective_rim_strength() > 0.25
+	e_anim.set_stunned(true)
+	var dizzy_orbit_ok := e_anim.is_dizzy_orbit_active()
+	e_anim.set_stunned(false)
 	e_anim.play_faint()
 	var faint_started := e_anim.is_fainted and e_anim.current_action == "faint"
 	anim_arena.camera_juice.clear_hit_stop()
 	var kept_2x := is_equal_approx(Engine.time_scale, 2.0)
-	_check(phys_started and spec_started and faint_started and no_jitter_when_shake_off and kept_2x, "Physical lunge, special cast, faint & hit recoil respect screen_shake_enabled=false and preserve 2.0x speed-up")
+	_check(phys_started and spec_started and primal_rim_ok and dizzy_orbit_ok and faint_started and no_jitter_when_shake_off and kept_2x, "Physical lunge, special cast, Primal rim-light, Stun-to-Catch dizzy orbit, faint & hit recoil work cleanly at 2.0x speed")
 	TrainerSettings.set_game_speed_multiplier(prev_spd_b, false)
 	TrainerSettings.set_screen_shake_enabled(prev_shk_b, false)
 	await _cleanup_arena(anim_arena, "")
