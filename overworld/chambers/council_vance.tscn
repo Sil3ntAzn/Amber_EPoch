@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/epoch_council_chamber.gd" id="1_chamber"]
+
+[node name="CouncilVanceChamber" type="Node2D"]
+script = ExtResource("1_chamber")
+councilor_id = "vance"
+councilor_name = "Councilor Vance"
+era_title = "CRETACEOUS TEMPEST"
+hazard_preset_id = "storm_conduits"
+ai_profile = "vance_pivot_sound"

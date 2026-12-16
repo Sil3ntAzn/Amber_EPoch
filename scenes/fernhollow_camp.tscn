@@ -1,0 +1,295 @@
+[gd_scene load_steps=45 format=3]
+
+[ext_resource type="Script" path="res://scripts/fernhollow_controller.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/player_controller.gd" id="2_player"]
+[ext_resource type="Script" path="res://scripts/ds_camera.gd" id="3_cam"]
+[ext_resource type="Script" path="res://scripts/if2_sprite_loader.gd" id="4_loader"]
+[ext_resource type="Script" path="res://scripts/overworld_spawner.gd" id="5_spawner"]
+[ext_resource type="Script" path="res://scripts/core/shiny_grotto_manager.gd" id="6_shiny"]
+[ext_resource type="Texture2D" path="res://assets/tiles/grass_bw2.png" id="7_tex_grass"]
+[ext_resource type="Texture2D" path="res://assets/tiles/stone_ruin_bw2.png" id="8_tex_stone"]
+[ext_resource type="Texture2D" path="res://assets/tiles/water_bw2.png" id="9_tex_water"]
+[ext_resource type="Texture2D" path="res://assets/tiles/bridge_planks_bw2.png" id="10_tex_bridge"]
+[ext_resource type="Texture2D" path="res://assets/tiles/cliff_rock_bw2.png" id="11_tex_cliff"]
+[ext_resource type="Texture2D" path="res://assets/tiles/hut_wall_bw2.png" id="12_tex_hut"]
+[ext_resource type="Texture2D" path="res://assets/tiles/temple_wall_bw2.png" id="13_tex_temple"]
+[ext_resource type="Texture2D" path="res://assets/tiles/thatch_roof_bw2.png" id="14_tex_thatch"]
+[ext_resource type="Texture2D" path="res://assets/tiles/fossil_bone_bw2.png" id="15_tex_bone"]
+[ext_resource type="Texture2D" path="res://assets/world/hidden_grotto.png" id="16_tex_grotto"]
+[ext_resource type="Texture2D" path="res://assets/world/player_scout_bw2.png" id="17_tex_scout"]
+[ext_resource type="Script" path="res://scripts/world/bw2_visual_enhancer.gd" id="18_bw2_enhancer"]
+[ext_resource type="Script" path="res://scripts/world/world_content_manager.gd" id="19_world_content"]
+
+[sub_resource type="ProceduralSkyMaterial" id="SkyMat_unova"]
+sky_top_color = Color(0.24, 0.56, 0.88, 1)
+sky_horizon_color = Color(0.68, 0.87, 0.92, 1)
+ground_bottom_color = Color(0.14, 0.28, 0.16, 1)
+ground_horizon_color = Color(0.45, 0.68, 0.55, 1)
+
+[sub_resource type="Sky" id="Sky_unova"]
+sky_material = SubResource("SkyMat_unova")
+
+[sub_resource type="Environment" id="Env_bw2"]
+background_mode = 2
+sky = SubResource("Sky_unova")
+ambient_light_source = 2
+ambient_light_color = Color(0.92, 0.96, 0.88, 1)
+ambient_light_energy = 0.55
+fog_enabled = true
+fog_light_color = Color(0.68, 0.86, 0.84, 1)
+fog_density = 0.012
+
+[sub_resource type="StandardMaterial3D" id="Mat_grass"]
+albedo_texture = ExtResource("7_tex_grass")
+uv1_scale = Vector3(16, 14, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_stone"]
+albedo_texture = ExtResource("8_tex_stone")
+uv1_scale = Vector3(6, 5, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_water"]
+albedo_texture = ExtResource("9_tex_water")
+uv1_scale = Vector3(4, 14, 1)
+texture_filter = 0
+roughness = 0.35
+
+[sub_resource type="StandardMaterial3D" id="Mat_bridge"]
+albedo_texture = ExtResource("10_tex_bridge")
+uv1_scale = Vector3(5, 2, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_cliff"]
+albedo_texture = ExtResource("11_tex_cliff")
+uv1_scale = Vector3(12, 2, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_hut"]
+albedo_texture = ExtResource("12_tex_hut")
+uv1_scale = Vector3(3, 2, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_thatch"]
+albedo_texture = ExtResource("14_tex_thatch")
+uv1_scale = Vector3(3, 2, 1)
+texture_filter = 0
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_temple"]
+albedo_texture = ExtResource("13_tex_temple")
+uv1_scale = Vector3(4, 3, 1)
+texture_filter = 0
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_bone"]
+albedo_texture = ExtResource("15_tex_bone")
+uv1_scale = Vector3(2, 2, 1)
+texture_filter = 0
+roughness = 0.85
+
+[sub_resource type="StandardMaterial3D" id="Mat_amber_crystal"]
+albedo_color = Color(1, 0.72, 0.14, 1)
+emission_enabled = true
+emission = Color(1, 0.58, 0.08, 1)
+emission_energy_multiplier = 2.2
+roughness = 0.25
+
+[sub_resource type="PlaneMesh" id="Mesh_west_ground"]
+size = Vector2(22, 24)
+
+[sub_resource type="PlaneMesh" id="Mesh_east_ground"]
+size = Vector2(18, 24)
+
+[sub_resource type="PlaneMesh" id="Mesh_plaza"]
+size = Vector2(10, 8)
+
+[sub_resource type="PlaneMesh" id="Mesh_river"]
+size = Vector2(10, 26)
+
+[sub_resource type="BoxMesh" id="Mesh_bridge_deck"]
+size = Vector3(10.5, 0.35, 3.0)
+
+[sub_resource type="BoxMesh" id="Mesh_cliff_north"]
+size = Vector3(48, 4.0, 3.0)
+
+[sub_resource type="BoxMesh" id="Mesh_hut_body"]
+size = Vector3(3.2, 2.2, 2.8)
+
+[sub_resource type="PrismMesh" id="Mesh_hut_roof"]
+size = Vector3(3.8, 1.4, 3.3)
+
+[sub_resource type="BoxMesh" id="Mesh_temple_base"]
+size = Vector3(5.6, 3.2, 4.4)
+
+[sub_resource type="CylinderMesh" id="Mesh_fossil_rib"]
+top_radius = 0.22
+bottom_radius = 0.34
+height = 4.2
+
+[sub_resource type="BoxMesh" id="Mesh_amber_spire"]
+size = Vector3(0.6, 1.5, 0.6)
+
+[sub_resource type="CapsuleShape3D" id="Shape_player"]
+radius = 0.35
+height = 1.2
+
+[node name="FernhollowCamp25D" type="Node3D"]
+script = ExtResource("1_ctrl")
+player_path = NodePath("Player")
+spawner_path = NodePath("Systems/OverworldEcosystemSpawner")
+shiny_mgr_path = NodePath("Systems/ShinyGrottoManager")
+sprite_loader_path = NodePath("Systems/IF2SpriteLoader")
+grotto_marker_path = NodePath("World/HiddenGrotto")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Env_bw2")
+
+[node name="SunLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.353, 0.353, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 14, 0)
+light_color = Color(1, 0.96, 0.86, 1)
+light_energy = 1.15
+shadow_enabled = true
+
+[node name="Systems" type="Node" parent="."]
+
+[node name="IF2SpriteLoader" type="Node" parent="Systems"]
+script = ExtResource("4_loader")
+
+[node name="OverworldEcosystemSpawner" type="Node3D" parent="Systems" node_paths=PackedStringArray("sprite_loader")]
+script = ExtResource("5_spawner")
+biome_id = "giant_fern_basin"
+current_weather = "lush"
+sprite_loader = NodePath("../IF2SpriteLoader")
+
+[node name="ShinyGrottoManager" type="Node" parent="Systems"]
+script = ExtResource("6_shiny")
+
+[node name="World" type="Node3D" parent="."]
+
+[node name="FernhollowWestGround" type="MeshInstance3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 0)
+mesh = SubResource("Mesh_west_ground")
+surface_material_override/0 = SubResource("Mat_grass")
+
+[node name="CycadTrailEastGround" type="MeshInstance3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25, 0, 0)
+mesh = SubResource("Mesh_east_ground")
+surface_material_override/0 = SubResource("Mat_grass")
+
+[node name="MossyRuinPlaza" type="MeshInstance3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.02, -1.5)
+mesh = SubResource("Mesh_plaza")
+surface_material_override/0 = SubResource("Mat_stone")
+
+[node name="PrimalRiverGorge" type="MeshInstance3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, -0.55, 0)
+mesh = SubResource("Mesh_river")
+surface_material_override/0 = SubResource("Mat_water")
+
+[node name="NorthCanyonCliff" type="MeshInstance3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 2.0, -11.5)
+mesh = SubResource("Mesh_cliff_north")
+surface_material_override/0 = SubResource("Mat_cliff")
+
+[node name="HiddenGrotto" type="Sprite3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 1.15, -9.85)
+pixel_size = 0.045
+texture_filter = 0
+texture = ExtResource("16_tex_grotto")
+
+[node name="GrottoSporeLight" type="OmniLight3D" parent="World/HiddenGrotto"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0.8)
+light_color = Color(0.55, 0.98, 0.62, 1)
+light_energy = 1.8
+omni_range = 4.5
+
+[node name="FossilArchBridge" type="Node3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 0.12, 0)
+
+[node name="Deck" type="MeshInstance3D" parent="World/FossilArchBridge"]
+mesh = SubResource("Mesh_bridge_deck")
+surface_material_override/0 = SubResource("Mat_bridge")
+
+[node name="RibArchNorth1" type="MeshInstance3D" parent="World/FossilArchBridge"]
+transform = Transform3D(0.96, -0.28, 0, 0.28, 0.96, 0, 0, 0, 1, -2.5, 1.8, -1.5)
+mesh = SubResource("Mesh_fossil_rib")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="RibArchSouth1" type="MeshInstance3D" parent="World/FossilArchBridge"]
+transform = Transform3D(0.96, 0.28, 0, -0.28, 0.96, 0, 0, 0, 1, -2.5, 1.8, 1.5)
+mesh = SubResource("Mesh_fossil_rib")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="RibArchNorth2" type="MeshInstance3D" parent="World/FossilArchBridge"]
+transform = Transform3D(0.96, -0.28, 0, 0.28, 0.96, 0, 0, 0, 1, 2.5, 1.8, -1.5)
+mesh = SubResource("Mesh_fossil_rib")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="RibArchSouth2" type="MeshInstance3D" parent="World/FossilArchBridge"]
+transform = Transform3D(0.96, 0.28, 0, -0.28, 0.96, 0, 0, 0, 1, 2.5, 1.8, 1.5)
+mesh = SubResource("Mesh_fossil_rib")
+surface_material_override/0 = SubResource("Mat_bone")
+
+[node name="BambooScoutHut" type="Node3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.5, 0, -4.5)
+
+[node name="Walls" type="MeshInstance3D" parent="World/BambooScoutHut"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0)
+mesh = SubResource("Mesh_hut_body")
+surface_material_override/0 = SubResource("Mat_hut")
+
+[node name="Roof" type="MeshInstance3D" parent="World/BambooScoutHut"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.85, 0)
+mesh = SubResource("Mesh_hut_roof")
+surface_material_override/0 = SubResource("Mat_thatch")
+
+[node name="AmberRelicTemple" type="Node3D" parent="World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.5, 0, -5.5)
+
+[node name="SanctumWalls" type="MeshInstance3D" parent="World/AmberRelicTemple"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+mesh = SubResource("Mesh_temple_base")
+surface_material_override/0 = SubResource("Mat_temple")
+
+[node name="AmberHeartCrystal" type="MeshInstance3D" parent="World/AmberRelicTemple"]
+transform = Transform3D(0.707, -0.707, 0, 0.707, 0.707, 0, 0, 0, 1, 0, 4.1, 0)
+mesh = SubResource("Mesh_amber_spire")
+surface_material_override/0 = SubResource("Mat_amber_crystal")
+
+[node name="AmberGlow" type="OmniLight3D" parent="World/AmberRelicTemple/AmberHeartCrystal"]
+light_color = Color(1, 0.7, 0.18, 1)
+light_energy = 2.6
+omni_range = 8.0
+
+[node name="Player" type="CharacterBody3D" parent="." node_paths=PackedStringArray("camera_node")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.5, 0.6, 0.8)
+script = ExtResource("2_player")
+camera_node = NodePath("../DSCamera3D")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Player"]
+shape = SubResource("Shape_player")
+
+[node name="Sprite3D" type="Sprite3D" parent="Player"]
+billboard = 1
+texture_filter = 0
+pixel_size = 0.035
+texture = ExtResource("17_tex_scout")
+
+[node name="DSCamera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.788, 0.615, 0, -0.615, 0.788, -1.5, 6.2, 8.2)
+fov = 42.0
+script = ExtResource("3_cam")
+target_path = NodePath("../Player")
+
+[node name="BW2VisualEnhancer" type="Node3D" parent="."]
+script = ExtResource("18_bw2_enhancer")
+
+[node name="WorldContentManager" type="Node" parent="."]
+script = ExtResource("19_world_content")
+

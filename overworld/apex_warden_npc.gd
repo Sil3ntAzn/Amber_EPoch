@@ -1,0 +1,287 @@
+class_name ApexWardenNPC
+extends CharacterBody2D
+
+## Interactable Apex Warden boss placed at the northern pedestal of each Apex Trial Arena.
+## Supports progression gating (required_previous_trial_id), Gen 5 challenge title banner,
+## BattleArena launch with trial hazard preset, automatic first-clear EmblemRewardPopup on
+## victory return, and scaled REMATCH? YES/NO prompts after clearing.
+
+signal challenge_started(trial_id: String, battle_context: Dictionary)
+signal rematch_prompt_opened(trial_id: String)
+signal locked_hint_shown(message: String)
+signal emblem_ceremony_opened(reward_payload: Dictionary)
+
+@export var trial_id: String = "trial_01_taro"
+@export var required_previous_trial_id: String = ""
+@export var warden_roster: Array[Dictionary] = []
+@export var pre_battle_lines: PackedStringArray = PackedStringArray([
+	"Welcome to my Apex Trial! Show me the bond between you and your partner!",
+])
+@export var victory_lines: PackedStringArray = PackedStringArray([
+	"Magnificent battle! You have proven yourself worthy of this Apex Emblem!",
+])
+@export var can_rematch: bool = true
+@export_file("*.tscn") var battle_scene_path: String = "res://scenes/arena_battle.tscn"
+@export var auto_launch_battle: bool = true
+@export var pixel_font: Font
+
+var active_emblem_popup: EmblemRewardPopup = null
+var active_rematch_layer: CanvasLayer = null
+
+var _banner_layer: CanvasLayer = null
+var _interacting_player: OverworldPlayer = null
+var _is_busy: bool = false
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not is_in_group("interactables"):
+		add_to_group("interactables")
+	if not is_in_group("apex_wardens"):
+		add_to_group("apex_wardens")
+
+	if get_node_or_null("CollisionShape2D") == null:
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(20.0, 16.0)
+		col.shape = shape
+		add_child(col)
+
+	call_deferred("check_pending_trial_victory")
+
+
+func check_pending_trial_victory() -> Dictionary:
+	var canon_self := GameState._resolve_canonical_trial_id(trial_id)
+	var pending := GameState._resolve_canonical_trial_id(GameState.pending_completed_trial_id)
+	if pending.is_empty() or pending != canon_self:
+		return {}
+
+	GameState.pending_completed_trial_id = ""
+	if GameState.is_trial_cleared(canon_self):
+		return {}
+
+	var reward := GameState.complete_apex_trial(canon_self, true)
+	active_emblem_popup = EmblemRewardPopup.new(reward, pixel_font)
+	active_emblem_popup.dismissed.connect(func() -> void:
+		active_emblem_popup = null
+		if is_instance_valid(_interacting_player):
+			_interacting_player.set_movement_locked(false)
+	)
+	add_child(active_emblem_popup)
+	emblem_ceremony_opened.emit(reward)
+	return reward
+
+
+func interact(player: OverworldPlayer = null) -> void:
+	if _is_busy or is_instance_valid(active_emblem_popup) or is_instance_valid(active_rematch_layer):
+		return
+	_interacting_player = player
+
+	# 1. Check previous trial prerequisite
+	if not required_previous_trial_id.strip_edges().is_empty() and not GameState.is_trial_cleared(required_previous_trial_id):
+		var prev_meta := GameState.get_trial_data(required_previous_trial_id)
+		var prev_name := str(prev_meta.get("warden_name", required_previous_trial_id))
+		var msg := "Clear %s's Apex Trial first before challenging this Arena!" % prev_name
+		BattleSFX.play_cue("cancel", self)
+		_show_brief_banner("TRIAL LOCKED", msg, Color(1.0, 0.44, 0.34))
+		locked_hint_shown.emit(msg)
+		return
+
+	# 2. If already cleared -> offer scaled REMATCH? YES / NO prompt
+	if GameState.is_trial_cleared(trial_id):
+		if can_rematch:
+			_open_rematch_prompt()
+		else:
+			var v_line := victory_lines[0] if not victory_lines.is_empty() else "You have already conquered this Apex Trial!"
+			_show_brief_banner(_get_warden_name().to_upper(), v_line, Color(0.32, 0.94, 0.88))
+		return
+
+	# 3. Launch first-time Apex Trial Challenge
+	await _start_trial_challenge(false)
+
+
+func _open_rematch_prompt() -> void:
+	if is_instance_valid(_interacting_player):
+		_interacting_player.set_movement_locked(true)
+
+	active_rematch_layer = CanvasLayer.new()
+	active_rematch_layer.layer = 86
+	add_child(active_rematch_layer)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	active_rematch_layer.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(248.0, 0.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.09, 0.16, 0.98)
+	sb.border_color = Color(1.0, 0.78, 0.24)
+	sb.anti_aliasing = false
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(8)
+	panel.add_theme_stylebox_override("panel", sb)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 6)
+	panel.add_child(vbox)
+
+	var lbl := Label.new()
+	lbl.text = "REMATCH %s (LV.%d)? " % [_get_warden_name().to_upper(), GameState.get_current_level_cap()]
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	vbox.add_child(lbl)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	vbox.add_child(row)
+
+	var yes_btn := Button.new()
+	yes_btn.text = "YES — REMATCH!"
+	yes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	yes_btn.pressed.connect(confirm_rematch)
+	row.add_child(yes_btn)
+
+	var no_btn := Button.new()
+	no_btn.text = "NO"
+	no_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	no_btn.pressed.connect(cancel_rematch)
+	row.add_child(no_btn)
+
+	yes_btn.grab_focus()
+	rematch_prompt_opened.emit(trial_id)
+
+
+func confirm_rematch() -> void:
+	if is_instance_valid(active_rematch_layer):
+		active_rematch_layer.queue_free()
+	active_rematch_layer = null
+	await _start_trial_challenge(true)
+
+
+func cancel_rematch() -> void:
+	if is_instance_valid(active_rematch_layer):
+		active_rematch_layer.queue_free()
+	active_rematch_layer = null
+	if is_instance_valid(_interacting_player):
+		_interacting_player.set_movement_locked(false)
+
+
+func _start_trial_challenge(is_rematch: bool) -> void:
+	if _is_busy:
+		return
+	_is_busy = true
+	if is_instance_valid(_interacting_player):
+		_interacting_player.set_movement_locked(true)
+
+	var meta := GameState.get_trial_data(trial_id)
+	var warden_name := _get_warden_name()
+	var banner_col: Color = meta.get("emblem_color", Color(1.0, 0.72, 0.22)) as Color
+	BattleSFX.play_cue("evolve", self)
+	_show_brief_banner("APEX %s CHALLENGES YOU!" % warden_name.to_upper(), pre_battle_lines[0] if not pre_battle_lines.is_empty() else "", banner_col, 0.45)
+	await get_tree().create_timer(0.32).timeout
+
+	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
+	GameState.active_trial_id = canon_id
+	var ctx := build_warden_battle_context(is_rematch)
+	challenge_started.emit(canon_id, ctx)
+
+	if auto_launch_battle and not battle_scene_path.is_empty():
+		await GameState.launch_battle(ctx, _interacting_player, battle_scene_path)
+	else:
+		if is_instance_valid(_interacting_player):
+			_interacting_player.set_movement_locked(false)
+	_is_busy = false
+
+
+func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
+	var meta := GameState.get_trial_data(trial_id)
+	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
+	var scale_lv := GameState.get_current_level_cap() if is_rematch else maxi(14, int(meta.get("level_cap_after", 22)) - 6)
+	var roster: Array[Dictionary] = []
+
+	if not warden_roster.is_empty():
+		for spec in warden_roster:
+			var sp_id := str(spec.get("species_id", "verdalo")).to_lower()
+			var lv := scale_lv if is_rematch else clampi(int(spec.get("level", scale_lv)), 1, GameState.MAX_LEVEL)
+			var mon := GameState.create_creature(sp_id, lv, str(spec.get("nature", "adamant")))
+			mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
+			if spec.has("held_item"):
+				mon["held_item"] = str(spec["held_item"])
+			roster.append(mon)
+	else:
+		var m1 := GameState.create_creature("cycylo", maxi(10, scale_lv - 2), "impish")
+		m1["moves"] = GameState.get_default_moves_for_level("cycylo", maxi(10, scale_lv - 2))
+		var m2 := GameState.create_creature("verdalo", scale_lv, "adamant")
+		m2["moves"] = GameState.get_default_moves_for_level("verdalo", scale_lv)
+		m2["held_item"] = "sitrus_berry"
+		roster = [m1, m2]
+
+	return {
+		"mode": "trainer",
+		"trainer_id": "warden_" + canon_id,
+		"trainer_name": _get_warden_name(),
+		"is_apex_trial": true,
+		"trial_id": canon_id,
+		"is_rematch": is_rematch,
+		"party_roster": roster,
+		"prize_money": int(meta.get("reward_currency", 1200)),
+		"hazard_preset_id": str(meta.get("hazard_preset_id", "canopy_spores")),
+		"habitat_id": GameState.current_habitat_id,
+		"weather": GameState.current_overworld_weather,
+	}
+
+
+func _get_warden_name() -> String:
+	var meta := GameState.get_trial_data(trial_id)
+	return str(meta.get("warden_name", "Warden Taro"))
+
+
+func _show_brief_banner(title: String, body: String, accent: Color, duration: float = 2.0) -> void:
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_banner_layer):
+		_banner_layer.queue_free()
+	_banner_layer = CanvasLayer.new()
+	_banner_layer.layer = 85
+	add_child(_banner_layer)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(20.0, 92.0)
+	panel.size = Vector2(344.0, 48.0)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.09, 0.16, 0.96)
+	sb.border_color = accent
+	sb.anti_aliasing = false
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(6)
+	panel.add_theme_stylebox_override("panel", sb)
+	_banner_layer.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	panel.add_child(vbox)
+
+	var t_lbl := Label.new()
+	t_lbl.text = title
+	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_lbl.add_theme_font_size_override("font_size", 9)
+	t_lbl.add_theme_color_override("font_color", accent)
+	vbox.add_child(t_lbl)
+
+	if not body.is_empty():
+		var b_lbl := Label.new()
+		b_lbl.text = body
+		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b_lbl.add_theme_font_size_override("font_size", 7)
+		b_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+		vbox.add_child(b_lbl)
+
+	var tw := create_tween()
+	tw.tween_interval(duration)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(_banner_layer.queue_free)

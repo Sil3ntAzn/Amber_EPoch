@@ -1,0 +1,45 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_building.gd" id="1_bldg"]
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_footprint"]
+size = Vector2(96, 42)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_occlusion"]
+size = Vector2(108, 48)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_approach"]
+size = Vector2(50, 28)
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_trigger"]
+size = Vector2(20, 10)
+
+[node name="OverworldBuilding" type="StaticBody2D"]
+texture_filter = 1
+y_sort_enabled = true
+script = ExtResource("1_bldg")
+
+[node name="FootprintCollision" type="CollisionShape2D" parent="."]
+position = Vector2(0, -21)
+shape = SubResource("RectangleShape2D_footprint")
+
+[node name="RoofOcclusionZone" type="Area2D" parent="."]
+position = Vector2(0, -66)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="RoofOcclusionZone"]
+shape = SubResource("RectangleShape2D_occlusion")
+
+[node name="DoorApproachZone" type="Area2D" parent="."]
+position = Vector2(0, 14)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DoorApproachZone"]
+shape = SubResource("RectangleShape2D_approach")
+
+[node name="DoorTriggerZone" type="Area2D" parent="."]
+position = Vector2(0, 3)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="DoorTriggerZone"]
+shape = SubResource("RectangleShape2D_trigger")
+
+[node name="ExitMarker" type="Marker2D" parent="."]
+position = Vector2(0, 18)

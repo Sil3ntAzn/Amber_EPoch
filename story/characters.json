@@ -1,0 +1,100 @@
+{
+  "professor": {
+    "name": "Professor Von Valencius",
+    "role": "Paleo-Pokémon Professor",
+    "color": "#52c48c",
+    "voice_pitch": 0.96,
+    "portrait": "professor"
+  },
+  "kael": {
+    "name": "Kael",
+    "role": "Rival • Strata Scout",
+    "color": "#ef5350",
+    "voice_pitch": 1.04,
+    "portrait": "kael"
+  },
+  "tala": {
+    "name": "Healer Tala",
+    "role": "Thermal Shrine Keeper",
+    "color": "#ff88b8",
+    "voice_pitch": 1.22,
+    "portrait": "tala"
+  },
+  "orin": {
+    "name": "Sage Orin",
+    "role": "Amber Chronicler",
+    "color": "#d8a84a",
+    "voice_pitch": 0.84,
+    "portrait": "orin"
+  },
+  "vesper": {
+    "name": "Dr. Vesper",
+    "role": "Syndicate Director",
+    "color": "#9b6bff",
+    "voice_pitch": 0.78,
+    "portrait": "vesper"
+  },
+  "magmaron": {
+    "name": "Warden Magmaron",
+    "role": "1st Primal Gym Leader",
+    "color": "#f97316",
+    "voice_pitch": 0.80,
+    "portrait": "flint"
+  },
+  "aurevoir": {
+    "name": "Aurevoir",
+    "role": "The First Oracle",
+    "color": "#64e8ff",
+    "voice_pitch": 1.18,
+    "portrait": "aurevoir"
+  },
+  "mom": {
+    "name": "Mom (Clara)",
+    "role": "Paleo-Botanist",
+    "color": "#f472b6",
+    "voice_pitch": 1.15,
+    "portrait": "tala"
+  },
+  "townsfolk": {
+    "name": "Pangea Resident",
+    "role": "Townsfolk",
+    "color": "#38bdf8",
+    "voice_pitch": 1.08,
+    "portrait": "orin"
+  },
+  "ranger": {
+    "name": "Strata Ranger",
+    "role": "Pangea Basin Patrol",
+    "color": "#34d399",
+    "voice_pitch": 1.02,
+    "portrait": "kael"
+  },
+  "scientist": {
+    "name": "Paleo-Tech Specialist",
+    "role": "DNA Foundry & Revival Lab",
+    "color": "#22d3ee",
+    "voice_pitch": 0.94,
+    "portrait": "professor"
+  },
+  "grunt": {
+    "name": "Syndicate Grunt",
+    "role": "Stratigraphic Syndicate",
+    "color": "#a855f7",
+    "voice_pitch": 0.88,
+    "portrait": "talon_grunt"
+  },
+  "fisher": {
+    "name": "Fisher Brine",
+    "role": "Ammonite Pier Angler",
+    "color": "#0ea5e9",
+    "voice_pitch": 0.86,
+    "portrait": "orin"
+  },
+  "narrator": {
+    "name": "",
+    "role": "",
+    "color": "#d8a84a",
+    "voice_pitch": 1.0,
+    "portrait": ""
+  }
+}

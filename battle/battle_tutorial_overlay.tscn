@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://battle/battle_tutorial_overlay.gd" id="1_tut"]
+
+[node name="BattleTutorialOverlay" type="CanvasLayer"]
+layer = 94
+script = ExtResource("1_tut")

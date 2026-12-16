@@ -1,0 +1,73 @@
+{
+  "policy": "All important story characters (Male/Female protagonists, Professor Von Valencius, Rival Rowan, Dr. Vesper, Talon Grunts, Nurse Joy, and all Gym Leaders) use the user's exclusive original sprites imported from PokemonAmberEpoch-MainCharacters-Sprites.zip (142 PNGs). Generic route NPCs use standard BW2 sprite classes.",
+  "protagonists": {
+    "male": {
+      "id": "player_a",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/player_a_walk.png",
+      "down": "res://assets/characters/main_characters/overworld/player_a_down.png",
+      "side": "res://assets/characters/main_characters/overworld/player_a_side.png",
+      "portrait": "res://assets/portraits/player_a.png",
+      "trainer": "res://assets/characters/main_characters/trainers/player_a.png"
+    },
+    "female": {
+      "id": "player_b",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/player_b_walk.png",
+      "down": "res://assets/characters/main_characters/overworld/player_b_down.png",
+      "side": "res://assets/characters/main_characters/overworld/player_b_side.png",
+      "portrait": "res://assets/portraits/player_b.png",
+      "trainer": "res://assets/characters/main_characters/trainers/player_b.png"
+    }
+  },
+  "exclusive_original_sprites": {
+    "professor": {
+      "name": "Professor Von Valencius",
+      "role": "Paleo-Pokemon Professor",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/professor_walk.png",
+      "portrait": "res://assets/portraits/professor.png",
+      "trainer": "res://assets/characters/main_characters/trainers/professor_von_valencius.png"
+    },
+    "rowan": {
+      "name": "Rival Rowan",
+      "role": "Rival • Strata Scout",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/rowan_walk.png",
+      "portrait": "res://assets/portraits/rowan.png",
+      "trainer": "res://assets/characters/main_characters/trainers/rowan.png"
+    },
+    "vesper": {
+      "name": "Dr. Vesper",
+      "role": "Stratigraphic Syndicate Director",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/vesper_walk.png",
+      "portrait": "res://assets/portraits/vesper.png",
+      "trainer": "res://assets/characters/main_characters/trainers/vesper.png"
+    },
+    "talon_grunt": {
+      "name": "Syndicate Talon Grunt",
+      "role": "Stratigraphic Syndicate",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/talon_grunt_walk.png",
+      "portrait": "res://assets/portraits/talon_grunt.png",
+      "trainer": "res://assets/characters/main_characters/trainers/talon_grunt.png"
+    },
+    "nurse_joy": {
+      "name": "Nurse Joy",
+      "role": "Pokemon Center Healer",
+      "walk_sheet": "res://assets/characters/main_characters/overworld/nurse_joy_walk.png",
+      "portrait": "res://assets/portraits/nurse_joy.png"
+    },
+    "flint": {"name": "Flint", "walk_sheet": "res://assets/characters/main_characters/overworld/flint_walk.png", "portrait": "res://assets/portraits/flint.png", "trainer": "res://assets/characters/main_characters/trainers/flint.png"},
+    "aurora": {"name": "Aurora", "walk_sheet": "res://assets/characters/main_characters/overworld/aurora_walk.png", "portrait": "res://assets/portraits/aurora.png", "trainer": "res://assets/characters/main_characters/trainers/aurora.png"},
+    "bram": {"name": "Bram", "walk_sheet": "res://assets/characters/main_characters/overworld/bram_walk.png", "portrait": "res://assets/portraits/bram.png", "trainer": "res://assets/characters/main_characters/trainers/bram.png"},
+    "ezra": {"name": "Ezra", "walk_sheet": "res://assets/characters/main_characters/overworld/ezra_walk.png", "portrait": "res://assets/portraits/ezra.png", "trainer": "res://assets/characters/main_characters/trainers/ezra.png"},
+    "hale": {"name": "Hale", "walk_sheet": "res://assets/characters/main_characters/overworld/hale_walk.png", "portrait": "res://assets/portraits/hale.png", "trainer": "res://assets/characters/main_characters/trainers/hale.png"},
+    "juno": {"name": "Juno", "walk_sheet": "res://assets/characters/main_characters/overworld/juno_walk.png", "portrait": "res://assets/portraits/juno.png", "trainer": "res://assets/characters/main_characters/trainers/juno.png"},
+    "lys": {"name": "Lys", "walk_sheet": "res://assets/characters/main_characters/overworld/lys_walk.png", "portrait": "res://assets/portraits/lys.png", "trainer": "res://assets/characters/main_characters/trainers/lys.png"},
+    "marla": {"name": "Marla", "walk_sheet": "res://assets/characters/main_characters/overworld/marla_walk.png", "portrait": "res://assets/portraits/marla.png", "trainer": "res://assets/characters/main_characters/trainers/marla.png"},
+    "mika": {"name": "Mika", "walk_sheet": "res://assets/characters/main_characters/overworld/mika_walk.png", "portrait": "res://assets/portraits/mika.png", "trainer": "res://assets/characters/main_characters/trainers/mika.png"},
+    "odessa": {"name": "Odessa", "walk_sheet": "res://assets/characters/main_characters/overworld/odessa_walk.png", "portrait": "res://assets/portraits/odessa.png", "trainer": "res://assets/characters/main_characters/trainers/odessa.png"},
+    "rook": {"name": "Rook", "walk_sheet": "res://assets/characters/main_characters/overworld/rook_walk.png", "portrait": "res://assets/portraits/rook.png", "trainer": "res://assets/characters/main_characters/trainers/rook.png"},
+    "tobi": {"name": "Tobi", "walk_sheet": "res://assets/characters/main_characters/overworld/tobi_walk.png", "portrait": "res://assets/portraits/tobi.png", "trainer": "res://assets/characters/main_characters/trainers/tobi.png"},
+    "wren": {"name": "Wren", "walk_sheet": "res://assets/characters/main_characters/overworld/wren_walk.png", "portrait": "res://assets/portraits/wren.png", "trainer": "res://assets/characters/main_characters/trainers/wren.png"}
+  },
+  "regular_bw2_npcs": [
+    "youngster", "lass", "hiker", "ranger_m", "ranger_f", "scientist", "ace_trainer_m", "ace_trainer_f", "fisherman", "backpacker"
+  ]
+}

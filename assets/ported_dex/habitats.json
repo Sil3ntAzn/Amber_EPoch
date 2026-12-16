@@ -1,0 +1,99 @@
+{
+  "fusion_region_habitats": {
+    "splice_port": {
+      "display_name": "Splice Port Breakwater",
+      "arena_theme": "coastal",
+      "min_lvl": 65,
+      "max_lvl": 72,
+      "distortion_anomaly_chance": 0.0,
+      "pool": [
+        { "species_id": "blastoise", "weight": 40 },
+        { "species_id": "lapras", "weight": 35 },
+        { "species_id": "scizor", "weight": 25 }
+      ]
+    },
+    "prism_shoreline": {
+      "display_name": "Prism Shoreline",
+      "arena_theme": "coastal",
+      "min_lvl": 66,
+      "max_lvl": 74,
+      "distortion_anomaly_chance": 0.0,
+      "pool": [
+        { "species_id": "blastoise", "weight": 35 },
+        { "species_id": "venusaur", "weight": 35 },
+        { "species_id": "lapras", "weight": 30 }
+      ]
+    },
+    "glacier_vault": {
+      "display_name": "Glacier Vault Caverns",
+      "arena_theme": "coastal",
+      "min_lvl": 70,
+      "max_lvl": 78,
+      "distortion_anomaly_chance": 0.0,
+      "pool": [
+        { "species_id": "lapras", "weight": 55 },
+        { "species_id": "cryodon", "weight": 30 },
+        { "species_id": "metagross", "weight": 15 }
+      ]
+    },
+    "umbra_crypt": {
+      "display_name": "Umbra Storm Ruins",
+      "arena_theme": "ruins",
+      "min_lvl": 74,
+      "max_lvl": 82,
+      "distortion_anomaly_chance": 0.05,
+      "pool": [
+        { "species_id": "gengar", "weight": 50 },
+        { "species_id": "tyranitar", "weight": 30 },
+        { "species_id": "metagross", "weight": 20 }
+      ]
+    },
+    "helix_atoll": {
+      "display_name": "Helix Atoll Wilds",
+      "arena_theme": "forest",
+      "min_lvl": 76,
+      "max_lvl": 84,
+      "distortion_anomaly_chance": 0.0,
+      "pool": [
+        { "species_id": "venusaur", "weight": 40 },
+        { "species_id": "scizor", "weight": 35 },
+        { "species_id": "charizard", "weight": 25 }
+      ]
+    },
+    "caldera_arch": {
+      "display_name": "Obsidian Caldera Arch",
+      "arena_theme": "volcanic",
+      "min_lvl": 80,
+      "max_lvl": 88,
+      "distortion_anomaly_chance": 0.0,
+      "pool": [
+        { "species_id": "charizard", "weight": 40 },
+        { "species_id": "tyranitar", "weight": 35 },
+        { "species_id": "metagross", "weight": 25 }
+      ]
+    },
+    "apex_distortion_spire": {
+      "display_name": "Distortion Spire Peak",
+      "arena_theme": "ruins",
+      "min_lvl": 85,
+      "max_lvl": 95,
+      "distortion_anomaly_chance": 0.05,
+      "pool": [
+        { "species_id": "dragonite", "weight": 40 },
+        { "species_id": "metagross", "weight": 30 },
+        { "species_id": "tyranitar", "weight": 20 },
+        { "species_id": "charizard", "weight": 10 }
+      ]
+    }
+  },
+  "mesozoic_rift_outbreaks": {
+    "cycad_trail": { "min_lvl": 65, "max_lvl": 72, "species": ["venusaur", "scizor"] },
+    "amber_marsh": { "min_lvl": 66, "max_lvl": 74, "species": ["blastoise", "gengar"] },
+    "sunlit_canopy": { "min_lvl": 68, "max_lvl": 76, "species": ["venusaur", "scizor", "dragonite"] },
+    "basalt_caldera": { "min_lvl": 72, "max_lvl": 82, "species": ["charizard", "tyranitar"] },
+    "obsidian_peak": { "min_lvl": 78, "max_lvl": 88, "species": ["dragonite", "metagross", "gengar"] },
+    "caldera_flats": { "min_lvl": 72, "max_lvl": 80, "species": ["charizard", "tyranitar"] },
+    "fernwood_canopy": { "min_lvl": 70, "max_lvl": 78, "species": ["venusaur", "scizor"] },
+    "storm_glass_lattice": { "min_lvl": 76, "max_lvl": 86, "species": ["metagross", "dragonite"] }
+  }
+}

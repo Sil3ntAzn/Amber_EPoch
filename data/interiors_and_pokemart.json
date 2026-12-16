@@ -1,0 +1,110 @@
+{
+  "version": "1.0",
+  "starting_money": 3500,
+  "currency_symbol": "₽",
+  "pokemart_catalog": [
+    { "id": "orb",          "name": "Amber Relic",         "price": 200,  "category": "Orbs",     "desc": "Standard Mesozoic capture orb (1.2× catch rate)." },
+    { "id": "greatOrb",     "name": "Prime Amber Orb",     "price": 600,  "category": "Orbs",     "desc": "High-resonance capture orb (1.8× catch rate)." },
+    { "id": "potion",       "name": "Jungle Herb",         "price": 300,  "category": "Medicine", "desc": "Restores 28 HP to one creature in or out of battle." },
+    { "id": "splicer",      "name": "DNA Splicer",         "price": 500,  "category": "Fusion",   "desc": "Infinite Fusion 2 device to splice Head + Body creatures." },
+    { "id": "primeSplicer", "name": "Prime Amber Splicer", "price": 1500, "category": "Fusion",   "desc": "Master splicer that preserves Shinies & Hidden Abilities." },
+    { "id": "reverser",     "name": "DNA Reverser",        "price": 400,  "category": "Fusion",   "desc": "Swaps Head & Body of a fused partner or defuses cleanly." }
+  ],
+  "interiors": {
+    "fernhollow_pokecenter": {
+      "title": "Fernhollow Pokémon Center & Poké Mart",
+      "theme": "pokecenter",
+      "width": 16,
+      "height": 11,
+      "spawn_exit_pos": [14.8, 30.8],
+      "floor_style": "bw2_pokecenter_mosaic",
+      "features": [
+        "Center Healing Counter with 6-orb glowing restoration machine & Nurse Joy (Healer Tala)",
+        "Right-side BW2 Built-In Poké Mart Blue Counter with Clerk Mia (Buy/Sell items with ₽)",
+        "Upper-right Holo-PC Terminal (Inspect Party IVs, Hidden Abilities, and Box storage)",
+        "Left lounge sofa, indoor fern planters, and 2 townsfolk NPCs with combat & shiny tips",
+        "Red welcome mat at south exit returning cleanly to Fernhollow Town plaza"
+      ]
+    },
+    "fernhollow_lab": {
+      "title": "Prof. Von Valencius's Paleo-Tech Lab",
+      "theme": "lab",
+      "width": 16,
+      "height": 11,
+      "spawn_exit_pos": [5.4, 37.2],
+      "floor_style": "bw2_lab_steel_tile",
+      "features": [
+        "Center Starter Research Table holding Triceroot, Pyroraptor, and Spinosurge amber capsules",
+        "Wall-mounted Stratigraphic Holo-Monitors & Amber DNA Sequencer racks",
+        "Glass Fossil Display Cases with readable Mesozoic lore plaques",
+        "Prof. Von Valencius & Lab Aide Maya offering Field Survey quests & IV analysis"
+      ]
+    },
+    "fernhollow_home": {
+      "title": "Player's Scout Cabin (Home)",
+      "theme": "home",
+      "width": 14,
+      "height": 10,
+      "spawn_exit_pos": [9.6, 40.7],
+      "floor_style": "bw2_warm_oak_planks",
+      "features": [
+        "Cozy bed (interact to rest & heal full pack HP/PP)",
+        "Live BW2 Pangea TV broadcasting daily Climate & Shiny Forecast",
+        "Desk Holo-PC displaying Exploration & Side-Quest progress",
+        "Mom (Clara) at the kitchen table offering warm meals, healing, and Jungle Herbs"
+      ]
+    },
+    "fernhollow_temple": {
+      "title": "Heart of Epoch — Amber Sanctum",
+      "theme": "temple",
+      "width": 14,
+      "height": 11,
+      "spawn_exit_pos": [6.9, 30.8],
+      "floor_style": "bw2_ancient_amber_stone",
+      "features": [
+        "Twin burning amber braziers and floating golden crystal shards",
+        "Two ancient carved stone tablets chronicling Aurevoir & the Extinction Meteor Chicxulith",
+        "Central Resonant Pedestal summoning Aurevoir with its thematic arrival cutscene & music"
+      ]
+    },
+    "caldera_pokecenter": {
+      "title": "Caldera Port Holo-Center & Poké Mart",
+      "theme": "pokecenter",
+      "width": 16,
+      "height": 11,
+      "spawn_exit_pos": [43.2, 29.2],
+      "floor_style": "bw2_pokecenter_mosaic",
+      "features": [
+        "Full Holo-Center healing bay with Nurse Joy",
+        "Expanded BW2 Poké Mart counter with Prime Amber Splicers & Prime Orbs",
+        "DNA Foundry Monitor & Engineer Nina's Fusion Showcase station"
+      ]
+    },
+    "caldera_pokemart": {
+      "title": "Caldera Fossil Market & Revival Boutique",
+      "theme": "mart",
+      "width": 14,
+      "height": 10,
+      "spawn_exit_pos": [32.7, 38.9],
+      "floor_style": "bw2_mart_blue_tile",
+      "features": [
+        "Classic BW2 Poké Mart stocked aisles with colorful amber & herb displays",
+        "Merchant Tomas blue checkout counter (full Poké Mart buy/sell UI)",
+        "Dr. Soren's Paleo-Tech Fossil Regeneration Chamber on the east wing"
+      ]
+    },
+    "caldera_gym": {
+      "title": "Caldera Sanctuary — 1st Primal Gym",
+      "theme": "gym",
+      "width": 16,
+      "height": 12,
+      "spawn_exit_pos": [33.6, 29.6],
+      "floor_style": "bw2_volcanic_basalt",
+      "features": [
+        "Molten lava trench walkways and Gym Guide Clyde at the entrance",
+        "Gym Trainer Scout warming up the basalt bridge",
+        "Elevated Caldera Champion Platform where Warden Magmaron awaits for the Cinder Badge"
+      ]
+    }
+  }
+}

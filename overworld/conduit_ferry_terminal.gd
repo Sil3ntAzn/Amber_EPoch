@@ -1,0 +1,144 @@
+class_name ConduitFerryTerminal
+extends StaticBody2D
+
+## Gen 5 Paleo-Tech Conduit Ferry / Skyrail Terminal (res://overworld/conduit_ferry_terminal.gd).
+## Placed on The Primordial Shelf (and reciprocally at Splice Port) to unlock transit into
+## the Post-Game Second Region: The Fusion Archipelago once GameState.is_prime_sovereign == true.
+
+signal transit_blocked(reason: String)
+signal transit_departed(destination_zone_id: String, destination_scene_path: String)
+
+@export_group("Transit Configuration")
+@export var terminal_name: String = "CONDUIT SKYRAIL — SPLICE PORT FERRY"
+@export var destination_zone_id: String = "splice_port"
+@export_file("*.tscn") var destination_scene_path: String = "res://scenes/overworld.tscn"
+@export var destination_spawn_id: String = "SplicePortSpawn"
+@export var requires_prime_sovereign: bool = true
+@export var perform_scene_change: bool = true
+@export var pixel_font: Font
+
+var _anim_t: float = 0.0
+var _toast_layer: CanvasLayer = null
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not is_in_group("interactables"):
+		add_to_group("interactables")
+	if get_node_or_null("CollisionShape2D") == null:
+		var col := CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(36.0, 20.0)
+		col.shape = shape
+		add_child(col)
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_toast_layer):
+		_toast_layer.queue_free()
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	queue_redraw()
+
+
+func is_unlocked() -> bool:
+	if not requires_prime_sovereign:
+		return true
+	return GameState.is_fusion_region_unlocked()
+
+
+func interact(player_node: OverworldPlayer = null) -> Dictionary:
+	if not is_unlocked():
+		var msg := "SKYRAIL LOCKED — Defeat Champion Vex at the Epoch Citadel to unlock transit to Splice Port!"
+		_show_notice("CONDUIT SKYRAIL", msg, Color(1.0, 0.44, 0.36))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)
+		transit_blocked.emit("requires_prime_sovereign")
+		return { "ok": false, "reason": "requires_prime_sovereign", "notice": msg }
+
+	GameState.unlock_fusion_region(false)
+	GameState.mark_zone_visited(destination_zone_id, true, false)
+	if AudioManager != null:
+		AudioManager.play_sfx("door_slide", 0.02, -1.0)
+		AudioManager.play_jingle("item_get")
+
+	transit_departed.emit(destination_zone_id, destination_scene_path)
+
+	if is_instance_valid(player_node):
+		player_node.set_movement_locked(true)
+
+	if perform_scene_change and not destination_scene_path.is_empty():
+		await GameState.transition_to_scene(destination_scene_path, destination_spawn_id, 0.28)
+	elif is_instance_valid(player_node):
+		player_node.set_movement_locked(false)
+
+	return {
+		"ok": true,
+		"destination_zone_id": destination_zone_id,
+		"destination_scene_path": destination_scene_path,
+		"destination_spawn_id": destination_spawn_id,
+	}
+
+
+func _show_notice(title: String, body: String, border: Color) -> void:
+	if is_instance_valid(_toast_layer):
+		_toast_layer.queue_free()
+	_toast_layer = CanvasLayer.new()
+	_toast_layer.layer = 66
+	add_child(_toast_layer)
+
+	var panel := PanelContainer.new()
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.position = Vector2(18.0, 178.0)
+	panel.size = Vector2(348.0, 50.0)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+	sb.border_color = border
+	sb.anti_aliasing = false
+	sb.set_border_width_all(2)
+	sb.set_content_margin_all(5)
+	panel.add_theme_stylebox_override("panel", sb)
+	_toast_layer.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	panel.add_child(vbox)
+	var t := Label.new()
+	t.text = title
+	t.add_theme_font_size_override("font_size", 7)
+	t.add_theme_color_override("font_color", border)
+	if pixel_font != null:
+		t.add_theme_font_override("font", pixel_font)
+	vbox.add_child(t)
+
+	var b := Label.new()
+	b.text = body
+	b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_theme_font_size_override("font_size", 7)
+	b.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+	if pixel_font != null:
+		b.add_theme_font_override("font", pixel_font)
+	vbox.add_child(b)
+
+	if is_inside_tree():
+		var ref: WeakRef = weakref(_toast_layer)
+		get_tree().create_timer(2.4).timeout.connect(func() -> void:
+			var n: Variant = ref.get_ref()
+			if n is CanvasLayer and is_instance_valid(n):
+				(n as CanvasLayer).queue_free()
+		, CONNECT_ONE_SHOT)
+
+
+func _draw() -> void:
+	var unlocked := is_unlocked()
+	var pulse := 0.55 + 0.45 * sin(_anim_t * 4.0)
+	var accent := Color(0.22, 0.94, 1.0) if unlocked else Color(0.94, 0.36, 0.36)
+
+	# Basalt & titanium skyrail boarding pylon
+	draw_rect(Rect2(-18.0, -14.0, 36.0, 24.0), Color(0.14, 0.17, 0.24))
+	draw_rect(Rect2(-18.0, -14.0, 36.0, 24.0), accent, false, 1.5)
+	draw_rect(Rect2(-14.0, -10.0, 28.0, 10.0), Color(0.05, 0.12, 0.18))
+	draw_line(Vector2(-12.0, -5.0), Vector2(12.0, -5.0), Color(accent.r, accent.g, accent.b, pulse), 2.0)
+	draw_circle(Vector2(0.0, -18.0), 3.5, Color(1.0, 0.84, 0.28, pulse) if unlocked else Color(0.60, 0.24, 0.26, 0.8))

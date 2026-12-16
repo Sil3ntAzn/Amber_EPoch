@@ -1,0 +1,22 @@
+# Godot 4+ specific ignores
+.godot/
+.godot_mono/
+export_presets.cfg
+
+# Imported translations / temporary files
+*.translation
+*.tmp
+*.bak
+
+# User saves & local runtime settings
+save_slot_*.json
+trainer_settings.cfg
+
+# OS / IDE clutter
+.DS_Store
+Thumbs.db
+desktop.ini
+__pycache__/
+*.pyc
+.vscode/
+.idea/

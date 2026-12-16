@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://overworld/building_interior.tscn" id="1_base"]
+
+[node name="ResidenceWorkshopInterior" instance=ExtResource("1_base")]
+interior_preset = "residence_workshop"
+allow_follower = false
+workshop_pickup_id = "workshop_supply_pod_01"
+workshop_pickup_item_id = "hp_up"
+workshop_pickup_quantity = 1

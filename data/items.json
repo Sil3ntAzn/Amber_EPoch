@@ -1,0 +1,30 @@
+{
+  "capture_orbs": {
+    "amber_relic":  {"name": "Amber Relic",  "catch_mult": 1.0,  "desc": "Ancient polished resin sphere for bonding with Mesozoic creatures."},
+    "prime_amber":  {"name": "Prime Amber",  "catch_mult": 1.75, "desc": "High-purity translucent amber orb with boosted capture rate."},
+    "epoch_orb":    {"name": "Epoch Orb",    "catch_mult": 2.5,  "desc": "Resonates powerfully with Fossil, Dragon, and Rock species (3.5x vs Fossils)."},
+    "canopy_orb":   {"name": "Canopy Orb",   "catch_mult": 2.2,  "desc": "Excels during Lush Sun, Monsoon, or Bioluminescent Night."},
+    "apex_heart":   {"name": "Apex Heart",   "catch_mult": 255.0,"desc": "Mythic uncut heart of amber — bonds with any creature without fail."}
+  },
+  "fusion_items": {
+    "amber_splicer":  {"name": "Amber Splicer",  "kind": "splice", "keep_high_level": false, "desc": "Splices two creatures into Head + Body (2/3 & 1/3 stats)."},
+    "prime_splicer":  {"name": "Prime Splicer",  "kind": "splice", "keep_high_level": true,  "desc": "Infinite Fusion Super Splicer equivalent — preserves higher level & best stats."},
+    "helix_reverser": {"name": "Helix Reverser", "kind": "reverse", "desc": "Swaps Head and Body of an active fusion without defusing."},
+    "resin_extractor":{"name": "Resin Extractor","kind": "defuse",  "desc": "Safely separates a fused creature back into both parents."}
+  },
+  "healing_items": {
+    "jungle_herb":   {"name": "Jungle Herb",   "heal_hp": 35,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP."},
+    "thermal_nectar":{"name": "Thermal Nectar","heal_hp": 90,  "desc": "Geothermal spring tonic that restores 90 HP and cures Burn/Freeze."},
+    "amber_elixir":  {"name": "Amber Elixir",  "heal_hp": 999, "clear_status": true, "desc": "Fully restores HP and purifies all 8 status conditions."}
+  },
+  "fossils": [
+    {"id": "jaw_fossil",      "name": "Obsidian Jaw Fossil",  "revives": "rexling"},
+    {"id": "blade_fossil",    "name": "Serrated Blade Fossil","revives": "giganpup"},
+    {"id": "spiral_fossil",   "name": "Golden Spiral Fossil", "revives": "spiralit"},
+    {"id": "sail_fossil",     "name": "Hydro Sail Fossil",    "revives": "sailkit"},
+    {"id": "crest_fossil",    "name": "Resonant Crest Fossil","revives": "honklet"},
+    {"id": "plume_fossil",    "name": "Dawn Plume Fossil",    "revives": "plumeling"},
+    {"id": "dome_fossil",     "name": "Crag Dome Fossil",     "revives": "domekid"},
+    {"id": "amber_shard",     "name": "Oracle Amber Shard",   "revives": "ambergem"}
+  ]
+}

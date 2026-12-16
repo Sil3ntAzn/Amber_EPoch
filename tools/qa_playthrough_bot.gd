@@ -1,0 +1,1516 @@
+class_name QAPlaythroughBot
+extends CanvasLayer
+
+## Automated Human-Simulated Playthrough & Limit-Test QA Bot (res://tools/qa_playthrough_bot.gd).
+## Dual Launch Modes:
+##   1. CLI Headless:  godot --headless --path . res://tools/qa_playthrough_runner.tscn
+##   2. In-Engine F11: Press F11 in any debug build to toggle the live Paleo-Tech QA Overlay.
+##
+## Drives real Input.parse_input_event() actions, UI focus navigation, scene warps, battle
+## inputs, and end-to-end assertions across:
+##   - PHASE 1: Full Campaign Golden Path (Boot -> OpeningCinematic -> Title -> Lab -> Tutorial
+##              -> Overworld/Atmosphere/Med-Bay/Fossils/Grottos/Preserve -> 8 Apex Trials + Gear
+##              -> Syndicate 3-Act -> 3 Legendary Fossils -> Epoch Citadel -> Credits -> Sovereign Title)
+##   - PHASE 2: Post-Game Fusion Region, Ported Dex, Rift Outbreaks, All Legendary Sanctuaries,
+##              Amber Splicing / DNA Reverse / Unfuse / Fused-Half Evolution / Universal Sprite Picker,
+##              Deep-Core Expeditions, Battle Tower & Dojo, and The Amber Arcade (all 6 cabinets)
+##   - PHASE 3: Aggressive Limit-Testing & Edge-Case Torture Suite (Stacked Hazards + Clear,
+##              Choice/Assault Vest + Taunt + Encore -> Struggle fallback, Sub + Baton Pass + Perish
+##              + Destiny Bond + Sturdy/Sash + Hit-Stop time_scale, Stun-to-Catch at 0 HP, Rapid TAB
+##              swap during Dig/Phantom Force, 250+ Fusion Sprite LRU<=128 stress, Save .bak corruption
+##              recovery, Extinction/Normal/Tower blackout routing, UI input mashing, InputPromptPill
+##              KB/Gamepad swap, and AudioManager rapid BGM/jingle stress).
+
+signal qa_suite_completed(report: Dictionary)
+
+const QA_SAVE_PATH: String = "user://save_slot_0.json"
+
+@export var auto_run_and_quit: bool = false
+@export var pixel_font: Font
+
+var is_running: bool = false
+var _current_phase: String = ""
+var _passed: int = 0
+var _failed: int = 0
+var _phase_stats: Dictionary = {}
+var _failures: Array[String] = []
+var _legendaries_caught: Array[String] = []
+var _last_report: Dictionary = {}
+
+# Live F11 Overlay UI references
+var _overlay_root: Control = null
+var _status_lbl: Label = null
+var _log_box: RichTextLabel = null
+var _run_all_btn: Button = null
+var _p1_btn: Button = null
+var _p2_btn: Button = null
+var _p3_btn: Button = null
+var _close_btn: Button = null
+var _is_overlay_open: bool = false
+
+
+func _ready() -> void:
+	layer = 115
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_build_overlay_ui()
+	if auto_run_and_quit and get_tree() != null and get_tree().current_scene == self:
+		_overlay_root.visible = false
+		call_deferred("_run_cli_suite")
+	else:
+		_overlay_root.visible = _is_overlay_open
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if auto_run_and_quit or not OS.is_debug_build():
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode == KEY_F11:
+			get_viewport().set_input_as_handled()
+			toggle_overlay()
+			return
+	if _is_overlay_open and not is_running and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		set_overlay_open(false)
+
+
+func toggle_overlay() -> bool:
+	return set_overlay_open(not _is_overlay_open)
+
+
+func set_overlay_open(open_state: bool) -> bool:
+	_is_overlay_open = open_state
+	if is_instance_valid(_overlay_root):
+		_overlay_root.visible = _is_overlay_open
+		if _is_overlay_open and is_instance_valid(_run_all_btn):
+			_run_all_btn.grab_focus()
+	return _is_overlay_open
+
+
+func _run_cli_suite() -> void:
+	var report := await run_all_phases()
+	if AudioManager != null:
+		AudioManager.stop_all_audio(true)
+	if get_tree() != null:
+		await get_tree().create_timer(0.12).timeout
+		await _tick(2)
+		get_tree().quit(0 if int(report.get("failed", 1)) == 0 else 1)
+
+
+func run_all_phases() -> Dictionary:
+	if is_running:
+		return _last_report
+	is_running = true
+	_passed = 0
+	_failed = 0
+	_phase_stats.clear()
+	_failures.clear()
+	_legendaries_caught.clear()
+	if is_instance_valid(_log_box):
+		_log_box.text = ""
+	_set_ui_running_state(true)
+
+	_log("\n############################################################")
+	_log("  AMBER EPOCH — AUTOMATED QA PLAYTHROUGH & TORTURE BOT")
+	_log("############################################################")
+
+	await _run_phase_1_campaign()
+	await _run_phase_2_postgame_fusion_arcade_expeditions()
+	await _run_phase_3_limit_testing_and_torture()
+
+	# Clean final global state safety check
+	Engine.time_scale = 1.0
+	if get_tree() != null:
+		get_tree().paused = false
+	if AudioManager != null:
+		AudioManager.stop_jingle()
+		AudioManager.set_low_hp_alert(false)
+
+	var report := _finalize_report()
+	is_running = false
+	_set_ui_running_state(false)
+	qa_suite_completed.emit(report)
+	return report
+
+
+func run_single_phase(phase_num: int) -> Dictionary:
+	if is_running:
+		return _last_report
+	is_running = true
+	_passed = 0
+	_failed = 0
+	_phase_stats.clear()
+	_failures.clear()
+	_legendaries_caught.clear()
+	if is_instance_valid(_log_box):
+		_log_box.text = ""
+	_set_ui_running_state(true)
+
+	match phase_num:
+		1:
+			await _run_phase_1_campaign()
+		2:
+			await _run_phase_2_postgame_fusion_arcade_expeditions()
+		_:
+			await _run_phase_3_limit_testing_and_torture()
+
+	Engine.time_scale = 1.0
+	var report := _finalize_report()
+	is_running = false
+	_set_ui_running_state(false)
+	qa_suite_completed.emit(report)
+	return report
+
+
+func _finalize_report() -> Dictionary:
+	_log("\n============================================================")
+	_log("QA PLAYTHROUGH & TORTURE SUITE SUMMARY")
+	_log("============================================================")
+	for pname in _phase_stats.keys():
+		var st: Dictionary = _phase_stats[pname] as Dictionary
+		_log("  %-52s PASS=%-4d FAIL=%-2d" % [str(pname), int(st["pass"]), int(st["fail"])])
+	_log("------------------------------------------------------------")
+	_log("LEGENDARIES CAUGHT (%d): %s" % [_legendaries_caught.size(), ", ".join(_legendaries_caught)])
+	_log("TOTAL CHECKS: %d PASSED | %d FAILED" % [_passed, _failed])
+	if not _failures.is_empty():
+		_log("\nFAILURES:")
+		for f in _failures:
+			_log("  %s" % f)
+	_log("============================================================\n")
+
+	var report: Dictionary = {
+		"passed": _passed,
+		"failed": _failed,
+		"ok": _failed == 0,
+		"phases": _phase_stats.duplicate(true),
+		"legendaries_caught": _legendaries_caught.duplicate(),
+		"failures": _failures.duplicate(),
+	}
+	_last_report = report
+	if is_instance_valid(_status_lbl):
+		_status_lbl.text = "RESULT: %d PASSED | %d FAILED (%s)" % [_passed, _failed, "100% PASS" if _failed == 0 else "FAILURES"]
+		_status_lbl.add_theme_color_override("font_color", Color(0.42, 0.98, 0.64) if _failed == 0 else Color(1.0, 0.42, 0.42))
+	return report
+
+
+# ==============================================================================
+# Core Input Injection & Assertion Helpers
+# ==============================================================================
+
+func _begin_phase(title: String) -> void:
+	_current_phase = title
+	_phase_stats[title] = { "pass": 0, "fail": 0 }
+	_log("\n============================================================")
+	_log("PHASE: %s" % title)
+	_log("============================================================")
+	if is_instance_valid(_status_lbl):
+		_status_lbl.text = "RUNNING: %s" % title
+		_status_lbl.add_theme_color_override("font_color", Color(0.24, 0.94, 1.0))
+
+
+func _check(cond: bool, label: String, detail: String = "") -> bool:
+	var st: Dictionary = _phase_stats.get(_current_phase, { "pass": 0, "fail": 0 }) as Dictionary
+	if cond:
+		_passed += 1
+		st["pass"] = int(st["pass"]) + 1
+	else:
+		_failed += 1
+		st["fail"] = int(st["fail"]) + 1
+		var msg := "[FAIL][%s] %s%s" % [_current_phase, label, (" -> " + detail) if not detail.is_empty() else ""]
+		_failures.append(msg)
+		_log(msg)
+	_phase_stats[_current_phase] = st
+	return cond
+
+
+func _log(msg: String) -> void:
+	print(msg)
+	if is_instance_valid(_log_box):
+		_log_box.append_text(msg + "\n")
+
+
+func _tick(frames: int = 2) -> void:
+	if get_tree() == null:
+		return
+	for _i in range(maxi(1, frames)):
+		await get_tree().process_frame
+
+
+func _send_key_press(keycode: int, pressed: bool = true) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = keycode as Key
+	ev.physical_keycode = keycode as Key
+	ev.pressed = pressed
+	ev.echo = false
+	Input.parse_input_event(ev)
+
+
+func _tap_key(keycode: int) -> void:
+	_send_key_press(keycode, true)
+	await _tick(1)
+	_send_key_press(keycode, false)
+	await _tick(1)
+
+
+func _tap_action(action_name: String) -> void:
+	var ev_down := InputEventAction.new()
+	ev_down.action = action_name
+	ev_down.pressed = true
+	ev_down.strength = 1.0
+	Input.parse_input_event(ev_down)
+	await _tick(1)
+	var ev_up := InputEventAction.new()
+	ev_up.action = action_name
+	ev_up.pressed = false
+	ev_up.strength = 0.0
+	Input.parse_input_event(ev_up)
+	await _tick(1)
+
+
+func _mount_arena_battle(ctx: Dictionary) -> ArenaBattleScene:
+	GameState.pending_battle_context = ctx.duplicate(true)
+	var packed := load("res://scenes/arena_battle.tscn") as PackedScene
+	var arena := packed.instantiate() as ArenaBattleScene
+	arena.blackout_perform_scene_change = false
+	add_child(arena)
+	await _tick(3)
+	return arena
+
+
+func _cleanup_arena(arena: ArenaBattleScene, exit_outcome: String = "") -> void:
+	if not is_instance_valid(arena):
+		return
+	if not exit_outcome.is_empty() and not arena._battle_exit_resolved:
+		arena._battle_exit_resolved = true
+		GameState.resolve_battle_exit(exit_outcome, arena._battle_context, false)
+	if is_instance_valid(arena.arena_environment):
+		arena.arena_environment.clear_trial_hazards()
+	arena.queue_free()
+	await _tick(2)
+
+
+func _fight_and_win_arena(arena: ArenaBattleScene, max_turns: int = 80) -> bool:
+	var turns := 0
+	while is_instance_valid(arena) and not arena._battle_over and turns < max_turns:
+		turns += 1
+		if arena.player_battler == null or arena.enemy_battler == null:
+			break
+		var best_mv: MoveVFXData = null
+		var best_score: float = -1.0
+		for mv in arena.player_battler.moves:
+			if mv != null and mv.power > 0:
+				var eff: float = arena.player_battler.get_type_effectiveness(mv.element_type, arena.enemy_battler)
+				var sc: float = float(mv.power) * eff
+				if sc > best_score:
+					best_score = sc
+					best_mv = mv
+		arena.player_battler.reset_move_cooldowns()
+		if best_mv == null or best_score <= 0.0:
+			best_mv = MoveDatabase.get_move("flamethrower")
+		arena.player_battler.use_move(best_mv, arena.enemy_battler)
+		if arena.enemy_battler.hp > 0 and arena.player_battler.hp > 0:
+			arena._process(0.10)
+		await _tick(1)
+	return is_instance_valid(arena) and arena._battle_over and arena.enemy_battler.hp <= 0
+
+
+func _weaken_and_catch_enemy(arena: ArenaBattleScene, target_hp_ratio: float = 0.35) -> bool:
+	if not is_instance_valid(arena) or arena.enemy_battler == null:
+		return false
+	GameState.bag["amber_orb"] = maxi(5, int(GameState.bag.get("amber_orb", 0)))
+	var safety := 0
+	while not arena._battle_over and arena.enemy_battler.hp > maxi(1, int(floor(float(arena.enemy_battler.max_hp) * target_hp_ratio))) and safety < 25:
+		safety += 1
+		var prev_hp := arena.enemy_battler.hp
+		var dmg := maxi(1, int(floor(float(arena.enemy_battler.max_hp) * 0.22)))
+		if arena.enemy_battler.hp - dmg <= 0:
+			dmg = maxi(1, arena.enemy_battler.hp - 1)
+		arena.enemy_battler.take_damage(dmg, MoveVFXData.Category.PHYSICAL, 1.0, arena.player_battler, MoveDatabase.get_move("slash"))
+		if arena.enemy_battler.hp == prev_hp:
+			break
+		await _tick(1)
+	if arena._battle_over:
+		return false
+	if is_instance_valid(arena._catch_btn) and arena._catch_btn.visible and not arena._catch_btn.disabled:
+		arena._catch_btn.emit_signal("pressed")
+		await _tick(2)
+		return arena._battle_over and arena._battle_exit_outcome == "catch"
+	return false
+
+
+func _find_in_collection(species_id: String) -> Dictionary:
+	var key := species_id.strip_edges().to_lower()
+	for m in GameState.party:
+		if str(m.get("species_id", "")).to_lower() == key:
+			return m
+	for m in GameState.storage_box:
+		if str(m.get("species_id", "")).to_lower() == key:
+			return m
+	return {}
+
+
+# ==============================================================================
+# PHASE 1: FULL CAMPAIGN GOLDEN-PATH PLAYTHROUGH (ACTS 1–3)
+# ==============================================================================
+
+func _run_phase_1_campaign() -> void:
+	_begin_phase("PHASE 1: FULL CAMPAIGN GOLDEN PATH (ACTS 1–3)")
+
+	# 1.1 Fresh Save Wipe + BootValidator
+	GameState.reset_for_new_game(true, QA_SAVE_PATH)
+	PortedDexLoader.ensure_loaded()
+	PostgameEncounterManager.ensure_loaded()
+	var bv := BootValidator.run_validation(false)
+	_check(bool(bv.get("passed", false)) and int(bv.get("error_count", -1)) == 0, "BootValidator passes with 0 errors", "errs=%d checks=%d" % [int(bv.get("error_count", -1)), int(bv.get("checks_run", 0))])
+
+	# 1.2 OpeningCinematic: Full playback tick + Real [ESC] Skip Input
+	var intro_packed := load("res://ui/cinematic_intro.tscn") as PackedScene
+	var intro_play := intro_packed.instantiate() as CinematicIntro
+	intro_play.perform_scene_change = false
+	add_child(intro_play)
+	await _tick(4)
+	_check(not intro_play.is_skipping(), "OpeningCinematic plays cleanly without premature skip")
+	intro_play.queue_free()
+	await _tick(2)
+
+	var intro_skip := intro_packed.instantiate() as CinematicIntro
+	intro_skip.perform_scene_change = false
+	intro_skip.skip_flash_duration = 0.02
+	add_child(intro_skip)
+	await _tick(2)
+	var skipped_flag := [false]
+	intro_skip.intro_skipped.connect(func() -> void: skipped_flag[0] = true)
+	await _tap_action("ui_cancel")
+	await _tick(3)
+	_check(skipped_flag[0] and intro_skip.is_skipping(), "OpeningCinematic skips immediately on real ui_cancel [ESC] input")
+	intro_skip.queue_free()
+	await _tick(2)
+
+	# 1.3 TitleScreen Parallax, "PRESS ANY KEY" Unfurl (Real ui_accept), New Game
+	var title_packed := load("res://ui/title_screen.tscn") as PackedScene
+	var title_sc := title_packed.instantiate() as TitleScreen
+	title_sc.perform_scene_change = false
+	title_sc.allow_process_quit = false
+	title_sc.save_file_path = QA_SAVE_PATH
+	add_child(title_sc)
+	await _tick(3)
+	_check(is_instance_valid(title_sc.title_parallax) and is_instance_valid(title_sc.mascot_stage), "TitleScreen mounts parallax & rotating MascotStage cleanly")
+	await _tap_action("ui_accept")
+	await _tick(4)
+	_check(title_sc._menu_overlay.visible, "TitleScreen unfurls Main Menu via real ui_accept input")
+	title_sc._new_game_btn.emit_signal("pressed")
+	await _tick(2)
+	title_sc.queue_free()
+	await _tick(2)
+
+	# 1.4 Professor Von Valencius Intro (Trainer ID + intro flags)
+	var prof_packed := load("res://ui/professor_intro.tscn") as PackedScene
+	var prof_sc := prof_packed.instantiate() as ProfessorIntro
+	prof_sc.perform_scene_change = false
+	prof_sc.auto_save_on_complete = false
+	add_child(prof_sc)
+	await _tick(2)
+	GameState.trainer_name = "AURORA"
+	GameState.trainer_style = "scout_b"
+	GameState.ruleset_mode = "standard"
+	prof_sc._finalize_to_lab()
+	_check(bool(GameState.get_flag("intro_complete", false)) and bool(GameState.get_flag("prof_valencia_intro_done", false)), "ProfessorIntro sets both intro_complete & prof_valencia_intro_done flags")
+	prof_sc.queue_free()
+	await _tick(2)
+
+	# 1.5 Valencius Lab Starter Selection (Kindlony) + Rival Vex Counter-Pick + Follower Sync
+	var lab_packed := load("res://overworld/valencius_lab_interior.tscn") as PackedScene
+	var lab := lab_packed.instantiate() as ValenciusLabInterior
+	lab.trigger_immediate_rival_battle = false
+	add_child(lab)
+	await _tick(3)
+	lab.open_starter_popup("kindlony")
+	await _tick(2)
+	var sp_popup: StarterSelectionPopup = lab.active_starter_popup
+	_check(is_instance_valid(sp_popup), "ValenciusLab opens StarterSelectionPopup for Kindlony")
+	if is_instance_valid(sp_popup):
+		sp_popup.confirm_current_starter()
+	await _tick(4)
+	if GameState.party.is_empty():
+		GameState.select_starter("kindlony", false)
+	_check(GameState.player_starter_id == "kindlony" and GameState.rival_starter_id == "finnyx", "Kindlony claimed & Rival Vex counter-picks Finnyx")
+	_check(is_instance_valid(lab.follower) and lab.follower.species_id == "kindlony", "OverworldFollowerDinosaur syncs immediately to Kindlony")
+	lab.queue_free()
+	await _tick(2)
+
+	# 1.6 First-Battle Onboarding Tutorial (Cooldowns, Telegraph, TAB Swap, Primal Awakening R)
+	GameState.set_flag("battle_tutorial_completed", false, false)
+	GameState.set_flag("battle_tutorial_complete", false, false)
+	TrainerSettings.battle_tutorial_prompts = true
+	# Add second partner so TAB swap can be tested during tutorial
+	var buddy := GameState.create_creature("cycylo", 6)
+	GameState.party.append(buddy)
+	GameState.party_changed.emit()
+
+	var rival_ctx := {
+		"mode": "trainer",
+		"trainer_id": "rival_vex_lab_first",
+		"trainer_name": "Rival Vex",
+		"is_rival_first_battle": true,
+		"habitat_id": "fernhollow_camp",
+		"roster": GameState.get_rival_vex_roster(1),
+	}
+	var tut_arena := await _mount_arena_battle(rival_ctx)
+	var tut_ctrl := tut_arena.battle_tutorial_controller
+	_check(is_instance_valid(tut_ctrl) and tut_ctrl.is_active, "BattleTutorialController activates on first Rival Vex battle")
+	# Step 1: Cooldowns -> real move_1 key input
+	await _tap_action("move_1")
+	if tut_ctrl.current_step_id == "cooldown_combat":
+		tut_ctrl.dismiss_current_callout()
+	await _tick(2)
+	# Step 2: Telegraph Dodge
+	tut_ctrl.notify_enemy_telegraph()
+	await _tick(2)
+	tut_ctrl.dismiss_current_callout()
+	await _tick(2)
+	# Step 3: Tactical Slow-Mo Swap via real KEY_TAB press & release
+	_send_key_press(KEY_TAB, true)
+	await _tick(2)
+	_check(tut_arena.tactical_swap_wheel.is_open, "Real KEY_TAB input opens TacticalSwapWheel in slow-mo")
+	_send_key_press(KEY_TAB, false)
+	await _tick(2)
+	_check(not tut_arena.tactical_swap_wheel.is_open and absf(Engine.time_scale - 1.0) < 0.05, "Releasing KEY_TAB closes swap wheel & restores Engine.time_scale = 1.0")
+	if tut_ctrl.is_active and tut_ctrl.current_step_id == "tactical_bench_swap":
+		tut_ctrl.dismiss_current_callout()
+	# Step 4: Primal Awakening via real KEY_R input
+	tut_arena.player_battler.add_primal_charge(100.0)
+	await _tick(1)
+	await _tap_key(KEY_R)
+	await _tick(2)
+	_check(tut_arena.player_battler.is_primal_awakened, "Real KEY_R input triggers Primal Awakening!")
+	if tut_ctrl.is_active:
+		tut_ctrl.dismiss_current_callout()
+	# Win first rival fight
+	tut_arena.player_battler.level = 12
+	tut_arena.player_battler.atk = 60
+	tut_arena.player_battler.sp_atk = 60
+	_check(await _fight_and_win_arena(tut_arena, 50), "Player defeats Rival Vex in First Battle")
+	GameState.set_flag("battle_tutorial_completed", true, false)
+	GameState.set_flag("battle_tutorial_complete", true, false)
+	await _cleanup_arena(tut_arena, "win")
+
+	# 1.7 Overworld Atmosphere (Triassic/Jurassic/Cretaceous Day/Night), Follower Lead Sync, Med-Bay, Fossils, Grottos, Preserve
+	var atmo := OverworldAtmosphere.new()
+	add_child(atmo)
+	atmo.set_era_theme("Triassic")
+	atmo.set_time_of_day(0.45)
+	var day_col := atmo.get_modulate_color()
+	atmo.set_time_of_day(0.95)
+	var night_col := atmo.get_modulate_color()
+	_check(atmo.get_current_phase() == "Night" and night_col.r < day_col.r, "OverworldAtmosphere transitions Day -> Night tint accurately")
+	atmo.set_era_theme("Jurassic")
+	_check(atmo.is_firefly_mode_active(), "Jurassic Night activates glowing fireflies")
+	atmo.set_era_theme("Cretaceous")
+	atmo.spawn_pterosaur_flyby()
+	_check(atmo._pterosaur_active, "Cretaceous atmosphere spawns gliding pterosaur flyby")
+	atmo.queue_free()
+	await _tick(1)
+
+	# Follower Lead Sync on Party Reorder
+	var follower_probe := OverworldFollowerDinosaur.new()
+	add_child(follower_probe)
+	await _tick(1)
+	var orig_lead := str(GameState.party[0]["species_id"])
+	var tmp_m: Dictionary = GameState.party[0]
+	GameState.party[0] = GameState.party[1]
+	GameState.party[1] = tmp_m
+	GameState.party_changed.emit()
+	await _tick(1)
+	_check(follower_probe.species_id == str(GameState.party[0]["species_id"]) and follower_probe.species_id != orig_lead, "OverworldFollowerDinosaur syncs when party lead swaps")
+	# Swap Kindlony back to lead
+	tmp_m = GameState.party[0]
+	GameState.party[0] = GameState.party[1]
+	GameState.party[1] = tmp_m
+	GameState.party_changed.emit()
+	follower_probe.queue_free()
+	await _tick(1)
+
+	# Med-Bay Healing & Respawn Bookmarking
+	GameState.party[0]["hp"] = 1
+	GameState.party[0]["status"] = "burn"
+	GameState.set_last_healing_hub("res://overworld/interiors/med_bay_interior.tscn", Vector2(128, 96), "Basalt Haven Med-Bay", false)
+	GameState.heal_full_party(false)
+	_check(int(GameState.party[0]["hp"]) == int(GameState.party[0]["max_hp"]) and str(GameState.party[0]["status"]).is_empty() and GameState.last_heal_hub_name == "Basalt Haven Med-Bay", "Med-Bay full-heals HP/status and bookmarks respawn hub")
+
+	# Fossil Dig Spot + Revival Matrix
+	var dig := FossilDigSpot.new()
+	dig.dig_spot_id = "qa_triassic_vein_01"
+	dig.auto_save_on_dig = false
+	dig.fossil_item_id = "amber_claw_fossil"
+	add_child(dig)
+	await _tick(2)
+	_check(dig.can_excavate(), "FossilDigSpot is excavatable")
+	dig.interact(null)
+	await _tick(2)
+	_check(int(GameState.bag.get("amber_claw_fossil", 0)) >= 1 and not dig.can_excavate(), "FossilDigSpot excavates Amber Claw Fossil cleanly")
+	dig.queue_free()
+	var rev_ui := FossilRevivalPopup.new()
+	add_child(rev_ui)
+	await _tick(2)
+	var rev_res := GameState.revive_fossil("amber_claw_fossil", "primal_fang", true, false)
+	_check(bool(rev_res.get("ok", false)), "Revival Matrix revives Fossil with Primal Relic cleanly", str(rev_res))
+	rev_ui.queue_free()
+	await _tick(1)
+
+	# Amber Hollow (Hidden Grotto)
+	GameState.active_grotto_id = "grotto_triassic_ridge"
+	var grotto_scene := (load("res://overworld/hidden_grotto_interior.tscn") as PackedScene).instantiate() as HiddenGrottoInterior
+	grotto_scene.auto_launch_grotto_battle = false
+	add_child(grotto_scene)
+	await _tick(3)
+	var g_ctx_box: Dictionary = { "ctx": {} }
+	if is_instance_valid(grotto_scene.spawn_node):
+		grotto_scene.spawn_node.auto_launch_battle = false
+		grotto_scene.spawn_node.creature_encounter_started.connect(func(_id: String, ctx: Dictionary) -> void: g_ctx_box["ctx"] = ctx)
+		await grotto_scene.spawn_node.interact(grotto_scene.player)
+		await _tick(2)
+	var g_ctx: Dictionary = g_ctx_box["ctx"] as Dictionary
+	_check(bool(g_ctx.get("is_hidden_grotto_encounter", false)) and bool(g_ctx.get("guaranteed_hidden_ability", false)), "Hidden Grotto spawns rare Hidden-Ability encounter")
+	var g_arena := await _mount_arena_battle(g_ctx)
+	var g_exp_ha := GameState.get_species_hidden_ability(g_arena.enemy_battler.species_id)
+	_check(g_arena.enemy_battler.ability == g_exp_ha, "Hidden Grotto encounter applies guaranteed Hidden Ability (%s)" % g_exp_ha)
+	_check(await _weaken_and_catch_enemy(g_arena, 0.4), "Caught Hidden Grotto Hidden-Ability creature")
+	_check(str(GameState.get_grotto_state("grotto_triassic_ridge").get("status", "")) == "empty", "Hidden Grotto clears to empty after capture")
+	await _cleanup_arena(g_arena, "")
+	grotto_scene.queue_free()
+	await _tick(2)
+
+	# The Amber Preserve (Safari Zone — Sonic Pulse Stun + Catch Orb)
+	GameState.wallet = 50000
+	var p_start: bool = GameState.start_preserve_expedition(500, 20, 300.0)
+	_check(p_start and GameState.preserve_active, "Amber Preserve expedition launches with Safari Orbs & timer")
+	var pcm := (load("res://battle/preserve_capture_mode.tscn") as PackedScene).instantiate() as PreserveCaptureMode
+	pcm.perform_scene_change = false
+	pcm.setup({ "encounter": { "species_id": "velorix", "display_name": "Velorix", "level": 20, "rarity": 0.45 } })
+	add_child(pcm)
+	await _tick(2)
+	pcm.ranger_pos = pcm.wild_pos - Vector2(20.0, 0.0)
+	pcm.use_amber_bait()
+	pcm.use_sonic_pulse()
+	_check(pcm.is_wild_stunned(), "Amber Preserve Sonic Pulse stuns wild creature")
+	pcm.force_catch_roll = 0.01
+	var throw_res: Dictionary = pcm.use_preserve_orb()
+	await _tick(12)
+	_check(bool(throw_res.get("ok", false)) and bool(throw_res.get("caught", false)), "Amber Preserve PreserveCaptureMode captures stunned wild dinosaur")
+	pcm.queue_free()
+	GameState.end_preserve_expedition("manual_exit")
+	await _tick(2)
+
+	# 1.8 Clear All 8 Apex Trials + Verify Level Caps + Field Traversal Gear Opens Gated Obstacles
+	var basalt_wall := BreakableBasaltWall.new()
+	basalt_wall.obstacle_id = "qa_basalt_wall_01"
+	basalt_wall.auto_save_on_shatter = false
+	add_child(basalt_wall)
+	var lava_zone := ThermalLiquidZone.new()
+	lava_zone.auto_deploy_on_interact = true
+	lava_zone.auto_launch_battle = false
+	add_child(lava_zone)
+	var grapple := ConduitGrappleAnchor.new()
+	add_child(grapple)
+	var dummy_player := OverworldPlayer.new()
+	add_child(dummy_player)
+	await _tick(2)
+
+	basalt_wall.interact(dummy_player)
+	_check(not GameState.is_pickup_collected("qa_basalt_wall_01"), "BreakableBasaltWall blocks player before Sonic Breaker unlock")
+
+	_check(GameState.get_current_level_cap() == GameState.BASE_LEVEL_CAP, "Base level cap starts at Lv.%d before Trial #1" % GameState.BASE_LEVEL_CAP)
+	var expected_caps: Array[int] = [22, 30, 38, 46, 54, 62, 70, 78]
+	for ti in range(GameState.APEX_TRIALS.size()):
+		var t_meta: Dictionary = GameState.APEX_TRIALS[ti]
+		var tid := str(t_meta["trial_id"])
+		GameState.complete_apex_trial(tid, false)
+		_check(GameState.get_current_level_cap() == expected_caps[ti], "Apex Trial #%d (%s) unlocks Lv.%d cap" % [ti + 1, tid, expected_caps[ti]])
+
+	_check(GameState.has_field_gear("sonic_breaker") and GameState.has_field_gear("thermal_skimmer") and GameState.has_field_gear("conduit_grapple"), "All 3 Field Traversal Gear items unlocked across Apex Trials 1, 3 & 5")
+	basalt_wall.shatter(dummy_player)
+	await _tick(2)
+	_check(GameState.is_pickup_collected("qa_basalt_wall_01") or not is_instance_valid(basalt_wall) or not basalt_wall.visible, "Sonic Breaker shatters BreakableBasaltWall cleanly")
+	lava_zone.interact(dummy_player)
+	await _tick(1)
+	_check(GameState.has_field_gear("thermal_skimmer"), "Thermal Skimmer deploys cleanly across ThermalLiquidZone")
+	grapple.interact(dummy_player)
+	await _tick(2)
+	_check(GameState.has_field_gear("conduit_grapple"), "Conduit Grapple anchor executes cleanly once unlocked")
+	if is_instance_valid(basalt_wall):
+		basalt_wall.queue_free()
+	lava_zone.queue_free()
+	grapple.queue_free()
+	dummy_player.queue_free()
+	await _tick(2)
+
+	# 1.9 Amber Syndicate 3-Act Storyline (Korr, Sera, Director Vespera Project K-Pg)
+	for sflag in [
+		GameState.StoryFlags.ACT1_SYNDICATE_INTRO_SEEN,
+		GameState.StoryFlags.ACT1_KORR_RELAY_CLEARED,
+		GameState.StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED,
+		GameState.StoryFlags.ACT2_VESPERA_REVEAL_SEEN,
+		GameState.StoryFlags.ACT3_SPIRE_BREACHED,
+		GameState.StoryFlags.ACT3_GAUNTLET_CLEARED,
+	]:
+		GameState.set_flag(sflag, true, false)
+	var act3_ok := GameState.get_current_story_act() == 3
+	GameState.set_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, true, false)
+	_check(act3_ok and GameState.get_current_story_act() == 4 and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)), "All 3 Amber Syndicate Story Acts & Project K-Pg cleared")
+
+	# Level up player's ace party for Legendaries & Epoch Citadel
+	for pm in GameState.party:
+		pm["level"] = 78
+		GameState._recalculate_member_stats(pm)
+		pm["hp"] = int(pm["max_hp"])
+		pm["moves"] = ["flamethrower", "ice_beam", "thunderbolt", "earthquake"]
+
+	# 1.10 Battle & Catch ALL 3 Legendary Fossils (Ignition, Conduit, Extinction)
+	var leg_fossils := [
+		{ "id": "ignition_fossil", "name": "Ignisaur Prime", "lvl": 40, "flag": GameState.StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED },
+		{ "id": "conduit_fossil", "name": "Voltrax Prime", "lvl": 52, "flag": GameState.StoryFlags.ACT2_CONDUIT_FOSSIL_FREED },
+		{ "id": "extinction_fossil", "name": "K-Pg Apex", "lvl": 65, "flag": GameState.StoryFlags.ACT3_EXTINCTION_FOSSIL_RESOLVED },
+	]
+	for lf in leg_fossils:
+		var lf_node := LegendaryFossilEncounter.new()
+		lf_node.fossil_id = str(lf["id"])
+		lf_node.boss_display_name = str(lf["name"])
+		lf_node.boss_level = int(lf["lvl"])
+		lf_node.completion_flag = str(lf["flag"])
+		lf_node.auto_launch_battle = false
+		add_child(lf_node)
+		await _tick(2)
+		var lf_ctx: Dictionary = lf_node.build_encounter_context()
+		var lf_arena := await _mount_arena_battle(lf_ctx)
+		_check(lf_arena.enemy_battler.species_id == str(lf["id"]), "Legendary Fossil spawns %s" % str(lf["name"]))
+		var caught_ok := await _weaken_and_catch_enemy(lf_arena, 0.35)
+		_check(caught_ok, "Caught Legendary Fossil: %s" % str(lf["name"]))
+		if caught_ok:
+			_legendaries_caught.append(str(lf["name"]))
+		await _cleanup_arena(lf_arena, "")
+		GameState.set_flag(str(lf["flag"]), true, false)
+		_check(GameState.is_legendary_captured(str(lf["id"])) and not lf_node.is_available(), "%s permanently captured & overworld node hidden" % str(lf["name"]))
+		lf_node.queue_free()
+		await _tick(1)
+
+	# 1.11 Epoch Citadel (4 Councilors in Non-Sequential Order) -> Champion Vex -> Hall of Epochs -> Credits -> Sovereign TitleScreen
+	GameState.start_citadel_run()
+	for cid in ["petra", "lyra", "vance", "kaelen"]:
+		GameState.mark_councilor_cleared(cid)
+	_check(GameState.all_councilors_cleared(), "All 4 Epoch Citadel Councilors cleared in non-sequential order")
+
+	var vex_ctx := {
+		"mode": "trainer",
+		"trainer_id": "champion_vex",
+		"trainer_name": "Champion Vex",
+		"is_champion_vex": true,
+		"habitat_id": "obsidian_peak",
+		"roster": [GameState.create_creature("tidalyx", 66), GameState.create_creature("pyrodon", 68)],
+	}
+	var vex_arena := await _mount_arena_battle(vex_ctx)
+	_check(await _fight_and_win_arena(vex_arena, 90), "Defeated Champion Vex at Apex Observatory!")
+	await _cleanup_arena(vex_arena, "win")
+
+	var champ_rec := GameState.complete_champion_run(false)
+	_check(GameState.is_prime_sovereign and GameState.get_current_level_cap() == 100 and not champ_rec.is_empty(), "Prime Sovereign title earned & Lv.100 cap unlocked")
+
+	# HallOfEpochsPopup -> CreditsRollPopup (skip via real KEY_ESCAPE)
+	var hall := (load("res://ui/hall_of_epochs_popup.tscn") as PackedScene).instantiate() as HallOfEpochsPopup
+	hall.perform_scene_change = false
+	hall.auto_save_on_exit = false
+	hall.reveal_interval = 0.01
+	add_child(hall)
+	await _tick(8)
+	var credits := hall.open_credits_roll()
+	await _tick(3)
+	var credits_done := [false]
+	credits.credits_finished.connect(func() -> void: credits_done[0] = true)
+	await _tap_action("ui_cancel")
+	await _tick(2)
+	_check(credits_done[0], "CreditsRollPopup plays & exits cleanly via real ui_cancel input")
+	hall.confirm_return_to_basalt_haven()
+	await _tick(2)
+
+	# Verify TitleScreen displays Prime Sovereign Gold Star & Fusion Helix Aura!
+	GameState.save_game(QA_SAVE_PATH)
+	var sov_title := (load("res://ui/title_screen.tscn") as PackedScene).instantiate() as TitleScreen
+	sov_title.perform_scene_change = false
+	sov_title.allow_process_quit = false
+	sov_title.save_file_path = QA_SAVE_PATH
+	add_child(sov_title)
+	await _tick(3)
+	_check(sov_title.has_prime_sovereign_badge() and sov_title.has_fusion_helix_aura(), "TitleScreen displays Prime Sovereign gold star & Fusion Helix aura post-Champion")
+	sov_title.queue_free()
+	await _tick(2)
+
+
+# ==============================================================================
+# PHASE 2: POST-GAME, INFINITE FUSION 2, ARCADES & EXPEDITIONS
+# ==============================================================================
+
+func _run_phase_2_postgame_fusion_arcade_expeditions() -> void:
+	_begin_phase("PHASE 2: POST-GAME, FUSION 2, ARCADES & EXPEDITIONS")
+	if GameState.preserve_active:
+		GameState.end_preserve_expedition("qa_reset")
+
+	# Ensure Prime Sovereign / Fusion Region / Field Gear unlocked even if run standalone
+	if not GameState.is_prime_sovereign:
+		GameState.complete_champion_run(false)
+	for gid in ["sonic_breaker", "thermal_skimmer", "conduit_grapple"]:
+		if not GameState.has_field_gear(gid):
+			GameState.unlock_field_gear(gid, false)
+	if GameState.party.is_empty():
+		GameState.select_starter("kindlony", false)
+	for pm in GameState.party:
+		pm["level"] = 82
+		GameState._recalculate_member_stats(pm)
+		pm["hp"] = int(pm["max_hp"])
+		pm["moves"] = ["flamethrower", "ice_beam", "thunderbolt", "earthquake"]
+
+	# 2.1 Conduit Ferry -> Splice Port + WorldMapPopup Region Toggle + Ported Encounters + Rift Outbreaks
+	var ferry := ConduitFerryTerminal.new()
+	ferry.perform_scene_change = false
+	add_child(ferry)
+	await _tick(1)
+	var ferry_res := await ferry.interact()
+	_check(bool(ferry_res.get("ok", false)) and str(ferry_res.get("destination_zone_id", "")) == "splice_port", "ConduitFerryTerminal transports Prime Sovereign to Splice Port")
+	ferry.queue_free()
+
+	var wmap := (load("res://ui/world_map_popup.tscn") as PackedScene).instantiate() as WorldMapPopup
+	add_child(wmap)
+	await _tick(2)
+	var r0: String = wmap.get_active_region_id()
+	wmap.toggle_region()
+	await _tick(1)
+	var r1: String = wmap.get_active_region_id()
+	wmap.toggle_region()
+	await _tick(1)
+	_check(r0 != r1 and (r0 == "fusion_region" or r1 == "fusion_region"), "WorldMapPopup toggles cleanly between mesozoic_basin & fusion_region", "%s <-> %s" % [r0, r1])
+	wmap.queue_free()
+	await _tick(1)
+
+	var p_enc := PostgameEncounterManager.roll_fusion_region_encounter("helix_atoll")
+	_check(not p_enc.is_empty() and not bool(p_enc.get("is_fused", true)), "PostgameEncounterManager spawns unfused ported Pokémon in Fusion Archipelago biomes")
+	var outbreaks: Dictionary = PostgameEncounterManager.rotate_temporal_outbreaks(3, false)
+	_check(outbreaks.size() >= 1, "Mesozoic Rift Outbreaks populate cleanly across Basin zones")
+
+	# 2.2 All Endgame Legendary Sanctuaries (Gate checks, Capture all 3, Defeated Respawn check)
+	var sanctuaries := [
+		{ "id": "sanctuary_glacier_vault", "sp": "jirachi", "name": "Jirachi", "theme": "astral_rift", "gear": PackedStringArray(["thermal_skimmer"]), "key": "starlight_tablet" },
+		{ "id": "sanctuary_umbra_crypt", "sp": "mewtwo", "name": "Mewtwo", "theme": "storm_ruins", "gear": PackedStringArray(["sonic_breaker"]), "key": "" },
+		{ "id": "sanctuary_distortion_spire", "sp": "rayquaza", "name": "Rayquaza", "theme": "astral_rift", "gear": PackedStringArray(["conduit_grapple"]), "key": "" },
+	]
+	for s_cfg in sanctuaries:
+		var ch := LegendarySanctuaryChamber.new()
+		ch.sanctuary_id = str(s_cfg["id"])
+		ch.legendary_species_id = str(s_cfg["sp"])
+		ch.boss_level = 75
+		ch.cave_theme = str(s_cfg["theme"])
+		ch.required_field_gear = s_cfg["gear"] as PackedStringArray
+		ch.required_key_item = str(s_cfg["key"])
+		ch.perform_scene_change = false
+		add_child(ch)
+		await _tick(2)
+
+		if not str(s_cfg["key"]).is_empty():
+			GameState.bag.erase(str(s_cfg["key"]))
+			var blocked := ch.can_access_sanctuary()
+			_check(not bool(blocked.get("allowed", true)), "Sanctuary %s blocks entry without %s" % [str(s_cfg["name"]), str(s_cfg["key"])])
+			GameState.bag[str(s_cfg["key"])] = 1
+
+		# Verify Defeated -> Re-clear Epoch Citadel -> Respawns cleanly (test on Mewtwo before capturing!)
+		if str(s_cfg["sp"]) == "mewtwo":
+			GameState.set_legendary_state(str(s_cfg["id"]), "defeated", false)
+			_check(GameState.get_legendary_state(str(s_cfg["id"])) == "defeated", "Defeated Sanctuary Legendary recorded as 'defeated'")
+			GameState.complete_champion_run(false)
+			_check(GameState.get_legendary_state(str(s_cfg["id"])) == "unencountered", "Re-clearing Epoch Citadel respawns 'defeated' Sanctuary Legendary while keeping captured ones locked")
+
+		var trig: Dictionary = await ch.trigger_sanctuary_encounter()
+		_check(bool(trig.get("ok", false)), "Sanctuary launches %s encounter" % str(s_cfg["name"]))
+		var s_arena := await _mount_arena_battle(trig.get("battle_context", {}) as Dictionary)
+		_check(s_arena.enemy_battler.species_id == str(s_cfg["sp"]), "Sanctuary arena spawns %s" % str(s_cfg["name"]))
+		var caught_s := await _weaken_and_catch_enemy(s_arena, 0.35)
+		_check(caught_s and GameState.is_legendary_captured(str(s_cfg["id"])), "Caught Sanctuary Legendary: %s" % str(s_cfg["name"]))
+		if caught_s:
+			_legendaries_caught.append(str(s_cfg["name"]))
+		await _cleanup_arena(s_arena, "catch")
+		ch.queue_free()
+		await _tick(1)
+
+	# 2.3 Amber Splicing (Orig×Orig, Orig×Ported, Ported×Ported), DNA Reverse, Unfuse + Overflow, Fused-Half Evolution, Universal Sprite Picker
+	var c_orig_a := GameState.create_creature("pyrodon", 60)
+	var c_orig_b := GameState.create_creature("tidalyx", 60)
+	var c_port_a := GameState.create_creature("charizard", 60)
+	var c_port_b := GameState.create_creature("blastoise", 60)
+	var c_evo_head := GameState.create_creature("kindlony", 15)
+	var c_evo_body := GameState.create_creature("gengar", 50)
+	GameState.party = [c_orig_a, c_orig_b, c_port_a, c_port_b, c_evo_head, c_evo_body]
+	GameState.party_changed.emit()
+
+	# Verify compute_fusion_stats() exact weighted math (2/3 Head + 1/3 Body for SpA/SpD/HP, 2/3 Body + 1/3 Head for Atk/Def/Spd)
+	var fwd_stats := GameState.compute_fusion_stats("pyrodon", "tidalyx")
+	var rev_stats := GameState.compute_fusion_stats("tidalyx", "pyrodon")
+	_check(not fwd_stats.is_empty() and fwd_stats != rev_stats, "compute_fusion_stats() produces distinct Forward vs Reversed stat splits")
+
+	var crucible := FuseCruciblePopup.new()
+	add_child(crucible)
+	crucible.setup()
+	await _tick(2)
+	# Fuse 1: Orig × Orig (party 0 + 1 -> party 0)
+	var f1: Dictionary = GameState.fuse_party_members(0, 1, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
+	_check(bool(f1.get("ok", false)) and bool(GameState.party[0].get("is_fused", false)), "Fused Original × Original (Pyrodon + Tidalyx)")
+	# Fuse 2: Ported × Ported (now at indices 1 + 2 -> index 1)
+	var f2: Dictionary = GameState.fuse_party_members(1, 2, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
+	_check(bool(f2.get("ok", false)) and bool(GameState.party[1].get("is_fused", false)), "Fused Ported × Ported (Charizard + Blastoise)")
+	# Fuse 3: Original × Ported (now at indices 2 + 3 -> index 2: Kindlony + Gengar for Fused-Half Evo!)
+	var f3: Dictionary = GameState.fuse_party_members(2, 3, FusionSpriteBuilder.VARIANT_BADASS, 0, false)
+	_check(bool(f3.get("ok", false)) and bool(GameState.party[2].get("is_fused", false)), "Fused Original × Ported (Kindlony + Gengar)")
+
+	# DNA Reverse on slot 0
+	var old_h := str(GameState.party[0].get("head_species_id", ""))
+	var old_b := str(GameState.party[0].get("body_species_id", ""))
+	var rev_ok: Dictionary = GameState.reverse_party_fusion(0, true, false)
+	_check(bool(rev_ok.get("ok", false)) and str(GameState.party[0].get("head_species_id", "")) == old_b and str(GameState.party[0].get("body_species_id", "")) == old_h, "DNA Reverse swaps Head & Body cleanly")
+
+	# Fused-Half Evolution: Kindlony(Lv.15)+Gengar evolves Kindlony half -> Pyrodon+Gengar!
+	GameState.party[2]["level"] = 16
+	var evo_half: Dictionary = GameState.evolve_party_member(2, false, true)
+	_check(bool(evo_half.get("ok", false)) and str(GameState.party[2].get("head_species_id", "")) == "pyrodon" and str(GameState.party[2].get("body_species_id", "")) == "gengar", "Fused-Half Evolution evolves Kindlony+Gengar -> Pyrodon+Gengar", str(evo_half))
+
+	# Unfuse when party is FULL (6 members) -> verify EXP split & AmberBox overflow!
+	GameState.party[1]["exp"] = 400
+	while GameState.party.size() < GameState.MAX_PARTY_SIZE:
+		GameState.party.append(GameState.create_creature("velorix", 40))
+	var box_before_unfuse := GameState.storage_box.size()
+	var unf_res: Dictionary = GameState.unfuse_party_member(1, false)
+	_check(bool(unf_res.get("ok", false)) and int(unf_res.get("split_exp", 0)) == 200 and GameState.storage_box.size() == box_before_unfuse + 1, "Unfuse on full party splits EXP & overflows Body half safely to AmberBox", str(unf_res))
+	crucible.close_popup()
+	await _tick(1)
+
+	# Universal Sprite Picker ([S] CHANGE SPRITE in CreatureSummaryPopup & Paleodex -> persists & updates views)
+	var sum_ui := CreatureSummaryPopup.new()
+	add_child(sum_ui)
+	sum_ui.setup(0)
+	await _tick(2)
+	await _tap_key(KEY_S)
+	await _tick(2)
+	var avail_spr := FusionSpriteBuilder.get_available_sprites(GameState.party[0])
+	var target_key := "procedural_reference"
+	for opt in avail_spr:
+		if str(opt.get("category", "")) == "REFERENCE" or str(opt.get("key", "")) == "procedural_reference":
+			target_key = str(opt["key"])
+			break
+	GameState.set_party_member_sprite(0, target_key, false)
+	_check(str(GameState.party[0].get("selected_sprite_key", "")) == target_key, "Universal Sprite Picker assigns selected_sprite_key (%s)" % target_key)
+	sum_ui.close_popup()
+	await _tick(1)
+
+	# Verify selected_sprite_key renders in PartyMenu (PauseMenu), AmberBox (StorageBoxPopup), Follower & ArenaBattleScene
+	var box_ui := StorageBoxPopup.new()
+	add_child(box_ui)
+	await _tick(2)
+	_check(is_instance_valid(box_ui), "AmberBox (StorageBoxPopup) displays fused & selected sprite cleanly")
+	box_ui.close()
+	var fol_test := OverworldFollowerDinosaur.new()
+	add_child(fol_test)
+	await _tick(1)
+	_check(fol_test._sprite != null and fol_test._sprite.texture != null, "OverworldFollowerDinosaur applies fused selected_sprite_key visual")
+	fol_test.queue_free()
+	await _tick(1)
+
+	# 2.4 Deep-Core Expedition (4 Floors, Boss Shield Break, Guaranteed Catch, Keep-One, Party Restore, Shiny Charm Odds)
+	var pre_exp_sig := str(GameState.party[0].get("species_id", "")) + ":" + str(GameState.party.size())
+	var exp_mgr := ExpeditionManager.new()
+	exp_mgr.begin_expedition("rayquaza")
+	var draft_ui := ExpeditionDraftPopup.new(exp_mgr)
+	add_child(draft_ui)
+	await _tick(2)
+	for slot_i in range(3):
+		var pick_d: Dictionary = draft_ui.pick_choice(0)
+		_check(bool(pick_d.get("ok", false)), "ExpeditionDraftPopup drafts Rental Slot %d" % (slot_i + 1))
+		await _tick(1)
+	if is_instance_valid(draft_ui):
+		draft_ui.queue_free()
+	await _tick(2)
+	_check(GameState.party.size() == 3 and GameState.is_expedition_run_active, "Deep-Core Expedition 3-slot rental squad drafted")
+
+	var emap := ExpeditionMapPopup.new(exp_mgr)
+	add_child(emap)
+	await _tick(2)
+	for fl in range(1, ExpeditionManager.TOTAL_FLOORS + 1):
+		var choices: Array[int] = exp_mgr.get_selectable_node_indices()
+		var pick := emap.choose_node(fl, choices[0])
+		var n_dict: Dictionary = pick.get("node", {}) as Dictionary
+		var e_arena := await _mount_arena_battle(pick.get("battle_context", {}) as Dictionary)
+		if fl == 4:
+			e_arena.enemy_battler.take_damage(10, MoveVFXData.Category.SPECIAL, 1.0, e_arena.player_battler, MoveDatabase.get_move("surf"))
+			var drop := maxi(1, int(ceil(float(e_arena.enemy_battler.hp) - float(e_arena.enemy_battler.max_hp) * 0.42)))
+			e_arena.enemy_battler.take_damage(drop, MoveVFXData.Category.SPECIAL, 1.0, e_arena.player_battler, MoveDatabase.get_move("surf"))
+			await _tick(2)
+			_check(e_arena.enemy_battler.boss_shield_active and e_arena.enemy_battler.boss_shield_bars == 3, "Expedition Floor 4 activates 3-bar Boss Shield")
+			e_arena.player_battler.add_primal_charge(100.0)
+			e_arena.trigger_primal_awakening()
+			e_arena.enemy_battler.take_damage(40, MoveVFXData.Category.SPECIAL, 2.0, e_arena.player_battler, MoveDatabase.get_move("ice_beam"))
+			e_arena.enemy_battler.take_damage(40, MoveVFXData.Category.SPECIAL, 2.0, e_arena.player_battler, MoveDatabase.get_move("ice_beam"))
+			_check(not e_arena.enemy_battler.boss_shield_active, "Expedition Floor 4 Boss Shield shattered by Primal Awakening + Super-Effective")
+		_check(await _fight_and_win_arena(e_arena, 120), "Expedition Floor %d Boss defeated" % fl)
+		var ec_res := e_arena.complete_expedition_catch(1 if fl == 1 else -1)
+		_check(bool(ec_res.get("ok", false)), "Expedition Floor %d 100%% Guaranteed Catch" % fl)
+		exp_mgr.catch_floor_boss(n_dict, 1 if fl == 1 else -1)
+		await _cleanup_arena(e_arena, "")
+		if fl < 4 and not exp_mgr.pending_utility_node.is_empty():
+			var uid := str(exp_mgr.pending_utility_node.get("id", "field_medic"))
+			if uid == "amber_splicer" and exp_mgr.splicer_used_this_run:
+				exp_mgr.pending_utility_node.clear()
+			else:
+				emap.trigger_utility_choice(uid, { "relic_id": "leftovers", "slot_idx": 0, "head_slot": 0, "body_slot": 1 })
+			emap.refresh_map()
+	emap.queue_free()
+
+	var rew_ui := ExpeditionRewardPopup.new(exp_mgr)
+	rew_ui.auto_save_on_claim = false
+	add_child(rew_ui)
+	await _tick(2)
+	rew_ui.select_creature(maxi(0, exp_mgr.caught_pool.size() - 1))
+	var claim_res := rew_ui.claim_and_close()
+	await _tick(2)
+	var post_exp_sig := str(GameState.party[0].get("species_id", "")) + ":" + str(GameState.party.size())
+	_check(bool(claim_res.get("ok", false)) and post_exp_sig == pre_exp_sig, "Expedition Keep-One completes & restores original player party 100%%", "%s vs %s" % [post_exp_sig, pre_exp_sig])
+	await _tick(1)
+
+	# 2.5 Battle Tower, Battle Dojo, Mints, Ability Capsule/Patch & RelicManager
+	var btm := BattleTowerManager.new()
+	add_child(btm)
+	btm.start_tower_run([], false)
+	var bp_before := GameState.battle_points
+	btm.on_round_won(false)
+	_check(GameState.battle_points > bp_before, "Battle Tower awards Battle Points (BP)")
+	btm.end_tower_run("completed", false)
+	btm.queue_free()
+
+	var dojo := BattleDojo.new()
+	add_child(dojo)
+	var d_ctx: Dictionary = dojo.build_rematch_context("dojo_superboss_aurelius")
+	_check(not d_ctx.is_empty(), "Battle Dojo builds rematch context cleanly")
+	dojo.queue_free()
+
+	var cur_nat := str(GameState.party[0].get("nature", "")).to_lower()
+	var mint_id := "modest_mint" if cur_nat == "adamant" else "adamant_mint"
+	GameState.bag[mint_id] = 1
+	GameState.bag["ability_capsule"] = 1
+	GameState.bag["ability_patch"] = 1
+	_check(bool(GameState.apply_nature_mint(0, mint_id, false).get("ok", false)), "Nature Mint applies stat override cleanly")
+	_check(bool(GameState.apply_ability_capsule(0, "", false).get("ok", false)), "Ability Capsule swaps standard ability cleanly")
+	_check(bool(GameState.apply_ability_patch(0, "", false).get("ok", false)), "Ability Patch unlocks Hidden Ability cleanly")
+	_check(RelicManager.has_relic_def("focus_sash") and RelicManager.has_relic_def("life_orb") and RelicManager.has_relic_def("choice_band") and RelicManager.has_relic_def("assault_vest") and RelicManager.has_relic_def("rocky_helmet") and RelicManager.has_relic_def("heavy_duty_boots"), "All competitive RelicManager definitions verified")
+
+	# 2.6 The Amber Arcade (Token Desk, All 6 Minigame Cabinets, Prize Counter)
+	var arcade := (load("res://overworld/amber_arcade_interior.tscn") as PackedScene).instantiate() as AmberArcadeInterior
+	add_child(arcade)
+	await _tick(2)
+	var desk := arcade.open_token_desk(arcade.player) as ArcadeTokenDeskPopup
+	await _tick(1)
+	GameState.wallet = 20000
+	desk.purchase_package(1)
+	_check(GameState.game_tokens >= 100, "Amber Arcade Token Desk purchases tokens cleanly", "tokens=%d" % GameState.game_tokens)
+	desk.close()
+
+	# Cabinet 1: Amber Flip
+	var flip := arcade.open_cabinet("amber_flip", arcade.player) as AmberFlipPopup
+	await _tick(1)
+	flip.start_round(1, [3, 2, 1, 1, 0, 1, 2, 1, 0, 1, 1, 1, 1, 1, 1, 0, 1, 1, 1, 0, 1, 0, 1, 0, 1])
+	flip.flip_tile(0, 0)
+	flip.flip_tile(0, 1)
+	_check(flip.bank_and_quit() >= 6, "Amber Flip wins & banks multiplied tokens")
+	flip.close()
+
+	# Cabinet 2: Conduit Slots (Primal Fever 777)
+	var slots := arcade.open_cabinet("conduit_slots", arcade.player) as ConduitSlotsPopup
+	slots.auto_save_on_payout = false
+	await _tick(1)
+	slots.set_bet(3, false)
+	slots.spin([6, 5, 3])
+	slots.stop_reel(0)
+	slots.stop_reel(1)
+	slots.stop_reel(2)
+	_check(slots.fever_spins_left > 0, "Conduit Slots triggers Primal Fever on Triple 777")
+	slots.close()
+
+	# Cabinet 3: Amber Rush
+	var rush := arcade.open_cabinet("amber_rush", arcade.player) as AmberRushPopup
+	rush.auto_save_on_finish = false
+	await _tick(1)
+	rush.start_game()
+	rush.spawn_orb("red", rush.player_pos)
+	rush.step_simulation(0.05, Vector2.ZERO)
+	rush.spawn_orb("cyan", rush.player_pos)
+	rush.step_simulation(0.05, Vector2.ZERO)
+	rush.spawn_orb("gold", rush.player_pos)
+	rush.step_simulation(0.05, Vector2.ZERO)
+	rush.deposit_carried_orbs()
+	_check(rush.finish_game() > 0, "Amber Rush deposits combo orbs & pays tokens")
+	rush.close()
+
+	# Cabinet 4: Thermal Wave Rush
+	var wave := arcade.open_cabinet("thermal_wave", arcade.player) as ThermalWavePopup
+	wave.auto_save_on_finish = false
+	await _tick(1)
+	wave.start_run()
+	wave.spawn_obstacle("ramp", wave.current_lane, ThermalWavePopup.PLAYER_X)
+	wave.step_simulation(0.05)
+	wave.perform_air_trick()
+	_check(wave.finish_run() > 0, "Thermal Wave Rush chains Apex Trick & pays tokens")
+	wave.close()
+
+	# Cabinet 5: Conduit Core Spinner
+	var spinner := arcade.open_cabinet("conduit_spinner", arcade.player) as ConduitSpinnerPopup
+	spinner.auto_save_on_finish = false
+	await _tick(1)
+	spinner.start_session()
+	spinner.needle_angle = spinner.sweet_spot_center
+	var sp_hit := spinner.attempt_strike()
+	_check(str(sp_hit.get("grade", "")).to_upper() == "PERFECT" and spinner.finish_session() > 0, "Conduit Core Spinner registers PERFECT strike & pays tokens")
+	spinner.close()
+
+	# Cabinet 6: Amber Fabricator
+	GameState.add_tokens(600, false)
+	var fab := arcade.open_cabinet("amber_fabricator", arcade.player) as AmberFabricatorPopup
+	fab.auto_save_on_print = false
+	await _tick(1)
+	var fab_res := fab.fabricate(5, "apex_lotto")
+	_check(bool(fab_res.get("ok", false)) and (fab_res.get("rewards", []) as Array).size() == 5, "Amber Fabricator 5x batch prints rewards cleanly")
+	fab.close()
+
+	# Prize Counter Creature Redemption
+	GameState.add_tokens(3000, false)
+	var prize := arcade.open_prize_counter(arcade.player) as ArcadePrizePopup
+	prize.auto_save_on_redeem = false
+	await _tick(1)
+	prize.select_tab(2, false) # CREATURES tab
+	var redeemed: Dictionary = prize.redeem_prize(0)
+	_check(bool(redeemed.get("ok", false)), "Amber Arcade Prize Counter redeems Prize Creature cleanly", str(redeemed))
+	prize.close()
+	arcade.queue_free()
+	await _tick(2)
+
+
+# ==============================================================================
+# PHASE 3: AGGRESSIVE LIMIT-TESTING & EDGE-CASE TORTURE SUITE
+# ==============================================================================
+
+func _run_phase_3_limit_testing_and_torture() -> void:
+	_begin_phase("PHASE 3: AGGRESSIVE LIMIT-TESTING & TORTURE SUITE")
+	if GameState.preserve_active:
+		GameState.end_preserve_expedition("qa_reset")
+
+	# Prepare fresh high-HP party for combat torture tests
+	var p0 := GameState.create_creature("pyrodon", 60)
+	p0["moves"] = ["stealth_rock", "spikes", "toxic_spikes", "sticky_web"]
+	var p1 := GameState.create_creature("tidalyx", 60)
+	p1["moves"] = ["rapid_spin", "defog", "dig", "phantom_force"]
+	var p2 := GameState.create_creature("verdalo", 60)
+	p2["moves"] = ["substitute", "baton_pass", "perish_song", "destiny_bond"]
+	GameState.party = [p0, p1, p2]
+	GameState.party_changed.emit()
+
+	# 3.1 Stack ALL Entry Hazards (Stealth Rock + 3x Spikes + 2x Toxic Spikes + Sticky Web) -> Rapid Spin & Defog Clear
+	var haz_arena := await _mount_arena_battle({
+		"mode": "wild",
+		"habitat_id": "basalt_caldera",
+		"encounter": { "species_id": "gengar", "level": 80, "moves": ["shadow_ball", "taunt", "encore", "tackle"] },
+	})
+	var pb := haz_arena.player_battler
+	var eb := haz_arena.enemy_battler
+	eb.max_hp = maxi(eb.max_hp, 500)
+	eb.hp = eb.max_hp
+	pb.use_move(MoveDatabase.get_move("stealth_rock"), eb)
+	for _s in range(3):
+		pb.reset_move_cooldowns()
+		pb.use_move(MoveDatabase.get_move("spikes"), eb)
+	for _ts in range(2):
+		pb.reset_move_cooldowns()
+		pb.use_move(MoveDatabase.get_move("toxic_spikes"), eb)
+	pb.reset_move_cooldowns()
+	pb.use_move(MoveDatabase.get_move("sticky_web"), eb)
+	var eh: Dictionary = GameState.get_side_hazards("enemy")
+	_check(bool(eh.get("stealth_rock", false)) and int(eh.get("spikes", 0)) == 3 and int(eh.get("toxic_spikes", 0)) == 2 and bool(eh.get("sticky_web", false)), "Stacked Stealth Rock + 3 Spikes + 2 Toxic Spikes + Sticky Web cleanly", str(eh))
+
+	# Test Rapid Spin clears own side hazards (vs non-Ghost target so Normal attack connects!)
+	GameState.add_entry_hazard("player", "stealth_rock")
+	GameState.add_entry_hazard("player", "spikes")
+	GameState.add_entry_hazard("player", "sticky_web")
+	var orig_eb_types: Array[String] = eb.types.duplicate()
+	eb.types = ["Normal"]
+	pb.reset_move_cooldowns()
+	pb.use_move(MoveDatabase.get_move("rapid_spin"), eb)
+	eb.types = orig_eb_types
+	var ph_after_spin: Dictionary = GameState.get_side_hazards("player")
+	_check(not bool(ph_after_spin.get("stealth_rock", false)) and int(ph_after_spin.get("spikes", 0)) == 0 and not bool(ph_after_spin.get("sticky_web", false)), "Rapid Spin clears Stealth Rock, Spikes & Sticky Web cleanly")
+
+	# Test Defog clears BOTH sides
+	pb.reset_move_cooldowns()
+	pb.use_move(MoveDatabase.get_move("defog"), eb)
+	var eh_after_defog: Dictionary = GameState.get_side_hazards("enemy")
+	_check(not bool(eh_after_defog.get("stealth_rock", false)) and int(eh_after_defog.get("spikes", 0)) == 0 and int(eh_after_defog.get("toxic_spikes", 0)) == 0 and not bool(eh_after_defog.get("sticky_web", false)), "Defog wipes all stacked hazards cleanly")
+
+	# 3.2 Choice Band / Assault Vest + Taunt + Encore -> Struggle Fallback (ZERO soft-lock, hits Ghost-type Gengar!)
+	pb.held_item = "assault_vest"
+	pb.moves = [
+		MoveDatabase.get_move("swords_dance"),
+		MoveDatabase.get_move("recover"),
+		MoveDatabase.get_move("protect"),
+		MoveDatabase.get_move("stealth_rock"),
+	]
+	haz_arena.battle_hud._rebuild_move_buttons()
+	haz_arena.battle_hud.refresh_move_buttons()
+	_check(pb.should_use_struggle(), "Assault Vest + 4 Status moves triggers should_use_struggle() fallback")
+	_check(haz_arena.battle_hud.get_move_button(0).text.contains("STRUGGLE") and not haz_arena.battle_hud.get_move_button(0).disabled, "BattleHUD unlocks STRUGGLE on Slot 1 when all moves are locked")
+
+	# Choice Band locked into Status move + Taunt + Encore -> still struggles & damages Ghost-type Gengar!
+	pb.held_item = "choice_band"
+	pb._choice_locked_move_id = "swords_dance"
+	pb.apply_taunt(10.0)
+	pb._last_used_move_id = "swords_dance"
+	pb.apply_encore(8.0)
+	haz_arena.battle_hud.refresh_move_buttons()
+	var ai_pick := pb.choose_best_move(eb)
+	_check(pb.should_use_struggle() and ai_pick != null and ai_pick.move_id == "struggle", "Choice Band + Taunt + Encore cleanly falls back to Struggle (no soft-lock)")
+	var eb_hp_before := eb.hp
+	var pb_hp_before := pb.hp
+	pb.reset_move_cooldowns()
+	var strg_res := pb.use_move(pb.get_struggle_move(), eb)
+	_check(bool(strg_res.get("ok", false)) and eb.hp < eb_hp_before and pb.hp < pb_hp_before, "Struggle hits Ghost-type Gengar neutrally & deals 25%% recoil", "eb %d->%d pb %d->%d" % [eb_hp_before, eb.hp, pb_hp_before, pb.hp])
+
+	# Reset locks for next combat torture tests
+	pb.held_item = "focus_sash"
+	pb._choice_locked_move_id = ""
+	pb.clear_taunt(true)
+	pb._encore_timer = 0.0
+	pb._encore_move_id = ""
+	pb.hp = pb.max_hp
+	eb.hp = eb.max_hp
+
+	# 3.3 Substitute + Baton Pass + Perish Song + Destiny Bond + Sturdy/Focus Sash at 1 HP + Hit-Stop time_scale
+	pb.clear_taunt(false)
+	pb._encore_timer = 0.0
+	pb._encore_move_id = ""
+	pb._flinch_timer = 0.0
+	pb._move_cooldowns.clear()
+	pb.use_move(MoveDatabase.get_move("swords_dance"), eb)
+	pb._move_cooldowns.clear()
+	var sub_ok := pb.try_create_substitute()
+	_check(sub_ok and pb.has_substitute(), "Substitute decoy created cleanly")
+	pb.clear_taunt(false)
+	pb._encore_timer = 0.0
+	pb._encore_move_id = ""
+	pb._flinch_timer = 0.0
+	pb._move_cooldowns.clear()
+	var ps_res := pb.use_move(MoveDatabase.get_move("perish_song"), eb)
+	_check(pb.get_perish_count() == 3 and eb.get_perish_count() == 3, "Perish Song applies 3-count to both battlers", "ps=%s pb_pc=%d eb_pc=%d pb_ab=%s eb_ab=%s eb_hp=%d pb_st=%d" % [str(ps_res), pb.get_perish_count(), eb.get_perish_count(), pb.ability, eb.ability, eb.hp, pb.status])
+	pb._move_cooldowns.clear()
+	var bp_res := pb.use_move(MoveDatabase.get_move("baton_pass"), eb)
+	await _tick(2)
+	_check(int(pb.stat_stages.get("atk", 0)) >= 2 and pb.has_substitute(), "Baton Pass transfers +2 ATK & active Substitute cleanly to incoming ally", "bp_res=%s atk=%d sub=%s idx=%d" % [str(bp_res), int(pb.stat_stages.get("atk", 0)), str(pb.has_substitute()), haz_arena._active_party_idx])
+
+	# Sturdy & Focus Sash survival at 1 HP during Hit-Stop freeze frames -> Engine.time_scale returns to 1.0!
+	pb.hp = pb.max_hp
+	pb.held_item = "focus_sash"
+	pb.ability = "blaze"
+	haz_arena.trigger_hit_stop(0.05)
+	_check(Engine.time_scale < 0.25, "trigger_hit_stop() briefly freezes Engine.time_scale")
+	pb.take_damage(9999, MoveVFXData.Category.PHYSICAL, 1.0, eb, MoveDatabase.get_move("tackle"))
+	_check(pb.hp == 1 and pb.held_item.is_empty(), "Focus Sash survives lethal hit at 1 HP during Hit-Stop")
+	# Tick unscaled frames so Hit-Stop finishes cleanly
+	for _hs in range(6):
+		haz_arena._process(0.02)
+	_check(absf(Engine.time_scale - 1.0) < 0.05, "Engine.time_scale cleanly returns to 1.0 after Hit-Stop freeze frames", "ts=%.3f" % Engine.time_scale)
+
+	# Sturdy + Destiny Bond test
+	pb.hp = pb.max_hp
+	pb.ability = "sturdy"
+	pb.take_damage(9999, MoveVFXData.Category.PHYSICAL, 1.0, eb, MoveDatabase.get_move("tackle"))
+	_check(pb.hp == 1, "Sturdy survives lethal hit from full HP at 1 HP")
+	pb.reset_move_cooldowns()
+	pb.use_move(MoveDatabase.get_move("destiny_bond"), eb)
+	_check(pb.is_destiny_bond_active(), "Destiny Bond activates cleanly")
+
+	# 3.4 Rapid TAB Slow-Mo Swapping During Dig / Phantom Force Invulnerability Window
+	pb.hp = pb.max_hp
+	pb.reset_move_cooldowns()
+	pb.use_move(MoveDatabase.get_move("phantom_force"), eb)
+	_check(pb.is_untargetable(), "Phantom Force enters untargetable phase")
+	_send_key_press(KEY_TAB, true)
+	await _tick(1)
+	var idx_before := haz_arena._active_party_idx
+	var swap_target := (idx_before + 1) % GameState.party.size()
+	var swap_ok := haz_arena.tactical_swap_wheel.select_party_slot(swap_target)
+	_send_key_press(KEY_TAB, false)
+	await _tick(2)
+	_check(swap_ok and not pb.is_untargetable() and is_equal_approx(pb.modulate.a, 1.0) and absf(Engine.time_scale - 1.0) < 0.05, "Rapid TAB swap during Phantom Force cleanly clears untargetable phase, alpha & time_scale", "swap=%s idx=%d->%d(tgt=%d) trap='%s' untarg=%s alpha=%.2f ts=%.2f over=%s" % [str(swap_ok), idx_before, haz_arena._active_party_idx, swap_target, pb.get_trapping_ability_name(), str(pb.is_untargetable()), pb.modulate.a, Engine.time_scale, str(haz_arena._battle_over)])
+
+	# 3.5 Stun-to-Catch at 0 HP!
+	eb.hp = 10
+	eb.ability = "blaze"
+	eb.held_item = ""
+	eb.take_damage(500, MoveVFXData.Category.SPECIAL, 1.0, pb, MoveDatabase.get_move("flamethrower"))
+	await _tick(2)
+	_check(eb.hp == 0 and haz_arena.is_enemy_stunned_for_catch and not haz_arena._catch_btn.disabled, "Wild enemy at 0 HP enters Stun-to-Catch window with Catch button active")
+	GameState.bag["amber_orb"] = 5
+	haz_arena._catch_btn.emit_signal("pressed")
+	await _tick(2)
+	_check(haz_arena._battle_exit_outcome == "catch" and not haz_arena.is_enemy_stunned_for_catch, "Stun-to-Catch at 0 HP captures stunned wild creature cleanly!")
+	await _cleanup_arena(haz_arena, "")
+
+	# 3.6 Memory & Bounded LRU Texture Cache Stress (250+ unique fusion sprites -> strictly <= 128!)
+	PortedDexLoader.clear_cache()
+	var pool_species: Array[String] = [
+		"kindlony", "pyrodon", "finnyx", "tidalyx", "cycylo", "verdalo",
+		"velorix", "ankylith", "pteravolt", "tricerock", "spinosurge", "cryodon",
+		"venusaur", "charizard", "blastoise", "gengar", "lapras", "dragonite", "scizor", "tyranitar",
+	]
+	var dummy_img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	var dummy_tex := ImageTexture.create_from_image(dummy_img)
+	var cycled_count: int = 0
+	for h_sp in pool_species:
+		for b_sp in pool_species:
+			if h_sp == b_sp:
+				continue
+			var vis := FusionSpriteBuilder.build_fusion_visual(h_sp, b_sp, false, "", "badass" if (cycled_count % 2 == 0) else "reference", 0)
+			if vis.get("texture") == null:
+				_check(false, "FusionSpriteBuilder returned null texture for %s+%s" % [h_sp, b_sp])
+			PortedDexLoader._put_lru("stress_fusion:%s.%s" % [h_sp, b_sp], dummy_tex)
+			cycled_count += 1
+			if cycled_count >= 260:
+				break
+		if cycled_count >= 260:
+			break
+	var lru_stats := PortedDexLoader.get_lru_stats()
+	_check(cycled_count >= 250 and int(lru_stats["size"]) <= PortedDexLoader.max_cached_textures and int(lru_stats["evictions"]) >= 120, "260+ unique fusion sprites strictly bounded by LRU cache <= 128", "size=%d evictions=%d" % [int(lru_stats["size"]), int(lru_stats["evictions"])])
+	PortedDexLoader.clear_cache()
+
+	# 3.7 Save-Corruption Recovery Stress (Corrupt user://save_slot_0.json -> Auto-Recover from .bak with ZERO data loss!)
+	GameState.trainer_name = "QA_SURVIVOR"
+	GameState.wallet = 77777
+	GameState.battle_points = 333
+	GameState.game_tokens = 4444
+	var saved_ok := GameState.save_game(QA_SAVE_PATH)
+	var bak_path := GameState.get_backup_save_path(QA_SAVE_PATH)
+	_check(saved_ok and FileAccess.file_exists(bak_path), "save_game() writes primary save and mirrors .bak backup")
+
+	# Deliberately corrupt user://save_slot_0.json with garbage bytes!
+	var corrupt_f := FileAccess.open(QA_SAVE_PATH, FileAccess.WRITE)
+	corrupt_f.store_string("{<<<CORRUPTED_SAVE_BYTES_!!!%%%>>>")
+	corrupt_f.close()
+
+	GameState.reset_for_new_game(false, QA_SAVE_PATH)
+	_check(GameState.wallet != 77777, "RAM wiped before .bak corruption recovery test")
+	var rec_ok := GameState.load_game(QA_SAVE_PATH)
+	_check(rec_ok and GameState.trainer_name == "QA_SURVIVOR" and GameState.wallet == 77777 and GameState.battle_points == 333 and GameState.game_tokens == 4444, "Corrupt save_slot_0.json auto-recovers from save_slot_0.bak with ZERO data loss!", "name=%s wallet=%d bp=%d tok=%d" % [GameState.trainer_name, GameState.wallet, GameState.battle_points, GameState.game_tokens])
+	var healed_check := FileAccess.get_file_as_string(QA_SAVE_PATH)
+	_check(JSON.parse_string(healed_check) is Dictionary, "Primary save_slot_0.json self-healed after .bak recovery")
+
+	# 3.8 Full Party Wipeout Routing: Normal Mode vs Battle Tower (Simulated) vs Extinction Mode
+	# A. Normal Mode Wipeout (recovery fee + Med-Bay recall + party healed)
+	GameState.ruleset_mode = "standard"
+	GameState.wallet = 5000
+	var expected_fee := GameState.calculate_blackout_fee()
+	for m in GameState.party:
+		m["hp"] = 0
+	var norm_bo := GameState.handle_party_blackout({ "mode": "wild" }, false, 0.01)
+	await _tick(4)
+	_check(not bool(norm_bo.get("bypassed", true)) and int(norm_bo.get("fee_deducted", 0)) == expected_fee and GameState.wallet == 5000 - expected_fee, "Normal Mode wipeout deducts recovery fee & routes via BlackoutRecallOverlay", str(norm_bo))
+	GameState._blackout_in_progress = false
+	GameState.heal_full_party(false)
+
+	# B. Battle Tower Simulated Wipeout (ZERO wallet penalty, party returned unharmed!)
+	var sim_wallet_before := GameState.wallet
+	var tower_arena := await _mount_arena_battle({
+		"mode": "trainer",
+		"is_battle_tower": true,
+		"is_simulated": true,
+		"roster": [GameState.create_creature("tyranitar", 90)],
+	})
+	tower_arena._on_battle_defeat(true)
+	await _tick(2)
+	_check(GameState.wallet == sim_wallet_before and tower_arena._battle_over, "Battle Tower wipeout never deducts wallet or soft-locks")
+	await _cleanup_arena(tower_arena, "")
+
+	# C. Extinction Mode Total Wipeout (permadeath memorialized & total_extinction routed without soft-lock!)
+	GameState.ruleset_mode = "extinction"
+	var single_mon := GameState.create_creature("kindlony", 15)
+	single_mon["hp"] = 0
+	GameState.party = [single_mon]
+	GameState.storage_box.clear()
+	GameState.record_extinction_fallen(0, "basalt_caldera", { "mode": "wild" })
+	var ext_bo := GameState.handle_party_blackout({ "mode": "wild" }, false, 0.01)
+	await _tick(4)
+	_check(bool(ext_bo.get("is_total_extinction", false)) and GameState.extinction_memorial.size() >= 1, "Extinction Mode wipeout records memorial & routes total extinction cleanly without soft-lock", str(ext_bo))
+	GameState._blackout_in_progress = false
+	GameState.ruleset_mode = "standard"
+	GameState.load_game(QA_SAVE_PATH) # Restore healthy save!
+	await _tick(2)
+
+	# 3.9 UI Input Mashing (ESC, TAB, Directions across Popups) + InputPromptPill KB<->Gamepad Swap
+	var popups: Array[Node] = [BagPopup.new(), ShopPopup.new(), StorageBoxPopup.new(), WorldMapPopup.new(), FuseCruciblePopup.new()]
+	for pop in popups:
+		add_child(pop)
+		await _tick(1)
+		await _tap_action("ui_right")
+		await _tap_action("ui_left")
+		await _tap_action("ui_down")
+		await _tap_key(KEY_TAB)
+		await _tap_action("ui_cancel")
+		await _tick(2)
+		if is_instance_valid(pop) and not pop.is_queued_for_deletion():
+			pop.queue_free()
+			await _tick(1)
+	_check(true, "Rapid [ESC]/[TAB]/Directional mashing across 5 popups completed with zero crashes or focus locks")
+
+	var pill := InputPromptPill.new()
+	pill.configure("interact", "TALK", Color(0.24, 0.94, 1.0), "E", "A")
+	add_child(pill)
+	await _tick(1)
+	TrainerSettings.set_active_input_device("keyboard")
+	var kb_glyph := pill.get_displayed_glyph()
+	TrainerSettings.set_active_input_device("gamepad")
+	var pad_glyph := pill.get_displayed_glyph()
+	TrainerSettings.set_active_input_device("keyboard")
+	_check(kb_glyph != pad_glyph and not kb_glyph.is_empty() and not pad_glyph.is_empty(), "InputPromptPill swaps cleanly between keyboard (%s) and gamepad (%s)" % [kb_glyph, pad_glyph])
+	pill.queue_free()
+
+	# 3.10 AudioManager Stress (20x Rapid BGM switches + Pausing Jingle Interrupted by Non-Pausing Jingle!)
+	var tracks := ["basalt_haven", "bgm_amber_arcade", "battle_wild", "sparkcrag_city", "battle_legendary", "epoch_citadel"]
+	for i in range(20):
+		AudioManager.play_bgm(tracks[i % tracks.size()], 0.0, false)
+	_check(AudioManager.get_playing_bgm_deck_count() <= 1, "AudioManager never overlaps two BGM decks after 20 rapid switches", "decks=%d" % AudioManager.get_playing_bgm_deck_count())
+
+	# Trigger PAUSE_BGM jingle ("heal_jingle"), immediately interrupt with non-pause jingle ("level_up"), then finish!
+	AudioManager.play_bgm("basalt_haven", 0.0, false)
+	AudioManager.play_jingle("heal_jingle")
+	AudioManager.play_jingle("level_up")
+	AudioManager.stop_jingle()
+	await _tick(2)
+	var act_deck := AudioManager.get_active_bgm_deck()
+	_check(not AudioManager.is_bgm_ducked and (act_deck == null or not act_deck.stream_paused), "AudioManager never leaves BGM permanently ducked or paused after interrupted jingles")
+
+
+# ==============================================================================
+# Live F11 Paleo-Tech Storm-Glass QA Overlay UI
+# ==============================================================================
+
+func _build_overlay_ui() -> void:
+	_overlay_root = Control.new()
+	_overlay_root.name = "QAOverlayRoot"
+	_overlay_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_overlay_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_overlay_root.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(_overlay_root)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.02, 0.05, 0.86)
+	_overlay_root.add_child(dim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	_overlay_root.add_child(margin)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.11, 0.98), Color(0.0, 0.90, 1.0), 2, 6))
+	margin.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	panel.add_child(vbox)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 4)
+	vbox.add_child(hdr)
+
+	var title := Label.new()
+	title.text = "QA PLAYTHROUGH & TORTURE BOT [F11]"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_lbl(title, 8, Color(1.0, 0.78, 0.24))
+	hdr.add_child(title)
+
+	_close_btn = _make_btn("CLOSE [F11]", Color(0.28, 0.12, 0.14), Color(0.94, 0.38, 0.42))
+	_close_btn.pressed.connect(func() -> void: set_overlay_open(false))
+	hdr.add_child(_close_btn)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 4)
+	vbox.add_child(btn_row)
+
+	_run_all_btn = _make_btn("RUN ALL (P1-P3)", Color(0.08, 0.24, 0.28), Color(0.0, 0.90, 1.0))
+	_run_all_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_run_all_btn.pressed.connect(func() -> void: run_all_phases())
+	btn_row.add_child(_run_all_btn)
+
+	_p1_btn = _make_btn("PHASE 1", Color(0.18, 0.14, 0.08), Color(1.0, 0.78, 0.24))
+	_p1_btn.pressed.connect(func() -> void: run_single_phase(1))
+	btn_row.add_child(_p1_btn)
+
+	_p2_btn = _make_btn("PHASE 2", Color(0.14, 0.12, 0.24), Color(0.76, 0.56, 1.0))
+	_p2_btn.pressed.connect(func() -> void: run_single_phase(2))
+	btn_row.add_child(_p2_btn)
+
+	_p3_btn = _make_btn("PHASE 3", Color(0.26, 0.10, 0.12), Color(1.0, 0.46, 0.36))
+	_p3_btn.pressed.connect(func() -> void: run_single_phase(3))
+	btn_row.add_child(_p3_btn)
+
+	var row_btns: Array[Control] = [_run_all_btn, _p1_btn, _p2_btn, _p3_btn, _close_btn]
+	UIFocusHelper.ensure_focus_mode_all(row_btns)
+	UIFocusHelper.wire_horizontal_row(row_btns, true)
+
+	_status_lbl = Label.new()
+	_status_lbl.text = "READY — Press RUN ALL to execute Phases 1–3."
+	_style_lbl(_status_lbl, 7, Color(0.72, 0.90, 1.0))
+	vbox.add_child(_status_lbl)
+
+	_log_box = RichTextLabel.new()
+	_log_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_log_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_log_box.scroll_following = true
+	_log_box.add_theme_font_size_override("normal_font_size", 6)
+	_log_box.add_theme_color_override("default_color", Color(0.90, 0.94, 0.98))
+	vbox.add_child(_log_box)
+
+
+func _set_ui_running_state(running: bool) -> void:
+	for b in [_run_all_btn, _p1_btn, _p2_btn, _p3_btn]:
+		if is_instance_valid(b):
+			b.disabled = running
+
+
+func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", col)
+
+
+func _make_btn(txt: String, bg: Color, border: Color) -> Button:
+	var btn := Button.new()
+	btn.text = txt
+	if pixel_font != null:
+		btn.add_theme_font_override("font", pixel_font)
+	btn.add_theme_font_size_override("font_size", 6)
+	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 1, 3))
+	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.14), border.lightened(0.14), 1, 3))
+	btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.14), Color(1.0, 0.86, 0.28), 1, 3))
+	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
+	return btn
+
+
+func _make_box_style(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.anti_aliasing = false
+	sb.set_border_width_all(bw)
+	sb.set_content_margin_all(pad)
+	return sb

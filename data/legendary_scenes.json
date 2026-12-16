@@ -1,0 +1,167 @@
+{
+  "description": "Every new Mesozoic Legendary/Mythical AND imported classic Legendary has its own thematic cutscene animation, camera choreography, and unique composed DS-style theme song.",
+  "legendary_encounters": {
+    "quetzalquaza": {
+      "name": "Quetzalquaza (Ancient Primal Rayquaza)",
+      "sanctuary": "Sky-Spine Caldera Spire",
+      "scene_animation": "emerald_stratosphere_descent",
+      "visual_beats": [
+        "Cretaceous ash-clouds swirl violently across the spire summit",
+        "Golden wind ribbons spiral upward as emerald lightning arcs between fossil pillars",
+        "Quetzalquaza dives from the stratosphere with a 3-second feathered silhouette flare and echoing roar"
+      ],
+      "theme_song": {
+        "title": "Sovereign of the Primordial Jetstream",
+        "bpm": 168,
+        "key": "D Minor",
+        "style": "Heroic orchestral DS brass + soaring emerald flute + tribal war drums",
+        "motif_hz": [293.66, 349.23, 440.0, 587.33, 523.25, 440.0, 466.16, 440.0, 349.23, 392.0, 440.0, 587.33]
+      }
+    },
+    "aurevoir": {
+      "name": "Aurevoir (Primal Gardevoir — The First Oracle)",
+      "sanctuary": "Heart of Epoch Amber Sanctum",
+      "scene_animation": "amber_prism_awakening",
+      "visual_beats": [
+        "Floating hexagonal golden amber shards orbit a glowing emerald sanctuary altar",
+        "Time slows as psychic cyan rings expand outward across the temple floor",
+        "Aurevoir steps forth from the fractured Amber Heart with luminous petal-ribbons"
+      ],
+      "theme_song": {
+        "title": "Requiem of the Golden Seal",
+        "bpm": 134,
+        "key": "F# Minor",
+        "style": "Ethereal DS crystal harp + choir pad + emotional violin ostinato",
+        "motif_hz": [369.99, 440.0, 554.37, 659.25, 587.33, 554.37, 493.88, 440.0, 493.88, 554.37, 739.99, 659.25]
+      }
+    },
+    "calderex": {
+      "name": "Calderex",
+      "sanctuary": "Reversal Caldera Magma Core",
+      "scene_animation": "magma_fissure_eruption",
+      "visual_beats": [
+        "Obsidian floor plates split apart with blinding volcanic glow",
+        "Columns of magma erupt as screen-shake rumbles in 4/4 timpani rhythm",
+        "Calderex slams onto the basalt ring with molten jaw flare"
+      ],
+      "theme_song": {
+        "title": "Fury of the Permian Mantle",
+        "bpm": 156,
+        "key": "C Minor",
+        "style": "Heavy primal taiko percussion + distorted brass horn blasts",
+        "motif_hz": [261.63, 277.18, 311.13, 392.0, 369.99, 311.13, 261.63, 196.0]
+      }
+    },
+    "thalassor": {
+      "name": "Thalassor",
+      "sanctuary": "Abyssal Ammonite Ruins",
+      "scene_animation": "panthalassic_maelstrom_breach",
+      "visual_beats": [
+        "Bioluminescent reef pillars flicker as the sea floor vibrates",
+        "A spiraling cobalt whirlpool parts the sunken temple waters",
+        "Thalassor breaches across the arena trailing glowing sea-foam arcs"
+      ],
+      "theme_song": {
+        "title": "Leviathan of the First Ocean",
+        "bpm": 148,
+        "key": "G Minor",
+        "style": "Surging orchestral strings + deep whale-horn brass + sparkling water arps",
+        "motif_hz": [196.0, 233.08, 293.66, 392.0, 349.23, 311.13, 293.66, 233.08]
+      }
+    },
+    "chicxulith": {
+      "name": "Chicxulith",
+      "sanctuary": "Giant Impact Chasm",
+      "scene_animation": "extinction_comet_descent",
+      "visual_beats": [
+        "Sky darkens into violet-crimson Impact Winter twilight",
+        "A blazing meteoric streak slams into the central crater monolith",
+        "Gravity fractures as Chicxulith's crystalline meteor core unfolds"
+      ],
+      "theme_song": {
+        "title": "K-Pg Extinction Vector",
+        "bpm": 176,
+        "key": "B Minor",
+        "style": "Unsettling 7/8 time signature synth arpeggios + thunderous organ chords",
+        "motif_hz": [246.94, 261.63, 369.99, 349.23, 293.66, 261.63, 246.94, 493.88]
+      }
+    },
+    "gondwaroot": {
+      "name": "Gondwaroot",
+      "sanctuary": "Pledge Canopy Sacred Grove",
+      "scene_animation": "world_tree_bloom_rise",
+      "visual_beats": ["Ancient canopy roots part to reveal a living mountain rising in golden pollen light"],
+      "theme_song": {"title": "Hymn of the Walking Continent", "bpm": 116, "key": "Eb Major", "style": "Majestic French horn + wooden marimba + lush strings", "motif_hz": [311.13, 392.0, 466.16, 622.25, 587.33, 466.16, 392.0, 349.23]}
+    },
+    "voltaeryx": {
+      "name": "Voltaeryx",
+      "sanctuary": "Charged Amber Cavern Apex",
+      "scene_animation": "monsoon_arc_dive",
+      "visual_beats": ["Amber stalactites arc with blue plasma as Voltaeryx zips across 3 lightning after-images"],
+      "theme_song": {"title": "Supersonic Triassic Squall", "bpm": 164, "key": "A Minor", "style": "Fast electric guitar synth + rapid hi-hat storm", "motif_hz": [440.0, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440.0]}
+    },
+    "tarwraith": {
+      "name": "Tarwraith",
+      "sanctuary": "Sunken La Brea Pitch Pit",
+      "scene_animation": "pitch_mirror_emergence",
+      "visual_beats": ["Bubbling black tar mirrors the starlight as ghostly fossil wisps coalesce into Tarwraith"],
+      "theme_song": {"title": "Asphalt Phantasm", "bpm": 132, "key": "Eb Minor", "style": "Haunting music box + ghostly theremin + BW2 bassline", "motif_hz": [311.13, 369.99, 440.0, 466.16, 440.0, 369.99, 311.13, 277.18]}
+    },
+    "glaciomast": {
+      "name": "Glaciomast",
+      "sanctuary": "Moor of Permafrost Ice Vault",
+      "scene_animation": "permafrost_shatter_stomp",
+      "visual_beats": ["Three ancient ice mirrors refract aurora beams, cracking the glacier around Glaciomast"],
+      "theme_song": {"title": "Warden of the Frozen Stratum", "bpm": 126, "key": "F Minor", "style": "Crystalline glockenspiel + booming low brass", "motif_hz": [349.23, 415.30, 523.25, 622.25, 523.25, 466.16, 415.30, 349.23]}
+    },
+    "solatitan": {
+      "name": "Solatitan (Mythical)",
+      "sanctuary": "Solar Zenith Stele",
+      "scene_animation": "solar_amber_corona",
+      "visual_beats": ["Noon sunlight refracts into a golden scarab corona hovering above the stele"],
+      "theme_song": {"title": "Crown of Eternal Amber", "bpm": 142, "key": "A Major", "style": "Radiant trumpet fanfare + sparkling harp", "motif_hz": [440.0, 554.37, 659.25, 880.0, 739.99, 659.25, 554.37, 493.88]}
+    },
+    "aetheronyx": {
+      "name": "Aetheronyx (Mythical)",
+      "sanctuary": "Celestial Fossil Tower Belfry",
+      "scene_animation": "starlight_helix_slash",
+      "visual_beats": ["The Amber Resonance Bell tolls as twin DNA star-trails slice the night sky"],
+      "theme_song": {"title": "First Spliced Star", "bpm": 158, "key": "E Minor", "style": "Energetic cosmic chiptune lead + driving snare", "motif_hz": [329.63, 493.88, 587.33, 659.25, 739.99, 659.25, 493.88, 392.0]}
+    },
+    "nautilore": {
+      "name": "Nautilore (Mythical)",
+      "sanctuary": "Sunken Amber Isle Trench",
+      "scene_animation": "spiral_memory_projection",
+      "visual_beats": ["Holographic silhouettes of extinct eras spin outward from Nautilore's spiral chamber"],
+      "theme_song": {"title": "Archive of the Deep", "bpm": 120, "key": "Bb Major", "style": "Dreamy underwater celesta + warm cello", "motif_hz": [466.16, 523.25, 587.33, 698.46, 587.33, 523.25, 466.16, 349.23]}
+    },
+    "chronofossil": {
+      "name": "Chronofossil (Mythical)",
+      "sanctuary": "Zero Stratum Genesis Vault",
+      "scene_animation": "zero_stratum_time_reversal",
+      "visual_beats": ["All seven geological strata rewind upward in golden light around the uncut Amber Heart"],
+      "theme_song": {"title": "Genesis of the Zero Stratum", "bpm": 150, "key": "C Major / Minor", "style": "Grand finale DS symphony + ticking clockwork percussion", "motif_hz": [523.25, 659.25, 783.99, 1046.5, 932.33, 783.99, 698.46, 783.99]}
+    },
+    "imported_if2_mewtwo": {
+      "name": "Mewtwo (Imported IF2 Anomaly)",
+      "sanctuary": "Syndicate Cloning Sub-Vault",
+      "scene_animation": "psychic_containment_breach",
+      "visual_beats": ["Syndicate stasis glass shatters as violet telekinetic rings distort the lab"],
+      "theme_song": {"title": "Genetic Echo (Primal Remix)", "bpm": 162, "key": "F# Minor", "style": "Classic Kanto/BW2 synth-bass tribute + dark choir", "motif_hz": [369.99, 392.0, 440.0, 554.37, 493.88, 440.0, 392.0, 369.99]}
+    },
+    "imported_if2_rayquaza": {
+      "name": "Rayquaza (Imported Hoenn Rift)",
+      "sanctuary": "Sky-Spine Upper Rift",
+      "scene_animation": "ozone_pillar_descent",
+      "visual_beats": ["A turquoise ozone beam splits the clouds as Classic Rayquaza coils beside Quetzalquaza"],
+      "theme_song": {"title": "Ozone Descent (Amber Remix)", "bpm": 170, "key": "E Minor", "style": "Hoenn trumpet tribute + BW2 bassline", "motif_hz": [329.63, 392.0, 493.88, 659.25, 587.33, 493.88, 440.0, 392.0]}
+    },
+    "imported_if2_kyurem": {
+      "name": "Kyurem (Imported Unova Rift)",
+      "sanctuary": "Giant Impact Chasm Deep Frost",
+      "scene_animation": "abzero_splicer_resonance",
+      "visual_beats": ["Sub-zero frost creeps across meteoric stone as Unova's Boundary Dragon answers the DNA Splicer"],
+      "theme_song": {"title": "Boundary of Frozen Strata (BW2 Tribute)", "bpm": 164, "key": "C# Minor", "style": "Syncopated Unova legendary piano + blizzard strings", "motif_hz": [277.18, 311.13, 329.63, 415.30, 392.0, 329.63, 277.18, 246.94]}
+    }
+  }
+}

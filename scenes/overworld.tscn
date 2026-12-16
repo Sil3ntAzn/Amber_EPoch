@@ -1,0 +1,5 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/fernhollow_camp.tscn" id="1_fernhollow"]
+
+[node name="Overworld25D" instance=ExtResource("1_fernhollow")]

@@ -1,0 +1,49 @@
+{
+  "game": "Pokemon: Amber Epoch",
+  "audio_import_hint": "Run tools/import_if2_and_amber_epoch.py with --if2-dir D:\\InfiniteFusion2 to automatically link classic Pokemon Center heal, menu dings, ball catch, and BW2 SFX/BGM files into assets/audio/. Any missing file seamlessly falls back to the built-in DS chiptune synth.",
+  "sfx": {
+    "pokemon_center_heal": {
+      "local_candidates": ["res://assets/audio/ME/Pkmn healing.ogg", "res://assets/audio/ME/heal.wav"],
+      "fallback_synth_notes_hz": [493.88, 493.88, 493.88, 415.30, 659.25],
+      "note_durations": [0.16, 0.16, 0.16, 0.16, 0.42],
+      "description": "Recognizable 5-note Pokemon Center recovery chime (B4-B4-B4-G#4-E5)"
+    },
+    "menu_confirm": {
+      "local_candidates": ["res://assets/audio/SE/GUI sel decision.ogg", "res://assets/audio/click.wav"],
+      "fallback_synth_notes_hz": [660.0, 990.0],
+      "note_durations": [0.04, 0.06]
+    },
+    "dialogue_blip": {
+      "local_candidates": ["res://assets/audio/click.wav"],
+      "fallback_synth_notes_hz": [460.0],
+      "note_durations": [0.03]
+    },
+    "shiny_chime": {
+      "local_candidates": ["res://assets/audio/SE/Mining reveal full.ogg", "res://assets/audio/shiny.wav"],
+      "fallback_synth_notes_hz": [1046.5, 1318.5, 1568.0, 2093.0, 2637.0],
+      "note_durations": [0.09, 0.09, 0.09, 0.11, 0.24]
+    },
+    "ball_catch_fanfare": {
+      "local_candidates": ["res://assets/audio/ME/Jingle - HMTM.ogg", "res://assets/audio/catch.wav"],
+      "fallback_synth_notes_hz": [392.0, 493.88, 587.33, 783.99, 987.77],
+      "note_durations": [0.11, 0.11, 0.11, 0.13, 0.32]
+    },
+    "level_up": {
+      "local_candidates": ["res://assets/audio/ME/Pkmn level up.ogg"],
+      "fallback_synth_notes_hz": [523.25, 659.25, 783.99, 1046.5],
+      "note_durations": [0.10, 0.10, 0.10, 0.28]
+    },
+    "badge_get": {
+      "local_candidates": ["res://assets/audio/ME/Badge get.ogg"],
+      "fallback_synth_notes_hz": [523.25, 659.25, 783.99, 1046.5, 1318.5, 1568.0],
+      "note_durations": [0.11, 0.11, 0.11, 0.14, 0.14, 0.42]
+    }
+  },
+  "bgm": {
+    "fernhollow_town": {"title": "Sunlit Cycads (Fernhollow Town)", "bpm": 106, "key": "G Major", "mood": "Warm Unova acoustic + marimba", "motif_hz": [392, 440, 494, 587, 659, 587, 494, 440]},
+    "route_19_cycad_trail": {"title": "Footsteps of the Seven Strata", "bpm": 124, "key": "D Major", "mood": "Upbeat BW2 adventure brass & snare", "motif_hz": [294, 370, 440, 587, 554, 440, 494, 370]},
+    "caldera_port_city": {"title": "Amber Foundry & Harbor Brass", "bpm": 118, "key": "C Major", "mood": "Syncopated BW2 city jazz-brass", "motif_hz": [262, 330, 392, 523, 494, 392, 440, 330]},
+    "wild_battle": {"title": "Mesozoic Clash!", "bpm": 152, "key": "E Minor", "mood": "High-tempo DS slap-bass + synth lead", "motif_hz": [330, 392, 494, 440, 392, 370, 330, 294]},
+    "syndicate_vesper": {"title": "Strata Override — Dr. Vesper", "bpm": 144, "key": "C# Minor", "mood": "BW2 Colress/Ghetsis harpsichord & industrial pulse", "motif_hz": [277, 330, 415, 392, 330, 277, 247, 277]}
+  }
+}

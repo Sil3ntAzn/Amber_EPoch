@@ -1,0 +1,166 @@
+{
+  "game": "Pokemon: Amber Epoch",
+  "story_twist_summary": {
+    "act_1_setup": "You set out from Fernhollow Town with Prof. Von Valencius's Amber Heart research tablet and Rival Rowan, investigating spontaneous Amber Fusions caused by Dr. Vesper's Stratigraphic Syndicate.",
+    "act_2_escalation": "Caldera Wardens and Abyssal Current clash over Calderex and Thalassor while Dr. Vesper steals the 3 Memory Fossils from Pangea's geological strata.",
+    "act_3_plot_twist": "THE TWIST: At the summit of Sky-Spine Caldera, you discover Dr. Vesper is actually Professor Von Valencius's former co-founder — AND that Pangea Basin's protective Epoch Amber Dome is FAILING naturally after 66 million years. Without an intervention, the Basin will re-sync with modern time and erase every living Mesozoic creature within months! Von Valencius hid the truth to protect the Basin's peace; Vesper tried to force an immortal Chicxulith+Quetzalquaza Triple-Fusion to freeze time permanently at the cost of every creature's free will. The true answer is NOT forced fusion or denial — it is Aurevoir's willing Resonance + your bonded pack proving ancient and modern species can coexist beyond the dome!",
+    "act_4_resolution": "After calming the Extinction Triple-Fusion in a 2-phase Real-Time Beam Clash climax, Pangea Basin stabilizes naturally into the modern world, opening the Zero Stratum League and the 13 Legendary Sanctuaries."
+  },
+  "gyms": [
+    {
+      "number": 1,
+      "city": "Caldera Port City",
+      "gym_name": "Caldera Foundry Sanctuary",
+      "leader": "Flint",
+      "sprite_id": "flint",
+      "badge": "Cinder Badge",
+      "specialty": "Fire / Rock",
+      "level_cap": 15,
+      "exclusive_puzzle": "Magma Crucible Conveyors — Route molten amber-slag channels using high-tech thermal valves to harden obsidian bridges across lava pits without overheating the foundry pressure gauge.",
+      "battle_twist": "Thermal Updraft Arena: Every 18 seconds, magma vents pulse across the center ring — Fire/Rock moves gain +20% energy charge, while Timed Brace (G) deflects vent embers back at Flint's ace!",
+      "signature_team": ["pyroraptor", "ankylosteel", "pyroraptor.ankylosteel"]
+    },
+    {
+      "number": 2,
+      "city": "Canopy Spire City",
+      "gym_name": "Petrified Redwood Observatory",
+      "leader": "Marla",
+      "sprite_id": "marla",
+      "badge": "Amber Canopy Badge",
+      "specialty": "Grass / Bug",
+      "level_cap": 24,
+      "exclusive_puzzle": "Solar Prism Canopy Lift — Rotate 4 holographic sunlight mirrors inside a hollow giant redwood skyscraper so beams bloom dormant Mesozoic vines into spiral elevator bridges.",
+      "battle_twist": "Living Vine Pillars: Spore pods sprout on the arena floor; lunging through a golden pod heals 12% HP, while enemy spores inflict Poison unless dodged with Shift!",
+      "signature_team": ["triceroot", "triceroot.voltraptor"]
+    },
+    {
+      "number": 3,
+      "city": "Voltaic Ridge City",
+      "gym_name": "Dynamo Amber Colosseum",
+      "leader": "Tobi",
+      "sprite_id": "tobi",
+      "badge": "Dynamo Badge",
+      "specialty": "Electric",
+      "level_cap": 30,
+      "exclusive_puzzle": "Bio-Circuit Coil Rails — Ride magnetic amber rail-cars while flipping polarity switches so live lightning arcs power up the main Colosseum stage doors.",
+      "battle_twist": "Overcharged Energy Grid: Passive Energy generation doubles (+28/sec instead of +14/sec) for BOTH sides, creating rapid-fire Signature Beam Clashes!",
+      "signature_team": ["voltraptor", "voltraptor.spinosurge"]
+    },
+    {
+      "number": 4,
+      "city": "Strata Quarry City",
+      "gym_name": "Seven-Strata Excavation Pit",
+      "leader": "Bram",
+      "sprite_id": "bram",
+      "badge": "Bedrock Badge",
+      "specialty": "Ground / Steel",
+      "level_cap": 35,
+      "exclusive_puzzle": "Seismic Layer Elevators — Operate industrial fossil cranes to lower heavy ammonite counterweights across 3 subterranean rock strata, exposing buried fossil shortcuts.",
+      "battle_twist": "Tectonic Ring Shrink: Every time a Signature move lands, seismic cracks narrow the safe footing — punishing passive play and rewarding Keep-Away or Guard timing!",
+      "signature_team": ["ankylosteel", "ankylosteel.triceroot"]
+    },
+    {
+      "number": 5,
+      "city": "Pterosa Aerie City",
+      "gym_name": "Stratosphere Hangar Gym",
+      "leader": "Wren",
+      "sprite_id": "wren",
+      "badge": "Thermal Wing Badge",
+      "specialty": "Flying",
+      "level_cap": 41,
+      "exclusive_puzzle": "Wind-Tunnel Glider Rings — Adjust jet-turbine fans in a cliffside research hangar to glide across updraft rings between suspended pterosaur nests.",
+      "battle_twist": "Crosswind Jetstream: Directional wind sweeps left/right across the 2D arena every 12s, curving projectiles and boosting Dodge dash distance downwind!",
+      "signature_team": ["voltraptor", "pyroraptor.voltraptor"]
+    },
+    {
+      "number": 6,
+      "city": "Tidal Atoll City",
+      "gym_name": "Panthalassa Reef Dome",
+      "leader": "Odessa",
+      "sprite_id": "odessa",
+      "badge": "Abyssal Tide Badge",
+      "specialty": "Water",
+      "level_cap": 47,
+      "exclusive_puzzle": "Tidal Floodgate Aquariums — Toggle high-tech glass floodgates to raise and lower water levels across terraced coral platforms, floating fossil rafts into bridges.",
+      "battle_twist": "Surging Tide Mode: High Tide slows heavy ground lunges while boosting Water beams; Low Tide exposes conductive coral rocks that amplify Electric & Grass counters!",
+      "signature_team": ["spinosurge", "ambershell", "spinosurge.ambershell"]
+    },
+    {
+      "number": 7,
+      "city": "Epoch Citadel City",
+      "gym_name": "Dragon-Spine Prism Hall",
+      "leader": "Hale",
+      "sprite_id": "hale",
+      "badge": "Sovereign Fang Badge",
+      "specialty": "Dragon",
+      "level_cap": 52,
+      "exclusive_puzzle": "Holographic Fossil Reconstruction — Collect 4 holographic bone-data cores from guardian trainers and align a colossal 3D T-Rex skeleton whose jaws unlock the Sanctum stairs.",
+      "battle_twist": "Double-Splice Clash: Hale fights in a 2v2 Tandem Real-Time Tag format with fused Dragon aces, forcing synchronized Guard & Beam Clashes!",
+      "signature_team": ["pyroraptor.spinosurge", "ankylosteel.pyroraptor"]
+    },
+    {
+      "number": 8,
+      "city": "Frostfang Mire City",
+      "gym_name": "Permafrost Cryo-Vault",
+      "leader": "Aurora",
+      "sprite_id": "aurora",
+      "badge": "Permafrost Badge",
+      "specialty": "Ice / Psychic",
+      "level_cap": 56,
+      "exclusive_puzzle": "Amber-Refraction Ice Mirrors — Slide cryo-amber blocks across mirrored glacier floors to bounce a warm golden laser beam into frozen stasis locks.",
+      "battle_twist": "Temporal Frost Field: Aurora slows projectile travel speed by 30% inside glowing psychic zones — turning the arena into a bullet-hell dodge & Perfect Brace masterpiece!",
+      "signature_team": ["ambershell", "ambershell.voltraptor"]
+    }
+  ],
+  "elite_four": [
+    {
+      "rank": 1,
+      "name": "Juno",
+      "sprite_id": "juno",
+      "title": "Strata Elder of Ghost & Fossil Memory",
+      "specialty": "Ghost / Poison",
+      "arena_theme": "Bioluminescent La Brea Tar Cathedral",
+      "twist": "Phantasm Mist obscures enemy windup tells for 0.15s unless you read their gait animation!",
+      "level_cap": 59
+    },
+    {
+      "rank": 2,
+      "name": "Rook",
+      "sprite_id": "rook",
+      "title": "Strata Elder of Obsidian Steel",
+      "specialty": "Steel / Fighting",
+      "arena_theme": "Hydraulic Fossil-Press Colosseum",
+      "twist": "Armored Counter-Stance: Rook uses Timed Brace actively — break his guard with charged Beams!",
+      "level_cap": 60
+    },
+    {
+      "rank": 3,
+      "name": "Lys",
+      "sprite_id": "lys",
+      "title": "Strata Elder of Primordial Flora & Fairy",
+      "specialty": "Fairy / Grass",
+      "arena_theme": "Suspended Golden Amber Conservatory",
+      "twist": "Resin Sanctuary heals status effects every 15s and doubles Sunny/Amber Weather bonuses.",
+      "level_cap": 61
+    },
+    {
+      "rank": 4,
+      "name": "Ezra",
+      "sprite_id": "ezra",
+      "title": "Strata Elder of Cretaceous Storms",
+      "specialty": "Dragon / Electric",
+      "arena_theme": "Stratosphere Lightning Spire",
+      "twist": "Dynamic Weather cycles Lush -> Monsoon -> Volcanic -> Amber every 20 seconds mid-battle!",
+      "level_cap": 62
+    }
+  ],
+  "champion": {
+    "name": "Champion Mika",
+    "sprite_id": "mika",
+    "title": "Grand Champion of Pangea Basin",
+    "secret_rematch": "Professor Von Valencius (Postgame Zero Stratum True Champion Match!)",
+    "arena_theme": "Hall of Genesis — Glass Dome Overlooking All Seven Strata & Ancient Sky",
+    "level_cap": 66,
+    "twist": "Champion Mika seamlessly mixes classic Unova/IF2 species with Mesozoic Primal Fusions — adapting her Battle Style (Balanced / Fight / Keep-Away / Guard) dynamically based on your HP and Energy!"
+  }
+}

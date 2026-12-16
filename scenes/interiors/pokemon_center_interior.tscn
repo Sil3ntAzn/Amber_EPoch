@@ -1,0 +1,76 @@
+[gd_scene load_steps=13 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interior_manager.gd" id="1_int"]
+[ext_resource type="Texture2D" path="res://assets/tiles/stone_ruin_bw2.png" id="2_floor"]
+[ext_resource type="Texture2D" path="res://assets/tiles/hut_wall_bw2.png" id="3_wall"]
+[ext_resource type="Texture2D" path="res://assets/characters/main_characters/overworld/nurse_joy_down.png" id="4_nurse"]
+[ext_resource type="Texture2D" path="res://assets/characters/main_characters/overworld/aurora_down.png" id="5_clerk"]
+
+[sub_resource type="StandardMaterial3D" id="Mat_pc_floor"]
+albedo_color = Color(0.95, 0.93, 0.90, 1)
+albedo_texture = ExtResource("2_floor")
+uv1_scale = Vector3(8, 6, 1)
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_pc_wall"]
+albedo_color = Color(0.92, 0.95, 0.98, 1)
+albedo_texture = ExtResource("3_wall")
+uv1_scale = Vector3(6, 2, 1)
+texture_filter = 0
+
+[sub_resource type="StandardMaterial3D" id="Mat_heal_counter"]
+albedo_color = Color(0.84, 0.24, 0.22, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_mart_counter"]
+albedo_color = Color(0.14, 0.48, 0.82, 1)
+
+[sub_resource type="StandardMaterial3D" id="Mat_exit_mat"]
+albedo_color = Color(0.85, 0.22, 0.20, 1)
+
+[sub_resource type="PlaneMesh" id="Mesh_floor"]
+size = Vector2(16, 11)
+
+[sub_resource type="BoxMesh" id="Mesh_counter"]
+size = Vector3(4.5, 1.0, 1.1)
+
+[node name="PokemonCenterInterior" type="Node3D"]
+
+[node name="InteriorManager" type="Node" parent="."]
+script = ExtResource("1_int")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_floor")
+surface_material_override/0 = SubResource("Mat_pc_floor")
+
+[node name="HealingCounter" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -3.2)
+mesh = SubResource("Mesh_counter")
+surface_material_override/0 = SubResource("Mat_heal_counter")
+
+[node name="PokeMartCounter" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.75, 0, 0, 0, 1, 0, 0, 0, 1, 5.2, 0.5, -0.5)
+mesh = SubResource("Mesh_counter")
+surface_material_override/0 = SubResource("Mat_mart_counter")
+
+[node name="ExitMat" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.45, 0, 0, 0, 0.06, 0, 0, 0, 0.8, 0, 0.03, 4.8)
+mesh = SubResource("Mesh_counter")
+surface_material_override/0 = SubResource("Mat_exit_mat")
+
+[node name="NurseJoy" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -4.1)
+billboard = 2
+texture_filter = 0
+pixel_size = 0.032
+texture = ExtResource("4_nurse")
+
+[node name="PokeMartClerk" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.8, 0.9, -1.4)
+billboard = 2
+texture_filter = 0
+pixel_size = 0.017
+texture = ExtResource("5_clerk")
+
+[node name="IndoorLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.707, 0.707, 0, -0.707, 0.707, 0, 8, 4)
+light_energy = 1.25

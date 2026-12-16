@@ -1,0 +1,245 @@
+[
+  {
+    "dex_id": 3,
+    "species_id": "venusaur",
+    "display_name": "Venusaur",
+    "types": ["Grass", "Poison"],
+    "base_stats": { "hp": 80, "atk": 82, "def": 83, "sp_atk": 100, "sp_def": 100, "spd": 80 },
+    "abilities": ["overgrow"],
+    "hidden_ability": "chlorophyll",
+    "learnset": [
+      { "level": 1, "move_id": "vine_whip" },
+      { "level": 12, "move_id": "synthesis" },
+      { "level": 24, "move_id": "sludge_bomb" },
+      { "level": 32, "move_id": "giga_drain" },
+      { "level": 44, "move_id": "solar_beam" },
+      { "level": 56, "move_id": "earth_power" }
+    ],
+    "egg_moves": ["giga_drain", "grassy_terrain"],
+    "era_tag": "Post-Game",
+    "blurb": "A botanical titan whose blooming dorsal canopy thrives across Helix Atoll's sun-drenched reefs."
+  },
+  {
+    "dex_id": 6,
+    "species_id": "charizard",
+    "display_name": "Charizard",
+    "types": ["Fire", "Flying"],
+    "base_stats": { "hp": 78, "atk": 84, "def": 78, "sp_atk": 109, "sp_def": 85, "spd": 100 },
+    "abilities": ["blaze"],
+    "hidden_ability": "drought",
+    "learnset": [
+      { "level": 1, "move_id": "ember" },
+      { "level": 16, "move_id": "dragon_claw" },
+      { "level": 28, "move_id": "air_slash" },
+      { "level": 36, "move_id": "flamethrower" },
+      { "level": 46, "move_id": "roost" },
+      { "level": 58, "move_id": "fire_blast" }
+    ],
+    "egg_moves": ["dragon_dance", "flare_blitz"],
+    "era_tag": "Post-Game",
+    "blurb": "Soars through volcanic updrafts along Obsidian Caldera Arch, breathing searing amber flames."
+  },
+  {
+    "dex_id": 9,
+    "species_id": "blastoise",
+    "display_name": "Blastoise",
+    "types": ["Water"],
+    "base_stats": { "hp": 79, "atk": 83, "def": 100, "sp_atk": 85, "sp_def": 105, "spd": 78 },
+    "abilities": ["torrent"],
+    "hidden_ability": "drizzle",
+    "learnset": [
+      { "level": 1, "move_id": "water_gun" },
+      { "level": 14, "move_id": "rapid_spin" },
+      { "level": 28, "move_id": "scald" },
+      { "level": 38, "move_id": "ice_beam" },
+      { "level": 48, "move_id": "shell_smash" },
+      { "level": 60, "move_id": "hydro_pump" }
+    ],
+    "egg_moves": ["aqua_jet", "aura_sphere"],
+    "era_tag": "Post-Game",
+    "blurb": "Pressurized hydro-cannons pierce storm-glass barriers with pin-point precision."
+  },
+  {
+    "dex_id": 94,
+    "species_id": "gengar",
+    "display_name": "Gengar",
+    "types": ["Ghost", "Poison"],
+    "base_stats": { "hp": 60, "atk": 65, "def": 60, "sp_atk": 130, "sp_def": 75, "spd": 110 },
+    "abilities": ["infiltrator"],
+    "hidden_ability": "shadow_tag",
+    "learnset": [
+      { "level": 1, "move_id": "shadow_sneak" },
+      { "level": 18, "move_id": "will_o_wisp" },
+      { "level": 30, "move_id": "shadow_ball" },
+      { "level": 40, "move_id": "sludge_bomb" },
+      { "level": 50, "move_id": "nasty_plot" },
+      { "level": 62, "move_id": "perish_song" }
+    ],
+    "egg_moves": ["taunt", "haze"],
+    "era_tag": "Post-Game",
+    "blurb": "Phases through the basalt shadows of Umbra Storm Ruins, chilling ambient temperatures."
+  },
+  {
+    "dex_id": 131,
+    "species_id": "lapras",
+    "display_name": "Lapras",
+    "types": ["Water", "Ice"],
+    "base_stats": { "hp": 130, "atk": 85, "def": 80, "sp_atk": 85, "sp_def": 95, "spd": 60 },
+    "abilities": ["soundproof"],
+    "hidden_ability": "drizzle",
+    "learnset": [
+      { "level": 1, "move_id": "water_gun" },
+      { "level": 16, "move_id": "ice_shard" },
+      { "level": 28, "move_id": "surf" },
+      { "level": 38, "move_id": "ice_beam" },
+      { "level": 48, "move_id": "perish_song" },
+      { "level": 58, "move_id": "blizzard" }
+    ],
+    "egg_moves": ["frost_breath", "dragon_dance"],
+    "era_tag": "Post-Game",
+    "blurb": "Ferrying scouts across Glacier Vault sea-channels, its harmonic song calms stormy tides."
+  },
+  {
+    "dex_id": 149,
+    "species_id": "dragonite",
+    "display_name": "Dragonite",
+    "types": ["Dragon", "Flying"],
+    "base_stats": { "hp": 91, "atk": 134, "def": 95, "sp_atk": 100, "sp_def": 100, "spd": 80 },
+    "abilities": ["inner_focus"],
+    "hidden_ability": "multiscale",
+    "learnset": [
+      { "level": 1, "move_id": "quick_attack" },
+      { "level": 22, "move_id": "dragon_claw" },
+      { "level": 34, "move_id": "dragon_dance" },
+      { "level": 46, "move_id": "extreme_speed" },
+      { "level": 56, "move_id": "hurricane" },
+      { "level": 66, "move_id": "outrage" }
+    ],
+    "egg_moves": ["extreme_speed", "roost"],
+    "era_tag": "Post-Game",
+    "blurb": "Circles the cloudline of Distortion Spire Peak at supersonic velocity."
+  },
+  {
+    "dex_id": 212,
+    "species_id": "scizor",
+    "display_name": "Scizor",
+    "types": ["Bug", "Steel"],
+    "base_stats": { "hp": 70, "atk": 130, "def": 100, "sp_atk": 55, "sp_def": 80, "spd": 65 },
+    "abilities": ["technician"],
+    "hidden_ability": "skill_link",
+    "learnset": [
+      { "level": 1, "move_id": "quick_attack" },
+      { "level": 16, "move_id": "bullet_punch" },
+      { "level": 28, "move_id": "u_turn" },
+      { "level": 38, "move_id": "swords_dance" },
+      { "level": 48, "move_id": "x_scissor" },
+      { "level": 58, "move_id": "iron_head" }
+    ],
+    "egg_moves": ["defog", "knock_off"],
+    "era_tag": "Post-Game",
+    "blurb": "Its crimson titanium carapace deflects high-voltage conduit sparks without scratching."
+  },
+  {
+    "dex_id": 248,
+    "species_id": "tyranitar",
+    "display_name": "Tyranitar",
+    "types": ["Rock", "Dark"],
+    "base_stats": { "hp": 100, "atk": 134, "def": 110, "sp_atk": 95, "sp_def": 100, "spd": 61 },
+    "abilities": ["sand_stream"],
+    "hidden_ability": "sand_rush",
+    "learnset": [
+      { "level": 1, "move_id": "bite" },
+      { "level": 18, "move_id": "rock_slide" },
+      { "level": 30, "move_id": "crunch" },
+      { "level": 42, "move_id": "stealth_rock" },
+      { "level": 52, "move_id": "earthquake" },
+      { "level": 64, "move_id": "stone_edge" }
+    ],
+    "egg_moves": ["dragon_dance", "iron_head"],
+    "era_tag": "Post-Game",
+    "blurb": "An apex juggernaut capable of reshaping entire volcanic ridges with seismic stomps."
+  },
+  {
+    "dex_id": 376,
+    "species_id": "metagross",
+    "display_name": "Metagross",
+    "types": ["Steel", "Psychic"],
+    "base_stats": { "hp": 80, "atk": 135, "def": 130, "sp_atk": 95, "sp_def": 90, "spd": 70 },
+    "abilities": ["clear_body"],
+    "hidden_ability": "magic_guard",
+    "learnset": [
+      { "level": 1, "move_id": "bullet_punch" },
+      { "level": 24, "move_id": "zen_headbutt" },
+      { "level": 36, "move_id": "agility" },
+      { "level": 46, "move_id": "psychic" },
+      { "level": 56, "move_id": "meteor_mash" },
+      { "level": 66, "move_id": "earthquake" }
+    ],
+    "egg_moves": ["stealth_rock", "flash_cannon"],
+    "era_tag": "Post-Game",
+    "blurb": "Quad-linked neural processors rival Prof. Von Valencius's Paleo-Tech mainframes."
+  },
+  {
+    "dex_id": 150,
+    "species_id": "mewtwo",
+    "display_name": "Mewtwo",
+    "types": ["Psychic"],
+    "base_stats": { "hp": 106, "atk": 110, "def": 90, "sp_atk": 154, "sp_def": 90, "spd": 130 },
+    "abilities": ["infiltrator"],
+    "hidden_ability": "magic_guard",
+    "learnset": [
+      { "level": 1, "move_id": "psybeam" },
+      { "level": 35, "move_id": "calm_mind" },
+      { "level": 48, "move_id": "aura_sphere" },
+      { "level": 58, "move_id": "psychic" },
+      { "level": 68, "move_id": "recover" },
+      { "level": 75, "move_id": "psyshock" }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_legendary": true,
+    "blurb": "Legendary genetic apex drawn to the spatial anomalies beneath Umbra Storm Ruins."
+  },
+  {
+    "dex_id": 384,
+    "species_id": "rayquaza",
+    "display_name": "Rayquaza",
+    "types": ["Dragon", "Flying"],
+    "base_stats": { "hp": 105, "atk": 150, "def": 90, "sp_atk": 150, "sp_def": 90, "spd": 95 },
+    "abilities": ["clear_body"],
+    "hidden_ability": "magic_guard",
+    "learnset": [
+      { "level": 1, "move_id": "air_slash" },
+      { "level": 40, "move_id": "dragon_dance" },
+      { "level": 52, "move_id": "extreme_speed" },
+      { "level": 64, "move_id": "dragon_pulse" },
+      { "level": 72, "move_id": "hurricane" },
+      { "level": 80, "move_id": "draco_meteor" }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_legendary": true,
+    "blurb": "Legendary Sky Sovereign roosting above Distortion Spire Peak in the upper stratosphere."
+  },
+  {
+    "dex_id": 385,
+    "species_id": "jirachi",
+    "display_name": "Jirachi",
+    "types": ["Steel", "Psychic"],
+    "base_stats": { "hp": 100, "atk": 100, "def": 100, "sp_atk": 100, "sp_def": 100, "spd": 100 },
+    "abilities": ["magic_guard"],
+    "hidden_ability": "soundproof",
+    "learnset": [
+      { "level": 1, "move_id": "psybeam" },
+      { "level": 35, "move_id": "calm_mind" },
+      { "level": 48, "move_id": "flash_cannon" },
+      { "level": 58, "move_id": "psychic" },
+      { "level": 68, "move_id": "moonblast" },
+      { "level": 75, "move_id": "iron_head" }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_mythical": true,
+    "blurb": "Mythical starlight spirit awakened in the Astral Rift Sanctuary by the Starlight Tablet."
+  }
+]

@@ -1,0 +1,1731 @@
+class_name ArenaBattleScene
+extends Node2D
+
+signal expedition_boss_shield_activated(bars: int)
+signal expedition_player_ko(party_index: int)
+signal expedition_catch_completed(caught_creature: Dictionary, swapped_slot: int)
+signal enemy_stunned_for_catch(duration: float)
+
+## Playable 2D BW2-styled Arena Battle scene wiring BattleController, ArenaBattler,
+## BattleHUD (move disabling, weather badge, entry hazard badges), transparent Gen 5 sprites
+## from BW2SpriteAtlas, tiled BW2 battleground, weather VFX, HP lag trails, and Paleodex.
+
+const HELD_ITEM_CYCLE: Array[String] = [
+	"",
+	"amulet_coin",
+	"lucky_egg",
+	"eviolite",
+	"focus_sash",
+	"weakness_policy",
+	"assault_vest",
+	"heavy_duty_boots",
+	"heat_rock",
+	"damp_rock",
+	"smooth_rock",
+	"terrain_extender",
+	"macho_brace",
+	"clear_amulet",
+	"scope_lens",
+	"razor_claw",
+	"shed_shell",
+	"everstone",
+	"lum_berry",
+	"sitrus_berry",
+]
+
+const ENEMY_PRESETS: Array[Dictionary] = [
+	{ "species_id": "finnyx", "name": "Wild Finnyx", "types": ["Water"], "held_item": "eviolite", "ability": "" },
+	{ "species_id": "cycylo", "name": "Wild Cycylo", "types": ["Grass"], "held_item": "focus_sash", "ability": "" },
+	{ "species_id": "kindlony", "name": "Wild Kindlony", "types": ["Fire"], "held_item": "weakness_policy", "ability": "" },
+	{ "species_id": "pyrodon", "name": "Alpha Pyrodon", "types": ["Fire"], "held_item": "assault_vest", "ability": "" },
+	{ "species_id": "tidalyx", "name": "Alpha Tidalyx", "types": ["Water"], "held_item": "heavy_duty_boots", "ability": "" },
+	{ "species_id": "verdalo", "name": "Alpha Verdalo", "types": ["Grass"], "held_item": "sitrus_berry", "ability": "" },
+]
+
+var battle_controller: BattleController
+var player_battler: ArenaBattler
+var enemy_battler: ArenaBattler
+var battle_hud: BattleHUD
+var arena_environment: ArenaEnvironment
+var battle_tutorial: BattleTutorialOverlay = null
+var battle_tutorial_controller: BattleTutorialController = null
+var tactical_swap_wheel: TacticalSwapWheel = null
+var preserve_capture_mode: PreserveCaptureMode = null
+var blackout_perform_scene_change: bool = true
+@export var enable_stun_to_catch: bool = true
+@export var stun_to_catch_duration: float = 4.0
+var is_enemy_stunned_for_catch: bool = false
+var stun_to_catch_timer: float = 0.0
+var _hit_stop_timer: float = 0.0
+var _hit_stop_active: bool = false
+var _battle_context: Dictionary = {}
+var _active_enemy_dict: Dictionary = {}
+var _trainer_roster: Array[Dictionary] = []
+var _trainer_roster_idx: int = 0
+var _boss_phase_shifted: bool = false
+var _boss_shield_triggered: bool = false
+var _boss_shield_shockwave_t: float = -1.0
+var is_expedition_battle: bool = false
+var _expedition_catch_panel: PanelContainer = null
+var _expedition_catch_vbox: VBoxContainer = null
+var _battle_exit_outcome: String = "win"
+var _battle_exit_resolved: bool = false
+var _catch_btn: Button = null
+
+var _player_sprite: Sprite2D
+var _enemy_sprite: Sprite2D
+var _tex_grass: Texture2D
+var _tex_stone: Texture2D
+var _tex_cliff: Texture2D
+var _tex_fern: Texture2D
+var _tools_layer: CanvasLayer
+var _victory_panel: PanelContainer
+var _victory_label: Label
+var _log_label: Label
+var _active_party_idx: int = 0
+var _enemy_ai_timer: float = 2.4
+var _anim_time: float = 0.0
+var _battle_over: bool = false
+var _player_lunge: float = 0.0
+var _enemy_lunge: float = 0.0
+var _player_hp_trail: float = 100.0
+var _enemy_hp_trail: float = 100.0
+var _primal_freeze_timer: float = 0.0
+var _primal_shockwave_t: float = -1.0
+var _swap_conduit_t: float = -1.0
+
+var _weather_layer: CanvasLayer
+var _weather_tint: ColorRect
+var _weather_particles: CPUParticles2D = null
+var _weather_tint_tween: Tween = null
+
+var _terrain_layer: CanvasLayer
+var _terrain_glow: TextureRect
+var _terrain_particles: CPUParticles2D = null
+var _terrain_glow_tween: Tween = null
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tex_grass = BW2SpriteAtlas.load_tex("res://assets/tiles/grass_bw2.png")
+	_tex_stone = BW2SpriteAtlas.load_tex("res://assets/tiles/stone_ruin_bw2.png")
+	_tex_cliff = BW2SpriteAtlas.load_tex("res://assets/tiles/cliff_rock_bw2.png")
+	_tex_fern = BW2SpriteAtlas.load_tex("res://assets/buildings/bw2_fern_prop.png")
+
+	if GameState.party.is_empty():
+		GameState.add_caught_creature(GameState.create_creature("kindlony", 5), false)
+
+	_active_party_idx = _find_first_alive_party_index()
+	if _active_party_idx < 0:
+		GameState.heal_full_party(false)
+		_active_party_idx = 0
+
+	# Create player & enemy ArenaBattlers with crisp 64x64 transparent BW2 sprites
+	player_battler = ArenaBattler.new()
+	player_battler.name = "PlayerBattler"
+	player_battler.is_player = true
+	player_battler.party_index = _active_party_idx
+	player_battler.position = Vector2(98, 128)
+	add_child(player_battler)
+
+	_player_sprite = Sprite2D.new()
+	_player_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_player_sprite.scale = Vector2(1.18, 1.18)
+	player_battler.add_child(_player_sprite)
+
+	enemy_battler = ArenaBattler.new()
+	enemy_battler.name = "EnemyBattler"
+	enemy_battler.is_player = false
+	enemy_battler.position = Vector2(284, 114)
+	add_child(enemy_battler)
+
+	_enemy_sprite = Sprite2D.new()
+	_enemy_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_enemy_sprite.flip_h = true
+	_enemy_sprite.scale = Vector2(1.12, 1.12)
+	enemy_battler.add_child(_enemy_sprite)
+
+	# BattleSFX grouped instance for weather ability audio feedback
+	var battle_sfx := BattleSFX.new()
+	battle_sfx.name = "BattleSFX"
+	add_child(battle_sfx)
+
+	# ArenaEnvironment syncing GameState habitat & overworld weather
+	arena_environment = ArenaEnvironment.new()
+	arena_environment.name = "ArenaEnvironment"
+	add_child(arena_environment)
+	player_battler.hazard_clear_ring_requested.connect(arena_environment.spawn_hazard_clear_ring)
+	enemy_battler.hazard_clear_ring_requested.connect(arena_environment.spawn_hazard_clear_ring)
+
+	# BattleHUD (move disabling, weather badge, entry hazard badges, live type-effectiveness pills)
+	battle_hud = BattleHUD.new()
+	battle_hud.name = "BattleHUD"
+	battle_hud.move_selected.connect(_on_player_move_feedback)
+	battle_hud.primal_awaken_requested.connect(_on_primal_awaken_requested)
+	battle_hud.swap_wheel_requested.connect(_open_tactical_swap_wheel)
+	add_child(battle_hud)
+
+	# Tactical Slow-Mo Bench Swap Wheel ([TAB] hold or BattleHUD Swap button)
+	tactical_swap_wheel = TacticalSwapWheel.new()
+	tactical_swap_wheel.name = "TacticalSwapWheel"
+	tactical_swap_wheel.swap_selected.connect(_on_tactical_swap_selected)
+	add_child(tactical_swap_wheel)
+
+	# First-Battle Onboarding Tutorial (Rival Vex first fight only)
+	battle_tutorial_controller = BattleTutorialController.new()
+	battle_tutorial_controller.name = "BattleTutorialController"
+	add_child(battle_tutorial_controller)
+
+	# BattleController
+	battle_controller = BattleController.new()
+	battle_controller.name = "BattleController"
+	battle_controller.fallback_scene_path = "res://scenes/overworld.tscn"
+	battle_controller.battle_victory.connect(_on_battle_victory)
+	battle_controller.battle_defeat.connect(_on_battle_defeat)
+	battle_controller.baton_pass_completed.connect(_on_baton_pass_completed)
+	battle_controller.pivot_switch_completed.connect(_on_pivot_switch_completed)
+	battle_controller.manual_switch_completed.connect(_on_manual_switch_completed)
+	battle_controller.forced_switch_completed.connect(_on_forced_switch_completed)
+	add_child(battle_controller)
+
+	_setup_terrain_overlay()
+	_setup_weather_overlay()
+	if not GameState.weather_changed.is_connected(_on_weather_changed):
+		GameState.weather_changed.connect(_on_weather_changed)
+	if not GameState.terrain_changed.is_connected(_on_terrain_changed):
+		GameState.terrain_changed.connect(_on_terrain_changed)
+
+	_build_utility_overlay()
+	_start_new_encounter()
+	_on_weather_changed(GameState.active_weather, 0.0)
+	_on_terrain_changed(GameState.active_terrain, 0.0)
+	var rival_tut_active := is_instance_valid(battle_tutorial_controller) and battle_tutorial_controller.is_active
+	var any_tut_done := bool(GameState.get_flag("battle_tutorial_complete", false)) or bool(GameState.get_flag("battle_tutorial_completed", false))
+	if not rival_tut_active and preserve_capture_mode == null and TrainerSettings.battle_tutorial_prompts and not any_tut_done:
+		battle_tutorial = BattleTutorialOverlay.new()
+		add_child(battle_tutorial)
+		battle_tutorial.attach_to_arena(player_battler, enemy_battler, battle_hud)
+
+
+func _exit_tree() -> void:
+	_clear_hit_stop()
+	if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
+		tactical_swap_wheel.close_wheel(true)
+	if Engine.time_scale < 0.99:
+		Engine.time_scale = 1.0
+	if AudioManager != null:
+		AudioManager.set_low_hp_alert(false)
+		AudioManager.set_battle_intensity("normal")
+	if GameState.weather_changed.is_connected(_on_weather_changed):
+		GameState.weather_changed.disconnect(_on_weather_changed)
+	if GameState.terrain_changed.is_connected(_on_terrain_changed):
+		GameState.terrain_changed.disconnect(_on_terrain_changed)
+
+
+func trigger_hit_stop(duration: float = 0.055) -> void:
+	if duration <= 0.0:
+		return
+	_hit_stop_timer = maxf(_hit_stop_timer, duration)
+	if not _hit_stop_active:
+		_hit_stop_active = true
+		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
+			Engine.time_scale = 0.08
+
+
+func _clear_hit_stop() -> void:
+	_hit_stop_timer = 0.0
+	if _hit_stop_active:
+		_hit_stop_active = false
+		if not (is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open):
+			Engine.time_scale = 1.0
+
+
+func _setup_terrain_overlay() -> void:
+	_terrain_layer = CanvasLayer.new()
+	_terrain_layer.layer = 14 # Sits just below _weather_layer (15) and BattleHUD
+	add_child(_terrain_layer)
+
+	var grad := Gradient.new()
+	grad.colors = PackedColorArray([Color(1, 1, 1, 0.0), Color(1, 1, 1, 0.22)])
+	grad.offsets = PackedFloat32Array([0.0, 1.0])
+
+	var grad_tex := GradientTexture2D.new()
+	grad_tex.gradient = grad
+	grad_tex.fill_from = Vector2(0.5, 0.0)
+	grad_tex.fill_to = Vector2(0.5, 1.0)
+	grad_tex.width = 64
+	grad_tex.height = 64
+
+	_terrain_glow = TextureRect.new()
+	_terrain_glow.texture = grad_tex
+	_terrain_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_terrain_glow.stretch_mode = TextureRect.STRETCH_SCALE
+	_terrain_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_terrain_glow.anchor_left = 0.0
+	_terrain_glow.anchor_right = 1.0
+	_terrain_glow.anchor_top = 0.52 # Bottom-half ground aura only
+	_terrain_glow.anchor_bottom = 1.0
+	_terrain_glow.modulate = Color(1, 1, 1, 0.0)
+	_terrain_layer.add_child(_terrain_glow)
+
+
+func _on_terrain_changed(new_terrain: int, _duration: float) -> void:
+	_tween_terrain_glow(_get_terrain_glow_color(new_terrain))
+	_replace_terrain_particles(new_terrain)
+
+
+func _get_terrain_glow_color(terrain: int) -> Color:
+	match terrain:
+		GameState.Terrain.ELECTRIC:
+			return Color(1.0, 0.90, 0.25, 0.85)
+		GameState.Terrain.GRASSY:
+			return Color(0.32, 0.88, 0.42, 0.85)
+		GameState.Terrain.PSYCHIC:
+			return Color(0.92, 0.35, 0.82, 0.85)
+		GameState.Terrain.MISTY:
+			return Color(0.98, 0.68, 0.88, 0.85)
+		_:
+			return Color(1.0, 1.0, 1.0, 0.0)
+
+
+func _tween_terrain_glow(target_color: Color) -> void:
+	if _terrain_glow == null:
+		return
+	if is_instance_valid(_terrain_glow_tween):
+		_terrain_glow_tween.kill()
+
+	_terrain_glow_tween = create_tween()
+	_terrain_glow_tween.tween_property(_terrain_glow, "modulate", target_color, 0.40) \
+		.set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_OUT)
+
+
+func _replace_terrain_particles(terrain: int) -> void:
+	if is_instance_valid(_terrain_particles):
+		var old_p := _terrain_particles
+		_terrain_particles = null
+		old_p.emitting = false
+		if is_inside_tree() and get_tree() != null:
+			get_tree().create_timer(old_p.lifetime + 0.1).timeout.connect(old_p.queue_free, CONNECT_ONE_SHOT)
+		else:
+			old_p.queue_free()
+
+	if terrain == GameState.Terrain.NONE or _terrain_layer == null:
+		return
+
+	var vp_size := get_viewport_rect().size
+	var p := CPUParticles2D.new()
+	p.preprocess = 0.5
+	p.position = Vector2(vp_size.x * 0.5, vp_size.y * 0.82)
+	p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+	p.emission_rect_extents = Vector2(vp_size.x * 0.48, vp_size.y * 0.16)
+	p.gravity = Vector2.ZERO
+
+	match terrain:
+		GameState.Terrain.ELECTRIC:
+			# Snappy rising static sparks
+			p.amount = 34
+			p.lifetime = 0.65
+			p.direction = Vector2(0.0, -1.0)
+			p.spread = 35.0
+			p.initial_velocity_min = 35.0
+			p.initial_velocity_max = 75.0
+			p.scale_amount_min = 1.5
+			p.scale_amount_max = 2.8
+			p.color = Color(1.0, 0.94, 0.35, 0.85)
+
+		GameState.Terrain.GRASSY:
+			# Gentle drifting leaf/pollen motes
+			p.amount = 30
+			p.lifetime = 2.0
+			p.direction = Vector2(0.25, -1.0)
+			p.spread = 40.0
+			p.initial_velocity_min = 12.0
+			p.initial_velocity_max = 26.0
+			p.scale_amount_min = 2.0
+			p.scale_amount_max = 3.5
+			p.color = Color(0.45, 0.96, 0.52, 0.78)
+
+		GameState.Terrain.PSYCHIC:
+			# Floating violet-magenta orbs
+			p.amount = 26
+			p.lifetime = 1.8
+			p.direction = Vector2(0.0, -1.0)
+			p.spread = 20.0
+			p.initial_velocity_min = 16.0
+			p.initial_velocity_max = 34.0
+			p.scale_amount_min = 2.0
+			p.scale_amount_max = 4.0
+			p.color = Color(0.95, 0.45, 0.88, 0.78)
+
+		GameState.Terrain.MISTY:
+			# Slow lateral drifting pink mist puffs
+			p.amount = 36
+			p.lifetime = 2.4
+			p.direction = Vector2(1.0, -0.15)
+			p.spread = 18.0
+			p.initial_velocity_min = 14.0
+			p.initial_velocity_max = 28.0
+			p.scale_amount_min = 3.0
+			p.scale_amount_max = 5.5
+			p.color = Color(0.98, 0.76, 0.92, 0.45)
+
+	_terrain_layer.add_child(p)
+	p.emitting = true
+	_terrain_particles = p
+
+
+func _setup_weather_overlay() -> void:
+	_weather_layer = CanvasLayer.new()
+	_weather_layer.layer = 15 # Renders above the arena sprites, below BattleHUD
+	add_child(_weather_layer)
+
+	_weather_tint = ColorRect.new()
+	_weather_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_weather_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_tint.color = Color(0.0, 0.0, 0.0, 0.0)
+	_weather_layer.add_child(_weather_tint)
+
+
+func _on_weather_changed(new_weather: int, _duration: float) -> void:
+	_tween_weather_tint(_get_weather_tint_color(new_weather))
+	_replace_weather_particles(new_weather)
+
+
+func _get_weather_tint_color(weather: int) -> Color:
+	match weather:
+		GameState.Weather.SUN:
+			return Color(1.0, 0.72, 0.22, 0.14) # Warm solar glow
+		GameState.Weather.RAIN:
+			return Color(0.18, 0.36, 0.68, 0.18) # Cool storm wash
+		GameState.Weather.SANDSTORM:
+			return Color(0.76, 0.58, 0.28, 0.20) # Dusty ochre haze
+		GameState.Weather.SNOW:
+			return Color(0.68, 0.88, 1.0, 0.16) # Crisp frosty snowscape tint
+		_:
+			return Color(0.0, 0.0, 0.0, 0.0)
+
+
+func _tween_weather_tint(target_color: Color) -> void:
+	if _weather_tint == null:
+		return
+	if is_instance_valid(_weather_tint_tween):
+		_weather_tint_tween.kill()
+
+	_weather_tint_tween = create_tween()
+	_weather_tint_tween.tween_property(_weather_tint, "color", target_color, 0.45) \
+		.set_trans(Tween.TRANS_SINE) \
+		.set_ease(Tween.EASE_OUT)
+
+
+func _replace_weather_particles(weather: int) -> void:
+	# Gracefully retire the previous emitter
+	if is_instance_valid(_weather_particles):
+		var old_p := _weather_particles
+		_weather_particles = null
+		old_p.emitting = false
+		if is_inside_tree() and get_tree() != null:
+			get_tree().create_timer(old_p.lifetime + 0.1).timeout.connect(old_p.queue_free, CONNECT_ONE_SHOT)
+		else:
+			old_p.queue_free()
+
+	if weather == GameState.Weather.NONE or _weather_layer == null:
+		return
+
+	var vp_size := get_viewport_rect().size
+	var p := CPUParticles2D.new()
+	p.preprocess = 0.6
+	p.z_index = 5
+
+	match weather:
+		GameState.Weather.SUN:
+			# Floating golden heat motes drifting gently upward
+			p.position = Vector2(vp_size.x * 0.5, vp_size.y * 0.55)
+			p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			p.emission_rect_extents = Vector2(vp_size.x * 0.55, vp_size.y * 0.5)
+			p.amount = 28
+			p.lifetime = 2.4
+			p.direction = Vector2(0.15, -1.0)
+			p.spread = 28.0
+			p.gravity = Vector2.ZERO
+			p.initial_velocity_min = 12.0
+			p.initial_velocity_max = 26.0
+			p.scale_amount_min = 1.5
+			p.scale_amount_max = 3.5
+			p.color = Color(1.0, 0.90, 0.45, 0.65)
+
+		GameState.Weather.RAIN:
+			# Fast diagonal rain droplets sweeping across the arena
+			p.position = Vector2(vp_size.x * 0.6, -12.0)
+			p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			p.emission_rect_extents = Vector2(vp_size.x * 0.75, 4.0)
+			p.amount = 90
+			p.lifetime = 0.85
+			p.direction = Vector2(-0.32, 1.0)
+			p.spread = 4.0
+			p.gravity = Vector2(-40.0, 320.0)
+			p.initial_velocity_min = 280.0
+			p.initial_velocity_max = 380.0
+			p.scale_amount_min = 1.5
+			p.scale_amount_max = 2.5
+			p.color = Color(0.62, 0.84, 1.0, 0.75)
+
+		GameState.Weather.SANDSTORM:
+			# Wind-driven sand grit blowing right-to-left across the field
+			p.position = Vector2(vp_size.x + 12.0, vp_size.y * 0.5)
+			p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			p.emission_rect_extents = Vector2(6.0, vp_size.y * 0.55)
+			p.amount = 85
+			p.lifetime = 1.15
+			p.direction = Vector2(-1.0, 0.16)
+			p.spread = 10.0
+			p.gravity = Vector2(-120.0, 20.0)
+			p.initial_velocity_min = 260.0
+			p.initial_velocity_max = 400.0
+			p.scale_amount_min = 1.5
+			p.scale_amount_max = 3.5
+			p.color = Color(0.90, 0.76, 0.48, 0.78)
+
+		GameState.Weather.SNOW:
+			# Crisp gently drifting pixel snow flakes
+			p.position = Vector2(vp_size.x * 0.5, -10.0)
+			p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+			p.emission_rect_extents = Vector2(vp_size.x * 0.65, 4.0)
+			p.amount = 72
+			p.lifetime = 2.8
+			p.direction = Vector2(-0.22, 1.0)
+			p.spread = 20.0
+			p.gravity = Vector2(-10.0, 32.0)
+			p.initial_velocity_min = 32.0
+			p.initial_velocity_max = 68.0
+			p.scale_amount_min = 1.5
+			p.scale_amount_max = 3.0
+			p.color = Color(0.86, 0.96, 1.0, 0.85)
+
+	_weather_layer.add_child(p)
+	p.emitting = true
+	_weather_particles = p
+
+
+func _process(delta: float) -> void:
+	var unscaled_dt: float = delta / maxf(0.05, Engine.time_scale)
+	if _hit_stop_active:
+		_hit_stop_timer = maxf(0.0, _hit_stop_timer - unscaled_dt)
+		if _hit_stop_timer <= 0.0:
+			_clear_hit_stop()
+		else:
+			queue_redraw()
+			return
+
+	if is_enemy_stunned_for_catch:
+		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
+		if is_instance_valid(_catch_btn):
+			_catch_btn.text = "STUN-CATCH (%.1fs)" % stun_to_catch_timer
+		if stun_to_catch_timer <= 0.0:
+			is_enemy_stunned_for_catch = false
+			if is_instance_valid(_catch_btn):
+				_catch_btn.text = "CATCH ORB"
+				_catch_btn.disabled = true
+
+	_anim_time += delta
+	if _primal_shockwave_t >= 0.0:
+		_primal_shockwave_t += delta
+		if _primal_shockwave_t >= 0.60:
+			_primal_shockwave_t = -1.0
+	if _swap_conduit_t >= 0.0:
+		_swap_conduit_t += delta
+		if _swap_conduit_t >= 0.40:
+			_swap_conduit_t = -1.0
+	if _boss_shield_shockwave_t >= 0.0:
+		_boss_shield_shockwave_t += delta
+		if _boss_shield_shockwave_t >= 0.65:
+			_boss_shield_shockwave_t = -1.0
+
+	if _primal_freeze_timer > 0.0:
+		_primal_freeze_timer = maxf(0.0, _primal_freeze_timer - delta)
+		queue_redraw()
+		return
+
+	_player_lunge = move_toward(_player_lunge, 0.0, delta * 95.0)
+	_enemy_lunge = move_toward(_enemy_lunge, 0.0, delta * 95.0)
+
+	if _player_sprite != null:
+		_player_sprite.position = Vector2(_player_lunge, sin(_anim_time * 3.6) * 2.2)
+		_player_sprite.visible = player_battler.hp > 0
+		if player_battler.is_primal_awakened:
+			var pulse := 0.5 + 0.5 * sin(_anim_time * 8.0)
+			_player_sprite.modulate = Color(1.18 + pulse * 0.16, 1.06 + pulse * 0.10, 0.84 + pulse * 0.28, 1.0)
+		else:
+			_player_sprite.modulate = Color.WHITE
+	if _enemy_sprite != null:
+		_enemy_sprite.position = Vector2(-_enemy_lunge, cos(_anim_time * 3.1) * 2.2)
+		_enemy_sprite.visible = enemy_battler.hp > 0 or is_enemy_stunned_for_catch
+		if is_enemy_stunned_for_catch:
+			var daze_pulse := 0.55 + 0.45 * sin(_anim_time * 12.0)
+			_enemy_sprite.modulate = Color(0.75 + 0.25 * daze_pulse, 0.92, 1.15, 0.92)
+
+	# Smooth warm-white HP lag trails
+	if player_battler != null:
+		if float(player_battler.hp) < _player_hp_trail:
+			_player_hp_trail = move_toward(_player_hp_trail, float(player_battler.hp), maxf(24.0, float(player_battler.max_hp) * 1.1) * delta)
+		else:
+			_player_hp_trail = float(player_battler.hp)
+	if enemy_battler != null:
+		if float(enemy_battler.hp) < _enemy_hp_trail:
+			_enemy_hp_trail = move_toward(_enemy_hp_trail, float(enemy_battler.hp), maxf(24.0, float(enemy_battler.max_hp) * 1.1) * delta)
+		else:
+			_enemy_hp_trail = float(enemy_battler.hp)
+
+	if not _battle_over and enemy_battler != null and enemy_battler.hp > 0 and player_battler != null and player_battler.hp > 0:
+		_enemy_ai_timer -= delta
+		if _enemy_ai_timer <= 0.0:
+			_enemy_ai_timer = 2.6
+			_run_enemy_ai_turn()
+
+	queue_redraw()
+
+
+func _on_player_move_feedback(mv: MoveVFXData) -> void:
+	if _battle_over or mv == null:
+		return
+	_player_lunge = 18.0
+	_set_log("%s used %s!" % [player_battler.display_name, mv.display_name])
+
+
+func _on_primal_awaken_requested() -> void:
+	trigger_primal_awakening()
+
+
+func trigger_primal_awakening() -> bool:
+	if _battle_over or not is_instance_valid(player_battler):
+		return false
+	if not player_battler.activate_primal_awakening():
+		return false
+	_primal_freeze_timer = 0.45
+	_primal_shockwave_t = 0.0
+	if AudioManager != null:
+		AudioManager.play_sfx("stat_up", 0.02, 2.0)
+		AudioManager.play_cry(player_battler.species_id, 0.88)
+	if is_instance_valid(enemy_battler) and enemy_battler.boss_shield_active:
+		enemy_battler.break_boss_shield_bars(1)
+	_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())
+	queue_redraw()
+	return true
+
+
+func _start_new_encounter() -> void:
+	_battle_over = false
+	_enemy_ai_timer = 2.4
+	if _victory_panel != null:
+		_victory_panel.visible = false
+
+	_active_party_idx = _find_first_alive_party_index()
+	if _active_party_idx < 0:
+		_active_party_idx = 0
+
+	player_battler.party_index = _active_party_idx
+	player_battler.sync_from_party(_active_party_idx)
+	player_battler.reset_move_cooldowns()
+	player_battler.reset_primal_awakening()
+	enemy_battler.reset_primal_awakening()
+	enemy_battler.reset_boss_shield()
+	_primal_freeze_timer = 0.0
+	_primal_shockwave_t = -1.0
+	_boss_shield_triggered = false
+	_boss_shield_shockwave_t = -1.0
+	if is_instance_valid(_expedition_catch_panel):
+		_expedition_catch_panel.visible = false
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	_player_hp_trail = float(player_battler.hp)
+
+	# Load pending overworld wild / trainer / legendary battle context if provided, then consume it
+	_battle_context = GameState.pending_battle_context.duplicate(true)
+	GameState.pending_battle_context.clear()
+	is_expedition_battle = bool(_battle_context.get("is_expedition_battle", false))
+	_active_enemy_dict = {}
+	_trainer_roster.clear()
+	_trainer_roster_idx = 0
+	_boss_phase_shifted = false
+	_battle_exit_outcome = "win"
+	_battle_exit_resolved = false
+	battle_controller.enemy_roster_remaining = 0
+
+	var ctx_habitat := str(_battle_context.get("habitat_id", GameState.current_habitat_id))
+	var ctx_weather := int(_battle_context.get("weather", GameState.current_overworld_weather))
+	var mode := str(_battle_context.get("mode", "wild"))
+
+	# 4-line Preserve Capture Mode Hook: route wild Preserve encounters into Lure & Orb Mode
+	if GameState.preserve_active and mode == "wild":
+		_launch_preserve_capture_mode(_battle_context)
+		return
+
+	var is_legendary_ctx := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false))
+	if is_legendary_ctx and (_battle_context.get("enemy_creature") is Dictionary):
+		var leg_dict: Dictionary = _battle_context["enemy_creature"] as Dictionary
+		_load_enemy_from_dict(leg_dict, "")
+		battle_controller.base_exp_reward = maxi(160, enemy_battler.level * 40)
+		battle_controller.base_prize_money = maxi(500, enemy_battler.level * 60)
+	elif mode == "trainer" and (_battle_context.get("party_roster") is Array) and not (_battle_context["party_roster"] as Array).is_empty():
+		for r_mon in (_battle_context["party_roster"] as Array):
+			if r_mon is Dictionary:
+				_trainer_roster.append((r_mon as Dictionary).duplicate(true))
+		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1)
+		_load_enemy_from_dict(_trainer_roster[0], str(_battle_context.get("trainer_name", "Trainer")))
+		battle_controller.base_exp_reward = maxi(80, enemy_battler.level * 30)
+		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", enemy_battler.level * 60)))
+	elif mode == "wild" and (_battle_context.get("encounter") is Dictionary) and not (_battle_context["encounter"] as Dictionary).is_empty():
+		var enc_dict: Dictionary = _battle_context["encounter"] as Dictionary
+		_load_enemy_from_dict(enc_dict, "Wild")
+		battle_controller.base_exp_reward = maxi(65, enemy_battler.level * 26)
+		battle_controller.base_prize_money = maxi(150, enemy_battler.level * 45)
+	else:
+		var preset: Dictionary = ENEMY_PRESETS[randi() % ENEMY_PRESETS.size()]
+		var player_lv: int = maxi(4, player_battler.level)
+		var enemy_lv: int = clampi(player_lv + randi_range(-1, 2), 3, 95)
+		var enemy_mon: Dictionary = GameState.prepare_wild_encounter(str(preset["species_id"]), enemy_lv)
+		enemy_mon["held_item"] = str(preset.get("held_item", ""))
+		enemy_mon["ability"] = str(preset.get("ability", ""))
+		enemy_mon["display_name"] = str(preset["name"])
+		_load_enemy_from_dict(enemy_mon, "")
+		battle_controller.base_exp_reward = maxi(65, enemy_lv * 26)
+		battle_controller.base_prize_money = maxi(150, enemy_lv * 45)
+
+	# 3-line Hidden Grotto Hook: apply guaranteed Hidden Ability and bonus Egg/Tutor move
+	if bool(_battle_context.get("is_hidden_grotto_encounter", false)):
+		enemy_battler.ability = GameState.get_species_hidden_ability(enemy_battler.species_id) if bool(_battle_context.get("guaranteed_hidden_ability", false)) else enemy_battler.ability
+		_inject_bonus_move(enemy_battler, str(_battle_context.get("bonus_move_id", "")))
+
+	battle_controller.is_simulated_bout = GameState.is_simulated_battle(_battle_context)
+	enemy_battler.ai_profile = str(_battle_context.get("ai_profile", "")).strip_edges().to_lower()
+	if bool(_battle_context.get("is_dojo_training", false)):
+		var exp_mult: float = maxf(0.1, float(_battle_context.get("bonus_exp_multiplier", 1.0)))
+		battle_controller.base_exp_reward = int(round(float(battle_controller.base_exp_reward) * exp_mult))
+		battle_controller.base_prize_money = 0
+	elif battle_controller.is_simulated_bout and bool(_battle_context.get("is_battle_tower", false)):
+		battle_controller.base_exp_reward = 0
+		battle_controller.base_prize_money = 0
+
+	# Extinction Mode: First-Encounter-Per-Zone catch eligibility tracking
+	var is_wild_or_leg := (mode == "wild" or is_legendary_ctx)
+	if is_wild_or_leg and not battle_controller.is_simulated_bout:
+		var enc_zone := str(_battle_context.get("extinction_zone_id", _battle_context.get("zone_id", ctx_habitat))).strip_edges().to_lower()
+		if enc_zone.is_empty():
+			enc_zone = GameState.current_zone_id
+		_battle_context["extinction_zone_id"] = enc_zone
+		if GameState.is_extinction_mode:
+			var is_first_enc := GameState.register_extinction_wild_encounter(enc_zone, false)
+			_battle_context["extinction_catch_allowed"] = is_first_enc
+
+	battle_controller.start_battle(player_battler, enemy_battler, battle_hud)
+	if not enemy_battler.hp_changed.is_connected(_on_enemy_hp_changed_phase_check):
+		enemy_battler.hp_changed.connect(_on_enemy_hp_changed_phase_check)
+	if not player_battler.hp_changed.is_connected(_on_player_hp_changed_audio_check):
+		player_battler.hp_changed.connect(_on_player_hp_changed_audio_check)
+	if AudioManager != null:
+		AudioManager.bookmark_overworld_bgm()
+		AudioManager.set_battle_intensity("normal")
+		AudioManager.play_bgm(_resolve_battle_bgm_id(), 0.45, false)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
+	if is_instance_valid(arena_environment):
+		arena_environment.apply_habitat(ctx_habitat, ctx_weather, GameState.active_weather == GameState.Weather.NONE)
+		_activate_arena_hazards_from_context()
+
+	_refresh_sprites()
+	_refresh_extinction_catch_ui()
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	if is_instance_valid(battle_tutorial_controller):
+		battle_tutorial_controller.attach_to_battle(_battle_context, player_battler, enemy_battler, battle_hud, arena_environment)
+	var shiny_tag := " ★SHINY" if enemy_battler.is_shiny else ""
+	var intro_msg := "A%s %s (Lv.%d) appeared!" % [shiny_tag, enemy_battler.display_name, enemy_battler.level]
+	var catch_state := GameState.can_use_catch_orb_in_battle(_battle_context)
+	if not str(catch_state.get("notice", "")).is_empty():
+		intro_msg += "  [%s]" % str(catch_state["notice"])
+	_set_log(intro_msg)
+
+
+func _load_enemy_from_dict(mon: Dictionary, prefix: String) -> void:
+	var hydrated: Dictionary = mon.duplicate(true)
+	var sp_id := str(hydrated.get("species_id", "cycylo")).to_lower()
+	var lv := clampi(int(hydrated.get("level", 5)), 1, GameState.MAX_LEVEL)
+	if not hydrated.has("max_hp") or not hydrated.has("types"):
+		var base_mon := GameState.create_creature(sp_id, lv)
+		for k in base_mon.keys():
+			if not hydrated.has(k):
+				hydrated[k] = base_mon[k]
+	_active_enemy_dict = hydrated
+	enemy_battler.species_id = sp_id
+	var base_name := str(hydrated.get("display_name", enemy_battler.species_id.capitalize()))
+	enemy_battler.display_name = ("%s %s" % [prefix, base_name]).strip_edges() if not prefix.is_empty() and not base_name.begins_with(prefix) else base_name
+	enemy_battler.level = lv
+	enemy_battler.max_hp = maxi(1, int(hydrated.get("max_hp", 40)))
+	enemy_battler.hp = enemy_battler.max_hp
+	enemy_battler.atk = maxi(1, int(hydrated.get("atk", 20)))
+	enemy_battler.def = maxi(1, int(hydrated.get("def", 20)))
+	enemy_battler.sp_atk = maxi(1, int(hydrated.get("sp_atk", 20)))
+	enemy_battler.sp_def = maxi(1, int(hydrated.get("sp_def", 20)))
+	enemy_battler.spd = maxi(1, int(hydrated.get("spd", 20)))
+	enemy_battler.is_shiny = bool(hydrated.get("is_shiny", false))
+	enemy_battler.types.clear()
+	for t in hydrated.get("types", ["Normal"]):
+		enemy_battler.types.append(str(t))
+	enemy_battler.held_item = str(hydrated.get("held_item", ""))
+	enemy_battler.ability = str(hydrated.get("ability", ""))
+	enemy_battler.status = ArenaBattler.StatusCondition.NONE
+	enemy_battler.state = ArenaBattler.State.IDLE
+	enemy_battler.reset_move_cooldowns()
+	var loaded_moves: Array[MoveVFXData] = []
+	for raw_mid in hydrated.get("moves", []):
+		var mv := MoveDatabase.get_move(str(raw_mid))
+		if mv != null:
+			loaded_moves.append(mv)
+	enemy_battler.moves = loaded_moves if not loaded_moves.is_empty() else _build_enemy_moves(enemy_battler)
+	_enemy_hp_trail = float(enemy_battler.hp)
+
+
+func _run_enemy_ai_turn() -> void:
+	var chosen: MoveVFXData = enemy_battler.choose_best_move(player_battler)
+	if chosen == null:
+		return
+	_enemy_lunge = 18.0
+	if is_instance_valid(battle_tutorial_controller):
+		battle_tutorial_controller.notify_enemy_telegraph()
+	var res: Dictionary = enemy_battler.use_move(chosen, player_battler)
+	if is_instance_valid(battle_tutorial):
+		battle_tutorial.notify_enemy_attack()
+	var dmg: int = int(res.get("damage", 0))
+	if dmg > 0:
+		_set_log("%s used %s for %d dmg!" % [enemy_battler.display_name, chosen.display_name, dmg])
+	else:
+		_set_log("%s used %s!" % [enemy_battler.display_name, chosen.display_name])
+
+
+func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
+	# Award Dojo training bonus EVs on each knocked-out sparring partner
+	if bool(_battle_context.get("is_dojo_training", false)):
+		var bonus_evs: Variant = _battle_context.get("bonus_ev_yield", {})
+		if bonus_evs is Dictionary and not (bonus_evs as Dictionary).is_empty():
+			GameState.award_party_evs(_active_party_idx, bonus_evs as Dictionary, false)
+
+	# If fighting a multi-creature trainer, send out the next trainer creature before ending
+	if not _trainer_roster.is_empty() and _trainer_roster_idx + 1 < _trainer_roster.size():
+		_trainer_roster_idx += 1
+		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1 - _trainer_roster_idx)
+		battle_controller._battle_ended = false
+		_load_enemy_from_dict(_trainer_roster[_trainer_roster_idx], str(_battle_context.get("trainer_name", "Trainer")))
+		enemy_battler.on_switch_in()
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_refresh_sprites()
+		if _is_major_boss_battle() and _trainer_roster_idx == _trainer_roster.size() - 1:
+			AudioManager.set_battle_intensity("final_creature")
+		_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), enemy_battler.display_name])
+		return
+
+	_battle_over = true
+	_clear_hit_stop()
+	if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
+		tactical_swap_wheel.close_wheel(true)
+	AudioManager.set_low_hp_alert(false)
+	AudioManager.set_battle_intensity("normal")
+	var simulated := GameState.is_simulated_battle(_battle_context)
+	var no_story := bool(_battle_context.get("no_story_side_effects", false))
+	if not simulated and not no_story and str(_battle_context.get("mode", "")) == "trainer":
+		var t_id := str(_battle_context.get("trainer_id", ""))
+		if not t_id.is_empty():
+			GameState.mark_trainer_defeated(t_id, false)
+		if bool(_battle_context.get("is_apex_trial", false)) and GameState.active_trial_id.is_empty():
+			var tr_id := str(_battle_context.get("trial_id", ""))
+			if not tr_id.is_empty():
+				GameState.complete_apex_trial(tr_id, true)
+	if not simulated and not no_story and bool(_battle_context.get("is_hidden_grotto_encounter", false)):
+		var gid := str(_battle_context.get("grotto_id", "")).strip_edges().to_lower()
+		if not gid.is_empty():
+			GameState.clear_grotto(gid, true)
+
+	_refresh_sprites()
+	if is_expedition_battle:
+		_show_expedition_catch_and_swap_bar()
+		return
+
+	# Stun-to-Catch at 0 HP for catchable wild / legendary encounters
+	var catch_check := GameState.can_use_catch_orb_in_battle(_battle_context)
+	if enable_stun_to_catch and not simulated and bool(catch_check.get("allowed", false)):
+		is_enemy_stunned_for_catch = true
+		stun_to_catch_timer = maxf(0.5, stun_to_catch_duration)
+		if is_instance_valid(_catch_btn):
+			_catch_btn.visible = true
+			_catch_btn.disabled = false
+			_catch_btn.text = "STUN-CATCH (%.1fs)" % stun_to_catch_timer
+		enemy_stunned_for_catch.emit(stun_to_catch_timer)
+
+	var exp_total: int = int(exp_res.get("total", 0))
+	var prize_total: int = int(prize_res.get("total", 0))
+	var msg := "VICTORY! +%d EXP  |  +%dG" % [exp_total, prize_total]
+	if is_enemy_stunned_for_catch:
+		msg += "  |  STUNNED — THROW CATCH ORB!"
+	if bool(exp_res.get("boosted", false)):
+		msg += " (Lucky Egg!)"
+	if bool(prize_res.get("doubled", false)):
+		msg += " (Amulet Coin x2!)"
+	_set_log(msg)
+	if _victory_label != null:
+		_victory_label.text = msg
+	if _victory_panel != null:
+		_victory_panel.visible = true
+
+
+func _on_battle_defeat(wiped: bool) -> void:
+	_clear_hit_stop()
+	if wiped and is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
+		tactical_swap_wheel.close_wheel(true)
+	var simulated := GameState.is_simulated_battle(_battle_context)
+	if is_expedition_battle:
+		expedition_player_ko.emit(_active_party_idx)
+	# Extinction Mode Permadeath Hook: record fallen creature for archive & removal on battle exit
+	if GameState.is_extinction_mode and not simulated:
+		var fallen_zone := str(_battle_context.get("habitat_id", GameState.current_zone_id))
+		var rec := GameState.record_extinction_fallen(_active_party_idx, fallen_zone, _battle_context)
+		if not rec.is_empty():
+			_set_log("EXTINCTION: %s (Lv.%d) fell and will be memorialized!" % [str(rec["display_name"]), int(rec["level"])])
+
+	if wiped:
+		_battle_over = true
+		AudioManager.set_low_hp_alert(false)
+		if simulated:
+			_set_log("Simulated bout ended! Your party returns unharmed.")
+		else:
+			_set_log("All party vitals critical! Initiating Emergency Conduit Recall...")
+			GameState.handle_party_blackout(_battle_context, blackout_perform_scene_change)
+		return
+
+	var next_idx := _find_first_alive_party_index()
+	if next_idx >= 0:
+		_battle_over = false
+		battle_controller._battle_ended = false
+		_switch_to_party_member(next_idx)
+
+
+func _switch_to_party_member(new_idx: int) -> void:
+	if new_idx < 0 or new_idx >= GameState.party.size():
+		return
+	_active_party_idx = new_idx
+	player_battler.party_index = new_idx
+	player_battler.sync_from_party(new_idx)
+	player_battler.reset_move_cooldowns()
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	player_battler.on_switch_in()
+	_player_hp_trail = float(player_battler.hp)
+	battle_hud.bind_player_battler(player_battler)
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
+	_refresh_sprites()
+	_set_log("Go! %s!" % player_battler.display_name)
+
+
+func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
+	if not is_player:
+		return
+	_active_party_idx = new_party_index
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	_player_hp_trail = float(player_battler.hp)
+	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_refresh_sprites()
+	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
+
+
+func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
+	if not is_player:
+		return
+	_active_party_idx = new_party_index
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	_player_hp_trail = float(player_battler.hp)
+	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_refresh_sprites()
+	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
+
+
+func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
+	if not is_player:
+		return
+	_active_party_idx = new_party_index
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	_player_hp_trail = float(player_battler.hp)
+	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_refresh_sprites()
+	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
+
+
+func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
+	if not is_player:
+		return
+	_active_party_idx = new_party_index
+	player_battler.moves = _build_moves_for_battler(player_battler)
+	_player_hp_trail = float(player_battler.hp)
+	_swap_conduit_t = 0.0
+	battle_hud.bind_battlers(player_battler, enemy_battler)
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_refresh_sprites()
+	if is_instance_valid(_player_sprite) and is_inside_tree():
+		_player_sprite.scale = Vector2(0.45, 1.55)
+		var sw_t := create_tween()
+		sw_t.tween_property(_player_sprite, "scale", Vector2(1.18, 1.18), 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_set_log("Conduit Swap! Go, %s! (0.4s Phase Guard)" % player_battler.display_name)
+
+
+func _open_tactical_swap_wheel() -> void:
+	if _battle_over or not is_instance_valid(tactical_swap_wheel):
+		return
+	if GameState.party.size() <= 1:
+		_set_log("No other party members available to switch!")
+		return
+	tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler)
+
+
+func _on_tactical_swap_selected(target_idx: int) -> void:
+	if _battle_over:
+		return
+	if not battle_controller.request_manual_switch(true, target_idx):
+		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
+
+
+func _on_switch_pressed() -> void:
+	if _battle_over or GameState.party.size() <= 1:
+		_set_log("No other party members available to switch!")
+		return
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler)
+		return
+	for offset in range(1, GameState.party.size()):
+		var candidate := (_active_party_idx + offset) % GameState.party.size()
+		if int(GameState.party[candidate].get("hp", 0)) > 0:
+			if not battle_controller.request_manual_switch(true, candidate):
+				_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
+			return
+	_set_log("No other healthy party members!")
+
+
+func _on_cycle_item_pressed() -> void:
+	if _battle_over or _active_party_idx < 0 or _active_party_idx >= GameState.party.size():
+		return
+	var cur := player_battler.held_item
+	var idx := HELD_ITEM_CYCLE.find(cur)
+	var next_item: String = HELD_ITEM_CYCLE[(idx + 1) % HELD_ITEM_CYCLE.size()]
+	player_battler.held_item = next_item
+	GameState.party[_active_party_idx]["held_item"] = next_item
+	player_battler.held_item_changed.emit(next_item)
+	if next_item == "amulet_coin":
+		player_battler.check_amulet_coin_participation()
+	battle_hud.refresh_move_buttons()
+	var item_lbl := "NONE" if next_item.is_empty() else next_item.replace("_", " ").to_upper()
+	_set_log("Equipped %s on %s!" % [item_lbl, player_battler.display_name])
+
+
+func _on_cycle_weather_pressed() -> void:
+	if _battle_over:
+		return
+	match GameState.active_weather:
+		GameState.Weather.NONE:
+			GameState.set_weather(GameState.Weather.SUN, 15.0)
+			_set_log("Harsh Sunlight began!")
+		GameState.Weather.SUN:
+			GameState.set_weather(GameState.Weather.RAIN, 15.0)
+			_set_log("Heavy Rain started to fall!")
+		GameState.Weather.RAIN:
+			GameState.set_weather(GameState.Weather.SANDSTORM, 18.0)
+			_set_log("A Sandstorm kicked up!")
+		GameState.Weather.SANDSTORM:
+			GameState.set_weather(GameState.Weather.SNOW, 18.0)
+			_set_log("Snowscape chilled the arena!")
+		_:
+			GameState.clear_weather()
+			_set_log("The weather cleared.")
+
+
+func _on_cycle_terrain_pressed() -> void:
+	if _battle_over:
+		return
+	match GameState.active_terrain:
+		GameState.Terrain.NONE:
+			GameState.set_terrain(GameState.Terrain.ELECTRIC, 15.0)
+			_set_log("An electric current ran across the battlefield!")
+		GameState.Terrain.ELECTRIC:
+			GameState.set_terrain(GameState.Terrain.GRASSY, 15.0)
+			_set_log("Grass grew to cover the battlefield!")
+		GameState.Terrain.GRASSY:
+			GameState.set_terrain(GameState.Terrain.PSYCHIC, 15.0)
+			_set_log("The battlefield got weird! (Psychic Terrain)")
+		GameState.Terrain.PSYCHIC:
+			GameState.set_terrain(GameState.Terrain.MISTY, 15.0)
+			_set_log("Mist swirled around the battlefield!")
+		_:
+			GameState.clear_terrain()
+			_set_log("The terrain returned to normal.")
+
+
+func _find_first_alive_party_index() -> int:
+	for i in range(GameState.party.size()):
+		if int(GameState.party[i].get("hp", 0)) > 0:
+			return i
+	return -1
+
+
+func _refresh_sprites() -> void:
+	if player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
+		FusionSpriteBuilder.apply_creature_visual(_player_sprite, GameState.party[player_battler.party_index])
+	else:
+		_player_sprite.material = null
+		_player_sprite.texture = BW2SpriteAtlas.get_species_texture(player_battler.species_id)
+
+	var enemy_visual_dict: Dictionary = _active_enemy_dict
+	if enemy_visual_dict.is_empty():
+		enemy_visual_dict = { "species_id": enemy_battler.species_id, "is_fused": false }
+	FusionSpriteBuilder.apply_creature_visual(_enemy_sprite, enemy_visual_dict)
+
+
+func _build_moves_for_battler(b: ArenaBattler) -> Array[MoveVFXData]:
+	var result: Array[MoveVFXData] = []
+	if b.party_index >= 0 and b.party_index < GameState.party.size():
+		var known: Array = GameState.party[b.party_index].get("moves", [])
+		for raw_id in known:
+			var mv := MoveDatabase.get_move(str(raw_id))
+			if mv != null:
+				result.append(mv)
+	if not result.is_empty():
+		return result
+
+	var primary_type: String = b.types[0] if not b.types.is_empty() else "Normal"
+	var m1: MoveVFXData
+	if primary_type.to_lower() == "fire":
+		m1 = MoveDatabase.get_move("flamethrower")
+	elif primary_type.to_lower() == "water":
+		m1 = MoveDatabase.get_move("scald")
+	elif primary_type.to_lower() == "grass":
+		m1 = MoveDatabase.get_move("leaf_blade")
+	else:
+		m1 = MoveDatabase.get_move("slash")
+
+	return [
+		m1,
+		MoveDatabase.get_move("knock_off"),
+		MoveDatabase.get_move("rapid_spin"),
+		MoveDatabase.get_move("stealth_rock"),
+	]
+
+
+func _build_enemy_moves(b: ArenaBattler) -> Array[MoveVFXData]:
+	var primary_type: String = b.types[0] if not b.types.is_empty() else "Normal"
+	var atk_mv: MoveVFXData
+	match primary_type.to_lower():
+		"fire":
+			atk_mv = MoveDatabase.get_move("ember")
+		"water":
+			atk_mv = MoveDatabase.get_move("water_gun")
+		"grass":
+			atk_mv = MoveDatabase.get_move("giga_drain")
+		_:
+			atk_mv = MoveDatabase.get_move("tackle")
+	return [
+		atk_mv,
+		MoveDatabase.get_move("spikes"),
+		MoveDatabase.get_move("toxic_spikes"),
+		MoveDatabase.get_move("defog"),
+	]
+
+
+func _build_utility_overlay() -> void:
+	_tools_layer = CanvasLayer.new()
+	_tools_layer.layer = 35
+	add_child(_tools_layer)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_tools_layer.add_child(root)
+
+	_log_label = Label.new()
+	_log_label.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_log_label.offset_top = -76
+	_log_label.offset_bottom = -62
+	_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_log_label.add_theme_font_size_override("font_size", 7)
+	_log_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.80))
+	_log_label.add_theme_color_override("font_outline_color", Color(0.05, 0.05, 0.08))
+	_log_label.add_theme_constant_override("outline_size", 2)
+	root.add_child(_log_label)
+
+	var util_hbox := HBoxContainer.new()
+	util_hbox.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	util_hbox.offset_top = -61
+	util_hbox.offset_bottom = -44
+	util_hbox.offset_left = 8
+	util_hbox.offset_right = -8
+	util_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	util_hbox.add_theme_constant_override("separation", 4)
+	root.add_child(util_hbox)
+
+	var switch_btn := _make_util_btn("SWITCH", Color(0.14, 0.24, 0.34), Color(0.48, 0.76, 0.98))
+	switch_btn.pressed.connect(_on_switch_pressed)
+	util_hbox.add_child(switch_btn)
+	if battle_hud != null:
+		battle_hud.switch_button = switch_btn
+		battle_hud.refresh_trapped_state()
+
+	_catch_btn = _make_util_btn("CATCH ORB", Color(0.28, 0.16, 0.08), Color(1.0, 0.74, 0.24))
+	_catch_btn.pressed.connect(_on_catch_orb_pressed)
+	util_hbox.add_child(_catch_btn)
+
+	var item_btn := _make_util_btn("CYCLE ITEM", Color(0.26, 0.20, 0.10), Color(0.94, 0.76, 0.28))
+	item_btn.pressed.connect(_on_cycle_item_pressed)
+	util_hbox.add_child(item_btn)
+
+	var weather_btn := _make_util_btn("WEATHER", Color(0.18, 0.26, 0.22), Color(0.46, 0.90, 0.72))
+	weather_btn.pressed.connect(_on_cycle_weather_pressed)
+	util_hbox.add_child(weather_btn)
+
+	var terrain_btn := _make_util_btn("TERRAIN", Color(0.24, 0.16, 0.30), Color(0.86, 0.56, 0.96))
+	terrain_btn.pressed.connect(_on_cycle_terrain_pressed)
+	util_hbox.add_child(terrain_btn)
+
+	var flee_btn := _make_util_btn("CAMP", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
+	flee_btn.pressed.connect(_finish_and_exit_battle.bind("flee"))
+	util_hbox.add_child(flee_btn)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(center)
+
+	_victory_panel = PanelContainer.new()
+	_victory_panel.visible = false
+	var v_sb := StyleBoxFlat.new()
+	v_sb.bg_color = Color(0.08, 0.10, 0.14, 0.96)
+	v_sb.border_color = Color(0.95, 0.78, 0.24)
+	v_sb.set_border_width_all(2)
+	v_sb.anti_aliasing = false
+	v_sb.content_margin_left = 10
+	v_sb.content_margin_right = 10
+	v_sb.content_margin_top = 8
+	v_sb.content_margin_bottom = 8
+	_victory_panel.add_theme_stylebox_override("panel", v_sb)
+	center.add_child(_victory_panel)
+
+	var v_vbox := VBoxContainer.new()
+	v_vbox.add_theme_constant_override("separation", 6)
+	_victory_panel.add_child(v_vbox)
+
+	_victory_label = Label.new()
+	_victory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_victory_label.add_theme_font_size_override("font_size", 8)
+	_victory_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	v_vbox.add_child(_victory_label)
+
+	var v_btns := HBoxContainer.new()
+	v_btns.alignment = BoxContainer.ALIGNMENT_CENTER
+	v_btns.add_theme_constant_override("separation", 6)
+	v_vbox.add_child(v_btns)
+
+	var next_btn := _make_util_btn("NEXT BATTLE", Color(0.14, 0.28, 0.20), Color(0.45, 0.88, 0.62))
+	next_btn.pressed.connect(_start_new_encounter)
+	v_btns.add_child(next_btn)
+
+	var camp_btn := _make_util_btn("RETURN TO CAMP", Color(0.16, 0.22, 0.34), Color(0.50, 0.78, 0.98))
+	camp_btn.pressed.connect(func() -> void: _finish_and_exit_battle(_battle_exit_outcome))
+	v_btns.add_child(camp_btn)
+
+	# Guaranteed Expedition Catch & Swap Rental Bar (Deep-Core Expeditions)
+	_expedition_catch_panel = PanelContainer.new()
+	_expedition_catch_panel.name = "ExpeditionCatchSwapPanel"
+	_expedition_catch_panel.visible = false
+	var ec_sb := StyleBoxFlat.new()
+	ec_sb.bg_color = Color(0.051, 0.067, 0.090, 0.96)
+	ec_sb.border_color = Color(0.0, 0.898, 1.0)
+	ec_sb.set_border_width_all(2)
+	ec_sb.set_content_margin_all(8)
+	ec_sb.anti_aliasing = false
+	_expedition_catch_panel.add_theme_stylebox_override("panel", ec_sb)
+	center.add_child(_expedition_catch_panel)
+
+	_expedition_catch_vbox = VBoxContainer.new()
+	_expedition_catch_vbox.add_theme_constant_override("separation", 5)
+	_expedition_catch_panel.add_child(_expedition_catch_vbox)
+
+
+func _activate_arena_hazards_from_context() -> void:
+	if not is_instance_valid(arena_environment):
+		return
+	var battlers: Array[ArenaBattler] = [player_battler, enemy_battler]
+	var alt: Variant = _battle_context.get("alternating_hazards", PackedStringArray())
+	if alt is PackedStringArray and not (alt as PackedStringArray).is_empty():
+		arena_environment.trigger_alternating_hazards(alt as PackedStringArray, battlers)
+		return
+	var preset := str(_battle_context.get("hazard_preset_id", _battle_context.get("arena_hazard_preset", "")))
+	if preset.is_empty() and not GameState.active_trial_id.is_empty():
+		var t_meta := GameState.get_trial_data(GameState.active_trial_id)
+		preset = str(t_meta.get("hazard_preset_id", ""))
+	if not preset.is_empty():
+		arena_environment.trigger_trial_hazard_preset(preset, battlers)
+	else:
+		arena_environment.clear_trial_hazards()
+
+
+func _on_enemy_hp_changed_phase_check(cur_hp: int, max_hp_val: int) -> void:
+	if cur_hp <= 0 or max_hp_val <= 0:
+		return
+	var hp_ratio := float(cur_hp) / float(max_hp_val)
+
+	# Deep-Core Expedition Floor 4 Boss Shield / Primal Overclock Phase (50% HP)
+	if not _boss_shield_triggered and bool(_battle_context.get("enables_boss_shield", false)):
+		var thresh: float = float(_battle_context.get("boss_shield_hp_threshold", 0.50))
+		if hp_ratio <= thresh:
+			_boss_shield_triggered = true
+			_boss_shield_shockwave_t = 0.0
+			var bars: int = maxi(1, int(_battle_context.get("boss_shield_bars", 3)))
+			enemy_battler.activate_boss_shield(bars)
+			enemy_battler.modify_stat_stage("atk", 1, false)
+			enemy_battler.modify_stat_stage("sp_atk", 1, false)
+			if is_instance_valid(_enemy_sprite):
+				_enemy_sprite.modulate = Color(0.60, 1.32, 1.42, 1.0)
+			if AudioManager != null:
+				AudioManager.play_sfx("stat_up", 0.0, 0.72)
+			_set_log("⚡ %s DEPLOYED PRIMAL OVERCLOCK SHIELD (%d BARS)! Break with Super-Effective or Primal Awakening!" % [enemy_battler.display_name.to_upper(), bars])
+			expedition_boss_shield_activated.emit(bars)
+
+	if _boss_phase_shifted:
+		return
+	if not bool(_battle_context.get("enables_phase_shift", false)):
+		return
+	if hp_ratio <= 0.50:
+		_boss_phase_shifted = true
+		enemy_battler.modify_stat_stage("atk", 1, false)
+		enemy_battler.modify_stat_stage("sp_atk", 1, false)
+		enemy_battler.modify_stat_stage("spd", 1, false)
+		if is_instance_valid(_enemy_sprite):
+			_enemy_sprite.modulate = Color(0.55, 1.28, 1.35, 1.0)
+		BattleSFX.play_cue("evolve", self)
+		_set_log("%s shifted into OVERCLOCKED TECH FORM! (+ATK/+SPA/+SPE)" % enemy_battler.display_name)
+
+
+func _show_expedition_catch_and_swap_bar() -> void:
+	if not is_instance_valid(_expedition_catch_panel) or not is_instance_valid(_expedition_catch_vbox):
+		return
+	for ch in _expedition_catch_vbox.get_children():
+		_expedition_catch_vbox.remove_child(ch)
+		ch.queue_free()
+
+	var fl: int = int(_battle_context.get("expedition_floor", 1))
+	var boss_name: String = enemy_battler.display_name.to_upper()
+	var is_final: bool = fl >= ExpeditionManager.TOTAL_FLOORS
+
+	var title := Label.new()
+	title.text = "★ EXPEDITION BOSS DEFEATED — 100%% GUARANTEED CATCH!" if not is_final else "★ APEX LAIR CLEARED — 100%% LEGENDARY CATCH!"
+	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size", 7)
+	title.add_theme_color_override("font_color", Color(1.0, 0.78, 0.24))
+	_expedition_catch_vbox.add_child(title)
+
+	var sub := Label.new()
+	sub.text = "Captured %s (100%% HP)! %s" % [boss_name, "Ready for Keep-One Shiny Reveal!" if is_final else "Swap into a Rental Slot or Keep Current Squad?"]
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sub.add_theme_font_size_override("font_size", 6)
+	sub.add_theme_color_override("font_color", Color(0.76, 0.94, 1.0))
+	_expedition_catch_vbox.add_child(sub)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 4)
+	_expedition_catch_vbox.add_child(row)
+
+	var focus_btns: Array[Control] = []
+	if not is_final:
+		for si in range(mini(3, GameState.party.size())):
+			var slot_name: String = str(GameState.party[si].get("display_name", "SLOT %d" % (si + 1))).left(8).to_upper()
+			var b := _make_util_btn("SWAP [%d] %s" % [si + 1, slot_name], Color(0.08, 0.22, 0.28), Color(0.0, 0.90, 1.0))
+			var csi := si
+			b.pressed.connect(func() -> void: complete_expedition_catch(csi))
+			row.add_child(b)
+			focus_btns.append(b)
+
+	var keep_btn := _make_util_btn("CLAIM LEGENDARY" if is_final else "KEEP SQUAD", Color(0.24, 0.16, 0.04), Color(1.0, 0.72, 0.18))
+	keep_btn.pressed.connect(func() -> void: complete_expedition_catch(-1))
+	row.add_child(keep_btn)
+	focus_btns.append(keep_btn)
+
+	_expedition_catch_panel.visible = true
+	UIFocusHelper.ensure_focus_mode_all(focus_btns)
+	UIFocusHelper.wire_horizontal_row(focus_btns, true)
+	UIFocusHelper.focus_first_valid(focus_btns, 0)
+	_set_log("100%% Expedition Catch ready for %s!" % boss_name)
+
+
+func complete_expedition_catch(swap_into_slot: int = -1) -> Dictionary:
+	var caught: Dictionary = _active_enemy_dict.duplicate(true)
+	if caught.is_empty():
+		caught = GameState.create_creature(enemy_battler.species_id, enemy_battler.level)
+	caught["hp"] = int(caught.get("max_hp", enemy_battler.max_hp))
+	caught["status"] = ""
+	if swap_into_slot >= 0 and swap_into_slot < GameState.party.size():
+		GameState.party[swap_into_slot] = caught.duplicate(true)
+		GameState.party_changed.emit()
+	if AudioManager != null:
+		AudioManager.play_jingle("catch_success")
+	if is_instance_valid(_expedition_catch_panel):
+		_expedition_catch_panel.visible = false
+	_battle_exit_outcome = "catch"
+	_battle_exit_resolved = true
+	expedition_catch_completed.emit(caught, swap_into_slot)
+	return { "ok": true, "caught": caught, "swapped_slot": swap_into_slot }
+
+
+func _refresh_extinction_catch_ui() -> void:
+	var catch_state := GameState.can_use_catch_orb_in_battle(_battle_context)
+	var allowed := bool(catch_state.get("allowed", false))
+	var reason := str(catch_state.get("reason", ""))
+	var notice := str(catch_state.get("notice", ""))
+
+	if is_instance_valid(_catch_btn):
+		var mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower()
+		var is_leg := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false))
+		var show_btn := (mode == "wild" or is_leg) and not GameState.is_simulated_battle(_battle_context)
+		_catch_btn.visible = show_btn
+		_catch_btn.disabled = not allowed
+		_catch_btn.tooltip_text = notice if not notice.is_empty() else "Throw an Amber Catch Orb"
+
+	if is_instance_valid(battle_hud):
+		battle_hud.set_extinction_catch_notice(reason == "extinction_zone_used", notice)
+
+
+func _on_catch_orb_pressed() -> void:
+	var can_stun_catch := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0 and enemy_battler != null
+	if enemy_battler == null or (not can_stun_catch and (_battle_over or enemy_battler.hp <= 0)):
+		return
+	var catch_state := GameState.can_use_catch_orb_in_battle(_battle_context)
+	if not bool(catch_state.get("allowed", false)):
+		var notice := str(catch_state.get("notice", "Cannot catch this opponent!"))
+		_set_log(notice)
+		BattleSFX.play_cue("cancel", self)
+		return
+	is_enemy_stunned_for_catch = false
+	stun_to_catch_timer = 0.0
+	if is_instance_valid(_catch_btn):
+		_catch_btn.text = "CATCH ORB"
+		_catch_btn.disabled = true
+
+	var used_orb_id := "amber_orb"
+	for orb_candidate in ["amber_orb", "great_orb", "chrono_orb", "ultra_orb", "apex_orb", "dusk_orb"]:
+		if int(GameState.bag.get(orb_candidate, 0)) > 0:
+			used_orb_id = orb_candidate
+			GameState.bag[orb_candidate] = maxi(0, int(GameState.bag[orb_candidate]) - 1)
+			if int(GameState.bag[orb_candidate]) == 0:
+				GameState.bag.erase(orb_candidate)
+			break
+	if AudioManager != null:
+		AudioManager.play_sfx("orb_throw")
+
+	var caught_mon: Dictionary
+	if not _active_enemy_dict.is_empty() and bool(_active_enemy_dict.get("is_fused", false)):
+		caught_mon = _active_enemy_dict.duplicate(true)
+	else:
+		caught_mon = GameState.create_creature(enemy_battler.species_id, enemy_battler.level)
+	caught_mon["display_name"] = enemy_battler.display_name.replace("Wild ", "")
+	if _battle_context.get("encounter") is Dictionary:
+		var enc_src: Dictionary = _battle_context["encounter"] as Dictionary
+		if enc_src.get("ivs") is Dictionary and not (enc_src["ivs"] as Dictionary).is_empty():
+			caught_mon["ivs"] = (enc_src["ivs"] as Dictionary).duplicate(true)
+			GameState._recalculate_member_stats(caught_mon)
+		if bool(enc_src.get("is_fused", false)):
+			caught_mon["is_fused"] = true
+			caught_mon["head_species_id"] = str(enc_src.get("head_species_id", caught_mon.get("head_species_id", "")))
+			caught_mon["body_species_id"] = str(enc_src.get("body_species_id", caught_mon.get("body_species_id", "")))
+			caught_mon["fusion_variant"] = str(enc_src.get("fusion_variant", "badass"))
+			caught_mon["fusion_variant_index"] = int(enc_src.get("fusion_variant_index", 0))
+			if enc_src.has("selected_sprite_key"):
+				caught_mon["selected_sprite_key"] = str(enc_src["selected_sprite_key"])
+			if enc_src.get("types") is Array and not (enc_src["types"] as Array).is_empty():
+				caught_mon["types"] = (enc_src["types"] as Array).duplicate()
+	caught_mon["hp"] = clampi(enemy_battler.hp, 1, int(caught_mon.get("max_hp", enemy_battler.max_hp)))
+	caught_mon["held_item"] = enemy_battler.held_item
+	caught_mon["ability"] = enemy_battler.ability
+	caught_mon["is_shiny"] = enemy_battler.is_shiny
+	caught_mon["origin_zone"] = str(_battle_context.get("extinction_zone_id", GameState.current_zone_id))
+	var caught_moves: Array[String] = []
+	for mv in enemy_battler.moves:
+		if mv != null:
+			caught_moves.append(mv.move_id)
+	if not caught_moves.is_empty():
+		caught_mon["moves"] = caught_moves
+
+	var res := GameState.add_caught_creature(caught_mon, false)
+	_battle_over = true
+	_battle_exit_outcome = "catch"
+	_battle_exit_resolved = true
+	AudioManager.set_low_hp_alert(false)
+	AudioManager.set_battle_intensity("normal")
+	battle_controller._battle_ended = true
+	BattleSFX.play_cue("orb_pop", self)
+	var dest_txt := "PARTY" if str(res.get("destination", "party")) == "party" else "AMBERBOX"
+	var orb_lbl := used_orb_id.replace("_", " ").to_upper()
+	var msg := "CAUGHT %s (%s)! Sent to %s!" % [str(caught_mon["display_name"]).to_upper(), orb_lbl, dest_txt]
+	_set_log(msg)
+	if _victory_label != null:
+		_victory_label.text = msg
+	if _victory_panel != null:
+		_victory_panel.visible = true
+	GameState.resolve_battle_exit("catch", _battle_context)
+
+
+func _inject_bonus_move(b: ArenaBattler, bonus_move_id: String) -> void:
+	var key := bonus_move_id.strip_edges().to_lower()
+	if b == null or key.is_empty():
+		return
+	var bonus_mv := MoveDatabase.get_move(key)
+	if bonus_mv == null:
+		return
+	for existing in b.moves:
+		if existing != null and existing.move_id == bonus_mv.move_id:
+			return
+	if b.moves.size() < GameState.MAX_MOVES:
+		b.moves.append(bonus_mv)
+	else:
+		b.moves[b.moves.size() - 1] = bonus_mv
+
+
+func _launch_preserve_capture_mode(ctx: Dictionary) -> void:
+	_battle_over = true
+	if is_instance_valid(player_battler):
+		player_battler.visible = false
+	if is_instance_valid(enemy_battler):
+		enemy_battler.visible = false
+	if is_instance_valid(battle_hud):
+		battle_hud.visible = false
+	if is_instance_valid(_tools_layer):
+		_tools_layer.visible = false
+	if is_instance_valid(preserve_capture_mode):
+		preserve_capture_mode.queue_free()
+	preserve_capture_mode = PreserveCaptureMode.new()
+	preserve_capture_mode.name = "PreserveCaptureMode"
+	preserve_capture_mode.setup(ctx)
+	add_child(preserve_capture_mode)
+
+
+func _on_player_hp_changed_audio_check(cur_hp: int, max_hp_val: int) -> void:
+	if AudioManager == null:
+		return
+	var is_low: bool = not _battle_over and cur_hp > 0 and float(cur_hp) / float(maxi(1, max_hp_val)) < 0.25
+	AudioManager.set_low_hp_alert(is_low)
+
+
+func _is_major_boss_battle() -> bool:
+	if (
+		bool(_battle_context.get("is_apex_trial", false))
+		or bool(_battle_context.get("is_syndicate_boss", false))
+		or bool(_battle_context.get("is_epoch_councilor", false))
+		or bool(_battle_context.get("is_champion_battle", false))
+	):
+		return true
+	var t_name := str(_battle_context.get("trainer_name", "")).to_lower()
+	var t_id := str(_battle_context.get("trainer_id", "")).to_lower()
+	var combined := t_name + " " + t_id
+	for kw in ["warden", "admin", "vespera", "councilor", "champion", "vex", "council_"]:
+		if combined.contains(kw):
+			return true
+	return false
+
+
+func _resolve_battle_bgm_id() -> String:
+	if bool(_battle_context.get("is_champion_battle", false)):
+		return "battle_champion"
+	if bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false)):
+		return "battle_legendary"
+	if bool(_battle_context.get("is_apex_trial", false)) or bool(_battle_context.get("is_epoch_councilor", false)):
+		return "battle_apex_warden"
+	if bool(_battle_context.get("is_syndicate_boss", false)):
+		return "battle_syndicate"
+	if str(_battle_context.get("mode", "wild")) == "trainer":
+		return "battle_trainer"
+	return "battle_wild"
+
+
+func _finish_and_exit_battle(outcome: String) -> void:
+	if AudioManager != null:
+		AudioManager.set_low_hp_alert(false)
+		AudioManager.set_battle_intensity("normal")
+		if outcome != "blackout":
+			AudioManager.resume_overworld_bgm()
+	if is_instance_valid(arena_environment):
+		arena_environment.clear_trial_hazards()
+	if not _battle_exit_resolved:
+		_battle_exit_resolved = true
+		GameState.resolve_battle_exit(outcome, _battle_context)
+	GameState.return_from_battle(outcome, "res://scenes/overworld.tscn")
+
+
+func _make_util_btn(label_text: String, bg: Color, border: Color) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.add_theme_font_size_override("font_size", 7)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(1)
+	sb.anti_aliasing = false
+	sb.content_margin_left = 5
+	sb.content_margin_right = 5
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
+	return btn
+
+
+func _set_log(msg: String) -> void:
+	if _log_label != null:
+		_log_label.text = msg
+
+
+func _draw() -> void:
+	# 1. BW2 Sky & Weather Gradient (synced from ArenaEnvironment habitat palette)
+	var sky_top := arena_environment.sky_top_color if is_instance_valid(arena_environment) else Color(0.14, 0.36, 0.56)
+	var sky_hor := arena_environment.sky_horizon_color if is_instance_valid(arena_environment) else Color(0.44, 0.68, 0.66)
+	var tint := arena_environment.ground_tint if is_instance_valid(arena_environment) else Color.WHITE
+	if GameState.active_weather == GameState.Weather.SUN:
+		sky_top = Color(0.48, 0.22, 0.08)
+		sky_hor = Color(0.88, 0.56, 0.20)
+		tint = Color(1.08, 0.96, 0.84)
+	elif GameState.active_weather == GameState.Weather.RAIN:
+		sky_top = Color(0.08, 0.16, 0.30)
+		sky_hor = Color(0.20, 0.34, 0.48)
+		tint = Color(0.82, 0.88, 1.0)
+	elif GameState.active_weather == GameState.Weather.SANDSTORM:
+		sky_top = Color(0.38, 0.28, 0.14)
+		sky_hor = Color(0.68, 0.54, 0.30)
+		tint = Color(1.0, 0.92, 0.74)
+	elif GameState.active_weather == GameState.Weather.SNOW:
+		sky_top = Color(0.18, 0.28, 0.42)
+		sky_hor = Color(0.54, 0.74, 0.90)
+		tint = Color(0.88, 0.95, 1.0)
+
+	draw_rect(Rect2(0, 0, 384, 62), sky_top)
+	draw_rect(Rect2(0, 62, 384, 34), sky_hor)
+
+	# 2. Distant BW2 cliff ridge + tiled grass & stone arena floor
+	for cx in range(0, 384, 64):
+		if _tex_cliff != null:
+			draw_texture_rect(_tex_cliff, Rect2(cx, 66, 64, 32), false, tint * Color(0.75, 0.80, 0.78))
+		if _tex_grass != null:
+			draw_texture_rect(_tex_grass, Rect2(cx, 94, 64, 64), false, tint)
+			draw_texture_rect(_tex_grass, Rect2(cx, 158, 64, 64), false, tint * Color(0.85, 0.88, 0.85))
+		else:
+			draw_rect(Rect2(cx, 94, 64, 128), Color(0.18, 0.40, 0.22))
+
+	# Stone battle arena courtyard tiles
+	for sx in range(32, 352, 64):
+		if _tex_stone != null:
+			draw_texture_rect(_tex_stone, Rect2(sx, 108, 64, 54), false, Color(tint.r, tint.g, tint.b, 0.58))
+
+	# BW2 Fern framing props at arena edges
+	if _tex_fern != null:
+		draw_texture_rect(_tex_fern, Rect2(-8, 76, 46, 42), false, tint)
+		draw_texture_rect(_tex_fern, Rect2(346, 74, 46, 42), false, tint)
+
+	# 3. Classic BW2 Battle Turf Platforms + Shadows under each battler
+	if player_battler != null:
+		_draw_battle_platform(player_battler.position + Vector2(0, 26), 44.0, 12.0)
+		if player_battler.is_primal_awakened and player_battler.hp > 0:
+			var aura_r: float = 34.0 + sin(_anim_time * 7.0) * 3.0
+			draw_arc(player_battler.position, aura_r, 0.0, TAU, 32, Color(1.0, 0.72, 0.16, 0.72), 2.0)
+			draw_arc(player_battler.position, aura_r + 5.0, _anim_time * 3.2, _anim_time * 3.2 + PI * 1.4, 28, Color(0.20, 0.94, 1.0, 0.65), 1.5)
+	if _primal_shockwave_t >= 0.0 and player_battler != null:
+		var prog: float = clampf(_primal_shockwave_t / 0.60, 0.0, 1.0)
+		var r1: float = lerpf(16.0, 220.0, prog)
+		var r2: float = lerpf(8.0, 160.0, prog)
+		var a: float = (1.0 - prog)
+		draw_circle(player_battler.position, r1 * 0.45, Color(1.0, 0.78, 0.24, a * 0.24))
+		draw_arc(player_battler.position, r1, 0.0, TAU, 44, Color(1.0, 0.74, 0.18, a * 0.92), 3.0)
+		draw_arc(player_battler.position, r2, 0.0, TAU, 36, Color(0.20, 0.96, 1.0, a * 0.85), 2.0)
+	if _swap_conduit_t >= 0.0 and player_battler != null:
+		var sp: float = clampf(_swap_conduit_t / 0.40, 0.0, 1.0)
+		var sa: float = (1.0 - sp)
+		var bw: float = lerpf(32.0, 6.0, sp)
+		var bx: float = player_battler.position.x - bw * 0.5
+		draw_rect(Rect2(bx, 0.0, bw, player_battler.position.y + 26.0), Color(0.24, 0.96, 1.0, sa * 0.42))
+		draw_arc(player_battler.position, lerpf(12.0, 44.0, sp), 0.0, TAU, 28, Color(0.32, 0.98, 1.0, sa * 0.88), 2.0)
+	if enemy_battler != null:
+		_draw_battle_platform(enemy_battler.position + Vector2(0, 24), 40.0, 11.0)
+		if _boss_shield_shockwave_t >= 0.0:
+			var bp: float = clampf(_boss_shield_shockwave_t / 0.65, 0.0, 1.0)
+			var ba: float = 1.0 - bp
+			draw_arc(enemy_battler.position, lerpf(14.0, 195.0, bp), 0.0, TAU, 40, Color(0.0, 0.92, 1.0, ba * 0.90), 3.0)
+			draw_arc(enemy_battler.position, lerpf(8.0, 140.0, bp), 0.0, TAU, 32, Color(1.0, 0.72, 0.18, ba * 0.85), 2.0)
+		if enemy_battler.boss_shield_active and enemy_battler.hp > 0:
+			draw_arc(enemy_battler.position, 32.0 + sin(_anim_time * 6.0) * 2.5, 0.0, TAU, 28, Color(0.0, 0.90, 1.0, 0.82), 2.0)
+		if enemy_battler.is_shiny and enemy_battler.hp > 0:
+			for si in range(4):
+				var ang := _anim_time * 3.0 + float(si) * (TAU * 0.25)
+				var sp := enemy_battler.position + Vector2(cos(ang) * 32.0, sin(ang) * 18.0)
+				draw_circle(sp, 2.2, Color(1.0, 0.90, 0.30))
+
+	# Bottom HUD deck separator
+	draw_rect(Rect2(0, 178, 384, 62), Color(0.06, 0.07, 0.11, 0.95))
+	draw_line(Vector2(0, 178), Vector2(384, 178), Color(0.90, 0.66, 0.18), 1.5)
+
+	# 4. Top BW2 Beveled Status Plaques (positioned cleanly below Field Status Strip)
+	var font := ThemeDB.fallback_font
+	if player_battler != null:
+		_draw_battler_bar(font, player_battler, _player_hp_trail, 6.0, 30.0)
+	if enemy_battler != null:
+		_draw_battler_bar(font, enemy_battler, _enemy_hp_trail, 240.0, 30.0)
+
+
+func _draw_battle_platform(center: Vector2, rx: float, ry: float) -> void:
+	var pts := PackedVector2Array()
+	var inner := PackedVector2Array()
+	for i in range(24):
+		var a := float(i) * TAU / 24.0
+		pts.append(center + Vector2(cos(a) * rx, sin(a) * ry))
+		inner.append(center + Vector2(cos(a) * (rx * 0.84), sin(a) * (ry * 0.78)))
+	draw_colored_polygon(pts, Color(0.14, 0.24, 0.16, 0.78))
+	draw_colored_polygon(inner, Color(0.28, 0.46, 0.26, 0.72))
+	draw_polyline(pts, Color(0.88, 0.78, 0.44, 0.55), 1.0, true)
+
+
+func _draw_battler_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float) -> void:
+	draw_rect(Rect2(x, y, 138, 34), Color(0.06, 0.08, 0.12, 0.94))
+	draw_rect(Rect2(x, y, 138, 34), Color(0.92, 0.68, 0.20), false, 1.5)
+	draw_rect(Rect2(x, y, 3, 34), Color(1.0, 0.84, 0.30) if b.is_shiny else Color(0.45, 0.86, 0.96))
+
+	var title := "%s%s Lv.%d" % ["★" if b.is_shiny else "", b.display_name, b.level]
+	draw_string(font, Vector2(x + 6, y + 10), title, HORIZONTAL_ALIGNMENT_LEFT, 128, 8, Color(1.0, 0.92, 0.52) if b.is_shiny else Color(0.99, 0.95, 0.84))
+
+	var max_v := maxf(1.0, float(b.max_hp))
+	var ratio := clampf(float(b.hp) / max_v, 0.0, 1.0)
+	var trail_r := clampf(trail_hp / max_v, 0.0, 1.0)
+	var hp_col := Color(0.16, 0.82, 0.38) if ratio > 0.5 else (Color(0.96, 0.64, 0.12) if ratio > 0.22 else Color(0.92, 0.24, 0.24))
+	draw_rect(Rect2(x + 6, y + 14, 126, 6), Color(0.16, 0.15, 0.18))
+	draw_rect(Rect2(x + 6, y + 14, 126.0 * trail_r, 6), Color(0.98, 0.94, 0.86))
+	draw_rect(Rect2(x + 6, y + 14, 126.0 * ratio, 6), hp_col)
+	# Multi-segment Boss Shield bar overlay (Expedition Floor 4 Primal Overclock)
+	if b.boss_shield_active and b.boss_shield_max_bars > 0:
+		var seg_count: int = b.boss_shield_max_bars
+		var seg_gap: float = 3.0
+		var seg_w: float = (126.0 - seg_gap * float(seg_count - 1)) / float(seg_count)
+		for si in range(seg_count):
+			var sx: float = x + 6.0 + float(si) * (seg_w + seg_gap)
+			var filled := si < b.boss_shield_bars
+			draw_rect(Rect2(sx, y + 21.0, seg_w, 3.0), Color(0.0, 0.92, 1.0, 0.95) if filled else Color(0.18, 0.22, 0.28, 0.7))
+			draw_rect(Rect2(sx, y + 21.0, seg_w, 3.0), Color(1.0, 0.78, 0.22, 0.85), false, 0.8)
+
+	var meta := "HP %d/%d" % [b.hp, b.max_hp]
+	var st_str := ArenaBattler.status_to_string(b.status)
+	if not st_str.is_empty():
+		meta += " [%s]" % st_str.to_upper()
+	if not b.held_item.is_empty():
+		meta += " (%s)" % b.held_item.replace("_", " ").to_upper()
+	draw_string(font, Vector2(x + 6, y + 30), meta, HORIZONTAL_ALIGNMENT_LEFT, 128, 7, Color(0.76, 0.86, 0.96))

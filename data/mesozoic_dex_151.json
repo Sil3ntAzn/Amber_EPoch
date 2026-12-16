@@ -1,0 +1,4839 @@
+{
+  "region": "Pangea Basin (Amber Epoch)",
+  "total_species": 151,
+  "mesozoic_fusion_combinations": 22801,
+  "species": [
+    {
+      "dex": 1,
+      "id": "sproutops",
+      "name": "Sproutops",
+      "prefix": "Sprout",
+      "suffix": "tops",
+      "types": [
+        "Grass"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Bulbasaur / Baby Triceratops",
+      "evolves_from": null,
+      "evolves_to": [
+        "Fernocerat"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 54,
+        "def": 58,
+        "spa": 56,
+        "spd": 54,
+        "spe": 44
+      },
+      "bst": 318,
+      "ability": "Canopy Bloom",
+      "signature_move": {
+        "name": "Fern Horn",
+        "kind": "lunge"
+      },
+      "lore": "Its tiny bone frill sprouts prehistoric fern buds that photosynthesize volcanic sunlight."
+    },
+    {
+      "dex": 2,
+      "id": "fernocerat",
+      "name": "Fernocerat",
+      "prefix": "Ferno",
+      "suffix": "cerat",
+      "types": [
+        "Grass",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Ivysaur / Juvenile Triceratops",
+      "evolves_from": "Sproutops",
+      "evolves_to": [
+        "Triceroot"
+      ],
+      "base_stats": {
+        "hp": 72,
+        "atk": 74,
+        "def": 80,
+        "spa": 76,
+        "spd": 72,
+        "spe": 56
+      },
+      "bst": 430,
+      "ability": "Canopy Bloom",
+      "signature_move": {
+        "name": "Root Charge",
+        "kind": "lunge"
+      },
+      "lore": "Thick cycad fronds erupt from its armored collar, releasing invigorating jungle spores when it charges."
+    },
+    {
+      "dex": 3,
+      "id": "triceroot",
+      "name": "Triceroot",
+      "prefix": "Trice",
+      "suffix": "root",
+      "types": [
+        "Grass",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Venusaur / Blooming Triceratops",
+      "evolves_from": "Fernocerat",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 96,
+        "atk": 94,
+        "def": 104,
+        "spa": 102,
+        "spd": 94,
+        "spe": 65
+      },
+      "bst": 555,
+      "ability": "Canopy Bloom",
+      "signature_move": {
+        "name": "Canopy Stamp",
+        "kind": "proj"
+      },
+      "lore": "A walking prehistoric grove whose ivory horns channel geothermal earth tremors."
+    },
+    {
+      "dex": 4,
+      "id": "emberclaw",
+      "name": "Emberclaw",
+      "prefix": "Ember",
+      "suffix": "claw",
+      "types": [
+        "Fire"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Charmander / Hatchling Raptor",
+      "evolves_from": null,
+      "evolves_to": [
+        "Pyroraptor"
+      ],
+      "base_stats": {
+        "hp": 44,
+        "atk": 60,
+        "def": 44,
+        "spa": 62,
+        "spd": 48,
+        "spe": 62
+      },
+      "bst": 320,
+      "ability": "Volcanic Plume",
+      "signature_move": {
+        "name": "Cinder Talon",
+        "kind": "lunge"
+      },
+      "lore": "The glowing orange down on its tail ignites whenever it hunts swift insects in ash-warm ferns."
+    },
+    {
+      "dex": 5,
+      "id": "pyroraptor",
+      "name": "Pyroraptor",
+      "prefix": "Pyro",
+      "suffix": "raptor",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Charmeleon / Feathered Velociraptor",
+      "evolves_from": "Emberclaw",
+      "evolves_to": [
+        "Ignisdrake"
+      ],
+      "base_stats": {
+        "hp": 64,
+        "atk": 82,
+        "def": 58,
+        "spa": 86,
+        "spd": 62,
+        "spe": 88
+      },
+      "bst": 440,
+      "ability": "Volcanic Plume",
+      "signature_move": {
+        "name": "Magma Rush",
+        "kind": "lunge"
+      },
+      "lore": "A sleek feathered hunter that leaps across basalt ridges leaving trails of floating embers."
+    },
+    {
+      "dex": 6,
+      "id": "ignisdrake",
+      "name": "Ignisdrake",
+      "prefix": "Ignis",
+      "suffix": "drake",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Charizard / Volcanic Wyvern-Raptor",
+      "evolves_from": "Pyroraptor",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 104,
+        "def": 78,
+        "spa": 114,
+        "spd": 82,
+        "spe": 108
+      },
+      "bst": 570,
+      "ability": "Volcanic Plume",
+      "signature_move": {
+        "name": "Caldera Beam",
+        "kind": "beam"
+      },
+      "lore": "Apex winged theropod whose burning plumage illuminates Pangea Basin's night sky like a comet."
+    },
+    {
+      "dex": 7,
+      "id": "sailkit",
+      "name": "Sailkit",
+      "prefix": "Sail",
+      "suffix": "kit",
+      "types": [
+        "Water"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Primal Squirtle / Hatchling Spinosaur",
+      "evolves_from": null,
+      "evolves_to": [
+        "Spinosurge"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 52,
+        "def": 58,
+        "spa": 56,
+        "spd": 54,
+        "spe": 48
+      },
+      "bst": 318,
+      "ability": "Geyser Carapace",
+      "signature_move": {
+        "name": "River Fang",
+        "kind": "lunge"
+      },
+      "lore": "Its translucent dorsal fin stores warm lagoon water to propel itself like a dart."
+    },
+    {
+      "dex": 8,
+      "id": "spinosurge",
+      "name": "Spinosurge",
+      "prefix": "Spino",
+      "suffix": "surge",
+      "types": [
+        "Water",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Primal Wartortle / Spinosaur-Turtle",
+      "evolves_from": "Sailkit",
+      "evolves_to": [
+        "Hydrocarapace"
+      ],
+      "base_stats": {
+        "hp": 74,
+        "atk": 72,
+        "def": 82,
+        "spa": 78,
+        "spd": 74,
+        "spe": 60
+      },
+      "bst": 440,
+      "ability": "Geyser Carapace",
+      "signature_move": {
+        "name": "Sail Surge",
+        "kind": "beam"
+      },
+      "lore": "Steaming geothermal vents along its mossy carapace fire pressurized jets across the river."
+    },
+    {
+      "dex": 9,
+      "id": "hydrocarapace",
+      "name": "Hydrocarapace",
+      "prefix": "Hydro",
+      "suffix": "carapace",
+      "types": [
+        "Water",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Primal Blastoise / Archelon-Spinosaur",
+      "evolves_from": "Spinosurge",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 98,
+        "atk": 92,
+        "def": 110,
+        "spa": 104,
+        "spd": 96,
+        "spe": 65
+      },
+      "bst": 565,
+      "ability": "Geyser Carapace",
+      "signature_move": {
+        "name": "Geyser Cannon",
+        "kind": "beam"
+      },
+      "lore": "An armored river leviathan whose twin volcanic shell vents boil water into scalding beams."
+    },
+    {
+      "dex": 10,
+      "id": "grubera",
+      "name": "Grubera",
+      "prefix": "Grub",
+      "suffix": "era",
+      "types": [
+        "Bug"
+      ],
+      "era": "Triassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Prehistoric Nymph Larva",
+      "evolves_from": null,
+      "evolves_to": [
+        "Amberpupa"
+      ],
+      "base_stats": {
+        "hp": 42,
+        "atk": 38,
+        "def": 40,
+        "spa": 32,
+        "spd": 36,
+        "spe": 42
+      },
+      "bst": 230,
+      "ability": "Swarm Instinct",
+      "signature_move": {
+        "name": "Chitin Nib",
+        "kind": "lunge"
+      },
+      "lore": "Clings to giant horsetail reeds in steaming marshes while gathering resin energy."
+    },
+    {
+      "dex": 11,
+      "id": "amberpupa",
+      "name": "Amberpupa",
+      "prefix": "Amber",
+      "suffix": "pupa",
+      "types": [
+        "Bug",
+        "Rock"
+      ],
+      "era": "Triassic",
+      "biome": "amber_canopy",
+      "inspiration": "Resin-Encased Chrysalis",
+      "evolves_from": "Grubera",
+      "evolves_to": [
+        "Meganeurix"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 30,
+        "def": 78,
+        "spa": 35,
+        "spd": 62,
+        "spe": 25
+      },
+      "bst": 288,
+      "ability": "Resin Shell",
+      "signature_move": {
+        "name": "Amber Harden",
+        "kind": "buff"
+      },
+      "lore": "Hardens tree sap around its cocoon into golden armor tough enough to deflect raptor teeth."
+    },
+    {
+      "dex": 12,
+      "id": "meganeurix",
+      "name": "Meganeurix",
+      "prefix": "Mega",
+      "suffix": "neurix",
+      "types": [
+        "Bug",
+        "Flying"
+      ],
+      "era": "Triassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Giant Meganeura Dragonfly",
+      "evolves_from": "Amberpupa",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 74,
+        "atk": 92,
+        "def": 68,
+        "spa": 86,
+        "spd": 70,
+        "spe": 112
+      },
+      "bst": 502,
+      "ability": "High Oxygen",
+      "signature_move": {
+        "name": "Sonic Buzzbeam",
+        "kind": "beam"
+      },
+      "lore": "An eagle-sized prehistoric dragonfly whose four iridescent wings slice clean through jungle mist."
+    },
+    {
+      "dex": 13,
+      "id": "arthrokit",
+      "name": "Arthrokit",
+      "prefix": "Arthro",
+      "suffix": "kit",
+      "types": [
+        "Bug",
+        "Ground"
+      ],
+      "era": "Triassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Baby Arthropleura",
+      "evolves_from": null,
+      "evolves_to": [
+        "Millicrust"
+      ],
+      "base_stats": {
+        "hp": 46,
+        "atk": 56,
+        "def": 64,
+        "spa": 28,
+        "spd": 38,
+        "spe": 44
+      },
+      "bst": 276,
+      "ability": "Segmented Armor",
+      "signature_move": {
+        "name": "Roll Crunch",
+        "kind": "lunge"
+      },
+      "lore": "Curls into a spiked fossil wheel to escape hungry early theropods."
+    },
+    {
+      "dex": 14,
+      "id": "millicrust",
+      "name": "Millicrust",
+      "prefix": "Milli",
+      "suffix": "crust",
+      "types": [
+        "Bug",
+        "Rock"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Armored Prehistoric Millipede",
+      "evolves_from": "Arthrokit",
+      "evolves_to": [
+        "Titanopede"
+      ],
+      "base_stats": {
+        "hp": 64,
+        "atk": 78,
+        "def": 94,
+        "spa": 40,
+        "spd": 56,
+        "spe": 58
+      },
+      "bst": 390,
+      "ability": "Segmented Armor",
+      "signature_move": {
+        "name": "Shale Rush",
+        "kind": "lunge"
+      },
+      "lore": "Minerals from ancient riverbeds fuse directly into its overlapping plates."
+    },
+    {
+      "dex": 15,
+      "id": "titanopede",
+      "name": "Titanopede",
+      "prefix": "Titano",
+      "suffix": "pede",
+      "types": [
+        "Bug",
+        "Steel"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Giant Armored Arthropleura",
+      "evolves_from": "Millicrust",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 86,
+        "atk": 108,
+        "def": 124,
+        "spa": 52,
+        "spd": 72,
+        "spe": 68
+      },
+      "bst": 510,
+      "ability": "Segmented Armor",
+      "signature_move": {
+        "name": "Obsidian Coil",
+        "kind": "lunge"
+      },
+      "lore": "Ten feet of ore-plated prehistoric centipede capable of tunneling straight through basalt."
+    },
+    {
+      "dex": 16,
+      "id": "plumeling",
+      "name": "Plumeling",
+      "prefix": "Plume",
+      "suffix": "ling",
+      "types": [
+        "Normal",
+        "Flying"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Baby Archaeopteryx",
+      "evolves_from": null,
+      "evolves_to": [
+        "Archaeowing"
+      ],
+      "base_stats": {
+        "hp": 44,
+        "atk": 50,
+        "def": 40,
+        "spa": 42,
+        "spd": 42,
+        "spe": 60
+      },
+      "bst": 278,
+      "ability": "Canopy Glide",
+      "signature_move": {
+        "name": "Feather Dart",
+        "kind": "proj"
+      },
+      "lore": "Climbs tall cycads with wing-claws before gliding between sunbeams."
+    },
+    {
+      "dex": 17,
+      "id": "archaeowing",
+      "name": "Archaeowing",
+      "prefix": "Archaeo",
+      "suffix": "wing",
+      "types": [
+        "Normal",
+        "Flying"
+      ],
+      "era": "Jurassic",
+      "biome": "sky_cliffs",
+      "inspiration": "Archaeopteryx",
+      "evolves_from": "Plumeling",
+      "evolves_to": [
+        "Zephyropteryx"
+      ],
+      "base_stats": {
+        "hp": 66,
+        "atk": 76,
+        "def": 58,
+        "spa": 64,
+        "spd": 62,
+        "spe": 88
+      },
+      "bst": 414,
+      "ability": "Canopy Glide",
+      "signature_move": {
+        "name": "Gale Plume",
+        "kind": "proj"
+      },
+      "lore": "Bridges reptile and bird; its razor wing feathers whistle like flutes during dives."
+    },
+    {
+      "dex": 18,
+      "id": "zephyropteryx",
+      "name": "Zephyropteryx",
+      "prefix": "Zephyr",
+      "suffix": "pteryx",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "era": "Jurassic",
+      "biome": "sky_cliffs",
+      "inspiration": "Apex Feathered Archaeopteryx",
+      "evolves_from": "Archaeowing",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 104,
+        "def": 76,
+        "spa": 94,
+        "spd": 80,
+        "spe": 116
+      },
+      "bst": 554,
+      "ability": "Mesozoic Gust",
+      "signature_move": {
+        "name": "Tempest Pinion",
+        "kind": "beam"
+      },
+      "lore": "Rides volcanic updrafts so high its emerald feathers shimmer with static aurora."
+    },
+    {
+      "dex": 19,
+      "id": "glideling",
+      "name": "Glideling",
+      "prefix": "Glide",
+      "suffix": "ling",
+      "types": [
+        "Dark",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Juvenile Microraptor",
+      "evolves_from": null,
+      "evolves_to": [
+        "Microrapt"
+      ],
+      "base_stats": {
+        "hp": 45,
+        "atk": 58,
+        "def": 42,
+        "spa": 46,
+        "spd": 45,
+        "spe": 74
+      },
+      "bst": 310,
+      "ability": "Shadow Wing",
+      "signature_move": {
+        "name": "Dusk Swoop",
+        "kind": "lunge"
+      },
+      "lore": "Uses four feathered limbs to glide silently beneath the twilight jungle canopy."
+    },
+    {
+      "dex": 20,
+      "id": "microrapt",
+      "name": "Microrapt",
+      "prefix": "Micro",
+      "suffix": "rapt",
+      "types": [
+        "Dark",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Four-Winged Microraptor",
+      "evolves_from": "Glideling",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 68,
+        "atk": 94,
+        "def": 64,
+        "spa": 74,
+        "spd": 68,
+        "spe": 112
+      },
+      "bst": 480,
+      "ability": "Shadow Wing",
+      "signature_move": {
+        "name": "Eclipse Talon",
+        "kind": "lunge"
+      },
+      "lore": "Its glossy indigo plumage vanishes in bioluminescent night shadows before striking."
+    },
+    {
+      "dex": 21,
+      "id": "compsyp",
+      "name": "Compsyp",
+      "prefix": "Comp",
+      "suffix": "syp",
+      "types": [
+        "Normal"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Compsognathus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Packraptor"
+      ],
+      "base_stats": {
+        "hp": 40,
+        "atk": 54,
+        "def": 38,
+        "spa": 36,
+        "spd": 40,
+        "spe": 72
+      },
+      "bst": 280,
+      "ability": "Pack Tactics",
+      "signature_move": {
+        "name": "Quick Nip",
+        "kind": "lunge"
+      },
+      "lore": "Playful, inquisitive tiny dinosaur that steals shiny amber pebbles from explorers."
+    },
+    {
+      "dex": 22,
+      "id": "packraptor",
+      "name": "Packraptor",
+      "prefix": "Pack",
+      "suffix": "raptor",
+      "types": [
+        "Normal",
+        "Dark"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Alpha Compsognathus Pack",
+      "evolves_from": "Compsyp",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 70,
+        "atk": 92,
+        "def": 66,
+        "spa": 58,
+        "spd": 64,
+        "spe": 106
+      },
+      "bst": 456,
+      "ability": "Pack Tactics",
+      "signature_move": {
+        "name": "Frenzy Swarm",
+        "kind": "lunge"
+      },
+      "lore": "Coordinates complex ambushes with chirps that echo across fern clearings."
+    },
+    {
+      "dex": 23,
+      "id": "sparkit",
+      "name": "Sparkit",
+      "prefix": "Spark",
+      "suffix": "it",
+      "types": [
+        "Electric"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Pichu / Electric Proto-Raptor",
+      "evolves_from": null,
+      "evolves_to": [
+        "Voltraptor"
+      ],
+      "base_stats": {
+        "hp": 40,
+        "atk": 52,
+        "def": 36,
+        "spa": 56,
+        "spd": 42,
+        "spe": 74
+      },
+      "bst": 300,
+      "ability": "Amber Static",
+      "signature_move": {
+        "name": "Static Chirp",
+        "kind": "proj"
+      },
+      "lore": "Rubs fossilized amber against its feathery cheeks to build startling electric charges."
+    },
+    {
+      "dex": 24,
+      "id": "voltraptor",
+      "name": "Voltraptor",
+      "prefix": "Volt",
+      "suffix": "raptor",
+      "types": [
+        "Electric"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Pikachu / Spark Velociraptor",
+      "evolves_from": "Sparkit",
+      "evolves_to": [
+        "Thundraptor"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 78,
+        "def": 52,
+        "spa": 84,
+        "spd": 60,
+        "spe": 104
+      },
+      "bst": 436,
+      "ability": "Amber Static",
+      "signature_move": {
+        "name": "Spark Fang",
+        "kind": "lunge"
+      },
+      "lore": "Darts faster than the eye can follow, trailing jagged golden lightning from its tail plumes."
+    },
+    {
+      "dex": 25,
+      "id": "thundraptor",
+      "name": "Thundraptor",
+      "prefix": "Thun",
+      "suffix": "draptor",
+      "types": [
+        "Electric",
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Primal Raichu / Storm Apex Raptor",
+      "evolves_from": "Voltraptor",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 76,
+        "atk": 106,
+        "def": 68,
+        "spa": 108,
+        "spd": 78,
+        "spe": 124
+      },
+      "bst": 560,
+      "ability": "Amber Static",
+      "signature_move": {
+        "name": "Thunder Lance",
+        "kind": "beam"
+      },
+      "lore": "Channels monsoon lightning down its crest to unleash blinding electric lances."
+    },
+    {
+      "dex": 26,
+      "id": "cynopup",
+      "name": "Cynopup",
+      "prefix": "Cyno",
+      "suffix": "pup",
+      "types": [
+        "Ground"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Triassic Cynodont",
+      "evolves_from": null,
+      "evolves_to": [
+        "Saberdont"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 62,
+        "def": 54,
+        "spa": 36,
+        "spd": 44,
+        "spe": 54
+      },
+      "bst": 300,
+      "ability": "Sand Burrow",
+      "signature_move": {
+        "name": "Burrow Fang",
+        "kind": "lunge"
+      },
+      "lore": "An ancient proto-mammal that shelters beneath warm volcanic roots during ashfall."
+    },
+    {
+      "dex": 27,
+      "id": "saberdont",
+      "name": "Saberdont",
+      "prefix": "Saber",
+      "suffix": "dont",
+      "types": [
+        "Ground",
+        "Dark"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Apex Sabre-Toothed Cynodont",
+      "evolves_from": "Cynopup",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 82,
+        "atk": 108,
+        "def": 86,
+        "spa": 58,
+        "spd": 70,
+        "spe": 84
+      },
+      "bst": 488,
+      "ability": "Sand Burrow",
+      "signature_move": {
+        "name": "Fossil Rend",
+        "kind": "lunge"
+      },
+      "lore": "Its curved fangs crack mineralized rock to unearth sleeping grubs and gems."
+    },
+    {
+      "dex": 28,
+      "id": "burrowdon",
+      "name": "Burrowdon",
+      "prefix": "Burrow",
+      "suffix": "don",
+      "types": [
+        "Ground",
+        "Normal"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Repenomamus Pup",
+      "evolves_from": null,
+      "evolves_to": [
+        "Terrawalker"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 64,
+        "def": 58,
+        "spa": 38,
+        "spd": 50,
+        "spe": 48
+      },
+      "bst": 316,
+      "ability": "Fearless",
+      "signature_move": {
+        "name": "Dig Slam",
+        "kind": "lunge"
+      },
+      "lore": "Fearless prehistoric badger-mammal known to raid raptor nests without hesitation."
+    },
+    {
+      "dex": 29,
+      "id": "terrawalker",
+      "name": "Terrawalker",
+      "prefix": "Terra",
+      "suffix": "walker",
+      "types": [
+        "Ground",
+        "Normal"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Giant Repenomamus",
+      "evolves_from": "Burrowdon",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 98,
+        "atk": 104,
+        "def": 92,
+        "spa": 58,
+        "spd": 78,
+        "spe": 66
+      },
+      "bst": 496,
+      "ability": "Fearless",
+      "signature_move": {
+        "name": "Seismic Stomp",
+        "kind": "proj"
+      },
+      "lore": "Unflinching subterranean brawler whose dense fur shrugs off fire and thorns alike."
+    },
+    {
+      "dex": 30,
+      "id": "shrewite",
+      "name": "Shrewite",
+      "prefix": "Shrew",
+      "suffix": "ite",
+      "types": [
+        "Normal",
+        "Fairy"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Juramaia Early Mammal",
+      "evolves_from": null,
+      "evolves_to": [
+        "Noctotherium"
+      ],
+      "base_stats": {
+        "hp": 48,
+        "atk": 42,
+        "def": 46,
+        "spa": 60,
+        "spd": 64,
+        "spe": 66
+      },
+      "bst": 326,
+      "ability": "Biolum Glow",
+      "signature_move": {
+        "name": "Spore Gleam",
+        "kind": "proj"
+      },
+      "lore": "A nimble tree-dwelling Jurassic ancestor that communicates with soft teal flashes at night."
+    },
+    {
+      "dex": 31,
+      "id": "noctotherium",
+      "name": "Noctotherium",
+      "prefix": "Nocto",
+      "suffix": "therium",
+      "types": [
+        "Normal",
+        "Fairy"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Bioluminescent Mesozoic Mammal",
+      "evolves_from": "Shrewite",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 80,
+        "atk": 66,
+        "def": 74,
+        "spa": 98,
+        "spd": 104,
+        "spe": 92
+      },
+      "bst": 514,
+      "ability": "Biolum Glow",
+      "signature_move": {
+        "name": "Moonlit Pulse",
+        "kind": "beam"
+      },
+      "lore": "Guides lost travelers across bioluminescent canopy bridges with soothing psychic chimes."
+    },
+    {
+      "dex": 32,
+      "id": "domekid",
+      "name": "Domekid",
+      "prefix": "Dome",
+      "suffix": "kid",
+      "types": [
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Baby Pachycephalosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Craghead"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 66,
+        "def": 68,
+        "spa": 30,
+        "spd": 42,
+        "spe": 50
+      },
+      "bst": 308,
+      "ability": "Rock Head",
+      "signature_move": {
+        "name": "Skull Tap",
+        "kind": "lunge"
+      },
+      "lore": "Practices headbutting fallen petrified logs all day to thicken its bony crown."
+    },
+    {
+      "dex": 33,
+      "id": "craghead",
+      "name": "Craghead",
+      "prefix": "Crag",
+      "suffix": "head",
+      "types": [
+        "Rock",
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Juvenile Pachycephalosaurus",
+      "evolves_from": "Domekid",
+      "evolves_to": [
+        "Pachyrex"
+      ],
+      "base_stats": {
+        "hp": 72,
+        "atk": 92,
+        "def": 94,
+        "spa": 42,
+        "spd": 58,
+        "spe": 68
+      },
+      "bst": 426,
+      "ability": "Rock Head",
+      "signature_move": {
+        "name": "Basalt Ram",
+        "kind": "lunge"
+      },
+      "lore": "Its solid stone-like dome glows faintly red from the friction of high-speed collisions."
+    },
+    {
+      "dex": 34,
+      "id": "pachyrex",
+      "name": "Pachyrex",
+      "prefix": "Pachy",
+      "suffix": "rex",
+      "types": [
+        "Rock",
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Apex Pachycephalosaurus",
+      "evolves_from": "Craghead",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 94,
+        "atk": 122,
+        "def": 118,
+        "spa": 54,
+        "spd": 74,
+        "spe": 82
+      },
+      "bst": 544,
+      "ability": "Rock Head",
+      "signature_move": {
+        "name": "Meteor Headbutt",
+        "kind": "lunge"
+      },
+      "lore": "One running charge from Pachyrex can shatter an obsidian pillar in a single shockwave."
+    },
+    {
+      "dex": 35,
+      "id": "frillpip",
+      "name": "Frillpip",
+      "prefix": "Frill",
+      "suffix": "pip",
+      "types": [
+        "Ground",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Baby Styracosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Crownhorn"
+      ],
+      "base_stats": {
+        "hp": 54,
+        "atk": 58,
+        "def": 62,
+        "spa": 48,
+        "spd": 50,
+        "spe": 42
+      },
+      "bst": 314,
+      "ability": "Venom Spike",
+      "signature_move": {
+        "name": "Thorn Jab",
+        "kind": "lunge"
+      },
+      "lore": "Its budding collar spikes secrete bitter prehistoric sap to deter predators."
+    },
+    {
+      "dex": 36,
+      "id": "crownhorn",
+      "name": "Crownhorn",
+      "prefix": "Crown",
+      "suffix": "horn",
+      "types": [
+        "Ground",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Juvenile Styracosaurus",
+      "evolves_from": "Frillpip",
+      "evolves_to": [
+        "Styracoreign"
+      ],
+      "base_stats": {
+        "hp": 76,
+        "atk": 82,
+        "def": 86,
+        "spa": 68,
+        "spd": 70,
+        "spe": 56
+      },
+      "bst": 438,
+      "ability": "Venom Spike",
+      "signature_move": {
+        "name": "Toxin Frill",
+        "kind": "proj"
+      },
+      "lore": "Six vivid purple horns crown its frill, spraying misting venom when cornered."
+    },
+    {
+      "dex": 37,
+      "id": "styracoreign",
+      "name": "Styracoreign",
+      "prefix": "Styraco",
+      "suffix": "reign",
+      "types": [
+        "Ground",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Royal Styracosaurus",
+      "evolves_from": "Crownhorn",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 102,
+        "atk": 108,
+        "def": 110,
+        "spa": 84,
+        "spd": 88,
+        "spe": 62
+      },
+      "bst": 554,
+      "ability": "Venom Spike",
+      "signature_move": {
+        "name": "Blight Gore",
+        "kind": "lunge"
+      },
+      "lore": "Sovereign of the marsh borders whose horned crown commands entire ceratopsian herds."
+    },
+    {
+      "dex": 38,
+      "id": "resinisp",
+      "name": "Resinisp",
+      "prefix": "Resin",
+      "suffix": "isp",
+      "types": [
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Clefairy / Living Amber Spirit",
+      "evolves_from": null,
+      "evolves_to": [
+        "Lumifairy"
+      ],
+      "base_stats": {
+        "hp": 62,
+        "atk": 42,
+        "def": 54,
+        "spa": 68,
+        "spd": 72,
+        "spe": 48
+      },
+      "bst": 346,
+      "ability": "Amber Guard",
+      "signature_move": {
+        "name": "Golden Gleam",
+        "kind": "proj"
+      },
+      "lore": "Born when starlight strikes fresh tree resin; floats gently around sacred amber crystals."
+    },
+    {
+      "dex": 39,
+      "id": "lumifairy",
+      "name": "Lumifairy",
+      "prefix": "Lumi",
+      "suffix": "fairy",
+      "types": [
+        "Fairy",
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Clefable / Amber Dryad Sprite",
+      "evolves_from": "Resinisp",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 96,
+        "atk": 64,
+        "def": 80,
+        "spa": 104,
+        "spd": 110,
+        "spe": 68
+      },
+      "bst": 522,
+      "ability": "Amber Guard",
+      "signature_move": {
+        "name": "Resin Nova",
+        "kind": "beam"
+      },
+      "lore": "Dances over ancient ruins at dusk, mending cracked fossils with warm golden waves."
+    },
+    {
+      "dex": 40,
+      "id": "cycadbud",
+      "name": "Cycadbud",
+      "prefix": "Cycad",
+      "suffix": "bud",
+      "types": [
+        "Grass",
+        "Poison"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Oddish / Prehistoric Cycad",
+      "evolves_from": null,
+      "evolves_to": [
+        "Frondbloom"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 48,
+        "def": 56,
+        "spa": 64,
+        "spd": 58,
+        "spe": 34
+      },
+      "bst": 310,
+      "ability": "Spore Cloud",
+      "signature_move": {
+        "name": "Pollen Puff",
+        "kind": "proj"
+      },
+      "lore": "Buries its pineapple-like stem by day and waddles through damp ferns at twilight."
+    },
+    {
+      "dex": 41,
+      "id": "frondbloom",
+      "name": "Frondbloom",
+      "prefix": "Frond",
+      "suffix": "bloom",
+      "types": [
+        "Grass",
+        "Poison"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Gloom / Blooming Cycad",
+      "evolves_from": "Cycadbud",
+      "evolves_to": [
+        "Rafflesaur"
+      ],
+      "base_stats": {
+        "hp": 68,
+        "atk": 64,
+        "def": 76,
+        "spa": 86,
+        "spd": 78,
+        "spe": 44
+      },
+      "bst": 416,
+      "ability": "Spore Cloud",
+      "signature_move": {
+        "name": "Acid Frond",
+        "kind": "proj"
+      },
+      "lore": "Its massive crimson cone emits a sweet aroma that lulls hungry sauropods to sleep."
+    },
+    {
+      "dex": 42,
+      "id": "rafflesaur",
+      "name": "Rafflesaur",
+      "prefix": "Raffle",
+      "suffix": "saur",
+      "types": [
+        "Grass",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primal Vileplume / Giant Rafflesia Dino",
+      "evolves_from": "Frondbloom",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 94,
+        "atk": 82,
+        "def": 94,
+        "spa": 114,
+        "spd": 98,
+        "spe": 54
+      },
+      "bst": 536,
+      "ability": "Spore Cloud",
+      "signature_move": {
+        "name": "Miasma Bloom",
+        "kind": "beam"
+      },
+      "lore": "A lumbering prehistoric flower-beast whose giant petals unleash paralytic spore beams."
+    },
+    {
+      "dex": 43,
+      "id": "venomfrill",
+      "name": "Venomfrill",
+      "prefix": "Venom",
+      "suffix": "frill",
+      "types": [
+        "Poison",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "tar_marshes",
+      "inspiration": "Hatchling Dilophosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Dilopho"
+      ],
+      "base_stats": {
+        "hp": 46,
+        "atk": 58,
+        "def": 44,
+        "spa": 64,
+        "spd": 50,
+        "spe": 64
+      },
+      "bst": 326,
+      "ability": "Acid Spray",
+      "signature_move": {
+        "name": "Spit Fang",
+        "kind": "proj"
+      },
+      "lore": "Flares bright neon crests along its neck whenever startled by larger beasts."
+    },
+    {
+      "dex": 44,
+      "id": "dilopho",
+      "name": "Dilopho",
+      "prefix": "Dilo",
+      "suffix": "pho",
+      "types": [
+        "Poison",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "tar_marshes",
+      "inspiration": "Crested Dilophosaurus",
+      "evolves_from": "Venomfrill",
+      "evolves_to": [
+        "Crestoxin"
+      ],
+      "base_stats": {
+        "hp": 66,
+        "atk": 80,
+        "def": 60,
+        "spa": 90,
+        "spd": 68,
+        "spe": 88
+      },
+      "bst": 452,
+      "ability": "Acid Spray",
+      "signature_move": {
+        "name": "Venom Arc",
+        "kind": "proj"
+      },
+      "lore": "Hunts in pairs along misty riverbanks, blinding prey with pressurized toxic arcs."
+    },
+    {
+      "dex": 45,
+      "id": "crestoxin",
+      "name": "Crestoxin",
+      "prefix": "Cres",
+      "suffix": "toxin",
+      "types": [
+        "Poison",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "tar_marshes",
+      "inspiration": "Apex Dilophosaurus",
+      "evolves_from": "Dilopho",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 100,
+        "def": 76,
+        "spa": 118,
+        "spd": 86,
+        "spe": 104
+      },
+      "bst": 568,
+      "ability": "Acid Spray",
+      "signature_move": {
+        "name": "Caustic Beam",
+        "kind": "beam"
+      },
+      "lore": "Its twin glowing head crests superheat venom into a searing emerald plasma stream."
+    },
+    {
+      "dex": 46,
+      "id": "tarling",
+      "name": "Tarling",
+      "prefix": "Tar",
+      "suffix": "ling",
+      "types": [
+        "Poison",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primordial Tar Slime",
+      "evolves_from": null,
+      "evolves_to": [
+        "Sootcrawler"
+      ],
+      "base_stats": {
+        "hp": 62,
+        "atk": 54,
+        "def": 58,
+        "spa": 52,
+        "spd": 56,
+        "spe": 28
+      },
+      "bst": 310,
+      "ability": "Sticky Tar",
+      "signature_move": {
+        "name": "Asphalt Glob",
+        "kind": "proj"
+      },
+      "lore": "Bubbles up from natural oil seeps, absorbing ancient leaves and tiny bones."
+    },
+    {
+      "dex": 47,
+      "id": "sootcrawler",
+      "name": "Sootcrawler",
+      "prefix": "Soot",
+      "suffix": "crawler",
+      "types": [
+        "Poison",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primal Muk / Tar Pit Salamander",
+      "evolves_from": "Tarling",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 106,
+        "atk": 88,
+        "def": 92,
+        "spa": 86,
+        "spd": 90,
+        "spe": 42
+      },
+      "bst": 504,
+      "ability": "Sticky Tar",
+      "signature_move": {
+        "name": "Tar Surge",
+        "kind": "beam"
+      },
+      "lore": "Glides across bubbling pits leaving footprints that slow even massive tyrannosaurs."
+    },
+    {
+      "dex": 48,
+      "id": "tadcroak",
+      "name": "Tadcroak",
+      "prefix": "Tad",
+      "suffix": "croak",
+      "types": [
+        "Water",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Giant Tadpole",
+      "evolves_from": null,
+      "evolves_to": [
+        "Beelzetoade"
+      ],
+      "base_stats": {
+        "hp": 56,
+        "atk": 54,
+        "def": 50,
+        "spa": 56,
+        "spd": 52,
+        "spe": 48
+      },
+      "bst": 316,
+      "ability": "Swamp Leap",
+      "signature_move": {
+        "name": "Bubble Gulp",
+        "kind": "proj"
+      },
+      "lore": "Its booming croak ripples entire lagoons and warns herds of approaching storms."
+    },
+    {
+      "dex": 49,
+      "id": "beelzetoade",
+      "name": "Beelzetoade",
+      "prefix": "Beelze",
+      "suffix": "toade",
+      "types": [
+        "Water",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Beelzebufo Devil Frog",
+      "evolves_from": "Tadcroak",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 96,
+        "def": 90,
+        "spa": 88,
+        "spd": 84,
+        "spe": 58
+      },
+      "bst": 520,
+      "ability": "Swamp Leap",
+      "signature_move": {
+        "name": "Titan Tongue",
+        "kind": "lunge"
+      },
+      "lore": "An armored prehistoric devil-frog large enough to swallow young raptors whole."
+    },
+    {
+      "dex": 50,
+      "id": "siltnewt",
+      "name": "Siltnewt",
+      "prefix": "Silt",
+      "suffix": "newt",
+      "types": [
+        "Water",
+        "Ground"
+      ],
+      "era": "Triassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Juvenile Koolasuchus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Koolasuch"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 52,
+        "def": 54,
+        "spa": 56,
+        "spd": 56,
+        "spe": 42
+      },
+      "bst": 318,
+      "ability": "Cold Mud",
+      "signature_move": {
+        "name": "Mud Wave",
+        "kind": "proj"
+      },
+      "lore": "Thrives in chilly Triassic glacial streams where warm-blooded rivals cannot follow."
+    },
+    {
+      "dex": 51,
+      "id": "koolasuch",
+      "name": "Koolasuch",
+      "prefix": "Koola",
+      "suffix": "such",
+      "types": [
+        "Water",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Giant Koolasuchus",
+      "evolves_from": "Siltnewt",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 108,
+        "atk": 88,
+        "def": 94,
+        "spa": 92,
+        "spd": 94,
+        "spe": 50
+      },
+      "bst": 526,
+      "ability": "Cold Mud",
+      "signature_move": {
+        "name": "Benthic Crush",
+        "kind": "beam"
+      },
+      "lore": "A fifteen-foot flat-headed swamp sovereign that ambushes foes from river silt."
+    },
+    {
+      "dex": 52,
+      "id": "ashcub",
+      "name": "Ashcub",
+      "prefix": "Ash",
+      "suffix": "cub",
+      "types": [
+        "Fire",
+        "Normal"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Growlithe / Gorgonopsid Cub",
+      "evolves_from": null,
+      "evolves_to": [
+        "Pyrodon"
+      ],
+      "base_stats": {
+        "hp": 56,
+        "atk": 70,
+        "def": 48,
+        "spa": 60,
+        "spd": 50,
+        "spe": 64
+      },
+      "bst": 348,
+      "ability": "Caldera Heart",
+      "signature_move": {
+        "name": "Ember Bite",
+        "kind": "lunge"
+      },
+      "lore": "Loyal prehistoric hunter whose warm ash-gray fur smells faintly of campfire smoke."
+    },
+    {
+      "dex": 53,
+      "id": "pyrodon",
+      "name": "Pyrodon",
+      "prefix": "Pyro",
+      "suffix": "don",
+      "types": [
+        "Fire",
+        "Normal"
+      ],
+      "era": "Triassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Arcanine / Apex Gorgonopsid",
+      "evolves_from": "Ashcub",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 92,
+        "atk": 114,
+        "def": 82,
+        "spa": 96,
+        "spd": 82,
+        "spe": 102
+      },
+      "bst": 568,
+      "ability": "Caldera Heart",
+      "signature_move": {
+        "name": "Volcanic Blitz",
+        "kind": "lunge"
+      },
+      "lore": "Sprints across lava fields with a blazing mane, revered by ancient camp scouts."
+    },
+    {
+      "dex": 54,
+      "id": "cinderfox",
+      "name": "Cinderfox",
+      "prefix": "Cinder",
+      "suffix": "fox",
+      "types": [
+        "Fire",
+        "Fairy"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Vulpix / Ember Cynodont",
+      "evolves_from": null,
+      "evolves_to": [
+        "Ignisvulp"
+      ],
+      "base_stats": {
+        "hp": 46,
+        "atk": 44,
+        "def": 46,
+        "spa": 66,
+        "spd": 68,
+        "spe": 68
+      },
+      "bst": 338,
+      "ability": "Amber Flame",
+      "signature_move": {
+        "name": "Will-o-Resin",
+        "kind": "proj"
+      },
+      "lore": "Its glowing amber tail tips float like lantern sparks through misty fern glades."
+    },
+    {
+      "dex": 55,
+      "id": "ignisvulp",
+      "name": "Ignisvulp",
+      "prefix": "Ignis",
+      "suffix": "vulp",
+      "types": [
+        "Fire",
+        "Fairy"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Ninetales / Nine-Plume Spirit",
+      "evolves_from": "Cinderfox",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 78,
+        "atk": 72,
+        "def": 76,
+        "spa": 106,
+        "spd": 108,
+        "spe": 104
+      },
+      "bst": 544,
+      "ability": "Amber Flame",
+      "signature_move": {
+        "name": "Solar Mirage",
+        "kind": "beam"
+      },
+      "lore": "Legend says its nine golden resin plumes preserve memories from the dawn of the Triassic."
+    },
+    {
+      "dex": 56,
+      "id": "magmashell",
+      "name": "Magmashell",
+      "prefix": "Magma",
+      "suffix": "shell",
+      "types": [
+        "Fire",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Hydrothermal Vent Crab",
+      "evolves_from": null,
+      "evolves_to": [
+        "Calderon"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 60,
+        "def": 82,
+        "spa": 58,
+        "spd": 58,
+        "spe": 34
+      },
+      "bst": 344,
+      "ability": "Vent Armor",
+      "signature_move": {
+        "name": "Slag Snap",
+        "kind": "lunge"
+      },
+      "lore": "Forges its own iron shell beside underwater caldera fissures."
+    },
+    {
+      "dex": 57,
+      "id": "calderon",
+      "name": "Calderon",
+      "prefix": "Calde",
+      "suffix": "ron",
+      "types": [
+        "Fire",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Volcanic Ore Trilobite-Titan",
+      "evolves_from": "Magmashell",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 96,
+        "def": 126,
+        "spa": 92,
+        "spd": 88,
+        "spe": 46
+      },
+      "bst": 532,
+      "ability": "Vent Armor",
+      "signature_move": {
+        "name": "Molten Forge",
+        "kind": "beam"
+      },
+      "lore": "Superheated lava circulates beneath its riveted obsidian carapace."
+    },
+    {
+      "dex": 58,
+      "id": "troopip",
+      "name": "Troopip",
+      "prefix": "Troo",
+      "suffix": "pip",
+      "types": [
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Abra / Clever Troodon",
+      "evolves_from": null,
+      "evolves_to": [
+        "Cerebrodon"
+      ],
+      "base_stats": {
+        "hp": 42,
+        "atk": 40,
+        "def": 38,
+        "spa": 76,
+        "spd": 58,
+        "spe": 76
+      },
+      "bst": 330,
+      "ability": "Sharp Mind",
+      "signature_move": {
+        "name": "Mind Flicker",
+        "kind": "proj"
+      },
+      "lore": "Possesses the largest brain of any small dinosaur; bends ferns with telekinesis."
+    },
+    {
+      "dex": 59,
+      "id": "cerebrodon",
+      "name": "Cerebrodon",
+      "prefix": "Cerebro",
+      "suffix": "don",
+      "types": [
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Kadabra / Psychic Troodon",
+      "evolves_from": "Troopip",
+      "evolves_to": [
+        "Psychoraptor"
+      ],
+      "base_stats": {
+        "hp": 60,
+        "atk": 54,
+        "def": 54,
+        "spa": 104,
+        "spd": 78,
+        "spe": 98
+      },
+      "bst": 448,
+      "ability": "Sharp Mind",
+      "signature_move": {
+        "name": "Psyche Lance",
+        "kind": "beam"
+      },
+      "lore": "Carries a floating amber crystal between its talons to amplify mental waves."
+    },
+    {
+      "dex": 60,
+      "id": "psychoraptor",
+      "name": "Psychoraptor",
+      "prefix": "Psycho",
+      "suffix": "raptor",
+      "types": [
+        "Psychic",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Alakazam / Telepathic Raptor",
+      "evolves_from": "Cerebrodon",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 76,
+        "atk": 72,
+        "def": 68,
+        "spa": 132,
+        "spd": 96,
+        "spe": 116
+      },
+      "bst": 560,
+      "ability": "Sharp Mind",
+      "signature_move": {
+        "name": "Synapse Storm",
+        "kind": "beam"
+      },
+      "lore": "Reads enemy muscle twitches a full second early, making it a master of Timed Guards."
+    },
+    {
+      "dex": 61,
+      "id": "ambergem",
+      "name": "Ambergem",
+      "prefix": "Amber",
+      "suffix": "gem",
+      "types": [
+        "Psychic",
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Ralts / Amber Oracle Sprout",
+      "evolves_from": null,
+      "evolves_to": [
+        "Runesprout"
+      ],
+      "base_stats": {
+        "hp": 44,
+        "atk": 34,
+        "def": 40,
+        "spa": 66,
+        "spd": 64,
+        "spe": 52
+      },
+      "bst": 300,
+      "ability": "Resin Empathy",
+      "signature_move": {
+        "name": "Crystal Whisper",
+        "kind": "proj"
+      },
+      "lore": "A gentle mossy sprite that senses the emotions of fossils buried beneath the soil."
+    },
+    {
+      "dex": 62,
+      "id": "runesprout",
+      "name": "Runesprout",
+      "prefix": "Rune",
+      "suffix": "sprout",
+      "types": [
+        "Psychic",
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Kirlia / Canopy Oracle",
+      "evolves_from": "Ambergem",
+      "evolves_to": [
+        "Sylvalith"
+      ],
+      "base_stats": {
+        "hp": 62,
+        "atk": 48,
+        "def": 56,
+        "spa": 92,
+        "spd": 90,
+        "spe": 74
+      },
+      "bst": 422,
+      "ability": "Resin Empathy",
+      "signature_move": {
+        "name": "Amber Waltz",
+        "kind": "proj"
+      },
+      "lore": "Twirls atop stone steles, leaving rings of glowing golden runes suspended in midair."
+    },
+    {
+      "dex": 63,
+      "id": "sylvalith",
+      "name": "Sylvalith",
+      "prefix": "Sylva",
+      "suffix": "lith",
+      "types": [
+        "Psychic",
+        "Grass"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Mortal Kin of Primal Gardevoir",
+      "evolves_from": "Runesprout",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 68,
+        "def": 78,
+        "spa": 124,
+        "spd": 122,
+        "spe": 92
+      },
+      "bst": 568,
+      "ability": "Resin Empathy",
+      "signature_move": {
+        "name": "Canopy Sanctum",
+        "kind": "beam"
+      },
+      "lore": "Descendant of Aurevoir's blessing; shields wounded dinosaurs inside domes of living amber."
+    },
+    {
+      "dex": 64,
+      "id": "thumbspike",
+      "name": "Thumbspike",
+      "prefix": "Thumb",
+      "suffix": "spike",
+      "types": [
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Machop / Young Iguanodon",
+      "evolves_from": null,
+      "evolves_to": [
+        "Iguanobrawl"
+      ],
+      "base_stats": {
+        "hp": 60,
+        "atk": 76,
+        "def": 58,
+        "spa": 34,
+        "spd": 44,
+        "spe": 48
+      },
+      "bst": 320,
+      "ability": "Iron Thumb",
+      "signature_move": {
+        "name": "Spike Jab",
+        "kind": "lunge"
+      },
+      "lore": "Trains its conical bone thumbs by punching tough prehistoric palms."
+    },
+    {
+      "dex": 65,
+      "id": "iguanobrawl",
+      "name": "Iguanobrawl",
+      "prefix": "Iguano",
+      "suffix": "brawl",
+      "types": [
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Primal Machoke / Iguanodon Brawler",
+      "evolves_from": "Thumbspike",
+      "evolves_to": [
+        "Titanodon"
+      ],
+      "base_stats": {
+        "hp": 82,
+        "atk": 102,
+        "def": 80,
+        "spa": 46,
+        "spd": 62,
+        "spe": 64
+      },
+      "bst": 436,
+      "ability": "Iron Thumb",
+      "signature_move": {
+        "name": "Double Spike",
+        "kind": "lunge"
+      },
+      "lore": "Stands upright to box apex predators away from its herd with bone-splitting precision."
+    },
+    {
+      "dex": 66,
+      "id": "titanodon",
+      "name": "Titanodon",
+      "prefix": "Titano",
+      "suffix": "don",
+      "types": [
+        "Fighting",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Machamp / Armored Iguanodon",
+      "evolves_from": "Iguanobrawl",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 132,
+        "def": 104,
+        "spa": 58,
+        "spd": 78,
+        "spe": 74
+      },
+      "bst": 550,
+      "ability": "Iron Thumb",
+      "signature_move": {
+        "name": "Strata Breaker",
+        "kind": "lunge"
+      },
+      "lore": "Its fossilized gauntlet-thumbs strike with enough kinetic force to crack tectonic plates."
+    },
+    {
+      "dex": 67,
+      "id": "scythechick",
+      "name": "Scythechick",
+      "prefix": "Scythe",
+      "suffix": "chick",
+      "types": [
+        "Grass",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Hatchling Therizinosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Clawzino"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 74,
+        "def": 52,
+        "spa": 40,
+        "spd": 46,
+        "spe": 62
+      },
+      "bst": 324,
+      "ability": "Razor Claw",
+      "signature_move": {
+        "name": "Leaf Slice",
+        "kind": "lunge"
+      },
+      "lore": "Fluffy chick whose oversized metallic claws already trim vines effortlessly."
+    },
+    {
+      "dex": 68,
+      "id": "clawzino",
+      "name": "Clawzino",
+      "prefix": "Claw",
+      "suffix": "zino",
+      "types": [
+        "Grass",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Juvenile Therizinosaurus",
+      "evolves_from": "Scythechick",
+      "evolves_to": [
+        "Therizblade"
+      ],
+      "base_stats": {
+        "hp": 72,
+        "atk": 102,
+        "def": 74,
+        "spa": 56,
+        "spd": 64,
+        "spe": 80
+      },
+      "bst": 448,
+      "ability": "Razor Claw",
+      "signature_move": {
+        "name": "Scythe Flurry",
+        "kind": "lunge"
+      },
+      "lore": "Slices falling boulders in half while peacefully harvesting high canopy fruit."
+    },
+    {
+      "dex": 69,
+      "id": "therizblade",
+      "name": "Therizblade",
+      "prefix": "Theriz",
+      "suffix": "blade",
+      "types": [
+        "Grass",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Scizor / Apex Therizinosaurus",
+      "evolves_from": "Clawzino",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 92,
+        "atk": 130,
+        "def": 96,
+        "spa": 68,
+        "spd": 82,
+        "spe": 92
+      },
+      "bst": 560,
+      "ability": "Razor Claw",
+      "signature_move": {
+        "name": "Canopy Guillotine",
+        "kind": "lunge"
+      },
+      "lore": "Wields three-foot mineral-edged claws that even Tyrannosaurs refuse to challenge."
+    },
+    {
+      "dex": 70,
+      "id": "pebbleback",
+      "name": "Pebbleback",
+      "prefix": "Pebble",
+      "suffix": "back",
+      "types": [
+        "Steel",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Hatchling Ankylosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Ankylosteel"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 64,
+        "def": 84,
+        "spa": 32,
+        "spd": 48,
+        "spe": 30
+      },
+      "bst": 316,
+      "ability": "Obsidian Hide",
+      "signature_move": {
+        "name": "Tail Bonk",
+        "kind": "lunge"
+      },
+      "lore": "Eats iron-rich volcanic pebbles to harden the budding knobs along its back."
+    },
+    {
+      "dex": 71,
+      "id": "ankylosteel",
+      "name": "Ankylosteel",
+      "prefix": "Ankylo",
+      "suffix": "steel",
+      "types": [
+        "Steel",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Magma-Spiked Ankylosaurus",
+      "evolves_from": "Pebbleback",
+      "evolves_to": [
+        "Obsidiankylo"
+      ],
+      "base_stats": {
+        "hp": 80,
+        "atk": 90,
+        "def": 114,
+        "spa": 48,
+        "spd": 70,
+        "spe": 42
+      },
+      "bst": 444,
+      "ability": "Obsidian Hide",
+      "signature_move": {
+        "name": "Obsidian Club",
+        "kind": "lunge"
+      },
+      "lore": "Heats its spiked tail club in lava fissures before swinging it like a wrecking ball."
+    },
+    {
+      "dex": 72,
+      "id": "obsidiankylo",
+      "name": "Obsidiankylo",
+      "prefix": "Obsidi",
+      "suffix": "ankylo",
+      "types": [
+        "Steel",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Aggron / Fortress Ankylosaurus",
+      "evolves_from": "Ankylosteel",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 118,
+        "def": 144,
+        "spa": 60,
+        "spd": 88,
+        "spe": 46
+      },
+      "bst": 560,
+      "ability": "Obsidian Hide",
+      "signature_move": {
+        "name": "Tectonic Club",
+        "kind": "proj"
+      },
+      "lore": "A living basalt fortress whose molten mace tail sends shockwaves across entire valleys."
+    },
+    {
+      "dex": 73,
+      "id": "platelet",
+      "name": "Platelet",
+      "prefix": "Plate",
+      "suffix": "let",
+      "types": [
+        "Rock",
+        "Fire"
+      ],
+      "era": "Jurassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Hatchling Stegosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Stegospike"
+      ],
+      "base_stats": {
+        "hp": 56,
+        "atk": 62,
+        "def": 72,
+        "spa": 46,
+        "spd": 48,
+        "spe": 38
+      },
+      "bst": 322,
+      "ability": "Solar Plates",
+      "signature_move": {
+        "name": "Warm Tail",
+        "kind": "lunge"
+      },
+      "lore": "Basks on sunlit cliffs, charging its triangular dorsal plates with amber warmth."
+    },
+    {
+      "dex": 74,
+      "id": "stegospike",
+      "name": "Stegospike",
+      "prefix": "Stego",
+      "suffix": "spike",
+      "types": [
+        "Rock",
+        "Fire"
+      ],
+      "era": "Jurassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Juvenile Stegosaurus",
+      "evolves_from": "Platelet",
+      "evolves_to": [
+        "Solarstego"
+      ],
+      "base_stats": {
+        "hp": 78,
+        "atk": 86,
+        "def": 98,
+        "spa": 68,
+        "spd": 68,
+        "spe": 50
+      },
+      "bst": 448,
+      "ability": "Solar Plates",
+      "signature_move": {
+        "name": "Thagomizer",
+        "kind": "lunge"
+      },
+      "lore": "Four heated tail spikes glow like forged spears whenever a predator approaches."
+    },
+    {
+      "dex": 75,
+      "id": "solarstego",
+      "name": "Solarstego",
+      "prefix": "Solar",
+      "suffix": "stego",
+      "types": [
+        "Rock",
+        "Fire"
+      ],
+      "era": "Jurassic",
+      "biome": "caldera_ridge",
+      "inspiration": "Sun-Plated Apex Stegosaurus",
+      "evolves_from": "Stegospike",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 110,
+        "def": 124,
+        "spa": 94,
+        "spd": 86,
+        "spe": 54
+      },
+      "bst": 572,
+      "ability": "Solar Plates",
+      "signature_move": {
+        "name": "Helios Array",
+        "kind": "beam"
+      },
+      "lore": "Focuses absorbed Mesozoic sunlight through its dorsal plates into a searing solar beam."
+    },
+    {
+      "dex": 76,
+      "id": "finlet",
+      "name": "Finlet",
+      "prefix": "Fin",
+      "suffix": "let",
+      "types": [
+        "Water",
+        "Electric"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Baby Ichthyosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Ichthyodash"
+      ],
+      "base_stats": {
+        "hp": 48,
+        "atk": 54,
+        "def": 46,
+        "spa": 62,
+        "spd": 52,
+        "spe": 78
+      },
+      "bst": 340,
+      "ability": "Swift Current",
+      "signature_move": {
+        "name": "Volt Splash",
+        "kind": "proj"
+      },
+      "lore": "Darts in playful pods through moonlit kelp forests, leaving glowing cyan wakes."
+    },
+    {
+      "dex": 77,
+      "id": "ichthyodash",
+      "name": "Ichthyodash",
+      "prefix": "Ichthyo",
+      "suffix": "dash",
+      "types": [
+        "Water",
+        "Electric"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Ichthyosaurus",
+      "evolves_from": "Finlet",
+      "evolves_to": [
+        "Pelagiosaur"
+      ],
+      "base_stats": {
+        "hp": 68,
+        "atk": 76,
+        "def": 64,
+        "spa": 88,
+        "spd": 72,
+        "spe": 108
+      },
+      "bst": 476,
+      "ability": "Swift Current",
+      "signature_move": {
+        "name": "Hydro Spark",
+        "kind": "lunge"
+      },
+      "lore": "Torpedo-shaped marine reptile that stuns ammonite swarms with pulsing electric arcs."
+    },
+    {
+      "dex": 78,
+      "id": "pelagiosaur",
+      "name": "Pelagiosaur",
+      "prefix": "Pelagio",
+      "suffix": "saur",
+      "types": [
+        "Water",
+        "Electric"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Giant Shonisaurus Ichthyosaur",
+      "evolves_from": "Ichthyodash",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 92,
+        "atk": 94,
+        "def": 82,
+        "spa": 114,
+        "spd": 92,
+        "spe": 118
+      },
+      "bst": 592,
+      "ability": "Swift Current",
+      "signature_move": {
+        "name": "Abyssal Volt",
+        "kind": "beam"
+      },
+      "lore": "Cuts through monsoon swells like living lightning, lighting up the deep Panthalassic trench."
+    },
+    {
+      "dex": 79,
+      "id": "nessiepup",
+      "name": "Nessiepup",
+      "prefix": "Nessie",
+      "suffix": "pup",
+      "types": [
+        "Water",
+        "Fairy"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Baby Plesiosaur",
+      "evolves_from": null,
+      "evolves_to": [
+        "Plesiowave"
+      ],
+      "base_stats": {
+        "hp": 68,
+        "atk": 46,
+        "def": 56,
+        "spa": 62,
+        "spd": 68,
+        "spe": 44
+      },
+      "bst": 344,
+      "ability": "Lagoon Song",
+      "signature_move": {
+        "name": "Ripple Hum",
+        "kind": "proj"
+      },
+      "lore": "Sings gentle harmonic notes that calm turbulent river rapids."
+    },
+    {
+      "dex": 80,
+      "id": "plesiowave",
+      "name": "Plesiowave",
+      "prefix": "Plesio",
+      "suffix": "wave",
+      "types": [
+        "Water",
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Plesiosaurus",
+      "evolves_from": "Nessiepup",
+      "evolves_to": [
+        "Elasmotide"
+      ],
+      "base_stats": {
+        "hp": 96,
+        "atk": 64,
+        "def": 76,
+        "spa": 86,
+        "spd": 94,
+        "spe": 62
+      },
+      "bst": 478,
+      "ability": "Lagoon Song",
+      "signature_move": {
+        "name": "Tidal Aria",
+        "kind": "beam"
+      },
+      "lore": "Carries scouts across deep misty gorges beneath the Fossil-Arch Suspension Bridge."
+    },
+    {
+      "dex": 81,
+      "id": "elasmotide",
+      "name": "Elasmotide",
+      "prefix": "Elasmo",
+      "suffix": "tide",
+      "types": [
+        "Water",
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Primal Lapras / Elasmosaurus",
+      "evolves_from": "Plesiowave",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 124,
+        "atk": 80,
+        "def": 92,
+        "spa": 108,
+        "spd": 118,
+        "spe": 70
+      },
+      "bst": 592,
+      "ability": "Lagoon Song",
+      "signature_move": {
+        "name": "Panthalassa Hymn",
+        "kind": "beam"
+      },
+      "lore": "Graceful long-necked sovereign whose resonant songs heal allied sea creatures."
+    },
+    {
+      "dex": 82,
+      "id": "spiralit",
+      "name": "Spiralit",
+      "prefix": "Spira",
+      "suffix": "lit",
+      "types": [
+        "Psychic",
+        "Rock"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Baby Ammonite",
+      "evolves_from": null,
+      "evolves_to": [
+        "Ambershell"
+      ],
+      "base_stats": {
+        "hp": 46,
+        "atk": 38,
+        "def": 68,
+        "spa": 68,
+        "spd": 62,
+        "spe": 48
+      },
+      "bst": 330,
+      "ability": "Fossil Mind",
+      "signature_move": {
+        "name": "Amber Spin",
+        "kind": "proj"
+      },
+      "lore": "Drifts on psychic currents inside a polished golden-amber spiral shell."
+    },
+    {
+      "dex": 83,
+      "id": "ambershell",
+      "name": "Ambershell",
+      "prefix": "Amber",
+      "suffix": "shell",
+      "types": [
+        "Psychic",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Omastar / Glowing Amber Ammonite",
+      "evolves_from": "Spiralit",
+      "evolves_to": [
+        "Ammonarch"
+      ],
+      "base_stats": {
+        "hp": 68,
+        "atk": 54,
+        "def": 94,
+        "spa": 102,
+        "spd": 90,
+        "spe": 68
+      },
+      "bst": 476,
+      "ability": "Fossil Mind",
+      "signature_move": {
+        "name": "Amber Pulse",
+        "kind": "proj"
+      },
+      "lore": "Luminescent tentacles weave telekinetic shields around its swirling resin spiral."
+    },
+    {
+      "dex": 84,
+      "id": "ammonarch",
+      "name": "Ammonarch",
+      "prefix": "Ammo",
+      "suffix": "narch",
+      "types": [
+        "Psychic",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Giant Parapuzosia Ammonite",
+      "evolves_from": "Ambershell",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 90,
+        "atk": 68,
+        "def": 116,
+        "spa": 128,
+        "spd": 112,
+        "spe": 78
+      },
+      "bst": 592,
+      "ability": "Fossil Mind",
+      "signature_move": {
+        "name": "Epoch Beam",
+        "kind": "beam"
+      },
+      "lore": "Six-foot crystalline ammonite whose ancient shell preserves visions of forgotten seas."
+    },
+    {
+      "dex": 85,
+      "id": "buzzjaw",
+      "name": "Buzzjaw",
+      "prefix": "Buzz",
+      "suffix": "jaw",
+      "types": [
+        "Water",
+        "Steel"
+      ],
+      "era": "Triassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Young Helicoprion",
+      "evolves_from": null,
+      "evolves_to": [
+        "Helicoprime"
+      ],
+      "base_stats": {
+        "hp": 54,
+        "atk": 78,
+        "def": 66,
+        "spa": 38,
+        "spd": 46,
+        "spe": 66
+      },
+      "bst": 348,
+      "ability": "Sawtooth",
+      "signature_move": {
+        "name": "Spiral Bite",
+        "kind": "lunge"
+      },
+      "lore": "Its circular lower jaw spins like a living bone saw through coral reefs."
+    },
+    {
+      "dex": 86,
+      "id": "helicoprime",
+      "name": "Helicoprime",
+      "prefix": "Helico",
+      "suffix": "prime",
+      "types": [
+        "Water",
+        "Steel"
+      ],
+      "era": "Triassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Apex Helicoprion Shark",
+      "evolves_from": "Buzzjaw",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 122,
+        "def": 100,
+        "spa": 58,
+        "spd": 72,
+        "spe": 94
+      },
+      "bst": 530,
+      "ability": "Sawtooth",
+      "signature_move": {
+        "name": "Whorl Shredder",
+        "kind": "lunge"
+      },
+      "lore": "Ancient buzzsaw-jawed shark capable of cleaving armored sea shells in one rush."
+    },
+    {
+      "dex": 87,
+      "id": "anomalet",
+      "name": "Anomalet",
+      "prefix": "Anoma",
+      "suffix": "let",
+      "types": [
+        "Water",
+        "Bug"
+      ],
+      "era": "Triassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Juvenile Anomalocaris",
+      "evolves_from": null,
+      "evolves_to": [
+        "Cambrorax"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 74,
+        "def": 56,
+        "spa": 48,
+        "spd": 50,
+        "spe": 72
+      },
+      "bst": 350,
+      "ability": "Compound Eye",
+      "signature_move": {
+        "name": "Pincer Dart",
+        "kind": "lunge"
+      },
+      "lore": "An ancient living relic from before the Mesozoic that survived in deep amber springs."
+    },
+    {
+      "dex": 88,
+      "id": "cambrorax",
+      "name": "Cambrorax",
+      "prefix": "Cambro",
+      "suffix": "rax",
+      "types": [
+        "Water",
+        "Bug"
+      ],
+      "era": "Triassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Apex Anomalocaris",
+      "evolves_from": "Anomalet",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 82,
+        "atk": 118,
+        "def": 88,
+        "spa": 74,
+        "spd": 78,
+        "spe": 104
+      },
+      "bst": 544,
+      "ability": "Compound Eye",
+      "signature_move": {
+        "name": "Primeval Rip",
+        "kind": "lunge"
+      },
+      "lore": "Its undulating side fins propel it effortlessly as it locks onto prey with crystal eyes."
+    },
+    {
+      "dex": 89,
+      "id": "fossilwisp",
+      "name": "Fossilwisp",
+      "prefix": "Fossil",
+      "suffix": "wisp",
+      "types": [
+        "Ghost",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primal Gastly / Amber-Tar Spirit",
+      "evolves_from": null,
+      "evolves_to": [
+        "Tarshade"
+      ],
+      "base_stats": {
+        "hp": 42,
+        "atk": 40,
+        "def": 46,
+        "spa": 84,
+        "spd": 56,
+        "spe": 72
+      },
+      "bst": 340,
+      "ability": "Tar Veil",
+      "signature_move": {
+        "name": "Strata Hex",
+        "kind": "proj"
+      },
+      "lore": "A grinning purple mist rising from ancient fossil beds whenever lightning strikes."
+    },
+    {
+      "dex": 90,
+      "id": "tarshade",
+      "name": "Tarshade",
+      "prefix": "Tar",
+      "suffix": "shade",
+      "types": [
+        "Ghost",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primal Haunter / Tar Pit Phantom",
+      "evolves_from": "Fossilwisp",
+      "evolves_to": [
+        "Grimfossil"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 56,
+        "def": 64,
+        "spa": 108,
+        "spd": 74,
+        "spe": 94
+      },
+      "bst": 454,
+      "ability": "Tar Veil",
+      "signature_move": {
+        "name": "Obsidian Wail",
+        "kind": "beam"
+      },
+      "lore": "Shapes floating claw-hands out of dark prehistoric pitch to snag careless explorers."
+    },
+    {
+      "dex": 91,
+      "id": "grimfossil",
+      "name": "Grimfossil",
+      "prefix": "Grim",
+      "suffix": "fossil",
+      "types": [
+        "Ghost",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Gengar / Skeletal Tar Sovereign",
+      "evolves_from": "Tarshade",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 76,
+        "atk": 74,
+        "def": 82,
+        "spa": 134,
+        "spd": 94,
+        "spe": 114
+      },
+      "bst": 574,
+      "ability": "Tar Veil",
+      "signature_move": {
+        "name": "Extinction Pulse",
+        "kind": "beam"
+      },
+      "lore": "Wears a fractured fossil ribcage like armor, laughing as it phases straight through stone."
+    },
+    {
+      "dex": 92,
+      "id": "bonechime",
+      "name": "Bonechime",
+      "prefix": "Bone",
+      "suffix": "chime",
+      "types": [
+        "Ghost",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Haunted Fossil Skull",
+      "evolves_from": null,
+      "evolves_to": [
+        "Reliquary"
+      ],
+      "base_stats": {
+        "hp": 54,
+        "atk": 60,
+        "def": 84,
+        "spa": 68,
+        "spd": 78,
+        "spe": 40
+      },
+      "bst": 384,
+      "ability": "Hollow Echo",
+      "signature_move": {
+        "name": "Rattle Clang",
+        "kind": "proj"
+      },
+      "lore": "Rattles fossilized vertebrae in hollow caves to warn trespassers away from sacred tombs."
+    },
+    {
+      "dex": 93,
+      "id": "reliquary",
+      "name": "Reliquary",
+      "prefix": "Reli",
+      "suffix": "quary",
+      "types": [
+        "Ghost",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Cofagrigus / Dino Skull Totem",
+      "evolves_from": "Bonechime",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 88,
+        "def": 128,
+        "spa": 96,
+        "spd": 112,
+        "spe": 50
+      },
+      "bst": 558,
+      "ability": "Hollow Echo",
+      "signature_move": {
+        "name": "Tomb Beam",
+        "kind": "beam"
+      },
+      "lore": "An ancient stone-and-bone sentinel animated by the willpower of a vanished tribe."
+    },
+    {
+      "dex": 94,
+      "id": "ambermoth",
+      "name": "Ambermoth",
+      "prefix": "Amber",
+      "suffix": "moth",
+      "types": [
+        "Bug",
+        "Ghost"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Prehistoric Ghost Moth",
+      "evolves_from": null,
+      "evolves_to": [
+        "Epochwing"
+      ],
+      "base_stats": {
+        "hp": 48,
+        "atk": 44,
+        "def": 48,
+        "spa": 74,
+        "spd": 68,
+        "spe": 68
+      },
+      "bst": 350,
+      "ability": "Resin Dust",
+      "signature_move": {
+        "name": "Amber Flutter",
+        "kind": "proj"
+      },
+      "lore": "Its translucent golden wings look like stained glass frozen inside sunlit tree sap."
+    },
+    {
+      "dex": 95,
+      "id": "epochwing",
+      "name": "Epochwing",
+      "prefix": "Epoch",
+      "suffix": "wing",
+      "types": [
+        "Bug",
+        "Ghost"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Spectral Amber Moth",
+      "evolves_from": "Ambermoth",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 76,
+        "atk": 66,
+        "def": 74,
+        "spa": 114,
+        "spd": 104,
+        "spe": 98
+      },
+      "bst": 532,
+      "ability": "Resin Dust",
+      "signature_move": {
+        "name": "Timeless Gleam",
+        "kind": "beam"
+      },
+      "lore": "Scatters glowing scales that briefly show travelers ghostly silhouettes of Pangea past."
+    },
+    {
+      "dex": 96,
+      "id": "galebeak",
+      "name": "Galebeak",
+      "prefix": "Gale",
+      "suffix": "beak",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Young Pteranodon",
+      "evolves_from": null,
+      "evolves_to": [
+        "Pteravolt"
+      ],
+      "base_stats": {
+        "hp": 50,
+        "atk": 62,
+        "def": 48,
+        "spa": 66,
+        "spd": 52,
+        "spe": 82
+      },
+      "bst": 360,
+      "ability": "Thermal Ride",
+      "signature_move": {
+        "name": "Beak Zap",
+        "kind": "lunge"
+      },
+      "lore": "Nests atop jagged volcanic spires where thunderclouds brush the peaks."
+    },
+    {
+      "dex": 97,
+      "id": "pteravolt",
+      "name": "Pteravolt",
+      "prefix": "Ptera",
+      "suffix": "volt",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Storm-Winged Pteranodon",
+      "evolves_from": "Galebeak",
+      "evolves_to": [
+        "Quetzalstorm"
+      ],
+      "base_stats": {
+        "hp": 68,
+        "atk": 84,
+        "def": 64,
+        "spa": 92,
+        "spd": 70,
+        "spe": 108
+      },
+      "bst": 486,
+      "ability": "Thermal Ride",
+      "signature_move": {
+        "name": "Storm Dive",
+        "kind": "lunge"
+      },
+      "lore": "Spreads crackling storm membranes wide to harvest lightning directly from monsoon skies."
+    },
+    {
+      "dex": 98,
+      "id": "quetzalstorm",
+      "name": "Quetzalstorm",
+      "prefix": "Quetz",
+      "suffix": "storm",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Giant Quetzalcoatlus",
+      "evolves_from": "Pteravolt",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 88,
+        "atk": 106,
+        "def": 82,
+        "spa": 118,
+        "spd": 88,
+        "spe": 122
+      },
+      "bst": 604,
+      "ability": "Thermal Ride",
+      "signature_move": {
+        "name": "Skybolt",
+        "kind": "beam"
+      },
+      "lore": "A giraffe-tall sky titan whose shadow spans entire valleys before lightning erupts from its beak."
+    },
+    {
+      "dex": 99,
+      "id": "fangwing",
+      "name": "Fangwing",
+      "prefix": "Fang",
+      "suffix": "wing",
+      "types": [
+        "Dark",
+        "Flying"
+      ],
+      "era": "Jurassic",
+      "biome": "sky_cliffs",
+      "inspiration": "Young Dimorphodon",
+      "evolves_from": null,
+      "evolves_to": [
+        "Dimorphon"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 72,
+        "def": 54,
+        "spa": 48,
+        "spd": 48,
+        "spe": 72
+      },
+      "bst": 346,
+      "ability": "Cliff Ambush",
+      "signature_move": {
+        "name": "Jaw Dive",
+        "kind": "lunge"
+      },
+      "lore": "Clings upside down beneath fossil bridge arches waiting for dusk."
+    },
+    {
+      "dex": 100,
+      "id": "dimorphon",
+      "name": "Dimorphon",
+      "prefix": "Dimor",
+      "suffix": "phon",
+      "types": [
+        "Dark",
+        "Flying"
+      ],
+      "era": "Jurassic",
+      "biome": "sky_cliffs",
+      "inspiration": "Apex Dimorphodon",
+      "evolves_from": "Fangwing",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 78,
+        "atk": 108,
+        "def": 82,
+        "spa": 72,
+        "spd": 72,
+        "spe": 98
+      },
+      "bst": 510,
+      "ability": "Cliff Ambush",
+      "signature_move": {
+        "name": "Night Fang",
+        "kind": "lunge"
+      },
+      "lore": "Its oversized fanged skull lets it snatch armored prey straight off cliffside trails."
+    },
+    {
+      "dex": 101,
+      "id": "crestglide",
+      "name": "Crestglide",
+      "prefix": "Crest",
+      "suffix": "glide",
+      "types": [
+        "Fairy",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Young Tapejara",
+      "evolves_from": null,
+      "evolves_to": [
+        "Tapejara"
+      ],
+      "base_stats": {
+        "hp": 54,
+        "atk": 48,
+        "def": 50,
+        "spa": 70,
+        "spd": 70,
+        "spe": 76
+      },
+      "bst": 368,
+      "ability": "Prism Crest",
+      "signature_move": {
+        "name": "Dazzle Wing",
+        "kind": "proj"
+      },
+      "lore": "Displays a shimmering rainbow head-sail that reflects bioluminescent jungle light."
+    },
+    {
+      "dex": 102,
+      "id": "tapejara",
+      "name": "Tapejara",
+      "prefix": "Tape",
+      "suffix": "jara",
+      "types": [
+        "Fairy",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Rainbow-Crested Tapejara",
+      "evolves_from": "Crestglide",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 82,
+        "atk": 70,
+        "def": 76,
+        "spa": 108,
+        "spd": 106,
+        "spe": 106
+      },
+      "bst": 548,
+      "ability": "Prism Crest",
+      "signature_move": {
+        "name": "Aurora Crest",
+        "kind": "beam"
+      },
+      "lore": "Soars in dazzling flocks over Fernhollow Camp to announce the change of seasons."
+    },
+    {
+      "dex": 103,
+      "id": "honklet",
+      "name": "Honklet",
+      "prefix": "Honk",
+      "suffix": "let",
+      "types": [
+        "Normal",
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Baby Parasaurolophus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Parasound"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 46,
+        "def": 52,
+        "spa": 66,
+        "spd": 64,
+        "spe": 54
+      },
+      "bst": 340,
+      "ability": "Resonant Crest",
+      "signature_move": {
+        "name": "Echo Call",
+        "kind": "proj"
+      },
+      "lore": "Blows joyful trumpet calls through its hollow crest to keep in touch with its herd."
+    },
+    {
+      "dex": 104,
+      "id": "parasound",
+      "name": "Parasound",
+      "prefix": "Para",
+      "suffix": "sound",
+      "types": [
+        "Normal",
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Parasaurolophus",
+      "evolves_from": "Honklet",
+      "evolves_to": [
+        "Resonodon"
+      ],
+      "base_stats": {
+        "hp": 80,
+        "atk": 64,
+        "def": 72,
+        "spa": 92,
+        "spd": 88,
+        "spe": 74
+      },
+      "bst": 470,
+      "ability": "Resonant Crest",
+      "signature_move": {
+        "name": "Sonic Crest",
+        "kind": "beam"
+      },
+      "lore": "Modulates pitch inside its curved skull tube to unleash focused acoustic shockwaves."
+    },
+    {
+      "dex": 105,
+      "id": "resonodon",
+      "name": "Resonodon",
+      "prefix": "Resono",
+      "suffix": "don",
+      "types": [
+        "Normal",
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "giant_fern_basin",
+      "inspiration": "Apex Parasaurolophus",
+      "evolves_from": "Parasound",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 106,
+        "atk": 78,
+        "def": 88,
+        "spa": 118,
+        "spd": 112,
+        "spe": 86
+      },
+      "bst": 588,
+      "ability": "Resonant Crest",
+      "signature_move": {
+        "name": "Cretaceous Chorus",
+        "kind": "beam"
+      },
+      "lore": "Its harmonic beam can shatter incoming projectiles mid-air in a shimmering soundwave."
+    },
+    {
+      "dex": 106,
+      "id": "duckbill",
+      "name": "Duckbill",
+      "prefix": "Duck",
+      "suffix": "bill",
+      "types": [
+        "Grass",
+        "Water"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Baby Hadrosaur",
+      "evolves_from": null,
+      "evolves_to": [
+        "Hadromire"
+      ],
+      "base_stats": {
+        "hp": 64,
+        "atk": 54,
+        "def": 56,
+        "spa": 56,
+        "spd": 60,
+        "spe": 46
+      },
+      "bst": 336,
+      "ability": "Marsh Grazer",
+      "signature_move": {
+        "name": "Reed Splash",
+        "kind": "proj"
+      },
+      "lore": "Wades calmly through lotus lagoons grazing on prehistoric water lilies."
+    },
+    {
+      "dex": 107,
+      "id": "hadromire",
+      "name": "Hadromire",
+      "prefix": "Hadro",
+      "suffix": "mire",
+      "types": [
+        "Grass",
+        "Water"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Marsh Edmontosaurus",
+      "evolves_from": "Duckbill",
+      "evolves_to": [
+        "Edmontitan"
+      ],
+      "base_stats": {
+        "hp": 90,
+        "atk": 74,
+        "def": 78,
+        "spa": 78,
+        "spd": 84,
+        "spe": 60
+      },
+      "bst": 464,
+      "ability": "Marsh Grazer",
+      "signature_move": {
+        "name": "Marsh Surge",
+        "kind": "proj"
+      },
+      "lore": "Its wide tail acts like a paddle, churning serene pools into protective walls of water."
+    },
+    {
+      "dex": 108,
+      "id": "edmontitan",
+      "name": "Edmontitan",
+      "prefix": "Edmon",
+      "suffix": "titan",
+      "types": [
+        "Grass",
+        "Water"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Colossal Edmontosaurus",
+      "evolves_from": "Hadromire",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 122,
+        "atk": 94,
+        "def": 98,
+        "spa": 96,
+        "spd": 104,
+        "spe": 68
+      },
+      "bst": 582,
+      "ability": "Marsh Grazer",
+      "signature_move": {
+        "name": "Delta Deluge",
+        "kind": "beam"
+      },
+      "lore": "Gentle wetland giant whose migratory paths carve lush green valleys across the Basin."
+    },
+    {
+      "dex": 109,
+      "id": "frostcrest",
+      "name": "Frostcrest",
+      "prefix": "Frost",
+      "suffix": "crest",
+      "types": [
+        "Ice",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "fossil_ruins",
+      "inspiration": "Hatchling Cryolophosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Cryolopho"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 66,
+        "def": 52,
+        "spa": 66,
+        "spd": 52,
+        "spe": 68
+      },
+      "bst": 356,
+      "ability": "Polar Crest",
+      "signature_move": {
+        "name": "Rime Fang",
+        "kind": "lunge"
+      },
+      "lore": "A chilly feathered hunter with an icy pompadour crest discovered in polar strata."
+    },
+    {
+      "dex": 110,
+      "id": "cryolopho",
+      "name": "Cryolopho",
+      "prefix": "Cryo",
+      "suffix": "lopho",
+      "types": [
+        "Ice",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "fossil_ruins",
+      "inspiration": "Cryolophosaurus",
+      "evolves_from": "Frostcrest",
+      "evolves_to": [
+        "Glaciorex"
+      ],
+      "base_stats": {
+        "hp": 72,
+        "atk": 90,
+        "def": 72,
+        "spa": 92,
+        "spd": 72,
+        "spe": 90
+      },
+      "bst": 488,
+      "ability": "Polar Crest",
+      "signature_move": {
+        "name": "Glacier Slash",
+        "kind": "lunge"
+      },
+      "lore": "Exhales freezing mist that crystallizes jungle humidity into razor hail."
+    },
+    {
+      "dex": 111,
+      "id": "glaciorex",
+      "name": "Glaciorex",
+      "prefix": "Glacio",
+      "suffix": "rex",
+      "types": [
+        "Ice",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "fossil_ruins",
+      "inspiration": "Apex Antarctic Cryolophosaurus",
+      "evolves_from": "Cryolopho",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 94,
+        "atk": 114,
+        "def": 90,
+        "spa": 116,
+        "spd": 90,
+        "spe": 104
+      },
+      "bst": 608,
+      "ability": "Polar Crest",
+      "signature_move": {
+        "name": "Permafrost Beam",
+        "kind": "beam"
+      },
+      "lore": "Monarch of the frozen high-altitude ridge whose ice crest refracts aurora beams."
+    },
+    {
+      "dex": 112,
+      "id": "snowboss",
+      "name": "Snowboss",
+      "prefix": "Snow",
+      "suffix": "boss",
+      "types": [
+        "Ice",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Young Pachyrhinosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Pachyrhino"
+      ],
+      "base_stats": {
+        "hp": 66,
+        "atk": 76,
+        "def": 78,
+        "spa": 40,
+        "spd": 56,
+        "spe": 40
+      },
+      "bst": 356,
+      "ability": "Thick Coat",
+      "signature_move": {
+        "name": "Frost Bash",
+        "kind": "lunge"
+      },
+      "lore": "Uses the thick frosted boss on its nose to plow deep snowdrifts."
+    },
+    {
+      "dex": 113,
+      "id": "pachyrhino",
+      "name": "Pachyrhino",
+      "prefix": "Pachy",
+      "suffix": "rhino",
+      "types": [
+        "Ice",
+        "Ground"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Polar Pachyrhinosaurus",
+      "evolves_from": "Snowboss",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 106,
+        "atk": 116,
+        "def": 118,
+        "spa": 58,
+        "spd": 84,
+        "spe": 54
+      },
+      "bst": 536,
+      "ability": "Thick Coat",
+      "signature_move": {
+        "name": "Tundra Ram",
+        "kind": "lunge"
+      },
+      "lore": "Shaggy polar ceratopsian that forms unbreakable defensive rings against blizzards."
+    },
+    {
+      "dex": 114,
+      "id": "flurrystalk",
+      "name": "Flurrystalk",
+      "prefix": "Flurry",
+      "suffix": "stalk",
+      "types": [
+        "Ice",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Young Nanuqsaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Nanuqfang"
+      ],
+      "base_stats": {
+        "hp": 52,
+        "atk": 78,
+        "def": 48,
+        "spa": 54,
+        "spd": 48,
+        "spe": 76
+      },
+      "bst": 356,
+      "ability": "Arctic Hunt",
+      "signature_move": {
+        "name": "Chill Ambush",
+        "kind": "lunge"
+      },
+      "lore": "White-feathered polar stalker invisible amid winter ash and mountain frost."
+    },
+    {
+      "dex": 115,
+      "id": "nanuqfang",
+      "name": "Nanuqfang",
+      "prefix": "Nanuq",
+      "suffix": "fang",
+      "types": [
+        "Ice",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Apex Nanuqsaurus",
+      "evolves_from": "Flurrystalk",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 80,
+        "atk": 118,
+        "def": 74,
+        "spa": 80,
+        "spd": 74,
+        "spe": 108
+      },
+      "bst": 534,
+      "ability": "Arctic Hunt",
+      "signature_move": {
+        "name": "Polar Execution",
+        "kind": "lunge"
+      },
+      "lore": "Relentless snowy tyrannosaurid that tracks prey across miles of frozen cliffs."
+    },
+    {
+      "dex": 116,
+      "id": "longneck",
+      "name": "Longneck",
+      "prefix": "Long",
+      "suffix": "neck",
+      "types": [
+        "Grass",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Baby Brachiosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Brachioleaf"
+      ],
+      "base_stats": {
+        "hp": 72,
+        "atk": 56,
+        "def": 64,
+        "spa": 60,
+        "spd": 64,
+        "spe": 34
+      },
+      "bst": 350,
+      "ability": "Canopy Reach",
+      "signature_move": {
+        "name": "Branch Whip",
+        "kind": "lunge"
+      },
+      "lore": "Stretches eagerly toward the highest sunlit amber-bearing branches."
+    },
+    {
+      "dex": 117,
+      "id": "brachioleaf",
+      "name": "Brachioleaf",
+      "prefix": "Brachio",
+      "suffix": "leaf",
+      "types": [
+        "Grass",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Brachiosaurus",
+      "evolves_from": "Longneck",
+      "evolves_to": [
+        "Canopytitan"
+      ],
+      "base_stats": {
+        "hp": 102,
+        "atk": 78,
+        "def": 88,
+        "spa": 84,
+        "spd": 88,
+        "spe": 44
+      },
+      "bst": 484,
+      "ability": "Canopy Reach",
+      "signature_move": {
+        "name": "Canopy Beam",
+        "kind": "beam"
+      },
+      "lore": "Vines drape from its towering neck like living banners as it strolls over treetops."
+    },
+    {
+      "dex": 118,
+      "id": "canopytitan",
+      "name": "Canopytitan",
+      "prefix": "Canopy",
+      "suffix": "titan",
+      "types": [
+        "Grass",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "amber_canopy",
+      "inspiration": "Colossal Brachiosaurus",
+      "evolves_from": "Brachioleaf",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 136,
+        "atk": 100,
+        "def": 112,
+        "spa": 108,
+        "spd": 112,
+        "spe": 52
+      },
+      "bst": 620,
+      "ability": "Canopy Reach",
+      "signature_move": {
+        "name": "Verdant Skyfall",
+        "kind": "beam"
+      },
+      "lore": "Its head rises above the jungle mist; entire flocks of Plumeling nest among its leafy shoulders."
+    },
+    {
+      "dex": 119,
+      "id": "spinecalf",
+      "name": "Spinecalf",
+      "prefix": "Spine",
+      "suffix": "calf",
+      "types": [
+        "Electric",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Young Amargasaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Amargavolt"
+      ],
+      "base_stats": {
+        "hp": 66,
+        "atk": 64,
+        "def": 68,
+        "spa": 78,
+        "spd": 66,
+        "spe": 46
+      },
+      "bst": 388,
+      "ability": "Tesla Spines",
+      "signature_move": {
+        "name": "Spark Neck",
+        "kind": "proj"
+      },
+      "lore": "Twin rows of parallel neck spines crackle like miniature lightning rods."
+    },
+    {
+      "dex": 120,
+      "id": "amargavolt",
+      "name": "Amargavolt",
+      "prefix": "Amarga",
+      "suffix": "volt",
+      "types": [
+        "Electric",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Tesla-Spined Amargasaurus",
+      "evolves_from": "Spinecalf",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 102,
+        "atk": 90,
+        "def": 98,
+        "spa": 122,
+        "spd": 96,
+        "spe": 64
+      },
+      "bst": 572,
+      "ability": "Tesla Spines",
+      "signature_move": {
+        "name": "Arc Discharge",
+        "kind": "beam"
+      },
+      "lore": "Arcs of brilliant plasma leap between its twin dorsal sails to unleash thunderous beams."
+    },
+    {
+      "dex": 121,
+      "id": "tremorcalf",
+      "name": "Tremorcalf",
+      "prefix": "Tremor",
+      "suffix": "calf",
+      "types": [
+        "Ground",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Baby Argentinosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Argentolith"
+      ],
+      "base_stats": {
+        "hp": 78,
+        "atk": 76,
+        "def": 84,
+        "spa": 38,
+        "spd": 54,
+        "spe": 24
+      },
+      "bst": 354,
+      "ability": "Heavy Stride",
+      "signature_move": {
+        "name": "Quake Step",
+        "kind": "proj"
+      },
+      "lore": "Even as a hatchling, its footsteps rattle loose pebbles down canyon slopes."
+    },
+    {
+      "dex": 122,
+      "id": "argentolith",
+      "name": "Argentolith",
+      "prefix": "Argento",
+      "suffix": "lith",
+      "types": [
+        "Ground",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Colossal Argentinosaurus",
+      "evolves_from": "Tremorcalf",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 148,
+        "atk": 124,
+        "def": 132,
+        "spa": 58,
+        "spd": 84,
+        "spe": 32
+      },
+      "bst": 578,
+      "ability": "Heavy Stride",
+      "signature_move": {
+        "name": "Continental Crash",
+        "kind": "proj"
+      },
+      "lore": "One of the heaviest creatures to ever walk Pangea; its passage reshapes entire hills."
+    },
+    {
+      "dex": 123,
+      "id": "bullhorn",
+      "name": "Bullhorn",
+      "prefix": "Bull",
+      "suffix": "horn",
+      "types": [
+        "Fire",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Young Carnotaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Carnotaur"
+      ],
+      "base_stats": {
+        "hp": 54,
+        "atk": 76,
+        "def": 52,
+        "spa": 52,
+        "spd": 48,
+        "spe": 68
+      },
+      "bst": 350,
+      "ability": "Charging Bull",
+      "signature_move": {
+        "name": "Horn Charge",
+        "kind": "lunge"
+      },
+      "lore": "Lowered brow horns ignite with friction heat as it sprints down volcanic canyons."
+    },
+    {
+      "dex": 124,
+      "id": "carnotaur",
+      "name": "Carnotaur",
+      "prefix": "Carno",
+      "suffix": "taur",
+      "types": [
+        "Fire",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Carnotaurus",
+      "evolves_from": "Bullhorn",
+      "evolves_to": [
+        "Diablotaurus"
+      ],
+      "base_stats": {
+        "hp": 76,
+        "atk": 104,
+        "def": 72,
+        "spa": 72,
+        "spd": 66,
+        "spe": 94
+      },
+      "bst": 484,
+      "ability": "Charging Bull",
+      "signature_move": {
+        "name": "Inferno Rush",
+        "kind": "lunge"
+      },
+      "lore": "Blistering sprinter that rams headfirst through stone barriers in a blaze of dark fire."
+    },
+    {
+      "dex": 125,
+      "id": "diablotaurus",
+      "name": "Diablotaurus",
+      "prefix": "Diablo",
+      "suffix": "taurus",
+      "types": [
+        "Fire",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Apex Horned Carnotaurus",
+      "evolves_from": "Carnotaur",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 92,
+        "atk": 128,
+        "def": 88,
+        "spa": 92,
+        "spd": 80,
+        "spe": 108
+      },
+      "bst": 588,
+      "ability": "Charging Bull",
+      "signature_move": {
+        "name": "Hellhorn Blitz",
+        "kind": "lunge"
+      },
+      "lore": "Feared demon-bull of the Caldera Ridge whose curved horns blaze like twin torches."
+    },
+    {
+      "dex": 126,
+      "id": "ridgejaw",
+      "name": "Ridgejaw",
+      "prefix": "Ridge",
+      "suffix": "jaw",
+      "types": [
+        "Fighting",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Young Allosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Alloslash"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 78,
+        "def": 56,
+        "spa": 48,
+        "spd": 50,
+        "spe": 68
+      },
+      "bst": 358,
+      "ability": "Axe Jaw",
+      "signature_move": {
+        "name": "Hatchet Bite",
+        "kind": "lunge"
+      },
+      "lore": "Swings its upper jaw downward like a hatchet to split tough bark and bone."
+    },
+    {
+      "dex": 127,
+      "id": "alloslash",
+      "name": "Alloslash",
+      "prefix": "Allo",
+      "suffix": "slash",
+      "types": [
+        "Fighting",
+        "Dragon"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Apex Allosaurus",
+      "evolves_from": "Ridgejaw",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 90,
+        "atk": 124,
+        "def": 88,
+        "spa": 74,
+        "spd": 76,
+        "spe": 98
+      },
+      "bst": 550,
+      "ability": "Axe Jaw",
+      "signature_move": {
+        "name": "Jurassic Cleave",
+        "kind": "lunge"
+      },
+      "lore": "The undisputed lion of the Jurassic whose relentless lunges overwhelm armored foes."
+    },
+    {
+      "dex": 128,
+      "id": "hookclaw",
+      "name": "Hookclaw",
+      "prefix": "Hook",
+      "suffix": "claw",
+      "types": [
+        "Water",
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Young Baryonyx",
+      "evolves_from": null,
+      "evolves_to": [
+        "Baryoshark"
+      ],
+      "base_stats": {
+        "hp": 56,
+        "atk": 76,
+        "def": 58,
+        "spa": 52,
+        "spd": 52,
+        "spe": 66
+      },
+      "bst": 360,
+      "ability": "River Spear",
+      "signature_move": {
+        "name": "Talon Hook",
+        "kind": "lunge"
+      },
+      "lore": "Waits knee-deep in foaming waterfalls to spear giant prehistoric fish."
+    },
+    {
+      "dex": 129,
+      "id": "baryoshark",
+      "name": "Baryoshark",
+      "prefix": "Baryo",
+      "suffix": "shark",
+      "types": [
+        "Water",
+        "Fighting"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Apex Baryonyx",
+      "evolves_from": "Hookclaw",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 88,
+        "atk": 120,
+        "def": 90,
+        "spa": 78,
+        "spd": 80,
+        "spe": 96
+      },
+      "bst": 552,
+      "ability": "River Spear",
+      "signature_move": {
+        "name": "Torrent Rend",
+        "kind": "lunge"
+      },
+      "lore": "Its giant sickle thumb-claws slice clean through surging rapids and tough scales."
+    },
+    {
+      "dex": 130,
+      "id": "swampjaw",
+      "name": "Swampjaw",
+      "prefix": "Swamp",
+      "suffix": "jaw",
+      "types": [
+        "Water",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Juvenile Deinosuchus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Deinosuch"
+      ],
+      "base_stats": {
+        "hp": 64,
+        "atk": 80,
+        "def": 68,
+        "spa": 46,
+        "spd": 52,
+        "spe": 48
+      },
+      "bst": 358,
+      "ability": "Apex Clamp",
+      "signature_move": {
+        "name": "Mire Snap",
+        "kind": "lunge"
+      },
+      "lore": "Lurks beneath floating fern mats with only its amber-yellow eyes breaking the surface."
+    },
+    {
+      "dex": 131,
+      "id": "deinosuch",
+      "name": "Deinosuch",
+      "prefix": "Deino",
+      "suffix": "such",
+      "types": [
+        "Water",
+        "Dark"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Primal Gyarados / Giant Deinosuchus",
+      "evolves_from": "Swampjaw",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 128,
+        "def": 106,
+        "spa": 72,
+        "spd": 82,
+        "spe": 66
+      },
+      "bst": 558,
+      "ability": "Apex Clamp",
+      "signature_move": {
+        "name": "Abyssal Crunch",
+        "kind": "lunge"
+      },
+      "lore": "Forty-foot terror-crocodile whose jaws can pull charging apex dinosaurs straight under."
+    },
+    {
+      "dex": 132,
+      "id": "mimicamber",
+      "name": "Mimicamber",
+      "prefix": "Mimic",
+      "suffix": "amber",
+      "types": [
+        "Normal"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Primal Ditto / Living Liquid Amber",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 68,
+        "atk": 68,
+        "def": 68,
+        "spa": 68,
+        "spd": 68,
+        "spe": 68
+      },
+      "bst": 408,
+      "ability": "Resin Morph",
+      "signature_move": {
+        "name": "Amber Copy",
+        "kind": "buff"
+      },
+      "lore": "A curious droplet of living golden resin that copies any fossil's DNA and fuses with anyone."
+    },
+    {
+      "dex": 133,
+      "id": "rexling",
+      "name": "Rexling",
+      "prefix": "Rex",
+      "suffix": "ling",
+      "types": [
+        "Rock",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Larvitar / Hatchling T-Rex",
+      "evolves_from": null,
+      "evolves_to": [
+        "Tyrantjaw"
+      ],
+      "base_stats": {
+        "hp": 58,
+        "atk": 76,
+        "def": 62,
+        "spa": 46,
+        "spd": 52,
+        "spe": 56
+      },
+      "bst": 350,
+      "ability": "Apex Instinct",
+      "signature_move": {
+        "name": "Crag Chomp",
+        "kind": "lunge"
+      },
+      "lore": "Tiny obsidian-scaled tyrant hatchling that refuses to back down from giants ten times its size."
+    },
+    {
+      "dex": 134,
+      "id": "tyrantjaw",
+      "name": "Tyrantjaw",
+      "prefix": "Tyrant",
+      "suffix": "jaw",
+      "types": [
+        "Rock",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Juvenile Tyrannosaurus",
+      "evolves_from": "Rexling",
+      "evolves_to": [
+        "Rexolith"
+      ],
+      "base_stats": {
+        "hp": 80,
+        "atk": 104,
+        "def": 86,
+        "spa": 66,
+        "spd": 72,
+        "spe": 72
+      },
+      "bst": 480,
+      "ability": "Apex Instinct",
+      "signature_move": {
+        "name": "Basalt Crunch",
+        "kind": "lunge"
+      },
+      "lore": "Volcanic basalt plates fuse across its spine as its bite force doubles every season."
+    },
+    {
+      "dex": 135,
+      "id": "rexolith",
+      "name": "Rexolith",
+      "prefix": "Rexo",
+      "suffix": "lith",
+      "types": [
+        "Rock",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Primal Tyranitar / Obsidian T-Rex (600 BST)",
+      "evolves_from": "Tyrantjaw",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 108,
+        "atk": 140,
+        "def": 114,
+        "spa": 88,
+        "spd": 94,
+        "spe": 56
+      },
+      "bst": 600,
+      "ability": "Apex Instinct",
+      "signature_move": {
+        "name": "Tyrant Cataclysm",
+        "kind": "beam"
+      },
+      "lore": "The 600-BST Obsidian Tyrant King; its thundering roar sends ripples through every pool in the Basin."
+    },
+    {
+      "dex": 136,
+      "id": "giganpup",
+      "name": "Giganpup",
+      "prefix": "Gigan",
+      "suffix": "pup",
+      "types": [
+        "Dragon",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Gible / Hatchling Giganotosaurus",
+      "evolves_from": null,
+      "evolves_to": [
+        "Carcharo"
+      ],
+      "base_stats": {
+        "hp": 56,
+        "atk": 74,
+        "def": 56,
+        "spa": 56,
+        "spd": 48,
+        "spe": 60
+      },
+      "bst": 350,
+      "ability": "Blade Tooth",
+      "signature_move": {
+        "name": "Steel Nip",
+        "kind": "lunge"
+      },
+      "lore": "Its serrated mineral teeth gleam like forged silver even in dim cave shadows."
+    },
+    {
+      "dex": 137,
+      "id": "carcharo",
+      "name": "Carcharo",
+      "prefix": "Carcha",
+      "suffix": "ro",
+      "types": [
+        "Dragon",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Carcharodontosaurus",
+      "evolves_from": "Giganpup",
+      "evolves_to": [
+        "Gigantapex"
+      ],
+      "base_stats": {
+        "hp": 78,
+        "atk": 102,
+        "def": 78,
+        "spa": 78,
+        "spd": 68,
+        "spe": 76
+      },
+      "bst": 480,
+      "ability": "Blade Tooth",
+      "signature_move": {
+        "name": "Serrated Rush",
+        "kind": "lunge"
+      },
+      "lore": "Carves deep glowing grooves into canyon walls to mark its hunting territory."
+    },
+    {
+      "dex": 138,
+      "id": "gigantapex",
+      "name": "Gigantapex",
+      "prefix": "Gigant",
+      "suffix": "apex",
+      "types": [
+        "Dragon",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Primal Garchomp / Blade Giganotosaurus (600 BST)",
+      "evolves_from": "Carcharo",
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 136,
+        "def": 102,
+        "spa": 94,
+        "spd": 84,
+        "spe": 80
+      },
+      "bst": 600,
+      "ability": "Blade Tooth",
+      "signature_move": {
+        "name": "Titanium Fang",
+        "kind": "lunge"
+      },
+      "lore": "The 600-BST Silver-Fanged Rival to Rexolith, capable of clashing beams with pure blade fury."
+    },
+    {
+      "dex": 139,
+      "id": "voltaeryx",
+      "name": "Voltaeryx",
+      "prefix": "Volta",
+      "suffix": "eryx",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "era": "Triassic",
+      "biome": "sky_cliffs",
+      "inspiration": "Legendary #1 \u2014 Triassic Storm Herald",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 84,
+        "atk": 105,
+        "def": 78,
+        "spa": 125,
+        "spd": 82,
+        "spe": 126
+      },
+      "bst": 600,
+      "ability": "Monsoon Charge",
+      "signature_move": {
+        "name": "Cretaceous Bolt",
+        "kind": "beam"
+      },
+      "lore": "Storm-feathered herald that rides monsoon squalls above the fossil bridges at supersonic speed."
+    },
+    {
+      "dex": 140,
+      "id": "tarwraith",
+      "name": "Tarwraith",
+      "prefix": "Tar",
+      "suffix": "wraith",
+      "types": [
+        "Ghost",
+        "Poison"
+      ],
+      "era": "Cretaceous",
+      "biome": "tar_marshes",
+      "inspiration": "Legendary #2 \u2014 La Brea Unrevived Fossil Phantom",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 92,
+        "atk": 80,
+        "def": 88,
+        "spa": 132,
+        "spd": 108,
+        "spe": 100
+      },
+      "bst": 600,
+      "ability": "Fossil Grudge",
+      "signature_move": {
+        "name": "Asphalt Requiem",
+        "kind": "proj"
+      },
+      "lore": "Born from the sorrow of ancient creatures trapped in primordial tar pits; leaves slowing tar pools."
+    },
+    {
+      "dex": 141,
+      "id": "glaciomast",
+      "name": "Glaciomast",
+      "prefix": "Glacio",
+      "suffix": "mast",
+      "types": [
+        "Ice",
+        "Steel"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Legendary #3 \u2014 Permafrost Stratum Warden",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 110,
+        "atk": 120,
+        "def": 132,
+        "spa": 78,
+        "spd": 96,
+        "spe": 64
+      },
+      "bst": 600,
+      "ability": "Glacial Lock",
+      "signature_move": {
+        "name": "Cryo Stratum",
+        "kind": "beam"
+      },
+      "lore": "Armored permafrost warden guarding the polar cavern where Ice-Age relics sleep in stasis."
+    },
+    {
+      "dex": 142,
+      "id": "gondwaroot",
+      "name": "Gondwaroot",
+      "prefix": "Gondwa",
+      "suffix": "root",
+      "types": [
+        "Grass",
+        "Ground"
+      ],
+      "era": "Jurassic",
+      "biome": "giant_fern_basin",
+      "inspiration": "Legendary #4 \u2014 World-Tree Sauropod Titan",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 138,
+        "atk": 122,
+        "def": 130,
+        "spa": 105,
+        "spd": 115,
+        "spe": 60
+      },
+      "bst": 670,
+      "ability": "Continental Drift",
+      "signature_move": {
+        "name": "Pangea Tremor",
+        "kind": "proj"
+      },
+      "lore": "A living continental rainforest sauropod whose footsteps sprout ancient cycads and towering ferns."
+    },
+    {
+      "dex": 143,
+      "id": "calderex",
+      "name": "Calderex",
+      "prefix": "Calde",
+      "suffix": "rex",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "era": "Cretaceous",
+      "biome": "caldera_ridge",
+      "inspiration": "Legendary #5 \u2014 Molten Mantle Tyrant Sovereign",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 112,
+        "atk": 150,
+        "def": 136,
+        "spa": 100,
+        "spd": 90,
+        "spe": 92
+      },
+      "bst": 680,
+      "ability": "Permian Mantle",
+      "signature_move": {
+        "name": "Caldera Rupture",
+        "kind": "beam"
+      },
+      "lore": "Worshipped by the Caldera Wardens; every roar cracks basalt crust into rivers of glowing magma."
+    },
+    {
+      "dex": 144,
+      "id": "thalassor",
+      "name": "Thalassor",
+      "prefix": "Thalas",
+      "suffix": "sor",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "era": "Cretaceous",
+      "biome": "panthalassic_reef",
+      "inspiration": "Legendary #6 \u2014 Panthalassic Mosasaur Leviathan",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 116,
+        "atk": 108,
+        "def": 100,
+        "spa": 148,
+        "spd": 120,
+        "spe": 88
+      },
+      "bst": 680,
+      "ability": "Abyssal Trench",
+      "signature_move": {
+        "name": "Tidal Cataclysm",
+        "kind": "beam"
+      },
+      "lore": "Bioluminescent deep-sea sovereign worshipped by the Abyssal Current to awaken the primeval ocean."
+    },
+    {
+      "dex": 145,
+      "id": "chicxulith",
+      "name": "Chicxulith",
+      "prefix": "Chicxu",
+      "suffix": "lith",
+      "types": [
+        "Rock",
+        "Dark"
+      ],
+      "era": "Zero Stratum",
+      "biome": "zero_stratum",
+      "inspiration": "Legendary #7 \u2014 Extinction Meteor Fusion Husk (Kyurem-role)",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 125,
+        "atk": 130,
+        "def": 100,
+        "spa": 130,
+        "spd": 95,
+        "spe": 90
+      },
+      "bst": 670,
+      "ability": "Impact Winter",
+      "signature_move": {
+        "name": "K-Pg Crater",
+        "kind": "proj"
+      },
+      "lore": "The alien meteoric core buried beneath the Seventh Stratum; Dr. Vesper seeks to force it into a Triple Fusion."
+    },
+    {
+      "dex": 146,
+      "id": "aurevoir",
+      "name": "Aurevoir",
+      "prefix": "Aure",
+      "suffix": "voir",
+      "types": [
+        "Psychic",
+        "Fairy"
+      ],
+      "era": "Cretaceous",
+      "biome": "amber_canopy",
+      "inspiration": "Legendary #8 \u2014 PRIMAL GARDEVOIR (The Amber Oracle)",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 96,
+        "atk": 75,
+        "def": 90,
+        "spa": 150,
+        "spd": 154,
+        "spe": 115
+      },
+      "bst": 680,
+      "ability": "Resin Foresight",
+      "signature_move": {
+        "name": "Amber Singularity",
+        "kind": "proj"
+      },
+      "lore": "The First Oracle who foresaw the Cretaceous Extinction and sealed Pangea Basin inside her own golden amber barrier."
+    },
+    {
+      "dex": 147,
+      "id": "quetzalquaza",
+      "name": "Quetzalquaza",
+      "prefix": "Quetzal",
+      "suffix": "quaza",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "era": "Cretaceous",
+      "biome": "sky_cliffs",
+      "inspiration": "Legendary #9 \u2014 ANCIENT PRIMAL RAYQUAZA (Sky-Sovereign)",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 110,
+        "atk": 145,
+        "def": 95,
+        "spa": 145,
+        "spd": 95,
+        "spe": 110
+      },
+      "bst": 700,
+      "ability": "Mesozoic Jetstream",
+      "signature_move": {
+        "name": "Stratosphere Plume",
+        "kind": "beam"
+      },
+      "lore": "Feathered emerald Sky-Sovereign of Pangea whose molten-gold plumage parted the Cretaceous ash clouds."
+    },
+    {
+      "dex": 148,
+      "id": "solatitan",
+      "name": "Solatitan",
+      "prefix": "Sola",
+      "suffix": "titan",
+      "types": [
+        "Bug",
+        "Fire"
+      ],
+      "era": "Triassic",
+      "biome": "amber_canopy",
+      "inspiration": "Mythical #10 \u2014 Dawn-Amber Sun Scarab",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 90,
+        "atk": 85,
+        "def": 95,
+        "spa": 130,
+        "spd": 105,
+        "spe": 95
+      },
+      "bst": 600,
+      "ability": "Amber Stasis",
+      "signature_move": {
+        "name": "Epoch Flare",
+        "kind": "proj"
+      },
+      "lore": "Rolls miniature suns of hardened golden resin capable of freezing a fatal blow in timeless amber."
+    },
+    {
+      "dex": 149,
+      "id": "aetheronyx",
+      "name": "Aetheronyx",
+      "prefix": "Aether",
+      "suffix": "onyx",
+      "types": [
+        "Fighting",
+        "Psychic"
+      ],
+      "era": "Cretaceous",
+      "biome": "fossil_ruins",
+      "inspiration": "Mythical #11 \u2014 Star-Claw First Natural Fusion",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 86,
+        "atk": 124,
+        "def": 80,
+        "spa": 114,
+        "spd": 80,
+        "spe": 116
+      },
+      "bst": 600,
+      "ability": "Spliced Instinct",
+      "signature_move": {
+        "name": "Helix Slash",
+        "kind": "lunge"
+      },
+      "lore": "The very first natural fusion born where meteoric amber collided with primeval jungle DNA."
+    },
+    {
+      "dex": 150,
+      "id": "nautilore",
+      "name": "Nautilore",
+      "prefix": "Nauti",
+      "suffix": "lore",
+      "types": [
+        "Water",
+        "Psychic"
+      ],
+      "era": "Jurassic",
+      "biome": "panthalassic_reef",
+      "inspiration": "Mythical #12 \u2014 Spiral Archive of Every Fossil",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 104,
+        "atk": 72,
+        "def": 116,
+        "spa": 116,
+        "spd": 118,
+        "spe": 74
+      },
+      "bst": 600,
+      "ability": "Strata Recall",
+      "signature_move": {
+        "name": "Shell of Ages",
+        "kind": "proj"
+      },
+      "lore": "Every chamber inside its luminous spiral shell encodes the complete genetic memory of an extinct species."
+    },
+    {
+      "dex": 151,
+      "id": "chronofossil",
+      "name": "Chronofossil",
+      "prefix": "Chrono",
+      "suffix": "fossil",
+      "types": [
+        "Normal",
+        "Dragon"
+      ],
+      "era": "Zero Stratum",
+      "biome": "zero_stratum",
+      "inspiration": "Mythical #13 \u2014 Zero-Stratum Uncut Amber Heart",
+      "evolves_from": null,
+      "evolves_to": [],
+      "base_stats": {
+        "hp": 100,
+        "atk": 100,
+        "def": 100,
+        "spa": 100,
+        "spd": 100,
+        "spe": 100
+      },
+      "bst": 600,
+      "ability": "Prime Genome",
+      "signature_move": {
+        "name": "Genesis Splice",
+        "kind": "beam"
+      },
+      "lore": "Sleeping at the Zero Stratum beneath all fossils; holds the ancestral blueprint of every Mesozoic creature."
+    }
+  ]
+}

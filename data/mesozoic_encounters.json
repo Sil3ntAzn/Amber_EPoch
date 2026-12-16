@@ -1,0 +1,44 @@
+{
+  "description": "Biome & Weather encounter tables blending Amber Epoch Mesozoic Primal species with sprinkled Infinite Fusion 2 classic/Hoenn/Unova Pokemon and wild natural Amber Fusions.",
+  "biomes": {
+    "giant_fern_basin": {
+      "lush": [
+        {"id": "pyroraptor", "source": "amber_epoch", "weight": 18, "min_lv": 6, "max_lv": 9, "behavior": "chase"},
+        {"id": "triceroot", "source": "amber_epoch", "weight": 20, "min_lv": 6, "max_lv": 9, "behavior": "curious"},
+        {"id": "252", "name": "Treecko", "source": "if2", "weight": 12, "min_lv": 6, "max_lv": 8, "behavior": "shy"},
+        {"id": "193", "name": "Yanma", "source": "if2", "weight": 14, "min_lv": 6, "max_lv": 9, "behavior": "wander"},
+        {"id": "357", "name": "Tropius", "source": "if2", "weight": 8, "min_lv": 9, "max_lv": 12, "behavior": "calm"},
+        {"id": "1", "name": "Bulbasaur", "source": "if2", "weight": 10, "min_lv": 6, "max_lv": 8, "behavior": "curious"},
+        {"id": "610", "name": "Axew", "source": "if2", "weight": 10, "min_lv": 7, "max_lv": 10, "behavior": "chase"},
+        {"id": "252.193", "name": "Wild Fusion (Treecko/Yanma)", "source": "if2_fusion", "weight": 8, "min_lv": 8, "max_lv": 11, "behavior": "chase"}
+      ],
+      "monsoon": [
+        {"id": "spinosurge", "source": "amber_epoch", "weight": 22, "min_lv": 7, "max_lv": 10, "behavior": "curious"},
+        {"id": "258", "name": "Mudkip", "source": "if2", "weight": 16, "min_lv": 6, "max_lv": 9, "behavior": "curious"},
+        {"id": "138", "name": "Omanyte", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "wander"},
+        {"id": "140", "name": "Kabuto", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "chase"},
+        {"id": "347", "name": "Anorith", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "wander"},
+        {"id": "369", "name": "Relicanth", "source": "if2", "weight": 8, "min_lv": 9, "max_lv": 12, "behavior": "calm"},
+        {"id": "140.258", "name": "Wild Fusion (Kabuto/Mudkip)", "source": "if2_fusion", "weight": 12, "min_lv": 8, "max_lv": 11, "behavior": "chase"}
+      ],
+      "volcanic": [
+        {"id": "ankylosteel", "source": "amber_epoch", "weight": 20, "min_lv": 8, "max_lv": 12, "behavior": "territorial"},
+        {"id": "4", "name": "Charmander", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "chase"},
+        {"id": "246", "name": "Larvitar", "source": "if2", "weight": 16, "min_lv": 8, "max_lv": 11, "behavior": "territorial"},
+        {"id": "142", "name": "Aerodactyl", "source": "if2", "weight": 10, "min_lv": 10, "max_lv": 13, "behavior": "chase"},
+        {"id": "324", "name": "Torkoal", "source": "if2", "weight": 14, "min_lv": 8, "max_lv": 11, "behavior": "calm"},
+        {"id": "636", "name": "Larvesta", "source": "if2", "weight": 14, "min_lv": 8, "max_lv": 11, "behavior": "wander"},
+        {"id": "4.246", "name": "Wild Fusion (Charmander/Larvitar)", "source": "if2_fusion", "weight": 12, "min_lv": 9, "max_lv": 12, "behavior": "chase"}
+      ],
+      "amber": [
+        {"id": "ambershell", "source": "amber_epoch", "weight": 22, "min_lv": 8, "max_lv": 11, "behavior": "shy"},
+        {"id": "voltraptor", "source": "amber_epoch", "weight": 20, "min_lv": 8, "max_lv": 11, "behavior": "chase"},
+        {"id": "25", "name": "Pikachu", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "curious"},
+        {"id": "345", "name": "Lileep", "source": "if2", "weight": 14, "min_lv": 7, "max_lv": 10, "behavior": "calm"},
+        {"id": "280", "name": "Ralts", "source": "if2", "weight": 12, "min_lv": 7, "max_lv": 10, "behavior": "shy"},
+        {"id": "633", "name": "Deino", "source": "if2", "weight": 10, "min_lv": 9, "max_lv": 12, "behavior": "chase"},
+        {"id": "280.138", "name": "Wild Fusion (Ralts/Omanyte)", "source": "if2_fusion", "weight": 8, "min_lv": 9, "max_lv": 12, "behavior": "shy"}
+      ]
+    }
+  }
+}

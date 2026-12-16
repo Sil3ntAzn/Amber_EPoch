@@ -1,0 +1,595 @@
+extends Node
+
+## Global TrainerSettings Autoload Singleton (user://trainer_settings.cfg).
+## Completely decoupled from per-slot save files (user://save_slot_0.json) so starting
+## a NEW GAME never resets the player's audio levels, text speed, gameplay toggles,
+## or custom InputMap key/gamepad bindings.
+## Auto-loads on boot in _ready() before CinematicIntro / TitleScreen initialize.
+
+signal settings_loaded
+signal settings_saved(path: String)
+signal settings_changed
+signal controls_changed(action_name: String)
+signal input_device_changed(device: String)
+
+const SETTINGS_PATH: String = "user://trainer_settings.cfg"
+const VALID_TEXT_SPEEDS: Array[String] = ["slow", "normal", "fast", "instant"]
+const REBINDABLE_ACTIONS: Array[String] = [
+	"interact",
+	"ui_cancel",
+	"open_map",
+	"primal_awaken",
+	"tactical_swap",
+	"move_1",
+	"move_2",
+	"move_3",
+	"move_4",
+]
+
+# --- [input_device] ---
+var active_input_device: String = "keyboard" # "keyboard" | "gamepad"
+
+# --- [audio] ---
+var master_volume: float = 0.85
+var bgm_volume: float = 0.75
+var sfx_volume: float = 0.90
+
+# --- [gameplay] ---
+var text_speed: String = "normal"
+var screen_shake_enabled: bool = true
+var auto_save_enabled: bool = true
+var battle_tutorial_prompts: bool = true
+
+# Cached default control specs so reset_controls_to_default() is deterministic
+var _default_control_specs: Dictionary = {}
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_audio_buses()
+	_init_default_control_specs()
+	_ensure_default_actions_exist()
+	if not load_settings(SETTINGS_PATH):
+		apply_audio_settings()
+		_apply_default_controls()
+
+
+# ==============================================================================
+# Auto-Device Detection (Keyboard vs. Gamepad) & Live Prompt Lookup
+# ==============================================================================
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			set_active_input_device("keyboard")
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed:
+			set_active_input_device("keyboard")
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			set_active_input_device("gamepad")
+	elif event is InputEventJoypadMotion:
+		var jm := event as InputEventJoypadMotion
+		if absf(jm.axis_value) >= 0.45:
+			set_active_input_device("gamepad")
+
+
+func set_active_input_device(device: String) -> bool:
+	var clean := "gamepad" if device.strip_edges().to_lower() == "gamepad" else "keyboard"
+	if clean == active_input_device:
+		return false
+	active_input_device = clean
+	input_device_changed.emit(active_input_device)
+	return true
+
+
+func get_gamepad_button_meta(button_index: int) -> Dictionary:
+	match button_index:
+		JOY_BUTTON_A:
+			return { "label": "A", "shape": "circle", "color": Color(0.32, 0.94, 0.56) }
+		JOY_BUTTON_B:
+			return { "label": "B", "shape": "circle", "color": Color(0.98, 0.36, 0.42) }
+		JOY_BUTTON_X:
+			return { "label": "X", "shape": "circle", "color": Color(0.30, 0.86, 1.0) }
+		JOY_BUTTON_Y:
+			return { "label": "Y", "shape": "circle", "color": Color(1.0, 0.82, 0.26) }
+		JOY_BUTTON_LEFT_SHOULDER:
+			return { "label": "LB", "shape": "bumper", "color": Color(0.28, 0.92, 1.0) }
+		JOY_BUTTON_RIGHT_SHOULDER:
+			return { "label": "RB", "shape": "bumper", "color": Color(0.28, 0.92, 1.0) }
+		JOY_BUTTON_BACK:
+			return { "label": "VIEW", "shape": "bumper", "color": Color(0.76, 0.84, 0.96) }
+		JOY_BUTTON_START:
+			return { "label": "MENU", "shape": "bumper", "color": Color(0.76, 0.84, 0.96) }
+		JOY_BUTTON_LEFT_STICK:
+			return { "label": "L3", "shape": "circle", "color": Color(0.86, 0.72, 1.0) }
+		JOY_BUTTON_RIGHT_STICK:
+			return { "label": "RT", "shape": "bumper", "color": Color(1.0, 0.76, 0.24) }
+		JOY_BUTTON_DPAD_UP:
+			return { "label": "D-UP", "shape": "bumper", "color": Color(0.78, 0.88, 0.96) }
+		JOY_BUTTON_DPAD_DOWN:
+			return { "label": "D-DN", "shape": "bumper", "color": Color(0.78, 0.88, 0.96) }
+		JOY_BUTTON_DPAD_LEFT:
+			return { "label": "D-LT", "shape": "bumper", "color": Color(0.78, 0.88, 0.96) }
+		JOY_BUTTON_DPAD_RIGHT:
+			return { "label": "D-RT", "shape": "bumper", "color": Color(0.78, 0.88, 0.96) }
+		_:
+			return { "label": "B%d" % button_index, "shape": "circle", "color": Color(0.68, 0.84, 0.98) }
+
+
+func format_key_short_label(keycode: Key) -> String:
+	match keycode:
+		KEY_ESCAPE:
+			return "ESC"
+		KEY_ENTER, KEY_KP_ENTER:
+			return "ENT"
+		KEY_SPACE:
+			return "SPC"
+		KEY_TAB:
+			return "TAB"
+		KEY_SHIFT:
+			return "SHF"
+		KEY_CTRL:
+			return "CTL"
+		KEY_UP:
+			return "UP"
+		KEY_DOWN:
+			return "DN"
+		KEY_LEFT:
+			return "LT"
+		KEY_RIGHT:
+			return "RT"
+		_:
+			var raw := OS.get_keycode_string(keycode).strip_edges().to_upper()
+			return raw if not raw.is_empty() else "?"
+
+
+func get_action_prompt_info(action_name: String, device_override: String = "") -> Dictionary:
+	var dev := device_override.strip_edges().to_lower()
+	if dev != "keyboard" and dev != "gamepad":
+		dev = active_input_device
+	var action := action_name.strip_edges()
+
+	if InputMap.has_action(action):
+		var events := InputMap.action_get_events(action)
+		if dev == "gamepad":
+			for ev in events:
+				if ev is InputEventJoypadButton:
+					var jb := ev as InputEventJoypadButton
+					var meta := get_gamepad_button_meta(int(jb.button_index))
+					return {
+						"device": "gamepad",
+						"label": str(meta["label"]),
+						"shape": str(meta["shape"]),
+						"color": meta["color"] as Color,
+						"button_index": int(jb.button_index),
+						"keycode": 0,
+					}
+				elif ev is InputEventJoypadMotion:
+					var jm := ev as InputEventJoypadMotion
+					var lbl := "LT" if jm.axis == JOY_AXIS_TRIGGER_LEFT else ("RT" if jm.axis == JOY_AXIS_TRIGGER_RIGHT else "LS")
+					return {
+						"device": "gamepad",
+						"label": lbl,
+						"shape": "bumper",
+						"color": Color(1.0, 0.78, 0.24),
+						"button_index": -1,
+						"keycode": 0,
+					}
+		else:
+			for ev in events:
+				if ev is InputEventKey:
+					var k := ev as InputEventKey
+					var code: Key = k.keycode if k.keycode != KEY_NONE else k.physical_keycode
+					if code != KEY_NONE:
+						return {
+							"device": "keyboard",
+							"label": format_key_short_label(code),
+							"shape": "keycap",
+							"color": Color(0.24, 0.94, 1.0),
+							"button_index": -1,
+							"keycode": int(code),
+						}
+
+	return {
+		"device": dev,
+		"label": "",
+		"shape": "circle" if dev == "gamepad" else "keycap",
+		"color": Color(0.24, 0.94, 1.0),
+		"button_index": -1,
+		"keycode": 0,
+	}
+
+
+# ==============================================================================
+# Audio Bus Management & Immediate Volume Application
+# ==============================================================================
+
+func _ensure_audio_buses() -> void:
+	for bus_name in ["BGM", "SFX"]:
+		if AudioServer.get_bus_index(bus_name) < 0:
+			var new_idx: int = AudioServer.bus_count
+			AudioServer.add_bus(new_idx)
+			AudioServer.set_bus_name(new_idx, bus_name)
+			AudioServer.set_bus_send(new_idx, "Master")
+
+
+func apply_audio_settings() -> void:
+	_ensure_audio_buses()
+	_apply_bus_volume("Master", master_volume)
+	_apply_bus_volume("BGM", bgm_volume)
+	_apply_bus_volume("SFX", sfx_volume)
+
+
+func _apply_bus_volume(bus_name: String, linear_vol: float) -> void:
+	var bus_idx: int = AudioServer.get_bus_index(bus_name)
+	if bus_idx < 0:
+		return
+	var clamped: float = clampf(linear_vol, 0.0, 1.0)
+	var muted: bool = clamped <= 0.005
+	AudioServer.set_bus_mute(bus_idx, muted)
+	if not muted:
+		AudioServer.set_bus_volume_db(bus_idx, linear_to_db(clamped))
+	else:
+		AudioServer.set_bus_volume_db(bus_idx, -80.0)
+
+
+func set_master_volume(val: float, auto_save: bool = false) -> void:
+	master_volume = clampf(val, 0.0, 1.0)
+	apply_audio_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_bgm_volume(val: float, auto_save: bool = false) -> void:
+	bgm_volume = clampf(val, 0.0, 1.0)
+	apply_audio_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_sfx_volume(val: float, auto_save: bool = false) -> void:
+	sfx_volume = clampf(val, 0.0, 1.0)
+	apply_audio_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+# ==============================================================================
+# Gameplay Settings Helpers
+# ==============================================================================
+
+func set_text_speed(speed_name: String, auto_save: bool = false) -> void:
+	var clean := speed_name.strip_edges().to_lower()
+	if not VALID_TEXT_SPEEDS.has(clean):
+		return
+	text_speed = clean
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_screen_shake_enabled(enabled: bool, auto_save: bool = false) -> void:
+	screen_shake_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_auto_save_enabled(enabled: bool, auto_save: bool = false) -> void:
+	auto_save_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_battle_tutorial_prompts(enabled: bool, auto_save: bool = false) -> void:
+	battle_tutorial_prompts = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func get_typewriter_cps() -> float:
+	match text_speed:
+		"slow":
+			return 24.0
+		"fast":
+			return 78.0
+		"instant":
+			return 0.0
+		_:
+			return 44.0
+
+
+func to_dict() -> Dictionary:
+	return {
+		"master_volume": master_volume,
+		"bgm_volume": bgm_volume,
+		"sfx_volume": sfx_volume,
+		"text_speed": text_speed,
+		"screen_shake_enabled": screen_shake_enabled,
+		"auto_save_enabled": auto_save_enabled,
+		"battle_tutorial_prompts": battle_tutorial_prompts,
+	}
+
+
+func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
+	if values.has("master_volume"):
+		master_volume = clampf(float(values["master_volume"]), 0.0, 1.0)
+	if values.has("bgm_volume"):
+		bgm_volume = clampf(float(values["bgm_volume"]), 0.0, 1.0)
+	if values.has("sfx_volume"):
+		sfx_volume = clampf(float(values["sfx_volume"]), 0.0, 1.0)
+	if values.has("text_speed"):
+		var spd := str(values["text_speed"]).strip_edges().to_lower()
+		if VALID_TEXT_SPEEDS.has(spd):
+			text_speed = spd
+	if values.has("screen_shake_enabled"):
+		screen_shake_enabled = bool(values["screen_shake_enabled"])
+	if values.has("auto_save_enabled"):
+		auto_save_enabled = bool(values["auto_save_enabled"])
+	if values.has("battle_tutorial_prompts"):
+		battle_tutorial_prompts = bool(values["battle_tutorial_prompts"])
+
+	apply_audio_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+# ==============================================================================
+# Custom InputMap Controls Persistence & Reset
+# ==============================================================================
+
+func _init_default_control_specs() -> void:
+	_default_control_specs = {
+		"interact": [
+			{ "type": "key", "keycode": KEY_E },
+			{ "type": "key", "keycode": KEY_Z },
+			{ "type": "key", "keycode": KEY_ENTER },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
+		],
+		"ui_cancel": [
+			{ "type": "key", "keycode": KEY_ESCAPE },
+			{ "type": "key", "keycode": KEY_X },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
+		],
+		"open_map": [
+			{ "type": "key", "keycode": KEY_M },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_BACK },
+		],
+		"primal_awaken": [
+			{ "type": "key", "keycode": KEY_R },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_STICK },
+		],
+		"tactical_swap": [
+			{ "type": "key", "keycode": KEY_TAB },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_SHOULDER },
+		],
+		"move_1": [
+			{ "type": "key", "keycode": KEY_1 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_Y },
+		],
+		"move_2": [
+			{ "type": "key", "keycode": KEY_2 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_X },
+		],
+		"move_3": [
+			{ "type": "key", "keycode": KEY_3 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_SHOULDER },
+		],
+		"move_4": [
+			{ "type": "key", "keycode": KEY_4 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_SHOULDER },
+		],
+	}
+
+
+func _ensure_default_actions_exist() -> void:
+	for action in REBINDABLE_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		if InputMap.action_get_events(action).is_empty():
+			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+
+
+func _apply_default_controls() -> void:
+	for action in REBINDABLE_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+
+
+func reset_controls_to_default(auto_save: bool = false) -> void:
+	_apply_default_controls()
+	for action in REBINDABLE_ACTIONS:
+		controls_changed.emit(action)
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func rebind_action(action_name: String, new_event: InputEvent, replace_all: bool = true, auto_save: bool = false) -> bool:
+	var action := action_name.strip_edges()
+	if not REBINDABLE_ACTIONS.has(action) or new_event == null:
+		return false
+	if not (new_event is InputEventKey or new_event is InputEventJoypadButton):
+		return false
+
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+
+	if replace_all:
+		InputMap.action_erase_events(action)
+	else:
+		# Replace only matching device type (key replaces key, joypad replaces joypad)
+		var existing := InputMap.action_get_events(action)
+		for ev in existing:
+			if (new_event is InputEventKey and ev is InputEventKey) or (new_event is InputEventJoypadButton and ev is InputEventJoypadButton):
+				InputMap.action_erase_event(action, ev)
+
+	InputMap.action_add_event(action, new_event.duplicate())
+	controls_changed.emit(action)
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+	return true
+
+
+func get_action_binding_label(action_name: String) -> String:
+	if not InputMap.has_action(action_name):
+		return "UNBOUND"
+	var parts: Array[String] = []
+	for ev in InputMap.action_get_events(action_name):
+		if ev is InputEventKey:
+			var k := ev as InputEventKey
+			var code: Key = k.keycode if k.keycode != KEY_NONE else k.physical_keycode
+			if code != KEY_NONE:
+				parts.append(OS.get_keycode_string(code))
+		elif ev is InputEventJoypadButton:
+			var jb := ev as InputEventJoypadButton
+			parts.append("PAD %d" % int(jb.button_index))
+	return " / ".join(parts) if not parts.is_empty() else "UNBOUND"
+
+
+func _serialize_input_event(ev: InputEvent) -> Dictionary:
+	if ev is InputEventKey:
+		var k := ev as InputEventKey
+		var code: int = int(k.keycode) if k.keycode != KEY_NONE else int(k.physical_keycode)
+		if code == 0:
+			return {}
+		return {
+			"type": "key",
+			"keycode": code,
+			"physical_keycode": int(k.physical_keycode),
+		}
+	if ev is InputEventJoypadButton:
+		var jb := ev as InputEventJoypadButton
+		return {
+			"type": "joy_button",
+			"button_index": int(jb.button_index),
+		}
+	return {}
+
+
+func _deserialize_input_event(spec: Variant) -> InputEvent:
+	if not (spec is Dictionary):
+		return null
+	var d: Dictionary = spec as Dictionary
+	var ev_type := str(d.get("type", "")).strip_edges().to_lower()
+	if ev_type == "key":
+		var code: int = int(d.get("keycode", 0))
+		var phys: int = int(d.get("physical_keycode", 0))
+		if code == 0 and phys == 0:
+			return null
+		var k := InputEventKey.new()
+		if code != 0:
+			k.keycode = code as Key
+		if phys != 0:
+			k.physical_keycode = phys as Key
+		return k
+	if ev_type == "joy_button":
+		var jb := InputEventJoypadButton.new()
+		jb.button_index = int(d.get("button_index", 0)) as JoyButton
+		return jb
+	return null
+
+
+func _apply_specs_to_action(action: String, specs: Array) -> void:
+	if not InputMap.has_action(action):
+		InputMap.add_action(action)
+	InputMap.action_erase_events(action)
+	for raw_spec in specs:
+		var ev := _deserialize_input_event(raw_spec)
+		if ev != null:
+			InputMap.action_add_event(action, ev)
+
+
+# ==============================================================================
+# ConfigFile Atomic Load / Save (user://trainer_settings.cfg)
+# ==============================================================================
+
+func save_settings(path: String = SETTINGS_PATH) -> bool:
+	var cfg := ConfigFile.new()
+
+	# [audio]
+	cfg.set_value("audio", "master_volume", master_volume)
+	cfg.set_value("audio", "bgm_volume", bgm_volume)
+	cfg.set_value("audio", "sfx_volume", sfx_volume)
+
+	# [gameplay]
+	cfg.set_value("gameplay", "text_speed", text_speed)
+	cfg.set_value("gameplay", "screen_shake_enabled", screen_shake_enabled)
+	cfg.set_value("gameplay", "auto_save_enabled", auto_save_enabled)
+	cfg.set_value("gameplay", "battle_tutorial_prompts", battle_tutorial_prompts)
+
+	# [controls]
+	for action in REBINDABLE_ACTIONS:
+		var serialized: Array = []
+		if InputMap.has_action(action):
+			for ev in InputMap.action_get_events(action):
+				var entry := _serialize_input_event(ev)
+				if not entry.is_empty():
+					serialized.append(entry)
+		cfg.set_value("controls", action, serialized)
+
+	# Atomic write: save to .tmp then rename to target
+	var tmp_path := path + ".tmp"
+	var save_err := cfg.save(tmp_path)
+	if save_err != OK:
+		push_warning("TrainerSettings: failed to write temp settings file '%s' (err %d)" % [tmp_path, save_err])
+		return false
+
+	var abs_tmp := ProjectSettings.globalize_path(tmp_path)
+	var abs_dst := ProjectSettings.globalize_path(path)
+	var rename_err := DirAccess.rename_absolute(abs_tmp, abs_dst)
+	if rename_err != OK:
+		# Fallback if target existed on a filesystem without replace-on-rename
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(abs_dst)
+		rename_err = DirAccess.rename_absolute(abs_tmp, abs_dst)
+		if rename_err != OK:
+			push_warning("TrainerSettings: atomic rename failed '%s' -> '%s' (err %d)" % [tmp_path, path, rename_err])
+			return false
+
+	settings_saved.emit(path)
+	return true
+
+
+func load_settings(path: String = SETTINGS_PATH) -> bool:
+	var cfg := ConfigFile.new()
+	var err := cfg.load(path)
+	if err != OK:
+		return false
+
+	# [audio]
+	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 0.85)), 0.0, 1.0)
+	bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.75)), 0.0, 1.0)
+	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.90)), 0.0, 1.0)
+
+	# [gameplay]
+	var loaded_speed := str(cfg.get_value("gameplay", "text_speed", "normal")).strip_edges().to_lower()
+	text_speed = loaded_speed if VALID_TEXT_SPEEDS.has(loaded_speed) else "normal"
+	screen_shake_enabled = bool(cfg.get_value("gameplay", "screen_shake_enabled", true))
+	auto_save_enabled = bool(cfg.get_value("gameplay", "auto_save_enabled", true))
+	battle_tutorial_prompts = bool(cfg.get_value("gameplay", "battle_tutorial_prompts", true))
+
+	# [controls]
+	for action in REBINDABLE_ACTIONS:
+		var raw_specs: Variant = cfg.get_value("controls", action, []) if cfg.has_section_key("controls", action) else []
+		if raw_specs is Array and not (raw_specs as Array).is_empty():
+			_apply_specs_to_action(action, raw_specs as Array)
+		else:
+			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+
+	apply_audio_settings()
+	settings_loaded.emit()
+	settings_changed.emit()
+	return true

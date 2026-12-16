@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/professor_intro.gd" id="1_prof"]
+
+[node name="ProfessorIntro" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_prof")
+
+[node name="StageCamera" type="Camera2D" parent="."]
+position = Vector2(192, 120)
+
+[node name="AmberDustParticles" type="CPUParticles2D" parent="."]
+z_index = -1
+position = Vector2(192, 224)
+
+[node name="DataMoteParticles" type="CPUParticles2D" parent="."]
+z_index = -1
+position = Vector2(192, 220)
+
+[node name="StageActors" type="Node2D" parent="."]
+texture_filter = 1
+z_index = 2
+
+[node name="IntroUI" type="CanvasLayer" parent="."]
+layer = 10

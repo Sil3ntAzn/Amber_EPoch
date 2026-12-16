@@ -1,0 +1,299 @@
+class_name TrainerSettingsPopup
+extends CanvasLayer
+
+## Gen 5 Paleo-Tech TrainerSettings overlay (audio sliders, text speed, gameplay toggles,
+## and custom InputMap controls). Wired directly to the global TrainerSettings autoload
+## (user://trainer_settings.cfg) with full keyboard/gamepad navigation and saves on close.
+
+signal closed
+
+const TEXT_SPEEDS: Array[String] = ["slow", "normal", "fast", "instant"]
+
+@export var pixel_font: Font
+
+var _master_slider: HSlider = null
+var _bgm_slider: HSlider = null
+var _sfx_slider: HSlider = null
+var _master_val_lbl: Label = null
+var _bgm_val_lbl: Label = null
+var _sfx_val_lbl: Label = null
+var _speed_btn: Button = null
+var _shake_btn: Button = null
+var _autosave_btn: Button = null
+var _tutorial_btn: Button = null
+var _ctrl_lbl: Label = null
+var _close_btn: Button = null
+var _current_speed_idx: int = 1
+
+
+func _init(font: Font = null) -> void:
+	pixel_font = font
+	layer = 92
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	var cur_speed := TrainerSettings.text_speed.to_lower()
+	_current_speed_idx = maxi(0, TEXT_SPEEDS.find(cur_speed))
+	_build_ui()
+	_sync_from_autoload()
+	if is_instance_valid(_master_slider):
+		_master_slider.grab_focus()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
+
+
+func close() -> void:
+	_commit_settings(true)
+	BattleSFX.play_cue("cancel", self)
+	closed.emit()
+	queue_free()
+
+
+func _build_ui() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(root)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.03, 0.06, 0.78)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(332.0, 0.0)
+	panel.add_theme_stylebox_override(
+		"panel",
+		_make_style(Color(0.07, 0.10, 0.16, 0.98), Color(0.18, 0.90, 0.98), 2, 7)
+	)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 4)
+	panel.add_child(vbox)
+
+	var header := Label.new()
+	header.text = "TRAINER SETTINGS — PALEO-LINK OS"
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(header, 9, Color(1.0, 0.84, 0.34))
+	vbox.add_child(header)
+
+	var sep := ColorRect.new()
+	sep.custom_minimum_size = Vector2(0.0, 1.0)
+	sep.color = Color(0.18, 0.90, 0.98, 0.45)
+	vbox.add_child(sep)
+
+	# [audio] sliders
+	var m_row := _make_slider_row("MASTER VOL")
+	_master_slider = m_row["slider"] as HSlider
+	_master_val_lbl = m_row["value"] as Label
+	_master_slider.value_changed.connect(_on_slider_changed)
+	vbox.add_child(m_row["row"] as HBoxContainer)
+
+	var b_row := _make_slider_row("BGM VOLUME")
+	_bgm_slider = b_row["slider"] as HSlider
+	_bgm_val_lbl = b_row["value"] as Label
+	_bgm_slider.value_changed.connect(_on_slider_changed)
+	vbox.add_child(b_row["row"] as HBoxContainer)
+
+	var s_row := _make_slider_row("SFX VOLUME")
+	_sfx_slider = s_row["slider"] as HSlider
+	_sfx_val_lbl = s_row["value"] as Label
+	_sfx_slider.value_changed.connect(_on_slider_changed)
+	vbox.add_child(s_row["row"] as HBoxContainer)
+
+	# [gameplay] toggles
+	var row1 := HBoxContainer.new()
+	row1.add_theme_constant_override("separation", 5)
+	vbox.add_child(row1)
+
+	_speed_btn = _make_button("TEXT: NORMAL")
+	_speed_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_speed_btn.pressed.connect(_cycle_text_speed)
+	row1.add_child(_speed_btn)
+
+	_shake_btn = _make_button("SHAKE: ON")
+	_shake_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_shake_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_screen_shake_enabled(not TrainerSettings.screen_shake_enabled, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row1.add_child(_shake_btn)
+
+	var row2 := HBoxContainer.new()
+	row2.add_theme_constant_override("separation", 5)
+	vbox.add_child(row2)
+
+	_autosave_btn = _make_button("AUTOSAVE: ON")
+	_autosave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_autosave_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_auto_save_enabled(not TrainerSettings.auto_save_enabled, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row2.add_child(_autosave_btn)
+
+	_tutorial_btn = _make_button("TUTORIALS: ON")
+	_tutorial_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tutorial_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_battle_tutorial_prompts(not TrainerSettings.battle_tutorial_prompts, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row2.add_child(_tutorial_btn)
+
+	# [controls] live binding readout + reset
+	var ctrl_panel := PanelContainer.new()
+	ctrl_panel.add_theme_stylebox_override(
+		"panel",
+		_make_style(Color(0.09, 0.13, 0.20, 0.95), Color(0.98, 0.68, 0.22, 0.65), 1, 4)
+	)
+	vbox.add_child(ctrl_panel)
+
+	_ctrl_lbl = Label.new()
+	_ctrl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_ctrl_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_label(_ctrl_lbl, 6, Color(0.76, 0.88, 0.96))
+	ctrl_panel.add_child(_ctrl_lbl)
+
+	# Bottom actions
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 5)
+	vbox.add_child(btn_row)
+
+	var reset_ctrl_btn := _make_button("RESET KEYS")
+	reset_ctrl_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	reset_ctrl_btn.pressed.connect(func() -> void:
+		TrainerSettings.reset_controls_to_default(false)
+		_update_labels()
+		BattleSFX.play_cue("parry", self)
+	)
+	btn_row.add_child(reset_ctrl_btn)
+
+	var test_sfx_btn := _make_button("TEST CHIME")
+	test_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	test_sfx_btn.pressed.connect(func() -> void:
+		_commit_settings(false)
+		BattleSFX.play_cue("confirm", self)
+	)
+	btn_row.add_child(test_sfx_btn)
+
+	_close_btn = _make_button("SAVE & CLOSE")
+	_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_close_btn.pressed.connect(close)
+	btn_row.add_child(_close_btn)
+
+
+func _make_slider_row(label_text: String) -> Dictionary:
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+
+	var lbl := Label.new()
+	lbl.text = label_text
+	lbl.custom_minimum_size = Vector2(82.0, 0.0)
+	_style_label(lbl, 7, Color(0.84, 0.92, 1.0))
+	hbox.add_child(lbl)
+
+	var slider := HSlider.new()
+	slider.min_value = 0.0
+	slider.max_value = 100.0
+	slider.step = 5.0
+	slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hbox.add_child(slider)
+
+	var val_lbl := Label.new()
+	val_lbl.custom_minimum_size = Vector2(34.0, 0.0)
+	val_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_label(val_lbl, 7, Color(0.45, 0.95, 0.92))
+	hbox.add_child(val_lbl)
+
+	return { "row": hbox, "slider": slider, "value": val_lbl }
+
+
+func _sync_from_autoload() -> void:
+	_master_slider.set_value_no_signal(round(TrainerSettings.master_volume * 100.0))
+	_bgm_slider.set_value_no_signal(round(TrainerSettings.bgm_volume * 100.0))
+	_sfx_slider.set_value_no_signal(round(TrainerSettings.sfx_volume * 100.0))
+	_current_speed_idx = maxi(0, TEXT_SPEEDS.find(TrainerSettings.text_speed))
+	_update_labels()
+
+
+func _on_slider_changed(_val: float) -> void:
+	_update_labels()
+	_commit_settings(false)
+
+
+func _cycle_text_speed() -> void:
+	_current_speed_idx = (_current_speed_idx + 1) % TEXT_SPEEDS.size()
+	_update_labels()
+	_commit_settings(false)
+	BattleSFX.play_cue("confirm", self)
+
+
+func _update_labels() -> void:
+	_master_val_lbl.text = "%d%%" % int(_master_slider.value)
+	_bgm_val_lbl.text = "%d%%" % int(_bgm_slider.value)
+	_sfx_val_lbl.text = "%d%%" % int(_sfx_slider.value)
+	_speed_btn.text = "TEXT: %s" % TEXT_SPEEDS[_current_speed_idx].to_upper()
+	_shake_btn.text = "SHAKE: %s" % ("ON" if TrainerSettings.screen_shake_enabled else "OFF")
+	_autosave_btn.text = "AUTOSAVE: %s" % ("ON" if TrainerSettings.auto_save_enabled else "OFF")
+	_tutorial_btn.text = "TUTORIALS: %s" % ("ON" if TrainerSettings.battle_tutorial_prompts else "OFF")
+	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  MOVES: %s/%s/%s/%s" % [
+		TrainerSettings.get_action_binding_label("interact"),
+		TrainerSettings.get_action_binding_label("open_map"),
+		TrainerSettings.get_action_binding_label("move_1"),
+		TrainerSettings.get_action_binding_label("move_2"),
+		TrainerSettings.get_action_binding_label("move_3"),
+		TrainerSettings.get_action_binding_label("move_4"),
+	]
+
+
+func _commit_settings(save_to_disk: bool) -> void:
+	TrainerSettings.apply_from_dict({
+		"master_volume": _master_slider.value / 100.0,
+		"bgm_volume": _bgm_slider.value / 100.0,
+		"sfx_volume": _sfx_slider.value / 100.0,
+		"text_speed": TEXT_SPEEDS[_current_speed_idx],
+	}, save_to_disk)
+
+
+func _make_button(text: String) -> Button:
+	var btn := Button.new()
+	btn.text = text
+	if pixel_font != null:
+		btn.add_theme_font_override("font", pixel_font)
+	btn.add_theme_font_size_override("font_size", 7)
+	btn.add_theme_stylebox_override("normal", _make_style(Color(0.12, 0.16, 0.24), Color(0.36, 0.54, 0.72), 1, 3))
+	btn.add_theme_stylebox_override("hover", _make_style(Color(0.18, 0.26, 0.38), Color(0.18, 0.92, 0.98), 1, 3))
+	btn.add_theme_stylebox_override("focus", _make_style(Color(0.20, 0.28, 0.42), Color(1.0, 0.80, 0.28), 2, 3))
+	btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	return btn
+
+
+func _make_style(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = bg
+	s.border_color = border
+	s.anti_aliasing = false
+	s.set_border_width_all(border_w)
+	s.set_content_margin_all(pad)
+	return s
+
+
+func _style_label(lbl: Label, size: int, color: Color) -> void:
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_color_override("font_color", color)

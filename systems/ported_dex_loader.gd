@@ -1,0 +1,623 @@
+class_name PortedDexLoader
+extends RefCounted
+
+## Data-driven Ported Pokémon & Infinite Fusion 2 Sprite Pipeline (res://systems/ported_dex_loader.gd).
+## Streams ported species metadata from res://assets/ported_dex/species_db.json and loads
+## unfused base sprites (<dex_id>.png / <species_id>.png) and custom Infinite Fusion sprites
+## (<head_id>.<body_id>.png) strictly on-demand via a bounded LRU Texture Cache (max 128).
+## Zero boot-time texture preloading; preserves Texture2D pixel crispness (TEXTURE_FILTER_NEAREST).
+
+const PORTED_ROOT: String = "res://assets/ported_dex/"
+const DEFAULT_SPECIES_DB_PATH: String = "res://assets/ported_dex/species_db.json"
+const DEFAULT_FUSION_MANIFEST_PATH: String = "res://assets/ported_dex/fusion_manifest.json"
+const DEFAULT_BASE_SPRITES_DIR: String = "res://assets/ported_dex/sprites/base/"
+const DEFAULT_FUSION_SPRITES_DIR: String = "res://assets/ported_dex/sprites/fusions/"
+const DEFAULT_MAX_CACHED_TEXTURES: int = 128
+
+static var max_cached_textures: int = DEFAULT_MAX_CACHED_TEXTURES
+static var base_sprites_dir: String = DEFAULT_BASE_SPRITES_DIR
+static var fusion_sprites_dir: String = DEFAULT_FUSION_SPRITES_DIR
+static var fusion_manifest_path: String = DEFAULT_FUSION_MANIFEST_PATH
+
+static var _is_loaded: bool = false
+static var _manifest_loaded: bool = false
+static var _species_by_id: Dictionary = {}      # species_id -> normalized species dict
+static var _species_by_dex_id: Dictionary = {}  # int dex_id -> species_id
+static var _fusion_manifest: Dictionary = {}    # "<head>.<body>" -> { "badass": [...], "reference": [...], "alts": [...] }
+static var _manifest_artists: Dictionary = {}   # texture_path -> artist credit string
+static var _lru_cache: Dictionary = {}          # cache_key -> Texture2D
+static var _lru_order: Array[String] = []       # oldest at index 0, MRU at back
+static var _cache_hits: int = 0
+static var _cache_misses: int = 0
+static var _cache_evictions: int = 0
+
+
+static func set_max_cached_textures(limit: int) -> void:
+	max_cached_textures = maxi(1, limit)
+	_enforce_lru_limit()
+
+
+static func clear_cache() -> void:
+	_lru_cache.clear()
+	_lru_order.clear()
+	_cache_hits = 0
+	_cache_misses = 0
+	_cache_evictions = 0
+
+
+static func reset_loader() -> void:
+	_is_loaded = false
+	_manifest_loaded = false
+	_species_by_id.clear()
+	_species_by_dex_id.clear()
+	_fusion_manifest.clear()
+	_manifest_artists.clear()
+	base_sprites_dir = DEFAULT_BASE_SPRITES_DIR
+	fusion_sprites_dir = DEFAULT_FUSION_SPRITES_DIR
+	fusion_manifest_path = DEFAULT_FUSION_MANIFEST_PATH
+	clear_cache()
+
+
+static func load_fusion_manifest(json_path: String = "") -> int:
+	var target_path := json_path if not json_path.strip_edges().is_empty() else fusion_manifest_path
+	_fusion_manifest.clear()
+	_manifest_artists.clear()
+	_manifest_loaded = true
+	if not FileAccess.file_exists(target_path):
+		return 0
+
+	var raw_text: String = FileAccess.get_file_as_string(target_path)
+	if raw_text.strip_edges().is_empty():
+		return 0
+
+	var parsed: Variant = JSON.parse_string(raw_text)
+	if not (parsed is Dictionary):
+		return 0
+
+	var root_dict := parsed as Dictionary
+	var pairs_dict: Dictionary = root_dict.get("pairs", root_dict) as Dictionary if root_dict.get("pairs") is Dictionary else root_dict
+	var loaded_pairs: int = 0
+	for raw_key in pairs_dict.keys():
+		var pair_key := str(raw_key).strip_edges().to_lower()
+		if pair_key in ["schema_version", "generated_by", "summary"]:
+			continue
+		var entry_val: Variant = pairs_dict[raw_key]
+		if not (entry_val is Dictionary):
+			continue
+		var ed := entry_val as Dictionary
+		var default_artist := str(ed.get("artist", "")).strip_edges()
+		var credits_map: Dictionary = ed.get("credits", {}) as Dictionary if ed.get("credits") is Dictionary else {}
+
+		var badass_list := _parse_manifest_slot(ed.get("badass", []), default_artist, credits_map)
+		var ref_list := _parse_manifest_slot(ed.get("reference", []), default_artist, credits_map)
+		var alts_list := _parse_manifest_slot(ed.get("alts", []), default_artist, credits_map)
+
+		if not badass_list.is_empty() or not ref_list.is_empty() or not alts_list.is_empty():
+			_fusion_manifest[pair_key] = {
+				"badass": badass_list,
+				"reference": ref_list,
+				"alts": alts_list,
+			}
+			loaded_pairs += 1
+	return loaded_pairs
+
+
+static func _parse_manifest_slot(raw_arr: Variant, default_artist: String, credits_map: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if not (raw_arr is Array):
+		return out
+	for item in (raw_arr as Array):
+		var path_s := ""
+		var artist_s := default_artist
+		if item is Dictionary:
+			var d := item as Dictionary
+			path_s = str(d.get("path", d.get("texture_path", ""))).strip_edges()
+			var item_artist := str(d.get("artist", d.get("credit", ""))).strip_edges()
+			if not item_artist.is_empty():
+				artist_s = item_artist
+		else:
+			path_s = str(item).strip_edges()
+		if path_s.is_empty():
+			continue
+		if credits_map.has(path_s):
+			var mapped_artist := str(credits_map[path_s]).strip_edges()
+			if not mapped_artist.is_empty():
+				artist_s = mapped_artist
+		if not artist_s.is_empty():
+			_manifest_artists[path_s] = artist_s
+		if not out.has(path_s):
+			out.append(path_s)
+	return out
+
+
+static func get_manifest_sprite_artist(texture_path: String) -> String:
+	ensure_manifest_loaded()
+	return str(_manifest_artists.get(texture_path.strip_edges(), ""))
+
+
+static func ensure_manifest_loaded() -> void:
+	if not _manifest_loaded:
+		load_fusion_manifest(fusion_manifest_path)
+
+
+static func get_manifest_pair_count() -> int:
+	ensure_manifest_loaded()
+	return _fusion_manifest.size()
+
+
+static func get_manifest_variants(head_ref: Variant, body_ref: Variant) -> Dictionary:
+	ensure_loaded()
+	ensure_manifest_loaded()
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+	var h_dex := get_dex_id_for_species(head_ref)
+	var b_dex := get_dex_id_for_species(body_ref)
+
+	var keys: PackedStringArray = PackedStringArray()
+	if not h_slug.is_empty() and not b_slug.is_empty():
+		keys.append("%s.%s" % [h_slug, b_slug])
+	if h_dex > 0 and b_dex > 0:
+		keys.append("%d.%d" % [h_dex, b_dex])
+	if not h_slug.is_empty() and b_dex > 0:
+		keys.append("%s.%d" % [h_slug, b_dex])
+	if h_dex > 0 and not b_slug.is_empty():
+		keys.append("%d.%s" % [h_dex, b_slug])
+
+	var badass_out: Array[String] = []
+	var ref_out: Array[String] = []
+	var alts_out: Array[String] = []
+	for k in keys:
+		if not _fusion_manifest.has(k):
+			continue
+		var entry: Dictionary = _fusion_manifest[k] as Dictionary
+		for p in (entry.get("badass", []) as Array):
+			var ps := str(p)
+			if not badass_out.has(ps):
+				badass_out.append(ps)
+		for p in (entry.get("reference", []) as Array):
+			var ps := str(p)
+			if not ref_out.has(ps):
+				ref_out.append(ps)
+		for p in (entry.get("alts", []) as Array):
+			var ps := str(p)
+			if not alts_out.has(ps):
+				alts_out.append(ps)
+
+	return {
+		"badass": badass_out,
+		"reference": ref_out,
+		"alts": alts_out,
+	}
+
+
+static func resolve_unfused_alt_sprites(species_ref: Variant) -> Array[Dictionary]:
+	ensure_loaded()
+	var slug := _normalize_species_slug(species_ref)
+	var dex_id := get_dex_id_for_species(species_ref)
+	var out: Array[Dictionary] = []
+	var prefixes: PackedStringArray = PackedStringArray()
+	if not slug.is_empty():
+		prefixes.append(slug + "_")
+	if dex_id > 0:
+		prefixes.append("%d_" % dex_id)
+	if prefixes.is_empty():
+		return out
+
+	var abs_dir := ProjectSettings.globalize_path(base_sprites_dir) if (base_sprites_dir.begins_with("res://") or base_sprites_dir.begins_with("user://")) else base_sprites_dir
+	var dir := DirAccess.open(abs_dir)
+	if dir == null:
+		return out
+
+	var matched_files: Array[String] = []
+	dir.list_dir_begin()
+	var fname := dir.get_next()
+	while not fname.is_empty():
+		if not dir.current_is_dir() and fname.to_lower().ends_with(".png"):
+			var lower_f := fname.to_lower()
+			for pref in prefixes:
+				if lower_f.begins_with(pref):
+					matched_files.append(fname)
+					break
+		fname = dir.get_next()
+	dir.list_dir_end()
+	matched_files.sort()
+
+	var seen_keys: Dictionary = {}
+	for i in range(matched_files.size()):
+		var fn := matched_files[i]
+		var stem := fn.get_basename().to_lower()
+		var suffix := stem
+		for pref in prefixes:
+			if stem.begins_with(pref):
+				suffix = stem.trim_prefix(pref)
+				break
+		var key := "alt:%s" % suffix
+		if seen_keys.has(key):
+			continue
+		seen_keys[key] = true
+		var full_path := base_sprites_dir + fn
+		out.append({
+			"key": key,
+			"label": "ALT #%d (%s)" % [i + 1, suffix.replace("_", " ").to_upper()],
+			"category": "ALT",
+			"texture_path": full_path,
+			"artist": get_manifest_sprite_artist(full_path),
+		})
+	return out
+
+
+static func _normalize_species_slug(species_ref: Variant) -> String:
+	var raw := str(species_ref).strip_edges().to_lower()
+	if raw.is_valid_int():
+		var mapped := get_species_id_for_dex(int(raw))
+		if not mapped.is_empty():
+			return mapped
+	return raw
+
+
+static func get_lru_stats() -> Dictionary:
+	return {
+		"size": _lru_cache.size(),
+		"max_size": max_cached_textures,
+		"hits": _cache_hits,
+		"misses": _cache_misses,
+		"evictions": _cache_evictions,
+		"keys": _lru_order.duplicate(),
+	}
+
+
+static func load_species_db(json_path: String = DEFAULT_SPECIES_DB_PATH, merge_into_game_state: bool = true) -> int:
+	var loaded_count: int = 0
+	if not FileAccess.file_exists(json_path):
+		_is_loaded = true
+		return 0
+
+	var raw_text: String = FileAccess.get_file_as_string(json_path)
+	if raw_text.strip_edges().is_empty():
+		_is_loaded = true
+		return 0
+
+	var parsed: Variant = JSON.parse_string(raw_text)
+	var raw_list: Array = []
+	if parsed is Array:
+		raw_list = parsed as Array
+	elif parsed is Dictionary:
+		var d := parsed as Dictionary
+		if d.has("species") and d["species"] is Array:
+			raw_list = d["species"] as Array
+		else:
+			for k in d.keys():
+				if d[k] is Dictionary:
+					var copy := (d[k] as Dictionary).duplicate(true)
+					if not copy.has("species_id"):
+						copy["species_id"] = str(k)
+					raw_list.append(copy)
+
+	for item in raw_list:
+		if not (item is Dictionary):
+			continue
+		var norm := _normalize_species_entry(item as Dictionary)
+		if norm.is_empty():
+			continue
+		var sp_id: String = str(norm["species_id"])
+		var dex_id: int = int(norm["dex_id"])
+		_species_by_id[sp_id] = norm
+		if dex_id > 0:
+			_species_by_dex_id[dex_id] = sp_id
+		loaded_count += 1
+
+	_is_loaded = true
+	var gs := _get_game_state()
+	if merge_into_game_state and gs != null and gs.has_method("merge_ported_species_registry"):
+		gs.call("merge_ported_species_registry", _species_by_id)
+	return loaded_count
+
+
+static func _get_game_state() -> Node:
+	var ml: MainLoop = Engine.get_main_loop()
+	if ml is SceneTree:
+		return (ml as SceneTree).root.get_node_or_null("GameState")
+	return null
+
+
+static func ensure_loaded() -> void:
+	if not _is_loaded:
+		load_species_db(DEFAULT_SPECIES_DB_PATH, true)
+	if not _manifest_loaded:
+		load_fusion_manifest(fusion_manifest_path)
+
+
+static func get_ported_species(species_id: String) -> Dictionary:
+	ensure_loaded()
+	var key := species_id.strip_edges().to_lower()
+	if _species_by_id.has(key):
+		return (_species_by_id[key] as Dictionary).duplicate(true)
+	return {}
+
+
+static func get_all_ported_species() -> Dictionary:
+	ensure_loaded()
+	return _species_by_id.duplicate(true)
+
+
+static func get_dex_id_for_species(species_id: Variant) -> int:
+	ensure_loaded()
+	if species_id is int:
+		return int(species_id)
+	var key := str(species_id).strip_edges().to_lower()
+	if key.is_valid_int():
+		return int(key)
+	if _species_by_id.has(key):
+		return int((_species_by_id[key] as Dictionary).get("dex_id", 0))
+	var gs := _get_game_state()
+	if gs != null:
+		for spec in gs.get("PALEODEX_CATALOG"):
+			if str(spec.get("id", "")).to_lower() == key:
+				return int(spec.get("dex_no", 0))
+	return 0
+
+
+static func get_species_id_for_dex(dex_id: int) -> String:
+	ensure_loaded()
+	if _species_by_dex_id.has(dex_id):
+		return str(_species_by_dex_id[dex_id])
+	return ""
+
+
+static func resolve_fusion_variant_paths(
+	head_ref: Variant,
+	body_ref: Variant,
+	variant: String = "badass"
+) -> Array[String]:
+	ensure_loaded()
+	ensure_manifest_loaded()
+	var clean_var := variant.strip_edges().to_lower()
+	if clean_var != "reference":
+		clean_var = "badass"
+
+	# 1. O(1) Manifest lookup first (zero filesystem scan when manifest lists the pair)
+	var manifest_entry := get_manifest_variants(head_ref, body_ref)
+	var manifest_paths: Array = manifest_entry.get(clean_var, []) as Array
+	var out: Array[String] = []
+	for raw_p in manifest_paths:
+		var p := str(raw_p).strip_edges()
+		if not p.is_empty() and _path_exists_on_disk(p) and not out.has(p):
+			out.append(p)
+	if not out.is_empty():
+		return out
+
+	# 2. Direct filename convention lookup (handles freshly dropped PNGs before re-running manifest CLI)
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+	var h_dex := get_dex_id_for_species(head_ref)
+	var b_dex := get_dex_id_for_species(body_ref)
+
+	var stems: PackedStringArray = PackedStringArray()
+	if not h_slug.is_empty() and not b_slug.is_empty():
+		stems.append("%s.%s" % [h_slug, b_slug])
+	if h_dex > 0 and b_dex > 0:
+		var dex_stem := "%d.%d" % [h_dex, b_dex]
+		if not stems.has(dex_stem):
+			stems.append(dex_stem)
+
+	var suffixes: PackedStringArray = PackedStringArray(["_ref", "_ref2", "_ref3", "_ref4"]) if clean_var == "reference" else PackedStringArray(["_badass", "", "_badass2", "_badass3"])
+	for stem in stems:
+		for suf in suffixes:
+			var candidate := "%s%s%s.png" % [fusion_sprites_dir, stem, suf]
+			if _path_exists_on_disk(candidate) and not out.has(candidate):
+				out.append(candidate)
+
+	if clean_var == "badass" and h_dex > 0 and b_dex > 0:
+		var legacy := "res://assets/if2_sprites/CustomBattlers/%d.%d.png" % [h_dex, b_dex]
+		if _path_exists_on_disk(legacy) and not out.has(legacy):
+			out.append(legacy)
+
+	return out
+
+
+static func resolve_fusion_sprite_path(
+	head_ref: Variant,
+	body_ref: Variant,
+	alt_suffix: String = "",
+	variant: String = "badass",
+	variant_index: int = 0
+) -> String:
+	ensure_loaded()
+	ensure_manifest_loaded()
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+	var h_dex := get_dex_id_for_species(head_ref)
+	var b_dex := get_dex_id_for_species(body_ref)
+
+	if not alt_suffix.is_empty():
+		var alt_candidates: PackedStringArray = PackedStringArray()
+		if h_dex > 0 and b_dex > 0:
+			alt_candidates.append("%s%d.%d%s.png" % [fusion_sprites_dir, h_dex, b_dex, alt_suffix])
+		if not h_slug.is_empty() and not b_slug.is_empty():
+			alt_candidates.append("%s%s.%s%s.png" % [fusion_sprites_dir, h_slug, b_slug, alt_suffix])
+		for path in alt_candidates:
+			if _path_exists_on_disk(path):
+				return path
+
+	var paths := resolve_fusion_variant_paths(head_ref, body_ref, variant)
+	if not paths.is_empty():
+		return paths[clampi(variant_index, 0, paths.size() - 1)]
+	return ""
+
+
+static func resolve_base_sprite_path(species_ref: Variant) -> String:
+	ensure_loaded()
+	var slug := str(species_ref).strip_edges().to_lower()
+	var dex_id := get_dex_id_for_species(species_ref)
+
+	var candidates: PackedStringArray = PackedStringArray()
+	if dex_id > 0:
+		candidates.append("%s%d.png" % [base_sprites_dir, dex_id])
+	if not slug.is_empty():
+		candidates.append("%s%s.png" % [base_sprites_dir, slug])
+		candidates.append("res://assets/sprites/%s.png" % slug)
+
+	for path in candidates:
+		if _path_exists_on_disk(path):
+			return path
+	return ""
+
+
+static func get_base_sprite(species_ref: Variant) -> Texture2D:
+	var path := resolve_base_sprite_path(species_ref)
+	if path.is_empty():
+		return null
+	return get_texture_cached(path)
+
+
+static func get_fusion_sprite(head_ref: Variant, body_ref: Variant, alt_suffix: String = "") -> Texture2D:
+	var path := resolve_fusion_sprite_path(head_ref, body_ref, alt_suffix)
+	if path.is_empty():
+		return null
+	return get_texture_cached(path)
+
+
+static func get_texture_cached(path: String) -> Texture2D:
+	var clean_path := path.strip_edges()
+	if clean_path.is_empty():
+		return null
+
+	if _lru_cache.has(clean_path):
+		_cache_hits += 1
+		_touch_lru(clean_path)
+		return _lru_cache[clean_path] as Texture2D
+
+	_cache_misses += 1
+	var tex := _load_texture_from_path(clean_path)
+	if tex == null:
+		return null
+
+	_put_lru(clean_path, tex)
+	return tex
+
+
+static func _touch_lru(key: String) -> void:
+	var idx := _lru_order.find(key)
+	if idx >= 0:
+		_lru_order.remove_at(idx)
+	_lru_order.append(key)
+
+
+static func _put_lru(key: String, tex: Texture2D) -> void:
+	_lru_cache[key] = tex
+	_touch_lru(key)
+	_enforce_lru_limit()
+
+
+static func _enforce_lru_limit() -> void:
+	while _lru_cache.size() > max_cached_textures and not _lru_order.is_empty():
+		var oldest_key: String = _lru_order.pop_front()
+		if _lru_cache.has(oldest_key):
+			_lru_cache.erase(oldest_key)
+			_cache_evictions += 1
+
+
+static func _path_exists_on_disk(path: String) -> bool:
+	if ResourceLoader.exists(path):
+		return true
+	if FileAccess.file_exists(path):
+		return true
+	return false
+
+
+static func _load_texture_from_path(path: String) -> Texture2D:
+	if ResourceLoader.exists(path):
+		var res := ResourceLoader.load(path)
+		if res is Texture2D:
+			return res as Texture2D
+	if FileAccess.file_exists(path):
+		var img := Image.new()
+		var abs_p := ProjectSettings.globalize_path(path) if (path.begins_with("res://") or path.begins_with("user://")) else path
+		if img.load(abs_p) == OK:
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+static func _normalize_species_entry(raw: Dictionary) -> Dictionary:
+	var sp_id := str(raw.get("species_id", raw.get("id", ""))).strip_edges().to_lower()
+	if sp_id.is_empty():
+		return {}
+
+	var dex_id: int = int(raw.get("dex_id", raw.get("dex_no", 0)))
+	var disp_name := str(raw.get("display_name", raw.get("name", sp_id.capitalize()))).strip_edges()
+	var types_arr: Array[String] = []
+	var raw_types: Variant = raw.get("types", ["Normal"])
+	if raw_types is Array:
+		for t in (raw_types as Array):
+			var ts := str(t).strip_edges()
+			if not ts.is_empty():
+				types_arr.append(ts)
+	if types_arr.is_empty():
+		types_arr.append("Normal")
+
+	var raw_stats: Dictionary = raw.get("base_stats", {}) as Dictionary
+	var clean_stats: Dictionary = {
+		"hp":     maxi(1, int(raw_stats.get("hp", 70))),
+		"atk":    maxi(1, int(raw_stats.get("atk", 70))),
+		"def":    maxi(1, int(raw_stats.get("def", 70))),
+		"sp_atk": maxi(1, int(raw_stats.get("sp_atk", raw_stats.get("spa", 70)))),
+		"sp_def": maxi(1, int(raw_stats.get("sp_def", raw_stats.get("spd_def", 70)))),
+		"spd":    maxi(1, int(raw_stats.get("spd", raw_stats.get("spe", 70)))),
+	}
+
+	var abilities_arr: Array[String] = []
+	var raw_abs: Variant = raw.get("abilities", [])
+	if raw_abs is Array:
+		for ab in (raw_abs as Array):
+			var ab_s := str(ab).strip_edges().to_lower()
+			if not ab_s.is_empty():
+				abilities_arr.append(ab_s)
+
+	var clean_learnset: Array[Dictionary] = []
+	var raw_ls: Variant = raw.get("learnset", [])
+	if raw_ls is Array:
+		for entry in (raw_ls as Array):
+			if entry is Dictionary:
+				var ed := entry as Dictionary
+				var mid := str(ed.get("move_id", "")).strip_edges().to_lower()
+				if not mid.is_empty():
+					clean_learnset.append({
+						"level": maxi(1, int(ed.get("level", 1))),
+						"move_id": mid,
+					})
+	if clean_learnset.is_empty():
+		clean_learnset.append({ "level": 1, "move_id": "tackle" })
+
+	var clean_egg: Array[String] = []
+	var raw_egg: Variant = raw.get("egg_moves", [])
+	if raw_egg is Array:
+		for em in (raw_egg as Array):
+			var em_s := str(em).strip_edges().to_lower()
+			if not em_s.is_empty():
+				clean_egg.append(em_s)
+
+	var out_entry: Dictionary = {
+		"dex_id": dex_id,
+		"species_id": sp_id,
+		"display_name": disp_name,
+		"types": types_arr,
+		"base_stats": clean_stats,
+		"abilities": abilities_arr,
+		"hidden_ability": str(raw.get("hidden_ability", "")).strip_edges().to_lower(),
+		"learnset": clean_learnset,
+		"egg_moves": clean_egg,
+		"era_tag": str(raw.get("era_tag", "Post-Game")),
+		"is_legendary": bool(raw.get("is_legendary", false)),
+		"is_mythical": bool(raw.get("is_mythical", false)),
+		"blurb": str(raw.get("blurb", "An anomaly-era species discovered across the Fusion Archipelago.")),
+	}
+	if raw.get("evolution") is Dictionary and not (raw["evolution"] as Dictionary).is_empty():
+		var ev: Dictionary = raw["evolution"] as Dictionary
+		var into_sp := str(ev.get("into", "")).strip_edges().to_lower()
+		if not into_sp.is_empty():
+			out_entry["evolution"] = {
+				"level": maxi(1, int(ev.get("level", 16))),
+				"into": into_sp,
+				"display_name": str(ev.get("display_name", into_sp.capitalize())),
+			}
+	return out_entry

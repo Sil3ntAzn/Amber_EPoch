@@ -1,0 +1,90 @@
+{
+  "game": "Pokemon: Amber Epoch",
+  "core_pokemon_and_if2_systems": {
+    "pc_storage": {
+      "boxes": 24,
+      "slots_per_box": 30,
+      "total_capacity": 720,
+      "if2_quick_features": ["Fuse directly inside PC Box", "Sort by Shiny / Hidden Ability / Fused / Type", "Multi-select move & release"]
+    },
+    "natures": {
+      "Hardy": {}, "Lonely": {"up": "atk", "down": "def"}, "Brave": {"up": "atk", "down": "spe"},
+      "Adamant": {"up": "atk", "down": "spa"}, "Naughty": {"up": "atk", "down": "spd"},
+      "Bold": {"up": "def", "down": "atk"}, "Docile": {}, "Relaxed": {"up": "def", "down": "spe"},
+      "Impish": {"up": "def", "down": "spa"}, "Lax": {"up": "def", "down": "spd"},
+      "Timid": {"up": "spe", "down": "atk"}, "Hasty": {"up": "spe", "down": "def"}, "Serious": {},
+      "Jolly": {"up": "spe", "down": "spa"}, "Naive": {"up": "spe", "down": "spd"},
+      "Modest": {"up": "spa", "down": "atk"}, "Mild": {"up": "spa", "down": "def"},
+      "Quiet": {"up": "spa", "down": "spe"}, "Bashful": {}, "Rash": {"up": "spa", "down": "spd"},
+      "Calm": {"up": "spd", "down": "atk"}, "Gentle": {"up": "spd", "down": "def"},
+      "Sassy": {"up": "spd", "down": "spe"}, "Careful": {"up": "spd", "down": "spa"}, "Quirky": {}
+    },
+    "iv_ev_rules": {
+      "iv_range": [0, 31],
+      "ev_per_stat_max": 252,
+      "ev_total_max": 510,
+      "prime_splicer_iv_rule": "Prime Splicer inherits the HIGHER IV of each stat from Head vs Body (IF2 Super Splicer behavior)."
+    },
+    "evolution": {
+      "triggers": ["level_up", "evolution_stone", "friendship_220", "time_of_day", "amber_resonance", "move_known"],
+      "if2_independent_fusion_evolution": true,
+      "description": "Head and Body components can each trigger evolution independently while fused, immediately updating the composite sprite, name, and 2/3-1/3 stat weights."
+    },
+    "field_gear_replacing_hms": [
+      {"id": "cycad_machete", "replaces": "Cut", "unlock_badge": "Cinder Badge"},
+      {"id": "amber_lamp", "replaces": "Flash", "unlock_badge": "Amber Canopy Badge"},
+      {"id": "tectonic_gauntlet", "replaces": "Strength / Rock Smash", "unlock_badge": "Bedrock Badge"},
+      {"id": "quetzal_whistle", "replaces": "Fly (Town Map Fast-Travel)", "unlock_badge": "Thermal Wing Badge"},
+      {"id": "tidal_skiff", "replaces": "Surf", "unlock_badge": "Abyssal Tide Badge"},
+      {"id": "geyser_harness", "replaces": "Waterfall / Dive", "unlock_badge": "Sovereign Fang Badge"}
+    ],
+    "held_items": [
+      {"id": "amber_lens", "effect": "+15% Beam & Signature move damage"},
+      {"id": "leftovers", "effect": "Restores 1/16 max HP every 8 seconds in Real-Time Arena (or each turn in Turn-Based)"},
+      {"id": "focus_sash", "effect": "Survives a lethal hit from full HP with 1 HP remaining (single use per battle)"},
+      {"id": "choice_band", "effect": "+40% Physical Atk, locks to first offensive slot"},
+      {"id": "eviolite", "effect": "+35% Def & SpD for unevolved Mesozoic juveniles"},
+      {"id": "life_orb", "effect": "+30% damage dealt, costs 8% max HP recoil on hit"},
+      {"id": "shiny_charm", "effect": "Triples wild Shiny odds (1/128 -> 3/128) after completing Regional Dex"}
+    ],
+    "town_services": [
+      "Pokemon Center (5-note classic heal + PC Box terminal + DNA Splicer bench)",
+      "Poke Mart & Amber Foundry (Amber Relics, Prime Orbs, DNA Splicers, Prime Splicers, Helix Reversers, Status Herbs, TMs)",
+      "Move Relearner & Move Deleter (restores moves from BOTH Head and Body learnsets!)",
+      "Name Rater & Nature Mint Apothecary",
+      "Daycare & Egg Incubator (supports Fused Egg breeding!)",
+      "IF2 Mystery Splice Wonder Trade Terminal (trade any creature for a surprise pre-fused Mesozoic × Classic partner!)"
+    ],
+    "game_modes_if2_inspired": [
+      "Classic Adventure (Balanced pacing, standard encounters)",
+      "Modern Mesozoic Mode (Higher encounter variety & wild fusions on every route)",
+      "Randomizer Mode (Randomize wild spawns, gym types, or starter fusions!)",
+      "Nuzlocke Mode (1st encounter per route/zone + fainted permadeath to Fallen Box + optional Gym level caps)",
+      "New Game+ (Carry over Pokédex, Shiny Charm, Splicers & Lv. 5 Epoch Hatchling pack into +25% harder fused trainers & bosses!)"
+    ],
+    "gameplay_options": {
+      "perfect_ivs": {
+        "default": false,
+        "effect": "Forces all 6 IVs (HP/Atk/Def/SpA/SpD/Spe) to 31/31/31/31/31/31 on every starter, catch, fossil revival, and fusion — eliminating IV grinding completely."
+      },
+      "nuzlocke": {
+        "default": false,
+        "first_encounter_per_zone": true,
+        "faint_to_fallen_box": true,
+        "dupes_clause": true,
+        "shiny_clause": true
+      },
+      "new_game_plus": {
+        "carry_over": ["pokedex_seen", "pokedex_caught", "pokedex_shiny", "field_gear", "shiny_charm", "party_as_lv5_hatchlings"],
+        "enemy_level_bonus": 4,
+        "enemy_stat_multiplier": 1.2,
+        "bonus_items": {"prime_splicer": 5, "epoch_orb": 3}
+      }
+    },
+    "save_system": {
+      "path": "user://amber_epoch_save.json",
+      "slots": 3,
+      "autosave_on_zone_change": true
+    }
+  }
+}

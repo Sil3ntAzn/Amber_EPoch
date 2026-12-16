@@ -1,0 +1,23 @@
+{
+  "spec": "AmberEpoch-Section5-B2W2-Animation",
+  "default_fps": 8.0,
+  "overworld_walk_fps": 9.5,
+  "overworld_idle_fps": 6.5,
+  "live_mult_single": 1.6,
+  "live_mult_strip": 1.15,
+  "faint_time": 0.8,
+  "states": ["idle", "walk", "attack", "hit", "guard", "dodge", "faint"],
+  "gaits": {
+    "hop":     {"move_speed": 10.0, "move_height": 4.0, "move_sway": 0.04, "breath_speed": 2.4, "breath_amount": 0.045, "hover": 0.0},
+    "walk":    {"move_speed": 13.0, "move_height": 2.0, "move_sway": 0.05, "breath_speed": 2.2, "breath_amount": 0.040, "hover": 0.0},
+    "stomp":   {"move_speed": 6.0,  "move_height": 3.0, "move_sway": 0.03, "land_squash": 0.07, "breath_speed": 1.5, "breath_amount": 0.038, "hover": 0.0},
+    "slither": {"move_speed": 9.0,  "move_height": 0.0, "move_sway": 0.06, "wave": 0.09, "breath_speed": 2.0, "breath_amount": 0.040, "hover": 0.0},
+    "float":   {"move_speed": 4.0,  "move_height": 0.0, "move_sway": 0.03, "hover": 9.0, "hover_speed": 2.2, "hover_amp": 3.5, "breath_speed": 2.0, "breath_amount": 0.040},
+    "fly":     {"move_speed": 7.0,  "move_height": 0.0, "move_lean": 0.10, "hover": 18.0, "hover_speed": 3.0, "hover_amp": 4.0, "wingbeat": 0.06, "wing_speed": 14.0, "breath_speed": 2.5, "breath_amount": 0.042}
+  },
+  "status_tints": {
+    "freeze": [0.72, 0.93, 1.0, 1.0],
+    "burn":   [1.0, 0.75, 0.60, 1.0],
+    "poison": [0.85, 0.70, 1.0, 1.0]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "spec": "AmberEpoch-Shinies-HiddenGrass-1.0",
+  "shiny_odds": 128,
+  "primal_shiny_odds": 32,
+  "hidden_odds": 0.05,
+  "double_shiny_atk_bonus": 1,
+  "overworld_cue": {
+    "detect_radius_tiles": 11.5,
+    "reset_radius_tiles": 18.0,
+    "burst_duration": 0.90,
+    "ping_interval": 4.6,
+    "ping_glint_duration": 0.85,
+    "ping_volume_db": -5.5
+  },
+  "shaking_grass": {
+    "min_interval_sec": 8.0,
+    "max_interval_sec": 14.0,
+    "player_rustle_duration": 0.35,
+    "grace_steps_after_battle": 3
+  },
+  "schemes": {
+    "moonlit":  {"dark": "#1b264f", "mid": "#3b5998", "light": "#93c5fd", "accent": "#fef08a"},
+    "obsidian": {"dark": "#18181f", "mid": "#3f3f4e", "light": "#94a3b8", "accent": "#f97316"},
+    "sunset":   {"dark": "#5c1a2a", "mid": "#c2410c", "light": "#fb923c", "accent": "#fde047"},
+    "aurora":   {"dark": "#0f3d3e", "mid": "#0d9488", "light": "#5eead4", "accent": "#e879f9"},
+    "ivory":    {"dark": "#475569", "mid": "#cbd5e1", "light": "#f8fafc", "accent": "#38bdf8"},
+    "sakura":   {"dark": "#5e2140", "mid": "#db2777", "light": "#f9a8d4", "accent": "#fde68a"}
+  }
+}

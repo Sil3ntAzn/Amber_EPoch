@@ -1,0 +1,91 @@
+class_name HabitatEncounterZone
+extends Area2D
+
+## Tall-grass / habitat zone that syncs GameState.current_habitat_id & ambient weather
+## on player entry and rolls weighted wild encounters (with Shiny Charm & default movesets)
+## as OverworldPlayer moves inside the area.
+
+signal player_entered_zone(zone_id: String)
+signal encounter_triggered(encounter_data: Dictionary)
+
+@export var zone_id: String = "cycad_trail"
+@export_range(0.0, 1.0, 0.01) var encounter_rate_per_step: float = 0.14
+@export var step_distance_px: float = 16.0
+@export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
+@export var auto_launch_battle: bool = true
+
+var _tracked_player: Node2D = null
+var _last_player_pos: Vector2 = Vector2.ZERO
+var _accumulated_dist: float = 0.0
+var _encounter_in_progress: bool = false
+
+
+func _ready() -> void:
+	monitoring = true
+	if not body_entered.is_connected(_on_body_entered):
+		body_entered.connect(_on_body_entered)
+	if not body_exited.is_connected(_on_body_exited):
+		body_exited.connect(_on_body_exited)
+
+
+func _physics_process(_delta: float) -> void:
+	if _encounter_in_progress or not is_instance_valid(_tracked_player):
+		return
+	if "movement_locked" in _tracked_player and bool(_tracked_player.get("movement_locked")):
+		_last_player_pos = _tracked_player.global_position
+		return
+
+	var moved: float = _tracked_player.global_position.distance_to(_last_player_pos)
+	_last_player_pos = _tracked_player.global_position
+	if moved <= 0.05:
+		return
+
+	_accumulated_dist += moved
+	while _accumulated_dist >= maxf(4.0, step_distance_px):
+		_accumulated_dist -= maxf(4.0, step_distance_px)
+		if randf() < clampf(encounter_rate_per_step, 0.0, 1.0):
+			trigger_encounter(_tracked_player)
+			break
+
+
+func _on_body_entered(body: Node) -> void:
+	if body is Node2D and body.is_in_group("player"):
+		_tracked_player = body as Node2D
+		_last_player_pos = _tracked_player.global_position
+		_accumulated_dist = 0.0
+		GameState.set_current_habitat(zone_id)
+		player_entered_zone.emit(zone_id)
+
+
+func _on_body_exited(body: Node) -> void:
+	if body == _tracked_player:
+		_tracked_player = null
+		_accumulated_dist = 0.0
+
+
+func trigger_encounter(player_node: Node = null, force_shiny: bool = false) -> Dictionary:
+	if _encounter_in_progress:
+		return {}
+	_encounter_in_progress = true
+	var p_node: Node = player_node if is_instance_valid(player_node) else _tracked_player
+	if is_instance_valid(p_node) and p_node.has_method("set_movement_locked"):
+		p_node.call("set_movement_locked", true)
+
+	GameState.set_current_habitat(zone_id, GameState.current_overworld_weather)
+	var encounter: Dictionary = GameState.roll_habitat_encounter(zone_id, GameState.BASE_SHINY_ODDS, force_shiny)
+	encounter_triggered.emit(encounter)
+
+	if auto_launch_battle and not battle_scene_path.is_empty():
+		var context: Dictionary = {
+			"mode": "wild",
+			"encounter": encounter,
+			"habitat_id": zone_id,
+			"weather": int(encounter.get("weather", GameState.current_overworld_weather)),
+		}
+		GameState.launch_battle(context, p_node, battle_scene_path)
+	else:
+		_encounter_in_progress = false
+		if is_instance_valid(p_node) and p_node.has_method("set_movement_locked"):
+			p_node.call("set_movement_locked", false)
+
+	return encounter

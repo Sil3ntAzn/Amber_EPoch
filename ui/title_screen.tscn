@@ -1,0 +1,24 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/title_screen.gd" id="1_title"]
+
+[node name="TitleScreen" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_title")
+
+[node name="TitleCamera" type="Camera2D" parent="."]
+position = Vector2(192, 120)
+
+[node name="TitleParallax" type="ParallaxBackground" parent="."]
+layer = -10
+
+[node name="EmberParticles" type="CPUParticles2D" parent="."]
+z_index = 3
+position = Vector2(192, 236)
+
+[node name="DataMoteParticles" type="CPUParticles2D" parent="."]
+z_index = 3
+position = Vector2(192, 228)
+
+[node name="TitleUI" type="CanvasLayer" parent="."]
+layer = 10

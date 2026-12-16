@@ -1,0 +1,330 @@
+class_name BattleController
+extends Node2D
+
+## Orchestrates ArenaBattler battles with GameState rewards, weather resets, EXP/level-up
+## and Everstone callouts, BattleHUD synchronization, and white-out triggers on wipe.
+
+signal battle_victory(exp_result: Dictionary, prize_result: Dictionary)
+signal battle_defeat(wiped: bool)
+signal baton_pass_completed(is_player: bool, new_party_index: int)
+signal pivot_switch_completed(is_player: bool, new_party_index: int)
+signal manual_switch_completed(is_player: bool, new_party_index: int)
+signal forced_switch_completed(is_player: bool, new_party_index: int)
+
+@export var fallback_scene_path: String = "res://scenes/overworld.tscn"
+@export var base_exp_reward: int = 120
+@export var base_prize_money: int = 250
+@export var player_battler_path: NodePath
+@export var enemy_battler_path: NodePath
+@export var battle_hud_path: NodePath
+@export var banner_font: Font
+
+var player_battler: ArenaBattler = null
+var enemy_battler: ArenaBattler = null
+var battle_hud: BattleHUD = null
+var is_simulated_bout: bool = false
+var enemy_roster_remaining: int = 0
+var _battle_ended: bool = false
+var _simulated_held_items_backup: Array[String] = []
+
+
+func _ready() -> void:
+	if not player_battler_path.is_empty():
+		player_battler = get_node_or_null(player_battler_path) as ArenaBattler
+	if not enemy_battler_path.is_empty():
+		enemy_battler = get_node_or_null(enemy_battler_path) as ArenaBattler
+	if not battle_hud_path.is_empty():
+		battle_hud = get_node_or_null(battle_hud_path) as BattleHUD
+
+	_connect_signals()
+	start_battle()
+
+
+func _exit_tree() -> void:
+	if GameState.party_leveled_up.is_connected(_on_party_leveled_up):
+		GameState.party_leveled_up.disconnect(_on_party_leveled_up)
+	if GameState.party_evolution_prevented.is_connected(_on_party_evolution_prevented):
+		GameState.party_evolution_prevented.disconnect(_on_party_evolution_prevented)
+
+
+func _connect_signals() -> void:
+	if not GameState.party_leveled_up.is_connected(_on_party_leveled_up):
+		GameState.party_leveled_up.connect(_on_party_leveled_up)
+	if not GameState.party_evolution_prevented.is_connected(_on_party_evolution_prevented):
+		GameState.party_evolution_prevented.connect(_on_party_evolution_prevented)
+
+	if enemy_battler != null and not enemy_battler.fainted.is_connected(_on_enemy_fainted):
+		enemy_battler.fainted.connect(_on_enemy_fainted)
+	if enemy_battler != null and not enemy_battler.baton_pass_requested.is_connected(_on_baton_pass_requested):
+		enemy_battler.baton_pass_requested.connect(_on_baton_pass_requested)
+	if enemy_battler != null and not enemy_battler.pivot_switch_requested.is_connected(_on_pivot_switch_requested):
+		enemy_battler.pivot_switch_requested.connect(_on_pivot_switch_requested)
+	if enemy_battler != null and not enemy_battler.forced_switch_requested.is_connected(_on_forced_switch_requested):
+		enemy_battler.forced_switch_requested.connect(_on_forced_switch_requested)
+	if player_battler != null and not player_battler.fainted.is_connected(_on_player_fainted):
+		player_battler.fainted.connect(_on_player_fainted)
+	if player_battler != null and not player_battler.baton_pass_requested.is_connected(_on_baton_pass_requested):
+		player_battler.baton_pass_requested.connect(_on_baton_pass_requested)
+	if player_battler != null and not player_battler.pivot_switch_requested.is_connected(_on_pivot_switch_requested):
+		player_battler.pivot_switch_requested.connect(_on_pivot_switch_requested)
+	if player_battler != null and not player_battler.forced_switch_requested.is_connected(_on_forced_switch_requested):
+		player_battler.forced_switch_requested.connect(_on_forced_switch_requested)
+	if battle_hud != null and not battle_hud.move_selected.is_connected(_on_hud_move_selected):
+		battle_hud.move_selected.connect(_on_hud_move_selected)
+
+
+func start_battle(p_battler: ArenaBattler = null, e_battler: ArenaBattler = null, hud: BattleHUD = null) -> void:
+	if p_battler != null:
+		player_battler = p_battler
+	if e_battler != null:
+		enemy_battler = e_battler
+	if hud != null:
+		battle_hud = hud
+
+	_connect_signals()
+	_battle_ended = false
+	snapshot_simulated_held_items()
+	GameState.reset_battle_rewards()
+	GameState.clear_weather()
+	GameState.clear_terrain()
+	GameState.reset_battle_field_effects()
+
+	var leads: Array[ArenaBattler] = []
+	if player_battler != null:
+		if not player_battler.is_in_group("player_battlers"):
+			player_battler.add_to_group("player_battlers")
+		if player_battler.party_index >= 0:
+			player_battler.sync_from_party(player_battler.party_index)
+		leads.append(player_battler)
+		if not player_battler.species_id.is_empty():
+			GameState.mark_species_caught(player_battler.species_id, player_battler.is_shiny, false)
+	if enemy_battler != null:
+		if not enemy_battler.is_in_group("enemy_battlers"):
+			enemy_battler.add_to_group("enemy_battlers")
+		leads.append(enemy_battler)
+		if not enemy_battler.species_id.is_empty():
+			GameState.mark_species_seen(enemy_battler.species_id, enemy_battler.is_shiny, false)
+
+	leads.sort_custom(func(a: ArenaBattler, b: ArenaBattler) -> bool: return a.spd > b.spd)
+	for battler in leads:
+		battler.on_switch_in()
+
+	if battle_hud != null:
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+
+
+func _on_hud_move_selected(move_data: MoveVFXData) -> void:
+	if _battle_ended or player_battler == null or enemy_battler == null:
+		return
+	player_battler.use_move(move_data, enemy_battler)
+	if battle_hud != null:
+		battle_hud.refresh_move_buttons()
+
+
+func _on_baton_pass_requested(outgoing: ArenaBattler, payload: Dictionary) -> void:
+	if _battle_ended or not is_instance_valid(outgoing):
+		return
+	var is_player := outgoing.is_in_group("player_battlers")
+	var next_index := _choose_switch_target(is_player)
+	if next_index < 0:
+		outgoing.show_callout("NO ALLY TO PASS TO!", Color(0.85, 0.45, 0.45))
+		return
+
+	var incoming := _swap_active_battler(is_player, next_index)
+	if is_instance_valid(incoming):
+		if battle_hud != null:
+			battle_hud.bind_battlers(player_battler, enemy_battler)
+		incoming.on_switch_in(payload)
+		baton_pass_completed.emit(is_player, next_index)
+
+
+func _is_battle_over() -> bool:
+	if _battle_ended:
+		return true
+	if is_instance_valid(player_battler) and (player_battler.state == ArenaBattler.State.FAINT or player_battler.hp <= 0):
+		return true
+	if is_instance_valid(enemy_battler) and (enemy_battler.state == ArenaBattler.State.FAINT or enemy_battler.hp <= 0):
+		return true
+	return false
+
+
+func _on_pivot_switch_requested(outgoing: ArenaBattler, _move_id: String = "") -> void:
+	if not is_instance_valid(outgoing) or outgoing.state == ArenaBattler.State.FAINT or outgoing.hp <= 0:
+		return
+
+	# Skip switching if the pivot move just ended the battle
+	if _is_battle_over():
+		return
+
+	var is_player := outgoing.is_in_group("player_battlers")
+	var next_index := _choose_switch_target(is_player)
+	if next_index < 0:
+		return # Last creature standing: damage/debuff still applied, stay on field
+
+	var incoming := _swap_active_battler(is_player, next_index)
+	if is_instance_valid(incoming):
+		if battle_hud != null:
+			battle_hud.bind_battlers(player_battler, enemy_battler)
+		incoming.on_switch_in() # Empty payload: resets stages/Focus Energy, triggers hazards & switch-in abilities
+		pivot_switch_completed.emit(is_player, next_index)
+
+
+func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
+	var active := player_battler if is_player else enemy_battler
+	if not is_instance_valid(active) or active.state == ArenaBattler.State.FAINT or active.hp <= 0:
+		return false
+
+	var trap_source := active.get_trapping_ability_name()
+	if trap_source != "":
+		active.show_callout("TRAPPED BY %s!" % trap_source, Color(0.95, 0.40, 0.45))
+
+		if is_inside_tree():
+			var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+			if sfx:
+				sfx.play(BattleSFX.Cue.PARRY, 0.02, 0.72)
+
+		return false
+
+	var incoming := _swap_active_battler(is_player, target_party_index)
+	if is_instance_valid(incoming):
+		if battle_hud != null:
+			battle_hud.bind_battlers(player_battler, enemy_battler)
+		incoming.on_switch_in()
+		incoming.grant_swap_invulnerability(0.4)
+		manual_switch_completed.emit(is_player, target_party_index)
+		return true
+
+	return false
+
+
+func _choose_switch_target(is_player: bool) -> int:
+	if is_player:
+		if GameState.party.size() <= 1:
+			return -1
+		var cur_idx: int = player_battler.party_index if is_instance_valid(player_battler) else 0
+		for offset in range(1, GameState.party.size()):
+			var candidate: int = (cur_idx + offset) % GameState.party.size()
+			if int(GameState.party[candidate].get("hp", 0)) > 0:
+				return candidate
+	return -1
+
+
+func _on_forced_switch_requested(target_battler: ArenaBattler, _move_id: String = "") -> void:
+	if _battle_ended or not is_instance_valid(target_battler) or target_battler.hp <= 0:
+		return
+	var is_player := target_battler.is_in_group("player_battlers")
+	var next_index := _choose_switch_target(is_player)
+	if next_index < 0:
+		return
+	var incoming := _swap_active_battler(is_player, next_index)
+	if is_instance_valid(incoming):
+		if battle_hud != null:
+			battle_hud.bind_battlers(player_battler, enemy_battler)
+		incoming.on_switch_in()
+		forced_switch_completed.emit(is_player, next_index)
+
+
+func _swap_active_battler(is_player: bool, next_index: int) -> ArenaBattler:
+	if is_player and is_instance_valid(player_battler) and next_index >= 0 and next_index < GameState.party.size():
+		player_battler.on_switch_out()
+		player_battler.party_index = next_index
+		player_battler.sync_from_party(next_index)
+		player_battler.reset_move_cooldowns()
+		return player_battler
+	return null
+
+
+func _on_enemy_fainted(_battler: ArenaBattler) -> void:
+	handle_victory()
+
+
+func _on_player_fainted(_battler: ArenaBattler) -> void:
+	handle_defeat()
+
+
+func snapshot_simulated_held_items() -> void:
+	_simulated_held_items_backup.clear()
+	for member in GameState.party:
+		_simulated_held_items_backup.append(str(member.get("held_item", "")))
+
+
+func restore_simulated_held_items() -> bool:
+	if not is_simulated_bout or _simulated_held_items_backup.is_empty():
+		return false
+	var restored_any := false
+	for i in range(mini(_simulated_held_items_backup.size(), GameState.party.size())):
+		var orig_item := _simulated_held_items_backup[i]
+		if not orig_item.is_empty() and str(GameState.party[i].get("held_item", "")).is_empty():
+			GameState.party[i]["held_item"] = orig_item
+			restored_any = true
+	if restored_any:
+		if is_instance_valid(player_battler) and player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
+			player_battler.held_item = str(GameState.party[player_battler.party_index].get("held_item", ""))
+			player_battler.held_item_changed.emit(player_battler.held_item)
+		GameState.party_changed.emit()
+	return restored_any
+
+
+func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Dictionary:
+	if _battle_ended:
+		return {}
+	_battle_ended = true
+	var is_final_enemy: bool = (enemy_roster_remaining <= 0)
+	if is_final_enemy:
+		restore_simulated_held_items()
+
+	var exp_amt: int = exp_override if exp_override >= 0 else base_exp_reward
+	var prize_amt: int = prize_override if prize_override >= 0 else base_prize_money
+	var p_idx: int = player_battler.party_index if (player_battler != null and player_battler.party_index >= 0) else 0
+
+	var exp_result: Dictionary = {}
+	var ev_result: Dictionary = {}
+	if p_idx >= 0 and p_idx < GameState.party.size():
+		if enemy_battler != null:
+			var yield_dict: Dictionary = GameState.SPECIES_EV_YIELDS.get(enemy_battler.species_id.to_lower(), { "atk": 1 })
+			ev_result = GameState.award_party_evs(p_idx, yield_dict, false)
+		exp_result = GameState.award_party_exp(p_idx, exp_amt, true)
+		if player_battler != null:
+			player_battler.sync_from_party(p_idx)
+			player_battler.show_exp_gain_callout(
+				int(exp_result.get("total", 0)),
+				bool(exp_result.get("boosted", false))
+			)
+
+	var prize_result: Dictionary = { "total": 0, "doubled": false }
+	if is_final_enemy:
+		prize_result = GameState.award_battle_prize(prize_amt, true)
+		if player_battler != null and int(prize_result.get("total", 0)) > 0:
+			var prize_txt := "+%dG (AMULET COIN x2!)" % int(prize_result["total"]) if bool(prize_result.get("doubled", false)) else "+%dG" % int(prize_result["total"])
+			player_battler.show_callout(prize_txt, Color(1.0, 0.88, 0.30))
+
+	battle_victory.emit(exp_result, prize_result)
+	return { "exp": exp_result, "prize": prize_result, "evs": ev_result }
+
+
+func handle_defeat() -> bool:
+	if _battle_ended:
+		return false
+	_battle_ended = true
+	restore_simulated_held_items()
+
+	if player_battler != null and player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
+		GameState.party[player_battler.party_index]["hp"] = 0
+
+	var wiped: bool = GameState.is_party_wiped()
+	battle_defeat.emit(wiped)
+	if wiped and not is_simulated_bout and not GameState.is_blackout_in_progress():
+		GameState.trigger_white_out(fallback_scene_path, banner_font)
+	return wiped
+
+
+func _on_party_leveled_up(party_index: int, new_level: int, _stat_gains: Dictionary) -> void:
+	if player_battler != null and (player_battler.party_index == party_index or (player_battler.party_index < 0 and party_index == 0)):
+		player_battler.show_callout("LEVEL UP! LV.%d!" % new_level, Color(0.50, 0.98, 0.78))
+		BattleSFX.play_cue("level_up", self)
+
+
+func _on_party_evolution_prevented(party_index: int, reason: String) -> void:
+	if player_battler != null and (player_battler.party_index == party_index or (player_battler.party_index < 0 and party_index == 0)):
+		var msg := "EVERSTONE PREVENTED EVOLUTION!" if reason == "everstone" else "EVOLUTION PREVENTED!"
+		player_battler.show_callout(msg, Color(0.84, 0.86, 0.96))

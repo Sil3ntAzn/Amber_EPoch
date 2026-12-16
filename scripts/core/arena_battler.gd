@@ -1,0 +1,3462 @@
+class_name ArenaBattler
+extends Node2D
+
+## Real-time arena battler supporting held items (Amulet Coin, Lucky Egg, Eviolite,
+## Focus Sash, Weakness Policy, Assault Vest, Choice items, Leftovers), abilities
+## (Sturdy, Mold Breaker, Magic Guard), AI move scoring, and battle-wide Weather effects.
+
+signal hp_changed(current_hp: int, max_hp: int)
+signal status_changed(new_status: int)
+signal held_item_changed(new_item_id: String)
+signal choice_lock_changed(locked_move_id: String)
+signal stat_stages_changed(stages: Dictionary)
+signal focus_energy_changed(is_active: bool)
+signal baton_pass_requested(battler: ArenaBattler, payload: Dictionary)
+signal pivot_switch_requested(battler: ArenaBattler, move_id: String)
+signal forced_switch_requested(target: ArenaBattler, move_id: String)
+signal hazard_clear_ring_requested(center: Vector2, color: Color)
+signal trapped_state_changed
+signal perish_count_changed(count: int)
+signal protect_state_changed(is_active: bool)
+signal substitute_hp_changed(current_hp: int, max_hp: int)
+signal taunt_state_changed(is_active: bool)
+signal primal_charge_changed(charge: float, is_awakened: bool)
+signal primal_awakened(battler: ArenaBattler)
+signal boss_shield_changed(bars_left: int, max_bars: int)
+signal boss_shield_shattered(battler: ArenaBattler)
+signal fainted(battler: ArenaBattler)
+signal callout_triggered(text: String, color: Color)
+
+enum State {
+	IDLE,
+	ACTING,
+	FAINT,
+}
+
+enum StatusCondition {
+	NONE,
+	BURN,
+	POISON,
+	BADLY_POISONED,
+	PARALYSIS,
+	SLEEP,
+	FREEZE,
+}
+
+const WEATHER_TICK_INTERVAL: float = 3.0
+const LEFTOVERS_TICK_INTERVAL: float = 4.0
+const BASE_WEATHER_DURATION: float = 15.0
+const EXTENDED_WEATHER_DURATION: float = 24.0
+const BASE_TERRAIN_DURATION: float = 15.0
+const EXTENDED_TERRAIN_DURATION: float = 24.0
+const WEATHER_SPEED_MOVE_MULT: float = 1.5
+const WEATHER_SPEED_COOLDOWN_MULT: float = 0.65
+const MIN_STAT_STAGE: int = -6
+const MAX_STAT_STAGE: int = 6
+const STAT_STAGE_KEYS: Array[String] = ["atk", "def", "sp_atk", "sp_def", "spd"]
+const CRIT_MULTIPLIER: float = 1.5
+const SNIPER_CRIT_MULTIPLIER: float = 2.25
+const CRIT_CHANCES: Array[float] = [1.0 / 24.0, 1.0 / 8.0, 1.0 / 2.0, 1.0]
+const PERISH_START_COUNT: int = 3
+const PERISH_TICK_INTERVAL: float = 4.0 # Seconds per countdown tick (12s total)
+const PROTECT_DECAY_DIVISOR: float = 3.0 # 1.0 -> 0.33 -> 0.11 on consecutive uses
+const PRIMAL_MAX_CHARGE: float = 100.0
+const PRIMAL_STAT_MULT: float = 1.25
+const PRIMAL_COOLDOWN_MULT: float = 0.80
+const BOSS_SHIELD_DR_MULT: float = 0.45
+const SLEEP_BASE_DURATION: float = 3.5
+const STATUS_DOT_INTERVAL: float = 3.0
+
+const DEFAULT_TYPE_CHART: Dictionary = {
+	"normal":   { "rock": 0.5, "ghost": 0.0, "steel": 0.5 },
+	"fire":     { "fire": 0.5, "water": 0.5, "grass": 2.0, "ice": 2.0, "bug": 2.0, "rock": 0.5, "dragon": 0.5, "steel": 2.0 },
+	"water":    { "fire": 2.0, "water": 0.5, "grass": 0.5, "ground": 2.0, "rock": 2.0, "dragon": 0.5 },
+	"electric": { "water": 2.0, "electric": 0.5, "grass": 0.5, "ground": 0.0, "flying": 2.0, "dragon": 0.5 },
+	"grass":    { "fire": 0.5, "water": 2.0, "grass": 0.5, "poison": 0.5, "ground": 2.0, "flying": 0.5, "bug": 0.5, "rock": 2.0, "dragon": 0.5, "steel": 0.5 },
+	"ice":      { "fire": 0.5, "water": 0.5, "grass": 2.0, "ice": 0.5, "ground": 2.0, "flying": 2.0, "dragon": 2.0, "steel": 0.5 },
+	"fighting": { "normal": 2.0, "ice": 2.0, "poison": 0.5, "flying": 0.5, "psychic": 0.5, "bug": 0.5, "rock": 2.0, "ghost": 0.0, "dark": 2.0, "steel": 2.0, "fairy": 0.5 },
+	"poison":   { "grass": 2.0, "poison": 0.5, "ground": 0.5, "rock": 0.5, "ghost": 0.5, "steel": 0.0, "fairy": 2.0 },
+	"ground":   { "fire": 2.0, "electric": 2.0, "grass": 0.5, "poison": 2.0, "flying": 0.0, "bug": 0.5, "rock": 2.0, "steel": 2.0 },
+	"flying":   { "electric": 0.5, "grass": 2.0, "fighting": 2.0, "bug": 2.0, "rock": 0.5, "steel": 0.5 },
+	"psychic":  { "fighting": 2.0, "poison": 2.0, "psychic": 0.5, "dark": 0.0, "steel": 0.5 },
+	"bug":      { "fire": 0.5, "grass": 2.0, "fighting": 0.5, "poison": 0.5, "flying": 0.5, "psychic": 2.0, "ghost": 0.5, "dark": 2.0, "steel": 0.5, "fairy": 0.5 },
+	"rock":     { "fire": 2.0, "ice": 2.0, "fighting": 0.5, "ground": 0.5, "flying": 2.0, "bug": 2.0, "steel": 0.5 },
+	"ghost":    { "normal": 0.0, "psychic": 2.0, "ghost": 2.0, "dark": 0.5 },
+	"dragon":   { "dragon": 2.0, "steel": 0.5, "fairy": 0.0 },
+	"dark":     { "fighting": 0.5, "psychic": 2.0, "ghost": 2.0, "dark": 0.5, "fairy": 0.5 },
+	"steel":    { "fire": 0.5, "water": 0.5, "electric": 0.5, "ice": 2.0, "rock": 2.0, "steel": 0.5, "fairy": 2.0 },
+	"fairy":    { "fire": 0.5, "fighting": 2.0, "poison": 0.5, "dragon": 2.0, "dark": 2.0, "steel": 0.5 },
+}
+
+@export var display_name: String = "Battler"
+@export var species_id: String = ""
+@export var party_index: int = -1
+@export var is_player: bool = false
+@export var is_shiny: bool = false
+@export var ai_profile: String = ""
+@export var level: int = 5
+@export var max_hp: int = 100
+@export var hp: int = 100
+@export var atk: int = 50
+@export var def: int = 50
+@export var sp_atk: int = 50
+@export var sp_def: int = 50
+@export var spd: int = 50
+@export var types: Array[String] = ["Normal"]
+@export var ability: String = ""
+@export var held_item: String = ""
+@export var status: int = StatusCondition.NONE
+@export var moves: Array[MoveVFXData] = []
+@export var callout_font: Font
+@export var base_move_speed: float = 96.0
+
+var held_item_id: String:
+	get:
+		return held_item
+	set(value):
+		held_item = value
+
+var state: State = State.IDLE
+var velocity: Vector2 = Vector2.ZERO
+var text_fx: Node = null
+var stat_stages: Dictionary = {
+	"atk": 0,
+	"def": 0,
+	"sp_atk": 0,
+	"sp_def": 0,
+	"spd": 0,
+}
+var _move_cooldowns: Dictionary = {}
+var _choice_locked_move_id: String = ""
+var _leftovers_timer: float = 0.0
+var _weakness_policy_active: bool = false
+var _weather_tick_timer: float = 0.0
+var _grassy_regen_timer: float = 0.0
+var _weather_speed_was_active: bool = false
+var _focus_energy_active: bool = false
+var _trapped_by_move_source: ArenaBattler = null
+var _trapped_by_move_name: String = ""
+var _perish_count: int = 0
+var _perish_tick_timer: float = 0.0
+var _protect_timer: float = 0.0
+var _consecutive_protects: int = 0
+var _protect_shield: ProtectShieldRing = null
+var _active_substitute: SubstituteDecoy = null
+var _taunt_timer: float = 0.0
+var _swap_invuln_timer: float = 0.0
+var primal_charge: float = 0.0
+var is_primal_awakened: bool = false
+var boss_shield_active: bool = false
+var boss_shield_bars: int = 0
+var boss_shield_max_bars: int = 3
+var _type_chart: Dictionary = {}
+var _flash_tween: Tween = null
+
+# AbilityManager runtime state
+var _protean_used_this_switch: bool = false
+var _flash_fire_boosted: bool = false
+var _speed_boost_timer: float = 0.0
+var _tectonic_move_timer: float = 0.0
+var _tectonic_empowered: bool = false
+var _amber_carapace_ready: bool = false
+var _disguise_broken: bool = false
+
+# Real-time combat move state (Fake Out, Sucker Punch, Sticky Web, Sleep/DoT, Dig/Fly/Dive, Encore, Destiny Bond)
+var _time_since_switch_in: float = 0.0
+var _flinch_timer: float = 0.0
+var _is_winding_up_attack: bool = false
+var _windup_timer: float = 0.0
+var _sticky_web_debuffed: bool = false
+var _sleep_timer: float = 0.0
+var _status_dot_timer: float = 0.0
+var _toxic_counter: int = 1
+var _untargetable_timer: float = 0.0
+var _pending_erupt_move: MoveVFXData = null
+var _pending_erupt_target: ArenaBattler = null
+var _last_used_move_id: String = ""
+var _encore_move_id: String = ""
+var _encore_timer: float = 0.0
+var _destiny_bond_timer: float = 0.0
+var _last_attacker: ArenaBattler = null
+var _is_continuously_moving: bool = false
+
+
+func _ready() -> void:
+	_load_type_chart()
+	if is_player:
+		if not is_in_group("player_battlers"):
+			add_to_group("player_battlers")
+	elif not is_in_group("player_battlers") and not is_in_group("enemy_battlers"):
+		add_to_group("enemy_battlers")
+	if is_in_group("player_battlers") and party_index >= 0:
+		sync_from_party(party_index)
+	if not GameState.weather_changed.is_connected(_on_weather_changed):
+		GameState.weather_changed.connect(_on_weather_changed)
+
+	_protect_shield = ProtectShieldRing.new()
+	_protect_shield.z_index = 5 # Render cleanly above the battler sprite
+	add_child(_protect_shield)
+	if not protect_state_changed.is_connected(_on_protect_state_changed):
+		protect_state_changed.connect(_on_protect_state_changed)
+
+	hp = clampi(hp, 0, maxi(1, max_hp))
+
+
+func _exit_tree() -> void:
+	clear_move_trap(false)
+	clear_substitute(false)
+	if GameState.weather_changed.is_connected(_on_weather_changed):
+		GameState.weather_changed.disconnect(_on_weather_changed)
+
+
+func _on_protect_state_changed(is_active: bool) -> void:
+	if is_instance_valid(_protect_shield):
+		_protect_shield.set_active(is_active)
+
+
+func _physics_process(delta: float) -> void:
+	if hp <= 0:
+		return
+
+	# Tick move cooldowns
+	if not _move_cooldowns.is_empty():
+		var expired: Array[String] = []
+		for mv_id in _move_cooldowns.keys():
+			var rem: float = float(_move_cooldowns[mv_id]) - delta
+			if rem <= 0.0:
+				expired.append(str(mv_id))
+			else:
+				_move_cooldowns[mv_id] = rem
+		for mv_id in expired:
+			_move_cooldowns.erase(mv_id)
+
+	# RelicManager periodic recovery (Leftovers / Amber Siphon: 4% max HP every 4.0s)
+	RelicManager.on_tick(self, delta)
+
+	# Sandstorm / Weather periodic tick (every 3.0s via AbilityManager)
+	if GameState.active_weather != GameState.Weather.NONE:
+		_weather_tick_timer += delta
+		if _weather_tick_timer >= WEATHER_TICK_INTERVAL:
+			_weather_tick_timer -= WEATHER_TICK_INTERVAL
+			AbilityManager.on_weather_tick(self, GameState.active_weather)
+	else:
+		_weather_tick_timer = 0.0
+
+	# Grassy Terrain periodic healing tick (every 3.0s)
+	_tick_grassy_terrain_regen(delta)
+
+	# Protect active window, Taunt, Swap Invuln, Perish Song, Flinch, Encore, Destiny Bond, Status, Wish, Untargetable & Ability ticks
+	_time_since_switch_in += delta
+	_tick_protect(delta)
+	_tick_taunt(delta)
+	_tick_perish_song(delta)
+	if _swap_invuln_timer > 0.0:
+		_swap_invuln_timer = maxf(0.0, _swap_invuln_timer - delta)
+	if _flinch_timer > 0.0:
+		_flinch_timer = maxf(0.0, _flinch_timer - delta)
+	if _windup_timer > 0.0:
+		_windup_timer = maxf(0.0, _windup_timer - delta)
+		if _windup_timer == 0.0:
+			_is_winding_up_attack = false
+	if _encore_timer > 0.0:
+		_encore_timer = maxf(0.0, _encore_timer - delta)
+		if _encore_timer == 0.0:
+			_encore_move_id = ""
+			_emit_callout("ENCORE ENDED", Color(0.75, 0.85, 0.96), Vector2(0, -14))
+	if _destiny_bond_timer > 0.0:
+		_destiny_bond_timer = maxf(0.0, _destiny_bond_timer - delta)
+
+	_tick_status_effects(delta)
+	if hp <= 0:
+		return
+
+	# Transferable Wish heal on this battler's side
+	var wish_heal: int = GameState.tick_side_wish(get_battle_side(), delta)
+	if wish_heal > 0 and hp > 0 and state != State.FAINT:
+		var old_hp: int = hp
+		hp = mini(max_hp, hp + wish_heal)
+		var gained: int = hp - old_hp
+		if gained > 0:
+			_sync_hp_to_party()
+			hp_changed.emit(hp, max_hp)
+			_emit_callout("WISH CAME TRUE +%d!" % gained, Color(1.0, 0.94, 0.56), Vector2(0, -16))
+
+	# Two-stage invulnerable reposition (Dig / Fly / Dive / Phantom Force)
+	_tick_untargetable_phase(delta)
+
+	# AbilityManager real-time cooldown & movement ticks (Speed Boost, Tectonic Momentum)
+	AbilityManager.on_cooldown_tick(self, delta, _is_continuously_moving or velocity.length_squared() > 4.0)
+
+
+func sync_from_party(index: int = -1) -> void:
+	var idx: int = index if index >= 0 else party_index
+	if idx < 0 or idx >= GameState.party.size():
+		return
+	party_index = idx
+	var member: Dictionary = GameState.party[idx]
+	species_id = str(member.get("species_id", species_id)).to_lower()
+	display_name = str(member.get("display_name", display_name))
+	level = int(member.get("level", level))
+	max_hp = maxi(1, int(member.get("max_hp", max_hp)))
+	hp = clampi(int(member.get("hp", max_hp)), 0, max_hp)
+	atk = maxi(1, int(member.get("atk", atk)))
+	def = maxi(1, int(member.get("def", def)))
+	sp_atk = maxi(1, int(member.get("sp_atk", sp_atk)))
+	sp_def = maxi(1, int(member.get("sp_def", sp_def)))
+	spd = maxi(1, int(member.get("spd", spd)))
+	held_item = str(member.get("held_item", ""))
+	status = parse_status_value(member.get("status", StatusCondition.NONE))
+	ability = str(member.get("ability", ability))
+	is_shiny = bool(member.get("is_shiny", member.get("shiny", is_shiny)))
+
+	var member_types = member.get("types", [])
+	if member_types is Array and not member_types.is_empty():
+		types.clear()
+		for t in member_types:
+			types.append(str(t))
+
+
+func _sync_hp_to_party() -> void:
+	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
+		GameState.party[party_index]["hp"] = hp
+
+
+static func parse_status_value(raw_status: Variant) -> int:
+	if raw_status is int:
+		return clampi(int(raw_status), StatusCondition.NONE, StatusCondition.FREEZE)
+	match str(raw_status).strip_edges().to_lower():
+		"burn", "brn":
+			return StatusCondition.BURN
+		"poison", "psn":
+			return StatusCondition.POISON
+		"badly_poisoned", "toxic", "tox":
+			return StatusCondition.BADLY_POISONED
+		"paralysis", "par":
+			return StatusCondition.PARALYSIS
+		"sleep", "slp":
+			return StatusCondition.SLEEP
+		"freeze", "frz":
+			return StatusCondition.FREEZE
+		_:
+			return StatusCondition.NONE
+
+
+static func status_to_string(status_code: int) -> String:
+	match status_code:
+		StatusCondition.BURN:
+			return "burn"
+		StatusCondition.POISON:
+			return "poison"
+		StatusCondition.BADLY_POISONED:
+			return "badly_poisoned"
+		StatusCondition.PARALYSIS:
+			return "paralysis"
+		StatusCondition.SLEEP:
+			return "sleep"
+		StatusCondition.FREEZE:
+			return "freeze"
+		_:
+			return ""
+
+
+func clear_status() -> void:
+	status = StatusCondition.NONE
+	_sleep_timer = 0.0
+	_status_dot_timer = 0.0
+	_toxic_counter = 1
+	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
+		GameState.party[party_index]["status"] = ""
+	status_changed.emit(status)
+
+
+func reset_move_cooldowns() -> void:
+	_move_cooldowns.clear()
+	_choice_locked_move_id = ""
+	_leftovers_timer = 0.0
+	_grassy_regen_timer = 0.0
+	_time_since_switch_in = 0.0
+	_flinch_timer = 0.0
+	_is_winding_up_attack = false
+	_windup_timer = 0.0
+	_sticky_web_debuffed = false
+	_untargetable_timer = 0.0
+	_pending_erupt_move = null
+	_pending_erupt_target = null
+	_last_used_move_id = ""
+	_encore_move_id = ""
+	_encore_timer = 0.0
+	_destiny_bond_timer = 0.0
+	_last_attacker = null
+	_is_continuously_moving = false
+	reset_weakness_policy()
+	reset_stat_stages()
+	reset_focus_energy()
+	clear_move_trap(true)
+	clear_perish_song(true)
+	reset_protect_state()
+	clear_substitute(true)
+	clear_taunt(true)
+	_swap_invuln_timer = 0.0
+
+
+func reset_stat_stages() -> void:
+	for key in STAT_STAGE_KEYS:
+		stat_stages[key] = 0
+	stat_stages_changed.emit(stat_stages.duplicate())
+
+
+func modify_stat_stage(stat_key: String, delta: int, show_callout: bool = true) -> int:
+	var key := stat_key.strip_edges().to_lower()
+	if not stat_stages.has(key) or delta == 0:
+		return 0
+
+	var old_stage := int(stat_stages[key])
+	var new_stage := clampi(old_stage + delta, MIN_STAT_STAGE, MAX_STAT_STAGE)
+	var actual_delta := new_stage - old_stage
+	if actual_delta == 0:
+		return 0
+
+	stat_stages[key] = new_stage
+	stat_stages_changed.emit(stat_stages.duplicate())
+
+	if show_callout:
+		var short_name := key.replace("sp_atk", "SPA").replace("sp_def", "SPD").replace("spd", "SPE").to_upper()
+		var sign_str := "+" if actual_delta > 0 else ""
+		var col := Color(0.40, 0.94, 0.65) if actual_delta > 0 else Color(0.98, 0.45, 0.42)
+		_emit_callout("%s%d %s!" % [sign_str, actual_delta, short_name], col, Vector2(0, -14))
+
+	return actual_delta
+
+
+func get_stage_multiplier_from_value(stage: int) -> float:
+	var clamped := clampi(stage, MIN_STAT_STAGE, MAX_STAT_STAGE)
+	if clamped >= 0:
+		return float(2 + clamped) / 2.0
+	return 2.0 / float(2 - clamped)
+
+
+func get_stat_stage_multiplier(stat_key: String) -> float:
+	return get_stage_multiplier_from_value(int(stat_stages.get(stat_key, 0)))
+
+
+func is_focus_energy_active() -> bool:
+	return _focus_energy_active
+
+
+func reset_focus_energy() -> void:
+	if not _focus_energy_active:
+		return
+	_focus_energy_active = false
+	focus_energy_changed.emit(false)
+
+
+func apply_focus_energy() -> bool:
+	if _focus_energy_active or state == State.FAINT or hp <= 0:
+		return false
+
+	_focus_energy_active = true
+	focus_energy_changed.emit(true)
+
+	_emit_callout("FOCUS ENERGY (+2 CRIT)!", Color(1.0, 0.72, 0.25), Vector2(0, -14))
+
+	if is_inside_tree():
+		_play_modulate_pulse(Color(1.40, 1.05, 0.65), 0.08, 0.18)
+
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.25)
+
+	return true
+
+
+func is_immune_to_crits() -> bool:
+	return has_ability("battle_armor") or has_ability("shell_armor")
+
+
+func get_crit_stage(move_data: MoveVFXData) -> int:
+	var stage := move_data.crit_stage_bonus if move_data else 0
+	if _focus_energy_active:
+		stage += 2
+	if has_ability("super_luck"):
+		stage += 1
+	if get_held_item_id() == "scope_lens" or get_held_item_id() == "razor_claw":
+		stage += 1
+	return clampi(stage, 0, CRIT_CHANCES.size() - 1)
+
+
+func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
+	if move_data == null or move_data.power <= 0:
+		return false
+	if is_instance_valid(target) and target.is_immune_to_crits():
+		return false
+
+	var stage := get_crit_stage(move_data)
+	return randf() < CRIT_CHANCES[stage]
+
+
+func try_trigger_anger_point(is_crit: bool) -> bool:
+	if not is_crit or state == State.FAINT or hp <= 0:
+		return false
+	if not has_ability("anger_point"):
+		return false
+
+	var current_atk := int(stat_stages.get("atk", 0))
+	var needed := MAX_STAT_STAGE - current_atk
+	if needed <= 0:
+		return false
+
+	_emit_callout("ANGER POINT: MAX ATK!", Color(1.0, 0.28, 0.22), Vector2(0, -14))
+
+	if is_inside_tree():
+		_play_modulate_pulse(Color(1.55, 0.50, 0.45), 0.08, 0.22)
+
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.03, 0.78)
+
+	modify_stat_stage("atk", needed, false)
+	return true
+
+
+func export_baton_pass_payload() -> Dictionary:
+	return {
+		"stat_stages": stat_stages.duplicate(true),
+		"focus_energy": _focus_energy_active,
+		"substitute_hp": get_substitute_hp(),
+		"substitute_max_hp": get_substitute_max_hp(),
+	}
+
+
+func apply_baton_pass_payload(payload: Dictionary) -> void:
+	if payload.is_empty():
+		return
+
+	var incoming_stages: Variant = payload.get("stat_stages", {})
+	if incoming_stages is Dictionary:
+		for key in STAT_STAGE_KEYS:
+			stat_stages[key] = clampi(int(incoming_stages.get(key, 0)), MIN_STAT_STAGE, MAX_STAT_STAGE)
+		stat_stages_changed.emit(stat_stages.duplicate())
+
+	var incoming_focus := bool(payload.get("focus_energy", false))
+	if incoming_focus != _focus_energy_active:
+		_focus_energy_active = incoming_focus
+		focus_energy_changed.emit(_focus_energy_active)
+
+	var sub_hp: int = int(payload.get("substitute_hp", 0))
+	var sub_max: int = int(payload.get("substitute_max_hp", sub_hp))
+	if sub_hp > 0:
+		_spawn_substitute_decoy(sub_hp, maxi(sub_hp, sub_max), _get_substitute_spawn_pos())
+	else:
+		clear_substitute(true)
+
+	_emit_callout("BATON PASS RECEIVED!", Color(0.45, 0.94, 1.0), Vector2(0, -14))
+
+
+func execute_baton_pass() -> void:
+	if state == State.FAINT or hp <= 0:
+		return
+
+	_emit_callout("BATON PASS!", Color(0.45, 0.94, 1.0), Vector2(0, -14))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.45)
+
+	baton_pass_requested.emit(self, export_baton_pass_payload())
+
+
+func execute_pivot_switch(move_data: MoveVFXData = null) -> void:
+	if state == State.FAINT or hp <= 0:
+		return
+
+	_emit_callout("PIVOT SWITCH!", Color(0.42, 0.90, 1.0), Vector2(0, -14))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.30)
+
+	pivot_switch_requested.emit(self, move_data.move_id if move_data else "")
+
+
+# ==============================================================================
+# Trapping (Shadow Tag, Arena Trap, Mean Look / Block / Spider Web, Shed Shell)
+# ==============================================================================
+
+func is_immune_to_trapping() -> bool:
+	if has_type("ghost"):
+		return true
+	if get_held_item_id() == "shed_shell":
+		return true
+	return false
+
+
+func apply_move_trap(source: ArenaBattler, move_name: String) -> bool:
+	if state == State.FAINT or hp <= 0 or not is_instance_valid(source):
+		return false
+
+	if is_immune_to_trapping():
+		_emit_callout("CANNOT BE TRAPPED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+		return false
+
+	if _trapped_by_move_source == source:
+		return false # Already trapped by this battler
+
+	clear_move_trap(false)
+	_trapped_by_move_source = source
+	_trapped_by_move_name = move_name.strip_edges().to_upper()
+	if _trapped_by_move_name == "":
+		_trapped_by_move_name = "MEAN LOOK"
+
+	if source.has_signal("fainted") and not source.fainted.is_connected(_on_trap_source_fainted):
+		source.fainted.connect(_on_trap_source_fainted)
+	if not source.tree_exiting.is_connected(_on_trap_source_left):
+		source.tree_exiting.connect(_on_trap_source_left)
+
+	_emit_callout("TRAPPED BY %s!" % _trapped_by_move_name, Color(0.95, 0.36, 0.44), Vector2(0, -14))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 0.72)
+
+	trapped_state_changed.emit()
+	return true
+
+
+func clear_move_trap(emit_change: bool = true) -> void:
+	if is_instance_valid(_trapped_by_move_source):
+		if _trapped_by_move_source.has_signal("fainted") and _trapped_by_move_source.fainted.is_connected(_on_trap_source_fainted):
+			_trapped_by_move_source.fainted.disconnect(_on_trap_source_fainted)
+		if _trapped_by_move_source.tree_exiting.is_connected(_on_trap_source_left):
+			_trapped_by_move_source.tree_exiting.disconnect(_on_trap_source_left)
+
+	var was_trapped := _trapped_by_move_source != null or _trapped_by_move_name != ""
+	_trapped_by_move_source = null
+	_trapped_by_move_name = ""
+
+	if emit_change and was_trapped:
+		trapped_state_changed.emit()
+
+
+func _on_trap_source_fainted(_battler: ArenaBattler) -> void:
+	_on_trap_source_left()
+
+
+func _on_trap_source_left() -> void:
+	clear_move_trap(true)
+
+
+func get_trapping_ability_name() -> String:
+	if state == State.FAINT or hp <= 0 or is_immune_to_trapping():
+		return ""
+
+	# 1. Persistent move trap (Mean Look, Block, Spider Web)
+	if _trapped_by_move_source != null:
+		if (
+			is_instance_valid(_trapped_by_move_source)
+			and _trapped_by_move_source.is_inside_tree()
+			and _trapped_by_move_source.state != State.FAINT
+			and _trapped_by_move_source.hp > 0
+		):
+			return _trapped_by_move_name
+		clear_move_trap(false)
+
+	# 2. Passive ability traps (Shadow Tag, Arena Trap)
+	for opp in get_opposing_battlers():
+		if not is_instance_valid(opp) or opp.state == State.FAINT or opp.hp <= 0:
+			continue
+		if opp.has_ability("shadow_tag") and not has_ability("shadow_tag"):
+			return "SHADOW TAG"
+		if opp.has_ability("arena_trap") and is_grounded():
+			return "ARENA TRAP"
+
+	return ""
+
+
+func can_manually_switch() -> bool:
+	return get_trapping_ability_name() == ""
+
+
+# ==============================================================================
+# Perish Song
+# ==============================================================================
+
+func get_perish_count() -> int:
+	return _perish_count
+
+
+func is_immune_to_perish_song() -> bool:
+	return has_ability("soundproof")
+
+
+func clear_perish_song(emit_change: bool = true) -> void:
+	var was_active := _perish_count > 0
+	_perish_count = 0
+	_perish_tick_timer = 0.0
+	if emit_change and was_active:
+		perish_count_changed.emit(0)
+
+
+func apply_perish_song() -> bool:
+	if state == State.FAINT or hp <= 0 or _perish_count > 0:
+		return false
+
+	if is_immune_to_perish_song():
+		_emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+		return false
+
+	_perish_count = PERISH_START_COUNT
+	_perish_tick_timer = 0.0
+	perish_count_changed.emit(_perish_count)
+
+	_emit_callout("PERISH COUNT: 3!", Color(0.86, 0.48, 1.0), Vector2(0, -16))
+	return true
+
+
+func execute_perish_song() -> void:
+	var affected_any := apply_perish_song()
+	for opp in get_opposing_battlers():
+		if is_instance_valid(opp) and opp.apply_perish_song():
+			affected_any = true
+
+	if affected_any and is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 0.65)
+
+
+func _tick_perish_song(delta: float) -> void:
+	if _perish_count <= 0 or state == State.FAINT or hp <= 0:
+		return
+
+	_perish_tick_timer += delta
+	if _perish_tick_timer < PERISH_TICK_INTERVAL:
+		return
+
+	_perish_tick_timer = 0.0
+	_perish_count -= 1
+	perish_count_changed.emit(_perish_count)
+
+	if _perish_count > 0:
+		var col := Color(1.0, 0.30, 0.30) if _perish_count == 1 else Color(0.86, 0.48, 1.0)
+		_emit_callout("PERISH COUNT: %d!" % _perish_count, col, Vector2(0, -16))
+	else:
+		_emit_callout("PERISHED!", Color(1.0, 0.22, 0.28), Vector2(0, -16))
+		_handle_faint()
+
+
+# ==============================================================================
+# Protection (Protect / Detect / Feint / Phantom Force)
+# ==============================================================================
+
+func is_protected() -> bool:
+	return _protect_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func get_protect_success_chance() -> float:
+	if _consecutive_protects <= 0:
+		return 1.0
+	return 1.0 / pow(PROTECT_DECAY_DIVISOR, float(_consecutive_protects))
+
+
+func reset_protect_state() -> void:
+	var was_active := _protect_timer > 0.0
+	_protect_timer = 0.0
+	_consecutive_protects = 0
+	if was_active:
+		protect_state_changed.emit(false)
+
+
+func on_non_protect_move_used() -> void:
+	_consecutive_protects = 0
+
+
+func try_activate_protect(move_data: MoveVFXData) -> bool:
+	if state == State.FAINT or hp <= 0 or move_data == null:
+		return false
+
+	var success_chance := get_protect_success_chance()
+	if success_chance < 1.0 and randf() > success_chance:
+		_consecutive_protects = 0
+		_emit_callout("PROTECT FAILED!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
+		return false
+
+	_consecutive_protects += 1
+	var prot_dur := maxf(0.4, move_data.protect_duration)
+	if get_held_item_id() == "resonance_amp":
+		prot_dur *= 1.20
+	_protect_timer = prot_dur
+	protect_state_changed.emit(true)
+
+	_emit_callout("PROTECTED!", Color(0.42, 0.94, 0.88), Vector2(0, -14))
+
+	if is_inside_tree():
+		_play_modulate_pulse(Color(0.75, 1.35, 1.35), 0.08, 0.20)
+
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.50)
+
+	return true
+
+
+func _tick_protect(delta: float) -> void:
+	if _protect_timer <= 0.0:
+		return
+	_protect_timer = maxf(0.0, _protect_timer - delta)
+	if _protect_timer == 0.0:
+		protect_state_changed.emit(false)
+
+
+func try_block_with_protect(move_data: MoveVFXData) -> bool:
+	if not is_protected():
+		return false
+	if move_data != null and move_data.bypasses_protect:
+		return false
+
+	if is_instance_valid(_protect_shield):
+		_protect_shield.flash_block()
+
+	_emit_callout("BLOCKED!", Color(0.42, 0.94, 0.88), Vector2(0, -16))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.03, 1.65)
+
+	return true
+
+
+# ==============================================================================
+# Substitute Decoy, Soundproof, Soundwave VFX, Taunt, Haze & Multi-Hit
+# ==============================================================================
+
+func has_substitute() -> bool:
+	return is_instance_valid(_active_substitute) and _active_substitute.hp > 0 and state != State.FAINT and hp > 0
+
+
+func has_active_substitute() -> bool:
+	return has_substitute()
+
+
+func get_substitute_node() -> SubstituteDecoy:
+	return _active_substitute if has_substitute() else null
+
+
+func get_substitute_hp() -> int:
+	return _active_substitute.hp if has_substitute() else 0
+
+
+func get_substitute_max_hp() -> int:
+	return _active_substitute.max_hp if has_substitute() else 0
+
+
+func is_immune_to_move(move_data: MoveVFXData) -> bool:
+	if move_data != null and move_data.is_sound_based and has_ability("soundproof"):
+		return true
+	return false
+
+
+func does_move_bypass_substitute(move_data: MoveVFXData, attacker: ArenaBattler = null) -> bool:
+	if move_data != null and (move_data.bypasses_substitute or move_data.is_sound_based):
+		return true
+	if is_instance_valid(attacker) and attacker.has_ability("infiltrator"):
+		return true
+	return false
+
+
+func get_effective_attack_target(opponent: ArenaBattler, move_data: MoveVFXData = null) -> Node2D:
+	if not is_instance_valid(opponent):
+		return null
+	if opponent.has_substitute() and not opponent.does_move_bypass_substitute(move_data, self):
+		return opponent.get_substitute_node()
+	return opponent
+
+
+func can_create_substitute() -> bool:
+	if state == State.FAINT or hp <= 0 or has_substitute():
+		return false
+	var cost: int = maxi(1, int(floor(float(max_hp) * 0.25)))
+	return hp > cost
+
+
+func _get_substitute_forward_dir() -> Vector2:
+	var forward := Vector2.RIGHT if is_in_group("player_battlers") else Vector2.LEFT
+	var opponents := get_opposing_battlers()
+	if not opponents.is_empty() and is_instance_valid(opponents[0]):
+		var dir := global_position.direction_to(opponents[0].global_position)
+		if dir.length_squared() > 0.01:
+			forward = dir
+	return forward
+
+
+func _get_substitute_spawn_pos() -> Vector2:
+	return global_position + _get_substitute_forward_dir() * 32.0
+
+
+func try_create_substitute() -> bool:
+	if not can_create_substitute():
+		var msg := "ALREADY HAS SUBSTITUTE!" if has_substitute() else "NOT ENOUGH HP!"
+		_emit_callout(msg, Color(0.88, 0.45, 0.45), Vector2(0, -14))
+		return false
+
+	var cost := maxi(1, int(floor(float(max_hp) * 0.25)))
+	hp = maxi(1, hp - cost)
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+
+	var forward := _get_substitute_forward_dir()
+	var spawn_pos := global_position + forward * 32.0
+	_spawn_substitute_decoy(cost, cost, spawn_pos)
+
+	# Nudge caster slightly behind the decoy
+	if is_inside_tree():
+		var step_back := create_tween()
+		step_back.tween_property(self, "global_position", global_position - forward * 16.0, 0.14).set_trans(Tween.TRANS_SINE)
+
+	_emit_callout("SUBSTITUTE DEPLOYED!", Color(0.55, 0.94, 0.68), Vector2(0, -14))
+	return true
+
+
+func _spawn_substitute_decoy(sub_hp: int, sub_max_hp: int, spawn_pos: Vector2) -> void:
+	clear_substitute(false)
+	var decoy := SubstituteDecoy.new()
+	var host_parent: Node = get_parent() if get_parent() != null else self
+	host_parent.add_child(decoy)
+	decoy.setup(self, sub_hp, spawn_pos, sub_max_hp)
+	decoy.hp_changed.connect(_on_substitute_hp_changed)
+	decoy.destroyed.connect(_on_substitute_destroyed)
+	_active_substitute = decoy
+	substitute_hp_changed.emit(sub_hp, sub_max_hp)
+
+
+func clear_substitute(emit_change: bool = true) -> void:
+	var had_sub := is_instance_valid(_active_substitute)
+	if had_sub:
+		if _active_substitute.hp_changed.is_connected(_on_substitute_hp_changed):
+			_active_substitute.hp_changed.disconnect(_on_substitute_hp_changed)
+		if _active_substitute.destroyed.is_connected(_on_substitute_destroyed):
+			_active_substitute.destroyed.disconnect(_on_substitute_destroyed)
+		_active_substitute.queue_free()
+	_active_substitute = null
+	if emit_change and had_sub:
+		substitute_hp_changed.emit(0, 0)
+
+
+func _on_substitute_hp_changed(cur_hp: int, max_sub_hp: int) -> void:
+	substitute_hp_changed.emit(cur_hp, max_sub_hp)
+
+
+func _on_substitute_destroyed() -> void:
+	_active_substitute = null
+	substitute_hp_changed.emit(0, 0)
+
+
+func spawn_soundwave_vfx(move_data: MoveVFXData) -> void:
+	if move_data == null or not move_data.is_sound_based:
+		return
+
+	var parent_node := get_parent()
+	if parent_node == null:
+		return
+
+	var ring_color := move_data.vfx_color
+	if ring_color == Color.WHITE or ring_color.a <= 0.05:
+		ring_color = Color(0.55, 0.88, 1.0) # Default sonic cyan
+
+	var max_radius := clampf(move_data.range_px, 84.0, 180.0) if move_data.range_px > 0.0 else 110.0
+
+	var vfx := SoundwaveRingVFX.new()
+	vfx.global_position = global_position
+	vfx.z_index = 6
+	parent_node.add_child(vfx)
+	vfx.start(ring_color, max_radius)
+
+
+func is_taunted() -> bool:
+	return _taunt_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func clear_taunt(emit_change: bool = true) -> void:
+	var was_taunted := _taunt_timer > 0.0
+	_taunt_timer = 0.0
+	if emit_change and was_taunted:
+		taunt_state_changed.emit(false)
+
+
+func apply_taunt(duration: float = 12.0) -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+
+	if has_ability("oblivious"):
+		_emit_callout("OBLIVIOUS!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+		return false
+
+	var was_taunted := _taunt_timer > 0.0
+	_taunt_timer = maxf(_taunt_timer, maxf(1.0, duration))
+	if not was_taunted:
+		taunt_state_changed.emit(true)
+
+	_emit_callout("TAUNTED!", Color(1.0, 0.38, 0.42), Vector2(0, -14))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 0.80)
+
+	return true
+
+
+func _tick_taunt(delta: float) -> void:
+	if _taunt_timer <= 0.0:
+		return
+	_taunt_timer = maxf(0.0, _taunt_timer - delta)
+	if _taunt_timer == 0.0:
+		taunt_state_changed.emit(false)
+		_emit_callout("TAUNT WORE OFF", Color(0.75, 0.85, 0.95), Vector2(0, -14))
+
+
+func execute_haze() -> void:
+	reset_stat_stages()
+	for opp in get_opposing_battlers():
+		if is_instance_valid(opp) and opp.state != State.FAINT and opp.hp > 0:
+			opp.reset_stat_stages()
+
+	_emit_callout("ALL STAT CHANGES RESET!", Color(0.72, 0.84, 0.96), Vector2(0, -16))
+
+	if is_inside_tree():
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 1.10)
+
+
+func _roll_multi_hit_count(move_data: MoveVFXData) -> int:
+	if move_data == null:
+		return 1
+	var lo := maxi(1, move_data.min_hits)
+	var hi := maxi(lo, move_data.max_hits)
+	if hi <= 1 and move_data.is_multi_hit and move_data.hit_count > 1:
+		return move_data.hit_count
+	if lo == hi:
+		return lo
+	if has_ability("skill_link"):
+		return hi
+
+	# Standard competitive 2-5 distribution: 35% 2, 35% 3, 15% 4, 15% 5
+	if lo == 2 and hi == 5:
+		var r := randf()
+		if r < 0.35:
+			return 2
+		if r < 0.70:
+			return 3
+		if r < 0.85:
+			return 4
+		return 5
+
+	return randi_range(lo, hi)
+
+
+func execute_multi_hit_attack(move_data: MoveVFXData, target: ArenaBattler) -> int:
+	if not is_instance_valid(target) or move_data == null:
+		return 0
+
+	var eff: float = get_type_effectiveness(move_data.element_type, target.types)
+	if eff <= 0.0:
+		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
+		return 0
+
+	var total_hits := _roll_multi_hit_count(move_data)
+	var hits_landed := 0
+
+	for i in range(total_hits):
+		if state == State.FAINT or hp <= 0:
+			break
+		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
+			break
+		if target.try_block_with_protect(move_data):
+			break
+
+		var is_crit := roll_critical_hit(move_data, target)
+		var damage := _calculate_move_damage(move_data, target, is_crit, eff)
+
+		# Re-check every hit so breaking SubstituteDecoy exposes the real battler immediately
+		var combat_target := get_effective_attack_target(target, move_data)
+		if combat_target is SubstituteDecoy:
+			(combat_target as SubstituteDecoy).take_damage(damage, move_data, self)
+		else:
+			var dealt: int = target.take_damage(damage, move_data.category, eff, self, move_data)
+			if dealt > 0 and is_crit:
+				target._emit_callout("CRITICAL HIT!", Color(1.0, 0.35, 0.25), Vector2(0, -18))
+				target.try_trigger_anger_point(true)
+
+		hits_landed += 1
+
+		if i < total_hits - 1 and move_data.multi_hit_interval > 0.0 and is_inside_tree():
+			await get_tree().create_timer(move_data.multi_hit_interval).timeout
+
+	if hits_landed > 1:
+		_emit_callout("HIT %d TIMES!" % hits_landed, Color(0.96, 0.88, 0.42), Vector2(0, -18))
+
+	return hits_landed
+
+
+func get_opposing_battlers() -> Array[ArenaBattler]:
+	if not is_inside_tree() or get_tree() == null:
+		return []
+	var target_group := "enemy_battlers" if is_in_group("player_battlers") else "player_battlers"
+	var opponents: Array[ArenaBattler] = []
+	for node in get_tree().get_nodes_in_group(target_group):
+		if node is ArenaBattler and node.state != State.FAINT and node.hp > 0:
+			opponents.append(node)
+	return opponents
+
+
+func is_immune_to_intimidate() -> bool:
+	if get_held_item_id() == "clear_amulet":
+		return true
+	return (
+		has_ability("clear_body")
+		or has_ability("white_smoke")
+		or has_ability("hyper_cutter")
+		or has_ability("inner_focus")
+		or has_ability("oblivious")
+		or has_ability("own_tempo")
+		or has_ability("scrappy")
+	)
+
+
+func is_immune_to_stat_drop(stat_key: String) -> bool:
+	if get_held_item_id() == "clear_amulet":
+		return true
+	if has_ability("clear_body") or has_ability("white_smoke"):
+		return true
+	if stat_key == "atk" and has_ability("hyper_cutter"):
+		return true
+	return false
+
+
+func trigger_switch_in_intimidate() -> bool:
+	if state == State.FAINT or hp <= 0 or not has_ability("intimidate"):
+		return false
+
+	var opponents := get_opposing_battlers()
+	if opponents.is_empty():
+		return false
+
+	_emit_callout("INTIMIDATE!", Color(1.0, 0.48, 0.30), Vector2(0, -14))
+
+	if is_inside_tree():
+		_play_modulate_pulse(Color(1.35, 0.72, 0.58), 0.08, 0.18)
+
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.02, 0.82)
+
+	var affected_any := false
+	for opp in opponents:
+		if opp.is_immune_to_intimidate():
+			opp._emit_callout("INTIMIDATE BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+			continue
+
+		var delta := opp.modify_stat_stage("atk", -1, true)
+		if delta != 0:
+			affected_any = true
+			if opp.has_ability("defiant"):
+				opp.modify_stat_stage("atk", 2, true)
+			elif opp.has_ability("competitive"):
+				opp.modify_stat_stage("sp_atk", 2, true)
+
+	return affected_any
+
+
+func reset_weakness_policy() -> void:
+	_weakness_policy_active = false
+
+
+func get_held_item_id() -> String:
+	return held_item.to_lower()
+
+
+func has_type(type_name: String) -> bool:
+	var needle := type_name.to_lower()
+	for t in types:
+		if t.to_lower() == needle:
+			return true
+	return false
+
+
+func has_ability(ability_name: String) -> bool:
+	var norm_a := ability.to_lower().replace(" ", "_")
+	var norm_b := ability_name.to_lower().replace(" ", "_")
+	return not norm_a.is_empty() and norm_a == norm_b
+
+
+func get_battle_side() -> String:
+	return "player" if is_in_group("player_battlers") else "enemy"
+
+
+func get_opposing_side() -> String:
+	return "enemy" if get_battle_side() == "player" else "player"
+
+
+func has_heavy_duty_boots() -> bool:
+	return RelicManager.blocks_entry_hazards(self)
+
+
+func get_choice_locked_move_id() -> String:
+	return _choice_locked_move_id
+
+
+func is_grounded() -> bool:
+	if has_type("flying"):
+		return false
+	if has_ability("levitate"):
+		return false
+	return true
+
+
+func _handle_faint(killer: ArenaBattler = null) -> void:
+	var had_destiny_bond: bool = _destiny_bond_timer > 0.0
+	var actual_killer: ArenaBattler = killer if is_instance_valid(killer) else _last_attacker
+	hp = 0
+	state = State.FAINT
+	_flinch_timer = 0.0
+	_is_winding_up_attack = false
+	_windup_timer = 0.0
+	_untargetable_timer = 0.0
+	_pending_erupt_move = null
+	_pending_erupt_target = null
+	_encore_timer = 0.0
+	_encore_move_id = ""
+	_destiny_bond_timer = 0.0
+	modulate.a = 1.0
+	clear_move_trap(true)
+	clear_perish_song(true)
+	reset_protect_state()
+	clear_substitute(true)
+	clear_taunt(true)
+	_swap_invuln_timer = 0.0
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+
+	# AbilityManager on_faint (Moxie, Beast Boost, Apex Predator) BEFORE battle-end signals
+	if is_instance_valid(actual_killer) and actual_killer != self and actual_killer.hp > 0:
+		AbilityManager.on_faint(self, actual_killer)
+
+	# Destiny Bond: take the attacker down BEFORE declaring victory on the fainted target
+	if had_destiny_bond and is_instance_valid(actual_killer) and actual_killer != self and actual_killer.hp > 0:
+		actual_killer._emit_callout("DESTINY BOND!", Color(0.68, 0.34, 0.96), Vector2(0, -18))
+		actual_killer._handle_faint(self)
+
+	fainted.emit(self)
+
+
+func try_apply_status(status_input: Variant) -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+	if status != StatusCondition.NONE:
+		return false
+
+	var new_status: int = parse_status_value(status_input)
+	if new_status == StatusCondition.NONE:
+		return false
+
+	# Terrain status blocks (grounded battlers only)
+	if is_grounded():
+		if GameState.active_terrain == GameState.Terrain.MISTY:
+			_emit_callout("MISTY TERRAIN!", Color(0.98, 0.72, 0.90), Vector2(0, -10))
+			return false
+		if GameState.active_terrain == GameState.Terrain.ELECTRIC and new_status == StatusCondition.SLEEP:
+			_emit_callout("ELECTRIC TERRAIN!", Color(1.0, 0.92, 0.30), Vector2(0, -10))
+			return false
+
+	# Type immunities
+	if (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")):
+		return false
+	if new_status == StatusCondition.BURN and has_type("fire"):
+		return false
+	if new_status == StatusCondition.PARALYSIS and has_type("electric"):
+		return false
+	if new_status == StatusCondition.FREEZE and has_type("ice"):
+		return false
+
+	status = new_status
+	_status_dot_timer = 0.0
+	if new_status == StatusCondition.SLEEP:
+		_sleep_timer = SLEEP_BASE_DURATION
+	elif new_status == StatusCondition.BADLY_POISONED:
+		_toxic_counter = 1
+	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
+		GameState.party[party_index]["status"] = status_to_string(status)
+	status_changed.emit(status)
+	return true
+
+
+func _tick_status_effects(delta: float) -> void:
+	if state == State.FAINT or hp <= 0 or status == StatusCondition.NONE:
+		return
+
+	if status == StatusCondition.SLEEP:
+		_sleep_timer = maxf(0.0, _sleep_timer - delta)
+		if _sleep_timer == 0.0:
+			clear_status()
+			_emit_callout("WOKE UP!", Color(0.65, 0.94, 1.0), Vector2(0, -14))
+		return
+
+	if status in [StatusCondition.BURN, StatusCondition.POISON, StatusCondition.BADLY_POISONED]:
+		if has_ability("magic_guard"):
+			return
+		_status_dot_timer += delta
+		if _status_dot_timer < STATUS_DOT_INTERVAL:
+			return
+		_status_dot_timer -= STATUS_DOT_INTERVAL
+
+		var chip: int = 1
+		var label: String = ""
+		var col: Color = Color(1.0, 0.50, 0.24)
+		match status:
+			StatusCondition.BURN:
+				chip = maxi(1, int(floor(float(max_hp) / 16.0)))
+				label = "BURN -%d" % chip
+				col = Color(1.0, 0.44, 0.20)
+			StatusCondition.POISON:
+				chip = maxi(1, int(floor(float(max_hp) / 12.0)))
+				label = "POISON -%d" % chip
+				col = Color(0.76, 0.36, 0.95)
+			StatusCondition.BADLY_POISONED:
+				var mult_n: int = clampi(_toxic_counter, 1, 6)
+				chip = maxi(1, int(floor(float(max_hp) * float(mult_n) / 16.0)))
+				_toxic_counter = mini(6, _toxic_counter + 1)
+				label = "TOXIC -%d" % chip
+				col = Color(0.64, 0.24, 0.88)
+
+		hp = maxi(0, hp - chip)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout(label, col, Vector2(0, -14))
+		if hp <= 0:
+			_handle_faint(null)
+
+
+func try_trigger_lum_berry() -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+	if get_held_item_id() != "lum_berry" or status == StatusCondition.NONE:
+		return false
+	consume_held_item()
+	clear_status()
+	_emit_callout("LUM BERRY!", Color(0.55, 0.96, 0.72), Vector2(0, -12))
+	return true
+
+
+func try_trigger_sitrus_berry() -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+	if get_held_item_id() != "sitrus_berry":
+		return false
+	if hp > int(floor(float(max_hp) * 0.5)):
+		return false
+	consume_held_item()
+	var heal_amt: int = maxi(1, int(max_hp / 4))
+	hp = mini(max_hp, hp + heal_amt)
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+	_emit_callout("SITRUS BERRY +%d!" % heal_amt, Color(0.98, 0.88, 0.35), Vector2(0, -12))
+	return true
+
+
+func apply_entry_hazards_on_switch_in() -> void:
+	if state == State.FAINT or hp <= 0:
+		return
+
+	var side := get_battle_side()
+	if not GameState.has_any_hazards(side):
+		return
+
+	if has_heavy_duty_boots():
+		_emit_callout("HEAVY-DUTY BOOTS!", Color(0.65, 0.85, 1.0), Vector2(0, -10))
+		return
+
+	var h := GameState.get_side_hazards(side)
+	var grounded := is_grounded()
+	var magic_guard := has_ability("magic_guard")
+
+	# 1. Stealth Rock (hits all targets, scaled by Rock effectiveness)
+	if bool(h["stealth_rock"]) and not magic_guard:
+		var rock_eff := get_type_effectiveness("rock", self)
+		var sr_dmg := maxi(1, int(floor((float(max_hp) / 8.0) * rock_eff)))
+		hp = maxi(0, hp - sr_dmg)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("STEALTH ROCK -%d!" % sr_dmg, Color(0.85, 0.72, 0.45), Vector2(0, -12))
+		if hp <= 0:
+			_handle_faint()
+			return
+
+	# 2. Spikes (grounded only: 1/8, 1/6, or 1/4 max HP)
+	var spike_layers := int(h["spikes"])
+	if spike_layers > 0 and grounded and not magic_guard:
+		var ratios := [0.0, 1.0 / 8.0, 1.0 / 6.0, 1.0 / 4.0]
+		var spike_dmg := maxi(1, int(floor(float(max_hp) * ratios[clampi(spike_layers, 1, 3)])))
+		hp = maxi(0, hp - spike_dmg)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("SPIKES -%d!" % spike_dmg, Color(0.82, 0.76, 0.65), Vector2(0, -12))
+		if hp <= 0:
+			_handle_faint()
+			return
+
+	# 3. Toxic Spikes (grounded only; Poison-types absorb & clear them)
+	var toxic_layers := int(h["toxic_spikes"])
+	if toxic_layers > 0 and grounded:
+		if has_type("poison"):
+			if GameState.clear_toxic_spikes(side):
+				_emit_callout("ABSORBED TOXIC SPIKES!", Color(0.75, 0.40, 0.95), Vector2(0, -12))
+		elif not has_type("steel"):
+			var status_to_apply := StatusCondition.BADLY_POISONED if toxic_layers >= 2 else StatusCondition.POISON
+			if try_apply_status(status_to_apply):
+				var lbl := "BADLY POISONED!" if toxic_layers >= 2 else "POISONED!"
+				_emit_callout("TOXIC SPIKES: %s" % lbl, Color(0.78, 0.35, 0.95), Vector2(0, -12))
+
+	# 4. Sticky Web (grounded only: -20% movement speed & cooldown recovery)
+	if bool(h.get("sticky_web", false)) and grounded:
+		if is_immune_to_stat_drop("spd"):
+			_emit_callout("STICKY WEB BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -12))
+		else:
+			_sticky_web_debuffed = true
+			_emit_callout("CAUGHT IN STICKY WEB (-20% SPD)!", Color(0.76, 0.94, 0.52), Vector2(0, -14))
+			if has_ability("defiant"):
+				modify_stat_stage("atk", 2, true)
+			elif has_ability("competitive"):
+				modify_stat_stage("sp_atk", 2, true)
+
+
+func _apply_move_hazard_effects(move_data: MoveVFXData) -> void:
+	if move_data == null:
+		return
+
+	if move_data.sets_hazard != "":
+		var opp_side := get_opposing_side()
+		if GameState.add_entry_hazard(opp_side, move_data.sets_hazard):
+			var label := move_data.sets_hazard.replace("_", " ").to_upper()
+			_emit_callout("%s SET!" % label, Color(0.95, 0.80, 0.45), Vector2(0, -12))
+
+	var clears_all: bool = move_data.clears_all_hazards or (move_data.clears_hazards and not move_data.clears_own_hazards and move_data.category == MoveVFXData.Category.STATUS)
+	var clears_own: bool = move_data.clears_own_hazards or (move_data.clears_hazards and not clears_all)
+
+	if clears_own:
+		hazard_clear_ring_requested.emit(global_position, Color(0.35, 0.94, 1.0))
+		if GameState.clear_side_hazards(get_battle_side()):
+			_emit_callout("HAZARDS CLEARED!", Color(0.55, 0.95, 1.0), Vector2(0, -12))
+
+	if clears_all:
+		hazard_clear_ring_requested.emit(global_position, Color(0.76, 0.94, 1.0))
+		var cleared_h := GameState.clear_all_hazards()
+		var cleared_s := false
+		if move_data.clears_screens:
+			cleared_s = GameState.clear_all_screens()
+		if cleared_h or cleared_s:
+			_emit_callout("DEFOG CLEARED FIELD!", Color(0.75, 0.92, 1.0), Vector2(0, -12))
+
+
+func consume_held_item() -> String:
+	var prev: String = held_item
+	held_item = ""
+	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
+		GameState.party[party_index]["held_item"] = ""
+	if RelicManager.is_choice_item(prev):
+		_choice_locked_move_id = ""
+		choice_lock_changed.emit("")
+	held_item_changed.emit("")
+	return prev
+
+
+func apply_shiny_visuals() -> void:
+	if is_shiny:
+		modulate = Color(1.06, 1.02, 0.90, 1.0)
+	else:
+		modulate = Color.WHITE
+
+
+func spawn_shiny_sparkle_burst() -> void:
+	if not is_inside_tree():
+		return
+	var p := CPUParticles2D.new()
+	p.one_shot = true
+	p.explosiveness = 0.92
+	p.amount = 18
+	p.lifetime = 0.65
+	p.spread = 180.0
+	p.gravity = Vector2(0, 24)
+	p.initial_velocity_min = 28.0
+	p.initial_velocity_max = 68.0
+	p.scale_amount_min = 1.8
+	p.scale_amount_max = 3.2
+	p.color = Color(1.0, 0.92, 0.36, 0.95)
+	add_child(p)
+	p.emitting = true
+	if get_tree() != null:
+		get_tree().create_timer(p.lifetime + 0.15).timeout.connect(p.queue_free, CONNECT_ONE_SHOT)
+	_emit_callout("★ SHINY!", Color(1.0, 0.90, 0.32), Vector2(0, -18))
+
+
+func trigger_switch_in_weather_ability() -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+
+	var target_weather := GameState.Weather.NONE
+	var callout_text := ""
+	var callout_color := Color.WHITE
+	var rock_item := ""
+
+	if has_ability("drought"):
+		target_weather = GameState.Weather.SUN
+		callout_text = "DROUGHT: HARSH SUN!"
+		callout_color = Color(1.0, 0.70, 0.22)
+		rock_item = "heat_rock"
+	elif has_ability("drizzle"):
+		target_weather = GameState.Weather.RAIN
+		callout_text = "DRIZZLE: HEAVY RAIN!"
+		callout_color = Color(0.35, 0.74, 1.0)
+		rock_item = "damp_rock"
+	elif has_ability("sand_stream"):
+		target_weather = GameState.Weather.SANDSTORM
+		callout_text = "SAND STREAM!"
+		callout_color = Color(0.88, 0.75, 0.44)
+		rock_item = "smooth_rock"
+	elif has_ability("snow_warning"):
+		target_weather = GameState.Weather.SNOW
+		callout_text = "SNOW WARNING: SNOWSCAPE!"
+		callout_color = Color(0.72, 0.94, 1.0)
+		rock_item = "icy_rock"
+	else:
+		return false
+
+	# Don't re-trigger if the same weather is already active
+	if GameState.active_weather == target_weather:
+		return false
+
+	var duration := EXTENDED_WEATHER_DURATION if get_held_item_id() == rock_item else BASE_WEATHER_DURATION
+	GameState.set_weather(target_weather, duration)
+	_trigger_weather_ability_feedback(callout_text, callout_color)
+	return true
+
+
+func _trigger_weather_ability_feedback(label: String, accent: Color) -> void:
+	_emit_callout(label, accent, Vector2(0, -14))
+
+	if is_inside_tree():
+		_play_modulate_pulse(accent.lightened(0.35), 0.08, 0.20)
+
+		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+		if sfx:
+			sfx.play(BattleSFX.Cue.PARRY, 0.03, 1.15)
+
+
+func get_active_weather_speed_ability() -> String:
+	match GameState.active_weather:
+		GameState.Weather.RAIN:
+			if has_ability("swift_swim"):
+				return "swift_swim"
+		GameState.Weather.SUN:
+			if has_ability("chlorophyll"):
+				return "chlorophyll"
+		GameState.Weather.SANDSTORM:
+			if has_ability("sand_rush"):
+				return "sand_rush"
+		GameState.Weather.SNOW:
+			if has_ability("slush_rush"):
+				return "slush_rush"
+	return ""
+
+
+func is_weather_speed_active() -> bool:
+	return get_active_weather_speed_ability() != ""
+
+
+func is_sticky_webbed() -> bool:
+	return _sticky_web_debuffed
+
+
+func is_flinched() -> bool:
+	return _flinch_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func apply_flinch(duration: float = 1.2) -> bool:
+	if state == State.FAINT or hp <= 0 or duration <= 0.0:
+		return false
+	if has_ability("inner_focus"):
+		_emit_callout("INNER FOCUS!", Color(0.75, 0.88, 1.0), Vector2(0, -14))
+		return false
+	_flinch_timer = maxf(_flinch_timer, duration)
+	_is_winding_up_attack = false
+	_windup_timer = 0.0
+	_emit_callout("FLINCHED!", Color(1.0, 0.78, 0.34), Vector2(0, -16))
+	return true
+
+
+func set_winding_up_attack(active: bool, duration: float = 0.0) -> void:
+	_is_winding_up_attack = active
+	_windup_timer = maxf(0.0, duration) if active else 0.0
+
+
+func is_winding_up_attack() -> bool:
+	return _is_winding_up_attack and state != State.FAINT and hp > 0
+
+
+func is_untargetable() -> bool:
+	return _untargetable_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func is_encored() -> bool:
+	return _encore_timer > 0.0 and not _encore_move_id.is_empty() and state != State.FAINT and hp > 0
+
+
+func get_encore_move_id() -> String:
+	return _encore_move_id if is_encored() else ""
+
+
+func apply_encore(duration: float = 6.0) -> bool:
+	if state == State.FAINT or hp <= 0 or _last_used_move_id.is_empty():
+		return false
+	_encore_move_id = _last_used_move_id
+	_encore_timer = maxf(1.0, duration)
+	_emit_callout("ENCORED (%s)!" % _encore_move_id.replace("_", " ").to_upper(), Color(0.95, 0.65, 1.0), Vector2(0, -16))
+	return true
+
+
+func is_destiny_bond_active() -> bool:
+	return _destiny_bond_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func get_effective_move_speed() -> float:
+	var speed := base_move_speed * get_stat_stage_multiplier("spd")
+	var ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, null)
+	speed *= float(ab_mods.get("move_speed_mult", 1.0))
+	var relic_mods := RelicManager.on_cooldown_calc(self, null)
+	speed *= float(relic_mods.get("move_speed_mult", 1.0))
+	if _sticky_web_debuffed:
+		speed *= 0.80
+	if status == StatusCondition.PARALYSIS:
+		speed *= 0.65
+	if GameState.has_side_screen(get_battle_side(), "tailwind"):
+		speed *= 1.35
+	if GameState.is_trick_room_active():
+		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
+		speed *= (1.0 / tr_ratio)
+	if is_primal_awakened:
+		speed *= PRIMAL_STAT_MULT
+	return speed
+
+
+func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = null) -> float:
+	if base_cooldown <= 0.0:
+		return 0.0
+	var cd: float = base_cooldown
+	var ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, move_data)
+	cd *= float(ab_mods.get("cooldown_mult", 1.0))
+	var relic_mods := RelicManager.on_cooldown_calc(self, move_data)
+	cd *= float(relic_mods.get("cooldown_mult", 1.0))
+	if _sticky_web_debuffed:
+		cd /= 0.80 # -20% cooldown recovery speed
+	if status == StatusCondition.PARALYSIS:
+		cd /= 0.65 # -35% cooldown recovery speed
+	if GameState.has_side_screen(get_battle_side(), "tailwind"):
+		cd /= 1.35 # +35% cooldown recovery speed
+	if GameState.is_trick_room_active():
+		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
+		cd *= tr_ratio # Slow battlers recover faster under Trick Room
+	if is_primal_awakened:
+		cd *= PRIMAL_COOLDOWN_MULT
+	return maxf(0.15, cd)
+
+
+func get_primal_charge_multiplier() -> float:
+	var item_id := get_held_item_id()
+	if item_id == "amber_heart":
+		return 1.45
+	if item_id == "primal_fang":
+		return 1.20
+	return 1.0
+
+
+func add_primal_charge(base_amount: float) -> float:
+	if is_primal_awakened or state == State.FAINT or hp <= 0 or base_amount <= 0.0:
+		return primal_charge
+	var prev := primal_charge
+	primal_charge = clampf(primal_charge + base_amount * get_primal_charge_multiplier(), 0.0, PRIMAL_MAX_CHARGE)
+	if not is_equal_approx(prev, primal_charge):
+		primal_charge_changed.emit(primal_charge, is_primal_awakened)
+	return primal_charge
+
+
+func can_primal_awaken() -> bool:
+	return not is_primal_awakened and primal_charge >= PRIMAL_MAX_CHARGE and state != State.FAINT and hp > 0
+
+
+func activate_primal_awakening() -> bool:
+	if not can_primal_awaken():
+		return false
+	is_primal_awakened = true
+	primal_charge = PRIMAL_MAX_CHARGE
+	primal_charge_changed.emit(primal_charge, true)
+	primal_awakened.emit(self)
+	_emit_callout("⚡ PRIMAL AWAKENING! (x1.25)", Color(1.0, 0.78, 0.24), Vector2(0, -20))
+	return true
+
+
+func is_swap_invulnerable() -> bool:
+	return _swap_invuln_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func grant_swap_invulnerability(duration: float = 0.4) -> void:
+	_swap_invuln_timer = maxf(_swap_invuln_timer, maxf(0.0, duration))
+
+
+func reset_primal_awakening() -> void:
+	var changed := (primal_charge != 0.0 or is_primal_awakened)
+	primal_charge = 0.0
+	is_primal_awakened = false
+	if changed:
+		primal_charge_changed.emit(0.0, false)
+
+
+func activate_boss_shield(bars: int = 3) -> void:
+	boss_shield_max_bars = maxi(1, bars)
+	boss_shield_bars = boss_shield_max_bars
+	boss_shield_active = true
+	_emit_callout("PRIMAL SHIELD (%d BARS)!" % boss_shield_bars, Color(0.0, 0.90, 1.0), Vector2(0, -18))
+	_flash_tint(Color(0.65, 1.30, 1.45, 1.0))
+	boss_shield_changed.emit(boss_shield_bars, boss_shield_max_bars)
+
+
+func break_boss_shield_bars(amount: int = 1) -> bool:
+	if not boss_shield_active or boss_shield_bars <= 0 or amount <= 0:
+		return false
+	boss_shield_bars = maxi(0, boss_shield_bars - amount)
+	if boss_shield_bars <= 0:
+		boss_shield_active = false
+		modify_stat_stage("def", -1, false)
+		modify_stat_stage("sp_def", -1, false)
+		_emit_callout("BOSS SHIELD SHATTERED!", Color(1.0, 0.78, 0.22), Vector2(0, -20))
+		_flash_tint(Color(1.45, 1.15, 0.55, 1.0))
+		boss_shield_changed.emit(0, boss_shield_max_bars)
+		boss_shield_shattered.emit(self)
+		return true
+	_emit_callout("SHIELD CRACKED (%d LEFT)!" % boss_shield_bars, Color(0.45, 0.96, 1.0), Vector2(0, -16))
+	boss_shield_changed.emit(boss_shield_bars, boss_shield_max_bars)
+	return false
+
+
+func reset_boss_shield() -> void:
+	var was_active := boss_shield_active
+	boss_shield_active = false
+	boss_shield_bars = 0
+	if was_active:
+		boss_shield_changed.emit(0, boss_shield_max_bars)
+
+
+func set_move_direction(move_dir: Vector2) -> void:
+	_is_continuously_moving = move_dir.length_squared() > 0.01
+	velocity = move_dir * get_effective_move_speed()
+
+
+func _on_weather_changed(_new_weather: int, _duration: float) -> void:
+	_check_weather_speed_callout()
+
+
+func _check_weather_speed_callout() -> void:
+	if state == State.FAINT or hp <= 0:
+		_weather_speed_was_active = false
+		return
+
+	var active_ab := get_active_weather_speed_ability()
+	var is_active := active_ab != ""
+	if is_active and not _weather_speed_was_active:
+		var accent := Color(0.45, 0.90, 1.0)
+		var label := "SPEED UP!"
+		match active_ab:
+			"swift_swim":
+				accent = Color(0.35, 0.78, 1.0)
+				label = "SWIFT SWIM!"
+			"chlorophyll":
+				accent = Color(0.55, 0.95, 0.45)
+				label = "CHLOROPHYLL!"
+			"sand_rush":
+				accent = Color(0.92, 0.78, 0.45)
+				label = "SAND RUSH!"
+			"slush_rush":
+				accent = Color(0.72, 0.94, 1.0)
+				label = "SLUSH RUSH!"
+
+		_emit_callout(label, accent, Vector2(0, -14))
+
+		if is_inside_tree():
+			_play_modulate_pulse(accent.lightened(0.35), 0.06, 0.16)
+
+	_weather_speed_was_active = is_active
+
+
+func trigger_switch_in_terrain_ability() -> bool:
+	if state == State.FAINT or hp <= 0:
+		return false
+
+	var target_terrain := GameState.Terrain.NONE
+	var callout_text := ""
+	var callout_color := Color.WHITE
+
+	if has_ability("electric_surge"):
+		target_terrain = GameState.Terrain.ELECTRIC
+		callout_text = "ELECTRIC SURGE!"
+		callout_color = Color(1.0, 0.92, 0.30)
+	elif has_ability("grassy_surge"):
+		target_terrain = GameState.Terrain.GRASSY
+		callout_text = "GRASSY SURGE!"
+		callout_color = Color(0.45, 0.95, 0.50)
+	elif has_ability("psychic_surge"):
+		target_terrain = GameState.Terrain.PSYCHIC
+		callout_text = "PSYCHIC SURGE!"
+		callout_color = Color(0.95, 0.45, 0.85)
+	elif has_ability("misty_surge"):
+		target_terrain = GameState.Terrain.MISTY
+		callout_text = "MISTY SURGE!"
+		callout_color = Color(0.98, 0.72, 0.90)
+	else:
+		return false
+
+	if GameState.active_terrain == target_terrain:
+		return false
+
+	var duration := EXTENDED_TERRAIN_DURATION if get_held_item_id() == "terrain_extender" else BASE_TERRAIN_DURATION
+	GameState.set_terrain(target_terrain, duration)
+	_trigger_weather_ability_feedback(callout_text, callout_color)
+	return true
+
+
+func _tick_grassy_terrain_regen(delta: float) -> void:
+	if state == State.FAINT or hp <= 0 or hp >= max_hp:
+		return
+	if GameState.active_terrain != GameState.Terrain.GRASSY or not is_grounded():
+		_grassy_regen_timer = 0.0
+		return
+
+	_grassy_regen_timer += delta
+	if _grassy_regen_timer >= 3.0:
+		_grassy_regen_timer = 0.0
+		var heal_amt := maxi(1, int(floor(float(max_hp) / 16.0)))
+		hp = mini(max_hp, hp + heal_amt)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("+%d GRASSY TERRAIN" % heal_amt, Color(0.45, 0.95, 0.50), Vector2(0, -10))
+
+
+func on_switch_out() -> void:
+	AbilityManager.on_switch_out(self)
+	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
+		_flash_tween.kill()
+	_sticky_web_debuffed = false
+	_encore_timer = 0.0
+	_encore_move_id = ""
+	_destiny_bond_timer = 0.0
+	_flinch_timer = 0.0
+	_is_winding_up_attack = false
+	_windup_timer = 0.0
+	_untargetable_timer = 0.0
+	_pending_erupt_move = null
+	_pending_erupt_target = null
+	modulate = Color.WHITE
+
+
+func on_switch_in(baton_payload: Dictionary = {}) -> void:
+	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
+		_flash_tween.kill()
+	modulate.a = 1.0
+	_choice_locked_move_id = ""
+	_weather_tick_timer = 0.0
+	_grassy_regen_timer = 0.0
+	_time_since_switch_in = 0.0
+	_flinch_timer = 0.0
+	_is_winding_up_attack = false
+	_windup_timer = 0.0
+	_sticky_web_debuffed = false
+	_untargetable_timer = 0.0
+	_pending_erupt_move = null
+	_pending_erupt_target = null
+	_last_used_move_id = ""
+	_encore_move_id = ""
+	_encore_timer = 0.0
+	_destiny_bond_timer = 0.0
+	_last_attacker = null
+	clear_move_trap(true)
+	clear_perish_song(true)
+	reset_protect_state()
+	clear_taunt(true)
+	if is_in_group("player_battlers") and party_index >= 0:
+		sync_from_party(party_index)
+	state = State.FAINT if hp <= 0 else State.IDLE
+
+	if baton_payload.is_empty():
+		reset_stat_stages()
+		reset_focus_energy()
+		clear_substitute(true)
+	else:
+		apply_baton_pass_payload(baton_payload)
+
+	reset_weakness_policy()
+	apply_shiny_visuals()
+	if is_shiny:
+		spawn_shiny_sparkle_burst()
+
+	apply_entry_hazards_on_switch_in()
+	if hp <= 0:
+		return
+
+	# Hook-driven switch-in abilities & relics
+	AbilityManager.on_switch_in(self)
+	RelicManager.on_switch_in(self)
+	choice_lock_changed.emit("")
+	_weather_speed_was_active = false
+	_check_weather_speed_callout()
+
+	try_trigger_lum_berry()
+	try_trigger_sitrus_berry()
+
+
+# ==============================================================================
+# Held Item Helpers
+# ==============================================================================
+
+func has_amulet_coin() -> bool:
+	return held_item == "amulet_coin"
+
+
+func check_amulet_coin_participation() -> bool:
+	if not is_in_group("player_battlers") or not has_amulet_coin():
+		return false
+	if GameState.mark_amulet_coin_active():
+		_flash_tint(Color(1.0, 0.88, 0.25, 1.0))
+		_spawn_callout("AMULET COIN x2!", Color(1.0, 0.88, 0.25))
+		BattleSFX.play_cue("amulet_coin", self)
+		return true
+	return false
+
+
+func has_lucky_egg() -> bool:
+	return held_item == "lucky_egg"
+
+
+func get_exp_multiplier() -> float:
+	return GameState.LUCKY_EGG_EXP_MULT if has_lucky_egg() else 1.0
+
+
+func show_exp_gain_callout(total_exp: int, boosted_by_lucky_egg: bool = false) -> void:
+	if total_exp <= 0:
+		return
+	if boosted_by_lucky_egg:
+		_spawn_callout("+%d EXP (LUCKY EGG x1.5!)" % total_exp, Color(1.0, 0.90, 0.36))
+	else:
+		_spawn_callout("+%d EXP" % total_exp, Color(0.55, 0.92, 1.0))
+
+
+func is_eviolite_active() -> bool:
+	return held_item == "eviolite" and GameState.can_species_evolve(species_id)
+
+
+func has_focus_sash() -> bool:
+	return held_item == "focus_sash"
+
+
+func has_weakness_policy() -> bool:
+	return held_item == "weakness_policy"
+
+
+func is_weakness_policy_active() -> bool:
+	return _weakness_policy_active
+
+
+func try_trigger_weakness_policy(type_effectiveness: float) -> bool:
+	if hp <= 0 or type_effectiveness <= 1.0 or not has_weakness_policy():
+		return false
+	consume_held_item()
+	_weakness_policy_active = true
+	_flash_tint(Color(1.0, 0.44, 0.16, 1.0))
+	_spawn_callout("WEAKNESS POLICY x2!", Color(1.0, 0.56, 0.20))
+	return true
+
+
+func has_assault_vest() -> bool:
+	return held_item == "assault_vest"
+
+
+func is_move_blocked_by_assault_vest(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return false
+	return RelicManager.blocks_status_moves(self) and move_data.category == MoveVFXData.Category.STATUS
+
+
+# ==============================================================================
+# Move Eligibility, Execution & Damage Calculations
+# ==============================================================================
+
+func is_move_locked_out(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return true
+	if move_data.move_id == "struggle":
+		return false
+	if is_move_blocked_by_assault_vest(move_data):
+		return true
+	if is_taunted() and move_data.category == MoveVFXData.Category.STATUS:
+		return true
+	if is_encored() and move_data.move_id != _encore_move_id:
+		return true
+	if not _choice_locked_move_id.is_empty() and move_data.move_id != _choice_locked_move_id:
+		return true
+	return false
+
+
+func has_any_unblocked_move() -> bool:
+	if moves.is_empty():
+		return false
+	for mv in moves:
+		if mv != null and not is_move_locked_out(mv):
+			return true
+	return false
+
+
+func should_use_struggle() -> bool:
+	return hp > 0 and state != State.FAINT and not has_any_unblocked_move()
+
+
+func get_struggle_move() -> MoveVFXData:
+	return MoveDatabase.get_move("struggle")
+
+
+func can_use_move(move_data: MoveVFXData) -> bool:
+	if move_data == null or hp <= 0 or state == State.FAINT:
+		return false
+	if is_flinched() or is_untargetable():
+		return false
+	if status == StatusCondition.SLEEP or status == StatusCondition.FREEZE:
+		return false
+	if move_data.move_id != "struggle":
+		if is_move_locked_out(move_data):
+			return false
+	if float(_move_cooldowns.get(move_data.move_id, 0.0)) > 0.0:
+		return false
+	return true
+
+
+func get_move_cooldown_remaining(move_id: String) -> float:
+	return maxf(0.0, float(_move_cooldowns.get(move_id, 0.0)))
+
+
+func get_effective_heal_percent(move_data: MoveVFXData) -> float:
+	if move_data == null or move_data.heal_percent <= 0.0:
+		return 0.0
+	if move_data.move_id == "synthesis":
+		match GameState.active_weather:
+			GameState.Weather.SUN:
+				return 0.66
+			GameState.Weather.RAIN, GameState.Weather.SANDSTORM, GameState.Weather.SNOW:
+				return 0.25
+			_:
+				return move_data.heal_percent
+	return move_data.heal_percent
+
+
+func _apply_self_heal(move_data: MoveVFXData) -> int:
+	if state == State.FAINT or hp <= 0 or move_data == null or move_data.heal_percent <= 0.0 or move_data.wish_delay > 0.0:
+		return 0
+	var pct: float = get_effective_heal_percent(move_data)
+	var heal_amt: int = maxi(1, int(round(float(max_hp) * pct)))
+	var old_hp: int = hp
+	hp = mini(max_hp, hp + heal_amt)
+	var actual_heal: int = hp - old_hp
+	if actual_heal > 0:
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("+%d HP!" % actual_heal, Color(0.45, 0.96, 0.58), Vector2(0, -14))
+	return actual_heal
+
+
+func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false) -> bool:
+	if move_data == null:
+		return false
+	if ignore_accuracy:
+		return true
+	# accuracy == 0.0 bypasses accuracy checks (e.g., Aura Sphere, Aerial Ace, self-buffs)
+	if move_data.accuracy <= 0.0:
+		return true
+	var eff_acc: float = clampf(move_data.accuracy, 0.0, 1.0)
+	if GameState.active_weather == GameState.Weather.RAIN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
+		return true
+	if GameState.active_weather == GameState.Weather.SNOW and move_data.move_id == "blizzard":
+		return true
+	if eff_acc >= 1.0:
+		return true
+	return randf() <= eff_acc
+
+
+func _resolve_move_status_code(move_data: MoveVFXData) -> int:
+	if move_data == null:
+		return StatusCondition.NONE
+	if move_data.inflicts_status != StatusCondition.NONE:
+		return move_data.inflicts_status
+	if not move_data.status_effect.is_empty():
+		return parse_status_value(move_data.status_effect)
+	return StatusCondition.NONE
+
+
+func _apply_move_secondary_status(move_data: MoveVFXData, target: ArenaBattler) -> bool:
+	if move_data == null or not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
+		return false
+	var status_code: int = _resolve_move_status_code(move_data)
+	if status_code == StatusCondition.NONE:
+		return false
+	# Electric-type Thunder Wave cannot paralyze Ground-types
+	if move_data.move_id == "thunder_wave" and target.has_type("ground"):
+		target._emit_callout("IMMUNE!", Color(0.72, 0.76, 0.85), Vector2(0, -12))
+		return false
+	var chance: float = clampf(move_data.status_chance, 0.0, 1.0)
+	if chance <= 0.0:
+		return false
+	if chance < 1.0 and randf() > chance:
+		return false
+	return target.try_apply_status(status_code)
+
+
+func _get_weather_move_duration(move_data: MoveVFXData) -> float:
+	var item_id := get_held_item_id()
+	match move_data.sets_weather:
+		GameState.Weather.SUN:
+			if item_id == "heat_rock":
+				return EXTENDED_WEATHER_DURATION
+		GameState.Weather.RAIN:
+			if item_id == "damp_rock":
+				return EXTENDED_WEATHER_DURATION
+		GameState.Weather.SANDSTORM:
+			if item_id == "smooth_rock":
+				return EXTENDED_WEATHER_DURATION
+		GameState.Weather.SNOW:
+			if item_id == "icy_rock":
+				return EXTENDED_WEATHER_DURATION
+	return move_data.weather_duration
+
+
+func _move_targets_opponent(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return false
+	if move_data.category != MoveVFXData.Category.STATUS:
+		return true
+	if _resolve_move_status_code(move_data) != StatusCondition.NONE:
+		return true
+	if not move_data.target_stat_changes.is_empty():
+		return true
+	if (
+		move_data.traps_target
+		or move_data.applies_taunt
+		or move_data.applies_encore_duration > 0.0
+		or move_data.forces_target_switch
+		or not move_data.sets_hazard.is_empty()
+	):
+		return true
+	return false
+
+
+func _perform_priority_dash(target: ArenaBattler, dash_sec: float) -> void:
+	if dash_sec <= 0.0 or not is_instance_valid(target):
+		return
+	var to_target: Vector2 = target.global_position - global_position
+	var dist: float = to_target.length()
+	if dist <= 28.0:
+		return
+	var dest: Vector2 = global_position + to_target.normalized() * maxf(0.0, dist - 24.0)
+	if is_inside_tree():
+		var t := create_tween()
+		t.tween_property(self, "global_position", dest, dash_sec).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	else:
+		global_position = dest
+
+
+func _tick_untargetable_phase(delta: float) -> void:
+	if _untargetable_timer <= 0.0:
+		return
+	if is_instance_valid(_pending_erupt_target) and _pending_erupt_target.hp > 0:
+		var dir: Vector2 = global_position.direction_to(_pending_erupt_target.global_position)
+		if global_position.distance_to(_pending_erupt_target.global_position) > 22.0:
+			global_position += dir * (get_effective_move_speed() * 1.15) * delta
+	_untargetable_timer = maxf(0.0, _untargetable_timer - delta)
+	if _untargetable_timer == 0.0:
+		erupt_pending_move()
+
+
+func erupt_pending_move() -> Dictionary:
+	var mv: MoveVFXData = _pending_erupt_move
+	var tgt: ArenaBattler = _pending_erupt_target
+	_pending_erupt_move = null
+	_pending_erupt_target = null
+	_untargetable_timer = 0.0
+	modulate.a = 1.0
+	if mv == null or hp <= 0 or state == State.FAINT:
+		return { "ok": false, "damage": 0 }
+	_emit_callout("%s ERUPTS!" % mv.display_name.to_upper(), Color(0.88, 0.62, 1.0), Vector2(0, -16))
+	return _execute_move_impact(mv, tgt, false)
+
+
+func _execute_heal_bell() -> int:
+	var cured_count: int = 0
+	if status != StatusCondition.NONE:
+		clear_status()
+		cured_count += 1
+	if is_in_group("player_battlers"):
+		for member in GameState.party:
+			if str(member.get("status", "")).strip_edges() != "":
+				member["status"] = ""
+				cured_count += 1
+		GameState.party_changed.emit()
+	_emit_callout("HEAL BELL: PARTY CURED!", Color(0.55, 0.96, 0.84), Vector2(0, -16))
+	return cured_count
+
+
+func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool = false) -> Dictionary:
+	if move_data != null and not is_reflected:
+		if is_flinched():
+			_emit_callout("FLINCHED!", Color(1.0, 0.78, 0.34), Vector2(0, -14))
+			return { "ok": false, "damage": 0, "blocked_by_flinch": true }
+		if status == StatusCondition.SLEEP:
+			_emit_callout("FAST ASLEEP!", Color(0.65, 0.82, 1.0), Vector2(0, -14))
+			return { "ok": false, "damage": 0, "blocked_by_sleep": true }
+		if move_data.move_id != "struggle":
+			if is_taunted() and move_data.category == MoveVFXData.Category.STATUS:
+				_emit_callout("TAUNTED — CAN'T USE STATUS!", Color(1.0, 0.38, 0.42), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "blocked_by_taunt": true }
+			if is_encored() and move_data.move_id != _encore_move_id:
+				_emit_callout("LOCKED BY ENCORE!", Color(0.95, 0.65, 1.0), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "blocked_by_encore": true }
+		if not can_use_move(move_data):
+			return { "ok": false, "damage": 0 }
+
+		# Fake Out: only usable within requires_fresh_switch_in_sec (3.0s) of switch-in
+		if move_data.requires_fresh_switch_in_sec > 0.0 and _time_since_switch_in > move_data.requires_fresh_switch_in_sec:
+			_emit_callout("FAKE OUT FAILED!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
+			return { "ok": false, "damage": 0, "failed_condition": "fake_out_expired" }
+
+		# Sucker Punch: succeeds only if target is currently winding up an offensive attack
+		if move_data.requires_target_winding_up:
+			if not is_instance_valid(target) or not target.is_winding_up_attack():
+				_emit_callout("SUCKER PUNCH FAILED!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "failed_condition": "target_not_winding_up" }
+
+		# Aurora Veil: requires active Snowscape weather
+		if move_data.sets_screen == "aurora_veil" and GameState.active_weather != GameState.Weather.SNOW:
+			_emit_callout("NEEDS SNOWSCAPE!", Color(0.70, 0.86, 1.0), Vector2(0, -14))
+			return { "ok": false, "damage": 0, "failed_condition": "requires_snow" }
+
+	if move_data == null:
+		return { "ok": false, "damage": 0 }
+
+	if not is_reflected:
+		if move_data.cooldown > 0.0 and not move_data.move_id.is_empty():
+			_move_cooldowns[move_data.move_id] = get_effective_move_cooldown(move_data.cooldown, move_data)
+		if move_data.move_id != "struggle":
+			if RelicManager.is_choice_item(held_item) and _choice_locked_move_id.is_empty():
+				_choice_locked_move_id = move_data.move_id
+				choice_lock_changed.emit(_choice_locked_move_id)
+			_last_used_move_id = move_data.move_id
+		else:
+			_emit_callout("STRUGGLE!", Color(1.0, 0.64, 0.28), Vector2(0, -14))
+
+	if move_data.is_sound_based:
+		spawn_soundwave_vfx(move_data)
+
+	# Protection move activation vs consecutive-protect decay reset
+	if move_data.grants_protect:
+		var ok_prot := try_activate_protect(move_data)
+		return { "ok": true, "damage": 0, "protected": ok_prot }
+	elif not is_reflected:
+		on_non_protect_move_used()
+
+	# Substitute creation
+	if move_data.creates_substitute:
+		var created := try_create_substitute()
+		return { "ok": true, "damage": 0, "substitute_created": created }
+
+	# Priority Dash (0.12s rapid gap-close)
+	if move_data.dash_telegraph_sec > 0.0 and is_instance_valid(target):
+		_perform_priority_dash(target, move_data.dash_telegraph_sec)
+
+	# Two-Stage Invulnerable Reposition (Dig / Fly / Dive / Phantom Force)
+	if move_data.untargetable_duration > 0.0 and not is_reflected:
+		if is_instance_valid(_flash_tween) and _flash_tween.is_running():
+			_flash_tween.kill()
+		_untargetable_timer = move_data.untargetable_duration
+		_pending_erupt_move = move_data
+		_pending_erupt_target = target
+		modulate.a = 0.28
+		var vanish_lbl := "VANISHED!"
+		match move_data.move_id:
+			"dig":
+				vanish_lbl = "DUG UNDERGROUND!"
+			"fly":
+				vanish_lbl = "FLEW UP HIGH!"
+			"dive":
+				vanish_lbl = "DOVE UNDERWATER!"
+			"phantom_force":
+				vanish_lbl = "PHANTOM PHASE!"
+		_emit_callout(vanish_lbl, Color(0.76, 0.58, 1.0), Vector2(0, -16))
+		return { "ok": true, "damage": 0, "untargetable_phase": true }
+
+	return _execute_move_impact(move_data, target, is_reflected)
+
+
+func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool = false) -> Dictionary:
+	# Field weather / terrain / screen / trick room / wish / destiny bond setters
+	if move_data.sets_weather != GameState.Weather.NONE:
+		GameState.set_weather(move_data.sets_weather, _get_weather_move_duration(move_data))
+	if move_data.sets_terrain != GameState.Terrain.NONE:
+		var t_dur := EXTENDED_TERRAIN_DURATION if get_held_item_id() == "terrain_extender" else move_data.terrain_duration
+		GameState.set_terrain(move_data.sets_terrain, t_dur)
+	if not move_data.sets_screen.is_empty():
+		var scr_dur := move_data.screen_duration
+		if get_held_item_id() == "light_clay" and move_data.sets_screen in ["reflect", "light_screen", "aurora_veil"]:
+			scr_dur *= 1.4
+		GameState.set_side_screen(get_battle_side(), move_data.sets_screen, scr_dur)
+		_emit_callout("%s ACTIVE!" % move_data.sets_screen.replace("_", " ").to_upper(), move_data.vfx_color, Vector2(0, -16))
+	if move_data.toggles_trick_room:
+		var now_tr := GameState.toggle_trick_room(move_data.trick_room_duration)
+		_emit_callout("TRICK ROOM ACTIVE!" if now_tr else "DIMENSIONS RESTORED!", Color(0.86, 0.44, 1.0), Vector2(0, -16))
+	if move_data.wish_delay > 0.0:
+		var wish_pct: float = move_data.heal_percent if move_data.heal_percent > 0.0 else 0.5
+		var wish_amt: int = maxi(1, int(round(float(max_hp) * wish_pct)))
+		GameState.queue_side_wish(get_battle_side(), wish_amt, move_data.wish_delay)
+		_emit_callout("MADE A WISH!", Color(1.0, 0.94, 0.58), Vector2(0, -16))
+	if move_data.cures_party_status:
+		_execute_heal_bell()
+	if move_data.destiny_bond_duration > 0.0:
+		_destiny_bond_timer = move_data.destiny_bond_duration
+		_emit_callout("DESTINY BOND!", Color(0.68, 0.34, 0.96), Vector2(0, -16))
+
+	# 1. Pre-hit checks: No Guard & Protean -> Soundproof / Untargetable / Protect / Psychic Terrain / Accuracy
+	var target_valid := is_instance_valid(target) and target != self
+	var ignore_acc: bool = AbilityManager.should_ignore_accuracy(self, target if target_valid else null)
+	AbilityManager.try_apply_protean(self, move_data)
+
+	if target_valid and _move_targets_opponent(move_data):
+		if target.is_immune_to_move(move_data):
+			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+			return { "ok": true, "damage": 0, "immune": true }
+		if target.is_untargetable() and not ignore_acc:
+			target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
+			return { "ok": true, "damage": 0, "evaded_untargetable": true }
+		if target.try_block_with_protect(move_data):
+			return { "ok": true, "damage": 0, "blocked_by_protect": true }
+		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and move_data.priority > 0:
+			target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
+			return { "ok": true, "damage": 0, "blocked": true }
+
+	if not _roll_move_accuracy(move_data, ignore_acc):
+		_emit_callout("MISSED!", Color(0.75, 0.78, 0.86), Vector2(0, -14))
+		return { "ok": true, "damage": 0, "missed": true }
+
+	# AbilityManager on_before_hit hook (Magic Bounce, Type Absorption, Disguise, Multipliers)
+	# Runs AFTER Protect / Untargetable / Accuracy so missed or blocked attacks never break Disguise or trigger Absorbs.
+	var ab_before: Dictionary = AbilityManager.on_before_hit(
+		self,
+		target if target_valid else null,
+		move_data,
+		{ "is_reflected": is_reflected, "apply_visuals": true }
+	)
+	if bool(ab_before.get("reflected", false)) and is_instance_valid(target):
+		target.use_move(move_data, self, true)
+		return { "ok": true, "damage": 0, "reflected_by_magic_bounce": true }
+	if bool(ab_before.get("cancelled", false)):
+		return { "ok": true, "damage": 0, "immune": true, "cancelled_reason": str(ab_before.get("reason", "")) }
+
+	# Status moves
+	if move_data.category == MoveVFXData.Category.STATUS:
+		var healed: int = _apply_self_heal(move_data)
+		_apply_move_hazard_effects(move_data)
+		if move_data.grants_focus_energy:
+			apply_focus_energy()
+		if move_data.applies_perish_song:
+			execute_perish_song()
+		if move_data.resets_all_stat_stages:
+			execute_haze()
+
+		var blocked_by_sub := (
+			is_instance_valid(target)
+			and target != self
+			and _move_targets_opponent(move_data)
+			and move_data.sets_hazard.is_empty()
+			and not move_data.forces_target_switch
+			and target.has_substitute()
+			and not target.does_move_bypass_substitute(move_data, self)
+		)
+		if blocked_by_sub:
+			_apply_move_stat_changes(move_data, null)
+			target._emit_callout("BLOCKED BY SUBSTITUTE!", Color(0.55, 0.94, 0.68), Vector2(0, -14))
+		else:
+			_apply_move_stat_changes(move_data, target)
+			if is_instance_valid(target) and target != self:
+				_apply_move_secondary_status(move_data, target)
+				if move_data.traps_target:
+					target.apply_move_trap(self, move_data.display_name)
+				if move_data.applies_taunt:
+					target.apply_taunt(move_data.taunt_duration)
+				if move_data.applies_encore_duration > 0.0:
+					target.apply_encore(move_data.applies_encore_duration)
+				if move_data.forces_target_switch:
+					target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
+					forced_switch_requested.emit(target, move_data.move_id)
+
+		if move_data.triggers_baton_pass:
+			execute_baton_pass()
+		elif move_data.triggers_pivot_switch and state != State.FAINT and hp > 0:
+			execute_pivot_switch(move_data)
+		return {
+			"ok": true,
+			"damage": 0,
+			"healed": healed,
+			"status": move_data.status_effect,
+			"baton_pass": move_data.triggers_baton_pass,
+			"pivot_switch": move_data.triggers_pivot_switch and state != State.FAINT and hp > 0,
+			"forced_switch": move_data.forces_target_switch,
+		}
+
+	if target == null:
+		_apply_self_heal(move_data)
+		_apply_move_hazard_effects(move_data)
+		if move_data.grants_focus_energy:
+			apply_focus_energy()
+		_apply_move_stat_changes(move_data, null)
+		if move_data.triggers_baton_pass:
+			execute_baton_pass()
+		elif move_data.triggers_pivot_switch and state != State.FAINT and hp > 0:
+			execute_pivot_switch(move_data)
+		return { "ok": true, "damage": 0 }
+
+	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(move_data.element_type, target.types)
+	if eff <= 0.0:
+		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
+		return { "ok": true, "damage": 0, "effectiveness": 0.0 }
+
+	# Screen-shattering damaging attacks (e.g. Brick Break) destroy Reflect / Light Screen / Aurora Veil BEFORE damage calculation
+	if move_data.clears_screens and is_instance_valid(target):
+		if GameState.clear_side_screens(target.get_battle_side()):
+			target._emit_callout("BARRIERS SHATTERED!", Color(0.98, 0.74, 0.34), Vector2(0, -20))
+
+	# 2. Damage & Hit Resolution (supports 2-5 multi-hit + SubstituteDecoy absorption & bleed-through)
+	var hits: int = _roll_multi_hit_count(move_data)
+	var total_dealt: int = 0
+	var total_sub_dealt: int = 0
+	var hits_landed: int = 0
+	var any_crit: bool = false
+	for hit_idx in range(hits):
+		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
+			break
+		var hit_ab_ctx: Dictionary = ab_before if hit_idx == 0 else AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true })
+		var is_crit := roll_critical_hit(move_data, target)
+		var raw: int = _calculate_move_damage(move_data, target, is_crit, eff, hit_ab_ctx)
+		var combat_target := get_effective_attack_target(target, move_data)
+		if combat_target is SubstituteDecoy:
+			var sub_decoy := combat_target as SubstituteDecoy
+			var sub_hp_before := sub_decoy.hp
+			sub_decoy.take_damage(raw, move_data, self)
+			total_sub_dealt += mini(sub_hp_before, raw)
+			hits_landed += 1
+		else:
+			var dealt: int = target.take_damage(raw, move_data.category, eff, self, move_data)
+			total_dealt += dealt
+			if dealt > 0:
+				# Consume Amber Carapace immediately after Hit #1 connects so hits #2-#5 deal full damage
+				if target._amber_carapace_ready:
+					target._amber_carapace_ready = false
+				hits_landed += 1
+				if is_crit and is_instance_valid(target):
+					any_crit = true
+					target._emit_callout("CRITICAL HIT!", Color(1.0, 0.35, 0.25), Vector2(0, -18))
+					if is_inside_tree():
+						var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
+						if sfx:
+							sfx.play(BattleSFX.Cue.PARRY, 0.04, 1.35)
+					target.try_trigger_anger_point(true)
+
+	if hits_landed > 1:
+		_emit_callout("HIT %d TIMES!" % hits_landed, Color(0.96, 0.88, 0.42), Vector2(0, -18))
+
+	# 3. Post-hit Effects (AbilityManager & RelicManager on_after_hit, Drain, Recoil, Flinch, Secondary Status, Hazards, Pivot)
+	var total_hit_dmg: int = total_dealt + total_sub_dealt
+	var strip_secondaries: bool = bool(ab_before.get("strip_secondaries", false))
+	if total_dealt > 0:
+		AbilityManager.on_after_hit(self, target, move_data, total_dealt)
+	if total_hit_dmg > 0:
+		RelicManager.on_after_hit(self, target, move_data, total_hit_dmg, { "strip_secondaries": strip_secondaries, "direct_damage": total_dealt })
+
+	if total_hit_dmg > 0 and state != State.FAINT and hp > 0:
+		add_primal_charge(14.0 + (12.0 if any_crit else 0.0))
+	var drained: int = 0
+	var recoil_taken: int = 0
+	if total_hit_dmg > 0:
+		if move_data.drain_percent > 0.0 and state != State.FAINT and hp > 0 and hp < max_hp:
+			var drain_amt: int = maxi(1, int(round(float(total_hit_dmg) * move_data.drain_percent)))
+			var old_hp: int = hp
+			hp = mini(max_hp, hp + drain_amt)
+			drained = hp - old_hp
+			if drained > 0:
+				_sync_hp_to_party()
+				hp_changed.emit(hp, max_hp)
+				_emit_callout("+%d DRAIN!" % drained, Color(0.45, 0.96, 0.58), Vector2(0, -14))
+
+		if move_data.recoil_percent > 0.0 and state != State.FAINT and hp > 0:
+			if not has_ability("rock_head") and not has_ability("magic_guard"):
+				recoil_taken = maxi(1, int(round(float(total_hit_dmg) * move_data.recoil_percent)))
+				hp = maxi(0, hp - recoil_taken)
+				_sync_hp_to_party()
+				hp_changed.emit(hp, max_hp)
+				_emit_callout("RECOIL -%d!" % recoil_taken, Color(0.98, 0.48, 0.35), Vector2(0, -14))
+				if hp <= 0:
+					_handle_faint(null)
+
+		if total_dealt > 0 and not strip_secondaries:
+			_apply_move_secondary_status(move_data, target)
+			_apply_move_stat_changes(move_data, target)
+			if move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
+				target.apply_flinch(move_data.flinch_duration)
+		elif not strip_secondaries:
+			_apply_move_stat_changes(move_data, null)
+
+		_apply_move_hazard_effects(move_data)
+		if move_data.grants_focus_energy and hp > 0:
+			apply_focus_energy()
+		if state != State.FAINT and hp > 0:
+			if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
+				target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
+				forced_switch_requested.emit(target, move_data.move_id)
+			if move_data.triggers_baton_pass:
+				execute_baton_pass()
+			elif move_data.triggers_pivot_switch:
+				execute_pivot_switch(move_data)
+
+	return {
+		"ok": true,
+		"damage": total_dealt,
+		"sub_damage": total_sub_dealt,
+		"hits": hits_landed,
+		"effectiveness": eff,
+		"crit": any_crit,
+		"drained": drained,
+		"recoil": recoil_taken,
+		"pivot_switch": move_data.triggers_pivot_switch and total_hit_dmg > 0 and state != State.FAINT and hp > 0,
+	}
+
+
+func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = null) -> void:
+	if move_data == null:
+		return
+	if move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty():
+		return
+
+	var chance := clampf(move_data.stat_change_chance, 0.0, 1.0)
+	if chance < 1.0 and randf() > chance:
+		return
+
+	# 1. Self stat changes (e.g., Swords Dance, Dragon Dance, Close Combat)
+	if state != State.FAINT and hp > 0:
+		for raw_key in move_data.self_stat_changes.keys():
+			var key := str(raw_key).strip_edges().to_lower()
+			var delta := int(move_data.self_stat_changes[raw_key])
+			if delta != 0:
+				modify_stat_stage(key, delta, true)
+
+	# 2. Target stat changes (e.g., Growl, Screech, Crunch secondary drop)
+	if is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
+		var opponent_dropped_stat := false
+		for raw_key in move_data.target_stat_changes.keys():
+			var key := str(raw_key).strip_edges().to_lower()
+			var delta := int(move_data.target_stat_changes[raw_key])
+			if delta == 0:
+				continue
+
+			if delta < 0 and target.is_immune_to_stat_drop(key):
+				target._emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+				continue
+
+			var applied := target.modify_stat_stage(key, delta, true)
+			if applied < 0 and target != self:
+				opponent_dropped_stat = true
+
+		if opponent_dropped_stat:
+			if target.has_ability("defiant"):
+				target.modify_stat_stage("atk", 2, true)
+			elif target.has_ability("competitive"):
+				target.modify_stat_stage("sp_atk", 2, true)
+
+
+func take_damage(
+	raw_damage: int,
+	category: int = MoveVFXData.Category.PHYSICAL,
+	type_effectiveness: float = 1.0,
+	attacker: ArenaBattler = null,
+	move_data: MoveVFXData = null
+) -> int:
+	if hp <= 0 or raw_damage <= 0:
+		return 0
+
+	if is_swap_invulnerable():
+		_emit_callout("PHASE GUARD!", Color(0.32, 0.96, 1.0), Vector2(0, -14))
+		return 0
+
+	# Psychic Terrain blocks priority moves against grounded targets
+	if GameState.active_terrain == GameState.Terrain.PSYCHIC and is_grounded():
+		if move_data and move_data.priority > 0:
+			_emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
+			return 0
+
+	var was_full_hp: bool = (hp >= max_hp)
+	var ignore_ability: bool = (attacker != null and attacker.has_ability("mold_breaker"))
+	var dmg_f: float = float(raw_damage)
+
+	# Eviolite: 2/3 incoming Physical and Special damage (ignores Mold Breaker)
+	if is_eviolite_active() and (category == MoveVFXData.Category.PHYSICAL or category == MoveVFXData.Category.SPECIAL):
+		dmg_f *= (2.0 / 3.0)
+
+	# Expedition Boss Shield (55% damage reduction until shattered by Super-Effective / Primal Awakening)
+	var shield_break_bars: int = 0
+	if boss_shield_active and boss_shield_bars > 0:
+		dmg_f *= BOSS_SHIELD_DR_MULT
+		if type_effectiveness > 1.0:
+			shield_break_bars += 1
+		if attacker != null and attacker.is_primal_awakened:
+			shield_break_bars += 1
+
+	# Assault Vest (Basalt Plate): 1.45x Sp.Def (only apply directly here if move_data == null; otherwise applied in _calculate_move_damage via RelicManager)
+	if move_data == null and has_assault_vest() and category == MoveVFXData.Category.SPECIAL:
+		dmg_f /= RelicManager.ASSAULT_VEST_SPDEF_MULT
+
+	var damage: int = maxi(1, int(round(dmg_f)))
+
+	# Sturdy: blocked by Mold Breaker
+	if not ignore_ability and ability.to_lower() == "sturdy" and was_full_hp and damage >= hp and hp > 1:
+		damage = hp - 1
+		_spawn_callout("STURDY!", Color(0.84, 0.88, 0.96))
+
+	# Focus Sash (via RelicManager): after Sturdy, ignores Mold Breaker
+	var sash_res := RelicManager.on_lethal_check(self, damage, was_full_hp)
+	if bool(sash_res.get("triggered", false)):
+		damage = int(sash_res["damage"])
+
+	hp = maxi(0, hp - damage)
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+	if hp > 0 and shield_break_bars > 0:
+		break_boss_shield_bars(shield_break_bars)
+	if is_instance_valid(attacker) and attacker != self:
+		_last_attacker = attacker
+	if hp > 0 and damage > 0:
+		var pct_taken: float = float(damage) / float(maxi(1, max_hp))
+		add_primal_charge(10.0 + clampf(pct_taken * 24.0, 0.0, 18.0))
+		# Heavy hit (>= 25% max HP) wakes a sleeping battler early
+		if status == StatusCondition.SLEEP and pct_taken >= 0.25:
+			clear_status()
+			_emit_callout("JOLTED AWAKE!", Color(0.65, 0.94, 1.0), Vector2(0, -16))
+
+	# Weakness Policy: triggers after subtracting damage if hp > 0 and super-effective, BEFORE Knock Off
+	if hp > 0 and type_effectiveness > 1.0:
+		try_trigger_weakness_policy(type_effectiveness)
+
+	# Knock Off / removes_held_item (after Weakness Policy)
+	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty():
+		var knocked: String = consume_held_item()
+		_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
+
+	if hp <= 0:
+		_handle_faint(attacker)
+
+	return damage
+
+
+func _calculate_move_damage(
+	move_data: MoveVFXData,
+	target: ArenaBattler,
+	is_crit_or_eff: Variant = false,
+	type_effectiveness: float = -1.0,
+	ab_before: Dictionary = {}
+) -> int:
+	if move_data == null or move_data.category == MoveVFXData.Category.STATUS or move_data.power <= 0:
+		return 0
+
+	var is_crit: bool = false
+	var eff: float = type_effectiveness
+	if is_crit_or_eff is bool:
+		is_crit = bool(is_crit_or_eff)
+	else:
+		eff = float(is_crit_or_eff)
+
+	if move_data.move_id == "struggle":
+		eff = 1.0
+	elif eff < 0.0:
+		eff = get_type_effectiveness(move_data.element_type, target.types) if target != null else 1.0
+	if eff <= 0.0:
+		return 0
+
+	var ab_ctx: Dictionary = ab_before
+	if ab_ctx.is_empty():
+		ab_ctx = AbilityManager.on_before_hit(self, target, move_data, { "preview_only": true })
+		if bool(ab_ctx.get("cancelled", false)):
+			return 0
+
+	var is_phys := move_data.category == MoveVFXData.Category.PHYSICAL
+	var atk_stat_key := "atk" if is_phys else "sp_atk"
+	var def_stat_key := "def" if (is_phys or move_data.move_id == "psyshock") else "sp_def"
+
+	var atk_stage := 0 if bool(ab_ctx.get("ignore_attacker_stages", false)) else int(stat_stages.get(atk_stat_key, 0))
+	var def_stage := 0 if (target == null or bool(ab_ctx.get("ignore_defender_stages", false))) else int(target.stat_stages.get(def_stat_key, 0))
+
+	if is_crit:
+		atk_stage = maxi(0, atk_stage) # Ignore attacker's negative offensive stages
+		def_stage = mini(0, def_stage) # Ignore defender's positive defensive stages
+
+	var relic_ctx: Dictionary = RelicManager.on_before_hit(self, target, move_data)
+
+	var effective_atk: float = float(get(atk_stat_key)) * get_stage_multiplier_from_value(atk_stage)
+	effective_atk *= float(ab_ctx.get("atk_mult", 1.0)) * float(relic_ctx.get("atk_mult", 1.0))
+	if is_primal_awakened:
+		effective_atk *= PRIMAL_STAT_MULT
+	var effective_def: float = 50.0
+	if target != null:
+		effective_def = maxf(1.0, float(target.get(def_stat_key)) * target.get_stage_multiplier_from_value(def_stage))
+		if def_stat_key == "sp_def":
+			effective_def *= float(relic_ctx.get("sp_def_mult", 1.0))
+		# Weather defensive boosts: Sandstorm (+50% Rock Sp.Def) & Snowscape (+50% Ice Def)
+		if GameState.active_weather == GameState.Weather.SANDSTORM and def_stat_key == "sp_def" and target.has_type("rock"):
+			effective_def *= 1.5
+		if GameState.active_weather == GameState.Weather.SNOW and def_stat_key == "def" and target.has_type("ice"):
+			effective_def *= 1.5
+		if target.is_primal_awakened:
+			effective_def *= PRIMAL_STAT_MULT
+
+	var move_power: float = float(move_data.power) * float(ab_ctx.get("power_mult", 1.0))
+	if move_data.move_id == "venoshock" and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
+		move_power *= 2.0
+
+	var base_dmg: float = (((2.0 * float(maxi(1, level)) / 5.0 + 2.0) * move_power * (effective_atk / effective_def)) / 50.0) + 2.0
+
+	var stab: float = 1.0
+	var elem_lower: String = move_data.element_type.to_lower()
+	for t in types:
+		if t.to_lower() == elem_lower:
+			var stab_ov: float = float(ab_ctx.get("stab_override", -1.0))
+			stab = stab_ov if stab_ov > 0.0 else 1.5
+			break
+
+	var dmg: float = base_dmg * stab * eff * float(ab_ctx.get("damage_mult", 1.0)) * float(relic_ctx.get("damage_mult", 1.0))
+
+	# Burn reduces outgoing Physical attack damage by 35%
+	if is_phys and status == StatusCondition.BURN:
+		dmg *= 0.65
+
+	# Knock Off / removes_held_item: 1.5x damage if target holds an item
+	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty():
+		dmg *= 1.5
+
+	# Weakness Policy: 2.0x outgoing Physical / Special damage
+	if _weakness_policy_active and (move_data.category == MoveVFXData.Category.PHYSICAL or move_data.category == MoveVFXData.Category.SPECIAL):
+		dmg *= 2.0
+
+	# Team Screens (-33% damage; bypassed by Critical Hits and Infiltrator)
+	if target != null and not is_crit and not bool(ab_ctx.get("bypass_screens", false)):
+		var def_side: String = target.get_battle_side()
+		var has_veil: bool = GameState.has_side_screen(def_side, "aurora_veil")
+		if is_phys and (has_veil or GameState.has_side_screen(def_side, "reflect")):
+			dmg *= (2.0 / 3.0)
+		elif not is_phys and (has_veil or GameState.has_side_screen(def_side, "light_screen")):
+			dmg *= (2.0 / 3.0)
+
+	# Weather modifiers
+	match GameState.active_weather:
+		GameState.Weather.SUN:
+			if elem_lower == "fire":
+				dmg *= 1.5
+			elif elem_lower == "water":
+				dmg *= 0.5
+		GameState.Weather.RAIN:
+			if elem_lower == "water":
+				dmg *= 1.5
+			elif elem_lower == "fire":
+				dmg *= 0.5
+
+	var damage: int = maxi(1, int(round(dmg)))
+
+	# Terrain damage modifiers (grounded battlers only)
+	if move_data.power > 0 and GameState.active_terrain != GameState.Terrain.NONE:
+		var attacker_grounded := is_grounded()
+		var target_grounded := is_instance_valid(target) and target.is_grounded()
+		var elem := str(move_data.element_type).strip_edges().to_lower()
+
+		match GameState.active_terrain:
+			GameState.Terrain.ELECTRIC:
+				if attacker_grounded and elem == "electric":
+					damage = maxi(1, int(round(float(damage) * 1.3)))
+			GameState.Terrain.GRASSY:
+				if attacker_grounded and elem == "grass":
+					damage = maxi(1, int(round(float(damage) * 1.3)))
+			GameState.Terrain.PSYCHIC:
+				if attacker_grounded and elem == "psychic":
+					damage = maxi(1, int(round(float(damage) * 1.3)))
+			GameState.Terrain.MISTY:
+				if target_grounded and elem == "dragon":
+					damage = maxi(1, int(round(float(damage) * 0.5)))
+
+	if is_crit:
+		var mult := SNIPER_CRIT_MULTIPLIER if has_ability("sniper") else CRIT_MULTIPLIER
+		damage = maxi(1, int(round(float(damage) * mult)))
+
+	return damage
+
+
+# ==============================================================================
+# Weather Sandstorm Chip
+# ==============================================================================
+
+func is_immune_to_sandstorm() -> bool:
+	var immune_to_sand := (
+		has_type("rock")
+		or has_type("ground")
+		or has_type("steel")
+		or has_ability("magic_guard")
+		or has_ability("sand_rush")
+	)
+	return immune_to_sand
+
+
+func _apply_sandstorm_tick() -> void:
+	if hp <= 0 or is_immune_to_sandstorm():
+		return
+	var chip: int = maxi(1, int(max_hp / 16))
+	hp = maxi(0, hp - chip)
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+	_spawn_callout("SANDSTORM!", Color(0.88, 0.74, 0.44))
+	if hp <= 0:
+		_handle_faint(null)
+
+
+# ==============================================================================
+# AI Move Scoring
+# ==============================================================================
+
+func _score_move(move_data: MoveVFXData, target: ArenaBattler) -> float:
+	if move_data == null:
+		return -999.0
+	if is_move_blocked_by_assault_vest(move_data):
+		return -999.0
+	if is_taunted() and move_data.category == MoveVFXData.Category.STATUS:
+		return -999.0
+	if not can_use_move(move_data):
+		return -999.0
+
+	if is_instance_valid(target):
+		if target.is_immune_to_move(move_data):
+			return -999.0
+
+	var type_eff: float = get_type_effectiveness(move_data.element_type, target.types) if target != null else 1.0
+	var est_raw_dmg: int = _calculate_move_damage(move_data, target, false, type_eff) if target != null else 0
+	var score: float = float(est_raw_dmg) if move_data.category != MoveVFXData.Category.STATUS else 22.0
+
+	if target != null:
+		if target.has_substitute() and target.does_move_bypass_substitute(move_data, self):
+			score += 22.0 # Bypass the decoy and hit the real battler directly
+
+		if move_data.max_hits > 1 and target.has_substitute():
+			score += 20.0 # Break SubstituteDecoy and bleed remaining hits onto the real battler
+
+		# Knock Off / removes_held_item: value higher against item holders (especially Eviolite / Assault Vest)
+		if move_data.removes_held_item and not target.get_held_item_id().is_empty():
+			if target.is_eviolite_active():
+				score += 32.0
+			elif target.has_assault_vest():
+				score += 28.0
+			else:
+				score += 18.0
+
+		# Focus Sash at full HP: boost multi-hit and status chip
+		if target.has_focus_sash() and target.hp >= target.max_hp:
+			if move_data.is_multi_hit or move_data.hit_count > 1 or move_data.max_hits > 1:
+				score += 28.0
+			if move_data.inflicts_status != StatusCondition.NONE or not move_data.status_effect.is_empty():
+				score += 18.0
+
+		# Weakness Policy target: penalize non-lethal super-effective hits
+		if target.has_weakness_policy() and type_eff > 1.0 and move_data.category != MoveVFXData.Category.STATUS:
+			var est_after_def: int = _estimate_target_damage(est_raw_dmg, move_data.category, target)
+			if est_after_def < target.hp:
+				score -= 42.0
+
+		# Assault Vest target: boost Physical, penalize Special
+		if target.has_assault_vest():
+			if move_data.category == MoveVFXData.Category.PHYSICAL:
+				score += 18.0
+			elif move_data.category == MoveVFXData.Category.SPECIAL:
+				score -= 16.0
+
+	# Weather & Terrain setter anti-spam checks
+	if move_data.sets_weather != GameState.Weather.NONE:
+		if GameState.active_weather == move_data.sets_weather:
+			return -999.0
+		score += 24.0
+
+	if move_data.sets_terrain != GameState.Terrain.NONE:
+		if GameState.active_terrain == move_data.sets_terrain:
+			return -999.0
+		score += 24.0
+
+	# Weather scoring adjustments
+	if move_data.category != MoveVFXData.Category.STATUS:
+		var elem_lower: String = move_data.element_type.to_lower()
+		match GameState.active_weather:
+			GameState.Weather.SUN:
+				if elem_lower == "fire":
+					score += 18.0
+				elif elem_lower == "water":
+					score -= 15.0
+			GameState.Weather.RAIN:
+				if elem_lower == "water":
+					score += 18.0
+				elif elem_lower == "fire":
+					score -= 15.0
+
+	# Terrain scoring adjustments
+	var move_status: int = _resolve_move_status_code(move_data)
+	if GameState.active_terrain != GameState.Terrain.NONE:
+		var elem := str(move_data.element_type).strip_edges().to_lower()
+		var target_grounded := is_instance_valid(target) and target.is_grounded()
+
+		if is_grounded() and move_data.power > 0:
+			if (
+				(GameState.active_terrain == GameState.Terrain.ELECTRIC and elem == "electric")
+				or (GameState.active_terrain == GameState.Terrain.GRASSY and elem == "grass")
+				or (GameState.active_terrain == GameState.Terrain.PSYCHIC and elem == "psychic")
+			):
+				score += 18.0
+
+		if target_grounded:
+			if GameState.active_terrain == GameState.Terrain.PSYCHIC and move_data.priority > 0:
+				return -999.0
+			if GameState.active_terrain == GameState.Terrain.MISTY:
+				if move_data.power <= 0 and move_status != StatusCondition.NONE:
+					return -999.0
+				elif elem == "dragon" and move_data.power > 0:
+					score -= 18.0
+			if GameState.active_terrain == GameState.Terrain.ELECTRIC and move_status == StatusCondition.SLEEP:
+				return -999.0
+
+	# Pure status-infliction move checks (don't spam on already-statused or immune targets)
+	if move_data.category == MoveVFXData.Category.STATUS and move_status != StatusCondition.NONE and is_instance_valid(target):
+		if target.status != StatusCondition.NONE:
+			return -999.0
+		if move_data.move_id == "thunder_wave" and target.has_type("ground"):
+			return -999.0
+		if (move_status == StatusCondition.POISON or move_status == StatusCondition.BADLY_POISONED) and (target.has_type("poison") or target.has_type("steel")):
+			return -999.0
+		if move_status == StatusCondition.BURN and target.has_type("fire"):
+			return -999.0
+		if move_status == StatusCondition.PARALYSIS and target.has_type("electric"):
+			return -999.0
+		if move_status == StatusCondition.FREEZE and target.has_type("ice"):
+			return -999.0
+		score += 22.0
+
+	# Entry Hazard scoring adjustments
+	var own_side := get_battle_side()
+	var opp_side := get_opposing_side()
+	var opp_h := GameState.get_side_hazards(opp_side)
+
+	if move_data.sets_hazard == "stealth_rock":
+		score += 34.0 if not bool(opp_h["stealth_rock"]) else -999.0
+	elif move_data.sets_hazard == "spikes":
+		score += 24.0 if int(opp_h["spikes"]) < GameState.MAX_SPIKES_LAYERS else -999.0
+	elif move_data.sets_hazard == "toxic_spikes":
+		score += 22.0 if int(opp_h["toxic_spikes"]) < GameState.MAX_TOXIC_SPIKES_LAYERS else -999.0
+	elif move_data.sets_hazard == "sticky_web":
+		score += 28.0 if not bool(opp_h.get("sticky_web", false)) else -999.0
+
+	# Conditional Priority (Fake Out / Sucker Punch) & Screens / Field Control AI scoring
+	if move_data.requires_fresh_switch_in_sec > 0.0:
+		if _time_since_switch_in > move_data.requires_fresh_switch_in_sec:
+			return -999.0
+		score += 26.0
+	if move_data.requires_target_winding_up:
+		if not is_instance_valid(target) or not target.is_winding_up_attack():
+			return -999.0
+		score += 32.0
+	if not move_data.sets_screen.is_empty():
+		if move_data.sets_screen == "aurora_veil" and GameState.active_weather != GameState.Weather.SNOW:
+			return -999.0
+		if GameState.has_side_screen(own_side, move_data.sets_screen):
+			return -999.0
+		score += 26.0
+	if move_data.toggles_trick_room:
+		var wants_tr := is_instance_valid(target) and spd < target.spd
+		if wants_tr == GameState.is_trick_room_active():
+			return -999.0
+		score += 24.0
+	if move_data.applies_encore_duration > 0.0:
+		if not is_instance_valid(target) or target._last_used_move_id.is_empty() or target.is_encored():
+			return -999.0
+		score += 18.0
+	if move_data.destiny_bond_duration > 0.0:
+		if float(hp) / float(maxi(1, max_hp)) > 0.35 or is_destiny_bond_active():
+			return -999.0
+		score += 34.0
+	if move_data.cures_party_status:
+		if status == StatusCondition.NONE:
+			return -999.0
+		score += 28.0
+
+	var clears_all: bool = move_data.clears_all_hazards or (move_data.clears_hazards and not move_data.clears_own_hazards and move_data.category == MoveVFXData.Category.STATUS)
+	var clears_own: bool = move_data.clears_own_hazards or (move_data.clears_hazards and not clears_all)
+
+	if clears_own and GameState.has_any_hazards(own_side):
+		score += 30.0
+	elif clears_all:
+		if GameState.has_any_hazards(own_side):
+			score += 26.0
+		elif GameState.has_any_hazards(opp_side):
+			score -= 25.0 # Don't Defog away your own hazards on the opponent's side
+		elif move_data.category == MoveVFXData.Category.STATUS:
+			return -999.0 # Don't waste Defog on a clean field
+
+	# Recovery (Recover, Roost, Synthesis) & Drain scoring
+	var hp_ratio: float = float(hp) / float(maxi(1, max_hp))
+	if move_data.heal_percent > 0.0:
+		if hp_ratio >= 0.90:
+			return -999.0
+		elif hp_ratio < 0.50:
+			score += 60.0 * (get_effective_heal_percent(move_data) / 0.50)
+		else:
+			score += 8.0
+	if move_data.drain_percent > 0.0 and hp_ratio < 0.70:
+		score += 12.0
+
+	# Setup / Stat Stage & Focus Energy & Baton Pass / Pivot AI scoring
+	if move_data.category == MoveVFXData.Category.STATUS:
+		# Self-boosting setup moves (Swords Dance, Dragon Dance, Shell Smash, etc.)
+		if not move_data.self_stat_changes.is_empty():
+			var useful_boosts := 0
+			for raw_key in move_data.self_stat_changes.keys():
+				var key := str(raw_key).strip_edges().to_lower()
+				var delta := int(move_data.self_stat_changes[raw_key])
+				if delta > 0 and int(stat_stages.get(key, 0)) < MAX_STAT_STAGE:
+					useful_boosts += delta
+
+			if useful_boosts <= 0:
+				return -999.0 # Already maxed out
+
+			score += (14.0 * float(useful_boosts)) if hp_ratio >= 0.55 else 4.0
+
+		# Target-debuffing moves (Growl, Screech, Fake Tears, Parting Shot, etc.)
+		if not move_data.target_stat_changes.is_empty() and is_instance_valid(target):
+			var useful_drops := 0
+			for raw_key in move_data.target_stat_changes.keys():
+				var key := str(raw_key).strip_edges().to_lower()
+				var delta := int(move_data.target_stat_changes[raw_key])
+				if delta < 0 and not target.is_immune_to_stat_drop(key) and int(target.stat_stages.get(key, 0)) > MIN_STAT_STAGE:
+					useful_drops += absi(delta)
+
+			if useful_drops <= 0:
+				return -999.0
+
+			if target.has_ability("defiant") or target.has_ability("competitive"):
+				return -999.0 # Never hand out free +2 boosts
+
+			score += 10.0 * float(useful_drops)
+
+	if move_data.grants_focus_energy:
+		if _focus_energy_active:
+			return -999.0
+		var base_bonus := 24.0 if has_ability("sniper") else 16.0
+		score += base_bonus if hp_ratio >= 0.55 else 4.0
+
+	if move_data.grants_protect:
+		if is_protected():
+			return -999.0
+
+		var chance := get_protect_success_chance()
+		if chance < 0.5:
+			return -999.0 # Avoid low-odds consecutive Protect spam
+
+		var stall_value := 6.0
+		if get_held_item_id() == "leftovers" or (GameState.active_terrain == GameState.Terrain.GRASSY and is_grounded()):
+			stall_value += 10.0
+		if is_instance_valid(target):
+			if target.status in [StatusCondition.BURN, StatusCondition.POISON, StatusCondition.BADLY_POISONED]:
+				stall_value += 12.0
+			if target.get_perish_count() > 0:
+				stall_value += 16.0
+
+		score += stall_value * chance
+
+	if move_data.creates_substitute:
+		if not can_create_substitute():
+			return -999.0
+		score += 24.0 if hp_ratio >= 0.65 else 12.0
+		if get_held_item_id() == "leftovers" or (GameState.active_terrain == GameState.Terrain.GRASSY and is_grounded()):
+			score += 8.0
+
+	if move_data.traps_target:
+		if not is_instance_valid(target) or not target.can_manually_switch() or target.is_immune_to_trapping():
+			return -999.0
+		score += 18.0
+
+	if move_data.applies_perish_song:
+		if not is_instance_valid(target) or target.get_perish_count() > 0 or target.is_immune_to_perish_song():
+			return -999.0
+		if not can_manually_switch():
+			return -999.0 # Don't trap yourself into fainting
+		score += 34.0 if not target.can_manually_switch() else 12.0
+
+	if move_data.applies_taunt:
+		if not is_instance_valid(target) or target.is_taunted() or target.has_ability("oblivious"):
+			return -999.0
+		score += 18.0
+
+	if move_data.resets_all_stat_stages:
+		var opp_boosts := 0
+		var self_boosts := 0
+		for key in STAT_STAGE_KEYS:
+			opp_boosts += maxi(0, int(target.stat_stages.get(key, 0))) if is_instance_valid(target) else 0
+			self_boosts += maxi(0, int(stat_stages.get(key, 0)))
+		if opp_boosts < 2 or self_boosts >= opp_boosts:
+			return -999.0
+		score += 16.0 + float(opp_boosts) * 6.0
+
+	var is_trapped_now := not can_manually_switch()
+
+	if move_data.triggers_baton_pass:
+		var net_stages := 0
+		for key in STAT_STAGE_KEYS:
+			net_stages += int(stat_stages.get(key, 0))
+
+		var has_value := net_stages >= 2 or _focus_energy_active or has_substitute() or is_trapped_now
+		if not has_value:
+			return -999.0
+
+		if net_stages >= 2 or _focus_energy_active or has_substitute():
+			score += 18.0 + float(maxi(0, net_stages)) * 6.0
+			if _focus_energy_active:
+				score += 12.0
+			if has_substitute():
+				score += 10.0
+			if hp_ratio <= 0.45:
+				score += 20.0 # Pass boosts before fainting
+
+	if move_data.triggers_pivot_switch:
+		var net_stages := 0
+		for key in STAT_STAGE_KEYS:
+			net_stages += int(stat_stages.get(key, 0))
+
+		if net_stages >= 2 or _focus_energy_active:
+			score -= 18.0 # Don't throw away active setup boosts
+		else:
+			score += 14.0 if hp_ratio <= 0.45 else 6.0
+
+	if is_trapped_now:
+		if move_data.triggers_pivot_switch:
+			score += 18.0 # Escape Arena Trap / Shadow Tag while dealing damage or debuffing
+		elif move_data.triggers_baton_pass:
+			score += 14.0 # Escape trap even without large stat boosts
+
+	# Epoch Council / Boss AI Profile Specializations
+	match ai_profile.strip_edges().to_lower():
+		"kaelen_rush_multihit":
+			if move_data.max_hits > 1:
+				score += 18.0
+			if move_data.priority > 0:
+				score += 14.0
+			if move_data.crit_stage_bonus > 0 or move_data.grants_focus_energy:
+				score += 10.0
+		"lyra_decoy_perish":
+			if move_data.creates_substitute or move_data.applies_perish_song:
+				score += 22.0
+			if move_data.grants_protect or move_data.traps_target:
+				score += 16.0
+		"vance_pivot_sound":
+			if move_data.triggers_pivot_switch:
+				score += 20.0
+			if move_data.is_sound_based or move_data.bypasses_substitute:
+				score += 18.0
+		"petra_haze_baton":
+			if move_data.resets_all_stat_stages:
+				score += 22.0
+			if move_data.triggers_baton_pass:
+				score += 20.0
+			if not move_data.self_stat_changes.is_empty():
+				score += 12.0
+
+	return score
+
+
+func choose_best_move(target: ArenaBattler) -> MoveVFXData:
+	if should_use_struggle():
+		var strg := get_struggle_move()
+		if strg != null and can_use_move(strg):
+			return strg
+	var best_move: MoveVFXData = null
+	var best_score: float = -1e9
+	for mv in moves:
+		var s: float = _score_move(mv, target)
+		if s > best_score:
+			best_score = s
+			best_move = mv
+	if best_move == null or best_score <= -500.0:
+		var strg_fallback := get_struggle_move()
+		if strg_fallback != null and should_use_struggle() and can_use_move(strg_fallback):
+			return strg_fallback
+	return best_move
+
+
+func _estimate_target_damage(raw_damage: int, category: int, target: ArenaBattler) -> int:
+	if target == null or raw_damage <= 0:
+		return 0
+	var dmg_f: float = float(raw_damage)
+	if target.is_eviolite_active() and (category == MoveVFXData.Category.PHYSICAL or category == MoveVFXData.Category.SPECIAL):
+		dmg_f *= (2.0 / 3.0)
+	if target.has_assault_vest() and category == MoveVFXData.Category.SPECIAL:
+		dmg_f *= (2.0 / 3.0)
+	var dmg: int = maxi(1, int(round(dmg_f)))
+	var ignore_ability: bool = (ability.to_lower() == "mold breaker")
+	if not ignore_ability and target.ability.to_lower() == "sturdy" and target.hp >= target.max_hp and dmg >= target.hp and target.hp > 1:
+		dmg = target.hp - 1
+	return dmg
+
+
+# ==============================================================================
+# Type Effectiveness & Visual Feedback Helpers
+# ==============================================================================
+
+func _load_type_chart() -> void:
+	if not _type_chart.is_empty():
+		return
+	if FileAccess.file_exists("res://data/types.json"):
+		var parsed = JSON.parse_string(FileAccess.get_file_as_string("res://data/types.json"))
+		if parsed is Dictionary and parsed.get("chart") is Dictionary:
+			var raw_chart: Dictionary = parsed["chart"]
+			for atk_type in raw_chart.keys():
+				var row_raw = raw_chart[atk_type]
+				if row_raw is Dictionary:
+					var lower_row: Dictionary = {}
+					for def_type in row_raw.keys():
+						lower_row[str(def_type).to_lower()] = float(row_raw[def_type])
+					_type_chart[str(atk_type).to_lower()] = lower_row
+			return
+	_type_chart = DEFAULT_TYPE_CHART.duplicate(true)
+
+
+func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> float:
+	if _type_chart.is_empty():
+		_load_type_chart()
+	var defender_types: Array = []
+	if defender_or_types is ArenaBattler:
+		defender_types = (defender_or_types as ArenaBattler).types
+	elif defender_or_types is Array:
+		defender_types = defender_or_types
+	var row: Dictionary = _type_chart.get(move_type.to_lower(), {})
+	var mult: float = 1.0
+	for dt in defender_types:
+		mult *= float(row.get(str(dt).to_lower(), 1.0))
+	return mult
+
+
+func show_callout(text: String, color: Color = Color.WHITE) -> void:
+	_emit_callout(text, color)
+
+
+func _emit_callout(text: String, color: Color, offset: Vector2 = Vector2(0, -12)) -> void:
+	if text_fx != null and text_fx.has_method("spawn_callout"):
+		callout_triggered.emit(text, color)
+		text_fx.spawn_callout(global_position + offset, text, color)
+		return
+	_spawn_callout(text, color)
+
+
+func _spawn_callout(text: String, color: Color) -> void:
+	callout_triggered.emit(text, color)
+	if not is_inside_tree():
+		return
+	var lbl := Label.new()
+	lbl.text = text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.position = Vector2(-60, -34)
+	lbl.custom_minimum_size = Vector2(120, 0)
+	lbl.z_index = 40
+	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.04, 0.07))
+	lbl.add_theme_constant_override("outline_size", 2)
+	if callout_font != null:
+		lbl.add_theme_font_override("font", callout_font)
+	add_child(lbl)
+
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(lbl, "position:y", lbl.position.y - 22.0, 0.95)
+	tween.tween_property(lbl, "modulate:a", 0.0, 0.95)
+	tween.chain().tween_callback(lbl.queue_free)
+
+
+func _flash_tint(flash_col: Color) -> void:
+	if not is_inside_tree() or is_untargetable():
+		return
+	if _flash_tween != null and _flash_tween.is_running():
+		_flash_tween.kill()
+	modulate = flash_col
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(self, "modulate", Color(1.06, 1.02, 0.90, 1.0) if is_shiny else Color.WHITE, 0.28)
+
+
+func _play_modulate_pulse(flash_col: Color, peak_dur: float = 0.08, settle_dur: float = 0.18) -> void:
+	if not is_inside_tree() or is_untargetable():
+		return
+	if is_instance_valid(_flash_tween) and _flash_tween.is_running():
+		_flash_tween.kill()
+	_flash_tween = create_tween()
+	_flash_tween.tween_property(self, "modulate", flash_col, peak_dur)
+	_flash_tween.tween_property(self, "modulate", Color(1.06, 1.02, 0.90, 1.0) if is_shiny else Color.WHITE, settle_dur)
+
+
+# ==============================================================================
+# Inner VFX: ProtectShieldRing
+# ==============================================================================
+
+class ProtectShieldRing extends Node2D:
+	var radius: float = 26.0
+	var _active: bool = false
+	var _pulse_time: float = 0.0
+	var _flash_alpha: float = 0.0
+	var _fade_tween: Tween = null
+
+	func _ready() -> void:
+		visible = false
+		modulate.a = 0.0
+		scale = Vector2(0.75, 0.75)
+
+	func set_active(active: bool) -> void:
+		_active = active
+		if is_instance_valid(_fade_tween):
+			_fade_tween.kill()
+
+		if not is_inside_tree():
+			visible = active
+			modulate.a = 1.0 if active else 0.0
+			scale = Vector2.ONE if active else Vector2(0.75, 0.75)
+			return
+
+		if active:
+			visible = true
+			_pulse_time = 0.0
+			_fade_tween = create_tween().set_parallel(true)
+			_fade_tween.tween_property(self, "modulate:a", 1.0, 0.14).set_trans(Tween.TRANS_SINE)
+			_fade_tween.tween_property(self, "scale", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		else:
+			_fade_tween = create_tween().set_parallel(true)
+			_fade_tween.tween_property(self, "modulate:a", 0.0, 0.18).set_trans(Tween.TRANS_SINE)
+			_fade_tween.tween_property(self, "scale", Vector2(1.15, 1.15), 0.18).set_trans(Tween.TRANS_SINE)
+			_fade_tween.chain().tween_callback(func() -> void:
+				if not _active:
+					visible = false
+			)
+		queue_redraw()
+
+	func flash_block() -> void:
+		_flash_alpha = 0.65
+		scale = Vector2(1.14, 1.14)
+		if is_inside_tree():
+			var t := create_tween()
+			t.tween_property(self, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_SINE)
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		if not visible:
+			return
+		_pulse_time += delta * 6.0
+		if _flash_alpha > 0.0:
+			_flash_alpha = maxf(0.0, _flash_alpha - delta * 3.5)
+		queue_redraw()
+
+	func _draw() -> void:
+		var pulse := 1.0 + sin(_pulse_time) * 0.04
+		var r := radius * pulse
+
+		# Translucent cyan interior
+		var fill_color := Color(0.28, 0.90, 0.98, 0.18 + _flash_alpha * 0.45)
+		draw_circle(Vector2.ZERO, r, fill_color)
+
+		# Outer glowing cyan rim
+		var outer_rim := Color(0.45, 0.98, 1.0, 0.85)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, outer_rim, 2.0, false)
+
+		# Subtle inner highlight ring
+		var inner_rim := Color(0.82, 1.0, 1.0, 0.40 + _flash_alpha * 0.5)
+		draw_arc(Vector2.ZERO, r - 3.0, 0.0, TAU, 36, inner_rim, 1.0, false)
+
+
+# ==============================================================================
+# Inner VFX: SoundwaveRingVFX
+# ==============================================================================
+
+class SoundwaveRingVFX extends Node2D:
+	const RING_COUNT: int = 3
+	const RING_STAGGER: float = 0.08
+	const RING_DURATION: float = 0.42
+	const START_RADIUS: float = 12.0
+
+	var _color: Color = Color(0.55, 0.88, 1.0)
+	var _end_radius: float = 110.0
+	var _elapsed: float = 0.0
+	var _total_duration: float = 0.0
+
+	func start(base_color: Color, max_radius: float = 110.0) -> void:
+		_color = base_color
+		_end_radius = max_radius
+		_elapsed = 0.0
+		_total_duration = RING_DURATION + float(RING_COUNT - 1) * RING_STAGGER
+		queue_redraw()
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _total_duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		for i in range(RING_COUNT):
+			var local_t := (_elapsed - float(i) * RING_STAGGER) / RING_DURATION
+			if local_t < 0.0 or local_t > 1.0:
+				continue
+
+			# Ease-out expansion for a snappy sonic burst
+			var eased := 1.0 - pow(1.0 - local_t, 2.0)
+			var radius := lerpf(START_RADIUS, _end_radius, eased)
+			var alpha := (1.0 - local_t) * 0.85
+			var width := lerpf(3.5, 1.0, local_t)
+
+			# Faint translucent sonic wash on the leading ring
+			if i == 0:
+				var fill_col := Color(_color.r, _color.g, _color.b, alpha * 0.14)
+				draw_circle(Vector2.ZERO, radius, fill_col)
+
+			# Primary colored wave ring
+			var outer_col := Color(_color.r, _color.g, _color.b, alpha)
+			draw_arc(Vector2.ZERO, radius, 0.0, TAU, 40, outer_col, width, false)
+
+			# Crisp inner white-tinted highlight
+			var inner_col := Color(
+				minf(1.0, _color.r + 0.35),
+				minf(1.0, _color.g + 0.35),
+				minf(1.0, _color.b + 0.35),
+				alpha * 0.55
+			)
+			draw_arc(Vector2.ZERO, maxf(2.0, radius - 3.0), 0.0, TAU, 40, inner_col, 1.0, false)
