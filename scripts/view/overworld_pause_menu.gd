@@ -326,7 +326,10 @@ func _build_ui() -> void:
 
 	var summary_btn := _make_button("SUMMARY", Color(0.08, 0.22, 0.28), Color(0.24, 0.94, 1.0))
 	summary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summary_btn.pressed.connect(func() -> void: open_summary(0))
+	summary_btn.pressed.connect(func() -> void:
+		var first_idx := GameState.get_first_battle_ready_party_index()
+		open_summary(first_idx if first_idx >= 0 else 0)
+	)
 	quick_row.add_child(summary_btn)
 
 	var research_btn := _make_button("RESEARCH", Color(0.08, 0.24, 0.22), Color(0.26, 0.96, 0.80))

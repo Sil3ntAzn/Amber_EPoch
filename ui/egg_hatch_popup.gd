@@ -85,6 +85,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			complete_immediately()
 		elif _can_close:
 			close()
+	elif event is InputEventKey or event is InputEventJoypadButton:
+		# Block overworld hotkeys (e.g. M for World Map) from opening on top of hatching cutscene
+		get_viewport().set_input_as_handled()
 
 
 func complete_immediately() -> Dictionary:

@@ -158,7 +158,7 @@ func _rebuild_eligible_list() -> void:
 	_eligible_indices.clear()
 	for i in range(GameState.party.size()):
 		var m: Dictionary = GameState.party[i]
-		if not bool(m.get("is_fused", false)) and not bool(m.get("is_triple_fused", false)):
+		if not bool(m.get("is_egg", false)) and not bool(m.get("is_fused", false)) and not bool(m.get("is_triple_fused", false)):
 			_eligible_indices.append(i)
 	_slot_a_pos = 0
 	_slot_b_pos = mini(1, maxi(0, _eligible_indices.size() - 1))

@@ -638,7 +638,7 @@ func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, re
 	var atk_anim: BattleSpriteAnimator = player_animator if is_player_attacker else enemy_animator
 	var def_anim: BattleSpriteAnimator = enemy_animator if is_player_attacker else player_animator
 
-	if is_instance_valid(atk_anim):
+	if is_instance_valid(atk_anim) and not atk_anim.is_fainted:
 		if move_data.category == MoveVFXData.Category.PHYSICAL:
 			var dst_pos: Vector2 = def_anim.global_position if is_instance_valid(def_anim) else (atk_anim.global_position + Vector2(atk_anim.facing_sign * 48.0, 0.0))
 			atk_anim.play_physical_attack(dst_pos)

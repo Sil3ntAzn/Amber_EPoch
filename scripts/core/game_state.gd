@@ -3380,6 +3380,8 @@ func can_use_vitamin(party_index: int, item_id: String) -> bool:
 		return false
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return false
 	if get_total_evs(member) >= MAX_TOTAL_EV:
 		return false
 
@@ -3435,6 +3437,16 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 
 	var clean_base: int = maxi(0, base_exp)
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return {
+			"base": 0,
+			"total": 0,
+			"boosted": false,
+			"levels_gained": 0,
+			"new_level": 1,
+			"level_cap_reached": false,
+			"level_cap": get_current_level_cap(),
+		}
 	var cur_level: int = clampi(int(member.get("level", 1)), 1, MAX_LEVEL)
 	var boosted: bool = has_lucky_egg(party_index)
 	var total_exp: int = int(round(float(clean_base) * LUCKY_EGG_EXP_MULT)) if boosted else clean_base
@@ -3683,6 +3695,8 @@ func teach_tm_or_tutor_move(
 		return false
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return false
 	if not (member.get("moves") is Array):
 		member["moves"] = []
 	var moves: Array = member["moves"]
@@ -5049,6 +5063,8 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 		return false
 	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return false
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, int(member.get("level", 1)), req_sp)["can_evolve"])
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
@@ -5129,6 +5145,14 @@ func deposit_party_member(party_index: int, auto_save: bool = true) -> bool:
 		return false
 	if party_index < 0 or party_index >= party.size():
 		return false
+	# Prevent soft-locking the player with an Egg-only party
+	if not bool(party[party_index].get("is_egg", false)):
+		var other_non_eggs := 0
+		for i in range(party.size()):
+			if i != party_index and not bool(party[i].get("is_egg", false)):
+				other_non_eggs += 1
+		if other_non_eggs <= 0:
+			return false
 	var member: Dictionary = (party[party_index] as Dictionary).duplicate(true)
 	party.remove_at(party_index)
 	storage_box.append(member)
@@ -5169,6 +5193,13 @@ func swap_party_and_box(party_index: int, box_index: int, auto_save: bool = true
 		return false
 	var party_mon: Dictionary = (party[party_index] as Dictionary).duplicate(true)
 	var box_mon: Dictionary = (storage_box[box_index] as Dictionary).duplicate(true)
+	if not bool(party_mon.get("is_egg", false)) and bool(box_mon.get("is_egg", false)):
+		var other_non_eggs := 0
+		for i in range(party.size()):
+			if i != party_index and not bool(party[i].get("is_egg", false)):
+				other_non_eggs += 1
+		if other_non_eggs <= 0:
+			return false
 	party[party_index] = box_mon
 	storage_box[box_index] = party_mon
 	party_changed.emit()
@@ -5262,6 +5293,8 @@ func get_effective_nature(member: Dictionary) -> String:
 
 func can_use_nature_mint(party_index: int, item_id: String) -> bool:
 	if party_index < 0 or party_index >= party.size():
+		return false
+	if bool(party[party_index].get("is_egg", false)):
 		return false
 	if int(bag.get(item_id, 0)) <= 0:
 		return false
@@ -5391,6 +5424,8 @@ func apply_ability_capsule(party_index: int, target_ability: String = "", auto_s
 		return { "ok": false, "reason": "no_ability_capsule" }
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var pool: Array[String] = get_creature_standard_abilities(member)
 	if pool.is_empty():
 		return { "ok": false, "reason": "no_standard_abilities" }
@@ -5445,6 +5480,8 @@ func apply_ability_patch(party_index: int, target_hidden_ability: String = "", a
 		return { "ok": false, "reason": "no_ability_patch" }
 
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var ha_pool: Array[String] = get_creature_hidden_abilities(member)
 	if ha_pool.is_empty():
 		return { "ok": false, "reason": "no_hidden_ability" }
@@ -5575,6 +5612,8 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 
 	var spec: Dictionary = RECOVERY_ITEMS[key] as Dictionary
 	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var cur_hp: int = int(mon.get("hp", 0))
 	var max_hp_v: int = maxi(1, int(mon.get("max_hp", 1)))
 	var cur_status: String = str(mon.get("status", "")).strip_edges()
@@ -5626,6 +5665,8 @@ func equip_held_item_from_bag(party_index: int, item_id: String, auto_save: bool
 		return { "ok": false, "reason": "no_item" }
 
 	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
 	var prev_item: String = str(mon.get("held_item", "")).strip_edges().to_lower()
 	if prev_item == key:
 		return { "ok": false, "reason": "already_equipped" }
@@ -5647,6 +5688,8 @@ func unequip_held_item_to_bag(party_index: int, auto_save: bool = true) -> Strin
 	if party_index < 0 or party_index >= party.size():
 		return ""
 	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return ""
 	var prev_item: String = str(mon.get("held_item", "")).strip_edges().to_lower()
 	if prev_item.is_empty():
 		return ""
@@ -6312,6 +6355,8 @@ func use_ev_berry(party_index: int, item_id: String, auto_save: bool = true) -> 
 		return { "ok": false, "reduced": 0, "stat": "" }
 	var stat_key := str((EV_BERRIES[key] as Dictionary)["stat"])
 	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reduced": 0, "stat": stat_key, "reason": "is_egg" }
 	var evs: Dictionary = _ensure_member_evs(member)
 	var current_ev: int = int(evs.get(stat_key, 0))
 	if current_ev <= 0:

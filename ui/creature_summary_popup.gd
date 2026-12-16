@@ -89,11 +89,11 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				set_tab((active_tab + 1) % TAB_TITLES.size())
 			elif k.keycode == KEY_V:
-				if party_index >= 0 and party_index < GameState.party.size() and bool(GameState.party[party_index].get("is_fused", false)):
+				if party_index >= 0 and party_index < GameState.party.size() and not bool(GameState.party[party_index].get("is_egg", false)) and bool(GameState.party[party_index].get("is_fused", false)):
 					get_viewport().set_input_as_handled()
 					cycle_active_fusion_variant()
 			elif k.keycode == KEY_S:
-				if party_index >= 0 and party_index < GameState.party.size():
+				if party_index >= 0 and party_index < GameState.party.size() and not bool(GameState.party[party_index].get("is_egg", false)):
 					get_viewport().set_input_as_handled()
 					open_sprite_gallery()
 
@@ -140,6 +140,8 @@ func open_sprite_gallery() -> SpriteGalleryStrip:
 	if is_instance_valid(_active_gallery) or party_index < 0 or party_index >= GameState.party.size():
 		return _active_gallery
 	var mon: Dictionary = GameState.party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return null
 	var disp := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize())).to_upper()
 	var strip := SpriteGalleryStrip.new()
 	strip.setup(mon, false, "CHOOSE SPRITE — %s" % disp, pixel_font)
@@ -298,6 +300,10 @@ func _refresh_view() -> void:
 
 	party_index = clampi(party_index, 0, GameState.party.size() - 1)
 	var mon: Dictionary = GameState.party[party_index]
+	if bool(mon.get("is_egg", false)):
+		_member_lbl.text = "🥚 FOSSIL EGG  (%d/%d)" % [party_index + 1, GameState.party.size()]
+		_build_egg_summary_card(mon)
+		return
 	var disp_name: String = str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize()))
 	var shiny_str: String = "★ " if bool(mon.get("is_shiny", false)) else ""
 	_member_lbl.text = "%s%s  Lv.%d  (%d/%d)" % [shiny_str, disp_name.to_upper(), int(mon.get("level", 1)), party_index + 1, GameState.party.size()]
@@ -309,6 +315,39 @@ func _refresh_view() -> void:
 			_build_stats_tab(mon)
 		2:
 			_build_moveset_tab(mon)
+
+
+func _build_egg_summary_card(egg: Dictionary) -> void:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.add_theme_stylebox_override("panel", _make_box_style(Color(0.07, 0.09, 0.15), Color("#FFB020"), 1, 8))
+	_content_box.add_child(card)
+
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	card.add_child(v)
+
+	var rem: int = maxi(0, int(egg.get("hatch_steps_remaining", NurseryManager.DEFAULT_HATCH_STEPS)))
+	var tot: int = maxi(1, int(egg.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+	var pct: int = clampi(int(round((1.0 - float(rem) / float(tot)) * 100.0)), 0, 100)
+	var flame_active := NurseryManager.has_hatch_accelerator_in_party()
+
+	var hdr := Label.new()
+	hdr.text = "🥚 MYSTERY FOSSIL EGG — INCUBATION %d%%" % pct
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 8, Color("#FFB020"))
+	v.add_child(hdr)
+
+	var flavor := "It's warm and vibrating faintly! Ready to hatch very soon!" if rem <= 64 else ("Subtle amber pulses radiate from inside the obsidian shell." if rem <= 160 else "Still quiet inside. Keep walking through the Basin to warm it up!")
+	var body := Label.new()
+	body.text = flavor + "\n\nSTEPS REMAINING: %d / %d%s\nORIGIN: ROUTE 1 FOSSIL NURSERY" % [
+		rem, tot,
+		"  (🔥 2x FIRE / FLAME BODY BOOST ACTIVE!)" if flame_active else "  (Carry a Fire-type or Flame Body partner for 2x hatch speed!)",
+	]
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(body, 7, Color(0.84, 0.92, 0.98))
+	v.add_child(body)
 
 
 func _build_overview_tab(mon: Dictionary) -> void:

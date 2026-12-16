@@ -1792,6 +1792,21 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	_check(egg_arena.player_battler.party_index > 0 and egg_swap_rejected and egg_ctrl_rejected, "ArenaBattleScene, TacticalSwapWheel & BattleController never send Eggs into combat", "active_idx=%d" % egg_arena.player_battler.party_index)
 	await _cleanup_arena(egg_arena, "")
 
+	# Verify Eggs cannot be Revived, given EXP/Relics/Mints/Vitamins, or cause an Egg-only AmberBox soft-lock
+	GameState.bag["revive"] = maxi(1, int(GameState.bag.get("revive", 0)))
+	GameState.bag["leftovers"] = maxi(1, int(GameState.bag.get("leftovers", 0)))
+	var egg_revive_blocked := not bool(GameState.use_recovery_item(0, "revive", false).get("ok", false))
+	var egg_equip_blocked := not bool(GameState.equip_held_item_from_bag(0, "leftovers", false).get("ok", false))
+	var egg_exp_blocked := int(GameState.award_party_exp(0, 250, false).get("total", 0)) == 0
+	var egg_sum := CreatureSummaryPopup.new()
+	egg_sum.setup(0)
+	add_child(egg_sum)
+	await _tick(1)
+	var egg_gallery_blocked := egg_sum.open_sprite_gallery() == null
+	egg_sum.close_popup()
+	await _tick(1)
+	_check(egg_revive_blocked and egg_equip_blocked and egg_exp_blocked and egg_gallery_blocked, "Eggs are protected from Revive, Held Relics, EXP, and Sprite Gallery spoilers")
+
 	# Persist Nursery state + party Egg across save/load
 	GameState.save_game(qa_qol_save)
 	GameState.nursery_parents.clear()

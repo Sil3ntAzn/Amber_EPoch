@@ -165,6 +165,10 @@ func _build_ui() -> void:
 
 func _refresh_all() -> void:
 	selected_party_index = clampi(selected_party_index, 0, maxi(0, GameState.party.size() - 1))
+	if selected_party_index < GameState.party.size() and bool(GameState.party[selected_party_index].get("is_egg", false)):
+		var ready_idx := GameState.get_first_battle_ready_party_index()
+		if ready_idx >= 0:
+			selected_party_index = ready_idx
 
 	for i in range(_pocket_btns.size()):
 		var active := (i == active_pocket)
@@ -174,11 +178,19 @@ func _refresh_all() -> void:
 		var btn := _party_btns[i]
 		if i < GameState.party.size():
 			var mon: Dictionary = GameState.party[i]
-			var nm := str(mon.get("display_name", "?")).substr(0, 6).to_upper()
-			btn.text = "%s %d/%d" % [nm, int(mon.get("hp", 0)), int(mon.get("max_hp", 1))]
-			btn.visible = true
-			var sel := (i == selected_party_index)
-			_style_btn(btn, Color(0.08, 0.24, 0.28) if sel else Color(0.10, 0.13, 0.20), Color(0.24, 0.94, 1.0) if sel else Color(0.34, 0.44, 0.56))
+			var is_egg := bool(mon.get("is_egg", false))
+			if is_egg:
+				var rem := maxi(0, int(mon.get("hatch_steps_remaining", 0)))
+				btn.text = "🥚 EGG %d" % rem
+				btn.visible = true
+				var sel := (i == selected_party_index)
+				_style_btn(btn, Color(0.20, 0.16, 0.06) if sel else Color(0.11, 0.10, 0.08), Color("#FFB020") if sel else Color(0.62, 0.48, 0.20))
+			else:
+				var nm := str(mon.get("display_name", "?")).substr(0, 6).to_upper()
+				btn.text = "%s %d/%d" % [nm, int(mon.get("hp", 0)), int(mon.get("max_hp", 1))]
+				btn.visible = true
+				var sel := (i == selected_party_index)
+				_style_btn(btn, Color(0.08, 0.24, 0.28) if sel else Color(0.10, 0.13, 0.20), Color(0.24, 0.94, 1.0) if sel else Color(0.34, 0.44, 0.56))
 		else:
 			btn.visible = false
 
@@ -494,13 +506,19 @@ func _populate_key_items_pocket() -> void:
 		"Triples shiny encounter odds across habitats, Fossil Revivals, Preserve, and Hollows."
 	)
 
-	# 3. Apex Trial Emblems
+	# 3. Apex Trial Emblems & Epoch Medal Case
 	_add_info_row(
 		"APEX EMBLEM CASE  (%d / %d)" % [GameState.cleared_apex_trials.size(), GameState.APEX_TRIALS.size()],
 		"Current Level Cap: Lv.%d  |  Emblems: %s" % [
 			GameState.get_current_level_cap(),
 			"NONE YET" if GameState.trial_emblems.is_empty() else ", ".join(GameState.trial_emblems),
 		]
+	)
+
+	var medal_summary := EpochMedalManager.get_completion_summary()
+	_add_info_row(
+		"★ EPOCH MEDAL CASE  (%d / %d — %d%%)" % [int(medal_summary["unlocked"]), int(medal_summary["total"]), int(round(float(medal_summary["percent"])))],
+		"Open MEDALS from the Pause Menu to inspect Adventure, Battle, Fusion & Arcade achievements."
 	)
 
 	# 4. Starlight Tablet (Astral Rift Sanctuary Relic)

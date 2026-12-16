@@ -491,6 +491,13 @@ func play_hit_reaction(is_crit: bool = false, is_super: bool = false) -> void:
 
 	animation_started.emit("hit_reaction")
 	hit_flash_triggered.emit(is_crit, is_super)
+	if is_fainted:
+		# Already mid-faint drop: only pulse white flash briefly without resetting faint scale/drop
+		_flash_amount = 0.85
+		_flash_color = Color.WHITE
+		_hit_tween = create_tween()
+		_hit_tween.tween_property(self, "_flash_amount", 0.0, 0.14)
+		return
 	if sprite_mode == SpriteMode.MULTI_FRAME:
 		_play_multiframe_anim("hurt")
 
