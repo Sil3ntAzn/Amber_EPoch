@@ -18,6 +18,7 @@ signal jingle_started(jingle_id: String)
 signal jingle_finished(jingle_id: String)
 signal audio_catalog_scanned(counts: Dictionary)
 signal cry_played(cry_mode: String, species_ids: Array[String])
+signal scenario_changed(scenario_key: String, bgm_track_id: String)
 
 const AUDIO_ROOT: String = "res://assets/audio"
 const BGM_DIR: String = "res://assets/audio/bgm"
@@ -33,60 +34,116 @@ const FUSION_BODY_DELAY_SEC: float = 0.06
 const TRIPLE_CHORUS_DELAYS: Array[float] = [0.0, 0.05, 0.10]
 const TRIPLE_CHORUS_PITCHES: Array[float] = [1.06, 0.98, 0.88]
 const TRIPLE_APEX_DB_BOOST: float = 1.5
+const DEFAULT_BGM_FADE_SEC: float = 0.35
 const MUTE_DB: float = -40.0
-const NORMAL_BGM_DB: float = 0.0
-const DUCKED_BGM_DB: float = -18.0
-const INTENSITY_LAYER_DB: float = -3.0
+const NORMAL_BGM_DB: float = -3.0
+const DUCKED_BGM_DB: float = -9.0 # Exact -6.0 dB duck below NORMAL_BGM_DB during jingles & cries
+const INTENSITY_LAYER_DB: float = -5.5
+const SFX_BASE_DB: float = -1.5
+const CRY_BASE_DB: float = -2.0
+const JINGLE_BASE_DB: float = -1.0
+const FINAL_CREATURE_PITCH_BOOST: float = 1.03
 const FINAL_CREATURE_PITCH_FALLBACK: float = 1.06
 const LOW_HP_PULSE_INTERVAL_SEC: float = 1.15
 
-const PAUSE_BGM_JINGLES: Array[String] = ["heal_jingle", "badge_get"]
+const PAUSE_BGM_JINGLES: Array[String] = ["heal_jingle", "heal_party", "badge_get"]
+
+const SCENARIO_TO_BGM: Dictionary = {
+	# Front-End & Intro
+	"OPENING_CINEMATIC": "bgm_opening_cinematic",
+	"TITLE_SCREEN": "title_theme",
+	"PROFESSOR_INTRO": "bgm_professor_intro",
+	# Overworld & Interiors
+	"PLAYER_HOUSE": "basalt_haven",
+	"HOMETOWN": "basalt_haven",
+	"LAB": "valencius_lab",
+	"MED_BAY": "bgm_med_bay",
+	"TECH_MART": "bgm_tech_mart",
+	"ROUTE_EARLY": "route_1",
+	"CITY_HUB": "sparkcrag_city",
+	"VOLCANIC_DANGER": "caldera_flats",
+	"JURASSIC_CANOPY": "fernwood_canopy",
+	"STORM_GLASS": "storm_glass_lattice",
+	"AMBER_PRESERVE": "amber_preserve",
+	"HIDDEN_GROTTO": "hidden_grotto",
+	"ARCADE": "bgm_amber_arcade",
+	"CITADEL": "epoch_citadel",
+	"FUSION_REGION": "bgm_fusion_region",
+	# Encounters & Battles
+	"TRAINER_SIGHT": "bgm_trainer_eyes_meet",
+	"BATTLE_WILD": "battle_wild",
+	"BATTLE_TRAINER": "battle_trainer",
+	"BATTLE_RIVAL": "battle_rival",
+	"BATTLE_TRIAL_BOSS": "battle_apex_warden",
+	"BATTLE_TRIAL_FINAL_MON": "bgm_warden_final",
+	"BATTLE_SYNDICATE": "battle_syndicate",
+	"BATTLE_SYNDICATE_GRUNT": "battle_syndicate_grunt",
+	"BATTLE_LEGENDARY": "battle_legendary",
+	"BATTLE_CHAMPION": "bgm_champion_vex",
+}
 
 const CLASSIC_SFX_IDS: Array[String] = [
 	# UI & Overworld
-	"ui_confirm", "ui_cancel", "ui_cursor", "ui_select",
-	"wall_bump", "door_slide", "ledge_hop", "exclamation_alert", "pc_boot",
+	"menu_open", "menu_close",
+	"ui_confirm", "ui_cancel", "ui_cursor", "ui_select", "dialogue_blip",
+	"wall_bump", "door_slide", "ledge_hop", "grass_rustle", "exclamation_alert", "pc_boot",
 	# Battle & Capture
-	"hit_normal", "hit_super_effective", "hit_not_very_effective",
+	"hit_normal", "hit_super_effective", "hit_not_very_effective", "hit_crit",
 	"faint_drop", "stat_up", "stat_down",
 	"orb_throw", "orb_bounce", "orb_shake", "orb_click", "low_hp_beep",
-	# Paleo-Tech & Conduit cues
-	"hit", "parry", "sonic_ring", "heal", "orb_pop", "glitch",
+	# Paleo-Tech, PB Ranked & Conduit cues
+	"hit", "parry", "guard_block", "dodge_dash", "beam_clash", "primal_awaken",
+	"sonic_ring", "heal", "orb_pop", "glitch",
 	"conduit_recall", "conduit_arrive", "blackout_alarm",
 	"intensity_stinger", "low_hp_pulse",
 ]
 
 const CLASSIC_JINGLE_IDS: Array[String] = [
 	"heal_jingle",
+	"heal_party",
 	"level_up",
 	"item_get",
 	"badge_get",
 	"catch_success",
 	"evolution_complete",
+	"victory_wild",
+	"victory_trainer",
+	"victory_boss",
 ]
 
 @export_group("BGM Track Registry (Optional explicit overrides)")
 @export var bgm_track_paths: Dictionary = {
 	"title": "res://assets/audio/bgm/title_theme.ogg",
+	"title_theme": "res://assets/audio/bgm/title_theme.ogg",
+	"bgm_opening_cinematic": "res://assets/audio/bgm/bgm_opening_cinematic.ogg",
+	"bgm_professor_intro": "res://assets/audio/bgm/bgm_professor_intro.ogg",
 	"basalt_haven": "res://assets/audio/bgm/basalt_haven.ogg",
+	"route_1": "res://assets/audio/bgm/route_1.ogg",
 	"valencius_lab": "res://assets/audio/bgm/valencius_lab.ogg",
+	"bgm_med_bay": "res://assets/audio/bgm/bgm_med_bay.ogg",
+	"bgm_tech_mart": "res://assets/audio/bgm/bgm_tech_mart.ogg",
 	"sparkcrag_city": "res://assets/audio/bgm/sparkcrag_city.ogg",
 	"caldera_flats": "res://assets/audio/bgm/caldera_flats.ogg",
 	"fernwood_canopy": "res://assets/audio/bgm/fernwood_canopy.ogg",
-	"storm_glass_lattice": "res://assets/audio/bgm/storm_glass_lattice.ogg",
+	"storm_glass_lattice": "res://assets/audio/bgm/storm_glass_lattice.mp3",
 	"amber_preserve": "res://assets/audio/bgm/amber_preserve.ogg",
 	"hidden_grotto": "res://assets/audio/bgm/hidden_grotto.ogg",
 	"epoch_citadel": "res://assets/audio/bgm/epoch_citadel.ogg",
 	"bgm_amber_arcade": "res://assets/audio/bgm/bgm_amber_arcade.ogg",
+	"bgm_fusion_region": "res://assets/audio/bgm/bgm_fusion_region.ogg",
+	"bgm_trainer_eyes_meet": "res://assets/audio/bgm/bgm_trainer_eyes_meet.ogg",
 	"battle_wild": "res://assets/audio/bgm/battle_wild.ogg",
 	"battle_trainer": "res://assets/audio/bgm/battle_trainer.ogg",
+	"battle_rival": "res://assets/audio/bgm/battle_rival.ogg",
 	"battle_apex_warden": "res://assets/audio/bgm/battle_apex_warden.ogg",
 	"battle_syndicate": "res://assets/audio/bgm/battle_syndicate.ogg",
+	"battle_syndicate_grunt": "res://assets/audio/bgm/battle_syndicate_grunt.ogg",
 	"battle_legendary": "res://assets/audio/bgm/battle_legendary.ogg",
 	"battle_champion": "res://assets/audio/bgm/battle_champion.ogg",
 	"bgm_champion_vex": "res://assets/audio/bgm/bgm_champion_vex.ogg",
 	"bgm_warden_final": "res://assets/audio/bgm/bgm_warden_final.ogg",
 	"battle_final_creature": "res://assets/audio/bgm/battle_final_creature.ogg",
+	"bgm_low_hp": "res://assets/audio/bgm/bgm_low_hp.ogg",
 }
 
 @export_group("Final-Creature Intensity Stems (Optional synchronized layers)")
@@ -138,20 +195,26 @@ const CLASSIC_JINGLE_IDS: Array[String] = [
 @export_group("Jingle Registry (Optional explicit overrides)")
 @export var jingle_paths: Dictionary = {
 	"heal_jingle": "res://assets/audio/jingles/heal_jingle.ogg",
+	"heal_party": "res://assets/audio/jingles/heal_party.ogg",
 	"level_up": "res://assets/audio/jingles/level_up.ogg",
 	"item_get": "res://assets/audio/jingles/item_get.ogg",
 	"badge_get": "res://assets/audio/jingles/badge_get.ogg",
 	"catch_success": "res://assets/audio/jingles/catch_success.ogg",
 	"evolution_complete": "res://assets/audio/jingles/evolution_complete.ogg",
+	"victory_wild": "res://assets/audio/jingles/victory_wild.ogg",
+	"victory_trainer": "res://assets/audio/jingles/victory_trainer.ogg",
+	"victory_boss": "res://assets/audio/jingles/victory_boss.ogg",
 }
 
 var current_track_id: String = ""
+var current_scenario: String = ""
 var current_intensity_mode: String = "normal"
 var low_hp_alert_active: bool = false
 var is_jingle_playing: bool = false
 var active_jingle_id: String = ""
 var is_bgm_ducked: bool = false
 var last_cry_info: Dictionary = {}
+var _last_observed_scene_id: int = 0
 
 # Auto-discovered external audio maps: id -> "res://assets/audio/<cat>/<file>.<ext>"
 var discovered_bgm: Dictionary = {}
@@ -175,8 +238,46 @@ var _bookmarked_overworld_track_id: String = ""
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_cursor: int = 0
 var _low_hp_timer: float = 0.0
+var _cry_duck_timer: float = 0.0
+var _cry_duck_active: bool = false
 
 var _loaded_stream_cache: Dictionary = {}
+var _playback_audit_log: Array[Dictionary] = []
+var _audit_real_count: int = 0
+var _audit_fallback_count: int = 0
+
+
+func reset_playback_audit() -> void:
+	_playback_audit_log.clear()
+	_audit_real_count = 0
+	_audit_fallback_count = 0
+
+
+func get_playback_audit_summary() -> Dictionary:
+	return {
+		"real_count": _audit_real_count,
+		"fallback_count": _audit_fallback_count,
+		"events": _playback_audit_log.duplicate(true),
+		"discovered_counts": {
+			"bgm": discovered_bgm.size(),
+			"sfx": discovered_sfx.size(),
+			"jingles": discovered_jingles.size(),
+			"cries": discovered_cries.size(),
+		},
+	}
+
+
+func _record_audio_resolution(category: String, id: String, is_real: bool, path: String = "") -> void:
+	if is_real:
+		_audit_real_count += 1
+	else:
+		_audit_fallback_count += 1
+	_playback_audit_log.append({
+		"category": category,
+		"id": id,
+		"source": "real_file" if is_real else "synth_fallback",
+		"path": path,
+	})
 var _procedural_bgm_cache: Dictionary = {}
 var _procedural_sfx_cache: Dictionary = {}
 var _procedural_jingle_cache: Dictionary = {}
@@ -238,6 +339,19 @@ func _ensure_audio_buses() -> void:
 			AudioServer.add_bus(new_idx)
 			AudioServer.set_bus_name(new_idx, bus_name)
 			AudioServer.set_bus_send(new_idx, "Master")
+	# Prevent clipping when BGM, cries, and battle SFX overlap
+	var master_idx: int = AudioServer.get_bus_index("Master")
+	if master_idx >= 0:
+		var has_limiter := false
+		for ei in range(AudioServer.get_bus_effect_count(master_idx)):
+			if AudioServer.get_bus_effect(master_idx, ei) is AudioEffectLimiter:
+				has_limiter = true
+				break
+		if not has_limiter:
+			var lim := AudioEffectLimiter.new()
+			lim.ceiling_db = -0.8
+			lim.threshold_db = -2.0
+			AudioServer.add_bus_effect(master_idx, lim)
 
 
 func _sync_volumes_from_settings() -> void:
@@ -311,6 +425,34 @@ func rescan_audio_folders(
 		"jingles": discovered_jingles.size(),
 		"cries": discovered_cries.size(),
 	}
+	var missing_bgm: Array[String] = []
+	for k in bgm_track_paths.keys():
+		var bk := str(k)
+		if bk == "title":
+			continue
+		if not discovered_bgm.has(bk):
+			missing_bgm.append(bk)
+	var missing_sfx: Array[String] = []
+	for sk in CLASSIC_SFX_IDS:
+		if not discovered_sfx.has(sk):
+			missing_sfx.append(sk)
+	var missing_jingles: Array[String] = []
+	for jk in CLASSIC_JINGLE_IDS:
+		if not discovered_jingles.has(jk):
+			missing_jingles.append(jk)
+	var total_missing := missing_bgm.size() + missing_sfx.size() + missing_jingles.size()
+	print("[AUDIO MANAGER] Loaded real audio: BGM=%d/%d | SFX=%d/%d | Jingles=%d/%d | Cries=%d (Missing slots: %d)" % [
+		discovered_bgm.size(), bgm_track_paths.size() - 1,
+		discovered_sfx.size(), CLASSIC_SFX_IDS.size(),
+		discovered_jingles.size(), CLASSIC_JINGLE_IDS.size(),
+		discovered_cries.size(), total_missing
+	])
+	if total_missing > 0:
+		print("[AUDIO MANAGER] Missing -> BGM=%s | SFX=%s | Jingles=%s" % [
+			", ".join(missing_bgm) if not missing_bgm.is_empty() else "none",
+			", ".join(missing_sfx) if not missing_sfx.is_empty() else "none",
+			", ".join(missing_jingles) if not missing_jingles.is_empty() else "none",
+		])
 	audio_catalog_scanned.emit(counts)
 	return counts
 
@@ -405,8 +547,10 @@ func get_track_bookmark(track_id: String) -> float:
 # 1. Dual-Deck Smooth Zone Crossfade & Overworld Bookmarks
 # ==============================================================================
 
-func play_bgm(track_id: String, fade_duration: float = 0.85, resume_position: bool = false) -> void:
+func play_bgm(track_id: String, fade_duration: float = DEFAULT_BGM_FADE_SEC, resume_position: bool = false) -> void:
 	var key := track_id.strip_edges().to_lower()
+	if key == "title":
+		key = "title_theme"
 	if key.is_empty():
 		return
 
@@ -476,7 +620,210 @@ func play_bgm(track_id: String, fade_duration: float = 0.85, resume_position: bo
 
 func _is_battle_bgm_id(track_id: String) -> bool:
 	var key := track_id.strip_edges().to_lower()
-	return key.begins_with("battle_") or key == "bgm_warden_final" or key == "bgm_champion_vex"
+	return key.begins_with("battle_") or key == "bgm_warden_final" or key == "bgm_champion_vex" or key == "bgm_trainer_eyes_meet" or key == "bgm_low_hp"
+
+
+# ==============================================================================
+# Scenario-Aware Audio Director (Auto-Detects Front-End, Overworld, Interior & Battle)
+# ==============================================================================
+
+func get_scenario_bgm_id(scenario_key: String) -> String:
+	var norm := scenario_key.strip_edges().to_upper()
+	if SCENARIO_TO_BGM.has(norm):
+		return str(SCENARIO_TO_BGM[norm])
+	return "basalt_haven"
+
+
+func resolve_scene_scenario(scene_or_path: Variant, zone_id: String = "", interior_preset: String = "") -> String:
+	var path_str: String = ""
+	var z_id: String = zone_id.strip_edges().to_lower()
+	var preset: String = interior_preset.strip_edges().to_lower()
+	var is_fusion: bool = false
+
+	if scene_or_path is Node:
+		var nd := scene_or_path as Node
+		path_str = str(nd.scene_file_path).to_lower()
+		if path_str.is_empty():
+			path_str = nd.name.to_lower()
+		if z_id.is_empty() and "zone_id" in nd:
+			z_id = str(nd.get("zone_id")).strip_edges().to_lower()
+		if preset.is_empty() and "interior_preset" in nd:
+			preset = str(nd.get("interior_preset")).strip_edges().to_lower()
+		if "is_fusion_region" in nd:
+			is_fusion = bool(nd.get("is_fusion_region"))
+	else:
+		path_str = str(scene_or_path).strip_edges().to_lower()
+
+	var combined := ("%s %s %s" % [path_str, z_id, preset]).strip_edges()
+
+	# 1. Front-End & Intro Scenarios
+	if combined.contains("opening_cinematic") or combined.contains("cinematic_intro"):
+		return "OPENING_CINEMATIC"
+	if combined.contains("title_screen") or combined.contains("main_menu"):
+		return "TITLE_SCREEN"
+	if combined.contains("professor_intro"):
+		return "PROFESSOR_INTRO"
+
+	# 2. Battle Arena (defer to enter_battle_audio when encounter context exists)
+	if combined.contains("arena_battle"):
+		if GameState != null and not GameState.pending_battle_context.is_empty():
+			return resolve_battle_scenario(GameState.pending_battle_context)
+		return "BATTLE_WILD"
+
+	# 3. Interiors
+	if combined.contains("player_bedroom") or combined.contains("player_house"):
+		return "PLAYER_HOUSE"
+	if combined.contains("valencius_lab") or preset == "paleo_lab":
+		return "LAB"
+	if combined.contains("med_bay") or preset == "med_bay":
+		return "MED_BAY"
+	if combined.contains("tech_mart") or preset == "tech_mart":
+		return "TECH_MART"
+	if combined.contains("amber_arcade") or combined.contains("arcade"):
+		return "ARCADE"
+	if combined.contains("amber_preserve"):
+		return "AMBER_PRESERVE"
+	if combined.contains("hidden_grotto"):
+		return "HIDDEN_GROTTO"
+	if combined.contains("epoch_citadel") or combined.contains("council") or combined.contains("observatory"):
+		return "CITADEL"
+
+	# 4. World Map Node Metadata Lookup (Post-game Fusion Region, Era, Zone Type)
+	if not z_id.is_empty() and GameState != null:
+		for node_meta in GameState.WORLD_MAP_NODES:
+			if str(node_meta.get("zone_id", "")).to_lower() == z_id:
+				if bool(node_meta.get("is_fusion_region", false)) or str(node_meta.get("region", "")).to_lower() == "fusion":
+					is_fusion = true
+				break
+
+	if is_fusion or z_id.begins_with("fusion_") or combined.contains("fusion_"):
+		return "FUSION_REGION"
+	if combined.contains("basalt_haven"):
+		return "HOMETOWN"
+	if combined.contains("route_1") or combined.contains("cycad_trail"):
+		return "ROUTE_EARLY"
+	if combined.contains("sparkcrag") or combined.contains("amberlink"):
+		return "CITY_HUB"
+	if combined.contains("caldera") or combined.contains("stormcrest") or combined.contains("volcan") or combined.contains("crater"):
+		return "VOLCANIC_DANGER"
+	if combined.contains("fernwood") or combined.contains("canopy"):
+		return "JURASSIC_CANOPY"
+	if combined.contains("storm_glass") or combined.contains("spire"):
+		return "STORM_GLASS"
+
+	return "HOMETOWN"
+
+
+func resolve_battle_scenario(battle_context: Dictionary) -> String:
+	if battle_context.is_empty():
+		return "BATTLE_WILD"
+
+	var t_name := str(battle_context.get("trainer_name", "")).strip_edges().to_lower()
+	var t_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+	var combined_t := t_name + " " + t_id
+
+	if bool(battle_context.get("is_champion_battle", false)) or combined_t.contains("champion"):
+		return "BATTLE_CHAMPION"
+	if (
+		bool(battle_context.get("is_legendary", false))
+		or bool(battle_context.get("is_legendary_encounter", false))
+		or bool(battle_context.get("is_tricore_chimera", false))
+		or combined_t.contains("chimera")
+		or combined_t.contains("k-pg")
+	):
+		return "BATTLE_LEGENDARY"
+	if bool(battle_context.get("is_apex_trial", false)) or bool(battle_context.get("is_epoch_councilor", false)) or combined_t.contains("warden") or combined_t.contains("council_"):
+		return "BATTLE_TRIAL_BOSS"
+	if bool(battle_context.get("is_syndicate_boss", false)) or combined_t.contains("vespera") or combined_t.contains("admin") or combined_t.contains("korr") or combined_t.contains("sera"):
+		return "BATTLE_SYNDICATE"
+	if combined_t.contains("syndicate") or combined_t.contains("siphoner") or combined_t.contains("grunt"):
+		return "BATTLE_SYNDICATE_GRUNT"
+	if bool(battle_context.get("is_rival_battle", false)) or combined_t.contains("rival") or combined_t.contains("vex"):
+		return "BATTLE_RIVAL"
+	if str(battle_context.get("mode", "wild")).strip_edges().to_lower() == "trainer":
+		return "BATTLE_TRAINER"
+	return "BATTLE_WILD"
+
+
+func enter_scenario(scenario_key: String, fade_duration: float = DEFAULT_BGM_FADE_SEC, resume_position: bool = false) -> String:
+	var norm := scenario_key.strip_edges().to_upper()
+	var bgm_id := get_scenario_bgm_id(norm)
+	current_scenario = norm
+	play_bgm(bgm_id, fade_duration, resume_position)
+	scenario_changed.emit(norm, bgm_id)
+	return bgm_id
+
+
+func enter_scene_audio(scene_or_path: Variant, zone_id: String = "", interior_preset: String = "", fade_duration: float = DEFAULT_BGM_FADE_SEC) -> String:
+	var scenario := resolve_scene_scenario(scene_or_path, zone_id, interior_preset)
+	var should_resume := scenario in ["PLAYER_HOUSE", "HOMETOWN", "ROUTE_EARLY", "CITY_HUB", "FUSION_REGION"]
+	return enter_scenario(scenario, fade_duration, should_resume)
+
+
+func enter_battle_audio(battle_context: Dictionary, fade_duration: float = DEFAULT_BGM_FADE_SEC) -> String:
+	bookmark_overworld_bgm()
+	set_low_hp_alert(false)
+	set_battle_intensity("normal")
+	var scenario := resolve_battle_scenario(battle_context)
+	return enter_scenario(scenario, fade_duration, false)
+
+
+func trigger_trainer_sight() -> void:
+	bookmark_overworld_bgm()
+	play_sfx("exclamation_alert", 0.0, 0.5)
+	enter_scenario("TRAINER_SIGHT", 0.12, false)
+
+
+func play_combat_sfx(event_name: String, volume_db: float = 0.0) -> AudioStreamPlayer:
+	var key := event_name.strip_edges().to_lower()
+	match key:
+		"hit", "hit_normal", "physical_hit":
+			return play_sfx("hit_normal", 0.04, volume_db)
+		"super_effective", "hit_super_effective":
+			return play_sfx("hit_super_effective", 0.03, volume_db + 0.5)
+		"not_very_effective", "hit_not_very_effective":
+			return play_sfx("hit_not_very_effective", 0.03, volume_db - 1.0)
+		"crit", "critical", "hit_crit":
+			return play_sfx("hit_crit", 0.03, volume_db + 0.8)
+		"dodge", "dodge_dash":
+			return play_sfx("dodge_dash", 0.04, volume_db)
+		"guard", "guard_block":
+			return play_sfx("guard_block", 0.03, volume_db)
+		"parry", "perfect_guard":
+			return play_sfx("parry", 0.02, volume_db + 0.6)
+		"beam_clash":
+			return play_sfx("beam_clash", 0.02, volume_db + 0.5)
+		"primal", "primal_awaken", "primal_awakening":
+			return play_sfx("primal_awaken", 0.0, volume_db + 0.5)
+		"faint", "faint_drop":
+			return play_sfx("faint_drop", 0.0, volume_db)
+		_:
+			return play_sfx(key, 0.03, volume_db)
+
+
+func play_ui_sfx(event_name: String, volume_db: float = 0.0) -> AudioStreamPlayer:
+	var key := event_name.strip_edges().to_lower()
+	match key:
+		"menu_open", "open":
+			return play_sfx("menu_open", 0.0, volume_db - 1.0)
+		"menu_close", "close":
+			return play_sfx("menu_close", 0.0, volume_db - 1.0)
+		"cursor", "ui_cursor", "tick":
+			return play_sfx("ui_cursor", 0.02, volume_db - 2.0)
+		"confirm", "ui_confirm":
+			return play_sfx("ui_confirm", 0.02, volume_db - 0.5)
+		"cancel", "ui_cancel":
+			return play_sfx("ui_cancel", 0.02, volume_db - 1.0)
+		"dialogue", "dialogue_blip", "blip":
+			return play_sfx("dialogue_blip", 0.04, volume_db - 6.0)
+		"door", "warp", "door_slide":
+			return play_sfx("door_slide", 0.02, volume_db - 1.0)
+		"grass", "grass_rustle":
+			return play_sfx("grass_rustle", 0.08, volume_db - 6.0)
+		"bump", "wall_bump":
+			return play_sfx("wall_bump", 0.03, volume_db - 1.5)
+		_:
+			return play_sfx(key, 0.02, volume_db)
 
 
 func bookmark_overworld_bgm() -> String:
@@ -488,7 +835,7 @@ func bookmark_overworld_bgm() -> String:
 	return _bookmarked_overworld_track_id
 
 
-func resume_overworld_bgm(fallback_track_id: String = "basalt_haven", fade_duration: float = 0.85) -> void:
+func resume_overworld_bgm(fallback_track_id: String = "basalt_haven", fade_duration: float = DEFAULT_BGM_FADE_SEC) -> void:
 	set_low_hp_alert(false)
 	set_battle_intensity("normal")
 	var target := _bookmarked_overworld_track_id if not _bookmarked_overworld_track_id.is_empty() else fallback_track_id
@@ -591,15 +938,25 @@ func set_battle_intensity(mode: String) -> void:
 	# "final_creature": BW2 "Victory Is Right Before Your Eyes!" surge
 	play_sfx("intensity_stinger", 0.02, -2.0)
 
-	# Priority 1: Auto-discovered bgm_warden_final or battle_final_creature on disk
+	# Priority 1: Auto-discovered bgm_warden_final or battle_final_creature on disk (BW2 Final Stand!)
 	if discovered_bgm.has("bgm_warden_final"):
-		play_bgm("bgm_warden_final", 0.45, false)
+		current_scenario = "BATTLE_TRIAL_FINAL_MON"
+		play_bgm("bgm_warden_final", DEFAULT_BGM_FADE_SEC, false)
+		var d_final := get_active_bgm_deck()
+		if d_final != null:
+			d_final.pitch_scale = FINAL_CREATURE_PITCH_BOOST
 		current_intensity_mode = "final_creature"
+		scenario_changed.emit("BATTLE_TRIAL_FINAL_MON", "bgm_warden_final")
 		battle_intensity_changed.emit("final_creature")
 		return
 	if discovered_bgm.has("battle_final_creature"):
-		play_bgm("battle_final_creature", 0.45, false)
+		current_scenario = "BATTLE_TRIAL_FINAL_MON"
+		play_bgm("battle_final_creature", DEFAULT_BGM_FADE_SEC, false)
+		var d_final2 := get_active_bgm_deck()
+		if d_final2 != null:
+			d_final2.pitch_scale = FINAL_CREATURE_PITCH_BOOST
 		current_intensity_mode = "final_creature"
+		scenario_changed.emit("BATTLE_TRIAL_FINAL_MON", "battle_final_creature")
 		battle_intensity_changed.emit("final_creature")
 		return
 
@@ -655,12 +1012,44 @@ func set_low_hp_alert(active: bool) -> void:
 		return
 	low_hp_alert_active = active
 	_low_hp_timer = 0.05 if active else 0.0
+	# BW2 Low-HP tension layer when real bgm_low_hp.ogg is present and boss final-stand isn't overriding it
+	if active and current_intensity_mode == "normal" and discovered_bgm.has("bgm_low_hp"):
+		var low_stream := _resolve_bgm_stream("bgm_low_hp")
+		if low_stream != null and _bgm_intensity_layer != null:
+			_start_intensity_layer(low_stream, 0.0, 1.0)
+	elif not active and current_intensity_mode == "normal" and _bgm_intensity_layer != null and _bgm_intensity_layer.playing:
+		_bgm_intensity_layer.stop()
+		_bgm_intensity_layer.volume_db = MUTE_DB
 	low_hp_alert_changed.emit(low_hp_alert_active)
 
 
 func _process(delta: float) -> void:
+	# Auto-detect root SceneTree transitions when a scene changes without manually calling AudioManager
+	if is_inside_tree() and get_tree() != null:
+		var cs := get_tree().current_scene
+		if is_instance_valid(cs):
+			var sid := cs.get_instance_id()
+			if sid != _last_observed_scene_id:
+				_last_observed_scene_id = sid
+				var spath := str(cs.scene_file_path).to_lower()
+				if not spath.contains("qa_playthrough") and not spath.contains("visual_check") and not spath.contains("arena_battle"):
+					enter_scene_audio(cs, "", "", DEFAULT_BGM_FADE_SEC)
+
 	if is_jingle_playing and (not is_instance_valid(_jingle_player) or not _jingle_player.playing):
 		_on_jingle_finished()
+	if _cry_duck_active:
+		_cry_duck_timer -= delta
+		if _cry_duck_timer <= 0.0:
+			_cry_duck_active = false
+			if not is_jingle_playing and not is_bgm_ducked:
+				var act := get_active_bgm_deck()
+				if act != null and act.playing:
+					if is_inside_tree():
+						var tw := create_tween()
+						tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+						tw.tween_property(act, "volume_db", NORMAL_BGM_DB, 0.25).set_trans(Tween.TRANS_SINE)
+					else:
+						act.volume_db = NORMAL_BGM_DB
 	if not low_hp_alert_active:
 		return
 	_low_hp_timer -= delta
@@ -681,7 +1070,7 @@ func play_sfx(sfx_id: String, pitch_variance: float = 0.05, volume_db: float = 0
 	var player := _acquire_sfx_player()
 	var pv := maxf(0.0, pitch_variance)
 	player.stream = stream
-	player.volume_db = volume_db
+	player.volume_db = clampf(SFX_BASE_DB + volume_db, -36.0, 2.0)
 	player.pitch_scale = clampf(1.0 + randf_range(-pv, pv), 0.5, 2.0)
 	player.play()
 	return player
@@ -727,9 +1116,10 @@ func _play_base_cry(species_id: String, pitch_override: float = 1.0) -> AudioStr
 		return null
 
 	var p_val := clampf(pitch_override, 0.5, 2.0)
+	_duck_bgm_for_cry(0.75)
 	var player := _acquire_sfx_player()
 	player.stream = stream
-	player.volume_db = -1.0
+	player.volume_db = CRY_BASE_DB
 	player.pitch_scale = p_val
 	player.play()
 
@@ -756,8 +1146,9 @@ func play_fusion_cry(head_id: String, body_id: String, pitch_override: float = 1
 
 	var h_pitch := clampf(FUSION_HEAD_PITCH * pitch_override, 0.5, 2.0)
 	var b_pitch := clampf(FUSION_BODY_PITCH * pitch_override, 0.5, 2.0)
-	var h_db := -1.0
-	var b_db := -1.5
+	var h_db := CRY_BASE_DB
+	var b_db := CRY_BASE_DB - 0.5
+	_duck_bgm_for_cry(0.85)
 
 	var lead_player := _play_cry_voice(h_key, h_pitch, h_db)
 	_schedule_cry_voice(b_key, b_pitch, b_db, FUSION_BODY_DELAY_SEC)
@@ -792,7 +1183,8 @@ func play_triple_fusion_cry(species_ids: Array, pitch_override: float = 1.0) -> 
 	if clean_ids.size() == 2:
 		return play_fusion_cry(clean_ids[0], clean_ids[1], pitch_override)
 
-	var apex_db: float = -1.0 + TRIPLE_APEX_DB_BOOST # +1.5 dB Apex presence
+	var apex_db: float = CRY_BASE_DB + TRIPLE_APEX_DB_BOOST # +1.5 dB Apex presence
+	_duck_bgm_for_cry(0.95)
 	var lead_player: AudioStreamPlayer = null
 	var layers_info: Array[Dictionary] = []
 
@@ -839,6 +1231,22 @@ func _schedule_cry_voice(species_id: String, pitch_val: float, vol_db: float, de
 	, CONNECT_ONE_SHOT)
 
 
+func _duck_bgm_for_cry(duration_sec: float = 0.75) -> void:
+	if is_jingle_playing or is_bgm_ducked:
+		return
+	var act := get_active_bgm_deck()
+	if act == null or not act.playing or act.stream_paused:
+		return
+	_cry_duck_active = true
+	_cry_duck_timer = maxf(_cry_duck_timer, duration_sec)
+	if is_inside_tree():
+		var tw := create_tween()
+		tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		tw.tween_property(act, "volume_db", DUCKED_BGM_DB, 0.08).set_trans(Tween.TRANS_SINE)
+	else:
+		act.volume_db = DUCKED_BGM_DB
+
+
 func _acquire_sfx_player() -> AudioStreamPlayer:
 	for p in _sfx_pool:
 		if not p.playing:
@@ -872,7 +1280,7 @@ func play_jingle(jingle_id: String) -> AudioStreamPlayer:
 
 	_jingle_player.stop()
 	_jingle_player.stream = stream
-	_jingle_player.volume_db = 0.0
+	_jingle_player.volume_db = JINGLE_BASE_DB
 	_jingle_player.pitch_scale = 1.0
 	_jingle_player.play()
 
@@ -942,28 +1350,22 @@ func _restore_bgm_after_jingle() -> void:
 
 
 func get_zone_bgm_id(zone_or_scene_path: String) -> String:
-	var key := zone_or_scene_path.strip_edges().to_lower()
-	if key.contains("valencius_lab"):
-		return "valencius_lab"
-	if key.contains("amber_preserve"):
-		return "amber_preserve"
-	if key.contains("arcade"):
-		return "bgm_amber_arcade"
-	if key.contains("hidden_grotto"):
-		return "hidden_grotto"
-	if key.contains("epoch_citadel") or key.contains("council") or key.contains("observatory"):
-		return "epoch_citadel"
-	if key.contains("sparkcrag"):
-		return "sparkcrag_city"
-	if key.contains("caldera"):
-		return "caldera_flats"
-	if key.contains("fernwood") or key.contains("canopy"):
-		return "fernwood_canopy"
-	if key.contains("storm_glass") or key.contains("spire"):
-		return "storm_glass_lattice"
-	if key.contains("title"):
-		return "title"
-	return "basalt_haven"
+	var scenario := resolve_scene_scenario(zone_or_scene_path, zone_or_scene_path, "")
+	return get_scenario_bgm_id(scenario)
+
+
+func _ensure_bgm_looping(stream: AudioStream) -> AudioStream:
+	if stream == null:
+		return null
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = true
+	elif stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+	return stream
 
 
 # ==============================================================================
@@ -1003,50 +1405,102 @@ func _load_external_stream(res_path: String) -> AudioStream:
 func _resolve_bgm_stream(track_id: String) -> AudioStream:
 	# Priority 1: Auto-discovered file in res://assets/audio/bgm/
 	if discovered_bgm.has(track_id):
-		var found := _load_external_stream(str(discovered_bgm[track_id]))
+		var p1 := str(discovered_bgm[track_id])
+		var found := _load_external_stream(p1)
 		if found != null:
-			return found
+			_record_audio_resolution("bgm", track_id, true, p1)
+			return _ensure_bgm_looping(found)
 	# Priority 2: Explicit exported bgm_track_paths override
 	var ext_path := str(bgm_track_paths.get(track_id, ""))
 	if not ext_path.is_empty():
 		var loaded := _load_external_stream(ext_path)
 		if loaded != null:
-			return loaded
+			_record_audio_resolution("bgm", track_id, true, ext_path)
+			return _ensure_bgm_looping(loaded)
 	# Priority 3: Procedural AudioStreamWAV loop fallback
+	_record_audio_resolution("bgm", track_id, false, "")
 	return _get_or_build_procedural_bgm(track_id)
 
 
 func _resolve_sfx_stream(sfx_id: String) -> AudioStream:
 	if discovered_sfx.has(sfx_id):
-		var found := _load_external_stream(str(discovered_sfx[sfx_id]))
+		var p1 := str(discovered_sfx[sfx_id])
+		var found := _load_external_stream(p1)
 		if found != null:
+			_record_audio_resolution("sfx", sfx_id, true, p1)
 			return found
 	var ext_path := str(sfx_paths.get(sfx_id, ""))
 	if not ext_path.is_empty():
 		var loaded := _load_external_stream(ext_path)
 		if loaded != null:
+			_record_audio_resolution("sfx", sfx_id, true, ext_path)
 			return loaded
+	_record_audio_resolution("sfx", sfx_id, false, "")
 	return _get_or_build_procedural_sfx(sfx_id)
 
 
 func _resolve_jingle_stream(jingle_id: String) -> AudioStream:
 	if discovered_jingles.has(jingle_id):
-		var found := _load_external_stream(str(discovered_jingles[jingle_id]))
+		var p1 := str(discovered_jingles[jingle_id])
+		var found := _load_external_stream(p1)
 		if found != null:
+			_record_audio_resolution("jingle", jingle_id, true, p1)
 			return found
 	var ext_path := str(jingle_paths.get(jingle_id, ""))
 	if not ext_path.is_empty():
 		var loaded := _load_external_stream(ext_path)
 		if loaded != null:
+			_record_audio_resolution("jingle", jingle_id, true, ext_path)
 			return loaded
+	_record_audio_resolution("jingle", jingle_id, false, "")
 	return _get_or_build_procedural_jingle(jingle_id)
+
+
+const MESOZOIC_REAL_CRY_MAP: Dictionary = {
+	"kindlony": "charmander",
+	"pyrodon": "tyrunt",
+	"calderex": "charizard",
+	"rexolith": "tyranitar",
+	"finnyx": "totodile",
+	"tidalyx": "feraligatr",
+	"thalassor": "lapras",
+	"spinosurge": "kyogre",
+	"cycylo": "turtwig",
+	"verdalo": "torterra",
+	"ankylith": "shieldon",
+	"tricerock": "rhyhorn",
+	"velorix": "cranidos",
+	"pteravolt": "aerodactyl",
+	"voltaeryx": "zapdos",
+	"cryodon": "kyurem",
+	"glaciomast": "kyurem",
+	"tarwraith": "kabutops",
+	"solatitan": "groudon",
+	"chicxulith": "rayquaza",
+	"chronofossil": "zekrom",
+	"ignition_fossil": "groudon",
+	"conduit_fossil": "zekrom",
+	"extinction_fossil": "rayquaza",
+}
 
 
 func _resolve_cry_stream(species_id: String) -> AudioStream:
 	if discovered_cries.has(species_id):
-		var found := _load_external_stream(str(discovered_cries[species_id]))
+		var p1 := str(discovered_cries[species_id])
+		var found := _load_external_stream(p1)
 		if found != null:
+			_record_audio_resolution("cry", species_id, true, p1)
 			return found
+	# Original Mesozoic species use curated real prehistoric/starter Pokemon cries on disk
+	if MESOZOIC_REAL_CRY_MAP.has(species_id):
+		var mapped_id := str(MESOZOIC_REAL_CRY_MAP[species_id])
+		if discovered_cries.has(mapped_id):
+			var p2 := str(discovered_cries[mapped_id])
+			var mapped_stream := _load_external_stream(p2)
+			if mapped_stream != null:
+				_record_audio_resolution("cry", species_id, true, p2)
+				return mapped_stream
+	_record_audio_resolution("cry", species_id, false, "")
 	return _get_or_build_procedural_cry(species_id)
 
 

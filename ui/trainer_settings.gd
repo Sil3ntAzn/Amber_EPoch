@@ -23,6 +23,10 @@ var _instant_text_btn: Button = null
 var _shake_btn: Button = null
 var _autosave_btn: Button = null
 var _tutorial_btn: Button = null
+var _start_manual_btn: Button = null
+var _no_queue_btn: Button = null
+var _cam_mode_btn: Button = null
+var _calm_cam_btn: Button = null
 var _ctrl_lbl: Label = null
 var _close_btn: Button = null
 var _current_speed_idx: int = 1
@@ -177,6 +181,51 @@ func _build_ui() -> void:
 	)
 	row3.add_child(_instant_text_btn)
 
+	# [battle] PB Ranked control & camera toggles
+	var row4 := HBoxContainer.new()
+	row4.add_theme_constant_override("separation", 5)
+	vbox.add_child(row4)
+
+	_start_manual_btn = _make_button("START MANUAL: OFF")
+	_start_manual_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_start_manual_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_start_in_manual(not TrainerSettings.start_in_manual, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row4.add_child(_start_manual_btn)
+
+	_no_queue_btn = _make_button("NO-QUEUE: OFF")
+	_no_queue_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_no_queue_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_dont_queue_presses(not TrainerSettings.dont_queue_presses, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row4.add_child(_no_queue_btn)
+
+	var row5 := HBoxContainer.new()
+	row5.add_theme_constant_override("separation", 5)
+	vbox.add_child(row5)
+
+	_cam_mode_btn = _make_button("CAM: SIDE VIEW")
+	_cam_mode_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_cam_mode_btn.pressed.connect(func() -> void:
+		TrainerSettings.toggle_battle_camera_mode(false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row5.add_child(_cam_mode_btn)
+
+	_calm_cam_btn = _make_button("CALM CAM: OFF")
+	_calm_cam_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_calm_cam_btn.pressed.connect(func() -> void:
+		TrainerSettings.set_calm_camera(not TrainerSettings.calm_camera, false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row5.add_child(_calm_cam_btn)
+
 	# [controls] live binding readout + reset
 	var ctrl_panel := PanelContainer.new()
 	ctrl_panel.add_theme_stylebox_override(
@@ -279,6 +328,14 @@ func _update_labels() -> void:
 		_game_speed_btn.text = "SPEED: %s [F2]" % spd_tag
 	if is_instance_valid(_instant_text_btn):
 		_instant_text_btn.text = "INSTANT TEXT: %s" % ("ON" if TrainerSettings.instant_text_enabled else "OFF")
+	if is_instance_valid(_start_manual_btn):
+		_start_manual_btn.text = "START MANUAL: %s" % ("ON" if TrainerSettings.start_in_manual else "OFF")
+	if is_instance_valid(_no_queue_btn):
+		_no_queue_btn.text = "NO-QUEUE: %s" % ("ON" if TrainerSettings.dont_queue_presses else "OFF")
+	if is_instance_valid(_cam_mode_btn):
+		_cam_mode_btn.text = "CAM: %s" % ("BEHIND 3D" if TrainerSettings.battle_camera_mode == "behind" else "SIDE VIEW")
+	if is_instance_valid(_calm_cam_btn):
+		_calm_cam_btn.text = "CALM CAM: %s" % ("ON" if TrainerSettings.calm_camera else "OFF")
 	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  SPEED: F2  |  MOVES: %s/%s/%s/%s" % [
 		TrainerSettings.get_action_binding_label("interact"),
 		TrainerSettings.get_action_binding_label("open_map"),

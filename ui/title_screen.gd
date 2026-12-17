@@ -26,6 +26,7 @@ enum ScreenState { PRESS_START, MAIN_MENU, CONFIRM_OVERWRITE, SETTINGS_OPEN, TRA
 @export_file("*.tscn") var default_continue_scene_path: String = "res://scenes/overworld/basalt_haven.tscn"
 @export var perform_scene_change: bool = true
 @export var allow_process_quit: bool = true
+@export var start_in_main_menu: bool = false
 @export var scroll_speed: float = 14.0
 @export var pixel_font: Font
 
@@ -38,6 +39,8 @@ enum ScreenState { PRESS_START, MAIN_MENU, CONFIRM_OVERWRITE, SETTINGS_OPEN, TRA
 var title_camera: Camera2D = null
 var title_parallax: ParallaxBackground = null
 var mascot_stage: _MascotHaloStage = null
+var hd2d_stage: HD2DFrontendStage = null
+var _focus_cursor: Label = null
 var title_ui: CanvasLayer = null
 
 var _logo_anchor: Control = null
@@ -49,6 +52,7 @@ var _continue_card: PanelContainer = null
 var _continue_btn: Button = null
 var _new_game_btn: Button = null
 var _settings_btn: Button = null
+var _medals_btn: Button = null
 var _how_to_play_btn: Button = null
 var _quit_btn: Button = null
 var _overwrite_dialog: PanelContainer = null
@@ -60,6 +64,7 @@ var _has_prime_sovereign_star: bool = false
 var _has_fusion_helix_aura: bool = false
 var _active_settings: TrainerSettingsPopup = null
 var _active_manual: BattleManualPopup = null
+var _active_medals: EpochMedalsPopup = null
 
 var _state: ScreenState = ScreenState.PRESS_START
 var _elapsed: float = 0.0
@@ -70,7 +75,16 @@ var _base_cam_pos: Vector2 = Vector2(192.0, 120.0)
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_structure()
-	_play_entry_sequence()
+	if AudioManager != null:
+		AudioManager.enter_scenario("TITLE_SCREEN")
+	if start_in_main_menu:
+		_entry_flash.color.a = 0.0
+		_logo_anchor.modulate.a = 1.0
+		_logo_anchor.scale = Vector2(0.74, 0.74)
+		_logo_anchor.position.y = 32.0
+		confirm_press_start()
+	else:
+		_play_entry_sequence()
 
 
 func _ensure_structure() -> void:
@@ -84,22 +98,27 @@ func _ensure_structure() -> void:
 	title_camera.enabled = true
 	title_camera.make_current()
 
-	# 2. Continuous slow-scrolling 2.5D volcanic & storm-glass tower parallax
+	# 2. Continuous slow-scrolling 2.5D volcanic & storm-glass parallax (uses key art title_backdrop.png)
+	var default_backdrop := sky_backdrop_texture
+	if default_backdrop == null and ResourceLoader.exists("res://assets/ui/title_backdrop.png"):
+		default_backdrop = ResourceLoader.load("res://assets/ui/title_backdrop.png") as Texture2D
+
 	title_parallax = get_node_or_null("TitleParallax") as ParallaxBackground
 	if title_parallax == null:
 		title_parallax = ParallaxBackground.new()
 		title_parallax.name = "TitleParallax"
 		add_child(title_parallax)
 	title_parallax.layer = -10
-	_ensure_scrolling_layer("VolcanicSkyLayer", Vector2(0.18, 0.0), "sky", sky_backdrop_texture)
-	_ensure_scrolling_layer("StormTowersLayer", Vector2(0.55, 0.0), "towers", towers_backdrop_texture)
-	_ensure_scrolling_layer("BasaltRidgeLayer", Vector2(1.0, 0.0), "ridge", null)
+	_ensure_scrolling_layer("VolcanicSkyLayer", Vector2(0.18, 0.0), "sky", default_backdrop)
+	if default_backdrop == null:
+		_ensure_scrolling_layer("StormTowersLayer", Vector2(0.55, 0.0), "towers", towers_backdrop_texture)
+		_ensure_scrolling_layer("BasaltRidgeLayer", Vector2(1.0, 0.0), "ridge", null)
 
 	# 3. Drifting Volcanic Embers + Cyan Holographic Data Motes
 	_ensure_particles("EmberParticles", Vector2(192.0, 236.0), Color(1.0, 0.54, 0.16, 0.90), 28, Vector2(-0.25, -1.0))
 	_ensure_particles("DataMoteParticles", Vector2(192.0, 228.0), Color(0.20, 0.94, 1.0, 0.72), 22, Vector2(0.0, -1.0))
 
-	# 4. Centerpiece Animated Mascot + Rotating Holographic HUD Ring
+	# 4. Centerpiece Animated Legendary Art + Rotating Holographic HUD Ring
 	var existing_stage := get_node_or_null("MascotStage")
 	if existing_stage is _MascotHaloStage:
 		mascot_stage = existing_stage as _MascotHaloStage
@@ -109,9 +128,27 @@ func _ensure_structure() -> void:
 		mascot_stage = _MascotHaloStage.new()
 		mascot_stage.name = "MascotStage"
 		add_child(mascot_stage)
-	mascot_stage.position = Vector2(VIEW_W * 0.5, 134.0)
+	mascot_stage.position = Vector2(VIEW_W * 0.5, 152.0)
 	mascot_stage.z_index = 4
-	mascot_stage.set_mascot_texture(mascot_texture if mascot_texture != null else BW2SpriteAtlas.get_species_texture("quetzalquaza"))
+	var default_mascot := mascot_texture
+	if default_mascot == null and ResourceLoader.exists("res://assets/ui/title_legendary_art.png"):
+		default_mascot = ResourceLoader.load("res://assets/ui/title_legendary_art.png") as Texture2D
+	if default_mascot == null:
+		default_mascot = BW2SpriteAtlas.get_species_texture("ignition_fossil")
+	mascot_stage.set_mascot_texture(default_mascot)
+
+	# Mount live 3D HD-2D Orbiting Backdrop Stage (keep legacy nodes valid but hidden so 3D shines through)
+	title_parallax.visible = false
+	mascot_stage.visible = false
+	for p_n in ["EmberParticles", "DataMoteParticles"]:
+		var pn := get_node_or_null(p_n)
+		if pn is CanvasItem:
+			(pn as CanvasItem).visible = false
+	if not is_instance_valid(hd2d_stage):
+		hd2d_stage = HD2DFrontendStage.new()
+		hd2d_stage.name = "HD2DTitleStage"
+		add_child(hd2d_stage)
+		hd2d_stage.setup_stage("title")
 
 	# 5. Title & Main Menu UI CanvasLayer
 	title_ui = get_node_or_null("TitleUI") as CanvasLayer
@@ -199,7 +236,7 @@ func _build_logo_block(parent: Control) -> void:
 		_logo_anchor = Control.new()
 		_logo_anchor.name = "LogoAnchor"
 		parent.add_child(_logo_anchor)
-	_logo_anchor.position = Vector2(VIEW_W * 0.5, 56.0)
+	_logo_anchor.position = Vector2(VIEW_W * 0.5, 48.0)
 	_logo_anchor.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	_logo_rect = _logo_anchor.get_node_or_null("LogoSprite") as TextureRect
@@ -208,9 +245,13 @@ func _build_logo_block(parent: Control) -> void:
 		_logo_rect.name = "LogoSprite"
 		_logo_anchor.add_child(_logo_rect)
 	_logo_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_logo_rect.texture = logo_texture if logo_texture != null else _generate_procedural_logo_texture()
+	var default_logo := logo_texture
+	if default_logo == null and ResourceLoader.exists("res://assets/ui/logo_amber_epoch.png"):
+		default_logo = ResourceLoader.load("res://assets/ui/logo_amber_epoch.png") as Texture2D
+	_logo_rect.texture = default_logo if default_logo != null else _generate_procedural_logo_texture()
+	_logo_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_logo_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var logo_sz := Vector2(236.0, 54.0)
+	var logo_sz := Vector2(256.0, 72.0)
 	_logo_rect.size = logo_sz
 	_logo_rect.position = -logo_sz * 0.5
 	_logo_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -235,7 +276,7 @@ func _build_logo_block(parent: Control) -> void:
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub.position = Vector2(-110.0, 26.0)
 	sub.size = Vector2(220.0, 14.0)
-	_style_label(sub, 7, Color(0.32, 0.94, 1.0))
+	_style_label(sub, 6, Color(0.75, 0.96, 1.0))
 
 
 func _build_press_start_prompt(parent: Control) -> void:
@@ -244,9 +285,9 @@ func _build_press_start_prompt(parent: Control) -> void:
 		_press_start_label = Label.new()
 		_press_start_label.name = "PressStartLabel"
 		parent.add_child(_press_start_label)
-	_press_start_label.text = "PRESS ENTER / START"
+	_press_start_label.text = "PRESS START / ENTER"
 	_press_start_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_press_start_label.position = Vector2(42.0, 200.0)
+	_press_start_label.position = Vector2(42.0, 212.0)
 	_press_start_label.size = Vector2(300.0, 18.0)
 	_style_label(_press_start_label, 10, Color(1.0, 0.92, 0.44))
 
@@ -298,15 +339,20 @@ func _build_main_menu_overlay(parent: Control) -> void:
 	btn_stack.add_child(_new_game_btn)
 
 	var lower_row := HBoxContainer.new()
-	lower_row.add_theme_constant_override("separation", 5)
+	lower_row.add_theme_constant_override("separation", 4)
 	btn_stack.add_child(lower_row)
 
-	_how_to_play_btn = _make_menu_button("HOW TO PLAY", Color(0.10, 0.20, 0.28), Color(0.22, 0.94, 0.92))
+	_medals_btn = _make_menu_button("MEDALS", Color(0.16, 0.13, 0.08), Color(1.0, 0.78, 0.24))
+	_medals_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_medals_btn.pressed.connect(_on_medals_pressed)
+	lower_row.add_child(_medals_btn)
+
+	_how_to_play_btn = _make_menu_button("GUIDE", Color(0.10, 0.20, 0.28), Color(0.22, 0.94, 0.92))
 	_how_to_play_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_how_to_play_btn.pressed.connect(_on_how_to_play_pressed)
 	lower_row.add_child(_how_to_play_btn)
 
-	_settings_btn = _make_menu_button("SETTINGS", Color(0.11, 0.15, 0.22), Color(0.45, 0.76, 0.96))
+	_settings_btn = _make_menu_button("OPTIONS", Color(0.11, 0.15, 0.22), Color(0.45, 0.76, 0.96))
 	_settings_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_settings_btn.pressed.connect(_on_settings_pressed)
 	lower_row.add_child(_settings_btn)
@@ -315,6 +361,15 @@ func _build_main_menu_overlay(parent: Control) -> void:
 	_quit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_quit_btn.pressed.connect(_on_quit_pressed)
 	lower_row.add_child(_quit_btn)
+
+	# Animated golden BW2 focus cursor arrow tracking active Main Menu card
+	_focus_cursor = Label.new()
+	_focus_cursor.name = "MenuCursorArrow"
+	_focus_cursor.text = "▶"
+	_focus_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_focus_cursor.z_index = 25
+	_style_label(_focus_cursor, 9, Color(1.0, 0.88, 0.28))
+	_menu_overlay.add_child(_focus_cursor)
 
 
 func _build_overwrite_confirm_dialog(parent: Control) -> void:
@@ -461,9 +516,9 @@ func _refresh_continue_card() -> void:
 	_style_label(time_lbl, 8, Color(0.45, 0.96, 1.0))
 	top_row.add_child(time_lbl)
 
-	# Stats Row: Cleared Apex Trials (X/8) + Paleodex Caught
+	# Stats Row: Cleared Emblems (X/8) + Paleodex Caught
 	var stats_lbl := Label.new()
-	stats_lbl.text = "APEX TRIALS: %d / %d    |    PALEODEX CAUGHT: %d" % [
+	stats_lbl.text = "EMBLEMS: %d / %d    |    PALEODEX CAUGHT: %d" % [
 		int(preview.get("trials_cleared", preview.get("cleared_trials", 0))),
 		int(preview.get("total_trials", 8)),
 		int(preview.get("paleodex_caught", 0)),
@@ -495,7 +550,7 @@ func _refresh_continue_card() -> void:
 		var icon := TextureRect.new()
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.texture = BW2SpriteAtlas.get_species_texture(sp_id)
-		icon.custom_minimum_size = Vector2(14.0, 14.0)
+		icon.custom_minimum_size = Vector2(20.0, 20.0)
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		p_hbox.add_child(icon)
@@ -528,8 +583,14 @@ func confirm_press_start() -> void:
 	_play_start_chime()
 	start_prompt_confirmed.emit()
 
-	# Flash prompt briskly, slide logo upward, and reveal Gen 5 Main Menu
+	# Flash prompt briskly, slide logo upward, soften HD-2D DoF blur, and reveal Gen 5 Main Menu
 	_refresh_continue_card()
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.set_menu_blur(true)
+	if is_instance_valid(_logo_anchor):
+		var sub_lbl := _logo_anchor.get_node_or_null("LogoSubtitle") as Label
+		if sub_lbl != null:
+			sub_lbl.visible = false
 	_menu_overlay.visible = true
 	_menu_overlay.modulate.a = 0.0
 
@@ -637,6 +698,25 @@ func _on_settings_closed() -> void:
 		_settings_btn.grab_focus()
 
 
+func _on_medals_pressed() -> void:
+	if _state != ScreenState.MAIN_MENU or is_instance_valid(_active_medals):
+		return
+	_state = ScreenState.SETTINGS_OPEN
+	BattleSFX.play_cue("confirm", self)
+	_active_medals = EpochMedalsPopup.new()
+	if pixel_font != null:
+		_active_medals.pixel_font = pixel_font
+	_active_medals.closed.connect(_on_medals_closed)
+	add_child(_active_medals)
+
+
+func _on_medals_closed() -> void:
+	_active_medals = null
+	_state = ScreenState.MAIN_MENU
+	if is_instance_valid(_medals_btn):
+		_medals_btn.grab_focus()
+
+
 func _on_how_to_play_pressed() -> void:
 	if _state != ScreenState.MAIN_MENU or is_instance_valid(_active_manual):
 		return
@@ -674,6 +754,15 @@ func _process(delta: float) -> void:
 
 	if _state == ScreenState.PRESS_START and is_instance_valid(_press_start_label):
 		_press_start_label.modulate.a = 0.35 + 0.65 * absf(sin(_elapsed * 3.0))
+
+	if _state == ScreenState.MAIN_MENU and is_instance_valid(_focus_cursor) and is_inside_tree():
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused is Button and _menu_overlay.is_ancestor_of(focused):
+			_focus_cursor.visible = true
+			var r := focused.get_global_rect()
+			_focus_cursor.position = Vector2(r.position.x - 10.0 + sin(_elapsed * 8.0) * 2.0, r.position.y + r.size.y * 0.5 - 6.0)
+		else:
+			_focus_cursor.visible = false
 
 	if is_instance_valid(title_camera):
 		if _shake_strength > 0.05 and TrainerSettings.screen_shake_enabled:
@@ -802,6 +891,14 @@ class _TitleParallaxPlane extends Node2D:
 				_sprite.centered = false
 				add_child(_sprite)
 			_sprite.texture = override_texture
+			var sz := override_texture.get_size()
+			if sz.x > 0.0 and sz.y > 0.0:
+				var sx := 384.0 / sz.x
+				var sy := 240.0 / sz.y
+				var sc := maxf(sx, sy)
+				_sprite.scale = Vector2(sc, sc)
+				_sprite.position = Vector2(0.0, (240.0 - sz.y * sc) * 0.5)
+			_sprite.modulate = Color(0.84, 0.86, 0.92, 1.0)
 			_sprite.visible = true
 		elif is_instance_valid(_sprite):
 			_sprite.visible = false
@@ -865,7 +962,7 @@ class _MascotHaloStage extends Node2D:
 			_sprite.texture = tex
 			if tex != null:
 				var max_dim := maxf(float(tex.get_width()), float(tex.get_height()))
-				var sc := clampf(92.0 / maxf(1.0, max_dim), 0.35, 2.0)
+				var sc := clampf(114.0 / maxf(1.0, max_dim), 0.35, 2.0)
 				_sprite.scale = Vector2(sc, sc)
 
 	func _process(delta: float) -> void:

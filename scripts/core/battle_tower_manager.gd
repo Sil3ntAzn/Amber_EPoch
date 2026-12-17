@@ -61,15 +61,18 @@ const TOWER_HAZARDS: Array[String] = [
 
 var _selected_backup_indices: Array[int] = []
 var _active_round_context: Dictionary = {}
+var selected_battle_format: String = "singles_1v1" # "singles_1v1" | "doubles_2v2"
 
 
 func is_run_active() -> bool:
 	return GameState.is_tower_run_active and not GameState.tower_party_backup.is_empty()
 
 
-func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true) -> bool:
+func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true, battle_format: String = "singles_1v1") -> bool:
 	if GameState.party.is_empty():
 		return false
+	selected_battle_format = "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
+	var team_sz: int = 4 if selected_battle_format == "doubles_2v2" else TOWER_TEAM_SIZE
 
 	# Snapshot original party non-destructively before normalizing to Lv.50
 	if not is_run_active():
@@ -80,10 +83,10 @@ func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true) 
 		for idx in selected_indices:
 			if idx >= 0 and idx < GameState.tower_party_backup.size() and not _selected_backup_indices.has(idx):
 				_selected_backup_indices.append(idx)
-				if _selected_backup_indices.size() >= TOWER_TEAM_SIZE:
+				if _selected_backup_indices.size() >= team_sz:
 					break
 	if _selected_backup_indices.is_empty():
-		var count: int = mini(TOWER_TEAM_SIZE, GameState.tower_party_backup.size())
+		var count: int = mini(team_sz, GameState.tower_party_backup.size())
 		for i in range(count):
 			_selected_backup_indices.append(i)
 
@@ -138,7 +141,8 @@ func prepare_next_round_context() -> Dictionary:
 	var item_pool: Array[String] = TOWER_ITEMS_TIER_2 if (is_boss or round_num >= 4) else TOWER_ITEMS_TIER_1
 	var sp_pool_size: int = 3 if (is_boss or round_num >= 3) else TOWER_SPECIES_POOL.size()
 
-	for slot in range(TOWER_TEAM_SIZE):
+	var opp_team_sz: int = 4 if selected_battle_format == "doubles_2v2" else TOWER_TEAM_SIZE
+	for slot in range(opp_team_sz):
 		var sp_idx: int = (round_num * 2 + slot) % sp_pool_size
 		var sp_id: String = TOWER_SPECIES_POOL[sp_idx]
 		var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
@@ -156,6 +160,8 @@ func prepare_next_round_context() -> Dictionary:
 		"mode": "trainer",
 		"is_simulated_bout": true,
 		"is_battle_tower": true,
+		"is_doubles": selected_battle_format == "doubles_2v2",
+		"battle_format": selected_battle_format,
 		"no_story_side_effects": true,
 		"tower_round": round_num,
 		"is_tower_boss": is_boss,

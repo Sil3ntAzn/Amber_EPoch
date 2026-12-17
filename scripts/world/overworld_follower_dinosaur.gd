@@ -120,6 +120,7 @@ func sync_with_lead_party_member() -> void:
 		_sprite.scale = Vector2(_target_sprite_scale, _target_sprite_scale)
 
 	follower_synced.emit(species_id, is_shiny)
+	queue_redraw()
 
 
 func teleport_to_player() -> void:
@@ -164,7 +165,15 @@ func _physics_process(delta: float) -> void:
 
 
 func _draw() -> void:
-	if not is_recalled_in_orb or not visible:
+	if not visible:
+		return
+	if not is_recalled_in_orb:
+		# Crisp Gen 5 grounded contact shadow beneath the follower dinosaur
+		var pts := PackedVector2Array()
+		for i in range(16):
+			var ang := float(i) * TAU / 16.0
+			pts.append(Vector2(cos(ang) * 9.0, 9.0 + sin(ang) * 3.2))
+		draw_colored_polygon(pts, Color(0.02, 0.04, 0.08, 0.42))
 		return
 	var bob_y: float = -6.0 + sin(_orb_anim_t * 5.2) * 2.5
 	var center := Vector2(0.0, bob_y)

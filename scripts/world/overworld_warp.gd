@@ -12,19 +12,29 @@ signal warp_triggered(target_scene_path: String, target_spawn_id: String)
 @export var target_habitat_id: String = ""
 @export var require_interact: bool = false
 @export var fade_duration: float = 0.22
+@export var show_debug_rect: bool = false
 
 var _is_warping: bool = false
+var _spawn_grace_timer: float = 0.35
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	monitoring = true
+	_spawn_grace_timer = 0.35
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)
 	queue_redraw()
 
 
+func _physics_process(delta: float) -> void:
+	if _spawn_grace_timer > 0.0:
+		_spawn_grace_timer = maxf(0.0, _spawn_grace_timer - delta)
+
+
 func _draw() -> void:
+	if not show_debug_rect:
+		return
 	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
 	var sz := Vector2(28.0, 20.0)
 	if col != null and col.shape is RectangleShape2D:
@@ -35,7 +45,7 @@ func _draw() -> void:
 
 
 func _on_body_entered(body: Node) -> void:
-	if require_interact or _is_warping:
+	if require_interact or _is_warping or _spawn_grace_timer > 0.0:
 		return
 	if body is Node2D and body.is_in_group("player"):
 		trigger_warp(body)
@@ -50,6 +60,8 @@ func interact(player: OverworldPlayer = null) -> void:
 func trigger_warp(player: Node = null) -> void:
 	if _is_warping or target_scene_path.is_empty():
 		return
+	if GameState != null and GameState._is_transitioning:
+		return
 	_is_warping = true
 
 	if is_instance_valid(player) and player.has_method("set_movement_locked"):
@@ -62,6 +74,8 @@ func trigger_warp(player: Node = null) -> void:
 	warp_triggered.emit(target_scene_path, target_spawn_id)
 	await GameState.transition_to_scene(target_scene_path, target_spawn_id, fade_duration)
 	_is_warping = false
+	if is_instance_valid(player) and player.has_method("set_movement_locked"):
+		player.call("set_movement_locked", false)
 
 
 static func place_player_at_spawn(root: Node, player: Node2D, spawn_id: String) -> bool:

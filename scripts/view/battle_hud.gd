@@ -131,6 +131,10 @@ var _primal_label: Label = null
 var _hud_swap_btn: Button = null
 var _primal_prompt_pill: InputPromptPill = null
 var _swap_prompt_pill: InputPromptPill = null
+var _pb_engine: PBRankedArenaEngine = null
+var _timer_panel: PanelContainer = null
+var _timer_label: Label = null
+var _badges_margin: MarginContainer = null
 
 
 func _ready() -> void:
@@ -170,7 +174,37 @@ func _exit_tree() -> void:
 	_unbind_battler(_enemy_battler, false)
 
 
+func bind_pb_engine(engine: PBRankedArenaEngine) -> void:
+	_pb_engine = engine
+	_refresh_match_timer()
+	refresh_move_buttons()
+
+
+func _refresh_match_timer() -> void:
+	if not is_instance_valid(_timer_panel) or not is_instance_valid(_timer_label):
+		return
+	if _pb_engine == null or not is_instance_valid(_pb_engine) or not _pb_engine.battle_active:
+		_timer_panel.visible = false
+		return
+	_timer_panel.visible = true
+	if is_instance_valid(_badges_margin):
+		_badges_margin.offset_top = 63 if _pb_engine.is_doubles() else 51
+	var rem: float = maxf(0.0, _pb_engine.match_time_left)
+	var mins: int = int(rem) / 60
+	var secs: int = int(rem) % 60
+	var fmt_tag := "2v2 " if _pb_engine.is_doubles() else ""
+	if _pb_engine.is_sudden_death:
+		_timer_label.text = "⚡ %sSD %02d:%02d x%.1f" % [fmt_tag, mins, secs, _pb_engine.sudden_death_multiplier]
+		_timer_panel.add_theme_stylebox_override("panel", _make_badge_style(Color(0.32, 0.05, 0.07, 0.96), Color(1.0, 0.34, 0.24)))
+		_timer_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.44))
+	else:
+		_timer_label.text = "%s⏱ %02d:%02d" % [fmt_tag, mins, secs]
+		_timer_panel.add_theme_stylebox_override("panel", _make_badge_style(Color(0.05, 0.08, 0.14, 0.94), Color(1.0, 0.78, 0.22) if _pb_engine.is_doubles() else Color(0.24, 0.86, 0.98)))
+		_timer_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82) if _pb_engine.is_doubles() else Color(0.86, 0.96, 1.0))
+
+
 func _process(delta: float) -> void:
+	_refresh_match_timer()
 	refresh_move_buttons()
 	if _weather_time_left > 0.0 and _weather_panel != null and _weather_panel.visible:
 		_weather_time_left = maxf(0.0, _weather_time_left - delta)
@@ -543,18 +577,18 @@ func _build_ui() -> void:
 	add_child(_root)
 
 	# Default status/item/stage badge holders below the left & right HP bars
-	var badges_margin := MarginContainer.new()
-	badges_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	badges_margin.offset_top = 64
-	badges_margin.offset_bottom = 104
-	badges_margin.add_theme_constant_override("margin_left", 6)
-	badges_margin.add_theme_constant_override("margin_right", 6)
-	badges_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_root.add_child(badges_margin)
+	_badges_margin = MarginContainer.new()
+	_badges_margin.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_badges_margin.offset_top = 51
+	_badges_margin.offset_bottom = 96
+	_badges_margin.add_theme_constant_override("margin_left", 6)
+	_badges_margin.add_theme_constant_override("margin_right", 6)
+	_badges_margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(_badges_margin)
 
 	var badges_row := HBoxContainer.new()
 	badges_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	badges_margin.add_child(badges_row)
+	_badges_margin.add_child(badges_row)
 
 	_default_player_badge_holder = VBoxContainer.new()
 	_default_player_badge_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -567,6 +601,29 @@ func _build_ui() -> void:
 	_default_enemy_badge_holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_default_enemy_badge_holder.add_theme_constant_override("separation", 2)
 	badges_row.add_child(_default_enemy_badge_holder)
+
+	# Top-center PB Ranked Match Timer & Sudden Death Banner (sits cleanly left of top-right toggles)
+	var timer_center := CenterContainer.new()
+	timer_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	timer_center.offset_top = 2
+	timer_center.offset_bottom = 14
+	timer_center.offset_left = 72
+	timer_center.offset_right = -132
+	timer_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(timer_center)
+
+	_timer_panel = PanelContainer.new()
+	_timer_panel.name = "MatchTimerPanel"
+	_timer_panel.visible = false
+	_timer_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_timer_panel.add_theme_stylebox_override("panel", _make_badge_style(Color(0.05, 0.08, 0.14, 0.94), Color(0.24, 0.86, 0.98)))
+	timer_center.add_child(_timer_panel)
+
+	_timer_label = Label.new()
+	_timer_label.text = "⏱ 01:30"
+	_timer_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_hud_label(_timer_label, 6, Color(0.86, 0.96, 1.0))
+	_timer_panel.add_child(_timer_label)
 
 	# Extinction Mode First-Encounter-Per-Zone Notice Banner
 	var ext_center := CenterContainer.new()
@@ -591,10 +648,10 @@ func _build_ui() -> void:
 	_style_hud_label(_extinction_notice_label, 7, Color(1.0, 0.80, 0.72))
 	_extinction_notice_panel.add_child(_extinction_notice_label)
 
-	# Primal Awakening Charge Strip (just above bottom move bar)
+	# Primal Awakening Charge Strip (sits cleanly between Utility Row and Move Bar with zero overlap)
 	var primal_margin := MarginContainer.new()
 	primal_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	primal_margin.offset_top = -60
+	primal_margin.offset_top = -57
 	primal_margin.offset_bottom = -42
 	primal_margin.add_theme_constant_override("margin_left", 8)
 	primal_margin.add_theme_constant_override("margin_right", 8)
@@ -674,18 +731,18 @@ func _build_ui() -> void:
 	)
 	p_row.add_child(_hud_swap_btn)
 
-	# Bottom Move Bar
+	# Bottom Move Bar (4 moves cleanly fit across 384px viewport)
 	var bottom_margin := MarginContainer.new()
 	bottom_margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	bottom_margin.offset_top = -42
-	bottom_margin.add_theme_constant_override("margin_left", 8)
-	bottom_margin.add_theme_constant_override("margin_right", 8)
-	bottom_margin.add_theme_constant_override("margin_bottom", 6)
+	bottom_margin.offset_top = -39
+	bottom_margin.add_theme_constant_override("margin_left", 6)
+	bottom_margin.add_theme_constant_override("margin_right", 6)
+	bottom_margin.add_theme_constant_override("margin_bottom", 4)
 	_root.add_child(bottom_margin)
 
 	_moves_bar = HBoxContainer.new()
 	_moves_bar.alignment = BoxContainer.ALIGNMENT_CENTER
-	_moves_bar.add_theme_constant_override("separation", 5)
+	_moves_bar.add_theme_constant_override("separation", 4)
 	bottom_margin.add_child(_moves_bar)
 
 
@@ -1020,7 +1077,7 @@ func _build_field_status_strip() -> void:
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_theme_constant_override("margin_left", 10)
 	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_top", 19)
 	add_child(margin)
 
 	var row := HBoxContainer.new()
@@ -1236,17 +1293,44 @@ func _rebuild_move_buttons() -> void:
 			continue
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.custom_minimum_size = Vector2(0.0, 34.0)
 		btn.clip_text = true
 		var title := mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()
-		btn.text = "%s\n[%s]" % [title, mv.element_type.to_upper()]
-		btn.add_theme_font_size_override("font_size", 7)
+		var reach_band := ArenaBattler.get_move_reach_band(mv)
+		btn.text = "%s\n[%s • %s]" % [title, mv.element_type.to_upper(), reach_band]
+		btn.add_theme_font_size_override("font_size", 6)
 		if f != null:
 			btn.add_theme_font_override("font", f)
 		btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.13, 0.16, 0.22, 0.95), Color(0.76, 0.62, 0.26)))
 		btn.add_theme_stylebox_override("hover", _make_btn_style(Color(0.20, 0.24, 0.32, 0.98), Color(1.0, 0.84, 0.34)))
 		btn.add_theme_stylebox_override("disabled", _make_btn_style(Color(0.08, 0.09, 0.12, 0.80), Color(0.28, 0.30, 0.35)))
 		btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
-		btn.add_theme_color_override("font_disabled_color", Color(0.46, 0.48, 0.54))
+		btn.add_theme_color_override("font_disabled_color", Color(0.76, 0.86, 0.96))
+
+		# Live PB Ranked cooldown sweep overlay + subtle progress bar at bottom edge
+		var cd_overlay := ColorRect.new()
+		cd_overlay.name = "CooldownSweep"
+		cd_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cd_overlay.color = Color(0.04, 0.06, 0.11, 0.62)
+		cd_overlay.anchor_left = 0.0
+		cd_overlay.anchor_top = 0.0
+		cd_overlay.anchor_bottom = 1.0
+		cd_overlay.anchor_right = 0.0
+		cd_overlay.visible = false
+		btn.add_child(cd_overlay)
+
+		var cd_bar := ColorRect.new()
+		cd_bar.name = "CooldownFillBar"
+		cd_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cd_bar.color = Color(0.22, 0.92, 1.0, 0.92)
+		cd_bar.anchor_left = 0.0
+		cd_bar.anchor_top = 1.0
+		cd_bar.anchor_bottom = 1.0
+		cd_bar.anchor_right = 0.0
+		cd_bar.offset_top = -2.5
+		cd_bar.offset_bottom = 0.0
+		cd_bar.visible = false
+		btn.add_child(cd_bar)
 		var captured_mv := mv
 		var captured_slot_idx := i
 		btn.pressed.connect(func() -> void:
@@ -1271,10 +1355,10 @@ func _rebuild_move_buttons() -> void:
 		eff_panel.anchor_right = 1.0
 		eff_panel.anchor_top = 0.0
 		eff_panel.anchor_bottom = 0.0
-		eff_panel.offset_left = -38.0
+		eff_panel.offset_left = -36.0
 		eff_panel.offset_right = -2.0
-		eff_panel.offset_top = -4.0
-		eff_panel.offset_bottom = 8.0
+		eff_panel.offset_top = 1.0
+		eff_panel.offset_bottom = 11.0
 		btn.add_child(eff_panel)
 
 		var eff_lbl := Label.new()
@@ -1290,7 +1374,7 @@ func _rebuild_move_buttons() -> void:
 		var prompt_pill := InputPromptPill.new()
 		prompt_pill.name = "MovePromptPill"
 		prompt_pill.configure(slot_action, "", Color(0.24, 0.94, 1.0), str(i + 1), fallback_pads[i % 4], true, f)
-		prompt_pill.position = Vector2(2.0, -5.0)
+		prompt_pill.position = Vector2(2.0, 1.0)
 		btn.add_child(prompt_pill)
 
 		# Cyan Choice-Lock badge overlay (visible when dimmed by Choice Band / Specs / Scarf)
@@ -1322,11 +1406,15 @@ func _rebuild_move_buttons() -> void:
 		_move_buttons.append({
 			"button": btn,
 			"move": mv,
+			"title": title,
+			"reach_band": reach_band,
 			"default_text": btn.text,
 			"eff_panel": eff_panel,
 			"eff_label": eff_lbl,
 			"prompt_pill": prompt_pill,
 			"lock_panel": lock_panel,
+			"cd_overlay": cd_overlay,
+			"cd_bar": cd_bar,
 		})
 	refresh_type_effectiveness_badges()
 	refresh_move_buttons()
@@ -1458,11 +1546,55 @@ func refresh_move_buttons() -> void:
 				lock_panel.visible = false
 			continue
 		var def_txt := str(entry.get("default_text", ""))
-		if not def_txt.is_empty() and btn.text != def_txt:
-			btn.text = def_txt
+		var title_txt := str(entry.get("title", ""))
+		var reach_band := str(entry.get("reach_band", "MID"))
+		var cd_overlay: ColorRect = entry.get("cd_overlay") as ColorRect
+		var cd_bar: ColorRect = entry.get("cd_bar") as ColorRect
 		var is_choice_locked_out: bool = (not locked_id.is_empty()) and mv != null and mv.move_id != locked_id
-		btn.disabled = not player_battler.can_use_move(mv)
-		btn.modulate = Color(0.58, 0.78, 0.88, 0.85) if is_choice_locked_out else Color.WHITE
+		var cd_rem: float = player_battler.get_move_cooldown_remaining(mv.move_id) if mv != null else 0.0
+		var cd_ratio: float = player_battler.get_move_cooldown_ratio(mv.move_id) if mv != null else 0.0
+		var block_reason: String = player_battler.get_pb_ranked_block_reason(mv) if mv != null else ""
+		var in_reach: bool = true
+		var is_queued: bool = false
+		if _pb_engine != null and is_instance_valid(_pb_engine) and _pb_engine.battle_active and mv != null:
+			in_reach = _pb_engine.is_move_in_reach(true, mv)
+			is_queued = (_pb_engine.queued_player_move != null and _pb_engine.queued_player_move.move_id == mv.move_id)
+
+		if is_instance_valid(cd_overlay):
+			cd_overlay.visible = cd_ratio > 0.005
+			cd_overlay.anchor_right = cd_ratio
+		if is_instance_valid(cd_bar):
+			cd_bar.visible = cd_ratio > 0.005
+			cd_bar.anchor_right = 1.0 - cd_ratio
+
+		if cd_rem > 0.05:
+			btn.text = "%s\n[%.1fs]" % [title_txt, cd_rem]
+		elif not block_reason.is_empty() and block_reason != "COOLDOWN":
+			btn.text = "%s\n[%s]" % [title_txt, block_reason]
+		elif is_queued:
+			btn.text = "%s\n[QUEUED]" % title_txt
+		elif not in_reach:
+			btn.text = "%s\n[%s • FAR]" % [title_txt, reach_band]
+		elif not def_txt.is_empty() and btn.text != def_txt:
+			btn.text = def_txt
+
+		var usable_base := player_battler.can_use_move(mv)
+		btn.disabled = not usable_base
+		if is_choice_locked_out:
+			btn.modulate = Color(0.58, 0.78, 0.88, 0.85)
+		elif not usable_base:
+			btn.modulate = Color(0.62, 0.66, 0.74, 0.88)
+		elif is_queued:
+			btn.modulate = Color(0.75, 1.0, 1.0, 1.0)
+			btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.08, 0.24, 0.30, 0.98), Color(0.22, 0.96, 1.0)))
+		elif not in_reach:
+			# Dimmed when opponent is outside CLOSE/MID/LONG reach
+			btn.modulate = Color(0.68, 0.72, 0.80, 0.82)
+			btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.09, 0.11, 0.16, 0.92), Color(0.36, 0.40, 0.48)))
+		else:
+			# Glows ready ONLY when off cooldown AND opponent is inside reach!
+			btn.modulate = Color.WHITE
+			btn.add_theme_stylebox_override("normal", _make_btn_style(Color(0.14, 0.19, 0.27, 0.96), Color(1.0, 0.82, 0.28)))
 		if is_instance_valid(lock_panel):
 			lock_panel.visible = is_choice_locked_out
 
@@ -1527,8 +1659,8 @@ func _make_btn_style(bg: Color, border: Color) -> StyleBoxFlat:
 	sb.anti_aliasing = false
 	sb.set_border_width_all(1)
 	sb.set_corner_radius_all(0)
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 3
-	sb.content_margin_bottom = 3
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 11
+	sb.content_margin_bottom = 2
 	return sb

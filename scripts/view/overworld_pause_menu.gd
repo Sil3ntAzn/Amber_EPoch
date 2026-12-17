@@ -133,6 +133,8 @@ func open_menu() -> void:
 		return
 	_is_open = true
 	_root_control.visible = true
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("menu_open")
 	if get_tree() != null:
 		get_tree().paused = true
 	_refresh_party()
@@ -149,6 +151,8 @@ func open_menu() -> void:
 func close_menu() -> void:
 	if not _is_open:
 		return
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("menu_close")
 	if _mint_popup != null and is_instance_valid(_mint_popup):
 		_mint_popup.close()
 		_mint_popup = null

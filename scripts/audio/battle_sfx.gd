@@ -28,6 +28,32 @@ func play(cue: Cue, delay: float = 0.0, pitch_scale: float = 1.0) -> void:
 
 
 func _play_enum_cue(cue: Cue, pitch_scale: float) -> void:
+	if AudioManager != null:
+		match cue:
+			Cue.PARRY:
+				if AudioManager.has_external_audio("sfx", "parry"):
+					AudioManager.play_sfx("parry", 0.02, 0.0)
+					return
+			Cue.HEAL:
+				if AudioManager.has_external_audio("jingles", "heal_jingle"):
+					AudioManager.play_jingle("heal_jingle")
+					return
+			Cue.LEVEL_UP:
+				if AudioManager.has_external_audio("jingles", "level_up"):
+					AudioManager.play_jingle("level_up")
+					return
+			Cue.EVOLVE:
+				if AudioManager.has_external_audio("jingles", "evolution_complete"):
+					AudioManager.play_jingle("evolution_complete")
+					return
+			Cue.BUY, Cue.CONFIRM:
+				if AudioManager.has_external_audio("sfx", "ui_confirm"):
+					AudioManager.play_sfx("ui_confirm", 0.02, 0.0)
+					return
+			Cue.CANCEL:
+				if AudioManager.has_external_audio("sfx", "ui_cancel"):
+					AudioManager.play_sfx("ui_cancel", 0.02, 0.0)
+					return
 	match cue:
 		Cue.PARRY:
 			_play_notes(self, [783.99, 1046.50], [0.05, 0.14], pitch_scale)
@@ -46,11 +72,89 @@ func _play_enum_cue(cue: Cue, pitch_scale: float) -> void:
 
 
 static func play_heal_chime(host: Node) -> void:
+	if AudioManager != null and AudioManager.has_external_audio("jingles", "heal_jingle"):
+		AudioManager.play_jingle("heal_jingle")
+		return
 	_play_notes(host, [493.88, 493.88, 493.88, 415.30, 659.25], [0.11, 0.11, 0.11, 0.13, 0.28], 1.0)
 
 
 static func play_cue(cue_name: String, host: Node) -> void:
-	match cue_name.to_lower():
+	var key := cue_name.strip_edges().to_lower()
+	if AudioManager != null:
+		match key:
+			"heal", "heal_chime":
+				if AudioManager.has_external_audio("jingles", "heal_jingle"):
+					AudioManager.play_jingle("heal_jingle")
+					return
+			"level_up":
+				if AudioManager.has_external_audio("jingles", "level_up"):
+					AudioManager.play_jingle("level_up")
+					return
+			"evolve", "evolution":
+				if AudioManager.has_external_audio("jingles", "evolution_complete"):
+					AudioManager.play_jingle("evolution_complete")
+					return
+			"parry", "guard", "guard_block":
+				if AudioManager.has_external_audio("sfx", "parry"):
+					AudioManager.play_sfx("parry", 0.03, 0.0)
+					return
+			"dodge", "dodge_dash":
+				if AudioManager.has_external_audio("sfx", "dodge_dash"):
+					AudioManager.play_sfx("dodge_dash", 0.04, 0.0)
+					return
+			"buy", "coin", "amulet_coin", "confirm", "ui_confirm":
+				if AudioManager.has_external_audio("sfx", "ui_confirm"):
+					AudioManager.play_sfx("ui_confirm", 0.02, 0.0)
+					return
+			"select", "ui_select":
+				if AudioManager.has_external_audio("sfx", "ui_select"):
+					AudioManager.play_sfx("ui_select", 0.02, -1.5)
+					return
+			"ui_cursor", "focus", "ui_focus":
+				if AudioManager.has_external_audio("sfx", "ui_cursor"):
+					AudioManager.play_sfx("ui_cursor", 0.02, -2.5)
+					return
+			"hit", "hit_normal":
+				if AudioManager.has_external_audio("sfx", "hit_normal"):
+					AudioManager.play_sfx("hit_normal", 0.04, 0.0)
+					return
+			"hit_super_effective":
+				if AudioManager.has_external_audio("sfx", "hit_super_effective"):
+					AudioManager.play_sfx("hit_super_effective", 0.03, 0.5)
+					return
+			"hit_not_very_effective":
+				if AudioManager.has_external_audio("sfx", "hit_not_very_effective"):
+					AudioManager.play_sfx("hit_not_very_effective", 0.03, -1.0)
+					return
+			"hit_crit":
+				if AudioManager.has_external_audio("sfx", "hit_crit"):
+					AudioManager.play_sfx("hit_crit", 0.03, 0.5)
+					return
+			"door_slide", "door_enter", "door_exit":
+				if AudioManager.has_external_audio("sfx", "door_slide"):
+					AudioManager.play_sfx("door_slide", 0.02, -1.0)
+					return
+			"orb_toss", "orb_throw":
+				if AudioManager.has_external_audio("sfx", "orb_throw"):
+					AudioManager.play_sfx("orb_throw", 0.03, 0.0)
+					return
+			"orb_pop":
+				if AudioManager.has_external_audio("sfx", "orb_pop"):
+					AudioManager.play_sfx("orb_pop", 0.03, 0.0)
+					return
+			"glitch":
+				if AudioManager.has_external_audio("sfx", "glitch"):
+					AudioManager.play_sfx("glitch", 0.04, -1.0)
+					return
+			"cancel", "ui_cancel":
+				if AudioManager.has_external_audio("sfx", "ui_cancel"):
+					AudioManager.play_sfx("ui_cancel", 0.02, -1.0)
+					return
+			_:
+				if AudioManager.has_external_audio("sfx", key):
+					AudioManager.play_sfx(key, 0.03, 0.0)
+					return
+	match key:
 		"heal", "heal_chime":
 			play_heal_chime(host)
 		"parry":
@@ -88,6 +192,9 @@ static func play_cue(cue_name: String, host: Node) -> void:
 
 
 static func play_text_blip(host: Node, pitch_scale: float = 1.0) -> void:
+	if AudioManager != null and AudioManager.has_external_audio("sfx", "dialogue_blip"):
+		AudioManager.play_sfx("dialogue_blip", 0.04, -6.5)
+		return
 	_play_notes(host, [560.0], [0.022], clampf(pitch_scale, 0.75, 1.45))
 
 

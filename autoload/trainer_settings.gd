@@ -43,6 +43,14 @@ var battle_tutorial_prompts: bool = true
 var game_speed_multiplier: float = 1.0 # 1.0 or 2.0 (toggled via Options or F2)
 var instant_text_enabled: bool = false
 
+# --- [battle] (PB Ranked Real-Time 1v1 & 2v2 Controls / Camera) ---
+var dont_queue_presses: bool = false
+var auto_attacks_enabled: bool = true
+var auto_guard_enabled: bool = true
+var start_in_manual: bool = false
+var battle_camera_mode: String = "side" # "side" | "behind"
+var calm_camera: bool = false
+
 # Compact top-left "2x >>" HUD indicator when 2x speed-up is active
 var _speed_hud_layer: CanvasLayer = null
 var _speed_hud_pill: PanelContainer = null
@@ -348,6 +356,54 @@ func set_instant_text_enabled(enabled: bool, auto_save: bool = false) -> void:
 		save_settings()
 
 
+func set_dont_queue_presses(enabled: bool, auto_save: bool = false) -> void:
+	dont_queue_presses = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_auto_attacks_enabled(enabled: bool, auto_save: bool = false) -> void:
+	auto_attacks_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_auto_guard_enabled(enabled: bool, auto_save: bool = false) -> void:
+	auto_guard_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_start_in_manual(enabled: bool, auto_save: bool = false) -> void:
+	start_in_manual = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_battle_camera_mode(mode_name: String, auto_save: bool = false) -> void:
+	var clean := mode_name.strip_edges().to_lower()
+	battle_camera_mode = "behind" if clean == "behind" else "side"
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func toggle_battle_camera_mode(auto_save: bool = false) -> String:
+	set_battle_camera_mode("behind" if battle_camera_mode == "side" else "side", auto_save)
+	return battle_camera_mode
+
+
+func set_calm_camera(enabled: bool, auto_save: bool = false) -> void:
+	calm_camera = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
 func is_instant_text_active() -> bool:
 	return instant_text_enabled or text_speed == "instant"
 
@@ -426,6 +482,12 @@ func to_dict() -> Dictionary:
 		"battle_tutorial_prompts": battle_tutorial_prompts,
 		"game_speed_multiplier": game_speed_multiplier,
 		"instant_text_enabled": instant_text_enabled,
+		"dont_queue_presses": dont_queue_presses,
+		"auto_attacks_enabled": auto_attacks_enabled,
+		"auto_guard_enabled": auto_guard_enabled,
+		"start_in_manual": start_in_manual,
+		"battle_camera_mode": battle_camera_mode,
+		"calm_camera": calm_camera,
 	}
 
 
@@ -448,6 +510,19 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		battle_tutorial_prompts = bool(values["battle_tutorial_prompts"])
 	if values.has("instant_text_enabled"):
 		instant_text_enabled = bool(values["instant_text_enabled"])
+	if values.has("dont_queue_presses"):
+		dont_queue_presses = bool(values["dont_queue_presses"])
+	if values.has("auto_attacks_enabled"):
+		auto_attacks_enabled = bool(values["auto_attacks_enabled"])
+	if values.has("auto_guard_enabled"):
+		auto_guard_enabled = bool(values["auto_guard_enabled"])
+	if values.has("start_in_manual"):
+		start_in_manual = bool(values["start_in_manual"])
+	if values.has("battle_camera_mode"):
+		var cam := str(values["battle_camera_mode"]).strip_edges().to_lower()
+		battle_camera_mode = "behind" if cam == "behind" else "side"
+	if values.has("calm_camera"):
+		calm_camera = bool(values["calm_camera"])
 	if values.has("game_speed_multiplier"):
 		var mult := 2.0 if float(values["game_speed_multiplier"]) >= 1.5 else 1.0
 		var changed := absf(game_speed_multiplier - mult) > 0.01
@@ -652,6 +727,14 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("gameplay", "game_speed_multiplier", game_speed_multiplier)
 	cfg.set_value("gameplay", "instant_text_enabled", instant_text_enabled)
 
+	# [battle]
+	cfg.set_value("battle", "dont_queue_presses", dont_queue_presses)
+	cfg.set_value("battle", "auto_attacks_enabled", auto_attacks_enabled)
+	cfg.set_value("battle", "auto_guard_enabled", auto_guard_enabled)
+	cfg.set_value("battle", "start_in_manual", start_in_manual)
+	cfg.set_value("battle", "battle_camera_mode", battle_camera_mode)
+	cfg.set_value("battle", "calm_camera", calm_camera)
+
 	# [controls]
 	for action in REBINDABLE_ACTIONS:
 		var serialized: Array = []
@@ -705,6 +788,15 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	var loaded_mult: float = float(cfg.get_value("gameplay", "game_speed_multiplier", 1.0))
 	game_speed_multiplier = 2.0 if loaded_mult >= 1.5 else 1.0
 	instant_text_enabled = bool(cfg.get_value("gameplay", "instant_text_enabled", false))
+
+	# [battle]
+	dont_queue_presses = bool(cfg.get_value("battle", "dont_queue_presses", false))
+	auto_attacks_enabled = bool(cfg.get_value("battle", "auto_attacks_enabled", true))
+	auto_guard_enabled = bool(cfg.get_value("battle", "auto_guard_enabled", true))
+	start_in_manual = bool(cfg.get_value("battle", "start_in_manual", false))
+	var loaded_cam := str(cfg.get_value("battle", "battle_camera_mode", "side")).strip_edges().to_lower()
+	battle_camera_mode = "behind" if loaded_cam == "behind" else "side"
+	calm_camera = bool(cfg.get_value("battle", "calm_camera", false))
 
 	# [controls]
 	for action in REBINDABLE_ACTIONS:

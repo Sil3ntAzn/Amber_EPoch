@@ -10,6 +10,8 @@ signal validation_completed(report: Dictionary)
 const CORE_SCENE_PATHS: Array[String] = [
 	"res://scenes/overworld.tscn",
 	"res://scenes/arena_battle.tscn",
+	"res://scenes/interiors/player_bedroom_interior.tscn",
+	"res://scenes/interiors/player_house_f1_interior.tscn",
 	"res://overworld/valencius_lab_interior.tscn",
 	"res://overworld/fossil_nursery_interior.tscn",
 	"res://overworld/amber_arcade_interior.tscn",

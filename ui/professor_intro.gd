@@ -61,7 +61,7 @@ const BEAT_5_LINES: Array[String] = [
 ]
 
 @export_group("Flow & Transitions")
-@export_file("*.tscn") var target_lab_scene_path: String = "res://overworld/valencius_lab_interior.tscn"
+@export_file("*.tscn") var target_lab_scene_path: String = "res://scenes/interiors/player_bedroom_interior.tscn"
 @export var auto_start: bool = true
 @export var perform_scene_change: bool = true
 @export var auto_save_on_complete: bool = true
@@ -122,6 +122,8 @@ var _elapsed: float = 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_structure()
+	if AudioManager != null:
+		AudioManager.enter_scenario("PROFESSOR_INTRO")
 	if auto_start:
 		start_intro()
 
@@ -284,7 +286,9 @@ func _create_actor(parent: Node2D, actor_name: String, tex: Texture2D, body_col:
 func _resolve_valencius_tex() -> Texture2D:
 	if valencius_texture != null:
 		return valencius_texture
-	var tex := BW2SpriteAtlas.load_tex("res://assets/characters/main_characters/trainers/professor_von_valencius.png")
+	var tex := BW2SpriteAtlas.load_tex("res://assets/ui/intro_professor_portrait.png")
+	if tex == null:
+		tex = BW2SpriteAtlas.load_tex("res://assets/characters/main_characters/trainers/professor_von_valencius.png")
 	if tex == null:
 		tex = BW2SpriteAtlas.load_tex("res://assets/characters/prof_von_valencius.png")
 	return tex

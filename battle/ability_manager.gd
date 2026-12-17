@@ -589,6 +589,8 @@ static func on_weather_tick(battler: ArenaBattler, weather: int) -> void:
 		return
 	if weather == GameState.Weather.SANDSTORM:
 		battler._apply_sandstorm_tick()
+	elif weather == GameState.Weather.SNOW and battler.pb_ranked_rules_enabled:
+		battler._apply_hail_tick()
 	var ab := get_ability_data(battler.ability)
 	if str(ab.get("category", "")) == "weather_heal" and weather == int(ab.get("weather", -1)):
 		var ratio: float = float(ab.get("heal_ratio", 0.0625))

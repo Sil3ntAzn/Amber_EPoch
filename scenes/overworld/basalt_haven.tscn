@@ -56,6 +56,9 @@ effect_area_size = Vector2(704, 512)
 [node name="BasaltHavenSpawn" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(352, 288)
 
+[node name="FromPlayerHouse" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(208, 406)
+
 [node name="FromRoute1" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(352, 80)
 
@@ -87,17 +90,26 @@ building_title = "BASALT MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
-[node name="PlayerWorkshop" type="StaticBody2D" parent="YSortEntities"]
+[node name="PlayerHouse" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(208, 384)
 script = ExtResource("building")
-building_preset = "residence_workshop"
-building_id = "basalt_workshop"
-building_title = "RANGER WORKSHOP"
-interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
-hologram_icon = "wrench"
+building_preset = "player_house"
+building_id = "basalt_player_house"
+building_title = "PLAYER'S HOUSE"
+interior_scene_path = "res://scenes/interiors/player_house_f1_interior.tscn"
+hologram_icon = "none"
+
+[node name="BasaltTechMart" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 352)
+script = ExtResource("building")
+building_preset = "tech_mart"
+building_id = "basalt_tech_mart"
+building_title = "BASALT TECH MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+hologram_icon = "mart"
 
 [node name="BasaltClawFossilSpot" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(528, 384)
+position = Vector2(560, 416)
 script = ExtResource("dig")
 dig_spot_id = "dig_basalt_haven_01"
 fossil_item_id = "amber_claw_fossil"

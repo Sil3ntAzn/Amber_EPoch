@@ -288,11 +288,13 @@ func _build_ui() -> void:
 	_spotlight.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_spotlight)
 
-	# Persistent Top-Right Skip Button
-	_skip_btn = _make_button("SKIP TUTORIAL [ESC]")
+	# Persistent Top-Right Skip Button (compact pill fitted inside 384x240)
+	_skip_btn = _make_button("SKIP [ESC]")
 	_skip_btn.name = "SkipTutorialButton"
-	_skip_btn.position = Vector2(VIEW_W - 104.0, 6.0)
-	_skip_btn.size = Vector2(98.0, 16.0)
+	_skip_btn.position = Vector2(VIEW_W - 72.0, 4.0)
+	_skip_btn.size = Vector2(66.0, 14.0)
+	_skip_btn.custom_minimum_size = Vector2(66.0, 14.0)
+	_skip_btn.add_theme_font_size_override("font_size", 6)
 	_skip_btn.add_theme_stylebox_override("normal", _make_style(Color(0.24, 0.11, 0.14, 0.94), Color(0.94, 0.38, 0.42), 1, 2))
 	_skip_btn.pressed.connect(skip_tutorial)
 	root.add_child(_skip_btn)

@@ -57,6 +57,7 @@ var valencius_npc: StoryNPC = null
 var rival_vex_actor: _LabRivalActor = null
 var pedestals: Dictionary = {} # species_id -> _BioContainmentPedestal
 var active_starter_popup: StarterSelectionPopup = null
+var hd2d_stage: HD2DInteriorStage = null
 
 var _lab_hud_layer: CanvasLayer = null
 var _banner_panel: PanelContainer = null
@@ -81,6 +82,29 @@ func _ready() -> void:
 	super._ready()
 	_build_lab_dialogue_banner()
 	_sync_pedestal_and_rival_states()
+	_setup_hd2d_lab_diorama()
+
+
+func _setup_hd2d_lab_diorama() -> void:
+	if is_instance_valid(_void_backdrop):
+		_void_backdrop.visible = false
+	if is_instance_valid(_room_visual):
+		_room_visual.visible = false
+	if is_instance_valid(_exit_pad_visual):
+		_exit_pad_visual.visible = false
+	if is_instance_valid(entities_layer):
+		entities_layer.modulate.a = 0.0
+	if is_instance_valid(active_camera):
+		active_camera.enabled = false
+	hd2d_stage = HD2DInteriorStage.new()
+	hd2d_stage.name = "HD2DValenciusLabStage"
+	add_child(hd2d_stage)
+	hd2d_stage.setup_room("valencius_lab", player, null, {
+		"follower": follower,
+		"prof": valencius_npc,
+		"rival": rival_vex_actor,
+		"pedestals": pedestals,
+	})
 
 
 func _populate_preset_contents() -> void:

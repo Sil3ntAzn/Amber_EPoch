@@ -14,6 +14,7 @@ signal dialogue_finished
 @export_group("NPC Identity & Visuals")
 @export var npc_name: String = "Basin Researcher"
 @export_enum("npc", "signpost", "holo_kiosk") var prop_style: String = "npc"
+@export var character_role_hint: String = ""
 @export var accent_color: Color = Color(0.22, 0.92, 1.0)
 @export var coat_color: Color = Color(0.84, 0.88, 0.94)
 @export var sprite_texture: Texture2D
@@ -53,6 +54,7 @@ var _visible_chars: float = 0.0
 var _line_complete: bool = false
 
 var _sprite: Sprite2D = null
+var _char_sprite: BW2CharacterSprite = null
 var _dlg_layer: CanvasLayer = null
 var _speaker_lbl: Label = null
 var _text_lbl: Label = null
@@ -88,6 +90,13 @@ func _ensure_collider_and_visual() -> void:
 		_sprite.scale = Vector2(sc, sc)
 		_sprite.position = Vector2(0.0, -6.0)
 		add_child(_sprite)
+	elif prop_style == "npc":
+		_char_sprite = BW2CharacterSprite.new()
+		_char_sprite.name = "NPCCharacterSprite"
+		_char_sprite.target_height_px = 28.0
+		add_child(_char_sprite)
+		var hint := character_role_hint if not character_role_hint.is_empty() else npc_name
+		_char_sprite.set_character_role(hint)
 	queue_redraw()
 
 
@@ -206,16 +215,34 @@ func _open_dialogue_box() -> void:
 	_dlg_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_dlg_layer)
 
+	# Elevated Gen 5 Pokémon Speaker Nameplate tab protruding cleanly over the frame
+	var name_tab := PanelContainer.new()
+	name_tab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	name_tab.position = Vector2(18.0, 158.0)
+	var nsb := StyleBoxFlat.new()
+	nsb.bg_color = Color(0.09, 0.13, 0.22, 0.98)
+	nsb.border_color = Color(1.0, 0.78, 0.22)
+	nsb.anti_aliasing = false
+	nsb.set_border_width_all(2)
+	nsb.set_content_margin_all(3)
+	name_tab.add_theme_stylebox_override("panel", nsb)
+	_dlg_layer.add_child(name_tab)
+
+	_speaker_lbl = Label.new()
+	_speaker_lbl.text = " %s " % npc_name.to_upper()
+	_style_label(_speaker_lbl, 8, Color(1.0, 0.86, 0.34))
+	name_tab.add_child(_speaker_lbl)
+
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel.position = Vector2(12.0, 172.0)
-	panel.size = Vector2(360.0, 58.0)
+	panel.position = Vector2(12.0, 173.0)
+	panel.size = Vector2(360.0, 57.0)
 	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.96)
+	sb.bg_color = Color(0.05, 0.08, 0.14, 0.97)
 	sb.border_color = accent_color
 	sb.anti_aliasing = false
 	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
+	sb.set_content_margin_all(7)
 	panel.add_theme_stylebox_override("panel", sb)
 	_dlg_layer.add_child(panel)
 
@@ -223,24 +250,17 @@ func _open_dialogue_box() -> void:
 	vbox.add_theme_constant_override("separation", 2)
 	panel.add_child(vbox)
 
-	var head := HBoxContainer.new()
-	vbox.add_child(head)
-
-	_speaker_lbl = Label.new()
-	_speaker_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_speaker_lbl.text = npc_name.to_upper()
-	_style_label(_speaker_lbl, 8, Color(1.0, 0.86, 0.34))
-	head.add_child(_speaker_lbl)
-
-	_prompt_lbl = Label.new()
-	_prompt_lbl.text = "[ENTER]"
-	_style_label(_prompt_lbl, 6, accent_color)
-	head.add_child(_prompt_lbl)
-
 	_text_lbl = Label.new()
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_text_lbl, 7, Color(0.96, 0.97, 1.0))
+	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_label(_text_lbl, 7, Color(0.97, 0.98, 1.0))
 	vbox.add_child(_text_lbl)
+
+	_prompt_lbl = Label.new()
+	_prompt_lbl.text = "▼ [ENTER / E]"
+	_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_label(_prompt_lbl, 6, Color(1.0, 0.80, 0.24))
+	vbox.add_child(_prompt_lbl)
 
 
 func _show_current_line() -> void:
@@ -310,16 +330,28 @@ func _style_label(lbl: Label, size: int, color: Color) -> void:
 
 
 func _draw() -> void:
-	if is_instance_valid(_sprite) and _sprite.visible:
+	if (is_instance_valid(_sprite) and _sprite.visible) or (is_instance_valid(_char_sprite) and _char_sprite.has_valid_sheet()):
 		return
 	draw_circle(Vector2(0.0, 5.0), 6.5, Color(0.0, 0.0, 0.0, 0.34))
 	match prop_style:
 		"signpost":
-			draw_rect(Rect2(-2.0, -4.0, 4.0, 9.0), Color(0.32, 0.24, 0.18))
-			draw_rect(Rect2(-11.0, -16.0, 22.0, 13.0), Color(0.18, 0.22, 0.30))
-			draw_rect(Rect2(-11.0, -16.0, 22.0, 13.0), accent_color, false, 1.5)
-			draw_line(Vector2(-7.0, -11.0), Vector2(7.0, -11.0), Color(0.94, 0.96, 1.0), 1.0)
-			draw_line(Vector2(-7.0, -8.0), Vector2(4.0, -8.0), accent_color, 1.0)
+			# Crisp Gen 5 beveled cedar & amber-trimmed directory signpost
+			var sh_pts := PackedVector2Array()
+			for i in range(14):
+				var a := float(i) * TAU / 14.0
+				sh_pts.append(Vector2(cos(a) * 9.0, 5.0 + sin(a) * 3.0))
+			draw_colored_polygon(sh_pts, Color(0.02, 0.04, 0.07, 0.38))
+			# Timber post + darker left edge
+			draw_rect(Rect2(-2.0, -5.0, 4.0, 10.0), Color(0.42, 0.28, 0.16))
+			draw_rect(Rect2(-2.0, -5.0, 1.0, 10.0), Color(0.24, 0.16, 0.09))
+			# Beveled oak frame around dark slate plaque
+			draw_rect(Rect2(-11.0, -17.0, 22.0, 13.0), Color(0.22, 0.15, 0.09))
+			draw_rect(Rect2(-10.0, -16.0, 20.0, 11.0), Color(0.56, 0.39, 0.22))
+			draw_rect(Rect2(-9.0, -15.0, 18.0, 9.0), Color(0.11, 0.14, 0.20))
+			# Subtle amber header line & legible town text strokes
+			draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), Color(1.0, 0.74, 0.24))
+			draw_line(Vector2(-7.0, -11.0), Vector2(6.0, -11.0), Color(0.92, 0.95, 0.98), 1.0)
+			draw_line(Vector2(-7.0, -8.5), Vector2(3.0, -8.5), Color(0.68, 0.84, 0.94), 1.0)
 		"holo_kiosk":
 			draw_rect(Rect2(-10.0, -8.0, 20.0, 13.0), Color(0.20, 0.24, 0.32))
 			draw_rect(Rect2(-8.0, -20.0, 16.0, 12.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.35))

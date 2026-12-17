@@ -20,6 +20,7 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 @export var can_rematch: bool = false
 @export var is_apex_trial: bool = false
 @export var apex_trial_id: String = ""
+@export var is_doubles_battle: bool = false
 @export var intro_lines: Array[String] = ["Our eyes met! Let's battle!"]
 @export var defeated_lines: Array[String] = ["That was a great battle!"]
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -27,6 +28,7 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 @export var callout_font: Font
 
 var _sight_ray: RayCast2D = null
+var _char_sprite: BW2CharacterSprite = null
 var _is_challenging: bool = false
 
 
@@ -43,13 +45,20 @@ func _ready() -> void:
 		shape.size = Vector2(14.0, 12.0)
 		col.shape = shape
 		add_child(col)
+	if get_node_or_null("Sprite2D") == null:
+		_char_sprite = BW2CharacterSprite.new()
+		_char_sprite.name = "TrainerCharacterSprite"
+		_char_sprite.target_height_px = 28.0
+		add_child(_char_sprite)
+		_char_sprite.set_character_role("%s %s" % [display_name, trainer_id])
+		_char_sprite.set_facing_dir(facing_dir)
 	_ensure_sight_ray()
 	queue_redraw()
 
 
 func _draw() -> void:
-	# Crisp Gen 5 Paleo-Tech trainer sprite fallback (if no Sprite2D child is attached)
-	if get_node_or_null("Sprite2D") != null:
+	# Crisp Gen 5 character sprite is rendered by BW2CharacterSprite; fallback only if sheet missing
+	if get_node_or_null("Sprite2D") != null or (is_instance_valid(_char_sprite) and _char_sprite.has_valid_sheet()):
 		return
 	var defeated := is_defeated()
 	var coat := Color(0.42, 0.46, 0.54) if defeated else Color(0.78, 0.24, 0.28)
@@ -110,6 +119,8 @@ func interact(player: OverworldPlayer = null) -> void:
 		var to_player := global_position.direction_to(player.global_position)
 		if to_player.length_squared() > 0.01:
 			facing_dir = to_player.normalized()
+			if is_instance_valid(_char_sprite):
+				_char_sprite.set_facing_dir(facing_dir)
 			_update_sight_ray()
 
 	if is_defeated() and not can_rematch:
@@ -134,7 +145,10 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 
 	if walk_up:
 		_spawn_callout("!", Color(1.0, 0.30, 0.25))
-		BattleSFX.play_cue("confirm", self)
+		if AudioManager != null:
+			AudioManager.trigger_trainer_sight()
+		else:
+			BattleSFX.play_cue("confirm", self)
 
 		if is_instance_valid(player) and is_inside_tree():
 			var dist := global_position.distance_to(player.global_position)
@@ -158,6 +172,8 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 		"prize_money": prize_money,
 		"is_apex_trial": is_apex_trial,
 		"trial_id": apex_trial_id,
+		"is_doubles": is_doubles_battle,
+		"battle_format": "doubles_2v2" if is_doubles_battle else "singles_1v1",
 		"habitat_id": GameState.current_habitat_id,
 		"weather": GameState.current_overworld_weather,
 	}

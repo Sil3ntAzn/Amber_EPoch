@@ -17,6 +17,11 @@ assets/ported_dex/sprites/
 save_slot_*.json
 trainer_settings.cfg
 
+# Local automated visual/video QA capture output
+_ai_review/
+_visual_check/
+*.avi
+
 # OS / IDE clutter
 .DS_Store
 Thumbs.db

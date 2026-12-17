@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/interiors/player_house_f1_interior.gd" id="1_f1"]
+
+[node name="PlayerHouseF1Interior" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_f1")

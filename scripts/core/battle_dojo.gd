@@ -198,11 +198,12 @@ func get_rematch_entry(opponent_id: String) -> Dictionary:
 	return {}
 
 
-func build_rematch_context(opponent_id: String) -> Dictionary:
+func build_rematch_context(opponent_id: String, battle_format: String = "singles_1v1") -> Dictionary:
 	var entry := get_rematch_entry(opponent_id)
 	if entry.is_empty():
 		return {}
 
+	var fmt := "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
 	var canon_id: String = str(entry["opponent_id"])
 	var target_lv: int = clampi(GameState.get_current_level_cap(), 5, GameState.MAX_LEVEL)
 	var roster: Array[Dictionary] = _build_scaled_roster(entry, target_lv)
@@ -211,6 +212,8 @@ func build_rematch_context(opponent_id: String) -> Dictionary:
 		"mode": "trainer",
 		"is_simulated_bout": true,
 		"is_dojo_rematch": true,
+		"is_doubles": fmt == "doubles_2v2",
+		"battle_format": fmt,
 		"no_story_side_effects": true,
 		"dojo_opponent_id": canon_id,
 		"trainer_id": canon_id,
@@ -310,11 +313,12 @@ func get_training_drills() -> Array[Dictionary]:
 	return out
 
 
-func build_training_bout_context(drill_id: String) -> Dictionary:
+func build_training_bout_context(drill_id: String, battle_format: String = "singles_1v1") -> Dictionary:
 	var key := drill_id.strip_edges().to_lower()
 	if not TRAINING_DRILLS.has(key):
 		return {}
 
+	var fmt := "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
 	var d: Dictionary = TRAINING_DRILLS[key] as Dictionary
 	var lv: int = clampi(GameState.get_current_level_cap() - 2, 5, GameState.MAX_LEVEL)
 	var sp_arr: Array = d.get("species", ["cycylo"]) as Array
@@ -329,6 +333,8 @@ func build_training_bout_context(drill_id: String) -> Dictionary:
 		"mode": "trainer",
 		"is_simulated_bout": true,
 		"is_dojo_training": true,
+		"is_doubles": fmt == "doubles_2v2",
+		"battle_format": fmt,
 		"no_story_side_effects": true,
 		"training_drill_id": key,
 		"trainer_id": "dojo_drill_" + key,

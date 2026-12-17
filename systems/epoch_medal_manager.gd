@@ -600,6 +600,12 @@ static func notify_event(event_id: String, payload: Dictionary = {}, show_toast:
 	return newly_unlocked
 
 
+static func dismiss_active_toast() -> void:
+	if is_instance_valid(_active_toast_layer):
+		_active_toast_layer.queue_free()
+	_active_toast_layer = null
+
+
 static func show_medal_toast(medal_meta: Dictionary, tree_override: SceneTree = null) -> CanvasLayer:
 	var tree: SceneTree = tree_override
 	if tree == null:

@@ -209,6 +209,7 @@ static func _register_elemental_attacks() -> void:
 	_reg("flame_charge", "Flame Charge", "Fire", P, 50, 1.0, 1.8, { "is_contact": true, "range_px": 110.0, "self_stat_changes": { "spd": 1 }, "vfx_style": "burst" })
 	_reg("flamethrower", "Flamethrower", "Fire", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "beam" })
 	_reg("fire_blast", "Fire Blast", "Fire", S, 110, 0.85, 3.2, { "range_px": 215.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
+	_reg("heat_wave", "Heat Wave", "Fire", S, 95, 0.90, 2.7, { "range_px": 195.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
 	_reg("flare_blitz", "Flare Blitz", "Fire", P, 120, 1.0, 3.4, { "is_contact": true, "range_px": 120.0, "recoil_percent": 0.25, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
 
 	# --- WATER (8) ---
@@ -232,6 +233,7 @@ static func _register_elemental_attacks() -> void:
 	# --- ELECTRIC (5) ---
 	_reg("thunder_shock", "Thunder Shock", "Electric", S, 40, 1.0, 1.4, { "range_px": 180.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "projectile" })
 	_reg("thunderbolt", "Thunderbolt", "Electric", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "beam" })
+	_reg("discharge", "Discharge", "Electric", S, 80, 1.0, 2.4, { "range_px": 190.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "burst" })
 	_reg("thunder", "Thunder", "Electric", S, 110, 0.70, 3.2, { "range_px": 215.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "beam" })
 	_reg("wild_charge", "Wild Charge", "Electric", P, 90, 1.0, 2.4, { "is_contact": true, "range_px": 115.0, "recoil_percent": 0.25, "vfx_style": "burst" })
 	_reg("volt_switch", "Volt Switch", "Electric", S, 70, 1.0, 2.4, { "range_px": 200.0, "triggers_pivot_switch": true, "vfx_style": "beam" })
@@ -370,6 +372,7 @@ static func _register_status_setup_recovery_debuff() -> void:
 	_reg("synthesis", "Synthesis", "Grass", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "vfx_style": "aura" })
 	_reg("wish", "Wish", "Normal", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "wish_delay": 3.5, "vfx_style": "aura" })
 	_reg("heal_bell", "Heal Bell", "Normal", ST, 0, 0.0, 8.0, { "range_px": 0.0, "cures_party_status": true, "vfx_style": "aura" })
+	_reg("double_team", "Double Team", "Normal", ST, 0, 0.0, 5.5, { "range_px": 0.0, "vfx_style": "aura" })
 
 
 static func _register_field_control_and_switch() -> void:

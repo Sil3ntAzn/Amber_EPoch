@@ -68,6 +68,20 @@ const PRESET_CONFIGS: Dictionary = {
 		"hologram_icon": "arena",
 		"show_rooftop_vents": true,
 	},
+	"player_house": {
+		"building_id": "basalt_player_house",
+		"building_title": "PLAYER'S HOUSE",
+		"interior_scene_path": "res://scenes/interiors/player_house_f1_interior.tscn",
+		"footprint_size": Vector2(88.0, 40.0),
+		"facade_height": 48.0,
+		"roof_height": 34.0,
+		"door_width": 22.0,
+		"door_height": 22.0,
+		"accent_color": Color(1.0, 0.72, 0.22),
+		"secondary_accent": Color(0.24, 0.92, 0.98),
+		"hologram_icon": "none",
+		"show_rooftop_vents": false,
+	},
 	"residence_workshop": {
 		"building_id": "specialist_workshop",
 		"building_title": "PALEO WORKSHOP",
@@ -85,7 +99,7 @@ const PRESET_CONFIGS: Dictionary = {
 }
 
 @export_group("Building Identity & Transition")
-@export_enum("custom", "paleo_lab", "med_bay", "tech_mart", "trial_arena", "residence_workshop") var building_preset: String = "custom"
+@export_enum("custom", "paleo_lab", "med_bay", "tech_mart", "trial_arena", "residence_workshop", "player_house") var building_preset: String = "custom"
 @export var building_id: String = ""
 @export var building_title: String = "PALEO-TECH FACILITY"
 @export_file("*.tscn") var interior_scene_path: String = "res://overworld/building_interior.tscn"
@@ -115,6 +129,7 @@ const BUILDING_ART_PATHS: Dictionary = {
 	"tech_mart": "res://assets/buildings/bw2_town_house.png",
 	"trial_arena": "res://assets/buildings/bw2_caldera_gym.png",
 	"residence_workshop": "res://assets/buildings/bw2_town_house.png",
+	"player_house": "res://assets/buildings/bw2_player_house.png",
 }
 
 const BUILDING_ART_TINTS: Dictionary = {
@@ -123,6 +138,7 @@ const BUILDING_ART_TINTS: Dictionary = {
 	"tech_mart": Color(0.84, 0.96, 1.08, 1.0),
 	"trial_arena": Color.WHITE,
 	"residence_workshop": Color.WHITE,
+	"player_house": Color.WHITE,
 	"arcade": Color(1.08, 0.94, 0.78, 1.0),
 	"preserve": Color(0.84, 1.06, 0.88, 1.0),
 }

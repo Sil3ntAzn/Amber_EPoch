@@ -23,6 +23,8 @@ var player_battler: ArenaBattler = null
 var enemy_battler: ArenaBattler = null
 var battle_hud: BattleHUD = null
 var is_simulated_bout: bool = false
+var route_moves_through_pb_engine: bool = false
+var suppress_auto_faint_end: bool = false
 var enemy_roster_remaining: int = 0
 var _battle_ended: bool = false
 var _simulated_held_items_backup: Array[String] = []
@@ -114,7 +116,7 @@ func start_battle(p_battler: ArenaBattler = null, e_battler: ArenaBattler = null
 
 
 func _on_hud_move_selected(move_data: MoveVFXData) -> void:
-	if _battle_ended or player_battler == null or enemy_battler == null:
+	if _battle_ended or player_battler == null or enemy_battler == null or route_moves_through_pb_engine:
 		return
 	player_battler.use_move(move_data, enemy_battler)
 	if battle_hud != null:
@@ -244,10 +246,14 @@ func _swap_active_battler(is_player: bool, next_index: int) -> ArenaBattler:
 
 
 func _on_enemy_fainted(_battler: ArenaBattler) -> void:
+	if suppress_auto_faint_end:
+		return
 	handle_victory()
 
 
 func _on_player_fainted(_battler: ArenaBattler) -> void:
+	if suppress_auto_faint_end:
+		return
 	handle_defeat()
 
 

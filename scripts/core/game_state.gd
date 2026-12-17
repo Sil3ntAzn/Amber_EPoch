@@ -2778,6 +2778,7 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 
 func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
 	# Note: Global TrainerSettings (user://trainer_settings.cfg) are intentionally preserved!
+	EpochMedalManager.dismiss_active_toast()
 	if delete_existing_save:
 		for rm_p in [path, get_backup_save_path(path), path + ".bak"]:
 			if FileAccess.file_exists(rm_p):

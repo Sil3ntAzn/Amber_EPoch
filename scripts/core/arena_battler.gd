@@ -131,6 +131,35 @@ var stat_stages: Dictionary = {
 	"spd": 0,
 }
 var _move_cooldowns: Dictionary = {}
+var _move_cooldown_max: Dictionary = {}
+
+# PB Ranked real-time 1v1 combat state
+var pb_ranked_rules_enabled: bool = false
+var pb_damage_multiplier: float = 1.0 # Ramps up to 4.0x during Sudden Death
+var pb_guard_active: bool = false     # True during 0.5s Guard brace window (-65% dmg)
+var pb_heal_uses_this_battle: int = 0
+var pb_stat_boost_uses_this_switch: int = 0
+var pb_protect_escalation_uses: int = 0
+const PB_HEAL_PERCENT: float = 0.30
+const PB_MAX_HEAL_USES_PER_BATTLE: int = 2
+const PB_MAX_STAT_BOOST_USES_PER_SWITCH: int = 2
+const PB_PROTECT_BASE_COOLDOWN_SEC: float = 7.0
+const PB_PROTECT_ESCALATION_SEC: float = 3.0
+const PB_GUARD_DAMAGE_MULT: float = 0.35
+const PB_DOUBLES_SPREAD_MULT: float = 0.75
+const PB_UNDODGEABLE_MOVE_IDS: PackedStringArray = [
+	"swift", "aura_sphere", "aerial_ace", "shock_wave", "disarming_voice",
+	"magical_leaf", "shadow_punch", "feint_attack", "vital_throw", "smart_strike",
+]
+const PB_SPREAD_MOVE_IDS: PackedStringArray = [
+	"earthquake", "surf", "rock_slide", "heat_wave", "discharge",
+	"blizzard", "hyper_voice", "dazzling_gleam", "muddy_water", "lava_plume",
+	"icy_wind", "snarl", "bulldoze", "sludge_wave", "eruption", "water_spout",
+	"precipice_blades", "origin_pulse", "diamond_storm",
+]
+const PB_EVASION_DECOY_MOVE_IDS: PackedStringArray = [
+	"double_team", "minimize",
+]
 var _choice_locked_move_id: String = ""
 var _leftovers_timer: float = 0.0
 var _weakness_policy_active: bool = false
@@ -498,6 +527,9 @@ func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
 		return false
 
 	var stage := get_crit_stage(move_data)
+	# PB Ranked exact base crit chance is 1/20 (5%) for 1.5x damage
+	if pb_ranked_rules_enabled and stage == 0:
+		return randf() < 0.05
 	return randf() < CRIT_CHANCES[stage]
 
 
@@ -1292,7 +1324,7 @@ func try_apply_status(status_input: Variant) -> bool:
 	status = new_status
 	_status_dot_timer = 0.0
 	if new_status == StatusCondition.SLEEP:
-		_sleep_timer = SLEEP_BASE_DURATION
+		_sleep_timer = randf_range(2.5, 5.0) if pb_ranked_rules_enabled else SLEEP_BASE_DURATION
 	elif new_status == StatusCondition.BADLY_POISONED:
 		_toxic_counter = 1
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
@@ -1680,6 +1712,224 @@ func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = 
 	return maxf(0.15, cd)
 
 
+static func get_move_reach_band(move_data: MoveVFXData) -> String:
+	if move_data == null:
+		return "MID"
+	if is_evasion_decoy_move(move_data):
+		return "SELF"
+	if move_data.category == MoveVFXData.Category.STATUS:
+		if (
+			move_data.heal_percent > 0.0
+			or move_data.grants_protect
+			or move_data.creates_substitute
+			or move_data.grants_focus_energy
+			or move_data.cures_party_status
+			or move_data.triggers_baton_pass
+			or move_data.destiny_bond_duration > 0.0
+			or move_data.sets_weather != GameState.Weather.NONE
+			or move_data.sets_terrain != GameState.Terrain.NONE
+			or not move_data.sets_screen.is_empty()
+			or move_data.toggles_trick_room
+			or move_data.resets_all_stat_stages
+			or (not move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty())
+		):
+			return "SELF"
+		if not move_data.sets_hazard.is_empty():
+			return "LONG"
+		return "MID"
+	if move_data.vfx_style == "beam":
+		return "LONG"
+	if is_spread_move(move_data):
+		return "MID"
+	if move_data.is_contact or move_data.vfx_style == "slash" or (move_data.category == MoveVFXData.Category.PHYSICAL and move_data.range_px <= 96.0):
+		return "CLOSE"
+	if move_data.range_px >= 156.0:
+		return "LONG"
+	return "MID"
+
+
+static func is_spread_move(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return false
+	return PB_SPREAD_MOVE_IDS.has(move_data.move_id.strip_edges().to_lower())
+
+
+static func is_evasion_decoy_move(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return false
+	return PB_EVASION_DECOY_MOVE_IDS.has(move_data.move_id.strip_edges().to_lower())
+
+
+static func get_move_reach_meters(move_data: MoveVFXData) -> float:
+	match get_move_reach_band(move_data):
+		"SELF":
+			return 99.0
+		"CLOSE":
+			return 2.45
+		"LONG":
+			return 8.80
+		_:
+			return 5.35
+
+
+static func is_move_undodgeable(move_data: MoveVFXData) -> bool:
+	if move_data == null:
+		return false
+	if get_move_reach_band(move_data) == "SELF":
+		return true
+	if move_data.accuracy <= 0.0:
+		return true
+	return PB_UNDODGEABLE_MOVE_IDS.has(move_data.move_id.strip_edges().to_lower())
+
+
+static func get_move_attack_kind(move_data: MoveVFXData) -> String:
+	if move_data == null:
+		return "projectile"
+	if is_evasion_decoy_move(move_data):
+		return "decoy"
+	var band := get_move_reach_band(move_data)
+	if band == "SELF":
+		return "self"
+	if move_data.vfx_style == "beam":
+		return "beam"
+	if is_spread_move(move_data):
+		return "spread"
+	if band == "CLOSE":
+		return "lunge"
+	if move_data.category == MoveVFXData.Category.STATUS:
+		if move_data.is_sound_based or not move_data.sets_hazard.is_empty():
+			return "self"
+		return "projectile"
+	return "projectile"
+
+
+static func compute_pb_ranked_base_cooldown(move_data: MoveVFXData) -> float:
+	if move_data == null:
+		return 2.0
+	if move_data.grants_protect:
+		return PB_PROTECT_BASE_COOLDOWN_SEC
+	if is_evasion_decoy_move(move_data):
+		return 5.5
+	if move_data.heal_percent > 0.0 or move_data.wish_delay > 0.0:
+		return 5.5
+	if move_data.category == MoveVFXData.Category.STATUS:
+		if not move_data.self_stat_changes.is_empty():
+			return 3.6
+		return clampf(maxf(2.6, move_data.cooldown), 2.4, 5.5)
+	# Power-scaled PB Ranked cooldown: stronger moves wait longer; Speed stat never lowers cooldown.
+	var pwr: float = float(maxi(20, move_data.power))
+	return clampf(1.25 + pwr * 0.032, 1.50, 6.20)
+
+
+static func is_heal_move(move_data: MoveVFXData) -> bool:
+	return move_data != null and (move_data.heal_percent > 0.0 or move_data.wish_delay > 0.0)
+
+
+static func is_stat_boost_move(move_data: MoveVFXData) -> bool:
+	if move_data == null or move_data.category != MoveVFXData.Category.STATUS:
+		return false
+	for val in move_data.self_stat_changes.values():
+		if int(val) > 0:
+			return true
+	return false
+
+
+func reset_pb_ranked_battle_counters() -> void:
+	pb_heal_uses_this_battle = 0
+	pb_stat_boost_uses_this_switch = 0
+	pb_protect_escalation_uses = 0
+	pb_damage_multiplier = 1.0
+	pb_guard_active = false
+	_move_cooldown_max.clear()
+
+
+func get_pb_ranked_move_speed_mps() -> float:
+	# Speed stat governs arena movement speed (NOT move cooldowns)
+	var base_mps: float = lerpf(2.20, 5.40, clampf(float(spd) / 160.0, 0.0, 1.0))
+	var mult: float = get_stat_stage_multiplier("spd")
+	var ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, null)
+	mult *= float(ab_mods.get("move_speed_mult", 1.0))
+	if _sticky_web_debuffed:
+		mult *= 0.80
+	if status == StatusCondition.PARALYSIS:
+		mult *= 0.50 if pb_ranked_rules_enabled else 0.65
+	if GameState.has_side_screen(get_battle_side(), "tailwind"):
+		mult *= 1.35
+	if GameState.is_trick_room_active():
+		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
+		mult *= (1.0 / tr_ratio)
+	if is_primal_awakened:
+		mult *= PRIMAL_STAT_MULT
+	return clampf(base_mps * mult, 1.40, 7.60)
+
+
+func get_pb_ranked_auto_dodge_chance() -> float:
+	# PB Ranked exact auto-dodge chance: clamp(Speed / 260.0, 0.05, 0.85)
+	var eff_spd: float = float(spd) * get_stat_stage_multiplier("spd")
+	if status == StatusCondition.PARALYSIS:
+		eff_spd *= 0.50
+	return clampf(eff_spd / 260.0, 0.05, 0.85)
+
+
+func get_move_cooldown_max(move_id: String) -> float:
+	return maxf(0.0, float(_move_cooldown_max.get(move_id, 0.0)))
+
+
+func get_move_cooldown_ratio(move_id: String) -> float:
+	var rem := get_move_cooldown_remaining(move_id)
+	if rem <= 0.0:
+		return 0.0
+	var max_cd := get_move_cooldown_max(move_id)
+	if max_cd <= 0.01:
+		return 0.0
+	return clampf(rem / max_cd, 0.0, 1.0)
+
+
+func get_pb_ranked_block_reason(move_data: MoveVFXData) -> String:
+	if move_data == null:
+		return "INVALID"
+	if pb_ranked_rules_enabled:
+		if is_heal_move(move_data) and pb_heal_uses_this_battle >= PB_MAX_HEAL_USES_PER_BATTLE:
+			return "HEAL CAP 2/2"
+		if is_stat_boost_move(move_data) and pb_stat_boost_uses_this_switch >= PB_MAX_STAT_BOOST_USES_PER_SWITCH:
+			return "BOOST CAP 2/2"
+	if get_move_cooldown_remaining(move_data.move_id) > 0.0:
+		return "COOLDOWN"
+	return ""
+
+
+func start_move_cooldown(move_data: MoveVFXData) -> float:
+	if move_data == null or move_data.move_id.is_empty():
+		return 0.0
+	var cd: float
+	if pb_ranked_rules_enabled:
+		cd = compute_pb_ranked_base_cooldown(move_data)
+		if move_data.grants_protect:
+			cd += float(pb_protect_escalation_uses) * PB_PROTECT_ESCALATION_SEC
+			pb_protect_escalation_uses += 1
+		else:
+			pb_protect_escalation_uses = 0
+		if is_primal_awakened:
+			cd *= PRIMAL_COOLDOWN_MULT
+		cd = maxf(0.40, cd)
+	else:
+		cd = get_effective_move_cooldown(move_data.cooldown, move_data)
+	_move_cooldowns[move_data.move_id] = cd
+	_move_cooldown_max[move_data.move_id] = cd
+	return cd
+
+
+func resolve_pb_ranked_hit(move_data: MoveVFXData, target: ArenaBattler, extra_power_mult: float = 1.0) -> Dictionary:
+	if move_data == null:
+		return { "ok": false, "damage": 0 }
+	var prev_mult := pb_damage_multiplier
+	if not is_equal_approx(extra_power_mult, 1.0):
+		pb_damage_multiplier *= extra_power_mult
+	var res := _execute_move_impact(move_data, target, false)
+	pb_damage_multiplier = prev_mult
+	return res
+
+
 func get_primal_charge_multiplier() -> float:
 	var item_id := get_held_item_id()
 	if item_id == "amber_heart":
@@ -1896,6 +2146,9 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	_encore_timer = 0.0
 	_destiny_bond_timer = 0.0
 	_last_attacker = null
+	pb_stat_boost_uses_this_switch = 0
+	pb_protect_escalation_uses = 0
+	pb_guard_active = false
 	clear_move_trap(true)
 	clear_perish_song(true)
 	reset_protect_state()
@@ -2050,6 +2303,8 @@ func can_use_move(move_data: MoveVFXData) -> bool:
 	if move_data.move_id != "struggle":
 		if is_move_locked_out(move_data):
 			return false
+	if pb_ranked_rules_enabled and not get_pb_ranked_block_reason(move_data).is_empty():
+		return false
 	if float(_move_cooldowns.get(move_data.move_id, 0.0)) > 0.0:
 		return false
 	return true
@@ -2062,6 +2317,8 @@ func get_move_cooldown_remaining(move_id: String) -> float:
 func get_effective_heal_percent(move_data: MoveVFXData) -> float:
 	if move_data == null or move_data.heal_percent <= 0.0:
 		return 0.0
+	if pb_ranked_rules_enabled:
+		return PB_HEAL_PERCENT
 	if move_data.move_id == "synthesis":
 		match GameState.active_weather:
 			GameState.Weather.SUN:
@@ -2076,6 +2333,11 @@ func get_effective_heal_percent(move_data: MoveVFXData) -> float:
 func _apply_self_heal(move_data: MoveVFXData) -> int:
 	if state == State.FAINT or hp <= 0 or move_data == null or move_data.heal_percent <= 0.0 or move_data.wish_delay > 0.0:
 		return 0
+	if pb_ranked_rules_enabled:
+		if pb_heal_uses_this_battle >= PB_MAX_HEAL_USES_PER_BATTLE:
+			_emit_callout("HEAL CAP (2/2)!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
+			return 0
+		pb_heal_uses_this_battle += 1
 	var pct: float = get_effective_heal_percent(move_data)
 	var heal_amt: int = maxi(1, int(round(float(max_hp) * pct)))
 	var old_hp: int = hp
@@ -2265,8 +2527,13 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		return { "ok": false, "damage": 0 }
 
 	if not is_reflected:
+		if pb_ranked_rules_enabled and is_stat_boost_move(move_data):
+			if pb_stat_boost_uses_this_switch >= PB_MAX_STAT_BOOST_USES_PER_SWITCH:
+				_emit_callout("BOOST CAP (2/2)!", Color(0.88, 0.45, 0.45), Vector2(0, -14))
+				return { "ok": false, "damage": 0, "blocked_by_boost_cap": true }
+			pb_stat_boost_uses_this_switch += 1
 		if move_data.cooldown > 0.0 and not move_data.move_id.is_empty():
-			_move_cooldowns[move_data.move_id] = get_effective_move_cooldown(move_data.cooldown, move_data)
+			start_move_cooldown(move_data)
 		if move_data.move_id != "struggle":
 			if RelicManager.is_choice_item(held_item) and _choice_locked_move_id.is_empty():
 				_choice_locked_move_id = move_data.move_id
@@ -2762,9 +3029,9 @@ func _calculate_move_damage(
 
 	var dmg: float = base_dmg * stab * eff * float(ab_ctx.get("damage_mult", 1.0)) * float(relic_ctx.get("damage_mult", 1.0))
 
-	# Burn reduces outgoing Physical attack damage by 35%
+	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode)
 	if is_phys and status == StatusCondition.BURN:
-		dmg *= 0.65
+		dmg *= 0.50 if pb_ranked_rules_enabled else 0.65
 
 	# Knock Off / removes_held_item: 1.5x damage if target holds an item
 	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty():
@@ -2822,6 +3089,12 @@ func _calculate_move_damage(
 		var mult := SNIPER_CRIT_MULTIPLIER if has_ability("sniper") else CRIT_MULTIPLIER
 		damage = maxi(1, int(round(float(damage) * mult)))
 
+	# PB Ranked Sudden Death damage ramp (up to 4.0x) and Timed Guard brace (-65% damage)
+	if pb_damage_multiplier > 1.001 or pb_damage_multiplier < 0.999:
+		damage = maxi(1, int(round(float(damage) * pb_damage_multiplier)))
+	if target != null and target.pb_guard_active:
+		damage = maxi(1, int(round(float(damage) * PB_GUARD_DAMAGE_MULT)))
+
 	return damage
 
 
@@ -2848,6 +3121,27 @@ func _apply_sandstorm_tick() -> void:
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
 	_spawn_callout("SANDSTORM!", Color(0.88, 0.74, 0.44))
+	if hp <= 0:
+		_handle_faint(null)
+
+
+func is_immune_to_hail() -> bool:
+	return (
+		has_type("ice")
+		or has_ability("magic_guard")
+		or has_ability("slush_rush")
+		or has_ability("overcoat")
+	)
+
+
+func _apply_hail_tick() -> void:
+	if hp <= 0 or is_immune_to_hail():
+		return
+	var chip: int = maxi(1, int(max_hp / 16))
+	hp = maxi(0, hp - chip)
+	_sync_hp_to_party()
+	hp_changed.emit(hp, max_hp)
+	_spawn_callout("HAIL!", Color(0.66, 0.92, 1.0))
 	if hp <= 0:
 		_handle_faint(null)
 

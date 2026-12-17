@@ -44,6 +44,7 @@ const BOSS_ARCHETYPES: Dictionary = {
 @export_group("Comms Dialogue & Boss Battle")
 @export var dialogue_lines: Array[Dictionary] = []
 @export var launch_boss_battle: bool = false
+@export var is_doubles_battle: bool = false
 @export_enum("none", "admin_korr", "admin_sera", "director_vespera") var boss_id: String = "none"
 @export var boss_roster: Array[Dictionary] = []
 @export var arena_hazard_preset: String = ""
@@ -236,6 +237,8 @@ func build_boss_battle_context() -> Dictionary:
 		"ai_archetype": str(meta["ai_archetype"]),
 		"party_roster": build_boss_roster(),
 		"prize_money": int(meta["prize_money"]),
+		"is_doubles": is_doubles_battle,
+		"battle_format": "doubles_2v2" if is_doubles_battle else "singles_1v1",
 		"event_flag_to_set": event_flag_to_set,
 		"hazard_preset_id": hazard,
 		"alternating_hazards": alternating_hazards,

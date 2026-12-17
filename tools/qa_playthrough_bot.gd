@@ -92,6 +92,9 @@ func _run_cli_suite() -> void:
 	if AudioManager != null:
 		AudioManager.stop_all_audio(true)
 	if get_tree() != null:
+		BW2SpriteAtlas.clear_cache()
+		PortedDexLoader.clear_cache()
+		OverworldZone2D._biome_tileset_cache.clear()
 		await get_tree().create_timer(0.12).timeout
 		await _tick(2)
 		get_tree().quit(0 if int(report.get("failed", 1)) == 0 else 1)
@@ -403,19 +406,59 @@ func _run_phase_1_campaign() -> void:
 	title_sc.queue_free()
 	await _tick(2)
 
-	# 1.4 Professor Von Valencius Intro (Trainer ID + intro flags)
+	# 1.4 Professor Von Valencius Intro (Trainer ID + intro flags + spawns into Player's Bedroom 2F)
 	var prof_packed := load("res://ui/professor_intro.tscn") as PackedScene
 	var prof_sc := prof_packed.instantiate() as ProfessorIntro
 	prof_sc.perform_scene_change = false
 	prof_sc.auto_save_on_complete = false
 	add_child(prof_sc)
 	await _tick(2)
+	_check(prof_sc.target_lab_scene_path == "res://scenes/interiors/player_bedroom_interior.tscn", "ProfessorIntro routes New Game into Player's Bedroom 2F (player_bedroom_interior.tscn)", prof_sc.target_lab_scene_path)
 	GameState.trainer_name = "AURORA"
 	GameState.trainer_style = "scout_b"
 	GameState.ruleset_mode = "standard"
 	prof_sc._finalize_to_lab()
 	_check(bool(GameState.get_flag("intro_complete", false)) and bool(GameState.get_flag("prof_valencia_intro_done", false)), "ProfessorIntro sets both intro_complete & prof_valencia_intro_done flags")
 	prof_sc.queue_free()
+	await _tick(2)
+
+	# 1.4b Player's House 2F Bedroom -> 1F Living Room (Mom + Running Shoes) -> Basalt Haven Doorstep
+	var bedroom_packed := load("res://scenes/interiors/player_bedroom_interior.tscn") as PackedScene
+	var bedroom := bedroom_packed.instantiate() as PlayerBedroomInterior
+	add_child(bedroom)
+	await _tick(2)
+	var pots_before_pc: int = int(GameState.bag.get("potion", 0))
+	var pc_prop := bedroom.get_node_or_null("Prop_pc_desk")
+	if pc_prop != null and pc_prop.has_method("interact"):
+		pc_prop.call("interact", bedroom.player)
+	await _tap_action("ui_accept")
+	await _tap_action("ui_accept")
+	var bedroom_stairs := bedroom.get_node_or_null("StairsDownTo1F") as OverworldWarp
+	_check(
+		bedroom.player != null and bedroom.player.get_character_sprite() != null and bedroom.player.get_character_sprite().has_valid_sheet()
+		and int(GameState.bag.get("potion", 0)) == pots_before_pc + 1
+		and bedroom_stairs != null and bedroom_stairs.target_scene_path == "res://scenes/interiors/player_house_f1_interior.tscn",
+		"PlayerBedroomInterior renders 4-dir Gen 5 sprite, grants PC Potion gift, and warps downstairs to 1F"
+	)
+	bedroom.queue_free()
+	await _tick(2)
+
+	var house_f1_packed := load("res://scenes/interiors/player_house_f1_interior.tscn") as PackedScene
+	var house_f1 := house_f1_packed.instantiate() as PlayerHouseF1Interior
+	house_f1.auto_save_on_mom_intro = false
+	add_child(house_f1)
+	await _tick(3)
+	for _dlg_step in range(4):
+		await _tap_action("ui_accept")
+		await _tick(1)
+	var front_door := house_f1.get_node_or_null("FrontDoorToBasaltHaven") as OverworldWarp
+	_check(
+		bool(GameState.get_flag("mom_intro_seen", false)) and bool(GameState.get_flag("has_running_shoes", false))
+		and front_door != null and front_door.target_scene_path == "res://scenes/overworld/basalt_haven.tscn"
+		and front_door.target_spawn_id == "FromPlayerHouse",
+		"PlayerHouseF1Interior Mom intro grants Running Shoes & FrontDoorToBasaltHaven exits onto Basalt Haven doorstep"
+	)
+	house_f1.queue_free()
 	await _tick(2)
 
 	# 1.5 Valencius Lab Starter Selection (Kindlony) + Rival Vex Counter-Pick + Follower Sync
@@ -1539,6 +1582,62 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	)
 	_check(base_cry_ok and f2_ok and f3_ok, "AudioManager.play_cry plays real .ogg base cries, 1.06x/0.90x 2-part fusion cries & +1.5dB 3-part chorus cries")
 
+	# 3.10b Scenario-Aware Audio Director Verification (Overworld, Interiors, Front-End & All Battle Encounters)
+	var real_pack_ok := (
+		AudioManager.discovered_bgm.size() >= 30
+		and AudioManager.discovered_sfx.size() >= 40
+		and AudioManager.discovered_jingles.size() >= 10
+		and is_equal_approx(AudioManager.DEFAULT_BGM_FADE_SEC, 0.35)
+		and is_equal_approx(AudioManager.DUCKED_BGM_DB - AudioManager.NORMAL_BGM_DB, -6.0)
+	)
+	_check(real_pack_ok, "AudioManager loads all 80 real scenario audio files (30 BGM, 40 SFX, 10 Jingles) with 0.35s fade & -6dB duck", "bgm=%d sfx=%d jng=%d" % [AudioManager.discovered_bgm.size(), AudioManager.discovered_sfx.size(), AudioManager.discovered_jingles.size()])
+
+	var scene_checks_ok := (
+		AudioManager.resolve_scene_scenario("res://ui/cinematic_intro.tscn") == "OPENING_CINEMATIC"
+		and AudioManager.resolve_scene_scenario("res://ui/title_screen.tscn") == "TITLE_SCREEN"
+		and AudioManager.resolve_scene_scenario("res://ui/professor_intro.tscn") == "PROFESSOR_INTRO"
+		and AudioManager.resolve_scene_scenario("res://scenes/interiors/player_bedroom_interior.tscn") == "PLAYER_HOUSE"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/basalt_haven.tscn", "basalt_haven") == "HOMETOWN"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/route_1.tscn", "route_1") == "ROUTE_EARLY"
+		and AudioManager.resolve_scene_scenario("res://overworld/valencius_lab_interior.tscn", "", "paleo_lab") == "LAB"
+		and AudioManager.resolve_scene_scenario("res://overworld/interiors/med_bay_interior.tscn", "", "med_bay") == "MED_BAY"
+		and AudioManager.resolve_scene_scenario("res://overworld/interiors/tech_mart_interior.tscn", "", "tech_mart") == "TECH_MART"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/sparkcrag_city.tscn", "sparkcrag_city") == "CITY_HUB"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/caldera_flats.tscn", "caldera_flats") == "VOLCANIC_DANGER"
+		and AudioManager.resolve_scene_scenario("res://overworld/amber_arcade_interior.tscn") == "ARCADE"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/epoch_citadel_hub.tscn", "epoch_citadel") == "CITADEL"
+		and AudioManager.resolve_scene_scenario("res://scenes/overworld/fusion_splice_port.tscn", "fusion_splice_port") == "FUSION_REGION"
+	)
+	_check(scene_checks_ok, "AudioDirector resolves exact scenarios for Bedroom, Basalt Haven, Route 1, Lab, Med-Bay, Mart, Citadel & Fusion Region")
+
+	var battle_checks_ok := (
+		AudioManager.resolve_battle_scenario({ "mode": "wild" }) == "BATTLE_WILD"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Scout Kian" }) == "BATTLE_TRAINER"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Rival Vex" }) == "BATTLE_RIVAL"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Taro" }) == "BATTLE_TRIAL_BOSS"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_syndicate_boss": true, "trainer_name": "Director Vespera" }) == "BATTLE_SYNDICATE"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "trainer_name": "Syndicate Grunt" }) == "BATTLE_SYNDICATE_GRUNT"
+		and AudioManager.resolve_battle_scenario({ "mode": "wild", "is_legendary": true }) == "BATTLE_LEGENDARY"
+		and AudioManager.resolve_battle_scenario({ "mode": "trainer", "is_champion_battle": true, "trainer_name": "Champion Vex" }) == "BATTLE_CHAMPION"
+	)
+	_check(battle_checks_ok, "AudioDirector resolves exact battle scenarios (Wild, Trainer, Rival, Trial Boss, Syndicate, Legendary, Champion)")
+
+	# Live scenario transitions + BGM loop=true verification + Trainer Sight & Final Mon surge
+	AudioManager.enter_scene_audio("res://scenes/interiors/player_bedroom_interior.tscn", "", "", 0.0)
+	var sc_bed_ok := AudioManager.current_scenario == "PLAYER_HOUSE" and AudioManager.current_track_id == "basalt_haven"
+	AudioManager.enter_scene_audio("res://scenes/overworld/route_1.tscn", "route_1", "", 0.0)
+	var sc_r1_ok := AudioManager.current_scenario == "ROUTE_EARLY" and AudioManager.current_track_id == "route_1"
+	var r1_deck := AudioManager.get_active_bgm_deck()
+	var r1_loop_ok := r1_deck != null and r1_deck.stream is AudioStreamOggVorbis and (r1_deck.stream as AudioStreamOggVorbis).loop
+	AudioManager.trigger_trainer_sight()
+	var sc_sight_ok := AudioManager.current_scenario == "TRAINER_SIGHT" and AudioManager.current_track_id == "bgm_trainer_eyes_meet"
+	AudioManager.enter_battle_audio({ "mode": "trainer", "is_apex_trial": true, "trainer_name": "Warden Taro" }, 0.0)
+	var sc_boss_ok := AudioManager.current_scenario == "BATTLE_TRIAL_BOSS" and AudioManager.current_track_id == "battle_apex_warden"
+	AudioManager.set_battle_intensity("final_creature")
+	var sc_final_ok := AudioManager.current_scenario == "BATTLE_TRIAL_FINAL_MON" and AudioManager.current_track_id == "bgm_warden_final"
+	AudioManager.set_battle_intensity("normal")
+	_check(sc_bed_ok and sc_r1_ok and r1_loop_ok and sc_sight_ok and sc_boss_ok and sc_final_ok, "AudioDirector executes Bedroom -> Route 1 (loop=true) -> Trainer Sight -> Trial Boss -> Final Mon BGM seamlessly")
+
 	# 3.11 Tri-Core Splicing (Storyline, Protocol Quest, +10% Apex Math, 3–4 Type Combat, Sprite Picker & Overflow Unfuse)
 	# A. Act 2 Foreshadowing Log + Act 3 Director Vespera Unstable Tri-Core Chimera
 	var vespera_trig := SyndicateEventTrigger.new()
@@ -1986,10 +2085,12 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	p_anim._idle_time = 0.0
 	p_anim._process(0.25)
 	var grounded_scale := p_anim.get_rig_root().scale
+	var rel_sx: float = grounded_scale.x / maxf(0.01, p_anim.base_scale.x)
+	var rel_sy: float = grounded_scale.y / maxf(0.01, p_anim.base_scale.y)
 	p_anim.set_floating(true)
 	p_anim._process(0.25)
 	var floating_shadow := p_anim.get_current_shadow_scale()
-	_check(grounded_scale.x > 0.9 and grounded_scale.y > 0.9 and floating_shadow < 0.96, "Grounded breathing preserves volume while Floating hover dynamically shrinks elliptical shadow", "shadow=%.2f" % floating_shadow)
+	_check(rel_sx > 0.9 and rel_sy > 0.9 and floating_shadow < 0.96, "Grounded breathing preserves volume while Floating hover dynamically shrinks elliptical shadow", "shadow=%.2f" % floating_shadow)
 
 	# Verify Physical Lunge + Special Cast + Screen-Shake-Off gating + Faint + 2.0x speed-up restoration
 	var prev_spd_b := TrainerSettings.game_speed_multiplier
@@ -2036,18 +2137,18 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 
 	BW2SpriteAtlas.clear_cache()
 	var standalone_ok := true
-	for sp_id in ["calderex", "chicxulith", "chronofossil", "glaciomast", "rexolith", "solatitan", "tarwraith", "thalassor", "voltaeryx", "aetheronyx", "quetzalquaza"]:
+	for sp_id in ["kindlony", "finnyx", "cycylo", "ignition_fossil", "conduit_fossil", "extinction_fossil", "calderex", "chicxulith", "chronofossil", "glaciomast", "rexolith", "solatitan", "tarwraith", "thalassor", "voltaeryx", "aetheronyx", "quetzalquaza"]:
 		var stex := BW2SpriteAtlas.get_species_texture(sp_id)
-		if stex == null or int(stex.get_width()) != 96 or int(stex.get_height()) != 96:
+		if stex == null or int(stex.get_width()) != 96 or int(stex.get_height()) != 96 or (stex is AtlasTexture):
 			standalone_ok = false
 			break
 	var atlas_fallback_ok := true
-	for fb_id in ["kindlony", "finnyx", "cycylo", "ignition_fossil", "conduit_fossil", "extinction_fossil"]:
+	for fb_id in ["pyrodon", "tidalyx", "verdalo"]:
 		var ftex := BW2SpriteAtlas.get_species_texture(fb_id)
 		if ftex == null or not (ftex is AtlasTexture):
 			atlas_fallback_ok = false
 			break
-	_check(standalone_ok and atlas_fallback_ok, "BW2SpriteAtlas loads 96x96 transparent standalone Mesozoic PNGs and preserves 8-slot atlas fallback for starters & 3 Legendary Fossils")
+	_check(standalone_ok and atlas_fallback_ok, "BW2SpriteAtlas loads 96x96 transparent standalone cutouts for starters, 3 Legendary Fossils & Mesozoic roster with clean atlas fallback")
 
 	var custom_art_zones_ok := true
 	var custom_buildings_checked: int = 0
@@ -2071,6 +2172,311 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 		else:
 			custom_art_zones_ok = false
 	_check(custom_art_zones_ok and custom_buildings_checked >= 10, "OverworldZone2D & OverworldBuilding render real pixel-art tilesets and building PNGs across towns", "buildings=%d" % custom_buildings_checked)
+
+	# 3.16 PB Ranked Real-Time 1v1 Combat & HD-2D Diorama Vertical Slice Verification
+	var pb_arena := await _mount_arena_battle({
+		"mode": "wild",
+		"habitat_id": "route_1",
+		"species_id": "finnyx",
+		"level": 12,
+	})
+	var eng := pb_arena.pb_engine
+	var p_b := pb_arena.player_battler
+	var e_b := pb_arena.enemy_battler
+	_check(
+		is_instance_valid(eng) and is_instance_valid(pb_arena.hd2d_stage)
+		and is_instance_valid(pb_arena.hd2d_stage.camera) and is_instance_valid(pb_arena.hd2d_stage.player_billboard)
+		and pb_arena.hd2d_stage.player_billboard.sprite.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		and pb_arena.hd2d_stage.player_billboard.sprite.alpha_cut == SpriteBase3D.ALPHA_CUT_DISCARD
+		and pb_arena.hd2d_stage.player_billboard.sprite.shaded,
+		"ArenaBattleScene mounts PBRankedArenaEngine + HD2DBattleStage with shaded NEAREST ALPHA_CUT_DISCARD Sprite3D fighters"
+	)
+
+	# 3.16a Power-scaled cooldowns (stronger move waits longer; Speed governs movement/dodge NOT cooldown) & anti-spam + queueing
+	var mv_weak := MoveVFXData.create_move("qa_quick", "Quick Jab", "Normal", MoveVFXData.Category.PHYSICAL, 40, 2.0)
+	mv_weak.is_contact = true
+	var mv_strong := MoveVFXData.create_move("qa_beam", "Hyper Ray", "Fire", MoveVFXData.Category.SPECIAL, 120, 2.0)
+	mv_strong.vfx_style = "beam"
+	var cd_weak := ArenaBattler.compute_pb_ranked_base_cooldown(mv_weak)
+	var cd_strong := ArenaBattler.compute_pb_ranked_base_cooldown(mv_strong)
+	p_b.spd = 40
+	var move_spd_slow := p_b.get_pb_ranked_move_speed_mps()
+	var dodge_ch_slow := p_b.get_pb_ranked_auto_dodge_chance()
+	var cd_at_40 := p_b.start_move_cooldown(mv_strong)
+	p_b.reset_move_cooldowns()
+	p_b.spd = 140
+	var move_spd_fast := p_b.get_pb_ranked_move_speed_mps()
+	var dodge_ch_fast := p_b.get_pb_ranked_auto_dodge_chance()
+	var cd_at_140 := p_b.start_move_cooldown(mv_strong)
+	p_b.reset_move_cooldowns()
+	_check(
+		cd_strong > cd_weak and is_equal_approx(cd_at_40, cd_at_140)
+		and move_spd_fast > move_spd_slow and dodge_ch_fast > dodge_ch_slow,
+		"PB Ranked scales cooldown by move power while Speed governs movement & auto-dodge (Speed/260), NOT cooldowns"
+	)
+
+	# 3.16b Reach gating (CLOSE rejected when far in Manual mode; succeeds when close) + Anti-spam + Move queueing
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	eng.player_pos = Vector2(-4.0, 0.0)
+	eng.enemy_pos = Vector2(4.0, 0.0)
+	var far_reject := eng.request_player_move(mv_weak, true)
+	eng.player_pos = Vector2(-0.8, 0.0)
+	eng.enemy_pos = Vector2(0.8, 0.0)
+	var close_ok := eng.request_player_move(mv_weak, true)
+	var spam_reject := eng.request_player_move(mv_weak, true)
+	var queue_ok := eng.request_player_move(mv_strong, true)
+	_check(
+		not bool(far_reject.get("ok", true)) and str(far_reject.get("reason", "")) == "out_of_reach"
+		and bool(close_ok.get("ok", false))
+		and not bool(spam_reject.get("ok", true))
+		and bool(queue_ok.get("ok", false)) and bool(queue_ok.get("queued", false)),
+		"PB Ranked enforces CLOSE/MID/LONG reach gating, strict anti-spam cooldown blocking, and ready-move queueing"
+	)
+
+	# 3.16c Head-on Lunge Bounce Clash (0 damage) & Mid-Air Beam Clash (higher power wins!)
+	eng.setup_match(p_b, e_b, 90.0)
+	p_b.reset_move_cooldowns()
+	e_b.reset_move_cooldowns()
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	eng.player_pos = Vector2(-0.7, 0.0)
+	eng.enemy_pos = Vector2(0.7, 0.0)
+	var lunge_clashed := [false]
+	eng.lunge_clash_triggered.connect(func(_pos: Vector2) -> void: lunge_clashed[0] = true)
+	var hp_p0 := p_b.hp
+	var hp_e0 := e_b.hp
+	eng.request_player_move(mv_weak, true)
+	eng.request_enemy_move(mv_weak, true)
+	eng.step(0.05)
+	_check(lunge_clashed[0] and p_b.hp == hp_p0 and e_b.hp == hp_e0, "Head-on close lunges trigger bounce clash with 0 damage")
+
+	eng.setup_match(p_b, e_b, 90.0)
+	p_b.reset_move_cooldowns()
+	e_b.reset_move_cooldowns()
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	eng.player_pos = Vector2(-2.2, 0.0)
+	eng.enemy_pos = Vector2(2.2, 0.0)
+	var beam_clashed := [false]
+	eng.beam_clash_started.connect(func(_pos: Vector2, _pp: float, _ep: float) -> void: beam_clashed[0] = true)
+	eng.request_player_move(mv_strong, true)
+	eng.request_enemy_move(mv_strong, true)
+	for _s in range(10):
+		eng.step(0.04)
+		if beam_clashed[0]:
+			break
+	_check(beam_clashed[0], "Opposing beams colliding mid-air trigger a PB Ranked Beam Clash")
+
+	# 3.16d Guard (0.5s, -65% dmg, Manual parry resets CD; whiff -> 3.0s CD), Dodge (1.5s CD), Utility Caps & Sudden Death (4x)
+	eng.setup_match(p_b, e_b, 40.0)
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	var did_dodge := eng.trigger_dodge(true, Vector2(0.0, 1.0))
+	var dodge_cd_ok := did_dodge and is_equal_approx(eng.player_dodge_cd, PBRankedArenaEngine.DODGE_COOLDOWN_SEC)
+	eng.trigger_guard(true)
+	for _gt in range(14):
+		eng.step(0.04)
+	var whiff_cd_ok := eng.player_guard_cd > 2.5
+	# Test Manual Guard Parry reset on hit
+	eng.player_guard_cd = 0.0
+	eng.player_pos = Vector2(-1.0, 0.0)
+	eng.enemy_pos = Vector2(1.0, 0.0)
+	eng.trigger_guard(true)
+	var mv_proj := MoveVFXData.create_move("qa_proj", "Spark Shot", "Electric", MoveVFXData.Category.SPECIAL, 60, 2.0)
+	mv_proj.vfx_style = "projectile"
+	e_b.reset_move_cooldowns()
+	eng.request_enemy_move(mv_proj, true)
+	for _pt in range(10):
+		eng.step(0.03)
+	var parry_reset_ok := is_equal_approx(eng.player_guard_cd, 0.0)
+
+	# Heal cap (30% max HP, max 2/battle), Stat-Boost cap (max 2/switch-in), Protect (+3s escalating CD), Sudden Death (4x)
+	var mv_heal := MoveVFXData.create_move("qa_heal", "Recover", "Normal", MoveVFXData.Category.STATUS, 0, 4.0)
+	mv_heal.heal_percent = 0.50
+	var mv_boost := MoveVFXData.create_move("qa_boost", "Swords Dance", "Normal", MoveVFXData.Category.STATUS, 0, 3.0)
+	mv_boost.self_stat_changes = { "atk": 2 }
+	var mv_prot := MoveVFXData.create_move("qa_prot", "Protect", "Normal", MoveVFXData.Category.STATUS, 0, 4.0)
+	mv_prot.grants_protect = true
+	p_b.reset_pb_ranked_battle_counters()
+	p_b.hp = maxi(1, int(p_b.max_hp * 0.2))
+	var expected_30 := maxi(1, int(round(float(p_b.max_hp) * 0.30)))
+	var h1 := p_b._apply_self_heal(mv_heal)
+	p_b.hp = maxi(1, int(p_b.max_hp * 0.2))
+	var h2 := p_b._apply_self_heal(mv_heal)
+	p_b.hp = maxi(1, int(p_b.max_hp * 0.2))
+	var h3 := p_b._apply_self_heal(mv_heal)
+	var prot_cd1 := p_b.start_move_cooldown(mv_prot)
+	p_b.reset_move_cooldowns()
+	var prot_cd2 := p_b.start_move_cooldown(mv_prot)
+	var prot_cd3 := p_b.start_move_cooldown(mv_prot)
+	p_b.on_switch_in()
+	var prot_cd_after_switch := p_b.start_move_cooldown(mv_prot)
+
+	# Stat boost cap: max 2 per switch-in, resets on switch!
+	p_b.reset_pb_ranked_battle_counters()
+	p_b.reset_move_cooldowns()
+	eng.setup_match(p_b, e_b, 40.0)
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	var b1 := eng.request_player_move(mv_boost, true)
+	for _sb1 in range(10): eng.step(0.05)
+	p_b.reset_move_cooldowns()
+	var b2 := eng.request_player_move(mv_boost, true)
+	for _sb2 in range(10): eng.step(0.05)
+	p_b.reset_move_cooldowns()
+	var b3 := eng.request_player_move(mv_boost, true) # 3rd boost blocked!
+	p_b.on_switch_in()
+	p_b.reset_move_cooldowns()
+	var b4_after_switch := eng.request_player_move(mv_boost, true) # Resets on switch!
+
+	# Exact 65% Guard damage reduction + Auto Mode 3.0s Guard CD even on hit!
+	eng.setup_match(p_b, e_b, 40.0)
+	p_b.hp = p_b.max_hp
+	var mv_raw := MoveVFXData.create_move("qa_raw", "Pulse", "Normal", MoveVFXData.Category.SPECIAL, 80, 2.0)
+	mv_raw.vfx_style = "projectile"
+	p_b.pb_guard_active = false
+	var unguarded_dmg := e_b._calculate_move_damage(mv_raw, p_b, false, 1.0)
+	p_b.pb_guard_active = true
+	var guarded_dmg := e_b._calculate_move_damage(mv_raw, p_b, false, 1.0)
+	p_b.pb_guard_active = false
+	var guard_65_ok := guarded_dmg < unguarded_dmg and float(guarded_dmg) / float(maxi(1, unguarded_dmg)) <= 0.42
+
+	# Anti-spam lock during WINDUP/ACTIVE_ATTACK + TrainerSettings.dont_queue_presses!
+	eng.setup_match(p_b, e_b, 40.0)
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	eng.player_pos = Vector2(-1.2, 0.0)
+	eng.enemy_pos = Vector2(1.2, 0.0)
+	p_b.reset_move_cooldowns()
+	var mv_a := MoveVFXData.create_move("qa_a", "Blast A", "Fire", MoveVFXData.Category.SPECIAL, 70, 2.0)
+	var mv_b := MoveVFXData.create_move("qa_b", "Blast B", "Water", MoveVFXData.Category.SPECIAL, 70, 2.0)
+	var mv_c := MoveVFXData.create_move("qa_c", "Blast C", "Grass", MoveVFXData.Category.SPECIAL, 70, 2.0)
+	var launched_cnt: Array[int] = [0]
+	eng.move_launched.connect(func(is_p: bool, _m: MoveVFXData, _k: String, _o: Vector2, _d: Vector2) -> void:
+		if is_p: launched_cnt[0] += 1
+	)
+	TrainerSettings.dont_queue_presses = false
+	var r_start := eng.request_player_move(mv_a, true)
+	var in_windup: bool = eng.get_focused_player_fighter().fighter_state == BattleFighterNode.FighterState.WINDUP
+	var r_q1 := eng.request_player_move(mv_b, true)
+	var r_q2 := eng.request_player_move(mv_c, true) # Overwrites queue (max 1 queued), never double-fires!
+	var no_double_fire: bool = (launched_cnt[0] == 0) and bool(r_start.get("ok", false)) and bool(r_q1.get("queued", false)) and bool(r_q2.get("queued", false)) and eng.queued_player_move == mv_c
+	TrainerSettings.dont_queue_presses = true
+	var r_ignored := eng.request_player_move(mv_b, true)
+	var dont_queue_ok := (not bool(r_ignored.get("ok", true))) and str(r_ignored.get("reason", "")) == "queue_disabled"
+	TrainerSettings.dont_queue_presses = false
+
+	# Double Team physical pixel decoy intercepts enemy projectile!
+	eng.setup_match(p_b, e_b, 40.0)
+	eng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	eng.player_pos = Vector2(-2.0, 0.0)
+	eng.enemy_pos = Vector2(2.0, 0.0)
+	p_b.reset_move_cooldowns()
+	e_b.reset_move_cooldowns()
+	var mv_dt := MoveDatabase.get_move("double_team")
+	eng.request_player_move(mv_dt, true)
+	for _dt in range(5): eng.step(0.04)
+	var decoy_spawned := eng.active_decoys.size() >= 1
+	if decoy_spawned:
+		eng.active_decoys[0]["pos"] = Vector2(0.0, 0.0)
+	var decoy_hit := [false]
+	eng.decoy_intercepted.connect(func(_ip: bool, _p: Vector2, _m: MoveVFXData) -> void: decoy_hit[0] = true)
+	eng.request_enemy_move(mv_proj, true)
+	for _dh in range(12):
+		eng.step(0.04)
+		if decoy_hit[0]: break
+
+	# Advance timer into final 0.0s of Sudden Death -> 4.0x ramp!
+	eng.match_time_left = 0.05
+	eng.step(0.10)
+	_check(
+		dodge_cd_ok and whiff_cd_ok and parry_reset_ok and guard_65_ok
+		and h1 == expected_30 and h2 == expected_30 and h3 == 0
+		and bool(b1.get("ok", false)) and bool(b2.get("ok", false)) and (not bool(b3.get("ok", true))) and bool(b4_after_switch.get("ok", false))
+		and is_equal_approx(prot_cd1, 7.0) and is_equal_approx(prot_cd2, 10.0) and is_equal_approx(prot_cd3, 13.0) and is_equal_approx(prot_cd_after_switch, 7.0)
+		and in_windup and no_double_fire and dont_queue_ok
+		and decoy_spawned and decoy_hit[0]
+		and eng.is_sudden_death and eng.sudden_death_multiplier >= 3.9,
+		"PB Ranked Guard (0.5s, -65%, parry reset vs 3s whiff), Anti-Spam WINDUP Lock, Utility Caps (Heal 2x, Boost 2x/switch, Protect 7s->10s->13s), Double Team Decoy & Sudden Death 4x verified"
+	)
+	pb_arena.queue_free()
+	await _tick(2)
+
+	# 3.17 PB Ranked 2v2 Doubles Format: 4 Simultaneous CharacterBody3D Fighters, Focus Swap, Target Lock & 0.75x Spread Scaling
+	GameState.party.clear()
+	var dp0 := GameState.create_creature("kindlony", 24)
+	dp0["moves"] = ["earthquake", "flamethrower", "protect", "quick_attack"]
+	var dp1 := GameState.create_creature("finnyx", 24)
+	dp1["moves"] = ["surf", "ice_beam", "protect", "water_gun"]
+	var dp2 := GameState.create_creature("cycylo", 24)
+	GameState.party.append(dp0)
+	GameState.party.append(dp1)
+	GameState.party.append(dp2)
+	GameState.party_changed.emit()
+
+	var de0 := GameState.create_creature("pyrodon", 22)
+	var de1 := GameState.create_creature("tidalyx", 22)
+	var de2 := GameState.create_creature("verdalo", 22)
+	var dbl_arena := await _mount_arena_battle({
+		"mode": "trainer",
+		"trainer_id": "qa_doubles_duo",
+		"trainer_name": "Syndicate Duo",
+		"is_doubles": true,
+		"battle_format": "doubles_2v2",
+		"party_roster": [de0, de1, de2],
+		"habitat_id": "route_1",
+	})
+	var deng := dbl_arena.pb_engine
+	var four_fighters_ok := (
+		is_instance_valid(deng) and deng.is_doubles()
+		and deng.player_fighters.size() == 2 and deng.enemy_fighters.size() == 2
+		and deng.player_fighters[0] is CharacterBody3D and deng.player_fighters[1] is CharacterBody3D
+		and deng.enemy_fighters[0] is CharacterBody3D and deng.enemy_fighters[1] is CharacterBody3D
+	)
+	# Focus Swap (slot_0 <-> slot_1) & Target Lock (slot_0 <-> slot_1)
+	var p0_b := dbl_arena.player_battler
+	var swapped_focus := deng.swap_player_focus()
+	var focus_swapped_ok := (swapped_focus == 1 and dbl_arena.player_battler == dbl_arena.player_battlers[1] and dbl_arena.player_battler != p0_b)
+	deng.swap_player_focus(0)
+	var e0_b := dbl_arena.enemy_battler
+	var swapped_target := deng.cycle_enemy_target()
+	var target_locked_ok := (swapped_target == 1 and dbl_arena.enemy_battler == dbl_arena.enemy_battlers[1] and dbl_arena.enemy_battler != e0_b)
+	deng.cycle_enemy_target(0)
+
+	# 0.75x Doubles Spread AoE Damage Scaling (Earthquake hits BOTH opposing fighters simultaneously!)
+	deng.set_control_mode(PBRankedArenaEngine.ControlMode.MANUAL)
+	deng.player_fighters[0].sync_pos_from_xz(Vector2(-0.4, 0.0))
+	deng.enemy_fighters[0].sync_pos_from_xz(Vector2(0.8, -0.5))
+	deng.enemy_fighters[1].sync_pos_from_xz(Vector2(0.8, 0.5))
+	var eq_mv := MoveDatabase.get_move("earthquake")
+	var e0_hp_before := deng.enemy_fighters[0].battler.hp
+	var e1_hp_before := deng.enemy_fighters[1].battler.hp
+	var spread_hits_targets: Dictionary = {}
+	var spread_dmg_e0: Array[int] = [0]
+	deng.fighter_attack_landed.connect(func(atk_f: BattleFighterNode, def_f: BattleFighterNode, mv: MoveVFXData, res: Dictionary, _xz: Vector2, _g: bool) -> void:
+		if atk_f == deng.player_fighters[0] and mv.move_id == "earthquake":
+			spread_hits_targets[def_f.slot_index] = true
+			if def_f.slot_index == 0:
+				spread_dmg_e0[0] = int(res.get("damage", 0))
+	)
+	var single_full_eq := deng.player_fighters[0].battler._calculate_move_damage(eq_mv, deng.enemy_fighters[0].battler, false, deng.player_fighters[0].battler.get_type_effectiveness(eq_mv.element_type, deng.enemy_fighters[0].battler.types))
+	deng.player_fighters[0].battler.reset_move_cooldowns()
+	deng.request_player_move(eq_mv, true)
+	for _sq in range(14):
+		deng.step(0.04)
+	var both_hit: bool = spread_hits_targets.has(0) and spread_hits_targets.has(1) and deng.enemy_fighters[0].battler.hp < e0_hp_before and deng.enemy_fighters[1].battler.hp < e1_hp_before
+	var spread_scaled_75: bool = spread_dmg_e0[0] > 0 and float(spread_dmg_e0[0]) <= float(single_full_eq) * 0.85
+
+	# Camera Modes (Side View -> Behind 3D View + Calm Camera disables shake)
+	TrainerSettings.set_battle_camera_mode("behind", false)
+	TrainerSettings.set_calm_camera(true, false)
+	dbl_arena.hd2d_stage.add_shake(0.5)
+	var cam_ok := TrainerSettings.battle_camera_mode == "behind" and is_equal_approx(dbl_arena.hd2d_stage._shake_amp, 0.0)
+	TrainerSettings.set_battle_camera_mode("side", false)
+	TrainerSettings.set_calm_camera(false, false)
+
+	_check(
+		four_fighters_ok and focus_swapped_ok and target_locked_ok and both_hit and spread_scaled_75 and cam_ok,
+		"PB Ranked 2v2 Doubles (4 CharacterBody3D fighters, Q Focus Swap, E Target Lock, 0.75x Spread AoE multi-hit, Behind-3D & Calm Camera) verified",
+		"4f=%s foc=%s tgt=%s both=%s sc75=%s cam=%s" % [four_fighters_ok, focus_swapped_ok, target_locked_ok, both_hit, spread_scaled_75, cam_ok]
+	)
+	dbl_arena.queue_free()
+	await _tick(2)
 
 	GameState.load_game(QA_SAVE_PATH)
 	await _tick(1)

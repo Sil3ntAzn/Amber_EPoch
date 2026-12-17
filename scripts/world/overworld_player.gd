@@ -14,6 +14,7 @@ signal grapple_finished(landing_pos: Vector2)
 signal contextual_interactable_changed(target: Object)
 
 const SKIM_SPEED_MULT: float = 1.25
+const RUN_SPEED_MULT: float = 1.48
 const GRAPPLE_ZIP_DURATION: float = 0.35
 
 @export var move_speed: float = 96.0
@@ -26,9 +27,11 @@ var facing_dir: Vector2 = Vector2.DOWN
 var movement_locked: bool = false
 var breadcrumb_trail: Array[Vector2] = []
 var is_skimming: bool = false
+var is_running: bool = false
 var active_liquid_type: String = ""
 var is_grappling: bool = false
 
+var _char_sprite: BW2CharacterSprite = null
 var _interact_ray: RayCast2D = null
 var _step_dist_accum: float = 0.0
 var _active_liquid_zones: Array[Node] = []
@@ -47,6 +50,7 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("player"):
 		add_to_group("player")
+	_ensure_character_sprite()
 	_ensure_interact_ray()
 	_ensure_wake_particles()
 	_ensure_interact_prompt_pill()
@@ -55,6 +59,26 @@ func _ready() -> void:
 	snap_follower_to_player()
 	if GameState != null and not GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
 		GameState.party_egg_ready_to_hatch.connect(_on_party_egg_ready_to_hatch)
+
+
+func _ensure_character_sprite() -> void:
+	# Replace any legacy blocky procedural placeholder with our animated 4x4 Gen 5 character sheet
+	var legacy := get_node_or_null("PlayerVisual")
+	if legacy != null:
+		legacy.queue_free()
+	_char_sprite = get_node_or_null("BW2CharacterSprite") as BW2CharacterSprite
+	if _char_sprite == null:
+		_char_sprite = BW2CharacterSprite.new()
+		_char_sprite.name = "BW2CharacterSprite"
+		_char_sprite.target_height_px = 28.0
+		add_child(_char_sprite)
+	var style := str(GameState.trainer_style) if GameState != null else "scout_a"
+	_char_sprite.set_character_role(style)
+	_char_sprite.set_facing_dir(facing_dir)
+
+
+func get_character_sprite() -> BW2CharacterSprite:
+	return _char_sprite
 
 
 func _exit_tree() -> void:
@@ -199,6 +223,8 @@ func set_facing(dir: Vector2) -> void:
 	if norm.distance_to(facing_dir) > 0.02:
 		facing_dir = norm
 		_update_interact_ray()
+		if is_instance_valid(_char_sprite):
+			_char_sprite.set_facing_dir(facing_dir)
 		facing_changed.emit(facing_dir)
 
 
@@ -232,7 +258,22 @@ func _set_followers_orb_recall(recalled: bool) -> void:
 
 
 func get_effective_move_speed() -> float:
-	return move_speed * SKIM_SPEED_MULT if is_skimming else move_speed
+	if is_skimming:
+		return move_speed * SKIM_SPEED_MULT
+	if is_running:
+		return move_speed * RUN_SPEED_MULT
+	return move_speed
+
+
+func _is_run_held() -> bool:
+	var has_shoes := GameState != null and bool(GameState.get_flag("has_running_shoes", false))
+	if not has_shoes:
+		return false
+	if Input.is_key_pressed(KEY_SHIFT):
+		return true
+	if InputMap.has_action("sprint") and Input.is_action_pressed("sprint"):
+		return true
+	return false
 
 
 func start_skimming(entry_pos: Vector2, liquid_type: String = "water", liquid_zone: Node = null) -> void:
@@ -383,16 +424,25 @@ func _physics_process(delta: float) -> void:
 
 	if movement_locked or is_grappling:
 		velocity = Vector2.ZERO
+		is_running = false
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(facing_dir, false, false, delta)
 		return
 
 	var dir := _read_move_input()
 	if dir.length_squared() > 0.01:
 		set_facing(dir)
+		is_running = _is_run_held()
 		velocity = dir.normalized() * get_effective_move_speed()
 		if is_skimming and is_instance_valid(_wake_particles):
 			_wake_particles.direction = -facing_dir
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(facing_dir, true, is_running, delta)
 	else:
+		is_running = false
 		velocity = Vector2.ZERO
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(facing_dir, false, false, delta)
 
 	var prev_pos := global_position
 	move_and_slide()
@@ -468,6 +518,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	var pressed := event.is_action_pressed("ui_accept")
 	if not pressed and InputMap.has_action("interact"):
 		pressed = event.is_action_pressed("interact")
+	if not pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		pressed = k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_Z)
 	if pressed:
 		if try_interact():
 			get_viewport().set_input_as_handled()

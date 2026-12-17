@@ -133,6 +133,8 @@ func _ready() -> void:
 	_populate_preset_contents()
 	_setup_player_and_follower()
 	_setup_clamped_camera()
+	if AudioManager != null:
+		AudioManager.enter_scene_audio(self, "", interior_preset)
 
 	interior_ready.emit(interior_preset)
 

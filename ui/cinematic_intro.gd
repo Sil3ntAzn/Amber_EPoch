@@ -34,6 +34,7 @@ const VIEW_H: float = 240.0
 
 var intro_camera: Camera2D = null
 var vista_parallax: ParallaxBackground = null
+var hd2d_stage: HD2DFrontendStage = null
 var ember_particles: CPUParticles2D = null
 var data_mote_particles: CPUParticles2D = null
 var cinema_hud: CanvasLayer = null
@@ -60,6 +61,8 @@ var _base_cam_pos: Vector2 = Vector2(192.0, 120.0)
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_ensure_scene_structure()
+	if AudioManager != null:
+		AudioManager.enter_scenario("OPENING_CINEMATIC")
 	if auto_start:
 		start_cinematic()
 
@@ -76,17 +79,22 @@ func _ensure_scene_structure() -> void:
 	intro_camera.enabled = true
 	intro_camera.make_current()
 
-	# 2. 2.5D Triassic Basin + Storm-Glass Tower ParallaxBackground
+	# 2. 2.5D Triassic Basin + Storm-Glass Horizon ParallaxBackground (backed by title_backdrop.png)
+	var default_sky := sky_caldera_texture
+	if default_sky == null and ResourceLoader.exists("res://assets/ui/title_backdrop.png"):
+		default_sky = ResourceLoader.load("res://assets/ui/title_backdrop.png") as Texture2D
+
 	vista_parallax = get_node_or_null("VistaParallax") as ParallaxBackground
 	if vista_parallax == null:
 		vista_parallax = ParallaxBackground.new()
 		vista_parallax.name = "VistaParallax"
 		add_child(vista_parallax)
 	vista_parallax.layer = -10
-	_ensure_parallax_layer("SkyCalderaLayer", Vector2(0.16, 0.08), "sky", sky_caldera_texture)
-	_ensure_parallax_layer("StormGlassTowerLayer", Vector2(0.42, 0.22), "towers", storm_towers_texture)
-	_ensure_parallax_layer("PrehistoricFernLayer", Vector2(0.74, 0.42), "ferns", prehistoric_ferns_texture)
-	_ensure_parallax_layer("ForegroundBasaltLayer", Vector2(1.06, 0.60), "foreground", foreground_basalt_texture)
+	_ensure_parallax_layer("SkyCalderaLayer", Vector2(0.16, 0.08), "sky", default_sky)
+	if default_sky == null:
+		_ensure_parallax_layer("StormGlassTowerLayer", Vector2(0.42, 0.22), "towers", storm_towers_texture)
+		_ensure_parallax_layer("PrehistoricFernLayer", Vector2(0.74, 0.42), "ferns", prehistoric_ferns_texture)
+		_ensure_parallax_layer("ForegroundBasaltLayer", Vector2(1.06, 0.60), "foreground", foreground_basalt_texture)
 
 	# 3. Drifting Volcanic Embers + Rising Cyan Data Motes
 	ember_particles = get_node_or_null("EmberParticles") as CPUParticles2D
@@ -132,6 +140,15 @@ func _ensure_scene_structure() -> void:
 	data_mote_particles.scale_amount_max = 2.5
 	data_mote_particles.color = Color(0.22, 0.94, 1.0, 0.72)
 	data_mote_particles.emitting = true
+
+	# Mount live 3D HD-2D Volcanic-Amber Flyover Stage (hide legacy flat 2D backdrop)
+	vista_parallax.visible = false
+	ember_particles.visible = false
+	data_mote_particles.visible = false
+	hd2d_stage = HD2DFrontendStage.new()
+	hd2d_stage.name = "HD2DCinematicStage"
+	add_child(hd2d_stage)
+	hd2d_stage.setup_stage("cinematic")
 
 	# 4. Cinema HUD CanvasLayer
 	cinema_hud = get_node_or_null("CinemaHUD") as CanvasLayer
@@ -278,6 +295,8 @@ func start_cinematic() -> void:
 	_telemetry_ring.visible = true
 	_flash_overlay.color = Color(0.0, 0.0, 0.0, 1.0)
 	_caption_label.text = "TRIASSIC BASIN — SECTOR 07 // PALEO-TECH FRONTIER"
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.set_cinematic_beat(1)
 	beat_started.emit(1)
 
 	# Single unified 10.0s Tween timeline spanning Beats 1, 2, and 3
@@ -320,7 +339,9 @@ func start_cinematic() -> void:
 func _begin_beat_2() -> void:
 	_current_beat = 2
 	_telemetry_ring.visible = false
-	_diagonal_showcase.visible = true
+	_diagonal_showcase.visible = not is_instance_valid(hd2d_stage)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.set_cinematic_beat(2)
 	beat_started.emit(2)
 
 
@@ -343,10 +364,19 @@ func _show_rival_vex_cut() -> void:
 func _begin_beat_3() -> void:
 	_current_beat = 3
 	_diagonal_showcase.visible = false
-	_apex_surge.visible = true
+	_apex_surge.visible = not is_instance_valid(hd2d_stage)
 	_apex_surge.surge_progress = 0.0
-	_apex_surge.apex_tex = apex_silhouette_texture if apex_silhouette_texture != null else BW2SpriteAtlas.get_species_texture("quetzalquaza")
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.set_cinematic_beat(3)
+	var leg_tex := apex_silhouette_texture
+	if leg_tex == null and ResourceLoader.exists("res://assets/ui/title_legendary_art.png"):
+		leg_tex = ResourceLoader.load("res://assets/ui/title_legendary_art.png") as Texture2D
+	if leg_tex == null:
+		leg_tex = BW2SpriteAtlas.get_species_texture("ignition_fossil")
+	_apex_surge.apex_tex = leg_tex
 	_caption_label.text = "EPOCH AMBER RESONANCE DETECTED — APEX SIGNAL LOCKED!"
+	if AudioManager != null:
+		AudioManager.play_cry("ignition_fossil", 0.92)
 	BattleSFX.play_cue("evolve", self)
 	beat_started.emit(3)
 
@@ -369,6 +399,9 @@ func _input(event: InputEvent) -> void:
 	if _is_skipping or _is_finished:
 		return
 	var wants_skip := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
+	if not wants_skip and event is InputEventKey:
+		var k := event as InputEventKey
+		wants_skip = k.pressed and not k.echo and (k.keycode == KEY_Z or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER or k.keycode == KEY_SPACE)
 	if not wants_skip and event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		wants_skip = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
@@ -444,6 +477,11 @@ class _VistaPlaneVisual extends Node2D:
 				_sprite.centered = false
 				add_child(_sprite)
 			_sprite.texture = override_texture
+			var sz := override_texture.get_size()
+			if sz.x > 0.0 and sz.y > 0.0:
+				var sc := maxf(460.0 / sz.x, 260.0 / sz.y)
+				_sprite.scale = Vector2(sc, sc)
+				_sprite.position = Vector2(-36.0, -10.0)
 			_sprite.visible = true
 		elif is_instance_valid(_sprite):
 			_sprite.visible = false
