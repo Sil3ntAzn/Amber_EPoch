@@ -2016,6 +2016,62 @@ func _run_phase_3_limit_testing_and_torture() -> void:
 	TrainerSettings.set_game_speed_multiplier(prev_spd_b, false)
 	TrainerSettings.set_screen_shake_enabled(prev_shk_b, false)
 	await _cleanup_arena(anim_arena, "")
+
+	# 3.15 Standalone Sidecar Sprite Loading + Custom Mesozoic Cutouts + Custom Buildings & Tiles
+	var sidecar_test_dir := ProjectSettings.globalize_path("res://assets/ported_dex/sprites")
+	PortedDexLoader.clear_cache()
+	PortedDexLoader.set_sidecar_root_override(sidecar_test_dir)
+	var sc_active := PortedDexLoader.is_using_sidecar_sprites()
+	var sc_base_path := PortedDexLoader.resolve_external_sprite_path("res://assets/ported_dex/sprites/base/25.png")
+	var sc_base_tex := PortedDexLoader.get_base_sprite("pikachu")
+	var sc_f2_vis := FusionSpriteBuilder.build_fusion_visual("charizard", "blastoise", false, "", "badass", 0)
+	var sc_f2_tex: Texture2D = sc_f2_vis.get("texture") as Texture2D
+	var sc_f3_vis := FusionSpriteBuilder.build_triple_fusion_visual(["venusaur", "charizard", "blastoise"], false, 0, false)
+	var sc_f3_tex: Texture2D = sc_f3_vis.get("texture") as Texture2D
+	PortedDexLoader.set_sidecar_root_override("")
+	_check(
+		sc_active and not sc_base_path.is_empty() and sc_base_tex != null and sc_f2_tex != null and bool(sc_f2_vis.get("is_custom_sprite", false)) and sc_f3_tex != null and bool(sc_f3_vis.get("is_custom_sprite", false)),
+		"Standalone sidecar sprite resolver loads base, 2-part fusion & 3-part triple PNGs via Image.load_from_file() into LRU cache"
+	)
+
+	BW2SpriteAtlas.clear_cache()
+	var standalone_ok := true
+	for sp_id in ["calderex", "chicxulith", "chronofossil", "glaciomast", "rexolith", "solatitan", "tarwraith", "thalassor", "voltaeryx", "aetheronyx", "quetzalquaza"]:
+		var stex := BW2SpriteAtlas.get_species_texture(sp_id)
+		if stex == null or int(stex.get_width()) != 96 or int(stex.get_height()) != 96:
+			standalone_ok = false
+			break
+	var atlas_fallback_ok := true
+	for fb_id in ["kindlony", "finnyx", "cycylo", "ignition_fossil", "conduit_fossil", "extinction_fossil"]:
+		var ftex := BW2SpriteAtlas.get_species_texture(fb_id)
+		if ftex == null or not (ftex is AtlasTexture):
+			atlas_fallback_ok = false
+			break
+	_check(standalone_ok and atlas_fallback_ok, "BW2SpriteAtlas loads 96x96 transparent standalone Mesozoic PNGs and preserves 8-slot atlas fallback for starters & 3 Legendary Fossils")
+
+	var custom_art_zones_ok := true
+	var custom_buildings_checked: int = 0
+	for zpath in ["res://scenes/overworld/basalt_haven.tscn", "res://scenes/overworld/amberlink_hub.tscn", "res://scenes/overworld/canopy_basin.tscn"]:
+		var zps := load(zpath) as PackedScene
+		var zinst := zps.instantiate() if zps != null else null
+		if zinst is OverworldZone2D:
+			add_child(zinst)
+			await _tick(1)
+			if not (zinst as OverworldZone2D).using_custom_tile_art:
+				custom_art_zones_ok = false
+			var ysort := zinst.get_node_or_null("YSortEntities")
+			if ysort != null:
+				for ch in ysort.get_children():
+					if ch is OverworldBuilding:
+						custom_buildings_checked += 1
+						if not (ch as OverworldBuilding).is_using_custom_building_art():
+							custom_art_zones_ok = false
+			zinst.queue_free()
+			await _tick(1)
+		else:
+			custom_art_zones_ok = false
+	_check(custom_art_zones_ok and custom_buildings_checked >= 10, "OverworldZone2D & OverworldBuilding render real pixel-art tilesets and building PNGs across towns", "buildings=%d" % custom_buildings_checked)
+
 	GameState.load_game(QA_SAVE_PATH)
 	await _tick(1)
 

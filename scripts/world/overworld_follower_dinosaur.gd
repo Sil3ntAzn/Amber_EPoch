@@ -18,6 +18,7 @@ var is_recalled_in_orb: bool = false
 
 var _player: Node2D = null
 var _sprite: Sprite2D = null
+var _target_sprite_scale: float = 0.42
 var _bob_time: float = 0.0
 var _orb_anim_t: float = 0.0
 
@@ -50,9 +51,9 @@ func set_orb_recall_mode(recalled: bool) -> void:
 	if is_instance_valid(_sprite):
 		_sprite.visible = not recalled
 		if not recalled:
-			_sprite.scale = Vector2(0.18, 0.18)
+			_sprite.scale = Vector2(0.14, 0.14)
 			var pop := create_tween()
-			pop.tween_property(_sprite, "scale", Vector2(0.42, 0.42), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			pop.tween_property(_sprite, "scale", Vector2(_target_sprite_scale, _target_sprite_scale), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	orb_recall_changed.emit(is_recalled_in_orb)
 	queue_redraw()
 
@@ -113,6 +114,10 @@ func sync_with_lead_party_member() -> void:
 
 	if is_instance_valid(_sprite):
 		FusionSpriteBuilder.apply_creature_visual(_sprite, lead)
+		var f_tex := _sprite.texture
+		var max_dim := maxf(float(f_tex.get_width()), float(f_tex.get_height())) if f_tex != null else 64.0
+		_target_sprite_scale = clampf(28.0 / maxf(1.0, max_dim), 0.20, 0.55)
+		_sprite.scale = Vector2(_target_sprite_scale, _target_sprite_scale)
 
 	follower_synced.emit(species_id, is_shiny)
 

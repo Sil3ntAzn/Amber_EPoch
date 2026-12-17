@@ -20,7 +20,10 @@ static var base_sprites_dir: String = DEFAULT_BASE_SPRITES_DIR
 static var fusion_sprites_dir: String = DEFAULT_FUSION_SPRITES_DIR
 static var triple_sprites_dir: String = DEFAULT_TRIPLE_SPRITES_DIR
 static var fusion_manifest_path: String = DEFAULT_FUSION_MANIFEST_PATH
+static var sidecar_root_override: String = ""
 
+static var _sidecar_checked: bool = false
+static var _resolved_sidecar_sprites_root: String = ""
 static var _is_loaded: bool = false
 static var _manifest_loaded: bool = false
 static var _species_by_id: Dictionary = {}      # species_id -> normalized species dict
@@ -52,6 +55,9 @@ static func clear_cache() -> void:
 static func reset_loader() -> void:
 	_is_loaded = false
 	_manifest_loaded = false
+	_sidecar_checked = false
+	_resolved_sidecar_sprites_root = ""
+	sidecar_root_override = ""
 	_species_by_id.clear()
 	_species_by_dex_id.clear()
 	_fusion_manifest.clear()
@@ -63,6 +69,108 @@ static func reset_loader() -> void:
 	triple_sprites_dir = DEFAULT_TRIPLE_SPRITES_DIR
 	fusion_manifest_path = DEFAULT_FUSION_MANIFEST_PATH
 	clear_cache()
+
+
+static func set_sidecar_root_override(dir_path: String) -> void:
+	sidecar_root_override = dir_path.strip_edges()
+	_sidecar_checked = false
+	_resolved_sidecar_sprites_root = ""
+
+
+static func _normalize_dir_trailing(path: String) -> String:
+	var clean := path.strip_edges().replace("\\", "/")
+	if clean.is_empty():
+		return ""
+	return clean if clean.ends_with("/") else clean + "/"
+
+
+static func get_sidecar_sprites_root() -> String:
+	if not sidecar_root_override.is_empty():
+		var ov := _normalize_dir_trailing(sidecar_root_override)
+		if DirAccess.dir_exists_absolute(ov):
+			return ov
+	if _sidecar_checked:
+		return _resolved_sidecar_sprites_root
+	_sidecar_checked = true
+	_resolved_sidecar_sprites_root = ""
+
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if not exe_dir.is_empty():
+		var candidates: Array[String] = [
+			exe_dir.path_join("ported_dex/sprites"),
+			exe_dir.path_join("assets/ported_dex/sprites"),
+		]
+		for cand in candidates:
+			if DirAccess.dir_exists_absolute(cand):
+				_resolved_sidecar_sprites_root = _normalize_dir_trailing(cand)
+				break
+	return _resolved_sidecar_sprites_root
+
+
+static func is_using_sidecar_sprites() -> bool:
+	return not get_sidecar_sprites_root().is_empty()
+
+
+static func _extract_sprites_rel_subpath(path: String) -> String:
+	var clean := path.strip_edges().replace("\\", "/")
+	var markers: Array[String] = [
+		"res://assets/ported_dex/sprites/",
+		"assets/ported_dex/sprites/",
+		"ported_dex/sprites/",
+	]
+	for marker in markers:
+		if clean.begins_with(marker):
+			return clean.trim_prefix(marker)
+	return ""
+
+
+static func resolve_external_sprite_path(path: String) -> String:
+	var clean := path.strip_edges().replace("\\", "/")
+	if clean.is_empty():
+		return ""
+
+	# 1. Check standalone sidecar sprites directory next to AmberEpoch.exe first
+	var rel_sub := _extract_sprites_rel_subpath(clean)
+	if not rel_sub.is_empty():
+		var sidecar_root := get_sidecar_sprites_root()
+		if not sidecar_root.is_empty():
+			var sidecar_abs := sidecar_root.path_join(rel_sub)
+			if FileAccess.file_exists(sidecar_abs):
+				return sidecar_abs
+
+	# 2. Direct filesystem / editor res:// or user:// fallback
+	if clean.begins_with("res://") or clean.begins_with("user://"):
+		var globalized := ProjectSettings.globalize_path(clean)
+		if not globalized.is_empty() and FileAccess.file_exists(globalized):
+			return globalized
+		if FileAccess.file_exists(clean):
+			return clean
+		return ""
+
+	if FileAccess.file_exists(clean):
+		return clean
+	return ""
+
+
+static func resolve_external_dir_path(dir_path: String) -> String:
+	var clean := _normalize_dir_trailing(dir_path)
+	if clean.is_empty():
+		return ""
+
+	var rel_sub := _extract_sprites_rel_subpath(clean)
+	if not rel_sub.is_empty():
+		var sidecar_root := get_sidecar_sprites_root()
+		if not sidecar_root.is_empty():
+			var sidecar_dir := sidecar_root.path_join(rel_sub)
+			if DirAccess.dir_exists_absolute(sidecar_dir):
+				return _normalize_dir_trailing(sidecar_dir)
+
+	if clean.begins_with("res://") or clean.begins_with("user://"):
+		var globalized := ProjectSettings.globalize_path(clean)
+		if DirAccess.dir_exists_absolute(globalized):
+			return _normalize_dir_trailing(globalized)
+		return clean
+	return clean
 
 
 static func load_fusion_manifest(json_path: String = "") -> int:
@@ -348,7 +456,7 @@ static func resolve_unfused_alt_sprites(species_ref: Variant) -> Array[Dictionar
 	if prefixes.is_empty():
 		return out
 
-	var abs_dir := ProjectSettings.globalize_path(base_sprites_dir) if (base_sprites_dir.begins_with("res://") or base_sprites_dir.begins_with("user://")) else base_sprites_dir
+	var abs_dir := resolve_external_dir_path(base_sprites_dir)
 	var dir := DirAccess.open(abs_dir)
 	if dir == null:
 		return out
@@ -595,6 +703,7 @@ static func resolve_base_sprite_path(species_ref: Variant) -> String:
 		candidates.append("%s%d.png" % [base_sprites_dir, dex_id])
 	if not slug.is_empty():
 		candidates.append("%s%s.png" % [base_sprites_dir, slug])
+		candidates.append("res://assets/sprites/cutouts/%s.png" % slug)
 		candidates.append("res://assets/sprites/%s.png" % slug)
 
 	for path in candidates:
@@ -660,6 +769,8 @@ static func _enforce_lru_limit() -> void:
 static func _path_exists_on_disk(path: String) -> bool:
 	if ResourceLoader.exists(path):
 		return true
+	if not resolve_external_sprite_path(path).is_empty():
+		return true
 	if FileAccess.file_exists(path):
 		return true
 	return false
@@ -670,11 +781,20 @@ static func _load_texture_from_path(path: String) -> Texture2D:
 		var res := ResourceLoader.load(path)
 		if res is Texture2D:
 			return res as Texture2D
-	if FileAccess.file_exists(path):
-		var img := Image.new()
-		var abs_p := ProjectSettings.globalize_path(path) if (path.begins_with("res://") or path.begins_with("user://")) else path
-		if img.load(abs_p) == OK:
+
+	var external_path := resolve_external_sprite_path(path)
+	if not external_path.is_empty() and not external_path.begins_with("res://") and not external_path.begins_with("user://"):
+		var img: Image = Image.load_from_file(external_path)
+		if img != null and not img.is_empty():
 			return ImageTexture.create_from_image(img)
+
+	var fallback_res := external_path if not external_path.is_empty() else path
+	if FileAccess.file_exists(fallback_res):
+		var raw_bytes := FileAccess.get_file_as_bytes(fallback_res)
+		if not raw_bytes.is_empty():
+			var buf_img := Image.new()
+			if buf_img.load_png_from_buffer(raw_bytes) == OK and not buf_img.is_empty():
+				return ImageTexture.create_from_image(buf_img)
 	return null
 
 

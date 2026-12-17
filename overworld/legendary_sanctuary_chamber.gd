@@ -192,6 +192,10 @@ func _apply_boss_sprite_texture() -> void:
 		tex = BW2SpriteAtlas.get_species_texture(sp_key)
 	boss_sprite_node.texture = tex
 	boss_sprite_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if tex != null:
+		var max_dim := maxf(float(tex.get_width()), float(tex.get_height()))
+		var sc := clampf(62.0 / maxf(1.0, max_dim), 0.40, 1.40)
+		boss_sprite_node.scale = Vector2(sc, sc)
 
 
 func is_boss_captured() -> bool:

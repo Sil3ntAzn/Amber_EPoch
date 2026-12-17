@@ -19,6 +19,21 @@ const ATLAS_TILE_TALL_GRASS: Vector2i = Vector2i(4, 0)
 const ATLAS_TILE_CLIFF: Vector2i = Vector2i(5, 0)
 const ATLAS_TILE_CANOPY: Vector2i = Vector2i(6, 0)
 const ATLAS_TILE_SKYBRIDGE: Vector2i = Vector2i(7, 0)
+const ATLAS_TILE_WATER: Vector2i = Vector2i(8, 0)
+
+const CUSTOM_TILE_PATHS: Dictionary = {
+	"grass": "res://assets/tiles/grass_bw2.png",
+	"road": "res://assets/tiles/stone_ruin_bw2.png",
+	"conduit": "res://assets/tiles/temple_wall_bw2.png",
+	"cliff": "res://assets/tiles/cliff_rock_bw2.png",
+	"bridge": "res://assets/tiles/bridge_planks_bw2.png",
+	"water": "res://assets/tiles/water_bw2.png",
+	"fern": "res://assets/buildings/bw2_fern_prop.png",
+	"sheet": "res://assets/tiles/bw2_mesozoic_tileset_sheet.png",
+}
+
+static var _raw_tile_images: Dictionary = {}
+static var _biome_tileset_cache: Dictionary = {}
 
 const BIOME_PALETTES: Dictionary = {
 	"triassic_town": {
@@ -157,6 +172,7 @@ var _hud_layer: CanvasLayer = null
 var _banner_panel: PanelContainer = null
 var _tile_set_cache: TileSet = null
 var _boundary_body: StaticBody2D = null
+var using_custom_tile_art: bool = false
 
 
 func _ready() -> void:
@@ -247,9 +263,94 @@ func _get_palette() -> Dictionary:
 	return (BIOME_PALETTES.get(biome_palette, BIOME_PALETTES["triassic_town"]) as Dictionary)
 
 
+func _get_custom_tile_image(tile_key: String) -> Image:
+	if _raw_tile_images.has(tile_key):
+		return _raw_tile_images[tile_key] as Image
+	var path := str(CUSTOM_TILE_PATHS.get(tile_key, ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		_raw_tile_images[tile_key] = null
+		return null
+	var tex := ResourceLoader.load(path) as Texture2D
+	if tex == null:
+		_raw_tile_images[tile_key] = null
+		return null
+	var src_img := tex.get_image()
+	if src_img == null or src_img.is_empty():
+		_raw_tile_images[tile_key] = null
+		return null
+	var copy_img := src_img.duplicate() as Image
+	if copy_img.is_compressed():
+		copy_img.decompress()
+	if copy_img.get_format() != Image.FORMAT_RGBA8:
+		copy_img.convert(Image.FORMAT_RGBA8)
+	_raw_tile_images[tile_key] = copy_img
+	return copy_img
+
+
+func _blit_tinted_tile(
+	atlas_img: Image,
+	tile_index: int,
+	src_img: Image,
+	target_tint: Color,
+	tint_blend: float,
+	src_rect: Rect2i = Rect2i(),
+	alpha_override: float = -1.0,
+	brightness_boost: float = 1.0
+) -> bool:
+	if src_img == null or src_img.is_empty():
+		return false
+	var patch: Image
+	if src_rect.size.x > 0 and src_rect.size.y > 0:
+		var clamped := src_rect.intersection(Rect2i(Vector2i.ZERO, src_img.get_size()))
+		if clamped.size.x <= 0 or clamped.size.y <= 0:
+			return false
+		patch = src_img.get_region(clamped)
+	else:
+		patch = src_img.duplicate() as Image
+	patch.resize(TILE_SIZE, TILE_SIZE, Image.INTERPOLATE_NEAREST)
+
+	var start_x: int = tile_index * TILE_SIZE
+	for py in range(TILE_SIZE):
+		for px in range(TILE_SIZE):
+			var c := patch.get_pixel(px, py)
+			if c.a < 0.08:
+				atlas_img.set_pixel(start_x + px, py, Color(0, 0, 0, 0))
+				continue
+			# Preserve luminance shading detail from the custom pixel tile while harmonizing to biome palette
+			var lum := clampf(c.r * 0.299 + c.g * 0.587 + c.b * 0.114, 0.08, 1.0)
+			var shaded_target := Color(
+				clampf(target_tint.r * (0.55 + lum * 0.90), 0.0, 1.0),
+				clampf(target_tint.g * (0.55 + lum * 0.90), 0.0, 1.0),
+				clampf(target_tint.b * (0.55 + lum * 0.90), 0.0, 1.0),
+				c.a
+			)
+			var out_c := c.lerp(shaded_target, clampf(tint_blend, 0.0, 1.0))
+			if not is_equal_approx(brightness_boost, 1.0):
+				out_c = Color(
+					clampf(out_c.r * brightness_boost, 0.0, 1.0),
+					clampf(out_c.g * brightness_boost, 0.0, 1.0),
+					clampf(out_c.b * brightness_boost, 0.0, 1.0),
+					out_c.a
+				)
+			if alpha_override >= 0.0:
+				out_c.a = minf(out_c.a, alpha_override)
+			atlas_img.set_pixel(start_x + px, py, out_c)
+	return true
+
+
 func _build_biome_tileset() -> void:
+	var cache_key := "%s|%s" % [biome_palette.strip_edges().to_lower(), "sky" if use_skybridge_roads else "road"]
+	if _biome_tileset_cache.has(cache_key):
+		var cached: Dictionary = _biome_tileset_cache[cache_key] as Dictionary
+		_tile_set_cache = cached["tileset"] as TileSet
+		using_custom_tile_art = bool(cached.get("custom", false))
+		ground_layer.tile_set = _tile_set_cache
+		detail_layer.tile_set = _tile_set_cache
+		roof_canopy_layer.tile_set = _tile_set_cache
+		return
+
 	var pal := _get_palette()
-	var img := Image.create(TILE_SIZE * 8, TILE_SIZE, false, Image.FORMAT_RGBA8)
+	var img := Image.create(TILE_SIZE * 9, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
 	var ground_a: Color = pal["ground_a"] as Color
@@ -260,101 +361,149 @@ func _build_biome_tileset() -> void:
 	var cliff: Color = pal["cliff"] as Color
 	var canopy: Color = pal["canopy"] as Color
 
-	# Tile 0: Base Ground with subtle pixel grain
-	_fill_tile(img, 0, ground_a)
-	for py in range(TILE_SIZE):
+	var grass_src := _get_custom_tile_image("grass")
+	var road_src := _get_custom_tile_image("road")
+	var conduit_src := _get_custom_tile_image("conduit")
+	var cliff_src := _get_custom_tile_image("cliff")
+	var bridge_src := _get_custom_tile_image("bridge")
+	var water_src := _get_custom_tile_image("water")
+	var fern_src := _get_custom_tile_image("fern")
+	var sheet_src := _get_custom_tile_image("sheet")
+	var custom_tiles_loaded: int = 0
+
+	# Tile 0: Base Ground (assets/tiles/grass_bw2.png harmonized to biome palette)
+	var is_lush_biome := biome_palette in ["triassic_town", "jurassic_hub", "jurassic_canopy", "fusion_verdant"]
+	var ground_blend := 0.34 if is_lush_biome else 0.62
+	if _blit_tinted_tile(img, 0, grass_src, ground_a, ground_blend, Rect2i(), -1.0, 0.92):
+		custom_tiles_loaded += 1
+	else:
+		_fill_tile(img, 0, ground_a)
+		for py in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				if ((px * 7 + py * 13) % 19) == 0:
+					img.set_pixel(px, py, ground_a.lightened(0.08))
+				elif ((px * 11 + py * 5) % 23) == 0:
+					img.set_pixel(px, py, ground_a.darkened(0.10))
+
+	# Tile 1: Textured Alt Ground (flower/moss patch from bw2_mesozoic_tileset_sheet.png or grass_bw2 alt quadrant)
+	var alt_ok := false
+	if sheet_src != null and sheet_src.get_width() >= 180 and sheet_src.get_height() >= 120:
+		# Top-left wildflower/moss grass tile on bw2_mesozoic_tileset_sheet.png
+		alt_ok = _blit_tinted_tile(img, 1, sheet_src, ground_b, 0.38 if is_lush_biome else 0.66, Rect2i(110, 44, 62, 62), -1.0, 0.90)
+	if not alt_ok and grass_src != null:
+		alt_ok = _blit_tinted_tile(img, 1, grass_src, ground_b, ground_blend + 0.08, Rect2i(16, 16, 32, 32), -1.0, 0.86)
+	if alt_ok:
+		custom_tiles_loaded += 1
+	else:
+		_fill_tile(img, 1, ground_b)
+		for py in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				if ((px + py * 3) % 11) == 0:
+					img.set_pixel(TILE_SIZE + px, py, ground_a.lightened(0.12))
+				elif ((px * 5 + py * 7) % 17) == 0:
+					img.set_pixel(TILE_SIZE + px, py, ground_b.darkened(0.16))
+
+	# Tile 2: Carved Basalt / Cobble Road (assets/tiles/stone_ruin_bw2.png)
+	if _blit_tinted_tile(img, 2, road_src, road, 0.44, Rect2i(), -1.0, 0.92):
+		custom_tiles_loaded += 1
+	else:
+		_fill_tile(img, 2, road)
 		for px in range(TILE_SIZE):
-			if ((px * 7 + py * 13) % 19) == 0:
-				img.set_pixel(px, py, ground_a.lightened(0.08))
-			elif ((px * 11 + py * 5) % 23) == 0:
-				img.set_pixel(px, py, ground_a.darkened(0.10))
+			img.set_pixel(TILE_SIZE * 2 + px, 0, road.lightened(0.14))
+			img.set_pixel(TILE_SIZE * 2 + px, TILE_SIZE - 1, road.darkened(0.22))
+		for py in range(TILE_SIZE):
+			img.set_pixel(TILE_SIZE * 2 + 0, py, road.lightened(0.10))
+			img.set_pixel(TILE_SIZE * 2 + TILE_SIZE - 1, py, road.darkened(0.20))
 
-	# Tile 1: Textured Alt Ground (pebbles / moss flecks)
-	_fill_tile(img, 1, ground_b)
-	for py in range(TILE_SIZE):
+	# Tile 3: Glowing Paleo-Tech Energy Conduit Road (assets/tiles/temple_wall_bw2.png + biome conduit glow)
+	if _blit_tinted_tile(img, 3, conduit_src, road.darkened(0.08), 0.30, Rect2i(), -1.0, 0.96):
+		custom_tiles_loaded += 1
+		# Enhance center energy bar with exact biome conduit accent color
 		for px in range(TILE_SIZE):
-			if ((px + py * 3) % 11) == 0:
-				img.set_pixel(TILE_SIZE + px, py, ground_a.lightened(0.12))
-			elif ((px * 5 + py * 7) % 17) == 0:
-				img.set_pixel(TILE_SIZE + px, py, ground_b.darkened(0.16))
-
-	# Tile 2: Carved Basalt / Cobble Road Tile with crisp 1px seam
-	_fill_tile(img, 2, road)
-	for px in range(TILE_SIZE):
-		img.set_pixel(TILE_SIZE * 2 + px, 0, road.lightened(0.14))
-		img.set_pixel(TILE_SIZE * 2 + px, TILE_SIZE - 1, road.darkened(0.22))
-	for py in range(TILE_SIZE):
-		img.set_pixel(TILE_SIZE * 2 + 0, py, road.lightened(0.10))
-		img.set_pixel(TILE_SIZE * 2 + TILE_SIZE - 1, py, road.darkened(0.20))
-	for py in range(3, TILE_SIZE - 3, 4):
-		img.set_pixel(TILE_SIZE * 2 + 7, py, road.darkened(0.14))
-		img.set_pixel(TILE_SIZE * 2 + 8, py, road.lightened(0.08))
-
-	# Tile 3: Glowing Paleo-Tech Energy Conduit Road Trim
-	_fill_tile(img, 3, road.darkened(0.12))
-	for px in range(TILE_SIZE):
-		img.set_pixel(TILE_SIZE * 3 + px, 7, conduit)
-		img.set_pixel(TILE_SIZE * 3 + px, 8, conduit.lightened(0.25))
-		img.set_pixel(TILE_SIZE * 3 + px, 6, conduit.darkened(0.45))
-		img.set_pixel(TILE_SIZE * 3 + px, 9, conduit.darkened(0.45))
-	for py in range(TILE_SIZE):
-		if py < 6 or py > 9:
-			img.set_pixel(TILE_SIZE * 3 + 7, py, conduit.darkened(0.25))
-			img.set_pixel(TILE_SIZE * 3 + 8, py, conduit.darkened(0.25))
-
-	# Tile 4: Prehistoric Tall Grass / Ferns
-	for py in range(TILE_SIZE):
+			if (px % 4) != 0:
+				img.set_pixel(TILE_SIZE * 3 + px, 7, conduit)
+				img.set_pixel(TILE_SIZE * 3 + px, 8, conduit.lightened(0.22))
+	else:
+		_fill_tile(img, 3, road.darkened(0.12))
 		for px in range(TILE_SIZE):
-			var ox: int = TILE_SIZE * 4 + px
-			var blade: bool = ((px % 4 == 1 or px % 4 == 2) and py >= 3) or ((px % 4 == 0) and py >= 8)
-			if blade:
-				var c := grass.lightened(0.24) if py <= 6 else (grass if py <= 11 else grass.darkened(0.22))
-				img.set_pixel(ox, py, c)
+			img.set_pixel(TILE_SIZE * 3 + px, 7, conduit)
+			img.set_pixel(TILE_SIZE * 3 + px, 8, conduit.lightened(0.25))
 
-	# Tile 5: Basalt Cliff / Rim Wall
-	_fill_tile(img, 5, cliff)
-	for px in range(TILE_SIZE):
-		img.set_pixel(TILE_SIZE * 5 + px, 0, cliff.lightened(0.26))
-		img.set_pixel(TILE_SIZE * 5 + px, 1, cliff.lightened(0.14))
-		img.set_pixel(TILE_SIZE * 5 + px, TILE_SIZE - 1, cliff.darkened(0.35))
-	for py in range(3, TILE_SIZE - 2):
-		if (py % 4) == 0:
-			for px in range(2, TILE_SIZE - 2, 3):
-				img.set_pixel(TILE_SIZE * 5 + px, py, cliff.darkened(0.24))
+	# Tile 4: Prehistoric Tall Grass / Ferns (transparent assets/buildings/bw2_fern_prop.png)
+	if _blit_tinted_tile(img, 4, fern_src, grass, 0.32 if is_lush_biome else 0.58, Rect2i(), -1.0, 1.0):
+		custom_tiles_loaded += 1
+	else:
+		for py in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				var ox: int = TILE_SIZE * 4 + px
+				var blade: bool = ((px % 4 == 1 or px % 4 == 2) and py >= 3) or ((px % 4 == 0) and py >= 8)
+				if blade:
+					var c := grass.lightened(0.24) if py <= 6 else (grass if py <= 11 else grass.darkened(0.22))
+					img.set_pixel(ox, py, c)
 
-	# Tile 6: Canopy Overhang (Ferns / Storm-Glass Arch Fronds)
-	for py in range(TILE_SIZE):
+	# Tile 5: Basalt Cliff / Rim Wall (assets/tiles/cliff_rock_bw2.png)
+	if _blit_tinted_tile(img, 5, cliff_src, cliff.lightened(0.18), 0.48, Rect2i(), -1.0, 0.90):
+		custom_tiles_loaded += 1
+	else:
+		_fill_tile(img, 5, cliff)
 		for px in range(TILE_SIZE):
-			var dx := float(px) - 7.5
-			var dy := float(py) - 7.5
-			var d := sqrt(dx * dx + dy * dy)
-			if d <= 7.2:
-				var c := canopy.lightened(0.22) if dy < -1.5 else (canopy if d <= 5.5 else canopy.darkened(0.28))
-				c.a = 0.90
-				img.set_pixel(TILE_SIZE * 6 + px, py, c)
+			img.set_pixel(TILE_SIZE * 5 + px, 0, cliff.lightened(0.26))
+			img.set_pixel(TILE_SIZE * 5 + px, TILE_SIZE - 1, cliff.darkened(0.35))
 
-	# Tile 7: Titanium Skybridge Grate
-	_fill_tile(img, 7, Color(0.18, 0.22, 0.30))
-	for py in range(TILE_SIZE):
-		for px in range(TILE_SIZE):
-			var ox := TILE_SIZE * 7 + px
-			if py == 0 or py == TILE_SIZE - 1:
-				img.set_pixel(ox, py, conduit)
-			elif (px + py) % 4 == 0:
-				img.set_pixel(ox, py, Color(0.28, 0.34, 0.44))
-			elif px == 0 or px == TILE_SIZE - 1:
-				img.set_pixel(ox, py, Color(0.12, 0.15, 0.22))
+	# Tile 6: Canopy Overhang (transparent fern canopy frond from bw2_fern_prop.png)
+	if _blit_tinted_tile(img, 6, fern_src, canopy, 0.42 if is_lush_biome else 0.65, Rect2i(), 0.90, 0.88):
+		custom_tiles_loaded += 1
+	else:
+		for py in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				var dx := float(px) - 7.5
+				var dy := float(py) - 7.5
+				var d := sqrt(dx * dx + dy * dy)
+				if d <= 7.2:
+					var c := canopy.lightened(0.22) if dy < -1.5 else (canopy if d <= 5.5 else canopy.darkened(0.28))
+					c.a = 0.90
+					img.set_pixel(TILE_SIZE * 6 + px, py, c)
+
+	# Tile 7: Bridge / Titanium Skybridge (assets/tiles/bridge_planks_bw2.png + conduit rails)
+	if _blit_tinted_tile(img, 7, bridge_src, road.lerp(Color(0.22, 0.28, 0.38), 0.45) if use_skybridge_roads else Color(0.76, 0.62, 0.46), 0.55 if use_skybridge_roads else 0.15, Rect2i(), -1.0, 0.95):
+		custom_tiles_loaded += 1
+		if use_skybridge_roads:
+			for px in range(TILE_SIZE):
+				img.set_pixel(TILE_SIZE * 7 + px, 0, conduit)
+				img.set_pixel(TILE_SIZE * 7 + px, TILE_SIZE - 1, conduit)
+	else:
+		_fill_tile(img, 7, Color(0.18, 0.22, 0.30))
+		for py in range(TILE_SIZE):
+			for px in range(TILE_SIZE):
+				var ox := TILE_SIZE * 7 + px
+				if py == 0 or py == TILE_SIZE - 1:
+					img.set_pixel(ox, py, conduit)
+				elif (px + py) % 4 == 0:
+					img.set_pixel(ox, py, Color(0.28, 0.34, 0.44))
+
+	# Tile 8: Rippling Water (assets/tiles/water_bw2.png)
+	if _blit_tinted_tile(img, 8, water_src, Color(0.16, 0.60, 0.78), 0.14, Rect2i(), -1.0, 1.0):
+		custom_tiles_loaded += 1
+	else:
+		_fill_tile(img, 8, Color(0.14, 0.54, 0.74))
+
+	using_custom_tile_art = custom_tiles_loaded >= 6
 
 	var atlas_tex := ImageTexture.create_from_image(img)
 	var source := TileSetAtlasSource.new()
 	source.texture = atlas_tex
 	source.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
-	for tx in range(8):
+	for tx in range(9):
 		source.create_tile(Vector2i(tx, 0))
 
 	_tile_set_cache = TileSet.new()
 	_tile_set_cache.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	_tile_set_cache.add_source(source, 0)
+
+	_biome_tileset_cache[cache_key] = {
+		"tileset": _tile_set_cache,
+		"custom": using_custom_tile_art,
+	}
 
 	ground_layer.tile_set = _tile_set_cache
 	detail_layer.tile_set = _tile_set_cache
@@ -460,6 +609,20 @@ func _paint_habitat_zones(node: Node) -> void:
 			for ty in range(y0, y1 + 1):
 				for tx in range(x0, x1 + 1):
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_TALL_GRASS)
+	if node is ThermalLiquidZone:
+		var lz := node as ThermalLiquidZone
+		if lz.liquid_type == "water":
+			var sz_w: Vector2 = lz.zone_size
+			var tl_w: Vector2 = lz.position - sz_w * 0.5
+			var br_w: Vector2 = lz.position + sz_w * 0.5
+			var x0w := clampi(int(floor(tl_w.x / float(TILE_SIZE))), 2, map_tiles_w - 3)
+			var y0w := clampi(int(floor(tl_w.y / float(TILE_SIZE))), 2, map_tiles_h - 3)
+			var x1w := clampi(int(ceil(br_w.x / float(TILE_SIZE))) - 1, 2, map_tiles_w - 3)
+			var y1w := clampi(int(ceil(br_w.y / float(TILE_SIZE))) - 1, 2, map_tiles_h - 3)
+			for ty in range(y0w, y1w + 1):
+				for tx in range(x0w, x1w + 1):
+					ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_WATER)
+					detail_layer.erase_cell(Vector2i(tx, ty))
 	for child in node.get_children():
 		_paint_habitat_zones(child)
 

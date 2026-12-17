@@ -863,6 +863,10 @@ class _MascotHaloStage extends Node2D:
 	func set_mascot_texture(tex: Texture2D) -> void:
 		if is_instance_valid(_sprite):
 			_sprite.texture = tex
+			if tex != null:
+				var max_dim := maxf(float(tex.get_width()), float(tex.get_height()))
+				var sc := clampf(92.0 / maxf(1.0, max_dim), 0.35, 2.0)
+				_sprite.scale = Vector2(sc, sc)
 
 	func _process(delta: float) -> void:
 		_t += delta

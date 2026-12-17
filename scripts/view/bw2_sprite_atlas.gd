@@ -5,9 +5,12 @@ extends RefCounted
 ## res://assets/atlases/real_dinos_atlas.png and caching trainer/portrait/building textures.
 
 const DINO_ATLAS_PATH := "res://assets/atlases/real_dinos_atlas.png"
+const CUSTOM_SPRITES_CUTOUT_DIR := "res://assets/sprites/cutouts/"
+const CUSTOM_SPRITES_DIR := "res://assets/sprites/"
 const CELL_SIZE := 64
 
 # Maps species_id -> 64x64 slot index inside real_dinos_atlas.png (512x64 = 8 slots)
+# Used as fallback for Mesozoic starters / 3 Legendary Fossils until standalone PNGs exist.
 # 0: Pyroraptor (Fire), 1: Spinosurge (Water), 2: Triceroot (Grass), 3: Voltraptor (Electric),
 # 4: Nautilore (Water/Rock), 5: Ankylosteel/Calderex (Fire/Steel), 6: Aurevoir (Grass/Psychic), 7: Quetzalquaza (Dragon/Flying)
 const SPECIES_ATLAS_SLOTS: Dictionary = {
@@ -28,22 +31,56 @@ const SPECIES_ATLAS_SLOTS: Dictionary = {
 	"gondwaroot": 6,
 	"aurevoir": 6,
 	"quetzalquaza": 7,
+	"ignition_fossil": 5,
+	"conduit_fossil": 3,
+	"extinction_fossil": 7,
 }
 
 static var _atlas_tex: Texture2D = null
 static var _species_cache: Dictionary = {}
 
 
+static func clear_cache() -> void:
+	_species_cache.clear()
+
+
+static func resolve_standalone_species_path(species_id: String) -> String:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return ""
+	# 1. Prefer 96x96 transparent cutouts generated from custom showcase art
+	var cutout_path := "%s%s.png" % [CUSTOM_SPRITES_CUTOUT_DIR, key]
+	if ResourceLoader.exists(cutout_path) or FileAccess.file_exists(cutout_path):
+		return cutout_path
+	# 2. Direct standalone PNG drop-in (e.g. kindlony.png, finnyx.png, cycylo.png)
+	var direct_path := "%s%s.png" % [CUSTOM_SPRITES_DIR, key]
+	if ResourceLoader.exists(direct_path) or FileAccess.file_exists(direct_path):
+		return direct_path
+	return ""
+
+
 static func get_species_texture(species_id: String) -> Texture2D:
 	var key := species_id.strip_edges().to_lower()
-	# 1. Check on-demand LRU ported sprite first (never preloads all PNGs at boot)
-	var ported_tex: Texture2D = PortedDexLoader.get_base_sprite(key)
-	if ported_tex != null:
-		return ported_tex
+	if key.is_empty():
+		return null
 
 	if _species_cache.has(key):
 		return _species_cache[key]
 
+	# 1. Check standalone custom Mesozoic PNG (assets/sprites/cutouts/<id>.png -> assets/sprites/<id>.png)
+	var standalone_path := resolve_standalone_species_path(key)
+	if not standalone_path.is_empty():
+		var standalone_tex := load_tex(standalone_path)
+		if standalone_tex != null:
+			_species_cache[key] = standalone_tex
+			return standalone_tex
+
+	# 2. Check on-demand LRU ported Pokémon sprite (sidecar or res://)
+	var ported_tex: Texture2D = PortedDexLoader.get_base_sprite(key)
+	if ported_tex != null:
+		return ported_tex
+
+	# 3. Fallback to 8-slot Mesozoic dino atlas (starters & 3 Legendary Fossils)
 	if _atlas_tex == null and ResourceLoader.exists(DINO_ATLAS_PATH):
 		_atlas_tex = load(DINO_ATLAS_PATH)
 

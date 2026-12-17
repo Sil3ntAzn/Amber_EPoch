@@ -272,9 +272,12 @@ func _perform_hatch_reveal() -> void:
 			FusionSpriteBuilder.apply_creature_visual(_hatchling_sprite, mon)
 		else:
 			_hatchling_sprite.texture = BW2SpriteAtlas.get_species_texture(sp_id)
+		var h_tex := _hatchling_sprite.texture
+		var max_dim := maxf(float(h_tex.get_width()), float(h_tex.get_height())) if h_tex != null else 64.0
+		var target_sc := clampf(76.0 / maxf(1.0, max_dim), 0.45, 1.40)
 		var pop := create_tween()
 		pop.set_ignore_time_scale(true)
-		pop.tween_property(_hatchling_sprite, "scale", Vector2(1.25, 1.25), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		pop.tween_property(_hatchling_sprite, "scale", Vector2(target_sc, target_sc), 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 	if is_instance_valid(_title_lbl):
 		_title_lbl.text = ("★ SHINY %s HATCHED! ★" % disp) if is_sh else ("%s HATCHED FROM THE EGG!" % disp)

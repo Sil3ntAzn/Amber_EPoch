@@ -26,8 +26,10 @@ const CORE_SCENE_PATHS: Array[String] = [
 	"res://overworld/sanctuaries/sanctuary_distortion_spire.tscn",
 ]
 
+const QA_BOT_SCRIPT_PATH: String = "res://tools/qa_playthrough_bot.gd"
+
 var last_report: Dictionary = {}
-var _qa_overlay: QAPlaythroughBot = null
+var _qa_overlay: Node = null
 
 
 func _ready() -> void:
@@ -47,14 +49,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			toggle_qa_overlay()
 
 
-func toggle_qa_overlay() -> QAPlaythroughBot:
+func toggle_qa_overlay() -> Node:
 	if not OS.is_debug_build():
 		return null
 	if not is_instance_valid(_qa_overlay):
-		_qa_overlay = QAPlaythroughBot.new()
-		_qa_overlay.auto_run_and_quit = false
+		if not ResourceLoader.exists(QA_BOT_SCRIPT_PATH):
+			return null
+		var bot_script := ResourceLoader.load(QA_BOT_SCRIPT_PATH) as GDScript
+		if bot_script == null:
+			return null
+		_qa_overlay = bot_script.new() as Node
+		if _qa_overlay == null:
+			return null
+		_qa_overlay.set("auto_run_and_quit", false)
 		add_child(_qa_overlay)
-	_qa_overlay.toggle_overlay()
+	if _qa_overlay.has_method("toggle_overlay"):
+		_qa_overlay.call("toggle_overlay")
 	return _qa_overlay
 
 

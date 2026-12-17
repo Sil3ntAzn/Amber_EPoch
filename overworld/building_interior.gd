@@ -852,8 +852,11 @@ class _StarterContainmentPod extends StaticBody2D:
 
 		_sprite = Sprite2D.new()
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_sprite.texture = BW2SpriteAtlas.get_species_texture(species_id)
-		_sprite.scale = Vector2(0.36, 0.36)
+		var sp_tex := BW2SpriteAtlas.get_species_texture(species_id)
+		_sprite.texture = sp_tex
+		var max_dim := maxf(float(sp_tex.get_width()), float(sp_tex.get_height())) if sp_tex != null else 64.0
+		var pod_sc := clampf(22.0 / maxf(1.0, max_dim), 0.16, 0.55)
+		_sprite.scale = Vector2(pod_sc, pod_sc)
 		_sprite.position = Vector2(0.0, -11.0)
 		add_child(_sprite)
 

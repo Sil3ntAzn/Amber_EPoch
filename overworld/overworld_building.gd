@@ -109,11 +109,40 @@ const PRESET_CONFIGS: Dictionary = {
 @export var occlusion_alpha: float = 0.45
 @export var occlusion_fade_duration: float = 0.20
 
+const BUILDING_ART_PATHS: Dictionary = {
+	"paleo_lab": "res://assets/buildings/bw2_paleo_lab.png",
+	"med_bay": "res://assets/buildings/bw2_pokecenter.png",
+	"tech_mart": "res://assets/buildings/bw2_town_house.png",
+	"trial_arena": "res://assets/buildings/bw2_caldera_gym.png",
+	"residence_workshop": "res://assets/buildings/bw2_town_house.png",
+}
+
+const BUILDING_ART_TINTS: Dictionary = {
+	"paleo_lab": Color.WHITE,
+	"med_bay": Color.WHITE,
+	"tech_mart": Color(0.84, 0.96, 1.08, 1.0),
+	"trial_arena": Color.WHITE,
+	"residence_workshop": Color.WHITE,
+	"arcade": Color(1.08, 0.94, 0.78, 1.0),
+	"preserve": Color(0.84, 1.06, 0.88, 1.0),
+}
+
+static var _building_tex_cache: Dictionary = {}
+
 @export_group("Final Pixel Art Overrides")
+@export var full_building_texture: Texture2D
 @export var base_facade_texture: Texture2D
 @export var roof_overlay_texture: Texture2D
 @export var left_door_texture: Texture2D
 @export var right_door_texture: Texture2D
+@export var building_sprite_tint: Color = Color.WHITE
+@export var use_custom_building_art: bool = true
+
+var _resolved_full_texture: Texture2D = null
+var _resolved_art_tint: Color = Color.WHITE
+var _resolved_split_ratio: float = 0.54
+var _resolved_sprite_scale: float = 1.0
+var _resolved_bottom_y: float = 4.0
 
 var _footprint_col: CollisionShape2D = null
 var _base_facade: _BaseFacadeVisual = null
@@ -139,8 +168,80 @@ func _ready() -> void:
 		add_to_group("overworld_buildings")
 
 	_apply_preset_if_configured()
+	_resolve_building_art()
 	_ensure_structure()
 	_sync_geometry()
+
+
+func get_active_building_texture() -> Texture2D:
+	if full_building_texture != null:
+		return full_building_texture
+	if _resolved_full_texture != null:
+		return _resolved_full_texture
+	return base_facade_texture
+
+
+func is_using_custom_building_art() -> bool:
+	return get_active_building_texture() != null
+
+
+func _load_cached_building_tex(path: String) -> Texture2D:
+	if path.is_empty():
+		return null
+	if _building_tex_cache.has(path):
+		return _building_tex_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex := ResourceLoader.load(path) as Texture2D
+		if tex != null:
+			_building_tex_cache[path] = tex
+			return tex
+	return null
+
+
+func _resolve_building_art() -> void:
+	_resolved_full_texture = null
+	_resolved_art_tint = building_sprite_tint
+	if not use_custom_building_art:
+		return
+	if base_facade_texture != null or roof_overlay_texture != null:
+		return
+	if full_building_texture != null:
+		_resolved_full_texture = full_building_texture
+		return
+
+	var preset_key := building_preset.strip_edges().to_lower()
+	var id_low := ("%s %s" % [building_id, building_title]).to_lower()
+	var tex_path := ""
+	var tint_key := preset_key
+
+	if BUILDING_ART_PATHS.has(preset_key):
+		tex_path = str(BUILDING_ART_PATHS[preset_key])
+	else:
+		if id_low.contains("arcade"):
+			tex_path = str(BUILDING_ART_PATHS["paleo_lab"])
+			tint_key = "arcade"
+		elif id_low.contains("preserve"):
+			tex_path = str(BUILDING_ART_PATHS["paleo_lab"])
+			tint_key = "preserve"
+		elif id_low.contains("lab"):
+			tex_path = str(BUILDING_ART_PATHS["paleo_lab"])
+			tint_key = "paleo_lab"
+		elif id_low.contains("trial") or id_low.contains("gym") or id_low.contains("arena") or id_low.contains("citadel"):
+			tex_path = str(BUILDING_ART_PATHS["trial_arena"])
+			tint_key = "trial_arena"
+		elif id_low.contains("med") or id_low.contains("center") or id_low.contains("clinic"):
+			tex_path = str(BUILDING_ART_PATHS["med_bay"])
+			tint_key = "med_bay"
+		elif id_low.contains("mart") or id_low.contains("shop") or id_low.contains("provisioner"):
+			tex_path = str(BUILDING_ART_PATHS["tech_mart"])
+			tint_key = "tech_mart"
+		else:
+			tex_path = str(BUILDING_ART_PATHS["residence_workshop"])
+			tint_key = "residence_workshop"
+
+	_resolved_full_texture = _load_cached_building_tex(tex_path)
+	if building_sprite_tint == Color.WHITE and BUILDING_ART_TINTS.has(tint_key):
+		_resolved_art_tint = BUILDING_ART_TINTS[tint_key] as Color
 
 
 func _apply_preset_if_configured() -> void:
@@ -297,6 +398,15 @@ func _sync_geometry() -> void:
 
 	# Exit marker placed cleanly one tile outside threshold
 	_exit_marker.position = exit_tile_offset
+
+	# Compute uniform bottom-aligned scaling for custom full-building PNGs (split into base + roof)
+	if _resolved_full_texture != null:
+		var tex_sz := _resolved_full_texture.get_size()
+		if tex_sz.x > 0.0 and tex_sz.y > 0.0:
+			var target_w := footprint_size.x * 1.16
+			var target_h := (facade_height + roof_height) * 1.06
+			_resolved_sprite_scale = minf(target_w / tex_sz.x, target_h / tex_sz.y)
+			_resolved_bottom_y = 4.0
 
 	_base_facade.sync_optional_sprite()
 	_sliding_door.sync_optional_sprites()
@@ -463,13 +573,34 @@ class _BaseFacadeVisual extends Node2D:
 	func sync_optional_sprite() -> void:
 		if owner_building == null:
 			return
-		if owner_building.base_facade_texture != null:
+		var full_tex := owner_building._resolved_full_texture
+		if full_tex != null and owner_building.base_facade_texture == null:
+			if not is_instance_valid(_override_sprite):
+				_override_sprite = Sprite2D.new()
+				_override_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				add_child(_override_sprite)
+			var tex_sz := full_tex.get_size()
+			var split_y := floorf(tex_sz.y * owner_building._resolved_split_ratio)
+			var lower_h := maxf(1.0, tex_sz.y - split_y)
+			var atlas := AtlasTexture.new()
+			atlas.atlas = full_tex
+			atlas.region = Rect2(0.0, split_y, tex_sz.x, lower_h)
+			_override_sprite.texture = atlas
+			_override_sprite.centered = true
+			var sc := owner_building._resolved_sprite_scale
+			_override_sprite.scale = Vector2(sc, sc)
+			_override_sprite.position = Vector2(0.0, owner_building._resolved_bottom_y - lower_h * sc * 0.5)
+			_override_sprite.modulate = owner_building._resolved_art_tint
+			_override_sprite.visible = true
+		elif owner_building.base_facade_texture != null:
 			if not is_instance_valid(_override_sprite):
 				_override_sprite = Sprite2D.new()
 				_override_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				add_child(_override_sprite)
 			_override_sprite.texture = owner_building.base_facade_texture
+			_override_sprite.scale = Vector2.ONE
 			_override_sprite.position = Vector2(0.0, -owner_building.facade_height * 0.5)
+			_override_sprite.modulate = Color.WHITE
 			_override_sprite.visible = true
 		elif is_instance_valid(_override_sprite):
 			_override_sprite.visible = false
@@ -574,6 +705,16 @@ class _SlidingDoorVisual extends Node2D:
 		var accent := owner_building.accent_color
 		var amber := owner_building.secondary_accent
 
+		# When a full custom pixel-art building PNG is active, keep the painted doorway unobstructed
+		# and draw only a sleek illuminated Paleo-Tech doorstep sensor pad that glows on approach.
+		if owner_building._resolved_full_texture != null and not (is_instance_valid(_left_sprite) and _left_sprite.visible):
+			var pulse := 0.45 + 0.30 * sin(owner_building._anim_time * 3.2)
+			var glow_a := clampf(pulse * 0.35 + open_ratio * 0.45 + flash_intensity * 0.40, 0.0, 0.95)
+			var pad_col := accent.lerp(amber, 0.25).lerp(Color.WHITE, flash_intensity * 0.65)
+			draw_rect(Rect2(-half_dw * 0.75, 0.0, dw * 0.75, 4.0), Color(0.08, 0.12, 0.18, 0.55))
+			draw_rect(Rect2(-half_dw * 0.62, 1.0, dw * 0.62, 2.0), Color(pad_col.r, pad_col.g, pad_col.b, glow_a))
+			return
+
 		# Dark interior entrance recess visible as doors slide apart
 		draw_rect(Rect2(-half_dw, -dh, dw, dh), Color(0.03, 0.05, 0.09))
 		if open_ratio > 0.05:
@@ -617,13 +758,35 @@ class _RoofCanopyVisual extends Node2D:
 	func sync_optional_sprite() -> void:
 		if owner_building == null:
 			return
-		if owner_building.roof_overlay_texture != null:
+		var full_tex := owner_building._resolved_full_texture
+		if full_tex != null and owner_building.roof_overlay_texture == null:
+			if not is_instance_valid(_override_sprite):
+				_override_sprite = Sprite2D.new()
+				_override_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				add_child(_override_sprite)
+			var tex_sz := full_tex.get_size()
+			var split_y := floorf(tex_sz.y * owner_building._resolved_split_ratio)
+			var lower_h := maxf(1.0, tex_sz.y - split_y)
+			var upper_h := maxf(1.0, split_y)
+			var atlas := AtlasTexture.new()
+			atlas.atlas = full_tex
+			atlas.region = Rect2(0.0, 0.0, tex_sz.x, upper_h)
+			_override_sprite.texture = atlas
+			_override_sprite.centered = true
+			var sc := owner_building._resolved_sprite_scale
+			_override_sprite.scale = Vector2(sc, sc)
+			_override_sprite.position = Vector2(0.0, owner_building._resolved_bottom_y - lower_h * sc - upper_h * sc * 0.5)
+			_override_sprite.modulate = owner_building._resolved_art_tint
+			_override_sprite.visible = true
+		elif owner_building.roof_overlay_texture != null:
 			if not is_instance_valid(_override_sprite):
 				_override_sprite = Sprite2D.new()
 				_override_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				add_child(_override_sprite)
 			_override_sprite.texture = owner_building.roof_overlay_texture
+			_override_sprite.scale = Vector2.ONE
 			_override_sprite.position = Vector2(0.0, -owner_building.facade_height - owner_building.roof_height * 0.5)
+			_override_sprite.modulate = Color.WHITE
 			_override_sprite.visible = true
 		elif is_instance_valid(_override_sprite):
 			_override_sprite.visible = false

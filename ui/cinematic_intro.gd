@@ -577,7 +577,10 @@ class _DiagonalShowcaseLayer extends Control:
 		_slide_t = 0.0
 		_sprite.texture = tex
 		_sprite.modulate = Color(1.0, 1.0, 1.0, 1.0)
-		_sprite.scale = Vector2(1.75, 1.75) if not is_glitch else Vector2(1.45, 1.45)
+		var target_px := 92.0 if is_glitch else 112.0
+		var max_dim := maxf(float(tex.get_width()), float(tex.get_height())) if tex != null else 64.0
+		var sc := clampf(target_px / maxf(1.0, max_dim), 0.40, 2.25)
+		_sprite.scale = Vector2(sc, sc)
 		_label.text = title
 		_label.add_theme_color_override("font_color", secondary)
 		if owner_intro != null and owner_intro.pixel_font != null:
