@@ -340,21 +340,51 @@ static func exchange_rift_biomass(item_id: String) -> Dictionary:
 	return { "ok": false, "reason": "unknown_item" }
 
 
-static func build_boss_encounter_payload(species_id: String, level: int, bonus_shiny_rolls: int = 2, echo_id: String = "") -> Dictionary:
+static func build_boss_encounter_payload(species_id: String, level: int, bonus_shiny_rolls: int = 2, echo_id: String = "", return_scene_path: String = "") -> Dictionary:
 	var sid := species_id.strip_edges().to_lower()
 	var sp := TyranidSpeciesDB.build_species_base_entry(sid)
 	var sig := TyranidSpeciesDB.get_signature_move(sid)
+	var enc: Dictionary = {}
+	if GameState != null:
+		enc = GameState.prepare_wild_encounter(sid, level, GameState.BASE_SHINY_ODDS, false, bonus_shiny_rolls > 0)
+		enc["species_id"] = sid
+		enc["display_name"] = str(sp.get("display_name", sid.capitalize()))
+		enc["level"] = level
+		enc["is_legendary"] = bool(sp.get("is_legendary", true))
+		enc["is_mythical"] = bool(sp.get("is_mythical", false))
+		enc["bonus_shiny_rolls"] = bonus_shiny_rolls
+		enc["expansion"] = "operation_synapse"
+		if not sig.is_empty():
+			var mvs: Array = (enc.get("moves", []) as Array).duplicate()
+			if not mvs.has(sig):
+				mvs.insert(0, sig)
+				if mvs.size() > 4:
+					mvs.resize(4)
+				enc["moves"] = mvs
 	return {
+		"mode": "wild",
 		"species_id": sid,
+		"enemy_species_id": sid,
 		"display_name": str(sp.get("display_name", sid.capitalize())),
 		"level": level,
+		"enemy_level": level,
 		"is_legendary": bool(sp.get("is_legendary", true)),
+		"is_legendary_encounter": true,
 		"is_mythical": bool(sp.get("is_mythical", false)),
+		"is_boss": true,
+		"is_static": true,
+		"can_catch": true,
 		"bonus_shiny_rolls": bonus_shiny_rolls,
 		"signature_move": sig,
+		"habitat": "obsidian_badlands",
+		"habitat_id": "obsidian_peak",
 		"battle_habitat": "obsidian_badlands",
+		"battle_bgm": "legendary_battle_default",
 		"expansion": "operation_synapse",
 		"echo_id": echo_id,
+		"encounter": enc,
+		"return_scene_path": return_scene_path,
+		"no_intro": true,
 	}
 
 

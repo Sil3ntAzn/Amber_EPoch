@@ -156,8 +156,16 @@ func challenge_selected(do_scene_change: bool = false) -> Dictionary:
 		AudioManager.play_sfx("sfx_shrine_awaken", 0.02, -2.5)
 	rift_battle_requested.emit(ctx.duplicate(true))
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
+		var use_canon_domain := (tid == "canon_domains_rift") or bool(ctx.get("enter_canon_domain", false))
+		var return_scene := "res://scenes/pois/ObsidianOssuary.tscn"
+		if get_tree() != null and get_tree().current_scene != null and not str(get_tree().current_scene.scene_file_path).is_empty():
+			return_scene = str(get_tree().current_scene.scene_file_path)
 		close_portal()
-		get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
+		if use_canon_domain and GameState != null and GameState.has_method("enter_canon_legendary_domain"):
+			GameState.pending_legendary_level = int(ctx.get("enemy_level", 75))
+			GameState.enter_canon_legendary_domain(sp, return_scene, Vector2.ZERO, Vector2.DOWN, true)
+		else:
+			get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
 	return ctx
 
 
@@ -462,7 +470,21 @@ func _refresh_all() -> void:
 		var unlocked := is_tier_unlocked(tid)
 		var rem := ChronoRiftManager.get_uncaught_count_in_tier(tid)
 		var short_nm := str(t.get("short_name", "RIFT"))
-		if _tab_btns.size() >= 5:
+		if _tab_btns.size() >= 6:
+			match tid:
+				"tectonic_rift":
+					short_nm = "TECT"
+				"sky_storm_rift":
+					short_nm = "SKY"
+				"sylvan_guardian_rift":
+					short_nm = "SYLV"
+				"cosmic_crown_rift":
+					short_nm = "COSM"
+				"corrupted_rift":
+					short_nm = "CORR"
+				"canon_domains_rift":
+					short_nm = "CANON"
+		elif _tab_btns.size() >= 5:
 			match tid:
 				"sky_storm_rift":
 					short_nm = "SKY"

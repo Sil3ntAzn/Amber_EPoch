@@ -113,7 +113,7 @@ static func build_volo_sanctum_payload(return_scene: String = "res://scenes/pois
 		"habitat": "obsidian_badlands",
 		"habitat_id": "obsidian_badlands",
 		"battle_bgm": "volo_battle",
-		"battle_bgm_fallback": "legendary_battle_default",
+		"battle_bgm_fallback": "pif_cynthia_battle",
 		"ace_send_out_quote": "Garchomp! Show them the resolve that tore open the sky!",
 		"party_roster": roster,
 		"chained_encounter": {

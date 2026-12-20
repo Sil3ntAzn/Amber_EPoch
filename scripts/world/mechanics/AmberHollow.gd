@@ -10,6 +10,9 @@ extends Area2D
 
 signal hollow_interacted(hollow_id: String, reward: Dictionary)
 
+const ROUTE_ENCOUNTERS_PATH: String = "res://data/route_encounters.json"
+static var _route_hollow_pool_cache: Array[String] = []
+
 @export var hollow_id: String = "hollow_route_2"
 @export var encounter_level: int = 32
 @export var ha_species_pool: Array[String] = ["kindlony", "finnyx", "cycylo"]
@@ -135,6 +138,33 @@ func _interact() -> Dictionary:
 	return reward
 
 
+func _get_route_amber_hollow_species() -> Array[String]:
+	if _route_hollow_pool_cache.is_empty() and FileAccess.file_exists(ROUTE_ENCOUNTERS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROUTE_ENCOUNTERS_PATH))
+		if parsed is Dictionary:
+			var raw_list: Variant = (parsed as Dictionary).get("amber_hollows", [])
+			if raw_list is Array:
+				PortedDexLoader.ensure_loaded()
+				for raw_sid in (raw_list as Array):
+					var sid := str(raw_sid).strip_edges().to_lower()
+					if not sid.is_empty() and not _route_hollow_pool_cache.has(sid):
+						if GameState == null or GameState.has_species(sid):
+							_route_hollow_pool_cache.append(sid)
+	return _route_hollow_pool_cache
+
+
+func get_effective_ha_species_pool() -> Array[String]:
+	var combined: Array[String] = []
+	for sid in ha_species_pool:
+		var clean := str(sid).strip_edges().to_lower()
+		if not clean.is_empty() and not combined.has(clean):
+			combined.append(clean)
+	for r_sid in _get_route_amber_hollow_species():
+		if not combined.has(r_sid):
+			combined.append(r_sid)
+	return combined
+
+
 func _roll_daily_reward() -> Dictionary:
 	# Deterministic daily roll per hollow_id + YYYY-MM-DD + save_day_counter
 	var rng := RandomNumberGenerator.new()
@@ -142,8 +172,9 @@ func _roll_daily_reward() -> Dictionary:
 	var roll: float = rng.randf()
 
 	# 45% Hidden Ability encounter | 35% Held Relic | 20% Arceus Multitype Plate
-	if roll < 0.45 and not ha_species_pool.is_empty():
-		var species_id: String = ha_species_pool[rng.randi() % ha_species_pool.size()]
+	var eff_pool := get_effective_ha_species_pool()
+	if roll < 0.45 and not eff_pool.is_empty():
+		var species_id: String = eff_pool[rng.randi() % eff_pool.size()]
 		var shiny: bool = GameState.roll_is_shiny(1) if (GameState != null and GameState.has_method("roll_is_shiny")) else false
 		return {
 			"kind": "encounter",

@@ -759,6 +759,8 @@ func is_rift_tier_unlocked(tier_id: String) -> bool:
 			return step >= 3 or cals.has("sylvan_guardian_rift")
 		"corrupted_rift":
 			return step >= 4
+		"canon_domains_rift":
+			return step >= 1 or (GameState != null and (bool(GameState.get_flag("champion_defeated", false)) or bool(GameState.is_prime_sovereign)))
 		_:
 			return false
 

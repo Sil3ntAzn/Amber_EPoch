@@ -4036,6 +4036,51 @@ func _resolve_fallback_encounter_sfx(vfx_id: String) -> String:
 			return "sfx_shrine_awaken"
 
 
+const CLASSIC_DOMAIN_BGM_ALIASES: Dictionary = {
+	"ho_oh_domain": "pif_tintower",
+	"johto_beasts_domain": "pif_tintower",
+	"lunar_duo_domain": "pif_lavender_town_pokemon_tower_remix",
+	"marshadow_domain": "pif_lavender_town_pokemon_tower_remix",
+}
+
+const CLASSIC_BATTLE_BGM_ALIASES: Dictionary = {
+	# Gen 1 Kanto Birds / Mewtwo / Mew
+	"kanto_birds_battle": "pif_legendary_birds",
+	"mewtwo_battle": "pif_legendary_birds",
+	"mew_battle": "pif_legendary_birds",
+	"crystal_anomaly_battle": "pif_legendary_birds",
+	# Gen 2 Johto Towers & Beasts
+	"ho_oh_battle": "johto_legend_battle",
+	"lugia_battle": "johto_legend_battle",
+	"johto_beasts_battle": "johto_legend_battle",
+	"celebi_battle": "johto_legend_battle",
+	"shadow_anomaly_battle": "johto_legend_battle",
+	# Gen 3 Hoenn Weather Trio, Regis & Myths
+	"regi_trio_battle": "pif_regibattle",
+	"weather_trio_battle": "pif_ancientbattle",
+	"rayquaza_battle": "pif_ancientbattle",
+	"eon_duo_battle": "pif_ancientbattle",
+	"deoxys_battle": "pif_ancientbattle",
+	"jirachi_battle": "pif_ancientbattle",
+	# Gen 4 Sinnoh Creation / Lake / Lunar / Arceus
+	"dialga_palkia_battle": "pif_dpp_legend",
+	"giratina_battle": "pif_dpp_legend",
+	"lake_trio_battle": "pif_dpp_legend",
+	"arceus_battle": "pif_dpp_legend",
+	"sinnoh_legendary_battle": "pif_dpp_legend",
+	"lunar_duo_battle": "pif_dpp_legend",
+	"shaymin_battle": "pif_dpp_legend",
+	"primal_dialga_battle": "pif_dpp_legend",
+	# Gen 5-9 Climax & Spectral Legends
+	"kyurem_battle": "pif_bw2_ghetsis_battle",
+	"tao_trio_battle": "pif_bw2_ghetsis_battle",
+	"genesect_battle": "pif_bw2_ghetsis_battle",
+	"necrozma_battle": "pif_bw2_ghetsis_battle",
+	"eternatus_battle": "pif_bw2_ghetsis_battle",
+	"marshadow_battle": "pif_lavender_town_pokemon_tower_remix",
+}
+
+
 func _resolve_battle_bgm_payload(habitat_id: String, vfx_id: String) -> Dictionary:
 	var req_battle := str(audio_config.get("battle_bgm", "legendary_battle_default")).strip_edges().to_lower()
 	var fallback_cue := _resolve_fallback_battle_bgm(habitat_id, vfx_id)
@@ -4045,6 +4090,27 @@ func _resolve_battle_bgm_payload(habitat_id: String, vfx_id: String) -> Dictiona
 	])
 	if not custom_path.is_empty():
 		return { "cue": req_battle, "path": custom_path }
+	# Resolve bundled classic Pokemon BGM tracks (Kanto Birds, Regis, Sinnoh Legends, Weather Trio, Johto, BW2 Boss)
+	var classic_stem := str(CLASSIC_BATTLE_BGM_ALIASES.get(req_battle, "")).strip_edges().to_lower()
+	if classic_stem.is_empty():
+		match active_species_id:
+			"groudon", "kyogre", "rayquaza", "latias", "latios", "deoxys", "jirachi":
+				classic_stem = "pif_ancientbattle"
+			"regirock", "regice", "registeel", "regigigas", "regieleki", "regidrago":
+				classic_stem = "pif_regibattle"
+			"articuno", "zapdos", "moltres", "articuno_galar", "zapdos_galar", "moltres_galar", "mewtwo", "mew":
+				classic_stem = "pif_legendary_birds"
+			"dialga", "palkia", "giratina", "arceus", "uxie", "mesprit", "azelf", "heatran", "cresselia", "darkrai":
+				classic_stem = "pif_dpp_legend"
+			"ho_oh", "lugia", "raikou", "entei", "suicune", "celebi":
+				classic_stem = "johto_legend_battle"
+	if not classic_stem.is_empty():
+		var classic_path := _find_custom_audio_file(classic_stem, [
+			"res://assets/audio/bgm",
+			"res://assets/audio/legendaries",
+		])
+		if not classic_path.is_empty():
+			return { "cue": classic_stem, "path": classic_path }
 	if AudioManager != null and AudioManager.has_method("_has_registered_bgm_cue") and AudioManager._has_registered_bgm_cue(req_battle):
 		return { "cue": req_battle, "path": "" }
 	return { "cue": fallback_cue, "path": "" }
@@ -4056,11 +4122,17 @@ func _play_domain_audio() -> void:
 	var hab := str(active_blueprint.get("battle_habitat", active_blueprint.get("arena_theme", "worldhearth_observatory")))
 	var fb := _resolve_fallback_domain_bgm(hab, entrance_vfx_id)
 	var req_domain := str(audio_config.get("domain_bgm", "legendary_domain_default")).strip_edges().to_lower()
-	var domain_bgm: AudioStream = OfficialAudioLoaderScript.load_stream("bgm", req_domain)
+	var domain_bgm: AudioStream = OfficialAudioLoaderScript.load_stream("bgm", req_domain, true)
 	if domain_bgm == null:
-		domain_bgm = OfficialAudioLoaderScript.load_stream("legendaries", req_domain)
+		domain_bgm = OfficialAudioLoaderScript.load_stream("legendaries", req_domain, true)
+	var resolved_key := req_domain
+	if domain_bgm == null and CLASSIC_DOMAIN_BGM_ALIASES.has(req_domain):
+		var alias_dom := str(CLASSIC_DOMAIN_BGM_ALIASES[req_domain])
+		domain_bgm = OfficialAudioLoaderScript.load_stream("bgm", alias_dom, true)
+		if domain_bgm != null:
+			resolved_key = alias_dom
 	if domain_bgm != null and AudioManager.has_method("play_bgm"):
-		resolved_domain_bgm = req_domain
+		resolved_domain_bgm = resolved_key
 		AudioManager.play_bgm(domain_bgm, true)
 	elif AudioManager.has_method("_has_registered_bgm_cue") and AudioManager._has_registered_bgm_cue(req_domain):
 		resolved_domain_bgm = req_domain

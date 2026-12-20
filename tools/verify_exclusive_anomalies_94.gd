@@ -209,7 +209,7 @@ func _run_all() -> void:
 
 	# 7. _has_valid_ported_sprite() guardrail + Corrupted Rift 5th tab in ChronoRiftUI
 	var corr_avail := ChronoRiftManager.get_available_rift_species("corrupted_rift", false)
-	var missing_blocked := not ChronoRiftManager.has_valid_ported_sprite("unported_shadow_boss_xyz") and not ChronoRiftManager.has_valid_ported_sprite("zacian")
+	var missing_blocked := not ChronoRiftManager.has_valid_ported_sprite("unported_shadow_boss_xyz") and not ChronoRiftManager.has_valid_ported_sprite("unported_fake_gen9_legendary")
 	var ui_ps := load("res://ui/ChronoRiftUI.tscn") as PackedScene
 	var rui := ui_ps.instantiate() as ChronoRiftUI
 	add_child(rui)

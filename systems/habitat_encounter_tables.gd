@@ -97,6 +97,165 @@ const ACT1_ROUTE_TO_ENCOUNTER_KEY: Dictionary = {
 	"sunlit_canopy": "route_3_amber_canopy",
 }
 
+## Full biome-to-route_encounters.json pool mapping across ALL 11 Routes + Worldhearth Observatory + Drakeperch Spire
+## so every single one of the 345 ported official Pokémon rolls in live tall-grass encounters while keeping
+## Act 1 Routes 1-3 strictly locked inside their 30% ported slice (70% original prehistoric weight).
+const ZONE_TO_ROUTE_ENCOUNTER_KEYS: Dictionary = {
+	# Routes 1-2 (Triassic Basin)
+	"route_1": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"route_1_grass": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"route1_grass": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"route1": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"route_1_triassic_basin": ["route_1_triassic_basin"],
+	"cycad_trail": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"triassic_basin": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"fernhollow": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"fernhollow_camp": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"basalt_haven": ["route_1_triassic_basin", "route_2_triassic_basin"],
+	"route_2": ["route_2_triassic_basin"],
+	"route_2_triassic_basin": ["route_2_triassic_basin"],
+	# Routes 3-4 (Amber Canopy)
+	"route_3": ["route_3_amber_canopy"],
+	"route_3_amber_canopy": ["route_3_amber_canopy"],
+	"route_4": ["route_4_amber_canopy"],
+	"route_4_amber_canopy": ["route_4_amber_canopy"],
+	"sunlit_canopy": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	"amber_canopy": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	"fernwood_canopy": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	"canopy_basin": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	"cycad_spire": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	"amberlink_hub": ["route_3_amber_canopy", "route_4_amber_canopy"],
+	# Route 5 (Coastal Lagoon)
+	"route_5": ["route_5_coastal_lagoon"],
+	"route_5_coastal_lagoon": ["route_5_coastal_lagoon"],
+	"tidepool_coast": ["route_5_coastal_lagoon"],
+	"coastal_lagoon": ["route_5_coastal_lagoon"],
+	"sunken_reef": ["route_5_coastal_lagoon"],
+	"tideglass_cove": ["route_5_coastal_lagoon"],
+	"ochrebasin": ["route_5_coastal_lagoon"],
+	# Route 6 (Volcanic Caldera)
+	"route_6": ["route_6_volcanic_caldera"],
+	"route_6_volcanic_caldera": ["route_6_volcanic_caldera"],
+	"basalt_caldera": ["route_6_volcanic_caldera"],
+	"volcanic_caldera": ["route_6_volcanic_caldera"],
+	"caldera_flats": ["route_6_volcanic_caldera"],
+	"ashcradle": ["route_6_volcanic_caldera"],
+	"the_worldhearth": ["route_6_volcanic_caldera"],
+	# Route 7 (Storm-Glass Caverns & Mire Marsh)
+	"route_7": ["route_7_storm_glass_caverns"],
+	"route_7_storm_glass_caverns": ["route_7_storm_glass_caverns"],
+	"amber_marsh": ["route_7_storm_glass_caverns"],
+	"bogstilt": ["route_7_storm_glass_caverns"],
+	"sparkcrag": ["route_7_storm_glass_caverns"],
+	"sparkcrag_city": ["route_7_storm_glass_caverns"],
+	"sparkcrag_guildhall": ["route_7_storm_glass_caverns"],
+	# Routes 8-11 + Worldhearth Observatory + Drakeperch Spire
+	"route_8": ["route_8_obsidian_badlands"],
+	"route_8_obsidian_badlands": ["route_8_obsidian_badlands"],
+	"obsidian_badlands": ["route_8_obsidian_badlands"],
+	"obsidian_ossuary": ["route_8_obsidian_badlands"],
+	"route_9": ["route_9_glacial_ridge"],
+	"route_9_glacial_ridge": ["route_9_glacial_ridge"],
+	"glacial_ridge": ["route_9_glacial_ridge"],
+	"frosthearth": ["route_9_glacial_ridge"],
+	"route_10": ["route_10_rimwatch_trail"],
+	"route_10_rimwatch_trail": ["route_10_rimwatch_trail"],
+	"rimwatch_camp": ["route_10_rimwatch_trail"],
+	"route_11": ["route_11_high_badlands"],
+	"route_11_high_badlands": ["route_11_high_badlands"],
+	"geyserwind_hall": ["route_11_high_badlands"],
+	"worldhearth_observatory": ["worldhearth_observatory"],
+	"chrono_ossuary": ["worldhearth_observatory"],
+	"epoch_citadel": ["worldhearth_observatory"],
+	"drakeperch_spire": ["drakeperch_spire"],
+	"drakeperch": ["drakeperch_spire"],
+	"kpg_central_spire": ["drakeperch_spire"],
+	"obsidian_peak": [
+		"route_8_obsidian_badlands",
+		"route_9_glacial_ridge",
+		"route_10_rimwatch_trail",
+		"route_11_high_badlands",
+		"worldhearth_observatory",
+		"drakeperch_spire",
+	],
+	"stormcrest_highlands": [
+		"route_8_obsidian_badlands",
+		"route_9_glacial_ridge",
+		"route_10_rimwatch_trail",
+		"route_11_high_badlands",
+		"worldhearth_observatory",
+		"drakeperch_spire",
+	],
+	"storm_glass_lattice": [
+		"route_8_obsidian_badlands",
+		"route_9_glacial_ridge",
+		"route_10_rimwatch_trail",
+		"route_11_high_badlands",
+		"worldhearth_observatory",
+		"drakeperch_spire",
+	],
+}
+
+## Operation Synapse Post-Champion Anomaly Zone mapping (active once quest_synapse_act >= 1).
+const SYNAPSE_ANOMALY_ZONE_ALIASES: Dictionary = {
+	"basalt_chasm": ["basalt_chasm"],
+	"basalt_haven": ["basalt_chasm"],
+	"basalt_caldera": ["basalt_chasm"],
+	"caldera_flats": ["basalt_chasm"],
+	"ashcradle": ["basalt_chasm"],
+	"route_6": ["basalt_chasm"],
+	"route_6_volcanic_caldera": ["basalt_chasm"],
+	"cycad_trail": ["cycad_trail"],
+	"route_1": ["cycad_trail"],
+	"route_1_triassic_basin": ["cycad_trail"],
+	"route_2": ["cycad_trail"],
+	"route_2_triassic_basin": ["cycad_trail"],
+	"fernhollow": ["cycad_trail"],
+	"fernhollow_camp": ["cycad_trail"],
+	"sunken_ruins": ["sunken_ruins"],
+	"tidepool_coast": ["sunken_ruins"],
+	"tideglass_cove": ["sunken_ruins"],
+	"coastal_lagoon": ["sunken_ruins"],
+	"sunken_reef": ["sunken_ruins"],
+	"route_5": ["sunken_ruins"],
+	"route_5_coastal_lagoon": ["sunken_ruins"],
+	"sandy_hollow": ["sandy_hollow"],
+	"obsidian_badlands": ["sandy_hollow"],
+	"route_8": ["sandy_hollow"],
+	"route_8_obsidian_badlands": ["sandy_hollow"],
+	"ochrebasin": ["sandy_hollow"],
+	"obsidian_ossuary": ["sandy_hollow"],
+	"windy_ridges": ["windy_ridges"],
+	"route_10": ["windy_ridges"],
+	"route_10_rimwatch_trail": ["windy_ridges"],
+	"rimwatch_camp": ["windy_ridges"],
+	"stormcrest_highlands": ["windy_ridges"],
+	"storm_glass_lattice": ["windy_ridges"],
+	"drakeperch": ["windy_ridges"],
+	"drakeperch_spire": ["windy_ridges"],
+	"kpg_central_spire": ["windy_ridges"],
+	"obsidian_peak": ["sandy_hollow", "windy_ridges"],
+	"shadow_woods": ["shadow_woods"],
+	"sunlit_canopy": ["shadow_woods"],
+	"route_3": ["shadow_woods"],
+	"route_3_amber_canopy": ["shadow_woods"],
+	"route_4": ["shadow_woods"],
+	"route_4_amber_canopy": ["shadow_woods"],
+	"canopy_basin": ["shadow_woods"],
+	"fernwood_canopy": ["shadow_woods"],
+	"amber_canopy": ["shadow_woods"],
+	"cycad_spire": ["shadow_woods"],
+	"mossy_gorge": ["mossy_gorge"],
+	"amber_marsh": ["mossy_gorge"],
+	"bogstilt": ["mossy_gorge"],
+	"sparkcrag": ["mossy_gorge"],
+	"sparkcrag_city": ["mossy_gorge"],
+	"route_7": ["mossy_gorge"],
+	"route_7_storm_glass_caverns": ["mossy_gorge"],
+}
+
+const SYNAPSE_ANOMALY_WILD_RATE: float = 0.35
+
 static var _route_encounters_cache: Dictionary = {}
 
 const NIGHT_HELD_ITEM_BONUS: float = 0.10
@@ -397,28 +556,112 @@ static func get_act1_original_weight_ratio(zone_id: String, hours_override: floa
 	return float(orig_w) / float(maxi(1, total_w))
 
 
-static func _pick_ported_species_from_route_pool(raw_zone_id: String, fallback_species_id: String) -> String:
+static func get_route_encounter_pool_for_zone(raw_zone_id: String, resolved_habitat_id: String = "") -> Array[String]:
+	## Returns all valid non-starter ported species from res://data/route_encounters.json
+	## mapped to `raw_zone_id` (or its resolved habitat fallback).
+	PortedDexLoader.ensure_loaded()
 	var rz := raw_zone_id.strip_edges().to_lower()
-	if not ACT1_ROUTE_TO_ENCOUNTER_KEY.has(rz):
-		return fallback_species_id
-	var rk := str(ACT1_ROUTE_TO_ENCOUNTER_KEY[rz])
+	var hk := resolved_habitat_id.strip_edges().to_lower()
+	var keys: Array = []
+	if ZONE_TO_ROUTE_ENCOUNTER_KEYS.has(rz):
+		keys = ZONE_TO_ROUTE_ENCOUNTER_KEYS[rz] as Array
+	elif not hk.is_empty() and ZONE_TO_ROUTE_ENCOUNTER_KEYS.has(hk):
+		keys = ZONE_TO_ROUTE_ENCOUNTER_KEYS[hk] as Array
+	elif ACT1_ROUTE_TO_ENCOUNTER_KEY.has(rz):
+		keys = [str(ACT1_ROUTE_TO_ENCOUNTER_KEY[rz])]
+	if keys.is_empty():
+		return []
 	var data := _get_route_encounters_data()
-	var pool_raw: Variant = data.get(rk, [])
-	if not (pool_raw is Array) or (pool_raw as Array).is_empty():
-		return fallback_species_id
+	var seen: Dictionary = {}
 	var valid_ported: Array[String] = []
-	for raw_sid in (pool_raw as Array):
-		var sid := str(raw_sid).strip_edges().to_lower()
-		if sid.is_empty() or is_starter_species(sid) or is_original_mesozoic_species(sid):
+	for rk_v in keys:
+		var rk := str(rk_v).strip_edges().to_lower()
+		var pool_raw: Variant = data.get(rk, [])
+		if not (pool_raw is Array):
 			continue
-		if GameState != null and GameState.has_species(sid):
-			valid_ported.append(sid)
+		for raw_sid in (pool_raw as Array):
+			var sid := str(raw_sid).strip_edges().to_lower()
+			if sid.is_empty() or seen.has(sid) or is_starter_species(sid):
+				continue
+			if sid != "ambree" and is_original_mesozoic_species(sid):
+				continue
+			if GameState != null and GameState.has_species(sid):
+				seen[sid] = true
+				valid_ported.append(sid)
+	return valid_ported
+
+
+static func _pick_ported_species_from_route_pool(raw_zone_id: String, fallback_species_id: String, resolved_habitat_id: String = "") -> String:
+	var valid_ported := get_route_encounter_pool_for_zone(raw_zone_id, resolved_habitat_id)
 	if valid_ported.is_empty():
 		return fallback_species_id
-	# 50% curated iconic route Pokémon, 50% full route_encounters.json ported pool (all inside the 30% ported slice!)
-	if randf() < 0.50:
+	var rz := raw_zone_id.strip_edges().to_lower()
+	# Act 1 Routes 1-3: 50% curated iconic / 50% full route_encounters.json ported pool (all inside the 30% ported slice).
+	# Routes 4-11, Observatory & Drakeperch Spire: 65% full route_encounters.json ported pool so all 345 species appear briskly!
+	var sub_chance := 0.50 if ACT1_ROUTE_TO_ENCOUNTER_KEY.has(rz) else 0.65
+	if randf() < sub_chance:
 		return valid_ported[randi() % valid_ported.size()]
 	return fallback_species_id
+
+
+static func get_synapse_anomaly_pool_for_zone(zone_id: String, resolved_habitat_id: String = "") -> Array[String]:
+	## Returns the Operation Synapse Swarm bio-form pool for a tall-grass zone/habitat.
+	var rz := zone_id.strip_edges().to_lower()
+	var hk := resolved_habitat_id.strip_edges().to_lower()
+	var cur_z := str(GameState.current_zone_id).strip_edges().to_lower() if GameState != null else ""
+	var anomaly_ids: Array[String] = []
+	for probe in [rz, cur_z, hk]:
+		if not probe.is_empty() and SYNAPSE_ANOMALY_ZONE_ALIASES.has(probe):
+			for aid_v in (SYNAPSE_ANOMALY_ZONE_ALIASES[probe] as Array):
+				var aid := str(aid_v).strip_edges().to_lower()
+				if not aid.is_empty() and not anomaly_ids.has(aid):
+					anomaly_ids.append(aid)
+			break
+	if anomaly_ids.is_empty():
+		return []
+	var zones := OperationSynapseManager.get_anomaly_zones()
+	var seen: Dictionary = {}
+	var out: Array[String] = []
+	for z in zones:
+		var zid := str(z.get("zone_id", "")).strip_edges().to_lower()
+		if not anomaly_ids.has(zid):
+			continue
+		for sid_v in (z.get("species_pool", []) as Array):
+			var sid := str(sid_v).strip_edges().to_lower()
+			if not sid.is_empty() and not seen.has(sid) and (GameState == null or GameState.has_species(sid)):
+				seen[sid] = true
+				out.append(sid)
+		# Once the Synapse Dampener is synthesized (Act III+), Spire Guardians also prowl Basalt Chasm edges
+		if zid == "basalt_chasm" and OperationSynapseManager.has_synapse_dampener():
+			for g_sid in ["exocrine", "haruspex", "maleceptor"]:
+				if not seen.has(g_sid) and (GameState == null or GameState.has_species(g_sid)):
+					seen[g_sid] = true
+					out.append(g_sid)
+	return out
+
+
+static func roll_synapse_anomaly_encounter(
+	zone_id: String = "",
+	shiny_odds: int = 4096,
+	force_shiny: bool = false,
+	hours_override: float = -1.0
+) -> Dictionary:
+	var key := resolve_habitat_id(zone_id, false)
+	var syn_pool := get_synapse_anomaly_pool_for_zone(zone_id, key)
+	if syn_pool.is_empty():
+		return {}
+	var sp_id: String = syn_pool[randi() % syn_pool.size()]
+	var rolled_lv := randi_range(70, 78)
+	var enc := GameState.prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny)
+	enc["habitat_id"] = key
+	enc["battle_habitat"] = key
+	enc["weather"] = GameState.current_overworld_weather if GameState != null else 0
+	enc["time_phase"] = get_active_phase(hours_override)
+	enc["is_nocturnal_roll"] = is_night_time(hours_override)
+	enc["is_weather_exclusive"] = false
+	enc["is_synapse_anomaly"] = true
+	enc["expansion"] = "operation_synapse"
+	return enc
 
 
 static func roll_habitat_encounter(
@@ -440,6 +683,15 @@ static func roll_habitat_encounter(
 		active_w = WeatherManager.current_weather
 	var pool := get_effective_habitat_pool(key, hours_override)
 	var lv_bounds := _compute_pool_level_bounds(pool, 4, 7)
+
+	# 0. Operation Synapse Post-Champion Anomaly Zone Wild Spawner (active once quest_synapse_act >= 1)
+	if not force_weather_exclusive and OperationSynapseManager.get_current_act() >= 1:
+		var syn_pool := get_synapse_anomaly_pool_for_zone(zone_id, key)
+		if not syn_pool.is_empty() and randf() < SYNAPSE_ANOMALY_WILD_RATE:
+			var syn_enc := roll_synapse_anomaly_encounter(zone_id, shiny_odds, force_shiny, hours_override)
+			if not syn_enc.is_empty():
+				syn_enc["overworld_weather"] = active_w
+				return syn_enc
 
 	# 1. Dynamic Weather Overrides:
 	#    - Volcanic Ashfall: ashenmaw (10%) + canon slugma/torkoal (10%)
@@ -504,8 +756,8 @@ static func roll_habitat_encounter(
 			break
 
 	var sp_id := str(chosen.get("species_id", "microrapt")).strip_edges().to_lower()
-	if not is_original_mesozoic_species(sp_id) and ACT1_ROUTE_TO_ENCOUNTER_KEY.has(zone_id.strip_edges().to_lower()):
-		sp_id = _pick_ported_species_from_route_pool(zone_id, sp_id)
+	if not is_original_mesozoic_species(sp_id):
+		sp_id = _pick_ported_species_from_route_pool(zone_id, sp_id, key)
 	if is_starter_species(sp_id) or (GameState != null and not GameState.has_species(sp_id)):
 		push_warning("[HabitatEncounterTables] Invalid or starter roll '%s' in '%s' — substituting 'microrapt'." % [sp_id, key])
 		sp_id = "microrapt"

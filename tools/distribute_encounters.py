@@ -86,6 +86,43 @@ SPECIAL_LOCATION_OVERRIDES = {
     "rotom_fan":   "Rotom Catalog (Team Talon Outpost / Sparkcrag Guildhall)",
     "rotom_mow":   "Rotom Catalog (Team Talon Outpost / Sparkcrag Guildhall)",
     "chonk_2_0":   "Basalt Haven · Obsidian Badlands (Rock)",
+    # Prehistoric Amber Otter Line (#052-#054)
+    "ottebble":    "Amber Marsh · Tidepool Coast (Lilypools)",
+    "lutrickle":   "Tidepool Coast (Sunlit Riverbanks) · Evolve Ottebble (Lv. 22)",
+    "enhydrug":    "Amber Marsh (Rare Lilypools) · Evolve Lutrickle (Lv. 42)",
+    # Original Amber Epoch Mesozoic Roster (SPECIES_BASE_DATA)
+    "kindlony":          "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",
+    "pyrodon":           "Evolve Kindlony (Lv. 16) · Ashcradle (Volcanic Caldera)",
+    "finnyx":            "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",
+    "tidalyx":           "Evolve Finnyx (Lv. 16) · Tideglass Cove (Coastal Lagoon)",
+    "cycylo":            "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",
+    "verdalo":           "Evolve Cycylo (Lv. 16) · Amber Canopy",
+    "microrapt":         "Route 1 (Triassic Basin) · Fernhollow · Sunlit Canopy",
+    "sapshell":          "Route 1 (Triassic Basin) · Amber Marsh · Sunlit Canopy",
+    "trilobug":          "Route 1 (Triassic Basin) · Amber Marsh · Basalt Caldera",
+    "archaoplume":       "Route 1 (Triassic Basin) · Sunlit Canopy · Shaking Grass",
+    "amberglow":         "Route 1 (Night) · Amber Marsh (Night) · Tidepool Coast (Night)",
+    "nectaraptor":       "Ochre Basin · Amber Canopy · Evolve Microrapt",
+    "resinmaw":          "Ochre Basin · Basalt Caldera · Evolve Sapshell",
+    "cycadwing":         "Cycad Spire · Amber Canopy · Evolve Archaoplume",
+    "gildodon":          "Drakeperch · Shaking Grass Phenomenon",
+    "velorix":           "Basalt Caldera · Obsidian Peak · Shaking Grass",
+    "ankylith":          "Amber Marsh · Basalt Caldera · Ochre Basin",
+    "pteravolt":         "Sunlit Canopy · Sparkcrag · Obsidian Peak",
+    "tricerock":         "Ochre Basin · Basalt Caldera · Obsidian Peak",
+    "spinosurge":        "Tidepool Coast · Super Paleo Rod (Night) · Obsidian Peak",
+    "cryodon":           "Frosthearth · Obsidian Peak (Day & Night)",
+    "nautilore":         "Amber Marsh · Tidepool Coast · Paleo Rod Fishing",
+    "thalassor":         "Tidepool Coast · Geyserwind Hall · Paleo Rod Fishing",
+    "calderex":          "Rimwatch Camp · Evolve Pyrodon / Apex Caldera",
+    "ashenmaw":          "Dynamic Weather Exclusive — Volcanic Ashfall",
+    "monsoodon":         "Dynamic Weather Exclusive — Tropical Rain",
+    "fulgurops":         "Dynamic Weather Exclusive — Amber Storm",
+    "ignition_fossil":   "Act I Story Fossil Sanctuary · Chrono-Rift Rematch",
+    "conduit_fossil":    "Act II Story Fossil Sanctuary · Chrono-Rift Rematch",
+    "extinction_fossil": "Act III Story Fossil Sanctuary · Chrono-Rift Rematch",
+    "crystal_onix":      "Sparkcrag Storm-Glass Caverns (Static Crystal Anomaly)",
+    "armored_mewtwo":    "Obsidian Ossuary · Chrono-Rift (Canon Domains Tier)",
 }
 
 # Act 1 Prehistoric Protection: Amber Epoch Triassic/Canopy originals keep 70% weight
@@ -125,7 +162,7 @@ ACT1_PREHISTORIC_SPAWN_WEIGHTS = {
 
 
 def _collect_special_legendary_ids() -> set[str]:
-    """Cross-reference Legendary / Chrono-Rift / UB / Paradox / Anomaly registries."""
+    """Cross-reference Legendary / Chrono-Rift / UB / Paradox / Anomaly / Canon Domain registries."""
     special: set[str] = set()
     for fname in (
         "chrono_rift_legendaries.json",
@@ -137,6 +174,14 @@ def _collect_special_legendary_ids() -> set[str]:
         p = DATA_DIR / fname
         if p.exists():
             _extract_species_ids(json.loads(p.read_text(encoding="utf-8")), special)
+    domains_p = DATA_DIR / "legendary_canon_domains.json"
+    if domains_p.exists():
+        raw_d = json.loads(domains_p.read_text(encoding="utf-8"))
+        if isinstance(raw_d, dict):
+            for k in raw_d.keys():
+                sid = str(k).strip().lower()
+                if sid and sid not in ("rotom", "dragonite"):
+                    special.add(sid)
     return special
 
 
@@ -243,6 +288,87 @@ def main() -> None:
     if (DATA_DIR / "chonk_2_0.json").exists():
         if "chonk_2_0" not in routes["route_8_obsidian_badlands"]:
             routes["route_8_obsidian_badlands"].append("chonk_2_0")
+
+    # Populate all 16 Original & Fossil Legendaries from data/original_legendaries.json
+    orig_leg_path = DATA_DIR / "original_legendaries.json"
+    if orig_leg_path.exists():
+        orig_raw = json.loads(orig_leg_path.read_text(encoding="utf-8"))
+        if isinstance(orig_raw, dict):
+            for sid, ldata in (orig_raw.get("legendaries", {}) or {}).items():
+                clean_sid = str(sid).strip().lower()
+                if not clean_sid or not isinstance(ldata, dict):
+                    continue
+                if bool(ldata.get("is_roamer", False)) or clean_sid == "fulguiraptor":
+                    locations[clean_sid] = "Roaming Kindle Isles (Track via World Map Radar)"
+                else:
+                    loc_lbl = str(ldata.get("location_label") or ldata.get("shrine_name") or ldata.get("map_zone_id") or "Kindle Isles Shrine").strip()
+                    locations[clean_sid] = f"{loc_lbl} (Static Legendary Shrine)"
+
+    # Populate all 37 Operation Synapse Bio-Forms (#081-#117)
+    pdata_path = DATA_DIR / "pokemon_data.json"
+    syn_path = DATA_DIR / "quests" / "operation_synapse.json"
+    if pdata_path.exists() and syn_path.exists():
+        pdata = json.loads(pdata_path.read_text(encoding="utf-8"))
+        syn = json.loads(syn_path.read_text(encoding="utf-8"))
+        syn_zone_map: dict[str, list[str]] = {}
+        for z in syn.get("synapse_anomaly_zones", []) or []:
+            z_name = str(z.get("display_name", z.get("zone_id", "Synapse Anomaly")))
+            for sp in z.get("species_pool", []) or []:
+                syn_zone_map.setdefault(str(sp).strip().lower(), []).append(z_name)
+        syn_echo_map: dict[str, str] = {}
+        for me in syn.get("mythic_rift_echoes", []) or []:
+            syn_echo_map[str(me.get("species_id", "")).strip().lower()] = str(me.get("location_name", "Chrono-Rift Echo"))
+        syn_evo_map: dict[str, str] = {}
+        if isinstance(pdata, dict):
+            for _, mon_v in pdata.items():
+                if not isinstance(mon_v, dict):
+                    continue
+                if str(mon_v.get("expansion", "")).lower() != "operation_synapse" and not (81 <= int(mon_v.get("dex_id", 0)) <= 117):
+                    continue
+                pre_name = str(mon_v.get("name", mon_v.get("species_id", ""))).strip()
+                for ev in mon_v.get("evolutions", []) or []:
+                    if isinstance(ev, dict):
+                        tgt = str(ev.get("into") or ev.get("to") or "").strip().lower().replace(" ", "_").replace("-", "_")
+                        cond = str(ev.get("condition") or ev.get("item") or (f"Lv. {ev.get('level')}" if ev.get("level") else "")).strip()
+                        if tgt:
+                            syn_evo_map[tgt] = f"Evolve {pre_name} ({cond})" if cond else f"Evolve {pre_name}"
+            for _, mon_v in pdata.items():
+                if not isinstance(mon_v, dict):
+                    continue
+                if str(mon_v.get("expansion", "")).lower() != "operation_synapse" and not (81 <= int(mon_v.get("dex_id", 0)) <= 117):
+                    continue
+                sid = str(mon_v.get("species_id") or mon_v.get("name", "")).strip().lower().replace(" ", "_").replace("-", "_")
+                if not sid:
+                    continue
+                if sid == "swarmlord":
+                    locations[sid] = "Operation Synapse · Basalt Chasm Chrono-Rift (Rift Heart Boss)"
+                elif sid in ("exocrine", "haruspex", "maleceptor"):
+                    locations[sid] = "Operation Synapse · Basalt Chasm Chrono-Rift (Spire Guardian & Anomaly)"
+                elif sid in syn_echo_map:
+                    locations[sid] = f"Operation Synapse · Mythic Rift Echo ({syn_echo_map[sid]})"
+                elif sid in syn_zone_map:
+                    z_str = ", ".join(syn_zone_map[sid][:3])
+                    evo_suf = f" · {syn_evo_map[sid]}" if sid in syn_evo_map else ""
+                    locations[sid] = f"Operation Synapse · {z_str} (Anomaly){evo_suf}"
+                elif sid in syn_evo_map:
+                    locations[sid] = f"Operation Synapse · {syn_evo_map[sid]}"
+                else:
+                    locations[sid] = "Operation Synapse · Basalt Chasm Chrono-Rift"
+
+    # Populate all 154 Canon Legendary Domains so every Wave 2-5 Legendary/Mythical has a clear Paleodex location
+    domains_path = DATA_DIR / "legendary_canon_domains.json"
+    if domains_path.exists():
+        domains_raw = json.loads(domains_path.read_text(encoding="utf-8"))
+        if isinstance(domains_raw, dict):
+            for sid, bp in domains_raw.items():
+                clean_sid = str(sid).strip().lower()
+                if not clean_sid or not isinstance(bp, dict):
+                    continue
+                d_name = str(bp.get("domain_name", "Canon Legendary Domain")).strip()
+                if clean_sid not in locations:
+                    locations[clean_sid] = f"Chrono-Rift Portals (World Map) · {d_name}"
+                elif locations[clean_sid] == ZONE_LABELS["chrono_rift_portals"] and d_name:
+                    locations[clean_sid] = f"Chrono-Rift Portals (World Map) · {d_name}"
 
     # Populate original Kindle Isles archipelago pools into locations if not already mapped
     arch_labels = {

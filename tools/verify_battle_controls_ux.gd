@@ -62,6 +62,7 @@ func _run() -> void:
 	# 2. Boot live ArenaBattleScene
 	GameState.reset_new_game(false)
 	GameState.set_flag("battle_tutorial_completed", true)
+	GameState.set_flag("battle_tutorial_complete", true)
 	var lead := GameState.create_creature("kindlony", 28)
 	lead["moves"] = ["scratch", "flamethrower", "swords_dance", "quick_attack"]
 	var backup := GameState.create_creature("finnyx", 28)
@@ -86,6 +87,9 @@ func _run() -> void:
 	add_child(arena)
 	for _i in range(6):
 		await get_tree().process_frame
+	if is_instance_valid(arena.enemy_battler):
+		arena.enemy_battler.max_hp = 9999
+		arena.enemy_battler.hp = 9999
 
 	# 3. Verify Rich Move Card Tooltips
 	var mb0 := arena.battle_hud.get_move_button(0)
@@ -103,6 +107,10 @@ func _run() -> void:
 	arena.pb_engine.player_pos = Vector2(-3.2, 0.0)
 	arena.pb_engine.enemy_pos = Vector2(3.2, 0.0)
 	var pf := arena.pb_engine.get_focused_player_fighter()
+	var ef_ctrl := arena.pb_engine.get_targeted_enemy_fighter()
+	if is_instance_valid(ef_ctrl):
+		ef_ctrl.fighter_state = BattleFighterNode.FighterState.STAGGERED
+		ef_ctrl.state_timer = 10.0
 	pf.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 	pf.state_timer = 0.0
 	pf.queued_move = null
@@ -114,8 +122,8 @@ func _run() -> void:
 	arena.battle_hud.refresh_move_buttons()
 	var start_dist := arena.pb_engine.get_fighter_distance_m()
 	var fired_after_approach := false
-	for _s in range(120):
-		arena.pb_engine.step(0.05, Vector2.ZERO)
+	for _s in range(260):
+		arena.pb_engine.step(1.0 / 60.0, Vector2.ZERO)
 		if pf.fighter_state in [BattleFighterNode.FighterState.WINDUP, BattleFighterNode.FighterState.ACTIVE_ATTACK]:
 			fired_after_approach = true
 			break
@@ -154,10 +162,14 @@ func _run() -> void:
 	pf.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 	pf.state_timer = 0.0
 	pf.queued_move = null
+	pf.ai_think_timer = 10.0
+	if is_instance_valid(ef_ctrl):
+		ef_ctrl.fighter_state = BattleFighterNode.FighterState.STAGGERED
+		ef_ctrl.state_timer = 10.0
 	arena.pb_engine.player_pos = Vector2(-2.0, 0.0)
 	var z_before := pf.arena_pos_xz.y
-	for _s in range(12):
-		arena.pb_engine.step(0.05, Vector2(0.0, 1.0))
+	for _s in range(36):
+		arena.pb_engine.step(1.0 / 60.0, Vector2(0.0, 1.0))
 	var z_after := pf.arena_pos_xz.y
 	_assert_ok(
 		arena.pb_engine.control_mode == PBRankedArenaEngine.ControlMode.AUTO and (z_after - z_before) > 0.25,
@@ -227,6 +239,8 @@ func _run() -> void:
 
 	# 10. Bug Fix B: AI debuff scoring respects opponent stat stage floors
 	var ef := arena.pb_engine.get_targeted_enemy_fighter()
+	ef.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
+	ef.state_timer = 0.0
 	var leer_mv := MoveDatabase.get_move("leer")
 	ef.battler.moves = [leer_mv]
 	ef.battler.reset_move_cooldowns()

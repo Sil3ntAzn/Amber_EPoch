@@ -3230,6 +3230,15 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			if not necro_items.is_empty():
 				enqueue_battle_toast("VICTORY DROPS: N-SOLARIZER, N-LUNARIZER & ULTRANECROZIUM Z!", Color(0.11, 0.12, 0.16, 0.96), Color("#FFE860"), Color("#FFF8DC"), 4.2)
 			_present_ultra_necrozma_victory_dialogue(necro_items)
+		if str(_battle_context.get("expansion", "")) == "operation_synapse":
+			var syn_echo_id := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
+			var syn_sid := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
+			if syn_echo_id == "rift_heart_swarmlord" or syn_sid == "swarmlord":
+				OperationSynapseManager.resolve_swarmlord_encounter(false)
+			elif not syn_echo_id.is_empty():
+				OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id, syn_sid, false)
+			else:
+				OperationSynapseManager.grant_rift_encounter_drops("vanguard")
 	if not simulated and not no_story and str(_battle_context.get("mode", "")) == "trainer":
 		var t_id := str(_battle_context.get("trainer_id", ""))
 		var t_name := str(_battle_context.get("trainer_name", "")).strip_edges().to_lower()
@@ -5382,6 +5391,15 @@ func _on_catch_orb_pressed() -> void:
 		var apex_sp := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
 		if not apex_sp.is_empty():
 			GameState.mark_static_apex_caught(apex_sp, false)
+	if str(_battle_context.get("expansion", "")) == "operation_synapse":
+		var syn_echo_id_c := str(_battle_context.get("echo_id", "")).strip_edges().to_lower()
+		var syn_sid_c := str(caught_mon.get("species_id", _battle_context.get("enemy_species_id", ""))).strip_edges().to_lower()
+		if syn_echo_id_c == "rift_heart_swarmlord" or syn_sid_c == "swarmlord":
+			OperationSynapseManager.resolve_swarmlord_encounter(true)
+		elif not syn_echo_id_c.is_empty():
+			OperationSynapseManager.mark_rift_echo_resolved(syn_echo_id_c, syn_sid_c, true)
+		else:
+			OperationSynapseManager.grant_rift_encounter_drops("vanguard")
 	if is_instance_valid(enemy_battler) and GameState.is_ancient_paradox(enemy_battler.species_id):
 		var drop_res := GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
 		if bool(drop_res.get("dropped", false)):

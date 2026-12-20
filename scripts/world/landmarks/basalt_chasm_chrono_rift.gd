@@ -158,14 +158,18 @@ func interact_spire(spire_id: String) -> Dictionary:
 	return res
 
 
-func trigger_swarmlord_boss() -> Dictionary:
+func trigger_swarmlord_boss(launch_battle: bool = false) -> Dictionary:
 	if not OperationSynapseManager.is_rift_heart_unlocked():
 		_show_rift_dialogue("RIFT HEART SEALED", PackedStringArray([
 			"The crystalline Rift Heart remains locked behind active Hive nodes. Sever all 3 Synapse Spires first (%d/3 severed)." % OperationSynapseManager.get_severed_spires().size(),
 		]))
 		return { "ok": false, "reason": "spires_remaining" }
-	var payload := OperationSynapseManager.build_boss_encounter_payload("swarmlord", 85, 2, "rift_heart_swarmlord")
+	var payload := OperationSynapseManager.build_boss_encounter_payload(
+		"swarmlord", 85, 2, "rift_heart_swarmlord", "res://scenes/landmarks/BasaltChasmChronoRift.tscn"
+	)
 	swarmlord_encounter_triggered.emit(payload)
+	if launch_battle and GameState != null and is_inside_tree():
+		GameState.launch_battle(payload, player, "res://scenes/arena_battle.tscn")
 	return { "ok": true, "payload": payload }
 
 
@@ -209,7 +213,7 @@ func _build_chambers_and_entities() -> void:
 	var boss := _RiftInteractable.new()
 	boss.name = "SwarmlordRiftBoss"
 	boss.position = Vector2(192, 82)
-	boss.on_interact_cb = func() -> void: trigger_swarmlord_boss()
+	boss.on_interact_cb = func() -> void: trigger_swarmlord_boss(true)
 
 	var bcol := CollisionShape2D.new()
 	var bsh := RectangleShape2D.new()

@@ -14,6 +14,38 @@ signal rift_legendary_caught(species_id: String)
 
 const ULTRA_BEASTS_JSON := "res://data/ultra_beasts.json"
 const CHRONO_RIFT_JSON := "res://data/chrono_rift_legendaries.json"
+const CANON_DOMAINS_JSON := "res://data/legendary_canon_domains.json"
+
+const CANON_DOMAIN_EXCLUDED_IDS: PackedStringArray = [
+	# Non-legendary regular/static encounters (already have dedicated overworld spawns)
+	"rotom",
+	"dragonite",
+	# PokéAPI default-form aliases (base forms already appear in Chrono-Rift tiers)
+	"keldeo_ordinary",
+	"thundurus_incarnate",
+	"tornadus_incarnate",
+	"landorus_incarnate",
+	"enamorus_incarnate",
+	"shaymin_land",
+	"urshifu_single_strike",
+	# Original Amber Epoch & Story Fossil Legendaries (dedicated overworld shrines & roamer radar)
+	"accordia",
+	"aetherwing",
+	"ambrix",
+	"bronzolith",
+	"chicxulux",
+	"conduit_fossil",
+	"extinction_fossil",
+	"fulguiraptor",
+	"glaciopleur",
+	"ignition_fossil",
+	"kretaclaw",
+	"mireloth",
+	"ochregeist",
+	"pyrotitan",
+	"sylvasaur",
+	"zephyrodon",
+]
 
 var _ub_by_id: Dictionary = {}
 var _ub_order: Array[String] = []
@@ -21,6 +53,7 @@ var _tiers: Array[Dictionary] = []
 var _tiers_by_id: Dictionary = {}
 var _rift_tiers: Dictionary = {} # tier_id -> Array[Dictionary] of raw tier entries
 var _rift_by_species: Dictionary = {}
+var _canon_domains_by_id: Dictionary = {}
 var _loaded: bool = false
 var _ub_cycle_cursor: int = 0
 
@@ -84,7 +117,81 @@ func reload_data() -> void:
 				_tiers.append(t)
 				_tiers_by_id[tid] = t
 				_rift_tiers[tid] = clean_entries
+
+	# 6th Tier ("canon_domains_rift"): Auto-populated from res://data/legendary_canon_domains.json
+	# so EVERY Wave 2-5 Legendary, Mythical, Ultra Beast & Paradox pocket domain is live-playable!
+	_canon_domains_by_id.clear()
+	if FileAccess.file_exists(CANON_DOMAINS_JSON):
+		var parsed_cd: Variant = JSON.parse_string(FileAccess.get_file_as_string(CANON_DOMAINS_JSON))
+		if parsed_cd is Dictionary:
+			var cd_dict := parsed_cd as Dictionary
+			var cd_keys: Array = cd_dict.keys()
+			cd_keys.sort()
+			var domain_entries: Array[Dictionary] = []
+			for raw_k in cd_keys:
+				var sp := str(raw_k).strip_edges().to_lower()
+				if sp.is_empty():
+					continue
+				var bp_v: Variant = cd_dict[raw_k]
+				if not (bp_v is Dictionary):
+					continue
+				var bp := bp_v as Dictionary
+				_canon_domains_by_id[sp] = bp.duplicate(true)
+				if _rift_by_species.has(sp) or CANON_DOMAIN_EXCLUDED_IDS.has(sp):
+					continue
+				var d_name := sp.replace("_", " ").capitalize()
+				var d_types: Array = ["Psychic"]
+				if GameState != null:
+					PortedDexLoader.ensure_loaded()
+					if GameState.has_species(sp):
+						var sdata: Dictionary = GameState.get_species_data(sp)
+						if not str(sdata.get("display_name", "")).is_empty():
+							d_name = str(sdata["display_name"])
+						if sdata.get("types") is Array and not (sdata["types"] as Array).is_empty():
+							d_types = (sdata["types"] as Array).duplicate()
+				var audio_d: Dictionary = (bp.get("audio", {}) as Dictionary) if (bp.get("audio") is Dictionary) else {}
+				var e := {
+					"species_id": sp,
+					"display_name": d_name,
+					"tier_id": "canon_domains_rift",
+					"level": 75,
+					"types": d_types,
+					"ability_id": "pressure",
+					"arena_theme": str(bp.get("battle_habitat", "obsidian_peak")),
+					"battle_bgm": str(audio_d.get("battle_bgm", "legendary_battle_default")),
+					"domain_name": str(bp.get("domain_name", "Canon Legendary Domain")),
+					"enter_canon_domain": true,
+					"bonus_shiny_rolls": 2,
+				}
+				domain_entries.append(e)
+				_rift_by_species[sp] = e
+			var cd_tier := {
+				"tier_id": "canon_domains_rift",
+				"display_name": "CANON LEGENDARY DOMAINS",
+				"short_name": "DOMAINS",
+				"subtitle": "Step directly into 1-for-1 HD-2D Legendary & Mythical sanctuaries.",
+				"accent_color": "#FFE278",
+				"arena_theme": "obsidian_peak",
+				"battle_bgm": "legendary_battle_default",
+				"entries": domain_entries,
+			}
+			_tiers.append(cd_tier)
+			_tiers_by_id["canon_domains_rift"] = cd_tier
+			_rift_tiers["canon_domains_rift"] = domain_entries
 	_loaded = true
+
+
+func has_canon_domain(species_id: String) -> bool:
+	if not _loaded:
+		reload_data()
+	return _canon_domains_by_id.has(species_id.strip_edges().to_lower())
+
+
+func get_canon_domain_blueprint(species_id: String) -> Dictionary:
+	if not _loaded:
+		reload_data()
+	var sp := species_id.strip_edges().to_lower()
+	return (_canon_domains_by_id[sp] as Dictionary).duplicate(true) if _canon_domains_by_id.has(sp) else {}
 
 
 func _has_valid_ported_sprite(species_id: String) -> bool:
@@ -409,6 +516,8 @@ func build_rift_battle_context(species_id: String, tier_id_override: String = ""
 		"shiny_locked": rift_shiny_locked,
 		"bonus_shiny_rolls": rift_bonus_rolls,
 		"is_corrupted_rift": (tid == "corrupted_rift"),
+		"enter_canon_domain": (tid != "corrupted_rift") and (bool(def.get("enter_canon_domain", false)) or has_canon_domain(sp)),
+		"canon_domain_name": str(def.get("domain_name", (_canon_domains_by_id.get(sp, {}) as Dictionary).get("domain_name", ""))),
 		"rift_source": "chrono_rift",
 		"rift_tier_id": tid,
 		"enemy_species_id": sp,

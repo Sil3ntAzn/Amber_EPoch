@@ -205,6 +205,8 @@ var active_region_index: int = 0
 var selected_node_id: String = "basalt_haven"
 var selected_roamer_route_id: String = ""
 var selected_rift_id: String = ""
+var selected_synapse_zone_id: String = ""
+var selected_mythic_echo_id: String = ""
 var selected_fulguiraptor: bool = false
 var overview_mode: bool = true # true = full 5-island 0.5x panorama, false = 1:1 smooth pan mode
 var roamer_radar_enabled: bool = true
@@ -1349,7 +1351,7 @@ func _rebuild_map_layers() -> void:
 		var abtn := _make_layer_marker_button("SynapseAnomaly_%s" % az_id, _tex_synapse_anomaly, az_pos, Vector2(0.0, -7.0), 9.0, 11.0, Color.WHITE, true)
 		abtn.set_meta("synapse_zone_id", az_id)
 		abtn.tooltip_text = "SYNAPSE ANOMALY: %s (%s) · %d uncaught Swarm bio-forms" % [str(az.get("display_name", az_id)), danger, rem]
-		abtn.pressed.connect(select_node.bind(map_key, true))
+		abtn.pressed.connect(select_synapse_anomaly.bind(az_id, true))
 		layer_legendaries.add_child(abtn)
 		_synapse_anomaly_nodes.append(abtn)
 
@@ -1369,7 +1371,7 @@ func _rebuild_map_layers() -> void:
 			str(me.get("location_name", "Chrono-Rift Echo")),
 			"RESOLVED" if me_done else "ACTIVE",
 		]
-		mbtn.pressed.connect(select_node.bind(me_zone, true))
+		mbtn.pressed.connect(select_mythic_echo.bind(me_id, true))
 		layer_legendaries.add_child(mbtn)
 		_mythic_echo_nodes.append(mbtn)
 
@@ -1610,6 +1612,8 @@ func jump_to_region(region_id_or_index: Variant, switch_to_pan: bool = false, pl
 			selected_node_id = str(reg_nodes[0]["node_id"])
 			selected_roamer_route_id = ""
 			selected_rift_id = ""
+			selected_synapse_zone_id = ""
+			selected_mythic_echo_id = ""
 			selected_fulguiraptor = false
 
 	if play_sfx and AudioManager != null:
@@ -1631,6 +1635,8 @@ func select_node(node_id: String, play_sfx: bool = true) -> Dictionary:
 	selected_node_id = str(n["node_id"])
 	selected_roamer_route_id = ""
 	selected_rift_id = ""
+	selected_synapse_zone_id = ""
+	selected_mythic_echo_id = ""
 	selected_fulguiraptor = false
 	var rid := str(n.get("region_id", "central_main_isle"))
 	var r_idx := REGION_ORDER.find(rid)
@@ -1653,6 +1659,8 @@ func select_fulguiraptor_tracker(play_sfx: bool = true) -> void:
 	selected_fulguiraptor = true
 	selected_roamer_route_id = ""
 	selected_rift_id = ""
+	selected_synapse_zone_id = ""
+	selected_mythic_echo_id = ""
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("sfx_pokenav_radar", 0.05, -3.0)
 	_refresh_sidebar()
@@ -1664,6 +1672,8 @@ func select_chrono_rift(rift_id: String, play_sfx: bool = true) -> void:
 	selected_rift_id = rift_id.strip_edges().to_lower()
 	selected_fulguiraptor = false
 	selected_roamer_route_id = ""
+	selected_synapse_zone_id = ""
+	selected_mythic_echo_id = ""
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.08, -3.5)
 	_refresh_sidebar()
@@ -1671,10 +1681,102 @@ func select_chrono_rift(rift_id: String, play_sfx: bool = true) -> void:
 		_canvas.queue_redraw()
 
 
+func select_synapse_anomaly(zone_id: String, play_sfx: bool = true) -> void:
+	selected_synapse_zone_id = zone_id.strip_edges().to_lower()
+	selected_mythic_echo_id = ""
+	selected_rift_id = ""
+	selected_fulguiraptor = false
+	selected_roamer_route_id = ""
+	for az in get_active_synapse_anomaly_markers():
+		if str(az.get("zone_id", "")).to_lower() == selected_synapse_zone_id:
+			var mk := str(az.get("map_zone_key", selected_node_id)).strip_edges().to_lower()
+			if not mk.is_empty():
+				selected_node_id = mk
+			break
+	if play_sfx and AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.06, -3.5)
+	_refresh_sidebar()
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+
+
+func select_mythic_echo(echo_id: String, play_sfx: bool = true) -> void:
+	selected_mythic_echo_id = echo_id.strip_edges().to_lower()
+	selected_synapse_zone_id = ""
+	selected_rift_id = ""
+	selected_fulguiraptor = false
+	selected_roamer_route_id = ""
+	for me in get_active_mythic_echo_markers():
+		if str(me.get("echo_id", "")).to_lower() == selected_mythic_echo_id:
+			var mz := str(me.get("zone_id", selected_node_id)).strip_edges().to_lower()
+			if not mz.is_empty():
+				selected_node_id = mz
+			break
+	if play_sfx and AudioManager != null:
+		AudioManager.play_sfx("sfx_shrine_awaken", 0.04, -4.0)
+	_refresh_sidebar()
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+
+
+func launch_basalt_chasm_rift() -> Dictionary:
+	if not OperationSynapseManager.can_enter_chrono_rift():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.5)
+		return { "ok": false, "reason": "missing_synapse_dampener" }
+	const RIFT_SCENE := "res://scenes/landmarks/BasaltChasmChronoRift.tscn"
+	if not ResourceLoader.exists(RIFT_SCENE):
+		return { "ok": false, "reason": "missing_rift_scene" }
+	if GameState != null:
+		var ret_scene := str(get_tree().current_scene.scene_file_path) if (get_tree() != null and get_tree().current_scene != null) else "res://scenes/overworld/basalt_haven.tscn"
+		GameState.snapshot_overworld_return_state(ret_scene, Vector2.ZERO, Vector2.DOWN)
+	if AudioManager != null:
+		AudioManager.play_sfx("sfx_shrine_awaken", 0.02, -2.5)
+	if perform_scene_change and is_inside_tree():
+		close_map()
+		get_tree().change_scene_to_file(RIFT_SCENE)
+	return { "ok": true, "scene_path": RIFT_SCENE }
+
+
+func launch_mythic_echo_battle(echo_id: String = "") -> Dictionary:
+	var eid := echo_id.strip_edges().to_lower()
+	if eid.is_empty():
+		eid = selected_mythic_echo_id
+	if eid.is_empty() or not OperationSynapseManager.is_swarmlord_resolved():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.5)
+		return { "ok": false, "reason": "mythic_echo_locked" }
+	var found: Dictionary = {}
+	for me in OperationSynapseManager.get_mythic_rift_echoes(true):
+		if str(me.get("echo_id", "")).strip_edges().to_lower() == eid:
+			found = me
+			break
+	if found.is_empty():
+		return { "ok": false, "reason": "unknown_mythic_echo" }
+	var sid := str(found.get("species_id", "")).strip_edges().to_lower()
+	var lv := int(found.get("level", 90))
+	var bonus_rolls := int(found.get("bonus_shiny_rolls", 2))
+	var ret_scene := "res://scenes/overworld/basalt_haven.tscn"
+	if get_tree() != null and get_tree().current_scene != null and not str(get_tree().current_scene.scene_file_path).is_empty():
+		ret_scene = str(get_tree().current_scene.scene_file_path)
+	var payload := OperationSynapseManager.build_boss_encounter_payload(sid, lv, bonus_rolls, eid, ret_scene)
+	if GameState != null:
+		GameState.pending_battle_context = payload.duplicate(true)
+		GameState.snapshot_overworld_return_state(ret_scene, Vector2.ZERO, Vector2.DOWN)
+	if AudioManager != null:
+		AudioManager.play_sfx("sfx_shrine_awaken", 0.02, -2.5)
+	if perform_scene_change and is_inside_tree():
+		close_map()
+		get_tree().change_scene_to_file("res://scenes/arena_battle.tscn")
+	return { "ok": true, "echo_id": eid, "species_id": sid, "payload": payload }
+
+
 func select_roamer_route(route_id: String, play_sfx: bool = true) -> void:
 	selected_roamer_route_id = route_id.strip_edges().to_lower()
 	selected_fulguiraptor = false
 	selected_rift_id = ""
+	selected_synapse_zone_id = ""
+	selected_mythic_echo_id = ""
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("sfx_pokenav_radar", 0.02, -3.5)
 	_refresh_sidebar()
@@ -1755,6 +1857,11 @@ func get_visible_roamers() -> Array[Dictionary]:
 
 
 func trigger_fast_travel(target_node_id: String = "") -> Dictionary:
+	if target_node_id.is_empty():
+		if not selected_mythic_echo_id.is_empty():
+			return launch_mythic_echo_battle(selected_mythic_echo_id)
+		if selected_synapse_zone_id == "basalt_chasm" and OperationSynapseManager.can_enter_chrono_rift():
+			return launch_basalt_chasm_rift()
 	var tid := target_node_id if not target_node_id.is_empty() else selected_node_id
 	var resolved_tid := tid
 	if EXTRA_ZONE_NODES.has(tid):
@@ -2781,6 +2888,85 @@ func _refresh_sidebar() -> void:
 				selected_node_id = rz
 			return
 
+	# 2b. Operation Synapse — Mythic Rift Echo Inspector View (direct boss encounter launch!)
+	if not selected_mythic_echo_id.is_empty():
+		var found_me: Dictionary = {}
+		for me in get_active_mythic_echo_markers():
+			if str(me.get("echo_id", "")).to_lower() == selected_mythic_echo_id:
+				found_me = me
+				break
+		if not found_me.is_empty():
+			var me_done := bool(found_me.get("is_resolved", false))
+			_side_region_lbl.text = "OPERATION SYNAPSE"
+			_side_region_lbl.add_theme_color_override("font_color", Color("#FFD166"))
+			_side_cat_lbl.text = "MYTHIC RIFT ECHO"
+			_side_name_lbl.text = "#%03d %s LV.%d" % [
+				int(found_me.get("dex_id", 103)),
+				str(found_me.get("display_name", selected_mythic_echo_id)).to_upper(),
+				int(found_me.get("level", 90)),
+			]
+			_side_desc_lbl.text = "%s — Apex Swarm Rift Echo (+%d Shiny Rolls)." % [
+				str(found_me.get("location_name", "Chrono-Rift Echo")),
+				int(found_me.get("bonus_shiny_rolls", 2)),
+			]
+			_add_tooltip_badge(
+				_side_detail_box,
+				"STATUS: %s" % ("RESOLVED (REMATCH READY)" if me_done else "ACTIVE APEX HUNT"),
+				Color("#2EC4B6") if me_done else Color("#FFE27A"),
+				"plaque_amber_selected" if not me_done else "recessed_slate_pill"
+			)
+			_add_tooltip_badge(_side_detail_box, "HIVE FLEET BEHEMOTH SHINY BOOST", Color("#E0AAFF"), "recessed_slate_pill")
+			_side_travel_btn.disabled = false
+			_side_travel_btn.text = "[ENTER] CHALLENGE ECHO"
+			return
+
+	# 2c. Operation Synapse — Pulsing Violet Anomaly Zone Inspector View (+ Direct Basalt Chasm Rift Entry!)
+	if not selected_synapse_zone_id.is_empty():
+		var found_az: Dictionary = {}
+		for az in get_active_synapse_anomaly_markers():
+			if str(az.get("zone_id", "")).to_lower() == selected_synapse_zone_id:
+				found_az = az
+				break
+		if not found_az.is_empty():
+			var rem_az := int(found_az.get("remaining_uncaught", 0))
+			var tot_az := int(found_az.get("total_species", 0))
+			var pool_names: Array[String] = []
+			for sp_v in (found_az.get("species_pool", []) as Array):
+				pool_names.append(str(sp_v).replace("_", " ").capitalize())
+			_side_region_lbl.text = "OPERATION SYNAPSE"
+			_side_region_lbl.add_theme_color_override("font_color", Color("#E0AAFF"))
+			_side_cat_lbl.text = "SYNAPSE ANOMALY"
+			_side_name_lbl.text = str(found_az.get("display_name", selected_synapse_zone_id)).to_upper()
+			_side_desc_lbl.text = "Swarm Bio-Forms prowling tall grass (%s): %s." % [
+				str(found_az.get("danger_level", "Lv. 70+")),
+				", ".join(PackedStringArray(pool_names)),
+			]
+			_add_tooltip_badge(
+				_side_detail_box,
+				"UNCAUGHT BIO-FORMS: %d / %d" % [rem_az, tot_az],
+				Color("#FFE27A") if rem_az > 0 else Color("#7BFFAE"),
+				"plaque_amber_selected"
+			)
+			var can_rift := (selected_synapse_zone_id == "basalt_chasm") and OperationSynapseManager.can_enter_chrono_rift()
+			if selected_synapse_zone_id == "basalt_chasm":
+				if can_rift:
+					_add_tooltip_badge(_side_detail_box, "SYNAPSE DAMPENER READY · RIFT OPEN!", Color("#7BFFAE"), "recessed_slate_pill")
+					_side_travel_btn.disabled = false
+					_side_travel_btn.text = "[ENTER] BASALT CHASM RIFT"
+				else:
+					_add_tooltip_badge(_side_detail_box, "NEEDS SYNAPSE DAMPENER (10 SWARM DEX)", Color("#FF9470"), "recessed_slate_pill")
+					var mk_b := str(found_az.get("map_zone_key", "basalt_haven"))
+					var can_ft_b := OverworldManager.can_fast_travel_to_node(mk_b)
+					_side_travel_btn.disabled = not can_ft_b
+					_side_travel_btn.text = "[ENTER] FAST TRAVEL" if can_ft_b else "UNDISCOVERED"
+			else:
+				var mk_z := str(found_az.get("map_zone_key", selected_node_id))
+				var resolved_mk := str((EXTRA_ZONE_NODES.get(mk_z, {}) as Dictionary).get("fast_travel_host", mk_z))
+				var can_ft_az := OverworldManager.can_fast_travel_to_node(resolved_mk)
+				_side_travel_btn.disabled = not can_ft_az
+				_side_travel_btn.text = "[ENTER] FAST TRAVEL" if can_ft_az else "UNDISCOVERED"
+			return
+
 	# 3. General Roamer Radar selection view
 	if not selected_roamer_route_id.is_empty() and RoamingLegendaryManager != null:
 		var r_list := RoamingLegendaryManager.get_roamers_on_route(selected_roamer_route_id)
@@ -3032,6 +3218,21 @@ func _refresh_sidebar() -> void:
 		stat_l.add_theme_color_override("font_color", Color("#FF6B78") if is_player_in_fulguiraptor_zone() else Color("#E6C68C"))
 		stat_l.add_theme_constant_override("line_spacing", 1)
 		lvb.add_child(stat_l)
+
+	# Direct Basalt Chasm Chrono-Rift shortcut when inspecting Basalt Haven with Synapse Dampener
+	if selected_node_id == "basalt_haven" and OperationSynapseManager.can_enter_chrono_rift():
+		var rift_btn := _make_paleo_btn("ENTER BASALT CHASM RIFT", fnt, 4, true)
+		rift_btn.custom_minimum_size = Vector2(0.0, 14.0)
+		rift_btn.pressed.connect(launch_basalt_chasm_rift)
+		_side_detail_box.add_child(rift_btn)
+
+	# Direct Mythic Rift Echo launch buttons when inspecting a node hosting active Echoes
+	for me_btn_d in node_echoes:
+		var me_bid := str(me_btn_d.get("echo_id", ""))
+		var me_b := _make_paleo_btn("CHALLENGE " + str(me_btn_d.get("display_name", me_bid)).to_upper(), fnt, 4, true)
+		me_b.custom_minimum_size = Vector2(0.0, 14.0)
+		me_b.pressed.connect(launch_mythic_echo_battle.bind(me_bid))
+		_side_detail_box.add_child(me_b)
 
 	var can_ft := OverworldManager.can_fast_travel_to_node(host_ft_id)
 	_side_travel_btn.disabled = not can_ft
