@@ -101,6 +101,14 @@ const SHADOW_ANOMALIES: Array[Dictionary] = [
 	{"id": "crystal_onix", "vfx": "crystal_avalanche", "idle": 0, "is_shadow": false},
 ]
 
+# --- 6. Necrozma Forms & Ultra Burst (4) ---
+const NECROZMA_FORMS: Array[Dictionary] = [
+	{"id": "necrozma",            "vfx": "photon_geyser",            "idle": 2, "is_necrozma": true},
+	{"id": "necrozma_dusk_mane",  "vfx": "sunsteel_strike",          "idle": 0, "is_necrozma": true, "can_ultra_burst": true},
+	{"id": "necrozma_dawn_wings", "vfx": "moongeist_beam",           "idle": 1, "is_necrozma": true, "can_ultra_burst": true},
+	{"id": "necrozma_ultra",      "vfx": "light_that_burns_the_sky", "idle": 2, "is_necrozma": true, "is_ultra": true},
+]
+
 const IDLE_MODE_NAMES: Array[String] = ["0: BREATHING", "1: WING-FLAP", "2: HOVER"]
 
 # 8 Showcase Arena Habitat Backgrounds cycled via [H] / [Shift+H]
@@ -129,6 +137,10 @@ const EXTRA_SIGNATURE_MOVES: Dictionary = {
 	"xurkitree": "ultra_breach",
 	"celesteela": "ultra_breach",
 	"kartana": "ultra_breach",
+	"necrozma": "photon_geyser",
+	"necrozma_dusk_mane": "sunsteel_strike",
+	"necrozma_dawn_wings": "moongeist_beam",
+	"necrozma_ultra": "light_that_burns_the_sky",
 }
 
 var _categories: Dictionary = {}
@@ -138,6 +150,8 @@ var _category_keys: Array[String] = [
 	"ULTRA BEASTS (11)",
 	"ANCIENT PARADOX (10)",
 	"SHADOW ANOMALIES (5)",
+	"NECROZMA FORMS (4)",
+	"SWARM EXPANSION (37)",
 ]
 var _cat_idx: int = 0
 var _entry_idx: int = 0
@@ -149,6 +163,7 @@ var _boss_overdrive: bool = false
 var _beast_boost_stacks: int = 0
 var _protosynthesis_active: bool = false
 var _shadow_aura_active: bool = false
+var _ultra_burst_active: bool = false
 var _vfx_playing: bool = false
 var _is_playing_vfx: bool = false
 
@@ -168,6 +183,7 @@ var _beast_boost_btn: Button
 var _rift_entry_btn: Button
 var _proto_btn: Button
 var _shadow_btn: Button
+var _ultra_burst_btn: Button
 var _capture_btn: Button
 
 
@@ -179,8 +195,13 @@ func _ready() -> void:
 
 	# Wait 1 frame so embedded BattleArena completes _ready(), then pause AI combat cleanly
 	await get_tree().process_frame
-	if is_instance_valid(arena) and arena.has_method("set_debug_showcase_mode"):
-		arena.set_debug_showcase_mode(true)
+	if is_instance_valid(arena):
+		if arena.get("battle_tutorial") != null and is_instance_valid(arena.get("battle_tutorial")):
+			(arena.get("battle_tutorial") as Node).queue_free()
+		if arena.has_method("set_battle_pause_reason"):
+			arena.call("set_battle_pause_reason", "tutorial_overlay", false)
+		if arena.has_method("set_debug_showcase_mode"):
+			arena.set_debug_showcase_mode(true)
 
 	_apply_current_entry()
 
@@ -259,6 +280,33 @@ func _load_dynamic_rosters() -> void:
 	_categories["ULTRA BEASTS (11)"] = ULTRA_BEASTS.duplicate(true)
 	_categories["ANCIENT PARADOX (10)"] = ANCIENT_PARADOX.duplicate(true)
 	_categories["SHADOW ANOMALIES (5)"] = SHADOW_ANOMALIES.duplicate(true)
+	_categories["NECROZMA FORMS (4)"] = NECROZMA_FORMS.duplicate(true)
+
+	# --- 6. Operation Synapse: Swarm Expansion (37 Tyranid Bio-Forms, #081–#117) ---
+	var swarm_list: Array[Dictionary] = []
+	var spotlight_order: Array[String] = [
+		"swarmlord", "norn_emissary", "screamer_killer", "harridan",
+		"norn_assimilator", "hierotitan", "old_one_eye",
+	]
+	var ordered_swarm_ids: Array[String] = []
+	for sp_id in spotlight_order:
+		if TyranidSpeciesDB.is_tyranid(sp_id):
+			ordered_swarm_ids.append(sp_id)
+	for tid in TyranidSpeciesDB.get_all_species_ids():
+		if not ordered_swarm_ids.has(tid):
+			ordered_swarm_ids.append(tid)
+	for tid in ordered_swarm_ids:
+		var sig := TyranidSpeciesDB.get_signature_move(tid)
+		if sig.is_empty():
+			sig = "psychic_overload"
+		var idle_m := 1 if tid in ["gargoyl", "harpy", "parasite_of_mortrex", "winged_hive_tyrant", "harridan"] else (2 if tid in ["zoanthrope", "neurotyrant", "venomthrope", "maleceptor"] else 0)
+		swarm_list.append({
+			"id": tid,
+			"vfx": sig,
+			"idle": idle_m,
+			"custom_hue": -1.0,
+		})
+	_categories["SWARM EXPANSION (37)"] = swarm_list
 
 
 func _make_toolbar_btn(txt: String, is_primary: bool = false) -> Button:
@@ -401,6 +449,10 @@ func _build_debug_toolbar() -> void:
 	_shadow_btn.pressed.connect(toggle_shadow_aura)
 	row2.add_child(_shadow_btn)
 
+	_ultra_burst_btn = _make_toolbar_btn("[U] ULTRA BURST: OFF", true)
+	_ultra_burst_btn.pressed.connect(toggle_ultra_burst)
+	row2.add_child(_ultra_burst_btn)
+
 	# Row 3: Dedicated full-width Status & VFX Readout Strip (never crowds Row 2 buttons)
 	_status_label = Label.new()
 	_status_label.name = "ShowcaseStatusLabel"
@@ -480,7 +532,11 @@ func _preview_current_signature_vfx() -> void:
 	var player_node: Node = arena.get("player_battler") if is_instance_valid(arena) else get_node_or_null("PlayerBattlerSlot")
 	var cam_node: Node = arena.get("battle_camera") if is_instance_valid(arena) else get_node_or_null("BattleCamera")
 
-	if not sig_entry.is_empty() and sig_entry.has("stages") and is_instance_valid(enemy_node) and is_instance_valid(player_node):
+	if _ultra_burst_active:
+		move_id = "light_that_burns_the_sky"
+	if is_instance_valid(arena) and arena.has_method("play_showcase_vfx") and MesozoicVFXManager.is_legendary_3stage_move(move_id):
+		await arena.play_showcase_vfx(move_id, bool(entry.get("is_boss", false)), species_id, 0.0)
+	elif not sig_entry.is_empty() and sig_entry.has("stages") and is_instance_valid(enemy_node) and is_instance_valid(player_node):
 		await MesozoicVFXManager.play_signature_move_vfx(move_id, enemy_node, player_node, cam_node)
 	elif is_instance_valid(arena) and arena.has_method("play_showcase_vfx"):
 		await arena.play_showcase_vfx(move_id, bool(entry.get("is_boss", false)), species_id, 0.0)
@@ -530,6 +586,7 @@ func _reset_transient_toggles() -> void:
 	_beast_boost_stacks = 0
 	_protosynthesis_active = false
 	_shadow_aura_active = false
+	_ultra_burst_active = false
 	if is_instance_valid(arena) and arena.has_method("clear_showcase_transient_auras"):
 		arena.clear_showcase_transient_auras()
 
@@ -626,6 +683,21 @@ func toggle_shadow_aura() -> void:
 	_refresh_toolbar_labels()
 
 
+func toggle_ultra_burst() -> void:
+	var ent := get_current_entry()
+	if ent.is_empty() or not bool(ent.get("is_necrozma", false)):
+		return
+	_ultra_burst_active = not _ultra_burst_active
+	if is_instance_valid(arena) and arena.has_method("set_showcase_ultra_burst"):
+		arena.call("set_showcase_ultra_burst", _ultra_burst_active, str(ent.get("id", "necrozma_dusk_mane")), _is_shiny, _idle_mode)
+	if is_instance_valid(_status_label):
+		if _ultra_burst_active:
+			_status_label.text = "ULTRA BURST: ACTIVE! ULTRA NECROZMA (PSYCHIC/DRAGON · NEUROFORCE)"
+		else:
+			_status_label.text = "ULTRA BURST: OFF — REVERTED TO %s" % str(ent.get("id", "")).replace("_", " ").to_upper()
+	_refresh_toolbar_labels()
+
+
 func _apply_shadow_aura_visual() -> void:
 	if is_instance_valid(arena) and arena.has_method("set_showcase_shadow_aura"):
 		arena.set_showcase_shadow_aura(_shadow_aura_active)
@@ -641,7 +713,7 @@ func trigger_current_vfx(force_tri_convergence: bool = false, hold_stage2_sec: f
 		return
 	var sid := str(ent.get("id", ""))
 	var is_boss := bool(ent.get("is_boss", false))
-	var vfx_key := "tri_convergence" if (force_tri_convergence and is_boss) else str(ent.get("vfx", "prism_starburst"))
+	var vfx_key := "tri_convergence" if (force_tri_convergence and is_boss) else ("light_that_burns_the_sky" if _ultra_burst_active else str(ent.get("vfx", "prism_starburst")))
 	_vfx_playing = true
 	if is_instance_valid(_status_label):
 		_status_label.text = "PLAYING VFX: %s" % vfx_key.replace("_", " ").to_upper()
@@ -684,6 +756,7 @@ func _apply_current_entry() -> void:
 	var is_ub_tab := (cat_key == "ULTRA BEASTS (11)")
 	var is_para_tab := (cat_key == "ANCIENT PARADOX (10)")
 	var is_shad_tab := (cat_key == "SHADOW ANOMALIES (5)")
+	var is_necro_tab := (cat_key == "NECROZMA FORMS (4)")
 
 	if is_instance_valid(_overdrive_btn):
 		_overdrive_btn.visible = is_tri_tab
@@ -697,6 +770,9 @@ func _apply_current_entry() -> void:
 		_proto_btn.visible = is_para_tab
 	if is_instance_valid(_shadow_btn):
 		_shadow_btn.visible = is_shad_tab
+	if is_instance_valid(_ultra_burst_btn):
+		_ultra_burst_btn.visible = is_necro_tab
+	_ultra_burst_active = bool(ent.get("is_ultra", false))
 
 	# Auto-enable Shadow Aura on true Shadow species
 	if is_shad_tab and bool(ent.get("is_shadow", false)):
@@ -754,6 +830,9 @@ func _refresh_toolbar_labels() -> void:
 	if is_instance_valid(_shadow_btn):
 		_shadow_btn.text = "[X] SHADOW: %s" % ("ON" if _shadow_aura_active else "OFF")
 		_style_toggle_btn(_shadow_btn, _shadow_aura_active)
+	if is_instance_valid(_ultra_burst_btn):
+		_ultra_burst_btn.text = "[U] ULTRA BURST: %s" % ("ON" if _ultra_burst_active else "OFF")
+		_style_toggle_btn(_ultra_burst_btn, _ultra_burst_active)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -793,6 +872,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_X:
 			if is_instance_valid(_shadow_btn) and _shadow_btn.visible:
 				toggle_shadow_aura()
+		KEY_U:
+			if is_instance_valid(_ultra_burst_btn) and _ultra_burst_btn.visible:
+				toggle_ultra_burst()
 		KEY_SPACE:
 			trigger_current_vfx(false)
 			get_viewport().set_input_as_handled()

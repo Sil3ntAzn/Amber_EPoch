@@ -1343,6 +1343,9 @@ class _ProfValenciusLabNPC extends StoryNPC:
 		if is_instance_valid(owner_lab) and GameState != null and not bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
 			owner_lab.open_starter_popup("kindlony", player_node)
 			return
+		if is_instance_valid(owner_lab) and OperationSynapseManager.is_unlocked():
+			OperationSynapseManager.run_valencius_lab_briefing(owner_lab, player_node)
+			return
 		super.interact(player_node)
 
 

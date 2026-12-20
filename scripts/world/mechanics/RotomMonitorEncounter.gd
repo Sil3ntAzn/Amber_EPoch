@@ -109,6 +109,7 @@ func _interact_monitor() -> void:
 	_encounter_active = true
 	if AudioManager != null:
 		AudioManager.play_sfx("glitch")
+		AudioManager.play_cry(479)
 	if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
 		HUDToastManager.show_toast("BZZT—! Something surged out of the static!")
 

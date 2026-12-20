@@ -308,16 +308,30 @@
       "handler": "judgment",
       "vfx_id": "sig_leg_judgment",
       "archetype": "prism_starburst",
-      "used_by": ["arceus"],
+      "used_by": [
+        "arceus"
+      ],
       "palette": [
         "#E6B800",
         "#FFF6C4",
         "#FFFFFF"
       ],
       "stages": {
-        "charge": { "vfx": "celestial_ring_gather", "duration": 0.30, "flash": true },
-        "travel": { "vfx": "descending_light_barrage", "duration": 0.28, "afterimages": 3 },
-        "impact": { "vfx": "genesis_nova_shatter", "duration": 0.36, "shake_px": 7 }
+        "charge": {
+          "vfx": "celestial_ring_gather",
+          "duration": 0.3,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "descending_light_barrage",
+          "duration": 0.28,
+          "afterimages": 3
+        },
+        "impact": {
+          "vfx": "genesis_nova_shatter",
+          "duration": 0.36,
+          "shake_px": 7
+        }
       },
       "sfx_id": "vfx_judgment"
     },
@@ -502,14 +516,38 @@
       ]
     },
     "moongeist_beam": {
-      "kind": "archetype",
+      "kind": "bespoke",
+      "handler": "play_moongeist_beam_vfx",
+      "archetype": "cosmic_beam",
       "archetype_id": "cosmic_beam",
-      "vfx_id": "sig_arch_cosmic_beam",
+      "vfx_id": "sig_leg_moongeist_beam",
+      "used_by": [
+        "lunala",
+        "necrozma_dawn_wings"
+      ],
       "palette": [
-        "#FFF4DC",
-        "#8C58FF",
-        "#1E1448"
-      ]
+        "#E8DCFF",
+        "#7B5CFF",
+        "#311B78"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "lunar_crescent_condense",
+          "duration": 0.24,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "indigo_spectral_beam",
+          "duration": 0.26,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "spectral_shockwave_rings",
+          "duration": 0.34,
+          "shake_px": 5
+        }
+      },
+      "sfx_id": "beam_clash"
     },
     "oblivion_wing": {
       "kind": "archetype",
@@ -522,14 +560,38 @@
       ]
     },
     "sunsteel_strike": {
-      "kind": "archetype",
+      "kind": "bespoke",
+      "handler": "play_sunsteel_strike_vfx",
+      "archetype": "meteor_dash",
       "archetype_id": "meteor_dash",
-      "vfx_id": "sig_arch_meteor_dash",
+      "vfx_id": "sig_leg_sunsteel_strike",
+      "used_by": [
+        "solgaleo",
+        "necrozma_dusk_mane"
+      ],
       "palette": [
         "#FFFCE0",
         "#FFB838",
         "#D85820"
-      ]
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "solar_corona_flare",
+          "duration": 0.22,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "solar_meteor_dash",
+          "duration": 0.24,
+          "afterimages": 4
+        },
+        "impact": {
+          "vfx": "metallic_starburst_sparks",
+          "duration": 0.34,
+          "shake_px": 5
+        }
+      },
+      "sfx_id": "crit_impact"
     },
     "collision_course": {
       "kind": "archetype",
@@ -1054,14 +1116,71 @@
       ]
     },
     "photon_geyser": {
-      "kind": "archetype",
-      "archetype_id": "aura_pillar",
-      "vfx_id": "sig_arch_aura_pillar",
+      "kind": "bespoke",
+      "handler": "play_photon_geyser_vfx",
+      "archetype": "aura_pillar",
+      "vfx_id": "sig_leg_photon_geyser",
+      "used_by": [
+        "necrozma",
+        "necrozma_dusk_mane",
+        "necrozma_dawn_wings",
+        "necrozma_ultra"
+      ],
       "palette": [
         "#FFFFFF",
         "#FFE868",
-        "#8848FF"
-      ]
+        "#68E8FF"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "prism_sigil_charge",
+          "duration": 0.24,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "prismatic_light_pillars",
+          "duration": 0.28,
+          "afterimages": 0
+        },
+        "impact": {
+          "vfx": "prism_crystal_burst",
+          "duration": 0.34,
+          "shake_px": 5
+        }
+      },
+      "sfx_id": "beam_clash"
+    },
+    "light_that_burns_the_sky": {
+      "kind": "bespoke",
+      "handler": "play_light_that_burns_the_sky_vfx",
+      "archetype": "prism_starburst",
+      "vfx_id": "sig_leg_light_that_burns_the_sky",
+      "used_by": [
+        "necrozma_ultra"
+      ],
+      "palette": [
+        "#FFFFFF",
+        "#FFF080",
+        "#68E8FF"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "overhead_spirit_sphere_condense",
+          "duration": 0.42,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "descending_prismatic_sun",
+          "duration": 0.30,
+          "afterimages": 3
+        },
+        "impact": {
+          "vfx": "sky_burning_prismatic_flash",
+          "duration": 0.48,
+          "shake_px": 7
+        }
+      },
+      "sfx_id": "primal_awaken"
     },
     "glaciate": {
       "kind": "archetype",
@@ -1384,6 +1503,156 @@
         }
       },
       "sfx_id": "vfx_meteor_impact"
+    },
+    "bone_sabre_cleave": {
+      "archetype": "blade_cleave",
+      "used_by": [
+        "swarmlord"
+      ],
+      "palette": [
+        "#7C38F0",
+        "#E83858",
+        "#FFF2B0"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "quad_sabre_synapse_flare",
+          "duration": 0.24,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "psychic_cross_slash",
+          "duration": 0.22,
+          "afterimages": 3
+        },
+        "impact": {
+          "vfx": "bone_sabre_rift_rend",
+          "duration": 0.32,
+          "shake_px": 7
+        }
+      },
+      "sfx_id": "hit_crit"
+    },
+    "bio_plasma_scream": {
+      "archetype": "cosmic_beam",
+      "used_by": [
+        "screamer_killer",
+        "exocrine"
+      ],
+      "palette": [
+        "#FF5A1F",
+        "#3CE896",
+        "#FFF7CC"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "maw_plasma_condense",
+          "duration": 0.26,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "shrieking_bio_plasma_beam",
+          "duration": 0.28,
+          "afterimages": 2
+        },
+        "impact": {
+          "vfx": "molten_bio_crater_burst",
+          "duration": 0.34,
+          "shake_px": 6
+        }
+      },
+      "sfx_id": "beam_clash"
+    },
+    "psychic_overload": {
+      "archetype": "prism_starburst",
+      "used_by": [
+        "neurotyrant",
+        "maleceptor",
+        "norn_emissary"
+      ],
+      "palette": [
+        "#9D4EDD",
+        "#38E8FF",
+        "#FFF0FF"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "shadow_in_amber_pulse",
+          "duration": 0.28,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "synapse_warp_rings",
+          "duration": 0.24,
+          "afterimages": 2
+        },
+        "impact": {
+          "vfx": "cerebral_nova_shatter",
+          "duration": 0.36,
+          "shake_px": 7
+        }
+      },
+      "sfx_id": "primal_awaken"
+    },
+    "harpoon_impale": {
+      "archetype": "meteor_dash",
+      "used_by": [
+        "norn_assimilator",
+        "old_one_eye"
+      ],
+      "palette": [
+        "#A8B8CC",
+        "#E63946",
+        "#FFE87A"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "toxinjector_lock_on",
+          "duration": 0.2,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "twin_harpoon_tether_lance",
+          "duration": 0.2,
+          "afterimages": 3
+        },
+        "impact": {
+          "vfx": "armor_pierce_shockwave",
+          "duration": 0.3,
+          "shake_px": 6
+        }
+      },
+      "sfx_id": "hit_super_effective"
+    },
+    "bio_titan_barrage": {
+      "archetype": "aura_pillar",
+      "used_by": [
+        "hierotitan",
+        "harridan"
+      ],
+      "palette": [
+        "#6C2BD9",
+        "#FF4838",
+        "#68FF9E"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "bio_cannon_salvo_charge",
+          "duration": 0.3,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "cataclysm_spore_barrage",
+          "duration": 0.3,
+          "afterimages": 3
+        },
+        "impact": {
+          "vfx": "orbital_extinction_blast",
+          "duration": 0.38,
+          "shake_px": 8
+        }
+      },
+      "sfx_id": "primal_awaken"
     }
   },
   "species_signatures": {
@@ -1483,6 +1752,9 @@
     "celebi": "giga_drain",
     "genesect": "techno_blast",
     "necrozma": "photon_geyser",
+    "necrozma_dusk_mane": "sunsteel_strike",
+    "necrozma_dawn_wings": "moongeist_beam",
+    "necrozma_ultra": "light_that_burns_the_sky",
     "meloetta": "relic_song",
     "regirock": "stone_edge",
     "regice": "blizzard",

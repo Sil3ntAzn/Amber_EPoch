@@ -225,12 +225,22 @@
     },
     "necrozma_ultra": {
       "form_id": "necrozma_ultra", "base_species_id": "necrozma", "display_name": "Ultra Necrozma",
-      "trigger_type": "prml_transform", "required_item_id": "ultranecrozium_relic", "required_move_id": "",
+      "trigger_type": "prml_transform", "allow_battle_entry": true,
+      "required_item_id": "ultranecrozium_z",
+      "required_item_ids": ["ultranecrozium_z", "ultranecrozium_relic"],
+      "required_move_id": "",
       "allowed_source_forms": ["necrozma_dusk_mane", "necrozma_dawn_wings"],
       "types": ["Psychic", "Dragon"], "ability_id": "neuroforce",
       "base_stats": { "hp": 97, "atk": 167, "def": 97, "sp_atk": 167, "sp_def": 97, "spd": 129 },
-      "sprite_path": "res://assets/sprites/necrozma_ultra.png",
-      "signature_move_swap": {}, "vfx_color": "#FFE860", "temporary_battle_form": true
+      "sprite_path": "res://assets/sprites/battlers/necrozma_ultra.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_ultra.png",
+      "cry_id": "cry_800_ultra",
+      "signature_move_swap": {
+        "photon_geyser": "light_that_burns_the_sky",
+        "sunsteel_strike": "light_that_burns_the_sky",
+        "moongeist_beam": "light_that_burns_the_sky"
+      },
+      "vfx_color": "#FFE860", "temporary_battle_form": true
     },
     "kyurem_white": {
       "form_id": "kyurem_white", "base_species_id": "kyurem", "display_name": "White Kyurem",
@@ -264,7 +274,9 @@
       "trigger_type": "fusion", "required_item_id": "n_solarizer", "required_move_id": "",
       "donor_species_id": "solgaleo", "types": ["Psychic", "Steel"], "ability_id": "prism_armor",
       "base_stats": { "hp": 97, "atk": 157, "def": 127, "sp_atk": 113, "sp_def": 109, "spd": 77 },
-      "sprite_path": "res://assets/sprites/necrozma_dusk_mane.png",
+      "sprite_path": "res://assets/sprites/battlers/necrozma_dusk_mane.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_dusk_mane.png",
+      "cry_id": "cry_800_dusk",
       "signature_move_swap": { "photon_geyser": "sunsteel_strike" }, "vfx_color": "#FFB834", "temporary_battle_form": false
     },
     "necrozma_dawn_wings": {
@@ -272,7 +284,9 @@
       "trigger_type": "fusion", "required_item_id": "n_lunarizer", "required_move_id": "",
       "donor_species_id": "lunala", "types": ["Psychic", "Ghost"], "ability_id": "prism_armor",
       "base_stats": { "hp": 97, "atk": 113, "def": 109, "sp_atk": 157, "sp_def": 127, "spd": 77 },
-      "sprite_path": "res://assets/sprites/necrozma_dawn_wings.png",
+      "sprite_path": "res://assets/sprites/battlers/necrozma_dawn_wings.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_dawn_wings.png",
+      "cry_id": "cry_800_dawn",
       "signature_move_swap": { "photon_geyser": "moongeist_beam" }, "vfx_color": "#7468FF", "temporary_battle_form": false
     },
     "calyrex_ice": {
@@ -533,7 +547,7 @@
     "mewtwo":    { "items": ["mewtwonite_x", "mewtwonite_y"], "is_key_item": false },
     "arceus":    { "items": ["flame_plate", "splash_plate", "zap_plate", "meadow_plate", "icicle_plate", "fist_plate", "toxic_plate", "earth_plate", "sky_plate", "mind_plate", "insect_plate", "stone_plate", "spooky_plate", "draco_plate", "dread_plate", "iron_plate", "pixie_plate"], "is_key_item": false },
     "kyurem":    { "items": ["dna_splicers"], "is_key_item": true },
-    "necrozma":  { "items": ["n_solarizer", "n_lunarizer", "ultranecrozium_relic"], "is_key_item": true, "extra_relics": ["ultranecrozium_relic"] },
+    "necrozma":  { "items": ["n_solarizer", "n_lunarizer", "ultranecrozium_z", "ultranecrozium_relic"], "is_key_item": true, "extra_relics": ["ultranecrozium_z", "ultranecrozium_relic"] },
     "calyrex":   { "items": ["reins_of_unity"], "is_key_item": true },
     "shaymin":   { "items": ["gracidea"], "is_key_item": true },
     "hoopa":     { "items": ["prison_bottle"], "is_key_item": true },

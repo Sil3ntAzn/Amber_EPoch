@@ -517,7 +517,8 @@ func _ready() -> void:
 	_start_new_encounter()
 	if AudioManager != null and not is_instance_valid(triple_boss_intro_cutin):
 		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
-			AudioManager.play_cry(enemy_battler.species_id, 1.0)
+			var e_cry_id := enemy_battler.current_form_id if not enemy_battler.current_form_id.is_empty() else enemy_battler.species_id
+			AudioManager.play_cry(e_cry_id, 1.0)
 	_on_weather_changed(GameState.active_weather, 0.0)
 	_on_terrain_changed(GameState.active_terrain, 0.0)
 	var rival_tut_active := is_instance_valid(battle_tutorial_controller) and battle_tutorial_controller.is_active
@@ -2381,6 +2382,11 @@ func _start_new_encounter() -> void:
 		var hi_override := str(_battle_context.get("held_item", "")).strip_edges().to_lower()
 		if not hi_override.is_empty():
 			enc_override["held_item"] = hi_override
+		var boss_form_override := str(_battle_context.get("boss_form_id", "")).strip_edges().to_lower()
+		if not boss_form_override.is_empty() and LegendaryFormManager.has_form(boss_form_override):
+			LegendaryFormManager.apply_form_to_member_dict(enc_override, boss_form_override, GameState, true, false)
+			if boss_form_override == "necrozma_ultra":
+				enc_override["moves"] = ["light_that_burns_the_sky", "photon_geyser", "dragon_pulse", "earth_power"]
 		var nick_override := str(_battle_context.get("nickname", "")).strip_edges()
 		if not nick_override.is_empty():
 			enc_override["nickname"] = nick_override
@@ -2393,7 +2399,7 @@ func _start_new_encounter() -> void:
 			var hpr := clampf(float(_battle_context.get("hp_ratio", 1.0)), 0.01, 1.0)
 			var mhp_o := maxi(1, int(enc_override.get("max_hp", 100)))
 			enc_override["hp"] = clampi(int(roundf(float(mhp_o) * hpr)), 1, mhp_o)
-		_load_enemy_from_dict(enc_override, "" if mode == "trainer" else "Wild")
+		_load_enemy_from_dict(enc_override, "" if (mode == "trainer" or bool(_battle_context.get("is_ultra_necrozma_boss", false))) else "Wild")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(lv_override, "trainer" if mode == "trainer" else ("legendary" if is_legendary_ctx else "wild"))
 		battle_controller.base_prize_money = maxi(200 if mode == "trainer" else 150, lv_override * (60 if mode == "trainer" else 45))
 	else:
@@ -2473,6 +2479,15 @@ func _start_new_encounter() -> void:
 	if is_instance_valid(battle_hud):
 		battle_hud.reset_bottom_bar()
 	battle_controller.start_battle(player_battler, enemy_battler, battle_hud)
+
+	# Apply Ultra Necrozma Boss Aura-boosted all stats AFTER start_battle() so stat_stages are never cleared!
+	if is_instance_valid(enemy_battler) and (bool(_battle_context.get("is_ultra_necrozma_boss", false)) or int(_battle_context.get("aura_boost_all_stats", 0)) > 0):
+		var boost_amt := maxi(1, int(_battle_context.get("aura_boost_all_stats", 1)))
+		for st_k: String in ["atk", "def", "sp_atk", "sp_def", "spd"]:
+			enemy_battler.stat_stages[st_k] = clampi(int(enemy_battler.stat_stages.get(st_k, 0)) + boost_amt, -6, 6)
+		if bool(_battle_context.get("is_ultra_necrozma_boss", false)):
+			_play_ultra_burst_screen_flash()
+			enqueue_battle_toast("ULTRA BURST! ULTRA NECROZMA'S AURA BOOSTED ALL STATS!", Color(0.11, 0.12, 0.16, 0.96), Color("#FFE860"), Color("#FFF8DC"), 3.6)
 
 	var active_p_list: Array[ArenaBattler] = [player_battler]
 	var active_e_list: Array[ArenaBattler] = [enemy_battler]
@@ -3130,6 +3145,16 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		var victory_flag_id := str(_battle_context.get("flag_on_victory", "")).strip_edges()
 		if not victory_flag_id.is_empty():
 			GameState.set_flag(victory_flag_id, true)
+		var is_ultra_necrozma_boss := bool(_battle_context.get("is_ultra_necrozma_boss", false)) or bool(_battle_context.get("ultra_burst_boss", false))
+		if is_ultra_necrozma_boss:
+			GameState.set_flag("ultra_necrozma_defeated", true)
+			GameState.set_flag("megalo_tower_necrozma_cleared", true)
+			var necro_items := LegendaryFormManager.award_necrozma_prism_kit(GameState)
+			if AudioManager != null:
+				AudioManager.play_jingle("item_get")
+			if not necro_items.is_empty():
+				enqueue_battle_toast("VICTORY DROPS: N-SOLARIZER, N-LUNARIZER & ULTRANECROZIUM Z!", Color(0.11, 0.12, 0.16, 0.96), Color("#FFE860"), Color("#FFF8DC"), 4.2)
+			_present_ultra_necrozma_victory_dialogue(necro_items)
 	if not simulated and not no_story and str(_battle_context.get("mode", "")) == "trainer":
 		var t_id := str(_battle_context.get("trainer_id", ""))
 		var t_name := str(_battle_context.get("trainer_name", "")).strip_edges().to_lower()
@@ -3378,7 +3403,9 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 			if is_instance_valid(player_battler) and player_battler.is_shiny:
 				_trigger_shiny_entrance(true, pf.slot_index)
 	if AudioManager != null and is_instance_valid(player_battler) and not player_battler.species_id.is_empty():
-		AudioManager.play_cry(player_battler.species_id, 1.0)
+		var p_cry_id := player_battler.current_form_id if not player_battler.current_form_id.is_empty() else player_battler.species_id
+		AudioManager.play_cry(p_cry_id, 1.0)
+	_check_battle_entry_primal_reversions(true, false)
 	_set_log("Conduit Swap! Go, %s! (0.4s Phase Guard)" % player_battler.display_name)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
@@ -3851,7 +3878,11 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
-		AudioManager.play_cry(battler.species_id, 0.94)
+		var form_cry_id := fid if not fid.is_empty() else battler.species_id
+		AudioManager.play_cry(form_cry_id, 0.98 if fid == "necrozma_ultra" else 0.94)
+
+	if fid == "necrozma_ultra":
+		_play_ultra_burst_screen_flash()
 
 	if show_toast:
 		var badge_txt := ""
@@ -3859,6 +3890,8 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 			badge_txt = "PRIMAL REVERSION! %s awakened DESOLATE LAND!" % dname.to_upper()
 		elif fid == "kyogre_primal":
 			badge_txt = "PRIMAL REVERSION! %s summoned PRIMORDIAL SEA!" % dname.to_upper()
+		elif fid == "necrozma_ultra":
+			badge_txt = "ULTRA BURST! %s blazed with blinding prismatic light!" % dname.to_upper()
 		elif fid == "zygarde_complete":
 			badge_txt = "POWER CONSTRUCT! %s assembled (+%d Max HP)!" % [dname.to_upper(), int(res.get("hp_gained", 0))]
 		elif fid.begins_with("meloetta_"):
@@ -3870,6 +3903,29 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		_set_log(badge_txt)
 	queue_redraw()
 	return res
+
+
+func _play_ultra_burst_screen_flash() -> void:
+	## Blinding golden-white prismatic flash overlay for Ultra Burst transformation (self-freeing).
+	if not is_inside_tree():
+		return
+	var flash_layer := CanvasLayer.new()
+	flash_layer.name = "UltraBurstFlashLayer"
+	flash_layer.layer = 86
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rect.color = Color(1.0, 0.98, 0.84, 0.0)
+	flash_layer.add_child(rect)
+	add_child(flash_layer)
+	var tw := create_tween()
+	tw.tween_property(rect, "color", Color(1.0, 0.99, 0.88, 0.92), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rect, "color", Color(1.0, 0.92, 0.42, 0.62), 0.12).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(rect, "color", Color(1.0, 0.96, 0.72, 0.0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(flash_layer):
+			flash_layer.queue_free()
+	)
 
 
 func _build_moves_for_battler(b: ArenaBattler) -> Array[MoveVFXData]:
@@ -4721,6 +4777,40 @@ func _present_battle_dialogue_box(speaker: String, lines: Array[String]) -> void
 	if not _battle_over:
 		set_battle_pause_reason("battle_dialogue", true)
 	_battle_dialogue_box.open_lines(payload, true)
+
+
+var _ultra_necrozma_victory_dlg: HD2DDialogueBox = null
+
+
+func _present_ultra_necrozma_victory_dialogue(awarded_items: Array[String] = []) -> void:
+	## Renders Ultra Necrozma's defeat & victory-drop announcement in the unified bronze-and-navy
+	## HD-2D dialogue box (res://ui/dialogue_box.tscn).
+	if DisplayServer.get_name() == "headless":
+		return
+	var dlg_ps := load(HD2DDialogueBox.SCENE_PATH) as PackedScene
+	if dlg_ps == null:
+		return
+	if is_instance_valid(_ultra_necrozma_victory_dlg):
+		_ultra_necrozma_victory_dlg.queue_free()
+	_ultra_necrozma_victory_dlg = dlg_ps.instantiate() as HD2DDialogueBox
+	if not is_instance_valid(_ultra_necrozma_victory_dlg):
+		return
+	_ultra_necrozma_victory_dlg.name = "UltraNecrozmaVictoryDialogue"
+	_ultra_necrozma_victory_dlg.layer = 95
+	add_child(_ultra_necrozma_victory_dlg)
+	if is_instance_valid(battle_hud) and battle_hud.has_method("hide_bottom_bar_for_catch_celebration"):
+		battle_hud.hide_bottom_bar_for_catch_celebration(0.08)
+	var drop_line := "Victory Drops Obtained: N-SOLARIZER (Key Item), N-LUNARIZER (Key Item), and ULTRANECROZIUM Z (Held Relic)!" if not awarded_items.is_empty() else "The Megalo Tower Prism Kit (N-Solarizer, N-Lunarizer & Ultranecrozium Z) is safely stowed in your Bag!"
+	var lines := PackedStringArray([
+		"ULTRA NECROZMA's blinding radiance subsides! The fractured sky over Megalo Tower Summit stabilizes into calm light...",
+		drop_line,
+		"Base NECROZMA (#800) now rests peacefully at the Megalo Tower pedestal — return anytime to challenge and capture it!",
+	])
+	_ultra_necrozma_victory_dlg.open_dialogue("MEGALO TOWER SUMMIT", lines, func() -> void:
+		if is_instance_valid(_ultra_necrozma_victory_dlg):
+			_ultra_necrozma_victory_dlg.queue_free()
+			_ultra_necrozma_victory_dlg = null
+	)
 
 
 func _on_player_unit_fainted(unit: Dictionary, party_idx: int = -1) -> Dictionary:
@@ -9295,7 +9385,13 @@ func set_showcase_shader_state(is_shiny: bool, idle_mode: int, custom_hue_shift:
 	if is_instance_valid(target_fighter):
 		if _showcase_base_tex != null and prev_shiny != is_shiny:
 			var keep_ov := enemy_battler.is_primal_awakened
-			target_fighter.set_sprite_texture(_showcase_base_tex, _showcase_height_m)
+			var form_hint := enemy_battler.current_form_id if not enemy_battler.current_form_id.is_empty() else enemy_battler.species_id
+			var next_tex := _showcase_base_tex
+			if is_shiny:
+				var ded_sh_t := ShinyVisuals.load_dedicated_shiny_texture(form_hint)
+				if ded_sh_t != null:
+					next_tex = ded_sh_t
+			target_fighter.set_sprite_texture(next_tex, _showcase_height_m)
 			target_fighter.set_overdrive_intensity(keep_ov)
 			if is_instance_valid(target_fighter.primal_ring):
 				target_fighter.primal_ring.visible = keep_ov
@@ -9403,6 +9499,32 @@ func apply_showcase_enemy(
 	var is_shadow := ExclusiveAnomaliesDB.is_shadow_species(sid)
 	var tex: Texture2D = null
 	var triple_meta: Dictionary = {}
+	var resolved_base_sp := sid
+	var resolved_form_id := ""
+	var resolved_ability := ""
+
+	if not is_boss and LegendaryFormManager.has_form(sid):
+		var fd := LegendaryFormManager.get_form_data(sid)
+		if not fd.is_empty():
+			resolved_base_sp = str(fd.get("base_species_id", sid)).strip_edges().to_lower()
+			resolved_form_id = sid
+			disp_name = str(fd.get("display_name", disp_name))
+			resolved_ability = str(fd.get("ability_id", "")).strip_edges().to_lower()
+			lv = 80
+			var fd_types: Array = fd.get("types", []) as Array
+			if not fd_types.is_empty():
+				sp_types.clear()
+				for ft in fd_types:
+					sp_types.append(str(ft))
+			var sp_p := str(fd.get("sprite_path", ""))
+			if not sp_p.is_empty() and ResourceLoader.exists(sp_p):
+				tex = ResourceLoader.load(sp_p) as Texture2D
+			elif not sp_p.is_empty():
+				var abs_fp := ProjectSettings.globalize_path(sp_p)
+				if FileAccess.file_exists(abs_fp):
+					var im := Image.new()
+					if im.load(abs_fp) == OK:
+						tex = ImageTexture.create_from_image(im)
 
 	if is_boss:
 		var canon_tid := TriCoreRegistry.resolve_triple_fusion_id(sid)
@@ -9448,7 +9570,7 @@ func apply_showcase_enemy(
 		if tex == null:
 			tex = BW2SpriteAtlas.get_species_texture(sid)
 
-	enemy_battler.species_id = sid
+	enemy_battler.species_id = resolved_base_sp
 	enemy_battler.display_name = disp_name
 	enemy_battler.level = lv
 	enemy_battler.types.assign(sp_types)
@@ -9456,13 +9578,16 @@ func apply_showcase_enemy(
 	enemy_battler.is_shadow = is_shadow
 	enemy_battler.is_triple_fused = is_triple
 	enemy_battler.is_primal_awakened = boss_overdrive
-	enemy_battler.current_form_id = ""
+	enemy_battler.current_form_id = resolved_form_id
+	if not resolved_ability.is_empty():
+		enemy_battler.ability = resolved_ability
 	enemy_battler.anomaly_variant = ""
 	enemy_battler.max_hp = 500
 	enemy_battler.hp = 500
 	enemy_battler.set_shadow_aura_active(is_shadow)
 	_active_enemy_dict = {
-		"species_id": sid,
+		"species_id": resolved_base_sp,
+		"current_form_id": resolved_form_id,
 		"display_name": disp_name,
 		"level": lv,
 		"types": sp_types.duplicate(),
@@ -9495,6 +9620,8 @@ func apply_showcase_enemy(
 		battle_hud.set_primal_awakened_badge(false, boss_overdrive)
 	if is_shiny and AudioManager != null:
 		AudioManager.play_sfx("shiny_chime", 0.0, -3.5)
+	elif AudioManager != null and not resolved_form_id.is_empty():
+		AudioManager.play_cry(resolved_form_id, 1.0)
 	if is_instance_valid(_hud_plates_canvas):
 		_hud_plates_canvas.queue_redraw()
 	queue_redraw()
@@ -9507,6 +9634,23 @@ func apply_showcase_enemy(
 		"has_texture": tex != null,
 		"is_boss": is_triple,
 	}
+
+
+func set_showcase_ultra_burst(active: bool, fallback_form_id: String, is_shiny: bool, idle_mode: int) -> Dictionary:
+	## Triggers live Ultra Burst transformation (golden-white flash + cry_800_ultra.ogg + Ultra Necrozma)
+	## or reverts back to the selected Dusk Mane / Dawn Wings / Base Necrozma form in BattleArenaShowcase!
+	var target_id := "necrozma_ultra" if active else fallback_form_id
+	var res := apply_showcase_enemy(target_id, is_shiny, 2 if active else idle_mode, active, false, -1.0)
+	if active:
+		_play_ultra_burst_screen_flash()
+		if is_instance_valid(hd2d_stage):
+			var exz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.2, 0.0)
+			hd2d_stage.spawn_primal_shockwave(exz, Color("#FFE860"))
+			hd2d_stage.add_shake(0.28, 0.24)
+		if AudioManager != null:
+			AudioManager.play_combat_sfx("primal_awaken", 0.5)
+			AudioManager.play_cry("necrozma_ultra", 1.0)
+	return res
 
 
 func set_showcase_habitat(habitat_id: String) -> String:

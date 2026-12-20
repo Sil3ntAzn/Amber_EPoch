@@ -53,6 +53,11 @@ static func resolve_standalone_species_path(species_id: String) -> String:
 		var chonk_front := "res://assets/pokemon/chonk/chonk_2_0_front.png"
 		if ResourceLoader.exists(chonk_front) or FileAccess.file_exists(chonk_front):
 			return chonk_front
+	# 0b. Operation Synapse Tyranid bio-forms (res://assets/pokemon/tyranids/<species_id>.png)
+	if TyranidSpeciesDB.is_tyranid(key):
+		var tyr_front := "res://assets/pokemon/tyranids/%s.png" % key
+		if ResourceLoader.exists(tyr_front) or FileAccess.file_exists(tyr_front):
+			return tyr_front
 	# 1. Prefer 96x96 transparent cutouts generated from custom showcase art
 	var cutout_path := "%s%s.png" % [CUSTOM_SPRITES_CUTOUT_DIR, key]
 	if ResourceLoader.exists(cutout_path) or FileAccess.file_exists(cutout_path):

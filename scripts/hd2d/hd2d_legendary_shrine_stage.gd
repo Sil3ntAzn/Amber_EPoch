@@ -606,40 +606,87 @@ func _build_biome_architecture() -> void:
 				_pillar_vfx.spawn_fluted_brazier_column(cpos, ch_col, idx_c)
 
 		"sky_pillar_summit":
-			# Open emerald-gold stratosphere cloud deck far below the elevated summit!
-			var cloud_mat := _load_pixel_mat("", Color("#4B7278"), Vector3.ONE, 0.95, Color("#3E8E7E"), 0.55)
-			var deck := MeshInstance3D.new()
-			var dpm := PlaneMesh.new()
-			dpm.size = Vector2(56.0, 56.0)
-			deck.mesh = dpm
-			deck.position = Vector3(0.0, -3.2, -3.0)
-			deck.material_override = cloud_mat
-			add_child(deck)
+			# Handcrafted 16-bit HD-2D Sky Pillar Summit: panoramic cyclonic storm sky, organic floating mossy crags,
+			# volumetric golden-emerald god-rays, curved dragon balustrade & weathered jade-stone columns (ZERO blocky cubes!)
+			var sky_bg_p := "res://assets/tiles/legendary_domains/bg_sky_pillar_summit.png"
+			if ResourceLoader.exists(sky_bg_p):
+				var bg_q := MeshInstance3D.new()
+				bg_q.name = "SkyPillarHD2DBackdrop"
+				var bqm := QuadMesh.new()
+				bqm.size = Vector2(28.0, 15.75)
+				bg_q.mesh = bqm
+				bg_q.position = Vector3(0.0, 2.8, -14.5)
+				var bmat := StandardMaterial3D.new()
+				bmat.albedo_texture = ResourceLoader.load(sky_bg_p) as Texture2D
+				bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				bmat.disable_fog = true
+				bg_q.material_override = bmat
+				bg_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(bg_q)
 
-			var ozone_mat := _load_pixel_mat("", Color("#52F5A8"), Vector3.ONE, 0.25, Color("#46E89A"), 2.4)
-			# Iconic Hoenn Sky Pillar broken ancient colonnade (8 fluted basalt-bronze columns!)
-			var p_specs: Array[Array] = [
-				[Vector3(-3.4, 0.0, 3.2), 3.6, false],
-				[Vector3(3.4, 0.0, 3.2), 2.1, true],
-				[Vector3(-3.8, 0.0, 0.6), 4.4, false],
-				[Vector3(3.8, 0.0, 0.6), 4.4, false],
-				[Vector3(-4.4, 0.0, -2.5), 2.6, true],
-				[Vector3(4.4, 0.0, -2.5), 4.8, false],
-				[Vector3(-2.6, 0.0, -5.8), 5.2, false],
-				[Vector3(2.6, 0.0, -5.8), 5.2, false],
-			]
-			for ps in p_specs:
-				var ppos: Vector3 = ps[0] as Vector3
-				var ph: float = float(ps[1])
-				var broken: bool = bool(ps[2])
-				_add_cyl(self, 0.44, 0.54, ph, 10, ppos + Vector3(0.0, ph * 0.5, 0.0), pillar_mat, true)
-				_add_box(self, Vector3(1.15, 0.24, 1.15), ppos + Vector3(0.0, 0.12, 0.0), bronze_mat, true)
-				if not broken:
-					_add_box(self, Vector3(1.10, 0.26, 1.10), ppos + Vector3(0.0, ph + 0.12, 0.0), bronze_mat, true)
-					_add_cyl(self, 0.28, 0.28, 0.45, 8, ppos + Vector3(0.0, ph + 0.48, 0.0), ozone_mat, false)
-			# Rear ozone summit arch connecting the two tallest pillars
-			_add_box(self, Vector3(6.4, 0.48, 0.95), Vector3(0.0, 5.45, -5.8), pillar_mat, true)
-			_add_box(self, Vector3(5.6, 0.12, 1.02), Vector3(0.0, 5.45, -5.8), ozone_mat, false)
+			var altar_sky_p := "res://assets/tiles/legendary_domains/altar_sky_pillar.png"
+			if ResourceLoader.exists(altar_sky_p):
+				var adisc := MeshInstance3D.new()
+				adisc.name = "SkyPillarCircularAltarDisc"
+				var apm := PlaneMesh.new()
+				apm.size = Vector2(7.6, 7.6)
+				adisc.mesh = apm
+				adisc.position = Vector3(0.0, 0.658, -2.55)
+				var amat := StandardMaterial3D.new()
+				amat.albedo_texture = ResourceLoader.load(altar_sky_p) as Texture2D
+				amat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				amat.disable_fog = true
+				adisc.material_override = amat
+				adisc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(adisc)
+
+			for prop_spec: Array in [
+				["res://assets/tiles/legendary_domains/prop_sky_dragon_balustrade.png", Vector3(0.0, 1.38, -5.05), 2.1, false],
+				["res://assets/tiles/legendary_domains/prop_sky_pillar_col.png", Vector3(-3.8, 2.35, 0.45), 5.0, false],
+				["res://assets/tiles/legendary_domains/prop_sky_pillar_col.png", Vector3(3.8, 2.35, 0.45), 5.0, true],
+				["res://assets/tiles/legendary_domains/prop_sky_floating_crag.png", Vector3(-4.8, 2.65, -4.4), 2.1, false],
+				["res://assets/tiles/legendary_domains/prop_sky_floating_crag.png", Vector3(4.8, 2.95, -4.8), 2.2, true],
+			]:
+				var pp := str(prop_spec[0])
+				if ResourceLoader.exists(pp):
+					var ptex := ResourceLoader.load(pp) as Texture2D
+					if ptex != null:
+						var psp := Sprite3D.new()
+						psp.set_meta("no_contact_shadow", true)
+						psp.texture = ptex
+						psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						psp.shaded = false
+						psp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+						psp.flip_h = bool(prop_spec[3])
+						psp.pixel_size = float(prop_spec[2]) / maxf(1.0, float(ptex.get_height()))
+						psp.position = prop_spec[1] as Vector3
+						psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						add_child(psp)
+
+			var beam_p := "res://assets/tiles/legendary_domains/vfx_volumetric_beam.png"
+			if ResourceLoader.exists(beam_p):
+				var btex := ResourceLoader.load(beam_p) as Texture2D
+				if btex != null:
+					var bsp := Sprite3D.new()
+					bsp.set_meta("no_contact_shadow", true)
+					bsp.texture = btex
+					bsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					bsp.pixel_size = 6.8 / maxf(1.0, float(btex.get_height()))
+					bsp.position = Vector3(0.0, 3.6, -3.2)
+					var bm := StandardMaterial3D.new()
+					bm.albedo_texture = btex
+					bm.albedo_color = Color(0.86, 1.0, 0.82, 0.34)
+					bm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					bm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+					bm.disable_fog = true
+					bsp.material_override = bm
+					bsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					add_child(bsp)
 
 		"permafrost_chasm":
 			# 1. Panoramic Pixel-Art Aurora Borealis & Starry Polar Night Skybox (eliminates empty navy void!)
@@ -717,8 +764,25 @@ func _build_biome_architecture() -> void:
 				_pillar_vfx.spawn_frosted_brazier_column(fb_pos, fb_h, fbi)
 
 		"abyssal_sea_cave":
-			# Deep bioluminescent sapphire sea-cavern waters + arched coastal basalt walls!
-			var water_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#1C72B8"), Vector3(10.0, 10.0, 1.0), 0.22, Color("#1488C8"), 1.35)
+			# Handcrafted 16-bit HD-2D Cave of Origin (Marine Cave) / Whirl Islands subterranean sea cavern!
+			var sea_bg := "res://assets/tiles/legendary_domains/bg_whirl_islands.png" if species_id == "lugia" else "res://assets/tiles/legendary_domains/bg_cave_of_origin_marine.png"
+			if ResourceLoader.exists(sea_bg):
+				var sbg := MeshInstance3D.new()
+				sbg.name = "AbyssalHD2DBackdrop"
+				var sqm := QuadMesh.new()
+				sqm.size = Vector2(28.0, 15.75)
+				sbg.mesh = sqm
+				sbg.position = Vector3(0.0, 2.8, -14.5)
+				var sbmat := StandardMaterial3D.new()
+				sbmat.albedo_texture = ResourceLoader.load(sea_bg) as Texture2D
+				sbmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				sbmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				sbmat.disable_fog = true
+				sbg.material_override = sbmat
+				sbg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(sbg)
+
+			var water_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#1C72B8"), Vector3(10.0, 10.0, 1.0), 0.22, Color("#1488C8"), 1.15)
 			var sea := MeshInstance3D.new()
 			var spm := PlaneMesh.new()
 			spm.size = Vector2(44.0, 44.0)
@@ -727,42 +791,391 @@ func _build_biome_architecture() -> void:
 			sea.material_override = water_mat
 			add_child(sea)
 
-			var sea_glow := _load_pixel_mat("", Color("#32E8FF"), Vector3.ONE, 0.22, Color("#24DCFF"), 2.3)
-			for ap: Vector3 in [Vector3(-3.6, 0.0, 2.2), Vector3(3.6, 0.0, 2.2), Vector3(-4.2, 0.0, -1.6), Vector3(4.2, 0.0, -1.6), Vector3(-3.4, 0.0, -5.4), Vector3(3.4, 0.0, -5.4)]:
-				_add_cyl(self, 0.45, 0.58, 3.8, 8, ap + Vector3(0.0, 1.9, 0.0), pillar_mat, true)
-				_add_cyl(self, 0.26, 0.32, 0.55, 6, ap + Vector3(0.0, 4.05, 0.0), sea_glow, false)
+			var sea_altar := "res://assets/tiles/legendary_domains/altar_whirl_islands.png" if species_id == "lugia" else "res://assets/tiles/legendary_domains/altar_marine_cave.png"
+			if ResourceLoader.exists(sea_altar):
+				var sdisc := MeshInstance3D.new()
+				sdisc.name = "AbyssalCircularAltarDisc"
+				var sapm := PlaneMesh.new()
+				sapm.size = Vector2(7.6, 7.6)
+				sdisc.mesh = sapm
+				sdisc.position = Vector3(0.0, 0.658, -2.55)
+				var samat := StandardMaterial3D.new()
+				samat.albedo_texture = ResourceLoader.load(sea_altar) as Texture2D
+				samat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				samat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				samat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				samat.disable_fog = true
+				sdisc.material_override = samat
+				sdisc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(sdisc)
+
+			var spray_p := "res://assets/tiles/legendary_domains/prop_waterfall_spray.png"
+			if ResourceLoader.exists(spray_p):
+				var stex := ResourceLoader.load(spray_p) as Texture2D
+				if stex != null:
+					for sp_pos: Array in [
+						[Vector3(0.0, 1.35, -5.25), 2.1, false],
+						[Vector3(-3.0, 1.15, -4.65), 1.75, false],
+						[Vector3(3.0, 1.15, -4.65), 1.75, true],
+					]:
+						var wsp := Sprite3D.new()
+						wsp.set_meta("no_contact_shadow", true)
+						wsp.texture = stex
+						wsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						wsp.shaded = false
+						wsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+						wsp.flip_h = bool(sp_pos[2])
+						wsp.pixel_size = float(sp_pos[1]) / maxf(1.0, float(stex.get_height()))
+						wsp.position = sp_pos[0] as Vector3
+						var wmat := StandardMaterial3D.new()
+						wmat.albedo_texture = stex
+						wmat.albedo_color = Color(0.76, 0.95, 1.0, 0.42)
+						wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						wmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+						wmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+						wmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+						wmat.disable_fog = true
+						wmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+						wsp.material_override = wmat
+						wsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						add_child(wsp)
+
+			var coral_p := "res://assets/tiles/legendary_domains/prop_amethyst_cluster.png"
+			if ResourceLoader.exists(coral_p):
+				var ctex := ResourceLoader.load(coral_p) as Texture2D
+				if ctex != null:
+					for side: float in [-1.0, 1.0]:
+						var csp := Sprite3D.new()
+						csp.set_meta("no_contact_shadow", true)
+						csp.texture = ctex
+						csp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						csp.shaded = false
+						csp.modulate = Color("#5AE6FF")
+						csp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+						csp.flip_h = (side > 0.0)
+						csp.pixel_size = 3.8 / maxf(1.0, float(ctex.get_height()))
+						csp.position = Vector3(side * 3.85, 1.85, 0.35)
+						csp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						add_child(csp)
+
+			for ap: Vector3 in [Vector3(-3.8, 0.0, 1.8), Vector3(3.8, 0.0, 1.8), Vector3(-4.0, 0.0, -4.4), Vector3(4.0, 0.0, -4.4)]:
 				var sl := OmniLight3D.new()
-				sl.position = ap + Vector3(0.0, 3.8, 0.0)
-				sl.light_color = Color("#3EE8FF")
+				sl.position = ap + Vector3(0.0, 3.6, 0.0)
+				sl.light_color = Color("#4CEEFF")
 				sl.light_energy = 1.45
-				sl.omni_range = 7.5
+				sl.omni_range = 8.5
 				add_child(sl)
 
-		_: # "ancient_columned_ruin" (Spear Pillar / Temporal Ruin — Dialga / Giratina / Mewtwo!)
-			var court_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#645E6A"), Vector3(10.0, 10.0, 1.0), 0.90)
-			var court := MeshInstance3D.new()
-			var ctpm := PlaneMesh.new()
-			ctpm.size = Vector2(44.0, 44.0)
-			court.mesh = ctpm
-			court.position = Vector3(0.0, -0.44, -2.0)
-			court.material_override = court_mat
-			add_child(court)
+		_: # "ancient_columned_ruin" (Spear Pillar / Distortion World / Cerulean Cave / Hall of Origin / Bell Tower / Dragonspiral / Sealed Chambers / Birth / Newmoon / Old Chateau!)
+			var ruin_bg_map: Dictionary = {
+				"mewtwo": "bg_cerulean_cave.png",
+				"arceus": "bg_hall_of_origin.png",
+				"dialga": "bg_spear_pillar.png",
+				"palkia": "bg_spear_pillar.png",
+				"ho_oh": "bg_bell_tower.png",
+				"lugia": "bg_whirl_islands.png",
+				"zapdos": "bg_kanto_power_plant.png",
+				"moltres": "bg_mt_ember.png",
+				"reshiram": "bg_dragonspiral_reshiram.png",
+				"zekrom": "bg_dragonspiral_zekrom.png",
+				"regirock": "bg_regi_desert_ruins.png",
+				"regice": "bg_regi_island_cave.png",
+				"registeel": "bg_regi_ancient_tomb.png",
+				"regigigas": "bg_regi_snowpoint_temple.png",
+				"deoxys": "bg_birth_island.png",
+				"darkrai": "bg_newmoon_island.png",
+				"rotom": "bg_old_chateau_tv_room.png",
+				"suicune": "bg_burned_tower_basement.png",
+				"celebi": "bg_ilex_forest_shrine.png",
+				"latias": "bg_southern_island.png",
+				"latios": "bg_southern_island.png",
+				"heatran": "bg_stark_mountain.png",
+				"uxie": "bg_lake_acuity.png",
+				"mesprit": "bg_lake_verity.png",
+				"azelf": "bg_lake_valor.png",
+				"cresselia": "bg_fullmoon_island.png",
+				"shaymin": "bg_flower_paradise.png",
+				"cobalion": "bg_mistralton_cave.png",
+				"terrakion": "bg_trial_chamber.png",
+				"virizion": "bg_rumination_field.png",
+				"landorus": "bg_abundant_shrine.png",
+				"victini": "bg_liberty_garden.png",
+				"volcarona": "bg_relic_castle.png",
+				"xerneas": "bg_team_flare_xerneas.png",
+				"yveltal": "bg_team_flare_yveltal.png",
+				"zygarde": "bg_terminus_cave.png",
+				"diancie": "bg_reflection_cave.png",
+				"solgaleo": "bg_altar_sunne.png",
+				"lunala": "bg_altar_moone.png",
+				"necrozma": "bg_megalo_tower.png",
+				"tapu_koko": "bg_ruins_conflict.png",
+				"tapu_lele": "bg_ruins_life.png",
+				"tapu_bulu": "bg_ruins_abundance.png",
+				"tapu_fini": "bg_ruins_hope.png",
+				"zacian": "bg_slumbering_weald.png",
+				"zamazenta": "bg_slumbering_weald.png",
+				"eternatus": "bg_hammerlocke_summit.png",
+				"calyrex": "bg_crown_calyrex.png",
+				"glastrier": "bg_crown_glastrier.png",
+				"spectrier": "bg_crown_spectrier.png",
+				"regieleki": "bg_split_regieleki.png",
+				"regidrago": "bg_split_regidrago.png",
+				"enamorus": "bg_scarlet_bog.png",
+				"koraidon": "bg_area_zero_koraidon.png",
+				"miraidon": "bg_area_zero_miraidon.png",
+				"wo_chien": "bg_shrine_wo_chien.png",
+				"chien_pao": "bg_shrine_chien_pao.png",
+				"ting_lu": "bg_shrine_ting_lu.png",
+				"chi_yu": "bg_shrine_chi_yu.png",
+				"ogerpon": "bg_dreaded_den.png",
+				"terapagos": "bg_area_zero_underdepths.png",
+			}
+			var ruin_altar_map: Dictionary = {
+				"mewtwo": "altar_cerulean_cave.png",
+				"arceus": "altar_hall_of_origin.png",
+				"dialga": "altar_spear_pillar.png",
+				"palkia": "altar_spear_pillar.png",
+				"ho_oh": "altar_bell_tower.png",
+				"lugia": "altar_whirl_islands.png",
+				"zapdos": "altar_power_plant.png",
+				"moltres": "altar_mt_ember.png",
+				"reshiram": "altar_dragonspiral.png",
+				"zekrom": "altar_dragonspiral.png",
+				"regirock": "altar_regi_desert.png",
+				"regice": "altar_glacial_grotto.png",
+				"registeel": "altar_regi_steel.png",
+				"regigigas": "altar_spear_pillar.png",
+				"deoxys": "altar_birth_island.png",
+				"darkrai": "altar_newmoon.png",
+				"rotom": "altar_old_chateau.png",
+				"suicune": "altar_burned_tower.png",
+				"celebi": "altar_ilex_forest.png",
+				"latias": "altar_southern_island.png",
+				"latios": "altar_southern_island.png",
+				"heatran": "altar_stark_mountain.png",
+				"uxie": "altar_lake_acuity.png",
+				"mesprit": "altar_lake_verity.png",
+				"azelf": "altar_lake_valor.png",
+				"cresselia": "altar_fullmoon_island.png",
+				"shaymin": "altar_flower_paradise.png",
+				"cobalion": "altar_mistralton_cave.png",
+				"terrakion": "altar_trial_chamber.png",
+				"virizion": "altar_rumination_field.png",
+				"landorus": "altar_abundant_shrine.png",
+				"victini": "altar_liberty_garden.png",
+				"volcarona": "altar_relic_castle.png",
+				"xerneas": "altar_team_flare_life.png",
+				"yveltal": "altar_team_flare_dest.png",
+				"zygarde": "altar_terminus_cave.png",
+				"diancie": "altar_reflection_cave.png",
+				"solgaleo": "altar_sunne.png",
+				"lunala": "altar_moone.png",
+				"necrozma": "altar_megalo_tower.png",
+				"tapu_koko": "altar_alolan_ruins.png",
+				"tapu_lele": "altar_alolan_ruins.png",
+				"tapu_bulu": "altar_alolan_ruins.png",
+				"tapu_fini": "altar_alolan_ruins.png",
+				"zacian": "altar_slumbering_weald.png",
+				"zamazenta": "altar_slumbering_weald.png",
+				"eternatus": "altar_hammerlocke.png",
+				"calyrex": "altar_crown_shrine.png",
+				"glastrier": "altar_crown_shrine.png",
+				"spectrier": "altar_crown_shrine.png",
+				"regieleki": "altar_split_eleki.png",
+				"regidrago": "altar_split_drago.png",
+				"enamorus": "altar_scarlet_bog.png",
+				"koraidon": "altar_area_zero.png",
+				"miraidon": "altar_area_zero.png",
+				"wo_chien": "altar_ruin_shrine.png",
+				"chien_pao": "altar_ruin_shrine.png",
+				"ting_lu": "altar_ruin_shrine.png",
+				"chi_yu": "altar_ruin_shrine.png",
+				"ogerpon": "altar_dreaded_den.png",
+				"terapagos": "altar_underdepths.png",
+			}
+			var ruin_col_map: Dictionary = {
+				"mewtwo": "prop_amethyst_cluster.png",
+				"arceus": "prop_marble_pillar.png",
+				"dialga": "prop_spear_broken_col.png",
+				"palkia": "prop_spear_broken_col.png",
+				"ho_oh": "prop_pagoda_eave.png",
+				"zapdos": "prop_power_generator.png",
+				"moltres": "prop_magma_vent.png",
+				"reshiram": "prop_dragonspiral_arch.png",
+				"zekrom": "prop_dragonspiral_arch.png",
+				"regirock": "prop_braille_tablet.png",
+				"regice": "prop_braille_tablet.png",
+				"registeel": "prop_braille_tablet.png",
+				"regigigas": "prop_braille_tablet.png",
+				"darkrai": "prop_dead_gnarled_tree.png",
+				"suicune": "prop_burned_timber_pillar.png",
+				"latias": "prop_southern_palm_frond.png",
+				"latios": "prop_southern_palm_frond.png",
+				"heatran": "prop_magma_vent.png",
+				"shaymin": "prop_gracidea_cluster.png",
+				"cobalion": "prop_mistralton_vein_pillar.png",
+				"terrakion": "prop_spear_broken_col.png",
+				"volcarona": "prop_relic_hieroglyph_pillar.png",
+				"zygarde": "prop_zygarde_hex_cluster.png",
+				"diancie": "prop_diancie_diamond.png",
+				"solgaleo": "prop_spear_broken_col.png",
+				"lunala": "prop_spear_broken_col.png",
+				"tapu_koko": "prop_spear_broken_col.png",
+				"tapu_lele": "prop_gracidea_cluster.png",
+				"tapu_bulu": "prop_relic_hieroglyph_pillar.png",
+				"calyrex": "prop_crown_royal_banner.png",
+				"glastrier": "prop_crown_royal_banner.png",
+				"spectrier": "prop_crown_royal_banner.png",
+				"regieleki": "prop_braille_tablet.png",
+				"regidrago": "prop_braille_tablet.png",
+				"koraidon": "prop_tera_hex_spire.png",
+				"miraidon": "prop_tera_hex_spire.png",
+				"wo_chien": "prop_ruin_seal_stake.png",
+				"chien_pao": "prop_ruin_seal_stake.png",
+				"ting_lu": "prop_ruin_seal_stake.png",
+				"chi_yu": "prop_ruin_seal_stake.png",
+				"ogerpon": "prop_oni_stone_lantern.png",
+				"terapagos": "prop_tera_hex_spire.png",
+			}
+			var ruin_bg := "res://assets/tiles/legendary_domains/" + str(ruin_bg_map.get(species_id, "bg_distortion_world.png"))
+			if ResourceLoader.exists(ruin_bg):
+				var rbg := MeshInstance3D.new()
+				rbg.name = "RuinHD2DBackdrop"
+				var rqm := QuadMesh.new()
+				rqm.size = Vector2(28.0, 15.75)
+				rbg.mesh = rqm
+				rbg.position = Vector3(0.0, 2.8, -14.5)
+				var rmat := StandardMaterial3D.new()
+				rmat.albedo_texture = ResourceLoader.load(ruin_bg) as Texture2D
+				rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				rmat.disable_fog = true
+				rbg.material_override = rmat
+				rbg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(rbg)
 
-			var rift_glow := _load_pixel_mat("", accent_color, Vector3.ONE, 0.25, accent_color, 2.3)
-			# 8 Grand Fluted Basalt Columns + Bronze Architrave Beams + Twin Rear Temporal Obelisks!
-			for side: float in [-1.0, 1.0]:
-				for zi in range(4):
-					var pz := 3.2 - float(zi) * 2.5
-					var px := side * (3.6 + (0.5 if zi >= 2 else 0.0))
-					var h := 4.4 if zi != 1 else 3.2
-					_add_box(self, Vector3(1.1, 0.26, 1.1), Vector3(px, 0.13, pz), bronze_mat, true)
-					_add_cyl(self, 0.42, 0.48, h, 10, Vector3(px, h * 0.5, pz), pillar_mat, true)
-					if h > 4.0:
-						_add_box(self, Vector3(1.08, 0.26, 1.08), Vector3(px, h + 0.12, pz), bronze_mat, true)
-						_add_box(self, Vector3(0.32, 0.45, 0.32), Vector3(px, h + 0.46, pz), rift_glow, false)
-				# Rear Monumental Amber Obelisks flanking the altar
-				_add_box(self, Vector3(1.3, 5.4, 1.1), Vector3(side * 2.5, 2.7, -6.2), pillar_mat, true)
-				_add_box(self, Vector3(0.28, 4.4, 1.16), Vector3(side * 2.5, 2.8, -6.2), amber_glow, false)
+			var ruin_altar := "res://assets/tiles/legendary_domains/" + str(ruin_altar_map.get(species_id, "altar_distortion_world.png"))
+			if ResourceLoader.exists(ruin_altar):
+				var rdisc := MeshInstance3D.new()
+				rdisc.name = "RuinCircularAltarDisc"
+				var rpm := PlaneMesh.new()
+				rpm.size = Vector2(7.6, 7.6)
+				rdisc.mesh = rpm
+				rdisc.position = Vector3(0.0, 0.658, -2.55)
+				var ramat := StandardMaterial3D.new()
+				ramat.albedo_texture = ResourceLoader.load(ruin_altar) as Texture2D
+				ramat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				ramat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				ramat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				ramat.disable_fog = true
+				rdisc.material_override = ramat
+				rdisc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(rdisc)
+
+			var col_asset := "res://assets/tiles/legendary_domains/" + str(ruin_col_map.get(species_id, "prop_distortion_monolith.png"))
+			if ResourceLoader.exists(col_asset):
+				var ctex := ResourceLoader.load(col_asset) as Texture2D
+				if ctex != null:
+					for side: float in [-1.0, 1.0]:
+						for z_col: float in [0.5, -4.4]:
+							var csp := Sprite3D.new()
+							csp.set_meta("no_contact_shadow", true)
+							csp.texture = ctex
+							csp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+							csp.shaded = false
+							csp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+							csp.flip_h = (side > 0.0)
+							csp.pixel_size = (4.8 if z_col > 0.0 else 3.8) / maxf(1.0, float(ctex.get_height()))
+							csp.position = Vector3(side * (3.7 if z_col > 0.0 else 4.6), 2.3, z_col)
+							csp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+							add_child(csp)
+
+			# Iconic overhead / centerpiece landmark accents for Spear Pillar (Dialga / Palkia), Birth Island (Deoxys), Old Chateau (Rotom)
+			var center_prop_path := ""
+			var center_prop_pos := Vector3(0.0, 3.8, -4.2)
+			var center_prop_h := 2.9
+			var center_additive := true
+			if species_id == "dialga":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_temporal_rift_ring.png"
+			elif species_id == "palkia":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_spatial_fracture.png"
+			elif species_id == "deoxys":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_birth_meteorite.png"
+				center_prop_pos = Vector3(0.0, 2.0, -4.5)
+				center_prop_h = 2.6
+				center_additive = false
+			elif species_id == "rotom":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_old_chateau_crt_tv.png"
+				center_prop_pos = Vector3(0.0, 1.85, -4.6)
+				center_prop_h = 2.4
+				center_additive = false
+			elif species_id == "celebi":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_ilex_wood_shrine.png"
+				center_prop_pos = Vector3(0.0, 1.85, -4.6)
+				center_prop_h = 2.45
+				center_additive = false
+			elif species_id in ["latias", "latios"]:
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_southern_tablet.png"
+				center_prop_pos = Vector3(0.0, 1.85, -4.6)
+				center_prop_h = 2.45
+				center_additive = false
+			elif species_id == "landorus":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_abundant_stone_shrine.png"
+				center_prop_pos = Vector3(0.0, 1.95, -4.7)
+				center_prop_h = 2.60
+				center_additive = false
+			elif species_id == "victini":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_victini_v_spark.png"
+				center_prop_pos = Vector3(0.0, 3.3, -4.2)
+				center_prop_h = 1.65
+				center_additive = true
+			elif species_id == "solgaleo":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_ultra_wormhole_gold.png"
+				center_prop_pos = Vector3(0.0, 3.85, -4.3)
+				center_prop_h = 3.0
+				center_additive = true
+			elif species_id == "lunala":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_ultra_wormhole_violet.png"
+				center_prop_pos = Vector3(0.0, 3.85, -4.3)
+				center_prop_h = 3.0
+				center_additive = true
+			elif species_id == "necrozma":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_prism_shard_beam.png"
+				center_prop_pos = Vector3(0.0, 3.6, -4.1)
+				center_prop_h = 5.4
+				center_additive = true
+			elif species_id in ["zacian", "zamazenta"]:
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_slumbering_sword_shield.png"
+				center_prop_pos = Vector3(0.0, 1.9, -4.6)
+				center_prop_h = 2.55
+				center_additive = false
+			elif species_id == "eternatus":
+				center_prop_path = "res://assets/tiles/legendary_domains/prop_dynamax_beam_red.png"
+				center_prop_pos = Vector3(0.0, 3.8, -4.2)
+				center_prop_h = 6.2
+				center_additive = true
+			if not center_prop_path.is_empty() and ResourceLoader.exists(center_prop_path):
+				var cptex := ResourceLoader.load(center_prop_path) as Texture2D
+				if cptex != null:
+					var cpsp := Sprite3D.new()
+					cpsp.set_meta("no_contact_shadow", true)
+					cpsp.texture = cptex
+					cpsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					cpsp.shaded = false
+					cpsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED if center_additive else SpriteBase3D.ALPHA_CUT_DISCARD
+					cpsp.pixel_size = center_prop_h / maxf(1.0, float(cptex.get_height()))
+					cpsp.position = center_prop_pos
+					if center_additive:
+						var cpmat := StandardMaterial3D.new()
+						cpmat.albedo_texture = cptex
+						cpmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						cpmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+						cpmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+						cpmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+						cpmat.disable_fog = true
+						cpsp.material_override = cpmat
+					cpsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					add_child(cpsp)
 
 
 func _build_prehistoric_amber_accents() -> void:

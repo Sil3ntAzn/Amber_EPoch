@@ -238,6 +238,10 @@ var _last_vortex_frame: int = -1
 var _last_ferry_phase: int = -1
 var _static_leg_entries: Array[Dictionary] = []
 var _chrono_rift_nodes: Array[TextureButton] = []
+var _synapse_anomaly_nodes: Array[TextureButton] = []
+var _mythic_echo_nodes: Array[TextureButton] = []
+var _tex_synapse_anomaly: Texture2D = null
+var _tex_mythic_echo: Texture2D = null
 var _region_btns: Dictionary = {}
 var _zoom_btn: Button = null
 var _radar_filter_btn: Button = null
@@ -413,6 +417,58 @@ func _init_crown_texture() -> void:
 		".YYYYY.",
 		"......."
 	], {"Y": Color("#FFE14D"), "O": Color("#D97706")})
+	_tex_synapse_anomaly = _make_pixel_icon(9, [
+		"....W....",
+		"..P.L.P..",
+		".PLWWWL P".replace(" ", ""),
+		".PWLWLWP.",
+		"WLWPPPWMW".replace("M", "L"),
+		".PWLWLWP.",
+		".PLWWWL P".replace(" ", ""),
+		"..P.L.P..",
+		"....W....",
+	], {"P": Color("#7B2CBF"), "L": Color("#C77DFF"), "W": Color("#F5D8FF")})
+	_tex_mythic_echo = _make_pixel_icon(9, [
+		"....W....",
+		"...GWG...",
+		"..GOWOG..",
+		".GOWWWOG.",
+		"WOWNWNWOW".replace("N", "G"),
+		".GOWWWOG.",
+		"..GOWOG..",
+		"...GWG...",
+		"....W....",
+	], {"O": Color("#D97706"), "G": Color("#FFD166"), "W": Color("#FFF8D6")})
+
+
+func get_active_synapse_anomaly_markers() -> Array[Dictionary]:
+	if OperationSynapseManager.get_current_act() < 1:
+		return []
+	return OperationSynapseManager.get_anomaly_zones()
+
+
+func get_synapse_anomalies_for_zone(zone_id: String) -> Array[Dictionary]:
+	var zid := zone_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	for z in get_active_synapse_anomaly_markers():
+		if str(z.get("zone_id", "")).to_lower() == zid or str(z.get("map_zone_key", "")).to_lower() == zid:
+			out.append(z)
+	return out
+
+
+func get_active_mythic_echo_markers() -> Array[Dictionary]:
+	if not OperationSynapseManager.is_swarmlord_resolved():
+		return []
+	return OperationSynapseManager.get_mythic_rift_echoes(show_caught_legendaries)
+
+
+func get_mythic_echoes_for_zone(zone_id: String) -> Array[Dictionary]:
+	var zid := zone_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	for e in get_active_mythic_echo_markers():
+		if str(e.get("zone_id", "")).to_lower() == zid or str(e.get("echo_id", "")).to_lower() == zid:
+			out.append(e)
+	return out
 
 
 func _is_species_caught(species_id: String) -> bool:
@@ -578,6 +634,30 @@ func _load_original_legendaries() -> void:
 		entry["resolved_node_id"] = str(map_node.get("node_id", zid))
 		entry["map_pos_vec"] = (map_node.get("map_pos_vec", Vector2(226.0, 172.0)) as Vector2).round()
 		_original_legendaries.append(entry)
+
+	# Also register Wave 2 Canonical Static Encounters from original_legendaries.json
+	# so their map markers, canonical location titles & [F] captured filter work automatically!
+	var canon_list: Variant = root.get("canonical_static_encounters", [])
+	if canon_list is Array:
+		for raw_c in (canon_list as Array):
+			if not (raw_c is Dictionary):
+				continue
+			var c_entry := (raw_c as Dictionary).duplicate(true)
+			var csid := str(c_entry.get("species_id", "")).strip_edges().to_lower()
+			if csid.is_empty():
+				continue
+			var czid := str(c_entry.get("zone_id", c_entry.get("shrine_zone_id", ""))).strip_edges().to_lower()
+			var c_node := OverworldManager.get_map_node(czid)
+			if c_node.is_empty():
+				continue
+			var base_pos := (c_node.get("map_pos_vec", Vector2(226.0, 172.0)) as Vector2).round()
+			var off_raw: Variant = c_entry.get("map_pos_offset", [])
+			if off_raw is Array and (off_raw as Array).size() >= 2:
+				base_pos += Vector2(float((off_raw as Array)[0]), float((off_raw as Array)[1]))
+			c_entry["species_id"] = csid
+			c_entry["resolved_node_id"] = str(c_node.get("node_id", czid))
+			c_entry["map_pos_vec"] = base_pos.round()
+			_original_legendaries.append(c_entry)
 
 
 func _is_original_legendary_unlocked(entry: Dictionary) -> bool:
@@ -1118,6 +1198,8 @@ func _rebuild_map_layers() -> void:
 	_clear_layer_children(layer_roamers)
 	_static_leg_entries.clear()
 	_chrono_rift_nodes.clear()
+	_synapse_anomaly_nodes.clear()
+	_mythic_echo_nodes.clear()
 
 	var cur_zone := str(GameState.current_zone_id).to_lower() if GameState != null else ""
 	var all_pins := get_all_display_nodes()
@@ -1241,6 +1323,42 @@ func _rebuild_map_layers() -> void:
 		layer_legendaries.add_child(rbtn)
 		_chrono_rift_nodes.append(rbtn)
 
+	# 3b. Operation Synapse — Pulsing Violet Synapse Anomaly Zone Markers (unlocked at quest_synapse_act >= 1)
+	if _tex_synapse_anomaly == null:
+		_init_crown_texture()
+	for az in get_active_synapse_anomaly_markers():
+		var az_id := str(az.get("zone_id", ""))
+		var map_key := str(az.get("map_zone_key", az_id))
+		var az_pos: Vector2 = (az.get("map_pos", Vector2(198, 212)) as Vector2).round()
+		var rem := int(az.get("remaining_uncaught", 0))
+		var danger := str(az.get("danger_level", "Lv. 70+"))
+		var abtn := _make_layer_marker_button("SynapseAnomaly_%s" % az_id, _tex_synapse_anomaly, az_pos, Vector2(0.0, -7.0), 9.0, 11.0, Color.WHITE, true)
+		abtn.set_meta("synapse_zone_id", az_id)
+		abtn.tooltip_text = "SYNAPSE ANOMALY: %s (%s) · %d uncaught Swarm bio-forms" % [str(az.get("display_name", az_id)), danger, rem]
+		abtn.pressed.connect(select_node.bind(map_key, true))
+		layer_legendaries.add_child(abtn)
+		_synapse_anomaly_nodes.append(abtn)
+
+	# 3c. Operation Synapse — Pulsing Gold Mythic Rift Echo Markers (unlocked after Act IV Swarmlord)
+	for me in get_active_mythic_echo_markers():
+		var me_id := str(me.get("echo_id", ""))
+		var me_zone := str(me.get("zone_id", "basalt_haven"))
+		var me_pos: Vector2 = (me.get("map_pos", Vector2(140, 184)) as Vector2).round()
+		var me_done := bool(me.get("is_resolved", false))
+		var me_tint := Color(1.0, 1.0, 1.0, 0.45) if me_done else Color.WHITE
+		var mbtn := _make_layer_marker_button("MythicEcho_%s" % me_id, _tex_mythic_echo, me_pos, Vector2(6.0, -6.0), 10.0, 12.0, me_tint, true)
+		mbtn.set_meta("echo_id", me_id)
+		mbtn.tooltip_text = "MYTHIC RIFT ECHO: #%03d %s (Lv. %d) · %s [%s]" % [
+			int(me.get("dex_id", 103)),
+			str(me.get("display_name", me_id)),
+			int(me.get("level", 90)),
+			str(me.get("location_name", "Chrono-Rift Echo")),
+			"RESOLVED" if me_done else "ACTIVE",
+		]
+		mbtn.pressed.connect(select_node.bind(me_zone, true))
+		layer_legendaries.add_child(mbtn)
+		_mythic_echo_nodes.append(mbtn)
+
 	# 4. Populate Layer_Roamers: Active RoamingLegendaryManager Beacons (Thundurus, Beasts, Eon Duo, etc.)
 	if RoamingLegendaryManager != null:
 		var by_r: Dictionary = {}
@@ -1330,6 +1448,15 @@ func _apply_layer_animations(force_update: bool = false) -> void:
 		for rbtn in _chrono_rift_nodes:
 			if is_instance_valid(rbtn):
 				rbtn.texture_normal = vtex
+		var syn_pulse := 1.0 if (vortex_frame % 2 == 0) else 0.72
+		for abtn in _synapse_anomaly_nodes:
+			if is_instance_valid(abtn):
+				abtn.modulate = Color(1.0, 0.92, 1.0, syn_pulse)
+		var echo_pulse := 1.0 if ((vortex_frame + 1) % 2 == 0) else 0.78
+		for mbtn in _mythic_echo_nodes:
+			if is_instance_valid(mbtn):
+				var base_a := 0.45 if mbtn.modulate.a < 0.55 else echo_pulse
+				mbtn.modulate = Color(1.0, 0.96, 0.85, base_a)
 
 	var ferry_phase: int = int(floorf(_anim_time * 6.0)) % 5
 	if force_update or ferry_phase != _last_ferry_phase:
@@ -2716,13 +2843,15 @@ func _refresh_sidebar() -> void:
 	# Active Encounters Card: Static Original Legendaries + Chrono-Rifts + Fulguiraptor Same-Zone Alert!
 	var node_legs := get_static_legendaries_for_node(selected_node_id, false)
 	var node_rifts := get_chrono_rifts_for_zone(selected_node_id)
+	var node_synapse := get_synapse_anomalies_for_zone(selected_node_id)
+	var node_echoes := get_mythic_echoes_for_zone(selected_node_id)
 	var fulg_here := is_fulguiraptor_roaming_active() and (get_fulguiraptor_route_id() == selected_node_id)
 	var player_fulg_same := is_player_in_fulguiraptor_zone() and (
 		str(GameState.current_zone_id).to_lower() == selected_node_id
 		or fulg_here
 	)
 
-	if not node_legs.is_empty() or not node_rifts.is_empty() or fulg_here or player_fulg_same:
+	if not node_legs.is_empty() or not node_rifts.is_empty() or not node_synapse.is_empty() or not node_echoes.is_empty() or fulg_here or player_fulg_same:
 		var enc_card := PanelContainer.new()
 		enc_card.name = "InspectorActiveEncountersCard"
 		enc_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -2754,6 +2883,33 @@ func _refresh_sidebar() -> void:
 			rl.add_theme_font_size_override("font_size", 4)
 			rl.add_theme_color_override("font_color", Color("#63E2FF"))
 			evb.add_child(rl)
+
+		for sz in node_synapse:
+			var sl := Label.new()
+			sl.text = "SYNAPSE ANOMALY (%s): %d/%d UNCAUGHT BIO-FORMS" % [
+				str(sz.get("danger_level", "Lv. 70+")).to_upper(),
+				int(sz.get("remaining_uncaught", 0)),
+				int(sz.get("total_species", 0)),
+			]
+			sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			sl.add_theme_font_override("font", fnt)
+			sl.add_theme_font_size_override("font_size", 4)
+			sl.add_theme_color_override("font_color", Color("#E0AAFF"))
+			evb.add_child(sl)
+
+		for me in node_echoes:
+			var ml := Label.new()
+			ml.text = "MYTHIC RIFT ECHO: #%03d %s (LV. %d) · %s" % [
+				int(me.get("dex_id", 103)),
+				str(me.get("display_name", "")).to_upper(),
+				int(me.get("level", 90)),
+				str(me.get("location_name", "")).to_upper(),
+			]
+			ml.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			ml.add_theme_font_override("font", fnt)
+			ml.add_theme_font_size_override("font_size", 4)
+			ml.add_theme_color_override("font_color", Color("#FFD166"))
+			evb.add_child(ml)
 
 		if fulg_here or player_fulg_same:
 			var fl := Label.new()

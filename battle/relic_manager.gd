@@ -487,11 +487,17 @@ const RELICS: Dictionary = {
 		"callout": "MEGA MEWTWO Y!", "color": Color("#E268FF"),
 		"desc": "Allows Mewtwo to transform into Mega Mewtwo Y when PRML Awakening is activated.",
 	},
+	"ultranecrozium_z": {
+		"name": "Ultranecrozium Z", "paleo_alias": "Ultranecrozium Z", "category": "legendary_relic",
+		"boost_types": ["Psychic", "Dragon"], "type_dmg_mult": 1.15,
+		"callout": "ULTRA BURST!", "color": Color("#FFF068"),
+		"desc": "Triggers Ultra Burst on battle entry or PRML when held by Dusk Mane or Dawn Wings Necrozma, awakening Ultra Necrozma and Light That Burns the Sky.",
+	},
 	"ultranecrozium_relic": {
 		"name": "Ultranecrozium Relic", "paleo_alias": "Ultranecrozium Relic", "category": "legendary_relic",
 		"boost_types": ["Psychic", "Dragon"], "type_dmg_mult": 1.15,
 		"callout": "ULTRA BURST!", "color": Color("#FFE658"),
-		"desc": "Allows Dusk Mane or Dawn Wings Necrozma to ascend into Ultra Necrozma on PRML.",
+		"desc": "Triggers Ultra Burst on battle entry or PRML when held by Dusk Mane or Dawn Wings Necrozma.",
 	},
 
 	# --- All 17 Arceus Multitype Elemental Plates (+20% Elemental Power + Arceus Type/Shader/Judgment Tint) ---

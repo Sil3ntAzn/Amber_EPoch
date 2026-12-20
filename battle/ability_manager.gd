@@ -155,6 +155,25 @@ const ABILITIES: Dictionary = {
 	"soundproof":   { "name": "Soundproof",   "category": "immunity", "sound_immune": true },
 	"oblivious":    { "name": "Oblivious",    "category": "defense", "taunt_immune": true },
 	"inner_focus":  { "name": "Inner Focus",  "category": "defense", "flinch_immune": true, "intimidate_immune": true },
+	"synapse_link": {
+		"name": "Synapse Link",
+		"category": "synapse_aura",
+		"accuracy_mult": 1.20,
+		"flinch_immune": true,
+		"confusion_immune": true,
+		"allied_bug_synapse": true,
+		"callout": "SYNAPSE LINK!",
+		"color": Color("#B458FF"),
+	},
+	"swarm_schooling": {
+		"name": "Swarm Schooling",
+		"category": "offense",
+		"schooling_hp_threshold": 0.25,
+		"schooling_atk_mult": 1.35,
+		"schooling_def_mult": 0.80,
+		"callout": "SWARM SCHOOLING!",
+		"color": Color("#FFE066"),
+	},
 	"shadow_tag":   { "name": "Shadow Tag",   "category": "trap" },
 	"arena_trap":   { "name": "Arena Trap",   "category": "trap" },
 	"rock_head":    { "name": "Rock Head",    "category": "defense", "recoil_immune": true },
@@ -663,6 +682,57 @@ static func on_switch_out(battler: ArenaBattler) -> void:
 # Hook 3: on_before_hit (Type Shift, Magic Bounce, Absorption, Multipliers, Disguise)
 # ==============================================================================
 
+static func _battler_is_bug_type(battler: ArenaBattler) -> bool:
+	if battler == null:
+		return false
+	for t in battler.types:
+		if str(t).strip_edges().to_lower() == "bug":
+			return true
+	return false
+
+
+static func has_synapse_link_aura(battler: ArenaBattler) -> bool:
+	## True if this battler has Synapse Link directly, OR is a Bug-type allied with a party/team
+	## member carrying Synapse Link (Operation Synapse psychic cohesion passive).
+	if battler == null:
+		return false
+	if normalize_id(battler.ability) == "synapse_link":
+		return true
+	if not _battler_is_bug_type(battler):
+		return false
+	if battler.is_player_controlled and GameState != null:
+		for m in GameState.party:
+			if m is Dictionary and int((m as Dictionary).get("hp", 0)) > 0:
+				var mab := normalize_id(str((m as Dictionary).get("ability", (m as Dictionary).get("ability_id", ""))))
+				if mab == "synapse_link":
+					return true
+	return false
+
+
+static func get_accuracy_multiplier(attacker: ArenaBattler) -> float:
+	if attacker == null:
+		return 1.0
+	var a_def := get_ability_data(attacker.ability)
+	var mult := float(a_def.get("accuracy_mult", 1.0))
+	if has_synapse_link_aura(attacker):
+		mult = maxf(mult, 1.20)
+	return mult
+
+
+static func is_flinch_immune(battler: ArenaBattler) -> bool:
+	if battler == null:
+		return false
+	var b_def := get_ability_data(battler.ability)
+	return bool(b_def.get("flinch_immune", false)) or has_synapse_link_aura(battler)
+
+
+static func is_confusion_immune(battler: ArenaBattler) -> bool:
+	if battler == null:
+		return false
+	var b_def := get_ability_data(battler.ability)
+	return bool(b_def.get("confusion_immune", false)) or has_synapse_link_aura(battler)
+
+
 static func should_ignore_accuracy(attacker: ArenaBattler, defender: ArenaBattler) -> bool:
 	var a_def := get_ability_data(attacker.ability) if attacker != null else {}
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
@@ -810,6 +880,14 @@ static func on_before_hit(
 	if attacker != null and move_data.category != MoveVFXData.Category.STATUS:
 		if move_data.category == MoveVFXData.Category.PHYSICAL and float(a_def.get("phys_atk_mult", 1.0)) > 1.0:
 			result["atk_mult"] = float(result["atk_mult"]) * float(a_def["phys_atk_mult"])
+
+		# Swarm Schooling (Ripper Swarm): +35% damage while cohesive above 25% HP
+		var sch_thr: float = float(a_def.get("schooling_hp_threshold", 0.0))
+		if sch_thr > 0.0 and attacker.max_hp > 0 and (float(attacker.hp) / float(attacker.max_hp)) > sch_thr:
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("schooling_atk_mult", 1.35))
+
+		# Synapse Link accuracy multiplier propagated via hit context
+		result["accuracy_mult"] = get_accuracy_multiplier(attacker)
 
 		var tech_cap: int = int(a_def.get("low_bp_threshold", 0))
 		if tech_cap > 0 and move_data.power > 0 and move_data.power <= tech_cap:

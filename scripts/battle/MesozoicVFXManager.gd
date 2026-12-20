@@ -46,6 +46,10 @@ const LEGENDARY_SIGNATURE_MOVE_IDS: PackedStringArray = [
 	"hydro_steam",
 	"burning_bulwark",
 	"thunderclap",
+	"photon_geyser",
+	"sunsteel_strike",
+	"moongeist_beam",
+	"light_that_burns_the_sky",
 ]
 
 const CHRONO_RIFT_ARCHETYPE_MOVE_IDS: PackedStringArray = [
@@ -146,6 +150,10 @@ const VFX_ARCHETYPES: Dictionary = {
 	"sig_leg_hydro_steam":          { "kind": "legendary_3stage", "style": "pixel_beam", "linger": "spray", "multistage": true, "scar": "splash", "hit_stop": 0.07 },
 	"sig_leg_burning_bulwark":      { "kind": "legendary_3stage", "style": "barrier_hex","linger": "embers","multistage": true, "scar": "scorch", "hit_stop": 0.04 },
 	"sig_leg_thunderclap":          { "kind": "legendary_3stage", "style": "pixel_beam", "linger": "sparks","multistage": true, "scar": "scorch", "hit_stop": 0.07 },
+	"sig_leg_photon_geyser":        { "kind": "legendary_3stage", "style": "sky_pillar", "linger": "sparkle","multistage": true, "scar": "scorch", "hit_stop": 0.07 },
+	"sig_leg_sunsteel_strike":      { "kind": "legendary_3stage", "style": "lunge",      "linger": "sparks","multistage": true, "scar": "crack",  "hit_stop": 0.08 },
+	"sig_leg_moongeist_beam":       { "kind": "legendary_3stage", "style": "pixel_beam", "linger": "wisp",  "multistage": true, "scar": "scorch", "hit_stop": 0.08 },
+	"sig_leg_light_that_burns_the_sky": { "kind": "legendary_3stage", "style": "sky_pillar", "linger": "starlight", "multistage": true, "scar": "scorch", "hit_stop": 0.09 },
 	# --- 5 Parameterized Chrono-Rift Legendary Archetypes ---
 	"sig_arch_cosmic_beam":         { "kind": "chrono_archetype", "style": "pixel_beam", "linger": "sparkle","multistage": true, "scar": "scorch", "hit_stop": 0.08 },
 	"sig_arch_meteor_dash":         { "kind": "chrono_archetype", "style": "lunge",      "linger": "sparks", "multistage": true, "scar": "crack",  "hit_stop": 0.08 },
@@ -224,9 +232,11 @@ const BESPOKE_SIGNATURE_MOVE_MAP: Dictionary = {
 	"thunderclap":       "sig_leg_thunderclap",
 	# 15 Parameterized Chrono-Rift Legendary Archetype Signature Moves
 	"eternabeam":        "sig_arch_cosmic_beam",
-	"moongeist_beam":    "sig_arch_cosmic_beam",
+	"moongeist_beam":    "sig_leg_moongeist_beam",
 	"oblivion_wing":     "sig_arch_cosmic_beam",
-	"sunsteel_strike":   "sig_arch_meteor_dash",
+	"sunsteel_strike":   "sig_leg_sunsteel_strike",
+	"photon_geyser":     "sig_leg_photon_geyser",
+	"light_that_burns_the_sky": "sig_leg_light_that_burns_the_sky",
 	"collision_course":  "sig_arch_meteor_dash",
 	"electro_drift":     "sig_arch_meteor_dash",
 	"behemoth_blade":    "sig_arch_blade_cleave",
@@ -2407,6 +2417,18 @@ static func play_legendary_signature_vfx(
 		"thunderclap":
 			var is_int := is_instance_valid(_target_battler) and bool(_target_battler.get("_is_winding_up_attack"))
 			await play_thunderclap_vfx(target_ground, is_int, host_arena, s2_pad)
+
+		"photon_geyser":
+			await play_photon_geyser_vfx(caster_pos, target_ground, host_arena, s2_pad)
+
+		"sunsteel_strike":
+			await play_sunsteel_strike_vfx(caster_pos, target_pos, host_arena, s2_pad)
+
+		"moongeist_beam":
+			await play_moongeist_beam_vfx(caster_pos, target_pos, host_arena, s2_pad)
+
+		"light_that_burns_the_sky":
+			await play_light_that_burns_the_sky_vfx(caster_pos, target_ground, host_arena, s2_pad)
 
 		_:
 			var reg_entry := get_signature_vfx_entry(mid)
@@ -9308,6 +9330,31 @@ static func play_signature_move_vfx(
 	var att_pos: Vector2 = _resolve_battler_screen_center(att_vis, host) if is_instance_valid(att_vis) else Vector2(118.0, 136.0)
 	var tgt_pos: Vector2 = _resolve_battler_screen_center(tgt_vis, host) if is_instance_valid(tgt_vis) else Vector2(266.0, 118.0)
 
+	# Delegate Necrozma's 4 bespoke 3-stage pixel-art choreographies directly so [V], [SPACE], and BattleArena stay 100% unified!
+	if key in ["photon_geyser", "sunsteel_strike", "moongeist_beam", "light_that_burns_the_sky"]:
+		var tgt_ground := tgt_pos + Vector2(0.0, 16.0)
+		match key:
+			"photon_geyser":
+				await play_photon_geyser_vfx(att_pos, tgt_ground, host, 0.0)
+			"sunsteel_strike":
+				await play_sunsteel_strike_vfx(att_pos, tgt_pos, host, 0.0)
+			"moongeist_beam":
+				await play_moongeist_beam_vfx(att_pos, tgt_pos, host, 0.0)
+			"light_that_burns_the_sky":
+				await play_light_that_burns_the_sky_vfx(att_pos, tgt_ground, host, 0.0)
+		last_signature_move_vfx_telemetry = {
+			"ok": true,
+			"move_id": key,
+			"archetype": str(entry.get("archetype", "bespoke")),
+			"bespoke": true,
+			"charge_flashed": true,
+			"target_flashed": true,
+			"camera_shook": true,
+			"sfx_id": str(entry.get("sfx_id", "")),
+			"palette": colors.duplicate(),
+		}
+		return
+
 	# Render pixel bursts in the VFX CanvasLayer when inside an HD-2D ArenaBattleScene so they sit cleanly above 3D!
 	var burst_host: Node = host
 	if host is ArenaBattleScene or ("hd2d_stage" in host and host.get("hd2d_stage") != null):
@@ -10444,5 +10491,520 @@ static func play_shiny_entry_vfx(
 		await on_sparkle_peak.call()
 
 	await tree.create_timer(0.36 + maxf(0.0, hold_peak_sec), true, false, true).timeout
+	if is_instance_valid(seq_root):
+		seq_root.queue_free()
+
+
+# ==============================================================================
+# NECROZMA FORMS & ULTRA BURST — 4 BESPOKE 3-STAGE PIXEL-ART VFX CHOREOGRAPHIES
+# ==============================================================================
+
+static func _make_pixel_spirit_sphere_tex(diameter: int, core_col: Color, mid_col: Color, rim_col: Color) -> ImageTexture:
+	var d := maxi(16, diameter)
+	var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(d - 1) * 0.5
+	var cy := float(d - 1) * 0.5
+	var rad := float(d) * 0.48
+	for py in range(d):
+		for px in range(d):
+			var dx := float(px) - cx
+			var dy := float(py) - cy
+			var dist := sqrt(dx * dx + dy * dy) / maxf(1.0, rad)
+			if dist > 1.0:
+				continue
+			var ang := atan2(dy, dx)
+			var flare := 0.08 * sin(ang * 8.0)
+			if dist < 0.42 + flare:
+				img.set_pixel(px, py, core_col)
+			elif dist < 0.72 + flare:
+				var checker := ((px + py) & 1) == 0
+				img.set_pixel(px, py, core_col.lerp(mid_col, 0.35 if checker else 0.75))
+			elif dist < 0.92:
+				img.set_pixel(px, py, mid_col.lerp(rim_col, 0.55))
+			else:
+				img.set_pixel(px, py, Color(rim_col.r, rim_col.g, rim_col.b, 0.72))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_pixel_ring_tex(diameter: int, ring_col: Color, inner_col: Color, thickness_px: float = 2.5) -> ImageTexture:
+	var d := maxi(12, diameter)
+	var img := Image.create(d, d, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(d - 1) * 0.5
+	var cy := float(d - 1) * 0.5
+	var outer_r := float(d) * 0.46
+	var inner_r := maxf(2.0, outer_r - thickness_px)
+	for py in range(d):
+		for px in range(d):
+			var dist := Vector2(float(px) - cx, float(py) - cy).length()
+			if dist <= outer_r and dist >= inner_r:
+				var t := (dist - inner_r) / maxf(0.5, outer_r - inner_r)
+				img.set_pixel(px, py, inner_col if t < 0.45 else ring_col)
+	return ImageTexture.create_from_image(img)
+
+
+## 1. Necrozma — Photon Geyser (Swirling Prismatic Light Pillars erupting beneath target)
+static func play_photon_geyser_vfx(
+	caster_pos: Vector2,
+	target_ground: Vector2,
+	host_arena: Node = null,
+	hold_stage2_sec: float = 0.0
+) -> void:
+	var host := _resolve_active_battle_host(host_arena)
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return
+	var tree := host.get_tree()
+	var layer := ensure_vfx_layer(host)
+	var vfx_root := _get_vfx_root(layer)
+	if not is_instance_valid(vfx_root):
+		return
+
+	var c_pos := _snap(caster_pos)
+	var t_gnd := _snap(target_ground)
+	var s2_pad := maxf(0.0, hold_stage2_sec)
+	var seq_root := Node2D.new()
+	seq_root.name = "PhotonGeyserSeq_%d" % Time.get_ticks_usec()
+	seq_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx_root.add_child(seq_root)
+
+	# Stage 1 — Prismatic Floor Sigil & Converging Light Rings (0.34s)
+	var veil := ColorRect.new()
+	veil.color = Color(0.06, 0.05, 0.14, 0.0)
+	veil.position = Vector2(-24.0, -24.0)
+	veil.size = Vector2(432.0, 288.0)
+	veil.z_index = -10
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(veil)
+	veil.create_tween().tween_property(veil, "color:a", 0.30, 0.12)
+
+	var sigil := Sprite2D.new()
+	sigil.texture = _make_pixel_ring_tex(52, Color("#FFE868"), Color("#68E8FF"), 3.0)
+	sigil.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sigil.position = t_gnd
+	sigil.scale = Vector2(0.30, 0.14)
+	sigil.z_index = 4
+	seq_root.add_child(sigil)
+	sigil.create_tween().tween_property(sigil, "scale", Vector2(1.45, 0.56), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+	_spawn_pixel_burst(c_pos, Color("#FFE868"), Color("#68E8FF"), 8, 22.0, 0.24, seq_root)
+	if AudioManager != null:
+		AudioManager.play_sfx("combat_primal_awaken", 0.18, -3.5)
+
+	await tree.create_timer(0.19, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	_spawn_perfect_parry_cue_reticle(layer, t_gnd - Vector2(0.0, 14.0), 0.15, "amber_gold", seq_root)
+	await tree.create_timer(0.15, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+
+	# Stage 2 — 3 Swirling Prismatic Light Pillars erupting upward beneath target!
+	var s2_dur := 0.32 + s2_pad
+	var pillar_specs := [
+		{ "dx": 0.0, "w": 26.0, "col": Color("#FFFDF0"), "rim": Color("#FFE868"), "z": 12 },
+		{ "dx": -14.0, "w": 12.0, "col": Color("#68E8FF"), "rim": Color("#FFFFFF"), "z": 10 },
+		{ "dx": 14.0, "w": 12.0, "col": Color("#C278FF"), "rim": Color("#FFE868"), "z": 10 },
+	]
+	var pillars: Array[Node] = []
+	for ps in pillar_specs:
+		var col_rect := ColorRect.new()
+		col_rect.color = ps["col"] as Color
+		col_rect.position = _snap(Vector2(t_gnd.x + float(ps["dx"]) - float(ps["w"]) * 0.5, t_gnd.y - 4.0))
+		col_rect.size = Vector2(float(ps["w"]), 4.0)
+		col_rect.z_index = int(ps["z"])
+		col_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		seq_root.add_child(col_rect)
+		pillars.append(col_rect)
+		var ptw := col_rect.create_tween()
+		ptw.set_parallel(true)
+		ptw.tween_property(col_rect, "position:y", -18.0, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		ptw.tween_property(col_rect, "size:y", t_gnd.y + 22.0, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+	# Helical prismatic ribbon rings climbing up the central column
+	for ri in range(4):
+		var ring := Sprite2D.new()
+		ring.texture = _make_pixel_ring_tex(44, Color("#68E8FF") if (ri % 2 == 0) else Color("#FFE868"), Color("#FFFFFF"), 2.5)
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ring.position = _snap(t_gnd - Vector2(0.0, float(ri) * 14.0))
+		ring.scale = Vector2(1.15, 0.42)
+		ring.z_index = 14
+		seq_root.add_child(ring)
+		pillars.append(ring)
+		var rtw := ring.create_tween()
+		rtw.set_parallel(true)
+		rtw.tween_property(ring, "position:y", ring.position.y - 78.0, s2_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		rtw.tween_property(ring, "scale", Vector2(1.55, 0.54), s2_dur)
+		rtw.tween_property(ring, "modulate:a", 0.15, s2_dur)
+
+	if is_instance_valid(host) and host.has_method("trigger_hit_stop"):
+		host.call("trigger_hit_stop", 0.07)
+	_apply_shadow_vfx_camera_shake(host, 4.0, Vector2(0.35, 1.0), 0.24)
+	if AudioManager != null:
+		AudioManager.play_sfx("beam_clash", 0.12, -1.0)
+		AudioManager.play_sfx("hit_super_effective", 0.08, -1.0)
+
+	await tree.create_timer(s2_dur, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	for pnd in pillars:
+		if is_instance_valid(pnd):
+			pnd.queue_free()
+	if is_instance_valid(sigil):
+		sigil.queue_free()
+
+	# Stage 3 — Prismatic Crystal Motes Aftermath (0.34s)
+	veil.create_tween().tween_property(veil, "color:a", 0.0, 0.22)
+	_spawn_pixel_burst(t_gnd - Vector2(0.0, 18.0), Color("#FFE868"), Color("#68E8FF"), 14, 38.0, 0.30, seq_root)
+	await tree.create_timer(0.32, true, false, true).timeout
+	if is_instance_valid(seq_root):
+		seq_root.queue_free()
+
+
+## 2. Dusk Mane Necrozma / Solgaleo — Sunsteel Strike (Blazing Solar-Meteor Dash + Metallic Sparks)
+static func play_sunsteel_strike_vfx(
+	caster_pos: Vector2,
+	target_pos: Vector2,
+	host_arena: Node = null,
+	hold_stage2_sec: float = 0.0
+) -> void:
+	var host := _resolve_active_battle_host(host_arena)
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return
+	var tree := host.get_tree()
+	var layer := ensure_vfx_layer(host)
+	var vfx_root := _get_vfx_root(layer)
+	if not is_instance_valid(vfx_root):
+		return
+
+	var c_pos := _snap(caster_pos)
+	var t_pos := _snap(target_pos)
+	var s2_pad := maxf(0.0, hold_stage2_sec)
+	var seq_root := Node2D.new()
+	seq_root.name = "SunsteelStrikeSeq_%d" % Time.get_ticks_usec()
+	seq_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx_root.add_child(seq_root)
+
+	# Stage 1 — Blazing Golden Solar Corona Ignition (0.32s)
+	var corona := Sprite2D.new()
+	corona.texture = _make_pixel_spirit_sphere_tex(34, Color("#FFFDF2"), Color("#FFB838"), Color("#E85D1A"))
+	corona.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	corona.position = c_pos
+	corona.scale = Vector2(0.35, 0.35)
+	corona.z_index = 10
+	seq_root.add_child(corona)
+	corona.create_tween().tween_property(corona, "scale", Vector2(1.30, 1.30), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_spawn_pixel_burst(c_pos, Color("#FFB838"), Color("#FFFCE0"), 8, 22.0, 0.22, seq_root)
+	if AudioManager != null:
+		AudioManager.play_sfx("combat_primal_awaken", 0.05, -3.5)
+
+	await tree.create_timer(0.17, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	_spawn_perfect_parry_cue_reticle(layer, t_pos, 0.15, "amber_gold", seq_root)
+	await tree.create_timer(0.15, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+
+	# Stage 2 — Blazing Solar-Meteor Dash Streak + Metallic Impact Starburst
+	var s2_dur := 0.28 + s2_pad
+	var dash_beam := _spawn_pixel_beam(
+		layer, c_pos, t_pos,
+		Color("#FFFDF0"), Color("#FFB838"), 18.0, s2_dur, 2.0, 0.03, Color("#E84A18"), seq_root
+	)
+	if is_instance_valid(dash_beam):
+		dash_beam.z_index = 11
+
+	# 4 blazing afterimage solar orbs along the meteor vector
+	for ai in range(4):
+		var frac := float(ai + 1) / 4.0
+		var ghost := Sprite2D.new()
+		ghost.texture = _make_pixel_spirit_sphere_tex(28, Color("#FFFFFF"), Color("#FFD454"), Color("#FF6A1A"))
+		ghost.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ghost.position = _snap(c_pos.lerp(t_pos, frac))
+		ghost.scale = Vector2(0.65 + frac * 0.60, 0.55 + frac * 0.45)
+		ghost.modulate = Color(1.0, 0.94, 0.72, 0.35 + frac * 0.55)
+		ghost.z_index = 12
+		seq_root.add_child(ghost)
+		var gtw := ghost.create_tween()
+		gtw.tween_property(ghost, "modulate:a", 0.0, s2_dur)
+
+	var impact_sun := Sprite2D.new()
+	impact_sun.texture = _make_pixel_spirit_sphere_tex(52, Color("#FFFFFF"), Color("#FFE054"), Color("#FF5A1A"))
+	impact_sun.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	impact_sun.position = t_pos
+	impact_sun.scale = Vector2(0.30, 0.30)
+	impact_sun.z_index = 14
+	seq_root.add_child(impact_sun)
+	impact_sun.create_tween().tween_property(impact_sun, "scale", Vector2(1.42, 1.42), minf(0.14, s2_dur * 0.6)).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+
+	if is_instance_valid(host) and host.has_method("trigger_hit_stop"):
+		host.call("trigger_hit_stop", 0.08)
+	_apply_shadow_vfx_camera_shake(host, 4.5, Vector2(1.0, 0.4), 0.24)
+	if AudioManager != null:
+		AudioManager.play_sfx("hit_super_effective", 0.05, -0.5)
+		AudioManager.play_sfx("beam_clash", 0.18, -2.0)
+
+	await tree.create_timer(s2_dur, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	for nd in [corona, dash_beam, impact_sun]:
+		if is_instance_valid(nd):
+			nd.queue_free()
+
+	# Stage 3 — Metallic Impact Spark Shower (0.34s)
+	_spawn_pixel_burst(t_pos, Color("#FFE872"), Color("#D8E6F8"), 16, 42.0, 0.30, seq_root)
+	await tree.create_timer(0.34, true, false, true).timeout
+	if is_instance_valid(seq_root):
+		seq_root.queue_free()
+
+
+## 3. Dawn Wings Necrozma / Lunala — Moongeist Beam (Piercing Indigo-Violet Beam + Spectral Shockwave Rings)
+static func play_moongeist_beam_vfx(
+	caster_pos: Vector2,
+	target_pos: Vector2,
+	host_arena: Node = null,
+	hold_stage2_sec: float = 0.0
+) -> void:
+	var host := _resolve_active_battle_host(host_arena)
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return
+	var tree := host.get_tree()
+	var layer := ensure_vfx_layer(host)
+	var vfx_root := _get_vfx_root(layer)
+	if not is_instance_valid(vfx_root):
+		return
+
+	var c_pos := _snap(caster_pos)
+	var t_pos := _snap(target_pos)
+	var s2_pad := maxf(0.0, hold_stage2_sec)
+	var seq_root := Node2D.new()
+	seq_root.name = "MoongeistBeamSeq_%d" % Time.get_ticks_usec()
+	seq_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx_root.add_child(seq_root)
+
+	# Stage 1 — Indigo Lunar Aperture Charge (0.34s)
+	var veil := ColorRect.new()
+	veil.color = Color(0.05, 0.03, 0.16, 0.0)
+	veil.position = Vector2(-24.0, -24.0)
+	veil.size = Vector2(432.0, 288.0)
+	veil.z_index = -10
+	veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(veil)
+	veil.create_tween().tween_property(veil, "color:a", 0.36, 0.14)
+
+	var lunar_orb := Sprite2D.new()
+	lunar_orb.texture = _make_pixel_spirit_sphere_tex(34, Color("#F4EEFF"), Color("#7B5CFF"), Color("#2E1878"))
+	lunar_orb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lunar_orb.position = c_pos
+	lunar_orb.scale = Vector2(0.30, 0.30)
+	lunar_orb.z_index = 10
+	seq_root.add_child(lunar_orb)
+	lunar_orb.create_tween().tween_property(lunar_orb, "scale", Vector2(1.22, 1.22), 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	_spawn_pixel_burst(c_pos, Color("#8E6CFF"), Color("#E8DCFF"), 8, 22.0, 0.22, seq_root)
+	if AudioManager != null:
+		AudioManager.play_sfx("combat_primal_awaken", -0.14, -3.5)
+
+	await tree.create_timer(0.19, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	_spawn_perfect_parry_cue_reticle(layer, t_pos, 0.15, "crimson_violet", seq_root)
+	await tree.create_timer(0.15, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+
+	# Stage 2 — Piercing Indigo-Violet Beam + 3 Spectral Shockwave Rings
+	var s2_dur := 0.30 + s2_pad
+	var beam := _spawn_pixel_beam(
+		layer, c_pos, t_pos,
+		Color("#F4EEFF"), Color("#7B5CFF"), 22.0, s2_dur, 2.0, 0.04, Color("#341C88"), seq_root
+	)
+	if is_instance_valid(beam):
+		beam.z_index = 11
+
+	var shock_rings: Array[Node] = []
+	for ri in range(3):
+		var frac := 0.34 + float(ri) * 0.33
+		var ring := Sprite2D.new()
+		ring.texture = _make_pixel_ring_tex(46, Color("#9878FF"), Color("#FFFFFF"), 3.0)
+		ring.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ring.position = _snap(c_pos.lerp(t_pos, frac))
+		ring.scale = Vector2(0.38, 0.85)
+		ring.z_index = 13
+		seq_root.add_child(ring)
+		shock_rings.append(ring)
+		var rtw := ring.create_tween()
+		rtw.set_parallel(true)
+		rtw.tween_property(ring, "scale", Vector2(0.95 + float(ri) * 0.28, 1.55 + float(ri) * 0.25), s2_dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		rtw.tween_property(ring, "modulate:a", 0.18, s2_dur)
+
+	if is_instance_valid(host) and host.has_method("trigger_hit_stop"):
+		host.call("trigger_hit_stop", 0.08)
+	_apply_shadow_vfx_camera_shake(host, 4.5, Vector2(1.0, 0.25), 0.24)
+	if AudioManager != null:
+		AudioManager.play_sfx("beam_clash", -0.10, -1.0)
+		AudioManager.play_sfx("hit_super_effective", -0.06, -0.8)
+
+	await tree.create_timer(s2_dur, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	for nd in [lunar_orb, beam]:
+		if is_instance_valid(nd):
+			nd.queue_free()
+	for sr in shock_rings:
+		if is_instance_valid(sr):
+			sr.queue_free()
+
+	# Stage 3 — Spectral Lunar Wisp Aftermath (0.34s)
+	veil.create_tween().tween_property(veil, "color:a", 0.0, 0.24)
+	_spawn_pixel_burst(t_pos, Color("#7B5CFF"), Color("#E8DCFF"), 14, 38.0, 0.30, seq_root)
+	await tree.create_timer(0.34, true, false, true).timeout
+	if is_instance_valid(seq_root):
+		seq_root.queue_free()
+
+
+## 4. Ultra Necrozma — Light That Burns the Sky (Colossal Overhead Golden-White Spirit-Sphere -> Prismatic Flash -> Crystal Embers)
+static func play_light_that_burns_the_sky_vfx(
+	caster_pos: Vector2,
+	target_ground: Vector2,
+	host_arena: Node = null,
+	hold_stage2_sec: float = 0.0
+) -> void:
+	var host := _resolve_active_battle_host(host_arena)
+	if not is_instance_valid(host) or not host.is_inside_tree():
+		return
+	var tree := host.get_tree()
+	var layer := ensure_vfx_layer(host)
+	var vfx_root := _get_vfx_root(layer)
+	if not is_instance_valid(vfx_root):
+		return
+
+	var c_pos := _snap(caster_pos)
+	var t_gnd := _snap(target_ground)
+	var s2_pad := maxf(0.0, hold_stage2_sec)
+	var seq_root := Node2D.new()
+	seq_root.name = "LightThatBurnsTheSkySeq_%d" % Time.get_ticks_usec()
+	seq_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	vfx_root.add_child(seq_root)
+
+	# Stage 1 — Colossal Overhead Golden-White Spirit-Sphere Condenses Above Arena (0.46s)
+	var sky_veil := ColorRect.new()
+	sky_veil.color = Color(0.06, 0.04, 0.14, 0.0)
+	sky_veil.position = Vector2(-24.0, -24.0)
+	sky_veil.size = Vector2(432.0, 288.0)
+	sky_veil.z_index = -10
+	sky_veil.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(sky_veil)
+	sky_veil.create_tween().tween_property(sky_veil, "color:a", 0.42, 0.16)
+
+	var sky_origin := _snap(Vector2(lerpf(c_pos.x, t_gnd.x, 0.42), 34.0))
+	var spirit_sphere := Sprite2D.new()
+	spirit_sphere.name = "PrismaticSpiritSphere"
+	spirit_sphere.texture = _make_pixel_spirit_sphere_tex(68, Color("#FFFFFF"), Color("#FFF080"), Color("#68E8FF"))
+	spirit_sphere.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	spirit_sphere.position = sky_origin
+	spirit_sphere.scale = Vector2(0.18, 0.18)
+	spirit_sphere.z_index = 14
+	seq_root.add_child(spirit_sphere)
+
+	var outer_halo := Sprite2D.new()
+	outer_halo.texture = _make_pixel_ring_tex(84, Color("#FFE868"), Color("#68E8FF"), 3.5)
+	outer_halo.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	outer_halo.position = sky_origin
+	outer_halo.scale = Vector2(0.25, 0.25)
+	outer_halo.z_index = 13
+	seq_root.add_child(outer_halo)
+
+	var sp_tw := spirit_sphere.create_tween()
+	sp_tw.tween_property(spirit_sphere, "scale", Vector2(1.48, 1.48), 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	var hl_tw := outer_halo.create_tween()
+	hl_tw.set_parallel(true)
+	hl_tw.tween_property(outer_halo, "scale", Vector2(1.52, 1.52), 0.36).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	hl_tw.tween_method(func(u: float) -> void:
+		if is_instance_valid(outer_halo):
+			outer_halo.rotation = floorf(u * 12.0) * 0.2618
+	, 0.0, 1.0, 0.42)
+
+	# Light-feeder beam from Ultra Necrozma up into the condensing Spirit-Sphere
+	var feed_beam := _spawn_pixel_beam(
+		layer, c_pos, sky_origin,
+		Color("#FFFFFF"), Color("#FFE868"), 10.0, 0.36, 1.5, 0.03, Color("#68E8FF"), seq_root
+	)
+	if is_instance_valid(feed_beam):
+		feed_beam.z_index = 11
+
+	if AudioManager != null:
+		AudioManager.play_sfx("combat_primal_awaken", 0.16, -2.0)
+
+	await tree.create_timer(0.30, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	_spawn_perfect_parry_cue_reticle(layer, t_gnd - Vector2(0.0, 16.0), 0.15, "amber_gold", seq_root)
+	await tree.create_timer(0.16, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	if is_instance_valid(feed_beam):
+		feed_beam.queue_free()
+
+	# Stage 2 — Spirit-Sphere Descends onto Target -> Full-Screen Prismatic Flash + Sky-Burning Nova!
+	var s2_dur := 0.38 + s2_pad
+	var desc_tw := spirit_sphere.create_tween()
+	desc_tw.set_parallel(true)
+	desc_tw.tween_property(spirit_sphere, "position", t_gnd - Vector2(0.0, 12.0), 0.14).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_IN)
+	desc_tw.tween_property(spirit_sphere, "scale", Vector2(1.95, 1.95), 0.14)
+	if is_instance_valid(outer_halo):
+		outer_halo.create_tween().tween_property(outer_halo, "position", t_gnd - Vector2(0.0, 12.0), 0.14)
+	await tree.create_timer(0.14, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+
+	# Towering sky-to-floor prismatic pillar + blinding golden-white screen flash!
+	var nova_pillar := ColorRect.new()
+	nova_pillar.color = Color("#FFFDF4")
+	nova_pillar.position = _snap(Vector2(t_gnd.x - 32.0, -24.0))
+	nova_pillar.size = Vector2(64.0, t_gnd.y + 36.0)
+	nova_pillar.z_index = 15
+	nova_pillar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(nova_pillar)
+
+	var nova_rim := ColorRect.new()
+	nova_rim.color = Color(1.0, 0.90, 0.36, 0.72)
+	nova_rim.position = _snap(Vector2(t_gnd.x - 46.0, -24.0))
+	nova_rim.size = Vector2(92.0, t_gnd.y + 40.0)
+	nova_rim.z_index = 14
+	nova_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(nova_rim)
+
+	var prism_flash := ColorRect.new()
+	prism_flash.name = "SkyBurningPrismaticFlash"
+	prism_flash.color = Color(1.0, 0.99, 0.88, 0.86)
+	prism_flash.position = Vector2(-24.0, -24.0)
+	prism_flash.size = Vector2(432.0, 288.0)
+	prism_flash.z_index = 25
+	prism_flash.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	seq_root.add_child(prism_flash)
+	var fl_tw := prism_flash.create_tween()
+	fl_tw.tween_property(prism_flash, "color", Color(1.0, 0.92, 0.44, 0.32), 0.14).set_trans(Tween.TRANS_SINE)
+	fl_tw.tween_property(prism_flash, "color:a", 0.0, maxf(0.18, s2_dur - 0.12))
+
+	if is_instance_valid(host) and host.has_method("trigger_hit_stop"):
+		host.call("trigger_hit_stop", 0.09)
+	_apply_shadow_vfx_camera_shake(host, 6.0, Vector2(1.0, 0.8), 0.30)
+	if AudioManager != null:
+		AudioManager.play_sfx("beam_clash", 0.04, 0.0)
+		AudioManager.play_sfx("hit_super_effective", 0.0, 0.0)
+
+	await tree.create_timer(s2_dur, true, false, true).timeout
+	if not is_instance_valid(seq_root):
+		return
+	for nd in [spirit_sphere, outer_halo, nova_pillar, nova_rim, prism_flash]:
+		if is_instance_valid(nd):
+			nd.queue_free()
+
+	# Stage 3 — Lingering Prismatic Crystal Embers Across Arena (0.44s)
+	sky_veil.create_tween().tween_property(sky_veil, "color:a", 0.0, 0.28)
+	_spawn_pixel_burst(t_gnd - Vector2(0.0, 14.0), Color("#FFF080"), Color("#68E8FF"), 20, 56.0, 0.40, seq_root)
+	_spawn_pixel_burst(t_gnd - Vector2(0.0, 28.0), Color("#FFFFFF"), Color("#FFE054"), 12, 40.0, 0.36, seq_root)
+	await tree.create_timer(0.42, true, false, true).timeout
 	if is_instance_valid(seq_root):
 		seq_root.queue_free()

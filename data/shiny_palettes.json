@@ -56,7 +56,6 @@
       "midtone": "#E63946",
       "highlight": "#FFF3B0"
     },
-
     "fossil_apex_triassic": {
       "theme": "Obsidian & Liquid Gold",
       "shadow": "#14121C",
@@ -99,7 +98,6 @@
       "midtone": "#7C38F0",
       "highlight": "#FFE86C"
     },
-
     "fulguiraptor": {
       "theme": "Plasma Crimson & Jet Black",
       "shadow": "#120E1A",
@@ -268,7 +266,6 @@
       "midtone": "#4CC9F0",
       "highlight": "#FFFFFF"
     },
-
     "microrapt": {
       "theme": "Jade Turquoise & Gold Feather",
       "shadow": "#143436",
@@ -430,6 +427,265 @@
       "shadow": "#6B3E1E",
       "midtone": "#E8B84B",
       "highlight": "#FFF5D6"
+    },
+    "hormite": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "termite": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "genestealth": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "ravenite": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "gargoyl": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "warriarch": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "lictoris": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "zoanthrope": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "biovore": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "carnifex": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "trygore": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "tyrantifex": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "swarmlord": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "hierotitan": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "neurotyrant": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "screamer_killer": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "pyrovore": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "broodlord": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "exocrine": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "haruspex": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "maleceptor": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "psychophage": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "old_one_eye": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "norn_emissary": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "norn_assimilator": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "ripper_swarm": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "tyrant_guard": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "parasite_of_mortrex": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "venomthrope": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "tervigon": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "mawloc": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "toxicrene": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "harpy": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "deathleaper": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "neurolictor": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "winged_hive_tyrant": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
+    },
+    "harridan": {
+      "theme": "Hive Fleet Behemoth",
+      "shadow": "#121018",
+      "midtone": "#B81D2C",
+      "highlight": "#3CE896",
+      "accent": "#FFD166"
     }
   }
 }

@@ -53,6 +53,88 @@ ROTOM_FORM_IDS = [
     10012,  # rotom-mow
 ]
 
+NECROZMA_BASE_ID = 800
+NECROZMA_FORM_SPECS: Dict[int, Dict[str, str]] = {
+    10155: {"cry_stem": "cry_800_dusk",  "slug": "necrozma_dusk_mane",  "showdown_slug": "necrozma-duskmane"},
+    10156: {"cry_stem": "cry_800_dawn",  "slug": "necrozma_dawn_wings", "showdown_slug": "necrozma-dawnwings"},
+    10157: {"cry_stem": "cry_800_ultra", "slug": "necrozma_ultra",      "showdown_slug": "necrozma-ultra"},
+}
+
+# Core & Canon Legendary National Dex IDs automatically synced when sync_pokemon_assets.py runs
+CORE_LEGENDARY_DEX_IDS: Dict[int, str] = {
+    144: "articuno",
+    145: "zapdos",
+    146: "moltres",
+    150: "mewtwo",
+    151: "mew",
+    243: "raikou",
+    244: "entei",
+    245: "suicune",
+    249: "lugia",
+    250: "ho_oh",
+    251: "celebi",
+    377: "regirock",
+    378: "regice",
+    379: "registeel",
+    380: "latias",
+    381: "latios",
+    382: "kyogre",
+    383: "groudon",
+    384: "rayquaza",
+    385: "jirachi",
+    386: "deoxys",
+    479: "rotom",
+    480: "uxie",
+    481: "mesprit",
+    482: "azelf",
+    483: "dialga",
+    484: "palkia",
+    485: "heatran",
+    486: "regigigas",
+    487: "giratina",
+    488: "cresselia",
+    491: "darkrai",
+    492: "shaymin",
+    493: "arceus",
+    494: "victini",
+    637: "volcarona",
+    638: "cobalion",
+    639: "terrakion",
+    640: "virizion",
+    643: "reshiram",
+    644: "zekrom",
+    645: "landorus",
+    646: "kyurem",
+    716: "xerneas",
+    717: "yveltal",
+    718: "zygarde",
+    719: "diancie",
+    785: "tapu_koko",
+    786: "tapu_lele",
+    787: "tapu_bulu",
+    788: "tapu_fini",
+    791: "solgaleo",
+    792: "lunala",
+    800: "necrozma",
+    888: "zacian",
+    889: "zamazenta",
+    890: "eternatus",
+    894: "regieleki",
+    895: "regidrago",
+    896: "glastrier",
+    897: "spectrier",
+    898: "calyrex",
+    905: "enamorus",
+    1001: "wo_chien",
+    1002: "chien_pao",
+    1003: "ting_lu",
+    1004: "chi_yu",
+    1007: "koraidon",
+    1008: "miraidon",
+    1017: "ogerpon",
+    1024: "terapagos",
+}
+
 # Protected Amber Epoch originals that MUST NEVER be overwritten
 BASE_PROTECTED_ORIGINALS: Set[str] = {
     "kindlony", "pyrodon", "calderex",
@@ -198,10 +280,32 @@ def write_png_import(project_root: Path, png_path: Path) -> None:
 
 
 def write_audio_import(project_root: Path, audio_path: Path, loop: bool) -> None:
-    """Writes a valid Godot 4 .import sidecar enforcing loop=false on SFX/cries and loop=true on BGM."""
+    """Writes or updates a Godot 4 .import sidecar enforcing loop=false on SFX/cries and loop=true on BGM.
+    Preserves existing Godot remap uid/path/dest_files when already imported so ResourceLoader never breaks."""
     ext = audio_path.suffix.lower()
     res_p = to_res_path(project_root, audio_path)
     loop_bool = "true" if loop else "false"
+    wav_loop_mode = 1 if loop else 0
+    import_path = Path(str(audio_path) + ".import")
+
+    if import_path.is_file():
+        existing = import_path.read_text(encoding="utf-8", errors="replace")
+        if 'path="res://.godot/imported/' in existing:
+            if ext in (".ogg", ".mp3"):
+                desired = f"loop={loop_bool}"
+                if re.search(r"(?m)^loop=(true|false)\s*$", existing):
+                    updated = re.sub(r"(?m)^loop=(true|false)\s*$", desired, existing)
+                    if updated != existing:
+                        import_path.write_text(updated, encoding="utf-8")
+                    return
+            elif ext == ".wav":
+                desired = f"edit/loop_mode={wav_loop_mode}"
+                if re.search(r"(?m)^edit/loop_mode=\d+\s*$", existing):
+                    updated = re.sub(r"(?m)^edit/loop_mode=\d+\s*$", desired, existing)
+                    if updated != existing:
+                        import_path.write_text(updated, encoding="utf-8")
+                    return
+
     if ext == ".ogg":
         content = (
             "[remap]\n\n"
@@ -231,7 +335,6 @@ def write_audio_import(project_root: Path, audio_path: Path, loop: bool) -> None
             "bar_beats=4\n"
         )
     elif ext == ".wav":
-        wav_loop_mode = 1 if loop else 0
         content = (
             "[remap]\n\n"
             'importer="wav"\n'
@@ -252,7 +355,6 @@ def write_audio_import(project_root: Path, audio_path: Path, loop: bool) -> None
         )
     else:
         return
-    import_path = Path(str(audio_path) + ".import")
     import_path.write_text(content, encoding="utf-8")
 
 
@@ -447,23 +549,46 @@ def fetch_pokeapi_species(
             continue
 
         # Cry download: latest -> legacy fallback (with Rotom base #479 fallback for appliance forms)
+        # Saves deterministic `cry_<dex_id>.ogg` + `<species_id>.ogg`, both strictly loop=false!
         cry_dst = cries_dir / f"{species_id}.ogg"
-        if force or not cry_dst.is_file():
-            cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=dex_id))
-            if cry_bytes is None:
-                cry_bytes = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=dex_id))
-            if cry_bytes is None and dex_id in ROTOM_FORM_IDS:
-                cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=ROTOM_BASE_ID))
+        det_cry_dst = cries_dir / f"cry_{dex_id}.ogg"
+        need_slug_cry = force or not cry_dst.is_file()
+        need_det_cry = force or not det_cry_dst.is_file()
+        if need_slug_cry or need_det_cry:
+            cry_bytes: Optional[bytes] = None
+            if not need_slug_cry and cry_dst.is_file():
+                cry_bytes = cry_dst.read_bytes()
+            elif not need_det_cry and det_cry_dst.is_file():
+                cry_bytes = det_cry_dst.read_bytes()
+            else:
+                cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=dex_id))
+                if cry_bytes is None:
+                    cry_bytes = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=dex_id))
+                if cry_bytes is None and dex_id in ROTOM_FORM_IDS:
+                    cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=ROTOM_BASE_ID))
             if cry_bytes:
-                cry_dst.write_bytes(cry_bytes)
+                if need_slug_cry:
+                    cry_dst.write_bytes(cry_bytes)
                 write_audio_import(project_root, cry_dst, loop=False)
+                if need_det_cry:
+                    det_cry_dst.write_bytes(cry_bytes)
+                write_audio_import(project_root, det_cry_dst, loop=False)
                 imported_cries += 1
+        else:
+            # Always guarantee loop=false .import sidecars stay intact
+            if not Path(str(cry_dst) + ".import").is_file():
+                write_audio_import(project_root, cry_dst, loop=False)
+            if not Path(str(det_cry_dst) + ".import").is_file():
+                write_audio_import(project_root, det_cry_dst, loop=False)
 
-        # Optional front & shiny official sprites
+        # Optional front & shiny official sprites (prefer Gen 5 96x96 pixel sprites from Showdown for Gen 6+, fallback to PokeAPI)
         if download_sprites:
+            sd_slug = CORE_LEGENDARY_DEX_IDS.get(dex_id, species_id).replace("_", "")
             front_dst = front_dir / f"{species_id}.png"
             if force or not front_dst.is_file():
-                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=dex_id))
+                fbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5/{sd_slug}.png") if dex_id >= 650 else None
+                if fbytes is None:
+                    fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=dex_id))
                 if fbytes:
                     front_dst.write_bytes(fbytes)
                     write_png_import(project_root, front_dst)
@@ -471,7 +596,9 @@ def fetch_pokeapi_species(
 
             shiny_dst = shiny_dir / f"{species_id}.png"
             if force or not shiny_dst.is_file():
-                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=dex_id))
+                sbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5-shiny/{sd_slug}.png") if dex_id >= 650 else None
+                if sbytes is None:
+                    sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=dex_id))
                 if sbytes:
                     shiny_dst.write_bytes(sbytes)
                     write_png_import(project_root, shiny_dst)
@@ -737,6 +864,141 @@ def find_godot_binary(explicit: Optional[str]) -> Optional[str]:
     return shutil.which("godot")
 
 
+def sync_legendary_official_cries(
+    project_root: Path,
+    dex_ids: Iterable[int],
+    force: bool = False,
+) -> Tuple[int, int]:
+    """
+    Guarantees official .ogg cries for all Legendary National Dex IDs (#150 Mewtwo, #384 Rayquaza,
+    #487 Giratina, #493 Arceus, plus all configured legendaries) exist as deterministic
+    `res://assets/audio/cries/cry_<dex_id>.ogg` (plus `<species_id>.ogg`) with `loop=false` .import files.
+    """
+    cries_dir = project_root / "assets" / "audio" / "cries"
+    cries_dir.mkdir(parents=True, exist_ok=True)
+    sfx_dir = project_root / "assets" / "audio" / "sfx"
+    sfx_dir.mkdir(parents=True, exist_ok=True)
+
+    synced = 0
+    verified = 0
+    for dex_id in sorted(set(int(d) for d in dex_ids if int(d) > 0)):
+        slug = CORE_LEGENDARY_DEX_IDS.get(dex_id, "")
+        det_dst = cries_dir / f"cry_{dex_id}.ogg"
+        slug_dst = (cries_dir / f"{slug}.ogg") if slug else None
+        cry_bytes: Optional[bytes] = None
+
+        if force or not det_dst.is_file():
+            if not force and slug_dst and slug_dst.is_file() and slug_dst.stat().st_size > 128:
+                cry_bytes = slug_dst.read_bytes()
+            else:
+                cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=dex_id))
+                if cry_bytes is None:
+                    cry_bytes = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=dex_id))
+            if cry_bytes:
+                det_dst.write_bytes(cry_bytes)
+                synced += 1
+                if slug_dst and (force or not slug_dst.is_file()):
+                    slug_dst.write_bytes(cry_bytes)
+        if det_dst.is_file() and det_dst.stat().st_size > 128:
+            write_audio_import(project_root, det_dst, loop=False)
+            verified += 1
+        if slug_dst and slug_dst.is_file() and slug_dst.stat().st_size > 128:
+            write_audio_import(project_root, slug_dst, loop=False)
+
+    # Guarantee shiny_sparkle_chime.* .import sidecars strictly enforce loop=false
+    for ext in AUDIO_EXTS:
+        chime_p = sfx_dir / f"shiny_sparkle_chime{ext}"
+        if chime_p.is_file():
+            write_audio_import(project_root, chime_p, loop=False)
+
+    # Sync Necrozma alternate form official .ogg cries (10155 Dusk Mane, 10156 Dawn Wings, 10157 Ultra)
+    for form_dex, spec in NECROZMA_FORM_SPECS.items():
+        form_dst = cries_dir / f"{spec['cry_stem']}.ogg"
+        form_slug_dst = cries_dir / f"{spec['slug']}.ogg"
+        if force or not form_dst.is_file():
+            fb = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=form_dex))
+            if fb is None:
+                fb = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=form_dex))
+            if fb is None:
+                fb = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=NECROZMA_BASE_ID))
+            if fb:
+                form_dst.write_bytes(fb)
+                synced += 1
+                if force or not form_slug_dst.is_file():
+                    form_slug_dst.write_bytes(fb)
+        if form_dst.is_file() and form_dst.stat().st_size > 128:
+            write_audio_import(project_root, form_dst, loop=False)
+            verified += 1
+        if form_slug_dst.is_file() and form_slug_dst.stat().st_size > 128:
+            write_audio_import(project_root, form_slug_dst, loop=False)
+
+    return synced, verified
+
+
+def sync_necrozma_form_sprites(project_root: Path, force: bool = False) -> int:
+    """Downloads crisp Gen 5 96x96 normal & shiny pixel-art sprites for Dusk Mane, Dawn Wings & Ultra Necrozma."""
+    front_dir = project_root / "assets" / "sprites" / "battlers"
+    shiny_dir = front_dir / "shiny"
+    root_dir = project_root / "assets" / "sprites"
+    front_dir.mkdir(parents=True, exist_ok=True)
+    shiny_dir.mkdir(parents=True, exist_ok=True)
+
+    synced = 0
+    for form_dex, spec in NECROZMA_FORM_SPECS.items():
+        slug = spec["slug"]
+        sd_slug = spec["showdown_slug"]
+        front_dst = front_dir / f"{slug}.png"
+        shiny_dst = shiny_dir / f"{slug}.png"
+        root_dst = root_dir / f"{slug}.png"
+
+        if force or not front_dst.is_file():
+            fbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5/{sd_slug}.png")
+            if fbytes is None:
+                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=form_dex))
+            if fbytes:
+                front_dst.write_bytes(fbytes)
+                write_png_import(project_root, front_dst)
+                root_dst.write_bytes(fbytes)
+                write_png_import(project_root, root_dst)
+                synced += 1
+        if force or not shiny_dst.is_file():
+            sbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5-shiny/{sd_slug}.png")
+            if sbytes is None:
+                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=form_dex))
+            if sbytes:
+                shiny_dst.write_bytes(sbytes)
+                write_png_import(project_root, shiny_dst)
+                synced += 1
+    return synced
+
+
+def collect_configured_legendary_dex_ids(project_root: Path) -> List[int]:
+    """Collects core legendary dex IDs (#150, #384, #487, #493, etc.) + any national dex IDs from original_legendaries.json."""
+    found: Set[int] = set(CORE_LEGENDARY_DEX_IDS.keys())
+    for rel in ("data/original_legendaries.json", "data/legendary_canon_domains.json"):
+        p = project_root / rel
+        if not p.is_file():
+            continue
+        try:
+            raw = json.loads(p.read_text(encoding="utf-8"))
+        except Exception:
+            continue
+
+        def _walk(obj: object) -> None:
+            if isinstance(obj, dict):
+                nd = obj.get("national_dex_id")
+                if isinstance(nd, int) and 1 <= nd <= 1025:
+                    found.add(nd)
+                for v in obj.values():
+                    _walk(v)
+            elif isinstance(obj, list):
+                for it in obj:
+                    _walk(it)
+
+        _walk(raw)
+    return sorted(found)
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(
         description="Amber Epoch External Pokemon Asset & Data Bulk Importer (PokeAPI + Infinite Fusion)"
@@ -775,12 +1037,33 @@ def main(argv: Optional[List[str]] = None) -> int:
             if fid not in dex_ids:
                 dex_ids.append(fid)
 
+    # Always ensure official Legendary cries (#150 Mewtwo, #384 Rayquaza, #487 Giratina, #493 Arceus,
+    # plus all configured legendaries) are synced deterministically to res://assets/audio/cries/cry_<dex_id>.ogg!
+    legendary_dex_ids = collect_configured_legendary_dex_ids(project_root)
+
     total_species = 0
     total_cries = 0
     total_sprites = 0
     dex_to_species: Dict[int, str] = {}
 
     print(f"=== AMBER EPOCH ASSET SYNC ({project_root}) ===")
+
+    if not args.skip_pokeapi:
+        leg_synced, leg_verified = sync_legendary_official_cries(
+            project_root=project_root,
+            dex_ids=legendary_dex_ids,
+            force=args.force,
+        )
+        total_cries += leg_synced
+        expected_total_cries = len(legendary_dex_ids) + len(NECROZMA_FORM_SPECS)
+        print(
+            f"[Legendary Cries] Newly Synced: {leg_synced} | Verified cry_<dex_id>.ogg (loop=false): "
+            f"{leg_verified}/{expected_total_cries}"
+        )
+        nec_spr_synced = sync_necrozma_form_sprites(project_root=project_root, force=args.force and args.download_sprites)
+        if nec_spr_synced > 0:
+            total_sprites += nec_spr_synced
+            print(f"[Necrozma Forms] Synced {nec_spr_synced} Gen 5 pixel-art normal/shiny form sprites")
 
     if dex_ids and not args.skip_pokeapi:
         total_species, total_cries, total_sprites, dex_to_species = fetch_pokeapi_species(

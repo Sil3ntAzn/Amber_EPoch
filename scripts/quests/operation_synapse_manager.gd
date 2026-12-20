@@ -1,0 +1,450 @@
+class_name OperationSynapseManager
+extends RefCounted
+
+## Master Controller for the 4-Act Post-Story Expansion: Operation Synapse ("The Shadow in the Amber").
+## Loads res://data/quests/operation_synapse.json and manages:
+##   - Post-Champion unlock (`champion_defeated == true`) & Basalt Haven comms summons
+##   - Act I (The Basalt Tremor): Von Valencius & Rival Vex lab briefing via HD2DDialogueBox -> unlocks Synapse Anomaly Zones
+##   - Act II (Containing the Vanguard): Register >= 10 distinct Swarm bio-forms -> synthesizes Synapse Dampener
+##   - Act III (The Crusher Gauntlet): Basalt Chasm Chrono-Rift 3-chamber dungeon -> sever 3 Synapse Spires
+##   - Act IV (Severing the Hive Mind): #093 Swarmlord (Lv. 85) climax, wrap-up epilogue, Hive Mind Master Emblem,
+##     and 5 optional Mythic Rift Echo apex hunts (Lv. 88–95) on WorldMapUI
+##   - Rift Biomass drops & Prof. Von Valencius Evolution Item Exchange
+
+const QUEST_JSON_PATH: String = "res://data/quests/operation_synapse.json"
+const QUEST_ID: String = "operation_synapse"
+const REQUIRED_SWARM_REGISTRATIONS: int = 10
+const TOTAL_SPIRES: int = 3
+
+static var _loaded: bool = false
+static var _data: Dictionary = {}
+
+
+static func reload() -> void:
+	_loaded = false
+	_ensure_loaded()
+
+
+static func _ensure_loaded() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	_data.clear()
+	if not FileAccess.file_exists(QUEST_JSON_PATH):
+		return
+	var raw := FileAccess.get_file_as_string(QUEST_JSON_PATH)
+	if raw.strip_edges().is_empty():
+		return
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary:
+		_data = (parsed as Dictionary).duplicate(true)
+
+
+static func get_quest_data() -> Dictionary:
+	_ensure_loaded()
+	return _data.duplicate(true)
+
+
+static func is_unlocked() -> bool:
+	if GameState == null:
+		return false
+	return (
+		bool(GameState.get_flag("champion_defeated", false))
+		or bool(GameState.get_flag("epoch_council_cleared", false))
+		or bool(GameState.is_prime_sovereign)
+	)
+
+
+static func get_current_act() -> int:
+	if GameState == null:
+		return 0
+	return clampi(int(GameState.get_flag("quest_synapse_act", 0)), 0, 4)
+
+
+static func _bag_qty(item_id: String) -> int:
+	if GameState == null:
+		return 0
+	return int(GameState.bag.get(item_id.strip_edges().to_lower(), 0))
+
+
+static func has_synapse_dampener() -> bool:
+	if GameState == null:
+		return false
+	return bool(GameState.get_flag("synapse_dampener_obtained", false)) or _bag_qty("synapse_dampener") > 0
+
+
+static func has_hive_mind_master_emblem() -> bool:
+	if GameState == null:
+		return false
+	return bool(GameState.get_flag("hive_mind_master_emblem_obtained", false)) or _bag_qty("hive_mind_master_emblem") > 0
+
+
+static func is_swarmlord_resolved() -> bool:
+	if GameState == null:
+		return false
+	return bool(GameState.get_flag("synapse_swarmlord_resolved", false))
+
+
+static func get_severed_spires() -> Array[String]:
+	var out: Array[String] = []
+	if GameState == null:
+		return out
+	var raw: Variant = GameState.get_flag("synapse_spires_severed", [])
+	if raw is Array:
+		for s in (raw as Array):
+			var sid := str(s).strip_edges().to_lower()
+			if not sid.is_empty() and not out.has(sid):
+				out.append(sid)
+	return out
+
+
+static func get_resolved_rift_echoes() -> Array[String]:
+	var out: Array[String] = []
+	if GameState == null:
+		return out
+	var raw: Variant = GameState.get_flag("synapse_rift_echoes_resolved", [])
+	if raw is Array:
+		for s in (raw as Array):
+			var eid := str(s).strip_edges().to_lower()
+			if not eid.is_empty() and not out.has(eid):
+				out.append(eid)
+	return out
+
+
+static func get_registered_swarm_count() -> int:
+	if GameState == null:
+		return 0
+	return TyranidSpeciesDB.get_registered_swarm_count(GameState.paleodex)
+
+
+static func can_synthesize_dampener() -> bool:
+	return get_current_act() >= 1 and not has_synapse_dampener() and get_registered_swarm_count() >= REQUIRED_SWARM_REGISTRATIONS
+
+
+static func can_enter_chrono_rift() -> bool:
+	return is_unlocked() and has_synapse_dampener()
+
+
+static func check_unlock_and_sync(show_alert: bool = true) -> bool:
+	## Called automatically on post-Champion save load or Hall of Fame exit.
+	if not is_unlocked():
+		return false
+	_ensure_loaded()
+	if QuestManager != null and not QuestManager.is_quest_active(QUEST_ID) and not QuestManager.is_quest_completed(QUEST_ID):
+		QuestManager.start_quest(QUEST_ID, false)
+	if show_alert and get_current_act() == 0:
+		var acts: Array = _data.get("acts", []) as Array
+		var alert_txt := "INCOMING LAB COMMS — PROF. VON VALENCIUS: Return to Basalt Haven Lab immediately!"
+		if not acts.is_empty() and acts[0] is Dictionary:
+			alert_txt = str((acts[0] as Dictionary).get("comms_alert", alert_txt))
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast(alert_txt)
+	return true
+
+
+static func complete_act1_briefing() -> Dictionary:
+	## Advances Operation Synapse to Act I (activating Synapse Anomaly Zones on WorldMapUI).
+	if not is_unlocked():
+		return { "ok": false, "reason": "champion_not_defeated" }
+	if GameState != null:
+		GameState.set_flag("synapse_act1_briefed", true, false)
+		if get_current_act() < 1:
+			GameState.set_flag("quest_synapse_act", 1, false)
+	if QuestManager != null:
+		if not QuestManager.is_quest_active(QUEST_ID):
+			QuestManager.start_quest(QUEST_ID, false)
+		QuestManager.advance_quest_objective(QUEST_ID, 1, false, false)
+	return { "ok": true, "act": get_current_act() }
+
+
+static func try_synthesize_synapse_dampener() -> Dictionary:
+	## Completes Act II once >= 10 distinct Swarm bio-forms are registered, awarding Synapse Dampener & unlocking Act III.
+	var reg := get_registered_swarm_count()
+	if reg < REQUIRED_SWARM_REGISTRATIONS:
+		return { "ok": false, "reason": "insufficient_registrations", "registered": reg, "required": REQUIRED_SWARM_REGISTRATIONS }
+	if GameState != null:
+		if not has_synapse_dampener():
+			GameState.add_item("synapse_dampener", 1)
+		GameState.set_flag("synapse_dampener_obtained", true, false)
+		if get_current_act() < 3:
+			GameState.set_flag("quest_synapse_act", 3, false)
+	if QuestManager != null:
+		QuestManager.advance_quest_objective(QUEST_ID, 1, false, false)
+	return { "ok": true, "act": get_current_act(), "item": "synapse_dampener" }
+
+
+static func sever_synapse_spire(spire_id: String) -> Dictionary:
+	var clean := spire_id.strip_edges().to_lower()
+	if clean.is_empty() or GameState == null:
+		return { "ok": false, "reason": "invalid_spire" }
+	var severed := get_severed_spires()
+	if not severed.has(clean):
+		severed.append(clean)
+		GameState.set_flag("synapse_spires_severed", severed, false)
+	var all_done := severed.size() >= TOTAL_SPIRES
+	if all_done and QuestManager != null:
+		QuestManager.advance_quest_objective(QUEST_ID, 1, false, false)
+	return { "ok": true, "spire_id": clean, "severed_count": severed.size(), "rift_heart_unlocked": all_done }
+
+
+static func is_rift_heart_unlocked() -> bool:
+	return can_enter_chrono_rift() and get_severed_spires().size() >= TOTAL_SPIRES
+
+
+static func resolve_swarmlord_encounter(captured: bool = false) -> Dictionary:
+	## Marks #093 Swarmlord resolved, stabilizes the Rift, advances to Act IV & unlocks the 5 Mythic Rift Echoes!
+	if GameState == null:
+		return { "ok": false }
+	GameState.set_flag("synapse_swarmlord_resolved", true, false)
+	GameState.set_flag("quest_synapse_act", 4, false)
+	if captured:
+		GameState.mark_species_caught("swarmlord", false, false)
+	else:
+		GameState.mark_species_seen("swarmlord", false)
+	grant_rift_encounter_drops("mythic_boss")
+	return { "ok": true, "act": 4, "captured": captured, "mythic_echoes_unlocked": true }
+
+
+static func complete_act4_epilogue() -> Dictionary:
+	## Wrap-up celebration with Prof. Von Valencius & Rival Vex in Basalt Haven -> awards Hive Mind Master Emblem.
+	if not is_swarmlord_resolved() or GameState == null:
+		return { "ok": false, "reason": "swarmlord_not_resolved" }
+	if not has_hive_mind_master_emblem():
+		GameState.add_item("hive_mind_master_emblem", 1)
+	GameState.set_flag("hive_mind_master_emblem_obtained", true, false)
+	GameState.set_flag("synapse_act4_epilogue_seen", true, false)
+	if QuestManager != null and not QuestManager.is_quest_completed(QUEST_ID):
+		QuestManager.complete_quest(QUEST_ID, false)
+	return { "ok": true, "emblem": "hive_mind_master_emblem" }
+
+
+static func mark_rift_echo_resolved(echo_id: String, species_id: String = "", captured: bool = false) -> Dictionary:
+	if GameState == null:
+		return { "ok": false }
+	var clean := echo_id.strip_edges().to_lower()
+	var resolved := get_resolved_rift_echoes()
+	if not clean.is_empty() and not resolved.has(clean):
+		resolved.append(clean)
+		GameState.set_flag("synapse_rift_echoes_resolved", resolved, false)
+	if not species_id.is_empty():
+		if captured:
+			GameState.mark_species_caught(species_id, false, false)
+		else:
+			GameState.mark_species_seen(species_id, false)
+	grant_rift_encounter_drops("mythic_boss")
+	return { "ok": true, "resolved_count": resolved.size() }
+
+
+static func get_anomaly_zones() -> Array[Dictionary]:
+	_ensure_loaded()
+	var out: Array[Dictionary] = []
+	var raw: Variant = _data.get("synapse_anomaly_zones", [])
+	if not (raw is Array):
+		return out
+	for item in (raw as Array):
+		if not (item is Dictionary):
+			continue
+		var z := (item as Dictionary).duplicate(true)
+		var pool: Array = z.get("species_pool", []) as Array
+		var uncaught: Array[String] = []
+		for sid_v in pool:
+			var sid := str(sid_v).strip_edges().to_lower()
+			var caught := false
+			if GameState != null and GameState.paleodex.has(sid):
+				caught = bool((GameState.paleodex[sid] as Dictionary).get("caught", false))
+			if not caught:
+				uncaught.append(sid)
+		z["total_species"] = pool.size()
+		z["uncaught_species"] = uncaught
+		z["remaining_uncaught"] = uncaught.size()
+		var coords: Array = z.get("map_coords", [198, 212]) as Array
+		z["map_pos"] = Vector2(float(coords[0]), float(coords[1])).round() if coords.size() >= 2 else Vector2(198, 212)
+		out.append(z)
+	return out
+
+
+static func get_mythic_rift_echoes(include_resolved: bool = true) -> Array[Dictionary]:
+	_ensure_loaded()
+	var out: Array[Dictionary] = []
+	var raw: Variant = _data.get("mythic_rift_echoes", [])
+	if not (raw is Array):
+		return out
+	var resolved_ids := get_resolved_rift_echoes()
+	for item in (raw as Array):
+		if not (item is Dictionary):
+			continue
+		var e := (item as Dictionary).duplicate(true)
+		var eid := str(e.get("echo_id", "")).strip_edges().to_lower()
+		var sid := str(e.get("species_id", "")).strip_edges().to_lower()
+		var is_caught := GameState != null and GameState.paleodex.has(sid) and bool((GameState.paleodex[sid] as Dictionary).get("caught", false))
+		var is_done := resolved_ids.has(eid) or is_caught
+		e["is_resolved"] = is_done
+		e["is_caught"] = is_caught
+		if not include_resolved and is_done:
+			continue
+		var coords: Array = e.get("map_coords", [140, 184]) as Array
+		e["map_pos"] = Vector2(float(coords[0]), float(coords[1])).round() if coords.size() >= 2 else Vector2(140, 184)
+		out.append(e)
+	return out
+
+
+static func get_biomass_exchange_catalog() -> Array[Dictionary]:
+	_ensure_loaded()
+	var out: Array[Dictionary] = []
+	var raw: Variant = _data.get("biomass_exchange", [])
+	if raw is Array:
+		for item in (raw as Array):
+			if item is Dictionary:
+				out.append((item as Dictionary).duplicate(true))
+	return out
+
+
+static func grant_rift_encounter_drops(tier: String = "vanguard") -> Dictionary:
+	## Awards Rift Biomass + bonus evolution item drops from Operation Synapse encounters.
+	if GameState == null:
+		return { "biomass": 0, "bonus_item": "" }
+	var biomass_qty := 1
+	var drop_chance := 0.20
+	match tier.strip_edges().to_lower():
+		"specialist":
+			biomass_qty = 2
+			drop_chance = 0.30
+		"heavy_crusher":
+			biomass_qty = 3
+			drop_chance = 0.45
+		"apex_boss", "mythic_boss", "bio_titan":
+			biomass_qty = 5
+			drop_chance = 0.85
+	GameState.add_item("rift_biomass", biomass_qty)
+	var bonus_item := ""
+	if randf() <= drop_chance:
+		bonus_item = TyranidSpeciesDB.EVOLUTION_ITEM_IDS[randi() % TyranidSpeciesDB.EVOLUTION_ITEM_IDS.size()]
+		GameState.add_item(bonus_item, 1)
+	return { "biomass": biomass_qty, "bonus_item": bonus_item }
+
+
+static func exchange_rift_biomass(item_id: String) -> Dictionary:
+	## Trades Rift Biomass at Prof. Von Valencius's Lab for Tyranid evolution items.
+	if GameState == null:
+		return { "ok": false, "reason": "no_game_state" }
+	var clean := item_id.strip_edges().to_lower()
+	for entry in get_biomass_exchange_catalog():
+		if str(entry.get("item_id", "")).strip_edges().to_lower() == clean:
+			var cost: int = int(entry.get("cost", 4))
+			var have: int = _bag_qty("rift_biomass")
+			if have < cost:
+				return { "ok": false, "reason": "insufficient_biomass", "have": have, "cost": cost }
+			GameState.remove_item("rift_biomass", cost)
+			GameState.add_item(clean, 1)
+			return { "ok": true, "item_id": clean, "cost": cost, "remaining_biomass": _bag_qty("rift_biomass") }
+	return { "ok": false, "reason": "unknown_item" }
+
+
+static func build_boss_encounter_payload(species_id: String, level: int, bonus_shiny_rolls: int = 2, echo_id: String = "") -> Dictionary:
+	var sid := species_id.strip_edges().to_lower()
+	var sp := TyranidSpeciesDB.build_species_base_entry(sid)
+	var sig := TyranidSpeciesDB.get_signature_move(sid)
+	return {
+		"species_id": sid,
+		"display_name": str(sp.get("display_name", sid.capitalize())),
+		"level": level,
+		"is_legendary": bool(sp.get("is_legendary", true)),
+		"is_mythical": bool(sp.get("is_mythical", false)),
+		"bonus_shiny_rolls": bonus_shiny_rolls,
+		"signature_move": sig,
+		"battle_habitat": "obsidian_badlands",
+		"expansion": "operation_synapse",
+		"echo_id": echo_id,
+	}
+
+
+static func run_valencius_lab_briefing(host: Node, player: OverworldPlayer = null, on_done: Callable = Callable()) -> HD2DDialogueBox:
+	## Runs the contextual Operation Synapse lab briefing (Act I, Act II Dampener synthesis,
+	## Act IV Swarmlord epilogue, or progress reminder) using the upgraded HD2DDialogueBox (res://ui/dialogue_box.tscn).
+	_ensure_loaded()
+	if host == null:
+		return null
+	var dlg := HD2DDialogueBox.instantiate_in(host)
+	var act := get_current_act()
+	var beats: Array[Dictionary] = []
+	var final_action := Callable()
+
+	if act == 0:
+		var acts: Array = _data.get("acts", []) as Array
+		if not acts.is_empty() and acts[0] is Dictionary:
+			for b in ((acts[0] as Dictionary).get("briefing_dialogue", []) as Array):
+				if b is Dictionary:
+					beats.append(b as Dictionary)
+		final_action = func() -> void:
+			complete_act1_briefing()
+			if on_done.is_valid():
+				on_done.call()
+	elif act < 3 and can_synthesize_dampener():
+		var acts2: Array = _data.get("acts", []) as Array
+		if acts2.size() > 1 and acts2[1] is Dictionary:
+			for b in ((acts2[1] as Dictionary).get("synthesis_dialogue", []) as Array):
+				if b is Dictionary:
+					beats.append(b as Dictionary)
+		final_action = func() -> void:
+			try_synthesize_synapse_dampener()
+			if AudioManager != null:
+				AudioManager.play_jingle("item_get")
+			if on_done.is_valid():
+				on_done.call()
+	elif is_swarmlord_resolved() and not bool(GameState.get_flag("synapse_act4_epilogue_seen", false)):
+		var acts4: Array = _data.get("acts", []) as Array
+		if acts4.size() > 3 and acts4[3] is Dictionary:
+			for b in ((acts4[3] as Dictionary).get("epilogue_dialogue", []) as Array):
+				if b is Dictionary:
+					beats.append(b as Dictionary)
+		final_action = func() -> void:
+			complete_act4_epilogue()
+			if AudioManager != null:
+				AudioManager.play_jingle("badge_get")
+			if on_done.is_valid():
+				on_done.call()
+	else:
+		var reg := get_registered_swarm_count()
+		var msg := ""
+		if not has_synapse_dampener():
+			msg = "You've registered %d/%d distinct Swarm bio-forms in the Paleodex. Check the pulsing violet Synapse Anomalies on your World Map, then bring me 10 entries for the Synapse Dampener!" % [reg, REQUIRED_SWARM_REGISTRATIONS]
+		elif not is_swarmlord_resolved():
+			msg = "Your Synapse Dampener is online! Enter the Basalt Chasm Chrono-Rift, sever all 3 Synapse Spires (%d/3 severed), and confront the Swarmlord in the Rift Heart!" % get_severed_spires().size()
+		else:
+			var bm: int = _bag_qty("rift_biomass")
+			msg = "The Chrono-Rift is stable and your Hive Mind Master Emblem gleams! Track the remaining Mythic Rift Echoes on your World Map—and you currently hold %d Rift Biomass ready to trade for evolution stones." % bm
+		beats.append({
+			"speaker": "PROF. VON VALENCIUS",
+			"portrait_id": "valencius",
+			"lines": [msg],
+		})
+		final_action = on_done
+
+	_play_dialogue_beat(dlg, beats, 0, player, final_action)
+	return dlg
+
+
+static func _play_dialogue_beat(
+	dlg: HD2DDialogueBox,
+	beats: Array[Dictionary],
+	idx: int,
+	player: OverworldPlayer,
+	final_action: Callable
+) -> void:
+	if not is_instance_valid(dlg):
+		return
+	if idx >= beats.size():
+		dlg.queue_free()
+		if final_action.is_valid():
+			final_action.call()
+		return
+	var beat: Dictionary = beats[idx]
+	var spk := str(beat.get("speaker", "PROF. VON VALENCIUS"))
+	var pid := str(beat.get("portrait_id", "valencius"))
+	var raw_lines: Array = beat.get("lines", []) as Array
+	var packed := PackedStringArray()
+	for ln in raw_lines:
+		packed.append(str(ln))
+	dlg.open_dialogue(spk, packed, func() -> void:
+		_play_dialogue_beat(dlg, beats, idx + 1, player, final_action)
+	, null, pid, player, null)

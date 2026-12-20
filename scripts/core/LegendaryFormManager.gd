@@ -747,6 +747,8 @@ static func fuse_legendary_pair(
 		gs.emit_signal("party_changed")
 	if auto_save and gs.has_method("save_game"):
 		gs.call("save_game")
+	if AudioManager != null:
+		AudioManager.play_cry(result_form_id, 1.0)
 
 	return {
 		"ok": true,
@@ -827,6 +829,8 @@ static func separate_legendary_fusion(
 		gs.emit_signal("party_changed")
 	if auto_save and gs.has_method("save_game"):
 		gs.call("save_game")
+	if AudioManager != null:
+		AudioManager.play_cry(str(host_mon.get("species_id", "")), 1.0)
 
 	return {
 		"ok": true,
@@ -836,6 +840,45 @@ static func separate_legendary_fusion(
 		"donor_is_shiny": bool(donor_restored.get("is_shiny", false)),
 		"host_is_shiny": bool(host_mon.get("is_shiny", false)),
 	}
+
+
+static func fuse_with_amber_box_donor(
+	host_party_index: int,
+	donor_box_index: int,
+	key_item_id: String,
+	auto_save: bool = false,
+	gs_override: Node = null
+) -> Dictionary:
+	## Fuses a party Host (e.g., Necrozma) directly with a compatible Donor stored in AmberBox
+	## (`GameState.storage_box`, e.g., Solgaleo or Lunala) without requiring an empty party slot!
+	_ensure_loaded()
+	var gs := _get_game_state(gs_override)
+	var recipe := get_fusion_recipe(key_item_id)
+	if gs == null or recipe.is_empty():
+		return { "ok": false, "reason": "invalid_recipe" }
+	var party_arr: Array = gs.get("party") as Array
+	var box_arr: Array = gs.get("storage_box") as Array
+	if host_party_index < 0 or host_party_index >= party_arr.size() or donor_box_index < 0 or donor_box_index >= box_arr.size():
+		return { "ok": false, "reason": "invalid_indices" }
+	var donor_mon: Dictionary = (box_arr[donor_box_index] as Dictionary).duplicate(true)
+	var host_mon: Dictionary = party_arr[host_party_index] as Dictionary
+	var host_sp := str(host_mon.get("species_id", "")).strip_edges().to_lower()
+	var donor_sp := str(donor_mon.get("species_id", "")).strip_edges().to_lower()
+	var donors_map: Dictionary = recipe.get("donors", {}) as Dictionary
+	if host_sp != str(recipe.get("host_species_id", "")) or not donors_map.has(donor_sp):
+		return { "ok": false, "reason": "species_mismatch" }
+	box_arr.remove_at(donor_box_index)
+	party_arr.append(donor_mon)
+	var temp_donor_idx := party_arr.size() - 1
+	var res := fuse_legendary_pair(host_party_index, temp_donor_idx, key_item_id, auto_save, gs)
+	if not bool(res.get("ok", false)):
+		party_arr.remove_at(temp_donor_idx)
+		box_arr.insert(donor_box_index, donor_mon)
+		return res
+	if gs.has_signal("storage_box_changed"):
+		gs.emit_signal("storage_box_changed")
+	res["donor_source"] = "storage_box"
+	return res
 
 
 static func _apply_triple_signature_moves(host_mon: Dictionary, fd: Dictionary) -> Dictionary:
@@ -1324,28 +1367,53 @@ static func separate_legendary_trio(
 # 4. BATTLE-ENTRY, PRML, IN-BATTLE MOVE & IN-BATTLE HP TRANSFORM TRIGGERS
 # ==============================================================================
 
+static func _item_matches_form_requirement(fd: Dictionary, held_item: String) -> bool:
+	var held_k := held_item.strip_edges().to_lower()
+	var req_ids: Variant = fd.get("required_item_ids", [])
+	if req_ids is Array and not (req_ids as Array).is_empty():
+		for raw_id in (req_ids as Array):
+			if str(raw_id).strip_edges().to_lower() == held_k:
+				return true
+		return false
+	var req_item := str(fd.get("required_item_id", "")).strip_edges().to_lower()
+	if req_item.is_empty():
+		return true
+	return held_k == req_item
+
+
 static func check_battle_entry_transform(battler: ArenaBattler) -> Dictionary:
-	## Checks `groudon + red_orb -> groudon_primal` (Desolate Land) and
-	## `kyogre + blue_orb -> kyogre_primal` (Primordial Sea) on BattleArena entry!
+	## Checks Primal Groudon (Red Orb -> Desolate Land), Primal Kyogre (Blue Orb -> Primordial Sea),
+	## AND Ultra Necrozma (Dusk Mane / Dawn Wings holding Ultranecrozium Z or Ultranecrozium Relic)
+	## on BattleArena entry or switch-in!
 	_ensure_loaded()
 	if not is_instance_valid(battler):
 		return {}
 	var sp := battler.species_id.strip_edges().to_lower()
+	var cur_f := battler.current_form_id.strip_edges().to_lower()
 	var held := battler.held_item.strip_edges().to_lower()
 	for fid_raw in _forms.keys():
 		var fd: Dictionary = _forms[fid_raw] as Dictionary
-		if str(fd.get("trigger_type", "")) != "battle_entry":
+		var trig := str(fd.get("trigger_type", ""))
+		if trig != "battle_entry" and not bool(fd.get("allow_battle_entry", false)):
 			continue
-		if str(fd.get("base_species_id", "")) == sp and str(fd.get("required_item_id", "")) == held:
-			if battler.current_form_id != str(fid_raw):
-				return fd.duplicate(true)
+		if str(fd.get("base_species_id", "")) != sp:
+			continue
+		if cur_f == str(fid_raw):
+			continue
+		var allowed_src: Variant = fd.get("allowed_source_forms", [])
+		if allowed_src is Array and not (allowed_src as Array).is_empty():
+			if not (allowed_src as Array).has(cur_f):
+				continue
+		if not _item_matches_form_requirement(fd, held):
+			continue
+		return fd.duplicate(true)
 	return {}
 
 
 static func check_prml_transform(battler: ArenaBattler) -> Dictionary:
 	## Checks Mega Rayquaza (knows dragon_ascent, no held item required),
 	## Mega Mewtwo X/Y (mewtwonite_x / mewtwonite_y), and Ultra Necrozma
-	## (necrozma_dusk_mane / necrozma_dawn_wings holding ultranecrozium_relic) when PRML is pressed!
+	## (necrozma_dusk_mane / necrozma_dawn_wings holding ultranecrozium_z / ultranecrozium_relic) when PRML is pressed!
 	_ensure_loaded()
 	if not is_instance_valid(battler):
 		return {}
@@ -1365,8 +1433,7 @@ static func check_prml_transform(battler: ArenaBattler) -> Dictionary:
 		if allowed_src is Array and not (allowed_src as Array).is_empty():
 			if not (allowed_src as Array).has(cur_f):
 				continue
-		var req_item := str(fd.get("required_item_id", "")).strip_edges().to_lower()
-		if not req_item.is_empty() and held != req_item:
+		if not _item_matches_form_requirement(fd, held):
 			continue
 		var req_move := str(fd.get("required_move_id", "")).strip_edges().to_lower()
 		if not req_move.is_empty():
@@ -1432,6 +1499,10 @@ static func snapshot_pre_prml_state(battler: ArenaBattler) -> void:
 		return
 	if not battler._pre_prml_snapshot.is_empty():
 		return
+	var move_ids_snap: Array[String] = []
+	for mv in battler.moves:
+		if mv != null:
+			move_ids_snap.append(str(mv.move_id))
 	battler._pre_prml_snapshot = {
 		"current_form_id": battler.current_form_id,
 		"display_name": battler.display_name,
@@ -1443,6 +1514,7 @@ static func snapshot_pre_prml_state(battler: ArenaBattler) -> void:
 		"spd": battler.spd,
 		"types": battler.types.duplicate(),
 		"ability": battler.ability,
+		"move_ids": move_ids_snap,
 	}
 
 
@@ -1574,6 +1646,15 @@ static func revert_prml_state(battler: ArenaBattler, _gs_override: Node = null) 
 	var rest_ab := str(snap.get("ability", ""))
 	if not rest_ab.is_empty():
 		battler.ability = rest_ab
+	var rest_move_ids: Variant = snap.get("move_ids", [])
+	if rest_move_ids is Array and not (rest_move_ids as Array).is_empty():
+		var restored_moves: Array[MoveVFXData] = []
+		for raw_mid in (rest_move_ids as Array):
+			var mv_r := MoveDatabase.get_move(str(raw_mid))
+			if mv_r != null:
+				restored_moves.append(mv_r)
+		if not restored_moves.is_empty():
+			battler.moves = restored_moves
 
 	battler._pre_prml_snapshot.clear()
 	battler._prml_flat_boosts_applied.clear()
@@ -1643,6 +1724,34 @@ static func apply_live_battle_form_transform(battler: ArenaBattler, form_data: D
 	var f_ab := str(form_data.get("ability_id", "")).strip_edges().to_lower()
 	if not f_ab.is_empty():
 		battler.ability = f_ab
+	var swap_rules: Variant = form_data.get("signature_move_swap", {})
+	if swap_rules is Dictionary and not (swap_rules as Dictionary).is_empty() and not battler.moves.is_empty():
+		var swapped_any := false
+		for i_mv in range(battler.moves.size()):
+			var cur_mv := battler.moves[i_mv]
+			if cur_mv == null:
+				continue
+			var cur_id := cur_mv.move_id.strip_edges().to_lower()
+			if (swap_rules as Dictionary).has(cur_id):
+				var new_mv_id := str((swap_rules as Dictionary)[cur_id]).strip_edges().to_lower()
+				var new_mv := MoveDatabase.get_move(new_mv_id)
+				if new_mv != null:
+					battler.moves[i_mv] = new_mv
+					swapped_any = true
+					break
+		if not swapped_any and fid == "necrozma_ultra":
+			var ltbs := MoveDatabase.get_move("light_that_burns_the_sky")
+			if ltbs != null:
+				var has_ltbs := false
+				for m_chk in battler.moves:
+					if m_chk != null and m_chk.move_id == "light_that_burns_the_sky":
+						has_ltbs = true
+						break
+				if not has_ltbs:
+					if battler.moves.size() < 4:
+						battler.moves.append(ltbs)
+					else:
+						battler.moves[0] = ltbs
 	var f_boosts: Variant = form_data.get("prml_stat_boosts", {})
 	if f_boosts is Dictionary and not (f_boosts as Dictionary).is_empty():
 		battler._prml_flat_boosts_applied = (f_boosts as Dictionary).duplicate(true)
@@ -1689,6 +1798,10 @@ static func grant_rewards_for_captured_species(species_id: String, gs_override: 
 	var sp := species_id.strip_edges().to_lower()
 	if DeoxysFormDB.is_deoxys_species_id(sp):
 		sp = "deoxys"
+	if sp == "necrozma":
+		# Strictly gate N-Solarizer, N-Lunarizer, and Ultranecrozium Z behind defeating Ultra Necrozma!
+		if not gs.has_method("get_flag") or not bool(gs.call("get_flag", "ultra_necrozma_defeated", false)):
+			return granted
 	if not _capture_rewards.has(sp):
 		return granted
 
@@ -1750,3 +1863,35 @@ static func claim_all_antiquarian_relics(gs_override: Node = null) -> Dictionary
 		"granted": total_granted,
 		"count": total_granted.size(),
 	}
+
+
+static func has_registered_necrozma_trio(gs_override: Node = null) -> bool:
+	## Returns true once the player has registered Necrozma, Solgaleo, and Lunala
+	## (in the Paleodex OR currently owned in Party / AmberBox).
+	var gs := _get_game_state(gs_override)
+	if gs == null:
+		return false
+	for req_sp: String in ["necrozma", "solgaleo", "lunala"]:
+		var has_it := bool(gs.call("is_species_caught", req_sp)) if gs.has_method("is_species_caught") else false
+		if not has_it:
+			for arr_name: String in ["party", "storage_box"]:
+				var arr_v: Variant = gs.get(arr_name)
+				if arr_v is Array:
+					for pm in (arr_v as Array):
+						if pm is Dictionary and str((pm as Dictionary).get("species_id", "")).strip_edges().to_lower() == req_sp:
+							has_it = true
+							break
+				if has_it:
+					break
+		if not has_it:
+			return false
+	return true
+
+
+static func award_necrozma_prism_kit(gs_override: Node = null) -> Array[String]:
+	## Awards N-Solarizer, N-Lunarizer, and Ultranecrozium Z strictly AFTER defeating Ultra Necrozma
+	## at Megalo Tower Summit (`GameState.flags["ultra_necrozma_defeated"] == true`).
+	var gs := _get_game_state(gs_override)
+	if gs == null or not gs.has_method("get_flag") or not bool(gs.call("get_flag", "ultra_necrozma_defeated", false)):
+		return []
+	return grant_rewards_for_captured_species("necrozma", gs)

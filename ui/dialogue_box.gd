@@ -26,11 +26,13 @@ const SPEAKER_PORTRAIT_ALIASES: Dictionary = {
 	"mother": "res://assets/portraits/wren.png",
 	"guardian": "res://assets/portraits/wren.png",
 	"aurora": "res://assets/portraits/aurora.png",
-	"vex": "res://assets/portraits/vex.png",
-	"valencius": "res://assets/portraits/valencius.png",
-	"prof. von valencius": "res://assets/portraits/valencius.png",
-	"professor von valencius": "res://assets/portraits/valencius.png",
-	"sera": "res://assets/portraits/sera.png",
+	"vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
+	"rival vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
+	"valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"professor": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"prof. von valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"professor von valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"sera": "res://assets/characters/bw2/portraits/sera_portrait.png",
 }
 
 @export var pixel_font: Font
@@ -39,6 +41,9 @@ const SPEAKER_PORTRAIT_ALIASES: Dictionary = {
 @onready var root_control: Control = get_node_or_null("Root") as Control
 @onready var nameplate_panel: PanelContainer = get_node_or_null("Root/NameplatePanel") as PanelContainer
 @onready var speaker_label: Label = get_node_or_null("Root/NameplatePanel/SpeakerLabel") as Label
+var _header_hbox: HBoxContainer = null
+var _subtitle_label: Label = null
+var _shiny_tag_label: Label = null
 @onready var dialogue_panel: PanelContainer = get_node_or_null("Root/DialoguePanel") as PanelContainer
 @onready var content_hbox: HBoxContainer = get_node_or_null("Root/DialoguePanel/ContentHBox") as HBoxContainer
 @onready var portrait_holder: Control = get_node_or_null("Root/DialoguePanel/ContentHBox/PortraitHolder") as Control
@@ -105,6 +110,10 @@ func open_dialogue(
 
 	# Speaker Nameplate badge
 	var spk_clean := speaker.strip_edges()
+	if is_instance_valid(_subtitle_label):
+		_subtitle_label.visible = false
+	if is_instance_valid(_shiny_tag_label):
+		_shiny_tag_label.visible = false
 	if is_instance_valid(nameplate_panel) and is_instance_valid(speaker_label):
 		if spk_clean.is_empty():
 			nameplate_panel.visible = false
@@ -132,6 +141,97 @@ func open_dialogue(
 	visible = true
 	BattleSFX.play_cue("select", self)
 	dialogue_opened.emit(spk_clean)
+
+
+func open_legendary_dialogue(
+	speaker: String,
+	biome_subtitle: String,
+	line_text: String,
+	subtitle_color: Color = Color("#8CEEFF"),
+	is_shiny: bool = false,
+	on_done: Callable = Callable(),
+	play_select_sfx: bool = false
+) -> void:
+	## Unified Legendary Encounter Dialogue presentation using res://ui/dialogue_box.tscn:
+	## Ornate bronze-and-navy filigree frame anchored cleanly at the bottom, displaying gold
+	## Legendary name, pale cyan/accent biome subtitle, optional ✦ SHINY tag, and crisp encounter text.
+	_ensure_tree_and_styling()
+	_lines = PackedStringArray([line_text])
+	_line_idx = 0
+	_on_done = on_done
+	_is_open = true
+	_anim_t = 0.0
+	_locked_player = null
+	_register_active()
+
+	# Compact bottom anchoring so full Legendary sprite & altar dais never clip behind the box
+	if is_instance_valid(dialogue_panel):
+		dialogue_panel.position = Vector2(8.0, 184.0)
+		dialogue_panel.size = Vector2(368.0, 48.0)
+	if is_instance_valid(nameplate_panel):
+		nameplate_panel.position = Vector2(16.0, 169.0)
+	if is_instance_valid(portrait_holder):
+		portrait_holder.visible = false
+
+	_ensure_legendary_header_nodes()
+	if is_instance_valid(speaker_label):
+		speaker_label.text = speaker.strip_edges().to_upper()
+	if is_instance_valid(_subtitle_label):
+		var sub_clean := biome_subtitle.strip_edges().to_upper()
+		_subtitle_label.text = "· " + sub_clean if not sub_clean.is_empty() else ""
+		_subtitle_label.visible = not sub_clean.is_empty()
+		_subtitle_label.add_theme_color_override("font_color", subtitle_color)
+	if is_instance_valid(_shiny_tag_label):
+		_shiny_tag_label.text = "· ✦ SHINY"
+		_shiny_tag_label.visible = is_shiny
+	if is_instance_valid(nameplate_panel):
+		nameplate_panel.visible = true
+		nameplate_panel.reset_size()
+
+	if is_instance_valid(body_label):
+		body_label.text = line_text
+		var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
+		_style_label(body_label, fnt, 7, Color("#FBF5E6"))
+	if is_instance_valid(advance_label):
+		advance_label.text = "▼"
+		advance_label.modulate.a = 1.0
+
+	visible = true
+	if play_select_sfx:
+		BattleSFX.play_cue("select", self)
+	dialogue_opened.emit(speaker.strip_edges())
+
+
+func _ensure_legendary_header_nodes() -> void:
+	if not is_instance_valid(nameplate_panel) or not is_instance_valid(speaker_label):
+		return
+	if not is_instance_valid(_header_hbox):
+		_header_hbox = HBoxContainer.new()
+		_header_hbox.name = "HeaderHBox"
+		_header_hbox.add_theme_constant_override("separation", 5)
+		_header_hbox.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var old_parent := speaker_label.get_parent()
+		if old_parent == nameplate_panel:
+			nameplate_panel.remove_child(speaker_label)
+			nameplate_panel.add_child(_header_hbox)
+			_header_hbox.add_child(speaker_label)
+		else:
+			nameplate_panel.add_child(_header_hbox)
+
+	var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
+	if not is_instance_valid(_subtitle_label):
+		_subtitle_label = Label.new()
+		_subtitle_label.name = "SubtitleLabel"
+		_subtitle_label.visible = false
+		_style_label(_subtitle_label, fnt, 6, Color("#8CEEFF"))
+		_header_hbox.add_child(_subtitle_label)
+
+	if not is_instance_valid(_shiny_tag_label):
+		_shiny_tag_label = Label.new()
+		_shiny_tag_label.name = "ShinyTagLabel"
+		_shiny_tag_label.visible = false
+		_style_label(_shiny_tag_label, fnt, 6, Color("#FFE658"))
+		_header_hbox.add_child(_shiny_tag_label)
 
 
 func close_dialogue(invoke_callback: bool = true) -> void:

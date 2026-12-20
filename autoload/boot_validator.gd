@@ -3129,7 +3129,7 @@ func _audit_exclusive_anomalies(errors: Array[String], _warnings: Array[String])
 			checks += 1
 			var amv := MoveDatabase.get_move(arch_mid)
 			var areg := MesozoicVFXManager.get_signature_vfx_entry(arch_mid)
-			if amv == null or areg.is_empty() or not amv.vfx_id.begins_with("sig_arch_"):
+			if amv == null or areg.is_empty() or (not amv.vfx_id.begins_with("sig_arch_") and not amv.vfx_id.begins_with("sig_leg_")):
 				errors.append("[ERROR] Chrono-Rift signature move '%s' missing archetype VFX registry entry" % arch_mid)
 	return checks
 

@@ -1843,7 +1843,8 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"booster_energy":       { "display_name": "Booster Energy",       "price": 4000,  "bp_cost": 0, "min_trials": 6, "desc": "Consumed on entry to trigger Protosynthesis (+30% highest stat, or +25% dash velocity & -20% CD if Speed)." },
 	"mewtwonite_x":         { "display_name": "Mewtwonite X",         "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo X when PRML is activated." },
 	"mewtwonite_y":         { "display_name": "Mewtwonite Y",         "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo Y when PRML is activated." },
-	"ultranecrozium_relic": { "display_name": "Ultranecrozium Relic", "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Dusk Mane or Dawn Wings Necrozma to ascend into Ultra Necrozma on PRML." },
+	"ultranecrozium_z":     { "display_name": "Ultranecrozium Z",     "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Triggers Ultra Burst on battle entry or PRML for Dusk Mane or Dawn Wings Necrozma, awakening Ultra Necrozma and Light That Burns the Sky." },
+	"ultranecrozium_relic": { "display_name": "Ultranecrozium Relic", "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Triggers Ultra Burst on battle entry or PRML for Dusk Mane or Dawn Wings Necrozma." },
 	"suppressor_armor":     { "display_name": "Suppressor Armor",     "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Transforms Mewtwo into Armored Mewtwo (Psychic/Steel) on equip with crit immunity and -10% damage taken." },
 	"shadow_core":          { "display_name": "Shadow Core",          "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Toggles Lugia, Ho-Oh, or Dialga into Shadow/Primal forms (+20% dmg / -10% Def & SpD) once defeated in the Corrupted Rift." },
 	# --- 17 Arceus Multitype Elemental Plates ---
@@ -4922,6 +4923,17 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"has_amber_flute",
 	"has_odd_keystone",
 	"spiritomb_cairn_resolved",
+	"quest_synapse_act",
+	"synapse_act1_briefed",
+	"synapse_dampener_obtained",
+	"synapse_swarmlord_resolved",
+	"hive_mind_master_emblem_obtained",
+	"synapse_act4_epilogue_seen",
+	"synapse_spires_severed",
+	"synapse_rift_echoes_resolved",
+	"valencius_necrozma_kit_claimed",
+	"megalo_tower_necrozma_cleared",
+	"ultra_necrozma_defeated",
 ]
 
 
@@ -7272,6 +7284,14 @@ func buy_antiquarian_relic(relic_id: String, shard_cost_override: int = -1, auto
 		return { "ok": false, "reason": "not_antiquarian_relic", "relic_id": key }
 
 	var req_species := str(entry.get("required_species_id", ""))
+	if bool(entry.get("requires_ultra_necrozma_defeat", false)) or key in ["ultranecrozium_z", "ultranecrozium_relic", "n_solarizer", "n_lunarizer"]:
+		if not bool(get_flag("ultra_necrozma_defeated", false)):
+			return {
+				"ok": false,
+				"reason": "ultra_necrozma_locked",
+				"required_flag": "ultra_necrozma_defeated",
+				"relic_id": key,
+			}
 	if bool(entry.get("requires_corrupted_rift_unlock", false)):
 		var cr_unlocked := get_side_story_step("echoes_of_the_accord") >= 4 or has_defeated_any_corrupted_rift_boss()
 		if not cr_unlocked:
@@ -8059,6 +8079,11 @@ func get_member_evolution_entry(member: Dictionary, plate_override: String = "",
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
 		return AmbreeEvolutionDB.get_evolution_for_member(member, plate_override, context)
+	if TyranidSpeciesDB.is_tyranid(sp_id):
+		if not plate_override.strip_edges().is_empty():
+			return TyranidSpeciesDB.get_item_evolution(sp_id, plate_override, int(member.get("level", 1)))
+		var is_night := bool(context.get("is_night", TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT" if TimeOfDayManager != null else false))
+		return TyranidSpeciesDB.get_level_evolution(member, is_night)
 	return get_species_evolution_entry(sp_id)
 
 
@@ -8071,6 +8096,11 @@ func can_member_evolve_at_level(member: Dictionary, level_override: int = -1, co
 		var ctx := context.duplicate()
 		ctx["level"] = lv
 		return not AmbreeEvolutionDB.get_evolution_for_member(member, "", ctx).is_empty()
+	if TyranidSpeciesDB.is_tyranid(sp_id):
+		var m_copy := member.duplicate()
+		m_copy["level"] = lv
+		var is_night := bool(context.get("is_night", TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT" if TimeOfDayManager != null else false))
+		return not TyranidSpeciesDB.get_level_evolution(m_copy, is_night).is_empty()
 	var evo := get_species_evolution_entry(sp_id)
 	if evo.is_empty():
 		return false
@@ -8078,6 +8108,26 @@ func can_member_evolve_at_level(member: Dictionary, level_override: int = -1, co
 	if not req_mv.is_empty() and not _member_knows_move(member, req_mv):
 		return false
 	return lv >= int(evo.get("level", 999))
+
+
+func use_tyranid_evolution_item(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
+	## Applies an Operation Synapse evolution item (sky_stone, fire_stone, dusk_stone,
+	## synapse_shard, deep_core_stone, shadow_mantle) to trigger branching Tyranid evolutions.
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var key := item_id.strip_edges().to_lower()
+	if not TyranidSpeciesDB.is_tyranid_evolution_item(key):
+		return { "ok": false, "reason": "invalid_item" }
+	if int(bag.get(key, 0)) <= 0:
+		return { "ok": false, "reason": "missing_item" }
+	var member: Dictionary = party[party_index]
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	var lv := int(member.get("level", 1))
+	var evo := TyranidSpeciesDB.get_item_evolution(sp_id, key, lv)
+	if evo.is_empty():
+		return { "ok": false, "reason": "incompatible_or_level_too_low" }
+	remove_item(key, 1)
+	return evolve_party_member(party_index, auto_save, true, "", str(evo.get("into", "")))
 
 
 func compute_fusion_stats(
@@ -9041,6 +9091,18 @@ func evolve_party_member(
 			}
 		else:
 			evo = AmbreeEvolutionDB.get_evolution_for_member(member)
+	elif TyranidSpeciesDB.is_tyranid(old_species_id):
+		if not clean_override.is_empty() and TyranidSpeciesDB.is_tyranid(clean_override):
+			var te := TyranidSpeciesDB.build_species_base_entry(clean_override)
+			evo = {
+				"into": clean_override,
+				"display_name": str(te.get("display_name", clean_override.capitalize())),
+				"base_stats": (te.get("base_stats", {}) as Dictionary).duplicate(true),
+				"signature_move": TyranidSpeciesDB.get_signature_move(clean_override),
+			}
+		else:
+			var is_night_now := (TimeOfDayManager != null and TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT")
+			evo = TyranidSpeciesDB.get_level_evolution(member, is_night_now)
 	else:
 		evo = get_species_evolution_entry(old_species_id)
 	if evo.is_empty():
@@ -9079,6 +9141,11 @@ func evolve_party_member(
 		if not std_abs.is_empty():
 			member["ability"] = std_abs[0]
 			member["ability_id"] = std_abs[0]
+	elif TyranidSpeciesDB.is_tyranid(new_species_id):
+		var t_abs := TyranidSpeciesDB.get_standard_abilities(new_species_id)
+		if not t_abs.is_empty():
+			member["ability"] = t_abs[0]
+			member["ability_id"] = t_abs[0]
 
 	if evo.has("base_stats"):
 		member["base_stats"] = (evo["base_stats"] as Dictionary).duplicate(true)
@@ -9860,6 +9927,8 @@ func get_species_standard_abilities(species_id: String) -> Array[String]:
 			return out
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_standard_abilities()
+	if TyranidSpeciesDB.is_tyranid(key):
+		return TyranidSpeciesDB.get_standard_abilities(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
 		return AmbreeEvolutionDB.get_standard_abilities(key)
 	if OriginalLegendariesDB.is_original_legendary(key):
@@ -13499,6 +13568,12 @@ func register_extinction_wild_encounter(zone_id: String = "", auto_save: bool = 
 
 
 func can_use_catch_orb_in_battle(battle_context: Dictionary) -> Dictionary:
+	if bool(battle_context.get("is_ultra_necrozma_boss", false)):
+		return {
+			"allowed": false,
+			"reason": "ultra_necrozma_boss",
+			"notice": "ULTRA NECROZMA'S BLINDING AURA DEFLECTS ALL CAPTURE ORBS! DEFEAT IT FIRST!",
+		}
 	if bool(battle_context.get("uncatchable", false)) or (battle_context.has("allow_catch") and not bool(battle_context.get("allow_catch", true))):
 		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A dark distortion repels your Catch Orb!" }
 	var mode := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
@@ -13731,6 +13806,7 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 	is_prime_sovereign = true
 	set_flag("champion_cleared", true, false)
 	set_flag("champion_defeated", true, false)
+	OperationSynapseManager.check_unlock_and_sync(false)
 	set_flag("apex_league_cleared", true, false)
 	set_flag("citadel_cleared", true, false)
 	set_flag("epoch_council_cleared", true, false)
@@ -13970,6 +14046,8 @@ func get_species_hidden_ability(species_id: String) -> String:
 		key = DeoxysFormDB.BASE_SPECIES_ID
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_hidden_ability()
+	if TyranidSpeciesDB.is_tyranid(key):
+		return TyranidSpeciesDB.get_hidden_ability(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
 		return AmbreeEvolutionDB.get_hidden_ability(key)
 	if OriginalLegendariesDB.is_original_legendary(key):
@@ -14780,13 +14858,15 @@ func merge_ported_species_registry(entries: Dictionary) -> int:
 
 func has_species(species_id: String) -> bool:
 	var key := species_id.strip_edges().to_lower()
-	if ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
+	if TyranidSpeciesDB.is_tyranid(key) or ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
 		return true
 	return SPECIES_BASE_DATA.has(key) or ported_species_db.has(key)
 
 
 func get_species_data(species_id: String) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
+	if TyranidSpeciesDB.is_tyranid(key):
+		return TyranidSpeciesDB.build_species_base_entry(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.build_species_base_entry()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14814,6 +14894,8 @@ func get_species_data(species_id: String) -> Dictionary:
 
 func get_species_learnset(species_id: String) -> Array:
 	var key := species_id.strip_edges().to_lower()
+	if TyranidSpeciesDB.is_tyranid(key):
+		return TyranidSpeciesDB.get_learnset(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_learnset()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14885,6 +14967,23 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 		"habitat": str(ce.get("habitat", "Route 1 Bridge & Kindle Isles")),
 		"is_gag_prototype": true,
 	})
+	# Operation Synapse Swarm Expansion (#081–#117)
+	for tid in TyranidSpeciesDB.get_all_species_ids():
+		var te := TyranidSpeciesDB.build_species_base_entry(tid)
+		combined.append({
+			"id": tid,
+			"dex_no": int(te.get("dex_id", 81)),
+			"name": str(te.get("display_name", tid.capitalize())),
+			"species": str(te.get("species", "Swarm Bio-Form")),
+			"types": (te.get("types", ["Bug", "Dark"]) as Array).duplicate(),
+			"base_stats": (te.get("base_stats", {}) as Dictionary).duplicate(true),
+			"sprites": (te.get("sprites", {}) as Dictionary).duplicate(true),
+			"blurb": str(te.get("blurb", "")),
+			"era_tag": "Swarm",
+			"habitat": str(te.get("habitat", "Synapse Anomaly: Basalt Chasm")),
+			"evolution_summary": str(te.get("evolution_summary", "")),
+			"is_swarm_expansion": true,
+		})
 	return combined
 
 

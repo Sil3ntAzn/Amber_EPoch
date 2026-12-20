@@ -2049,7 +2049,20 @@ func get_sfx_stream(sfx_id: String) -> AudioStream:
 
 
 func play_shiny_chime(volume_db: float = 0.0) -> AudioStreamPlayer:
-	## Signature crystalline ascending Shiny Chime (battle reveal & Let's Go! overworld spawn).
+	## Signature crystalline ascending Shiny Chime (battle reveal, Legendary Shiny & Let's Go! spawn).
+	## Priority: user://custom_sfx/shiny_sparkle_chime.* -> res://assets/audio/sfx/shiny_sparkle_chime.* -> shiny_chime.
+	var custom_stream := _resolve_user_custom_sfx_file("shiny_sparkle_chime")
+	if custom_stream != null:
+		return play_sfx_stream(custom_stream, 0.0, volume_db, "SFX_UI")
+	for res_p: String in [
+		"res://assets/audio/sfx/shiny_sparkle_chime.ogg",
+		"res://assets/audio/sfx/shiny_sparkle_chime.wav",
+		"res://assets/audio/sfx/shiny_sparkle_chime.mp3",
+	]:
+		if ResourceLoader.exists(res_p):
+			var st := ResourceLoader.load(res_p) as AudioStream
+			if st != null:
+				return play_sfx_stream(st, 0.0, volume_db, "SFX_UI")
 	return play_sfx("shiny_chime", 0.0, volume_db, "SFX_UI")
 
 
@@ -2313,13 +2326,104 @@ func _load_pokemon_cry_dex_manifest() -> void:
 				_cry_dex_to_species[str(k).strip_edges()] = str((dmap as Dictionary)[k]).strip_edges().to_lower()
 
 
+const CANON_LEGENDARY_DEX_IDS: Dictionary = {
+	"articuno": 144, "zapdos": 145, "moltres": 146, "mewtwo": 150, "mew": 151,
+	"raikou": 243, "entei": 244, "suicune": 245, "lugia": 249, "ho_oh": 250, "celebi": 251,
+	"regirock": 377, "regice": 378, "registeel": 379, "latias": 380, "latios": 381,
+	"kyogre": 382, "groudon": 383, "rayquaza": 384, "jirachi": 385, "deoxys": 386, "rotom": 479,
+	"uxie": 480, "mesprit": 481, "azelf": 482, "dialga": 483, "palkia": 484,
+	"heatran": 485, "regigigas": 486, "giratina": 487, "cresselia": 488, "darkrai": 491,
+	"shaymin": 492, "arceus": 493, "victini": 494, "volcarona": 637, "cobalion": 638, "terrakion": 639,
+	"virizion": 640, "tornadus": 641, "thundurus": 642, "reshiram": 643, "zekrom": 644,
+	"landorus": 645, "kyurem": 646, "keldeo": 647, "meloetta": 648, "genesect": 649,
+	"xerneas": 716, "yveltal": 717, "zygarde": 718, "diancie": 719,
+	"tapu_koko": 785, "tapu_lele": 786, "tapu_bulu": 787, "tapu_fini": 788,
+	"solgaleo": 791, "lunala": 792, "necrozma": 800,
+	"zacian": 888, "zamazenta": 889, "eternatus": 890,
+	"regieleki": 894, "regidrago": 895, "glastrier": 896, "spectrier": 897, "calyrex": 898,
+	"enamorus": 905,
+	"wo_chien": 1001, "chien_pao": 1002, "ting_lu": 1003, "chi_yu": 1004,
+	"koraidon": 1007, "miraidon": 1008, "ogerpon": 1017, "terapagos": 1024,
+}
+
+
+func get_dex_id_for_cry(species_or_dex: Variant) -> int:
+	if species_or_dex is int:
+		return int(species_or_dex)
+	var clean := str(species_or_dex).strip_edges().to_lower()
+	if clean.begins_with("cry_"):
+		clean = clean.substr(4)
+	if clean.is_valid_int():
+		return int(clean)
+	if CANON_LEGENDARY_DEX_IDS.has(clean):
+		return int(CANON_LEGENDARY_DEX_IDS[clean])
+	var pd_id := PortedDexLoader.get_dex_id_for_species(clean)
+	if pd_id > 0:
+		return pd_id
+	for k in _cry_dex_to_species.keys():
+		if str(_cry_dex_to_species[k]) == clean and str(k).is_valid_int():
+			return int(str(k))
+	return 0
+
+
+func _resolve_user_custom_sfx_file(base_name: String) -> AudioStream:
+	var norm := base_name.strip_edges().to_lower()
+	if norm.is_empty():
+		return null
+	var dirs: Array[String] = ["user://custom_sfx"]
+	var exe_dir := OS.get_executable_path().get_base_dir()
+	if not exe_dir.is_empty():
+		dirs.append(exe_dir.path_join("custom_sfx"))
+	for d in dirs:
+		for ext in ["ogg", "wav", "mp3"]:
+			var fp := d.path_join("%s.%s" % [norm, ext])
+			if FileAccess.file_exists(fp):
+				var st := OfficialAudioLoaderScript._load_external_audio(fp, "." + ext, false)
+				if st != null:
+					return st
+	return null
+
+
+const FORM_CRY_STEM_MAP: Dictionary = {
+	"necrozma_dusk_mane": "cry_800_dusk",
+	"800_dusk": "cry_800_dusk",
+	"cry_800_dusk": "cry_800_dusk",
+	"10155": "cry_800_dusk",
+	"necrozma_dawn_wings": "cry_800_dawn",
+	"800_dawn": "cry_800_dawn",
+	"cry_800_dawn": "cry_800_dawn",
+	"10156": "cry_800_dawn",
+	"necrozma_ultra": "cry_800_ultra",
+	"800_ultra": "cry_800_ultra",
+	"cry_800_ultra": "cry_800_ultra",
+	"10157": "cry_800_ultra",
+}
+
+
+func get_form_cry_stem(raw_key: String) -> String:
+	var k := raw_key.strip_edges().to_lower()
+	if FORM_CRY_STEM_MAP.has(k):
+		return str(FORM_CRY_STEM_MAP[k])
+	return ""
+
+
 func _resolve_cry_lookup_key(raw_id: String) -> String:
 	var key := raw_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ""
+	var form_stem := get_form_cry_stem(key)
+	if not form_stem.is_empty():
+		if discovered_cries.has(form_stem):
+			return form_stem
+		if discovered_cries.has(key):
+			return key
+		return form_stem
 	if discovered_cries.has(key):
 		return key
 	if key.is_valid_int():
+		var cry_pref := "cry_%d" % int(key)
+		if discovered_cries.has(cry_pref):
+			return cry_pref
 		if _cry_dex_to_species.has(key):
 			var mapped := str(_cry_dex_to_species[key])
 			if discovered_cries.has(mapped):
@@ -2327,8 +2431,11 @@ func _resolve_cry_lookup_key(raw_id: String) -> String:
 		var dex_sp := PortedDexLoader.get_species_id_for_dex(int(key))
 		if not dex_sp.is_empty() and discovered_cries.has(dex_sp):
 			return dex_sp
-	var dex_for_slug := PortedDexLoader.get_dex_id_for_species(key)
+	var dex_for_slug := get_dex_id_for_cry(key)
 	if dex_for_slug > 0:
+		var cry_pref2 := "cry_%d" % dex_for_slug
+		if discovered_cries.has(cry_pref2):
+			return cry_pref2
 		var dex_str := str(dex_for_slug)
 		if discovered_cries.has(dex_str):
 			return dex_str
@@ -2376,6 +2483,11 @@ func play_cry(creature_dict_or_id: Variant, pitch_override: float = 1.0) -> Audi
 			var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
 			if not h_id.is_empty() and not b_id.is_empty():
 				return play_fusion_cry(h_id, b_id, pitch_override)
+		var form_id_d := str(mon.get("current_form_id", mon.get("form_id", ""))).strip_edges().to_lower()
+		if not form_id_d.is_empty():
+			var f_stem := get_form_cry_stem(form_id_d)
+			if not f_stem.is_empty() or discovered_cries.has(form_id_d):
+				return _play_base_cry(form_id_d, pitch_override)
 		var base_sp := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
 		var is_primal := bool(mon.get("is_primal_awakened", false)) or bool(mon.get("primal_awakened", false)) or str(mon.get("form_id", "")).to_lower().contains("primal")
 		var is_apex := bool(mon.get("is_apex_wild", false)) or bool(mon.get("is_alpha", false)) or bool(mon.get("is_apex", false)) or str(mon.get("form_id", "")).to_lower().contains("apex")
@@ -2385,7 +2497,11 @@ func play_cry(creature_dict_or_id: Variant, pitch_override: float = 1.0) -> Audi
 			return _play_base_cry(base_sp + "_apex", pitch_override)
 		return _play_base_cry(base_sp, pitch_override)
 
-	# 2. String ID: supports base ("pikachu"), 2-part ("charizard.blastoise"), or 3-part ("articuno.zapdos.moltres")
+	# 2. Integer National Dex ID (e.g. AudioManager.play_cry(384) -> res://assets/audio/cries/cry_384.ogg)
+	if creature_dict_or_id is int:
+		return _play_base_cry(str(int(creature_dict_or_id)), pitch_override)
+
+	# 3. String ID: supports base ("pikachu"), dex ("384" / "cry_384"), 2-part ("charizard.blastoise"), or 3-part
 	var raw_str := str(creature_dict_or_id).strip_edges().to_lower()
 	if raw_str.contains("."):
 		var parts := raw_str.split(".", false)
@@ -2898,16 +3014,46 @@ const MESOZOIC_REAL_CRY_MAP: Dictionary = {
 
 func _resolve_cry_stream(species_id: String) -> AudioStream:
 	var raw_key := species_id.strip_edges().to_lower()
+	var form_cry_stem := get_form_cry_stem(raw_key)
+	var dex_num := get_dex_id_for_cry(raw_key)
+	var cry_dex_key := form_cry_stem if not form_cry_stem.is_empty() else ("cry_%d" % dex_num if dex_num > 0 else "")
+
+	# Priority 0A: Runtime custom_sfx drop-in override (user://custom_sfx/cry_<dex_id>.* or <species_id>.*)
+	for cand_sfx: String in [cry_dex_key, raw_key]:
+		if not cand_sfx.is_empty():
+			var c_override := _resolve_user_custom_sfx_file(cand_sfx)
+			if c_override != null:
+				OfficialAudioLoaderScript._apply_loop(c_override, false)
+				_record_audio_resolution("cry", species_id, true, "user://custom_sfx/" + cand_sfx)
+				return c_override
+
+	# Priority 0B: Runtime drop-in override in user://custom_audio/cries/
 	for sub: String in ["cries", "cries/pokemon"]:
-		var user_cry: AudioStream = OfficialAudioLoaderScript.load_user_override(sub, raw_key)
-		if user_cry != null:
-			_record_audio_resolution("cry", species_id, true, OfficialAudioLoaderScript.resolve_user_override_path(sub, raw_key))
-			return user_cry
+		for cand_u: String in [cry_dex_key, raw_key]:
+			if cand_u.is_empty():
+				continue
+			var user_cry: AudioStream = OfficialAudioLoaderScript.load_user_override(sub, cand_u, false)
+			if user_cry != null:
+				OfficialAudioLoaderScript._apply_loop(user_cry, false)
+				_record_audio_resolution("cry", species_id, true, OfficialAudioLoaderScript.resolve_user_override_path(sub, cand_u))
+				return user_cry
+
+	# Priority 1: Deterministic official synced cry res://assets/audio/cries/cry_<dex_id>[_<form>].ogg (loop=false enforced!)
+	if not cry_dex_key.is_empty():
+		var det_path := "%s/%s.ogg" % [CRIES_DIR, cry_dex_key]
+		if ResourceLoader.exists(det_path) or FileAccess.file_exists(det_path):
+			var det_stream := _load_external_stream(det_path)
+			if det_stream != null:
+				OfficialAudioLoaderScript._apply_loop(det_stream, false)
+				_record_audio_resolution("cry", species_id, true, det_path)
+				return det_stream
+
 	var lookup_key := _resolve_cry_lookup_key(species_id)
 	if discovered_cries.has(lookup_key):
 		var p1 := str(discovered_cries[lookup_key])
 		var found := _load_external_stream(p1)
 		if found != null:
+			OfficialAudioLoaderScript._apply_loop(found, false)
 			_record_audio_resolution("cry", species_id, true, p1)
 			return found
 	# Priority 1.5: AssetSyncManager runtime-cached cries (user://cached_audio/cries/<id>.ogg)

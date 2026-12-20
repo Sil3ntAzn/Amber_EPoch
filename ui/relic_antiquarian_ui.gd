@@ -33,7 +33,8 @@ const ROW_SUBTITLES: Dictionary = {
 	"griseous_core":        "Giratina-Origin · +20% Ghost/Dragon",
 	"mewtwonite_x":         "Mega Mewtwo X · PRML Surge",
 	"mewtwonite_y":         "Mega Mewtwo Y · PRML Surge",
-	"ultranecrozium_relic": "Ultra Necrozma · PRML Burst",
+	"ultranecrozium_z":     "Ultra Necrozma · Ultra Burst",
+	"ultranecrozium_relic": "Ultra Necrozma · Ultra Burst",
 	"suppressor_armor":     "Armored Mewtwo · Crit Immune",
 	"shadow_core":          "Corrupted Rift · Shadow Toggle",
 	"flame_plate":          "Arceus · +20% Fire Multitype",
@@ -64,6 +65,7 @@ const RELIC_GLOW_COLORS: Dictionary = {
 	"griseous_core":        Color("#D84298"),
 	"mewtwonite_x":         Color("#58B4FF"),
 	"mewtwonite_y":         Color("#F268D4"),
+	"ultranecrozium_z":     Color("#FFF068"),
 	"ultranecrozium_relic": Color("#FFE054"),
 	"suppressor_armor":     Color("#62E8FF"),
 	"shadow_core":          Color("#B848FF"),
@@ -313,6 +315,12 @@ func purchase_relic(relic_id: String, auto_save: bool = true) -> Dictionary:
 			"corrupted_rift_locked":
 				_set_orin_dialogue(
 					"Sealed! Clear ECHOES OF THE ACCORD to open the Corrupted Rift and unlock the Shadow Core.",
+					ORIN_PORTRAIT_SURPRISED,
+					Color("#F2887A")
+				)
+			"ultra_necrozma_locked":
+				_set_orin_dialogue(
+					"Sealed! Defeat ULTRA NECROZMA atop Megalo Tower Summit to unseal this blinding prism relic.",
 					ORIN_PORTRAIT_SURPRISED,
 					Color("#F2887A")
 				)
@@ -811,12 +819,24 @@ func _refresh_all(keep_relic_id: String = "") -> void:
 	_refresh_pedestal_preview()
 
 
+func _is_relic_entry_unlocked(rel_e: Dictionary) -> bool:
+	var rel_id := str(rel_e.get("relic_id", "")).strip_edges().to_lower()
+	if bool(rel_e.get("requires_ultra_necrozma_defeat", false)) or rel_id in ["ultranecrozium_z", "ultranecrozium_relic"]:
+		if GameState == null or not bool(GameState.get_flag("ultra_necrozma_defeated", false)):
+			return false
+	var req_sp := str(rel_e.get("required_species_id", ""))
+	if GameState != null and not req_sp.is_empty():
+		return GameState.is_species_registered(req_sp)
+	return bool(rel_e.get("unlocked", false))
+
+
 func _add_antiquarian_row(rel_e: Dictionary, idx: int) -> void:
 	var rel_id := str(rel_e["relic_id"])
 	var shard_cost := int(rel_e["price_relic_shards"])
 	var req_sp := str(rel_e.get("required_species_id", ""))
 	var req_sp_up := req_sp.replace("_", " ").to_upper()
-	var unlocked := GameState.is_species_registered(req_sp) if (GameState != null and not req_sp.is_empty()) else bool(rel_e["unlocked"])
+	var ultra_locked := (bool(rel_e.get("requires_ultra_necrozma_defeat", false)) or rel_id in ["ultranecrozium_z", "ultranecrozium_relic"]) and (GameState == null or not bool(GameState.get_flag("ultra_necrozma_defeated", false)))
+	var unlocked := _is_relic_entry_unlocked(rel_e)
 	var is_owned := GameState.has_relic_in_bag_or_party(rel_id)
 
 	var row := PanelContainer.new()
@@ -916,7 +936,7 @@ func _add_antiquarian_row(rel_e: Dictionary, idx: int) -> void:
 		_style_label(sub, 4, Color("#B4C4D8"))
 	else:
 		sub.name = "PaleodexLockMessage"
-		sub.text = "REGISTER %s IN PALEODEX TO UNLOCK" % req_sp_up
+		sub.text = "DEFEAT ULTRA NECROZMA AT MEGALO TOWER TO UNLOCK" if ultra_locked else ("REGISTER %s IN PALEODEX TO UNLOCK" % req_sp_up)
 		_style_label(sub, 4, Color("#E4847A"))
 	info.add_child(sub)
 
@@ -971,7 +991,8 @@ func _refresh_pedestal_preview() -> void:
 	var shard_cost := int(rel_e["price_relic_shards"])
 	var req_sp := str(rel_e.get("required_species_id", ""))
 	var req_sp_up := req_sp.replace("_", " ").to_upper()
-	var unlocked := GameState.is_species_registered(req_sp) if (GameState != null and not req_sp.is_empty()) else bool(rel_e["unlocked"])
+	var ultra_locked := (bool(rel_e.get("requires_ultra_necrozma_defeat", false)) or rel_id in ["ultranecrozium_z", "ultranecrozium_relic"]) and (GameState == null or not bool(GameState.get_flag("ultra_necrozma_defeated", false)))
+	var unlocked := _is_relic_entry_unlocked(rel_e)
 	var is_owned := GameState.has_relic_in_bag_or_party(rel_id)
 	var can_afford := (GameState.get_relic_shards() >= shard_cost) if GameState != null else false
 
@@ -1008,7 +1029,7 @@ func _refresh_pedestal_preview() -> void:
 			_preview_meta_lbl.text = "OWNED · UNIQUE RELIC"
 			_preview_meta_lbl.add_theme_color_override("font_color", Color("#62EE98"))
 		elif not unlocked:
-			_preview_meta_lbl.text = "SEALED · %s" % req_sp_up
+			_preview_meta_lbl.text = "SEALED · ULTRA NECROZMA BOSS" if ultra_locked else ("SEALED · %s" % req_sp_up)
 			_preview_meta_lbl.add_theme_color_override("font_color", Color("#E4847A"))
 		else:
 			_preview_meta_lbl.text = "%s · %d SHARDS" % [req_sp_up, shard_cost]
@@ -1018,7 +1039,7 @@ func _refresh_pedestal_preview() -> void:
 			_preview_desc_lbl.text = str(rel_e["desc"])
 			_preview_desc_lbl.add_theme_color_override("font_color", Color("#D8DFEA"))
 		else:
-			_preview_desc_lbl.text = "REGISTER %s IN PALEODEX TO UNLOCK this vaulted artifact." % req_sp_up
+			_preview_desc_lbl.text = "DEFEAT ULTRA NECROZMA AT MEGALO TOWER SUMMIT to unseal this blinding prism relic." if ultra_locked else ("REGISTER %s IN PALEODEX TO UNLOCK this vaulted artifact." % req_sp_up)
 			_preview_desc_lbl.add_theme_color_override("font_color", Color("#E4847A"))
 	if is_instance_valid(_trade_btn):
 		if is_owned:

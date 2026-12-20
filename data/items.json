@@ -1,42 +1,229 @@
 {
   "capture_orbs": {
-    "amber_relic":  {"name": "Amber Relic",  "catch_mult": 1.0,  "desc": "Ancient polished resin sphere for bonding with Mesozoic creatures."},
-    "prime_amber":  {"name": "Amber Ball",   "catch_mult": 1.75, "desc": "High-purity translucent amber Pokéball with boosted capture rate."},
-    "epoch_orb":    {"name": "Epoch Ball",   "catch_mult": 2.5,  "desc": "Resonates powerfully with Fossil, Dragon, and Rock species (3.5x vs Fossils)."},
-    "canopy_orb":   {"name": "Canopy Ball",  "catch_mult": 2.2,  "desc": "Excels during Lush Sun, Monsoon, or Bioluminescent Night."},
-    "apex_heart":   {"name": "Apex Heart",   "catch_mult": 255.0,"desc": "Mythic uncut heart of amber — bonds with any creature without fail."}
+    "amber_relic": {
+      "name": "Amber Relic",
+      "catch_mult": 1.0,
+      "desc": "Ancient polished resin sphere for bonding with Mesozoic creatures."
+    },
+    "prime_amber": {
+      "name": "Amber Ball",
+      "catch_mult": 1.75,
+      "desc": "High-purity translucent amber Pokéball with boosted capture rate."
+    },
+    "epoch_orb": {
+      "name": "Epoch Ball",
+      "catch_mult": 2.5,
+      "desc": "Resonates powerfully with Fossil, Dragon, and Rock species (3.5x vs Fossils)."
+    },
+    "canopy_orb": {
+      "name": "Canopy Ball",
+      "catch_mult": 2.2,
+      "desc": "Excels during Lush Sun, Monsoon, or Bioluminescent Night."
+    },
+    "apex_heart": {
+      "name": "Apex Heart",
+      "catch_mult": 255.0,
+      "desc": "Mythic uncut heart of amber — bonds with any creature without fail."
+    }
   },
   "fusion_items": {
-    "amber_splicer":  {"name": "Amber Splicer",  "kind": "splice", "keep_high_level": false, "desc": "Splices two creatures into Head + Body (2/3 & 1/3 stats)."},
-    "prime_splicer":  {"name": "Prime Splicer",  "kind": "splice", "keep_high_level": true,  "desc": "Infinite Fusion Super Splicer equivalent — preserves higher level & best stats."},
-    "helix_reverser": {"name": "Helix Reverser", "kind": "reverse", "desc": "Swaps Head and Body of an active fusion without defusing."},
-    "resin_extractor":{"name": "Resin Extractor","kind": "defuse",  "desc": "Safely separates a fused creature back into both parents."}
+    "amber_splicer": {
+      "name": "Amber Splicer",
+      "kind": "splice",
+      "keep_high_level": false,
+      "desc": "Splices two creatures into Head + Body (2/3 & 1/3 stats)."
+    },
+    "prime_splicer": {
+      "name": "Prime Splicer",
+      "kind": "splice",
+      "keep_high_level": true,
+      "desc": "Infinite Fusion Super Splicer equivalent — preserves higher level & best stats."
+    },
+    "helix_reverser": {
+      "name": "Helix Reverser",
+      "kind": "reverse",
+      "desc": "Swaps Head and Body of an active fusion without defusing."
+    },
+    "resin_extractor": {
+      "name": "Resin Extractor",
+      "kind": "defuse",
+      "desc": "Safely separates a fused creature back into both parents."
+    }
   },
   "healing_items": {
-    "jungle_herb":      {"name": "Jungle Herb",      "heal_hp": 35,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP."},
-    "thermal_nectar":   {"name": "Thermal Nectar",   "heal_hp": 90,  "desc": "Geothermal spring tonic that restores 90 HP and cures Burn/Freeze."},
-    "amber_elixir":     {"name": "Amber Elixir",     "heal_hp": 999, "clear_status": true, "desc": "Fully restores HP and purifies all 8 status conditions."},
+    "jungle_herb": {
+      "name": "Jungle Herb",
+      "heal_hp": 35,
+      "desc": "Fragrant Cretaceous fern poultice that restores 35 HP."
+    },
+    "thermal_nectar": {
+      "name": "Thermal Nectar",
+      "heal_hp": 90,
+      "desc": "Geothermal spring tonic that restores 90 HP and cures Burn/Freeze."
+    },
+    "amber_elixir": {
+      "name": "Amber Elixir",
+      "heal_hp": 999,
+      "clear_status": true,
+      "desc": "Fully restores HP and purifies all 8 status conditions."
+    },
     "sweet_strawberry": {
       "name": "Sweet Strawberry",
       "heal_hp": 90,
       "held_item": true,
       "pinch_heal_ratio": 0.33,
       "pinch_hp_threshold": 0.33,
-      "gluttony_hp_threshold": 0.50,
+      "gluttony_hp_threshold": 0.5,
       "species_bonus": "chonk_2_0",
-      "boost_types": ["fairy", "normal"],
-      "type_dmg_mult": 1.20,
+      "boost_types": [
+        "fairy",
+        "normal"
+      ],
+      "type_dmg_mult": 1.2,
       "desc": "Chonk 2.0's prized aromatic berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy and Normal moves by +20%."
     }
   },
   "fossils": [
-    {"id": "jaw_fossil",      "name": "Obsidian Jaw Fossil",  "revives": "rexling"},
-    {"id": "blade_fossil",    "name": "Serrated Blade Fossil","revives": "giganpup"},
-    {"id": "spiral_fossil",   "name": "Golden Spiral Fossil", "revives": "spiralit"},
-    {"id": "sail_fossil",     "name": "Hydro Sail Fossil",    "revives": "sailkit"},
-    {"id": "crest_fossil",    "name": "Resonant Crest Fossil","revives": "honklet"},
-    {"id": "plume_fossil",    "name": "Dawn Plume Fossil",    "revives": "plumeling"},
-    {"id": "dome_fossil",     "name": "Crag Dome Fossil",     "revives": "domekid"},
-    {"id": "amber_shard",     "name": "Oracle Amber Shard",   "revives": "ambergem"}
-  ]
+    {
+      "id": "jaw_fossil",
+      "name": "Obsidian Jaw Fossil",
+      "revives": "rexling"
+    },
+    {
+      "id": "blade_fossil",
+      "name": "Serrated Blade Fossil",
+      "revives": "giganpup"
+    },
+    {
+      "id": "spiral_fossil",
+      "name": "Golden Spiral Fossil",
+      "revives": "spiralit"
+    },
+    {
+      "id": "sail_fossil",
+      "name": "Hydro Sail Fossil",
+      "revives": "sailkit"
+    },
+    {
+      "id": "crest_fossil",
+      "name": "Resonant Crest Fossil",
+      "revives": "honklet"
+    },
+    {
+      "id": "plume_fossil",
+      "name": "Dawn Plume Fossil",
+      "revives": "plumeling"
+    },
+    {
+      "id": "dome_fossil",
+      "name": "Crag Dome Fossil",
+      "revives": "domekid"
+    },
+    {
+      "id": "amber_shard",
+      "name": "Oracle Amber Shard",
+      "revives": "ambergem"
+    }
+  ],
+  "evolution_items": {
+    "sky_stone": {
+      "name": "Sky Stone",
+      "category": "evolution",
+      "biomass_cost": 4,
+      "icon": "res://assets/ui/icons/sky_stone.png",
+      "desc": "A wind-carved aerial crystal. Evolves Hormite into Gargoyl and Lv.45+ Warriarch into Winged Hive Tyrant."
+    },
+    "fire_stone": {
+      "name": "Fire Stone",
+      "category": "evolution",
+      "biomass_cost": 4,
+      "desc": "A radiant volcanic stone. Evolves Termite into Pyrovore and triggers Fire-type evolutions."
+    },
+    "dusk_stone": {
+      "name": "Dusk Stone",
+      "category": "evolution",
+      "biomass_cost": 5,
+      "desc": "A gloomy umbra-charged stone. Evolves Genestealth into an alpha Broodlord."
+    },
+    "synapse_shard": {
+      "name": "Synapse Shard",
+      "category": "evolution",
+      "biomass_cost": 5,
+      "icon": "res://assets/ui/icons/synapse_shard.png",
+      "desc": "Crystallized alien psychic resin harvested from Chrono-Rift anomalies. Evolves Genestealth into Neurolictor."
+    },
+    "deep_core_stone": {
+      "name": "Deep Core Stone",
+      "category": "evolution",
+      "biomass_cost": 6,
+      "icon": "res://assets/ui/icons/deep_core_stone.png",
+      "desc": "A dense tectonic mineral from below Basalt Chasm. Evolves Lv.40+ Ravenite into Mawloc."
+    },
+    "shadow_mantle": {
+      "name": "Shadow Mantle",
+      "category": "evolution",
+      "biomass_cost": 8,
+      "icon": "res://assets/ui/icons/shadow_mantle.png",
+      "desc": "Chameleonic stealth-chitin shed inside the Rift. Evolves Lv.50+ Lictoris into Deathleaper."
+    },
+    "rift_biomass": {
+      "name": "Rift Biomass",
+      "category": "material",
+      "icon": "res://assets/ui/icons/rift_biomass.png",
+      "desc": "Stabilized alien bio-matter dropped by Swarm encounters. Exchange with Prof. Von Valencius for evolution stones and Rift relics."
+    }
+  },
+  "key_items": {
+    "synapse_dampener": {
+      "name": "Synapse Dampener",
+      "category": "key",
+      "icon": "res://assets/ui/icons/synapse_dampener.png",
+      "desc": "Synthesized by Prof. Von Valencius from 10 Swarm Paleodex entries. Nullifies the psychic static blocking the inner Basalt Chasm Chrono-Rift."
+    },
+    "hive_mind_master_emblem": {
+      "name": "Hive Mind Master Emblem",
+      "category": "key",
+      "icon": "res://assets/ui/icons/hive_mind_master_emblem.png",
+      "desc": "Awarded for severing the Swarmlord's signal in Operation Synapse. Unlocks tracking for the 5 Mythic Rift Echo apex hunts."
+    },
+    "n_solarizer": {
+      "name": "N-Solarizer",
+      "category": "key",
+      "kind": "legendary_fusion",
+      "host_species": "necrozma",
+      "donor_species": "solgaleo",
+      "result_form": "necrozma_dusk_mane",
+      "icon": "res://assets/ui/icons/n_solarizer.png",
+      "desc": "A radiant solar core machine that fuses Necrozma with Solgaleo (#791) into Dusk Mane Necrozma — or separates them cleanly."
+    },
+    "n_lunarizer": {
+      "name": "N-Lunarizer",
+      "category": "key",
+      "kind": "legendary_fusion",
+      "host_species": "necrozma",
+      "donor_species": "lunala",
+      "result_form": "necrozma_dawn_wings",
+      "icon": "res://assets/ui/icons/n_lunarizer.png",
+      "desc": "A lunar resonance machine that fuses Necrozma with Lunala (#792) into Dawn Wings Necrozma — or separates them cleanly."
+    }
+  },
+  "held_relics": {
+    "ultranecrozium_z": {
+      "name": "Ultranecrozium Z",
+      "category": "legendary_relic",
+      "held_item": true,
+      "icon": "res://assets/ui/icons/ultranecrozium_z.png",
+      "triggers_form": "necrozma_ultra",
+      "allowed_source_forms": [
+        "necrozma_dusk_mane",
+        "necrozma_dawn_wings"
+      ],
+      "boost_types": [
+        "Psychic",
+        "Dragon"
+      ],
+      "type_dmg_mult": 1.15,
+      "desc": "A dazzling Z-Crystal relic. When held by Dusk Mane or Dawn Wings Necrozma, triggers Ultra Burst on battle entry or PRML Awakening to unleash Ultra Necrozma and Light That Burns the Sky."
+    }
+  }
 }

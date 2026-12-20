@@ -158,6 +158,13 @@ func _run_all() -> void:
 		if str(spec["layout"]) in ["floating_islands", "glass_staircase"]:
 			tiles_ok = post_mat_tiles > pre_mat_tiles
 
+		# Confirm zero blocky BoxMesh placeholders remain inside the domain geometry or props!
+		var box_mesh_count := _count_box_meshes(dom)
+		var zero_boxes_ok := (box_mesh_count == 0)
+
+		# Confirm deterministic official cry_<dex_id>.ogg triggered via AudioManager.play_cry(dex_id)
+		var cry_hook_ok := (dom.last_played_cry_dex_id > 0 and dom.last_played_cry_source == ("cry_%d.ogg" % dom.last_played_cry_dex_id))
+
 		_check(
 			dom.domain_name == str(spec["name"])
 			and dom.floor_layout == str(spec["layout"])
@@ -169,11 +176,13 @@ func _run_all() -> void:
 			and grounded_ok
 			and tiles_ok
 			and ret_ok
-			and payload_ok,
-			"%s (%s) assembles layout='%s', props=%d, vfx='%s', Lv.%d, FOV %.0f->%.0f, anchor+trigger, grounded shadow & battle payload" % [
-				sid.capitalize(), dom.domain_name, dom.floor_layout, dom.get_spawned_prop_count(), dom.entrance_vfx_id, expected_lvl, pre_fov, post_fov
+			and payload_ok
+			and zero_boxes_ok
+			and cry_hook_ok,
+			"%s (%s) HD-2D non-blocky (boxes=%d), props=%d, cry=%s, Lv.%d, FOV %.0f->%.0f, grounded shadow & payload" % [
+				sid.capitalize(), dom.domain_name, box_mesh_count, dom.get_spawned_prop_count(), dom.last_played_cry_source, expected_lvl, pre_fov, post_fov
 			],
-			"anchor=%s fov=%.1f->%.1f grounded=%s tiles=%d->%d ret=%s payload=%s" % [str(anchor_trigger_ok), pre_fov, post_fov, str(grounded_ok), pre_mat_tiles, post_mat_tiles, str(ret_ok), str(payload_ok)]
+			"anchor=%s fov=%.1f->%.1f grounded=%s tiles=%d->%d ret=%s payload=%s boxes=%d cry=%s(%d)" % [str(anchor_trigger_ok), pre_fov, post_fov, str(grounded_ok), pre_mat_tiles, post_mat_tiles, str(ret_ok), str(payload_ok), box_mesh_count, dom.last_played_cry_source, dom.last_played_cry_dex_id]
 		)
 
 		seen_layouts[dom.floor_layout] = true
@@ -227,5 +236,46 @@ func _run_all() -> void:
 		"bundled=%s bgm_loop=%s cry_noloop=%s async_cry=%s am_hook=%s bgm_play=%s sfx_play=%s" % [str(bundled_stream != null), str(bgm_loop_ok), str(cry_noloop_ok), str(async_cry_hit[0]), str(am_sees_override), str(stream_play_ok), str(sfx_stream_ok)]
 	)
 
+	# 4. Verify deterministic cry_<dex_id>.ogg (loop=false) for #150, #384, #487, #493 + user://custom_sfx/ override priority
+	var det_cries_ok := true
+	for dex_id: int in [150, 384, 487, 493]:
+		var cp := "res://assets/audio/cries/cry_%d.ogg" % dex_id
+		if not ResourceLoader.exists(cp):
+			det_cries_ok = false
+			break
+		var st := ResourceLoader.load(cp) as AudioStream
+		if st == null or (st is AudioStreamOggVorbis and (st as AudioStreamOggVorbis).loop):
+			det_cries_ok = false
+			break
+		AudioManager.play_cry(dex_id)
+		if not bool(AudioManager.last_cry_info.get("external", false)):
+			det_cries_ok = false
+			break
+	# Verify user://custom_sfx/ override priority for cry_384
+	var custom_sfx_dir := "user://custom_sfx"
+	var custom_cry_path := "%s/cry_384.wav" % custom_sfx_dir
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(custom_sfx_dir))
+	var cf := FileAccess.open(custom_cry_path, FileAccess.WRITE)
+	if cf != null:
+		cf.store_buffer(sample_wav_bytes)
+		cf.close()
+	var override_cry_p := AudioManager.play_cry(384)
+	var custom_sfx_priority_ok := (override_cry_p != null and override_cry_p.stream is AudioStreamWAV)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(custom_cry_path))
+	_check(
+		det_cries_ok and custom_sfx_priority_ok,
+		"Deterministic cry_<dex_id>.ogg (#150/#384/#487/#493, loop=false) + user://custom_sfx/ override priority",
+		"det_cries=%s custom_sfx_override=%s" % [str(det_cries_ok), str(custom_sfx_priority_ok)]
+	)
+
 	print("CANON DOMAINS SUMMARY: %d passed | %d failed" % [_passed, _failed])
 	get_tree().quit(0 if _failed == 0 else 1)
+
+
+func _count_box_meshes(root: Node) -> int:
+	var c := 0
+	if root is MeshInstance3D and (root as MeshInstance3D).mesh is BoxMesh:
+		c += 1
+	for ch in root.get_children():
+		c += _count_box_meshes(ch)
+	return c

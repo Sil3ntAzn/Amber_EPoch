@@ -1,0 +1,430 @@
+{
+  "schema_version": 1,
+  "quest_id": "operation_synapse",
+  "title": "Operation Synapse",
+  "subtitle": "The Shadow in the Amber",
+  "unlock_condition": {
+    "flag": "champion_defeated",
+    "value": true,
+    "also_accept_flag": "epoch_council_cleared",
+    "auto_trigger_on_load": true
+  },
+  "lore_bridge": "The residual temporal surge from the Obsidian Syndicate's experiments fractures the Basalt Chasm Chrono-Rift, pulling in an extra-galactic Apex Extinction Swarm drawn to the Kindle Isles' dense prehistoric biomass and amber energy — 'The Shadow in the Amber'.",
+  "acts": [
+    {
+      "act": 1,
+      "id": "act_1_basalt_tremor",
+      "title": "Act I — The Basalt Tremor",
+      "objective": "Report to Prof. Von Valencius's Lab in Basalt Haven after the amber seismograph alert.",
+      "comms_alert": "INCOMING LAB COMMS — PROF. VON VALENCIUS: 'Champion! Our amber seismographs just spiked off the charts! Return to my lab in Basalt Haven immediately!'",
+      "briefing_dialogue": [
+        {
+          "speaker": "PROF. VON VALENCIUS",
+          "portrait_id": "valencius",
+          "lines": [
+            "Thank goodness you made it back from the Hall of Fame, Champion. The Obsidian Syndicate's temporal surge left a deeper fracture than we feared.",
+            "The Basalt Chasm Chrono-Rift has cracked wide open—and my amber seismographs are picking up a synchronized, alien telepathic pulse. I'm calling it 'The Shadow in the Amber.'"
+          ]
+        },
+        {
+          "speaker": "RIVAL VEX",
+          "portrait_id": "vex",
+          "lines": [
+            "It's not just readings, Professor! I just scouted Cycad Trail—armored purple-carapace swarms are pouring out and driving wild Mesozoic dinosaurs out of their nests!",
+            "I've flagged every hot zone on your World Map. Let's push them back before they strip the Kindle Isles dry!"
+          ]
+        },
+        {
+          "speaker": "PROF. VON VALENCIUS",
+          "portrait_id": "valencius",
+          "lines": [
+            "The psychic static at the Rift entrance is too dense to enter safely right now. Investigate the Synapse Anomaly Zones across the Kindle Isles and register at least 10 distinct Swarm bio-forms in your Paleodex.",
+            "Bring me that telemetry—and any Rift Biomass you collect—and I will synthesize a Synapse Dampener to breach the inner Chrono-Rift!"
+          ]
+        }
+      ],
+      "unlocks": [
+        "synapse_anomaly_zones",
+        "world_map_synapse_markers"
+      ]
+    },
+    {
+      "act": 2,
+      "id": "act_2_containing_vanguard",
+      "title": "Act II — Containing the Vanguard",
+      "objective": "Capture or register at least 10 distinct Swarm bio-forms in the Paleodex, then return to Prof. Von Valencius for the Synapse Dampener.",
+      "required_swarm_registrations": 10,
+      "reward_key_item": "synapse_dampener",
+      "synthesis_dialogue": [
+        {
+          "speaker": "PROF. VON VALENCIUS",
+          "portrait_id": "valencius",
+          "lines": [
+            "Extraordinary fieldwork! With 10 distinct Swarm bio-forms logged in your Paleodex, my amber harmonic array has isolated their synaptic carrier wave!",
+            "Take the SYNAPSE DAMPENER! It shields your mind and party from the Hive static blocking the inner Basalt Chasm Chrono-Rift.",
+            "Head into the Basalt Chasm Chrono-Rift and sever all 3 Synapse Spires anchoring the invasion—and remember, you can trade Rift Biomass with me anytime for rare evolution stones."
+          ]
+        }
+      ]
+    },
+    {
+      "act": 3,
+      "id": "act_3_crusher_gauntlet",
+      "title": "Act III — The Crusher Gauntlet",
+      "objective": "Enter the Basalt Chasm Chrono-Rift with the Synapse Dampener and sever all 3 Synapse Spires (Lv. 70–82).",
+      "dungeon_scene": "res://scenes/landmarks/BasaltChasmChronoRift.tscn",
+      "required_key_item": "synapse_dampener",
+      "level_range": [
+        70,
+        82
+      ],
+      "chambers": [
+        {
+          "chamber_id": "chamber_1_spire",
+          "spire_id": "synapse_spire_alpha",
+          "title": "Chamber I — Outer Bio-Trench",
+          "fixed_guardians": [
+            {
+              "species_id": "exocrine",
+              "level": 72
+            },
+            {
+              "species_id": "haruspex",
+              "level": 74
+            }
+          ],
+          "roaming_encounters": [
+            {
+              "species_id": "tyrant_guard",
+              "level": 71
+            },
+            {
+              "species_id": "warriarch",
+              "level": 70
+            }
+          ]
+        },
+        {
+          "chamber_id": "chamber_2_spire",
+          "spire_id": "synapse_spire_beta",
+          "title": "Chamber II — Synaptic Choir Vault",
+          "fixed_guardians": [
+            {
+              "species_id": "maleceptor",
+              "level": 76
+            },
+            {
+              "species_id": "psychophage",
+              "level": 77
+            }
+          ],
+          "roaming_encounters": [
+            {
+              "species_id": "tervigon",
+              "level": 75
+            },
+            {
+              "species_id": "neurotyrant",
+              "level": 76
+            }
+          ]
+        },
+        {
+          "chamber_id": "chamber_3_spire",
+          "spire_id": "synapse_spire_gamma",
+          "title": "Chamber III — Apex Chitin Causeway",
+          "fixed_guardians": [
+            {
+              "species_id": "toxicrene",
+              "level": 80
+            }
+          ],
+          "roaming_encounters": [
+            {
+              "species_id": "tyrant_guard",
+              "level": 78
+            },
+            {
+              "species_id": "screamer_killer",
+              "level": 81
+            },
+            {
+              "species_id": "tervigon",
+              "level": 79
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "act": 4,
+      "id": "act_4_severing_hive_mind",
+      "title": "Act IV — Severing the Hive Mind & Mythic Rift Echoes",
+      "objective": "Confront #093 Swarmlord (Lv. 85) in the Rift Heart, stabilize the Chrono-Rift, and track the 5 optional Mythic Rift Echoes.",
+      "climax_boss": {
+        "species_id": "swarmlord",
+        "dex_id": 93,
+        "level": 85,
+        "location": "Basalt Chasm Chrono-Rift — Rift Heart",
+        "signature_move": "bone_sabre_cleave",
+        "bonus_shiny_rolls": 2
+      },
+      "reward_key_item": "hive_mind_master_emblem",
+      "epilogue_dialogue": [
+        {
+          "speaker": "RIVAL VEX",
+          "portrait_id": "vex",
+          "lines": [
+            "You actually broke the Swarmlord's synaptic link! The purple haze over Cycad Trail vanished the instant the Rift Heart stabilized!"
+          ]
+        },
+        {
+          "speaker": "PROF. VON VALENCIUS",
+          "portrait_id": "valencius",
+          "lines": [
+            "The Kindle Isles owe you an immeasurable debt, Champion. Please accept the HIVE MIND MASTER EMBLEM in honor of Operation Synapse.",
+            "One final warning: stabilizing the Rift left 5 isolated Mythic Rift Echoes pulsing on your World Map—ancient apex bio-titans between Lv. 88 and Lv. 95. Seek them only when your team is ready!"
+          ]
+        }
+      ]
+    }
+  ],
+  "synapse_anomaly_zones": [
+    {
+      "zone_id": "basalt_chasm",
+      "display_name": "Basalt Chasm",
+      "map_zone_key": "basalt_haven",
+      "map_coords": [
+        132,
+        206
+      ],
+      "danger_level": "Lv. 70+",
+      "species_pool": [
+        "hormite",
+        "genestealth",
+        "ravenite",
+        "warriarch",
+        "zoanthrope",
+        "biovore",
+        "carnifex",
+        "tyrant_guard"
+      ]
+    },
+    {
+      "zone_id": "cycad_trail",
+      "display_name": "Cycad Trail",
+      "map_zone_key": "route_1_triassic_basin",
+      "map_coords": [
+        198,
+        212
+      ],
+      "danger_level": "Lv. 70+",
+      "species_pool": [
+        "hormite",
+        "termite",
+        "gargoyl",
+        "ripper_swarm"
+      ]
+    },
+    {
+      "zone_id": "sunken_ruins",
+      "display_name": "Sunken Ruins",
+      "map_zone_key": "route_5_coastal_lagoon",
+      "map_coords": [
+        290,
+        118
+      ],
+      "danger_level": "Lv. 72+",
+      "species_pool": [
+        "termite",
+        "genestealth",
+        "lictoris",
+        "zoanthrope",
+        "neurotyrant",
+        "neurolictor"
+      ]
+    },
+    {
+      "zone_id": "sandy_hollow",
+      "display_name": "Sandy Hollow",
+      "map_zone_key": "route_8_obsidian_badlands",
+      "map_coords": [
+        150,
+        174
+      ],
+      "danger_level": "Lv. 72+",
+      "species_pool": [
+        "ravenite",
+        "carnifex",
+        "trygore",
+        "mawloc",
+        "ripper_swarm"
+      ]
+    },
+    {
+      "zone_id": "windy_ridges",
+      "display_name": "Windy Ridges",
+      "map_zone_key": "route_10_rimwatch_trail",
+      "map_coords": [
+        248,
+        190
+      ],
+      "danger_level": "Lv. 74+",
+      "species_pool": [
+        "gargoyl",
+        "parasite_of_mortrex",
+        "harpy",
+        "winged_hive_tyrant"
+      ]
+    },
+    {
+      "zone_id": "shadow_woods",
+      "display_name": "Shadow Woods",
+      "map_zone_key": "route_4_amber_canopy",
+      "map_coords": [
+        304,
+        148
+      ],
+      "danger_level": "Lv. 74+",
+      "species_pool": [
+        "hormite",
+        "genestealth",
+        "lictoris",
+        "broodlord",
+        "psychophage",
+        "venomthrope",
+        "deathleaper",
+        "neurolictor"
+      ]
+    },
+    {
+      "zone_id": "mossy_gorge",
+      "display_name": "Mossy Gorge",
+      "map_zone_key": "bogstilt",
+      "map_coords": [
+        162,
+        120
+      ],
+      "danger_level": "Lv. 73+",
+      "species_pool": [
+        "termite",
+        "warriarch",
+        "biovore",
+        "pyrovore",
+        "venomthrope",
+        "tervigon",
+        "toxicrene",
+        "ripper_swarm"
+      ]
+    }
+  ],
+  "mythic_rift_echoes": [
+    {
+      "echo_id": "echo_old_one_eye",
+      "species_id": "old_one_eye",
+      "dex_id": 103,
+      "display_name": "Old One Eye",
+      "location_name": "Basalt Quarry Scarred Alpha",
+      "zone_id": "route_8_obsidian_badlands",
+      "map_coords": [
+        140,
+        184
+      ],
+      "level": 88,
+      "signature_move": "harpoon_impale",
+      "bonus_shiny_rolls": 2
+    },
+    {
+      "echo_id": "echo_norn_emissary",
+      "species_id": "norn_emissary",
+      "dex_id": 104,
+      "display_name": "Norn Emissary",
+      "location_name": "Psychic Rift Altar",
+      "zone_id": "worldhearth_observatory",
+      "map_coords": [
+        286,
+        142
+      ],
+      "level": 90,
+      "signature_move": "psychic_overload",
+      "bonus_shiny_rolls": 2
+    },
+    {
+      "echo_id": "echo_norn_assimilator",
+      "species_id": "norn_assimilator",
+      "dex_id": 105,
+      "display_name": "Norn Assimilator",
+      "location_name": "Steel Rift Altar",
+      "zone_id": "route_7_storm_glass_caverns",
+      "map_coords": [
+        154,
+        142
+      ],
+      "level": 90,
+      "signature_move": "harpoon_impale",
+      "bonus_shiny_rolls": 2
+    },
+    {
+      "echo_id": "echo_hierotitan",
+      "species_id": "hierotitan",
+      "dex_id": 94,
+      "display_name": "Hierotitan",
+      "location_name": "Deep Core Ground Apex",
+      "zone_id": "route_6_volcanic_caldera",
+      "map_coords": [
+        212,
+        164
+      ],
+      "level": 92,
+      "signature_move": "bio_titan_barrage",
+      "bonus_shiny_rolls": 2
+    },
+    {
+      "echo_id": "echo_harridan",
+      "species_id": "harridan",
+      "dex_id": 117,
+      "display_name": "Harridan",
+      "location_name": "Windy Ridges Sky Apex",
+      "zone_id": "drakeperch_spire",
+      "map_coords": [
+        336,
+        224
+      ],
+      "level": 95,
+      "signature_move": "bio_titan_barrage",
+      "bonus_shiny_rolls": 2
+    }
+  ],
+  "biomass_exchange": [
+    {
+      "item_id": "sky_stone",
+      "name": "Sky Stone",
+      "cost": 4
+    },
+    {
+      "item_id": "fire_stone",
+      "name": "Fire Stone",
+      "cost": 4
+    },
+    {
+      "item_id": "dusk_stone",
+      "name": "Dusk Stone",
+      "cost": 5
+    },
+    {
+      "item_id": "synapse_shard",
+      "name": "Synapse Shard",
+      "cost": 5
+    },
+    {
+      "item_id": "deep_core_stone",
+      "name": "Deep Core Stone",
+      "cost": 6
+    },
+    {
+      "item_id": "shadow_mantle",
+      "name": "Shadow Mantle",
+      "cost": 8
+    }
+  ]
+}

@@ -1,17 +1,1829 @@
 {
   "480": {
     "name": "Chonk 2.0",
-    "type": ["Normal", "Fairy"],
+    "type": [
+      "Normal",
+      "Fairy"
+    ],
     "species": "Cinnamon Roll Pokémon",
     "ability": "Gluttony / Thick Fat",
     "signature_item": "Sweet Strawberry",
     "held_item": "Berry / Sweet Strawberry",
-    "base_stats": { "hp": 160, "atk": 110, "def": 95, "sp_atk": 45, "sp_def": 105, "spd": 35 },
+    "base_stats": {
+      "hp": 160,
+      "atk": 110,
+      "def": 95,
+      "sp_atk": 45,
+      "sp_def": 105,
+      "spd": 35
+    },
     "description": "A colossal, ancient creature that loves napping in cool breezes. It guards its prized strawberry fiercely and only wakes for the sweet melody of the Amber Flute.",
     "sprites": {
       "front_default": "res://assets/pokemon/chonk/chonk_2_0_front.png",
       "front_shiny": "res://assets/pokemon/chonk/chonk_2_0_shiny.png",
       "overworld": "res://assets/pokemon/chonk/chonk_2_0_overworld.png"
+    }
+  },
+  "081": {
+    "dex_id": 81,
+    "species_id": "hormite",
+    "name": "Hormite",
+    "wave": 1,
+    "tier": "vanguard",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dark"
+    ],
+    "species": "Scythe Vanguard Bio-Form",
+    "ability": "Swarm / Tough Claws",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 52,
+      "atk": 82,
+      "def": 48,
+      "sp_atk": 40,
+      "sp_def": 45,
+      "spd": 88
+    },
+    "signature_move": "",
+    "moves": [
+      "x_scissor",
+      "night_slash",
+      "quick_attack",
+      "bug_bite"
+    ],
+    "evolutions": [
+      {
+        "into": "warriarch",
+        "method": "level",
+        "level": 22
+      },
+      {
+        "into": "gargoyl",
+        "method": "item",
+        "item": "sky_stone"
+      }
+    ],
+    "anomaly_zones": [
+      "cycad_trail",
+      "basalt_chasm",
+      "shadow_woods"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A razor-limbed vanguard organism that sprints in relentless packs across Cycad Trail, scything through prehistoric ferns in perfect telepathic lockstep.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/hormite.png",
+      "front_shiny": "res://assets/pokemon/tyranids/hormite_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/hormite.png"
+    }
+  },
+  "082": {
+    "dex_id": 82,
+    "species_id": "termite",
+    "name": "Termite",
+    "wave": 1,
+    "tier": "vanguard",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Poison"
+    ],
+    "species": "Fleshborer Vanguard Bio-Form",
+    "ability": "Swarm / Corrosion",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 55,
+      "atk": 68,
+      "def": 56,
+      "sp_atk": 76,
+      "sp_def": 55,
+      "spd": 70
+    },
+    "signature_move": "",
+    "moves": [
+      "sludge_bomb",
+      "bug_buzz",
+      "venoshock",
+      "acid_spray"
+    ],
+    "evolutions": [
+      {
+        "into": "biovore",
+        "method": "level",
+        "level": 30
+      },
+      {
+        "into": "pyrovore",
+        "method": "item",
+        "item": "fire_stone"
+      }
+    ],
+    "anomaly_zones": [
+      "cycad_trail",
+      "mossy_gorge",
+      "sunken_ruins"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Fires burrowing bio-barbs from a symbiotic forearm cannon. Drawn to the dense amber veins of the Kindle Isles.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/termite.png",
+      "front_shiny": "res://assets/pokemon/tyranids/termite_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/termite.png"
+    }
+  },
+  "083": {
+    "dex_id": 83,
+    "species_id": "genestealth",
+    "name": "Genestealth",
+    "wave": 1,
+    "tier": "vanguard",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dark"
+    ],
+    "species": "Infiltrator Stalker Bio-Form",
+    "ability": "Infiltrator / Tough Claws",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 62,
+      "atk": 96,
+      "def": 58,
+      "sp_atk": 55,
+      "sp_def": 60,
+      "spd": 104
+    },
+    "signature_move": "",
+    "moves": [
+      "night_slash",
+      "x_scissor",
+      "shadow_claw",
+      "crunch"
+    ],
+    "evolutions": [
+      {
+        "into": "lictoris",
+        "method": "level_night",
+        "level": 36
+      },
+      {
+        "into": "broodlord",
+        "method": "item",
+        "item": "dusk_stone"
+      },
+      {
+        "into": "neurolictor",
+        "method": "item",
+        "item": "synapse_shard"
+      }
+    ],
+    "anomaly_zones": [
+      "shadow_woods",
+      "sunken_ruins",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Four-armed apex infiltrator whose rending talons slice clean through basalt armor. Hunts ahead of the main Hive Mind signal.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/genestealth.png",
+      "front_shiny": "res://assets/pokemon/tyranids/genestealth_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/genestealth.png"
+    }
+  },
+  "084": {
+    "dex_id": 84,
+    "species_id": "ravenite",
+    "name": "Ravenite",
+    "wave": 1,
+    "tier": "vanguard",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ground"
+    ],
+    "species": "Burrower Serpentine Bio-Form",
+    "ability": "Sand Rush / Arena Trap",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 66,
+      "atk": 94,
+      "def": 64,
+      "sp_atk": 45,
+      "sp_def": 56,
+      "spd": 100
+    },
+    "signature_move": "",
+    "moves": [
+      "earthquake",
+      "x_scissor",
+      "dig",
+      "stone_edge"
+    ],
+    "evolutions": [
+      {
+        "into": "trygore",
+        "method": "level",
+        "level": 40
+      },
+      {
+        "into": "mawloc",
+        "method": "level_item",
+        "level": 40,
+        "item": "deep_core_stone"
+      }
+    ],
+    "anomaly_zones": [
+      "sandy_hollow",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A sinuous subterranean predator that erupts from Sandy Hollow dunes in a blur of whipping scythe-limbs.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/ravenite.png",
+      "front_shiny": "res://assets/pokemon/tyranids/ravenite_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/ravenite.png"
+    }
+  },
+  "085": {
+    "dex_id": 85,
+    "species_id": "gargoyl",
+    "name": "Gargoyl",
+    "wave": 1,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Flying"
+    ],
+    "species": "Sky-Skirmisher Bio-Form",
+    "ability": "Swarm / Gale Wings",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 68,
+      "atk": 86,
+      "def": 64,
+      "sp_atk": 84,
+      "sp_def": 68,
+      "spd": 115
+    },
+    "signature_move": "",
+    "moves": [
+      "air_slash",
+      "bug_buzz",
+      "aerial_ace",
+      "tailwind"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "windy_ridges",
+      "cycad_trail"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Evolved with a Sky Stone, its leathery membranes blot out the sun over Windy Ridges while blinding prey with acidic venom.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/gargoyl.png",
+      "front_shiny": "res://assets/pokemon/tyranids/gargoyl_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/gargoyl.png"
+    }
+  },
+  "086": {
+    "dex_id": 86,
+    "species_id": "warriarch",
+    "name": "Warriarch",
+    "wave": 1,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dark"
+    ],
+    "species": "Synapse Relay Bio-Form",
+    "ability": "Synapse Link / Tough Claws",
+    "hidden_ability": "adaptability",
+    "base_stats": {
+      "hp": 80,
+      "atk": 104,
+      "def": 82,
+      "sp_atk": 76,
+      "sp_def": 78,
+      "spd": 80
+    },
+    "signature_move": "",
+    "moves": [
+      "x_scissor",
+      "crunch",
+      "slash",
+      "brick_break"
+    ],
+    "evolutions": [
+      {
+        "into": "tyrantifex",
+        "method": "level",
+        "level": 45
+      },
+      {
+        "into": "winged_hive_tyrant",
+        "method": "level_item",
+        "level": 45,
+        "item": "sky_stone"
+      }
+    ],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "sunken_ruins",
+      "mossy_gorge"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A towering four-limbed synaptic conduit that broadcasts the Hive Mind's tactical directives to every lesser Swarm bio-form nearby.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/warriarch.png",
+      "front_shiny": "res://assets/pokemon/tyranids/warriarch_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/warriarch.png"
+    }
+  },
+  "087": {
+    "dex_id": 87,
+    "species_id": "lictoris",
+    "name": "Lictoris",
+    "wave": 1,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ghost"
+    ],
+    "species": "Chameleonic Assassin Bio-Form",
+    "ability": "Infiltrator / Shadow Tag",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 76,
+      "atk": 114,
+      "def": 68,
+      "sp_atk": 74,
+      "sp_def": 76,
+      "spd": 112
+    },
+    "signature_move": "",
+    "moves": [
+      "shadow_claw",
+      "x_scissor",
+      "phantom_force",
+      "night_slash"
+    ],
+    "evolutions": [
+      {
+        "into": "deathleaper",
+        "method": "level_item",
+        "level": 50,
+        "item": "shadow_mantle"
+      }
+    ],
+    "anomaly_zones": [
+      "shadow_woods",
+      "sunken_ruins"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Bends light across its chameleonic scales in Shadow Woods, stalking prey unseen until its feeder tendrils strike.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/lictoris.png",
+      "front_shiny": "res://assets/pokemon/tyranids/lictoris_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/lictoris.png"
+    }
+  },
+  "088": {
+    "dex_id": 88,
+    "species_id": "zoanthrope",
+    "name": "Zoanthrope",
+    "wave": 1,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Warp-Crest Bio-Form",
+    "ability": "Synapse Link / Levitate",
+    "hidden_ability": "magic_guard",
+    "base_stats": {
+      "hp": 72,
+      "atk": 45,
+      "def": 74,
+      "sp_atk": 118,
+      "sp_def": 106,
+      "spd": 75
+    },
+    "signature_move": "",
+    "moves": [
+      "psychic",
+      "bug_buzz",
+      "psycho_cut",
+      "energy_ball"
+    ],
+    "evolutions": [
+      {
+        "into": "neurotyrant",
+        "method": "level",
+        "level": 42
+      }
+    ],
+    "anomaly_zones": [
+      "sunken_ruins",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Floats effortlessly on raw telekinetic force. Its oversized cranium crackles with warp-emerald lightning that shields nearby Swarm allies.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/zoanthrope.png",
+      "front_shiny": "res://assets/pokemon/tyranids/zoanthrope_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/zoanthrope.png"
+    }
+  },
+  "089": {
+    "dex_id": 89,
+    "species_id": "biovore",
+    "name": "Biovore",
+    "wave": 1,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Poison"
+    ],
+    "species": "Spore Artillery Bio-Form",
+    "ability": "Corrosion / Sturdy",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 96,
+      "atk": 78,
+      "def": 108,
+      "sp_atk": 106,
+      "sp_def": 88,
+      "spd": 42
+    },
+    "signature_move": "",
+    "moves": [
+      "sludge_bomb",
+      "bug_buzz",
+      "toxic",
+      "earth_power"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "mossy_gorge",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Anchors itself into volcanic rock to lob living spore-mines high over canyon walls.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/biovore.png",
+      "front_shiny": "res://assets/pokemon/tyranids/biovore_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/biovore.png"
+    }
+  },
+  "090": {
+    "dex_id": 90,
+    "species_id": "carnifex",
+    "name": "Carnifex",
+    "wave": 1,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Rock"
+    ],
+    "species": "Living Battering-Ram Bio-Form",
+    "ability": "Rock Head / Sheer Force",
+    "hidden_ability": "sturdy",
+    "base_stats": {
+      "hp": 102,
+      "atk": 122,
+      "def": 114,
+      "sp_atk": 68,
+      "sp_def": 72,
+      "spd": 58
+    },
+    "signature_move": "",
+    "moves": [
+      "stone_edge",
+      "x_scissor",
+      "earthquake",
+      "heavy_slam"
+    ],
+    "evolutions": [
+      {
+        "into": "screamer_killer",
+        "method": "level",
+        "level": 46
+      }
+    ],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "sandy_hollow"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "An armored juggernaut bred solely to shatter fortified basalt gates and flatten apex Mesozoic rivals.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/carnifex.png",
+      "front_shiny": "res://assets/pokemon/tyranids/carnifex_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/carnifex.png"
+    }
+  },
+  "091": {
+    "dex_id": 91,
+    "species_id": "trygore",
+    "name": "Trygore",
+    "wave": 1,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ground"
+    ],
+    "species": "Bio-Static Tunneling Wyrm",
+    "ability": "Sheer Force / Sand Rush",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 104,
+      "atk": 128,
+      "def": 92,
+      "sp_atk": 84,
+      "sp_def": 76,
+      "spd": 96
+    },
+    "signature_move": "",
+    "moves": [
+      "earthquake",
+      "x_scissor",
+      "thunderbolt",
+      "stone_edge"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "sandy_hollow",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Generates crackling bio-electric discharges as its colossal serpentine plates grind through subterranean bedrock.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/trygore.png",
+      "front_shiny": "res://assets/pokemon/tyranids/trygore_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/trygore.png"
+    }
+  },
+  "092": {
+    "dex_id": 92,
+    "species_id": "tyrantifex",
+    "name": "Tyrantifex",
+    "wave": 1,
+    "tier": "apex_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dragon"
+    ],
+    "species": "Hive Commander Bio-Form",
+    "ability": "Synapse Link / Intimidate",
+    "hidden_ability": "multiscale",
+    "base_stats": {
+      "hp": 105,
+      "atk": 124,
+      "def": 105,
+      "sp_atk": 108,
+      "sp_def": 96,
+      "spd": 82
+    },
+    "signature_move": "",
+    "moves": [
+      "dragon_claw",
+      "x_scissor",
+      "psychic",
+      "hyper_beam"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Crowned with a towering chitin horn-crest, this apex commander directs entire invasion waves with absolute synaptic authority.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/tyrantifex.png",
+      "front_shiny": "res://assets/pokemon/tyranids/tyrantifex_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/tyrantifex.png"
+    }
+  },
+  "093": {
+    "dex_id": 93,
+    "species_id": "swarmlord",
+    "name": "Swarmlord",
+    "wave": 1,
+    "tier": "mythic_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Apex Hive Overlord",
+    "ability": "Synapse Link / Adaptability",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 112,
+      "atk": 136,
+      "def": 112,
+      "sp_atk": 124,
+      "sp_def": 106,
+      "spd": 100
+    },
+    "signature_move": "bone_sabre_cleave",
+    "moves": [
+      "bone_sabre_cleave",
+      "psychic",
+      "x_scissor",
+      "dragon_claw"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": true,
+    "is_mythical": true,
+    "description": "The immortal pinnacle of the Hive Mind's strategic intellect, wielding four psychically resonant Bone Sabres inside the heart of the Basalt Chasm Chrono-Rift.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/swarmlord.png",
+      "front_shiny": "res://assets/pokemon/tyranids/swarmlord_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/swarmlord.png"
+    }
+  },
+  "094": {
+    "dex_id": 94,
+    "species_id": "hierotitan",
+    "name": "Hierotitan",
+    "wave": 1,
+    "tier": "bio_titan",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dragon"
+    ],
+    "species": "Colossal Bio-Titan",
+    "ability": "Synapse Link / Multiscale",
+    "hidden_ability": "sheer_force",
+    "base_stats": {
+      "hp": 138,
+      "atk": 134,
+      "def": 128,
+      "sp_atk": 130,
+      "sp_def": 110,
+      "spd": 60
+    },
+    "signature_move": "bio_titan_barrage",
+    "moves": [
+      "bio_titan_barrage",
+      "draco_meteor",
+      "earthquake",
+      "x_scissor"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "description": "A mountain-sized walking cathedral of bone, sinew, and bio-cannons. Each footstep fractures the deep volcanic crust of the Kindle Isles.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/hierotitan.png",
+      "front_shiny": "res://assets/pokemon/tyranids/hierotitan_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/hierotitan.png"
+    }
+  },
+  "095": {
+    "dex_id": 95,
+    "species_id": "neurotyrant",
+    "name": "Neurotyrant",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Shadow-in-Amber Sovereign",
+    "ability": "Synapse Link / Psychic Surge",
+    "hidden_ability": "magic_bounce",
+    "base_stats": {
+      "hp": 104,
+      "atk": 68,
+      "def": 94,
+      "sp_atk": 136,
+      "sp_def": 124,
+      "spd": 74
+    },
+    "signature_move": "psychic_overload",
+    "moves": [
+      "psychic_overload",
+      "bug_buzz",
+      "shadow_ball",
+      "recover"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "sunken_ruins",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A crowning synaptic relay whose telepathic roar floods the entire region with blinding psychic static.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/neurotyrant.png",
+      "front_shiny": "res://assets/pokemon/tyranids/neurotyrant_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/neurotyrant.png"
+    }
+  },
+  "096": {
+    "dex_id": 96,
+    "species_id": "screamer_killer",
+    "name": "Screamer-Killer",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Fire"
+    ],
+    "species": "Bio-Plasma Juggernaut",
+    "ability": "Sheer Force / Intimidate",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 106,
+      "atk": 132,
+      "def": 104,
+      "sp_atk": 122,
+      "sp_def": 78,
+      "spd": 78
+    },
+    "signature_move": "bio_plasma_scream",
+    "moves": [
+      "bio_plasma_scream",
+      "x_scissor",
+      "flamethrower",
+      "stone_edge"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "sandy_hollow"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Evolved from Carnifex, it charges forward shrieking an ear-splitting bio-plasma beam capable of melting obsidian bedrock.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/screamer_killer.png",
+      "front_shiny": "res://assets/pokemon/tyranids/screamer_killer_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/screamer_killer.png"
+    }
+  },
+  "097": {
+    "dex_id": 97,
+    "species_id": "pyrovore",
+    "name": "Pyrovore",
+    "wave": 2,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Fire"
+    ],
+    "species": "Pyro-Acid Furnace Bio-Form",
+    "ability": "Flash Fire / Sheer Force",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 100,
+      "atk": 84,
+      "def": 104,
+      "sp_atk": 112,
+      "sp_def": 86,
+      "spd": 44
+    },
+    "signature_move": "",
+    "moves": [
+      "flamethrower",
+      "bug_buzz",
+      "lava_plume",
+      "sludge_bomb"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "mossy_gorge"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Mutated by a Fire Stone, its dorsal magma-gland spews incandescent corrosive flames that pre-digest mineral-rich rock.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/pyrovore.png",
+      "front_shiny": "res://assets/pokemon/tyranids/pyrovore_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/pyrovore.png"
+    }
+  },
+  "098": {
+    "dex_id": 98,
+    "species_id": "broodlord",
+    "name": "Broodlord",
+    "wave": 2,
+    "tier": "apex_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dark"
+    ],
+    "species": "Alpha Patriarch Bio-Form",
+    "ability": "Synapse Link / Tough Claws",
+    "hidden_ability": "infiltrator",
+    "base_stats": {
+      "hp": 90,
+      "atk": 132,
+      "def": 86,
+      "sp_atk": 96,
+      "sp_def": 84,
+      "spd": 112
+    },
+    "signature_move": "",
+    "moves": [
+      "night_slash",
+      "x_scissor",
+      "psychic",
+      "shadow_claw"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "shadow_woods",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "The hyper-intelligent alpha of Genestealth packs. Its hypnotic gaze freezes trainers in place before its monstrous claws strike.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/broodlord.png",
+      "front_shiny": "res://assets/pokemon/tyranids/broodlord_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/broodlord.png"
+    }
+  },
+  "099": {
+    "dex_id": 99,
+    "species_id": "exocrine",
+    "name": "Exocrine",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Fire"
+    ],
+    "species": "Plasma Cannon Bio-Form",
+    "ability": "Sheer Force / Sniper",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 114,
+      "atk": 82,
+      "def": 116,
+      "sp_atk": 134,
+      "sp_def": 92,
+      "spd": 42
+    },
+    "signature_move": "bio_plasma_scream",
+    "moves": [
+      "bio_plasma_scream",
+      "flamethrower",
+      "bug_buzz",
+      "earth_power"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A living artillery platform whose colossal dorsal bio-plasmic cannon superheats the cavern air before unleashing volley after volley.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/exocrine.png",
+      "front_shiny": "res://assets/pokemon/tyranids/exocrine_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/exocrine.png"
+    }
+  },
+  "100": {
+    "dex_id": 100,
+    "species_id": "haruspex",
+    "name": "Haruspex",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dark"
+    ],
+    "species": "Ravenous Maw Bio-Form",
+    "ability": "Tough Claws / Regenerator",
+    "hidden_ability": "gluttony",
+    "base_stats": {
+      "hp": 124,
+      "atk": 134,
+      "def": 104,
+      "sp_atk": 62,
+      "sp_def": 86,
+      "spd": 60
+    },
+    "signature_move": "",
+    "moves": [
+      "crunch",
+      "x_scissor",
+      "heavy_slam",
+      "drain_punch"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Splits its jaw wide into a chasm of serrated bone-plates, regenerating rapidly by consuming raw Rift biomass mid-battle.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/haruspex.png",
+      "front_shiny": "res://assets/pokemon/tyranids/haruspex_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/haruspex.png"
+    }
+  },
+  "101": {
+    "dex_id": 101,
+    "species_id": "maleceptor",
+    "name": "Maleceptor",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Encephalon Conduit Bio-Form",
+    "ability": "Synapse Link / Magic Guard",
+    "hidden_ability": "psychic_surge",
+    "base_stats": {
+      "hp": 112,
+      "atk": 76,
+      "def": 104,
+      "sp_atk": 138,
+      "sp_def": 116,
+      "spd": 54
+    },
+    "signature_move": "psychic_overload",
+    "moves": [
+      "psychic_overload",
+      "psychic",
+      "bug_buzz",
+      "shadow_ball"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Eyeless and crowned with exposed pulsing cerebral lobes, it unleashes focused psychic shockwaves that crush armor and will alike.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/maleceptor.png",
+      "front_shiny": "res://assets/pokemon/tyranids/maleceptor_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/maleceptor.png"
+    }
+  },
+  "102": {
+    "dex_id": 102,
+    "species_id": "psychophage",
+    "name": "Psychophage",
+    "wave": 2,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ghost"
+    ],
+    "species": "Psyker-Devourer Bio-Form",
+    "ability": "Infiltrator / Clear Body",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 108,
+      "atk": 106,
+      "def": 94,
+      "sp_atk": 116,
+      "sp_def": 108,
+      "spd": 68
+    },
+    "signature_move": "",
+    "moves": [
+      "shadow_ball",
+      "bug_buzz",
+      "crunch",
+      "phantom_force"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "shadow_woods"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A billowing chimney-backed arachnid horror that hunts psychic anomalies and exhales torrential psychoclastic ash.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/psychophage.png",
+      "front_shiny": "res://assets/pokemon/tyranids/psychophage_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/psychophage.png"
+    }
+  },
+  "103": {
+    "dex_id": 103,
+    "species_id": "old_one_eye",
+    "name": "Old One Eye",
+    "wave": 2,
+    "tier": "mythic_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Steel"
+    ],
+    "species": "Scarred Alpha Carnifex",
+    "ability": "Regenerator / Rock Head",
+    "hidden_ability": "sheer_force",
+    "base_stats": {
+      "hp": 124,
+      "atk": 146,
+      "def": 132,
+      "sp_atk": 68,
+      "sp_def": 88,
+      "spd": 72
+    },
+    "signature_move": "harpoon_impale",
+    "moves": [
+      "heavy_slam",
+      "x_scissor",
+      "earthquake",
+      "stone_edge"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "description": "An ancient, battle-scarred alpha Carnifex missing one eye socket—legend says it thawed out of a glacial Rift and heals faster than steel can cut it.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/old_one_eye.png",
+      "front_shiny": "res://assets/pokemon/tyranids/old_one_eye_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/old_one_eye.png"
+    }
+  },
+  "104": {
+    "dex_id": 104,
+    "species_id": "norn_emissary",
+    "name": "Norn Emissary",
+    "wave": 2,
+    "tier": "mythic_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Singular Psychic Sovereign",
+    "ability": "Synapse Link / Magic Bounce",
+    "hidden_ability": "multiscale",
+    "base_stats": {
+      "hp": 122,
+      "atk": 102,
+      "def": 114,
+      "sp_atk": 148,
+      "sp_def": 134,
+      "spd": 90
+    },
+    "signature_move": "psychic_overload",
+    "moves": [
+      "psychic_overload",
+      "psychic",
+      "bug_buzz",
+      "recover"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "sunken_ruins"
+    ],
+    "is_legendary": true,
+    "is_mythical": true,
+    "description": "Bred by the Hive Mind for singular strategic assassinations. Its towering cerebral crown bends reality around the Psychic Rift Altar.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/norn_emissary.png",
+      "front_shiny": "res://assets/pokemon/tyranids/norn_emissary_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/norn_emissary.png"
+    }
+  },
+  "105": {
+    "dex_id": 105,
+    "species_id": "norn_assimilator",
+    "name": "Norn Assimilator",
+    "wave": 2,
+    "tier": "mythic_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Steel"
+    ],
+    "species": "Singular Harpoon Sovereign",
+    "ability": "Synapse Link / Tough Claws",
+    "hidden_ability": "sheer_force",
+    "base_stats": {
+      "hp": 124,
+      "atk": 150,
+      "def": 130,
+      "sp_atk": 92,
+      "sp_def": 104,
+      "spd": 90
+    },
+    "signature_move": "harpoon_impale",
+    "moves": [
+      "harpoon_impale",
+      "x_scissor",
+      "heavy_slam",
+      "earthquake"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": true,
+    "is_mythical": true,
+    "description": "Sacrifices psychic shielding for sheer lethal velocity, firing twin toxinjector harpoons to reel armored targets straight into its crushing claws.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/norn_assimilator.png",
+      "front_shiny": "res://assets/pokemon/tyranids/norn_assimilator_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/norn_assimilator.png"
+    }
+  },
+  "106": {
+    "dex_id": 106,
+    "species_id": "ripper_swarm",
+    "name": "Ripper Swarm",
+    "wave": 3,
+    "tier": "vanguard",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Normal"
+    ],
+    "species": "Biomass Harvester Pack",
+    "ability": "Swarm Schooling / Gluttony",
+    "hidden_ability": "swarm_schooling",
+    "base_stats": {
+      "hp": 84,
+      "atk": 88,
+      "def": 74,
+      "sp_atk": 42,
+      "sp_def": 64,
+      "spd": 86
+    },
+    "signature_move": "",
+    "moves": [
+      "bug_bite",
+      "crunch",
+      "quick_attack",
+      "x_scissor"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "cycad_trail",
+      "mossy_gorge",
+      "sandy_hollow"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Dozens of fanged grub-like bio-forms moving as one surging tide. When united under Swarm Schooling, their frenzy overwhelms giants.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/ripper_swarm.png",
+      "front_shiny": "res://assets/pokemon/tyranids/ripper_swarm_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/ripper_swarm.png"
+    }
+  },
+  "107": {
+    "dex_id": 107,
+    "species_id": "tyrant_guard",
+    "name": "Tyrant Guard",
+    "wave": 3,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Steel"
+    ],
+    "species": "Living Bulwark Bio-Form",
+    "ability": "Sturdy / Clear Body",
+    "hidden_ability": "iron_barbs",
+    "base_stats": {
+      "hp": 110,
+      "atk": 112,
+      "def": 138,
+      "sp_atk": 48,
+      "sp_def": 96,
+      "spd": 46
+    },
+    "signature_move": "",
+    "moves": [
+      "heavy_slam",
+      "x_scissor",
+      "brick_break",
+      "stone_edge"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Blind, slab-armored sentinels engineered to intercept lethal blows meant for Hive Commanders and the Swarmlord.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/tyrant_guard.png",
+      "front_shiny": "res://assets/pokemon/tyranids/tyrant_guard_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/tyrant_guard.png"
+    }
+  },
+  "108": {
+    "dex_id": 108,
+    "species_id": "parasite_of_mortrex",
+    "name": "Parasite of Mortrex",
+    "wave": 3,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Flying"
+    ],
+    "species": "Aerial Implanter Bio-Form",
+    "ability": "Infiltrator / Speed Boost",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 76,
+      "atk": 108,
+      "def": 68,
+      "sp_atk": 86,
+      "sp_def": 78,
+      "spd": 124
+    },
+    "signature_move": "",
+    "moves": [
+      "air_slash",
+      "x_scissor",
+      "poison_jab",
+      "night_slash"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "windy_ridges",
+      "shadow_woods"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Swoops silently from high cloudbanks on tattered purple wings, striking with its barbed ovipositor tail before vanishing back into the gale.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/parasite_of_mortrex.png",
+      "front_shiny": "res://assets/pokemon/tyranids/parasite_of_mortrex_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/parasite_of_mortrex.png"
+    }
+  },
+  "109": {
+    "dex_id": 109,
+    "species_id": "venomthrope",
+    "name": "Venomthrope",
+    "wave": 3,
+    "tier": "specialist",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Poison"
+    ],
+    "species": "Miasma Shroud Bio-Form",
+    "ability": "Levitate / Natural Cure",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 86,
+      "atk": 68,
+      "def": 82,
+      "sp_atk": 106,
+      "sp_def": 114,
+      "spd": 64
+    },
+    "signature_move": "",
+    "moves": [
+      "sludge_bomb",
+      "toxic",
+      "bug_buzz",
+      "giga_drain"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "mossy_gorge",
+      "shadow_woods"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Drifts through Mossy Gorge trailing luminous emerald spore-clouds that shroud allied Swarm bio-forms in corrosive mist.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/venomthrope.png",
+      "front_shiny": "res://assets/pokemon/tyranids/venomthrope_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/venomthrope.png"
+    }
+  },
+  "110": {
+    "dex_id": 110,
+    "species_id": "tervigon",
+    "name": "Tervigon",
+    "wave": 3,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Poison"
+    ],
+    "species": "Broodmother Bio-Form",
+    "ability": "Synapse Link / Regenerator",
+    "hidden_ability": "thick_fat",
+    "base_stats": {
+      "hp": 134,
+      "atk": 104,
+      "def": 116,
+      "sp_atk": 98,
+      "sp_def": 106,
+      "spd": 42
+    },
+    "signature_move": "",
+    "moves": [
+      "sludge_bomb",
+      "x_scissor",
+      "earthquake",
+      "recover"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "mossy_gorge"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A towering brood-behemoth that births fresh Termite reinforcements straight onto the cavern floor while anchoring the local Synapse network.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/tervigon.png",
+      "front_shiny": "res://assets/pokemon/tyranids/tervigon_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/tervigon.png"
+    }
+  },
+  "111": {
+    "dex_id": 111,
+    "species_id": "mawloc",
+    "name": "Mawloc",
+    "wave": 3,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ground"
+    ],
+    "species": "Abyssal Ambush Wyrm",
+    "ability": "Arena Trap / Sheer Force",
+    "hidden_ability": "sand_rush",
+    "base_stats": {
+      "hp": 116,
+      "atk": 130,
+      "def": 96,
+      "sp_atk": 64,
+      "sp_def": 78,
+      "spd": 96
+    },
+    "signature_move": "",
+    "moves": [
+      "earthquake",
+      "crunch",
+      "x_scissor",
+      "stone_edge"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "sandy_hollow",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Evolved from Ravenite using a Deep Core Stone, its cavernous multi-hinged maw swallows entire rocky outcrops from directly below.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/mawloc.png",
+      "front_shiny": "res://assets/pokemon/tyranids/mawloc_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/mawloc.png"
+    }
+  },
+  "112": {
+    "dex_id": 112,
+    "species_id": "toxicrene",
+    "name": "Toxicrene",
+    "wave": 3,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Poison"
+    ],
+    "species": "Choking Tendril Bio-Form",
+    "ability": "Corrosion / Regenerator",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 118,
+      "atk": 108,
+      "def": 104,
+      "sp_atk": 122,
+      "sp_def": 108,
+      "spd": 40
+    },
+    "signature_move": "",
+    "moves": [
+      "sludge_bomb",
+      "giga_drain",
+      "bug_buzz",
+      "toxic"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "basalt_chasm",
+      "mossy_gorge"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Whips twelve barbed chokespore tendrils across wide caverns, saturating the air with dense emerald bio-toxin.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/toxicrene.png",
+      "front_shiny": "res://assets/pokemon/tyranids/toxicrene_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/toxicrene.png"
+    }
+  },
+  "113": {
+    "dex_id": 113,
+    "species_id": "harpy",
+    "name": "Harpy",
+    "wave": 3,
+    "tier": "heavy_crusher",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Flying"
+    ],
+    "species": "Stratospheric Bomber Bio-Form",
+    "ability": "Sheer Force / Gale Wings",
+    "hidden_ability": "synapse_link",
+    "base_stats": {
+      "hp": 96,
+      "atk": 106,
+      "def": 82,
+      "sp_atk": 118,
+      "sp_def": 88,
+      "spd": 110
+    },
+    "signature_move": "",
+    "moves": [
+      "air_slash",
+      "bug_buzz",
+      "flamethrower",
+      "hurricane"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "windy_ridges",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Soars effortlessly on thermal updrafts above Windy Ridges, dropping volatile spore-mine clusters across rival nests.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/harpy.png",
+      "front_shiny": "res://assets/pokemon/tyranids/harpy_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/harpy.png"
+    }
+  },
+  "114": {
+    "dex_id": 114,
+    "species_id": "deathleaper",
+    "name": "Deathleaper",
+    "wave": 3,
+    "tier": "apex_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Ghost"
+    ],
+    "species": "Apex Terror Assassin",
+    "ability": "Infiltrator / Shadow Tag",
+    "hidden_ability": "adaptability",
+    "base_stats": {
+      "hp": 88,
+      "atk": 134,
+      "def": 78,
+      "sp_atk": 88,
+      "sp_def": 92,
+      "spd": 130
+    },
+    "signature_move": "",
+    "moves": [
+      "phantom_force",
+      "shadow_claw",
+      "x_scissor",
+      "night_slash"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "shadow_woods"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Evolved from Lictoris draped in a Shadow Mantle, it stalks commanders psychologically—striking from invisible angles without leaving a sound.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/deathleaper.png",
+      "front_shiny": "res://assets/pokemon/tyranids/deathleaper_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/deathleaper.png"
+    }
+  },
+  "115": {
+    "dex_id": 115,
+    "species_id": "neurolictor",
+    "name": "Neurolictor",
+    "wave": 3,
+    "tier": "apex_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Psychic"
+    ],
+    "species": "Mind-Shatter Stalker Bio-Form",
+    "ability": "Synapse Link / Infiltrator",
+    "hidden_ability": "magic_bounce",
+    "base_stats": {
+      "hp": 84,
+      "atk": 104,
+      "def": 76,
+      "sp_atk": 124,
+      "sp_def": 102,
+      "spd": 116
+    },
+    "signature_move": "",
+    "moves": [
+      "psychic",
+      "shadow_claw",
+      "bug_buzz",
+      "psycho_cut"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "shadow_woods",
+      "sunken_ruins"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "Mutated by a Synapse Shard, it radiates disorienting dread waves from the undergrowth before slicing distracted prey.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/neurolictor.png",
+      "front_shiny": "res://assets/pokemon/tyranids/neurolictor_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/neurolictor.png"
+    }
+  },
+  "116": {
+    "dex_id": 116,
+    "species_id": "winged_hive_tyrant",
+    "name": "Winged Hive Tyrant",
+    "wave": 3,
+    "tier": "apex_boss",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dragon"
+    ],
+    "species": "Sky-Sovereign Commander",
+    "ability": "Synapse Link / Intimidate",
+    "hidden_ability": "multiscale",
+    "base_stats": {
+      "hp": 102,
+      "atk": 126,
+      "def": 96,
+      "sp_atk": 114,
+      "sp_def": 92,
+      "spd": 110
+    },
+    "signature_move": "",
+    "moves": [
+      "dragon_claw",
+      "air_slash",
+      "x_scissor",
+      "psychic"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "windy_ridges",
+      "basalt_chasm"
+    ],
+    "is_legendary": false,
+    "is_mythical": false,
+    "description": "A Warriarch ascended via Sky Stone into an airborne Hive Commander whose colossal pinions whip up hurricane-force psychic squalls.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/winged_hive_tyrant.png",
+      "front_shiny": "res://assets/pokemon/tyranids/winged_hive_tyrant_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/winged_hive_tyrant.png"
+    }
+  },
+  "117": {
+    "dex_id": 117,
+    "species_id": "harridan",
+    "name": "Harridan",
+    "wave": 3,
+    "tier": "bio_titan",
+    "expansion": "operation_synapse",
+    "type": [
+      "Bug",
+      "Dragon"
+    ],
+    "species": "Sky-Apex Bio-Titan",
+    "ability": "Synapse Link / Multiscale",
+    "hidden_ability": "sheer_force",
+    "base_stats": {
+      "hp": 132,
+      "atk": 136,
+      "def": 114,
+      "sp_atk": 138,
+      "sp_def": 108,
+      "spd": 112
+    },
+    "signature_move": "bio_titan_barrage",
+    "moves": [
+      "bio_titan_barrage",
+      "draco_meteor",
+      "hurricane",
+      "x_scissor"
+    ],
+    "evolutions": [],
+    "anomaly_zones": [
+      "windy_ridges"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "description": "A mythic flying Bio-Titan that rides high-altitude jetstreams over Windy Ridges, carrying whole broods of Gargoyls beneath its vast serrated wings.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/tyranids/harridan.png",
+      "front_shiny": "res://assets/pokemon/tyranids/harridan_shiny.png",
+      "overworld": "res://assets/pokemon/tyranids/harridan.png"
+    }
+  },
+  "800_dusk": {
+    "dex_id": 800,
+    "pokeapi_form_id": 10155,
+    "species_id": "necrozma_dusk_mane",
+    "base_species_id": "necrozma",
+    "form_id": "necrozma_dusk_mane",
+    "name": "Dusk Mane Necrozma",
+    "type": [
+      "Psychic",
+      "Steel"
+    ],
+    "species": "Prism Pokémon (Dusk Mane)",
+    "ability": "Prism Armor",
+    "hidden_ability": "prism_armor",
+    "trigger_item": "n_solarizer",
+    "fusion_partner": "solgaleo",
+    "base_stats": {
+      "hp": 97,
+      "atk": 157,
+      "def": 127,
+      "sp_atk": 113,
+      "sp_def": 109,
+      "spd": 77
+    },
+    "signature_move": "sunsteel_strike",
+    "moves": [
+      "sunsteel_strike",
+      "photon_geyser",
+      "iron_head",
+      "psychic"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "shiny_palette": [
+      "#FF88B4",
+      "#23284A",
+      "#FFF29C"
+    ],
+    "cry_path": "res://assets/audio/cries/cry_800_dusk.ogg",
+    "description": "Necrozma fused with Solgaleo via the N-Solarizer. Its blackened prism armor channels blistering solar flare energy through Sunsteel Strike.",
+    "sprites": {
+      "front_default": "res://assets/sprites/battlers/necrozma_dusk_mane.png",
+      "front_shiny": "res://assets/sprites/battlers/shiny/necrozma_dusk_mane.png",
+      "overworld": "res://assets/sprites/battlers/necrozma_dusk_mane.png"
+    }
+  },
+  "800_dawn": {
+    "dex_id": 800,
+    "pokeapi_form_id": 10156,
+    "species_id": "necrozma_dawn_wings",
+    "base_species_id": "necrozma",
+    "form_id": "necrozma_dawn_wings",
+    "name": "Dawn Wings Necrozma",
+    "type": [
+      "Psychic",
+      "Ghost"
+    ],
+    "species": "Prism Pokémon (Dawn Wings)",
+    "ability": "Prism Armor",
+    "hidden_ability": "prism_armor",
+    "trigger_item": "n_lunarizer",
+    "fusion_partner": "lunala",
+    "base_stats": {
+      "hp": 97,
+      "atk": 113,
+      "def": 109,
+      "sp_atk": 157,
+      "sp_def": 127,
+      "spd": 77
+    },
+    "signature_move": "moongeist_beam",
+    "moves": [
+      "moongeist_beam",
+      "photon_geyser",
+      "shadow_ball",
+      "psychic"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "shiny_palette": [
+      "#FF4E88",
+      "#1E2048",
+      "#7AE8FF"
+    ],
+    "cry_path": "res://assets/audio/cries/cry_800_dawn.ogg",
+    "description": "Necrozma fused with Lunala via the N-Lunarizer. Its prism wings devour moonlight and fire piercing indigo beams that ignore abilities.",
+    "sprites": {
+      "front_default": "res://assets/sprites/battlers/necrozma_dawn_wings.png",
+      "front_shiny": "res://assets/sprites/battlers/shiny/necrozma_dawn_wings.png",
+      "overworld": "res://assets/sprites/battlers/necrozma_dawn_wings.png"
+    }
+  },
+  "800_ultra": {
+    "dex_id": 800,
+    "pokeapi_form_id": 10157,
+    "species_id": "necrozma_ultra",
+    "base_species_id": "necrozma",
+    "form_id": "necrozma_ultra",
+    "name": "Ultra Necrozma",
+    "type": [
+      "Psychic",
+      "Dragon"
+    ],
+    "species": "Prism Pokémon (Ultra Burst)",
+    "ability": "Neuroforce",
+    "hidden_ability": "neuroforce",
+    "trigger_item": "ultranecrozium_z",
+    "base_stats": {
+      "hp": 97,
+      "atk": 167,
+      "def": 97,
+      "sp_atk": 167,
+      "sp_def": 97,
+      "spd": 129
+    },
+    "signature_move": "light_that_burns_the_sky",
+    "moves": [
+      "light_that_burns_the_sky",
+      "photon_geyser",
+      "dragon_pulse",
+      "earth_power"
+    ],
+    "is_legendary": true,
+    "is_mythical": false,
+    "shiny_palette": [
+      "#EEF7FF",
+      "#4ED6FF",
+      "#FFE88C"
+    ],
+    "cry_path": "res://assets/audio/cries/cry_800_ultra.ogg",
+    "description": "The blinding true form unleashed by Ultra Burst via Ultranecrozium Z. Its radiant dragon silhouette floods entire skies with golden-white laser light.",
+    "sprites": {
+      "front_default": "res://assets/sprites/battlers/necrozma_ultra.png",
+      "front_shiny": "res://assets/sprites/battlers/shiny/necrozma_ultra.png",
+      "overworld": "res://assets/sprites/battlers/necrozma_ultra.png"
     }
   }
 }

@@ -682,6 +682,8 @@ static func _register_anomaly_signature_moves() -> void:
 	_reg("photon_geyser", "Photon Geyser", "Psychic", S, 100, 1.0, 5.2, {
 		"range_px": 225.0,
 		"pb_cooldown_override": 5.8,
+		"vfx_id": "sig_leg_photon_geyser",
+		"sfx_id": "beam_clash",
 		"vfx_style": "beam",
 		"accent_color": Color(1.0, 0.90, 0.42),
 	})
@@ -689,14 +691,26 @@ static func _register_anomaly_signature_moves() -> void:
 		"range_px": 185.0,
 		"is_contact": true,
 		"pb_cooldown_override": 5.6,
+		"vfx_id": "sig_leg_sunsteel_strike",
+		"sfx_id": "crit_impact",
 		"vfx_style": "slash",
 		"accent_color": Color(1.0, 0.72, 0.22),
 	})
 	_reg("moongeist_beam", "Moongeist Beam", "Ghost", S, 100, 1.0, 5.2, {
 		"range_px": 225.0,
 		"pb_cooldown_override": 5.6,
+		"vfx_id": "sig_leg_moongeist_beam",
+		"sfx_id": "beam_clash",
 		"vfx_style": "beam",
 		"accent_color": Color(0.56, 0.48, 1.0),
+	})
+	_reg("light_that_burns_the_sky", "Light That Burns the Sky", "Psychic", S, 200, 1.0, 6.8, {
+		"range_px": 250.0,
+		"pb_cooldown_override": 6.8,
+		"vfx_id": "sig_leg_light_that_burns_the_sky",
+		"sfx_id": "primal_awaken",
+		"vfx_style": "burst",
+		"accent_color": Color("#FFF080"),
 	})
 	_reg("glacial_lance", "Glacial Lance", "Ice", P, 120, 1.0, 5.6, {
 		"range_px": 200.0,
@@ -1008,4 +1022,49 @@ static func _register_anomaly_signature_moves() -> void:
 		"vfx_style": "aura",
 		"accent_color": Color("#FFF5D6"),
 		"description": "Lounges contentedly, restoring 50% of max HP.",
+	})
+	# --- Operation Synapse Flagship Signature Moves ---
+	_reg("bone_sabre_cleave", "Bone-Sabre Cleave", "Bug", P, 115, 0.95, 4.8, {
+		"is_contact": true,
+		"is_slicing": true,
+		"crit_stage_bonus": 1,
+		"range_px": 165.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "slash",
+		"signature_vfx_id": "bone_sabre_cleave",
+		"accent_color": Color("#E83858"),
+		"description": "The Swarmlord unleashes a quadruple psychic Bone-Sabre cross-cleave that rends defenses.",
+	})
+	_reg("bio_plasma_scream", "Bio-Plasma Scream", "Fire", S, 110, 0.95, 4.6, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "beam",
+		"signature_vfx_id": "bio_plasma_scream",
+		"accent_color": Color("#FF5A1F"),
+		"description": "Shrieks a blinding bio-plasma torrent capable of liquefying volcanic armor.",
+	})
+	_reg("psychic_overload", "Psychic Overload", "Psychic", S, 115, 0.95, 5.0, {
+		"range_px": 220.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "burst",
+		"signature_vfx_id": "psychic_overload",
+		"accent_color": Color("#9D4EDD"),
+		"description": "Channels the Shadow in the Amber into a crushing telepathic shockwave.",
+	})
+	_reg("harpoon_impale", "Harpoon Impale", "Steel", P, 110, 0.95, 4.6, {
+		"is_contact": true,
+		"range_px": 190.0,
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "slash",
+		"signature_vfx_id": "harpoon_impale",
+		"accent_color": Color("#E63946"),
+		"description": "Launches barbed toxinjector harpoons to pierce armor and reel prey into crushing talons.",
+	})
+	_reg("bio_titan_barrage", "Bio-Titan Barrage", "Dragon", S, 125, 0.90, 5.6, {
+		"range_px": 240.0,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "beam",
+		"signature_vfx_id": "bio_titan_barrage",
+		"accent_color": Color("#68FF9E"),
+		"description": "Unleashes an apocalyptic salvo of living bio-cannon shells across the entire arena.",
 	})

@@ -30,11 +30,12 @@ enum DexTab {
 
 const TAB_LABELS: Array[String] = ["BASIN DEX", "NATIONAL DEX", "FUSION DEX", "ANOMALIES"]
 const ERA_TAB_DEFS: Array[Dictionary] = [
-	{ "id": "all",        "label": "ALL",        "ratio": 0.56 },
-	{ "id": "triassic",   "label": "TRIASSIC",   "ratio": 0.98 },
-	{ "id": "jurassic",   "label": "JURASSIC",   "ratio": 0.98 },
-	{ "id": "cretaceous", "label": "CRETACEOUS", "ratio": 1.22 },
-	{ "id": "fusions",    "label": "FUSIONS",    "ratio": 0.92 },
+	{ "id": "all",        "label": "ALL",          "ratio": 0.50 },
+	{ "id": "triassic",   "label": "TRIASSIC",     "ratio": 0.88 },
+	{ "id": "jurassic",   "label": "JURASSIC",     "ratio": 0.88 },
+	{ "id": "cretaceous", "label": "CRETACEOUS",   "ratio": 1.06 },
+	{ "id": "swarm",      "label": "SWARM (0/37)", "ratio": 1.32 },
+	{ "id": "fusions",    "label": "FUSIONS",      "ratio": 0.84 },
 ]
 
 const FONT_SZ_TITLE: int = 8
@@ -154,7 +155,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cycle_era_tab(dir: int) -> void:
-	var order: Array[String] = ["all", "triassic", "jurassic", "cretaceous", "fusions", "anomalies"]
+	var order: Array[String] = ["all", "triassic", "jurassic", "cretaceous", "swarm", "fusions", "anomalies"]
 	var cur := order.find(_active_era_filter)
 	if cur < 0:
 		cur = 0
@@ -684,9 +685,13 @@ func _style_compact_button(btn: Button, active: bool, pad_h: int = 3, pad_top: i
 
 
 func _refresh_tab_buttons() -> void:
+	var swarm_caught := TyranidSpeciesDB.get_caught_swarm_count(GameState.paleodex) if GameState != null else 0
 	for tid in _era_tab_btns.keys():
 		var tb := _era_tab_btns[tid] as Button
 		if is_instance_valid(tb):
+			if str(tid) == "swarm":
+				tb.text = "SWARM (%d/%d)" % [swarm_caught, TyranidSpeciesDB.TOTAL_BIOFORMS]
+				tb.tooltip_text = "Operation Synapse — Swarm Expansion (%d/%d Caught)" % [swarm_caught, TyranidSpeciesDB.TOTAL_BIOFORMS]
 			_style_compact_button(tb, _active_era_filter == str(tid), 3, 3, 1)
 	if is_instance_valid(_anomalies_tab_btn):
 		_style_compact_button(_anomalies_tab_btn, _active_era_filter == "anomalies", 3, 3, 1)
@@ -822,6 +827,10 @@ static func get_where_to_catch(species_id: String, fallback: String = "Kindle Is
 		if parsed is Dictionary:
 			_locations_cache = parsed as Dictionary
 	if not key.is_empty():
+		if TyranidSpeciesDB.is_tyranid(key):
+			var thab := str(TyranidSpeciesDB.build_species_base_entry(key).get("habitat", "")).strip_edges()
+			if not thab.is_empty():
+				return thab
 		if _locations_cache.has(key):
 			var loc := str(_locations_cache[key]).strip_edges()
 			if not loc.is_empty():
@@ -887,6 +896,9 @@ func _build_evolution_chain_text(species_id: String, is_caught: bool) -> String:
 	if not pre_id.is_empty():
 		parts.append("%s (Lv.%d)" % [pre_id.to_upper(), pre_lv])
 	parts.append(sp.to_upper())
+	if TyranidSpeciesDB.is_tyranid(sp):
+		var evo_txt := TyranidSpeciesDB.get_evolution_summary_text(sp)
+		return ("EVO: %s" % evo_txt.to_upper()) if is_caught else "EVO: ???"
 	var cur := sp
 	var guard := 0
 	while GameState.SPECIES_EVOLUTIONS.has(cur) and guard < 3:
@@ -905,6 +917,12 @@ func _get_active_catalog() -> Array[Dictionary]:
 	if _active_tab == DexTab.NATIONAL:
 		return GameState.get_national_paleodex_catalog()
 	var base_cat := GameState.get_basin_paleodex_catalog()
+	if _active_era_filter == "swarm":
+		var swarm_list: Array[Dictionary] = []
+		for spec in base_cat:
+			if bool(spec.get("is_swarm_expansion", false)) or TyranidSpeciesDB.is_tyranid(str(spec.get("id", ""))):
+				swarm_list.append(spec)
+		return swarm_list
 	if _active_era_filter in ["triassic", "jurassic", "cretaceous"]:
 		var filtered: Array[Dictionary] = []
 		for spec in base_cat:
@@ -917,6 +935,7 @@ func _get_active_catalog() -> Array[Dictionary]:
 
 
 func _refresh_all() -> void:
+	_refresh_tab_buttons()
 	for child in _list_box.get_children():
 		child.queue_free()
 	_list_btn_by_id.clear()

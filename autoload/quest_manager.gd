@@ -281,6 +281,26 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"reward_label": "Custom Cabin Decor & Guest Dialogues",
 		"next_quest_id": "",
 	},
+	{
+		"quest_id": "operation_synapse",
+		"title": "Operation Synapse",
+		"category": "POST_STORY",
+		"act_number": 4,
+		"landmark_id": "basalt_chasm_chrono_rift",
+		"scene_path": "res://scenes/landmarks/BasaltChasmChronoRift.tscn",
+		"summary": "The Obsidian Syndicate's temporal surge fractures the Basalt Chasm Chrono-Rift, pulling in an extra-galactic Apex Extinction Swarm. Contain the vanguard, synthesize the Synapse Dampener, sever 3 Synapse Spires, and defeat #093 Swarmlord.",
+		"objectives": [
+			"Act I: Report to Prof. Von Valencius & Rival Vex in Basalt Haven Lab.",
+			"Act II: Register 10 distinct Swarm bio-forms in the Paleodex for the Synapse Dampener.",
+			"Act III: Enter Basalt Chasm Chrono-Rift & sever all 3 Synapse Spires.",
+			"Act IV: Confront #093 Swarmlord (Lv. 85) in the Rift Heart & hunt 5 Mythic Rift Echoes.",
+		],
+		"target_count": 4,
+		"reward_credits": 25000,
+		"reward_items": { "hive_mind_master_emblem": 1 },
+		"reward_label": "Hive Mind Master Emblem + 5 Mythic Rift Echoes",
+		"next_quest_id": "",
+	},
 ]
 
 const AMBER_LIFT_REGISTRY: Array[Dictionary] = [

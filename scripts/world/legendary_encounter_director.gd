@@ -312,14 +312,12 @@ func play_static_encounter(data: Resource, context: Dictionary = {}) -> Dictiona
 		# Transition from pure white-gold silhouette into crackling elemental rim aura
 		if is_instance_valid(_active_stage):
 			_active_stage.set_boss_power_flare(0.0, 0.88, elem_col, sec_col)
-			# Shiny Legendary Climax: Expanding 4pt & 8pt Golden Star-Burst VFX + Metallic Shiny Chime SFX!
+			# Shiny Legendary Climax: Expanding 4pt & 8pt Golden Star-Burst VFX + Metallic Shiny Chime SFX (loop=false, user://custom_sfx/ override priority)!
 			if _active_is_shiny:
 				_active_stage.spawn_legendary_shiny_starburst(false)
 				_shiny_sparkles_fired += 1
 				shiny_sparkle_triggered.emit(sp_id)
-				if AudioManager != null:
-					AudioManager.play_shiny_chime(0.6)
-					AudioManager.play_sfx("shiny_chime", 0.0, -1.5)
+				MesozoicVFXManager.play_shiny_chime_sfx(0.0, self)
 
 	# Drive screen-space radial shockwave & heavy 0.35s camera tremor!
 	var flex_dur := 0.42 * t_scale

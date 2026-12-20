@@ -3603,6 +3603,16 @@ func _calculate_move_damage(
 			return 0
 
 	var is_phys := move_data.category == MoveVFXData.Category.PHYSICAL
+	# Photon Geyser & Light That Burns the Sky adaptively use whichever offensive stat (Atk vs Sp. Atk) is higher!
+	if move_data.move_id == "photon_geyser" or move_data.move_id == "light_that_burns_the_sky":
+		var p_stage := 0 if bool(ab_ctx.get("ignore_attacker_stages", false)) else int(stat_stages.get("atk", 0))
+		var s_stage := 0 if bool(ab_ctx.get("ignore_attacker_stages", false)) else int(stat_stages.get("sp_atk", 0))
+		if is_crit:
+			p_stage = maxi(0, p_stage)
+			s_stage = maxi(0, s_stage)
+		var eff_p := float(atk) * get_stage_multiplier_from_value(p_stage)
+		var eff_s := float(sp_atk) * get_stage_multiplier_from_value(s_stage)
+		is_phys = eff_p > eff_s
 	var atk_stat_key := "atk" if is_phys else "sp_atk"
 	var def_stat_key := "def" if (is_phys or move_data.move_id == "psyshock") else "sp_def"
 
