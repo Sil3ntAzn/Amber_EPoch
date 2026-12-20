@@ -141,6 +141,7 @@ var _is_exiting: bool = false
 var _exit_grace_timer: float = 0.35
 var _anim_time: float = 0.0
 var _trial_hd2d_stage: HD2DInteriorStage = null
+var hd2d_room_kind_override: String = ""
 
 
 func _ready() -> void:
@@ -159,8 +160,11 @@ func _ready() -> void:
 		GagEncounterManager.spawn_interior_gags(self)
 	_setup_player_and_follower()
 	_setup_clamped_camera()
-	if interior_preset in ["trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"]:
-		_setup_hd2d_interior_diorama()
+	var hd2d_kind := hd2d_room_kind_override.strip_edges().to_lower()
+	if hd2d_kind.is_empty() and interior_preset in ["paleo_lab", "trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"]:
+		hd2d_kind = interior_preset
+	if not hd2d_kind.is_empty():
+		_setup_hd2d_interior_diorama(hd2d_kind)
 	_mount_interior_zone_ribbon()
 	if AudioManager != null:
 		AudioManager.enter_scene_audio(self, "", interior_preset)
@@ -184,7 +188,10 @@ func _mount_interior_zone_ribbon() -> void:
 	hud.add_child(root)
 
 	var sub_txt := "INTERIOR"
-	match interior_preset.strip_edges().to_lower():
+	var ribbon_key := hd2d_room_kind_override.strip_edges().to_lower()
+	if ribbon_key.is_empty():
+		ribbon_key = interior_preset.strip_edges().to_lower()
+	match ribbon_key:
 		"paleo_lab": sub_txt = "PALEO-RESEARCH LAB"
 		"med_bay": sub_txt = "RECOVERY & TECH-MART"
 		"med_bay_2f": sub_txt = "2F GUILD & SPARRING LOUNGE"
@@ -192,6 +199,13 @@ func _mount_interior_zone_ribbon() -> void:
 		"trial_arena": sub_txt = "WARDEN TARO - ROCK / GROUND"
 		"battle_dojo": sub_txt = "MARTIAL TRAINING HALL"
 		"residence_workshop": sub_txt = "RESIDENCE"
+		"fossil_nursery": sub_txt = "DAY-CARE & BIO-INCUBATOR"
+		"amber_arcade": sub_txt = "PALEO-TECH GAME LOUNGE"
+		"amber_preserve_lobby": sub_txt = "SAFARI EXPEDITION GATEHOUSE"
+		"epoch_citadel_hub": sub_txt = "CIRCUIT COUNCIL SANCTUM"
+		"epoch_council_chamber": sub_txt = "EPOCH COUNCIL CHAMBER"
+		"apex_observatory": sub_txt = "CHAMPION SUMMIT OVERLOOK"
+		"hidden_grotto": sub_txt = "AMBER HOLLOW SANCTUARY"
 		_: sub_txt = "PALEO-TECH SANCTUARY"
 	var title_txt := _title_text
 	if title_txt.contains("VON VALENCIUS") or get_script() != null and str(get_script().resource_path).contains("valencius_lab"):
@@ -212,7 +226,10 @@ func _mount_interior_zone_ribbon() -> void:
 	root.add_child(hint_bar)
 
 
-func _setup_hd2d_interior_diorama() -> void:
+func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
+	var target_kind := room_kind_arg.strip_edges().to_lower()
+	if target_kind.is_empty():
+		target_kind = interior_preset
 	if is_instance_valid(_void_backdrop):
 		_void_backdrop.visible = false
 	if is_instance_valid(_room_visual):
@@ -223,6 +240,7 @@ func _setup_hd2d_interior_diorama() -> void:
 		entities_layer.modulate.a = 0.0
 	if is_instance_valid(active_camera):
 		active_camera.enabled = false
+	var prof_node: Node2D = entities_layer.get_node_or_null("PresetProps/ProfVonValencia") as Node2D if is_instance_valid(entities_layer) else null
 	var warden_node: Node2D = entities_layer.get_node_or_null("PresetProps/ApexTrialWarden") as Node2D if is_instance_valid(entities_layer) else null
 	if warden_node == null and is_instance_valid(entities_layer):
 		warden_node = entities_layer.get_node_or_null("ApexTrial1Props/WardenTaroBoss") as Node2D
@@ -255,11 +273,12 @@ func _setup_hd2d_interior_diorama() -> void:
 				extra_npcs.append(tch)
 	var poster_info := get_active_wall_poster_info()
 	_trial_hd2d_stage = HD2DInteriorStage.new()
-	_trial_hd2d_stage.name = "HD2DInteriorStage_" + interior_preset
+	_trial_hd2d_stage.name = "HD2DInteriorStage_" + target_kind
 	add_child(_trial_hd2d_stage)
 	var resolved_theme := _resolve_residence_theme()
 	var gym_setup := {
 		"follower": follower,
+		"prof": prof_node,
 		"warden": warden_node,
 		"clerk": clerk_node,
 		"specialist": spec_node,
@@ -269,16 +288,23 @@ func _setup_hd2d_interior_diorama() -> void:
 	}
 	var extra_sub := _get_extra_diorama_refs()
 	for ek in extra_sub.keys():
-		gym_setup[ek] = extra_sub[ek]
-	_trial_hd2d_stage.setup_room(interior_preset, player, null, gym_setup)
-
-
-func _get_extra_diorama_refs() -> Dictionary:
-	return {}
+		if ek == "assistants" and extra_sub[ek] is Array:
+			var merged: Array[Node] = extra_npcs.duplicate()
+			for a in (extra_sub[ek] as Array):
+				if a is Node and is_instance_valid(a):
+					merged.append(a as Node)
+			gym_setup["assistants"] = merged
+		else:
+			gym_setup[ek] = extra_sub[ek]
+	_trial_hd2d_stage.setup_room(target_kind, player, null, gym_setup)
 	if interior_preset == "med_bay" and is_instance_valid(entities_layer):
 		var healer := entities_layer.get_node_or_null("PresetProps/MedBayHealer") as HealingSpot
 		if is_instance_valid(healer) and not healer.party_healed_at_spot.is_connected(_on_medbay_party_healed):
 			healer.party_healed_at_spot.connect(_on_medbay_party_healed)
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	return {}
 
 
 func _on_medbay_party_healed(_spot_name: String) -> void:
@@ -314,7 +340,8 @@ func _resolve_preset_defaults() -> void:
 	_floor_base = cfg["floor_base"] as Color
 	_floor_alt = cfg["floor_alt"] as Color
 	_wall_base = cfg["wall_base"] as Color
-	_title_text = str(cfg["title"])
+	if _title_text.strip_edges().is_empty() or _title_text == "PALEO-TECH INTERIOR":
+		_title_text = str(cfg["title"])
 
 
 func get_room_rect() -> Rect2:

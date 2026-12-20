@@ -56,10 +56,21 @@ func _build_landmark_geometry() -> void:
 	var wall_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#342C30"), Vector3(2.0, 2.0, 1.0), 0.88)
 	var bronze_mat := make_px_mat("", Color("#986A3C"), Vector3.ONE, 0.42, Color(0, 0, 0, 0), 0.0, 0.56)
 
-	# Glowing Molten Foundry Channels beneath Industrial Basalt Catwalks
+	# Glowing Molten Foundry Channels beneath Industrial Basalt Catwalks + Perimeter Guardrails & Furnace Pilasters!
 	add_plane(stage_root, Vector2(30.0, 26.0), Vector3(0.0, -0.75, -2.0), lava_mat)
 	add_box(stage_root, Vector3(14.0, 0.75, 14.0), Vector3(0.0, -0.38, -0.5), floor_mat)
-	add_box(stage_root, Vector3(15.0, 4.4, 0.6), Vector3(0.0, 2.2, -7.4), wall_mat)
+	add_box(stage_root, Vector3(15.0, 4.6, 0.65), Vector3(0.0, 2.3, -7.4), wall_mat)
+	add_box(stage_root, Vector3(15.2, 0.24, 0.78), Vector3(0.0, 4.55, -7.36), bronze_mat)
+	for side: float in [-1.0, 1.0]:
+		# Catwalk riveted-bronze guardrails & structural forge columns
+		add_box(stage_root, Vector3(0.28, 0.88, 13.6), Vector3(side * 6.85, 0.44, -0.5), bronze_mat)
+		for pz: float in [-6.8, -2.2, 2.4, 6.0]:
+			add_cyl(stage_root, 0.34, 0.42, 4.4, 8, Vector3(side * 7.1, 2.2, pz), wall_mat)
+			add_box(stage_root, Vector3(0.86, 0.22, 0.86), Vector3(side * 7.1, 0.11, pz), bronze_mat)
+		add_brazier(stage_root, Vector3(side * 5.6, 0.0, -5.8), Color("#FF7C24"), 1.50)
+		add_brazier(stage_root, Vector3(side * 5.6, 0.0, 1.4), Color("#FF9432"), 1.38)
+	# Overhead geothermal conduit pipe running across the back furnace wall
+	add_cyl(stage_root, 0.26, 0.26, 14.2, 10, Vector3(0.0, 3.65, -6.92), bronze_mat, Vector3(0.0, 0.0, 90.0))
 
 	# 3 Interactive Geothermal PressureValves
 	var valve_specs: Array[Dictionary] = [

@@ -45,6 +45,7 @@ var _locked_player: OverworldPlayer = null
 
 func _ready() -> void:
 	interior_preset = "custom"
+	hd2d_room_kind_override = "amber_arcade"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(360.0, 232.0)
 	if accent_color.a <= 0.01:
@@ -53,9 +54,11 @@ func _ready() -> void:
 		secondary_accent = Color(0.0, 0.898, 1.0, 1.0)
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = "THE AMBER ARCADE"
 
 	super._ready()
-	_title_text = "THE AMBER ARCADE"
+	if is_instance_valid(_neon_floor):
+		_neon_floor.visible = false
 	_build_arcade_hud()
 	if GameState != null:
 		if not GameState.tokens_changed.is_connected(_on_arcade_economy_changed):
@@ -134,6 +137,29 @@ func _populate_preset_contents() -> void:
 		cab.pixel_font = pixel_font
 		props_root.add_child(cab)
 		cabinets[cid] = cab
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	if is_instance_valid(token_desk_npc):
+		var t_anchor := Node2D.new()
+		t_anchor.name = "ArcadeTokenClerkAnchor"
+		t_anchor.position = token_desk_npc.position + Vector2(0.0, -18.0)
+		t_anchor.set_meta("character_role", "clerk")
+		t_anchor.set_meta("base_facing", Vector2.DOWN)
+		t_anchor.set_meta("hd2d_y_offset", 0.30)
+		entities_layer.add_child(t_anchor)
+		npcs.append(t_anchor)
+	if is_instance_valid(prize_desk_npc):
+		var p_anchor := Node2D.new()
+		p_anchor.name = "ArcadePrizeClerkAnchor"
+		p_anchor.position = prize_desk_npc.position + Vector2(0.0, -18.0)
+		p_anchor.set_meta("character_role", "lab_assistant_f")
+		p_anchor.set_meta("base_facing", Vector2.DOWN)
+		p_anchor.set_meta("hd2d_y_offset", 0.30)
+		entities_layer.add_child(p_anchor)
+		npcs.append(p_anchor)
+	return { "assistants": npcs }
 
 
 func open_token_desk(interacting_player: Node = null) -> ArcadeTokenDeskPopup:
@@ -234,13 +260,8 @@ func _build_arcade_hud() -> void:
 	pill.offset_top = 6.0
 	pill.offset_right = -6.0
 	pill.offset_bottom = 28.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.051, 0.067, 0.090, 0.92)
-	sb.border_color = Color(1.0, 0.690, 0.125, 0.95)
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(4)
-	sb.anti_aliasing = false
-	pill.add_theme_stylebox_override("panel", sb)
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
 	root.add_child(pill)
 
 	var row := HBoxContainer.new()
@@ -264,6 +285,7 @@ func _build_arcade_hud() -> void:
 	row.add_child(_hud_credits_lbl)
 
 	var hint_pill := InputPromptPill.new()
+	hint_pill.visible = false # Unified bottom control bar already displays [E] Interact cleanly
 	hint_pill.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_pill.offset_left = 8.0
 	hint_pill.offset_top = -22.0

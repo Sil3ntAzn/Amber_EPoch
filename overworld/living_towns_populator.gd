@@ -16,6 +16,7 @@ const TOWN_BIOME_AMBIENT_MAP: Dictionary = {
 	"rimwatch_camp":        "amb_forge_quarry",
 	"sparkcrag":            "amb_mountain_wind",
 	"sparkcrag_city":       "amb_mountain_wind",
+	"amberlink_hub":        "amb_mountain_wind",
 	"frosthearth":          "amb_mountain_wind",
 	"drakeperch":           "amb_mountain_wind",
 	"geyserwind_hall":      "amb_mountain_wind",
@@ -50,6 +51,8 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 			_populate_ochrebasin(zone)
 		"sparkcrag", "sparkcrag_city":
 			_populate_sparkcrag(zone)
+		"amberlink_hub":
+			_populate_amberlink_hub(zone)
 		"ashcradle":
 			_populate_ashcradle(zone)
 		"bogstilt":
@@ -180,35 +183,99 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 
 
 static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
-	# Signature animated props: Spinning wooden/bronze wind-wheels & storm-glass glints!
-	_add_prop(zone, "SparkcragWindWheelNW", "wind_wheel", Vector2(308.0, 224.0), 1.15)
-	_add_prop(zone, "SparkcragWindWheelNE", "wind_wheel", Vector2(492.0, 224.0), 1.15)
+	# Signature animated props: Spinning bronze wind-wheels, storm-glass glints & street market crates
+	_add_prop(zone, "SparkcragWindWheelNW", "wind_wheel", Vector2(182.0, 224.0), 1.15)
+	_add_prop(zone, "SparkcragWindWheelNE", "wind_wheel", Vector2(598.0, 224.0), 1.15)
 	_add_prop(zone, "SparkcragWindWheelGen", "wind_wheel", Vector2(162.0, 294.0), 1.10)
-	_add_prop(zone, "SparkcragWindWheelSE", "wind_wheel", Vector2(546.0, 336.0), 1.05)
+	_add_prop(zone, "SparkcragWindWheelSE", "wind_wheel", Vector2(566.0, 336.0), 1.05)
 
-	_add_prop(zone, "SparkcragStormGlassW", "storm_glass_glint", Vector2(328.0, 316.0), 1.05)
-	_add_prop(zone, "SparkcragStormGlassE", "storm_glass_glint", Vector2(474.0, 316.0), 1.05)
-	_add_prop(zone, "SparkcragStormGlassN", "storm_glass_glint", Vector2(464.0, 198.0), 0.95)
-	_add_prop(zone, "SparkcragMarketCrates", "market_crates", Vector2(560.0, 226.0))
+	_add_prop(zone, "SparkcragStormGlassW", "storm_glass_glint", Vector2(342.0, 316.0), 1.05)
+	_add_prop(zone, "SparkcragStormGlassE", "storm_glass_glint", Vector2(462.0, 316.0), 1.05)
+	_add_prop(zone, "SparkcragMarketCrates", "market_crates", Vector2(592.0, 240.0))
 
-	# Roaming storm engineers, trainers & Pteravolt companion
-	_add_walker(zone, "SparkcragEngineer", "Storm Engineer Bram", "scientist", Vector2(342.0, 282.0),
-		PackedVector2Array([Vector2(326.0, 282.0), Vector2(374.0, 282.0), Vector2(374.0, 332.0)]), "crests", "Sparkcrag",
-		"Our bronze wind-wheels convert cliff gusts into steady amber current for the whole Trading Post!", 24.0)
-	_add_walker(zone, "SparkcragTraderVisitor", "Ace Scout Tessa", "ranger", Vector2(448.0, 284.0),
-		PackedVector2Array([Vector2(448.0, 272.0), Vector2(506.0, 272.0), Vector2(506.0, 316.0)]), "follower", "Sparkcrag",
-		"The Sparkcrag Trading Post stocks Held Relics that can turn a close trial match around!", 25.0)
-	_add_dino(zone, "SparkcragPlazaPteravolt", "pteravolt", "Cliff Pteravolt", Vector2(438.0, 344.0), "sniff",
-		PackedVector2Array([Vector2(432.0, 344.0), Vector2(486.0, 344.0), Vector2(462.0, 368.0)]), 22.0, false,
-		PackedStringArray(["A sleek Pteravolt spreads its crackling wings to catch Sparkcrag's updrafts!", "Tiny static sparks dance across the storm-glass crystals nearby."]))
+	# Bustling Pokémon-Metropolis Cast: Commuters, Shoppers, Engineers, Ace Trainers, Kids & Syndicate HQ Sentries!
+	_add_walker(zone, "SparkcragEngineer", "Storm Engineer Bram", "scientist", Vector2(344.0, 282.0),
+		PackedVector2Array([Vector2(318.0, 282.0), Vector2(376.0, 282.0), Vector2(376.0, 332.0)]), "crests", "Sparkcrag City",
+		"Our bronze wind-wheels and geothermal cores power every skyscraper from Amber Exchange Tower to the Trading Post!", 24.0)
+	_add_walker(zone, "SparkcragTraderVisitor", "Ace Scout Tessa", "ranger", Vector2(448.0, 282.0),
+		PackedVector2Array([Vector2(448.0, 276.0), Vector2(544.0, 276.0), Vector2(544.0, 312.0)]), "follower", "Sparkcrag City",
+		"Between the skyscrapers, Guildhall, and Trading Post, Sparkcrag City never sleeps—stock up on Held Relics while you're downtown!", 26.0)
+	_add_walker(zone, "SparkcragCommuterA", "Executive Mara", "scout_female", Vector2(268.0, 280.0),
+		PackedVector2Array([Vector2(214.0, 280.0), Vector2(326.0, 280.0)]), "both", "Sparkcrag City",
+		"I work on the fourth floor of Amber Exchange Tower! The view of the whole Triassic skyline is unreal up there.", 28.0)
+	_add_walker(zone, "SparkcragCommuterB", "Analyst Corbin", "paleo_tech_guy", Vector2(414.0, 206.0),
+		PackedVector2Array([Vector2(414.0, 174.0), Vector2(414.0, 256.0)]), "crests", "Sparkcrag City",
+		"Notice that massive dark obsidian skyscraper on the northeast boulevard? That's the Obsidian Syndicate's downtown HQ—gives everyone the chills.", 26.0)
+	_add_walker(zone, "SparkcragShopper", "City Shopper Lin", "trial_guide", Vector2(616.0, 278.0),
+		PackedVector2Array([Vector2(572.0, 278.0), Vector2(676.0, 278.0)]), "follower", "Sparkcrag City",
+		"I popped out of Kindle Commerce Plaza to grab fresh berries from Master Orlo's stall—Sparkcrag's avenues are packed today!", 24.0)
+	_add_walker(zone, "SparkcragSouthWalker", "Courier Dax", "scout_male", Vector2(396.0, 368.0),
+		PackedVector2Array([Vector2(396.0, 336.0), Vector2(396.0, 444.0)]), "both", "Sparkcrag City",
+		"Express delivery straight up Grand Boulevard! Watch your step—trainers pour in from Route 1 all day long!", 30.0)
+	_add_persona_walker(zone, "SparkcragSkylineKid", "Skyline Kid Leo", "youngster", Vector2(246.0, 356.0),
+		PackedVector2Array([Vector2(228.0, 356.0), Vector2(266.0, 356.0)]), "curious_kid", "Sparkcrag City", 24.0)
+	_add_persona_walker(zone, "SparkcragSplicerAnalyst", "Dr. Vesper", "splicer_geek", Vector2(564.0, 326.0),
+		PackedVector2Array([Vector2(546.0, 326.0), Vector2(598.0, 326.0)]), "splicer_researcher", "Sparkcrag City", 20.0)
 
-	_add_notice_board(zone, Vector2(354.0, 248.0), "Sparkcrag", "Storm-Glass Cliffs • Trial II",
-		"Visit the Trading Post to equip Held Relics before entering Storm-Glass Arena!",
-		"Warden Mirei's Volt-Steel team thrives on speed—Ground and Fire strikes break her rhythm.",
-		"Sparkcrag's wind-wheels hum in honor of your Storm-Glass Arena victory!",
+	# Obsidian Syndicate HQ Exterior Sentries flanking the towering Villain Headquarters Plaza!
+	_add_walker(zone, "SyndicateHQGuardWest", "Syndicate Lookout", "syndicate_grunt", Vector2(486.0, 184.0),
+		PackedVector2Array([Vector2(486.0, 184.0)]), "crests", "Sparkcrag City",
+		"Halt, kid! You're staring at Obsidian Syndicate Headquarters. Think you're tough enough to step through those glass doors?", 0.0)
+	_add_walker(zone, "SyndicateHQGuardEast", "Syndicate Enforcer", "syndicate_grunt", Vector2(546.0, 184.0),
+		PackedVector2Array([Vector2(546.0, 184.0)]), "follower", "Sparkcrag City",
+		"Director Kael's tower is the tallest spire in Sparkcrag City! Security's tight inside—don't touch our Holo-Map or the Vault!", 0.0)
+
+	# Living City Partner Dinosaurs strolling along the plaza & avenues!
+	_add_dino(zone, "SparkcragPlazaPteravolt", "pteravolt", "Cliff Pteravolt", Vector2(436.0, 334.0), "sniff",
+		PackedVector2Array([Vector2(428.0, 334.0), Vector2(476.0, 334.0), Vector2(452.0, 356.0)]), 22.0, false,
+		PackedStringArray(["A sleek Pteravolt spreads its crackling wings to catch Sparkcrag's skyscraper updrafts!", "Tiny static sparks dance across the storm-glass crystals nearby."]))
+	_add_dino(zone, "SparkcragBoulevardKindlony", "kindlony", "City Kindlony", Vector2(318.0, 298.0), "sniff",
+		PackedVector2Array([Vector2(292.0, 298.0), Vector2(354.0, 298.0)]), 20.0, false,
+		PackedStringArray(["A friendly city-raised Kindlony trots happily beside the stone avenue!", "Commuters toss it roasted Oran Sap treats on their way to work."]))
+	_add_dino(zone, "SparkcragTowerTrilobug", "trilobug", "Plaza Trilobug", Vector2(586.0, 356.0), "sniff",
+		PackedVector2Array([Vector2(574.0, 356.0), Vector2(616.0, 356.0)]), 18.0, false,
+		PackedStringArray(["A polished Trilobug skitters across the sunny flagstones outside Commerce Plaza!"]))
+
+	_add_notice_board(zone, Vector2(364.0, 248.0), "Sparkcrag City", "Storm-Glass Metropolis • Skyscraper District",
+		"Explore downtown skyscrapers, visit the Guildhall for Move/Relic tuning, or infiltrate the Obsidian Syndicate HQ to the northeast!",
+		"Warden Mirei's & Taro's Trial Arena towers along North Avenue—bring sharp coverage before heading east to Caldera Flats.",
+		"Sparkcrag City's skyscrapers blaze gold in honor of your Trial victory!",
 		"apex_trial_2_cleared",
-		PackedStringArray(["Storm-Glass Arena", "Sparkcrag Trading Post", "Wind-Wheel Generator", "Med-Bay", "Berry Stall"]))
-	_add_sky_gliders(zone, "pterosaur", 2)
+		PackedStringArray(["Obsidian Syndicate HQ", "Storm-Glass Arena", "Amber Exchange Tower", "Sparkcrag Guildhall", "Trading Post", "Med-Bay"]))
+	_add_sky_gliders(zone, "pterosaur", 3)
+
+
+static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
+	# Bustling Central Jurassic Metropolis: Arcade Goers, Skyrail Commuters, Scouts & Partner Dinos!
+	_add_walker(zone, "AmberlinkCommuterW", "Skyrail Clerk Nia", "scout_female", Vector2(316.0, 288.0),
+		PackedVector2Array([Vector2(258.0, 288.0), Vector2(372.0, 288.0)]), "crests", "Amberlink Hub",
+		"Welcome to Amberlink Hub! Our skyline towers connect the Conduit Skyrail straight across the Jurassic Archipelago!", 26.0)
+	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "youngster", Vector2(552.0, 212.0),
+		PackedVector2Array([Vector2(524.0, 212.0), Vector2(618.0, 212.0)]), "follower", "Amberlink Hub",
+		"I just cleared Stage 4 inside The Amber Arcade Tower! Have you tried Amber Flip yet?", 28.0)
+	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "scientist", Vector2(448.0, 296.0),
+		PackedVector2Array([Vector2(420.0, 296.0), Vector2(522.0, 296.0)]), "both", "Amberlink Hub",
+		"Every tower in Amberlink draws clean resonance power from the central skybridge conduits!", 22.0)
+	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "ranger", Vector2(416.0, 384.0),
+		PackedVector2Array([Vector2(416.0, 342.0), Vector2(416.0, 462.0)]), "crests", "Amberlink Hub",
+		"Keep your team healed at the Med-Bay before challenging Warden Garrick or boarding an Expedition!", 25.0)
+	_add_persona_walker(zone, "AmberlinkSplicer", "Tech Intern Mylo", "splicer_geek", Vector2(288.0, 356.0),
+		PackedVector2Array([Vector2(262.0, 356.0), Vector2(328.0, 356.0)]), "splicer_researcher", "Amberlink Hub", 20.0)
+	_add_persona_walker(zone, "AmberlinkElder", "Elder Torin", "campfire_lorekeeper", Vector2(582.0, 358.0),
+		PackedVector2Array([Vector2(564.0, 358.0), Vector2(614.0, 358.0)]), "skeptical_elder", "Amberlink Hub", 16.0)
+	_add_dino(zone, "AmberlinkPlazaCycylo", "cycylo", "Metro Cycylo", Vector2(356.0, 326.0), "sniff",
+		PackedVector2Array([Vector2(332.0, 326.0), Vector2(394.0, 326.0)]), 22.0, false,
+		PackedStringArray(["A cheerful Cycylo curls playfully beside Amberlink's gleaming stone plaza!"]))
+	_add_dino(zone, "AmberlinkPlazaPteravolt", "pteravolt", "Skybridge Pteravolt", Vector2(512.0, 258.0), "sniff",
+		PackedVector2Array([Vector2(492.0, 258.0), Vector2(548.0, 258.0)]), 24.0, false,
+		PackedStringArray(["A perched Pteravolt chirps up at the high-rise towers lining Amberlink Concourse!"]))
+	_add_notice_board(zone, Vector2(360.0, 248.0), "Amberlink Hub", "Central Jurassic Metropolis • Skybridge Concourse",
+		"Step inside The Amber Arcade Tower for 6 classic mini-games, or board the East Conduit Skyrail!",
+		"Warden Garrick's Trial 3 Arena rises northwest of the concourse—unlock the Thermal Skimmer!",
+		"Amberlink Hub salutes your Trial 3 victory!",
+		"apex_trial_3_cleared",
+		PackedStringArray(["The Amber Arcade Tower", "Trial 3 Arena", "Conduit Skyrail Ferry", "Deep-Core Expeditions", "Med-Bay & Tech Mart"]))
+	_add_sky_gliders(zone, "pterosaur", 3)
 
 
 static func _populate_ashcradle(zone: OverworldZone2D) -> void:

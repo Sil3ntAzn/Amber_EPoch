@@ -14,6 +14,8 @@ extends Node2D
 signal interior_ready(interior_id: String)
 signal dialogue_closed
 
+const ExtendedRooms = preload("res://scripts/hd2d/hd2d_extended_rooms.gd")
+
 @export var interior_id: String = "hub_interior"
 @export var zone_id: String = "hub_interior"
 @export var display_name: String = "HUB INTERIOR"
@@ -39,6 +41,8 @@ var pixel_font: Font = null
 var title_font: Font = null
 
 var _arch_canvas: _HubArchitectureCanvas = null
+var hd2d_stage: HD2DInteriorStage = null
+var _hub_npc_nodes: Array[Node] = []
 var _anim_time: float = 0.0
 var _active_modal: Node = null
 var _dlg_layer: CanvasLayer = null
@@ -68,6 +72,8 @@ func _ready() -> void:
 	_populate_interior()
 	_setup_player_and_follower()
 	_setup_clamped_camera()
+	_setup_hd2d_hub_diorama()
+	_mount_hub_zone_ribbon()
 	_setup_dialogue_overlay()
 
 	if WeatherManager != null:
@@ -297,6 +303,51 @@ func _setup_clamped_camera() -> void:
 	active_camera.limit_bottom = int(ceil(bounds.end.y))
 
 
+func _setup_hd2d_hub_diorama() -> void:
+	if not ExtendedRooms.is_extended_room(interior_id):
+		return
+	var void_bg := get_node_or_null("VoidBackdrop") as CanvasItem
+	if is_instance_valid(void_bg):
+		void_bg.visible = false
+	if is_instance_valid(_arch_canvas):
+		_arch_canvas.visible = false
+	if is_instance_valid(ysort_entities):
+		ysort_entities.modulate.a = 0.0
+	if is_instance_valid(active_camera):
+		active_camera.enabled = false
+	hd2d_stage = HD2DInteriorStage.new()
+	hd2d_stage.name = "HD2DInteriorStage_" + interior_id
+	add_child(hd2d_stage)
+	hd2d_stage.setup_room(interior_id, player, null, {
+		"follower": follower,
+		"assistants": _hub_npc_nodes,
+	})
+
+
+func _mount_hub_zone_ribbon() -> void:
+	if get_node_or_null("InteriorRibbonHUD") != null:
+		return
+	var hud := CanvasLayer.new()
+	hud.name = "InteriorRibbonHUD"
+	hud.layer = 36
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hud.add_child(root)
+	var ribbon := ZoneBannerRibbon.new()
+	ribbon.name = "ZoneLocationRibbon"
+	root.add_child(ribbon)
+	ribbon.setup_banner(display_name, habitat_subtitle, ZoneBannerRibbon.DEFAULT_ACCENT, true, "")
+	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
+		"[WASD] Move  •  [E] Interact  •  [ESC] Menu",
+		player,
+		ZoneBannerRibbon.DEFAULT_ACCENT
+	)
+	root.add_child(hint_bar)
+
+
 func _setup_dialogue_overlay() -> void:
 	_dlg_layer = CanvasLayer.new()
 	_dlg_layer.name = "HubDialogueLayer"
@@ -440,6 +491,12 @@ func add_hub_npc(
 	spr.set_character_role(role)
 	spr.set_facing_dir(facing)
 	npc.sprite_ref = spr
+	npc.set_meta("character_role", role)
+	npc.set_meta("base_facing", facing)
+	# Counter/desk NPCs standing behind northern service counters stand slightly elevated so they read chest-up!
+	if pos.y <= -40.0:
+		npc.set_meta("hd2d_y_offset", 0.32)
+	_hub_npc_nodes.append(npc)
 
 	ysort_entities.add_child(npc)
 	return npc

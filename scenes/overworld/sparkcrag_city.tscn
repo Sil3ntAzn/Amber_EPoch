@@ -1,4 +1,4 @@
-[gd_scene load_steps=21 format=3]
+[gd_scene load_steps=24 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -16,6 +16,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/ExcavationGuildhouse.tscn" id="pf_guildhall"]
 [ext_resource type="Script" path="res://scripts/world/props/BronzeBrazierProp.gd" id="brazier"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ObsidianSyndicateHQ.tscn" id="pf_syndicate_hq"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CitySkyscraper.tscn" id="pf_skyscraper"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -25,13 +27,15 @@ size = Vector2(24, 48)
 size = Vector2(16, 72)
 [sub_resource type="RectangleShape2D" id="Rect_Guildhall_Door"]
 size = Vector2(36, 22)
+[sub_resource type="RectangleShape2D" id="Rect_SyndicateHQ_Door"]
+size = Vector2(44, 24)
 
 [node name="SparkcragCity" type="Node2D"]
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "sparkcrag_city"
-display_name = "Sparkcrag"
-subtitle = "Northwest Storm-Glass Cliffs • Trial II (Warden Mirei)"
+display_name = "Sparkcrag City"
+subtitle = "Storm-Glass Metropolis • Skyscraper District & Syndicate HQ"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "amber_marsh"
@@ -76,7 +80,10 @@ position = Vector2(400, 480)
 position = Vector2(720, 288)
 
 [node name="FromSparkcragGuildhall" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(464, 412)
+position = Vector2(484, 418)
+
+[node name="FromSyndicateHQ" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(516, 188)
 
 [node name="SouthToRoute1" type="Area2D" parent="Warps"]
 position = Vector2(400, 528)
@@ -109,7 +116,7 @@ target_habitat_id = "basalt_caldera"
 shape = SubResource("Rect_1")
 
 [node name="SparkcragGuildhallPortal" type="Area2D" parent="Warps"]
-position = Vector2(464, 388)
+position = Vector2(484, 392)
 script = ExtResource("portal")
 target_scene_path = "res://scenes/interiors/SparkcragGuildhall.tscn"
 target_zone_id = "sparkcrag_guildhall"
@@ -123,36 +130,95 @@ target_habitat_id = "obsidian_badlands"
 [node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SparkcragGuildhallPortal"]
 shape = SubResource("Rect_Guildhall_Door")
 
+[node name="ObsidianSyndicateHQPortal" type="Area2D" parent="Warps"]
+position = Vector2(516, 160)
+script = ExtResource("portal")
+target_scene_path = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
+target_zone_id = "obsidian_syndicate_hq"
+target_spawn_id = "entry_door"
+zone_display_name = "OBSIDIAN SYNDICATE HQ"
+habitat_subtitle = "SPARKCRAG TOWER • EXECUTIVE COMMAND LOBBY"
+facing_direction = Vector2(0, -1)
+require_interact = true
+target_habitat_id = "obsidian_badlands"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/ObsidianSyndicateHQPortal"]
+shape = SubResource("Rect_SyndicateHQ_Door")
+
+[node name="AmberExchangeTower" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(126, 156)
+prefab_kind = "skyscraper_amber"
+building_id = "sparkcrag_amber_exchange_tower"
+building_title = "AMBER EXCHANGE TOWER"
+plaque_short_label = "EXCHANGE TOWER"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
 [node name="Trial01TaroArena" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(400, 152)
+position = Vector2(328, 148)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "sparkcrag_trial_01_taro"
-building_title = "TRIAL 1: WARDEN TARO"
+building_title = "STORM-GLASS ARENA"
 interior_scene_path = "res://overworld/interiors/apex_trial_1.tscn"
 target_trial_id = "trial_01_taro"
 hologram_icon = "arena"
 
+[node name="ObsidianSyndicateHQFacade" parent="YSortEntities" instance=ExtResource("pf_syndicate_hq")]
+position = Vector2(516, 152)
+building_id = "obsidian_syndicate_hq"
+building_title = "OBSIDIAN SYNDICATE HQ"
+plaque_short_label = "SYNDICATE HQ"
+interior_scene_path = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
+auto_enter_on_step = false
+delegate_door_to_portal = true
+
+[node name="SyndicateHQBrazierW" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(468, 162)
+script = ExtResource("brazier")
+
+[node name="SyndicateHQBrazierE" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(564, 162)
+script = ExtResource("brazier")
+
+[node name="ObsidianSyndicateHQSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(582, 168)
+script = ExtResource("lore")
+npc_id = "sparkcrag_syndicate_hq_sign"
+dialogue_id = "sparkcrag_syndicate_hq_sign"
+npc_name = "OBSIDIAN SYNDICATE HQ SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["OBSIDIAN SYNDICATE HEADQUARTERS — Sparkcrag Spire Tower. Executive Lobby, Tactical Holo-Map & Paleo-Tech R&D Wing. Unauthorized trainers enter at their own risk!"] }
+
+[node name="SkylineTowerNE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(714, 146)
+prefab_kind = "skyscraper_glass"
+building_id = "sparkcrag_stormglass_tower_ne"
+building_title = "STORM-GLASS SKY TOWER"
+plaque_short_label = "SKY TOWER"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
 [node name="SparkcragMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(224, 196)
+position = Vector2(228, 224)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "sparkcrag_med_bay"
-building_title = "OCHREBASIN MED-BAY"
+building_title = "SPARKCRAG MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
 [node name="SparkcragTechMart" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(608, 176)
+position = Vector2(644, 214)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "sparkcrag_tech_mart"
-building_title = "OCHREBASIN TECH MART"
+building_title = "SPARKCRAG TRADING POST"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
 [node name="SparkcragResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(512, 236)
+position = Vector2(462, 240)
 script = ExtResource("research")
 kiosk_title = "VON VALENCIUS RESEARCH BOARD"
 
@@ -168,26 +234,26 @@ blocked_message = "Earn Warden Taro's Trial 1 Emblem (and Sonic Breaker!) before
 shape = SubResource("Rect_3")
 
 [node name="SparkcragCityGuide" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(576, 260)
+position = Vector2(346, 248)
 script = ExtResource("lore")
-npc_name = "Ochrebasin Tech Guide"
+npc_name = "Sparkcrag Metropolis Guide"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["OCHREBASIN — The Basin Crossroads! Browse the Trading Post and check the Research Board on the central plaza!"], 2: ["Check the Research Board on the plaza to claim Paleodex rewards and TMs!"], 3: ["All of Ochrebasin is cheering for your Apex Cup run, Challenger!"] }
+dialogue_by_act = { 1: ["SPARKCRAG CITY — The Kindle Isles Skyscraper Metropolis! North-East towers over the boulevard: the Obsidian Syndicate HQ! South-East houses the Guildhall, and West Avenue leads to Med-Bay & Amber Exchange Tower!"], 2: ["Check the Research Board on the central plaza to claim Paleodex rewards, or challenge the Obsidian Syndicate inside their downtown tower!"], 3: ["All of Sparkcrag City's towers are lit up in gold for your Apex Cup run, Challenger!"] }
 
 [node name="CinderPechaTreeSparkcrag" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(144, 368)
+position = Vector2(96, 368)
 script = ExtResource("berry")
 tree_id = "tree_sparkcrag_pecha_01"
 berry_id = "cinder_pecha_berry"
 
 [node name="AmberSitrusTreeSparkcrag" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(656, 424)
+position = Vector2(708, 440)
 script = ExtResource("berry")
 tree_id = "tree_sparkcrag_sitrus_02"
 berry_id = "amber_sitrus_berry"
 
 [node name="SparkcragPlazaBench" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(192, 316)
+position = Vector2(296, 336)
 script = ExtResource("bench")
 bench_id = "sparkcrag_plaza_bench_01"
 seat_facing = Vector2(0, 1)
@@ -196,21 +262,37 @@ follower_seat_offset = Vector2(-22, 4)
 draw_2d_bench = true
 
 [node name="SparkcragBerryStall" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(256, 404)
+position = Vector2(280, 404)
 script = ExtResource("stall")
 stall_id = "sparkcrag_berry_stall"
 botanist_name = "Berry Master Orlo"
-stall_title = "OCHREBASIN BERRY & SAP STALL"
+stall_title = "SPARKCRAG BERRY & SAP STALL"
 facing_dir = Vector2(0, 1)
 
+[node name="SparkcragCondoTowerSW" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(168, 412)
+prefab_kind = "skyscraper_slate"
+building_id = "sparkcrag_condo_tower_sw"
+building_title = "BASALT HEIGHTS RESIDENCE"
+plaque_short_label = "BASALT HEIGHTS"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="SparkcragCommerceTowerSE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(636, 408)
+prefab_kind = "skyscraper_amber"
+building_id = "sparkcrag_commerce_tower_se"
+building_title = "KINDLE COMMERCE PLAZA"
+plaque_short_label = "COMMERCE PLAZA"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+
 [node name="SparkcragAmberJumpRamp" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(560, 404)
+position = Vector2(566, 444)
 script = ExtResource("obstacle")
 obstacle_id = "sparkcrag_amber_jump_ramp_01"
 obstacle_kind = "amber_ramp"
 
 [node name="SparkcragMuddySlope" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(692, 368)
+position = Vector2(716, 368)
 script = ExtResource("obstacle")
 obstacle_id = "sparkcrag_mud_slope_01"
 obstacle_kind = "mud_slope"
@@ -231,10 +313,10 @@ npc_name = "WIND-WHEEL GENERATOR SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["WIND-WHEEL GENERATOR HOUSE — Harnesses cliffside storm-glass updrafts to power Sparkcrag's Trading Post & Arena!"] }
+dialogue_by_act = { 1: ["WIND-WHEEL GENERATOR HOUSE — Harnesses cliffside storm-glass updrafts to power Sparkcrag's Skyscrapers, Trading Post & Arena!"] }
 
 [node name="SparkcragGuildhallFacade" parent="YSortEntities" instance=ExtResource("pf_guildhall")]
-position = Vector2(464, 380)
+position = Vector2(484, 384)
 building_id = "sparkcrag_guildhall"
 building_title = "SPARKCRAG GUILDHALL"
 plaque_short_label = "GUILDHALL"
@@ -243,15 +325,15 @@ auto_enter_on_step = false
 delegate_door_to_portal = true
 
 [node name="GuildhallCourtyardBrazierW" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(424, 386)
+position = Vector2(444, 390)
 script = ExtResource("brazier")
 
 [node name="GuildhallCourtyardBrazierE" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(504, 386)
+position = Vector2(524, 390)
 script = ExtResource("brazier")
 
 [node name="SparkcragGuildhallSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(520, 390)
+position = Vector2(540, 394)
 script = ExtResource("lore")
 npc_id = "sparkcrag_guildhall_sign"
 dialogue_id = "sparkcrag_guildhall_sign"
@@ -262,5 +344,5 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["SPARKCRAG GUILDHALL (Fuse Crucible Courtyard) — Elder Kael (Move Relearner), Sera (Relic & Plate Appraiser), and Bram (Name Rater)!"] }
 
 [node name="GagF11Sign" parent="YSortEntities" instance=ExtResource("gag_interact")]
-position = Vector2(404, 396)
+position = Vector2(364, 396)
 gag_type = 5

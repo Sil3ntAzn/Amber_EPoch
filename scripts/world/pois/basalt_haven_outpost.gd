@@ -43,41 +43,173 @@ func _ready() -> void:
 	sync_milestone_unlocks()
 
 
+func _get_default_env_colors() -> Dictionary:
+	return {
+		"bg": Color("#241B14"),
+		"ambient": Color("#7C6852"),
+		"ambient_energy": 0.92,
+		"sun_color": Color("#FFE6B8"),
+		"sun_energy": 1.32,
+		"sun_rot": Vector3(-38.0, -28.0, 0.0),
+		"fog_enabled": false,
+		"fog_color": Color("#281F18"),
+		"fog_density": 0.0,
+		"glow_intensity": 0.34,
+	}
+
+
 func _build_landmark_geometry() -> void:
-	var floor_mat := make_px_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#7C5636"), Vector3(6.0, 6.0, 1.0), 0.80)
-	var wall_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#3E3630"), Vector3(5.0, 2.2, 1.0), 0.86)
-	var bronze_mat := make_px_mat("", Color("#A27542"), Vector3.ONE, 0.38, Color(0, 0, 0, 0), 0.0, 0.56)
-	var gold_mat := make_px_mat("", Color("#FFD858"), Vector3.ONE, 0.25, Color("#F4A236"), 1.65)
-	var red_mat := make_px_mat("", Color("#C84C3E"), Vector3.ONE, 0.82)
+	## Warm Professor's-Lab-grade Personal Explorer Cabin (honey-oak planks, cream sandstone walls,
+	## oak wainscoting, sunlit curtained windows, woven rug, stone hearth & handcrafted milestone decor!).
+	var floor_mat := make_px_mat("res://assets/interiors/house_soft_oak_floor.png", Color("#F5EAD8"), Vector3(5.0, 4.2, 1.0), 0.88)
+	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.86, 0.80, 0.69))
+	var wainscot := make_pixel_preset_mat("wood_plank_grain", Color("#8E5D36"), Vector3(2.4, 1.0, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var walnut := make_pixel_preset_mat("wood_plank_grain", Color("#563620"), Vector3(1.8, 1.4, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var masonry := make_pixel_preset_mat("hearth_stone_masonry", Color("#8C7E70"), Vector3(1.6, 1.4, 1.0))
+	var bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#D8AE68"), Vector3(1.5, 1.0, 1.0), true)
+	var quilt_mat := make_pixel_preset_mat("woven_runner_rug", Color("#D86048"), Vector3(1.2, 1.2, 1.0))
+	var pillow_mat := make_px_mat("", Color("#F6EFE2"), Vector3.ONE, 0.92)
+	var gold_mat := make_px_mat("", Color("#E6B038"), Vector3.ONE, 0.32, Color("#F4A236"), 0.58, 0.45)
 
-	add_plane(stage_root, Vector2(16.0, 13.0), Vector3(0.0, 0.0, -0.5), floor_mat)
-	add_box(stage_root, Vector3(14.0, 4.4, 0.6), Vector3(0.0, 2.2, -5.2), wall_mat)
+	# 1. Warm Honey-Oak Floor, Persian Center Rug & 3 Enclosed Timber-Framed Sandstone Walls
+	add_plane(stage_root, Vector2(14.0, 11.2), Vector3(0.0, 0.0, -0.4), floor_mat)
+	var rug_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_1f/living_rug_red_orange.png")
+	if rug_tex != null:
+		var rmat := StandardMaterial3D.new()
+		rmat.albedo_texture = rug_tex
+		rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.roughness = 0.94
+		HD2DEnvironment.add_quad_screen(stage_root, Vector2(5.4, 3.6), Vector3(0.0, 0.02, 0.55), rmat, Vector3(-90.0, 0.0, 0.0))
+	else:
+		add_plane(stage_root, Vector2(5.4, 3.6), Vector3(0.0, 0.02, 0.55), quilt_mat)
 
-	# Milestone Decor Props (toggled automatically by Paleodex & Crest counts!)
-	_decor_meshes["camp_bed"] = add_box(stage_root, Vector3(2.2, 0.52, 1.2), Vector3(-4.2, 0.26, -3.2), red_mat)
-	_decor_meshes["kindlony_plush"] = add_box(stage_root, Vector3(1.1, 0.85, 0.7), Vector3(-1.8, 0.42, -4.0), bronze_mat)
-	_decor_meshes["fossil_pedestal"] = add_cyl(stage_root, 0.55, 0.65, 1.25, 10, Vector3(1.8, 0.62, -4.0), bronze_mat)
-	_decor_meshes["trophy_plaque"] = add_box(stage_root, Vector3(2.4, 1.1, 0.16), Vector3(0.0, 2.4, -4.82), gold_mat)
-	_decor_meshes["apex_legend_statue"] = add_cyl(stage_root, 0.48, 0.62, 1.65, 12, Vector3(4.2, 0.82, -3.4), gold_mat)
+	# North, West & East Walls + Wainscoting + Crown Molding + Corner Pilasters
+	add_box(stage_root, Vector3(14.2, 4.4, 0.45), Vector3(0.0, 2.2, -5.2), wall_mat)
+	add_box(stage_root, Vector3(0.45, 4.4, 11.4), Vector3(-6.8, 2.2, -0.3), wall_mat)
+	add_box(stage_root, Vector3(0.45, 4.4, 11.4), Vector3(6.8, 2.2, -0.3), wall_mat)
+	add_box(stage_root, Vector3(14.0, 1.12, 0.52), Vector3(0.0, 0.56, -5.14), wainscot)
+	add_box(stage_root, Vector3(0.52, 1.12, 11.2), Vector3(-6.74, 0.56, -0.3), wainscot)
+	add_box(stage_root, Vector3(0.52, 1.12, 11.2), Vector3(6.74, 0.56, -0.3), wainscot)
+	add_box(stage_root, Vector3(14.2, 0.16, 0.56), Vector3(0.0, 4.32, -5.12), walnut)
+	for px: float in [-6.45, -2.55, 2.55, 6.45]:
+		add_box(stage_root, Vector3(0.32, 4.35, 0.34), Vector3(px, 2.18, -4.94), walnut)
 
-	# Superboss Commemorative Cabin Decor & Jukebox Unlocks (hidden until each Legend is defeated)
+	# Twin Sunlit Curtained Windows + Volumetric Sunbeams + Framed Kindle Isles Wall Map
+	var win_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_curtained_window.png")
+	var wmat := StandardMaterial3D.new()
+	if win_tex != null:
+		wmat.albedo_texture = win_tex
+		wmat.emission_texture = win_tex
+	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	wmat.emission_enabled = true
+	wmat.emission = Color("#FFE2A6")
+	wmat.emission_energy_multiplier = 0.55
+	for wx: float in [-4.5, 4.5]:
+		add_box(stage_root, Vector3(1.78, 1.46, 0.14), Vector3(wx, 2.38, -4.94), walnut)
+		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.54, 1.24), Vector3(wx, 2.38, -4.85), wmat)
+		stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.15, -3.55), 1.35, 3.4, Vector3(22.0, -14.0 if wx < 0.0 else 14.0, 12.0), Color("#FFE4A6"), 0.12))
+	# Framed Kindle Isles Map on West Wall + Cozy Corner Potted Triassic Ferns + Warm Brazier Lanterns
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.42, 1.02), Vector3(-6.45, 2.32, -1.65), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_2f/map_kindle_isles.png"), Vector3(0.0, 90.0, 0.0))
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
+	if fern_tex != null:
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-5.85, 0.0, 3.15), 1.35)
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(5.85, 0.0, 3.15), 1.35)
+	add_brazier(stage_root, Vector3(-5.85, 0.0, -4.15), Color("#FF9838"), 1.22)
+	add_brazier(stage_root, Vector3(5.85, 0.0, -4.15), Color("#FF9838"), 1.22)
+
+	# 2. Handcrafted Milestone Decor Props (grouped cleanly under Node3D roots for sync_milestone_unlocks!)
+	# (a) Field Camp Bed (walnut frame, headboard, patchwork quilt & cream pillow)
+	var bed_root := Node3D.new()
+	bed_root.name = "Decor_CampBed"
+	bed_root.position = Vector3(-4.2, 0.0, -3.2)
+	stage_root.add_child(bed_root)
+	add_box(bed_root, Vector3(2.26, 0.34, 1.28), Vector3(0.0, 0.17, 0.0), walnut)
+	add_box(bed_root, Vector3(0.16, 1.05, 1.32), Vector3(-1.08, 0.52, 0.0), walnut)
+	add_box(bed_root, Vector3(2.08, 0.24, 1.16), Vector3(0.04, 0.44, 0.0), quilt_mat)
+	add_box(bed_root, Vector3(0.46, 0.16, 0.88), Vector3(-0.74, 0.60, 0.0), pillow_mat)
+	_decor_meshes["camp_bed"] = bed_root
+
+	# (b) Starter Plush Shelf (mahogany bookcase displaying dino_plushies_shelf.png!)
+	var plush_root := Node3D.new()
+	plush_root.name = "Decor_KindlonyPlushShelf"
+	plush_root.position = Vector3(-1.85, 0.0, -4.35)
+	stage_root.add_child(plush_root)
+	add_box(plush_root, Vector3(1.42, 1.72, 0.54), Vector3(0.0, 0.86, 0.0), walnut)
+	add_box(plush_root, Vector3(1.50, 0.12, 0.60), Vector3(0.0, 1.74, 0.0), bronze_mat)
+	HD2DEnvironment.add_quad_screen(plush_root, Vector2(1.26, 1.54), Vector3(0.0, 0.88, 0.28), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/dino_plushies_shelf.png"))
+	_decor_meshes["kindlony_plush"] = plush_root
+
+	# (c) Excavated Fossil Mount (glass-and-brass specimen case displaying lab_amber_showcase_fossil.png!)
+	var fos_root := Node3D.new()
+	fos_root.name = "Decor_FossilPedestal"
+	fos_root.position = Vector3(1.85, 0.0, -4.25)
+	stage_root.add_child(fos_root)
+	add_box(fos_root, Vector3(1.06, 0.78, 0.82), Vector3(0.0, 0.39, 0.0), walnut)
+	add_box(fos_root, Vector3(1.14, 0.10, 0.88), Vector3(0.0, 0.82, 0.0), bronze_mat)
+	var glass_m := StandardMaterial3D.new()
+	glass_m.albedo_color = Color(0.96, 0.76, 0.34, 0.26)
+	glass_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	add_box(fos_root, Vector3(0.90, 1.05, 0.66), Vector3(0.0, 1.38, 0.0), glass_m, Vector3.ZERO, false)
+	var fos_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_amber_showcase_fossil.png")
+	if fos_tex != null:
+		add_pixel_prop_sprite(fos_root, fos_tex, Vector3(0.0, 0.88, 0.0), 0.96)
+	add_omni(fos_root, Vector3(0.0, 1.45, 0.35), Color("#FFC248"), 1.05, 4.4)
+	_decor_meshes["fossil_pedestal"] = fos_root
+
+	# (d) Apex Crest Wall Rack (framed bronze-and-walnut gallery plaque!)
+	var plaque_root := Node3D.new()
+	plaque_root.name = "Decor_TrophyPlaque"
+	plaque_root.position = Vector3(0.0, 2.52, -4.88)
+	stage_root.add_child(plaque_root)
+	add_box(plaque_root, Vector3(2.26, 1.34, 0.12), Vector3.ZERO, walnut)
+	add_box(plaque_root, Vector3(2.14, 1.22, 0.14), Vector3(0.0, 0.0, 0.01), bronze_mat)
+	HD2DEnvironment.add_quad_screen(plaque_root, Vector2(1.94, 1.06), Vector3(0.0, 0.0, 0.09), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png"))
+	_decor_meshes["trophy_plaque"] = plaque_root
+
+	# (e) Golden Worldhearth Monument (stepped carved-masonry pedestal + radiant amber crystal & crown!)
+	var stat_root := Node3D.new()
+	stat_root.name = "Decor_ApexLegendStatue"
+	stat_root.position = Vector3(4.2, 0.0, -3.4)
+	stage_root.add_child(stat_root)
+	add_cyl(stat_root, 0.72, 0.84, 0.26, 12, Vector3(0.0, 0.13, 0.0), masonry)
+	add_cyl(stat_root, 0.48, 0.56, 0.96, 12, Vector3(0.0, 0.74, 0.0), walnut)
+	add_cyl(stat_root, 0.54, 0.52, 0.12, 12, Vector3(0.0, 1.28, 0.0), bronze_mat)
+	var crown_orb := add_cyl(stat_root, 0.28, 0.34, 0.62, 8, Vector3(0.0, 1.68, 0.0), gold_mat)
+	_floating_nodes.append({ "node": crown_orb, "base_y": 1.68, "amp": 0.05, "speed": 2.4, "phase": 0.0 })
+	add_omni(stat_root, Vector3(0.0, 1.85, 0.25), Color("#FFD258"), 1.25, 5.2)
+	_decor_meshes["apex_legend_statue"] = stat_root
+
+	# 3. Superboss Commemorative Cabin Decor & Jukebox Unlocks (detailed sculpted props!)
+	var ivory_mat := make_px_mat("", Color("#F6EFE0"), Vector3.ONE, 0.55)
 	for sb in SUPERBOSS_OUTPOST_UNLOCKS:
 		var uid := str(sb["id"])
 		var col := Color(str(sb["color"]))
 		var pos: Vector3 = sb["pos"] as Vector3
-		var sb_mat := make_px_mat("", col, Vector3.ONE, 0.42, col.lightened(0.15), 0.35, 0.25)
-		var prop_node: Node3D
-		if uid == "outpost_cynthia_piano":
-			prop_node = add_box(stage_root, Vector3(1.15, 0.72, 0.85), pos + Vector3(0.0, 0.36, 0.0), sb_mat)
-		elif uid == "outpost_kanto_banner" or uid == "outpost_dragon_standard":
-			prop_node = add_box(stage_root, Vector3(0.95, 1.35, 0.10), pos, sb_mat)
-		else:
-			prop_node = add_cyl(stage_root, 0.32, 0.38, 1.05, 8, pos + Vector3(0.0, 0.52, 0.0), sb_mat)
+		var sb_mat := make_px_mat("", col, Vector3.ONE, 0.42, col.lightened(0.15), 0.45, 0.25)
+		var prop_node := Node3D.new()
 		prop_node.name = "SuperbossOutpostProp_%s" % uid
+		prop_node.position = pos
+		stage_root.add_child(prop_node)
+		if uid == "outpost_cynthia_piano":
+			add_box(prop_node, Vector3(1.22, 0.34, 0.86), Vector3(0.0, 0.68, 0.0), sb_mat)
+			add_box(prop_node, Vector3(1.06, 0.08, 0.26), Vector3(0.0, 0.58, 0.46), ivory_mat)
+			for lx: float in [-0.48, 0.48]:
+				add_cyl(prop_node, 0.05, 0.04, 0.54, 6, Vector3(lx, 0.27, 0.32), sb_mat)
+				add_cyl(prop_node, 0.05, 0.04, 0.54, 6, Vector3(lx, 0.27, -0.32), sb_mat)
+		elif uid == "outpost_kanto_banner" or uid == "outpost_dragon_standard":
+			add_box(prop_node, Vector3(1.04, 0.10, 0.14), Vector3(0.0, 0.72, 0.0), bronze_mat)
+			add_box(prop_node, Vector3(0.92, 1.32, 0.08), Vector3(0.0, 0.0, 0.0), sb_mat)
+			add_box(prop_node, Vector3(0.76, 1.12, 0.10), Vector3(0.0, 0.0, 0.01), bronze_mat, Vector3.ZERO, false)
+		else:
+			add_cyl(prop_node, 0.34, 0.42, 0.68, 10, Vector3(0.0, 0.34, 0.0), walnut)
+			add_cyl(prop_node, 0.38, 0.36, 0.08, 10, Vector3(0.0, 0.72, 0.0), bronze_mat)
+			add_cyl(prop_node, 0.20, 0.24, 0.42, 8, Vector3(0.0, 0.98, 0.0), sb_mat)
+			add_omni(prop_node, Vector3(0.0, 1.15, 0.15), col, 0.85, 3.6)
 		prop_node.visible = false
 		_superboss_decor_meshes[uid] = prop_node
 
-	add_omni(stage_root, Vector3(0.0, 2.8, -1.6), Color("#FFD892"), 2.1, 10.5)
+	add_omni(stage_root, Vector3(0.0, 3.4, -0.8), Color("#FFE2A6"), 1.65, 11.5)
 	spawn_player_at(Vector3(0.0, 0.0, 2.6), 3)
 
 	_visitor_sprites["prof_ginkgo"] = spawn_character_3d("prof_ginkgo", Vector3(-2.6, 0.0, -0.8), 0, 1.50)

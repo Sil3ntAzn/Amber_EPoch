@@ -27,6 +27,7 @@ var _start_manual_btn: Button = null
 var _no_queue_btn: Button = null
 var _cam_mode_btn: Button = null
 var _calm_cam_btn: Button = null
+var _min_grind_btn: Button = null
 var _ctrl_lbl: Label = null
 var _close_btn: Button = null
 var _current_speed_idx: int = 1
@@ -226,6 +227,16 @@ func _build_ui() -> void:
 	)
 	row5.add_child(_calm_cam_btn)
 
+	_min_grind_btn = _make_button("MIN GRIND (31 IVs): OFF")
+	_min_grind_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_min_grind_btn.tooltip_text = "All creatures have perfect 31 IVs & 0 EVs (no EV training needed)"
+	_min_grind_btn.pressed.connect(func() -> void:
+		DifficultyManager.set_minimal_grinding_enabled(not DifficultyManager.is_minimal_grinding_enabled(), false)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	vbox.add_child(_min_grind_btn)
+
 	# [controls] live binding readout + reset
 	var ctrl_panel := PanelContainer.new()
 	ctrl_panel.add_theme_stylebox_override(
@@ -381,6 +392,8 @@ func _update_labels() -> void:
 		_cam_mode_btn.text = "CAM: %s" % ("BEHIND 3D" if TrainerSettings.battle_camera_mode == "behind" else "SIDE VIEW")
 	if is_instance_valid(_calm_cam_btn):
 		_calm_cam_btn.text = "CALM CAM: %s" % ("ON" if TrainerSettings.calm_camera else "OFF")
+	if is_instance_valid(_min_grind_btn):
+		_min_grind_btn.text = "MIN GRIND (31 IVs · 0 EVs): %s" % ("ON" if DifficultyManager.is_minimal_grinding_enabled() else "OFF")
 	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  SPEED: F2  |  MOVES: %s/%s/%s/%s" % [
 		TrainerSettings.get_action_binding_label("interact"),
 		TrainerSettings.get_action_binding_label("open_map"),

@@ -2333,9 +2333,9 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	{
 		"zone_id": "sparkcrag",
 		"region_id": "mesozoic_basin",
-		"display_name": "Sparkcrag",
+		"display_name": "Sparkcrag City",
 		"short_label": "SPARKCRAG",
-		"subtitle": "Northwest Storm-Glass Cliffs",
+		"subtitle": "Storm-Glass Metropolis & Syndicate HQ",
 		"node_kind": "trial_town",
 		"act": 1,
 		"era": "Triassic",
@@ -2351,11 +2351,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R3", "R4 -> Ashcradle"],
-		"facilities": ["TRIAL", "MART", "RELICS", "MED", "GENERATOR"],
-		"facility_list": ["Storm-Glass Arena (Trial II)", "Trading Post (Held Relics)", "Wind-Wheel Generator House", "Sparkcrag Med-Bay"],
+		"facilities": ["TRIAL", "HQ", "MART", "RELICS", "MED", "GUILD"],
+		"facility_list": ["Obsidian Syndicate HQ Tower", "Storm-Glass Arena (Trial II)", "Amber Exchange & Skyscraper District", "Sparkcrag Guildhall", "Trading Post (Held Relics)", "Sparkcrag Med-Bay"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Northwest cliff hub housing Warden Mirei's Storm-Glass Arena (Trial II), Sparkcrag Trading Post (Mart + Held Relics) & Wind-Wheel Generator House.",
+		"description": "Bustling Storm-Glass skyscraper metropolis housing the towering Obsidian Syndicate HQ, Storm-Glass Arena, Sparkcrag Guildhall, Trading Post & Amber Exchange Tower.",
 	},
 	{
 		"zone_id": "ashcradle",
@@ -3097,6 +3097,7 @@ var secret_base_data: Dictionary = {}
 var active_stew_buff: Dictionary = {} # { "buff_id": "exp_boost"|"rare_fossil_luck"|"apex_lure", "stew_name": String, "label": String, "multiplier": float, "remaining_sec": float, "duration_sec": float }
 var difficulty_mode: String = "STANDARD"
 var soft_level_caps_enabled: bool = false
+var minimal_grinding_enabled: bool = false
 var trainer_wardrobe: Dictionary = {}
 var unlocked_mounts: Array[String] = []
 var active_mount_id: String = ""
@@ -3860,6 +3861,7 @@ func to_save_dict() -> Dictionary:
 		"active_stew_buff": active_stew_buff.duplicate(true),
 		"difficulty_mode": difficulty_mode,
 		"soft_level_caps_enabled": soft_level_caps_enabled,
+		"minimal_grinding_enabled": minimal_grinding_enabled,
 		"trainer_wardrobe": trainer_wardrobe.duplicate(true),
 		"unlocked_mounts": unlocked_mounts.duplicate(),
 		"active_mount_id": active_mount_id,
@@ -4549,6 +4551,9 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	active_stew_buff = (data.get("active_stew_buff", {}) as Dictionary).duplicate(true) if data.get("active_stew_buff") is Dictionary else {}
 	difficulty_mode = DifficultyManager.sanitize_difficulty(str(data.get("difficulty_mode", "STANDARD")))
 	soft_level_caps_enabled = bool(data.get("soft_level_caps_enabled", false))
+	minimal_grinding_enabled = bool(data.get("minimal_grinding_enabled", TrainerSettings.minimal_grinding_enabled if TrainerSettings != null else false))
+	if TrainerSettings != null:
+		TrainerSettings.minimal_grinding_enabled = minimal_grinding_enabled
 	trainer_wardrobe = (data.get("trainer_wardrobe", {}) as Dictionary).duplicate(true) if data.get("trainer_wardrobe") is Dictionary else {}
 	unlocked_mounts.clear()
 	if data.get("unlocked_mounts") is Array:
@@ -4943,6 +4948,10 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"valencius_necrozma_kit_claimed",
 	"megalo_tower_necrozma_cleared",
 	"ultra_necrozma_defeated",
+	"syndicate_hq_vault_claimed",
+	"syndicate_hq_grunt_west_defeated",
+	"syndicate_hq_grunt_east_defeated",
+	"syndicate_hq_exec_cleared",
 ]
 
 
@@ -5095,6 +5104,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	active_stew_buff.clear()
 	difficulty_mode = "STANDARD"
 	soft_level_caps_enabled = false
+	minimal_grinding_enabled = TrainerSettings.minimal_grinding_enabled if TrainerSettings != null else false
 	trainer_wardrobe.clear()
 	unlocked_mounts.clear()
 	active_mount_id = ""
@@ -5596,20 +5606,21 @@ func _recalculate_member_stats(member: Dictionary) -> Dictionary:
 	var old_sp_def := int(member.get("sp_def", 10))
 	var old_spd := int(member.get("spd", 10))
 
-	var hp_ev_bonus: float = floor(float(evs["hp"]) / 4.0)
-	var atk_ev_bonus: float = floor(float(evs["atk"]) / 4.0)
-	var def_ev_bonus: float = floor(float(evs["def"]) / 4.0)
-	var spa_ev_bonus: float = floor(float(evs["sp_atk"]) / 4.0)
-	var spd_ev_bonus: float = floor(float(evs["sp_def"]) / 4.0)
-	var spe_ev_bonus: float = floor(float(evs["spd"]) / 4.0)
+	var min_grind: bool = DifficultyManager.is_minimal_grinding_enabled()
+	var hp_ev_bonus: float = 0.0 if min_grind else floor(float(evs["hp"]) / 4.0)
+	var atk_ev_bonus: float = 0.0 if min_grind else floor(float(evs["atk"]) / 4.0)
+	var def_ev_bonus: float = 0.0 if min_grind else floor(float(evs["def"]) / 4.0)
+	var spa_ev_bonus: float = 0.0 if min_grind else floor(float(evs["sp_atk"]) / 4.0)
+	var spd_ev_bonus: float = 0.0 if min_grind else floor(float(evs["sp_def"]) / 4.0)
+	var spe_ev_bonus: float = 0.0 if min_grind else floor(float(evs["spd"]) / 4.0)
 
 	var ivs: Dictionary = (member["ivs"] as Dictionary) if (member.get("ivs") is Dictionary) else {}
-	var hp_iv: float = clampf(float(ivs.get("hp", 0)), 0.0, 31.0)
-	var atk_iv: float = clampf(float(ivs.get("atk", 0)), 0.0, 31.0)
-	var def_iv: float = clampf(float(ivs.get("def", 0)), 0.0, 31.0)
-	var spa_iv: float = clampf(float(ivs.get("sp_atk", 0)), 0.0, 31.0)
-	var spd_iv: float = clampf(float(ivs.get("sp_def", 0)), 0.0, 31.0)
-	var spe_iv: float = clampf(float(ivs.get("spd", 0)), 0.0, 31.0)
+	var hp_iv: float = 31.0 if min_grind else clampf(float(ivs.get("hp", 0)), 0.0, 31.0)
+	var atk_iv: float = 31.0 if min_grind else clampf(float(ivs.get("atk", 0)), 0.0, 31.0)
+	var def_iv: float = 31.0 if min_grind else clampf(float(ivs.get("def", 0)), 0.0, 31.0)
+	var spa_iv: float = 31.0 if min_grind else clampf(float(ivs.get("sp_atk", 0)), 0.0, 31.0)
+	var spd_iv: float = 31.0 if min_grind else clampf(float(ivs.get("sp_def", 0)), 0.0, 31.0)
+	var spe_iv: float = 31.0 if min_grind else clampf(float(ivs.get("spd", 0)), 0.0, 31.0)
 
 	var new_max_hp := maxi(1, int(floor(((2.0 * float(base_stats.get("hp", 60)) + hp_iv + hp_ev_bonus) * lv) / 100.0)) + lv + 10)
 	var new_atk := maxi(1, int(floor((floor(((2.0 * float(base_stats.get("atk", 60)) + atk_iv + atk_ev_bonus) * lv) / 100.0) + 5.0) * get_nature_modifier(stat_nature_id, "atk"))))
@@ -5674,7 +5685,21 @@ func get_total_evs(member: Dictionary) -> int:
 	return total
 
 
+func recalculate_all_owned_stats() -> void:
+	for i in range(party.size()):
+		var m: Variant = party[i]
+		if m is Dictionary:
+			_recalculate_member_stats(m as Dictionary)
+	for j in range(amber_box.size()):
+		var b: Variant = amber_box[j]
+		if b is Dictionary:
+			_recalculate_member_stats(b as Dictionary)
+	party_changed.emit()
+
+
 func award_party_evs(party_index: int, ev_yield: Dictionary, auto_save: bool = true) -> Dictionary:
+	if DifficultyManager.is_minimal_grinding_enabled():
+		return {}
 	if party_index < 0 or party_index >= party.size():
 		return {}
 
@@ -5752,6 +5777,8 @@ func get_usable_vitamin_item_ids() -> Array[String]:
 
 
 func can_use_vitamin(party_index: int, item_id: String) -> bool:
+	if DifficultyManager.is_minimal_grinding_enabled():
+		return false
 	if party_index < 0 or party_index >= party.size():
 		return false
 	var key := item_id.strip_edges().to_lower()
@@ -5770,6 +5797,8 @@ func can_use_vitamin(party_index: int, item_id: String) -> bool:
 
 
 func use_vitamin(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
+	if DifficultyManager.is_minimal_grinding_enabled():
+		return { "ok": false, "gained": 0, "stat": "", "reason": "minimal_grinding_active" }
 	if not can_use_vitamin(party_index, item_id):
 		return { "ok": false, "gained": 0, "stat": "" }
 
@@ -9873,6 +9902,8 @@ func apply_amber_bottle_cap(
 ) -> Dictionary:
 	## Rimwatch Camp Hyper Training: spends an Amber Bottle Cap (1 IV -> 31) or
 	## Gold Amber Bottle Cap (all 6 IVs -> 31), persists `hyper_trained_stats`, and recalculates stats!
+	if DifficultyManager.is_minimal_grinding_enabled():
+		return { "ok": false, "reason": "minimal_grinding_active" }
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
 	var cap_item := "gold_amber_bottle_cap" if use_gold_cap else "amber_bottle_cap"

@@ -38,36 +38,80 @@ func _get_default_camera_pose() -> Dictionary:
 
 func _get_default_env_colors() -> Dictionary:
 	return {
-		"bg": Color("#101420"),
-		"ambient": Color("#46546E"),
-		"ambient_energy": 0.92,
+		"bg": Color("#201B18"),
+		"ambient": Color("#6E6458"),
+		"ambient_energy": 0.94,
 		"sun_color": Color("#FFE8C6"),
-		"sun_energy": 1.25,
-		"sun_rot": Vector3(-48.0, -24.0, 0.0),
-		"fog_enabled": true,
-		"fog_color": Color("#141928"),
-		"fog_density": 0.010,
-		"glow_intensity": 0.62,
+		"sun_energy": 1.32,
+		"sun_rot": Vector3(-44.0, -24.0, 0.0),
+		"fog_enabled": false,
+		"fog_color": Color("#221E1A"),
+		"fog_density": 0.0,
+		"glow_intensity": 0.46,
 	}
 
 
 func _build_landmark_geometry() -> void:
-	var deck_mat := make_px_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", Color("#6A748A"), Vector3(10.0, 10.0, 1.0), 0.42)
-	var wall_mat := make_px_mat("res://assets/tiles/bw2/temple_wall_bw2.png", Color("#3A4052"), Vector3(6.0, 2.0, 1.0), 0.78)
-	var bronze_mat := make_px_mat("", Color("#9A6D3F"), Vector3.ONE, 0.40, Color(0, 0, 0, 0), 0.0, 0.58)
-	var cyan_glow := make_px_mat("", Color("#52F2FF"), Vector3.ONE, 0.20, Color("#2AD8FF"), 2.1)
+	## Prof. Ginkgo's Warm Sunlit Paleo-Tech Fuse Crucible Lab — unified with Prof. Valencius's Lab!
+	var oak_mat := make_px_mat("res://assets/interiors/house_soft_oak_floor.png", Color("#F2E6D2"), Vector3(6.5, 5.2, 1.0), 0.88)
+	var deck_mat := make_px_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#D8D4CC"), Vector3(4.5, 3.8, 1.0), 0.86)
+	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.84, 0.78, 0.68))
+	var wainscot := make_pixel_preset_mat("wood_plank_grain", Color("#8A5B36"), Vector3(2.4, 1.0, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var walnut := make_pixel_preset_mat("wood_plank_grain", Color("#52341E"), Vector3(1.8, 1.4, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var masonry := make_pixel_preset_mat("hearth_stone_masonry", Color("#74727A"), Vector3(2.0, 2.0, 1.0))
+	var bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#D8AE68"), Vector3(1.6, 1.0, 1.0), true)
+	var cyan_glow := make_px_mat("", Color("#52F2FF"), Vector3.ONE, 0.20, Color("#2AD8FF"), 1.85)
 	cyan_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var amber_glow := make_px_mat("", Color("#FFD054"), Vector3.ONE, 0.20, Color("#F4A236"), 2.2)
+	var amber_glow := make_px_mat("", Color("#FFD054"), Vector3.ONE, 0.20, Color("#F4A236"), 1.95)
 	amber_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
-	# Lab Floor & Curved Basalt Walls
-	add_plane(stage_root, Vector2(20.0, 16.0), Vector3(0.0, 0.0, -1.0), deck_mat)
-	add_box(stage_root, Vector3(18.0, 4.8, 0.6), Vector3(0.0, 2.4, -7.2), wall_mat)
-	add_box(stage_root, Vector3(0.6, 4.8, 15.0), Vector3(-9.0, 2.4, 0.0), wall_mat)
-	add_box(stage_root, Vector3(0.6, 4.8, 15.0), Vector3(9.0, 2.4, 0.0), wall_mat)
+	# 1. Warm Honey-Oak Lab Floor, Recessed Carved Stone Crucible Deck & Timber-Framed Sandstone Walls
+	add_plane(stage_root, Vector2(18.4, 15.2), Vector3(0.0, 0.0, -1.0), oak_mat)
+	add_box(stage_root, Vector3(10.8, 0.05, 8.8), Vector3(0.0, 0.025, -2.0), bronze_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(10.4, 0.07, 8.4), Vector3(0.0, 0.035, -2.0), deck_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(18.0, 4.8, 0.55), Vector3(0.0, 2.4, -7.2), wall_mat)
+	add_box(stage_root, Vector3(0.55, 4.8, 15.0), Vector3(-9.0, 2.4, 0.0), wall_mat)
+	add_box(stage_root, Vector3(0.55, 4.8, 15.0), Vector3(9.0, 2.4, 0.0), wall_mat)
+	add_box(stage_root, Vector3(17.8, 1.10, 0.62), Vector3(0.0, 0.55, -7.14), wainscot)
+	add_box(stage_root, Vector3(0.62, 1.10, 14.8), Vector3(-8.92, 0.55, 0.0), wainscot)
+	add_box(stage_root, Vector3(0.62, 1.10, 14.8), Vector3(8.92, 0.55, 0.0), wainscot)
+	add_box(stage_root, Vector3(18.0, 0.20, 0.68), Vector3(0.0, 4.72, -7.14), walnut)
 
-	# Central Ancient Spark Crucible Chamber (Stepped Bronze Pedestal + Twin Helix Rings + Core)
-	add_cyl(stage_root, 2.45, 2.70, 0.34, 24, Vector3(0.0, 0.17, -2.4), wall_mat)
+	# Twin Sunlit Conservatory Lab Windows + Framed Paleo-Tech Charts + Bookshelves + Potted Ferns
+	var win_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_sunset_window.png")
+	var wmat := StandardMaterial3D.new()
+	if win_tex != null:
+		wmat.albedo_texture = win_tex
+		wmat.emission_texture = win_tex
+	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	wmat.emission_enabled = true
+	wmat.emission = Color("#FFE2A6")
+	wmat.emission_energy_multiplier = 0.56
+	for wx: float in [-5.8, 5.8]:
+		add_box(stage_root, Vector3(2.2, 1.72, 0.14), Vector3(wx, 2.85, -6.88), walnut)
+		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.94, 1.50), Vector3(wx, 2.85, -6.78), wmat)
+		stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.45, -5.2), 1.55, 3.8, Vector3(22.0, -12.0 if wx < 0.0 else 12.0, 12.0), Color("#FFE4A8"), 0.12))
+	add_box(stage_root, Vector3(2.12, 1.48, 0.10), Vector3(-2.4, 2.72, -6.92), walnut)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.90, 1.28), Vector3(-2.4, 2.72, -6.84), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/lab_paleo_chart.png"))
+	add_box(stage_root, Vector3(2.12, 1.48, 0.10), Vector3(2.4, 2.72, -6.92), walnut)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.90, 1.28), Vector3(2.4, 2.72, -6.84), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/posters/poster_lab_fossils.png"))
+	for sx_b: float in [-7.6, 7.6]:
+		add_box(stage_root, Vector3(1.55, 2.15, 0.65), Vector3(sx_b, 1.075, -6.42), walnut)
+		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.36, 1.92), Vector3(sx_b, 1.10, -6.08), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_1f/bookshelf_tall.png"))
+	# Research desks & amber specimen cases along west/east flanks
+	for sd: float in [-1.0, 1.0]:
+		add_box(stage_root, Vector3(1.15, 0.86, 2.45), Vector3(sd * 7.6, 0.43, -1.6), walnut)
+		add_box(stage_root, Vector3(1.22, 0.10, 2.55), Vector3(sd * 7.6, 0.88, -1.6), bronze_mat)
+		var fc_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_amber_showcase_fossil.png")
+		if fc_tex != null:
+			add_pixel_prop_sprite(stage_root, fc_tex, Vector3(sd * 7.45, 0.94, -1.6), 0.96)
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
+	if fern_tex != null:
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-7.4, 0.0, 3.8), 1.42)
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(7.4, 0.0, 3.8), 1.42)
+
+	# 2. Central Ancient Spark Crucible Chamber (Stepped Masonry & Brass Pedestal + Twin Helix Rings + Core)
+	add_cyl(stage_root, 2.45, 2.70, 0.34, 24, Vector3(0.0, 0.17, -2.4), masonry)
 	add_cyl(stage_root, 1.65, 1.85, 0.42, 24, Vector3(0.0, 0.55, -2.4), bronze_mat)
 	var core := MeshInstance3D.new()
 	var sm := SphereMesh.new()
@@ -98,14 +142,22 @@ func _build_landmark_geometry() -> void:
 	_helix_ring_b.material_override = amber_glow
 	stage_root.add_child(_helix_ring_b)
 
-	add_omni(stage_root, Vector3(0.0, 2.3, -2.4), Color("#FFB844"), 2.4, 9.5)
+	add_omni(stage_root, Vector3(0.0, 2.3, -2.4), Color("#FFB844"), 2.2, 9.5)
 
-	# Twin Glass Containment Coils & Instrument Consoles
+	# 3. Twin Brass-Capped Glass Containment Coils & Warm Laboratory Lighting
+	var glass_tube := StandardMaterial3D.new()
+	glass_tube.albedo_color = Color(0.42, 0.94, 1.0, 0.36)
+	glass_tube.emission_enabled = true
+	glass_tube.emission = Color("#36E4FF")
+	glass_tube.emission_energy_multiplier = 0.95
+	glass_tube.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	for sx: float in [-4.4, 4.4]:
-		add_cyl(stage_root, 0.72, 0.80, 0.42, 16, Vector3(sx, 0.21, -4.4), bronze_mat)
-		add_cyl(stage_root, 0.56, 0.56, 2.85, 16, Vector3(sx, 1.85, -4.4), cyan_glow, Vector3.ZERO, false)
+		add_cyl(stage_root, 0.72, 0.80, 0.42, 16, Vector3(sx, 0.21, -4.4), walnut)
+		add_cyl(stage_root, 0.76, 0.76, 0.10, 16, Vector3(sx, 0.45, -4.4), bronze_mat)
+		add_cyl(stage_root, 0.54, 0.54, 2.75, 16, Vector3(sx, 1.85, -4.4), glass_tube, Vector3.ZERO, false)
+		add_cyl(stage_root, 0.18, 0.18, 2.50, 10, Vector3(sx, 1.85, -4.4), cyan_glow, Vector3.ZERO, false)
 		add_cyl(stage_root, 0.72, 0.72, 0.28, 16, Vector3(sx, 3.35, -4.4), bronze_mat)
-		add_omni(stage_root, Vector3(sx, 2.0, -4.4), Color("#3CE8FF"), 1.6, 6.5)
+		add_omni(stage_root, Vector3(sx, 2.0, -4.4), Color("#3CE8FF"), 1.35, 6.2)
 
 	# Overworld Relic Chest: Eviolite (Amber Nucleus) vaulted in the east paleo-tech alcove!
 	spawn_relic_chest("eviolite", "chest_fuse_crucible_eviolite", Vector3(4.2, 0.0, 1.8))

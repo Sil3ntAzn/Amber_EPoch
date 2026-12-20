@@ -48,6 +48,12 @@ const PREFAB_ART_CATALOG: Dictionary = {
 	"arena_canopy":           "res://assets/buildings/modular/arena_canopy.png",
 	"arena_apex":             "res://assets/buildings/modular/arena_apex.png",
 	"geyserwind_hall":        "res://assets/buildings/modular/geyserwind_hall.png",
+	# Metropolis Skyscrapers & Villain HQ Mega-Tower
+	"syndicate_hq_tower":     "res://assets/buildings/modular/battle_tower.png",
+	"skyscraper_amber":       "res://assets/buildings/modular/citadel_house.png",
+	"skyscraper_slate":       "res://assets/buildings/modular/citadel_house.png",
+	"skyscraper_glass":       "res://assets/buildings/modular/fuse_crucible_lab.png",
+	"arcade_tower":           "res://assets/buildings/modular/battle_dojo.png",
 }
 
 @export_group("Modular Prehistoric Prefab")

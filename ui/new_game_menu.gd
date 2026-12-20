@@ -44,6 +44,7 @@ var _rand_checks: Dictionary = {} # key -> CheckButton
 var _extinction_check: CheckButton = null
 var _hard_mode_check: CheckButton = null
 var _soft_cap_check: CheckButton = null
+var _minimal_grind_check: CheckButton = null
 var _desc_lbl: Label = null
 var _start_btn: Button = null
 var _back_btn: Button = null
@@ -99,6 +100,12 @@ func set_soft_level_caps_enabled(enabled: bool) -> void:
 		_soft_cap_check.button_pressed = enabled
 
 
+func set_minimal_grinding_enabled(enabled: bool) -> void:
+	_config["minimal_grinding_enabled"] = enabled
+	if is_instance_valid(_minimal_grind_check):
+		_minimal_grind_check.button_pressed = enabled
+
+
 func confirm_selection() -> void:
 	if is_instance_valid(_seed_edit):
 		var parsed := _seed_edit.text.strip_edges().to_int()
@@ -109,8 +116,10 @@ func confirm_selection() -> void:
 	var final_cfg := get_selected_config()
 	final_cfg["difficulty_mode"] = DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
 	final_cfg["soft_level_caps_enabled"] = bool(_config.get("soft_level_caps_enabled", false))
+	final_cfg["minimal_grinding_enabled"] = bool(_config.get("minimal_grinding_enabled", DifficultyManager.is_minimal_grinding_enabled()))
 	DifficultyManager.set_difficulty_mode(str(final_cfg["difficulty_mode"]), false)
 	DifficultyManager.set_soft_level_cap_enabled(bool(final_cfg["soft_level_caps_enabled"]), false)
+	DifficultyManager.set_minimal_grinding_enabled(bool(final_cfg["minimal_grinding_enabled"]), false)
 	mode_confirmed.emit(final_cfg)
 	queue_free()
 
@@ -346,6 +355,15 @@ func _build_ui() -> void:
 	_soft_cap_check.button_pressed = bool(_config.get("soft_level_caps_enabled", false))
 	_soft_cap_check.toggled.connect(func(on: bool) -> void: _config["soft_level_caps_enabled"] = on)
 	diff_row.add_child(_soft_cap_check)
+
+	_minimal_grind_check = CheckButton.new()
+	_minimal_grind_check.name = "MinimalGrindingCheck"
+	_minimal_grind_check.text = "MIN GRIND (31 IVs • 0 EVs)"
+	_minimal_grind_check.add_theme_font_override("font", body_font)
+	_minimal_grind_check.add_theme_font_size_override("font_size", 6)
+	_minimal_grind_check.button_pressed = bool(_config.get("minimal_grinding_enabled", DifficultyManager.is_minimal_grinding_enabled()))
+	_minimal_grind_check.toggled.connect(func(on: bool) -> void: _config["minimal_grinding_enabled"] = on)
+	diff_row.add_child(_minimal_grind_check)
 
 	var spacer := Control.new()
 	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL

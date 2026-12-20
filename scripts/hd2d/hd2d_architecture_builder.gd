@@ -91,6 +91,10 @@ static func build_building_3d(
 			_build_guild_workshop(ctx, kind == "apricorn_smithy")
 		"stilt_house", "thermal_longhouse", "citadel_house":
 			_build_biome_residence(ctx, kind)
+		"syndicate_hq_tower":
+			_build_syndicate_hq_tower(ctx)
+		"skyscraper_amber", "skyscraper_slate", "skyscraper_glass", "arcade_tower":
+			_build_city_skyscraper(ctx, kind)
 		_:
 			_build_cottage_or_house(ctx, kind)
 
@@ -104,9 +108,19 @@ static func _resolve_kind(b: OverworldBuilding) -> String:
 		var pk := (b as PrehistoricBuildingPrefab).prefab_kind.strip_edges().to_lower()
 		if not pk.is_empty():
 			return pk
+	var bid := b.building_id.to_lower()
+	if bid.contains("syndicate_hq") or bid.contains("obsidian_syndicate"):
+		return "syndicate_hq_tower"
+	if bid.contains("arcade"):
+		return "arcade_tower"
+	if bid.contains("skyscraper") or bid.contains("exchange_tower") or bid.contains("condo_tower") or bid.contains("commerce_tower"):
+		if bid.contains("glass"):
+			return "skyscraper_glass"
+		if bid.contains("slate") or bid.contains("condo"):
+			return "skyscraper_slate"
+		return "skyscraper_amber"
 	match b.building_preset.strip_edges().to_lower():
 		"trial_arena":
-			var bid := b.building_id.to_lower()
 			if bid.contains("reef"):
 				return "arena_reef"
 			if bid.contains("canopy"):
@@ -1737,6 +1751,352 @@ static func _build_cottage_or_house(ctx: Dictionary, kind: String) -> void:
 	_add_wall_lantern_and_sign(ctx, Vector3(-w * 0.5 - 0.02, 1.98, d * 0.36), timber, roof_col.darkened(0.32), Color("#F2C248"), Color("#FFCA68"), -1.0)
 
 	_add_interactive_doorway(ctx, d * 0.5, 0.32, 1.20, 1.44, timber, _wood_mat(Color("#7C4E28")), stone, roof_col, Color("#FFD478"), false)
+
+
+# ==============================================================================
+# 15. Metropolis Skyscrapers & Obsidian Syndicate Headquarters Mega-Tower
+# ==============================================================================
+
+static func _add_skyscraper_window_band(
+	ctx: Dictionary,
+	w: float,
+	d: float,
+	y_center: float,
+	cols: int,
+	win_h: float,
+	frame_mat: Material,
+	win_col: Color,
+	include_sides: bool = true
+) -> void:
+	## Crisp nearest-neighbor multi-pane skyscraper window ribbon wrapping front (+Z) and sides (-X/+X).
+	var root := ctx["root"] as Node3D
+	var glass_mat := StandardMaterial3D.new()
+	glass_mat.albedo_color = win_col
+	glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	glass_mat.roughness = 0.24
+	glass_mat.emission_enabled = true
+	glass_mat.emission = win_col
+	glass_mat.emission_energy_multiplier = 0.56
+	_register_flicker_window(ctx, glass_mat, null, 0.54, 1.38)
+
+	var usable_w := w * 0.80
+	var slot_w := usable_w / maxf(1.0, float(cols))
+	var pane_w := maxf(0.32, slot_w * 0.62)
+	for ci in range(cols):
+		var wx := -usable_w * 0.5 + (float(ci) + 0.5) * slot_w
+		_add_box(root, Vector3(pane_w + 0.10, win_h + 0.10, 0.10), Vector3(wx, y_center, d * 0.5 + 0.02), frame_mat, false)
+		_add_box(root, Vector3(pane_w, win_h, 0.12), Vector3(wx, y_center, d * 0.5 + 0.03), glass_mat, false)
+		_add_box(root, Vector3(0.05, win_h + 0.04, 0.14), Vector3(wx, y_center, d * 0.5 + 0.04), frame_mat, false)
+		_add_box(root, Vector3(pane_w + 0.14, 0.06, 0.15), Vector3(wx, y_center - win_h * 0.5 - 0.04, d * 0.5 + 0.05), frame_mat, false)
+
+	if include_sides:
+		var side_cols := clampi(int(round(d * 0.65)), 2, 4)
+		var usable_d := d * 0.72
+		var s_slot := usable_d / float(side_cols)
+		var s_pane := maxf(0.34, s_slot * 0.60)
+		for sx: float in [-1.0, 1.0]:
+			for si in range(side_cols):
+				var wz := -usable_d * 0.5 + (float(si) + 0.5) * s_slot
+				_add_box(root, Vector3(0.10, win_h + 0.10, s_pane + 0.10), Vector3(sx * (w * 0.5 + 0.02), y_center, wz), frame_mat, false)
+				_add_box(root, Vector3(0.12, win_h, s_pane), Vector3(sx * (w * 0.5 + 0.03), y_center, wz), glass_mat, false)
+
+
+static func _build_city_skyscraper(ctx: Dictionary, kind: String) -> void:
+	## Iconic Pokémon Metropolis Multi-Story HD-2D Skyscraper (Castelia / Saffron / Veilstone feel
+	## translated cleanly into Amber Epoch's warm sandstone, storm-slate & bronze pixel-art palette).
+	var root := ctx["root"] as Node3D
+	var fw: float = float(ctx["fw"])
+	var fd: float = float(ctx["fd"])
+	var w := clampf(fw * 0.94, 4.4, 6.2)
+	var d := clampf(fd * 0.88, 3.0, 4.4)
+
+	var base_col := Color("#4A4C58")
+	var wall_col := Color("#D8CEB8")
+	var upper_col := Color("#C9BEA6")
+	var trim_col := Color("#B28442")
+	var win_col := Color("#FFE08A")
+	var awning_a := Color("#2B6EA0")
+	var awning_b := Color("#EAE0C8")
+	var floors := 4
+	var floor_h := 1.48
+
+	match kind:
+		"skyscraper_slate":
+			base_col = Color("#363B48")
+			wall_col = Color("#586176")
+			upper_col = Color("#4B5368")
+			trim_col = Color("#C2924C")
+			win_col = Color("#FFD674")
+			awning_a = Color("#426A8C")
+			awning_b = Color("#E8DCC4")
+			floors = 4
+		"skyscraper_glass":
+			base_col = Color("#344454")
+			wall_col = Color("#50788A")
+			upper_col = Color("#6290A2")
+			trim_col = Color("#C89B4E")
+			win_col = Color("#A8F2FF")
+			awning_a = Color("#2C7B8E")
+			awning_b = Color("#F0E6D0")
+			floors = 5
+			floor_h = 1.42
+		"arcade_tower":
+			base_col = Color("#38283A")
+			wall_col = Color("#5A4260")
+			upper_col = Color("#4A3452")
+			trim_col = Color("#E4A83A")
+			win_col = Color("#FFCA5C")
+			awning_a = Color("#C63E34")
+			awning_b = Color("#F2B83C")
+			floors = 4
+		_:
+			# skyscraper_amber (warm sunlit limestone & bronze Castelia-style high-rise!)
+			base_col = Color("#5C564C")
+			wall_col = Color("#DFD2B8")
+			upper_col = Color("#D0C1A4")
+			trim_col = Color("#B68642")
+			win_col = Color("#FFE294")
+			awning_a = Color("#2F7B68")
+			awning_b = Color("#EFE6D2")
+			floors = 5
+			floor_h = 1.44
+
+	var base_mat := _mat(TEX_CARVED_MASONRY, base_col, Vector3(2.8, 1.4, 1.0), 0.90)
+	var wall_mat := _mat(TEX_CARVED_MASONRY, wall_col, Vector3(3.0, 2.4, 1.0), 0.88)
+	var upper_mat := _mat(TEX_TEMPLE_WALL, upper_col, Vector3(2.8, 2.2, 1.0), 0.86)
+	var bronze := _mat(TEX_STONE_RUIN, trim_col, Vector3(1.6, 1.2, 1.0), 0.44, 0.42)
+	var roof_mat := _mat(TEX_CARVED_MASONRY, base_col.darkened(0.18), Vector3(2.4, 2.4, 1.0), 0.80, 0.14)
+	var door_wood := _wood_mat(Color("#4E321D"))
+	var beacon_mat := _emissive_mat(win_col, 0.72)
+
+	# 1. Carved Granite Foundation Plinth + Wide Lobby Steps
+	_add_box(root, Vector3(w + 0.56, 0.36, d + 0.48), Vector3(0.0, 0.18, 0.0), base_mat)
+	_add_box(root, Vector3(2.50, 0.16, 0.56), Vector3(0.0, 0.08, d * 0.5 + 0.38), base_mat, false)
+
+	# 2. Ground Floor Grand Lobby Podium (y = 0.36 .. 2.24)
+	var lobby_h := 1.88
+	_add_box(root, Vector3(w, lobby_h, d), Vector3(0.0, 0.36 + lobby_h * 0.5, 0.0), base_mat)
+	_add_chamfered_quoins(root, w, d, 0.36, lobby_h, bronze, 0.30)
+	_add_box(root, Vector3(w + 0.34, 0.22, d + 0.34), Vector3(0.0, 0.36 + lobby_h + 0.10, 0.0), bronze)
+
+	# Recessed Lobby Entrance + Striped City Awning + Flanking Shopfront Display Windows
+	_add_recessed_entry_porch(root, d * 0.5, 0.36, 2.20, 1.72, 0.64, bronze, roof_mat, base_mat, bronze, false, awning_a, awning_b)
+	_add_mullioned_window(ctx, Vector3(-w * 0.34, 1.32, d * 0.5 + 0.02), Vector2(0.86, 0.96), bronze, base_mat, win_col, 0.0, true)
+	_add_mullioned_window(ctx, Vector3(w * 0.34, 1.32, d * 0.5 + 0.02), Vector2(0.86, 0.96), bronze, base_mat, win_col, 0.0, true)
+	_add_interactive_doorway(ctx, d * 0.5, 0.36, 1.46, 1.60, bronze, door_wood, base_mat, awning_a, win_col, true)
+
+	# 3. Rising Multi-Story Skyscraper Tower Shaft (Floors 2..N-1)
+	var shaft_base_y := 0.36 + lobby_h + 0.20
+	var mid_floors := maxi(2, floors - 2)
+	var shaft_h := float(mid_floors) * floor_h
+	var sw := w * 0.92
+	var sd := d * 0.90
+	_add_box(root, Vector3(sw, shaft_h, sd), Vector3(0.0, shaft_base_y + shaft_h * 0.5, -0.04), wall_mat)
+	# Vertical Art-Deco Corner & Center Pilasters framing the tower height
+	for px in [-sw * 0.48, -sw * 0.16, sw * 0.16, sw * 0.48]:
+		_add_box(root, Vector3(0.22, shaft_h + 0.12, 0.18), Vector3(px, shaft_base_y + shaft_h * 0.5, sd * 0.5 + 0.01), bronze, true)
+	for fi in range(mid_floors):
+		var fy := shaft_base_y + (float(fi) + 0.52) * floor_h
+		_add_skyscraper_window_band(ctx, sw, sd, fy, 4, 0.78, bronze, win_col, true)
+		_add_box(root, Vector3(sw + 0.22, 0.14, sd + 0.22), Vector3(0.0, shaft_base_y + float(fi + 1) * floor_h, -0.04), bronze, true)
+
+	# 4. Stepped Art-Deco Penthouse Setback Tier + Crown Parapet + Rooftop Spire / Skylight!
+	var pent_base_y := shaft_base_y + shaft_h + 0.06
+	var pw := sw * 0.76
+	var pd := sd * 0.78
+	var ph := floor_h * 1.15
+	_add_box(root, Vector3(pw, ph, pd), Vector3(0.0, pent_base_y + ph * 0.5, -0.06), upper_mat)
+	_add_chamfered_quoins(root, pw, pd, pent_base_y, ph, bronze, 0.24)
+	_add_skyscraper_window_band(ctx, pw, pd, pent_base_y + ph * 0.52, 3, 0.76, bronze, win_col, true)
+	var roof_y := pent_base_y + ph
+	_add_box(root, Vector3(pw + 0.32, 0.22, pd + 0.32), Vector3(0.0, roof_y + 0.10, -0.06), bronze)
+	_add_box(root, Vector3(pw + 0.18, 0.18, pd + 0.18), Vector3(0.0, roof_y + 0.24, -0.06), roof_mat)
+
+	# Rooftop architectural personality: Glass Conservatory Dome or Bronze Comm-Spire + Beacon!
+	if kind == "skyscraper_glass" or kind == "arcade_tower":
+		_add_dome(root, minf(pw * 0.32, pd * 0.38), 0.78, Vector3(0.0, roof_y + 0.34, -0.06), beacon_mat, false, 12)
+		_add_cyl(root, 0.08, 0.14, 1.35, 8, Vector3(0.0, roof_y + 1.45, -0.06), bronze, true)
+	else:
+		_add_box(root, Vector3(pw * 0.44, 0.52, pd * 0.46), Vector3(0.0, roof_y + 0.56, -0.06), base_mat)
+		_add_cyl(root, 0.06, 0.14, 1.65, 8, Vector3(0.0, roof_y + 1.60, -0.06), bronze, true)
+		_add_dome(root, 0.16, 1.1, Vector3(0.0, roof_y + 2.42, -0.06), beacon_mat, false, 8)
+		# Classic rooftop water tank / condenser unit on side deck
+		_add_cyl(root, 0.36, 0.36, 0.62, 10, Vector3(-pw * 0.30, roof_y + 0.64, -0.10), _wood_mat(Color("#6A4728")))
+		_add_cyl(root, 0.05, 0.40, 0.26, 10, Vector3(-pw * 0.30, roof_y + 1.06, -0.10), roof_mat)
+
+	# Warm plaza wall lantern flanking street entrance
+	_add_wall_lantern_and_sign(ctx, Vector3(-w * 0.5 - 0.02, 2.02, d * 0.38), bronze, awning_a, trim_col, win_col, -1.0)
+
+
+static func _build_syndicate_hq_tower(ctx: Dictionary) -> void:
+	## Iconic Towering Villain Headquarters Mega-Skyscraper (Obsidian Syndicate HQ in Sparkcrag City!)
+	## Inspired by Team Galactic Veilstone HQ, Silph Co., and Macro Cosmos Tower, unified with
+	## Amber Epoch's carved volcanic basalt, riveted aged-bronze & crimson-amber HD-2D aesthetic!
+	var root := ctx["root"] as Node3D
+	var fw: float = float(ctx["fw"])
+	var fd: float = float(ctx["fd"])
+	var w := clampf(fw * 0.96, 6.4, 7.6)
+	var d := clampf(fd * 0.90, 3.8, 4.8)
+
+	var obs_dark := _mat(TEX_CLIFF_ROCK, Color("#242630"), Vector3(3.0, 2.4, 1.0), 0.88)
+	var obs_mid := _mat(TEX_CARVED_MASONRY, Color("#363A48"), Vector3(3.2, 2.4, 1.0), 0.86)
+	var obs_rib := _mat(TEX_TEMPLE_WALL, Color("#4A4F62"), Vector3(2.4, 2.0, 1.0), 0.82, 0.16)
+	var bronze := _mat(TEX_STONE_RUIN, Color("#C49042"), Vector3(1.8, 1.2, 1.0), 0.42, 0.48)
+	var crimson_mat := _mat(TEX_STONE_RUIN, Color("#A4262E"), Vector3(1.6, 1.2, 1.0), 0.72, 0.14)
+	var crimson_glow := _emissive_mat(Color("#FF4A42"), 0.72)
+	var amber_glow := _emissive_mat(Color("#FFB63C"), 0.74)
+
+	# 1. Monumental Stepped Obsidian Fortress Plinth & Grand Approach Stairs
+	_add_box(root, Vector3(w + 0.86, 0.40, d + 0.72), Vector3(0.0, 0.20, 0.0), obs_dark)
+	_add_box(root, Vector3(w + 0.42, 0.26, d + 0.36), Vector3(0.0, 0.53, 0.0), obs_mid)
+	_add_box(root, Vector3(3.20, 0.18, 0.72), Vector3(0.0, 0.09, d * 0.5 + 0.56), obs_mid, false)
+	_add_box(root, Vector3(2.80, 0.34, 0.44), Vector3(0.0, 0.17, d * 0.5 + 0.36), obs_dark, false)
+
+	# 2. Tier 1 — Grand Corporate Fortress Lobby + Twin Wing Pylons (y = 0.66 .. 3.00)
+	var t1_h := 2.34
+	_add_box(root, Vector3(w, t1_h, d), Vector3(0.0, 0.66 + t1_h * 0.5, 0.0), obs_mid)
+	_add_chamfered_quoins(root, w, d, 0.66, t1_h + 0.08, obs_dark, 0.44)
+	# Twin Art-Deco Armored Corner Buttress Pylons framing the grand portico!
+	for sx: float in [-1.0, 1.0]:
+		_add_box(root, Vector3(0.92, t1_h + 2.85, 0.92), Vector3(sx * (w * 0.46), 0.66 + (t1_h + 2.85) * 0.5, d * 0.44), obs_dark)
+		_add_box(root, Vector3(0.98, 0.18, 0.98), Vector3(sx * (w * 0.46), 0.66 + t1_h + 2.92, d * 0.44), bronze)
+		_add_box(root, Vector3(0.14, t1_h + 2.20, 0.14), Vector3(sx * (w * 0.46), 0.66 + (t1_h + 2.20) * 0.5, d * 0.44 + 0.46), crimson_glow, false)
+	# Dramatic crimson cornice band + portico canopy over sliding glass doors
+	_add_box(root, Vector3(w + 0.44, 0.24, d + 0.44), Vector3(0.0, 3.06, 0.0), bronze)
+	_add_box(root, Vector3(w + 0.36, 0.14, d + 0.36), Vector3(0.0, 3.24, 0.0), crimson_mat)
+	_add_recessed_entry_porch(root, d * 0.5, 0.66, 2.74, 2.16, 0.86, obs_dark, obs_rib, obs_dark, bronze, true)
+
+	# Lobby glowing glass windows + Swaying Crimson-Gold Obsidian Syndicate Banners!
+	_add_mullioned_window(ctx, Vector3(-w * 0.30, 1.88, d * 0.5 + 0.02), Vector2(0.84, 1.04), bronze, obs_dark, Color("#FFC256"), 0.0, true)
+	_add_mullioned_window(ctx, Vector3(w * 0.30, 1.88, d * 0.5 + 0.02), Vector2(0.84, 1.04), bronze, obs_dark, Color("#FFC256"), 0.0, true)
+	_add_swaying_banner(ctx, Vector3(-1.62, 2.86, d * 0.5 + 0.48), Vector2(0.56, 1.62), Color("#981D26"), Color("#F4B23E"))
+	_add_swaying_banner(ctx, Vector3(1.62, 2.86, d * 0.5 + 0.48), Vector2(0.56, 1.62), Color("#981D26"), Color("#F4B23E"))
+	_add_interactive_doorway(ctx, d * 0.5, 0.66, 1.78, 1.84, bronze, obs_dark, obs_dark, Color("#981D26"), Color("#FFB848"), true)
+
+	# 3. Tier 2 — Towering 3-Story Obsidian Skyscraper Main Shaft (y = 3.30 .. 7.42)
+	var w2 := w * 0.82
+	var d2 := d * 0.82
+	var h2 := 4.12
+	_add_box(root, Vector3(w2, h2, d2), Vector3(0.0, 3.30 + h2 * 0.5, -0.06), obs_mid)
+	for px in [-w2 * 0.46, -w2 * 0.16, w2 * 0.16, w2 * 0.46]:
+		_add_box(root, Vector3(0.24, h2 + 0.14, 0.22), Vector3(px, 3.30 + h2 * 0.5, d2 * 0.5 - 0.02), bronze)
+	# 3 floors of glowing Syndicate HQ command windows (golden-amber with central crimson conduit rib!)
+	_add_skyscraper_window_band(ctx, w2, d2, 4.12, 4, 0.78, bronze, Color("#FFCA62"), true)
+	_add_skyscraper_window_band(ctx, w2, d2, 5.42, 4, 0.78, bronze, Color("#FFCA62"), true)
+	_add_skyscraper_window_band(ctx, w2, d2, 6.72, 4, 0.78, bronze, Color("#FF7A5A"), true)
+	_add_box(root, Vector3(w2 + 0.36, 0.22, d2 + 0.36), Vector3(0.0, 7.48, -0.06), bronze)
+	_add_box(root, Vector3(w2 + 0.26, 0.12, d2 + 0.26), Vector3(0.0, 7.64, -0.06), crimson_mat)
+
+	# Prominent Sculpted Obsidian Syndicate Facade Medallion Crest above Lobby Portico!
+	_add_cyl(root, 0.62, 0.62, 0.18, 8, Vector3(0.0, 3.68, d2 * 0.5 + 0.12), bronze, true, Vector3(90.0, 0.0, 0.0))
+	_add_cyl(root, 0.44, 0.44, 0.22, 8, Vector3(0.0, 3.68, d2 * 0.5 + 0.14), obs_dark, false, Vector3(90.0, 0.0, 0.0))
+	_add_box(root, Vector3(0.42, 0.42, 0.26), Vector3(0.0, 3.68, d2 * 0.5 + 0.16), crimson_glow, false, Vector3(0.0, 0.0, 45.0))
+	_add_box(root, Vector3(0.22, 0.22, 0.28), Vector3(0.0, 3.68, d2 * 0.5 + 0.17), amber_glow, false, Vector3(0.0, 0.0, 45.0))
+
+	# 4. Tier 3 — Executive Director Suite Penthouse & Twin Communication Spires (y = 7.70 .. 9.62)
+	var w3 := w * 0.54
+	var d3 := d * 0.58
+	var h3 := 1.92
+	_add_box(root, Vector3(w3, h3, d3), Vector3(0.0, 7.70 + h3 * 0.5, -0.06), obs_dark)
+	_add_chamfered_quoins(root, w3, d3, 7.70, h3, bronze, 0.24)
+	_add_skyscraper_window_band(ctx, w3, d3, 8.68, 3, 0.88, bronze, Color("#FF6A4E"), true)
+	_add_box(root, Vector3(w3 + 0.34, 0.22, d3 + 0.34), Vector3(0.0, 9.68, -0.06), bronze)
+
+	# 5. Crown Tier — Stepped Obsidian Pyramid + Rotating Faceted Rift-Core Crystal Emblem!
+	_add_cyl(root, 0.20, w3 * 0.56, 1.12, 4, Vector3(0.0, 10.30, -0.06), obs_rib, true, Vector3(0.0, 45.0, 0.0))
+	var rift_crown := Node3D.new()
+	rift_crown.name = "SyndicateHQRiftCrown"
+	rift_crown.position = Vector3(0.0, 11.35, -0.06)
+	root.add_child(rift_crown)
+	_add_box(rift_crown, Vector3(0.56, 1.18, 0.56), Vector3.ZERO, crimson_glow, false, Vector3(0.0, 45.0, 0.0))
+	_add_box(rift_crown, Vector3(0.96, 0.16, 0.16), Vector3.ZERO, amber_glow, false)
+	_add_box(rift_crown, Vector3(0.16, 0.16, 0.96), Vector3.ZERO, amber_glow, false)
+	var reg := ctx["anim_registry"] as Dictionary
+	var rot_list: Array = reg.get("rotating_crystals", []) as Array
+	rot_list.append({ "node": rift_crown, "speed": 1.15, "base_y": 11.35, "bob": 0.08, "phase": float(ctx["phase"]) })
+	reg["rotating_crystals"] = rot_list
+	var hq_beacon := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 10.9, 0.85), Color("#FF6A44"), 1.05, 9.5)
+	_register_flicker_window(ctx, crimson_glow, hq_beacon, 0.72, 1.65)
+
+	# Twin Flanking Rooftop Antenna Spires & Fluttering Syndicate Pennants
+	for sx: float in [-1.0, 1.0]:
+		_add_cyl(root, 0.05, 0.11, 1.85, 8, Vector3(sx * (w2 * 0.44), 8.50, -0.06), bronze)
+		_add_dome(root, 0.14, 1.1, Vector3(sx * (w2 * 0.44), 9.45, -0.06), crimson_glow, false, 8)
+		_add_flutter_pennant(ctx, Vector3(sx * (w3 * 0.44), 9.76, d3 * 0.38), 1.18, Color("#981D26"), Color("#F4B23E"))
+
+
+static func build_skyline_skyscraper(
+	style: String,
+	world_pos: Vector3,
+	width_m: float,
+	depth_m: float,
+	floors: int,
+	anim_registry: Dictionary
+) -> Node3D:
+	## Decorative non-colliding distant / boulevard-framing HD-2D Skyscraper for Metropolis Skylines
+	## (Sparkcrag City & Amberlink Hub — gives genuine Pokémon Castelia / Saffron City vertical scale!).
+	var root := Node3D.new()
+	root.name = "HD2DSkylineTower_" + style
+	root.position = world_pos
+	var dusk_ctrl := DuskLightController.new()
+	dusk_ctrl.name = "DuskLightController"
+	root.add_child(dusk_ctrl)
+	var ctx := {
+		"root": root,
+		"building": null,
+		"kind": style,
+		"fw": width_m,
+		"fd": depth_m,
+		"dusk_ctrl": dusk_ctrl,
+		"anim_registry": anim_registry,
+		"phase": fmod(absf(world_pos.x * 0.41 + world_pos.z * 0.67), TAU),
+	}
+
+	var base_col := Color("#3E4352")
+	var wall_col := Color("#C8BEA8")
+	var trim_col := Color("#AE8244")
+	var win_col := Color("#FFE08E")
+	match style:
+		"slate":
+			base_col = Color("#2E3342")
+			wall_col = Color("#4E586E")
+			trim_col = Color("#BC8C48")
+			win_col = Color("#FFD472")
+		"glass":
+			base_col = Color("#2C3E4E")
+			wall_col = Color("#466D7E")
+			trim_col = Color("#C49A52")
+			win_col = Color("#9CEEFF")
+		"syndicate":
+			base_col = Color("#22242E")
+			wall_col = Color("#343846")
+			trim_col = Color("#C28A42")
+			win_col = Color("#FF7A56")
+
+	var base_mat := _mat(TEX_CARVED_MASONRY, base_col, Vector3(2.8, 1.8, 1.0), 0.90)
+	var wall_mat := _mat(TEX_CARVED_MASONRY, wall_col, Vector3(3.0, 2.8, 1.0), 0.88)
+	var bronze := _mat(TEX_STONE_RUIN, trim_col, Vector3(1.6, 1.2, 1.0), 0.44, 0.40)
+	var beacon := _emissive_mat(win_col, 0.68)
+
+	var floor_h := 1.44
+	var total_h := float(maxi(3, floors)) * floor_h
+	_add_box(root, Vector3(width_m + 0.40, 1.40, depth_m + 0.36), Vector3(0.0, 0.70, 0.0), base_mat)
+	_add_box(root, Vector3(width_m, total_h, depth_m), Vector3(0.0, 1.40 + total_h * 0.5, 0.0), wall_mat)
+	_add_chamfered_quoins(root, width_m, depth_m, 1.40, total_h, bronze, 0.28)
+	var cols := clampi(int(round(width_m * 0.72)), 3, 5)
+	for fi in range(maxi(3, floors)):
+		var fy := 1.40 + (float(fi) + 0.52) * floor_h
+		_add_skyscraper_window_band(ctx, width_m, depth_m, fy, cols, 0.76, bronze, win_col, true)
+		_add_box(root, Vector3(width_m + 0.18, 0.12, depth_m + 0.18), Vector3(0.0, 1.40 + float(fi + 1) * floor_h, 0.0), bronze, false)
+
+	var top_y := 1.40 + total_h
+	var cap_w := width_m * 0.72
+	var cap_d := depth_m * 0.72
+	_add_box(root, Vector3(cap_w, 1.15, cap_d), Vector3(0.0, top_y + 0.575, 0.0), base_mat)
+	_add_box(root, Vector3(cap_w + 0.22, 0.18, cap_d + 0.22), Vector3(0.0, top_y + 1.22, 0.0), bronze)
+	_add_cyl(root, 0.06, 0.14, 1.85, 8, Vector3(0.0, top_y + 2.20, 0.0), bronze, false)
+	_add_dome(root, 0.16, 1.1, Vector3(0.0, top_y + 3.12, 0.0), beacon, false, 8)
+	return root
 
 
 # ==============================================================================

@@ -63,6 +63,7 @@ var follow_partner_enabled: bool = true
 var exp_share_enabled: bool = true
 var difficulty_mode: String = "STANDARD" # "STANDARD" | "HARD_MODE"
 var soft_level_caps_enabled: bool = false
+var minimal_grinding_enabled: bool = false
 var battle_tutorial_prompts: bool = true
 var game_speed_multiplier: float = 1.0 # 1.0 or 2.0 (toggled via Options or F2)
 var instant_text_enabled: bool = false
@@ -413,6 +414,17 @@ func set_soft_level_caps_enabled(enabled: bool, auto_save: bool = false) -> void
 		save_settings()
 
 
+func set_minimal_grinding_enabled(enabled: bool, auto_save: bool = false) -> void:
+	minimal_grinding_enabled = enabled
+	if GameState != null:
+		GameState.minimal_grinding_enabled = enabled
+		if GameState.has_method("recalculate_all_owned_stats"):
+			GameState.recalculate_all_owned_stats()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
 func set_window_mode(mode_name: String, auto_save: bool = false) -> void:
 	var clean := mode_name.strip_edges().to_lower()
 	if not VALID_WINDOW_MODES.has(clean):
@@ -494,6 +506,7 @@ func reset_all_to_defaults(auto_save: bool = true) -> void:
 	exp_share_enabled = true
 	difficulty_mode = "STANDARD"
 	soft_level_caps_enabled = false
+	minimal_grinding_enabled = false
 	battle_tutorial_prompts = true
 	game_speed_multiplier = 1.0
 	instant_text_enabled = false
@@ -716,6 +729,7 @@ func to_dict() -> Dictionary:
 		"exp_share_enabled": exp_share_enabled,
 		"difficulty_mode": difficulty_mode,
 		"soft_level_caps_enabled": soft_level_caps_enabled,
+		"minimal_grinding_enabled": minimal_grinding_enabled,
 		"battle_tutorial_prompts": battle_tutorial_prompts,
 		"game_speed_multiplier": game_speed_multiplier,
 		"instant_text_enabled": instant_text_enabled,
@@ -761,6 +775,12 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		difficulty_mode = "HARD_MODE" if str(values["difficulty_mode"]).strip_edges().to_upper() in ["HARD_MODE", "HARD"] else "STANDARD"
 	if values.has("soft_level_caps_enabled"):
 		soft_level_caps_enabled = bool(values["soft_level_caps_enabled"])
+	if values.has("minimal_grinding_enabled"):
+		minimal_grinding_enabled = bool(values["minimal_grinding_enabled"])
+		if GameState != null:
+			GameState.minimal_grinding_enabled = minimal_grinding_enabled
+			if GameState.has_method("recalculate_all_owned_stats"):
+				GameState.recalculate_all_owned_stats()
 	if values.has("battle_tutorial_prompts"):
 		battle_tutorial_prompts = bool(values["battle_tutorial_prompts"])
 	if values.has("instant_text_enabled"):
@@ -1138,6 +1158,7 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("gameplay", "exp_share_enabled", exp_share_enabled)
 	cfg.set_value("gameplay", "difficulty_mode", difficulty_mode)
 	cfg.set_value("gameplay", "soft_level_caps_enabled", soft_level_caps_enabled)
+	cfg.set_value("gameplay", "minimal_grinding_enabled", minimal_grinding_enabled)
 	cfg.set_value("gameplay", "battle_tutorial_prompts", battle_tutorial_prompts)
 	cfg.set_value("gameplay", "game_speed_multiplier", game_speed_multiplier)
 	cfg.set_value("gameplay", "instant_text_enabled", instant_text_enabled)
@@ -1216,6 +1237,7 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	var loaded_diff := str(cfg.get_value("gameplay", "difficulty_mode", "STANDARD")).strip_edges().to_upper()
 	difficulty_mode = "HARD_MODE" if loaded_diff in ["HARD_MODE", "HARD"] else "STANDARD"
 	soft_level_caps_enabled = bool(cfg.get_value("gameplay", "soft_level_caps_enabled", false))
+	minimal_grinding_enabled = bool(cfg.get_value("gameplay", "minimal_grinding_enabled", false))
 	battle_tutorial_prompts = bool(cfg.get_value("gameplay", "battle_tutorial_prompts", true))
 	var loaded_mult: float = float(cfg.get_value("gameplay", "game_speed_multiplier", 1.0))
 	game_speed_multiplier = 2.0 if loaded_mult >= 1.5 else 1.0

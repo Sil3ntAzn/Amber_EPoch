@@ -55,6 +55,7 @@ var _vs_flash: EpochCouncilChamber._DiagonalVSBanner = null
 
 func _ready() -> void:
 	interior_preset = "custom"
+	hd2d_room_kind_override = "apex_observatory"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(368.0, 272.0)
 	if accent_color.a <= 0.01:
@@ -63,10 +64,24 @@ func _ready() -> void:
 		secondary_accent = Color(0.20, 0.94, 1.0)
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = "APEX OBSERVATORY SUMMIT"
 
 	super._ready()
 	_build_dialogue_hud()
 	call_deferred("check_pending_champion_victory")
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	if is_instance_valid(aurelius_actor):
+		aurelius_actor.set_meta("character_role", "professor")
+		aurelius_actor.set_meta("base_facing", Vector2.DOWN)
+		npcs.append(aurelius_actor)
+	if is_instance_valid(champion_vex_actor):
+		champion_vex_actor.set_meta("character_role", "rival")
+		champion_vex_actor.set_meta("base_facing", Vector2.DOWN)
+		npcs.append(champion_vex_actor)
+	return { "assistants": npcs }
 
 
 func _populate_preset_contents() -> void:
@@ -131,13 +146,7 @@ func _build_dialogue_hud() -> void:
 	_dialogue_panel.position = Vector2(12.0, 174.0)
 	_dialogue_panel.size = Vector2(360.0, 56.0)
 	_dialogue_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.15, 0.96)
-	sb.border_color = Color(1.0, 0.82, 0.26)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	_dialogue_panel.add_theme_stylebox_override("panel", sb)
+	_dialogue_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 	_dialogue_layer.add_child(_dialogue_panel)
 
 	var hbox := HBoxContainer.new()

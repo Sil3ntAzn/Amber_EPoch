@@ -51,9 +51,9 @@ func _build_landmark_geometry() -> void:
 
 	var floor_mat := _mat_from_tex(floor_tex, Color.WHITE, Vector3(4.0, 3.0, 1.0), 0.72)
 	var wall_mat := _mat_from_tex(wall_tex, Color.WHITE, Vector3(3.0, 1.4, 1.0), 0.88)
-	var wood_dark := make_px_mat("", Color("#442C1E"), Vector3.ONE, 0.78)
-	var wood_trim := make_px_mat("", Color("#6E482C"), Vector3.ONE, 0.72)
-	var brass_mat := make_px_mat("", Color("#C99646"), Vector3.ONE, 0.35, Color("#F5B84A"), 0.25, 0.65)
+	var wood_dark := make_pixel_preset_mat("wood_plank_grain", Color("#5A3B28"), Vector3(1.6, 1.2, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var wood_trim := make_pixel_preset_mat("wood_plank_grain", Color("#8C5D3B"), Vector3(1.8, 1.2, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var brass_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#D8AE68"), Vector3(1.4, 1.0, 1.0), true)
 	var ebony_mat := make_px_mat("", Color("#1B191E"), Vector3.ONE, 0.28, Color(0, 0, 0, 0), 0.0, 0.25)
 	var ivory_mat := make_px_mat("", Color("#F6EFE0"), Vector3.ONE, 0.45)
 
@@ -162,14 +162,13 @@ func _build_landmark_geometry() -> void:
 	var amber_relic := add_cyl(stage_root, 0.18, 0.18, 0.34, 8, Vector3(4.15, 1.24, 0.35), make_px_mat("", Color("#FFBE44"), Vector3.ONE, 0.25, Color("#F4A236"), 1.6))
 	_floating_nodes.append({ "node": amber_relic, "base_y": 1.24, "amp": 0.05, "speed": 2.1, "phase": 0.0 })
 
-	# Cozy potted ferns flanking the room
-	var pot_mat := make_px_mat("", Color("#8D5338"), Vector3.ONE, 0.85)
-	var leaf_mat := make_px_mat("", Color("#3E7C44"), Vector3.ONE, 0.82)
+	# Cozy handcrafted pixel-art potted Triassic ferns flanking the room (zero boxy leaf strips!)
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
 	for fp in [Vector3(-4.55, 0.0, -2.0), Vector3(4.55, 0.0, -2.0)]:
-		add_cyl(stage_root, 0.30, 0.22, 0.52, 8, fp + Vector3(0.0, 0.26, 0.0), pot_mat)
-		for li in range(5):
-			var ang := float(li) * 72.0
-			add_box(stage_root, Vector3(0.58, 0.12, 0.22), fp + Vector3(cos(deg_to_rad(ang)) * 0.24, 0.72, sin(deg_to_rad(ang)) * 0.24), leaf_mat, Vector3(16.0, -ang, 14.0))
+		if fern_tex != null:
+			add_pixel_prop_sprite(stage_root, fern_tex, fp, 1.48)
+		else:
+			stage_root.add_child(HD2DEnvironment.build_3d_potted_fern(fp, 0.95))
 
 	# 7. Warm sunlit parlor lighting (balanced window fills + cozy overhead chandelier glow)
 	add_omni(stage_root, Vector3(-3.2, 2.5, -1.2), Color("#FFECC0"), 1.05, 8.5)

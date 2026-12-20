@@ -41,16 +41,16 @@ func _get_default_env_colors() -> Dictionary:
 
 
 func _build_landmark_geometry() -> void:
-	var grass_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#3E6E46"), Vector3(8.0, 8.0, 1.0), 0.90)
-	var stone_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6B7268"), Vector3(2.0, 2.0, 1.0), 0.86)
-	var trunk_mat := make_px_mat("", Color("#5C402C"), Vector3.ONE, 0.90)
-	var frond_mat := make_px_mat("", Color("#329852"), Vector3.ONE, 0.82)
-	var amber_glow := make_px_mat("", Color("#FFD874"), Vector3.ONE, 0.22, Color("#F4A236"), 1.9)
+	## Lush Sun-Dappled Overworld-grade Cycad Glade (zero blocky box-frond trees!).
+	var grass_mat := make_px_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#6E945A"), Vector3(11.0, 9.5, 1.0), 0.90)
+	var stone_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#8E8A7C"), Vector3(2.4, 2.4, 1.0), 0.86)
+	var amber_glow := make_px_mat("", Color("#FFD874"), Vector3.ONE, 0.22, Color("#F4A236"), 1.65)
 	amber_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
 	add_plane(stage_root, Vector2(30.0, 26.0), Vector3(0.0, 0.0, -1.0), grass_mat)
 	# Ancient Mossy Ammonite Stone Circle in the Glade Center
 	add_cyl(stage_root, 3.2, 3.4, 0.14, 24, Vector3(0.0, 0.07, -1.4), stone_mat)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(4.6, 4.6), Vector3(0.0, 0.155, -1.4), HD2DEnvironment.make_ammonite_plaza_mosaic_mat(), Vector3(-90.0, 0.0, 0.0))
 	var ring := MeshInstance3D.new()
 	var tm := TorusMesh.new()
 	tm.inner_radius = 2.6
@@ -61,7 +61,7 @@ func _build_landmark_geometry() -> void:
 	ring.material_override = amber_glow
 	stage_root.add_child(ring)
 
-	# Prehistoric Cycad Ring — with the Signature Giant Eastern Cycad at (2.8, 0.0, -2.5) where Mew peeks!
+	# Handcrafted HD2D Cycad Ring — with the Signature Giant Eastern Cycad at (2.8, 0.0, -2.5) where Mew peeks!
 	var cycad_positions: Array[Vector3] = [
 		Vector3(-4.8, 0.0, -2.4),
 		Vector3(-3.6, 0.0, -4.6),
@@ -71,17 +71,21 @@ func _build_landmark_geometry() -> void:
 		Vector3(-4.4, 0.0, 1.6),
 		Vector3(4.6, 0.0, 2.0),
 	]
-	for cp in cycad_positions:
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/mesozoic_fern.png")
+	for ci in range(cycad_positions.size()):
+		var cp := cycad_positions[ci]
 		var is_mew_cycad := cp.distance_to(Vector3(2.8, 0.0, -2.5)) < 0.2
-		var th := 2.4 if is_mew_cycad else 1.8
-		add_cyl(stage_root, 0.28, 0.42, th, 8, cp + Vector3(0.0, th * 0.5, 0.0), trunk_mat)
-		for fi in range(6):
-			var ang := (float(fi) / 6.0) * TAU
-			var fx := cp.x + cos(ang) * 1.05
-			var fz := cp.z + sin(ang) * 1.05
-			add_box(stage_root, Vector3(1.65, 0.12, 0.46), Vector3(fx, th + 0.12, fz), frond_mat, Vector3(0.0, rad_to_deg(-ang), -18.0))
-	add_omni(stage_root, Vector3(2.4, 1.8, -2.1), Color("#FFA6E8"), 1.65, 6.5)
-	add_omni(stage_root, Vector3(0.0, 3.2, -1.4), Color("#FFE49C"), 1.9, 9.5)
+		stage_root.add_child(HD2DEnvironment.build_hd2d_tree("cycad", cp, 1.32 if is_mew_cycad else 1.02, ci))
+		if fern_tex != null:
+			add_pixel_prop_sprite(stage_root, fern_tex, cp + Vector3(-0.75 if cp.x > 0.0 else 0.75, 0.0, 0.65), 0.92)
+	for bp: Vector3 in [Vector3(-3.2, 0.0, -0.4), Vector3(3.8, 0.0, 0.4), Vector3(-2.0, 0.0, -4.2)]:
+		stage_root.add_child(HD2DEnvironment.build_mossy_basalt_boulder(bp, 0.95, int(absf(bp.x))))
+	stage_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(-2.75, 0.0, -2.35), 0.72, true))
+	stage_root.add_child(HD2DEnvironment.build_flower_bed(Vector3(-2.6, 0.02, 1.4), Vector2(2.0, 1.0)))
+	stage_root.add_child(HD2DEnvironment.build_flower_bed(Vector3(2.6, 0.02, 1.2), Vector2(2.0, 1.0)))
+	stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(0.0, 3.6, -1.4), 2.5, 6.2, Vector3(16.0, 0.0, 10.0), Color("#FFE6A4"), 0.14))
+	add_omni(stage_root, Vector3(2.4, 1.8, -2.1), Color("#FFA6E8"), 1.45, 6.5)
+	add_omni(stage_root, Vector3(0.0, 3.2, -1.4), Color("#FFE49C"), 1.75, 9.5)
 
 	spawn_player_at(Vector3(0.0, 0.0, 3.0), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-1.3, 0.0, 3.4), 1.30, false, false, 0.04)

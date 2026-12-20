@@ -531,6 +531,21 @@ func _rebuild_tab_rows() -> void:
 			)
 		Tab.GAMEPLAY:
 			_add_extinction_status_row()
+			_add_toggle_row("minimal_grinding", "Minimal Grinding Mode", "All creatures get perfect 31 IVs & 0 EVs (no EV grind — instant fair stats!)", func() -> bool: return DifficultyManager.is_minimal_grinding_enabled(), func(v: bool) -> void:
+				DifficultyManager.set_minimal_grinding_enabled(v, true)
+				option_changed.emit("minimal_grinding", v)
+			)
+			_add_cycle_row("difficulty_mode", "Difficulty Tier", "Hard Mode: smarter Boss AI, no Trainer bag heals & EV-trained bosses", ["Standard", "Hard Mode"], func() -> int:
+				return 1 if DifficultyManager.is_hard_mode() else 0
+			, func(idx: int) -> void:
+				var tier := DifficultyManager.DIFFICULTY_HARD if idx == 1 else DifficultyManager.DIFFICULTY_STANDARD
+				DifficultyManager.set_difficulty_mode(tier, true)
+				option_changed.emit("difficulty_mode", tier)
+			)
+			_add_toggle_row("soft_level_caps", "Soft Level Caps", "Caps XP to 1 at next Apex Warden's ace level (raises on Trial clear)", func() -> bool: return DifficultyManager.is_soft_level_cap_enabled(), func(v: bool) -> void:
+				DifficultyManager.set_soft_level_cap_enabled(v, true)
+				option_changed.emit("soft_level_caps", v)
+			)
 			_add_cycle_row("trainer_gender", "Trainer Avatar", "Switch Male / Female trainer sprite live across overworld & battles", ["Male", "Female"], func() -> int:
 				return 1 if (GameState != null and GameState.trainer_gender == "female") else 0
 			, func(idx: int) -> void:
@@ -575,17 +590,6 @@ func _rebuild_tab_rows() -> void:
 			_add_toggle_row("exp_share", "Exp. Share (Party-Wide)", "All non-fainted party members earn 50% XP after battle", func() -> bool: return TrainerSettings.exp_share_enabled, func(v: bool) -> void:
 				TrainerSettings.set_exp_share_enabled(v, true)
 				option_changed.emit("exp_share", v)
-			)
-			_add_cycle_row("difficulty_mode", "Difficulty Tier", "Hard Mode: smarter Boss AI, no Trainer bag heals & EV-trained bosses", ["Standard", "Hard Mode"], func() -> int:
-				return 1 if DifficultyManager.is_hard_mode() else 0
-			, func(idx: int) -> void:
-				var tier := DifficultyManager.DIFFICULTY_HARD if idx == 1 else DifficultyManager.DIFFICULTY_STANDARD
-				DifficultyManager.set_difficulty_mode(tier, true)
-				option_changed.emit("difficulty_mode", tier)
-			)
-			_add_toggle_row("soft_level_caps", "Soft Level Caps", "Caps XP to 1 at next Apex Warden's ace level (raises on Trial clear)", func() -> bool: return DifficultyManager.is_soft_level_cap_enabled(), func(v: bool) -> void:
-				DifficultyManager.set_soft_level_cap_enabled(v, true)
-				option_changed.emit("soft_level_caps", v)
 			)
 		Tab.BATTLE:
 			_add_toggle_row("battle_animations", "Battle Animations", "Full move VFX, elemental sparks & impact flashes in combat", func() -> bool: return TrainerSettings.battle_animations_enabled, func(v: bool) -> void:

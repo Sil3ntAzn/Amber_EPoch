@@ -100,13 +100,21 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	zone_ref = zone
 	_arch_anim_registry.clear()
 	_living_bobbing_props.clear()
+	if zone.zone_id in ["sparkcrag_city", "amberlink_hub"]:
+		# Castelia-City style skyscraper framing: gently lower camera pitch & step back so towering multi-story
+		# skyscrapers, skybridges & Obsidian Syndicate HQ soar cleanly across the metropolis vista!
+		_cam_pitch_deg = 24.5
+		_cam_dist = 18.6
+	else:
+		_cam_pitch_deg = 35.0
+		_cam_dist = 15.6
 	var atmo: Dictionary = zone.get_resolved_atmosphere()
 	var preset_id: String = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
 	if zone.zone_id == "rimwatch_camp":
 		preset_id = "AFTERNOON_GOLDEN"
 	elif zone.zone_id == "ochrebasin":
 		preset_id = "AFTERNOON_GOLDEN"
-	elif zone.zone_id in ["tideglass_cove", "cycad_spire"]:
+	elif zone.zone_id in ["tideglass_cove", "cycad_spire", "sparkcrag_city", "amberlink_hub"]:
 		preset_id = "DAYLIGHT_MORNING"
 	# Strictly zero blurry DOF across HD-2D overworld zones so pixel-art architecture & UI overlays stay 100% razor-sharp!
 	var disable_dof := true
@@ -135,13 +143,13 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 			wenv.fog_light_energy = 0.90
 			wenv.fog_density = 0.0085
 			wenv.fog_aerial_perspective = 0.25
-		elif zone.zone_id == "sparkcrag_city":
+		elif zone.zone_id in ["sparkcrag_city", "amberlink_hub"]:
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-			wenv.fog_light_color = Color(0.24, 0.28, 0.40)
-			wenv.fog_light_energy = 0.85
-			wenv.fog_density = 0.009
-			wenv.fog_aerial_perspective = 0.25
+			wenv.fog_light_color = Color(0.58, 0.64, 0.74)
+			wenv.fog_light_energy = 0.90
+			wenv.fog_density = 0.0048
+			wenv.fog_aerial_perspective = 0.18
 		elif zone.zone_id == "frosthearth":
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
@@ -312,12 +320,12 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color(0.76, 0.56, 0.34)
 			sunlit_g_tint = Color(0.95, 0.74, 0.44)
 			moss_g_tint = Color(0.52, 0.35, 0.21)
-		"sparkcrag_city":
-			# Dedicated seamless storm-basalt bedrock (zero vertical cliff-wall banding!)
+		"sparkcrag_city", "amberlink_hub":
+			# Dedicated seamless urban storm-basalt & sandstone metropolis bedrock
 			ground_tex_path = ""
-			base_g_tint = Color(0.56, 0.62, 0.76)
-			sunlit_g_tint = Color(0.74, 0.80, 0.94)
-			moss_g_tint = Color(0.40, 0.46, 0.60)
+			base_g_tint = Color(0.62, 0.66, 0.74)
+			sunlit_g_tint = Color(0.80, 0.82, 0.88)
+			moss_g_tint = Color(0.46, 0.50, 0.60)
 		"tideglass_cove":
 			base_g_tint = Color(0.64, 0.72, 0.52)
 			sunlit_g_tint = Color(0.88, 0.86, 0.60)
@@ -400,7 +408,7 @@ func _build_terrain_and_roads() -> void:
 					col = Color("#6B3B2B")
 				ash_img.set_pixel(sx, sy, col)
 		grass_tex = ImageTexture.create_from_image(ash_img)
-	elif ground_tex_path.is_empty() and zone_ref.zone_id == "sparkcrag_city":
+	elif ground_tex_path.is_empty() and zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]:
 		# Seamless 32x32 storm-basalt bedrock & slate micro-fractures (zero green strata!)
 		var spk_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		var rng_k := RandomNumberGenerator.new()
@@ -481,9 +489,9 @@ func _build_terrain_and_roads() -> void:
 	if zone_ref.zone_id == "ochrebasin":
 		road_tint = Color(0.92, 0.78, 0.56)
 		curb_tint = Color(0.70, 0.50, 0.32)
-	elif zone_ref.zone_id == "sparkcrag_city":
-		road_tint = Color(0.44, 0.48, 0.58)
-		curb_tint = Color(0.22, 0.25, 0.34)
+	elif zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]:
+		road_tint = Color(0.74, 0.72, 0.68)
+		curb_tint = Color(0.42, 0.40, 0.44)
 	elif zone_ref.zone_id == "tideglass_cove":
 		road_tint = Color(0.90, 0.85, 0.74)
 		curb_tint = Color(0.74, 0.68, 0.56)
@@ -764,6 +772,9 @@ func _build_perimeter_cliffs_and_forest() -> void:
 			skip_north = (absf(float(tx) - 11.0) <= 3.6) or (tx >= 26 and tx <= 42)
 		elif zone_ref.zone_id == "tideglass_cove":
 			skip_north = (tx >= 40)
+		elif zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]:
+			# Keep northern metropolis horizon clear of dense forest so towering city skyscrapers own the skyline!
+			skip_north = true
 		else:
 			skip_north = absf(float(tx) - mid_x) <= 4.4
 		if not skip_north:
@@ -897,7 +908,7 @@ func _build_buildings_and_world_props() -> void:
 					if zone_ref.zone_id == "rimwatch_camp" and b.building_id == "rimwatch_battle_tower":
 						bpos_arch.y = 0.18
 					add_child(ArchBuilder.build_building_3d(b, bpos_arch, _arch_anim_registry))
-				elif zone_ref.zone_id == "ochrebasin" and b.building_preset == "trial_arena":
+				elif zone_ref.zone_id in ["ochrebasin", "sparkcrag_city", "amberlink_hub"] and b.building_preset in ["trial_arena", "tech_mart", "custom"]:
 					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))
 				else:
 					var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, "")
@@ -1006,7 +1017,29 @@ func _build_buildings_and_world_props() -> void:
 			Vector3(17.5, 0.0, 22.8),
 			Vector3(26.5, 0.0, 22.8),
 		]
-	elif zone_ref.zone_id in ["sparkcrag_city", "fernhollow"]:
+	elif zone_ref.zone_id == "sparkcrag_city":
+		lamp_positions_3d = [
+			Vector3(22.4, 0.06, 13.6),
+			Vector3(27.6, 0.06, 13.6),
+			Vector3(19.4, 0.06, 15.2),
+			Vector3(29.8, 0.06, 15.2),
+			Vector3(19.4, 0.06, 21.2),
+			Vector3(31.0, 0.06, 21.2),
+			Vector3(22.4, 0.06, 26.8),
+			Vector3(27.6, 0.06, 26.8),
+			Vector3(13.8, 0.06, 15.4),
+			Vector3(38.2, 0.06, 15.4),
+		]
+	elif zone_ref.zone_id == "amberlink_hub":
+		lamp_positions_3d = [
+			Vector3(21.5, 0.06, 14.2),
+			Vector3(30.5, 0.06, 14.2),
+			Vector3(21.5, 0.06, 22.8),
+			Vector3(30.5, 0.06, 22.8),
+			Vector3(14.0, 0.06, 18.5),
+			Vector3(38.0, 0.06, 18.5),
+		]
+	elif zone_ref.zone_id == "fernhollow":
 		lamp_positions_3d = [
 			Vector3(17.5, 0.0, 14.2),
 			Vector3(31.2, 0.0, 14.2),
@@ -1337,6 +1370,10 @@ func _build_buildings_and_world_props() -> void:
 		_build_cycad_spire_setpieces()
 	elif zone_ref.zone_id == "rimwatch_camp":
 		_build_rimwatch_camp_setpieces()
+	elif zone_ref.zone_id == "sparkcrag_city":
+		_build_sparkcrag_city_metropolis_setpieces()
+	elif zone_ref.zone_id == "amberlink_hub":
+		_build_amberlink_hub_metropolis_setpieces()
 
 
 func _build_route1_gate_overhaul() -> void:
@@ -3453,7 +3490,8 @@ func _snap_camera_to_player() -> void:
 		return
 	var pitch := deg_to_rad(_cam_pitch_deg)
 	var offset := Vector3(0.0, sin(pitch) * _cam_dist, cos(pitch) * _cam_dist)
-	var focus := player_billboard.position + Vector3(0.0, 0.55, 0.0)
+	var focus_lift := 0.95 if (zone_ref != null and zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]) else 0.0
+	var focus := player_billboard.position + Vector3(0.0, 0.55 + focus_lift, 0.0)
 	camera.position = focus + offset
 	camera.look_at(focus, Vector3.UP)
 
@@ -4231,7 +4269,8 @@ func _sync_all_actors(delta: float) -> void:
 			var pitch := deg_to_rad(_cam_pitch_deg)
 			var eff_dist: float = _cam_dist + p.bench_camera_zoom_offset
 			var offset := Vector3(0.0, sin(pitch) * eff_dist, cos(pitch) * eff_dist)
-			var focus := Vector3(p3.x, 0.55 + (0.12 if p.is_sitting else 0.0), p3.z)
+			var focus_lift := 0.95 if (zone_ref != null and zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]) else 0.0
+			var focus := Vector3(p3.x, 0.55 + focus_lift + (0.12 if p.is_sitting else 0.0), p3.z)
 			if _is_wheelworks_heist_framing_active():
 				# Offset cutscene focus slightly downward (+Z) and right (+X) so Master Cog,
 				# both Amber Syndicate Grunts, and the red Paleo-Bike sit cleanly ABOVE the bottom dialogue box!
@@ -6680,6 +6719,129 @@ func _build_rimwatch_camp_setpieces() -> void:
 		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_r, 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.84, 0.56), 0.11)
 		add_child(sh)
 		_volumetric_godrays.append(sh)
+
+
+func _build_sparkcrag_city_metropolis_setpieces() -> void:
+	## Full Pokémon-Metropolis HD-2D Urban Skyline & Streetscape for Sparkcrag City:
+	##  - Towering 5-to-8 story background skyscrapers & connecting bronze skybridges framing the horizon
+	##  - Central Grand Plaza Ammonite Stone Mosaic, urban street planters, potted ferns & park benches
+	##  - Glowing crimson-amber plaza strips leading cleanly up to Obsidian Syndicate Headquarters!
+	var bronze_bridge := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#9E743C"), Vector3(3.0, 1.0, 1.0), 0.46, true)
+	var bridge_glass := HD2DEnvironment.make_emissive_mat(Color("#FFDA7E"), 0.56)
+
+	# 1. Dramatic Multi-Tier Northern & Side Skyscraper Skyline Ring (Castelia / Saffron / Veilstone scale!)
+	var skyline_specs: Array[Array] = [
+		["slate",     Vector3(3.5, 2.2, -4.6),  5.8, 4.2, 5],
+		["amber",     Vector3(10.8, 2.2, -5.4), 6.2, 4.4, 6],
+		["glass",     Vector3(18.2, 2.2, -6.0), 5.6, 4.2, 7],
+		["amber",     Vector3(26.4, 2.2, -6.8), 6.4, 4.4, 6],
+		["syndicate", Vector3(34.2, 2.2, -5.6), 6.6, 4.6, 8],
+		["glass",     Vector3(42.0, 2.2, -5.2), 5.8, 4.2, 6],
+		["slate",     Vector3(48.8, 2.2, -4.6), 5.6, 4.0, 5],
+		# Flanking distant west & east metropolis high-rises framing side vistas
+		["amber",     Vector3(-4.4, 2.4, 8.5),  5.2, 4.4, 5],
+		["glass",     Vector3(-4.4, 2.4, 20.0), 5.0, 4.2, 6],
+		["slate",     Vector3(54.4, 2.4, 8.5),  5.2, 4.4, 5],
+		["amber",     Vector3(54.4, 2.4, 21.0), 5.2, 4.2, 6],
+	]
+	for sk in skyline_specs:
+		add_child(ArchBuilder.build_skyline_skyscraper(
+			str(sk[0]), sk[1] as Vector3, float(sk[2]), float(sk[3]), int(sk[4]), _arch_anim_registry
+		))
+
+	# Elevated Paleo-Tech Bronze & Glass Skybridges spanning cleanly between northern skyline towers!
+	for sb in [
+		[Vector3(14.5, 7.6, -5.6), 4.6],
+		[Vector3(30.3, 8.4, -6.2), 4.8],
+		[Vector3(38.1, 7.4, -5.4), 4.4],
+	]:
+		var sbp := sb[0] as Vector3
+		var sbw := float(sb[1])
+		HD2DEnvironment.add_box(self, Vector3(sbw, 0.34, 1.35), sbp, bronze_bridge, false)
+		HD2DEnvironment.add_box(self, Vector3(sbw - 0.12, 0.72, 1.12), sbp + Vector3(0.0, 0.52, 0.0), bridge_glass, false)
+		HD2DEnvironment.add_box(self, Vector3(sbw + 0.10, 0.24, 1.42), sbp + Vector3(0.0, 0.96, 0.0), bronze_bridge, false)
+
+	# 2. Central Grand Metropolis Plaza Medallion flush atop cobblestones at (25.0, 18.0)
+	var mosaic := MeshInstance3D.new()
+	var mpm := PlaneMesh.new()
+	mpm.size = Vector2(5.2, 5.2)
+	mosaic.mesh = mpm
+	mosaic.position = Vector3(25.0, 0.072, 18.0)
+	mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
+	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mosaic)
+
+	# Crimson-Gold Ceremonial Plaza Runner guiding eyes from Grand Plaza straight into Obsidian Syndicate HQ!
+	var hq_runner_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#7C2228"), Vector3(1.4, 3.0, 1.0), 0.86, false)
+	var hq_trim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C49042"), Vector3(1.0, 3.0, 1.0), 0.48, false)
+	HD2DEnvironment.add_box(self, Vector3(2.85, 0.024, 4.20), Vector3(32.25, 0.068, 12.85), hq_trim_mat, false)
+	HD2DEnvironment.add_box(self, Vector3(2.45, 0.028, 4.10), Vector3(32.25, 0.070, 12.85), hq_runner_mat, false)
+
+	# 3. Urban Street Planters, Potted Ferns, City Benches & Boulevard Greenery (all clear of walkways!)
+	for flp in [
+		Vector3(21.0, 0.0, 14.0), Vector3(29.0, 0.0, 14.0),
+		Vector3(21.0, 0.0, 22.0), Vector3(29.0, 0.0, 22.0),
+		Vector3(14.5, 0.0, 20.5), Vector3(36.5, 0.0, 20.5),
+	]:
+		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
+	for pfp in [
+		Vector3(29.6, 0.06, 10.6), Vector3(34.9, 0.06, 10.6),
+		Vector3(22.2, 0.06, 20.4), Vector3(27.8, 0.06, 20.4),
+		Vector3(18.6, 0.06, 10.6), Vector3(22.4, 0.06, 10.6),
+	]:
+		add_child(HD2DEnvironment.build_3d_potted_fern(pfp, 0.76))
+	for bp in [
+		[Vector3(21.6, 0.06, 16.0), 0.0],
+		[Vector3(28.6, 0.06, 20.6), 180.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+
+	# Golden metropolitan sunlight shafts slanting cleanly between the downtown towers!
+	for sh_p in [Vector3(25.0, 7.2, 16.0), Vector3(32.5, 7.6, 12.5)]:
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 3.0, 8.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.80), 0.095)
+		add_child(sh)
+		_volumetric_godrays.append(sh)
+
+
+func _build_amberlink_hub_metropolis_setpieces() -> void:
+	## Central Jurassic Metropolis HD-2D Skyscraper Skyline & Concourse for Amberlink Hub!
+	var skyline_specs: Array[Array] = [
+		["amber", Vector3(4.5, 2.2, -4.8),  5.8, 4.2, 5],
+		["glass", Vector3(12.2, 2.2, -5.6), 6.0, 4.4, 7],
+		["slate", Vector3(20.0, 2.2, -6.2), 6.2, 4.4, 6],
+		["glass", Vector3(28.2, 2.2, -6.4), 6.4, 4.4, 7],
+		["amber", Vector3(36.4, 2.2, -5.6), 6.0, 4.4, 6],
+		["slate", Vector3(44.2, 2.2, -5.0), 5.8, 4.2, 5],
+		["glass", Vector3(-4.2, 2.4, 14.0), 5.2, 4.2, 5],
+		["amber", Vector3(56.2, 2.4, 14.0), 5.2, 4.2, 6],
+	]
+	for sk in skyline_specs:
+		add_child(ArchBuilder.build_skyline_skyscraper(
+			str(sk[0]), sk[1] as Vector3, float(sk[2]), float(sk[3]), int(sk[4]), _arch_anim_registry
+		))
+
+	var mosaic := MeshInstance3D.new()
+	var mpm := PlaneMesh.new()
+	mpm.size = Vector2(5.2, 5.2)
+	mosaic.mesh = mpm
+	mosaic.position = Vector3(26.0, 0.072, 19.0)
+	mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
+	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mosaic)
+
+	for flp in [
+		Vector3(21.5, 0.0, 15.0), Vector3(30.5, 0.0, 15.0),
+		Vector3(21.5, 0.0, 23.0), Vector3(30.5, 0.0, 23.0),
+	]:
+		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
+	for bp in [
+		[Vector3(22.4, 0.06, 17.0), 0.0],
+		[Vector3(29.6, 0.06, 17.0), 0.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+	var sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 7.2, 17.0), 3.2, 8.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.80), 0.095)
+	add_child(sh)
+	_volumetric_godrays.append(sh)
 
 
 func _mount_3d_sky_gliders(sky2d: SkyGliderAmbient) -> void:

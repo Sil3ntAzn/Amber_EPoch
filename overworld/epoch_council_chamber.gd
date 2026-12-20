@@ -96,15 +96,39 @@ var _is_busy: bool = false
 func _ready() -> void:
 	_apply_councilor_defaults()
 	interior_preset = "custom"
+	hd2d_room_kind_override = "epoch_council_chamber"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(336.0, 240.0)
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = councilor_name.to_upper()
 
 	super._ready()
+	if is_instance_valid(_lock_seal_visual):
+		_lock_seal_visual.visible = false
 	_build_chamber_hud()
 	_sync_door_lock_state()
 	call_deferred("check_pending_chamber_victory")
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	if is_instance_valid(councilor_npc):
+		var role_map := {
+			"kaelen": "warden_taro",
+			"lyra": "ranger",
+			"vance": "ace_trainer",
+			"petra": "scientist",
+		}
+		councilor_npc.set_meta("character_role", str(role_map.get(councilor_id.to_lower(), "ace_trainer")))
+		councilor_npc.set_meta("base_facing", Vector2.DOWN)
+		councilor_npc.set_meta("hd2d_y_offset", 0.34)
+		npcs.append(councilor_npc)
+	return {
+		"assistants": npcs,
+		"councilor_id": councilor_id,
+		"accent_color": accent_color,
+	}
 
 
 func _apply_councilor_defaults() -> void:
@@ -155,26 +179,23 @@ func _build_chamber_hud() -> void:
 	_chamber_hud.layer = 62
 	add_child(_chamber_hud)
 
-	var top := CenterContainer.new()
-	top.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top.offset_top = 6
+	var top := MarginContainer.new()
+	top.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top.offset_left = -220.0
+	top.offset_right = -8.0
+	top.offset_top = 8.0
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	top.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_chamber_hud.add_child(top)
 
 	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.alignment = BoxContainer.ALIGNMENT_END
 	vbox.add_theme_constant_override("separation", 2)
 	top.add_child(vbox)
 
 	var panel := PanelContainer.new()
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.16, 0.94)
-	sb.border_color = accent_color
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(4)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 5.0, 10.0, 5.0))
 	vbox.add_child(panel)
 
 	_header_label = Label.new()

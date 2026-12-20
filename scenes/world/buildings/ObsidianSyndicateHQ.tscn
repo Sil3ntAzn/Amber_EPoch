@@ -1,0 +1,25 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="ObsidianSyndicateHQ" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "syndicate_hq_tower"
+building_preset = "custom"
+building_id = "obsidian_syndicate_hq"
+building_title = "OBSIDIAN SYNDICATE HQ"
+plaque_short_label = "SYNDICATE HQ"
+interior_scene_path = "res://scenes/interiors/ObsidianSyndicateHQ.tscn"
+footprint_size = Vector2(116, 66)
+facade_height = 76.0
+roof_height = 54.0
+door_width = 34.0
+accent_color = Color(0.92, 0.24, 0.26, 1.0)
+secondary_accent = Color(0.98, 0.72, 0.24, 1.0)
+hologram_icon = "arena"
+exit_tile_offset = Vector2(0, 24)
+auto_enter_on_step = false
+delegate_door_to_portal = true

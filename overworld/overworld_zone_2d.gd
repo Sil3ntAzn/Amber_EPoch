@@ -183,7 +183,7 @@ var active_camera: Camera2D = null
 var hd2d_stage: HD2DOverworldStage = null
 const HD2D_VERTICAL_SLICE_ZONES: PackedStringArray = [
 	"basalt_haven", "route_1", "ochrebasin", "fernhollow", "sparkcrag_city",
-	"tideglass_cove", "cycad_spire", "rimwatch_camp",
+	"amberlink_hub", "tideglass_cove", "cycad_spire", "rimwatch_camp",
 	"frosthearth", "ashcradle", "bogstilt", "drakeperch", "geyserwind_hall",
 ]
 const TOWN_HUB_ZONE_IDS: PackedStringArray = [
@@ -1093,6 +1093,8 @@ func _paint_tilemap_layers() -> void:
 	var road_tile := ATLAS_TILE_SKYBRIDGE if use_skybridge_roads else ATLAS_TILE_ROAD
 	if zone_id == "basalt_haven":
 		_paint_basalt_haven_layout(road_tile)
+	elif zone_id == "sparkcrag_city":
+		_paint_sparkcrag_city_layout(road_tile)
 	elif zone_id == "tideglass_cove":
 		_paint_tideglass_cove_layout()
 	elif zone_id == "cycad_spire":
@@ -1143,6 +1145,39 @@ func _paint_tilemap_layers() -> void:
 	_paint_navigation_readability()
 	# 5. Add BW2 scenic lighting, warm PointLight2D streetlamps, 8-habitat focal landmarks, fences, ferns & ponds
 	_decorate_bw2_environment()
+
+
+func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
+	## Pokémon-Metropolis Paved Boulevard Grid for Sparkcrag City (50x34 tiles = 800x544px):
+	##  - Grand 4-tile North-South Avenue (South Route 1 -> Central Plaza -> North Ashcradle)
+	##  - Wide East-West Metropolis Boulevard linking West Skyscraper District, Med-Bay, Plaza, Tech-Mart & Caldera Gate
+	##  - Ceremonial Paved Forecourts in front of Obsidian Syndicate HQ, Storm-Glass Arena, Guildhall & City Skyscrapers
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, road_tile)
+
+	var paint_rect := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx >= 2 and tx <= map_tiles_w - 3 and ty >= 2 and ty <= map_tiles_h - 3:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, road_tile)
+
+	# 1. Grand North-South Avenue & Wide East-West Metropolis Boulevard
+	paint_rect.call(23, 2, 26, 31)
+	paint_rect.call(8, 16, 47, 19)
+	# 2. Grand Central Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
+	paint_rect.call(20, 15, 30, 21)
+	# 3. Northern Skyscraper & Obsidian Syndicate HQ Concourse (y = 10..15)
+	paint_rect.call(6, 10, 45, 12)
+	paint_rect.call(19, 10, 22, 15) # Storm-Glass Arena forecourt
+	paint_rect.call(29, 10, 35, 15) # Obsidian Syndicate HQ grand forecourt
+	paint_rect.call(12, 13, 16, 16) # Med-Bay promenade
+	paint_rect.call(38, 13, 42, 16) # Trading Post promenade
+	# 4. Southern Skyscraper & Guildhall Promenade (y = 24..27)
+	paint_rect.call(9, 25, 42, 27)
+	paint_rect.call(28, 22, 32, 27) # Sparkcrag Guildhall courtyard
+	paint_rect.call(16, 20, 19, 26) # Berry Stall & SW Condo connector
+	paint_rect.call(38, 20, 41, 26) # SE Commerce Tower connector
 
 
 func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:

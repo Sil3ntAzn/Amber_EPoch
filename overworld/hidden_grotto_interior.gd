@@ -84,6 +84,7 @@ func _ready() -> void:
 	_theme = ERA_THEMES.get(resolved_era, ERA_THEMES["Triassic"]) as Dictionary
 
 	interior_preset = "custom"
+	hd2d_room_kind_override = "hidden_grotto"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(240.0, 176.0)
 	void_color = _theme["void_color"] as Color
@@ -91,10 +92,15 @@ func _ready() -> void:
 	secondary_accent = _theme["secondary"] as Color
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = str(table.get("display_name", "AMBER HOLLOW")).to_upper()
 	if sanctuary_floor_texture != null:
 		room_floor_texture = sanctuary_floor_texture
 
 	super._ready()
+	if is_instance_valid(_sanctuary_visual):
+		_sanctuary_visual.visible = false
+	if is_instance_valid(_ambient_particles):
+		_ambient_particles.visible = false
 
 	# Override floor/wall palette with era-specific sanctuary colors
 	_floor_base = _theme["floor_base"] as Color
@@ -108,6 +114,14 @@ func _ready() -> void:
 	_build_sanctuary_hud(table)
 	_refresh_ambient_note()
 	grotto_loaded.emit(resolved_grotto_id, current_grotto_state.duplicate(true))
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	return {
+		"era": resolved_era,
+		"grotto_state": current_grotto_state,
+		"spawn_node": spawn_node,
+	}
 
 
 func _exit_tree() -> void:
@@ -184,16 +198,12 @@ func _build_sanctuary_hud(table: Dictionary) -> void:
 	add_child(_hud_layer)
 
 	var top_bar := PanelContainer.new()
-	top_bar.set_anchors_preset(Control.PRESET_TOP_LEFT)
-	top_bar.offset_left = 8.0
+	top_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_bar.offset_left = -168.0
+	top_bar.offset_right = -8.0
 	top_bar.offset_top = 8.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.07, 0.11, 0.88)
-	sb.border_color = accent_color
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.set_content_margin_all(5)
-	top_bar.add_theme_stylebox_override("panel", sb)
+	top_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	top_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
 	_hud_layer.add_child(top_bar)
 
 	_header_lbl = Label.new()

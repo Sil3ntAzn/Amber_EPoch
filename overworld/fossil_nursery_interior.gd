@@ -18,6 +18,7 @@ var _locked_player: OverworldPlayer = null
 
 func _ready() -> void:
 	interior_preset = "custom"
+	hd2d_room_kind_override = "fossil_nursery"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(288.0, 196.0)
 	if accent_color.a <= 0.01:
@@ -26,9 +27,23 @@ func _ready() -> void:
 		secondary_accent = Color("#00E5FF")
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = "ROUTE 1 FOSSIL NURSERY"
 
 	super._ready()
-	_title_text = "ROUTE 1 FOSSIL NURSERY"
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	if is_instance_valid(caretaker_npc):
+		var v_anchor := Node2D.new()
+		v_anchor.name = "NurseryCaretakerAnchor"
+		v_anchor.position = caretaker_npc.position + Vector2(0.0, -14.0)
+		v_anchor.set_meta("character_role", "lab_assistant_f")
+		v_anchor.set_meta("base_facing", Vector2.DOWN)
+		v_anchor.set_meta("hd2d_y_offset", 0.30)
+		entities_layer.add_child(v_anchor)
+		npcs.append(v_anchor)
+	return { "assistants": npcs }
 
 
 func _exit_tree() -> void:

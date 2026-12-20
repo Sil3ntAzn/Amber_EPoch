@@ -239,19 +239,35 @@ static func build_world_env_and_sun(
 			amb_energy = 0.36
 			fog_density = 0.0
 			env.adjustment_saturation = 0.94
-		"valencius_lab", "med_bay", "med_bay_2f", "residence_workshop":
+		"valencius_lab", "med_bay", "med_bay_2f", "residence_workshop", "tech_mart", "battle_dojo", \
+		"sparkcrag_guildhall", "bogstilt_apricorn_workshop", "apex_battle_colosseum", "hall_of_epochs", \
+		"paleo_lab", "fossil_nursery", "amber_arcade", "amber_preserve_lobby", \
+		"epoch_citadel_hub", "epoch_council_chamber", "apex_observatory", "obsidian_syndicate_hq":
 			# Warm Sunlit HD-2D Pokémon Interior (warm parchment sunlight + soft interior bounce!)
 			sky_mat.sky_top_color = Color(0.26, 0.44, 0.66)
 			sky_mat.sky_horizon_color = Color(0.92, 0.84, 0.68)
 			sky_mat.ground_bottom_color = Color(0.14, 0.11, 0.09)
 			sky_mat.ground_horizon_color = Color(0.32, 0.26, 0.20)
 			sun_color = Color(1.0, 0.93, 0.80)
-			sun_energy = 1.20 if preset == "valencius_lab" else 1.12
+			sun_energy = 1.20 if preset in ["valencius_lab", "paleo_lab", "apex_observatory", "epoch_citadel_hub"] else 1.12
 			sun_rot_deg = Vector3(-42.0, -38.0, 0.0)
 			amb_color = Color(0.58, 0.53, 0.46)
-			amb_energy = 0.44
+			amb_energy = 0.46
 			fog_density = 0.0
 			env.adjustment_saturation = 0.95
+		"hidden_grotto", "amber_preserve_dome":
+			# Lush Sun-Dappled Prehistoric Sanctuary matching Route 1 Overworld!
+			sky_mat.sky_top_color = Color(0.22, 0.46, 0.70)
+			sky_mat.sky_horizon_color = Color(0.76, 0.82, 0.72)
+			sky_mat.ground_bottom_color = Color(0.14, 0.20, 0.14)
+			sky_mat.ground_horizon_color = Color(0.32, 0.42, 0.30)
+			sun_color = Color(1.0, 0.94, 0.80)
+			sun_energy = 1.26
+			sun_rot_deg = Vector3(-42.0, -34.0, 0.0)
+			amb_color = Color(0.46, 0.56, 0.48)
+			amb_energy = 0.44
+			fog_density = 0.0
+			env.adjustment_saturation = 0.94
 		"trial_arena":
 			# Grounded Pewter Gym / Octopath Stone Hall with dramatic raking skylight beams
 			sky_mat.sky_top_color = Color(0.08, 0.09, 0.12)

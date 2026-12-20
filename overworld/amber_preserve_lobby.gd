@@ -65,6 +65,7 @@ var _is_entering_dome: bool = false
 
 func _ready() -> void:
 	interior_preset = "custom"
+	hd2d_room_kind_override = "amber_preserve_lobby"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(336.0, 224.0)
 	if accent_color.a <= 0.01:
@@ -73,9 +74,24 @@ func _ready() -> void:
 		secondary_accent = Color(0.20, 0.92, 1.0)
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = "THE AMBER PRESERVE LOBBY"
 
 	super._ready()
 	call_deferred("check_pending_debrief")
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	if is_instance_valid(gate_clerk):
+		var c_anchor := Node2D.new()
+		c_anchor.name = "PreserveGateClerkAnchor"
+		c_anchor.position = gate_clerk.position + Vector2(0.0, -18.0)
+		c_anchor.set_meta("character_role", "ranger")
+		c_anchor.set_meta("base_facing", Vector2.DOWN)
+		c_anchor.set_meta("hd2d_y_offset", 0.32)
+		entities_layer.add_child(c_anchor)
+		npcs.append(c_anchor)
+	return { "assistants": npcs }
 
 
 func _populate_preset_contents() -> void:

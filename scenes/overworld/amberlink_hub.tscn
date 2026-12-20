@@ -1,7 +1,8 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/RotomMonitorEncounter.tscn" id="rotom_monitor"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CitySkyscraper.tscn" id="pf_skyscraper"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
@@ -89,7 +90,7 @@ target_habitat_id = "sunlit_canopy"
 shape = SubResource("Rect_2")
 
 [node name="Trial03GarrickArena" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(208, 160)
+position = Vector2(184, 156)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "amberlink_trial_03_garrick"
@@ -99,8 +100,24 @@ target_trial_id = "trial_03_garrick"
 hologram_icon = "arena"
 accent_color = Color(1.0, 0.54, 0.18, 1.0)
 
+[node name="AmberlinkGlassTowerNW" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(336, 156)
+prefab_kind = "skyscraper_glass"
+building_id = "amberlink_skyrail_tower_nw"
+building_title = "CONDUIT SKYRAIL TOWER"
+plaque_short_label = "SKYRAIL TOWER"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="AmberlinkCommerceTowerNE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(496, 156)
+prefab_kind = "skyscraper_amber"
+building_id = "amberlink_amber_tower_ne"
+building_title = "AMBERLINK TRADE TOWER"
+plaque_short_label = "TRADE TOWER"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
 [node name="TheAmberArcade" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(608, 160)
+position = Vector2(648, 160)
 script = ExtResource("building")
 building_preset = "custom"
 building_id = "amberlink_amber_arcade"

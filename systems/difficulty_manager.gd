@@ -77,6 +77,25 @@ static func set_soft_level_cap_enabled(enabled: bool, auto_save: bool = false) -
 		GameState.save_game()
 
 
+static func is_minimal_grinding_enabled() -> bool:
+	if GameState != null and bool(GameState.minimal_grinding_enabled):
+		return true
+	if TrainerSettings != null:
+		return bool(TrainerSettings.minimal_grinding_enabled)
+	return false
+
+
+static func set_minimal_grinding_enabled(enabled: bool, auto_save: bool = false) -> void:
+	if GameState != null:
+		GameState.minimal_grinding_enabled = enabled
+	if TrainerSettings != null:
+		TrainerSettings.set_minimal_grinding_enabled(enabled, auto_save)
+	elif GameState != null and GameState.has_method("recalculate_all_owned_stats"):
+		GameState.recalculate_all_owned_stats()
+	if auto_save and GameState != null:
+		GameState.save_game()
+
+
 static func get_active_soft_level_cap() -> int:
 	if GameState == null:
 		return WARDEN_ACE_LEVEL_CAPS[0]
@@ -129,7 +148,7 @@ static func get_ai_tactical_profile(battle_context: Dictionary = {}) -> Dictiona
 			"dodge_reaction_mult": 1.55 if is_super else 1.45,
 			"guard_reaction_mult": 1.50 if is_super else 1.40,
 			"type_switch_smartness": 0.96 if is_super else 0.90,
-			"ev_trained_boss_squad": true,
+			"ev_trained_boss_squad": not is_minimal_grinding_enabled(),
 			"bag_heals_blocked": true,
 		}
 	return {
@@ -143,6 +162,12 @@ static func get_ai_tactical_profile(battle_context: Dictionary = {}) -> Dictiona
 
 
 static func apply_hard_mode_ev_spread(mon: Dictionary, role: String = "balanced") -> Dictionary:
+	if is_minimal_grinding_enabled():
+		mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 }
+		if GameState != null:
+			GameState._recalculate_member_stats(mon)
+			mon["hp"] = int(mon.get("max_hp", mon.get("hp", 100)))
+		return mon
 	var evs: Dictionary = { "hp": 6, "atk": 252, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 252 }
 	match role.strip_edges().to_lower():
 		"special":

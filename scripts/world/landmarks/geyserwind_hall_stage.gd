@@ -49,16 +49,56 @@ func _build_landmark_geometry() -> void:
 	var fire_glow := make_px_mat("", Color("#FF6A38"), Vector3.ONE, 0.2, Color("#FF4618"), 2.1)
 	fire_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 
+	# Panoramic Twilight Skybox Cylinder behind the Open-Arch Sky Gallery (matches Drakeperch Spire!)
+	var sky_cyl := MeshInstance3D.new()
+	var scm := CylinderMesh.new()
+	scm.top_radius = 28.0
+	scm.bottom_radius = 28.0
+	scm.height = 24.0
+	scm.radial_segments = 24
+	scm.cap_top = false
+	scm.cap_bottom = false
+	sky_cyl.mesh = scm
+	sky_cyl.position = Vector3(0.0, 7.2, -4.0)
+	var smat := StandardMaterial3D.new()
+	var sky_p := "res://assets/tiles/legendary_shrines/skybox_polar_aurora_chasm.png"
+	if ResourceLoader.exists(sky_p):
+		smat.albedo_texture = ResourceLoader.load(sky_p) as Texture2D
+		smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smat.albedo_color = Color("#5A7EA6")
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	smat.disable_fog = true
+	sky_cyl.material_override = smat
+	sky_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage_root.add_child(sky_cyl)
+
 	add_box(stage_root, Vector3(16.0, 1.2, 16.0), Vector3(0.0, -0.6, -1.0), floor_mat)
-	# Tri-Elemental Open Sky Arches
+	# Royal woven sky-gallery runner carpet & carved stone perimeter balustrades!
+	var runner_mat := make_pixel_preset_mat("woven_runner_rug", Color("#D8DCE8"), Vector3(1.0, 4.5, 1.0))
+	add_plane(stage_root, Vector2(3.2, 13.4), Vector3(0.0, 0.02, -0.6), runner_mat)
+	for side: float in [-1.0, 1.0]:
+		add_box(stage_root, Vector3(0.45, 0.82, 14.8), Vector3(side * 6.8, 0.41, -0.8), pillar_mat)
+		add_box(stage_root, Vector3(0.58, 0.14, 15.0), Vector3(side * 6.8, 0.86, -0.8), bronze_mat)
+		add_brazier(stage_root, Vector3(side * 5.8, 0.0, 4.2), Color("#FFB844"), 1.35)
+		add_brazier(stage_root, Vector3(side * 5.8, 0.0, -6.4), Color("#6CE6FF"), 1.35)
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
+	if fern_tex != null:
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-5.8, 0.0, 0.0), 1.38)
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(5.8, 0.0, 0.0), 1.38)
+
+	# Tri-Elemental Open Sky Arches with carved cornices & hanging honor banners
 	var mats: Array[Material] = [ice_glow, zap_glow, fire_glow]
 	var cols: Array[Color] = [Color("#78EEFF"), Color("#FFE24A"), Color("#FF6A38")]
 	for i in range(3):
 		var az := 1.6 - float(i) * 3.4
 		for side: float in [-1.0, 1.0]:
+			add_box(stage_root, Vector3(1.22, 0.34, 1.22), Vector3(side * 5.2, 0.17, az), bronze_mat)
 			add_cyl(stage_root, 0.45, 0.58, 6.2, 8, Vector3(side * 5.2, 3.1, az), pillar_mat)
 			add_box(stage_root, Vector3(0.32, 2.2, 0.32), Vector3(side * 4.4, 3.8, az), mats[i], Vector3.ZERO, false)
+			HD2DEnvironment.add_quad_screen(stage_root, Vector2(0.82, 1.35), Vector3(side * 5.2, 4.55, az + 0.52), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/dojo_honor_banner.png"))
 		add_box(stage_root, Vector3(11.4, 0.46, 0.56), Vector3(0.0, 6.2, az), bronze_mat)
+		add_box(stage_root, Vector3(12.2, 0.24, 0.78), Vector3(0.0, 6.52, az), pillar_mat)
 		add_omni(stage_root, Vector3(0.0, 4.4, az), cols[i], 1.75, 8.5)
 
 	spawn_player_at(Vector3(0.0, 0.0, 3.8), 3)

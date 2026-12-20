@@ -1667,11 +1667,17 @@ func _build_stats_tab(mon: Dictionary) -> void:
 	hdr_row.add_theme_constant_override("separation", 4)
 	hdr_card.add_child(hdr_row)
 
+	var min_grind: bool = DifficultyManager.is_minimal_grinding_enabled()
 	var hdr := Label.new()
-	var pkrs_ev_tag := " · 2x EV" if GameState.has_pokerus_ev_boost(mon) else ""
-	hdr.text = "EFFORT VALUES: %d / %d%s" % [total_ev, GameState.MAX_TOTAL_EV, pkrs_ev_tag]
-	hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(hdr, FONT_SZ_BODY, Color("#DC96FF") if GameState.has_pokerus_ev_boost(mon) else (MesozoicUIStyle.COL_AMBER_BRIGHT if total_ev >= GameState.MAX_TOTAL_EV else MesozoicUIStyle.COL_AMBER_GOLD), true)
+	if min_grind:
+		hdr.text = "MINIMAL GRINDING · ALL 31 IVs · 0 EVs"
+		hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_label(hdr, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT, true)
+	else:
+		var pkrs_ev_tag := " · 2x EV" if GameState.has_pokerus_ev_boost(mon) else ""
+		hdr.text = "EFFORT VALUES: %d / %d%s" % [total_ev, GameState.MAX_TOTAL_EV, pkrs_ev_tag]
+		hdr.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		_style_label(hdr, FONT_SZ_BODY, Color("#DC96FF") if GameState.has_pokerus_ev_boost(mon) else (MesozoicUIStyle.COL_AMBER_BRIGHT if total_ev >= GameState.MAX_TOTAL_EV else MesozoicUIStyle.COL_AMBER_GOLD), true)
 	hdr_row.add_child(hdr)
 
 	var ev_pkrs_badge := HD2DMenuIcons.make_pokerus_badge_node(int(mon.get("pokerus_state", 0)), _font, true)
@@ -1719,8 +1725,8 @@ func _build_stats_tab(mon: Dictionary) -> void:
 		row.add_child(name_l)
 
 		var bar := _SummaryMeterBar.new()
-		bar.ratio = clampf(float(ev_v) / float(GameState.MAX_EV_PER_STAT), 0.0, 1.0)
-		bar.fill_color = Color("#F4B83C") if is_max_ev else Color("#38C8E8")
+		bar.ratio = 1.0 if min_grind else clampf(float(ev_v) / float(GameState.MAX_EV_PER_STAT), 0.0, 1.0)
+		bar.fill_color = Color("#F4B83C") if (min_grind or is_max_ev) else Color("#38C8E8")
 		bar.segmented = true
 		bar.segments = 10
 		bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1729,10 +1735,10 @@ func _build_stats_tab(mon: Dictionary) -> void:
 		row.add_child(bar)
 
 		var ev_l := Label.new()
-		ev_l.custom_minimum_size = Vector2(36.0, 0.0)
+		ev_l.custom_minimum_size = Vector2(40.0, 0.0)
 		ev_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		ev_l.text = "★252" if is_max_ev else "EV %d" % ev_v
-		_style_label(ev_l, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if is_max_ev else MesozoicUIStyle.COL_MUTED_SAND, is_max_ev)
+		ev_l.text = "★31 IV" if min_grind else ("★252" if is_max_ev else "EV %d" % ev_v)
+		_style_label(ev_l, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if (min_grind or is_max_ev) else MesozoicUIStyle.COL_MUTED_SAND, min_grind or is_max_ev)
 		row.add_child(ev_l)
 
 	var nat_foot := Label.new()

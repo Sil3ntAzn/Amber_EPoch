@@ -63,6 +63,7 @@ var dig_spots: Array[FossilDigSpot] = []
 var habitat_patches: Array[_PreserveHabitatPatch] = []
 
 var _dome_visual: _BioDomeBackdrop = null
+var hd2d_stage: HD2DInteriorStage = null
 var _ambient_particles: CPUParticles2D = null
 var _hud_layer: CanvasLayer = null
 var _era_label: Label = null
@@ -80,6 +81,7 @@ func _ready() -> void:
 	_build_dome_world()
 	_build_expedition_hud()
 	apply_preserve_biome()
+	_mount_hd2d_dome_stage()
 
 	if not GameState.preserve_state_updated.is_connected(_on_preserve_state_updated):
 		GameState.preserve_state_updated.connect(_on_preserve_state_updated)
@@ -202,6 +204,26 @@ func _build_dome_world() -> void:
 	add_child(_ambient_particles)
 
 
+func _mount_hd2d_dome_stage() -> void:
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.queue_free()
+	if is_instance_valid(_dome_visual):
+		_dome_visual.visible = false
+	if is_instance_valid(_ambient_particles):
+		_ambient_particles.visible = false
+	if is_instance_valid(entities_layer):
+		entities_layer.modulate.a = 0.0
+	if is_instance_valid(active_camera):
+		active_camera.enabled = false
+	hd2d_stage = HD2DInteriorStage.new()
+	hd2d_stage.name = "HD2DInteriorStage_amber_preserve_dome"
+	add_child(hd2d_stage)
+	hd2d_stage.setup_room("amber_preserve_dome", player, null, {
+		"follower": follower,
+		"era": GameState.preserve_active_era if GameState != null else "Triassic",
+	})
+
+
 func _build_expedition_hud() -> void:
 	_hud_layer = CanvasLayer.new()
 	_hud_layer.name = "PreserveExpeditionHUD"
@@ -220,20 +242,15 @@ func _build_expedition_hud() -> void:
 	_tint_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	root.add_child(_tint_rect)
 
-	# Top-right Gen 5 Storm-Glass Telemetry Pill
+	# Top-right Carved Aged-Bronze Expedition Telemetry Pill
 	var pill := PanelContainer.new()
 	pill.set_anchors_preset(Control.PRESET_TOP_RIGHT)
 	pill.offset_left = -134
 	pill.offset_top = 6
 	pill.offset_right = -6
 	pill.offset_bottom = 66
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.94)
-	sb.border_color = Color(0.20, 0.94, 1.0)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(5)
-	pill.add_theme_stylebox_override("panel", sb)
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 5.0, 8.0, 5.0))
 	root.add_child(pill)
 
 	var vbox := VBoxContainer.new()

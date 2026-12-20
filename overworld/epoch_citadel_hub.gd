@@ -68,6 +68,7 @@ var _portal_busy: bool = false
 
 func _ready() -> void:
 	interior_preset = "custom"
+	hd2d_room_kind_override = "epoch_citadel_hub"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
 		room_size = Vector2(368.0, 260.0)
 	if accent_color.a <= 0.01:
@@ -76,6 +77,7 @@ func _ready() -> void:
 		secondary_accent = Color(1.0, 0.78, 0.26)
 	override_follower_policy = true
 	allow_follower = true
+	_title_text = "EPOCH CITADEL PLAZA"
 
 	super._ready()
 	_build_citadel_hud()
@@ -128,23 +130,26 @@ func _build_citadel_hud() -> void:
 	_hub_hud_layer.layer = 62
 	add_child(_hub_hud_layer)
 
-	var top_center := CenterContainer.new()
-	top_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	top_center.offset_top = 6
-	top_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	top_center.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_hub_hud_layer.add_child(top_center)
+	var top_right := MarginContainer.new()
+	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	top_right.offset_left = -210.0
+	top_right.offset_right = -8.0
+	top_right.offset_top = 8.0
+	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_right.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hub_hud_layer.add_child(top_right)
 
 	var vbox := VBoxContainer.new()
-	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.alignment = BoxContainer.ALIGNMENT_END
 	vbox.add_theme_constant_override("separation", 3)
-	top_center.add_child(vbox)
+	top_right.add_child(vbox)
 
 	_status_banner_panel = PanelContainer.new()
 	_status_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_status_banner_panel.add_theme_stylebox_override(
 		"panel",
-		_make_style(Color(0.06, 0.09, 0.16, 0.94), Color(0.20, 0.92, 1.0), 2, 4)
+		MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 5.0, 10.0, 5.0)
 	)
 	vbox.add_child(_status_banner_panel)
 

@@ -10,6 +10,7 @@ extends Node3D
 
 const PX_TO_M: float = 1.0 / 32.0
 const ORIGIN_2D: Vector2 = Vector2(192.0, 144.0)
+const ExtendedRooms = preload("res://scripts/hd2d/hd2d_extended_rooms.gd")
 
 var room_kind: String = "bedroom" # "bedroom" | "house_f1" | "valencius_lab" | "trial_arena" | "med_bay" | "residence_workshop"
 var camera: Camera3D = null
@@ -68,6 +69,8 @@ var _gym_bridge_nodes: Dictionary = {} # bridge_id -> { "node": Node3D, "raised"
 var _gym_plate_mats: Dictionary = {} # plate_id -> StandardMaterial3D
 var _gym_conduit_mats: Dictionary = {} # plate_id -> StandardMaterial3D
 var _gym_torch_lights: Array[OmniLight3D] = []
+var _extended_anims: Array[Dictionary] = []
+var _extended_cam_spec: Dictionary = {}
 
 static var _aquarium_shader: Shader = null
 
@@ -134,17 +137,21 @@ func setup_room(
 	var gym_boulders_raw: Array = extra_refs.get("gym_boulders", []) as Array
 	var assistants_raw: Array = extra_refs.get("assistants", []) as Array
 	var ambient_creatures_raw: Array = extra_refs.get("ambient_creatures", []) as Array
-	_origin_2d = Vector2.ZERO if kind in ["valencius_lab", "trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"] else ORIGIN_2D
+	var is_ext_room: bool = ExtendedRooms.is_extended_room(kind)
+	_origin_2d = Vector2.ZERO if (is_ext_room or kind in ["valencius_lab", "trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"]) else ORIGIN_2D
+	_extended_cam_spec = ExtendedRooms.get_camera_spec(kind) if is_ext_room else {}
 
-	var focus_d: float = 11.8 if kind in ["med_bay_2f", "battle_dojo"] else (11.4 if kind in ["trial_arena", "valencius_lab"] else (10.2 if kind in ["med_bay", "tech_mart"] else 9.2))
+	var focus_d: float = float(_extended_cam_spec.get("focus_d", 10.8)) if is_ext_room else (11.8 if kind in ["med_bay_2f", "battle_dojo"] else (11.4 if kind in ["trial_arena", "valencius_lab"] else (10.2 if kind in ["med_bay", "tech_mart"] else 9.2)))
 	HD2DEnvironment.build_world_env_and_sun(self, kind, focus_d)
 
 	# Tilted HD-2D Diorama Camera framing the warm 2-story lab / Med-Bay / 2F Lounge / Dojo / Trading Post!
 	camera = Camera3D.new()
 	camera.name = "HD2DInteriorCamera"
-	camera.fov = 38.0 if kind == "valencius_lab" else (37.0 if kind in ["med_bay_2f", "battle_dojo"] else (36.0 if kind in ["house_f1", "tech_mart"] else 34.0))
+	camera.fov = float(_extended_cam_spec.get("fov", 37.0)) if is_ext_room else (38.0 if kind == "valencius_lab" else (37.0 if kind in ["med_bay_2f", "battle_dojo"] else (36.0 if kind in ["house_f1", "tech_mart"] else 34.0)))
 	var cam_init_pos := Vector3(0.0, 5.4, 7.6)
-	if kind == "house_f1":
+	if is_ext_room:
+		cam_init_pos = Vector3(0.0, float(_extended_cam_spec.get("base_y", 6.0)), float(_extended_cam_spec.get("base_z", 9.2)))
+	elif kind == "house_f1":
 		cam_init_pos = Vector3(0.0, 5.85, 8.75)
 	elif kind == "trial_arena":
 		cam_init_pos = Vector3(0.0, 6.8, 9.2)
@@ -163,7 +170,9 @@ func setup_room(
 	if PixelArtEnforcer != null:
 		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
 	var init_look := Vector3(0.0, 0.50, -0.15)
-	if kind == "valencius_lab":
+	if is_ext_room:
+		init_look = Vector3(0.0, float(_extended_cam_spec.get("look_y", 0.72)), -0.35)
+	elif kind == "valencius_lab":
 		init_look = Vector3(0.0, 1.42, -0.75)
 	elif kind == "med_bay":
 		init_look = Vector3(0.0, 0.72, -0.35)
@@ -174,25 +183,29 @@ func setup_room(
 	camera.look_at(init_look, Vector3.UP)
 	camera.make_current()
 
-	match kind:
-		"bedroom":
-			_build_bedroom_2f_diorama()
-		"valencius_lab":
-			_build_valencius_lab_diorama()
-		"trial_arena":
-			_build_trial_arena_diorama(gym_boulders_raw)
-		"med_bay":
-			_build_med_bay_diorama()
-		"med_bay_2f":
-			_build_med_bay_2f_diorama()
-		"battle_dojo":
-			_build_battle_dojo_diorama()
-		"tech_mart":
-			_build_tech_mart_diorama()
-		"residence_workshop":
-			_build_residence_diorama()
-		_:
-			_build_house_f1_diorama()
+	_extended_anims.clear()
+	if is_ext_room:
+		_extended_anims = ExtendedRooms.build_room(self, kind, extra_refs)
+	else:
+		match kind:
+			"bedroom":
+				_build_bedroom_2f_diorama()
+			"valencius_lab":
+				_build_valencius_lab_diorama()
+			"trial_arena":
+				_build_trial_arena_diorama(gym_boulders_raw)
+			"med_bay":
+				_build_med_bay_diorama()
+			"med_bay_2f":
+				_build_med_bay_2f_diorama()
+			"battle_dojo":
+				_build_battle_dojo_diorama()
+			"tech_mart":
+				_build_tech_mart_diorama()
+			"residence_workshop":
+				_build_residence_diorama()
+			_:
+				_build_house_f1_diorama()
 
 	# Crisp shaded Sprite3D Player synced 1:1 with active GameState / TrainerSettings avatar!
 	player_billboard = HD2DSpriteBillboard.new()
@@ -2326,6 +2339,33 @@ func _process(delta: float) -> void:
 			var tl := _gym_torch_lights[ti]
 			if is_instance_valid(tl):
 				tl.light_energy = 1.12 + 0.14 * sin(_anim_t * 5.8 + float(ti) * 1.7)
+	for ea in _extended_anims:
+		var ekind := str(ea.get("kind", ""))
+		match ekind:
+			"bob_node":
+				var nd := ea.get("node") as Node3D
+				if is_instance_valid(nd):
+					nd.position.y = float(ea.get("base_y", 0.5)) + sin(_anim_t * float(ea.get("speed", 3.0)) + float(ea.get("phase", 0.0))) * float(ea.get("amp", 0.04))
+			"spin_bob":
+				var nd := ea.get("node") as Node3D
+				if is_instance_valid(nd):
+					nd.position.y = float(ea.get("base_y", 1.0)) + sin(_anim_t * float(ea.get("speed", 2.4))) * float(ea.get("amp", 0.05))
+					nd.rotation.y += delta * 1.1
+			"flicker_light":
+				var lt := ea.get("light") as OmniLight3D
+				if is_instance_valid(lt):
+					lt.light_energy = float(ea.get("base", 1.2)) + sin(_anim_t * float(ea.get("speed", 6.0)) + float(ea.get("phase", 0.0))) * float(ea.get("amp", 0.18))
+			"pulse_emissive":
+				var mat := ea.get("mat") as StandardMaterial3D
+				if is_instance_valid(mat):
+					mat.emission_energy_multiplier = float(ea.get("base", 1.1)) + sin(_anim_t * float(ea.get("speed", 3.0)) + float(ea.get("phase", 0.0))) * float(ea.get("amp", 0.25))
+			"sync_visible_bob":
+				var nd := ea.get("node") as Node3D
+				var src := ea.get("source") as Node
+				if is_instance_valid(nd):
+					nd.visible = is_instance_valid(src) and ((not (src is CanvasItem)) or (src as CanvasItem).visible)
+					if nd.visible:
+						nd.position.y = float(ea.get("base_y", 0.26)) + sin(_anim_t * float(ea.get("speed", 3.0))) * float(ea.get("amp", 0.05))
 	_sync_actors(delta)
 
 
@@ -2384,10 +2424,10 @@ func _sync_actors(delta: float) -> void:
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.5, 0.0, 1.0)) if delta > 0.0 else target_cam
 				camera.look_at(Vector3(p3.x * 0.22, 0.52 + p3.y * 0.62, clampf(p3.z - 1.35, -5.85, 4.65)), Vector3.UP)
 			else:
-				var base_y := 6.7 if room_kind == "trial_arena" else (6.25 if room_kind in ["med_bay_2f", "battle_dojo"] else (5.85 if room_kind == "house_f1" else (5.55 if room_kind in ["med_bay", "tech_mart"] else 5.25)))
-				var base_z := 9.1 if room_kind == "trial_arena" else (9.75 if room_kind in ["med_bay_2f", "battle_dojo"] else (8.75 if room_kind in ["med_bay", "house_f1", "tech_mart"] else 7.65))
-				var look_y := 0.70 if room_kind in ["med_bay", "med_bay_2f", "battle_dojo"] else (0.62 if room_kind in ["house_f1", "tech_mart"] else 0.50)
-				var clamp_x := 1.8 if room_kind in ["med_bay_2f", "battle_dojo"] else (1.6 if room_kind == "house_f1" else 1.5)
+				var base_y := float(_extended_cam_spec.get("base_y", 5.85)) if not _extended_cam_spec.is_empty() else (6.7 if room_kind == "trial_arena" else (6.25 if room_kind in ["med_bay_2f", "battle_dojo"] else (5.85 if room_kind == "house_f1" else (5.55 if room_kind in ["med_bay", "tech_mart"] else 5.25))))
+				var base_z := float(_extended_cam_spec.get("base_z", 8.95)) if not _extended_cam_spec.is_empty() else (9.1 if room_kind == "trial_arena" else (9.75 if room_kind in ["med_bay_2f", "battle_dojo"] else (8.75 if room_kind in ["med_bay", "house_f1", "tech_mart"] else 7.65)))
+				var look_y := float(_extended_cam_spec.get("look_y", 0.72)) if not _extended_cam_spec.is_empty() else (0.70 if room_kind in ["med_bay", "med_bay_2f", "battle_dojo"] else (0.62 if room_kind in ["house_f1", "tech_mart"] else 0.50))
+				var clamp_x := float(_extended_cam_spec.get("clamp_x", 2.0)) if not _extended_cam_spec.is_empty() else (1.8 if room_kind in ["med_bay_2f", "battle_dojo"] else (1.6 if room_kind == "house_f1" else 1.5))
 				var target_cam := Vector3(clampf(p3.x * 0.30, -clamp_x, clamp_x), base_y + bz * 0.35, base_z + clampf(p3.z * 0.22, -0.7, 0.8) + bz)
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.0, 0.0, 1.0)) if delta > 0.0 else target_cam
 				camera.look_at(Vector3(p3.x * 0.26, look_y, p3.z * 0.18 - 0.25), Vector3.UP)
@@ -2469,13 +2509,14 @@ func _sync_actors(delta: float) -> void:
 		var a3 := _map_2d_to_3d(a2d.position)
 		var is_counter_npc: bool = room_kind == "med_bay_2f" and str(a2d.name) in ["KindleGuildClerk", "SparringRingAttendant", "TeaMasterNPC"]
 		var is_dojo_master: bool = room_kind == "battle_dojo" and str(a2d.name) == "DojoMasterKenji"
-		a3.y = get_lab_elevation_y(a2d.position) if room_kind == "valencius_lab" else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.0))
+		var meta_y: float = float(a2d.get_meta("hd2d_y_offset", 0.0))
+		a3.y = get_lab_elevation_y(a2d.position) if room_kind == "valencius_lab" else (meta_y if meta_y > 0.001 else (0.24 if is_counter_npc else (0.18 if is_dojo_master else 0.0)))
 		abb.position = a3
 		var raw_w: Variant = a2d.get("is_walking")
 		var is_w: bool = (raw_w is bool) and bool(raw_w)
 		var cf: Variant = a2d.get("current_facing")
 		var face_v: Vector2 = (cf as Vector2) if (cf is Vector2) else (a2d.get_meta("base_facing", Vector2.DOWN) as Vector2)
-		if not is_w and room_kind == "med_bay_2f" and is_instance_valid(_player_2d):
+		if not is_w and (room_kind == "med_bay_2f" or not _extended_cam_spec.is_empty()) and is_instance_valid(_player_2d):
 			var d_pl := _player_2d.position - a2d.position
 			if d_pl.length() <= 54.0 and d_pl.length_squared() > 1.0:
 				face_v = d_pl.normalized()

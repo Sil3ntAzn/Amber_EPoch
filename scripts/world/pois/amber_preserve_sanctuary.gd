@@ -58,45 +58,47 @@ func _get_default_env_colors() -> Dictionary:
 
 
 func _build_landmark_geometry() -> void:
-	var grass_mat := make_px_mat("res://assets/tiles/grass_bw2.png", Color("#3C7242"), Vector3(9.0, 9.0, 1.0), 0.90)
-	var stone_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#8A8476"), Vector3(3.0, 3.0, 1.0), 0.84)
-	var bark_mat := make_px_mat("", Color("#4A3424"), Vector3.ONE, 0.92)
-	var leaf_mat := make_px_mat("", Color("#2E6436"), Vector3.ONE, 0.86)
-	var amber_mat := make_px_mat("", Color("#FFB830"), Vector3.ONE, 0.25, Color("#F4A236"), 1.65)
-	var water_mat := make_px_mat("res://assets/tiles/water_bw2.png", Color("#2A7EA0"), Vector3(5.0, 5.0, 1.0), 0.22)
+	## Lush Overworld-grade HD-2D Prehistoric Clearing (zero cone/cylinder placeholder trees!).
+	var grass_mat := make_px_mat("res://assets/tiles/bw2/lush_grass_hd2d.png", Color("#6C9458"), Vector3(11.0, 9.5, 1.0), 0.90)
+	var stone_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#948E7E"), Vector3(3.0, 3.0, 1.0), 0.84)
+	var path_mat := make_px_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#A4947A"), Vector3(3.0, 5.0, 1.0), 0.90)
 
-	# 1. Lush Ancient Forest Clearing & Tranquil Amber Spring
+	# 1. Lush Ancient Forest Clearing, Stone Path & Contoured Amber Spring (with Lily Pads & Reeds!)
 	add_plane(stage_root, Vector2(26.0, 22.0), Vector3(0.0, 0.0, -1.5), grass_mat)
-	add_plane(stage_root, Vector2(7.0, 4.5), Vector3(4.8, 0.02, 2.8), water_mat)
+	add_box(stage_root, Vector3(2.8, 0.04, 6.2), Vector3(0.0, 0.02, 1.6), path_mat, Vector3.ZERO, false)
+	HD2DEnvironment.build_water_plane(stage_root, Vector2(6.6, 4.2), Vector3(4.9, 0.024, 2.7), Vector2(3.5, 2.5))
+	stage_root.add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(1.85, 0.0, 2.7), 3.6, 90.0, 0))
+	stage_root.add_child(HD2DEnvironment.build_lily_pad_sprite(Vector3(3.8, 0.04, 2.3), true, 1.1))
+	stage_root.add_child(HD2DEnvironment.build_lily_pad_sprite(Vector3(5.6, 0.04, 3.1), false, 0.95))
+	stage_root.add_child(HD2DEnvironment.build_shore_reeds(Vector3(2.15, 0.0, 1.25), 1.05, 0))
+	stage_root.add_child(HD2DEnvironment.build_shore_reeds(Vector3(2.25, 0.0, 3.85), 0.95, 1))
 	# Central mossy stone shrine dais for Shiny Haxorus
 	add_cyl(stage_root, 2.35, 2.65, 0.28, 24, Vector3(0.0, 0.14, -2.2), stone_mat)
 	add_cyl(stage_root, 1.85, 1.95, 0.16, 24, Vector3(0.0, 0.34, -2.2), stone_mat)
 
-	# 2. Towering Ancient Amber-Resin Cycad Pines framing the clearing
+	# 2. Handcrafted HD2D Prehistoric Pines, Cycad Palms, Mossy Boulders, Amber Crystals & Ferns!
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/mesozoic_fern.png")
 	for side: float in [-1.0, 1.0]:
 		for i in range(4):
 			var tx := side * (4.6 + float(i % 2) * 1.4)
 			var tz := 2.4 - float(i) * 2.4
-			add_cyl(stage_root, 0.36, 0.50, 4.2, 8, Vector3(tx, 2.1, tz), bark_mat)
-			add_cyl(stage_root, 0.25, 1.85, 2.2, 8, Vector3(tx, 4.3, tz), leaf_mat)
-			add_cyl(stage_root, 0.15, 1.35, 1.7, 8, Vector3(tx, 5.6, tz), leaf_mat)
-		# Golden amber crystals flanking the shrine
-		add_box(stage_root, Vector3(0.38, 1.05, 0.38), Vector3(side * 2.55, 0.52, -2.1), amber_mat, Vector3(8.0, side * 24.0, side * -12.0))
-		add_omni(stage_root, Vector3(side * 2.6, 1.35, -1.9), Color("#FFCE54"), 1.65, 6.8)
+			var style := "cycad" if i % 2 == 0 else "pine"
+			stage_root.add_child(HD2DEnvironment.build_hd2d_tree(style, Vector3(tx, 0.0, tz), 1.05 + float(i % 2) * 0.18, i))
+			if fern_tex != null:
+				add_pixel_prop_sprite(stage_root, fern_tex, Vector3(tx - side * 1.15, 0.0, tz + 0.55), 0.92)
+		stage_root.add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(side * 3.55, 0.0, -3.6), 1.15, 0 if side < 0.0 else 1))
+		stage_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(side * 2.55, 0.0, -2.1), 0.88, true))
+		stage_root.add_child(HD2DEnvironment.build_flower_bed(Vector3(side * 2.4, 0.02, 0.6), Vector2(1.8, 0.9)))
+	# Lush background forest treeline behind the Haxorus dais so horizon stays enclosed woodland
+	for bx: float in [-3.4, -1.1, 1.1, 3.4]:
+		stage_root.add_child(HD2DEnvironment.build_hd2d_tree("pine", Vector3(bx, 0.0, -5.6), 1.18, int(absf(bx * 2.0))))
 
 	# 3. Sunbeam shaft onto the sanctuary clearing
-	var ray_mat := StandardMaterial3D.new()
-	ray_mat.albedo_color = Color(1.0, 0.90, 0.56, 0.11)
-	ray_mat.emission_enabled = true
-	ray_mat.emission = Color("#FFE082")
-	ray_mat.emission_energy_multiplier = 0.75
-	ray_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	ray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	add_cyl(stage_root, 1.45, 2.55, 8.8, 16, Vector3(0.0, 4.2, -2.2), ray_mat, Vector3(0.0, 0.0, -5.0), false)
+	stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(0.0, 3.6, -2.2), 2.4, 6.2, Vector3(14.0, 0.0, -6.0), Color("#FFE28A"), 0.14))
 
-	# 4. Player, Return Boatman, and Static Black-Scaled Shiny Haxorus!
+	# 4. Player, Return Boatman (on dry cobblestone bank beside the spring!), and Static Black-Scaled Shiny Haxorus!
 	spawn_player_at(Vector3(0.0, 0.0, 2.8), 3)
-	boatman_sprite = spawn_character_3d("angler", Vector3(2.8, 0.0, 3.2), 0, 1.48)
+	boatman_sprite = spawn_character_3d("angler", Vector3(1.25, 0.0, 3.15), 0, 1.48)
 	boatman_sprite.name = "SanctuaryBoatmanReturn"
 
 	haxorus_sprite = spawn_creature_3d("haxorus", Vector3(0.0, 0.42, -2.2), 2.35, true, false, 0.05)

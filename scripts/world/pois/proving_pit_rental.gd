@@ -158,31 +158,90 @@ func _get_default_camera_pose() -> Dictionary:
 
 func _get_default_env_colors() -> Dictionary:
 	return {
-		"bg": Color("#131520"),
-		"ambient": Color("#484E64"),
-		"ambient_energy": 0.90,
-		"sun_color": Color("#FFD698"),
-		"sun_energy": 1.28,
-		"sun_rot": Vector3(-44.0, -28.0, 0.0),
-		"fog_enabled": true,
-		"fog_color": Color("#191C2B"),
-		"fog_density": 0.011,
-		"glow_intensity": 0.60,
+		"bg": Color("#211A16"),
+		"ambient": Color("#766250"),
+		"ambient_energy": 0.94,
+		"sun_color": Color("#FFE4B2"),
+		"sun_energy": 1.34,
+		"sun_rot": Vector3(-42.0, -28.0, 0.0),
+		"fog_enabled": false,
+		"fog_color": Color("#241E1A"),
+		"fog_density": 0.0,
+		"glow_intensity": 0.42,
 	}
 
 
 func _build_landmark_geometry() -> void:
-	var floor_mat := make_pixel_preset_mat("slate_cracked_tiles", Color("#8C94AA"), Vector3(8.0, 8.0, 1.0))
-	var wall_mat := make_pixel_preset_mat("hearth_stone_masonry", Color("#6A7084"), Vector3(1.2, 1.2, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	## Warm Sandstone-and-Oak HD-2D Draft Colosseum Hall matching Professor's Lab & Battle Dojo!
+	var oak_mat := make_px_mat("res://assets/interiors/house_soft_oak_floor.png", Color("#EFE2CC"), Vector3(6.0, 5.0, 1.0), 0.88)
+	var slate_mat := make_px_mat("res://assets/interiors/lab_center_stone_tile.png", Color("#D8D2C6"), Vector3(4.0, 3.5, 1.0), 0.90)
+	var wall_mat := HD2DEnvironment.make_interior_plaster_mat(Color(0.84, 0.78, 0.67))
+	var wainscot := make_pixel_preset_mat("wood_plank_grain", Color("#8A5B36"), Vector3(2.2, 1.0, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var walnut := make_pixel_preset_mat("wood_plank_grain", Color("#52341E"), Vector3(1.8, 1.4, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var masonry := make_pixel_preset_mat("hearth_stone_masonry", Color("#8C7E70"), Vector3(1.4, 1.4, 1.0))
 	var bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#DFB880"), Vector3(1.5, 1.0, 1.0), true, Color(0, 0, 0, 0), 0.0, true)
+	var runner_mat := make_pixel_preset_mat("woven_runner_rug", Color.WHITE, Vector3(1.0, 4.0, 1.0))
 
-	add_plane(stage_root, Vector2(22.0, 18.0), Vector3(0.0, 0.0, -1.0), floor_mat)
+	# 1. Enclosed 3-Wall Sandstone & Wainscoting Draft Hall + Inlaid Oak/Slate Floor + Crimson Runner
+	add_plane(stage_root, Vector2(18.0, 15.0), Vector3(0.0, 0.0, -1.0), oak_mat)
+	add_plane(stage_root, Vector2(11.6, 8.8), Vector3(0.0, 0.014, -1.4), slate_mat)
+	add_plane(stage_root, Vector2(2.6, 8.4), Vector3(0.0, 0.024, 0.6), runner_mat)
 	add_box(stage_root, Vector3(18.0, 5.2, 0.6), Vector3(0.0, 2.6, -6.5), wall_mat)
-	for sx: float in [-5.4, 5.4]:
-		add_brazier(stage_root, Vector3(sx, 0.0, -4.6), Color("#F4A236"), 1.65)
-	add_box(stage_root, Vector3(6.8, 0.45, 2.2), Vector3(0.0, 0.22, -4.8), bronze_mat)
+	add_box(stage_root, Vector3(0.6, 5.2, 15.0), Vector3(-8.8, 2.6, -0.5), wall_mat)
+	add_box(stage_root, Vector3(0.6, 5.2, 15.0), Vector3(8.8, 2.6, -0.5), wall_mat)
+	add_box(stage_root, Vector3(17.6, 1.15, 0.66), Vector3(0.0, 0.58, -6.44), wainscot)
+	add_box(stage_root, Vector3(0.66, 1.15, 14.8), Vector3(-8.72, 0.58, -0.5), wainscot)
+	add_box(stage_root, Vector3(0.66, 1.15, 14.8), Vector3(8.72, 0.58, -0.5), wainscot)
+	add_box(stage_root, Vector3(18.0, 0.22, 0.72), Vector3(0.0, 5.1, -6.44), walnut)
+
+	# Fluted Stone Pilasters, Sunlit Clerestory Windows & Hanging Honor Banners!
+	var win_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_sunset_window.png")
+	var wmat := StandardMaterial3D.new()
+	if win_tex != null:
+		wmat.albedo_texture = win_tex
+		wmat.emission_texture = win_tex
+	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	wmat.emission_enabled = true
+	wmat.emission = Color("#FFE2A6")
+	wmat.emission_energy_multiplier = 0.58
+	for wx: float in [-4.8, 4.8]:
+		add_box(stage_root, Vector3(2.2, 1.75, 0.16), Vector3(wx, 3.0, -6.18), walnut)
+		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.94, 1.52), Vector3(wx, 3.0, -6.08), wmat)
+		stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.6, -4.6), 1.6, 3.8, Vector3(22.0, -12.0 if wx < 0.0 else 12.0, 12.0), Color("#FFE2A4"), 0.12))
+	for px: float in [-7.6, -2.5, 2.5, 7.6]:
+		add_cyl(stage_root, 0.36, 0.42, 5.0, 10, Vector3(px, 2.5, -6.05), masonry)
+		add_box(stage_root, Vector3(0.92, 0.22, 0.92), Vector3(px, 0.11, -6.05), bronze_mat)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(2.2, 1.48), Vector3(0.0, 3.15, -6.12), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_arena_plaque.png"))
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.35, 1.65), Vector3(-6.8, 2.8, -6.12), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/dojo_honor_banner.png"))
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.35, 1.65), Vector3(6.8, 2.8, -6.12), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/dojo_honor_banner.png"))
+
+	# 2. Sculpted Carved-Bronze Draft Stage + 6 Glowing Rental Capsule Pedestals!
+	add_box(stage_root, Vector3(7.4, 0.45, 2.6), Vector3(0.0, 0.225, -4.8), masonry)
+	add_box(stage_root, Vector3(7.6, 0.12, 2.8), Vector3(0.0, 0.46, -4.8), bronze_mat)
+	var orb_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_starter_pokeball.png")
+	for ci in range(6):
+		var cx: float = -3.0 + float(ci) * 1.2
+		var cz: float = -3.75
+		add_cyl(stage_root, 0.30, 0.36, 0.72, 10, Vector3(cx, 0.36, cz), walnut)
+		add_cyl(stage_root, 0.34, 0.32, 0.08, 10, Vector3(cx, 0.74, cz), bronze_mat)
+		if orb_tex != null:
+			add_pixel_prop_sprite(stage_root, orb_tex, Vector3(cx, 0.82, cz), 0.44, 0.035)
+		add_omni(stage_root, Vector3(cx, 1.12, cz + 0.12), Color("#FFD258") if ci % 2 == 0 else Color("#46DCF4"), 0.72, 3.0)
+
+	# 3. Flanking Timber Spectator Benches, 4 Warm Braziers & Potted Triassic Ferns!
+	for sx: float in [-6.8, 6.8]:
+		add_box(stage_root, Vector3(1.1, 0.48, 5.4), Vector3(sx, 0.24, -0.2), walnut)
+		add_box(stage_root, Vector3(1.18, 0.08, 5.5), Vector3(sx, 0.50, -0.2), wainscot)
+	for bp: Vector3 in [Vector3(-5.2, 0.0, -4.4), Vector3(5.2, 0.0, -4.4), Vector3(-5.2, 0.0, 2.4), Vector3(5.2, 0.0, 2.4)]:
+		add_brazier(stage_root, bp, Color("#F4A236"), 1.48)
+	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
+	if fern_tex != null:
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-7.4, 0.0, 4.1), 1.45)
+		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(7.4, 0.0, 4.1), 1.45)
+
+	add_omni(stage_root, Vector3(0.0, 3.8, -0.8), Color("#FFE2A8"), 1.65, 13.0)
 	spawn_player_at(Vector3(0.0, 0.0, 3.8), 3)
-	spawn_character_3d("trial_guide", Vector3(0.0, 0.45, -4.8), 0, 1.50)
+	spawn_character_3d("trial_guide", Vector3(0.0, 0.52, -4.85), 0, 1.50)
 
 
 func roll_draft_pool(seed_offset: int = 0) -> Array[Dictionary]:
