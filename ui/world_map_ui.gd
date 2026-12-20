@@ -30,6 +30,7 @@ signal closed
 
 const ORIGINAL_LEGENDARIES_JSON := "res://data/original_legendaries.json"
 const ROUTE_ENCOUNTERS_PATH := "res://data/route_encounters.json"
+const MAP_BASE_TEXTURE_PATH := "res://assets/ui/kindle_isles_map_base.png"
 const MAP_CANVAS_SIZE: Vector2 = Vector2(1280.0, 960.0)
 const ZOOM_STEPS: Array[float] = [1.0, 1.5, 2.0, 2.5]
 
@@ -187,6 +188,7 @@ const REGION_ORDER: Array[String] = [
 ## Optional Inspector-assigned map hierarchy references (auto-built when null)
 @export var map_viewport: Control
 @export var map_canvas: Control
+@export var map_base_texture: TextureRect
 @export var layer_towns: Control
 @export var layer_routes: Control
 @export var layer_legendaries: Control
@@ -223,6 +225,7 @@ var _last_hover_key: String = ""
 var _last_viewport_size: Vector2 = Vector2.ZERO
 
 var _map_texture: Texture2D = null
+var _custom_map_base_tex: Texture2D = null
 var island_texture: TextureRect = null
 var _ocean_backdrop: ColorRect = null
 var _canvas: _ArchipelagoCanvas = null
@@ -269,6 +272,7 @@ func _ready() -> void:
 	_init_crown_texture()
 	_spawn_route_completion_crowns()
 
+	_custom_map_base_tex = _load_map_base_texture()
 	var tex_path := OverworldManager.get_map_texture_path()
 	if ResourceLoader.exists(tex_path):
 		_map_texture = ResourceLoader.load(tex_path) as Texture2D
@@ -348,6 +352,43 @@ func refresh_map_markers() -> void:
 	_refresh_sidebar()
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
+
+
+func _load_map_base_texture() -> Texture2D:
+	if ResourceLoader.exists(MAP_BASE_TEXTURE_PATH):
+		var res := ResourceLoader.load(MAP_BASE_TEXTURE_PATH) as Texture2D
+		if res != null:
+			return res
+	var abs_p := ProjectSettings.globalize_path(MAP_BASE_TEXTURE_PATH)
+	if FileAccess.file_exists(abs_p):
+		var img := Image.new()
+		if img.load(abs_p) == OK and not img.is_empty():
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+func set_map_base_texture(tex: Texture2D) -> void:
+	_custom_map_base_tex = tex
+	_apply_map_base_texture(tex)
+
+
+func is_using_custom_map_base() -> bool:
+	return is_instance_valid(map_base_texture) and map_base_texture.visible and map_base_texture.texture != null
+
+
+func _apply_map_base_texture(tex: Texture2D) -> void:
+	if is_instance_valid(map_base_texture):
+		map_base_texture.texture = tex
+		map_base_texture.visible = (tex != null)
+		map_base_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		map_base_texture.position = Vector2.ZERO
+		map_base_texture.size = MAP_CANVAS_SIZE
+	if is_instance_valid(island_texture):
+		# Disable old procedural island texture when MapBaseTexture is present;
+		# keep IslandTexture visible so _draw_island_routes_and_ferries() draws
+		# dotted sea ferry routes & land road lines cleanly ON TOP of MapBaseTexture.
+		island_texture.texture = null if tex != null else _map_texture
+		island_texture.queue_redraw()
 
 
 func _make_pixel_icon(sz: int, rows: Array[String], palette: Dictionary) -> ImageTexture:
@@ -2164,6 +2205,16 @@ func _build_ui() -> void:
 	map_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	map_viewport.add_child(map_canvas)
 
+	map_base_texture = TextureRect.new()
+	map_base_texture.name = "MapBaseTexture"
+	map_base_texture.position = Vector2.ZERO
+	map_base_texture.size = MAP_CANVAS_SIZE
+	map_base_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	map_base_texture.stretch_mode = TextureRect.STRETCH_SCALE
+	map_base_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_base_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_canvas.add_child(map_base_texture)
+
 	island_texture = TextureRect.new()
 	island_texture.name = "IslandTexture"
 	island_texture.texture = _map_texture
@@ -2175,6 +2226,7 @@ func _build_ui() -> void:
 	island_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	island_texture.draw.connect(_draw_island_routes_and_ferries)
 	map_canvas.add_child(island_texture)
+	_apply_map_base_texture(_custom_map_base_tex)
 
 	layer_towns = Control.new()
 	layer_towns.name = "Layer_Towns"
@@ -2447,7 +2499,9 @@ func _add_tooltip_badge(parent: Control, text: String, col: Color, style_name: S
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var pill := PanelContainer.new()
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox(style_name, 8.0, 4.0, 8.0, 4.0))
+	var left_pad := 14.0 if style_name != "recessed_slate_pill" else 10.0
+	var right_pad := 10.0 if style_name != "recessed_slate_pill" else 8.0
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox(style_name, left_pad, 4.0, right_pad, 4.0))
 	parent.add_child(pill)
 	var lbl := Label.new()
 	lbl.text = text
@@ -2599,7 +2653,7 @@ func _refresh_sidebar() -> void:
 			var sp := str(r.get("species_id", ""))
 			var card := PanelContainer.new()
 			card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 5.0, 3.0, 5.0, 3.0))
+			card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 11.0, 3.0, 8.0, 3.0))
 			_side_detail_box.add_child(card)
 			var cvb := VBoxContainer.new()
 			cvb.add_theme_constant_override("separation", 1)
@@ -2672,7 +2726,7 @@ func _refresh_sidebar() -> void:
 		var enc_card := PanelContainer.new()
 		enc_card.name = "InspectorActiveEncountersCard"
 		enc_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		enc_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 5.0, 3.0, 5.0, 3.0))
+		enc_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 11.0, 3.0, 8.0, 3.0))
 		_side_detail_box.add_child(enc_card)
 		var evb := VBoxContainer.new()
 		evb.add_theme_constant_override("separation", 2)
@@ -2729,7 +2783,7 @@ func _refresh_sidebar() -> void:
 		var cleared := bool(rec.get("cleared", false))
 		var scard := PanelContainer.new()
 		scard.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		scard.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if cleared else "recessed_slate_pill", 5.0, 3.0, 5.0, 3.0))
+		scard.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if cleared else "recessed_slate_pill", 11.0 if cleared else 6.0, 3.0, 8.0 if cleared else 6.0, 3.0))
 		_side_detail_box.add_child(scard)
 		var svb := VBoxContainer.new()
 		svb.add_theme_constant_override("separation", 1)

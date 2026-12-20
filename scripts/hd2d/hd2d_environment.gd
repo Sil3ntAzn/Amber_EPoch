@@ -2330,9 +2330,12 @@ static func make_ammonite_plaza_mosaic_mat() -> StandardMaterial3D:
 	return mat
 
 
-static func make_grass_edge_decal_mat(variant: int = 0) -> StandardMaterial3D:
-	## Soft pixel-art grass tuft, wild clover & warm dirt-edge blending decal laid along stone curbs.
-	var key := "grass_edge_decal_%d" % variant
+static func make_grass_edge_decal_mat(variant: int = 0, biome_mode: String = "meadow") -> StandardMaterial3D:
+	## Soft pixel-art edge blending decal laid along stone curbs:
+	##   - "meadow": grass tufts, wild clover & warm dirt
+	##   - "ochre":  feathered sandstone-to-ochre gravel & canyon pebbles
+	##   - "basalt": cracked dark basalt chips, volcanic ash & cliff scree
+	var key := "grass_edge_decal_%s_%d" % [biome_mode, variant]
 	if _mat_cache.has(key):
 		return _mat_cache[key] as StandardMaterial3D
 	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
@@ -2342,6 +2345,19 @@ static func make_grass_edge_decal_mat(variant: int = 0) -> StandardMaterial3D:
 	var c_moss_lt := Color(0.36, 0.50, 0.24, 1.0)
 	var c_clover := Color(0.46, 0.62, 0.28, 1.0)
 	var c_blossom := Color(0.92, 0.84, 0.44, 1.0) if (variant % 2 == 0) else Color(0.92, 0.90, 0.82, 1.0)
+
+	if biome_mode == "ochre":
+		c_dirt = Color(0.64, 0.44, 0.26, 1.0)
+		c_moss_dk = Color(0.52, 0.34, 0.20, 1.0)
+		c_moss_lt = Color(0.76, 0.56, 0.34, 1.0)
+		c_clover = Color(0.88, 0.72, 0.46, 1.0)
+		c_blossom = Color(0.96, 0.86, 0.62, 1.0)
+	elif biome_mode == "basalt":
+		c_dirt = Color(0.16, 0.18, 0.24, 1.0)
+		c_moss_dk = Color(0.12, 0.14, 0.20, 1.0)
+		c_moss_lt = Color(0.26, 0.29, 0.38, 1.0)
+		c_clover = Color(0.38, 0.42, 0.52, 1.0)
+		c_blossom = Color(0.78, 0.62, 0.32, 1.0) if (variant % 2 == 0) else Color(0.48, 0.56, 0.68, 1.0)
 
 	for y in range(24):
 		for x in range(24):

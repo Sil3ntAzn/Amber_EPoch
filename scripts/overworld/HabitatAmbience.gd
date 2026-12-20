@@ -112,34 +112,35 @@ func _apply_habitat_preset(id: String) -> void:
 
 	match id:
 		"volcanic_caldera":
-			# Rising embers & ash flecks
-			_particles.amount = 28
-			_particles.lifetime = 2.6
-			_particles.direction = Vector2(0.25, -1.0).normalized()
-			_particles.initial_velocity_min = 14.0
-			_particles.initial_velocity_max = 28.0
-			_particles.spread = 35.0
-			_particles.color_ramp = _make_ramp([Color("#FFF3B0", 0.0), Color("#FF7B00", 0.95), Color("#594A4E", 0.0)])
+			# Rich rising embers & warm ash drift flecks
+			_particles.amount = 36
+			_particles.lifetime = 2.8
+			_particles.direction = Vector2(0.28, -1.0).normalized()
+			_particles.initial_velocity_min = 12.0
+			_particles.initial_velocity_max = 26.0
+			_particles.spread = 38.0
+			_particles.color_ramp = _make_ramp([Color("#FFF3B0", 0.0), Color("#FF7B00", 0.95), Color("#6E5858", 0.0)])
 
 		"amber_canopy":
-			# Slow drifting golden pollen/spore motes
-			_particles.amount = 22
-			_particles.lifetime = 4.2
-			_particles.direction = Vector2(0.6, 0.35).normalized()
+			# Drifting marsh fireflies & warm golden canopy spore motes
+			_particles.texture = _tex_spark_3x3
+			_particles.amount = 28
+			_particles.lifetime = 4.6
+			_particles.direction = Vector2(0.45, -0.35).normalized()
 			_particles.initial_velocity_min = 4.0
-			_particles.initial_velocity_max = 10.0
-			_particles.spread = 50.0
-			_particles.color_ramp = _make_ramp([Color("#FFE14D", 0.0), Color("#FFE14D", 0.8), Color("#FFBE3B", 0.0)])
+			_particles.initial_velocity_max = 11.0
+			_particles.spread = 75.0
+			_particles.color_ramp = _make_ramp([Color("#B8FF5A", 0.0), Color("#E6FF70", 0.88), Color("#FFE14D", 0.0)])
 
 		"glacial_ridge":
-			# Diagonal 2x2 pixel snow flurries
-			_particles.amount = 42
-			_particles.lifetime = 3.2
-			_particles.direction = Vector2(-0.45, 1.0).normalized()
-			_particles.initial_velocity_min = 24.0
-			_particles.initial_velocity_max = 42.0
-			_particles.spread = 15.0
-			_particles.color_ramp = _make_ramp([Color("#E6FFF9", 0.0), Color("#FFFFFF", 0.9), Color("#90E0EF", 0.0)])
+			# Gentle drifting 2x2 pixel snowfall flurries
+			_particles.amount = 48
+			_particles.lifetime = 4.2
+			_particles.direction = Vector2(-0.34, 1.0).normalized()
+			_particles.initial_velocity_min = 14.0
+			_particles.initial_velocity_max = 26.0
+			_particles.spread = 18.0
+			_particles.color_ramp = _make_ramp([Color("#E8FBFF", 0.0), Color("#FFFFFF", 0.92), Color("#B8E4FA", 0.0)])
 
 		"obsidian_badlands":
 			# Crisp storm-glass static sparks
@@ -153,24 +154,25 @@ func _apply_habitat_preset(id: String) -> void:
 			_particles.color_ramp = _make_ramp([Color("#FFFFFF", 0.95), Color("#63E2FF", 0.85), Color("#63E2FF", 0.0)])
 
 		"chrono_ossuary":
-			# Upward-drifting violet & amber time dust
+			# Upward-drifting violet, cyan & antique-gold time dust
 			_particles.texture = _tex_spark_3x3
-			_particles.amount = 26
-			_particles.lifetime = 3.6
+			_particles.amount = 30
+			_particles.lifetime = 3.8
 			_particles.direction = Vector2(0.0, -1.0)
-			_particles.initial_velocity_min = 8.0
-			_particles.initial_velocity_max = 18.0
-			_particles.spread = 20.0
-			_particles.color_ramp = _make_ramp([Color("#9D4EDD", 0.0), Color("#FFBE3B", 0.9), Color("#63E2FF", 0.0)])
+			_particles.initial_velocity_min = 7.0
+			_particles.initial_velocity_max = 16.0
+			_particles.spread = 24.0
+			_particles.color_ramp = _make_ramp([Color("#9D4EDD", 0.0), Color("#FFE28A", 0.88), Color("#63E2FF", 0.0)])
 
 		"coastal_lagoon":
-			# Light sea-spray mist flecks
-			_particles.amount = 16
-			_particles.lifetime = 2.8
-			_particles.direction = Vector2(-1.0, 0.15).normalized()
-			_particles.initial_velocity_min = 12.0
-			_particles.initial_velocity_max = 20.0
-			_particles.color_ramp = _make_ramp([Color("#E6FFF9", 0.0), Color("#90E0EF", 0.65), Color("#FFFFFF", 0.0)])
+			# Warm golden sunlit dust motes / light sea-spray flecks
+			_particles.amount = 22
+			_particles.lifetime = 3.6
+			_particles.direction = Vector2(-0.85, -0.18).normalized()
+			_particles.initial_velocity_min = 6.0
+			_particles.initial_velocity_max = 14.0
+			_particles.spread = 32.0
+			_particles.color_ramp = _make_ramp([Color("#FFF2CC", 0.0), Color("#F0D090", 0.72), Color("#E6FFF9", 0.0)])
 
 		"sunken_reef":
 			# Rising bioluminescent bubbles/motes
@@ -182,13 +184,14 @@ func _apply_habitat_preset(id: String) -> void:
 			_particles.color_ramp = _make_ramp([Color("#48CAE4", 0.0), Color("#72EFDD", 0.8), Color("#FFFFFF", 0.0)])
 
 		_:
-			# triassic_basin: subtle sunlit fern spores
-			_particles.amount = 14
-			_particles.lifetime = 4.0
-			_particles.direction = Vector2(0.8, -0.2).normalized()
-			_particles.initial_velocity_min = 5.0
-			_particles.initial_velocity_max = 12.0
-			_particles.color_ramp = _make_ramp([Color("#FFF6C4", 0.0), Color("#D9ED92", 0.7), Color("#FFF6C4", 0.0)])
+			# triassic_basin: gentle floating golden pollen & sunlit fern spores
+			_particles.amount = 24
+			_particles.lifetime = 4.4
+			_particles.direction = Vector2(0.75, -0.22).normalized()
+			_particles.initial_velocity_min = 4.0
+			_particles.initial_velocity_max = 11.0
+			_particles.spread = 42.0
+			_particles.color_ramp = _make_ramp([Color("#FFF6C4", 0.0), Color("#F0EA86", 0.78), Color("#FFF6C4", 0.0)])
 
 
 func _spawn_storm_spark_flash() -> void:

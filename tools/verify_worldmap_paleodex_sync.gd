@@ -93,18 +93,50 @@ func _run() -> void:
 			push_error("Failed to select major hub/POI: %s" % h_id)
 	_assert_ok(all_pois_ok, "All 9 Major Hubs & Landmarks (Guildhall, Colosseum, Mess Hall, Talon Outpost, etc.) selectable")
 
-	# 2B. Verify exact 5-layer clipped MapViewport -> MapCanvas (1280x960) hierarchy & layer visibility toggles
+	# 2B. Verify exact clipped MapViewport -> MapCanvas (1280x960) -> MapBaseTexture + IslandTexture + 4 layers
 	var map_vp := map_ui.find_child("MapViewport", true, false) as Control
 	var map_cv := map_vp.get_node_or_null("MapCanvas") as Control if is_instance_valid(map_vp) else null
+	var base_tx := map_cv.get_node_or_null("MapBaseTexture") as TextureRect if is_instance_valid(map_cv) else null
 	var isl_tx := map_cv.get_node_or_null("IslandTexture") as TextureRect if is_instance_valid(map_cv) else null
 	var l_towns := map_cv.get_node_or_null("Layer_Towns") as Control if is_instance_valid(map_cv) else null
 	var l_routes := map_cv.get_node_or_null("Layer_Routes") as Control if is_instance_valid(map_cv) else null
 	var l_legs := map_cv.get_node_or_null("Layer_Legendaries") as Control if is_instance_valid(map_cv) else null
 	var l_roamers := map_cv.get_node_or_null("Layer_Roamers") as Control if is_instance_valid(map_cv) else null
 
+	var base_active_ok := (
+		is_instance_valid(base_tx)
+		and base_tx.get_index() == 0
+		and base_tx.visible
+		and base_tx.texture != null
+		and base_tx.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		and base_tx.size == Vector2(1280, 960)
+		and map_ui.is_using_custom_map_base()
+		and is_instance_valid(isl_tx)
+		and isl_tx.texture == null
+	)
+	var saved_base_tex := base_tx.texture if is_instance_valid(base_tx) else null
+	map_ui.set_map_base_texture(null)
+	var fallback_ok := is_instance_valid(base_tx) and not base_tx.visible and is_instance_valid(isl_tx) and isl_tx.texture != null
+	map_ui.set_map_base_texture(saved_base_tex)
+	var restored_ok := map_ui.is_using_custom_map_base() and is_instance_valid(isl_tx) and isl_tx.texture == null
+	_assert_ok(
+		base_active_ok and fallback_ok and restored_ok,
+		"MapBaseTexture renders behind routes/markers with TEXTURE_FILTER_NEAREST and falls back cleanly when null",
+		"active=%s fallback=%s restored=%s" % [str(base_active_ok), str(fallback_ok), str(restored_ok)]
+	)
+
+	var region_jump_ok := true
+	for rid in WorldMapUI.REGION_ORDER:
+		map_ui.jump_to_region(rid, true, false)
+		if not is_instance_valid(base_tx) or base_tx.get_parent() != map_cv or base_tx.position != Vector2.ZERO:
+			region_jump_ok = false
+	map_ui.reset_view()
+	_assert_ok(region_jump_ok, "Region tabs (MAIN/NORTH/EAST/SOUTH/WEST) keep MapBaseTexture locked 1:1 to MapCanvas transform")
+
 	var hierarchy_ok := (
 		is_instance_valid(map_vp) and map_vp.clip_contents
 		and is_instance_valid(map_cv) and map_cv.custom_minimum_size == Vector2(1280, 960)
+		and is_instance_valid(base_tx) and base_tx.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
 		and is_instance_valid(isl_tx) and isl_tx.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
 		and is_instance_valid(l_towns) and l_towns.get_child_count() > 0
 		and is_instance_valid(l_routes) and l_routes.get_child_count() >= 11

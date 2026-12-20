@@ -249,7 +249,17 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 		return _tex_frames_cache[kind] as Array[ImageTexture]
 
 	var frames: Array[ImageTexture] = []
-	var dark := Color("#110E14")
+	# Biome-tinted dark outlines (eliminates harsh #000000 / #110E14 sticker edges!)
+	var out_forest := Color("#1A3B22")
+	var out_wood := Color("#2F2116")
+	var out_stone_warm := Color("#2B261E")
+	var out_volcanic := Color("#241718")
+	var out_coastal := Color("#3D3122")
+	var out_storm := Color("#192033")
+	var out_glacial := Color("#2D4C68")
+	var out_reef := Color("#163642")
+	var out_ossuary := Color("#1B162C")
+	var out_moss_wood := Color("#24361F")
 
 	match kind:
 		"ginkgo_wind_wheel":
@@ -257,9 +267,11 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 			for f in range(4):
 				var img := Image.create(28, 36, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				# Timber mast + stone base
-				_rect_px(img, 10, 29, 8, 5, Color("#6E655A"))
-				_rect_px(img, 11, 28, 6, 2, Color("#968C7D"))
+				# Timber mast + mossy stone base
+				_rect_px(img, 10, 29, 8, 5, Color("#655E52"))
+				_rect_px(img, 11, 28, 6, 2, Color("#8D8576"))
+				_px(img, 10, 32, Color("#3A6B38"))
+				_px(img, 17, 33, Color("#3A6B38"))
 				_rect_px(img, 12, 13, 4, 16, Color("#7A4F2B"))
 				_rect_px(img, 13, 13, 2, 16, Color("#A46E3C"))
 				# 4 rotating copper-and-canvas sails
@@ -269,71 +281,123 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 					for r in range(2, 11):
 						var sx := int(roundf(14.0 + cos(ang) * float(r)))
 						var sy := int(roundf(12.0 + sin(ang) * float(r)))
-						_px(img, sx, sy, Color("#D89F48") if r < 5 else Color("#F5E6C4"))
+						_px(img, sx, sy, Color("#D89F48") if r < 5 else Color("#EFE2C2"))
 						var px2 := int(roundf(14.0 + cos(ang + 0.18) * float(r)))
 						var py2 := int(roundf(12.0 + sin(ang + 0.18) * float(r)))
 						if r >= 4:
-							_px(img, px2, py2, Color("#D9C598"))
-				_ellipse_px(img, 14.0, 12.0, 2.5, 2.5, Color("#FFBE3B"))
-				_px(img, 14, 12, Color("#FFF6C4"))
-				_outline_image(img, dark)
+							_px(img, px2, py2, Color("#CBB68A"))
+				_ellipse_px(img, 14.0, 12.0, 2.5, 2.5, Color("#E6A832"))
+				_px(img, 14, 12, Color("#FFF4C2"))
+				_outline_image(img, out_wood)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"amber_boulder":
 			var img := Image.create(24, 20, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_ellipse_px(img, 12.0, 12.0, 9.5, 6.2, Color("#4D494B"))
-			_ellipse_px(img, 11.0, 10.0, 7.5, 4.5, Color("#6B6462"))
-			_ellipse_px(img, 9.5, 8.5, 4.0, 2.0, Color("#8D857E"))
+			_ellipse_px(img, 12.0, 12.5, 9.5, 5.8, Color("#494642"))
+			_ellipse_px(img, 11.0, 10.5, 7.6, 4.4, Color("#68635B"))
+			_ellipse_px(img, 9.5, 8.8, 4.2, 2.1, Color("#8C867A"))
+			# Subtle moss patch clinging to boulder base
+			for mp in [Vector2i(5, 14), Vector2i(6, 15), Vector2i(7, 15), Vector2i(17, 14), Vector2i(18, 13)]:
+				_px(img, mp.x, mp.y, Color("#3B6E36"))
 			# Glowing amber vein crack (#FFBE3B / #FFF6C4)
 			for p in [Vector2i(7, 12), Vector2i(8, 11), Vector2i(9, 11), Vector2i(10, 10), Vector2i(11, 11), Vector2i(12, 12), Vector2i(13, 12), Vector2i(14, 11), Vector2i(15, 10), Vector2i(16, 10)]:
-				_px(img, p.x, p.y, Color("#FFBE3B"))
+				_px(img, p.x, p.y, Color("#E8A428"))
 			for p in [Vector2i(10, 10), Vector2i(13, 12), Vector2i(15, 10)]:
-				_px(img, p.x, p.y, Color("#FFF6C4"))
-			_outline_image(img, dark)
+				_px(img, p.x, p.y, Color("#FFF3B8"))
+			_outline_image(img, out_stone_warm)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"fern_thicket":
-			var img := Image.create(26, 22, false, Image.FORMAT_RGBA8)
+			# Layered prehistoric fern tuft with feathered fronds (deep forest green outline!)
+			var img := Image.create(28, 22, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_ellipse_px(img, 13.0, 15.0, 10.0, 4.5, Color("#174720"))
-			for dx in [-7, -4, 0, 4, 7]:
-				var h_off := 3 if absi(dx) >= 6 else (1 if absi(dx) >= 3 else 0)
-				_ellipse_px(img, 13.0 + float(dx), 11.0 + float(h_off), 4.0, 4.5, Color("#267532"))
-				_ellipse_px(img, 13.0 + float(dx), 9.0 + float(h_off), 2.5, 2.2, Color("#56B847"))
-				_px(img, 13 + dx, 7 + h_off, Color("#A8F078"))
-			_outline_image(img, dark)
+			# Shaded base mound
+			_ellipse_px(img, 14.0, 16.0, 10.5, 4.0, Color("#1E4C25"))
+			# Radiating prehistoric cycad/fern fronds
+			var frond_specs := [
+				Vector3(-8.5, -2.5, 0.0), Vector3(-5.5, -6.5, 1.0), Vector3(0.0, -8.5, 2.0),
+				Vector3(5.5, -6.5, 1.0), Vector3(8.5, -2.5, 0.0),
+				Vector3(-3.5, -3.5, 1.0), Vector3(3.5, -3.5, 1.0),
+			]
+			for fs in frond_specs:
+				var tip := Vector2(14.0 + fs.x, 15.0 + fs.y)
+				var base := Vector2(14.0, 16.0)
+				for s in range(9):
+					var t := float(s) / 8.0
+					var pt := base.lerp(tip, t)
+					var w_r := 2.4 * (1.0 - t * 0.55)
+					var col := Color("#26632E") if t < 0.35 else (Color("#428E3B") if t < 0.72 else Color("#78C454"))
+					_ellipse_px(img, pt.x, pt.y, w_r, maxf(1.2, w_r * 0.75), col)
+				_px(img, int(roundf(tip.x)), int(roundf(tip.y)), Color("#A8E672"))
+			_outline_image(img, out_forest)
+			frames.append(ImageTexture.create_from_image(img))
+
+		"cycad_frond_cluster":
+			# Tall layered Triassic cycad palm & broad radiating fern fronds for Fernhollow clearings
+			var img := Image.create(32, 28, false, Image.FORMAT_RGBA8)
+			img.fill(Color(0, 0, 0, 0))
+			# Short ringed prehistoric cycad trunk base
+			_rect_px(img, 13, 17, 6, 8, Color("#5A4128"))
+			_rect_px(img, 14, 18, 4, 1, Color("#7D5B39"))
+			_rect_px(img, 14, 21, 4, 1, Color("#7D5B39"))
+			_rect_px(img, 14, 24, 4, 1, Color("#3E2B1A"))
+			# Broad 7-frond arching prehistoric crown
+			var crown_origin := Vector2(16.0, 16.0)
+			var arch_tips := [
+				Vector2(4.0, 15.0), Vector2(6.0, 8.0), Vector2(11.0, 4.0),
+				Vector2(16.0, 3.0),
+				Vector2(21.0, 4.0), Vector2(26.0, 8.0), Vector2(28.0, 15.0),
+			]
+			for tip in arch_tips:
+				for s in range(11):
+					var t := float(s) / 10.0
+					var arch_y := -sin(t * PI) * 3.2
+					var pt := crown_origin.lerp(tip, t) + Vector2(0.0, arch_y)
+					var rad := 2.3 * (1.0 - t * 0.55)
+					var col := Color("#1E5226") if t < 0.30 else (Color("#378236") if t < 0.68 else Color("#6BBC4E"))
+					_ellipse_px(img, pt.x, pt.y, rad, maxf(1.0, rad * 0.72), col)
+				_px(img, int(roundf(tip.x)), int(roundf(tip.y)), Color("#A6E36E"))
+			# Central sunlit rosette heart
+			_ellipse_px(img, 16.0, 15.0, 3.0, 2.0, Color("#4E9E44"))
+			_px(img, 16, 14, Color("#C6F08A"))
+			_outline_image(img, out_forest)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"rope_bridge_post":
 			var img := Image.create(24, 18, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_rect_px(img, 3, 5, 3, 11, Color("#7A4F2B"))
-			_rect_px(img, 18, 5, 3, 11, Color("#7A4F2B"))
-			_rect_px(img, 4, 5, 1, 10, Color("#B47A44"))
-			_rect_px(img, 19, 5, 1, 10, Color("#B47A44"))
+			_rect_px(img, 3, 5, 3, 11, Color("#6E4826"))
+			_rect_px(img, 18, 5, 3, 11, Color("#6E4826"))
+			_rect_px(img, 4, 5, 1, 10, Color("#A87342"))
+			_rect_px(img, 19, 5, 1, 10, Color("#A87342"))
 			for x in range(6, 18):
 				var sag := 1 if (x >= 9 and x <= 14) else 0
-				_px(img, x, 8 + sag, Color("#D9B878"))
-				_px(img, x, 12 + sag, Color("#C49A58"))
-			_outline_image(img, dark)
+				_px(img, x, 8 + sag, Color("#D4B072"))
+				_px(img, x, 12 + sag, Color("#B58E50"))
+			_outline_image(img, out_wood)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"magma_vent":
-			# Glowing volcanic magma vent with 4-frame pulsing heat shimmer
+			# Deeply recessed volcanic magma vent with charred rock lip & 4-frame pulsing heat
 			for f in range(4):
-				var img := Image.create(24, 20, false, Image.FORMAT_RGBA8)
+				var img := Image.create(26, 22, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				_ellipse_px(img, 12.0, 13.0, 9.5, 5.2, Color("#2B2023"))
-				_ellipse_px(img, 12.0, 12.0, 7.5, 3.8, Color("#46353A"))
-				var glow_r := 4.4 if (f % 2 == 0) else 5.2
-				_ellipse_px(img, 12.0, 12.0, glow_r, glow_r * 0.55, Color("#E64212"))
-				_ellipse_px(img, 12.0, 12.0, glow_r * 0.58, glow_r * 0.30, Color("#FFD166"))
-				# Animated rising heat shimmer wisps
-				var sy := 6 - (f % 3)
-				_px(img, 10 + (f % 2), sy, Color("#FF7B00", 0.78))
-				_px(img, 14 - (f % 2), sy + 2, Color("#FFD166", 0.72))
-				_outline_image(img, dark)
+				# Jagged basalt outer crater rim
+				_ellipse_px(img, 13.0, 14.0, 10.5, 5.5, Color("#2C2023"))
+				_ellipse_px(img, 13.0, 13.0, 8.8, 4.4, Color("#4A383C"))
+				_ellipse_px(img, 12.0, 11.8, 7.6, 3.2, Color("#634C4E"))
+				# Recessed shadow wall inside crater
+				_ellipse_px(img, 13.0, 13.2, 6.2, 3.0, Color("#1D1214"))
+				var glow_r := 4.8 if (f % 2 == 0) else 5.4
+				_ellipse_px(img, 13.0, 13.5, glow_r, glow_r * 0.50, Color("#C9340A"))
+				_ellipse_px(img, 13.0, 13.5, glow_r * 0.72, glow_r * 0.36, Color("#FF6A14"))
+				_ellipse_px(img, 13.0, 13.5, glow_r * 0.44, glow_r * 0.22, Color("#FFE28A"))
+				# Subtle rising pixel ember sparks
+				var sy := 7 - (f % 3)
+				_px(img, 11 + (f % 2), sy, Color("#FF7B00", 0.85))
+				_px(img, 15 - (f % 2), sy + 2, Color("#FFD166", 0.80))
+				_outline_image(img, out_volcanic)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"obsidian_monolith":
@@ -342,79 +406,118 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 			for y in range(4, 35):
 				var half_w := clampi(int(roundf(1.0 + float(y - 4) * 0.24)), 1, 7)
 				for x in range(10 - half_w, 10 + half_w + 1):
-					var col := Color("#1E1824") if x > 10 else Color("#342A3E")
+					var col := Color("#231C28") if x > 10 else Color("#3A2F42")
 					if x == 10 - half_w:
-						col = Color("#574868")
+						col = Color("#61506E")
+					elif y > 29:
+						col = col.darkened(0.18)
 					_px(img, x, y, col)
 			# Glowing volcanic amber runes etched down center
 			for ry in [11, 12, 15, 16, 17, 21, 22, 26, 27]:
 				_px(img, 10, ry, Color("#FF7B00"))
 			for ry2 in [12, 16, 22]:
 				_px(img, 9, ry2, Color("#FFD166"))
-			_outline_image(img, dark)
+			_outline_image(img, out_volcanic)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"warden_brazier":
-			# Carved bronze Warden brazier with 4-frame flickering flame cup
+			# Carved basalt-and-bronze Warden brazier with layered flickering flame & warm rim highlight
 			for f in range(4):
-				var img := Image.create(18, 28, false, Image.FORMAT_RGBA8)
+				var img := Image.create(20, 30, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				_rect_px(img, 5, 22, 8, 4, Color("#6A4726"))
-				_rect_px(img, 7, 14, 4, 9, Color("#8C6239"))
-				_rect_px(img, 8, 14, 2, 9, Color("#C49354"))
-				_rect_px(img, 4, 11, 10, 4, Color("#8C6239"))
-				_rect_px(img, 5, 11, 8, 2, Color("#E2B066"))
-				# Animated flame tongue
+				# Stepped volcanic basalt base
+				_rect_px(img, 5, 24, 10, 4, Color("#3A3136"))
+				_rect_px(img, 6, 23, 8, 2, Color("#5A4C52"))
+				# Forged bronze fluted stem & fire cup
+				_rect_px(img, 8, 15, 4, 9, Color("#7C532E"))
+				_rect_px(img, 9, 15, 2, 9, Color("#BD8B4E"))
+				_rect_px(img, 4, 12, 12, 4, Color("#734D2A"))
+				_rect_px(img, 5, 12, 10, 2, Color("#DFA85C"))
+				_rect_px(img, 6, 11, 8, 2, Color("#3A1A10"))
+				# Layered dancing flame tongue + stray ember spark
 				var sw := -1 if (f == 1) else (1 if (f == 3) else 0)
-				_ellipse_px(img, 9.0, 8.5, 3.6, 3.2, Color("#FF4D00"))
-				_ellipse_px(img, 9.0 + float(sw), 7.0, 2.2, 2.6, Color("#FFBE3B"))
-				_px(img, 9 + sw, 5, Color("#FFF6C4"))
-				_px(img, 9, 8, Color("#FFF6C4"))
-				_outline_image(img, dark)
+				_ellipse_px(img, 10.0, 9.5, 4.2, 3.2, Color("#E6420A"))
+				_ellipse_px(img, 10.0 + float(sw) * 0.6, 7.8, 2.8, 2.8, Color("#FF9E22"))
+				_ellipse_px(img, 10.0 + float(sw), 6.5, 1.5, 2.0, Color("#FFE28A"))
+				_px(img, 10 + sw, 4, Color("#FFF8D4"))
+				_px(img, 10 - sw, 2 + (f % 2), Color("#FF9428", 0.85))
+				_outline_image(img, out_volcanic)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"resin_cycad_trunk":
-			# Giant ringed cycad trunk dripping glowing #FFE14D amber resin (4 frames)
+			# Giant ringed prehistoric cycad trunk with radiating frond crown dripping #FFE14D amber resin (4 frames)
 			for f in range(4):
-				var img := Image.create(28, 40, false, Image.FORMAT_RGBA8)
+				var img := Image.create(30, 40, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				_rect_px(img, 10, 16, 8, 21, Color("#5A3E24"))
-				for y in range(18, 36, 3):
-					_rect_px(img, 10, y, 8, 1, Color("#7D5836"))
-				# Lush palm frond crown
-				_ellipse_px(img, 14.0, 12.0, 11.0, 5.5, Color("#1D5E29"))
-				_ellipse_px(img, 14.0, 9.5, 9.0, 4.0, Color("#348C3C"))
-				_ellipse_px(img, 14.0, 8.0, 5.0, 2.0, Color("#78D45A"))
+				_rect_px(img, 11, 17, 8, 20, Color("#563B22"))
+				for y in range(19, 36, 3):
+					_rect_px(img, 11, y, 8, 1, Color("#7A5634"))
+				# Radiating layered prehistoric cycad fronds (replaces smooth pill dome!)
+				var c_org := Vector2(15.0, 15.0)
+				for tip: Vector2 in [
+					Vector2(3.0, 14.0), Vector2(5.0, 8.0), Vector2(10.0, 4.0),
+					Vector2(15.0, 3.0), Vector2(20.0, 4.0), Vector2(25.0, 8.0), Vector2(27.0, 14.0),
+				]:
+					for s in range(10):
+						var t := float(s) / 9.0
+						var pt := c_org.lerp(tip, t) + Vector2(0.0, -sin(t * PI) * 2.4)
+						var r_f := 2.2 * (1.0 - t * 0.5)
+						var fc := Color("#1D5627") if t < 0.35 else (Color("#348438") if t < 0.72 else Color("#6DC050"))
+						_ellipse_px(img, pt.x, pt.y, r_f, maxf(1.0, r_f * 0.75), fc)
 				# Glowing resin streak + falling droplet
-				_rect_px(img, 12, 18, 2, 6, Color("#FFE14D"))
-				_px(img, 12, 19, Color("#FFF6C4"))
-				var drop_y := 25 + f * 3
-				_rect_px(img, 12, drop_y, 2, 2, Color("#FFE14D"))
-				_px(img, 12, drop_y, Color("#FFF6C4"))
-				_outline_image(img, dark)
+				_rect_px(img, 13, 19, 2, 6, Color("#FFE14D"))
+				_px(img, 13, 20, Color("#FFF6C4"))
+				var drop_y := 26 + f * 3
+				_rect_px(img, 13, drop_y, 2, 2, Color("#FFE14D"))
+				_px(img, 13, drop_y, Color("#FFF6C4"))
+				_outline_image(img, out_forest)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"sap_lantern_post":
-			var img := Image.create(16, 30, false, Image.FORMAT_RGBA8)
+			# Moss-wrapped wooden stilt lantern post with glowing warm amber sap lamp
+			var img := Image.create(18, 32, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_rect_px(img, 6, 10, 3, 18, Color("#6E4826"))
-			_rect_px(img, 7, 10, 1, 18, Color("#9A693C"))
-			_rect_px(img, 6, 7, 7, 2, Color("#8C5D32"))
-			# Glowing amber sap lantern hanging at right
-			_rect_px(img, 10, 9, 4, 6, Color("#FFE14D"))
-			_rect_px(img, 11, 10, 2, 4, Color("#FFF8CE"))
-			_rect_px(img, 10, 9, 4, 1, Color("#6A4726"))
-			_rect_px(img, 10, 15, 4, 1, Color("#6A4726"))
-			_outline_image(img, dark)
+			_rect_px(img, 6, 10, 4, 20, Color("#5E4326"))
+			_rect_px(img, 7, 10, 2, 19, Color("#8F673B"))
+			# Soft moss creeping up base of stilt post
+			_rect_px(img, 6, 25, 4, 4, Color("#2E5C2C"))
+			_px(img, 7, 24, Color("#5AA348"))
+			_px(img, 9, 26, Color("#5AA348"))
+			_rect_px(img, 6, 7, 8, 2, Color("#7A552E"))
+			# Glowing warm amber sap lantern hanging at right
+			_rect_px(img, 11, 9, 4, 6, Color("#FFCA3A"))
+			_rect_px(img, 12, 10, 2, 4, Color("#FFF7CC"))
+			_rect_px(img, 11, 9, 4, 1, Color("#5C4022"))
+			_rect_px(img, 11, 15, 4, 1, Color("#5C4022"))
+			_outline_image(img, out_moss_wood)
 			frames.append(ImageTexture.create_from_image(img))
+
+		"marsh_reed_cluster":
+			# Swaying prehistoric marsh cattails & mossy ferns with soft moss-green outline
+			for f in range(4):
+				var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
+				img.fill(Color(0, 0, 0, 0))
+				var sw := -1 if (f == 1) else (1 if (f == 3) else 0)
+				_ellipse_px(img, 12.0, 18.0, 8.5, 3.2, Color("#234E27"))
+				for rx in [6, 10, 14, 18]:
+					var h_top := 6 if (rx == 10 or rx == 14) else 9
+					for y in range(h_top, 19):
+						var lean := sw if y < 12 else 0
+						_px(img, rx + lean, y, Color("#3B7A36") if y > 11 else Color("#66B44A"))
+					# Cattail tip on two stalks
+					if rx == 10 or rx == 18:
+						_rect_px(img, rx + sw - 1, h_top, 2, 4, Color("#6E4626"))
+						_px(img, rx + sw - 1, h_top, Color("#96643C"))
+				_outline_image(img, out_forest)
+				frames.append(ImageTexture.create_from_image(img))
 
 		"ribcage_arch":
 			# Sun-bleached prehistoric ribcage arch framing Coastal Lagoon beachline
 			var img := Image.create(54, 34, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
 			var bone_d := Color("#B8A586")
-			var bone_m := Color("#E6DAC2")
-			var bone_h := Color("#FFF9EA")
+			var bone_m := Color("#DFD1B5")
+			var bone_h := Color("#F7EED8")
 			for rib_off in [-6, 0, 6]:
 				for t_i in range(28):
 					var ang := PI + (float(t_i) / 27.0) * PI
@@ -423,7 +526,7 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 					_ellipse_px(img, rx, ry, 2.2, 2.0, bone_m if rib_off == 0 else bone_d)
 					if sin(ang) < -0.45:
 						_px(img, int(roundf(rx)), int(roundf(ry)) - 1, bone_h)
-			_outline_image(img, dark)
+			_outline_image(img, out_coastal)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"tidepool_rock":
@@ -433,7 +536,7 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 			_ellipse_px(img, 14.0, 10.5, 9.0, 4.5, Color("#D8BE8C"))
 			_ellipse_px(img, 14.0, 11.0, 6.5, 3.0, Color("#2EC4D6"))
 			_ellipse_px(img, 12.5, 10.0, 2.5, 1.0, Color("#C6FBFF"))
-			_outline_image(img, dark)
+			_outline_image(img, out_coastal)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"dark_glass_spire":
@@ -446,7 +549,7 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 					if x == 11 - hw + 1:
 						col = Color("#63E2FF") if (y % 4 == 0) else Color("#4C5D82")
 					_px(img, x, y, col)
-			_outline_image(img, dark)
+			_outline_image(img, out_storm)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"storm_lightning_rod":
@@ -465,7 +568,7 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 				for s in range(4):
 					_px(img, ax + (s if ax < 10 else -s), ay + (s % 2), Color("#63E2FF"))
 				_px(img, ax + (2 if ax < 10 else -2), ay, Color("#FFF6C4"))
-				_outline_image(img, dark)
+				_outline_image(img, out_storm)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"trading_banner":
@@ -476,20 +579,33 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 			_rect_px(img, 5, 8, 6, 12, Color("#8A2432"))
 			_rect_px(img, 6, 9, 4, 9, Color("#C43648"))
 			_rect_px(img, 7, 11, 2, 4, Color("#FFBE3B"))
-			_outline_image(img, dark)
+			_outline_image(img, out_wood)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"ice_crystal_pillar":
-			var img := Image.create(20, 36, false, Image.FORMAT_RGBA8)
+			# Multi-faceted glacial ice crystal spire cluster with crisp diagonal facet seams & blue-slate outline
+			var img := Image.create(24, 38, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			for y in range(4, 34):
-				var hw := clampi(int(roundf(1.0 + float(y - 4) * 0.22)), 1, 7)
-				for x in range(10 - hw, 10 + hw + 1):
-					var col := Color("#54B8DE") if x > 10 else Color("#A2ECFF")
-					if x == 10 - hw + 1:
-						col = Color("#E6FFF9")
+			# Main central faceted crystal spire
+			for y in range(4, 35):
+				var hw := clampi(int(roundf(1.0 + float(y - 4) * 0.20)), 1, 6)
+				for x in range(12 - hw, 12 + hw + 1):
+					var col := Color("#4B9EC6") if x > 12 else Color("#8EDAF2")
+					if x == 12 - hw + 1 or ((x + y) % 9 == 0 and x <= 12):
+						col = Color("#E8FBFF")
+					elif y > 29:
+						col = Color("#3F86AE")
 					_px(img, x, y, col)
-			_outline_image(img, Color("#1D394F"))
+			# Flanking smaller angled crystal shards
+			for y2 in range(17, 35):
+				var hw2 := clampi(int(roundf(1.0 + float(y2 - 17) * 0.18)), 1, 3)
+				for x2 in range(6 - hw2, 6 + hw2 + 1):
+					_px(img, x2, y2, Color("#A8ECFA") if x2 <= 6 else Color("#5AAED4"))
+			for y3 in range(21, 35):
+				var hw3 := clampi(int(roundf(1.0 + float(y3 - 21) * 0.18)), 1, 3)
+				for x3 in range(18 - hw3, 18 + hw3 + 1):
+					_px(img, x3, y3, Color("#78CCE8") if x3 <= 18 else Color("#408CB4"))
+			_outline_image(img, out_glacial)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"geothermal_spring":
@@ -505,52 +621,89 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 					var sx := 11 + i * 6 + ((f + i) % 2)
 					var sy := 10 - ((f * 2 + i * 2) % 7)
 					_rect_px(img, sx, sy, 2, 2, Color("#E6FFF9", 0.78))
-				_outline_image(img, Color("#243A4A"))
+				_outline_image(img, out_glacial)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"hearth_shelter":
+			# Snow-capped timber hearth shelter with soft blue-slate outline & glowing warm fire pit
 			var img := Image.create(44, 34, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
 			_rect_px(img, 8, 16, 4, 15, Color("#6E4826"))
 			_rect_px(img, 32, 16, 4, 15, Color("#6E4826"))
-			_rect_px(img, 12, 17, 20, 13, Color("#3B2B22"))
-			# Snow-capped pitched timber roof
+			_rect_px(img, 12, 17, 20, 13, Color("#342A30"))
+			# Snow-capped pitched timber roof with soft blue-slate snow shading
 			for y in range(5, 17):
 				var inset := maxi(0, (15 - y))
-				_rect_px(img, 4 + inset, y, 36 - inset * 2, 1, Color("#E6FFF9") if y < 12 else Color("#8C5D32"))
+				var col := Color("#EDF8FF") if y < 10 else (Color("#B4D6EB") if y < 13 else Color("#8C5D32"))
+				_rect_px(img, 4 + inset, y, 36 - inset * 2, 1, col)
 			# Warm glowing hearth ember inside
-			_ellipse_px(img, 22.0, 26.0, 4.5, 2.5, Color("#FF7B00"))
-			_ellipse_px(img, 22.0, 25.0, 2.2, 1.5, Color("#FFF3B0"))
-			_outline_image(img, dark)
+			_ellipse_px(img, 22.0, 26.0, 5.0, 2.8, Color("#F26812"))
+			_ellipse_px(img, 22.0, 25.0, 2.8, 1.8, Color("#FFE28A"))
+			_px(img, 22, 24, Color("#FFF9DB"))
+			_outline_image(img, out_glacial)
+			frames.append(ImageTexture.create_from_image(img))
+
+		"snowy_pine_cluster":
+			# Snow-laden alpine prehistoric pine with soft blue-slate outline (#2D4C68)
+			var img := Image.create(28, 36, false, Image.FORMAT_RGBA8)
+			img.fill(Color(0, 0, 0, 0))
+			_rect_px(img, 12, 26, 4, 7, Color("#5A4234"))
+			_rect_px(img, 13, 26, 2, 7, Color("#7A5C48"))
+			# 3 tiered frosted evergreen boughs topped with crisp blue-shaded snowdrifts
+			var tiers := [Vector3(24.0, 10.5, 4.0), Vector3(17.5, 8.5, 4.0), Vector3(11.0, 6.2, 3.8)]
+			for t in tiers:
+				_ellipse_px(img, 14.0, t.x, t.y, t.z, Color("#2E5C63"))
+				_ellipse_px(img, 14.0, t.x - 1.2, t.y * 0.88, t.z * 0.72, Color("#9EC8E0"))
+				_ellipse_px(img, 14.0, t.x - 2.2, t.y * 0.72, t.z * 0.50, Color("#EAF7FF"))
+			_ellipse_px(img, 14.0, 6.0, 2.4, 2.6, Color("#EAF7FF"))
+			_outline_image(img, out_glacial)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"coral_terrace":
-			var img := Image.create(28, 22, false, Image.FORMAT_RGBA8)
+			# Weathered sea-cliff basalt outcrop & branching reef coral (rich muted coastal palette!)
+			var img := Image.create(30, 24, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_ellipse_px(img, 14.0, 16.0, 11.0, 4.0, Color("#2B5C68"))
-			_ellipse_px(img, 9.0, 11.0, 4.5, 5.0, Color("#FF6B8B"))
-			_ellipse_px(img, 15.0, 9.0, 4.0, 5.5, Color("#FFD166"))
-			_ellipse_px(img, 20.0, 12.0, 4.2, 4.5, Color("#2EC4B6"))
-			_px(img, 9, 8, Color("#FFC2D1"))
-			_px(img, 15, 6, Color("#FFF6C4"))
-			_px(img, 20, 9, Color("#A8FFF4"))
-			_outline_image(img, dark)
+			# Sculpted dark sea-basalt base shelf
+			_ellipse_px(img, 15.0, 17.5, 11.5, 4.2, Color("#243E4A"))
+			_ellipse_px(img, 14.5, 16.0, 9.5, 3.2, Color("#3A5D69"))
+			# Branching muted crimson-rose & ochre-teal reef coral prongs
+			for br in [Vector3(9.0, 13.0, 1.0), Vector3(11.0, 9.5, 1.0), Vector3(7.0, 10.5, 1.0)]:
+				_ellipse_px(img, br.x, br.y, 2.2, 2.6, Color("#BA5568"))
+				_px(img, int(br.x), int(br.y) - 1, Color("#E89AA8"))
+			for br2 in [Vector3(15.5, 12.0, 1.0), Vector3(15.5, 8.0, 1.0), Vector3(17.5, 10.0, 1.0)]:
+				_ellipse_px(img, br2.x, br2.y, 2.0, 2.5, Color("#C49D52"))
+				_px(img, int(br2.x), int(br2.y) - 1, Color("#EDCF8E"))
+			for br3 in [Vector3(21.0, 13.5, 1.0), Vector3(22.5, 10.5, 1.0), Vector3(19.5, 11.5, 1.0)]:
+				_ellipse_px(img, br3.x, br3.y, 2.1, 2.4, Color("#268C86"))
+				_px(img, int(br3.x), int(br3.y) - 1, Color("#76DBD2"))
+			_outline_image(img, out_reef)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"kelp_arch":
-			# Bioluminescent swaying kelp arch (4 frames)
+			# Carved sea-cliff basalt archway draped with gently swaying bioluminescent kelp (4 frames)
 			for f in range(4):
-				var img := Image.create(44, 32, false, Image.FORMAT_RGBA8)
+				var img := Image.create(46, 34, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
 				var sw := -1.0 if (f == 1) else (1.0 if (f == 3) else 0.0)
-				for t_i in range(26):
-					var ang := PI + (float(t_i) / 25.0) * PI
-					var kx := 22.0 + cos(ang) * 16.5 + sw * (1.0 - absf(cos(ang)))
-					var ky := 28.0 + sin(ang) * 21.0
-					_ellipse_px(img, kx, ky, 2.6, 2.2, Color("#1A8C82"))
-					if t_i % 3 == 0:
-						_px(img, int(roundf(kx)), int(roundf(ky)), Color("#63E2FF"))
-				_outline_image(img, dark)
+				# Weathered carved basalt pillars & arch ring
+				for t_i in range(28):
+					var ang := PI + (float(t_i) / 27.0) * PI
+					var ax := 23.0 + cos(ang) * 16.5
+					var ay := 30.0 + sin(ang) * 21.5
+					var is_top := sin(ang) < -0.55
+					var scol := Color("#4B6D78") if is_top else Color("#2F4B56")
+					_ellipse_px(img, ax, ay, 2.8, 2.4, scol)
+					if is_top:
+						_px(img, int(roundf(ax)), int(roundf(ay)) - 2, Color("#749BA6"))
+				# Draped swaying dark-teal sea kelp & subtle cyan runes along arch crest
+				for k_i in [4, 9, 14, 19, 23]:
+					var ang2 := PI + (float(k_i) / 27.0) * PI
+					var kx := 23.0 + cos(ang2) * 16.5 + sw * 0.6
+					var ky := 30.0 + sin(ang2) * 21.5
+					for drop in range(5):
+						_px(img, int(roundf(kx + (sw if drop > 2 else 0.0))), int(roundf(ky)) + drop, Color("#1C6E6A") if drop < 3 else Color("#3ABAB0"))
+					_px(img, int(roundf(kx)), int(roundf(ky)), Color("#84F2EC"))
+				_outline_image(img, out_reef)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"waterfall_backdrop":
@@ -567,7 +720,7 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 				# Foaming crest & plunge spray
 				_rect_px(img, 4, 2, 24, 3, Color("#E6FDFF"))
 				_ellipse_px(img, 16.0, 28.0, 12.0 + float(f % 2), 3.0, Color("#D8FAFF"))
-				_outline_image(img, Color("#0E364A"))
+				_outline_image(img, out_reef)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"reef_watchtower":
@@ -582,117 +735,191 @@ static func get_landmark_frames(kind: String) -> Array[ImageTexture]:
 			# Glowing teal reef beacon lantern
 			_ellipse_px(img, 14.0, 7.0, 3.0, 3.0, Color("#2EC4B6"))
 			_px(img, 14, 6, Color("#E6FFF9"))
-			_outline_image(img, dark)
+			_outline_image(img, out_reef)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"titan_skull":
-			# Colossal fossilized titan skull with glowing amber eye sockets!
-			var img := Image.create(52, 36, false, Image.FORMAT_RGBA8)
+			# Sculpted, weathered prehistoric titan fossil skull & half-buried ribcage arc
+			# (warm aged-bone highlights + cool violet-gray crevices; zero cartoon white blobs!)
+			var img := Image.create(58, 40, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			var b_dark := Color("#8B7E6D")
-			var b_mid := Color("#C9BDA8")
-			var b_hi := Color("#EFE7D6")
-			# Swept cranial crest & horn ridges
-			_ellipse_px(img, 26.0, 15.0, 19.0, 11.0, b_mid)
-			_ellipse_px(img, 26.0, 12.0, 15.0, 7.5, b_hi)
-			# Sweeping twin horns
-			for s_x in [-1.0, 1.0]:
-				for step in range(9):
-					_ellipse_px(img, 26.0 + s_x * (14.0 + float(step)), 12.0 - float(step) * 0.9, 2.8 - float(step) * 0.16, 2.5 - float(step) * 0.14, b_mid if step > 3 else b_hi)
-			# Snout & jaw fangs
-			_ellipse_px(img, 26.0, 24.0, 12.0, 6.5, b_mid)
-			_rect_px(img, 16, 27, 20, 4, b_dark)
-			for fx in [18, 22, 26, 30, 34]:
-				_rect_px(img, fx, 28, 2, 4, b_hi)
-			# Deep shadowed eye sockets with glowing #FFBE3B / #9D4EDD amber-chrono core
-			_ellipse_px(img, 18.0, 17.0, 3.8, 3.2, Color("#171022"))
-			_ellipse_px(img, 34.0, 17.0, 3.8, 3.2, Color("#171022"))
-			_ellipse_px(img, 18.0, 17.0, 1.8, 1.5, Color("#FFBE3B"))
-			_ellipse_px(img, 34.0, 17.0, 1.8, 1.5, Color("#FFBE3B"))
-			_px(img, 18, 17, Color("#FFF6C4"))
-			_px(img, 34, 17, Color("#FFF6C4"))
-			# Nasal cavity
-			_ellipse_px(img, 26.0, 23.0, 2.2, 2.0, Color("#171022"))
-			_outline_image(img, dark)
+			var b_void := Color("#1E172E")      # Deep orbital & fenestra interior cavity
+			var b_crevice := Color("#453B59")   # Cool violet-gray bone crevice shade
+			var b_shadow := Color("#655B70")    # Weathered cool stone-bone underside
+			var b_mid := Color("#8F847B")       # Aged prehistoric fossil midtone
+			var b_hi := Color("#B8AB98")        # Warm weathered limestone-bone ridge (never stark white!)
+			var b_rim := Color("#CFC3AE")       # Subtle sunlit fossil crest highlight
+			var dust_col := Color("#302744")    # Half-buried ossuary dust around fossil base
+
+			# 1. Half-buried curved fossil ribcage bones arcing gracefully behind the cranium
+			for rib_idx in range(3):
+				var base_x := 36.0 + float(rib_idx) * 5.0
+				for s in range(18):
+					var t := float(s) / 17.0
+					var ang := -PI * 0.85 + t * (PI * 0.72)
+					var rx := base_x + cos(ang) * 11.0
+					var ry := 27.0 + sin(ang) * 15.5
+					var rcol := b_shadow if t > 0.65 else (b_mid if t > 0.25 else b_hi)
+					_ellipse_px(img, rx, ry, 1.8, 1.5, rcol)
+					if t > 0.15 and t < 0.50:
+						_px(img, int(roundf(rx)), int(roundf(ry)) - 1, b_rim)
+
+			# 2. Weathered sweeping prehistoric theropod/titan cranium (dramatic 3/4 profile facing left-down)
+			# Upper braincase & heavy brow crest
+			_ellipse_px(img, 28.0, 16.0, 14.0, 9.5, b_shadow)
+			_ellipse_px(img, 27.0, 14.0, 12.5, 7.5, b_mid)
+			_ellipse_px(img, 26.5, 11.5, 10.0, 4.2, b_hi)
+			# Swept fossil cranial crest horns angling up-right
+			for step in range(11):
+				var t := float(step) / 10.0
+				var hx := 34.0 + t * 11.5
+				var hy := 11.0 - t * 6.5
+				var hr := lerpf(3.2, 1.0, t)
+				_ellipse_px(img, hx, hy, hr, hr * 0.82, b_mid if t > 0.45 else b_hi)
+				if step < 7:
+					_px(img, int(roundf(hx)), int(roundf(hy - hr * 0.6)), b_rim)
+			# Secondary lower horn ridge
+			for step2 in range(8):
+				var t2 := float(step2) / 7.0
+				var hx2 := 35.0 + t2 * 7.5
+				var hy2 := 16.5 - t2 * 3.5
+				_ellipse_px(img, hx2, hy2, lerpf(2.2, 0.9, t2), lerpf(1.8, 0.8, t2), b_shadow if t2 > 0.4 else b_mid)
+
+			# Heavy elongated prehistoric snout & upper maxilla angling left-down
+			_ellipse_px(img, 16.5, 22.5, 11.5, 6.2, b_shadow)
+			_ellipse_px(img, 16.0, 20.5, 10.0, 4.6, b_mid)
+			_ellipse_px(img, 15.0, 18.8, 7.8, 2.2, b_hi)
+			# Subtle top snout ridge glint
+			for sx in range(11, 24):
+				var sy := int(roundf(17.0 - float(sx - 11) * 0.42))
+				_px(img, sx, sy, b_rim)
+
+			# Lower weathered jaw & fossil teeth row resting in dark ossuary slate
+			_rect_px(img, 9, 27, 23, 5, b_crevice)
+			_rect_px(img, 10, 28, 20, 3, b_shadow)
+			# Sculpted serrated fossil fangs along upper jaw edge
+			for tx in [9, 13, 17, 21, 25]:
+				_rect_px(img, tx, 25, 2, 4, b_hi)
+				_px(img, tx, 28, b_mid)
+				_px(img, tx + 1, 25, b_crevice)
+
+			# Deep sculpted anatomical fenestrae (cool shadowed temporal opening, eye orbit & nostril)
+			# Temporal fenestra behind eye
+			_ellipse_px(img, 32.5, 16.5, 3.4, 3.8, b_crevice)
+			_ellipse_px(img, 32.5, 17.0, 2.2, 2.6, b_void)
+			# Recessed orbital eye cavity with subtle shadowed brow ridge + faint mystical amethyst mist
+			_ellipse_px(img, 23.0, 16.5, 4.2, 3.6, b_crevice)
+			_ellipse_px(img, 23.0, 17.0, 2.8, 2.4, b_void)
+			_px(img, 23, 17, Color("#7A52B8", 0.85))
+			_px(img, 22, 17, Color("#C496FF", 0.72))
+			# Antorbital fenestra & nasal cavity on snout
+			_ellipse_px(img, 15.0, 20.5, 2.4, 1.8, b_crevice)
+			_ellipse_px(img, 15.0, 20.8, 1.4, 1.1, b_void)
+			_ellipse_px(img, 8.5, 21.8, 1.6, 1.3, b_void)
+
+			# Hairline fossil weathering cracks & crevice shading
+			for cr in [
+				Vector2i(26, 10), Vector2i(27, 11), Vector2i(27, 12), Vector2i(28, 13),
+				Vector2i(18, 17), Vector2i(19, 18), Vector2i(19, 19),
+				Vector2i(35, 19), Vector2i(36, 20), Vector2i(37, 21),
+			]:
+				_px(img, cr.x, cr.y, b_crevice)
+
+			# Half-buried ossuary rubble & slate dust mound anchoring skull into ground
+			_ellipse_px(img, 24.0, 32.0, 17.5, 3.4, dust_col)
+			_ellipse_px(img, 16.0, 31.5, 6.0, 2.2, Color("#4D4266"))
+			_ellipse_px(img, 34.0, 31.5, 7.5, 2.2, Color("#4D4266"))
+
+			_outline_image(img, out_ossuary)
 			frames.append(ImageTexture.create_from_image(img))
 
 		"floating_time_shard":
-			# Bobbing amber-violet floating time shard (4 stepped frames)
+			# Multi-faceted bobbing amethyst & antique-gold floating crystal (4 stepped frames)
 			for f in range(4):
-				var img := Image.create(18, 32, false, Image.FORMAT_RGBA8)
+				var img := Image.create(20, 34, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
 				var bob := -2 if (f == 1 or f == 2) else 0
-				# Ground shadow halo
-				_ellipse_px(img, 9.0, 27.0, 5.0, 2.0, Color("#120A1E", 0.65))
-				# Diamond crystal shard
-				for y in range(6, 22):
+				# Soft dark elliptical ground shadow beneath hovering shard
+				_ellipse_px(img, 10.0, 29.0, 5.5, 2.0, Color(0.0, 0.0, 0.0, 0.35))
+				# Faceted diamond crystal prism (4-tone amethyst + warm gold core seam)
+				for y in range(6, 23):
 					var dist_mid := absi(y - 14)
-					var hw := maxi(0, 5 - int(floorf(float(dist_mid) * 0.65)))
-					for x in range(9 - hw, 9 + hw + 1):
-						var c := Color("#9D4EDD") if x > 9 else Color("#FFBE3B")
-						if dist_mid <= 2 and x == 9:
-							c = Color("#FFF6C4")
+					var hw := maxi(0, 5 - int(floorf(float(dist_mid) * 0.62)))
+					for x in range(10 - hw, 10 + hw + 1):
+						var c: Color
+						if x < 9:
+							c = Color("#D9A84E") if y < 14 else Color("#A67732")
+						elif x == 9 or x == 10:
+							c = Color("#FFE6A0") if dist_mid <= 3 else Color("#B884FF")
+						else:
+							c = Color("#9458DC") if y < 15 else Color("#5F3499")
 						_px(img, x, y + bob, c)
-				_outline_image(img, dark)
+				# Subtle detached floating crystal sliver beside main prism
+				_px(img, 15, 11 - (f % 2), Color("#C79BFF", 0.85))
+				_px(img, 4, 17 + (f % 2), Color("#FFE28A", 0.82))
+				_outline_image(img, out_ossuary)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"accord_obelisk":
-			# Carved Accord stone obelisk with pulsing #63E2FF sigil (2 frames)
+			# Weathered carved-basalt Accord obelisk with bronze pyramid cap & glowing cyan/gold glyph (2 frames)
 			for f in range(2):
 				var img := Image.create(20, 42, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				_rect_px(img, 4, 34, 12, 5, Color("#5A4A3A"))
-				_rect_px(img, 6, 8, 8, 27, Color("#2C263B"))
-				_rect_px(img, 6, 8, 3, 27, Color("#483F5E"))
-				# Bronze cap pyramid
+				_rect_px(img, 4, 34, 12, 5, Color("#4D425A"))
+				_rect_px(img, 5, 34, 10, 1, Color("#736685"))
+				_rect_px(img, 6, 8, 8, 27, Color("#2B243B"))
+				_rect_px(img, 6, 8, 3, 27, Color("#453B5E"))
+				# Aged bronze cap pyramid
 				for y in range(3, 9):
 					var hw := clampi(y - 2, 1, 4)
-					_rect_px(img, 10 - hw, y, hw * 2, 1, Color("#C49354"))
+					_rect_px(img, 10 - hw, y, hw * 2, 1, Color("#B58648") if y > 4 else Color("#DEC07E"))
 				# Etched Accord glyph down front
-				var sig_c := Color("#63E2FF") if f == 0 else Color("#FFBE3B")
+				var sig_c := Color("#63E2FF") if f == 0 else Color("#E8B44C")
 				for sy in [12, 13, 16, 17, 18, 22, 23, 27, 28]:
 					_px(img, 10, sy, sig_c)
-				_px(img, 9, 17, Color("#FFF6C4"))
-				_px(img, 11, 17, Color("#FFF6C4"))
-				_outline_image(img, dark)
+				_px(img, 9, 17, Color("#FFF4C2"))
+				_px(img, 11, 17, Color("#FFF4C2"))
+				_outline_image(img, out_ossuary)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"chrono_rift_pad":
-			# Ground-flush Chrono-Rift anchor pad (4 stepped swirling frames)
+			# Carved dark-obsidian & aged-bronze floor dais anchoring the layered Chrono-Rift Vortex
 			for f in range(4):
-				var img := Image.create(32, 24, false, Image.FORMAT_RGBA8)
+				var img := Image.create(38, 26, false, Image.FORMAT_RGBA8)
 				img.fill(Color(0, 0, 0, 0))
-				_ellipse_px(img, 16.0, 12.0, 14.0, 9.5, Color("#2A203A"))
-				_ellipse_px(img, 16.0, 12.0, 12.0, 8.0, Color("#8C6239"))
-				_ellipse_px(img, 16.0, 12.0, 10.0, 6.5, Color("#1A102B"))
-				var ring_c := Color("#9D4EDD") if (f % 2 == 0) else Color("#63E2FF")
-				_ellipse_px(img, 16.0, 12.0, 7.5, 4.8, ring_c)
-				_ellipse_px(img, 16.0, 12.0, 4.5, 2.8, Color("#1A102B"))
-				_ellipse_px(img, 16.0, 12.0, 2.2, 1.4, Color("#FFF6C4"))
-				# Rotating cardinal rune pips
-				var ang := float(f) * (PI * 0.5)
+				_ellipse_px(img, 19.0, 13.0, 17.5, 11.2, Color("#241C36"))
+				_ellipse_px(img, 19.0, 13.0, 15.2, 9.6, Color("#7A5834"))
+				_ellipse_px(img, 19.0, 13.0, 13.8, 8.6, Color("#B5894E"))
+				_ellipse_px(img, 19.0, 13.0, 12.2, 7.5, Color("#18102A"))
+				var ring_c := Color("#7F4EC9") if (f % 2 == 0) else Color("#4BB8E0")
+				_ellipse_px(img, 19.0, 13.0, 9.0, 5.6, ring_c)
+				_ellipse_px(img, 19.0, 13.0, 5.5, 3.4, Color("#1A102E"))
+				_ellipse_px(img, 19.0, 13.0, 2.8, 1.8, Color("#C8A8FF"))
+				_px(img, 19, 13, Color("#FFF8DE"))
+				# Rotating carved bronze cardinal rune pips
+				var ang := float(f) * (PI * 0.25)
 				for k in range(4):
 					var a := ang + float(k) * (PI * 0.5)
-					_px(img, int(roundf(16.0 + cos(a) * 9.0)), int(roundf(12.0 + sin(a) * 6.0)), Color("#FFBE3B"))
-				_outline_image(img, dark)
+					_px(img, int(roundf(19.0 + cos(a) * 11.0)), int(roundf(13.0 + sin(a) * 6.8)), Color("#E6B856"))
+				_outline_image(img, out_ossuary)
 				frames.append(ImageTexture.create_from_image(img))
 
 		"junction_signpost":
 			var img := Image.create(16, 22, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
-			_rect_px(img, 7, 11, 2, 9, Color("#6E4826"))
-			_rect_px(img, 2, 4, 12, 8, Color("#8C5D32"))
-			_rect_px(img, 3, 5, 10, 6, Color("#C49354"))
+			_rect_px(img, 7, 11, 2, 9, Color("#664324"))
+			_rect_px(img, 2, 4, 12, 8, Color("#855830"))
+			_rect_px(img, 3, 5, 10, 6, Color("#BC8D52"))
 			_rect_px(img, 4, 6, 8, 1, Color("#4D3018"))
 			_rect_px(img, 4, 8, 6, 1, Color("#4D3018"))
-			_outline_image(img, dark)
+			_outline_image(img, out_wood)
 			frames.append(ImageTexture.create_from_image(img))
 
 		_:
 			var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 			img.fill(Color(0, 0, 0, 0))
 			_ellipse_px(img, 8.0, 8.0, 6.0, 6.0, Color("#FFBE3B"))
-			_outline_image(img, dark)
+			_outline_image(img, out_stone_warm)
 			frames.append(ImageTexture.create_from_image(img))
 
 	_tex_frames_cache[kind] = frames
@@ -706,16 +933,23 @@ class _AnimatedLandmarkProp extends Node2D:
 	var _accum: float = 0.0
 	var _idx: int = 0
 
-	func setup(p_frames: Array[ImageTexture], p_frame_dur: float = 0.35, foot_offset_y: float = 0.0, add_collider: bool = false, col_size: Vector2 = Vector2(16, 10)) -> void:
+	func setup(p_frames: Array[ImageTexture], p_frame_dur: float = 0.35, foot_offset_y: float = 0.0, add_collider: bool = false, col_size: Vector2 = Vector2(16, 10), add_shadow: bool = true, flip_h: bool = false) -> void:
 		frames = p_frames
 		frame_duration = maxf(0.10, p_frame_dur)
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_sprite = Sprite2D.new()
 		_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_sprite.flip_h = flip_h
 		if not frames.is_empty():
 			_sprite.texture = frames[0]
 			_sprite.offset = Vector2(0.0, roundf(-frames[0].get_size().y * 0.5 + foot_offset_y))
 		add_child(_sprite)
+		if add_shadow and not frames.is_empty():
+			var sz := frames[0].get_size()
+			var sw := clampf(sz.x * 0.86, 14.0, 52.0)
+			var sh := clampf(sz.x * 0.25, 6.0, 14.0)
+			var sh_y := roundf(foot_offset_y * 0.5 - (3.0 if sz.x >= 50.0 else 0.0))
+			OverworldVisualPolisher2D.ensure_contact_shadow(self, sw, sh, sh_y, 0.35)
 		if add_collider:
 			var sb := StaticBody2D.new()
 			sb.collision_layer = 2
@@ -745,14 +979,16 @@ static func spawn_landmark(
 	add_collider: bool = true,
 	col_size: Vector2 = Vector2(18.0, 10.0),
 	foot_offset_y: float = 2.0,
-	z_override: int = 0
+	z_override: int = 0,
+	flip_h: bool = false
 ) -> Node2D:
 	var frames := get_landmark_frames(kind)
 	var prop := _AnimatedLandmarkProp.new()
 	prop.name = "Landmark_%s_%d_%d" % [kind, int(roundf(world_pos.x)), int(roundf(world_pos.y))]
 	prop.position = world_pos.round()
 	prop.z_index = z_override
-	prop.setup(frames, 0.35, foot_offset_y, add_collider, col_size)
+	var want_shadow: bool = (z_override == 0) and (kind != "chrono_rift_pad") and (kind != "floating_time_shard") and (kind != "waterfall_backdrop")
+	prop.setup(frames, 0.35, foot_offset_y, add_collider, col_size, want_shadow, flip_h)
 	parent.add_child(prop)
 	return prop
 
@@ -874,16 +1110,36 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 				if try_place.call("coral_terrace", p, true, Vector2(22, 12)): spawned += 1
 
 		"chrono_ossuary":
-			# Colossal fossilized titan skulls framed clearly in view, floating amber-violet time shards, carved Accord stone obelisks, Chrono-Rift anchor pad
-			for p in [Vector2(cx - 106.0, cy + 66.0), Vector2(cx + 106.0, cy + 66.0)]:
-				if try_place.call("titan_skull", p, true, Vector2(36, 18)): spawned += 1
-			for p in [Vector2(cx - 62.0, cy + 16.0), Vector2(cx + 62.0, cy + 16.0), Vector2(cx - 68.0, cy + 88.0), Vector2(cx + 68.0, cy + 88.0)]:
-				if try_place.call("accord_obelisk", p, true, Vector2(14, 10)): spawned += 1
-			for p in [Vector2(cx - 94.0, cy + 36.0), Vector2(cx + 94.0, cy + 36.0), Vector2(cx - 34.0, cy - 12.0), Vector2(cx + 34.0, cy - 12.0)]:
-				if try_place.call("floating_time_shard", p, false, Vector2.ZERO): spawned += 1
-			# Flush ground Chrono-Rift Anchor Pad unobstructed inside the central plaza!
-			spawn_landmark(zone, "chrono_rift_pad", Vector2(cx, cy + 36.0).round(), false, Vector2.ZERO, 0.0, -3)
-			spawned += 1
+			if zone.zone_id == "rimwatch_camp":
+				# Rimwatch Camp: expedition Caldera Rim hub framed by warm braziers & carved monoliths (central campfire is focal!)
+				for p in [Vector2(cx - 64.0, cy - 42.0), Vector2(cx + 64.0, cy - 42.0), Vector2(cx - 72.0, cy + 56.0), Vector2(cx + 72.0, cy + 56.0)]:
+					if try_place.call("warden_brazier", p, true, Vector2(12, 10)): spawned += 1
+				for p in [Vector2(cx - 118.0, cy - 12.0), Vector2(cx + 118.0, cy - 12.0)]:
+					if try_place.call("obsidian_monolith", p, true, Vector2(14, 12)): spawned += 1
+				for p in [Vector2(cx - 98.0, cy + 80.0), Vector2(cx + 98.0, cy + 80.0)]:
+					if try_place.call("accord_obelisk", p, true, Vector2(14, 10)): spawned += 1
+			else:
+				# Sculpted weathered prehistoric fossil skulls flanking the plaza (symmetrically mirrored inward!),
+				# floating amber-violet time shards, carved Accord stone obelisks, Chrono-Rift anchor pad
+				var skull_left := Vector2(cx - 108.0, cy + 68.0).round()
+				var skull_right := Vector2(cx + 108.0, cy + 68.0).round()
+				if can_place.call(skull_left, false, 20.0):
+					spawn_landmark(zone.ysort_entities, "titan_skull", skull_left, true, Vector2(36, 18), 2.0, 0, true)
+					spawned += 1
+				elif try_place.call("titan_skull", skull_left, true, Vector2(36, 18)):
+					spawned += 1
+				if can_place.call(skull_right, false, 20.0):
+					spawn_landmark(zone.ysort_entities, "titan_skull", skull_right, true, Vector2(36, 18), 2.0, 0, false)
+					spawned += 1
+				elif try_place.call("titan_skull", skull_right, true, Vector2(36, 18)):
+					spawned += 1
+				for p in [Vector2(cx - 62.0, cy + 16.0), Vector2(cx + 62.0, cy + 16.0), Vector2(cx - 68.0, cy + 88.0), Vector2(cx + 68.0, cy + 88.0)]:
+					if try_place.call("accord_obelisk", p, true, Vector2(14, 10)): spawned += 1
+				for p in [Vector2(cx - 94.0, cy + 36.0), Vector2(cx + 94.0, cy + 36.0), Vector2(cx - 34.0, cy - 12.0), Vector2(cx + 34.0, cy - 12.0)]:
+					if try_place.call("floating_time_shard", p, false, Vector2.ZERO): spawned += 1
+				# Flush ground Chrono-Rift Anchor Pad unobstructed inside the central plaza!
+				spawn_landmark(zone, "chrono_rift_pad", Vector2(cx, cy + 36.0).round(), false, Vector2.ZERO, 0.0, -3)
+				spawned += 1
 
 	# Universal Navigation Readability: junction signpost near central intersection
 	if try_place.call("junction_signpost", Vector2(cx + 34.0, cy + 28.0), true, Vector2(10, 8)):

@@ -242,6 +242,7 @@ func _ready() -> void:
 	StoryDirector.populate_zone_story_actors(self)
 	_ensure_rimwatch_specialist_npc()
 	_setup_wild_spawner()
+	OverworldVisualPolisher2D.enhance_zone(self)
 	_mount_hd2d_stage_if_enabled()
 	_sync_world_state_and_audio()
 	call_deferred("_consume_pending_post_battle_dialogue")
@@ -320,10 +321,13 @@ func _setup_wild_spawner() -> void:
 
 func _mount_hd2d_stage_if_enabled() -> void:
 	if force_2d_bw2_view or force_2d_bw2_zones.has(zone_id):
+		OverworldVisualPolisher2D.mount_2d_world_environment(self)
 		return
 	if not HD2D_VERTICAL_SLICE_ZONES.has(zone_id):
+		OverworldVisualPolisher2D.mount_2d_world_environment(self)
 		return
 	# Hide flat 2D visual layers while preserving authoritative 2D collision/warp/NPC logic
+	OverworldVisualPolisher2D.hide_for_hd2d_stage(self)
 	if is_instance_valid(ground_layer):
 		ground_layer.visible = false
 	if is_instance_valid(detail_layer):
@@ -687,94 +691,150 @@ func _build_biome_tileset() -> void:
 				elif ((px * 11 + py * 5) % 23) == 0:
 					img.set_pixel(px, py, ground_a.darkened(0.10))
 
-	# Tile 1: Habitat Alt Ground (subtle wildflowers / volcanic cinders / shells / frost / runes)
+	# Tile 1: Habitat Alt Ground (subtle weathered wildflowers / basalt cinders / shells / frost / stone dust)
 	if _blit_tinted_tile(img, 1, grass_src, ground_b, ground_blend, Rect2i(), -1.0, 1.0, 0):
 		custom_tiles_loaded += 1
 	else:
 		_fill_tile(img, 1, ground_b, 0)
-	var fl_a: Color = accent
-	var fl_b: Color = Color("#FFF6C4")
+	var fl_a: Color = Color("#5CA648")
+	var fl_b: Color = Color("#EAE09C")
 	match canonical_habitat_id:
 		"volcanic_caldera":
-			fl_a = Color("#FF6A1A")
-			fl_b = Color("#FFD166")
+			fl_a = Color("#594648")
+			fl_b = Color("#8E4626")
 		"glacial_ridge":
-			fl_a = Color("#E6FFF9")
-			fl_b = Color("#98E2FF")
+			fl_a = Color("#DCEEF8")
+			fl_b = Color("#8CBCD6")
 		"coastal_lagoon":
-			fl_a = Color("#FFF4D8")
-			fl_b = Color("#F5A67E")
+			fl_a = Color("#EDE0C4")
+			fl_b = Color("#D69E76")
 		"obsidian_badlands":
-			fl_a = Color("#63E2FF")
+			fl_a = Color("#466D8A")
 			fl_b = Color("#343C54")
 		"chrono_ossuary":
-			fl_a = Color("#C77DFF")
-			fl_b = Color("#FFBE3B")
+			fl_a = Color("#4D3E6E")
+			fl_b = Color("#7A6A58")
 		_:
 			pass
 	img.set_pixel(TILE_SIZE + 4, 5, fl_a)
 	img.set_pixel(TILE_SIZE + 5, 5, fl_b)
-	img.set_pixel(TILE_SIZE + 4, 6, ground_a.darkened(0.28))
+	img.set_pixel(TILE_SIZE + 4, 6, ground_a.darkened(0.24))
 	img.set_pixel(TILE_SIZE + 11, 11, fl_b)
 	img.set_pixel(TILE_SIZE + 12, 11, fl_a)
-	img.set_pixel(TILE_SIZE + 11, 12, ground_a.darkened(0.28))
+	img.set_pixel(TILE_SIZE + 11, 12, ground_a.darkened(0.24))
 
-	# Tile 2: Seamless Carved Habitat Flagstone / Trail Road (clean stone joints, zero jarring grid lines!)
-	if _blit_tinted_tile(img, 2, road_src, road, 0.78, Rect2i(), -1.0, 0.98, 0):
+	# Tile 2: Staggered Carved Weathered Flagstone / Cobble Road (organic stone courses matching Route 1!)
+	if _blit_tinted_tile(img, 2, road_src, road, 0.82, Rect2i(), -1.0, 0.96, 0):
 		custom_tiles_loaded += 1
 	else:
 		_fill_tile(img, 2, road, 0)
-	var rb_hi: Color = road.lightened(0.12)
-	var rb_lo: Color = road.darkened(0.18)
-	# Subtle weathered flagstone highlight along top edge & crisp mortar shadow along bottom
-	for px in range(TILE_SIZE):
-		var ox2: int = TILE_SIZE * 2 + px
-		if (px % 8) != 0 and (px % 8) != 7:
-			img.set_pixel(ox2, 0, rb_hi)
-		if (px % 4) != 0:
-			img.set_pixel(ox2, TILE_SIZE - 1, rb_lo)
-	# Subtle habitat-colored inlaid corner pebbles (reads cleanly without creating a loud grid)
-	img.set_pixel(TILE_SIZE * 2 + 1, 1, road_border.lerp(road, 0.45))
-	img.set_pixel(TILE_SIZE * 2 + TILE_SIZE - 2, TILE_SIZE - 2, road_border.lerp(road, 0.45))
+	var mortar_c: Color = road.darkened(0.42)
+	var stone_hi: Color = road.lightened(0.14)
+	var stone_mid: Color = road.darkened(0.05)
+	var stone_sh: Color = road.darkened(0.20)
+	var moss_hint: Color = grass.darkened(0.18) if is_lush_habitat else road.darkened(0.32)
+	for py in range(TILE_SIZE):
+		for px in range(TILE_SIZE):
+			var ox2: int = TILE_SIZE * 2 + px
+			var base_p := img.get_pixel(ox2, py)
+			# Two staggered stone flagstone courses (rows 0..7 split at x=8; rows 8..15 split at x=3 & x=12)
+			var is_h_seam := (py == 7 or py == 15)
+			var is_v_seam := ((py < 7 and (px == 0 or px == 8)) or (py > 7 and (px == 3 or px == 12)))
+			if is_h_seam or is_v_seam:
+				var mcol := moss_hint if (is_lush_habitat and ((px * 5 + py * 3) % 7 == 0)) else mortar_c
+				img.set_pixel(ox2, py, base_p.lerp(mcol, 0.78))
+			elif py == 0 or py == 8:
+				# Crisp sunlit top bevel along each flagstone slab
+				img.set_pixel(ox2, py, base_p.lerp(stone_hi, 0.52))
+			elif py == 6 or py == 14:
+				# Grounded bottom bevel shade
+				img.set_pixel(ox2, py, base_p.lerp(stone_sh, 0.45))
+			else:
+				# Per-stone subtle tonal shift + micro grain so slabs look hand-laid
+				var slab_id := (0 if px < 8 else 1) if py < 7 else (2 if px < 3 else (3 if px < 12 else 4))
+				var slab_tint := stone_hi if (slab_id == 1 or slab_id == 3) else stone_mid
+				var grain := ((px * 11 + py * 7 + slab_id * 5) % 13) == 0
+				var c_out := base_p.lerp(slab_tint, 0.30)
+				if grain:
+					c_out = c_out.darkened(0.09)
+				img.set_pixel(ox2, py, c_out)
 
-	# Tile 3: ANIMATED 4-frame (0.35s) Habitat Conduit / Magma Cracks / Storm Arcs / Accord Runes
+	# Tile 3: ANIMATED 4-frame (0.35s) Habitat Conduit / Recessed Magma Fissure / Runic Stone Trim
 	var conduit_loaded := false
 	for frame in range(ANIMATED_TILE_FRAMES):
 		var sy3: int = frame * TILE_SIZE
-		if _blit_tinted_tile(img, 3, road_src, road.darkened(0.26), 0.92, Rect2i(), -1.0, 0.92, frame):
+		if _blit_tinted_tile(img, 3, road_src, road.darkened(0.28), 0.92, Rect2i(), -1.0, 0.88, frame):
 			conduit_loaded = true
 		else:
-			_fill_tile(img, 3, road.darkened(0.26), frame)
-		var pulse_bright := conduit.lightened(0.14 + (0.22 if frame in [1, 2] else 0.0))
+			_fill_tile(img, 3, road.darkened(0.28), frame)
+		var pulse_bright := conduit.lightened(0.12 + (0.18 if frame in [1, 2] else 0.0))
 		var pulse_core := Color("#FFF6C4") if frame in [1, 2] else pulse_bright
 		if canonical_habitat_id == "volcanic_caldera":
-			# Vivid jagged volcanic magma fissure glowing through dark charred basalt
-			var magma_glow := Color("#FF5400")
-			var magma_hot := Color("#FFAE2B")
-			var magma_core := Color("#FFF2A8") if frame in [1, 2] else Color("#FFD166")
+			# Recessed molten-magma fissure carved deeply into charred volcanic basalt flagstones
+			var char_rim := Color("#23191B")
+			var char_lip := Color("#3D2C2E")
+			var cleft_deep := Color("#160D0F")
+			var magma_dark := Color("#A82208")
+			var magma_mid := Color("#EA4E0E")
+			var magma_hot := Color("#FFA62B")
+			var magma_core := Color("#FFF2AE") if frame in [1, 2] else Color("#FFD166")
+			# Scorched dark stone rim + subtle flagstone joints framing the recessed crack
+			for py_v in range(TILE_SIZE):
+				for px_v in range(TILE_SIZE):
+					var oxv: int = TILE_SIZE * 3 + px_v
+					var base_v := img.get_pixel(oxv, sy3 + py_v)
+					if py_v == 0 or py_v == 15 or px_v == 7:
+						img.set_pixel(oxv, sy3 + py_v, base_v.lerp(char_rim, 0.65))
 			for px in range(TILE_SIZE):
 				var ox3: int = TILE_SIZE * 3 + px
-				var jag_y: int = clampi(7 + (1 if ((px / 4) % 2 == 0) else -1) + (1 if (px == 6 or px == 7 or px == 13) else 0), 3, 12)
-				var phase_hit: bool = ((px + frame * 4) % 8) < 5
-				img.set_pixel(ox3, sy3 + jag_y - 2, magma_glow.darkened(0.45))
-				img.set_pixel(ox3, sy3 + jag_y - 1, magma_glow)
-				img.set_pixel(ox3, sy3 + jag_y, magma_core if phase_hit else magma_hot)
-				img.set_pixel(ox3, sy3 + jag_y + 1, magma_hot if phase_hit else magma_glow)
-				img.set_pixel(ox3, sy3 + jag_y + 2, magma_glow.darkened(0.45))
-		elif canonical_habitat_id == "chrono_ossuary":
-			# Carved violet-and-gold Chrono-Ossuary Accord rune inlay cycling smoothly
-			var rune_v := Color("#9D4EDD")
-			var rune_v_hi := Color("#D8A6FF")
-			var rune_g := Color("#FFBE3B")
-			for px in range(TILE_SIZE):
-				var ox3: int = TILE_SIZE * 3 + px
+				var jag_y: int = clampi(7 + (1 if ((px / 3) % 2 == 0) else -1) + (1 if (px in [5, 6, 12, 13]) else 0), 4, 11)
 				var phase_hit: bool = ((px + frame * 4) % 8) < 4
-				img.set_pixel(ox3, sy3 + 1, rune_g if (px % 4 == frame % 4) else rune_g.darkened(0.35))
-				img.set_pixel(ox3, sy3 + 14, rune_g if ((px + 2) % 4 == frame % 4) else rune_g.darkened(0.35))
-				img.set_pixel(ox3, sy3 + 6, rune_v.darkened(0.20))
-				img.set_pixel(ox3, sy3 + 7, rune_v_hi if phase_hit else rune_v)
-				img.set_pixel(ox3, sy3 + 8, rune_g if phase_hit else rune_v)
-				img.set_pixel(ox3, sy3 + 9, rune_v.darkened(0.25))
+				var hot_knot: bool = ((px + frame * 3) % 7) == 0
+				# Warm heat-scorched stone bevel above & below cleft
+				img.set_pixel(ox3, sy3 + jag_y - 3, char_lip)
+				img.set_pixel(ox3, sy3 + jag_y - 2, cleft_deep)
+				# Recessed molten lava trough
+				img.set_pixel(ox3, sy3 + jag_y - 1, magma_mid if phase_hit else magma_dark)
+				img.set_pixel(ox3, sy3 + jag_y, magma_core if hot_knot else (magma_hot if phase_hit else magma_mid))
+				img.set_pixel(ox3, sy3 + jag_y + 1, magma_dark if not phase_hit else magma_mid)
+				# Dark basalt crust shadow lip below fissure
+				img.set_pixel(ox3, sy3 + jag_y + 2, cleft_deep)
+				img.set_pixel(ox3, sy3 + jag_y + 3, char_rim)
+		elif canonical_habitat_id == "chrono_ossuary":
+			# Toned-down recessed carved-slate runic stone trim with soft muted amethyst & antique-gold pulse
+			var trim_hi := Color("#463C5E")
+			var trim_base := Color("#2B233D")
+			var groove_sh := Color("#161124")
+			var rune_soft := Color("#6E4B9E")
+			var rune_glow := Color("#9E77D6")
+			var gold_muted := Color("#A88648")
+			var gold_hi := Color("#D8B86A")
+			for py_c in range(TILE_SIZE):
+				for px_c in range(TILE_SIZE):
+					var oxc: int = TILE_SIZE * 3 + px_c
+					var c_stone := trim_base
+					if py_c == 0 or py_c == 1:
+						c_stone = trim_hi if (px_c % 8 != 0) else groove_sh
+					elif py_c == 14 or py_c == 15:
+						c_stone = groove_sh if (py_c == 15) else trim_base.darkened(0.18)
+					elif (px_c == 0 or px_c == 8) and (py_c < 6 or py_c > 9):
+						c_stone = groove_sh
+					elif ((px_c * 7 + py_c * 11) % 17) == 0:
+						c_stone = trim_base.lightened(0.08)
+					img.set_pixel(oxc, sy3 + py_c, c_stone)
+			# Delicate 2px recessed runic channel along center (zero glaring zebra stripes!)
+			for px in range(TILE_SIZE):
+				var ox3: int = TILE_SIZE * 3 + px
+				var phase_hit: bool = ((px + frame * 4) % 8) < 3
+				var is_glyph: bool = (px % 4 == 1) or (px % 4 == 2)
+				img.set_pixel(ox3, sy3 + 6, groove_sh)
+				img.set_pixel(ox3, sy3 + 9, groove_sh)
+				if is_glyph:
+					img.set_pixel(ox3, sy3 + 7, rune_glow if phase_hit else rune_soft)
+					img.set_pixel(ox3, sy3 + 8, (gold_hi if phase_hit else gold_muted) if (px % 4 == 1) else rune_soft.darkened(0.15))
+				else:
+					img.set_pixel(ox3, sy3 + 7, groove_sh.lerp(rune_soft, 0.30))
+					img.set_pixel(ox3, sy3 + 8, groove_sh)
 		else:
 			for px in range(TILE_SIZE):
 				var ox3: int = TILE_SIZE * 3 + px
@@ -852,21 +912,64 @@ func _build_biome_tileset() -> void:
 					c.a = 0.90
 					img.set_pixel(TILE_SIZE * 6 + px, py, c)
 
-	# Tile 7: Rope-Bridge / Stilt Boardwalk / Titanium Skybridge
-	var bridge_tint: Color = road.lerp(Color(0.24, 0.30, 0.40), 0.45) if use_skybridge_roads else Color("#8F643A")
-	if _blit_tinted_tile(img, 7, bridge_src, bridge_tint, 0.52 if use_skybridge_roads else 0.24, Rect2i(), -1.0, 0.96, 0):
-		custom_tiles_loaded += 1
-		if use_skybridge_roads:
-			img.set_pixel(TILE_SIZE * 7 + 1, 1, conduit.lerp(Color.WHITE, 0.25))
-			img.set_pixel(TILE_SIZE * 7 + TILE_SIZE - 2, 1, conduit.lerp(Color.WHITE, 0.25))
-			img.set_pixel(TILE_SIZE * 7 + 1, TILE_SIZE - 2, conduit.darkened(0.20))
-			img.set_pixel(TILE_SIZE * 7 + TILE_SIZE - 2, TILE_SIZE - 2, conduit.darkened(0.20))
+	# Tile 7: Rope-Bridge / Cedar Stilt Boardwalk / Carved Slate Sanctuary Walkway
+	var is_wooden_boardwalk: bool = (not use_skybridge_roads) or (canonical_habitat_id in ["amber_canopy", "triassic_basin", "coastal_lagoon"])
+	var bridge_tint: Color = Color("#8C6038") if is_wooden_boardwalk else road.lerp(Color(0.20, 0.20, 0.30), 0.42)
+	if not is_wooden_boardwalk:
+		# Handcrafted staggered dark-slate sanctuary flagstones (replaces flat striped metal + noisy dots!)
+		if _blit_tinted_tile(img, 7, road_src, bridge_tint, 0.85, Rect2i(), -1.0, 0.94, 0):
+			custom_tiles_loaded += 1
 		else:
-			for py in range(TILE_SIZE):
-				img.set_pixel(TILE_SIZE * 7 + 0, py, Color("#4A2E14"))
-				img.set_pixel(TILE_SIZE * 7 + TILE_SIZE - 1, py, Color("#4A2E14"))
+			_fill_tile(img, 7, bridge_tint, 0)
+		var sb_mortar := bridge_tint.darkened(0.45)
+		var sb_hi := bridge_tint.lightened(0.16)
+		var sb_sh := bridge_tint.darkened(0.22)
+		var sb_rune := conduit.lerp(bridge_tint, 0.58)
+		for py7 in range(TILE_SIZE):
+			for px7 in range(TILE_SIZE):
+				var ox7: int = TILE_SIZE * 7 + px7
+				var bp := img.get_pixel(ox7, py7)
+				var h_s := (py7 == 7 or py7 == 15)
+				var v_s := ((py7 < 7 and (px7 == 0 or px7 == 8)) or (py7 > 7 and (px7 == 4 or px7 == 12)))
+				if h_s or v_s:
+					img.set_pixel(ox7, py7, bp.lerp(sb_mortar, 0.80))
+				elif py7 == 0 or py7 == 8:
+					img.set_pixel(ox7, py7, bp.lerp(sb_hi, 0.45))
+				elif py7 == 6 or py7 == 14:
+					img.set_pixel(ox7, py7, bp.lerp(sb_sh, 0.42))
+				elif ((px7 * 9 + py7 * 13) % 19) == 0:
+					img.set_pixel(ox7, py7, bp.darkened(0.10))
+		# Subtle muted inlaid corner stud (refined architectural trim, never noisy polka dots)
+		img.set_pixel(TILE_SIZE * 7 + 1, 1, sb_rune)
+		img.set_pixel(TILE_SIZE * 7 + 14, 9, sb_rune)
 	else:
-		_fill_tile(img, 7, bridge_tint, 0)
+		# Weathered cedar stilt-boardwalk planks with staggered plank joints, timber grain & subtle moss tint
+		if _blit_tinted_tile(img, 7, bridge_src, bridge_tint, 0.42, Rect2i(), -1.0, 0.96, 0):
+			custom_tiles_loaded += 1
+		else:
+			_fill_tile(img, 7, bridge_tint, 0)
+		var plank_gap := Color("#3B2514")
+		var plank_hi := Color("#B07E4A")
+		var plank_sh := Color("#664324")
+		var nail_c := Color("#2F2A2A")
+		for py7 in range(TILE_SIZE):
+			for px7 in range(TILE_SIZE):
+				var ox7: int = TILE_SIZE * 7 + px7
+				var bp := img.get_pixel(ox7, py7)
+				if py7 == 0 or py7 == 4 or py7 == 8 or py7 == 12:
+					img.set_pixel(ox7, py7, bp.lerp(plank_gap, 0.78))
+				elif py7 == 1 or py7 == 5 or py7 == 9 or py7 == 13:
+					img.set_pixel(ox7, py7, bp.lerp(plank_hi, 0.42))
+				elif py7 == 3 or py7 == 7 or py7 == 11 or py7 == 15:
+					img.set_pixel(ox7, py7, bp.lerp(plank_sh, 0.36))
+				elif px7 == 0 or px7 == TILE_SIZE - 1:
+					img.set_pixel(ox7, py7, bp.lerp(plank_gap, 0.52))
+				elif ((px7 * 7 + py7 * 5) % 17) == 0:
+					img.set_pixel(ox7, py7, bp.darkened(0.10))
+		# Subtle iron bolts on cedar boardwalk planks
+		for by7 in [2, 10]:
+			img.set_pixel(TILE_SIZE * 7 + 2, by7, nail_c)
+			img.set_pixel(TILE_SIZE * 7 + TILE_SIZE - 3, by7, nail_c)
 
 	# Tile 8: ANIMATED 4-frame (0.35s) Shoreline Foam / Magma Crust / Waterfall Crest / Geothermal Steam
 	var water_loaded := false
@@ -1447,6 +1550,21 @@ func _paint_biome_settlement_accents(road_tile: Vector2i) -> void:
 				return false
 		return true
 
+	var is_water_tile_clear := func(tx: int, ty: int) -> bool:
+		if not is_tile_building_free.call(tx, ty):
+			return false
+		var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+		if is_instance_valid(ysort_entities):
+			for ch in ysort_entities.get_children():
+				if ch is Node2D and not (ch is OverworldBuilding):
+					if (ch as Node2D).position.distance_to(pt) < 28.0:
+						return false
+		if is_instance_valid(spawns_root):
+			for sp in spawns_root.get_children():
+				if sp is Node2D and (sp as Node2D).position.distance_to(pt) < 32.0:
+					return false
+		return true
+
 	match zone_id:
 		"tideglass_cove":
 			# Eastern turquoise harbor basin (clear of MaritimeMuseum & FerryDock) + wide timber harbor quay
@@ -1466,21 +1584,25 @@ func _paint_biome_settlement_accents(road_tile: Vector2i) -> void:
 					if is_tile_building_free.call(tx, ty):
 						detail_layer.set_cell(Vector2i(tx, ty), 0, road_tile)
 		"bogstilt":
-			# Jurassic marsh pools framing the stilt village corners + wooden boardwalk avenues
+			# Jurassic marsh pools framing stilt village corners + two scenic foreground marsh basins beside boardwalks!
 			for pool_rect: Rect2i in [
 				Rect2i(3, 3, 7, 5), Rect2i(map_tiles_w - 10, 3, 7, 5),
 				Rect2i(3, map_tiles_h - 8, 6, 5), Rect2i(map_tiles_w - 9, map_tiles_h - 8, 6, 5),
+				Rect2i(15, 20, 5, 4), Rect2i(31, 22, 5, 4),
 			]:
 				for ty in range(pool_rect.position.y, pool_rect.position.y + pool_rect.size.y):
 					for tx in range(pool_rect.position.x, pool_rect.position.x + pool_rect.size.x):
-						if is_tile_building_free.call(tx, ty) and detail_layer.get_cell_source_id(Vector2i(tx, ty)) == -1:
+						if is_water_tile_clear.call(tx, ty) and detail_layer.get_cell_source_id(Vector2i(tx, ty)) == -1:
 							ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_WATER)
 		"frosthearth":
-			# Steaming geothermal mineral pools tucked into NW/NE alpine alcoves
-			for pool_rect: Rect2i in [Rect2i(4, 4, 6, 4), Rect2i(map_tiles_w - 10, 4, 6, 4)]:
+			# Steaming geothermal mineral pools tucked into NW/NE alpine alcoves + scenic foreground thermal spring
+			for pool_rect: Rect2i in [
+				Rect2i(4, 4, 6, 4), Rect2i(map_tiles_w - 10, 4, 6, 4),
+				Rect2i(31, 21, 5, 4),
+			]:
 				for ty in range(pool_rect.position.y, pool_rect.position.y + pool_rect.size.y):
 					for tx in range(pool_rect.position.x, pool_rect.position.x + pool_rect.size.x):
-						if is_tile_building_free.call(tx, ty) and detail_layer.get_cell_source_id(Vector2i(tx, ty)) == -1:
+						if is_water_tile_clear.call(tx, ty) and detail_layer.get_cell_source_id(Vector2i(tx, ty)) == -1:
 							ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_WATER)
 		"cycad_spire":
 			# Lush prehistoric canopy courtyard + dense perimeter canopy overhang fronds

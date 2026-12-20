@@ -32,11 +32,17 @@ func _process(delta: float) -> void:
 
 func _draw() -> void:
 	var fl := int(floor(_t * 8.0)) % 2
-	# Ground contact shadow
-	draw_rect(Rect2(-9, 3, 18, 5), Color(0, 0, 0, 0.36), true)
+	# Grounded soft elliptical contact shadow (Color(0, 0, 0, 0.35))
+	var sh_pts := PackedVector2Array()
+	for i in range(16):
+		var a := float(i) * TAU / 16.0
+		sh_pts.append(Vector2(cos(a) * 11.0, 4.0 + sin(a) * 4.0))
+	draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.35))
 	# Carved basalt & aged-bronze pedestal bowl
-	draw_rect(Rect2(-7, -2, 14, 7), Color("#26201D"), true)
+	draw_rect(Rect2(-7, -2, 14, 6), Color("#26201D"), true)
+	draw_rect(Rect2(-6, -2, 12, 2), Color("#463C38"), true)
 	draw_rect(Rect2(-9, -9, 18, 8), Color("#5E4326"), true)
+	draw_rect(Rect2(-8, -8, 16, 2), Color("#A87A42"), true)
 	draw_rect(Rect2(-9, -9, 18, 8), Color("#C8964E"), false, 1.0)
 	draw_rect(Rect2(-6, -8, 12, 2), Color("#FFBE3B"), true)
 	# Pixel-stepped flame tongues
