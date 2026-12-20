@@ -11,14 +11,17 @@ signal closed
 signal transaction_completed(kind: String, item_id: String, quantity: int)
 
 @export var pixel_font: Font
-@export var shop_title: String = "SPARKCRAG TRADING POST"
+@export var shop_title: String = "OCHRE BASIN TECH-MART"
 
 const MODES: Array[String] = ["BUY", "SELL", "BP EXCHANGE"]
 const BUY_CATEGORIES: Array[String] = ["ALL", "RECOVERY", "ORBS", "EVS", "RELICS", "TMS"]
+const BUY_QUANTITIES: Array[int] = [1, 5, 10]
 
 const BUY_CATALOG: Array[Dictionary] = [
-	# Recovery
+	# Recovery & Field Supplies
 	{ "id": "potion",           "cat": "RECOVERY", "price": 200,  "min_trials": 0, "desc": "Restores 20 HP." },
+	{ "id": "antidote",         "cat": "RECOVERY", "price": 100,  "min_trials": 0, "desc": "Cures Poison status." },
+	{ "id": "repel",            "cat": "RECOVERY", "price": 350,  "min_trials": 0, "desc": "Repels weak wild creatures for 100 steps." },
 	{ "id": "full_heal",        "cat": "RECOVERY", "price": 500,  "min_trials": 0, "desc": "Cures all status ailments." },
 	{ "id": "super_potion",     "cat": "RECOVERY", "price": 600,  "min_trials": 1, "desc": "Restores 60 HP." },
 	{ "id": "revive",           "cat": "RECOVERY", "price": 1500, "min_trials": 1, "desc": "Revives fainted partner to 50% HP." },
@@ -27,11 +30,20 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "full_restore",     "cat": "RECOVERY", "price": 2800, "min_trials": 5, "desc": "Fully restores HP & cures status." },
 	{ "id": "max_revive",       "cat": "RECOVERY", "price": 3200, "min_trials": 6, "desc": "Revives fainted partner to 100% HP." },
 
-	# Catch Orbs
-	{ "id": "amber_orb",        "cat": "ORBS",     "price": 200,  "min_trials": 0, "desc": "Standard Paleo-Tech catch orb." },
-	{ "id": "great_orb",        "cat": "ORBS",     "price": 600,  "min_trials": 1, "desc": "1.5x catch resonance orb." },
-	{ "id": "dusk_orb",         "cat": "ORBS",     "price": 1000, "min_trials": 2, "desc": "Tuned for Amber Hollows & caves." },
-	{ "id": "ultra_orb",        "cat": "ORBS",     "price": 1200, "min_trials": 3, "desc": "2.0x storm-glass catch orb." },
+	# Standard Mart Poké Balls ONLY (Core + Situational, Trial-gated; Premier Ball bonus on 10+ Poké Balls!
+	# Apricorn Balls are exclusive to the Ball-Crafting Workshop; Master/Dream/Beast are special rewards.)
+	{ "id": "poke_ball",        "cat": "ORBS",     "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball (1.0x). Buy 10+ for a free Premier Ball!" },
+	{ "id": "heal_ball",        "cat": "ORBS",     "price": 400,  "min_trials": 0, "desc": "Restores full HP & cures status immediately on catch." },
+	{ "id": "nest_ball",        "cat": "ORBS",     "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
+	{ "id": "great_ball",       "cat": "ORBS",     "price": 600,  "min_trials": 1, "desc": "Blue-and-red high-performance ball (1.5x catch rate)." },
+	{ "id": "quick_ball",       "cat": "ORBS",     "price": 1000, "min_trials": 1, "desc": "5x catch rate on Turn 1 / opening 15s of battle." },
+	{ "id": "dusk_ball",        "cat": "ORBS",     "price": 1000, "min_trials": 1, "desc": "3x catch rate at Night or in Caves/Underground." },
+	{ "id": "net_ball",         "cat": "ORBS",     "price": 1000, "min_trials": 1, "desc": "3.5x catch rate on Water- and Bug-type targets." },
+	{ "id": "dive_ball",        "cat": "ORBS",     "price": 1000, "min_trials": 1, "desc": "3.5x catch rate in Aquatic/Coastal arenas or Rain." },
+	{ "id": "timer_ball",       "cat": "ORBS",     "price": 1000, "min_trials": 2, "desc": "Scales 1x to 4x over longer battle durations." },
+	{ "id": "repeat_ball",      "cat": "ORBS",     "price": 1000, "min_trials": 2, "desc": "3.5x catch rate on species already in your Paleodex." },
+	{ "id": "luxury_ball",      "cat": "ORBS",     "price": 1500, "min_trials": 2, "desc": "Doubles Friendship/Loyalty gains at Kindle Campfire." },
+	{ "id": "ultra_ball",       "cat": "ORBS",     "price": 1200, "min_trials": 3, "desc": "Charcoal-and-gold ball (2.0x catch rate)." },
 
 	# EVs (Vitamins & EV-Reducing Berries)
 	{ "id": "hp_up",            "cat": "EVS",      "price": 2000, "min_trials": 1, "desc": "+10 HP EVs." },
@@ -47,50 +59,16 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "grepa_berry",      "cat": "EVS",      "price": 400,  "min_trials": 1, "desc": "-10 SP.DEF EVs." },
 	{ "id": "tamato_berry",     "cat": "EVS",      "price": 400,  "min_trials": 1, "desc": "-10 SPD EVs." },
 
-	# Relics (Primal, Tech, Competitive & Evolution Relics)
-	{ "id": "everstone",        "cat": "RELICS",   "price": 1200, "min_trials": 0, "desc": "Prevents level-up evolution." },
-	{ "id": "shed_shell",       "cat": "RELICS",   "price": 1800, "min_trials": 1, "desc": "Escapes Arena Trap / Shadow Tag." },
-	{ "id": "macho_brace",      "cat": "RELICS",   "price": 2000, "min_trials": 1, "desc": "Doubles EVs earned in battle." },
+	# Evolution Relics (Held Relics are dynamically sourced from res://data/held_relics_distribution.json!)
 	{ "id": "ember_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Kindlony." },
 	{ "id": "tidal_relic",      "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Finnyx." },
 	{ "id": "canopy_relic",     "cat": "RELICS",   "price": 2500, "min_trials": 2, "desc": "Evolution Relic for Cycylo." },
-	{ "id": "leftovers",        "cat": "RELICS",   "price": 3000, "min_trials": 2, "desc": "Restores HP over time in battle." },
-	{ "id": "primal_fang",      "cat": "RELICS",   "price": 3200, "min_trials": 2, "desc": "+15% Attack Burst & +20% Primal Charge." },
-	{ "id": "amber_heart",      "cat": "RELICS",   "price": 3400, "min_trials": 2, "desc": "+45% Primal Awakening charge speed." },
-	{ "id": "chrono_capacitor", "cat": "RELICS",   "price": 3600, "min_trials": 3, "desc": "-12% real-time move cooldowns." },
-	{ "id": "resonance_amp",    "cat": "RELICS",   "price": 3600, "min_trials": 3, "desc": "+15% Sound power & longer Protect." },
 	{ "id": "amber_catalyst",   "cat": "RELICS",   "price": 4000, "min_trials": 4, "desc": "Universal Evolution Relic." },
-
-	# TMs (Coverage: Sound-Based, Multi-Hit, Taunt, Haze, Pivot, Shield)
-	{ "id": "tm_rock_slide",    "cat": "TMS",      "price": 1500, "min_trials": 0, "desc": "TM01 Rock Slide (Rock Physical)." },
-	{ "id": "tm_protect",       "cat": "TMS",      "price": 1800, "min_trials": 0, "desc": "TM02 Protect (Shield Window)." },
-	{ "id": "tm_volt_switch",   "cat": "TMS",      "price": 2000, "min_trials": 1, "desc": "TM03 Volt Switch (Electric Pivot)." },
-	{ "id": "tm_u_turn",        "cat": "TMS",      "price": 2000, "min_trials": 1, "desc": "TM04 U-turn (Bug Pivot)." },
-	{ "id": "tm_bullet_seed",   "cat": "TMS",      "price": 2000, "min_trials": 1, "desc": "TM05 Bullet Seed (2-5 Multi-Hit)." },
-	{ "id": "tm_taunt",         "cat": "TMS",      "price": 2200, "min_trials": 2, "desc": "TM07 Taunt (Blocks Status Moves)." },
-	{ "id": "tm_haze",          "cat": "TMS",      "price": 2200, "min_trials": 2, "desc": "TM08 Haze (Resets All Stat Stages)." },
-	{ "id": "tm_rock_blast",    "cat": "TMS",      "price": 2200, "min_trials": 2, "desc": "TM09 Rock Blast (2-5 Multi-Hit)." },
-	{ "id": "tm_substitute",    "cat": "TMS",      "price": 2400, "min_trials": 2, "desc": "TM10 Substitute (25% HP Decoy)." },
-	{ "id": "tm_hyper_voice",   "cat": "TMS",      "price": 2600, "min_trials": 3, "desc": "TM11 Hyper Voice (Sound, Bypass Sub)." },
-	{ "id": "tm_bug_buzz",      "cat": "TMS",      "price": 2600, "min_trials": 3, "desc": "TM12 Bug Buzz (Sound, Bypass Sub)." },
-	{ "id": "tm_icicle_spear",  "cat": "TMS",      "price": 2400, "min_trials": 3, "desc": "TM13 Icicle Spear (2-5 Multi-Hit)." },
-	{ "id": "tm_parting_shot",  "cat": "TMS",      "price": 2800, "min_trials": 4, "desc": "TM14 Parting Shot (Sound + Pivot)." },
-	{ "id": "tm_earthquake",    "cat": "TMS",      "price": 3500, "min_trials": 4, "desc": "TM15 Earthquake (Ground Apex)." },
 ]
 
 const BP_CATALOG: Array[Dictionary] = [
-	# Competitive Held Relics
-	{ "id": "focus_sash",       "bp": 16, "desc": "Survives a lethal hit from 100% HP at 1 HP (auto-restored in Tower/Dojo)." },
-	{ "id": "leftovers",        "bp": 18, "desc": "Amber Siphon: restores 4% max HP every 4.0s in real time." },
-	{ "id": "life_orb",         "bp": 24, "desc": "Volatile Core: 1.3x move damage at 8% max HP recoil per hit." },
-	{ "id": "choice_band",      "bp": 24, "desc": "1.4x Attack, locked to first move cast until bench-swap." },
-	{ "id": "choice_specs",     "bp": 24, "desc": "1.4x Sp. Atk, locked to first move cast until bench-swap." },
-	{ "id": "choice_scarf",     "bp": 24, "desc": "1.35x Move Speed & Cooldown Recovery; locked to first move until swap." },
-	{ "id": "assault_vest",     "bp": 20, "desc": "Basalt Plate: 1.45x Sp. Def while disabling Status/Utility moves." },
-	{ "id": "heavy_duty_boots", "bp": 16, "desc": "Conduit Treads: full immunity to Stealth Rock, Spikes, Toxic Spikes & Sticky Web." },
-	{ "id": "rocky_helmet",     "bp": 20, "desc": "Spiked Carapace: deals 12% max HP chip damage to melee attackers." },
-	{ "id": "weakness_policy",  "bp": 20, "desc": "x2 Offense after surviving a super-effective hit." },
-	# Build-Tuning: Ability Capsule, Ability Patch & Nature Mints
+	# Build-Tuning: Ability Capsule, Ability Patch, Nature Mints & Universal Catalyst
+	# (Competitive & Paleo-Tech Held Relics are dynamically sourced from res://data/held_relics_distribution.json!)
 	{ "id": "ability_capsule",  "bp": 30, "desc": "Swaps between standard abilities (including Head/Body parents for fusions)." },
 	{ "id": "ability_patch",    "bp": 50, "desc": "Unlocks & equips a creature's Hidden Ability (either parent for fusions)." },
 	{ "id": "adamant_mint",     "bp": 20, "desc": "Overrides stat modifiers to Adamant (+ATK / -SP.ATK)." },
@@ -104,25 +82,20 @@ const BP_CATALOG: Array[Dictionary] = [
 	{ "id": "naive_mint",       "bp": 20, "desc": "Overrides stat modifiers to Naive (+SPD / -SP.DEF)." },
 	{ "id": "quiet_mint",       "bp": 20, "desc": "Overrides stat modifiers to Quiet (+SP.ATK / -SPD)." },
 	{ "id": "brave_mint",       "bp": 20, "desc": "Overrides stat modifiers to Brave (+ATK / -SPD)." },
-	# Paleo-Tech Relics & Coverage TMs
-	{ "id": "primal_fang",      "bp": 20, "desc": "Primal Relic: +15% burst & +20% Primal Charge." },
-	{ "id": "amber_heart",      "bp": 22, "desc": "Primal Relic: +45% Primal Awakening charge." },
-	{ "id": "chrono_capacitor", "bp": 24, "desc": "Tech Module: -12% real-time move cooldowns." },
-	{ "id": "resonance_amp",    "bp": 24, "desc": "Tech Module: +15% Sound power & longer Protect." },
-	{ "id": "lucky_egg",        "bp": 30, "desc": "Grants 1.5x EXP from battles." },
 	{ "id": "amber_catalyst",   "bp": 24, "desc": "Universal Evolution Relic." },
-	{ "id": "tm_hyper_voice",   "bp": 18, "desc": "TM11 Hyper Voice (Sound-Based)." },
-	{ "id": "tm_parting_shot",  "bp": 20, "desc": "TM14 Parting Shot (Sound Pivot)." },
-	{ "id": "tm_taunt",         "bp": 14, "desc": "TM07 Taunt (Disruption)." },
-	{ "id": "tm_haze",          "bp": 14, "desc": "TM08 Haze (Stage Reset)." },
 ]
 
 var _mode_idx: int = 0
 var _cat_idx: int = 0
+var _buy_qty_idx: int = 0
 var _mode_btns: Array[Button] = []
 var _cat_bar: HBoxContainer = null
 var _cat_btns: Array[Button] = []
+var _qty_btns: Array[Button] = []
+var _list_scroll: ScrollContainer = null
 var _list_box: VBoxContainer = null
+var _row_action_btns: Array[Button] = []
+var _selected_row_idx: int = 0
 var _wallet_lbl: Label = null
 var _tier_lbl: Label = null
 var _feedback_lbl: Label = null
@@ -131,6 +104,8 @@ var _feedback_lbl: Label = null
 func _ready() -> void:
 	layer = 78
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	_build_ui()
 	_refresh_all()
 
@@ -139,12 +114,98 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_popup()
-	elif event.is_action_pressed("ui_left"):
-		get_viewport().set_input_as_handled()
-		set_mode((_mode_idx - 1 + MODES.size()) % MODES.size())
-	elif event.is_action_pressed("ui_right"):
-		get_viewport().set_input_as_handled()
-		set_mode((_mode_idx + 1) % MODES.size())
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			match k.keycode:
+				KEY_A, KEY_LEFT, KEY_Q:
+					get_viewport().set_input_as_handled()
+					set_mode((_mode_idx - 1 + MODES.size()) % MODES.size())
+					return
+				KEY_D, KEY_RIGHT:
+					get_viewport().set_input_as_handled()
+					set_mode((_mode_idx + 1) % MODES.size())
+					return
+				KEY_W, KEY_UP:
+					get_viewport().set_input_as_handled()
+					_step_row_focus(-1)
+					return
+				KEY_S, KEY_DOWN:
+					get_viewport().set_input_as_handled()
+					_step_row_focus(1)
+					return
+				KEY_TAB:
+					if _mode_idx == 0:
+						get_viewport().set_input_as_handled()
+						set_buy_quantity_index((_buy_qty_idx + 1) % BUY_QUANTITIES.size())
+						return
+				KEY_E, KEY_ENTER, KEY_KP_ENTER:
+					if _selected_row_idx >= 0 and _selected_row_idx < _row_action_btns.size():
+						var b := _row_action_btns[_selected_row_idx]
+						if is_instance_valid(b) and not b.disabled:
+							get_viewport().set_input_as_handled()
+							b.pressed.emit()
+							return
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					close_popup()
+				JOY_BUTTON_LEFT_SHOULDER, JOY_BUTTON_DPAD_LEFT:
+					get_viewport().set_input_as_handled()
+					set_mode((_mode_idx - 1 + MODES.size()) % MODES.size())
+				JOY_BUTTON_RIGHT_SHOULDER, JOY_BUTTON_DPAD_RIGHT:
+					get_viewport().set_input_as_handled()
+					set_mode((_mode_idx + 1) % MODES.size())
+				JOY_BUTTON_DPAD_UP:
+					get_viewport().set_input_as_handled()
+					_step_row_focus(-1)
+				JOY_BUTTON_DPAD_DOWN:
+					get_viewport().set_input_as_handled()
+					_step_row_focus(1)
+				JOY_BUTTON_X:
+					if _mode_idx == 0:
+						get_viewport().set_input_as_handled()
+						set_buy_quantity_index((_buy_qty_idx + 1) % BUY_QUANTITIES.size())
+				JOY_BUTTON_Y:
+					if _mode_idx == 0:
+						get_viewport().set_input_as_handled()
+						set_buy_category((_cat_idx + 1) % BUY_CATEGORIES.size())
+				JOY_BUTTON_A:
+					if _selected_row_idx >= 0 and _selected_row_idx < _row_action_btns.size():
+						var b := _row_action_btns[_selected_row_idx]
+						if is_instance_valid(b) and not b.disabled:
+							get_viewport().set_input_as_handled()
+							b.pressed.emit()
+
+
+func _step_row_focus(delta: int) -> void:
+	if _row_action_btns.is_empty():
+		return
+	_selected_row_idx = posmod(_selected_row_idx + delta, _row_action_btns.size())
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+	var b := _row_action_btns[_selected_row_idx]
+	if is_instance_valid(b):
+		b.grab_focus()
+		if is_instance_valid(_list_scroll):
+			var row_node := b.get_parent().get_parent() as Control
+			if is_instance_valid(row_node):
+				_list_scroll.ensure_control_visible(row_node)
+
+
+func set_buy_quantity_index(idx: int) -> void:
+	_buy_qty_idx = clampi(idx, 0, BUY_QUANTITIES.size() - 1)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+	_refresh_all()
+
+
+func get_active_buy_quantity() -> int:
+	return BUY_QUANTITIES[clampi(_buy_qty_idx, 0, BUY_QUANTITIES.size() - 1)]
 
 
 func close_popup() -> void:
@@ -169,38 +230,81 @@ func set_buy_category(idx: int) -> void:
 
 
 func get_available_buy_items(category: String = "ALL") -> Array[Dictionary]:
-	var cleared: int = GameState.cleared_apex_trials.size()
+	var cleared: int = GameState.crest_count
+	var cur_act: int = GameState.main_story_act
 	var cat_u := category.strip_edges().to_upper()
 	var out: Array[Dictionary] = []
 	for item in BUY_CATALOG:
 		if int(item["min_trials"]) <= cleared:
 			if cat_u == "ALL" or str(item["cat"]) == cat_u:
 				out.append(item)
+	if cat_u == "ALL" or cat_u == "RELICS":
+		for rel_e in RelicDistributionDB.get_shop_relic_entries(false, cur_act, cleared):
+			out.append({
+				"id": str(rel_e["relic_id"]),
+				"cat": "RELICS",
+				"price": int(rel_e["price_currency"]),
+				"min_trials": int(rel_e["required_crests"]),
+				"unlock_act": int(rel_e["unlock_act"]),
+				"category": str(rel_e["category"]),
+				"desc": str(rel_e["desc"]),
+			})
+	if cat_u == "ALL" or cat_u == "TMS":
+		for tm_e in TMDistributionDB.get_shop_tm_entries(false, cur_act, cleared):
+			out.append({
+				"id": str(tm_e["tm_id"]),
+				"cat": "TMS",
+				"price": int(tm_e["price_currency"]),
+				"min_trials": int(tm_e["required_crests"]),
+				"unlock_act": int(tm_e["unlock_act"]),
+				"desc": _format_tm_shop_desc(tm_e),
+			})
 	return out
+
+
+func _format_tm_shop_desc(tm_e: Dictionary) -> String:
+	var mid := str(tm_e.get("move_id", ""))
+	var mv := MoveDatabase.get_move(mid)
+	if mv != null:
+		var pwr_s := ("PWR %d" % mv.power) if mv.power > 0 else "STATUS"
+		return "%s · %s · %s · Reusable Move Manual (∞)." % [mv.element_type.to_upper(), pwr_s, str(tm_e.get("tag", "TM"))]
+	return "Reusable Move Manual (∞)."
+
+
+func _make_owned_badge() -> PanelContainer:
+	var pill := PanelContainer.new()
+	pill.name = "TMOwnedBadge"
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.0, 5.0, 1.0))
+	var lbl := Label.new()
+	lbl.text = "OWNED"
+	_style_label(lbl, 4, Color("#62EE98"))
+	pill.add_child(lbl)
+	return pill
 
 
 func _build_ui() -> void:
 	var root := Control.new()
+	root.name = "TradingPostCarvedBasaltRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_theme(root)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.07, 0.78)
-	root.add_child(dim)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.78)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
 	root.add_child(margin)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.08, 0.13, 0.98), Color(0.22, 0.92, 1.0), 2, 6))
+	panel.name = "MartBasaltFrame"
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
 	margin.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -209,94 +313,143 @@ func _build_ui() -> void:
 
 	# Header
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
+	header.add_theme_constant_override("separation", 5)
 	vbox.add_child(header)
+
+	var mart_ico := TextureRect.new()
+	mart_ico.texture = PokeBallDatabase.get_ball_icon("poke_ball", 10, false)
+	mart_ico.custom_minimum_size = Vector2(10.0, 10.0)
+	mart_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mart_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mart_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mart_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	header.add_child(mart_ico)
 
 	var title := Label.new()
 	title.text = shop_title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 9, Color(1.0, 0.86, 0.34))
+	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)
 
 	_tier_lbl = Label.new()
-	_style_label(_tier_lbl, 7, Color(0.32, 0.94, 1.0))
+	_style_label(_tier_lbl, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	header.add_child(_tier_lbl)
 
 	_wallet_lbl = Label.new()
-	_style_label(_wallet_lbl, 7, Color(0.52, 0.96, 0.66))
+	_style_label(_wallet_lbl, 6, MesozoicUIStyle.COL_EMERALD_OK)
 	header.add_child(_wallet_lbl)
 
-	var close_btn := _make_btn("CLOSE", Color(0.28, 0.12, 0.14), Color(0.92, 0.38, 0.42))
+	var close_btn := _make_btn("CLOSE", Color("#331919"), MesozoicUIStyle.COL_DANGER_CRIMSON)
+	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 6, false, true)
 	close_btn.pressed.connect(close_popup)
 	header.add_child(close_btn)
 
 	# Mode tabs: BUY / SELL / BP EXCHANGE
 	var mode_row := HBoxContainer.new()
-	mode_row.add_theme_constant_override("separation", 4)
+	mode_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(mode_row)
 	for i in range(MODES.size()):
-		var b := _make_btn(MODES[i], Color(0.11, 0.14, 0.22), Color(0.45, 0.56, 0.72))
+		var b := _make_btn(MODES[i], MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var idx := i
 		b.pressed.connect(func() -> void: set_mode(idx))
 		mode_row.add_child(b)
 		_mode_btns.append(b)
 
-	# Buy category sub-tabs
+	# Icon-backed Buy category sub-tabs
 	_cat_bar = HBoxContainer.new()
-	_cat_bar.add_theme_constant_override("separation", 3)
+	_cat_bar.add_theme_constant_override("separation", 2)
 	vbox.add_child(_cat_bar)
+	var cat_icons: Dictionary = {
+		"ALL": "bag",
+		"RECOVERY": "medicine",
+		"ORBS": "orbs",
+		"EVS": "berries",
+		"RELICS": "relics",
+		"TMS": "fossils",
+	}
 	for c_i in range(BUY_CATEGORIES.size()):
-		var cb := _make_btn(BUY_CATEGORIES[c_i], Color(0.10, 0.13, 0.19), Color(0.38, 0.48, 0.62))
+		var cat_lbl := BUY_CATEGORIES[c_i]
+		var display_cat := "BALLS" if cat_lbl == "ORBS" else cat_lbl
+		var cb := _make_btn(display_cat, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if cat_lbl == "ORBS":
+			cb.icon = PokeBallDatabase.get_ball_icon("poke_ball", 9, false)
+		else:
+			cb.icon = HD2DMenuIcons.get_menu_icon(str(cat_icons.get(cat_lbl, "bag")), MesozoicUIStyle.COL_AMBER_GOLD)
+		cb.expand_icon = false
 		var ci := c_i
 		cb.pressed.connect(func() -> void: set_buy_category(ci))
 		_cat_bar.add_child(cb)
 		_cat_btns.append(cb)
 
-	# Scrollable listing
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vbox.add_child(scroll)
+	# Quantity Selector Strip (x1 | x5 | x10) anchored right beside categories
+	var qty_sep := ColorRect.new()
+	qty_sep.custom_minimum_size = Vector2(1.0, 12.0)
+	qty_sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	qty_sep.color = MesozoicUIStyle.COL_BRONZE_BORDER
+	_cat_bar.add_child(qty_sep)
+
+	_qty_btns.clear()
+	for qi in range(BUY_QUANTITIES.size()):
+		var qv := BUY_QUANTITIES[qi]
+		var qb := _make_btn("x%d" % qv, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
+		qb.name = "BuyQtyBtn_x%d" % qv
+		qb.custom_minimum_size = Vector2(22.0, 14.0)
+		var cap_qi := qi
+		qb.pressed.connect(func() -> void: set_buy_quantity_index(cap_qi))
+		_cat_bar.add_child(qb)
+		_qty_btns.append(qb)
+
+	# Recessed Basalt Scrollable Listing Tray
+	var list_tray := PanelContainer.new()
+	list_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_tray.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 4, MesozoicUIStyle.COL_BRONZE_DIM))
+	vbox.add_child(list_tray)
+
+	_list_scroll = ScrollContainer.new()
+	_list_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(_list_scroll)
+	list_tray.add_child(_list_scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_list_box.add_theme_constant_override("separation", 3)
-	scroll.add_child(_list_box)
+	_list_scroll.add_child(_list_box)
 
 	_feedback_lbl = Label.new()
-	_feedback_lbl.text = "Inventory tiers unlock as you clear Apex Trials! Use Left/Right to switch tabs."
-	_style_label(_feedback_lbl, 6, Color(0.76, 0.88, 0.98))
+	_feedback_lbl.text = "[W/S] Browse  •  [A/D] Mode  •  [TAB] Qty (x1/x5/x10)  •  [E/Enter] Buy"
+	_style_label(_feedback_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(_feedback_lbl)
 
 
 func _refresh_all() -> void:
-	var trials := GameState.cleared_apex_trials.size()
+	var trials := GameState.crest_count
+	var act_n := GameState.main_story_act
 	if is_instance_valid(_tier_lbl):
-		_tier_lbl.text = "TIER %d/8" % trials
+		_tier_lbl.text = "ACT %d · %d/8 CRESTS" % [act_n, trials]
 	if is_instance_valid(_wallet_lbl):
-		_wallet_lbl.text = "%dG | %d BP" % [GameState.wallet, GameState.battle_points]
+		_wallet_lbl.text = "%s | %d BP" % [GameState.format_pokedollars(GameState.wallet), GameState.battle_points]
 
 	for i in range(_mode_btns.size()):
-		var active := (i == _mode_idx)
-		var border := Color(1.0, 0.80, 0.24) if active else Color(0.36, 0.46, 0.60)
-		var bg := Color(0.22, 0.18, 0.08) if active else Color(0.10, 0.13, 0.20)
-		_style_btn(_mode_btns[i], bg, border)
+		MesozoicUIStyle.style_bronze_button(_mode_btns[i], pixel_font, 6, i == _mode_idx)
 
 	if is_instance_valid(_cat_bar):
 		_cat_bar.visible = (_mode_idx == 0)
 	for i in range(_cat_btns.size()):
-		var active := (i == _cat_idx)
-		var border := Color(0.22, 0.94, 1.0) if active else Color(0.32, 0.42, 0.56)
-		var bg := Color(0.08, 0.22, 0.28) if active else Color(0.09, 0.12, 0.18)
-		_style_btn(_cat_btns[i], bg, border)
+		MesozoicUIStyle.style_bronze_button(_cat_btns[i], pixel_font, 5, i == _cat_idx)
+	for i in range(_qty_btns.size()):
+		MesozoicUIStyle.style_bronze_button(_qty_btns[i], pixel_font, 5, i == _buy_qty_idx)
 
 	if _list_box == null:
 		return
 	for ch in _list_box.get_children():
 		ch.queue_free()
+	_row_action_btns.clear()
+	_selected_row_idx = 0
 
 	match _mode_idx:
 		0:
@@ -307,47 +460,224 @@ func _refresh_all() -> void:
 			_populate_bp_list()
 
 
+func _make_item_icon_rect(item_id: String, cat_hint: String, unlocked: bool = true) -> TextureRect:
+	var ic := TextureRect.new()
+	ic.custom_minimum_size = Vector2(14.0, 14.0)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if PokeBallDatabase.is_ball_item(item_id):
+		ic.name = "MartBallIcon_%s" % PokeBallDatabase.normalize_ball_id(item_id)
+		ic.texture = PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
+	elif RelicManager.has_relic_def(item_id):
+		ic.name = "MartRelicIcon_%s" % RelicManager.normalize_id(item_id)
+		var rtex := RelicManager.get_relic_icon_texture(item_id)
+		ic.texture = rtex if rtex != null else HD2DMenuIcons.get_item_preview_icon(item_id, "RELICS", MesozoicUIStyle.COL_AMBER_GOLD)
+		if not unlocked:
+			ic.modulate = Color(0.45, 0.45, 0.50, 0.72)
+	else:
+		var tint := MesozoicUIStyle.COL_AMBER_GOLD
+		match cat_hint:
+			"RECOVERY": tint = Color("#54C476")
+			"EVS":      tint = Color("#62D892")
+			"RELICS":   tint = Color("#F4A236")
+			"TMS":      tint = Color("#4CC4D8")
+			"BP":       tint = Color("#C284E8")
+		if not unlocked:
+			tint = Color("#5C5E68")
+		ic.texture = HD2DMenuIcons.get_item_preview_icon(item_id, cat_hint, tint)
+	return ic
+
+
 func _populate_buy_list(trials: int) -> void:
 	var cat_name := BUY_CATEGORIES[_cat_idx]
+	var buy_qty := get_active_buy_quantity()
+	var cur_act := GameState.main_story_act
+
+	# Dynamic Progression-Gated Shop Held Relics from res://data/held_relics_distribution.json
+	# Placed first on the RELICS tab so unlocked Act 1-3 Held Relics appear right at the top!
+	if cat_name == "RELICS":
+		_append_shop_relic_rows(cur_act, trials, buy_qty)
+
 	for entry in BUY_CATALOG:
 		if cat_name != "ALL" and str(entry["cat"]) != cat_name:
 			continue
 		var item_id: String = str(entry["id"])
-		var price: int = int(entry["price"])
+		var unit_price: int = int(entry["price"])
 		var req: int = int(entry["min_trials"])
 		var unlocked: bool = trials >= req
 		var owned: int = int(GameState.bag.get(item_id, 0))
-		var is_tm: bool = item_id.begins_with("tm_")
-		var already_owned_tm: bool = is_tm and owned > 0
+		var eff_qty: int = buy_qty
+		var total_cost: int = unit_price * eff_qty
 
 		var row := _make_row_panel(unlocked)
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 4)
+		hbox.add_theme_constant_override("separation", 5)
 		row.add_child(hbox)
+
+		hbox.add_child(_make_item_icon_rect(item_id, str(entry["cat"]), unlocked))
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
 		hbox.add_child(info)
 
 		var name_lbl := Label.new()
-		var disp := item_id.replace("_", " ").to_upper()
+		var disp := PokeBallDatabase.get_display_name(item_id).to_upper() if PokeBallDatabase.is_ball_item(item_id) else item_id.replace("_", " ").to_upper()
 		name_lbl.text = "%s  (BAG: %d)" % [disp, owned]
-		_style_label(name_lbl, 7, Color(0.98, 0.96, 0.90) if unlocked else Color(0.54, 0.58, 0.66))
+		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.54, 0.58, 0.66))
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
-		desc_lbl.text = str(entry["desc"]) if unlocked else "LOCKED — Clear %d Apex Trial(s) to unlock." % req
-		_style_label(desc_lbl, 6, Color(0.68, 0.80, 0.90) if unlocked else Color(0.62, 0.44, 0.44))
+		desc_lbl.text = str(entry["desc"]) if unlocked else "LOCKED — Clear %d Crest(s) to unlock." % req
+		_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.68, 0.44, 0.44))
 		info.add_child(desc_lbl)
 
+		var price_txt := ("T%d LOCK" % req if not unlocked else ("%dx %s" % [eff_qty, GameState.format_pokedollars(total_cost)] if eff_qty > 1 else GameState.format_pokedollars(total_cost)))
 		var btn := _make_btn(
-			"OWNED" if already_owned_tm else ("🔒 T%d" % req if not unlocked else "%dG" % price),
-			Color(0.12, 0.24, 0.20) if unlocked else Color(0.14, 0.14, 0.18),
-			Color(0.38, 0.94, 0.74) if unlocked else Color(0.40, 0.40, 0.46)
+			price_txt,
+			Color("#1D3025") if unlocked else Color("#16171D"),
+			MesozoicUIStyle.COL_EMERALD_OK if unlocked else Color("#40424C")
 		)
-		btn.disabled = (not unlocked) or already_owned_tm or GameState.wallet < price
-		btn.pressed.connect(func() -> void: _buy_credit_item(item_id, price))
+		btn.custom_minimum_size = Vector2(54.0, 16.0)
+		btn.disabled = (not unlocked) or GameState.wallet < total_cost
+		var cap_id := item_id
+		var cap_p := unit_price
+		var cap_q := eff_qty
+		btn.pressed.connect(func() -> void: _buy_credit_item(cap_id, cap_p, cap_q))
 		hbox.add_child(btn)
+		_row_action_btns.append(btn)
+		if item_id == "poke_ball" and unlocked:
+			var bulk_btn := _make_btn("x10 +PREM", Color("#2D2111"), MesozoicUIStyle.COL_AMBER_GOLD)
+			bulk_btn.name = "BuyTenPokeBallsPremierBonusButton"
+			bulk_btn.custom_minimum_size = Vector2(54.0, 16.0)
+			bulk_btn.disabled = GameState.wallet < (unit_price * 10)
+			bulk_btn.pressed.connect(func() -> void: _buy_credit_item(cap_id, cap_p, 10))
+			hbox.add_child(bulk_btn)
+		_list_box.add_child(row)
+
+	if cat_name == "ALL":
+		_append_shop_relic_rows(cur_act, trials, buy_qty)
+
+	# Dynamic Progression-Gated Shop TMs from res://data/tm_distribution.json (gated by main_story_act & crest_count!)
+	if cat_name == "ALL" or cat_name == "TMS":
+		for tm_e in TMDistributionDB.get_shop_tm_entries(true, cur_act, trials):
+			var tm_id := str(tm_e["tm_id"])
+			var unit_price := int(tm_e["price_currency"])
+			var unlocked := bool(tm_e["unlocked"])
+			var already_owned := GameState.has_tm(tm_id)
+			var lock_txt := str(tm_e["lock_reason"])
+
+			var row := _make_row_panel(unlocked and not already_owned)
+			var hbox := HBoxContainer.new()
+			hbox.add_theme_constant_override("separation", 5)
+			row.add_child(hbox)
+
+			var ico := _make_item_icon_rect(tm_id, "TMS", unlocked)
+			if not unlocked:
+				ico.modulate = Color(0.45, 0.45, 0.50, 0.72)
+			hbox.add_child(ico)
+
+			var info := VBoxContainer.new()
+			info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info.add_theme_constant_override("separation", 1)
+			hbox.add_child(info)
+
+			var title_row := HBoxContainer.new()
+			title_row.add_theme_constant_override("separation", 4)
+			info.add_child(title_row)
+
+			var name_lbl := Label.new()
+			name_lbl.text = TMDistributionDB.format_tm_display_title(tm_e).to_upper()
+			_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+			title_row.add_child(name_lbl)
+
+			if already_owned:
+				title_row.add_child(_make_owned_badge())
+
+			var desc_lbl := Label.new()
+			desc_lbl.text = _format_tm_shop_desc(tm_e) if unlocked else "%s — Advance story / earn Crests to unlock." % lock_txt
+			_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
+			info.add_child(desc_lbl)
+
+			var btn_txt := "OWNED" if already_owned else (lock_txt.replace("LOCKED · ", "") if not unlocked else GameState.format_pokedollars(unit_price))
+			var btn := _make_btn(
+				btn_txt,
+				Color("#1D3025") if (unlocked and not already_owned) else Color("#16171D"),
+				MesozoicUIStyle.COL_EMERALD_OK if (unlocked and not already_owned) else Color("#40424C")
+			)
+			btn.custom_minimum_size = Vector2(58.0, 16.0)
+			btn.disabled = (not unlocked) or already_owned or GameState.wallet < unit_price
+			var cap_tid := tm_id
+			var cap_tp := unit_price
+			btn.pressed.connect(func() -> void: _buy_credit_item(cap_tid, cap_tp, 1))
+			hbox.add_child(btn)
+			_row_action_btns.append(btn)
+			_list_box.add_child(row)
+
+
+func _append_shop_relic_rows(cur_act: int, trials: int, buy_qty: int) -> void:
+	for rel_e in RelicDistributionDB.get_shop_relic_entries(true, cur_act, trials):
+		var rel_id := str(rel_e["relic_id"])
+		var unit_price := int(rel_e["price_currency"])
+		var unlocked := bool(rel_e["unlocked"])
+		var owned := int(GameState.bag.get(rel_id, 0))
+		var lock_txt := str(rel_e["lock_reason"])
+		var eff_qty := buy_qty
+		var total_cost := unit_price * eff_qty
+
+		var row := _make_row_panel(unlocked)
+		row.name = "ShopRelicRow_%s" % rel_id
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 5)
+		row.add_child(hbox)
+
+		hbox.add_child(_make_item_icon_rect(rel_id, "RELICS", unlocked))
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
+		hbox.add_child(info)
+
+		var title_row := HBoxContainer.new()
+		title_row.add_theme_constant_override("separation", 4)
+		info.add_child(title_row)
+
+		var name_lbl := Label.new()
+		name_lbl.text = "%s  (BAG: %d)" % [str(rel_e["display_name"]).to_upper(), owned]
+		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		title_row.add_child(name_lbl)
+
+		var cat_pill := PanelContainer.new()
+		cat_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		cat_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		cat_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.0, 4.0, 1.0))
+		var cat_lbl := Label.new()
+		cat_lbl.text = RelicDistributionDB.format_category_badge(str(rel_e["category"]))
+		_style_label(cat_lbl, 4, MesozoicUIStyle.COL_AMBER_GOLD if unlocked else Color(0.58, 0.60, 0.68))
+		cat_pill.add_child(cat_lbl)
+		title_row.add_child(cat_pill)
+
+		var desc_lbl := Label.new()
+		desc_lbl.text = str(rel_e["desc"]) if unlocked else "%s — Advance story / earn Crests to unlock." % lock_txt
+		_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
+		info.add_child(desc_lbl)
+
+		var btn_txt := lock_txt.replace("LOCKED · ", "") if not unlocked else ("%dx %s" % [eff_qty, GameState.format_pokedollars(total_cost)] if eff_qty > 1 else GameState.format_pokedollars(total_cost))
+		var btn := _make_btn(
+			btn_txt,
+			Color("#1D3025") if unlocked else Color("#16171D"),
+			MesozoicUIStyle.COL_EMERALD_OK if unlocked else Color("#40424C")
+		)
+		btn.custom_minimum_size = Vector2(58.0, 16.0)
+		btn.disabled = (not unlocked) or GameState.wallet < total_cost
+		var cap_rid := rel_id
+		var cap_rp := unit_price
+		var cap_rq := eff_qty
+		btn.pressed.connect(func() -> void: _buy_credit_item(cap_rid, cap_rp, cap_rq))
+		hbox.add_child(btn)
+		_row_action_btns.append(btn)
 		_list_box.add_child(row)
 
 
@@ -364,28 +694,80 @@ func _populate_sell_list() -> void:
 		shown += 1
 		var row := _make_row_panel(true)
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 6)
+		hbox.add_theme_constant_override("separation", 5)
 		row.add_child(hbox)
+
+		hbox.add_child(_make_item_icon_rect(item_id, "TREASURE", true))
 
 		var lbl := Label.new()
 		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		lbl.text = "%s  x%d   (+%dG each)" % [item_id.replace("_", " ").to_upper(), qty, sell_val]
-		_style_label(lbl, 7, Color(0.96, 0.94, 0.88))
+		lbl.text = "%s  x%d   (+%s each)" % [item_id.replace("_", " ").to_upper(), qty, GameState.format_pokedollars(sell_val)]
+		_style_label(lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 		hbox.add_child(lbl)
 
-		var sell_btn := _make_btn("SELL 1 (+%dG)" % sell_val, Color(0.28, 0.18, 0.10), Color(1.0, 0.74, 0.28))
-		sell_btn.pressed.connect(func() -> void: _sell_bag_item(item_id))
+		var sell_btn := _make_btn("SELL +%s" % GameState.format_pokedollars(sell_val), Color("#2E1F10"), MesozoicUIStyle.COL_AMBER_GOLD)
+		sell_btn.custom_minimum_size = Vector2(58.0, 16.0)
+		var cap_id := item_id
+		sell_btn.pressed.connect(func() -> void: _sell_bag_item(cap_id))
 		hbox.add_child(sell_btn)
+		_row_action_btns.append(sell_btn)
 		_list_box.add_child(row)
 
 	if shown == 0:
 		var empty := Label.new()
 		empty.text = "No sellable items in your Bag."
-		_style_label(empty, 7, Color(0.70, 0.74, 0.82))
+		_style_label(empty, 6, MesozoicUIStyle.COL_MUTED_SAND)
 		_list_box.add_child(empty)
 
 
 func _populate_bp_list() -> void:
+	# Dynamic Progression-Gated BP Exchange Held Relics from res://data/held_relics_distribution.json
+	var cur_act := GameState.main_story_act
+	var cur_crests := GameState.crest_count
+	for rel_e in RelicDistributionDB.get_bp_exchange_relic_entries(true, cur_act, cur_crests):
+		var rel_id := str(rel_e["relic_id"])
+		var bp_cost := int(rel_e["price_bp"])
+		var unlocked := bool(rel_e["unlocked"])
+		var owned := int(GameState.bag.get(rel_id, 0))
+		var lock_txt := str(rel_e["lock_reason"])
+
+		var row := _make_row_panel(unlocked)
+		row.name = "ShopBPRelicRow_%s" % rel_id
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 5)
+		row.add_child(hbox)
+
+		hbox.add_child(_make_item_icon_rect(rel_id, "RELICS", unlocked))
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
+		hbox.add_child(info)
+
+		var name_lbl := Label.new()
+		name_lbl.text = "%s  (BAG: %d)" % [str(rel_e["display_name"]).to_upper(), owned]
+		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		info.add_child(name_lbl)
+
+		var desc_lbl := Label.new()
+		desc_lbl.text = str(rel_e["desc"]) if unlocked else "%s — Reach milestone to unlock." % lock_txt
+		_style_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
+		info.add_child(desc_lbl)
+
+		var btn := _make_btn(
+			lock_txt.replace("LOCKED · ", "") if not unlocked else "%d BP" % bp_cost,
+			Color("#241933"),
+			Color("#B888F0")
+		)
+		btn.custom_minimum_size = Vector2(58.0, 16.0)
+		btn.disabled = (not unlocked) or GameState.battle_points < bp_cost
+		var cap_rid := rel_id
+		var cap_bp := bp_cost
+		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(cap_rid, cap_bp))
+		hbox.add_child(btn)
+		_row_action_btns.append(btn)
+		_list_box.add_child(row)
+
 	for entry in BP_CATALOG:
 		var item_id: String = str(entry["id"])
 		var bp_cost: int = int(entry["bp"])
@@ -394,40 +776,102 @@ func _populate_bp_list() -> void:
 
 		var row := _make_row_panel(true)
 		var hbox := HBoxContainer.new()
-		hbox.add_theme_constant_override("separation", 4)
+		hbox.add_theme_constant_override("separation", 5)
 		row.add_child(hbox)
+
+		hbox.add_child(_make_item_icon_rect(item_id, "TMS" if item_id.begins_with("tm_") else "RELICS", true))
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
 		hbox.add_child(info)
 
 		var name_lbl := Label.new()
 		name_lbl.text = "%s  (BAG: %d)" % [item_id.replace("_", " ").to_upper(), owned]
-		_style_label(name_lbl, 7, Color(0.98, 0.96, 0.90))
+		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = str(entry["desc"])
-		_style_label(desc_lbl, 6, Color(0.68, 0.86, 0.98))
+		_style_label(desc_lbl, 5, Color("#A8C4DC"))
 		info.add_child(desc_lbl)
 
 		var btn := _make_btn(
 			"OWNED" if is_tm_owned else "%d BP" % bp_cost,
-			Color(0.20, 0.14, 0.30),
-			Color(0.76, 0.56, 1.0)
+			Color("#241933"),
+			Color("#B888F0")
 		)
+		btn.custom_minimum_size = Vector2(54.0, 16.0)
 		btn.disabled = is_tm_owned or GameState.battle_points < bp_cost
-		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(item_id, bp_cost))
+		var cap_id := item_id
+		var cap_bp := bp_cost
+		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(cap_id, cap_bp))
 		hbox.add_child(btn)
+		_row_action_btns.append(btn)
+		_list_box.add_child(row)
+
+	# Dynamic Progression-Gated BP Exchange TMs from res://data/tm_distribution.json
+	for tm_e in TMDistributionDB.get_bp_exchange_tm_entries(true, cur_act, cur_crests):
+		var tm_id := str(tm_e["tm_id"])
+		var bp_cost := int(tm_e["price_bp"])
+		var unlocked := bool(tm_e["unlocked"])
+		var is_tm_owned := GameState.has_tm(tm_id)
+		var lock_txt := str(tm_e["lock_reason"])
+
+		var row := _make_row_panel(unlocked and not is_tm_owned)
+		var hbox := HBoxContainer.new()
+		hbox.add_theme_constant_override("separation", 5)
+		row.add_child(hbox)
+
+		var ico := _make_item_icon_rect(tm_id, "TMS", unlocked)
+		if not unlocked:
+			ico.modulate = Color(0.45, 0.45, 0.50, 0.72)
+		hbox.add_child(ico)
+
+		var info := VBoxContainer.new()
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_theme_constant_override("separation", 1)
+		hbox.add_child(info)
+
+		var title_row := HBoxContainer.new()
+		title_row.add_theme_constant_override("separation", 4)
+		info.add_child(title_row)
+
+		var name_lbl := Label.new()
+		name_lbl.text = TMDistributionDB.format_tm_display_title(tm_e).to_upper()
+		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		title_row.add_child(name_lbl)
+		if is_tm_owned:
+			title_row.add_child(_make_owned_badge())
+
+		var desc_lbl := Label.new()
+		desc_lbl.text = _format_tm_shop_desc(tm_e) if unlocked else "%s — Reach milestone to unlock." % lock_txt
+		_style_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
+		info.add_child(desc_lbl)
+
+		var btn_txt := "OWNED" if is_tm_owned else (lock_txt.replace("LOCKED · ", "") if not unlocked else "%d BP" % bp_cost)
+		var btn := _make_btn(btn_txt, Color("#241933"), Color("#B888F0"))
+		btn.custom_minimum_size = Vector2(58.0, 16.0)
+		btn.disabled = (not unlocked) or is_tm_owned or GameState.battle_points < bp_cost
+		var cap_tid := tm_id
+		var cap_bp := bp_cost
+		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(cap_tid, cap_bp))
+		hbox.add_child(btn)
+		_row_action_btns.append(btn)
 		_list_box.add_child(row)
 
 
-func _buy_credit_item(item_id: String, price: int) -> void:
-	if GameState.buy_item(item_id, price, 1, true):
+func _buy_credit_item(item_id: String, price: int, qty: int = 1) -> void:
+	if GameState.buy_item(item_id, price, qty, true):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-		_feedback_lbl.text = "Purchased %s for %dG!" % [item_id.replace("_", " ").to_upper(), price]
-		transaction_completed.emit("buy", item_id, 1)
+		var disp := PokeBallDatabase.get_display_name(item_id).to_upper() if PokeBallDatabase.is_ball_item(item_id) else item_id.replace("_", " ").to_upper()
+		if PokeBallDatabase.normalize_ball_id(item_id) == "poke_ball" and qty >= 10:
+			var bonus_p: int = int(qty / 10)
+			_feedback_lbl.text = "Purchased %dx %s for %s + %d FREE PREMIER BALL!" % [qty, disp, GameState.format_pokedollars(price * qty), bonus_p]
+		else:
+			_feedback_lbl.text = "Purchased %dx %s for %s!" % [qty, disp, GameState.format_pokedollars(price * qty)]
+		transaction_completed.emit("buy", item_id, qty)
 		_refresh_all()
 
 
@@ -436,7 +880,7 @@ func _sell_bag_item(item_id: String) -> void:
 	if bool(res.get("ok", false)):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-		_feedback_lbl.text = "Sold %s for +%dG!" % [item_id.replace("_", " ").to_upper(), int(res.get("earned", 0))]
+		_feedback_lbl.text = "Sold %s for +%s!" % [item_id.replace("_", " ").to_upper(), GameState.format_pokedollars(int(res.get("earned", 0)))]
 		transaction_completed.emit("sell", item_id, 1)
 		_refresh_all()
 
@@ -452,29 +896,28 @@ func _buy_bp_exchange_item(item_id: String, bp_cost: int) -> void:
 
 func _make_row_panel(unlocked: bool) -> PanelContainer:
 	var p := PanelContainer.new()
-	var bg := Color(0.10, 0.13, 0.20, 0.96) if unlocked else Color(0.08, 0.09, 0.12, 0.90)
-	var border := Color(0.28, 0.44, 0.60) if unlocked else Color(0.26, 0.24, 0.28)
-	p.add_theme_stylebox_override("panel", _make_box_style(bg, border, 1, 4))
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row" if unlocked else "recessed_slate_pill", 6.0, 3.0, 6.0, 3.0)
+	)
+	if not unlocked:
+		p.modulate = Color(0.76, 0.78, 0.84, 0.92)
 	return p
 
 
 func _make_btn(label_text: String, bg: Color, border: Color) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_style_btn(btn, bg, border)
 	return btn
 
 
-func _style_btn(btn: Button, bg: Color, border: Color) -> void:
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border.darkened(0.25), 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.14), border, 1, 3))
-	btn.add_theme_stylebox_override("focus", _make_box_style(bg.lightened(0.14), border, 1, 3))
-	btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.09, 0.10, 0.13), Color(0.26, 0.28, 0.34), 1, 3))
+func _style_btn(btn: Button, _bg: Color, _border: Color) -> void:
+	MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, false, false)
 	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
-	btn.add_theme_color_override("font_disabled_color", Color(0.50, 0.54, 0.60))
+	btn.add_theme_color_override("font_disabled_color", Color(0.56, 0.60, 0.66))
 
 
 func _style_label(lbl: Label, size: int, color: Color) -> void:
@@ -482,13 +925,3 @@ func _style_label(lbl: Label, size: int, color: Color) -> void:
 		lbl.add_theme_font_override("font", pixel_font)
 	lbl.add_theme_font_size_override("font_size", size)
 	lbl.add_theme_color_override("font_color", color)
-
-
-func _make_box_style(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(border_w)
-	sb.set_content_margin_all(pad)
-	return sb

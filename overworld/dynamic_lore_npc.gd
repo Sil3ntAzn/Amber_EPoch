@@ -10,12 +10,17 @@ extends StaticBody2D
 
 signal dialogue_started(source_key: String, lines: PackedStringArray)
 signal dialogue_finished
+signal rival_battle_requested(battle_id: String, context: Dictionary)
 
 @export_group("NPC Identity & Visuals")
+@export var npc_id: String = ""
+@export var dialogue_id: String = ""
 @export var npc_name: String = "Basin Researcher"
 @export_enum("npc", "signpost", "holo_kiosk") var prop_style: String = "npc"
+@export var enable_ambient_bark: bool = true
+@export var archetype_id: String = ""
 @export var character_role_hint: String = ""
-@export var accent_color: Color = Color(0.22, 0.92, 1.0)
+@export var accent_color: Color = Color(0.784, 0.608, 0.294)
 @export var coat_color: Color = Color(0.84, 0.88, 0.94)
 @export var sprite_texture: Texture2D
 @export var pixel_font: Font
@@ -23,7 +28,7 @@ signal dialogue_finished
 @export_group("Act-Reactive & Flag-Override Dialogue")
 @export var dialogue_by_act: Dictionary = {
 	1: ["Welcome to the Triassic Basin! Professor Von Valencius is tracking conduit ripples near Sparkcrag."],
-	2: ["Did you hear? The Amber Syndicate locked down the Jurassic Canopy Hub—watch your footing out there!"],
+	2: ["Did you hear? Team Talon locked down the Jurassic Canopy Hub—watch your footing out there!"],
 	3: ["Storm-glass alarms are blaring toward the K-Pg Crater. All Eight Apex Trials have led to this moment!"],
 	4: ["The skies are clear again! Trainers from across the Basin are testing their teams at the Epoch Citadel."],
 }
@@ -32,7 +37,7 @@ signal dialogue_finished
 	"tricore_splicer_unlocked": ["Incredible—Professor Von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
 	"is_prime_sovereign": ["Prime Sovereign! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
 	"project_kpg_stopped": ["You actually stopped Project K-Pg and shattered Vespera's Tri-Core Chimera! The amber conduits are humming peacefully again."],
-	"act2_tricore_log_found": ["Wait—you decrypted those Syndicate logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
+	"act2_tricore_log_found": ["Wait—you decrypted those Team Talon logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
 }
 @export var flag_priority_order: PackedStringArray = PackedStringArray([
 	"tricore_splicer_unlocked",
@@ -46,30 +51,109 @@ signal dialogue_finished
 	"cleared_trial_01_taro",
 ])
 
+const ADVANCE_DEBOUNCE_SEC: float = 0.12
+const INPUT_LOCKOUT_SEC: float = ADVANCE_DEBOUNCE_SEC
+
 var is_talking: bool = false
 var _active_player: OverworldPlayer = null
 var _active_lines: PackedStringArray = PackedStringArray()
+var _active_speaker_override: String = ""
+var _active_role_override: String = ""
+var _pending_battle_id: String = ""
 var _line_index: int = 0
 var _visible_chars: float = 0.0
 var _line_complete: bool = false
+var _input_lockout: float = 0.0
+var _chevron_bob_t: float = 0.0
+var _active_archetype_id: String = ""
+var _active_voice_pitch: float = 1.0
+var _active_mood: String = "neutral"
+var _active_parsed_line: Dictionary = {}
+var _last_blip_char: int = -1
 
 var _sprite: Sprite2D = null
 var _char_sprite: BW2CharacterSprite = null
 var _dlg_layer: CanvasLayer = null
 var _speaker_lbl: Label = null
+var _portrait_frame: PanelContainer = null
+var _portrait_rect: TextureRect = null
 var _text_lbl: Label = null
-var _prompt_lbl: Label = null
+var _prompt_lbl: Control = null
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Duplicate exported collections per instance so two NPCs/signs NEVER share mutable state.
+	dialogue_by_act = dialogue_by_act.duplicate(true)
+	flag_override_dialogue = flag_override_dialogue.duplicate(true)
+	flag_priority_order = flag_priority_order.duplicate()
+	# Static signs & holo-kiosks NEVER spawn floating ambient bark bubbles (only [E] interact prompt).
+	if prop_style != "npc":
+		enable_ambient_bark = false
+	# Layer 3 (bit 4): NPCs & Signposts
+	collision_layer = 4
+	collision_mask = 0
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	_ensure_collider_and_visual()
 
 
+func get_effective_dialogue_id() -> String:
+	var did := dialogue_id.strip_edges().to_lower()
+	if not did.is_empty():
+		return did
+	return npc_id.strip_edges().to_lower()
+
+
+func allows_ambient_bark() -> bool:
+	if prop_style != "npc" or not enable_ambient_bark:
+		return false
+	var eff_id := get_effective_dialogue_id()
+	if eff_id.is_empty():
+		return false
+	return DialogueDatabase.allows_ambient_bark(eff_id)
+
+
+func get_ambient_bark_text() -> String:
+	if not allows_ambient_bark():
+		return ""
+	return DialogueDatabase.get_bark(get_effective_dialogue_id())
+
+
+func build_rival_vex_r1_battle_context() -> Dictionary:
+	var roster: Array[Dictionary] = GameState.get_rival_vex_roster(1) if GameState != null else []
+	return {
+		"mode": "trainer",
+		"trainer_id": "rival_vex_r1",
+		"trainer_name": "Rival Vex",
+		"party_roster": roster,
+		"prize_money": 350,
+		"is_apex_trial": false,
+		"trial_id": "",
+		"is_doubles": false,
+		"battle_format": "singles_1v1",
+		"event_flag_to_set": GameState.StoryFlags.DEFEATED_VEX_R1 if GameState != null else "rival_vex_r1_defeated",
+		"habitat_id": GameState.current_habitat_id if GameState != null else "cycad_trail",
+		"weather": GameState.current_overworld_weather if GameState != null else "clear",
+	}
+
+
 func _exit_tree() -> void:
 	_close_dialogue()
+
+
+func get_resolved_archetype_id() -> String:
+	if not archetype_id.strip_edges().is_empty():
+		return CharacterArchetypeRegistry.resolve_archetype_id(archetype_id, "", npc_name)
+	return CharacterArchetypeRegistry.resolve_archetype_id(character_role_hint, "", npc_name)
+
+
+func get_current_portrait_mood() -> String:
+	return _active_mood
+
+
+func get_active_voice_pitch() -> float:
+	return _active_voice_pitch
 
 
 func _ensure_collider_and_visual() -> void:
@@ -95,8 +179,8 @@ func _ensure_collider_and_visual() -> void:
 		_char_sprite.name = "NPCCharacterSprite"
 		_char_sprite.target_height_px = 28.0
 		add_child(_char_sprite)
-		var hint := character_role_hint if not character_role_hint.is_empty() else npc_name
-		_char_sprite.set_character_role(hint)
+		var eff_arch := get_resolved_archetype_id()
+		_char_sprite.set_character_role(eff_arch if not eff_arch.is_empty() else (character_role_hint if not character_role_hint.is_empty() else npc_name))
 	queue_redraw()
 
 
@@ -130,6 +214,24 @@ func _normalize_lines(raw_val: Variant) -> PackedStringArray:
 
 
 func resolve_active_dialogue() -> Dictionary:
+	# 0. Central Story-Flag-Aware DialogueDatabase lookup by unique dialogue_id / npc_id
+	var eff_id := get_effective_dialogue_id()
+	if not eff_id.is_empty() and DialogueDatabase.has_entry(eff_id):
+		var db_entry := DialogueDatabase.get_dialogue(eff_id)
+		var db_lines := _normalize_lines(db_entry.get("lines", PackedStringArray()))
+		if not db_lines.is_empty():
+			return {
+				"source": "db:%s:%s" % [eff_id, str(db_entry.get("stage", "default"))],
+				"dialogue_id": eff_id,
+				"speaker": str(db_entry.get("speaker", npc_name)),
+				"role_hint": str(db_entry.get("role_hint", character_role_hint)),
+				"stage": str(db_entry.get("stage", "default")),
+				"triggers_battle": bool(db_entry.get("triggers_battle", false)),
+				"battle_id": str(db_entry.get("battle_id", "")),
+				"lines": db_lines,
+				"act": GameState.get_current_story_act() if GameState != null else 1,
+			}
+
 	# 1. Flag override priority check
 	for prio_key in flag_priority_order:
 		var fk := str(prio_key).strip_edges()
@@ -167,7 +269,7 @@ func resolve_active_dialogue() -> Dictionary:
 
 func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	if is_talking:
-		advance_or_close()
+		handle_confirm_input()
 		return {}
 
 	var resolved := resolve_active_dialogue()
@@ -176,6 +278,10 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	_active_lines = resolved["lines"] as PackedStringArray
 	if _active_lines.is_empty():
 		return resolved
+
+	_active_speaker_override = str(resolved.get("speaker", npc_name))
+	_active_role_override = str(resolved.get("role_hint", character_role_hint))
+	_pending_battle_id = str(resolved.get("battle_id", "")) if bool(resolved.get("triggers_battle", false)) else ""
 
 	is_talking = true
 	_active_player = player_node
@@ -191,18 +297,39 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	return resolved
 
 
+func is_chevron_visible() -> bool:
+	return is_instance_valid(_prompt_lbl) and _prompt_lbl.visible
+
+
+func get_lockout_remaining() -> float:
+	return _input_lockout
+
+
+func handle_confirm_input() -> String:
+	## Classic Pokémon snappy confirm handler: instant-reveals while typing + 0.12s advance debounce!
+	if not is_talking:
+		return "inactive"
+	if not _line_complete:
+		_finish_current_line_instantly()
+		return "completed_line"
+	if _input_lockout > 0.0:
+		return "ignored_lockout"
+	advance_or_close()
+	return "advanced" if is_talking else "closed"
+
+
 func advance_or_close() -> void:
 	if not is_talking:
 		return
 	if not _line_complete:
 		_finish_current_line_instantly()
 		return
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.0, -4.0, "SFX_UI")
 	_line_index += 1
 	if _line_index >= _active_lines.size():
 		_close_dialogue()
 		return
-	if AudioManager != null:
-		AudioManager.play_sfx("ui_cursor", 0.02, -3.0)
 	_show_current_line()
 
 
@@ -214,85 +341,164 @@ func _open_dialogue_box() -> void:
 	_dlg_layer.layer = 68
 	_dlg_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_dlg_layer)
+	MesozoicUIStyle.register_active_dialogue(_dlg_layer)
 
-	# Elevated Gen 5 Pokémon Speaker Nameplate tab protruding cleanly over the frame
+	# Elevated Carved-Basalt & Aged-Bronze Speaker Nameplate tab
 	var name_tab := PanelContainer.new()
 	name_tab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	name_tab.position = Vector2(18.0, 158.0)
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(0.09, 0.13, 0.22, 0.98)
-	nsb.border_color = Color(1.0, 0.78, 0.22)
-	nsb.anti_aliasing = false
-	nsb.set_border_width_all(2)
-	nsb.set_content_margin_all(3)
-	name_tab.add_theme_stylebox_override("panel", nsb)
+	name_tab.position = Vector2(18.0, 151.0)
+	MesozoicUIStyle.apply_carved_basalt_pill(name_tab, MesozoicUIStyle.COL_AMBER_GOLD, 6.0, 2.5)
 	_dlg_layer.add_child(name_tab)
 
 	_speaker_lbl = Label.new()
-	_speaker_lbl.text = " %s " % npc_name.to_upper()
-	_style_label(_speaker_lbl, 8, Color(1.0, 0.86, 0.34))
+	var shown_speaker := _active_speaker_override if not _active_speaker_override.is_empty() else npc_name
+	_speaker_lbl.text = " %s " % shown_speaker.to_upper()
+	_style_label(_speaker_lbl, 8, Color("#FFE28A"))
 	name_tab.add_child(_speaker_lbl)
 
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel.position = Vector2(12.0, 173.0)
-	panel.size = Vector2(360.0, 57.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.97)
-	sb.border_color = accent_color
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.position = Vector2(10.0, 166.0)
+	panel.size = Vector2(364.0, 64.0)
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 9.0, 7.0)
 	_dlg_layer.add_child(panel)
 
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 7)
+	panel.add_child(hbox)
+
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_frame.custom_minimum_size = Vector2(46.0, 46.0)
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_portrait_frame, 3.0)
+	hbox.add_child(_portrait_frame)
+
+	_portrait_rect = TextureRect.new()
+	_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_rect.custom_minimum_size = Vector2(40.0, 40.0)
+	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_frame.add_child(_portrait_rect)
+
+	var default_arch := get_resolved_archetype_id()
+	var default_portrait := CharacterArchetypeRegistry.load_portrait(default_arch, "neutral") if prop_style == "npc" else null
+	_portrait_rect.texture = default_portrait
+	_portrait_frame.visible = default_portrait != null
+
 	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 2)
-	panel.add_child(vbox)
+	hbox.add_child(vbox)
 
 	_text_lbl = Label.new()
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style_label(_text_lbl, 7, Color(0.97, 0.98, 1.0))
+	_style_label(_text_lbl, 7, Color("#F2EAD3"))
 	vbox.add_child(_text_lbl)
 
-	_prompt_lbl = Label.new()
-	_prompt_lbl.text = "▼ [ENTER / E]"
-	_prompt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_style_label(_prompt_lbl, 6, Color(1.0, 0.80, 0.24))
-	vbox.add_child(_prompt_lbl)
+	_prompt_lbl = MesozoicUIStyle.attach_pulsing_continue_caret(panel, pixel_font, "[E]", 7, 11.0, 6.0)
+	_prompt_lbl.visible = false
+
+
+func _apply_portrait_mood(mood: String, pop_anim: bool = false) -> void:
+	var m := mood.strip_edges().to_lower()
+	if not CharacterArchetypeRegistry.VALID_MOODS.has(m):
+		m = "neutral"
+	var changed := m != _active_mood
+	_active_mood = m
+	if prop_style != "npc" or not is_instance_valid(_portrait_frame) or not is_instance_valid(_portrait_rect):
+		return
+	var p_tex := CharacterArchetypeRegistry.load_portrait(_active_archetype_id, m)
+	_portrait_rect.texture = p_tex
+	_portrait_frame.visible = p_tex != null
+	if pop_anim and changed and is_inside_tree() and _portrait_frame.visible:
+		_portrait_rect.position.y = -2.0
+		var tw := create_tween()
+		tw.tween_property(_portrait_rect, "position:y", 0.0, 0.10).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
 func _show_current_line() -> void:
 	if not is_instance_valid(_text_lbl) or _line_index < 0 or _line_index >= _active_lines.size():
 		return
 	var line_txt: String = _active_lines[_line_index]
-	_text_lbl.text = line_txt
+	var line_speaker := _active_speaker_override if not _active_speaker_override.is_empty() else npc_name
+	var portrait_hint := _active_role_override if not _active_role_override.is_empty() else get_resolved_archetype_id()
+	# Optional inline multi-speaker beat prefix: "[SPEAKER:role_id|Display Name] Actual text"
+	if line_txt.begins_with("[SPEAKER:") and line_txt.contains("] "):
+		var close_idx := line_txt.find("] ")
+		var meta := line_txt.substr(9, close_idx - 9)
+		line_txt = line_txt.substr(close_idx + 2)
+		var parts := meta.split("|", false, 1)
+		if parts.size() >= 2:
+			portrait_hint = parts[0].strip_edges()
+			line_speaker = parts[1].strip_edges()
+		elif parts.size() == 1:
+			portrait_hint = parts[0].strip_edges()
+			line_speaker = portrait_hint.capitalize()
+
+	_active_archetype_id = CharacterArchetypeRegistry.resolve_archetype_id(portrait_hint, "", line_speaker)
+	_active_voice_pitch = CharacterArchetypeRegistry.get_voice_blip_pitch(_active_archetype_id)
+	_active_parsed_line = CharacterArchetypeRegistry.parse_mood_tags(line_txt)
+	var clean_txt := str(_active_parsed_line.get("clean_text", line_txt))
+	_last_blip_char = -1
+
+	if is_instance_valid(_speaker_lbl):
+		_speaker_lbl.text = " %s " % line_speaker.to_upper()
+	_text_lbl.text = clean_txt
+	_chevron_bob_t = 0.0
 	var instant: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
-	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 48.0
-	if instant or cps <= 0.0 or cps >= 500.0:
-		_visible_chars = float(line_txt.length())
+	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant or cps <= 0.0 or cps >= 500.0 or clean_txt.is_empty():
+		_visible_chars = float(clean_txt.length())
 		_text_lbl.visible_characters = -1
 		_line_complete = true
+		_input_lockout = ADVANCE_DEBOUNCE_SEC
+		_apply_portrait_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1), false)
+		if is_instance_valid(_prompt_lbl):
+			_prompt_lbl.visible = true
 	else:
 		_visible_chars = 0.0
 		_text_lbl.visible_characters = 0
 		_line_complete = false
+		_input_lockout = 0.0
+		_apply_portrait_mood(str(_active_parsed_line.get("initial_mood", "neutral")), false)
+		if is_instance_valid(_prompt_lbl):
+			_prompt_lbl.visible = false
 
 
 func _finish_current_line_instantly() -> void:
 	if is_instance_valid(_text_lbl):
 		_text_lbl.visible_characters = -1
 	_line_complete = true
+	_input_lockout = ADVANCE_DEBOUNCE_SEC
+	if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
+		AudioManager.stop_dialogue_bleeps()
+	_apply_portrait_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1), true)
+	if is_instance_valid(_prompt_lbl):
+		_prompt_lbl.visible = true
 
 
-func _close_dialogue() -> void:
+func _close_dialogue(trigger_pending_battle: bool = true) -> void:
 	if not is_talking and not is_instance_valid(_dlg_layer):
 		return
+	var battle_to_launch := _pending_battle_id if trigger_pending_battle else ""
+	var battle_player := _active_player
+	_pending_battle_id = ""
+	_active_speaker_override = ""
+	_active_role_override = ""
 	is_talking = false
 	if is_instance_valid(_dlg_layer):
 		_dlg_layer.queue_free()
 		_dlg_layer = null
+	if battle_to_launch == "rival_vex_r1" and GameState != null and is_inside_tree():
+		var ctx := build_rival_vex_r1_battle_context()
+		rival_battle_requested.emit(battle_to_launch, ctx)
+		dialogue_finished.emit()
+		_active_player = null
+		if is_instance_valid(battle_player):
+			GameState.launch_battle(ctx, battle_player, "res://scenes/arena_battle.tscn")
+		return
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 		_active_player = null
@@ -300,15 +506,31 @@ func _close_dialogue() -> void:
 
 
 func _process(delta: float) -> void:
-	if not is_talking or _line_complete or not is_instance_valid(_text_lbl):
+	if not is_talking:
 		return
-	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 48.0
-	_visible_chars += cps * delta
-	var total_len: int = _text_lbl.text.length()
-	if int(_visible_chars) >= total_len:
-		_finish_current_line_instantly()
-	else:
-		_text_lbl.visible_characters = int(_visible_chars)
+	if _input_lockout > 0.0:
+		_input_lockout = maxf(0.0, _input_lockout - delta)
+	if not _line_complete and is_instance_valid(_text_lbl):
+		var ff_mult: float = TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
+		var cps: float = (TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0) * ff_mult
+		_visible_chars += cps * delta
+		var total_len: int = _text_lbl.text.length()
+		var cur_i: int = int(_visible_chars)
+		if cur_i >= total_len:
+			_finish_current_line_instantly()
+		else:
+			_text_lbl.visible_characters = cur_i
+			var target_mood := CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, cur_i)
+			if target_mood != _active_mood:
+				_apply_portrait_mood(target_mood, true)
+			if cur_i > _last_blip_char and (cur_i % 3 == 0) and AudioManager != null:
+				_last_blip_char = cur_i
+				var ch_s := _text_lbl.text.substr(maxi(0, cur_i - 1), 1)
+				if not ch_s.strip_edges().is_empty():
+					AudioManager.play_dialogue_bleep(_active_voice_pitch, "dialogue_blip", -8.0)
+	elif _line_complete and is_instance_valid(_prompt_lbl) and _prompt_lbl.visible:
+		_chevron_bob_t += delta
+		_prompt_lbl.modulate.a = 0.72 + 0.28 * sin(_chevron_bob_t * 5.2)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -316,16 +538,38 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		_close_dialogue()
-	elif event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")):
+		# While typing, holding Cancel (Esc/X) fast-forwards at 2.5x instead of aborting the dialogue!
+		if _line_complete and _input_lockout <= 0.0:
+			_close_dialogue(false)
+		return
+	var is_ack: bool = event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not is_ack and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			is_ack = true
+	if not is_ack and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			is_ack = true
+	if is_ack:
 		get_viewport().set_input_as_handled()
-		advance_or_close()
+		handle_confirm_input()
 
 
 func _style_label(lbl: Label, size: int, color: Color) -> void:
-	if pixel_font != null:
-		lbl.add_theme_font_override("font", pixel_font)
-	lbl.add_theme_font_size_override("font_size", size)
+	var fnt: Font = pixel_font
+	if fnt == null:
+		var base_f: Font = HD2DMenuIcons.get_display_font()
+		if base_f != null:
+			var fv := FontVariation.new()
+			fv.base_font = base_f
+			fv.variation_embolden = 0.0
+			fv.spacing_space = 2
+			fnt = fv
+	if fnt != null:
+		lbl.add_theme_font_override("font", fnt)
+	var snapped_size: int = 8 if size <= 8 else (16 if size <= 16 else size)
+	lbl.add_theme_font_size_override("font_size", snapped_size)
 	lbl.add_theme_color_override("font_color", color)
 
 
@@ -335,27 +579,31 @@ func _draw() -> void:
 	draw_circle(Vector2(0.0, 5.0), 6.5, Color(0.0, 0.0, 0.0, 0.34))
 	match prop_style:
 		"signpost":
-			# Crisp Gen 5 beveled cedar & amber-trimmed directory signpost
+			# Crisp carved-basalt (#1A1B20), aged-bronze (#8C6239) & amber-riveted (#F4A236) building signpost
 			var sh_pts := PackedVector2Array()
 			for i in range(14):
 				var a := float(i) * TAU / 14.0
-				sh_pts.append(Vector2(cos(a) * 9.0, 5.0 + sin(a) * 3.0))
-			draw_colored_polygon(sh_pts, Color(0.02, 0.04, 0.07, 0.38))
-			# Timber post + darker left edge
-			draw_rect(Rect2(-2.0, -5.0, 4.0, 10.0), Color(0.42, 0.28, 0.16))
-			draw_rect(Rect2(-2.0, -5.0, 1.0, 10.0), Color(0.24, 0.16, 0.09))
-			# Beveled oak frame around dark slate plaque
-			draw_rect(Rect2(-11.0, -17.0, 22.0, 13.0), Color(0.22, 0.15, 0.09))
-			draw_rect(Rect2(-10.0, -16.0, 20.0, 11.0), Color(0.56, 0.39, 0.22))
-			draw_rect(Rect2(-9.0, -15.0, 18.0, 9.0), Color(0.11, 0.14, 0.20))
-			# Subtle amber header line & legible town text strokes
-			draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), Color(1.0, 0.74, 0.24))
-			draw_line(Vector2(-7.0, -11.0), Vector2(6.0, -11.0), Color(0.92, 0.95, 0.98), 1.0)
-			draw_line(Vector2(-7.0, -8.5), Vector2(3.0, -8.5), Color(0.68, 0.84, 0.94), 1.0)
+				sh_pts.append(Vector2(cos(a) * 9.0, 4.0 + sin(a) * 3.0))
+			draw_colored_polygon(sh_pts, Color(0.02, 0.03, 0.06, 0.38))
+			# Carved basalt stone pillar with bronze collar
+			draw_rect(Rect2(-2.0, -5.0, 4.0, 9.0), Color("#2A2C34"))
+			draw_rect(Rect2(-2.0, -5.0, 1.0, 9.0), Color("#14151A"))
+			draw_rect(Rect2(-3.0, -6.0, 6.0, 2.0), Color("#8C6239"))
+			# Beveled bronze double frame around dark basalt plaque
+			draw_rect(Rect2(-12.0, -18.0, 24.0, 13.0), Color("#4E351F"))
+			draw_rect(Rect2(-11.0, -17.0, 22.0, 11.0), Color("#8C6239"))
+			draw_rect(Rect2(-10.0, -16.0, 20.0, 9.0), Color("#1A1B20"))
+			# Amber-gold corner rivets & legible warm ivory lettering lines
+			for rv in [Vector2(-10.0, -16.0), Vector2(9.0, -16.0), Vector2(-10.0, -8.0), Vector2(9.0, -8.0)]:
+				draw_rect(Rect2(rv, Vector2(1.0, 1.0)), Color("#F4A236"))
+			draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), Color("#F4A236"))
+			draw_line(Vector2(-8.0, -11.5), Vector2(7.0, -11.5), Color("#F6E9CE"), 1.0)
+			draw_line(Vector2(-8.0, -9.0), Vector2(4.0, -9.0), Color("#D4B483"), 1.0)
 		"holo_kiosk":
-			draw_rect(Rect2(-10.0, -8.0, 20.0, 13.0), Color(0.20, 0.24, 0.32))
-			draw_rect(Rect2(-8.0, -20.0, 16.0, 12.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.35))
-			draw_rect(Rect2(-8.0, -20.0, 16.0, 12.0), accent_color, false, 1.5)
+			draw_rect(Rect2(-10.0, -8.0, 20.0, 12.0), Color("#1A1B20"))
+			draw_rect(Rect2(-10.0, -8.0, 20.0, 12.0), Color("#8C6239"), false, 1.0)
+			draw_rect(Rect2(-8.0, -20.0, 16.0, 12.0), Color(0.957, 0.635, 0.212, 0.28))
+			draw_rect(Rect2(-8.0, -20.0, 16.0, 12.0), Color("#F4A236"), false, 1.5)
 		_:
 			draw_rect(Rect2(-6.0, -9.0, 12.0, 13.0), coat_color)
 			draw_rect(Rect2(-5.0, -3.0, 10.0, 2.0), accent_color)

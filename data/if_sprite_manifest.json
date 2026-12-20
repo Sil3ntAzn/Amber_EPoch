@@ -1,0 +1,3846 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/port_all_if_sprites.py",
+  "mode": "manifest-only",
+  "bottom_margin_px": 4,
+  "icon_size_px": 32,
+  "counts": {
+    "base": 115,
+    "fusions": 34,
+    "triples": 8,
+    "custom_alts": 84,
+    "menu_icons": 157
+  },
+  "dex_to_species": {
+    "1": "bulbasaur",
+    "2": "ivysaur",
+    "3": "venusaur",
+    "4": "charmander",
+    "5": "charmeleon",
+    "6": "charizard",
+    "7": "squirtle",
+    "8": "wartortle",
+    "9": "blastoise",
+    "10": "caterpie",
+    "11": "metapod",
+    "12": "butterfree",
+    "13": "weedle",
+    "14": "kakuna",
+    "15": "beedrill",
+    "16": "pidgey",
+    "17": "pidgeotto",
+    "18": "pidgeot",
+    "19": "rattata",
+    "20": "raticate",
+    "21": "spearow",
+    "22": "fearow",
+    "23": "ekans",
+    "24": "arbok",
+    "25": "pikachu",
+    "26": "raichu",
+    "27": "sandshrew",
+    "28": "sandslash",
+    "29": "nidoranfe",
+    "30": "nidorina",
+    "31": "nidoqueen",
+    "32": "nidoranma",
+    "33": "nidorino",
+    "34": "nidoking",
+    "35": "clefairy",
+    "36": "clefable",
+    "37": "vulpix",
+    "38": "ninetales",
+    "39": "jigglypuff",
+    "40": "wigglytuff",
+    "41": "zubat",
+    "42": "golbat",
+    "43": "oddish",
+    "44": "gloom",
+    "45": "vileplume",
+    "46": "paras",
+    "47": "parasect",
+    "48": "venonat",
+    "49": "venomoth",
+    "50": "diglett",
+    "51": "dugtrio",
+    "52": "meowth",
+    "53": "persian",
+    "54": "psyduck",
+    "55": "golduck",
+    "56": "mankey",
+    "57": "primeape",
+    "58": "growlithe",
+    "59": "arcanine",
+    "60": "poliwag",
+    "61": "poliwhirl",
+    "62": "poliwrath",
+    "63": "abra",
+    "64": "kadabra",
+    "65": "alakazam",
+    "66": "machop",
+    "67": "machoke",
+    "68": "machamp",
+    "69": "bellsprout",
+    "70": "weepinbell",
+    "71": "victreebel",
+    "72": "tentacool",
+    "73": "tentacruel",
+    "74": "geodude",
+    "75": "graveler",
+    "76": "golem",
+    "77": "ponyta",
+    "78": "rapidash",
+    "79": "slowpoke",
+    "80": "slowbro",
+    "81": "magnemite",
+    "82": "magneton",
+    "83": "farfetchd",
+    "84": "doduo",
+    "85": "dodrio",
+    "86": "seel",
+    "87": "dewgong",
+    "88": "grimer",
+    "89": "muk",
+    "90": "shellder",
+    "91": "cloyster",
+    "92": "gastly",
+    "93": "haunter",
+    "94": "gengar",
+    "95": "onix",
+    "96": "drowzee",
+    "97": "hypno",
+    "98": "krabby",
+    "99": "kingler",
+    "100": "voltorb",
+    "101": "electrode",
+    "102": "exeggcute",
+    "103": "exeggutor",
+    "104": "cubone",
+    "105": "marowak",
+    "106": "hitmonlee",
+    "107": "hitmonchan",
+    "108": "lickitung",
+    "109": "koffing",
+    "110": "weezing",
+    "111": "rhyhorn",
+    "112": "rhydon",
+    "113": "chansey",
+    "114": "tangela",
+    "115": "kangaskhan",
+    "116": "horsea",
+    "117": "seadra",
+    "118": "goldeen",
+    "119": "seaking",
+    "120": "staryu",
+    "121": "starmie",
+    "122": "mrmime",
+    "123": "scyther",
+    "124": "jynx",
+    "125": "electabuzz",
+    "126": "magmar",
+    "127": "pinsir",
+    "128": "tauros",
+    "129": "magikarp",
+    "130": "gyarados",
+    "131": "lapras",
+    "132": "ditto",
+    "133": "eevee",
+    "134": "vaporeon",
+    "135": "jolteon",
+    "136": "flareon",
+    "137": "porygon",
+    "138": "omanyte",
+    "139": "omastar",
+    "140": "kabuto",
+    "141": "kabutops",
+    "142": "aerodactyl",
+    "143": "snorlax",
+    "144": "galarian_articuno",
+    "145": "galarian_zapdos",
+    "146": "galarian_moltres",
+    "147": "dratini",
+    "148": "dragonair",
+    "149": "dragonite",
+    "150": "mewtwo",
+    "151": "mew",
+    "152": "chikorita",
+    "153": "bayleef",
+    "154": "meganium",
+    "155": "cyndaquil",
+    "156": "quilava",
+    "157": "typhlosion",
+    "158": "totodile",
+    "159": "croconaw",
+    "160": "feraligatr",
+    "161": "sentret",
+    "162": "furret",
+    "163": "hoothoot",
+    "164": "noctowl",
+    "165": "ledyba",
+    "166": "ledian",
+    "167": "spinarak",
+    "168": "ariados",
+    "169": "crobat",
+    "170": "chinchou",
+    "171": "lanturn",
+    "172": "pichu",
+    "173": "cleffa",
+    "174": "igglybuff",
+    "175": "togepi",
+    "176": "togetic",
+    "177": "natu",
+    "178": "xatu",
+    "179": "mareep",
+    "180": "flaaffy",
+    "181": "ampharos",
+    "182": "bellossom",
+    "183": "marill",
+    "184": "azumarill",
+    "185": "sudowoodo",
+    "186": "politoed",
+    "187": "hoppip",
+    "188": "skiploom",
+    "189": "jumpluff",
+    "190": "aipom",
+    "191": "sunkern",
+    "192": "sunflora",
+    "193": "yanma",
+    "194": "wooper",
+    "195": "quagsire",
+    "196": "espeon",
+    "197": "umbreon",
+    "198": "murkrow",
+    "199": "slowking",
+    "200": "misdreavus",
+    "201": "unown",
+    "202": "wobbuffet",
+    "203": "girafarig",
+    "204": "pineco",
+    "205": "forretress",
+    "206": "dunsparce",
+    "207": "gligar",
+    "208": "steelix",
+    "209": "snubbull",
+    "210": "granbull",
+    "211": "qwilfish",
+    "212": "scizor",
+    "213": "shuckle",
+    "214": "heracross",
+    "215": "sneasel",
+    "216": "teddiursa",
+    "217": "ursaring",
+    "218": "slugma",
+    "219": "magcargo",
+    "220": "swinub",
+    "221": "piloswine",
+    "222": "corsola",
+    "223": "remoraid",
+    "224": "octillery",
+    "225": "delibird",
+    "226": "mantine",
+    "227": "skarmory",
+    "228": "houndour",
+    "229": "houndoom",
+    "230": "kingdra",
+    "231": "phanpy",
+    "232": "donphan",
+    "233": "porygon2",
+    "234": "stantler",
+    "235": "smeargle",
+    "236": "tyrogue",
+    "237": "hitmontop",
+    "238": "smoochum",
+    "239": "elekid",
+    "240": "magby",
+    "241": "miltank",
+    "242": "blissey",
+    "243": "raikou",
+    "244": "entei",
+    "245": "suicune",
+    "246": "larvitar",
+    "247": "pupitar",
+    "248": "tyranitar",
+    "249": "lugia",
+    "250": "ho_oh",
+    "251": "celebi",
+    "252": "azurill",
+    "253": "wynaut",
+    "254": "ambipom",
+    "255": "mismagius",
+    "256": "honchkrow",
+    "257": "bonsly",
+    "258": "mimejr",
+    "259": "happiny",
+    "260": "munchlax",
+    "261": "mantyke",
+    "262": "weavile",
+    "263": "magnezone",
+    "264": "lickilicky",
+    "265": "rhyperior",
+    "266": "tangrowth",
+    "267": "electivire",
+    "268": "magmortar",
+    "269": "togekiss",
+    "270": "yanmega",
+    "271": "leafeon",
+    "272": "glaceon",
+    "273": "gliscor",
+    "274": "mamoswine",
+    "275": "porygonz",
+    "276": "treecko",
+    "277": "grovyle",
+    "278": "sceptile",
+    "279": "torchic",
+    "280": "combusken",
+    "281": "blaziken",
+    "282": "mudkip",
+    "283": "marshtomp",
+    "284": "swampert",
+    "285": "ralts",
+    "286": "kirlia",
+    "287": "gardevoir",
+    "288": "gallade",
+    "289": "shedinja",
+    "290": "kecleon",
+    "291": "beldum",
+    "292": "metang",
+    "293": "metagross",
+    "294": "bidoof",
+    "295": "spiritomb",
+    "296": "lucario",
+    "297": "gible",
+    "298": "gabite",
+    "299": "garchomp",
+    "300": "mawile",
+    "301": "lileep",
+    "302": "cradily",
+    "303": "anorith",
+    "304": "armaldo",
+    "305": "cranidos",
+    "306": "rampardos",
+    "307": "shieldon",
+    "308": "bastiodon",
+    "309": "slaking",
+    "310": "absol",
+    "311": "duskull",
+    "312": "dusclops",
+    "313": "dusknoir",
+    "314": "wailord",
+    "315": "arceus",
+    "316": "turtwig",
+    "317": "grotle",
+    "318": "torterra",
+    "319": "chimchar",
+    "320": "monferno",
+    "321": "infernape",
+    "322": "piplup",
+    "323": "prinplup",
+    "324": "empoleon",
+    "325": "nosepass",
+    "326": "probopass",
+    "327": "honedge",
+    "328": "doublade",
+    "329": "aegislash",
+    "330": "pawniard",
+    "331": "bisharp",
+    "332": "luxray",
+    "333": "aggron",
+    "334": "flygon",
+    "335": "milotic",
+    "336": "salamence",
+    "337": "klinklang",
+    "338": "zoroark",
+    "339": "sylveon",
+    "340": "kyogre",
+    "341": "groudon",
+    "342": "rayquaza",
+    "343": "dialga",
+    "344": "palkia",
+    "345": "giratina",
+    "346": "regigigas",
+    "347": "darkrai",
+    "348": "genesect",
+    "349": "reshiram",
+    "350": "zekrom",
+    "351": "kyurem",
+    "352": "roserade",
+    "353": "drifblim",
+    "354": "lopunny",
+    "355": "breloom",
+    "356": "ninjask",
+    "357": "banette",
+    "358": "rotom",
+    "359": "reuniclus",
+    "360": "whimsicott",
+    "361": "krookodile",
+    "362": "cofagrigus",
+    "363": "galvantula",
+    "364": "ferrothorn",
+    "365": "litwick",
+    "366": "lampent",
+    "367": "chandelure",
+    "368": "haxorus",
+    "369": "golurk",
+    "370": "pyukumuku",
+    "371": "klefki",
+    "372": "talonflame",
+    "373": "mimikyu",
+    "374": "volcarona",
+    "375": "deino",
+    "376": "zweilous",
+    "377": "hydreigon",
+    "378": "latias",
+    "379": "latios",
+    "380": "deoxys",
+    "381": "jirachi",
+    "382": "nincada",
+    "383": "bibarel",
+    "384": "riolu",
+    "385": "slakoth",
+    "386": "vigoroth",
+    "387": "wailmer",
+    "388": "shinx",
+    "389": "luxio",
+    "390": "aron",
+    "391": "lairon",
+    "392": "trapinch",
+    "393": "vibrava",
+    "394": "feebas",
+    "395": "bagon",
+    "396": "shelgon",
+    "397": "klink",
+    "398": "klang",
+    "399": "zorua",
+    "400": "budew",
+    "401": "roselia",
+    "402": "drifloon",
+    "403": "buneary",
+    "404": "shroomish",
+    "405": "shuppet",
+    "406": "solosis",
+    "407": "duosion",
+    "408": "cottonee",
+    "409": "sandile",
+    "410": "krokorok",
+    "411": "yamask",
+    "412": "joltik",
+    "413": "ferroseed",
+    "414": "axew",
+    "415": "fraxure",
+    "416": "golett",
+    "417": "fletchling",
+    "418": "fletchinder",
+    "419": "larvesta",
+    "420": "stunfisk",
+    "421": "sableye",
+    "422": "venipede",
+    "423": "whirlipede",
+    "424": "scolipede",
+    "425": "tyrunt",
+    "426": "tyrantrum",
+    "427": "snorunt",
+    "428": "glalie",
+    "429": "froslass",
+    "430": "oricorio_1",
+    "431": "oricorio_2",
+    "432": "oricorio_3",
+    "433": "oricorio_4",
+    "434": "trubbish",
+    "435": "garbodor",
+    "436": "carvanha",
+    "437": "sharpedo",
+    "438": "phantump",
+    "439": "trevenant",
+    "440": "noibat",
+    "441": "noivern",
+    "442": "swablu",
+    "443": "altaria",
+    "444": "goomy",
+    "445": "sliggoo",
+    "446": "goodra",
+    "447": "regirock",
+    "448": "regice",
+    "449": "registeel",
+    "450": "necrozma",
+    "451": "stufful",
+    "452": "bewear",
+    "453": "dhelmise",
+    "454": "mareanie",
+    "455": "toxapex",
+    "456": "hawlucha",
+    "457": "cacnea",
+    "458": "cacturne",
+    "459": "sandygast",
+    "460": "palossand",
+    "461": "amaura",
+    "462": "aurorus",
+    "463": "rockruff",
+    "464": "lycanroc_d",
+    "465": "lycanroc_n",
+    "466": "meloetta_a",
+    "467": "meloetta_p",
+    "468": "cresselia",
+    "469": "bruxish",
+    "470": "u_necrozma",
+    "471": "jangmoo",
+    "472": "hakamoo",
+    "473": "kommoo",
+    "474": "wimpod",
+    "475": "golisopod",
+    "476": "fomantis",
+    "477": "lurantis",
+    "478": "carbink",
+    "479": "chespin",
+    "480": "uxie",
+    "481": "mesprit",
+    "482": "azelf",
+    "483": "braixen",
+    "484": "delphox",
+    "485": "heatran",
+    "486": "frogadier",
+    "487": "greninja",
+    "488": "torkoal",
+    "489": "pumpkaboo",
+    "490": "gourgeist",
+    "491": "swirlix",
+    "492": "slurpuff",
+    "493": "scraggy",
+    "494": "scrafty",
+    "495": "lotad",
+    "496": "lombre",
+    "497": "ludicolo",
+    "498": "minior_m",
+    "499": "minior_c",
+    "500": "diancie",
+    "501": "luvdisc",
+    "502": "poochyena",
+    "503": "mightyena",
+    "504": "zigzagoon",
+    "505": "linoone",
+    "506": "wurmple",
+    "507": "silcoon",
+    "508": "beautifly",
+    "509": "cascoon",
+    "510": "dustox",
+    "511": "seedot",
+    "512": "nuzleaf",
+    "513": "shiftry",
+    "514": "taillow",
+    "515": "swellow",
+    "516": "wingull",
+    "517": "pelipper",
+    "518": "surskit",
+    "519": "masquerain",
+    "520": "whismur",
+    "521": "loudred",
+    "522": "exploud",
+    "523": "makuhita",
+    "524": "hariyama",
+    "525": "skitty",
+    "526": "delcatty",
+    "527": "meditite",
+    "528": "medicham",
+    "529": "electrike",
+    "530": "manectric",
+    "531": "plusle",
+    "532": "minun",
+    "533": "volbeat",
+    "534": "illumise",
+    "535": "gulpin",
+    "536": "swalot",
+    "537": "numel",
+    "538": "camerupt",
+    "539": "spoink",
+    "540": "grumpig",
+    "541": "spinda",
+    "542": "zangoose",
+    "543": "seviper",
+    "544": "lunatone",
+    "545": "solrock",
+    "546": "barboach",
+    "547": "whiscash",
+    "548": "corphish",
+    "549": "crawdaunt",
+    "550": "baltoy",
+    "551": "claydol",
+    "552": "castform",
+    "553": "castform_sunny",
+    "554": "castform_rainy",
+    "555": "castformsnowy",
+    "556": "tropius",
+    "557": "chingling",
+    "558": "chimecho",
+    "559": "spheal",
+    "560": "sealeo",
+    "561": "walrein",
+    "562": "clamperl",
+    "563": "huntail",
+    "564": "gorebyss",
+    "565": "relicanth",
+    "566": "cherubi",
+    "567": "burmy",
+    "568": "combee",
+    "638": "cobalion",
+    "639": "terrakion",
+    "640": "virizion",
+    "641": "tornadus",
+    "642": "thundurus",
+    "645": "landorus",
+    "647": "keldeo",
+    "716": "xerneas",
+    "717": "yveltal",
+    "718": "zygarde",
+    "785": "tapu_koko",
+    "786": "tapu_lele",
+    "787": "tapu_bulu",
+    "788": "tapu_fini",
+    "791": "solgaleo",
+    "792": "lunala",
+    "793": "nihilego",
+    "794": "buzzwole",
+    "795": "pheromosa",
+    "796": "xurkitree",
+    "797": "celesteela",
+    "798": "kartana",
+    "799": "guzzlord",
+    "803": "poipole",
+    "804": "naganadel",
+    "805": "stakataka",
+    "806": "blacephalon",
+    "888": "zacian",
+    "889": "zamazenta",
+    "890": "eternatus",
+    "891": "kubfu",
+    "892": "urshifu",
+    "894": "regieleki",
+    "895": "regidrago",
+    "905": "enamorus",
+    "984": "great_tusk",
+    "985": "scream_tail",
+    "986": "brute_bonnet",
+    "987": "flutter_mane",
+    "988": "slither_wing",
+    "989": "sandy_shocks",
+    "1001": "wo_chien",
+    "1002": "chien_pao",
+    "1003": "ting_lu",
+    "1004": "chi_yu",
+    "1005": "roaring_moon",
+    "1007": "koraidon",
+    "1008": "miraidon",
+    "1009": "walking_wake",
+    "1017": "ogerpon",
+    "1020": "gouging_fire",
+    "1021": "raging_bolt",
+    "1024": "terapagos"
+  },
+  "base": {
+    "bulbasaur": {
+      "dex_id": 1,
+      "species_id": "bulbasaur",
+      "sprite": "res://assets/sprites/infinite_fusion/base/bulbasaur.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/bulbasaur_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "venusaur": {
+      "dex_id": 3,
+      "species_id": "venusaur",
+      "sprite": "res://assets/sprites/infinite_fusion/base/venusaur.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/venusaur_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "charmander": {
+      "dex_id": 4,
+      "species_id": "charmander",
+      "sprite": "res://assets/sprites/infinite_fusion/base/charmander.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/charmander_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "charizard": {
+      "dex_id": 6,
+      "species_id": "charizard",
+      "sprite": "res://assets/sprites/infinite_fusion/base/charizard.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/charizard_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "squirtle": {
+      "dex_id": 7,
+      "species_id": "squirtle",
+      "sprite": "res://assets/sprites/infinite_fusion/base/squirtle.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/squirtle_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "blastoise": {
+      "dex_id": 9,
+      "species_id": "blastoise",
+      "sprite": "res://assets/sprites/infinite_fusion/base/blastoise.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/blastoise_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "pidgeot": {
+      "dex_id": 18,
+      "species_id": "pidgeot",
+      "sprite": "res://assets/sprites/infinite_fusion/base/pidgeot.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/pidgeot_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "pikachu": {
+      "dex_id": 25,
+      "species_id": "pikachu",
+      "sprite": "res://assets/sprites/infinite_fusion/base/pikachu.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/pikachu_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "golbat": {
+      "dex_id": 42,
+      "species_id": "golbat",
+      "sprite": "res://assets/sprites/infinite_fusion/base/golbat.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/golbat_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "arcanine": {
+      "dex_id": 59,
+      "species_id": "arcanine",
+      "sprite": "res://assets/sprites/infinite_fusion/base/arcanine.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/arcanine_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "alakazam": {
+      "dex_id": 65,
+      "species_id": "alakazam",
+      "sprite": "res://assets/sprites/infinite_fusion/base/alakazam.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/alakazam_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "gengar": {
+      "dex_id": 94,
+      "species_id": "gengar",
+      "sprite": "res://assets/sprites/infinite_fusion/base/gengar.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/gengar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "exeggutor": {
+      "dex_id": 103,
+      "species_id": "exeggutor",
+      "sprite": "res://assets/sprites/infinite_fusion/base/exeggutor.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/exeggutor_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "chansey": {
+      "dex_id": 113,
+      "species_id": "chansey",
+      "sprite": "res://assets/sprites/infinite_fusion/base/chansey.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/chansey_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "scyther": {
+      "dex_id": 123,
+      "species_id": "scyther",
+      "sprite": "res://assets/sprites/infinite_fusion/base/scyther.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/scyther_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "pinsir": {
+      "dex_id": 127,
+      "species_id": "pinsir",
+      "sprite": "res://assets/sprites/infinite_fusion/base/pinsir.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/pinsir_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "gyarados": {
+      "dex_id": 130,
+      "species_id": "gyarados",
+      "sprite": "res://assets/sprites/infinite_fusion/base/gyarados.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/gyarados_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "lapras": {
+      "dex_id": 131,
+      "species_id": "lapras",
+      "sprite": "res://assets/sprites/infinite_fusion/base/lapras.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/lapras_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "eevee": {
+      "dex_id": 133,
+      "species_id": "eevee",
+      "sprite": "res://assets/sprites/infinite_fusion/base/eevee.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/eevee_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "omanyte": {
+      "dex_id": 138,
+      "species_id": "omanyte",
+      "sprite": "res://assets/sprites/infinite_fusion/base/omanyte.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/omanyte_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "omastar": {
+      "dex_id": 139,
+      "species_id": "omastar",
+      "sprite": "res://assets/sprites/infinite_fusion/base/omastar.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/omastar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "kabuto": {
+      "dex_id": 140,
+      "species_id": "kabuto",
+      "sprite": "res://assets/sprites/infinite_fusion/base/kabuto.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/kabuto_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "kabutops": {
+      "dex_id": 141,
+      "species_id": "kabutops",
+      "sprite": "res://assets/sprites/infinite_fusion/base/kabutops.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/kabutops_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "aerodactyl": {
+      "dex_id": 142,
+      "species_id": "aerodactyl",
+      "sprite": "res://assets/sprites/infinite_fusion/base/aerodactyl.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/aerodactyl_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "snorlax": {
+      "dex_id": 143,
+      "species_id": "snorlax",
+      "sprite": "res://assets/sprites/infinite_fusion/base/snorlax.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/snorlax_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "galarian_articuno": {
+      "dex_id": 144,
+      "species_id": "galarian_articuno",
+      "sprite": "res://assets/sprites/infinite_fusion/base/galarian_articuno.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/galarian_articuno_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "galarian_zapdos": {
+      "dex_id": 145,
+      "species_id": "galarian_zapdos",
+      "sprite": "res://assets/sprites/infinite_fusion/base/galarian_zapdos.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/galarian_zapdos_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "galarian_moltres": {
+      "dex_id": 146,
+      "species_id": "galarian_moltres",
+      "sprite": "res://assets/sprites/infinite_fusion/base/galarian_moltres.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/galarian_moltres_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "dragonite": {
+      "dex_id": 149,
+      "species_id": "dragonite",
+      "sprite": "res://assets/sprites/infinite_fusion/base/dragonite.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/dragonite_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "mewtwo": {
+      "dex_id": 150,
+      "species_id": "mewtwo",
+      "sprite": "res://assets/sprites/infinite_fusion/base/mewtwo.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/mewtwo_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "mew": {
+      "dex_id": 151,
+      "species_id": "mew",
+      "sprite": "res://assets/sprites/infinite_fusion/base/mew.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/mew_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "crobat": {
+      "dex_id": 169,
+      "species_id": "crobat",
+      "sprite": "res://assets/sprites/infinite_fusion/base/crobat.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/crobat_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "togepi": {
+      "dex_id": 175,
+      "species_id": "togepi",
+      "sprite": "res://assets/sprites/infinite_fusion/base/togepi.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/togepi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "togetic": {
+      "dex_id": 176,
+      "species_id": "togetic",
+      "sprite": "res://assets/sprites/infinite_fusion/base/togetic.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/togetic_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "aipom": {
+      "dex_id": 190,
+      "species_id": "aipom",
+      "sprite": "res://assets/sprites/infinite_fusion/base/aipom.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/aipom_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "yanma": {
+      "dex_id": 193,
+      "species_id": "yanma",
+      "sprite": "res://assets/sprites/infinite_fusion/base/yanma.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/yanma_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "espeon": {
+      "dex_id": 196,
+      "species_id": "espeon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/espeon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/espeon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "umbreon": {
+      "dex_id": 197,
+      "species_id": "umbreon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/umbreon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/umbreon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "pineco": {
+      "dex_id": 204,
+      "species_id": "pineco",
+      "sprite": "res://assets/sprites/infinite_fusion/base/pineco.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/pineco_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "scizor": {
+      "dex_id": 212,
+      "species_id": "scizor",
+      "sprite": "res://assets/sprites/infinite_fusion/base/scizor.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/scizor_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "shuckle": {
+      "dex_id": 213,
+      "species_id": "shuckle",
+      "sprite": "res://assets/sprites/infinite_fusion/base/shuckle.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/shuckle_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "heracross": {
+      "dex_id": 214,
+      "species_id": "heracross",
+      "sprite": "res://assets/sprites/infinite_fusion/base/heracross.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/heracross_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "teddiursa": {
+      "dex_id": 216,
+      "species_id": "teddiursa",
+      "sprite": "res://assets/sprites/infinite_fusion/base/teddiursa.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/teddiursa_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "skarmory": {
+      "dex_id": 227,
+      "species_id": "skarmory",
+      "sprite": "res://assets/sprites/infinite_fusion/base/skarmory.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/skarmory_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "blissey": {
+      "dex_id": 242,
+      "species_id": "blissey",
+      "sprite": "res://assets/sprites/infinite_fusion/base/blissey.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/blissey_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "raikou": {
+      "dex_id": 243,
+      "species_id": "raikou",
+      "sprite": "res://assets/sprites/infinite_fusion/base/raikou.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/raikou_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "entei": {
+      "dex_id": 244,
+      "species_id": "entei",
+      "sprite": "res://assets/sprites/infinite_fusion/base/entei.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/entei_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "suicune": {
+      "dex_id": 245,
+      "species_id": "suicune",
+      "sprite": "res://assets/sprites/infinite_fusion/base/suicune.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/suicune_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "larvitar": {
+      "dex_id": 246,
+      "species_id": "larvitar",
+      "sprite": "res://assets/sprites/infinite_fusion/base/larvitar.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/larvitar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "tyranitar": {
+      "dex_id": 248,
+      "species_id": "tyranitar",
+      "sprite": "res://assets/sprites/infinite_fusion/base/tyranitar.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/tyranitar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "lugia": {
+      "dex_id": 249,
+      "species_id": "lugia",
+      "sprite": "res://assets/sprites/infinite_fusion/base/lugia.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/lugia_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "ho_oh": {
+      "dex_id": 250,
+      "species_id": "ho_oh",
+      "sprite": "res://assets/sprites/infinite_fusion/base/ho_oh.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/ho_oh_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "celebi": {
+      "dex_id": 251,
+      "species_id": "celebi",
+      "sprite": "res://assets/sprites/infinite_fusion/base/celebi.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/celebi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "azurill": {
+      "dex_id": 252,
+      "species_id": "azurill",
+      "sprite": "res://assets/sprites/infinite_fusion/base/azurill.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/azurill_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "mimejr": {
+      "dex_id": 258,
+      "species_id": "mimejr",
+      "sprite": "res://assets/sprites/infinite_fusion/base/mimejr.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/mimejr_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "munchlax": {
+      "dex_id": 260,
+      "species_id": "munchlax",
+      "sprite": "res://assets/sprites/infinite_fusion/base/munchlax.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/munchlax_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "rhyperior": {
+      "dex_id": 265,
+      "species_id": "rhyperior",
+      "sprite": "res://assets/sprites/infinite_fusion/base/rhyperior.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/rhyperior_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "togekiss": {
+      "dex_id": 269,
+      "species_id": "togekiss",
+      "sprite": "res://assets/sprites/infinite_fusion/base/togekiss.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/togekiss_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "treecko": {
+      "dex_id": 276,
+      "species_id": "treecko",
+      "sprite": "res://assets/sprites/infinite_fusion/base/treecko.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/treecko_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "combusken": {
+      "dex_id": 280,
+      "species_id": "combusken",
+      "sprite": "res://assets/sprites/infinite_fusion/base/combusken.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/combusken_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "mudkip": {
+      "dex_id": 282,
+      "species_id": "mudkip",
+      "sprite": "res://assets/sprites/infinite_fusion/base/mudkip.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/mudkip_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "ralts": {
+      "dex_id": 285,
+      "species_id": "ralts",
+      "sprite": "res://assets/sprites/infinite_fusion/base/ralts.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/ralts_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "metagross": {
+      "dex_id": 293,
+      "species_id": "metagross",
+      "sprite": "res://assets/sprites/infinite_fusion/base/metagross.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/metagross_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "spiritomb": {
+      "dex_id": 295,
+      "species_id": "spiritomb",
+      "sprite": "res://assets/sprites/infinite_fusion/base/spiritomb.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/spiritomb_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "lucario": {
+      "dex_id": 296,
+      "species_id": "lucario",
+      "sprite": "res://assets/sprites/infinite_fusion/base/lucario.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/lucario_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "gible": {
+      "dex_id": 297,
+      "species_id": "gible",
+      "sprite": "res://assets/sprites/infinite_fusion/base/gible.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/gible_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "garchomp": {
+      "dex_id": 299,
+      "species_id": "garchomp",
+      "sprite": "res://assets/sprites/infinite_fusion/base/garchomp.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/garchomp_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "lileep": {
+      "dex_id": 301,
+      "species_id": "lileep",
+      "sprite": "res://assets/sprites/infinite_fusion/base/lileep.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/lileep_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "cradily": {
+      "dex_id": 302,
+      "species_id": "cradily",
+      "sprite": "res://assets/sprites/infinite_fusion/base/cradily.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/cradily_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "anorith": {
+      "dex_id": 303,
+      "species_id": "anorith",
+      "sprite": "res://assets/sprites/infinite_fusion/base/anorith.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/anorith_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "armaldo": {
+      "dex_id": 304,
+      "species_id": "armaldo",
+      "sprite": "res://assets/sprites/infinite_fusion/base/armaldo.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/armaldo_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "cranidos": {
+      "dex_id": 305,
+      "species_id": "cranidos",
+      "sprite": "res://assets/sprites/infinite_fusion/base/cranidos.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/cranidos_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "rampardos": {
+      "dex_id": 306,
+      "species_id": "rampardos",
+      "sprite": "res://assets/sprites/infinite_fusion/base/rampardos.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/rampardos_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "shieldon": {
+      "dex_id": 307,
+      "species_id": "shieldon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/shieldon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/shieldon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "bastiodon": {
+      "dex_id": 308,
+      "species_id": "bastiodon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/bastiodon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/bastiodon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "arceus": {
+      "dex_id": 315,
+      "species_id": "arceus",
+      "sprite": "res://assets/sprites/infinite_fusion/base/arceus.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/arceus_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "aggron": {
+      "dex_id": 333,
+      "species_id": "aggron",
+      "sprite": "res://assets/sprites/infinite_fusion/base/aggron.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/aggron_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "milotic": {
+      "dex_id": 335,
+      "species_id": "milotic",
+      "sprite": "res://assets/sprites/infinite_fusion/base/milotic.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/milotic_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "salamence": {
+      "dex_id": 336,
+      "species_id": "salamence",
+      "sprite": "res://assets/sprites/infinite_fusion/base/salamence.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/salamence_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "klinklang": {
+      "dex_id": 337,
+      "species_id": "klinklang",
+      "sprite": "res://assets/sprites/infinite_fusion/base/klinklang.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/klinklang_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "zoroark": {
+      "dex_id": 338,
+      "species_id": "zoroark",
+      "sprite": "res://assets/sprites/infinite_fusion/base/zoroark.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/zoroark_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "kyogre": {
+      "dex_id": 340,
+      "species_id": "kyogre",
+      "sprite": "res://assets/sprites/infinite_fusion/base/kyogre.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/kyogre_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "groudon": {
+      "dex_id": 341,
+      "species_id": "groudon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/groudon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/groudon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "rayquaza": {
+      "dex_id": 342,
+      "species_id": "rayquaza",
+      "sprite": "res://assets/sprites/infinite_fusion/base/rayquaza.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/rayquaza_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "dialga": {
+      "dex_id": 343,
+      "species_id": "dialga",
+      "sprite": "res://assets/sprites/infinite_fusion/base/dialga.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/dialga_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "palkia": {
+      "dex_id": 344,
+      "species_id": "palkia",
+      "sprite": "res://assets/sprites/infinite_fusion/base/palkia.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/palkia_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "giratina": {
+      "dex_id": 345,
+      "species_id": "giratina",
+      "sprite": "res://assets/sprites/infinite_fusion/base/giratina.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/giratina_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "regigigas": {
+      "dex_id": 346,
+      "species_id": "regigigas",
+      "sprite": "res://assets/sprites/infinite_fusion/base/regigigas.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/regigigas_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "darkrai": {
+      "dex_id": 347,
+      "species_id": "darkrai",
+      "sprite": "res://assets/sprites/infinite_fusion/base/darkrai.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/darkrai_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "genesect": {
+      "dex_id": 348,
+      "species_id": "genesect",
+      "sprite": "res://assets/sprites/infinite_fusion/base/genesect.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/genesect_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "reshiram": {
+      "dex_id": 349,
+      "species_id": "reshiram",
+      "sprite": "res://assets/sprites/infinite_fusion/base/reshiram.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/reshiram_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "zekrom": {
+      "dex_id": 350,
+      "species_id": "zekrom",
+      "sprite": "res://assets/sprites/infinite_fusion/base/zekrom.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/zekrom_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "kyurem": {
+      "dex_id": 351,
+      "species_id": "kyurem",
+      "sprite": "res://assets/sprites/infinite_fusion/base/kyurem.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/kyurem_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "roserade": {
+      "dex_id": 352,
+      "species_id": "roserade",
+      "sprite": "res://assets/sprites/infinite_fusion/base/roserade.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/roserade_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "volcarona": {
+      "dex_id": 374,
+      "species_id": "volcarona",
+      "sprite": "res://assets/sprites/infinite_fusion/base/volcarona.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/volcarona_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "deino": {
+      "dex_id": 375,
+      "species_id": "deino",
+      "sprite": "res://assets/sprites/infinite_fusion/base/deino.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/deino_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "hydreigon": {
+      "dex_id": 377,
+      "species_id": "hydreigon",
+      "sprite": "res://assets/sprites/infinite_fusion/base/hydreigon.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/hydreigon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "latias": {
+      "dex_id": 378,
+      "species_id": "latias",
+      "sprite": "res://assets/sprites/infinite_fusion/base/latias.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/latias_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "latios": {
+      "dex_id": 379,
+      "species_id": "latios",
+      "sprite": "res://assets/sprites/infinite_fusion/base/latios.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/latios_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "deoxys": {
+      "dex_id": 380,
+      "species_id": "deoxys",
+      "sprite": "res://assets/sprites/infinite_fusion/base/deoxys.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/deoxys_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "jirachi": {
+      "dex_id": 381,
+      "species_id": "jirachi",
+      "sprite": "res://assets/sprites/infinite_fusion/base/jirachi.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/jirachi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "riolu": {
+      "dex_id": 384,
+      "species_id": "riolu",
+      "sprite": "res://assets/sprites/infinite_fusion/base/riolu.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/riolu_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "budew": {
+      "dex_id": 400,
+      "species_id": "budew",
+      "sprite": "res://assets/sprites/infinite_fusion/base/budew.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/budew_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "roselia": {
+      "dex_id": 401,
+      "species_id": "roselia",
+      "sprite": "res://assets/sprites/infinite_fusion/base/roselia.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/roselia_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "axew": {
+      "dex_id": 414,
+      "species_id": "axew",
+      "sprite": "res://assets/sprites/infinite_fusion/base/axew.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/axew_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "larvesta": {
+      "dex_id": 419,
+      "species_id": "larvesta",
+      "sprite": "res://assets/sprites/infinite_fusion/base/larvesta.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/larvesta_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "tyrunt": {
+      "dex_id": 425,
+      "species_id": "tyrunt",
+      "sprite": "res://assets/sprites/infinite_fusion/base/tyrunt.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/tyrunt_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "tyrantrum": {
+      "dex_id": 426,
+      "species_id": "tyrantrum",
+      "sprite": "res://assets/sprites/infinite_fusion/base/tyrantrum.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/tyrantrum_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "regirock": {
+      "dex_id": 447,
+      "species_id": "regirock",
+      "sprite": "res://assets/sprites/infinite_fusion/base/regirock.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/regirock_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "regice": {
+      "dex_id": 448,
+      "species_id": "regice",
+      "sprite": "res://assets/sprites/infinite_fusion/base/regice.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/regice_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "registeel": {
+      "dex_id": 449,
+      "species_id": "registeel",
+      "sprite": "res://assets/sprites/infinite_fusion/base/registeel.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/registeel_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "necrozma": {
+      "dex_id": 450,
+      "species_id": "necrozma",
+      "sprite": "res://assets/sprites/infinite_fusion/base/necrozma.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/necrozma_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "amaura": {
+      "dex_id": 461,
+      "species_id": "amaura",
+      "sprite": "res://assets/sprites/infinite_fusion/base/amaura.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/amaura_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "aurorus": {
+      "dex_id": 462,
+      "species_id": "aurorus",
+      "sprite": "res://assets/sprites/infinite_fusion/base/aurorus.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/aurorus_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "cresselia": {
+      "dex_id": 468,
+      "species_id": "cresselia",
+      "sprite": "res://assets/sprites/infinite_fusion/base/cresselia.png",
+      "icon": "res://assets/sprites/infinite_fusion/base/cresselia_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    }
+  },
+  "fusions": {
+    "bulbasaur.bulbasaur": {
+      "fusion_key": "bulbasaur.bulbasaur",
+      "numeric_key": "1.1",
+      "head_id": "bulbasaur",
+      "body_id": "bulbasaur",
+      "head_dex": 1,
+      "body_dex": 1,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_bulbasaur_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "bulbasaur.charmander": {
+      "fusion_key": "bulbasaur.charmander",
+      "numeric_key": "1.4",
+      "head_id": "bulbasaur",
+      "body_id": "charmander",
+      "head_dex": 1,
+      "body_dex": 4,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/bulbasaur_charmander_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "venusaur.charizard": {
+      "fusion_key": "venusaur.charizard",
+      "numeric_key": "3.6",
+      "head_id": "venusaur",
+      "body_id": "charizard",
+      "head_dex": 3,
+      "body_dex": 6,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/venusaur_charizard_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "charmander.squirtle": {
+      "fusion_key": "charmander.squirtle",
+      "numeric_key": "4.7",
+      "head_id": "charmander",
+      "body_id": "squirtle",
+      "head_dex": 4,
+      "body_dex": 7,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_squirtle_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "charmander.larvitar": {
+      "fusion_key": "charmander.larvitar",
+      "numeric_key": "4.246",
+      "head_id": "charmander",
+      "body_id": "larvitar",
+      "head_dex": 4,
+      "body_dex": 246,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/charmander_larvitar.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/charmander_larvitar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "charizard.blastoise": {
+      "fusion_key": "charizard.blastoise",
+      "numeric_key": "6.9",
+      "head_id": "charizard",
+      "body_id": "blastoise",
+      "head_dex": 6,
+      "body_dex": 9,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_blastoise.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/charizard_blastoise_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_blastoise_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_blastoise_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_blastoise_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "charizard.pikachu": {
+      "fusion_key": "charizard.pikachu",
+      "numeric_key": "6.25",
+      "head_id": "charizard",
+      "body_id": "pikachu",
+      "head_dex": 6,
+      "body_dex": 25,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_pikachu_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "charizard.mewtwo": {
+      "fusion_key": "charizard.mewtwo",
+      "numeric_key": "6.150",
+      "head_id": "charizard",
+      "body_id": "mewtwo",
+      "head_dex": 6,
+      "body_dex": 150,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_mewtwo.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/charizard_mewtwo_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_mewtwo_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_mewtwo_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/charizard_mewtwo_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "squirtle.bulbasaur": {
+      "fusion_key": "squirtle.bulbasaur",
+      "numeric_key": "7.1",
+      "head_id": "squirtle",
+      "body_id": "bulbasaur",
+      "head_dex": 7,
+      "body_dex": 1,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/squirtle_bulbasaur_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "blastoise.charizard": {
+      "fusion_key": "blastoise.charizard",
+      "numeric_key": "9.6",
+      "head_id": "blastoise",
+      "body_id": "charizard",
+      "head_dex": 9,
+      "body_dex": 6,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/blastoise_charizard.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/blastoise_charizard_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/blastoise_charizard_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/blastoise_charizard_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "pikachu.charizard": {
+      "fusion_key": "pikachu.charizard",
+      "numeric_key": "25.6",
+      "head_id": "pikachu",
+      "body_id": "charizard",
+      "head_dex": 25,
+      "body_dex": 6,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/pikachu_charizard.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/pikachu_charizard_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/pikachu_charizard_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/pikachu_charizard_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/pikachu_charizard_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "gengar.alakazam": {
+      "fusion_key": "gengar.alakazam",
+      "numeric_key": "94.65",
+      "head_id": "gengar",
+      "body_id": "alakazam",
+      "head_dex": 94,
+      "body_dex": 65,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gengar_alakazam_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "gyarados.dragonite": {
+      "fusion_key": "gyarados.dragonite",
+      "numeric_key": "130.149",
+      "head_id": "gyarados",
+      "body_id": "dragonite",
+      "head_dex": 130,
+      "body_dex": 149,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/gyarados_dragonite.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/gyarados_dragonite_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gyarados_dragonite_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/gyarados_dragonite_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "eevee.pikachu": {
+      "fusion_key": "eevee.pikachu",
+      "numeric_key": "133.25",
+      "head_id": "eevee",
+      "body_id": "pikachu",
+      "head_dex": 133,
+      "body_dex": 25,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/eevee_pikachu_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "kabuto.mimejr": {
+      "fusion_key": "kabuto.mimejr",
+      "numeric_key": "140.258",
+      "head_id": "kabuto",
+      "body_id": "mimejr",
+      "head_dex": 140,
+      "body_dex": 258,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/kabuto_mimejr.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/kabuto_mimejr_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/kabuto_mimejr_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "snorlax.gengar": {
+      "fusion_key": "snorlax.gengar",
+      "numeric_key": "143.94",
+      "head_id": "snorlax",
+      "body_id": "gengar",
+      "head_dex": 143,
+      "body_dex": 94,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/snorlax_gengar.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/snorlax_gengar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/snorlax_gengar_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "galarian_articuno.galarian_zapdos": {
+      "fusion_key": "galarian_articuno.galarian_zapdos",
+      "numeric_key": "144.145",
+      "head_id": "galarian_articuno",
+      "body_id": "galarian_zapdos",
+      "head_dex": 144,
+      "body_dex": 145,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/galarian_articuno_galarian_zapdos.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/galarian_articuno_galarian_zapdos_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/galarian_articuno_galarian_zapdos_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "galarian_zapdos.galarian_moltres": {
+      "fusion_key": "galarian_zapdos.galarian_moltres",
+      "numeric_key": "145.146",
+      "head_id": "galarian_zapdos",
+      "body_id": "galarian_moltres",
+      "head_dex": 145,
+      "body_dex": 146,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/galarian_zapdos_galarian_moltres.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/galarian_zapdos_galarian_moltres_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "mewtwo.charizard": {
+      "fusion_key": "mewtwo.charizard",
+      "numeric_key": "150.6",
+      "head_id": "mewtwo",
+      "body_id": "charizard",
+      "head_dex": 150,
+      "body_dex": 6,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/mewtwo_charizard_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "mew.celebi": {
+      "fusion_key": "mew.celebi",
+      "numeric_key": "151.251",
+      "head_id": "mew",
+      "body_id": "celebi",
+      "head_dex": 151,
+      "body_dex": 251,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/mew_celebi.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/mew_celebi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/mew_celebi_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "scizor.tyranitar": {
+      "fusion_key": "scizor.tyranitar",
+      "numeric_key": "212.248",
+      "head_id": "scizor",
+      "body_id": "tyranitar",
+      "head_dex": 212,
+      "body_dex": 248,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/scizor_tyranitar.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/scizor_tyranitar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/scizor_tyranitar_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "raikou.entei": {
+      "fusion_key": "raikou.entei",
+      "numeric_key": "243.244",
+      "head_id": "raikou",
+      "body_id": "entei",
+      "head_dex": 243,
+      "body_dex": 244,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/raikou_entei.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/raikou_entei_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/raikou_entei_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/raikou_entei_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "entei.suicune": {
+      "fusion_key": "entei.suicune",
+      "numeric_key": "244.245",
+      "head_id": "entei",
+      "body_id": "suicune",
+      "head_dex": 244,
+      "body_dex": 245,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/entei_suicune.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/entei_suicune_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/entei_suicune_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "tyranitar.aerodactyl": {
+      "fusion_key": "tyranitar.aerodactyl",
+      "numeric_key": "248.142",
+      "head_id": "tyranitar",
+      "body_id": "aerodactyl",
+      "head_dex": 248,
+      "body_dex": 142,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/tyranitar_aerodactyl.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/tyranitar_aerodactyl_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "metagross.rayquaza": {
+      "fusion_key": "metagross.rayquaza",
+      "numeric_key": "293.342",
+      "head_id": "metagross",
+      "body_id": "rayquaza",
+      "head_dex": 293,
+      "body_dex": 342,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/metagross_rayquaza.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/metagross_rayquaza_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": []
+    },
+    "lucario.zoroark": {
+      "fusion_key": "lucario.zoroark",
+      "numeric_key": "296.338",
+      "head_id": "lucario",
+      "body_id": "zoroark",
+      "head_dex": 296,
+      "body_dex": 338,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/lucario_zoroark.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/lucario_zoroark_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/lucario_zoroark_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/lucario_zoroark_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "garchomp.tyranitar": {
+      "fusion_key": "garchomp.tyranitar",
+      "numeric_key": "299.248",
+      "head_id": "garchomp",
+      "body_id": "tyranitar",
+      "head_dex": 299,
+      "body_dex": 248,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/garchomp_tyranitar.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/garchomp_tyranitar_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/garchomp_tyranitar_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/garchomp_tyranitar_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "kyogre.groudon": {
+      "fusion_key": "kyogre.groudon",
+      "numeric_key": "340.341",
+      "head_id": "kyogre",
+      "body_id": "groudon",
+      "head_dex": 340,
+      "body_dex": 341,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/kyogre_groudon_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "groudon.kyogre": {
+      "fusion_key": "groudon.kyogre",
+      "numeric_key": "341.340",
+      "head_id": "groudon",
+      "body_id": "kyogre",
+      "head_dex": 341,
+      "body_dex": 340,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/groudon_kyogre.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/groudon_kyogre_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/groudon_kyogre_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/groudon_kyogre_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "dialga.palkia": {
+      "fusion_key": "dialga.palkia",
+      "numeric_key": "343.344",
+      "head_id": "dialga",
+      "body_id": "palkia",
+      "head_dex": 343,
+      "body_dex": 344,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/dialga_palkia.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/dialga_palkia_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/dialga_palkia_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/dialga_palkia_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/dialga_palkia_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "palkia.dialga": {
+      "fusion_key": "palkia.dialga",
+      "numeric_key": "344.343",
+      "head_id": "palkia",
+      "body_id": "dialga",
+      "head_dex": 344,
+      "body_dex": 343,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/palkia_dialga.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/palkia_dialga_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/palkia_dialga_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/palkia_dialga_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/palkia_dialga_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "reshiram.zekrom": {
+      "fusion_key": "reshiram.zekrom",
+      "numeric_key": "349.350",
+      "head_id": "reshiram",
+      "body_id": "zekrom",
+      "head_dex": 349,
+      "body_dex": 350,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/reshiram_zekrom_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "zekrom.reshiram": {
+      "fusion_key": "zekrom.reshiram",
+      "numeric_key": "350.349",
+      "head_id": "zekrom",
+      "body_id": "reshiram",
+      "head_dex": 350,
+      "body_dex": 349,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "d",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/zekrom_reshiram_alt_d.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    },
+    "jirachi.mew": {
+      "fusion_key": "jirachi.mew",
+      "numeric_key": "381.151",
+      "head_id": "jirachi",
+      "body_id": "mew",
+      "head_dex": 381,
+      "body_dex": 151,
+      "sprite": "res://assets/sprites/infinite_fusion/fusions/jirachi_mew.png",
+      "icon": "res://assets/sprites/infinite_fusion/fusions/jirachi_mew_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 3,
+      "alts": [
+        {
+          "suffix": "a",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/jirachi_mew_alt_a.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "b",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/jirachi_mew_alt_b.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        },
+        {
+          "suffix": "c",
+          "sprite": "res://assets/sprites/infinite_fusion/fusions/jirachi_mew_alt_c.png",
+          "canvas_size": [
+            96,
+            96
+          ],
+          "bottom_margin_px": 4
+        }
+      ]
+    }
+  },
+  "triples": {
+    "enraicune": {
+      "triple_id": "enraicune",
+      "canonical_id": "enraicune",
+      "numeric_key": "243.244.245",
+      "parents": [
+        "raikou",
+        "entei",
+        "suicune"
+      ],
+      "aliases": [
+        "suiraitei",
+        "legendary_beasts"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/enraicune.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/enraicune_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "kyodonquaza": {
+      "triple_id": "kyodonquaza",
+      "canonical_id": "kyodonquaza",
+      "numeric_key": "340.341.342",
+      "parents": [
+        "kyogre",
+        "groudon",
+        "rayquaza"
+      ],
+      "aliases": [
+        "kyoudon_quaza",
+        "raykyodon",
+        "weather_trio"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/kyodonquaza.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/kyodonquaza_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "mewdeosect": {
+      "triple_id": "mewdeosect",
+      "canonical_id": "mewdeosect",
+      "numeric_key": "150.348.380",
+      "parents": [
+        "mewtwo",
+        "deoxys",
+        "genesect"
+      ],
+      "aliases": [
+        "deomewsect",
+        "bio_anomaly_trio"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/mewdeosect.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/mewdeosect_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "mewlebichi": {
+      "triple_id": "mewlebichi",
+      "canonical_id": "mewlebichi",
+      "numeric_key": "151.251.381",
+      "parents": [
+        "mew",
+        "celebi",
+        "jirachi"
+      ],
+      "aliases": [
+        "mewlebachi",
+        "mythical_trio"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/mewlebichi.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/mewlebichi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "paldiatina": {
+      "triple_id": "paldiatina",
+      "canonical_id": "paldiatina",
+      "numeric_key": "343.344.345",
+      "parents": [
+        "dialga",
+        "palkia",
+        "giratina"
+      ],
+      "aliases": [
+        "dialpalkatina",
+        "creation_trio"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/paldiatina.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/paldiatina_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "regiregi": {
+      "triple_id": "regiregi",
+      "canonical_id": "regiregi",
+      "numeric_key": "447.448.449",
+      "parents": [
+        "regirock",
+        "regice",
+        "registeel"
+      ],
+      "aliases": [
+        "regitrio",
+        "legendary_titans"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/regiregi.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/regiregi_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "zapmolcuno": {
+      "triple_id": "zapmolcuno",
+      "canonical_id": "zapmolcuno",
+      "numeric_key": "144.145.146",
+      "parents": [
+        "articuno",
+        "zapdos",
+        "moltres"
+      ],
+      "aliases": [
+        "thu_fi_zer",
+        "legendary_birds"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/zapmolcuno.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/zapmolcuno_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    },
+    "zekyushiram": {
+      "triple_id": "zekyushiram",
+      "canonical_id": "zekyushiram",
+      "numeric_key": "349.350.351",
+      "parents": [
+        "reshiram",
+        "zekrom",
+        "kyurem"
+      ],
+      "aliases": [
+        "kyurem_original",
+        "kyuzekram",
+        "kyureshikrom",
+        "tao_trio"
+      ],
+      "sprite": "res://assets/sprites/infinite_fusion/triples/zekyushiram.png",
+      "icon": "res://assets/sprites/infinite_fusion/triples/zekyushiram_icon.png",
+      "shiny_sprite": "",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "downscale_factor": 1,
+      "alts": []
+    }
+  }
+}

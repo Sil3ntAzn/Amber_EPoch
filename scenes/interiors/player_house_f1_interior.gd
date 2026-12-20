@@ -23,9 +23,11 @@ const FRONT_DOOR_SPAWN: String = "FromPlayerHouse"
 var player: OverworldPlayer = null
 var mom_npc: StaticBody2D = null
 var mom_sprite: BW2CharacterSprite = null
+var house_partner: AmbientTownCreature = null
 var pause_menu: OverworldPauseMenu = null
 var hd2d_stage: HD2DInteriorStage = null
 
+var _hud_layer: CanvasLayer = null
 var _dlg_layer: CanvasLayer = null
 var _dlg_speaker: Label = null
 var _dlg_text: Label = null
@@ -40,6 +42,10 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("overworld_zones"):
 		add_to_group("overworld_zones")
+	if not is_in_group("building_interiors"):
+		add_to_group("building_interiors")
+	if GameState != null and GameState.is_riding_bicycle:
+		GameState.set_riding_bicycle(false)
 
 	_build_room_visuals_and_lighting()
 	_build_room_colliders_and_mom()
@@ -53,6 +59,8 @@ func _ready() -> void:
 		GameState.last_saved_scene_path = "res://scenes/interiors/player_house_f1_interior.tscn"
 	if AudioManager != null:
 		AudioManager.enter_scenario("PLAYER_HOUSE", AudioManager.DEFAULT_BGM_FADE_SEC, true)
+	if WeatherManager != null:
+		WeatherManager.on_interior_entered()
 
 	living_room_ready.emit()
 
@@ -101,12 +109,19 @@ func _build_room_colliders_and_mom() -> void:
 	var bounds := StaticBody2D.new()
 	bounds.name = "RoomWalls"
 	add_child(bounds)
-	_add_wall_rect(bounds, Rect2(56.0, 36.0, 272.0, 68.0))  # North wall + kitchen + TV + bookshelf
+	_add_wall_rect(bounds, Rect2(56.0, 36.0, 272.0, 68.0))  # North wall + kitchen counter + hearth + TV + bookshelf
 	_add_wall_rect(bounds, Rect2(56.0, 198.0, 114.0, 16.0)) # South-left wall
 	_add_wall_rect(bounds, Rect2(214.0, 198.0, 114.0, 16.0))# South-right wall
 	_add_wall_rect(bounds, Rect2(52.0, 36.0, 16.0, 176.0))  # West wall
 	_add_wall_rect(bounds, Rect2(316.0, 36.0, 16.0, 176.0)) # East wall
-	_add_wall_rect(bounds, Rect2(74.0, 128.0, 62.0, 32.0))  # Dining table & chairs
+	# Zone Dividers & Scarlet/Violet Living Furniture (1:1 synced with HD2DInteriorStage, wide >=22px walkways!)
+	_add_wall_rect(bounds, Rect2(150.0, 96.0, 10.0, 22.0))  # Low oak half-wall divider between Kitchen & Living Room
+	_add_wall_rect(bounds, Rect2(84.0, 134.0, 50.0, 34.0))  # Oak dining table + chairs (3D (-2.60, 0.22))
+	_add_wall_rect(bounds, Rect2(222.0, 145.0, 24.0, 14.0)) # Living room coffee table (3D (1.30, 0.26))
+	_add_wall_rect(bounds, Rect2(214.0, 165.0, 40.0, 16.0)) # Plush crimson living room sofa (3D (1.30, 0.92))
+	_add_wall_rect(bounds, Rect2(266.0, 147.0, 20.0, 16.0)) # Cozy reading armchair (3D (2.62, 0.34))
+	_add_wall_rect(bounds, Rect2(106.0, 194.0, 18.0, 14.0)) # West foyer potted fern
+	_add_wall_rect(bounds, Rect2(256.0, 194.0, 18.0, 14.0)) # East foyer potted fern
 
 	var ysort := Node2D.new()
 	ysort.name = "YSortEntities"
@@ -114,10 +129,10 @@ func _build_room_colliders_and_mom() -> void:
 	ysort.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(ysort)
 
-	# Mom / Guardian NPC standing warmly beside the rug & dining table
+	# Mom / Guardian NPC standing warmly between Kitchen & Living Room
 	var mom := _MomInteractable.new()
 	mom.name = "MomNPC"
-	mom.position = Vector2(158.0, 146.0)
+	mom.position = Vector2(156.0, 146.0)
 	mom.on_interact_cb = _on_talk_to_mom
 	var mcol := CollisionShape2D.new()
 	var msh := RectangleShape2D.new()
@@ -133,6 +148,78 @@ func _build_room_colliders_and_mom() -> void:
 	mom_sprite.set_facing_dir(Vector2.RIGHT)
 	ysort.add_child(mom)
 	mom_npc = mom
+
+	# House Partner Creature (friendly Sapshell lounging warmly near the living-room rug & hearth!)
+	house_partner = AmbientTownCreature.new()
+	house_partner.name = "HousePartnerCreature"
+	house_partner.species_id = "sapshell"
+	house_partner.display_name = "Family Sapshell"
+	house_partner.behavior = "lounge"
+	house_partner.sprite_height_m = 0.86
+	house_partner.position = Vector2(182.0, 126.0)
+	house_partner.flavor_lines = PackedStringArray([
+		"Mom's trusty Sapshell curls up warmly beside the living-room rug and lets out a cozy chirrup!",
+		"Sapshell's golden amber shell smells faintly of sweet berry stew from the kitchen hearth.",
+	])
+	ysort.add_child(house_partner)
+
+	# Scarlet & Violet Everyday Interactive Household Props (1:1 aligned with HD-2D Living Room, Kitchen & Foyer!)
+	var fridge := FlavorPropInteractable.new()
+	fridge.name = "KitchenFridge"
+	fridge.prop_kind = "fridge"
+	fridge.speaker_title = "PANTRY FRIDGE"
+	fridge.position = Vector2(78.0, 104.0)
+	fridge.collider_size = Vector2(24.0, 16.0)
+	fridge.pixel_font = pixel_font
+	add_child(fridge)
+
+	var stove_pot := FlavorPropInteractable.new()
+	stove_pot.name = "KitchenStovePot"
+	stove_pot.prop_kind = "stove_pot"
+	stove_pot.speaker_title = "SIMMERING HEARTH POT"
+	stove_pot.position = Vector2(108.0, 104.0)
+	stove_pot.collider_size = Vector2(28.0, 16.0)
+	stove_pot.pixel_font = pixel_font
+	add_child(stove_pot)
+
+	var map_poster := FlavorPropInteractable.new()
+	map_poster.name = "LivingRoomMesozoicMap"
+	map_poster.prop_kind = "poster"
+	map_poster.speaker_title = "KINDLE ISLES REGIONAL MAP"
+	map_poster.custom_lines = PackedStringArray([
+		"A framed hand-inked chart tracing Basalt Haven, Route 1's Cycad Trail, Sparkcrag City, and the towering Epoch Citadel.",
+	])
+	map_poster.position = Vector2(174.0, 104.0)
+	map_poster.collider_size = Vector2(28.0, 16.0)
+	map_poster.pixel_font = pixel_font
+	add_child(map_poster)
+
+	var lr_tv := FlavorPropInteractable.new()
+	lr_tv.name = "LivingRoomTV"
+	lr_tv.prop_kind = "tv"
+	lr_tv.speaker_title = "KINDLE ISLES TV"
+	lr_tv.position = Vector2(210.0, 104.0)
+	lr_tv.collider_size = Vector2(28.0, 16.0)
+	lr_tv.pixel_font = pixel_font
+	add_child(lr_tv)
+
+	var lr_bookshelf := FlavorPropInteractable.new()
+	lr_bookshelf.name = "LivingRoomBookshelf"
+	lr_bookshelf.prop_kind = "bookshelf"
+	lr_bookshelf.speaker_title = "FAMILY BOOKSHELF"
+	lr_bookshelf.position = Vector2(252.0, 104.0)
+	lr_bookshelf.collider_size = Vector2(28.0, 16.0)
+	lr_bookshelf.pixel_font = pixel_font
+	add_child(lr_bookshelf)
+
+	var foyer_rack := FlavorPropInteractable.new()
+	foyer_rack.name = "EntryFoyerCoatRack"
+	foyer_rack.prop_kind = "coat_rack"
+	foyer_rack.speaker_title = "ENTRY FOYER"
+	foyer_rack.position = Vector2(154.0, 192.0)
+	foyer_rack.collider_size = Vector2(22.0, 14.0)
+	foyer_rack.pixel_font = pixel_font
+	add_child(foyer_rack)
 
 
 func _add_wall_rect(body: StaticBody2D, rect: Rect2) -> void:
@@ -219,7 +306,7 @@ func _mount_hd2d_stage() -> void:
 	hd2d_stage = HD2DInteriorStage.new()
 	hd2d_stage.name = "HD2DHouseF1Stage"
 	add_child(hd2d_stage)
-	hd2d_stage.setup_room("house_f1", player, mom_npc)
+	hd2d_stage.setup_room("house_f1", player, mom_npc, { "house_partner": house_partner })
 
 
 func _setup_hud_and_pause_menu() -> void:
@@ -227,18 +314,26 @@ func _setup_hud_and_pause_menu() -> void:
 	hud.name = "HouseF1HUD"
 	hud.layer = 40
 	add_child(hud)
+	_hud_layer = hud
 
-	var banner := PanelContainer.new()
-	banner.position = Vector2(8.0, 8.0)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.08, 0.14, 0.92), Color(1.0, 0.72, 0.22), 2, 5))
-	hud.add_child(banner)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hud.add_child(root)
 
-	var t_lbl := Label.new()
-	var p_name := GameState.trainer_name.to_upper() if GameState != null and not GameState.trainer_name.is_empty() else "PLAYER"
-	t_lbl.text = "%s'S HOUSE • 1F LIVING ROOM" % p_name
-	_style_lbl(t_lbl, 8, Color(1.0, 0.80, 0.28))
-	banner.add_child(t_lbl)
+	var p_name := GameState.trainer_name.to_upper() if GameState != null and not GameState.trainer_name.is_empty() else "AURORA"
+	var ribbon := ZoneBannerRibbon.new()
+	ribbon.name = "ZoneLocationRibbon"
+	root.add_child(ribbon)
+	ribbon.setup_banner("%s'S HOUSE" % p_name, "1F LIVING ROOM", ZoneBannerRibbon.DEFAULT_ACCENT, true)
+
+	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
+		"[WASD] Move  •  [E] Interact  •  [ESC] Menu",
+		player,
+		ZoneBannerRibbon.DEFAULT_ACCENT
+	)
+	root.add_child(hint_bar)
 
 	pause_menu = OverworldPauseMenu.new()
 	pause_menu.name = "OverworldPauseMenu"
@@ -249,15 +344,12 @@ func _run_first_time_mom_intro() -> void:
 	if is_instance_valid(mom_sprite) and is_instance_valid(player):
 		mom_sprite.set_facing_dir(mom_npc.global_position.direction_to(player.global_position))
 	var p_name := GameState.trainer_name if GameState != null and not GameState.trainer_name.is_empty() else "Scout"
-	var lines := PackedStringArray([
-		"Good morning, %s! Professor Von Valencius stopped by earlier—he's waiting for you at his Paleo-Research Lab right up the path!" % p_name,
-		"Before you dash out into Basalt Haven, take your new RUNNING SHOES & PALEO-GEAR RIG! Hold [SHIFT] anytime to sprint.",
-		"Be safe out there, and come home anytime if you and your partner need a warm rest!",
-	])
+	var lines := StoryDirector.get_mom_intro_lines(p_name)
 	_show_dialogue("MOM", lines, func() -> void:
 		if GameState != null:
-			GameState.set_flag("mom_intro_seen", true)
-			GameState.set_flag("has_running_shoes", true)
+			GameState.set_flag("mom_intro_seen", true, false)
+			GameState.set_flag("has_running_shoes", true, false)
+			GameState.set_flag(GameState.StoryFlags.ACT1_MOM_GEAR_GIVEN, true, false)
 			if auto_save_on_mom_intro:
 				GameState.save_game()
 		if AudioManager != null:
@@ -341,6 +433,8 @@ func _show_dialogue(speaker: String, lines: PackedStringArray, on_done: Callable
 	_dlg_speaker.text = " %s " % speaker.to_upper()
 	_dlg_text.text = _dlg_lines[0]
 	_dlg_layer.visible = true
+	if is_instance_valid(_hud_layer):
+		_hud_layer.visible = false
 	BattleSFX.play_cue("select", self)
 
 
@@ -361,6 +455,8 @@ func _input(event: InputEvent) -> void:
 			_dlg_active = false
 			if is_instance_valid(_dlg_layer):
 				_dlg_layer.visible = false
+			if is_instance_valid(_hud_layer):
+				_hud_layer.visible = true
 			if is_instance_valid(player):
 				player.set_movement_locked(false)
 			if _dlg_on_done.is_valid():
@@ -393,6 +489,8 @@ class _MomInteractable extends StaticBody2D:
 	var on_interact_cb: Callable = Callable()
 
 	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
 		if not is_in_group("interactables"):
 			add_to_group("interactables")
 

@@ -390,6 +390,105 @@ ASSET_SPECS: List[Dict[str, Any]] = [
             "determined pose, crisp dark pixel outline, centered"
         ),
     },
+    # --- 7 Main Storyline Cast Portraits (Gen 5 BW2 Tone — 96x96 NEAREST) ---
+    {
+        "id": "story_valencius_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/valencius_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40301,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of weathered older professor "
+            "in Paleo-Tech white lab coat with dark collar, silver-streaked hair, short trimmed beard, glowing golden amber "
+            "monocle over one eye, tired warm compassionate expression, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_vex_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/vex_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40302,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of guarded intense rival teen "
+            "with messy silver-white hair, sharp amber eyes, dark obsidian explorer jacket, frayed burnt-amber scarf, "
+            "stoic expression, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_vespera_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/vespera_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40303,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of composed refined woman "
+            "with dark violet-black swept-back hair, calm golden eyes, obsidian and gold-amber filigree high-collar coat, "
+            "hexagonal amber brooch, coldly empathetic serene smile, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_korr_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/korr_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40304,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of scarred rugged volcanic-armor "
+            "enforcer with cropped dark crimson-brown hair, diagonal cheek scar, charcoal basalt armor plates with glowing "
+            "magma-orange conduit trim, stern expression, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_sera_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/sera_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40305,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of clinical detached geneticist "
+            "woman with asymmetrical teal-black bob haircut, glowing translucent cyan tactical visor, dark navy and silver "
+            "lab coat with cyan circuit seams, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_taro_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/taro_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40306,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of seasoned Triassic fossil-smith "
+            "man with dark headband, spiky brown hair, warm resolute grin, soot-dusted leather apron over burnt-orange tunic, "
+            "glowing amber pendant, crisp dark pixel outline, centered"
+        ),
+    },
+    {
+        "id": "story_aurelius_portrait",
+        "category": "trainer",
+        "output": "assets/characters/bw2/portraits/aurelius_portrait.png",
+        "gen_size": (768, 768),
+        "target_size": (96, 96),
+        "cutout": True,
+        "seed": 40307,
+        "prompt": (
+            "gen5, pokemon trainer sprite, pixel art, white background, chest-up portrait of stoic elder man in his 60s "
+            "with swept-back silver hair and trimmed silver beard, ivory and charcoal ceremonial cloak clasped with a glowing "
+            "gold and cyan Tri-Era crest, crisp dark pixel outline, centered"
+        ),
+    },
     # --- Modernized BW2 Buildings ---
     {
         "id": "bw2_player_house",
@@ -460,6 +559,91 @@ ASSET_SPECS: List[Dict[str, Any]] = [
             "pixel art, gen 5 pokemon black and white 2 RPG building exterior, volcanic basalt apex trial "
             "pokemon gym stadium, angled 2.5D top-down perspective, glowing amber magma conduits, carved stone "
             "archway entrance, crisp dark pixel outline, white background"
+        ),
+    },
+    # --- Unique Scene-Specific Framed Interior Wall Posters (TEXTURE_FILTER_NEAREST) ---
+    {
+        "id": "poster_bedroom_league",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_bedroom_league.png",
+        "gen_size": (1024, 1024),
+        "target_size": (128, 128),
+        "cutout": False,
+        "seed": 30101,
+        "prompt": (
+            "16-bit pixel art poster illustration, classic pokemon league epoch citadel skyline, "
+            "distant golden stone observatory spire rising over volcanic basalt peaks at sunset, "
+            "warm amber clouds, teal twilight sky, octopath hd-2d palette, no text, no frame"
+        ),
+    },
+    {
+        "id": "poster_lab_fossils",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_lab_fossils.png",
+        "gen_size": (1024, 768),
+        "target_size": (128, 96),
+        "cutout": False,
+        "seed": 30102,
+        "prompt": (
+            "16-bit pixel art vintage museum schematic on warm cream parchment grid, "
+            "spiral ammonite fossil, anatomical dinosaur skull sketch, faceted honey amber crystal "
+            "diagram with brass ink lines, warm sepia outlines, no text, no frame"
+        ),
+    },
+    {
+        "id": "poster_medbay_care",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_medbay_care.png",
+        "gen_size": (1024, 768),
+        "target_size": (128, 96),
+        "cutout": False,
+        "seed": 30103,
+        "prompt": (
+            "16-bit pixel art pokemon center recovery infographic on warm cream background, "
+            "central red and white pokeball with amber healing cross surrounded by 6 elemental "
+            "badges fire water electric rock leaf dragon with gold arrows, no text, no frame"
+        ),
+    },
+    {
+        "id": "poster_triassic_volcano",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_triassic_volcano.png",
+        "gen_size": (1024, 768),
+        "target_size": (128, 96),
+        "cutout": False,
+        "seed": 30104,
+        "prompt": (
+            "16-bit pixel art geological relief print of volcanic caldera flats, hexagonal basalt "
+            "cliffs, glowing orange magma river, prehistoric ferns, misty tyrannosaur titan "
+            "silhouette on volcano rim, warm ochre sky, vintage travel print, no text, no frame"
+        ),
+    },
+    {
+        "id": "poster_jurassic_canopy",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_jurassic_canopy.png",
+        "gen_size": (1024, 768),
+        "target_size": (128, 96),
+        "cutout": False,
+        "seed": 30105,
+        "prompt": (
+            "16-bit pixel art botanical print of sunlit jurassic fernwood canopy, towering cycad "
+            "palms, emerald ferns, golden mist rays, warm sandstone and brass glass skybridge "
+            "spanning mossy cliffs, warm earthy tones, no text, no frame"
+        ),
+    },
+    {
+        "id": "poster_cretaceous_citadel",
+        "category": "poster",
+        "output": "assets/interiors/posters/poster_cretaceous_citadel.png",
+        "gen_size": (1024, 768),
+        "target_size": (128, 96),
+        "cutout": False,
+        "seed": 30106,
+        "prompt": (
+            "16-bit pixel art embroidered historical tapestry in deep slate crimson and antique gold, "
+            "three golden amber fossil medallions in a triangle above a dramatic crescent volcanic "
+            "crater under starry sky with filigree border, no text, no frame"
         ),
     },
     # --- Gen 5 480x270 Battle Backgrounds ---

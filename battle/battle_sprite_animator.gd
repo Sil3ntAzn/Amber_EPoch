@@ -86,6 +86,8 @@ var _rig_root: Node2D = null
 var _static_sprite: Sprite2D = null
 var _anim_sprite: AnimatedSprite2D = null
 var _fx_overlay_sprite: Sprite2D = null
+var pixel_idle_animator: PixelIdleAnimator = null
+var shiny_sparkle_vfx: ShinySparkleVFX = null
 var _fx_material: ShaderMaterial = null
 var _overlay_material: ShaderMaterial = null
 var _uses_external_shader: bool = false
@@ -176,6 +178,17 @@ func _ensure_visual_nodes() -> void:
 	_fx_overlay_sprite.visible = false
 	_rig_root.add_child(_fx_overlay_sprite)
 
+	shiny_sparkle_vfx = ShinySparkleVFX.new()
+	shiny_sparkle_vfx.name = "ShinySparkleVFX"
+	shiny_sparkle_vfx.z_index = 4
+	_rig_root.add_child(shiny_sparkle_vfx)
+
+	pixel_idle_animator = PixelIdleAnimator.new()
+	pixel_idle_animator.name = "PixelIdleAnimator"
+	pixel_idle_animator.sprite = _static_sprite
+	pixel_idle_animator.shiny_vfx = shiny_sparkle_vfx
+	add_child(pixel_idle_animator)
+
 
 func get_sprite_2d() -> Sprite2D:
 	_ensure_visual_nodes()
@@ -248,6 +261,13 @@ func detect_floating_from_metadata(species_id: String, types: Array = [], abilit
 
 func set_primal_awakened(awakened: bool) -> void:
 	is_primal_awakened = awakened
+	if is_instance_valid(pixel_idle_animator):
+		pixel_idle_animator.set_overdrive_intensity(awakened)
+
+
+func set_overdrive_intensity(active: bool) -> void:
+	if is_instance_valid(pixel_idle_animator):
+		pixel_idle_animator.set_overdrive_intensity(active)
 
 
 func set_stunned(stunned: bool) -> void:
@@ -316,6 +336,17 @@ func apply_creature_visual(creature_dict: Dictionary) -> Dictionary:
 	var assigned_mat: Material = _static_sprite.material
 	var tex: Texture2D = _static_sprite.texture
 	set_static_texture(tex, assigned_mat, is_shiny)
+	if is_instance_valid(pixel_idle_animator) and (assigned_mat == null or (assigned_mat is ShaderMaterial and (assigned_mat as ShaderMaterial).shader == ShinyVisuals._get_shader_2d())):
+		var typed_arr: Array[String] = []
+		for rt in types_arr:
+			typed_arr.append(str(rt))
+		var is_boss_mon := bool(creature_dict.get("is_triple_fused", false)) or bool(creature_dict.get("is_alpha", false))
+		var inferred_mode := SpriteIdleAnimator.classify_motion_mode(creature_dict)
+		var sr_sp_key := SpriteRegistry.resolve_creature_key(creature_dict)
+		pixel_idle_animator.setup_for_creature(typed_arr, is_boss_mon, inferred_mode, is_shiny, sr_sp_key if not sr_sp_key.is_empty() else sp_id)
+		_uses_external_shader = true
+		if is_primal_awakened:
+			pixel_idle_animator.set_overdrive_intensity(true)
 	reset_pose(false)
 	return vis
 
@@ -341,6 +372,8 @@ func _sync_pivot_offsets() -> void:
 		_static_sprite.offset = Vector2(0.0, -tex_h * 0.5)
 		if is_instance_valid(_fx_overlay_sprite):
 			_fx_overlay_sprite.offset = _static_sprite.offset
+	if is_instance_valid(shiny_sparkle_vfx):
+		shiny_sparkle_vfx.position = Vector2(0.0, -tex_h * 0.5)
 
 
 func stop_all_actions() -> void:

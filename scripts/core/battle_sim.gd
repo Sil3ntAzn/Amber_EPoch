@@ -40,11 +40,14 @@ func load_default_config() -> void:
 			type_chart = tp.get("chart", {})
 
 func get_type_effectiveness(move_type: String, defender_types: Array) -> float:
-	var row: Dictionary = type_chart.get(move_type, {})
+	var norm_mv := move_type.strip_edges().capitalize()
+	var row: Dictionary = type_chart.get(move_type, type_chart.get(norm_mv, {}))
 	var mult := 1.0
 	for dt in defender_types:
-		var m := float(row.get(str(dt), 1.0))
-		if weather == "delta_stream" and str(dt) == "Flying" and m > 1.0:
+		var raw_dt := str(dt).strip_edges()
+		var norm_dt := raw_dt.capitalize()
+		var m := float(row.get(raw_dt, row.get(norm_dt, 1.0)))
+		if weather == "delta_stream" and norm_dt == "Flying" and m > 1.0:
 			m = 1.0
 		mult *= m
 	return mult

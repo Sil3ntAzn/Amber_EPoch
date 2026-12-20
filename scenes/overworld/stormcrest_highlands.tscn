@@ -1,4 +1,4 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -10,6 +10,9 @@
 [ext_resource type="Script" path="res://overworld/conduit_grapple_anchor.gd" id="grapple"]
 [ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
 [ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/honey_tree.gd" id="honey"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(24, 48)
@@ -205,3 +208,27 @@ required_story_flag = "act3_spire_breached"
 completion_flag = "act3_extinction_fossil_resolved"
 hazard_preset_id = "tectonic_pulses"
 enables_phase_shift = true
+
+[node name="FrostCheriTreeStormcrest" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(128, 224)
+script = ExtResource("berry")
+tree_id = "tree_stormcrest_cheri_01"
+berry_id = "frost_cheri_berry"
+
+[node name="LumAmberTreeStormcrest" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(720, 384)
+script = ExtResource("berry")
+tree_id = "tree_stormcrest_lum_02"
+berry_id = "lum_amber_berry"
+
+[node name="StormcrestHoneyTree" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(272, 320)
+script = ExtResource("honey")
+tree_id = "honey_tree_stormcrest_highlands"
+zone_id = "stormcrest_highlands"
+
+[node name="GagDefinitelyJustARock" parent="YSortEntities" instance=ExtResource("gag_interact")]
+position = Vector2(664, 248)
+gag_type = 4
+rock_ambush_species = "chonk_2_0"
+rock_ambush_level = 38

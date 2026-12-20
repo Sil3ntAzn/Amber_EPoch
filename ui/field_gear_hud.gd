@@ -36,6 +36,8 @@ var _toast_tween: Tween = null
 func _ready() -> void:
 	layer = 55 # Above overworld & battle overlays, cleanly below OverworldPauseMenu (layer 60)
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	if not is_in_group("field_gear_huds"):
 		add_to_group("field_gear_huds")
 
@@ -44,6 +46,10 @@ func _ready() -> void:
 
 	if not GameState.field_gear_unlocked.is_connected(_on_field_gear_unlocked):
 		GameState.field_gear_unlocked.connect(_on_field_gear_unlocked)
+	if not GameState.pause_menu_visibility_changed.is_connected(_on_pause_visibility_changed):
+		GameState.pause_menu_visibility_changed.connect(_on_pause_visibility_changed)
+	if is_instance_valid(_root):
+		_root.visible = not GameState.is_pause_menu_open
 
 	refresh_contextual_pill()
 
@@ -51,9 +57,16 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if GameState.field_gear_unlocked.is_connected(_on_field_gear_unlocked):
 		GameState.field_gear_unlocked.disconnect(_on_field_gear_unlocked)
+	if GameState.pause_menu_visibility_changed.is_connected(_on_pause_visibility_changed):
+		GameState.pause_menu_visibility_changed.disconnect(_on_pause_visibility_changed)
 	_unbind_player()
 	if is_instance_valid(_toast_tween):
 		_toast_tween.kill()
+
+
+func _on_pause_visibility_changed(is_open: bool) -> void:
+	if is_instance_valid(_root):
+		_root.visible = not is_open
 
 
 func bind_player(p_player: OverworldPlayer) -> void:

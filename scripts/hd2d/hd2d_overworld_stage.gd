@@ -11,40 +11,151 @@ extends Node3D
 ## floating Pokémon '!' Trainer Exclamation popups, and bouncy Sprite3D Follower!
 
 const PX_TO_M: float = 1.0 / 16.0
+const ArchBuilder = preload("res://scripts/hd2d/hd2d_architecture_builder.gd")
+const PLAYER_LANTERN_BASE_RANGE_M: float = 4.25
+const PLAYER_LANTERN_RADIUS_BOOST: float = 1.18 # +18% wider nighttime ambient lantern radius!
 
 var zone_ref: OverworldZone2D = null
 var camera: Camera3D = null
 var player_billboard: HD2DSpriteBillboard = null
 var follower_billboard: HD2DSpriteBillboard = null
+var _player_lantern_light: OmniLight3D = null
+var _follower_fire_light: OmniLight3D = null
+var _follower_fire_halo: Sprite3D = null
+var _follower_fire_halo_mat: StandardMaterial3D = null
+static var _fire_halo_tex_3d: ImageTexture = null
+var _follower_antic_bubble_3d: Sprite3D = null
+var _follower_antic_last_emote: String = ""
 
-var _npc_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "is_trainer", "excl_label", "base_facing", "glance_phase" }
+var _npc_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "is_trainer", "excl_label", "indicator", "base_facing", "glance_phase" }
+var _sprocket_ambush_pairs: Array[Dictionary] = [] # { "node2d", "root", "grunt_a", "grunt_b", "alert_cue", "indicator" }
+var _route1_vex_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "indicator" }
+var _amber_capsule_pairs: Array[Dictionary] = [] # { "node2d", "root", "sprite", "base_y", "phase" }
+var _campsite_pairs: Array[Dictionary] = [] # { "node2d", "root", "flame_sp", "fire_light", "party_bbs", "phase" }
+var _bike_heist_pairs: Array[Dictionary] = [] # { "node2d", "root", "grunt_a", "grunt_b", "bike_sp", "indicator" }
+var _wheelworks_display_bike: Sprite3D = null
+var _heist_cutscene_root: Node3D = null
+var _heist_cutscene_ga: HD2DSpriteBillboard = null
+var _heist_cutscene_gb: HD2DSpriteBillboard = null
+var _heist_cutscene_bike: Sprite3D = null
+var _heist_cutscene_excl: Sprite3D = null
+var _ambient_creature_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "base_pos", "behavior", "phase" }
+var _chonk_pairs: Array[Dictionary] = [] # { "node2d", "billboard" }
+var _berry_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "phase", "shake_t", "base_x" }
+var _honey_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "drip_particles", "alert_cue", "sway_t", "base_x" }
+var medbay_exteriors: Array[AmberCoreMedBayExterior] = []
+var lab_exteriors: Array[ValenciusLabExterior] = []
+var north_gate_arch: NorthGateArch = null
+var gate_atmosphere: Node3D = null
+var _gate_arch_chime_played: bool = false
+var _world_env: WorldEnvironment = null
+var _sun_light: DirectionalLight3D = null
+var time_weather_atmosphere: TimeWeatherAtmosphere = null
+var _use_dynamic_tod: bool = true
+var _volumetric_godrays: Array[Node3D] = []
+var _night_fireflies: GPUParticles3D = null
+var _night_firefly_mat: StandardMaterial3D = null
+var _ground_mat: Material = null
+var _road_mat: StandardMaterial3D = null
+var _fg_fade_mats: Array[ShaderMaterial] = []
+var _weather_vfx_root: Node3D = null
+var _weather_ash_gpu: GPUParticles3D = null
+var _weather_ember_gpu: GPUParticles3D = null
+var _weather_rain_gpu: GPUParticles3D = null
+var _weather_splash_gpu: GPUParticles3D = null
+var _weather_storm_shards_gpu: GPUParticles3D = null
+var _weather_storm_rain_gpu: GPUParticles3D = null
+var _rain_puddles: Array[MeshInstance3D] = []
+var _building_shelter_pts_2d: Array[Vector2] = []
+var _road_cells: Dictionary = {}
+var _boardwalk_cells: Dictionary = {}
+var _arch_anim_registry: Dictionary = {}
+var _living_bobbing_props: Array[Dictionary] = [] # { "node": Node3D, "base_y": float, "bob_amp": float, "roll_amp": float, "pitch_amp": float, "speed": float, "phase": float }
+var _e_keycap_3d: Sprite3D = null
+var _fishing_bobber_3d: Node3D = null
+var _fishing_bite_alert_3d: Sprite3D = null
+var _fishing_biting: bool = false
+var _fishing_bobber_base: Vector3 = Vector3.ZERO
 var _tall_grass_tufts: Array[Dictionary] = [] # { "node": Sprite3D, "phase": float }
+var _living_wind_hubs: Array[Node3D] = []
+var _living_glider_pairs: Array[Dictionary] = [] # { "sky2d": SkyGliderAmbient, "birds": Array[Node3D], "shadows": Array[MeshInstance3D] }
+var _living_glow_lights: Array[Dictionary] = [] # { "light": OmniLight3D, "base_e": float, "phase": float }
 var _grass_zones_2d: Array[Rect2] = []
 var _grass_leaf_burst: CPUParticles3D = null
 var _leaf_burst_cd: float = 0.0
+var _player_bike_mode: bool = false
+var _bike_dust_gpu: GPUParticles3D = null
+var _wheelworks_gears: Array[Node3D] = []
+var _wild_creature_pairs: Array[Dictionary] = [] # { "node2d", "rig", "billboard", "leaf_gpu", "alert_sp", "shiny_gpu", "shiny_light", "twinkle_sfx", "twinkle_timer", "spawn_sfx" }
+var _shaking_grass_rig: Dictionary = {} # { "node2d", "root", "tufts", "blades_gpu", "glint_light", "rustle_sfx" }
 var _last_follower_species: String = ""
-var _cam_pitch_deg: float = 36.0
-var _cam_dist: float = 13.8
+var _last_follower_shiny: bool = false
+var _cam_pitch_deg: float = 35.0
+var _cam_dist: float = 15.6
 var _anim_t: float = 0.0
 
 
 func setup_from_zone(zone: OverworldZone2D) -> void:
 	zone_ref = zone
-	var env_preset := "route_1" if zone.zone_id == "route_1" else "basalt_haven"
-	HD2DEnvironment.build_world_env_and_sun(self, env_preset, _cam_dist)
+	_arch_anim_registry.clear()
+	_living_bobbing_props.clear()
+	var atmo: Dictionary = zone.get_resolved_atmosphere()
+	var preset_id: String = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
+	if zone.zone_id == "rimwatch_camp":
+		preset_id = "AFTERNOON_GOLDEN"
+	elif zone.zone_id in ["tideglass_cove", "cycad_spire"]:
+		preset_id = "DAYLIGHT_MORNING"
+	# Strictly zero blurry DOF across HD-2D overworld zones so pixel-art architecture & UI overlays stay 100% razor-sharp!
+	var disable_dof := true
+	var light_res := LightingManager.apply_preset_to_stage(self, preset_id, _cam_dist + 8.8, 12.0, 0.0 if disable_dof else 0.038, false)
+	_world_env = light_res.get("world_env") as WorldEnvironment
+	_sun_light = light_res.get("sun") as DirectionalLight3D
+	if disable_dof and is_instance_valid(_world_env) and _world_env.camera_attributes is CameraAttributesPractical:
+		var cattrs := _world_env.camera_attributes as CameraAttributesPractical
+		cattrs.dof_blur_far_enabled = false
+		cattrs.dof_blur_near_enabled = false
+		cattrs.dof_blur_amount = 0.0
+	_use_dynamic_tod = preset_id in ["DAYLIGHT_MORNING", "AFTERNOON_GOLDEN", "CANOPY_DAPPLED"]
+	_volumetric_godrays.clear()
+	if _use_dynamic_tod and TimeOfDayManager != null:
+		TimeOfDayManager.apply_to_world_and_sun(_world_env, _sun_light)
+
+	time_weather_atmosphere = TimeWeatherAtmosphere.new()
+	time_weather_atmosphere.name = "TimeWeatherAtmosphere"
+	add_child(time_weather_atmosphere)
+	time_weather_atmosphere.auto_sync_every_frame = _use_dynamic_tod
+	time_weather_atmosphere.bind_stage(_world_env, _sun_light, zone.zone_id)
 
 	camera = Camera3D.new()
 	camera.name = "HD2DOverworldCamera"
-	camera.fov = 38.0
+	camera.fov = 32.0
 	add_child(camera)
 	camera.make_current()
+	if PixelArtEnforcer != null:
+		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
 
 	_build_terrain_and_roads()
 	_build_perimeter_cliffs_and_forest()
 	_build_buildings_and_world_props()
+	_build_berry_trees()
+	_build_honey_trees()
+	_build_3d_benches()
 	_build_tall_grass_fields()
 	_build_grass_rustle_particles()
 	_build_dynamic_actors()
+	_build_wild_creatures_and_phenomena()
+	_build_night_fireflies()
+	_build_dynamic_weather_vfx()
+
+	_e_keycap_3d = HD2DEnvironment.make_floating_e_keycap_indicator()
+	_e_keycap_3d.visible = false
+	add_child(_e_keycap_3d)
+	if is_instance_valid(zone_ref.player):
+		zone_ref.player.use_3d_interact_prompt = true
+
+	_fishing_bite_alert_3d = HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.34, 0.22))
+	_fishing_bite_alert_3d.visible = false
+	add_child(_fishing_bite_alert_3d)
 
 	var center_3d := Vector3(float(zone.map_tiles_w) * 0.5, 2.4, float(zone.map_tiles_h) * 0.5)
 	var ext_3d := Vector3(float(zone.map_tiles_w) * 0.45, 2.2, float(zone.map_tiles_h) * 0.45)
@@ -58,7 +169,22 @@ func _map_2d(p2: Vector2) -> Vector3:
 	return Vector3(p2.x * PX_TO_M, 0.0, p2.y * PX_TO_M)
 
 
-func _spawn_pixel_prop_billboard(tex_path: String, pos: Vector3, height_m: float = 1.45, flip_h: bool = false) -> void:
+func _get_ground_surface_y(p2: Vector2) -> float:
+	if zone_ref != null and zone_ref.zone_id == "basalt_haven" and p2.x >= 554.0 and p2.x <= 598.0 and p2.y <= 98.0:
+		return 0.24
+	var cell := Vector2i(int(floor(p2.x * PX_TO_M)), int(floor(p2.y * PX_TO_M)))
+	if _boardwalk_cells.has(cell):
+		# Raised timber boardwalk decking top sits cleanly at y = 0.21m
+		return 0.212
+	if zone_ref != null and zone_ref.zone_id == "rimwatch_camp" and p2.x >= 288.0 and p2.x <= 544.0 and p2.y <= 204.0:
+		return 0.185
+	if _road_cells.has(cell):
+		# Cobblestone road slab top sits at y = 0.0625; place grounded actors & decals flush atop it!
+		return 0.064
+	return 0.002
+
+
+func _spawn_pixel_prop_billboard(tex_path: String, pos: Vector3, height_m: float = 1.45, flip_h: bool = false, tint: Color = Color(0.84, 0.86, 0.78)) -> void:
 	if not ResourceLoader.exists(tex_path):
 		return
 	var tex := ResourceLoader.load(tex_path) as Texture2D
@@ -74,6 +200,7 @@ func _spawn_pixel_prop_billboard(tex_path: String, pos: Vector3, height_m: float
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	sp.flip_h = flip_h
+	sp.modulate = tint
 	var th := maxf(1.0, float(tex.get_height()))
 	sp.pixel_size = height_m / th
 	sp.offset = Vector2(0.0, th * 0.48)
@@ -87,36 +214,111 @@ func _build_terrain_and_roads() -> void:
 	var cx := w_m * 0.5
 	var cz := h_m * 0.5
 
-	# Rich vibrant Gen 5 emerald grass plane (warm emerald in town, lush sunlit emerald on Route 1!)
-	var grass_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/grass_bw2.png",
-		Color(0.36, 0.82, 0.36) if zone_ref.zone_id == "route_1" else Color(0.42, 0.84, 0.38),
-		Vector3(w_m * 0.65, h_m * 0.65, 1.0),
-		0.90
-	)
+	# Multi-Tone Organic Octopath × BW2 Biome Terrain (Coastal Meadow / Jungle Moss / Volcanic Basalt)
+	var meadow_sh := ResourceLoader.load("res://shaders/hd2d_meadow_ground.gdshader") as Shader if ResourceLoader.exists("res://shaders/hd2d_meadow_ground.gdshader") else null
+	var ground_tex_path := "res://assets/tiles/bw2/lush_grass_hd2d.png"
+	var base_g_tint := Color(0.58, 0.65, 0.46) if zone_ref.zone_id == "route_1" else Color(0.62, 0.68, 0.50)
+	var sunlit_g_tint := Color(0.80, 0.84, 0.50) if zone_ref.zone_id == "route_1" else Color(0.82, 0.86, 0.54)
+	var moss_g_tint := Color(0.42, 0.52, 0.38)
+	match zone_ref.zone_id:
+		"tideglass_cove":
+			base_g_tint = Color(0.64, 0.72, 0.52)
+			sunlit_g_tint = Color(0.88, 0.86, 0.60)
+			moss_g_tint = Color(0.46, 0.60, 0.46)
+		"cycad_spire":
+			base_g_tint = Color(0.42, 0.58, 0.36)
+			sunlit_g_tint = Color(0.68, 0.80, 0.44)
+			moss_g_tint = Color(0.28, 0.44, 0.28)
+		"rimwatch_camp":
+			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
+			base_g_tint = Color(0.32, 0.31, 0.36)
+			sunlit_g_tint = Color(0.50, 0.44, 0.39)
+			moss_g_tint = Color(0.23, 0.23, 0.28)
+	var grass_tex := HD2DEnvironment.load_pixel_tex(ground_tex_path)
+	if meadow_sh != null and grass_tex != null:
+		var smat := ShaderMaterial.new()
+		smat.shader = meadow_sh
+		smat.set_shader_parameter("albedo_tex", grass_tex)
+		smat.set_shader_parameter("base_tint", base_g_tint)
+		smat.set_shader_parameter("sunlit_tint", sunlit_g_tint)
+		smat.set_shader_parameter("moss_tint", moss_g_tint)
+		smat.set_shader_parameter("uv_tile_scale", Vector2(w_m * 0.34, h_m * 0.34))
+		smat.set_shader_parameter("roughness_val", 0.94)
+		_ground_mat = smat
+	else:
+		var grass_mat := HD2DEnvironment.make_pixel_mat(
+			ground_tex_path,
+			base_g_tint,
+			Vector3(w_m * 0.36, h_m * 0.36, 1.0),
+			0.94
+		).duplicate() as StandardMaterial3D
+		_ground_mat = grass_mat
 	var ground := MeshInstance3D.new()
+	ground.name = "MultiToneMeadowGround"
 	var pm := PlaneMesh.new()
-	pm.size = Vector2(w_m + 26.0, h_m + 26.0)
+	if zone_ref.zone_id == "tideglass_cove":
+		# Trim coastal ground cleanly at the eastern harbor seawall (x = 44.0m) so the animated ocean bay shines unobstructed!
+		pm.size = Vector2(56.0, h_m + 26.0)
+		ground.position = Vector3(16.0, 0.0, cz)
+	else:
+		pm.size = Vector2(w_m + 26.0, h_m + 26.0)
+		ground.position = Vector3(cx, 0.0, cz)
 	ground.mesh = pm
-	ground.position = Vector3(cx, 0.0, cz)
-	ground.material_override = grass_mat
+	ground.material_override = _ground_mat
 	ground.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(ground)
 
-	# Cracked dark volcanic basalt stone roads & plaza with amber border inlays
+	# Biome-tailored stone paths & raised timber boardwalk decking!
+	var road_tint := Color(0.86, 0.80, 0.69) if zone_ref.zone_id == "basalt_haven" else Color(0.80, 0.74, 0.62)
+	var curb_tint := Color(0.64, 0.59, 0.50) if zone_ref.zone_id == "basalt_haven" else Color(0.50, 0.48, 0.46)
+	if zone_ref.zone_id == "tideglass_cove":
+		road_tint = Color(0.90, 0.85, 0.74)
+		curb_tint = Color(0.74, 0.68, 0.56)
+	elif zone_ref.zone_id == "rimwatch_camp":
+		road_tint = Color(0.46, 0.44, 0.48)
+		curb_tint = Color(0.32, 0.28, 0.28)
 	var road_mat := HD2DEnvironment.make_pixel_mat(
-		"res://assets/tiles/bw2/stone_ruin_bw2.png",
-		Color(0.42, 0.44, 0.50) if zone_ref.zone_id == "basalt_haven" else Color(0.76, 0.64, 0.44),
+		"res://assets/tiles/bw2/mossy_cobble_hd2d.png",
+		road_tint,
 		Vector3(0.55, 0.55, 1.0),
-		0.84,
+		0.92,
+		true
+	).duplicate() as StandardMaterial3D
+	_road_mat = road_mat
+	var curb_mat := HD2DEnvironment.make_pixel_mat(
+		"res://assets/tiles/bw2/carved_masonry_hd2d.png",
+		curb_tint,
+		Vector3(1.0, 1.0, 1.0),
+		0.92,
 		true
 	)
+	var plank_tint := Color(0.86, 0.70, 0.48) if zone_ref.zone_id == "tideglass_cove" else Color(0.76, 0.56, 0.36)
+	var boardwalk_mat := HD2DEnvironment.make_pixel_mat(
+		"res://assets/tiles/bw2/bridge_planks_bw2.png",
+		plank_tint,
+		Vector3(0.65, 0.65, 1.0),
+		0.88,
+		true
+	)
+	var timber_beam_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.36, 0.23, 0.13), Vector3(1.5, 1.0, 1.0))
+
 	var detail := zone_ref.detail_layer
+	_road_cells.clear()
+	_boardwalk_cells.clear()
 	if detail != null:
-		var road_cells: Dictionary = {}
+		var road_cells: Dictionary = _road_cells
+		var bw_cells: Dictionary = _boardwalk_cells
 		for cell in detail.get_used_cells():
 			var ac := detail.get_cell_atlas_coords(cell)
-			if ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
+			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire"]:
+				bw_cells[cell] = true
+			elif ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
+				# Keep wooden pier cells over Basalt Haven's NE cove free of cobblestone boxes,
+				# and keep cells north of the NW Route 1 Arch (z <= 4) organic for our dithered winding dirt-and-stone trail!
+				if zone_ref.zone_id == "basalt_haven" and (cell.x == 35 or cell.x == 36) and cell.y <= 5:
+					continue
+				if zone_ref.zone_id == "basalt_haven" and cell.x >= 8 and cell.x <= 13 and cell.y <= 4:
+					continue
 				road_cells[cell] = true
 
 		for ty in range(zone_ref.map_tiles_h):
@@ -129,181 +331,650 @@ func _build_terrain_and_roads() -> void:
 					var run_len := tx - run_start
 					var rx := float(run_start) + float(run_len) * 0.5
 					var rz := float(ty) + 0.5
-					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.04, 0.08, 1.04), Vector3(rx, 0.025, rz), road_mat, false)
+					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.14, 0.055, 1.14), Vector3(rx, 0.015, rz), curb_mat, false)
+					HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.02, 0.075, 1.02), Vector3(rx, 0.025, rz), road_mat, false)
 					run_start = -1
 
-	# Glowing Paleo-Tech Amber Conduit Plaza Ring in Basalt Haven center!
+		# True 3D Elevated Timber Boardwalk Decks (Tideglass Harbor Boardwalk/Piers & Cycad Spire Canopy Walkways!)
+		for ty_b in range(zone_ref.map_tiles_h):
+			var bw_start := -1
+			for tx_b in range(zone_ref.map_tiles_w + 1):
+				var has_bw := bw_cells.has(Vector2i(tx_b, ty_b))
+				if has_bw and bw_start < 0:
+					bw_start = tx_b
+				elif not has_bw and bw_start >= 0:
+					var bw_len := tx_b - bw_start
+					var bx := float(bw_start) + float(bw_len) * 0.5
+					var bz := float(ty_b) + 0.5
+					HD2DEnvironment.add_box(self, Vector3(float(bw_len) + 0.10, 0.14, 1.08), Vector3(bx, 0.07, bz), timber_beam_mat, true)
+					HD2DEnvironment.add_box(self, Vector3(float(bw_len) + 0.02, 0.09, 1.02), Vector3(bx, 0.165, bz), boardwalk_mat, true)
+					bw_start = -1
+
+		# Soft pixel-art grass tuft, clover & dirt-edge blending decals along stone curb edges (skip on volcanic basalt!)
+		if zone_ref.zone_id != "rimwatch_camp":
+			var decal_idx := 0
+			var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+			for cell_v in road_cells.keys():
+				var cell: Vector2i = cell_v as Vector2i
+				for dir_v: Vector2i in edge_dirs:
+					var nb: Vector2i = cell + dir_v
+					if road_cells.has(nb) or bw_cells.has(nb):
+						continue
+					if nb.x < 2 or nb.y < 2 or nb.x >= zone_ref.map_tiles_w - 2 or nb.y >= zone_ref.map_tiles_h - 2:
+						continue
+					if zone_ref.zone_id == "basalt_haven" and nb.x >= 28 and nb.y <= 5:
+						continue
+					if zone_ref.zone_id == "tideglass_cove" and nb.x >= 41:
+						continue
+					var hash_v: int = absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ (dir_v.x * 83492791) ^ (dir_v.y * 2971215073))
+					if (hash_v % 3) != 0:
+						continue
+					var edge_x := float(cell.x) + 0.5 + float(dir_v.x) * 0.56
+					var edge_z := float(cell.y) + 0.5 + float(dir_v.y) * 0.56
+					var dec := MeshInstance3D.new()
+					var dpm := PlaneMesh.new()
+					var dsz := 0.72 + float(hash_v % 4) * 0.14
+					dpm.size = Vector2(dsz, dsz)
+					dec.mesh = dpm
+					dec.position = Vector3(edge_x, 0.068, edge_z)
+					dec.rotation_degrees = Vector3(0.0, float((hash_v % 4) * 90), 0.0)
+					dec.material_override = HD2DEnvironment.make_grass_edge_decal_mat(decal_idx % 3)
+					dec.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					add_child(dec)
+					decal_idx += 1
+
+	# Carved Warm Sandstone & Golden-Amber Ammonite Spiral Mosaic inlaid into Basalt Haven's Center Courtyard!
 	if zone_ref.zone_id == "basalt_haven":
-		var amber_trim := HD2DEnvironment.make_emissive_mat(Color(0.96, 0.62, 0.10), 1.05)
-		var cyan_trim := HD2DEnvironment.make_emissive_mat(Color(0.06, 0.72, 0.92), 1.05)
-		var ring_m := MeshInstance3D.new()
-		var tor := TorusMesh.new()
-		tor.inner_radius = 2.15
-		tor.outer_radius = 2.30
-		ring_m.mesh = tor
-		ring_m.scale = Vector3(1.0, 0.14, 1.0)
-		ring_m.position = Vector3(cx, 0.075, cz + 1.2)
-		ring_m.material_override = amber_trim
-		ring_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(ring_m)
-		# Subtle conduit runway inlays leading North to Route 1 Arch
-		HD2DEnvironment.add_box(self, Vector3(0.14, 0.02, 10.0), Vector3(cx - 1.75, 0.072, 10.0), cyan_trim, false)
-		HD2DEnvironment.add_box(self, Vector3(0.14, 0.02, 10.0), Vector3(cx + 1.75, 0.072, 10.0), cyan_trim, false)
+		var mosaic := MeshInstance3D.new()
+		var mpm := PlaneMesh.new()
+		mpm.size = Vector2(4.65, 4.65)
+		mosaic.mesh = mpm
+		mosaic.position = Vector3(22.0, 0.070, 18.0)
+		mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
+		mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mosaic)
 
 
 func _build_perimeter_cliffs_and_forest() -> void:
 	var w_m := float(zone_ref.map_tiles_w)
 	var h_m := float(zone_ref.map_tiles_h)
-	var cliff_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.28, 0.30, 0.38), Vector3(6.0, 2.0, 1.0), 0.88, true)
-	var grass_top := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", Color(0.38, 0.84, 0.36), Vector3(8.0, 2.0, 1.0), 0.90, true)
-
-	# Raised terraced volcanic basalt cliffs framing West, East, and North ridge
-	HD2DEnvironment.add_box(self, Vector3(3.2, 2.6, h_m + 6.0), Vector3(-0.2, 1.3, h_m * 0.5), cliff_mat)
-	HD2DEnvironment.add_box(self, Vector3(3.3, 0.28, h_m + 6.0), Vector3(-0.2, 2.62, h_m * 0.5), grass_top)
-	HD2DEnvironment.add_box(self, Vector3(3.2, 2.6, h_m + 6.0), Vector3(w_m + 0.2, 1.3, h_m * 0.5), cliff_mat)
-	HD2DEnvironment.add_box(self, Vector3(3.3, 0.28, h_m + 6.0), Vector3(w_m + 0.2, 2.62, h_m * 0.5), grass_top)
-
 	var mid_x := w_m * 0.5
-	var left_w := mid_x - 3.4
-	HD2DEnvironment.add_box(self, Vector3(left_w, 2.8, 3.0), Vector3(left_w * 0.5, 1.4, 0.2), cliff_mat)
-	HD2DEnvironment.add_box(self, Vector3(left_w + 0.1, 0.26, 3.1), Vector3(left_w * 0.5, 2.82, 0.2), grass_top)
-	HD2DEnvironment.add_box(self, Vector3(left_w, 2.8, 3.0), Vector3(w_m - left_w * 0.5, 1.4, 0.2), cliff_mat)
-	HD2DEnvironment.add_box(self, Vector3(left_w + 0.1, 0.26, 3.1), Vector3(w_m - left_w * 0.5, 2.82, 0.2), grass_top)
 
-	# Distant elevated volcanic caldera ridges behind North border (deep amber/indigo horizon depth!)
-	var far_cliff := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.24, 0.26, 0.38), Vector3(8.0, 3.0, 1.0), 0.90, true)
-	var lava_vein := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.48, 0.12), 2.4)
-	HD2DEnvironment.add_box(self, Vector3(14.0, 6.8, 6.0), Vector3(mid_x - 13.5, 3.4, -7.0), far_cliff)
-	HD2DEnvironment.add_box(self, Vector3(16.0, 8.2, 6.5), Vector3(mid_x + 12.5, 4.1, -7.8), far_cliff)
-	HD2DEnvironment.add_box(self, Vector3(0.45, 5.2, 0.45), Vector3(mid_x + 9.2, 3.6, -4.5), lava_vein, false)
+	# 0. Continuous outer horizon skirt extending far past camera edges (ocean shelf for Tideglass, basalt for Rimwatch!)
+	var outer_tex := "res://assets/tiles/bw2/cliff_rock_bw2.png" if zone_ref.zone_id == "rimwatch_camp" else "res://assets/tiles/bw2/lush_grass_hd2d.png"
+	var outer_col := Color(0.20, 0.20, 0.24) if zone_ref.zone_id == "rimwatch_camp" else Color(0.32, 0.42, 0.27)
+	var outer_grass := HD2DEnvironment.make_pixel_mat(
+		outer_tex,
+		outer_col,
+		Vector3(0.40, 0.40, 0.40),
+		0.95,
+		true
+	)
+	outer_grass.uv1_world_triplanar = true
+	var skirt := MeshInstance3D.new()
+	skirt.name = "OuterHorizonGroundSkirt"
+	var sk_pm := PlaneMesh.new()
+	if zone_ref.zone_id == "tideglass_cove":
+		sk_pm.size = Vector2(70.0, h_m + 72.0)
+		skirt.position = Vector3(8.5, -0.14, h_m * 0.5 - 8.0)
+	else:
+		sk_pm.size = Vector2(w_m + 72.0, h_m + 72.0)
+		skirt.position = Vector3(mid_x, -0.14, h_m * 0.5 - 8.0)
+	skirt.mesh = sk_pm
+	skirt.material_override = outer_grass
+	skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(skirt)
 
-	# Hexagonal Basalt Columns & Giant Cycad Palms lining cliff rims!
-	for tx in range(3, int(w_m) - 2, 4):
-		if absf(float(tx) - mid_x) > 4.4:
-			if tx % 8 == 3:
-				add_child(HD2DEnvironment.build_cycad_palm(Vector3(float(tx), 2.75, 0.8), 1.12))
-			else:
-				add_child(HD2DEnvironment.build_3d_fern_or_tree(Vector3(float(tx), 2.75, 0.8), true, 1.15))
-		if zone_ref.zone_id == "basalt_haven" or absf(float(tx) - mid_x) > 4.4:
-			add_child(HD2DEnvironment.build_cycad_palm(Vector3(float(tx), 0.0, h_m - 1.8), 1.05))
-	for tz in range(4, int(h_m) - 3, 4):
-		add_child(HD2DEnvironment.build_cycad_palm(Vector3(1.1, 2.75, float(tz)), 1.06))
-		add_child(HD2DEnvironment.build_cycad_palm(Vector3(w_m - 1.1, 2.75, float(tz)), 1.06))
+	# 1. Terraced, Beveled Basalt Cliff Clusters (customized per biome — open eastern harbor bay in Tideglass Cove!)
+	var cliff_tint := Color(0.26, 0.26, 0.30) if zone_ref.zone_id == "rimwatch_camp" else (Color(0.56, 0.54, 0.46) if zone_ref.zone_id == "tideglass_cove" else Color(0.38, 0.40, 0.42))
+	var moss_cap := zone_ref.zone_id != "rimwatch_camp"
+	# West Cliff Perimeter (leave west warp opening cleanly clear!)
+	if zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"]:
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, 8.2), 16.5, 2.85, 3.8, "east", 11, moss_cap, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, 29.0), 14.5, 2.75, 3.8, "east", 17, moss_cap, true, cliff_tint))
+	else:
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, h_m * 0.22), h_m * 0.52 + 8.0, 2.75, 3.8, "east", 11, true, true))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, h_m * 0.76), h_m * 0.54 + 6.0, 2.65, 3.8, "east", 17, true, true))
+
+	# East Cliff Perimeter
+	if zone_ref.zone_id == "basalt_haven":
+		# Dramatic coastal sea-cliff framing the east side of the Fishing Cove (x=43.8, z=-10..+9)
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.1, 0.0, -0.8), 20.0, 3.15, 4.0, "west", 23, true, true, Color(0.34, 0.34, 0.39)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.1, 0.0, 20.5), 24.5, 2.75, 3.8, "west", 29, true, true))
+		# North Cliff Ridge with crisp NW Route 1 Arch opening (x=11.0m) + coastal headland bluff framing west edge of Cove!
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(3.6, 0.0, -0.3), 8.6, 2.85, 3.6, "south", 31, true, true))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(20.4, 0.0, -0.3), 12.6, 2.95, 3.6, "south", 37, true, true))
+		# Sculpted West Cove Headland Bluff flanking the left side of the Fishing Cove water (x=25.8, z=-10..+1.5)
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(25.4, 0.0, -4.6), 11.4, 3.10, 3.8, "east", 41, true, true, Color(0.34, 0.34, 0.39)))
+	elif zone_ref.zone_id == "tideglass_cove":
+		# Open eastern coastal bay vista! Frame north bluff behind Reef Arena & distant rocky sea-stacks across the bay!
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(18.5, 0.0, -0.4), 38.0, 2.90, 3.8, "south", 31, true, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(56.0, 0.0, -7.2), 14.0, 4.20, 4.8, "south", 43, true, true, Color(0.46, 0.50, 0.52)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(64.5, 0.0, 14.5), 11.0, 3.60, 4.4, "west", 47, true, true, Color(0.42, 0.48, 0.52)))
+	elif zone_ref.zone_id == "rimwatch_camp":
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, 8.2), 16.5, 3.25, 4.0, "west", 23, false, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, 29.0), 14.5, 3.15, 4.0, "west", 29, false, true, cliff_tint))
+		var left_rw := mid_x - 3.6
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(left_rw * 0.5, 0.0, -0.3), left_rw, 3.35, 3.8, "south", 31, false, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m - left_rw * 0.5, 0.0, -0.3), left_rw, 3.35, 3.8, "south", 37, false, true, cliff_tint))
+	else:
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.25), h_m * 0.55 + 8.0, 2.75, 3.8, "west", 23, true, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.78), h_m * 0.52 + 6.0, 2.65, 3.8, "west", 29, true, true, cliff_tint))
+		var left_w := mid_x - 3.6
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(left_w * 0.5, 0.0, -0.3), left_w, 2.85, 3.6, "south", 31, true, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m - left_w * 0.5, 0.0, -0.3), left_w, 2.85, 3.6, "south", 37, true, true, cliff_tint))
+
+	# 2. Far-Horizon Terraced Ridges & Landmark Silhouettes
+	var far_rock_tint := Color(0.22, 0.22, 0.28) if zone_ref.zone_id == "rimwatch_camp" else Color(0.28, 0.30, 0.38)
+	if zone_ref.zone_id == "basalt_haven":
+		# Continuous layered far-north basalt ridges spanning from top-left all the way across behind the cove to top-right!
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(6.5, 0.0, -9.8), 22.0, 5.4, 5.5, "south", 51, true, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(21.5, 0.0, -11.5), 14.0, 4.8, 5.2, "south", 53, true, false, far_rock_tint))
+		# Far rocky cove island headlands flanking the coastal bay behind the Fishing Pier!
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(35.8, 0.0, -9.8), 18.0, 3.8, 4.8, "south", 59, true, true, Color(0.30, 0.32, 0.40)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(48.5, 0.0, -9.2), 16.0, 5.4, 5.5, "south", 61, true, false, far_rock_tint))
+		# Distant volcanic mesa peaks rising softly into the atmospheric fog
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(12.0, 0.0, -17.5), 26.0, 8.2, 6.8, "south", 67, false, false, Color(0.25, 0.28, 0.38)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(49.5, 0.0, -17.0), 22.0, 7.6, 6.5, "south", 71, false, false, Color(0.25, 0.28, 0.38)))
+		# Epoch Citadel silhouette rising dramatically beyond the misty forested cove headland!
+		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(35.0, 1.8, -16.8)))
+	elif zone_ref.zone_id == "rimwatch_camp":
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 14.5, 0.0, -8.5), 20.0, 7.4, 6.0, "south", 51, false, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 14.5, 0.0, -8.8), 20.0, 7.8, 6.0, "south", 59, false, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x, 0.0, -17.5), 36.0, 10.2, 7.0, "south", 67, false, false, Color(0.20, 0.19, 0.25)))
+		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(mid_x, 2.6, -18.5)))
+	else:
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 13.5, 0.0, -8.5), 18.0, 6.4, 5.8, "south", 51, true, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 13.5, 0.0, -9.2), 18.0, 7.2, 6.0, "south", 59, true, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x, 0.0, -16.0), 34.0, 8.8, 6.5, "south", 67, false, false, Color(0.24, 0.27, 0.37)))
+
+	# 3. Continuous Dense Multi-Depth HD-2D Forest Canopy Treeline (biome-tailored!)
+	var tree_styles: Array[String] = ["triassic_pine", "triassic_broadleaf", "cycad_palm", "triassic_pine", "triassic_broadleaf"]
+	if zone_ref.zone_id == "cycad_spire":
+		tree_styles = ["cycad_palm", "triassic_broadleaf", "cycad_palm", "triassic_broadleaf", "cycad_palm"]
+	elif zone_ref.zone_id == "tideglass_cove":
+		tree_styles = ["cycad_palm", "triassic_broadleaf", "cycad_palm", "triassic_pine"]
+	elif zone_ref.zone_id == "rimwatch_camp":
+		tree_styles = ["triassic_pine", "triassic_pine", "triassic_pine"]
+	var t_seed: int = 100
+
+	# North cliff-top treeline + deep background canopy row
+	var n_step := 4 if zone_ref.zone_id == "rimwatch_camp" else 3
+	for tx in range(-4, int(w_m) + 6, n_step):
+		var skip_north := false
+		if zone_ref.zone_id == "basalt_haven":
+			skip_north = (absf(float(tx) - 11.0) <= 3.6) or (tx >= 26 and tx <= 42)
+		elif zone_ref.zone_id == "tideglass_cove":
+			skip_north = (tx >= 40)
+		else:
+			skip_north = absf(float(tx) - mid_x) <= 4.4
+		if not skip_north:
+			var st_a := tree_styles[t_seed % tree_styles.size()]
+			var t_tint := Color(0.76, 0.74, 0.72) if zone_ref.zone_id == "rimwatch_camp" else Color.WHITE
+			add_child(HD2DTree.spawn_tree(st_a, Vector3(float(tx) + sin(float(tx)) * 0.45, 2.75, 0.25), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.06, t_seed, t_tint))
+			t_seed += 1
+			# Second dense background forest row behind cliff crest
+			var st_b := tree_styles[(t_seed + 1) % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_b, Vector3(float(tx) + 1.35, 2.75, -2.65), 1.30 if zone_ref.zone_id == "cycad_spire" else 1.20, t_seed, Color(0.84, 0.90, 0.88), false))
+			t_seed += 1
+
+		# South perimeter treeline
+		if tx >= 1 and tx <= int(w_m) - 1:
+			if zone_ref.zone_id == "tideglass_cove" and tx >= 40:
+				continue
+			var south_clear_half := 6.0 if zone_ref.zone_id == "route_1" else 4.4
+			if zone_ref.zone_id == "basalt_haven" or absf(float(tx) - mid_x) > south_clear_half:
+				var st_s := "cycad_palm" if (t_seed % 3 == 0 and zone_ref.zone_id != "rimwatch_camp") else tree_styles[t_seed % tree_styles.size()]
+				_spawn_tracked_tree(st_s, Vector3(float(tx) + cos(float(tx)) * 0.35, 0.0, h_m - 0.85), 1.12 if zone_ref.zone_id == "cycad_spire" else 1.02, t_seed)
+				t_seed += 1
+
+	# West & East cliff-rim multi-depth forest canopy (leave Tideglass Cove eastern harbor bay wide open!)
+	var side_step := 4 if zone_ref.zone_id == "rimwatch_camp" else 3
+	for tz in range(-8, int(h_m) + 3, side_step):
+		var skip_west_warp := zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"] and absf(float(tz) - 18.5) <= 2.4
+		if not skip_west_warp:
+			var st_w1 := tree_styles[t_seed % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_w1, Vector3(0.4 + sin(float(tz)) * 0.35, 2.72, float(tz)), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.06, t_seed))
+			t_seed += 1
+			var st_w2 := tree_styles[(t_seed + 2) % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_w2, Vector3(-2.6, 2.72, float(tz) + 1.2), 1.24, t_seed, Color(0.88, 0.93, 0.90), false))
+			t_seed += 1
+
+		if zone_ref.zone_id == "tideglass_cove":
+			continue
+		var skip_east_warp := zone_ref.zone_id == "rimwatch_camp" and absf(float(tz) - 18.5) <= 2.4
+		if not skip_east_warp:
+			var st_e1 := tree_styles[t_seed % tree_styles.size()]
+			var e_y := 3.10 if (zone_ref.zone_id == "basalt_haven" and tz < 8) else 2.72
+			add_child(HD2DTree.spawn_tree(st_e1, Vector3(w_m - 0.1 + cos(float(tz)) * 0.35, e_y, float(tz)), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.08, t_seed))
+			t_seed += 1
+			var st_e2 := tree_styles[(t_seed + 1) % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_e2, Vector3(w_m + 3.0, e_y, float(tz) + 1.3), 1.24, t_seed, Color(0.88, 0.93, 0.90), false))
+			t_seed += 1
+
+	# Dense lush forest canopy crowning the Far-North Cove Headland & West/East Sea-Cliff Rims behind Basalt Haven's Fishing Pier!
+	if zone_ref.zone_id == "basalt_haven":
+		# West Cove Bluff canopy framing the upper-left cliff crest!
+		for bz in [0.6, -1.8, -4.4, -7.0]:
+			add_child(HD2DTree.spawn_tree(tree_styles[t_seed % tree_styles.size()], Vector3(26.1 + sin(bz) * 0.35, 3.05, bz), 1.08, t_seed))
+			t_seed += 1
+			add_child(HD2DTree.spawn_tree(tree_styles[(t_seed + 1) % tree_styles.size()], Vector3(23.5, 3.05, bz - 0.8), 1.22, t_seed, Color(0.88, 0.93, 0.92), false))
+			t_seed += 1
+		# East Sea-Cliff rim canopy framing the upper-right cliff crest cleanly in the Fishing Pier vista!
+		for ez in [5.4, 2.2, -0.8, -3.8, -6.8]:
+			add_child(HD2DTree.spawn_tree(tree_styles[t_seed % tree_styles.size()], Vector3(43.2 + cos(ez) * 0.3, 3.12, ez), 1.08, t_seed))
+			t_seed += 1
+		# Far Cove Island Headland forest (directly across the cove water behind the pier — ZERO water-edge cutoff!)
+		for fx in range(25, 49, 3):
+			var st_f1 := tree_styles[t_seed % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_f1, Vector3(float(fx) + sin(float(fx)) * 0.4, 3.72, -8.3 + cos(float(fx) * 0.6) * 0.45), 1.16, t_seed, Color(0.88, 0.93, 0.94), false))
+			t_seed += 1
+			var st_f2 := tree_styles[(t_seed + 2) % tree_styles.size()]
+			add_child(HD2DTree.spawn_tree(st_f2, Vector3(float(fx) + 1.4, 3.85, -10.8), 1.28, t_seed, Color(0.82, 0.88, 0.92), false))
+			t_seed += 1
+		# Far NW & NE upper ridge forest silhouettes
+		for rx in range(-2, 24, 4):
+			add_child(HD2DTree.spawn_tree(tree_styles[t_seed % tree_styles.size()], Vector3(float(rx), 5.3, -8.8), 1.28, t_seed, Color(0.84, 0.90, 0.92), false))
+			t_seed += 1
 
 
 func _build_buildings_and_world_props() -> void:
+	medbay_exteriors.clear()
+	lab_exteriors.clear()
+	_building_shelter_pts_2d.clear()
+	var medbay_ps: PackedScene = ResourceLoader.load("res://scenes/buildings/AmberCoreMedBayExterior.tscn") as PackedScene if ResourceLoader.exists("res://scenes/buildings/AmberCoreMedBayExterior.tscn") else null
+	var lab_ps: PackedScene = ResourceLoader.load("res://scenes/buildings/ValenciusLabExterior.tscn") as PackedScene if ResourceLoader.exists("res://scenes/buildings/ValenciusLabExterior.tscn") else null
 	var ysort := zone_ref.ysort_entities
 	if ysort != null:
 		for ch in ysort.get_children():
 			if ch is OverworldBuilding:
 				var b := ch as OverworldBuilding
-				var bpos := _map_2d(b.position) + Vector3(0.0, 0.0, -0.5)
-				var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, b.building_title)
-				add_child(b3d)
+				_building_shelter_pts_2d.append(b.position + Vector2(0.0, 14.0))
+				# 1:1 Alignment: 3D building base centered directly on OverworldBuilding's solid 2D FootprintCollision!
+				var bpos := _map_2d(b.position + Vector2(0.0, -b.footprint_size.y * 0.5))
+				if b.building_preset == "med_bay" and medbay_ps != null:
+					var med_ext := medbay_ps.instantiate() as AmberCoreMedBayExterior
+					med_ext.name = "HD2DAmberCoreMedBay_" + b.name
+					med_ext.position = bpos
+					med_ext.building_id = b.building_id
+					med_ext.interior_scene_path = b.interior_scene_path
+					med_ext.building_title = b.building_title
+					med_ext.show_side_bench = true
+					med_ext.show_side_signpost = true
+					add_child(med_ext)
+					medbay_exteriors.append(med_ext)
+					# Sync 3D animated sliding glass doors cleanly to OverworldBuilding's proximity & warp hooks!
+					var cap_med := med_ext
+					b.door_opened.connect(func() -> void:
+						if is_instance_valid(cap_med) and is_instance_valid(cap_med.door):
+							cap_med.door.open_doors(false)
+					)
+					b.door_closed.connect(func() -> void:
+						if is_instance_valid(cap_med) and is_instance_valid(cap_med.door):
+							cap_med.door.close_doors(false)
+					)
+				elif b.building_preset == "paleo_lab" and lab_ps != null:
+					var lab_ext := lab_ps.instantiate() as ValenciusLabExterior
+					lab_ext.name = "HD2DValenciusLab_" + b.name
+					lab_ext.position = bpos
+					lab_ext.building_id = b.building_id
+					lab_ext.interior_scene_path = b.interior_scene_path
+					lab_ext.building_title = b.building_title
+					lab_ext.show_greenhouse_wing = true
+					lab_ext.show_mounted_plaque = true
+					add_child(lab_ext)
+					lab_exteriors.append(lab_ext)
+					# Sync 3D animated Paleo-Tech LabDoor sliding glass doors to OverworldBuilding proximity & warp hooks!
+					var cap_lab := lab_ext
+					b.door_opened.connect(func() -> void:
+						if is_instance_valid(cap_lab) and is_instance_valid(cap_lab.door):
+							cap_lab.door.open_doors(false)
+					)
+					b.door_closed.connect(func() -> void:
+						if is_instance_valid(cap_lab) and is_instance_valid(cap_lab.door):
+							cap_lab.door.close_doors(false)
+					)
+				elif b is PrehistoricBuildingPrefab:
+					var bpos_arch := bpos
+					if zone_ref.zone_id == "rimwatch_camp" and b.building_id == "rimwatch_battle_tower":
+						bpos_arch.y = 0.18
+					add_child(ArchBuilder.build_building_3d(b, bpos_arch, _arch_anim_registry))
+				elif zone_ref.zone_id == "ochrebasin" and b.building_preset == "trial_arena":
+					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))
+				else:
+					var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, "")
+					add_child(b3d)
 			elif ch is DynamicLoreNPC:
 				var lore := ch as DynamicLoreNPC
-				if lore.prop_style == "signpost":
-					add_child(HD2DEnvironment.build_3d_signpost(_map_2d(lore.position), "BASALT HAVEN"))
+				if lore.prop_style == "signpost" and lore.name not in ["MedBayStoneSign", "ValenciusLabPlaque", "LabGreenhouseInteract"]:
+					var did := lore.get_effective_dialogue_id()
+					var sign_lbl := lore.npc_name.replace(" SIGN", "").strip_edges().to_upper()
+					if sign_lbl.is_empty():
+						sign_lbl = "BASALT HAVEN"
+					if did in ["north_arch_route1_sign", "route1_trail_sign"]:
+						sign_lbl = "ROUTE 1"
+					elif did == "ochrebasin_town_sign":
+						sign_lbl = "OCHREBASIN"
+					elif did == "ochrebasin_excavation_sign":
+						sign_lbl = "EXCAVATION GUILD"
+					elif did == "ochrebasin_appraiser_sign":
+						sign_lbl = "FOSSIL APPRAISER"
+					elif did == "ochrebasin_stadium_sign":
+						sign_lbl = "BASALT STADIUM"
+					elif did == "ochrebasin_medbay_sign":
+						sign_lbl = "MED-BAY"
+					elif did == "ochrebasin_mart_sign":
+						sign_lbl = "TECH-MART"
+					elif did == "basalt_apricorn_smithy_sign":
+						sign_lbl = "APRICORN SMITHY"
+					elif did == "basalt_chonk_notice_sign":
+						sign_lbl = "NOTICE"
+					var sign_3d := HD2DEnvironment.build_3d_signpost(_map_2d(lore.position), sign_lbl)
+					if did == "basalt_chonk_notice_sign":
+						sign_3d.name = "HD2DChonkNoticeSign"
+						sign_3d.scale = Vector3(0.76, 0.76, 0.76)
+					add_child(sign_3d)
 			elif ch is FossilDigSpot:
-				var dpos := _map_2d((ch as Node2D).position)
-				add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 0.65, true))
+				var fdig := ch as FossilDigSpot
+				var dpos := _map_2d(fdig.position)
+				if fdig.use_underground_minigame:
+					# Prominent sparkling Cracked Basalt Excavation Wall for FossilDigMiniGame!
+					var wall_root := Node3D.new()
+					wall_root.name = "HD2DCrackedBasaltDigWall_" + fdig.name
+					wall_root.position = dpos
+					add_child(wall_root)
+					wall_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3.ZERO, 1.05, true))
+					wall_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(0.32, 0.14, 0.28), 0.56, true))
+					var glint_light := OmniLight3D.new()
+					glint_light.light_color = Color("#FFBE4A")
+					glint_light.light_energy = 1.15
+					glint_light.omni_range = 3.2
+					glint_light.position = Vector3(0.0, 0.72, 0.45)
+					wall_root.add_child(glint_light)
+				else:
+					add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 0.65, zone_ref.zone_id != "basalt_haven"))
+			elif ch is OverworldPickup:
+				var pk := ch as OverworldPickup
+				var pk_root := _build_3d_amber_capsule(pk)
+				add_child(pk_root)
+			elif ch is RouteCampsiteSpot:
+				var cs := ch as RouteCampsiteSpot
+				var cs_root := _build_3d_route_campsite(cs)
+				add_child(cs_root)
 			elif ch is BreakableBasaltWall:
 				var wpos := _map_2d((ch as Node2D).position)
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(wpos, 1.0, false))
 			elif ch is HiddenGrottoEntrance:
 				var gpos := _map_2d((ch as Node2D).position)
 				add_child(HD2DEnvironment.build_amber_crystal_cluster(gpos, 1.15, true))
+			elif ch is TownNoticeBoard:
+				add_child(_build_3d_town_notice_board(ch as TownNoticeBoard))
+			elif ch is ResearchBoardKiosk:
+				add_child(_build_3d_research_kiosk(ch as ResearchBoardKiosk))
+			elif ch is ConduitFerryTerminal:
+				add_child(_build_3d_ferry_terminal(ch as ConduitFerryTerminal))
+			elif ch is AnimatedBiomeProp:
+				var abp_3d := _build_3d_animated_biome_prop(ch as AnimatedBiomeProp)
+				if abp_3d != null:
+					add_child(abp_3d)
 
-	# Sleek Obsidian & Glowing Amber-Conduit Streetlamps flanking central avenues
+	var sky_glider := zone_ref.get_node_or_null("SkyGliderAmbient") as SkyGliderAmbient
+	if sky_glider != null:
+		_mount_3d_sky_gliders(sky_glider)
+
+	# Staggered organic Obsidian & Glowing Amber-Conduit Streetlamps (aligned 1:1 with PropColliders!)
 	var cx := float(zone_ref.map_tiles_w) * 0.5
 	var cz := float(zone_ref.map_tiles_h) * 0.5
-	for lp in [
-		Vector3(cx - 4.0, 0.0, cz - 3.2),
-		Vector3(cx + 4.0, 0.0, cz - 3.2),
-		Vector3(cx - 4.0, 0.0, cz + 3.4),
-		Vector3(cx + 4.0, 0.0, cz + 3.4),
-	]:
+	var lamp_positions_3d: Array[Vector3] = []
+	if zone_ref.zone_id == "basalt_haven":
+		lamp_positions_3d = [
+			Vector3(17.75, 0.0, 14.875),
+			Vector3(26.375, 0.0, 15.375),
+			Vector3(18.25, 0.0, 21.50),
+			Vector3(25.875, 0.0, 20.625),
+			Vector3(37.50, 0.0, 6.75),
+		]
+	elif zone_ref.zone_id == "ochrebasin":
+		lamp_positions_3d = [
+			Vector3(17.5, 0.0, 15.2),
+			Vector3(26.5, 0.0, 15.2),
+			Vector3(17.5, 0.0, 22.8),
+			Vector3(26.5, 0.0, 22.8),
+		]
+	elif zone_ref.zone_id in ["sparkcrag_city", "fernhollow"]:
+		lamp_positions_3d = [
+			Vector3(17.5, 0.0, 14.2),
+			Vector3(31.2, 0.0, 14.2),
+			Vector3(16.8, 0.0, 21.8),
+			Vector3(31.2, 0.0, 21.8),
+		]
+	elif zone_ref.zone_id == "tideglass_cove":
+		lamp_positions_3d = [
+			Vector3(21.2, 0.06, 15.8),
+			Vector3(33.8, 0.06, 15.8),
+			Vector3(21.2, 0.06, 22.8),
+			Vector3(41.4, 0.21, 13.0),
+			Vector3(41.4, 0.21, 22.0),
+			Vector3(41.4, 0.21, 29.5),
+		]
+	elif zone_ref.zone_id == "cycad_spire":
+		lamp_positions_3d = [
+			Vector3(21.4, 0.21, 16.0),
+			Vector3(32.8, 0.21, 16.0),
+			Vector3(21.4, 0.21, 22.4),
+			Vector3(32.8, 0.21, 22.4),
+			Vector3(15.8, 0.21, 16.0),
+			Vector3(38.6, 0.21, 16.2),
+		]
+	elif zone_ref.zone_id == "rimwatch_camp":
+		lamp_positions_3d = [
+			Vector3(19.2, 0.06, 16.2),
+			Vector3(32.8, 0.06, 16.2),
+			Vector3(19.2, 0.06, 24.8),
+			Vector3(32.8, 0.06, 24.8),
+		]
+	else:
+		lamp_positions_3d = [
+			Vector3(cx - 4.0, 0.0, cz - 3.2),
+			Vector3(cx + 4.0, 0.0, cz - 3.2),
+			Vector3(cx - 4.0, 0.0, cz + 3.4),
+			Vector3(cx + 4.0, 0.0, cz + 3.4),
+		]
+	for lp in lamp_positions_3d:
 		add_child(HD2DEnvironment.build_3d_streetlamp(lp))
 
 	if zone_ref.zone_id == "basalt_haven":
-		# 1. GIANT FOSSILIZED RIBCAGE & AMMONITE ARCH framing the entrance to Route 1!
-		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(cx, 0.0, 5.2), 5.6, 4.0))
-		add_child(HD2DEnvironment.build_3d_signpost(Vector3(cx + 3.6, 0.0, 7.0), "ROUTE 1"))
+		# 1. COMPLETE OVERHAUL OF THE ANCIENT TRIASSIC ROUTE 1 GATE / ENTRANCE TRANSITION
+		_build_route1_gate_overhaul()
 
-		# 2. Deep Vibrant Cyan Reflective Pond with Glowing Amber Rocks & Lilypads
-		var pond_pos := Vector3(22.0, 0.04, 24.8)
-		var bank_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.28, 0.30, 0.36), Vector3(3.0, 1.0, 1.0), 0.86, true)
-		HD2DEnvironment.add_box(self, Vector3(5.8, 0.16, 4.0), pond_pos + Vector3(0.0, -0.05, 0.0), bank_mat)
-		HD2DEnvironment.build_water_plane(self, Vector2(5.2, 3.4), pond_pos + Vector3(0.0, 0.035, 0.0), Vector2(7.5, 5.5))
-		var pad_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", Color(0.22, 0.78, 0.30), Vector3.ONE, 0.80)
-		for lp_off in [Vector3(-1.3, 0.055, -0.6), Vector3(1.2, 0.055, 0.5), Vector3(-0.3, 0.055, 0.85)]:
-			var pad := MeshInstance3D.new()
-			var pc := CylinderMesh.new()
-			pc.top_radius = 0.36
-			pc.bottom_radius = 0.36
-			pc.height = 0.03
-			pad.mesh = pc
-			pad.position = pond_pos + lp_off
-			pad.material_override = pad_mat
-			add_child(pad)
+		# 2. Naturalized North-East Coastal Cove Water + Sloped Pebble Shoreline + Animated Foam + Reeds/Lilies + Fishing Pier!
+		# Extended coastal cove bay (stretches cleanly under far headland & sea-cliffs with ZERO cutoffs!)
+		HD2DEnvironment.build_water_plane(self, Vector2(24.0, 26.0), Vector3(35.8, 0.045, -6.8), Vector2(18.0, 20.0))
+		# Sloped sandstone/pebble shoreline terraces split organically around the wooden pier entrance!
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(31.2, 0.0, 6.02), 7.6, 0.0, 1))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(39.8, 0.0, 6.02), 5.6, 0.0, 2))
+		# Animated pixel-art shoreline foam lapping against the south bank, east sea-cliff, west bluff & far island!
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(31.2, 0.068, 5.42), 7.6, 0.68, 0.0, 0.0))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(39.8, 0.068, 5.42), 5.6, 0.68, 0.0, 1.4))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(41.55, 0.068, -1.2), 14.0, 0.72, -90.0, 2.1))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(27.85, 0.068, -1.6), 13.0, 0.72, 90.0, 3.0))
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(35.5, 0.068, -6.85), 14.5, 0.80, 180.0, 0.8))
+		# Solid weathered stone abutment anchoring the wooden pier mouth cleanly into the cobblestone plaza!
+		var pier_sill_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.48, 0.44, 0.38), Vector3(1.5, 1.0, 1.0), 0.92, true)
+		HD2DEnvironment.add_box(self, Vector3(2.55, 0.22, 0.62), Vector3(36.0, 0.06, 5.95), pier_sill_mat)
+		# Scenic Basalt Haven waterfront flower planters flanking WaterfrontDockBench (replacing relocated Wheelworks!)
+		var planter_wood := HD2DEnvironment.make_interior_wood_mat(Color(0.44, 0.28, 0.16), Vector3(1.5, 1.0, 1.0))
+		var planter_soil := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color(0.28, 0.20, 0.14), Vector3.ONE, 0.94, false)
+		var bloom_amber := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F2A83B"), Vector3.ONE, 0.85, false)
+		var bloom_coral := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#E45B48"), Vector3.ONE, 0.85, false)
+		var bloom_leaf := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E7C48"), Vector3.ONE, 0.88, false)
+		for pl_pt: Vector2 in [Vector2(422.0, 124.0), Vector2(492.0, 124.0)]:
+			var pp3 := _map_2d(pl_pt)
+			var pr := Node3D.new()
+			pr.name = "WaterfrontFlowerPlanter_%d" % int(pl_pt.x)
+			pr.position = pp3
+			add_child(pr)
+			HD2DEnvironment.add_box(pr, Vector3(0.86, 0.36, 0.56), Vector3(0.0, 0.18, 0.0), planter_wood, true)
+			HD2DEnvironment.add_box(pr, Vector3(0.74, 0.08, 0.44), Vector3(0.0, 0.35, 0.0), planter_soil, false)
+			for fx in [-0.22, 0.0, 0.22]:
+				HD2DEnvironment.add_box(pr, Vector3(0.16, 0.16, 0.16), Vector3(fx, 0.44, 0.0), bloom_leaf, false)
+				HD2DEnvironment.add_box(pr, Vector3(0.11, 0.10, 0.11), Vector3(fx, 0.54, 0.0), bloom_amber if int(absf(fx * 100.0)) % 2 == 0 else bloom_coral, false)
+		# Swaying shoreline reeds & cattails tucked naturally into pier corners & cliff bases!
+		for rd in [
+			[Vector3(34.35, 0.02, 5.45), 1.05, 0, 0.2], [Vector3(33.55, 0.02, 5.20), 0.92, 1, 1.1],
+			[Vector3(37.65, 0.02, 5.42), 1.08, 1, 2.0], [Vector3(38.45, 0.02, 5.18), 0.95, 0, 2.8],
+			[Vector3(41.15, 0.02, 4.95), 1.14, 0, 0.6], [Vector3(41.45, 0.02, 3.45), 1.04, 1, 1.7],
+			[Vector3(41.35, 0.02, 0.65), 1.10, 0, 2.4], [Vector3(28.35, 0.02, 4.95), 1.12, 1, 0.9],
+			[Vector3(28.15, 0.02, 2.55), 1.02, 0, 1.9], [Vector3(28.45, 0.02, -0.55), 1.08, 1, 2.9],
+		]:
+			add_child(HD2DEnvironment.build_shore_reeds(rd[0] as Vector3, float(rd[1]), int(rd[2]), float(rd[3])))
+		# Crisp pixel-art water lily pads & blossoms drifting gently near pier flanks & cliff corners!
+		for lp in [
+			[Vector3(33.2, 0.072, 4.25), true, 1.08, 18.0], [Vector3(32.3, 0.072, 3.85), false, 0.92, 112.0],
+			[Vector3(33.8, 0.072, 3.30), false, 0.86, 240.0], [Vector3(38.8, 0.072, 4.35), true, 1.05, 64.0],
+			[Vector3(39.6, 0.072, 3.75), false, 0.94, 195.0], [Vector3(40.4, 0.072, 4.55), false, 0.88, 310.0],
+			[Vector3(29.4, 0.072, 4.45), true, 1.02, 40.0], [Vector3(30.1, 0.072, 3.65), false, 0.90, 155.0],
+			[Vector3(40.2, 0.072, 1.35), true, 1.00, 82.0], [Vector3(29.3, 0.072, 0.95), false, 0.95, 220.0],
+		]:
+			add_child(HD2DEnvironment.build_lily_pad_sprite(lp[0] as Vector3, bool(lp[1]), float(lp[2]), float(lp[3])))
+		# Mossy stepping stones tucked around pier flanks & cliff bases!
+		for ms in [
+			[Vector3(34.15, 0.04, 5.12), 1.02, false], [Vector3(37.95, 0.04, 5.05), 0.96, true],
+			[Vector3(41.10, 0.04, 4.20), 1.18, false], [Vector3(41.25, 0.04, 2.25), 1.08, true],
+			[Vector3(28.40, 0.04, 4.10), 1.15, true], [Vector3(28.35, 0.04, 1.45), 1.05, false],
+		]:
+			add_child(HD2DEnvironment.build_mossy_stepping_stone(ms[0] as Vector3, float(ms[1]), bool(ms[2]), true))
 
-		# 3. Hexagonal Basalt Columns + Glowing Amber Crystal Clusters embedded around town!
+		# Scenic Overlook railing split cleanly around the wooden fishing pier opening (x=35.0..37.0m)!
+		for fx_ov in [28.85, 30.55, 32.25, 33.95, 37.85, 39.45]:
+			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx_ov, 0.0, 6.08), 1.62))
+		# Weathered cedar fishing pier extending 4.1 tiles north out over the shimmering animated coastal cove!
+		add_child(HD2DEnvironment.build_3d_wooden_pier(Vector3(36.0, 0.04, 6.08), 4.15, 2.05))
+		add_child(HD2DEnvironment.build_3d_signpost(Vector3(39.0, 0.0, 7.2), "FISHING PIER"))
+
+		# 3. Naturalized Western Garden Spring Pond (1:1 aligned to solid WaterColliders at tx 4..8, ty 13..16 -> x=6.5m, z=15.0m)!
+		var pond_pos := Vector3(6.5, 0.04, 15.0)
+		HD2DEnvironment.build_water_plane(self, Vector2(5.1, 4.0), pond_pos + Vector3(0.0, 0.032, 0.0), Vector2(7.0, 5.5))
+		# Organic sloped sandstone/pebble perimeter banks & lapping foam framing all 4 sides of the spring pond!
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(pond_pos + Vector3(0.0, 0.0, -2.02), 5.3, 180.0, 11))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(pond_pos + Vector3(0.0, 0.0, 2.02), 5.3, 0.0, 12))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(pond_pos + Vector3(-2.55, 0.0, 0.0), 4.1, 90.0, 13))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(pond_pos + Vector3(2.55, 0.0, 0.0), 4.1, -90.0, 14))
+		add_child(HD2DEnvironment.build_shore_foam_strip(pond_pos + Vector3(0.0, 0.056, -1.62), 4.6, 0.52, 180.0, 0.3))
+		add_child(HD2DEnvironment.build_shore_foam_strip(pond_pos + Vector3(0.0, 0.056, 1.62), 4.6, 0.52, 0.0, 1.5))
+		# Pixel-art water lily pads, blossoms, swaying cattails & mossy stepping stones around the pond!
+		for plp in [
+			[Vector3(-1.35, 0.062, -0.55), true, 1.05, 25.0],
+			[Vector3(1.05, 0.062, 0.65), true, 0.98, 145.0],
+			[Vector3(-0.35, 0.062, 0.95), false, 0.92, 260.0],
+			[Vector3(0.55, 0.062, -0.85), false, 0.88, 70.0],
+		]:
+			add_child(HD2DEnvironment.build_lily_pad_sprite(pond_pos + (plp[0] as Vector3), bool(plp[1]), float(plp[2]), float(plp[3])))
+		for prd in [
+			[Vector3(-2.15, 0.0, -1.45), 1.02, 0, 0.4], [Vector3(2.10, 0.0, -1.35), 0.96, 1, 1.6],
+			[Vector3(-2.05, 0.0, 1.55), 0.98, 1, 2.3], [Vector3(2.05, 0.0, 1.45), 1.06, 0, 0.9],
+		]:
+			add_child(HD2DEnvironment.build_shore_reeds(pond_pos + (prd[0] as Vector3), float(prd[1]), int(prd[2]), float(prd[3])))
+		add_child(HD2DEnvironment.build_mossy_stepping_stone(pond_pos + Vector3(-1.90, 0.02, 0.15), 1.05, false, true))
+		add_child(HD2DEnvironment.build_mossy_stepping_stone(pond_pos + Vector3(1.95, 0.02, -0.25), 0.96, true, true))
+
+		# 4. Asymmetric Hexagonal Basalt Outcrops (ZERO bare ground flames!) + 2 Grounded Carved Basalt Stone Braziers flanking Lab plaza!
 		for bp in [
-			Vector3(16.6, 0.0, 6.2), Vector3(27.4, 0.0, 6.2),
-			Vector3(17.8, 0.0, 23.4), Vector3(26.4, 0.0, 23.4),
-			Vector3(6.8, 0.0, 14.5), Vector3(37.4, 0.0, 14.5),
+			Vector3(16.4, 0.0, 10.2), Vector3(23.2, 0.0, 6.2),
+			Vector3(5.8, 0.0, 22.3), Vector3(39.0, 0.0, 20.9),
 		]:
-			add_child(HD2DEnvironment.build_hex_basalt_cluster(bp, 0.88, true))
-		for ac in [
-			Vector3(17.2, 0.0, 15.0), Vector3(26.8, 0.0, 15.0),
-			Vector3(18.6, 0.0, 26.2), Vector3(25.6, 0.0, 26.2),
-		]:
-			add_child(HD2DEnvironment.build_amber_crystal_cluster(ac, 0.85, true))
+			add_child(HD2DEnvironment.build_hex_basalt_cluster(bp, 0.86, false))
+		var br_positions: Array[Vector3] = [
+			Vector3(18.6, 0.0, 13.6), Vector3(25.6, 0.0, 13.6),
+		]
+		for bri in range(br_positions.size()):
+			var brazier := HD2DEnvironment.build_3d_stone_brazier(br_positions[bri], 0.92, true)
+			brazier.name = "HD2DStoneBrazier_%d" % bri
+			add_child(brazier)
 
-		# 4. Crisp Pokémon White/Wood Fences & Vibrant Red/Gold/Cyan Flower Beds!
-		for fx in [7.4, 9.2, 17.6, 26.8, 35.0, 36.8]:
-			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx, 0.0, 13.4), 1.65))
-		for fx2 in [7.4, 9.2, 17.6]:
-			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx2, 0.0, 26.2), 1.65))
+		# 5. Staggered Organic Town Props: Benches (1:1 synced to BenchInteractables!), Crates, Potted Ferns & Flower Beds!
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(25.125, 0.0, 15.375), 0.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(18.875, 0.0, 20.625), 180.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(24.25, 0.0, 21.125), 180.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(31.75, 0.0, 7.625), 180.0))
+		# Expedition Supply Crates tucked neatly beside West flank of Lab, Med-Bay, Player's House & Pier!
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(18.4, 0.0, 10.9), 12.0))
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(30.4, 0.0, 13.5), 16.0))
+		# Firmly grounded on the front-west yard lawn beside Player's House foundation (never peeking high off the back corner!)
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(8.38, 0.0, 25.18), 10.0))
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(38.1, 0.0, 8.6), -22.0))
+		# Asymmetric Potted Prehistoric Ferns & Mossy Carved Stone Steps
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(17.0, 0.0, 20.4), 0.72))
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(26.6, 0.0, 19.6), 0.76))
+		add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(11.0, 0.0, 6.2), 2.4, 3, 0.0))
+		add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(29.5, 0.0, 9.8), 2.2, 3, 0.0))
+		# Cozy South Garden Fences (aligned 1:1 to PropColliders at y=434 -> z=27.1!) & Staggered Flower Beds!
+		for fx2 in [6.8, 8.6, 14.4, 29.6, 36.2, 38.0]:
+			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx2, 0.0, 27.1), 1.65))
 		for flp in [
-			Vector3(15.6, 0.0, 13.8), Vector3(28.4, 0.0, 13.8),
-			Vector3(15.6, 0.0, 24.4), Vector3(28.4, 0.0, 24.4),
-			Vector3(19.0, 0.0, 20.6), Vector3(25.0, 0.0, 20.6),
+			Vector3(14.1, 0.0, 22.6), Vector3(28.9, 0.0, 21.8),
+			Vector3(16.1, 0.0, 15.6), Vector3(27.9, 0.0, 16.7),
+			Vector3(30.3, 0.0, 15.0), Vector3(38.6, 0.0, 14.8),
 		]:
-			add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.2, 1.1)))
+			add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.1, 1.0)))
 
-		# 5. Giant Layered Mesozoic Ferns & Cycad Palms (+ Civitai Pixel-Art Prop Billboards!)
-		for cp in [
-			Vector3(6.0, 0.0, 8.2), Vector3(37.8, 0.0, 8.2),
-			Vector3(6.2, 0.0, 17.8), Vector3(37.8, 0.0, 17.8),
-			Vector3(16.8, 0.0, 8.8), Vector3(27.2, 0.0, 8.8),
-		]:
-			add_child(HD2DEnvironment.build_cycad_palm(cp, 1.05))
+		# 6. Clustered Organic HD-2D Pixel-Art Cycad Palms, Triassic Pines & Broadleafs (shared single source of truth — >= 2.5m tree spacing & >= 3.5m foraging clearances!)
+		var town_trees := get_playable_decorative_trees("basalt_haven")
+		for ti in range(town_trees.size()):
+			var td: Dictionary = town_trees[ti]
+			_spawn_tracked_tree(str(td["style"]), td["pos"] as Vector3, float(td["scale"]), 300 + ti)
 		for fp in [
-			Vector3(8.4, 0.0, 10.0), Vector3(18.6, 0.0, 25.0), Vector3(25.4, 0.0, 25.0),
-			Vector3(19.0, 0.0, 22.4), Vector3(25.0, 0.0, 22.4), Vector3(35.8, 0.0, 25.2),
+			Vector3(8.0, 0.0, 10.2), Vector3(29.2, 0.0, 23.0),
+			Vector3(28.3, 0.0, 18.8), Vector3(37.6, 0.0, 25.3),
+			Vector3(27.2, 0.0, 8.1), Vector3(15.2, 0.0, 14.2),
 		]:
-			add_child(HD2DEnvironment.build_3d_fern_or_tree(fp, false, 1.18))
-		# Optional crisp Civitai pixel-art Mesozoic accents beside plaza walkways
-		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(18.0, 0.0, 18.8), 1.25, false)
-		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(26.0, 0.0, 18.8), 1.25, true)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(17.8, 0.0, 12.2), 1.35, false)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(26.2, 0.0, 12.2), 1.35, true)
+			add_child(HD2DEnvironment.build_3d_fern_or_tree(fp, false, 1.14))
+		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(27.6, 0.0, 19.8), 1.16, true)
+		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(18.6, 0.0, 8.8), 1.15, false)
+
+		# Organic pixel-art mossy rock cluster cutouts breaking straight borders (all safely outside roads, greenhouse & foraging alcoves!)
+		var town_debris: Array[Array] = [
+			[Vector3(16.4, 0.0, 12.5), 0.82], [Vector3(27.3, 0.0, 13.2), 0.72],
+			[Vector3(15.6, 0.0, 20.9), 0.76], [Vector3(28.5, 0.0, 20.1), 0.72],
+			[Vector3(15.2, 0.0, 14.8), 0.62], [Vector3(28.8, 0.0, 14.8), 0.60],
+			[Vector3(17.0, 0.0, 22.2), 0.70], [Vector3(21.6, 0.0, 21.6), 0.68],
+			[Vector3(30.4, 0.0, 10.6), 0.72], [Vector3(38.2, 0.0, 11.4), 0.70],
+		]
+		for tdi in range(town_debris.size()):
+			add_child(HD2DEnvironment.build_pixel_rock_debris(town_debris[tdi][0] as Vector3, tdi, float(town_debris[tdi][1]), Color(0.45, 0.43, 0.40)))
+
+		# Subtle golden-hour diagonal sunlight shafts across plaza & Von Valencius Lab (auto-dim at night!)
+		var shaft_a := HD2DEnvironment.build_volumetric_light_shaft(Vector3(20.0, 5.4, 16.5), 2.4, 6.8, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.12)
+		var shaft_b := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.5, 5.6, 12.0), 2.6, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.12)
+		add_child(shaft_a)
+		add_child(shaft_b)
+		_volumetric_godrays.append(shaft_a)
+		_volumetric_godrays.append(shaft_b)
+
+		# Dapple open Basalt Haven green lawns with subtle non-colliding grass tufts, wild clover patches & pebbles!
+		_build_basalt_haven_ground_details()
 
 	elif zone_ref.zone_id == "route_1":
-		# 1. Giant Fossil Ribcage Arch framing Route 1's Trailhead & Northern Ridge!
-		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(24.0, 0.0, 14.5), 5.6, 4.0))
-		add_child(HD2DEnvironment.build_3d_signpost(Vector3(21.4, 0.0, 28.4), "ROUTE 1"))
+		# 1. Giant Fossil / Triassic Stone Arch framing Route 1's Northern Exit to Ochrebasin!
+		# (Interactive Route1TrailSign in route_1.tscn spawns the synced 3D "ROUTE 1" oak signpost!)
+		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(24.0, 0.0, 5.4), 5.6, 4.0))
 
-		# 2. Reflective Cyan Marsh Pool
+		# 2. Naturalized Reflective Cyan Marsh Pool (sloped pebble bank + animated foam + reeds & lily pads!)
 		var r1_pond := Vector3(32.5, 0.04, 28.5)
-		var bank_mat2 := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.28, 0.30, 0.38), Vector3(3.0, 1.0, 1.0), 0.88, true)
-		HD2DEnvironment.add_box(self, Vector3(5.6, 0.16, 3.8), r1_pond + Vector3(0.0, -0.05, 0.0), bank_mat2)
-		HD2DEnvironment.build_water_plane(self, Vector2(5.0, 3.2), r1_pond + Vector3(0.0, 0.035, 0.0), Vector2(6.5, 4.5))
+		HD2DEnvironment.build_water_plane(self, Vector2(5.2, 3.4), r1_pond + Vector3(0.0, 0.032, 0.0), Vector2(6.5, 4.5))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(r1_pond + Vector3(0.0, 0.0, -1.72), 5.4, 180.0, 21))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(r1_pond + Vector3(0.0, 0.0, 1.72), 5.4, 0.0, 22))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(r1_pond + Vector3(-2.62, 0.0, 0.0), 3.5, 90.0, 23))
+		add_child(HD2DEnvironment.build_sloped_pebble_bank(r1_pond + Vector3(2.62, 0.0, 0.0), 3.5, -90.0, 24))
+		add_child(HD2DEnvironment.build_shore_foam_strip(r1_pond + Vector3(0.0, 0.056, 1.35), 4.6, 0.48, 0.0, 0.7))
+		add_child(HD2DEnvironment.build_shore_reeds(r1_pond + Vector3(-2.1, 0.0, -1.2), 1.02, 0, 0.5))
+		add_child(HD2DEnvironment.build_shore_reeds(r1_pond + Vector3(2.0, 0.0, 1.2), 1.06, 1, 1.8))
+		add_child(HD2DEnvironment.build_lily_pad_sprite(r1_pond + Vector3(-0.8, 0.062, 0.35), true, 1.0, 42.0))
+		add_child(HD2DEnvironment.build_lily_pad_sprite(r1_pond + Vector3(0.95, 0.062, -0.45), false, 0.92, 195.0))
 
-		# 3. Hexagonal Basalt Columns + Glowing Amber Crystals framing the trail
+		# 3. Hexagonal Basalt Outcrops + Glowing Amber Crystals framing the trail (clear of all foraging alcoves!)
 		for rbp in [
-			Vector3(19.2, 0.0, 21.8), Vector3(29.0, 0.0, 21.8),
+			Vector3(19.8, 0.0, 20.6), Vector3(29.0, 0.0, 21.8),
 			Vector3(19.4, 0.0, 13.8), Vector3(28.8, 0.0, 13.8),
 			Vector3(18.0, 0.0, 30.2), Vector3(29.6, 0.0, 25.0),
 		]:
@@ -323,12 +994,11 @@ func _build_buildings_and_world_props() -> void:
 			Vector3(20.2, 0.0, 17.4), Vector3(27.8, 0.0, 17.4),
 		]:
 			add_child(HD2DEnvironment.build_flower_bed(rfl, Vector2(2.0, 1.0)))
-		for cp2 in [
-			Vector3(16.6, 0.0, 28.0), Vector3(29.6, 0.0, 22.2),
-			Vector3(16.2, 0.0, 18.8), Vector3(30.4, 0.0, 12.2),
-			Vector3(17.0, 0.0, 31.2), Vector3(31.2, 0.0, 17.4),
-		]:
-			add_child(HD2DEnvironment.build_cycad_palm(cp2, 1.15))
+		var r1_trees := get_playable_decorative_trees("route_1")
+		for rti in range(r1_trees.size()):
+			var rtd: Dictionary = r1_trees[rti]
+			_spawn_tracked_tree(str(rtd["style"]), rtd["pos"] as Vector3, float(rtd["scale"]), 400 + rti)
+		_build_route1_meadow_details()
 		for fp2 in [
 			Vector3(19.8, 0.0, 24.0), Vector3(28.2, 0.0, 24.0),
 			Vector3(20.0, 0.0, 15.8), Vector3(28.0, 0.0, 15.8),
@@ -337,19 +1007,784 @@ func _build_buildings_and_world_props() -> void:
 		# Optional crisp Civitai pixel-art Mesozoic accents along Route 1 trail
 		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(21.0, 0.0, 21.0), 1.35, false)
 		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(27.0, 0.0, 21.0), 1.35, true)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(21.0, 0.0, 16.4), 1.40, false)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(27.0, 0.0, 16.4), 1.40, true)
+		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(21.0, 0.0, 16.4), 1.40, false, Color.WHITE)
+		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(27.0, 0.0, 16.4), 1.40, true, Color.WHITE)
+
+		# Pixel-art mossy rock cluster cutouts along Route 1 trail borders!
+		var r1_debris: Array[Array] = [
+			[Vector3(21.4, 0.0, 23.2), 0.84], [Vector3(26.6, 0.0, 23.2), 0.80],
+			[Vector3(22.1, 0.0, 19.0), 0.68], [Vector3(25.9, 0.0, 19.0), 0.72],
+			[Vector3(21.6, 0.0, 15.2), 0.88], [Vector3(26.4, 0.0, 15.2), 0.86],
+			[Vector3(22.2, 0.0, 26.8), 0.65], [Vector3(25.8, 0.0, 26.8), 0.65],
+			[Vector3(20.2, 0.0, 20.8), 0.92], [Vector3(28.4, 0.0, 20.4), 0.90],
+		]
+		for rdi in range(r1_debris.size()):
+			add_child(HD2DEnvironment.build_pixel_rock_debris(r1_debris[rdi][0] as Vector3, rdi + 10, float(r1_debris[rdi][1]), Color(0.44, 0.42, 0.38)))
+
+	elif zone_ref.zone_id == "ochrebasin":
+		# Warm Triassic Quarry Hub decorations for Ochrebasin (First Hub: Med-Bay, Tech-Mart, Trial #1)
+		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(22.0, 0.0, 4.2), 5.2, 3.8))
+		for obp in [
+			Vector3(8.5, 0.0, 9.8), Vector3(35.5, 0.0, 9.8),
+			Vector3(8.2, 0.0, 26.8), Vector3(35.8, 0.0, 26.8),
+		]:
+			add_child(HD2DEnvironment.build_hex_basalt_cluster(obp, 0.94, true))
+		for oac in [
+			Vector3(16.4, 0.0, 25.4), Vector3(27.6, 0.0, 25.4),
+		]:
+			add_child(HD2DEnvironment.build_pixel_rock_debris(oac, 14, 0.78, Color(0.46, 0.42, 0.36)))
+		for ofl in [
+			Vector3(14.4, 0.0, 17.6), Vector3(29.6, 0.0, 17.6),
+			Vector3(18.5, 0.0, 24.4), Vector3(25.5, 0.0, 24.4),
+		]:
+			add_child(HD2DEnvironment.build_flower_bed(ofl, Vector2(2.0, 1.0)))
+		var ob_trees := get_playable_decorative_trees("ochrebasin")
+		for oti in range(ob_trees.size()):
+			var otd: Dictionary = ob_trees[oti]
+			_spawn_tracked_tree(str(otd["style"]), otd["pos"] as Vector3, float(otd["scale"]), 620 + oti)
+		for ofp in [Vector3(13.2, 0.0, 25.8), Vector3(30.8, 0.0, 25.8), Vector3(14.5, 0.0, 10.6), Vector3(29.5, 0.0, 10.6)]:
+			add_child(HD2DEnvironment.build_3d_fern_or_tree(ofp, false, 1.18))
+		var ob_shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(22.0, 5.4, 15.0), 2.8, 7.0, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.92, 0.76), 0.11)
+		add_child(ob_shaft)
+		_volumetric_godrays.append(ob_shaft)
+
+		# Dramatic Angled Volumetric Canopy Light Shafts streaming across Route 1 Cycad Trail!
+		for gr_pos in [
+			Vector3(21.5, 5.6, 17.6),
+			Vector3(25.2, 5.8, 20.4),
+			Vector3(22.2, 5.5, 24.4),
+			Vector3(26.4, 5.6, 13.8),
+		]:
+			add_child(HD2DEnvironment.build_volumetric_light_shaft(gr_pos, 2.2, 6.8, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.14))
+
+	elif zone_ref.zone_id == "fernhollow":
+		# Subtle non-colliding HD-2D ground detail scatter (grass tufts, small prehistoric ferns, mossy pebbles)
+		# along Fernhollow's cobblestone borders, building foundations & sunlit lawn!
+		_build_fernhollow_ground_details()
+	elif zone_ref.zone_id == "tideglass_cove":
+		_build_tideglass_cove_setpieces()
+	elif zone_ref.zone_id == "cycad_spire":
+		_build_cycad_spire_setpieces()
+	elif zone_ref.zone_id == "rimwatch_camp":
+		_build_rimwatch_camp_setpieces()
+
+
+func _build_route1_gate_overhaul() -> void:
+	## Complete Octopath Traveler x Pokemon HD-2D Overhaul of the Ancient Triassic Route 1 Gate:
+	##   1. NorthGateArch (Route1Archway): weathered varied basalt masonry, ivy & drooping vines,
+	##      carved bronze spiral medallions, raised faceted Amber Crest (#FFB347 light), perched PterosaurAmbientNode.
+	##   2. StoneLanternLeft & StoneLanternRight (#FFE082 shadow-casting OmniLight3D + rising ember GPUParticles3D).
+	##   3. Cobblestone -> Stepped Archway -> Dithered Winding Dirt-and-Stone Trail entering Route 1 (zero tile seams).
+	##   4. Organic ground patches, Triassic ferns, yellow/orange wildflowers, left rustic split-rail fence,
+	##      hanging cliff roots/vines, sunlit Route 1 canyon vista through arch, and GateAtmosphere sunbeams/motes.
+	const ARCH_DIR := "res://assets/props/hd2d_architecture/"
+
+	# 1. Ancient Triassic Stone Archway (NorthGateArch / Route1Archway)
+	var gate_ps: PackedScene = ResourceLoader.load("res://scenes/props/NorthGateArch.tscn") as PackedScene if ResourceLoader.exists("res://scenes/props/NorthGateArch.tscn") else null
+	north_gate_arch = gate_ps.instantiate() as NorthGateArch if gate_ps != null else NorthGateArch.new()
+	north_gate_arch.name = "NorthGateArch"
+	north_gate_arch.position = Vector3(11.0, 0.0, 4.8)
+	north_gate_arch.arch_height_m = 4.38
+	add_child(north_gate_arch)
+
+	# 2. Twin Glowing Carved Stone Lanterns flanking the approach path (with shadows & firefly/ember GPUParticles3D!)
+	var lantern_l := HD2DEnvironment.build_carved_stone_lantern(Vector3(8.15, 0.0, 6.3), 1.04, true)
+	lantern_l.name = "StoneLanternLeft"
+	add_child(lantern_l)
+	var lantern_r := HD2DEnvironment.build_carved_stone_lantern(Vector3(13.85, 0.0, 6.3), 1.04, true)
+	lantern_r.name = "StoneLanternRight"
+	add_child(lantern_r)
+
+	# Flanking mossy basalt boulders & weathered cliff-edge rocks
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(6.2, 0.0, 5.1), 1.16, 0))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(16.4, 0.0, 5.2), 1.18, 1))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(5.3, 0.0, 6.4), 0.80, 3))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(17.4, 0.0, 6.5), 0.78, 2))
+
+	# 3. Cobblestone-to-Winding-Dirt Trail Continuity (zero harsh rectangular cutoff behind arch!)
+	var trail_root := Node3D.new()
+	trail_root.name = "Route1VistaThroughArch"
+	add_child(trail_root)
+
+	var trail_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "route1_gate_winding_trail.png")
+	if trail_tex != null:
+		var trail_mi := MeshInstance3D.new()
+		trail_mi.name = "Route1WindingTrail"
+		var tpm := PlaneMesh.new()
+		tpm.size = Vector2(6.4, 13.8)
+		trail_mi.mesh = tpm
+		trail_mi.position = Vector3(11.0, 0.064, -1.55)
+		var tmat := StandardMaterial3D.new()
+		tmat.albedo_texture = trail_tex
+		tmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		tmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		tmat.roughness = 0.94
+		tmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		tmat.render_priority = 1
+		trail_mi.material_override = tmat
+		trail_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		trail_root.add_child(trail_mi)
+
+	# Scattered weathered stepping flagstones easing the cobblestone -> stone steps -> archway transition
+	for step_stone in [
+		[Vector3(9.45, 0.068, 5.55), 0.88, false],
+		[Vector3(12.55, 0.068, 5.45), 0.84, true],
+		[Vector3(9.55, 0.068, 7.25), 0.78, true],
+		[Vector3(12.35, 0.068, 7.15), 0.76, false],
+		[Vector3(10.35, 0.068, 3.15), 0.82, false],
+		[Vector3(11.65, 0.068, 1.45), 0.86, true],
+		[Vector3(10.70, 0.068, -1.25), 0.82, false],
+	]:
+		trail_root.add_child(HD2DEnvironment.build_mossy_stepping_stone(step_stone[0] as Vector3, float(step_stone[1]), bool(step_stone[2]), false))
+
+	# 4. Multi-Tonal Mossy Ground Patches, Fallen Twigs & Pebbles (breaks up flat green lawn around gate & vista!)
+	var moss_patch_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "gate_mossy_ground_patch.png")
+	if moss_patch_tex != null:
+		var mmat := StandardMaterial3D.new()
+		mmat.albedo_texture = moss_patch_tex
+		mmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mmat.roughness = 0.96
+		mmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		mmat.render_priority = 0
+		var patch_specs: Array[Array] = [
+			[Vector3(7.2, 0.022, 7.8), 3.4, 15.0],
+			[Vector3(14.8, 0.022, 7.4), 3.2, 110.0],
+			[Vector3(6.8, 0.022, 10.6), 3.6, 205.0],
+			[Vector3(14.2, 0.022, 10.4), 3.4, 290.0],
+			[Vector3(8.4, 0.022, 2.2), 3.2, 48.0],
+			[Vector3(13.6, 0.022, 2.0), 3.2, 162.0],
+			[Vector3(9.4, 0.022, -2.6), 3.8, 84.0],
+			[Vector3(12.8, 0.022, -3.2), 3.6, 232.0],
+			[Vector3(11.0, 0.022, -5.8), 4.4, 30.0],
+		]
+		for ps in patch_specs:
+			var pmi := MeshInstance3D.new()
+			var ppm := PlaneMesh.new()
+			var psz: float = float(ps[1])
+			ppm.size = Vector2(psz, psz)
+			pmi.mesh = ppm
+			pmi.position = ps[0] as Vector3
+			pmi.rotation_degrees = Vector3(0.0, float(ps[2]), 0.0)
+			pmi.material_override = mmat
+			pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			trail_root.add_child(pmi)
+
+	# 5. Dense Natural Vegetation Layering: Triassic Ferns & Yellow/Orange Wildflowers
+	var fern_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "gate_triassic_fern.png")
+	var flower_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "gate_wildflower_cluster.png")
+	if fern_tex != null:
+		var fern_spots: Array[Array] = [
+			# Foreground left & right approach
+			[Vector3(6.8, 0.0, 7.2), 0.82, false],
+			[Vector3(8.5, 0.0, 7.9), 0.72, true],
+			[Vector3(6.3, 0.0, 9.6), 0.86, false],
+			[Vector3(8.8, 0.0, 9.8), 0.68, true],
+			[Vector3(14.6, 0.0, 6.8), 0.78, false],
+			[Vector3(13.8, 0.0, 8.6), 0.76, true],
+			[Vector3(15.4, 0.0, 8.2), 0.84, false],
+			[Vector3(13.3, 0.0, 9.9), 0.70, false],
+			# Through the arch flanking the sunlit Route 1 trail
+			[Vector3(8.4, 0.0, 3.1), 0.88, false],
+			[Vector3(13.6, 0.0, 3.0), 0.86, true],
+			[Vector3(8.6, 0.0, 0.8), 0.92, true],
+			[Vector3(13.5, 0.0, 0.6), 0.90, false],
+			[Vector3(8.9, 0.0, -2.0), 0.96, false],
+			[Vector3(13.1, 0.0, -2.2), 0.94, true],
+			[Vector3(9.3, 0.0, -4.8), 0.92, true],
+			[Vector3(12.7, 0.0, -5.0), 0.90, false],
+		]
+		for fs in fern_spots:
+			trail_root.add_child(HD2DEnvironment.make_cutout_sprite(
+				fern_tex, float(fs[1]), fs[0] as Vector3, bool(fs[2]), true, true, 0.45
+			))
+
+	if flower_tex != null:
+		var flower_spots: Array[Array] = [
+			# Warm golden-yellow & sunset-orange wildflowers around foreground, fence, lanterns & Route 1 sign
+			[Vector3(7.4, 0.0, 6.9), 0.56, false],
+			[Vector3(8.8, 0.0, 8.5), 0.52, true],
+			[Vector3(7.1, 0.0, 9.4), 0.58, false],
+			[Vector3(13.4, 0.0, 7.2), 0.54, true],
+			[Vector3(12.3, 0.0, 8.4), 0.52, false],
+			[Vector3(13.7, 0.0, 9.2), 0.56, true],
+			[Vector3(14.5, 0.0, 8.0), 0.54, false],
+			# Sunlit Route 1 clearing wildflowers visible through the arch
+			[Vector3(8.8, 0.0, 2.3), 0.58, false],
+			[Vector3(13.1, 0.0, 2.1), 0.56, true],
+			[Vector3(9.1, 0.0, -0.8), 0.60, true],
+			[Vector3(12.9, 0.0, -1.2), 0.58, false],
+			[Vector3(9.6, 0.0, -3.6), 0.60, false],
+		]
+		for fls in flower_spots:
+			trail_root.add_child(HD2DEnvironment.make_cutout_sprite(
+				flower_tex, float(fls[1]), fls[0] as Vector3, bool(fls[2]), true, true, 0.45
+			))
+
+	# 6. Left Foreground Rustic Split-Rail Wooden Fence bordering the left grassy hillside
+	var rail_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "gate_split_rail_fence.png")
+	if rail_tex != null:
+		var deep_sh := HD2DEnvironment.load_pixel_tex("res://assets/props/starter_contact_shadow.png")
+		var fence_specs: Array[Array] = [
+			["SplitRailFenceLeft_0", Vector3(6.65, 0.0, 8.25), -14.0, 0.88],
+			["SplitRailFenceLeft_1", Vector3(8.18, 0.0, 8.72), -8.0, 0.86],
+		]
+		for fsp in fence_specs:
+			var f_root := Node3D.new()
+			f_root.name = str(fsp[0])
+			f_root.position = fsp[1] as Vector3
+			f_root.rotation_degrees = Vector3(0.0, float(fsp[2]), 0.0)
+			var f_sp := HD2DEnvironment.make_cutout_sprite(rail_tex, float(fsp[3]), Vector3.ZERO, false, false, true, 0.46)
+			f_sp.name = "SplitRailSprite"
+			f_root.add_child(f_sp)
+			var fsh := HD2DEnvironment.add_ground_shadow_decal(f_root, Vector3(0.0, 0.0, 0.08), Vector2(1.95, 0.52), 0.60)
+			if deep_sh != null and fsh.material_override is StandardMaterial3D:
+				(fsh.material_override as StandardMaterial3D).albedo_texture = deep_sh
+				(fsh.material_override as StandardMaterial3D).render_priority = 2
+			trail_root.add_child(f_root)
+
+	# 7. Hanging Cliff Roots & Leafy Ivy Drapes cascading down the flanking north rocky bluffs
+	var cliff_vine_tex := HD2DEnvironment.load_pixel_tex(ARCH_DIR + "gate_cliff_roots_vines.png")
+	if cliff_vine_tex != null:
+		for cv_spec in [
+			[Vector3(6.6, 0.85, 1.48), 2.15, false],
+			[Vector3(7.65, 0.92, 1.50), 2.05, true],
+			[Vector3(14.35, 0.92, 1.50), 2.05, false],
+			[Vector3(15.5, 0.88, 1.48), 2.20, true],
+		]:
+			var cv := HD2DEnvironment.make_cutout_sprite(
+				cliff_vine_tex, float(cv_spec[1]), cv_spec[0] as Vector3, bool(cv_spec[2]), false, true, 0.48
+			)
+			trail_root.add_child(cv)
+
+	# 8. Rich Sunlit Continuation of Route 1 Visible Through the Arch (cycad palms, conifers, swaying grass & depth haze!)
+	var vista_trees: Array[Array] = [
+		["cycad_palm", Vector3(8.0, 0.0, 0.15), 1.06, 941],
+		["cycad_palm", Vector3(14.0, 0.0, -0.25), 1.08, 942],
+		["triassic_broadleaf", Vector3(7.5, 0.0, -3.4), 1.14, 943],
+		["cycad_palm", Vector3(13.7, 0.0, -3.9), 1.12, 944],
+		["cycad_palm", Vector3(9.4, 0.0, -6.8), 1.06, 945],
+		["triassic_pine", Vector3(12.9, 0.0, -7.0), 1.12, 946],
+	]
+	for vt in vista_trees:
+		trail_root.add_child(HD2DTree.spawn_tree(str(vt[0]), vt[1] as Vector3, float(vt[2]), int(vt[3]), Color(0.98, 1.0, 0.92), false))
+
+	# Subtle warm golden sunlit clearing dapple & atmospheric depth haze through the far canyon opening!
+	var haze_mi := MeshInstance3D.new()
+	haze_mi.name = "Route1ArchDepthHaze"
+	var hqm := QuadMesh.new()
+	hqm.size = Vector2(10.5, 5.8)
+	haze_mi.mesh = hqm
+	haze_mi.position = Vector3(11.0, 2.5, -8.35)
+	var hmat := StandardMaterial3D.new()
+	var hgrad := Gradient.new()
+	hgrad.offsets = PackedFloat32Array([0.0, 0.55, 1.0])
+	hgrad.colors = PackedColorArray([
+		Color(1.0, 0.95, 0.80, 0.24),
+		Color(1.0, 0.94, 0.78, 0.12),
+		Color(1.0, 0.94, 0.78, 0.0),
+	])
+	var htex := GradientTexture2D.new()
+	htex.gradient = hgrad
+	htex.width = 16
+	htex.height = 64
+	htex.fill = GradientTexture2D.FILL_LINEAR
+	htex.fill_from = Vector2(0.5, 1.0)
+	htex.fill_to = Vector2(0.5, 0.0)
+	hmat.albedo_texture = htex
+	hmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	hmat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	haze_mi.material_override = hmat
+	haze_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	trail_root.add_child(haze_mi)
+
+	# 9. GateAtmosphere: Warm Morning Sunbeams (#FFF2D1) & Floating Golden Pollen / Amber Dust Motes!
+	gate_atmosphere = Node3D.new()
+	gate_atmosphere.name = "GateAtmosphere"
+	gate_atmosphere.position = Vector3(11.0, 0.0, 4.8)
+	add_child(gate_atmosphere)
+
+	var sunbeam_col := Color(1.0, 0.949, 0.820) # #FFF2D1
+	for sb_spec in [
+		[Vector3(-2.6, 5.2, 1.6), 2.1, 7.6, Vector3(14.0, -20.0, -28.0), 0.085],
+		[Vector3(0.4, 5.6, -0.4), 2.5, 8.2, Vector3(12.0, -22.0, -26.0), 0.095],
+		[Vector3(3.1, 5.0, 2.2), 1.9, 7.0, Vector3(14.0, -18.0, -26.0), 0.075],
+	]:
+		var shaft := HD2DEnvironment.build_volumetric_light_shaft(
+			sb_spec[0] as Vector3, float(sb_spec[1]), float(sb_spec[2]),
+			sb_spec[3] as Vector3, sunbeam_col, float(sb_spec[4])
+		)
+		gate_atmosphere.add_child(shaft)
+		_volumetric_godrays.append(shaft)
+
+	var gate_motes := GPUParticles3D.new()
+	gate_motes.name = "GateSunbeamMotes"
+	gate_motes.amount = 28
+	gate_motes.lifetime = 4.6
+	gate_motes.preprocess = 2.5
+	gate_motes.position = Vector3(0.0, 2.1, 1.2)
+	var m_pmat := ParticleProcessMaterial.new()
+	m_pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	m_pmat.emission_box_extents = Vector3(4.8, 2.1, 4.4)
+	m_pmat.direction = Vector3(0.45, 0.35, 0.12)
+	m_pmat.spread = 35.0
+	m_pmat.initial_velocity_min = 0.14
+	m_pmat.initial_velocity_max = 0.36
+	m_pmat.gravity = Vector3(0.04, 0.02, 0.0)
+	m_pmat.scale_min = 0.60
+	m_pmat.scale_max = 1.15
+	var mg := Gradient.new()
+	mg.offsets = PackedFloat32Array([0.0, 0.25, 0.78, 1.0])
+	mg.colors = PackedColorArray([
+		Color(1.0, 0.94, 0.68, 0.0),
+		Color(1.0, 0.92, 0.62, 0.84),
+		Color(1.0, 0.82, 0.42, 0.68),
+		Color(1.0, 0.74, 0.30, 0.0),
+	])
+	var mgtex := GradientTexture1D.new()
+	mgtex.gradient = mg
+	m_pmat.color_ramp = mgtex
+	gate_motes.process_material = m_pmat
+
+	var mqm := QuadMesh.new()
+	mqm.size = Vector2(0.068, 0.068)
+	var mqmat := StandardMaterial3D.new()
+	mqmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mqmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mqmat.vertex_color_use_as_albedo = true
+	mqmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mqmat.emission_enabled = true
+	mqmat.emission = Color(1.0, 0.90, 0.56)
+	mqmat.emission_energy_multiplier = 1.25
+	mqm.material = mqmat
+	gate_motes.draw_pass_1 = mqm
+	gate_atmosphere.add_child(gate_motes)
+
+	# Tune Basalt Haven morning directional sun (#FFF2D1) angled from upper-left for warm dithered shadows!
+	if is_instance_valid(_sun_light):
+		_sun_light.light_color = sunbeam_col
+		_sun_light.rotation_degrees = Vector3(-38.0, -40.0, 0.0)
+
+
+static func get_playable_decorative_trees(zone_id: String) -> Array[Dictionary]:
+	## Single source of truth for playable-bounds decorative trees in Basalt Haven & Route 1.
+	## Shared by HD2DOverworldStage, OverworldZone2D (PropColliders), and BootValidator spacing checks!
+	## Every tree is guaranteed >= 2.5m from all other playable trees and >= 3.5m from all foraging alcoves.
+	match zone_id:
+		"basalt_haven":
+			return [
+				{ "style": "cycad_palm", "pos": Vector3(5.4, 0.0, 8.9), "scale": 1.04 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(15.75, 0.0, 8.75), "scale": 0.96 },
+				{ "style": "triassic_pine", "pos": Vector3(26.3, 0.0, 7.2), "scale": 1.00 },
+				{ "style": "cycad_palm", "pos": Vector3(5.6, 0.0, 19.9), "scale": 1.06 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(38.9, 0.0, 17.8), "scale": 1.02 },
+				{ "style": "cycad_palm", "pos": Vector3(39.8, 0.0, 10.9), "scale": 1.05 },
+				{ "style": "triassic_pine", "pos": Vector3(39.2, 0.0, 24.2), "scale": 1.00 },
+			]
+		"route_1":
+			return [
+				{ "style": "triassic_pine", "pos": Vector3(11.6, 0.0, 29.8), "scale": 1.12 },
+				{ "style": "cycad_palm", "pos": Vector3(30.4, 0.0, 22.2), "scale": 1.15 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(10.8, 0.0, 15.6), "scale": 1.10 },
+				{ "style": "cycad_palm", "pos": Vector3(36.0, 0.0, 6.4), "scale": 1.15 },
+				{ "style": "cycad_palm", "pos": Vector3(16.8, 0.0, 31.6), "scale": 1.12 },
+				{ "style": "triassic_pine", "pos": Vector3(32.2, 0.0, 17.8), "scale": 1.12 },
+			]
+		"ochrebasin":
+			return [
+				{ "style": "cycad_palm", "pos": Vector3(5.6, 0.0, 13.5), "scale": 1.06 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(38.4, 0.0, 13.5), "scale": 1.04 },
+				{ "style": "triassic_pine", "pos": Vector3(6.2, 0.0, 24.0), "scale": 1.04 },
+				{ "style": "cycad_palm", "pos": Vector3(37.8, 0.0, 24.0), "scale": 1.06 },
+			]
+	return []
+
+
+static func get_zone_clearance_obstacles(zone_id: String) -> Dictionary:
+	## Obstacle footprints (in world meters, XZ Rect2) used by BootValidator to verify >= 3.5m foraging clearances!
+	match zone_id:
+		"basalt_haven":
+			return {
+				"playable_bounds": Rect2(2.0, 2.0, 40.0, 27.8),
+				"buildings": [
+					Rect2(19.0, 10.15, 6.0, 4.2),   # ValenciusLab main body
+					Rect2(24.75, 8.75, 2.65, 3.25), # Lab East Greenhouse wing
+					Rect2(31.55, 12.4, 5.4, 4.2),   # BasaltMedBay
+					Rect2(8.6, 22.85, 4.8, 3.8),    # PlayerHouse
+					Rect2(31.6, 24.225, 4.8, 3.8),  # RivalVexHouse
+				],
+				"fences": [
+					Rect2(28.0, 5.85, 12.3, 0.45),  # North-East Overlook Railings
+					Rect2(6.0, 26.85, 3.4, 0.50),   # South Garden Fence W1
+					Rect2(13.6, 26.85, 1.6, 0.50),  # South Garden Fence W2
+					Rect2(28.8, 26.85, 1.6, 0.50),  # South Garden Fence E1
+					Rect2(35.4, 26.85, 3.4, 0.50),  # South Garden Fence E2
+				],
+				"water": [
+					Rect2(3.95, 13.0, 5.1, 4.0),    # Western Spring Pond
+					Rect2(27.5, 0.0, 14.5, 5.8),    # North-East Coastal Cove
+				],
+			}
+		"route_1":
+			return {
+				"playable_bounds": Rect2(2.5, 2.5, 43.0, 31.0),
+				"buildings": [
+					Rect2(33.5, 28.0, 5.0, 4.0),    # FossilNurseryBuilding
+				],
+				"fences": [
+					Rect2(20.375, 9.25, 1.65, 0.50),
+					Rect2(25.975, 9.25, 1.65, 0.50),
+					Rect2(20.375, 13.25, 1.65, 0.50),
+					Rect2(25.975, 13.25, 1.65, 0.50),
+					Rect2(20.375, 22.25, 1.65, 0.50),
+					Rect2(25.975, 22.25, 1.65, 0.50),
+					Rect2(20.375, 27.25, 1.65, 0.50),
+					Rect2(25.975, 27.25, 1.65, 0.50),
+				],
+				"water": [
+					Rect2(29.9, 26.8, 5.2, 3.4),    # Route 1 Marsh Pool
+				],
+			}
+	return {}
+
+
+func _build_berry_trees() -> void:
+	## Mirrors every BerrySoilPatch / BerryTree in YSortEntities across all 5 Gen 3/4 growth stages
+	## (Empty Loamy Soil -> Seed Mound -> Sprout -> Flowering Sapling -> Full Ripe Tree) with
+	## TEXTURE_FILTER_NEAREST, shaded=true, cast_shadow=ON, damp soil tinting, water pour droplets,
+	## escalating Gen 8 shake tremors, '!' warning cues, and Canopy Ambush creature drop VFX!
+	_berry_tree_pairs.clear()
+	var ysort := zone_ref.ysort_entities
+	if ysort == null:
+		return
+
+	var t_idx := 0
+	for ch in ysort.get_children():
+		if not (ch is BerrySoilPatch):
+			continue
+		var bt := ch as BerrySoilPatch
+		var pos3 := _map_2d(bt.position)
+
+		# Dedicated pixel-art mossy foraging alcove clearing pad & tilled volcanic loam bed (ZERO CylinderMesh!)
+		var pad_sp := Sprite3D.new()
+		pad_sp.name = "ForagingAlcovePad_" + bt.name
+		pad_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		pad_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		pad_sp.shaded = true
+		pad_sp.double_sided = true
+		pad_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pad_sp.position = pos3 + Vector3(0.0, 0.042, 0.0)
+		pad_sp.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		pad_sp.pixel_size = 2.35 / 48.0
+		add_child(pad_sp)
+		HD2DEnvironment.add_ground_shadow_decal(self, pos3 + Vector3(0.0, 0.022, 0.0), Vector2(1.45, 1.05), 0.36)
+
+		# Crisp Pixel-Art Sprite3D reflecting all 5 Growth Stages (Empty Soil .. Full Ripe Tree)
+		var sp := Sprite3D.new()
+		sp.name = "HD2DBerryPlot_" + bt.name
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sp.shaded = true
+		sp.double_sided = true
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.position = pos3 + Vector3(0.0, 0.032, 0.0)
+		add_child(sp)
+		_sync_berry_sprite_3d(sp, bt, pad_sp)
+
+		var entry := {
+			"tree2d": bt,
+			"sprite3d": sp,
+			"alcove_pad": pad_sp,
+			"phase": float(t_idx) * 1.37,
+			"shake_t": 0.0,
+			"shake_amp": 1.0,
+			"base_x": pos3.x,
+		}
+		_berry_tree_pairs.append(entry)
+
+		var cap_sp := sp
+		var cap_bt := bt
+		var cap_pad := pad_sp
+		var cap_entry := entry
+		var cap_pos3 := pos3
+		bt.plot_stage_changed.connect(func(_stg: int, _wet: bool) -> void:
+			if is_instance_valid(cap_sp) and is_instance_valid(cap_bt):
+				_sync_berry_sprite_3d(cap_sp, cap_bt, cap_pad)
+		)
+		bt.visual_state_changed.connect(func(_now_ripe: bool) -> void:
+			if is_instance_valid(cap_sp) and is_instance_valid(cap_bt):
+				_sync_berry_sprite_3d(cap_sp, cap_bt, cap_pad)
+		)
+		bt.plot_watered.connect(func(_pid: String) -> void:
+			if is_instance_valid(cap_sp) and is_instance_valid(cap_bt):
+				_sync_berry_sprite_3d(cap_sp, cap_bt, cap_pad)
+				_spawn_3d_water_pour_vfx(cap_pos3 + Vector3(0.0, 1.15, 0.0))
+		)
+		bt.tree_shaken.connect(func(is_ripe_harvest: bool, intensity: float) -> void:
+			cap_entry["shake_t"] = 0.45 if is_ripe_harvest else 0.22
+			cap_entry["shake_amp"] = clampf(intensity, 0.8, 2.2)
+			if is_ripe_harvest and is_instance_valid(cap_sp) and is_instance_valid(cap_bt):
+				_spawn_3d_berry_burst(cap_sp.position + Vector3(0.0, 1.15, 0.0), cap_bt.get_berry_color())
+		)
+		bt.shake_warning_cue.connect(func(_pid: String, shake_n: int) -> void:
+			if shake_n >= 3:
+				_spawn_3d_tree_alert_bubble(cap_pos3 + Vector3(0.0, 2.35, 0.0))
+		)
+		bt.canopy_ambush_triggered.connect(func(_pid: String, ambush_sp: String, _pile: int) -> void:
+			_spawn_3d_tree_alert_bubble(cap_pos3 + Vector3(0.0, 2.45, 0.0))
+			_spawn_3d_canopy_ambush_drop(cap_pos3, ambush_sp)
+		)
+		t_idx += 1
+
+
+func _sync_berry_sprite_3d(sp: Sprite3D, bt: BerrySoilPatch, pad_sp: Sprite3D) -> void:
+	var tex := bt.get_current_stage_texture()
+	sp.texture = tex
+	var th := maxf(1.0, float(tex.get_height())) if tex != null else 40.0
+	var stg := bt.get_plot_stage()
+	var h_m: float = 1.98 if stg == GameState.BerryPlotStage.RIPE else (1.52 if stg == GameState.BerryPlotStage.SAPLING else (1.08 if stg == GameState.BerryPlotStage.SPROUT else (1.14 if stg == GameState.BerryPlotStage.EMPTY else 0.78)))
+	sp.pixel_size = h_m / th
+	sp.offset = Vector2(0.0, th * (0.36 if stg == GameState.BerryPlotStage.EMPTY else 0.45))
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stg >= GameState.BerryPlotStage.SEED else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if is_instance_valid(pad_sp):
+		var wet := bt.is_plot_watered()
+		var mulched := bt.is_plot_mulched()
+		var mode := "wet_mulched" if (wet and mulched) else ("wet" if wet else ("mulched" if mulched else "dry"))
+		pad_sp.texture = HD2DEnvironment.get_foraging_alcove_pad_tex(mode)
+		pad_sp.pixel_size = (1.62 if stg == GameState.BerryPlotStage.EMPTY else 2.35) / 48.0
+
+
+func _build_honey_trees() -> void:
+	## Mirrors every Gen 4 Amber-Honey Tree (HoneyTree) with a crisp TEXTURE_FILTER_NEAREST Sprite3D,
+	## dedicated Golden-Moss Foraging Alcove clearing pad, shaded=true, cast_shadow=ON, dripping golden amber
+	## sap particles when Slathered, and 1.2s rhythmic sway + rustle particles + bobbing '!' cue when Attracted!
+	_honey_tree_pairs.clear()
+	var ysort := zone_ref.ysort_entities
+	if ysort == null:
+		return
+	for ch in ysort.get_children():
+		if not (ch is HoneyTree):
+			continue
+		var ht := ch as HoneyTree
+		var pos3 := _map_2d(ht.position)
+		# Dedicated Golden-Moss Foraging Alcove clearing pad ringing the Honey Tree trunk!
+		var h_pad := Sprite3D.new()
+		h_pad.name = "HoneyAlcovePad_" + ht.name
+		h_pad.texture = HD2DEnvironment.get_foraging_alcove_pad_tex("honey_gold")
+		h_pad.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		h_pad.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		h_pad.shaded = true
+		h_pad.double_sided = true
+		h_pad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		h_pad.position = pos3 + Vector3(0.0, 0.042, 0.0)
+		h_pad.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		h_pad.pixel_size = 2.65 / 48.0
+		add_child(h_pad)
+		HD2DEnvironment.add_ground_shadow_decal(self, pos3 + Vector3(0.0, 0.022, 0.0), Vector2(1.9, 1.35), 0.44)
+
+		var sp := Sprite3D.new()
+		sp.name = "HD2DHoneyTree_" + ht.name
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sp.shaded = true
+		sp.double_sided = true
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.position = pos3 + Vector3(0.0, 0.032, 0.0)
+		add_child(sp)
+
+		# Subtle warm dripping amber-sap particles when Slathered or Attracted!
+		var drips := CPUParticles3D.new()
+		drips.position = pos3 + Vector3(0.0, 1.02, 0.18)
+		drips.amount = 8
+		drips.lifetime = 0.95
+		drips.direction = Vector3(0.0, -1.0, 0.0)
+		drips.spread = 22.0
+		drips.gravity = Vector3(0.0, -3.2, 0.0)
+		drips.initial_velocity_min = 0.2
+		drips.initial_velocity_max = 0.6
+		var dqm := QuadMesh.new()
+		dqm.size = Vector2(0.11, 0.14)
+		var dmat := StandardMaterial3D.new()
+		dmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		dmat.albedo_color = Color(1.0, 0.78, 0.18, 0.92)
+		dmat.emission_enabled = true
+		dmat.emission = Color(1.0, 0.72, 0.14)
+		dmat.emission_energy_multiplier = 1.15
+		dqm.material = dmat
+		drips.mesh = dqm
+		add_child(drips)
+
+		# Subtle bobbing '!' cue when Attracted & player is nearby!
+		var alert_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.68, 0.16))
+		alert_cue.position = pos3 + Vector3(0.0, 2.92, 0.0)
+		alert_cue.visible = false
+		add_child(alert_cue)
+
+		_sync_honey_tree_3d(sp, ht, drips, alert_cue)
+		var entry := {
+			"tree2d": ht,
+			"sprite3d": sp,
+			"drip_particles": drips,
+			"alert_cue": alert_cue,
+			"sway_t": 0.0,
+			"base_x": pos3.x,
+			"base_pos3": pos3,
+		}
+		_honey_tree_pairs.append(entry)
+
+		var cap_sp := sp
+		var cap_ht := ht
+		var cap_dr := drips
+		var cap_al := alert_cue
+		var cap_en := entry
+		var cap_p3 := pos3
+		ht.honey_state_changed.connect(func(_tid: String, _nst: int) -> void:
+			if is_instance_valid(cap_sp) and is_instance_valid(cap_ht):
+				_sync_honey_tree_3d(cap_sp, cap_ht, cap_dr, cap_al)
+		)
+		ht.honey_slathered.connect(func(_tid: String, _bid: String) -> void:
+			if is_instance_valid(cap_sp) and is_instance_valid(cap_ht):
+				_sync_honey_tree_3d(cap_sp, cap_ht, cap_dr, cap_al)
+				_spawn_3d_berry_burst(cap_p3 + Vector3(0.0, 1.15, 0.0), Color(1.0, 0.74, 0.18))
+		)
+		ht.honey_tree_swayed.connect(func(_tid: String) -> void:
+			cap_en["sway_t"] = 0.42
+			_spawn_3d_berry_burst(cap_p3 + Vector3(0.0, 2.0, 0.0), Color(0.92, 0.78, 0.24))
+		)
+		ht.honey_encounter_triggered.connect(func(_tid: String, sp_id: String, _tier: String) -> void:
+			_spawn_3d_tree_alert_bubble(cap_p3 + Vector3(0.0, 3.05, 0.0))
+			_spawn_3d_canopy_ambush_drop(cap_p3, sp_id)
+		)
+
+
+func _sync_honey_tree_3d(sp: Sprite3D, ht: HoneyTree, drips: CPUParticles3D, alert_cue: Sprite3D) -> void:
+	var tex := ht.get_current_texture()
+	sp.texture = tex
+	var th := maxf(1.0, float(tex.get_height())) if tex != null else 52.0
+	sp.pixel_size = 2.85 / th
+	sp.offset = Vector2(0.0, th * 0.47)
+	var st := ht.get_honey_state()
+	if is_instance_valid(drips):
+		drips.emitting = (st >= GameState.HoneyTreeState.SLATHERED)
+	if is_instance_valid(alert_cue):
+		alert_cue.visible = (st == GameState.HoneyTreeState.ATTRACTED)
+
+
+func _spawn_3d_water_pour_vfx(world_pos: Vector3) -> void:
+	var p := CPUParticles3D.new()
+	p.position = world_pos
+	p.one_shot = true
+	p.explosiveness = 0.45
+	p.amount = 20
+	p.lifetime = 0.52
+	p.direction = Vector3(0.0, -1.0, 0.0)
+	p.spread = 38.0
+	p.gravity = Vector3(0.0, -8.5, 0.0)
+	p.initial_velocity_min = 0.8
+	p.initial_velocity_max = 1.8
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.13, 0.17)
+	var qmat := StandardMaterial3D.new()
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.albedo_color = Color(0.34, 0.86, 1.0, 0.92)
+	qmat.emission_enabled = true
+	qmat.emission = Color(0.24, 0.80, 1.0)
+	qmat.emission_energy_multiplier = 0.85
+	qm.material = qmat
+	p.mesh = qm
+	add_child(p)
+	p.emitting = true
+	if is_inside_tree() and get_tree() != null:
+		get_tree().create_timer(p.lifetime + 0.15).timeout.connect(p.queue_free, CONNECT_ONE_SHOT)
+
+
+func _spawn_3d_tree_alert_bubble(world_pos: Vector3) -> void:
+	var bub := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.28, 0.20))
+	bub.position = world_pos
+	add_child(bub)
+	if is_inside_tree() and get_tree() != null:
+		var tw := create_tween()
+		tw.tween_property(bub, "position:y", world_pos.y + 0.26, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.55)
+		tw.tween_callback(bub.queue_free)
+
+
+func _spawn_3d_canopy_ambush_drop(tree_pos3: Vector3, species_id: String) -> void:
+	var tex := BW2SpriteAtlas.get_species_texture(species_id)
+	if tex == null:
+		return
+	var bb := HD2DSpriteBillboard.new()
+	bb.name = "CanopyAmbushDrop_" + species_id
+	bb.set_creature_texture(tex, 1.32, false, true, species_id)
+	bb.position = tree_pos3 + Vector3(0.0, 2.35, 0.65)
+	add_child(bb)
+	if is_inside_tree():
+		var tw := create_tween()
+		tw.tween_property(bb, "position:y", 0.0, 0.34).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(0.55)
+		tw.tween_callback(bb.queue_free)
+
+
+func _build_3d_benches() -> void:
+	## Mirrors BenchInteractable nodes in non-Basalt Haven HD-2D zones (e.g. Route 1 trailside rest bench)
+	## as crisp 3D wooden park benches. Basalt Haven already builds its 4 plaza/overlook benches 1:1.
+	if zone_ref == null or zone_ref.ysort_entities == null or zone_ref.zone_id == "basalt_haven":
+		return
+	for ch in zone_ref.ysort_entities.get_children():
+		if not (ch is BenchInteractable):
+			continue
+		var bn := ch as BenchInteractable
+		var pos3 := _map_2d(bn.position)
+		var rot_deg: float = 0.0
+		if bn.seat_facing.y < -0.5:
+			rot_deg = 180.0
+		elif bn.seat_facing.x > 0.5:
+			rot_deg = 90.0
+		elif bn.seat_facing.x < -0.5:
+			rot_deg = -90.0
+		add_child(HD2DEnvironment.build_3d_park_bench(pos3, rot_deg))
+
+
+func _spawn_3d_berry_burst(world_pos: Vector3, berry_col: Color) -> void:
+	var p := CPUParticles3D.new()
+	p.position = world_pos
+	p.one_shot = true
+	p.explosiveness = 0.88
+	p.amount = 14
+	p.lifetime = 0.58
+	p.direction = Vector3(0.0, 1.0, 0.0)
+	p.spread = 75.0
+	p.gravity = Vector3(0.0, -7.5, 0.0)
+	p.initial_velocity_min = 1.6
+	p.initial_velocity_max = 3.2
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.18, 0.18)
+	var qmat := StandardMaterial3D.new()
+	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.albedo_color = berry_col
+	qmat.emission_enabled = true
+	qmat.emission = berry_col
+	qmat.emission_energy_multiplier = 0.9
+	qm.material = qmat
+	p.mesh = qm
+	add_child(p)
+	p.emitting = true
+	if is_inside_tree() and get_tree() != null:
+		get_tree().create_timer(p.lifetime + 0.15).timeout.connect(p.queue_free, CONNECT_ONE_SHOT)
 
 
 func _build_tall_grass_fields() -> void:
-	# Vibrant Gen 5 Pokémon dense tall-grass tuft texture (emerald-lime with crisp dark outline!)
+	# Grounded Octopath earthy forest tall-grass tuft texture (muted emerald-sage with crisp dark outline!)
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var c_out := Color(0.05, 0.18, 0.08, 1.0)
-	var c_dark := Color(0.10, 0.44, 0.16, 1.0)
-	var c_mid := Color(0.18, 0.68, 0.24, 1.0)
-	var c_hi := Color(0.38, 0.88, 0.30, 1.0)
-	var c_tip := Color(0.68, 0.98, 0.40, 1.0)
+	var c_out := Color(0.06, 0.12, 0.07, 1.0)
+	var c_dark := Color(0.14, 0.28, 0.14, 1.0)
+	var c_mid := Color(0.22, 0.42, 0.20, 1.0)
+	var c_hi := Color(0.34, 0.56, 0.26, 1.0)
+	var c_tip := Color(0.50, 0.68, 0.34, 1.0)
 	var blades: Array[Array] = [
 		[1, 15, 8, -1], [4, 15, 12, -1], [7, 15, 14, 0], [10, 15, 13, 0], [13, 15, 10, 1],
 	]
@@ -385,17 +1820,17 @@ func _build_tall_grass_fields() -> void:
 
 		var sz: Vector2 = r2_size * PX_TO_M
 		var center_3d := _map_2d(r2_center)
-		var soil_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", Color(0.18, 0.54, 0.22), Vector3(sz.x * 0.5, sz.y * 0.5, 1.0), 0.94)
+		var soil_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", Color(0.22, 0.32, 0.18), Vector3(sz.x * 0.5, sz.y * 0.5, 1.0), 0.94)
 		HD2DEnvironment.add_box(self, Vector3(sz.x, 0.045, sz.y), center_3d + Vector3(0.0, 0.015, 0.0), soil_mat, false)
 
 		var x0 := center_3d.x - sz.x * 0.47
 		var z0 := center_3d.z - sz.y * 0.47
-		var cols := maxi(4, int(sz.x / 0.56))
-		var rows := maxi(4, int(sz.y / 0.56))
+		var cols := maxi(4, int(sz.x / 0.72))
+		var rows := maxi(4, int(sz.y / 0.72))
 		for rz in range(rows):
 			for cx in range(cols):
-				var jx := (float((cx * 17 + rz * 31) % 7) - 3.0) * 0.045
-				var jz := (float((cx * 23 + rz * 13) % 7) - 3.0) * 0.045
+				var jx := (float((cx * 17 + rz * 31) % 7) - 3.0) * 0.055
+				var jz := (float((cx * 23 + rz * 13) % 7) - 3.0) * 0.055
 				var px := x0 + float(cx) * (sz.x * 0.94 / float(maxi(1, cols - 1))) + jx
 				var pz := z0 + float(rz) * (sz.y * 0.94 / float(maxi(1, rows - 1))) + jz
 				var sp := Sprite3D.new()
@@ -405,7 +1840,8 @@ func _build_tall_grass_fields() -> void:
 				sp.shaded = true
 				sp.double_sided = true
 				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				sp.pixel_size = 0.068
+				# Knee/waist-height BW2 tall grass (~0.64m) so roaming wild Pokémon & Shaking Grass stand out clearly!
+				sp.pixel_size = 0.044
 				sp.offset = Vector2(0.0, 7.6)
 				sp.position = Vector3(px, 0.02, pz)
 				sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
@@ -441,22 +1877,37 @@ func _build_grass_rustle_particles() -> void:
 
 
 func _build_dynamic_actors() -> void:
-	# 1. Shaded Sprite3D Player
+	# 1. Shaded Sprite3D Player (strictly synced to active GameState / TrainerSettings avatar!)
 	player_billboard = HD2DSpriteBillboard.new()
 	player_billboard.name = "HD2DPlayer"
-	var p_style := GameState.trainer_style if GameState != null else "scout_a"
-	var role := "player_female" if p_style == "scout_b" else "player_male"
+	var role := OverworldPlayer.resolve_active_player_role(false)
 	player_billboard.set_character_role(role, 1.36)
+	player_billboard.set_meta("active_avatar_role", role)
 	add_child(player_billboard)
+	_player_bike_mode = false
+	_build_bike_dust_particles()
 
-	# 2. Shaded Sprite3D Follower Dinosaur (96x96 cutout with playful hop!)
+	# Warm nighttime personal ambient lantern (+18% wider radius so player & follower stay crisp on dark cobblestones!)
+	_player_lantern_light = OmniLight3D.new()
+	_player_lantern_light.name = "PlayerAmbientLantern3D"
+	_player_lantern_light.light_color = Color("#FFCB72")
+	_player_lantern_light.light_energy = 0.0
+	_player_lantern_light.omni_range = PLAYER_LANTERN_BASE_RANGE_M * PLAYER_LANTERN_RADIUS_BOOST
+	_player_lantern_light.omni_attenuation = 1.28
+	_player_lantern_light.position = Vector3(0.0, 1.08, 0.28)
+	_player_lantern_light.visible = false
+	player_billboard.add_child(_player_lantern_light)
+
+	# 2. Shaded Sprite3D Follower Dinosaur (96x96 cutout with playful hop + Fire-type dusk/night tail glow!)
 	follower_billboard = HD2DSpriteBillboard.new()
 	follower_billboard.name = "HD2DFollower"
 	add_child(follower_billboard)
+	_attach_follower_fire_glow_3d()
 	_sync_follower_texture()
 
 	# 3. Shaded Sprite3D NPCs & Trainers with crisp Pokémon '!' Exclamation Popups
 	_npc_pairs.clear()
+	_chonk_pairs.clear()
 	var ysort := zone_ref.ysort_entities
 	if ysort != null:
 		var n_idx := 0
@@ -465,7 +1916,7 @@ func _build_dynamic_actors() -> void:
 				var tr := ch as OverworldTrainer
 				var bb := HD2DSpriteBillboard.new()
 				bb.name = "HD2DTrainer_" + tr.name
-				bb.set_character_role(tr.display_name, 1.36)
+				bb.set_character_role(tr.get_resolved_archetype_id(), 1.36)
 				bb.position = _map_2d(tr.position)
 				bb.set_facing_dir(tr.facing_dir)
 				add_child(bb)
@@ -482,6 +1933,7 @@ func _build_dynamic_actors() -> void:
 				excl.outline_modulate = Color(1.0, 0.98, 0.94)
 				excl.outline_size = 12
 				excl.no_depth_test = true
+				excl.render_priority = 13
 				bb.add_child(excl)
 
 				_npc_pairs.append({
@@ -498,19 +1950,513 @@ func _build_dynamic_actors() -> void:
 				if lore.prop_style == "npc":
 					var bb := HD2DSpriteBillboard.new()
 					bb.name = "HD2DNPC_" + lore.name
-					var hint := lore.character_role_hint if not lore.character_role_hint.is_empty() else lore.npc_name
+					var hint := lore.get_resolved_archetype_id()
 					bb.set_character_role(hint, 1.36)
 					bb.position = _map_2d(lore.position)
 					add_child(bb)
+
+					# Sleek HD-2D obsidian-and-amber AmbientBarkBubble (ONLY for NPCs with a valid DialogueDatabase bark; NEVER on signs/props!)
+					var bark_bubble: AmbientBarkBubble = null
+					if lore.allows_ambient_bark():
+						bark_bubble = AmbientBarkBubble.new()
+						bark_bubble.name = "AmbientBark_" + lore.name
+						bark_bubble.configure(lore.get_effective_dialogue_id(), 1.82, float(n_idx) * 2.1)
+						bb.add_child(bark_bubble)
+
 					_npc_pairs.append({
 						"node2d": lore,
 						"billboard": bb,
 						"is_trainer": false,
 						"excl_label": null,
+						"bark_bubble": bark_bubble,
 						"base_facing": Vector2.DOWN,
 						"glance_phase": float(n_idx) * 2.1,
 					})
 					n_idx += 1
+			elif ch is FishingAnglerNPC:
+				var ang := ch as FishingAnglerNPC
+				var bb := HD2DSpriteBillboard.new()
+				bb.name = "HD2DAngler_" + ang.name
+				if not bb.set_character_role("reef_diver", 1.36):
+					bb.set_character_role("trial_guide", 1.36)
+				bb.position = _map_2d(ang.position)
+				add_child(bb)
+
+				# Subtle bobbing '?' rod-gift bubble above Angler until Old Paleo-Rod is obtained!
+				var q_bubble := HD2DEnvironment.make_floating_glyph_bubble_3d("?", Color(1.0, 0.80, 0.24))
+				q_bubble.position = Vector3(0.0, 1.84, 0.0)
+				q_bubble.visible = ang.should_show_gift_cue()
+				bb.add_child(q_bubble)
+
+				var ang_bark: AmbientBarkBubble = null
+				var ang_did := ang.get_effective_dialogue_id()
+				if DialogueDatabase.allows_ambient_bark(ang_did):
+					ang_bark = AmbientBarkBubble.new()
+					ang_bark.name = "AmbientBark_" + ang.name
+					ang_bark.configure(ang_did, 1.88, float(n_idx) * 1.9)
+					bb.add_child(ang_bark)
+
+				_npc_pairs.append({
+					"node2d": ang,
+					"billboard": bb,
+					"is_trainer": false,
+					"is_angler": true,
+					"excl_label": null,
+					"gift_cue": q_bubble,
+					"bark_bubble": ang_bark,
+					"base_facing": ang.facing_dir,
+					"glance_phase": float(n_idx) * 1.9,
+				})
+				n_idx += 1
+			elif ch is AmbientTownCreature:
+				var crit := ch as AmbientTownCreature
+				# Enforce building/roof spawn exclusion, ground elevation & follower uniqueness before creating the 3D billboard!
+				crit.validate_and_relocate_spawn(zone_ref)
+				crit.enforce_follower_uniqueness(zone_ref)
+				var tex := BW2SpriteAtlas.get_species_texture(crit.species_id)
+				if tex != null:
+					var cbb := HD2DSpriteBillboard.new()
+					cbb.name = "HD2DAmbientCritter_" + crit.name
+					cbb.set_creature_texture(tex, crit.sprite_height_m, false, true, crit.species_id)
+					if is_instance_valid(cbb.sprite):
+						cbb.sprite.flip_h = crit.facing_flip_h
+					var base_p3 := _map_2d(crit.position)
+					base_p3.y = _get_ground_surface_y(crit.position)
+					cbb.position = base_p3
+					var sp_low := crit.species_id.strip_edges().to_lower()
+					var is_hoverer := sp_low in ["microrapt", "cycadwing", "archaeopteryx", "aerodactyl", "pidgey", "starly"]
+					if is_hoverer:
+						# Slightly smaller, soft dark contact shadow directly beneath hovering winged dinos (e.g. Microrapt)
+						cbb.set_contact_shadow_style(Vector2(0.84, 0.78), 0.80, 0.10)
+					else:
+						cbb.set_contact_shadow_style(Vector2(1.12, 0.90), 0.68, 0.0)
+					add_child(cbb)
+					_ambient_creature_pairs.append({
+						"node2d": crit,
+						"billboard": cbb,
+						"base_pos": base_p3,
+						"behavior": crit.behavior,
+						"is_hoverer": is_hoverer,
+						"phase": float(n_idx) * 1.35,
+						"last_species": crit.species_id,
+					})
+					n_idx += 1
+			elif ch is Route1SprocketAmbush:
+				var amb := ch as Route1SprocketAmbush
+				var amb_root := Node3D.new()
+				amb_root.name = "HD2DSprocketAmbush_" + amb.name
+				amb_root.position = _map_2d(amb.position)
+				amb_root.visible = amb.is_ambush_visible()
+				add_child(amb_root)
+
+				# Stolen Syndicate Loot Crate with peeking golden Amber-Drive Sprocket
+				var crate_sp := Sprite3D.new()
+				crate_sp.name = "SyndicateSprocketCrate3D"
+				var ctex := HD2DEnvironment.load_pixel_tex("res://assets/props/syndicate_sprocket_crate.png")
+				if ctex != null:
+					crate_sp.texture = ctex
+				crate_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				crate_sp.pixel_size = 0.022
+				crate_sp.centered = true
+				crate_sp.offset = Vector2(0.0, 24.0)
+				crate_sp.shaded = true
+				crate_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				crate_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				crate_sp.position = Vector3(0.0, 0.02, -0.08)
+				amb_root.add_child(crate_sp)
+
+				var ga := HD2DSpriteBillboard.new()
+				ga.name = "SyndicateGruntA"
+				ga.set_character_role("grunt", 1.38)
+				ga.position = Vector3(-0.92, 0.0, 0.14)
+				ga.set_facing_dir(Vector2.RIGHT)
+				amb_root.add_child(ga)
+
+				var gb := HD2DSpriteBillboard.new()
+				gb.name = "SyndicateGruntB"
+				gb.set_character_role("grunt", 1.38)
+				gb.position = Vector3(0.92, 0.0, 0.14)
+				gb.set_facing_dir(Vector2.DOWN)
+				amb_root.add_child(gb)
+
+				var amb_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.42, 0.22))
+				var amb_ind := NPCInteractionIndicator.wrap_indicator(amb_root, amb_cue, 1.92, 0.08, 5.0, float(n_idx))
+
+				_sprocket_ambush_pairs.append({
+					"node2d": amb,
+					"root": amb_root,
+					"grunt_a": ga,
+					"grunt_b": gb,
+					"alert_cue": amb_cue,
+					"indicator": amb_ind,
+				})
+				n_idx += 1
+			elif ch is Route1RivalVexEncounter:
+				var vex_enc := ch as Route1RivalVexEncounter
+				var vex_root := Node3D.new()
+				vex_root.name = "HD2DRoute1RivalVex_" + vex_enc.name
+				vex_root.position = _map_2d(vex_enc.position)
+				vex_root.visible = vex_enc.is_encounter_active()
+				add_child(vex_root)
+
+				var vbb := HD2DSpriteBillboard.new()
+				vbb.name = "Route1RivalVexBillboard"
+				if not vbb.set_character_role("rival", 1.44):
+					vbb.set_character_role("ace_trainer", 1.44)
+				vbb.position = Vector3.ZERO
+				vbb.set_facing_dir(Vector2.DOWN)
+				vex_root.add_child(vbb)
+
+				var v_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color("#FFB84D"))
+				var v_ind := NPCInteractionIndicator.wrap_indicator(vex_root, v_cue, 1.94, 0.08, 5.5, float(n_idx))
+
+				_route1_vex_pairs.append({
+					"node2d": vex_enc,
+					"root": vex_root,
+					"billboard": vbb,
+					"indicator": v_ind,
+				})
+				n_idx += 1
+			elif ch is PaleoBikeQuest:
+				var pbq := ch as PaleoBikeQuest
+				var pbq_root := Node3D.new()
+				pbq_root.name = "HD2DSyndicateBikeHeist_" + pbq.name
+				pbq_root.position = _map_2d(pbq.position)
+				pbq_root.visible = pbq.is_showdown_visible()
+				add_child(pbq_root)
+
+				var stolen_sp := Sprite3D.new()
+				stolen_sp.name = "StolenPaleoBike3D"
+				var btex := HD2DEnvironment.load_pixel_tex("res://assets/props/paleo_bike_display.png")
+				if btex != null:
+					stolen_sp.texture = btex
+				stolen_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				stolen_sp.pixel_size = 0.0175
+				stolen_sp.centered = true
+				stolen_sp.offset = Vector2(0.0, 32.0)
+				stolen_sp.shaded = true
+				stolen_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				stolen_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				stolen_sp.position = Vector3(0.0, 0.04, -0.18)
+				pbq_root.add_child(stolen_sp)
+
+				var hga := HD2DSpriteBillboard.new()
+				hga.name = "HeistShowdownGruntA"
+				hga.set_character_role("grunt", 1.38)
+				hga.position = Vector3(-1.14, 0.0, 0.16)
+				hga.set_facing_dir(Vector2.LEFT)
+				pbq_root.add_child(hga)
+
+				var hgb := HD2DSpriteBillboard.new()
+				hgb.name = "HeistShowdownGruntB"
+				hgb.set_character_role("grunt", 1.38)
+				hgb.position = Vector3(1.14, 0.0, 0.16)
+				hgb.set_facing_dir(Vector2.LEFT)
+				pbq_root.add_child(hgb)
+
+				var heist_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.36, 0.22))
+				var heist_ind := NPCInteractionIndicator.wrap_indicator(pbq_root, heist_cue, 1.94, 0.08, 5.2, float(n_idx))
+
+				_bike_heist_pairs.append({
+					"node2d": pbq,
+					"root": pbq_root,
+					"grunt_a": hga,
+					"grunt_b": hgb,
+					"bike_sp": stolen_sp,
+					"indicator": heist_ind,
+				})
+				n_idx += 1
+			elif ch is WheelwrightNPC:
+				var cog := ch as WheelwrightNPC
+				var cpos3 := _map_2d(cog.position)
+				# Build the handcrafted HD-2D Basalt Wheelworks stall (parked Amber-Drive Paleo-Bike display prop + timber workbench + warm canopy & lantern!)
+				_build_3d_wheelworks_stall(cpos3)
+
+				var cbb := HD2DSpriteBillboard.new()
+				cbb.name = "HD2DWheelwright_" + cog.name
+				if not cbb.set_character_role("master_cog", 1.40):
+					cbb.set_character_role("ranger", 1.40)
+				cbb.position = cpos3
+				add_child(cbb)
+
+				var c_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(1.0, 0.76, 0.24))
+				var c_ind := NPCInteractionIndicator.wrap_indicator(cbb, c_cue, 1.88, 0.08, 4.6, float(n_idx) * 1.7)
+				c_ind.update_indicator(0.016, 0.0, cog.should_show_gift_cue(), cog.is_dialogue_open(), true)
+
+				var cap_cpos3 := cpos3
+				if not cog.heist_cutscene_started.is_connected(_on_wheelworks_heist_dash_in):
+					cog.heist_cutscene_started.connect(func() -> void: _on_wheelworks_heist_dash_in(cap_cpos3))
+				if not cog.heist_bike_snatched.is_connected(_on_wheelworks_heist_snatch_bike):
+					cog.heist_bike_snatched.connect(_on_wheelworks_heist_snatch_bike)
+				if not cog.heist_grunts_fled.is_connected(_on_wheelworks_heist_flee_east):
+					cog.heist_grunts_fled.connect(_on_wheelworks_heist_flee_east)
+				if not cog.paleo_bike_unlocked.is_connected(_on_wheelworks_bike_restored):
+					cog.paleo_bike_unlocked.connect(_on_wheelworks_bike_restored)
+
+				_npc_pairs.append({
+					"node2d": cog,
+					"billboard": cbb,
+					"is_trainer": false,
+					"is_wheelwright": true,
+					"excl_label": null,
+					"gift_cue": c_cue,
+					"indicator": c_ind,
+					"bark_bubble": null,
+					"base_facing": cog.facing_dir,
+					"glance_phase": float(n_idx) * 1.7,
+				})
+				n_idx += 1
+			elif ch is FieldObstacle:
+				var fobs := ch as FieldObstacle
+				if fobs.obstacle_kind in ["mud_slope", "amber_ramp"]:
+					_build_3d_bike_obstacle(fobs)
+			elif ch is BicycleMechanicNPC:
+				var mech := ch as BicycleMechanicNPC
+				var mbb := HD2DSpriteBillboard.new()
+				mbb.name = "HD2DBikeMechanic_" + mech.name
+				if not mbb.set_character_role("ranger", 1.38):
+					mbb.set_character_role("scout_male", 1.38)
+				mbb.position = _map_2d(mech.position)
+				add_child(mbb)
+
+				var m_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("?", Color(1.0, 0.72, 0.24))
+				var m_ind := NPCInteractionIndicator.wrap_indicator(mbb, m_cue, 1.84, 0.08, 4.4, float(n_idx) * 1.8)
+
+				_npc_pairs.append({
+					"node2d": mech,
+					"billboard": mbb,
+					"is_trainer": false,
+					"is_bike_mechanic": true,
+					"excl_label": null,
+					"gift_cue": m_cue,
+					"indicator": m_ind,
+					"bark_bubble": null,
+					"base_facing": mech.facing_dir,
+					"glance_phase": float(n_idx) * 1.8,
+				})
+				n_idx += 1
+			elif ch is BerryGardenerNPC:
+				var grd := ch as BerryGardenerNPC
+				var gbb := HD2DSpriteBillboard.new()
+				gbb.name = "HD2DGardener_" + grd.name
+				if not gbb.set_character_role("mom", 1.36):
+					gbb.set_character_role("lab_assistant_f", 1.36)
+				gbb.position = _map_2d(grd.position)
+				add_child(gbb)
+
+				var g_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("?", Color(0.42, 0.90, 0.48))
+				var g_ind := NPCInteractionIndicator.wrap_indicator(gbb, g_cue, 1.84, 0.08, 4.4, float(n_idx) * 2.3)
+
+				_npc_pairs.append({
+					"node2d": grd,
+					"billboard": gbb,
+					"is_trainer": false,
+					"is_gardener": true,
+					"excl_label": null,
+					"gift_cue": g_cue,
+					"indicator": g_ind,
+					"bark_bubble": null,
+					"base_facing": grd.facing_dir,
+					"glance_phase": float(n_idx) * 2.3,
+				})
+				n_idx += 1
+			elif ch is BerryStallNPC:
+				var st := ch as BerryStallNPC
+				st.draw_2d_stall = false
+				var st_pos3 := _map_2d(st.position)
+				add_child(HD2DEnvironment.build_3d_berry_stall(st_pos3, 0.0))
+
+				var sbb := HD2DSpriteBillboard.new()
+				sbb.name = "HD2DBotanist_" + st.name
+				if not sbb.set_character_role("mom", 1.38):
+					sbb.set_character_role("lab_assistant_f", 1.38)
+				# Elevated cleanly on wooden duckboard behind berry baskets so her face & apron sit squarely in the raised stall opening!
+				sbb.position = st_pos3 + Vector3(0.0, 0.28, -0.32)
+				add_child(sbb)
+
+				var st_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("?", Color(1.0, 0.78, 0.24))
+				var st_ind := NPCInteractionIndicator.wrap_indicator(sbb, st_cue, 1.62, 0.05, 4.4, float(n_idx) * 2.5)
+				st_cue.position.z = 0.16
+
+				var st_bark: AmbientBarkBubble = null
+				var st_did := st.get_effective_dialogue_id()
+				if DialogueDatabase.allows_ambient_bark(st_did):
+					st_bark = AmbientBarkBubble.new()
+					st_bark.name = "AmbientBark_" + st.name
+					st_bark.configure(st_did, 2.04, float(n_idx) * 2.5)
+					sbb.add_child(st_bark)
+
+				_npc_pairs.append({
+					"node2d": st,
+					"billboard": sbb,
+					"is_trainer": false,
+					"is_berry_stall": true,
+					"stall_offset": Vector3(0.0, 0.28, -0.32),
+					"excl_label": null,
+					"gift_cue": st_cue,
+					"indicator": st_ind,
+					"bark_bubble": st_bark,
+					"base_facing": st.facing_dir,
+					"glance_phase": float(n_idx) * 2.5,
+				})
+				n_idx += 1
+			elif ch.name == "RimwatchTrainingSpecialist" and ch is Node2D:
+				var sp_n2 := ch as Node2D
+				var sp_bb := HD2DSpriteBillboard.new()
+				sp_bb.name = "HD2DRimwatchSpecialist"
+				if not sp_bb.set_character_role("grand_warden_aurelius", 1.42):
+					sp_bb.set_character_role("ace_trainer", 1.42)
+				var sp3 := _map_2d(sp_n2.position)
+				sp3.y = _get_ground_surface_y(sp_n2.position)
+				sp_bb.position = sp3
+				sp_bb.set_facing_dir(Vector2.DOWN)
+				add_child(sp_bb)
+				_npc_pairs.append({
+					"node2d": sp_n2,
+					"billboard": sp_bb,
+					"is_trainer": false,
+					"excl_label": null,
+					"bark_bubble": null,
+					"base_facing": Vector2.DOWN,
+					"glance_phase": float(n_idx) * 2.1,
+				})
+				n_idx += 1
+			elif ch.is_in_group("gag_npcs") and ch is Node2D:
+				var gn2 := ch as Node2D
+				var gbb := HD2DSpriteBillboard.new()
+				gbb.name = "HD2DGagNPC_" + gn2.name
+				var gid := str(gn2.get("gag_id"))
+				var grole := str(gn2.get("sprite_role"))
+				if gid == "mirror_match_doppelganger":
+					grole = OverworldPlayer.resolve_active_player_role(false)
+				if not gbb.set_character_role(grole, 1.38):
+					gbb.set_character_role("paleo_tech_guy", 1.38)
+				if gid == "mirror_match_doppelganger" and is_instance_valid(gbb.sprite):
+					gbb.sprite.modulate = Color(0.76, 0.80, 0.94, 0.92)
+				var g3 := _map_2d(gn2.position)
+				g3.y = _get_ground_surface_y(gn2.position)
+				gbb.position = g3
+				gbb.set_facing_dir(Vector2.DOWN)
+				add_child(gbb)
+				_npc_pairs.append({
+					"node2d": gn2,
+					"billboard": gbb,
+					"is_trainer": false,
+					"excl_label": null,
+					"bark_bubble": null,
+					"base_facing": Vector2.DOWN,
+					"glance_phase": float(n_idx) * 1.85,
+				})
+				n_idx += 1
+			elif ch.is_in_group("gag_props") and ch is Node2D:
+				var gp2 := ch as Node2D
+				var v3 := _map_2d(gp2.position)
+				v3.y = _get_ground_surface_y(gp2.position)
+				add_child(_build_3d_lucky_vending_machine(v3, gp2.name))
+			elif ch is ChonkEncounter:
+				var ce := ch as ChonkEncounter
+				var cbb := HD2DSpriteBillboard.new()
+				cbb.name = "HD2DChonk_" + ce.name
+				var ctex := BW2SpriteAtlas.get_species_texture("chonk_2_0")
+				if ctex != null:
+					cbb.set_creature_texture(ctex, 1.38, false, true, "chonk_2_0")
+				var c3 := _map_2d(ce.position)
+				c3.y = _get_ground_surface_y(ce.position)
+				cbb.position = c3
+				cbb.visible = ce.visible
+				add_child(cbb)
+				_chonk_pairs.append({
+					"node2d": ce,
+					"billboard": cbb,
+				})
+			elif ch is AmberEpochGagInteractable:
+				var ag := ch as AmberEpochGagInteractable
+				var ag3 := _map_2d(ag.position)
+				ag3.y = _get_ground_surface_y(ag.position)
+				match ag.get_visual_kind():
+					"sign":
+						var f11_sign := HD2DEnvironment.build_3d_signpost(ag3, "F11")
+						f11_sign.name = "HD2DGag_" + ag.name
+						f11_sign.scale = Vector3(0.86, 0.86, 0.86)
+						add_child(f11_sign)
+					"review_board":
+						var yelp_sign := HD2DEnvironment.build_3d_signpost(ag3, "1-STAR")
+						yelp_sign.name = "HD2DGag_" + ag.name
+						yelp_sign.scale = Vector3(0.88, 0.88, 0.88)
+						add_child(yelp_sign)
+					"rock":
+						var rock_root := Node3D.new()
+						rock_root.name = "HD2DGag_" + ag.name
+						rock_root.position = ag3
+						var rmesh := MeshInstance3D.new()
+						var sph := SphereMesh.new()
+						sph.radius = 0.56
+						sph.height = 0.94
+						sph.radial_segments = 8
+						sph.rings = 5
+						rmesh.mesh = sph
+						rmesh.position = Vector3(0.0, 0.42, 0.0)
+						rmesh.material_override = Pixel3DMaterials.get_material("boulder_magnetic_basalt", Color.WHITE, Vector3(2.0, 2.0, 2.0))
+						rock_root.add_child(rmesh)
+						add_child(rock_root)
+					_:
+						var ag_bb := HD2DSpriteBillboard.new()
+						ag_bb.name = "HD2DGag_" + ag.name
+						if not ag_bb.set_character_role(ag.get_npc_role_hint(), 1.36):
+							ag_bb.set_character_role("scout_male", 1.36)
+						ag_bb.position = ag3
+						ag_bb.set_facing_dir(Vector2.DOWN)
+						add_child(ag_bb)
+						_npc_pairs.append({
+							"node2d": ag,
+							"billboard": ag_bb,
+							"is_trainer": ag.gag_type == AmberEpochGagInteractable.GagType.PREHISTORIC_JOEY,
+							"excl_label": null,
+							"bark_bubble": null,
+							"base_facing": Vector2.DOWN,
+							"glance_phase": float(n_idx) * 1.9,
+						})
+						n_idx += 1
+
+
+func show_fishing_bobber(water_world_2d: Vector2) -> void:
+	hide_fishing_bobber()
+	_fishing_bobber_3d = HD2DEnvironment.make_fishing_bobber_3d()
+	_fishing_bobber_base = _map_2d(water_world_2d) + Vector3(0.0, 0.02, 0.0)
+	_fishing_bobber_3d.position = _fishing_bobber_base
+	_fishing_biting = false
+	add_child(_fishing_bobber_3d)
+
+
+func set_fishing_bite_state(biting: bool) -> void:
+	_fishing_biting = biting
+	if is_instance_valid(_fishing_bite_alert_3d):
+		_fishing_bite_alert_3d.visible = biting
+
+
+func hide_fishing_bobber() -> void:
+	_fishing_biting = false
+	if is_instance_valid(_fishing_bite_alert_3d):
+		_fishing_bite_alert_3d.visible = false
+	if is_instance_valid(_fishing_bobber_3d):
+		_fishing_bobber_3d.queue_free()
+		_fishing_bobber_3d = null
+
+
+func get_ambient_bark_bubbles() -> Array[AmbientBarkBubble]:
+	var out: Array[AmbientBarkBubble] = []
+	for entry in _npc_pairs:
+		var b := entry.get("bark_bubble") as AmbientBarkBubble
+		if is_instance_valid(b):
+			out.append(b)
+	return out
+
+
+func get_ambient_bark_for_node(target_node: Node) -> AmbientBarkBubble:
+	for entry in _npc_pairs:
+		if entry.get("node2d") == target_node:
+			return entry.get("bark_bubble") as AmbientBarkBubble
+	return null
 
 
 func _sync_follower_texture() -> void:
@@ -520,11 +2466,414 @@ func _sync_follower_texture() -> void:
 	follower_billboard.visible = f.visible and not f.is_recalled_in_orb and not f.species_id.is_empty()
 	if not follower_billboard.visible:
 		return
-	if f.species_id != _last_follower_species:
+	var lead_shiny: bool = false
+	if GameState != null and not GameState.party.is_empty():
+		lead_shiny = bool(GameState.party[0].get("is_shiny", false))
+	if f.species_id != _last_follower_species or lead_shiny != _last_follower_shiny:
 		_last_follower_species = f.species_id
+		_last_follower_shiny = lead_shiny
 		var tex := BW2SpriteAtlas.get_species_texture(f.species_id)
 		if tex != null:
-			follower_billboard.set_creature_texture(tex, 1.32, false, true)
+			follower_billboard.set_creature_texture(tex, 1.32, false, true, f.species_id)
+			follower_billboard.set_contact_shadow_style(Vector2(1.08, 0.88), 0.70, 0.0)
+			if follower_billboard.sprite != null:
+				ShinyVisuals.apply_to_sprite_3d(follower_billboard.sprite, f.species_id, lead_shiny, false)
+
+
+func _build_wild_creatures_and_phenomena() -> void:
+	## Mounts HD-2D 3D rigs for all visible OverworldWildCreature tall-grass spawns,
+	## Pokémon: Let's Go! Overworld Shiny sparkle auras + spatial audio chimes,
+	## and Gen 5 BW2 Shaking Grass phenomenon tiles!
+	_wild_creature_pairs.clear()
+	_clear_shaking_grass_rig()
+	if zone_ref == null or not is_instance_valid(zone_ref.wild_spawner):
+		return
+	var spawner := zone_ref.wild_spawner
+	if not spawner.wild_creature_spawned.is_connected(_mount_wild_creature_3d):
+		spawner.wild_creature_spawned.connect(_mount_wild_creature_3d)
+	if not spawner.wild_creature_despawned.is_connected(_unmount_wild_creature_3d):
+		spawner.wild_creature_despawned.connect(_unmount_wild_creature_3d)
+	if not spawner.shaking_grass_spawned.is_connected(_mount_shaking_grass_3d):
+		spawner.shaking_grass_spawned.connect(_mount_shaking_grass_3d)
+	if not spawner.shaking_grass_cleared.is_connected(_clear_shaking_grass_rig):
+		spawner.shaking_grass_cleared.connect(_clear_shaking_grass_rig)
+
+	for c in spawner.get_active_wild_creatures():
+		_mount_wild_creature_3d(c)
+	var sg := spawner.get_active_shaking_grass()
+	if is_instance_valid(sg):
+		_mount_shaking_grass_3d(sg)
+
+
+func _make_grass_blade_particles_3d(is_phenomenon: bool = false) -> GPUParticles3D:
+	var gpu := GPUParticles3D.new()
+	gpu.name = "ShakingGrassBladesGPU" if is_phenomenon else "WildGrassRustleGPU"
+	gpu.amount = 24 if is_phenomenon else 8
+	gpu.lifetime = 0.78 if is_phenomenon else 0.48
+	gpu.one_shot = false
+	gpu.local_coords = false
+	gpu.emitting = is_phenomenon
+
+	var proc := ParticleProcessMaterial.new()
+	proc.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	proc.emission_box_extents = Vector3(0.54, 0.18, 0.54) if is_phenomenon else Vector3(0.28, 0.08, 0.28)
+	proc.direction = Vector3(0.0, 1.0, 0.0)
+	proc.spread = 52.0 if is_phenomenon else 48.0
+	proc.gravity = Vector3(0.0, -5.6, 0.0)
+	proc.initial_velocity_min = 2.4 if is_phenomenon else 0.85
+	proc.initial_velocity_max = 4.2 if is_phenomenon else 1.55
+	proc.angular_velocity_min = -220.0
+	proc.angular_velocity_max = 220.0
+	proc.scale_min = 0.88 if is_phenomenon else 0.75
+	proc.scale_max = 1.45 if is_phenomenon else 0.95
+	gpu.process_material = proc
+
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.32, 0.32) if is_phenomenon else Vector2(0.18, 0.18)
+	var mat := StandardMaterial3D.new()
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var blade_tex: Texture2D = ResourceLoader.load("res://assets/vfx/grass_blade_px.png") as Texture2D if ResourceLoader.exists("res://assets/vfx/grass_blade_px.png") else null
+	if blade_tex != null:
+		mat.albedo_texture = blade_tex
+		mat.albedo_color = Color(1.0, 1.0, 1.0, 0.96)
+	else:
+		mat.albedo_color = Color(0.42, 0.92, 0.36, 0.94)
+	qm.material = mat
+	gpu.draw_pass_1 = qm
+	return gpu
+
+
+func _mount_wild_creature_3d(creature: OverworldWildCreature) -> void:
+	if not is_instance_valid(creature):
+		return
+	for existing in _wild_creature_pairs:
+		if existing.get("node2d") == creature:
+			return
+
+	var rig := Node3D.new()
+	rig.name = "HD2DWildRig_%s" % creature.name
+	rig.position = _map_2d(creature.position)
+	add_child(rig)
+
+	var bb := HD2DSpriteBillboard.new()
+	bb.name = "WildBillboard"
+	rig.add_child(bb)
+	var tex := FusionSpriteBuilder._resolve_base_texture(creature.species_id)
+	if tex == null:
+		tex = BW2SpriteAtlas.get_species_texture(creature.species_id)
+	if tex != null:
+		var base_h := 1.48 if creature.is_shiny else 1.32
+		if creature.is_alpha:
+			base_h *= BalanceConfig.get_active().alpha_sprite_scale # 1.35x Alpha/Apex scale!
+		bb.set_creature_texture(tex, base_h, false, true, creature.species_id)
+		if bb.sprite != null:
+			ShinyVisuals.apply_to_sprite_3d(bb.sprite, creature.species_id, creature.is_shiny, false)
+
+	var leaf_gpu := _make_grass_blade_particles_3d(false)
+	leaf_gpu.position = Vector3(0.0, 0.16, 0.0)
+	rig.add_child(leaf_gpu)
+
+	# Curious / Territorial '!' emote alert icon above creature
+	var alert_sp := Sprite3D.new()
+	alert_sp.name = "WildAlertEmote3D"
+	var alert_tex: Texture2D = ResourceLoader.load("res://assets/vfx/curious_alert_px.png") as Texture2D if ResourceLoader.exists("res://assets/vfx/curious_alert_px.png") else null
+	if alert_tex != null:
+		alert_sp.texture = alert_tex
+	alert_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	alert_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	alert_sp.shaded = false
+	alert_sp.no_depth_test = true
+	alert_sp.render_priority = 13
+	alert_sp.pixel_size = 0.036
+	alert_sp.position = Vector3(0.0, 1.72, 0.0)
+	alert_sp.visible = false
+	rig.add_child(alert_sp)
+
+	var shiny_gpu: GPUParticles3D = null
+	var shiny_light: OmniLight3D = null
+	var alpha_gpu: GPUParticles3D = null
+	var alpha_light: OmniLight3D = null
+	var spawn_sfx: AudioStreamPlayer3D = null
+	var twinkle_sfx: AudioStreamPlayer3D = null
+
+	if creature.is_alpha:
+		# Overworld Alpha / Apex pulsing crimson-amber aura glow + glowing crimson eyes!
+		alpha_gpu = ShinyVisuals.make_alpha_aura_particles_3d(0.76)
+		alpha_gpu.position = Vector3(0.0, 0.75, 0.0)
+		rig.add_child(alpha_gpu)
+		var alpha_eyes := ShinyVisuals.make_alpha_crimson_eyes_3d(0.036)
+		alpha_eyes.position = Vector3(0.0, 1.32, 0.16)
+		rig.add_child(alpha_eyes)
+		alpha_light = HD2DEnvironment.add_omni_glow(rig, Vector3(0.0, 1.12, 0.0), ShinyVisuals.ALPHA_GLOW_COLOR, 2.0, 3.8)
+
+	if creature.is_shiny:
+		# Pokémon: Let's Go! Continuous Overworld Golden 4-Point Star Sparkle Aura + Warm Halo!
+		shiny_gpu = ShinyVisuals.make_shiny_sparkle_particles_3d(false, 0.72)
+		shiny_gpu.position = Vector3(0.0, 0.88, 0.0)
+		rig.add_child(shiny_gpu)
+
+		shiny_light = HD2DEnvironment.add_omni_glow(rig, Vector3(0.0, 1.05, 0.0), Color(1.0, 0.86, 0.30), 2.1, 3.8)
+
+		# Spatial AudioStreamPlayer3D for immediate Shiny Spawn Chime + subtle stereo shimmer!
+		spawn_sfx = AudioStreamPlayer3D.new()
+		spawn_sfx.name = "ShinySpawnChime3D"
+		spawn_sfx.unit_size = 6.0
+		spawn_sfx.max_distance = 24.0
+		spawn_sfx.volume_db = 0.0
+		if AudioManager != null:
+			var chime_stream := AudioManager.get_sfx_stream("shiny_chime")
+			if chime_stream != null:
+				spawn_sfx.stream = chime_stream
+		rig.add_child(spawn_sfx)
+		var in_hearing_range := true
+		if is_instance_valid(zone_ref.player):
+			in_hearing_range = zone_ref.player.global_position.distance_to(creature.position) <= 320.0
+		if in_hearing_range:
+			creature.spawn_chime_played = true
+			if spawn_sfx.stream != null and DisplayServer.get_name() != "headless":
+				spawn_sfx.play()
+			if AudioManager != null:
+				AudioManager.play_shiny_chime(-3.5)
+
+		# Spatial AudioStreamPlayer3D for rhythmic 2.5s ambient sparkle twinkle!
+		twinkle_sfx = AudioStreamPlayer3D.new()
+		twinkle_sfx.name = "ShinyTwinkle3D"
+		twinkle_sfx.unit_size = 5.0
+		twinkle_sfx.max_distance = 20.0
+		twinkle_sfx.volume_db = -3.5
+		if AudioManager != null:
+			var tw_stream := AudioManager.get_sfx_stream("shiny_twinkle")
+			if tw_stream != null:
+				twinkle_sfx.stream = tw_stream
+		rig.add_child(twinkle_sfx)
+
+	_wild_creature_pairs.append({
+		"node2d": creature,
+		"rig": rig,
+		"billboard": bb,
+		"leaf_gpu": leaf_gpu,
+		"alert_sp": alert_sp,
+		"shiny_gpu": shiny_gpu,
+		"shiny_light": shiny_light,
+		"alpha_gpu": alpha_gpu,
+		"alpha_light": alpha_light,
+		"spawn_sfx": spawn_sfx,
+		"twinkle_sfx": twinkle_sfx,
+		"twinkle_timer": 2.5,
+	})
+
+
+func _unmount_wild_creature_3d(creature: OverworldWildCreature) -> void:
+	for i in range(_wild_creature_pairs.size() - 1, -1, -1):
+		var entry := _wild_creature_pairs[i]
+		var raw_c: Variant = entry.get("node2d")
+		if (not is_instance_valid(raw_c)) or raw_c == creature:
+			var raw_rig: Variant = entry.get("rig")
+			if is_instance_valid(raw_rig):
+				(raw_rig as Node3D).queue_free()
+			_wild_creature_pairs.remove_at(i)
+
+
+func _mount_shaking_grass_3d(sg: ShakingGrassNode) -> void:
+	_clear_shaking_grass_rig()
+	if not is_instance_valid(sg):
+		return
+	var root := Node3D.new()
+	root.name = "HD2DShakingGrassRig"
+	root.position = _map_2d(sg.position)
+	add_child(root)
+
+	# Build crisp 5-tuft pixel-art emerald Shaking Grass cluster (vibrant highlighted blades!)
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var c_out := Color(0.05, 0.14, 0.06, 1.0)
+	var c_dark := Color(0.16, 0.42, 0.16, 1.0)
+	var c_mid := Color(0.32, 0.72, 0.24, 1.0)
+	var c_hi := Color(0.64, 0.94, 0.36, 1.0)
+	var blades: Array[Array] = [
+		[1, 15, 10, -1], [4, 15, 13, -1], [7, 15, 15, 0], [10, 15, 14, 1], [13, 15, 11, 1],
+	]
+	for b in blades:
+		var bx: int = int(b[0])
+		var by: int = int(b[1])
+		var bh: int = int(b[2])
+		var lean: int = int(b[3])
+		for step in range(bh):
+			var py: int = clampi(by - step, 0, 15)
+			var px: int = clampi(bx + (lean if step >= bh / 2 else 0), 0, 15)
+			var col := c_out if step == 0 else (c_dark if step < 3 else (c_mid if step < bh - 3 else c_hi))
+			img.set_pixel(px, py, col)
+			if step < bh - 2 and px + 1 < 16:
+				img.set_pixel(px + 1, py, c_dark if step < 4 else c_mid)
+	var sg_tex := ImageTexture.create_from_image(img)
+
+	var tufts: Array[Dictionary] = []
+	var offsets: Array[Vector3] = [
+		Vector3(0.0, 0.02, 0.0),
+		Vector3(-0.34, 0.02, -0.18),
+		Vector3(0.34, 0.02, -0.14),
+		Vector3(-0.26, 0.02, 0.26),
+		Vector3(0.28, 0.02, 0.24),
+	]
+	for i in range(offsets.size()):
+		var sp := Sprite3D.new()
+		sp.texture = sg_tex
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.shaded = true
+		sp.double_sided = true
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.pixel_size = 0.078 if i == 0 else 0.068
+		sp.offset = Vector2(0.0, 7.8)
+		sp.position = offsets[i]
+		root.add_child(sp)
+		tufts.append({ "node": sp, "base_pos": offsets[i], "phase": float(i) * 1.15 })
+
+	# Animated flying pixel-art grass blades GPUParticles3D + bright emerald-gold phenomenon glow!
+	var blades_gpu := _make_grass_blade_particles_3d(true)
+	blades_gpu.position = Vector3(0.0, 0.56, 0.0)
+	root.add_child(blades_gpu)
+
+	var glint_light := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.88, 0.0), Color(0.76, 1.0, 0.44), 1.65, 3.2)
+
+	# Spatial rhythmic rustling-leaves AudioStreamPlayer3D loop!
+	var rustle_sfx := AudioStreamPlayer3D.new()
+	rustle_sfx.name = "ShakingGrassRustle3D"
+	rustle_sfx.unit_size = 4.5
+	rustle_sfx.max_distance = 16.0
+	rustle_sfx.volume_db = -2.0
+	if AudioManager != null:
+		var r_stream := AudioManager.get_sfx_stream("shaking_grass_rustle")
+		if r_stream != null:
+			rustle_sfx.stream = r_stream
+	root.add_child(rustle_sfx)
+	sg.rustle_audio_active = true
+	if rustle_sfx.stream != null and DisplayServer.get_name() != "headless":
+		rustle_sfx.play()
+
+	_shaking_grass_rig = {
+		"node2d": sg,
+		"root": root,
+		"tufts": tufts,
+		"blades_gpu": blades_gpu,
+		"glint_light": glint_light,
+		"rustle_sfx": rustle_sfx,
+		"rustle_loop_t": 0.0,
+	}
+
+
+func _clear_shaking_grass_rig() -> void:
+	if not _shaking_grass_rig.is_empty():
+		var root := _shaking_grass_rig.get("root") as Node3D
+		if is_instance_valid(root):
+			root.queue_free()
+		_shaking_grass_rig.clear()
+
+
+func get_wild_creature_rig_for(creature: OverworldWildCreature) -> Dictionary:
+	for entry in _wild_creature_pairs:
+		if entry.get("node2d") == creature:
+			return entry
+	return {}
+
+
+func get_active_shaking_grass_rig() -> Dictionary:
+	return _shaking_grass_rig
+
+
+func project_2d_pos_to_screen(pos_2d: Vector2, height_m: float = 1.55) -> Vector2:
+	if not is_instance_valid(camera):
+		return Vector2(192.0, 110.0)
+	var p3 := _map_2d(pos_2d) + Vector3(0.0, height_m, 0.0)
+	if camera.is_position_behind(p3):
+		return Vector2(-999.0, -999.0)
+	return camera.unproject_position(p3)
+
+
+func _sync_wild_creatures_and_phenomena(delta: float) -> void:
+	# 1. Sync visible roaming tall-grass creatures + Let's Go! Shiny 2.5s ambient twinkle
+	for i in range(_wild_creature_pairs.size() - 1, -1, -1):
+		var entry := _wild_creature_pairs[i]
+		var raw_c: Variant = entry.get("node2d")
+		var raw_rig: Variant = entry.get("rig")
+		if not is_instance_valid(raw_c) or not is_instance_valid(raw_rig):
+			if is_instance_valid(raw_rig):
+				(raw_rig as Node3D).queue_free()
+			_wild_creature_pairs.remove_at(i)
+			continue
+		var c := raw_c as OverworldWildCreature
+		var rig := raw_rig as Node3D
+		var p3 := _map_2d(c.position)
+		var hop_y := absf(sin(c.hop_phase)) * (0.18 if c.is_moving else 0.04)
+		rig.position = Vector3(p3.x, 0.0, p3.z)
+		var bb := entry.get("billboard") as HD2DSpriteBillboard
+		if is_instance_valid(bb):
+			bb.position.y = hop_y
+			if bb.sprite != null:
+				var should_flip := c.facing_dir.x < -0.15
+				bb.sprite.flip_h = should_flip
+				if bb.sprite.material_override is ShaderMaterial:
+					(bb.sprite.material_override as ShaderMaterial).set_shader_parameter("flip_x", 1.0 if should_flip else 0.0)
+		var lgpu := entry.get("leaf_gpu") as GPUParticles3D
+		if is_instance_valid(lgpu):
+			lgpu.emitting = c.is_moving
+		var al := entry.get("alert_sp") as Sprite3D
+		if is_instance_valid(al):
+			al.visible = c.is_alerted
+			if al.visible:
+				al.position.y = 1.54 + absf(sin(_anim_t * 10.0)) * 0.10
+		if c.is_alpha:
+			var al_l := entry.get("alpha_light") as OmniLight3D
+			if is_instance_valid(al_l):
+				al_l.light_energy = 1.75 + 0.55 * sin(_anim_t * 5.8)
+		if c.is_shiny:
+			var sl := entry.get("shiny_light") as OmniLight3D
+			if is_instance_valid(sl):
+				sl.light_energy = 1.45 + 0.35 * sin(_anim_t * 4.2)
+			var tw_t: float = float(entry.get("twinkle_timer", 2.5)) - delta
+			if tw_t <= 0.0:
+				tw_t = 2.5
+				c.twinkle_count += 1
+				var tw_sfx := entry.get("twinkle_sfx") as AudioStreamPlayer3D
+				if is_instance_valid(tw_sfx) and tw_sfx.stream != null and DisplayServer.get_name() != "headless":
+					tw_sfx.play()
+			entry["twinkle_timer"] = tw_t
+
+	# 2. Animate active Gen 5 BW2 Shaking Grass Phenomenon (vigorous side-to-side shake + rustle loop)
+	if not _shaking_grass_rig.is_empty():
+		var raw_sg: Variant = _shaking_grass_rig.get("node2d")
+		var raw_root: Variant = _shaking_grass_rig.get("root")
+		if not is_instance_valid(raw_sg) or not is_instance_valid(raw_root):
+			_clear_shaking_grass_rig()
+		else:
+			var sg := raw_sg as ShakingGrassNode
+			if not sg.is_active:
+				_clear_shaking_grass_rig()
+				return
+			var tufts: Array = _shaking_grass_rig.get("tufts", []) as Array
+			for t_entry in tufts:
+				var sp := (t_entry as Dictionary).get("node") as Sprite3D
+				var base_p := (t_entry as Dictionary).get("base_pos", Vector3.ZERO) as Vector3
+				var ph: float = float((t_entry as Dictionary).get("phase", 0.0))
+				if is_instance_valid(sp):
+					var shake := sin(_anim_t * 32.0 + ph)
+					sp.position.x = base_p.x + shake * 0.14
+					sp.position.y = base_p.y + absf(shake) * 0.08
+					sp.rotation.z = shake * 0.24
+			var gl := _shaking_grass_rig.get("glint_light") as OmniLight3D
+			if is_instance_valid(gl):
+				gl.light_energy = 0.85 + 0.40 * absf(sin(_anim_t * 6.5))
+			var r_sfx := _shaking_grass_rig.get("rustle_sfx") as AudioStreamPlayer3D
+			var r_t: float = float(_shaking_grass_rig.get("rustle_loop_t", 0.0)) + delta
+			if r_t >= 1.15:
+				r_t = 0.0
+				if is_instance_valid(r_sfx) and r_sfx.stream != null and not r_sfx.playing and DisplayServer.get_name() != "headless":
+					r_sfx.play()
+			_shaking_grass_rig["rustle_loop_t"] = r_t
 
 
 func _snap_camera_to_player() -> void:
@@ -537,11 +2886,604 @@ func _snap_camera_to_player() -> void:
 	camera.look_at(focus, Vector3.UP)
 
 
+func _build_bike_dust_particles() -> void:
+	## Subtle pixel-art dust-puff trail (GPUParticles3D) emitted behind the Bicycle rear wheel!
+	_bike_dust_gpu = GPUParticles3D.new()
+	_bike_dust_gpu.name = "BikeDustTrailGPU"
+	_bike_dust_gpu.amount = 18
+	_bike_dust_gpu.lifetime = 0.42
+	_bike_dust_gpu.emitting = false
+	_bike_dust_gpu.visibility_aabb = AABB(Vector3(-4.0, -1.0, -4.0), Vector3(8.0, 4.0, 8.0))
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.14
+	pm.direction = Vector3(0.0, 1.0, 0.0)
+	pm.spread = 58.0
+	pm.gravity = Vector3(0.0, 0.45, 0.0)
+	pm.initial_velocity_min = 0.35
+	pm.initial_velocity_max = 0.95
+	pm.scale_min = 0.55
+	pm.scale_max = 1.15
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	grad.colors = PackedColorArray([
+		Color(0.95, 0.90, 0.78, 0.85),
+		Color(0.86, 0.80, 0.66, 0.55),
+		Color(0.78, 0.72, 0.58, 0.0),
+	])
+	var ramp := GradientTexture1D.new()
+	ramp.gradient = grad
+	pm.color_ramp = ramp
+	_bike_dust_gpu.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.36, 0.36)
+	var mat := StandardMaterial3D.new()
+	if ResourceLoader.exists("res://assets/vfx/bike_dust_puff.png"):
+		mat.albedo_texture = ResourceLoader.load("res://assets/vfx/bike_dust_puff.png") as Texture2D
+	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.vertex_color_use_as_albedo = true
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	qm.material = mat
+	_bike_dust_gpu.draw_pass_1 = qm
+	add_child(_bike_dust_gpu)
+
+
+func get_bike_dust_particles() -> GPUParticles3D:
+	return _bike_dust_gpu
+
+
+func _build_night_fireflies() -> void:
+	## Drifting warm firefly & amber ember motes (GPUParticles3D) floating over grass, berry trees & water
+	## during Dusk & Night; fade smoothly out at Dawn!
+	if zone_ref == null:
+		return
+	var w_m := float(zone_ref.map_tiles_w)
+	var h_m := float(zone_ref.map_tiles_h)
+	_night_fireflies = GPUParticles3D.new()
+	_night_fireflies.name = "NightFireflyMotesGPU"
+	_night_fireflies.position = Vector3(w_m * 0.5, 1.35, h_m * 0.5)
+	_night_fireflies.amount = 72
+	_night_fireflies.lifetime = 4.6
+	_night_fireflies.preprocess = 1.8
+	_night_fireflies.visibility_aabb = AABB(Vector3(-w_m * 0.6, -2.0, -h_m * 0.6), Vector3(w_m * 1.2, 6.0, h_m * 1.2))
+
+	var pmat := ParticleProcessMaterial.new()
+	pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pmat.emission_box_extents = Vector3(w_m * 0.44, 1.05, h_m * 0.44)
+	pmat.direction = Vector3(0.0, 1.0, 0.0)
+	pmat.spread = 110.0
+	pmat.gravity = Vector3(0.0, 0.06, 0.0)
+	pmat.initial_velocity_min = 0.12
+	pmat.initial_velocity_max = 0.38
+	pmat.scale_min = 0.75
+	pmat.scale_max = 1.45
+	pmat.turbulence_enabled = true
+	pmat.turbulence_noise_strength = 0.45
+	pmat.turbulence_noise_scale = 2.4
+	_night_fireflies.process_material = pmat
+
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.11, 0.11)
+	_night_firefly_mat = StandardMaterial3D.new()
+	_night_firefly_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_night_firefly_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_night_firefly_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_night_firefly_mat.albedo_color = Color(1.0, 0.86, 0.36, 0.92)
+	_night_firefly_mat.emission_enabled = true
+	_night_firefly_mat.emission = Color("#FFB84D")
+	_night_firefly_mat.emission_energy_multiplier = 1.85
+	_night_firefly_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	qm.material = _night_firefly_mat
+	_night_fireflies.draw_pass_1 = qm
+	add_child(_night_fireflies)
+	_sync_time_of_day_visuals()
+
+
+func _make_pixel_weather_tex(kind: String) -> ImageTexture:
+	## Crisp TEXTURE_FILTER_NEAREST procedural pixel-art particle textures for Ash, Rain, Splash Rings & Amber Shards!
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	match kind:
+		"ash":
+			var c_a := Color(0.74, 0.72, 0.70, 0.90)
+			var c_b := Color(0.52, 0.50, 0.48, 0.85)
+			for p in [Vector2i(6, 6), Vector2i(7, 6), Vector2i(8, 7), Vector2i(6, 7), Vector2i(7, 8), Vector2i(9, 7)]:
+				img.set_pixel(p.x, p.y, c_a if (p.x + p.y) % 2 == 0 else c_b)
+		"ember":
+			var c_hi := Color(1.0, 0.86, 0.34, 1.0)
+			var c_mid := Color(1.0, 0.38, 0.14, 0.95)
+			for dy in range(-2, 3):
+				for dx in range(-2, 3):
+					if absi(dx) + absi(dy) <= 2:
+						img.set_pixel(8 + dx, 8 + dy, c_hi if (absi(dx) + absi(dy) <= 1) else c_mid)
+		"rain":
+			# Angled pixel rain streak (1px-2px crisp cyan-silver streak)
+			for i in range(1, 15):
+				var rx := clampi(11 - int(i * 0.35), 1, 14)
+				var alpha := clampf(1.0 - absf(float(i) - 7.5) / 8.0, 0.25, 0.92)
+				img.set_pixel(rx, i, Color(0.76, 0.93, 1.0, alpha))
+				if i >= 4 and i <= 11:
+					img.set_pixel(clampi(rx + 1, 0, 15), i, Color(0.92, 0.98, 1.0, alpha * 0.72))
+		"splash":
+			# Concentric crisp pixel splash ring on cobblestones!
+			for y in range(16):
+				for x in range(16):
+					var d := Vector2(float(x) - 7.5, float(y) - 7.5).length()
+					if d >= 4.4 and d <= 6.2:
+						img.set_pixel(x, y, Color(0.84, 0.96, 1.0, 0.80))
+					elif d >= 1.6 and d <= 2.6:
+						img.set_pixel(x, y, Color(0.94, 0.99, 1.0, 0.65))
+		"amber_shard":
+			# Wind-swept golden amber crystal shard + crackling cyan rim
+			var g_hi := Color(1.0, 0.92, 0.48, 1.0)
+			var g_mid := Color(1.0, 0.66, 0.14, 0.96)
+			var g_cy := Color(0.32, 0.94, 1.0, 0.90)
+			for i in range(2, 14):
+				var sx := clampi(13 - i, 1, 14)
+				img.set_pixel(sx, i, g_hi if (i >= 5 and i <= 10) else g_mid)
+				if sx + 1 < 15:
+					img.set_pixel(sx + 1, i, g_mid)
+				if i in [4, 11] and sx > 1:
+					img.set_pixel(sx - 1, i, g_cy)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_dynamic_weather_vfx() -> void:
+	## Dynamic GPUParticles3D weather systems (Volcanic Ashfall, Tropical Rain + Ground Splashes,
+	## Amber Storm Shards + Storm Rain) plus glossy reflective rain puddle decals on cobblestones!
+	if zone_ref == null:
+		return
+	_weather_vfx_root = Node3D.new()
+	_weather_vfx_root.name = "DynamicWeatherVFXRoot"
+	add_child(_weather_vfx_root)
+
+	var aabb := AABB(Vector3(-18.0, -4.0, -18.0), Vector3(36.0, 18.0, 36.0))
+
+	# 1A. Volcanic Ashfall — drifting grey pixel ash flakes
+	_weather_ash_gpu = GPUParticles3D.new()
+	_weather_ash_gpu.name = "WeatherAshfallFlakesGPU"
+	_weather_ash_gpu.position = Vector3(0.0, 4.4, 0.0)
+	_weather_ash_gpu.amount = 290
+	_weather_ash_gpu.lifetime = 4.2
+	_weather_ash_gpu.preprocess = 2.6
+	_weather_ash_gpu.visibility_aabb = aabb
+	var ash_pm := ParticleProcessMaterial.new()
+	ash_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	ash_pm.emission_box_extents = Vector3(11.8, 3.6, 9.8)
+	ash_pm.direction = Vector3(-0.45, -1.0, 0.15).normalized()
+	ash_pm.spread = 24.0
+	ash_pm.gravity = Vector3(-0.45, -0.75, 0.12)
+	ash_pm.initial_velocity_min = 0.85
+	ash_pm.initial_velocity_max = 1.95
+	ash_pm.scale_min = 0.85
+	ash_pm.scale_max = 1.60
+	ash_pm.turbulence_enabled = true
+	ash_pm.turbulence_noise_strength = 0.65
+	_weather_ash_gpu.process_material = ash_pm
+	var ash_qm := QuadMesh.new()
+	ash_qm.size = Vector2(0.24, 0.24)
+	var ash_mat := StandardMaterial3D.new()
+	ash_mat.albedo_texture = _make_pixel_weather_tex("ash")
+	ash_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	ash_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ash_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ash_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ash_mat.albedo_color = Color(0.92, 0.88, 0.84, 0.92)
+	ash_qm.material = ash_mat
+	_weather_ash_gpu.draw_pass_1 = ash_qm
+	_weather_vfx_root.add_child(_weather_ash_gpu)
+
+	# 1B. Volcanic Ashfall — occasional glowing crimson-amber ember sparks
+	_weather_ember_gpu = GPUParticles3D.new()
+	_weather_ember_gpu.name = "WeatherAshfallEmbersGPU"
+	_weather_ember_gpu.position = Vector3(0.0, 2.8, 0.0)
+	_weather_ember_gpu.amount = 105
+	_weather_ember_gpu.lifetime = 3.0
+	_weather_ember_gpu.preprocess = 1.8
+	_weather_ember_gpu.visibility_aabb = aabb
+	var emb_pm := ParticleProcessMaterial.new()
+	emb_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	emb_pm.emission_box_extents = Vector3(11.8, 2.8, 9.8)
+	emb_pm.direction = Vector3(-0.65, 0.35, 0.18).normalized()
+	emb_pm.spread = 32.0
+	emb_pm.gravity = Vector3(-0.35, 0.25, 0.08)
+	emb_pm.initial_velocity_min = 1.1
+	emb_pm.initial_velocity_max = 2.6
+	emb_pm.scale_min = 0.90
+	emb_pm.scale_max = 1.55
+	_weather_ember_gpu.process_material = emb_pm
+	var emb_qm := QuadMesh.new()
+	emb_qm.size = Vector2(0.20, 0.20)
+	var emb_mat := StandardMaterial3D.new()
+	emb_mat.albedo_texture = _make_pixel_weather_tex("ember")
+	emb_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	emb_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emb_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	emb_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	emb_mat.emission_enabled = true
+	emb_mat.emission = Color("#FF6A22")
+	emb_mat.emission_energy_multiplier = 2.10
+	emb_qm.material = emb_mat
+	_weather_ember_gpu.draw_pass_1 = emb_qm
+	_weather_vfx_root.add_child(_weather_ember_gpu)
+
+	# 2A. Tropical Rain — crisp angled pixel-art rain streaks
+	_weather_rain_gpu = GPUParticles3D.new()
+	_weather_rain_gpu.name = "WeatherTropicalRainGPU"
+	_weather_rain_gpu.position = Vector3(0.0, 8.2, 0.0)
+	_weather_rain_gpu.amount = 340
+	_weather_rain_gpu.lifetime = 0.80
+	_weather_rain_gpu.preprocess = 0.8
+	_weather_rain_gpu.visibility_aabb = aabb
+	var rain_pm := ParticleProcessMaterial.new()
+	rain_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	rain_pm.emission_box_extents = Vector3(13.0, 1.4, 11.0)
+	rain_pm.direction = Vector3(-0.32, -1.0, 0.08).normalized()
+	rain_pm.spread = 3.0
+	rain_pm.gravity = Vector3(-1.1, -5.2, 0.0)
+	rain_pm.initial_velocity_min = 10.8
+	rain_pm.initial_velocity_max = 14.2
+	_weather_rain_gpu.process_material = rain_pm
+	var rain_qm := QuadMesh.new()
+	rain_qm.size = Vector2(0.11, 0.78)
+	var rain_mat := StandardMaterial3D.new()
+	rain_mat.albedo_texture = _make_pixel_weather_tex("rain")
+	rain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	rain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rain_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	rain_mat.albedo_color = Color(0.84, 0.96, 1.0, 0.68)
+	rain_qm.material = rain_mat
+	_weather_rain_gpu.draw_pass_1 = rain_qm
+	_weather_vfx_root.add_child(_weather_rain_gpu)
+
+	# 2B. Tropical Rain — subtle translucent ground splash ripple rings on wet cobblestones!
+	_weather_splash_gpu = GPUParticles3D.new()
+	_weather_splash_gpu.name = "WeatherRainSplashesGPU"
+	_weather_splash_gpu.position = Vector3(0.0, 0.11, 0.0)
+	_weather_splash_gpu.amount = 68
+	_weather_splash_gpu.lifetime = 0.36
+	_weather_splash_gpu.preprocess = 0.3
+	_weather_splash_gpu.visibility_aabb = aabb
+	var spl_pm := ParticleProcessMaterial.new()
+	spl_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	spl_pm.emission_box_extents = Vector3(11.5, 0.02, 9.5)
+	spl_pm.direction = Vector3(0.0, 1.0, 0.0)
+	spl_pm.gravity = Vector3.ZERO
+	spl_pm.initial_velocity_min = 0.0
+	spl_pm.initial_velocity_max = 0.04
+	spl_pm.scale_min = 0.55
+	spl_pm.scale_max = 1.10
+	var spl_grad := Gradient.new()
+	spl_grad.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	spl_grad.colors = PackedColorArray([Color(0.86, 0.97, 1.0, 0.55), Color(0.82, 0.95, 1.0, 0.34), Color(0.82, 0.95, 1.0, 0.0)])
+	var spl_ramp := GradientTexture1D.new()
+	spl_ramp.gradient = spl_grad
+	spl_pm.color_ramp = spl_ramp
+	_weather_splash_gpu.process_material = spl_pm
+	var spl_qm := PlaneMesh.new()
+	spl_qm.size = Vector2(0.28, 0.28)
+	var spl_mat := StandardMaterial3D.new()
+	spl_mat.albedo_texture = _make_pixel_weather_tex("splash")
+	spl_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	spl_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	spl_mat.vertex_color_use_as_albedo = true
+	spl_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	spl_mat.albedo_color = Color(0.88, 0.98, 1.0, 0.72)
+	spl_qm.material = spl_mat
+	_weather_splash_gpu.draw_pass_1 = spl_qm
+	_weather_vfx_root.add_child(_weather_splash_gpu)
+
+	# 3A. Amber Storm — fast-driving wind-swept golden amber shards & crackling static motes!
+	_weather_storm_shards_gpu = GPUParticles3D.new()
+	_weather_storm_shards_gpu.name = "WeatherAmberStormShardsGPU"
+	_weather_storm_shards_gpu.position = Vector3(3.5, 3.6, 0.0)
+	_weather_storm_shards_gpu.amount = 190
+	_weather_storm_shards_gpu.lifetime = 1.65
+	_weather_storm_shards_gpu.preprocess = 1.2
+	_weather_storm_shards_gpu.visibility_aabb = aabb
+	var sh_pm := ParticleProcessMaterial.new()
+	sh_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	sh_pm.emission_box_extents = Vector3(13.0, 3.6, 11.0)
+	sh_pm.direction = Vector3(-1.0, -0.45, 0.16).normalized()
+	sh_pm.spread = 14.0
+	sh_pm.gravity = Vector3(-2.6, -1.2, 0.25)
+	sh_pm.initial_velocity_min = 6.2
+	sh_pm.initial_velocity_max = 10.8
+	sh_pm.scale_min = 0.85
+	sh_pm.scale_max = 1.55
+	_weather_storm_shards_gpu.process_material = sh_pm
+	var sh_qm := QuadMesh.new()
+	sh_qm.size = Vector2(0.32, 0.32)
+	var sh_mat := StandardMaterial3D.new()
+	sh_mat.albedo_texture = _make_pixel_weather_tex("amber_shard")
+	sh_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sh_mat.emission_enabled = true
+	sh_mat.emission = Color("#FFB830")
+	sh_mat.emission_energy_multiplier = 2.15
+	sh_qm.material = sh_mat
+	_weather_storm_shards_gpu.draw_pass_1 = sh_qm
+	_weather_vfx_root.add_child(_weather_storm_shards_gpu)
+
+	# 3B. Amber Storm — fast slanted storm rain streaks
+	_weather_storm_rain_gpu = GPUParticles3D.new()
+	_weather_storm_rain_gpu.name = "WeatherAmberStormRainGPU"
+	_weather_storm_rain_gpu.position = Vector3(3.0, 8.4, 0.0)
+	_weather_storm_rain_gpu.amount = 290
+	_weather_storm_rain_gpu.lifetime = 0.66
+	_weather_storm_rain_gpu.preprocess = 0.6
+	_weather_storm_rain_gpu.visibility_aabb = aabb
+	var srain_pm := ParticleProcessMaterial.new()
+	srain_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	srain_pm.emission_box_extents = Vector3(14.0, 1.4, 11.0)
+	srain_pm.direction = Vector3(-0.62, -1.0, 0.12).normalized()
+	srain_pm.spread = 3.5
+	srain_pm.gravity = Vector3(-2.8, -6.8, 0.0)
+	srain_pm.initial_velocity_min = 14.0
+	srain_pm.initial_velocity_max = 18.0
+	_weather_storm_rain_gpu.process_material = srain_pm
+	var srain_qm := QuadMesh.new()
+	srain_qm.size = Vector2(0.11, 0.84)
+	var srain_mat := StandardMaterial3D.new()
+	srain_mat.albedo_texture = _make_pixel_weather_tex("rain")
+	srain_mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+	srain_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	srain_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	srain_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	srain_mat.albedo_color = Color(0.95, 0.88, 0.72, 0.62)
+	srain_qm.material = srain_mat
+	_weather_storm_rain_gpu.draw_pass_1 = srain_qm
+	_weather_vfx_root.add_child(_weather_storm_rain_gpu)
+
+	# Glossy rain puddles along Basalt Haven plaza cobblestones catching lantern & sky reflections during rain!
+	_rain_puddles.clear()
+	var puddle_mat := StandardMaterial3D.new()
+	puddle_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	puddle_mat.albedo_color = Color(0.32, 0.48, 0.56, 0.48)
+	puddle_mat.roughness = 0.12
+	puddle_mat.metallic = 0.42
+	puddle_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var puddle_spots: Array[Array] = [
+		[Vector3(24.6, 0.072, 16.5), Vector2(1.45, 0.92)],
+		[Vector3(29.2, 0.072, 15.8), Vector2(1.65, 1.05)],
+		[Vector3(21.4, 0.072, 14.2), Vector2(1.30, 0.82)],
+		[Vector3(32.0, 0.072, 16.8), Vector2(1.50, 0.96)],
+		[Vector3(19.5, 0.072, 18.8), Vector2(1.38, 0.88)],
+	]
+	if zone_ref.zone_id == "basalt_haven":
+		for ps in puddle_spots:
+			var pmi := MeshInstance3D.new()
+			var cmesh := CylinderMesh.new()
+			cmesh.top_radius = 0.5
+			cmesh.bottom_radius = 0.5
+			cmesh.height = 0.01
+			cmesh.radial_segments = 12
+			pmi.mesh = cmesh
+			var sz2: Vector2 = ps[1] as Vector2
+			pmi.scale = Vector3(sz2.x, 1.0, sz2.y)
+			pmi.position = ps[0] as Vector3
+			pmi.material_override = puddle_mat
+			pmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pmi.visible = false
+			add_child(pmi)
+			_rain_puddles.append(pmi)
+
+	_sync_time_of_day_visuals()
+
+
+func _sync_time_of_day_visuals() -> void:
+	var st: Dictionary = {}
+	if TimeOfDayManager != null:
+		if _use_dynamic_tod and is_instance_valid(_world_env) and is_instance_valid(_sun_light):
+			st = TimeOfDayManager.apply_to_world_and_sun(_world_env, _sun_light)
+		else:
+			st = TimeOfDayManager.sample_lighting_state()
+
+	# Layer Dynamic Weather smoothly ON TOP of TimeOfDayManager (never clobbering Dawn/Dusk/Night!)
+	var w_ov: Dictionary = {}
+	if WeatherManager != null:
+		if _use_dynamic_tod and is_instance_valid(_world_env) and is_instance_valid(_sun_light):
+			w_ov = WeatherManager.apply_weather_to_world_and_sun(_world_env, _sun_light)
+		else:
+			w_ov = WeatherManager.get_blended_lighting_overlay()
+
+	# Keep weather GPUParticles3D centered right on the active player/camera plane!
+	if is_instance_valid(_weather_vfx_root):
+		if is_instance_valid(player_billboard):
+			_weather_vfx_root.position = Vector3(player_billboard.position.x, 0.0, player_billboard.position.z)
+		elif zone_ref != null:
+			_weather_vfx_root.position = Vector3(float(zone_ref.map_tiles_w) * 0.5, 0.0, float(zone_ref.map_tiles_h) * 0.5)
+
+	var muted: bool = WeatherManager != null and WeatherManager.is_interior_muted
+	var ash_w: float = 0.0 if muted else float(w_ov.get("ash_weight", 0.0))
+	var rain_w: float = 0.0 if muted else float(w_ov.get("rain_weight", 0.0))
+	var storm_w: float = 0.0 if muted else float(w_ov.get("storm_weight", 0.0))
+
+	if is_instance_valid(_weather_ash_gpu):
+		_weather_ash_gpu.emitting = ash_w > 0.05
+		_weather_ash_gpu.visible = ash_w > 0.02
+	if is_instance_valid(_weather_ember_gpu):
+		_weather_ember_gpu.emitting = ash_w > 0.05
+		_weather_ember_gpu.visible = ash_w > 0.02
+	if is_instance_valid(_weather_rain_gpu):
+		_weather_rain_gpu.emitting = (rain_w > 0.05 and storm_w < 0.5)
+		_weather_rain_gpu.visible = (rain_w > 0.02 and storm_w < 0.5)
+	if is_instance_valid(_weather_splash_gpu):
+		_weather_splash_gpu.emitting = (rain_w > 0.05 or storm_w > 0.20)
+		_weather_splash_gpu.visible = (rain_w > 0.02 or storm_w > 0.10)
+	if is_instance_valid(_weather_storm_shards_gpu):
+		_weather_storm_shards_gpu.emitting = storm_w > 0.05
+		_weather_storm_shards_gpu.visible = storm_w > 0.02
+	if is_instance_valid(_weather_storm_rain_gpu):
+		_weather_storm_rain_gpu.emitting = storm_w > 0.05
+		_weather_storm_rain_gpu.visible = storm_w > 0.02
+
+	# Lower ground & cobblestone roughness cleanly (0.35-0.45) in Tropical Rain / Amber Storm for wet lantern reflections!
+	var gr_ov: float = -1.0 if muted else float(w_ov.get("ground_roughness", -1.0))
+	if _road_mat != null:
+		_road_mat.roughness = gr_ov if gr_ov >= 0.0 else 0.92
+		_road_mat.metallic = 0.24 if gr_ov >= 0.0 else 0.04
+	if _ground_mat != null:
+		var target_r := clampf(gr_ov + 0.08, 0.42, 0.94) if gr_ov >= 0.0 else 0.94
+		if _ground_mat is ShaderMaterial:
+			(_ground_mat as ShaderMaterial).set_shader_parameter("roughness_val", target_r)
+		elif _ground_mat is StandardMaterial3D:
+			(_ground_mat as StandardMaterial3D).roughness = target_r
+	var show_puddles := (not muted) and (rain_w > 0.25 or storm_w > 0.25)
+	for pm_n in _rain_puddles:
+		if is_instance_valid(pm_n):
+			pm_n.visible = show_puddles
+
+	# Awning / shelter acoustic attenuation check during rain
+	if WeatherManager != null and not muted and is_instance_valid(zone_ref) and is_instance_valid(zone_ref.player):
+		var sheltered := false
+		for sp2 in _building_shelter_pts_2d:
+			if zone_ref.player.global_position.distance_to(sp2) <= 28.0:
+				sheltered = true
+				break
+		WeatherManager.set_under_shelter(sheltered)
+
+	var ff_alpha: float = float(st.get("firefly_alpha", 0.0)) * (1.0 - maxf(rain_w * 0.75, storm_w * 0.85))
+	if is_instance_valid(_night_fireflies):
+		_night_fireflies.emitting = ff_alpha > 0.04
+		_night_fireflies.visible = ff_alpha > 0.01
+		if _night_firefly_mat != null:
+			_night_firefly_mat.albedo_color = Color(1.0, 0.86, 0.36, clampf(ff_alpha * 0.92, 0.0, 0.95))
+			_night_firefly_mat.emission_energy_multiplier = lerpf(0.0, 1.95, ff_alpha)
+
+	var day_fac: float = float(st.get("daylight_factor", 1.0)) * (1.0 - maxf(rain_w, storm_w) * 0.85)
+	for shaft in _volumetric_godrays:
+		if is_instance_valid(shaft):
+			shaft.visible = day_fac > 0.18
+	if is_instance_valid(north_gate_arch):
+		north_gate_arch.set_dusk_factor(1.0 - day_fac)
+
+	_sync_player_and_follower_night_lights(day_fac)
+
+
+static func _get_fire_halo_tex_3d() -> ImageTexture:
+	if _fire_halo_tex_3d != null:
+		return _fire_halo_tex_3d
+	var sz: int = 32
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var c: float = (float(sz) - 1.0) * 0.5
+	var r_max: float = float(sz) * 0.48
+	for y in range(sz):
+		for x in range(sz):
+			var d: float = Vector2(float(x) - c, float(y) - c).length() / r_max
+			if d >= 1.0:
+				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+			else:
+				# Crisp layered pixel-art ember glow rings (no fuzzy blur artifacts)
+				var a: float = 0.0
+				var col := Color("#FF8822")
+				if d <= 0.28:
+					col = Color("#FFF0A6")
+					a = 0.88
+				elif d <= 0.52:
+					col = Color("#FFB240")
+					a = 0.52
+				elif d <= 0.78:
+					col = Color("#FF7D20")
+					a = 0.24
+				else:
+					col = Color("#E85814")
+					a = 0.09
+				img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+	_fire_halo_tex_3d = ImageTexture.create_from_image(img)
+	return _fire_halo_tex_3d
+
+
+func _attach_follower_fire_glow_3d() -> void:
+	if not is_instance_valid(follower_billboard):
+		return
+	_follower_fire_light = OmniLight3D.new()
+	_follower_fire_light.name = "FireFollowerGlowLight3D"
+	_follower_fire_light.light_color = Color("#FF922E")
+	_follower_fire_light.light_energy = 0.0
+	_follower_fire_light.omni_range = 2.95
+	_follower_fire_light.omni_attenuation = 1.32
+	_follower_fire_light.position = Vector3(-0.34, 0.58, 0.22)
+	_follower_fire_light.visible = false
+	follower_billboard.add_child(_follower_fire_light)
+
+	_follower_fire_halo = Sprite3D.new()
+	_follower_fire_halo.name = "FireFollowerHalo3D"
+	_follower_fire_halo.texture = _get_fire_halo_tex_3d()
+	_follower_fire_halo.pixel_size = 0.032
+	_follower_fire_halo.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_follower_fire_halo.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_follower_fire_halo.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_follower_fire_halo.position = Vector3(-0.32, 0.54, -0.06)
+	_follower_fire_halo.visible = false
+	_follower_fire_halo_mat = StandardMaterial3D.new()
+	_follower_fire_halo_mat.albedo_texture = _follower_fire_halo.texture
+	_follower_fire_halo_mat.albedo_color = Color(1.0, 0.88, 0.56, 0.0)
+	_follower_fire_halo_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	_follower_fire_halo_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_follower_fire_halo_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_follower_fire_halo_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_follower_fire_halo_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_follower_fire_halo_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_follower_fire_halo_mat.render_priority = 6
+	_follower_fire_halo.material_override = _follower_fire_halo_mat
+	follower_billboard.add_child(_follower_fire_halo)
+
+
+func _sync_player_and_follower_night_lights(day_fac: float) -> void:
+	var dusk_w: float = clampf(1.0 - day_fac, 0.0, 1.0)
+	if TimeOfDayManager != null and TimeOfDayManager.is_dusk_lights_on:
+		dusk_w = maxf(dusk_w, 0.72)
+
+	# 1. Player ambient nighttime lantern (+18% wider radius so player & nearby follower read clearly on dark stone)
+	if is_instance_valid(_player_lantern_light):
+		var show_p_light: bool = dusk_w > 0.04 and is_instance_valid(player_billboard) and player_billboard.visible
+		_player_lantern_light.visible = show_p_light
+		if show_p_light:
+			_player_lantern_light.omni_range = PLAYER_LANTERN_BASE_RANGE_M * PLAYER_LANTERN_RADIUS_BOOST
+			_player_lantern_light.light_energy = (1.28 + sin(_anim_t * 2.5) * 0.06) * dusk_w
+		else:
+			_player_lantern_light.light_energy = 0.0
+
+	# 2. Fire-type follower warm tail-flame glow (e.g., Kindlony!) activating smoothly during dusk/night
+	var is_fire_fol: bool = false
+	if zone_ref != null and is_instance_valid(zone_ref.follower):
+		is_fire_fol = zone_ref.follower.is_fire_type_follower() and (not zone_ref.follower.is_recalled_in_orb)
+	var show_f_glow: bool = is_fire_fol and dusk_w > 0.04 and is_instance_valid(follower_billboard) and follower_billboard.visible
+	var tail_side: float = 1.0 if (is_instance_valid(follower_billboard) and is_instance_valid(follower_billboard.sprite) and follower_billboard.sprite.flip_h) else -1.0
+
+	if is_instance_valid(_follower_fire_light):
+		_follower_fire_light.visible = show_f_glow
+		if show_f_glow:
+			_follower_fire_light.position = Vector3(0.32 * tail_side, 0.58, 0.24)
+			_follower_fire_light.light_energy = (1.55 + sin(_anim_t * 6.4) * 0.14) * dusk_w
+		else:
+			_follower_fire_light.light_energy = 0.0
+	if is_instance_valid(_follower_fire_halo):
+		_follower_fire_halo.visible = show_f_glow
+		if show_f_glow:
+			var pulse_s: float = 1.0 + sin(_anim_t * 6.4) * 0.07
+			_follower_fire_halo.position = Vector3(0.28 * tail_side, 0.52, -0.05)
+			_follower_fire_halo.scale = Vector3(pulse_s, pulse_s, 1.0)
+			if _follower_fire_halo_mat != null:
+				_follower_fire_halo_mat.albedo_color = Color(1.0, 0.86, 0.50, clampf(0.66 * dusk_w, 0.0, 0.72))
+	if is_instance_valid(follower_billboard) and is_instance_valid(follower_billboard.sprite):
+		var target_mod: Color = Color.WHITE.lerp(Color(1.30, 1.12, 0.96, 1.0), dusk_w * 0.72) if show_f_glow else Color.WHITE
+		follower_billboard.base_modulate = target_mod
+		follower_billboard.sprite.modulate = target_mod
+
+
 func _process(delta: float) -> void:
 	if zone_ref == null:
 		return
 	_anim_t += delta
 	_leaf_burst_cd = maxf(0.0, _leaf_burst_cd - delta)
+	_sync_time_of_day_visuals()
 
 	# Gentle wind sway across tall grass tufts
 	for idx in range(0, _tall_grass_tufts.size(), 2):
@@ -551,7 +3493,90 @@ func _process(delta: float) -> void:
 			var sw := sin(_anim_t * 2.6 + float(entry["phase"])) * 0.055
 			sp.rotation.z = sw
 
+	# Idle wind sway & escalating Gen 8 shake tremors on 3D HD-2D Berry Plots & Trees
+	for b_entry in _berry_tree_pairs:
+		var b_sp := b_entry["sprite3d"] as Sprite3D
+		var b_node := b_entry["tree2d"] as BerrySoilPatch
+		if not is_instance_valid(b_sp) or not is_instance_valid(b_node):
+			continue
+		var sh_t: float = float(b_entry["shake_t"])
+		var sh_amp: float = float(b_entry.get("shake_amp", 1.0))
+		if sh_t > 0.0:
+			sh_t = maxf(0.0, sh_t - delta)
+			b_entry["shake_t"] = sh_t
+			var decay := sh_t / 0.45
+			b_sp.position.x = float(b_entry["base_x"]) + sin(_anim_t * 54.0) * (0.10 * sh_amp) * decay
+			b_sp.rotation.z = sin(_anim_t * 48.0) * (0.11 * sh_amp) * decay
+		else:
+			b_sp.position.x = float(b_entry["base_x"])
+			var stg := b_node.get_plot_stage()
+			var sway_f := 0.030 if stg == GameState.BerryPlotStage.RIPE else (0.018 if stg >= GameState.BerryPlotStage.SPROUT else 0.0)
+			b_sp.rotation.z = sin(_anim_t * 1.9 + float(b_entry["phase"])) * sway_f
+
+	# Animate Gen 4 Amber-Honey Trees (rhythmic 1.2s shaking & nearby '!' alert cue!)
+	for h_entry in _honey_tree_pairs:
+		var h_sp := h_entry["sprite3d"] as Sprite3D
+		var h_node := h_entry["tree2d"] as HoneyTree
+		var h_al := h_entry["alert_cue"] as Sprite3D
+		if not is_instance_valid(h_sp) or not is_instance_valid(h_node):
+			continue
+		var sw_t: float = float(h_entry["sway_t"])
+		if sw_t > 0.0:
+			sw_t = maxf(0.0, sw_t - delta)
+			h_entry["sway_t"] = sw_t
+			var hdec := sw_t / 0.42
+			h_sp.position.x = float(h_entry["base_x"]) + sin(_anim_t * 46.0) * 0.11 * hdec
+			h_sp.rotation.z = sin(_anim_t * 42.0) * 0.095 * hdec
+		else:
+			h_sp.position.x = float(h_entry["base_x"])
+			h_sp.rotation.z = sin(_anim_t * 1.4) * 0.014
+		if is_instance_valid(h_al):
+			var is_att := h_node.get_honey_state() == GameState.HoneyTreeState.ATTRACTED
+			var near_p := true
+			if is_instance_valid(player_billboard):
+				near_p = (h_entry["base_pos3"] as Vector3).distance_to(player_billboard.position) <= 10.5
+			h_al.visible = is_att and near_p
+			if h_al.visible:
+				h_al.position.y = 2.92 + absf(sin(_anim_t * 5.8)) * 0.14
+
+	# Animate 3D fishing bobber & expanding water ripple ring when casting!
+	if is_instance_valid(_fishing_bobber_3d):
+		var bob_y: float = (-0.16 + sin(_anim_t * 42.0) * 0.06) if _fishing_biting else (sin(_anim_t * 4.0) * 0.035)
+		_fishing_bobber_3d.position = _fishing_bobber_base + Vector3(0.0, bob_y, 0.0)
+		var rip := _fishing_bobber_3d.get_node_or_null("RippleRing") as MeshInstance3D
+		if is_instance_valid(rip):
+			var cyc := fmod(_anim_t * (2.6 if _fishing_biting else 0.95), 1.0)
+			var sc := 0.55 + cyc * (1.85 if _fishing_biting else 1.25)
+			rip.scale = Vector3(sc, sc, sc)
+			var rmat := rip.material_override as StandardMaterial3D
+			if rmat != null:
+				rmat.albedo_color = Color(1.0, 1.0, 1.0, clampf(1.0 - cyc, 0.0, 1.0))
+
 	_sync_all_actors(delta)
+	_sync_wild_creatures_and_phenomena(delta)
+
+	# Drive live true-3D building animations (interactive door-open light spill, rain/dusk window flicker, swaying banners, crystal conduits)
+	var is_dusk_rain: bool = false
+	if TimeOfDayManager != null and TimeOfDayManager.is_dusk_lights_on:
+		is_dusk_rain = true
+	if WeatherManager != null and not WeatherManager.is_interior_muted:
+		var wov_a := WeatherManager.get_blended_lighting_overlay()
+		if float(wov_a.get("rain_weight", 0.0)) > 0.12 or float(wov_a.get("storm_weight", 0.0)) > 0.12:
+			is_dusk_rain = true
+	if zone_ref.zone_id == "rimwatch_camp":
+		is_dusk_rain = true
+	ArchBuilder.update_animations(_arch_anim_registry, _anim_t, delta, is_dusk_rain)
+
+	# Gently bob & rock harbor buoys and moored wooden sailboats in coastal waves!
+	for bp_v in _living_bobbing_props:
+		var bnd := bp_v.get("node") as Node3D
+		if not is_instance_valid(bnd):
+			continue
+		var ph_b := float(bp_v.get("phase", 0.0))
+		var spd_b := float(bp_v.get("speed", 1.8))
+		bnd.position.y = float(bp_v.get("base_y", 0.06)) + sin(_anim_t * spd_b + ph_b) * float(bp_v.get("bob_amp", 0.06))
+		bnd.rotation.z = sin(_anim_t * (spd_b * 0.82) + ph_b * 1.3) * float(bp_v.get("roll_amp", 0.06))
+		bnd.rotation.x = cos(_anim_t * (spd_b * 0.65) + ph_b) * float(bp_v.get("pitch_amp", 0.04))
 
 
 func _sync_all_actors(delta: float) -> void:
@@ -559,10 +3584,64 @@ func _sync_all_actors(delta: float) -> void:
 	if is_instance_valid(zone_ref.player) and is_instance_valid(player_billboard):
 		var p := zone_ref.player
 		var p3 := _map_2d(p.position)
+		if p.is_sitting:
+			p3.y = 0.24
+		else:
+			p3.y = _get_ground_surface_y(p.position)
 		player_billboard.position = p3
-		player_moving = p.velocity.length() > 4.0
-		var is_running := player_moving and p.velocity.length() > p.move_speed * 1.15
+		# Drive foreground canopy Bayer dither-fade cleanly around player & active alerts!
+		var focus_p := p3 + Vector3(0.0, 0.90, 0.0)
+		for fm in _fg_fade_mats:
+			if is_instance_valid(fm):
+				fm.set_shader_parameter("focus_world_pos", focus_p)
+		var want_bike := p.is_riding_bike
+		var want_role := OverworldPlayer.resolve_active_player_role(want_bike)
+		var cur_role := str(player_billboard.get_meta("active_avatar_role", ""))
+		if want_bike != _player_bike_mode or want_role != cur_role:
+			_player_bike_mode = want_bike
+			player_billboard.set_character_role(want_role, 1.44 if want_bike else 1.36)
+			player_billboard.set_meta("active_avatar_role", want_role)
+		if p.bike_hop_height_m > 0.001:
+			player_billboard.position.y = p3.y + p.bike_hop_height_m
+		if is_instance_valid(player_billboard.shadow_decal):
+			player_billboard.shadow_decal.position.y = 0.016 - p.bike_hop_height_m
+		player_billboard.scale.y = 0.86 if (p.is_sneaking and not p.is_riding_bike) else 1.0
+		player_moving = (not p.is_sitting) and p.velocity.length() > (8.0 if p.is_riding_bike else 4.0)
+		var is_running := player_moving and (p.is_riding_bike or p.velocity.length() > p.move_speed * 1.15)
 		player_billboard.update_walk(p.facing_dir, player_moving, is_running, delta)
+		if is_instance_valid(_bike_dust_gpu):
+			var back_dir := Vector3(-p.facing_dir.x, 0.0, -p.facing_dir.y)
+			if back_dir.length_squared() < 0.01:
+				back_dir = Vector3(0.0, 0.0, 1.0)
+			else:
+				back_dir = back_dir.normalized()
+			_bike_dust_gpu.position = Vector3(p3.x, p3.y + 0.14, p3.z) + back_dir * 0.42
+			_bike_dust_gpu.emitting = p.is_riding_bike and player_moving and (not p.is_acro_hopping)
+
+		# Trigger gentle upbeat Route 1 transition fanfare when stepping north through the Triassic Archway!
+		if zone_ref.zone_id == "basalt_haven":
+			if p3.x >= 9.0 and p3.x <= 13.0 and p3.z <= 4.75 and p3.z >= 1.0:
+				if not _gate_arch_chime_played:
+					_gate_arch_chime_played = true
+					if AudioManager != null and AudioManager.has_method("play_route_fanfare"):
+						AudioManager.call("play_route_fanfare")
+			elif p3.z >= 6.4:
+				_gate_arch_chime_played = false
+
+		# Bold '!' bite alert icon popping directly above the player's head during the 0.9s hook window!
+		if is_instance_valid(_fishing_bite_alert_3d) and _fishing_bite_alert_3d.visible:
+			_fishing_bite_alert_3d.position = p3 + Vector3(0.0, 1.92 + absf(sin(_anim_t * 14.0)) * 0.14, 0.0)
+
+		# Floating [E] keycap above whichever nearby interactable the player can interact with
+		if is_instance_valid(_e_keycap_3d):
+			var raw_int: Variant = p.get_current_interactable() if p.has_method("get_current_interactable") else null
+			var target_int: Node2D = (raw_int as Node2D) if (is_instance_valid(raw_int) and raw_int is Node2D) else null
+			var show_e: bool = is_instance_valid(target_int) and (not p.is_sitting) and (not p.is_sleeping) and (not p.movement_locked)
+			_e_keycap_3d.visible = show_e
+			if show_e:
+				var tp3 := _map_2d(target_int.global_position)
+				var base_h: float = 2.48 if (target_int is HoneyTree) else (2.42 if (target_int is BerryStallNPC) else (1.95 if (target_int is BerrySoilPatch) else (1.15 if (target_int is BenchInteractable) else (2.42 if (target_int is FishingAnglerNPC and (target_int as FishingAnglerNPC).should_show_gift_cue()) else 1.72))))
+				_e_keycap_3d.position = Vector3(tp3.x, base_h + sin(_anim_t * 5.2) * 0.08, tp3.z)
 
 		# Fire emerald rustling leaf burst + authentic grass rustle SFX when walking through tall grass!
 		if player_moving and _leaf_burst_cd <= 0.0 and is_instance_valid(_grass_leaf_burst):
@@ -578,8 +3657,13 @@ func _sync_all_actors(delta: float) -> void:
 
 		if is_instance_valid(camera):
 			var pitch := deg_to_rad(_cam_pitch_deg)
-			var offset := Vector3(0.0, sin(pitch) * _cam_dist, cos(pitch) * _cam_dist)
-			var focus := p3 + Vector3(0.0, 0.55, 0.0)
+			var eff_dist: float = _cam_dist + p.bench_camera_zoom_offset
+			var offset := Vector3(0.0, sin(pitch) * eff_dist, cos(pitch) * eff_dist)
+			var focus := Vector3(p3.x, 0.55 + (0.12 if p.is_sitting else 0.0), p3.z)
+			if _is_wheelworks_heist_framing_active():
+				# Offset cutscene focus slightly downward (+Z) and right (+X) so Master Cog,
+				# both Amber Syndicate Grunts, and the red Paleo-Bike sit cleanly ABOVE the bottom dialogue box!
+				focus += Vector3(0.72, 0.0, 0.88)
 			camera.position = camera.position.lerp(focus + offset, clampf(delta * 8.0, 0.0, 1.0)) if delta > 0.0 else (focus + offset)
 			camera.look_at(focus, Vector3.UP)
 
@@ -590,19 +3674,59 @@ func _sync_all_actors(delta: float) -> void:
 			var dx := fpos.x - follower_billboard.position.x
 			if absf(dx) > 0.01 and follower_billboard.sprite != null:
 				follower_billboard.sprite.flip_h = dx < 0.0
-			var hop := absf(sin(_anim_t * 7.2)) * (0.11 if player_moving else 0.025)
-			follower_billboard.position = Vector3(fpos.x, hop, fpos.z)
+			var hop: float = absf(sin(_anim_t * 3.2)) * 0.04 if zone_ref.follower.is_bench_resting else (absf(sin(_anim_t * 7.2)) * (0.11 if player_moving else 0.025))
+			var fol_surface_y := _get_ground_surface_y(zone_ref.follower.position)
+			follower_billboard.position = Vector3(fpos.x, fol_surface_y, fpos.z)
+			if zone_ref.follower.is_playing_idle_antic():
+				var ainfo := zone_ref.follower.get_active_idle_antic()
+				var aid := str(ainfo.get("id", "sit"))
+				var at := float(ainfo.get("anim_t", _anim_t))
+				var a_em := str(ainfo.get("emote", "♪"))
+				match aid:
+					"sit":
+						hop = 0.0
+						if follower_billboard.sprite != null:
+							follower_billboard.sprite.scale = Vector3(1.08, 0.84, 1.0)
+							follower_billboard.sprite.rotation.z = 0.0
+					"bounce":
+						hop = absf(sin(at * 5.8)) * 0.24
+						if follower_billboard.sprite != null:
+							follower_billboard.sprite.scale = Vector3.ONE
+							follower_billboard.sprite.rotation.z = 0.0
+					"yawn":
+						hop = 0.02
+						var stretch := 1.0 + sin(at * 2.2) * 0.10
+						if follower_billboard.sprite != null:
+							follower_billboard.sprite.scale = Vector3(2.0 - stretch, stretch, 1.0)
+							follower_billboard.sprite.rotation.z = 0.0
+					"scratch":
+						hop = absf(sin(at * 8.0)) * 0.06
+						if follower_billboard.sprite != null:
+							follower_billboard.sprite.scale = Vector3.ONE
+							follower_billboard.sprite.rotation.z = sin(at * 14.0) * 0.11
+				_sync_follower_antic_bubble_3d(true, a_em, at)
+			else:
+				if follower_billboard.sprite != null:
+					follower_billboard.sprite.scale = Vector3.ONE
+					follower_billboard.sprite.rotation.z = 0.0
+				_sync_follower_antic_bubble_3d(false, "", 0.0)
+			follower_billboard.set_vertical_hop(hop)
 
 	for entry in _npc_pairs:
-		var n2 := entry["node2d"] as Node2D
-		var bb := entry["billboard"] as HD2DSpriteBillboard
-		if not is_instance_valid(n2) or not is_instance_valid(bb):
+		var raw_n2: Variant = entry.get("node2d", null)
+		var raw_bb: Variant = entry.get("billboard", null)
+		if not is_instance_valid(raw_n2) or not is_instance_valid(raw_bb):
 			continue
+		var n2 := raw_n2 as Node2D
+		var bb := raw_bb as HD2DSpriteBillboard
 		var phase: float = float(entry["glance_phase"])
 		var n3 := _map_2d(n2.position)
-		# Living subtle breathing hop so townsfolk & trainers feel alive!
+		# Living subtle breathing hop while keeping contact shadow anchored on cobblestones/grass!
 		var idle_bob := absf(sin(_anim_t * 2.2 + phase)) * 0.035
-		bb.position = Vector3(n3.x, idle_bob, n3.z)
+		var st_off: Vector3 = entry.get("stall_offset", Vector3.ZERO) as Vector3
+		var npc_surface_y := _get_ground_surface_y(n2.position) if absf(st_off.y) < 0.01 else st_off.y
+		bb.position = Vector3(n3.x + st_off.x, npc_surface_y, n3.z + st_off.z)
+		bb.set_vertical_hop(idle_bob)
 
 		var is_tr := bool(entry["is_trainer"])
 		if is_tr:
@@ -610,23 +3734,2336 @@ func _sync_all_actors(delta: float) -> void:
 				var fv: Variant = n2.get("facing_dir")
 				if fv is Vector2:
 					bb.set_facing_dir(fv as Vector2)
-			var excl := entry["excl_label"] as Label3D
+			var raw_excl: Variant = entry.get("excl_label", null)
+			var excl: Label3D = (raw_excl as Label3D) if is_instance_valid(raw_excl) else null
 			if is_instance_valid(excl):
 				var tr := n2 as OverworldTrainer
 				var defeated := GameState != null and GameState.is_trainer_defeated(tr.trainer_id)
 				var dist_m := 99.0
 				if is_instance_valid(player_billboard):
 					dist_m = n3.distance_to(player_billboard.position)
-				# Crisp Pokémon '!' exclamation popup shows above nearby undefeated trainers!
-				excl.visible = (not defeated) and dist_m <= 11.5
+				var dlg_open_tr := NPCInteractionIndicator.is_npc_dialogue_active(n2, zone_ref.player)
+				# Crisp Pokémon '!' exclamation popup fades out immediately while dialogue is open!
+				excl.visible = (not defeated) and (not dlg_open_tr) and dist_m <= 11.5
 				if excl.visible:
 					excl.position.y = 1.88 + absf(sin(_anim_t * 6.0 + phase)) * 0.14
 		else:
-			# Townsfolk periodically glance around or turn toward nearby player
-			if is_instance_valid(zone_ref.player) and n2.position.distance_to(zone_ref.player.position) <= 56.0:
+			var gift_showing := false
+			var dlg_open_npc := NPCInteractionIndicator.is_npc_dialogue_active(n2, zone_ref.player)
+			var ind_ctrl := entry.get("indicator", null) as NPCInteractionIndicator
+			if bool(entry.get("is_angler", false)):
+				var q_cue := entry.get("gift_cue") as Sprite3D
+				if is_instance_valid(q_cue) and n2 is FishingAnglerNPC:
+					var show_q := (n2 as FishingAnglerNPC).should_show_gift_cue() and (not dlg_open_npc)
+					q_cue.visible = show_q
+					gift_showing = show_q
+					if show_q:
+						q_cue.position.y = 1.84 + sin(_anim_t * 4.4 + phase) * 0.08
+			elif bool(entry.get("is_wheelwright", false)) and n2 is WheelwrightNPC:
+				var unresolved_c := (n2 as WheelwrightNPC).get_quest_phase() in ["pitch_1m_gag", "turn_in_bike"]
+				if is_instance_valid(ind_ctrl):
+					gift_showing = ind_ctrl.update_indicator(delta, _anim_t, unresolved_c, dlg_open_npc)
+				else:
+					var c_cue := entry.get("gift_cue") as Sprite3D
+					if is_instance_valid(c_cue):
+						c_cue.visible = unresolved_c and (not dlg_open_npc)
+						gift_showing = c_cue.visible
+			elif bool(entry.get("is_bike_mechanic", false)) and n2 is BicycleMechanicNPC:
+				var unresolved_m := (n2 as BicycleMechanicNPC).should_show_gift_cue()
+				if is_instance_valid(ind_ctrl):
+					gift_showing = ind_ctrl.update_indicator(delta, _anim_t, unresolved_m, dlg_open_npc)
+			elif bool(entry.get("is_gardener", false)) and n2 is BerryGardenerNPC:
+				var unresolved_g := (n2 as BerryGardenerNPC).should_show_gift_cue()
+				if is_instance_valid(ind_ctrl):
+					gift_showing = ind_ctrl.update_indicator(delta, _anim_t, unresolved_g, dlg_open_npc)
+			elif bool(entry.get("is_berry_stall", false)) and n2 is BerryStallNPC:
+				var unresolved_s := (n2 as BerryStallNPC).should_show_gift_cue()
+				if is_instance_valid(ind_ctrl):
+					gift_showing = ind_ctrl.update_indicator(delta, _anim_t, unresolved_s, dlg_open_npc)
+			var bark: AmbientBarkBubble = entry.get("bark_bubble") as AmbientBarkBubble
+			if is_instance_valid(bark):
+				var suppress_bark: bool = gift_showing or dlg_open_npc or (GameState != null and GameState.is_pause_menu_open)
+				var p_pos3 := player_billboard.position if is_instance_valid(player_billboard) else Vector3(999.0, 0.0, 999.0)
+				bark.update_proximity(delta, p_pos3, bb.position, _anim_t, suppress_bark)
+			# Live walking TownWalkerNPCs sync exact 2D patrol position & stride animation cleanly into 3D HD-2D!
+			if n2 is TownWalkerNPC:
+				var walker := n2 as TownWalkerNPC
+				var wp3 := _map_2d(walker.position)
+				wp3.y = _get_ground_surface_y(walker.position)
+				bb.position = wp3
+				bb.update_walk(walker.facing_dir, walker.is_walking, walker.is_running_playfully, delta)
+			# Townsfolk periodically glance around or turn toward nearby player (shopkeeper stays facing customers!)
+			elif bool(entry.get("is_berry_stall", false)):
+				bb.set_facing_dir(Vector2.DOWN)
+			elif is_instance_valid(zone_ref.player) and n2.position.distance_to(zone_ref.player.position) <= 56.0:
 				var toward := (zone_ref.player.position - n2.position).normalized()
 				bb.set_facing_dir(toward)
 			else:
 				var step_idx := int(floor((_anim_t + phase) * 0.45)) % 4
 				var dirs: Array[Vector2] = [Vector2.DOWN, Vector2.LEFT, Vector2.DOWN, Vector2.RIGHT]
 				bb.set_facing_dir(dirs[step_idx])
+
+	for amb_entry: Dictionary in _sprocket_ambush_pairs:
+		var amb_node := amb_entry.get("node2d") as Route1SprocketAmbush
+		var amb_root := amb_entry.get("root") as Node3D
+		if not is_instance_valid(amb_node) or not is_instance_valid(amb_root):
+			continue
+		amb_node.refresh_spawn_state()
+		var show_amb := amb_node.is_ambush_visible()
+		amb_root.visible = show_amb
+		var amb_ind := amb_entry.get("indicator") as NPCInteractionIndicator
+		if is_instance_valid(amb_ind):
+			var dlg_open_amb := NPCInteractionIndicator.is_npc_dialogue_active(amb_node, zone_ref.player)
+			amb_ind.update_indicator(delta, _anim_t, show_amb, dlg_open_amb)
+
+	for vex_entry: Dictionary in _route1_vex_pairs:
+		var v_node := vex_entry.get("node2d") as Route1RivalVexEncounter
+		var v_root := vex_entry.get("root") as Node3D
+		if not is_instance_valid(v_node) or not is_instance_valid(v_root):
+			continue
+		v_node.refresh_spawn_state()
+		var show_v := v_node.is_encounter_active()
+		v_root.visible = show_v
+		var v_ind := vex_entry.get("indicator") as NPCInteractionIndicator
+		if is_instance_valid(v_ind):
+			var dlg_open_v := NPCInteractionIndicator.is_npc_dialogue_active(v_node, zone_ref.player)
+			v_ind.update_indicator(delta, _anim_t, show_v, dlg_open_v)
+
+	for pk_entry: Dictionary in _amber_capsule_pairs:
+		var pk_node: Variant = pk_entry.get("node2d")
+		var pk_root := pk_entry.get("root") as Node3D
+		if not is_instance_valid(pk_root):
+			continue
+		if pk_node == null or not is_instance_valid(pk_node):
+			pk_root.visible = false
+			continue
+		pk_root.visible = (pk_node as Node2D).visible
+		var sp_c := pk_entry.get("sprite") as Sprite3D
+		if is_instance_valid(sp_c):
+			var ph_c: float = float(pk_entry.get("phase", 0.0))
+			sp_c.position.y = float(pk_entry.get("base_y", 0.28)) + sin(_anim_t * 3.2 + ph_c) * 0.055
+
+	for cs_entry: Dictionary in _campsite_pairs:
+		var cs_flame := cs_entry.get("flame_sp") as Sprite3D
+		var cs_light := cs_entry.get("fire_light") as OmniLight3D
+		var ph_cs: float = float(cs_entry.get("phase", 0.0))
+		if is_instance_valid(cs_flame):
+			var sc_f := 1.0 + sin(_anim_t * 9.5 + ph_cs) * 0.09
+			cs_flame.scale = Vector3(1.0 + (1.0 - sc_f) * 0.35, sc_f, 1.0)
+		if is_instance_valid(cs_light):
+			cs_light.light_energy = 1.65 + sin(_anim_t * 8.2 + ph_cs) * 0.22
+		var p_bbs: Array = cs_entry.get("party_bbs", []) as Array
+		for pbi in range(p_bbs.size()):
+			var pbd: Dictionary = p_bbs[pbi] as Dictionary
+			var pbb := pbd.get("bb") as HD2DSpriteBillboard
+			if is_instance_valid(pbb):
+				var bp3: Vector3 = pbd["base_pos"] as Vector3
+				var hop_y := maxf(0.0, sin(_anim_t * 3.4 + float(pbi) * 1.9)) * 0.09
+				pbb.position = bp3 + Vector3(sin(_anim_t * 1.1 + float(pbi) * 2.1) * 0.06, hop_y, 0.0)
+
+	for heist_entry: Dictionary in _bike_heist_pairs:
+		var pbq_node := heist_entry.get("node2d") as PaleoBikeQuest
+		var pbq_root := heist_entry.get("root") as Node3D
+		if not is_instance_valid(pbq_node) or not is_instance_valid(pbq_root):
+			continue
+		pbq_node.refresh_spawn_state()
+		var show_pbq := pbq_node.is_showdown_visible()
+		pbq_root.visible = show_pbq
+		var pbq_ind := heist_entry.get("indicator") as NPCInteractionIndicator
+		var dlg_open_pbq := NPCInteractionIndicator.is_npc_dialogue_active(pbq_node, zone_ref.player)
+		if is_instance_valid(pbq_ind):
+			pbq_ind.update_indicator(delta, _anim_t, show_pbq, dlg_open_pbq)
+		if show_pbq and dlg_open_pbq:
+			_orient_heist_grunts_toward_player(
+				heist_entry.get("grunt_a") as HD2DSpriteBillboard,
+				heist_entry.get("grunt_b") as HD2DSpriteBillboard,
+				pbq_root
+			)
+
+	if is_instance_valid(_wheelworks_display_bike) and not is_instance_valid(_heist_cutscene_root):
+		_wheelworks_display_bike.visible = not PaleoBikeQuest.is_display_bike_stolen()
+
+	for ac_entry: Dictionary in _ambient_creature_pairs:
+		var ac_node := ac_entry.get("node2d") as AmbientTownCreature
+		var ac_bb := ac_entry.get("billboard") as HD2DSpriteBillboard
+		if not is_instance_valid(ac_bb):
+			continue
+		if is_instance_valid(ac_node) and str(ac_entry.get("last_species", "")) != ac_node.species_id:
+			var new_tex := BW2SpriteAtlas.get_species_texture(ac_node.species_id)
+			if new_tex != null:
+				ac_bb.set_creature_texture(new_tex, ac_node.sprite_height_m, false, true, ac_node.species_id)
+			ac_entry["last_species"] = ac_node.species_id
+		var bp: Vector3 = _map_2d(ac_node.position) if is_instance_valid(ac_node) else (ac_entry["base_pos"] as Vector3)
+		bp.y = _get_ground_surface_y(ac_node.position) if is_instance_valid(ac_node) else bp.y
+		ac_entry["base_pos"] = bp
+		var beh: String = ac_node.behavior if is_instance_valid(ac_node) else str(ac_entry["behavior"])
+		var is_hoverer: bool = bool(ac_entry.get("is_hoverer", false))
+		var ph: float = float(ac_entry["phase"])
+		if is_instance_valid(ac_node) and ac_node is TownAmbientDino:
+			var td := ac_node as TownAmbientDino
+			if is_instance_valid(ac_bb.sprite):
+				ac_bb.sprite.flip_h = td.facing_flip_h
+			if td.is_moving:
+				ac_bb.position = bp
+				ac_bb.scale = Vector3.ONE
+				var hop_h := absf(sin(_anim_t * (10.5 if td.play_dart_mode else 7.2) + ph)) * (0.24 if td.play_dart_mode else 0.14)
+				ac_bb.set_vertical_hop(hop_h)
+				continue
+		match beh:
+			"nap":
+				# Soft peaceful breathing squish while snoozing in the sunbeam
+				var br := 1.0 + sin(_anim_t * 2.2 + ph) * 0.045
+				ac_bb.scale = Vector3(1.0 + (1.0 - br) * 0.5, br, 1.0)
+				ac_bb.position = bp
+				ac_bb.set_vertical_hop(0.0)
+			"sniff":
+				# Playful little hop or gentle hover-bob while keeping contact shadow anchored on the ground!
+				var hop := (0.04 + sin(_anim_t * 3.6 + ph) * 0.035) if is_hoverer else (maxf(0.0, sin(_anim_t * 4.2 + ph)) * 0.10)
+				ac_bb.position = Vector3(bp.x + sin(_anim_t * 1.4 + ph) * 0.08, bp.y, bp.z)
+				ac_bb.scale = Vector3.ONE
+				ac_bb.set_vertical_hop(hop)
+			"perch":
+				# Gentle bob & occasional playful look-around flip with shadow grounded on surface
+				var bob := absf(sin(_anim_t * 3.1 + ph)) * 0.06
+				ac_bb.position = bp
+				ac_bb.set_vertical_hop(bob)
+				if is_instance_valid(ac_bb.sprite):
+					ac_bb.sprite.flip_h = int(floor((_anim_t + ph) * 0.45)) % 2 == 1
+			_:
+				ac_bb.position = bp
+				ac_bb.set_vertical_hop(absf(sin(_anim_t * 2.8 + ph)) * 0.05)
+
+	for ch_entry in _chonk_pairs:
+		var ch_node := ch_entry.get("node2d") as ChonkEncounter
+		var ch_bb := ch_entry.get("billboard") as HD2DSpriteBillboard
+		if not is_instance_valid(ch_node) or not is_instance_valid(ch_bb):
+			continue
+		ch_bb.visible = ch_node.visible
+		if ch_bb.visible:
+			var cp3 := _map_2d(ch_node.position)
+			cp3.y = _get_ground_surface_y(ch_node.position)
+			ch_bb.position = cp3
+			var sq := ch_node.get_current_squish()
+			ch_bb.scale = Vector3(1.0 + sq, 1.0 - sq, 1.0)
+
+	for gi in range(_wheelworks_gears.size()):
+		var g_nd := _wheelworks_gears[gi]
+		if is_instance_valid(g_nd):
+			var dir_s: float = 1.0 if (gi % 2 == 0) else -1.35
+			g_nd.rotation.z = _anim_t * 1.85 * dir_s
+
+	for wh_idx in range(_living_wind_hubs.size()):
+		var wh := _living_wind_hubs[wh_idx]
+		if is_instance_valid(wh):
+			wh.rotation.z = -_anim_t * (1.25 + float(wh_idx % 2) * 0.25)
+
+	for gl_entry: Dictionary in _living_glow_lights:
+		var lt := gl_entry.get("light") as OmniLight3D
+		if is_instance_valid(lt):
+			var base_e: float = float(gl_entry.get("base_e", 0.8))
+			var ph: float = float(gl_entry.get("phase", 0.0))
+			lt.light_energy = base_e * (0.86 + 0.14 * sin(_anim_t * 4.2 + ph))
+
+	for sg_entry: Dictionary in _living_glider_pairs:
+		var sky2d := sg_entry.get("sky2d") as SkyGliderAmbient
+		var birds: Array = sg_entry.get("birds", []) as Array
+		var shads: Array = sg_entry.get("shadows", []) as Array
+		if not is_instance_valid(sky2d):
+			continue
+		for bi in range(mini(sky2d.gliders.size(), birds.size())):
+			var g_d: Dictionary = sky2d.gliders[bi] as Dictionary
+			var gp2: Vector2 = g_d["pos"] as Vector2
+			var gp3 := _map_2d(gp2)
+			var wing_s: float = sin(float(g_d["wing_t"]))
+			var bnode := birds[bi] as Node3D
+			if is_instance_valid(bnode):
+				bnode.position = Vector3(gp3.x, 5.4 + wing_s * 0.18, gp3.z - 1.2)
+				bnode.scale = Vector3(1.0, 1.0 + wing_s * 0.14, 1.0)
+			if bi < shads.size() and is_instance_valid(shads[bi]):
+				var snode := shads[bi] as Node3D
+				snode.position = Vector3(gp3.x + 1.4, 0.08, gp3.z + 1.8)
+
+
+func _build_3d_wheelworks_stall(cpos3: Vector3) -> void:
+	## Handcrafted Kinetic HD-2D Basalt Wheelworks Tinkerer's Garage Pavilion:
+	##  - Showroom Floor (East): Raised oak display platform + brass spotlight showcasing the Amber-Drive
+	##    Paleo-Bike, flanked by rack-mounted spare frames & colorful painted wheel rims.
+	##  - Tinkerer's Workbench Zone (West): Wooden tool pegboard (wrenches, sprockets, Acro-Hop blueprints),
+	##    cast-iron anvil/vice, copper oil can, and interlocking spinning amber-gear contraption emitting
+	##    warm golden sparks (GPUParticles3D)!
+	##  - Exterior Polish: Swinging wooden Bike-Wheel Sign (sway shader), out-front wooden bike rack & crates.
+	var root := Node3D.new()
+	root.name = "BasaltWheelworksStall3D"
+	root.position = cpos3
+	add_child(root)
+
+	var cobble_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color(0.78, 0.72, 0.62), Vector3(3.6, 1.8, 1.0), 0.92, true)
+	var wood_dk := HD2DEnvironment.make_interior_wood_mat(Color(0.30, 0.19, 0.11), Vector3(2.0, 1.5, 1.0))
+	var wood_md := HD2DEnvironment.make_interior_wood_mat(Color(0.56, 0.37, 0.21), Vector3(2.2, 1.2, 1.0))
+	var wood_lt := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color(0.92, 0.86, 0.78), Vector3(1.6, 1.2, 1.0), 0.88, true)
+	var awning_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B84432"), Vector3(1.5, 1.0, 1.0), 0.85, false)
+	var awning_gold := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#D89E38"), Vector3(1.5, 1.0, 1.0), 0.78, false)
+	var brass_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.30), Vector3(1.5, 1.5, 1.0), 0.45, true)
+	brass_mat.metallic = 0.38
+	var iron_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.24, 0.26, 0.30), Vector3.ONE, 0.52, true)
+	iron_mat.metallic = 0.44
+	var copper_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.82, 0.46, 0.22), Vector3.ONE, 0.38, true)
+	copper_mat.metallic = 0.42
+	var lantern_glow := HD2DEnvironment.make_emissive_mat(Color("#FFC858"), 1.35)
+
+	# 1. Grounded Workshop Cobblestone Apron
+	HD2DEnvironment.add_box(root, Vector3(5.4, 0.04, 2.25), Vector3(0.06, 0.02, -0.02), cobble_mat, false)
+
+	# 2. Timber Rear Workshop Wall, Canopy Frame & Warm Striped Awning behind Master Cog (front stays wide open!)
+	for px in [-2.18, 0.0, 2.22]:
+		HD2DEnvironment.add_box(root, Vector3(0.14, 2.26, 0.14), Vector3(px, 1.13, -0.88), wood_dk)
+	HD2DEnvironment.add_box(root, Vector3(4.56, 0.14, 0.16), Vector3(0.02, 2.22, -0.88), wood_dk)
+	# Timber Back Wall Panels housing Pegboard, Blueprints & Hanging Wheel Rims!
+	HD2DEnvironment.add_box(root, Vector3(4.42, 1.82, 0.10), Vector3(0.02, 0.96, -0.92), wood_md)
+	HD2DEnvironment.add_box(root, Vector3(4.48, 0.10, 0.14), Vector3(0.02, 1.88, -0.90), wood_dk)
+	for si in range(7):
+		var sx: float = -1.96 + float(si) * 0.65
+		var smat := awning_red if (si % 2 == 0) else awning_gold
+		var slab := HD2DEnvironment.add_box(root, Vector3(0.64, 0.09, 1.18), Vector3(sx, 2.28, -0.46), smat)
+		slab.rotation_degrees.x = 16.0
+		HD2DEnvironment.add_box(root, Vector3(0.64, 0.14, 0.06), Vector3(sx, 2.06, 0.10), smat)
+
+	# Swinging Wooden Bike-Wheel Hanging Sign mounted on front-right eaves (sway shader, ZERO Label3D!)
+	var sign_q := HD2DEnvironment.make_swaying_prop_quad(
+		"res://assets/props/wheelworks_bike_sign.png",
+		Vector2(0.86, 0.72),
+		Vector3(2.44, 1.76, -0.18),
+		true,
+		0.4,
+		0.036
+	)
+	sign_q.name = "WheelworksHangingBikeSign"
+	root.add_child(sign_q)
+	HD2DEnvironment.add_box(root, Vector3(0.44, 0.07, 0.07), Vector3(2.34, 2.12, -0.18), iron_mat)
+
+	# 3. Tinkerer's Workbench Zone (West side: -1.48m) — Pegboard, Anvil/Vice, Oil Can & Spinning Amber Gears!
+	# Tool Pegboard with Wrenches, Sprockets, Acro-Hop Blueprint & Painted Wheel Rims mounted on back wall!
+	var peg_mat := StandardMaterial3D.new()
+	var peg_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/wheelworks_pegboard_tools.png")
+	if peg_tex != null:
+		peg_mat.albedo_texture = peg_tex
+	peg_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	peg_mat.roughness = 0.86
+	HD2DEnvironment.add_quad_screen(root, Vector2(1.86, 1.04), Vector3(-1.12, 1.34, -0.855), peg_mat)
+
+	HD2DEnvironment.add_box(root, Vector3(1.36, 0.68, 0.74), Vector3(-1.44, 0.34, -0.22), wood_md)
+	HD2DEnvironment.add_box(root, Vector3(1.44, 0.08, 0.82), Vector3(-1.44, 0.72, -0.22), wood_dk)
+	# Cast-Iron Anvil & Bench Vice + Copper Oil Can on workbench!
+	HD2DEnvironment.add_box(root, Vector3(0.26, 0.12, 0.18), Vector3(-1.76, 0.82, -0.16), iron_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.36, 0.09, 0.16), Vector3(-1.76, 0.92, -0.16), iron_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.12, 0.18, 0.12), Vector3(-1.38, 0.85, -0.06), copper_mat)
+	# Warm Workshop Brass Lantern perched on the bench corner
+	HD2DEnvironment.add_box(root, Vector3(0.16, 0.24, 0.16), Vector3(-0.96, 0.88, -0.18), lantern_glow, false)
+	HD2DEnvironment.add_box(root, Vector3(0.20, 0.05, 0.20), Vector3(-0.96, 1.01, -0.18), brass_mat)
+
+	# Interlocking Spinning Amber-Gear Contraption mounted on workbench + Golden Spark GPUParticles3D!
+	var gear_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/wheelworks_amber_gear.png")
+	if gear_tex != null:
+		for g_spec in [[Vector3(-1.26, 1.04, -0.34), 0.44], [Vector3(-1.56, 1.24, -0.32), 0.32]]:
+			var g_sp := Sprite3D.new()
+			g_sp.name = "WheelworksAmberGear"
+			g_sp.texture = gear_tex
+			g_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			g_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			g_sp.shaded = true
+			g_sp.pixel_size = float(g_spec[1]) / 32.0
+			g_sp.position = g_spec[0] as Vector3
+			root.add_child(g_sp)
+			_wheelworks_gears.append(g_sp)
+	var spark_gpu := GPUParticles3D.new()
+	spark_gpu.name = "WheelworksSparksGPU"
+	spark_gpu.position = Vector3(-1.40, 1.12, -0.26)
+	spark_gpu.amount = 10
+	spark_gpu.lifetime = 0.85
+	spark_gpu.preprocess = 0.6
+	spark_gpu.emitting = true
+	spark_gpu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var spm := ParticleProcessMaterial.new()
+	spm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	spm.emission_sphere_radius = 0.08
+	spm.direction = Vector3(0.2, 0.85, 0.25)
+	spm.spread = 48.0
+	spm.gravity = Vector3(0.0, -1.8, 0.0)
+	spm.initial_velocity_min = 0.65
+	spm.initial_velocity_max = 1.25
+	spm.scale_min = 0.55
+	spm.scale_max = 1.0
+	var sgrad := Gradient.new()
+	sgrad.colors = PackedColorArray([Color("#FFF2A8"), Color("#FFB020"), Color(1.0, 0.48, 0.12, 0.0)])
+	var sct := GradientTexture1D.new()
+	sct.gradient = sgrad
+	spm.color_ramp = sct
+	spark_gpu.process_material = spm
+	var sqm := QuadMesh.new()
+	sqm.size = Vector2(0.07, 0.07)
+	var sqmat := StandardMaterial3D.new()
+	sqmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sqmat.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	sqmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sqmat.vertex_color_use_as_albedo = true
+	sqm.material = sqmat
+	spark_gpu.draw_pass_1 = sqm
+	root.add_child(spark_gpu)
+
+	# Stacked Shipping Crates outside the West post (-2.56m)
+	HD2DEnvironment.add_box(root, Vector3(0.56, 0.46, 0.52), Vector3(-2.54, 0.23, -0.36), wood_md)
+	HD2DEnvironment.add_box(root, Vector3(0.60, 0.06, 0.56), Vector3(-2.54, 0.47, -0.36), wood_dk)
+	HD2DEnvironment.add_box(root, Vector3(0.42, 0.34, 0.40), Vector3(-2.48, 0.66, -0.40), wood_dk, true, Vector3(0.0, 14.0, 0.0))
+
+	# 4. Showroom Floor (East side: +1.48m) — Raised Oak Display Dais + Warm Spotlight + Paleo-Bike + Spare Frame Rack!
+	var dais_cyl := MeshInstance3D.new()
+	var dc := CylinderMesh.new()
+	dc.top_radius = 0.88
+	dc.bottom_radius = 0.94
+	dc.height = 0.14
+	dc.radial_segments = 16
+	dais_cyl.mesh = dc
+	dais_cyl.position = Vector3(1.48, 0.09, -0.02)
+	dais_cyl.material_override = wood_lt
+	root.add_child(dais_cyl)
+	var rim_cyl := MeshInstance3D.new()
+	var rc := CylinderMesh.new()
+	rc.top_radius = 0.93
+	rc.bottom_radius = 0.96
+	rc.height = 0.05
+	rc.radial_segments = 16
+	rim_cyl.mesh = rc
+	rim_cyl.position = Vector3(1.48, 0.14, -0.02)
+	rim_cyl.material_override = brass_mat
+	root.add_child(rim_cyl)
+	HD2DEnvironment.add_omni_glow(root, Vector3(1.48, 1.85, 0.12), Color("#FFD684"), 1.05, 4.4)
+	HD2DEnvironment.add_omni_glow(root, Vector3(-0.25, 1.65, 0.42), Color("#FFC662"), 0.78, 4.6)
+
+	var bike_sp := Sprite3D.new()
+	bike_sp.name = "ParkedPaleoBikeDisplay"
+	var bike_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/paleo_bike_display.png")
+	if bike_tex != null:
+		bike_sp.texture = bike_tex
+	bike_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bike_sp.pixel_size = 0.0175
+	bike_sp.centered = true
+	bike_sp.offset = Vector2(0.0, 32.0)
+	bike_sp.shaded = true
+	bike_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	bike_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	bike_sp.position = Vector3(1.48, 0.16, -0.02)
+	bike_sp.rotation_degrees = Vector3(0.0, -14.0, 0.0)
+	bike_sp.visible = not PaleoBikeQuest.is_display_bike_stolen()
+	root.add_child(bike_sp)
+	_wheelworks_display_bike = bike_sp
+
+	# Out-front Wooden Bike Rack shifted cleanly east (+4.12m) so Grunt B has open cobbles & zero silhouette overlap!
+	HD2DEnvironment.add_box(root, Vector3(0.92, 0.08, 0.48), Vector3(4.12, 0.04, 0.24), wood_dk)
+	for brx in [3.76, 4.00, 4.24, 4.48]:
+		HD2DEnvironment.add_box(root, Vector3(0.06, 0.46, 0.06), Vector3(brx, 0.25, 0.12), iron_mat)
+		HD2DEnvironment.add_box(root, Vector3(0.06, 0.46, 0.06), Vector3(brx, 0.25, 0.36), iron_mat)
+		HD2DEnvironment.add_box(root, Vector3(0.06, 0.06, 0.28), Vector3(brx, 0.48, 0.24), iron_mat)
+	# Mounted Crimson & Teal Spare Wheel Rims on Back-East Showroom Wall
+	HD2DEnvironment.add_quad_screen(root, Vector2(1.42, 0.84), Vector3(1.36, 1.34, -0.855), peg_mat)
+
+
+func _is_wheelworks_heist_framing_active() -> bool:
+	if is_instance_valid(_heist_cutscene_root) and _heist_cutscene_root.visible:
+		return true
+	if is_instance_valid(zone_ref) and is_instance_valid(zone_ref.ysort_entities):
+		for ch in zone_ref.ysort_entities.get_children():
+			if ch is WheelwrightNPC and (ch as WheelwrightNPC).is_dialogue_open():
+				return true
+			if ch is PaleoBikeQuest and (ch as PaleoBikeQuest).is_dialogue_open():
+				return true
+	return false
+
+
+func get_heist_cutscene_screen_bounds() -> Dictionary:
+	## Projects the feet/base of both Amber Syndicate Grunts and the snatched Paleo-Bike into logical 384x240
+	## viewport coordinates so automated QA can assert zero lower-body clipping against the y=166 dialogue box!
+	var res := { "active": false, "max_foot_y": 0.0, "grunt_a_y": 0.0, "grunt_b_y": 0.0, "bike_y": 0.0 }
+	if not is_instance_valid(_heist_cutscene_root) or not is_instance_valid(camera):
+		return res
+	var vp := get_viewport()
+	var vp_sz := vp.get_visible_rect().size if vp != null else Vector2(384.0, 240.0)
+	var sy := 240.0 / maxf(1.0, vp_sz.y)
+	var ga_y := camera.unproject_position(_heist_cutscene_ga.global_position).y * sy if is_instance_valid(_heist_cutscene_ga) else 0.0
+	var gb_y := camera.unproject_position(_heist_cutscene_gb.global_position).y * sy if is_instance_valid(_heist_cutscene_gb) else 0.0
+	var bk_y := camera.unproject_position(_heist_cutscene_bike.global_position).y * sy if is_instance_valid(_heist_cutscene_bike) else 0.0
+	res["active"] = true
+	res["grunt_a_y"] = ga_y
+	res["grunt_b_y"] = gb_y
+	res["bike_y"] = bk_y
+	res["max_foot_y"] = maxf(ga_y, maxf(gb_y, bk_y))
+	return res
+
+
+func _orient_heist_grunts_toward_player(ga: HD2DSpriteBillboard, gb: HD2DSpriteBillboard, anchor_root: Node3D) -> void:
+	## Angles and faces both Amber Syndicate Grunts toward the player's approach vector so the
+	## confrontation silhouettes read naturally without overlapping Master Cog or the Paleo-Bike.
+	var p3: Vector3
+	if is_instance_valid(zone_ref) and is_instance_valid(zone_ref.player):
+		p3 = _map_2d(zone_ref.player.global_position)
+	elif is_instance_valid(player_billboard):
+		p3 = player_billboard.position
+	elif is_instance_valid(anchor_root):
+		p3 = anchor_root.position + Vector3(-4.5, 0.0, 0.8)
+	else:
+		return
+
+	var base_root_pos := anchor_root.position if is_instance_valid(anchor_root) else Vector3.ZERO
+	var grunts: Array[HD2DSpriteBillboard] = [ga, gb]
+	for idx in range(grunts.size()):
+		var g := grunts[idx]
+		if not is_instance_valid(g):
+			continue
+		var g_world := base_root_pos + g.position
+		var to_p := Vector2(p3.x - g_world.x, p3.z - g_world.z)
+		if to_p.length_squared() < 0.04:
+			to_p = Vector2(-1.0, 0.35)
+		g.set_facing_dir(to_p)
+		if is_instance_valid(g.sprite):
+			# Gentle 3/4 confrontation yaw toward the player's approach vector (preserves crisp pixel nearest!)
+			g.sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+			var yaw_raw := rad_to_deg(atan2(to_p.x, maxf(2.1, absf(to_p.y) + 2.2))) * 0.42
+			var flank_bias := -3.5 if idx == 1 else 2.0
+			g.sprite.rotation_degrees = Vector3(0.0, clampf(yaw_raw + flank_bias, -20.0, 20.0), 0.0)
+
+
+func _on_wheelworks_heist_dash_in(cpos3: Vector3, instant: bool = false) -> void:
+	## Step 2 Live Cutscene: Two Amber Syndicate Grunts dash onto the Wheelworks dais with a dramatic '!'!
+	## Shifted cleanly north (-Z) & spaced outward from Master Cog and the Paleo-Bike so all silhouettes
+	## stay crisp, non-overlapping, and 100% clear above the bottom dialogue box!
+	if is_instance_valid(_heist_cutscene_root):
+		_heist_cutscene_root.queue_free()
+	_heist_cutscene_root = Node3D.new()
+	_heist_cutscene_root.name = "AmberSyndicateHeistCutscene3D"
+	_heist_cutscene_root.position = cpos3 + Vector3(1.86, 0.0, -0.28)
+	add_child(_heist_cutscene_root)
+
+	_heist_cutscene_ga = HD2DSpriteBillboard.new()
+	_heist_cutscene_ga.name = "HeistCutsceneGruntA"
+	_heist_cutscene_ga.set_character_role("grunt", 1.38)
+	_heist_cutscene_ga.position = Vector3(-0.84, 0.0, -0.06) if instant else Vector3(3.4, 0.0, -0.06)
+	_heist_cutscene_ga.set_facing_dir(Vector2.LEFT)
+	_heist_cutscene_root.add_child(_heist_cutscene_ga)
+
+	_heist_cutscene_gb = HD2DSpriteBillboard.new()
+	_heist_cutscene_gb.name = "HeistCutsceneGruntB"
+	_heist_cutscene_gb.set_character_role("grunt", 1.38)
+	_heist_cutscene_gb.position = Vector3(1.52, 0.0, 0.02) if instant else Vector3(4.2, 0.0, 0.02)
+	_heist_cutscene_gb.set_facing_dir(Vector2.LEFT)
+	_heist_cutscene_root.add_child(_heist_cutscene_gb)
+
+	_heist_cutscene_bike = Sprite3D.new()
+	_heist_cutscene_bike.name = "SnatchedPaleoBikeSprite3D"
+	var btex := HD2DEnvironment.load_pixel_tex("res://assets/props/paleo_bike_display.png")
+	if btex != null:
+		_heist_cutscene_bike.texture = btex
+	_heist_cutscene_bike.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_heist_cutscene_bike.pixel_size = 0.0195
+	_heist_cutscene_bike.centered = true
+	_heist_cutscene_bike.offset = Vector2(0.0, 32.0)
+	_heist_cutscene_bike.shaded = true
+	_heist_cutscene_bike.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	_heist_cutscene_bike.position = Vector3(0.34, 0.08, 0.24)
+	_heist_cutscene_bike.rotation_degrees = Vector3(0.0, -8.0, 0.0)
+	_heist_cutscene_bike.visible = false
+	_heist_cutscene_root.add_child(_heist_cutscene_bike)
+
+	if instant:
+		_orient_heist_grunts_toward_player(_heist_cutscene_ga, _heist_cutscene_gb, _heist_cutscene_root)
+	elif is_inside_tree():
+		var tw := create_tween().set_parallel(true)
+		# Flank both Grunts clearly outward from Master Cog and the red 1,000,000G Paleo-Bike
+		# so zero silhouettes overlap and the Paleo-Bike reads cleanly in the open center gap!
+		tw.tween_property(_heist_cutscene_ga, "position", Vector3(-0.84, 0.0, -0.06), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_heist_cutscene_gb, "position", Vector3(1.52, 0.0, 0.02), 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.chain().tween_callback(func() -> void:
+			_orient_heist_grunts_toward_player(_heist_cutscene_ga, _heist_cutscene_gb, _heist_cutscene_root)
+		)
+
+
+func _on_wheelworks_heist_snatch_bike() -> void:
+	if is_instance_valid(_wheelworks_display_bike):
+		_wheelworks_display_bike.visible = false
+	if is_instance_valid(_heist_cutscene_bike):
+		_heist_cutscene_bike.visible = true
+	_orient_heist_grunts_toward_player(_heist_cutscene_ga, _heist_cutscene_gb, _heist_cutscene_root)
+
+
+func _on_wheelworks_heist_flee_east() -> void:
+	if is_instance_valid(_wheelworks_display_bike):
+		_wheelworks_display_bike.visible = false
+	if is_instance_valid(_heist_cutscene_root) and is_inside_tree():
+		if is_instance_valid(_heist_cutscene_ga):
+			if is_instance_valid(_heist_cutscene_ga.sprite):
+				_heist_cutscene_ga.sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				_heist_cutscene_ga.sprite.rotation_degrees = Vector3.ZERO
+			_heist_cutscene_ga.set_facing_dir(Vector2.RIGHT)
+		if is_instance_valid(_heist_cutscene_gb):
+			if is_instance_valid(_heist_cutscene_gb.sprite):
+				_heist_cutscene_gb.sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				_heist_cutscene_gb.sprite.rotation_degrees = Vector3.ZERO
+			_heist_cutscene_gb.set_facing_dir(Vector2.RIGHT)
+		var tw := create_tween()
+		tw.tween_property(_heist_cutscene_root, "position:x", _heist_cutscene_root.position.x + 8.5, 0.65).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(_heist_cutscene_root):
+				_heist_cutscene_root.queue_free()
+				_heist_cutscene_root = null
+		)
+
+
+func _on_wheelworks_bike_restored() -> void:
+	if is_instance_valid(_wheelworks_display_bike):
+		_wheelworks_display_bike.visible = true
+
+
+func pose_heist_confrontation_3d(cpos3: Vector3) -> void:
+	## Deterministic visual staging for Fernhollow Paleo-Bike heist confrontation:
+	## flanks Amber Syndicate Grunt A & Grunt B cleanly outward from Master Cog and the Paleo-Bike,
+	## facing/angling toward the player's approach vector and framed cleanly above the dialogue box!
+	_on_wheelworks_heist_dash_in(cpos3, true)
+	_on_wheelworks_heist_snatch_bike()
+
+
+func _build_3d_bike_obstacle(obs: FieldObstacle) -> void:
+	## Grounded HD-2D Bike-Only Muddy Slope or Amber Jump Ramp (unlocked with Paleo-Bike!).
+	var op3 := _map_2d(obs.position)
+	var r := Node3D.new()
+	r.name = "HD2DBikeObstacle_" + obs.name
+	r.position = op3
+	add_child(r)
+	if obs.obstacle_kind == "mud_slope":
+		var mud_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color(0.36, 0.24, 0.14), Vector3(1.8, 1.4, 1.0), 0.72, true)
+		var slope := HD2DEnvironment.add_box(r, Vector3(1.35, 0.14, 1.05), Vector3(0.0, 0.12, 0.0), mud_m, true)
+		slope.rotation_degrees.x = 16.0
+	else:
+		var wood_m := HD2DEnvironment.make_interior_wood_mat(Color(0.58, 0.38, 0.20), Vector3(1.5, 1.0, 1.0))
+		var amber_stripe := HD2DEnvironment.make_emissive_mat(Color("#FFB84D"), 1.05)
+		var ramp := HD2DEnvironment.add_box(r, Vector3(1.28, 0.12, 0.96), Vector3(0.0, 0.18, 0.0), wood_m, true)
+		ramp.rotation_degrees.x = -18.0
+		var chevron := HD2DEnvironment.add_box(r, Vector3(0.82, 0.04, 0.18), Vector3(0.0, 0.26, 0.0), amber_stripe, false)
+		chevron.rotation_degrees.x = -18.0
+
+
+func _spawn_tracked_tree(style: String, world_pos: Vector3, base_scale: float, seed_idx: int, custom_tint: Color = Color.WHITE, with_shadows: bool = true) -> HD2DTree:
+	var tr := HD2DTree.spawn_tree(style, world_pos, base_scale, seed_idx, custom_tint, with_shadows)
+	add_child(tr)
+	for sm in tr.get_fade_materials():
+		_fg_fade_mats.append(sm)
+	return tr
+
+
+func _build_route1_meadow_details() -> void:
+	## Breaks up Route 1's meadow with winding packed-dirt foot-trails and 70+ non-colliding
+	## micro-detail Sprite3D & ground decal props (prehistoric ferns, yellow/white wildflowers,
+	## clover tufts, flat basalt pebbles & fallen twigs) — zero collision impact!
+	var detail_root := Node3D.new()
+	detail_root.name = "Route1MeadowScatterAndTrails"
+	add_child(detail_root)
+
+	# 1. Soft Winding Packed-Dirt Foot-Trails branching from central road to Grass, Berries, Nursery & Honey Tree!
+	var dirt_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_dirt_trail_patch.png")
+	if dirt_tex != null:
+		var trail_curves: Array[Array] = [
+			# West branch: central road -> Scout Kian / Oran-Sap Berry Cycad -> West Tall Grass clearing
+			[Vector2(22.4, 25.4), Vector2(20.6, 25.0), Vector2(18.8, 24.4), Vector2(17.1, 24.1), Vector2(15.4, 23.6)],
+			# West-North branch: trailside bench -> Soil Plot 01 -> Fossil Hunter Rex / North Marsh Grass
+			[Vector2(21.8, 17.6), Vector2(19.6, 17.8), Vector2(17.6, 18.2), Vector2(16.0, 17.0), Vector2(14.8, 15.2)],
+			# East branch: central road -> Ranger Mira -> East Tall Grass & Honey Tree clearing
+			[Vector2(25.8, 17.4), Vector2(27.8, 17.0), Vector2(29.8, 16.4), Vector2(31.8, 15.4), Vector2(33.4, 14.0)],
+			# East-North branch: road -> Cinder-Pecha Berry Cycad -> Honey Tree
+			[Vector2(26.2, 12.6), Vector2(28.4, 11.8), Vector2(30.4, 11.4), Vector2(32.8, 12.2)],
+			# South-East branch: central road -> Nursery Bench -> Fossil Nursery porch
+			[Vector2(25.6, 29.4), Vector2(27.6, 29.8), Vector2(29.8, 30.2), Vector2(32.0, 30.4), Vector2(34.2, 30.2)],
+		]
+		var di := 0
+		for curve in trail_curves:
+			for pt_v in curve:
+				var pt: Vector2 = pt_v as Vector2
+				var dsp := Sprite3D.new()
+				dsp.name = "DirtTrailPatch_%d" % di
+				dsp.texture = dirt_tex
+				dsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				dsp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				dsp.shaded = true
+				dsp.double_sided = true
+				dsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				dsp.rotation_degrees = Vector3(-90.0, float((di * 47) % 360), 0.0)
+				dsp.pixel_size = (2.15 + float(di % 3) * 0.22) / 48.0
+				dsp.position = Vector3(pt.x, 0.032 + float(di % 3) * 0.001, pt.y)
+				detail_root.add_child(dsp)
+				di += 1
+
+	# 2. Layered Non-Colliding Meadow Micro-Scatter (small ferns, yellow/white wildflowers, pebbles & twigs!)
+	var fern_a := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_ferns_a.png")
+	var fern_b := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_ferns_b.png")
+	var flw_a := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_wildflowers_a.png")
+	var flw_b := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_wildflowers_b.png")
+	var peb_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_pebbles_twigs.png")
+
+	var scatter_idx := 0
+	for gx in range(5, 43, 3):
+		for gz in range(5, 32, 3):
+			var h := absi((gx * 73856093) ^ (gz * 19349663) ^ 4219)
+			if (h % 3) == 0:
+				continue
+			var sx := float(gx) + (float((h >> 3) % 100) / 100.0 - 0.5) * 2.1
+			var sz := float(gz) + (float((h >> 9) % 100) / 100.0 - 0.5) * 2.1
+			# Keep paved cobblestone tiles (main road + crossroads), pond water, and Fossil Nursery footprint cleanly clear!
+			if absf(sx - 24.0) < 2.2:
+				continue
+			if sx > 29.0 and sx < 36.0 and sz > 26.0 and sz < 32.0:
+				continue
+			if is_instance_valid(zone_ref.detail_layer):
+				var on_paved := false
+				for ox in [-0.55, 0.0, 0.55]:
+					for oz in [-0.55, 0.0, 0.55]:
+						var cell := Vector2i(int(floor(sx + ox)), int(floor(sz + oz)))
+						if zone_ref.detail_layer.get_cell_source_id(cell) != -1:
+							var ac := zone_ref.detail_layer.get_cell_atlas_coords(cell)
+							if ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
+								on_paved = true
+								break
+					if on_paved:
+						break
+				if on_paved:
+					continue
+			var kind := h % 5
+			if kind == 4 and peb_tex != null:
+				# Flat pebbles & fallen twigs horizontal decal
+				var psp := Sprite3D.new()
+				psp.name = "MeadowPebbles_%d" % scatter_idx
+				psp.texture = peb_tex
+				psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				psp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				psp.shaded = true
+				psp.double_sided = true
+				psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				psp.rotation_degrees = Vector3(-90.0, float((h % 8) * 45), 0.0)
+				psp.pixel_size = 0.85 / 32.0
+				psp.position = Vector3(sx, 0.036, sz)
+				detail_root.add_child(psp)
+			else:
+				var tex: Texture2D = fern_a if kind == 0 else (fern_b if kind == 1 else (flw_a if kind == 2 else flw_b))
+				if tex == null:
+					continue
+				var sp := Sprite3D.new()
+				sp.name = "MeadowMicroFlora_%d" % scatter_idx
+				sp.texture = tex
+				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				sp.shaded = true
+				sp.double_sided = true
+				sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				sp.flip_h = ((h >> 5) % 2 == 1)
+				var is_fern := (kind <= 1)
+				var target_h := (0.48 + float(h % 4) * 0.06) if is_fern else (0.34 + float(h % 3) * 0.05)
+				var th := maxf(1.0, float(tex.get_height()))
+				sp.pixel_size = target_h / th
+				sp.offset = Vector2(0.0, th * 0.46)
+				sp.position = Vector3(sx, 0.015, sz)
+				detail_root.add_child(sp)
+			scatter_idx += 1
+
+
+func _build_fernhollow_ground_details() -> void:
+	## Breaks up Fernhollow's smooth sunlit lawn with non-colliding, subtly desaturated HD-2D pixel-art
+	## grass tufts, small prehistoric fern clusters, and flat mossy pebbles along cobblestone road
+	## borders, building foundations, and open meadow pockets so characters remain the highest-contrast focal points.
+	var detail_root := Node3D.new()
+	detail_root.name = "FernhollowGroundDetails"
+	add_child(detail_root)
+
+	var tuft_a := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_grass_tuft_a.png")
+	var tuft_b := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_grass_tuft_b.png")
+	var fern_a := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_ferns_a.png")
+	var fern_b := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_ferns_b.png")
+	var moss_peb := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_mossy_pebbles.png")
+	var twig_peb := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_pebbles_twigs.png")
+	if tuft_a == null and fern_a == null and moss_peb == null:
+		return
+
+	# Collect solid building & stall footprints so decorative scatter hugs foundations without ever clipping inside!
+	var exclude_rects: Array[Rect2] = []
+	var foundation_spots: Array[Dictionary] = []
+	var ysort := zone_ref.ysort_entities if is_instance_valid(zone_ref) else null
+	if ysort != null:
+		for ch in ysort.get_children():
+			if ch is OverworldBuilding:
+				var b := ch as OverworldBuilding
+				var bpos := _map_2d(b.position + Vector2(0.0, -b.footprint_size.y * 0.5))
+				var is_med := (b.building_preset == "med_bay")
+				var hx := 3.05 if is_med else maxf(2.45, b.footprint_size.x / 32.0 + 0.50)
+				var hz_back := 2.05 if is_med else maxf(1.80, b.footprint_size.y / 32.0 + 0.42)
+				var hz_front := 2.38 if is_med else maxf(1.90, b.footprint_size.y / 32.0 + 0.45)
+				exclude_rects.append(Rect2(bpos.x - hx, bpos.z - hz_back, hx * 2.0, hz_back + hz_front))
+
+				# Curated foundation border points (left/right walls, back corners, and outer front corners — doorways clear!)
+				var fpts: Array[Array] = [
+					[Vector2(bpos.x - hx - 0.32, bpos.z + hz_front * 0.62), "fern"],
+					[Vector2(bpos.x - hx - 0.44, bpos.z + 0.35), "tuft"],
+					[Vector2(bpos.x - hx - 0.38, bpos.z - 0.45), "fern"],
+					[Vector2(bpos.x - hx - 0.28, bpos.z - hz_back * 0.78), "pebble"],
+					[Vector2(bpos.x - hx * 0.52, bpos.z - hz_back - 0.34), "tuft"],
+					[Vector2(bpos.x + hx * 0.52, bpos.z - hz_back - 0.34), "fern"],
+					[Vector2(bpos.x + hx + 0.32, bpos.z + hz_front * 0.62), "fern"],
+					[Vector2(bpos.x + hx + 0.44, bpos.z + 0.32), "tuft"],
+					[Vector2(bpos.x + hx + 0.38, bpos.z - 0.42), "fern"],
+					[Vector2(bpos.x + hx + 0.30, bpos.z - hz_back * 0.74), "pebble"],
+					[Vector2(bpos.x - hx + 0.18, bpos.z + hz_front + 0.28), "pebble"],
+					[Vector2(bpos.x + hx - 0.18, bpos.z + hz_front + 0.28), "tuft"],
+				]
+				for fp in fpts:
+					foundation_spots.append({ "pt": fp[0] as Vector2, "kind": str(fp[1]) })
+			elif ch is WheelwrightNPC:
+				var cpos3 := _map_2d((ch as Node2D).position)
+				# Keep Wheelworks stall apron, Master Cog, heist dais, and shifted east bike rack clean
+				exclude_rects.append(Rect2(cpos3.x - 2.95, cpos3.z - 1.25, 7.85, 2.75))
+				for wpt in [
+					[Vector2(cpos3.x - 3.18, cpos3.z + 0.28), "fern"],
+					[Vector2(cpos3.x - 3.05, cpos3.z - 0.85), "tuft"],
+					[Vector2(cpos3.x - 1.75, cpos3.z - 1.48), "fern"],
+					[Vector2(cpos3.x - 0.45, cpos3.z - 1.54), "tuft"],
+					[Vector2(cpos3.x + 0.65, cpos3.z - 1.50), "pebble"],
+					[Vector2(cpos3.x + 2.05, cpos3.z - 1.46), "fern"],
+				]:
+					foundation_spots.append({ "pt": wpt[0] as Vector2, "kind": str(wpt[1]) })
+
+	var placed_pts: Array[Vector2] = []
+
+	var is_clear_spot := func(pt: Vector2, min_sep: float, allow_near_road: bool) -> bool:
+		if pt.x < 3.0 or pt.y < 3.0 or pt.x > float(zone_ref.map_tiles_w) - 3.0 or pt.y > float(zone_ref.map_tiles_h) - 3.0:
+			return false
+		var check_r := 0.34 if allow_near_road else 0.72
+		for ox in [-check_r, 0.0, check_r]:
+			for oz in [-check_r, 0.0, check_r]:
+				var c := Vector2i(int(floor(pt.x + ox)), int(floor(pt.y + oz)))
+				if _road_cells.has(c):
+					return false
+		for er in exclude_rects:
+			if er.has_point(pt):
+				return false
+		var min_sq := min_sep * min_sep
+		for prev in placed_pts:
+			if prev.distance_squared_to(pt) < min_sq:
+				return false
+		return true
+
+	var spawn_ground_prop := func(pt: Vector2, kind: String, seed_v: int) -> void:
+		var idx := detail_root.get_child_count()
+		if kind == "pebble":
+			var ptex: Texture2D = moss_peb if (moss_peb != null and (seed_v % 3 != 0 or twig_peb == null)) else twig_peb
+			if ptex == null:
+				return
+			var psp := Sprite3D.new()
+			psp.name = "FernhollowPebbles_%d" % idx
+			psp.texture = ptex
+			psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			psp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			psp.shaded = true
+			psp.double_sided = true
+			psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			psp.rotation_degrees = Vector3(-90.0, float((seed_v % 8) * 45), 0.0)
+			var pw := maxf(1.0, float(ptex.get_width()))
+			psp.pixel_size = (0.72 + float(seed_v % 3) * 0.09) / pw
+			psp.modulate = Color(0.88, 0.89, 0.84, 0.95)
+			psp.position = Vector3(pt.x, 0.036 + float(idx % 3) * 0.001, pt.y)
+			detail_root.add_child(psp)
+		else:
+			var is_fern := (kind == "fern")
+			var ftex: Texture2D = null
+			if is_fern:
+				ftex = fern_a if (seed_v % 2 == 0 or fern_b == null) else fern_b
+			else:
+				ftex = tuft_a if (seed_v % 2 == 0 or tuft_b == null) else tuft_b
+			if ftex == null:
+				return
+			var sp := Sprite3D.new()
+			sp.name = ("FernhollowFern_%d" if is_fern else "FernhollowTuft_%d") % idx
+			sp.texture = ftex
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			sp.shaded = true
+			sp.double_sided = true
+			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sp.flip_h = ((seed_v >> 3) % 2 == 1)
+			var target_h := (0.46 + float(seed_v % 3) * 0.06) if is_fern else (0.36 + float(seed_v % 3) * 0.05)
+			var th := maxf(1.0, float(ftex.get_height()))
+			sp.pixel_size = target_h / th
+			sp.offset = Vector2(0.0, th * 0.45)
+			# Slightly desaturated olive-sage tint so player, follower dinosaur & NPCs stay the boldest focal points
+			sp.modulate = Color(0.78, 0.84, 0.74) if is_fern else Color(0.85, 0.90, 0.79)
+			sp.position = Vector3(pt.x, 0.014, pt.y)
+			detail_root.add_child(sp)
+		placed_pts.append(pt)
+
+	# 1. Building & Stall Foundation Framing (Med-Bay, Trial #2 Arena, Dojo, Wheelworks)
+	for fi in range(foundation_spots.size()):
+		var fsd: Dictionary = foundation_spots[fi]
+		var fpt: Vector2 = fsd["pt"] as Vector2
+		if is_clear_spot.call(fpt, 0.68, true):
+			spawn_ground_prop.call(fpt, str(fsd["kind"]), 1700 + fi * 31)
+
+	# 2. Cobblestone Path Border Tufts, Small Ferns & Mossy Pebbles
+	var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	for cell_v in _road_cells.keys():
+		var cell: Vector2i = cell_v as Vector2i
+		for dir_v: Vector2i in edge_dirs:
+			var nb: Vector2i = cell + dir_v
+			if _road_cells.has(nb):
+				continue
+			var h: int = absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ (dir_v.x * 83492791) ^ (dir_v.y * 2971215073) ^ 9137)
+			if (h % 4) == 0:
+				continue
+			var jitter_perp := (float((h >> 4) % 100) / 100.0 - 0.5) * 0.52
+			var push_out := 0.58 + float((h >> 10) % 4) * 0.13
+			var px := float(cell.x) + 0.5 + float(dir_v.x) * push_out + float(dir_v.y) * jitter_perp
+			var pz := float(cell.y) + 0.5 + float(dir_v.y) * push_out + float(dir_v.x) * jitter_perp
+			var bpt := Vector2(px, pz)
+			if not is_clear_spot.call(bpt, 0.76, true):
+				continue
+			var roll := h % 10
+			var kind := "tuft" if roll < 5 else ("fern" if roll < 8 else "pebble")
+			spawn_ground_prop.call(bpt, kind, h)
+
+	# 3. Gentle Open-Lawn Grass Tufts, Ferns & Mossy Pebbles breaking up large smooth grass fields
+	for gx in range(4, zone_ref.map_tiles_w - 3, 2):
+		for gz in range(4, zone_ref.map_tiles_h - 3, 2):
+			var h2: int = absi((gx * 49979687) ^ (gz * 15485863) ^ 6113)
+			if (h2 % 5) >= 3:
+				continue
+			var lx := float(gx) + (float((h2 >> 3) % 100) / 100.0 - 0.5) * 1.45
+			var lz := float(gz) + (float((h2 >> 10) % 100) / 100.0 - 0.5) * 1.45
+			var lpt := Vector2(lx, lz)
+			if not is_clear_spot.call(lpt, 1.22, false):
+				continue
+			var lroll := h2 % 12
+			var lkind := "tuft" if lroll < 7 else ("fern" if lroll < 10 else "pebble")
+			spawn_ground_prop.call(lpt, lkind, h2)
+
+
+func _build_basalt_haven_ground_details() -> void:
+	## Dapples Basalt Haven's open green lawns with low-contrast, non-colliding HD-2D pixel-art
+	## grass tufts, wild clover patches, and tiny mossy pebbles — breaking up flat geometric green
+	## spaces (especially around the left basalt boulder cluster, right potted plant, house yard & plaza borders).
+	var detail_root := Node3D.new()
+	detail_root.name = "BasaltHavenGroundDetails"
+	add_child(detail_root)
+
+	var tuft_a := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_grass_tuft_a.png")
+	var tuft_b := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_grass_tuft_b.png")
+	var clover_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_clover_patch.png")
+	var moss_peb := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_mossy_pebbles.png")
+	var twig_peb := HD2DEnvironment.load_pixel_tex("res://assets/props/meadow_scatter/meadow_pebbles_twigs.png")
+	if tuft_a == null and clover_tex == null and moss_peb == null:
+		return
+
+	# Exclude building footprints, water pond, NE coastal cove, and flower beds so scatter stays organic
+	var exclude_rects: Array[Rect2] = [
+		Rect2(3.4, 12.2, 6.4, 5.6),    # Western garden spring pond + pebble banks
+		Rect2(27.0, 0.0, 18.0, 6.6),   # NE coastal cove & fishing pier bank
+		Rect2(7.5, 24.4, 1.7, 1.5),    # Player's House front-west crates & barrel footprint
+		Rect2(4.9, 21.5, 1.8, 1.6),    # Left basalt boulder cluster core
+		Rect2(13.0, 21.9, 2.2, 1.4),   # Right yard flower bed core
+	]
+	var ysort := zone_ref.ysort_entities if is_instance_valid(zone_ref) else null
+	if ysort != null:
+		for ch in ysort.get_children():
+			if ch is OverworldBuilding:
+				var b := ch as OverworldBuilding
+				var bpos := _map_2d(b.position + Vector2(0.0, -b.footprint_size.y * 0.5))
+				var hx := maxf(2.55, b.footprint_size.x / 32.0 + 0.55)
+				var hz := maxf(1.95, b.footprint_size.y / 32.0 + 0.50)
+				exclude_rects.append(Rect2(bpos.x - hx, bpos.z - hz, hx * 2.0, hz * 2.0))
+
+	var placed_pts: Array[Vector2] = []
+
+	var is_clear_spot := func(pt: Vector2, min_sep: float, allow_near_road: bool) -> bool:
+		if pt.x < 3.0 or pt.y < 3.0 or pt.x > float(zone_ref.map_tiles_w) - 3.0 or pt.y > float(zone_ref.map_tiles_h) - 2.5:
+			return false
+		var check_r := 0.34 if allow_near_road else 0.72
+		for ox in [-check_r, 0.0, check_r]:
+			for oz in [-check_r, 0.0, check_r]:
+				var c := Vector2i(int(floor(pt.x + ox)), int(floor(pt.y + oz)))
+				if _road_cells.has(c):
+					return false
+		for er in exclude_rects:
+			if er.has_point(pt):
+				return false
+		var min_sq := min_sep * min_sep
+		for prev in placed_pts:
+			if prev.distance_squared_to(pt) < min_sq:
+				return false
+		return true
+
+	var spawn_bh_prop := func(pt: Vector2, kind: String, seed_v: int) -> void:
+		var idx := detail_root.get_child_count()
+		if kind == "clover" and clover_tex != null:
+			var csp := Sprite3D.new()
+			csp.name = "BasaltHavenClover_%d" % idx
+			csp.texture = clover_tex
+			csp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			csp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			csp.shaded = true
+			csp.double_sided = true
+			csp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			csp.rotation_degrees = Vector3(-90.0, float((seed_v % 8) * 45), 0.0)
+			var cw := maxf(1.0, float(clover_tex.get_width()))
+			csp.pixel_size = (0.78 + float(seed_v % 3) * 0.10) / cw
+			csp.modulate = Color(0.85, 0.90, 0.79, 0.92)
+			csp.position = Vector3(pt.x, 0.032 + float(idx % 3) * 0.001, pt.y)
+			detail_root.add_child(csp)
+		elif kind == "pebble":
+			var ptex: Texture2D = moss_peb if (moss_peb != null and (seed_v % 3 != 0 or twig_peb == null)) else twig_peb
+			if ptex == null:
+				return
+			var psp := Sprite3D.new()
+			psp.name = "BasaltHavenPebbles_%d" % idx
+			psp.texture = ptex
+			psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			psp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			psp.shaded = true
+			psp.double_sided = true
+			psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			psp.rotation_degrees = Vector3(-90.0, float((seed_v % 8) * 45), 0.0)
+			var pw := maxf(1.0, float(ptex.get_width()))
+			psp.pixel_size = (0.62 + float(seed_v % 3) * 0.09) / pw
+			psp.modulate = Color(0.86, 0.87, 0.82, 0.92)
+			psp.position = Vector3(pt.x, 0.035 + float(idx % 3) * 0.001, pt.y)
+			detail_root.add_child(psp)
+		else:
+			var ttex: Texture2D = tuft_a if (seed_v % 2 == 0 or tuft_b == null) else tuft_b
+			if ttex == null:
+				return
+			var sp := Sprite3D.new()
+			sp.name = "BasaltHavenTuft_%d" % idx
+			sp.texture = ttex
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			sp.shaded = true
+			sp.double_sided = true
+			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			sp.flip_h = ((seed_v >> 3) % 2 == 1)
+			var target_h := 0.32 + float(seed_v % 3) * 0.045
+			var th := maxf(1.0, float(ttex.get_height()))
+			sp.pixel_size = target_h / th
+			sp.offset = Vector2(0.0, th * 0.45)
+			sp.modulate = Color(0.84, 0.89, 0.78)
+			sp.position = Vector3(pt.x, 0.014, pt.y)
+			detail_root.add_child(sp)
+		placed_pts.append(pt)
+
+	# 1. Curated Front-Yard Lawn Clusters (Left basalt boulder lawn + Right potted-plant & flower-bed lawn!)
+	var hero_yard_spots: Array[Array] = [
+		# Left open lawn around basalt boulder cluster (5.8, 22.3), crates (8.38, 25.18) & south-left fence
+		[Vector2(6.95, 22.95), "clover"],
+		[Vector2(4.65, 23.65), "tuft"],
+		[Vector2(6.15, 24.15), "pebble"],
+		[Vector2(7.45, 23.85), "tuft"],
+		[Vector2(5.25, 24.95), "clover"],
+		[Vector2(6.55, 25.10), "tuft"],
+		[Vector2(5.45, 26.25), "tuft"],
+		[Vector2(7.85, 26.45), "pebble"],
+		[Vector2(4.45, 21.85), "tuft"],
+		[Vector2(7.35, 21.55), "clover"],
+		# Right open lawn around terracotta potted plant (17.0, 20.4), flower bed (14.1, 22.6) & east yard fence
+		[Vector2(15.65, 20.55), "clover"],
+		[Vector2(16.25, 21.35), "tuft"],
+		[Vector2(17.75, 21.15), "pebble"],
+		[Vector2(15.35, 21.85), "tuft"],
+		[Vector2(16.65, 22.45), "clover"],
+		[Vector2(15.85, 23.35), "tuft"],
+		[Vector2(14.85, 23.75), "pebble"],
+		[Vector2(16.95, 23.65), "tuft"],
+		[Vector2(13.65, 26.55), "clover"],
+		[Vector2(15.35, 26.45), "tuft"],
+		[Vector2(16.25, 26.65), "pebble"],
+	]
+	for hi in range(hero_yard_spots.size()):
+		var hpt: Vector2 = hero_yard_spots[hi][0] as Vector2
+		if is_clear_spot.call(hpt, 0.72, true):
+			spawn_bh_prop.call(hpt, str(hero_yard_spots[hi][1]), 3100 + hi * 29)
+
+	# 2. Cobblestone Path Border Tufts, Clover & Tiny Pebbles
+	var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
+	for cell_v in _road_cells.keys():
+		var cell: Vector2i = cell_v as Vector2i
+		for dir_v: Vector2i in edge_dirs:
+			var nb: Vector2i = cell + dir_v
+			if _road_cells.has(nb):
+				continue
+			var h: int = absi((cell.x * 73856093) ^ (cell.y * 19349663) ^ (dir_v.x * 83492791) ^ (dir_v.y * 2971215073) ^ 4271)
+			if (h % 3) == 0:
+				continue
+			var jitter_perp := (float((h >> 4) % 100) / 100.0 - 0.5) * 0.50
+			var push_out := 0.58 + float((h >> 10) % 4) * 0.12
+			var bpt := Vector2(
+				float(cell.x) + 0.5 + float(dir_v.x) * push_out + float(dir_v.y) * jitter_perp,
+				float(cell.y) + 0.5 + float(dir_v.y) * push_out + float(dir_v.x) * jitter_perp
+			)
+			if not is_clear_spot.call(bpt, 0.88, true):
+				continue
+			var roll := h % 10
+			var kind := "tuft" if roll < 5 else ("clover" if roll < 8 else "pebble")
+			spawn_bh_prop.call(bpt, kind, h)
+
+	# 3. Gentle Open-Lawn Dapple Pass across all remaining green lawn clearings
+	for gx in range(4, zone_ref.map_tiles_w - 3, 2):
+		for gz in range(6, zone_ref.map_tiles_h - 3, 2):
+			var h2: int = absi((gx * 49979687) ^ (gz * 15485863) ^ 8231)
+			if (h2 % 5) >= 3:
+				continue
+			var lpt := Vector2(
+				float(gx) + (float((h2 >> 3) % 100) / 100.0 - 0.5) * 1.40,
+				float(gz) + (float((h2 >> 10) % 100) / 100.0 - 0.5) * 1.40
+			)
+			if not is_clear_spot.call(lpt, 1.32, false):
+				continue
+			var lroll := h2 % 12
+			var lkind := "tuft" if lroll < 6 else ("clover" if lroll < 10 else "pebble")
+			spawn_bh_prop.call(lpt, lkind, h2)
+
+
+static var _cached_capsule_tex: ImageTexture = null
+static var _cached_tent_tex: ImageTexture = null
+static var _cached_campfire_tex: ImageTexture = null
+
+
+func _build_3d_amber_capsule(pk: OverworldPickup) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DAmberCapsule_" + pk.name
+	root.position = _map_2d(pk.position)
+	root.visible = pk.visible
+
+	# Subtle grounded shadow disc
+	var sh_sp := Sprite3D.new()
+	sh_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sh_sp.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	sh_sp.position = Vector3(0.0, 0.03, 0.0)
+	sh_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var sh_img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	sh_img.fill(Color(0, 0, 0, 0))
+	for py in range(12):
+		for px in range(12):
+			var d := Vector2(float(px) - 5.5, float(py) - 5.5).length()
+			if d <= 4.5:
+				sh_img.set_pixel(px, py, Color(0.05, 0.04, 0.03, 0.42))
+	sh_sp.texture = ImageTexture.create_from_image(sh_img)
+	sh_sp.pixel_size = 0.045
+	root.add_child(sh_sp)
+
+	var cap_sp := Sprite3D.new()
+	cap_sp.name = "AmberCapsuleSprite"
+	cap_sp.texture = _make_amber_capsule_texture()
+	cap_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	cap_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	cap_sp.shaded = true
+	cap_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	cap_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	cap_sp.pixel_size = 0.034
+	cap_sp.position = Vector3(0.0, 0.30, 0.0)
+	root.add_child(cap_sp)
+
+	var glow := OmniLight3D.new()
+	glow.light_color = Color("#FFB84D")
+	glow.light_energy = 0.72
+	glow.omni_range = 1.9
+	glow.position = Vector3(0.0, 0.42, 0.12)
+	root.add_child(glow)
+
+	_amber_capsule_pairs.append({
+		"node2d": pk,
+		"root": root,
+		"sprite": cap_sp,
+		"base_y": 0.30,
+		"phase": float(_amber_capsule_pairs.size()) * 1.65,
+	})
+	return root
+
+
+func _build_3d_route_campsite(cs: RouteCampsiteSpot) -> Node3D:
+	## Cozy HD-2D Route Campsite Clearing: expedition canvas tent, stone fire-ring,
+	## crackling layered pixel campfire + warm flickering OmniLight3D, sitting logs,
+	## and up to 3 of the player's active party creatures idling/hopping around the fire!
+	var root := Node3D.new()
+	root.name = "HD2DRouteCampsite_" + cs.name
+	root.position = _map_2d(cs.position)
+
+	var is_rimwatch := zone_ref != null and zone_ref.zone_id == "rimwatch_camp"
+	if is_rimwatch:
+		root.position.y = 0.064
+	else:
+		# 1. Warm compacted dirt clearing pad
+		var pad_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color(0.54, 0.44, 0.34), Vector3(1.8, 1.8, 1.0), 0.94, true)
+		HD2DEnvironment.add_box(root, Vector3(3.8, 0.04, 3.0), Vector3(0.0, 0.02, 0.0), pad_mat, false)
+
+		# 2. Pixel-Art Prehistoric Expedition Canvas Tent behind the fire (skipped in Rimwatch which has true 3D tents!)
+		var tent_sp := Sprite3D.new()
+		tent_sp.name = "CampExpeditionTent3D"
+		tent_sp.texture = _make_campsite_tent_texture()
+		tent_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		tent_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		tent_sp.shaded = true
+		tent_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		tent_sp.pixel_size = 0.048
+		tent_sp.offset = Vector2(0.0, 18.0)
+		tent_sp.position = Vector3(-1.25, 0.03, -0.95)
+		root.add_child(tent_sp)
+
+	# 3. Grounded Stone Fire-Ring + Crossed Logs + Glowing Coals + Crackling Campfire Flame Sprite
+	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.40, 0.38, 0.42) if is_rimwatch else Color(0.42, 0.40, 0.38), Vector3.ONE, 0.94, true)
+	var log_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.42, 0.27, 0.16), Vector3.ONE)
+	var ring_cnt := 10 if is_rimwatch else 8
+	var ring_r := 0.72 if is_rimwatch else 0.44
+	for si in range(ring_cnt):
+		var ang := float(si) * TAU / float(ring_cnt)
+		HD2DEnvironment.add_box(root, Vector3(0.28 if is_rimwatch else 0.22, 0.22 if is_rimwatch else 0.14, 0.28 if is_rimwatch else 0.22), Vector3(cos(ang) * ring_r, 0.11 if is_rimwatch else 0.08, sin(ang) * ring_r * 0.88), stone_mat)
+	if is_rimwatch:
+		var coal_m := HD2DEnvironment.make_emissive_mat(Color("#FF681E"), 1.65)
+		HD2DEnvironment.add_box(root, Vector3(0.76, 0.10, 0.68), Vector3(0.0, 0.07, 0.0), coal_m, false)
+		HD2DEnvironment.add_box(root, Vector3(1.02, 0.16, 0.16), Vector3(0.0, 0.16, 0.0), log_mat, true, Vector3(0.0, 34.0, 8.0))
+		HD2DEnvironment.add_box(root, Vector3(1.02, 0.16, 0.16), Vector3(0.0, 0.18, 0.0), log_mat, true, Vector3(0.0, -34.0, -8.0))
+	else:
+		# Sitting logs flanking the route campfire
+		HD2DEnvironment.add_box(root, Vector3(0.95, 0.24, 0.28), Vector3(1.18, 0.13, 0.25), log_mat)
+		HD2DEnvironment.add_box(root, Vector3(0.95, 0.24, 0.28), Vector3(-0.08, 0.13, 1.05), log_mat)
+
+	var flame_sp := Sprite3D.new()
+	flame_sp.name = "CampfireFlame3D"
+	flame_sp.texture = _make_campfire_flame_texture()
+	flame_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	flame_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	flame_sp.shaded = false
+	flame_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	flame_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	flame_sp.pixel_size = 0.048 if is_rimwatch else 0.036
+	flame_sp.offset = Vector2(0.0, 10.0)
+	flame_sp.position = Vector3(0.0, 0.14 if is_rimwatch else 0.08, 0.0)
+	root.add_child(flame_sp)
+
+	var fire_light := OmniLight3D.new()
+	fire_light.name = "CampfireWarmLight"
+	fire_light.light_color = Color("#FF9E3C")
+	fire_light.light_energy = 1.65
+	fire_light.omni_range = 5.4
+	fire_light.position = Vector3(0.0, 0.78, 0.0)
+	root.add_child(fire_light)
+
+	# 4. Active Party Creatures Idling & Playing Around the Campfire!
+	var party_bbs: Array[Dictionary] = []
+	var offsets: Array[Vector3] = [
+		Vector3(0.95, 0.0, -0.62),
+		Vector3(-1.05, 0.0, 0.56),
+		Vector3(0.68, 0.0, 0.84),
+	]
+	if GameState != null:
+		var spawned := 0
+		for pm in GameState.party:
+			if spawned >= 3:
+				break
+			if not (pm is Dictionary) or bool((pm as Dictionary).get("is_egg", false)):
+				continue
+			var sp_id := str((pm as Dictionary).get("species_id", "kindlony")).strip_edges().to_lower()
+			var pbb := HD2DSpriteBillboard.new()
+			pbb.name = "CampPartyMon_%d_%s" % [spawned, sp_id]
+			var sp_tex := BW2SpriteAtlas.get_species_texture(sp_id)
+			if sp_tex != null:
+				pbb.set_creature_texture(sp_tex, 0.92, offsets[spawned].x > 0.0, true, sp_id)
+			pbb.position = offsets[spawned]
+			root.add_child(pbb)
+			party_bbs.append({ "bb": pbb, "base_pos": offsets[spawned] })
+			spawned += 1
+
+	_campsite_pairs.append({
+		"node2d": cs,
+		"root": root,
+		"flame_sp": flame_sp,
+		"fire_light": fire_light,
+		"party_bbs": party_bbs,
+		"phase": float(_campsite_pairs.size()) * 1.3,
+	})
+	return root
+
+
+static func _make_amber_capsule_texture() -> ImageTexture:
+	if _cached_capsule_tex != null:
+		return _cached_capsule_tex
+	var w := 16
+	var h := 16
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline := Color("#1E1610")
+	var amber_hi := Color("#FFE684")
+	var amber_mid := Color("#F49D2A")
+	var amber_sh := Color("#B85A18")
+	var bronze := Color("#4A3A2B")
+	var ivory := Color("#F2E6CE")
+	var center := Vector2(7.5, 7.5)
+	for y in range(h):
+		for x in range(w):
+			var d := Vector2(float(x), float(y)).distance_to(center)
+			if d > 6.6:
+				continue
+			if d >= 5.6:
+				img.set_pixel(x, y, outline)
+			elif y == 7 or y == 8:
+				if absf(float(x) - 7.5) <= 1.8:
+					img.set_pixel(x, y, amber_hi if y == 7 else ivory)
+				else:
+					img.set_pixel(x, y, bronze)
+			elif y < 7:
+				if x <= 6 and y <= 4:
+					img.set_pixel(x, y, amber_hi)
+				elif x >= 10:
+					img.set_pixel(x, y, amber_sh)
+				else:
+					img.set_pixel(x, y, amber_mid)
+			else:
+				img.set_pixel(x, y, ivory if x < 10 else Color("#C8B89A"))
+	_cached_capsule_tex = ImageTexture.create_from_image(img)
+	return _cached_capsule_tex
+
+
+static func _make_campsite_tent_texture() -> ImageTexture:
+	if _cached_tent_tex != null:
+		return _cached_tent_tex
+	var w := 44
+	var h := 34
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline := Color("#201510")
+	var canvas_hi := Color("#D87842")
+	var canvas_mid := Color("#B8582C")
+	var canvas_sh := Color("#843A1E")
+	var trim_gold := Color("#E8B458")
+	var door_dark := Color("#2B1C18")
+	for y in range(2, h - 1):
+		var frac := float(y - 2) / float(h - 3)
+		var half_w := int(round(2.0 + frac * 18.0))
+		var x0 := 22 - half_w
+		var x1 := 22 + half_w
+		for x in range(x0, x1 + 1):
+			if x == x0 or x == x1 or y == h - 2 or y == 2:
+				img.set_pixel(x, y, outline)
+			elif x == x0 + 1 or x == x1 - 1:
+				img.set_pixel(x, y, trim_gold)
+			elif y >= 14 and abs(x - 22) <= int(round(float(y - 14) * 0.42)):
+				img.set_pixel(x, y, door_dark)
+			elif x < 22:
+				img.set_pixel(x, y, canvas_hi if ((x + y) % 5 != 0) else canvas_mid)
+			else:
+				img.set_pixel(x, y, canvas_mid if x < 29 else canvas_sh)
+	_cached_tent_tex = ImageTexture.create_from_image(img)
+	return _cached_tent_tex
+
+
+static func _make_campfire_flame_texture() -> ImageTexture:
+	if _cached_campfire_tex != null:
+		return _cached_campfire_tex
+	var w := 20
+	var h := 22
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var log_c := Color("#5C371E")
+	var log_d := Color("#2E1A10")
+	for y in range(16, 21):
+		for x in range(3, 17):
+			img.set_pixel(x, y, log_d if (y == 16 or y == 20 or x == 3 or x == 16) else log_c)
+	for y in range(2, 18):
+		var t := float(18 - y) / 16.0
+		var hw := int(round((1.0 - t * 0.82) * 6.0))
+		for x in range(10 - hw, 10 + hw + 1):
+			var dx := absf(float(x - 10))
+			if dx >= float(hw):
+				img.set_pixel(x, y, Color("#6A1E0C"))
+			elif dx <= float(hw) * 0.42 and y >= 8:
+				img.set_pixel(x, y, Color("#FFF2A4"))
+			elif dx <= float(hw) * 0.72 and y >= 5:
+				img.set_pixel(x, y, Color("#FF9C2E"))
+			else:
+				img.set_pixel(x, y, Color("#E84A24"))
+	_cached_campfire_tex = ImageTexture.create_from_image(img)
+	return _cached_campfire_tex
+
+
+func _build_3d_modular_building_standee(b: OverworldBuilding, bpos: Vector3) -> Node3D:
+	## Delegates directly to HD2DArchitectureBuilder so ZERO flat Sprite3D building cutouts exist anywhere!
+	return ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry)
+
+
+func _build_3d_research_kiosk(rk: ResearchBoardKiosk) -> Node3D:
+	## Handcrafted 3D Carved-Basalt & Amber-Bronze Research Quest Kiosk (ZERO floating Label3D).
+	var root := Node3D.new()
+	root.name = "HD2DResearchKiosk_" + rk.name
+	var p3 := _map_2d(rk.position)
+	p3.y = _get_ground_surface_y(rk.position)
+	root.position = p3
+	var basalt := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#282B34"), Vector3.ONE, 0.88, true)
+	var bronze := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#986A38"), Vector3.ONE, 0.48, true)
+	bronze.metallic = 0.38
+	var screen_glow := HD2DEnvironment.make_emissive_mat(Color("#3EC6DE"), 0.78)
+	var amber_glow := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.35)
+	HD2DEnvironment.add_box(root, Vector3(1.12, 0.24, 0.72), Vector3(0.0, 0.12, 0.0), basalt)
+	HD2DEnvironment.add_box(root, Vector3(0.88, 1.32, 0.44), Vector3(0.0, 0.88, 0.0), basalt)
+	HD2DEnvironment.add_box(root, Vector3(0.96, 0.96, 0.48), Vector3(0.0, 1.04, 0.02), bronze)
+	HD2DEnvironment.add_box(root, Vector3(0.74, 0.68, 0.10), Vector3(0.0, 1.06, 0.24), screen_glow, false)
+	HD2DEnvironment.add_box(root, Vector3(0.74, 0.05, 0.12), Vector3(0.0, 1.22, 0.25), basalt, false)
+	HD2DEnvironment.add_box(root, Vector3(0.74, 0.05, 0.12), Vector3(0.0, 0.94, 0.25), basalt, false)
+	HD2DEnvironment.add_box(root, Vector3(1.16, 0.16, 0.66), Vector3(0.0, 1.62, 0.04), bronze)
+	HD2DEnvironment.add_box(root, Vector3(0.24, 0.18, 0.24), Vector3(0.0, 1.76, 0.04), amber_glow, false)
+	var lt := OmniLight3D.new()
+	lt.light_color = Color("#6CEEFF")
+	lt.light_energy = 0.85
+	lt.omni_range = 3.4
+	lt.position = Vector3(0.0, 1.25, 0.52)
+	root.add_child(lt)
+	_living_glow_lights.append({ "light": lt, "base_e": 0.85, "phase": rk.position.x * 0.04 })
+	return root
+
+
+func _build_3d_ferry_terminal(ft: ConduitFerryTerminal) -> Node3D:
+	## Handcrafted 3D Timber Harbor Ferry Terminal Bell-Post & Maritime Signal Lantern on Ferry Pier!
+	var root := Node3D.new()
+	root.name = "HD2DFerryTerminal_" + ft.name
+	var p3 := _map_2d(ft.position)
+	p3.y = _get_ground_surface_y(ft.position)
+	root.position = p3
+	var wood := HD2DEnvironment.make_interior_wood_mat(Color("#52341D"), Vector3.ONE)
+	var brass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#D29E40"), Vector3.ONE, 0.42, true)
+	brass.metallic = 0.48
+	var blue_cap := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/terracotta_roof_hd2d.png", Color("#266A8E"), Vector3.ONE, 0.78, true)
+	var lamp := HD2DEnvironment.make_emissive_mat(Color("#FFE074"), 1.85)
+	HD2DEnvironment.add_box(root, Vector3(0.86, 0.24, 0.86), Vector3(0.0, 0.12, 0.0), wood)
+	HD2DEnvironment.add_box(root, Vector3(0.22, 1.78, 0.22), Vector3(-0.32, 1.02, 0.0), wood)
+	HD2DEnvironment.add_box(root, Vector3(0.22, 1.78, 0.22), Vector3(0.32, 1.02, 0.0), wood)
+	HD2DEnvironment.add_box(root, Vector3(0.96, 0.16, 0.48), Vector3(0.0, 1.94, 0.0), blue_cap)
+	# Brass harbor ferry bell & maritime signal lantern
+	HD2DEnvironment.add_box(root, Vector3(0.26, 0.26, 0.26), Vector3(0.0, 1.56, 0.04), brass)
+	HD2DEnvironment.add_box(root, Vector3(0.24, 0.28, 0.24), Vector3(0.0, 2.14, 0.0), lamp, false)
+	var flt := OmniLight3D.new()
+	flt.light_color = Color("#FFDA6E")
+	flt.light_energy = 1.25
+	flt.omni_range = 4.6
+	flt.position = Vector3(0.0, 2.18, 0.35)
+	root.add_child(flt)
+	_living_glow_lights.append({ "light": flt, "base_e": 1.25, "phase": ft.position.y * 0.05 })
+	return root
+
+
+func _build_3d_town_notice_board(nb: TownNoticeBoard) -> Node3D:
+	## Handcrafted 3D HD-2D Carved-Basalt & Aged-Bronze Town Notice Board with pinned flyers & lantern!
+	var root := Node3D.new()
+	root.name = "HD2DTownNoticeBoard_" + nb.name
+	root.position = _map_2d(nb.position)
+	var basalt_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#262830"), Vector3.ONE, 0.88, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3.ONE, 0.55, true)
+	bronze_mat.metallic = 0.35
+	var board_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#1A1B20"), Vector3.ONE, 0.90, false)
+	var paper_a := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F0E1BE"), Vector3.ONE, 0.92, false)
+	var paper_b := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#E6C892"), Vector3.ONE, 0.92, false)
+	var amber_glow := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.6)
+
+	HD2DEnvironment.add_box(root, Vector3(0.18, 0.95, 0.18), Vector3(-0.66, 0.48, 0.0), basalt_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.18, 0.95, 0.18), Vector3(0.66, 0.48, 0.0), basalt_mat)
+	HD2DEnvironment.add_box(root, Vector3(1.66, 1.12, 0.16), Vector3(0.0, 1.24, 0.0), bronze_mat)
+	HD2DEnvironment.add_box(root, Vector3(1.44, 0.90, 0.19), Vector3(0.0, 1.24, 0.01), board_mat)
+	# Pinned parchment flyers on the noticeboard
+	HD2DEnvironment.add_box(root, Vector3(0.42, 0.54, 0.04), Vector3(-0.36, 1.26, 0.11), paper_a)
+	HD2DEnvironment.add_box(root, Vector3(0.46, 0.48, 0.04), Vector3(0.24, 1.28, 0.11), paper_b)
+	# Pitched bronze roof cap + warm top amber lamp
+	HD2DEnvironment.add_box(root, Vector3(1.88, 0.18, 0.46), Vector3(0.0, 1.88, 0.04), bronze_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.24, 0.18, 0.24), Vector3(0.0, 2.02, 0.10), amber_glow)
+	var lt := OmniLight3D.new()
+	lt.light_color = Color("#FFBA48")
+	lt.light_energy = 0.95
+	lt.omni_range = 3.2
+	lt.position = Vector3(0.0, 2.05, 0.35)
+	root.add_child(lt)
+	_living_glow_lights.append({ "light": lt, "base_e": 0.95, "phase": nb.position.x * 0.05 })
+	return root
+
+
+func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
+	## Mirrors AnimatedBiomeProp (wind-wheels, storm-glass glints, campfire embers, garden planters,
+	## fossil crates, Apricorn/ore barrels, market crates, swaying ferns & warm lantern halos) in 3D HD-2D!
+	var pos3 := _map_2d(abp.position)
+	pos3.y = _get_ground_surface_y(abp.position)
+	var root := Node3D.new()
+	root.name = "HD2DBiomeProp_" + abp.name
+	root.position = pos3
+	var s := abp.prop_scale
+
+	match abp.prop_kind:
+		"wind_wheel":
+			var basalt_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2C2E38"), Vector3.ONE, 0.88, true)
+			var wood_m := HD2DEnvironment.make_interior_wood_mat(Color("#6A4626"), Vector3.ONE)
+			var bronze_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3.ONE, 0.50, true)
+			bronze_m.metallic = 0.40
+			var sail_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#E8D8B5"), Vector3.ONE, 0.86, false)
+			var amber_m := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.4)
+			# Grounded stone pedestal + tall timber mast
+			HD2DEnvironment.add_box(root, Vector3(0.88 * s, 0.44 * s, 0.88 * s), Vector3(0.0, 0.22 * s, 0.0), basalt_m)
+			HD2DEnvironment.add_box(root, Vector3(0.30 * s, 2.55 * s, 0.30 * s), Vector3(0.0, 1.52 * s, 0.0), wood_m)
+			HD2DEnvironment.add_box(root, Vector3(0.46 * s, 0.16 * s, 0.46 * s), Vector3(0.0, 1.40 * s, 0.0), bronze_m)
+			# Spinning 4-blade hub mounted facing south toward camera
+			var hub := Node3D.new()
+			hub.name = "WindWheelHub"
+			hub.position = Vector3(0.0, 2.55 * s, 0.22 * s)
+			root.add_child(hub)
+			HD2DEnvironment.add_box(hub, Vector3(0.32 * s, 0.32 * s, 0.22 * s), Vector3.ZERO, bronze_m)
+			HD2DEnvironment.add_box(hub, Vector3(0.16 * s, 0.16 * s, 0.26 * s), Vector3.ZERO, amber_m)
+			for i in range(4):
+				var arm := Node3D.new()
+				arm.rotation_degrees = Vector3(0.0, 0.0, float(i) * 90.0)
+				hub.add_child(arm)
+				HD2DEnvironment.add_box(arm, Vector3(0.10 * s, 1.38 * s, 0.08 * s), Vector3(0.0, 0.72 * s, 0.0), wood_m)
+				HD2DEnvironment.add_box(arm, Vector3(0.36 * s, 1.04 * s, 0.05 * s), Vector3(0.20 * s, 0.82 * s, 0.02), sail_m)
+			_living_wind_hubs.append(hub)
+			var wlt := OmniLight3D.new()
+			wlt.light_color = Color("#FFBE50")
+			wlt.light_energy = 0.72
+			wlt.omni_range = 3.2
+			wlt.position = Vector3(0.0, 2.6 * s, 0.55)
+			root.add_child(wlt)
+			_living_glow_lights.append({ "light": wlt, "base_e": 0.72, "phase": abp.phase_offset })
+			return root
+
+		"storm_glass_glint":
+			var base_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2A2D36"), Vector3.ONE, 0.90, true)
+			var crys_m := HD2DEnvironment.make_emissive_mat(Color("#48DCFF"), 1.35)
+			var crys2_m := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.15)
+			HD2DEnvironment.add_box(root, Vector3(0.76 * s, 0.30 * s, 0.76 * s), Vector3(0.0, 0.15 * s, 0.0), base_m)
+			var sp1 := HD2DEnvironment.add_box(root, Vector3(0.32 * s, 1.28 * s, 0.32 * s), Vector3(-0.08 * s, 0.82 * s, 0.0), crys_m)
+			sp1.rotation_degrees = Vector3(4.0, 18.0, 8.0)
+			var sp2 := HD2DEnvironment.add_box(root, Vector3(0.24 * s, 0.86 * s, 0.24 * s), Vector3(0.22 * s, 0.58 * s, 0.08), crys2_m)
+			sp2.rotation_degrees = Vector3(-5.0, -22.0, -14.0)
+			var clt := OmniLight3D.new()
+			clt.light_color = Color("#5AE8FF")
+			clt.light_energy = 0.85
+			clt.omni_range = 3.6
+			clt.position = Vector3(0.0, 1.15 * s, 0.25)
+			root.add_child(clt)
+			_living_glow_lights.append({ "light": clt, "base_e": 0.85, "phase": abp.phase_offset })
+			return root
+
+		"campfire_embers":
+			var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E404A"), Vector3.ONE, 0.92, true)
+			var log_m := HD2DEnvironment.make_interior_wood_mat(Color("#4E2E18"), Vector3.ONE)
+			for i in range(8):
+				var ang := float(i) * TAU / 8.0
+				HD2DEnvironment.add_box(root, Vector3(0.28 * s, 0.20 * s, 0.28 * s), Vector3(cos(ang) * 0.58 * s, 0.10 * s, sin(ang) * 0.52 * s), stone_m)
+			var lg1 := HD2DEnvironment.add_box(root, Vector3(0.86 * s, 0.16 * s, 0.16 * s), Vector3(0.0, 0.14 * s, 0.0), log_m)
+			lg1.rotation_degrees = Vector3(0.0, 32.0, 0.0)
+			var lg2 := HD2DEnvironment.add_box(root, Vector3(0.86 * s, 0.16 * s, 0.16 * s), Vector3(0.0, 0.18 * s, 0.0), log_m)
+			lg2.rotation_degrees = Vector3(0.0, -32.0, 0.0)
+			var fl_sp := Sprite3D.new()
+			fl_sp.texture = _make_campfire_flame_texture()
+			fl_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			fl_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			fl_sp.pixel_size = 0.048 * s
+			fl_sp.position = Vector3(0.0, 0.56 * s, 0.0)
+			root.add_child(fl_sp)
+			var flt := OmniLight3D.new()
+			flt.light_color = Color("#FF9E32")
+			flt.light_energy = 1.45
+			flt.omni_range = 4.6
+			flt.position = Vector3(0.0, 0.72 * s, 0.15)
+			root.add_child(flt)
+			_living_glow_lights.append({ "light": flt, "base_e": 1.45, "phase": abp.phase_offset })
+			return root
+
+		"garden_planter":
+			var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#645E56"), Vector3.ONE, 0.90, true)
+			var soil_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/mossy_cobble_hd2d.png", Color("#3C291A"), Vector3.ONE, 0.95, false)
+			var leaf_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E9246"), Vector3.ONE, 0.85, false)
+			var bloom_a := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F4A236"), Vector3.ONE, 0.80, false)
+			var bloom_b := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#EE664C"), Vector3.ONE, 0.80, false)
+			HD2DEnvironment.add_box(root, Vector3(1.55 * s, 0.42 * s, 0.82 * s), Vector3(0.0, 0.21 * s, 0.0), stone_m)
+			HD2DEnvironment.add_box(root, Vector3(1.36 * s, 0.14 * s, 0.64 * s), Vector3(0.0, 0.40 * s, 0.0), soil_m)
+			for gx in [-0.46, -0.15, 0.16, 0.46]:
+				HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.34 * s, 0.22 * s), Vector3(gx * s, 0.56 * s, 0.0), leaf_m)
+				HD2DEnvironment.add_box(root, Vector3(0.14 * s, 0.14 * s, 0.14 * s), Vector3(gx * s, 0.76 * s, 0.0), bloom_a if gx < 0.0 else bloom_b)
+			return root
+
+		"fossil_crates", "market_crates", "apricorn_ore_barrels":
+			var wood_a := HD2DEnvironment.make_interior_wood_mat(Color("#7A522C"), Vector3.ONE)
+			var wood_b := HD2DEnvironment.make_interior_wood_mat(Color("#603D1E"), Vector3.ONE)
+			var bronze_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3.ONE, 0.55, true)
+			var accent_m := HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 1.0)
+			HD2DEnvironment.add_box(root, Vector3(0.76 * s, 0.68 * s, 0.76 * s), Vector3(-0.38 * s, 0.34 * s, 0.0), wood_a)
+			HD2DEnvironment.add_box(root, Vector3(0.68 * s, 0.62 * s, 0.68 * s), Vector3(0.40 * s, 0.31 * s, 0.06 * s), wood_b)
+			HD2DEnvironment.add_box(root, Vector3(0.62 * s, 0.56 * s, 0.62 * s), Vector3(-0.08 * s, 0.94 * s, -0.04 * s), bronze_m)
+			HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.22 * s, 0.06 * s), Vector3(-0.08 * s, 0.96 * s, 0.28 * s), accent_m)
+			return root
+
+		"swaying_fern":
+			var ftex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/bw2_fern_prop.png")
+			if ftex == null:
+				root.free()
+				return null
+			var fsp := Sprite3D.new()
+			fsp.texture = ftex
+			fsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			fsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			fsp.shaded = true
+			fsp.pixel_size = 1.15 / maxf(1.0, ftex.get_size().y) * s
+			fsp.position = Vector3(0.0, 0.52 * s, 0.0)
+			fsp.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
+			root.add_child(fsp)
+			return root
+
+		"warm_window_halo":
+			var wlt2 := OmniLight3D.new()
+			wlt2.light_color = abp.glow_color
+			wlt2.light_energy = 0.62
+			wlt2.omni_range = 3.4
+			wlt2.position = Vector3(0.0, 1.25, 0.45)
+			root.add_child(wlt2)
+			_living_glow_lights.append({ "light": wlt2, "base_e": 0.62, "phase": abp.phase_offset })
+			return root
+
+		"shore_foam":
+			root.free()
+			return HD2DEnvironment.build_shore_foam_strip(Vector3(pos3.x, 0.072, pos3.z), 4.2 * s, 0.68, 90.0, abp.phase_offset)
+
+		"harbor_buoy":
+			# Bobbing red-and-white maritime reef buoy with glowing amber beacon light!
+			# Keep Tideglass channel buoys cleanly seaward of the multi-deck Harbor Ferry & Coastal Yacht slips.
+			var buoy_x := maxf(pos3.x, 53.2) if (zone_ref != null and zone_ref.zone_id == "tideglass_cove") else pos3.x
+			root.position = Vector3(buoy_x, 0.06, pos3.z)
+			var red_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#CC3A2E"), Vector3.ONE, 0.72, false)
+			var wht_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#F0E8D4"), Vector3.ONE, 0.78, false)
+			var br_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B68840"), Vector3.ONE, 0.44, true)
+			br_m.metallic = 0.42
+			var top_glow := HD2DEnvironment.make_emissive_mat(Color("#FFD24E"), 1.85)
+			HD2DEnvironment.add_box(root, Vector3(0.68 * s, 0.36 * s, 0.68 * s), Vector3(0.0, 0.12 * s, 0.0), red_m)
+			HD2DEnvironment.add_box(root, Vector3(0.54 * s, 0.24 * s, 0.54 * s), Vector3(0.0, 0.40 * s, 0.0), wht_m)
+			HD2DEnvironment.add_box(root, Vector3(0.42 * s, 0.26 * s, 0.42 * s), Vector3(0.0, 0.64 * s, 0.0), red_m)
+			HD2DEnvironment.add_box(root, Vector3(0.18 * s, 0.32 * s, 0.18 * s), Vector3(0.0, 0.90 * s, 0.0), br_m)
+			HD2DEnvironment.add_box(root, Vector3(0.22 * s, 0.20 * s, 0.22 * s), Vector3(0.0, 1.12 * s, 0.0), top_glow, false)
+			var blt := OmniLight3D.new()
+			blt.light_color = Color("#FFCA4A")
+			blt.light_energy = 0.78
+			blt.omni_range = 3.2
+			blt.position = Vector3(0.0, 1.18 * s, 0.15)
+			root.add_child(blt)
+			_living_glow_lights.append({ "light": blt, "base_e": 0.78, "phase": abp.phase_offset })
+			_living_bobbing_props.append({
+				"node": root,
+				"base_y": 0.06,
+				"bob_amp": 0.075,
+				"roll_amp": 0.11,
+				"pitch_amp": 0.08,
+				"speed": 2.1,
+				"phase": abp.phase_offset + pos3.z * 0.25,
+			})
+			return root
+
+		"harbor_boat":
+			# Authentic Pokémon-Style Multi-Deck Harbor Ferry & Sleek Coastal Yacht (zero flat rectangular barges!)
+			root.free()
+			var zid_b := zone_ref.zone_id if zone_ref != null else ""
+			var boat_name := abp.name
+			var ph_boat := abp.phase_offset + pos3.z * 0.31
+			if zid_b == "tideglass_cove":
+				if boat_name == "TideglassBoatN":
+					# Basalt Haven Harbor Ferry docked broadside along the Main Ferry Pier with flush boarding gangplank!
+					return HD2DMaritimeVessels.build_harbor_ferry(
+						Vector3(48.2, 0.06, 11.45),
+						-5.0,
+						_arch_anim_registry,
+						_living_bobbing_props,
+						ph_boat,
+						true,
+						Vector3(46.05, 0.212, 13.65)
+					)
+				elif boat_name == "TideglassBoatC":
+					# Sleek Coastal Harbor Yacht docked in the main foreground slip right south of the Main Pier!
+					return HD2DMaritimeVessels.build_coastal_yacht(
+						Vector3(48.3, 0.06, 18.65),
+						11.0,
+						_arch_anim_registry,
+						_living_bobbing_props,
+						ph_boat,
+						false
+					)
+				else:
+					# Secondary Slip Coastal Cruiser docked beside the southern Lookout Quay!
+					return HD2DMaritimeVessels.build_coastal_yacht(
+						Vector3(48.4, 0.06, 24.35),
+						-8.0,
+						_arch_anim_registry,
+						_living_bobbing_props,
+						ph_boat,
+						true
+					)
+			var cruiser := HD2DMaritimeVessels.build_coastal_yacht(
+				Vector3(pos3.x, 0.06, pos3.z),
+				-12.0 + fmod(pos3.z * 7.0, 24.0),
+				_arch_anim_registry,
+				_living_bobbing_props,
+				ph_boat,
+				false
+			)
+			cruiser.scale = Vector3.ONE * clampf(0.84 * s, 0.72, 1.0)
+			return cruiser
+
+		"canopy_spores":
+			var sp_gpu := GPUParticles3D.new()
+			sp_gpu.name = "CanopySporesGPU"
+			sp_gpu.amount = 28
+			sp_gpu.lifetime = 3.8
+			sp_gpu.preprocess = 1.6
+			sp_gpu.visibility_aabb = AABB(Vector3(-4.0, -1.0, -4.0), Vector3(8.0, 6.0, 8.0))
+			var spm := ParticleProcessMaterial.new()
+			spm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+			spm.emission_box_extents = Vector3(2.2, 1.4, 2.2)
+			spm.direction = Vector3(0.25, 0.65, 0.10).normalized()
+			spm.spread = 85.0
+			spm.gravity = Vector3(0.0, 0.08, 0.0)
+			spm.initial_velocity_min = 0.12
+			spm.initial_velocity_max = 0.32
+			spm.scale_min = 0.75
+			spm.scale_max = 1.35
+			sp_gpu.process_material = spm
+			var sqm := QuadMesh.new()
+			sqm.size = Vector2(0.14, 0.14)
+			var smat := StandardMaterial3D.new()
+			smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			smat.albedo_color = Color(0.76, 1.0, 0.54, 0.88)
+			smat.emission_enabled = true
+			smat.emission = Color("#A8F864")
+			smat.emission_energy_multiplier = 1.65
+			smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sqm.material = smat
+			sp_gpu.draw_pass_1 = sqm
+			sp_gpu.position = Vector3(0.0, 1.65, 0.0)
+			root.add_child(sp_gpu)
+			return root
+
+		"drying_herb_rack":
+			var rack_w := HD2DEnvironment.make_interior_wood_mat(Color("#5A3B22"), Vector3.ONE)
+			var herb_g := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E8A44"), Vector3.ONE, 0.88, false)
+			var herb_y := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#DCA438"), Vector3.ONE, 0.88, false)
+			var herb_r := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C44A3A"), Vector3.ONE, 0.88, false)
+			HD2DEnvironment.add_box(root, Vector3(0.12 * s, 1.32 * s, 0.12 * s), Vector3(-0.68 * s, 0.66 * s, 0.0), rack_w)
+			HD2DEnvironment.add_box(root, Vector3(0.12 * s, 1.32 * s, 0.12 * s), Vector3(0.68 * s, 0.66 * s, 0.0), rack_w)
+			HD2DEnvironment.add_box(root, Vector3(1.56 * s, 0.10 * s, 0.12 * s), Vector3(0.0, 1.24 * s, 0.0), rack_w)
+			for hi in range(4):
+				var hx := (-0.45 + float(hi) * 0.30) * s
+				var hm := herb_g if (hi % 3 == 0) else (herb_y if (hi % 3 == 1) else herb_r)
+				HD2DEnvironment.add_box(root, Vector3(0.20 * s, 0.56 * s, 0.16 * s), Vector3(hx, 0.88 * s, 0.0), hm)
+			return root
+
+		"chimney_smoke":
+			root.free()
+			return HD2DEnvironment.build_chimney_smoke_gpu(Vector3(pos3.x, 3.65, pos3.z))
+
+		"hot_spring_steam":
+			root.free()
+			return HD2DEnvironment.build_chimney_smoke_gpu(Vector3(pos3.x, 0.45, pos3.z))
+
+		_:
+			root.free()
+			return null
+
+
+# ==============================================================================
+# Handcrafted HD-2D 3D Biome Setpieces & Ground Detail (Tideglass / Cycad / Rimwatch)
+# ==============================================================================
+
+func _build_3d_palisade_segment(pos: Vector3, count: int = 5, rot_y_deg: float = 0.0) -> Node3D:
+	## Rugged pointed-log expedition wooden palisade fence segment for Rimwatch Camp!
+	var seg := Node3D.new()
+	seg.position = pos
+	seg.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
+	var log_m := HD2DEnvironment.make_interior_wood_mat(Color("#54361F"), Vector3(1.0, 1.5, 1.0))
+	var tip_m := HD2DEnvironment.make_interior_wood_mat(Color("#7C5836"), Vector3.ONE)
+	var band_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#32343C"), Vector3.ONE, 0.52, true)
+	band_m.metallic = 0.40
+	var spacing := 0.34
+	var start_x := -float(count - 1) * spacing * 0.5
+	for i in range(count):
+		var px := start_x + float(i) * spacing
+		var h := 1.18 + float((i * 7) % 3) * 0.10
+		HD2DEnvironment.add_box(seg, Vector3(0.28, h, 0.28), Vector3(px, h * 0.5, 0.0), log_m)
+		HD2DEnvironment.add_box(seg, Vector3(0.18, 0.20, 0.18), Vector3(px, h + 0.08, 0.0), tip_m)
+	HD2DEnvironment.add_box(seg, Vector3(float(count) * spacing + 0.12, 0.10, 0.34), Vector3(0.0, 0.72, 0.0), band_m)
+	HD2DEnvironment.add_box(seg, Vector3(float(count) * spacing + 0.12, 0.10, 0.34), Vector3(0.0, 0.30, 0.0), band_m)
+	return seg
+
+
+func _build_3d_mooring_bollard(pos: Vector3, scale_mult: float = 1.0) -> Node3D:
+	## Crisp pixel-art dark cast-iron/basalt harbor mooring bollard with coiled nautical rope base!
+	var b := Node3D.new()
+	b.name = "MooringBollard3D"
+	b.add_to_group("hd2d_mooring_bollard")
+	b.position = pos
+	var s := scale_mult
+	var iron_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2B2F38"), Vector3.ONE, 0.46, true)
+	iron_m.metallic = 0.54
+	var cap_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#3E4452"), Vector3.ONE, 0.36, true)
+	cap_m.metallic = 0.62
+	var rope_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#C9A56C"), Vector3(2.4, 2.4, 1.0), 0.94, false)
+	var rope_dk := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/bridge_planks_bw2.png", Color("#987746"), Vector3(2.4, 2.4, 1.0), 0.95, false)
+
+	var add_cyl_part := func(tr: float, br: float, h: float, segs: int, p: Vector3, m: Material, sh: bool = true) -> void:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = tr
+		cm.bottom_radius = br
+		cm.height = h
+		cm.radial_segments = segs
+		mi.mesh = cm
+		mi.material_override = m
+		mi.position = p
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		b.add_child(mi)
+
+	# Anchored cast-iron base plate sitting flush on stone quay / pier deck
+	add_cyl_part.call(0.18 * s, 0.20 * s, 0.055 * s, 8, Vector3(0.0, 0.028 * s, 0.0), iron_m, true)
+	# Stacked coiled nautical hemp rope rings around bollard foot
+	add_cyl_part.call(0.165 * s, 0.175 * s, 0.052 * s, 10, Vector3(0.0, 0.075 * s, 0.0), rope_m, true)
+	add_cyl_part.call(0.145 * s, 0.155 * s, 0.048 * s, 10, Vector3(0.0, 0.122 * s, 0.0), rope_dk, false)
+	add_cyl_part.call(0.132 * s, 0.140 * s, 0.042 * s, 10, Vector3(0.0, 0.162 * s, 0.0), rope_m, false)
+	# Short curled rope loop resting beside base plate
+	add_cyl_part.call(0.095 * s, 0.105 * s, 0.036 * s, 8, Vector3(-0.14 * s, 0.022 * s, 0.12 * s), rope_m, false)
+	# Stout cast-iron post body, mooring cross-horn & flared mushroom head
+	add_cyl_part.call(0.095 * s, 0.112 * s, 0.34 * s, 8, Vector3(0.0, 0.21 * s, 0.0), iron_m, true)
+	HD2DEnvironment.add_box(b, Vector3(0.07 * s, 0.065 * s, 0.29 * s), Vector3(0.0, 0.31 * s, 0.0), cap_m, true)
+	add_cyl_part.call(0.142 * s, 0.105 * s, 0.085 * s, 8, Vector3(0.0, 0.405 * s, 0.0), cap_m, true)
+	return b
+
+
+func _build_3d_pier_piling(pos: Vector3, top_y: float = 0.18, phase: float = 0.0) -> Node3D:
+	## Sturdy vertical weathered wooden piling beneath pier edges with wet waterline band & animated foam ring!
+	var p := Node3D.new()
+	p.name = "PierPiling3D"
+	p.add_to_group("hd2d_pier_piling")
+	p.position = Vector3(pos.x, 0.0, pos.z)
+	var wood_top := HD2DEnvironment.make_interior_wood_mat(Color("#54361E"), Vector3(1.2, 1.8, 1.0))
+	var wood_wet := HD2DEnvironment.make_interior_wood_mat(Color("#2D1E14"), Vector3(1.2, 1.5, 1.0))
+	var iron_band := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#323640"), Vector3.ONE, 0.50, true)
+	iron_band.metallic = 0.45
+
+	var add_c := func(tr: float, br: float, h: float, py: float, m: Material, sh: bool = true) -> void:
+		var mi := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = tr
+		cm.bottom_radius = br
+		cm.height = h
+		cm.radial_segments = 8
+		mi.mesh = cm
+		mi.material_override = m
+		mi.position = Vector3(0.0, py, 0.0)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		p.add_child(mi)
+
+	var bot_y := -0.42
+	var mid_y := 0.08
+	add_c.call(0.135, 0.148, mid_y - bot_y, (bot_y + mid_y) * 0.5, wood_wet, false)
+	add_c.call(0.128, 0.136, maxf(0.08, top_y - mid_y), (mid_y + top_y) * 0.5, wood_top, true)
+	add_c.call(0.140, 0.140, 0.055, top_y - 0.05, iron_band, false)
+	p.add_child(HD2DEnvironment.build_piling_ripple_ring(Vector3(0.0, 0.066, 0.0), 0.52, phase))
+	return p
+
+
+func _build_tideglass_cove_setpieces() -> void:
+	## Coastal Harbor City HD-2D 3D Setpieces:
+	##  - Shimmering eastern turquoise ocean bay + FLUSH carved limestone seawall with clean pier openings
+	##  - Cast-iron mooring bollards with coiled ropes + vertical pier pilings + white-foam water trim
+	##  - Organic mossy coastal boulder & fern northern shoreline + coastal palms, plazas & flowerbeds
+	# 1. Vast Animated Coastal Bay Water extending far past eastern & northern edges (ZERO edge cutoffs!)
+	HD2DEnvironment.build_water_plane(self, Vector2(44.0, 66.0), Vector3(65.8, 0.048, 17.5), Vector2(30.0, 44.0))
+
+	# 2. FLUSH Carved Limestone Seawall bordering eastern boardwalk (top cap y = 0.208m == boardwalk y = 0.210m!)
+	#    Cut cleanly open at BOTH wooden piers (North Boarding Pier z = 13..16, South Ferry Pier z = 26..29)!
+	var seawall_base_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#767267"), Vector3(1.5, 1.0, 4.0), 0.94, true)
+	var seawall_cap_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B8AE98"), Vector3(1.4, 1.0, 4.2), 0.88, true)
+	var seam_wood_mat := HD2DEnvironment.make_interior_wood_mat(Color("#5C3D22"), Vector3(1.0, 2.2, 1.0))
+
+	# Three flush stone quay segments (zero raised lip above boardwalk planks, zero blockage at pier openings!)
+	var quay_segments: Array[Array] = [
+		[6.0, 13.0],   # North quay (north of Boarding Pier)
+		[16.0, 26.0],  # Central quay (between Boarding Pier & Southern Ferry Pier)
+		[29.0, 31.0],  # South quay (south of Southern Ferry Pier)
+	]
+	for seg_arr in quay_segments:
+		var z0 := float(seg_arr[0])
+		var z1 := float(seg_arr[1])
+		var seg_len := z1 - z0
+		var cz := (z0 + z1) * 0.5
+		# Submerged & waterline mossy stonework footing
+		HD2DEnvironment.add_box(self, Vector3(0.44, 0.25, seg_len), Vector3(44.20, 0.02, cz), seawall_base_mat, true)
+		# Flush carved stone quay coping cap: y = 0.144..0.208m (completely flush with 0.210m boardwalk deck!)
+		HD2DEnvironment.add_box(self, Vector3(0.38, 0.064, seg_len), Vector3(44.17, 0.176, cz), seawall_cap_mat, true)
+		# Clean white-foam shoreline water trim hugging the stone seawall face!
+		add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(44.58, 0.068, cz), seg_len + 0.18, 0.56, 90.0, cz * 0.35))
+
+	# Flush boardwalk-to-pier wooden transition curb strips at both open pier mouths (z = 13..16 and z = 26..29)
+	HD2DEnvironment.add_box(self, Vector3(0.14, 0.02, 2.98), Vector3(44.00, 0.201, 14.5), seam_wood_mat, false)
+	HD2DEnvironment.add_box(self, Vector3(0.14, 0.02, 2.98), Vector3(44.00, 0.201, 27.5), seam_wood_mat, false)
+
+	# 3. Crisp Cast-Iron Mooring Bollards with Coiled Ropes + Vertical Wooden Pier Pilings + Pier Shore Foam!
+	for bz: float in [6.8, 9.6, 12.45, 16.55, 19.4, 22.4, 25.45, 29.55, 30.72]:
+		add_child(_build_3d_mooring_bollard(Vector3(44.17, 0.208, bz), 0.96))
+	# Pier outer corner bollards (framing the open pier deck cleanly without blocking boarding!)
+	for pier_b in [
+		Vector3(46.78, 0.210, 13.22), Vector3(46.78, 0.210, 15.78),
+		Vector3(47.78, 0.210, 26.22), Vector3(47.78, 0.210, 28.78),
+	]:
+		add_child(_build_3d_mooring_bollard(pier_b, 0.92))
+
+	# Sturdy vertical wooden pilings descending cleanly beneath BOTH piers + animated water-foam collars!
+	var piling_idx := 0
+	for n_px: float in [44.52, 45.68, 46.84]:
+		add_child(_build_3d_pier_piling(Vector3(n_px, 0.0, 13.06), 0.17, float(piling_idx) * 0.65))
+		piling_idx += 1
+		add_child(_build_3d_pier_piling(Vector3(n_px, 0.0, 15.94), 0.17, float(piling_idx) * 0.65))
+		piling_idx += 1
+	add_child(_build_3d_pier_piling(Vector3(46.88, 0.0, 14.50), 0.17, 2.1))
+	for s_px: float in [44.52, 45.66, 46.76, 47.84]:
+		add_child(_build_3d_pier_piling(Vector3(s_px, 0.0, 26.06), 0.17, float(piling_idx) * 0.65))
+		piling_idx += 1
+		add_child(_build_3d_pier_piling(Vector3(s_px, 0.0, 28.94), 0.17, float(piling_idx) * 0.65))
+		piling_idx += 1
+	add_child(_build_3d_pier_piling(Vector3(47.88, 0.0, 27.50), 0.17, 3.3))
+
+	# Clean white-foam shoreline water trim wrapping all exposed wooden pier edges!
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(45.58, 0.068, 12.82), 3.10, 0.46, 0.0, 0.4))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(45.58, 0.068, 16.18), 3.10, 0.46, 0.0, 1.3))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(47.18, 0.068, 14.50), 3.25, 0.52, 90.0, 0.9))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(46.08, 0.068, 25.82), 4.05, 0.46, 0.0, 1.8))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(46.08, 0.068, 29.18), 4.05, 0.46, 0.0, 2.5))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(48.18, 0.068, 27.50), 3.25, 0.52, 90.0, 2.1))
+
+	# 3b. Naturalized Northern Cove Shoreline (softening straight grass-to-water cut right into the cliff base z = 1.9..6.2!)
+	add_child(HD2DEnvironment.build_sloped_pebble_bank(Vector3(44.14, 0.012, 3.95), 4.6, 90.0, 75))
+	add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(44.86, 0.068, 3.95), 4.8, 0.66, 90.0, 0.25))
+	# Clustered mossy coastal boulders + shoreline stepping stones eliminating the straight edge all the way to the cliff wall!
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(44.08, 0.0, 2.08), 1.36, 1))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(43.48, 0.0, 2.62), 1.24, 3))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(44.28, 0.0, 3.12), 1.26, 0))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(43.45, 0.0, 3.65), 1.18, 2))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(44.38, 0.0, 4.15), 1.12, 1))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(43.55, 0.0, 4.85), 0.98, 3))
+	add_child(HD2DEnvironment.build_mossy_basalt_boulder(Vector3(44.40, 0.0, 5.55), 0.84, 0))
+	add_child(HD2DEnvironment.build_mossy_stepping_stone(Vector3(45.18, 0.03, 4.45), 1.02, false, true))
+	add_child(HD2DEnvironment.build_mossy_stepping_stone(Vector3(45.12, 0.03, 2.55), 0.95, true, true))
+	add_child(HD2DEnvironment.build_pixel_rock_debris(Vector3(43.80, 0.0, 5.95), 43, 0.84, Color(0.50, 0.56, 0.48)))
+	# Crisp pixel coastal ferns & swaying shore reeds nestled beside the mossy boulders!
+	for nf in [
+		[Vector3(42.85, 0.0, 2.35), 1.14],
+		[Vector3(42.75, 0.0, 3.35), 1.16],
+		[Vector3(42.20, 0.0, 3.85), 1.08],
+		[Vector3(42.70, 0.0, 4.45), 1.02],
+		[Vector3(42.95, 0.0, 5.35), 0.92],
+		[Vector3(41.90, 0.0, 5.05), 0.96],
+	]:
+		add_child(HD2DEnvironment.build_3d_fern_or_tree(nf[0] as Vector3, false, float(nf[1])))
+	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.78, 0.02, 2.38), 1.10, 1, 0.95))
+	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.72, 0.02, 3.45), 1.08, 0, 0.35))
+	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.62, 0.02, 4.35), 0.98, 1, 1.25))
+	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.22, 0.02, 5.25), 0.92, 2, 2.15))
+
+	# 4. Stepped Coastal Stone Stairs leading up to Reef Arena + Harbour Benches, Crates & Flowerbeds!
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(31.0, 0.0, 10.6), 3.2, 3, 0.0))
+	for bp in [
+		[Vector3(24.5, 0.06, 15.6), 0.0],
+		[Vector3(29.5, 0.06, 22.8), 180.0],
+		[Vector3(41.8, 0.21, 18.2), -90.0],
+		[Vector3(41.8, 0.21, 24.0), -90.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+	for flp in [
+		Vector3(24.8, 0.0, 13.6), Vector3(36.2, 0.0, 13.2),
+		Vector3(17.2, 0.0, 22.8), Vector3(31.6, 0.0, 25.0),
+		Vector3(17.8, 0.0, 29.2), Vector3(34.0, 0.0, 29.8),
+	]:
+		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.2, 1.05)))
+	for crp in [
+		[Vector3(39.4, 0.0, 12.2), 14.0], [Vector3(40.2, 0.0, 21.8), -18.0],
+		[Vector3(15.6, 0.0, 16.4), 10.0], [Vector3(29.8, 0.0, 30.8), -12.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_supply_crates(crp[0] as Vector3, float(crp[1])))
+	for fnc_x in [14.5, 16.3, 28.4, 30.2]:
+		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fnc_x, 0.0, 31.6), 1.65))
+
+	# 5. Coastal Palms, Reef Rocks & Subtle Ground Clutter (zero bare green lawns!)
+	var palm_spots: Array[Array] = [
+		[Vector3(6.2, 0.0, 9.2), 1.15], [Vector3(22.4, 0.0, 6.8), 1.12],
+		[Vector3(38.6, 0.0, 7.6), 1.18], [Vector3(6.4, 0.0, 26.8), 1.10],
+		[Vector3(15.4, 0.0, 31.2), 1.08], [Vector3(33.2, 0.0, 32.0), 1.14],
+	]
+	for pi in range(palm_spots.size()):
+		_spawn_tracked_tree("cycad_palm", palm_spots[pi][0] as Vector3, float(palm_spots[pi][1]), 820 + pi)
+	for rp in [
+		[Vector3(45.6, 0.02, 7.2), 1.15], [Vector3(48.8, 0.02, 20.6), 1.25],
+		[Vector3(45.8, 0.02, 33.4), 1.10], [Vector3(23.2, 0.0, 11.4), 0.72],
+		[Vector3(15.8, 0.0, 24.4), 0.74], [Vector3(32.8, 0.0, 26.8), 0.68],
+	]:
+		add_child(HD2DEnvironment.build_pixel_rock_debris(rp[0] as Vector3, int(rp[0].x), float(rp[1]), Color(0.56, 0.56, 0.52)))
+	# Soft coastal meadow grass tufts & ferns across open pockets
+	for gt_p in [
+		Vector3(16.2, 0.0, 10.8), Vector3(24.2, 0.0, 9.6), Vector3(36.8, 0.0, 10.6),
+		Vector3(16.0, 0.0, 20.8), Vector3(14.8, 0.0, 28.4), Vector3(32.6, 0.0, 23.6),
+		Vector3(36.4, 0.0, 23.2), Vector3(29.8, 0.0, 32.4),
+	]:
+		add_child(HD2DEnvironment.build_3d_fern_or_tree(gt_p, false, 0.94))
+
+	# Golden coastal sunbeams streaming across Reef Arena & Harbor Square!
+	for sh_p in [Vector3(30.5, 5.8, 12.0), Vector3(38.5, 5.8, 19.5)]:
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.11)
+		add_child(sh)
+		_volumetric_godrays.append(sh)
+
+
+func _build_cycad_spire_setpieces() -> void:
+	## Canopy Highlands HD-2D 3D Setpieces:
+	##  - Elevated timber boardwalk balustrades & stepped ramps up to Canopy Arena & Observatory
+	##  - Giant 3D-layered prehistoric ferns & cycads framing every edge & clearing
+	##  - 6 angled volumetric emerald-gold canopy light shafts streaming over the timber decks
+	##  - Benches, flowerbeds, mossy rocks, wooden fences & ground foliage clutter
+	var post_m := HD2DEnvironment.make_interior_wood_mat(Color("#462B16"), Vector3.ONE)
+	var rail_m := HD2DEnvironment.make_interior_wood_mat(Color("#6A4424"), Vector3.ONE)
+
+	# 1. Carved Timber Handrail Posts framing central Canopy Deck & upper walkways!
+	for rp_p in [
+		Vector3(21.1, 0.42, 16.1), Vector3(24.2, 0.42, 16.1), Vector3(29.6, 0.42, 16.1), Vector3(33.0, 0.42, 16.1),
+		Vector3(21.1, 0.42, 22.8), Vector3(23.6, 0.42, 22.8), Vector3(29.6, 0.42, 22.8), Vector3(33.0, 0.42, 22.8),
+	]:
+		HD2DEnvironment.add_box(self, Vector3(0.18, 0.62, 0.18), rp_p, post_m)
+	HD2DEnvironment.add_box(self, Vector3(3.2, 0.09, 0.10), Vector3(22.65, 0.66, 16.1), rail_m)
+	HD2DEnvironment.add_box(self, Vector3(3.4, 0.09, 0.10), Vector3(31.3, 0.66, 16.1), rail_m)
+	HD2DEnvironment.add_box(self, Vector3(2.5, 0.09, 0.10), Vector3(22.35, 0.66, 22.8), rail_m)
+	HD2DEnvironment.add_box(self, Vector3(3.4, 0.09, 0.10), Vector3(31.3, 0.66, 22.8), rail_m)
+
+	# Timber steps ascending toward Canopy Arena terrace
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(27.0, 0.0, 11.4), 3.4, 3, 0.0))
+
+	# 2. Towering Giant 3D-Layered Prehistoric Cycad Palms & Jungle Ferns framing every clearing!
+	var giant_trees: Array[Array] = [
+		["cycad_palm", Vector3(6.2, 0.0, 8.6), 1.38],
+		["triassic_broadleaf", Vector3(17.8, 0.0, 7.8), 1.32],
+		["cycad_palm", Vector3(36.2, 0.0, 7.6), 1.40],
+		["triassic_broadleaf", Vector3(46.8, 0.0, 8.8), 1.35],
+		["cycad_palm", Vector3(6.0, 0.0, 22.2), 1.34],
+		["cycad_palm", Vector3(47.2, 0.0, 21.8), 1.36],
+		["triassic_broadleaf", Vector3(18.6, 0.0, 31.8), 1.28],
+		["cycad_palm", Vector3(34.2, 0.0, 31.8), 1.32],
+		["cycad_palm", Vector3(46.6, 0.0, 31.2), 1.30],
+	]
+	for gi in range(giant_trees.size()):
+		_spawn_tracked_tree(str(giant_trees[gi][0]), giant_trees[gi][1] as Vector3, float(giant_trees[gi][2]), 910 + gi)
+
+	# Dense lush giant prehistoric fern clusters & pixel billboards tucking beneath the elevated walkways!
+	for fp in [
+		[Vector3(19.2, 0.0, 11.6), 1.35], [Vector3(34.8, 0.0, 11.4), 1.38],
+		[Vector3(16.4, 0.0, 21.8), 1.32], [Vector3(36.2, 0.0, 21.6), 1.34],
+		[Vector3(18.2, 0.0, 29.8), 1.28], [Vector3(33.4, 0.0, 29.6), 1.30],
+		[Vector3(44.2, 0.0, 18.8), 1.35], [Vector3(8.6, 0.0, 29.8), 1.32],
+	]:
+		add_child(HD2DEnvironment.build_3d_fern_or_tree(fp[0] as Vector3, false, float(fp[1])))
+	for fb in [
+		[Vector3(20.4, 0.0, 13.8), 1.42, false], [Vector3(33.6, 0.0, 13.6), 1.42, true],
+		[Vector3(19.6, 0.0, 24.4), 1.38, false], [Vector3(35.0, 0.0, 24.2), 1.38, true],
+		[Vector3(31.2, 0.0, 28.4), 1.36, false],
+	]:
+		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", fb[0] as Vector3, float(fb[1]), bool(fb[2]))
+
+	# 3. Canopy Deck Benches, Flowerbeds, Mossy Rocks, Wooden Fences & Glowing Amber Shards near Fuse Crucible!
+	for bp in [
+		[Vector3(23.0, 0.21, 16.8), 0.0],
+		[Vector3(31.0, 0.21, 16.8), 0.0],
+		[Vector3(23.0, 0.21, 22.0), 180.0],
+		[Vector3(31.2, 0.21, 22.0), 180.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+	for flp in [
+		Vector3(18.2, 0.0, 15.6), Vector3(35.8, 0.0, 15.4),
+		Vector3(17.6, 0.0, 24.0), Vector3(36.4, 0.0, 23.8),
+		Vector3(21.4, 0.0, 30.8), Vector3(31.6, 0.0, 30.8),
+	]:
+		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.2, 1.05)))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(16.6, 0.0, 14.2), 0.78, true))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(8.2, 0.0, 14.8), 0.72, true))
+	for rp2 in [
+		[Vector3(19.8, 0.0, 10.6), 0.84], [Vector3(34.2, 0.0, 10.6), 0.80],
+		[Vector3(16.8, 0.0, 20.6), 0.76], [Vector3(36.6, 0.0, 20.6), 0.76],
+	]:
+		add_child(HD2DEnvironment.build_pixel_rock_debris(rp2[0] as Vector3, int(rp2[0].x), float(rp2[1]), Color(0.42, 0.48, 0.40)))
+	for fz in [11.0, 12.8]:
+		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(23.6, 0.0, fz), 1.65))
+		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(30.4, 0.0, fz), 1.65))
+
+	# 4. Dramatic Dappled Emerald-Gold Volumetric Canopy Light Shafts!
+	for sh_d in [
+		[Vector3(23.5, 5.8, 17.5), Color(0.88, 1.0, 0.72), 0.14],
+		[Vector3(30.5, 5.8, 18.2), Color(1.0, 0.96, 0.74), 0.14],
+		[Vector3(15.5, 5.6, 15.2), Color(0.76, 1.0, 0.86), 0.13],
+		[Vector3(27.0, 6.0, 11.2), Color(0.92, 1.0, 0.76), 0.13],
+		[Vector3(37.5, 5.6, 21.0), Color(1.0, 0.95, 0.74), 0.12],
+		[Vector3(24.8, 5.5, 25.5), Color(0.86, 1.0, 0.74), 0.12],
+	]:
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_d[0] as Vector3, 2.5, 7.4, Vector3(12.0, -24.0, -26.0), sh_d[1] as Color, float(sh_d[2]))
+		add_child(sh)
+		_volumetric_godrays.append(sh)
+
+
+func _build_rimwatch_camp_setpieces() -> void:
+	## Rugged Caldera Expedition Outpost HD-2D 3D Setpieces:
+	##  - Elevated northern volcanic basalt ridge platform beneath Battle Tower + ceremonial basalt stairs
+	##  - Twin roaring carved basalt stone braziers flanking the Battle Tower ascent
+	##  - Rugged wooden palisade expedition perimeter fences & stacked expedition supply crates
+	##  - Cozy central Kindle Campfire gathering circle with log benches & warm flickering OmniLight3D
+	##  - Hexagonal basalt outcrops, glowing amber crystal seams & volcanic scree
+	var ridge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#34343C"), Vector3(4.0, 2.4, 1.0), 0.90, true)
+	var ridge_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3(2.0, 1.0, 1.0), 0.56, true)
+
+	# 1. Elevated Northern Battle Ridge Terrace Platform + Ceremonial Steps descending into Main Camp!
+	HD2DEnvironment.add_box(self, Vector3(16.6, 0.22, 6.8), Vector3(26.0, 0.08, 9.2), ridge_mat)
+	HD2DEnvironment.add_box(self, Vector3(16.8, 0.08, 0.24), Vector3(26.0, 0.18, 12.6), ridge_trim)
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(26.0, 0.0, 13.0), 4.2, 4, 0.0))
+
+	# 2. Twin Roaring Carved Basalt Stone Braziers flanking the Battle Tower stairs & Central Campfire!
+	for br_p in [
+		Vector3(22.4, 0.18, 12.0), Vector3(29.6, 0.18, 12.0),
+		Vector3(20.6, 0.06, 20.6), Vector3(31.4, 0.06, 20.6),
+	]:
+		add_child(HD2DEnvironment.build_3d_stone_brazier(br_p, 1.04, true))
+
+	# 3. Cozy Central Kindle Campfire Gathering Ring (log benches & dynamic warm light illuminating nearby NPCs & dinos!)
+	var log_bench_m := HD2DEnvironment.make_interior_wood_mat(Color("#5C3A20"), Vector3(1.6, 1.0, 1.0))
+	var camp_c := Vector3(26.0, 0.06, 21.5)
+	for lb in [
+		[Vector3(-2.35, 0.24, -0.35), Vector3(0.0, 76.0, 0.0)],
+		[Vector3(2.35, 0.24, -0.35), Vector3(0.0, -76.0, 0.0)],
+		[Vector3(0.0, 0.24, 2.25), Vector3(0.0, 0.0, 0.0)],
+	]:
+		HD2DEnvironment.add_box(self, Vector3(1.65, 0.34, 0.44), camp_c + (lb[0] as Vector3), log_bench_m, true, lb[1] as Vector3)
+	# Warm crackling dynamic firelight spilling across central plaza, Keeper Selva, Archivist Dren & Pyrodon!
+	var camp_main_lt := OmniLight3D.new()
+	camp_main_lt.name = "RimwatchCentralCampfireLight"
+	camp_main_lt.light_color = Color("#FF9A32")
+	camp_main_lt.light_energy = 2.45
+	camp_main_lt.omni_range = 9.2
+	camp_main_lt.omni_attenuation = 1.25
+	camp_main_lt.position = camp_c + Vector3(0.0, 1.15, 0.15)
+	add_child(camp_main_lt)
+	_living_glow_lights.append({ "light": camp_main_lt, "base_e": 2.45, "phase": 0.42 })
+
+	# 4. Rugged Wooden Expedition Palisade Fences framing camp terraces!
+	for pal_d in [
+		[Vector3(17.8, 0.0, 10.6), 5, 0.0], [Vector3(34.2, 0.0, 10.6), 5, 0.0],
+		[Vector3(6.4, 0.0, 13.8), 6, 0.0], [Vector3(45.6, 0.0, 13.8), 6, 0.0],
+		[Vector3(6.6, 0.0, 22.8), 5, 0.0], [Vector3(45.4, 0.0, 22.8), 5, 0.0],
+		[Vector3(17.6, 0.0, 31.2), 6, 0.0], [Vector3(34.4, 0.0, 31.2), 6, 0.0],
+		[Vector3(26.0, 0.0, 31.6), 8, 0.0],
+	]:
+		add_child(_build_3d_palisade_segment(pal_d[0] as Vector3, int(pal_d[1]), float(pal_d[2])))
+
+	# 5. Expedition Supply Crates, Park Benches, Hexagonal Basalt Outcrops & Amber Crystal Seams!
+	for cr_d in [
+		[Vector3(16.6, 0.0, 16.2), 14.0], [Vector3(35.2, 0.0, 16.4), -16.0],
+		[Vector3(17.2, 0.0, 25.8), 18.0], [Vector3(34.6, 0.0, 25.6), -12.0],
+		[Vector3(22.4, 0.0, 29.0), 8.0], [Vector3(29.8, 0.0, 29.0), -10.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_supply_crates(cr_d[0] as Vector3, float(cr_d[1])))
+	for bp in [
+		[Vector3(21.0, 0.06, 15.8), 0.0],
+		[Vector3(31.0, 0.06, 15.8), 0.0],
+	]:
+		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+	for hex_p in [
+		[Vector3(7.6, 0.0, 8.8), 1.10], [Vector3(44.4, 0.0, 8.8), 1.12],
+		[Vector3(18.6, 0.0, 8.2), 0.94], [Vector3(33.4, 0.0, 8.2), 0.94],
+		[Vector3(7.2, 0.0, 29.6), 1.06], [Vector3(44.8, 0.0, 29.6), 1.06],
+		[Vector3(17.4, 0.0, 21.8), 0.78], [Vector3(34.8, 0.0, 21.8), 0.78],
+	]:
+		add_child(HD2DEnvironment.build_hex_basalt_cluster(hex_p[0] as Vector3, float(hex_p[1]), true))
+	for amb_p in [
+		Vector3(19.6, 0.0, 11.4), Vector3(32.4, 0.0, 11.4),
+		Vector3(16.8, 0.0, 28.8), Vector3(35.2, 0.0, 28.8),
+	]:
+		add_child(HD2DEnvironment.build_amber_crystal_cluster(amb_p, 0.76, true))
+	# Volcanic scree pebbles & rubble breaking up the basalt floor
+	for sc_p in [
+		[Vector3(21.8, 0.0, 14.4), 0.72], [Vector3(30.2, 0.0, 14.4), 0.70],
+		[Vector3(17.8, 0.0, 23.6), 0.66], [Vector3(34.2, 0.0, 23.6), 0.68],
+		[Vector3(22.6, 0.0, 27.2), 0.64], [Vector3(29.4, 0.0, 27.2), 0.64],
+	]:
+		add_child(HD2DEnvironment.build_pixel_rock_debris(sc_p[0] as Vector3, int(sc_p[0].x), float(sc_p[1]), Color(0.32, 0.30, 0.34)))
+
+	# Warm golden-amber caldera ridge sunbeams hitting the Battle Tower & Campfire!
+	for sh_r in [Vector3(26.0, 6.2, 11.2), Vector3(26.0, 5.8, 22.0)]:
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_r, 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.84, 0.56), 0.11)
+		add_child(sh)
+		_volumetric_godrays.append(sh)
+
+
+func _mount_3d_sky_gliders(sky2d: SkyGliderAmbient) -> void:
+	var birds: Array[Node3D] = []
+	var shadows: Array[MeshInstance3D] = []
+	var btex := _make_sky_glider_3d_tex(sky2d.glider_kind)
+	var shad_mat := StandardMaterial3D.new()
+	shad_mat.albedo_color = Color(0.02, 0.04, 0.07, 0.24)
+	shad_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	shad_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	for i in range(sky2d.gliders.size()):
+		var bsp := Sprite3D.new()
+		bsp.name = "HD2DSkyGlider_%d" % i
+		bsp.texture = btex
+		bsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		bsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		bsp.pixel_size = 0.065 if sky2d.glider_kind == "pterosaur" else 0.052
+		bsp.rotation_degrees = Vector3(-76.0, 0.0, 0.0)
+		add_child(bsp)
+		birds.append(bsp)
+
+		var sh_mi := MeshInstance3D.new()
+		var plane := PlaneMesh.new()
+		plane.size = Vector2(1.4, 0.9) if sky2d.glider_kind == "pterosaur" else Vector2(0.95, 0.65)
+		sh_mi.mesh = plane
+		sh_mi.material_override = shad_mat
+		add_child(sh_mi)
+		shadows.append(sh_mi)
+
+	_living_glider_pairs.append({ "sky2d": sky2d, "birds": birds, "shadows": shadows })
+
+
+static func _make_sky_glider_3d_tex(kind: String) -> ImageTexture:
+	var w := 28
+	var h := 24
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var col := Color("#2B2226") if kind == "pterosaur" else Color("#EFECE0")
+	var acc := Color("#5A3E34") if kind == "pterosaur" else Color("#8E9CAE")
+	for y in range(2, h - 2):
+		var dy := absf(float(y - 12))
+		var x_lo := int(round(4.0 + dy * 0.45))
+		var x_hi := int(round(24.0 - dy * 1.1))
+		if dy < 2.2:
+			x_lo = 3
+			x_hi = 25
+		for x in range(maxi(1, x_lo), mini(w - 1, x_hi)):
+			img.set_pixel(x, y, acc if dy > 6.5 else col)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_3d_lucky_vending_machine(world_pos: Vector3, prop_name: String) -> Node3D:
+	## True 3D pixel-textured crimson-and-aged-bronze Lucky Vending Machine (TEXTURE_FILTER_NEAREST)
+	var root := Node3D.new()
+	root.name = "HD2DVending_" + prop_name
+	root.position = world_pos
+
+	# Generate crisp nearest-neighbor front facade pixel texture (24x36)
+	var img := Image.create(24, 36, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#8E2C28"))
+	# Aged-bronze outer rim + corner rivets
+	for x in range(24):
+		img.set_pixel(x, 0, Color("#8C6239"))
+		img.set_pixel(x, 35, Color("#563A20"))
+	for y in range(36):
+		img.set_pixel(0, y, Color("#8C6239"))
+		img.set_pixel(23, y, Color("#563A20"))
+	# Glowing amber top marquee (y: 2..6)
+	for y in range(2, 7):
+		for x in range(2, 22):
+			img.set_pixel(x, y, Color("#F4A236") if y > 2 else Color("#FFD26E"))
+	# Dark chilled glass showcase (x: 2..14, y: 9..22)
+	for y in range(9, 23):
+		for x in range(2, 15):
+			var edge := (x == 2 or x == 14 or y == 9 or y == 22)
+			img.set_pixel(x, y, Color("#8C6239") if edge else Color("#141922"))
+	# Three chilled soda cans (Fresh Water cyan, Soda Pop crimson, Amber Lemonade gold)
+	for y in range(12, 19):
+		for x in range(4, 6):
+			img.set_pixel(x, y, Color("#46C8F4"))
+		for x in range(8, 10):
+			img.set_pixel(x, y, Color("#F0544F"))
+		for x in range(11, 13):
+			img.set_pixel(x, y, Color("#FFD24D"))
+	# Coin slot + glowing emerald/amber buttons on right (x: 16..21, y: 10..21)
+	for y in range(10, 22):
+		for x in range(16, 22):
+			img.set_pixel(x, y, Color("#1A1B20"))
+	img.set_pixel(18, 12, Color("#76F0A4"))
+	img.set_pixel(19, 12, Color("#76F0A4"))
+	img.set_pixel(18, 15, Color("#F4A236"))
+	img.set_pixel(19, 15, Color("#F4A236"))
+	img.set_pixel(18, 18, Color("#F4A236"))
+	img.set_pixel(19, 18, Color("#F4A236"))
+	# Lower bronze dispense chute (x: 3..20, y: 26..32)
+	for y in range(26, 33):
+		for x in range(3, 21):
+			var edge := (x == 3 or x == 20 or y == 26 or y == 32)
+			img.set_pixel(x, y, Color("#C89B4B") if edge else Color("#0F1116"))
+	var front_tex := ImageTexture.create_from_image(img)
+
+	var body := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(1.18, 1.82, 0.78)
+	body.mesh = bm
+	body.position = Vector3(0.0, 0.91, 0.0)
+	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var side_mat := StandardMaterial3D.new()
+	side_mat.albedo_color = Color("#7A2320")
+	side_mat.roughness = 0.72
+	body.material_override = side_mat
+	root.add_child(body)
+
+	var facade := Sprite3D.new()
+	facade.name = "VendingFrontFacade"
+	facade.texture = front_tex
+	facade.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	facade.pixel_size = 0.049
+	facade.shaded = false
+	facade.position = Vector3(0.0, 0.91, 0.405)
+	root.add_child(facade)
+
+	var light := OmniLight3D.new()
+	light.light_color = Color("#FFBA54")
+	light.light_energy = 0.55
+	light.omni_range = 2.6
+	light.position = Vector3(0.0, 1.48, 0.56)
+	root.add_child(light)
+	return root
+
+
+func _sync_follower_antic_bubble_3d(active: bool, emote_kind: String, anim_t: float) -> void:
+	if not is_instance_valid(follower_billboard):
+		return
+	if not active:
+		if is_instance_valid(_follower_antic_bubble_3d):
+			_follower_antic_bubble_3d.visible = false
+		return
+	if not is_instance_valid(_follower_antic_bubble_3d):
+		_follower_antic_bubble_3d = Sprite3D.new()
+		_follower_antic_bubble_3d.name = "FollowerIdleAnticEmote3D"
+		_follower_antic_bubble_3d.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_follower_antic_bubble_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_follower_antic_bubble_3d.pixel_size = 0.048
+		_follower_antic_bubble_3d.shaded = false
+		_follower_antic_bubble_3d.no_depth_test = true
+		_follower_antic_bubble_3d.render_priority = 16
+		follower_billboard.add_child(_follower_antic_bubble_3d)
+	if emote_kind != _follower_antic_last_emote or _follower_antic_bubble_3d.texture == null:
+		_follower_antic_last_emote = emote_kind
+		_follower_antic_bubble_3d.texture = OverworldFollowerDinosaur.get_pixel_antic_emote_texture(emote_kind)
+	_follower_antic_bubble_3d.visible = true
+	_follower_antic_bubble_3d.position = Vector3(0.0, 1.52 + sin(anim_t * 3.8) * 0.08, 0.15)
+
+
+
+
+

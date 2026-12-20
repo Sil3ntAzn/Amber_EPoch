@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "dialga"
+display_name = "Dialga"
+level = 84
+title_tag = "TEMPORAL ANOMALY"
+roar_dialogue_line = "GYAAAOOOOH!! Ancient basalt stairs rise through fractured time as Dialga answers the keystone!"
+cry_sfx = "dialga"
+encounter_bgm = "bgm_battle_legendary_temporal"
+arena_environment_id = "epoch_observatory"
+arena_hazard_preset = "tectonic_pulses"
+lighting_preset_id = "NIGHT_CITADEL"
+cinematic_style = 2
+element_color = Color(0.721569, 0.439216, 1, 1)
+secondary_color = Color(0.956863, 0.635294, 0.211765, 1)
+lighting_mood = "void_eclipse"
+starts_sealed = false
+required_key_item = "apex_resonance_key"
+encounter_flag = "shrine_temporal_dialga"
+sealed_inscription_title = "TEMPORAL KEYSTONE SEAL"
+sealed_inscription_text = "Engraved bronze numerals stall in mid-motion: 'Insert the Apex Resonance Key to raise the temporal bridge.'"

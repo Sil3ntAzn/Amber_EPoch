@@ -32,7 +32,7 @@ func _play_enum_cue(cue: Cue, pitch_scale: float) -> void:
 		match cue:
 			Cue.PARRY:
 				if AudioManager.has_external_audio("sfx", "parry"):
-					AudioManager.play_sfx("parry", 0.02, 0.0)
+					AudioManager.play_combat_sfx("parry", 0.0)
 					return
 			Cue.HEAL:
 				if AudioManager.has_external_audio("jingles", "heal_jingle"):
@@ -48,11 +48,11 @@ func _play_enum_cue(cue: Cue, pitch_scale: float) -> void:
 					return
 			Cue.BUY, Cue.CONFIRM:
 				if AudioManager.has_external_audio("sfx", "ui_confirm"):
-					AudioManager.play_sfx("ui_confirm", 0.02, 0.0)
+					AudioManager.play_ui_sfx("confirm", 0.0)
 					return
 			Cue.CANCEL:
 				if AudioManager.has_external_audio("sfx", "ui_cancel"):
-					AudioManager.play_sfx("ui_cancel", 0.02, 0.0)
+					AudioManager.play_ui_sfx("cancel", 0.0)
 					return
 	match cue:
 		Cue.PARRY:
@@ -94,62 +94,51 @@ static func play_cue(cue_name: String, host: Node) -> void:
 				if AudioManager.has_external_audio("jingles", "evolution_complete"):
 					AudioManager.play_jingle("evolution_complete")
 					return
-			"parry", "guard", "guard_block":
-				if AudioManager.has_external_audio("sfx", "parry"):
-					AudioManager.play_sfx("parry", 0.03, 0.0)
-					return
+			"parry", "perfect_guard":
+				AudioManager.play_combat_sfx("parry", 0.0)
+				return
+			"guard", "guard_block":
+				AudioManager.play_combat_sfx("guard_block", 0.0)
+				return
 			"dodge", "dodge_dash":
-				if AudioManager.has_external_audio("sfx", "dodge_dash"):
-					AudioManager.play_sfx("dodge_dash", 0.04, 0.0)
-					return
+				AudioManager.play_combat_sfx("dodge_dash", 0.0)
+				return
 			"buy", "coin", "amulet_coin", "confirm", "ui_confirm":
-				if AudioManager.has_external_audio("sfx", "ui_confirm"):
-					AudioManager.play_sfx("ui_confirm", 0.02, 0.0)
-					return
+				AudioManager.play_ui_sfx("confirm", 0.0)
+				return
 			"select", "ui_select":
-				if AudioManager.has_external_audio("sfx", "ui_select"):
-					AudioManager.play_sfx("ui_select", 0.02, -1.5)
-					return
-			"ui_cursor", "focus", "ui_focus":
-				if AudioManager.has_external_audio("sfx", "ui_cursor"):
-					AudioManager.play_sfx("ui_cursor", 0.02, -2.5)
-					return
+				AudioManager.play_sfx("ui_select", 0.0, -1.5, "SFX_UI")
+				return
+			"ui_cursor", "focus", "ui_focus", "ui_hover":
+				AudioManager.play_ui_sfx("cursor", -1.0)
+				return
 			"hit", "hit_normal":
-				if AudioManager.has_external_audio("sfx", "hit_normal"):
-					AudioManager.play_sfx("hit_normal", 0.04, 0.0)
-					return
+				AudioManager.play_combat_sfx("hit_normal", 0.0)
+				return
 			"hit_super_effective":
-				if AudioManager.has_external_audio("sfx", "hit_super_effective"):
-					AudioManager.play_sfx("hit_super_effective", 0.03, 0.5)
-					return
+				AudioManager.play_combat_sfx("hit_super_effective", 0.5)
+				return
 			"hit_not_very_effective":
-				if AudioManager.has_external_audio("sfx", "hit_not_very_effective"):
-					AudioManager.play_sfx("hit_not_very_effective", 0.03, -1.0)
-					return
+				AudioManager.play_combat_sfx("hit_not_very_effective", -1.0)
+				return
 			"hit_crit":
-				if AudioManager.has_external_audio("sfx", "hit_crit"):
-					AudioManager.play_sfx("hit_crit", 0.03, 0.5)
-					return
+				AudioManager.play_combat_sfx("hit_crit", 0.5)
+				return
 			"door_slide", "door_enter", "door_exit":
-				if AudioManager.has_external_audio("sfx", "door_slide"):
-					AudioManager.play_sfx("door_slide", 0.02, -1.0)
-					return
+				AudioManager.play_world_sfx("door_open", "stone", -1.0)
+				return
 			"orb_toss", "orb_throw":
-				if AudioManager.has_external_audio("sfx", "orb_throw"):
-					AudioManager.play_sfx("orb_throw", 0.03, 0.0)
-					return
+				AudioManager.play_sfx("orb_throw", 0.03, 0.0, "SFX_BATTLE")
+				return
 			"orb_pop":
-				if AudioManager.has_external_audio("sfx", "orb_pop"):
-					AudioManager.play_sfx("orb_pop", 0.03, 0.0)
-					return
+				AudioManager.play_sfx("orb_pop", 0.03, 0.0, "SFX_BATTLE")
+				return
 			"glitch":
-				if AudioManager.has_external_audio("sfx", "glitch"):
-					AudioManager.play_sfx("glitch", 0.04, -1.0)
-					return
+				AudioManager.play_sfx("glitch", 0.04, -1.0, "SFX_WORLD")
+				return
 			"cancel", "ui_cancel":
-				if AudioManager.has_external_audio("sfx", "ui_cancel"):
-					AudioManager.play_sfx("ui_cancel", 0.02, -1.0)
-					return
+				AudioManager.play_ui_sfx("cancel", -0.5)
+				return
 			_:
 				if AudioManager.has_external_audio("sfx", key):
 					AudioManager.play_sfx(key, 0.03, 0.0)

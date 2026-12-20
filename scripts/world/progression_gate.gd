@@ -19,6 +19,9 @@ var _was_unlocked: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Layer 2: Progression Barriers / Gates
+	collision_layer = 2
+	collision_mask = 0
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	if not is_in_group("progression_gates"):

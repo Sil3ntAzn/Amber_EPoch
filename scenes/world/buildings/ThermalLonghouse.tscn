@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="ThermalLonghouse" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "thermal_longhouse"
+building_preset = "custom"
+building_id = "thermal_longhouse"
+building_title = "THERMAL LONGHOUSE"
+plaque_short_label = "LONGHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+footprint_size = Vector2(84, 52)
+facade_height = 48.0
+roof_height = 34.0
+door_width = 22.0
+accent_color = Color(0.58, 0.86, 1.0, 1.0)
+hologram_icon = "none"
+exit_tile_offset = Vector2(0, 22)

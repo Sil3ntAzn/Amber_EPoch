@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_ambrix.tres" id="enc_data"]
+
+[node name="ShrineOrigAmbrix" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_ambrix"
+legendary_species_id = "ambrix"
+boss_level = 75
+cave_theme = "abyssal"
+biome_layout_override = "abyssal_sea_cave"
+shrine_title_override = "TIDEGLASS AMBER HOLLOW"
+entrance_style_override = "breach_abyss"
+cry_line_override = "CHIII-RIIIX!! Suspended amber droplets freeze mid-air as Ambrix shimmers into the hollow!"
+ambient_cue_override = "amb_coastal_waves"
+shrine_bgm_override = "bgm_shrine_abyssal"
+battle_bgm_override = "bgm_battle_legendary_psychic"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/tideglass_cove.tscn"

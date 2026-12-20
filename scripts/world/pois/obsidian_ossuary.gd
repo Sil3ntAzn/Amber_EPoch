@@ -1,0 +1,670 @@
+class_name ObsidianOssuary
+extends LandmarkStageBase
+
+## Side-Mission POI #3 & Extinction Memorial Sanctuary — Obsidian Ossuary
+## (res://scenes/pois/ObsidianOssuary.tscn).
+##
+## Features:
+##  - Side Quest (`side_obsidian_ossuary`): recover stolen Bronze Heirloom -> clear fog -> static Phantom encounter.
+##  - Extinction Mode Stone Monument: automatically inscribes every fallen Extinction partner onto
+##    a carved-bronze memorial plaque displaying species sprite, nickname, level, and location/opponent of defeat.
+##  - Subtle crimson-bronze HUD badge (`btn_crimson_bronze.png`) when Extinction Mode is active.
+
+signal heirloom_recovered
+signal ossuary_fog_cleared
+signal phantom_encounter_started(battle_context: Dictionary)
+signal memorial_plaque_opened(record_count: int)
+signal chrono_rift_portal_opened(ui: ChronoRiftUI)
+signal chrono_rift_portal_closed
+signal echoes_accord_climax_completed(result: Dictionary)
+
+const CHRONO_RIFT_UI_SCENE := "res://ui/ChronoRiftUI.tscn"
+
+var heirloom_found: bool = false
+var fog_cleared: bool = false
+@export var auto_trigger_roamer_cutscene: bool = true
+var _phantom_sprite: Sprite3D = null
+var _thief_sprite: Sprite3D = null
+var _memorial_modal_layer: CanvasLayer = null
+var _extinction_hud_badge: PanelContainer = null
+var chrono_rift_archway: Node3D = null
+var _chrono_vortex_ring: MeshInstance3D = null
+var _chrono_vortex_inner: MeshInstance3D = null
+var _chrono_veil_mesh: MeshInstance3D = null
+var _chrono_corrupted_spark: MeshInstance3D = null
+var _chrono_vortex_light: OmniLight3D = null
+var _chrono_archway_stabilized: bool = false
+var _chrono_rift_ui: ChronoRiftUI = null
+var _chrono_anim_time: float = 0.0
+var _orin_ossuary_sprite: Sprite3D = null
+var _accord_tablet_prop: Node3D = null
+
+
+func _ready() -> void:
+	landmark_id = "obsidian_ossuary"
+	landmark_title = "OBSIDIAN OSSUARY"
+	landmark_subtitle = "EXTINCTION MEMORIAL · TAR-PIT SANCTUARY" if ExtinctionManager.is_active() else "SIDE POI · TAR-PIT GRAVEYARD"
+	super._ready()
+	if QuestManager != null:
+		heirloom_found = bool(QuestManager.get_poi_flag("ossuary_heirloom_found", false))
+		fog_cleared = bool(QuestManager.get_poi_flag("ossuary_fog_cleared", false))
+		if not fog_cleared and not QuestManager.is_quest_completed("side_obsidian_ossuary"):
+			if not QuestManager.is_quest_active("side_obsidian_ossuary"):
+				QuestManager.start_quest("side_obsidian_ossuary", false)
+	_apply_fog_state()
+	_sync_extinction_hud_badge()
+	if auto_trigger_roamer_cutscene:
+		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _try_auto_roamer_cutscene() -> void:
+	if RoamingCutsceneDirector != null and bool(RoamingCutsceneDirector.can_trigger_cutscene("event_sinnoh_roamers", "mesprit").get("ok", false)):
+		await trigger_roamer_cutscene()
+
+
+func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
+	if RoamingCutsceneDirector == null:
+		return { "ok": false, "reason": "no_director" }
+	var opts := options.duplicate(true)
+	opts["sub_key"] = "mesprit"
+	return await RoamingCutsceneDirector.play_cutscene("event_sinnoh_roamers", self, opts)
+
+
+func _get_default_env_colors() -> Dictionary:
+	return {
+		"bg": Color("#110D1B"),
+		"ambient": Color("#463864"),
+		"ambient_energy": 0.72,
+		"sun_color": Color("#A898D8"),
+		"sun_energy": 0.85,
+		"sun_rot": Vector3(-38.0, -24.0, 0.0),
+		"fog_enabled": true,
+		"fog_color": Color("#1E1630"),
+		"fog_density": 0.036,
+		"glow_intensity": 0.68,
+	}
+
+
+func _build_landmark_geometry() -> void:
+	var mud_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#343040"), Vector3(8.0, 8.0, 1.0), 0.90)
+	var tar_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#161224"), Vector3(6.0, 6.0, 1.0), 0.22, Color("#4C2282"), 0.55)
+	var tomb_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#2B2838"), Vector3(1.5, 2.0, 1.0), 0.85)
+	var mon_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#1E1B28"), Vector3(2.0, 2.5, 1.0), 0.78, Color("#B44A2C"), 0.22)
+	var bronze_mat := make_px_mat("", Color("#8C6239"), Vector3.ONE, 0.45, Color("#F4A236"), 0.35)
+	var wisp_mat := make_px_mat("", Color("#B278FF"), Vector3.ONE, 0.2, Color("#9846FF"), 2.1)
+	wisp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var ember_mat := make_px_mat("", Color("#E85A3C"), Vector3.ONE, 0.2, Color("#FF7442"), 2.4)
+	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	add_plane(stage_root, Vector2(28.0, 24.0), Vector3(0.0, -0.15, -2.0), tar_mat)
+	add_box(stage_root, Vector3(11.0, 0.35, 13.0), Vector3(0.0, -0.05, -0.5), mud_mat)
+
+	# Central Carved Obsidian Memorial Stone Monument (Northern Dais)
+	add_box(stage_root, Vector3(3.4, 0.28, 2.2), Vector3(0.0, 0.22, -4.6), tomb_mat)
+	add_box(stage_root, Vector3(2.1, 2.85, 0.55), Vector3(0.0, 1.72, -5.0), mon_mat)
+	add_box(stage_root, Vector3(2.3, 0.22, 0.68), Vector3(0.0, 3.22, -5.0), bronze_mat)
+	add_box(stage_root, Vector3(1.55, 1.65, 0.08), Vector3(0.0, 1.78, -4.69), bronze_mat)
+	# Twin Eternal Memorial Braziers flanking the stone monument
+	for b_side: float in [-1.55, 1.55]:
+		add_cyl(stage_root, 0.28, 0.36, 0.85, 8, Vector3(b_side, 0.72, -4.4), tomb_mat)
+		add_cyl(stage_root, 0.16, 0.12, 0.32, 8, Vector3(b_side, 1.28, -4.4), ember_mat, Vector3.ZERO, false)
+		add_omni(stage_root, Vector3(b_side, 1.55, -4.3), Color("#FF7844"), 1.85, 6.5)
+
+	# Carved Obsidian Headstones & Pale-Violet Spirit Lanterns
+	for side: float in [-1.0, 1.0]:
+		for i in range(3):
+			var pz := 2.4 - float(i) * 2.4
+			add_box(stage_root, Vector3(0.85, 1.55, 0.32), Vector3(side * 4.0, 0.78, pz), tomb_mat)
+			add_cyl(stage_root, 0.14, 0.14, 0.28, 8, Vector3(side * 3.1, 1.15, pz + 0.35), wisp_mat, Vector3.ZERO, false)
+		add_omni(stage_root, Vector3(side * 3.4, 1.6, -1.2), Color("#9E54FF"), 1.7, 7.5)
+
+	# Overworld TM Capsule: TM25 Shadow Ball resting beside the east spirit lantern!
+	spawn_tm_capsule("tm_shadow_ball", "obsidian_ossuary_tm25", Vector3(2.5, 0.12, 3.1))
+
+	# Post-Game Chrono-Rift Archway (East Sanctuary Alcove — houses all 40 mainline Rift Legendaries!)
+	_build_chrono_rift_archway(tomb_mat, bronze_mat)
+
+	spawn_player_at(Vector3(0.0, 0.12, 3.6), 3)
+	_thief_sprite = spawn_creature_3d("velorix", Vector3(-2.1, 0.12, 0.8), 1.55, false, false, 0.07)
+	_phantom_sprite = spawn_creature_3d("giratina", Vector3(0.0, 0.55, -2.6), 2.85, false, false, 0.10)
+	_phantom_sprite.visible = false
+
+
+func _build_chrono_rift_archway(tomb_mat: Material, bronze_mat: Material) -> void:
+	chrono_rift_archway = Node3D.new()
+	chrono_rift_archway.name = "ChronoRiftArchway"
+	chrono_rift_archway.position = Vector3(3.05, 0.12, -2.05)
+	chrono_rift_archway.rotation_degrees = Vector3(0.0, -24.0, 0.0)
+	stage_root.add_child(chrono_rift_archway)
+
+	var vortex_purple := make_px_mat("", Color("#C068FF"), Vector3.ONE, 0.20, Color("#9638FF"), 2.35)
+	vortex_purple.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var vortex_gold := make_px_mat("", Color("#FFE278"), Vector3.ONE, 0.20, Color("#F4A236"), 2.15)
+	vortex_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var veil_mat := make_px_mat("", Color("#1C0E34"), Vector3.ONE, 0.15, Color("#5E26B8"), 1.35)
+	veil_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	# Stepped carved-obsidian pedestal + twin pillars + bronze lintel arch
+	add_box(chrono_rift_archway, Vector3(2.55, 0.22, 1.15), Vector3(0.0, 0.11, 0.0), tomb_mat)
+	for side: float in [-0.95, 0.95]:
+		add_box(chrono_rift_archway, Vector3(0.36, 2.55, 0.42), Vector3(side, 1.48, 0.0), tomb_mat)
+		add_box(chrono_rift_archway, Vector3(0.42, 0.16, 0.48), Vector3(side, 2.78, 0.0), bronze_mat)
+	add_box(chrono_rift_archway, Vector3(2.42, 0.28, 0.50), Vector3(0.0, 2.94, 0.0), bronze_mat)
+	# Glowing amber keystone diamond at arch crown
+	add_box(chrono_rift_archway, Vector3(0.28, 0.28, 0.28), Vector3(0.0, 3.12, 0.12), vortex_gold, Vector3(0.0, 0.0, 45.0), false)
+
+	var v_center := Vector3(0.0, 1.54, 0.0)
+	# Temporal vortex disc & counter-rotating rings inside the archway
+	_chrono_veil_mesh = add_cyl(chrono_rift_archway, 0.72, 0.72, 0.06, 20, v_center, veil_mat, Vector3(90.0, 0.0, 0.0), false)
+
+	_chrono_vortex_ring = MeshInstance3D.new()
+	var tm1 := TorusMesh.new()
+	tm1.inner_radius = 0.68
+	tm1.outer_radius = 0.78
+	tm1.rings = 32
+	_chrono_vortex_ring.mesh = tm1
+	_chrono_vortex_ring.position = v_center + Vector3(0.0, 0.0, 0.05)
+	_chrono_vortex_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	_chrono_vortex_ring.material_override = vortex_purple
+	chrono_rift_archway.add_child(_chrono_vortex_ring)
+
+	_chrono_vortex_inner = MeshInstance3D.new()
+	var tm2 := TorusMesh.new()
+	tm2.inner_radius = 0.40
+	tm2.outer_radius = 0.48
+	tm2.rings = 24
+	_chrono_vortex_inner.mesh = tm2
+	_chrono_vortex_inner.position = v_center + Vector3(0.0, 0.0, 0.09)
+	_chrono_vortex_inner.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	_chrono_vortex_inner.material_override = vortex_gold
+	chrono_rift_archway.add_child(_chrono_vortex_inner)
+
+	# Deeper Corrupted Rift harmonic core diamond (revealed when archway stabilizes at Step 4!)
+	var corrupt_mat := make_px_mat("", Color("#E040FB"), Vector3.ONE, 0.14, Color("#C724FF"), 2.8)
+	corrupt_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_chrono_corrupted_spark = add_box(chrono_rift_archway, Vector3(0.24, 0.24, 0.24), v_center + Vector3(0.0, 0.0, 0.14), corrupt_mat, Vector3(45.0, 45.0, 0.0), false)
+	_chrono_corrupted_spark.name = "CorruptedRiftTeaseSpark"
+	_chrono_corrupted_spark.visible = false
+
+	_chrono_vortex_light = add_omni(chrono_rift_archway, v_center + Vector3(0.0, 0.0, 0.45), Color("#BA6AFF"), 2.3, 7.6)
+
+	# Archivist Orin beside the Chrono-Rift Archway (arrives once Echoes of the Accord Step >= 1)
+	_orin_ossuary_sprite = spawn_character_3d("lorekeeper", Vector3(1.65, 0.12, -1.55), 0, 1.50)
+	_orin_ossuary_sprite.name = "ArchivistOrinOssuarySprite"
+	_orin_ossuary_sprite.visible = false
+
+	# Final Accord Lore Tablet monolith (unlocked at Step 4 after Eternatus!)
+	_accord_tablet_prop = Node3D.new()
+	_accord_tablet_prop.name = "FinalAccordLoreTablet"
+	_accord_tablet_prop.position = Vector3(1.65, 0.12, -3.15)
+	_accord_tablet_prop.visible = false
+	stage_root.add_child(_accord_tablet_prop)
+	add_box(_accord_tablet_prop, Vector3(0.86, 1.25, 0.22), Vector3(0.0, 0.62, 0.0), tomb_mat)
+	add_box(_accord_tablet_prop, Vector3(0.70, 0.92, 0.06), Vector3(0.0, 0.64, 0.11), bronze_mat)
+	add_omni(_accord_tablet_prop, Vector3(0.0, 0.95, 0.35), Color("#FFE278"), 1.6, 4.8)
+
+	refresh_chrono_rift_archway()
+
+
+func is_chrono_archway_stabilized() -> bool:
+	return _chrono_archway_stabilized
+
+
+func set_stabilized_visual(stabilized: bool) -> void:
+	## Shifts the Chrono-Rift Archway from volatile purple distortion into serene cyan-gold
+	## Chrono-Loom harmony and exposes the deeper Corrupted Rift diamond core!
+	_chrono_archway_stabilized = stabilized
+	var ring_mat := make_px_mat(
+		"",
+		Color("#63E2FF") if stabilized else Color("#C068FF"),
+		Vector3.ONE,
+		0.18,
+		Color("#34C8FF") if stabilized else Color("#9638FF"),
+		2.55 if stabilized else 2.35
+	)
+	ring_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var inner_mat := make_px_mat(
+		"",
+		Color("#FFF4B2") if stabilized else Color("#FFE278"),
+		Vector3.ONE,
+		0.18,
+		Color("#FFBE3B") if stabilized else Color("#F4A236"),
+		2.45 if stabilized else 2.15
+	)
+	inner_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var veil_mat := make_px_mat(
+		"",
+		Color("#0E2842") if stabilized else Color("#1C0E34"),
+		Vector3.ONE,
+		0.15,
+		Color("#2CB8E8") if stabilized else Color("#5E26B8"),
+		1.55 if stabilized else 1.35
+	)
+	veil_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	if is_instance_valid(_chrono_vortex_ring):
+		_chrono_vortex_ring.material_override = ring_mat
+	if is_instance_valid(_chrono_vortex_inner):
+		_chrono_vortex_inner.material_override = inner_mat
+	if is_instance_valid(_chrono_veil_mesh):
+		_chrono_veil_mesh.material_override = veil_mat
+	if is_instance_valid(_chrono_vortex_light):
+		_chrono_vortex_light.light_color = Color("#72EEFF") if stabilized else Color("#BA6AFF")
+		_chrono_vortex_light.light_energy = 2.65 if stabilized else 2.30
+	if is_instance_valid(_chrono_corrupted_spark):
+		_chrono_corrupted_spark.visible = stabilized
+
+
+func refresh_chrono_rift_archway() -> bool:
+	var archway_active: bool = (SideStoryManager != null and SideStoryManager.is_chrono_rift_archway_active()) \
+		or (ChronoRiftManager != null and ChronoRiftManager.is_postgame_unlocked())
+	if is_instance_valid(chrono_rift_archway):
+		chrono_rift_archway.visible = archway_active
+	if is_instance_valid(_orin_ossuary_sprite):
+		_orin_ossuary_sprite.visible = (SideStoryManager != null and SideStoryManager.is_orin_at_ossuary())
+	if is_instance_valid(_accord_tablet_prop):
+		_accord_tablet_prop.visible = (SideStoryManager != null and SideStoryManager.is_accord_lore_tablet_unlocked())
+	var is_stab: bool = (SideStoryManager != null and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) >= 4) \
+		or (GameState != null and bool(GameState.side_story_meta.get("chrono_archway_stabilized", false)))
+	set_stabilized_visual(is_stab)
+	return archway_active
+
+
+func play_echoes_of_the_accord_climax_cutscene(options: Dictionary = {}) -> Dictionary:
+	## Runs the post-Eternatus Obsidian Ossuary Climax cutscene via SideStoryManager:
+	## pans to the Chrono-Rift Archway, fires the cyan-white-gold aura_pillar stabilization pulse,
+	## switches the archway into serene stabilized harmony + Corrupted Rift spark, unlocks the
+	## Final Accord Lore Tablet, records the West Alcove Museum Plaque, and awards +15 Relic Shards!
+	if SideStoryManager == null:
+		return { "ok": false, "reason": "no_side_story_manager" }
+	if is_instance_valid(_orin_ossuary_sprite):
+		_orin_ossuary_sprite.visible = true
+	if is_instance_valid(chrono_rift_archway):
+		chrono_rift_archway.visible = true
+
+	var opts := options.duplicate(true)
+	opts["scene_node"] = self
+	opts["on_stabilize_archway"] = func() -> void:
+		set_stabilized_visual(true)
+
+	var res: Dictionary = await SideStoryManager.play_echoes_of_the_accord_climax(
+		self,
+		_orin_ossuary_sprite,
+		chrono_rift_archway,
+		camera,
+		opts
+	)
+	refresh_chrono_rift_archway()
+	if bool(res.get("ok", false)):
+		echoes_accord_climax_completed.emit(res.duplicate(true))
+	return res
+
+
+func run_orin_tier_calibration(tier_id: String = "", pin_banner: bool = false) -> Dictionary:
+	## Runs Archivist Orin's short shrine calibration event for a Chrono-Rift tier (2-3 lines of Orin lore)
+	## and unlocks the next sequential tier in ChronoRiftUI.tscn!
+	if SideStoryManager == null:
+		return { "ok": false, "reason": "no_side_story_manager" }
+	var tid := tier_id.strip_edges().to_lower()
+	if tid.is_empty():
+		tid = SideStoryManager.get_next_calibratable_tier()
+	var res := SideStoryManager.complete_tier_calibration(tid, false, pin_banner)
+	refresh_chrono_rift_archway()
+	if bool(res.get("ok", false)):
+		var orin_p := SideStoryManager.get_portrait_texture(SideStoryManager.STORY_ECHOES_ACCORD, "orin")
+		var dlgs: Array = res.get("dialogue", []) as Array
+		if not dlgs.is_empty() and dlgs[0] is Dictionary:
+			var first_d: Dictionary = dlgs[0] as Dictionary
+			show_bronze_dialogue(
+				str(first_d.get("speaker", "ARCHIVIST ORIN")),
+				str(first_d.get("title_tag", "CHRONO-RIFT CALIBRATED")),
+				str(first_d.get("text", "The archway's harmonic resonance has locked in!")),
+				orin_p
+			)
+	return res
+
+
+func inspect_accord_lore_tablet() -> Dictionary:
+	if SideStoryManager == null:
+		return { "unlocked": false }
+	var tab := SideStoryManager.get_accord_lore_tablet_data()
+	if bool(tab.get("unlocked", false)):
+		var orin_p := SideStoryManager.get_portrait_texture(SideStoryManager.STORY_ECHOES_ACCORD, "orin")
+		show_bronze_dialogue("FINAL ACCORD LORE TABLET", str(tab.get("title", "")), str(tab.get("text", "")), orin_p)
+	return tab
+
+
+func _on_landmark_process(delta: float) -> void:
+	if is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
+		_chrono_anim_time += delta
+		if is_instance_valid(_chrono_vortex_ring):
+			_chrono_vortex_ring.rotation.z += delta * 1.25
+		if is_instance_valid(_chrono_vortex_inner):
+			_chrono_vortex_inner.rotation.z -= delta * 1.95
+		if is_instance_valid(_chrono_corrupted_spark) and _chrono_corrupted_spark.visible:
+			_chrono_corrupted_spark.rotation.y += delta * 2.1
+			_chrono_corrupted_spark.rotation.x += delta * 1.1
+		if is_instance_valid(_chrono_vortex_light):
+			_chrono_vortex_light.light_energy = (2.65 if _chrono_archway_stabilized else 2.1) + sin(_chrono_anim_time * 3.4) * 0.45
+
+
+func _set_player_input_locked(locked: bool) -> void:
+	set_input_locked(locked)
+	if is_inside_tree():
+		for grp in ["player", "overworld_player"]:
+			for p in get_tree().get_nodes_in_group(grp):
+				if is_instance_valid(p):
+					if p.has_method("set_input_locked"):
+						p.call("set_input_locked", locked)
+					elif p.has_method("set_movement_locked"):
+						p.call("set_movement_locked", locked)
+
+
+func open_chrono_rift_portal() -> ChronoRiftUI:
+	## Interacts with the Post-Game Chrono-Rift Archway to open ChronoRiftUI.tscn.
+	if is_instance_valid(_chrono_rift_ui):
+		return _chrono_rift_ui
+	refresh_chrono_rift_archway()
+	_set_player_input_locked(true)
+	var ps := load(CHRONO_RIFT_UI_SCENE) as PackedScene
+	var ui: ChronoRiftUI = (ps.instantiate() as ChronoRiftUI) if ps != null else ChronoRiftUI.new()
+	ui.name = "ChronoRiftUI"
+	ui.perform_scene_change = perform_scene_change
+	add_child(ui)
+	_chrono_rift_ui = ui
+	ui.closed.connect(_on_chrono_rift_ui_closed)
+	ui.rift_battle_requested.connect(func(ctx: Dictionary) -> void:
+		launch_landmark_battle(ctx, false)
+	)
+	chrono_rift_portal_opened.emit(ui)
+	return ui
+
+
+func close_chrono_rift_portal() -> void:
+	if is_instance_valid(_chrono_rift_ui):
+		_chrono_rift_ui.close_portal()
+	else:
+		_set_player_input_locked(false)
+
+
+func _on_chrono_rift_ui_closed() -> void:
+	_chrono_rift_ui = null
+	_set_player_input_locked(false)
+	chrono_rift_portal_closed.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if input_locked or is_instance_valid(_chrono_rift_ui) or is_instance_valid(_memorial_modal_layer):
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		if (event as InputEventKey).keycode == KEY_E:
+			if is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
+				get_viewport().set_input_as_handled()
+				open_chrono_rift_portal()
+
+
+func _sync_extinction_hud_badge() -> void:
+	if is_instance_valid(_extinction_hud_badge):
+		_extinction_hud_badge.queue_free()
+		_extinction_hud_badge = null
+	if not ExtinctionManager.is_active() or _hud_layer == null:
+		return
+	_extinction_hud_badge = ExtinctionManager.build_crimson_hud_badge(false)
+	_extinction_hud_badge.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_extinction_hud_badge.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_extinction_hud_badge.offset_left = -126.0
+	_extinction_hud_badge.offset_right = -6.0
+	_extinction_hud_badge.offset_top = 6.0
+	_extinction_hud_badge.offset_bottom = 22.0
+	_hud_layer.add_child(_extinction_hud_badge)
+
+
+func open_memorial_plaque_modal() -> CanvasLayer:
+	## Opens the Carved-Bronze Obsidian Ossuary Memorial Stone Plaque listing every fallen
+	## Extinction Mode partner with sprite, nickname, level, location, and opponent of defeat.
+	close_memorial_plaque_modal()
+	var records := ExtinctionManager.get_memorial_records()
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var title_fnt := MesozoicUIStyle.get_title_font()
+
+	_memorial_modal_layer = CanvasLayer.new()
+	_memorial_modal_layer.name = "ObsidianOssuaryMemorialModal"
+	_memorial_modal_layer.layer = 92
+	_memorial_modal_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_memorial_modal_layer)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_memorial_modal_layer.add_child(root)
+
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.03, 0.02, 0.05, 0.62)
+	root.add_child(scrim)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.name = "MemorialMonumentCard"
+	card.custom_minimum_size = Vector2(340.0, 198.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	card.add_child(vb)
+
+	# Crimson-Bronze Memorial Header Bar
+	var hdr_bar := PanelContainer.new()
+	hdr_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 7.0, 3.0, 7.0, 3.0))
+	vb.add_child(hdr_bar)
+
+	var hdr_hb := HBoxContainer.new()
+	hdr_hb.add_theme_constant_override("separation", 6)
+	hdr_bar.add_child(hdr_hb)
+
+	var hdr_title := Label.new()
+	hdr_title.text = "☠ OBSIDIAN OSSUARY — FALLEN PARTNERS MEMORIAL"
+	hdr_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_title.add_theme_font_override("font", title_fnt)
+	hdr_title.add_theme_font_size_override("font_size", 7)
+	hdr_title.add_theme_color_override("font_color", Color("#FFE4C8"))
+	hdr_hb.add_child(hdr_title)
+
+	var cnt_pill := PanelContainer.new()
+	cnt_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cnt_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.0, 5.0, 1.0))
+	var cnt_l := Label.new()
+	cnt_l.text = "%d INSCRIBED" % records.size()
+	cnt_l.add_theme_font_override("font", title_fnt)
+	cnt_l.add_theme_font_size_override("font_size", 5)
+	cnt_l.add_theme_color_override("font_color", Color("#FF9E8A"))
+	cnt_pill.add_child(cnt_l)
+	hdr_hb.add_child(cnt_pill)
+
+	# Inscribed Stone Entries Scroll List
+	var tray := PanelContainer.new()
+	tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tray.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 4.0, 5.0, 4.0))
+	vb.add_child(tray)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
+	tray.add_child(scroll)
+
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 3)
+	scroll.add_child(list_vb)
+
+	if records.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.text = "The Obsidian Stone stands silent. No fallen partners have been inscribed yet."
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		empty_lbl.add_theme_font_override("font", fnt)
+		empty_lbl.add_theme_font_size_override("font_size", 6)
+		empty_lbl.add_theme_color_override("font_color", Color("#B8AE9A"))
+		list_vb.add_child(empty_lbl)
+	else:
+		for rec in records:
+			var sp_id := str(rec.get("species_id", "kindlony")).to_lower()
+			var nick := str(rec.get("display_name", sp_id.capitalize())).to_upper()
+			var lv := int(rec.get("level", 1))
+			var z_lbl := str(rec.get("fallen_zone", "Kindle Isles")).replace("_", " ").capitalize()
+			var opp_lbl := str(rec.get("defeated_by", "Wild Mesozoic Encounter"))
+			var is_sh := bool(rec.get("is_shiny", false))
+
+			var row := PanelContainer.new()
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 3.0, 6.0, 3.0))
+			list_vb.add_child(row)
+
+			var rhb := HBoxContainer.new()
+			rhb.add_theme_constant_override("separation", 6)
+			row.add_child(rhb)
+
+			var bezel := PanelContainer.new()
+			bezel.custom_minimum_size = Vector2(30.0, 30.0)
+			bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			bezel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 2.0, 2.0, 2.0, 2.0))
+			rhb.add_child(bezel)
+
+			var spr := TextureRect.new()
+			var tex := BW2SpriteAtlas.get_species_texture(sp_id)
+			if tex == null:
+				tex = FusionSpriteBuilder._resolve_base_texture(sp_id)
+			spr.texture = tex
+			spr.custom_minimum_size = Vector2(26.0, 26.0)
+			spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			spr.modulate = Color(0.86, 0.84, 0.94, 0.94)
+			bezel.add_child(spr)
+
+			var info_vb := VBoxContainer.new()
+			info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			info_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			info_vb.add_theme_constant_override("separation", 2)
+			rhb.add_child(info_vb)
+
+			var top_line := Label.new()
+			top_line.text = "%s%s  (%s)  ·  LV.%d" % ["★ " if is_sh else "", nick, sp_id.capitalize(), lv]
+			top_line.add_theme_font_override("font", title_fnt)
+			top_line.add_theme_font_size_override("font_size", 7)
+			top_line.add_theme_color_override("font_color", Color("#FFE49C"))
+			info_vb.add_child(top_line)
+
+			var sub_line := Label.new()
+			sub_line.text = "Fell at %s  —  Defeated by %s" % [z_lbl, opp_lbl]
+			sub_line.add_theme_font_override("font", fnt)
+			sub_line.add_theme_font_size_override("font_size", 6)
+			sub_line.add_theme_color_override("font_color", Color("#D8C8B4"))
+			info_vb.add_child(sub_line)
+
+			var epitaph := Label.new()
+			epitaph.text = "R.I.P."
+			epitaph.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			epitaph.add_theme_font_override("font", title_fnt)
+			epitaph.add_theme_font_size_override("font_size", 6)
+			epitaph.add_theme_color_override("font_color", Color("#E87664"))
+			rhb.add_child(epitaph)
+
+	# Bottom Footer & Close Button
+	var foot_hb := HBoxContainer.new()
+	foot_hb.add_theme_constant_override("separation", 6)
+	vb.add_child(foot_hb)
+
+	var epitaph_note := Label.new()
+	epitaph_note.text = "\"Carved in volcanic basalt — their flame endures across every epoch.\""
+	epitaph_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	epitaph_note.add_theme_font_override("font", fnt)
+	epitaph_note.add_theme_font_size_override("font_size", 5)
+	epitaph_note.add_theme_color_override("font_color", Color("#A89E8E"))
+	foot_hb.add_child(epitaph_note)
+
+	var close_btn := Button.new()
+	close_btn.name = "CloseMemorialBtn"
+	close_btn.text = "PAY RESPECTS [ESC]"
+	close_btn.custom_minimum_size = Vector2(96.0, 17.0)
+	close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
+	close_btn.pressed.connect(close_memorial_plaque_modal)
+	foot_hb.add_child(close_btn)
+
+	memorial_plaque_opened.emit(records.size())
+	return _memorial_modal_layer
+
+
+func close_memorial_plaque_modal() -> void:
+	if is_instance_valid(_memorial_modal_layer):
+		_memorial_modal_layer.queue_free()
+	_memorial_modal_layer = null
+
+
+func _apply_fog_state() -> void:
+	if is_instance_valid(world_env) and world_env.environment != null:
+		world_env.environment.fog_density = 0.008 if fog_cleared else 0.036
+		world_env.environment.ambient_light_energy = 0.96 if fog_cleared else 0.72
+	if is_instance_valid(_phantom_sprite):
+		_phantom_sprite.visible = fog_cleared
+	if is_instance_valid(_thief_sprite):
+		_thief_sprite.visible = not heirloom_found
+
+
+func recover_stolen_heirloom() -> Dictionary:
+	heirloom_found = true
+	if QuestManager != null:
+		QuestManager.set_poi_flag("ossuary_heirloom_found", true)
+		QuestManager.set_quest_progress("side_obsidian_ossuary", 1, 1, true)
+	_apply_fog_state()
+	heirloom_recovered.emit()
+	show_bronze_dialogue(
+		"OSSUARY CARETAKER",
+		"[BRONZE HEIRLOOM RECOVERED]",
+		"You pried our family's amber locket back from that mischievous shadow-thief! Return it to the censer to clear the tar-pit fog!"
+	)
+	return { "ok": true, "heirloom_found": true }
+
+
+func clear_ossuary_fog_and_unlock_phantom() -> Dictionary:
+	heirloom_found = true
+	fog_cleared = true
+	if QuestManager != null:
+		QuestManager.set_poi_flag("ossuary_heirloom_found", true)
+		QuestManager.set_poi_flag("ossuary_fog_cleared", true)
+		QuestManager.complete_quest("side_obsidian_ossuary", true)
+	_apply_fog_state()
+	ossuary_fog_cleared.emit()
+	return { "ok": true, "fog_cleared": true, "phantom_unlocked": true }
+
+
+func trigger_static_phantom_encounter(force_shiny: bool = false) -> Dictionary:
+	if not fog_cleared:
+		clear_ossuary_fog_and_unlock_phantom()
+	var mon := GameState.create_creature("giratina", 68)
+	mon["is_shiny"] = force_shiny
+	var bctx := {
+		"mode": "wild",
+		"is_legendary": true,
+		"can_catch": true,
+		"is_shiny": force_shiny,
+		"arena_theme": "epoch_observatory",
+		"battle_bgm": "bgm_battle_legendary_temporal",
+		"enemy_creature": mon,
+		"landmark_id": landmark_id,
+	}
+	phantom_encounter_started.emit(bctx.duplicate(true))
+	return launch_landmark_battle(bctx, false)

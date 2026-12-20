@@ -1,0 +1,2554 @@
+{
+  "schema_version": 3,
+  "generator": "tools/generate_original_cries.py",
+  "format": "44.1kHz mono Ogg Vorbis (q=5), silence-trimmed, peak -1.0 dB",
+  "official_source": "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/{latest|legacy}/<pokedex_id>.ogg",
+  "howto_regenerate": "Edit any entry in 'species' (seed_offset, stage, type, use_legacy) and run: python tools/generate_original_cries.py --species <id>",
+  "species": [
+    {
+      "id": "kindlony",
+      "mode": "original",
+      "stage": "starter",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "finnyx",
+      "mode": "original",
+      "stage": "starter",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "cycylo",
+      "mode": "original",
+      "stage": "starter",
+      "type": "grass",
+      "seed_offset": 0
+    },
+    {
+      "id": "pyrodon",
+      "mode": "original",
+      "stage": "apex",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "tyrantrum",
+      "mode": "official",
+      "pokedex_id": 697,
+      "use_legacy": false
+    },
+    {
+      "id": "aetheronyx",
+      "mode": "original",
+      "stage": "apex",
+      "type": "fighting",
+      "seed_offset": 0
+    },
+    {
+      "id": "amberglow",
+      "mode": "original",
+      "stage": "starter",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "ambershell",
+      "mode": "original",
+      "stage": "starter",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "ankylith",
+      "mode": "original",
+      "stage": "final",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "ankylosteel",
+      "mode": "original",
+      "stage": "apex",
+      "type": "steel",
+      "seed_offset": 0
+    },
+    {
+      "id": "archaoplume",
+      "mode": "original",
+      "stage": "mid",
+      "type": "flying",
+      "seed_offset": 0
+    },
+    {
+      "id": "ashenmaw",
+      "mode": "original",
+      "stage": "final",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "aurevoir",
+      "mode": "original",
+      "stage": "apex",
+      "type": "psychic",
+      "seed_offset": 0
+    },
+    {
+      "id": "calderex",
+      "mode": "original",
+      "stage": "apex",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "chicxulith",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "chronofossil",
+      "mode": "original",
+      "stage": "apex",
+      "type": "normal",
+      "seed_offset": 0
+    },
+    {
+      "id": "conduit_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "type": "electric",
+      "seed_offset": 0
+    },
+    {
+      "id": "cryodon",
+      "mode": "original",
+      "stage": "final",
+      "type": "ice",
+      "seed_offset": 0
+    },
+    {
+      "id": "cycadwing",
+      "mode": "original",
+      "stage": "mid",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "extinction_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "type": "dragon",
+      "seed_offset": 0
+    },
+    {
+      "id": "fulgurops",
+      "mode": "original",
+      "stage": "apex",
+      "type": "electric",
+      "seed_offset": 0
+    },
+    {
+      "id": "gildodon",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "glaciomast",
+      "mode": "original",
+      "stage": "apex",
+      "type": "ice",
+      "seed_offset": 0
+    },
+    {
+      "id": "gondwaroot",
+      "mode": "original",
+      "stage": "apex",
+      "type": "grass",
+      "seed_offset": 0
+    },
+    {
+      "id": "ignition_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "microrapt",
+      "mode": "original",
+      "stage": "starter",
+      "type": "grass",
+      "seed_offset": 0
+    },
+    {
+      "id": "monsoodon",
+      "mode": "original",
+      "stage": "final",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "nautilore",
+      "mode": "original",
+      "stage": "starter",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "nectaraptor",
+      "mode": "original",
+      "stage": "mid",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "pteravolt",
+      "mode": "original",
+      "stage": "mid",
+      "type": "electric",
+      "seed_offset": 0
+    },
+    {
+      "id": "pyroraptor",
+      "mode": "original",
+      "stage": "mid",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "quetzalquaza",
+      "mode": "original",
+      "stage": "apex",
+      "type": "dragon",
+      "seed_offset": 0
+    },
+    {
+      "id": "resinmaw",
+      "mode": "original",
+      "stage": "final",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "rexolith",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "sapshell",
+      "mode": "original",
+      "stage": "starter",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "solatitan",
+      "mode": "original",
+      "stage": "apex",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "spinosurge",
+      "mode": "original",
+      "stage": "final",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "tarwraith",
+      "mode": "original",
+      "stage": "apex",
+      "type": "ghost",
+      "seed_offset": 0
+    },
+    {
+      "id": "thalassor",
+      "mode": "original",
+      "stage": "apex",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "tidalyx",
+      "mode": "original",
+      "stage": "final",
+      "type": "water",
+      "seed_offset": 0
+    },
+    {
+      "id": "tricerock",
+      "mode": "original",
+      "stage": "final",
+      "type": "rock",
+      "seed_offset": 0
+    },
+    {
+      "id": "triceroot",
+      "mode": "original",
+      "stage": "apex",
+      "type": "grass",
+      "seed_offset": 0
+    },
+    {
+      "id": "trilobug",
+      "mode": "original",
+      "stage": "starter",
+      "type": "bug",
+      "seed_offset": 0
+    },
+    {
+      "id": "velorix",
+      "mode": "original",
+      "stage": "mid",
+      "type": "fire",
+      "seed_offset": 0
+    },
+    {
+      "id": "verdalo",
+      "mode": "original",
+      "stage": "final",
+      "type": "grass",
+      "seed_offset": 0
+    },
+    {
+      "id": "voltaeryx",
+      "mode": "original",
+      "stage": "apex",
+      "type": "electric",
+      "seed_offset": 0
+    },
+    {
+      "id": "voltraptor",
+      "mode": "original",
+      "stage": "starter",
+      "type": "electric",
+      "seed_offset": 0
+    },
+    {
+      "id": "pyrodon_apex",
+      "mode": "original",
+      "stage": "apex",
+      "type": "fire",
+      "seed_offset": 0,
+      "base_species_id": "pyrodon",
+      "is_primal_apex": true
+    },
+    {
+      "id": "tricerock_apex",
+      "mode": "original",
+      "stage": "apex",
+      "type": "rock",
+      "seed_offset": 0,
+      "base_species_id": "tricerock",
+      "is_primal_apex": true
+    },
+    {
+      "id": "spinosurge_apex",
+      "mode": "original",
+      "stage": "apex",
+      "type": "water",
+      "seed_offset": 0,
+      "base_species_id": "spinosurge",
+      "is_primal_apex": true
+    },
+    {
+      "id": "calderex_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "fire",
+      "seed_offset": 0,
+      "base_species_id": "calderex",
+      "is_primal_apex": true
+    },
+    {
+      "id": "thalassor_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "water",
+      "seed_offset": 0,
+      "base_species_id": "thalassor",
+      "is_primal_apex": true
+    },
+    {
+      "id": "chicxulith_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "rock",
+      "seed_offset": 0,
+      "base_species_id": "chicxulith",
+      "is_primal_apex": true
+    },
+    {
+      "id": "ignition_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "fire",
+      "seed_offset": 0,
+      "base_species_id": "ignition_fossil",
+      "is_primal_apex": true
+    },
+    {
+      "id": "conduit_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "electric",
+      "seed_offset": 0,
+      "base_species_id": "conduit_fossil",
+      "is_primal_apex": true
+    },
+    {
+      "id": "extinction_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "type": "dragon",
+      "seed_offset": 0,
+      "base_species_id": "extinction_fossil",
+      "is_primal_apex": true
+    },
+    {
+      "id": "aerodactyl",
+      "mode": "official",
+      "pokedex_id": 142,
+      "use_legacy": false
+    },
+    {
+      "id": "aipom",
+      "mode": "official",
+      "pokedex_id": 190,
+      "use_legacy": false
+    },
+    {
+      "id": "amaura",
+      "mode": "official",
+      "pokedex_id": 698,
+      "use_legacy": false
+    },
+    {
+      "id": "anorith",
+      "mode": "official",
+      "pokedex_id": 347,
+      "use_legacy": false
+    },
+    {
+      "id": "armaldo",
+      "mode": "official",
+      "pokedex_id": 348,
+      "use_legacy": false
+    },
+    {
+      "id": "audino",
+      "mode": "official",
+      "pokedex_id": 531,
+      "use_legacy": false
+    },
+    {
+      "id": "aurorus",
+      "mode": "official",
+      "pokedex_id": 699,
+      "use_legacy": false
+    },
+    {
+      "id": "bastiodon",
+      "mode": "official",
+      "pokedex_id": 411,
+      "use_legacy": false
+    },
+    {
+      "id": "blastoise",
+      "mode": "official",
+      "pokedex_id": 9,
+      "use_legacy": false
+    },
+    {
+      "id": "blissey",
+      "mode": "official",
+      "pokedex_id": 242,
+      "use_legacy": false
+    },
+    {
+      "id": "budew",
+      "mode": "official",
+      "pokedex_id": 406,
+      "use_legacy": false
+    },
+    {
+      "id": "bulbasaur",
+      "mode": "official",
+      "pokedex_id": 1,
+      "use_legacy": false
+    },
+    {
+      "id": "burmy",
+      "mode": "official",
+      "pokedex_id": 412,
+      "use_legacy": false
+    },
+    {
+      "id": "chansey",
+      "mode": "official",
+      "pokedex_id": 113,
+      "use_legacy": false
+    },
+    {
+      "id": "charizard",
+      "mode": "official",
+      "pokedex_id": 6,
+      "use_legacy": false
+    },
+    {
+      "id": "charmander",
+      "mode": "official",
+      "pokedex_id": 4,
+      "use_legacy": false
+    },
+    {
+      "id": "cherubi",
+      "mode": "official",
+      "pokedex_id": 420,
+      "use_legacy": false
+    },
+    {
+      "id": "combee",
+      "mode": "official",
+      "pokedex_id": 415,
+      "use_legacy": false
+    },
+    {
+      "id": "cradily",
+      "mode": "official",
+      "pokedex_id": 346,
+      "use_legacy": false
+    },
+    {
+      "id": "cranidos",
+      "mode": "official",
+      "pokedex_id": 408,
+      "use_legacy": false
+    },
+    {
+      "id": "crobat",
+      "mode": "official",
+      "pokedex_id": 169,
+      "use_legacy": false
+    },
+    {
+      "id": "eevee",
+      "mode": "official",
+      "pokedex_id": 133,
+      "use_legacy": false
+    },
+    {
+      "id": "espeon",
+      "mode": "official",
+      "pokedex_id": 196,
+      "use_legacy": false
+    },
+    {
+      "id": "gible",
+      "mode": "official",
+      "pokedex_id": 443,
+      "use_legacy": false
+    },
+    {
+      "id": "golbat",
+      "mode": "official",
+      "pokedex_id": 42,
+      "use_legacy": false
+    },
+    {
+      "id": "heracross",
+      "mode": "official",
+      "pokedex_id": 214,
+      "use_legacy": false
+    },
+    {
+      "id": "jirachi",
+      "mode": "official",
+      "pokedex_id": 385,
+      "use_legacy": false
+    },
+    {
+      "id": "kabuto",
+      "mode": "official",
+      "pokedex_id": 140,
+      "use_legacy": false
+    },
+    {
+      "id": "kabutops",
+      "mode": "official",
+      "pokedex_id": 141,
+      "use_legacy": false
+    },
+    {
+      "id": "lileep",
+      "mode": "official",
+      "pokedex_id": 345,
+      "use_legacy": false
+    },
+    {
+      "id": "lucario",
+      "mode": "official",
+      "pokedex_id": 448,
+      "use_legacy": false
+    },
+    {
+      "id": "lugia",
+      "mode": "official",
+      "pokedex_id": 249,
+      "use_legacy": false
+    },
+    {
+      "id": "mewtwo",
+      "mode": "official",
+      "pokedex_id": 150,
+      "use_legacy": false
+    },
+    {
+      "id": "munchlax",
+      "mode": "official",
+      "pokedex_id": 446,
+      "use_legacy": false
+    },
+    {
+      "id": "omanyte",
+      "mode": "official",
+      "pokedex_id": 138,
+      "use_legacy": false
+    },
+    {
+      "id": "omastar",
+      "mode": "official",
+      "pokedex_id": 139,
+      "use_legacy": false
+    },
+    {
+      "id": "pikachu",
+      "mode": "official",
+      "pokedex_id": 25,
+      "use_legacy": false
+    },
+    {
+      "id": "pineco",
+      "mode": "official",
+      "pokedex_id": 204,
+      "use_legacy": false
+    },
+    {
+      "id": "pinsir",
+      "mode": "official",
+      "pokedex_id": 127,
+      "use_legacy": false
+    },
+    {
+      "id": "rampardos",
+      "mode": "official",
+      "pokedex_id": 409,
+      "use_legacy": false
+    },
+    {
+      "id": "rayquaza",
+      "mode": "official",
+      "pokedex_id": 384,
+      "use_legacy": false
+    },
+    {
+      "id": "riolu",
+      "mode": "official",
+      "pokedex_id": 447,
+      "use_legacy": false
+    },
+    {
+      "id": "roselia",
+      "mode": "official",
+      "pokedex_id": 315,
+      "use_legacy": false
+    },
+    {
+      "id": "scyther",
+      "mode": "official",
+      "pokedex_id": 123,
+      "use_legacy": false
+    },
+    {
+      "id": "shieldon",
+      "mode": "official",
+      "pokedex_id": 410,
+      "use_legacy": false
+    },
+    {
+      "id": "shuckle",
+      "mode": "official",
+      "pokedex_id": 213,
+      "use_legacy": false
+    },
+    {
+      "id": "snorlax",
+      "mode": "official",
+      "pokedex_id": 143,
+      "use_legacy": false
+    },
+    {
+      "id": "squirtle",
+      "mode": "official",
+      "pokedex_id": 7,
+      "use_legacy": false
+    },
+    {
+      "id": "teddiursa",
+      "mode": "official",
+      "pokedex_id": 216,
+      "use_legacy": false
+    },
+    {
+      "id": "togepi",
+      "mode": "official",
+      "pokedex_id": 175,
+      "use_legacy": false
+    },
+    {
+      "id": "togetic",
+      "mode": "official",
+      "pokedex_id": 176,
+      "use_legacy": false
+    },
+    {
+      "id": "tyrunt",
+      "mode": "official",
+      "pokedex_id": 696,
+      "use_legacy": false
+    },
+    {
+      "id": "umbreon",
+      "mode": "official",
+      "pokedex_id": 197,
+      "use_legacy": false
+    },
+    {
+      "id": "articuno",
+      "mode": "official",
+      "pokedex_id": 144,
+      "use_legacy": false
+    },
+    {
+      "id": "zapdos",
+      "mode": "official",
+      "pokedex_id": 145,
+      "use_legacy": false
+    },
+    {
+      "id": "moltres",
+      "mode": "official",
+      "pokedex_id": 146,
+      "use_legacy": false
+    },
+    {
+      "id": "mew",
+      "mode": "official",
+      "pokedex_id": 151,
+      "use_legacy": false
+    },
+    {
+      "id": "raikou",
+      "mode": "official",
+      "pokedex_id": 243,
+      "use_legacy": false
+    },
+    {
+      "id": "entei",
+      "mode": "official",
+      "pokedex_id": 244,
+      "use_legacy": false
+    },
+    {
+      "id": "suicune",
+      "mode": "official",
+      "pokedex_id": 245,
+      "use_legacy": false
+    },
+    {
+      "id": "ho_oh",
+      "mode": "official",
+      "pokedex_id": 250,
+      "use_legacy": false
+    },
+    {
+      "id": "celebi",
+      "mode": "official",
+      "pokedex_id": 251,
+      "use_legacy": false
+    },
+    {
+      "id": "regirock",
+      "mode": "official",
+      "pokedex_id": 377,
+      "use_legacy": false
+    },
+    {
+      "id": "regice",
+      "mode": "official",
+      "pokedex_id": 378,
+      "use_legacy": false
+    },
+    {
+      "id": "registeel",
+      "mode": "official",
+      "pokedex_id": 379,
+      "use_legacy": false
+    },
+    {
+      "id": "latias",
+      "mode": "official",
+      "pokedex_id": 380,
+      "use_legacy": false
+    },
+    {
+      "id": "latios",
+      "mode": "official",
+      "pokedex_id": 381,
+      "use_legacy": false
+    },
+    {
+      "id": "kyogre",
+      "mode": "official",
+      "pokedex_id": 382,
+      "use_legacy": false
+    },
+    {
+      "id": "groudon",
+      "mode": "official",
+      "pokedex_id": 383,
+      "use_legacy": false
+    },
+    {
+      "id": "deoxys",
+      "mode": "official",
+      "pokedex_id": 386,
+      "use_legacy": false
+    },
+    {
+      "id": "dialga",
+      "mode": "official",
+      "pokedex_id": 483,
+      "use_legacy": false
+    },
+    {
+      "id": "palkia",
+      "mode": "official",
+      "pokedex_id": 484,
+      "use_legacy": false
+    },
+    {
+      "id": "giratina",
+      "mode": "official",
+      "pokedex_id": 487,
+      "use_legacy": false
+    },
+    {
+      "id": "regigigas",
+      "mode": "official",
+      "pokedex_id": 486,
+      "use_legacy": false
+    },
+    {
+      "id": "cresselia",
+      "mode": "official",
+      "pokedex_id": 488,
+      "use_legacy": false
+    },
+    {
+      "id": "darkrai",
+      "mode": "official",
+      "pokedex_id": 491,
+      "use_legacy": false
+    },
+    {
+      "id": "arceus",
+      "mode": "official",
+      "pokedex_id": 493,
+      "use_legacy": false
+    },
+    {
+      "id": "reshiram",
+      "mode": "official",
+      "pokedex_id": 643,
+      "use_legacy": false
+    },
+    {
+      "id": "zekrom",
+      "mode": "official",
+      "pokedex_id": 644,
+      "use_legacy": false
+    },
+    {
+      "id": "kyurem",
+      "mode": "official",
+      "pokedex_id": 646,
+      "use_legacy": false
+    },
+    {
+      "id": "meloetta",
+      "mode": "official",
+      "pokedex_id": 648,
+      "use_legacy": false
+    },
+    {
+      "id": "genesect",
+      "mode": "official",
+      "pokedex_id": 649,
+      "use_legacy": false
+    },
+    {
+      "id": "diancie",
+      "mode": "official",
+      "pokedex_id": 719,
+      "use_legacy": false
+    },
+    {
+      "id": "necrozma",
+      "mode": "official",
+      "pokedex_id": 800,
+      "use_legacy": false
+    }
+  ],
+  "signature_fusions": [
+    {
+      "fusion_key": "kindlony.finnyx",
+      "head_id": "kindlony",
+      "body_id": "finnyx",
+      "output_path": "res://assets/audio/cries/fusions/kindlony.finnyx.ogg",
+      "bytes": 8783
+    },
+    {
+      "fusion_key": "kindlony.cycylo",
+      "head_id": "kindlony",
+      "body_id": "cycylo",
+      "output_path": "res://assets/audio/cries/fusions/kindlony.cycylo.ogg",
+      "bytes": 9071
+    },
+    {
+      "fusion_key": "pyrodon.tricerock",
+      "head_id": "pyrodon",
+      "body_id": "tricerock",
+      "output_path": "res://assets/audio/cries/fusions/pyrodon.tricerock.ogg",
+      "bytes": 22446
+    },
+    {
+      "fusion_key": "calderex.thalassor",
+      "head_id": "calderex",
+      "body_id": "thalassor",
+      "output_path": "res://assets/audio/cries/fusions/calderex.thalassor.ogg",
+      "bytes": 24505
+    },
+    {
+      "fusion_key": "charizard.blastoise",
+      "head_id": "charizard",
+      "body_id": "blastoise",
+      "output_path": "res://assets/audio/cries/fusions/charizard.blastoise.ogg",
+      "bytes": 14055
+    }
+  ],
+  "original_species": [
+    {
+      "id": "aetheronyx",
+      "species_id": "aetheronyx",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "fighting",
+      "types": [
+        "Fighting",
+        "Psychic"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 153.5,
+      "duration_sec": 1.342,
+      "ds_rate_hz": 16000,
+      "seed": 2439136985,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Aetheronyx",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/aetheronyx.ogg",
+      "bytes": 13361
+    },
+    {
+      "id": "amberglow",
+      "species_id": "amberglow",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Electric"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 652.4,
+      "duration_sec": 0.523,
+      "ds_rate_hz": 22050,
+      "seed": 401891773,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Amberglow",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/amberglow.ogg",
+      "bytes": 9163
+    },
+    {
+      "id": "ambershell",
+      "species_id": "ambershell",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Rock"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 689.0,
+      "duration_sec": 0.475,
+      "ds_rate_hz": 22050,
+      "seed": 3445311447,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Ambershell",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/ambershell.ogg",
+      "bytes": 8743
+    },
+    {
+      "id": "ankylith",
+      "species_id": "ankylith",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Ground"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 159.1,
+      "duration_sec": 1.061,
+      "ds_rate_hz": 19000,
+      "seed": 395078742,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Ankylith",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/ankylith.ogg",
+      "bytes": 11439
+    },
+    {
+      "id": "ankylosteel",
+      "species_id": "ankylosteel",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "steel",
+      "types": [
+        "Steel",
+        "Rock"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 93.9,
+      "duration_sec": 1.167,
+      "ds_rate_hz": 16000,
+      "seed": 3241556839,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Ankylosteel",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/ankylosteel.ogg",
+      "bytes": 12146
+    },
+    {
+      "id": "archaoplume",
+      "species_id": "archaoplume",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "flying",
+      "types": [
+        "Flying",
+        "Grass"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 253.0,
+      "duration_sec": 0.817,
+      "ds_rate_hz": 16000,
+      "seed": 1370293775,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Archaoplume",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/archaoplume.ogg",
+      "bytes": 10042
+    },
+    {
+      "id": "ashenmaw",
+      "species_id": "ashenmaw",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Ghost"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 208.9,
+      "duration_sec": 1.024,
+      "ds_rate_hz": 16000,
+      "seed": 1951734932,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Ashenmaw",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/ashenmaw.ogg",
+      "bytes": 12207
+    },
+    {
+      "id": "aurevoir",
+      "species_id": "aurevoir",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "psychic",
+      "types": [
+        "Psychic",
+        "Fairy"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 79.1,
+      "duration_sec": 1.357,
+      "ds_rate_hz": 16000,
+      "seed": 2642816366,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Aurevoir",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/aurevoir.ogg",
+      "bytes": 13407
+    },
+    {
+      "id": "calderex",
+      "species_id": "calderex",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 141.8,
+      "duration_sec": 1.45,
+      "ds_rate_hz": 18000,
+      "seed": 3449031190,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Calderex",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/calderex.ogg",
+      "bytes": 24461
+    },
+    {
+      "id": "chicxulith",
+      "species_id": "chicxulith",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Dark"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 86.7,
+      "duration_sec": 1.339,
+      "ds_rate_hz": 18000,
+      "seed": 2697180594,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Chicxulith",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/chicxulith.ogg",
+      "bytes": 12996
+    },
+    {
+      "id": "chronofossil",
+      "species_id": "chronofossil",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "normal",
+      "types": [
+        "Normal",
+        "Dragon"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 110.1,
+      "duration_sec": 1.387,
+      "ds_rate_hz": 16000,
+      "seed": 2163423335,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Chronofossil",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/chronofossil.ogg",
+      "bytes": 25274
+    },
+    {
+      "id": "conduit_fossil",
+      "species_id": "conduit_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 120.0,
+      "duration_sec": 1.346,
+      "ds_rate_hz": 16000,
+      "seed": 55689061,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Voltrax Prime",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/conduit_fossil.ogg",
+      "bytes": 13367
+    },
+    {
+      "id": "cryodon",
+      "species_id": "cryodon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "ice",
+      "types": [
+        "Ice",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 232.1,
+      "duration_sec": 0.965,
+      "ds_rate_hz": 16000,
+      "seed": 2330700710,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Cryodon",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/cryodon.ogg",
+      "bytes": 10648
+    },
+    {
+      "id": "cycadwing",
+      "species_id": "cycadwing",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Flying"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 289.6,
+      "duration_sec": 0.709,
+      "ds_rate_hz": 20000,
+      "seed": 278552668,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Cycadwing",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/cycadwing.ogg",
+      "bytes": 10377
+    },
+    {
+      "id": "cycylo",
+      "species_id": "cycylo",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "grass",
+      "types": [
+        "Grass"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 658.8,
+      "duration_sec": 0.613,
+      "ds_rate_hz": 22050,
+      "seed": 744297656,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Cycylo",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/cycylo.ogg",
+      "bytes": 9775
+    },
+    {
+      "id": "extinction_fossil",
+      "species_id": "extinction_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "dragon",
+      "types": [
+        "Dragon",
+        "Dark"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 80.2,
+      "duration_sec": 1.382,
+      "ds_rate_hz": 16000,
+      "seed": 3785411437,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "K-Pg Apex",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/extinction_fossil.ogg",
+      "bytes": 24333
+    },
+    {
+      "id": "finnyx",
+      "species_id": "finnyx",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "water",
+      "types": [
+        "Water"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 590.9,
+      "duration_sec": 0.55,
+      "ds_rate_hz": 22050,
+      "seed": 2312217831,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Finnyx",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/finnyx.ogg",
+      "bytes": 8590
+    },
+    {
+      "id": "fulgurops",
+      "species_id": "fulgurops",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 111.2,
+      "duration_sec": 1.449,
+      "ds_rate_hz": 17500,
+      "seed": 383723151,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Fulgurops",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/fulgurops.ogg",
+      "bytes": 13483
+    },
+    {
+      "id": "gildodon",
+      "species_id": "gildodon",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Fairy"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 154.5,
+      "duration_sec": 1.175,
+      "ds_rate_hz": 17500,
+      "seed": 1780628971,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Gildodon",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/gildodon.ogg",
+      "bytes": 11835
+    },
+    {
+      "id": "glaciomast",
+      "species_id": "glaciomast",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "ice",
+      "types": [
+        "Ice",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 118.2,
+      "duration_sec": 1.502,
+      "ds_rate_hz": 17500,
+      "seed": 2415916390,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Glaciomast",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/glaciomast.ogg",
+      "bytes": 14108
+    },
+    {
+      "id": "gondwaroot",
+      "species_id": "gondwaroot",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "grass",
+      "types": [
+        "Grass",
+        "Ground"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 126.6,
+      "duration_sec": 1.165,
+      "ds_rate_hz": 18000,
+      "seed": 1204336901,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Gondwaroot",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/gondwaroot.ogg",
+      "bytes": 11824
+    },
+    {
+      "id": "ignition_fossil",
+      "species_id": "ignition_fossil",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 131.3,
+      "duration_sec": 1.202,
+      "ds_rate_hz": 17500,
+      "seed": 1973294350,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Ignisaur Prime",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/ignition_fossil.ogg",
+      "bytes": 21045
+    },
+    {
+      "id": "kindlony",
+      "species_id": "kindlony",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "fire",
+      "types": [
+        "Fire"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 643.8,
+      "duration_sec": 0.492,
+      "ds_rate_hz": 18000,
+      "seed": 4205963162,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Kindlony",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/kindlony.ogg",
+      "bytes": 8545
+    },
+    {
+      "id": "microrapt",
+      "species_id": "microrapt",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "grass",
+      "types": [
+        "Grass",
+        "Flying"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 544.1,
+      "duration_sec": 0.704,
+      "ds_rate_hz": 20000,
+      "seed": 816336322,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Microrapt",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/microrapt.ogg",
+      "bytes": 10035
+    },
+    {
+      "id": "monsoodon",
+      "species_id": "monsoodon",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "water",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 182.3,
+      "duration_sec": 1.021,
+      "ds_rate_hz": 19000,
+      "seed": 4203745626,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Monsoodon",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/monsoodon.ogg",
+      "bytes": 11319
+    },
+    {
+      "id": "nautilore",
+      "species_id": "nautilore",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "water",
+      "types": [
+        "Water",
+        "Psychic"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 611.9,
+      "duration_sec": 0.575,
+      "ds_rate_hz": 18000,
+      "seed": 3015004446,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Nautilore",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/nautilore.ogg",
+      "bytes": 8410
+    },
+    {
+      "id": "nectaraptor",
+      "species_id": "nectaraptor",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Dragon"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 276.4,
+      "duration_sec": 0.941,
+      "ds_rate_hz": 20000,
+      "seed": 4104690750,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Nectaraptor",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/nectaraptor.ogg",
+      "bytes": 11977
+    },
+    {
+      "id": "pteravolt",
+      "species_id": "pteravolt",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 313.1,
+      "duration_sec": 0.929,
+      "ds_rate_hz": 18000,
+      "seed": 1615006602,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Pteravolt",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/pteravolt.ogg",
+      "bytes": 11617
+    },
+    {
+      "id": "pyrodon",
+      "species_id": "pyrodon",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 130.1,
+      "duration_sec": 1.262,
+      "ds_rate_hz": 16000,
+      "seed": 1757342730,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Pyrodon",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/pyrodon.ogg",
+      "bytes": 23255
+    },
+    {
+      "id": "pyroraptor",
+      "species_id": "pyroraptor",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Flying"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 233.3,
+      "duration_sec": 0.841,
+      "ds_rate_hz": 20000,
+      "seed": 4071900386,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Pyroraptor",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/pyroraptor.ogg",
+      "bytes": 11005
+    },
+    {
+      "id": "quetzalquaza",
+      "species_id": "quetzalquaza",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "dragon",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 98.9,
+      "duration_sec": 1.202,
+      "ds_rate_hz": 17500,
+      "seed": 2071928404,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Quetzalquaza",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/quetzalquaza.ogg",
+      "bytes": 21058
+    },
+    {
+      "id": "resinmaw",
+      "species_id": "resinmaw",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Bug"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 190.2,
+      "duration_sec": 1.041,
+      "ds_rate_hz": 18000,
+      "seed": 250446110,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Resinmaw",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/resinmaw.ogg",
+      "bytes": 11010
+    },
+    {
+      "id": "rexolith",
+      "species_id": "rexolith",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Fire"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 125.8,
+      "duration_sec": 1.195,
+      "ds_rate_hz": 18000,
+      "seed": 1318816498,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Rexolith",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/rexolith.ogg",
+      "bytes": 12048
+    },
+    {
+      "id": "sapshell",
+      "species_id": "sapshell",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Poison"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 534.0,
+      "duration_sec": 0.498,
+      "ds_rate_hz": 22050,
+      "seed": 4117196965,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Sapshell",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/sapshell.ogg",
+      "bytes": 9001
+    },
+    {
+      "id": "solatitan",
+      "species_id": "solatitan",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Fire"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 110.4,
+      "duration_sec": 1.21,
+      "ds_rate_hz": 18000,
+      "seed": 3360338435,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Solatitan",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/solatitan.ogg",
+      "bytes": 20707
+    },
+    {
+      "id": "spinosurge",
+      "species_id": "spinosurge",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "water",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 200.4,
+      "duration_sec": 1.027,
+      "ds_rate_hz": 16000,
+      "seed": 3276906787,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Spinosurge",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/spinosurge.ogg",
+      "bytes": 11293
+    },
+    {
+      "id": "tarwraith",
+      "species_id": "tarwraith",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "ghost",
+      "types": [
+        "Ghost",
+        "Poison"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 136.9,
+      "duration_sec": 1.219,
+      "ds_rate_hz": 18000,
+      "seed": 3514665724,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Tarwraith",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/tarwraith.ogg",
+      "bytes": 12337
+    },
+    {
+      "id": "thalassor",
+      "species_id": "thalassor",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "water",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 92.8,
+      "duration_sec": 1.24,
+      "ds_rate_hz": 17500,
+      "seed": 4267092403,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Thalassor",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/thalassor.ogg",
+      "bytes": 12055
+    },
+    {
+      "id": "tidalyx",
+      "species_id": "tidalyx",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "water",
+      "types": [
+        "Water"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 212.6,
+      "duration_sec": 1.034,
+      "ds_rate_hz": 19000,
+      "seed": 4293942481,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Tidalyx",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/tidalyx.ogg",
+      "bytes": 11467
+    },
+    {
+      "id": "tricerock",
+      "species_id": "tricerock",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 158.3,
+      "duration_sec": 1.132,
+      "ds_rate_hz": 19000,
+      "seed": 1474576890,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Tricerock",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/tricerock.ogg",
+      "bytes": 12152
+    },
+    {
+      "id": "triceroot",
+      "species_id": "triceroot",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "grass",
+      "types": [
+        "Grass",
+        "Ground"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 81.6,
+      "duration_sec": 1.453,
+      "ds_rate_hz": 18000,
+      "seed": 253650367,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Triceroot",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/triceroot.ogg",
+      "bytes": 13540
+    },
+    {
+      "id": "trilobug",
+      "species_id": "trilobug",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "bug",
+      "types": [
+        "Bug",
+        "Rock"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 423.3,
+      "duration_sec": 0.706,
+      "ds_rate_hz": 18000,
+      "seed": 741603768,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Trilobug",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/trilobug.ogg",
+      "bytes": 10367
+    },
+    {
+      "id": "velorix",
+      "species_id": "velorix",
+      "mode": "original",
+      "stage": "mid",
+      "dsp_stage": "mid_stage",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Dark"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 280.2,
+      "duration_sec": 0.733,
+      "ds_rate_hz": 16000,
+      "seed": 2162195475,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Velorix",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/velorix.ogg",
+      "bytes": 10098
+    },
+    {
+      "id": "verdalo",
+      "species_id": "verdalo",
+      "mode": "original",
+      "stage": "final",
+      "dsp_stage": "final_stage",
+      "type": "grass",
+      "types": [
+        "Grass"
+      ],
+      "primary_timbre": "grass_flora",
+      "fundamental_hz": 198.4,
+      "duration_sec": 1.184,
+      "ds_rate_hz": 16000,
+      "seed": 2529587795,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Verdalo",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/verdalo.ogg",
+      "bytes": 12321
+    },
+    {
+      "id": "voltaeryx",
+      "species_id": "voltaeryx",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 115.2,
+      "duration_sec": 1.247,
+      "ds_rate_hz": 18000,
+      "seed": 2132356252,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Voltaeryx",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/voltaeryx.ogg",
+      "bytes": 21128
+    },
+    {
+      "id": "voltraptor",
+      "species_id": "voltraptor",
+      "mode": "original",
+      "stage": "starter",
+      "dsp_stage": "starter_base",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "primary_timbre": "bug_amber",
+      "fundamental_hz": 637.2,
+      "duration_sec": 0.642,
+      "ds_rate_hz": 20000,
+      "seed": 2649269390,
+      "seed_offset": 0,
+      "is_primal_apex": false,
+      "display_name": "Voltraptor",
+      "classification": "original",
+      "output_path": "res://assets/audio/cries/voltraptor.ogg",
+      "bytes": 10185
+    },
+    {
+      "id": "pyrodon_apex",
+      "species_id": "pyrodon_apex",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 114.5,
+      "duration_sec": 1.442,
+      "ds_rate_hz": 16000,
+      "seed": 1757342730,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "pyrodon",
+      "display_name": "Pyrodon (Apex)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/pyrodon_apex.ogg",
+      "bytes": 25776
+    },
+    {
+      "id": "tricerock_apex",
+      "species_id": "tricerock_apex",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 84.1,
+      "duration_sec": 1.573,
+      "ds_rate_hz": 18000,
+      "seed": 1474576890,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "tricerock",
+      "display_name": "Tricerock (Apex)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/tricerock_apex.ogg",
+      "bytes": 14542
+    },
+    {
+      "id": "spinosurge_apex",
+      "species_id": "spinosurge_apex",
+      "mode": "original",
+      "stage": "apex",
+      "dsp_stage": "apex_legendary",
+      "type": "water",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 111.1,
+      "duration_sec": 1.432,
+      "ds_rate_hz": 16000,
+      "seed": 3276906787,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "spinosurge",
+      "display_name": "Spinosurge (Apex)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/spinosurge_apex.ogg",
+      "bytes": 13345
+    },
+    {
+      "id": "calderex_primal",
+      "species_id": "calderex_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 124.8,
+      "duration_sec": 1.63,
+      "ds_rate_hz": 18000,
+      "seed": 3449031190,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "calderex",
+      "display_name": "Calderex (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/calderex_primal.ogg",
+      "bytes": 26794
+    },
+    {
+      "id": "thalassor_primal",
+      "species_id": "thalassor_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "water",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "primary_timbre": "water_aquatic",
+      "fundamental_hz": 81.7,
+      "duration_sec": 1.42,
+      "ds_rate_hz": 17500,
+      "seed": 4267092403,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "thalassor",
+      "display_name": "Thalassor (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/thalassor_primal.ogg",
+      "bytes": 13140
+    },
+    {
+      "id": "chicxulith_primal",
+      "species_id": "chicxulith_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "rock",
+      "types": [
+        "Rock",
+        "Dark"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 76.3,
+      "duration_sec": 1.519,
+      "ds_rate_hz": 18000,
+      "seed": 2697180594,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "chicxulith",
+      "display_name": "Chicxulith (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/chicxulith_primal.ogg",
+      "bytes": 14187
+    },
+    {
+      "id": "ignition_fossil_primal",
+      "species_id": "ignition_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "fire",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 115.5,
+      "duration_sec": 1.382,
+      "ds_rate_hz": 17500,
+      "seed": 1973294350,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "ignition_fossil",
+      "display_name": "Ignisaur Prime (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/ignition_fossil_primal.ogg",
+      "bytes": 23257
+    },
+    {
+      "id": "conduit_fossil_primal",
+      "species_id": "conduit_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "electric",
+      "types": [
+        "Electric",
+        "Steel"
+      ],
+      "primary_timbre": "rock_fossil_steel",
+      "fundamental_hz": 105.6,
+      "duration_sec": 1.526,
+      "ds_rate_hz": 16000,
+      "seed": 55689061,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "conduit_fossil",
+      "display_name": "Voltrax Prime (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/conduit_fossil_primal.ogg",
+      "bytes": 14483
+    },
+    {
+      "id": "extinction_fossil_primal",
+      "species_id": "extinction_fossil_primal",
+      "mode": "original",
+      "stage": "primal",
+      "dsp_stage": "apex_legendary",
+      "type": "dragon",
+      "types": [
+        "Dragon",
+        "Dark"
+      ],
+      "primary_timbre": "fire_volcanic",
+      "fundamental_hz": 72.0,
+      "duration_sec": 1.562,
+      "ds_rate_hz": 16000,
+      "seed": 3785411437,
+      "seed_offset": 0,
+      "is_primal_apex": true,
+      "base_species_id": "extinction_fossil",
+      "display_name": "K-Pg Apex (Primal)",
+      "classification": "primal_apex_variant",
+      "output_path": "res://assets/audio/cries/extinction_fossil_primal.ogg",
+      "bytes": 26867
+    }
+  ],
+  "official_direct_species": [
+    {
+      "species_id": "aerodactyl",
+      "pokedex_id": 142,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/aerodactyl.ogg"
+    },
+    {
+      "species_id": "aipom",
+      "pokedex_id": 190,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/aipom.ogg"
+    },
+    {
+      "species_id": "amaura",
+      "pokedex_id": 698,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/amaura.ogg"
+    },
+    {
+      "species_id": "anorith",
+      "pokedex_id": 347,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/anorith.ogg"
+    },
+    {
+      "species_id": "armaldo",
+      "pokedex_id": 348,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/armaldo.ogg"
+    },
+    {
+      "species_id": "audino",
+      "pokedex_id": 531,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/audino.ogg"
+    },
+    {
+      "species_id": "aurorus",
+      "pokedex_id": 699,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/aurorus.ogg"
+    },
+    {
+      "species_id": "bastiodon",
+      "pokedex_id": 411,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/bastiodon.ogg"
+    },
+    {
+      "species_id": "blastoise",
+      "pokedex_id": 9,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/blastoise.ogg"
+    },
+    {
+      "species_id": "blissey",
+      "pokedex_id": 242,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/blissey.ogg"
+    },
+    {
+      "species_id": "budew",
+      "pokedex_id": 406,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/budew.ogg"
+    },
+    {
+      "species_id": "bulbasaur",
+      "pokedex_id": 1,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/bulbasaur.ogg"
+    },
+    {
+      "species_id": "burmy",
+      "pokedex_id": 412,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/burmy.ogg"
+    },
+    {
+      "species_id": "chansey",
+      "pokedex_id": 113,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/chansey.ogg"
+    },
+    {
+      "species_id": "charizard",
+      "pokedex_id": 6,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/charizard.ogg"
+    },
+    {
+      "species_id": "charmander",
+      "pokedex_id": 4,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/charmander.ogg"
+    },
+    {
+      "species_id": "cherubi",
+      "pokedex_id": 420,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/cherubi.ogg"
+    },
+    {
+      "species_id": "combee",
+      "pokedex_id": 415,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/combee.ogg"
+    },
+    {
+      "species_id": "cradily",
+      "pokedex_id": 346,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/cradily.ogg"
+    },
+    {
+      "species_id": "cranidos",
+      "pokedex_id": 408,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/cranidos.ogg"
+    },
+    {
+      "species_id": "crobat",
+      "pokedex_id": 169,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/crobat.ogg"
+    },
+    {
+      "species_id": "eevee",
+      "pokedex_id": 133,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/eevee.ogg"
+    },
+    {
+      "species_id": "espeon",
+      "pokedex_id": 196,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/espeon.ogg"
+    },
+    {
+      "species_id": "gible",
+      "pokedex_id": 443,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/gible.ogg"
+    },
+    {
+      "species_id": "golbat",
+      "pokedex_id": 42,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/golbat.ogg"
+    },
+    {
+      "species_id": "heracross",
+      "pokedex_id": 214,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/heracross.ogg"
+    },
+    {
+      "species_id": "jirachi",
+      "pokedex_id": 385,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/jirachi.ogg"
+    },
+    {
+      "species_id": "kabuto",
+      "pokedex_id": 140,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/kabuto.ogg"
+    },
+    {
+      "species_id": "kabutops",
+      "pokedex_id": 141,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/kabutops.ogg"
+    },
+    {
+      "species_id": "lileep",
+      "pokedex_id": 345,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/lileep.ogg"
+    },
+    {
+      "species_id": "lucario",
+      "pokedex_id": 448,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/lucario.ogg"
+    },
+    {
+      "species_id": "lugia",
+      "pokedex_id": 249,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/lugia.ogg"
+    },
+    {
+      "species_id": "mewtwo",
+      "pokedex_id": 150,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/mewtwo.ogg"
+    },
+    {
+      "species_id": "munchlax",
+      "pokedex_id": 446,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/munchlax.ogg"
+    },
+    {
+      "species_id": "omanyte",
+      "pokedex_id": 138,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/omanyte.ogg"
+    },
+    {
+      "species_id": "omastar",
+      "pokedex_id": 139,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/omastar.ogg"
+    },
+    {
+      "species_id": "pikachu",
+      "pokedex_id": 25,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/pikachu.ogg"
+    },
+    {
+      "species_id": "pineco",
+      "pokedex_id": 204,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/pineco.ogg"
+    },
+    {
+      "species_id": "pinsir",
+      "pokedex_id": 127,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/pinsir.ogg"
+    },
+    {
+      "species_id": "rampardos",
+      "pokedex_id": 409,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/rampardos.ogg"
+    },
+    {
+      "species_id": "rayquaza",
+      "pokedex_id": 384,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/rayquaza.ogg"
+    },
+    {
+      "species_id": "riolu",
+      "pokedex_id": 447,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/riolu.ogg"
+    },
+    {
+      "species_id": "roselia",
+      "pokedex_id": 315,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/roselia.ogg"
+    },
+    {
+      "species_id": "scyther",
+      "pokedex_id": 123,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/scyther.ogg"
+    },
+    {
+      "species_id": "shieldon",
+      "pokedex_id": 410,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/shieldon.ogg"
+    },
+    {
+      "species_id": "shuckle",
+      "pokedex_id": 213,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/shuckle.ogg"
+    },
+    {
+      "species_id": "snorlax",
+      "pokedex_id": 143,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/snorlax.ogg"
+    },
+    {
+      "species_id": "squirtle",
+      "pokedex_id": 7,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/squirtle.ogg"
+    },
+    {
+      "species_id": "teddiursa",
+      "pokedex_id": 216,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/teddiursa.ogg"
+    },
+    {
+      "species_id": "togepi",
+      "pokedex_id": 175,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/togepi.ogg"
+    },
+    {
+      "species_id": "togetic",
+      "pokedex_id": 176,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/togetic.ogg"
+    },
+    {
+      "species_id": "tyrantrum",
+      "pokedex_id": 697,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/tyrantrum.ogg"
+    },
+    {
+      "species_id": "tyrunt",
+      "pokedex_id": 696,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/tyrunt.ogg"
+    },
+    {
+      "species_id": "umbreon",
+      "pokedex_id": 197,
+      "use_legacy": false,
+      "output_path": "res://assets/audio/cries/umbreon.ogg"
+    }
+  ]
+}

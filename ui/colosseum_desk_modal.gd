@@ -1,0 +1,265 @@
+class_name ColosseumDeskModal
+extends CanvasLayer
+
+## Carved-Bronze Colosseum Reception Desk Modal (res://ui/colosseum_desk_modal.gd).
+## Supports:
+##  - mode == "tower": Battle Tower endless streak challenge, leaderboard plaque, BP/Relic Shop.
+##  - mode == "tournament": Catch & Evolve + Warden Bracketed Tournaments registration desk.
+
+signal closed
+signal battle_launch_requested(battle_context: Dictionary)
+signal bp_shop_requested
+
+const BATTLE_SCENE_PATH: String = "res://scenes/arena_battle.tscn"
+
+var mode: String = "tower"
+var selected_format: String = "singles_1v1"
+var tower_manager: BattleTowerManager = null
+
+var _status_lbl: Label = null
+var _fmt_btn: Button = null
+var _bracket_box: VBoxContainer = null
+
+
+func _init(p_mode: String = "tower") -> void:
+	mode = p_mode.strip_edges().to_lower()
+	layer = 86
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	tower_manager = BattleTowerManager.new()
+	add_child(tower_manager)
+	_build_ui()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_modal()
+
+
+func close_modal() -> void:
+	closed.emit()
+	queue_free()
+
+
+func _build_ui() -> void:
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var tfnt := MesozoicUIStyle.get_title_font()
+
+	var root := Control.new()
+	root.name = "ColosseumDeskModalRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	add_child(root)
+
+	var scrim := ColorRect.new()
+	scrim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scrim.color = Color(0.03, 0.03, 0.05, 0.72)
+	root.add_child(scrim)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(332, 198)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	panel.add_child(vb)
+
+	# Header Bar
+	var hdr := PanelContainer.new()
+	hdr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 6.0, 3.0, 6.0, 3.0))
+	vb.add_child(hdr)
+
+	var hhb := HBoxContainer.new()
+	hhb.add_theme_constant_override("separation", 6)
+	hdr.add_child(hhb)
+
+	var title := Label.new()
+	title.text = "BATTLE TOWER · ENDLESS CHALLENGE" if mode == "tower" else "CATCH & EVOLVE TOURNAMENT DESK"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.add_theme_font_override("font", tfnt)
+	title.add_theme_font_size_override("font_size", 7)
+	title.add_theme_color_override("font_color", Color("#FFE28A"))
+	hhb.add_child(title)
+
+	var close_btn := Button.new()
+	close_btn.text = "ESC"
+	MesozoicUIStyle.style_bronze_button(close_btn, fnt, 5, false, true)
+	close_btn.pressed.connect(close_modal)
+	hhb.add_child(close_btn)
+
+	# Info & Leaderboard Tray
+	var tray := PanelContainer.new()
+	tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tray.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 6.0, 8.0, 6.0))
+	vb.add_child(tray)
+
+	_bracket_box = VBoxContainer.new()
+	_bracket_box.add_theme_constant_override("separation", 4)
+	tray.add_child(_bracket_box)
+
+	var best_streak: int = GameState.tower_best_streak if GameState != null else 0
+	var bp_val: int = GameState.battle_points if GameState != null else 0
+	var shards_val: int = GameState.get_relic_shards() if (GameState != null and GameState.has_method("get_relic_shards")) else 0
+
+	if mode == "tower":
+		var plaque := Label.new()
+		plaque.text = "LEADERBOARD PLAQUE  |  BEST STREAK: %d   •   BP: %d   •   RELIC SHARDS: %d" % [best_streak, bp_val, shards_val]
+		plaque.add_theme_font_override("font", fnt)
+		plaque.add_theme_font_size_override("font_size", 5)
+		plaque.add_theme_color_override("font_color", Color("#FFBE3B"))
+		_bracket_box.add_child(plaque)
+
+		var rules := Label.new()
+		rules.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		rules.text = "Climb endless scaled floors with auto-healed squads. Every 7th floor brings a Tower Tycoon boss awarding bonus BP, Relic Shards, and competitive Held Relics!"
+		rules.add_theme_font_override("font", fnt)
+		rules.add_theme_font_size_override("font_size", 5)
+		rules.add_theme_color_override("font_color", Color("#E6DCC2"))
+		_bracket_box.add_child(rules)
+
+		var tiers := Label.new()
+		tiers.text = "MILESTONES:  Floor 7 (+20 BP)  •  Floor 14 (+35 BP & Relic)  •  Floor 21+ (Apex Tycoon)"
+		tiers.add_theme_font_override("font", fnt)
+		tiers.add_theme_font_size_override("font_size", 5)
+		tiers.add_theme_color_override("font_color", Color("#63E2FF"))
+		_bracket_box.add_child(tiers)
+	else:
+		var cup_lbl := Label.new()
+		cup_lbl.text = "8-TRAINER KNOCKOUT BRACKET  |  QUARTERFINALS → SEMIFINALS → GRAND FINALS"
+		cup_lbl.add_theme_font_override("font", fnt)
+		cup_lbl.add_theme_font_size_override("font_size", 5)
+		cup_lbl.add_theme_color_override("font_color", Color("#FFBE3B"))
+		_bracket_box.add_child(cup_lbl)
+
+		var desc := Label.new()
+		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc.text = "CATCH & EVOLVE: Draft a Lv. 50 starter, claim one defeated rival's creature after each round, and trigger an instant evolution boost before the next bracket match!"
+		desc.add_theme_font_override("font", fnt)
+		desc.add_theme_font_size_override("font_size", 5)
+		desc.add_theme_color_override("font_color", Color("#E6DCC2"))
+		_bracket_box.add_child(desc)
+
+		var seeds := Label.new()
+		seeds.text = "BRACKET SEEDS:  [YOU] vs Seed #2  |  Warden Taro vs Mirei  |  Kael vs Soren  |  Vex vs Draka"
+		seeds.add_theme_font_override("font", fnt)
+		seeds.add_theme_font_size_override("font_size", 5)
+		seeds.add_theme_color_override("font_color", Color("#63E2FF"))
+		_bracket_box.add_child(seeds)
+
+	# Controls Row
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 6)
+	vb.add_child(btn_row)
+
+	_fmt_btn = Button.new()
+	_fmt_btn.text = "FORMAT: SINGLES 1V1"
+	MesozoicUIStyle.style_bronze_button(_fmt_btn, fnt, 5, false)
+	_fmt_btn.pressed.connect(_toggle_format)
+	btn_row.add_child(_fmt_btn)
+
+	if mode == "tower":
+		var go_btn := Button.new()
+		go_btn.text = "ENTER BATTLE TOWER"
+		go_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MesozoicUIStyle.style_bronze_button(go_btn, tfnt, 6, true)
+		go_btn.pressed.connect(_on_start_tower)
+		btn_row.add_child(go_btn)
+
+		var shop_btn := Button.new()
+		shop_btn.text = "BP SHOP"
+		MesozoicUIStyle.style_bronze_button(shop_btn, fnt, 5, false)
+		shop_btn.pressed.connect(func() -> void:
+			bp_shop_requested.emit()
+			close_modal()
+		)
+		btn_row.add_child(shop_btn)
+	else:
+		var ce_btn := Button.new()
+		ce_btn.text = "CATCH & EVOLVE CUP"
+		ce_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MesozoicUIStyle.style_bronze_button(ce_btn, tfnt, 6, true)
+		ce_btn.pressed.connect(_on_start_catch_and_evolve)
+		btn_row.add_child(ce_btn)
+
+		var wt_btn := Button.new()
+		wt_btn.text = "WARDEN CUP"
+		MesozoicUIStyle.style_bronze_button(wt_btn, fnt, 5, false)
+		wt_btn.pressed.connect(_on_start_warden_cup)
+		btn_row.add_child(wt_btn)
+
+	_status_lbl = Label.new()
+	_status_lbl.text = "Select a format and register your squad at the desk."
+	_status_lbl.add_theme_font_override("font", fnt)
+	_status_lbl.add_theme_font_size_override("font_size", 5)
+	_status_lbl.add_theme_color_override("font_color", Color("#C8BEA8"))
+	vb.add_child(_status_lbl)
+
+
+func _toggle_format() -> void:
+	selected_format = "doubles_2v2" if selected_format == "singles_1v1" else "singles_1v1"
+	if is_instance_valid(_fmt_btn):
+		_fmt_btn.text = "FORMAT: DOUBLES 2V2" if selected_format == "doubles_2v2" else "FORMAT: SINGLES 1V1"
+
+
+func _on_start_tower() -> void:
+	if GameState == null or GameState.party.is_empty():
+		_set_status("You need at least 1 party creature to enter the Battle Tower!")
+		return
+	var indices: Array[int] = []
+	for i in range(mini(4 if selected_format == "doubles_2v2" else 3, GameState.party.size())):
+		indices.append(i)
+	var start_ok: bool = tower_manager.start_tower_run(indices, false, selected_format)
+	if not start_ok:
+		_set_status("Could not register tower team — ensure at least 1 healthy party member.")
+		return
+	var ctx := tower_manager.prepare_next_round_context()
+	_dispatch_battle(ctx)
+
+
+func _on_start_catch_and_evolve() -> void:
+	var res := tower_manager.start_catch_and_evolve_tournament(selected_format, false)
+	if not bool(res.get("ok", false)):
+		_set_status("Could not start Catch & Evolve Cup: %s" % str(res.get("reason", "unknown")))
+		return
+	var ctx := tower_manager.prepare_warden_tournament_round()
+	_dispatch_battle(ctx)
+
+
+func _on_start_warden_cup() -> void:
+	var res := tower_manager.start_warden_tournament(false, selected_format, false)
+	if not bool(res.get("ok", false)):
+		_set_status("Could not start Warden Cup: %s" % str(res.get("reason", "unknown")))
+		return
+	var ctx := tower_manager.prepare_warden_tournament_round()
+	_dispatch_battle(ctx)
+
+
+func _dispatch_battle(ctx: Dictionary) -> void:
+	if ctx.is_empty():
+		_set_status("Unable to prepare bracket opponent.")
+		return
+	battle_launch_requested.emit(ctx)
+	if GameState != null and GameState.has_method("set_pending_battle_context"):
+		GameState.call("set_pending_battle_context", ctx)
+	elif GameState != null and "pending_battle_context" in GameState:
+		GameState.set("pending_battle_context", ctx)
+	_set_status("Registration confirmed! Entering the arena...")
+	close_modal()
+	if ResourceLoader.exists(BATTLE_SCENE_PATH) and get_tree() != null:
+		get_tree().change_scene_to_file(BATTLE_SCENE_PATH)
+
+
+func _set_status(msg: String) -> void:
+	if is_instance_valid(_status_lbl):
+		_status_lbl.text = msg

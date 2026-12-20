@@ -166,7 +166,7 @@ func _build_hud() -> void:
 	root.add_child(bottom)
 
 	_status_label = Label.new()
-	_status_label.text = "Move with WASD/Arrows! [1] Bait  [2] Sonic Pulse  [3] Preserve Orb"
+	_status_label.text = "Move with WASD/Arrows! [1] Bait  [2] Sonic Pulse  [3] Preserve Ball"
 	_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_lbl(_status_label, 7, Color(1.0, 0.94, 0.72))
 	bottom.add_child(_status_label)
@@ -183,7 +183,7 @@ func _build_hud() -> void:
 	_sonic_btn.pressed.connect(use_sonic_pulse)
 	btn_row.add_child(_sonic_btn)
 
-	_orb_btn = _make_tool_btn("[3] PRESERVE ORB", Color(0.26, 0.12, 0.18), Color(1.0, 0.56, 0.26))
+	_orb_btn = _make_tool_btn("[3] PRESERVE BALL", Color(0.26, 0.12, 0.18), Color(1.0, 0.56, 0.26))
 	_orb_btn.pressed.connect(use_preserve_orb)
 	btn_row.add_child(_orb_btn)
 
@@ -309,7 +309,7 @@ func use_preserve_orb() -> Dictionary:
 		"chance": chance,
 		"orbs_left": remaining,
 	}
-	_set_status("THREW PRESERVE ORB! (Catch odds: %d%% | Orbs left: x%d)" % [int(round(chance * 100.0)), remaining])
+	_set_status("THREW PRESERVE BALL! (Catch odds: %d%% | Balls left: x%d)" % [int(round(chance * 100.0)), remaining])
 	_refresh_hud()
 	return {
 		"ok": true,
@@ -393,6 +393,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif k.keycode == KEY_3:
 				get_viewport().set_input_as_handled()
 				use_preserve_orb()
+			elif k.keycode == KEY_ESCAPE:
+				get_viewport().set_input_as_handled()
+				_resolve_capture("retreated")
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_Y:
+					get_viewport().set_input_as_handled()
+					use_amber_bait()
+				JOY_BUTTON_X:
+					get_viewport().set_input_as_handled()
+					use_sonic_pulse()
+				JOY_BUTTON_A:
+					get_viewport().set_input_as_handled()
+					use_preserve_orb()
+				JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					_resolve_capture("retreated")
 
 
 func _process(delta: float) -> void:
@@ -578,7 +597,7 @@ func _play_flash(col: Color) -> void:
 
 func _refresh_hud() -> void:
 	if is_instance_valid(_orbs_label):
-		_orbs_label.text = "ORBS: x%d" % GameState.preserve_orbs_left
+		_orbs_label.text = "BALLS: x%d" % GameState.preserve_orbs_left
 	if is_instance_valid(_bait_btn):
 		_bait_btn.disabled = _resolved or cd_bait_left > 0.0
 		_bait_btn.text = "[1] BAIT (%.1fs)" % cd_bait_left if cd_bait_left > 0.0 else "[1] AMBER BAIT"
@@ -587,7 +606,7 @@ func _refresh_hud() -> void:
 		_sonic_btn.text = "[2] SONIC (%.1fs)" % cd_sonic_left if cd_sonic_left > 0.0 else "[2] SONIC PULSE"
 	if is_instance_valid(_orb_btn):
 		_orb_btn.disabled = _resolved or cd_orb_left > 0.0 or GameState.preserve_orbs_left <= 0
-		_orb_btn.text = "[3] ORB (%.1fs)" % cd_orb_left if cd_orb_left > 0.0 else "[3] PRESERVE ORB"
+		_orb_btn.text = "[3] BALL (%.1fs)" % cd_orb_left if cd_orb_left > 0.0 else "[3] PRESERVE BALL"
 
 
 func _set_status(msg: String) -> void:
@@ -666,8 +685,19 @@ func _draw() -> void:
 		var frac := clampf(float(_active_orb_flight["t"]) / maxf(0.05, float(_active_orb_flight["dur"])), 0.0, 1.0)
 		var opos: Vector2 = (_active_orb_flight["from"] as Vector2).lerp(_active_orb_flight["to"] as Vector2, frac)
 		opos.y -= sin(frac * PI) * 28.0
-		draw_circle(opos, 5.5, Color(1.0, 0.74, 0.20))
-		draw_arc(opos, 5.5, 0.0, TAU, 16, Color(0.22, 0.96, 1.0), 1.5)
+		# Classic Poké Ball flight sprite (red top, white bottom, dark band, white center button)
+		draw_circle(opos, 6.2, Color(0.07, 0.08, 0.11))
+		draw_circle(opos, 5.2, Color(0.96, 0.96, 0.95))
+		var top_arc := PackedVector2Array()
+		top_arc.append(opos + Vector2(-5.2, 0.0))
+		for ai in range(9):
+			var ang := PI + (float(ai) / 8.0) * PI
+			top_arc.append(opos + Vector2(cos(ang) * 5.2, sin(ang) * 5.2))
+		top_arc.append(opos + Vector2(5.2, 0.0))
+		draw_colored_polygon(top_arc, Color(0.86, 0.14, 0.16))
+		draw_rect(Rect2(opos.x - 5.4, opos.y - 0.9, 10.8, 1.8), Color(0.07, 0.08, 0.11))
+		draw_circle(opos, 2.2, Color(0.07, 0.08, 0.11))
+		draw_circle(opos, 1.3, Color(0.98, 0.98, 0.98))
 
 
 func _make_style(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:

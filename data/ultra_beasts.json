@@ -1,0 +1,551 @@
+{
+  "version": 1,
+  "beast_orb_ub_mult": 5.0,
+  "beast_orb_other_mult": 0.2,
+  "beast_orb_shard_price": 2,
+  "ultra_beasts": [
+    {
+      "dex_id": 793,
+      "species_id": "nihilego",
+      "display_name": "Nihilego",
+      "codename": "UB-01 Symbiont",
+      "types": [
+        "Rock",
+        "Poison"
+      ],
+      "base_stats": {
+        "hp": 109,
+        "atk": 53,
+        "def": 47,
+        "sp_atk": 127,
+        "sp_def": 131,
+        "spd": 103
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#C6E8FF",
+      "moves": [
+        "power_gem",
+        "sludge_bomb",
+        "psychic",
+        "dazzling_gleam"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "power_gem"
+        },
+        {
+          "level": 1,
+          "move_id": "venoshock"
+        },
+        {
+          "level": 35,
+          "move_id": "sludge_bomb"
+        },
+        {
+          "level": 45,
+          "move_id": "psychic"
+        },
+        {
+          "level": 55,
+          "move_id": "dazzling_gleam"
+        },
+        {
+          "level": 65,
+          "move_id": "toxic"
+        }
+      ]
+    },
+    {
+      "dex_id": 794,
+      "species_id": "buzzwole",
+      "display_name": "Buzzwole",
+      "codename": "UB-02 Absorption",
+      "types": [
+        "Bug",
+        "Fighting"
+      ],
+      "base_stats": {
+        "hp": 107,
+        "atk": 139,
+        "def": 139,
+        "sp_atk": 53,
+        "sp_def": 53,
+        "spd": 79
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#FF4E4E",
+      "moves": [
+        "close_combat",
+        "x_scissor",
+        "earthquake",
+        "stone_edge"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "brick_break"
+        },
+        {
+          "level": 1,
+          "move_id": "x_scissor"
+        },
+        {
+          "level": 40,
+          "move_id": "close_combat"
+        },
+        {
+          "level": 50,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 60,
+          "move_id": "stone_edge"
+        }
+      ]
+    },
+    {
+      "dex_id": 795,
+      "species_id": "pheromosa",
+      "display_name": "Pheromosa",
+      "codename": "UB-02 Beauty",
+      "types": [
+        "Bug",
+        "Fighting"
+      ],
+      "base_stats": {
+        "hp": 71,
+        "atk": 137,
+        "def": 37,
+        "sp_atk": 137,
+        "sp_def": 37,
+        "spd": 151
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#FFF2DC",
+      "moves": [
+        "close_combat",
+        "x_scissor",
+        "ice_beam",
+        "agility"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "brick_break"
+        },
+        {
+          "level": 1,
+          "move_id": "x_scissor"
+        },
+        {
+          "level": 40,
+          "move_id": "close_combat"
+        },
+        {
+          "level": 50,
+          "move_id": "ice_beam"
+        },
+        {
+          "level": 60,
+          "move_id": "agility"
+        }
+      ]
+    },
+    {
+      "dex_id": 796,
+      "species_id": "xurkitree",
+      "display_name": "Xurkitree",
+      "codename": "UB-03 Lighting",
+      "types": [
+        "Electric"
+      ],
+      "base_stats": {
+        "hp": 83,
+        "atk": 89,
+        "def": 71,
+        "sp_atk": 173,
+        "sp_def": 71,
+        "spd": 83
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#FFE458",
+      "moves": [
+        "thunderbolt",
+        "discharge",
+        "energy_ball",
+        "dazzling_gleam"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "discharge"
+        },
+        {
+          "level": 1,
+          "move_id": "thunderbolt"
+        },
+        {
+          "level": 45,
+          "move_id": "energy_ball"
+        },
+        {
+          "level": 55,
+          "move_id": "dazzling_gleam"
+        },
+        {
+          "level": 65,
+          "move_id": "thunder"
+        }
+      ]
+    },
+    {
+      "dex_id": 797,
+      "species_id": "celesteela",
+      "display_name": "Celesteela",
+      "codename": "UB-04 Blaster",
+      "types": [
+        "Steel",
+        "Flying"
+      ],
+      "base_stats": {
+        "hp": 97,
+        "atk": 101,
+        "def": 103,
+        "sp_atk": 107,
+        "sp_def": 101,
+        "spd": 61
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#8CE4B8",
+      "moves": [
+        "flash_cannon",
+        "air_slash",
+        "flamethrower",
+        "earthquake"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 1,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 45,
+          "move_id": "flash_cannon"
+        },
+        {
+          "level": 55,
+          "move_id": "flamethrower"
+        },
+        {
+          "level": 65,
+          "move_id": "earthquake"
+        }
+      ]
+    },
+    {
+      "dex_id": 798,
+      "species_id": "kartana",
+      "display_name": "Kartana",
+      "codename": "UB-04 Blade",
+      "types": [
+        "Grass",
+        "Steel"
+      ],
+      "base_stats": {
+        "hp": 59,
+        "atk": 181,
+        "def": 131,
+        "sp_atk": 59,
+        "sp_def": 31,
+        "spd": 109
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#FFE498",
+      "moves": [
+        "leaf_blade",
+        "iron_head",
+        "x_scissor",
+        "swords_dance"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "leaf_blade"
+        },
+        {
+          "level": 1,
+          "move_id": "x_scissor"
+        },
+        {
+          "level": 45,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 55,
+          "move_id": "psycho_cut"
+        },
+        {
+          "level": 65,
+          "move_id": "swords_dance"
+        }
+      ]
+    },
+    {
+      "dex_id": 799,
+      "species_id": "guzzlord",
+      "display_name": "Guzzlord",
+      "codename": "UB-05 Glutton",
+      "types": [
+        "Dark",
+        "Dragon"
+      ],
+      "base_stats": {
+        "hp": 223,
+        "atk": 101,
+        "def": 53,
+        "sp_atk": 97,
+        "sp_def": 53,
+        "spd": 43
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#5868A8",
+      "moves": [
+        "crunch",
+        "dragon_claw",
+        "dark_pulse",
+        "earthquake"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "crunch"
+        },
+        {
+          "level": 1,
+          "move_id": "dragon_claw"
+        },
+        {
+          "level": 45,
+          "move_id": "dark_pulse"
+        },
+        {
+          "level": 55,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 65,
+          "move_id": "outrage"
+        }
+      ]
+    },
+    {
+      "dex_id": 803,
+      "species_id": "poipole",
+      "display_name": "Poipole",
+      "codename": "UB Adhesive",
+      "types": [
+        "Poison"
+      ],
+      "base_stats": {
+        "hp": 67,
+        "atk": 73,
+        "def": 67,
+        "sp_atk": 73,
+        "sp_def": 67,
+        "spd": 73
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#D468F4",
+      "evolves_to": "naganadel",
+      "evolution_required_move": "dragon_pulse",
+      "moves": [
+        "sludge_bomb",
+        "dragon_pulse",
+        "venoshock",
+        "nasty_plot"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "venoshock"
+        },
+        {
+          "level": 1,
+          "move_id": "toxic"
+        },
+        {
+          "level": 30,
+          "move_id": "sludge_bomb"
+        },
+        {
+          "level": 40,
+          "move_id": "dragon_pulse"
+        },
+        {
+          "level": 48,
+          "move_id": "nasty_plot"
+        }
+      ]
+    },
+    {
+      "dex_id": 804,
+      "species_id": "naganadel",
+      "display_name": "Naganadel",
+      "codename": "UB Stinger",
+      "types": [
+        "Poison",
+        "Dragon"
+      ],
+      "base_stats": {
+        "hp": 73,
+        "atk": 73,
+        "def": 73,
+        "sp_atk": 127,
+        "sp_def": 73,
+        "spd": 121
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#BA46EC",
+      "moves": [
+        "sludge_bomb",
+        "dragon_pulse",
+        "flamethrower",
+        "nasty_plot"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "sludge_bomb"
+        },
+        {
+          "level": 1,
+          "move_id": "dragon_pulse"
+        },
+        {
+          "level": 48,
+          "move_id": "flamethrower"
+        },
+        {
+          "level": 58,
+          "move_id": "draco_meteor"
+        },
+        {
+          "level": 65,
+          "move_id": "nasty_plot"
+        }
+      ]
+    },
+    {
+      "dex_id": 805,
+      "species_id": "stakataka",
+      "display_name": "Stakataka",
+      "codename": "UB Assembly",
+      "types": [
+        "Rock",
+        "Steel"
+      ],
+      "base_stats": {
+        "hp": 61,
+        "atk": 131,
+        "def": 211,
+        "sp_atk": 53,
+        "sp_def": 101,
+        "spd": 13
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#8EA2BC",
+      "moves": [
+        "stone_edge",
+        "iron_head",
+        "earthquake",
+        "rock_slide"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "rock_slide"
+        },
+        {
+          "level": 1,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 45,
+          "move_id": "stone_edge"
+        },
+        {
+          "level": 55,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 65,
+          "move_id": "flash_cannon"
+        }
+      ]
+    },
+    {
+      "dex_id": 806,
+      "species_id": "blacephalon",
+      "display_name": "Blacephalon",
+      "codename": "UB Burst",
+      "types": [
+        "Fire",
+        "Ghost"
+      ],
+      "base_stats": {
+        "hp": 53,
+        "atk": 127,
+        "def": 53,
+        "sp_atk": 151,
+        "sp_def": 79,
+        "spd": 107
+      },
+      "ability_id": "beast_boost",
+      "is_ultra_beast": true,
+      "color": "#FF68B8",
+      "moves": [
+        "fire_blast",
+        "shadow_ball",
+        "psychic",
+        "calm_mind"
+      ],
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "flamethrower"
+        },
+        {
+          "level": 1,
+          "move_id": "shadow_ball"
+        },
+        {
+          "level": 45,
+          "move_id": "fire_blast"
+        },
+        {
+          "level": 55,
+          "move_id": "psychic"
+        },
+        {
+          "level": 65,
+          "move_id": "calm_mind"
+        }
+      ]
+    }
+  ]
+}

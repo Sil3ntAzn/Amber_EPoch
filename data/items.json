@@ -1,9 +1,9 @@
 {
   "capture_orbs": {
     "amber_relic":  {"name": "Amber Relic",  "catch_mult": 1.0,  "desc": "Ancient polished resin sphere for bonding with Mesozoic creatures."},
-    "prime_amber":  {"name": "Prime Amber",  "catch_mult": 1.75, "desc": "High-purity translucent amber orb with boosted capture rate."},
-    "epoch_orb":    {"name": "Epoch Orb",    "catch_mult": 2.5,  "desc": "Resonates powerfully with Fossil, Dragon, and Rock species (3.5x vs Fossils)."},
-    "canopy_orb":   {"name": "Canopy Orb",   "catch_mult": 2.2,  "desc": "Excels during Lush Sun, Monsoon, or Bioluminescent Night."},
+    "prime_amber":  {"name": "Amber Ball",   "catch_mult": 1.75, "desc": "High-purity translucent amber Pokéball with boosted capture rate."},
+    "epoch_orb":    {"name": "Epoch Ball",   "catch_mult": 2.5,  "desc": "Resonates powerfully with Fossil, Dragon, and Rock species (3.5x vs Fossils)."},
+    "canopy_orb":   {"name": "Canopy Ball",  "catch_mult": 2.2,  "desc": "Excels during Lush Sun, Monsoon, or Bioluminescent Night."},
     "apex_heart":   {"name": "Apex Heart",   "catch_mult": 255.0,"desc": "Mythic uncut heart of amber — bonds with any creature without fail."}
   },
   "fusion_items": {

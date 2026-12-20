@@ -31,6 +31,16 @@ const PRESET_DEFAULTS: Dictionary = {
 		"wall_base": Color(0.24, 0.24, 0.29),
 		"title": "AMBER-CORE MED-BAY",
 	},
+	"med_bay_2f": {
+		"room_size": Vector2(336.0, 216.0),
+		"accent_color": Color(0.98, 0.68, 0.22),
+		"secondary_accent": Color(0.28, 0.84, 0.94),
+		"allow_follower": true,
+		"floor_base": Color(0.20, 0.17, 0.15),
+		"floor_alt": Color(0.24, 0.20, 0.17),
+		"wall_base": Color(0.28, 0.24, 0.20),
+		"title": "AMBER-CORE MED-BAY • 2F",
+	},
 	"tech_mart": {
 		"room_size": Vector2(256.0, 184.0),
 		"accent_color": Color(0.22, 0.72, 1.0),
@@ -39,7 +49,7 @@ const PRESET_DEFAULTS: Dictionary = {
 		"floor_base": Color(0.13, 0.16, 0.23),
 		"floor_alt": Color(0.16, 0.20, 0.28),
 		"wall_base": Color(0.18, 0.22, 0.31),
-		"title": "SPARKCRAG TECH-MART",
+		"title": "OCHREBASIN TECH-MART",
 	},
 	"trial_arena": {
 		"room_size": Vector2(352.0, 256.0),
@@ -50,6 +60,16 @@ const PRESET_DEFAULTS: Dictionary = {
 		"floor_alt": Color(0.18, 0.16, 0.21),
 		"wall_base": Color(0.22, 0.18, 0.22),
 		"title": "APEX TRIAL ARENA",
+	},
+	"battle_dojo": {
+		"room_size": Vector2(336.0, 216.0),
+		"accent_color": Color(0.96, 0.56, 0.24),
+		"secondary_accent": Color(0.96, 0.80, 0.32),
+		"allow_follower": true,
+		"floor_base": Color(0.20, 0.16, 0.12),
+		"floor_alt": Color(0.24, 0.19, 0.14),
+		"wall_base": Color(0.28, 0.22, 0.18),
+		"title": "PALEO BATTLE DOJO",
 	},
 	"residence_workshop": {
 		"room_size": Vector2(224.0, 168.0),
@@ -74,7 +94,8 @@ const PRESET_DEFAULTS: Dictionary = {
 }
 
 @export_group("Interior Layout & Preset")
-@export_enum("paleo_lab", "med_bay", "tech_mart", "trial_arena", "residence_workshop", "custom") var interior_preset: String = "paleo_lab"
+@export_enum("paleo_lab", "med_bay", "med_bay_2f", "tech_mart", "trial_arena", "battle_dojo", "residence_workshop", "custom") var interior_preset: String = "paleo_lab"
+@export_enum("auto", "trainer_home", "fossil_researcher", "fisherman_cottage") var residence_theme: String = "auto"
 @export var room_size: Vector2 = Vector2.ZERO # Zero uses preset default
 @export var wall_thickness: float = 36.0
 @export var exit_pad_width: float = 36.0
@@ -119,24 +140,164 @@ var _title_text: String = "PALEO-TECH INTERIOR"
 var _is_exiting: bool = false
 var _exit_grace_timer: float = 0.35
 var _anim_time: float = 0.0
+var _trial_hd2d_stage: HD2DInteriorStage = null
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("building_interiors"):
 		add_to_group("building_interiors")
+	if GameState != null and GameState.is_riding_bicycle:
+		GameState.set_riding_bicycle(false)
 
 	_resolve_preset_defaults()
 	_build_base_layers()
 	_build_perimeter_walls()
 	_build_exit_pad_and_spawn()
 	_populate_preset_contents()
+	if GagEncounterManager != null:
+		GagEncounterManager.spawn_interior_gags(self)
 	_setup_player_and_follower()
 	_setup_clamped_camera()
+	if interior_preset in ["trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"]:
+		_setup_hd2d_interior_diorama()
+	_mount_interior_zone_ribbon()
 	if AudioManager != null:
 		AudioManager.enter_scene_audio(self, "", interior_preset)
+	if WeatherManager != null:
+		WeatherManager.on_interior_entered()
 
 	interior_ready.emit(interior_preset)
+
+
+func _mount_interior_zone_ribbon() -> void:
+	if get_node_or_null("InteriorRibbonHUD") != null:
+		return
+	var hud := CanvasLayer.new()
+	hud.name = "InteriorRibbonHUD"
+	hud.layer = 36
+	add_child(hud)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hud.add_child(root)
+
+	var sub_txt := "INTERIOR"
+	match interior_preset.strip_edges().to_lower():
+		"paleo_lab": sub_txt = "PALEO-RESEARCH LAB"
+		"med_bay": sub_txt = "RECOVERY & TECH-MART"
+		"med_bay_2f": sub_txt = "2F GUILD & SPARRING LOUNGE"
+		"tech_mart": sub_txt = "TRADING POST & SUPPLIES"
+		"trial_arena": sub_txt = "WARDEN TARO - ROCK / GROUND"
+		"battle_dojo": sub_txt = "MARTIAL TRAINING HALL"
+		"residence_workshop": sub_txt = "RESIDENCE"
+		_: sub_txt = "PALEO-TECH SANCTUARY"
+	var title_txt := _title_text
+	if title_txt.contains("VON VALENCIUS") or get_script() != null and str(get_script().resource_path).contains("valencius_lab"):
+		title_txt = "VON VALENCIUS LAB"
+		sub_txt = "PALEO-RESEARCH LAB"
+
+	var ribbon := ZoneBannerRibbon.new()
+	ribbon.name = "ZoneLocationRibbon"
+	root.add_child(ribbon)
+	var gym_el := "rock" if interior_preset.strip_edges().to_lower() == "trial_arena" else ""
+	ribbon.setup_banner(title_txt, sub_txt, ZoneBannerRibbon.DEFAULT_ACCENT, true, gym_el)
+
+	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
+		"[WASD] Move  •  [E] Interact  •  [ESC] Menu",
+		player,
+		ZoneBannerRibbon.DEFAULT_ACCENT
+	)
+	root.add_child(hint_bar)
+
+
+func _setup_hd2d_interior_diorama() -> void:
+	if is_instance_valid(_void_backdrop):
+		_void_backdrop.visible = false
+	if is_instance_valid(_room_visual):
+		_room_visual.visible = false
+	if is_instance_valid(_exit_pad_visual):
+		_exit_pad_visual.visible = false
+	if is_instance_valid(entities_layer):
+		entities_layer.modulate.a = 0.0
+	if is_instance_valid(active_camera):
+		active_camera.enabled = false
+	var warden_node: Node2D = entities_layer.get_node_or_null("PresetProps/ApexTrialWarden") as Node2D if is_instance_valid(entities_layer) else null
+	if warden_node == null and is_instance_valid(entities_layer):
+		warden_node = entities_layer.get_node_or_null("ApexTrial1Props/WardenTaroBoss") as Node2D
+	var clerk_node: Node2D = entities_layer.get_node_or_null("PresetProps/MedBayTechMartClerk") as Node2D if is_instance_valid(entities_layer) else null
+	if clerk_node == null and is_instance_valid(entities_layer):
+		clerk_node = entities_layer.get_node_or_null("PresetProps/TechMartClerk") as Node2D
+	var spec_node: Node2D = entities_layer.get_node_or_null("PresetProps/WorkshopSpecialist") as Node2D if is_instance_valid(entities_layer) else null
+	var extra_npcs: Array[Node] = []
+	for cand_name in ["PresetProps/MedBayWaitingNPC", "PresetProps/MartBrowserNPC"]:
+		var npc_c := entities_layer.get_node_or_null(cand_name) if is_instance_valid(entities_layer) else null
+		if is_instance_valid(npc_c):
+			extra_npcs.append(npc_c)
+	var trial1_props := entities_layer.get_node_or_null("ApexTrial1Props") if is_instance_valid(entities_layer) else null
+	if is_instance_valid(trial1_props):
+		var role_cycle: PackedStringArray = PackedStringArray(["ranger", "ace_trainer", "lab_assistant_m"])
+		var t_idx := 0
+		for tch in trial1_props.get_children():
+			if tch is OverworldTrainer:
+				if not tch.has_meta("character_role"):
+					tch.set_meta("character_role", role_cycle[t_idx % role_cycle.size()])
+				if not tch.has_meta("base_facing"):
+					tch.set_meta("base_facing", (tch as OverworldTrainer).facing_dir)
+				extra_npcs.append(tch)
+				t_idx += 1
+			elif tch.name == "GymTrialGuideNPC":
+				if not tch.has_meta("character_role"):
+					tch.set_meta("character_role", "scientist")
+				if not tch.has_meta("base_facing"):
+					tch.set_meta("base_facing", Vector2.RIGHT)
+				extra_npcs.append(tch)
+	var poster_info := get_active_wall_poster_info()
+	_trial_hd2d_stage = HD2DInteriorStage.new()
+	_trial_hd2d_stage.name = "HD2DInteriorStage_" + interior_preset
+	add_child(_trial_hd2d_stage)
+	var resolved_theme := _resolve_residence_theme()
+	var gym_setup := {
+		"follower": follower,
+		"warden": warden_node,
+		"clerk": clerk_node,
+		"specialist": spec_node,
+		"assistants": extra_npcs,
+		"poster_path": str(poster_info.get("path", "")),
+		"residence_theme": resolved_theme,
+	}
+	var extra_sub := _get_extra_diorama_refs()
+	for ek in extra_sub.keys():
+		gym_setup[ek] = extra_sub[ek]
+	_trial_hd2d_stage.setup_room(interior_preset, player, null, gym_setup)
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	return {}
+	if interior_preset == "med_bay" and is_instance_valid(entities_layer):
+		var healer := entities_layer.get_node_or_null("PresetProps/MedBayHealer") as HealingSpot
+		if is_instance_valid(healer) and not healer.party_healed_at_spot.is_connected(_on_medbay_party_healed):
+			healer.party_healed_at_spot.connect(_on_medbay_party_healed)
+
+
+func _on_medbay_party_healed(_spot_name: String) -> void:
+	if is_instance_valid(_trial_hd2d_stage):
+		var tray := _trial_hd2d_stage.medbay_healing_tray
+		if not is_instance_valid(tray) or not tray.is_healing_active():
+			_trial_hd2d_stage.play_medbay_heal_lights()
+
+
+func _resolve_residence_theme() -> String:
+	var explicit := residence_theme.strip_edges().to_lower()
+	if explicit in ["trainer_home", "fossil_researcher", "fisherman_cottage"]:
+		return explicit
+	var ctx := (str(scene_file_path) + " " + str(name) + " " + str(GameState.last_building_exit.get("building_id", "") if GameState != null else "")).to_lower()
+	if ctx.contains("fish") or ctx.contains("angler") or ctx.contains("pier") or ctx.contains("harbor"):
+		return "fisherman_cottage"
+	if ctx.contains("fossil") or ctx.contains("research") or ctx.contains("nursery") or ctx.contains("paleo"):
+		return "fossil_researcher"
+	return "trainer_home"
 
 
 func _resolve_preset_defaults() -> void:
@@ -244,7 +405,7 @@ func _build_exit_pad_and_spawn() -> void:
 		add_child(exit_pad)
 	exit_pad.monitoring = true
 	exit_pad.monitorable = true
-	exit_pad.position = Vector2(0.0, rect.end.y - 4.0)
+	exit_pad.position = Vector2(0.0, rect.end.y + 1.0)
 
 	var col := exit_pad.get_node_or_null("CollisionShape2D") as CollisionShape2D
 	if col == null:
@@ -252,7 +413,7 @@ func _build_exit_pad_and_spawn() -> void:
 		col.name = "CollisionShape2D"
 		exit_pad.add_child(col)
 	var shape := RectangleShape2D.new()
-	shape.size = Vector2(exit_pad_width, 14.0)
+	shape.size = Vector2(exit_pad_width, 28.0)
 	col.shape = shape
 
 	if not exit_pad.body_entered.is_connected(_on_exit_pad_body_entered):
@@ -297,7 +458,11 @@ func _setup_player_and_follower() -> void:
 		entities_layer.add_child(player)
 
 	# Only snap to EntrySpawn if not returning from an in-room battle (e.g. Trial Arena)
-	if player.global_position.is_zero_approx() or not get_room_rect().grow(8.0).has_point(player.global_position):
+	if interior_preset == "med_bay" and GameState != null and GameState.pending_warp_spawn_id == "MedBay1FLiftReturn":
+		player.global_position = Vector2(-108.0, -40.0)
+		player.set_facing(Vector2.DOWN)
+		GameState.pending_warp_spawn_id = ""
+	elif player.global_position.is_zero_approx() or not get_room_rect().grow(8.0).has_point(player.global_position):
 		player.global_position = entry_spawn.global_position
 		player.set_facing(Vector2.UP)
 	player.set_movement_locked(false)
@@ -351,6 +516,10 @@ func _process(delta: float) -> void:
 	_anim_time += delta
 	if _exit_grace_timer > 0.0:
 		_exit_grace_timer = maxf(0.0, _exit_grace_timer - delta)
+	elif not _is_exiting and is_instance_valid(exit_pad) and is_instance_valid(player):
+		if (not player.movement_locked) and (not player.is_sitting) and (not player.is_sleeping):
+			if exit_pad.overlaps_body(player) and (player.velocity.y > 4.0 or player.facing_dir.y > 0.5):
+				trigger_exit(player, true)
 	if is_instance_valid(_room_visual):
 		_room_visual.queue_redraw()
 	if is_instance_valid(_exit_pad_visual):
@@ -389,6 +558,68 @@ func trigger_exit(triggering_player: Node2D = null, perform_scene_change: bool =
 # Five Core Paleo-Tech Interior Presets (All Props & Interactables Live-Wired)
 # ==============================================================================
 
+const CONTEXTUAL_POSTERS: Dictionary = {
+	"bedroom": {
+		"path": "res://assets/interiors/posters/poster_bedroom_league.png",
+		"title": "EPOCH CITADEL SKYLINE",
+		"flavor": "A PB Ranked League skyline poster of the golden Epoch Citadel towering above the volcanic peaks.",
+	},
+	"lab": {
+		"path": "res://assets/interiors/posters/poster_lab_fossils.png",
+		"title": "MESOZOIC FOSSIL SCHEMATIC",
+		"flavor": "A museum parchment diagram comparing ammonite spirals, apex skulls, and resonant Amber Grid crystals.",
+	},
+	"med_bay": {
+		"path": "res://assets/interiors/posters/poster_medbay_care.png",
+		"title": "AMBER-CORE RECOVERY CHART",
+		"flavor": "A crisp Med-Bay recovery infographic showing elemental affinities and Poké Ball care tips.",
+	},
+	"triassic": {
+		"path": "res://assets/interiors/posters/poster_triassic_volcano.png",
+		"title": "CALDERA FLATS RELIEF PRINT",
+		"flavor": "A framed Triassic geological print of Caldera Flats' magma canyons and the silhouette of Ignisaur Prime.",
+	},
+	"jurassic": {
+		"path": "res://assets/interiors/posters/poster_jurassic_canopy.png",
+		"title": "FERNWOOD CANOPY PRINT",
+		"flavor": "A sunlit Jurassic botanical print depicting towering cycad palms and a sandstone-and-glass skybridge.",
+	},
+	"cretaceous": {
+		"path": "res://assets/interiors/posters/poster_cretaceous_citadel.png",
+		"title": "TRI-ERA CREST TAPESTRY",
+		"flavor": "An embroidered historical tapestry of the Three Legendary Fossils crowning the ancient K-Pg Crater.",
+	},
+}
+
+
+static func resolve_contextual_wall_poster(preset: String, zone_id: String = "", era_theme: String = "") -> Dictionary:
+	## Automatically chooses unique framed wall artwork based on interior_preset and current Zone / Era!
+	var p := preset.strip_edges().to_lower()
+	var z := zone_id.strip_edges().to_lower()
+	if z.is_empty() and GameState != null:
+		z = str(GameState.current_zone_id).strip_edges().to_lower()
+	var era := era_theme.strip_edges().to_lower()
+	if era.is_empty() and GameState != null:
+		for wm in GameState.WORLD_MAP_NODES:
+			if str(wm.get("zone_id", "")).to_lower() == z:
+				era = str(wm.get("era", "")).strip_edges().to_lower()
+				break
+
+	if p == "med_bay":
+		return (CONTEXTUAL_POSTERS["med_bay"] as Dictionary).duplicate()
+	if p == "paleo_lab":
+		return (CONTEXTUAL_POSTERS["lab"] as Dictionary).duplicate()
+	if z.contains("citadel") or z.contains("stormcrest") or z.contains("kpg") or z.contains("observatory") or era == "cretaceous" or era == "endgame":
+		return (CONTEXTUAL_POSTERS["cretaceous"] as Dictionary).duplicate()
+	if z.contains("canopy") or z.contains("amberlink") or z.contains("fernwood") or z.contains("storm_glass") or era == "jurassic":
+		return (CONTEXTUAL_POSTERS["jurassic"] as Dictionary).duplicate()
+	return (CONTEXTUAL_POSTERS["triassic"] as Dictionary).duplicate()
+
+
+func get_active_wall_poster_info() -> Dictionary:
+	return resolve_contextual_wall_poster(interior_preset)
+
+
 func _populate_preset_contents() -> void:
 	if entities_layer.get_node_or_null("PresetProps") != null:
 		return
@@ -408,6 +639,26 @@ func _populate_preset_contents() -> void:
 			_build_trial_arena_preset(props_root)
 		"residence_workshop":
 			_build_residence_workshop_preset(props_root)
+
+	# Mount unique scene-specific framed wall artwork (inspectable with [E]!) on the north wall
+	_mount_contextual_wall_poster(props_root)
+
+
+func _mount_contextual_wall_poster(parent: Node2D) -> void:
+	if interior_preset == "trial_arena":
+		return
+	var info := get_active_wall_poster_info()
+	var rect := get_room_rect()
+	var frame := _WallPosterFrame.new()
+	frame.name = "ContextualWallPoster"
+	frame.poster_path = str(info.get("path", ""))
+	frame.poster_title = str(info.get("title", "FRAMED ARTWORK"))
+	frame.poster_flavor = str(info.get("flavor", "A finely framed Mesozoic artwork."))
+	frame.pixel_font = pixel_font
+	# Place cleanly on the upper-left north wall panel clear of central counters & terminals
+	var px: float = -rect.size.x * 0.28 if interior_preset != "tech_mart" else rect.size.x * 0.26
+	frame.position = Vector2(px, rect.position.y + wall_thickness * 0.56)
+	parent.add_child(frame)
 
 
 func _build_paleo_lab_preset(parent: Node2D) -> void:
@@ -455,59 +706,157 @@ func _build_paleo_lab_preset(parent: Node2D) -> void:
 
 
 func _build_med_bay_preset(parent: Node2D) -> void:
-	# 1. Circular Cryo-Healing Machine & Healer NPC (HealingSpot)
+	# 1. North-Center Curved Healing Counter, 6-Slot Healing Tray & Med-Bay Nurse (HealingSpot)
 	var machine_vis := _CryoHealingMachineVisual.new()
 	machine_vis.name = "CryoHealingMachine"
 	machine_vis.accent = accent_color
 	machine_vis.secondary = secondary_accent
-	machine_vis.position = Vector2(0.0, -56.0)
+	machine_vis.position = Vector2(-42.0, -56.0)
 	parent.add_child(machine_vis)
 
 	var healer := HealingSpot.new()
 	healer.name = "MedBayHealer"
-	healer.spot_name = "AMBER-CORE MED-BAY"
+	healer.spot_name = "Basalt Haven Med-Bay"
 	healer.spot_kind = "spring"
+	healer.use_medbay_nurse_dialogue = true
 	healer.respawn_offset = Vector2(0.0, 26.0)
 	healer.callout_font = pixel_font
 	healer.position = Vector2(0.0, -32.0)
-	_attach_box_collider(healer, Vector2(56.0, 18.0))
-	_attach_counter_visual(healer, 56.0, 18.0, accent_color, secondary_accent, "MED-BAY HEAL")
+	_attach_box_collider(healer, Vector2(74.0, 22.0))
+	_attach_counter_visual(healer, 62.0, 18.0, accent_color, secondary_accent, "MED-BAY HEAL")
 	parent.add_child(healer)
 
-	# 2. Holographic AmberBox Storage Terminal
+	# 1b. Solid 1:1 Colliders for Curved Horseshoe Counter Wings, HealingTray, Tech-Mart Shelves, Coffee Table & Potted Ferns!
+	var med_props := StaticBody2D.new()
+	med_props.name = "MedBayFurnitureColliders"
+	med_props.collision_layer = 2
+	med_props.collision_mask = 0
+	parent.add_child(med_props)
+	for mbox in [
+		Rect2(-52.0, -64.0, 18.0, 38.0),  # Curved counter left wing
+		Rect2(34.0, -64.0, 18.0, 38.0),   # Curved counter right wing
+		Rect2(-46.0, -86.0, 92.0, 26.0),  # Back nurse enclosure behind counter
+		Rect2(-70.0, -82.0, 40.0, 26.0),  # HealingTray 6-slot machine console
+		Rect2(-148.0, -18.0, 50.0, 62.0), # West Tech-Mart stocked shelves & clerk booth behind counter
+		Rect2(60.0, 39.0, 32.0, 17.0),    # Waiting Nook wooden coffee table & teapot
+		Rect2(-86.0, -89.0, 16.0, 16.0),  # NW potted fern
+		Rect2(121.0, -90.0, 16.0, 16.0),  # NE potted fern
+		Rect2(-137.0, 66.0, 16.0, 16.0),  # SW potted fern
+		Rect2(121.0, 66.0, 16.0, 16.0),   # SE potted fern
+	]:
+		_add_wall_segment(med_props, mbox)
+
+	# 2. Left Wing — Classic Gen 5 BW2 Integrated Tech-Mart Counter (Orbs, Medicine, Relics)
+	var mart_clerk := _TechMartClerk.new()
+	mart_clerk.name = "MedBayTechMartClerk"
+	mart_clerk.shop_title = "MED-BAY TECH-MART"
+	mart_clerk.use_warm_greeting = true
+	mart_clerk.accent = Color(0.22, 0.72, 1.0)
+	mart_clerk.secondary = Color(1.0, 0.82, 0.26)
+	mart_clerk.pixel_font = pixel_font
+	mart_clerk.position = Vector2(-88.0, 12.0)
+	parent.add_child(mart_clerk)
+
+	# 3. Right Wing — Glowing AmberBox PC Terminal + Cozy Waiting Nook (Cushioned Bench, Coffee Table & Friendly NPC)
 	var terminal := AmberBoxTerminal.new()
 	terminal.name = "AmberBoxTerminal"
 	terminal.terminal_name = "AMBERBOX STORAGE TERMINAL"
 	terminal.pixel_font = pixel_font
 	terminal.position = Vector2(88.0, -42.0)
-	_attach_box_collider(terminal, Vector2(24.0, 18.0))
+	_attach_box_collider(terminal, Vector2(30.0, 22.0))
 	_attach_terminal_visual(terminal, secondary_accent, accent_color, "BOX")
 	parent.add_child(terminal)
 
+	var lounge_bench := BenchInteractable.new()
+	lounge_bench.name = "MedBayLoungeBench"
+	lounge_bench.bench_id = "med_bay_lounge_bench"
+	lounge_bench.position = Vector2(76.0, 22.0)
+	lounge_bench.bench_size = Vector2(38.0, 16.0)
+	lounge_bench.seat_facing = Vector2.DOWN
+	lounge_bench.stand_up_offset = Vector2(-28.0, 4.0)
+	lounge_bench.follower_seat_offset = Vector2(-28.0, 12.0)
+	lounge_bench.draw_2d_bench = true
+	parent.add_child(lounge_bench)
+
+	var waiting_npc := _MedBayWaitingNPC.new()
+	waiting_npc.name = "MedBayWaitingNPC"
+	waiting_npc.pixel_font = pixel_font
+	waiting_npc.position = Vector2(114.0, 38.0)
+	waiting_npc.set_meta("character_role", "ranger")
+	waiting_npc.set_meta("base_facing", Vector2.LEFT)
+	parent.add_child(waiting_npc)
+
+	var care_shelf := FlavorPropInteractable.new()
+	care_shelf.name = "MedBayCareBookshelf"
+	care_shelf.prop_kind = "bookshelf"
+	care_shelf.speaker_title = "MED-BAY FIELD MANUALS"
+	care_shelf.position = Vector2(134.0, -8.0)
+	care_shelf.collider_size = Vector2(18.0, 26.0)
+	care_shelf.pixel_font = pixel_font
+	care_shelf.draw_2d_prop = true
+	parent.add_child(care_shelf)
+
+	# 3b. Infinite Fusion-Style Med-Bay Town Quest Board (East wall beside AmberBox PC!)
+	var quest_board := _MedBayTownQuestBoard.new()
+	quest_board.name = "MedBayTownQuestBoard"
+	quest_board.position = Vector2(130.0, -44.0)
+	parent.add_child(quest_board)
+
+	# 4. Back-Left Corner — Warm-Lit 2F Lounge Staircase / Lift
+	var lift_2f := _MedBay2FLiftWarp.new()
+	lift_2f.name = "MedBay2FStairWarp"
+	lift_2f.position = Vector2(-114.0, -68.0)
+	parent.add_child(lift_2f)
+
 
 func _build_tech_mart_preset(parent: Node2D) -> void:
-	# 1. Tech-Mart Clerk Counter wired directly to ShopPopup
+	# 1. Tech-Mart / Trading Post Clerk Counter wired directly to ShopPopup
 	var clerk := _TechMartClerk.new()
 	clerk.name = "TechMartClerk"
-	clerk.shop_title = "SPARKCRAG TECH-MART"
+	clerk.shop_title = "OCHREBASIN TRADING POST"
+	clerk.use_warm_greeting = true
 	clerk.accent = accent_color
 	clerk.secondary = secondary_accent
 	clerk.pixel_font = pixel_font
-	clerk.position = Vector2(-46.0, -30.0)
+	clerk.position = Vector2(-56.0, -30.0)
 	parent.add_child(clerk)
 
-	# 2. Illuminated Holographic Display Shelves (Vitamins, EV Berries, Orbs, Relics)
-	var shelves: Array[Dictionary] = [
-		{ "pos": Vector2(56.0, -34.0), "label": "ORBS / VITAMINS" },
-		{ "pos": Vector2(56.0, 16.0),  "label": "BERRIES / RELICS" },
-	]
-	for idx in range(shelves.size()):
-		var shelf := StaticBody2D.new()
-		shelf.name = "HoloDisplayRack_%d" % idx
-		shelf.position = shelves[idx]["pos"] as Vector2
-		_attach_box_collider(shelf, Vector2(64.0, 16.0))
-		_attach_counter_visual(shelf, 64.0, 16.0, accent_color, secondary_accent, str(shelves[idx]["label"]))
-		parent.add_child(shelf)
+	# 2. Three Distinct Interactive Stocked Sections:
+	#    (a) Capture Orb Display (color-coded orb tiers behind glass)
+	#    (b) Medicine & Berry Counter (potions, revives, fresh fruit crates)
+	#    (c) Field Gear Corner (Amber Lures, Repels, camping packs)
+	var orb_shelf := FlavorPropInteractable.new()
+	orb_shelf.name = "MartOrbDisplayShelf"
+	orb_shelf.prop_kind = "mart_orbs"
+	orb_shelf.position = Vector2(56.0, -40.0)
+	orb_shelf.collider_size = Vector2(64.0, 18.0)
+	orb_shelf.pixel_font = pixel_font
+	parent.add_child(orb_shelf)
+
+	var med_shelf := FlavorPropInteractable.new()
+	med_shelf.name = "MartMedicineBerryShelf"
+	med_shelf.prop_kind = "mart_medicine"
+	med_shelf.position = Vector2(56.0, 12.0)
+	med_shelf.collider_size = Vector2(64.0, 18.0)
+	med_shelf.pixel_font = pixel_font
+	parent.add_child(med_shelf)
+
+	var gear_shelf := FlavorPropInteractable.new()
+	gear_shelf.name = "MartFieldGearCorner"
+	gear_shelf.prop_kind = "mart_gear"
+	gear_shelf.position = Vector2(-84.0, 26.0)
+	gear_shelf.collider_size = Vector2(44.0, 20.0)
+	gear_shelf.pixel_font = pixel_font
+	parent.add_child(gear_shelf)
+
+	# 3. Traveling Shopper NPC browsing the aisles
+	var browser := _MedBayWaitingNPC.new()
+	browser.name = "MartBrowserNPC"
+	browser.pixel_font = pixel_font
+	browser.position = Vector2(6.0, 14.0)
+	browser.set_meta("character_role", "ranger")
+	browser.set_meta("base_facing", Vector2.RIGHT)
+	parent.add_child(browser)
 
 
 func _build_trial_arena_preset(parent: Node2D) -> void:
@@ -582,6 +931,62 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	_attach_box_collider(pod, Vector2(16.0, 14.0))
 	_attach_supply_pod_visual(pod, secondary_accent, accent_color)
 	parent.add_child(pod)
+
+	# 4. Cozy Rest-Cabin Bed (full party heal + Berry regrowth step!), Indoor Bench & Field Bookshelf
+	var rest_bed := BedInteractable.new()
+	rest_bed.name = "ResidenceRestBed"
+	rest_bed.bed_id = "residence_rest_bed"
+	rest_bed.bed_title = "REST CABIN BED"
+	rest_bed.position = Vector2(-76.0, 24.0)
+	rest_bed.bed_size = Vector2(36.0, 24.0)
+	rest_bed.sleep_pos_offset = Vector2(0.0, -2.0)
+	rest_bed.wake_pos_offset = Vector2(30.0, 0.0)
+	rest_bed.draw_2d_bed = true
+	rest_bed.pixel_font = pixel_font
+	parent.add_child(rest_bed)
+
+	var indoor_bench := BenchInteractable.new()
+	indoor_bench.name = "ResidenceIndoorBench"
+	indoor_bench.bench_id = "residence_bench"
+	indoor_bench.position = Vector2(68.0, 26.0)
+	indoor_bench.bench_size = Vector2(24.0, 10.0)
+	indoor_bench.seat_facing = Vector2.UP
+	indoor_bench.stand_up_offset = Vector2(0.0, -16.0)
+	indoor_bench.follower_seat_offset = Vector2(-22.0, -4.0)
+	indoor_bench.draw_2d_bench = true
+	parent.add_child(indoor_bench)
+
+	var shelf := FlavorPropInteractable.new()
+	shelf.name = "ResidenceBookshelf"
+	shelf.prop_kind = "bookshelf"
+	shelf.speaker_title = "EXPEDITION BOOKSHELF"
+	shelf.position = Vector2(-84.0, -48.0)
+	shelf.collider_size = Vector2(26.0, 14.0)
+	shelf.pixel_font = pixel_font
+	shelf.draw_2d_prop = true
+	parent.add_child(shelf)
+
+	var hearth_pot := FlavorPropInteractable.new()
+	hearth_pot.name = "ResidenceHearthPot"
+	hearth_pot.prop_kind = "stove_pot"
+	hearth_pot.speaker_title = "STONE HEARTH"
+	hearth_pot.position = Vector2(66.0, -68.0)
+	hearth_pot.collider_size = Vector2(54.0, 22.0)
+	hearth_pot.pixel_font = pixel_font
+	hearth_pot.draw_2d_prop = false
+	parent.add_child(hearth_pot)
+
+	# Solid 1:1 colliders for corner potted ferns in Residence / Vex's House!
+	var res_props := StaticBody2D.new()
+	res_props.name = "ResidenceFurnitureColliders"
+	res_props.collision_layer = 2
+	res_props.collision_mask = 0
+	parent.add_child(res_props)
+	for rbox in [
+		Rect2(-112.0, -78.0, 16.0, 16.0), # NW potted fern
+		Rect2(96.0, 57.0, 16.0, 16.0),    # SE potted fern
+	]:
+		_add_wall_segment(res_props, rbox)
 
 
 static func _attach_box_collider(target: Node, size: Vector2) -> void:
@@ -899,7 +1304,7 @@ class _PaleodexConsole extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(26.0, 18.0)
+		shape.size = Vector2(48.0, 26.0)
 		col.shape = shape
 		add_child(col)
 
@@ -933,11 +1338,13 @@ class _PaleodexConsole extends StaticBody2D:
 class _TechMartClerk extends StaticBody2D:
 	signal shop_opened
 
-	var shop_title: String = "SPARKCRAG TECH-MART"
+	var shop_title: String = "OCHREBASIN TECH-MART"
+	var use_warm_greeting: bool = false
 	var accent: Color = Color(0.22, 0.72, 1.0)
 	var secondary: Color = Color(1.0, 0.82, 0.26)
 	var pixel_font: Font = null
 	var _active_shop: ShopPopup = null
+	var _greeting_layer: CanvasLayer = null
 	var _player: OverworldPlayer = null
 
 	func _ready() -> void:
@@ -945,7 +1352,7 @@ class _TechMartClerk extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(52.0, 20.0)
+		shape.size = Vector2(26.0, 52.0) if use_warm_greeting else Vector2(52.0, 20.0)
 		col.shape = shape
 		add_child(col)
 
@@ -959,11 +1366,103 @@ class _TechMartClerk extends StaticBody2D:
 		draw_rect(Rect2(-18.0, -5.0, 36.0, 2.0), secondary)
 
 	func interact(player: OverworldPlayer = null) -> void:
-		if is_instance_valid(_active_shop):
+		if is_instance_valid(_active_shop) or is_instance_valid(_greeting_layer):
 			return
 		_player = player
 		if is_instance_valid(_player):
 			_player.set_movement_locked(true)
+		if use_warm_greeting and DisplayServer.get_name() != "headless" and is_inside_tree():
+			_open_mart_greeting()
+			return
+		_launch_shop_popup()
+
+	func _open_mart_greeting() -> void:
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("dialogue")
+		var dlg := DialogueDatabase.get_dialogue("medbay_mart_clerk")
+		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"])) as PackedStringArray
+		var msg := str(lines[0]) if not lines.is_empty() else "Welcome! Stocking up on Capture Orbs or Medicine before heading out to Route 1?"
+		_greeting_layer = CanvasLayer.new()
+		_greeting_layer.layer = 66
+		add_child(_greeting_layer)
+		var panel := PanelContainer.new()
+		panel.position = Vector2(18.0, 158.0)
+		panel.size = Vector2(348.0, 72.0)
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.09, 0.12, 0.96)
+		sb.border_color = Color("#C89B4B")
+		sb.anti_aliasing = false
+		sb.set_border_width_all(2)
+		sb.set_content_margin_all(7)
+		panel.add_theme_stylebox_override("panel", sb)
+		_greeting_layer.add_child(panel)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		panel.add_child(vb)
+		var sp := Label.new()
+		sp.text = "TECH-MART CLERK"
+		if pixel_font != null:
+			sp.add_theme_font_override("font", pixel_font)
+		sp.add_theme_font_size_override("font_size", 7)
+		sp.add_theme_color_override("font_color", Color("#FFB84D"))
+		vb.add_child(sp)
+		var body := Label.new()
+		body.text = msg
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if pixel_font != null:
+			body.add_theme_font_override("font", pixel_font)
+		body.add_theme_font_size_override("font_size", 6)
+		body.add_theme_color_override("font_color", Color("#F5EFE6"))
+		vb.add_child(body)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		vb.add_child(row)
+		var shop_btn := _make_clerk_btn("BROWSE SHOP", Color("#FFB84D"))
+		var bye_btn := _make_clerk_btn("MAYBE LATER", Color(0.62, 0.66, 0.72))
+		row.add_child(shop_btn)
+		row.add_child(bye_btn)
+		shop_btn.call_deferred("grab_focus")
+		shop_btn.pressed.connect(func() -> void:
+			if is_instance_valid(_greeting_layer):
+				_greeting_layer.queue_free()
+				_greeting_layer = null
+			_launch_shop_popup()
+		)
+		bye_btn.pressed.connect(func() -> void:
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("cancel")
+			if is_instance_valid(_greeting_layer):
+				_greeting_layer.queue_free()
+				_greeting_layer = null
+			_on_shop_closed()
+		)
+
+	func _make_clerk_btn(txt: String, border_col: Color) -> Button:
+		var b := Button.new()
+		b.text = txt
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if pixel_font != null:
+			b.add_theme_font_override("font", pixel_font)
+		b.add_theme_font_size_override("font_size", 6)
+		var nsb := StyleBoxFlat.new()
+		nsb.bg_color = Color(0.11, 0.13, 0.18, 0.96)
+		nsb.border_color = border_col.darkened(0.25)
+		nsb.set_border_width_all(1)
+		nsb.set_content_margin_all(4)
+		nsb.anti_aliasing = false
+		var fsb := nsb.duplicate() as StyleBoxFlat
+		fsb.bg_color = Color(0.18, 0.16, 0.12, 0.98)
+		fsb.border_color = border_col
+		b.add_theme_stylebox_override("normal", nsb)
+		b.add_theme_stylebox_override("hover", fsb)
+		b.add_theme_stylebox_override("focus", fsb)
+		b.add_theme_color_override("font_color", Color("#F5EFE6"))
+		return b
+
+	func _launch_shop_popup() -> void:
 		BattleSFX.play_cue("confirm", self)
 		var shop := ShopPopup.new()
 		shop.pixel_font = pixel_font
@@ -978,6 +1477,98 @@ class _TechMartClerk extends StaticBody2D:
 		if is_instance_valid(_player):
 			_player.set_movement_locked(false)
 			_player = null
+
+
+class _MedBayWaitingNPC extends StaticBody2D:
+	var pixel_font: Font = null
+	var _dlg_layer: CanvasLayer = null
+	var _player: OverworldPlayer = null
+
+	func _ready() -> void:
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(14.0, 14.0)
+		col.shape = shape
+		add_child(col)
+
+	func interact(player: OverworldPlayer = null) -> Dictionary:
+		var dlg := DialogueDatabase.get_dialogue("medbay_waiting_npc")
+		var lines: PackedStringArray = dlg.get("lines", PackedStringArray(["There's nothing better than hearing that healing chime after a rough stretch on Route 1. Have you checked out the Guild Desk upstairs yet?"])) as PackedStringArray
+		var msg := str(lines[0]) if not lines.is_empty() else ""
+		if DisplayServer.get_name() == "headless" or not is_inside_tree():
+			return { "ok": true, "speaker": "Resting Scout", "text": msg }
+		if is_instance_valid(_dlg_layer):
+			return { "ok": true, "speaker": "Resting Scout", "text": msg }
+		_player = player
+		if is_instance_valid(_player):
+			_player.set_movement_locked(true)
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("dialogue")
+		_dlg_layer = CanvasLayer.new()
+		_dlg_layer.layer = 66
+		add_child(_dlg_layer)
+		var panel := PanelContainer.new()
+		panel.position = Vector2(18.0, 158.0)
+		panel.size = Vector2(348.0, 72.0)
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.09, 0.12, 0.96)
+		sb.border_color = Color("#C89B4B")
+		sb.anti_aliasing = false
+		sb.set_border_width_all(2)
+		sb.set_content_margin_all(7)
+		panel.add_theme_stylebox_override("panel", sb)
+		_dlg_layer.add_child(panel)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		panel.add_child(vb)
+		var sp := Label.new()
+		sp.text = "RESTING SCOUT"
+		if pixel_font != null:
+			sp.add_theme_font_override("font", pixel_font)
+		sp.add_theme_font_size_override("font_size", 7)
+		sp.add_theme_color_override("font_color", Color("#FFB84D"))
+		vb.add_child(sp)
+		var body := Label.new()
+		body.text = msg
+		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		if pixel_font != null:
+			body.add_theme_font_override("font", pixel_font)
+		body.add_theme_font_size_override("font_size", 6)
+		body.add_theme_color_override("font_color", Color("#F5EFE6"))
+		vb.add_child(body)
+		var ok_btn := Button.new()
+		ok_btn.text = "CLOSE [E / ENTER]"
+		ok_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if pixel_font != null:
+			ok_btn.add_theme_font_override("font", pixel_font)
+		ok_btn.add_theme_font_size_override("font_size", 6)
+		var fsb := StyleBoxFlat.new()
+		fsb.bg_color = Color(0.18, 0.16, 0.12, 0.98)
+		fsb.border_color = Color("#FFB84D")
+		fsb.set_border_width_all(1)
+		fsb.set_content_margin_all(3)
+		fsb.anti_aliasing = false
+		ok_btn.add_theme_stylebox_override("normal", fsb)
+		ok_btn.add_theme_stylebox_override("focus", fsb)
+		ok_btn.add_theme_stylebox_override("hover", fsb)
+		ok_btn.add_theme_color_override("font_color", Color("#F5EFE6"))
+		vb.add_child(ok_btn)
+		ok_btn.call_deferred("grab_focus")
+		ok_btn.pressed.connect(func() -> void:
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("confirm")
+			if is_instance_valid(_dlg_layer):
+				_dlg_layer.queue_free()
+				_dlg_layer = null
+			if is_instance_valid(_player):
+				_player.set_movement_locked(false)
+				_player = null
+		)
+		return { "ok": true, "speaker": "Resting Scout", "text": msg }
 
 
 class _MoveReminderStation extends StaticBody2D:
@@ -1023,3 +1614,166 @@ class _MoveReminderStation extends StaticBody2D:
 		if is_instance_valid(_player):
 			_player.set_movement_locked(false)
 			_player = null
+
+
+class _WallPosterFrame extends Area2D:
+	## Framed scene-specific pixel-art wall poster (TEXTURE_FILTER_NEAREST) with [E] flavor callout!
+	var poster_path: String = ""
+	var poster_title: String = "FRAMED ARTWORK"
+	var poster_flavor: String = ""
+	var pixel_font: Font = null
+	var _tex: Texture2D = null
+	var _toast_layer: CanvasLayer = null
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		z_index = -2
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		if not poster_path.is_empty() and ResourceLoader.exists(poster_path):
+			_tex = ResourceLoader.load(poster_path) as Texture2D
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(36.0, 26.0)
+		col.shape = shape
+		col.position = Vector2(0.0, 12.0)
+		add_child(col)
+		queue_redraw()
+
+	func _draw() -> void:
+		# Warm dark-walnut museum frame + antique gold inner bevel + crisp pixel-art poster
+		draw_rect(Rect2(-18.0, -13.0, 36.0, 26.0), Color(0.24, 0.15, 0.09))
+		draw_rect(Rect2(-16.0, -11.0, 32.0, 22.0), Color(0.74, 0.58, 0.28))
+		if _tex != null:
+			draw_texture_rect(_tex, Rect2(-15.0, -10.0, 30.0, 20.0), false)
+		else:
+			draw_rect(Rect2(-15.0, -10.0, 30.0, 20.0), Color(0.84, 0.78, 0.66))
+
+	func interact(_player: OverworldPlayer = null) -> void:
+		BattleSFX.play_cue("confirm", self)
+		if is_instance_valid(_toast_layer):
+			_toast_layer.queue_free()
+		_toast_layer = CanvasLayer.new()
+		_toast_layer.layer = 65
+		add_child(_toast_layer)
+		var panel := PanelContainer.new()
+		panel.position = Vector2(18.0, 186.0)
+		panel.size = Vector2(348.0, 44.0)
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.08, 0.07, 0.06, 0.95)
+		sb.border_color = Color(0.86, 0.66, 0.28)
+		sb.anti_aliasing = false
+		sb.set_border_width_all(2)
+		sb.set_content_margin_all(5)
+		panel.add_theme_stylebox_override("panel", sb)
+		_toast_layer.add_child(panel)
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 1)
+		panel.add_child(vb)
+		var tl := Label.new()
+		tl.text = poster_title
+		if pixel_font != null:
+			tl.add_theme_font_override("font", pixel_font)
+		tl.add_theme_font_size_override("font_size", 7)
+		tl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.36))
+		vb.add_child(tl)
+		var fl := Label.new()
+		fl.text = poster_flavor
+		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		if pixel_font != null:
+			fl.add_theme_font_override("font", pixel_font)
+		fl.add_theme_font_size_override("font_size", 6)
+		fl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
+		vb.add_child(fl)
+		if is_inside_tree() and get_tree() != null:
+			var t := get_tree().create_timer(3.2)
+			t.timeout.connect(func() -> void:
+				if is_instance_valid(_toast_layer):
+					_toast_layer.queue_free()
+					_toast_layer = null
+			)
+
+
+class _MedBay2FLiftWarp extends StaticBody2D:
+	const TARGET_SCENE: String = "res://overworld/interiors/medbay_2f.tscn"
+	const TARGET_SPAWN: String = "MedBay2FLiftArrival"
+
+	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(38.0, 22.0)
+		col.shape = rect
+		add_child(col)
+		queue_redraw()
+
+	func get_interact_prompt() -> String:
+		return "Take Amber-Glass Lift to 2F Lounge"
+
+	func interact(_player: OverworldPlayer = null, perform_scene_change: bool = true) -> Dictionary:
+		if AudioManager != null:
+			AudioManager.play_sfx("door_slide", 0.02, -3.0)
+		if GameState != null:
+			GameState.pending_warp_spawn_id = TARGET_SPAWN
+			if perform_scene_change:
+				GameState.transition_to_scene(TARGET_SCENE, TARGET_SPAWN, 0.22)
+		return { "ok": true, "target_scene": TARGET_SCENE, "spawn_id": TARGET_SPAWN }
+
+	func _draw() -> void:
+		draw_rect(Rect2(-13.0, -18.0, 26.0, 24.0), Color(0.14, 0.11, 0.08, 0.96), true)
+		draw_rect(Rect2(-10.0, -15.0, 20.0, 18.0), Color(1.0, 0.69, 0.13, 0.55), true)
+		draw_rect(Rect2(-13.0, -18.0, 26.0, 24.0), Color(0.95, 0.72, 0.24), false, 1.5)
+
+
+class _MedBayTownQuestBoard extends StaticBody2D:
+	var active_ui: QuestBoardUI = null
+	var _locked_player: OverworldPlayer = null
+
+	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(14.0, 24.0)
+		col.shape = rect
+		add_child(col)
+		queue_redraw()
+
+	func get_interact_prompt() -> String:
+		return "Inspect Town Quest Board"
+
+	func interact(p: OverworldPlayer = null) -> Dictionary:
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.0, -3.0)
+		var tid := WorldProgression.get_current_town_id() if WorldProgression != null else "basalt_haven"
+		if is_instance_valid(active_ui):
+			active_ui.setup_for_town(tid)
+			return { "ok": true, "town_id": tid, "ui": active_ui }
+		_locked_player = p
+		if is_instance_valid(_locked_player):
+			_locked_player.set_movement_locked(true)
+		var qb := QuestBoardUI.new()
+		qb.name = "MedBayQuestBoardUI"
+		qb.setup_for_town(tid)
+		add_child(qb)
+		active_ui = qb
+		qb.closed.connect(func() -> void:
+			if is_instance_valid(_locked_player):
+				_locked_player.set_movement_locked(false)
+			_locked_player = null
+			active_ui = null
+		)
+		return { "ok": true, "town_id": tid, "ui": qb }
+
+	func _draw() -> void:
+		draw_rect(Rect2(-7.0, -12.0, 14.0, 24.0), Color(0.36, 0.22, 0.12, 0.96), true)
+		draw_rect(Rect2(-5.0, -10.0, 10.0, 20.0), Color(0.72, 0.56, 0.36, 0.96), true)
+		draw_rect(Rect2(-3.0, -7.0, 6.0, 6.0), Color(0.96, 0.90, 0.76, 1.0), true)
+		draw_rect(Rect2(-3.0, 1.0, 6.0, 7.0), Color(0.95, 0.88, 0.72, 1.0), true)

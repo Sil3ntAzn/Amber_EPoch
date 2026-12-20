@@ -101,8 +101,6 @@ func _forward_inputs() -> void:
 	sim.manual_steer = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	if InputMap.has_action("dodge") and Input.is_action_just_pressed("dodge"):
 		sim.input_dash("player_0", sim.manual_steer)
-	if (InputMap.has_action("guard") and Input.is_action_just_pressed("guard")) or (InputMap.has_action("guard_dodge") and Input.is_action_just_pressed("guard_dodge")):
-		sim.input_brace("player_0")
 	if Input.is_key_pressed(KEY_1):
 		sim.input_call_move("player_0", 0)
 	elif Input.is_key_pressed(KEY_2):

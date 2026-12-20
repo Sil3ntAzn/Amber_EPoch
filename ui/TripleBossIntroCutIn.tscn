@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/triple_boss_intro_cut_in.gd" id="1"]
+
+[node name="TripleBossIntroCutIn" type="CanvasLayer"]
+layer = 62
+script = ExtResource("1")

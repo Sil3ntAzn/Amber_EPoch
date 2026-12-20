@@ -9,22 +9,112 @@ extends Node2D
 const SHEET_BY_ROLE: Dictionary = {
 	"player_male": "res://assets/characters/bw2/player_male_walk.png",
 	"player_female": "res://assets/characters/bw2/player_female_walk.png",
+	"player_male_bike": "res://assets/characters/bw2/player_male_bike.png",
+	"player_female_bike": "res://assets/characters/bw2/player_female_bike.png",
 	"scout_a": "res://assets/characters/bw2/player_male_walk.png",
 	"scout_b": "res://assets/characters/bw2/player_female_walk.png",
+	"scout_a_bike": "res://assets/characters/bw2/player_male_bike.png",
+	"scout_b_bike": "res://assets/characters/bw2/player_female_bike.png",
 	"chrono_tech": "res://assets/characters/bw2/player_female_walk.png",
+	"chrono_tech_bike": "res://assets/characters/bw2/player_female_bike.png",
 	"mom": "res://assets/characters/bw2/mom_walk.png",
 	"professor": "res://assets/characters/bw2/professor_walk.png",
 	"valencius": "res://assets/characters/bw2/professor_walk.png",
 	"vex": "res://assets/characters/bw2/rival_vex_walk.png",
 	"rival": "res://assets/characters/bw2/rival_vex_walk.png",
+	"vespera": "res://assets/characters/bw2/vespera_walk.png",
+	"director_vespera": "res://assets/characters/bw2/vespera_walk.png",
+	"stranger_obsidian": "res://assets/characters/bw2/vespera_walk.png",
+	"korr": "res://assets/characters/bw2/korr_walk.png",
+	"admin_korr": "res://assets/characters/bw2/korr_walk.png",
+	"sera": "res://assets/characters/bw2/sera_walk.png",
+	"admin_sera": "res://assets/characters/bw2/sera_walk.png",
+	"taro": "res://assets/characters/bw2/taro_walk.png",
+	"warden_taro": "res://assets/characters/bw2/taro_walk.png",
+	"aurelius": "res://assets/characters/bw2/aurelius_walk.png",
+	"grand_warden_aurelius": "res://assets/characters/bw2/aurelius_walk.png",
 	"scout_male": "res://assets/characters/bw2/scout_male_walk.png",
 	"scout_female": "res://assets/characters/bw2/scout_female_walk.png",
+	"ace_trainer": "res://assets/characters/bw2/scout_female_walk.png",
+	"youngster": "res://assets/characters/bw2/scout_male_walk.png",
+	"lab_assistant_m": "res://assets/characters/bw2/lab_assistant_m_walk.png",
+	"lab_assistant_f": "res://assets/characters/bw2/lab_assistant_f_walk.png",
+	"scientist": "res://assets/characters/bw2/lab_assistant_m_walk.png",
 	"nurse": "res://assets/characters/bw2/med_nurse_walk.png",
 	"ranger": "res://assets/characters/bw2/ranger_walk.png",
 	"grunt": "res://assets/characters/bw2/syndicate_grunt_walk.png",
+	"master_cog": "res://assets/characters/bw2/master_cog_walk.png",
+	"wheelwright": "res://assets/characters/bw2/master_cog_walk.png",
+	"spectator_hiker": "res://assets/characters/bw2/spectator_hiker_walk.png",
+	"spectator_lass": "res://assets/characters/bw2/spectator_lass_walk.png",
+	"spectator_youngster": "res://assets/characters/bw2/spectator_youngster_walk.png",
+	"spectator_scholar": "res://assets/characters/bw2/spectator_scholar_walk.png",
+	"spectator_cyclist": "res://assets/characters/bw2/spectator_cyclist_walk.png",
+	"spectator_elder": "res://assets/characters/bw2/spectator_elder_walk.png",
+	"paleo_tech_guy": "res://assets/characters/bw2/archetype_paleo_tech_guy_walk.png",
+	"trial_guide": "res://assets/characters/bw2/archetype_trial_guide_walk.png",
+	"splicer_geek": "res://assets/characters/bw2/archetype_splicer_geek_walk.png",
+	"ruin_maniac": "res://assets/characters/bw2/archetype_ruin_maniac_walk.png",
+	"reef_diver": "res://assets/characters/bw2/archetype_reef_diver_walk.png",
+	"campfire_lorekeeper": "res://assets/characters/bw2/archetype_campfire_lorekeeper_walk.png",
+	"team_talon_grunt": "res://assets/characters/bw2/syndicate_grunt_walk.png",
+	"syndicate_grunt": "res://assets/characters/bw2/syndicate_grunt_walk.png",
+	"director_kael": "res://assets/characters/main_characters/overworld/hale_walk.png",
+	"kael": "res://assets/characters/main_characters/overworld/hale_walk.png",
+	"admin_petra": "res://assets/characters/main_characters/overworld/odessa_walk.png",
+	"petra": "res://assets/characters/main_characters/overworld/odessa_walk.png",
+	"admin_voss": "res://assets/characters/bw2/korr_walk.png",
+	"voss": "res://assets/characters/bw2/korr_walk.png",
+	"ginkgo": "res://assets/characters/bw2/professor_walk.png",
+	"prof_ginkgo": "res://assets/characters/bw2/professor_walk.png",
+	"ashcradle_warden": "res://assets/characters/main_characters/overworld/flint_walk.png",
+	"fernhollow_warden": "res://assets/characters/main_characters/overworld/ezra_walk.png",
 }
 
+const PORTRAIT_BY_ROLE: Dictionary = {
+	"valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"professor": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
+	"rival": "res://assets/characters/bw2/portraits/vex_portrait.png",
+	"vespera": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"director_vespera": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"stranger_obsidian": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"korr": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"admin_korr": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"sera": "res://assets/characters/bw2/portraits/sera_portrait.png",
+	"admin_sera": "res://assets/characters/bw2/portraits/sera_portrait.png",
+	"taro": "res://assets/characters/bw2/portraits/taro_portrait.png",
+	"warden_taro": "res://assets/characters/bw2/portraits/taro_portrait.png",
+	"aurelius": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+	"grand_warden_aurelius": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+	"master_cog": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+	"wheelwright": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+	"mom": "res://assets/portraits/wren.png",
+	"director_kael": "res://assets/portraits/hale.png",
+	"kael": "res://assets/portraits/hale.png",
+	"admin_petra": "res://assets/portraits/odessa.png",
+	"petra": "res://assets/portraits/odessa.png",
+	"admin_voss": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"voss": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"syndicate_grunt": "res://assets/characters/main_characters/portraits/talon_grunt.png",
+	"ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
+	"prof_ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
+	"ashcradle_warden": "res://assets/portraits/flint.png",
+	"fernhollow_warden": "res://assets/portraits/ezra.png",
+}
+
+const MAIN_STORY_CAST_IDS: Array[String] = [
+	"valencius",
+	"vex",
+	"vespera",
+	"korr",
+	"sera",
+	"taro",
+	"aurelius",
+]
+
 static var _sheet_cache: Dictionary = {}
+static var _portrait_cache: Dictionary = {}
 
 @export var role_id: String = "player_male"
 @export var target_height_px: float = 28.0
@@ -60,25 +150,63 @@ func _ensure_sprite() -> void:
 
 static func resolve_sheet_path(role_or_hint: String) -> String:
 	var k := role_or_hint.strip_edges().to_lower()
+	# Preserve exact protagonist/bike/story-cast/Obsidian Syndicate explicit sheet keys first
+	if k in ["player_male", "player_female", "player_male_bike", "player_female_bike", "scout_a", "scout_b", "scout_a_bike", "scout_b_bike", "chrono_tech", "chrono_tech_bike", "spectator_hiker", "spectator_lass", "spectator_youngster", "spectator_scholar", "spectator_cyclist", "spectator_elder", "director_kael", "kael", "admin_petra", "petra", "admin_voss", "voss", "syndicate_grunt", "vex", "ginkgo", "prof_ginkgo", "warden_taro", "taro", "ashcradle_warden", "fernhollow_warden"]:
+		return str(SHEET_BY_ROLE[k])
+	# Single-source-of-truth lookup via CharacterArchetypeRegistry for all modernized NPCs & trainers
+	var reg_sheet := CharacterArchetypeRegistry.get_overworld_sheet_path(role_or_hint)
+	if not reg_sheet.is_empty():
+		return reg_sheet
 	if SHEET_BY_ROLE.has(k):
 		return str(SHEET_BY_ROLE[k])
-	if k.contains("mom") or k.contains("guardian") or k.contains("wren"):
-		return str(SHEET_BY_ROLE["mom"])
-	if k.contains("prof") or k.contains("valenc"):
-		return str(SHEET_BY_ROLE["professor"])
-	if k.contains("vex") or k.contains("rival") or k.contains("vespera") or k.contains("marla"):
-		return str(SHEET_BY_ROLE["vex"])
-	if k.contains("nurse") or k.contains("med") or k.contains("heal"):
-		return str(SHEET_BY_ROLE["nurse"])
-	if k.contains("grunt") or k.contains("syndicate") or k.contains("siphoner"):
-		return str(SHEET_BY_ROLE["grunt"])
-	if k.contains("elena") or k.contains("mira") or k.contains("yara") or k.contains("mirei") or k.contains("mika") or k.contains("sera"):
-		return str(SHEET_BY_ROLE["scout_female"])
-	if k.contains("ranger") or k.contains("warden") or k.contains("bram") or k.contains("taro") or k.contains("garrick"):
-		return str(SHEET_BY_ROLE["ranger"])
-	if k.contains("scout") or k.contains("kian") or k.contains("ezra") or k.contains("researcher") or k.contains("guide"):
-		return str(SHEET_BY_ROLE["scout_male"])
 	return str(SHEET_BY_ROLE["scout_male"])
+
+
+static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral") -> String:
+	var k := role_or_hint.strip_edges().to_lower()
+	if k.is_empty():
+		return ""
+	var reg_p := CharacterArchetypeRegistry.get_portrait_path(role_or_hint, mood)
+	if not reg_p.is_empty():
+		return reg_p
+	if PORTRAIT_BY_ROLE.has(k):
+		return str(PORTRAIT_BY_ROLE[k])
+	return ""
+
+
+static func load_portrait(role_or_hint: String, mood: String = "neutral") -> Texture2D:
+	var reg_tex := CharacterArchetypeRegistry.load_portrait(role_or_hint, mood)
+	if reg_tex != null:
+		return reg_tex
+	var path := resolve_portrait_path(role_or_hint, mood)
+	if path.is_empty():
+		return null
+	if _portrait_cache.has(path):
+		return _portrait_cache[path] as Texture2D
+	if ResourceLoader.exists(path):
+		var tex := ResourceLoader.load(path) as Texture2D
+		if tex != null:
+			_portrait_cache[path] = tex
+			return tex
+	return null
+
+
+static func audit_story_cast_assets() -> Dictionary:
+	var missing_sheets: Array[String] = []
+	var missing_portraits: Array[String] = []
+	for cid in MAIN_STORY_CAST_IDS:
+		var sp := resolve_sheet_path(cid)
+		if load_sheet(sp) == null:
+			missing_sheets.append(cid + ":" + sp)
+		var pp := resolve_portrait_path(cid)
+		if load_portrait(cid) == null:
+			missing_portraits.append(cid + ":" + pp)
+	return {
+		"cast_count": MAIN_STORY_CAST_IDS.size(),
+		"missing_sheets": missing_sheets,
+		"missing_portraits": missing_portraits,
+		"ok": missing_sheets.is_empty() and missing_portraits.is_empty(),
+	}
 
 
 static func load_sheet(path: String) -> Texture2D:

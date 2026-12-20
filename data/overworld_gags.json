@@ -1,0 +1,566 @@
+{
+  "schema_version": 1,
+  "currency_symbol": "₽",
+  "total_expected": 32,
+  "gags": [
+    {
+      "gag_id": "million_dollar_bike",
+      "category": "world_npc",
+      "title": "The ₽1,000,000 Paleo-Bike",
+      "location_ids": ["fernhollow", "sparkcrag_city"],
+      "speaker": "MASTER COG",
+      "portrait_id": "master_cog",
+      "one_time": true,
+      "flag_key": "million_dollar_bike",
+      "dialogue_lines": [
+        "Feast your eyes on the Amber-Drive Paleo-Bike—yours today for the low, low price of ₽1,000,000!",
+        "Wait, your wallet caps at ₽999,999? Rules are rules, kid—bring me a Bike Voucher or my stolen sprocket instead!"
+      ],
+      "reward_items": {},
+      "meta": { "price_display": "₽1,000,000" }
+    },
+    {
+      "gag_id": "empty_trash_can",
+      "category": "world_prop",
+      "title": "Suspiciously Empty Trash Bin",
+      "location_ids": ["basalt_haven", "ochrebasin", "fernhollow"],
+      "speaker": "BASALT BIN",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "empty_trash_can",
+      "dialogue_lines": [
+        "You peeked inside the carved-basalt waste bin...",
+        "Nothing! Just an empty can and the lingering scent of roasted Oran Sap."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "tv_weather_report",
+      "category": "world_prop",
+      "title": "Basin Broadcast Monitor",
+      "location_ids": ["player_house_f1", "basalt_haven"],
+      "speaker": "PALEO-TV",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "tv_weather_report",
+      "dialogue_lines": [
+        "Four kids are walking on volcanic rails on TV! Better get going on your own adventure too!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "sleeping_lab_trilobug",
+      "category": "world_npc",
+      "title": "Snoozing Lab Trilobug",
+      "location_ids": ["valencius_lab"],
+      "speaker": "LAB TRILOBUG",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "sleeping_lab_trilobug",
+      "dialogue_lines": [
+        "Prof. Ginkgo's trusty Lab Trilobug is snoozing on a velvet cushion, humming softly like warm amber!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "rival_house_diary",
+      "category": "world_prop",
+      "title": "Vex's Tactical Notebook",
+      "location_ids": ["fernhollow", "basalt_haven"],
+      "speaker": "VEX'S NOTES",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "rival_house_diary",
+      "dialogue_lines": [
+        "Rule #1: Never let the neighbor finish picking a starter first. Rule #2: Practice dramatic cape turns before entering gyms."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "medbay_healing_jingle_hum",
+      "category": "world_npc",
+      "title": "Healing Chime Earworm",
+      "location_ids": ["med_bay", "med_bay_2f"],
+      "speaker": "MED-BAY TECH",
+      "portrait_id": "trial_guide",
+      "one_time": false,
+      "flag_key": "medbay_healing_jingle_hum",
+      "dialogue_lines": [
+        "Dun-dun, dun-du-dun! Sorry—after healing 400 raptors a day, that five-note chime lives rent-free in my skull."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "apricorn_artisan_sweat",
+      "category": "world_npc",
+      "title": "Overworked Ball Smith",
+      "location_ids": ["basalt_haven", "ochrebasin"],
+      "speaker": "APRICORN SMITH",
+      "portrait_id": "ruin_maniac",
+      "one_time": false,
+      "flag_key": "apricorn_artisan_sweat",
+      "dialogue_lines": [
+        "Hand-carving Heavy Balls out of Black Apricorns takes real forearm strength! Back in Johto we waited a whole day for one!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "fossil_museum_do_not_touch",
+      "category": "world_prop",
+      "title": "Do Not Lick the Fossils",
+      "location_ids": ["ochrebasin", "valencius_lab"],
+      "speaker": "EXHIBIT PLAQUE",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "fossil_museum_do_not_touch",
+      "dialogue_lines": [
+        "NOTICE: Please refrain from licking the Triassic specimens to test for salt content. Yes, even if you are a geologist."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "overworked_dock_sailor",
+      "category": "world_npc",
+      "title": "Ferry Captain's Sea Legs",
+      "location_ids": ["basalt_haven", "tideglass_cove"],
+      "speaker": "DOCK SAILOR",
+      "portrait_id": "reef_diver",
+      "one_time": false,
+      "flag_key": "overworked_dock_sailor",
+      "dialogue_lines": [
+        "I once fished up a Magikarp so stubborn it tried to Splash my whole ferry back to Basalt Haven!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "campfire_marshmallows",
+      "category": "world_npc",
+      "title": "Charred Amber Marshmallows",
+      "location_ids": ["fernhollow", "route_rest_mirewatch", "route_rest_canopy"],
+      "speaker": "CAMPFIRE LOREKEEPER",
+      "portrait_id": "campfire_lorekeeper",
+      "one_time": false,
+      "flag_key": "campfire_marshmallows",
+      "dialogue_lines": [
+        "Pro tip: Never let a Fire-type partner toast your stew marshmallows. It's either raw or plasma-charred in 0.2 seconds."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "broken_pc_monitor",
+      "category": "world_prop",
+      "title": "AmberBox Sticky Note",
+      "location_ids": ["med_bay", "valencius_lab"],
+      "speaker": "AMBERBOX TERMINAL",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "broken_pc_monitor",
+      "dialogue_lines": [
+        "A yellow sticky note on the monitor reads: 'DO NOT UNPLUG — 300 BOXED DINOSAURS ARE CURRENTLY BUFFERING.'"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "ptero_taxi_turbulence",
+      "category": "world_npc",
+      "title": "Ptero Taxi Baggage Limit",
+      "location_ids": ["ochrebasin", "tideglass_cove", "drakeperch"],
+      "speaker": "PTERO HANDLER",
+      "portrait_id": "trial_guide",
+      "one_time": false,
+      "flag_key": "ptero_taxi_turbulence",
+      "dialogue_lines": [
+        "Please keep all arms, tails, and 12-ton sauropods safely inside their Poké Balls before Ptero Taxi takeoff!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "fernhollow_bed_nap",
+      "category": "world_prop",
+      "title": "Suspiciously Comfy Rival Bed",
+      "location_ids": ["player_bedroom", "fernhollow"],
+      "speaker": "BEDDING",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "fernhollow_bed_nap",
+      "dialogue_lines": [
+        "You tested the mattress. Maximum tactical coziness achieved—now get out there and catch some fossils!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "bogstilt_mud_boots",
+      "category": "world_npc",
+      "title": "Great Marsh Flashbacks",
+      "location_ids": ["bogstilt"],
+      "speaker": "MARSH SCOUT",
+      "portrait_id": "ruin_maniac",
+      "one_time": false,
+      "flag_key": "bogstilt_mud_boots",
+      "dialogue_lines": [
+        "Thank goodness Bogstilt built wooden walkways! My cousin still has a boot stuck in Sinnoh's Great Marsh."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "frosthearth_tongue_pillar",
+      "category": "world_npc",
+      "title": "Frozen Pillar Warning",
+      "location_ids": ["frosthearth"],
+      "speaker": "SHIVERING SCOUT",
+      "portrait_id": "youngster",
+      "one_time": false,
+      "flag_key": "frosthearth_tongue_pillar",
+      "dialogue_lines": [
+        "Double-dog dare or not, do NOT lick the permafrost pillars outside Warden Kael's Trial. Took a Pyrodon twenty minutes to thaw me!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "cycad_spire_acrophobia",
+      "category": "world_npc",
+      "title": "Treehouse Vertigo",
+      "location_ids": ["cycad_spire"],
+      "speaker": "CANOPY BOTANIST",
+      "portrait_id": "splicer_geek",
+      "one_time": false,
+      "flag_key": "cycad_spire_acrophobia",
+      "dialogue_lines": [
+        "Moving to a 90-foot prehistoric treehouse seemed poetic until I dropped my keys and had to wait for a Flying-type to fetch them."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "sparkcrag_static_hair",
+      "category": "world_npc",
+      "title": "Voltaic Hair Day",
+      "location_ids": ["sparkcrag_city"],
+      "speaker": "SPARKCRAG ENGINEER",
+      "portrait_id": "paleo_tech_guy",
+      "one_time": false,
+      "flag_key": "sparkcrag_static_hair",
+      "dialogue_lines": [
+        "No, I didn't style my hair like a Jolteon on purpose—the storm-glass conduits here just run at 40,000 volts!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "drakeperch_wind_hat",
+      "category": "world_npc",
+      "title": "Chin-Strap Mandatory",
+      "location_ids": ["drakeperch", "drakeperch_summit"],
+      "speaker": "SUMMIT RANGER",
+      "portrait_id": "trial_guide",
+      "one_time": false,
+      "flag_key": "drakeperch_wind_hat",
+      "dialogue_lines": [
+        "Hold onto your cap up here! Three Trainer hats blew straight into the clouds last week—some wild Pteravolt is running a boutique."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "arcade_coin_case_rattle",
+      "category": "world_npc",
+      "title": "Amber Flip Mathematician",
+      "location_ids": ["amber_arcade_interior", "sparkcrag_city"],
+      "speaker": "ARCADE VETERAN",
+      "portrait_id": "splicer_geek",
+      "one_time": false,
+      "flag_key": "arcade_coin_case_rattle",
+      "dialogue_lines": [
+        "I ran 10,000 Monte Carlo simulations on Amber Flip and STILL clicked a Volcanic Mine on the very last 50/50 tile!"
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "secret_base_plush_council",
+      "category": "world_prop",
+      "title": "The Plushie Council",
+      "location_ids": ["secret_base"],
+      "speaker": "KINDLONY PLUSH",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "secret_base_plush_council",
+      "dialogue_lines": [
+        "The plush dolls in your Secret Base stare back with solemn, stitched approval. The Council approves of your interior design."
+      ],
+      "reward_items": {},
+      "meta": {}
+    },
+    {
+      "gag_id": "tech_is_incredible",
+      "category": "world_npc",
+      "title": "Paleo-Tech Is Incredible!",
+      "location_ids": ["basalt_haven"],
+      "speaker": "RESEARCHER KIP",
+      "portrait_id": "paleo_tech_guy",
+      "one_time": false,
+      "flag_key": "tech_is_incredible",
+      "dialogue_lines": [
+        "Paleo-tech is incredible! You can compress a 30-foot sauropod into a glowing pebble and email it to another island!",
+        "And don't even get me started on the Resonance Splicer—two ancient genomes harmonized in a lunchbox-sized crucible!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "archetype_id": "paleo_tech_guy",
+        "spawn_pos": [306.0, 272.0]
+      }
+    },
+    {
+      "gag_id": "ginkgo_words_echoed",
+      "category": "world_npc",
+      "title": "Prof. Ginkgo's Words Echoed",
+      "location_ids": ["global_indoor"],
+      "speaker": "PROF. GINKGO",
+      "portrait_id": "prof_valencia",
+      "one_time": false,
+      "flag_key": "ginkgo_words_echoed",
+      "dialogue_lines": [
+        "Prof. Ginkgo's words echoed... There's a time and place for everything, but not inside here!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "blocked_items": ["bicycle", "paleo_bike", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "fishing_rod", "bone_flute"]
+      }
+    },
+    {
+      "gag_id": "lucky_vending_machine",
+      "category": "world_prop",
+      "title": "Lucky Paleo-Vending Machine",
+      "location_ids": ["tideglass_cove", "geyserwind_hall"],
+      "speaker": "VENDING MACHINE",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "lucky_vending_machine",
+      "dialogue_lines": [
+        "Clunk-whirrr! An ice-cold drink tumbled down the bronze chute!",
+        "CLANG! BZZZT—♪! The clunky machine rattled and dropped a FREE bonus second drink!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "bonus_chance": 0.10,
+        "drinks": [
+          { "id": "fresh_water", "name": "Fresh Water", "price": 200, "heal": 50 },
+          { "id": "soda_pop", "name": "Volcanic Soda Pop", "price": 300, "heal": 60 },
+          { "id": "amber_lemonade", "name": "Cycad Lemonade", "price": 350, "heal": 80 }
+        ],
+        "spawn_positions": {
+          "tideglass_cove": [348.0, 268.0],
+          "geyserwind_hall": [318.0, 254.0]
+        }
+      }
+    },
+    {
+      "gag_id": "comfy_sandals_rookie",
+      "category": "world_npc",
+      "title": "Comfy Amber Sandals Rookie",
+      "location_ids": ["route_1"],
+      "speaker": "ROOKIE TOBY",
+      "portrait_id": "youngster",
+      "one_time": false,
+      "flag_key": "comfy_sandals_rookie",
+      "dialogue_lines": [
+        "I like amber sandals! They're comfy and easy to wear!",
+        "Sure, basalt gravel sneaks in sometimes, but my Triassic stride speed is totally unmatched!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "archetype_id": "youngster",
+        "spawn_pos": [296.0, 224.0]
+      }
+    },
+    {
+      "gag_id": "clueless_nesting_caretaker",
+      "category": "world_npc",
+      "title": "Clueless Nesting Caretaker",
+      "location_ids": ["fossil_nursery_interior"],
+      "speaker": "CARETAKER VERA",
+      "portrait_id": "trial_guide",
+      "one_time": false,
+      "flag_key": "clueless_nesting_caretaker",
+      "dialogue_lines": [
+        "We have no idea how it got there! Your two giant carnivores were just staring at each other and—boom, an egg.",
+        "Honestly, twenty years of paleobiology and I've stopped asking questions. Want to check the Bio-Incubators?"
+      ],
+      "reward_items": {},
+      "meta": {
+        "archetype_id": "trial_guide"
+      }
+    },
+    {
+      "gag_id": "cursed_fusion_fan_club",
+      "category": "world_npc",
+      "title": "Cursed Fusion Fan Club",
+      "location_ids": ["rimwatch_camp", "rimwatch_interior"],
+      "speaker": "CLUB PRESIDENT ORLO",
+      "portrait_id": "splicer_geek",
+      "one_time": true,
+      "flag_key": "cursed_fusion_fan_club",
+      "dialogue_lines": [
+        "Welcome to the Cursed Fusion Fan Club! Bring us a wildly mismatched fusion—a 4x weakness or clashing elemental cocktail—and we'll make it worth your while!",
+        "BY THE AMBER CORE!! Look at that gloriously unhinged DNA splice—%s! That %s combo brings tears to my goggles! Take this Paleo-Relic & DNA Splicer!"
+      ],
+      "reward_items": {
+        "primal_fang": 1,
+        "dna_splicer": 1
+      },
+      "meta": {
+        "archetype_id": "splicer_geek",
+        "spawn_pos": [254.0, 232.0]
+      }
+    },
+    {
+      "gag_id": "time_lost_hiker",
+      "category": "world_npc",
+      "title": "Time-Lost Mt. Moon Hiker",
+      "location_ids": ["stormcrest_highlands", "drakeperch_summit"],
+      "speaker": "HIKER BRAMBLE",
+      "portrait_id": "ruin_maniac",
+      "one_time": true,
+      "flag_key": "time_lost_hiker",
+      "dialogue_lines": [
+        "Whoa there, youngster! Took a left turn inside Mt. Moon—or was it Victory Road?—and suddenly the lizards are forty feet tall!",
+        "Take this spare Escape Rope before you get turned around too, and for Pete's sake watch out for Zubats in the caves!"
+      ],
+      "reward_items": {
+        "escape_rope": 1
+      },
+      "meta": {
+        "archetype_id": "ruin_maniac",
+        "spawn_pos": [312.0, 212.0]
+      }
+    },
+    {
+      "gag_id": "mirror_match_doppelganger",
+      "category": "world_npc",
+      "title": "Silent Mirror-Match Doppelganger",
+      "location_ids": ["sanctuary_distortion_spire", "apex_observatory", "fusion_apex_sanctum", "geyserwind_hall"],
+      "speaker": "???",
+      "portrait_id": "player_male",
+      "one_time": false,
+      "flag_key": "mirror_match_doppelganger",
+      "dialogue_lines": [
+        "...",
+        "......!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "trainer_id": "gag_mirror_match_doppelganger",
+        "trainer_name": "SILENT DOPPELGANGER",
+        "postgame_only": true,
+        "prize_money": 4800,
+        "spawn_pos": [182.0, 178.0]
+      }
+    },
+    {
+      "gag_id": "soft_reset_deja_vu",
+      "category": "systemic",
+      "title": "Soft-Reset Déjà Vu",
+      "location_ids": ["legendary_sanctuaries", "static_boss_tiles"],
+      "speaker": "RUIN WATCHER",
+      "portrait_id": "campfire_lorekeeper",
+      "one_time": false,
+      "flag_key": "soft_reset_deja_vu",
+      "dialogue_lines": [
+        "Whoa... serious déjà vu. Haven't you stood right there already?"
+      ],
+      "reward_items": {},
+      "meta": {
+        "trigger_reload_threshold": 3,
+        "max_tile_distance": 3.0
+      }
+    },
+    {
+      "gag_id": "overleveled_flex",
+      "category": "systemic",
+      "title": "Overleveled Trial #1 Flex",
+      "location_ids": ["trial_01_taro", "fernhollow_trial", "ochrebasin_trial"],
+      "speaker": "TRIAL GUIDE CLYDE",
+      "portrait_id": "scientist",
+      "one_time": true,
+      "flag_key": "overleveled_flex",
+      "dialogue_lines": [
+        "Whoa—hold everything! Is that a Lv.%d powerhouse in your squad?!",
+        "Did you clear out the entire Triassic Basin before coming here?!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "min_trigger_level": 25,
+        "target_trials": ["trial_01_taro", "fernhollow_trial", "ochrebasin_trial"]
+      }
+    },
+    {
+      "gag_id": "nickname_easter_egg",
+      "category": "systemic",
+      "title": "Prof. Ginkgo's Nickname Reactions",
+      "location_ids": ["nickname_modal"],
+      "speaker": "PROF. GINKGO",
+      "portrait_id": "prof_valencia",
+      "one_time": false,
+      "flag_key": "nickname_easter_egg",
+      "dialogue_lines": [
+        "Fascinating choice of name!"
+      ],
+      "reward_items": {},
+      "meta": {
+        "reactions": {
+          "ginkgo": "Prof. Ginkgo: \"Named after me?! I'm deeply flattered—just make sure it publishes its field notes!\"",
+          "valencius": "Prof. Ginkgo: \"Ah, using my formal research surname! Very distinguished indeed.\"",
+          "vex": "Prof. Ginkgo: \"Ha! Wait until Rival Vex hears you named a dinosaur after him—he'll demand a rematch!\"",
+          "pikachu": "Prof. Ginkgo: \"A legendary electric mascot! Though this prehistoric specimen packs a slightly bigger bite.\"",
+          "missingno": "Prof. Ginkgo: \"W-wait! Why did the AmberBox just duplicate my sixth pocket item?! Just kidding... mostly.\"",
+          "charizard": "Prof. Ginkgo: \"An all-time flame icon! Fun fact: Fire-type crests predate modern dragons by 66 million years.\"",
+          "mew": "Prof. Ginkgo: \"The mythical ancestor of all species! My genetic sequencer just jumped ten decibels!\"",
+          "mewtwo": "Prof. Ginkgo: \"Bold name! Don't worry—our Resonance Splicer is 100% ethical, unlike certain island labs.\"",
+          "taro": "Prof. Ginkgo: \"Named after Warden Taro! Rock-solid defense guaranteed.\"",
+          "ash": "Prof. Ginkgo: \"A timeless champion's name—and remarkably fitting near volcanic ashfall!\"",
+          "red": "Prof. Ginkgo: \"... ... ... (That's the highest compliment a silent legend can give!)\"",
+          "cynthia": "Prof. Ginkgo: \"I suddenly hear an ominous piano riff echoing across the Triassic Basin...\"",
+          "arceus": "Prof. Ginkgo: \"Naming your partner after the Alpha Creator? No pressure on its IV rolls!\""
+        }
+      }
+    },
+    {
+      "gag_id": "idle_partner_antics",
+      "category": "systemic",
+      "title": "Town Idle Partner Antics",
+      "location_ids": ["towns"],
+      "speaker": "PARTNER",
+      "portrait_id": "",
+      "one_time": false,
+      "flag_key": "idle_partner_antics",
+      "dialogue_lines": [
+        "Your partner gets cozy while you take in the sights of town."
+      ],
+      "reward_items": {},
+      "meta": {
+        "idle_min_sec": 20.0,
+        "idle_max_sec": 30.0,
+        "antics": [
+          { "id": "sit", "emote": "zZ" },
+          { "id": "bounce", "emote": "♪" },
+          { "id": "yawn", "emote": "zZ" },
+          { "id": "scratch", "emote": "♪" }
+        ]
+      }
+    }
+  ]
+}

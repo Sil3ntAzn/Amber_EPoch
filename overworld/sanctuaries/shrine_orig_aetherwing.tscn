@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_aetherwing.tres" id="enc_data"]
+
+[node name="ShrineOrigAetherwing" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_aetherwing"
+legendary_species_id = "aetherwing"
+boss_level = 72
+cave_theme = "storm_ruins"
+biome_layout_override = "sky_pillar_summit"
+shrine_title_override = "DRAKEPERCH ASTROLABE SPIRE"
+entrance_style_override = "descend_sky"
+cry_line_override = "AEE-THERRR!! Spinning bronze rings chime in unison as Aetherwing descends on luminous psychic pinions!"
+ambient_cue_override = "amb_summit_wind"
+shrine_bgm_override = "bgm_shrine_sky_pillar"
+battle_bgm_override = "bgm_battle_legendary_psychic"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/drakeperch.tscn"

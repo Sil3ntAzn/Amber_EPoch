@@ -47,6 +47,7 @@ const STEP_CONFIGS: Dictionary = {
 @export var auto_save_flag: bool = true
 @export var pause_tree_during_step: bool = true
 @export var pixel_font: Font
+var pause_handler: Callable = Callable()
 
 var _player_battler: ArenaBattler = null
 var _enemy_battler: ArenaBattler = null
@@ -89,9 +90,18 @@ func _ready() -> void:
 		call_deferred("show_step", 1)
 
 
+func _set_overlay_paused(paused: bool) -> void:
+	if not pause_tree_during_step:
+		return
+	if pause_handler.is_valid():
+		pause_handler.call(paused)
+	elif is_inside_tree() and get_tree() != null:
+		get_tree().paused = paused
+
+
 func _exit_tree() -> void:
-	if _is_showing_step and pause_tree_during_step and get_tree() != null:
-		get_tree().paused = false
+	if _is_showing_step:
+		_set_overlay_paused(false)
 	_is_showing_step = false
 
 
@@ -148,8 +158,7 @@ func show_step(step_index: int) -> void:
 	_comms_panel.position = cfg["card_pos"] as Vector2
 
 	_set_step_ui_visible(true)
-	if pause_tree_during_step and is_inside_tree() and get_tree() != null:
-		get_tree().paused = true
+	_set_overlay_paused(true)
 
 	BattleSFX.play_cue("confirm", self)
 	if is_instance_valid(_continue_btn):
@@ -166,8 +175,7 @@ func dismiss_current_step() -> void:
 	_current_step = 0
 	_set_step_ui_visible(false)
 
-	if is_inside_tree() and get_tree() != null:
-		get_tree().paused = false
+	_set_overlay_paused(false)
 
 	BattleSFX.play_cue("parry", self)
 	tutorial_step_dismissed.emit(finished_step)
@@ -194,8 +202,7 @@ func complete_tutorial(was_skipped: bool = false) -> void:
 	if is_instance_valid(_player_battler) and _player_battler.hp_changed.is_connected(_on_player_hp_changed):
 		_player_battler.hp_changed.disconnect(_on_player_hp_changed)
 
-	if is_inside_tree() and get_tree() != null:
-		get_tree().paused = false
+	_set_overlay_paused(false)
 
 	GameState.set_flag("battle_tutorial_complete", true, false)
 	GameState.set_flag("battle_tutorial_completed", true, auto_save_flag)
@@ -288,33 +295,33 @@ func _build_ui() -> void:
 	_spotlight.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(_spotlight)
 
-	# Persistent Top-Right Skip Button (compact pill fitted inside 384x240)
+	# Persistent Top-Right Skip Button (beveled muted bronze 9-slice)
 	_skip_btn = _make_button("SKIP [ESC]")
 	_skip_btn.name = "SkipTutorialButton"
 	_skip_btn.position = Vector2(VIEW_W - 72.0, 4.0)
 	_skip_btn.size = Vector2(66.0, 14.0)
 	_skip_btn.custom_minimum_size = Vector2(66.0, 14.0)
 	_skip_btn.add_theme_font_size_override("font_size", 6)
-	_skip_btn.add_theme_stylebox_override("normal", _make_style(Color(0.24, 0.11, 0.14, 0.94), Color(0.94, 0.38, 0.42), 1, 2))
+	_skip_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#201D1A"), Color("#785B3C"), 4, 2, 1, false))
 	_skip_btn.pressed.connect(skip_tutorial)
 	root.add_child(_skip_btn)
 
-	# Professor Von Valencius Comms Transmission Card
+	# Prof. Ginkgo Carved-Basalt 9-Slice Comms Transmission Card
 	_comms_panel = PanelContainer.new()
 	_comms_panel.name = "ValenciusCommsPanel"
 	_comms_panel.size = Vector2(348.0, 64.0)
-	_comms_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.16, 0.98), Color(0.18, 0.92, 0.98), 2, 6))
+	_comms_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(8, 6, false))
 	root.add_child(_comms_panel)
 
 	var hbox := HBoxContainer.new()
 	hbox.add_theme_constant_override("separation", 6)
 	_comms_panel.add_child(hbox)
 
-	# Mini Von Valencius Comms Portrait Frame
+	# Mini Prof. Ginkgo Portrait Frame (beveled carved-basalt badge)
 	var portrait_box := PanelContainer.new()
 	portrait_box.custom_minimum_size = Vector2(40.0, 40.0)
 	portrait_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	portrait_box.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.14, 0.22), Color(1.0, 0.76, 0.24), 1, 2))
+	portrait_box.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), MesozoicUIStyle.COL_BRONZE_BORDER, 2, 2, 2, true))
 	hbox.add_child(portrait_box)
 
 	var portrait_rect := TextureRect.new()
@@ -356,26 +363,27 @@ func _build_ui() -> void:
 	_toast_panel.position = Vector2(36.0, 8.0)
 	_toast_panel.size = Vector2(312.0, 22.0)
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.10, 0.17, 0.94), Color(1.0, 0.78, 0.24), 1, 4))
+	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(6, 4, true))
 	root.add_child(_toast_panel)
 
 	_toast_lbl = Label.new()
 	_toast_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_toast_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(_toast_lbl, 7, Color(0.62, 0.96, 1.0))
+	_style_label(_toast_lbl, 6, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	_toast_panel.add_child(_toast_lbl)
 
 
 func _make_button(text: String) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
+	var f := MesozoicUIStyle.get_pixel_font()
+	if f != null:
+		btn.add_theme_font_override("font", f)
 	btn.add_theme_font_size_override("font_size", 6)
-	btn.add_theme_stylebox_override("normal", _make_style(Color(0.11, 0.18, 0.28), Color(0.24, 0.88, 0.98), 1, 2))
-	btn.add_theme_stylebox_override("hover", _make_style(Color(0.18, 0.28, 0.42), Color(1.0, 0.86, 0.32), 1, 2))
-	btn.add_theme_stylebox_override("focus", _make_style(Color(0.20, 0.30, 0.44), Color(1.0, 0.88, 0.32), 2, 2))
-	btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#3E2810"), MesozoicUIStyle.COL_AMBER_GOLD, 6, 2, 1, false))
+	btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#523616"), MesozoicUIStyle.COL_AMBER_BRIGHT, 6, 2, 1, false))
+	btn.add_theme_stylebox_override("focus", MesozoicUIStyle.make_chamfered_card_9slice(Color("#523616"), MesozoicUIStyle.COL_AMBER_BRIGHT, 6, 2, 1, false))
+	btn.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	return btn
 
 
@@ -422,7 +430,7 @@ class _SpotlightCutout extends Control:
 		draw_rect(Rect2(0.0, r.position.y, r.position.x, r.size.y), dim_col)
 		draw_rect(Rect2(r.end.x, r.position.y, maxf(0.0, VIEW_W - r.end.x), r.size.y), dim_col)
 
-		# Pulsing cyan & amber holographic spotlight border
-		var pulse := 0.65 + 0.35 * sin(_t * 5.0)
-		draw_rect(r, Color(0.18, 0.94, 1.0, 0.92 * pulse), false, 2.0)
-		draw_rect(r.grow(2.0), Color(1.0, 0.78, 0.24, 0.50 * pulse), false, 1.0)
+		# Warm pulsing amber spotlight border
+		var pulse := 0.68 + 0.32 * sin(_t * 4.5)
+		draw_rect(r, Color(Color("#F4A236"), 0.90 * pulse), false, 2.0)
+		draw_rect(r.grow(2.0), Color(Color("#FFE28A"), 0.42 * pulse), false, 1.0)

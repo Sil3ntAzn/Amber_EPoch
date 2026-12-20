@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_pyrotitan.tres" id="enc_data"]
+
+[node name="ShrineOrigPyrotitan" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_pyrotitan"
+legendary_species_id = "pyrotitan"
+boss_level = 76
+cave_theme = "volcanic"
+biome_layout_override = "volcanic_magma_cavern"
+shrine_title_override = "WORLDHEARTH MANTLE CRUCIBLE"
+entrance_style_override = "rise_magma"
+cry_line_override = "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor in molten amber!"
+ambient_cue_override = "amb_magma_cavern"
+shrine_bgm_override = "bgm_shrine_volcanic"
+battle_bgm_override = "bgm_battle_legendary_primal"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "caldera_vents"
+fallback_exit_scene = "res://scenes/overworld/caldera_flats.tscn"

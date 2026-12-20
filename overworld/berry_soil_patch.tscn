@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/berry_soil_patch.gd" id="1_soil"]
+
+[node name="BerrySoilPatch" type="StaticBody2D"]
+texture_filter = 1
+script = ExtResource("1_soil")
+initial_stage = 0

@@ -188,12 +188,31 @@ static func roll_fusion_region_encounter(
 	return encounter_mon
 
 
+static func roll_fusion_region_dual_variant_encounter(
+	zone_id: String,
+	preferred_variant: String = "",
+	force_shiny: bool = false
+) -> Dictionary:
+	## Rolls a guaranteed wild Dual-Variant Fused Creature encounter in the Post-Game Fusion Region,
+	## assigning either BADASS or REFERENCE sprite variants (respecting FusionSpriteBuilder).
+	var enc := roll_fusion_region_encounter(zone_id, true, force_shiny)
+	if enc.is_empty():
+		return enc
+	var chosen_var := preferred_variant.strip_edges().to_lower()
+	if chosen_var != FusionSpriteBuilder.VARIANT_BADASS and chosen_var != FusionSpriteBuilder.VARIANT_REFERENCE:
+		chosen_var = FusionSpriteBuilder.VARIANT_BADASS if (randi() % 2 == 0) else FusionSpriteBuilder.VARIANT_REFERENCE
+	enc["fusion_sprite_variant"] = chosen_var
+	enc["fusion_sprite_index"] = 0 if chosen_var == FusionSpriteBuilder.VARIANT_BADASS else 1
+	return enc
+
+
 static func create_fused_creature(
 	head_species_id: String,
 	body_species_id: String,
 	level: int = 75,
 	is_shiny: bool = false,
-	is_wild_anomaly: bool = false
+	is_wild_anomaly: bool = false,
+	variant_override: String = ""
 ) -> Dictionary:
 	PortedDexLoader.ensure_loaded()
 	var clean_lvl: int = clampi(level, 1, 100)
@@ -216,6 +235,12 @@ static func create_fused_creature(
 
 	var clean_head: String = str(head_base.get("species_id", head_species_id)).strip_edges().to_lower()
 	var clean_body: String = str(body_base.get("species_id", body_species_id)).strip_edges().to_lower()
+	var chosen_variant := variant_override.strip_edges().to_lower()
+	if chosen_variant != FusionSpriteBuilder.VARIANT_BADASS and chosen_variant != FusionSpriteBuilder.VARIANT_REFERENCE:
+		if is_wild_anomaly:
+			chosen_variant = FusionSpriteBuilder.VARIANT_BADASS if (randi() % 2 == 0) else FusionSpriteBuilder.VARIANT_REFERENCE
+		else:
+			chosen_variant = FusionSpriteBuilder.VARIANT_BADASS
 	var gs := _get_game_state()
 	var fused_dict: Dictionary = {
 		"species_id": "%s_%s" % [clean_head, clean_body],
@@ -229,8 +254,8 @@ static func create_fused_creature(
 		"body_species_id": clean_body,
 		"head_dex_id": PortedDexLoader.get_dex_id_for_species(clean_head),
 		"body_dex_id": PortedDexLoader.get_dex_id_for_species(clean_body),
-		"fusion_sprite_variant": FusionSpriteBuilder.VARIANT_BADASS,
-		"fusion_sprite_index": 0,
+		"fusion_sprite_variant": chosen_variant,
+		"fusion_sprite_index": 0 if chosen_variant == FusionSpriteBuilder.VARIANT_BADASS else 1,
 		"original_head_snapshot": head_base.duplicate(true),
 		"original_body_snapshot": body_base.duplicate(true),
 		"types": (spliced.get("types", ["Normal"]) as Array).duplicate(),

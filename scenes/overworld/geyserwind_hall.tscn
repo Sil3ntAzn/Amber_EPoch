@@ -1,0 +1,163 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/GeyserwindHall.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/FuseCrucibleLab.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_3"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(56, 24)
+
+[node name="GeyserwindHall" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "geyserwind_hall"
+display_name = "Geyserwind Hall & The Worldhearth"
+subtitle = "Center Volcano Peak • Apex League Finale"
+era_theme = "Cretaceous"
+biome_palette = "volcanic_caldera"
+habitat_id = "obsidian_peak"
+default_spawn_id = "GeyserwindHallSpawn"
+is_fusion_region = false
+map_tiles_w = 48
+map_tiles_h = 34
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(768, 544)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="GeyserwindHallSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 328)
+
+[node name="FromRimwatch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 484)
+
+[node name="SouthToRimwatchCamp" type="Area2D" parent="Warps"]
+position = Vector2(384, 526)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/rimwatch_camp.tscn"
+target_spawn_id = "FromGeyserwind"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToRimwatchCamp"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="ApexLeagueChamber" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(384, 160)
+building_id = "worldhearth_geyserwind_hall"
+building_title = "APEX LEAGUE CHAMBER"
+plaque_short_label = "GEYSERWIND HALL"
+interior_scene_path = "res://overworld/epoch_citadel_hub.tscn"
+
+[node name="ApexLeagueChamberSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(438, 166)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "worldhearth_geyserwind_hall_sign"
+dialogue_id = "worldhearth_geyserwind_hall_sign"
+npc_name = "GEYSERWIND HALL SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Geyserwind Hall — Apex League Chamber & Circuit Council Champions."] }
+
+[node name="AccordSanctum" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(176, 296)
+building_id = "worldhearth_accord_sanctum"
+building_title = "THE ACCORD SANCTUM"
+plaque_short_label = "ACCORD SANCTUM"
+interior_scene_path = "res://overworld/apex_observatory.tscn"
+
+[node name="AccordSanctumSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(230, 302)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "worldhearth_accord_sanctum_sign"
+dialogue_id = "worldhearth_accord_sanctum_sign"
+npc_name = "ACCORD SANCTUM SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["The Accord Sanctum — Monument to the Three Legendary Fossils of the Kindle Isles."] }
+
+[node name="SummitHealingShrine" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(592, 296)
+building_id = "worldhearth_healing_shrine"
+building_title = "SUMMIT HEALING SHRINE"
+plaque_short_label = "HEALING SHRINE"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="SummitHealingShrineSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(538, 302)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "worldhearth_healing_shrine_sign"
+dialogue_id = "worldhearth_healing_shrine_sign"
+npc_name = "HEALING SHRINE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Summit Healing Shrine — Restores your party completely before the Championship!"] }
+
+[node name="GeyserwindHallDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(328, 320)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "geyserwind_hall_directory_sign"
+dialogue_id = "geyserwind_hall_directory_sign"
+npc_name = "GEYSERWIND HALL & THE WORLDHEARTH SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["GEYSERWIND HALL & THE WORLDHEARTH — Center Volcano Peak • Apex League Finale."] }
+
+[node name="WorldhearthHerald" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(328, 320)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "worldhearthherald"
+dialogue_id = "worldhearthherald"
+npc_name = "Grand Herald Aurel"
+character_role_hint = "scientist"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["You stand atop The Worldhearth! Heal at the eastern shrine before stepping inside Geyserwind Hall."] }
+
+[node name="Ambient_Velorix" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(456, 332)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "velorix"
+display_name = "Summit Velorix"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Summit Velorix happily greets visitors along the cobblestone square!")

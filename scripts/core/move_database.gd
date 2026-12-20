@@ -86,6 +86,7 @@ static func _ensure_initialized() -> void:
 	_register_elemental_attacks()
 	_register_status_setup_recovery_debuff()
 	_register_field_control_and_switch()
+	_register_anomaly_signature_moves()
 
 
 static func _reg(
@@ -111,6 +112,9 @@ static func _reg(
 	mv.is_contact = bool(opts.get("is_contact", false))
 	mv.is_multi_hit = bool(opts.get("is_multi_hit", false))
 	mv.hit_count = int(opts.get("hit_count", 1))
+	mv.cant_be_dodged = bool(opts.get("cant_be_dodged", false))
+	mv.ignores_evasion = bool(opts.get("ignores_evasion", false))
+	mv.description = str(opts.get("description", ""))
 
 	mv.inflicts_status = int(opts.get("inflicts_status", ArenaBattler.StatusCondition.NONE))
 	mv.status_chance = float(opts.get("status_chance", 1.0 if mv.inflicts_status != ArenaBattler.StatusCondition.NONE else 0.0))
@@ -123,7 +127,11 @@ static func _reg(
 	var target_sc: Variant = opts.get("target_stat_changes", {})
 	if target_sc is Dictionary:
 		mv.target_stat_changes = (target_sc as Dictionary).duplicate(true)
+	var timed_db: Variant = opts.get("timed_target_debuff", {})
+	if timed_db is Dictionary:
+		mv.timed_target_debuff = (timed_db as Dictionary).duplicate(true)
 	mv.stat_change_chance = float(opts.get("stat_change_chance", 1.0))
+	mv.pb_cooldown_override = float(opts.get("pb_cooldown_override", 0.0))
 
 	mv.crit_stage_bonus = int(opts.get("crit_stage_bonus", 0))
 	mv.grants_focus_energy = bool(opts.get("grants_focus_energy", false))
@@ -171,6 +179,7 @@ static func _reg(
 	mv.dash_telegraph_sec = float(opts.get("dash_telegraph_sec", 0.12 if mv.priority > 0 and cat != MoveVFXData.Category.STATUS else 0.0))
 	mv.requires_fresh_switch_in_sec = float(opts.get("requires_fresh_switch_in_sec", 0.0))
 	mv.flinch_duration = float(opts.get("flinch_duration", 0.0))
+	mv.flinch_chance = float(opts.get("flinch_chance", 1.0))
 	mv.requires_target_winding_up = bool(opts.get("requires_target_winding_up", false))
 	mv.untargetable_duration = float(opts.get("untargetable_duration", 0.0))
 	mv.applies_encore_duration = float(opts.get("applies_encore_duration", 0.0))
@@ -178,9 +187,11 @@ static func _reg(
 	mv.forces_target_switch = bool(opts.get("forces_target_switch", false))
 
 	var fallback_col: Color = TYPE_COLORS.get(elem, Color.WHITE) as Color
-	mv.vfx_color = opts.get("vfx_color", fallback_col) as Color
+	mv.vfx_color = opts.get("vfx_color", opts.get("accent_color", fallback_col)) as Color
 	var default_style: String = "aura" if cat == MoveVFXData.Category.STATUS else ("slash" if mv.is_contact else "projectile")
 	mv.vfx_style = str(opts.get("vfx_style", default_style))
+	mv.vfx_id = str(opts.get("vfx_id", MesozoicVFXManager.resolve_vfx_id_for_move(mv)))
+	mv.sfx_id = str(opts.get("sfx_id", MesozoicVFXManager.resolve_sfx_id_for_move(mv)))
 
 	_cache[id] = mv
 
@@ -193,10 +204,12 @@ static func _register_elemental_attacks() -> void:
 	const PAR := ArenaBattler.StatusCondition.PARALYSIS
 	const FRZ := ArenaBattler.StatusCondition.FREEZE
 
-	# --- NORMAL (9) ---
+	# --- NORMAL (11) ---
 	_reg("struggle", "Struggle", "Normal", P, 50, 0.0, 1.8, { "is_contact": true, "range_px": 95.0, "recoil_percent": 0.25, "vfx_style": "burst" })
-	_reg("tackle", "Tackle", "Normal", P, 40, 1.0, 1.4, { "is_contact": true, "range_px": 90.0, "vfx_style": "burst" })
-	_reg("quick_attack", "Quick Attack", "Normal", P, 40, 1.0, 1.2, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 115.0, "vfx_style": "slash" })
+	_reg("tackle", "Tackle", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "burst" })
+	_reg("scratch", "Scratch", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "slash" })
+	_reg("pound", "Pound", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "burst" })
+	_reg("quick_attack", "Quick Attack", "Normal", P, 40, 1.0, 3.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 118.0, "pb_cooldown_override": 3.5, "vfx_style": "slash" })
 	_reg("extreme_speed", "Extreme Speed", "Normal", P, 80, 1.0, 2.2, { "is_contact": true, "priority": 2, "dash_telegraph_sec": 0.12, "range_px": 135.0, "vfx_style": "slash" })
 	_reg("fake_out", "Fake Out", "Normal", P, 40, 1.0, 2.0, { "is_contact": true, "priority": 3, "dash_telegraph_sec": 0.12, "requires_fresh_switch_in_sec": 3.0, "flinch_duration": 1.2, "range_px": 110.0, "vfx_style": "burst" })
 	_reg("body_slam", "Body Slam", "Normal", P, 85, 1.0, 2.4, { "is_contact": true, "range_px": 100.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "burst" })
@@ -204,34 +217,47 @@ static func _register_elemental_attacks() -> void:
 	_reg("hyper_voice", "Hyper Voice", "Normal", S, 90, 1.0, 2.6, { "range_px": 185.0, "bypasses_substitute": true, "vfx_style": "burst" })
 	_reg("double_edge", "Double-Edge", "Normal", P, 120, 1.0, 3.2, { "is_contact": true, "range_px": 110.0, "recoil_percent": 0.25, "vfx_style": "burst" })
 
-	# --- FIRE (5) ---
-	_reg("ember", "Ember", "Fire", S, 40, 1.0, 1.4, { "range_px": 175.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "projectile" })
-	_reg("flame_charge", "Flame Charge", "Fire", P, 50, 1.0, 1.8, { "is_contact": true, "range_px": 110.0, "self_stat_changes": { "spd": 1 }, "vfx_style": "burst" })
+	# --- FIRE (9) ---
+	_reg("ember", "Ember", "Fire", S, 40, 1.0, 4.0, { "range_px": 175.0, "inflicts_status": BRN, "status_chance": 0.10, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
+	_reg("flame_charge", "Flame Charge", "Fire", P, 50, 1.0, 6.0, { "is_contact": true, "dash_telegraph_sec": 0.14, "range_px": 120.0, "self_stat_changes": { "spd": 1 }, "pb_cooldown_override": 6.0, "vfx_style": "burst" })
+	_reg("fire_fang", "Fire Fang", "Fire", P, 65, 0.95, 5.5, { "is_contact": true, "range_px": 102.0, "inflicts_status": BRN, "status_chance": 0.10, "flinch_duration": 0.70, "flinch_chance": 0.10, "pb_cooldown_override": 5.5, "vfx_style": "burst" })
 	_reg("flamethrower", "Flamethrower", "Fire", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "beam" })
 	_reg("fire_blast", "Fire Blast", "Fire", S, 110, 0.85, 3.2, { "range_px": 215.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
 	_reg("heat_wave", "Heat Wave", "Fire", S, 95, 0.90, 2.7, { "range_px": 195.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
 	_reg("flare_blitz", "Flare Blitz", "Fire", P, 120, 1.0, 3.4, { "is_contact": true, "range_px": 120.0, "recoil_percent": 0.25, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
+	_reg("incinerate", "Incinerate", "Fire", S, 65, 1.0, 5.5, { "range_px": 190.0, "inflicts_status": BRN, "status_chance": 0.15, "vfx_style": "burst", "vfx_color": Color(1.0, 0.48, 0.18) })
+	_reg("overheat", "Overheat", "Fire", S, 130, 0.90, 3.6, { "range_px": 215.0, "self_stat_changes": { "sp_atk": -2 }, "vfx_style": "burst", "vfx_color": Color(1.0, 0.34, 0.12) })
+	_reg("pyroclastic_drift", "Pyroclastic Drift", "Fire", S, 95, 1.0, 10.0, { "range_px": 165.0, "dash_telegraph_sec": 0.14, "untargetable_duration": 0.45, "inflicts_status": BRN, "status_chance": 0.20, "vfx_style": "slash", "vfx_color": Color(1.0, 0.36, 0.16) })
 
-	# --- WATER (8) ---
-	_reg("water_gun", "Water Gun", "Water", S, 40, 1.0, 1.4, { "range_px": 175.0, "vfx_style": "projectile" })
-	_reg("aqua_jet", "Aqua Jet", "Water", P, 40, 1.0, 1.2, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 120.0, "vfx_style": "slash" })
+	# --- WATER (10) ---
+	_reg("water_gun", "Water Gun", "Water", S, 40, 1.0, 4.0, { "range_px": 175.0, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
+	_reg("aqua_jet", "Aqua Jet", "Water", P, 40, 1.0, 3.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 122.0, "pb_cooldown_override": 3.5, "vfx_style": "slash" })
+	_reg("water_pulse", "Water Pulse", "Water", S, 60, 1.0, 6.0, { "range_px": 190.0, "pb_cooldown_override": 6.0, "vfx_style": "projectile" })
 	_reg("scald", "Scald", "Water", S, 80, 1.0, 2.3, { "range_px": 195.0, "inflicts_status": BRN, "status_chance": 0.30, "vfx_style": "beam" })
 	_reg("surf", "Surf", "Water", S, 90, 1.0, 2.5, { "range_px": 200.0, "vfx_style": "burst" })
 	_reg("waterfall", "Waterfall", "Water", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 110.0, "vfx_style": "burst" })
 	_reg("liquidation", "Liquidation", "Water", P, 85, 1.0, 2.3, { "is_contact": true, "range_px": 110.0, "target_stat_changes": { "def": -1 }, "stat_change_chance": 0.20, "vfx_style": "slash" })
 	_reg("dive", "Dive", "Water", P, 80, 1.0, 3.0, { "is_contact": true, "range_px": 135.0, "untargetable_duration": 1.1, "vfx_style": "burst" })
 	_reg("hydro_pump", "Hydro Pump", "Water", S, 110, 0.80, 3.2, { "range_px": 220.0, "vfx_style": "beam" })
+	_reg("deluge_fang", "Deluge Fang", "Water", P, 95, 0.95, 9.5, { "is_contact": true, "dash_telegraph_sec": 0.14, "range_px": 150.0, "vfx_style": "burst", "vfx_color": Color(0.18, 0.78, 0.96) })
 
-	# --- GRASS (6) ---
-	_reg("vine_whip", "Vine Whip", "Grass", P, 45, 1.0, 1.4, { "is_contact": true, "range_px": 120.0, "vfx_style": "slash" })
+	# --- GRASS (8) ---
+	_reg("leafage", "Leafage", "Grass", P, 40, 1.0, 4.0, { "range_px": 175.0, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
+	_reg("vine_whip", "Vine Whip", "Grass", P, 45, 1.0, 4.0, { "is_contact": true, "range_px": 132.0, "pb_cooldown_override": 4.0, "vfx_style": "slash" })
+	_reg("razor_leaf", "Razor Leaf", "Grass", P, 55, 0.95, 5.5, { "range_px": 185.0, "crit_stage_bonus": 1, "pb_cooldown_override": 5.5, "vfx_style": "projectile" })
 	_reg("leaf_blade", "Leaf Blade", "Grass", P, 90, 1.0, 2.3, { "is_contact": true, "range_px": 105.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 	_reg("giga_drain", "Giga Drain", "Grass", S, 75, 1.0, 2.4, { "range_px": 190.0, "drain_percent": 0.50, "vfx_style": "beam" })
 	_reg("energy_ball", "Energy Ball", "Grass", S, 90, 1.0, 2.5, { "range_px": 205.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "vfx_style": "projectile" })
 	_reg("solar_beam", "Solar Beam", "Grass", S, 120, 1.0, 3.6, { "range_px": 230.0, "vfx_style": "beam" })
+	_reg("leaf_storm", "Leaf Storm", "Grass", S, 130, 0.90, 3.6, { "range_px": 215.0, "self_stat_changes": { "sp_atk": -2 }, "vfx_style": "burst", "vfx_color": Color(0.28, 0.86, 0.36) })
 	_reg("wood_hammer", "Wood Hammer", "Grass", P, 120, 1.0, 3.3, { "is_contact": true, "range_px": 105.0, "recoil_percent": 0.33, "vfx_style": "burst" })
 
-	# --- ELECTRIC (5) ---
+	# --- ELECTRIC (7) ---
 	_reg("thunder_shock", "Thunder Shock", "Electric", S, 40, 1.0, 1.4, { "range_px": 180.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "projectile" })
+	_reg("spark_dash", "Spark Dash", "Electric", P, 65, 1.0, 3.0, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 135.0, "inflicts_status": PAR, "status_chance": 0.15, "vfx_style": "slash" })
+	_reg("spark_charge", "Spark Charge", "Electric", P, 70, 1.0, 4.0, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.14, "range_px": 135.0, "self_stat_changes": { "def": 1 }, "stat_change_chance": 0.30, "vfx_style": "slash", "vfx_color": Color(1.0, 0.86, 0.26) })
+	_reg("voltaic_stampede", "Voltaic Stampede", "Electric", P, 105, 0.95, 10.5, { "is_contact": true, "dash_telegraph_sec": 0.16, "range_px": 160.0, "inflicts_status": PAR, "status_chance": 0.25, "vfx_style": "burst", "vfx_color": Color(1.0, 0.72, 0.18) })
+	_reg("amber_lantern", "Amber Lantern", "Electric", S, 90, 1.0, 9.0, { "range_px": 195.0, "inflicts_status": PAR, "status_chance": 0.20, "vfx_style": "burst", "vfx_color": Color(1.0, 0.84, 0.24) })
 	_reg("thunderbolt", "Thunderbolt", "Electric", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": PAR, "status_chance": 0.10, "vfx_style": "beam" })
 	_reg("discharge", "Discharge", "Electric", S, 80, 1.0, 2.4, { "range_px": 190.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "burst" })
 	_reg("thunder", "Thunder", "Electric", S, 110, 0.70, 3.2, { "range_px": 215.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "beam" })
@@ -265,9 +291,10 @@ static func _register_elemental_attacks() -> void:
 	_reg("earthquake", "Earthquake", "Ground", P, 100, 1.0, 2.8, { "range_px": 185.0, "vfx_style": "burst" })
 	_reg("precipice_blades", "Precipice Blades", "Ground", P, 120, 0.85, 3.4, { "range_px": 195.0, "vfx_style": "burst" })
 
-	# --- FLYING (5) ---
+	# --- FLYING (6) ---
 	_reg("aerial_ace", "Aerial Ace", "Flying", P, 60, 0.0, 1.7, { "is_contact": true, "range_px": 120.0, "vfx_style": "slash" })
 	_reg("air_slash", "Air Slash", "Flying", S, 75, 0.95, 2.1, { "range_px": 195.0, "vfx_style": "slash" })
+	_reg("canopy_gale", "Canopy Gale", "Flying", S, 85, 1.0, 9.0, { "range_px": 205.0, "self_stat_changes": { "spd": 1 }, "vfx_style": "burst", "vfx_color": Color(0.46, 0.92, 0.44) })
 	_reg("fly", "Fly", "Flying", P, 90, 0.95, 3.1, { "is_contact": true, "range_px": 140.0, "untargetable_duration": 1.1, "vfx_style": "slash" })
 	_reg("hurricane", "Hurricane", "Flying", S, 110, 0.70, 3.2, { "range_px": 215.0, "vfx_style": "burst" })
 	_reg("brave_bird", "Brave Bird", "Flying", P, 120, 1.0, 3.3, { "is_contact": true, "range_px": 125.0, "recoil_percent": 0.25, "vfx_style": "slash" })
@@ -279,15 +306,19 @@ static func _register_elemental_attacks() -> void:
 	_reg("zen_headbutt", "Zen Headbutt", "Psychic", P, 80, 0.90, 2.2, { "is_contact": true, "range_px": 105.0, "vfx_style": "burst" })
 	_reg("psycho_cut", "Psycho Cut", "Psychic", P, 70, 1.0, 1.9, { "range_px": 160.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 
-	# --- BUG (4) ---
+	# --- BUG (7) ---
 	_reg("x_scissor", "X-Scissor", "Bug", P, 80, 1.0, 2.1, { "is_contact": true, "range_px": 100.0, "vfx_style": "slash" })
-	_reg("bug_buzz", "Bug Buzz", "Bug", S, 90, 1.0, 2.5, { "range_px": 190.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "bypasses_substitute": true, "vfx_style": "burst" })
+	_reg("bug_bite", "Bug Bite", "Bug", P, 60, 1.0, 5.0, { "is_contact": true, "range_px": 98.0, "removes_held_item": true, "vfx_style": "burst" })
+	_reg("signal_beam", "Signal Beam", "Bug", S, 75, 1.0, 5.0, { "range_px": 205.0, "vfx_style": "beam", "vfx_color": Color(0.56, 0.96, 0.48) })
+	_reg("sap_scythe", "Sap-Scythe", "Bug", P, 85, 1.0, 8.0, { "is_contact": true, "range_px": 132.0, "crit_stage_bonus": 1, "vfx_style": "slash", "vfx_color": Color(1.0, 0.68, 0.20) })
+	_reg("bug_buzz", "Bug Buzz", "Bug", S, 90, 1.0, 2.5, { "range_px": 190.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "bypasses_substitute": true, "bypasses_protect": true, "vfx_style": "burst" })
 	_reg("leech_life", "Leech Life", "Bug", P, 80, 1.0, 2.4, { "is_contact": true, "range_px": 100.0, "drain_percent": 0.50, "vfx_style": "burst" })
 	_reg("u_turn", "U-turn", "Bug", P, 70, 1.0, 2.4, { "is_contact": true, "range_px": 115.0, "triggers_pivot_switch": true, "vfx_style": "slash" })
 
-	# --- ROCK (4) ---
+	# --- ROCK (5) ---
 	_reg("rock_throw", "Rock Throw", "Rock", P, 50, 0.90, 1.6, { "range_px": 170.0, "vfx_style": "projectile" })
 	_reg("rock_slide", "Rock Slide", "Rock", P, 75, 0.90, 2.2, { "range_px": 180.0, "vfx_style": "burst" })
+	_reg("fossil_clamp", "Fossil Clamp", "Rock", P, 85, 0.95, 10.0, { "is_contact": true, "range_px": 108.0, "traps_target": true, "flinch_duration": 1.5, "vfx_style": "burst", "vfx_color": Color(0.96, 0.68, 0.22) })
 	_reg("power_gem", "Power Gem", "Rock", S, 80, 1.0, 2.2, { "range_px": 195.0, "vfx_style": "beam" })
 	_reg("stone_edge", "Stone Edge", "Rock", P, 100, 0.80, 2.9, { "range_px": 165.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 
@@ -297,14 +328,15 @@ static func _register_elemental_attacks() -> void:
 	_reg("shadow_claw", "Shadow Claw", "Ghost", P, 70, 1.0, 1.9, { "is_contact": true, "range_px": 105.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 	_reg("poltergeist", "Poltergeist", "Ghost", P, 110, 0.90, 3.0, { "range_px": 175.0, "vfx_style": "burst" })
 
-	# --- DRAGON (4) ---
+	# --- DRAGON (5) ---
 	_reg("dragon_claw", "Dragon Claw", "Dragon", P, 80, 1.0, 2.1, { "is_contact": true, "range_px": 105.0, "vfx_style": "slash" })
+	_reg("dragon_rush", "Dragon Rush", "Dragon", P, 100, 0.75, 7.0, { "is_contact": true, "range_px": 135.0, "flinch_duration": 0.8, "vfx_style": "burst" })
 	_reg("dragon_pulse", "Dragon Pulse", "Dragon", S, 85, 1.0, 2.4, { "range_px": 200.0, "vfx_style": "beam" })
 	_reg("outrage", "Outrage", "Dragon", P, 120, 1.0, 3.3, { "is_contact": true, "range_px": 110.0, "vfx_style": "burst" })
 	_reg("draco_meteor", "Draco Meteor", "Dragon", S, 130, 0.90, 3.5, { "range_px": 215.0, "self_stat_changes": { "sp_atk": -2 }, "vfx_style": "burst" })
 
 	# --- DARK (5) ---
-	_reg("bite", "Bite", "Dark", P, 60, 1.0, 1.7, { "is_contact": true, "range_px": 95.0, "vfx_style": "burst" })
+	_reg("bite", "Bite", "Dark", P, 60, 1.0, 5.0, { "is_contact": true, "range_px": 98.0, "flinch_duration": 0.85, "flinch_chance": 0.30, "pb_cooldown_override": 5.0, "vfx_style": "burst" })
 	_reg("sucker_punch", "Sucker Punch", "Dark", P, 70, 1.0, 1.8, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "requires_target_winding_up": true, "range_px": 115.0, "vfx_style": "slash" })
 	_reg("crunch", "Crunch", "Dark", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 95.0, "target_stat_changes": { "def": -1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
 	_reg("dark_pulse", "Dark Pulse", "Dark", S, 80, 1.0, 2.3, { "range_px": 195.0, "vfx_style": "burst" })
@@ -312,15 +344,16 @@ static func _register_elemental_attacks() -> void:
 
 	# --- STEEL (4) ---
 	_reg("bullet_punch", "Bullet Punch", "Steel", P, 40, 1.0, 1.2, { "is_contact": true, "priority": 1, "range_px": 105.0, "vfx_style": "burst" })
-	_reg("iron_head", "Iron Head", "Steel", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 100.0, "vfx_style": "burst" })
+	_reg("iron_head", "Iron Head", "Steel", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 100.0, "flinch_duration": 0.55, "vfx_style": "burst" })
 	_reg("flash_cannon", "Flash Cannon", "Steel", S, 80, 1.0, 2.3, { "range_px": 205.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "vfx_style": "beam" })
 	_reg("meteor_mash", "Meteor Mash", "Steel", P, 90, 0.90, 2.6, { "is_contact": true, "range_px": 105.0, "self_stat_changes": { "atk": 1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
 
-	# --- FAIRY (4) ---
+	# --- FAIRY (5) ---
 	_reg("disarming_voice", "Disarming Voice", "Fairy", S, 40, 0.0, 1.5, { "range_px": 185.0, "bypasses_substitute": true, "vfx_style": "burst" })
 	_reg("dazzling_gleam", "Dazzling Gleam", "Fairy", S, 80, 1.0, 2.3, { "range_px": 195.0, "vfx_style": "burst" })
 	_reg("moonblast", "Moonblast", "Fairy", S, 95, 1.0, 2.6, { "range_px": 210.0, "target_stat_changes": { "sp_atk": -1 }, "stat_change_chance": 0.30, "vfx_style": "projectile" })
 	_reg("play_rough", "Play Rough", "Fairy", P, 90, 0.90, 2.5, { "is_contact": true, "range_px": 105.0, "target_stat_changes": { "atk": -1 }, "stat_change_chance": 0.10, "vfx_style": "burst" })
+	_reg("gilded_meteor", "Gilded Meteor", "Fairy", P, 95, 0.95, 10.0, { "range_px": 170.0, "sets_hazard": "stealth_rock", "vfx_style": "burst", "vfx_color": Color(1.0, 0.82, 0.34) })
 
 
 static func _register_status_setup_recovery_debuff() -> void:
@@ -335,7 +368,9 @@ static func _register_status_setup_recovery_debuff() -> void:
 	_reg("nasty_plot", "Nasty Plot", "Dark", ST, 0, 0.0, 2.4, { "range_px": 0.0, "self_stat_changes": { "sp_atk": 2 }, "vfx_style": "aura" })
 	_reg("dragon_dance", "Dragon Dance", "Dragon", ST, 0, 0.0, 2.6, { "range_px": 0.0, "self_stat_changes": { "atk": 1, "spd": 1 }, "vfx_style": "aura" })
 	_reg("calm_mind", "Calm Mind", "Psychic", ST, 0, 0.0, 2.4, { "range_px": 0.0, "self_stat_changes": { "sp_atk": 1, "sp_def": 1 }, "vfx_style": "aura" })
+	_reg("cosmic_power", "Cosmic Power", "Psychic", ST, 0, 0.0, 2.4, { "range_px": 0.0, "self_stat_changes": { "def": 1, "sp_def": 1 }, "vfx_style": "aura" })
 	_reg("bulk_up", "Bulk Up", "Fighting", ST, 0, 0.0, 2.4, { "range_px": 0.0, "self_stat_changes": { "atk": 1, "def": 1 }, "vfx_style": "aura" })
+	_reg("magnet_rise", "Magnet Rise", "Electric", ST, 0, 0.0, 10.0, { "range_px": 0.0, "self_stat_changes": { "def": 1, "spd": 1 }, "vfx_style": "aura", "vfx_color": Color(0.32, 0.92, 1.0) })
 	_reg("iron_defense", "Iron Defense", "Steel", ST, 0, 0.0, 2.2, { "range_px": 0.0, "self_stat_changes": { "def": 2 }, "vfx_style": "aura" })
 	_reg("agility", "Agility", "Psychic", ST, 0, 0.0, 2.0, { "range_px": 0.0, "self_stat_changes": { "spd": 2 }, "vfx_style": "aura" })
 	_reg("shell_smash", "Shell Smash", "Normal", ST, 0, 0.0, 3.2, {
@@ -345,9 +380,10 @@ static func _register_status_setup_recovery_debuff() -> void:
 	})
 	_reg("focus_energy", "Focus Energy", "Normal", ST, 0, 0.0, 2.2, { "range_px": 0.0, "grants_focus_energy": true, "vfx_style": "aura" })
 
-	# --- DEBUFF (5) ---
-	_reg("growl", "Growl", "Normal", ST, 0, 1.0, 1.6, { "range_px": 180.0, "target_stat_changes": { "atk": -1 }, "bypasses_substitute": true, "vfx_style": "aura" })
-	_reg("leer", "Leer", "Normal", ST, 0, 1.0, 1.6, { "range_px": 180.0, "target_stat_changes": { "def": -1 }, "vfx_style": "aura" })
+	# --- DEBUFF (6) ---
+	_reg("growl", "Growl", "Normal", ST, 0, 1.0, 6.0, { "range_px": 180.0, "target_stat_changes": { "atk": -1 }, "timed_target_debuff": { "stat": "atk", "mult": 0.85, "duration": 8.0 }, "bypasses_substitute": true, "pb_cooldown_override": 6.0, "vfx_style": "aura" })
+	_reg("tail_whip", "Tail Whip", "Normal", ST, 0, 1.0, 6.0, { "range_px": 175.0, "target_stat_changes": { "def": -1 }, "timed_target_debuff": { "stat": "def", "mult": 0.85, "duration": 8.0 }, "pb_cooldown_override": 6.0, "vfx_style": "aura" })
+	_reg("leer", "Leer", "Normal", ST, 0, 1.0, 6.0, { "range_px": 180.0, "target_stat_changes": { "def": -1 }, "timed_target_debuff": { "stat": "def", "mult": 0.85, "duration": 8.0 }, "pb_cooldown_override": 6.0, "vfx_style": "aura" })
 	_reg("screech", "Screech", "Normal", ST, 0, 0.85, 2.0, { "range_px": 185.0, "target_stat_changes": { "def": -2 }, "bypasses_substitute": true, "vfx_style": "burst" })
 	_reg("fake_tears", "Fake Tears", "Dark", ST, 0, 1.0, 2.0, { "range_px": 185.0, "target_stat_changes": { "sp_def": -2 }, "vfx_style": "aura" })
 	_reg("parting_shot", "Parting Shot", "Dark", ST, 0, 1.0, 2.5, {
@@ -366,13 +402,14 @@ static func _register_status_setup_recovery_debuff() -> void:
 	_reg("sleep_powder", "Sleep Powder", "Grass", ST, 0, 0.75, 2.8, { "range_px": 175.0, "inflicts_status": SLP, "status_chance": 1.0, "vfx_style": "burst" })
 	_reg("glare", "Glare", "Normal", ST, 0, 1.0, 2.3, { "range_px": 185.0, "inflicts_status": PAR, "status_chance": 1.0, "vfx_style": "aura" })
 
-	# --- RECOVERY & CLERIC (5) ---
+	# --- RECOVERY & CLERIC (6) ---
 	_reg("recover", "Recover", "Normal", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "vfx_style": "aura" })
 	_reg("roost", "Roost", "Flying", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "vfx_style": "aura" })
-	_reg("synthesis", "Synthesis", "Grass", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "vfx_style": "aura" })
+	_reg("synthesis", "Synthesis", "Grass", ST, 0, 0.0, 11.0, { "range_px": 0.0, "heal_percent": 0.35, "pb_cooldown_override": 11.0, "vfx_style": "aura" })
+	_reg("moonlight", "Moonlight", "Fairy", ST, 0, 0.0, 12.0, { "range_px": 0.0, "heal_percent": 0.45, "vfx_style": "aura", "vfx_color": Color(1.0, 0.86, 0.56) })
 	_reg("wish", "Wish", "Normal", ST, 0, 0.0, 10.0, { "range_px": 0.0, "heal_percent": 0.50, "wish_delay": 3.5, "vfx_style": "aura" })
 	_reg("heal_bell", "Heal Bell", "Normal", ST, 0, 0.0, 8.0, { "range_px": 0.0, "cures_party_status": true, "vfx_style": "aura" })
-	_reg("double_team", "Double Team", "Normal", ST, 0, 0.0, 5.5, { "range_px": 0.0, "vfx_style": "aura" })
+	_reg("double_team", "Double Team", "Normal", ST, 0, 0.0, 5.5, { "range_px": 0.0, "self_stat_changes": { "spd": 1 }, "untargetable_duration": 0.65, "vfx_style": "aura" })
 
 
 static func _register_field_control_and_switch() -> void:
@@ -428,6 +465,8 @@ static func _register_field_control_and_switch() -> void:
 	_reg("perish_song", "Perish Song", "Normal", ST, 0, 0.0, 3.6, { "range_px": 0.0, "applies_perish_song": true, "bypasses_substitute": true, "vfx_style": "aura" })
 	_reg("protect", "Protect", "Normal", ST, 0, 0.0, 2.2, { "range_px": 0.0, "priority": 4, "grants_protect": true, "protect_duration": 1.6, "vfx_style": "aura" })
 	_reg("detect", "Detect", "Fighting", ST, 0, 0.0, 2.2, { "range_px": 0.0, "priority": 4, "grants_protect": true, "protect_duration": 1.6, "vfx_style": "aura" })
+	_reg("spiky_shield", "Spiky Shield", "Grass", ST, 0, 0.0, 2.4, { "range_px": 0.0, "priority": 4, "grants_protect": true, "protect_duration": 1.6, "vfx_style": "aura" })
+	_reg("endure", "Endure", "Normal", ST, 0, 0.0, 2.4, { "range_px": 0.0, "priority": 4, "grants_protect": true, "protect_duration": 1.8, "vfx_style": "aura" })
 	_reg("feint", "Feint", "Normal", P, 30, 1.0, 1.4, { "range_px": 120.0, "priority": 2, "dash_telegraph_sec": 0.12, "bypasses_protect": true, "vfx_style": "slash" })
 	_reg("phantom_force", "Phantom Force", "Ghost", P, 90, 1.0, 3.0, { "is_contact": true, "range_px": 135.0, "untargetable_duration": 1.1, "bypasses_protect": true, "vfx_style": "slash" })
 	_reg("substitute", "Substitute", "Normal", ST, 0, 0.0, 3.0, { "range_px": 0.0, "creates_substitute": true, "vfx_style": "aura" })
@@ -443,3 +482,529 @@ static func _register_field_control_and_switch() -> void:
 	_reg("bullet_seed", "Bullet Seed", "Grass", P, 25, 1.0, 2.2, { "range_px": 195.0, "is_multi_hit": true, "min_hits": 2, "max_hits": 5, "multi_hit_interval": 0.14, "vfx_style": "projectile" })
 	_reg("icicle_spear", "Icicle Spear", "Ice", P, 25, 1.0, 2.2, { "range_px": 195.0, "is_multi_hit": true, "min_hits": 2, "max_hits": 5, "multi_hit_interval": 0.14, "vfx_style": "projectile" })
 	_reg("rock_blast", "Rock Blast", "Rock", P, 25, 0.90, 2.2, { "range_px": 190.0, "is_multi_hit": true, "min_hits": 2, "max_hits": 5, "multi_hit_interval": 0.14, "vfx_style": "projectile" })
+
+
+static func _register_anomaly_signature_moves() -> void:
+	var P := MoveVFXData.Category.PHYSICAL
+	var S := MoveVFXData.Category.SPECIAL
+	var ST := MoveVFXData.Category.STATUS
+
+	# --- ECLIPSE (Shadow Lugia XD001 / Shadow Mewtwo Authentic Moveset) ---
+	_reg("shadow_blast", "Shadow Blast", "Dark", P, 80, 1.0, 3.8, {
+		"range_px": 185.0,
+		"crit_stage_bonus": 1,
+		"pb_cooldown_override": 4.2,
+		"vfx_style": "projectile",
+		"accent_color": Color(0.76, 0.18, 0.98),
+	})
+	_reg("shadow_storm", "Shadow Storm", "Dark", S, 95, 1.0, 5.2, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color(0.96, 0.20, 0.36),
+	})
+	_reg("shadow_down", "Shadow Down", "Dark", ST, 0, 1.0, 4.6, {
+		"range_px": 210.0,
+		"target_stat_changes": { "def": -2 },
+		"pb_cooldown_override": 5.5,
+		"vfx_style": "aura",
+		"accent_color": Color(0.58, 0.18, 0.86),
+	})
+	_reg("shadow_shed", "Shadow Shed", "Dark", ST, 0, 1.0, 4.8, {
+		"range_px": 220.0,
+		"clears_screens": true,
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "aura",
+		"accent_color": Color(0.84, 0.34, 1.0),
+	})
+	_reg("psycho_boost", "Psycho Boost", "Psychic", S, 120, 0.95, 6.2, {
+		"range_px": 215.0,
+		"self_stat_changes": { "sp_atk": -2 },
+		"pb_cooldown_override": 7.0,
+		"vfx_style": "beam",
+		"accent_color": Color(1.0, 0.84, 0.34),
+	})
+
+	# --- WEATHER, COSMIC, TAO, CREATION & MYTHICAL LEGENDARY SIGNATURES ---
+	_reg("origin_pulse", "Origin Pulse", "Water", S, 110, 0.85, 5.4, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 6.2,
+		"vfx_style": "burst",
+		"accent_color": Color(0.18, 0.68, 1.0),
+	})
+	_reg("dragon_ascent", "Dragon Ascent", "Flying", P, 120, 1.0, 5.8, {
+		"range_px": 205.0,
+		"is_contact": true,
+		"self_stat_changes": { "def": -1, "sp_def": -1 },
+		"untargetable_duration": 0.35,
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "burst",
+		"accent_color": Color(0.28, 0.96, 0.62),
+	})
+	_reg("blue_flare", "Blue Flare", "Fire", S, 130, 0.85, 6.2, {
+		"range_px": 215.0,
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color(0.32, 0.78, 1.0),
+	})
+	_reg("bolt_strike", "Bolt Strike", "Electric", P, 130, 0.85, 6.2, {
+		"range_px": 195.0,
+		"is_contact": true,
+		"inflicts_status": ArenaBattler.StatusCondition.PARALYSIS,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color(0.38, 0.88, 1.0),
+	})
+	_reg("roar_of_time", "Roar of Time", "Dragon", S, 150, 0.90, 7.2, {
+		"range_px": 230.0,
+		"pb_cooldown_override": 7.6,
+		"vfx_style": "beam",
+		"accent_color": Color(0.36, 0.76, 1.0),
+	})
+	_reg("spacial_rend", "Spacial Rend", "Dragon", S, 100, 0.95, 5.2, {
+		"range_px": 220.0,
+		"crit_stage_bonus": 1,
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "slash",
+		"accent_color": Color(0.94, 0.42, 0.98),
+	})
+	_reg("shadow_force", "Shadow Force", "Ghost", P, 120, 1.0, 6.0, {
+		"range_px": 200.0,
+		"is_contact": true,
+		"untargetable_duration": 0.35,
+		"clears_screens": true,
+		"pb_cooldown_override": 6.6,
+		"vfx_style": "slash",
+		"accent_color": Color(0.68, 0.18, 0.92),
+	})
+	_reg("judgment", "Judgment", "Normal", S, 100, 1.0, 5.4, {
+		"range_px": 230.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color(1.0, 0.88, 0.42),
+	})
+	_reg("psystrike", "Psystrike", "Psychic", S, 100, 1.0, 5.0, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color(0.92, 0.38, 0.96),
+	})
+	_reg("dark_void", "Dark Void", "Dark", ST, 0, 0.80, 5.8, {
+		"range_px": 210.0,
+		"inflicts_status": ArenaBattler.StatusCondition.SLEEP,
+		"status_chance": 0.80,
+		"timed_target_debuff": { "spd": -1 },
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "aura",
+		"accent_color": Color(0.32, 0.14, 0.56),
+	})
+	_reg("doom_desire", "Doom Desire", "Steel", S, 140, 1.0, 6.6, {
+		"range_px": 235.0,
+		"pb_cooldown_override": 7.0,
+		"vfx_style": "beam",
+		"accent_color": Color(1.0, 0.86, 0.40),
+	})
+
+	# --- PRIMAL_RIFT (Primal Dialga Temporal Tower Signature) ---
+	_reg("temporal_rift", "Temporal Rift", "Dragon", S, 115, 0.95, 6.0, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color(1.0, 0.56, 0.14),
+	})
+
+	# --- ARMORED (Team Talon Suppressor Plate Signature) ---
+	_reg("suppressor_bash", "Suppressor Bash", "Steel", P, 85, 1.0, 4.0, {
+		"range_px": 98.0,
+		"is_contact": true,
+		"self_stat_changes": { "def": 1 },
+		"pb_cooldown_override": 4.6,
+		"vfx_style": "slash",
+		"accent_color": Color(0.68, 0.84, 0.98),
+	})
+
+	# --- CRYSTAL (Crystal Onix Prismatic Signature) ---
+	_reg("crystal_prism_beam", "Prism Refract", "Rock", S, 90, 1.0, 4.2, {
+		"range_px": 210.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "beam",
+		"accent_color": Color(0.46, 0.96, 1.0),
+	})
+
+	# --- LEGENDARY FORM-CHANGE & FUSION SIGNATURES ---
+	_reg("relic_song", "Relic Song", "Normal", S, 75, 1.0, 4.4, {
+		"range_px": 195.0,
+		"is_sound_based": true,
+		"bypasses_substitute": true,
+		"inflicts_status": ArenaBattler.StatusCondition.SLEEP,
+		"status_chance": 0.10,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color(0.98, 0.62, 0.88),
+	})
+	_reg("glaciate", "Glaciate", "Ice", S, 65, 0.95, 3.8, {
+		"range_px": 190.0,
+		"timed_target_debuff": { "spd": -1 },
+		"pb_cooldown_override": 4.2,
+		"vfx_style": "burst",
+		"accent_color": Color(0.56, 0.92, 1.0),
+	})
+	_reg("ice_burn", "Ice Burn", "Ice", S, 140, 0.90, 6.2, {
+		"range_px": 225.0,
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color(1.0, 0.56, 0.28),
+	})
+	_reg("freeze_shock", "Freeze Shock", "Ice", P, 140, 0.90, 6.2, {
+		"range_px": 205.0,
+		"inflicts_status": ArenaBattler.StatusCondition.PARALYSIS,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color(0.32, 0.86, 1.0),
+	})
+	_reg("primordial_tri_flare", "Primordial Tri-Flare", "Dragon", S, 150, 0.95, 5.6, {
+		"range_px": 265.0,
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
+		"status_chance": 0.25,
+		"pb_cooldown_override": 6.2,
+		"vfx_id": "sig_leg_primordial_tri_flare",
+		"sfx_id": "beam_clash",
+		"vfx_style": "beam",
+		"accent_color": Color("#62ECFF"),
+	})
+	_reg("photon_geyser", "Photon Geyser", "Psychic", S, 100, 1.0, 5.2, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "beam",
+		"accent_color": Color(1.0, 0.90, 0.42),
+	})
+	_reg("sunsteel_strike", "Sunsteel Strike", "Steel", P, 100, 1.0, 5.2, {
+		"range_px": 185.0,
+		"is_contact": true,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "slash",
+		"accent_color": Color(1.0, 0.72, 0.22),
+	})
+	_reg("moongeist_beam", "Moongeist Beam", "Ghost", S, 100, 1.0, 5.2, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "beam",
+		"accent_color": Color(0.56, 0.48, 1.0),
+	})
+	_reg("glacial_lance", "Glacial Lance", "Ice", P, 120, 1.0, 5.6, {
+		"range_px": 200.0,
+		"pb_cooldown_override": 6.2,
+		"vfx_style": "slash",
+		"accent_color": Color(0.46, 0.90, 1.0),
+	})
+	_reg("astral_barrage", "Astral Barrage", "Ghost", S, 120, 1.0, 5.6, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 6.2,
+		"vfx_style": "burst",
+		"accent_color": Color(0.72, 0.34, 1.0),
+	})
+	_reg("core_enforcer", "Core Enforcer", "Dragon", S, 100, 1.0, 5.2, {
+		"range_px": 220.0,
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "beam",
+		"accent_color": Color(0.32, 0.96, 0.56),
+	})
+	_reg("hyperspace_fury", "Hyperspace Fury", "Dark", P, 100, 1.0, 5.0, {
+		"range_px": 195.0,
+		"bypasses_substitute": true,
+		"self_stat_changes": { "def": -1 },
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "slash",
+		"accent_color": Color(0.74, 0.26, 0.94),
+	})
+	_reg("seed_flare", "Seed Flare", "Grass", S, 120, 0.85, 5.6, {
+		"range_px": 215.0,
+		"timed_target_debuff": { "sp_def": -2 },
+		"pb_cooldown_override": 6.2,
+		"vfx_style": "burst",
+		"accent_color": Color(0.42, 0.94, 0.52),
+	})
+
+	# --- 13 ORIGINAL AMBER EPOCH LEGENDARY & MYTHICAL 3-STAGE SIGNATURES ---
+	_reg("caldera_collapse", "Caldera Collapse", "Fire", P, 120, 0.95, 5.8, {
+		"range_px": 215.0,
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
+		"status_chance": 0.30,
+		"pb_cooldown_override": 6.2,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF6424"),
+	})
+	_reg("geyserwind_tempest", "Geyserwind Tempest", "Flying", S, 120, 0.95, 5.6, {
+		"range_px": 230.0,
+		"self_stat_changes": { "spd": 1 },
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#38E698"),
+	})
+	_reg("extinction_fang", "Extinction Fang", "Steel", P, 120, 0.95, 5.4, {
+		"range_px": 170.0,
+		"is_contact": true,
+		"timed_target_debuff": { "def": -1 },
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "slash",
+		"accent_color": Color("#D4A04C"),
+	})
+	_reg("permafrost_maelstrom", "Permafrost Maelstrom", "Ice", S, 105, 0.95, 5.2, {
+		"range_px": 215.0,
+		"timed_target_debuff": { "spd": -1 },
+		"sets_weather": GameState.Weather.SNOW,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#5CE4FF"),
+	})
+	_reg("voltaic_ambush", "Voltaic Ambush", "Electric", P, 100, 1.0, 4.6, {
+		"range_px": 190.0,
+		"is_contact": true,
+		"priority": 1,
+		"inflicts_status": ArenaBattler.StatusCondition.PARALYSIS,
+		"status_chance": 0.25,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#FFE038"),
+	})
+	_reg("primordial_mire", "Primordial Mire", "Ground", S, 105, 0.95, 5.2, {
+		"range_px": 210.0,
+		"inflicts_status": ArenaBattler.StatusCondition.POISON,
+		"status_chance": 0.35,
+		"timed_target_debuff": { "spd": -1 },
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#A852E0"),
+	})
+	_reg("cycad_bloom", "Cycad Bloom", "Grass", S, 105, 1.0, 5.0, {
+		"range_px": 205.0,
+		"drain_percent": 0.35,
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "burst",
+		"accent_color": Color("#52E87A"),
+	})
+	_reg("crucible_slam", "Crucible Slam", "Rock", P, 110, 0.95, 5.2, {
+		"range_px": 175.0,
+		"is_contact": true,
+		"self_stat_changes": { "def": 1 },
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#C89048"),
+	})
+	_reg("harmonic_gale", "Harmonic Gale", "Psychic", S, 105, 1.0, 5.0, {
+		"range_px": 225.0,
+		"is_sound_based": true,
+		"bypasses_substitute": true,
+		"timed_target_debuff": { "sp_def": -1 },
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#7CE0FF"),
+	})
+	_reg("amber_requiem", "Amber Requiem", "Ghost", S, 105, 1.0, 5.2, {
+		"range_px": 210.0,
+		"traps_target": true,
+		"self_stat_changes": { "sp_atk": 1 },
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#C86EFF"),
+	})
+	_reg("epoch_stasis", "Epoch Stasis", "Bug", S, 110, 1.0, 5.4, {
+		"range_px": 215.0,
+		"timed_target_debuff": { "spd": -1, "sp_def": -1 },
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFB838"),
+	})
+	_reg("impact_winter", "Impact Winter", "Dark", S, 125, 0.90, 6.0, {
+		"range_px": 230.0,
+		"flinch_duration": 0.45,
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
+		"status_chance": 0.20,
+		"pb_cooldown_override": 6.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#FF4830"),
+	})
+	_reg("primal_covenant", "Primal Covenant", "Dragon", S, 130, 1.0, 6.2, {
+		"range_px": 235.0,
+		"bypasses_substitute": true,
+		"self_stat_changes": { "sp_atk": 1 },
+		"pb_cooldown_override": 6.6,
+		"vfx_style": "beam",
+		"accent_color": Color("#FFE066"),
+	})
+	# --- Ancient Paradox Beast Signature Moves ---
+	_reg("hydro_steam", "Hydro Steam", "Water", S, 80, 1.0, 4.2, {
+		"range_px": 225.0,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#54E4FF"),
+	})
+	_reg("burning_bulwark", "Burning Bulwark", "Fire", MoveVFXData.Category.STATUS, 0, 1.0, 6.5, {
+		"range_px": 0.0,
+		"priority": 4,
+		"grants_protect": true,
+		"protect_duration": 1.5,
+		"pb_cooldown_override": 6.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF6A28"),
+	})
+	_reg("thunderclap", "Thunderclap", "Electric", S, 70, 1.0, 3.6, {
+		"range_px": 220.0,
+		"priority": 2,
+		"dash_telegraph_sec": 0.0,
+		"pb_cooldown_override": 3.8,
+		"vfx_style": "beam",
+		"accent_color": Color("#FFE842"),
+	})
+	# --- Shadow & Exclusive Anomaly Signature Moves ---
+	_reg("shadow_blast", "Shadow Blast", "Dark", S, 120, 0.95, 5.6, {
+		"range_px": 230.0,
+		"crit_stage_bonus": 1,
+		"pb_cooldown_override": 5.8,
+		"vfx_style": "beam",
+		"accent_color": Color("#9E34E8"),
+	})
+	_reg("sacred_fire_plus", "Sacred Fire+", "Fire", P, 115, 0.95, 5.4, {
+		"range_px": 210.0,
+		"status_effect": "burn",
+		"status_chance": 0.50,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#E63946"),
+	})
+	_reg("roar_of_time_dark", "Dark Roar of Time", "Dragon", S, 155, 0.90, 7.4, {
+		"range_px": 235.0,
+		"target_stat_changes": { "spd": -1 },
+		"pb_cooldown_override": 7.6,
+		"vfx_style": "beam",
+		"accent_color": Color("#E64A28"),
+	})
+	_reg("psystrike_barrier", "Psystrike Barrier", "Psychic", S, 105, 1.0, 5.2, {
+		"range_px": 225.0,
+		"self_stat_changes": { "def": 1, "sp_def": 1 },
+		"pb_cooldown_override": 5.4,
+		"vfx_style": "beam",
+		"accent_color": Color("#B458FF"),
+	})
+	_reg("crystal_avalanche", "Crystal Avalanche", "Ice", P, 95, 0.95, 4.6, {
+		"range_px": 205.0,
+		"flinch_chance": 0.25,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#68EAFF"),
+	})
+	# --- Chrono-Rift Legendary Archetype Signature Moves ---
+	_reg("eternabeam", "Eternabeam", "Dragon", S, 150, 0.90, 6.8, {
+		"range_px": 240.0,
+		"pb_cooldown_override": 7.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#E038FF"),
+	})
+	_reg("oblivion_wing", "Oblivion Wing", "Flying", S, 85, 1.0, 4.6, {
+		"range_px": 220.0,
+		"drain_ratio": 0.50,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "beam",
+		"accent_color": Color("#E63946"),
+	})
+	_reg("collision_course", "Collision Course", "Fighting", P, 100, 1.0, 4.8, {
+		"range_px": 175.0,
+		"dash_telegraph_sec": 0.26,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "lunge",
+		"accent_color": Color("#FF5430"),
+	})
+	_reg("electro_drift", "Electro Drift", "Electric", S, 100, 1.0, 4.8, {
+		"range_px": 185.0,
+		"dash_telegraph_sec": 0.26,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "lunge",
+		"accent_color": Color("#54E0FF"),
+	})
+	_reg("behemoth_blade", "Behemoth Blade", "Steel", P, 100, 1.0, 4.8, {
+		"range_px": 165.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#56CCFF"),
+	})
+	_reg("behemoth_bash", "Behemoth Bash", "Steel", P, 100, 1.0, 4.8, {
+		"range_px": 160.0,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#FF4870"),
+	})
+	_reg("sacred_sword", "Sacred Sword", "Fighting", P, 90, 1.0, 4.2, {
+		"range_px": 155.0,
+		"pb_cooldown_override": 4.4,
+		"vfx_style": "slash",
+		"accent_color": Color("#6CE8FF"),
+	})
+	_reg("geomancy", "Geomancy", "Fairy", MoveVFXData.Category.STATUS, 0, 1.0, 6.4, {
+		"range_px": 0.0,
+		"self_stat_changes": { "sp_atk": 2, "sp_def": 2, "spd": 2 },
+		"pb_cooldown_override": 6.6,
+		"vfx_style": "aura_up",
+		"accent_color": Color("#FF8CE8"),
+	})
+	_reg("thousand_arrows", "Thousand Arrows", "Ground", P, 90, 1.0, 4.6, {
+		"range_px": 215.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#54E888"),
+	})
+	_reg("natures_madness", "Nature's Madness", "Fairy", S, 90, 0.95, 4.6, {
+		"range_px": 210.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFE048"),
+	})
+	_reg("tera_starstorm", "Tera Starstorm", "Normal", S, 120, 1.0, 5.8, {
+		"range_px": 235.0,
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#68F4FF"),
+	})
+	_reg("aeroblast", "Aeroblast", "Flying", S, 100, 0.95, 4.8, {
+		"range_px": 225.0,
+		"crit_stage_bonus": 2,
+		"pb_cooldown_override": 5.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#8CE4FF"),
+	})
+	_reg("crush_grip", "Crush Grip", "Normal", P, 120, 1.0, 5.4, {
+		"range_px": 165.0,
+		"pb_cooldown_override": 5.6,
+		"vfx_style": "burst",
+		"accent_color": Color("#F4C244"),
+	})
+	# --- Chonk 2.0 Signature & Core Moves ---
+	_reg("tectonic_belly_flop", "Tectonic Belly Flop", "Normal", P, 110, 0.95, 4.6, {
+		"is_contact": true,
+		"ignores_evasion": true,
+		"cant_be_dodged": true,
+		"range_px": 155.0,
+		"pb_cooldown_override": 4.8,
+		"vfx_style": "burst",
+		"accent_color": Color("#E8B84B"),
+		"description": "Drops all 999.9 kg onto the target. Ignores evasion and shakes the arena.",
+	})
+	_reg("heavy_slam", "Heavy Slam", "Steel", P, 120, 1.0, 3.6, {
+		"is_contact": true,
+		"range_px": 120.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#B8C4D8"),
+		"description": "Crushes the foe under titanic body mass.",
+	})
+	_reg("slack_off", "Slack Off", "Normal", MoveVFXData.Category.STATUS, 0, 0.0, 10.0, {
+		"range_px": 0.0,
+		"heal_percent": 0.50,
+		"vfx_style": "aura",
+		"accent_color": Color("#FFF5D6"),
+		"description": "Lounges contentedly, restoring 50% of max HP.",
+	})

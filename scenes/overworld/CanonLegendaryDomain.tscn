@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/canon_domain_assembler.gd" id="1"]
+
+[node name="CanonLegendaryDomain" type="Node3D"]
+script = ExtResource("1")
+fallback_legendary_id = "giratina"
+launch_battle_on_complete = true
+return_scene_fallback = "res://scenes/overworld/basalt_haven.tscn"

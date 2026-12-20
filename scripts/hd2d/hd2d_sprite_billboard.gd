@@ -6,9 +6,14 @@ extends Node3D
 ## ALPHA_CUT_DISCARD, real 3D lighting (shaded = true), and real 3D shadow casting.
 
 var sprite: Sprite3D = null
+var shadow_decal: MeshInstance3D = null
+var pmd_controller: PMDSpriteController = null
 var is_sheet_mode: bool = false
 var target_height_m: float = 1.25
 var base_modulate: Color = Color.WHITE
+var shadow_scale_mult: Vector2 = Vector2.ONE
+var shadow_alpha_mult: float = 0.94
+var hover_lift_m: float = 0.0
 
 var _walk_timer: float = 0.0
 var _walk_frame_idx: int = 0
@@ -17,22 +22,151 @@ var _idle_t: float = 0.0
 var _flash_t: float = 0.0
 var _flash_col: Color = Color.WHITE
 var _hop_y: float = 0.0
+var _base_offset_y: float = 0.0
 var _breathing_enabled: bool = false
+var _shadow_base_scale: Vector2 = Vector2(0.95, 0.80)
+var _shadow_mat: StandardMaterial3D = null
 
 const WALK_SEQUENCE: Array[int] = [0, 1, 2, 3]
+static var _outlined_tex_cache: Dictionary = {}
+static var _soft_shadow_tex: ImageTexture = null
+
+
+static func clear_cache() -> void:
+	_outlined_tex_cache.clear()
+	_soft_shadow_tex = null
+
+
+static func _get_soft_shadow_tex() -> ImageTexture:
+	if _soft_shadow_tex != null:
+		return _soft_shadow_tex
+	var w := 32
+	var h := 24
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := (float(w) - 1.0) * 0.5
+	var cy := (float(h) - 1.0) * 0.5
+	var rx := float(w) * 0.46
+	var ry := float(h) * 0.44
+	for y in range(h):
+		for x in range(w):
+			var dx := (float(x) - cx) / rx
+			var dy := (float(y) - cy) / ry
+			var d := sqrt(dx * dx + dy * dy)
+			if d >= 1.0:
+				continue
+			# Soft stepped HD-2D elliptical contact shadow with rich dark core & feathered outer rim
+			var a := 0.0
+			if d <= 0.52:
+				a = 0.92
+			elif d <= 0.76:
+				a = 0.68
+			elif d <= 0.90:
+				a = 0.38
+			else:
+				a = 0.15
+			img.set_pixel(x, y, Color(0.0, 0.0, 0.0, a))
+	_soft_shadow_tex = ImageTexture.create_from_image(img)
+	return _soft_shadow_tex
+
+
+static func _ensure_crisp_outline(tex: Texture2D, hframes_cnt: int = 1, vframes_cnt: int = 1) -> Texture2D:
+	if tex == null:
+		return null
+	var rid_key := "%d_%dx%d" % [tex.get_rid().get_id(), hframes_cnt, vframes_cnt]
+	if _outlined_tex_cache.has(rid_key):
+		return _outlined_tex_cache[rid_key] as Texture2D
+	var src: Image = tex.get_image()
+	if src == null:
+		return tex
+	var w: int = src.get_width()
+	var h: int = src.get_height()
+	if w < 4 or h < 4 or w > 1024 or h > 1024:
+		return tex
+	var img: Image = src.duplicate() as Image
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	var out: Image = img.duplicate() as Image
+
+	var cw: int = maxi(1, w / maxi(1, hframes_cnt))
+	var ch: int = maxi(1, h / maxi(1, vframes_cnt))
+	var ink := Color(0.08, 0.09, 0.14, 1.0)
+	var modified := false
+	for y in range(h):
+		var cy: int = y / ch
+		var y0: int = cy * ch
+		var y1: int = mini(h - 1, y0 + ch - 1)
+		for x in range(w):
+			if img.get_pixel(x, y).a >= 0.40:
+				continue
+			var cx: int = x / cw
+			var x0: int = cx * cw
+			var x1: int = mini(w - 1, x0 + cw - 1)
+			var needs_ink := false
+			if x > x0:
+				var c := img.get_pixel(x - 1, y)
+				if c.a >= 0.55 and (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) > 0.24:
+					needs_ink = true
+			if not needs_ink and x < x1:
+				var c := img.get_pixel(x + 1, y)
+				if c.a >= 0.55 and (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) > 0.24:
+					needs_ink = true
+			if not needs_ink and y > y0:
+				var c := img.get_pixel(x, y - 1)
+				if c.a >= 0.55 and (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) > 0.24:
+					needs_ink = true
+			if not needs_ink and y < y1:
+				var c := img.get_pixel(x, y + 1)
+				if c.a >= 0.55 and (c.r * 0.299 + c.g * 0.587 + c.b * 0.114) > 0.24:
+					needs_ink = true
+			if needs_ink:
+				out.set_pixel(x, y, ink)
+				modified = true
+
+	var res_tex: Texture2D = ImageTexture.create_from_image(out) if modified else tex
+	if _outlined_tex_cache.size() >= 64:
+		_outlined_tex_cache.clear()
+	_outlined_tex_cache[rid_key] = res_tex
+	return res_tex
 
 
 func _init() -> void:
 	sprite = Sprite3D.new()
 	sprite.name = "HD2DSprite3D"
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	sprite.alpha_scissor_threshold = 0.35
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.alpha_scissor_threshold = 0.50
 	sprite.shaded = true
 	sprite.double_sided = true
 	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	add_child(sprite)
+
+	pmd_controller = PMDSpriteController.new()
+	pmd_controller.name = "PMDSpriteController"
+	add_child(pmd_controller)
+
+	# Grounded soft elliptical pixel shadow decal anchoring every Sprite3D cleanly to the floor!
+	shadow_decal = MeshInstance3D.new()
+	shadow_decal.name = "GroundedShadowDecal"
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.96, 0.68)
+	shadow_decal.mesh = qm
+	shadow_decal.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	shadow_decal.position = Vector3(0.0, 0.022, 0.10)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_texture = _get_soft_shadow_tex()
+	smat.albedo_color = Color(1.0, 1.0, 1.0, shadow_alpha_mult)
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	smat.render_priority = 4
+	_shadow_mat = smat
+	shadow_decal.material_override = smat
+	shadow_decal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow_decal)
 
 
 func set_character_role(role_hint: String, height_m: float = 1.22) -> bool:
@@ -51,34 +185,105 @@ func set_character_sheet(tex: Texture2D, height_m: float = 1.22, hframes_cnt: in
 		return
 	is_sheet_mode = true
 	target_height_m = height_m
-	sprite.texture = tex
+	sprite.texture = _ensure_crisp_outline(tex, hframes_cnt, vframes_cnt)
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sprite.shaded = true
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sprite.hframes = hframes_cnt
 	sprite.vframes = vframes_cnt
 	sprite.frame = 0
 	var cell_h: float = maxf(1.0, float(tex.get_height()) / float(maxi(1, vframes_cnt)))
 	sprite.pixel_size = height_m / cell_h
-	# Anchor bottom feet cleanly on Y = 0
-	sprite.offset = Vector2(0.0, cell_h * 0.48)
+	# Anchor bottom feet cleanly on Y = 0 (trimming any empty transparent bottom rows)
+	var trim_px: float = PixelArtEnforcer.compute_bottom_trim_px(sprite.texture, hframes_cnt, vframes_cnt, 0) if PixelArtEnforcer != null else 0.0
+	_base_offset_y = (cell_h * 0.5) - trim_px
+	sprite.centered = true
+	sprite.offset = Vector2(0.0, _base_offset_y)
+	sprite.position.y = 0.0
+	if is_instance_valid(shadow_decal):
+		var sc_w := clampf(height_m * 0.78, 0.78, 1.38)
+		_shadow_base_scale = Vector2(sc_w, sc_w * 0.84)
+		_apply_shadow_transform()
 	_facing_row = 0
 	_walk_frame_idx = 0
 	_apply_sheet_frame()
 
 
-func set_creature_texture(tex: Texture2D, height_m: float = 1.35, flip_h: bool = false, enable_breathing: bool = true) -> void:
+func set_creature_texture(tex: Texture2D, height_m: float = 1.35, flip_h: bool = false, enable_breathing: bool = true, species_id_hint: String = "") -> void:
 	if sprite == null or tex == null:
 		return
 	is_sheet_mode = false
 	target_height_m = height_m
 	_breathing_enabled = enable_breathing
+	if is_instance_valid(pmd_controller):
+		pmd_controller.configure_for_species(species_id_hint, enable_breathing)
 	sprite.hframes = 1
 	sprite.vframes = 1
 	sprite.frame = 0
+	# Cutouts already carry crisp unified 1px dark-tinted outlines & zero alpha halo!
 	sprite.texture = tex
+	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.alpha_scissor_threshold = 0.50
+	sprite.shaded = true
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	sprite.flip_h = flip_h
 	var tex_h: float = maxf(1.0, float(tex.get_height()))
+	var tex_w: float = maxf(1.0, float(tex.get_width()))
 	sprite.pixel_size = height_m / tex_h
-	# Anchor bottom of sprite cleanly on ground plane Y = 0
-	sprite.offset = Vector2(0.0, tex_h * 0.50)
+	# Anchor trimmed bottom-center paws squarely on ground plane Y = 0
+	var trim_px: float = PixelArtEnforcer.compute_bottom_trim_px(tex, 1, 1, 0) if PixelArtEnforcer != null else 0.0
+	_base_offset_y = (tex_h * 0.5) - trim_px
+	sprite.centered = true
+	sprite.offset = Vector2(0.0, _base_offset_y)
+	sprite.position.y = 0.0
+	if is_instance_valid(shadow_decal):
+		var aspect := clampf(tex_w / tex_h, 0.76, 1.38)
+		var sc_w := clampf(height_m * 0.96 * aspect, 0.84, 1.95)
+		_shadow_base_scale = Vector2(sc_w, sc_w * 0.78)
+		_apply_shadow_transform()
+
+
+func set_contact_shadow_style(scale_mult: Vector2, alpha_val: float = 0.94, lift_m: float = 0.0) -> void:
+	shadow_scale_mult = scale_mult
+	shadow_alpha_mult = clampf(alpha_val, 0.15, 1.0)
+	hover_lift_m = maxf(0.0, lift_m)
+	_apply_shadow_transform()
+
+
+func set_vertical_hop(hop_m: float) -> void:
+	_hop_y = maxf(0.0, hop_m)
+	if sprite != null and is_sheet_mode:
+		# Animate offset.y (not position.y) so floor ContactShadow stays planted!
+		sprite.position.y = 0.0
+		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
+	_apply_shadow_transform()
+
+
+func _apply_shadow_transform() -> void:
+	if not is_instance_valid(shadow_decal):
+		return
+	var total_lift := maxf(0.0, hover_lift_m + _hop_y)
+	# Softly shrink and soften contact shadow with altitude so hovering/hopping sprites read with real depth!
+	var lift_shrink := clampf(1.0 - total_lift * 0.55, 0.62, 1.0)
+	var sx := _shadow_base_scale.x * shadow_scale_mult.x * lift_shrink
+	var sy := _shadow_base_scale.y * shadow_scale_mult.y * lift_shrink
+	shadow_decal.scale = Vector3(sx, sy, 1.0)
+	if _shadow_mat != null:
+		var lift_fade := clampf(1.0 - total_lift * 0.45, 0.52, 1.0)
+		_shadow_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(shadow_alpha_mult * lift_fade, 0.20, 1.0))
+
+
+func trigger_attack_lunge(facing_dir_xz: Vector2 = Vector2.RIGHT) -> void:
+	if is_instance_valid(pmd_controller):
+		pmd_controller.trigger_attack_lunge(facing_dir_xz)
+
+
+func trigger_hit_feedback(from_dir_xz: Vector2 = Vector2.LEFT) -> void:
+	if is_instance_valid(pmd_controller):
+		pmd_controller.trigger_hit_feedback(from_dir_xz)
+	trigger_flash(PMDSpriteController.WARM_WHITE_FLASH, PMDSpriteController.HIT_FLASH_SEC)
 
 
 func set_facing_dir(dir_2d: Vector2) -> void:
@@ -109,7 +314,9 @@ func update_walk(dir_2d: Vector2, is_moving: bool, is_running: bool, delta: floa
 			_apply_sheet_frame()
 		_hop_y = move_toward(_hop_y, 0.0, delta * 1.4)
 	if sprite != null:
-		sprite.position.y = _hop_y
+		sprite.position.y = 0.0
+		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
+	_apply_shadow_transform()
 
 
 func trigger_flash(col: Color = Color(1.8, 1.8, 1.8, 1.0), dur: float = 0.14) -> void:
@@ -128,12 +335,26 @@ func _process(delta: float) -> void:
 	if sprite == null:
 		return
 	_idle_t += delta
-	if _breathing_enabled and not is_sheet_mode:
-		var breath := sin(_idle_t * 3.4) * 0.035
-		sprite.scale = Vector3(1.0 - breath * 0.65, 1.0 + breath, 1.0)
+	var pmd_flash_w := 0.0
+	if not is_sheet_mode and is_instance_valid(pmd_controller):
+		pmd_controller.enabled = _breathing_enabled
+		pmd_controller.step(delta)
+		sprite.scale = pmd_controller.current_scale
+		# Keep sprite.position.y = 0.0 and drive vertical bob/hop via offset.y so floor shadow stays planted!
+		sprite.position = Vector3(pmd_controller.current_offset_3d.x, 0.0, pmd_controller.current_offset_3d.z)
+		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y + pmd_controller.current_offset_3d.y) / maxf(0.001, sprite.pixel_size)
+		pmd_flash_w = pmd_controller.current_flash_weight
+		if is_instance_valid(shadow_decal):
+			shadow_decal.position = Vector3(pmd_controller.current_offset_3d.x, 0.022, pmd_controller.current_offset_3d.z + 0.10)
+			_apply_shadow_transform()
+	elif sprite != null and is_sheet_mode:
+		sprite.position.y = 0.0
+		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
 	if _flash_t > 0.0:
 		_flash_t = maxf(0.0, _flash_t - delta)
-		var w := clampf(_flash_t / 0.14, 0.0, 1.0)
+		var w := maxf(pmd_flash_w, clampf(_flash_t / PMDSpriteController.HIT_FLASH_SEC, 0.0, 1.0))
 		sprite.modulate = base_modulate.lerp(_flash_col, w)
+	elif pmd_flash_w > 0.0:
+		sprite.modulate = base_modulate.lerp(pmd_controller.current_flash_color, pmd_flash_w)
 	else:
 		sprite.modulate = base_modulate

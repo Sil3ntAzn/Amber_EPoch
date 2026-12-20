@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_route1_gate_13.gd" id="1_script"]
+
+[node name="CaptureRoute1Gate13" type="Node"]
+script = ExtResource("1_script")

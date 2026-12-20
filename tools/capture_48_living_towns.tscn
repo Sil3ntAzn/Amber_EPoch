@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_48_living_towns.gd" id="1"]
+
+[node name="Capture48LivingTowns" type="Node"]
+script = ExtResource("1")

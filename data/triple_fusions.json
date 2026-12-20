@@ -1,0 +1,333 @@
+{
+  "schema_version": 1,
+  "generated_by": "tools/port_if_triple_sprites.py",
+  "texture_standards": {
+    "filter": "TEXTURE_FILTER_NEAREST",
+    "compress_mode": 0,
+    "mipmaps_generate": false,
+    "fix_alpha_border": false,
+    "floor_margin_px": 4,
+    "icon_size_px": 32
+  },
+  "triple_fusions": {
+    "zekyushiram": {
+      "species_id": "zekyushiram",
+      "trio_id": "tao_trio",
+      "display_name": "Zekyushiram",
+      "subtitle": "Unova Tao Trio · Original Dragon",
+      "if_numeric_id": "349.350.351",
+      "aliases": [
+        "kyurem_original",
+        "kyuzekram",
+        "kyureshikrom"
+      ],
+      "parents": [
+        "reshiram",
+        "zekrom",
+        "kyurem"
+      ],
+      "types": [
+        "Dragon",
+        "Ice",
+        "Fire",
+        "Electric"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/zekyushiram.png",
+      "icon_path": "res://assets/sprites/triple_fusions/zekyushiram_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "jorylls",
+      "alt_artists": [
+        "kanguin",
+        "vinnyruby"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#62ECFF",
+      "secondary_color": "#FFE066"
+    },
+    "zapmolcuno": {
+      "species_id": "zapmolcuno",
+      "trio_id": "legendary_birds",
+      "display_name": "Zapmolcuno",
+      "subtitle": "Kanto Legendary Bird Trio",
+      "if_numeric_id": "144.145.146",
+      "aliases": [
+        "thu_fi_zer"
+      ],
+      "parents": [
+        "articuno",
+        "zapdos",
+        "moltres"
+      ],
+      "types": [
+        "Electric",
+        "Fire",
+        "Ice",
+        "Flying"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/zapmolcuno.png",
+      "icon_path": "res://assets/sprites/triple_fusions/zapmolcuno_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "universez_",
+      "alt_artists": [
+        "patricknevermore",
+        "aquaticpanic"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#FFDC42",
+      "secondary_color": "#5CE4FF"
+    },
+    "paldiatina": {
+      "species_id": "paldiatina",
+      "trio_id": "creation_trio",
+      "display_name": "Paldiatina",
+      "subtitle": "Sinnoh Creation Trio",
+      "if_numeric_id": "343.344.345",
+      "aliases": [
+        "dialpalkatina"
+      ],
+      "parents": [
+        "dialga",
+        "palkia",
+        "giratina"
+      ],
+      "types": [
+        "Dragon",
+        "Steel",
+        "Water",
+        "Ghost"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/paldiatina.png",
+      "icon_path": "res://assets/sprites/triple_fusions/paldiatina_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "ohok3441 & Anonymous",
+      "alt_artists": [
+        "theblackboots",
+        "silverperseus"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#C27CFF",
+      "secondary_color": "#48ECFF"
+    },
+    "kyodonquaza": {
+      "species_id": "kyodonquaza",
+      "trio_id": "weather_trio",
+      "display_name": "Kyodonquaza",
+      "subtitle": "Hoenn Weather Trio",
+      "if_numeric_id": "340.341.342",
+      "aliases": [
+        "kyoudon_quaza",
+        "raykyodon"
+      ],
+      "parents": [
+        "kyogre",
+        "groudon",
+        "rayquaza"
+      ],
+      "types": [
+        "Dragon",
+        "Water",
+        "Ground",
+        "Flying"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/kyodonquaza.png",
+      "icon_path": "res://assets/sprites/triple_fusions/kyodonquaza_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "mrpaul.",
+      "alt_artists": [
+        "theblackboots",
+        "universez_"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#44F28A",
+      "secondary_color": "#FF6A42"
+    },
+    "enraicune": {
+      "species_id": "enraicune",
+      "trio_id": "legendary_beasts",
+      "display_name": "Enraicune",
+      "subtitle": "Johto Legendary Beast Trio",
+      "if_numeric_id": "243.244.245",
+      "aliases": [
+        "suiraitei"
+      ],
+      "parents": [
+        "raikou",
+        "entei",
+        "suicune"
+      ],
+      "types": [
+        "Electric",
+        "Fire",
+        "Water"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/enraicune.png",
+      "icon_path": "res://assets/sprites/triple_fusions/enraicune_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "aplastic",
+      "alt_artists": [
+        "milchik",
+        "vinnyruby"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#FFC83D",
+      "secondary_color": "#48E0FF"
+    },
+    "regiregi": {
+      "species_id": "regiregi",
+      "trio_id": "legendary_titans",
+      "display_name": "Regiregi",
+      "subtitle": "Hoenn Legendary Titan Trio",
+      "if_numeric_id": "447.448.449",
+      "aliases": [
+        "regitrio"
+      ],
+      "parents": [
+        "regirock",
+        "regice",
+        "registeel"
+      ],
+      "types": [
+        "Rock",
+        "Ice",
+        "Steel"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/regiregi.png",
+      "icon_path": "res://assets/sprites/triple_fusions/regiregi_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "vinnyruby",
+      "alt_artists": [
+        "kattenkg",
+        "pixelterm"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#A8D6FA",
+      "secondary_color": "#EB8A44"
+    },
+    "mewdeosect": {
+      "species_id": "mewdeosect",
+      "trio_id": "bio_anomaly_trio",
+      "display_name": "Mewdeosect",
+      "subtitle": "Apex Bio-Construct Trio",
+      "if_numeric_id": "150.348.380",
+      "aliases": [
+        "deomewsect"
+      ],
+      "parents": [
+        "mewtwo",
+        "genesect",
+        "deoxys"
+      ],
+      "types": [
+        "Psychic",
+        "Bug",
+        "Steel"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/mewdeosect.png",
+      "icon_path": "res://assets/sprites/triple_fusions/mewdeosect_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        128,
+        128
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "kattenkg",
+      "alt_artists": [
+        "xoto.",
+        "vinnyruby"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#C674FF",
+      "secondary_color": "#FF7648"
+    },
+    "mewlebichi": {
+      "species_id": "mewlebichi",
+      "trio_id": "mythical_trio",
+      "display_name": "Mewlebichi",
+      "subtitle": "Astral Mythical Trio",
+      "if_numeric_id": "151.251.381",
+      "aliases": [
+        "mewlebachi"
+      ],
+      "parents": [
+        "mew",
+        "celebi",
+        "jirachi"
+      ],
+      "types": [
+        "Psychic",
+        "Grass",
+        "Steel"
+      ],
+      "sprite_path": "res://assets/sprites/triple_fusions/mewlebichi.png",
+      "icon_path": "res://assets/sprites/triple_fusions/mewlebichi_icon.png",
+      "shiny_sprite_path": "",
+      "shiny_fallback_shader": "res://shaders/shiny_palette_swap_2d.gdshader",
+      "shiny_fallback_shader_3d": "res://shaders/ShinyPaletteSwap.gdshader",
+      "canvas_size": [
+        96,
+        96
+      ],
+      "bottom_margin_px": 4,
+      "texture_filter": "NEAREST",
+      "artist": "Pokémon Infinite Fusion Community (Unknown primary; alt by follygee)",
+      "alt_artists": [
+        "follygee",
+        "allseeing"
+      ],
+      "source_pack": "Pokemon Infinite Fusion",
+      "accent_color": "#F59EFF",
+      "secondary_color": "#FFE05C"
+    }
+  }
+}

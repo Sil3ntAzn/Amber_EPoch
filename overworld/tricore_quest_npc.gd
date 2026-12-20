@@ -174,12 +174,10 @@ func _show_dialogue(speaker: String, body: String, border: Color) -> void:
 	b_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	vbox.add_child(b_lbl)
 
-	var ref: WeakRef = weakref(_dlg_layer)
-	get_tree().create_timer(3.2).timeout.connect(func() -> void:
-		var node: Variant = ref.get_ref()
-		if node is CanvasLayer and is_instance_valid(node):
-			(node as CanvasLayer).queue_free()
-	, CONNECT_ONE_SHOT)
+	if is_instance_valid(_dlg_layer):
+		var d_tw := _dlg_layer.create_tween()
+		d_tw.tween_interval(3.2)
+		d_tw.tween_callback(_dlg_layer.queue_free)
 
 
 func _close_dialogue() -> void:

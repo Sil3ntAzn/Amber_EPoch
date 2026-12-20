@@ -3,15 +3,14 @@ extends Node2D
 
 ## Non-traditional PB Ranked-inspired Real-Time Action Arena Combat Manager.
 ## Features: Auto/Manual steering, 4 cooldown-based moves, traveling beams & projectiles,
-## Mid-Arena Beam Clashes, 1.5s Dodge Dash, 0.5s Timed Guard Parry (-65% dmg + CD reset),
-## Hitstop freeze frames, and Dynamic Camera Shake.
+## Mid-Arena Beam Clashes, 1.5s Dodge Dash, Hitstop freeze frames, and Dynamic Camera Shake.
 
 signal battle_ended(player_won: bool)
 signal beam_clash_triggered(clash_position: Vector2)
 
+const MIN_MOVE_COOLDOWN_SEC: float = 0.85
+
 @export var auto_mode: bool = true
-@export var guard_window_sec: float = 0.50
-@export var guard_damage_multiplier: float = 0.35
 @export var dodge_cooldown_sec: float = 1.50
 
 var player_pos := Vector2(96, 130)
@@ -24,8 +23,6 @@ var player_max_hp: int = 120
 var enemy_hp: int = 120
 var enemy_max_hp: int = 120
 
-var player_guard_timer: float = 0.0
-var player_guard_cd: float = 0.0
 var player_dodge_timer: float = 0.0
 var player_dodge_cd: float = 0.0
 var hitstop_timer: float = 0.0
@@ -39,27 +36,17 @@ func _process(delta: float) -> void:
 		hitstop_timer -= delta
 		return
 
-	player_guard_timer = maxf(0.0, player_guard_timer - delta)
-	player_guard_cd = maxf(0.0, player_guard_cd - delta)
 	player_dodge_timer = maxf(0.0, player_dodge_timer - delta)
 	player_dodge_cd = maxf(0.0, player_dodge_cd - delta)
 	for i in range(move_cooldowns.size()):
 		move_cooldowns[i] = maxf(0.0, move_cooldowns[i] - delta)
 
-	var guard_pressed := (InputMap.has_action("guard") and Input.is_action_just_pressed("guard")) or (InputMap.has_action("guard_dodge") and Input.is_action_just_pressed("guard_dodge"))
-	if guard_pressed:
-		trigger_guard()
 	if InputMap.has_action("dodge") and Input.is_action_just_pressed("dodge"):
 		trigger_dodge()
 
 	_update_movement(delta)
 	_update_projectiles_and_clashes(delta)
 	queue_redraw()
-
-func trigger_guard() -> void:
-	if player_guard_cd <= 0.0:
-		player_guard_timer = guard_window_sec
-		player_guard_cd = 2.8
 
 func trigger_dodge() -> void:
 	if player_dodge_cd <= 0.0:
@@ -70,11 +57,15 @@ func trigger_dodge() -> void:
 			dir = Vector2(-1, 0)
 		player_vel = dir.normalized() * 195.0
 
-func fire_move(owner_id: String, kind: String, power: float, color: Color, slot_idx: int = 0, cooldown: float = 3.0) -> void:
+func compute_effective_move_cooldown(base_cooldown: float, battler: Dictionary) -> float:
+	return ArenaBattler.compute_effective_move_cooldown(base_cooldown, battler)
+
+
+func fire_move(owner_id: String, kind: String, power: float, color: Color, slot_idx: int = 0, cooldown: float = 3.0, battler: Dictionary = {}) -> void:
 	if owner_id == "player":
 		if move_cooldowns[slot_idx] > 0.0:
 			return
-		move_cooldowns[slot_idx] = cooldown
+		move_cooldowns[slot_idx] = compute_effective_move_cooldown(cooldown, battler) if cooldown > 0.0 else 0.0
 	var origin := player_pos if owner_id == "player" else enemy_pos
 	var target := enemy_pos if owner_id == "player" else player_pos
 	var dir := (target - origin).normalized()
@@ -131,10 +122,6 @@ func _update_projectiles_and_clashes(delta: float) -> void:
 				if player_dodge_timer > 0.0:
 					active_projectiles.remove_at(i)
 					continue
-				if player_guard_timer > 0.0:
-					dmg = max(1, int(dmg * guard_damage_multiplier))
-					if not auto_mode:
-						player_guard_cd = 0.0 # Manual parry immediately refreshes Guard!
 				player_hp = max(0, player_hp - dmg)
 			else:
 				enemy_hp = max(0, enemy_hp - dmg)

@@ -1,0 +1,5121 @@
+{
+  "schema_version": 1,
+  "generator": "tools/CryImporter.py",
+  "target_peak_db": -6.0,
+  "bus": "SFX_CRY",
+  "count": 568,
+  "protected_mesozoic_count": 46,
+  "dex_to_species": {
+    "63": "abra",
+    "310": "absol",
+    "329": "aegislash",
+    "142": "aerodactyl",
+    "333": "aggron",
+    "190": "aipom",
+    "65": "alakazam",
+    "443": "altaria",
+    "461": "amaura",
+    "254": "ambipom",
+    "181": "ampharos",
+    "303": "anorith",
+    "24": "arbok",
+    "59": "arcanine",
+    "315": "arceus",
+    "168": "ariados",
+    "304": "armaldo",
+    "390": "aron",
+    "144": "articuno",
+    "462": "aurorus",
+    "414": "axew",
+    "184": "azumarill",
+    "252": "azurill",
+    "395": "bagon",
+    "550": "baltoy",
+    "357": "banette",
+    "546": "barboach",
+    "308": "bastiodon",
+    "153": "bayleef",
+    "508": "beautifly",
+    "15": "beedrill",
+    "291": "beldum",
+    "182": "bellossom",
+    "69": "bellsprout",
+    "452": "bewear",
+    "383": "bibarel",
+    "294": "bidoof",
+    "331": "bisharp",
+    "9": "blastoise",
+    "281": "blaziken",
+    "242": "blissey",
+    "257": "bonsly",
+    "483": "braixen",
+    "355": "breloom",
+    "469": "bruxish",
+    "400": "budew",
+    "1": "bulbasaur",
+    "403": "buneary",
+    "12": "butterfree",
+    "457": "cacnea",
+    "458": "cacturne",
+    "538": "camerupt",
+    "478": "carbink",
+    "436": "carvanha",
+    "509": "cascoon",
+    "552": "castform",
+    "554": "castform_rainy",
+    "553": "castform_sunny",
+    "555": "castformsnowy",
+    "10": "caterpie",
+    "251": "celebi",
+    "367": "chandelure",
+    "113": "chansey",
+    "6": "charizard",
+    "4": "charmander",
+    "5": "charmeleon",
+    "481": "chesnaught",
+    "479": "chespin",
+    "152": "chikorita",
+    "319": "chimchar",
+    "558": "chimecho",
+    "170": "chinchou",
+    "557": "chingling",
+    "562": "clamperl",
+    "551": "claydol",
+    "36": "clefable",
+    "35": "clefairy",
+    "173": "cleffa",
+    "91": "cloyster",
+    "362": "cofagrigus",
+    "280": "combusken",
+    "548": "corphish",
+    "222": "corsola",
+    "408": "cottonee",
+    "302": "cradily",
+    "305": "cranidos",
+    "549": "crawdaunt",
+    "468": "cresselia",
+    "169": "crobat",
+    "159": "croconaw",
+    "104": "cubone",
+    "155": "cyndaquil",
+    "347": "darkrai",
+    "375": "deino",
+    "526": "delcatty",
+    "225": "delibird",
+    "484": "delphox",
+    "380": "deoxys",
+    "87": "dewgong",
+    "453": "dhelmise",
+    "343": "dialga",
+    "500": "diancie",
+    "50": "diglett",
+    "132": "ditto",
+    "85": "dodrio",
+    "84": "doduo",
+    "232": "donphan",
+    "328": "doublade",
+    "148": "dragonair",
+    "149": "dragonite",
+    "147": "dratini",
+    "353": "drifblim",
+    "402": "drifloon",
+    "96": "drowzee",
+    "51": "dugtrio",
+    "206": "dunsparce",
+    "407": "duosion",
+    "312": "dusclops",
+    "313": "dusknoir",
+    "311": "duskull",
+    "510": "dustox",
+    "133": "eevee",
+    "23": "ekans",
+    "125": "electabuzz",
+    "267": "electivire",
+    "529": "electrike",
+    "101": "electrode",
+    "239": "elekid",
+    "324": "empoleon",
+    "244": "entei",
+    "196": "espeon",
+    "102": "exeggcute",
+    "103": "exeggutor",
+    "522": "exploud",
+    "83": "farfetchd",
+    "22": "fearow",
+    "394": "feebas",
+    "482": "fennekin",
+    "160": "feraligatr",
+    "413": "ferroseed",
+    "364": "ferrothorn",
+    "180": "flaaffy",
+    "136": "flareon",
+    "418": "fletchinder",
+    "417": "fletchling",
+    "334": "flygon",
+    "476": "fomantis",
+    "205": "forretress",
+    "415": "fraxure",
+    "485": "froakie",
+    "486": "frogadier",
+    "429": "froslass",
+    "162": "furret",
+    "298": "gabite",
+    "288": "gallade",
+    "363": "galvantula",
+    "435": "garbodor",
+    "299": "garchomp",
+    "287": "gardevoir",
+    "92": "gastly",
+    "348": "genesect",
+    "94": "gengar",
+    "74": "geodude",
+    "297": "gible",
+    "203": "girafarig",
+    "345": "giratina",
+    "272": "glaceon",
+    "428": "glalie",
+    "207": "gligar",
+    "273": "gliscor",
+    "44": "gloom",
+    "42": "golbat",
+    "118": "goldeen",
+    "55": "golduck",
+    "76": "golem",
+    "416": "golett",
+    "475": "golisopod",
+    "369": "golurk",
+    "446": "goodra",
+    "444": "goomy",
+    "564": "gorebyss",
+    "490": "gourgeist",
+    "210": "granbull",
+    "75": "graveler",
+    "487": "greninja",
+    "88": "grimer",
+    "317": "grotle",
+    "341": "groudon",
+    "277": "grovyle",
+    "58": "growlithe",
+    "540": "grumpig",
+    "535": "gulpin",
+    "130": "gyarados",
+    "472": "hakamoo",
+    "259": "happiny",
+    "524": "hariyama",
+    "93": "haunter",
+    "456": "hawlucha",
+    "368": "haxorus",
+    "214": "heracross",
+    "107": "hitmonchan",
+    "106": "hitmonlee",
+    "237": "hitmontop",
+    "250": "ho_oh",
+    "256": "honchkrow",
+    "327": "honedge",
+    "163": "hoothoot",
+    "187": "hoppip",
+    "116": "horsea",
+    "229": "houndoom",
+    "228": "houndour",
+    "563": "huntail",
+    "377": "hydreigon",
+    "97": "hypno",
+    "174": "igglybuff",
+    "534": "illumise",
+    "321": "infernape",
+    "2": "ivysaur",
+    "471": "jangmoo",
+    "39": "jigglypuff",
+    "381": "jirachi",
+    "135": "jolteon",
+    "412": "joltik",
+    "189": "jumpluff",
+    "124": "jynx",
+    "140": "kabuto",
+    "141": "kabutops",
+    "64": "kadabra",
+    "14": "kakuna",
+    "115": "kangaskhan",
+    "290": "kecleon",
+    "230": "kingdra",
+    "99": "kingler",
+    "286": "kirlia",
+    "398": "klang",
+    "371": "klefki",
+    "397": "klink",
+    "337": "klinklang",
+    "109": "koffing",
+    "473": "kommoo",
+    "98": "krabby",
+    "410": "krokorok",
+    "361": "krookodile",
+    "340": "kyogre",
+    "351": "kyurem",
+    "391": "lairon",
+    "366": "lampent",
+    "171": "lanturn",
+    "131": "lapras",
+    "419": "larvesta",
+    "246": "larvitar",
+    "378": "latias",
+    "379": "latios",
+    "271": "leafeon",
+    "166": "ledian",
+    "165": "ledyba",
+    "264": "lickilicky",
+    "108": "lickitung",
+    "301": "lileep",
+    "505": "linoone",
+    "365": "litwick",
+    "496": "lombre",
+    "354": "lopunny",
+    "495": "lotad",
+    "521": "loudred",
+    "296": "lucario",
+    "497": "ludicolo",
+    "249": "lugia",
+    "544": "lunatone",
+    "477": "lurantis",
+    "501": "luvdisc",
+    "389": "luxio",
+    "332": "luxray",
+    "464": "lycanroc_d",
+    "465": "lycanroc_n",
+    "68": "machamp",
+    "67": "machoke",
+    "66": "machop",
+    "240": "magby",
+    "219": "magcargo",
+    "129": "magikarp",
+    "126": "magmar",
+    "268": "magmortar",
+    "81": "magnemite",
+    "82": "magneton",
+    "263": "magnezone",
+    "523": "makuhita",
+    "274": "mamoswine",
+    "530": "manectric",
+    "56": "mankey",
+    "226": "mantine",
+    "261": "mantyke",
+    "454": "mareanie",
+    "179": "mareep",
+    "183": "marill",
+    "105": "marowak",
+    "283": "marshtomp",
+    "519": "masquerain",
+    "300": "mawile",
+    "528": "medicham",
+    "527": "meditite",
+    "154": "meganium",
+    "466": "meloetta_a",
+    "467": "meloetta_p",
+    "52": "meowth",
+    "293": "metagross",
+    "292": "metang",
+    "11": "metapod",
+    "151": "mew",
+    "150": "mewtwo",
+    "503": "mightyena",
+    "335": "milotic",
+    "241": "miltank",
+    "258": "mimejr",
+    "373": "mimikyu",
+    "499": "minior_c",
+    "498": "minior_m",
+    "532": "minun",
+    "200": "misdreavus",
+    "255": "mismagius",
+    "146": "moltres",
+    "320": "monferno",
+    "122": "mrmime",
+    "282": "mudkip",
+    "89": "muk",
+    "260": "munchlax",
+    "198": "murkrow",
+    "177": "natu",
+    "450": "necrozma",
+    "34": "nidoking",
+    "31": "nidoqueen",
+    "29": "nidoranfe",
+    "32": "nidoranma",
+    "30": "nidorina",
+    "33": "nidorino",
+    "382": "nincada",
+    "38": "ninetales",
+    "356": "ninjask",
+    "164": "noctowl",
+    "440": "noibat",
+    "441": "noivern",
+    "325": "nosepass",
+    "537": "numel",
+    "512": "nuzleaf",
+    "224": "octillery",
+    "43": "oddish",
+    "138": "omanyte",
+    "139": "omastar",
+    "95": "onix",
+    "430": "oricorio_1",
+    "431": "oricorio_2",
+    "432": "oricorio_3",
+    "433": "oricorio_4",
+    "344": "palkia",
+    "460": "palossand",
+    "46": "paras",
+    "47": "parasect",
+    "330": "pawniard",
+    "517": "pelipper",
+    "53": "persian",
+    "231": "phanpy",
+    "438": "phantump",
+    "172": "pichu",
+    "18": "pidgeot",
+    "17": "pidgeotto",
+    "16": "pidgey",
+    "25": "pikachu",
+    "221": "piloswine",
+    "204": "pineco",
+    "127": "pinsir",
+    "322": "piplup",
+    "531": "plusle",
+    "186": "politoed",
+    "60": "poliwag",
+    "61": "poliwhirl",
+    "62": "poliwrath",
+    "77": "ponyta",
+    "502": "poochyena",
+    "137": "porygon",
+    "233": "porygon2",
+    "275": "porygonz",
+    "57": "primeape",
+    "323": "prinplup",
+    "326": "probopass",
+    "54": "psyduck",
+    "489": "pumpkaboo",
+    "247": "pupitar",
+    "370": "pyukumuku",
+    "195": "quagsire",
+    "156": "quilava",
+    "480": "quilladin",
+    "211": "qwilfish",
+    "26": "raichu",
+    "243": "raikou",
+    "285": "ralts",
+    "306": "rampardos",
+    "78": "rapidash",
+    "20": "raticate",
+    "19": "rattata",
+    "342": "rayquaza",
+    "448": "regice",
+    "346": "regigigas",
+    "447": "regirock",
+    "449": "registeel",
+    "565": "relicanth",
+    "223": "remoraid",
+    "349": "reshiram",
+    "359": "reuniclus",
+    "112": "rhydon",
+    "111": "rhyhorn",
+    "265": "rhyperior",
+    "384": "riolu",
+    "463": "rockruff",
+    "401": "roselia",
+    "352": "roserade",
+    "358": "rotom",
+    "421": "sableye",
+    "336": "salamence",
+    "409": "sandile",
+    "27": "sandshrew",
+    "28": "sandslash",
+    "459": "sandygast",
+    "278": "sceptile",
+    "212": "scizor",
+    "424": "scolipede",
+    "494": "scrafty",
+    "493": "scraggy",
+    "123": "scyther",
+    "117": "seadra",
+    "119": "seaking",
+    "560": "sealeo",
+    "511": "seedot",
+    "86": "seel",
+    "161": "sentret",
+    "543": "seviper",
+    "437": "sharpedo",
+    "289": "shedinja",
+    "396": "shelgon",
+    "90": "shellder",
+    "307": "shieldon",
+    "513": "shiftry",
+    "388": "shinx",
+    "404": "shroomish",
+    "213": "shuckle",
+    "405": "shuppet",
+    "507": "silcoon",
+    "227": "skarmory",
+    "188": "skiploom",
+    "525": "skitty",
+    "309": "slaking",
+    "385": "slakoth",
+    "445": "sliggoo",
+    "80": "slowbro",
+    "199": "slowking",
+    "79": "slowpoke",
+    "218": "slugma",
+    "492": "slurpuff",
+    "235": "smeargle",
+    "238": "smoochum",
+    "215": "sneasel",
+    "143": "snorlax",
+    "427": "snorunt",
+    "209": "snubbull",
+    "406": "solosis",
+    "545": "solrock",
+    "21": "spearow",
+    "559": "spheal",
+    "167": "spinarak",
+    "541": "spinda",
+    "295": "spiritomb",
+    "539": "spoink",
+    "7": "squirtle",
+    "234": "stantler",
+    "121": "starmie",
+    "120": "staryu",
+    "208": "steelix",
+    "451": "stufful",
+    "420": "stunfisk",
+    "185": "sudowoodo",
+    "245": "suicune",
+    "192": "sunflora",
+    "191": "sunkern",
+    "518": "surskit",
+    "442": "swablu",
+    "536": "swalot",
+    "284": "swampert",
+    "515": "swellow",
+    "220": "swinub",
+    "491": "swirlix",
+    "339": "sylveon",
+    "514": "taillow",
+    "372": "talonflame",
+    "114": "tangela",
+    "266": "tangrowth",
+    "128": "tauros",
+    "216": "teddiursa",
+    "72": "tentacool",
+    "73": "tentacruel",
+    "269": "togekiss",
+    "175": "togepi",
+    "176": "togetic",
+    "279": "torchic",
+    "488": "torkoal",
+    "318": "torterra",
+    "158": "totodile",
+    "455": "toxapex",
+    "392": "trapinch",
+    "276": "treecko",
+    "439": "trevenant",
+    "556": "tropius",
+    "434": "trubbish",
+    "316": "turtwig",
+    "157": "typhlosion",
+    "248": "tyranitar",
+    "426": "tyrantrum",
+    "236": "tyrogue",
+    "425": "tyrunt",
+    "470": "u_necrozma",
+    "197": "umbreon",
+    "201": "unown",
+    "217": "ursaring",
+    "134": "vaporeon",
+    "422": "venipede",
+    "49": "venomoth",
+    "48": "venonat",
+    "3": "venusaur",
+    "393": "vibrava",
+    "71": "victreebel",
+    "386": "vigoroth",
+    "45": "vileplume",
+    "533": "volbeat",
+    "374": "volcarona",
+    "100": "voltorb",
+    "37": "vulpix",
+    "387": "wailmer",
+    "314": "wailord",
+    "561": "walrein",
+    "8": "wartortle",
+    "262": "weavile",
+    "13": "weedle",
+    "70": "weepinbell",
+    "110": "weezing",
+    "360": "whimsicott",
+    "423": "whirlipede",
+    "547": "whiscash",
+    "520": "whismur",
+    "40": "wigglytuff",
+    "474": "wimpod",
+    "516": "wingull",
+    "202": "wobbuffet",
+    "194": "wooper",
+    "506": "wurmple",
+    "253": "wynaut",
+    "178": "xatu",
+    "411": "yamask",
+    "193": "yanma",
+    "270": "yanmega",
+    "542": "zangoose",
+    "145": "zapdos",
+    "350": "zekrom",
+    "504": "zigzagoon",
+    "338": "zoroark",
+    "399": "zorua",
+    "41": "zubat",
+    "376": "zweilous",
+    "566": "cherubi",
+    "567": "burmy",
+    "568": "combee"
+  },
+  "entries": {
+    "abra": {
+      "species_id": "abra",
+      "dex_id": 63,
+      "res_path": "res://assets/audio/cries/pokemon/abra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "abra.ogg"
+    },
+    "absol": {
+      "species_id": "absol",
+      "dex_id": 310,
+      "res_path": "res://assets/audio/cries/pokemon/absol.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "absol.ogg"
+    },
+    "aegislash": {
+      "species_id": "aegislash",
+      "dex_id": 329,
+      "res_path": "res://assets/audio/cries/pokemon/aegislash.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "aegislash.ogg"
+    },
+    "aerodactyl": {
+      "species_id": "aerodactyl",
+      "dex_id": 142,
+      "res_path": "res://assets/audio/cries/pokemon/aerodactyl.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "aerodactyl.ogg"
+    },
+    "aggron": {
+      "species_id": "aggron",
+      "dex_id": 333,
+      "res_path": "res://assets/audio/cries/pokemon/aggron.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "aggron.ogg"
+    },
+    "aipom": {
+      "species_id": "aipom",
+      "dex_id": 190,
+      "res_path": "res://assets/audio/cries/pokemon/aipom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "aipom.ogg"
+    },
+    "alakazam": {
+      "species_id": "alakazam",
+      "dex_id": 65,
+      "res_path": "res://assets/audio/cries/pokemon/alakazam.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "alakazam.ogg"
+    },
+    "altaria": {
+      "species_id": "altaria",
+      "dex_id": 443,
+      "res_path": "res://assets/audio/cries/pokemon/altaria.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "altaria.ogg"
+    },
+    "amaura": {
+      "species_id": "amaura",
+      "dex_id": 461,
+      "res_path": "res://assets/audio/cries/pokemon/amaura.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "amaura.ogg"
+    },
+    "ambipom": {
+      "species_id": "ambipom",
+      "dex_id": 254,
+      "res_path": "res://assets/audio/cries/pokemon/ambipom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ambipom.ogg"
+    },
+    "ampharos": {
+      "species_id": "ampharos",
+      "dex_id": 181,
+      "res_path": "res://assets/audio/cries/pokemon/ampharos.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ampharos.ogg"
+    },
+    "anorith": {
+      "species_id": "anorith",
+      "dex_id": 303,
+      "res_path": "res://assets/audio/cries/pokemon/anorith.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "anorith.ogg"
+    },
+    "arbok": {
+      "species_id": "arbok",
+      "dex_id": 24,
+      "res_path": "res://assets/audio/cries/pokemon/arbok.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "arbok.ogg"
+    },
+    "arcanine": {
+      "species_id": "arcanine",
+      "dex_id": 59,
+      "res_path": "res://assets/audio/cries/pokemon/arcanine.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "arcanine.ogg"
+    },
+    "arceus": {
+      "species_id": "arceus",
+      "dex_id": 315,
+      "res_path": "res://assets/audio/cries/pokemon/arceus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "arceus.ogg"
+    },
+    "ariados": {
+      "species_id": "ariados",
+      "dex_id": 168,
+      "res_path": "res://assets/audio/cries/pokemon/ariados.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ariados.ogg"
+    },
+    "armaldo": {
+      "species_id": "armaldo",
+      "dex_id": 304,
+      "res_path": "res://assets/audio/cries/pokemon/armaldo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "armaldo.ogg"
+    },
+    "aron": {
+      "species_id": "aron",
+      "dex_id": 390,
+      "res_path": "res://assets/audio/cries/pokemon/aron.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "aron.ogg"
+    },
+    "articuno": {
+      "species_id": "articuno",
+      "dex_id": 144,
+      "res_path": "res://assets/audio/cries/pokemon/articuno.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "articuno.ogg"
+    },
+    "aurorus": {
+      "species_id": "aurorus",
+      "dex_id": 462,
+      "res_path": "res://assets/audio/cries/pokemon/aurorus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "aurorus.ogg"
+    },
+    "axew": {
+      "species_id": "axew",
+      "dex_id": 414,
+      "res_path": "res://assets/audio/cries/pokemon/axew.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "axew.ogg"
+    },
+    "azumarill": {
+      "species_id": "azumarill",
+      "dex_id": 184,
+      "res_path": "res://assets/audio/cries/pokemon/azumarill.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "azumarill.ogg"
+    },
+    "azurill": {
+      "species_id": "azurill",
+      "dex_id": 252,
+      "res_path": "res://assets/audio/cries/pokemon/azurill.ogg",
+      "orig_peak_db": -0.7,
+      "target_peak_db": -6.0,
+      "source": "azurill.ogg"
+    },
+    "bagon": {
+      "species_id": "bagon",
+      "dex_id": 395,
+      "res_path": "res://assets/audio/cries/pokemon/bagon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bagon.ogg"
+    },
+    "baltoy": {
+      "species_id": "baltoy",
+      "dex_id": 550,
+      "res_path": "res://assets/audio/cries/pokemon/baltoy.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "baltoy.ogg"
+    },
+    "banette": {
+      "species_id": "banette",
+      "dex_id": 357,
+      "res_path": "res://assets/audio/cries/pokemon/banette.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "banette.ogg"
+    },
+    "barboach": {
+      "species_id": "barboach",
+      "dex_id": 546,
+      "res_path": "res://assets/audio/cries/pokemon/barboach.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "barboach.ogg"
+    },
+    "bastiodon": {
+      "species_id": "bastiodon",
+      "dex_id": 308,
+      "res_path": "res://assets/audio/cries/pokemon/bastiodon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bastiodon.ogg"
+    },
+    "bayleef": {
+      "species_id": "bayleef",
+      "dex_id": 153,
+      "res_path": "res://assets/audio/cries/pokemon/bayleef.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bayleef.ogg"
+    },
+    "beautifly": {
+      "species_id": "beautifly",
+      "dex_id": 508,
+      "res_path": "res://assets/audio/cries/pokemon/beautifly.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "beautifly.ogg"
+    },
+    "beedrill": {
+      "species_id": "beedrill",
+      "dex_id": 15,
+      "res_path": "res://assets/audio/cries/pokemon/beedrill.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "beedrill.ogg"
+    },
+    "beldum": {
+      "species_id": "beldum",
+      "dex_id": 291,
+      "res_path": "res://assets/audio/cries/pokemon/beldum.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "beldum.ogg"
+    },
+    "bellossom": {
+      "species_id": "bellossom",
+      "dex_id": 182,
+      "res_path": "res://assets/audio/cries/pokemon/bellossom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bellossom.ogg"
+    },
+    "bellsprout": {
+      "species_id": "bellsprout",
+      "dex_id": 69,
+      "res_path": "res://assets/audio/cries/pokemon/bellsprout.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bellsprout.ogg"
+    },
+    "bewear": {
+      "species_id": "bewear",
+      "dex_id": 452,
+      "res_path": "res://assets/audio/cries/pokemon/bewear.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "bewear.ogg"
+    },
+    "bibarel": {
+      "species_id": "bibarel",
+      "dex_id": 383,
+      "res_path": "res://assets/audio/cries/pokemon/bibarel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bibarel.ogg"
+    },
+    "bidoof": {
+      "species_id": "bidoof",
+      "dex_id": 294,
+      "res_path": "res://assets/audio/cries/pokemon/bidoof.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bidoof.ogg"
+    },
+    "bisharp": {
+      "species_id": "bisharp",
+      "dex_id": 331,
+      "res_path": "res://assets/audio/cries/pokemon/bisharp.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bisharp.ogg"
+    },
+    "blastoise": {
+      "species_id": "blastoise",
+      "dex_id": 9,
+      "res_path": "res://assets/audio/cries/pokemon/blastoise.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "blastoise.ogg"
+    },
+    "blaziken": {
+      "species_id": "blaziken",
+      "dex_id": 281,
+      "res_path": "res://assets/audio/cries/pokemon/blaziken.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "blaziken.ogg"
+    },
+    "blissey": {
+      "species_id": "blissey",
+      "dex_id": 242,
+      "res_path": "res://assets/audio/cries/pokemon/blissey.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "blissey.ogg"
+    },
+    "bonsly": {
+      "species_id": "bonsly",
+      "dex_id": 257,
+      "res_path": "res://assets/audio/cries/pokemon/bonsly.ogg",
+      "orig_peak_db": -0.4,
+      "target_peak_db": -6.0,
+      "source": "bonsly.ogg"
+    },
+    "braixen": {
+      "species_id": "braixen",
+      "dex_id": 483,
+      "res_path": "res://assets/audio/cries/pokemon/braixen.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "braixen.ogg"
+    },
+    "breloom": {
+      "species_id": "breloom",
+      "dex_id": 355,
+      "res_path": "res://assets/audio/cries/pokemon/breloom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "breloom.ogg"
+    },
+    "bruxish": {
+      "species_id": "bruxish",
+      "dex_id": 469,
+      "res_path": "res://assets/audio/cries/pokemon/bruxish.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "bruxish.ogg"
+    },
+    "budew": {
+      "species_id": "budew",
+      "dex_id": 400,
+      "res_path": "res://assets/audio/cries/pokemon/budew.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "budew.ogg"
+    },
+    "bulbasaur": {
+      "species_id": "bulbasaur",
+      "dex_id": 1,
+      "res_path": "res://assets/audio/cries/pokemon/bulbasaur.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "bulbasaur.ogg"
+    },
+    "buneary": {
+      "species_id": "buneary",
+      "dex_id": 403,
+      "res_path": "res://assets/audio/cries/pokemon/buneary.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "buneary.ogg"
+    },
+    "butterfree": {
+      "species_id": "butterfree",
+      "dex_id": 12,
+      "res_path": "res://assets/audio/cries/pokemon/butterfree.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "butterfree.ogg"
+    },
+    "cacnea": {
+      "species_id": "cacnea",
+      "dex_id": 457,
+      "res_path": "res://assets/audio/cries/pokemon/cacnea.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cacnea.ogg"
+    },
+    "cacturne": {
+      "species_id": "cacturne",
+      "dex_id": 458,
+      "res_path": "res://assets/audio/cries/pokemon/cacturne.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cacturne.ogg"
+    },
+    "camerupt": {
+      "species_id": "camerupt",
+      "dex_id": 538,
+      "res_path": "res://assets/audio/cries/pokemon/camerupt.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "camerupt.ogg"
+    },
+    "carbink": {
+      "species_id": "carbink",
+      "dex_id": 478,
+      "res_path": "res://assets/audio/cries/pokemon/carbink.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "carbink.ogg"
+    },
+    "carvanha": {
+      "species_id": "carvanha",
+      "dex_id": 436,
+      "res_path": "res://assets/audio/cries/pokemon/carvanha.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "carvanha.ogg"
+    },
+    "cascoon": {
+      "species_id": "cascoon",
+      "dex_id": 509,
+      "res_path": "res://assets/audio/cries/pokemon/cascoon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cascoon.ogg"
+    },
+    "castform": {
+      "species_id": "castform",
+      "dex_id": 552,
+      "res_path": "res://assets/audio/cries/pokemon/castform.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "castform.ogg"
+    },
+    "castform_rainy": {
+      "species_id": "castform_rainy",
+      "dex_id": 554,
+      "res_path": "res://assets/audio/cries/pokemon/castform_rainy.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "castform_rainy.ogg"
+    },
+    "castform_sunny": {
+      "species_id": "castform_sunny",
+      "dex_id": 553,
+      "res_path": "res://assets/audio/cries/pokemon/castform_sunny.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "castform_sunny.ogg"
+    },
+    "castformsnowy": {
+      "species_id": "castformsnowy",
+      "dex_id": 555,
+      "res_path": "res://assets/audio/cries/pokemon/castformsnowy.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "castformsnowy.ogg"
+    },
+    "caterpie": {
+      "species_id": "caterpie",
+      "dex_id": 10,
+      "res_path": "res://assets/audio/cries/pokemon/caterpie.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "caterpie.ogg"
+    },
+    "celebi": {
+      "species_id": "celebi",
+      "dex_id": 251,
+      "res_path": "res://assets/audio/cries/pokemon/celebi.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "celebi.ogg"
+    },
+    "chandelure": {
+      "species_id": "chandelure",
+      "dex_id": 367,
+      "res_path": "res://assets/audio/cries/pokemon/chandelure.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chandelure.ogg"
+    },
+    "chansey": {
+      "species_id": "chansey",
+      "dex_id": 113,
+      "res_path": "res://assets/audio/cries/pokemon/chansey.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chansey.ogg"
+    },
+    "charizard": {
+      "species_id": "charizard",
+      "dex_id": 6,
+      "res_path": "res://assets/audio/cries/pokemon/charizard.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "charizard.ogg"
+    },
+    "charmander": {
+      "species_id": "charmander",
+      "dex_id": 4,
+      "res_path": "res://assets/audio/cries/pokemon/charmander.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "charmander.ogg"
+    },
+    "charmeleon": {
+      "species_id": "charmeleon",
+      "dex_id": 5,
+      "res_path": "res://assets/audio/cries/pokemon/charmeleon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "charmeleon.ogg"
+    },
+    "chesnaught": {
+      "species_id": "chesnaught",
+      "dex_id": 481,
+      "res_path": "res://assets/audio/cries/pokemon/chesnaught.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chesnaught.ogg"
+    },
+    "chespin": {
+      "species_id": "chespin",
+      "dex_id": 479,
+      "res_path": "res://assets/audio/cries/pokemon/chespin.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chespin.ogg"
+    },
+    "chikorita": {
+      "species_id": "chikorita",
+      "dex_id": 152,
+      "res_path": "res://assets/audio/cries/pokemon/chikorita.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chikorita.ogg"
+    },
+    "chimchar": {
+      "species_id": "chimchar",
+      "dex_id": 319,
+      "res_path": "res://assets/audio/cries/pokemon/chimchar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chimchar.ogg"
+    },
+    "chimecho": {
+      "species_id": "chimecho",
+      "dex_id": 558,
+      "res_path": "res://assets/audio/cries/pokemon/chimecho.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "chimecho.ogg"
+    },
+    "chinchou": {
+      "species_id": "chinchou",
+      "dex_id": 170,
+      "res_path": "res://assets/audio/cries/pokemon/chinchou.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chinchou.ogg"
+    },
+    "chingling": {
+      "species_id": "chingling",
+      "dex_id": 557,
+      "res_path": "res://assets/audio/cries/pokemon/chingling.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "chingling.ogg"
+    },
+    "clamperl": {
+      "species_id": "clamperl",
+      "dex_id": 562,
+      "res_path": "res://assets/audio/cries/pokemon/clamperl.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "clamperl.ogg"
+    },
+    "claydol": {
+      "species_id": "claydol",
+      "dex_id": 551,
+      "res_path": "res://assets/audio/cries/pokemon/claydol.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "claydol.ogg"
+    },
+    "clefable": {
+      "species_id": "clefable",
+      "dex_id": 36,
+      "res_path": "res://assets/audio/cries/pokemon/clefable.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "clefable.ogg"
+    },
+    "clefairy": {
+      "species_id": "clefairy",
+      "dex_id": 35,
+      "res_path": "res://assets/audio/cries/pokemon/clefairy.ogg",
+      "orig_peak_db": -0.3,
+      "target_peak_db": -6.0,
+      "source": "clefairy.ogg"
+    },
+    "cleffa": {
+      "species_id": "cleffa",
+      "dex_id": 173,
+      "res_path": "res://assets/audio/cries/pokemon/cleffa.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cleffa.ogg"
+    },
+    "cloyster": {
+      "species_id": "cloyster",
+      "dex_id": 91,
+      "res_path": "res://assets/audio/cries/pokemon/cloyster.ogg",
+      "orig_peak_db": -0.5,
+      "target_peak_db": -6.0,
+      "source": "cloyster.ogg"
+    },
+    "cofagrigus": {
+      "species_id": "cofagrigus",
+      "dex_id": 362,
+      "res_path": "res://assets/audio/cries/pokemon/cofagrigus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cofagrigus.ogg"
+    },
+    "combusken": {
+      "species_id": "combusken",
+      "dex_id": 280,
+      "res_path": "res://assets/audio/cries/pokemon/combusken.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "combusken.ogg"
+    },
+    "corphish": {
+      "species_id": "corphish",
+      "dex_id": 548,
+      "res_path": "res://assets/audio/cries/pokemon/corphish.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "corphish.ogg"
+    },
+    "corsola": {
+      "species_id": "corsola",
+      "dex_id": 222,
+      "res_path": "res://assets/audio/cries/pokemon/corsola.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "corsola.ogg"
+    },
+    "cottonee": {
+      "species_id": "cottonee",
+      "dex_id": 408,
+      "res_path": "res://assets/audio/cries/pokemon/cottonee.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cottonee.ogg"
+    },
+    "cradily": {
+      "species_id": "cradily",
+      "dex_id": 302,
+      "res_path": "res://assets/audio/cries/pokemon/cradily.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cradily.ogg"
+    },
+    "cranidos": {
+      "species_id": "cranidos",
+      "dex_id": 305,
+      "res_path": "res://assets/audio/cries/pokemon/cranidos.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cranidos.ogg"
+    },
+    "crawdaunt": {
+      "species_id": "crawdaunt",
+      "dex_id": 549,
+      "res_path": "res://assets/audio/cries/pokemon/crawdaunt.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "crawdaunt.ogg"
+    },
+    "cresselia": {
+      "species_id": "cresselia",
+      "dex_id": 468,
+      "res_path": "res://assets/audio/cries/pokemon/cresselia.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cresselia.ogg"
+    },
+    "crobat": {
+      "species_id": "crobat",
+      "dex_id": 169,
+      "res_path": "res://assets/audio/cries/pokemon/crobat.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "crobat.ogg"
+    },
+    "croconaw": {
+      "species_id": "croconaw",
+      "dex_id": 159,
+      "res_path": "res://assets/audio/cries/pokemon/croconaw.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "croconaw.ogg"
+    },
+    "cubone": {
+      "species_id": "cubone",
+      "dex_id": 104,
+      "res_path": "res://assets/audio/cries/pokemon/cubone.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cubone.ogg"
+    },
+    "cyndaquil": {
+      "species_id": "cyndaquil",
+      "dex_id": 155,
+      "res_path": "res://assets/audio/cries/pokemon/cyndaquil.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "cyndaquil.ogg"
+    },
+    "darkrai": {
+      "species_id": "darkrai",
+      "dex_id": 347,
+      "res_path": "res://assets/audio/cries/pokemon/darkrai.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "darkrai.ogg"
+    },
+    "deino": {
+      "species_id": "deino",
+      "dex_id": 375,
+      "res_path": "res://assets/audio/cries/pokemon/deino.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "deino.ogg"
+    },
+    "delcatty": {
+      "species_id": "delcatty",
+      "dex_id": 526,
+      "res_path": "res://assets/audio/cries/pokemon/delcatty.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "delcatty.ogg"
+    },
+    "delibird": {
+      "species_id": "delibird",
+      "dex_id": 225,
+      "res_path": "res://assets/audio/cries/pokemon/delibird.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "delibird.ogg"
+    },
+    "delphox": {
+      "species_id": "delphox",
+      "dex_id": 484,
+      "res_path": "res://assets/audio/cries/pokemon/delphox.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "delphox.ogg"
+    },
+    "deoxys": {
+      "species_id": "deoxys",
+      "dex_id": 380,
+      "res_path": "res://assets/audio/cries/pokemon/deoxys.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "deoxys.ogg"
+    },
+    "dewgong": {
+      "species_id": "dewgong",
+      "dex_id": 87,
+      "res_path": "res://assets/audio/cries/pokemon/dewgong.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dewgong.ogg"
+    },
+    "dhelmise": {
+      "species_id": "dhelmise",
+      "dex_id": 453,
+      "res_path": "res://assets/audio/cries/pokemon/dhelmise.ogg",
+      "orig_peak_db": -0.6,
+      "target_peak_db": -6.0,
+      "source": "dhelmise.ogg"
+    },
+    "dialga": {
+      "species_id": "dialga",
+      "dex_id": 343,
+      "res_path": "res://assets/audio/cries/pokemon/dialga.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dialga.ogg"
+    },
+    "diancie": {
+      "species_id": "diancie",
+      "dex_id": 500,
+      "res_path": "res://assets/audio/cries/pokemon/diancie.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "diancie.ogg"
+    },
+    "diglett": {
+      "species_id": "diglett",
+      "dex_id": 50,
+      "res_path": "res://assets/audio/cries/pokemon/diglett.ogg",
+      "orig_peak_db": -0.4,
+      "target_peak_db": -6.0,
+      "source": "diglett.ogg"
+    },
+    "ditto": {
+      "species_id": "ditto",
+      "dex_id": 132,
+      "res_path": "res://assets/audio/cries/pokemon/ditto.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ditto.ogg"
+    },
+    "dodrio": {
+      "species_id": "dodrio",
+      "dex_id": 85,
+      "res_path": "res://assets/audio/cries/pokemon/dodrio.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dodrio.ogg"
+    },
+    "doduo": {
+      "species_id": "doduo",
+      "dex_id": 84,
+      "res_path": "res://assets/audio/cries/pokemon/doduo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "doduo.ogg"
+    },
+    "donphan": {
+      "species_id": "donphan",
+      "dex_id": 232,
+      "res_path": "res://assets/audio/cries/pokemon/donphan.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "donphan.ogg"
+    },
+    "doublade": {
+      "species_id": "doublade",
+      "dex_id": 328,
+      "res_path": "res://assets/audio/cries/pokemon/doublade.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "doublade.ogg"
+    },
+    "dragonair": {
+      "species_id": "dragonair",
+      "dex_id": 148,
+      "res_path": "res://assets/audio/cries/pokemon/dragonair.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dragonair.ogg"
+    },
+    "dragonite": {
+      "species_id": "dragonite",
+      "dex_id": 149,
+      "res_path": "res://assets/audio/cries/pokemon/dragonite.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dragonite.ogg"
+    },
+    "dratini": {
+      "species_id": "dratini",
+      "dex_id": 147,
+      "res_path": "res://assets/audio/cries/pokemon/dratini.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dratini.ogg"
+    },
+    "drifblim": {
+      "species_id": "drifblim",
+      "dex_id": 353,
+      "res_path": "res://assets/audio/cries/pokemon/drifblim.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "drifblim.ogg"
+    },
+    "drifloon": {
+      "species_id": "drifloon",
+      "dex_id": 402,
+      "res_path": "res://assets/audio/cries/pokemon/drifloon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "drifloon.ogg"
+    },
+    "drowzee": {
+      "species_id": "drowzee",
+      "dex_id": 96,
+      "res_path": "res://assets/audio/cries/pokemon/drowzee.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "drowzee.ogg"
+    },
+    "dugtrio": {
+      "species_id": "dugtrio",
+      "dex_id": 51,
+      "res_path": "res://assets/audio/cries/pokemon/dugtrio.ogg",
+      "orig_peak_db": -0.3,
+      "target_peak_db": -6.0,
+      "source": "dugtrio.ogg"
+    },
+    "dunsparce": {
+      "species_id": "dunsparce",
+      "dex_id": 206,
+      "res_path": "res://assets/audio/cries/pokemon/dunsparce.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dunsparce.ogg"
+    },
+    "duosion": {
+      "species_id": "duosion",
+      "dex_id": 407,
+      "res_path": "res://assets/audio/cries/pokemon/duosion.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "duosion.ogg"
+    },
+    "dusclops": {
+      "species_id": "dusclops",
+      "dex_id": 312,
+      "res_path": "res://assets/audio/cries/pokemon/dusclops.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "dusclops.ogg"
+    },
+    "dusknoir": {
+      "species_id": "dusknoir",
+      "dex_id": 313,
+      "res_path": "res://assets/audio/cries/pokemon/dusknoir.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dusknoir.ogg"
+    },
+    "duskull": {
+      "species_id": "duskull",
+      "dex_id": 311,
+      "res_path": "res://assets/audio/cries/pokemon/duskull.ogg",
+      "orig_peak_db": -0.5,
+      "target_peak_db": -6.0,
+      "source": "duskull.ogg"
+    },
+    "dustox": {
+      "species_id": "dustox",
+      "dex_id": 510,
+      "res_path": "res://assets/audio/cries/pokemon/dustox.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "dustox.ogg"
+    },
+    "eevee": {
+      "species_id": "eevee",
+      "dex_id": 133,
+      "res_path": "res://assets/audio/cries/pokemon/eevee.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "eevee.ogg"
+    },
+    "ekans": {
+      "species_id": "ekans",
+      "dex_id": 23,
+      "res_path": "res://assets/audio/cries/pokemon/ekans.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ekans.ogg"
+    },
+    "electabuzz": {
+      "species_id": "electabuzz",
+      "dex_id": 125,
+      "res_path": "res://assets/audio/cries/pokemon/electabuzz.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "electabuzz.ogg"
+    },
+    "electivire": {
+      "species_id": "electivire",
+      "dex_id": 267,
+      "res_path": "res://assets/audio/cries/pokemon/electivire.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "electivire.ogg"
+    },
+    "electrike": {
+      "species_id": "electrike",
+      "dex_id": 529,
+      "res_path": "res://assets/audio/cries/pokemon/electrike.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "electrike.ogg"
+    },
+    "electrode": {
+      "species_id": "electrode",
+      "dex_id": 101,
+      "res_path": "res://assets/audio/cries/pokemon/electrode.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "electrode.ogg"
+    },
+    "elekid": {
+      "species_id": "elekid",
+      "dex_id": 239,
+      "res_path": "res://assets/audio/cries/pokemon/elekid.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "elekid.ogg"
+    },
+    "empoleon": {
+      "species_id": "empoleon",
+      "dex_id": 324,
+      "res_path": "res://assets/audio/cries/pokemon/empoleon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "empoleon.ogg"
+    },
+    "entei": {
+      "species_id": "entei",
+      "dex_id": 244,
+      "res_path": "res://assets/audio/cries/pokemon/entei.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "entei.ogg"
+    },
+    "espeon": {
+      "species_id": "espeon",
+      "dex_id": 196,
+      "res_path": "res://assets/audio/cries/pokemon/espeon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "espeon.ogg"
+    },
+    "exeggcute": {
+      "species_id": "exeggcute",
+      "dex_id": 102,
+      "res_path": "res://assets/audio/cries/pokemon/exeggcute.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "exeggcute.ogg"
+    },
+    "exeggutor": {
+      "species_id": "exeggutor",
+      "dex_id": 103,
+      "res_path": "res://assets/audio/cries/pokemon/exeggutor.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "exeggutor.ogg"
+    },
+    "exploud": {
+      "species_id": "exploud",
+      "dex_id": 522,
+      "res_path": "res://assets/audio/cries/pokemon/exploud.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "exploud.ogg"
+    },
+    "farfetchd": {
+      "species_id": "farfetchd",
+      "dex_id": 83,
+      "res_path": "res://assets/audio/cries/pokemon/farfetchd.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "farfetchd.ogg"
+    },
+    "fearow": {
+      "species_id": "fearow",
+      "dex_id": 22,
+      "res_path": "res://assets/audio/cries/pokemon/fearow.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "fearow.ogg"
+    },
+    "feebas": {
+      "species_id": "feebas",
+      "dex_id": 394,
+      "res_path": "res://assets/audio/cries/pokemon/feebas.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "feebas.ogg"
+    },
+    "fennekin": {
+      "species_id": "fennekin",
+      "dex_id": 482,
+      "res_path": "res://assets/audio/cries/pokemon/fennekin.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "fennekin.ogg"
+    },
+    "feraligatr": {
+      "species_id": "feraligatr",
+      "dex_id": 160,
+      "res_path": "res://assets/audio/cries/pokemon/feraligatr.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "feraligatr.ogg"
+    },
+    "ferroseed": {
+      "species_id": "ferroseed",
+      "dex_id": 413,
+      "res_path": "res://assets/audio/cries/pokemon/ferroseed.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "ferroseed.ogg"
+    },
+    "ferrothorn": {
+      "species_id": "ferrothorn",
+      "dex_id": 364,
+      "res_path": "res://assets/audio/cries/pokemon/ferrothorn.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ferrothorn.ogg"
+    },
+    "flaaffy": {
+      "species_id": "flaaffy",
+      "dex_id": 180,
+      "res_path": "res://assets/audio/cries/pokemon/flaaffy.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "flaaffy.ogg"
+    },
+    "flareon": {
+      "species_id": "flareon",
+      "dex_id": 136,
+      "res_path": "res://assets/audio/cries/pokemon/flareon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "flareon.ogg"
+    },
+    "fletchinder": {
+      "species_id": "fletchinder",
+      "dex_id": 418,
+      "res_path": "res://assets/audio/cries/pokemon/fletchinder.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "fletchinder.ogg"
+    },
+    "fletchling": {
+      "species_id": "fletchling",
+      "dex_id": 417,
+      "res_path": "res://assets/audio/cries/pokemon/fletchling.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "fletchling.ogg"
+    },
+    "flygon": {
+      "species_id": "flygon",
+      "dex_id": 334,
+      "res_path": "res://assets/audio/cries/pokemon/flygon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "flygon.ogg"
+    },
+    "fomantis": {
+      "species_id": "fomantis",
+      "dex_id": 476,
+      "res_path": "res://assets/audio/cries/pokemon/fomantis.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "fomantis.ogg"
+    },
+    "forretress": {
+      "species_id": "forretress",
+      "dex_id": 205,
+      "res_path": "res://assets/audio/cries/pokemon/forretress.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "forretress.ogg"
+    },
+    "fraxure": {
+      "species_id": "fraxure",
+      "dex_id": 415,
+      "res_path": "res://assets/audio/cries/pokemon/fraxure.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "fraxure.ogg"
+    },
+    "froakie": {
+      "species_id": "froakie",
+      "dex_id": 485,
+      "res_path": "res://assets/audio/cries/pokemon/froakie.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "froakie.ogg"
+    },
+    "frogadier": {
+      "species_id": "frogadier",
+      "dex_id": 486,
+      "res_path": "res://assets/audio/cries/pokemon/frogadier.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "frogadier.ogg"
+    },
+    "froslass": {
+      "species_id": "froslass",
+      "dex_id": 429,
+      "res_path": "res://assets/audio/cries/pokemon/froslass.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "froslass.ogg"
+    },
+    "furret": {
+      "species_id": "furret",
+      "dex_id": 162,
+      "res_path": "res://assets/audio/cries/pokemon/furret.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "furret.ogg"
+    },
+    "gabite": {
+      "species_id": "gabite",
+      "dex_id": 298,
+      "res_path": "res://assets/audio/cries/pokemon/gabite.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gabite.ogg"
+    },
+    "gallade": {
+      "species_id": "gallade",
+      "dex_id": 288,
+      "res_path": "res://assets/audio/cries/pokemon/gallade.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "gallade.ogg"
+    },
+    "galvantula": {
+      "species_id": "galvantula",
+      "dex_id": 363,
+      "res_path": "res://assets/audio/cries/pokemon/galvantula.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "galvantula.ogg"
+    },
+    "garbodor": {
+      "species_id": "garbodor",
+      "dex_id": 435,
+      "res_path": "res://assets/audio/cries/pokemon/garbodor.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "garbodor.ogg"
+    },
+    "garchomp": {
+      "species_id": "garchomp",
+      "dex_id": 299,
+      "res_path": "res://assets/audio/cries/pokemon/garchomp.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "garchomp.ogg"
+    },
+    "gardevoir": {
+      "species_id": "gardevoir",
+      "dex_id": 287,
+      "res_path": "res://assets/audio/cries/pokemon/gardevoir.ogg",
+      "orig_peak_db": -0.4,
+      "target_peak_db": -6.0,
+      "source": "gardevoir.ogg"
+    },
+    "gastly": {
+      "species_id": "gastly",
+      "dex_id": 92,
+      "res_path": "res://assets/audio/cries/pokemon/gastly.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gastly.ogg"
+    },
+    "genesect": {
+      "species_id": "genesect",
+      "dex_id": 348,
+      "res_path": "res://assets/audio/cries/pokemon/genesect.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "genesect.ogg"
+    },
+    "gengar": {
+      "species_id": "gengar",
+      "dex_id": 94,
+      "res_path": "res://assets/audio/cries/pokemon/gengar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gengar.ogg"
+    },
+    "geodude": {
+      "species_id": "geodude",
+      "dex_id": 74,
+      "res_path": "res://assets/audio/cries/pokemon/geodude.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "geodude.ogg"
+    },
+    "gible": {
+      "species_id": "gible",
+      "dex_id": 297,
+      "res_path": "res://assets/audio/cries/pokemon/gible.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gible.ogg"
+    },
+    "girafarig": {
+      "species_id": "girafarig",
+      "dex_id": 203,
+      "res_path": "res://assets/audio/cries/pokemon/girafarig.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "girafarig.ogg"
+    },
+    "giratina": {
+      "species_id": "giratina",
+      "dex_id": 345,
+      "res_path": "res://assets/audio/cries/pokemon/giratina.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "giratina.ogg"
+    },
+    "glaceon": {
+      "species_id": "glaceon",
+      "dex_id": 272,
+      "res_path": "res://assets/audio/cries/pokemon/glaceon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "glaceon.ogg"
+    },
+    "glalie": {
+      "species_id": "glalie",
+      "dex_id": 428,
+      "res_path": "res://assets/audio/cries/pokemon/glalie.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "glalie.ogg"
+    },
+    "gligar": {
+      "species_id": "gligar",
+      "dex_id": 207,
+      "res_path": "res://assets/audio/cries/pokemon/gligar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gligar.ogg"
+    },
+    "gliscor": {
+      "species_id": "gliscor",
+      "dex_id": 273,
+      "res_path": "res://assets/audio/cries/pokemon/gliscor.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gliscor.ogg"
+    },
+    "gloom": {
+      "species_id": "gloom",
+      "dex_id": 44,
+      "res_path": "res://assets/audio/cries/pokemon/gloom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gloom.ogg"
+    },
+    "golbat": {
+      "species_id": "golbat",
+      "dex_id": 42,
+      "res_path": "res://assets/audio/cries/pokemon/golbat.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "golbat.ogg"
+    },
+    "goldeen": {
+      "species_id": "goldeen",
+      "dex_id": 118,
+      "res_path": "res://assets/audio/cries/pokemon/goldeen.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "goldeen.ogg"
+    },
+    "golduck": {
+      "species_id": "golduck",
+      "dex_id": 55,
+      "res_path": "res://assets/audio/cries/pokemon/golduck.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "golduck.ogg"
+    },
+    "golem": {
+      "species_id": "golem",
+      "dex_id": 76,
+      "res_path": "res://assets/audio/cries/pokemon/golem.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "golem.ogg"
+    },
+    "golett": {
+      "species_id": "golett",
+      "dex_id": 416,
+      "res_path": "res://assets/audio/cries/pokemon/golett.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "golett.ogg"
+    },
+    "golisopod": {
+      "species_id": "golisopod",
+      "dex_id": 475,
+      "res_path": "res://assets/audio/cries/pokemon/golisopod.ogg",
+      "orig_peak_db": -0.3,
+      "target_peak_db": -6.0,
+      "source": "golisopod.ogg"
+    },
+    "golurk": {
+      "species_id": "golurk",
+      "dex_id": 369,
+      "res_path": "res://assets/audio/cries/pokemon/golurk.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "golurk.ogg"
+    },
+    "goodra": {
+      "species_id": "goodra",
+      "dex_id": 446,
+      "res_path": "res://assets/audio/cries/pokemon/goodra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "goodra.ogg"
+    },
+    "goomy": {
+      "species_id": "goomy",
+      "dex_id": 444,
+      "res_path": "res://assets/audio/cries/pokemon/goomy.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "goomy.ogg"
+    },
+    "gorebyss": {
+      "species_id": "gorebyss",
+      "dex_id": 564,
+      "res_path": "res://assets/audio/cries/pokemon/gorebyss.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gorebyss.ogg"
+    },
+    "gourgeist": {
+      "species_id": "gourgeist",
+      "dex_id": 490,
+      "res_path": "res://assets/audio/cries/pokemon/gourgeist.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gourgeist.ogg"
+    },
+    "granbull": {
+      "species_id": "granbull",
+      "dex_id": 210,
+      "res_path": "res://assets/audio/cries/pokemon/granbull.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "granbull.ogg"
+    },
+    "graveler": {
+      "species_id": "graveler",
+      "dex_id": 75,
+      "res_path": "res://assets/audio/cries/pokemon/graveler.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "graveler.ogg"
+    },
+    "greninja": {
+      "species_id": "greninja",
+      "dex_id": 487,
+      "res_path": "res://assets/audio/cries/pokemon/greninja.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "greninja.ogg"
+    },
+    "grimer": {
+      "species_id": "grimer",
+      "dex_id": 88,
+      "res_path": "res://assets/audio/cries/pokemon/grimer.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "grimer.ogg"
+    },
+    "grotle": {
+      "species_id": "grotle",
+      "dex_id": 317,
+      "res_path": "res://assets/audio/cries/pokemon/grotle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "grotle.ogg"
+    },
+    "groudon": {
+      "species_id": "groudon",
+      "dex_id": 341,
+      "res_path": "res://assets/audio/cries/pokemon/groudon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "groudon.ogg"
+    },
+    "grovyle": {
+      "species_id": "grovyle",
+      "dex_id": 277,
+      "res_path": "res://assets/audio/cries/pokemon/grovyle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "grovyle.ogg"
+    },
+    "growlithe": {
+      "species_id": "growlithe",
+      "dex_id": 58,
+      "res_path": "res://assets/audio/cries/pokemon/growlithe.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "growlithe.ogg"
+    },
+    "grumpig": {
+      "species_id": "grumpig",
+      "dex_id": 540,
+      "res_path": "res://assets/audio/cries/pokemon/grumpig.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "grumpig.ogg"
+    },
+    "gulpin": {
+      "species_id": "gulpin",
+      "dex_id": 535,
+      "res_path": "res://assets/audio/cries/pokemon/gulpin.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gulpin.ogg"
+    },
+    "gyarados": {
+      "species_id": "gyarados",
+      "dex_id": 130,
+      "res_path": "res://assets/audio/cries/pokemon/gyarados.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "gyarados.ogg"
+    },
+    "hakamoo": {
+      "species_id": "hakamoo",
+      "dex_id": 472,
+      "res_path": "res://assets/audio/cries/pokemon/hakamoo.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "hakamoo.ogg"
+    },
+    "happiny": {
+      "species_id": "happiny",
+      "dex_id": 259,
+      "res_path": "res://assets/audio/cries/pokemon/happiny.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "happiny.ogg"
+    },
+    "hariyama": {
+      "species_id": "hariyama",
+      "dex_id": 524,
+      "res_path": "res://assets/audio/cries/pokemon/hariyama.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hariyama.ogg"
+    },
+    "haunter": {
+      "species_id": "haunter",
+      "dex_id": 93,
+      "res_path": "res://assets/audio/cries/pokemon/haunter.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "haunter.ogg"
+    },
+    "hawlucha": {
+      "species_id": "hawlucha",
+      "dex_id": 456,
+      "res_path": "res://assets/audio/cries/pokemon/hawlucha.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hawlucha.ogg"
+    },
+    "haxorus": {
+      "species_id": "haxorus",
+      "dex_id": 368,
+      "res_path": "res://assets/audio/cries/pokemon/haxorus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "haxorus.ogg"
+    },
+    "heracross": {
+      "species_id": "heracross",
+      "dex_id": 214,
+      "res_path": "res://assets/audio/cries/pokemon/heracross.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "heracross.ogg"
+    },
+    "hitmonchan": {
+      "species_id": "hitmonchan",
+      "dex_id": 107,
+      "res_path": "res://assets/audio/cries/pokemon/hitmonchan.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hitmonchan.ogg"
+    },
+    "hitmonlee": {
+      "species_id": "hitmonlee",
+      "dex_id": 106,
+      "res_path": "res://assets/audio/cries/pokemon/hitmonlee.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hitmonlee.ogg"
+    },
+    "hitmontop": {
+      "species_id": "hitmontop",
+      "dex_id": 237,
+      "res_path": "res://assets/audio/cries/pokemon/hitmontop.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hitmontop.ogg"
+    },
+    "ho_oh": {
+      "species_id": "ho_oh",
+      "dex_id": 250,
+      "res_path": "res://assets/audio/cries/pokemon/ho_oh.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ho_oh.ogg"
+    },
+    "honchkrow": {
+      "species_id": "honchkrow",
+      "dex_id": 256,
+      "res_path": "res://assets/audio/cries/pokemon/honchkrow.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "honchkrow.ogg"
+    },
+    "honedge": {
+      "species_id": "honedge",
+      "dex_id": 327,
+      "res_path": "res://assets/audio/cries/pokemon/honedge.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "honedge.ogg"
+    },
+    "hoothoot": {
+      "species_id": "hoothoot",
+      "dex_id": 163,
+      "res_path": "res://assets/audio/cries/pokemon/hoothoot.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hoothoot.ogg"
+    },
+    "hoppip": {
+      "species_id": "hoppip",
+      "dex_id": 187,
+      "res_path": "res://assets/audio/cries/pokemon/hoppip.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "hoppip.ogg"
+    },
+    "horsea": {
+      "species_id": "horsea",
+      "dex_id": 116,
+      "res_path": "res://assets/audio/cries/pokemon/horsea.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "horsea.ogg"
+    },
+    "houndoom": {
+      "species_id": "houndoom",
+      "dex_id": 229,
+      "res_path": "res://assets/audio/cries/pokemon/houndoom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "houndoom.ogg"
+    },
+    "houndour": {
+      "species_id": "houndour",
+      "dex_id": 228,
+      "res_path": "res://assets/audio/cries/pokemon/houndour.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "houndour.ogg"
+    },
+    "huntail": {
+      "species_id": "huntail",
+      "dex_id": 563,
+      "res_path": "res://assets/audio/cries/pokemon/huntail.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "huntail.ogg"
+    },
+    "hydreigon": {
+      "species_id": "hydreigon",
+      "dex_id": 377,
+      "res_path": "res://assets/audio/cries/pokemon/hydreigon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hydreigon.ogg"
+    },
+    "hypno": {
+      "species_id": "hypno",
+      "dex_id": 97,
+      "res_path": "res://assets/audio/cries/pokemon/hypno.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "hypno.ogg"
+    },
+    "igglybuff": {
+      "species_id": "igglybuff",
+      "dex_id": 174,
+      "res_path": "res://assets/audio/cries/pokemon/igglybuff.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "igglybuff.ogg"
+    },
+    "illumise": {
+      "species_id": "illumise",
+      "dex_id": 534,
+      "res_path": "res://assets/audio/cries/pokemon/illumise.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "illumise.ogg"
+    },
+    "infernape": {
+      "species_id": "infernape",
+      "dex_id": 321,
+      "res_path": "res://assets/audio/cries/pokemon/infernape.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "infernape.ogg"
+    },
+    "ivysaur": {
+      "species_id": "ivysaur",
+      "dex_id": 2,
+      "res_path": "res://assets/audio/cries/pokemon/ivysaur.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "ivysaur.ogg"
+    },
+    "jangmoo": {
+      "species_id": "jangmoo",
+      "dex_id": 471,
+      "res_path": "res://assets/audio/cries/pokemon/jangmoo.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "jangmoo.ogg"
+    },
+    "jigglypuff": {
+      "species_id": "jigglypuff",
+      "dex_id": 39,
+      "res_path": "res://assets/audio/cries/pokemon/jigglypuff.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "jigglypuff.ogg"
+    },
+    "jirachi": {
+      "species_id": "jirachi",
+      "dex_id": 381,
+      "res_path": "res://assets/audio/cries/pokemon/jirachi.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "jirachi.ogg"
+    },
+    "jolteon": {
+      "species_id": "jolteon",
+      "dex_id": 135,
+      "res_path": "res://assets/audio/cries/pokemon/jolteon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "jolteon.ogg"
+    },
+    "joltik": {
+      "species_id": "joltik",
+      "dex_id": 412,
+      "res_path": "res://assets/audio/cries/pokemon/joltik.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "joltik.ogg"
+    },
+    "jumpluff": {
+      "species_id": "jumpluff",
+      "dex_id": 189,
+      "res_path": "res://assets/audio/cries/pokemon/jumpluff.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "jumpluff.ogg"
+    },
+    "jynx": {
+      "species_id": "jynx",
+      "dex_id": 124,
+      "res_path": "res://assets/audio/cries/pokemon/jynx.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "jynx.ogg"
+    },
+    "kabuto": {
+      "species_id": "kabuto",
+      "dex_id": 140,
+      "res_path": "res://assets/audio/cries/pokemon/kabuto.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kabuto.ogg"
+    },
+    "kabutops": {
+      "species_id": "kabutops",
+      "dex_id": 141,
+      "res_path": "res://assets/audio/cries/pokemon/kabutops.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kabutops.ogg"
+    },
+    "kadabra": {
+      "species_id": "kadabra",
+      "dex_id": 64,
+      "res_path": "res://assets/audio/cries/pokemon/kadabra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kadabra.ogg"
+    },
+    "kakuna": {
+      "species_id": "kakuna",
+      "dex_id": 14,
+      "res_path": "res://assets/audio/cries/pokemon/kakuna.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kakuna.ogg"
+    },
+    "kangaskhan": {
+      "species_id": "kangaskhan",
+      "dex_id": 115,
+      "res_path": "res://assets/audio/cries/pokemon/kangaskhan.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kangaskhan.ogg"
+    },
+    "kecleon": {
+      "species_id": "kecleon",
+      "dex_id": 290,
+      "res_path": "res://assets/audio/cries/pokemon/kecleon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kecleon.ogg"
+    },
+    "kingdra": {
+      "species_id": "kingdra",
+      "dex_id": 230,
+      "res_path": "res://assets/audio/cries/pokemon/kingdra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kingdra.ogg"
+    },
+    "kingler": {
+      "species_id": "kingler",
+      "dex_id": 99,
+      "res_path": "res://assets/audio/cries/pokemon/kingler.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kingler.ogg"
+    },
+    "kirlia": {
+      "species_id": "kirlia",
+      "dex_id": 286,
+      "res_path": "res://assets/audio/cries/pokemon/kirlia.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kirlia.ogg"
+    },
+    "klang": {
+      "species_id": "klang",
+      "dex_id": 398,
+      "res_path": "res://assets/audio/cries/pokemon/klang.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "klang.ogg"
+    },
+    "klefki": {
+      "species_id": "klefki",
+      "dex_id": 371,
+      "res_path": "res://assets/audio/cries/pokemon/klefki.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "klefki.ogg"
+    },
+    "klink": {
+      "species_id": "klink",
+      "dex_id": 397,
+      "res_path": "res://assets/audio/cries/pokemon/klink.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "klink.ogg"
+    },
+    "klinklang": {
+      "species_id": "klinklang",
+      "dex_id": 337,
+      "res_path": "res://assets/audio/cries/pokemon/klinklang.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "klinklang.ogg"
+    },
+    "koffing": {
+      "species_id": "koffing",
+      "dex_id": 109,
+      "res_path": "res://assets/audio/cries/pokemon/koffing.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "koffing.ogg"
+    },
+    "kommoo": {
+      "species_id": "kommoo",
+      "dex_id": 473,
+      "res_path": "res://assets/audio/cries/pokemon/kommoo.ogg",
+      "orig_peak_db": -0.7,
+      "target_peak_db": -6.0,
+      "source": "kommoo.ogg"
+    },
+    "krabby": {
+      "species_id": "krabby",
+      "dex_id": 98,
+      "res_path": "res://assets/audio/cries/pokemon/krabby.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "krabby.ogg"
+    },
+    "krokorok": {
+      "species_id": "krokorok",
+      "dex_id": 410,
+      "res_path": "res://assets/audio/cries/pokemon/krokorok.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "krokorok.ogg"
+    },
+    "krookodile": {
+      "species_id": "krookodile",
+      "dex_id": 361,
+      "res_path": "res://assets/audio/cries/pokemon/krookodile.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "krookodile.ogg"
+    },
+    "kyogre": {
+      "species_id": "kyogre",
+      "dex_id": 340,
+      "res_path": "res://assets/audio/cries/pokemon/kyogre.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kyogre.ogg"
+    },
+    "kyurem": {
+      "species_id": "kyurem",
+      "dex_id": 351,
+      "res_path": "res://assets/audio/cries/pokemon/kyurem.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "kyurem.ogg"
+    },
+    "lairon": {
+      "species_id": "lairon",
+      "dex_id": 391,
+      "res_path": "res://assets/audio/cries/pokemon/lairon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lairon.ogg"
+    },
+    "lampent": {
+      "species_id": "lampent",
+      "dex_id": 366,
+      "res_path": "res://assets/audio/cries/pokemon/lampent.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "lampent.ogg"
+    },
+    "lanturn": {
+      "species_id": "lanturn",
+      "dex_id": 171,
+      "res_path": "res://assets/audio/cries/pokemon/lanturn.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lanturn.ogg"
+    },
+    "lapras": {
+      "species_id": "lapras",
+      "dex_id": 131,
+      "res_path": "res://assets/audio/cries/pokemon/lapras.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lapras.ogg"
+    },
+    "larvesta": {
+      "species_id": "larvesta",
+      "dex_id": 419,
+      "res_path": "res://assets/audio/cries/pokemon/larvesta.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "larvesta.ogg"
+    },
+    "larvitar": {
+      "species_id": "larvitar",
+      "dex_id": 246,
+      "res_path": "res://assets/audio/cries/pokemon/larvitar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "larvitar.ogg"
+    },
+    "latias": {
+      "species_id": "latias",
+      "dex_id": 378,
+      "res_path": "res://assets/audio/cries/pokemon/latias.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "latias.ogg"
+    },
+    "latios": {
+      "species_id": "latios",
+      "dex_id": 379,
+      "res_path": "res://assets/audio/cries/pokemon/latios.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "latios.ogg"
+    },
+    "leafeon": {
+      "species_id": "leafeon",
+      "dex_id": 271,
+      "res_path": "res://assets/audio/cries/pokemon/leafeon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "leafeon.ogg"
+    },
+    "ledian": {
+      "species_id": "ledian",
+      "dex_id": 166,
+      "res_path": "res://assets/audio/cries/pokemon/ledian.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "ledian.ogg"
+    },
+    "ledyba": {
+      "species_id": "ledyba",
+      "dex_id": 165,
+      "res_path": "res://assets/audio/cries/pokemon/ledyba.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "ledyba.ogg"
+    },
+    "lickilicky": {
+      "species_id": "lickilicky",
+      "dex_id": 264,
+      "res_path": "res://assets/audio/cries/pokemon/lickilicky.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lickilicky.ogg"
+    },
+    "lickitung": {
+      "species_id": "lickitung",
+      "dex_id": 108,
+      "res_path": "res://assets/audio/cries/pokemon/lickitung.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "lickitung.ogg"
+    },
+    "lileep": {
+      "species_id": "lileep",
+      "dex_id": 301,
+      "res_path": "res://assets/audio/cries/pokemon/lileep.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lileep.ogg"
+    },
+    "linoone": {
+      "species_id": "linoone",
+      "dex_id": 505,
+      "res_path": "res://assets/audio/cries/pokemon/linoone.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "linoone.ogg"
+    },
+    "litwick": {
+      "species_id": "litwick",
+      "dex_id": 365,
+      "res_path": "res://assets/audio/cries/pokemon/litwick.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "litwick.ogg"
+    },
+    "lombre": {
+      "species_id": "lombre",
+      "dex_id": 496,
+      "res_path": "res://assets/audio/cries/pokemon/lombre.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lombre.ogg"
+    },
+    "lopunny": {
+      "species_id": "lopunny",
+      "dex_id": 354,
+      "res_path": "res://assets/audio/cries/pokemon/lopunny.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lopunny.ogg"
+    },
+    "lotad": {
+      "species_id": "lotad",
+      "dex_id": 495,
+      "res_path": "res://assets/audio/cries/pokemon/lotad.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lotad.ogg"
+    },
+    "loudred": {
+      "species_id": "loudred",
+      "dex_id": 521,
+      "res_path": "res://assets/audio/cries/pokemon/loudred.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "loudred.ogg"
+    },
+    "lucario": {
+      "species_id": "lucario",
+      "dex_id": 296,
+      "res_path": "res://assets/audio/cries/pokemon/lucario.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lucario.ogg"
+    },
+    "ludicolo": {
+      "species_id": "ludicolo",
+      "dex_id": 497,
+      "res_path": "res://assets/audio/cries/pokemon/ludicolo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ludicolo.ogg"
+    },
+    "lugia": {
+      "species_id": "lugia",
+      "dex_id": 249,
+      "res_path": "res://assets/audio/cries/pokemon/lugia.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "lugia.ogg"
+    },
+    "lunatone": {
+      "species_id": "lunatone",
+      "dex_id": 544,
+      "res_path": "res://assets/audio/cries/pokemon/lunatone.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "lunatone.ogg"
+    },
+    "lurantis": {
+      "species_id": "lurantis",
+      "dex_id": 477,
+      "res_path": "res://assets/audio/cries/pokemon/lurantis.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "lurantis.ogg"
+    },
+    "luvdisc": {
+      "species_id": "luvdisc",
+      "dex_id": 501,
+      "res_path": "res://assets/audio/cries/pokemon/luvdisc.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "luvdisc.ogg"
+    },
+    "luxio": {
+      "species_id": "luxio",
+      "dex_id": 389,
+      "res_path": "res://assets/audio/cries/pokemon/luxio.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "luxio.ogg"
+    },
+    "luxray": {
+      "species_id": "luxray",
+      "dex_id": 332,
+      "res_path": "res://assets/audio/cries/pokemon/luxray.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "luxray.ogg"
+    },
+    "lycanroc_d": {
+      "species_id": "lycanroc_d",
+      "dex_id": 464,
+      "res_path": "res://assets/audio/cries/pokemon/lycanroc_d.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "lycanroc_d.ogg"
+    },
+    "lycanroc_n": {
+      "species_id": "lycanroc_n",
+      "dex_id": 465,
+      "res_path": "res://assets/audio/cries/pokemon/lycanroc_n.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "lycanroc_n.ogg"
+    },
+    "machamp": {
+      "species_id": "machamp",
+      "dex_id": 68,
+      "res_path": "res://assets/audio/cries/pokemon/machamp.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "machamp.ogg"
+    },
+    "machoke": {
+      "species_id": "machoke",
+      "dex_id": 67,
+      "res_path": "res://assets/audio/cries/pokemon/machoke.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "machoke.ogg"
+    },
+    "machop": {
+      "species_id": "machop",
+      "dex_id": 66,
+      "res_path": "res://assets/audio/cries/pokemon/machop.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "machop.ogg"
+    },
+    "magby": {
+      "species_id": "magby",
+      "dex_id": 240,
+      "res_path": "res://assets/audio/cries/pokemon/magby.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magby.ogg"
+    },
+    "magcargo": {
+      "species_id": "magcargo",
+      "dex_id": 219,
+      "res_path": "res://assets/audio/cries/pokemon/magcargo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magcargo.ogg"
+    },
+    "magikarp": {
+      "species_id": "magikarp",
+      "dex_id": 129,
+      "res_path": "res://assets/audio/cries/pokemon/magikarp.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magikarp.ogg"
+    },
+    "magmar": {
+      "species_id": "magmar",
+      "dex_id": 126,
+      "res_path": "res://assets/audio/cries/pokemon/magmar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magmar.ogg"
+    },
+    "magmortar": {
+      "species_id": "magmortar",
+      "dex_id": 268,
+      "res_path": "res://assets/audio/cries/pokemon/magmortar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magmortar.ogg"
+    },
+    "magnemite": {
+      "species_id": "magnemite",
+      "dex_id": 81,
+      "res_path": "res://assets/audio/cries/pokemon/magnemite.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magnemite.ogg"
+    },
+    "magneton": {
+      "species_id": "magneton",
+      "dex_id": 82,
+      "res_path": "res://assets/audio/cries/pokemon/magneton.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magneton.ogg"
+    },
+    "magnezone": {
+      "species_id": "magnezone",
+      "dex_id": 263,
+      "res_path": "res://assets/audio/cries/pokemon/magnezone.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "magnezone.ogg"
+    },
+    "makuhita": {
+      "species_id": "makuhita",
+      "dex_id": 523,
+      "res_path": "res://assets/audio/cries/pokemon/makuhita.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "makuhita.ogg"
+    },
+    "mamoswine": {
+      "species_id": "mamoswine",
+      "dex_id": 274,
+      "res_path": "res://assets/audio/cries/pokemon/mamoswine.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mamoswine.ogg"
+    },
+    "manectric": {
+      "species_id": "manectric",
+      "dex_id": 530,
+      "res_path": "res://assets/audio/cries/pokemon/manectric.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "manectric.ogg"
+    },
+    "mankey": {
+      "species_id": "mankey",
+      "dex_id": 56,
+      "res_path": "res://assets/audio/cries/pokemon/mankey.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mankey.ogg"
+    },
+    "mantine": {
+      "species_id": "mantine",
+      "dex_id": 226,
+      "res_path": "res://assets/audio/cries/pokemon/mantine.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mantine.ogg"
+    },
+    "mantyke": {
+      "species_id": "mantyke",
+      "dex_id": 261,
+      "res_path": "res://assets/audio/cries/pokemon/mantyke.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mantyke.ogg"
+    },
+    "mareanie": {
+      "species_id": "mareanie",
+      "dex_id": 454,
+      "res_path": "res://assets/audio/cries/pokemon/mareanie.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "mareanie.ogg"
+    },
+    "mareep": {
+      "species_id": "mareep",
+      "dex_id": 179,
+      "res_path": "res://assets/audio/cries/pokemon/mareep.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mareep.ogg"
+    },
+    "marill": {
+      "species_id": "marill",
+      "dex_id": 183,
+      "res_path": "res://assets/audio/cries/pokemon/marill.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "marill.ogg"
+    },
+    "marowak": {
+      "species_id": "marowak",
+      "dex_id": 105,
+      "res_path": "res://assets/audio/cries/pokemon/marowak.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "marowak.ogg"
+    },
+    "marshtomp": {
+      "species_id": "marshtomp",
+      "dex_id": 283,
+      "res_path": "res://assets/audio/cries/pokemon/marshtomp.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "marshtomp.ogg"
+    },
+    "masquerain": {
+      "species_id": "masquerain",
+      "dex_id": 519,
+      "res_path": "res://assets/audio/cries/pokemon/masquerain.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "masquerain.ogg"
+    },
+    "mawile": {
+      "species_id": "mawile",
+      "dex_id": 300,
+      "res_path": "res://assets/audio/cries/pokemon/mawile.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mawile.ogg"
+    },
+    "medicham": {
+      "species_id": "medicham",
+      "dex_id": 528,
+      "res_path": "res://assets/audio/cries/pokemon/medicham.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "medicham.ogg"
+    },
+    "meditite": {
+      "species_id": "meditite",
+      "dex_id": 527,
+      "res_path": "res://assets/audio/cries/pokemon/meditite.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "meditite.ogg"
+    },
+    "meganium": {
+      "species_id": "meganium",
+      "dex_id": 154,
+      "res_path": "res://assets/audio/cries/pokemon/meganium.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "meganium.ogg"
+    },
+    "meloetta_a": {
+      "species_id": "meloetta_a",
+      "dex_id": 466,
+      "res_path": "res://assets/audio/cries/pokemon/meloetta_a.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "meloetta_a.ogg"
+    },
+    "meloetta_p": {
+      "species_id": "meloetta_p",
+      "dex_id": 467,
+      "res_path": "res://assets/audio/cries/pokemon/meloetta_p.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "meloetta_p.ogg"
+    },
+    "meowth": {
+      "species_id": "meowth",
+      "dex_id": 52,
+      "res_path": "res://assets/audio/cries/pokemon/meowth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "meowth.ogg"
+    },
+    "metagross": {
+      "species_id": "metagross",
+      "dex_id": 293,
+      "res_path": "res://assets/audio/cries/pokemon/metagross.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "metagross.ogg"
+    },
+    "metang": {
+      "species_id": "metang",
+      "dex_id": 292,
+      "res_path": "res://assets/audio/cries/pokemon/metang.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "metang.ogg"
+    },
+    "metapod": {
+      "species_id": "metapod",
+      "dex_id": 11,
+      "res_path": "res://assets/audio/cries/pokemon/metapod.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "metapod.ogg"
+    },
+    "mew": {
+      "species_id": "mew",
+      "dex_id": 151,
+      "res_path": "res://assets/audio/cries/pokemon/mew.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mew.ogg"
+    },
+    "mewtwo": {
+      "species_id": "mewtwo",
+      "dex_id": 150,
+      "res_path": "res://assets/audio/cries/pokemon/mewtwo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mewtwo.ogg"
+    },
+    "mightyena": {
+      "species_id": "mightyena",
+      "dex_id": 503,
+      "res_path": "res://assets/audio/cries/pokemon/mightyena.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mightyena.ogg"
+    },
+    "milotic": {
+      "species_id": "milotic",
+      "dex_id": 335,
+      "res_path": "res://assets/audio/cries/pokemon/milotic.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "milotic.ogg"
+    },
+    "miltank": {
+      "species_id": "miltank",
+      "dex_id": 241,
+      "res_path": "res://assets/audio/cries/pokemon/miltank.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "miltank.ogg"
+    },
+    "mimejr": {
+      "species_id": "mimejr",
+      "dex_id": 258,
+      "res_path": "res://assets/audio/cries/pokemon/mimejr.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mimejr.ogg"
+    },
+    "mimikyu": {
+      "species_id": "mimikyu",
+      "dex_id": 373,
+      "res_path": "res://assets/audio/cries/pokemon/mimikyu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mimikyu.ogg"
+    },
+    "minior_c": {
+      "species_id": "minior_c",
+      "dex_id": 499,
+      "res_path": "res://assets/audio/cries/pokemon/minior_c.ogg",
+      "orig_peak_db": -1.3,
+      "target_peak_db": -6.0,
+      "source": "minior_c.ogg"
+    },
+    "minior_m": {
+      "species_id": "minior_m",
+      "dex_id": 498,
+      "res_path": "res://assets/audio/cries/pokemon/minior_m.ogg",
+      "orig_peak_db": -1.3,
+      "target_peak_db": -6.0,
+      "source": "minior_m.ogg"
+    },
+    "minun": {
+      "species_id": "minun",
+      "dex_id": 532,
+      "res_path": "res://assets/audio/cries/pokemon/minun.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "minun.ogg"
+    },
+    "misdreavus": {
+      "species_id": "misdreavus",
+      "dex_id": 200,
+      "res_path": "res://assets/audio/cries/pokemon/misdreavus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "misdreavus.ogg"
+    },
+    "mismagius": {
+      "species_id": "mismagius",
+      "dex_id": 255,
+      "res_path": "res://assets/audio/cries/pokemon/mismagius.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "mismagius.ogg"
+    },
+    "moltres": {
+      "species_id": "moltres",
+      "dex_id": 146,
+      "res_path": "res://assets/audio/cries/pokemon/moltres.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "moltres.ogg"
+    },
+    "monferno": {
+      "species_id": "monferno",
+      "dex_id": 320,
+      "res_path": "res://assets/audio/cries/pokemon/monferno.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "monferno.ogg"
+    },
+    "mrmime": {
+      "species_id": "mrmime",
+      "dex_id": 122,
+      "res_path": "res://assets/audio/cries/pokemon/mrmime.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "mrmime.ogg"
+    },
+    "mudkip": {
+      "species_id": "mudkip",
+      "dex_id": 282,
+      "res_path": "res://assets/audio/cries/pokemon/mudkip.ogg",
+      "orig_peak_db": -1.2,
+      "target_peak_db": -6.0,
+      "source": "mudkip.ogg"
+    },
+    "muk": {
+      "species_id": "muk",
+      "dex_id": 89,
+      "res_path": "res://assets/audio/cries/pokemon/muk.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "muk.ogg"
+    },
+    "munchlax": {
+      "species_id": "munchlax",
+      "dex_id": 260,
+      "res_path": "res://assets/audio/cries/pokemon/munchlax.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "munchlax.ogg"
+    },
+    "murkrow": {
+      "species_id": "murkrow",
+      "dex_id": 198,
+      "res_path": "res://assets/audio/cries/pokemon/murkrow.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "murkrow.ogg"
+    },
+    "natu": {
+      "species_id": "natu",
+      "dex_id": 177,
+      "res_path": "res://assets/audio/cries/pokemon/natu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "natu.ogg"
+    },
+    "necrozma": {
+      "species_id": "necrozma",
+      "dex_id": 450,
+      "res_path": "res://assets/audio/cries/pokemon/necrozma.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "necrozma.ogg"
+    },
+    "nidoking": {
+      "species_id": "nidoking",
+      "dex_id": 34,
+      "res_path": "res://assets/audio/cries/pokemon/nidoking.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidoking.ogg"
+    },
+    "nidoqueen": {
+      "species_id": "nidoqueen",
+      "dex_id": 31,
+      "res_path": "res://assets/audio/cries/pokemon/nidoqueen.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidoqueen.ogg"
+    },
+    "nidoranfe": {
+      "species_id": "nidoranfe",
+      "dex_id": 29,
+      "res_path": "res://assets/audio/cries/pokemon/nidoranfe.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidoranfe.ogg"
+    },
+    "nidoranma": {
+      "species_id": "nidoranma",
+      "dex_id": 32,
+      "res_path": "res://assets/audio/cries/pokemon/nidoranma.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidoranma.ogg"
+    },
+    "nidorina": {
+      "species_id": "nidorina",
+      "dex_id": 30,
+      "res_path": "res://assets/audio/cries/pokemon/nidorina.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidorina.ogg"
+    },
+    "nidorino": {
+      "species_id": "nidorino",
+      "dex_id": 33,
+      "res_path": "res://assets/audio/cries/pokemon/nidorino.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nidorino.ogg"
+    },
+    "nincada": {
+      "species_id": "nincada",
+      "dex_id": 382,
+      "res_path": "res://assets/audio/cries/pokemon/nincada.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nincada.ogg"
+    },
+    "ninetales": {
+      "species_id": "ninetales",
+      "dex_id": 38,
+      "res_path": "res://assets/audio/cries/pokemon/ninetales.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ninetales.ogg"
+    },
+    "ninjask": {
+      "species_id": "ninjask",
+      "dex_id": 356,
+      "res_path": "res://assets/audio/cries/pokemon/ninjask.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ninjask.ogg"
+    },
+    "noctowl": {
+      "species_id": "noctowl",
+      "dex_id": 164,
+      "res_path": "res://assets/audio/cries/pokemon/noctowl.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "noctowl.ogg"
+    },
+    "noibat": {
+      "species_id": "noibat",
+      "dex_id": 440,
+      "res_path": "res://assets/audio/cries/pokemon/noibat.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "noibat.ogg"
+    },
+    "noivern": {
+      "species_id": "noivern",
+      "dex_id": 441,
+      "res_path": "res://assets/audio/cries/pokemon/noivern.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "noivern.ogg"
+    },
+    "nosepass": {
+      "species_id": "nosepass",
+      "dex_id": 325,
+      "res_path": "res://assets/audio/cries/pokemon/nosepass.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nosepass.ogg"
+    },
+    "numel": {
+      "species_id": "numel",
+      "dex_id": 537,
+      "res_path": "res://assets/audio/cries/pokemon/numel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "numel.ogg"
+    },
+    "nuzleaf": {
+      "species_id": "nuzleaf",
+      "dex_id": 512,
+      "res_path": "res://assets/audio/cries/pokemon/nuzleaf.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "nuzleaf.ogg"
+    },
+    "octillery": {
+      "species_id": "octillery",
+      "dex_id": 224,
+      "res_path": "res://assets/audio/cries/pokemon/octillery.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "octillery.ogg"
+    },
+    "oddish": {
+      "species_id": "oddish",
+      "dex_id": 43,
+      "res_path": "res://assets/audio/cries/pokemon/oddish.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "oddish.ogg"
+    },
+    "omanyte": {
+      "species_id": "omanyte",
+      "dex_id": 138,
+      "res_path": "res://assets/audio/cries/pokemon/omanyte.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "omanyte.ogg"
+    },
+    "omastar": {
+      "species_id": "omastar",
+      "dex_id": 139,
+      "res_path": "res://assets/audio/cries/pokemon/omastar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "omastar.ogg"
+    },
+    "onix": {
+      "species_id": "onix",
+      "dex_id": 95,
+      "res_path": "res://assets/audio/cries/pokemon/onix.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "onix.ogg"
+    },
+    "oricorio_1": {
+      "species_id": "oricorio_1",
+      "dex_id": 430,
+      "res_path": "res://assets/audio/cries/pokemon/oricorio_1.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "oricorio_1.ogg"
+    },
+    "oricorio_2": {
+      "species_id": "oricorio_2",
+      "dex_id": 431,
+      "res_path": "res://assets/audio/cries/pokemon/oricorio_2.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "oricorio_2.ogg"
+    },
+    "oricorio_3": {
+      "species_id": "oricorio_3",
+      "dex_id": 432,
+      "res_path": "res://assets/audio/cries/pokemon/oricorio_3.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "oricorio_3.ogg"
+    },
+    "oricorio_4": {
+      "species_id": "oricorio_4",
+      "dex_id": 433,
+      "res_path": "res://assets/audio/cries/pokemon/oricorio_4.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "oricorio_4.ogg"
+    },
+    "palkia": {
+      "species_id": "palkia",
+      "dex_id": 344,
+      "res_path": "res://assets/audio/cries/pokemon/palkia.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "palkia.ogg"
+    },
+    "palossand": {
+      "species_id": "palossand",
+      "dex_id": 460,
+      "res_path": "res://assets/audio/cries/pokemon/palossand.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "palossand.ogg"
+    },
+    "paras": {
+      "species_id": "paras",
+      "dex_id": 46,
+      "res_path": "res://assets/audio/cries/pokemon/paras.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "paras.ogg"
+    },
+    "parasect": {
+      "species_id": "parasect",
+      "dex_id": 47,
+      "res_path": "res://assets/audio/cries/pokemon/parasect.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "parasect.ogg"
+    },
+    "pawniard": {
+      "species_id": "pawniard",
+      "dex_id": 330,
+      "res_path": "res://assets/audio/cries/pokemon/pawniard.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "pawniard.ogg"
+    },
+    "pelipper": {
+      "species_id": "pelipper",
+      "dex_id": 517,
+      "res_path": "res://assets/audio/cries/pokemon/pelipper.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pelipper.ogg"
+    },
+    "persian": {
+      "species_id": "persian",
+      "dex_id": 53,
+      "res_path": "res://assets/audio/cries/pokemon/persian.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "persian.ogg"
+    },
+    "phanpy": {
+      "species_id": "phanpy",
+      "dex_id": 231,
+      "res_path": "res://assets/audio/cries/pokemon/phanpy.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "phanpy.ogg"
+    },
+    "phantump": {
+      "species_id": "phantump",
+      "dex_id": 438,
+      "res_path": "res://assets/audio/cries/pokemon/phantump.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "phantump.ogg"
+    },
+    "pichu": {
+      "species_id": "pichu",
+      "dex_id": 172,
+      "res_path": "res://assets/audio/cries/pokemon/pichu.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "pichu.ogg"
+    },
+    "pidgeot": {
+      "species_id": "pidgeot",
+      "dex_id": 18,
+      "res_path": "res://assets/audio/cries/pokemon/pidgeot.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pidgeot.ogg"
+    },
+    "pidgeotto": {
+      "species_id": "pidgeotto",
+      "dex_id": 17,
+      "res_path": "res://assets/audio/cries/pokemon/pidgeotto.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pidgeotto.ogg"
+    },
+    "pidgey": {
+      "species_id": "pidgey",
+      "dex_id": 16,
+      "res_path": "res://assets/audio/cries/pokemon/pidgey.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pidgey.ogg"
+    },
+    "pikachu": {
+      "species_id": "pikachu",
+      "dex_id": 25,
+      "res_path": "res://assets/audio/cries/pokemon/pikachu.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "pikachu.ogg"
+    },
+    "piloswine": {
+      "species_id": "piloswine",
+      "dex_id": 221,
+      "res_path": "res://assets/audio/cries/pokemon/piloswine.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "piloswine.ogg"
+    },
+    "pineco": {
+      "species_id": "pineco",
+      "dex_id": 204,
+      "res_path": "res://assets/audio/cries/pokemon/pineco.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pineco.ogg"
+    },
+    "pinsir": {
+      "species_id": "pinsir",
+      "dex_id": 127,
+      "res_path": "res://assets/audio/cries/pokemon/pinsir.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pinsir.ogg"
+    },
+    "piplup": {
+      "species_id": "piplup",
+      "dex_id": 322,
+      "res_path": "res://assets/audio/cries/pokemon/piplup.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "piplup.ogg"
+    },
+    "plusle": {
+      "species_id": "plusle",
+      "dex_id": 531,
+      "res_path": "res://assets/audio/cries/pokemon/plusle.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "plusle.ogg"
+    },
+    "politoed": {
+      "species_id": "politoed",
+      "dex_id": 186,
+      "res_path": "res://assets/audio/cries/pokemon/politoed.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "politoed.ogg"
+    },
+    "poliwag": {
+      "species_id": "poliwag",
+      "dex_id": 60,
+      "res_path": "res://assets/audio/cries/pokemon/poliwag.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "poliwag.ogg"
+    },
+    "poliwhirl": {
+      "species_id": "poliwhirl",
+      "dex_id": 61,
+      "res_path": "res://assets/audio/cries/pokemon/poliwhirl.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "poliwhirl.ogg"
+    },
+    "poliwrath": {
+      "species_id": "poliwrath",
+      "dex_id": 62,
+      "res_path": "res://assets/audio/cries/pokemon/poliwrath.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "poliwrath.ogg"
+    },
+    "ponyta": {
+      "species_id": "ponyta",
+      "dex_id": 77,
+      "res_path": "res://assets/audio/cries/pokemon/ponyta.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ponyta.ogg"
+    },
+    "poochyena": {
+      "species_id": "poochyena",
+      "dex_id": 502,
+      "res_path": "res://assets/audio/cries/pokemon/poochyena.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "poochyena.ogg"
+    },
+    "porygon": {
+      "species_id": "porygon",
+      "dex_id": 137,
+      "res_path": "res://assets/audio/cries/pokemon/porygon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "porygon.ogg"
+    },
+    "porygon2": {
+      "species_id": "porygon2",
+      "dex_id": 233,
+      "res_path": "res://assets/audio/cries/pokemon/porygon2.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "porygon2.ogg"
+    },
+    "porygonz": {
+      "species_id": "porygonz",
+      "dex_id": 275,
+      "res_path": "res://assets/audio/cries/pokemon/porygonz.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "porygonz.ogg"
+    },
+    "primeape": {
+      "species_id": "primeape",
+      "dex_id": 57,
+      "res_path": "res://assets/audio/cries/pokemon/primeape.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "primeape.ogg"
+    },
+    "prinplup": {
+      "species_id": "prinplup",
+      "dex_id": 323,
+      "res_path": "res://assets/audio/cries/pokemon/prinplup.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "prinplup.ogg"
+    },
+    "probopass": {
+      "species_id": "probopass",
+      "dex_id": 326,
+      "res_path": "res://assets/audio/cries/pokemon/probopass.ogg",
+      "orig_peak_db": -0.3,
+      "target_peak_db": -6.0,
+      "source": "probopass.ogg"
+    },
+    "psyduck": {
+      "species_id": "psyduck",
+      "dex_id": 54,
+      "res_path": "res://assets/audio/cries/pokemon/psyduck.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "psyduck.ogg"
+    },
+    "pumpkaboo": {
+      "species_id": "pumpkaboo",
+      "dex_id": 489,
+      "res_path": "res://assets/audio/cries/pokemon/pumpkaboo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pumpkaboo.ogg"
+    },
+    "pupitar": {
+      "species_id": "pupitar",
+      "dex_id": 247,
+      "res_path": "res://assets/audio/cries/pokemon/pupitar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "pupitar.ogg"
+    },
+    "pyukumuku": {
+      "species_id": "pyukumuku",
+      "dex_id": 370,
+      "res_path": "res://assets/audio/cries/pokemon/pyukumuku.ogg",
+      "orig_peak_db": -0.1,
+      "target_peak_db": -6.0,
+      "source": "pyukumuku.ogg"
+    },
+    "quagsire": {
+      "species_id": "quagsire",
+      "dex_id": 195,
+      "res_path": "res://assets/audio/cries/pokemon/quagsire.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "quagsire.ogg"
+    },
+    "quilava": {
+      "species_id": "quilava",
+      "dex_id": 156,
+      "res_path": "res://assets/audio/cries/pokemon/quilava.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "quilava.ogg"
+    },
+    "quilladin": {
+      "species_id": "quilladin",
+      "dex_id": 480,
+      "res_path": "res://assets/audio/cries/pokemon/quilladin.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "quilladin.ogg"
+    },
+    "qwilfish": {
+      "species_id": "qwilfish",
+      "dex_id": 211,
+      "res_path": "res://assets/audio/cries/pokemon/qwilfish.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "qwilfish.ogg"
+    },
+    "raichu": {
+      "species_id": "raichu",
+      "dex_id": 26,
+      "res_path": "res://assets/audio/cries/pokemon/raichu.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "raichu.ogg"
+    },
+    "raikou": {
+      "species_id": "raikou",
+      "dex_id": 243,
+      "res_path": "res://assets/audio/cries/pokemon/raikou.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "raikou.ogg"
+    },
+    "ralts": {
+      "species_id": "ralts",
+      "dex_id": 285,
+      "res_path": "res://assets/audio/cries/pokemon/ralts.ogg",
+      "orig_peak_db": -0.7,
+      "target_peak_db": -6.0,
+      "source": "ralts.ogg"
+    },
+    "rampardos": {
+      "species_id": "rampardos",
+      "dex_id": 306,
+      "res_path": "res://assets/audio/cries/pokemon/rampardos.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rampardos.ogg"
+    },
+    "rapidash": {
+      "species_id": "rapidash",
+      "dex_id": 78,
+      "res_path": "res://assets/audio/cries/pokemon/rapidash.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rapidash.ogg"
+    },
+    "raticate": {
+      "species_id": "raticate",
+      "dex_id": 20,
+      "res_path": "res://assets/audio/cries/pokemon/raticate.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "raticate.ogg"
+    },
+    "rattata": {
+      "species_id": "rattata",
+      "dex_id": 19,
+      "res_path": "res://assets/audio/cries/pokemon/rattata.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rattata.ogg"
+    },
+    "rayquaza": {
+      "species_id": "rayquaza",
+      "dex_id": 342,
+      "res_path": "res://assets/audio/cries/pokemon/rayquaza.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rayquaza.ogg"
+    },
+    "regice": {
+      "species_id": "regice",
+      "dex_id": 448,
+      "res_path": "res://assets/audio/cries/pokemon/regice.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "regice.ogg"
+    },
+    "regigigas": {
+      "species_id": "regigigas",
+      "dex_id": 346,
+      "res_path": "res://assets/audio/cries/pokemon/regigigas.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "regigigas.ogg"
+    },
+    "regirock": {
+      "species_id": "regirock",
+      "dex_id": 447,
+      "res_path": "res://assets/audio/cries/pokemon/regirock.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "regirock.ogg"
+    },
+    "registeel": {
+      "species_id": "registeel",
+      "dex_id": 449,
+      "res_path": "res://assets/audio/cries/pokemon/registeel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "registeel.ogg"
+    },
+    "relicanth": {
+      "species_id": "relicanth",
+      "dex_id": 565,
+      "res_path": "res://assets/audio/cries/pokemon/relicanth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "relicanth.ogg"
+    },
+    "remoraid": {
+      "species_id": "remoraid",
+      "dex_id": 223,
+      "res_path": "res://assets/audio/cries/pokemon/remoraid.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "remoraid.ogg"
+    },
+    "reshiram": {
+      "species_id": "reshiram",
+      "dex_id": 349,
+      "res_path": "res://assets/audio/cries/pokemon/reshiram.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "reshiram.ogg"
+    },
+    "reuniclus": {
+      "species_id": "reuniclus",
+      "dex_id": 359,
+      "res_path": "res://assets/audio/cries/pokemon/reuniclus.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "reuniclus.ogg"
+    },
+    "rhydon": {
+      "species_id": "rhydon",
+      "dex_id": 112,
+      "res_path": "res://assets/audio/cries/pokemon/rhydon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rhydon.ogg"
+    },
+    "rhyhorn": {
+      "species_id": "rhyhorn",
+      "dex_id": 111,
+      "res_path": "res://assets/audio/cries/pokemon/rhyhorn.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rhyhorn.ogg"
+    },
+    "rhyperior": {
+      "species_id": "rhyperior",
+      "dex_id": 265,
+      "res_path": "res://assets/audio/cries/pokemon/rhyperior.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rhyperior.ogg"
+    },
+    "riolu": {
+      "species_id": "riolu",
+      "dex_id": 384,
+      "res_path": "res://assets/audio/cries/pokemon/riolu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "riolu.ogg"
+    },
+    "rockruff": {
+      "species_id": "rockruff",
+      "dex_id": 463,
+      "res_path": "res://assets/audio/cries/pokemon/rockruff.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rockruff.ogg"
+    },
+    "roselia": {
+      "species_id": "roselia",
+      "dex_id": 401,
+      "res_path": "res://assets/audio/cries/pokemon/roselia.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "roselia.ogg"
+    },
+    "roserade": {
+      "species_id": "roserade",
+      "dex_id": 352,
+      "res_path": "res://assets/audio/cries/pokemon/roserade.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "roserade.ogg"
+    },
+    "rotom": {
+      "species_id": "rotom",
+      "dex_id": 358,
+      "res_path": "res://assets/audio/cries/pokemon/rotom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "rotom.ogg"
+    },
+    "sableye": {
+      "species_id": "sableye",
+      "dex_id": 421,
+      "res_path": "res://assets/audio/cries/pokemon/sableye.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sableye.ogg"
+    },
+    "salamence": {
+      "species_id": "salamence",
+      "dex_id": 336,
+      "res_path": "res://assets/audio/cries/pokemon/salamence.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "salamence.ogg"
+    },
+    "sandile": {
+      "species_id": "sandile",
+      "dex_id": 409,
+      "res_path": "res://assets/audio/cries/pokemon/sandile.ogg",
+      "orig_peak_db": -0.5,
+      "target_peak_db": -6.0,
+      "source": "sandile.ogg"
+    },
+    "sandshrew": {
+      "species_id": "sandshrew",
+      "dex_id": 27,
+      "res_path": "res://assets/audio/cries/pokemon/sandshrew.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sandshrew.ogg"
+    },
+    "sandslash": {
+      "species_id": "sandslash",
+      "dex_id": 28,
+      "res_path": "res://assets/audio/cries/pokemon/sandslash.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sandslash.ogg"
+    },
+    "sandygast": {
+      "species_id": "sandygast",
+      "dex_id": 459,
+      "res_path": "res://assets/audio/cries/pokemon/sandygast.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sandygast.ogg"
+    },
+    "sceptile": {
+      "species_id": "sceptile",
+      "dex_id": 278,
+      "res_path": "res://assets/audio/cries/pokemon/sceptile.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sceptile.ogg"
+    },
+    "scizor": {
+      "species_id": "scizor",
+      "dex_id": 212,
+      "res_path": "res://assets/audio/cries/pokemon/scizor.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "scizor.ogg"
+    },
+    "scolipede": {
+      "species_id": "scolipede",
+      "dex_id": 424,
+      "res_path": "res://assets/audio/cries/pokemon/scolipede.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "scolipede.ogg"
+    },
+    "scrafty": {
+      "species_id": "scrafty",
+      "dex_id": 494,
+      "res_path": "res://assets/audio/cries/pokemon/scrafty.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "scrafty.ogg"
+    },
+    "scraggy": {
+      "species_id": "scraggy",
+      "dex_id": 493,
+      "res_path": "res://assets/audio/cries/pokemon/scraggy.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "scraggy.ogg"
+    },
+    "scyther": {
+      "species_id": "scyther",
+      "dex_id": 123,
+      "res_path": "res://assets/audio/cries/pokemon/scyther.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "scyther.ogg"
+    },
+    "seadra": {
+      "species_id": "seadra",
+      "dex_id": 117,
+      "res_path": "res://assets/audio/cries/pokemon/seadra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "seadra.ogg"
+    },
+    "seaking": {
+      "species_id": "seaking",
+      "dex_id": 119,
+      "res_path": "res://assets/audio/cries/pokemon/seaking.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "seaking.ogg"
+    },
+    "sealeo": {
+      "species_id": "sealeo",
+      "dex_id": 560,
+      "res_path": "res://assets/audio/cries/pokemon/sealeo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sealeo.ogg"
+    },
+    "seedot": {
+      "species_id": "seedot",
+      "dex_id": 511,
+      "res_path": "res://assets/audio/cries/pokemon/seedot.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "seedot.ogg"
+    },
+    "seel": {
+      "species_id": "seel",
+      "dex_id": 86,
+      "res_path": "res://assets/audio/cries/pokemon/seel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "seel.ogg"
+    },
+    "sentret": {
+      "species_id": "sentret",
+      "dex_id": 161,
+      "res_path": "res://assets/audio/cries/pokemon/sentret.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sentret.ogg"
+    },
+    "seviper": {
+      "species_id": "seviper",
+      "dex_id": 543,
+      "res_path": "res://assets/audio/cries/pokemon/seviper.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "seviper.ogg"
+    },
+    "sharpedo": {
+      "species_id": "sharpedo",
+      "dex_id": 437,
+      "res_path": "res://assets/audio/cries/pokemon/sharpedo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sharpedo.ogg"
+    },
+    "shedinja": {
+      "species_id": "shedinja",
+      "dex_id": 289,
+      "res_path": "res://assets/audio/cries/pokemon/shedinja.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "shedinja.ogg"
+    },
+    "shelgon": {
+      "species_id": "shelgon",
+      "dex_id": 396,
+      "res_path": "res://assets/audio/cries/pokemon/shelgon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shelgon.ogg"
+    },
+    "shellder": {
+      "species_id": "shellder",
+      "dex_id": 90,
+      "res_path": "res://assets/audio/cries/pokemon/shellder.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shellder.ogg"
+    },
+    "shieldon": {
+      "species_id": "shieldon",
+      "dex_id": 307,
+      "res_path": "res://assets/audio/cries/pokemon/shieldon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shieldon.ogg"
+    },
+    "shiftry": {
+      "species_id": "shiftry",
+      "dex_id": 513,
+      "res_path": "res://assets/audio/cries/pokemon/shiftry.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shiftry.ogg"
+    },
+    "shinx": {
+      "species_id": "shinx",
+      "dex_id": 388,
+      "res_path": "res://assets/audio/cries/pokemon/shinx.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shinx.ogg"
+    },
+    "shroomish": {
+      "species_id": "shroomish",
+      "dex_id": 404,
+      "res_path": "res://assets/audio/cries/pokemon/shroomish.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shroomish.ogg"
+    },
+    "shuckle": {
+      "species_id": "shuckle",
+      "dex_id": 213,
+      "res_path": "res://assets/audio/cries/pokemon/shuckle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shuckle.ogg"
+    },
+    "shuppet": {
+      "species_id": "shuppet",
+      "dex_id": 405,
+      "res_path": "res://assets/audio/cries/pokemon/shuppet.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "shuppet.ogg"
+    },
+    "silcoon": {
+      "species_id": "silcoon",
+      "dex_id": 507,
+      "res_path": "res://assets/audio/cries/pokemon/silcoon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "silcoon.ogg"
+    },
+    "skarmory": {
+      "species_id": "skarmory",
+      "dex_id": 227,
+      "res_path": "res://assets/audio/cries/pokemon/skarmory.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "skarmory.ogg"
+    },
+    "skiploom": {
+      "species_id": "skiploom",
+      "dex_id": 188,
+      "res_path": "res://assets/audio/cries/pokemon/skiploom.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "skiploom.ogg"
+    },
+    "skitty": {
+      "species_id": "skitty",
+      "dex_id": 525,
+      "res_path": "res://assets/audio/cries/pokemon/skitty.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "skitty.ogg"
+    },
+    "slaking": {
+      "species_id": "slaking",
+      "dex_id": 309,
+      "res_path": "res://assets/audio/cries/pokemon/slaking.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slaking.ogg"
+    },
+    "slakoth": {
+      "species_id": "slakoth",
+      "dex_id": 385,
+      "res_path": "res://assets/audio/cries/pokemon/slakoth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slakoth.ogg"
+    },
+    "sliggoo": {
+      "species_id": "sliggoo",
+      "dex_id": 445,
+      "res_path": "res://assets/audio/cries/pokemon/sliggoo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sliggoo.ogg"
+    },
+    "slowbro": {
+      "species_id": "slowbro",
+      "dex_id": 80,
+      "res_path": "res://assets/audio/cries/pokemon/slowbro.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slowbro.ogg"
+    },
+    "slowking": {
+      "species_id": "slowking",
+      "dex_id": 199,
+      "res_path": "res://assets/audio/cries/pokemon/slowking.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slowking.ogg"
+    },
+    "slowpoke": {
+      "species_id": "slowpoke",
+      "dex_id": 79,
+      "res_path": "res://assets/audio/cries/pokemon/slowpoke.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slowpoke.ogg"
+    },
+    "slugma": {
+      "species_id": "slugma",
+      "dex_id": 218,
+      "res_path": "res://assets/audio/cries/pokemon/slugma.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "slugma.ogg"
+    },
+    "slurpuff": {
+      "species_id": "slurpuff",
+      "dex_id": 492,
+      "res_path": "res://assets/audio/cries/pokemon/slurpuff.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "slurpuff.ogg"
+    },
+    "smeargle": {
+      "species_id": "smeargle",
+      "dex_id": 235,
+      "res_path": "res://assets/audio/cries/pokemon/smeargle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "smeargle.ogg"
+    },
+    "smoochum": {
+      "species_id": "smoochum",
+      "dex_id": 238,
+      "res_path": "res://assets/audio/cries/pokemon/smoochum.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "smoochum.ogg"
+    },
+    "sneasel": {
+      "species_id": "sneasel",
+      "dex_id": 215,
+      "res_path": "res://assets/audio/cries/pokemon/sneasel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sneasel.ogg"
+    },
+    "snorlax": {
+      "species_id": "snorlax",
+      "dex_id": 143,
+      "res_path": "res://assets/audio/cries/pokemon/snorlax.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "snorlax.ogg"
+    },
+    "snorunt": {
+      "species_id": "snorunt",
+      "dex_id": 427,
+      "res_path": "res://assets/audio/cries/pokemon/snorunt.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "snorunt.ogg"
+    },
+    "snubbull": {
+      "species_id": "snubbull",
+      "dex_id": 209,
+      "res_path": "res://assets/audio/cries/pokemon/snubbull.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "snubbull.ogg"
+    },
+    "solosis": {
+      "species_id": "solosis",
+      "dex_id": 406,
+      "res_path": "res://assets/audio/cries/pokemon/solosis.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "solosis.ogg"
+    },
+    "solrock": {
+      "species_id": "solrock",
+      "dex_id": 545,
+      "res_path": "res://assets/audio/cries/pokemon/solrock.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "solrock.ogg"
+    },
+    "spearow": {
+      "species_id": "spearow",
+      "dex_id": 21,
+      "res_path": "res://assets/audio/cries/pokemon/spearow.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "spearow.ogg"
+    },
+    "spheal": {
+      "species_id": "spheal",
+      "dex_id": 559,
+      "res_path": "res://assets/audio/cries/pokemon/spheal.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "spheal.ogg"
+    },
+    "spinarak": {
+      "species_id": "spinarak",
+      "dex_id": 167,
+      "res_path": "res://assets/audio/cries/pokemon/spinarak.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "spinarak.ogg"
+    },
+    "spinda": {
+      "species_id": "spinda",
+      "dex_id": 541,
+      "res_path": "res://assets/audio/cries/pokemon/spinda.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "spinda.ogg"
+    },
+    "spiritomb": {
+      "species_id": "spiritomb",
+      "dex_id": 295,
+      "res_path": "res://assets/audio/cries/pokemon/spiritomb.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "spiritomb.ogg"
+    },
+    "spoink": {
+      "species_id": "spoink",
+      "dex_id": 539,
+      "res_path": "res://assets/audio/cries/pokemon/spoink.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "spoink.ogg"
+    },
+    "squirtle": {
+      "species_id": "squirtle",
+      "dex_id": 7,
+      "res_path": "res://assets/audio/cries/pokemon/squirtle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "squirtle.ogg"
+    },
+    "stantler": {
+      "species_id": "stantler",
+      "dex_id": 234,
+      "res_path": "res://assets/audio/cries/pokemon/stantler.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "stantler.ogg"
+    },
+    "starmie": {
+      "species_id": "starmie",
+      "dex_id": 121,
+      "res_path": "res://assets/audio/cries/pokemon/starmie.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "starmie.ogg"
+    },
+    "staryu": {
+      "species_id": "staryu",
+      "dex_id": 120,
+      "res_path": "res://assets/audio/cries/pokemon/staryu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "staryu.ogg"
+    },
+    "steelix": {
+      "species_id": "steelix",
+      "dex_id": 208,
+      "res_path": "res://assets/audio/cries/pokemon/steelix.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "steelix.ogg"
+    },
+    "stufful": {
+      "species_id": "stufful",
+      "dex_id": 451,
+      "res_path": "res://assets/audio/cries/pokemon/stufful.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "stufful.ogg"
+    },
+    "stunfisk": {
+      "species_id": "stunfisk",
+      "dex_id": 420,
+      "res_path": "res://assets/audio/cries/pokemon/stunfisk.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "stunfisk.ogg"
+    },
+    "sudowoodo": {
+      "species_id": "sudowoodo",
+      "dex_id": 185,
+      "res_path": "res://assets/audio/cries/pokemon/sudowoodo.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sudowoodo.ogg"
+    },
+    "suicune": {
+      "species_id": "suicune",
+      "dex_id": 245,
+      "res_path": "res://assets/audio/cries/pokemon/suicune.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "suicune.ogg"
+    },
+    "sunflora": {
+      "species_id": "sunflora",
+      "dex_id": 192,
+      "res_path": "res://assets/audio/cries/pokemon/sunflora.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sunflora.ogg"
+    },
+    "sunkern": {
+      "species_id": "sunkern",
+      "dex_id": 191,
+      "res_path": "res://assets/audio/cries/pokemon/sunkern.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "sunkern.ogg"
+    },
+    "surskit": {
+      "species_id": "surskit",
+      "dex_id": 518,
+      "res_path": "res://assets/audio/cries/pokemon/surskit.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "surskit.ogg"
+    },
+    "swablu": {
+      "species_id": "swablu",
+      "dex_id": 442,
+      "res_path": "res://assets/audio/cries/pokemon/swablu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "swablu.ogg"
+    },
+    "swalot": {
+      "species_id": "swalot",
+      "dex_id": 536,
+      "res_path": "res://assets/audio/cries/pokemon/swalot.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "swalot.ogg"
+    },
+    "swampert": {
+      "species_id": "swampert",
+      "dex_id": 284,
+      "res_path": "res://assets/audio/cries/pokemon/swampert.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "swampert.ogg"
+    },
+    "swellow": {
+      "species_id": "swellow",
+      "dex_id": 515,
+      "res_path": "res://assets/audio/cries/pokemon/swellow.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "swellow.ogg"
+    },
+    "swinub": {
+      "species_id": "swinub",
+      "dex_id": 220,
+      "res_path": "res://assets/audio/cries/pokemon/swinub.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "swinub.ogg"
+    },
+    "swirlix": {
+      "species_id": "swirlix",
+      "dex_id": 491,
+      "res_path": "res://assets/audio/cries/pokemon/swirlix.ogg",
+      "orig_peak_db": -0.4,
+      "target_peak_db": -6.0,
+      "source": "swirlix.ogg"
+    },
+    "sylveon": {
+      "species_id": "sylveon",
+      "dex_id": 339,
+      "res_path": "res://assets/audio/cries/pokemon/sylveon.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "sylveon.ogg"
+    },
+    "taillow": {
+      "species_id": "taillow",
+      "dex_id": 514,
+      "res_path": "res://assets/audio/cries/pokemon/taillow.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "taillow.ogg"
+    },
+    "talonflame": {
+      "species_id": "talonflame",
+      "dex_id": 372,
+      "res_path": "res://assets/audio/cries/pokemon/talonflame.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "talonflame.ogg"
+    },
+    "tangela": {
+      "species_id": "tangela",
+      "dex_id": 114,
+      "res_path": "res://assets/audio/cries/pokemon/tangela.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tangela.ogg"
+    },
+    "tangrowth": {
+      "species_id": "tangrowth",
+      "dex_id": 266,
+      "res_path": "res://assets/audio/cries/pokemon/tangrowth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tangrowth.ogg"
+    },
+    "tauros": {
+      "species_id": "tauros",
+      "dex_id": 128,
+      "res_path": "res://assets/audio/cries/pokemon/tauros.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tauros.ogg"
+    },
+    "teddiursa": {
+      "species_id": "teddiursa",
+      "dex_id": 216,
+      "res_path": "res://assets/audio/cries/pokemon/teddiursa.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "teddiursa.ogg"
+    },
+    "tentacool": {
+      "species_id": "tentacool",
+      "dex_id": 72,
+      "res_path": "res://assets/audio/cries/pokemon/tentacool.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tentacool.ogg"
+    },
+    "tentacruel": {
+      "species_id": "tentacruel",
+      "dex_id": 73,
+      "res_path": "res://assets/audio/cries/pokemon/tentacruel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tentacruel.ogg"
+    },
+    "togekiss": {
+      "species_id": "togekiss",
+      "dex_id": 269,
+      "res_path": "res://assets/audio/cries/pokemon/togekiss.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "togekiss.ogg"
+    },
+    "togepi": {
+      "species_id": "togepi",
+      "dex_id": 175,
+      "res_path": "res://assets/audio/cries/pokemon/togepi.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "togepi.ogg"
+    },
+    "togetic": {
+      "species_id": "togetic",
+      "dex_id": 176,
+      "res_path": "res://assets/audio/cries/pokemon/togetic.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "togetic.ogg"
+    },
+    "torchic": {
+      "species_id": "torchic",
+      "dex_id": 279,
+      "res_path": "res://assets/audio/cries/pokemon/torchic.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "torchic.ogg"
+    },
+    "torkoal": {
+      "species_id": "torkoal",
+      "dex_id": 488,
+      "res_path": "res://assets/audio/cries/pokemon/torkoal.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "torkoal.ogg"
+    },
+    "torterra": {
+      "species_id": "torterra",
+      "dex_id": 318,
+      "res_path": "res://assets/audio/cries/pokemon/torterra.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "torterra.ogg"
+    },
+    "totodile": {
+      "species_id": "totodile",
+      "dex_id": 158,
+      "res_path": "res://assets/audio/cries/pokemon/totodile.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "totodile.ogg"
+    },
+    "toxapex": {
+      "species_id": "toxapex",
+      "dex_id": 455,
+      "res_path": "res://assets/audio/cries/pokemon/toxapex.ogg",
+      "orig_peak_db": -0.0,
+      "target_peak_db": -6.0,
+      "source": "toxapex.ogg"
+    },
+    "trapinch": {
+      "species_id": "trapinch",
+      "dex_id": 392,
+      "res_path": "res://assets/audio/cries/pokemon/trapinch.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "trapinch.ogg"
+    },
+    "treecko": {
+      "species_id": "treecko",
+      "dex_id": 276,
+      "res_path": "res://assets/audio/cries/pokemon/treecko.ogg",
+      "orig_peak_db": -0.4,
+      "target_peak_db": -6.0,
+      "source": "treecko.ogg"
+    },
+    "trevenant": {
+      "species_id": "trevenant",
+      "dex_id": 439,
+      "res_path": "res://assets/audio/cries/pokemon/trevenant.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "trevenant.ogg"
+    },
+    "tropius": {
+      "species_id": "tropius",
+      "dex_id": 556,
+      "res_path": "res://assets/audio/cries/pokemon/tropius.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tropius.ogg"
+    },
+    "trubbish": {
+      "species_id": "trubbish",
+      "dex_id": 434,
+      "res_path": "res://assets/audio/cries/pokemon/trubbish.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "trubbish.ogg"
+    },
+    "turtwig": {
+      "species_id": "turtwig",
+      "dex_id": 316,
+      "res_path": "res://assets/audio/cries/pokemon/turtwig.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "turtwig.ogg"
+    },
+    "typhlosion": {
+      "species_id": "typhlosion",
+      "dex_id": 157,
+      "res_path": "res://assets/audio/cries/pokemon/typhlosion.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "typhlosion.ogg"
+    },
+    "tyranitar": {
+      "species_id": "tyranitar",
+      "dex_id": 248,
+      "res_path": "res://assets/audio/cries/pokemon/tyranitar.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tyranitar.ogg"
+    },
+    "tyrantrum": {
+      "species_id": "tyrantrum",
+      "dex_id": 426,
+      "res_path": "res://assets/audio/cries/pokemon/tyrantrum.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tyrantrum.ogg"
+    },
+    "tyrogue": {
+      "species_id": "tyrogue",
+      "dex_id": 236,
+      "res_path": "res://assets/audio/cries/pokemon/tyrogue.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tyrogue.ogg"
+    },
+    "tyrunt": {
+      "species_id": "tyrunt",
+      "dex_id": 425,
+      "res_path": "res://assets/audio/cries/pokemon/tyrunt.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "tyrunt.ogg"
+    },
+    "u_necrozma": {
+      "species_id": "u_necrozma",
+      "dex_id": 470,
+      "res_path": "res://assets/audio/cries/pokemon/u_necrozma.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "u_necrozma.ogg"
+    },
+    "umbreon": {
+      "species_id": "umbreon",
+      "dex_id": 197,
+      "res_path": "res://assets/audio/cries/pokemon/umbreon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "umbreon.ogg"
+    },
+    "unown": {
+      "species_id": "unown",
+      "dex_id": 201,
+      "res_path": "res://assets/audio/cries/pokemon/unown.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "unown.ogg"
+    },
+    "ursaring": {
+      "species_id": "ursaring",
+      "dex_id": 217,
+      "res_path": "res://assets/audio/cries/pokemon/ursaring.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "ursaring.ogg"
+    },
+    "vaporeon": {
+      "species_id": "vaporeon",
+      "dex_id": 134,
+      "res_path": "res://assets/audio/cries/pokemon/vaporeon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "vaporeon.ogg"
+    },
+    "venipede": {
+      "species_id": "venipede",
+      "dex_id": 422,
+      "res_path": "res://assets/audio/cries/pokemon/venipede.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "venipede.ogg"
+    },
+    "venomoth": {
+      "species_id": "venomoth",
+      "dex_id": 49,
+      "res_path": "res://assets/audio/cries/pokemon/venomoth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "venomoth.ogg"
+    },
+    "venonat": {
+      "species_id": "venonat",
+      "dex_id": 48,
+      "res_path": "res://assets/audio/cries/pokemon/venonat.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "venonat.ogg"
+    },
+    "venusaur": {
+      "species_id": "venusaur",
+      "dex_id": 3,
+      "res_path": "res://assets/audio/cries/pokemon/venusaur.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "venusaur.ogg"
+    },
+    "vibrava": {
+      "species_id": "vibrava",
+      "dex_id": 393,
+      "res_path": "res://assets/audio/cries/pokemon/vibrava.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "vibrava.ogg"
+    },
+    "victreebel": {
+      "species_id": "victreebel",
+      "dex_id": 71,
+      "res_path": "res://assets/audio/cries/pokemon/victreebel.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "victreebel.ogg"
+    },
+    "vigoroth": {
+      "species_id": "vigoroth",
+      "dex_id": 386,
+      "res_path": "res://assets/audio/cries/pokemon/vigoroth.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "vigoroth.ogg"
+    },
+    "vileplume": {
+      "species_id": "vileplume",
+      "dex_id": 45,
+      "res_path": "res://assets/audio/cries/pokemon/vileplume.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "vileplume.ogg"
+    },
+    "volbeat": {
+      "species_id": "volbeat",
+      "dex_id": 533,
+      "res_path": "res://assets/audio/cries/pokemon/volbeat.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "volbeat.ogg"
+    },
+    "volcarona": {
+      "species_id": "volcarona",
+      "dex_id": 374,
+      "res_path": "res://assets/audio/cries/pokemon/volcarona.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "volcarona.ogg"
+    },
+    "voltorb": {
+      "species_id": "voltorb",
+      "dex_id": 100,
+      "res_path": "res://assets/audio/cries/pokemon/voltorb.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "voltorb.ogg"
+    },
+    "vulpix": {
+      "species_id": "vulpix",
+      "dex_id": 37,
+      "res_path": "res://assets/audio/cries/pokemon/vulpix.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "vulpix.ogg"
+    },
+    "wailmer": {
+      "species_id": "wailmer",
+      "dex_id": 387,
+      "res_path": "res://assets/audio/cries/pokemon/wailmer.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wailmer.ogg"
+    },
+    "wailord": {
+      "species_id": "wailord",
+      "dex_id": 314,
+      "res_path": "res://assets/audio/cries/pokemon/wailord.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wailord.ogg"
+    },
+    "walrein": {
+      "species_id": "walrein",
+      "dex_id": 561,
+      "res_path": "res://assets/audio/cries/pokemon/walrein.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "walrein.ogg"
+    },
+    "wartortle": {
+      "species_id": "wartortle",
+      "dex_id": 8,
+      "res_path": "res://assets/audio/cries/pokemon/wartortle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wartortle.ogg"
+    },
+    "weavile": {
+      "species_id": "weavile",
+      "dex_id": 262,
+      "res_path": "res://assets/audio/cries/pokemon/weavile.ogg",
+      "orig_peak_db": -0.5,
+      "target_peak_db": -6.0,
+      "source": "weavile.ogg"
+    },
+    "weedle": {
+      "species_id": "weedle",
+      "dex_id": 13,
+      "res_path": "res://assets/audio/cries/pokemon/weedle.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "weedle.ogg"
+    },
+    "weepinbell": {
+      "species_id": "weepinbell",
+      "dex_id": 70,
+      "res_path": "res://assets/audio/cries/pokemon/weepinbell.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "weepinbell.ogg"
+    },
+    "weezing": {
+      "species_id": "weezing",
+      "dex_id": 110,
+      "res_path": "res://assets/audio/cries/pokemon/weezing.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "weezing.ogg"
+    },
+    "whimsicott": {
+      "species_id": "whimsicott",
+      "dex_id": 360,
+      "res_path": "res://assets/audio/cries/pokemon/whimsicott.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "whimsicott.ogg"
+    },
+    "whirlipede": {
+      "species_id": "whirlipede",
+      "dex_id": 423,
+      "res_path": "res://assets/audio/cries/pokemon/whirlipede.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "whirlipede.ogg"
+    },
+    "whiscash": {
+      "species_id": "whiscash",
+      "dex_id": 547,
+      "res_path": "res://assets/audio/cries/pokemon/whiscash.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "whiscash.ogg"
+    },
+    "whismur": {
+      "species_id": "whismur",
+      "dex_id": 520,
+      "res_path": "res://assets/audio/cries/pokemon/whismur.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "whismur.ogg"
+    },
+    "wigglytuff": {
+      "species_id": "wigglytuff",
+      "dex_id": 40,
+      "res_path": "res://assets/audio/cries/pokemon/wigglytuff.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wigglytuff.ogg"
+    },
+    "wimpod": {
+      "species_id": "wimpod",
+      "dex_id": 474,
+      "res_path": "res://assets/audio/cries/pokemon/wimpod.ogg",
+      "orig_peak_db": -0.9,
+      "target_peak_db": -6.0,
+      "source": "wimpod.ogg"
+    },
+    "wingull": {
+      "species_id": "wingull",
+      "dex_id": 516,
+      "res_path": "res://assets/audio/cries/pokemon/wingull.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wingull.ogg"
+    },
+    "wobbuffet": {
+      "species_id": "wobbuffet",
+      "dex_id": 202,
+      "res_path": "res://assets/audio/cries/pokemon/wobbuffet.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wobbuffet.ogg"
+    },
+    "wooper": {
+      "species_id": "wooper",
+      "dex_id": 194,
+      "res_path": "res://assets/audio/cries/pokemon/wooper.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wooper.ogg"
+    },
+    "wurmple": {
+      "species_id": "wurmple",
+      "dex_id": 506,
+      "res_path": "res://assets/audio/cries/pokemon/wurmple.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wurmple.ogg"
+    },
+    "wynaut": {
+      "species_id": "wynaut",
+      "dex_id": 253,
+      "res_path": "res://assets/audio/cries/pokemon/wynaut.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "wynaut.ogg"
+    },
+    "xatu": {
+      "species_id": "xatu",
+      "dex_id": 178,
+      "res_path": "res://assets/audio/cries/pokemon/xatu.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "xatu.ogg"
+    },
+    "yamask": {
+      "species_id": "yamask",
+      "dex_id": 411,
+      "res_path": "res://assets/audio/cries/pokemon/yamask.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "yamask.ogg"
+    },
+    "yanma": {
+      "species_id": "yanma",
+      "dex_id": 193,
+      "res_path": "res://assets/audio/cries/pokemon/yanma.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "yanma.ogg"
+    },
+    "yanmega": {
+      "species_id": "yanmega",
+      "dex_id": 270,
+      "res_path": "res://assets/audio/cries/pokemon/yanmega.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "yanmega.ogg"
+    },
+    "zangoose": {
+      "species_id": "zangoose",
+      "dex_id": 542,
+      "res_path": "res://assets/audio/cries/pokemon/zangoose.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zangoose.ogg"
+    },
+    "zapdos": {
+      "species_id": "zapdos",
+      "dex_id": 145,
+      "res_path": "res://assets/audio/cries/pokemon/zapdos.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zapdos.ogg"
+    },
+    "zekrom": {
+      "species_id": "zekrom",
+      "dex_id": 350,
+      "res_path": "res://assets/audio/cries/pokemon/zekrom.ogg",
+      "orig_peak_db": -0.2,
+      "target_peak_db": -6.0,
+      "source": "zekrom.ogg"
+    },
+    "zigzagoon": {
+      "species_id": "zigzagoon",
+      "dex_id": 504,
+      "res_path": "res://assets/audio/cries/pokemon/zigzagoon.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zigzagoon.ogg"
+    },
+    "zoroark": {
+      "species_id": "zoroark",
+      "dex_id": 338,
+      "res_path": "res://assets/audio/cries/pokemon/zoroark.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zoroark.ogg"
+    },
+    "zorua": {
+      "species_id": "zorua",
+      "dex_id": 399,
+      "res_path": "res://assets/audio/cries/pokemon/zorua.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zorua.ogg"
+    },
+    "zubat": {
+      "species_id": "zubat",
+      "dex_id": 41,
+      "res_path": "res://assets/audio/cries/pokemon/zubat.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zubat.ogg"
+    },
+    "zweilous": {
+      "species_id": "zweilous",
+      "dex_id": 376,
+      "res_path": "res://assets/audio/cries/pokemon/zweilous.ogg",
+      "orig_peak_db": 0.0,
+      "target_peak_db": -6.0,
+      "source": "zweilous.ogg"
+    },
+    "cherubi": {
+      "species_id": "cherubi",
+      "dex_id": 566,
+      "national_dex_id": 420,
+      "path": "res://assets/audio/cries/pokemon/cherubi.ogg",
+      "source": "PokeAPI/cries"
+    },
+    "burmy": {
+      "species_id": "burmy",
+      "dex_id": 567,
+      "national_dex_id": 412,
+      "path": "res://assets/audio/cries/pokemon/burmy.ogg",
+      "source": "PokeAPI/cries"
+    },
+    "combee": {
+      "species_id": "combee",
+      "dex_id": 568,
+      "national_dex_id": 415,
+      "path": "res://assets/audio/cries/pokemon/combee.ogg",
+      "source": "PokeAPI/cries"
+    }
+  }
+}

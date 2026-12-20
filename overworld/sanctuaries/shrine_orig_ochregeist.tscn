@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_ochregeist.tres" id="enc_data"]
+
+[node name="ShrineOrigOchregeist" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_ochregeist"
+legendary_species_id = "ochregeist"
+boss_level = 72
+cave_theme = "astral_rift"
+biome_layout_override = "ancient_columned_ruin"
+shrine_title_override = "OCHRE BASIN FOSSIL CRYPT"
+entrance_style_override = "flare_primal"
+cry_line_override = "OOO-KREEH!! Sandstone dust spirals around bronze runes as Ochregeist coalesces above the crypt!"
+ambient_cue_override = "amb_ancient_ruin"
+shrine_bgm_override = "bgm_shrine_ancient_ruin"
+battle_bgm_override = "bgm_battle_legendary_temporal"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "tectonic_pulses"
+fallback_exit_scene = "res://scenes/overworld/ochrebasin.tscn"

@@ -1,0 +1,482 @@
+class_name ProvingPitRental
+extends LandmarkStageBase
+
+## Side-Mission POI #7 — The Proving Pit — Rental Wing (res://scenes/pois/ProvingPitRental.tscn).
+## Side wing to the Battle Tower / Dojo:
+##  - Drafts 3 random prehistoric creatures from a 6-creature pool (including rare Fusions
+##    and late-game species) inside a Carved Aged-Bronze & Dark-Basalt 9-slice Draft UI.
+##  - Allows swapping 1 creature from the defeated opponent's team after each win via
+##    BattleTowerManager (`draft_rental` ruleset)!
+## Target Capture: _visual_check/80f_proving_pit_rental_draft.png
+
+signal draft_pool_rolled(pool: Array[Dictionary])
+signal rental_team_locked(team: Array[Dictionary])
+signal opponent_swap_completed(swapped_out_name: String, swapped_in_name: String, new_team: Array[Dictionary])
+
+const RENTAL_CANDIDATE_POOL: Array[Dictionary] = [
+	{
+		"species_id": "pyrodon",
+		"is_fused": true,
+		"head_species_id": "pyrodon",
+		"body_species_id": "fulgurops",
+		"display_name": "Pyrogurops",
+		"types": ["Fire", "Electric"],
+		"ability": "ember_rush",
+		"held_item": "cinder_amber",
+		"moves": ["flamethrower", "thunderbolt", "quick_attack", "dragon_claw"],
+		"tag": "RARE FUSION",
+	},
+	{
+		"species_id": "tidalyx",
+		"is_fused": true,
+		"head_species_id": "tidalyx",
+		"body_species_id": "verdalo",
+		"display_name": "Tidalalo",
+		"types": ["Water", "Grass"],
+		"ability": "cycad_bloom",
+		"held_item": "tideglass_pearl",
+		"moves": ["surf", "leaf_blade", "ice_beam", "recover"],
+		"tag": "RARE FUSION",
+	},
+	{
+		"species_id": "tyrantrum",
+		"is_fused": false,
+		"display_name": "Tyrantrum",
+		"types": ["Rock", "Dragon"],
+		"ability": "strong_jaw",
+		"held_item": "focus_sash",
+		"moves": ["head_smash", "dragon_claw", "crunch", "earthquake"],
+		"tag": "LATE-GAME",
+	},
+	{
+		"species_id": "ashenmaw",
+		"is_fused": false,
+		"display_name": "Ashenmaw",
+		"types": ["Fire", "Rock"],
+		"ability": "drought",
+		"held_item": "amber_heart",
+		"moves": ["lava_plume", "stone_edge", "earthquake", "flare_blitz"],
+		"tag": "WEATHER APEX",
+	},
+	{
+		"species_id": "monsoodon",
+		"is_fused": false,
+		"display_name": "Monsoodon",
+		"types": ["Water", "Ice"],
+		"ability": "riptide_slip",
+		"held_item": "leftovers",
+		"moves": ["hydro_pump", "blizzard", "aqua_jet", "protect"],
+		"tag": "WEATHER APEX",
+	},
+	{
+		"species_id": "aerodactyl",
+		"is_fused": false,
+		"display_name": "Aerodactyl",
+		"types": ["Rock", "Flying"],
+		"ability": "pressure",
+		"held_item": "scope_lens",
+		"moves": ["rock_slide", "aerial_ace", "crunch", "iron_head"],
+		"tag": "ANCIENT SKY",
+	},
+]
+
+var tower_manager: BattleTowerManager = null
+var draft_pool: Array[Dictionary] = []
+var selected_indices: Array[int] = []
+var active_rental_team: Array[Dictionary] = []
+var last_opponent_team: Array[Dictionary] = []
+var current_streak: int = 0
+static var _burnished_selected_sb: StyleBoxTexture = null
+
+
+static func _get_burnished_selected_card_stylebox() -> StyleBoxTexture:
+	## Rich burnished-bronze (#4A3312) 9-slice StyleBoxTexture with bright gold pixel border
+	## so cyan RARE FUSION tags and white move/item text stay crisp and high-contrast!
+	if _burnished_selected_sb != null:
+		return _burnished_selected_sb
+	var w := 24
+	var h := 24
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var outer_dark := Color("#160E06")
+	var gold_bright := Color("#FFD866")
+	var gold_mid := Color("#E2A83B")
+	var bronze_rim := Color("#7C541E")
+	var fill_base := Color("#4A3312")
+	var fill_hatch := Color("#3E2A0E")
+	var rivet_hi := Color("#FFF3B8")
+	for y in range(h):
+		for x in range(w):
+			var on_outer := (x == 0 or y == 0 or x == w - 1 or y == h - 1)
+			var on_gold := (x == 1 or y == 1 or x == w - 2 or y == h - 2)
+			var on_inner_rim := (x == 2 or y == 2 or x == w - 3 or y == h - 3)
+			if on_outer:
+				img.set_pixel(x, y, outer_dark)
+			elif on_gold:
+				img.set_pixel(x, y, gold_bright if (y <= 1 or x <= 1) else gold_mid)
+			elif on_inner_rim:
+				img.set_pixel(x, y, bronze_rim)
+			else:
+				var hatch := ((x + y) % 4 == 0)
+				img.set_pixel(x, y, fill_hatch if hatch else fill_base)
+	# Bright gold corner rivets (3x3 corner studs)
+	for corner: Vector2i in [Vector2i(2, 2), Vector2i(w - 3, 2), Vector2i(2, h - 3), Vector2i(w - 3, h - 3)]:
+		img.set_pixel(corner.x, corner.y, rivet_hi)
+	var tex := ImageTexture.create_from_image(img)
+	var sb := StyleBoxTexture.new()
+	sb.texture = tex
+	sb.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+	sb.texture_margin_left = 5.0
+	sb.texture_margin_right = 5.0
+	sb.texture_margin_top = 5.0
+	sb.texture_margin_bottom = 5.0
+	sb.content_margin_left = 4.0
+	sb.content_margin_right = 4.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	_burnished_selected_sb = sb
+	return sb
+
+
+func _ready() -> void:
+	landmark_id = "proving_pit_rental"
+	landmark_title = "PROVING PIT · RENTAL WING"
+	landmark_subtitle = "DRAFT 3 CREATURES · SWAP 1 AFTER EACH WIN"
+	tower_manager = BattleTowerManager.new()
+	tower_manager.name = "ProvingPitTowerManager"
+	add_child(tower_manager)
+	super._ready()
+	roll_draft_pool(0)
+	if QuestManager != null and not QuestManager.is_quest_completed("side_proving_pit_rental"):
+		if not QuestManager.is_quest_active("side_proving_pit_rental"):
+			QuestManager.start_quest("side_proving_pit_rental", false)
+
+
+func _get_default_camera_pose() -> Dictionary:
+	return { "pos": Vector3(0.0, 6.2, 10.6), "rot": Vector3(-25.0, 0.0, 0.0), "fov": 36.0 }
+
+
+func _get_default_env_colors() -> Dictionary:
+	return {
+		"bg": Color("#131520"),
+		"ambient": Color("#484E64"),
+		"ambient_energy": 0.90,
+		"sun_color": Color("#FFD698"),
+		"sun_energy": 1.28,
+		"sun_rot": Vector3(-44.0, -28.0, 0.0),
+		"fog_enabled": true,
+		"fog_color": Color("#191C2B"),
+		"fog_density": 0.011,
+		"glow_intensity": 0.60,
+	}
+
+
+func _build_landmark_geometry() -> void:
+	var floor_mat := make_pixel_preset_mat("slate_cracked_tiles", Color("#8C94AA"), Vector3(8.0, 8.0, 1.0))
+	var wall_mat := make_pixel_preset_mat("hearth_stone_masonry", Color("#6A7084"), Vector3(1.2, 1.2, 1.0), false, Color(0, 0, 0, 0), 0.0, true)
+	var bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#DFB880"), Vector3(1.5, 1.0, 1.0), true, Color(0, 0, 0, 0), 0.0, true)
+
+	add_plane(stage_root, Vector2(22.0, 18.0), Vector3(0.0, 0.0, -1.0), floor_mat)
+	add_box(stage_root, Vector3(18.0, 5.2, 0.6), Vector3(0.0, 2.6, -6.5), wall_mat)
+	for sx: float in [-5.4, 5.4]:
+		add_brazier(stage_root, Vector3(sx, 0.0, -4.6), Color("#F4A236"), 1.65)
+	add_box(stage_root, Vector3(6.8, 0.45, 2.2), Vector3(0.0, 0.22, -4.8), bronze_mat)
+	spawn_player_at(Vector3(0.0, 0.0, 3.8), 3)
+	spawn_character_3d("trial_guide", Vector3(0.0, 0.45, -4.8), 0, 1.50)
+
+
+func roll_draft_pool(seed_offset: int = 0) -> Array[Dictionary]:
+	## Rolls 6 Lv.50 prehistoric rental creatures (guaranteed 2 rare Fusions + 4 late-game species!).
+	draft_pool.clear()
+	selected_indices.clear()
+	var n := RENTAL_CANDIDATE_POOL.size()
+	for i in range(6):
+		var tpl: Dictionary = RENTAL_CANDIDATE_POOL[(i + seed_offset) % n]
+		var sp_id := str(tpl["species_id"])
+		var mon := GameState.create_creature(sp_id, 50)
+		mon["display_name"] = str(tpl["display_name"])
+		mon["types"] = (tpl["types"] as Array).duplicate()
+		mon["ability"] = str(tpl["ability"])
+		mon["held_item"] = str(tpl["held_item"])
+		mon["is_fused"] = bool(tpl.get("is_fused", false))
+		if mon["is_fused"]:
+			mon["head_species_id"] = str(tpl.get("head_species_id", sp_id))
+			mon["body_species_id"] = str(tpl.get("body_species_id", sp_id))
+		mon["rental_tag"] = str(tpl.get("tag", "RENTAL"))
+		mon["hp"] = int(mon.get("max_hp", 145))
+		draft_pool.append(mon)
+	draft_pool_rolled.emit(draft_pool.duplicate(true))
+	return draft_pool.duplicate(true)
+
+
+func toggle_draft_pick(pool_index: int) -> Array[int]:
+	if pool_index < 0 or pool_index >= draft_pool.size():
+		return selected_indices.duplicate()
+	if selected_indices.has(pool_index):
+		selected_indices.erase(pool_index)
+	elif selected_indices.size() < 3:
+		selected_indices.append(pool_index)
+	if is_instance_valid(_modal_layer):
+		open_rental_draft_ui()
+	return selected_indices.duplicate()
+
+
+func confirm_draft_team() -> Dictionary:
+	if selected_indices.size() != 3:
+		return { "ok": false, "reason": "must_select_3" }
+	active_rental_team.clear()
+	for idx in selected_indices:
+		active_rental_team.append((draft_pool[idx] as Dictionary).duplicate(true))
+	# Build first opponent team of 3 distinct Lv.50 creatures eligible for post-win 1-for-1 swap!
+	last_opponent_team = [
+		GameState.create_creature("fulgurops", 50),
+		GameState.create_creature("gildodon", 50),
+		GameState.create_creature("verdalo", 50),
+	]
+	rental_team_locked.emit(active_rental_team.duplicate(true))
+	var bctx := {
+		"mode": "trainer",
+		"is_battle_tower": true,
+		"is_battle_factory": true,
+		"is_simulated_bout": true,
+		"trainer_id": "proving_pit_rental_r1",
+		"trainer_name": "Rental Ace Renn",
+		"arena_theme": "triassic_stadium",
+		"battle_bgm": "battle_trainer",
+		"party_roster": last_opponent_team.duplicate(true),
+		"bp_reward": 12,
+		"landmark_id": landmark_id,
+	}
+	return { "ok": true, "team": active_rental_team.duplicate(true), "battle_context": launch_landmark_battle(bctx, false) }
+
+
+func execute_post_win_opponent_swap(my_slot_idx: int, opp_slot_idx: int) -> Dictionary:
+	## Swaps 1 rental creature for 1 creature from the defeated opponent's team after a win!
+	if my_slot_idx < 0 or my_slot_idx >= active_rental_team.size():
+		return { "ok": false, "reason": "invalid_my_slot" }
+	if opp_slot_idx < 0 or opp_slot_idx >= last_opponent_team.size():
+		return { "ok": false, "reason": "invalid_opp_slot" }
+	var out_name := str((active_rental_team[my_slot_idx] as Dictionary).get("display_name", "Rental"))
+	var incoming: Dictionary = (last_opponent_team[opp_slot_idx] as Dictionary).duplicate(true)
+	incoming["hp"] = int(incoming.get("max_hp", 145))
+	var in_name := str(incoming.get("display_name", str(incoming.get("species_id", "")).capitalize()))
+	active_rental_team[my_slot_idx] = incoming
+	current_streak += 1
+	if GameState != null:
+		GameState.factory_best_streak = maxi(GameState.factory_best_streak, current_streak)
+		GameState.add_battle_points(12, false)
+	if QuestManager != null:
+		QuestManager.set_poi_flag("proving_pit_rental_streak", current_streak)
+		QuestManager.complete_quest("side_proving_pit_rental", true)
+	opponent_swap_completed.emit(out_name, in_name, active_rental_team.duplicate(true))
+	return {
+		"ok": true,
+		"streak": current_streak,
+		"swapped_out": out_name,
+		"swapped_in": in_name,
+		"team": active_rental_team.duplicate(true),
+	}
+
+
+func _resolve_draft_sprite(mon: Dictionary) -> Texture2D:
+	if bool(mon.get("is_fused", false)):
+		var h_id := str(mon.get("head_species_id", mon.get("species_id", "pyrodon")))
+		var b_id := str(mon.get("body_species_id", mon.get("species_id", "fulgurops")))
+		var vis := FusionSpriteBuilder.build_fusion_visual(h_id, b_id, false, "", FusionSpriteBuilder.VARIANT_BADASS, 0)
+		var ft := vis.get("texture") as Texture2D
+		if ft != null:
+			return ft
+	PortedDexLoader.ensure_loaded()
+	var sp := str(mon.get("species_id", "tyrantrum"))
+	var tex := PortedDexLoader.get_base_sprite(sp)
+	if tex == null:
+		tex = BW2SpriteAtlas.get_species_texture(sp)
+	return tex
+
+
+func open_rental_draft_ui() -> CanvasLayer:
+	## Full Carved Aged-Bronze & Dark-Basalt 9-Slice Rental Wing Draft Console (ZERO StyleBoxFlat!)
+	## Carefully proportioned for exact 384x240 integer pixel layout with zero horizontal clipping!
+	close_modal()
+	_modal_layer = CanvasLayer.new()
+	_modal_layer.name = "ProvingPitRentalDraftUI"
+	_modal_layer.layer = 84
+	add_child(_modal_layer)
+
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.offset_left = 6.0
+	margin.offset_right = -6.0
+	margin.offset_top = 46.0
+	margin.offset_bottom = -6.0
+	_modal_layer.add_child(margin)
+
+	var frame := PanelContainer.new()
+	frame.name = "RentalDraftOuterFrame"
+	frame.clip_contents = true
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 7.0, 9.0, 7.0))
+	margin.add_child(frame)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	frame.add_child(vb)
+
+	# Top Bar: Title + Pick Counter Pill (fits comfortably within 354px inner width!)
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 5)
+	vb.add_child(hdr)
+
+	var tl := Label.new()
+	tl.text = "RENTAL DRAFT POOL — SELECT 3 PARTNERS (LV.50)"
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tl.clip_text = true
+	tl.add_theme_font_override("font", fnt)
+	tl.add_theme_font_size_override("font_size", 6)
+	tl.add_theme_color_override("font_color", Color("#FFD872"))
+	hdr.add_child(tl)
+
+	var cnt_pill := PanelContainer.new()
+	cnt_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cnt_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.0, 5.0, 1.0))
+	hdr.add_child(cnt_pill)
+	var cl := Label.new()
+	cl.text = "DRAFTED: %d / 3" % selected_indices.size()
+	cl.add_theme_font_override("font", fnt)
+	cl.add_theme_font_size_override("font_size", 5)
+	cl.add_theme_color_override("font_color", Color("#74F2A8") if selected_indices.size() == 3 else Color("#F4A236"))
+	cnt_pill.add_child(cl)
+
+	# 3x2 Grid of Rental Creature Draft Cards (each ~114px wide -> fits 354px with zero overflow!)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vb.add_child(grid)
+
+	for i in range(draft_pool.size()):
+		var mon: Dictionary = draft_pool[i]
+		var picked := selected_indices.has(i)
+		var is_fused := bool(mon.get("is_fused", false))
+		var card := PanelContainer.new()
+		card.name = "RentalDraftCard_%d" % i
+		card.clip_contents = true
+		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		card.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		card.add_theme_stylebox_override(
+			"panel",
+			_get_burnished_selected_card_stylebox() if picked else MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 4.0, 4.0, 4.0, 4.0)
+		)
+		grid.add_child(card)
+
+		var chb := HBoxContainer.new()
+		chb.add_theme_constant_override("separation", 4)
+		card.add_child(chb)
+
+		var bezel := PanelContainer.new()
+		bezel.custom_minimum_size = Vector2(30.0, 30.0)
+		bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bezel.add_theme_stylebox_override(
+			"panel",
+			MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_amber" if (picked or is_fused) else "portrait_bezel_bronze", 2.0, 2.0, 2.0, 2.0)
+		)
+		chb.add_child(bezel)
+
+		var spr := TextureRect.new()
+		spr.texture = _resolve_draft_sprite(mon)
+		spr.custom_minimum_size = Vector2(24.0, 24.0)
+		spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		bezel.add_child(spr)
+
+		var ivb := VBoxContainer.new()
+		ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		ivb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ivb.add_theme_constant_override("separation", 1)
+		chb.add_child(ivb)
+
+		var nm := Label.new()
+		nm.text = ("%s%s" % ["★ " if picked else "", str(mon["display_name"]).to_upper()])
+		nm.clip_text = true
+		nm.add_theme_font_override("font", fnt)
+		nm.add_theme_font_size_override("font_size", 5)
+		nm.add_theme_color_override("font_color", Color("#FFE876") if picked else Color("#F6F0E4"))
+		ivb.add_child(nm)
+
+		var tag_l := Label.new()
+		var t_arr := PackedStringArray()
+		for tv in (mon.get("types", []) as Array):
+			t_arr.append(str(tv).to_upper())
+		tag_l.text = "%s" % str(mon.get("rental_tag", "RENTAL"))
+		tag_l.clip_text = true
+		tag_l.add_theme_font_override("font", fnt)
+		tag_l.add_theme_font_size_override("font_size", 4)
+		tag_l.add_theme_color_override("font_color", Color("#7EF8FF") if is_fused else Color("#F2D28C"))
+		tag_l.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+		tag_l.add_theme_constant_override("shadow_offset_x", 1)
+		tag_l.add_theme_constant_override("shadow_offset_y", 1)
+		ivb.add_child(tag_l)
+
+		var type_l := Label.new()
+		type_l.text = "/".join(t_arr)
+		type_l.clip_text = true
+		type_l.add_theme_font_override("font", fnt)
+		type_l.add_theme_font_size_override("font_size", 4)
+		type_l.add_theme_color_override("font_color", Color("#FFFFFF") if picked else Color("#F2EAD3"))
+		type_l.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+		type_l.add_theme_constant_override("shadow_offset_x", 1)
+		type_l.add_theme_constant_override("shadow_offset_y", 1)
+		ivb.add_child(type_l)
+
+		var item_l := Label.new()
+		item_l.text = str(mon.get("held_item", "none")).replace("_", " ").to_upper()
+		item_l.clip_text = true
+		item_l.add_theme_font_override("font", fnt)
+		item_l.add_theme_font_size_override("font_size", 4)
+		item_l.add_theme_color_override("font_color", Color("#E4EBF4") if picked else Color("#B4C6DC"))
+		item_l.add_theme_color_override("font_shadow_color", Color("#0C0906"))
+		item_l.add_theme_constant_override("shadow_offset_x", 1)
+		item_l.add_theme_constant_override("shadow_offset_y", 1)
+		ivb.add_child(item_l)
+
+	# Bottom Action Bar: Post-Win Swap Info + Confirm Draft Button (zero overflow!)
+	var foot := HBoxContainer.new()
+	foot.add_theme_constant_override("separation", 6)
+	vb.add_child(foot)
+
+	var hint := Label.new()
+	hint.text = "SWAP 1 CREATURE FROM OPPONENT AFTER EACH WIN • +12 BP"
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hint.clip_text = true
+	hint.add_theme_font_override("font", fnt)
+	hint.add_theme_font_size_override("font_size", 5)
+	hint.add_theme_color_override("font_color", Color("#D8C9AA"))
+	foot.add_child(hint)
+
+	var btn := build_bronze_button("LOCK SQUAD & ENTER", selected_indices.size() == 3, Vector2(92.0, 17.0))
+	btn.add_theme_font_size_override("font_size", 5)
+	btn.pressed.connect(func() -> void: confirm_draft_team())
+	foot.add_child(btn)
+
+	return _modal_layer
+
+
+func stage_rental_draft_showcase() -> void:
+	## Deterministic framing for 80f_proving_pit_rental_draft.png:
+	## 2 Rare Fusions + 1 Late-Game Tyrantrum drafted (3/3 locked ready for Proving Pit)!
+	selected_indices = [0, 1, 2]
+	open_rental_draft_ui()
+	if QuestManager != null:
+		QuestManager.show_quest_toast_pinned(
+			"PROVING PIT · RENTAL",
+			"3/3 Drafted (2 Rare Fusions!) — Win to unlock Opponent Swap!",
+			"RENTAL",
+			false
+		)

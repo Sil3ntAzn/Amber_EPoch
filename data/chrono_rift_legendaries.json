@@ -1,0 +1,1180 @@
+{
+  "version": 1,
+  "tiers": [
+    {
+      "tier_id": "tectonic_rift",
+      "display_name": "TECTONIC RIFT",
+      "short_name": "TECTONIC",
+      "accent_color": "#FF7838",
+      "arena_theme": "volcanic_cavern",
+      "battle_bgm": "bgm_battle_legendary_primal",
+      "subtitle": "Magma-forged titans, ancient golems & primordial ridge sovereigns.",
+      "entries": [
+        {
+          "dex_id": 485,
+          "species_id": "heatran",
+          "display_name": "Heatran",
+          "level": 70,
+          "types": [
+            "Fire",
+            "Steel"
+          ],
+          "ability_id": "flash_fire",
+          "base_stats": {
+            "hp": 91,
+            "atk": 90,
+            "def": 106,
+            "sp_atk": 130,
+            "sp_def": 106,
+            "spd": 77
+          },
+          "moves": [
+            "heat_wave",
+            "flash_cannon",
+            "earth_power",
+            "stone_edge"
+          ]
+        },
+        {
+          "dex_id": 486,
+          "species_id": "regigigas",
+          "display_name": "Regigigas",
+          "level": 72,
+          "types": [
+            "Normal"
+          ],
+          "ability_id": "pressure",
+          "base_stats": {
+            "hp": 110,
+            "atk": 160,
+            "def": 110,
+            "sp_atk": 80,
+            "sp_def": 110,
+            "spd": 100
+          },
+          "moves": [
+            "crush_grip",
+            "earthquake",
+            "stone_edge",
+            "iron_head"
+          ]
+        },
+        {
+          "dex_id": 894,
+          "species_id": "regieleki",
+          "display_name": "Regieleki",
+          "level": 70,
+          "types": [
+            "Electric"
+          ],
+          "ability_id": "adaptability",
+          "base_stats": {
+            "hp": 80,
+            "atk": 100,
+            "def": 50,
+            "sp_atk": 100,
+            "sp_def": 50,
+            "spd": 200
+          },
+          "moves": [
+            "thunderbolt",
+            "thunder",
+            "discharge",
+            "agility"
+          ]
+        },
+        {
+          "dex_id": 895,
+          "species_id": "regidrago",
+          "display_name": "Regidrago",
+          "level": 70,
+          "types": [
+            "Dragon"
+          ],
+          "ability_id": "adaptability",
+          "base_stats": {
+            "hp": 200,
+            "atk": 100,
+            "def": 50,
+            "sp_atk": 100,
+            "sp_def": 50,
+            "spd": 80
+          },
+          "moves": [
+            "dragon_pulse",
+            "draco_meteor",
+            "dragon_claw",
+            "earth_power"
+          ]
+        },
+        {
+          "dex_id": 639,
+          "species_id": "terrakion",
+          "display_name": "Terrakion",
+          "level": 70,
+          "types": [
+            "Rock",
+            "Fighting"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 91,
+            "atk": 129,
+            "def": 90,
+            "sp_atk": 72,
+            "sp_def": 90,
+            "spd": 108
+          },
+          "moves": [
+            "sacred_sword",
+            "close_combat",
+            "stone_edge",
+            "earthquake"
+          ]
+        },
+        {
+          "dex_id": 383,
+          "species_id": "groudon",
+          "display_name": "Groudon",
+          "level": 75,
+          "is_rematch": true,
+          "types": [
+            "Ground"
+          ],
+          "ability_id": "drought",
+          "base_stats": {
+            "hp": 100,
+            "atk": 150,
+            "def": 140,
+            "sp_atk": 100,
+            "sp_def": 90,
+            "spd": 90
+          },
+          "moves": [
+            "earthquake",
+            "fire_blast",
+            "stone_edge",
+            "dragon_claw"
+          ]
+        },
+        {
+          "dex_id": 1003,
+          "species_id": "ting_lu",
+          "display_name": "Ting-Lu",
+          "level": 72,
+          "types": [
+            "Dark",
+            "Ground"
+          ],
+          "ability_id": "sturdy",
+          "base_stats": {
+            "hp": 155,
+            "atk": 110,
+            "def": 125,
+            "sp_atk": 55,
+            "sp_def": 80,
+            "spd": 45
+          },
+          "moves": [
+            "earthquake",
+            "crunch",
+            "stone_edge",
+            "dark_pulse"
+          ]
+        },
+        {
+          "dex_id": 1007,
+          "species_id": "koraidon",
+          "display_name": "Koraidon",
+          "level": 76,
+          "types": [
+            "Fighting",
+            "Dragon"
+          ],
+          "ability_id": "drought",
+          "base_stats": {
+            "hp": 100,
+            "atk": 135,
+            "def": 115,
+            "sp_atk": 85,
+            "sp_def": 100,
+            "spd": 135
+          },
+          "moves": [
+            "collision_course",
+            "dragon_claw",
+            "flare_blitz",
+            "swords_dance"
+          ]
+        }
+      ]
+    },
+    {
+      "tier_id": "sky_storm_rift",
+      "display_name": "SKY & STORM RIFT",
+      "short_name": "SKY & STORM",
+      "accent_color": "#58D4FF",
+      "arena_theme": "storm_glass_deck",
+      "battle_bgm": "bgm_battle_legendary_sky",
+      "subtitle": "Gale-borne forces, Galarian birds, tower guardians & lightning apexes.",
+      "entries": [
+        {
+          "dex_id": 645,
+          "species_id": "landorus",
+          "display_name": "Landorus",
+          "level": 72,
+          "types": [
+            "Ground",
+            "Flying"
+          ],
+          "ability_id": "sheer_force",
+          "base_stats": {
+            "hp": 89,
+            "atk": 125,
+            "def": 90,
+            "sp_atk": 115,
+            "sp_def": 80,
+            "spd": 101
+          },
+          "moves": [
+            "earth_power",
+            "earthquake",
+            "stone_edge",
+            "psychic"
+          ]
+        },
+        {
+          "dex_id": 905,
+          "species_id": "enamorus",
+          "display_name": "Enamorus",
+          "level": 72,
+          "types": [
+            "Fairy",
+            "Flying"
+          ],
+          "ability_id": "competitive",
+          "base_stats": {
+            "hp": 74,
+            "atk": 115,
+            "def": 70,
+            "sp_atk": 135,
+            "sp_def": 80,
+            "spd": 106
+          },
+          "moves": [
+            "moonblast",
+            "air_slash",
+            "earth_power",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 144,
+          "species_id": "galarian_articuno",
+          "display_name": "Galarian Articuno",
+          "level": 70,
+          "types": [
+            "Psychic",
+            "Flying"
+          ],
+          "ability_id": "competitive",
+          "base_stats": {
+            "hp": 90,
+            "atk": 85,
+            "def": 85,
+            "sp_atk": 125,
+            "sp_def": 100,
+            "spd": 95
+          },
+          "moves": [
+            "psychic",
+            "hurricane",
+            "shadow_ball",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 145,
+          "species_id": "galarian_zapdos",
+          "display_name": "Galarian Zapdos",
+          "level": 70,
+          "types": [
+            "Fighting",
+            "Flying"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 90,
+            "atk": 125,
+            "def": 90,
+            "sp_atk": 85,
+            "sp_def": 90,
+            "spd": 100
+          },
+          "moves": [
+            "close_combat",
+            "brave_bird",
+            "brick_break",
+            "agility"
+          ]
+        },
+        {
+          "dex_id": 146,
+          "species_id": "galarian_moltres",
+          "display_name": "Galarian Moltres",
+          "level": 70,
+          "types": [
+            "Dark",
+            "Flying"
+          ],
+          "ability_id": "competitive",
+          "base_stats": {
+            "hp": 90,
+            "atk": 85,
+            "def": 90,
+            "sp_atk": 100,
+            "sp_def": 125,
+            "spd": 90
+          },
+          "moves": [
+            "dark_pulse",
+            "hurricane",
+            "air_slash",
+            "nasty_plot"
+          ]
+        },
+        {
+          "dex_id": 717,
+          "species_id": "yveltal",
+          "display_name": "Yveltal",
+          "level": 75,
+          "types": [
+            "Dark",
+            "Flying"
+          ],
+          "ability_id": "pressure",
+          "base_stats": {
+            "hp": 126,
+            "atk": 131,
+            "def": 95,
+            "sp_atk": 131,
+            "sp_def": 98,
+            "spd": 99
+          },
+          "moves": [
+            "oblivion_wing",
+            "dark_pulse",
+            "hurricane",
+            "heat_wave"
+          ]
+        },
+        {
+          "dex_id": 249,
+          "species_id": "lugia",
+          "display_name": "Lugia",
+          "level": 75,
+          "types": [
+            "Psychic",
+            "Flying"
+          ],
+          "ability_id": "multiscale",
+          "base_stats": {
+            "hp": 106,
+            "atk": 90,
+            "def": 130,
+            "sp_atk": 90,
+            "sp_def": 154,
+            "spd": 110
+          },
+          "moves": [
+            "aeroblast",
+            "psychic",
+            "ice_beam",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 250,
+          "species_id": "ho_oh",
+          "display_name": "Ho-Oh",
+          "level": 75,
+          "types": [
+            "Fire",
+            "Flying"
+          ],
+          "ability_id": "regenerator",
+          "base_stats": {
+            "hp": 106,
+            "atk": 130,
+            "def": 90,
+            "sp_atk": 110,
+            "sp_def": 154,
+            "spd": 90
+          },
+          "moves": [
+            "flare_blitz",
+            "brave_bird",
+            "earthquake",
+            "heat_wave"
+          ]
+        },
+        {
+          "dex_id": 1008,
+          "species_id": "miraidon",
+          "display_name": "Miraidon",
+          "level": 76,
+          "types": [
+            "Electric",
+            "Dragon"
+          ],
+          "ability_id": "electric_surge",
+          "base_stats": {
+            "hp": 100,
+            "atk": 85,
+            "def": 100,
+            "sp_atk": 135,
+            "sp_def": 115,
+            "spd": 135
+          },
+          "moves": [
+            "electro_drift",
+            "thunderbolt",
+            "draco_meteor",
+            "dragon_pulse"
+          ]
+        }
+      ]
+    },
+    {
+      "tier_id": "sylvan_guardian_rift",
+      "display_name": "SYLVAN & GUARDIAN RIFT",
+      "short_name": "SYLVAN",
+      "accent_color": "#64E88C",
+      "arena_theme": "canopy_glade",
+      "battle_bgm": "bgm_battle_legendary_psychic",
+      "subtitle": "Lake spirits, Swords of Justice, island Tapus & verdant guardians.",
+      "entries": [
+        {
+          "dex_id": 480,
+          "species_id": "uxie",
+          "display_name": "Uxie",
+          "level": 68,
+          "types": [
+            "Psychic"
+          ],
+          "ability_id": "levitate",
+          "base_stats": {
+            "hp": 75,
+            "atk": 75,
+            "def": 130,
+            "sp_atk": 75,
+            "sp_def": 130,
+            "spd": 95
+          },
+          "moves": [
+            "psychic",
+            "dazzling_gleam",
+            "energy_ball",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 482,
+          "species_id": "azelf",
+          "display_name": "Azelf",
+          "level": 68,
+          "types": [
+            "Psychic"
+          ],
+          "ability_id": "levitate",
+          "base_stats": {
+            "hp": 75,
+            "atk": 125,
+            "def": 70,
+            "sp_atk": 125,
+            "sp_def": 70,
+            "spd": 115
+          },
+          "moves": [
+            "psychic",
+            "flamethrower",
+            "thunderbolt",
+            "nasty_plot"
+          ]
+        },
+        {
+          "dex_id": 638,
+          "species_id": "cobalion",
+          "display_name": "Cobalion",
+          "level": 70,
+          "types": [
+            "Steel",
+            "Fighting"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 91,
+            "atk": 90,
+            "def": 129,
+            "sp_atk": 90,
+            "sp_def": 72,
+            "spd": 108
+          },
+          "moves": [
+            "sacred_sword",
+            "iron_head",
+            "flash_cannon",
+            "swords_dance"
+          ]
+        },
+        {
+          "dex_id": 640,
+          "species_id": "virizion",
+          "display_name": "Virizion",
+          "level": 70,
+          "types": [
+            "Grass",
+            "Fighting"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 91,
+            "atk": 90,
+            "def": 72,
+            "sp_atk": 90,
+            "sp_def": 129,
+            "spd": 108
+          },
+          "moves": [
+            "sacred_sword",
+            "leaf_blade",
+            "giga_drain",
+            "swords_dance"
+          ]
+        },
+        {
+          "dex_id": 647,
+          "species_id": "keldeo",
+          "display_name": "Keldeo",
+          "level": 72,
+          "types": [
+            "Water",
+            "Fighting"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 91,
+            "atk": 72,
+            "def": 90,
+            "sp_atk": 129,
+            "sp_def": 90,
+            "spd": 108
+          },
+          "moves": [
+            "sacred_sword",
+            "hydro_pump",
+            "aura_sphere",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 716,
+          "species_id": "xerneas",
+          "display_name": "Xerneas",
+          "level": 75,
+          "types": [
+            "Fairy"
+          ],
+          "ability_id": "misty_surge",
+          "base_stats": {
+            "hp": 126,
+            "atk": 131,
+            "def": 95,
+            "sp_atk": 131,
+            "sp_def": 98,
+            "spd": 99
+          },
+          "moves": [
+            "geomancy",
+            "moonblast",
+            "dazzling_gleam",
+            "thunderbolt"
+          ]
+        },
+        {
+          "dex_id": 718,
+          "species_id": "zygarde",
+          "display_name": "Zygarde",
+          "level": 75,
+          "types": [
+            "Dragon",
+            "Ground"
+          ],
+          "ability_id": "pressure",
+          "base_stats": {
+            "hp": 108,
+            "atk": 100,
+            "def": 121,
+            "sp_atk": 81,
+            "sp_def": 95,
+            "spd": 95
+          },
+          "moves": [
+            "thousand_arrows",
+            "earthquake",
+            "dragon_claw",
+            "outrage"
+          ]
+        },
+        {
+          "dex_id": 785,
+          "species_id": "tapu_koko",
+          "display_name": "Tapu Koko",
+          "level": 72,
+          "types": [
+            "Electric",
+            "Fairy"
+          ],
+          "ability_id": "electric_surge",
+          "base_stats": {
+            "hp": 70,
+            "atk": 115,
+            "def": 85,
+            "sp_atk": 95,
+            "sp_def": 75,
+            "spd": 130
+          },
+          "moves": [
+            "natures_madness",
+            "thunderbolt",
+            "dazzling_gleam",
+            "brave_bird"
+          ]
+        },
+        {
+          "dex_id": 786,
+          "species_id": "tapu_lele",
+          "display_name": "Tapu Lele",
+          "level": 72,
+          "types": [
+            "Psychic",
+            "Fairy"
+          ],
+          "ability_id": "psychic_surge",
+          "base_stats": {
+            "hp": 70,
+            "atk": 85,
+            "def": 75,
+            "sp_atk": 130,
+            "sp_def": 115,
+            "spd": 95
+          },
+          "moves": [
+            "natures_madness",
+            "psychic",
+            "moonblast",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 787,
+          "species_id": "tapu_bulu",
+          "display_name": "Tapu Bulu",
+          "level": 72,
+          "types": [
+            "Grass",
+            "Fairy"
+          ],
+          "ability_id": "grassy_surge",
+          "base_stats": {
+            "hp": 70,
+            "atk": 130,
+            "def": 115,
+            "sp_atk": 85,
+            "sp_def": 95,
+            "spd": 75
+          },
+          "moves": [
+            "natures_madness",
+            "leaf_blade",
+            "play_rough",
+            "close_combat"
+          ]
+        },
+        {
+          "dex_id": 788,
+          "species_id": "tapu_fini",
+          "display_name": "Tapu Fini",
+          "level": 72,
+          "types": [
+            "Water",
+            "Fairy"
+          ],
+          "ability_id": "misty_surge",
+          "base_stats": {
+            "hp": 70,
+            "atk": 75,
+            "def": 115,
+            "sp_atk": 95,
+            "sp_def": 130,
+            "spd": 85
+          },
+          "moves": [
+            "natures_madness",
+            "surf",
+            "moonblast",
+            "ice_beam"
+          ]
+        },
+        {
+          "dex_id": 1017,
+          "species_id": "ogerpon",
+          "display_name": "Ogerpon",
+          "level": 72,
+          "types": [
+            "Grass"
+          ],
+          "ability_id": "defiant",
+          "base_stats": {
+            "hp": 80,
+            "atk": 120,
+            "def": 84,
+            "sp_atk": 60,
+            "sp_def": 96,
+            "spd": 110
+          },
+          "moves": [
+            "leaf_blade",
+            "play_rough",
+            "brick_break",
+            "swords_dance"
+          ]
+        },
+        {
+          "dex_id": 1001,
+          "species_id": "wo_chien",
+          "display_name": "Wo-Chien",
+          "level": 72,
+          "types": [
+            "Dark",
+            "Grass"
+          ],
+          "ability_id": "intimidate",
+          "base_stats": {
+            "hp": 85,
+            "atk": 85,
+            "def": 100,
+            "sp_atk": 95,
+            "sp_def": 135,
+            "spd": 70
+          },
+          "moves": [
+            "giga_drain",
+            "dark_pulse",
+            "energy_ball",
+            "toxic"
+          ]
+        }
+      ]
+    },
+    {
+      "tier_id": "cosmic_crown_rift",
+      "display_name": "COSMIC & CROWN RIFT",
+      "short_name": "COSMIC & CROWN",
+      "accent_color": "#C688FF",
+      "arena_theme": "epoch_observatory",
+      "battle_bgm": "bgm_battle_legendary_temporal",
+      "subtitle": "Astral emissaries, crowned heroes, ruinous treasures & crystal monarchs.",
+      "entries": [
+        {
+          "dex_id": 791,
+          "species_id": "solgaleo",
+          "display_name": "Solgaleo",
+          "level": 75,
+          "types": [
+            "Psychic",
+            "Steel"
+          ],
+          "ability_id": "clear_body",
+          "base_stats": {
+            "hp": 137,
+            "atk": 137,
+            "def": 107,
+            "sp_atk": 113,
+            "sp_def": 89,
+            "spd": 97
+          },
+          "moves": [
+            "sunsteel_strike",
+            "zen_headbutt",
+            "flare_blitz",
+            "earthquake"
+          ]
+        },
+        {
+          "dex_id": 792,
+          "species_id": "lunala",
+          "display_name": "Lunala",
+          "level": 75,
+          "types": [
+            "Psychic",
+            "Ghost"
+          ],
+          "ability_id": "multiscale",
+          "base_stats": {
+            "hp": 137,
+            "atk": 113,
+            "def": 89,
+            "sp_atk": 137,
+            "sp_def": 107,
+            "spd": 97
+          },
+          "moves": [
+            "moongeist_beam",
+            "shadow_ball",
+            "psychic",
+            "moonblast"
+          ]
+        },
+        {
+          "dex_id": 888,
+          "species_id": "zacian",
+          "display_name": "Zacian",
+          "level": 76,
+          "types": [
+            "Fairy",
+            "Steel"
+          ],
+          "ability_id": "tough_claws",
+          "base_stats": {
+            "hp": 92,
+            "atk": 150,
+            "def": 115,
+            "sp_atk": 80,
+            "sp_def": 115,
+            "spd": 148
+          },
+          "moves": [
+            "behemoth_blade",
+            "play_rough",
+            "close_combat",
+            "swords_dance"
+          ]
+        },
+        {
+          "dex_id": 889,
+          "species_id": "zamazenta",
+          "display_name": "Zamazenta",
+          "level": 76,
+          "types": [
+            "Fighting",
+            "Steel"
+          ],
+          "ability_id": "sturdy",
+          "base_stats": {
+            "hp": 92,
+            "atk": 120,
+            "def": 140,
+            "sp_atk": 80,
+            "sp_def": 140,
+            "spd": 128
+          },
+          "moves": [
+            "behemoth_bash",
+            "close_combat",
+            "crunch",
+            "play_rough"
+          ]
+        },
+        {
+          "dex_id": 890,
+          "species_id": "eternatus",
+          "display_name": "Eternatus",
+          "level": 78,
+          "types": [
+            "Poison",
+            "Dragon"
+          ],
+          "ability_id": "pressure",
+          "base_stats": {
+            "hp": 140,
+            "atk": 85,
+            "def": 95,
+            "sp_atk": 145,
+            "sp_def": 95,
+            "spd": 130
+          },
+          "moves": [
+            "eternabeam",
+            "dragon_pulse",
+            "sludge_bomb",
+            "flamethrower"
+          ]
+        },
+        {
+          "dex_id": 891,
+          "species_id": "kubfu",
+          "display_name": "Kubfu",
+          "level": 60,
+          "types": [
+            "Fighting"
+          ],
+          "ability_id": "inner_focus",
+          "base_stats": {
+            "hp": 60,
+            "atk": 90,
+            "def": 60,
+            "sp_atk": 53,
+            "sp_def": 50,
+            "spd": 72
+          },
+          "moves": [
+            "brick_break",
+            "close_combat",
+            "zen_headbutt",
+            "iron_head"
+          ]
+        },
+        {
+          "dex_id": 892,
+          "species_id": "urshifu",
+          "display_name": "Urshifu",
+          "level": 74,
+          "types": [
+            "Fighting",
+            "Dark"
+          ],
+          "ability_id": "mold_breaker",
+          "base_stats": {
+            "hp": 100,
+            "atk": 130,
+            "def": 100,
+            "sp_atk": 63,
+            "sp_def": 60,
+            "spd": 97
+          },
+          "moves": [
+            "close_combat",
+            "crunch",
+            "iron_head",
+            "poison_jab"
+          ]
+        },
+        {
+          "dex_id": 1002,
+          "species_id": "chien_pao",
+          "display_name": "Chien-Pao",
+          "level": 74,
+          "types": [
+            "Dark",
+            "Ice"
+          ],
+          "ability_id": "tough_claws",
+          "base_stats": {
+            "hp": 80,
+            "atk": 120,
+            "def": 80,
+            "sp_atk": 90,
+            "sp_def": 65,
+            "spd": 135
+          },
+          "moves": [
+            "ice_beam",
+            "crunch",
+            "brick_break",
+            "swords_dance"
+          ]
+        },
+        {
+          "dex_id": 1004,
+          "species_id": "chi_yu",
+          "display_name": "Chi-Yu",
+          "level": 74,
+          "types": [
+            "Dark",
+            "Fire"
+          ],
+          "ability_id": "sheer_force",
+          "base_stats": {
+            "hp": 55,
+            "atk": 80,
+            "def": 80,
+            "sp_atk": 135,
+            "sp_def": 120,
+            "spd": 100
+          },
+          "moves": [
+            "heat_wave",
+            "dark_pulse",
+            "fire_blast",
+            "nasty_plot"
+          ]
+        },
+        {
+          "dex_id": 1024,
+          "species_id": "terapagos",
+          "display_name": "Terapagos",
+          "level": 76,
+          "types": [
+            "Normal"
+          ],
+          "ability_id": "multiscale",
+          "base_stats": {
+            "hp": 95,
+            "atk": 95,
+            "def": 110,
+            "sp_atk": 105,
+            "sp_def": 110,
+            "spd": 85
+          },
+          "moves": [
+            "tera_starstorm",
+            "dazzling_gleam",
+            "earth_power",
+            "calm_mind"
+          ]
+        },
+        {
+          "dex_id": 493,
+          "national_dex_id": 493,
+          "species_id": "arceus",
+          "display_name": "Arceus",
+          "category": "chrono_rift_apex",
+          "zone_id": "obsidian_ossuary",
+          "level": 80,
+          "is_boss": true,
+          "types": [
+            "Normal"
+          ],
+          "ability": "multitype",
+          "ability_id": "multitype",
+          "signature_move_id": "judgment",
+          "base_stats": {
+            "hp": 120,
+            "atk": 120,
+            "def": 120,
+            "sp_atk": 120,
+            "sp_def": 120,
+            "spd": 120,
+            "attack": 120,
+            "defense": 120,
+            "special_attack": 120,
+            "special_defense": 120,
+            "speed": 120
+          },
+          "moves": [
+            "judgment",
+            "cosmic_power",
+            "recover",
+            "extreme_speed"
+          ],
+          "moveset": [
+            "judgment",
+            "cosmic_power",
+            "recover",
+            "extreme_speed"
+          ],
+          "respawn_flag": "act3_caldera_cleared",
+          "unlock_requirements": [
+            "all_10_accord_seals",
+            "fractured_sky_complete"
+          ],
+          "bonus_shiny_rolls": 2,
+          "is_roamer": false
+        }
+      ]
+    },
+    {
+      "tier_id": "corrupted_rift",
+      "display_name": "CORRUPTED RIFT",
+      "short_name": "CORRUPTED",
+      "accent_color": "#E63946",
+      "arena_theme": "obsidian_peak",
+      "battle_bgm": "bgm_battle_legendary_abyssal",
+      "subtitle": "Post-Accord distortion breach — Shadow Lugia, Shadow Ho-Oh & Primal Dialga (Lv.85-88).",
+      "entries": [
+        {
+          "dex_id": 10249,
+          "species_id": "shadow_lugia",
+          "display_name": "Shadow Lugia (XD001)",
+          "level": 86,
+          "is_shadow": true,
+          "is_boss": true,
+          "types": [
+            "Psychic",
+            "Flying"
+          ],
+          "ability_id": "multiscale",
+          "base_stats": {
+            "hp": 106,
+            "atk": 100,
+            "def": 120,
+            "sp_atk": 110,
+            "sp_def": 144,
+            "spd": 115
+          },
+          "moves": [
+            "shadow_blast",
+            "hurricane",
+            "psychic",
+            "dark_pulse"
+          ]
+        },
+        {
+          "dex_id": 10250,
+          "species_id": "shadow_ho_oh",
+          "display_name": "Shadow Ho-Oh",
+          "level": 85,
+          "is_shadow": true,
+          "is_boss": true,
+          "types": [
+            "Fire",
+            "Flying"
+          ],
+          "ability_id": "regenerator",
+          "base_stats": {
+            "hp": 106,
+            "atk": 145,
+            "def": 85,
+            "sp_atk": 120,
+            "sp_def": 144,
+            "spd": 95
+          },
+          "moves": [
+            "sacred_fire_plus",
+            "brave_bird",
+            "earthquake",
+            "dark_pulse"
+          ]
+        },
+        {
+          "dex_id": 10483,
+          "species_id": "primal_dialga",
+          "display_name": "Primal Dialga",
+          "level": 88,
+          "is_shadow": true,
+          "is_boss": true,
+          "types": [
+            "Steel",
+            "Dragon"
+          ],
+          "ability_id": "pressure",
+          "base_stats": {
+            "hp": 100,
+            "atk": 130,
+            "def": 115,
+            "sp_atk": 165,
+            "sp_def": 95,
+            "spd": 105
+          },
+          "moves": [
+            "roar_of_time_dark",
+            "flash_cannon",
+            "earth_power",
+            "dark_pulse"
+          ]
+        }
+      ]
+    }
+  ]
+}

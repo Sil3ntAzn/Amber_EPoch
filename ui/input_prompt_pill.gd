@@ -31,12 +31,12 @@ signal prompt_refreshed(device: String, glyph: String)
 		fallback_gamepad_label = value
 		refresh()
 
-@export var accent_color: Color = Color(0.24, 0.94, 1.0):
+@export var accent_color: Color = Color("#C89B4B"):
 	set(value):
 		accent_color = value
 		queue_redraw()
 
-@export var caption_color: Color = Color(0.95, 0.97, 1.0):
+@export var caption_color: Color = Color("#F5EFE6"):
 	set(value):
 		caption_color = value
 		queue_redraw()
@@ -51,7 +51,7 @@ signal prompt_refreshed(device: String, glyph: String)
 var _resolved_device: String = "keyboard"
 var _resolved_glyph: String = "E"
 var _resolved_shape: String = "keycap" # "keycap" | "circle" | "bumper"
-var _resolved_color: Color = Color(0.24, 0.94, 1.0)
+var _resolved_color: Color = Color("#C89B4B")
 
 
 func _ready() -> void:
@@ -82,7 +82,7 @@ func _connect_settings() -> void:
 func configure(
 	p_action_name: String,
 	p_caption: String = "",
-	p_accent: Color = Color(0.24, 0.94, 1.0),
+	p_accent: Color = Color("#C89B4B"),
 	p_fallback_key: String = "",
 	p_fallback_pad: String = "",
 	p_compact: bool = false,
@@ -146,7 +146,11 @@ func refresh() -> void:
 	if _resolved_device == "gamepad":
 		_resolved_color = info.get("color", accent_color) as Color
 	else:
-		_resolved_color = accent_color
+		# Remap legacy neon-cyan keycap tints cleanly onto the unified carved-basalt aged-bronze/amber palette
+		if accent_color.r < 0.30 and accent_color.g > 0.80 and accent_color.b > 0.90:
+			_resolved_color = Color("#C89B4B")
+		else:
+			_resolved_color = accent_color
 
 	_update_min_size()
 	queue_redraw()
@@ -156,7 +160,7 @@ func refresh() -> void:
 func _active_font() -> Font:
 	if pixel_font != null:
 		return pixel_font
-	return ThemeDB.fallback_font
+	return MesozoicUIStyle.get_pixel_font()
 
 
 func _update_min_size() -> void:
@@ -192,12 +196,20 @@ func _draw() -> void:
 		draw_line(Vector2(rect.position.x + 2.0, rect.position.y + 1.0), Vector2(rect.end.x - 2.0, rect.position.y + 1.0), _resolved_color.lightened(0.28), 1.0)
 		draw_rect(rect, _resolved_color, false, 1.2)
 	else:
-		# Keyboard storm-glass bevelled keycap ([E], [TAB], [R], [1])
-		draw_rect(rect, Color(0.06, 0.08, 0.14, 0.96), true)
-		# Lower 3D keycap lip + upper inner highlight
-		draw_rect(Rect2(rect.position.x, rect.end.y - 2.0, rect.size.x, 2.0), _resolved_color.darkened(0.55), true)
-		draw_line(Vector2(rect.position.x + 1.0, rect.position.y + 1.0), Vector2(rect.end.x - 1.0, rect.position.y + 1.0), Color(0.82, 0.96, 1.0, 0.25), 1.0)
-		draw_rect(rect, _resolved_color, false, 1.0)
+		# Raised beveled carved-basalt & aged-bronze keycap badge ([ENT], [ESC], [E], [TAB])
+		var br_hi := _resolved_color.lightened(0.28)
+		var br_lo := _resolved_color.darkened(0.45)
+		# Drop shadow + raised keycap body
+		draw_rect(Rect2(rect.position + Vector2(0.0, 1.0), rect.size), Color(0.03, 0.03, 0.05, 0.72), true)
+		draw_rect(rect, Color("#1D1F28"), true)
+		# Upper metallic keycap sheen & raised 3D bottom lip
+		draw_rect(Rect2(rect.position.x + 1.0, rect.position.y + 1.0, rect.size.x - 2.0, 2.0), Color(1.0, 0.92, 0.72, 0.14), true)
+		draw_rect(Rect2(rect.position.x + 1.0, rect.end.y - 2.5, rect.size.x - 2.0, 2.0), br_lo, true)
+		# Chamfered aged-bronze outer bevel rim (bright top/left, shadowed bottom/right)
+		draw_line(Vector2(rect.position.x + 1.0, rect.position.y), Vector2(rect.end.x - 1.0, rect.position.y), br_hi, 1.0)
+		draw_line(Vector2(rect.position.x, rect.position.y + 1.0), Vector2(rect.position.x, rect.end.y - 1.0), br_hi.darkened(0.10), 1.0)
+		draw_line(Vector2(rect.position.x + 1.0, rect.end.y), Vector2(rect.end.x - 1.0, rect.end.y), br_lo, 1.0)
+		draw_line(Vector2(rect.end.x, rect.position.y + 1.0), Vector2(rect.end.x, rect.end.y - 1.0), _resolved_color.darkened(0.22), 1.0)
 
 	# Centered glyph text inside badge
 	if f != null:

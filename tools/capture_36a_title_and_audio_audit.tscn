@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_36a_title_and_audio_audit.gd" id="1"]
+
+[node name="Capture36A" type="Node"]
+script = ExtResource("1")

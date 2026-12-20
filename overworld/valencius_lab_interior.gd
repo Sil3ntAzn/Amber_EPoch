@@ -13,30 +13,33 @@ signal starter_popup_opened(species_id: String)
 signal starter_claim_sequence_completed(player_starter: String, rival_starter: String)
 signal exit_blocked_no_starter(reminder_text: String)
 signal rival_first_battle_triggered(battle_context: Dictionary)
+signal sera_remote_siphon_triggered
+signal ignisaur_roar_triggered
 
 const RIVAL_LAB_TRAINER_ID: String = "rival_vex_lab_first"
+const DIALOGUE_INPUT_LOCKOUT_SEC: float = 0.25
 
 const PEDESTAL_SPECS: Array[Dictionary] = [
 	{
 		"species_id": "kindlony",
 		"label": "KINDLONY",
-		"pos": Vector2(-56.0, -14.0),
-		"accent": Color(1.0, 0.44, 0.16),
+		"pos": Vector2(-32.0, 4.0),
+		"accent": Color("#E85D2A"),
 		"secondary": Color(1.0, 0.82, 0.28),
-	},
-	{
-		"species_id": "finnyx",
-		"label": "FINNYX",
-		"pos": Vector2(0.0, -22.0),
-		"accent": Color(0.16, 0.88, 1.0),
-		"secondary": Color(0.68, 0.98, 1.0),
 	},
 	{
 		"species_id": "cycylo",
 		"label": "CYCYLO",
-		"pos": Vector2(56.0, -14.0),
-		"accent": Color(0.26, 0.92, 0.48),
-		"secondary": Color(0.95, 0.86, 0.30),
+		"pos": Vector2(0.0, 4.0),
+		"accent": Color("#4CAF50"),
+		"secondary": Color(0.88, 0.84, 0.34),
+	},
+	{
+		"species_id": "finnyx",
+		"label": "FINNYX",
+		"pos": Vector2(32.0, 4.0),
+		"accent": Color("#4FC3F7"),
+		"secondary": Color(0.68, 0.94, 1.0),
 	},
 ]
 
@@ -45,6 +48,7 @@ const PEDESTAL_SPECS: Array[Dictionary] = [
 @export_file("*.tscn") var battle_scene_path: String = "res://scenes/arena_battle.tscn"
 @export var auto_launch_battle: bool = true
 @export var auto_save_on_choice: bool = true
+@export var auto_advance_for_qa: bool = false
 
 @export_group("Custom Pixel-Art Texture Overrides")
 @export var valencius_texture: Texture2D
@@ -55,34 +59,103 @@ const PEDESTAL_SPECS: Array[Dictionary] = [
 
 var valencius_npc: StoryNPC = null
 var rival_vex_actor: _LabRivalActor = null
+var lab_partner: AmbientTownCreature = null
+var lab_assistants: Array[_LabAssistantActor] = []
 var pedestals: Dictionary = {} # species_id -> _BioContainmentPedestal
 var active_starter_popup: StarterSelectionPopup = null
 var hd2d_stage: HD2DInteriorStage = null
 
 var _lab_hud_layer: CanvasLayer = null
 var _banner_panel: PanelContainer = null
+var _banner_portrait_frame: PanelContainer = null
+var _banner_portrait_rect: TextureRect = null
 var _banner_speaker: Label = null
 var _banner_text: Label = null
+var _banner_advance_hint: Control = null
 var _banner_tween: Tween = null
+var _alarm_flash_rect: ColorRect = null
 var _is_choreography_running: bool = false
 var _rival_guarding_exit: bool = false
+var _waiting_for_dialogue_ack: bool = false
+var _dialogue_typing_active: bool = false
+var _dialogue_ack_lock_timer: float = 0.0
+var _banner_hint_pulse_t: float = 0.0
+var _hovered_starter_id: String = ""
 
 
 func _ready() -> void:
 	interior_preset = "custom"
 	if room_size.x <= 16.0 or room_size.y <= 16.0:
-		room_size = Vector2(320.0, 216.0)
+		room_size = Vector2(368.0, 260.0)
+	if exit_pad_width < 52.0:
+		exit_pad_width = 52.0
 	if accent_color.a <= 0.01:
-		accent_color = Color(0.16, 0.92, 0.98)
+		accent_color = Color(0.86, 0.64, 0.28)
 	if secondary_accent.a <= 0.01:
-		secondary_accent = Color(0.98, 0.72, 0.24)
+		secondary_accent = Color(0.20, 0.72, 0.82)
 	override_follower_policy = true
 	allow_follower = true
 
+	var escorted_to_table: bool = (GameState != null and GameState.pending_warp_spawn_id == "StarterTableFront")
+	if escorted_to_table:
+		GameState.pending_warp_spawn_id = ""
+
 	super._ready()
+	if GameState != null and GameState.last_building_exit.is_empty():
+		GameState.set_last_building_exit(
+			"res://scenes/overworld/basalt_haven.tscn",
+			Vector2(376.0, 290.0),
+			Vector2.DOWN,
+			"basalt_valencius_lab"
+		)
 	_build_lab_dialogue_banner()
 	_sync_pedestal_and_rival_states()
+	if escorted_to_table:
+		if is_instance_valid(player):
+			player.global_position = Vector2(0.0, 28.0)
+			player.set_facing(Vector2.UP)
+			player.set_movement_locked(false)
 	_setup_hd2d_lab_diorama()
+	if escorted_to_table:
+		show_lab_banner(
+			"PROF. VON VALENCIUS",
+			"Here we are! Step up to the table or click any Poké Ball to choose your first partner!",
+			Color(0.92, 0.76, 0.34),
+			4.6,
+			"prof_valencius"
+		)
+	else:
+		call_deferred("_consume_pending_post_battle_dialogue")
+
+
+func get_inspected_starter_id() -> String:
+	if _is_choreography_running or (GameState != null and bool(GameState.get_flag("starter_chosen", false))):
+		return ""
+	if is_instance_valid(active_starter_popup):
+		var cur_id: String = active_starter_popup.get_selected_species_id()
+		if not cur_id.is_empty():
+			return cur_id.to_lower()
+	if not _hovered_starter_id.is_empty():
+		var hped := pedestals.get(_hovered_starter_id) as _BioContainmentPedestal
+		if is_instance_valid(hped) and not hped.is_orb_claimed():
+			return _hovered_starter_id
+	if not is_instance_valid(player):
+		return ""
+	# Show starter holographic preview & name label ONLY when player walks right up to inspect an unclaimed orb!
+	if player.position.y < -66.0 or absf(player.position.x) > 130.0:
+		return ""
+	var best_id := ""
+	var best_d := 42.0
+	for raw_k in pedestals.keys():
+		var sp_id: String = str(raw_k)
+		var ped: _BioContainmentPedestal = pedestals[sp_id] as _BioContainmentPedestal
+		if not is_instance_valid(ped) or ped.is_orb_claimed():
+			continue
+		var d: float = player.position.distance_to(ped.position)
+		if d < best_d:
+			best_d = d
+			best_id = sp_id
+	return best_id
 
 
 func _setup_hd2d_lab_diorama() -> void:
@@ -103,7 +176,10 @@ func _setup_hd2d_lab_diorama() -> void:
 		"follower": follower,
 		"prof": valencius_npc,
 		"rival": rival_vex_actor,
+		"house_partner": lab_partner,
 		"pedestals": pedestals,
+		"assistants": lab_assistants,
+		"lab_ref": self,
 	})
 
 
@@ -117,19 +193,123 @@ func _populate_preset_contents() -> void:
 	props_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	entities_layer.add_child(props_root)
 
-	# 1. Central Research Console + Professor Von Valencius behind it
-	var console := StaticBody2D.new()
-	console.name = "CentralResearchConsole"
-	console.position = Vector2(0.0, -48.0)
-	_attach_box_collider(console, Vector2(96.0, 14.0))
-	_attach_counter_visual(console, 96.0, 14.0, accent_color, secondary_accent, "PALEO-RESEARCH CONSOLE")
-	props_root.add_child(console)
+	# 0. Solid 2-Story Split-Level Architecture Colliders (Balcony Railings, Stair Walls, Aquarium Glass & 2F Shelves)
+	_build_split_level_colliders(props_root)
 
-	valencius_npc = StoryNPC.new()
+	# 1. Center-Wall Prehistoric Aquarium Interactive Glass Panels (1F back wall directly below 2F balcony!)
+	for aq_x in [-44.0, 0.0, 44.0]:
+		var aq_zone := _PrehistoricAquariumInteractable.new()
+		aq_zone.name = "AquariumGlass_%d" % int(aq_x)
+		aq_zone.position = Vector2(aq_x, -58.0)
+		aq_zone.owner_lab = self
+		props_root.add_child(aq_zone)
+
+	# 1b. Framed Vintage Fossil Anatomy Schematic (Right 1F Pier) & Evolutionary Paleodex Wall Chart (Left 1F Pier!)
+	var fossil_poster := _LabWallPosterInteractable.new()
+	fossil_poster.name = "LabFossilSchematicPoster"
+	fossil_poster.position = Vector2(108.0, -56.0)
+	fossil_poster.owner_lab = self
+	props_root.add_child(fossil_poster)
+
+	var evo_chart := FlavorPropInteractable.new()
+	evo_chart.name = "LabEvolutionaryChart"
+	evo_chart.prop_kind = "poster"
+	evo_chart.speaker_title = "TRI-ERA PALEODEX CHART"
+	evo_chart.custom_lines = PackedStringArray([
+		"An illustrated Paleodex chart linking Triassic fire-dinos, Jurassic forest gliders, and Cretaceous titans along the Amber Grid!",
+	])
+	evo_chart.position = Vector2(-108.0, -56.0)
+	evo_chart.collider_size = Vector2(28.0, 14.0)
+	evo_chart.pixel_font = pixel_font
+	props_root.add_child(evo_chart)
+
+	# 1e. Towering Amber-Encased Fossil Showcase (SW Entry Foyer — clear of central G3 walk aisle!)
+	var amber_case := FlavorPropInteractable.new()
+	amber_case.name = "LabAmberFossilShowcase"
+	amber_case.prop_kind = "amber_showcase"
+	amber_case.position = Vector2(-62.0, 74.0)
+	amber_case.collider_size = Vector2(26.0, 22.0)
+	amber_case.pixel_font = pixel_font
+	props_root.add_child(amber_case)
+
+	# 1f. Research Wing Microscope & Glowing Amber-Extraction Vat Bench + Fossil-Cleaning Table (1F West Wing)
+	var scope_bench := FlavorPropInteractable.new()
+	scope_bench.name = "LabMicroscopeBench"
+	scope_bench.prop_kind = "microscope"
+	scope_bench.position = Vector2(-84.0, -34.0)
+	scope_bench.collider_size = Vector2(22.0, 16.0)
+	scope_bench.pixel_font = pixel_font
+	props_root.add_child(scope_bench)
+
+	var clean_table := FlavorPropInteractable.new()
+	clean_table.name = "LabFossilCleaningTable"
+	clean_table.prop_kind = "fossil_table"
+	clean_table.position = Vector2(-112.0, 78.0)
+	clean_table.collider_size = Vector2(30.0, 20.0)
+	clean_table.pixel_font = pixel_font
+	props_root.add_child(clean_table)
+
+	# 1g. Professor's Mahogany Study Nook Desk & Snoozing Lab Partner Creature (SE Entry Wing — clear of G3 aisle!)
+	var study_desk := FlavorPropInteractable.new()
+	study_desk.name = "LabProfStudyDesk"
+	study_desk.prop_kind = "study_desk"
+	study_desk.position = Vector2(88.0, 78.0)
+	study_desk.collider_size = Vector2(34.0, 22.0)
+	study_desk.pixel_font = pixel_font
+	props_root.add_child(study_desk)
+
+	lab_partner = AmbientTownCreature.new()
+	lab_partner.name = "LabPartnerCreature"
+	lab_partner.species_id = "trilobug"
+	lab_partner.display_name = "Lab Trilobug"
+	lab_partner.behavior = "nap"
+	lab_partner.sprite_height_m = 0.74
+	lab_partner.position = Vector2(56.0, 82.0)
+	lab_partner.flavor_lines = PackedStringArray([
+		"Prof. Von Valencius's trusty Lab Trilobug is snoozing on a velvet cushion beside the study desk, humming softly like warm amber!",
+		"Trilobug curls tighter into its cushion beneath the banker's lamp glow — clearly the true supervisor of the conservatory.",
+	])
+	props_root.add_child(lab_partner)
+
+	# 1c. Cozy Wooden Aquarium Viewing Bench (1F facing the backlit Prehistoric Aquarium!)
+	var aq_bench := BenchInteractable.new()
+	aq_bench.name = "LabAquariumBench"
+	aq_bench.bench_id = "lab_aquarium_bench"
+	aq_bench.position = Vector2(54.0, -36.0)
+	aq_bench.bench_size = Vector2(24.0, 10.0)
+	aq_bench.seat_facing = Vector2.UP
+	aq_bench.stand_up_offset = Vector2(0.0, 16.0)
+	aq_bench.follower_seat_offset = Vector2(22.0, 4.0)
+	aq_bench.draw_2d_bench = false
+	props_root.add_child(aq_bench)
+
+	# 1d. 2F Mezzanine Archive Bookshelves (rotating Mesozoic lore & PB Ranked battle hints!)
+	var shelf_positions: Array[Vector2] = [Vector2(-108.0, -108.0), Vector2(0.0, -110.0), Vector2(108.0, -108.0)]
+	for s_idx in range(shelf_positions.size()):
+		var b_shelf := FlavorPropInteractable.new()
+		b_shelf.name = "Lab2FBookshelf_%d" % s_idx
+		b_shelf.prop_kind = "bookshelf"
+		b_shelf.speaker_title = "2F ARCHIVE BOOKSHELF"
+		b_shelf.position = shelf_positions[s_idx]
+		b_shelf.collider_size = Vector2(44.0, 12.0)
+		b_shelf.pixel_font = pixel_font
+		props_root.add_child(b_shelf)
+
+	# 2. Interactive Wooden & Brushed-Brass Starter Research Table (forwards [E] directly to nearest unclaimed starter capsule!)
+	var starter_table := _StarterTableProxy.new()
+	starter_table.name = "CentralStarterTable"
+	starter_table.owner_lab = self
+	starter_table.position = Vector2(0.0, 4.0)
+	_attach_box_collider(starter_table, Vector2(100.0, 24.0))
+	props_root.add_child(starter_table)
+
+	# Professor Von Valencius standing clearly visible behind the Starter Table (talking to him before picking opens Starter Choice!)
+	valencius_npc = _ProfValenciusLabNPC.new()
 	valencius_npc.name = "ProfVonValencius"
 	valencius_npc.cast_role = "prof_valencia"
 	valencius_npc.display_name = "Prof. Von Valencius"
-	valencius_npc.position = Vector2(0.0, -62.0)
+	(valencius_npc as _ProfValenciusLabNPC).owner_lab = self
+	valencius_npc.position = Vector2(0.0, -44.0)
 	_attach_box_collider(valencius_npc, Vector2(18.0, 14.0))
 	var prof_tex := valencius_texture if valencius_texture != null else BW2SpriteAtlas.load_tex("res://assets/characters/main_characters/trainers/professor_von_valencius.png")
 	var prof_vis := _LabCharacterVisual.new()
@@ -137,7 +317,7 @@ func _populate_preset_contents() -> void:
 	valencius_npc.add_child(prof_vis)
 	props_root.add_child(valencius_npc)
 
-	# 2. Three Bio-Containment Pedestals (Kindlony, Finnyx, Cycylo)
+	# Three Starter Capsules resting cleanly on the front edge of the Research Table (never occluded by table collider!)
 	pedestals.clear()
 	for spec in PEDESTAL_SPECS:
 		var sp_id: String = str(spec["species_id"])
@@ -146,50 +326,161 @@ func _populate_preset_contents() -> void:
 		ped.species_id = sp_id
 		ped.accent = spec["accent"] as Color
 		ped.secondary = spec["secondary"] as Color
-		ped.position = spec["pos"] as Vector2
+		ped.position = (spec["pos"] as Vector2) + Vector2(0.0, 4.0)
 		ped.pedestal_tex = pedestal_texture
 		ped.orb_tex = orb_texture
 		ped.owner_lab = self
 		props_root.add_child(ped)
 		pedestals[sp_id] = ped
 
-	# 3. Rival Vex standing beside the pedestals
+	# 3. Rival Vex waiting nearby to the right of the Starter Table
 	rival_vex_actor = _LabRivalActor.new()
 	rival_vex_actor.name = "RivalVexActor"
-	rival_vex_actor.position = Vector2(94.0, -14.0)
+	rival_vex_actor.position = Vector2(72.0, 6.0)
 	rival_vex_actor.owner_lab = self
-	var v_tex := vex_texture if vex_texture != null else BW2SpriteAtlas.load_tex("res://assets/characters/rival_kael.png")
+	var v_tex := vex_texture if vex_texture != null else BW2SpriteAtlas.load_tex("res://assets/characters/bw2/vex_trainer.png")
 	rival_vex_actor.set_visual_texture(v_tex)
 	props_root.add_child(rival_vex_actor)
 
-	# 4. Flanking Holographic Paleodex & Tactical Field Guide Info Terminals
+	# 4. Interactive Research Desks & Terminals (1F Left Wing: Revival Matrix & Battle Guide; 1F Right Wing: Paleodex & Research Board)
+	var revival_matrix := RevivalMatrixTerminal.new()
+	revival_matrix.name = "RevivalMatrixTerminal"
+	revival_matrix.position = Vector2(-112.0, -14.0)
+	props_root.add_child(revival_matrix)
+
 	var dex_console := _PaleodexConsole.new()
 	dex_console.name = "PaleodexConsole"
-	dex_console.console_title = "PALEODEX ARCHIVE"
+	dex_console.console_title = "PALEODEX & AMBERBOX"
 	dex_console.accent = accent_color
 	dex_console.pixel_font = pixel_font
-	dex_console.position = Vector2(-118.0, -46.0)
+	dex_console.position = Vector2(112.0, -14.0)
 	props_root.add_child(dex_console)
 
 	var guide_console := _BattleManualTerminal.new()
 	guide_console.name = "BattleManualTerminal"
 	guide_console.accent = secondary_accent
 	guide_console.pixel_font = pixel_font
-	guide_console.position = Vector2(118.0, -46.0)
+	guide_console.position = Vector2(-112.0, 42.0)
 	props_root.add_child(guide_console)
-
-	# 5. Fossil Revival Matrix Chamber (west wing) & Von Valencius Research Board (east wing)
-	var revival_matrix := RevivalMatrixTerminal.new()
-	revival_matrix.name = "RevivalMatrixTerminal"
-	revival_matrix.position = Vector2(-118.0, 22.0)
-	props_root.add_child(revival_matrix)
 
 	var research_board := _ResearchBoardTerminal.new()
 	research_board.name = "ResearchBoardTerminal"
 	research_board.accent = accent_color
 	research_board.pixel_font = pixel_font
-	research_board.position = Vector2(118.0, 22.0)
+	research_board.position = Vector2(112.0, 42.0)
 	props_root.add_child(research_board)
+
+	# 5. Four Lively Scientific Assistants (1F & 2F Mezzanine Balcony) with Gen 5 BW2 Lab-Coat Sprites!
+	lab_assistants.clear()
+	var assistant_specs: Array[Dictionary] = [
+		{
+			"name": "AssistantRevival",
+			"speaker": "AIDE REN (FOSSIL LAB)",
+			"role": "lab_assistant_m",
+			"pos": Vector2(-94.0, 12.0),
+			"facing": Vector2.UP,
+			"is_2f": false,
+			"patrol_half_x": 0.0,
+			"gift_potion": false,
+			"lines": [
+				"The Revival Matrix on this desk reconstructs ancient DNA straight from unearthed Amber Fossils.",
+				"Don't forget to equip Held Relics in your Bag too—they trigger real-time perks like Focus Sash & Leftovers in battle!",
+			],
+		},
+		{
+			"name": "AssistantPaleodex",
+			"speaker": "AIDE LIN (DATA DESK)",
+			"role": "lab_assistant_f",
+			"pos": Vector2(94.0, 12.0),
+			"facing": Vector2.UP,
+			"is_2f": false,
+			"patrol_half_x": 0.0,
+			"gift_potion": true,
+			"lines": [
+				"I'm logging regional sightings on the Paleodex & AmberBox terminal! Every species you catch unlocks habitat stats.",
+				"Take this spare Potion for Route 1—healing between real-time bouts keeps your squad sharp!",
+			],
+		},
+		{
+			"name": "AssistantBalcony",
+			"speaker": "AIDE TOBIAS (2F ARCHIVES)",
+			"role": "lab_assistant_m",
+			"pos": Vector2(-24.0, -92.0),
+			"facing": Vector2.DOWN,
+			"is_2f": true,
+			"patrol_half_x": 58.0,
+			"gift_potion": false,
+			"lines": [
+				"Welcome upstairs! Our archives track the Amber Grid—an ancient geothermal network tying all three eras together.",
+				"Legends say three Apex Fossils—Ignition, Conduit, and Extinction—anchor the Grid's deepest vaults.",
+			],
+		},
+		{
+			"name": "AssistantAquarium",
+			"speaker": "AIDE MIKA (MARINE BIO)",
+			"role": "lab_assistant_f",
+			"pos": Vector2(-56.0, -42.0),
+			"facing": Vector2.UP,
+			"is_2f": false,
+			"patrol_half_x": 0.0,
+			"gift_potion": false,
+			"lines": [
+				"Watch how our Finnyx and ammonite specimens dart in figure-eights whenever a Triassic tremor rolls through.",
+				"They sense shifts in the Kindle Isles' deep thermal vents hours before our seismographs do!",
+			],
+		},
+	]
+	for spec in assistant_specs:
+		var aide := _LabAssistantActor.new()
+		aide.name = str(spec["name"])
+		aide.speaker_name = str(spec["speaker"])
+		aide.character_role = str(spec["role"])
+		aide.position = spec["pos"] as Vector2
+		aide.base_pos = aide.position
+		aide.base_facing = spec["facing"] as Vector2
+		aide.is_on_2f = bool(spec["is_2f"])
+		aide.patrol_half_x = float(spec["patrol_half_x"])
+		aide.gives_starter_potion = bool(spec["gift_potion"])
+		var lines_arr: Array[String] = []
+		for ln in (spec["lines"] as Array):
+			lines_arr.append(str(ln))
+		aide.dialogue_lines = lines_arr
+		aide.owner_lab = self
+		props_root.add_child(aide)
+		lab_assistants.append(aide)
+
+
+func _build_split_level_colliders(parent: Node2D) -> void:
+	## Solid tight collision barriers separating 1F, Twin Side Staircases, and 2F Mezzanine Balcony
+	## so the player walks smoothly upstairs without ever clipping railings, furniture, or aquarium glass!
+	var struct_body := StaticBody2D.new()
+	struct_body.name = "SplitLevelLabColliders"
+	parent.add_child(struct_body)
+
+	var boxes: Array[Array] = [
+		# Back Balcony Front Railing + 1F Aquarium Wall Divider (x: -138..+138, y: -74..-60)
+		[Vector2(0.0, -67.0), Vector2(276.0, 14.0)],
+		# Left Staircase Inner Railing (prevents falling off stairs/balcony onto 1F; open at bottom y > 54!)
+		[Vector2(-139.0, -8.0), Vector2(10.0, 124.0)],
+		# Right Staircase Inner Railing
+		[Vector2(139.0, -8.0), Vector2(10.0, 124.0)],
+		# 2F North Bookshelves & Fossil Display Cases along upper back wall (leaves clear 2F walkway y: -102..-76)
+		[Vector2(-108.0, -118.0), Vector2(68.0, 18.0)],
+		[Vector2(108.0, -118.0), Vector2(68.0, 18.0)],
+		[Vector2(0.0, -120.0), Vector2(56.0, 14.0)],
+		# 1F Potted Prehistoric Ferns flanking aquarium & south entrance (1:1 with 3D terracotta pots!)
+		[Vector2(-85.0, -56.0), Vector2(16.0, 16.0)],
+		[Vector2(85.0, -56.0), Vector2(16.0, 16.0)],
+		[Vector2(-69.0, 107.0), Vector2(16.0, 16.0)],
+		[Vector2(88.0, 110.0), Vector2(16.0, 16.0)],
+	]
+	for entry in boxes:
+		var cs := CollisionShape2D.new()
+		var rs := RectangleShape2D.new()
+		rs.size = entry[1] as Vector2
+		cs.shape = rs
+		cs.position = entry[0] as Vector2
+		struct_body.add_child(cs)
 
 
 func _build_lab_dialogue_banner() -> void:
@@ -198,39 +489,65 @@ func _build_lab_dialogue_banner() -> void:
 	_lab_hud_layer.layer = 60
 	add_child(_lab_hud_layer)
 
+	_alarm_flash_rect = ColorRect.new()
+	_alarm_flash_rect.name = "LabAlarmFlashRect"
+	_alarm_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_alarm_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_alarm_flash_rect.color = Color(0.95, 0.14, 0.14, 0.0)
+	_lab_hud_layer.add_child(_alarm_flash_rect)
+
 	_banner_panel = PanelContainer.new()
 	_banner_panel.name = "LabDialogueBanner"
 	_banner_panel.visible = false
-	_banner_panel.position = Vector2(12.0, 178.0)
-	_banner_panel.size = Vector2(360.0, 52.0)
+	_banner_panel.position = Vector2(10.0, 164.0)
+	_banner_panel.size = Vector2(364.0, 66.0)
 	_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.15, 0.96)
-	sb.border_color = Color(0.18, 0.92, 0.98)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	_banner_panel.add_theme_stylebox_override("panel", sb)
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_banner_panel, 9.0, 7.0)
+	MesozoicUIStyle.register_active_dialogue(_banner_panel)
 	_lab_hud_layer.add_child(_banner_panel)
 
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 8)
+	_banner_panel.add_child(hbox)
+
+	_banner_portrait_frame = PanelContainer.new()
+	_banner_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_banner_portrait_frame.custom_minimum_size = Vector2(46.0, 46.0)
+	_banner_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_banner_portrait_frame, 3.0)
+	hbox.add_child(_banner_portrait_frame)
+
+	_banner_portrait_rect = TextureRect.new()
+	_banner_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_banner_portrait_rect.custom_minimum_size = Vector2(40.0, 40.0)
+	_banner_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_banner_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_banner_portrait_frame.add_child(_banner_portrait_rect)
+	_banner_portrait_frame.visible = false
+
 	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 2)
-	_banner_panel.add_child(vbox)
+	hbox.add_child(vbox)
 
 	_banner_speaker = Label.new()
 	_banner_speaker.add_theme_font_size_override("font_size", 8)
-	_banner_speaker.add_theme_color_override("font_color", Color(1.0, 0.86, 0.36))
+	_banner_speaker.add_theme_color_override("font_color", Color("#FFE28A"))
 	if pixel_font != null:
 		_banner_speaker.add_theme_font_override("font", pixel_font)
 	vbox.add_child(_banner_speaker)
 
 	_banner_text = Label.new()
 	_banner_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_banner_text.add_theme_font_size_override("font_size", 8)
-	_banner_text.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+	_banner_text.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_banner_text.add_theme_font_size_override("font_size", 7)
+	_banner_text.add_theme_color_override("font_color", Color("#F2EAD3"))
 	if pixel_font != null:
 		_banner_text.add_theme_font_override("font", pixel_font)
 	vbox.add_child(_banner_text)
+
+	_banner_advance_hint = MesozoicUIStyle.attach_pulsing_continue_caret(_banner_panel, pixel_font, "[E]", 7, 11.0, 6.0)
+	_banner_advance_hint.visible = false
 
 
 func _sync_pedestal_and_rival_states() -> void:
@@ -254,29 +571,223 @@ func _sync_pedestal_and_rival_states() -> void:
 			rival_vex_actor.position = Vector2(28.0, get_room_rect().end.y - 30.0)
 		elif chosen and GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID):
 			rival_vex_actor.position = Vector2(102.0, -34.0)
+		if is_instance_valid(player) and rival_vex_actor.position.distance_to(player.position) < 28.0:
+			var fallback_spot := Vector2(72.0, 6.0) if rival_vex_actor.position.distance_to(Vector2(72.0, 6.0)) > 16.0 else Vector2(102.0, -34.0)
+			if fallback_spot.distance_to(player.position) >= 28.0:
+				rival_vex_actor.position = fallback_spot
 
 
 func is_exit_unlocked() -> bool:
 	return bool(GameState.get_flag("starter_chosen", false))
 
 
-func show_lab_banner(speaker: String, message: String, border_col: Color = Color(0.18, 0.92, 0.98), auto_hide_sec: float = 2.6) -> void:
+func _process(delta: float) -> void:
+	super._process(delta)
+	if _dialogue_ack_lock_timer > 0.0:
+		_dialogue_ack_lock_timer = maxf(0.0, _dialogue_ack_lock_timer - delta)
+
+
+func _input(event: InputEvent) -> void:
+	if not _waiting_for_dialogue_ack:
+		return
+	var is_ack := event.is_action_pressed("ui_accept")
+	if not is_ack and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			is_ack = true
+	if not is_ack and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			is_ack = true
+	if not is_ack:
+		return
+	get_viewport().set_input_as_handled()
+	if _dialogue_ack_lock_timer > 0.0:
+		return
+	if _dialogue_typing_active:
+		# First press finishes revealing the entire sentence immediately, with 0.25s lockout before advance
+		_dialogue_typing_active = false
+		if is_instance_valid(_banner_text):
+			_banner_text.visible_characters = -1
+		_dialogue_ack_lock_timer = DIALOGUE_INPUT_LOCKOUT_SEC
+		if is_instance_valid(_banner_advance_hint):
+			_banner_advance_hint.visible = true
+		return
+	_waiting_for_dialogue_ack = false
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("confirm")
+
+
+func show_lab_banner(speaker: String, message: String, _border_col: Color = Color(0.18, 0.92, 0.98), auto_hide_sec: float = 4.6, portrait_hint: String = "") -> void:
 	if not is_instance_valid(_banner_panel):
 		return
 	if is_instance_valid(_banner_tween):
 		_banner_tween.kill()
-	var sb := _banner_panel.get_theme_stylebox("panel") as StyleBoxFlat
-	if sb != null:
-		sb.border_color = border_col
+	if is_instance_valid(_banner_portrait_frame) and is_instance_valid(_banner_portrait_rect):
+		var p_tex := BW2CharacterSprite.load_portrait(portrait_hint if not portrait_hint.is_empty() else speaker)
+		_banner_portrait_rect.texture = p_tex
+		_banner_portrait_frame.visible = p_tex != null
 	_banner_speaker.text = speaker.to_upper()
 	_banner_text.text = message
+	_banner_text.visible_characters = -1
+	if is_instance_valid(_banner_advance_hint):
+		_banner_advance_hint.visible = false
 	_banner_panel.visible = true
 	_banner_panel.modulate.a = 1.0
 	if auto_hide_sec > 0.0:
+		var eff_hide := maxf(auto_hide_sec, 4.2) if DisplayServer.get_name() != "headless" else auto_hide_sec
 		_banner_tween = create_tween()
-		_banner_tween.tween_interval(auto_hide_sec)
+		_banner_tween.tween_interval(eff_hide)
 		_banner_tween.tween_property(_banner_panel, "modulate:a", 0.0, 0.25)
 		_banner_tween.tween_callback(func() -> void: _banner_panel.visible = false)
+
+
+func show_lab_dialogue_and_wait(speaker: String, message: String, border_col: Color = Color(0.18, 0.92, 0.98), portrait_hint: String = "", hide_after: bool = false) -> void:
+	## Classic Pokémon press-to-advance dialogue line (typewriter reveal + wait for [E]/[Enter]/[Space]/Click).
+	## Automatically fast-advances in headless QA runs so automated suites never stall.
+	show_lab_banner(speaker, message, border_col, 0.0, portrait_hint)
+	if not is_inside_tree() or get_tree() == null:
+		return
+	if auto_advance_for_qa or DisplayServer.get_name() == "headless":
+		await get_tree().create_timer(0.05).timeout
+		if hide_after and is_instance_valid(_banner_panel):
+			_banner_panel.visible = false
+		return
+
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("dialogue")
+	_waiting_for_dialogue_ack = true
+	_dialogue_ack_lock_timer = DIALOGUE_INPUT_LOCKOUT_SEC
+	if is_instance_valid(_banner_advance_hint):
+		_banner_advance_hint.visible = false
+
+	var instant_text: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	var total_chars: int = message.length()
+	if not instant_text and total_chars > 0 and is_instance_valid(_banner_text):
+		_dialogue_typing_active = true
+		var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+		var shown: float = 0.0
+		_banner_text.visible_characters = 0
+		while _dialogue_typing_active and _waiting_for_dialogue_ack and is_inside_tree():
+			await get_tree().process_frame
+			shown += maxf(0.001, get_process_delta_time()) * cps
+			var c_idx := mini(total_chars, int(shown))
+			_banner_text.visible_characters = c_idx
+			if c_idx >= total_chars:
+				_dialogue_typing_active = false
+				_dialogue_ack_lock_timer = maxf(_dialogue_ack_lock_timer, DIALOGUE_INPUT_LOCKOUT_SEC)
+				break
+	if is_instance_valid(_banner_text):
+		_banner_text.visible_characters = -1
+	_dialogue_typing_active = false
+
+	if is_instance_valid(_banner_advance_hint):
+		_banner_advance_hint.visible = true
+	while _waiting_for_dialogue_ack and is_inside_tree():
+		await get_tree().process_frame
+	if is_instance_valid(_banner_advance_hint):
+		_banner_advance_hint.visible = false
+	if hide_after and is_instance_valid(_banner_panel):
+		_banner_panel.visible = false
+
+
+func _consume_pending_post_battle_dialogue() -> void:
+	if GameState == null or _is_choreography_running:
+		return
+	var pending: Dictionary = GameState.consume_pending_post_battle_dialogue()
+	if pending.is_empty():
+		return
+	var cid: String = str(pending.get("cutscene_id", "")).strip_edges().to_lower()
+	if not cid.is_empty() and GameState.has_cutscene_played(cid):
+		return
+	if not cid.is_empty():
+		GameState.mark_cutscene_played(cid, false)
+	var lines_raw: Variant = pending.get("lines", PackedStringArray())
+	var lines: PackedStringArray = PackedStringArray()
+	if lines_raw is PackedStringArray:
+		lines = lines_raw as PackedStringArray
+	elif lines_raw is Array:
+		for item in (lines_raw as Array):
+			lines.append(str(item))
+	if lines.is_empty():
+		return
+	if is_instance_valid(player):
+		player.set_movement_locked(true)
+	var speaker: String = str(pending.get("speaker", "Rival Vex"))
+	var portrait_id: String = str(pending.get("portrait_id", "vex"))
+	var border_col: Color = pending.get("accent_color", Color(1.0, 0.56, 0.24)) as Color
+	for idx in range(lines.size()):
+		await show_lab_dialogue_and_wait(speaker, lines[idx], border_col, portrait_id, idx == lines.size() - 1)
+	if is_instance_valid(player):
+		player.set_movement_locked(false)
+
+
+func run_sera_remote_siphon_tremor(fast_mode: bool = false) -> void:
+	if not fast_mode and GameState.has_cutscene_played("act1_lab_sera_tremor"):
+		return
+	GameState.set_flag(GameState.StoryFlags.ACT1_LAB_SERA_TREMOR_SEEN, true, false)
+	if not fast_mode:
+		GameState.mark_cutscene_played("act1_lab_sera_tremor", false)
+	else:
+		GameState.record_story_event("act1_lab_sera_tremor")
+	BattleSFX.play_cue("glitch", self)
+	if AudioManager != null:
+		AudioManager.play_sfx("exclamation_alert", -0.10, -1.0)
+	if is_instance_valid(_alarm_flash_rect):
+		var fl := create_tween()
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.95, 0.14, 0.16, 0.28), 0.12)
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.10, 0.86, 1.0, 0.18), 0.14)
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.95, 0.14, 0.16, 0.24), 0.12)
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.0, 0.0, 0.0, 0.0), 0.22)
+	var beats := StoryDirector.get_lab_sera_tremor_lines()
+	for beat in beats:
+		if fast_mode or auto_advance_for_qa or DisplayServer.get_name() == "headless":
+			show_lab_banner(
+				str(beat.get("speaker", "ADMIN SERA")),
+				str(beat.get("text", "")),
+				beat.get("accent_color", Color(0.20, 0.92, 1.0)) as Color,
+				1.8 if fast_mode else 0.0,
+				str(beat.get("portrait_id", "sera"))
+			)
+			if not fast_mode and is_inside_tree() and get_tree() != null:
+				await get_tree().create_timer(0.05).timeout
+		else:
+			await show_lab_dialogue_and_wait(
+				str(beat.get("speaker", "ADMIN SERA")),
+				str(beat.get("text", "")),
+				beat.get("accent_color", Color(0.20, 0.92, 1.0)) as Color,
+				str(beat.get("portrait_id", "sera")),
+				false
+			)
+	sera_remote_siphon_triggered.emit()
+
+
+func trigger_ignisaur_prime_distant_roar(wait_for_ack: bool = false) -> void:
+	GameState.set_flag(GameState.StoryFlags.ACT1_IGNISAUR_ROAR_SEEN, true, false)
+	if AudioManager != null:
+		AudioManager.play_cry("ignition_fossil", 0.72)
+	if is_instance_valid(_alarm_flash_rect):
+		var fl := create_tween()
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.12, 0.04, 0.04, 0.34), 0.18)
+		fl.tween_property(_alarm_flash_rect, "color", Color(1.0, 0.36, 0.10, 0.18), 0.16)
+		fl.tween_property(_alarm_flash_rect, "color", Color(0.0, 0.0, 0.0, 0.0), 0.32)
+	if wait_for_ack:
+		await show_lab_dialogue_and_wait(
+			"DISTANT VOLCANIC ROAR",
+			"A massive obsidian shadow sweeps across the skylight as a primordial roar shakes the Basin—IGNISAUR PRIME is stirring.",
+			Color(1.0, 0.38, 0.14),
+			"valencius",
+			true
+		)
+	else:
+		show_lab_banner(
+			"DISTANT VOLCANIC ROAR",
+			"A massive obsidian shadow sweeps across the skylight as a primordial roar shakes the Basin—IGNISAUR PRIME is stirring.",
+			Color(1.0, 0.38, 0.14),
+			5.0,
+			"valencius"
+		)
+	ignisaur_roar_triggered.emit()
 
 
 func trigger_exit(triggering_player: Node2D = null, perform_scene_change: bool = true) -> void:
@@ -323,16 +834,30 @@ func open_starter_popup(species_id: String, interacting_player: OverworldPlayer 
 		actor.set_movement_locked(true)
 
 	BattleSFX.play_cue("confirm", self)
-	active_starter_popup = StarterSelectionPopup.new(species_id, pixel_font)
+	active_starter_popup = StarterShowcaseUI.new(species_id, pixel_font)
+	active_starter_popup.name = "StarterSelectionPopup"
 	active_starter_popup.starter_textures = starter_textures
+	active_starter_popup.starter_cycled.connect(_on_starter_showcase_cycled)
 	active_starter_popup.starter_confirmed.connect(_on_starter_confirmed)
 	active_starter_popup.cancelled.connect(_on_starter_popup_cancelled)
 	add_child(active_starter_popup)
+	_on_starter_showcase_cycled(species_id)
 	starter_popup_opened.emit(species_id)
+
+
+func _on_starter_showcase_cycled(species_id: String) -> void:
+	for k in pedestals.keys():
+		var p_node := pedestals[k] as CanvasItem
+		if is_instance_valid(p_node):
+			p_node.modulate = Color(1.18, 1.14, 1.02, 1.0) if str(k) == species_id else Color(0.86, 0.86, 0.90, 1.0)
 
 
 func _on_starter_popup_cancelled() -> void:
 	active_starter_popup = null
+	for k in pedestals.keys():
+		var p_node := pedestals[k] as CanvasItem
+		if is_instance_valid(p_node):
+			p_node.modulate = Color.WHITE
 	if is_instance_valid(player):
 		player.set_movement_locked(false)
 
@@ -350,12 +875,29 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
 
-	# 1. Play orb-release flash ring + cry SFX at player's chosen pedestal & hide orb
+	# 0. Align player cleanly in front of their chosen Poké Ball if standing at the front of the table
+	#    (prevents Rival Vex's counter-pick pedestal from ever colliding with the player's spot!)
 	var chosen_ped: _BioContainmentPedestal = pedestals.get(species_id, null) as _BioContainmentPedestal
+	if is_instance_valid(player) and is_instance_valid(chosen_ped):
+		var at_table_front: bool = (
+			absf(player.position.x) <= 58.0
+			and player.position.y >= 16.0
+			and player.position.y <= 46.0
+		)
+		if at_table_front:
+			var aligned_pos := Vector2(chosen_ped.position.x, clampf(player.position.y, 28.0, 32.0))
+			await _step_player_to_pos(aligned_pos, Vector2.UP)
+		else:
+			player.set_facing(Vector2.UP)
+
+	# 1. Play orb-release flash ring + species cry SFX at player's chosen pedestal & hide orb
 	if is_instance_valid(chosen_ped):
 		chosen_ped.set_orb_claimed(true, true)
 	BattleSFX.play_cue("orb_pop", self)
-	BattleSFX.play_cue("creature_cry", self)
+	if AudioManager != null:
+		AudioManager.play_cry(species_id)
+	else:
+		BattleSFX.play_cue("creature_cry", self)
 
 	# 2. Initialize Lv.5 starter in GameState, catch in Paleodex, emit party_changed -> spawns Follower!
 	var starter: Dictionary = GameState.select_starter(species_id, false)
@@ -366,49 +908,55 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	if is_instance_valid(follower):
 		follower.sync_with_lead_party_member()
 		follower.teleport_to_player()
+		var follow_on := TrainerSettings.follow_partner_enabled if TrainerSettings != null else true
+		follower.visible = follow_on
 
-	show_lab_banner(
+	await show_lab_dialogue_and_wait(
 		"PALEO-LINK REGISTRY",
 		"%s joined your party at Lv.5 and is now walking right beside you!" % str(starter.get("display_name", species_id.capitalize())),
 		chosen_ped.accent if is_instance_valid(chosen_ped) else accent_color,
-		0.0
+		"",
+		false
 	)
-	await get_tree().create_timer(0.55).timeout
 
-	# 3. Rival Vex walks to type-advantaged counter-pick pedestal & claims his orb
+	# 3. Rival Vex walks cleanly around the table & player to his counter-pick pedestal & claims his orb
 	var rival_ped: _BioContainmentPedestal = pedestals.get(rival_sp, null) as _BioContainmentPedestal
 	if is_instance_valid(rival_vex_actor) and is_instance_valid(rival_ped):
-		var target_pos := rival_ped.position + Vector2(0.0, 22.0)
-		var walk_t := create_tween()
-		walk_t.tween_property(rival_vex_actor, "position", target_pos, 0.42).set_trans(Tween.TRANS_SINE)
-		await walk_t.finished
+		var claim_plan := _resolve_rival_claim_target(rival_ped)
+		var target_pos: Vector2 = claim_plan["pos"] as Vector2
+		var claim_facing: Vector2 = claim_plan["facing"] as Vector2
+		var waypoints := _build_rival_walk_waypoints(rival_vex_actor.position, target_pos)
+		await _walk_rival_along_waypoints(waypoints, claim_facing)
 
 		rival_ped.set_orb_claimed(true, true)
 		BattleSFX.play_cue("orb_pop", self)
+		if not auto_advance_for_qa and DisplayServer.get_name() != "headless" and is_inside_tree() and get_tree() != null:
+			await get_tree().create_timer(0.18).timeout
+
+		# Face each other naturally for Vex's challenge line
+		rival_vex_actor.use_custom_facing = false
+		if is_instance_valid(player):
+			var to_vex := rival_vex_actor.position - player.position
+			if to_vex.length_squared() > 1.0:
+				player.set_facing(to_vex.normalized())
 
 	var p_name := species_id.capitalize()
 	var r_name := rival_sp.capitalize()
-	show_lab_banner(
-		"RIVAL VEX",
-		"Heh—you picked %s? Then %s is mine! Type advantage locked in." % [p_name, r_name],
-		Color(1.0, 0.52, 0.24),
-		0.0
-	)
-	await get_tree().create_timer(0.60).timeout
-
 	if trigger_immediate_rival_battle:
-		show_lab_banner(
+		await show_lab_dialogue_and_wait(
 			"RIVAL VEX",
-			"Let's test our new partners right now—no holding back!",
-			Color(1.0, 0.38, 0.26),
-			0.0
+			"%s, huh? Then I'm taking %s. Don't expect me to go easy on you—let's test our new partners right now!" % [p_name, r_name],
+			Color(1.0, 0.52, 0.24),
+			"vex",
+			true
 		)
 	else:
-		show_lab_banner(
+		await show_lab_dialogue_and_wait(
 			"RIVAL VEX",
-			"I'll wait by the lab door—let's battle before you head out!",
+			"%s, huh? Then I'm taking %s. I'll be by the exit—prove you can handle a real fight before stepping onto Route 1." % [p_name, r_name],
 			Color(1.0, 0.56, 0.24),
-			2.4
+			"vex",
+			true
 		)
 
 	# 4. Persist progression flag & save
@@ -418,32 +966,189 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 
 	starter_claim_sequence_completed.emit(species_id, rival_sp)
 
-	# 5. Optional first Rival Vex Lv.5 BattleArena hook
+	# 5. Clean first Rival Vex Lv.5 BattleArena hook (zero premature Amber Syndicate triggers!)
 	if trigger_immediate_rival_battle:
-		await get_tree().create_timer(0.45).timeout
 		await _launch_rival_first_battle(player)
 	else:
 		_rival_guarding_exit = true
 		if is_instance_valid(rival_vex_actor):
 			var exit_pos := Vector2(28.0, get_room_rect().end.y - 30.0)
-			var move_t := create_tween()
-			move_t.tween_property(rival_vex_actor, "position", exit_pos, 0.45).set_trans(Tween.TRANS_SINE)
-			await move_t.finished
+			var exit_wps := _build_rival_exit_waypoints(rival_vex_actor.position, exit_pos)
+			await _walk_rival_along_waypoints(exit_wps, Vector2.UP)
+			rival_vex_actor.use_custom_facing = false
 
 	if is_instance_valid(player):
 		player.set_movement_locked(false)
 	_is_choreography_running = false
 
 
+func _step_player_to_pos(target_pos: Vector2, final_facing: Vector2) -> void:
+	if not is_instance_valid(player):
+		return
+	var dist := player.position.distance_to(target_pos)
+	if dist <= 2.0:
+		player.position = target_pos
+		player.set_facing(final_facing)
+		return
+	var move_dir := (target_pos - player.position).normalized()
+	player.set_facing(move_dir)
+	var fast_mode := auto_advance_for_qa or DisplayServer.get_name() == "headless"
+	if fast_mode or not is_inside_tree():
+		player.position = target_pos
+		player.set_facing(final_facing)
+		return
+	player.set_meta("cutscene_walking", true)
+	var dur := clampf(dist / 128.0, 0.14, 0.36)
+	var tw := create_tween()
+	tw.tween_property(player, "position", target_pos, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+	player.set_meta("cutscene_walking", false)
+	player.set_facing(final_facing)
+
+
+func _is_point_clear_of_player_and_follower(pt: Vector2, min_player_dist: float = 30.0, min_follower_dist: float = 22.0) -> bool:
+	if is_instance_valid(player) and pt.distance_to(player.position) < min_player_dist:
+		return false
+	if is_instance_valid(follower) and follower.visible and pt.distance_to(follower.position) < min_follower_dist:
+		return false
+	return true
+
+
+static func _point_to_segment_distance(pt: Vector2, seg_a: Vector2, seg_b: Vector2) -> float:
+	var ab := seg_b - seg_a
+	var len_sq := ab.length_squared()
+	if len_sq <= 0.0001:
+		return pt.distance_to(seg_a)
+	var t := clampf((pt - seg_a).dot(ab) / len_sq, 0.0, 1.0)
+	return pt.distance_to(seg_a + ab * t)
+
+
+func _is_polyline_clear(points: Array[Vector2], player_radius: float = 24.0, follower_radius: float = 18.0) -> bool:
+	var has_p := is_instance_valid(player)
+	var has_f := is_instance_valid(follower) and follower.visible
+	for i in range(points.size() - 1):
+		var a := points[i]
+		var b := points[i + 1]
+		if has_p and _point_to_segment_distance(player.position, a, b) < player_radius:
+			return false
+		if has_f and _point_to_segment_distance(follower.position, a, b) < follower_radius:
+			return false
+	return true
+
+
+func _resolve_rival_claim_target(rival_ped: Node2D) -> Dictionary:
+	var rx := rival_ped.position.x
+	var candidates: Array[Dictionary] = [
+		{ "pos": Vector2(rx, 30.0), "facing": Vector2.UP },
+		{ "pos": Vector2(rx, -20.0), "facing": Vector2.DOWN },
+		{ "pos": Vector2(clampf(rx + 32.0, -44.0, 44.0), 30.0), "facing": Vector2.UP },
+		{ "pos": Vector2(clampf(rx - 32.0, -44.0, 44.0), 30.0), "facing": Vector2.UP },
+		{ "pos": Vector2(rx, 44.0), "facing": Vector2.UP },
+		{ "pos": Vector2(62.0, 22.0), "facing": Vector2.LEFT },
+	]
+	for cand in candidates:
+		var pt := cand["pos"] as Vector2
+		if _is_point_clear_of_player_and_follower(pt, 30.0, 22.0):
+			return cand
+	# Last-resort guarantee: pick whichever candidate maximizes distance from player
+	var best: Dictionary = candidates[0]
+	var best_d := -1.0
+	for cand in candidates:
+		var pt := cand["pos"] as Vector2
+		var d := pt.distance_to(player.position) if is_instance_valid(player) else 999.0
+		if d > best_d:
+			best_d = d
+			best = cand
+	return best
+
+
+func _build_rival_walk_waypoints(start_pos: Vector2, target_pos: Vector2) -> Array[Vector2]:
+	var right_x := 62.0
+	if is_instance_valid(player) and absf(player.position.x - right_x) < 22.0 and player.position.y >= -20.0 and player.position.y <= 46.0:
+		right_x = 74.0
+
+	# Target is behind the starter table -> route cleanly along the right edge and behind the table
+	if target_pos.y < -8.0:
+		return [Vector2(right_x, -20.0), target_pos]
+
+	# Try direct front-of-table L-turn first (clean & short whenever player/follower aren't in between!)
+	var direct_front: Array[Vector2] = [Vector2(right_x, target_pos.y), target_pos]
+	var direct_full: Array[Vector2] = [start_pos, direct_front[0], direct_front[1]]
+	if _is_polyline_clear(direct_full, 25.0, 18.0):
+		return direct_front
+
+	# Otherwise route cleanly around the open stone dais south of the player & follower
+	var blocker_max_y := 40.0
+	if is_instance_valid(player) and player.position.y >= 14.0 and player.position.y <= 60.0:
+		blocker_max_y = maxf(blocker_max_y, player.position.y)
+	if is_instance_valid(follower) and follower.visible and follower.position.y >= 14.0 and follower.position.y <= 62.0:
+		blocker_max_y = maxf(blocker_max_y, follower.position.y)
+	var bypass_y := clampf(blocker_max_y + 22.0, 62.0, 74.0)
+	var south_lane_x := 60.0 if absf(right_x - 62.0) < 1.0 else right_x
+	var south_route: Array[Vector2] = [
+		Vector2(south_lane_x, bypass_y),
+		Vector2(target_pos.x, bypass_y),
+		target_pos,
+	]
+	var south_full: Array[Vector2] = [start_pos, south_route[0], south_route[1], south_route[2]]
+	if _is_polyline_clear(south_full, 22.0, 16.0):
+		return south_route
+
+	# Fallback: route behind the table (y = -20) around the west edge (-62) to front
+	return [
+		Vector2(right_x, -20.0),
+		Vector2(-62.0, -20.0),
+		Vector2(-62.0, target_pos.y),
+		target_pos,
+	]
+
+
+func _build_rival_exit_waypoints(start_pos: Vector2, exit_pos: Vector2) -> Array[Vector2]:
+	var direct_full: Array[Vector2] = [start_pos, exit_pos]
+	if _is_polyline_clear(direct_full, 24.0, 18.0):
+		return [exit_pos]
+	return [
+		Vector2(start_pos.x, 72.0),
+		Vector2(exit_pos.x, 72.0),
+		exit_pos,
+	]
+
+
+func _walk_rival_along_waypoints(waypoints: Array[Vector2], final_facing: Vector2) -> void:
+	if not is_instance_valid(rival_vex_actor):
+		return
+	var fast_mode := auto_advance_for_qa or DisplayServer.get_name() == "headless"
+	rival_vex_actor.use_custom_facing = true
+	for wp in waypoints:
+		var delta_v := wp - rival_vex_actor.position
+		var seg_dist := delta_v.length()
+		if seg_dist <= 1.5:
+			rival_vex_actor.position = wp
+			continue
+		rival_vex_actor.current_facing = delta_v.normalized()
+		rival_vex_actor.is_walking = true
+		if fast_mode or not is_inside_tree():
+			rival_vex_actor.position = wp
+		else:
+			var dur := clampf(seg_dist / 138.0, 0.12, 0.58)
+			var walk_t := create_tween()
+			walk_t.tween_property(rival_vex_actor, "position", wp, dur).set_trans(Tween.TRANS_LINEAR)
+			await walk_t.finished
+	rival_vex_actor.is_walking = false
+	rival_vex_actor.current_facing = final_facing
+
+
 func build_rival_first_battle_context() -> Dictionary:
-	var rival_sp := GameState.rival_starter_id
-	if rival_sp.is_empty():
-		rival_sp = GameState.get_rival_counter_starter(GameState.player_starter_id)
+	var rival_sp := GameState.resolve_rival_counter_starter()
+	GameState.rival_starter_id = rival_sp
+	GameState.set_flag("rival_vex_starter", rival_sp, false)
 	var rival_mon := GameState.create_starter_instance(rival_sp, 5)
 	return {
 		"mode": "trainer",
 		"trainer_id": RIVAL_LAB_TRAINER_ID,
 		"trainer_name": "Rival Vex",
+		"is_first_rival_battle": true,
+		"event_flag_to_set": GameState.StoryFlags.DEFEATED_VEX_R1,
 		"party_roster": [rival_mon],
 		"prize_money": 350,
 		"is_apex_trial": false,
@@ -478,13 +1183,15 @@ class _BioContainmentPedestal extends StaticBody2D:
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		collision_layer = 2
+		collision_mask = 0
 		if not is_in_group("interactables"):
 			add_to_group("interactables")
 		if not is_in_group("starter_pedestals"):
 			add_to_group("starter_pedestals")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(24.0, 18.0)
+		shape.size = Vector2(26.0, 22.0)
 		col.shape = shape
 		add_child(col)
 
@@ -520,20 +1227,29 @@ class _BioContainmentPedestal extends StaticBody2D:
 			draw_rect(Rect2(-10.0, -8.0, 20.0, 4.0), Color(0.52, 0.58, 0.68))
 			draw_rect(Rect2(-9.0, -2.0, 18.0, 2.5), Color(accent.r, accent.g, accent.b, 0.85 * pulse if not _orb_claimed else 0.25))
 
-		# Floating glowing Amber-Tech Orb inside glass containment field
+		# Classic Poké Ball resting cleanly on a subtle wood-and-brass coaster
 		if not _orb_claimed:
-			var bob := sin(_t * 3.4) * 2.4
-			var orb_center := Vector2(0.0, -18.0 + bob)
-			# Translucent containment tube glow
-			draw_rect(Rect2(-9.0, -28.0, 18.0, 20.0), Color(accent.r, accent.g, accent.b, 0.14 * pulse))
-			draw_rect(Rect2(-9.0, -28.0, 18.0, 20.0), Color(secondary.r, secondary.g, secondary.b, 0.45), false, 1.0)
+			var bob := sin(_t * 2.6) * 0.8
+			var orb_center := Vector2(0.0, -14.0 + bob)
 			if orb_tex != null:
-				draw_texture_rect(orb_tex, Rect2(orb_center - Vector2(7.0, 7.0), Vector2(14.0, 14.0)), false)
+				draw_texture_rect(orb_tex, Rect2(orb_center - Vector2(6.0, 6.0), Vector2(12.0, 12.0)), false)
 			else:
-				draw_circle(orb_center, 7.5, Color(accent.r, accent.g, accent.b, 0.30 * pulse))
-				draw_circle(orb_center, 5.2, accent)
-				draw_rect(Rect2(orb_center.x - 5.2, orb_center.y - 0.8, 10.4, 1.6), Color(0.08, 0.10, 0.16))
-				draw_circle(orb_center, 2.0, Color.WHITE)
+				# Crisp outer dark ink outline
+				draw_circle(orb_center, 6.0, Color(0.08, 0.09, 0.12))
+				# White bottom hemisphere
+				draw_circle(orb_center, 5.0, Color(0.95, 0.95, 0.94))
+				# Classic red top hemisphere
+				var top_pts := PackedVector2Array()
+				top_pts.append(orb_center + Vector2(-5.0, 0.0))
+				for si in range(9):
+					var ang := PI + (float(si) / 8.0) * PI
+					top_pts.append(orb_center + Vector2(cos(ang) * 5.0, sin(ang) * 5.0))
+				top_pts.append(orb_center + Vector2(5.0, 0.0))
+				draw_colored_polygon(top_pts, Color(0.86, 0.14, 0.16))
+				# Dark black center band + white release button
+				draw_rect(Rect2(orb_center.x - 5.2, orb_center.y - 0.9, 10.4, 1.8), Color(0.08, 0.09, 0.12))
+				draw_circle(orb_center, 2.2, Color(0.08, 0.09, 0.12))
+				draw_circle(orb_center, 1.3, Color(0.98, 0.98, 0.98))
 
 		# Orb-release expanding holographic flash ring
 		if _flash_t > 0.0:
@@ -542,6 +1258,92 @@ class _BioContainmentPedestal extends StaticBody2D:
 			draw_circle(Vector2(0.0, -16.0), r * 0.5, Color(1.0, 0.96, 0.82, _flash_t * 0.45))
 			draw_arc(Vector2(0.0, -16.0), r, 0.0, TAU, 28, Color(accent.r, accent.g, accent.b, _flash_t), 2.5)
 			draw_arc(Vector2(0.0, -16.0), r * 0.72, 0.0, TAU, 24, Color(secondary.r, secondary.g, secondary.b, _flash_t), 1.5)
+
+
+func open_starter_selection(species_id: String = "kindlony", player_node: OverworldPlayer = null) -> void:
+	open_starter_popup(species_id, player_node)
+
+
+func get_nearest_unclaimed_starter_id(from_pos: Vector2) -> String:
+	var best_id := "kindlony"
+	var best_d := 99999.0
+	for sp_raw in pedestals.keys():
+		var sp_id := str(sp_raw)
+		var ped := pedestals[sp_id] as _BioContainmentPedestal
+		if not is_instance_valid(ped) or ped.is_orb_claimed():
+			continue
+		var d := from_pos.distance_to(ped.global_position)
+		if d < best_d:
+			best_d = d
+			best_id = sp_id
+	return best_id
+
+
+func _pick_starter_orb_at_screen_pos(screen_pos: Vector2) -> String:
+	if not is_instance_valid(hd2d_stage) or not is_instance_valid(hd2d_stage.camera):
+		return ""
+	var cam := hd2d_stage.camera
+	var best_sp := ""
+	var best_px := 54.0
+	for sp_id in ["kindlony", "finnyx", "cycylo"]:
+		var ped := pedestals.get(sp_id) as _BioContainmentPedestal
+		if not is_instance_valid(ped) or ped.is_orb_claimed():
+			continue
+		var w3 := Vector3(ped.position.x / 32.0, 1.05, ped.position.y / 32.0)
+		if not cam.is_position_behind(w3):
+			var screen_p := cam.unproject_position(w3)
+			var d_px := screen_p.distance_to(screen_pos)
+			if d_px < best_px:
+				best_px = d_px
+				best_sp = sp_id
+	return best_sp
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	# Allow hovering & clicking directly on any of the 3 Starter Amber Orbs on the Lab Table with the mouse!
+	if _is_choreography_running or is_instance_valid(active_starter_popup):
+		_hovered_starter_id = ""
+		return
+	if bool(GameState.get_flag("starter_chosen", false)):
+		_hovered_starter_id = ""
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		_hovered_starter_id = _pick_starter_orb_at_screen_pos(mm.position)
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			var best_sp := _pick_starter_orb_at_screen_pos(mb.position)
+			if not best_sp.is_empty():
+				get_viewport().set_input_as_handled()
+				open_starter_popup(best_sp, player)
+
+
+class _StarterTableProxy extends StaticBody2D:
+	var owner_lab: ValenciusLabInterior = null
+
+	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+
+	func interact(player_node: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_lab):
+			return
+		var ref_pos := player_node.global_position if is_instance_valid(player_node) else global_position
+		var sp_id := owner_lab.get_nearest_unclaimed_starter_id(ref_pos)
+		owner_lab.open_starter_popup(sp_id, player_node)
+
+
+class _ProfValenciusLabNPC extends StoryNPC:
+	var owner_lab: ValenciusLabInterior = null
+
+	func interact(player_node: OverworldPlayer = null) -> void:
+		if is_instance_valid(owner_lab) and GameState != null and not bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
+			owner_lab.open_starter_popup("kindlony", player_node)
+			return
+		super.interact(player_node)
 
 
 class _LabCharacterVisual extends Node2D:
@@ -578,6 +1380,9 @@ class _LabCharacterVisual extends Node2D:
 
 class _LabRivalActor extends StaticBody2D:
 	var owner_lab: ValenciusLabInterior = null
+	var current_facing: Vector2 = Vector2.LEFT
+	var is_walking: bool = false
+	var use_custom_facing: bool = false
 	var _vis: _LabCharacterVisual = null
 
 	func _ready() -> void:
@@ -604,12 +1409,12 @@ class _LabRivalActor extends StaticBody2D:
 		if not is_instance_valid(owner_lab):
 			return
 		if not bool(GameState.get_flag("starter_chosen", false)):
-			owner_lab.show_lab_banner("RIVAL VEX", "Go ahead and pick first—I'll claim whichever counters yours!", Color(1.0, 0.56, 0.24), 2.4)
+			owner_lab.show_lab_banner("RIVAL VEX", "Go ahead and pick first—I want to see which partner you choose before I claim mine.", Color(1.0, 0.56, 0.24), 4.2, "vex")
 		elif not GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID):
-			owner_lab.show_lab_banner("RIVAL VEX", "Ready for our first battle? Let's go!", Color(1.0, 0.38, 0.26), 1.8)
+			owner_lab.show_lab_banner("RIVAL VEX", "Ready to test our new partners? Let's go!", Color(1.0, 0.38, 0.26), 2.4, "vex")
 			owner_lab._launch_rival_first_battle(player_node)
 		else:
-			owner_lab.show_lab_banner("RIVAL VEX", "Not bad! Next time we clash, I'll have an Apex Emblem!", Color(0.24, 0.90, 1.0), 2.4)
+			owner_lab.show_lab_banner("RIVAL VEX", "Not bad. I'm heading out toward Basalt Haven and Route 1—next time we clash, I'll have an Apex Emblem.", Color(0.24, 0.90, 1.0), 4.2, "vex")
 
 
 class _BattleManualTerminal extends StaticBody2D:
@@ -626,7 +1431,7 @@ class _BattleManualTerminal extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(26.0, 18.0)
+		shape.size = Vector2(36.0, 22.0)
 		col.shape = shape
 		add_child(col)
 
@@ -670,7 +1475,7 @@ class _ResearchBoardTerminal extends StaticBody2D:
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(28.0, 18.0)
+		shape.size = Vector2(36.0, 22.0)
 		col.shape = shape
 		add_child(col)
 
@@ -701,3 +1506,137 @@ class _ResearchBoardTerminal extends StaticBody2D:
 		if is_instance_valid(_player):
 			_player.set_movement_locked(false)
 			_player = null
+
+
+class _PrehistoricAquariumInteractable extends Area2D:
+	var owner_lab: ValenciusLabInterior = null
+	var _blurbs: Array[String] = [
+		"A lively Finnyx glides in smooth figure-eights beside an armored Devonian coelacanth and glowing sea-ferns.",
+		"SPECIMEN LOG: Spiral-shelled ammonites tap gently against the glass—reacting to seismic shifts hours before surface tremors hit!",
+		"PALEODEX NOTE: Finnyx's bioluminescent fins regulate body heat in both boiling caldera tidepools and deep coastal trenches.",
+	]
+	var _idx: int = 0
+
+	func _ready() -> void:
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(40.0, 18.0)
+		col.shape = shape
+		add_child(col)
+
+	func interact(_player_node: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_lab):
+			return
+		BattleSFX.play_cue("confirm", self)
+		var msg := _blurbs[_idx % _blurbs.size()]
+		_idx += 1
+		owner_lab.show_lab_banner("PREHISTORIC AQUARIUM", msg, Color(0.18, 0.72, 0.80), 3.4)
+
+
+class _LabWallPosterInteractable extends Area2D:
+	var owner_lab: ValenciusLabInterior = null
+
+	func _ready() -> void:
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(34.0, 18.0)
+		col.shape = shape
+		add_child(col)
+
+	func interact(_player_node: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_lab):
+			return
+		BattleSFX.play_cue("confirm", self)
+		owner_lab.show_lab_banner(
+			"FOSSIL ANATOMY SCHEMATIC",
+			"A vintage parchment print charting spiral ammonite chambers, apex skull structure, and pure Amber Grid nodes.",
+			Color(0.88, 0.68, 0.28),
+			3.2
+		)
+
+
+class _LabAssistantActor extends StaticBody2D:
+	var owner_lab: ValenciusLabInterior = null
+	var speaker_name: String = "LAB ASSISTANT"
+	var character_role: String = "lab_assistant_m"
+	var base_pos: Vector2 = Vector2.ZERO
+	var base_facing: Vector2 = Vector2.DOWN
+	var current_facing: Vector2 = Vector2.DOWN
+	var is_on_2f: bool = false
+	var patrol_half_x: float = 0.0
+	var is_walking: bool = false
+	var gives_starter_potion: bool = false
+	var dialogue_lines: Array[String] = []
+
+	var _line_idx: int = 0
+	var _patrol_t: float = 0.0
+	var _pause_t: float = 0.0
+	var _patrol_dir: float = 1.0
+
+	func _ready() -> void:
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		current_facing = base_facing
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var shape := RectangleShape2D.new()
+		shape.size = Vector2(18.0, 14.0)
+		col.shape = shape
+		add_child(col)
+
+	func _process(delta: float) -> void:
+		if patrol_half_x > 2.0:
+			if _pause_t > 0.0:
+				_pause_t -= delta
+				is_walking = false
+				current_facing = Vector2.DOWN if int(_patrol_t) % 2 == 0 else Vector2.UP
+				return
+			is_walking = true
+			var spd := 22.0
+			position.x += _patrol_dir * spd * delta
+			current_facing = Vector2.RIGHT if _patrol_dir > 0.0 else Vector2.LEFT
+			if position.x >= base_pos.x + patrol_half_x:
+				position.x = base_pos.x + patrol_half_x
+				_patrol_dir = -1.0
+				_pause_t = 1.6
+				_patrol_t += 1.0
+			elif position.x <= base_pos.x - patrol_half_x:
+				position.x = base_pos.x - patrol_half_x
+				_patrol_dir = 1.0
+				_pause_t = 1.6
+				_patrol_t += 1.0
+		else:
+			is_walking = false
+			_patrol_t += delta
+			# Subtle lively head-glance while working at desk/aquarium
+			if int(floor(_patrol_t / 3.8)) % 4 == 3:
+				current_facing = Vector2.LEFT if base_pos.x > 0.0 else Vector2.RIGHT
+			else:
+				current_facing = base_facing
+
+	func interact(player_node: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_lab):
+			return
+		if is_instance_valid(player_node):
+			var d := (player_node.position - position)
+			if d.length_squared() > 1.0:
+				current_facing = d.normalized()
+		if gives_starter_potion and GameState != null and not bool(GameState.get_flag("lab_assistant_potion_given", false)):
+			GameState.set_flag("lab_assistant_potion_given", true, false)
+			GameState.bag["potion"] = int(GameState.bag.get("potion", 0)) + 1
+			BattleSFX.play_cue("confirm", self)
+			owner_lab.show_lab_banner(
+				speaker_name,
+				"Here—take a complimentary Potion for Route 1! Check this terminal anytime to browse your Paleodex & AmberBox.",
+				Color(0.24, 0.78, 0.56),
+				3.2
+			)
+			return
+		BattleSFX.play_cue("confirm", self)
+		var msg := dialogue_lines[_line_idx % dialogue_lines.size()] if not dialogue_lines.is_empty() else "Welcome to Professor Von Valencius's Lab!"
+		_line_idx += 1
+		owner_lab.show_lab_banner(speaker_name, msg, Color(0.88, 0.68, 0.28), 3.2)

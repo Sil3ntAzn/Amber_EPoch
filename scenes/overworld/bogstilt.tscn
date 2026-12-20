@@ -1,0 +1,301 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/route_campsite_spot.gd" id="camp"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ArenaMire.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/StiltHouse.tscn" id="pf_3"]
+[ext_resource type="Script" path="res://scripts/world/ZoneTransitionPortal.gd" id="portal"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ApricornSmithy.tscn" id="pf_apricorn"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(56, 24)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Apricorn_Door"]
+size = Vector2(36, 22)
+
+[node name="Bogstilt" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "bogstilt"
+display_name = "Bogstilt"
+subtitle = "Northwest Jurassic Stilt-Marsh • Trial IV: Warden Soren"
+era_theme = "Jurassic"
+biome_palette = "jurassic_hub"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "BogstiltSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="BogstiltSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 316)
+
+[node name="FromAshcradle" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 504)
+
+[node name="FromMirewatch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(756, 296)
+
+[node name="FromApricornWorkshop" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(536, 208)
+
+[node name="SouthToAshcradle" type="Area2D" parent="Warps"]
+position = Vector2(416, 558)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/ashcradle.tscn"
+target_spawn_id = "FromBogstilt"
+target_habitat_id = "basalt_caldera"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToAshcradle"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="EastToMirewatchRest" type="Area2D" parent="Warps"]
+position = Vector2(814, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/route_rest_mirewatch.tscn"
+target_spawn_id = "FromBogstilt"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToMirewatchRest"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="ApricornWorkshopPortal" type="Area2D" parent="Warps"]
+position = Vector2(536, 184)
+script = ExtResource("portal")
+target_scene_path = "res://scenes/interiors/BogstiltApricornWorkshop.tscn"
+target_zone_id = "bogstilt_apricorn_workshop"
+target_spawn_id = "entry_door"
+zone_display_name = "APRICORN & SHELL WORKSHOP"
+habitat_subtitle = "BOGSTILT • APRICORN BALL CRAFTER"
+facing_direction = Vector2(0, -1)
+require_interact = true
+target_habitat_id = "amber_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/ApricornWorkshopPortal"]
+shape = SubResource("Rect_Apricorn_Door")
+
+[node name="ArenaMire" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(416, 152)
+building_id = "bogstilt_mire_arena"
+building_title = "MIRE ARENA (TRIAL IV)"
+plaque_short_label = "TRIAL IV"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_04_soren"
+
+[node name="ArenaMireSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(470, 158)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_mire_arena_sign"
+dialogue_id = "bogstilt_mire_arena_sign"
+npc_name = "TRIAL IV SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Mire Arena — Apex Trial IV led by Warden Soren (Water / Poison)."] }
+
+[node name="BogstiltMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(184, 244)
+building_id = "bogstilt_med_bay"
+building_title = "BOGSTILT MED-BAY"
+plaque_short_label = "MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="BogstiltMedBaySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 250)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_med_bay_sign"
+dialogue_id = "bogstilt_med_bay_sign"
+npc_name = "MED-BAY SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Bogstilt Med-Bay — Free healing, Antidotes & Quest Board atop cedar pilings."] }
+
+[node name="HerbalistHut" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(648, 244)
+building_id = "bogstilt_herbalist_hut"
+building_title = "HERBALIST HUT"
+plaque_short_label = "HERBALIST"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="HerbalistHutSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(594, 250)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_herbalist_hut_sign"
+dialogue_id = "bogstilt_herbalist_hut_sign"
+npc_name = "HERBALIST SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Marsh Herbalist Hut — Brews bitter marsh remedies & revival roots."] }
+
+[node name="StiltHouseWest" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(184, 432)
+building_id = "bogstilt_stilt_west"
+building_title = "CYPRESS STILT-HOUSE"
+plaque_short_label = "STILT-HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="StiltHouseWestSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 438)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_stilt_west_sign"
+dialogue_id = "bogstilt_stilt_west_sign"
+npc_name = "STILT-HOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Cypress Stilt-House — Elevated above the glowing Jurassic amber marsh."] }
+
+[node name="StiltHouseCenter" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(416, 440)
+building_id = "bogstilt_stilt_center"
+building_title = "ANGLER STILT-HOUSE"
+plaque_short_label = "STILT-HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="StiltHouseCenterSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(470, 446)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_stilt_center_sign"
+dialogue_id = "bogstilt_stilt_center_sign"
+npc_name = "STILT-HOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Bayou Angler's Stilt-House — Great catches hide beneath the misty reeds."] }
+
+[node name="StiltHouseEast" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(648, 432)
+building_id = "bogstilt_stilt_east"
+building_title = "CAMPFIRE DOCK HOUSE"
+plaque_short_label = "STILT-HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="StiltHouseEastSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(594, 438)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_stilt_east_sign"
+dialogue_id = "bogstilt_stilt_east_sign"
+npc_name = "STILT-HOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Kindle Campfire Dock — Rest beside the lantern marsh before heading east to Frosthearth."] }
+
+[node name="BogstiltDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(360, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_directory_sign"
+dialogue_id = "bogstilt_directory_sign"
+npc_name = "BOGSTILT SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["BOGSTILT — Northwest Jurassic Stilt-Marsh • Trial IV: Warden Soren."] }
+
+[node name="BogstiltResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(318, 260)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "BOGSTILT MARSH QUEST BOARD"
+
+[node name="BogstiltCampfireDock" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(536, 332)
+z_index = 0
+script = ExtResource("camp")
+campsite_id = "bogstilt_dock_camp"
+
+[node name="BogstiltRanger" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(352, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstiltranger"
+dialogue_id = "bogstiltranger"
+npc_name = "Marsh Ranger Pip"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["East across the boardwalks lies Mirewatch Campfire Cabin—a cozy stop on the way to Frosthearth!"] }
+
+[node name="Ambient_Finnyx" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(488, 326)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "finnyx"
+display_name = "Bayou Finnyx"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Bayou Finnyx happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_bogstilt_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 344)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_bogstilt_01"
+berry_id = "lum_amber_berry"
+
+[node name="BogstiltApricornWorkshopFacade" parent="YSortEntities" instance=ExtResource("pf_apricorn")]
+position = Vector2(536, 176)
+building_id = "bogstilt_apricorn_workshop"
+building_title = "APRICORN & SHELL WORKSHOP"
+plaque_short_label = "APRICORN SHOP"
+interior_scene_path = "res://scenes/interiors/BogstiltApricornWorkshop.tscn"
+auto_enter_on_step = false
+delegate_door_to_portal = true
+
+[node name="BogstiltApricornSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(588, 182)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "bogstilt_apricorn_workshop_sign"
+dialogue_id = "bogstilt_apricorn_workshop_sign"
+npc_name = "APRICORN WORKSHOP SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["APRICORN & SHELL WORKSHOP — Artisan Kurtis hand-carves all 7 canonical Apricorn Balls right above the Bogstilt marsh!"] }

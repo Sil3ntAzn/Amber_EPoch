@@ -19,7 +19,7 @@ var _skip_btn: Button = null
 
 const CREDIT_SECTIONS: Array[Dictionary] = [
 	{ "header": "POKÉMON: AMBER EPOCH", "lines": ["GEN 5 PALEO-TECH EDITION", "MESOZOIC BASIN & FUSION ARCHIPELAGO"] },
-	{ "header": "DIRECTOR & WORLD ARCHITECTURE", "lines": ["PROF. VON VALENCIUS RESEARCH ARCHIVES", "EPOCH CITADEL & AMBER SYNDICATE SAGA"] },
+	{ "header": "DIRECTOR & WORLD ARCHITECTURE", "lines": ["PROF. GINKGO'S PALEO-RESEARCH ARCHIVES", "EPOCH CITADEL & TEAM TALON SAGA"] },
 	{ "header": "REAL-TIME ARENA ENGINE", "lines": ["COOLDOWN COMBAT, PARRY & PRIMAL AWAKENING", "TACTICAL SLOW-MO SWAP & HAZARD ZONES"] },
 	{ "header": "DNA SPLICING & PORTED DEX", "lines": ["INFINITE FUSION 2 MULTI-VARIANT PIPELINE", "UNIVERSAL SPRITE PICKER & BOUNDED LRU CACHE"] },
 	{ "header": "POST-GAME & MINI-SYSTEMS", "lines": ["DEEP-CORE EXPEDITIONS & APEX LAIR SHIELDS", "THE AMBER ARCADE, BATTLE TOWER & DOJO"] },
@@ -30,6 +30,9 @@ const CREDIT_SECTIONS: Array[Dictionary] = [
 func _ready() -> void:
 	layer = 104
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	if AudioManager != null:
 		AudioManager.play_bgm("title", 0.6, false)
@@ -44,7 +47,7 @@ func _build_ui() -> void:
 
 	var bg := ColorRect.new()
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.color = Color(0.02, 0.03, 0.07, 0.98)
+	bg.color = Color(0.035, 0.038, 0.050, 0.98)
 	root.add_child(bg)
 
 	var frame := PanelContainer.new()
@@ -54,13 +57,7 @@ func _build_ui() -> void:
 	frame.offset_right = -10
 	frame.offset_bottom = -8
 	frame.clip_contents = true
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.04, 0.06, 0.11, 0.96)
-	sb.border_color = Color(1.0, 0.78, 0.24)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	frame.add_theme_stylebox_override("panel", sb)
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	root.add_child(frame)
 
 	var clip_area := Control.new()
@@ -85,14 +82,14 @@ func _build_ui() -> void:
 		var h := Label.new()
 		h.text = "— %s —" % str(sec["header"])
 		h.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_style_label(h, 7, Color(0.24, 0.94, 1.0))
+		_style_label(h, 7, Color("#F4A236"))
 		_scroll_container.add_child(h)
 
 		for line in (sec["lines"] as Array):
 			var l := Label.new()
 			l.text = str(line)
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_style_label(l, 6, Color(0.92, 0.95, 1.0))
+			_style_label(l, 6, Color("#F5EFE6"))
 			_scroll_container.add_child(l)
 
 	_scroll_y = 210.0
@@ -108,19 +105,7 @@ func _build_ui() -> void:
 	_skip_btn.offset_right = -14
 	_skip_btn.offset_top = -28
 	_skip_btn.offset_bottom = -12
-	if pixel_font != null:
-		_skip_btn.add_theme_font_override("font", pixel_font)
-	_skip_btn.add_theme_font_size_override("font_size", 6)
-	var btn_sb := StyleBoxFlat.new()
-	btn_sb.bg_color = Color(0.10, 0.16, 0.26)
-	btn_sb.border_color = Color(0.24, 0.94, 1.0)
-	btn_sb.anti_aliasing = false
-	btn_sb.set_border_width_all(1)
-	btn_sb.set_content_margin_all(3)
-	_skip_btn.add_theme_stylebox_override("normal", btn_sb)
-	_skip_btn.add_theme_stylebox_override("hover", btn_sb)
-	_skip_btn.add_theme_stylebox_override("focus", btn_sb)
-	_skip_btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	MesozoicUIStyle.style_bronze_button(_skip_btn, pixel_font, 6, true)
 	_skip_btn.pressed.connect(finish_credits)
 	root.add_child(_skip_btn)
 	_skip_btn.grab_focus()

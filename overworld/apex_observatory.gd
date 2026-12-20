@@ -17,14 +17,15 @@ signal champion_battle_launched(battle_context: Dictionary)
 signal champion_ceremony_opened(popup: HallOfEpochsPopup, completion_result: Dictionary)
 
 const AURELIUS_REVEAL_LINES: Array[String] = [
-	"You made it through all four chambers of the Epoch Council... impressive.",
-	"Look closely at the scorched conduits—I am no longer the Prime Sovereign of this Citadel.",
-	"Your rival Vex swept the Council minutes ago and claimed the throne right before my eyes!",
+	"Look at the scorched conduits around us. The smoke hasn't even cleared.",
+	"Minutes ago, your rival Vex stood where you stand—and defeated me cleanly.",
+	"For the first time since the caldera incident, Vex didn't fight out of anger. They fought for a future worth keeping.",
 ]
 
 const VEX_FINAL_LINES: Array[String] = [
-	"Took you long enough! Every Trial, every Syndicate raid—it all led to this summit.",
-	"As Prime Sovereign, I'm unleashing the Tri-Era Conduit Shift. Show me everything you've got!",
+	"You finally made it. I spent years hating what Team Talon froze in amber...",
+	"Seeing you shatter Vespera's Chimera changed something. I'm not fighting for revenge anymore.",
+	"Prime Sovereign to challenger—show me the future you're willing to protect!",
 ]
 
 @export_group("Observatory Flow")
@@ -45,6 +46,8 @@ var _cutscene_triggered: bool = false
 var _waiting_for_advance: bool = false
 var _dialogue_layer: CanvasLayer = null
 var _dialogue_panel: PanelContainer = null
+var _portrait_frame: PanelContainer = null
+var _portrait_rect: TextureRect = null
 var _speaker_label: Label = null
 var _dialogue_label: Label = null
 var _vs_flash: EpochCouncilChamber._DiagonalVSBanner = null
@@ -85,6 +88,7 @@ func _populate_preset_contents() -> void:
 	# 2. Grand Warden Aurelius beside the smoking arena
 	aurelius_actor = _ObservatoryActor.new()
 	aurelius_actor.name = "GrandWardenAurelius"
+	aurelius_actor.role_id = "aurelius"
 	aurelius_actor.coat_color = Color(0.92, 0.88, 0.78)
 	aurelius_actor.trim_color = Color(1.0, 0.78, 0.24)
 	aurelius_actor.tag_text = "AURELIUS"
@@ -94,6 +98,7 @@ func _populate_preset_contents() -> void:
 	# 3. Champion Rival Vex standing at the panoramic northern overlook
 	champion_vex_actor = _ObservatoryActor.new()
 	champion_vex_actor.name = "ChampionRivalVex"
+	champion_vex_actor.role_id = "vex"
 	champion_vex_actor.coat_color = Color(0.14, 0.18, 0.28)
 	champion_vex_actor.trim_color = Color(1.0, 0.42, 0.20)
 	champion_vex_actor.tag_text = "VEX"
@@ -135,9 +140,34 @@ func _build_dialogue_hud() -> void:
 	_dialogue_panel.add_theme_stylebox_override("panel", sb)
 	_dialogue_layer.add_child(_dialogue_panel)
 
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+	_dialogue_panel.add_child(hbox)
+
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_frame.custom_minimum_size = Vector2(44.0, 44.0)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
+	psb.border_color = Color(1.0, 0.82, 0.26)
+	psb.anti_aliasing = false
+	psb.set_border_width_all(1)
+	psb.set_content_margin_all(2)
+	_portrait_frame.add_theme_stylebox_override("panel", psb)
+	hbox.add_child(_portrait_frame)
+
+	_portrait_rect = TextureRect.new()
+	_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_rect.custom_minimum_size = Vector2(40.0, 40.0)
+	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_frame.add_child(_portrait_rect)
+	_portrait_frame.visible = false
+
 	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 2)
-	_dialogue_panel.add_child(vbox)
+	hbox.add_child(vbox)
 
 	_speaker_label = Label.new()
 	if pixel_font != null:
@@ -150,7 +180,7 @@ func _build_dialogue_hud() -> void:
 	_dialogue_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if pixel_font != null:
 		_dialogue_label.add_theme_font_override("font", pixel_font)
-	_dialogue_label.add_theme_font_size_override("font_size", 8)
+	_dialogue_label.add_theme_font_size_override("font_size", 7)
 	_dialogue_label.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
 	vbox.add_child(_dialogue_label)
 
@@ -262,6 +292,13 @@ func _show_cutscene_line(speaker: String, line_text: String, border_col: Color) 
 	var sb := _dialogue_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb != null:
 		sb.border_color = border_col
+	if is_instance_valid(_portrait_frame) and is_instance_valid(_portrait_rect):
+		var p_tex := BW2CharacterSprite.load_portrait(speaker)
+		_portrait_rect.texture = p_tex
+		_portrait_frame.visible = p_tex != null
+		var psb := _portrait_frame.get_theme_stylebox("panel") as StyleBoxFlat
+		if psb != null:
+			psb.border_color = border_col
 	_speaker_label.text = speaker
 	_dialogue_label.text = line_text
 	BattleSFX.play_cue("confirm", self)
@@ -322,6 +359,7 @@ func on_champion_vex_defeated(open_ceremony: bool = true) -> Dictionary:
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
 
+	GameState.set_flag(GameState.StoryFlags.CHAMPION_VEX_DEFEATED, true, false)
 	var result: Dictionary = GameState.complete_champion_run(auto_save_on_victory)
 	if open_ceremony:
 		var hall_rec: Dictionary = result.get("record", {}) as Dictionary
@@ -382,19 +420,30 @@ class _SmokingArenaFloor extends Node2D:
 
 
 class _ObservatoryActor extends Node2D:
+	var role_id: String = "aurelius"
 	var coat_color: Color = Color(0.92, 0.88, 0.78)
 	var trim_color: Color = Color(1.0, 0.78, 0.24)
 	var tag_text: String = "NPC"
 	var _t: float = 0.0
+	var _char_sprite: BW2CharacterSprite = null
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_char_sprite = BW2CharacterSprite.new()
+		_char_sprite.name = "ObservatoryCharSprite"
+		_char_sprite.target_height_px = 30.0
+		add_child(_char_sprite)
+		_char_sprite.set_character_role(role_id)
+		_char_sprite.set_facing_dir(Vector2.DOWN)
 
 	func _process(delta: float) -> void:
 		_t += delta
 		queue_redraw()
 
 	func _draw() -> void:
+		if is_instance_valid(_char_sprite) and _char_sprite.has_valid_sheet():
+			draw_string(ThemeDB.fallback_font, Vector2(-26.0, -28.0), tag_text, HORIZONTAL_ALIGNMENT_CENTER, 52, 6, trim_color.lightened(0.25))
+			return
 		var bob := sin(_t * 3.0) * 0.8
 		draw_circle(Vector2(0.0, 5.0), 7.5, Color(0.0, 0.0, 0.0, 0.35))
 		draw_rect(Rect2(-7.0, -10.0 + bob, 14.0, 15.0), coat_color)

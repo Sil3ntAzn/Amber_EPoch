@@ -319,7 +319,6 @@ func _run_showcase() -> void:
 	if is_instance_valid(pf1):
 		pf1.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 		pf1.state_timer = 0.0
-		pf1.guard_timer = 0.0
 		pf1.dodge_iframe = 0.0
 		pf1.hit_stun_timer = 0.0
 		pf1.queued_move = null
@@ -345,31 +344,28 @@ func _run_showcase() -> void:
 	await _snap("07_battle_1v1_beam_b.png")
 	await _wait_frames(36)
 
-	# 3c) Trigger Guard (0.5s window) against an incoming enemy shot!
+	# 3c) Trigger move-based Protect against an incoming enemy shot!
 	pf1 = eng1.get_focused_player_fighter()
 	if is_instance_valid(pf1):
 		pf1.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 		pf1.state_timer = 0.0
-		pf1.guard_timer = 0.0
 		pf1.dodge_iframe = 0.0
 		pf1.hit_stun_timer = 0.0
-		pf1.guard_cd = 0.0
 	var ef1 := eng1.get_targeted_enemy_fighter()
 	if is_instance_valid(ef1):
 		ef1.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 		ef1.state_timer = 0.0
 		if is_instance_valid(ef1.battler) and ef1.battler.hp > 0:
 			ef1.battler.hp = maxi(ef1.battler.hp, int(ef1.battler.max_hp * 0.65))
-	eng1.player_guard_cd = 0.0
 	eng1.player_pos = Vector2(-1.4, 0.0)
 	eng1.enemy_pos = Vector2(1.4, 0.0)
 	arena_1v1.enemy_battler.reset_move_cooldowns()
-	var guard_ok := eng1.trigger_guard(true)
+	var protect_ok := arena_1v1.player_battler.try_activate_protect(MoveDatabase.get_move("protect"))
 	eng1.request_enemy_move(arena_1v1.enemy_battler.moves[0], true)
 	await _wait_frames(6)
 	await _snap("08_battle_1v1_guard.png")
 	await _wait_frames(34)
-	_checks["battle_1v1_guard_triggered"] = guard_ok
+	_checks["battle_1v1_protect_triggered"] = protect_ok
 
 	# 3d) Trigger Dodge (1.5s cooldown) directional dash + live action!
 	pf1 = eng1.get_focused_player_fighter()
@@ -445,7 +441,6 @@ func _run_showcase() -> void:
 	if is_instance_valid(pf2):
 		pf2.fighter_state = BattleFighterNode.FighterState.IDLE_MOVE
 		pf2.state_timer = 0.0
-		pf2.guard_timer = 0.0
 		pf2.dodge_iframe = 0.0
 		pf2.hit_stun_timer = 0.0
 		pf2.queued_move = null

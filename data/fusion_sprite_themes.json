@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "description": "Metadata themes for Dual-Variant Fusion Sprites (Badass + Reference) in Amber Epoch. Every pair {head}_{body} and its DNA Reversal {body}_{head} automatically receive distinct themed Reference sprites.",
+  "reference_archetypes": {
+    "kaiju_godzilla": {
+      "label": "ATOMIC KAIJU",
+      "tag": "KAIJU",
+      "nod": "1954 / MonsterVerse Atomic Fin King",
+      "ramp": ["#121722", "#2D384C", "#5B6E8A", "#46F2FF"],
+      "glow": "#78F8FF",
+      "eye_color": "#94FFFF",
+      "accent_mode": "kaiju_fins"
+    },
+    "kaiju_atomic": {
+      "label": "SHIN LEVIATHAN",
+      "tag": "KAIJU",
+      "nod": "Bio-Atomic Deep-Sea Kaiju",
+      "ramp": ["#141022", "#352654", "#68489C", "#D664FF"],
+      "glow": "#72F4FF",
+      "eye_color": "#FF68E8",
+      "accent_mode": "kaiju_fins"
+    },
+    "mecha_zord": {
+      "label": "DINO MEGA-FRAME",
+      "tag": "MECHA",
+      "nod": "90s Prehistoric Cyber-Zord",
+      "ramp": ["#1C202B", "#6A768C", "#BCC8DC", "#FF3E4E"],
+      "glow": "#FFD84C",
+      "eye_color": "#48F8FF",
+      "accent_mode": "mecha_plates"
+    },
+    "mecha_gundam": {
+      "label": "AEGIS CHROME",
+      "tag": "MECHA",
+      "nod": "Classic Super-Robot White/Cobalt/Gold Trim",
+      "ramp": ["#1D2332", "#4B68A8", "#DDE6F4", "#FFD242"],
+      "glow": "#56F2FF",
+      "eye_color": "#5CFF78",
+      "accent_mode": "mecha_plates"
+    },
+    "primal_eva": {
+      "label": "BIO-UNIT 01",
+      "tag": "ANIME",
+      "nod": "Bio-Mecha Violet & Neon-Lime Armor",
+      "ramp": ["#1B122C", "#542E8C", "#8C58CC", "#76FF48"],
+      "glow": "#9CFF62",
+      "eye_color": "#FFF058",
+      "accent_mode": "mecha_plates"
+    },
+    "retro_gbc": {
+      "label": "GEN-2 CARTRIDGE",
+      "tag": "RETRO",
+      "nod": "Classic 1999 Pocket 4-Shade Nostalgia",
+      "ramp": ["#16261E", "#38684C", "#86B86E", "#DCECC4"],
+      "glow": "#F4FCD8",
+      "eye_color": "#16261E",
+      "accent_mode": "retro_dither"
+    },
+    "anime_super": {
+      "label": "SOLAR ASCENDANT",
+      "tag": "ANIME",
+      "nod": "Golden Aura Battle-Shonen Transformation",
+      "ramp": ["#281E12", "#A4761C", "#F6C83E", "#FFF7A8"],
+      "glow": "#74F6FF",
+      "eye_color": "#44F0D8",
+      "accent_mode": "aura_crest"
+    },
+    "crystal_prism": {
+      "label": "AMBER PRISM",
+      "tag": "RELIC",
+      "nod": "Ancient Crystalline Fossil Relic",
+      "ramp": ["#1C1628", "#4A5298", "#88B6F0", "#FFE484"],
+      "glow": "#FFF2B2",
+      "eye_color": "#FF9CE8",
+      "accent_mode": "aura_crest"
+    }
+  },
+  "pair_overrides": {
+    "pyrodon_tidalyx": "kaiju_atomic",
+    "tidalyx_pyrodon": "kaiju_godzilla",
+    "kindlony_finnyx": "mecha_gundam",
+    "finnyx_kindlony": "kaiju_godzilla",
+    "kindlony_cycylo": "retro_gbc",
+    "cycylo_kindlony": "anime_super",
+    "finnyx_cycylo": "crystal_prism",
+    "cycylo_finnyx": "retro_gbc",
+    "pyrodon_tricerock": "mecha_zord",
+    "tricerock_pyrodon": "mecha_zord",
+    "pyrodon_verdalo": "primal_eva",
+    "verdalo_pyrodon": "kaiju_godzilla",
+    "tidalyx_verdalo": "kaiju_atomic",
+    "verdalo_tidalyx": "crystal_prism",
+    "calderex_thalassor": "primal_eva",
+    "thalassor_calderex": "kaiju_atomic",
+    "gildodon_amberglow": "anime_super",
+    "amberglow_gildodon": "crystal_prism",
+    "spinosurge_tricerock": "mecha_zord",
+    "tricerock_spinosurge": "kaiju_godzilla"
+  },
+  "signature_pairs": [
+    ["pyrodon", "tidalyx"],
+    ["kindlony", "finnyx"],
+    ["kindlony", "cycylo"],
+    ["finnyx", "cycylo"],
+    ["pyrodon", "tricerock"],
+    ["pyrodon", "verdalo"],
+    ["tidalyx", "verdalo"],
+    ["calderex", "thalassor"],
+    ["gildodon", "amberglow"],
+    ["spinosurge", "tricerock"]
+  ]
+}

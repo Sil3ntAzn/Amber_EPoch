@@ -184,7 +184,7 @@ func open_station(station_id: String, interacting_player: Node = null) -> Canvas
 		_locked_player.set_movement_locked(true)
 
 	if AudioManager != null:
-		AudioManager.play_sfx("pc_boot", 0.0, 1.12)
+		AudioManager.play_sfx("pc_boot", 0.0, -2.0, "SFX_UI")
 
 	if popup.has_signal("closed"):
 		popup.connect("closed", _on_station_popup_closed.bind(clean_id), CONNECT_ONE_SHOT)
@@ -213,7 +213,7 @@ func _refresh_arcade_hud() -> void:
 	if is_instance_valid(_hud_tokens_lbl):
 		_hud_tokens_lbl.text = "◆ TOKENS: %d" % GameState.game_tokens
 	if is_instance_valid(_hud_credits_lbl):
-		_hud_credits_lbl.text = "CREDITS: %d" % GameState.currency
+		_hud_credits_lbl.text = "WALLET: %s" % GameState.format_pokedollars(GameState.currency)
 
 
 func _build_arcade_hud() -> void:

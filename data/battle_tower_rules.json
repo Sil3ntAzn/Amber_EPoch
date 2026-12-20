@@ -1,0 +1,31 @@
+{
+  "modes": {
+    "sudden_death": {
+      "label": "Sudden Death",
+      "team_size": 3,
+      "level_cap": 50,
+      "heal_between_floors_pct": 0.0,
+      "allow_items": false,
+      "streak_milestones": [7, 14, 21, 50],
+      "reward_bp_per_win": 15
+    },
+    "draft_rental": {
+      "label": "Draft & Rental",
+      "team_size": 3,
+      "draft_pool_size": 6,
+      "level_cap": 50,
+      "heal_between_floors_pct": 1.0,
+      "swap_after_win": true,
+      "streak_milestones": [7, 14, 21],
+      "reward_bp_per_win": 12
+    }
+  },
+  "extinction_mode": {
+    "one_life_per_creature": true,
+    "fainted_destination": "amber_memorial_vault",
+    "first_encounter_per_zone_only": true,
+    "allow_revive_items": false,
+    "whiteout_ends_run": true,
+    "trophy_unlock_id": "trophy_extinction_survivor"
+  }
+}

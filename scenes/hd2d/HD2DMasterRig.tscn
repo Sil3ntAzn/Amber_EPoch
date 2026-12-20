@@ -1,0 +1,13 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/hd2d/hd2d_master_rig.gd" id="rig"]
+
+[node name="HD2DMasterRig" type="Node3D"]
+script = ExtResource("rig")
+diorama_fov = 28.0
+camera_pitch_deg = -35.0
+focus_distance_m = 15.5
+near_blur_distance_m = 7.5
+far_blur_distance_m = 21.5
+dof_blur_amount = 0.048
+lighting_preset_id = "DAYLIGHT_MORNING"

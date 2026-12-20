@@ -3,8 +3,8 @@
   "starting_money": 3500,
   "currency_symbol": "₽",
   "pokemart_catalog": [
-    { "id": "orb",          "name": "Amber Relic",         "price": 200,  "category": "Orbs",     "desc": "Standard Mesozoic capture orb (1.2× catch rate)." },
-    { "id": "greatOrb",     "name": "Prime Amber Orb",     "price": 600,  "category": "Orbs",     "desc": "High-resonance capture orb (1.8× catch rate)." },
+    { "id": "orb",          "name": "Poké Ball",           "price": 200,  "category": "Balls",    "desc": "Standard Mesozoic Pokéball (1.2× catch rate)." },
+    { "id": "greatOrb",     "name": "Amber Ball",          "price": 600,  "category": "Balls",    "desc": "High-resonance Pokéball (1.8× catch rate)." },
     { "id": "potion",       "name": "Jungle Herb",         "price": 300,  "category": "Medicine", "desc": "Restores 28 HP to one creature in or out of battle." },
     { "id": "splicer",      "name": "DNA Splicer",         "price": 500,  "category": "Fusion",   "desc": "Infinite Fusion 2 device to splice Head + Body creatures." },
     { "id": "primeSplicer", "name": "Prime Amber Splicer", "price": 1500, "category": "Fusion",   "desc": "Master splicer that preserves Shinies & Hidden Abilities." },
@@ -19,7 +19,7 @@
       "spawn_exit_pos": [14.8, 30.8],
       "floor_style": "bw2_pokecenter_mosaic",
       "features": [
-        "Center Healing Counter with 6-orb glowing restoration machine & Nurse Joy (Healer Tala)",
+        "Center Healing Counter with 6-ball glowing restoration machine & Nurse Joy (Healer Tala)",
         "Right-side BW2 Built-In Poké Mart Blue Counter with Clerk Mia (Buy/Sell items with ₽)",
         "Upper-right Holo-PC Terminal (Inspect Party IVs, Hidden Abilities, and Box storage)",
         "Left lounge sofa, indoor fern planters, and 2 townsfolk NPCs with combat & shiny tips",
@@ -76,7 +76,7 @@
       "floor_style": "bw2_pokecenter_mosaic",
       "features": [
         "Full Holo-Center healing bay with Nurse Joy",
-        "Expanded BW2 Poké Mart counter with Prime Amber Splicers & Prime Orbs",
+        "Expanded BW2 Poké Mart counter with Prime Amber Splicers & Great Balls",
         "DNA Foundry Monitor & Engineer Nina's Fusion Showcase station"
       ]
     },
@@ -104,6 +104,76 @@
         "Molten lava trench walkways and Gym Guide Clyde at the entrance",
         "Gym Trainer Scout warming up the basalt bridge",
         "Elevated Caldera Champion Platform where Warden Magmaron awaits for the Cinder Badge"
+      ]
+    },
+    "apex_battle_colosseum": {
+      "title": "Apex Battle Colosseum",
+      "scene_path": "res://scenes/interiors/ApexBattleColosseum.tscn",
+      "entrance_hub": "res://scenes/overworld/drakeperch.tscn",
+      "theme": "colosseum",
+      "width": 24,
+      "height": 16,
+      "floor_style": "bw2_circular_stone_arena",
+      "npcs": [
+        { "id": "commander_hal", "name": "Commander Hal", "role": "Battle Tower Desk", "dialogue": "Welcome to the Battle Tower! Climb endless scaled floors for BP, Relic Shards, and Tycoon rewards." },
+        { "id": "director_mireia", "name": "Director Mireia", "role": "Catch & Evolve Tournaments", "dialogue": "Step up to the bracket! Draft a Lv. 50 partner, claim defeated rivals' species, and evolve after every victory." },
+        { "id": "master_kenji", "name": "Master Kenji", "role": "Battle Dojo", "dialogue": "Sharpen your EVs, test party builds, or challenge boss rematches on the Dojo mats." }
+      ],
+      "features": [
+        "Left Desk: Battle Tower endless streak challenge with BP/relic rewards and streak leaderboard plaque",
+        "Center Desk: Catch & Evolve and Warden bracketed tournament registration desk",
+        "Right Desk: Battle Dojo custom training, EV/stat testing, and boss rematches",
+        "Side Alcoves: Quick-Heal Amber Basin and AmberBox PC terminal"
+      ]
+    },
+    "sparkcrag_guildhall": {
+      "title": "Sparkcrag Guildhall",
+      "scene_path": "res://scenes/interiors/SparkcragGuildhall.tscn",
+      "entrance_hub": "res://scenes/overworld/sparkcrag_city.tscn",
+      "theme": "guildhall",
+      "width": 22,
+      "height": 14,
+      "floor_style": "bw2_timber_obsidian_workshop",
+      "npcs": [
+        { "id": "elder_kael", "name": "Elder Kael", "role": "Move Relearner", "dialogue": "Every ancient technique sleeps within memory. Show me a partner and I will restore its forgotten moves." },
+        { "id": "appraiser_sera", "name": "Sera", "role": "Relic & Plate Appraiser", "dialogue": "Bring me Held Relics or Arceus Multitype Plates—I can appraise their resonance and preview Judgment's spectrum." },
+        { "id": "name_rater_bram", "name": "Bram", "role": "Name Rater", "dialogue": "A great name seals a trainer's bond! Pick any partner in your party to give it a fitting title." }
+      ],
+      "features": [
+        "Move Relearner (Elder Kael) picker for any party member's level-up moveset",
+        "Relic & Plate Appraiser (Sera) showcasing Held Relics and all 17 Arceus Plates with Type + Judgment color preview",
+        "Name Rater (Bram) for renaming any caught creature in the party"
+      ]
+    },
+    "bogstilt_apricorn_workshop": {
+      "title": "Apricorn & Shell Workshop",
+      "scene_path": "res://scenes/interiors/BogstiltApricornWorkshop.tscn",
+      "entrance_hub": "res://scenes/overworld/bogstilt.tscn",
+      "theme": "apricorn_workshop",
+      "width": 16,
+      "height": 11,
+      "floor_style": "bw2_marsh_stilt_planks",
+      "npcs": [
+        { "id": "artisan_kurtis", "name": "Artisan Kurtis", "role": "Apricorn Crafter", "dialogue": "Fresh marsh Apricorns make the finest custom Balls in the Kindle Isles!" }
+      ],
+      "features": [
+        "Single Bogstilt stilt-house interior with Artisan Kurtis's Apricorn Ball crafting bench"
+      ]
+    },
+    "hall_of_epochs": {
+      "title": "Hall of Epochs",
+      "scene_path": "res://scenes/interiors/HallOfEpochs.tscn",
+      "entrance_hub": "res://scenes/pois/KindleMuseum.tscn",
+      "theme": "hall_of_epochs",
+      "width": 23,
+      "height": 15,
+      "floor_style": "bw2_marble_bronze_gallery",
+      "npcs": [
+        { "id": "hall_curator_mina", "name": "Curator Mina", "role": "Hall of Epochs Curator", "dialogue": "Archivist Orin dedicated this side wing to the ten Triple Fusion Accord Seals and the Grand Accord Pedestal." }
+      ],
+      "features": [
+        "10 interactive Triple Fusion Boss Trophy Room plaques opening TrophyPlaqueModal",
+        "Centerpiece Grand Accord Pedestal tracking Accord Seals and igniting the Eternal Amber Flame"
       ]
     }
   }

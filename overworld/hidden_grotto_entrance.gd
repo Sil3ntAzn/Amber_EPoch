@@ -332,13 +332,10 @@ func _show_locked_toast(msg: String) -> void:
 	_style_label(lbl, 8, Color(0.98, 0.90, 0.84))
 	panel.add_child(lbl)
 
-	if is_inside_tree() and get_tree() != null:
-		var layer_ref: WeakRef = weakref(layer)
-		get_tree().create_timer(2.0).timeout.connect(func() -> void:
-			var node: Variant = layer_ref.get_ref()
-			if node is Node and is_instance_valid(node):
-				(node as Node).queue_free()
-		, CONNECT_ONE_SHOT)
+	if is_inside_tree() and is_instance_valid(layer):
+		var l_tw := layer.create_tween()
+		l_tw.tween_interval(2.0)
+		l_tw.tween_callback(layer.queue_free)
 
 
 func _draw() -> void:

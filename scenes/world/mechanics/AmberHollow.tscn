@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mechanics/AmberHollow.gd" id="1_hollow"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Hollow"]
+size = Vector2(24, 20)
+
+[node name="AmberHollow" type="Area2D"]
+texture_filter = 1
+script = ExtResource("1_hollow")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_Hollow")

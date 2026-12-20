@@ -27,6 +27,7 @@ signal boss_shield_shattered(battler: ArenaBattler)
 signal move_executed(move_data: MoveVFXData, target: ArenaBattler, result: Dictionary)
 signal fainted(battler: ArenaBattler)
 signal callout_triggered(text: String, color: Color)
+signal ability_proc_triggered(ability_name: String, accent_color: Color, detail_text: String)
 
 enum State {
 	IDLE,
@@ -91,9 +92,17 @@ const DEFAULT_TYPE_CHART: Dictionary = {
 
 @export var display_name: String = "Battler"
 @export var species_id: String = ""
+@export var current_form_id: String = ""
 @export var party_index: int = -1
 @export var is_player: bool = false
 @export var is_shiny: bool = false
+@export var anomaly_variant: String = ""
+var purified_eclipse: bool = false
+var friendship: int = 70
+var is_battle_tower_match: bool = false
+var _loyalty_endure_used: bool = false
+var _monarch_endure_used: bool = false
+var _monarch_haste_timer: float = 0.0
 @export var ai_profile: String = ""
 @export var level: int = 5
 @export var max_hp: int = 100
@@ -104,6 +113,7 @@ const DEFAULT_TYPE_CHART: Dictionary = {
 @export var sp_def: int = 50
 @export var spd: int = 50
 @export var types: Array[String] = ["Normal"]
+var is_alpha: bool = false
 var is_triple_fused: bool = false
 var is_unstable_chimera: bool = false
 var boss_hp_segments: int = 1
@@ -130,13 +140,27 @@ var stat_stages: Dictionary = {
 	"sp_def": 0,
 	"spd": 0,
 }
+var beast_boost_stat: String = ""
+var beast_boost_bonus: float = 0.0 # Stacks +0.15 per KO / 3-Head Break up to +0.45 (+45%)!
+var protosynthesis_active: bool = false
+var protosynthesis_stat: String = "" # "atk" | "def" | "sp_atk" | "sp_def" | "spd"
+var protosynthesis_source: String = "" # "sun" | "booster_energy"
+var is_shadow: bool = false # Shadow Aura: +20% outgoing damage, -10% Def/SpD, dark-violet/crimson flames
+var is_apex_overdrive: bool = false # +20% cast speed (0.80x CD) on final Triple Fusion Boss head
+var _protosynthesis_aura: CPUParticles2D = null
+var _shadow_aura_particles: CPUParticles2D = null
 var _move_cooldowns: Dictionary = {}
 var _move_cooldown_max: Dictionary = {}
+
+# Hard real-time move cooldown floor to preserve GRD / DDG telegraph readability
+const MIN_MOVE_COOLDOWN_SEC: float = 0.85
 
 # PB Ranked real-time 1v1 combat state
 var pb_ranked_rules_enabled: bool = false
 var pb_damage_multiplier: float = 1.0 # Ramps up to 4.0x during Sudden Death
-var pb_guard_active: bool = false     # True during 0.5s Guard brace window (-65% dmg)
+var pb_guard_active: bool = false     # True during 0.5s Balanced Guard brace window (-65% dmg)
+var pb_perfect_parry_active: bool = false # True on exact <=0.18s Perfect Parry (0 dmg, blocks unblockables)
+var pb_whiff_counter_active: bool = false # True when struck during 0.45s Parry Whiff Recovery (1.15x dmg)
 var pb_heal_uses_this_battle: int = 0
 var pb_stat_boost_uses_this_switch: int = 0
 var pb_protect_escalation_uses: int = 0
@@ -162,6 +186,9 @@ const PB_EVASION_DECOY_MOVE_IDS: PackedStringArray = [
 ]
 var _choice_locked_move_id: String = ""
 var _leftovers_timer: float = 0.0
+var _salac_haste_timer: float = 0.0
+var _storm_sail_timer: float = 0.0
+var _magnet_rise_timer: float = 0.0
 var _weakness_policy_active: bool = false
 var _weather_tick_timer: float = 0.0
 var _grassy_regen_timer: float = 0.0
@@ -172,11 +199,15 @@ var _trapped_by_move_name: String = ""
 var _perish_count: int = 0
 var _perish_tick_timer: float = 0.0
 var _protect_timer: float = 0.0
+var _endure_timer: float = 0.0
+var _spiky_shield_active: bool = false
+var _burning_bulwark_active: bool = false
 var _consecutive_protects: int = 0
 var _protect_shield: ProtectShieldRing = null
 var _active_substitute: SubstituteDecoy = null
 var _taunt_timer: float = 0.0
 var _swap_invuln_timer: float = 0.0
+var combat_paused: bool = false
 var primal_charge: float = 0.0
 var is_primal_awakened: bool = false
 var boss_shield_active: bool = false
@@ -194,9 +225,29 @@ var _tectonic_empowered: bool = false
 var _amber_carapace_ready: bool = false
 var _disguise_broken: bool = false
 
+# 13 Original Legendary signature ability runtime timers & once-per-battle flags
+var _apex_carapace_ready: bool = false
+var _thermal_updraft_timer: float = 0.0
+var _ash_squall_cd_timer: float = 0.0
+var _ash_squall_empowered: bool = false
+var _abyssal_chill_cd_timer: float = 0.0
+var _primeval_renewal_timer: float = 0.0
+var _geyser_resonance_cd_timer: float = 0.0
+var _ossuary_echo_cd_timer: float = 0.0
+var _amber_stasis_used_this_battle: bool = false
+
+# PRML flat base-stat boost snapshot & calc metadata (reverted cleanly on PRML end / battle end)
+var _pre_prml_snapshot: Dictionary = {}
+var _prml_flat_boosts_applied: Dictionary = {}
+var _source_ivs: Dictionary = {}
+var _source_evs: Dictionary = {}
+var _source_nature: String = "hardy"
+var _source_nature_override: String = ""
+
 # Real-time combat move state (Fake Out, Sucker Punch, Sticky Web, Sleep/DoT, Dig/Fly/Dive, Encore, Destiny Bond)
 var _time_since_switch_in: float = 0.0
 var _flinch_timer: float = 0.0
+var _timed_stat_debuffs: Dictionary = {} # stat_key -> { "mult": float, "time_left": float }
 var _is_winding_up_attack: bool = false
 var _windup_timer: float = 0.0
 var _sticky_web_debuffed: bool = false
@@ -247,8 +298,57 @@ func _on_protect_state_changed(is_active: bool) -> void:
 		_protect_shield.set_active(is_active)
 
 
+func load_species(p_species_id: String, p_is_shiny: bool = false, p_level: int = -1, extra_data: Dictionary = {}) -> Dictionary:
+	## Loads a species (and its shiny state) directly onto this ArenaBattler, hydrating
+	## base stats, types, ability, and moveset while applying curated shiny visuals to any 2D sprite.
+	var sp_id := p_species_id.strip_edges().to_lower()
+	if sp_id.is_empty():
+		sp_id = "microrapt"
+	var eff_lv := clampi(p_level if p_level > 0 else maxi(1, level), 1, GameState.MAX_LEVEL if GameState != null else 100)
+	var hydrated: Dictionary = {}
+	if GameState != null:
+		hydrated = GameState.create_creature(sp_id, eff_lv)
+		hydrated["moves"] = GameState.get_default_moves_for_level(sp_id, eff_lv)
+	for k in extra_data.keys():
+		var ks := str(k)
+		if ks == "species_id" or ks == "is_shiny":
+			continue
+		hydrated[ks] = extra_data[k]
+	hydrated["species_id"] = sp_id
+	hydrated["level"] = eff_lv
+	hydrated["is_shiny"] = p_is_shiny
+
+	species_id = sp_id
+	level = eff_lv
+	is_shiny = p_is_shiny
+	display_name = str(hydrated.get("display_name", sp_id.capitalize()))
+	max_hp = maxi(1, int(hydrated.get("max_hp", max_hp)))
+	hp = clampi(int(hydrated.get("hp", max_hp)), 1, max_hp)
+	atk = maxi(1, int(hydrated.get("atk", atk)))
+	def = maxi(1, int(hydrated.get("def", def)))
+	sp_atk = maxi(1, int(hydrated.get("sp_atk", sp_atk)))
+	sp_def = maxi(1, int(hydrated.get("sp_def", sp_def)))
+	spd = maxi(1, int(hydrated.get("spd", spd)))
+	is_alpha = bool(hydrated.get("is_alpha", false))
+	is_shadow = bool(hydrated.get("is_shadow", false)) or ExclusiveAnomaliesDB.is_shadow_species(sp_id)
+	set_shadow_aura_active(is_shadow)
+	types.clear()
+	for t in hydrated.get("types", ["Normal"]):
+		types.append(str(t))
+	ability = str(hydrated.get("ability", ability))
+	held_item = str(hydrated.get("held_item", held_item))
+	current_form_id = str(hydrated.get("current_form_id", ""))
+	sync_multitype_from_held_item()
+	for ch in get_children():
+		if ch is Sprite2D:
+			(ch as Sprite2D).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			ShinyVisuals.apply_to_canvas_item(ch as Sprite2D, species_id, is_shiny)
+	hp_changed.emit(hp, max_hp)
+	return hydrated
+
+
 func _physics_process(delta: float) -> void:
-	if hp <= 0:
+	if hp <= 0 or combat_paused:
 		return
 
 	# Tick move cooldowns
@@ -285,6 +385,8 @@ func _physics_process(delta: float) -> void:
 	_tick_perish_song(delta)
 	if _swap_invuln_timer > 0.0:
 		_swap_invuln_timer = maxf(0.0, _swap_invuln_timer - delta)
+	if _monarch_haste_timer > 0.0:
+		_monarch_haste_timer = maxf(0.0, _monarch_haste_timer - delta)
 	if _flinch_timer > 0.0:
 		_flinch_timer = maxf(0.0, _flinch_timer - delta)
 	if _windup_timer > 0.0:
@@ -298,6 +400,9 @@ func _physics_process(delta: float) -> void:
 			_emit_callout("ENCORE ENDED", Color(0.75, 0.85, 0.96), Vector2(0, -14))
 	if _destiny_bond_timer > 0.0:
 		_destiny_bond_timer = maxf(0.0, _destiny_bond_timer - delta)
+	if _salac_haste_timer > 0.0:
+		_salac_haste_timer = maxf(0.0, _salac_haste_timer - delta)
+	_tick_timed_stat_debuffs(delta)
 
 	_tick_status_effects(delta)
 	if hp <= 0:
@@ -328,6 +433,7 @@ func sync_from_party(index: int = -1) -> void:
 	party_index = idx
 	var member: Dictionary = GameState.party[idx]
 	species_id = str(member.get("species_id", species_id)).to_lower()
+	current_form_id = DeoxysFormDB.get_member_form_id(member) if DeoxysFormDB.is_deoxys_member(member) else str(member.get("current_form_id", "")).strip_edges().to_lower()
 	display_name = str(member.get("display_name", display_name))
 	level = int(member.get("level", level))
 	max_hp = maxi(1, int(member.get("max_hp", max_hp)))
@@ -341,15 +447,31 @@ func sync_from_party(index: int = -1) -> void:
 	status = parse_status_value(member.get("status", StatusCondition.NONE))
 	ability = str(member.get("ability", ability))
 	is_shiny = bool(member.get("is_shiny", member.get("shiny", is_shiny)))
+	is_shadow = bool(member.get("is_shadow", false)) or ExclusiveAnomaliesDB.is_shadow_species(species_id) or ExclusiveAnomaliesDB.is_shadow_species(current_form_id)
+	set_shadow_aura_active(is_shadow)
+	friendship = clampi(int(member.get("friendship", 70)), 0, 255)
+	_loyalty_endure_used = false
+	_monarch_endure_used = false
+	_monarch_haste_timer = 0.0
+	anomaly_variant = AnomalyVariantDB.resolve_effective_variant(member)
+	purified_eclipse = bool(member.get("purified_eclipse", false))
+	var anom_ab := AnomalyVariantDB.get_ability_override(anomaly_variant)
+	if not anom_ab.is_empty():
+		ability = anom_ab
 
 	var member_types = member.get("types", [])
 	if member_types is Array and not member_types.is_empty():
 		types.clear()
 		for t in member_types:
 			types.append(str(t))
+	sync_multitype_from_held_item()
 	is_triple_fused = bool(member.get("is_triple_fused", false))
 	is_unstable_chimera = bool(member.get("is_unstable_chimera", false))
 	boss_hp_segments = maxi(1, int(member.get("boss_hp_segments", 1)))
+	_source_ivs = (member["ivs"] as Dictionary).duplicate(true) if (member.get("ivs") is Dictionary) else {}
+	_source_evs = (member["evs"] as Dictionary).duplicate(true) if (member.get("evs") is Dictionary) else {}
+	_source_nature = str(member.get("nature", "hardy"))
+	_source_nature_override = str(member.get("nature_stat_override", ""))
 
 
 func _sync_hp_to_party() -> void:
@@ -432,13 +554,65 @@ func reset_move_cooldowns() -> void:
 	reset_protect_state()
 	clear_substitute(true)
 	clear_taunt(true)
+	MesozoicVFXManager.clear_beast_boost_aura(self)
+	set_protosynthesis_aura_active(false)
 	_swap_invuln_timer = 0.0
 
 
 func reset_stat_stages() -> void:
 	for key in STAT_STAGE_KEYS:
 		stat_stages[key] = 0
+	beast_boost_stat = ""
+	beast_boost_bonus = 0.0
+	MesozoicVFXManager.clear_beast_boost_aura(self)
+	protosynthesis_active = false
+	protosynthesis_stat = ""
+	protosynthesis_source = ""
+	is_apex_overdrive = false
+	set_protosynthesis_aura_active(false)
+	_timed_stat_debuffs.clear()
 	stat_stages_changed.emit(stat_stages.duplicate())
+
+
+func _tick_timed_stat_debuffs(delta: float) -> void:
+	if _timed_stat_debuffs.is_empty():
+		return
+	var expired: Array[String] = []
+	for raw_k in _timed_stat_debuffs.keys():
+		var k := str(raw_k)
+		var entry: Dictionary = _timed_stat_debuffs[k] as Dictionary
+		var rem := float(entry.get("time_left", 0.0)) - delta
+		if rem <= 0.0:
+			expired.append(k)
+		else:
+			entry["time_left"] = rem
+			_timed_stat_debuffs[k] = entry
+	for k in expired:
+		_timed_stat_debuffs.erase(k)
+
+
+func apply_timed_stat_debuff(stat_key: String, mult: float, duration: float, show_callout: bool = true) -> bool:
+	var key := stat_key.strip_edges().to_lower()
+	if not stat_stages.has(key) or duration <= 0.0:
+		return false
+	if is_immune_to_stat_drop(key):
+		if show_callout:
+			_emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+		return false
+	var clamped_mult := clampf(mult, 0.40, 1.0)
+	_timed_stat_debuffs[key] = { "mult": clamped_mult, "time_left": duration }
+	if show_callout:
+		var short_name := key.replace("sp_atk", "SPA").replace("sp_def", "SPD").replace("spd", "SPE").to_upper()
+		var pct := int(round((1.0 - clamped_mult) * 100.0))
+		_emit_callout("-%d%% %s (%.0fs)!" % [pct, short_name, duration], Color(0.98, 0.56, 0.36), Vector2(0, -14))
+	return true
+
+
+func has_timed_stat_debuff(stat_key: String) -> bool:
+	var key := stat_key.strip_edges().to_lower()
+	if not _timed_stat_debuffs.has(key):
+		return false
+	return float((_timed_stat_debuffs[key] as Dictionary).get("time_left", 0.0)) > 0.0
 
 
 func modify_stat_stage(stat_key: String, delta: int, show_callout: bool = true) -> int:
@@ -472,7 +646,19 @@ func get_stage_multiplier_from_value(stage: int) -> float:
 
 
 func get_stat_stage_multiplier(stat_key: String) -> float:
-	return get_stage_multiplier_from_value(int(stat_stages.get(stat_key, 0)))
+	var key := stat_key.strip_edges().to_lower()
+	var base_mult := get_stage_multiplier_from_value(int(stat_stages.get(key, 0)))
+	if not beast_boost_stat.is_empty() and key == beast_boost_stat and beast_boost_bonus > 0.0:
+		base_mult *= (1.0 + clampf(beast_boost_bonus, 0.0, 0.45))
+	if protosynthesis_active and not protosynthesis_stat.is_empty() and key == protosynthesis_stat and key != "spd":
+		base_mult *= 1.30
+	if is_shadow and (key == "def" or key == "sp_def"):
+		base_mult *= ExclusiveAnomaliesDB.SHADOW_DEFENSE_MULT # -10% Def/SpD from Shadow Aura
+	if _timed_stat_debuffs.has(key):
+		var entry: Dictionary = _timed_stat_debuffs[key] as Dictionary
+		if float(entry.get("time_left", 0.0)) > 0.0:
+			base_mult *= float(entry.get("mult", 1.0))
+	return base_mult
 
 
 func is_focus_energy_active() -> bool:
@@ -515,8 +701,12 @@ func get_crit_stage(move_data: MoveVFXData) -> int:
 		stage += 2
 	if has_ability("super_luck"):
 		stage += 1
+	var ab_crit: int = int(AbilityManager.get_ability_data(ability).get("crit_stage_bonus", 0))
+	if ab_crit > 0:
+		stage += ab_crit
 	if get_held_item_id() == "scope_lens" or get_held_item_id() == "razor_claw":
 		stage += 1
+	stage += RelicManager.get_crit_stage_bonus(self)
 	return clampi(stage, 0, CRIT_CHANCES.size() - 1)
 
 
@@ -787,11 +977,26 @@ func _tick_perish_song(delta: float) -> void:
 
 
 # ==============================================================================
-# Protection (Protect / Detect / Feint / Phantom Force)
+# Protection (Protect / Detect / Spiky Shield / Endure / Screens)
 # ==============================================================================
 
 func is_protected() -> bool:
 	return _protect_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func is_enduring() -> bool:
+	return _endure_timer > 0.0 and state != State.FAINT and hp > 0
+
+
+func has_active_defensive_screen() -> bool:
+	if GameState == null:
+		return false
+	var side := get_battle_side()
+	return (
+		GameState.has_side_screen(side, "reflect")
+		or GameState.has_side_screen(side, "light_screen")
+		or GameState.has_side_screen(side, "aurora_veil")
+	)
 
 
 func get_protect_success_chance() -> float:
@@ -803,6 +1008,9 @@ func get_protect_success_chance() -> float:
 func reset_protect_state() -> void:
 	var was_active := _protect_timer > 0.0
 	_protect_timer = 0.0
+	_endure_timer = 0.0
+	_spiky_shield_active = false
+	_burning_bulwark_active = false
 	_consecutive_protects = 0
 	if was_active:
 		protect_state_changed.emit(false)
@@ -826,10 +1034,19 @@ func try_activate_protect(move_data: MoveVFXData) -> bool:
 	var prot_dur := maxf(0.4, move_data.protect_duration)
 	if get_held_item_id() == "resonance_amp":
 		prot_dur *= 1.20
-	_protect_timer = prot_dur
-	protect_state_changed.emit(true)
 
-	_emit_callout("PROTECTED!", Color(0.42, 0.94, 0.88), Vector2(0, -14))
+	var mid := str(move_data.move_id).strip_edges().to_lower()
+	if mid == "endure":
+		_endure_timer = prot_dur
+		_emit_callout("BRACED!", Color(1.0, 0.84, 0.36), Vector2(0, -14))
+	else:
+		_protect_timer = prot_dur
+		_spiky_shield_active = (mid == "spiky_shield")
+		_burning_bulwark_active = (mid == "burning_bulwark")
+		protect_state_changed.emit(true)
+		var shield_label := "BURNING BULWARK!" if _burning_bulwark_active else ("SPIKY SHIELD!" if _spiky_shield_active else "PROTECTED!")
+		var shield_col := Color(1.0, 0.48, 0.16) if _burning_bulwark_active else (Color(0.48, 0.94, 0.44) if _spiky_shield_active else Color(0.42, 0.94, 0.88))
+		_emit_callout(shield_label, shield_col, Vector2(0, -14))
 
 	if is_inside_tree():
 		_play_modulate_pulse(Color(0.75, 1.35, 1.35), 0.08, 0.20)
@@ -842,14 +1059,18 @@ func try_activate_protect(move_data: MoveVFXData) -> bool:
 
 
 func _tick_protect(delta: float) -> void:
+	if _endure_timer > 0.0:
+		_endure_timer = maxf(0.0, _endure_timer - delta)
 	if _protect_timer <= 0.0:
 		return
 	_protect_timer = maxf(0.0, _protect_timer - delta)
 	if _protect_timer == 0.0:
+		_spiky_shield_active = false
+		_burning_bulwark_active = false
 		protect_state_changed.emit(false)
 
 
-func try_block_with_protect(move_data: MoveVFXData) -> bool:
+func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = null) -> bool:
 	if not is_protected():
 		return false
 	if move_data != null and move_data.bypasses_protect:
@@ -859,6 +1080,16 @@ func try_block_with_protect(move_data: MoveVFXData) -> bool:
 		_protect_shield.flash_block()
 
 	_emit_callout("BLOCKED!", Color(0.42, 0.94, 0.88), Vector2(0, -16))
+
+	if _spiky_shield_active and move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
+		var spiky_dmg: int = maxi(1, int(floor(float(attacker.max_hp) / 8.0)))
+		attacker.take_damage(spiky_dmg, MoveVFXData.Category.PHYSICAL, 1.0, self, null)
+		attacker._emit_callout("SPIKY RECOIL!", Color(0.54, 0.96, 0.44), Vector2(0, -14))
+
+	if _burning_bulwark_active and move_data != null and (move_data.is_contact or move_data.category == MoveVFXData.Category.PHYSICAL) and is_instance_valid(attacker) and attacker != self and attacker.hp > 0:
+		attacker.try_apply_status(StatusCondition.BURN)
+		refund_active_cooldowns_pct(0.25)
+		_emit_callout("BULWARK BURN! -25% CD", Color(1.0, 0.56, 0.18), Vector2(0, -18))
 
 	if is_inside_tree():
 		var sfx := get_tree().get_first_node_in_group("battle_sfx") as BattleSFX
@@ -1101,7 +1332,8 @@ func execute_multi_hit_attack(move_data: MoveVFXData, target: ArenaBattler) -> i
 	if not is_instance_valid(target) or move_data == null:
 		return 0
 
-	var eff: float = get_type_effectiveness(move_data.element_type, target.types)
+	var eff_move_type: String = get_effective_move_type(move_data)
+	var eff: float = get_type_effectiveness(eff_move_type, target.types)
 	if eff <= 0.0:
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return 0
@@ -1114,7 +1346,7 @@ func execute_multi_hit_attack(move_data: MoveVFXData, target: ArenaBattler) -> i
 			break
 		if not is_instance_valid(target) or target.state == State.FAINT or target.hp <= 0:
 			break
-		if target.try_block_with_protect(move_data):
+		if target.try_block_with_protect(move_data, self):
 			break
 
 		var is_crit := roll_critical_hit(move_data, target)
@@ -1155,6 +1387,9 @@ func get_opposing_battlers() -> Array[ArenaBattler]:
 func is_immune_to_intimidate() -> bool:
 	if get_held_item_id() == "clear_amulet":
 		return true
+	if bool(AbilityManager.get_ability_data(ability).get("blocks_stat_drops", false)):
+		AbilityManager.emit_ability_proc(self, ability, "STAT BLOCKED")
+		return true
 	return (
 		has_ability("clear_body")
 		or has_ability("white_smoke")
@@ -1168,6 +1403,9 @@ func is_immune_to_intimidate() -> bool:
 
 func is_immune_to_stat_drop(stat_key: String) -> bool:
 	if get_held_item_id() == "clear_amulet":
+		return true
+	if bool(AbilityManager.get_ability_data(ability).get("blocks_stat_drops", false)):
+		AbilityManager.emit_ability_proc(self, ability, "STAT BLOCKED")
 		return true
 	if has_ability("clear_body") or has_ability("white_smoke"):
 		return true
@@ -1218,6 +1456,39 @@ func get_held_item_id() -> String:
 	return held_item.to_lower()
 
 
+func is_multitype_plate_locked() -> bool:
+	return (species_id.strip_edges().to_lower() == "arceus" or has_ability("multitype")) and MultitypeHelper.is_plate(get_held_item_id())
+
+
+func sync_multitype_from_held_item() -> String:
+	var sp := species_id.strip_edges().to_lower()
+	if sp != "arceus" and not has_ability("multitype"):
+		return ""
+	var item_id := get_held_item_id()
+	var resolved_lower := MultitypeHelper.resolve_arceus_type(item_id)
+	var resolved_display := resolved_lower.capitalize()
+	types = [resolved_display]
+	if MultitypeHelper.is_plate(item_id):
+		current_form_id = "arceus_%s" % resolved_lower
+		if sp == "arceus" and ability.strip_edges().is_empty():
+			ability = "multitype"
+	elif current_form_id.begins_with("arceus_"):
+		current_form_id = ""
+	return resolved_display
+
+
+func get_effective_move_type(move_data: MoveVFXData) -> String:
+	if move_data == null:
+		return "Normal"
+	if move_data.move_id.strip_edges().to_lower() == "judgment":
+		var item_id := get_held_item_id()
+		if MultitypeHelper.is_plate(item_id):
+			return MultitypeHelper.resolve_arceus_display_type(item_id)
+		if species_id.strip_edges().to_lower() == "arceus" or has_ability("multitype"):
+			return MultitypeHelper.resolve_arceus_display_type(item_id)
+	return move_data.element_type
+
+
 func has_type(type_name: String) -> bool:
 	var needle := type_name.to_lower()
 	for t in types:
@@ -1227,8 +1498,8 @@ func has_type(type_name: String) -> bool:
 
 
 func has_ability(ability_name: String) -> bool:
-	var norm_a := ability.to_lower().replace(" ", "_")
-	var norm_b := ability_name.to_lower().replace(" ", "_")
+	var norm_a := AbilityManager.normalize_id(ability)
+	var norm_b := AbilityManager.normalize_id(ability_name)
 	return not norm_a.is_empty() and norm_a == norm_b
 
 
@@ -1251,7 +1522,9 @@ func get_choice_locked_move_id() -> String:
 func is_grounded() -> bool:
 	if has_type("flying"):
 		return false
-	if has_ability("levitate"):
+	if has_ability("levitate") or bool(AbilityManager.get_ability_data(ability).get("ungrounded", false)):
+		return false
+	if _magnet_rise_timer > 0.0:
 		return false
 	return true
 
@@ -1276,6 +1549,8 @@ func _handle_faint(killer: ArenaBattler = null) -> void:
 	reset_protect_state()
 	clear_substitute(true)
 	clear_taunt(true)
+	MesozoicVFXManager.clear_beast_boost_aura(self)
+	set_protosynthesis_aura_active(false)
 	_swap_invuln_timer = 0.0
 	_sync_hp_to_party()
 	hp_changed.emit(hp, max_hp)
@@ -1330,6 +1605,7 @@ func try_apply_status(status_input: Variant) -> bool:
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
 		GameState.party[party_index]["status"] = status_to_string(status)
 	status_changed.emit(status)
+	try_trigger_held_berry()
 	return true
 
 
@@ -1338,7 +1614,8 @@ func _tick_status_effects(delta: float) -> void:
 		return
 
 	if status == StatusCondition.SLEEP:
-		_sleep_timer = maxf(0.0, _sleep_timer - delta)
+		var rec_mult: float = CampBondingUI.get_loyalty_status_recovery_mult(friendship, is_battle_tower_match) if is_player else 1.0
+		_sleep_timer = maxf(0.0, _sleep_timer - delta * rec_mult)
 		if _sleep_timer == 0.0:
 			clear_status()
 			_emit_callout("WOKE UP!", Color(0.65, 0.94, 1.0), Vector2(0, -14))
@@ -1377,33 +1654,98 @@ func _tick_status_effects(delta: float) -> void:
 		_emit_callout(label, col, Vector2(0, -14))
 		if hp <= 0:
 			_handle_faint(null)
+		else:
+			try_trigger_held_berry()
+
+
+func is_salac_haste_active() -> bool:
+	return _salac_haste_timer > 0.0
+
+
+func try_trigger_held_berry() -> bool:
+	## Unified PB Ranked auto-consuming Held Berry evaluator for all 6 Mesozoic Berries
+	## (Oran-Sap, Amber-Sitrus, Cinder-Pecha, Frost-Cheri, Lum-Amber, Swift-Salac) + legacy Sitrus/Lum.
+	if state == State.FAINT or hp <= 0:
+		return false
+	var item_id := get_held_item_id()
+	if item_id.is_empty():
+		return false
+
+	# 1. Oran-Sap Berry: restores 25 HP at <= 50% HP
+	if item_id == "oran_sap_berry":
+		if hp > int(floor(float(max_hp) * 0.50)):
+			return false
+		consume_held_item()
+		var heal_amt := mini(25, max_hp - hp)
+		hp = mini(max_hp, hp + 25)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_emit_callout("ORAN-SAP BERRY +%d!" % maxi(1, heal_amt), Color(0.32, 0.78, 1.0), Vector2(0, -12))
+		return true
+
+	# 2. Amber-Sitrus Berry / legacy Sitrus Berry: restores 25% Max HP at <= 50% HP
+	if item_id == "amber_sitrus_berry" or item_id == "sitrus_berry":
+		if hp > int(floor(float(max_hp) * 0.50)):
+			return false
+		consume_held_item()
+		var heal_amt: int = maxi(1, int(round(float(max_hp) * 0.25)))
+		hp = mini(max_hp, hp + heal_amt)
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		var lbl := "AMBER-SITRUS +%d!" % heal_amt if item_id == "amber_sitrus_berry" else "SITRUS BERRY +%d!" % heal_amt
+		_emit_callout(lbl, Color(0.98, 0.84, 0.28), Vector2(0, -12))
+		return true
+
+	# 3. Cinder-Pecha Berry: cures Poison / Badly Poisoned / Burn immediately
+	if item_id == "cinder_pecha_berry":
+		if not (status in [StatusCondition.POISON, StatusCondition.BADLY_POISONED, StatusCondition.BURN]):
+			return false
+		consume_held_item()
+		clear_status()
+		_emit_callout("CINDER-PECHA BERRY!", Color(0.98, 0.48, 0.68), Vector2(0, -12))
+		return true
+
+	# 4. Frost-Cheri Berry: cures Paralysis / Freeze immediately
+	if item_id == "frost_cheri_berry":
+		if not (status in [StatusCondition.PARALYSIS, StatusCondition.FREEZE]):
+			return false
+		consume_held_item()
+		clear_status()
+		_emit_callout("FROST-CHERI BERRY!", Color(0.98, 0.36, 0.38), Vector2(0, -12))
+		return true
+
+	# 5. Lum-Amber Berry / legacy Lum Berry: cures any status condition once
+	if item_id == "lum_amber_berry" or item_id == "lum_berry":
+		if status == StatusCondition.NONE:
+			return false
+		consume_held_item()
+		clear_status()
+		var lbl := "LUM-AMBER BERRY!" if item_id == "lum_amber_berry" else "LUM BERRY!"
+		_emit_callout(lbl, Color(0.45, 0.96, 0.64), Vector2(0, -12))
+		return true
+
+	# 6. Swift-Salac Berry: boosts Move Speed & Cooldown Haste by +20% for 8s when HP drops below 35%
+	if item_id == "swift_salac_berry":
+		if float(hp) / float(maxi(1, max_hp)) >= 0.35:
+			return false
+		consume_held_item()
+		_salac_haste_timer = 8.0
+		_emit_callout("SWIFT-SALAC +20% HASTE!", Color(0.36, 0.94, 1.0), Vector2(0, -14))
+		return true
+
+	return false
 
 
 func try_trigger_lum_berry() -> bool:
-	if state == State.FAINT or hp <= 0:
-		return false
-	if get_held_item_id() != "lum_berry" or status == StatusCondition.NONE:
-		return false
-	consume_held_item()
-	clear_status()
-	_emit_callout("LUM BERRY!", Color(0.55, 0.96, 0.72), Vector2(0, -12))
-	return true
+	if get_held_item_id() in ["lum_berry", "lum_amber_berry"]:
+		return try_trigger_held_berry()
+	return false
 
 
 func try_trigger_sitrus_berry() -> bool:
-	if state == State.FAINT or hp <= 0:
-		return false
-	if get_held_item_id() != "sitrus_berry":
-		return false
-	if hp > int(floor(float(max_hp) * 0.5)):
-		return false
-	consume_held_item()
-	var heal_amt: int = maxi(1, int(max_hp / 4))
-	hp = mini(max_hp, hp + heal_amt)
-	_sync_hp_to_party()
-	hp_changed.emit(hp, max_hp)
-	_emit_callout("SITRUS BERRY +%d!" % heal_amt, Color(0.98, 0.88, 0.35), Vector2(0, -12))
-	return true
+	if get_held_item_id() in ["sitrus_berry", "amber_sitrus_berry", "oran_sap_berry"]:
+		return try_trigger_held_berry()
+	return false
 
 
 func apply_entry_hazards_on_switch_in() -> void:
@@ -1670,6 +2012,106 @@ func is_destiny_bond_active() -> bool:
 	return _destiny_bond_timer > 0.0 and state != State.FAINT and hp > 0
 
 
+func get_dash_velocity_multiplier() -> float:
+	if protosynthesis_active and protosynthesis_stat == "spd":
+		return 1.25
+	return 1.0
+
+
+func set_protosynthesis_aura_active(active: bool) -> void:
+	## Attaches or removes a subtle nearest-neighbor golden-amber solar-mote CPUParticles2D aura!
+	if not active:
+		if is_instance_valid(_protosynthesis_aura):
+			_protosynthesis_aura.emitting = false
+			_protosynthesis_aura.visible = false
+		return
+	if not is_instance_valid(_protosynthesis_aura):
+		var p := CPUParticles2D.new()
+		p.name = "ProtosynthesisSolarAura"
+		p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p.z_index = 4
+		p.position = Vector2(0.0, -8.0)
+		p.amount = 18
+		p.lifetime = 1.15
+		p.preprocess = 0.6
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(18.0, 14.0)
+		p.direction = Vector2(0.0, -1.0)
+		p.spread = 28.0
+		p.gravity = Vector2(0.0, -12.0)
+		p.initial_velocity_min = 8.0
+		p.initial_velocity_max = 18.0
+		p.scale_amount_min = 1.0
+		p.scale_amount_max = 1.6
+		var mote_img := Image.create(3, 3, false, Image.FORMAT_RGBA8)
+		mote_img.fill(Color(0, 0, 0, 0))
+		mote_img.set_pixel(1, 0, Color("#FFE278"))
+		mote_img.set_pixel(0, 1, Color("#FFB838"))
+		mote_img.set_pixel(1, 1, Color("#FFF9D4"))
+		mote_img.set_pixel(2, 1, Color("#FFB838"))
+		mote_img.set_pixel(1, 2, Color("#F49024"))
+		p.texture = ImageTexture.create_from_image(mote_img)
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([Color(1.0, 0.94, 0.72, 0.0), Color(1.0, 0.80, 0.28, 0.95), Color(1.0, 0.52, 0.14, 0.0)])
+		grad.offsets = PackedFloat32Array([0.0, 0.35, 1.0])
+		p.color_ramp = grad
+		add_child(p)
+		_protosynthesis_aura = p
+	_protosynthesis_aura.visible = true
+	_protosynthesis_aura.emitting = true
+
+
+func set_shadow_aura_active(active: bool) -> void:
+	## Attaches or removes a nearest-neighbor dark-violet (#4A0E4E) & crimson (#E63946) pixel flame CPUParticles2D aura!
+	if not active:
+		if is_instance_valid(_shadow_aura_particles):
+			_shadow_aura_particles.emitting = false
+			_shadow_aura_particles.visible = false
+		return
+	if not is_instance_valid(_shadow_aura_particles):
+		var p := CPUParticles2D.new()
+		p.name = "ShadowAuraFlameParticles"
+		p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p.z_index = 5
+		p.position = Vector2(0.0, -6.0)
+		p.amount = 24
+		p.lifetime = 0.95
+		p.preprocess = 0.55
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(20.0, 14.0)
+		p.direction = Vector2(0.0, -1.0)
+		p.spread = 22.0
+		p.gravity = Vector2(0.0, -24.0)
+		p.initial_velocity_min = 12.0
+		p.initial_velocity_max = 26.0
+		p.scale_amount_min = 1.0
+		p.scale_amount_max = 1.8
+		var f_img := Image.create(4, 5, false, Image.FORMAT_RGBA8)
+		f_img.fill(Color(0, 0, 0, 0))
+		var violet := ExclusiveAnomaliesDB.SHADOW_FLAME_PRIMARY # #4A0E4E
+		var crimson := ExclusiveAnomaliesDB.SHADOW_FLAME_SECONDARY # #E63946
+		var core := Color("#FF8A9A")
+		for px_pt in [[1, 0], [2, 0], [0, 2], [3, 2], [0, 3], [3, 3], [1, 4], [2, 4]]:
+			f_img.set_pixel(int(px_pt[0]), int(px_pt[1]), violet)
+		for px_pt in [[1, 1], [2, 1], [1, 2], [2, 2], [1, 3], [2, 3]]:
+			f_img.set_pixel(int(px_pt[0]), int(px_pt[1]), crimson)
+		f_img.set_pixel(1, 2, core)
+		p.texture = ImageTexture.create_from_image(f_img)
+		var grad := Gradient.new()
+		grad.colors = PackedColorArray([
+			Color(0.29, 0.055, 0.306, 0.0),
+			Color(0.902, 0.224, 0.275, 0.95),
+			Color(0.29, 0.055, 0.306, 0.85),
+			Color(0.18, 0.03, 0.20, 0.0),
+		])
+		grad.offsets = PackedFloat32Array([0.0, 0.28, 0.72, 1.0])
+		p.color_ramp = grad
+		add_child(p)
+		_shadow_aura_particles = p
+	_shadow_aura_particles.visible = true
+	_shadow_aura_particles.emitting = true
+
+
 func get_effective_move_speed() -> float:
 	var speed := base_move_speed * get_stat_stage_multiplier("spd")
 	var ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, null)
@@ -1687,7 +2129,36 @@ func get_effective_move_speed() -> float:
 		speed *= (1.0 / tr_ratio)
 	if is_primal_awakened:
 		speed *= PRIMAL_STAT_MULT
+	if not current_form_id.is_empty():
+		speed *= DeoxysFormDB.get_move_speed_scale(current_form_id)
 	return speed
+
+
+static func compute_effective_move_cooldown(base_cooldown: float, battler: Dictionary) -> float:
+	var cd: float = base_cooldown
+
+	# Stack real-time cooldown modifiers
+	var proto_stat := str(battler.get("protosynthesis_stat", "")).strip_edges().to_lower()
+	if proto_stat == "spe" or proto_stat == "spd":
+		cd *= 0.80 # -20% CD from Protosynthesis (Speed)
+	var relic_id := str(battler.get("held_relic", battler.get("held_item", ""))).strip_edges().to_lower()
+	if relic_id == "apex_scarf":
+		cd *= 0.75 # -25% CD from Apex Scarf
+	elif relic_id == "geyser_feather":
+		cd *= 0.88 # -12% CD from Geyser Feather
+	if bool(battler.get("is_apex_overdrive", false)):
+		cd *= 0.80 # +20% cast speed on final boss head
+
+	# Hard floor to preserve GRD / DDG telegraph readability
+	return maxf(cd, MIN_MOVE_COOLDOWN_SEC)
+
+
+func to_cooldown_context() -> Dictionary:
+	return {
+		"protosynthesis_stat": "spe" if (protosynthesis_active and (protosynthesis_stat == "spd" or protosynthesis_stat == "spe")) else protosynthesis_stat,
+		"held_relic": get_held_item_id(),
+		"is_apex_overdrive": is_apex_overdrive,
+	}
 
 
 func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = null) -> float:
@@ -1698,6 +2169,8 @@ func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = 
 	cd *= float(ab_mods.get("cooldown_mult", 1.0))
 	var relic_mods := RelicManager.on_cooldown_calc(self, move_data)
 	cd *= float(relic_mods.get("cooldown_mult", 1.0))
+	if is_apex_overdrive:
+		cd *= 0.80 # +20% cast speed on final boss head
 	if _sticky_web_debuffed:
 		cd /= 0.80 # -20% cooldown recovery speed
 	if status == StatusCondition.PARALYSIS:
@@ -1709,7 +2182,10 @@ func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = 
 		cd *= tr_ratio # Slow battlers recover faster under Trick Room
 	if is_primal_awakened:
 		cd *= PRIMAL_COOLDOWN_MULT
-	return maxf(0.15, cd)
+	if not current_form_id.is_empty():
+		cd *= DeoxysFormDB.get_cooldown_scale(current_form_id)
+	# Hard floor to preserve GRD / DDG telegraph readability
+	return maxf(cd, MIN_MOVE_COOLDOWN_SEC)
 
 
 static func get_move_reach_band(move_data: MoveVFXData) -> String:
@@ -1765,16 +2241,18 @@ static func get_move_reach_meters(move_data: MoveVFXData) -> float:
 		"SELF":
 			return 99.0
 		"CLOSE":
-			return 2.45
+			return 2.85
 		"LONG":
-			return 8.80
+			return 14.20
 		_:
-			return 5.35
+			return 8.20
 
 
 static func is_move_undodgeable(move_data: MoveVFXData) -> bool:
 	if move_data == null:
 		return false
+	if move_data.cant_be_dodged:
+		return true
 	if get_move_reach_band(move_data) == "SELF":
 		return true
 	if move_data.accuracy <= 0.0:
@@ -1806,6 +2284,8 @@ static func get_move_attack_kind(move_data: MoveVFXData) -> String:
 static func compute_pb_ranked_base_cooldown(move_data: MoveVFXData) -> float:
 	if move_data == null:
 		return 2.0
+	if move_data.pb_cooldown_override > 0.0:
+		return move_data.pb_cooldown_override
 	if move_data.grants_protect:
 		return PB_PROTECT_BASE_COOLDOWN_SEC
 	if is_evasion_decoy_move(move_data):
@@ -1840,6 +2320,9 @@ func reset_pb_ranked_battle_counters() -> void:
 	pb_protect_escalation_uses = 0
 	pb_damage_multiplier = 1.0
 	pb_guard_active = false
+	pb_perfect_parry_active = false
+	pb_whiff_counter_active = false
+	_salac_haste_timer = 0.0
 	_move_cooldown_max.clear()
 
 
@@ -1860,15 +2343,17 @@ func get_pb_ranked_move_speed_mps() -> float:
 		mult *= (1.0 / tr_ratio)
 	if is_primal_awakened:
 		mult *= PRIMAL_STAT_MULT
-	return clampf(base_mps * mult, 1.40, 7.60)
+	if _salac_haste_timer > 0.0:
+		mult *= 1.20
+	return clampf(base_mps * mult, 1.40, 8.20)
 
 
 func get_pb_ranked_auto_dodge_chance() -> float:
-	# PB Ranked exact auto-dodge chance: clamp(Speed / 260.0, 0.05, 0.85)
+	# PB Ranked exact auto-dodge chance: clamp(Speed / 260.0, 0.05, 0.75)
 	var eff_spd: float = float(spd) * get_stat_stage_multiplier("spd")
 	if status == StatusCondition.PARALYSIS:
 		eff_spd *= 0.50
-	return clampf(eff_spd / 260.0, 0.05, 0.85)
+	return clampf(eff_spd / 260.0, 0.05, 0.75)
 
 
 func get_move_cooldown_max(move_id: String) -> float:
@@ -1911,9 +2396,19 @@ func start_move_cooldown(move_data: MoveVFXData) -> float:
 			pb_protect_escalation_uses = 0
 		if is_primal_awakened:
 			cd *= PRIMAL_COOLDOWN_MULT
-		cd = maxf(0.40, cd)
+		if protosynthesis_active and (protosynthesis_stat == "spd" or protosynthesis_stat == "spe"):
+			cd *= 0.80 # -20% CD from Protosynthesis (Speed)
+		var pb_relic_mods := RelicManager.on_cooldown_calc(self, move_data)
+		cd *= float(pb_relic_mods.get("cooldown_mult", 1.0))
+		if is_apex_overdrive:
+			cd *= 0.80 # +20% cast speed on final boss head
+		if _salac_haste_timer > 0.0:
+			cd *= 0.80
+		cd = maxf(cd, MIN_MOVE_COOLDOWN_SEC)
 	else:
 		cd = get_effective_move_cooldown(move_data.cooldown, move_data)
+		if _salac_haste_timer > 0.0:
+			cd = maxf(cd * 0.80, MIN_MOVE_COOLDOWN_SEC)
 	_move_cooldowns[move_data.move_id] = cd
 	_move_cooldown_max[move_data.move_id] = cd
 	return cd
@@ -1931,12 +2426,47 @@ func resolve_pb_ranked_hit(move_data: MoveVFXData, target: ArenaBattler, extra_p
 
 
 func get_primal_charge_multiplier() -> float:
-	var item_id := get_held_item_id()
-	if item_id == "amber_heart":
-		return 1.45
-	if item_id == "primal_fang":
-		return 1.20
-	return 1.0
+	var mult := 1.0
+	var relic_mult := RelicManager.get_primal_charge_mult(self)
+	if not is_equal_approx(relic_mult, 1.0):
+		mult *= relic_mult
+	else:
+		var item_id := get_held_item_id()
+		if item_id == "amber_heart":
+			mult *= 1.45
+		elif item_id == "primal_fang":
+			mult *= 1.20
+	if has_ability("heart_of_the_accord"):
+		mult *= 1.20
+	return mult
+
+
+func reset_battle_ability_state() -> void:
+	## Resets once-per-battle ability flags and internal cooldowns at the start of a fresh encounter.
+	_disguise_broken = false
+	_amber_stasis_used_this_battle = false
+	_ash_squall_cd_timer = 0.0
+	_ash_squall_empowered = false
+	_thermal_updraft_timer = 0.0
+	_abyssal_chill_cd_timer = 0.0
+	_primeval_renewal_timer = 0.0
+	_geyser_resonance_cd_timer = 0.0
+	_ossuary_echo_cd_timer = 0.0
+
+
+func reduce_active_move_cooldowns(amount: float, is_ratio: bool = false) -> void:
+	if _move_cooldowns.is_empty() or amount <= 0.0:
+		return
+	var done_ids: Array[String] = []
+	for mv_id in _move_cooldowns.keys():
+		var cur: float = float(_move_cooldowns[mv_id])
+		var next_cd: float = cur * maxf(0.0, 1.0 - amount) if is_ratio else maxf(0.0, cur - amount)
+		if next_cd <= 0.01:
+			done_ids.append(str(mv_id))
+		else:
+			_move_cooldowns[mv_id] = next_cd
+	for did in done_ids:
+		_move_cooldowns.erase(did)
 
 
 func add_primal_charge(base_amount: float) -> float:
@@ -1973,9 +2503,11 @@ func grant_swap_invulnerability(duration: float = 0.4) -> void:
 
 
 func reset_primal_awakening() -> void:
-	var changed := (primal_charge != 0.0 or is_primal_awakened)
+	var changed := (primal_charge != 0.0 or is_primal_awakened or not _pre_prml_snapshot.is_empty())
 	primal_charge = 0.0
 	is_primal_awakened = false
+	if not _pre_prml_snapshot.is_empty():
+		LegendaryFormManager.revert_prml_state(self)
 	if changed:
 		primal_charge_changed.emit(0.0, false)
 
@@ -2149,6 +2681,9 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	pb_stat_boost_uses_this_switch = 0
 	pb_protect_escalation_uses = 0
 	pb_guard_active = false
+	pb_perfect_parry_active = false
+	pb_whiff_counter_active = false
+	_salac_haste_timer = 0.0
 	clear_move_trap(true)
 	clear_perish_song(true)
 	reset_protect_state()
@@ -2180,8 +2715,7 @@ func on_switch_in(baton_payload: Dictionary = {}) -> void:
 	_weather_speed_was_active = false
 	_check_weather_speed_callout()
 
-	try_trigger_lum_berry()
-	try_trigger_sitrus_berry()
+	try_trigger_held_berry()
 
 
 # ==============================================================================
@@ -2314,10 +2848,34 @@ func get_move_cooldown_remaining(move_id: String) -> float:
 	return maxf(0.0, float(_move_cooldowns.get(move_id, 0.0)))
 
 
+func refund_active_cooldowns_pct(fraction: float = 0.25) -> int:
+	## Reduces all active move cooldowns by `fraction` (e.g. 25% on Perfect Parry).
+	var f := clampf(fraction, 0.0, 1.0)
+	if f <= 0.0 or _move_cooldowns.is_empty():
+		return 0
+	var affected: int = 0
+	var expired: Array[String] = []
+	for mv_id in _move_cooldowns.keys():
+		var rem: float = float(_move_cooldowns[mv_id])
+		if rem > 0.0:
+			var max_cd: float = maxf(rem, float(_move_cooldown_max.get(mv_id, rem)))
+			var next_rem: float = maxf(0.0, rem - max_cd * f)
+			affected += 1
+			if next_rem <= 0.02:
+				expired.append(str(mv_id))
+			else:
+				_move_cooldowns[mv_id] = next_rem
+	for mv_id in expired:
+		_move_cooldowns.erase(mv_id)
+	return affected
+
+
 func get_effective_heal_percent(move_data: MoveVFXData) -> float:
 	if move_data == null or move_data.heal_percent <= 0.0:
 		return 0.0
 	if pb_ranked_rules_enabled:
+		if move_data.move_id == "synthesis" and move_data.heal_percent > 0.0:
+			return move_data.heal_percent
 		return PB_HEAL_PERCENT
 	if move_data.move_id == "synthesis":
 		match GameState.active_weather:
@@ -2350,7 +2908,7 @@ func _apply_self_heal(move_data: MoveVFXData) -> int:
 	return actual_heal
 
 
-func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false) -> bool:
+func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false, defender: ArenaBattler = null) -> bool:
 	if move_data == null:
 		return false
 	if ignore_accuracy:
@@ -2359,10 +2917,21 @@ func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false) 
 	if move_data.accuracy <= 0.0:
 		return true
 	var eff_acc: float = clampf(move_data.accuracy, 0.0, 1.0)
+	var ab_acc_mult: float = float(AbilityManager.get_ability_data(ability).get("accuracy_mult", 1.0))
+	if ab_acc_mult > 1.0:
+		eff_acc = clampf(eff_acc * ab_acc_mult, 0.0, 1.0)
 	if GameState.active_weather == GameState.Weather.RAIN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
 		return true
+	var rain_for_caster: bool = (GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(self)
+	if rain_for_caster:
+		var elem_l := str(get_effective_move_type(move_data)).strip_edges().to_lower()
+		if move_data.move_id == "thunder" or move_data.move_id == "amber_lantern" or (elem_l == "electric" and move_data.category != MoveVFXData.Category.STATUS):
+			return true
 	if GameState.active_weather == GameState.Weather.SNOW and move_data.move_id == "blizzard":
 		return true
+	# Ash Veil: -20% enemy projectile tracking / accuracy in Volcanic Ashfall (ignored by ignores_evasion moves like Tectonic Belly Flop!)
+	if not move_data.ignores_evasion and defender != null and defender.has_ability("ash_veil") and GameState.active_battle_overworld_weather == "volcanic_ashfall" and move_data.category != MoveVFXData.Category.STATUS:
+		eff_acc *= float(AbilityManager.get_ability_data("ash_veil").get("enemy_proj_tracking_mult", 0.80))
 	if eff_acc >= 1.0:
 		return true
 	return randf() <= eff_acc
@@ -2557,6 +3126,11 @@ func use_move(move_data: MoveVFXData, target: ArenaBattler, is_reflected: bool =
 		var created := try_create_substitute()
 		return { "ok": true, "damage": 0, "substitute_created": created }
 
+	# Magnet Rise: reduces Ground damage taken (-50%) & accelerates Guard recovery (+25%) for 12s!
+	if move_data.move_id == "magnet_rise":
+		_magnet_rise_timer = 12.0
+		_emit_callout("MAGNET RISE!", Color(0.32, 0.92, 1.0), Vector2(0, -16))
+
 	# Priority Dash (0.12s rapid gap-close)
 	if move_data.dash_telegraph_sec > 0.0 and is_instance_valid(target):
 		_perform_priority_dash(target, move_data.dash_telegraph_sec)
@@ -2618,19 +3192,21 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 	AbilityManager.try_apply_protean(self, move_data)
 
 	if target_valid and _move_targets_opponent(move_data):
+		if target.pb_perfect_parry_active:
+			return { "ok": true, "damage": 0, "perfect_parry": true }
 		if target.is_immune_to_move(move_data):
 			target._emit_callout("SOUNDPROOF!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "immune": true }
 		if target.is_untargetable() and not ignore_acc:
 			target._emit_callout("EVADED!", Color(0.76, 0.62, 1.0), Vector2(0, -14))
 			return { "ok": true, "damage": 0, "evaded_untargetable": true }
-		if target.try_block_with_protect(move_data):
+		if target.try_block_with_protect(move_data, self):
 			return { "ok": true, "damage": 0, "blocked_by_protect": true }
 		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and move_data.priority > 0:
 			target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
 			return { "ok": true, "damage": 0, "blocked": true }
 
-	if not _roll_move_accuracy(move_data, ignore_acc):
+	if not _roll_move_accuracy(move_data, ignore_acc, target):
 		_emit_callout("MISSED!", Color(0.75, 0.78, 0.86), Vector2(0, -14))
 		return { "ok": true, "damage": 0, "missed": true }
 
@@ -2711,7 +3287,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			execute_pivot_switch(move_data)
 		return { "ok": true, "damage": 0 }
 
-	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(move_data.element_type, target.types)
+	var eff_move_type: String = get_effective_move_type(move_data)
+	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(eff_move_type, target.types)
 	if eff <= 0.0:
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return { "ok": true, "damage": 0, "effectiveness": 0.0 }
@@ -2797,7 +3374,15 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			_apply_move_secondary_status(move_data, target)
 			_apply_move_stat_changes(move_data, target)
 			if move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
-				target.apply_flinch(move_data.flinch_duration)
+				var fl_ch := clampf(move_data.flinch_chance, 0.0, 1.0)
+				if fl_ch >= 1.0 or randf() <= fl_ch:
+					target.apply_flinch(move_data.flinch_duration)
+			# Incinerate: burns away the target's held Berry on hit!
+			if move_data.move_id == "incinerate" and is_instance_valid(target) and target.hp > 0:
+				var tgt_held := target.get_held_item_id()
+				if not tgt_held.is_empty() and GameState.is_berry_item(tgt_held):
+					target.consume_held_item()
+					target._emit_callout("BERRY INCINERATED!", Color(1.0, 0.44, 0.18), Vector2(0, -16))
 		elif not strip_secondaries:
 			_apply_move_stat_changes(move_data, null)
 
@@ -2831,14 +3416,14 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = null) -> void:
 	if move_data == null:
 		return
-	if move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty():
+	if move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty() and move_data.timed_target_debuff.is_empty():
 		return
 
 	var chance := clampf(move_data.stat_change_chance, 0.0, 1.0)
 	if chance < 1.0 and randf() > chance:
 		return
 
-	# 1. Self stat changes (e.g., Swords Dance, Dragon Dance, Close Combat)
+	# 1. Self stat changes (e.g., Swords Dance, Dragon Dance, Flame Charge, Close Combat)
 	if state != State.FAINT and hp > 0:
 		for raw_key in move_data.self_stat_changes.keys():
 			var key := str(raw_key).strip_edges().to_lower()
@@ -2846,22 +3431,29 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 			if delta != 0:
 				modify_stat_stage(key, delta, true)
 
-	# 2. Target stat changes (e.g., Growl, Screech, Crunch secondary drop)
+	# 2. Target stat changes (timed % debuffs like Growl/Tail Whip/Leer OR standard stage changes)
 	if is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
 		var opponent_dropped_stat := false
-		for raw_key in move_data.target_stat_changes.keys():
-			var key := str(raw_key).strip_edges().to_lower()
-			var delta := int(move_data.target_stat_changes[raw_key])
-			if delta == 0:
-				continue
-
-			if delta < 0 and target.is_immune_to_stat_drop(key):
-				target._emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
-				continue
-
-			var applied := target.modify_stat_stage(key, delta, true)
-			if applied < 0 and target != self:
+		if not move_data.timed_target_debuff.is_empty():
+			var d_stat := str(move_data.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
+			var d_mult := float(move_data.timed_target_debuff.get("mult", 0.85))
+			var d_dur := float(move_data.timed_target_debuff.get("duration", 8.0))
+			if target.apply_timed_stat_debuff(d_stat, d_mult, d_dur, true) and target != self:
 				opponent_dropped_stat = true
+		else:
+			for raw_key in move_data.target_stat_changes.keys():
+				var key := str(raw_key).strip_edges().to_lower()
+				var delta := int(move_data.target_stat_changes[raw_key])
+				if delta == 0:
+					continue
+
+				if delta < 0 and target.is_immune_to_stat_drop(key):
+					target._emit_callout("STAT DROP BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
+					continue
+
+				var applied := target.modify_stat_stage(key, delta, true)
+				if applied < 0 and target != self:
+					opponent_dropped_stat = true
 
 		if opponent_dropped_stat:
 			if target.has_ability("defiant"):
@@ -2891,7 +3483,7 @@ func take_damage(
 			return 0
 
 	var was_full_hp: bool = (hp >= max_hp)
-	var ignore_ability: bool = (attacker != null and attacker.has_ability("mold_breaker"))
+	var ignore_ability: bool = (attacker != null and bool(AbilityManager.get_ability_data(attacker.ability).get("ignores_defender_ability", false)))
 	var dmg_f: float = float(raw_damage)
 
 	# Eviolite: 2/3 incoming Physical and Special damage (ignores Mold Breaker)
@@ -2910,6 +3502,11 @@ func take_damage(
 	# Assault Vest (Basalt Plate): 1.45x Sp.Def (only apply directly here if move_data == null; otherwise applied in _calculate_move_damage via RelicManager)
 	if move_data == null and has_assault_vest() and category == MoveVFXData.Category.SPECIAL:
 		dmg_f /= RelicManager.ASSAULT_VEST_SPDEF_MULT
+	if move_data == null:
+		var def_relic := RelicManager.get_relic_data(get_held_item_id())
+		var inc_m := float(def_relic.get("incoming_dmg_mult", 1.0))
+		if inc_m > 0.0 and inc_m < 1.0:
+			dmg_f *= inc_m
 
 	var damage: int = maxi(1, int(round(dmg_f)))
 
@@ -2918,10 +3515,27 @@ func take_damage(
 		damage = hp - 1
 		_spawn_callout("STURDY!", Color(0.84, 0.88, 0.96))
 
-	# Focus Sash (via RelicManager): after Sturdy, ignores Mold Breaker
+	# Amber Stasis (1x per battle): Ambrix freezes lethal or sub-20% heavy impact in golden resin!
+	if not ignore_ability and has_ability("amber_stasis"):
+		var stasis_res := AbilityManager.on_lethal_stasis_check(self, attacker, damage, was_full_hp)
+		if bool(stasis_res.get("triggered", false)):
+			damage = int(stasis_res["damage"])
+
+	# Focus Sash (via RelicManager): after Sturdy & Amber Stasis, ignores Mold Breaker
 	var sash_res := RelicManager.on_lethal_check(self, damage, was_full_hp)
 	if bool(sash_res.get("triggered", false)):
 		damage = int(sash_res["damage"])
+
+	# Move-based Endure: survive lethal hit with 1 HP remaining
+	if is_enduring() and damage >= hp and hp >= 1:
+		damage = hp - 1
+		_spawn_callout("ENDURED!", Color(1.0, 0.84, 0.36))
+
+	# High-Bond Camp Loyalty Endure (strictly disabled inside competitive Battle Tower!)
+	if is_player and damage >= hp and hp > 1 and CampBondingUI.can_trigger_loyalty_endure(friendship, _loyalty_endure_used, is_battle_tower_match):
+		_loyalty_endure_used = true
+		damage = hp - 1
+		_spawn_callout("%s ENDURED OUT OF LOYALTY!" % display_name.to_upper(), Color(1.0, 0.62, 0.80))
 
 	hp = maxi(0, hp - damage)
 	_sync_hp_to_party()
@@ -2942,10 +3556,14 @@ func take_damage(
 	if hp > 0 and type_effectiveness > 1.0:
 		try_trigger_weakness_policy(type_effectiveness)
 
-	# Knock Off / removes_held_item (after Weakness Policy)
-	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty():
+	# Knock Off / removes_held_item (after Weakness Policy; Arceus Multitype Plates cannot be removed)
+	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_multitype_plate_locked():
 		var knocked: String = consume_held_item()
 		_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
+
+	# Held Pinch Berries (Oran-Sap <=50%, Amber-Sitrus <=50%, Swift-Salac <35% HP)
+	if hp > 0:
+		try_trigger_held_berry()
 
 	if hp <= 0:
 		_handle_faint(attacker)
@@ -2970,10 +3588,11 @@ func _calculate_move_damage(
 	else:
 		eff = float(is_crit_or_eff)
 
+	var eff_move_type: String = get_effective_move_type(move_data)
 	if move_data.move_id == "struggle":
 		eff = 1.0
 	elif eff < 0.0:
-		eff = get_type_effectiveness(move_data.element_type, target.types) if target != null else 1.0
+		eff = get_type_effectiveness(eff_move_type, target.types) if target != null else 1.0
 	if eff <= 0.0:
 		return 0
 
@@ -2994,15 +3613,23 @@ func _calculate_move_damage(
 		atk_stage = maxi(0, atk_stage) # Ignore attacker's negative offensive stages
 		def_stage = mini(0, def_stage) # Ignore defender's positive defensive stages
 
-	var relic_ctx: Dictionary = RelicManager.on_before_hit(self, target, move_data)
+	var relic_ctx: Dictionary = RelicManager.on_before_hit(self, target, move_data, { "effectiveness": eff })
 
 	var effective_atk: float = float(get(atk_stat_key)) * get_stage_multiplier_from_value(atk_stage)
+	if not beast_boost_stat.is_empty() and atk_stat_key == beast_boost_stat and beast_boost_bonus > 0.0:
+		effective_atk *= (1.0 + clampf(beast_boost_bonus, 0.0, 0.45))
+	if protosynthesis_active and protosynthesis_stat == atk_stat_key:
+		effective_atk *= 1.30
 	effective_atk *= float(ab_ctx.get("atk_mult", 1.0)) * float(relic_ctx.get("atk_mult", 1.0))
 	if is_primal_awakened:
 		effective_atk *= PRIMAL_STAT_MULT
 	var effective_def: float = 50.0
 	if target != null:
 		effective_def = maxf(1.0, float(target.get(def_stat_key)) * target.get_stage_multiplier_from_value(def_stage))
+		if not target.beast_boost_stat.is_empty() and def_stat_key == target.beast_boost_stat and target.beast_boost_bonus > 0.0:
+			effective_def *= (1.0 + clampf(target.beast_boost_bonus, 0.0, 0.45))
+		if target.protosynthesis_active and target.protosynthesis_stat == def_stat_key:
+			effective_def *= 1.30
 		if def_stat_key == "sp_def":
 			effective_def *= float(relic_ctx.get("sp_def_mult", 1.0))
 		# Weather defensive boosts: Sandstorm (+50% Rock Sp.Def) & Snowscape (+50% Ice Def)
@@ -3012,29 +3639,48 @@ func _calculate_move_damage(
 			effective_def *= 1.5
 		if target.is_primal_awakened:
 			effective_def *= PRIMAL_STAT_MULT
+		if target.is_shadow:
+			effective_def *= ExclusiveAnomaliesDB.SHADOW_DEFENSE_MULT # -10% Def/SpD from Shadow Aura
 
 	var move_power: float = float(move_data.power) * float(ab_ctx.get("power_mult", 1.0))
 	if move_data.move_id == "venoshock" and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
 		move_power *= 2.0
+	elif move_data.move_id == "sap_scythe" and is_instance_valid(target) and (target.status != StatusCondition.NONE or int(target.stat_stages.get("spd", 0)) < 0):
+		move_power *= 1.5
 
 	var base_dmg: float = (((2.0 * float(maxi(1, level)) / 5.0 + 2.0) * move_power * (effective_atk / effective_def)) / 50.0) + 2.0
 
 	var stab: float = 1.0
-	var elem_lower: String = move_data.element_type.to_lower()
+	var elem_lower: String = eff_move_type.strip_edges().to_lower()
 	for t in types:
 		if t.to_lower() == elem_lower:
 			var stab_ov: float = float(ab_ctx.get("stab_override", -1.0))
 			stab = stab_ov if stab_ov > 0.0 else 1.5
 			break
+	if stab <= 1.0 and bool(ab_ctx.get("grant_extra_stab", false)):
+		stab = 1.5
 
 	var dmg: float = base_dmg * stab * eff * float(ab_ctx.get("damage_mult", 1.0)) * float(relic_ctx.get("damage_mult", 1.0))
+	if is_shadow:
+		dmg *= ExclusiveAnomaliesDB.SHADOW_OUTGOING_DAMAGE_MULT # +20% outgoing damage from Shadow Aura
+	dmg *= FieldEffectManager.get_move_damage_multiplier(move_data.move_id, eff_move_type)
 
-	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode)
-	if is_phys and status == StatusCondition.BURN:
+	# Tinted Lens (NVE hits deal neutral damage) & Super-Effective Damage Mitigation Abilities
+	# (Solid Amber, Prism Armor, Magma Mantle, Carved Bastion, Heart of the Accord)
+	if eff < 1.0 and has_ability("tinted_lens"):
+		dmg *= 2.0
+	var attacker_ignores_def_ab := bool(AbilityManager.get_ability_data(ability).get("ignores_defender_ability", false))
+	if eff > 1.0 and target != null and not attacker_ignores_def_ab:
+		var def_se_mult: float = float(AbilityManager.get_ability_data(target.ability).get("super_effective_dmg_mult", 1.0))
+		if def_se_mult > 0.0 and def_se_mult < 1.0:
+			dmg *= def_se_mult
+
+	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode) unless negated by Dragon's Cape
+	if is_phys and status == StatusCondition.BURN and not RelicManager.ignores_burn_atk_drop(self):
 		dmg *= 0.50 if pb_ranked_rules_enabled else 0.65
 
-	# Knock Off / removes_held_item: 1.5x damage if target holds an item
-	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty():
+	# Knock Off / removes_held_item: 1.5x damage if target holds a removable item
+	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_multitype_plate_locked():
 		dmg *= 1.5
 
 	# Weakness Policy: 2.0x outgoing Physical / Special damage
@@ -3050,10 +3696,13 @@ func _calculate_move_damage(
 		elif not is_phys and (has_veil or GameState.has_side_screen(def_side, "light_screen")):
 			dmg *= (2.0 / 3.0)
 
-	# Weather modifiers
+	# Weather modifiers (with Hydro Steam 1.5x boost in Harsh Sunlight / Volcanic Heat!)
+	var mv_id_lower := str(move_data.move_id).strip_edges().to_lower()
 	match GameState.active_weather:
 		GameState.Weather.SUN:
-			if elem_lower == "fire":
+			if mv_id_lower == "hydro_steam":
+				dmg *= 1.5
+			elif elem_lower == "fire":
 				dmg *= 1.5
 			elif elem_lower == "water":
 				dmg *= 0.5
@@ -3062,6 +3711,38 @@ func _calculate_move_damage(
 				dmg *= 1.5
 			elif elem_lower == "fire":
 				dmg *= 0.5
+		GameState.Weather.NONE:
+			match GameState.active_battle_overworld_weather:
+				"volcanic_ashfall", "volcanic_heat":
+					if mv_id_lower == "hydro_steam":
+						dmg *= 1.5
+					elif elem_lower == "fire" or elem_lower == "rock":
+						dmg *= 1.15
+				"tropical_rain":
+					if elem_lower == "water":
+						dmg *= 1.20
+					elif elem_lower == "fire":
+						dmg *= 0.85
+				"amber_storm":
+					if elem_lower == "electric" or elem_lower == "bug" or elem_lower == "dragon":
+						dmg *= 1.15
+			# Damp Amber Shard extends Tropical Rain effects for its holder even outside rain!
+			if GameState.active_battle_overworld_weather != "tropical_rain":
+				if elem_lower == "water" and RelicManager.has_damp_amber_shard(self):
+					dmg *= 1.20
+				elif elem_lower == "fire" and target != null and RelicManager.has_damp_amber_shard(target):
+					dmg *= 0.85
+
+	# Thunderclap: instant-cast priority lightning strike dealing 1.4x damage if interrupting an enemy mid-telegraph!
+	if mv_id_lower == "thunderclap" and is_instance_valid(target) and target.is_winding_up_attack():
+		dmg *= 1.4
+		target._is_winding_up_attack = false
+		target._windup_timer = 0.0
+		_emit_callout("THUNDERCLAP INTERRUPT! 1.4x", Color("#FFE842"), Vector2(0, -18))
+
+	# Magnet Rise: reduces incoming Ground damage by 50%!
+	if target != null and target._magnet_rise_timer > 0.0 and elem_lower == "ground":
+		dmg *= 0.50
 
 	var damage: int = maxi(1, int(round(dmg)))
 
@@ -3069,7 +3750,7 @@ func _calculate_move_damage(
 	if move_data.power > 0 and GameState.active_terrain != GameState.Terrain.NONE:
 		var attacker_grounded := is_grounded()
 		var target_grounded := is_instance_valid(target) and target.is_grounded()
-		var elem := str(move_data.element_type).strip_edges().to_lower()
+		var elem := eff_move_type.strip_edges().to_lower()
 
 		match GameState.active_terrain:
 			GameState.Terrain.ELECTRIC:
@@ -3089,10 +3770,14 @@ func _calculate_move_damage(
 		var mult := SNIPER_CRIT_MULTIPLIER if has_ability("sniper") else CRIT_MULTIPLIER
 		damage = maxi(1, int(round(float(damage) * mult)))
 
-	# PB Ranked Sudden Death damage ramp (up to 4.0x) and Timed Guard brace (-65% damage)
+	# PB Ranked Sudden Death damage ramp and Balanced Timed Guard / Perfect Parry / Whiff Counter-Hit
 	if pb_damage_multiplier > 1.001 or pb_damage_multiplier < 0.999:
 		damage = maxi(1, int(round(float(damage) * pb_damage_multiplier)))
-	if target != null and target.pb_guard_active:
+	if target != null and target.pb_perfect_parry_active:
+		damage = 0
+	elif target != null and target.pb_whiff_counter_active:
+		damage = maxi(1, int(round(float(damage) * BalanceConfig.get_active().parry_whiff_counter_mult)))
+	elif target != null and target.pb_guard_active and not move_data.bypasses_protect:
 		damage = maxi(1, int(round(float(damage) * PB_GUARD_DAMAGE_MULT)))
 
 	return damage
@@ -3164,7 +3849,8 @@ func _score_move(move_data: MoveVFXData, target: ArenaBattler) -> float:
 		if target.is_immune_to_move(move_data):
 			return -999.0
 
-	var type_eff: float = get_type_effectiveness(move_data.element_type, target.types) if target != null else 1.0
+	var eff_move_type: String = get_effective_move_type(move_data)
+	var type_eff: float = get_type_effectiveness(eff_move_type, target.types) if target != null else 1.0
 	var est_raw_dmg: int = _calculate_move_damage(move_data, target, false, type_eff) if target != null else 0
 	var score: float = float(est_raw_dmg) if move_data.category != MoveVFXData.Category.STATUS else 22.0
 
@@ -3217,7 +3903,7 @@ func _score_move(move_data: MoveVFXData, target: ArenaBattler) -> float:
 
 	# Weather scoring adjustments
 	if move_data.category != MoveVFXData.Category.STATUS:
-		var elem_lower: String = move_data.element_type.to_lower()
+		var elem_lower: String = eff_move_type.strip_edges().to_lower()
 		match GameState.active_weather:
 			GameState.Weather.SUN:
 				if elem_lower == "fire":
@@ -3233,7 +3919,7 @@ func _score_move(move_data: MoveVFXData, target: ArenaBattler) -> float:
 	# Terrain scoring adjustments
 	var move_status: int = _resolve_move_status_code(move_data)
 	if GameState.active_terrain != GameState.Terrain.NONE:
-		var elem := str(move_data.element_type).strip_edges().to_lower()
+		var elem := eff_move_type.strip_edges().to_lower()
 		var target_grounded := is_instance_valid(target) and target.is_grounded()
 
 		if is_grounded() and move_data.power > 0:
@@ -3584,6 +4270,10 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> fl
 			continue
 		seen_types[dt_key] = true
 		mult *= float(row.get(dt_key, 1.0))
+	if defender_or_types is ArenaBattler:
+		var def_b := defender_or_types as ArenaBattler
+		if not def_b.anomaly_variant.is_empty():
+			mult = AnomalyVariantDB.modify_type_effectiveness(def_b.anomaly_variant, move_type, mult)
 	return mult
 
 

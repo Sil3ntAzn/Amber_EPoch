@@ -1,0 +1,246 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ArenaCaldera.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ApricornSmithy.tscn" id="pf_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CottageSmall.tscn" id="pf_4"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(56, 24)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(56, 24)
+
+[node name="Ashcradle" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "ashcradle"
+display_name = "Ashcradle"
+subtitle = "Inner West Foothills • Trial III: Warden Garrick"
+era_theme = "Triassic"
+biome_palette = "volcanic_caldera"
+habitat_id = "basalt_caldera"
+default_spawn_id = "AshcradleSpawn"
+is_fusion_region = false
+map_tiles_w = 50
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Triassic"
+effect_area_size = Vector2(800, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="AshcradleSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 316)
+
+[node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 504)
+
+[node name="FromBogstilt" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(400, 76)
+
+[node name="SouthToSparkcrag" type="Area2D" parent="Warps"]
+position = Vector2(400, 558)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
+target_spawn_id = "SparkcragSpawn"
+target_habitat_id = "amber_marsh"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToSparkcrag"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="NorthToBogstilt" type="Area2D" parent="Warps"]
+position = Vector2(400, 18)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/bogstilt.tscn"
+target_spawn_id = "FromAshcradle"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToBogstilt"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="ArenaCaldera" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(400, 156)
+building_id = "ashcradle_caldera_arena"
+building_title = "CALDERA ARENA (TRIAL III)"
+plaque_short_label = "TRIAL III"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_03_garrick"
+
+[node name="ArenaCalderaSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(454, 162)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_caldera_arena_sign"
+dialogue_id = "ashcradle_caldera_arena_sign"
+npc_name = "TRIAL III SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Caldera Arena — Apex Trial III led by Warden Garrick (Ground / Fire)."] }
+
+[node name="HotSpringMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(180, 248)
+building_id = "ashcradle_med_bay"
+building_title = "HOT-SPRING MED-BAY"
+plaque_short_label = "HOT-SPRING MED"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="HotSpringMedBaySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(234, 254)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_med_bay_sign"
+dialogue_id = "ashcradle_med_bay_sign"
+npc_name = "HOT-SPRING MED SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Hot-Spring Med-Bay — Steaming volcanic mineral springs restore your whole party."] }
+
+[node name="EmberSmithTutor" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(620, 248)
+building_id = "ashcradle_ember_smith"
+building_title = "EMBER SMITH TUTOR"
+plaque_short_label = "EMBER SMITH"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="EmberSmithTutorSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(566, 254)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_ember_smith_sign"
+dialogue_id = "ashcradle_ember_smith_sign"
+npc_name = "EMBER SMITH SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Ember Smith's Forge — Teaches rare fiery Move Tutor techniques."] }
+
+[node name="FoothillCottageW" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(204, 432)
+building_id = "ashcradle_cottage_west"
+building_title = "FOOTHILL COTTAGE"
+plaque_short_label = "COTTAGE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="FoothillCottageWSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(258, 438)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_cottage_west_sign"
+dialogue_id = "ashcradle_cottage_west_sign"
+npc_name = "COTTAGE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Foothill Cottage — Geothermal floor vents keep this stone cottage cozy."] }
+
+[node name="FoothillCottageE" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(596, 432)
+building_id = "ashcradle_cottage_east"
+building_title = "CALDERA SCOUT HOUSE"
+plaque_short_label = "SCOUT HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="FoothillCottageESign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(542, 438)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_cottage_east_sign"
+dialogue_id = "ashcradle_cottage_east_sign"
+npc_name = "SCOUT HOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Caldera Scout Cottage — Tracks the Caldera Ridge Pass shortcut to Rimwatch Camp."] }
+
+[node name="AshcradleDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(344, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_directory_sign"
+dialogue_id = "ashcradle_directory_sign"
+npc_name = "ASHCRADLE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["ASHCRADLE — Inner West Foothills • Trial III: Warden Garrick."] }
+
+[node name="AshcradleResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(316, 260)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "ASHCRADLE RESEARCH & QUEST BOARD"
+
+[node name="AshcradleSmithGuide" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradlesmithguide"
+dialogue_id = "ashcradlesmithguide"
+npc_name = "Ember Scout Ren"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Warden Garrick's Caldera Arena shakes the floor every volley! Bring Water or Grass moves."] }
+
+[node name="AshcradleBathKeeper" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(244, 336)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradlebathkeeper"
+dialogue_id = "ashcradlebathkeeper"
+npc_name = "Spring Keeper Mako"
+character_role_hint = "scientist"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Our geothermal springs feed directly from the Worldhearth magma veins."] }
+
+[node name="Ambient_Kindlony" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(472, 332)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "kindlony"
+display_name = "Foothill Kindlony"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Foothill Kindlony happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_ashcradle_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 352)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_ashcradle_01"
+berry_id = "oran_sap_berry"

@@ -122,23 +122,29 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 		b.add_theme_font_override("font", pixel_font)
 	vbox.add_child(b)
 
-	if is_inside_tree():
-		var ref: WeakRef = weakref(_toast_layer)
-		get_tree().create_timer(2.4).timeout.connect(func() -> void:
-			var n: Variant = ref.get_ref()
-			if n is CanvasLayer and is_instance_valid(n):
-				(n as CanvasLayer).queue_free()
-		, CONNECT_ONE_SHOT)
+	if is_inside_tree() and is_instance_valid(_toast_layer):
+		var t_tw := _toast_layer.create_tween()
+		t_tw.tween_interval(2.4)
+		t_tw.tween_callback(_toast_layer.queue_free)
 
 
 func _draw() -> void:
 	var unlocked := is_unlocked()
 	var pulse := 0.55 + 0.45 * sin(_anim_t * 4.0)
-	var accent := Color(0.22, 0.94, 1.0) if unlocked else Color(0.94, 0.36, 0.36)
+	var beacon_col := Color("#F4A236") if unlocked else Color("#D44A3A")
 
-	# Basalt & titanium skyrail boarding pylon
-	draw_rect(Rect2(-18.0, -14.0, 36.0, 24.0), Color(0.14, 0.17, 0.24))
-	draw_rect(Rect2(-18.0, -14.0, 36.0, 24.0), accent, false, 1.5)
-	draw_rect(Rect2(-14.0, -10.0, 28.0, 10.0), Color(0.05, 0.12, 0.18))
-	draw_line(Vector2(-12.0, -5.0), Vector2(12.0, -5.0), Color(accent.r, accent.g, accent.b, pulse), 2.0)
-	draw_circle(Vector2(0.0, -18.0), 3.5, Color(1.0, 0.84, 0.28, pulse) if unlocked else Color(0.60, 0.24, 0.26, 0.8))
+	# Soft ground contact shadow
+	draw_rect(Rect2(-14.0, 5.0, 28.0, 4.0), Color(0.02, 0.03, 0.06, 0.36))
+	# Carved-basalt & aged-bronze harbor ferry boarding pedestal
+	draw_rect(Rect2(-14.0, -14.0, 28.0, 20.0), Color("#4A321D"))
+	draw_rect(Rect2(-13.0, -13.0, 26.0, 18.0), Color("#8C6239"))
+	draw_rect(Rect2(-11.0, -11.0, 22.0, 14.0), Color("#1A1B20"))
+	# Corner amber rivets & schedule indicator bars
+	for rv in [Vector2(-12.0, -12.0), Vector2(11.0, -12.0), Vector2(-12.0, 3.0), Vector2(11.0, 3.0)]:
+		draw_rect(Rect2(rv, Vector2(1.0, 1.0)), Color("#F4A236"))
+	draw_rect(Rect2(-9.0, -8.0, 18.0, 2.0), Color(beacon_col.r, beacon_col.g, beacon_col.b, 0.65 + 0.35 * pulse))
+	draw_rect(Rect2(-9.0, -4.0, 13.0, 1.5), Color("#F6E9CE"))
+	draw_rect(Rect2(-9.0, -1.0, 15.0, 1.5), Color("#B8986E"))
+	# Top lantern housing & warm beacon jewel
+	draw_rect(Rect2(-4.0, -18.0, 8.0, 4.0), Color("#8C6239"))
+	draw_circle(Vector2(0.0, -16.0), 2.6, Color(beacon_col.r, beacon_col.g, beacon_col.b, 0.72 + 0.28 * pulse))

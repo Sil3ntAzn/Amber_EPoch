@@ -1,0 +1,268 @@
+[gd_scene load_steps=17 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/route_campsite_spot.gd" id="camp"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/BattleTower.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/TournamentTent.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/SupplyTent.tscn" id="pf_4"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/RouteCampfireCabin.tscn" id="pf_5"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(56, 24)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_2"]
+size = Vector2(24, 56)
+
+[node name="RimwatchCamp" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "rimwatch_camp"
+display_name = "Rimwatch Camp"
+subtitle = "Caldera Rim Endgame Hub • Battle Tower & Tournament"
+era_theme = "Cretaceous"
+biome_palette = "citadel_obsidian"
+habitat_id = "obsidian_peak"
+default_spawn_id = "RimwatchCampSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="RimwatchCampSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 306)
+
+[node name="FromDrakeperch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(756, 296)
+
+[node name="FromGeyserwind" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 76)
+
+[node name="FromAshcradlePass" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(76, 296)
+
+[node name="EastToDrakeperch" type="Area2D" parent="Warps"]
+position = Vector2(814, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/drakeperch.tscn"
+target_spawn_id = "FromRimwatch"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToDrakeperch"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="NorthToGeyserwindHall" type="Area2D" parent="Warps"]
+position = Vector2(416, 18)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/geyserwind_hall.tscn"
+target_spawn_id = "FromRimwatch"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToGeyserwindHall"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="WestCalderaRidgePass" type="Area2D" parent="Warps"]
+position = Vector2(18, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/ashcradle.tscn"
+target_spawn_id = "AshcradleSpawn"
+target_habitat_id = "basalt_caldera"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestCalderaRidgePass"]
+shape = SubResource("Rect_Warp_2")
+
+[node name="BattleTower" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(416, 146)
+building_id = "rimwatch_battle_tower"
+building_title = "KINDLE BATTLE TOWER"
+plaque_short_label = "BATTLE TOWER"
+interior_scene_path = "res://overworld/epoch_citadel_hub.tscn"
+
+[node name="BattleTowerSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(476, 152)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_battle_tower_sign"
+dialogue_id = "rimwatch_battle_tower_sign"
+npc_name = "BATTLE TOWER SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Kindle Isles Battle Tower — Climb Sudden Death & Draft Rental ladders for BP!"] }
+
+[node name="TournamentTent" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(246, 236)
+building_id = "rimwatch_tournament_tent"
+building_title = "TOURNAMENT TENT"
+plaque_short_label = "TOURNAMENT"
+interior_scene_path = "res://overworld/interiors/battle_dojo_interior.tscn"
+
+[node name="TournamentTentSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(302, 242)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_tournament_tent_sign"
+dialogue_id = "rimwatch_tournament_tent_sign"
+npc_name = "TOURNAMENT SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Catch & Evolve Tournament Tent — 3-round bracket tournaments & rare ribbons!"] }
+
+[node name="ExpeditionMedBay" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(586, 236)
+building_id = "rimwatch_med_bay"
+building_title = "EXPEDITION MED-BAY"
+plaque_short_label = "MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="ExpeditionMedBaySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(534, 242)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_med_bay_sign"
+dialogue_id = "rimwatch_med_bay_sign"
+npc_name = "MED-BAY SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Expedition Med-Bay — Final healing & AmberBox prep before Geyserwind Hall."] }
+
+[node name="ExpeditionSupplyTent" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(204, 434)
+building_id = "rimwatch_supply_tent"
+building_title = "EXPEDITION SUPPLY TENT"
+plaque_short_label = "SUPPLY TENT"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+
+[node name="ExpeditionSupplyTentSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(252, 440)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_supply_tent_sign"
+dialogue_id = "rimwatch_supply_tent_sign"
+npc_name = "SUPPLY TENT SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Expedition Supply Tent — Full Restores, Max Revives, Ultra Balls & Battle Items."] }
+
+[node name="RimwatchCampCabin" parent="YSortEntities" instance=ExtResource("pf_5")]
+position = Vector2(624, 432)
+building_id = "rimwatch_camp_cabin"
+building_title = "RIMWATCH CAMPFIRE"
+plaque_short_label = "CAMPFIRE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="RimwatchCampCabinSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(574, 438)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_camp_cabin_sign"
+dialogue_id = "rimwatch_camp_cabin_sign"
+npc_name = "CAMPFIRE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Rimwatch Campfire Outpost — Cook Apex Stew & boost party friendship before the League!"] }
+
+[node name="RimwatchCampDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(360, 304)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_camp_directory_sign"
+dialogue_id = "rimwatch_camp_directory_sign"
+npc_name = "RIMWATCH CAMP SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["RIMWATCH CAMP — Caldera Rim Endgame Hub • Battle Tower & Tournament."] }
+
+[node name="RimwatchCampResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(536, 260)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "RIMWATCH ENDGAME QUEST BOARD"
+
+[node name="RimwatchPlazaCampfire" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 344)
+z_index = 0
+script = ExtResource("camp")
+campsite_id = "rimwatch_plaza_camp"
+
+[node name="RimwatchDirector" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(334, 304)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatchdirector"
+dialogue_id = "rimwatchdirector"
+npc_name = "Tower Steward Veyra"
+character_role_hint = "scientist"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Welcome to Rimwatch Camp! Challenge the Battle Tower, enter the Tournament Tent, or march north to Geyserwind Hall!"] }
+
+[node name="RimwatchScout" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(512, 320)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatchscout"
+dialogue_id = "rimwatchscout"
+npc_name = "Caldera Ranger Bram"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["West down Caldera Ridge Pass is a swift backtracking shortcut straight back to Ashcradle!"] }
+
+[node name="Ambient_Pyrodon" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(484, 372)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "pyrodon"
+display_name = "Rimwatch Pyrodon"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Rimwatch Pyrodon happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_rimwatch_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(104, 348)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_rimwatch_01"
+berry_id = "lum_amber_berry"

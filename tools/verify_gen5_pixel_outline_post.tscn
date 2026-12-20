@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/verify_gen5_pixel_outline_post.gd" id="1"]
+
+[node name="VerifyGen5PixelOutlinePost" type="Node"]
+script = ExtResource("1")

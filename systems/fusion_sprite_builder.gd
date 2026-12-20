@@ -173,6 +173,70 @@ void fragment() {
 }
 """
 
+const CUSTOM_FUSIONS_DIR: String = "res://assets/sprites/fusions"
+const IMPORTED_FUSIONS_DIR: String = "res://assets/sprites/fusions/imported"
+const THEMES_JSON_PATH: String = "res://data/fusion_sprite_themes.json"
+const MAX_COMPOSITE_CACHE: int = 128
+
+static var _cached_themes_data: Dictionary = {}
+static var _themes_loaded: bool = false
+
+## Curated 4-stop elemental color ramps: [deep_shadow, mid_scale, bright_hi, accent_glow]
+const ELEMENT_COLOR_RAMPS: Dictionary = {
+	"fire":     [Color("#241418"), Color("#B83A22"), Color("#F27830"), Color("#FFD048")],
+	"water":    [Color("#0C243A"), Color("#186486"), Color("#3CC0D4"), Color("#9CF4FF")],
+	"grass":    [Color("#142C1A"), Color("#2E7D3C"), Color("#68C050"), Color("#D8E868")],
+	"electric": [Color("#241E14"), Color("#B88C1C"), Color("#F4D23C"), Color("#78F0FF")],
+	"rock":     [Color("#261E18"), Color("#786246"), Color("#B69C72"), Color("#F2C464")],
+	"ground":   [Color("#2B1C14"), Color("#8E5D36"), Color("#CE985A"), Color("#F4D084")],
+	"ice":      [Color("#142840"), Color("#3C88B8"), Color("#86DCF4"), Color("#E6FAFF")],
+	"dragon":   [Color("#1A1634"), Color("#4C3C9C"), Color("#8870E0"), Color("#FFC44C")],
+	"dark":     [Color("#14121C"), Color("#3A3248"), Color("#685A78"), Color("#D4587A")],
+	"steel":    [Color("#1C222C"), Color("#5E6C80"), Color("#A2B2C6"), Color("#7AE4FF")],
+	"bug":      [Color("#1C2812"), Color("#668A24"), Color("#A8CC3E"), Color("#FFB838")],
+	"poison":   [Color("#22142C"), Color("#72348E"), Color("#B262C8"), Color("#6CF0A4")],
+	"psychic":  [Color("#2C1428"), Color("#A8387A"), Color("#EC78B4"), Color("#FFE088")],
+	"flying":   [Color("#1C243C"), Color("#5678B8"), Color("#9CC0F4"), Color("#F6E8C4")],
+	"fighting": [Color("#2C1614"), Color("#983228"), Color("#DC6248"), Color("#F8C864")],
+	"ghost":    [Color("#18122A"), Color("#543A84"), Color("#9274C8"), Color("#68F4DC")],
+	"fairy":    [Color("#2C1828"), Color("#B8588E"), Color("#F49EC8"), Color("#FFF0A6")],
+	"normal":   [Color("#282420"), Color("#847C6E"), Color("#C4BCA8"), Color("#F2E4B8")],
+}
+
+## Species-specific signature palette ramps (e.g. Pyrodon obsidian/molten-amber, Tidalyx ocean-teal/aqua)
+const SPECIES_PALETTE_RAMPS: Dictionary = {
+	"pyrodon":     [Color("#1E181C"), Color("#44363C"), Color("#7A6466"), Color("#FF6A1E")],
+	"kindlony":    [Color("#2E1412"), Color("#C63E22"), Color("#F47A2E"), Color("#FFD24A")],
+	"tidalyx":     [Color("#0B2638"), Color("#16627A"), Color("#34B4C6"), Color("#9AF6FF")],
+	"finnyx":      [Color("#0D2842"), Color("#1C72A4"), Color("#4CC8E4"), Color("#A8F8FF")],
+	"cycylo":      [Color("#162E18"), Color("#36843E"), Color("#76C856"), Color("#F0D058")],
+	"verdalo":     [Color("#122A16"), Color("#2A7236"), Color("#66B84C"), Color("#E6C44C")],
+	"tricerock":   [Color("#221E1C"), Color("#6A5E54"), Color("#A89882"), Color("#FFB642")],
+	"spinosurge":  [Color("#0E2036"), Color("#245C9A"), Color("#4EA2E4"), Color("#FF743C")],
+	"gildodon":    [Color("#2C1E10"), Color("#B48428"), Color("#F0C84C"), Color("#FFF4A8")],
+	"amberglow":   [Color("#261A0E"), Color("#B86E1C"), Color("#FFA828"), Color("#FFF284")],
+	"ashenmaw":    [Color("#1C1420"), Color("#5A3454"), Color("#A85862"), Color("#FF7C32")],
+	"monsoodon":   [Color("#0E1E36"), Color("#285A8E"), Color("#56A6D8"), Color("#90F4E8")],
+	"fulgurops":   [Color("#1C202E"), Color("#4E5C7C"), Color("#92A6C4"), Color("#FFE048")],
+}
+
+## Species-aware head crop rect (in 96x96 coords) & body head-attach anchor so swimmers like Tidalyx
+## composite their coral-crested jaws cleanly instead of their upper-left tail fin!
+const SPECIES_HEAD_ANCHORS: Dictionary = {
+	"pyrodon":    { "head_rect": Rect2i(6, 8, 38, 38),  "attach": Vector2i(26, 25), "erase_r": Vector2i(18, 17), "scale": 1.00 },
+	"tidalyx":    { "head_rect": Rect2i(3, 46, 42, 42), "attach": Vector2i(22, 66), "erase_r": Vector2i(19, 17), "scale": 0.96 },
+	"kindlony":   { "head_rect": Rect2i(8, 32, 36, 32), "attach": Vector2i(26, 46), "erase_r": Vector2i(15, 14), "scale": 0.96 },
+	"finnyx":     { "head_rect": Rect2i(8, 22, 38, 34), "attach": Vector2i(27, 40), "erase_r": Vector2i(16, 15), "scale": 0.96 },
+	"cycylo":     { "head_rect": Rect2i(12, 22, 38, 36), "attach": Vector2i(30, 40), "erase_r": Vector2i(16, 15), "scale": 0.96 },
+	"verdalo":    { "head_rect": Rect2i(4, 14, 40, 38), "attach": Vector2i(24, 34), "erase_r": Vector2i(17, 16), "scale": 0.98 },
+	"velorix":    { "head_rect": Rect2i(8, 32, 38, 32), "attach": Vector2i(26, 46), "erase_r": Vector2i(15, 14), "scale": 0.95 },
+	"tricerock":  { "head_rect": Rect2i(3, 26, 44, 40), "attach": Vector2i(24, 46), "erase_r": Vector2i(18, 17), "scale": 0.96 },
+	"spinosurge": { "head_rect": Rect2i(3, 18, 40, 36), "attach": Vector2i(22, 36), "erase_r": Vector2i(17, 15), "scale": 0.96 },
+	"gildodon":   { "head_rect": Rect2i(3, 24, 42, 38), "attach": Vector2i(24, 44), "erase_r": Vector2i(17, 16), "scale": 0.96 },
+}
+
+static var _composite_lru: Dictionary = {} # key -> ImageTexture
+static var _composite_lru_order: Array[String] = []
 static var _badass_shader: Shader = null
 static var _reference_shader: Shader = null
 static var _tricore_shader: Shader = null
@@ -208,7 +272,43 @@ static func _get_tricore_shader() -> Shader:
 
 static func normalize_variant(variant: String) -> String:
 	var v := variant.strip_edges().to_lower()
-	return VARIANT_REFERENCE if v == VARIANT_REFERENCE else VARIANT_BADASS
+	return VARIANT_REFERENCE if (v == VARIANT_REFERENCE or v == "ref") else VARIANT_BADASS
+
+
+static func _ensure_themes_loaded() -> void:
+	if _themes_loaded:
+		return
+	_themes_loaded = true
+	if FileAccess.file_exists(THEMES_JSON_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(THEMES_JSON_PATH))
+		if parsed is Dictionary:
+			_cached_themes_data = parsed as Dictionary
+
+
+static func get_reference_theme_info(head_ref: Variant, body_ref: Variant) -> Dictionary:
+	_ensure_themes_loaded()
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+	var pair_key := "%s_%s" % [h_slug, b_slug]
+	var archetypes: Dictionary = _cached_themes_data.get("reference_archetypes", {}) as Dictionary
+	var overrides: Dictionary = _cached_themes_data.get("pair_overrides", {}) as Dictionary
+	var theme_key := str(overrides.get(pair_key, ""))
+	if theme_key.is_empty() or not archetypes.has(theme_key):
+		var keys: Array = archetypes.keys()
+		keys.sort()
+		if not keys.is_empty():
+			theme_key = str(keys[abs(pair_key.hash()) % keys.size()])
+	if archetypes.has(theme_key):
+		var info := (archetypes[theme_key] as Dictionary).duplicate(true)
+		info["theme_key"] = theme_key
+		return info
+	return {
+		"theme_key": "kaiju_atomic",
+		"label": "ATOMIC KAIJU",
+		"tag": "KAIJU",
+		"ramp": ["#121722", "#2D384C", "#5B6E8A", "#46F2FF"],
+		"glow": "#78F8FF",
+	}
 
 
 static func build_reversed_pair(head_ref: Variant, body_ref: Variant) -> Dictionary:
@@ -220,14 +320,27 @@ static func build_reversed_pair(head_ref: Variant, body_ref: Variant) -> Diction
 
 static func get_available_variants(head_ref: Variant, body_ref: Variant) -> Array[Dictionary]:
 	var slots: Array[Dictionary] = []
-	var badass_paths := PortedDexLoader.resolve_fusion_variant_paths(head_ref, body_ref, VARIANT_BADASS)
+	var pair_k := "%s.%s" % [_normalize_species_slug(head_ref), _normalize_species_slug(body_ref)]
+	var badass_paths: Array[String] = []
+	if SpriteRegistry.has_manifest_entry(pair_k):
+		var if_total := SpriteRegistry.get_alt_count(pair_k)
+		for ai in range(if_total):
+			var mp := SpriteRegistry.get_battle_sprite_path(pair_k, ai, false)
+			if not mp.is_empty() and not badass_paths.has(mp):
+				badass_paths.append(mp)
+	var direct_badass := _resolve_direct_custom_fusion_path(head_ref, body_ref, VARIANT_BADASS)
+	for bp in PortedDexLoader.resolve_fusion_variant_paths(head_ref, body_ref, VARIANT_BADASS):
+		if not badass_paths.has(bp):
+			badass_paths.append(bp)
+	if not direct_badass.is_empty() and not badass_paths.has(direct_badass):
+		badass_paths.insert(0, direct_badass)
 	if badass_paths.is_empty():
 		slots.append({
 			"variant": VARIANT_BADASS,
 			"index": 0,
 			"is_custom": false,
 			"path": "procedural_badass_shader",
-			"label": "BADASS (APEX SHADER)",
+			"label": "BADASS (APEX COMPOSITE)",
 		})
 	else:
 		for i in range(badass_paths.size()):
@@ -239,14 +352,18 @@ static func get_available_variants(head_ref: Variant, body_ref: Variant) -> Arra
 				"label": "BADASS #%d" % (i + 1) if badass_paths.size() > 1 else "BADASS (CUSTOM)",
 			})
 
+	var direct_ref := _resolve_direct_custom_fusion_path(head_ref, body_ref, VARIANT_REFERENCE)
 	var ref_paths := PortedDexLoader.resolve_fusion_variant_paths(head_ref, body_ref, VARIANT_REFERENCE)
+	if not direct_ref.is_empty() and not ref_paths.has(direct_ref):
+		ref_paths.insert(0, direct_ref)
 	if ref_paths.is_empty():
+		var ref_theme := get_reference_theme_info(head_ref, body_ref)
 		slots.append({
 			"variant": VARIANT_REFERENCE,
 			"index": 0,
 			"is_custom": false,
 			"path": "procedural_reference_shader",
-			"label": "REFERENCE (CYBER SHADER)",
+			"label": "REF (%s)" % str(ref_theme.get("label", "KAIJU")),
 		})
 	else:
 		for i in range(ref_paths.size()):
@@ -279,6 +396,7 @@ static func cycle_fusion_variant(mon: Dictionary) -> Dictionary:
 	var next_slot: Dictionary = slots[(found_pos + 1) % slots.size()]
 	mon["fusion_sprite_variant"] = str(next_slot["variant"])
 	mon["fusion_sprite_index"] = int(next_slot["index"])
+	mon["sprite_alt_index"] = int(next_slot["index"])
 	return next_slot.duplicate(true)
 
 
@@ -296,17 +414,47 @@ static func build_fusion_visual(
 	var body_col: Color = _resolve_species_primary_color(body_ref)
 	var head_sec: Color = _resolve_species_secondary_color(head_ref, body_col)
 
-	# 1. Check custom Infinite Fusion sprite via Manifest + bounded LRU cache FIRST
-	var custom_path: String = PortedDexLoader.resolve_fusion_sprite_path(
-		head_ref, body_ref, alt_suffix, clean_var, clean_idx
-	)
+	# 0. Priority 0: Universal Infinite Fusion Sprite Manifest (res://data/if_sprite_manifest.json via SpriteRegistry)
+	var pair_key := "%s.%s" % [_normalize_species_slug(head_ref), _normalize_species_slug(body_ref)]
+	if clean_var == VARIANT_BADASS and SpriteRegistry.has_manifest_entry(pair_key):
+		var total_alts := maxi(1, SpriteRegistry.get_alt_count(pair_key))
+		var norm_alt := posmod(clean_idx, total_alts)
+		var if_tex: Texture2D = SpriteRegistry.get_battle_sprite(pair_key, norm_alt, is_shiny)
+		if if_tex != null:
+			var ded_sh := is_shiny and SpriteRegistry.has_dedicated_shiny_sprite(pair_key, norm_alt)
+			var sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(pair_key) if (is_shiny and not ded_sh) else null
+			return {
+				"texture": if_tex,
+				"material": sh_mat,
+				"is_custom_sprite": true,
+				"uses_dedicated_shiny": ded_sh,
+				"from_if_manifest": true,
+				"is_procedural_composite": false,
+				"source_path": SpriteRegistry.get_battle_sprite_path(pair_key, norm_alt, is_shiny),
+				"variant": clean_var,
+				"variant_index": norm_alt,
+				"head_color": head_col,
+				"body_color": body_col,
+				"available_count": total_alts,
+			}
+
+	# 1. Priority 1: Check custom fusion PNG in res://assets/sprites/fusions/{head_id}_{body_id}.png first,
+	#    then {head_id}.{body_id}.png, then PortedDexLoader manifest + bounded LRU cache!
+	var custom_path: String = _resolve_direct_custom_fusion_path(head_ref, body_ref, clean_var)
+	if custom_path.is_empty():
+		custom_path = PortedDexLoader.resolve_fusion_sprite_path(
+			head_ref, body_ref, alt_suffix, clean_var, clean_idx
+		)
 	if not custom_path.is_empty():
 		var custom_tex: Texture2D = PortedDexLoader.get_texture_cached(custom_path)
+		if custom_tex == null and ResourceLoader.exists(custom_path):
+			custom_tex = load(custom_path) as Texture2D
 		if custom_tex != null:
 			return {
 				"texture": custom_tex,
 				"material": null,
 				"is_custom_sprite": true,
+				"is_procedural_composite": false,
 				"source_path": custom_path,
 				"variant": clean_var,
 				"variant_index": clean_idx,
@@ -315,36 +463,9 @@ static func build_fusion_visual(
 				"available_count": get_available_variants(head_ref, body_ref).size(),
 			}
 
-	# 2. Procedural Multi-Variant Shader Fallback using Body base sprite + Head elemental palette
-	var body_tex: Texture2D = _resolve_base_texture(body_ref)
-	if body_tex == null:
-		body_tex = _resolve_base_texture(head_ref)
-
-	var mat := ShaderMaterial.new()
-	if clean_var == VARIANT_REFERENCE:
-		mat.shader = _get_reference_shader()
-		mat.set_shader_parameter("head_primary", head_col.lightened(0.18))
-		mat.set_shader_parameter("head_secondary", head_sec)
-		mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
-	else:
-		mat.shader = _get_badass_shader()
-		mat.set_shader_parameter("head_primary", head_col)
-		mat.set_shader_parameter("head_secondary", head_sec)
-		mat.set_shader_parameter("apex_aura_color", Color(1.0, 0.72, 0.22, 1.0))
-		mat.set_shader_parameter("swap_strength", 0.62)
-		mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
-
-	return {
-		"texture": body_tex,
-		"material": mat,
-		"is_custom_sprite": false,
-		"source_path": "procedural_%s_shader" % clean_var,
-		"variant": clean_var,
-		"variant_index": clean_idx,
-		"head_color": head_col,
-		"body_color": body_col,
-		"available_count": get_available_variants(head_ref, body_ref).size(),
-	}
+	# 2. Priority 2: True Procedural Head+Body Pixel Composite (Head elemental palette remapped onto Body
+	#    + Head's head/crest composited onto Body's head anchor with crisp dark outlines, LRU-cached!)
+	return _build_procedural_fusion_visual(head_ref, body_ref, is_shiny, clean_var)
 
 
 static func apply_fusion_visual(
@@ -369,7 +490,16 @@ static func apply_fusion_visual(
 
 	target_node.material = vis.get("material") as ShaderMaterial
 	if bool(vis.get("is_custom_sprite", false)) and is_shiny:
-		target_node.modulate = Color(1.16, 1.08, 0.72, 1.0)
+		if target_node.material == null and not bool(vis.get("uses_dedicated_shiny", false)):
+			var sh_key := "%s.%s" % [_normalize_species_slug(head_ref), _normalize_species_slug(body_ref)]
+			var sh_mat := ShinyVisuals.make_shiny_material_2d(sh_key)
+			if sh_mat != null:
+				target_node.material = sh_mat
+				target_node.modulate = Color.WHITE
+			else:
+				target_node.modulate = Color(1.16, 1.08, 0.72, 1.0)
+		else:
+			target_node.modulate = Color.WHITE
 	else:
 		target_node.modulate = Color.WHITE
 	return vis
@@ -388,15 +518,75 @@ static func build_triple_fusion_visual(
 	var col_b: Color = _resolve_species_primary_color(species_refs[1]) if species_refs.size() > 1 else Color(0.18, 0.92, 1.0)
 	var col_c: Color = _resolve_species_primary_color(species_refs[2]) if species_refs.size() > 2 else Color(0.32, 0.96, 0.50)
 
+	# 0a. Priority 0a: Universal Infinite Fusion Sprite Manifest (res://data/if_sprite_manifest.json via SpriteRegistry)
+	var canon_tri := TriCoreRegistry.resolve_triple_fusion_id(species_refs)
+	if not unstable and not canon_tri.is_empty() and SpriteRegistry.has_manifest_entry(canon_tri):
+		var sr_tex: Texture2D = SpriteRegistry.get_battle_sprite(canon_tri, clean_idx, is_shiny)
+		if sr_tex != null:
+			var sr_ded_sh := is_shiny and SpriteRegistry.has_dedicated_shiny_sprite(canon_tri, clean_idx)
+			var sr_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(canon_tri) if (is_shiny and not sr_ded_sh) else null
+			var sr_alts := maxi(1, SpriteRegistry.get_alt_count(canon_tri))
+			return {
+				"texture": sr_tex,
+				"material": sr_mat,
+				"is_custom_sprite": true,
+				"uses_dedicated_shiny": sr_ded_sh,
+				"from_if_manifest": true,
+				"is_triple": true,
+				"triple_species_id": canon_tri,
+				"source_path": SpriteRegistry.get_battle_sprite_path(canon_tri, clean_idx, is_shiny),
+				"variant": VARIANT_BADASS,
+				"variant_index": posmod(clean_idx, sr_alts),
+				"sprite_key": "if_alt:%d" % posmod(clean_idx, sr_alts),
+				"available_count": maxi(2, sr_alts),
+			}
+
+	# 0. Priority 0: Official normalized Infinite Fusion Triple Fusion PNG in res://data/triple_fusions.json!
+	var if_entry := TriCoreRegistry.find_if_triple_entry_for_parents(species_refs)
+	if not unstable and clean_idx == 0 and not if_entry.is_empty():
+		var if_sp_id := str(if_entry.get("species_id", "")).strip_edges().to_lower()
+		var shiny_p := str(if_entry.get("shiny_sprite_path", "")).strip_edges()
+		var has_ded_shiny := is_shiny and not shiny_p.is_empty() and (ResourceLoader.exists(shiny_p) or FileAccess.file_exists(shiny_p))
+		var chosen_if_path := shiny_p if has_ded_shiny else str(if_entry.get("sprite_path", "")).strip_edges()
+		var if_tex: Texture2D = null
+		if not chosen_if_path.is_empty():
+			if ResourceLoader.exists(chosen_if_path):
+				if_tex = ResourceLoader.load(chosen_if_path) as Texture2D
+			elif FileAccess.file_exists(chosen_if_path):
+				if_tex = PortedDexLoader.get_texture_cached(chosen_if_path)
+		if if_tex != null:
+			var sh_mat: ShaderMaterial = null
+			if is_shiny and not has_ded_shiny:
+				sh_mat = ShinyVisuals.make_shiny_material_2d(if_sp_id)
+			var extra_paths := PortedDexLoader.resolve_triple_sprite_paths(species_refs)
+			return {
+				"texture": if_tex,
+				"material": sh_mat,
+				"is_custom_sprite": true,
+				"uses_dedicated_shiny": has_ded_shiny,
+				"is_triple": true,
+				"triple_species_id": if_sp_id,
+				"source_path": chosen_if_path,
+				"artist": str(if_entry.get("artist", "")),
+				"variant": VARIANT_BADASS,
+				"variant_index": 0,
+				"sprite_key": "if_triple:%s" % if_sp_id,
+				"available_count": maxi(2, extra_paths.size() + 1),
+			}
+
 	# 1. Check custom Triple Fusion PNG via Manifest + bounded LRU cache (unless unstable boss aura requested)
 	var custom_paths := PortedDexLoader.resolve_triple_sprite_paths(species_refs)
 	if not unstable and not custom_paths.is_empty():
 		var chosen_path := custom_paths[clampi(clean_idx, 0, custom_paths.size() - 1)]
 		var custom_tex := PortedDexLoader.get_texture_cached(chosen_path)
 		if custom_tex != null:
+			var sh_mat_m: ShaderMaterial = null
+			if is_shiny:
+				var fallback_key := str(if_entry.get("species_id", "")) if not if_entry.is_empty() else (str(species_refs[0]) if not species_refs.is_empty() else "triple")
+				sh_mat_m = ShinyVisuals.make_shiny_material_2d(fallback_key)
 			return {
 				"texture": custom_tex,
-				"material": null,
+				"material": sh_mat_m,
 				"is_custom_sprite": true,
 				"is_triple": true,
 				"source_path": chosen_path,
@@ -454,6 +644,18 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 	if bool(creature.get("is_triple_fused", false)):
 		var triple_ids: Array = creature.get("triple_species_ids", []) as Array
 		if triple_ids.size() == 3:
+			var if_entry := TriCoreRegistry.find_if_triple_entry_for_parents(triple_ids)
+			if not if_entry.is_empty():
+				var if_sp_id := str(if_entry.get("species_id", ""))
+				var if_sp_path := str(if_entry.get("sprite_path", ""))
+				if not if_sp_path.is_empty() and (ResourceLoader.exists(if_sp_path) or FileAccess.file_exists(if_sp_path)):
+					options.append({
+						"key": "if_triple:%s" % if_sp_id,
+						"label": "OFFICIAL IF · %s" % str(if_entry.get("display_name", if_sp_id)).to_upper(),
+						"category": "BADASS",
+						"texture_path": if_sp_path,
+						"artist": str(if_entry.get("artist", "Pokemon Infinite Fusion")),
+					})
 			var manifest_entry := PortedDexLoader.get_manifest_triple_variants(triple_ids)
 			var pri_list: Array = manifest_entry.get("primary", []) as Array
 			for i in range(pri_list.size()):
@@ -494,8 +696,24 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 		var h_id := str(creature.get("head_species_id", creature.get("head_id", ""))).strip_edges().to_lower()
 		var b_id := str(creature.get("body_species_id", creature.get("body_id", ""))).strip_edges().to_lower()
 
-		# 1. All custom BADASS sprites (primary badass + numbered alts)
+		# 0. Ported Infinite Fusion Manifest primary + custom alts (a/b/c/d) via SpriteRegistry
+		var pair_k := "%s.%s" % [_normalize_species_slug(h_id), _normalize_species_slug(b_id)]
+		if SpriteRegistry.has_manifest_entry(pair_k):
+			var total_if := SpriteRegistry.get_alt_count(pair_k)
+			for ai in range(total_if):
+				options.append({
+					"key": "if_alt:%d" % ai,
+					"label": SpriteRegistry.get_alt_label(pair_k, ai),
+					"category": "BADASS" if ai == 0 else "ALT",
+					"texture_path": SpriteRegistry.get_battle_sprite_path(pair_k, ai, false),
+					"artist": "Pokemon Infinite Fusion",
+				})
+
+		# 1. All custom BADASS sprites (dual-variant _badass.png + manifest primary badass + numbered alts)
+		var direct_b := _resolve_direct_custom_fusion_path(h_id, b_id, VARIANT_BADASS)
 		var badass_paths := PortedDexLoader.resolve_fusion_variant_paths(h_id, b_id, VARIANT_BADASS)
+		if not direct_b.is_empty() and not badass_paths.has(direct_b):
+			badass_paths.insert(0, direct_b)
 		for i in range(badass_paths.size()):
 			var p := badass_paths[i]
 			options.append({
@@ -506,8 +724,11 @@ static func get_available_sprites(creature: Dictionary) -> Array[Dictionary]:
 				"artist": PortedDexLoader.get_manifest_sprite_artist(p),
 			})
 
-		# 2. All custom REFERENCE sprites
+		# 2. All custom REFERENCE sprites (dual-variant _ref.png + manifest reference alts)
+		var direct_r := _resolve_direct_custom_fusion_path(h_id, b_id, VARIANT_REFERENCE)
 		var ref_paths := PortedDexLoader.resolve_fusion_variant_paths(h_id, b_id, VARIANT_REFERENCE)
+		if not direct_r.is_empty() and not ref_paths.has(direct_r):
+			ref_paths.insert(0, direct_r)
 		for i in range(ref_paths.size()):
 			var p := ref_paths[i]
 			options.append({
@@ -602,6 +823,22 @@ static func apply_sprite_option(
 	var opt_key := str(option.get("key", "")).strip_edges().to_lower()
 	var tex_path := str(option.get("texture_path", "")).strip_edges()
 
+	if opt_key.begins_with("if_alt:"):
+		var ai_str := opt_key.get_slice(":", 1)
+		var ai := maxi(0, int(ai_str)) if ai_str.is_valid_int() else 0
+		var sr_res := SpriteRegistry.apply_battle_sprite(target_node, creature, ai, is_shiny)
+		if bool(sr_res.get("ok", false)):
+			return {
+				"texture": sr_res.get("texture"),
+				"material": target_node.material if is_instance_valid(target_node) else null,
+				"is_custom_sprite": true,
+				"from_if_manifest": bool(sr_res.get("from_manifest", true)),
+				"source_path": SpriteRegistry.get_battle_sprite_path(str(sr_res.get("key", "")), ai, is_shiny),
+				"variant": VARIANT_BADASS,
+				"variant_index": ai,
+				"sprite_key": opt_key,
+			}
+
 	if bool(creature.get("is_triple_fused", false)):
 		var t_ids: Array = creature.get("triple_species_ids", []) as Array
 		var unstable: bool = bool(creature.get("is_unstable_chimera", false))
@@ -627,16 +864,25 @@ static func apply_sprite_option(
 			_apply_visual_dict(target_node, p_vis, is_shiny)
 			return p_vis
 		if not tex_path.is_empty():
-			var custom_tex := PortedDexLoader.get_texture_cached(tex_path)
+			var custom_tex: Texture2D = ResourceLoader.load(tex_path) as Texture2D if ResourceLoader.exists(tex_path) else PortedDexLoader.get_texture_cached(tex_path)
 			if custom_tex != null:
+				var if_ent_o := TriCoreRegistry.find_if_triple_entry_for_parents(t_ids)
+				var sp_key_o := str(if_ent_o.get("species_id", str(t_ids[0]) if not t_ids.is_empty() else "triple"))
+				var ded_sh_o := false
+				if is_shiny and not if_ent_o.is_empty():
+					var sh_p_o := str(if_ent_o.get("shiny_sprite_path", "")).strip_edges()
+					if not sh_p_o.is_empty() and (ResourceLoader.exists(sh_p_o) or FileAccess.file_exists(sh_p_o)):
+						custom_tex = ResourceLoader.load(sh_p_o) as Texture2D if ResourceLoader.exists(sh_p_o) else PortedDexLoader.get_texture_cached(sh_p_o)
+						ded_sh_o = true
 				var c_vis := {
 					"texture": custom_tex,
-					"material": null,
+					"material": null if (not is_shiny or ded_sh_o) else ShinyVisuals.make_shiny_material_2d(sp_key_o),
 					"is_custom_sprite": true,
+					"uses_dedicated_shiny": ded_sh_o,
 					"is_triple": true,
 					"source_path": tex_path,
 					"variant": VARIANT_BADASS,
-					"variant_index": maxi(0, int(opt_key.get_slice(":", 1))) if opt_key.contains(":") else 0,
+					"variant_index": maxi(0, int(opt_key.get_slice(":", 1))) if (opt_key.contains(":") and opt_key.get_slice(":", 1).is_valid_int()) else 0,
 					"sprite_key": opt_key,
 				}
 				_apply_visual_dict(target_node, c_vis, is_shiny)
@@ -699,35 +945,320 @@ static func _build_procedural_fusion_visual(
 	var head_col: Color = _resolve_species_primary_color(head_ref)
 	var body_col: Color = _resolve_species_primary_color(body_ref)
 	var head_sec: Color = _resolve_species_secondary_color(head_ref, body_col)
-	var body_tex: Texture2D = _resolve_base_texture(body_ref)
-	if body_tex == null:
-		body_tex = _resolve_base_texture(head_ref)
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+
+	var comp_tex: Texture2D = build_procedural_composite_texture(h_slug, b_slug, is_shiny, clean_var)
+	var is_comp: bool = (comp_tex != null)
+	if comp_tex == null:
+		comp_tex = _resolve_base_texture(body_ref)
+		if comp_tex == null:
+			comp_tex = _resolve_base_texture(head_ref)
 
 	var mat := ShaderMaterial.new()
 	if clean_var == VARIANT_REFERENCE:
-		mat.shader = _get_reference_shader()
-		mat.set_shader_parameter("head_primary", head_col.lightened(0.18))
-		mat.set_shader_parameter("head_secondary", head_sec)
-		mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+		var theme_info := get_reference_theme_info(h_slug, b_slug)
+		var t_glow := Color(str(theme_info.get("glow", "#78F8FF")))
+		mat.shader = _get_badass_shader() if is_comp else _get_reference_shader()
+		if is_comp:
+			mat.set_shader_parameter("head_primary", t_glow)
+			mat.set_shader_parameter("head_secondary", head_sec)
+			mat.set_shader_parameter("apex_aura_color", t_glow)
+			mat.set_shader_parameter("swap_strength", 0.0)
+			mat.set_shader_parameter("shiny_boost", 0.35 if is_shiny else 0.0)
+		else:
+			mat.set_shader_parameter("head_primary", head_col.lightened(0.18))
+			mat.set_shader_parameter("head_secondary", head_sec)
+			mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
 	else:
+		# When we already pixel-composited Head+Body cleanly, keep swap_strength=0.0 so the
+		# shader preserves 100% of our true pixel-art colors while adding only subtle Apex rim pulse!
 		mat.shader = _get_badass_shader()
 		mat.set_shader_parameter("head_primary", head_col)
 		mat.set_shader_parameter("head_secondary", head_sec)
-		mat.set_shader_parameter("apex_aura_color", Color(1.0, 0.72, 0.22, 1.0))
-		mat.set_shader_parameter("swap_strength", 0.62)
-		mat.set_shader_parameter("shiny_boost", 1.0 if is_shiny else 0.0)
+		mat.set_shader_parameter("apex_aura_color", head_col.lerp(Color(1.0, 0.78, 0.28, 1.0), 0.45))
+		mat.set_shader_parameter("swap_strength", 0.0 if is_comp else 0.62)
+		mat.set_shader_parameter("shiny_boost", 0.35 if is_shiny else 0.0)
 
 	return {
-		"texture": body_tex,
+		"texture": comp_tex,
 		"material": mat,
 		"is_custom_sprite": false,
-		"source_path": "procedural_%s_shader" % clean_var,
+		"is_procedural_composite": is_comp,
+		"source_path": "procedural_composite:%s_%s_%s" % [h_slug, b_slug, clean_var] if is_comp else "procedural_%s_shader" % clean_var,
 		"variant": clean_var,
 		"variant_index": 0,
 		"head_color": head_col,
 		"body_color": body_col,
+		"available_count": get_available_variants(head_ref, body_ref).size(),
 		"sprite_key": "procedural_%s" % clean_var,
 	}
+
+
+static func _normalize_species_slug(species_ref: Variant) -> String:
+	var slug := str(species_ref).strip_edges().to_lower()
+	if slug.is_valid_int():
+		var mapped := PortedDexLoader.get_species_id_for_dex(int(slug))
+		if not mapped.is_empty():
+			return mapped
+	return slug
+
+
+static func _resolve_direct_custom_fusion_path(head_ref: Variant, body_ref: Variant, variant: String = VARIANT_BADASS) -> String:
+	var h_slug := _normalize_species_slug(head_ref)
+	var b_slug := _normalize_species_slug(body_ref)
+	if h_slug.is_empty() or b_slug.is_empty():
+		return ""
+	var norm_var := normalize_variant(variant)
+	var candidates: Array[String] = []
+	# Priority 1: Imported Pokémon Infinite Fusion sprite in res://assets/sprites/fusions/imported/
+	candidates.append("%s/%s_%s.png" % [IMPORTED_FUSIONS_DIR, h_slug, b_slug])
+	candidates.append("%s/%s.%s.png" % [IMPORTED_FUSIONS_DIR, h_slug, b_slug])
+	# Priority 2: Dual-Variant Badass & Reference sprites in res://assets/sprites/fusions/
+	if norm_var == VARIANT_REFERENCE:
+		candidates.append("%s/%s_%s_ref.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+		candidates.append("%s/%s.%s_ref.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+	else:
+		candidates.append("%s/%s_%s_badass.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+		candidates.append("%s/%s.%s_badass.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+		candidates.append("%s/%s_%s.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+		candidates.append("%s/%s.%s.png" % [CUSTOM_FUSIONS_DIR, h_slug, b_slug])
+		var h_dex := PortedDexLoader.get_dex_id_for_species(h_slug)
+		var b_dex := PortedDexLoader.get_dex_id_for_species(b_slug)
+		if h_dex > 0 and b_dex > 0:
+			candidates.append("%s/%d_%d.png" % [CUSTOM_FUSIONS_DIR, h_dex, b_dex])
+			candidates.append("%s/%d.%d.png" % [CUSTOM_FUSIONS_DIR, h_dex, b_dex])
+	for p in candidates:
+		if ResourceLoader.exists(p) or FileAccess.file_exists(p):
+			return p
+	return ""
+
+
+static func _resolve_species_color_ramp(species_slug: String) -> Array:
+	if SPECIES_PALETTE_RAMPS.has(species_slug):
+		return SPECIES_PALETTE_RAMPS[species_slug] as Array
+	var gs := _get_game_state()
+	var sp_data: Dictionary = gs.call("get_species_data", species_slug) if (gs != null and gs.has_method("get_species_data")) else {}
+	var types_raw: Variant = sp_data.get("types", ["Normal"])
+	if types_raw is Array and not (types_raw as Array).is_empty():
+		var t0 := str((types_raw as Array)[0]).strip_edges().to_lower()
+		if ELEMENT_COLOR_RAMPS.has(t0):
+			return ELEMENT_COLOR_RAMPS[t0] as Array
+	return ELEMENT_COLOR_RAMPS["normal"] as Array
+
+
+static func _compute_opaque_bounds(img: Image) -> Rect2i:
+	var w := img.get_width()
+	var h := img.get_height()
+	var min_x := w
+	var min_y := h
+	var max_x := -1
+	var max_y := -1
+	for y in range(0, h, 2):
+		for x in range(0, w, 2):
+			if img.get_pixel(x, y).a8 >= 128:
+				if x < min_x:
+					min_x = x
+				if x > max_x:
+					max_x = x
+				if y < min_y:
+					min_y = y
+				if y > max_y:
+					max_y = y
+	if max_x < min_x or max_y < min_y:
+		return Rect2i(8, 8, maxi(1, w - 16), maxi(1, h - 16))
+	return Rect2i(maxi(0, min_x - 2), maxi(0, min_y - 2), mini(w - maxi(0, min_x - 2), max_x - min_x + 5), mini(h - maxi(0, min_y - 2), max_y - min_y + 5))
+
+
+static func _get_species_anchor_info(slug: String, img: Image) -> Dictionary:
+	var w := img.get_width()
+	var h := img.get_height()
+	if SPECIES_HEAD_ANCHORS.has(slug) and w == 96 and h == 96:
+		return SPECIES_HEAD_ANCHORS[slug] as Dictionary
+	var bb := _compute_opaque_bounds(img)
+	var hw := maxi(12, int(roundf(float(bb.size.x) * 0.48)))
+	var hh := maxi(12, int(roundf(float(bb.size.y) * 0.46)))
+	var hr := Rect2i(bb.position.x, bb.position.y, mini(hw, w - bb.position.x), mini(hh, h - bb.position.y))
+	return {
+		"head_rect": hr,
+		"attach": Vector2i(hr.position.x + hr.size.x / 2, hr.position.y + hr.size.y / 2),
+		"erase_r": Vector2i(maxi(8, hr.size.x / 2 - 2), maxi(8, hr.size.y / 2 - 2)),
+		"scale": 0.96,
+	}
+
+
+static func _remap_body_pixel_to_ramp(px: Color, ramp: Array, is_shiny: bool) -> Color:
+	var lum := px.r * 0.299 + px.g * 0.587 + px.b * 0.114
+	var mx := maxf(px.r, maxf(px.g, px.b))
+	var mn := minf(px.r, minf(px.g, px.b))
+	var sat := (mx - mn) / maxf(0.001, mx)
+
+	var c_deep: Color = ramp[0] as Color
+	var c_mid: Color = ramp[1] as Color
+	var c_hi: Color = ramp[2] as Color
+	var c_acc: Color = ramp[3] as Color
+	if is_shiny:
+		c_mid = c_mid.lerp(Color("#FFD24C"), 0.28)
+		c_hi = c_hi.lerp(Color("#FFF296"), 0.35)
+		c_acc = Color("#FFE872")
+
+	# Preserve crisp dark pixel outlines cleanly tinted toward Head's shadow color
+	if lum < 0.14:
+		return Color(c_deep.r * 0.32, c_deep.g * 0.32, c_deep.b * 0.32, px.a)
+
+	# Remap high-saturation glowing accents (magma cracks, tribal aqua runes, crests, fins) -> Head accent glow!
+	if sat > 0.36 and lum > 0.24:
+		var t_acc := clampf((lum - 0.24) / 0.58, 0.0, 1.0)
+		var out_acc := c_hi.lerp(c_acc, t_acc)
+		return Color(out_acc.r, out_acc.g, out_acc.b, px.a)
+
+	# Remap core body scale tones along Head's 3-stop scale ramp
+	var out_col: Color
+	if lum < 0.48:
+		out_col = c_deep.lerp(c_mid, clampf((lum - 0.14) / 0.34, 0.0, 1.0))
+	else:
+		out_col = c_mid.lerp(c_hi, clampf((lum - 0.48) / 0.42, 0.0, 1.0))
+	return Color(out_col.r, out_col.g, out_col.b, px.a)
+
+
+static func build_procedural_composite_texture(head_slug: String, body_slug: String, is_shiny: bool = false, variant: String = VARIANT_BADASS) -> ImageTexture:
+	var h_id := _normalize_species_slug(head_slug)
+	var b_id := _normalize_species_slug(body_slug)
+	var norm_var := normalize_variant(variant)
+	if h_id.is_empty() or b_id.is_empty():
+		return null
+
+	var cache_key := "%s_%s_%s_%s" % [h_id, b_id, norm_var, "s" if is_shiny else "n"]
+	if _composite_lru.has(cache_key):
+		return _composite_lru[cache_key] as ImageTexture
+
+	var body_tex := _resolve_base_texture(b_id)
+	var head_tex := _resolve_base_texture(h_id)
+	if body_tex == null:
+		return null
+	var body_src := body_tex.get_image()
+	if body_src == null or body_src.is_empty():
+		return null
+
+	var body_img := body_src.duplicate() as Image
+	if body_img.is_compressed():
+		body_img.decompress()
+	if body_img.get_format() != Image.FORMAT_RGBA8:
+		body_img.convert(Image.FORMAT_RGBA8)
+
+	var bw := body_img.get_width()
+	var bh := body_img.get_height()
+	var head_ramp: Array = _resolve_species_color_ramp(h_id)
+	var use_ref_theme: bool = (norm_var == VARIANT_REFERENCE)
+	if use_ref_theme:
+		var t_info := get_reference_theme_info(h_id, b_id)
+		var raw_r: Array = t_info.get("ramp", []) as Array
+		if raw_r.size() == 4:
+			head_ramp = [Color(str(raw_r[0])), Color(str(raw_r[1])), Color(str(raw_r[2])), Color(str(raw_r[3]))]
+	var body_anchor := _get_species_anchor_info(b_id, body_img)
+	var b_attach: Vector2i = body_anchor["attach"] as Vector2i
+	var b_erase_r: Vector2i = body_anchor["erase_r"] as Vector2i
+
+	# 1. Remap Body species pixels cleanly to Head's elemental primary/secondary/accent ramp!
+	var out_img := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
+	out_img.fill(Color(0.0, 0.0, 0.0, 0.0))
+	var b_bb := _compute_opaque_bounds(body_img)
+	for y in range(b_bb.position.y, mini(bh, b_bb.end.y)):
+		for x in range(b_bb.position.x, mini(bw, b_bb.end.x)):
+			var px := body_img.get_pixel(x, y)
+			if px.a8 < 128:
+				continue
+			out_img.set_pixel(x, y, _remap_body_pixel_to_ramp(px, head_ramp, is_shiny))
+
+	# 2. Composite Head species' head/crest region onto Body's head anchor point!
+	if head_tex != null and h_id != b_id:
+		var head_src := head_tex.get_image()
+		if head_src != null and not head_src.is_empty():
+			var head_img := head_src.duplicate() as Image
+			if head_img.is_compressed():
+				head_img.decompress()
+			if head_img.get_format() != Image.FORMAT_RGBA8:
+				head_img.convert(Image.FORMAT_RGBA8)
+
+			var head_anchor := _get_species_anchor_info(h_id, head_img)
+			var hr: Rect2i = head_anchor["head_rect"] as Rect2i
+			var h_scale: float = float(head_anchor.get("scale", 0.96))
+
+			# Carve out Body's original head protrusion inside attach ellipse so old jaw/horns don't ghost behind!
+			var erx := maxf(6.0, float(b_erase_r.x))
+			var ery := maxf(6.0, float(b_erase_r.y))
+			for cy in range(maxi(0, b_attach.y - int(ery) - 2), mini(bh, b_attach.y + int(ery) + 2)):
+				for cx in range(maxi(0, b_attach.x - int(erx) - 2), mini(bw, b_attach.x + int(erx) + 2)):
+					var dx := (float(cx - b_attach.x)) / erx
+					var dy := (float(cy - b_attach.y)) / ery
+					# Keep rear-right neck connection intact (dx > 0.35), clear front-left old head
+					if dx * dx + dy * dy <= 0.95 and dx < 0.42:
+						out_img.set_pixel(cx, cy, Color(0.0, 0.0, 0.0, 0.0))
+
+			# Stamp Head's pixel-crisp head/crest patch (nearest-neighbor) with smooth elliptical neck blend
+			var dst_w := maxi(8, int(roundf(float(hr.size.x) * h_scale)))
+			var dst_h := maxi(8, int(roundf(float(hr.size.y) * h_scale)))
+			var dst_x0 := b_attach.x - dst_w / 2
+			var dst_y0 := b_attach.y - dst_h / 2
+			var hcx := float(dst_w) * 0.5
+			var hcy := float(dst_h) * 0.5
+			var hrx := maxf(4.0, float(dst_w) * 0.52)
+			var hry := maxf(4.0, float(dst_h) * 0.52)
+			for dy_i in range(dst_h):
+				var ty := dst_y0 + dy_i
+				if ty < 0 or ty >= bh:
+					continue
+				var sy := clampi(hr.position.y + int(floorf(float(dy_i) / h_scale)), 0, head_img.get_height() - 1)
+				for dx_i in range(dst_w):
+					var tx := dst_x0 + dx_i
+					if tx < 0 or tx >= bw:
+						continue
+					# Elliptical neck trim ONLY on the inner-right/bottom join edge so outer horns/snout stay 100% intact!
+					var nx := (float(dx_i) - hcx) / hrx
+					var ny := (float(dy_i) - hcy) / hry
+					if nx > 0.15 and ny > 0.10 and (nx * nx + ny * ny) > 0.92:
+						continue
+					var sx := clampi(hr.position.x + int(floorf(float(dx_i) / h_scale)), 0, head_img.get_width() - 1)
+					var hp := head_img.get_pixel(sx, sy)
+					if hp.a8 < 128:
+						continue
+					if use_ref_theme:
+						hp = _remap_body_pixel_to_ramp(hp, head_ramp, is_shiny)
+					elif is_shiny:
+						hp = hp.lerp(Color("#FFE872"), 0.22)
+						hp.a = 1.0
+					out_img.set_pixel(tx, ty, hp)
+
+	# 3. Crisp 1px dark-tinted outline seal pass so merged silhouette has zero white halo or raw seam
+	var c_outline: Color = (head_ramp[0] as Color).darkened(0.68)
+	c_outline.a = 1.0
+	var edge_pts: Array[Vector2i] = []
+	for y in range(1, bh - 1):
+		for x in range(1, bw - 1):
+			if out_img.get_pixel(x, y).a8 >= 128:
+				continue
+			if (
+				out_img.get_pixel(x - 1, y).a8 >= 128
+				or out_img.get_pixel(x + 1, y).a8 >= 128
+				or out_img.get_pixel(x, y - 1).a8 >= 128
+				or out_img.get_pixel(x, y + 1).a8 >= 128
+			):
+				edge_pts.append(Vector2i(x, y))
+	for ep in edge_pts:
+		out_img.set_pixel(ep.x, ep.y, c_outline)
+
+	var result_tex := ImageTexture.create_from_image(out_img)
+	_composite_lru[cache_key] = result_tex
+	_composite_lru_order.append(cache_key)
+	while _composite_lru_order.size() > MAX_COMPOSITE_CACHE:
+		var evict_k: String = _composite_lru_order.pop_front()
+		_composite_lru.erase(evict_k)
+	return result_tex
+
+
+static func clear_composite_cache() -> void:
+	_composite_lru.clear()
+	_composite_lru_order.clear()
 
 
 static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shiny: bool) -> void:
@@ -741,14 +1272,74 @@ static func _apply_visual_dict(target_node: CanvasItem, vis: Dictionary, is_shin
 		(target_node as TextureRect).texture = tex
 	var mat := vis.get("material") as ShaderMaterial
 	target_node.material = mat
-	if mat == null and is_shiny:
+	if mat == null and is_shiny and not bool(vis.get("uses_dedicated_shiny", false)):
 		target_node.modulate = Color(1.16, 1.08, 0.72, 1.0)
 	else:
 		target_node.modulate = Color.WHITE
 
 
+static func apply_creature_icon(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
+	## Applies a crisp 32x32 TEXTURE_FILTER_NEAREST party/box menu icon via SpriteRegistry
+	## for all ported Infinite Fusion Base, 2-Way Fusion, and Triple Fusion entries (with Shiny
+	## shader/palette support), falling back seamlessly to `apply_creature_visual()` for Mesozoic natives.
+	if target_node == null:
+		return {}
+	target_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var sr_key := SpriteRegistry.resolve_creature_key(mon)
+	if not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
+		var sr_alt := SpriteRegistry.get_creature_alt_index(mon)
+		var ic_tex := SpriteRegistry.get_menu_icon(sr_key, sr_alt)
+		if ic_tex != null:
+			var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
+			if target_node is TextureRect:
+				(target_node as TextureRect).texture = ic_tex
+			elif target_node is Sprite2D:
+				(target_node as Sprite2D).texture = ic_tex
+			SpriteRegistry.apply_shiny_presentation(target_node, sr_key, is_sh, sr_alt)
+			return {
+				"texture": ic_tex,
+				"material": target_node.material,
+				"is_custom_sprite": true,
+				"from_if_manifest": true,
+				"is_icon": true,
+				"source_path": sr_key,
+				"variant_index": sr_alt,
+			}
+	var if_entry: Dictionary = {}
+	if bool(mon.get("is_triple_fused", false)):
+		var t_ids: Array = mon.get("triple_species_ids", []) as Array
+		if t_ids.size() == 3:
+			if_entry = TriCoreRegistry.find_if_triple_entry_for_parents(t_ids)
+	if if_entry.is_empty():
+		var direct_sp := str(mon.get("triple_species_id", mon.get("species_id", ""))).strip_edges().to_lower()
+		if not direct_sp.is_empty():
+			if_entry = TriCoreRegistry.get_if_triple_entry_by_id(direct_sp)
+	if not if_entry.is_empty():
+		var icon_p := str(if_entry.get("icon_path", "")).strip_edges()
+		if not icon_p.is_empty() and (ResourceLoader.exists(icon_p) or FileAccess.file_exists(icon_p)):
+			var ic_tex: Texture2D = ResourceLoader.load(icon_p) as Texture2D if ResourceLoader.exists(icon_p) else PortedDexLoader.get_texture_cached(icon_p)
+			if ic_tex != null:
+				var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
+				var sp_id := str(if_entry.get("species_id", "zekyushiram"))
+				var sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(sp_id) if is_sh else null
+				var vis := {
+					"texture": ic_tex,
+					"material": sh_mat,
+					"is_custom_sprite": true,
+					"is_icon": true,
+					"source_path": icon_p,
+					"triple_species_id": sp_id,
+				}
+				_apply_visual_dict(target_node, vis, is_sh)
+				return vis
+	return apply_creature_visual(target_node, mon)
+
+
 static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> Dictionary:
-	var effective_key := resolve_effective_sprite_key(mon)
+	var form_id_cur := str(mon.get("current_form_id", "")).strip_edges().to_lower()
+	var is_reg_leg_form := not form_id_cur.is_empty() and LegendaryFormManager.has_form(form_id_cur)
+	var has_leg_form := DeoxysFormDB.is_deoxys_member(mon) or is_reg_leg_form
+	var effective_key := "" if has_leg_form else resolve_effective_sprite_key(mon)
 	if not effective_key.is_empty():
 		var options := get_available_sprites(mon)
 		for opt in options:
@@ -759,30 +1350,39 @@ static func apply_creature_visual(target_node: CanvasItem, mon: Dictionary) -> D
 			return apply_sprite_option(target_node, mon, { "key": effective_key, "texture_path": "" })
 
 	var is_shiny: bool = bool(mon.get("is_shiny", mon.get("shiny", false)))
-	if bool(mon.get("is_triple_fused", false)):
+	var mon_alt_idx := SpriteRegistry.get_creature_alt_index(mon)
+	if not is_reg_leg_form and bool(mon.get("is_triple_fused", false)):
 		var t_ids: Array = mon.get("triple_species_ids", []) as Array
-		var v_idx := maxi(0, int(mon.get("fusion_sprite_index", 0)))
 		var unstable := bool(mon.get("is_unstable_chimera", false))
-		return apply_triple_fusion_visual(target_node, t_ids, is_shiny, v_idx, unstable)
-	if bool(mon.get("is_fused", false)):
+		return apply_triple_fusion_visual(target_node, t_ids, is_shiny, mon_alt_idx, unstable)
+	if not is_reg_leg_form and bool(mon.get("is_fused", false)):
 		var h_id := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var b_id := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
 		var variant := normalize_variant(str(mon.get("fusion_sprite_variant", VARIANT_BADASS)))
-		var v_idx := maxi(0, int(mon.get("fusion_sprite_index", 0)))
-		return apply_fusion_visual(target_node, h_id, b_id, is_shiny, "", variant, v_idx)
+		return apply_fusion_visual(target_node, h_id, b_id, is_shiny, "", variant, mon_alt_idx)
 
-	var sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
-	var tex := _resolve_base_texture(sp_id)
+	var sp_id := LegendaryFormManager.resolve_effective_visual_species_id(mon)
+	var tex := ShinyVisuals.load_dedicated_shiny_texture(sp_id) if is_shiny else null
+	var mat: ShaderMaterial = null
+	var used_dedicated_shiny := (tex != null)
+	if tex == null:
+		tex = _resolve_base_texture(sp_id)
+		if is_shiny:
+			mat = ShinyVisuals.make_shiny_material_2d(sp_id)
+	var plate_mat := LegendaryFormManager.make_arceus_plate_material_2d(mon)
+	if plate_mat != null:
+		mat = plate_mat
 	var u_vis := {
 		"texture": tex,
-		"material": null,
-		"is_custom_sprite": false,
-		"source_path": sp_id,
+		"material": mat,
+		"arceus_plate_shader": plate_mat != null,
+		"is_custom_sprite": used_dedicated_shiny,
+		"source_path": ShinyVisuals.get_shiny_sprite_path(sp_id) if used_dedicated_shiny else sp_id,
 		"variant": "",
 		"variant_index": 0,
-		"sprite_key": "base:default",
+		"sprite_key": "base:shiny" if is_shiny else "base:default",
 	}
-	_apply_visual_dict(target_node, u_vis, is_shiny)
+	_apply_visual_dict(target_node, u_vis, is_shiny and (not used_dedicated_shiny) and mat == null)
 	return u_vis
 
 
@@ -796,14 +1396,25 @@ static func has_custom_fusion_sprite(
 
 
 static func _resolve_base_texture(species_ref: Variant) -> Texture2D:
-	var ported_tex: Texture2D = PortedDexLoader.get_base_sprite(species_ref)
-	if ported_tex != null:
-		return ported_tex
 	var slug := str(species_ref).strip_edges().to_lower()
 	if slug.is_valid_int():
 		var mapped := PortedDexLoader.get_species_id_for_dex(int(slug))
 		if not mapped.is_empty():
 			slug = mapped
+	# Prefer curated standalone cutouts (e.g., grounded resting Groudon / Kyurem & custom Mesozoic sprites)
+	var standalone := BW2SpriteAtlas.resolve_standalone_species_path(slug)
+	if not standalone.is_empty():
+		var stex := BW2SpriteAtlas.load_tex(standalone)
+		if stex != null:
+			return stex
+	# Universal Infinite Fusion Sprite Manifest via SpriteRegistry
+	if SpriteRegistry.has_manifest_entry(slug):
+		var sr_tex := SpriteRegistry.get_battle_sprite(slug, 0, false)
+		if sr_tex != null:
+			return sr_tex
+	var ported_tex: Texture2D = PortedDexLoader.get_base_sprite(species_ref)
+	if ported_tex != null:
+		return ported_tex
 	return BW2SpriteAtlas.get_species_texture(slug)
 
 
@@ -817,9 +1428,13 @@ static func _resolve_species_primary_color(species_ref: Variant) -> Color:
 	var sp_data: Dictionary = gs.call("get_species_data", slug) if (gs != null and gs.has_method("get_species_data")) else {}
 	var types_raw: Variant = sp_data.get("types", ["Normal"])
 	if types_raw is Array and not (types_raw as Array).is_empty():
-		var t0 := str((types_raw as Array)[0])
+		var t0 := str((types_raw as Array)[0]).strip_edges()
 		if MoveDatabase.TYPE_COLORS.has(t0):
 			return MoveDatabase.TYPE_COLORS[t0] as Color
+		if MoveDatabase.TYPE_COLORS.has(t0.to_lower()):
+			return MoveDatabase.TYPE_COLORS[t0.to_lower()] as Color
+		if ELEMENT_COLOR_RAMPS.has(t0.to_lower()):
+			return (ELEMENT_COLOR_RAMPS[t0.to_lower()] as Array)[2] as Color
 	return Color(0.84, 0.84, 0.78)
 
 

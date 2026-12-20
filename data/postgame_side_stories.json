@@ -1,0 +1,260 @@
+{
+  "version": 1,
+  "stories": {
+    "fractured_sky": {
+      "story_id": "fractured_sky",
+      "title": "THE FRACTURED SKY",
+      "banner_title": "SIDE STORY — THE FRACTURED SKY",
+      "hub_scene": "res://scenes/pois/WorldhearthObservatory.tscn",
+      "required_breaches_for_vex": 3,
+      "opening_orb_reward": {
+        "item_id": "beast_orb",
+        "qty": 5
+      },
+      "vex_gift": {
+        "species_id": "poipole",
+        "level": 60,
+        "ability_id": "beast_boost",
+        "moves": ["venoshock", "sludge_bomb", "toxic", "nasty_plot"]
+      },
+      "summit_boss": {
+        "species_id": "guzzlord",
+        "level": 75,
+        "ability_id": "beast_boost",
+        "codename": "UB-05 Glutton"
+      },
+      "waves": {
+        "wave_1": ["nihilego", "buzzwole", "pheromosa", "xurkitree"],
+        "wave_2": ["celesteela", "kartana", "stakataka", "blacephalon"]
+      },
+      "completion_rewards": {
+        "relic_shards": 15,
+        "trophy_plaque_id": "plaque_side_fractured_sky",
+        "trophy_plaque_title": "THE FRACTURED SKY — ULTRA RIFT SEALER",
+        "unlocks_free_select_ultra_rift": true
+      },
+      "portraits": {
+        "ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
+        "vex": "res://assets/characters/bw2/portraits/vex_portrait.png"
+      },
+      "steps": {
+        "0": {
+          "label": "UNSTARTED",
+          "objective": "Visit Worldhearth Observatory after Act 3 to investigate violet-gold skylight anomalies."
+        },
+        "1": {
+          "label": "SKYLIGHT BREACH",
+          "objective": "Contain Nihilego and seal 3 Ultra Rift breaches across Wave 1 & Wave 2."
+        },
+        "2": {
+          "label": "RIVAL'S ADHESIVE GIFT",
+          "objective": "Rival Vex gifted a Lv.60 Poipole! Ascend to confront the summit Guzzlord breach."
+        },
+        "3": {
+          "label": "SUMMIT GLUTTON",
+          "objective": "Defeat or capture the colossal Lv.75 Guzzlord destabilizing the Observatory dome!"
+        },
+        "4": {
+          "label": "COMPLETE",
+          "objective": "Skylight stabilized! Free-select Ultra Rift hunting unlocked (+15 Relic Shards & Trophy Plaque)."
+        }
+      },
+      "dialogues": {
+        "opening_ginkgo": [
+          {
+            "speaker": "PROF. GINKGO",
+            "title_tag": "WORLDHEARTH OBSERVATORY",
+            "portrait_key": "ginkgo",
+            "text": "The bronze astrolabe just spiked off the Mesozoic scale! Look up—a violet-gold skylight rift is tearing open above the dome!"
+          },
+          {
+            "speaker": "PROF. GINKGO",
+            "title_tag": "ULTRA RIFT ALERT · +5 BEAST ORBS",
+            "portrait_key": "ginkgo",
+            "text": "That crystalline silhouette—Nihilego—is an Ultra Beast from beyond our timeline! Take these 5 Beast Orbs; standard Poké Balls barely hold them!"
+          }
+        ],
+        "vex_poipole_gift": [
+          {
+            "speaker": "RIVAL VEX",
+            "title_tag": "3 ULTRA BREACHES SEALED",
+            "portrait_key": "vex",
+            "text": "Three breaches sealed already? Not bad. While scouting the outer ridge, this curious purple Ultra Beast followed my lantern all the way back."
+          },
+          {
+            "speaker": "RIVAL VEX",
+            "title_tag": "RECEIVED LV.60 POIPOLE!",
+            "portrait_key": "vex",
+            "text": "Take this Lv. 60 Poipole—Ginkgo's notes say it evolves once it masters Dragon Pulse. Brace yourself, though: something enormous just tore open the summit!"
+          }
+        ],
+        "guzzlord_summit": [
+          {
+            "speaker": "PROF. GINKGO",
+            "title_tag": "SUMMIT BREACH BOSS · GUZZLORD",
+            "portrait_key": "ginkgo",
+            "text": "Every seismograph on the Kindle Isles is screaming—UB-05 Glutton, Guzzlord, is devouring the skylight distortion itself! Bring it down!"
+          }
+        ],
+        "completion_ginkgo": [
+          {
+            "speaker": "PROF. GINKGO",
+            "title_tag": "SIDE STORY COMPLETE",
+            "portrait_key": "ginkgo",
+            "text": "Remarkable! With Guzzlord contained, the astrolabe can now lock onto any Ultra Beast wavelength at will. Take these 15 Relic Shards—your plaque is already mounted in the Trophy Room!"
+          }
+        ]
+      }
+    },
+    "echoes_of_the_accord": {
+      "story_id": "echoes_of_the_accord",
+      "title": "ECHOES OF THE ACCORD",
+      "banner_title": "SIDE STORY — ECHOES OF THE ACCORD",
+      "hub_scene": "res://scenes/pois/ObsidianOssuary.tscn",
+      "museum_scene": "res://scenes/pois/KindleMuseum.tscn",
+      "required_accord_seals": 1,
+      "final_boss_species": "eternatus",
+      "completion_rewards": {
+        "relic_shards": 20,
+        "unlocks_accord_lore_tablet": true,
+        "accord_tablet_title": "THE FINAL ACCORD TABLET — ORIN'S CHRONICLE",
+        "accord_tablet_text": "When three primordial eras fractured into one volcanic ring, the Ancient Builders forged the Accord Seals to tether wandering sovereigns across time. Through the Chrono-Rift Archway of the Obsidian Ossuary, every echo of earth, storm, grove, and cosmos now rests in harmony with the Kindle Isles."
+      },
+      "portraits": {
+        "orin": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png"
+      },
+      "tier_order": [
+        "tectonic_rift",
+        "sky_storm_rift",
+        "sylvan_guardian_rift",
+        "cosmic_crown_rift"
+      ],
+      "steps": {
+        "0": {
+          "label": "UNSTARTED",
+          "objective": "Earn 1+ Accord Fusion Seal and speak with Archivist Orin in Kindle Museum."
+        },
+        "1": {
+          "label": "ARCHWAY AWAKENED",
+          "objective": "Orin unlocked the Tectonic Rift in Obsidian Ossuary. Calibrate the shrine frequency to open Sky & Storm."
+        },
+        "2": {
+          "label": "RESONANCE CALIBRATION",
+          "objective": "Calibrate the Sky & Storm and Sylvan & Guardian rifts with Orin to breach the Cosmic & Crown tier."
+        },
+        "3": {
+          "label": "COSMIC & CROWN BREACH",
+          "objective": "Confront and defeat or capture Eternatus inside the Cosmic & Crown Rift!"
+        },
+        "4": {
+          "label": "COMPLETE",
+          "objective": "The Accord endures! Orin's Final Accord Lore Tablet unlocked (+20 Relic Shards)."
+        }
+      },
+      "dialogues": {
+        "orin_museum_dispatch": [
+          {
+            "speaker": "ARCHIVIST ORIN",
+            "title_tag": "ACCORD FUSION SEAL DETECTED",
+            "portrait_key": "orin",
+            "text": "By the Amber Crest—that Accord Fusion Seal in your satchel is resonating with the oldest vaults beneath the Obsidian Ossuary!"
+          },
+          {
+            "speaker": "ARCHIVIST ORIN",
+            "title_tag": "CHRONO-RIFT ARCHWAY UNSEALED",
+            "portrait_key": "orin",
+            "text": "I am heading to the Obsidian Ossuary immediately. Meet me at the east alcove—I have awakened the Chrono-Rift Archway and stabilized the Tectonic Rift tier!"
+          }
+        ],
+        "tier_calibrations": {
+          "tectonic_rift": {
+            "unlocks_tier": "sky_storm_rift",
+            "target_step": 2,
+            "lines": [
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "TECTONIC RIFT CALIBRATED",
+                "portrait_key": "orin",
+                "text": "The basalt pillars hum with deep-mantle resonance—the Tectonic harmonic is locked cleanly into the archway's keystone."
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "SKY & STORM RIFT UNLOCKED",
+                "portrait_key": "orin",
+                "text": "Ancient scribes wrote that when earth steadies, the jet-stream follows. Listen closely: the Sky & Storm Rift tier is now open!"
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "ORIN'S FIELD NOTE",
+                "portrait_key": "orin",
+                "text": "Titans of tempest, aurora, and high-altitude lightning dwell beyond this band—step through whenever your team is ready."
+              }
+            ]
+          },
+          "sky_storm_rift": {
+            "unlocks_tier": "sylvan_guardian_rift",
+            "target_step": 2,
+            "lines": [
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "SKY & STORM CALIBRATED",
+                "portrait_key": "orin",
+                "text": "Barometric spikes along the archway have smoothed to a gentle chime—the storm currents now obey the bronze ring."
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "SYLVAN & GUARDIAN RIFT UNLOCKED",
+                "portrait_key": "orin",
+                "text": "Where rain meets ash, primeval groves awaken. The Sylvan & Guardian Rift tier has blossomed open inside the portal!"
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "ORIN'S FIELD NOTE",
+                "portrait_key": "orin",
+                "text": "Lake spirits, blade-horned wardens, and island guardians wait within—calibrate this band to reach the final celestial seal."
+              }
+            ]
+          },
+          "sylvan_guardian_rift": {
+            "unlocks_tier": "cosmic_crown_rift",
+            "target_step": 3,
+            "lines": [
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "SYLVAN & GUARDIAN CALIBRATED",
+                "portrait_key": "orin",
+                "text": "Three harmonics aligned in perfect triad—stone, tempest, and living canopy now converge on the keystone diamond."
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "COSMIC & CROWN RIFT UNLOCKED",
+                "portrait_key": "orin",
+                "text": "The fourth veil parts at last! The Cosmic & Crown Rift is open—housing monarchs of eclipse, crown, and starlight."
+              },
+              {
+                "speaker": "ARCHIVIST ORIN",
+                "title_tag": "ETERNATUS SIGNAL DETECTED",
+                "portrait_key": "orin",
+                "text": "Be wary, scout: at the heart of the Cosmic tier coils Eternatus, an infinite dynamo of ancient energy. Quell it to complete the Accord!"
+              }
+            ]
+          }
+        },
+        "orin_completion": [
+          {
+            "speaker": "ARCHIVIST ORIN",
+            "title_tag": "ECHOES OF THE ACCORD · COMPLETE",
+            "portrait_key": "orin",
+            "text": "Magnificent! Eternatus's tempestuous core has settled into calm amber resonance, sealing the Chrono-Rift in eternal balance."
+          },
+          {
+            "speaker": "ARCHIVIST ORIN",
+            "title_tag": "ACCORD LORE TABLET & +20 SHARDS",
+            "portrait_key": "orin",
+            "text": "I have inscribed the Final Accord Lore Tablet beside the Ossuary Archway—and please accept these 20 Relic Shards for your unmatched scholarship!"
+          }
+        ]
+      }
+    }
+  }
+}

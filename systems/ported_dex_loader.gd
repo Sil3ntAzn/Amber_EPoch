@@ -656,9 +656,13 @@ static func resolve_fusion_variant_paths(
 				out.append(candidate)
 
 	if clean_var == "badass" and h_dex > 0 and b_dex > 0:
-		var legacy := "res://assets/if2_sprites/CustomBattlers/%d.%d.png" % [h_dex, b_dex]
-		if _path_exists_on_disk(legacy) and not out.has(legacy):
-			out.append(legacy)
+		for local_cand in [
+			"res://assets/sprites/fusions/%d.%d.png" % [h_dex, b_dex],
+			"res://assets/sprites/fusions/%d/%d.%d.png" % [h_dex, h_dex, b_dex],
+			"res://assets/if2_sprites/CustomBattlers/%d.%d.png" % [h_dex, b_dex],
+		]:
+			if _path_exists_on_disk(local_cand) and not out.has(local_cand):
+				out.append(local_cand)
 
 	return out
 
@@ -699,11 +703,12 @@ static func resolve_base_sprite_path(species_ref: Variant) -> String:
 	var dex_id := get_dex_id_for_species(species_ref)
 
 	var candidates: PackedStringArray = PackedStringArray()
+	if not slug.is_empty():
+		candidates.append("res://assets/sprites/cutouts/%s.png" % slug)
 	if dex_id > 0:
 		candidates.append("%s%d.png" % [base_sprites_dir, dex_id])
 	if not slug.is_empty():
 		candidates.append("%s%s.png" % [base_sprites_dir, slug])
-		candidates.append("res://assets/sprites/cutouts/%s.png" % slug)
 		candidates.append("res://assets/sprites/%s.png" % slug)
 
 	for path in candidates:

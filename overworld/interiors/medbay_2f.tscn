@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/medbay_2f_interior.gd" id="1_script"]
+
+[node name="MedBay2FInterior" type="Node2D"]
+script = ExtResource("1_script")
+interior_preset = "med_bay_2f"
+allow_follower = true

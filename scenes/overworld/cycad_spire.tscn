@@ -1,0 +1,280 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ArenaCanopy.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/FuseCrucibleLab.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/Mart.tscn" id="pf_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CanopyTreehouse.tscn" id="pf_4"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(56, 24)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_2"]
+size = Vector2(56, 24)
+
+[node name="CycadSpire" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "cycad_spire"
+display_name = "Cycad Spire"
+subtitle = "East Canopy Jungle Sanctuary • Trial VII: Warden Orin"
+era_theme = "Cretaceous"
+biome_palette = "jurassic_canopy"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "CycadSpireSpawn"
+is_fusion_region = false
+map_tiles_w = 54
+map_tiles_h = 36
+use_skybridge_roads = true
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Cretaceous"
+effect_area_size = Vector2(864, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="CycadSpireSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(432, 304)
+
+[node name="FromTideglass" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(432, 76)
+
+[node name="FromCanopyRest" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(76, 296)
+
+[node name="FromDrakeperch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(432, 512)
+
+[node name="NorthToTideglassCove" type="Area2D" parent="Warps"]
+position = Vector2(432, 18)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/tideglass_cove.tscn"
+target_spawn_id = "FromCycadSpire"
+target_habitat_id = "tidepool_coast"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/NorthToTideglassCove"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="WestToCanopyRest" type="Area2D" parent="Warps"]
+position = Vector2(18, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/route_rest_canopy.tscn"
+target_spawn_id = "FromCycadSpire"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToCanopyRest"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="SouthToDrakeperch" type="Area2D" parent="Warps"]
+position = Vector2(432, 558)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/drakeperch.tscn"
+target_spawn_id = "FromCycadSpire"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToDrakeperch"]
+shape = SubResource("Rect_Warp_2")
+
+[node name="CanopyArena" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(432, 140)
+building_id = "cycad_canopy_arena"
+building_title = "CANOPY ARENA (TRIAL VII)"
+plaque_short_label = "CANOPY ARENA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_07_orin"
+
+[node name="CanopyArenaSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(494, 146)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_canopy_arena_sign"
+dialogue_id = "cycad_canopy_arena_sign"
+npc_name = "CANOPY ARENA SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Canopy Arena — Apex Trial VII led by Warden Orin (Canopy / Grass-Verdant)."] }
+
+[node name="FuseCrucibleLab" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(192, 238)
+building_id = "cycad_fuse_crucible_lab"
+building_title = "FUSE CRUCIBLE LAB"
+plaque_short_label = "FUSE CRUCIBLE"
+interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
+
+[node name="FuseCrucibleLabSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(248, 244)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_fuse_crucible_lab_sign"
+dialogue_id = "cycad_fuse_crucible_lab_sign"
+npc_name = "FUSE CRUCIBLE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Fuse Crucible & Resonance Splicer Lab — Ethical DNA Splicing, Previews & DNA Reversal."] }
+
+[node name="RareRelicTrader" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(660, 232)
+building_id = "cycad_rare_relic_trader"
+building_title = "RARE RELIC TRADER"
+plaque_short_label = "RELIC TRADER"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+
+[node name="RareRelicTraderSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(612, 238)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_rare_relic_trader_sign"
+dialogue_id = "cycad_rare_relic_trader_sign"
+npc_name = "RELIC TRADER SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Rare Relic Trader — Stocks Resonance Splicers, DNA Reversers & Held Relics."] }
+
+[node name="CanopyTreehouseW" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(236, 398)
+building_id = "cycad_treehouse_west"
+building_title = "WEST CANOPY TREEHOUSE"
+plaque_short_label = "TREEHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CanopyTreehouseWSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(284, 404)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_treehouse_west_sign"
+dialogue_id = "cycad_treehouse_west_sign"
+npc_name = "TREEHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Canopy Treehouse — Woven amidst towering Cretaceous cycad trunks."] }
+
+[node name="CanopyTreehouseC" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(408, 444)
+building_id = "cycad_treehouse_center"
+building_title = "ELDER TREEHOUSE"
+plaque_short_label = "TREEHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CanopyTreehouseCSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(456, 450)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_treehouse_center_sign"
+dialogue_id = "cycad_treehouse_center_sign"
+npc_name = "TREEHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Elder Botanist Treehouse — Preserves ancient pollen & forest Accord lore."] }
+
+[node name="CanopyTreehouseE" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(644, 412)
+building_id = "cycad_treehouse_east"
+building_title = "EAST CANOPY TREEHOUSE"
+plaque_short_label = "TREEHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CanopyTreehouseESign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(594, 418)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_treehouse_east_sign"
+dialogue_id = "cycad_treehouse_east_sign"
+npc_name = "TREEHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Canopy Lookout Treehouse — Watches over the Talonshear cliff path to Drakeperch."] }
+
+[node name="CycadSpireDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(376, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycad_spire_directory_sign"
+dialogue_id = "cycad_spire_directory_sign"
+npc_name = "CYCAD SPIRE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["CYCAD SPIRE — East Canopy Jungle Sanctuary • Trial VII: Warden Orin."] }
+
+[node name="CycadSpireResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(548, 256)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "CYCAD SPIRE CANOPY QUEST BOARD"
+
+[node name="CycadSplicerDr" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(296, 260)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycadsplicerdr"
+dialogue_id = "cycadsplicerdr"
+npc_name = "Dr. Maris (Splicer Lab)"
+character_role_hint = "scientist"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Inside the Fuse Crucible Lab you can preview A/B vs B/A fusions before spending a single Splicer!"] }
+
+[node name="CycadBotanist" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(548, 324)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "cycadbotanist"
+dialogue_id = "cycadbotanist"
+npc_name = "Canopy Warden Scout"
+character_role_hint = "scout_female"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Warden Orin's Canopy Arena blooms with spore mist—keep Fire and Flying moves ready!"] }
+
+[node name="Ambient_Cycylo" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(348, 344)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "cycylo"
+display_name = "Canopy Cycylo"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Canopy Cycylo happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_cycad_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(104, 348)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_cycad_01"
+berry_id = "lum_amber_berry"

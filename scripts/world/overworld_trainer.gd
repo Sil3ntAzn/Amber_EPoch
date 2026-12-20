@@ -21,7 +21,9 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 @export var is_apex_trial: bool = false
 @export var apex_trial_id: String = ""
 @export var is_doubles_battle: bool = false
+@export var trainer_archetype: String = ""
 @export var intro_lines: Array[String] = ["Our eyes met! Let's battle!"]
+@export var in_battle_defeat_line: String = ""
 @export var defeated_lines: Array[String] = ["That was a great battle!"]
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
 @export var auto_launch_battle: bool = true
@@ -30,10 +32,16 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 var _sight_ray: RayCast2D = null
 var _char_sprite: BW2CharacterSprite = null
 var _is_challenging: bool = false
+var beacon_rematch_active: bool = false
+var _beacon_trials_scale: int = 0
+var _beacon_cue: _BeaconRematchCue2D = null
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Layer 3 (bit 4): Trainers collide with player & respect world/building layers
+	collision_layer = 4
+	collision_mask = 1 | 2 | 4
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	if not is_in_group("overworld_trainers"):
@@ -50,7 +58,7 @@ func _ready() -> void:
 		_char_sprite.name = "TrainerCharacterSprite"
 		_char_sprite.target_height_px = 28.0
 		add_child(_char_sprite)
-		_char_sprite.set_character_role("%s %s" % [display_name, trainer_id])
+		_char_sprite.set_character_role(get_resolved_archetype_id())
 		_char_sprite.set_facing_dir(facing_dir)
 	_ensure_sight_ray()
 	queue_redraw()
@@ -81,6 +89,7 @@ func _ensure_sight_ray() -> void:
 	_sight_ray.enabled = true
 	_sight_ray.collide_with_bodies = true
 	_sight_ray.collide_with_areas = false
+	_sight_ray.collision_mask = 1 | 2 | 4
 	add_child(_sight_ray)
 	_update_sight_ray()
 
@@ -94,6 +103,63 @@ func _update_sight_ray() -> void:
 
 func is_defeated() -> bool:
 	return GameState.is_trainer_defeated(trainer_id)
+
+
+func get_resolved_archetype_id() -> String:
+	var hint := trainer_archetype if not trainer_archetype.strip_edges().is_empty() else ("%s %s" % [display_name, trainer_id])
+	return CharacterArchetypeRegistry.resolve_archetype_id(hint, "", display_name)
+
+
+func resolve_3stage_dialogue() -> Dictionary:
+	## Resolves distinct B2W2/Platinum 3-stage dialogue (pre_battle, in_battle_defeat, post_battle)
+	## from data/battle_dialogue.json while preserving any custom non-default per-instance overrides.
+	var db_entry := DialogueDatabase.get_trainer_3stage_dialogue(trainer_id, display_name, trainer_archetype)
+	var use_custom_pre := (
+		not intro_lines.is_empty()
+		and not (intro_lines.size() == 1 and str(intro_lines[0]).strip_edges() == "Our eyes met! Let's battle!")
+	)
+	var use_custom_post := (
+		not defeated_lines.is_empty()
+		and not (defeated_lines.size() == 1 and str(defeated_lines[0]).strip_edges() == "That was a great battle!")
+	)
+	var pre_out: Array[String] = []
+	if use_custom_pre:
+		for l in intro_lines:
+			pre_out.append(str(l))
+	else:
+		for l in (db_entry.get("pre_battle", PackedStringArray()) as PackedStringArray):
+			pre_out.append(str(l))
+	var defeat_out := in_battle_defeat_line.strip_edges()
+	if defeat_out.is_empty():
+		defeat_out = str(db_entry.get("in_battle_defeat", "Whoa—what a decisive finish!"))
+	var post_out: Array[String] = []
+	if use_custom_post:
+		for l in defeated_lines:
+			post_out.append(str(l))
+	else:
+		for l in (db_entry.get("post_battle", PackedStringArray()) as PackedStringArray):
+			post_out.append(str(l))
+	return {
+		"archetype": str(db_entry.get("archetype", "ruin_maniac")),
+		"pre_battle": pre_out,
+		"in_battle_defeat": defeat_out,
+		"post_battle": post_out,
+	}
+
+
+func set_challenger_beacon_rematch(active: bool, trials_cleared: int = 0) -> void:
+	beacon_rematch_active = active
+	_beacon_trials_scale = clampi(trials_cleared, 0, 8)
+	if active:
+		if not is_instance_valid(_beacon_cue):
+			_beacon_cue = _BeaconRematchCue2D.new()
+			_beacon_cue.name = "ChallengerBeaconCue"
+			_beacon_cue.position = Vector2(0.0, -34.0)
+			add_child(_beacon_cue)
+		_beacon_cue.visible = true
+	elif is_instance_valid(_beacon_cue):
+		_beacon_cue.visible = false
+	queue_redraw()
 
 
 func _physics_process(_delta: float) -> void:
@@ -123,9 +189,17 @@ func interact(player: OverworldPlayer = null) -> void:
 				_char_sprite.set_facing_dir(facing_dir)
 			_update_sight_ray()
 
-	if is_defeated() and not can_rematch:
-		dialogue_requested.emit(display_name, defeated_lines)
-		_spawn_callout(defeated_lines[0] if not defeated_lines.is_empty() else "Good battle!", Color(0.84, 0.90, 0.98))
+	if is_defeated() and not can_rematch and not beacon_rematch_active:
+		var stage3_post := resolve_3stage_dialogue()
+		var post_lines: Array[String] = stage3_post.get("post_battle", defeated_lines) as Array[String]
+		dialogue_requested.emit(display_name, post_lines)
+		_spawn_callout(post_lines[0] if not post_lines.is_empty() else "Good battle!", Color(0.84, 0.90, 0.98))
+		if DisplayServer.get_name() != "headless" and is_inside_tree() and not post_lines.is_empty():
+			if is_instance_valid(player):
+				player.set_movement_locked(true)
+			await _show_trainer_dialogue_and_wait(display_name, post_lines)
+			if is_instance_valid(player):
+				player.set_movement_locked(false)
 		return
 
 	_start_challenge_sequence(player, false)
@@ -160,16 +234,40 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 				walk_tween.tween_property(self, "global_position", dest, travel_time)
 				await walk_tween.finished
 
-	dialogue_requested.emit(display_name, intro_lines)
-	if not intro_lines.is_empty():
-		_spawn_callout(intro_lines[0], Color(1.0, 0.92, 0.48))
+	var stage3 := resolve_3stage_dialogue()
+	var active_pre: Array[String] = stage3.get("pre_battle", intro_lines) as Array[String]
+	var active_defeat: String = str(stage3.get("in_battle_defeat", ""))
+	var active_post: Array[String] = stage3.get("post_battle", defeated_lines) as Array[String]
+	dialogue_requested.emit(display_name, active_pre)
+	if not active_pre.is_empty():
+		_spawn_callout(active_pre[0], Color(1.0, 0.92, 0.48))
+		if DisplayServer.get_name() != "headless" and is_inside_tree():
+			await _show_trainer_dialogue_and_wait(display_name, active_pre)
 
+	var effective_prize := prize_money
+	var was_beacon_rematch := beacon_rematch_active
+	if was_beacon_rematch:
+		var scale_info := ChallengerBeacon.compute_rematch_scaling(10, prize_money, _beacon_trials_scale)
+		effective_prize = int(scale_info.get("scaled_prize", prize_money))
+	var roster_out := build_battle_roster()
+	if is_apex_trial:
+		roster_out = GameModeConfig.resolve_warden_roster_for_mode(apex_trial_id, roster_out)
+	if was_beacon_rematch:
+		set_challenger_beacon_rematch(false, 0)
+
+	var eff_arch := get_resolved_archetype_id()
 	var context: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": trainer_id,
 		"trainer_name": display_name,
-		"party_roster": build_battle_roster(),
-		"prize_money": prize_money,
+		"trainer_archetype": str(stage3.get("archetype", eff_arch)),
+		"archetype_id": eff_arch,
+		"trainer_battle_sprite": CharacterArchetypeRegistry.get_battle_sprite_path(eff_arch),
+		"in_battle_defeat_line": active_defeat,
+		"post_battle_lines": active_post,
+		"party_roster": roster_out,
+		"prize_money": effective_prize,
+		"is_beacon_rematch": was_beacon_rematch,
 		"is_apex_trial": is_apex_trial,
 		"trial_id": apex_trial_id,
 		"is_doubles": is_doubles_battle,
@@ -198,7 +296,11 @@ func build_battle_roster() -> Array[Dictionary]:
 
 	for raw_entry in party_roster:
 		var sp_id := str(raw_entry.get("species_id", "cycylo")).strip_edges().to_lower()
-		var lv := clampi(int(raw_entry.get("level", 5)), 1, GameState.MAX_LEVEL)
+		var base_lv := clampi(int(raw_entry.get("level", 5)), 1, GameState.MAX_LEVEL)
+		var lv := base_lv
+		if beacon_rematch_active:
+			var sc := ChallengerBeacon.compute_rematch_scaling(base_lv, prize_money, _beacon_trials_scale)
+			lv = int(sc.get("scaled_level", base_lv))
 		var nat := str(raw_entry.get("nature", ""))
 		var mon := GameState.create_creature(sp_id, lv, nat)
 		var custom_moves: Variant = raw_entry.get("moves", [])
@@ -246,3 +348,200 @@ func _spawn_callout(text: String, color: Color) -> void:
 	tween.tween_property(lbl, "position:y", lbl.position.y - 18.0, 0.85)
 	tween.tween_property(lbl, "modulate:a", 0.0, 0.85)
 	tween.chain().tween_callback(lbl.queue_free)
+
+
+func _show_trainer_dialogue_and_wait(speaker: String, lines: Array[String]) -> void:
+	if lines.is_empty() or not is_inside_tree() or get_tree() == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "TrainerChallengeDialogueLayer"
+	layer.layer = 68
+	add_child(layer)
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(layer)
+
+	var fnt: Font = callout_font
+	if fnt == null:
+		var base_f: Font = HD2DMenuIcons.get_display_font()
+		if base_f != null:
+			var fv := FontVariation.new()
+			fv.base_font = base_f
+			fv.variation_embolden = 0.0
+			fv.spacing_space = 2
+			fnt = fv
+
+	# Carved-basalt & aged-bronze elevated nameplate tab
+	var name_tab := PanelContainer.new()
+	name_tab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	name_tab.position = Vector2(18.0, 151.0)
+	MesozoicUIStyle.apply_carved_basalt_pill(name_tab, MesozoicUIStyle.COL_AMBER_GOLD, 6.0, 2.5)
+	layer.add_child(name_tab)
+
+	var sp_lbl := Label.new()
+	sp_lbl.text = " %s " % speaker.to_upper()
+	sp_lbl.add_theme_font_size_override("font_size", 8)
+	sp_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+	if fnt != null:
+		sp_lbl.add_theme_font_override("font", fnt)
+	name_tab.add_child(sp_lbl)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(10.0, 166.0)
+	panel.size = Vector2(364.0, 64.0)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 9.0, 7.0)
+	layer.add_child(panel)
+
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 7)
+	panel.add_child(hbox)
+
+	var eff_arch := get_resolved_archetype_id()
+	var voice_pitch := CharacterArchetypeRegistry.get_voice_blip_pitch(eff_arch)
+	var portrait_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, "neutral")
+	var p_rect: TextureRect = null
+	if portrait_tex != null:
+		var p_frame := PanelContainer.new()
+		p_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p_frame.custom_minimum_size = Vector2(46.0, 46.0)
+		p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		MesozoicUIStyle.apply_carved_basalt_portrait_frame(p_frame, 3.0)
+		hbox.add_child(p_frame)
+		p_rect = TextureRect.new()
+		p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		p_rect.custom_minimum_size = Vector2(40.0, 40.0)
+		p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		p_rect.texture = portrait_tex
+		p_frame.add_child(p_rect)
+
+	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.add_theme_constant_override("separation", 2)
+	hbox.add_child(vb)
+
+	var txt_lbl := Label.new()
+	txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	txt_lbl.add_theme_font_size_override("font_size", 8)
+	txt_lbl.add_theme_color_override("font_color", Color("#F2EAD3"))
+	if fnt != null:
+		txt_lbl.add_theme_font_override("font", fnt)
+	vb.add_child(txt_lbl)
+
+	var hint_lbl: Control = MesozoicUIStyle.attach_pulsing_continue_caret(panel, fnt, "[E]", 8, 11.0, 6.0)
+	hint_lbl.visible = false
+
+	const LOCKOUT_SEC := 0.25
+	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	var instant_mode: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	for raw_ln in lines:
+		var parsed := CharacterArchetypeRegistry.parse_mood_tags(str(raw_ln).strip_edges())
+		var msg := str(parsed.get("clean_text", "")).strip_edges()
+		if msg.is_empty():
+			continue
+		var cur_mood := str(parsed.get("initial_mood", "neutral"))
+		if is_instance_valid(p_rect):
+			var init_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, cur_mood)
+			if init_tex != null:
+				p_rect.texture = init_tex
+		txt_lbl.text = msg
+		if AudioManager != null:
+			var bp := AudioManager.play_sfx("dialogue_blip", 0.02, -6.0, "SFX_UI")
+			if is_instance_valid(bp):
+				bp.pitch_scale = voice_pitch
+		var lockout := LOCKOUT_SEC
+		var typing: bool = (not instant_mode) and cps > 0.0 and cps < 500.0
+		var shown: float = 0.0
+		var last_blip := -1
+		txt_lbl.visible_characters = 0 if typing else -1
+		if not typing and is_instance_valid(p_rect):
+			var fin_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, CharacterArchetypeRegistry.get_mood_for_char_count(parsed, -1))
+			if fin_tex != null:
+				p_rect.texture = fin_tex
+		hint_lbl.visible = not typing
+		var prev_pressed := true
+		var bob_t := 0.0
+		var waiting := true
+		while waiting and is_inside_tree():
+			await get_tree().process_frame
+			var dt := maxf(0.001, get_process_delta_time())
+			lockout = maxf(0.0, lockout - dt)
+			if typing:
+				shown += dt * cps
+				var cur_i := int(shown)
+				if cur_i >= msg.length():
+					typing = false
+					txt_lbl.visible_characters = -1
+					hint_lbl.visible = true
+					lockout = maxf(lockout, LOCKOUT_SEC)
+					if is_instance_valid(p_rect):
+						var end_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, CharacterArchetypeRegistry.get_mood_for_char_count(parsed, -1))
+						if end_tex != null:
+							p_rect.texture = end_tex
+				else:
+					txt_lbl.visible_characters = cur_i
+					var m_now := CharacterArchetypeRegistry.get_mood_for_char_count(parsed, cur_i)
+					if m_now != cur_mood and is_instance_valid(p_rect):
+						cur_mood = m_now
+						var m_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, cur_mood)
+						if m_tex != null:
+							p_rect.texture = m_tex
+					if cur_i > last_blip and (cur_i % 3 == 0) and AudioManager != null:
+						last_blip = cur_i
+						var bp2 := AudioManager.play_sfx("dialogue_blip", 0.02, -8.0, "SFX_UI")
+						if is_instance_valid(bp2):
+							bp2.pitch_scale = clampf(voice_pitch * randf_range(0.97, 1.03), 0.70, 1.45)
+			else:
+				bob_t += dt
+				hint_lbl.modulate.a = 0.72 + 0.28 * sin(bob_t * 5.2)
+			var cur_pressed := (
+				Input.is_key_pressed(KEY_E)
+				or Input.is_key_pressed(KEY_ENTER)
+				or Input.is_key_pressed(KEY_KP_ENTER)
+				or Input.is_key_pressed(KEY_SPACE)
+				or Input.is_key_pressed(KEY_Z)
+				or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+				or Input.is_action_pressed("ui_accept")
+				or (InputMap.has_action("interact") and Input.is_action_pressed("interact"))
+				or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+			)
+			var just_pressed := cur_pressed and not prev_pressed
+			prev_pressed = cur_pressed
+			if just_pressed and lockout <= 0.0:
+				if typing:
+					typing = false
+					txt_lbl.visible_characters = -1
+					hint_lbl.visible = true
+					lockout = LOCKOUT_SEC
+					if is_instance_valid(p_rect):
+						var skip_tex := CharacterArchetypeRegistry.load_portrait(eff_arch, CharacterArchetypeRegistry.get_mood_for_char_count(parsed, -1))
+						if skip_tex != null:
+							p_rect.texture = skip_tex
+				else:
+					waiting = false
+					if AudioManager != null:
+						AudioManager.play_ui_sfx("confirm")
+
+	if is_instance_valid(layer):
+		layer.queue_free()
+
+
+class _BeaconRematchCue2D extends Node2D:
+	var _t: float = 0.0
+
+	func _ready() -> void:
+		z_index = 45
+		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+
+	func _process(delta: float) -> void:
+		_t += delta
+		queue_redraw()
+
+	func _draw() -> void:
+		var bob := sin(_t * 9.0) * 3.0
+		var box := Rect2(-10.0, -10.0 + bob, 20.0, 14.0)
+		draw_rect(box, Color(0.08, 0.06, 0.03, 0.94))
+		draw_rect(box, Color(1.0, 0.78, 0.22, 0.98), false, 1.5)
+		var fnt := ZoneBannerRibbon.get_title_font()
+		draw_string(fnt, Vector2(box.position.x, box.position.y + 10.5), "!!", HORIZONTAL_ALIGNMENT_CENTER, box.size.x, 9, Color(1.0, 0.90, 0.34))

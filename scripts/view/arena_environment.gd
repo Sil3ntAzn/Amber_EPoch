@@ -49,7 +49,23 @@ const VALID_HAZARD_PRESETS: Array[String] = [
 	"storm_conduits",
 	"canopy_spores",
 	"tectonic_pulses",
+	"extinction_gravity",
 	"tri_era_conduit_shift",
+	"weather_ashfall_cinder",
+	"weather_amber_storm_arc",
+]
+const WEATHER_ASHFALL_INTERVAL: float = 8.0
+const WEATHER_AMBER_STORM_INTERVAL: float = 7.0
+const AMBER_ENERGIZE_ABILITIES: Array[String] = [
+	"volt_absorb",
+	"lightning_rod",
+	"motor_drive",
+	"static",
+	"galvanize",
+	"amber_surge",
+	"amber_coat",
+	"solar_amber",
+	"pollen_shield",
 ]
 const TRI_ERA_CYCLE_ORDER: Array[Dictionary] = [
 	{ "era": "TRIASSIC",   "hazard": "caldera_vents",  "color": Color(1.0, 0.48, 0.18) },
@@ -59,12 +75,17 @@ const TRI_ERA_CYCLE_ORDER: Array[Dictionary] = [
 
 var active_habitat_id: String = "fernhollow_camp"
 var active_theme: String = "forest"
+var active_time_phase: String = "day"
+var active_overworld_weather: String = "clear"
 var active_ambient_weather: int = GameState.Weather.NONE
+var arena_mode: String = "natural" # "natural" (zero bleachers/crowd) | "stadium" (official Gym/E4/Champion/Tower/Dojo)
+var show_spectators: bool = false
 var sky_top_color: Color = Color(0.14, 0.36, 0.56)
 var sky_horizon_color: Color = Color(0.44, 0.68, 0.66)
 var ground_tint: Color = Color.WHITE
 
 # Real-Time Arena Hazard State
+var combat_paused: bool = false
 var active_hazard_preset_id: String = ""
 var alternating_presets: PackedStringArray = PackedStringArray()
 var arena_bounds: Rect2 = Rect2(44.0, 82.0, 296.0, 96.0)
@@ -72,6 +93,7 @@ var hazard_cycle_interval: float = 4.2
 
 var _tracked_battlers: Array[ArenaBattler] = []
 var _hazard_timer: float = 0.0
+var _weather_hazard_timer: float = 0.0
 var _alternating_idx: int = 0
 var _active_hazards: Array[Dictionary] = []
 var _anim_time: float = 0.0
@@ -155,8 +177,123 @@ func get_active_clear_ring_count() -> int:
 	return _clear_rings.size()
 
 
+static func resolve_arena_presentation(battle_context: Dictionary) -> Dictionary:
+	## Strict Context-Based Spectator & Stadium Gating:
+	##  - show_spectators = true ("stadium"): ONLY Apex Trials (Gyms), Elite 4 / Circuit Council,
+	##    Champion / Cup Finals, and Battle Tower / Dojo Exhibition matches.
+	##  - show_spectators = false ("natural"): Wild encounters, Route Trainer battles, Rival ambushes,
+	##    Amber Syndicate skirmishes, and Legendary / Boss encounters (zero bleachers, zero crowd!).
+	if battle_context.has("show_spectators"):
+		var explicit_spec := bool(battle_context.get("show_spectators", false))
+		return {
+			"arena_mode": "stadium" if explicit_spec else "natural",
+			"show_spectators": explicit_spec,
+		}
+	var explicit_mode := str(battle_context.get("arena_mode", "")).strip_edges().to_lower()
+	if explicit_mode == "stadium":
+		return { "arena_mode": "stadium", "show_spectators": true }
+	if explicit_mode == "natural":
+		return { "arena_mode": "natural", "show_spectators": false }
+
+	var mode := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
+	var tid := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+	var tname := str(battle_context.get("trainer_name", "")).strip_edges().to_lower()
+	var trial_id := str(battle_context.get("trial_id", battle_context.get("apex_trial_id", ""))).strip_edges().to_lower()
+	var council_id := str(battle_context.get("councilor_id", "")).strip_edges().to_lower()
+	var combined := "%s %s %s %s" % [tid, tname, trial_id, council_id]
+
+	# 1. Explicit Official Competitive Stadium Matches ALWAYS get bleachers + pixel-art crowd
+	#    (Check Champion FIRST because Champion Vex is a Champion Finals match, not a route Rival ambush!)
+	var is_champion := (
+		bool(battle_context.get("is_champion_battle", false))
+		or bool(battle_context.get("is_cup_final", false))
+		or bool(battle_context.get("is_tournament_match", false))
+		or bool(battle_context.get("is_tournament", false))
+		or combined.contains("champion")
+		or combined.contains("cup_final")
+	)
+	if is_champion:
+		return { "arena_mode": "stadium", "show_spectators": true }
+
+	var is_elite_or_council := (
+		bool(battle_context.get("is_epoch_councilor", false))
+		or bool(battle_context.get("is_elite_four", false))
+		or bool(battle_context.get("is_council_battle", false))
+		or not council_id.is_empty()
+		or combined.contains("council_")
+		or combined.contains("councilor")
+		or combined.contains("elite_four")
+	)
+	if is_elite_or_council:
+		return { "arena_mode": "stadium", "show_spectators": true }
+
+	var is_tower_or_dojo := (
+		bool(battle_context.get("is_battle_tower", false))
+		or bool(battle_context.get("is_tower_boss", false))
+		or bool(battle_context.get("is_dojo_rematch", false))
+		or bool(battle_context.get("is_dojo_exhibition", false))
+		or bool(battle_context.get("is_exhibition_match", false))
+		or bool(battle_context.get("is_dojo_training", false))
+	)
+	if is_tower_or_dojo:
+		return { "arena_mode": "stadium", "show_spectators": true }
+
+	# 2. Hard exclusions: Wild, Legendary / Boss, Chimera Climax, Expedition, Amber Syndicate, Rival ambushes
+	var is_legendary_or_boss := (
+		bool(battle_context.get("is_legendary", false))
+		or bool(battle_context.get("is_legendary_encounter", false))
+		or bool(battle_context.get("is_chimera_climax", false))
+		or bool(battle_context.get("is_wild_boss", false))
+		or bool(battle_context.get("is_boss_encounter", false))
+		or bool(battle_context.get("is_expedition_battle", false))
+	)
+	if mode == "wild" or is_legendary_or_boss:
+		return { "arena_mode": "natural", "show_spectators": false }
+
+	var is_syndicate_or_rival := (
+		bool(battle_context.get("is_syndicate_boss", false))
+		or bool(battle_context.get("is_syndicate", false))
+		or bool(battle_context.get("is_syndicate_ambush", false))
+		or bool(battle_context.get("is_rival_battle", false))
+		or combined.contains("syndicate")
+		or combined.contains("grunt")
+		or combined.contains("vespera")
+		or combined.contains("korr")
+		or combined.contains("sera")
+		or combined.contains("rival")
+		or combined.contains("vex")
+	)
+	if is_syndicate_or_rival:
+		return { "arena_mode": "natural", "show_spectators": false }
+
+	# 3. Apex Trials (Gyms) -> Official Stadium + Crowd!
+	var is_apex_gym := (
+		bool(battle_context.get("is_apex_trial", false))
+		or bool(battle_context.get("is_gym", false))
+		or bool(battle_context.get("is_gym_leader", false))
+		or not trial_id.is_empty()
+		or not str(battle_context.get("gym_id", "")).strip_edges().is_empty()
+		or combined.contains("warden")
+		or combined.contains("gym_leader")
+	)
+	if is_apex_gym:
+		return { "arena_mode": "stadium", "show_spectators": true }
+
+	# 4. Default (Regular Route Trainers, field skirmishes, etc.) -> Natural habitat battleground, ZERO crowd!
+	return { "arena_mode": "natural", "show_spectators": false }
+
+
+func configure_arena_mode(battle_context: Dictionary) -> Dictionary:
+	var pres := resolve_arena_presentation(battle_context)
+	arena_mode = str(pres.get("arena_mode", "natural"))
+	show_spectators = bool(pres.get("show_spectators", false))
+	return pres
+
+
 func has_active_field_visuals() -> bool:
 	if not active_hazard_preset_id.is_empty() or not _active_hazards.is_empty() or not _clear_rings.is_empty():
+		return true
+	if active_overworld_weather != "clear":
 		return true
 	if GameState.active_weather != GameState.Weather.NONE or GameState.active_terrain != GameState.Terrain.NONE:
 		return true
@@ -174,6 +311,7 @@ func has_active_field_visuals() -> bool:
 func get_visual_state_summary() -> Dictionary:
 	return {
 		"weather": GameState.active_weather,
+		"overworld_weather": active_overworld_weather,
 		"terrain": GameState.active_terrain,
 		"trick_room": GameState.is_trick_room_active(),
 		"player_hazards": GameState.get_side_hazards("player"),
@@ -318,6 +456,32 @@ func _rebuild_env_terrain_particles(terrain: int) -> void:
 	_env_terrain_particles = p
 
 
+func set_habitat(habitat_id: String) -> void:
+	## Direct habitat setter supporting all 8 BattleArenaShowcase habitats as well as overworld habitat IDs.
+	var key := habitat_id.strip_edges().to_lower()
+	if key.is_empty():
+		key = "triassic_basin"
+	active_habitat_id = key
+	match key:
+		"volcanic_caldera", "obsidian_badlands":
+			active_theme = "volcanic"
+		"coastal_lagoon", "sunken_reef":
+			active_theme = "coastal"
+		"amber_canopy", "triassic_basin":
+			active_theme = "forest"
+		"glacial_ridge", "chrono_ossuary":
+			active_theme = "ruins"
+		_:
+			var cfg: Dictionary = GameState.get_habitat_config(key) if GameState != null else {}
+			active_theme = str(cfg.get("arena_theme", "forest"))
+	var pal: Dictionary = THEME_PALETTES.get(active_theme, THEME_PALETTES["forest"]) as Dictionary
+	sky_top_color = pal["sky_top"] as Color
+	sky_horizon_color = pal["sky_horizon"] as Color
+	ground_tint = pal["ground_tint"] as Color
+	queue_redraw()
+	environment_applied.emit(active_habitat_id, active_ambient_weather)
+
+
 func apply_habitat(habitat_id: String = "", weather: int = -1, sync_battle_weather: bool = true) -> void:
 	var key := habitat_id.strip_edges().to_lower()
 	if key.is_empty():
@@ -332,6 +496,8 @@ func apply_habitat(habitat_id: String = "", weather: int = -1, sync_battle_weath
 	ground_tint = pal["ground_tint"] as Color
 
 	active_ambient_weather = weather if weather >= GameState.Weather.NONE else GameState.current_overworld_weather
+	if TimeOfDayManager != null:
+		apply_time_of_day(TimeOfDayManager.current_phase)
 	if sync_battle_weather:
 		if active_ambient_weather != GameState.Weather.NONE:
 			GameState.set_weather(active_ambient_weather, AMBIENT_WEATHER_DURATION)
@@ -339,6 +505,66 @@ func apply_habitat(habitat_id: String = "", weather: int = -1, sync_battle_weath
 			GameState.clear_weather()
 
 	environment_applied.emit(active_habitat_id, active_ambient_weather)
+
+
+func apply_time_of_day(phase_name: String) -> void:
+	## Syncs outdoor battle sky & ground grading to TimeOfDayManager.current_phase!
+	var p := phase_name.strip_edges().to_lower()
+	if p.is_empty():
+		p = "day"
+	active_time_phase = p
+	# Keep volcanic/ruin subterranean overrides grounded while tinting outdoor skies cleanly
+	if active_theme == "volcanic":
+		return
+	var pal: Dictionary = THEME_PALETTES.get(active_theme, THEME_PALETTES["forest"]) as Dictionary
+	var base_top: Color = pal["sky_top"] as Color
+	var base_hor: Color = pal["sky_horizon"] as Color
+	var base_gnd: Color = pal["ground_tint"] as Color
+	match p:
+		"dawn":
+			sky_top_color = base_top.lerp(Color(0.26, 0.38, 0.60), 0.55)
+			sky_horizon_color = base_hor.lerp(Color(0.96, 0.72, 0.52), 0.65)
+			ground_tint = base_gnd.lerp(Color(1.0, 0.90, 0.80), 0.35)
+		"dusk":
+			sky_top_color = base_top.lerp(Color(0.18, 0.22, 0.44), 0.68)
+			sky_horizon_color = base_hor.lerp(Color(0.95, 0.52, 0.26), 0.78)
+			ground_tint = base_gnd.lerp(Color(0.96, 0.76, 0.60), 0.42)
+		"night":
+			sky_top_color = Color(0.05, 0.08, 0.20)
+			sky_horizon_color = Color(0.14, 0.20, 0.38)
+			ground_tint = base_gnd.lerp(Color(0.62, 0.70, 0.92), 0.52)
+		_:
+			sky_top_color = base_top
+			sky_horizon_color = base_hor
+			ground_tint = base_gnd
+	queue_redraw()
+
+
+func apply_overworld_weather(weather_id: String, battlers: Array[ArenaBattler] = []) -> void:
+	## Syncs dynamic outdoor WeatherManager presets into ArenaEnvironment hazards & sky grading!
+	var clean: String = WeatherManager.sanitize_weather(weather_id) if WeatherManager != null else weather_id.strip_edges().to_lower()
+	if not clean in ["clear", "volcanic_ashfall", "tropical_rain", "amber_storm"]:
+		clean = "clear"
+	active_overworld_weather = clean
+	_weather_hazard_timer = 0.0
+	if not battlers.is_empty():
+		_tracked_battlers = battlers.duplicate()
+
+	match active_overworld_weather:
+		"volcanic_ashfall":
+			sky_top_color = sky_top_color.lerp(Color(0.24, 0.21, 0.22), 0.42)
+			sky_horizon_color = sky_horizon_color.lerp(Color(0.76, 0.44, 0.26), 0.48)
+			ground_tint = ground_tint.lerp(Color(0.92, 0.80, 0.72), 0.30)
+		"tropical_rain":
+			sky_top_color = sky_top_color.lerp(Color(0.22, 0.34, 0.40), 0.46)
+			sky_horizon_color = sky_horizon_color.lerp(Color(0.36, 0.50, 0.54), 0.48)
+			ground_tint = ground_tint.lerp(Color(0.80, 0.90, 0.94), 0.30)
+		"amber_storm":
+			sky_top_color = sky_top_color.lerp(Color(0.18, 0.14, 0.28), 0.58)
+			sky_horizon_color = sky_horizon_color.lerp(Color(0.68, 0.50, 0.30), 0.52)
+			ground_tint = ground_tint.lerp(Color(0.86, 0.78, 0.70), 0.36)
+
+	queue_redraw()
 
 
 func trigger_trial_hazard_preset(preset_id: String, battlers: Array[ArenaBattler] = []) -> bool:
@@ -415,7 +641,7 @@ func get_active_hazard_count() -> int:
 
 
 func _process(delta: float) -> void:
-	if not has_active_field_visuals():
+	if not has_active_field_visuals() or combat_paused:
 		return
 	if is_inside_tree() and get_tree() != null and get_tree().paused:
 		return
@@ -432,6 +658,18 @@ func _process(delta: float) -> void:
 				_alternating_idx += 1
 				active_hazard_preset_id = next_preset
 				spawn_hazard_event(next_preset)
+
+	# Dynamic Overworld Weather PB Ranked telegraphed battle hazards (Ashfall every 8s / Amber Storm every 7s)
+	if active_overworld_weather == "volcanic_ashfall":
+		_weather_hazard_timer += delta
+		if _weather_hazard_timer >= WEATHER_ASHFALL_INTERVAL:
+			_weather_hazard_timer = 0.0
+			spawn_hazard_event("weather_ashfall_cinder")
+	elif active_overworld_weather == "amber_storm":
+		_weather_hazard_timer += delta
+		if _weather_hazard_timer >= WEATHER_AMBER_STORM_INTERVAL:
+			_weather_hazard_timer = 0.0
+			spawn_hazard_event("weather_amber_storm_arc")
 
 	_tick_active_hazards(delta)
 	_tick_clear_rings(delta)
@@ -521,6 +759,42 @@ func spawn_hazard_event(preset_id: String = "") -> Dictionary:
 				"active_dur": 0.75,
 				"triggered": false,
 			}
+		"extinction_gravity":
+			h = {
+				"kind": "extinction_gravity",
+				"phase": "telegraph",
+				"pos": center,
+				"radius": 132.0,
+				"max_radius": 132.0,
+				"elapsed": 0.0,
+				"telegraph_dur": 1.3,
+				"active_dur": 0.70,
+				"triggered": false,
+			}
+		"weather_ashfall_cinder":
+			var cinder_pos := _pick_battler_or_arena_point()
+			h = {
+				"kind": "weather_ashfall_cinder",
+				"phase": "telegraph",
+				"pos": cinder_pos,
+				"radius": 32.0,
+				"elapsed": 0.0,
+				"telegraph_dur": 1.35,
+				"active_dur": 0.45,
+				"triggered": false,
+			}
+		"weather_amber_storm_arc":
+			var arc_pos := _pick_battler_or_arena_point()
+			h = {
+				"kind": "weather_amber_storm_arc",
+				"phase": "telegraph",
+				"pos": arc_pos,
+				"radius": 36.0,
+				"elapsed": 0.0,
+				"telegraph_dur": 1.20,
+				"active_dur": 0.45,
+				"triggered": false,
+			}
 
 	_active_hazards.append(h)
 	hazard_telegraph_spawned.emit(key, h["pos"] as Vector2)
@@ -559,7 +833,9 @@ func _tick_active_hazards(delta: float) -> void:
 	var surviving: Array[Dictionary] = []
 	for h in _active_hazards:
 		var kind: String = str(h["kind"])
-		h["elapsed"] = float(h["elapsed"]) + delta
+		# Tropical Rain waters down Fire ground hazards twice as fast!
+		var rain_douse_mult: float = 2.0 if (active_overworld_weather == "tropical_rain" and (kind == "caldera_vents" or kind == "weather_ashfall_cinder")) else 1.0
+		h["elapsed"] = float(h["elapsed"]) + delta * rain_douse_mult
 		var elapsed: float = float(h["elapsed"])
 		var tele_dur: float = float(h["telegraph_dur"])
 		var active_dur: float = float(h["active_dur"])
@@ -580,6 +856,11 @@ func _tick_active_hazards(delta: float) -> void:
 					_apply_hazard_effect(h)
 			elif kind == "tectonic_pulses":
 				h["radius"] = lerpf(12.0, float(h["max_radius"]), active_t)
+				if not bool(h["triggered"]):
+					h["triggered"] = true
+					_apply_hazard_effect(h)
+			elif kind == "extinction_gravity":
+				h["radius"] = lerpf(float(h["max_radius"]), 18.0, active_t)
 				if not bool(h["triggered"]):
 					h["triggered"] = true
 					_apply_hazard_effect(h)
@@ -635,6 +916,59 @@ func _apply_hazard_effect(h: Dictionary) -> int:
 					push_dir = Vector2.LEFT if b.is_in_group("player_battlers") else Vector2.RIGHT
 				b.global_position += push_dir * 16.0
 				affected += 1
+			"extinction_gravity":
+				if b.is_unstable_chimera:
+					continue # Chimera is immune to its own K-Pg singularity pulse
+				var grav_chip := maxi(1, int(round(float(b.max_hp) * 0.09)))
+				b.take_damage(grav_chip)
+				b.modify_stat_stage("spd", -1, false)
+				var pull_dir := b.global_position.direction_to(pos)
+				if pull_dir.length_squared() > 0.01:
+					b.global_position += pull_dir * 14.0
+				affected += 1
+			"weather_ashfall_cinder":
+				if b.global_position.distance_to(pos) <= float(h["radius"]):
+					if b.has_ability("flash_fire"):
+						# Flash Fire absorbs Ashfall cinders cleanly for +25% Fire power!
+						b._flash_fire_boosted = true
+						affected += 1
+						continue
+					if b.has_type("fire") or b.has_type("rock"):
+						continue # Fire & Rock fighters shrug off falling volcanic cinders
+					var ash_chip := maxi(1, int(round(float(b.max_hp) * 0.05)))
+					b.take_damage(ash_chip)
+					if b.status == ArenaBattler.StatusCondition.NONE and randf() < 0.25:
+						b.try_apply_status(ArenaBattler.StatusCondition.BURN)
+					affected += 1
+			"weather_amber_storm_arc":
+				if b.global_position.distance_to(pos) <= float(h["radius"]):
+					var ab_l := str(b.ability).strip_edges().to_lower()
+					if ab_l == "lightning_rod":
+						# Lightning Rod absorbs Amber Storm arcs to heal 10% max HP and boost Atk +1!
+						if b.hp < b.max_hp:
+							var lr_heal := maxi(1, int(round(float(b.max_hp) * 0.10)))
+							b.hp = mini(b.max_hp, b.hp + lr_heal)
+							b._sync_hp_to_party()
+							b.hp_changed.emit(b.hp, b.max_hp)
+						b.modify_stat_stage("atk", 1, false)
+						b.modify_stat_stage("sp_atk", 1, false)
+						affected += 1
+						continue
+					if b.has_type("electric") or AMBER_ENERGIZE_ABILITIES.has(ab_l):
+						# Energize Electric / Amber-attuned fighters near the static arc!
+						b.modify_stat_stage("sp_atk", 1, false)
+						b.modify_stat_stage("spd", 1, false)
+						affected += 1
+						continue
+					if b.has_type("ground"):
+						continue # Ground immune to Electric arc chip
+					var storm_chip := maxi(1, int(round(float(b.max_hp) * 0.08)))
+					b.take_damage(storm_chip)
+					if b.status == ArenaBattler.StatusCondition.NONE and randf() < 0.25:
+						b.try_apply_status(ArenaBattler.StatusCondition.PARALYSIS)
+					elif randf() < 0.25:
+						b.modify_stat_stage("spd", -1, false)
+					affected += 1
 
 	if affected > 0:
 		BattleSFX.play_cue("parry", self)
@@ -677,11 +1011,19 @@ func _draw() -> void:
 			"caldera_vents":
 				var r: float = float(h["radius"])
 				if phase == "telegraph":
-					draw_circle(pos, r, Color(1.0, 0.42, 0.14, 0.16 * pulse))
-					draw_arc(pos, r, 0.0, TAU, 32, Color(1.0, 0.58, 0.18, 0.85 * pulse), 2.0)
+					# Crisp basalt-rimmed magma telegraph ring + pulsing inner fissure crosshair
+					draw_circle(pos, r, Color(1.0, 0.36, 0.10, 0.18 * pulse))
+					draw_arc(pos, r + 1.5, 0.0, TAU, 32, Color("#1A1B20", 0.78), 2.5)
+					draw_arc(pos, r, 0.0, TAU, 32, Color(1.0, 0.62, 0.20, 0.92 * pulse), 2.0)
+					draw_arc(pos, r * 0.52, 0.0, TAU, 24, Color(1.0, 0.84, 0.36, 0.72 * pulse), 1.2)
+					draw_line(pos + Vector2(-6.0, 0.0), pos + Vector2(6.0, 0.0), Color(1.0, 0.78, 0.30, 0.82 * pulse), 1.2)
+					draw_line(pos + Vector2(0.0, -6.0), pos + Vector2(0.0, 6.0), Color(1.0, 0.78, 0.30, 0.82 * pulse), 1.2)
 				else:
-					draw_circle(pos, r, Color(1.0, 0.52, 0.12, 0.55))
-					draw_arc(pos, r * 1.1, 0.0, TAU, 32, Color(1.0, 0.92, 0.46, 0.95), 3.0)
+					# Molten volcanic eruption core + bright amber-gold shockwave rim
+					draw_circle(pos, r, Color(1.0, 0.44, 0.10, 0.56))
+					draw_circle(pos, r * 0.55, Color(1.0, 0.84, 0.34, 0.72))
+					draw_arc(pos, r * 1.12, 0.0, TAU, 32, Color(1.0, 0.94, 0.52, 0.96), 3.0)
+					draw_arc(pos, r * 0.78, 0.0, TAU, 28, Color(1.0, 0.52, 0.14, 0.88), 1.8)
 			"storm_conduits":
 				var lh: float = float(h["lane_half_h"])
 				var rect := Rect2(arena_bounds.position.x, pos.y - lh, arena_bounds.size.x, lh * 2.0)
@@ -704,6 +1046,34 @@ func _draw() -> void:
 				else:
 					draw_arc(pos, r, 0.0, TAU, 40, Color(0.96, 0.68, 0.24, 0.92), 3.5)
 					draw_arc(pos, maxf(4.0, r - 6.0), 0.0, TAU, 36, Color(1.0, 0.92, 0.64, 0.55), 1.5)
+			"extinction_gravity":
+				var gr: float = float(h["radius"])
+				if phase == "telegraph":
+					draw_circle(pos, gr * 0.55, Color(0.76, 0.14, 0.12, 0.14 * pulse))
+					draw_arc(pos, gr, 0.0, TAU, 40, Color(1.0, 0.32, 0.16, 0.85 * pulse), 2.5)
+				else:
+					draw_circle(pos, maxf(10.0, gr * 0.45), Color(0.28, 0.04, 0.08, 0.48))
+					draw_arc(pos, gr, 0.0, TAU, 40, Color(1.0, 0.24, 0.18, 0.96), 4.0)
+					draw_arc(pos, maxf(6.0, gr - 8.0), 0.0, TAU, 32, Color(1.0, 0.74, 0.22, 0.82), 2.0)
+			"weather_ashfall_cinder":
+				var cr: float = float(h["radius"])
+				if phase == "telegraph":
+					draw_circle(pos, cr, Color(0.95, 0.38, 0.14, 0.14 * pulse))
+					draw_arc(pos, cr, 0.0, TAU, 28, Color(1.0, 0.52, 0.20, 0.88 * pulse), 2.0)
+					draw_circle(pos, 4.0, Color(1.0, 0.76, 0.34, 0.75 * pulse))
+				else:
+					draw_circle(pos, cr, Color(1.0, 0.46, 0.14, 0.52))
+					draw_arc(pos, cr * 1.12, 0.0, TAU, 28, Color(1.0, 0.88, 0.42, 0.96), 3.0)
+			"weather_amber_storm_arc":
+				var ar: float = float(h["radius"])
+				if phase == "telegraph":
+					draw_circle(pos, ar, Color(1.0, 0.76, 0.22, 0.14 * pulse))
+					draw_arc(pos, ar, 0.0, TAU, 32, Color(1.0, 0.80, 0.26, 0.90 * pulse), 2.0)
+					draw_arc(pos, ar * 0.65, 0.0, TAU, 24, Color(0.32, 0.94, 1.0, 0.72 * pulse), 1.2)
+				else:
+					draw_circle(pos, ar, Color(1.0, 0.84, 0.30, 0.46))
+					draw_arc(pos, ar * 1.15, 0.0, TAU, 32, Color(0.45, 0.96, 1.0, 0.96), 3.2)
+					draw_line(pos + Vector2(0.0, -48.0), pos, Color(1.0, 0.96, 0.62, 0.98), 3.0)
 
 	# 6. Expanding Hazard Removal Shockwave Rings (Rapid Spin / Defog)
 	for ring in _clear_rings:

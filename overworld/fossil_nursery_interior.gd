@@ -95,8 +95,31 @@ func open_nursery_console(acting_player: OverworldPlayer = null) -> FossilNurser
 	return popup
 
 
+func play_clueless_caretaker_gag(acting_player: OverworldPlayer = null, then_open_console: bool = true) -> void:
+	if GagEncounterManager == null:
+		if then_open_console:
+			open_nursery_console(acting_player)
+		return
+	var gd := GagEncounterManager.get_gag("clueless_nesting_caretaker")
+	var raw_lines: Variant = gd.get("dialogue_lines", [
+		"We have no idea how it got there! Your two giant carnivores were just staring at each other and—boom, an egg."
+	])
+	var lines := PackedStringArray()
+	if raw_lines is Array:
+		for l in (raw_lines as Array):
+			lines.append(str(l))
+	GagEncounterManager.mark_gag_flagged("clueless_nesting_caretaker", true, false)
+	var cb := (func() -> void: open_nursery_console(acting_player)) if then_open_console else Callable()
+	GagEncounterManager.show_gag_dialogue("CARETAKER VERA", lines, "trial_guide", acting_player, cb)
+
+
 func _on_caretaker_interacted(acting_player: OverworldPlayer) -> void:
-	open_nursery_console(acting_player)
+	var has_egg := GameState != null and not GameState.nursery_egg_ready.is_empty()
+	var first_time := GagEncounterManager != null and not GagEncounterManager.is_gag_flagged("clueless_nesting_caretaker")
+	if has_egg or first_time:
+		play_clueless_caretaker_gag(acting_player, true)
+	else:
+		open_nursery_console(acting_player)
 
 
 class _NurseryCaretakerNPC extends StaticBody2D:

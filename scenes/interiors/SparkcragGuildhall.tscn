@@ -1,0 +1,37 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/interiors/sparkcrag_guildhall.gd" id="1_guild"]
+[ext_resource type="Script" path="res://scripts/world/ZoneTransitionPortal.gd" id="2_portal"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Exit"]
+size = Vector2(44, 16)
+
+[node name="SparkcragGuildhall" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_guild")
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="entry_door" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(0, 82)
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="ExitPortal" type="Area2D" parent="Warps"]
+position = Vector2(0, 108)
+script = ExtResource("2_portal")
+target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
+target_zone_id = "sparkcrag_city"
+target_spawn_id = "FromSparkcragGuildhall"
+zone_display_name = "SPARKCRAG"
+habitat_subtitle = "STORM-GLASS CLIFFS"
+facing_direction = Vector2(0, 1)
+require_interact = false
+target_habitat_id = "obsidian_badlands"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/ExitPortal"]
+shape = SubResource("Rect_Exit")

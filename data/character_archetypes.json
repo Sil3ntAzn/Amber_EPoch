@@ -1,0 +1,286 @@
+{
+  "version": 1,
+  "description": "Unified single-source-of-truth Character Archetype Registry for Amber Epoch (Kindle Isles HD-2D).",
+  "archetypes": {
+    "paleo_tech_guy": {
+      "display_name": "Paleo-Tech / AmberBox Guy",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_paleo_tech_guy_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_neutral.png",
+      "voice_blip_pitch": 1.0,
+      "dialogue_bank_id": "paleo_tech_guy",
+      "aliases": ["amberbox_guy", "paleo_tech", "mart_clerk", "medbay_mart_clerk", "tinkerer", "engineer", "craftsman"]
+    },
+    "trial_guide": {
+      "display_name": "Trial Guide",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_trial_guide_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/trial_guide_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/trial_guide_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/trial_guide_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/trial_guide_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/trial_guide_neutral.png",
+      "voice_blip_pitch": 1.02,
+      "dialogue_bank_id": "trial_guide",
+      "aliases": ["arena_scout", "gym_guide", "scout_male", "scout", "guide", "basalt_town_scout"]
+    },
+    "youngster": {
+      "display_name": "Youngster",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_youngster_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/youngster_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/youngster_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/youngster_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/youngster_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/youngster_neutral.png",
+      "voice_blip_pitch": 1.15,
+      "dialogue_bank_id": "curious_kid",
+      "aliases": ["curious_kid", "kid", "spectator_youngster", "basalt_youngster", "medbay_waiting_npc"]
+    },
+    "splicer_geek": {
+      "display_name": "Splicer Geek / Crucible Researcher",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_splicer_geek_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_neutral.png",
+      "voice_blip_pitch": 1.06,
+      "dialogue_bank_id": "splicer_researcher",
+      "aliases": ["splicer_researcher", "crucible_researcher", "scientist", "lab_assistant_m", "lab_assistant_f", "spectator_scholar"]
+    },
+    "ruin_maniac": {
+      "display_name": "Ruin Maniac / Fossil Appraiser",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_ruin_maniac_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/ruin_maniac_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/ruin_maniac_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/ruin_maniac_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/ruin_maniac_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/ruin_maniac_neutral.png",
+      "voice_blip_pitch": 0.94,
+      "dialogue_bank_id": "ruin_maniac",
+      "aliases": ["fossil_appraiser", "excavator", "guild_digger", "spectator_hiker", "hiker"]
+    },
+    "reef_diver": {
+      "display_name": "Swimmer / Reef Diver",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_reef_diver_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/reef_diver_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/reef_diver_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/reef_diver_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/reef_diver_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/reef_diver_neutral.png",
+      "voice_blip_pitch": 1.05,
+      "dialogue_bank_id": "reef_diver",
+      "aliases": ["swimmer", "diver", "angler", "dockworker", "basalt_old_angler"]
+    },
+    "campfire_lorekeeper": {
+      "display_name": "Campfire Lorekeeper",
+      "overworld_sprite_frames": "res://assets/characters/bw2/archetype_campfire_lorekeeper_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
+      "voice_blip_pitch": 0.85,
+      "dialogue_bank_id": "lore_keeper",
+      "aliases": ["lore_keeper", "skeptical_elder", "elder", "chronicler", "sage", "archivist", "spectator_elder"]
+    },
+    "team_talon_grunt": {
+      "display_name": "Team Talon Grunt",
+      "overworld_sprite_frames": "res://assets/characters/bw2/syndicate_grunt_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/archetypes/team_talon_grunt_neutral.png",
+        "happy": "res://assets/characters/bw2/portraits/archetypes/team_talon_grunt_happy.png",
+        "surprised": "res://assets/characters/bw2/portraits/archetypes/team_talon_grunt_surprised.png",
+        "angry": "res://assets/characters/bw2/portraits/archetypes/team_talon_grunt_angry.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/talon_grunt.png",
+      "voice_blip_pitch": 0.96,
+      "dialogue_bank_id": "team_talon_grunt",
+      "aliases": ["grunt", "syndicate_grunt", "talon_grunt", "siphoner", "route1_syndicate_grunt"]
+    },
+    "storm_chaser": {
+      "display_name": "Storm Chaser",
+      "overworld_sprite_frames": "res://assets/characters/bw2/scout_female_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/mika.png",
+        "happy": "res://assets/portraits/mika.png",
+        "surprised": "res://assets/portraits/mika.png",
+        "angry": "res://assets/portraits/mika.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/mika.png",
+      "voice_blip_pitch": 1.06,
+      "dialogue_bank_id": "storm_chaser",
+      "aliases": ["scout_female", "ace_trainer", "spectator_lass", "spectator_cyclist"]
+    },
+    "veteran_tamer": {
+      "display_name": "Veteran Tamer",
+      "overworld_sprite_frames": "res://assets/characters/bw2/ranger_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/bram.png",
+        "happy": "res://assets/portraits/bram.png",
+        "surprised": "res://assets/portraits/bram.png",
+        "angry": "res://assets/portraits/bram.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/bram.png",
+      "voice_blip_pitch": 0.90,
+      "dialogue_bank_id": "veteran_tamer",
+      "aliases": ["ranger", "veteran", "duelist", "elite_scout"]
+    },
+    "professor": {
+      "display_name": "Professor Ginkgo / Von Valencius",
+      "overworld_sprite_frames": "res://assets/characters/bw2/professor_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/valencius_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/professor_von_valencius.png",
+      "voice_blip_pitch": 0.85,
+      "dialogue_bank_id": "professor",
+      "aliases": ["valencius", "prof_ginkgo", "ginkgo"]
+    },
+    "rival_vex": {
+      "display_name": "Rival Vex",
+      "overworld_sprite_frames": "res://assets/characters/bw2/rival_vex_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/vex_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/vex_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/vex_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/vex_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/vex_trainer.png",
+      "voice_blip_pitch": 1.04,
+      "dialogue_bank_id": "rival_vex",
+      "aliases": ["vex", "rival", "route1_vex_warning"]
+    },
+    "warden_taro": {
+      "display_name": "Warden Taro",
+      "overworld_sprite_frames": "res://assets/characters/bw2/taro_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/taro_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/taro_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/taro_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/taro_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/taro_portrait.png",
+      "voice_blip_pitch": 0.85,
+      "dialogue_bank_id": "warden_taro_trial_01",
+      "aliases": ["taro"]
+    },
+    "director_vespera": {
+      "display_name": "Director Vespera",
+      "overworld_sprite_frames": "res://assets/characters/bw2/vespera_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/vespera_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/vesper.png",
+      "voice_blip_pitch": 0.90,
+      "dialogue_bank_id": "director_vespera",
+      "aliases": ["vespera", "stranger_obsidian"]
+    },
+    "admin_korr": {
+      "display_name": "Admin Korr",
+      "overworld_sprite_frames": "res://assets/characters/bw2/korr_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/korr_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/korr_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/korr_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/korr_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/korr_portrait.png",
+      "voice_blip_pitch": 0.86,
+      "dialogue_bank_id": "admin_korr",
+      "aliases": ["korr"]
+    },
+    "admin_sera": {
+      "display_name": "Admin Sera",
+      "overworld_sprite_frames": "res://assets/characters/bw2/sera_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/sera_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/sera_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/sera_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/sera_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/sera_portrait.png",
+      "voice_blip_pitch": 1.05,
+      "dialogue_bank_id": "admin_sera",
+      "aliases": ["sera"]
+    },
+    "grand_warden_aurelius": {
+      "display_name": "Grand Warden Aurelius",
+      "overworld_sprite_frames": "res://assets/characters/bw2/aurelius_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/aurelius_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+      "voice_blip_pitch": 0.84,
+      "dialogue_bank_id": "grand_warden_aurelius",
+      "aliases": ["aurelius"]
+    },
+    "master_cog": {
+      "display_name": "Master Cog",
+      "overworld_sprite_frames": "res://assets/characters/bw2/master_cog_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/master_cog_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/master_cog_portrait.png",
+      "voice_blip_pitch": 0.86,
+      "dialogue_bank_id": "master_cog",
+      "aliases": ["wheelwright", "wheelworks"]
+    },
+    "nurse": {
+      "display_name": "Med-Bay Nurse",
+      "overworld_sprite_frames": "res://assets/characters/bw2/med_nurse_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/nurse_joy.png",
+        "happy": "res://assets/portraits/nurse_joy.png",
+        "surprised": "res://assets/portraits/nurse_joy.png",
+        "angry": "res://assets/portraits/nurse_joy.png"
+      },
+      "battle_sprite": "res://assets/portraits/nurse_joy.png",
+      "voice_blip_pitch": 1.08,
+      "dialogue_bank_id": "medbay_nurse",
+      "aliases": ["medbay_nurse", "nurse_joy"]
+    },
+    "mom": {
+      "display_name": "Mom (Wren)",
+      "overworld_sprite_frames": "res://assets/characters/bw2/mom_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/wren.png",
+        "happy": "res://assets/portraits/wren.png",
+        "surprised": "res://assets/portraits/wren.png",
+        "angry": "res://assets/portraits/wren.png"
+      },
+      "battle_sprite": "res://assets/portraits/wren.png",
+      "voice_blip_pitch": 1.02,
+      "dialogue_bank_id": "mom",
+      "aliases": ["wren", "guardian"]
+    }
+  }
+}

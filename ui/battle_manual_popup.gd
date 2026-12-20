@@ -14,7 +14,7 @@ const PAGES: Array[Dictionary] = [
 	{
 		"short": "1. ARENA",
 		"title": "REAL-TIME ARENA BASICS",
-		"accent": Color(0.18, 0.92, 0.98),
+		"accent": Color("#F4A236"),
 		"diagram": "arena",
 		"bullets": [
 			"• REAL-TIME COMBAT: No turn waiting! Creatures move, kite, and fire moves on individual COOLDOWNS instead of PP.",
@@ -23,20 +23,20 @@ const PAGES: Array[Dictionary] = [
 		],
 	},
 	{
-		"short": "2. GUARD",
-		"title": "GUARDING, PARRYING & SUBSTITUTES",
-		"accent": Color(0.35, 0.96, 0.88),
+		"short": "2. SHIELD",
+		"title": "PROTECT, SCREENS & SUBSTITUTES",
+		"accent": Color("#66C8A8"),
 		"diagram": "guard",
 		"bullets": [
-			"• PROTECT / DETECT: Opens a cyan shield window (SHIELDED pill). Consecutive uses decay: 100% -> 33% -> 11%.",
-			"• SUBSTITUTE DECOY: Spends 25% Max HP to deploy a physical decoy in front of you; foes must break it first.",
-			"• COUNTERPLAY: Sound Moves (Hyper Voice, Bug Buzz) bypass decoys completely. Multi-Hit Moves shatter decoys & bleed extra hits!",
+			"• PROTECT / DETECT / SPIKY SHIELD / ENDURE: Cast real defensive moves to block attacks or endure lethal blows. Consecutive uses decay: 100% -> 33% -> 11%.",
+			"• REFLECT & LIGHT SCREEN: Defensive screens cut incoming damage and can trigger shielding abilities like Amber Conduit.",
+			"• SUBSTITUTE DECOY: Spends 25% Max HP to deploy a physical decoy in front of you; Sound & Multi-Hit moves counterplay decoys!",
 		],
 	},
 	{
 		"short": "3. SWITCH",
 		"title": "SWITCHING, PIVOTS & TRAPPING",
-		"accent": Color(0.98, 0.72, 0.24),
+		"accent": Color("#E8A442"),
 		"diagram": "switch",
 		"bullets": [
 			"• BENCH SWAPS & PIVOTS: Swap healthy allies mid-fight. U-turn / Volt Switch deal damage then pivot out safely.",
@@ -47,7 +47,7 @@ const PAGES: Array[Dictionary] = [
 	{
 		"short": "4. STATUS",
 		"title": "STATUS, DISRUPTION & FIELD CONTROL",
-		"accent": Color(0.88, 0.46, 1.0),
+		"accent": Color("#B87CE0"),
 		"diagram": "status",
 		"bullets": [
 			"• STATUS BADGES: BRN (-ATK + DoT), PSN/TOX (DoT), PAR (Slow/Stun), SLP, FRZ. TAUNT locks all Status moves; HAZE resets all stat stages.",
@@ -58,7 +58,7 @@ const PAGES: Array[Dictionary] = [
 	{
 		"short": "5. GROWTH",
 		"title": "PROGRESSION & PRIMAL AWAKENING",
-		"accent": Color(0.42, 0.94, 0.56),
+		"accent": Color("#62C87E"),
 		"diagram": "growth",
 		"bullets": [
 			"• EV TRAINING: Use Vitamins (+10 EV, max 252/stat, 510 total) and EV-Reducing Berries (-10 EV) to optimize spreads.",
@@ -89,6 +89,9 @@ func _init(start_tab: int = 0, font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_active_tab = clampi(initial_tab, 0, PAGES.size() - 1)
 	_build_ui()
 	select_tab(_active_tab, false)
@@ -114,10 +117,10 @@ func select_tab(tab_index: int, play_sfx: bool = true) -> void:
 	var accent: Color = page["accent"] as Color
 
 	if is_instance_valid(_main_panel):
-		_main_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.08, 0.14, 0.98), accent, 2, 6))
+		_main_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	if is_instance_valid(_page_title_lbl):
 		_page_title_lbl.text = str(page["title"])
-		_page_title_lbl.add_theme_color_override("font_color", accent.lightened(0.22))
+		_page_title_lbl.add_theme_color_override("font_color", accent.lightened(0.18))
 	if is_instance_valid(_page_footer_lbl):
 		_page_footer_lbl.text = "PAGE %d / %d   |   [◀ / ▶] SWITCH TAB   |   [ESC] CLOSE" % [_active_tab + 1, PAGES.size()]
 
@@ -127,8 +130,9 @@ func select_tab(tab_index: int, play_sfx: bool = true) -> void:
 		var is_sel := (i == _active_tab)
 		btn.add_theme_stylebox_override(
 			"normal",
-			_make_style(tab_accent.darkened(0.68) if is_sel else Color(0.11, 0.14, 0.21), tab_accent if is_sel else Color(0.32, 0.40, 0.52), 2 if is_sel else 1, 2)
+			_make_style(Color("#322618") if is_sel else Color("#181920"), tab_accent if is_sel else Color("#6E5030"), 1, 3)
 		)
+		btn.add_theme_color_override("font_color", Color("#FFE8B0") if is_sel else Color("#C8BEA8"))
 
 	if is_instance_valid(_body_box):
 		for child in _body_box.get_children():
@@ -136,12 +140,12 @@ func select_tab(tab_index: int, play_sfx: bool = true) -> void:
 		var bullets: Array = page["bullets"] as Array
 		for raw_line in bullets:
 			var card := PanelContainer.new()
-			card.add_theme_stylebox_override("panel", _make_style(Color(0.09, 0.12, 0.19, 0.94), Color(accent.r, accent.g, accent.b, 0.42), 1, 4))
+			card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 4, Color("#8C6239")))
 			_body_box.add_child(card)
 			var lbl := Label.new()
 			lbl.text = str(raw_line)
 			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_style_label(lbl, 7, Color(0.92, 0.96, 1.0))
+			_style_label(lbl, 6, Color("#EFE8DA"))
 			card.add_child(lbl)
 
 	if is_instance_valid(_diagram_view):
@@ -248,7 +252,7 @@ func _build_ui() -> void:
 	var diag_panel := PanelContainer.new()
 	diag_panel.custom_minimum_size = Vector2(114.0, 0.0)
 	diag_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	diag_panel.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.06, 0.11, 0.96), Color(0.24, 0.42, 0.58), 1, 3))
+	diag_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 4, Color("#8C6239")))
 	body_hbox.add_child(diag_panel)
 
 	_diagram_view = _TacticalDiagramView.new()
@@ -261,6 +265,7 @@ func _build_ui() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	body_hbox.add_child(scroll)
 
 	_body_box = VBoxContainer.new()
@@ -271,7 +276,7 @@ func _build_ui() -> void:
 	# Footer Hint Bar
 	_page_footer_lbl = Label.new()
 	_page_footer_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_page_footer_lbl, 6, Color(0.68, 0.80, 0.92))
+	_style_label(_page_footer_lbl, 6, Color("#C4B295"))
 	vbox.add_child(_page_footer_lbl)
 
 
@@ -281,10 +286,10 @@ func _make_button(text: String) -> Button:
 	if pixel_font != null:
 		btn.add_theme_font_override("font", pixel_font)
 	btn.add_theme_font_size_override("font_size", 6)
-	btn.add_theme_stylebox_override("normal", _make_style(Color(0.11, 0.15, 0.22), Color(0.36, 0.54, 0.72), 1, 2))
-	btn.add_theme_stylebox_override("hover", _make_style(Color(0.18, 0.26, 0.38), Color(0.20, 0.92, 0.98), 1, 2))
-	btn.add_theme_stylebox_override("focus", _make_style(Color(0.20, 0.30, 0.42), Color(1.0, 0.86, 0.30), 2, 2))
-	btn.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0))
+	btn.add_theme_stylebox_override("normal", _make_style(Color("#1B1C22"), Color("#8C6239"), 1, 2))
+	btn.add_theme_stylebox_override("hover", _make_style(Color("#2D251A"), Color("#F4A236"), 1, 2))
+	btn.add_theme_stylebox_override("focus", _make_style(Color("#322719"), Color("#F4A236"), 1, 2))
+	btn.add_theme_color_override("font_color", Color("#F5EFE6"))
 	return btn
 
 
@@ -311,7 +316,7 @@ func _style_label(lbl: Label, size: int, color: Color) -> void:
 
 class _TacticalDiagramView extends Control:
 	var _kind: String = "arena"
-	var _accent: Color = Color(0.18, 0.92, 0.98)
+	var _accent: Color = Color("#F4A236")
 	var _t: float = 0.0
 
 	func _ready() -> void:

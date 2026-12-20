@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="CitadelHouse" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "citadel_house"
+building_preset = "custom"
+building_id = "citadel_house"
+building_title = "CITADEL RESIDENCE"
+plaque_short_label = "CITADEL HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+footprint_size = Vector2(82, 52)
+facade_height = 50.0
+roof_height = 34.0
+door_width = 22.0
+accent_color = Color(0.94, 0.68, 0.3, 1.0)
+hologram_icon = "none"
+exit_tile_offset = Vector2(0, 22)

@@ -1,0 +1,18 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+
+[node name="ShrineTideglassKyogre" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_tideglass_kyogre"
+legendary_species_id = "kyogre"
+boss_level = 78
+cave_theme = "abyssal"
+biome_layout_override = "abyssal_sea_cave"
+shrine_title_override = "TIDEGLASS ABYSSAL SEA-CAVE"
+entrance_style_override = "breach_abyss"
+required_key_item = "abyssal_tide_orb"
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/tideglass_cove.tscn"

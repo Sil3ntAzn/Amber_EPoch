@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mechanics/RotomMonitorEncounter.gd" id="1_mon"]
+
+[sub_resource type="RectangleShape2D" id="Rect_RotomMon"]
+size = Vector2(24, 22)
+
+[node name="RotomMonitorEncounter" type="Area2D"]
+texture_filter = 1
+script = ExtResource("1_mon")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_RotomMon")

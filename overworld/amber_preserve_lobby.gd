@@ -174,9 +174,9 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 	vbox.add_child(title)
 
 	var info := Label.new()
-	info.text = "PASS FEE: %dG  |  CREDITS: %dG\nINCLUDES: %d PRESERVE ORBS + 05:00 TIMER\nACTIVE BIO-DOME: %s (%s)  |  1.5x SHINY ODDS" % [
-		EXPEDITION_FEE,
-		GameState.wallet,
+	info.text = "PASS FEE: %s  |  WALLET: %s\nINCLUDES: %d PRESERVE BALLS + 05:00 TIMER\nACTIVE BIO-DOME: %s (%s)  |  1.5x SHINY ODDS" % [
+		GameState.format_pokedollars(EXPEDITION_FEE),
+		GameState.format_pokedollars(GameState.wallet),
 		EXPEDITION_ORBS,
 		GameState.preserve_active_era.to_upper(),
 		GameState.preserve_active_weather.to_upper(),
@@ -196,7 +196,7 @@ func open_expedition_pass_dialog(interacting_player: OverworldPlayer = null) -> 
 	row.add_theme_constant_override("separation", 8)
 	vbox.add_child(row)
 
-	var buy_btn := _make_btn("BUY PASS (%dG)" % EXPEDITION_FEE, Color(0.10, 0.24, 0.30), Color(0.20, 0.94, 1.0))
+	var buy_btn := _make_btn("BUY PASS (%s)" % GameState.format_pokedollars(EXPEDITION_FEE), Color("#2B1F11"), MesozoicUIStyle.COL_AMBER_GOLD)
 	buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	buy_btn.pressed.connect(confirm_expedition_pass)
 	row.add_child(buy_btn)
@@ -217,7 +217,7 @@ func confirm_expedition_pass() -> bool:
 	if not GameState.start_preserve_expedition(EXPEDITION_FEE, EXPEDITION_ORBS, EXPEDITION_DURATION):
 		BattleSFX.play_cue("cancel", self)
 		if is_instance_valid(_pass_feedback_lbl):
-			_pass_feedback_lbl.text = "INSUFFICIENT CREDITS! NEED %dG." % EXPEDITION_FEE
+			_pass_feedback_lbl.text = "INSUFFICIENT FUNDS! NEED %s." % GameState.format_pokedollars(EXPEDITION_FEE)
 			_pass_feedback_lbl.visible = true
 		expedition_denied_funds.emit(EXPEDITION_FEE, GameState.wallet)
 		return false
@@ -258,10 +258,11 @@ func open_biome_console(interacting_player: OverworldPlayer = null) -> void:
 	_active_overlay.layer = 88
 	_active_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_active_overlay)
+	MesozoicUIStyle.push_modal_overlay(_active_overlay)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.06, 0.72)
+	dim.color = Color(0.03, 0.035, 0.05, 0.76)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_active_overlay.add_child(dim)
 
@@ -272,7 +273,7 @@ func open_biome_console(interacting_player: OverworldPlayer = null) -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(316.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.10, 0.17, 0.98), Color(0.20, 0.94, 1.0), 2, 8))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -282,7 +283,7 @@ func open_biome_console(interacting_player: OverworldPlayer = null) -> void:
 	var hdr := Label.new()
 	hdr.text = "BIO-DOME CLIMATE & ERA CONSOLE"
 	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(hdr, 8, Color(0.32, 0.96, 1.0))
+	_style_label(hdr, 8, Color("#F4A236"))
 	vbox.add_child(hdr)
 
 	var era_row := HBoxContainer.new()
@@ -314,17 +315,17 @@ func open_biome_console(interacting_player: OverworldPlayer = null) -> void:
 
 	for ws in WEATHER_SPECS:
 		var w_id: String = str(ws["id"])
-		var btn := _make_btn(str(ws["label"]), Color(0.11, 0.16, 0.25), Color(0.45, 0.86, 1.0))
+		var btn := _make_btn(str(ws["label"]), Color("#1E1D22"), Color("#8C6239"))
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.pressed.connect(select_biome_weather.bind(w_id))
 		w_row.add_child(btn)
 
 	_console_weather_lbl = Label.new()
 	_console_weather_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_console_weather_lbl, 7, Color(1.0, 0.84, 0.34))
+	_style_label(_console_weather_lbl, 7, Color("#F4A236"))
 	vbox.add_child(_console_weather_lbl)
 
-	var done_btn := _make_btn("CONFIRM BIOME CONFIG", Color(0.10, 0.24, 0.30), Color(0.20, 0.94, 1.0))
+	var done_btn := _make_btn("CONFIRM BIOME CONFIG", Color("#2E2314"), Color("#F4A236"))
 	done_btn.pressed.connect(close_active_overlay)
 	vbox.add_child(done_btn)
 	done_btn.grab_focus()
@@ -385,10 +386,11 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 	_active_overlay.layer = 90
 	_active_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
 	add_child(_active_overlay)
+	MesozoicUIStyle.push_modal_overlay(_active_overlay)
 
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.06, 0.76)
+	dim.color = Color(0.03, 0.035, 0.05, 0.78)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	_active_overlay.add_child(dim)
 
@@ -399,7 +401,7 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(312.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.16, 0.98), Color(1.0, 0.80, 0.26), 2, 8))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -455,7 +457,7 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 	_style_label(fossil_lbl, 7, Color(1.0, 0.84, 0.36))
 	vbox.add_child(fossil_lbl)
 
-	var ok_btn := _make_btn("CONTINUE", Color(0.10, 0.24, 0.30), Color(0.20, 0.94, 1.0))
+	var ok_btn := _make_btn("CONTINUE", Color("#2E2314"), Color("#F4A236"))
 	ok_btn.pressed.connect(close_active_overlay)
 	vbox.add_child(ok_btn)
 	ok_btn.grab_focus()

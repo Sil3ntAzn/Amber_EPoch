@@ -1,12 +1,15 @@
-[gd_scene load_steps=10 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/RotomMonitorEncounter.tscn" id="rotom_monitor"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
 [ext_resource type="Script" path="res://overworld/conduit_ferry_terminal.gd" id="ferry"]
 [ext_resource type="Script" path="res://overworld/expedition_hub_npc.gd" id="expedition"]
 [ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/fishing_angler_npc.gd" id="angler"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -143,7 +146,7 @@ position = Vector2(416, 224)
 script = ExtResource("lore")
 npc_name = "AMBERLINK CONCOURSE"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Amber Syndicate Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. Von Valencius!"] }
+dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Team Talon Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. Von Valencius!"] }
 
 [node name="SyndicateTriCoreLogTerminal" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(496, 224)
@@ -152,4 +155,23 @@ npc_name = "INTERCEPTED SYNDICATE LOG // K-PG"
 prop_style = "holo_kiosk"
 accent_color = Color(1.0, 0.34, 0.26, 1.0)
 flag_to_set_on_read = "act2_tricore_log_found"
-dialogue_by_act = { 1: ["[ENCRYPTED AMBER SYNDICATE LOG] Director Vespera's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — ADMIN KORR TO VESPERA] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[VESPERA REPLY] Instability is acceptable. The Tri-Core Chimera will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Director Vespera deployed the unstable Tri-Core Chimera at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for Von Valencius's stabilized Tri-Core Protocol!"] }
+dialogue_by_act = { 1: ["[ENCRYPTED TEAM TALON LOG] Director Vespera's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — ADMIN KORR TO VESPERA] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[VESPERA REPLY] Instability is acceptable. The Tri-Core Chimera will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Director Vespera deployed the unstable Tri-Core Chimera at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for Von Valencius's stabilized Tri-Core Protocol!"] }
+
+[node name="AmberSitrusTreeAmberlink" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 288)
+script = ExtResource("berry")
+tree_id = "tree_amberlink_sitrus_01"
+berry_id = "amber_sitrus_berry"
+
+[node name="DockAnglerMaren" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(664, 344)
+script = ExtResource("angler")
+angler_name = "Dock Angler Maren"
+angler_role = "backup_amberlink_dock"
+facing_dir = Vector2(-1, 0)
+
+[node name="TeamTalonRotomMonitor" parent="YSortEntities" instance=ExtResource("rotom_monitor")]
+position = Vector2(544, 224)
+encounter_level = 32
+bonus_shiny_rolls = 1
+capture_flag = "rotom_outpost_caught"

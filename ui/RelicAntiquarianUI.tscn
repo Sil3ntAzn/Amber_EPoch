@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/relic_antiquarian_ui.gd" id="1_antiq"]
+
+[node name="RelicAntiquarianUI" type="CanvasLayer"]
+script = ExtResource("1_antiq")

@@ -1,0 +1,11 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scenes/debug/BattleArenaShowcase.gd" id="1_showcase"]
+[ext_resource type="PackedScene" path="res://scenes/arena_battle.tscn" id="2_arena"]
+
+[node name="BattleArenaShowcase" type="Node2D"]
+texture_filter = 1
+script = ExtResource("1_showcase")
+
+[node name="BattleArena" parent="." instance=ExtResource("2_arena")]
+show_level_up_ui = false

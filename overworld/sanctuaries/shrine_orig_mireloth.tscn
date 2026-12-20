@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_mireloth.tres" id="enc_data"]
+
+[node name="ShrineOrigMireloth" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_mireloth"
+legendary_species_id = "mireloth"
+boss_level = 70
+cave_theme = "overgrown_shrine"
+biome_layout_override = "abyssal_sea_cave"
+shrine_title_override = "BOGSTILT AMBER MIRE"
+entrance_style_override = "flare_primal"
+cry_line_override = "MUUUR-LOOOTH!! Bubbling amber pitch parts as Mireloth rises from the sunken Triassic mire!"
+ambient_cue_override = "amb_marsh_crickets"
+shrine_bgm_override = "bgm_shrine_abyssal"
+battle_bgm_override = "bgm_battle_legendary_abyssal"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "tectonic_pulses"
+fallback_exit_scene = "res://scenes/overworld/bogstilt.tscn"

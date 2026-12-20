@@ -1,0 +1,16 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mechanics/AmberEpochGagInteractable.gd" id="1_gag"]
+
+[sub_resource type="RectangleShape2D" id="Rect_AmberEpochGag"]
+size = Vector2(26, 24)
+
+[node name="AmberEpochGagInteractable" type="Area2D"]
+texture_filter = 1
+script = ExtResource("1_gag")
+gag_type = 0
+rock_ambush_species = "chonk_2_0"
+rock_ambush_level = 38
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_AmberEpochGag")

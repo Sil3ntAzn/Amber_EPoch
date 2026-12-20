@@ -34,6 +34,10 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("overworld_zones"):
 		add_to_group("overworld_zones")
+	if not is_in_group("building_interiors"):
+		add_to_group("building_interiors")
+	if GameState != null and GameState.is_riding_bicycle:
+		GameState.set_riding_bicycle(false)
 
 	_build_room_visuals_and_lighting()
 	_build_room_colliders_and_props()
@@ -48,6 +52,8 @@ func _ready() -> void:
 		GameState.mark_zone_visited("basalt_haven")
 	if AudioManager != null:
 		AudioManager.enter_scenario("PLAYER_HOUSE", AudioManager.DEFAULT_BGM_FADE_SEC, true)
+	if WeatherManager != null:
+		WeatherManager.on_interior_entered()
 
 	bedroom_ready.emit()
 
@@ -127,11 +133,14 @@ func _build_room_colliders_and_props() -> void:
 	_add_wall_rect(bounds, Rect2(304.0, 40.0, 18.0, 160.0))  # East wall
 	# Staircase lower banister rail (aligned to 3D banister at z=+0.26 -> y=152; keeps full stair entry open!)
 	_add_wall_rect(bounds, Rect2(254.0, 148.0, 52.0, 12.0))
-	# Bottom-right chest/plant/fossil table
-	_add_wall_rect(bounds, Rect2(262.0, 170.0, 44.0, 16.0))
+	# Bedside nightstand & lamp (3D (-3.55, 0.02) -> 2D (78.4, 144.6))
+	_add_wall_rect(bounds, Rect2(70.0, 136.0, 19.0, 19.0))
+	# Bottom-right potted prehistoric fern & amber fossil display stand (3D (2.38,1.48) & (3.30,1.35))
+	_add_wall_rect(bounds, Rect2(258.0, 174.0, 20.0, 16.0))
+	_add_wall_rect(bounds, Rect2(280.0, 170.0, 28.0, 18.0))
 
-	# Interactive bedroom props
-	_add_interact_prop("pc_desk", Rect2(84.0, 94.0, 46.0, 18.0), func() -> void:
+	# Interactive bedroom props (aligned 1:1 with HD2DInteriorStage 3D Bedroom furniture!)
+	_add_interact_prop("pc_desk", Rect2(80.0, 94.0, 32.0, 18.0), func() -> void:
 		var lines: PackedStringArray
 		if GameState != null and not bool(GameState.get_flag("bedroom_pc_potion_claimed", false)):
 			GameState.set_flag("bedroom_pc_potion_claimed", true, false)
@@ -150,36 +159,75 @@ func _build_room_colliders_and_props() -> void:
 		interactable_used.emit("pc_desk")
 	)
 
-	_add_interact_prop("game_console", Rect2(174.0, 94.0, 36.0, 18.0), func() -> void:
-		_show_dialogue("RETRO CONSOLE", PackedStringArray([
-			"A sleek Paleo-Switch is plugged into the TV with a controller on the floor!",
-			"Better head downstairs—Mom and Professor Von Valencius are waiting for you.",
-		]))
-		interactable_used.emit("game_console")
-	)
+	# Handheld Paleo-Switch Console on right edge of desk
+	var console_prop := FlavorPropInteractable.new()
+	console_prop.name = "Prop_game_console"
+	console_prop.prop_kind = "console"
+	console_prop.position = Vector2(124.0, 103.0)
+	console_prop.collider_size = Vector2(20.0, 18.0)
+	console_prop.pixel_font = pixel_font
+	console_prop.prop_inspected.connect(func(_k: String, _t: String) -> void: interactable_used.emit("game_console"))
+	add_child(console_prop)
 
-	_add_interact_prop("wall_map", Rect2(142.0, 94.0, 30.0, 16.0), func() -> void:
-		_show_dialogue("MESOZOIC WALL MAP", PackedStringArray([
-			"A framed map of the Triassic Basin, Jurassic Canopy, and Cretaceous Highlands!",
-			"Your hometown Basalt Haven sits on the southern frontier beside Route 1.",
-		]))
-		interactable_used.emit("wall_map")
-	)
+	# Starter Dinosaur Plushies Shelf mounted above the bookcase (Kindlony, Finnyx & Cycylo!)
+	var plushies_prop := FlavorPropInteractable.new()
+	plushies_prop.name = "Prop_dino_plushies"
+	plushies_prop.prop_kind = "plushies"
+	plushies_prop.speaker_title = "STARTER PLUSHIE SHELF"
+	plushies_prop.position = Vector2(143.0, 103.0)
+	plushies_prop.collider_size = Vector2(16.0, 18.0)
+	plushies_prop.pixel_font = pixel_font
+	plushies_prop.prop_inspected.connect(func(_k: String, _t: String) -> void: interactable_used.emit("dino_plushies"))
+	add_child(plushies_prop)
 
-	_add_interact_prop("player_bed", Rect2(80.0, 146.0, 52.0, 36.0), func() -> void:
-		if GameState != null and not GameState.party.is_empty():
-			GameState.heal_full_party(false)
-			if AudioManager != null:
-				AudioManager.play_jingle("heal_jingle")
-			_show_dialogue("COZY BED", PackedStringArray([
-				"You took a quick rest on your amber quilt. Your party feels completely refreshed!",
-			]))
-		else:
-			_show_dialogue("COZY BED", PackedStringArray([
-				"No time to sleep in! Today is the day you receive your first partner from Prof. Von Valencius.",
-			]))
-		interactable_used.emit("player_bed")
-	)
+	# Bedroom Bookshelf (rotating Mesozoic lore, Type Matchups, Pokérus & Shaking Grass tips!)
+	var bookshelf_prop := FlavorPropInteractable.new()
+	bookshelf_prop.name = "Prop_bookshelf"
+	bookshelf_prop.prop_kind = "bookshelf"
+	bookshelf_prop.position = Vector2(161.0, 103.0)
+	bookshelf_prop.collider_size = Vector2(18.0, 18.0)
+	bookshelf_prop.pixel_font = pixel_font
+	bookshelf_prop.prop_inspected.connect(func(_k: String, _t: String) -> void: interactable_used.emit("bookshelf"))
+	add_child(bookshelf_prop)
+
+	# Bedroom Retro TV (dynamic story-progress Breaking News bulletin!)
+	var tv_prop := FlavorPropInteractable.new()
+	tv_prop.name = "Prop_bedroom_tv"
+	tv_prop.prop_kind = "tv"
+	tv_prop.speaker_title = "PALEO-NET BREAKING NEWS"
+	tv_prop.position = Vector2(189.0, 103.0)
+	tv_prop.collider_size = Vector2(34.0, 18.0)
+	tv_prop.pixel_font = pixel_font
+	tv_prop.prop_inspected.connect(func(_k: String, _t: String) -> void: interactable_used.emit("bedroom_tv"))
+	add_child(tv_prop)
+
+	# Framed PB Ranked League / Epoch Citadel Poster
+	var poster_prop := FlavorPropInteractable.new()
+	poster_prop.name = "Prop_league_poster"
+	poster_prop.prop_kind = "poster"
+	poster_prop.speaker_title = "EPOCH CITADEL POSTER"
+	poster_prop.custom_lines = PackedStringArray([
+		"A framed PB Ranked League skyline poster of the Epoch Citadel towering above the volcanic peaks — someday you'll reach its summit.",
+	])
+	poster_prop.position = Vector2(225.0, 103.0)
+	poster_prop.collider_size = Vector2(32.0, 18.0)
+	poster_prop.pixel_font = pixel_font
+	poster_prop.prop_inspected.connect(func(_k: String, _t: String) -> void: interactable_used.emit("league_poster"))
+	add_child(poster_prop)
+
+	# Interactive Cozy Bed ("Rest in bed for a while?" YES/NO -> fade, heal chime, full heal + Berry regrowth step!)
+	var bed := BedInteractable.new()
+	bed.name = "Prop_player_bed"
+	bed.bed_id = "player_bedroom_bed"
+	bed.bed_title = "COZY BED"
+	bed.position = Vector2(102.0, 172.0)
+	bed.bed_size = Vector2(54.0, 36.0)
+	bed.sleep_pos_offset = Vector2(0.0, -2.0)
+	bed.wake_pos_offset = Vector2(48.0, -14.0) # Lands safely at (150, 158) right beside bed!
+	bed.draw_2d_bed = false
+	bed.pixel_font = pixel_font
+	bed.sleep_completed.connect(func(_b: BedInteractable, _regrown: int) -> void: interactable_used.emit("player_bed"))
+	add_child(bed)
 
 
 func _add_wall_rect(body: StaticBody2D, rect: Rect2) -> void:
@@ -279,41 +327,36 @@ func _setup_hud_and_pause_menu() -> void:
 	_hud_layer.layer = 40
 	add_child(_hud_layer)
 
-	var banner := PanelContainer.new()
-	banner.position = Vector2(8.0, 8.0)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.08, 0.14, 0.92), Color(1.0, 0.72, 0.22), 2, 5))
-	_hud_layer.add_child(banner)
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hud_layer.add_child(root)
 
-	var bv := VBoxContainer.new()
-	bv.add_theme_constant_override("separation", 1)
-	banner.add_child(bv)
+	var p_name := GameState.trainer_name.to_upper() if GameState != null and not GameState.trainer_name.is_empty() else "AURORA"
+	var ribbon := ZoneBannerRibbon.new()
+	ribbon.name = "ZoneLocationRibbon"
+	root.add_child(ribbon)
+	ribbon.setup_banner("%s'S ROOM • 2F" % p_name, "2F BEDROOM", ZoneBannerRibbon.DEFAULT_ACCENT, true)
 
-	var t_lbl := Label.new()
-	var p_name := GameState.trainer_name.to_upper() if GameState != null and not GameState.trainer_name.is_empty() else "PLAYER"
-	t_lbl.text = "%s'S ROOM • 2F" % p_name
-	_style_lbl(t_lbl, 8, Color(1.0, 0.80, 0.28))
-	bv.add_child(t_lbl)
-
-	var s_lbl := Label.new()
-	s_lbl.text = "Head downstairs to meet Mom & visit Von Valencius's Lab"
-	_style_lbl(s_lbl, 6, Color(0.84, 0.90, 0.98))
-	bv.add_child(s_lbl)
-
-	var hint := PanelContainer.new()
-	hint.position = Vector2(8.0, 218.0)
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hint.add_theme_stylebox_override("panel", _make_box_style(Color(0.04, 0.06, 0.11, 0.84), Color(1.0, 0.72, 0.22, 0.72), 1, 3))
-	_hud_layer.add_child(hint)
-
-	var h_lbl := Label.new()
-	h_lbl.text = "[WASD] Move  [E] Check PC / Bed / Console  [STAIRS ->] 1F  [ESC] Menu"
-	_style_lbl(h_lbl, 6, Color(0.88, 0.92, 0.98))
-	hint.add_child(h_lbl)
+	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
+		"[WASD] Move  •  [E] Interact  •  [STAIRS ->] 1F  •  [ESC] Menu",
+		player,
+		ZoneBannerRibbon.DEFAULT_ACCENT
+	)
+	root.add_child(hint_bar)
 
 	pause_menu = OverworldPauseMenu.new()
 	pause_menu.name = "OverworldPauseMenu"
 	add_child(pause_menu)
+
+
+func trigger_tv_breaking_news() -> void:
+	if GameState != null:
+		GameState.set_flag(GameState.StoryFlags.ACT1_BEDROOM_TV_SEEN, true, false)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", -0.05, -2.0)
+	_show_dialogue("PALEO-NET BREAKING NEWS", StoryDirector.get_bedroom_tv_alert_lines())
 
 
 func _show_dialogue(speaker: String, lines: PackedStringArray) -> void:
@@ -412,6 +455,8 @@ class _BedroomPropInteractable extends StaticBody2D:
 	var on_interact_cb: Callable = Callable()
 
 	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
 		if not is_in_group("interactables"):
 			add_to_group("interactables")
 

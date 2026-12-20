@@ -1,0 +1,295 @@
+[gd_scene load_steps=18 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/conduit_ferry_terminal.gd" id="ferry"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ArenaReef.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/BattleDojo.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MaritimeMuseum.tscn" id="pf_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_4"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/Mart.tscn" id="pf_5"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/FerryDock.tscn" id="pf_6"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(56, 24)
+
+[node name="TideglassCove" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "tideglass_cove"
+display_name = "Tideglass Cove"
+subtitle = "Northeast Reef Harbor City • Trial V: Warden Yara"
+era_theme = "Jurassic"
+biome_palette = "prism_coast"
+habitat_id = "tidepool_coast"
+default_spawn_id = "TideglassCoveSpawn"
+is_fusion_region = false
+map_tiles_w = 54
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(864, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="TideglassCoveSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(452, 304)
+
+[node name="FromFrosthearth" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(76, 296)
+
+[node name="FromCycadSpire" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(432, 512)
+
+[node name="WestToFrosthearth" type="Area2D" parent="Warps"]
+position = Vector2(18, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/frosthearth.tscn"
+target_spawn_id = "FromTideglass"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToFrosthearth"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="SouthToCycadSpire" type="Area2D" parent="Warps"]
+position = Vector2(432, 558)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/cycad_spire.tscn"
+target_spawn_id = "FromTideglass"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToCycadSpire"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="ReefArena" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(496, 138)
+building_id = "tideglass_reef_arena"
+building_title = "REEF ARENA (TRIAL V)"
+plaque_short_label = "REEF ARENA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_05_yara"
+
+[node name="ReefArenaSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(558, 144)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_reef_arena_sign"
+dialogue_id = "tideglass_reef_arena_sign"
+npc_name = "REEF ARENA SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Reef Arena — Apex Trial V led by Warden Yara (Reef / Water-Marine)."] }
+
+[node name="TideglassBattleDojo" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(184, 212)
+building_id = "tideglass_battle_dojo"
+building_title = "TIDEGLASS BATTLE DOJO"
+plaque_short_label = "BATTLE DOJO"
+interior_scene_path = "res://overworld/interiors/battle_dojo_interior.tscn"
+
+[node name="TideglassBattleDojoSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 218)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_battle_dojo_sign"
+dialogue_id = "tideglass_battle_dojo_sign"
+npc_name = "BATTLE DOJO SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Tideglass Battle Dojo — Sparring drills, Dodge/Guard mastery & Warden rematches!"] }
+
+[node name="MaritimeMuseum" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(576, 258)
+building_id = "tideglass_maritime_museum"
+building_title = "MARITIME MUSEUM"
+plaque_short_label = "TROPHY MUSEUM"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="MaritimeMuseumSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(518, 264)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_maritime_museum_sign"
+dialogue_id = "tideglass_maritime_museum_sign"
+npc_name = "TROPHY MUSEUM SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Trophy Room & Maritime Museum — Houses ancient reef fossils & Kindle Isles Apex Crests."] }
+
+[node name="CoveMedBay" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(188, 396)
+building_id = "tideglass_med_bay"
+building_title = "TIDEGLASS MED-BAY"
+plaque_short_label = "MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="CoveMedBaySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 402)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_med_bay_sign"
+dialogue_id = "tideglass_med_bay_sign"
+npc_name = "MED-BAY SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Tideglass Med-Bay — Free Partner Restoration, AmberBox & Regional Quest Board."] }
+
+[node name="HarborMart" parent="YSortEntities" instance=ExtResource("pf_5")]
+position = Vector2(392, 434)
+building_id = "tideglass_harbor_mart"
+building_title = "HARBOR MART"
+plaque_short_label = "HARBOR MART"
+interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
+
+[node name="HarborMartSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(440, 440)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_harbor_mart_sign"
+dialogue_id = "tideglass_harbor_mart_sign"
+npc_name = "HARBOR MART SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Harbor Mart — Dive Balls, Net Balls, Potions, Repels & Maritime Relics."] }
+
+[node name="CoastalFerryDock" parent="YSortEntities" instance=ExtResource("pf_6")]
+position = Vector2(598, 430)
+building_id = "tideglass_ferry_dock"
+building_title = "COASTAL FERRY DOCK"
+plaque_short_label = "FERRY DOCK"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CoastalFerryDockSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(546, 436)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_ferry_dock_sign"
+dialogue_id = "tideglass_ferry_dock_sign"
+npc_name = "FERRY DOCK SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Tideglass Ferry Dock — Direct express sailings back to Basalt Haven's southwest harbor!"] }
+
+[node name="TideglassCoveDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(380, 300)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_cove_directory_sign"
+dialogue_id = "tideglass_cove_directory_sign"
+npc_name = "TIDEGLASS COVE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["TIDEGLASS COVE — Northeast Reef Harbor City • Trial V: Warden Yara."] }
+
+[node name="TideglassCoveResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 300)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "TIDEGLASS COVE HARBOR QUEST BOARD"
+
+[node name="TideglassBasaltFerry" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(748, 436)
+z_index = 0
+script = ExtResource("ferry")
+destination_scene_path = "res://scenes/overworld/basalt_haven.tscn"
+destination_spawn_id = "BasaltHavenSpawn"
+
+[node name="TideglassCaptain" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(656, 336)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglasscaptain"
+dialogue_id = "tideglasscaptain"
+npc_name = "Harbor Captain Nori"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Welcome to Tideglass Cove! Our express ferry sails right back to Basalt Haven whenever you wish."] }
+
+[node name="TideglassCurator" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(506, 250)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglasscurator"
+dialogue_id = "tideglasscurator"
+npc_name = "Curator Lyra"
+character_role_hint = "scientist"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["The Maritime Museum celebrates every Apex Crest and revived marine fossil of the Kindle Isles!"] }
+
+[node name="TideglassDojoDisciple" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(268, 224)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglassdojodisciple"
+dialogue_id = "tideglassdojodisciple"
+npc_name = "Dojo Disciple Kai"
+character_role_hint = "scout_male"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Master your Perfect Guard inside the Battle Dojo before challenging Warden Yara at the Reef Arena!"] }
+
+[node name="Ambient_Finnyx" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 336)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "finnyx"
+display_name = "Harbor Finnyx"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Harbor Finnyx happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_tideglass_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(104, 348)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_tideglass_01"
+berry_id = "oran_sap_berry"
+
+[node name="AmberHollowTideglass" parent="YSortEntities" instance=ExtResource("amber_hollow")]
+position = Vector2(168, 348)
+hollow_id = "hollow_tideglass_cove"
+encounter_level = 42
+ha_species_pool = Array[String](["finnyx", "nautilore", "aerodactyl"])

@@ -72,10 +72,34 @@ func _on_closed() -> void:
 
 func _draw() -> void:
 	var pulse := 0.55 + 0.45 * sin(_anim_t * 3.5)
-	draw_rect(Rect2(-14.0, -4.0, 28.0, 10.0), Color(0.09, 0.12, 0.18, 0.98), true)
-	draw_rect(Rect2(-14.0, -4.0, 28.0, 10.0), accent_color.darkened(0.25), false, 1.0)
-	draw_rect(Rect2(-12.0, -24.0, 24.0, 20.0), Color(0.06, 0.10, 0.16, 0.96), true)
-	draw_rect(Rect2(-12.0, -24.0, 24.0, 20.0), accent_color, false, 1.5)
-	draw_rect(Rect2(-9.0, -20.0, 18.0, 3.0), secondary_color, true)
-	draw_rect(Rect2(-9.0, -14.0, 14.0, 2.0), Color(accent_color.r, accent_color.g, accent_color.b, 0.65 + 0.30 * pulse), true)
-	draw_rect(Rect2(-9.0, -10.0, 16.0, 2.0), Color(0.75, 0.88, 0.96, 0.72), true)
+	# Soft ground contact shadow
+	var sh_pts := PackedVector2Array()
+	for i in range(16):
+		var a := float(i) * TAU / 16.0
+		sh_pts.append(Vector2(cos(a) * 15.0, 5.0 + sin(a) * 4.0))
+	draw_colored_polygon(sh_pts, Color(0.02, 0.03, 0.06, 0.36))
+	# Twin carved basalt posts with aged-bronze brackets
+	draw_rect(Rect2(-12.0, -4.0, 4.0, 9.0), Color("#2A2C34"), true)
+	draw_rect(Rect2(8.0, -4.0, 4.0, 9.0), Color("#2A2C34"), true)
+	draw_rect(Rect2(-13.0, -5.0, 26.0, 3.0), Color("#8C6239"), true)
+	# Main carved-basalt (#1A1B20) & aged-bronze (#8C6239) noticeboard frame
+	draw_rect(Rect2(-15.0, -25.0, 30.0, 21.0), Color("#4A321D"), true)
+	draw_rect(Rect2(-14.0, -24.0, 28.0, 19.0), Color("#8C6239"), true)
+	draw_rect(Rect2(-12.0, -22.0, 24.0, 15.0), Color("#1A1B20"), true)
+	# Beveled bronze roof eaves cap + amber crest jewel
+	draw_rect(Rect2(-16.0, -27.0, 32.0, 3.0), Color("#634427"), true)
+	draw_rect(Rect2(-15.0, -27.0, 30.0, 1.0), Color("#B8844A"), true)
+	draw_rect(Rect2(-2.0, -26.0, 4.0, 2.0), Color(0.957, 0.635, 0.212, 0.72 + 0.28 * pulse), true)
+	# Warm amber corner rivets (#F4A236)
+	for rv in [Vector2(-13.0, -23.0), Vector2(12.0, -23.0), Vector2(-13.0, -6.0), Vector2(12.0, -6.0)]:
+		draw_rect(Rect2(rv, Vector2(1.0, 1.0)), Color("#F4A236"), true)
+	# Three pinned parchment expedition flyers / quest notices
+	draw_rect(Rect2(-10.0, -20.0, 7.0, 9.0), Color("#E8D6B0"), true)
+	draw_rect(Rect2(-9.0, -18.0, 5.0, 1.0), Color("#8C6239"), true)
+	draw_rect(Rect2(-9.0, -15.0, 4.0, 1.0), Color("#4A3828"), true)
+	draw_rect(Rect2(-1.0, -20.0, 8.0, 10.0), Color("#F2E2BF"), true)
+	draw_rect(Rect2(0.0, -19.0, 6.0, 2.0), Color("#D4632A"), true)
+	draw_rect(Rect2(0.0, -15.0, 5.0, 1.0), Color("#4A3828"), true)
+	draw_rect(Rect2(0.0, -13.0, 4.0, 1.0), Color("#4A3828"), true)
+	draw_rect(Rect2(8.0, -19.0, 3.0, 8.0), Color("#DEC89B"), true)
+	draw_rect(Rect2(8.0, -18.0, 3.0, 1.0), Color("#F4A236"), true)

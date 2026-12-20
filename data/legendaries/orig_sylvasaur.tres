@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "sylvasaur"
+display_name = "Sylvasaur"
+level = 72
+title_tag = "BIOME GUARDIAN · CYCAD MATRIARCH"
+roar_dialogue_line = "SYLL-VAAAH!! Golden fairy pollen drifts through ancient fronds as Sylvasaur greets your arrival!"
+cry_sfx = "sylvasaur"
+encounter_bgm = "bgm_battle_legendary_psychic"
+arena_environment_id = "forest"
+arena_hazard_preset = "tectonic_pulses"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 1
+element_color = Color(0.321569, 0.909804, 0.478431, 1)
+secondary_color = Color(1.000000, 0.596078, 0.862745, 1)
+lighting_mood = "sky_tempest"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_sylvasaur"
+sealed_inscription_title = "CYCAD SPIRE SACRED GROVE"
+sealed_inscription_text = "SYLL-VAAAH!! Golden fairy pollen drifts through ancient fronds as Sylvasaur greets your arrival!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

@@ -1,0 +1,258 @@
+{
+  "encounters": {
+    "rival_vex_basin_01": {
+      "speaker": "Rival Vex",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "Still babysitting your lab starter? The Basin doesn't wait for rookies.",
+        "Let's see if your timing holds up when Finnyx starts weaving through your cooldowns!"
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "Tch—lucky read! Don't think you'll catch that angle twice.",
+        "on_enemy_low_hp": "Alright, you've got nerve. Finnyx, kick into overdrive!",
+        "on_player_perfect_guard": "You actually parried that?! Okay, now I'm paying attention."
+      },
+      "in_battle_defeat": "Gah—clean finish! You read my cooldown window down to the last tenth of a second!",
+      "post_battle_win": [
+        "Hmph... fine. You've got sharper instincts than I gave you credit for.",
+        "Don't get comfortable—Warden Taro's Trial in Ochre Basin hits ten times harder than I do."
+      ],
+      "post_battle_loss": [
+        "Too slow on the dodge. Patch up at the Med-Bay and come back when you can read my wind-ups."
+      ]
+    },
+    "warden_taro_trial_01": {
+      "speaker": "Warden Taro",
+      "portrait_id": "portrait_warden_taro",
+      "pre_battle": [
+        "Welcome to the Ochre Basin ring. Every stone beneath your feet is older than memory.",
+        "Strength alone won't crack my formation—show me your composure when the canyon shakes!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Good! Feel the bedrock answer your strike—Tectonic Brace, hold the line!",
+        "on_apex_part_break": "You shattered its armor plating! Press the opening before it recovers!",
+        "on_enemy_primal_ready": "The amber veins are singing... brace yourself for Primal Awakening!"
+      },
+      "in_battle_defeat": "Hah! That bedrock finally cracked—splendid composure from start to finish!",
+      "post_battle_win": [
+        "Magnificent! You stood your ground against the weight of the Triassic itself.",
+        "Take the Ochre Crest and this Basalt Buckler—you've earned your passage to Amber Spine Pass."
+      ],
+      "post_battle_loss": [
+        "The stone doesn't yield on the first strike. Refine your guard timing and step back into the ring."
+      ]
+    },
+    "warden_sola_trial_02": {
+      "speaker": "Warden Sola",
+      "portrait_id": "portrait_warden_taro",
+      "pre_battle": [
+        "Watch your step on the Caldera grates—when the magma vents hiss, dodge or get scorched!",
+        "Let's see if your squad can match the heat of Amber Spine Pass!"
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "Ha! Clean counter through the steam—now keep moving!",
+        "on_phase_shift_50pct": "The caldera vents are flaring! Time to crank the furnace to full!",
+        "on_enemy_low_hp": "Still standing in the ember storm? Show me your finisher!"
+      },
+      "in_battle_defeat": "Whoa—you cooled off my entire furnace! Best footwork I've seen all season!",
+      "post_battle_win": [
+        "Blazing footwork! You danced right through every magma vent."
+      ],
+      "post_battle_loss": [
+        "Too hot to handle! Watch the orange telegraph rings before the vents erupt."
+      ]
+    },
+    "scout_twins_2v2": {
+      "speaker": "Scout Twins",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "Two against two—keep up with our double formation!"
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "Whoa, watch our flank—they switched focus right on cue!",
+        "on_player_perfect_guard": "Both strikes parried?! That's awesome!"
+      },
+      "in_battle_defeat": "Double trouble... doubled over! Your target switching totally beat us!",
+      "post_battle_win": [
+        "Your 2v2 synergy totally outpaced us!"
+      ],
+      "post_battle_loss": [
+        "Use [TAB] to cycle focus between your partners in Doubles!"
+      ]
+    }
+  },
+  "trainer_archetypes": {
+    "ruin_maniac": {
+      "label": "Ruin Maniac",
+      "pre_battle": [
+        "Hold it! My chisel just struck a Triassic stratum—let's see if your team is as ancient as my fossils!",
+        "Don't step on my excavation grid! Let's settle this the Paleo-Guild way!"
+      ],
+      "in_battle_defeat": "My strata charts! You shattered my defense straight down to bedrock!",
+      "post_battle": [
+        "Whew, what an impact! You've got sharper instincts than a diamond-tipped fossil pick.",
+        "If you dig in Amber Spine Pass, always switch to the Chisel once you spot amber glinting under the shale."
+      ]
+    },
+    "storm_chaser": {
+      "label": "Storm Chaser",
+      "pre_battle": [
+        "Barometer's dropping fast—perfect updraft for a high-tempo duel!",
+        "Can your partners outrun a Sparkcrag squall? Let's clock your reflexes!"
+      ],
+      "in_battle_defeat": "Bzzt—grounded! You cut right through my storm front!",
+      "post_battle": [
+        "Whoa, your dodge timing is faster than lightning off the wind-wheels!",
+        "Keep an eye on arena weather badges—rain and storm gusts supercharge electric and water cooldowns."
+      ]
+    },
+    "reef_diver": {
+      "label": "Reef Diver",
+      "pre_battle": [
+        "Fresh up from the Tideglass trench with a team tempered by reef currents! Ready to make waves?",
+        "Let's see how your squad handles deep-water pressure!"
+      ],
+      "in_battle_defeat": "Glub... sunk like a waterlogged amber buoy! Clean counters!",
+      "post_battle": [
+        "You rode out my whole tidal combo without even losing footing!",
+        "Take the Tideglass Cove ferry back to Basalt Haven anytime you want to craft more Lure or Dive Balls."
+      ]
+    },
+    "veteran_tamer": {
+      "label": "Veteran Tamer",
+      "pre_battle": [
+        "I've walked all twelve settlements of the Volcanic Ring. Show me whether your bond matches your Crests!",
+        "No warm-ups here, challenger—let's test your true composure!"
+      ],
+      "in_battle_defeat": "Impressive... you didn't flinch once when the tempo spiked.",
+      "post_battle": [
+        "A worthy bout. The Accord teaches that true strength is measured by how fiercely partners trust each other.",
+        "Keep sharpening your Held Relic synergies—Geyserwind Hall rewards teams that cover every flank."
+      ]
+    },
+    "team_talon_grunt": {
+      "label": "Team Talon Grunt",
+      "pre_battle": [
+        "[mood=angry]Halt! Team Talon claims every amber conduit on this trail—hand over your specimens!",
+        "[mood=angry]Boss Vespera ordered zero witnesses near the siphon ridge! Prepare to be flattened!"
+      ],
+      "in_battle_defeat": "[mood=surprised]Ack! My Talon-issue gear shorted out! Don't tell the Commander I lost to a Basin rookie!",
+      "post_battle": [
+        "[mood=angry]Grr... fine, pass through! Wait till Team Talon activates the Tri-Core siphon—then we'll see who's laughing!",
+        "[mood=surprised]Okay, okay, I'm packing up the drill! Nobody told me local kids raised monsters this tough..."
+      ]
+    }
+  },
+  "named_trainers": {
+    "trainer_r1_kian": {
+      "archetype": "ruin_maniac",
+      "speaker": "Ruin Maniac Kian",
+      "pre_battle": [
+        "Hey! I just brushed Mesozoic shale off my boots—let's test my fossil finds against your starter!"
+      ],
+      "in_battle_defeat": "Whoa! You cracked my fossil squad wide open!",
+      "post_battle": [
+        "No wonder Prof. Ginkgo picked you! Check the Ochre Basin Notice Board once you reach town—our Appraiser always needs help."
+      ]
+    },
+    "trainer_r1_mira": {
+      "archetype": "storm_chaser",
+      "speaker": "Storm Chaser Mira",
+      "pre_battle": [
+        "Feel that warm updraft rolling down Cycad Trail? Perfect wind for a quick battle!"
+      ],
+      "in_battle_defeat": "Blew right past my guard! What speed!",
+      "post_battle": [
+        "You timed those dodges like a pro! Try using [TAB] to pivot partners the moment an enemy winds up."
+      ]
+    },
+    "trainer_r1_rex": {
+      "archetype": "team_talon_grunt",
+      "speaker": "Team Talon Grunt Rex",
+      "pre_battle": [
+        "Hey, nosey kid! Team Talon is surveying this amber outcrop—beat it or battle!"
+      ],
+      "in_battle_defeat": "Tch! My report to HQ is gonna look awful after that thrashing!",
+      "post_battle": [
+        "Alright, alright, the amber vein is yours! Team Talon has bigger rigs waiting deeper in the ring anyway..."
+      ]
+    },
+    "trainer_caldera_cole": {
+      "archetype": "ruin_maniac",
+      "speaker": "Ruin Maniac Cole",
+      "pre_battle": [
+        "These volcanic slabs hide the rarest amber inclusions on the island! Show me if your team can take the heat!"
+      ],
+      "in_battle_defeat": "Scorched clean through my basalt formation!",
+      "post_battle": [
+        "You've got serious fireproof grit. Watch for magma vents if you push deeper toward Ashcradle."
+      ]
+    },
+    "trainer_coral_atoll_mara": {
+      "archetype": "reef_diver",
+      "speaker": "Reef Diver Mara",
+      "pre_battle": [
+        "Just surfaced from the coral shelf with a fresh team! Ready to ride the reef currents?"
+      ],
+      "in_battle_defeat": "Wiped out on the first crest! Brilliant wave control!",
+      "post_battle": [
+        "Your partners stayed steady even in salt spray! Tideglass Cove's Maritime Museum has amazing reef logs if you haven't visited."
+      ]
+    },
+    "trainer_conduit_spire_corvus": {
+      "archetype": "storm_chaser",
+      "speaker": "Storm Chaser Corvus",
+      "pre_battle": [
+        "The spire's amber rods are humming at peak voltage—let's see if your splices can handle high current!"
+      ],
+      "in_battle_defeat": "Short-circuited! Your resonance totally grounded my surge!",
+      "post_battle": [
+        "Clean conductivity! Fused electric types practically sing near the Conduit Spire."
+      ]
+    },
+    "trainer_conduit_spire_nova": {
+      "archetype": "veteran_tamer",
+      "speaker": "Veteran Tamer Nova",
+      "pre_battle": [
+        "Few trainers climb this high with their composure intact. Show me how your squad fights under pressure!"
+      ],
+      "in_battle_defeat": "Superb rhythm—not a single wasted cooldown!",
+      "post_battle": [
+        "You fight with true Accord discipline. Keep that trust alive all the way to The Worldhearth."
+      ]
+    },
+    "trainer_drakeperch_valkyrie": {
+      "archetype": "veteran_tamer",
+      "speaker": "Veteran Tamer Valkyrie",
+      "pre_battle": [
+        "Drakeperch's winds forgive no hesitation! Prove your team deserves to stand before Warden Draka!"
+      ],
+      "in_battle_defeat": "What wings—you soared straight past my apex guard!",
+      "post_battle": [
+        "Magnificent form. Warden Draka respects challengers who fight with both precision and heart."
+      ]
+    },
+    "trainer_drakeperch_bram": {
+      "archetype": "storm_chaser",
+      "speaker": "Storm Chaser Bram",
+      "pre_battle": [
+        "Updrafts off the Cretaceous cliffs hit forty knots—let's see if your partners stay anchored!"
+      ],
+      "in_battle_defeat": "Swept clean off my feet! Unbelievable timing!",
+      "post_battle": [
+        "You barely budged in the gale! Rimwatch Camp lies right across the western skybridge once you earn Trial VIII."
+      ]
+    },
+    "trainer_apex_sanctum_darius": {
+      "archetype": "veteran_tamer",
+      "speaker": "Veteran Tamer Darius",
+      "pre_battle": [
+        "You stand inside the Apex Sanctum, where Prime Sovereigns test their finest fusions. En garde!"
+      ],
+      "in_battle_defeat": "Masterful! Truly worthy of the Hall of Epochs!",
+      "post_battle": [
+        "Rarely do I witness such effortless synergy. The Kindle Isles are in steady hands with you on the circuit."
+      ]
+    }
+  }
+}

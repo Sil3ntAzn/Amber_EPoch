@@ -11,8 +11,16 @@ extends CanvasLayer
 ##    auto-pagination (1 / 2), and bouncing gold "▼ Space" continue prompt!
 
 signal dialogue_finished
+signal line_completed(line_index: int)
+signal line_advanced(line_index: int)
+signal choice_selected(choice_index: int, choice_label: String)
 
-@export var text_speed_cps: int = 1 # 1=Normal, 2=Fast, 9999=Instant
+const ADVANCE_DEBOUNCE_SEC: float = 0.12
+const INPUT_LOCKOUT_SEC: float = ADVANCE_DEBOUNCE_SEC
+const FAST_FORWARD_MULT: float = 2.5
+const DEFAULT_NORMAL_CPS: float = 38.0
+
+@export var text_speed_cps: int = 1 # 1=Normal (38 cps via TrainerSettings), 2=Fast, 9999=Instant
 @export var click_sfx: AudioStream
 
 var characters: Dictionary = {}
@@ -35,14 +43,40 @@ var _expr_box: Panel
 var _expr_lbl: Label
 var _body: RichTextLabel
 var _page_lbl: Label
+var _ff_lbl: Label
 var _arrow: Label
+var _choice_panel: PanelContainer = null
+var _choice_buttons: Array[Button] = []
 var _audio: AudioStreamPlayer
 
 var _is_open: bool = false
 var _is_typing: bool = false
-var _skip_requested: bool = false
-var _advance_requested: bool = false
+var advance_debounce_timer: float = 0.0
+var _input_lockout: float = 0.0
+var _pause_timer: float = 0.0
+var _char_accum: float = 0.0
+var _talk_step: int = 0
+var _current_pitch: float = 1.0
+var _active_arch_id: String = ""
+var _active_mood: String = "neutral"
+var _active_parsed_line: Dictionary = {}
+var _queued_lines: Array[Dictionary] = []
+var _pending_choices: Array[String] = []
+var _choice_open: bool = false
+var _selected_choice_idx: int = 0
+var _line_index: int = 0
+var _active_pages: Array[String] = []
+var _page_index: int = 0
+var _chevron_bob_t: float = 0.0
+var _arrow_base_y: float = 666.0
 var _arrow_tween: Tween
+
+static var active_dialogue_count: int = 0
+
+
+static func is_any_dialogue_open() -> bool:
+	return active_dialogue_count > 0
+
 
 func _ready() -> void:
 	layer = 40
@@ -59,7 +93,7 @@ func _load_characters() -> void:
 
 func _build_ui() -> void:
 	_audio = AudioStreamPlayer.new()
-	_audio.bus = "Master"
+	_audio.bus = &"SFX" if AudioServer.get_bus_index("SFX") >= 0 else &"Master"
 	if click_sfx:
 		_audio.stream = click_sfx
 	add_child(_audio)
@@ -104,20 +138,15 @@ func _build_ui() -> void:
 	_expr_box = Panel.new()
 	_expr_box.position = Vector2(122, 6)
 	_expr_box.size = Vector2(36, 28)
-	var expr_style := StyleBoxFlat.new()
-	expr_style.bg_color = Color("#faf7eb")
-	expr_style.border_color = Color("#283044")
-	expr_style.set_border_width_all(2)
-	expr_style.set_corner_radius_all(12)
-	expr_style.anti_aliasing = false
-	_expr_box.add_theme_stylebox_override("panel", expr_style)
+	_expr_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_expr_box.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 2.0, 1.0, 2.0, 1.0))
 	_por_frame.add_child(_expr_box)
 
 	_expr_lbl = Label.new()
 	_expr_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_expr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_expr_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_expr_lbl.add_theme_color_override("font_color", Color("#1b2234"))
+	_expr_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
 	_expr_lbl.add_theme_font_size_override("font_size", 15)
 	_expr_box.add_child(_expr_lbl)
 
@@ -126,6 +155,8 @@ func _build_ui() -> void:
 	_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body.bbcode_enabled = false
 	_body.scroll_active = false
+	var spaced_font: Font = ZoneBannerRibbon.get_dialogue_body_font()
+	_body.add_theme_font_override("normal_font", spaced_font)
 	_body.add_theme_font_size_override("normal_font_size", 23)
 	_body.add_theme_color_override("default_color", Color("#f6f4ec"))
 	_body.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
@@ -159,59 +190,60 @@ func _build_ui() -> void:
 	_page_lbl.add_theme_color_override("font_color", Color("#9aa4c8"))
 	add_child(_page_lbl)
 
+	var arrow_host := Control.new()
+	arrow_host.name = "DialogueArrowHost"
+	arrow_host.set_anchors_preset(Control.PRESET_FULL_RECT)
+	arrow_host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arrow_host.z_index = 6
+	_box.add_child(arrow_host)
+
+	_ff_lbl = Label.new()
+	_ff_lbl.name = "DialogueFastForwardBadge"
+	_ff_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_ff_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_ff_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_ff_lbl.offset_left = -104.0
+	_ff_lbl.offset_right = -14.0
+	_ff_lbl.offset_top = -32.0
+	_ff_lbl.offset_bottom = -12.0
+	_ff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_ff_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_ff_lbl.text = "» 2.5×"
+	_ff_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_ff_lbl.add_theme_font_size_override("font_size", 14)
+	_ff_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
+	_ff_lbl.visible = false
+	arrow_host.add_child(_ff_lbl)
+
 	_arrow = Label.new()
-	_arrow.position = Vector2(1108, 666)
-	_arrow.text = "▼  Space"
-	_arrow.add_theme_font_size_override("font_size", 15)
-	_arrow.add_theme_color_override("font_color", Color("#ffd55c"))
+	_arrow.name = "DialogueContinueCaret"
+	_arrow.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	_arrow.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_arrow.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_arrow.offset_left = -84.0
+	_arrow.offset_right = -12.0
+	_arrow.offset_top = -34.0
+	_arrow.offset_bottom = -12.0
+	_arrow_base_y = -12.0
+	_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_arrow.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
+	_arrow.text = "[E] ▾"
+	_arrow.add_theme_font_size_override("font_size", 16)
+	_arrow.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_GOLD)
+	_arrow.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	_arrow.add_theme_constant_override("shadow_offset_x", 1)
+	_arrow.add_theme_constant_override("shadow_offset_y", 2)
 	_arrow.visible = false
-	add_child(_arrow)
+	arrow_host.add_child(_arrow)
 
 func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String) -> Dictionary:
 	var c: Dictionary = characters.get(char_id, {"name": char_id.capitalize(), "role": "", "color": "#d8a84a", "voice_pitch": 1.0, "portrait": ""})
 	var accent := Color(str(c.get("color", "#d8a84a")))
 
-	var box_style := StyleBoxFlat.new()
-	box_style.bg_color = Color(0.06, 0.08, 0.14, 0.95)
-	box_style.border_color = accent
-	box_style.border_width_left = 2
-	box_style.border_width_right = 2
-	box_style.border_width_bottom = 2
-	box_style.border_width_top = 4
-	box_style.set_corner_radius_all(16)
-	box_style.anti_aliasing = false
-	box_style.shadow_color = Color(0, 0, 0, 0.65)
-	box_style.shadow_size = 14
-	box_style.shadow_offset = Vector2(0, 6)
-	box_style.content_margin_left = 20
-	box_style.content_margin_right = 26
-	box_style.content_margin_top = 16
-	box_style.content_margin_bottom = 16
-	_box.add_theme_stylebox_override("panel", box_style)
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_box, 20.0, 16.0, MesozoicUIStyle.COL_AMBER_GOLD)
+	_plate.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 14.0, 6.0, 14.0, 6.0))
 
-	var plate_style := StyleBoxFlat.new()
-	plate_style.bg_color = Color(25.0 / 255.0, 33.0 / 255.0, 56.0 / 255.0, 0.98)
-	plate_style.border_color = accent
-	plate_style.border_width_left = 2
-	plate_style.border_width_right = 2
-	plate_style.border_width_top = 2
-	plate_style.border_width_bottom = 0
-	plate_style.corner_radius_top_left = 12
-	plate_style.corner_radius_top_right = 12
-	plate_style.anti_aliasing = false
-	plate_style.content_margin_left = 14
-	plate_style.content_margin_right = 14
-	plate_style.content_margin_top = 6
-	plate_style.content_margin_bottom = 6
-	_plate.add_theme_stylebox_override("panel", plate_style)
-
-	var por_style := StyleBoxFlat.new()
-	por_style.bg_color = Color(0.08, 0.11, 0.20, 1.0)
-	por_style.border_color = accent
-	por_style.set_border_width_all(2)
-	por_style.set_corner_radius_all(12)
-	por_style.anti_aliasing = false
-	_por_frame.add_theme_stylebox_override("panel", por_style)
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_por_frame, 4.0, MesozoicUIStyle.COL_AMBER_GOLD)
 
 	var is_narrator := (char_id == "narrator" or str(c.get("name", "")) == "")
 	_por_frame.visible = not is_narrator
@@ -224,9 +256,19 @@ func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String)
 
 	var por_name := str(c.get("portrait", ""))
 	var por_path := "res://assets/portraits/%s.png" % por_name
-	var tex: Texture2D = load(por_path) if (not por_name.is_empty() and ResourceLoader.exists(por_path)) else null
+	var arch_id := CharacterArchetypeRegistry.resolve_archetype_id(char_id, "", str(c.get("name", "")))
+	_active_arch_id = arch_id
+	var tex: Texture2D = null
+	if not is_narrator:
+		if not arch_id.is_empty():
+			tex = CharacterArchetypeRegistry.load_portrait(arch_id, _active_mood)
+		if tex == null and not por_name.is_empty() and ResourceLoader.exists(por_path):
+			tex = load(por_path) as Texture2D
 	_por.texture = tex
 	_por_shadow.texture = tex
+	if not is_narrator and not arch_id.is_empty():
+		c = c.duplicate()
+		c["voice_pitch"] = CharacterArchetypeRegistry.get_voice_blip_pitch(arch_id)
 
 	var emote := expr_hint
 	if emote.is_empty():
@@ -260,94 +302,447 @@ func _paginate_text(full_text: String, max_chars: int = 165) -> Array[String]:
 		pages.append(cur)
 	return pages if not pages.is_empty() else [full_text]
 
-func play_scene(lines: Array) -> void:
-	visible = true
-	_is_open = true
-	var intro_tw := create_tween().set_parallel(true)
-	intro_tw.tween_property(_scrim, "color:a", 0.38, 0.18)
-	intro_tw.tween_property(_box, "position:y", 500.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	intro_tw.tween_property(_box, "modulate:a", 1.0, 0.14)
-	await intro_tw.finished
+func is_open() -> bool:
+	return _is_open
 
+
+func is_typing() -> bool:
+	return _is_typing
+
+
+func get_current_line_index() -> int:
+	return _line_index
+
+
+func get_current_page_index() -> int:
+	return _page_index
+
+
+func get_lockout_remaining() -> float:
+	return advance_debounce_timer
+
+
+func is_chevron_visible() -> bool:
+	return is_instance_valid(_arrow) and _arrow.visible
+
+
+func open_lines_with_choices(lines: Array, choices: Array[String], animate_intro: bool = true) -> void:
+	_pending_choices = choices.duplicate()
+	_choice_open = false
+	_clear_choice_panel()
+	open_lines(lines, animate_intro)
+
+
+func open_lines(lines: Array, animate_intro: bool = true) -> void:
+	## Non-blocking manual-advance dialogue open. NEVER auto-advances on a timer.
+	_queued_lines.clear()
 	for entry in lines:
-		await say(str(entry.get("s", "narrator")), str(entry.get("t", "")), str(entry.get("expr", "")))
+		if entry is Dictionary:
+			_queued_lines.append((entry as Dictionary).duplicate(true))
+		else:
+			_queued_lines.append({ "s": "narrator", "t": str(entry), "expr": "" })
+	if _queued_lines.is_empty():
+		return
 
+	visible = true
+	if not _is_open:
+		active_dialogue_count += 1
+	_is_open = true
+	_choice_open = false
+	_clear_choice_panel()
+	_line_index = 0
+	_page_index = 0
+	advance_debounce_timer = 0.0
+	_input_lockout = 0.0
+
+	if animate_intro and is_inside_tree():
+		_scrim.color.a = 0.0
+		_box.position.y = 514.0
+		_box.modulate.a = 0.0
+		var intro_tw := create_tween().set_parallel(true)
+		intro_tw.tween_property(_scrim, "color:a", 0.38, 0.18)
+		intro_tw.tween_property(_box, "position:y", 500.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		intro_tw.tween_property(_box, "modulate:a", 1.0, 0.14)
+	else:
+		_scrim.color.a = 0.38
+		_box.position.y = 500.0
+		_box.modulate.a = 1.0
+
+	_load_current_line()
+
+
+func play_scene(lines: Array) -> void:
+	open_lines(lines, true)
+	if not _is_open:
+		dialogue_finished.emit()
+		return
+	await dialogue_finished
+
+
+func say(char_id: String, raw_text: String, expr_hint: String = "") -> void:
+	await play_scene([{ "s": char_id, "t": raw_text, "expr": expr_hint }])
+
+
+func _swap_expression_mood(new_mood: String) -> void:
+	var m := new_mood.strip_edges().to_lower()
+	if not CharacterArchetypeRegistry.VALID_MOODS.has(m) or m == _active_mood:
+		return
+	_active_mood = m
+	if _active_arch_id.is_empty():
+		return
+	var tex := CharacterArchetypeRegistry.load_portrait(_active_arch_id, m)
+	if tex != null and is_instance_valid(_por):
+		_por.texture = tex
+		if is_instance_valid(_por_shadow):
+			_por_shadow.texture = tex
+		_por.position.y = 2.0
+
+
+func get_current_mood() -> String:
+	return _active_mood
+
+
+func _load_current_line() -> void:
+	if _line_index < 0 or _line_index >= _queued_lines.size():
+		_close_dialogue()
+		return
+	var entry: Dictionary = _queued_lines[_line_index]
+	var char_id := str(entry.get("s", entry.get("speaker", "narrator")))
+	var raw_text := str(entry.get("t", entry.get("text", "")))
+	var expr_hint := str(entry.get("expr", ""))
+	var sub_text := _substitute_tokens(raw_text)
+	_active_parsed_line = CharacterArchetypeRegistry.parse_mood_tags(sub_text)
+	var text := str(_active_parsed_line.get("clean_text", sub_text))
+	_active_mood = str(_active_parsed_line.get("initial_mood", "neutral"))
+	var c := _apply_speaker_theme(char_id, expr_hint, text)
+	_current_pitch = float(c.get("voice_pitch", 1.0))
+	_active_pages = _paginate_text(text)
+	_page_index = 0
+	_begin_current_page()
+
+
+func _begin_current_page() -> void:
+	if _page_index < 0 or _page_index >= _active_pages.size():
+		_line_index += 1
+		if _line_index < _queued_lines.size():
+			line_advanced.emit(_line_index)
+			_load_current_line()
+		elif not _pending_choices.is_empty():
+			_open_choice_modal()
+		else:
+			_close_dialogue()
+		return
+
+	var page: String = _active_pages[_page_index]
+	_page_lbl.text = "%d / %d" % [_page_index + 1, _active_pages.size()] if _active_pages.size() > 1 else ""
+	_body.text = page
+	_pause_timer = 0.0
+	_char_accum = 0.0
+	_talk_step = 0
+	if _arrow_tween:
+		_arrow_tween.kill()
+		_arrow_tween = null
+
+	var cps := _resolve_base_cps()
+	if cps <= 0.0 or page.is_empty():
+		# Instant Text mode (or empty line): reveal entire line immediately + arm 0.12s advance debounce!
+		_body.visible_characters = -1
+		_is_typing = false
+		_stop_typewriter_bleeps()
+		_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1))
+		_por.position.y = 6.0
+		advance_debounce_timer = BalanceConfig.get_active().dialogue_advance_debounce_sec
+		_input_lockout = advance_debounce_timer
+		if is_instance_valid(_ff_lbl):
+			_ff_lbl.visible = false
+		_show_continue_chevron()
+		line_completed.emit(_line_index)
+	else:
+		_body.visible_characters = 0
+		_is_typing = true
+		advance_debounce_timer = 0.0
+		_input_lockout = 0.0
+		_arrow.visible = false
+
+
+func get_active_text_speed_cps() -> float:
+	return _resolve_effective_cps()
+
+
+func is_fast_forwarding() -> bool:
+	if not _is_typing:
+		return false
+	if TrainerSettings != null:
+		return TrainerSettings.is_dialogue_fast_forward_held()
+	return Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_ESCAPE) or Input.is_key_pressed(KEY_X)
+
+
+func _resolve_base_cps() -> float:
+	if text_speed_cps >= 9999:
+		return 0.0
+	if TrainerSettings != null:
+		if TrainerSettings.is_instant_text_active():
+			return 0.0
+		var ts_cps: float = TrainerSettings.get_typewriter_cps()
+		if ts_cps <= 0.0:
+			return 0.0
+		if text_speed_cps >= 2:
+			return maxf(ts_cps, 74.0)
+		return ts_cps
+	return 74.0 if text_speed_cps >= 2 else DEFAULT_NORMAL_CPS
+
+
+func _resolve_effective_cps() -> float:
+	var base := _resolve_base_cps()
+	if base <= 0.0:
+		return 0.0
+	var ff_mult := BalanceConfig.get_active().dialogue_fast_forward_mult
+	return base * (ff_mult if is_fast_forwarding() else 1.0)
+
+
+func _stop_typewriter_bleeps() -> void:
+	if is_instance_valid(_audio) and _audio.playing:
+		_audio.stop()
+	if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
+		AudioManager.stop_dialogue_bleeps()
+
+
+func _finish_current_page_instantly() -> void:
+	_is_typing = false
+	_pause_timer = 0.0
+	_char_accum = 0.0
+	_body.visible_characters = -1
+	_stop_typewriter_bleeps()
+	_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1))
+	_por.position.y = 6.0
+	if is_instance_valid(_ff_lbl):
+		_ff_lbl.visible = false
+	# Arm brief 0.12s advance_debounce_timer so a fast double-tap never accidentally skips the next line!
+	advance_debounce_timer = BalanceConfig.get_active().dialogue_advance_debounce_sec
+	_input_lockout = advance_debounce_timer
+	_show_continue_chevron()
+	line_completed.emit(_line_index)
+
+
+func _clear_choice_panel() -> void:
+	_choice_buttons.clear()
+	if is_instance_valid(_choice_panel):
+		_choice_panel.queue_free()
+		_choice_panel = null
+
+
+func _open_choice_modal() -> void:
+	_clear_choice_panel()
+	_choice_open = true
+	_selected_choice_idx = 0
+	_arrow.visible = false
+	_choice_panel = PanelContainer.new()
+	_choice_panel.name = "DialogueChoiceModal"
+	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_choice_panel.position = Vector2(930.0, 488.0 - float(_pending_choices.size()) * 42.0)
+	_choice_panel.custom_minimum_size = Vector2(280.0, 44.0)
+	_choice_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(12, 10))
+	add_child(_choice_panel)
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	_choice_panel.add_child(vb)
+	for ci in range(_pending_choices.size()):
+		var b := Button.new()
+		b.text = _pending_choices[ci]
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		b.focus_mode = Control.FOCUS_NONE
+		b.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+		b.add_theme_font_size_override("font_size", 16)
+		var cap_ci := ci
+		b.pressed.connect(func() -> void: _confirm_choice(cap_ci))
+		vb.add_child(b)
+		_choice_buttons.append(b)
+	_refresh_choice_highlights()
+
+
+func _refresh_choice_highlights() -> void:
+	var sel_sb := MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 10.0, 6.0, 10.0, 6.0)
+	var idle_sb := MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 10.0, 6.0, 10.0, 6.0)
+	for i in range(_choice_buttons.size()):
+		var b := _choice_buttons[i]
+		b.add_theme_stylebox_override("normal", sel_sb if i == _selected_choice_idx else idle_sb)
+		b.add_theme_stylebox_override("hover", sel_sb)
+		b.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if i == _selected_choice_idx else MesozoicUIStyle.COL_CREAM_TEXT)
+
+
+func _confirm_choice(idx: int) -> void:
+	var clamped := clampi(idx, 0, maxi(0, _pending_choices.size() - 1))
+	var chosen_txt := _pending_choices[clamped] if clamped < _pending_choices.size() else ""
+	_pending_choices.clear()
+	_choice_open = false
+	_clear_choice_panel()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.0, -4.0, "SFX_UI")
+	choice_selected.emit(clamped, chosen_txt)
+	_close_dialogue()
+
+
+func _show_continue_chevron() -> void:
+	_arrow.visible = true
+	_chevron_bob_t = 0.0
+	_arrow.offset_bottom = _arrow_base_y
+	_arrow.offset_top = _arrow_base_y - 22.0
+	_arrow.modulate.a = 1.0
+
+
+func _exit_tree() -> void:
+	if _is_open:
+		_is_open = false
+		active_dialogue_count = maxi(0, active_dialogue_count - 1)
+
+
+func _close_dialogue() -> void:
+	if _arrow_tween:
+		_arrow_tween.kill()
+		_arrow_tween = null
+	_is_typing = false
+	_choice_open = false
+	_pending_choices.clear()
+	_clear_choice_panel()
+	_stop_typewriter_bleeps()
+	if is_instance_valid(_ff_lbl):
+		_ff_lbl.visible = false
+	if _is_open:
+		active_dialogue_count = maxi(0, active_dialogue_count - 1)
 	_is_open = false
+	_arrow.visible = false
 	visible = false
 	dialogue_finished.emit()
 
-func say(char_id: String, raw_text: String, expr_hint: String = "") -> void:
-	var text := _substitute_tokens(raw_text)
-	var c := _apply_speaker_theme(char_id, expr_hint, text)
-	var pitch := float(c.get("voice_pitch", 1.0))
-	var pages := _paginate_text(text)
 
-	for p_idx in range(pages.size()):
-		var page := pages[p_idx]
-		_page_lbl.text = "%d / %d" % [p_idx + 1, pages.size()] if pages.size() > 1 else ""
-		_body.text = page
-		_arrow.visible = false
-		_skip_requested = false
-		_advance_requested = false
+func step_time_for_test(dt: float) -> void:
+	## Deterministic clock step helper for automated QA tests (no timer auto-advance!).
+	var remaining := maxf(0.0, dt)
+	while remaining > 0.0:
+		var slice := minf(remaining, 0.05)
+		_process(slice)
+		remaining -= slice
 
-		var instant_mode: bool = text_speed_cps >= 9999 or (TrainerSettings != null and TrainerSettings.is_instant_text_active())
-		if instant_mode:
-			_body.visible_characters = -1
-		else:
-			_is_typing = true
-			_body.visible_characters = 0
-			var eff_step: int = maxi(1, text_speed_cps)
-			if TrainerSettings != null and TrainerSettings.text_speed == "fast":
-				eff_step = maxi(eff_step, 2)
-			var talk_step := 0
-			while _body.visible_characters < page.length():
-				if _skip_requested:
-					_body.visible_characters = -1
-					break
-				_body.visible_characters = mini(page.length(), _body.visible_characters + eff_step)
-				talk_step += 1
-				_por.position.y = 3.5 if (talk_step % 4 < 2) else 6.0
-				var ch := page[maxi(0, _body.visible_characters - 1)]
-				if talk_step % 3 == 1 and ch != " " and _audio.stream:
-					_audio.pitch_scale = pitch + randf_range(-0.04, 0.04)
-					_audio.volume_db = -24.0
-					_audio.play()
-				var delay := 0.018
-				if ch in [",", ";", ":"]:
-					delay = 0.07
-				elif ch in [".", "!", "?"]:
-					delay = 0.16
-				await get_tree().create_timer(delay).timeout
-			_por.position.y = 6.0
-			_is_typing = false
 
-		_arrow.visible = true
-		_start_arrow_bounce()
-		while not _advance_requested:
-			await get_tree().process_frame
-		if _audio.stream:
-			_audio.pitch_scale = 1.0
-			_audio.volume_db = -12.0
-			_audio.play()
-		if _arrow_tween:
-			_arrow_tween.kill()
+func _process(delta: float) -> void:
+	if not _is_open:
+		return
+	if advance_debounce_timer > 0.0:
+		advance_debounce_timer = maxf(0.0, advance_debounce_timer - delta)
+		_input_lockout = advance_debounce_timer
 
-func _start_arrow_bounce() -> void:
-	if _arrow_tween:
-		_arrow_tween.kill()
-	_arrow.position.y = 666.0
-	_arrow_tween = create_tween().set_loops()
-	_arrow_tween.tween_property(_arrow, "position:y", 672.0, 0.32)
-	_arrow_tween.tween_property(_arrow, "position:y", 666.0, 0.32)
+	if _is_typing:
+		if _page_index < 0 or _page_index >= _active_pages.size():
+			_finish_current_page_instantly()
+			return
+		var page: String = _active_pages[_page_index]
+		var ff_active := is_fast_forwarding()
+		if is_instance_valid(_ff_lbl):
+			_ff_lbl.visible = ff_active
+		var ff_mult := FAST_FORWARD_MULT if ff_active else 1.0
+		if _pause_timer > 0.0:
+			_pause_timer = maxf(0.0, _pause_timer - delta * ff_mult)
+			return
+		var cps := _resolve_effective_cps()
+		if cps <= 0.0:
+			_finish_current_page_instantly()
+			return
+		_char_accum += delta * cps
+		var step_chars := int(floor(_char_accum))
+		if step_chars <= 0:
+			return
+		_char_accum -= float(step_chars)
+		var next_vis := mini(page.length(), _body.visible_characters + step_chars)
+		_body.visible_characters = next_vis
+		_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, next_vis))
+		_talk_step += 1
+		_por.position.y = 3.5 if (_talk_step % 4 < 2) else 6.0
+		var ch := page[maxi(0, next_vis - 1)]
+		if _talk_step % 3 == 1 and ch != " ":
+			if is_instance_valid(_audio) and _audio.stream != null:
+				_audio.pitch_scale = clampf(_current_pitch + randf_range(-0.04, 0.04), 0.70, 1.45)
+				_audio.volume_db = -24.0
+				_audio.play()
+			elif AudioManager != null:
+				AudioManager.play_dialogue_bleep(_current_pitch, "dialogue_blip", -8.0)
+		if next_vis >= page.length():
+			_finish_current_page_instantly()
+		elif ch in [",", ";", ":"]:
+			_pause_timer = 0.07
+		elif ch in [".", "!", "?"]:
+			_pause_timer = 0.15
+	else:
+		if is_instance_valid(_ff_lbl):
+			_ff_lbl.visible = false
+		# Gently bob & pulse golden amber ▾ advance triangle ONLY once the current line is fully revealed
+		if is_instance_valid(_arrow) and _arrow.visible:
+			_chevron_bob_t += delta
+			var bob := sin(_chevron_bob_t * 5.6) * 2.5
+			_arrow.offset_bottom = _arrow_base_y + bob
+			_arrow.offset_top = _arrow_base_y - 22.0 + bob
+			_arrow.modulate.a = 0.72 + 0.28 * (0.5 + 0.5 * sin(_chevron_bob_t * 5.6))
+
+
+func simulate_confirm_input() -> String:
+	## Classic Pokémon snappy manual-confirm handler:
+	##  1) While typing (_is_typing == true): immediately reveals full line (visible_characters = -1),
+	##     stops typewriter bleeps, shows amber ▾, and arms 0.12s advance_debounce_timer.
+	##  2) When complete & debounce finished: plays crisp UI confirm tick and advances (or opens choices / closes).
+	if not _is_open:
+		return "inactive"
+	if _choice_open:
+		_confirm_choice(_selected_choice_idx)
+		return "choice_confirmed"
+	if _is_typing:
+		_finish_current_page_instantly()
+		return "completed_line"
+	if advance_debounce_timer > 0.0:
+		return "ignored_lockout"
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.0, -4.0, "SFX_UI")
+	elif is_instance_valid(_audio) and _audio.stream != null:
+		_audio.pitch_scale = 1.0
+		_audio.volume_db = -12.0
+		_audio.play()
+	_page_index += 1
+	_begin_current_page()
+	if _choice_open:
+		return "choices_opened"
+	return "advanced" if _is_open else "closed"
+
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_open:
 		return
-	var is_pressed: bool = event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed) or (event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).keycode == KEY_E)
+	if _choice_open and event is InputEventKey:
+		var ck := event as InputEventKey
+		if ck.pressed and not ck.echo:
+			if ck.keycode in [KEY_UP, KEY_W]:
+				get_viewport().set_input_as_handled()
+				_selected_choice_idx = posmod(_selected_choice_idx - 1, maxi(1, _choice_buttons.size()))
+				_refresh_choice_highlights()
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.01, -5.0, "SFX_UI")
+				return
+			elif ck.keycode in [KEY_DOWN, KEY_S]:
+				get_viewport().set_input_as_handled()
+				_selected_choice_idx = posmod(_selected_choice_idx + 1, maxi(1, _choice_buttons.size()))
+				_refresh_choice_highlights()
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.01, -5.0, "SFX_UI")
+				return
+	var is_pressed: bool = event.is_action_pressed("ui_accept")
+	if not is_pressed and InputMap.has_action("interact") and event.is_action_pressed("interact"):
+		is_pressed = true
+	if not is_pressed and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			is_pressed = true
+	if not is_pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			is_pressed = true
 	if not is_pressed:
 		return
 	get_viewport().set_input_as_handled()
-	if _is_typing:
-		_skip_requested = true
-	else:
-		_advance_requested = true
+	simulate_confirm_input()

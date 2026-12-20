@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pois/gilded_anomaly_outskirts.gd" id="1_ga"]
+
+[node name="GildedAnomalyOutskirts" type="Node3D"]
+script = ExtResource("1_ga")

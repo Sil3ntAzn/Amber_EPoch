@@ -236,13 +236,9 @@ func _spawn_sonic_ring_and_chunks() -> void:
 	host.add_child(chunks)
 	chunks.emitting = true
 
-	if get_tree() != null:
-		var chunks_ref: WeakRef = weakref(chunks)
-		get_tree().create_timer(0.75).timeout.connect(func() -> void:
-			var node: Variant = chunks_ref.get_ref()
-			if node is Node and is_instance_valid(node):
-				(node as Node).queue_free()
-		, CONNECT_ONE_SHOT)
+	var c_tw := chunks.create_tween()
+	c_tw.tween_interval(0.75)
+	c_tw.tween_callback(chunks.queue_free)
 
 
 func _show_hint_banner(msg: String, border_col: Color) -> void:
@@ -268,13 +264,9 @@ func _show_hint_banner(msg: String, border_col: Color) -> void:
 	_style_label(lbl, 8, Color(0.98, 0.94, 0.86))
 	panel.add_child(lbl)
 
-	if get_tree() != null:
-		var layer_ref: WeakRef = weakref(layer)
-		get_tree().create_timer(2.2).timeout.connect(func() -> void:
-			var node: Variant = layer_ref.get_ref()
-			if node is Node and is_instance_valid(node):
-				(node as Node).queue_free()
-		, CONNECT_ONE_SHOT)
+	var l_tw := layer.create_tween()
+	l_tw.tween_interval(2.2)
+	l_tw.tween_callback(layer.queue_free)
 
 
 func _process(delta: float) -> void:

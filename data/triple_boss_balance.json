@@ -1,0 +1,266 @@
+{
+  "schema_version": 1,
+  "notes": "Authoritative endgame balance table for all 10 Triple Fusion 3-Head Bosses (Lv. 72 Fossil Triple Apex through Lv. 88 Zekyushiram). head_max_hp maps directly to [left, center, right] heads in TripleFusionBossController.",
+  "bosses": {
+    "fossil_triple_apex": {
+      "boss_id": "fossil_triple_apex",
+      "canonical_id": "fossil_tricore_sovereign",
+      "aliases": ["fossil_tricore_sovereign", "legendary_fossils", "kpg_apex_sovereign", "primordial_extinction"],
+      "tier": 1,
+      "level": 72,
+      "head_max_hp": [1150, 1300, 1100],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_fossil_triple_apex",
+        "relic_shards": 15,
+        "bp": 40,
+        "items": {
+          "exp_candy_l": 3,
+          "full_restore": 2,
+          "amber_shard": 3
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 5,
+        "bp": 15,
+        "items": {
+          "exp_candy_l": 1,
+          "amber_shard": 2
+        }
+      }
+    },
+    "kindle_tri_starter": {
+      "boss_id": "kindle_tri_starter",
+      "canonical_id": "tri_epoch_sovereign",
+      "aliases": ["tri_epoch_sovereign", "mesozoic_starters", "mesozoic_starters_apex", "epochal_tri_pulse"],
+      "tier": 1,
+      "level": 74,
+      "head_max_hp": [1250, 1350, 1280],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_kindle_tri_starter",
+        "relic_shards": 18,
+        "bp": 45,
+        "items": {
+          "exp_candy_l": 3,
+          "max_revive": 2,
+          "rare_candy": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 6,
+        "bp": 18,
+        "items": {
+          "exp_candy_l": 1,
+          "full_restore": 1
+        }
+      }
+    },
+    "zapmolcuno": {
+      "boss_id": "zapmolcuno",
+      "canonical_id": "zapmolcuno",
+      "aliases": ["thu_fi_zer", "legendary_birds"],
+      "tier": 2,
+      "level": 76,
+      "head_max_hp": [1420, 1480, 1420],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_zapmolcuno",
+        "relic_shards": 22,
+        "bp": 55,
+        "items": {
+          "exp_candy_l": 4,
+          "max_revive": 2,
+          "ultra_ball": 5
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 7,
+        "bp": 20,
+        "items": {
+          "exp_candy_l": 2,
+          "amber_shard": 2
+        }
+      }
+    },
+    "enraicune": {
+      "boss_id": "enraicune",
+      "canonical_id": "enraicune",
+      "aliases": ["suiraitei", "legendary_beasts"],
+      "tier": 2,
+      "level": 78,
+      "head_max_hp": [1460, 1620, 1580],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_enraicune",
+        "relic_shards": 25,
+        "bp": 60,
+        "items": {
+          "exp_candy_l": 4,
+          "rare_candy": 2,
+          "full_restore": 3
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 8,
+        "bp": 22,
+        "items": {
+          "exp_candy_l": 2,
+          "full_restore": 1
+        }
+      }
+    },
+    "regiregi": {
+      "boss_id": "regiregi",
+      "canonical_id": "regiregi",
+      "aliases": ["regitrio", "legendary_titans"],
+      "tier": 2,
+      "level": 80,
+      "head_max_hp": [1780, 1860, 1740],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_regiregi",
+        "relic_shards": 28,
+        "bp": 70,
+        "items": {
+          "exp_candy_xl": 2,
+          "max_revive": 3,
+          "amber_bottle_cap": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 9,
+        "bp": 25,
+        "items": {
+          "exp_candy_l": 2,
+          "amber_shard": 3
+        }
+      }
+    },
+    "mewlebichi": {
+      "boss_id": "mewlebichi",
+      "canonical_id": "mewlebichi",
+      "aliases": ["mewlebachi", "mythical_trio"],
+      "tier": 3,
+      "level": 82,
+      "head_max_hp": [1680, 1720, 1760],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_mewlebichi",
+        "relic_shards": 32,
+        "bp": 80,
+        "items": {
+          "exp_candy_xl": 2,
+          "rare_candy": 2,
+          "dream_ball": 3
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 10,
+        "bp": 28,
+        "items": {
+          "exp_candy_xl": 1,
+          "full_restore": 2
+        }
+      }
+    },
+    "mewdeosect": {
+      "boss_id": "mewdeosect",
+      "canonical_id": "mewdeosect",
+      "aliases": ["deomewsect", "bio_anomaly_trio"],
+      "tier": 3,
+      "level": 84,
+      "head_max_hp": [1920, 1680, 1840],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_mewdeosect",
+        "relic_shards": 36,
+        "bp": 90,
+        "items": {
+          "exp_candy_xl": 3,
+          "beast_ball": 3,
+          "amber_bottle_cap": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 12,
+        "bp": 32,
+        "items": {
+          "exp_candy_xl": 1,
+          "max_revive": 1
+        }
+      }
+    },
+    "kyodonquaza": {
+      "boss_id": "kyodonquaza",
+      "canonical_id": "kyodonquaza",
+      "aliases": ["kyoudon_quaza", "raykyodon", "weather_trio"],
+      "tier": 4,
+      "level": 85,
+      "head_max_hp": [2040, 2180, 2080],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_kyodonquaza",
+        "relic_shards": 40,
+        "bp": 100,
+        "items": {
+          "exp_candy_xl": 3,
+          "rare_candy": 3,
+          "amber_bottle_cap": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 14,
+        "bp": 36,
+        "items": {
+          "exp_candy_xl": 1,
+          "rare_candy": 1
+        }
+      }
+    },
+    "paldiatina": {
+      "boss_id": "paldiatina",
+      "canonical_id": "paldiatina",
+      "aliases": ["dialpalkatina", "creation_trio"],
+      "tier": 4,
+      "level": 86,
+      "head_max_hp": [2120, 2360, 2020],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_paldiatina",
+        "relic_shards": 45,
+        "bp": 115,
+        "items": {
+          "exp_candy_xl": 4,
+          "max_revive": 3,
+          "gold_amber_bottle_cap": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 15,
+        "bp": 40,
+        "items": {
+          "exp_candy_xl": 2,
+          "amber_shard": 3
+        }
+      }
+    },
+    "zekyushiram": {
+      "boss_id": "zekyushiram",
+      "canonical_id": "zekyushiram",
+      "aliases": ["kyurem_original", "kyuzekram", "kyureshikrom", "tao_trio"],
+      "tier": 5,
+      "level": 88,
+      "head_max_hp": [2280, 2540, 2280],
+      "first_clear_rewards": {
+        "accord_seal_id": "accord_seal_zekyushiram",
+        "relic_shards": 50,
+        "bp": 130,
+        "items": {
+          "exp_candy_xl": 5,
+          "master_ball": 1,
+          "gold_amber_bottle_cap": 1
+        }
+      },
+      "rematch_rewards": {
+        "relic_shards": 18,
+        "bp": 45,
+        "items": {
+          "exp_candy_xl": 2,
+          "rare_candy": 1
+        }
+      }
+    }
+  }
+}

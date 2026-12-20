@@ -37,7 +37,11 @@ const BOSS_ARCHETYPES: Dictionary = {
 }
 
 @export_group("Story Flag & Gating")
+@export var cutscene_id: String = ""
+@export var allowed_zones: PackedStringArray = PackedStringArray()
+@export var is_syndicate_villain_event: bool = true
 @export var event_flag_to_set: String = ""
+@export var extra_flags_to_set: PackedStringArray = PackedStringArray()
 @export var required_flags: PackedStringArray = PackedStringArray()
 @export var required_trials_count: int = 0
 
@@ -51,21 +55,50 @@ const BOSS_ARCHETYPES: Dictionary = {
 @export var alternating_hazards: PackedStringArray = PackedStringArray()
 @export_file("*.tscn") var battle_scene_path: String = "res://scenes/arena_battle.tscn"
 @export var auto_launch_battle: bool = true
-@export var auto_advance_dialogue_sec: float = 0.0 # 0 = player confirms, >0 = timed beat
+@export var auto_advance_dialogue_sec: float = 0.0 # Deprecated: story dialogue always waits for manual player input
 @export var pixel_font: Font
+
+const INPUT_LOCKOUT_SEC: float = 0.25
 
 var _is_running: bool = false
 var _comms_layer: CanvasLayer = null
 var _comms_panel: PanelContainer = null
+var _portrait_frame: PanelContainer = null
+var _portrait_rect: TextureRect = null
 var _speaker_lbl: Label = null
 var _body_lbl: Label = null
+var _chevron_lbl: Label = null
 var _line_index: int = 0
 var _active_player: OverworldPlayer = null
+var _is_typing: bool = false
+var _visible_chars: float = 0.0
+var _input_lockout: float = 0.0
+var _chevron_bob_t: float = 0.0
+
+
+func get_effective_cutscene_id() -> String:
+	if not cutscene_id.strip_edges().is_empty():
+		return cutscene_id.strip_edges().to_lower()
+	if not event_flag_to_set.strip_edges().is_empty():
+		return event_flag_to_set.strip_edges().to_lower()
+	return name.to_lower()
+
+
+func _resolve_parent_zone_id() -> String:
+	var p: Node = get_parent()
+	while p != null:
+		if p is OverworldZone2D:
+			return (p as OverworldZone2D).zone_id.strip_edges().to_lower()
+		if p is ValenciusLabInterior:
+			return "valencius_lab_interior"
+		p = p.get_parent()
+	return GameState.current_zone_id.strip_edges().to_lower() if GameState != null else ""
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if not event_flag_to_set.is_empty() and bool(GameState.get_flag(event_flag_to_set, false)):
+	var eff_id := get_effective_cutscene_id()
+	if (not event_flag_to_set.is_empty() and bool(GameState.get_flag(event_flag_to_set, false))) or GameState.has_cutscene_played(eff_id):
 		queue_free()
 		return
 	monitoring = true
@@ -74,6 +107,25 @@ func _ready() -> void:
 
 
 func are_requirements_met() -> bool:
+	var eff_id := get_effective_cutscene_id()
+	if GameState.has_cutscene_played(eff_id):
+		return false
+	if not event_flag_to_set.is_empty() and bool(GameState.get_flag(event_flag_to_set, false)):
+		return false
+
+	var z_id := _resolve_parent_zone_id()
+	if is_syndicate_villain_event:
+		# Strict zone + StoryFlag gate: Amber Syndicate cutscenes NEVER fire in starter town/lab
+		# and require HAS_STARTER, DEFEATED_VEX_R1, and REACHED_SYNDICATE_ZONE!
+		if GameState.is_safe_starter_zone(z_id):
+			return false
+		if not allowed_zones.is_empty() and not allowed_zones.has(z_id):
+			return false
+		if not GameState.can_trigger_syndicate_cutscene(z_id, eff_id):
+			return false
+	elif not allowed_zones.is_empty() and not allowed_zones.has(z_id):
+		return false
+
 	if GameState.get_cleared_trials_count() < required_trials_count:
 		return false
 	for req in required_flags:
@@ -93,7 +145,8 @@ func _on_body_entered(body: Node) -> void:
 func trigger_event(player_node: OverworldPlayer = null) -> void:
 	if _is_running or not are_requirements_met():
 		return
-	if not event_flag_to_set.is_empty() and bool(GameState.get_flag(event_flag_to_set, false)):
+	var eff_id := get_effective_cutscene_id()
+	if (not event_flag_to_set.is_empty() and bool(GameState.get_flag(event_flag_to_set, false))) or GameState.has_cutscene_played(eff_id):
 		queue_free()
 		return
 
@@ -102,6 +155,7 @@ func trigger_event(player_node: OverworldPlayer = null) -> void:
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
 
+	GameState.record_story_event(eff_id)
 	BattleSFX.play_cue("glitch", self)
 	event_started.emit(event_flag_to_set)
 
@@ -109,14 +163,13 @@ func trigger_event(player_node: OverworldPlayer = null) -> void:
 		_show_comms_overlay()
 		_line_index = 0
 		_display_current_line()
-		if auto_advance_dialogue_sec > 0.0:
-			await _run_timed_dialogue()
-			_finish_dialogue_and_proceed()
+		# Never auto-advance story dialogue on a timer — wait indefinitely for manual player confirm!
 	else:
 		_finish_dialogue_and_proceed()
 
 
 func advance_dialogue() -> void:
+	## Programmatic direct line advance (used by automated QA sequences).
 	if not _is_running or not is_instance_valid(_comms_layer):
 		return
 	BattleSFX.play_cue("confirm", self)
@@ -127,25 +180,69 @@ func advance_dialogue() -> void:
 		_finish_dialogue_and_proceed()
 
 
+func handle_confirm_input() -> String:
+	## Player confirm input: honors 0.25s input-bleed lockout, completes typing on first press,
+	## and advances to the next line on the second press.
+	if not _is_running or not is_instance_valid(_comms_layer):
+		return "inactive"
+	if _input_lockout > 0.0:
+		return "ignored_lockout"
+	if _is_typing:
+		_finish_current_line_instantly()
+		return "completed_line"
+	advance_dialogue()
+	return "advanced" if _is_running else "closed"
+
+
+func _process(delta: float) -> void:
+	if not _is_running or not is_instance_valid(_comms_layer):
+		return
+	if _input_lockout > 0.0:
+		_input_lockout = maxf(0.0, _input_lockout - delta)
+	if _is_typing and is_instance_valid(_body_lbl):
+		var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+		_visible_chars += cps * delta
+		if int(_visible_chars) >= _body_lbl.text.length():
+			_finish_current_line_instantly()
+		else:
+			_body_lbl.visible_characters = int(_visible_chars)
+	elif is_instance_valid(_chevron_lbl) and _chevron_lbl.visible:
+		_chevron_bob_t += delta
+		_chevron_lbl.modulate.a = 0.72 + 0.28 * sin(_chevron_bob_t * 5.2)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if not _is_running or not is_instance_valid(_comms_layer):
 		return
-	if event.is_action_pressed("ui_accept"):
+	var is_ack: bool = event.is_action_pressed("ui_accept")
+	if not is_ack and InputMap.has_action("interact") and event.is_action_pressed("interact"):
+		is_ack = true
+	if not is_ack and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			is_ack = true
+	if not is_ack and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			is_ack = true
+	if is_ack:
 		get_viewport().set_input_as_handled()
-		advance_dialogue()
+		handle_confirm_input()
 
 
-func _run_timed_dialogue() -> void:
-	while _line_index < dialogue_lines.size() - 1:
-		await get_tree().create_timer(auto_advance_dialogue_sec).timeout
-		_line_index += 1
-		_display_current_line()
-	await get_tree().create_timer(auto_advance_dialogue_sec).timeout
+func _finish_current_line_instantly() -> void:
+	_is_typing = false
+	_input_lockout = INPUT_LOCKOUT_SEC
+	if is_instance_valid(_body_lbl):
+		_body_lbl.visible_characters = -1
+	if is_instance_valid(_chevron_lbl):
+		_chevron_lbl.visible = true
 
 
 func _finish_dialogue_and_proceed() -> void:
 	_close_comms_overlay()
 	dialogue_completed.emit(event_flag_to_set)
+	var eff_id := get_effective_cutscene_id()
 
 	if launch_boss_battle:
 		var ctx := build_boss_battle_context()
@@ -158,9 +255,14 @@ func _finish_dialogue_and_proceed() -> void:
 			_is_running = false
 		return
 
-	# Non-combat cutscene beat completes immediately
+	# Non-combat cutscene beat completes immediately & permanently marks once-only guard
+	GameState.mark_cutscene_played(eff_id, false)
 	if not event_flag_to_set.is_empty():
 		GameState.set_flag(event_flag_to_set, true, true)
+	for extra_f in extra_flags_to_set:
+		var fk := str(extra_f).strip_edges()
+		if not fk.is_empty():
+			GameState.set_flag(fk, true, false)
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 	_is_running = false
@@ -223,7 +325,7 @@ func build_boss_roster() -> Array[Dictionary]:
 
 func build_boss_battle_context() -> Dictionary:
 	var meta: Dictionary = BOSS_ARCHETYPES.get(boss_id, {
-		"display_name": "Amber Syndicate",
+		"display_name": "Team Talon",
 		"ai_archetype": "balanced",
 		"default_hazard": "",
 		"prize_money": 800,
@@ -266,9 +368,34 @@ func _show_comms_overlay() -> void:
 	_comms_panel.add_theme_stylebox_override("panel", sb)
 	_comms_layer.add_child(_comms_panel)
 
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+	_comms_panel.add_child(hbox)
+
+	_portrait_frame = PanelContainer.new()
+	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_frame.custom_minimum_size = Vector2(44.0, 44.0)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
+	psb.border_color = Color(1.0, 0.56, 0.20)
+	psb.anti_aliasing = false
+	psb.set_border_width_all(1)
+	psb.set_content_margin_all(2)
+	_portrait_frame.add_theme_stylebox_override("panel", psb)
+	hbox.add_child(_portrait_frame)
+
+	_portrait_rect = TextureRect.new()
+	_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_portrait_rect.custom_minimum_size = Vector2(40.0, 40.0)
+	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_portrait_frame.add_child(_portrait_rect)
+	_portrait_frame.visible = false
+
 	var vbox := VBoxContainer.new()
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vbox.add_theme_constant_override("separation", 2)
-	_comms_panel.add_child(vbox)
+	hbox.add_child(vbox)
 
 	_speaker_lbl = Label.new()
 	_speaker_lbl.add_theme_font_size_override("font_size", 8)
@@ -278,11 +405,22 @@ func _show_comms_overlay() -> void:
 
 	_body_lbl = Label.new()
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.add_theme_font_size_override("font_size", 8)
+	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body_lbl.add_theme_font_size_override("font_size", 7)
 	_body_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 	if pixel_font != null:
 		_body_lbl.add_theme_font_override("font", pixel_font)
 	vbox.add_child(_body_lbl)
+
+	_chevron_lbl = Label.new()
+	_chevron_lbl.text = "▾"
+	_chevron_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_chevron_lbl.add_theme_font_size_override("font_size", 8)
+	_chevron_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.28))
+	_chevron_lbl.visible = false
+	if pixel_font != null:
+		_chevron_lbl.add_theme_font_override("font", pixel_font)
+	vbox.add_child(_chevron_lbl)
 
 
 func _display_current_line() -> void:
@@ -293,9 +431,34 @@ func _display_current_line() -> void:
 	var sb := _comms_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb != null:
 		sb.border_color = accent
-	_speaker_lbl.text = str(entry.get("speaker", "PALEO-COMMS")).to_upper()
+	var speaker_txt := str(entry.get("speaker", "PALEO-COMMS"))
+	_speaker_lbl.text = speaker_txt.to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", accent)
-	_body_lbl.text = str(entry.get("text", ""))
+	var line_txt := str(entry.get("text", ""))
+	_body_lbl.text = line_txt
+	_input_lockout = INPUT_LOCKOUT_SEC
+	var instant_mode: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant_mode or cps <= 0.0 or cps >= 500.0 or line_txt.is_empty():
+		_is_typing = false
+		_visible_chars = float(line_txt.length())
+		_body_lbl.visible_characters = -1
+		if is_instance_valid(_chevron_lbl):
+			_chevron_lbl.visible = true
+	else:
+		_is_typing = true
+		_visible_chars = 0.0
+		_body_lbl.visible_characters = 0
+		if is_instance_valid(_chevron_lbl):
+			_chevron_lbl.visible = false
+	if is_instance_valid(_portrait_frame) and is_instance_valid(_portrait_rect):
+		var portrait_hint := str(entry.get("portrait_id", speaker_txt))
+		var p_tex := BW2CharacterSprite.load_portrait(portrait_hint)
+		_portrait_rect.texture = p_tex
+		_portrait_frame.visible = p_tex != null
+		var psb := _portrait_frame.get_theme_stylebox("panel") as StyleBoxFlat
+		if psb != null:
+			psb.border_color = accent
 
 
 func _close_comms_overlay() -> void:

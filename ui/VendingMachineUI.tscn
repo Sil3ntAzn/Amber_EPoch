@@ -1,0 +1,23 @@
+[gd_scene load_steps=10 format=3]
+
+[ext_resource type="Script" path="res://ui/vending_machine_ui.gd" id="1"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/frame_bronze_outer.tres" id="2"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/header_bronze_bar.tres" id="3"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/recessed_slate_pill.tres" id="4"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/plaque_slate_row.tres" id="5"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/plaque_slate_hover.tres" id="6"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/plaque_amber_selected.tres" id="7"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/btn_crimson_bronze.tres" id="8"]
+[ext_resource type="StyleBox" path="res://assets/ui/paleo_tech/btn_crimson_bronze_focus.tres" id="9"]
+
+[node name="VendingMachineUI" type="CanvasLayer"]
+layer = 90
+script = ExtResource("1")
+style_outer_frame = ExtResource("2")
+style_header_bar = ExtResource("3")
+style_recessed_pill = ExtResource("4")
+style_row_normal = ExtResource("5")
+style_row_hover = ExtResource("6")
+style_row_selected = ExtResource("7")
+style_btn_crimson = ExtResource("8")
+style_btn_crimson_focus = ExtResource("9")

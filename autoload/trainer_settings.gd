@@ -13,18 +13,35 @@ signal game_speed_changed(multiplier: float)
 signal controls_changed(action_name: String)
 signal input_device_changed(device: String)
 
-const SETTINGS_PATH: String = "user://trainer_settings.cfg"
+const SETTINGS_PATH: String = "user://settings.cfg"
+const LEGACY_SETTINGS_PATH: String = "user://trainer_settings.cfg"
 const VALID_TEXT_SPEEDS: Array[String] = ["slow", "normal", "fast", "instant"]
+const DIALOGUE_ADVANCE_DEBOUNCE_SEC: float = 0.12
+const DIALOGUE_FAST_FORWARD_MULT: float = 2.5
+const VALID_WINDOW_MODES: Array[String] = ["fullscreen", "borderless", "windowed"]
+const VALID_BOX_MODES: Array[String] = ["manual", "automatic"]
 const REBINDABLE_ACTIONS: Array[String] = [
+	"move_up",
+	"move_down",
+	"move_left",
+	"move_right",
 	"interact",
 	"ui_cancel",
-	"open_map",
-	"primal_awaken",
-	"tactical_swap",
+	"sprint",
+	"sneak",
+	"bike_toggle",
 	"move_1",
 	"move_2",
 	"move_3",
 	"move_4",
+	"dodge",
+	"guard",
+	"battle_switch",
+	"battle_toggle_auto",
+	"battle_auto_manual",
+	"tactical_swap",
+	"open_map",
+	"primal_awaken",
 ]
 
 # --- [input_device] ---
@@ -34,14 +51,22 @@ var active_input_device: String = "keyboard" # "keyboard" | "gamepad"
 var master_volume: float = 0.85
 var bgm_volume: float = 0.75
 var sfx_volume: float = 0.90
+var cries_volume: float = 0.90
 
 # --- [gameplay] ---
 var text_speed: String = "normal"
 var screen_shake_enabled: bool = true
 var auto_save_enabled: bool = true
+var nickname_prompt_enabled: bool = true
+var send_to_amberbox_mode: String = "manual" # "manual" | "automatic"
+var follow_partner_enabled: bool = true
+var exp_share_enabled: bool = true
+var difficulty_mode: String = "STANDARD" # "STANDARD" | "HARD_MODE"
+var soft_level_caps_enabled: bool = false
 var battle_tutorial_prompts: bool = true
 var game_speed_multiplier: float = 1.0 # 1.0 or 2.0 (toggled via Options or F2)
 var instant_text_enabled: bool = false
+var debug_force_dialogue_fast_forward: bool = false
 
 # --- [battle] (PB Ranked Real-Time 1v1 & 2v2 Controls / Camera) ---
 var dont_queue_presses: bool = false
@@ -50,6 +75,17 @@ var auto_guard_enabled: bool = true
 var start_in_manual: bool = false
 var battle_camera_mode: String = "side" # "side" | "behind"
 var calm_camera: bool = false
+var battle_animations_enabled: bool = true
+
+# --- [display] ---
+var window_mode: String = "windowed" # "fullscreen" | "borderless" | "windowed"
+var vsync_enabled: bool = true
+var show_control_bar: bool = true
+
+# --- [profile] ---
+# Persists the player's chosen active avatar style ("scout_a" | "scout_b" | "chrono_tech")
+# so towns, interiors, cutscenes, and battles stay 100% consistent across sessions.
+var active_player_style: String = ""
 
 # Compact top-left "2x >>" HUD indicator when 2x speed-up is active
 var _speed_hud_layer: CanvasLayer = null
@@ -66,8 +102,10 @@ func _ready() -> void:
 	_ensure_default_actions_exist()
 	_build_speed_hud_pill()
 	if not load_settings(SETTINGS_PATH):
-		apply_audio_settings()
-		_apply_default_controls()
+		if not load_settings(LEGACY_SETTINGS_PATH):
+			apply_audio_settings()
+			apply_display_settings()
+			_apply_default_controls()
 	apply_base_time_scale()
 
 
@@ -84,6 +122,10 @@ func _input(event: InputEvent) -> void:
 				toggle_game_speed(false)
 				if AudioManager != null:
 					AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_F11 and (not OS.is_debug_build() or k.shift_pressed):
+				toggle_fullscreen(true)
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
 	elif event is InputEventMouseButton:
@@ -130,7 +172,7 @@ func get_gamepad_button_meta(button_index: int) -> Dictionary:
 		JOY_BUTTON_LEFT_STICK:
 			return { "label": "L3", "shape": "circle", "color": Color(0.86, 0.72, 1.0) }
 		JOY_BUTTON_RIGHT_STICK:
-			return { "label": "RT", "shape": "bumper", "color": Color(1.0, 0.76, 0.24) }
+			return { "label": "R3", "shape": "circle", "color": Color(1.0, 0.76, 0.24) }
 		JOY_BUTTON_DPAD_UP:
 			return { "label": "D-UP", "shape": "bumper", "color": Color(0.78, 0.88, 0.96) }
 		JOY_BUTTON_DPAD_DOWN:
@@ -232,7 +274,7 @@ func get_action_prompt_info(action_name: String, device_override: String = "") -
 # ==============================================================================
 
 func _ensure_audio_buses() -> void:
-	for bus_name in ["BGM", "SFX"]:
+	for bus_name in ["BGM", "SFX", "Ambient", "Cries"]:
 		if AudioServer.get_bus_index(bus_name) < 0:
 			var new_idx: int = AudioServer.bus_count
 			AudioServer.add_bus(new_idx)
@@ -245,6 +287,8 @@ func apply_audio_settings() -> void:
 	_apply_bus_volume("Master", master_volume)
 	_apply_bus_volume("BGM", bgm_volume)
 	_apply_bus_volume("SFX", sfx_volume)
+	_apply_bus_volume("Ambient", sfx_volume)
+	_apply_bus_volume("Cries", cries_volume)
 
 
 func _apply_bus_volume(bus_name: String, linear_vol: float) -> void:
@@ -284,6 +328,14 @@ func set_sfx_volume(val: float, auto_save: bool = false) -> void:
 		save_settings()
 
 
+func set_cries_volume(val: float, auto_save: bool = false) -> void:
+	cries_volume = clampf(val, 0.0, 1.0)
+	apply_audio_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
 # ==============================================================================
 # Gameplay Settings Helpers
 # ==============================================================================
@@ -293,6 +345,7 @@ func set_text_speed(speed_name: String, auto_save: bool = false) -> void:
 	if not VALID_TEXT_SPEEDS.has(clean):
 		return
 	text_speed = clean
+	instant_text_enabled = (clean == "instant")
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
@@ -307,6 +360,159 @@ func set_screen_shake_enabled(enabled: bool, auto_save: bool = false) -> void:
 
 func set_auto_save_enabled(enabled: bool, auto_save: bool = false) -> void:
 	auto_save_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_nickname_prompt_enabled(enabled: bool, auto_save: bool = false) -> void:
+	nickname_prompt_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_send_to_amberbox_mode(mode_name: String, auto_save: bool = false) -> void:
+	var clean := mode_name.strip_edges().to_lower()
+	send_to_amberbox_mode = "automatic" if clean == "automatic" else "manual"
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_follow_partner_enabled(enabled: bool, auto_save: bool = false) -> void:
+	follow_partner_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_exp_share_enabled(enabled: bool, auto_save: bool = false) -> void:
+	exp_share_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_difficulty_mode(mode: String, auto_save: bool = false) -> void:
+	var clean := "HARD_MODE" if mode.strip_edges().to_upper() in ["HARD_MODE", "HARD"] else "STANDARD"
+	difficulty_mode = clean
+	if GameState != null:
+		GameState.difficulty_mode = clean
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_soft_level_caps_enabled(enabled: bool, auto_save: bool = false) -> void:
+	soft_level_caps_enabled = enabled
+	if GameState != null:
+		GameState.soft_level_caps_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_window_mode(mode_name: String, auto_save: bool = false) -> void:
+	var clean := mode_name.strip_edges().to_lower()
+	if not VALID_WINDOW_MODES.has(clean):
+		clean = "windowed"
+	window_mode = clean
+	apply_display_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_vsync_enabled(enabled: bool, auto_save: bool = false) -> void:
+	vsync_enabled = enabled
+	apply_display_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_show_control_bar(enabled: bool, auto_save: bool = false) -> void:
+	show_control_bar = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func set_active_player_style(style: String, auto_save: bool = false) -> void:
+	var clean := style.strip_edges().to_lower()
+	if clean.is_empty():
+		return
+	active_player_style = clean
+	if GameState != null:
+		GameState.trainer_style = clean
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func toggle_fullscreen(auto_save: bool = true) -> String:
+	window_mode = "windowed" if window_mode == "fullscreen" else "fullscreen"
+	apply_display_settings()
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+	return window_mode
+
+
+func apply_display_settings() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DisplayServer.window_set_vsync_mode(
+		DisplayServer.VSYNC_ENABLED if vsync_enabled else DisplayServer.VSYNC_DISABLED
+	)
+	match window_mode:
+		"fullscreen":
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN)
+		"borderless":
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, true)
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+		_:
+			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
+				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+
+
+func reset_all_to_defaults(auto_save: bool = true) -> void:
+	master_volume = 0.85
+	bgm_volume = 0.75
+	sfx_volume = 0.90
+	cries_volume = 0.90
+	text_speed = "normal"
+	screen_shake_enabled = true
+	auto_save_enabled = true
+	nickname_prompt_enabled = true
+	send_to_amberbox_mode = "manual"
+	follow_partner_enabled = true
+	exp_share_enabled = true
+	difficulty_mode = "STANDARD"
+	soft_level_caps_enabled = false
+	battle_tutorial_prompts = true
+	game_speed_multiplier = 1.0
+	instant_text_enabled = false
+	dont_queue_presses = false
+	auto_attacks_enabled = true
+	auto_guard_enabled = true
+	start_in_manual = false
+	battle_camera_mode = "side"
+	calm_camera = false
+	battle_animations_enabled = true
+	window_mode = "windowed"
+	vsync_enabled = true
+	show_control_bar = true
+	_apply_default_controls()
+	apply_audio_settings()
+	apply_display_settings()
+	apply_base_time_scale()
+	for action in REBINDABLE_ACTIONS:
+		controls_changed.emit(action)
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
@@ -404,6 +610,13 @@ func set_calm_camera(enabled: bool, auto_save: bool = false) -> void:
 		save_settings()
 
 
+func set_battle_animations_enabled(enabled: bool, auto_save: bool = false) -> void:
+	battle_animations_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
 func is_instant_text_active() -> bool:
 	return instant_text_enabled or text_speed == "instant"
 
@@ -457,18 +670,35 @@ func _refresh_speed_hud_pill() -> void:
 	_speed_hud_pill.visible = game_speed_multiplier >= 1.5
 
 
+func is_dialogue_fast_forward_held() -> bool:
+	## Hold Shift or Cancel (Esc / X / ui_cancel / Gamepad B) while typing to skim at 2.5x CPS.
+	if debug_force_dialogue_fast_forward:
+		return true
+	if Input.is_key_pressed(KEY_SHIFT) or Input.is_key_pressed(KEY_ESCAPE) or Input.is_key_pressed(KEY_X):
+		return true
+	if InputMap.has_action("ui_cancel") and Input.is_action_pressed("ui_cancel"):
+		return true
+	if Input.is_joy_button_pressed(0, JOY_BUTTON_B):
+		return true
+	return false
+
+
+func get_dialogue_fast_forward_mult() -> float:
+	return DIALOGUE_FAST_FORWARD_MULT if is_dialogue_fast_forward_held() else 1.0
+
+
 func get_typewriter_cps() -> float:
 	if is_instant_text_active():
 		return 0.0
 	match text_speed:
 		"slow":
-			return 24.0
+			return 26.0
 		"fast":
-			return 78.0
+			return 74.0
 		"instant":
 			return 0.0
 		_:
-			return 44.0
+			return 38.0
 
 
 func to_dict() -> Dictionary:
@@ -476,9 +706,16 @@ func to_dict() -> Dictionary:
 		"master_volume": master_volume,
 		"bgm_volume": bgm_volume,
 		"sfx_volume": sfx_volume,
+		"cries_volume": cries_volume,
 		"text_speed": text_speed,
 		"screen_shake_enabled": screen_shake_enabled,
 		"auto_save_enabled": auto_save_enabled,
+		"nickname_prompt_enabled": nickname_prompt_enabled,
+		"send_to_amberbox_mode": send_to_amberbox_mode,
+		"follow_partner_enabled": follow_partner_enabled,
+		"exp_share_enabled": exp_share_enabled,
+		"difficulty_mode": difficulty_mode,
+		"soft_level_caps_enabled": soft_level_caps_enabled,
 		"battle_tutorial_prompts": battle_tutorial_prompts,
 		"game_speed_multiplier": game_speed_multiplier,
 		"instant_text_enabled": instant_text_enabled,
@@ -488,6 +725,9 @@ func to_dict() -> Dictionary:
 		"start_in_manual": start_in_manual,
 		"battle_camera_mode": battle_camera_mode,
 		"calm_camera": calm_camera,
+		"window_mode": window_mode,
+		"vsync_enabled": vsync_enabled,
+		"show_control_bar": show_control_bar,
 	}
 
 
@@ -498,6 +738,8 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		bgm_volume = clampf(float(values["bgm_volume"]), 0.0, 1.0)
 	if values.has("sfx_volume"):
 		sfx_volume = clampf(float(values["sfx_volume"]), 0.0, 1.0)
+	if values.has("cries_volume"):
+		cries_volume = clampf(float(values["cries_volume"]), 0.0, 1.0)
 	if values.has("text_speed"):
 		var spd := str(values["text_speed"]).strip_edges().to_lower()
 		if VALID_TEXT_SPEEDS.has(spd):
@@ -506,6 +748,19 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		screen_shake_enabled = bool(values["screen_shake_enabled"])
 	if values.has("auto_save_enabled"):
 		auto_save_enabled = bool(values["auto_save_enabled"])
+	if values.has("nickname_prompt_enabled"):
+		nickname_prompt_enabled = bool(values["nickname_prompt_enabled"])
+	if values.has("send_to_amberbox_mode"):
+		var bm := str(values["send_to_amberbox_mode"]).strip_edges().to_lower()
+		send_to_amberbox_mode = "automatic" if bm == "automatic" else "manual"
+	if values.has("follow_partner_enabled"):
+		follow_partner_enabled = bool(values["follow_partner_enabled"])
+	if values.has("exp_share_enabled"):
+		exp_share_enabled = bool(values["exp_share_enabled"])
+	if values.has("difficulty_mode"):
+		difficulty_mode = "HARD_MODE" if str(values["difficulty_mode"]).strip_edges().to_upper() in ["HARD_MODE", "HARD"] else "STANDARD"
+	if values.has("soft_level_caps_enabled"):
+		soft_level_caps_enabled = bool(values["soft_level_caps_enabled"])
 	if values.has("battle_tutorial_prompts"):
 		battle_tutorial_prompts = bool(values["battle_tutorial_prompts"])
 	if values.has("instant_text_enabled"):
@@ -523,6 +778,14 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		battle_camera_mode = "behind" if cam == "behind" else "side"
 	if values.has("calm_camera"):
 		calm_camera = bool(values["calm_camera"])
+	if values.has("window_mode"):
+		var wm := str(values["window_mode"]).strip_edges().to_lower()
+		if VALID_WINDOW_MODES.has(wm):
+			window_mode = wm
+	if values.has("vsync_enabled"):
+		vsync_enabled = bool(values["vsync_enabled"])
+	if values.has("show_control_bar"):
+		show_control_bar = bool(values["show_control_bar"])
 	if values.has("game_speed_multiplier"):
 		var mult := 2.0 if float(values["game_speed_multiplier"]) >= 1.5 else 1.0
 		var changed := absf(game_speed_multiplier - mult) > 0.01
@@ -534,6 +797,7 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 			game_speed_changed.emit(game_speed_multiplier)
 
 	apply_audio_settings()
+	apply_display_settings()
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
@@ -545,6 +809,30 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 
 func _init_default_control_specs() -> void:
 	_default_control_specs = {
+		"move_up": [
+			{ "type": "key", "keycode": KEY_W },
+			{ "type": "key", "keycode": KEY_UP },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_UP },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": -1.0 },
+		],
+		"move_down": [
+			{ "type": "key", "keycode": KEY_S },
+			{ "type": "key", "keycode": KEY_DOWN },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_DOWN },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": 1.0 },
+		],
+		"move_left": [
+			{ "type": "key", "keycode": KEY_A },
+			{ "type": "key", "keycode": KEY_LEFT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_LEFT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": -1.0 },
+		],
+		"move_right": [
+			{ "type": "key", "keycode": KEY_D },
+			{ "type": "key", "keycode": KEY_RIGHT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_RIGHT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": 1.0 },
+		],
 		"interact": [
 			{ "type": "key", "keycode": KEY_E },
 			{ "type": "key", "keycode": KEY_Z },
@@ -556,6 +844,20 @@ func _init_default_control_specs() -> void:
 			{ "type": "key", "keycode": KEY_X },
 			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
 		],
+		"sprint": [
+			{ "type": "key", "keycode": KEY_SHIFT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
+		],
+		"sneak": [
+			{ "type": "key", "keycode": KEY_CTRL },
+			{ "type": "key", "keycode": KEY_C },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_STICK },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
+		],
+		"bike_toggle": [
+			{ "type": "key", "keycode": KEY_B },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_Y },
+		],
 		"open_map": [
 			{ "type": "key", "keycode": KEY_M },
 			{ "type": "joy_button", "button_index": JOY_BUTTON_BACK },
@@ -563,6 +865,26 @@ func _init_default_control_specs() -> void:
 		"primal_awaken": [
 			{ "type": "key", "keycode": KEY_R },
 			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_STICK },
+		],
+		"dodge": [
+			{ "type": "key", "keycode": KEY_SHIFT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
+		],
+		"guard": [
+			{ "type": "key", "keycode": KEY_G },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
+		],
+		"battle_switch": [
+			{ "type": "key", "keycode": KEY_TAB },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_SHOULDER },
+		],
+		"battle_toggle_auto": [
+			{ "type": "key", "keycode": KEY_M },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_START },
+		],
+		"battle_auto_manual": [
+			{ "type": "key", "keycode": KEY_M },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_START },
 		],
 		"tactical_swap": [
 			{ "type": "key", "keycode": KEY_TAB },
@@ -578,28 +900,93 @@ func _init_default_control_specs() -> void:
 		],
 		"move_3": [
 			{ "type": "key", "keycode": KEY_3 },
-			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_SHOULDER },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
 		],
 		"move_4": [
 			{ "type": "key", "keycode": KEY_4 },
-			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_SHOULDER },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_RIGHT, "axis_value": 1.0 },
 		],
 	}
 
 
+func _ensure_ui_gamepad_defaults() -> void:
+	# Ensure built-in UI actions always accept standard gamepad confirm/dpad/stick inputs cleanly.
+	if InputMap.has_action("ui_accept"):
+		var has_joy_a := false
+		for ev in InputMap.action_get_events("ui_accept"):
+			if ev is InputEventJoypadButton and (ev as InputEventJoypadButton).button_index == JOY_BUTTON_A:
+				has_joy_a = true
+				break
+		if not has_joy_a:
+			var ja := InputEventJoypadButton.new()
+			ja.button_index = JOY_BUTTON_A
+			InputMap.action_add_event("ui_accept", ja)
+	var ui_dir_specs := {
+		"ui_up": [JOY_BUTTON_DPAD_UP, JOY_AXIS_LEFT_Y, -1.0],
+		"ui_down": [JOY_BUTTON_DPAD_DOWN, JOY_AXIS_LEFT_Y, 1.0],
+		"ui_left": [JOY_BUTTON_DPAD_LEFT, JOY_AXIS_LEFT_X, -1.0],
+		"ui_right": [JOY_BUTTON_DPAD_RIGHT, JOY_AXIS_LEFT_X, 1.0],
+	}
+	for act in ui_dir_specs.keys():
+		if not InputMap.has_action(act):
+			continue
+		var spec: Array = ui_dir_specs[act] as Array
+		var has_dp := false
+		var has_ax := false
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventJoypadButton and int((ev as InputEventJoypadButton).button_index) == int(spec[0]):
+				has_dp = true
+			elif ev is InputEventJoypadMotion and int((ev as InputEventJoypadMotion).axis) == int(spec[1]) and signf((ev as InputEventJoypadMotion).axis_value) == signf(float(spec[2])):
+				has_ax = true
+		if not has_dp:
+			var jb := InputEventJoypadButton.new()
+			jb.button_index = int(spec[0]) as JoyButton
+			InputMap.action_add_event(act, jb)
+		if not has_ax:
+			var jm := InputEventJoypadMotion.new()
+			jm.axis = int(spec[1]) as JoyAxis
+			jm.axis_value = float(spec[2])
+			InputMap.action_add_event(act, jm)
+		InputMap.action_set_deadzone(act, 0.35)
+
+
 func _ensure_default_actions_exist() -> void:
+	_ensure_ui_gamepad_defaults()
 	for action in REBINDABLE_ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
-		if InputMap.action_get_events(action).is_empty():
+		var existing := InputMap.action_get_events(action)
+		if existing.is_empty():
 			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+		else:
+			# Merge any missing default gamepad bindings into keyboard-only project.godot actions
+			var has_joy := false
+			for ev in existing:
+				if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+					has_joy = true
+					break
+			if not has_joy:
+				for raw_spec in (_default_control_specs.get(action, []) as Array):
+					if raw_spec is Dictionary and str((raw_spec as Dictionary).get("type", "")) in ["joy_button", "joy_axis"]:
+						var jev := _deserialize_input_event(raw_spec)
+						if jev != null:
+							InputMap.action_add_event(action, jev)
+		if action in ["move_up", "move_down", "move_left", "move_right"]:
+			InputMap.action_set_deadzone(action, 0.25)
+		elif action in ["guard", "move_4", "sneak"]:
+			InputMap.action_set_deadzone(action, 0.45)
 
 
 func _apply_default_controls() -> void:
+	_ensure_ui_gamepad_defaults()
 	for action in REBINDABLE_ACTIONS:
 		if not InputMap.has_action(action):
 			InputMap.add_action(action)
 		_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+		if action in ["move_up", "move_down", "move_left", "move_right"]:
+			InputMap.action_set_deadzone(action, 0.25)
+		elif action in ["guard", "move_4", "sneak"]:
+			InputMap.action_set_deadzone(action, 0.45)
 
 
 func reset_controls_to_default(auto_save: bool = false) -> void:
@@ -650,7 +1037,16 @@ func get_action_binding_label(action_name: String) -> String:
 				parts.append(OS.get_keycode_string(code))
 		elif ev is InputEventJoypadButton:
 			var jb := ev as InputEventJoypadButton
-			parts.append("PAD %d" % int(jb.button_index))
+			var meta := get_gamepad_button_meta(int(jb.button_index))
+			parts.append(str(meta.get("label", "PAD %d" % int(jb.button_index))))
+		elif ev is InputEventJoypadMotion:
+			var jm := ev as InputEventJoypadMotion
+			if jm.axis == JOY_AXIS_TRIGGER_LEFT:
+				parts.append("LT")
+			elif jm.axis == JOY_AXIS_TRIGGER_RIGHT:
+				parts.append("RT")
+			else:
+				parts.append("LS")
 	return " / ".join(parts) if not parts.is_empty() else "UNBOUND"
 
 
@@ -670,6 +1066,13 @@ func _serialize_input_event(ev: InputEvent) -> Dictionary:
 		return {
 			"type": "joy_button",
 			"button_index": int(jb.button_index),
+		}
+	if ev is InputEventJoypadMotion:
+		var jm := ev as InputEventJoypadMotion
+		return {
+			"type": "joy_axis",
+			"axis": int(jm.axis),
+			"axis_value": float(jm.axis_value),
 		}
 	return {}
 
@@ -694,6 +1097,11 @@ func _deserialize_input_event(spec: Variant) -> InputEvent:
 		var jb := InputEventJoypadButton.new()
 		jb.button_index = int(d.get("button_index", 0)) as JoyButton
 		return jb
+	if ev_type == "joy_axis":
+		var jm := InputEventJoypadMotion.new()
+		jm.axis = int(d.get("axis", 0)) as JoyAxis
+		jm.axis_value = float(d.get("axis_value", 1.0))
+		return jm
 	return null
 
 
@@ -718,11 +1126,18 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("audio", "master_volume", master_volume)
 	cfg.set_value("audio", "bgm_volume", bgm_volume)
 	cfg.set_value("audio", "sfx_volume", sfx_volume)
+	cfg.set_value("audio", "cries_volume", cries_volume)
 
 	# [gameplay]
 	cfg.set_value("gameplay", "text_speed", text_speed)
 	cfg.set_value("gameplay", "screen_shake_enabled", screen_shake_enabled)
 	cfg.set_value("gameplay", "auto_save_enabled", auto_save_enabled)
+	cfg.set_value("gameplay", "nickname_prompt_enabled", nickname_prompt_enabled)
+	cfg.set_value("gameplay", "send_to_amberbox_mode", send_to_amberbox_mode)
+	cfg.set_value("gameplay", "follow_partner_enabled", follow_partner_enabled)
+	cfg.set_value("gameplay", "exp_share_enabled", exp_share_enabled)
+	cfg.set_value("gameplay", "difficulty_mode", difficulty_mode)
+	cfg.set_value("gameplay", "soft_level_caps_enabled", soft_level_caps_enabled)
 	cfg.set_value("gameplay", "battle_tutorial_prompts", battle_tutorial_prompts)
 	cfg.set_value("gameplay", "game_speed_multiplier", game_speed_multiplier)
 	cfg.set_value("gameplay", "instant_text_enabled", instant_text_enabled)
@@ -734,6 +1149,14 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("battle", "start_in_manual", start_in_manual)
 	cfg.set_value("battle", "battle_camera_mode", battle_camera_mode)
 	cfg.set_value("battle", "calm_camera", calm_camera)
+	cfg.set_value("battle", "battle_animations_enabled", battle_animations_enabled)
+
+	# [display]
+	cfg.set_value("display", "window_mode", window_mode)
+	cfg.set_value("display", "vsync_enabled", vsync_enabled)
+	cfg.set_value("display", "show_control_bar", show_control_bar)
+	if not active_player_style.is_empty():
+		cfg.set_value("profile", "active_player_style", active_player_style)
 
 	# [controls]
 	for action in REBINDABLE_ACTIONS:
@@ -778,12 +1201,21 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	master_volume = clampf(float(cfg.get_value("audio", "master_volume", 0.85)), 0.0, 1.0)
 	bgm_volume = clampf(float(cfg.get_value("audio", "bgm_volume", 0.75)), 0.0, 1.0)
 	sfx_volume = clampf(float(cfg.get_value("audio", "sfx_volume", 0.90)), 0.0, 1.0)
+	cries_volume = clampf(float(cfg.get_value("audio", "cries_volume", 0.90)), 0.0, 1.0)
 
 	# [gameplay]
 	var loaded_speed := str(cfg.get_value("gameplay", "text_speed", "normal")).strip_edges().to_lower()
 	text_speed = loaded_speed if VALID_TEXT_SPEEDS.has(loaded_speed) else "normal"
 	screen_shake_enabled = bool(cfg.get_value("gameplay", "screen_shake_enabled", true))
 	auto_save_enabled = bool(cfg.get_value("gameplay", "auto_save_enabled", true))
+	nickname_prompt_enabled = bool(cfg.get_value("gameplay", "nickname_prompt_enabled", true))
+	var loaded_box := str(cfg.get_value("gameplay", "send_to_amberbox_mode", "manual")).strip_edges().to_lower()
+	send_to_amberbox_mode = "automatic" if loaded_box == "automatic" else "manual"
+	follow_partner_enabled = bool(cfg.get_value("gameplay", "follow_partner_enabled", true))
+	exp_share_enabled = bool(cfg.get_value("gameplay", "exp_share_enabled", true))
+	var loaded_diff := str(cfg.get_value("gameplay", "difficulty_mode", "STANDARD")).strip_edges().to_upper()
+	difficulty_mode = "HARD_MODE" if loaded_diff in ["HARD_MODE", "HARD"] else "STANDARD"
+	soft_level_caps_enabled = bool(cfg.get_value("gameplay", "soft_level_caps_enabled", false))
 	battle_tutorial_prompts = bool(cfg.get_value("gameplay", "battle_tutorial_prompts", true))
 	var loaded_mult: float = float(cfg.get_value("gameplay", "game_speed_multiplier", 1.0))
 	game_speed_multiplier = 2.0 if loaded_mult >= 1.5 else 1.0
@@ -797,6 +1229,14 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	var loaded_cam := str(cfg.get_value("battle", "battle_camera_mode", "side")).strip_edges().to_lower()
 	battle_camera_mode = "behind" if loaded_cam == "behind" else "side"
 	calm_camera = bool(cfg.get_value("battle", "calm_camera", false))
+	battle_animations_enabled = bool(cfg.get_value("battle", "battle_animations_enabled", true))
+
+	# [display]
+	var loaded_wm := str(cfg.get_value("display", "window_mode", "windowed")).strip_edges().to_lower()
+	window_mode = loaded_wm if VALID_WINDOW_MODES.has(loaded_wm) else "windowed"
+	vsync_enabled = bool(cfg.get_value("display", "vsync_enabled", true))
+	show_control_bar = bool(cfg.get_value("display", "show_control_bar", true))
+	active_player_style = str(cfg.get_value("profile", "active_player_style", "")).strip_edges().to_lower()
 
 	# [controls]
 	for action in REBINDABLE_ACTIONS:
@@ -807,6 +1247,7 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
 
 	apply_audio_settings()
+	apply_display_settings()
 	apply_base_time_scale()
 	settings_loaded.emit()
 	settings_changed.emit()

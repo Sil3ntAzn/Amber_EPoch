@@ -16,7 +16,7 @@ const PRESET_CONFIGS: Dictionary = {
 		"building_id": "prof_valencia_lab",
 		"building_title": "VON VALENCIA PALEO-LAB",
 		"interior_scene_path": "res://overworld/valencius_lab_interior.tscn",
-		"footprint_size": Vector2(128.0, 44.0),
+		"footprint_size": Vector2(96.0, 68.0),
 		"facade_height": 54.0,
 		"roof_height": 36.0,
 		"door_width": 28.0,
@@ -30,7 +30,7 @@ const PRESET_CONFIGS: Dictionary = {
 		"building_id": "amber_core_med_bay",
 		"building_title": "AMBER-CORE MED-BAY",
 		"interior_scene_path": "res://overworld/interiors/med_bay_interior.tscn",
-		"footprint_size": Vector2(104.0, 42.0),
+		"footprint_size": Vector2(84.0, 62.0),
 		"facade_height": 50.0,
 		"roof_height": 34.0,
 		"door_width": 26.0,
@@ -42,9 +42,9 @@ const PRESET_CONFIGS: Dictionary = {
 	},
 	"tech_mart": {
 		"building_id": "sparkcrag_tech_mart",
-		"building_title": "SPARKCRAG TECH-MART",
+		"building_title": "OCHREBASIN TECH-MART",
 		"interior_scene_path": "res://overworld/interiors/tech_mart_interior.tscn",
-		"footprint_size": Vector2(92.0, 40.0),
+		"footprint_size": Vector2(76.0, 58.0),
 		"facade_height": 48.0,
 		"roof_height": 30.0,
 		"door_width": 24.0,
@@ -58,7 +58,7 @@ const PRESET_CONFIGS: Dictionary = {
 		"building_id": "apex_trial_arena",
 		"building_title": "APEX TRIAL ARENA",
 		"interior_scene_path": "res://overworld/interiors/trial_arena_interior.tscn",
-		"footprint_size": Vector2(144.0, 48.0),
+		"footprint_size": Vector2(116.0, 68.0),
 		"facade_height": 62.0,
 		"roof_height": 44.0,
 		"door_width": 32.0,
@@ -72,7 +72,7 @@ const PRESET_CONFIGS: Dictionary = {
 		"building_id": "basalt_player_house",
 		"building_title": "PLAYER'S HOUSE",
 		"interior_scene_path": "res://scenes/interiors/player_house_f1_interior.tscn",
-		"footprint_size": Vector2(88.0, 40.0),
+		"footprint_size": Vector2(76.0, 56.0),
 		"facade_height": 48.0,
 		"roof_height": 34.0,
 		"door_width": 22.0,
@@ -82,11 +82,25 @@ const PRESET_CONFIGS: Dictionary = {
 		"hologram_icon": "none",
 		"show_rooftop_vents": false,
 	},
+	"rival_house": {
+		"building_id": "basalt_rival_house",
+		"building_title": "VEX'S HOUSE",
+		"interior_scene_path": "res://overworld/interiors/residence_workshop_interior.tscn",
+		"footprint_size": Vector2(76.0, 56.0),
+		"facade_height": 48.0,
+		"roof_height": 34.0,
+		"door_width": 22.0,
+		"door_height": 22.0,
+		"accent_color": Color(0.36, 0.54, 0.92),
+		"secondary_accent": Color(1.0, 0.64, 0.24),
+		"hologram_icon": "none",
+		"show_rooftop_vents": false,
+	},
 	"residence_workshop": {
 		"building_id": "specialist_workshop",
 		"building_title": "PALEO WORKSHOP",
 		"interior_scene_path": "res://overworld/interiors/residence_workshop_interior.tscn",
-		"footprint_size": Vector2(80.0, 38.0),
+		"footprint_size": Vector2(76.0, 56.0),
 		"facade_height": 44.0,
 		"roof_height": 28.0,
 		"door_width": 22.0,
@@ -99,7 +113,7 @@ const PRESET_CONFIGS: Dictionary = {
 }
 
 @export_group("Building Identity & Transition")
-@export_enum("custom", "paleo_lab", "med_bay", "tech_mart", "trial_arena", "residence_workshop", "player_house") var building_preset: String = "custom"
+@export_enum("custom", "paleo_lab", "med_bay", "tech_mart", "trial_arena", "residence_workshop", "player_house", "rival_house") var building_preset: String = "custom"
 @export var building_id: String = ""
 @export var building_title: String = "PALEO-TECH FACILITY"
 @export_file("*.tscn") var interior_scene_path: String = "res://overworld/building_interior.tscn"
@@ -107,6 +121,7 @@ const PRESET_CONFIGS: Dictionary = {
 @export var exit_tile_offset: Vector2 = Vector2(0.0, 18.0)
 @export var fade_duration: float = 0.22
 @export var auto_enter_on_step: bool = true
+@export var delegate_door_to_portal: bool = false
 
 @export_group("Dimensions & Collision")
 @export var footprint_size: Vector2 = Vector2(96.0, 42.0)
@@ -130,6 +145,7 @@ const BUILDING_ART_PATHS: Dictionary = {
 	"trial_arena": "res://assets/buildings/bw2_caldera_gym.png",
 	"residence_workshop": "res://assets/buildings/bw2_town_house.png",
 	"player_house": "res://assets/buildings/bw2_player_house.png",
+	"rival_house": "res://assets/buildings/bw2_player_house.png",
 }
 
 const BUILDING_ART_TINTS: Dictionary = {
@@ -139,6 +155,7 @@ const BUILDING_ART_TINTS: Dictionary = {
 	"trial_arena": Color.WHITE,
 	"residence_workshop": Color.WHITE,
 	"player_house": Color.WHITE,
+	"rival_house": Color(0.86, 0.90, 1.06, 1.0),
 	"arcade": Color(1.08, 0.94, 0.78, 1.0),
 	"preserve": Color(0.84, 1.06, 0.88, 1.0),
 }
@@ -180,6 +197,9 @@ var _anim_time: float = 0.0
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	y_sort_enabled = true
+	# Layer 2: Solid Buildings / Fences / Props
+	collision_layer = 2
+	collision_mask = 0
 	if not is_in_group("overworld_buildings"):
 		add_to_group("overworld_buildings")
 
@@ -407,12 +427,14 @@ func _sync_geometry() -> void:
 	(app_col.shape as RectangleShape2D).size = Vector2(door_width + 26.0, 28.0)
 	_door_approach_zone.position = Vector2(0.0, 14.0)
 
-	# Door threshold trigger right at entrance edge
+	# Door threshold trigger cleanly outside front wall mat (y = +4px)
 	var trig_col := _door_trigger_zone.get_node("CollisionShape2D") as CollisionShape2D
-	(trig_col.shape as RectangleShape2D).size = Vector2(maxf(12.0, door_width - 4.0), 10.0)
-	_door_trigger_zone.position = Vector2(0.0, 3.0)
+	(trig_col.shape as RectangleShape2D).size = Vector2(maxf(14.0, door_width - 2.0), 10.0)
+	_door_trigger_zone.position = Vector2(0.0, 4.0)
 
-	# Exit marker placed cleanly one tile outside threshold
+	# Exit marker placed cleanly one tile outside threshold (safe distance past trigger zone!)
+	if building_preset in ["med_bay", "paleo_lab"] and exit_tile_offset.y < 22.0:
+		exit_tile_offset = Vector2(0.0, 22.0)
 	_exit_marker.position = exit_tile_offset
 
 	# Compute uniform bottom-aligned scaling for custom full-building PNGs (split into base + roof)
@@ -445,6 +467,16 @@ func is_roof_occluded() -> bool:
 
 func is_door_open() -> bool:
 	return _is_door_open
+
+
+func get_roof_and_footprint_exclusion_rect(extra_margin_px: float = 6.0) -> Rect2:
+	## Authoritative 2D exclusion Rect2 covering BOTH the lower wall footprint AND the upper roof overhang/canopy,
+	## so ambient/wild creature spawners and patrol waypoints never land on building roofs or walls.
+	var eff_w: float = maxf(footprint_size.x, 72.0) + extra_margin_px * 2.0
+	var occ_h: float = maxf(24.0, (facade_height + roof_height) - footprint_size.y + 8.0)
+	var top_y: float = position.y - footprint_size.y - occ_h - extra_margin_px
+	var bottom_y: float = position.y + 4.0
+	return Rect2(position.x - eff_w * 0.5, top_y, eff_w, maxf(16.0, bottom_y - top_y))
 
 
 func get_exit_world_position() -> Vector2:
@@ -487,14 +519,19 @@ func set_door_open(open: bool, play_chime: bool = true) -> void:
 			_door_tween.tween_property(_sliding_door, "flash_intensity", 0.0, 0.34).set_trans(Tween.TRANS_SINE)
 	if open:
 		if play_chime:
-			BattleSFX.play_cue("door_slide", self)
+			if AudioManager != null:
+				AudioManager.play_world_sfx("door_open")
+			else:
+				BattleSFX.play_cue("door_slide", self)
 		door_opened.emit()
 	else:
+		if play_chime and AudioManager != null:
+			AudioManager.play_world_sfx("door_close")
 		door_closed.emit()
 
 
 func interact(player: OverworldPlayer = null) -> void:
-	if _is_entering:
+	if _is_entering or delegate_door_to_portal or interior_scene_path.strip_edges().is_empty():
 		return
 	if is_instance_valid(player):
 		var dist_to_door := player.global_position.distance_to(global_position + Vector2(0.0, 6.0))
@@ -503,7 +540,7 @@ func interact(player: OverworldPlayer = null) -> void:
 
 
 func enter_building(player: Node2D = null, perform_scene_change: bool = true) -> void:
-	if _is_entering:
+	if _is_entering or delegate_door_to_portal or interior_scene_path.strip_edges().is_empty():
 		return
 	_is_entering = true
 
@@ -568,7 +605,7 @@ func _on_door_approach_entered(body: Node) -> void:
 
 func _on_door_approach_exited(body: Node) -> void:
 	if not _is_entering and body is Node2D and body.is_in_group("player"):
-		set_door_open(false, false)
+		set_door_open(false, building_preset == "med_bay")
 
 
 func _on_door_trigger_entered(body: Node) -> void:

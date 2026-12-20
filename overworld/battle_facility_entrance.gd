@@ -75,58 +75,94 @@ func close_overlay() -> void:
 
 
 func _build_launcher_overlay() -> CanvasLayer:
+	var pfont := pixel_font if pixel_font != null else MesozoicUIStyle.get_pixel_font()
+	var tfont := MesozoicUIStyle.get_title_font()
 	var layer := CanvasLayer.new()
 	layer.layer = 82
 	layer.process_mode = Node.PROCESS_MODE_ALWAYS
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_theme(root)
 	layer.add_child(root)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.06, 0.72)
-	root.add_child(dim)
+	MesozoicUIStyle.attach_modal_scrim(root, layer, 0.76)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.add_child(center)
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(280.0, 152.0)
-	panel.add_theme_stylebox_override("panel", _make_box(Color(0.05, 0.07, 0.11, 0.98), accent_color, 2, 8))
+	panel.custom_minimum_size = Vector2(288.0, 158.0)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 7, false))
 	center.add_child(panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 5)
 	panel.add_child(vb)
 
 	var title := Label.new()
 	title.text = facility_title.to_upper()
-	_style_lbl(title, 9, accent_color)
+	title.add_theme_font_override("font", tfont)
+	title.add_theme_font_size_override("font_size", 9)
+	title.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	vb.add_child(title)
 
 	var desc := Label.new()
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if facility_mode == "battle_tower":
-		desc.text = "Non-destructive Lv.50 3v3 streak gauntlet. Earn Battle Points (BP) every win & Frontier Boss bonus every 7th bout!"
+		desc.text = "Non-destructive Lv.50 3v3 streak gauntlet, Sudden Death & Catch & Evolve Knockout Cup. Party safely auto-restores on exit!"
 	elif facility_mode == "apex_rematch":
 		desc.text = "Challenge Lv.90+ Sovereign Rematches (Epoch Council, Champion Valeria & Apex Wardens) for high BP payouts."
 	else:
-		desc.text = "Spar against any unlocked Apex Warden or run repeatable EV/EXP training drills safely (non-lethal)."
-	_style_lbl(desc, 6, Color(0.86, 0.92, 0.98))
+		desc.text = "Spar against any unlocked Apex Warden, run EV/EXP training drills, or splice moves safely (non-lethal)."
+	desc.add_theme_font_override("font", pfont)
+	desc.add_theme_font_size_override("font_size", 6)
+	desc.add_theme_color_override("font_color", MesozoicUIStyle.COL_CREAM_TEXT)
 	vb.add_child(desc)
 
 	var start_btn := Button.new()
 	start_btn.text = "LAUNCH BOUT"
-	_style_btn(start_btn, Color(0.10, 0.24, 0.28), secondary_color)
+	MesozoicUIStyle.style_bronze_button(start_btn, tfont, 6, true)
 	start_btn.pressed.connect(_launch_primary_bout)
 	vb.add_child(start_btn)
 
+	if facility_mode == "battle_tower":
+		var ce_btn := Button.new()
+		ce_btn.text = "CATCH & EVOLVE TOURNAMENT"
+		MesozoicUIStyle.style_bronze_button(ce_btn, pfont, 6, false)
+		ce_btn.pressed.connect(func() -> void:
+			var p := _active_player
+			close_overlay()
+			var br_cls := load("res://ui/tournament_bracket_popup.gd") as GDScript
+			var br: CanvasLayer = br_cls.new() as CanvasLayer
+			br.connect("match_launch_requested", func(ctx: Dictionary) -> void:
+				br.queue_free()
+				bout_launched.emit(ctx)
+				if perform_scene_change and not ctx.is_empty():
+					GameState.launch_battle(ctx, p, battle_scene_path)
+			)
+			if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
+				get_tree().current_scene.add_child(br)
+		)
+		vb.add_child(ce_btn)
+	elif facility_mode == "battle_dojo":
+		var enter_hall_btn := Button.new()
+		enter_hall_btn.text = "ENTER TRAINING HALL"
+		MesozoicUIStyle.style_bronze_button(enter_hall_btn, pfont, 6, false)
+		enter_hall_btn.pressed.connect(func() -> void:
+			var p := _active_player
+			close_overlay()
+			if GameState != null and is_instance_valid(p) and get_tree() != null and get_tree().current_scene != null:
+				GameState.set_last_building_exit(str(get_tree().current_scene.scene_file_path), p.global_position, Vector2.DOWN, "paleo_battle_dojo")
+			if get_tree() != null and ResourceLoader.exists("res://overworld/interiors/battle_dojo_interior.tscn"):
+				get_tree().change_scene_to_file("res://overworld/interiors/battle_dojo_interior.tscn")
+		)
+		vb.add_child(enter_hall_btn)
+
 	var close_btn := Button.new()
 	close_btn.text = "EXIT [ESC]"
-	_style_btn(close_btn, Color(0.20, 0.10, 0.14), Color(0.92, 0.40, 0.44))
+	MesozoicUIStyle.style_bronze_button(close_btn, pfont, 6, false, true)
 	close_btn.pressed.connect(close_overlay)
 	vb.add_child(close_btn)
 
@@ -140,7 +176,7 @@ func _launch_primary_bout() -> void:
 		var btm := BattleTowerManager.new()
 		add_child(btm)
 		btm.start_tower_run([], false)
-		ctx = btm.prepare_next_round()
+		ctx = btm.prepare_next_round_context()
 		btm.queue_free()
 	else:
 		var dojo := BattleDojo.new()

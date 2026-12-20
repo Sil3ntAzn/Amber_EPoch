@@ -10,12 +10,19 @@ signal tower_run_started(initial_streak: int)
 signal tower_round_prepared(round_number: int, battle_context: Dictionary)
 signal tower_round_won(new_streak: int, bp_awarded: int)
 signal tower_run_ended(final_streak: int, best_streak: int, reason: String)
+signal factory_draft_ready(rental_pool: Array[Dictionary], pick_count: int)
+signal factory_round_won(streak: int, bp_awarded: int, swapped_species: String)
+signal warden_tournament_updated(round_index: int, bracket: Array[Dictionary])
+signal warden_tournament_won(cups_won: int, bp_awarded: int, trophy_unlocked: String)
 
 const TOWER_LEVEL: int = 50
 const TOWER_TEAM_SIZE: int = 3
 const BASE_BP_REWARD: int = 3
 const BOSS_INTERVAL: int = 7
 const BOSS_BP_BONUS: int = 12
+const TOWER_RULES_PATH: String = "res://data/battle_tower_rules.json"
+
+static var _tower_rules_cache: Dictionary = {}
 
 const TOWER_SPECIES_POOL: Array[String] = [
 	"pyrodon",
@@ -62,6 +69,93 @@ const TOWER_HAZARDS: Array[String] = [
 var _selected_backup_indices: Array[int] = []
 var _active_round_context: Dictionary = {}
 var selected_battle_format: String = "singles_1v1" # "singles_1v1" | "doubles_2v2"
+var active_tower_mode: String = "standard" # "standard" | "sudden_death" | "draft_rental"
+
+
+static func load_tower_rules() -> Dictionary:
+	if not _tower_rules_cache.is_empty():
+		return _tower_rules_cache
+	if FileAccess.file_exists(TOWER_RULES_PATH):
+		var raw := FileAccess.get_file_as_string(TOWER_RULES_PATH)
+		var parsed: Variant = JSON.parse_string(raw)
+		if parsed is Dictionary:
+			_tower_rules_cache = parsed as Dictionary
+	return _tower_rules_cache
+
+
+static func get_mode_rules(mode_id: String) -> Dictionary:
+	var rules := load_tower_rules()
+	var modes: Dictionary = rules.get("modes", {}) as Dictionary
+	return (modes.get(mode_id.strip_edges().to_lower(), {}) as Dictionary).duplicate(true)
+
+
+static func get_extinction_rules() -> Dictionary:
+	var rules := load_tower_rules()
+	return (rules.get("extinction_mode", {}) as Dictionary).duplicate(true)
+
+
+func _sync_tower_run_telemetry(mode_id: String, active: bool, floor_num: int, streak_num: int, bp_delta: int = 0, swapped: bool = false, milestones: Array = []) -> void:
+	var best_map: Dictionary = {}
+	if GameState.tower_run.get("best_streaks", null) is Dictionary:
+		best_map = (GameState.tower_run["best_streaks"] as Dictionary).duplicate(true)
+	if not best_map.has("sudden_death"):
+		best_map["sudden_death"] = 0
+	if not best_map.has("draft_rental"):
+		best_map["draft_rental"] = 0
+	if best_map.has(mode_id):
+		best_map[mode_id] = maxi(int(best_map[mode_id]), streak_num)
+	var mode_cfg := get_mode_rules(mode_id)
+	var prev_bp := int(GameState.tower_run.get("bp_earned", 0)) if (active and str(GameState.tower_run.get("mode", "")) == mode_id) else 0
+	var prev_swaps := int(GameState.tower_run.get("swaps_made", 0)) if (active and str(GameState.tower_run.get("mode", "")) == mode_id) else 0
+	var hit_ms: Array = []
+	for m in milestones:
+		if streak_num >= int(m):
+			hit_ms.append(int(m))
+	GameState.tower_run = {
+		"mode": mode_id,
+		"label": str(mode_cfg.get("label", mode_id.capitalize())),
+		"active": active,
+		"floor": floor_num,
+		"streak": streak_num,
+		"bp_earned": prev_bp + bp_delta,
+		"swaps_made": prev_swaps + (1 if swapped else 0),
+		"allow_items": bool(mode_cfg.get("allow_items", false)),
+		"heal_between_floors_pct": float(mode_cfg.get("heal_between_floors_pct", 1.0)),
+		"milestones_hit": hit_ms,
+		"best_streaks": best_map,
+	}
+
+
+func start_sudden_death_run(selected_indices: Array[int] = [], auto_save: bool = false, battle_format: String = "singles_1v1") -> Dictionary:
+	var rules := get_mode_rules("sudden_death")
+	var ok := start_tower_run(selected_indices, false, battle_format)
+	if not ok:
+		return { "ok": false, "reason": "empty_party" }
+	active_tower_mode = "sudden_death"
+	var lv_cap := int(rules.get("level_cap", TOWER_LEVEL))
+	for mon in GameState.party:
+		mon["level"] = lv_cap
+		GameState._recalculate_member_stats(mon)
+		mon["hp"] = int(mon.get("max_hp", 100))
+	_sync_tower_run_telemetry("sudden_death", true, 1, 0, 0, false, rules.get("streak_milestones", [7, 14, 21, 50]) as Array)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"mode": "sudden_death",
+		"rules": rules,
+		"tower_run": GameState.tower_run.duplicate(true),
+	}
+
+
+func start_draft_rental_run(battle_format: String = "singles_1v1", seed_offset: int = 0) -> Dictionary:
+	var rules := get_mode_rules("draft_rental")
+	active_tower_mode = "draft_rental"
+	var draft_res := start_battle_factory_draft(battle_format, seed_offset)
+	_sync_tower_run_telemetry("draft_rental", false, 0, 0, 0, false, rules.get("streak_milestones", [7, 14, 21]) as Array)
+	draft_res["mode"] = "draft_rental"
+	draft_res["rules"] = rules
+	return draft_res
 
 
 func is_run_active() -> bool:
@@ -91,8 +185,10 @@ func start_tower_run(selected_indices: Array[int] = [], auto_save: bool = true, 
 			_selected_backup_indices.append(i)
 
 	_install_normalized_tower_party()
+	active_tower_mode = "standard"
 	GameState.is_tower_run_active = true
 	GameState.tower_current_streak = 0
+	_sync_tower_run_telemetry("standard", true, 1, 0, 0, false, [7, 14, 21, 50])
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
 	tower_run_started.emit(GameState.tower_current_streak)
 
@@ -127,14 +223,25 @@ func _install_normalized_tower_party() -> void:
 	GameState.party_changed.emit()
 
 
+static func get_ai_tier_for_floor(floor_num: int, is_boss: bool = false) -> String:
+	if floor_num >= 21 or is_boss:
+		return "superboss_apex"
+	return "warden_tactical"
+
+
 func prepare_next_round_context() -> Dictionary:
 	if not is_run_active():
 		if not start_tower_run([], false):
 			return {}
 
 	var round_num: int = GameState.tower_current_streak + 1
-	var is_boss: bool = (round_num % BOSS_INTERVAL) == 0
-	var bp_reward: int = BASE_BP_REWARD + (round_num / BOSS_INTERVAL) + (BOSS_BP_BONUS if is_boss else 0)
+	var is_boss: bool = (round_num % BOSS_INTERVAL) == 0 or round_num >= 50
+	var ai_tier: String = get_ai_tier_for_floor(round_num, is_boss)
+	var mode_rules := get_mode_rules(active_tower_mode)
+	var is_sudden_death := (active_tower_mode == "sudden_death")
+	var bp_reward: int = int(mode_rules.get("reward_bp_per_win", BASE_BP_REWARD + (round_num / BOSS_INTERVAL))) + (BOSS_BP_BONUS if is_boss else 0)
+	if not is_sudden_death:
+		bp_reward = BASE_BP_REWARD + (round_num / BOSS_INTERVAL) + (BOSS_BP_BONUS if is_boss else 0)
 	var trainer_label: String = "Tower Tycoon Kronos" if is_boss else TOWER_TRAINER_NAMES[(round_num - 1) % TOWER_TRAINER_NAMES.size()]
 
 	var roster: Array[Dictionary] = []
@@ -160,11 +267,16 @@ func prepare_next_round_context() -> Dictionary:
 		"mode": "trainer",
 		"is_simulated_bout": true,
 		"is_battle_tower": true,
+		"tower_mode": active_tower_mode,
+		"allow_items": bool(mode_rules.get("allow_items", false)),
+		"heal_between_floors_pct": float(mode_rules.get("heal_between_floors_pct", 0.0 if is_sudden_death else 1.0)),
 		"is_doubles": selected_battle_format == "doubles_2v2",
 		"battle_format": selected_battle_format,
 		"no_story_side_effects": true,
 		"tower_round": round_num,
 		"is_tower_boss": is_boss,
+		"ai_tier": ai_tier,
+		"match_duration_sec": 90.0 if is_sudden_death else 120.0,
 		"trainer_id": "tower_round_%d" % round_num,
 		"trainer_name": trainer_label,
 		"party_roster": roster,
@@ -187,15 +299,32 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 	if GameState.tower_current_streak > GameState.tower_best_streak:
 		GameState.tower_best_streak = GameState.tower_current_streak
 
-	var is_boss: bool = (GameState.tower_current_streak % BOSS_INTERVAL) == 0
+	var is_boss: bool = (GameState.tower_current_streak % BOSS_INTERVAL) == 0 or GameState.tower_current_streak >= 50
+	var ai_tier: String = get_ai_tier_for_floor(GameState.tower_current_streak, is_boss)
+	var mode_rules := get_mode_rules(active_tower_mode)
 	var bp_awarded: int = int(_active_round_context.get(
 		"bp_reward",
-		BASE_BP_REWARD + (GameState.tower_current_streak / BOSS_INTERVAL) + (BOSS_BP_BONUS if is_boss else 0)
+		int(mode_rules.get("reward_bp_per_win", BASE_BP_REWARD + (GameState.tower_current_streak / BOSS_INTERVAL))) + (BOSS_BP_BONUS if is_boss else 0)
 	))
+	var shards_awarded: int = 5 if (is_boss or GameState.tower_current_streak in [7, 14, 21, 50]) else 2
 	GameState.add_battle_points(bp_awarded, false)
+	var total_shards: int = GameState.add_relic_shards(shards_awarded, false)
 
-	# Restore Lv.50 normalized HP, status, and consumed berries/items between Tower rounds
-	_install_normalized_tower_party()
+	# Honor mode heal_between_floors_pct (Sudden Death = 0.0 -> ZERO between-floor heal!)
+	var heal_pct: float = float(mode_rules.get("heal_between_floors_pct", 0.0 if active_tower_mode == "sudden_death" else 1.0))
+	if heal_pct >= 0.99:
+		_install_normalized_tower_party()
+	elif heal_pct > 0.0:
+		for mon in GameState.party:
+			var cur_hp := int(mon.get("hp", 0))
+			var max_hp := maxi(1, int(mon.get("max_hp", 100)))
+			if cur_hp > 0:
+				mon["hp"] = mini(max_hp, cur_hp + int(round(float(max_hp) * heal_pct)))
+		GameState.party_changed.emit()
+	else:
+		# Sudden Death: carry exact surviving HP & fainted state forward!
+		GameState.party_changed.emit()
+	_sync_tower_run_telemetry(active_tower_mode, true, GameState.tower_current_streak + 1, GameState.tower_current_streak, bp_awarded, false, mode_rules.get("streak_milestones", [7, 14, 21, 50]) as Array)
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
 	if GameState.tower_best_streak >= 10:
 		EpochMedalManager.evaluate_all_medals(true)
@@ -206,12 +335,27 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 
 	return {
 		"ok": true,
+		"floor": GameState.tower_current_streak,
 		"streak": GameState.tower_current_streak,
 		"best_streak": GameState.tower_best_streak,
 		"bp_awarded": bp_awarded,
 		"total_bp": GameState.battle_points,
+		"relic_shards_awarded": shards_awarded,
+		"total_relic_shards": total_shards,
+		"ai_tier_label": ai_tier.to_upper(),
+		"mode_label": str(mode_rules.get("label", active_tower_mode.replace("_", " ").to_upper())),
 		"was_boss": is_boss,
 	}
+
+
+func open_streak_reward_modal(parent: Node, win_result: Dictionary) -> BattleTowerStreakModal:
+	if parent == null:
+		return null
+	var ps := load("res://ui/BattleTowerStreakModal.tscn") as PackedScene
+	var modal := (ps.instantiate() as BattleTowerStreakModal) if ps != null else BattleTowerStreakModal.new()
+	parent.add_child(modal)
+	modal.show_streak_reward(win_result)
+	return modal
 
 
 func end_tower_run(reason: String = "completed", auto_save: bool = true) -> Dictionary:
@@ -221,6 +365,8 @@ func end_tower_run(reason: String = "completed", auto_save: bool = true) -> Dict
 
 	GameState.tower_current_streak = 0
 	GameState.is_tower_run_active = false
+	_sync_tower_run_telemetry(active_tower_mode, false, 0, final_streak, 0, false, get_mode_rules(active_tower_mode).get("streak_milestones", [7, 14, 21, 50]) as Array)
+	active_tower_mode = "standard"
 	_selected_backup_indices.clear()
 	_active_round_context.clear()
 
@@ -236,4 +382,512 @@ func end_tower_run(reason: String = "completed", auto_save: bool = true) -> Dict
 		"final_streak": final_streak,
 		"best_streak": best_streak,
 		"reason": reason,
+	}
+
+
+# ==============================================================================
+# BATTLE FACTORY — RENTAL DRAFT & POST-WIN SWAP MODE
+# ==============================================================================
+
+const FACTORY_RENTAL_ARCHETYPES: Array[Dictionary] = [
+	{ "species_id": "pyrodon", "item": "weakness_policy", "is_fused": false, "title": "Caldera Sweeper" },
+	{ "species_id": "tidalyx", "item": "leftovers", "is_fused": false, "title": "Tidal Bulwark" },
+	{ "species_id": "verdalo", "item": "assault_vest", "is_fused": false, "title": "Canopy Bruiser" },
+	{ "species_id": "ashenmaw", "item": "focus_sash", "is_fused": false, "title": "Ashfall Striker" },
+	{ "species_id": "fulgurops", "item": "scope_lens", "is_fused": false, "title": "Storm Lancer" },
+	{ "species_id": "monsoodon", "item": "sitrus_berry", "is_fused": false, "title": "Monsoon Tank" },
+	{ "species_id": "gildodon", "item": "leftovers", "is_fused": false, "title": "Gilded Sentinel" },
+	{ "species_id": "resinmaw", "item": "clear_amulet", "is_fused": false, "title": "Resin Juggernaut" },
+	{ "species_id": "pyrodon", "head_id": "pyrodon", "body_id": "tyrantrum", "item": "focus_sash", "is_fused": true, "title": "Pyro-Rex Fusion" },
+	{ "species_id": "tidalyx", "head_id": "tidalyx", "body_id": "aerodactyl", "item": "scope_lens", "is_fused": true, "title": "Aero-Tide Fusion" },
+	{ "species_id": "verdalo", "head_id": "verdalo", "body_id": "scizor", "item": "assault_vest", "is_fused": true, "title": "Steel-Fern Fusion" },
+	{ "species_id": "fulgurops", "head_id": "fulgurops", "body_id": "metagross", "item": "weakness_policy", "is_fused": true, "title": "Volt-Core Fusion" },
+]
+
+var factory_run_active: bool = false
+var factory_current_streak: int = 0
+var factory_draft_pool: Array[Dictionary] = []
+var factory_rental_team: Array[Dictionary] = []
+var _active_factory_context: Dictionary = {}
+
+
+func _build_factory_rental_mon(arch: Dictionary) -> Dictionary:
+	var sp_id: String = str(arch.get("species_id", "pyrodon"))
+	var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
+	mon["moves"] = GameState.get_default_moves_for_level(sp_id, TOWER_LEVEL)
+	mon["held_item"] = str(arch.get("item", "sitrus_berry"))
+	mon["is_rental"] = true
+	mon["rental_title"] = str(arch.get("title", "Factory Build"))
+	mon["evs"] = { "hp": 84, "atk": 168, "def": 0, "sp_atk": 168, "sp_def": 0, "spd": 90 }
+	if bool(arch.get("is_fused", false)):
+		var h_id: String = str(arch.get("head_id", sp_id))
+		var b_id: String = str(arch.get("body_id", "tyrantrum"))
+		mon["is_fused"] = true
+		mon["head_species_id"] = h_id
+		mon["body_species_id"] = b_id
+		mon["display_name"] = "%s/%s" % [h_id.capitalize().left(5), b_id.capitalize().left(5)]
+	GameState._recalculate_member_stats(mon)
+	mon["hp"] = int(mon.get("max_hp", 140))
+	return mon
+
+
+func start_battle_factory_draft(battle_format: String = "singles_1v1", seed_offset: int = 0) -> Dictionary:
+	selected_battle_format = "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
+	var pick_count: int = 4 if selected_battle_format == "doubles_2v2" else 3
+	factory_draft_pool.clear()
+
+	# Draft 6 distinct tuned rental builds (guaranteeing at least 2 Fusion builds in every pool!)
+	var pure_archs: Array[Dictionary] = []
+	var fused_archs: Array[Dictionary] = []
+	for arch in FACTORY_RENTAL_ARCHETYPES:
+		if bool(arch.get("is_fused", false)):
+			fused_archs.append(arch)
+		else:
+			pure_archs.append(arch)
+
+	for i in range(4):
+		var p_arch: Dictionary = pure_archs[(i + seed_offset) % pure_archs.size()]
+		factory_draft_pool.append(_build_factory_rental_mon(p_arch))
+	for j in range(2):
+		var f_arch: Dictionary = fused_archs[(j + seed_offset) % fused_archs.size()]
+		factory_draft_pool.append(_build_factory_rental_mon(f_arch))
+
+	factory_draft_ready.emit(factory_draft_pool, pick_count)
+	return {
+		"ok": true,
+		"battle_format": selected_battle_format,
+		"pick_count": pick_count,
+		"pool_size": factory_draft_pool.size(),
+		"rental_pool": factory_draft_pool.duplicate(true),
+	}
+
+
+func confirm_factory_draft(picked_indices: Array[int], auto_save: bool = false) -> Dictionary:
+	if factory_draft_pool.is_empty():
+		return { "ok": false, "reason": "no_draft_pool" }
+	var pick_count: int = 4 if selected_battle_format == "doubles_2v2" else 3
+	var chosen: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	for idx in picked_indices:
+		if idx >= 0 and idx < factory_draft_pool.size() and not seen.has(idx):
+			seen[idx] = true
+			chosen.append((factory_draft_pool[idx] as Dictionary).duplicate(true))
+			if chosen.size() >= pick_count:
+				break
+	if chosen.size() < pick_count:
+		for i in range(factory_draft_pool.size()):
+			if not seen.has(i):
+				seen[i] = true
+				chosen.append((factory_draft_pool[i] as Dictionary).duplicate(true))
+				if chosen.size() >= pick_count:
+					break
+
+	if not is_run_active() and not factory_run_active:
+		GameState.snapshot_tower_party_backup()
+	factory_rental_team = chosen
+	GameState.party = factory_rental_team.duplicate(true)
+	GameState.is_tower_run_active = true
+	GameState.party_changed.emit()
+	factory_run_active = true
+	factory_current_streak = 0
+	active_tower_mode = "draft_rental"
+	_sync_tower_run_telemetry("draft_rental", true, 1, 0, 0, false, get_mode_rules("draft_rental").get("streak_milestones", [7, 14, 21]) as Array)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"team_size": factory_rental_team.size(),
+		"battle_format": selected_battle_format,
+	}
+
+
+func prepare_factory_round_context() -> Dictionary:
+	if not factory_run_active or factory_rental_team.is_empty():
+		return {}
+	var round_num: int = factory_current_streak + 1
+	var is_boss: bool = (round_num % BOSS_INTERVAL) == 0
+	var opp_team_sz: int = 4 if selected_battle_format == "doubles_2v2" else 3
+	var opp_roster: Array[Dictionary] = []
+	for slot in range(opp_team_sz):
+		var arch: Dictionary = FACTORY_RENTAL_ARCHETYPES[(round_num * 3 + slot) % FACTORY_RENTAL_ARCHETYPES.size()]
+		opp_roster.append(_build_factory_rental_mon(arch))
+
+	var draft_rules := get_mode_rules("draft_rental")
+	var bp_reward: int = int(draft_rules.get("reward_bp_per_win", 12)) + (BOSS_BP_BONUS if is_boss else 0)
+	_active_factory_context = {
+		"mode": "trainer",
+		"is_simulated_bout": true,
+		"is_battle_tower": true,
+		"is_battle_factory": true,
+		"is_doubles": selected_battle_format == "doubles_2v2",
+		"battle_format": selected_battle_format,
+		"no_story_side_effects": true,
+		"factory_round": round_num,
+		"trainer_id": "factory_round_%d" % round_num,
+		"trainer_name": "Factory Head Nolan" if is_boss else TOWER_TRAINER_NAMES[(round_num + 1) % TOWER_TRAINER_NAMES.size()],
+		"party_roster": opp_roster,
+		"bp_reward": bp_reward,
+		"prize_money": 0,
+		"habitat_id": "obsidian_peak" if is_boss else "basalt_caldera",
+	}
+	return _active_factory_context.duplicate(true)
+
+
+func on_factory_round_won(swap_out_idx: int = -1, swap_in_opp_idx: int = -1, auto_save: bool = false) -> Dictionary:
+	if not factory_run_active:
+		return { "ok": false, "reason": "no_active_factory_run" }
+	factory_current_streak += 1
+	if factory_current_streak > GameState.factory_best_streak:
+		GameState.factory_best_streak = factory_current_streak
+	var bp_awarded: int = int(_active_factory_context.get("bp_reward", BASE_BP_REWARD + 1))
+	GameState.add_battle_points(bp_awarded, false)
+
+	var swapped_species: String = ""
+	var opp_roster: Array = _active_factory_context.get("party_roster", []) as Array
+	if swap_out_idx >= 0 and swap_out_idx < factory_rental_team.size() and swap_in_opp_idx >= 0 and swap_in_opp_idx < opp_roster.size():
+		var incoming: Dictionary = (opp_roster[swap_in_opp_idx] as Dictionary).duplicate(true)
+		incoming["hp"] = int(incoming.get("max_hp", 140))
+		incoming["status"] = ""
+		factory_rental_team[swap_out_idx] = incoming
+		swapped_species = str(incoming.get("species_id", ""))
+
+	# Fully restore rental team HP & items for next Factory bout
+	for mon in factory_rental_team:
+		mon["hp"] = int(mon.get("max_hp", 140))
+		mon["status"] = ""
+	GameState.party = factory_rental_team.duplicate(true)
+	GameState.party_changed.emit()
+	_sync_tower_run_telemetry("draft_rental", true, factory_current_streak + 1, factory_current_streak, bp_awarded, not swapped_species.is_empty(), get_mode_rules("draft_rental").get("streak_milestones", [7, 14, 21]) as Array)
+
+	factory_round_won.emit(factory_current_streak, bp_awarded, swapped_species)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"streak": factory_current_streak,
+		"best_streak": GameState.factory_best_streak,
+		"bp_awarded": bp_awarded,
+		"swapped_species": swapped_species,
+	}
+
+
+func end_factory_run(reason: String = "completed", auto_save: bool = false) -> Dictionary:
+	var streak := factory_current_streak
+	var restored := GameState.restore_tower_party_backup()
+	factory_run_active = false
+	factory_current_streak = 0
+	factory_draft_pool.clear()
+	factory_rental_team.clear()
+	_active_factory_context.clear()
+	GameState.is_tower_run_active = false
+	_sync_tower_run_telemetry("draft_rental", false, 0, streak, 0, false, get_mode_rules("draft_rental").get("streak_milestones", [7, 14, 21]) as Array)
+	active_tower_mode = "standard"
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"restored_party": restored,
+		"final_streak": streak,
+		"best_streak": GameState.factory_best_streak,
+		"reason": reason,
+	}
+
+
+# ==============================================================================
+# WARDEN TOURNAMENT — 8-TRAINER, 3-ROUND PWT KNOCKOUT CUP
+# ==============================================================================
+
+const WARDEN_TOURNAMENT_ROSTER: Array[Dictionary] = [
+	{ "id": "warden_taro", "name": "Warden Taro", "title": "Ochrebasin Fossil-Smith", "ace": "ashenmaw", "team": ["ashenmaw", "pyrodon", "resinmaw"], "postgame": false },
+	{ "id": "warden_moss", "name": "Warden Moss", "title": "Fernhollow Canopy Keeper", "ace": "verdalo", "team": ["verdalo", "cycadwing", "nectaraptor"], "postgame": false },
+	{ "id": "warden_silt", "name": "Warden Silt", "title": "Bogstilt Tide Warden", "ace": "tidalyx", "team": ["tidalyx", "monsoodon", "nautilore"], "postgame": false },
+	{ "id": "warden_volt", "name": "Warden Volt", "title": "Sparkcrag Storm Warden", "ace": "fulgurops", "team": ["fulgurops", "amberglow", "pyrodon"], "postgame": false },
+	{ "id": "warden_cinder", "name": "Warden Cinder", "title": "Ashcradle Magma Warden", "ace": "pyrodon", "team": ["pyrodon", "ashenmaw", "gildodon"], "postgame": false },
+	{ "id": "warden_glacia", "name": "Warden Glacia", "title": "Frosthearth Cryo Warden", "ace": "monsoodon", "team": ["monsoodon", "tidalyx", "thalassor"], "postgame": false },
+	{ "id": "warden_zephyr", "name": "Warden Zephyr", "title": "Drakeperch Sky Warden", "ace": "aerodactyl", "team": ["aerodactyl", "cycadwing", "fulgurops"], "postgame": false },
+	{ "id": "warden_aurelius", "name": "Grand Warden Aurelius", "title": "Geyserwind Elder", "ace": "gildodon", "team": ["gildodon", "pyrodon", "verdalo"], "postgame": false },
+	{ "id": "rival_vex", "name": "Rival Vex", "title": "Kindle Isles Challenger", "ace": "pyrodon", "team": ["pyrodon", "tidalyx", "fulgurops"], "postgame": false },
+	{ "id": "guest_vespera", "name": "Director Vespera", "title": "Post-Game Champion Guest", "ace": "ignisaur", "team": ["ignisaur", "gildodon", "ashenmaw"], "postgame": true },
+	{ "id": "guest_kronos", "name": "Tycoon Kronos", "title": "Battle Tower Champion Guest", "ace": "tyrantrum", "team": ["tyrantrum", "fulgurops", "monsoodon"], "postgame": true },
+]
+
+var tournament_active: bool = false
+var tournament_round: int = 0 # 1 = Quarterfinals, 2 = Semifinals, 3 = Grand Finals
+var tournament_entrants: Array[Dictionary] = [] # Remaining active seeds (8 -> 4 -> 2 -> 1)
+var tournament_initial_bracket: Array[Dictionary] = [] # Original 8 QF seeds preserved for full bracket display
+var tournament_format: String = "singles_1v1"
+var is_catch_evolve_mode: bool = false
+var catch_evolve_roster_log: Array[String] = []
+
+
+const CATCH_EVOLVE_STARTER_POOL: Array[Dictionary] = [
+	{ "id": "ce_taro",    "name": "Warden Taro",    "title": "Basin Seed #2", "starter": "kindlony", "evolved": "pyrodon",    "ace": "pyrodon" },
+	{ "id": "ce_moss",    "name": "Warden Moss",    "title": "Canopy Seed #3", "starter": "cycylo",   "evolved": "verdalo",    "ace": "verdalo" },
+	{ "id": "ce_silt",    "name": "Warden Silt",    "title": "Tidal Seed #4", "starter": "finnyx",   "evolved": "tidalyx",    "ace": "tidalyx" },
+	{ "id": "ce_vex",     "name": "Rival Vex",      "title": "Circuit Seed #5", "starter": "velorix",  "evolved": "ashenmaw",   "ace": "ashenmaw" },
+	{ "id": "ce_volt",    "name": "Warden Volt",    "title": "Storm Seed #6", "starter": "amberglow","evolved": "fulgurops",  "ace": "fulgurops" },
+	{ "id": "ce_cinder",  "name": "Warden Cinder",  "title": "Magma Seed #7", "starter": "tricerock","evolved": "ankylith",   "ace": "ankylith" },
+	{ "id": "ce_glacia",  "name": "Warden Glacia",  "title": "Cryo Seed #8",  "starter": "sapshell", "evolved": "monsoodon",  "ace": "monsoodon" },
+]
+
+
+func start_catch_and_evolve_tournament(battle_format: String = "singles_1v1", auto_save: bool = false) -> Dictionary:
+	## 8-Trainer Single-Elimination Catch & Evolve Knockout Bracket:
+	## Each entrant starts with a Lv.50 base Mesozoic starter; each round victory lets
+	## the player draft 1 defeated opponent species and evolve 1 team member!
+	## Strictly non-destructive via GameState.snapshot_tower_party_backup().
+	if GameState.party.is_empty():
+		return { "ok": false, "reason": "empty_party" }
+	tournament_format = "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
+	if not is_run_active() and not factory_run_active and not tournament_active:
+		GameState.snapshot_tower_party_backup()
+
+	is_catch_evolve_mode = true
+	catch_evolve_roster_log.clear()
+	tournament_entrants.clear()
+	var p_starter: String = GameState.player_starter_id if not GameState.player_starter_id.is_empty() else "kindlony"
+	var p_mon := GameState.create_creature(p_starter, TOWER_LEVEL)
+	p_mon["moves"] = GameState.get_default_moves_for_level(p_starter, TOWER_LEVEL)
+	p_mon["held_item"] = "eviolite"
+	GameState._recalculate_member_stats(p_mon)
+	p_mon["hp"] = int(p_mon.get("max_hp", 130))
+	GameState.party = [p_mon]
+	GameState.is_tower_run_active = true
+	GameState.party_changed.emit()
+
+	tournament_entrants.append({
+		"id": "player",
+		"name": GameState.trainer_name,
+		"title": "Seed #1 · Challenger",
+		"starter": p_starter,
+		"ace": p_starter,
+		"is_player": true,
+	})
+	for entry in CATCH_EVOLVE_STARTER_POOL:
+		var npc: Dictionary = entry.duplicate(true)
+		npc["is_player"] = false
+		npc["team"] = [str(entry["starter"]), str(entry["evolved"])]
+		tournament_entrants.append(npc)
+
+	tournament_initial_bracket = tournament_entrants.duplicate(true)
+	tournament_active = true
+	tournament_round = 1
+	warden_tournament_updated.emit(tournament_round, tournament_entrants)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"mode": "catch_and_evolve",
+		"round": tournament_round,
+		"round_name": "Quarterfinals",
+		"entrants_count": tournament_entrants.size(),
+		"opponent": tournament_entrants[1].duplicate(true),
+	}
+
+
+func abort_warden_tournament(auto_save: bool = false) -> Dictionary:
+	var restored: bool = GameState.restore_tower_party_backup()
+	tournament_active = false
+	is_catch_evolve_mode = false
+	tournament_round = 0
+	tournament_entrants.clear()
+	catch_evolve_roster_log.clear()
+	GameState.is_tower_run_active = false
+	if auto_save:
+		GameState.save_game()
+	return { "ok": true, "restored_party": restored }
+
+
+func start_warden_tournament(include_postgame_guests: bool = false, battle_format: String = "singles_1v1", auto_save: bool = false) -> Dictionary:
+	if GameState.party.is_empty():
+		return { "ok": false, "reason": "empty_party" }
+	tournament_format = "doubles_2v2" if battle_format.strip_edges().to_lower() == "doubles_2v2" else "singles_1v1"
+	var allow_guests: bool = include_postgame_guests or bool(GameState.get_flag(StoryFlags.EPOCH_COUNCIL_CLEARED, false)) or bool(GameState.get_flag(StoryFlags.ACT3_APEX_CUP_CHAMPION, false))
+
+	var pool: Array[Dictionary] = []
+	for entry in WARDEN_TOURNAMENT_ROSTER:
+		if not bool(entry.get("postgame", false)) or allow_guests:
+			pool.append(entry)
+
+	tournament_entrants.clear()
+	# Seat 0 is always the Player
+	tournament_entrants.append({
+		"id": "player",
+		"name": GameState.trainer_name,
+		"title": "Challenger",
+		"is_player": true,
+	})
+	for i in range(7):
+		var npc: Dictionary = (pool[i % pool.size()] as Dictionary).duplicate(true)
+		npc["is_player"] = false
+		tournament_entrants.append(npc)
+
+	if not is_run_active() and not factory_run_active and not tournament_active:
+		GameState.snapshot_tower_party_backup()
+	selected_battle_format = tournament_format
+	_selected_backup_indices.clear()
+	var team_sz: int = 4 if tournament_format == "doubles_2v2" else TOWER_TEAM_SIZE
+	for idx in range(mini(team_sz, GameState.tower_party_backup.size())):
+		_selected_backup_indices.append(idx)
+	_install_normalized_tower_party()
+
+	tournament_initial_bracket = tournament_entrants.duplicate(true)
+	GameState.is_tower_run_active = true
+	tournament_active = true
+	tournament_round = 1
+	warden_tournament_updated.emit(tournament_round, tournament_entrants)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"round": tournament_round,
+		"round_name": "Quarterfinals",
+		"entrants_count": tournament_entrants.size(),
+		"postgame_guests_enabled": allow_guests,
+		"opponent": tournament_entrants[1].duplicate(true),
+	}
+
+
+func prepare_warden_tournament_round() -> Dictionary:
+	if not tournament_active or tournament_entrants.size() < 2:
+		return {}
+	var opp: Dictionary = tournament_entrants[1]
+	var round_names: Array[String] = ["", "Quarterfinals", "Semifinals", "Grand Finals"]
+	var round_label: String = round_names[clampi(tournament_round, 1, 3)]
+	var team_ids: Array = opp.get("team", ["pyrodon", "tidalyx", "verdalo"]) as Array
+	var team_sz: int = 4 if tournament_format == "doubles_2v2" else 3
+	var roster: Array[Dictionary] = []
+	for slot in range(team_sz):
+		var sp_id: String = str(team_ids[slot % team_ids.size()])
+		var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
+		mon["moves"] = GameState.get_default_moves_for_level(sp_id, TOWER_LEVEL)
+		mon["held_item"] = TOWER_ITEMS_TIER_2[(tournament_round + slot) % TOWER_ITEMS_TIER_2.size()]
+		mon["evs"] = { "hp": 84, "atk": 168, "def": 0, "sp_atk": 168, "sp_def": 0, "spd": 90 }
+		GameState._recalculate_member_stats(mon)
+		mon["hp"] = int(mon.get("max_hp", 145))
+		roster.append(mon)
+
+	var round_bp: int = 5 if tournament_round == 1 else (8 if tournament_round == 2 else 20)
+	return {
+		"mode": "trainer",
+		"is_simulated_bout": true,
+		"is_battle_tower": true,
+		"is_warden_tournament": true,
+		"is_catch_evolve": is_catch_evolve_mode,
+		"is_doubles": tournament_format == "doubles_2v2",
+		"battle_format": tournament_format,
+		"no_story_side_effects": true,
+		"tournament_round": tournament_round,
+		"tournament_round_name": round_label,
+		"tournament_remaining": tournament_entrants.size(),
+		"trainer_id": str(opp.get("id", "warden")),
+		"trainer_name": "%s (%s)" % [str(opp.get("name", "Warden")), round_label],
+		"party_roster": roster,
+		"bp_reward": round_bp,
+		"prize_money": 0,
+		"habitat_id": "obsidian_peak",
+		"show_spectators": true,
+	}
+
+
+func advance_warden_tournament_round(player_won: bool = true, auto_save: bool = false) -> Dictionary:
+	if not tournament_active:
+		return { "ok": false, "reason": "no_active_tournament" }
+
+	if not player_won:
+		var eliminated_round := tournament_round
+		var restored := GameState.restore_tower_party_backup()
+		tournament_active = false
+		is_catch_evolve_mode = false
+		tournament_round = 0
+		tournament_entrants.clear()
+		catch_evolve_roster_log.clear()
+		GameState.is_tower_run_active = false
+		if auto_save:
+			GameState.save_game()
+		return {
+			"ok": true,
+			"champion": false,
+			"eliminated_in_round": eliminated_round,
+			"restored_party": restored,
+		}
+
+	var bp_awarded: int = 5 if tournament_round == 1 else (8 if tournament_round == 2 else 20)
+	GameState.add_battle_points(bp_awarded, false)
+
+	# Advance bracket pairs: player beats seat 1; simulate remaining NPC pairs deterministically
+	var next_entrants: Array[Dictionary] = [tournament_entrants[0]]
+	var idx: int = 2
+	while idx + 1 < tournament_entrants.size():
+		next_entrants.append(tournament_entrants[idx])
+		idx += 2
+	tournament_entrants = next_entrants
+
+	if tournament_round >= 3 or tournament_entrants.size() <= 1:
+		GameState.warden_cups_won += 1
+		SecretBaseManager.unlock_decoration("warden_cup_trophy", 1, false)
+		var restored_win := GameState.restore_tower_party_backup()
+		tournament_active = false
+		is_catch_evolve_mode = false
+		tournament_round = 0
+		tournament_entrants.clear()
+		catch_evolve_roster_log.clear()
+		GameState.is_tower_run_active = false
+		warden_tournament_won.emit(GameState.warden_cups_won, bp_awarded, "warden_cup_trophy")
+		if auto_save:
+			GameState.save_game()
+		return {
+			"ok": true,
+			"champion": true,
+			"bp_awarded": bp_awarded,
+			"warden_cups_won": GameState.warden_cups_won,
+			"trophy_unlocked": "warden_cup_trophy",
+			"restored_party": restored_win,
+		}
+
+	tournament_round += 1
+	if is_catch_evolve_mode:
+		# Catch & Evolve rule: recruit 1 opponent species & evolve your lead starter for the next bracket round!
+		var defeated_opp: Dictionary = tournament_entrants[0]
+		var caught_sp: String = str(defeated_opp.get("starter", "finnyx"))
+		if tournament_round == 2:
+			caught_sp = "finnyx"
+		elif tournament_round == 3:
+			caught_sp = "cycylo"
+		var recruited := GameState.create_creature(caught_sp, TOWER_LEVEL)
+		recruited["moves"] = GameState.get_default_moves_for_level(caught_sp, TOWER_LEVEL)
+		recruited["held_item"] = "sitrus_berry"
+		GameState._recalculate_member_stats(recruited)
+		recruited["hp"] = int(recruited.get("max_hp", 130))
+		if GameState.party.size() < 3:
+			GameState.party.append(recruited)
+		# Heal & evolve slot 0 if an evolution stage exists
+		for mon in GameState.party:
+			mon["hp"] = int(mon.get("max_hp", 130))
+			mon["status"] = ""
+		if not GameState.party.is_empty():
+			var lead_sp := str(GameState.party[0].get("species_id", ""))
+			var evo_map: Dictionary = { "kindlony": "pyrodon", "finnyx": "tidalyx", "cycylo": "verdalo" }
+			if evo_map.has(lead_sp):
+				var ev_sp := str(evo_map[lead_sp])
+				var ev_mon := GameState.create_creature(ev_sp, TOWER_LEVEL)
+				ev_mon["moves"] = GameState.get_default_moves_for_level(ev_sp, TOWER_LEVEL)
+				ev_mon["held_item"] = "leftovers"
+				GameState._recalculate_member_stats(ev_mon)
+				ev_mon["hp"] = int(ev_mon.get("max_hp", 150))
+				GameState.party[0] = ev_mon
+				catch_evolve_roster_log.append("Evolved -> %s + Caught %s" % [ev_sp.capitalize(), caught_sp.capitalize()])
+		GameState.party_changed.emit()
+	else:
+		_install_normalized_tower_party()
+	warden_tournament_updated.emit(tournament_round, tournament_entrants)
+	if auto_save:
+		GameState.save_game()
+	return {
+		"ok": true,
+		"champion": false,
+		"next_round": tournament_round,
+		"bp_awarded": bp_awarded,
+		"remaining_entrants": tournament_entrants.size(),
+		"next_opponent": tournament_entrants[1].duplicate(true) if tournament_entrants.size() > 1 else {},
 	}

@@ -3,18 +3,19 @@ extends Node
 
 ## Complete 1:1 PB Ranked (pbranked.com) Real-Time 1v1 (Singles) & 2v2 (Doubles) Combat Engine.
 ## Drives CharacterBody3D BattleFighterNode state machines (IDLE_MOVE, WINDUP, ACTIVE_ATTACK,
-## RECOVERY, DODGING, GUARDING, STAGGERED, SLEEPING, FAINTED), strict anti-spam queueing
+## RECOVERY, DODGING, STAGGERED, SLEEPING, FAINTED), strict anti-spam queueing
 ## (honoring TrainerSettings.dont_queue_presses), power-scaled cooldowns, CLOSE/MID/LONG reach
-## gating, Auto / Auto-No-Atk / Auto-No-Guard / Manual control modes, Speed-governed movement
-## & Auto-dodge (Speed / 260), traveling projectiles, sustained multi-tick beams, close lunges,
-## wide Doubles Spread AoE (0.75x scaling), Double Team physical decoys, Beam-vs-Beam &
-## Lunge-vs-Lunge Clashes, exact 0.5s Guard (-65% for full attack duration, Manual parry 0s
-## reset vs 3.0s whiff, Auto 3.0s either way), Utility Caps (Heal 30% x2, Boost x2/switch-in,
-## Protect 7s -> 10s -> 13s), PB Ranked Statuses & 18s Weather, and Sudden Death (up to 4.0x).
+## gating, Auto / Auto-No-Atk / Manual control modes with instant manual move override,
+## Speed-governed movement & Auto-dodge (Speed / 260), traveling projectiles, sustained multi-tick
+## beams, close lunges, wide Doubles Spread AoE (0.75x scaling), Double Team physical decoys,
+## Beam-vs-Beam & Lunge-vs-Lunge Clashes, strictly move-based Protection & Screens (Protect,
+## Detect, Spiky Shield, Endure, Reflect, Light Screen), Utility Caps (Heal 30% x2, Boost
+## x2/switch-in, Protect 7s -> 10s -> 13s), PB Ranked Statuses & 18s Weather, and Sudden Death (up to 4.0x).
 
 enum BattleFormat {
-	SINGLES_1V1,
-	DOUBLES_2V2,
+	SINGLES_1V1 = BattleConfig.BattleFormat.SINGLES_1V1,
+	DOUBLES_2V2 = BattleConfig.BattleFormat.DOUBLES_2V2,
+	STORY_TRIO_BOSS_1V3 = BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3,
 }
 
 enum ControlMode {
@@ -24,31 +25,60 @@ enum ControlMode {
 
 signal move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: String, origin_xz: Vector2, dir_xz: Vector2)
 signal fighter_move_launched(fighter: BattleFighterNode, move_data: MoveVFXData, attack_kind: String, origin_xz: Vector2, dir_xz: Vector2)
-signal attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_guarded: bool)
-signal fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_guarded: bool)
+signal attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool)
+signal fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool)
 signal attack_missed(attacker_is_player: bool, move_data: MoveVFXData, pos_xz: Vector2, reason: String)
 signal decoy_intercepted(is_player_decoy: bool, pos_xz: Vector2, move_data: MoveVFXData)
 signal beam_clash_started(clash_xz: Vector2, player_power: float, enemy_power: float)
 signal beam_clash_resolved(winner_is_player: bool, clash_xz: Vector2)
 signal lunge_clash_triggered(clash_xz: Vector2)
 signal dodge_triggered(is_player: bool, dir_xz: Vector2)
+signal dodge_triggered_ex(is_player: bool, dir_xz: Vector2, is_fatigued: bool)
 signal guard_state_changed(is_player: bool, is_active: bool)
 signal perfect_guard_triggered(is_player: bool)
+signal guard_break_triggered(is_player: bool, pos_xz: Vector2)
+signal whiff_counter_hit_triggered(is_player: bool, pos_xz: Vector2, damage: int)
 signal focus_slot_changed(slot_index: int)
 signal target_slot_changed(slot_index: int)
 signal sudden_death_started
+signal sudden_death_hazard_pulse(pos_xz: Vector2, damage: int, element_type: String)
+signal ai_tactical_swap_requested(target_roster_index: int, reason: String)
 signal match_timeout_resolved(player_won: bool, player_hp_pct: float, enemy_hp_pct: float)
 signal control_mode_changed(mode: int, auto_attacks: bool)
 signal log_event(message: String)
 
-const ARENA_HALF_X_SINGLES: float = 5.0
-const ARENA_HALF_Z_SINGLES: float = 2.65
-const ARENA_HALF_X_DOUBLES: float = 5.65
-const ARENA_HALF_Z_DOUBLES: float = 3.25
+const ARENA_HALF_X_SINGLES: float = 15.6
+const ARENA_HALF_Z_SINGLES: float = 8.40
+const ARENA_HALF_X_DOUBLES: float = 17.6
+const ARENA_HALF_Z_DOUBLES: float = 10.20
 const GUARD_WINDOW_SEC: float = 0.50
-const GUARD_WHIFF_COOLDOWN_SEC: float = 3.00
-const DODGE_COOLDOWN_SEC: float = 1.50
-const DODGE_IFRAME_SEC: float = 0.28
+const PARRY_COOLDOWN: float = 3.50
+const PARRY_PERFECT_COOLDOWN: float = 1.50
+const GUARD_WHIFF_COOLDOWN_SEC: float = PARRY_COOLDOWN
+const PERFECT_PARRY_WINDOW: float = 0.18
+const PERFECT_PARRY_WINDOW_SEC: float = PERFECT_PARRY_WINDOW
+const PARRY_WHIFF_RECOVERY: float = 0.45
+const PARRY_WHIFF_COUNTER_MULT: float = 1.15
+const PARRY_ATTACKER_STAGGER_SEC: float = 0.60
+const PARRY_STAGGER_IMMUNE_SEC: float = 6.00
+const PARRY_COOLDOWN_REFUND_PCT: float = 0.20
+const GUARD_STRAIN_MAX: float = 100.0
+const GUARD_STRAIN_DECAY_DELAY_SEC: float = 3.00
+const GUARD_STRAIN_DECAY_PER_SEC: float = 28.0
+const GUARD_BREAK_STAGGER_SEC: float = 1.00
+const SUDDEN_DEATH_CLOCK_SEC: float = 30.0
+const SUDDEN_DEATH_MIN_MULT: float = 1.50
+const SUDDEN_DEATH_HAZARD_INTERVAL_SEC: float = 5.50
+const DODGE_COOLDOWN: float = 4.00
+const DODGE_COOLDOWN_SEC: float = DODGE_COOLDOWN
+const DODGE_MAX_CHARGES: int = 2
+const DODGE_CHARGE_RECHARGE_SEC: float = 4.50
+const DODGE_IFRAMES: float = 0.22
+const DODGE_IFRAME_SEC: float = DODGE_IFRAMES
+const DODGE_ENDLAG: float = 0.20
+const DODGE_FATIGUE_WINDOW_SEC: float = 3.00
+const DODGE_FATIGUE_IFRAME_MULT: float = 0.50
+const DODGE_FATIGUE_DIST_MULT: float = 0.70
 const DODGE_DASH_SPEED: float = 8.8
 const SWITCH_COOLDOWN_SEC: float = 2.50
 const HIT_RADIUS_M: float = 0.72
@@ -73,11 +103,21 @@ var player_fighters: Array[BattleFighterNode] = []
 var enemy_fighters: Array[BattleFighterNode] = []
 var focused_player_slot: int = 0
 var targeted_enemy_slot: int = 0
+var manual_target_locked: bool = false
+var trio_boss_ai: TrioBossAIController = null
+var triple_boss_controller: TripleFusionBossController = null
+var _trio_anim_time: float = 0.0
 
 var match_duration_sec: float = DEFAULT_MATCH_DURATION_SEC
 var match_time_left: float = DEFAULT_MATCH_DURATION_SEC
 var is_sudden_death: bool = false
 var sudden_death_multiplier: float = 1.0
+var enemy_ai_profile: BossAIProfile = BossAIProfile.new()
+var enemy_roster_ref: Array[Dictionary] = []
+var active_enemy_roster_index: int = 0
+var _battle_elapsed_sec: float = 0.0
+var _enemy_swap_cd: float = 0.0
+var _sudden_death_hazard_cd: float = 0.0
 var battle_active: bool = false
 var timeout_triggered: bool = false
 
@@ -117,7 +157,7 @@ var enemy_battler: ArenaBattler:
 var player_pos: Vector2:
 	get:
 		var f := get_focused_player_fighter()
-		return f.arena_pos_xz if is_instance_valid(f) else Vector2(-2.6, 0.25)
+		return f.arena_pos_xz if is_instance_valid(f) else Vector2(-3.45, 0.35)
 	set(v):
 		var f := get_focused_player_fighter()
 		if is_instance_valid(f):
@@ -126,7 +166,7 @@ var player_pos: Vector2:
 var enemy_pos: Vector2:
 	get:
 		var f := get_targeted_enemy_fighter()
-		return f.arena_pos_xz if is_instance_valid(f) else Vector2(2.6, -0.25)
+		return f.arena_pos_xz if is_instance_valid(f) else Vector2(3.45, -0.35)
 	set(v):
 		var f := get_targeted_enemy_fighter()
 		if is_instance_valid(f):
@@ -291,16 +331,32 @@ static func resolve_match_duration(team_size: int, is_wild: bool) -> float:
 	return MATCH_DURATION_6V6_SEC if team_size >= 4 else MATCH_DURATION_3V3_SEC
 
 
+func get_sudden_death_multiplier() -> float:
+	var sd_threshold := minf(SUDDEN_DEATH_CLOCK_SEC, match_duration_sec * 0.25)
+	if sd_threshold <= 0.01 or match_time_left > sd_threshold:
+		return 1.0
+	var sd_progress := clampf(1.0 - (match_time_left / sd_threshold), 0.0, 1.0)
+	return lerpf(SUDDEN_DEATH_MIN_MULT, 2.0, sd_progress)
+
+
 func get_arena_half_x() -> float:
-	return ARENA_HALF_X_DOUBLES if battle_format == BattleFormat.DOUBLES_2V2 else ARENA_HALF_X_SINGLES
+	return ARENA_HALF_X_DOUBLES if is_multi_enemy_format() else ARENA_HALF_X_SINGLES
 
 
 func get_arena_half_z() -> float:
-	return ARENA_HALF_Z_DOUBLES if battle_format == BattleFormat.DOUBLES_2V2 else ARENA_HALF_Z_SINGLES
+	return ARENA_HALF_Z_DOUBLES if is_multi_enemy_format() else ARENA_HALF_Z_SINGLES
 
 
 func is_doubles() -> bool:
 	return battle_format == BattleFormat.DOUBLES_2V2
+
+
+func is_story_trio_boss() -> bool:
+	return battle_format == BattleFormat.STORY_TRIO_BOSS_1V3
+
+
+func is_multi_enemy_format() -> bool:
+	return battle_format == BattleFormat.DOUBLES_2V2 or battle_format == BattleFormat.STORY_TRIO_BOSS_1V3
 
 
 func get_focused_player_fighter() -> BattleFighterNode:
@@ -355,13 +411,23 @@ func setup_format_match(
 	external_e_fighters: Array[BattleFighterNode] = [],
 	wild_relaxed: bool = false
 ) -> void:
-	battle_format = BattleFormat.DOUBLES_2V2 if (format == BattleFormat.DOUBLES_2V2 and p_battlers.size() >= 2 and e_battlers.size() >= 2) else BattleFormat.SINGLES_1V1
+	if format == BattleFormat.STORY_TRIO_BOSS_1V3 and p_battlers.size() >= 1 and e_battlers.size() >= 3:
+		battle_format = BattleFormat.STORY_TRIO_BOSS_1V3
+	elif format == BattleFormat.DOUBLES_2V2 and p_battlers.size() >= 2 and e_battlers.size() >= 2:
+		battle_format = BattleFormat.DOUBLES_2V2
+	else:
+		battle_format = BattleFormat.SINGLES_1V1
 	is_wild_relaxed_timer = wild_relaxed
 	match_duration_sec = maxf(10.0, duration_sec)
 	match_time_left = match_duration_sec
 	is_sudden_death = false
 	sudden_death_multiplier = 1.0
+	_battle_elapsed_sec = 0.0
+	_enemy_swap_cd = 3.5
+	_sudden_death_hazard_cd = 2.0
 	timeout_triggered = false
+	manual_target_locked = false
+	_trio_anim_time = 0.0
 
 	# Sync user defaults from TrainerSettings
 	if TrainerSettings != null:
@@ -369,39 +435,58 @@ func setup_format_match(
 		auto_guard_enabled = TrainerSettings.auto_guard_enabled
 		control_mode = ControlMode.MANUAL if TrainerSettings.start_in_manual else ControlMode.AUTO
 
-	var slots_per_side: int = 2 if battle_format == BattleFormat.DOUBLES_2V2 else 1
+	var p_slots: int = 2 if battle_format == BattleFormat.DOUBLES_2V2 else 1
+	var e_slots: int = 3 if battle_format == BattleFormat.STORY_TRIO_BOSS_1V3 else (2 if battle_format == BattleFormat.DOUBLES_2V2 else 1)
 	player_fighters.clear()
 	enemy_fighters.clear()
 
 	var p_spawns: Array[Vector2] = []
 	var e_spawns: Array[Vector2] = []
-	if slots_per_side == 1:
-		p_spawns = [Vector2(-2.6, 0.25)]
-		e_spawns = [Vector2(2.6, -0.25)]
+	if battle_format == BattleFormat.STORY_TRIO_BOSS_1V3:
+		trio_boss_ai = TrioBossAIController.new()
+		trio_boss_ai.reset()
+		p_spawns = [Vector2(-4.85, 0.20)]
+		var bc := trio_boss_ai.unified_boss_center_xz
+		e_spawns = [
+			bc + TrioBossAIController.get_unified_part_offset_xz(0),
+			bc + TrioBossAIController.get_unified_part_offset_xz(1),
+			bc + TrioBossAIController.get_unified_part_offset_xz(2),
+		]
+	elif battle_format == BattleFormat.DOUBLES_2V2:
+		p_spawns = [Vector2(-4.85, -2.35), Vector2(-3.90, 2.35)]
+		e_spawns = [Vector2(4.15, -2.35), Vector2(4.85, 2.35)]
+		trio_boss_ai = null
 	else:
-		p_spawns = [Vector2(-3.55, -1.05), Vector2(-1.85, 1.15)]
-		e_spawns = [Vector2(3.55, -1.05), Vector2(1.85, 1.15)]
+		p_spawns = [Vector2(-4.40, 0.35)]
+		e_spawns = [Vector2(4.40, -0.35)]
+		trio_boss_ai = null
 
-	for si in range(slots_per_side):
+	var is_doubles_mode := (battle_format == BattleFormat.DOUBLES_2V2)
+	for si in range(p_slots):
 		var pf: BattleFighterNode = external_p_fighters[si] if (si < external_p_fighters.size() and is_instance_valid(external_p_fighters[si])) else _make_internal_fighter(0, si)
 		pf.side = 0
 		pf.slot_index = si
 		if si < p_battlers.size() and is_instance_valid(p_battlers[si]):
 			pf.bind_battler(p_battlers[si], p_battlers[si].party_index, si)
 		pf.reset_for_match(p_spawns[si])
+		pf.configure_unified_trio_part(false)
+		pf.configure_doubles_hp_anchor(is_doubles_mode, is_doubles_mode and si == 1)
 		player_fighters.append(pf)
 
-	for si in range(slots_per_side):
+	var is_trio_mode := (battle_format == BattleFormat.STORY_TRIO_BOSS_1V3)
+	for si in range(e_slots):
 		var ef: BattleFighterNode = external_e_fighters[si] if (si < external_e_fighters.size() and is_instance_valid(external_e_fighters[si])) else _make_internal_fighter(1, si)
 		ef.side = 1
 		ef.slot_index = si
 		if si < e_battlers.size() and is_instance_valid(e_battlers[si]):
 			ef.bind_battler(e_battlers[si], -1, si)
 		ef.reset_for_match(e_spawns[si])
+		ef.configure_unified_trio_part(is_trio_mode, si, TrioBossAIController.get_unified_part_y_lift(si) if is_trio_mode else 0.0)
+		ef.configure_doubles_hp_anchor(is_doubles_mode, is_doubles_mode and si == 1)
 		enemy_fighters.append(ef)
 
 	focused_player_slot = 0
-	targeted_enemy_slot = 0
+	targeted_enemy_slot = 1 if battle_format == BattleFormat.STORY_TRIO_BOSS_1V3 else 0
 	active_attacks.clear()
 	active_beam_clash.clear()
 	active_decoys.clear()
@@ -475,11 +560,19 @@ func swap_player_focus(target_slot: int = -1) -> int:
 func cycle_enemy_target(target_slot: int = -1) -> int:
 	if enemy_fighters.size() <= 1:
 		return targeted_enemy_slot
-	var next_slot: int = target_slot
-	if next_slot < 0 or next_slot >= enemy_fighters.size():
-		next_slot = (targeted_enemy_slot + 1) % enemy_fighters.size()
-	if not is_instance_valid(enemy_fighters[next_slot]) or not enemy_fighters[next_slot].is_alive():
+	var next_slot: int = -1
+	if target_slot >= 0 and target_slot < enemy_fighters.size():
+		if is_instance_valid(enemy_fighters[target_slot]) and enemy_fighters[target_slot].is_alive():
+			next_slot = target_slot
+	else:
+		for step_i in range(1, enemy_fighters.size() + 1):
+			var cand := (targeted_enemy_slot + step_i) % enemy_fighters.size()
+			if is_instance_valid(enemy_fighters[cand]) and enemy_fighters[cand].is_alive():
+				next_slot = cand
+				break
+	if next_slot < 0:
 		return targeted_enemy_slot
+	manual_target_locked = true
 	if next_slot != targeted_enemy_slot:
 		targeted_enemy_slot = next_slot
 		target_slot_changed.emit(targeted_enemy_slot)
@@ -496,11 +589,20 @@ func _ensure_valid_focus_and_target() -> void:
 				break
 	var cur_e := get_targeted_enemy_fighter()
 	if cur_e == null or not cur_e.is_alive():
+		manual_target_locked = false
+		var p_ref := get_focused_player_fighter()
+		var best_idx: int = -1
+		var best_dist: float = INF
 		for i in range(enemy_fighters.size()):
-			if is_instance_valid(enemy_fighters[i]) and enemy_fighters[i].is_alive():
-				targeted_enemy_slot = i
-				target_slot_changed.emit(targeted_enemy_slot)
-				break
+			var ef := enemy_fighters[i]
+			if is_instance_valid(ef) and ef.is_alive():
+				var d := p_ref.arena_pos_xz.distance_to(ef.arena_pos_xz) if is_instance_valid(p_ref) else float(i)
+				if d < best_dist:
+					best_dist = d
+					best_idx = i
+		if best_idx >= 0:
+			targeted_enemy_slot = best_idx
+			target_slot_changed.emit(targeted_enemy_slot)
 
 
 func _get_opponents_for(fighter: BattleFighterNode) -> Array[BattleFighterNode]:
@@ -515,7 +617,7 @@ func _get_opponents_for(fighter: BattleFighterNode) -> Array[BattleFighterNode]:
 func _get_primary_target_for(fighter: BattleFighterNode) -> BattleFighterNode:
 	if fighter == null:
 		return null
-	if fighter.is_player() and fighter.slot_index == focused_player_slot:
+	if fighter.is_player() and fighter.slot_index == focused_player_slot and manual_target_locked:
 		var locked := get_targeted_enemy_fighter()
 		if is_instance_valid(locked) and locked.is_alive():
 			return locked
@@ -529,6 +631,10 @@ func _get_primary_target_for(fighter: BattleFighterNode) -> BattleFighterNode:
 		if d < best_d:
 			best_d = d
 			nearest = opps[i]
+	if fighter.is_player() and fighter.slot_index == focused_player_slot and not manual_target_locked:
+		if nearest.slot_index != targeted_enemy_slot:
+			targeted_enemy_slot = nearest.slot_index
+			target_slot_changed.emit(targeted_enemy_slot)
 	return nearest
 
 
@@ -566,7 +672,9 @@ func is_move_in_reach(is_player: bool, move_data: MoveVFXData) -> bool:
 func can_fighter_fire_move_now(fighter: BattleFighterNode, move_data: MoveVFXData, check_reach: bool = true) -> bool:
 	if not is_instance_valid(fighter) or not fighter.is_alive() or move_data == null:
 		return false
-	if fighter.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.STAGGERED, BattleFighterNode.FighterState.FAINTED]:
+	if fighter.dodge_endlag_timer > 0.0 or fighter.guard_whiff_recovery_timer > 0.0:
+		return false
+	if fighter.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.STAGGERED, BattleFighterNode.FighterState.FAINTED, BattleFighterNode.FighterState.DODGING]:
 		return false
 	if not fighter.battler.can_use_move(move_data):
 		return false
@@ -599,6 +707,11 @@ func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, st
 		return { "ok": false, "reason": "sleeping" }
 	if fighter.fighter_state == BattleFighterNode.FighterState.STAGGERED:
 		return { "ok": false, "reason": "staggered" }
+	# Section 1B Dodge End-Lag & Whiff Recovery lock: NO move inputs during dodge end-lag or parry whiff recovery!
+	if fighter.dodge_endlag_timer > 0.0 or fighter.fighter_state == BattleFighterNode.FighterState.DODGING:
+		return { "ok": false, "reason": "dodge_endlag" }
+	if fighter.guard_whiff_recovery_timer > 0.0:
+		return { "ok": false, "reason": "parry_whiff_recovery" }
 
 	var actor := fighter.battler
 	# Anti-spam: reject immediately if on cooldown or utility-capped
@@ -607,6 +720,11 @@ func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, st
 		return { "ok": false, "reason": block_reason }
 	if not actor.can_use_move(move_data):
 		return { "ok": false, "reason": "blocked" }
+
+	# Instant manual override while AUTO is ON: delay the AI's next auto-pick slightly
+	# so the player's chosen move fires immediately without toggling AUTO off.
+	if fighter.is_player() and control_mode == ControlMode.AUTO:
+		fighter.ai_think_timer = maxf(fighter.ai_think_timer, 0.72)
 
 	var no_queue: bool = fighter.is_player() and TrainerSettings != null and TrainerSettings.dont_queue_presses
 
@@ -754,20 +872,31 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 	if col == Color.WHITE or col.a < 0.1:
 		col = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#FFB020")) as Color
 	var undodgeable := ArenaBattler.is_move_undodgeable(move_data)
+	var rain_for_actor := (GameState != null and GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(actor)
+	if not undodgeable and rain_for_actor:
+		var elem_l := str(move_data.element_type).strip_edges().to_lower()
+		if move_data.move_id == "thunder" or move_data.move_id == "amber_lantern" or (elem_l == "electric" and kind == "projectile"):
+			undodgeable = true
 	var reach_m := ArenaBattler.get_move_reach_meters(move_data)
-	var spd_mps: float = 10.6 if kind == "projectile" else (14.5 if kind == "beam" else (11.5 if kind == "lunge" else 7.2))
-	var max_life: float = 0.24 if kind == "lunge" else (0.58 if kind == "beam" else (0.42 if kind == "spread" else clampf((reach_m + 1.8) / spd_mps, 0.36, 1.35)))
+	var spd_mps: float = 12.2 if kind == "projectile" else (16.0 if kind == "beam" else (12.2 if kind == "lunge" else 7.8))
+	var max_life: float = 0.24 if kind == "lunge" else (0.64 if kind == "beam" else (0.46 if kind == "spread" else clampf((reach_m + 2.4) / spd_mps, 0.40, 1.55)))
 	var stat_val := float(actor.sp_atk if move_data.category == MoveVFXData.Category.SPECIAL else actor.atk)
 	var eff_power: float = maxf(25.0, float(move_data.power)) * (1.0 + stat_val * 0.008)
 
 	if kind == "lunge":
-		fighter.arena_vel_xz = aim_dir * 8.6
+		var lunge_slide_mult := 1.10 if rain_for_actor else 1.0
+		fighter.arena_vel_xz = aim_dir * (8.6 * lunge_slide_mult)
 
 	var atk_uid := _next_attack_uid
 	_next_attack_uid += 1
 	fighter.active_attack_uid = atk_uid
 
 	var is_spread := (kind == "spread")
+	var is_unblockable: bool = (
+		move_data.bypasses_protect
+		or (actor.is_primal_awakened and move_data.power >= 95)
+		or move_data.power >= 120
+	)
 	var atk_entry := {
 		"uid": atk_uid,
 		"is_player": fighter.is_player(),
@@ -794,8 +923,82 @@ func _execute_windup_release(fighter: BattleFighterNode) -> void:
 		"base_power": float(maxi(10, move_data.power)),
 		"color": col,
 		"undodgeable": undodgeable,
+		"unblockable": is_unblockable,
 	}
 	active_attacks.append(atk_entry)
+
+
+## Launches a staggered 3-Head Boss move or Tri-Convergence ultimate directly from the active boss fighter.
+## Tri-Convergence attacks are marked unblockable (bypassing Late Guard) yet dodgeable & perfect-parryable,
+## rewarding crisp GRD Perfect Parry or DDG Dodge with a 2.5s Tri-Break Stagger (1.5x damage taken).
+func fire_triple_boss_move(move_data: MoveVFXData, is_tri_convergence: bool = false, head_name: String = "") -> bool:
+	if move_data == null or not battle_active:
+		return false
+	var ef := get_targeted_enemy_fighter()
+	if not is_instance_valid(ef) or not ef.is_alive() or not is_instance_valid(ef.battler):
+		return false
+	var target := _get_primary_target_for(ef)
+	if not is_instance_valid(target):
+		return false
+
+	var origin := ef.arena_pos_xz
+	var aim_dir := origin.direction_to(target.arena_pos_xz)
+	if aim_dir.length_squared() < 0.001:
+		aim_dir = Vector2.LEFT
+	ef.facing_xz = aim_dir
+
+	var kind := "projectile" if is_tri_convergence else ArenaBattler.get_move_attack_kind(move_data)
+	if kind == "self" or kind == "decoy":
+		kind = "projectile"
+	ef.set_fighter_state(BattleFighterNode.FighterState.ACTIVE_ATTACK, 0.28 if is_tri_convergence else 0.16)
+	move_launched.emit(false, move_data, kind, origin, aim_dir)
+	fighter_move_launched.emit(ef, move_data, kind, origin, aim_dir)
+	if is_tri_convergence:
+		log_event.emit("⚡ TRI-CONVERGENCE: %s unleashed %s!" % [ef.battler.display_name, move_data.display_name])
+	elif not head_name.is_empty():
+		log_event.emit("%s Head used %s!" % [head_name, move_data.display_name])
+	else:
+		log_event.emit("%s used %s!" % [ef.battler.display_name, move_data.display_name])
+
+	var col: Color = move_data.vfx_color
+	if col == Color.WHITE or col.a < 0.1:
+		col = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#FF7A2E")) as Color
+	var atk_uid := _next_attack_uid
+	_next_attack_uid += 1
+	ef.active_attack_uid = atk_uid
+	var spd_mps: float = 11.4 if is_tri_convergence else (12.2 if kind == "projectile" else 14.5)
+	var eff_power: float = maxf(45.0, float(move_data.power)) * (1.28 if is_tri_convergence else 1.0)
+	var atk_entry := {
+		"uid": atk_uid,
+		"is_player": false,
+		"attacker": ef,
+		"attacker_slot": ef.slot_index,
+		"target_fighter": target,
+		"kind": kind,
+		"is_spread": (kind == "spread"),
+		"is_sustained": (kind == "beam"),
+		"beam_ticks_total": 3 if kind == "beam" else 1,
+		"beam_tick_interval": 0.11,
+		"beam_hits_per_target": {},
+		"hit_targets": {},
+		"move": move_data,
+		"origin": origin,
+		"pos": origin + aim_dir * 0.45,
+		"dir": aim_dir,
+		"speed": spd_mps,
+		"radius": 0.92 if is_tri_convergence else (0.76 if kind == "lunge" else 0.58),
+		"max_radius": 2.45 if kind == "spread" else 0.92,
+		"life": 1.35 if is_tri_convergence else 0.95,
+		"max_life": 1.35 if is_tri_convergence else 0.95,
+		"power": eff_power,
+		"base_power": float(maxi(20, move_data.power)),
+		"color": col,
+		"undodgeable": false,
+		"unblockable": is_tri_convergence or move_data.bypasses_protect or move_data.power >= 120,
+		"is_tri_convergence": is_tri_convergence,
+	}
+	active_attacks.append(atk_entry)
+	return true
 
 
 func _spawn_evasion_decoys(fighter: BattleFighterNode, _move_data: MoveVFXData) -> void:
@@ -837,7 +1040,7 @@ func _spawn_evasion_decoys(fighter: BattleFighterNode, _move_data: MoveVFXData) 
 
 
 # ==============================================================================
-# Dodge Dash (1.5s CD) & Exact PB Ranked Guard (0.5s Brace / Manual Parry Reset)
+# Dodge Dash (1.5s CD) & Flinch Stagger
 # ==============================================================================
 
 func trigger_dodge(is_player: bool, input_dir_xz: Vector2 = Vector2.ZERO) -> bool:
@@ -846,11 +1049,10 @@ func trigger_dodge(is_player: bool, input_dir_xz: Vector2 = Vector2.ZERO) -> boo
 
 
 func trigger_dodge_for_fighter(fighter: BattleFighterNode, input_dir_xz: Vector2 = Vector2.ZERO) -> bool:
-	if not battle_active or not is_instance_valid(fighter) or not fighter.is_alive():
+	if not battle_active or not is_instance_valid(fighter):
 		return false
-	if fighter.dodge_cd > 0.0:
-		return false
-	if fighter.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.FAINTED]:
+	# Enforce Section 1B anti-abuse guardrails: charges > 0, no cancel out of GRD whiff recovery or DDG end-lag!
+	if not fighter.can_activate_dodge():
 		return false
 
 	var dir := input_dir_xz
@@ -864,13 +1066,30 @@ func trigger_dodge_for_fighter(fighter: BattleFighterNode, input_dir_xz: Vector2
 	else:
 		dir = dir.normalized()
 
-	fighter.dodge_cd = DODGE_COOLDOWN_SEC
-	fighter.dodge_iframe = DODGE_IFRAME_SEC
+	# Dodge Fatigue: second dodge within 3.0s halves i-frames (0.11s) and cuts dash distance by 30%!
+	var bal := BalanceConfig.get_active()
+	var is_fatigued: bool = fighter.dodge_fatigue_timer > 0.0
+	var eff_iframes: float = bal.dodge_iframes_sec * (bal.dodge_fatigue_iframe_mult if is_fatigued else 1.0)
+	var fatigue_dist_mult: float = bal.dodge_fatigue_dist_mult if is_fatigued else 1.0
+
+	fighter.dodge_charges = maxi(0, fighter.dodge_charges - 1)
+	if fighter.dodge_charge_timer <= 0.0:
+		fighter.dodge_charge_timer = bal.dodge_charge_recharge_sec
+	fighter.dodge_cd = fighter.dodge_charge_timer if fighter.dodge_charges <= 0 else 0.0
+	fighter.dodge_fatigue_timer = bal.dodge_fatigue_window_sec
+	fighter.last_dodge_was_fatigued = is_fatigued
+	fighter.dodge_iframe = eff_iframes
+	fighter.dodge_endlag_timer = 0.0
 	fighter.dodge_dir_xz = dir
-	fighter.arena_vel_xz = dir * DODGE_DASH_SPEED
+	var rain_for_dodge := (GameState != null and GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(fighter.battler)
+	var proto_dash_mult: float = fighter.battler.get_dash_velocity_multiplier() if is_instance_valid(fighter.battler) else 1.0
+	var dodge_slide_mult := (1.10 if rain_for_dodge else 1.0) * fatigue_dist_mult * proto_dash_mult
+	fighter.arena_vel_xz = dir * (DODGE_DASH_SPEED * dodge_slide_mult)
 	fighter.windup_move = null
-	fighter.set_fighter_state(BattleFighterNode.FighterState.DODGING, DODGE_IFRAME_SEC)
+	fighter.queued_move = null
+	fighter.set_fighter_state(BattleFighterNode.FighterState.DODGING, eff_iframes)
 	dodge_triggered.emit(fighter.is_player(), dir)
+	dodge_triggered_ex.emit(fighter.is_player(), dir, is_fatigued)
 	return true
 
 
@@ -887,12 +1106,34 @@ func trigger_guard_for_fighter(fighter: BattleFighterNode, is_manual_input: bool
 		return false
 
 	fighter.guard_timer = GUARD_WINDOW_SEC
+	fighter.guard_elapsed = 0.0
 	fighter.guard_caught_hit = false
+	fighter.guard_was_perfect = false
 	fighter.guard_was_manual = is_manual_input
+	fighter.guard_whiff_recovery_timer = 0.0
 	fighter.battler.pb_guard_active = true
 	fighter.set_fighter_state(BattleFighterNode.FighterState.GUARDING, GUARD_WINDOW_SEC)
 	guard_state_changed.emit(fighter.is_player(), true)
 	return true
+
+
+func set_enemy_ai_profile(profile: BossAIProfile, roster: Array[Dictionary] = [], active_idx: int = 0) -> void:
+	enemy_ai_profile = profile if profile != null else BossAIProfile.new()
+	enemy_roster_ref = roster
+	active_enemy_roster_index = active_idx
+
+
+func force_sudden_death_state(seconds_left: float = 28.0) -> void:
+	match_time_left = clampf(seconds_left, 1.0, SUDDEN_DEATH_CLOCK_SEC)
+	var was_sd := is_sudden_death
+	is_sudden_death = true
+	sudden_death_multiplier = maxf(SUDDEN_DEATH_MIN_MULT, sudden_death_multiplier)
+	for f in get_all_fighters():
+		if is_instance_valid(f.battler):
+			f.battler.pb_damage_multiplier = sudden_death_multiplier
+	if not was_sd:
+		sudden_death_started.emit()
+		log_event.emit("⚡ SUDDEN DEATH — +50% DAMAGE! Arena hazards surging!")
 
 
 func apply_flinch_to_fighter(fighter: BattleFighterNode, duration: float = 0.65) -> bool:
@@ -940,20 +1181,27 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 	if not any_p_alive or not any_e_alive:
 		return
 
-	# 1. Match Timer & Sudden Death Ramp (final 25% ramps all damage smoothly 1.0x -> 4.0x)
+	# 1. Match Timer & Sudden Death (triggers at 00:30 remaining -> +50% base damage ramping up + arena hazard pulses)
+	_battle_elapsed_sec += delta
+	_enemy_swap_cd = maxf(0.0, _enemy_swap_cd - delta)
 	if not is_wild_relaxed_timer:
 		match_time_left = maxf(0.0, match_time_left - delta)
 	else:
 		match_time_left = maxf(1.0, match_time_left - delta)
 
-	var sd_threshold := match_duration_sec * 0.25
+	var sd_threshold := maxf(SUDDEN_DEATH_CLOCK_SEC, match_duration_sec * 0.25)
 	if match_time_left <= sd_threshold:
 		if not is_sudden_death:
 			is_sudden_death = true
+			_sudden_death_hazard_cd = 1.8
 			sudden_death_started.emit()
-			log_event.emit("⚡ SUDDEN DEATH! All damage escalating up to 4.0x!")
+			log_event.emit("⚡ SUDDEN DEATH — +50% DAMAGE! Arena hazards surging!")
 		var sd_progress := clampf(1.0 - (match_time_left / maxf(0.01, sd_threshold)), 0.0, 1.0)
-		sudden_death_multiplier = lerpf(1.0, 4.0, sd_progress)
+		sudden_death_multiplier = lerpf(SUDDEN_DEATH_MIN_MULT, 4.0, sd_progress)
+		_sudden_death_hazard_cd -= delta
+		if _sudden_death_hazard_cd <= 0.0:
+			_sudden_death_hazard_cd = SUDDEN_DEATH_HAZARD_INTERVAL_SEC
+			_trigger_sudden_death_hazard_pulse()
 	else:
 		sudden_death_multiplier = 1.0
 
@@ -995,13 +1243,29 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 			var allow_grd := true if (is_doubles() and pf.slot_index != focused_player_slot) else auto_guard_enabled
 			_step_ai_fighter(pf, delta, allow_atk, allow_grd)
 
-	for ef in enemy_fighters:
-		if not is_instance_valid(ef) or not ef.is_alive():
-			continue
-		if ef.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.STAGGERED]:
-			ef.arena_vel_xz = ef.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
-			continue
-		_step_ai_fighter(ef, delta, true, true)
+	if is_story_trio_boss() and trio_boss_ai != null:
+		_trio_anim_time += delta
+		var focused_p_trio := get_focused_player_fighter()
+		trio_boss_ai.tick(delta, focused_p_trio, enemy_fighters)
+		# Move the ONE unified colossal boss body smoothly as a single massive monster!
+		var target_center := trio_boss_ai.get_unified_boss_center_target_xz(focused_p_trio, _trio_anim_time, get_arena_half_x(), get_arena_half_z())
+		trio_boss_ai.unified_boss_center_xz = trio_boss_ai.unified_boss_center_xz.move_toward(target_center, 1.85 * delta)
+		for ef in enemy_fighters:
+			if not is_instance_valid(ef) or not ef.is_alive():
+				continue
+			if ef.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.STAGGERED]:
+				ef.arena_vel_xz = ef.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
+				continue
+			_step_trio_boss_node_ai(ef, delta)
+	else:
+		var use_triple_boss_ctrl := is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active()
+		for ef in enemy_fighters:
+			if not is_instance_valid(ef) or not ef.is_alive():
+				continue
+			if ef.fighter_state in [BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.STAGGERED]:
+				ef.arena_vel_xz = ef.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
+				continue
+			_step_ai_fighter(ef, delta, not use_triple_boss_ctrl, not use_triple_boss_ctrl)
 
 	# 4. CharacterBody3D physics movement + anti-overlap separation inside oval arena
 	_integrate_all_fighters(delta)
@@ -1038,22 +1302,63 @@ func _tick_fighter_state_and_timers(f: BattleFighterNode, delta: float) -> void:
 	elif f.fighter_state == BattleFighterNode.FighterState.SLEEPING:
 		f.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 
-	f.dodge_cd = maxf(0.0, f.dodge_cd - delta)
+	var storm_rec_mult := 1.15 if (GameState != null and GameState.active_battle_overworld_weather == "amber_storm") else 1.0
+	if is_instance_valid(f.battler) and f.battler._magnet_rise_timer > 0.0:
+		storm_rec_mult *= 1.25
+	var bal := BalanceConfig.get_active()
+	var max_ddg_charges: int = maxi(1, bal.dodge_max_charges)
+	var ddg_recharge: float = bal.dodge_charge_recharge_sec
+	# Dodge charges (max 2, 4.5s recharge per charge), fatigue (3.0s) & end-lag (0.20s)
+	if f.dodge_charges < max_ddg_charges:
+		if f.dodge_charge_timer <= 0.0:
+			f.dodge_charge_timer = ddg_recharge
+		f.dodge_charge_timer = maxf(0.0, f.dodge_charge_timer - delta * storm_rec_mult)
+		if f.dodge_charge_timer <= 0.0:
+			f.dodge_charges = mini(max_ddg_charges, f.dodge_charges + 1)
+			if f.dodge_charges < max_ddg_charges:
+				f.dodge_charge_timer = ddg_recharge
+	else:
+		f.dodge_charge_timer = 0.0
+	f.dodge_cd = f.dodge_charge_timer if f.dodge_charges <= 0 else 0.0
 	f.dodge_iframe = maxf(0.0, f.dodge_iframe - delta)
-	f.guard_cd = maxf(0.0, f.guard_cd - delta)
+	f.dodge_endlag_timer = maxf(0.0, f.dodge_endlag_timer - delta)
+	f.dodge_fatigue_timer = maxf(0.0, f.dodge_fatigue_timer - delta)
+	if f.dodge_fatigue_timer <= 0.0:
+		f.last_dodge_was_fatigued = false
+
+	# Guard cooldown, whiff recovery (0.45s), stagger immunity (6.0s), and guard strain decay (after 3.0s)
+	f.guard_cd = maxf(0.0, f.guard_cd - delta * storm_rec_mult)
+	f.guard_whiff_recovery_timer = maxf(0.0, f.guard_whiff_recovery_timer - delta)
+	f.stagger_immune_timer = maxf(0.0, f.stagger_immune_timer - delta)
+	if f.guard_strain > 0.0:
+		if f.guard_strain_decay_delay > 0.0:
+			f.guard_strain_decay_delay = maxf(0.0, f.guard_strain_decay_delay - delta)
+		else:
+			f.guard_strain = maxf(0.0, f.guard_strain - GUARD_STRAIN_DECAY_PER_SEC * delta)
 	f.switch_cd = maxf(0.0, f.switch_cd - delta)
 	f.hit_stun_timer = maxf(0.0, f.hit_stun_timer - delta)
 
-	# Tick Guard brace window (0.50s)
+	# Tick Balanced Guard brace window (0.50s) + enforce Section 1B anti-abuse cooldown & whiff recovery!
 	if f.guard_timer > 0.0:
+		f.guard_elapsed += delta
 		f.guard_timer = maxf(0.0, f.guard_timer - delta)
 		if f.guard_timer == 0.0:
+			f.guard_elapsed = 0.0
 			f.battler.pb_guard_active = false
-			if f.fighter_state == BattleFighterNode.FighterState.GUARDING:
-				f.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
-			# Exact PB Ranked rule: Manual Parry resets CD to 0s; Whiff OR Auto Mode triggers 3.0s CD!
-			if (not f.guard_caught_hit) or (not f.guard_was_manual):
-				f.guard_cd = GUARD_WHIFF_COOLDOWN_SEC
+			if not f.guard_caught_hit:
+				# Parry Whiff: 0.45s vulnerable recovery (1.15x counter-hit) + full 3.5s base cooldown!
+				f.guard_whiff_recovery_timer = bal.parry_whiff_recovery_sec
+				f.guard_cd = bal.parry_cooldown_sec
+				if f.fighter_state == BattleFighterNode.FighterState.GUARDING:
+					f.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, bal.parry_whiff_recovery_sec)
+			else:
+				if f.fighter_state == BattleFighterNode.FighterState.GUARDING:
+					f.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
+				# Perfect Parry keeps 1.5s refunded CD (never 0.0s); late guard / auto-guard gets full 3.5s CD
+				if f.guard_was_perfect:
+					f.guard_cd = maxf(f.guard_cd, bal.parry_perfect_cooldown_sec)
+				else:
+					f.guard_cd = bal.parry_cooldown_sec
 			guard_state_changed.emit(f.is_player(), false)
 
 	# Tick explicit state machine transitions
@@ -1065,7 +1370,12 @@ func _tick_fighter_state_and_timers(f: BattleFighterNode, delta: float) -> void:
 					_execute_windup_release(f)
 				BattleFighterNode.FighterState.ACTIVE_ATTACK:
 					f.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, 0.14)
-				BattleFighterNode.FighterState.RECOVERY, BattleFighterNode.FighterState.DODGING, BattleFighterNode.FighterState.STAGGERED:
+				BattleFighterNode.FighterState.DODGING:
+					# Transition directly into 0.20s Dodge End-Lag (no move inputs or GRD cancels!)
+					f.dodge_endlag_timer = bal.dodge_endlag_sec
+					f.arena_vel_xz *= 0.28
+					f.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, bal.dodge_endlag_sec)
+				BattleFighterNode.FighterState.RECOVERY, BattleFighterNode.FighterState.STAGGERED:
 					f.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 
 	# Flush queued move the instant recovery & switch cooldown finish and reach allows!
@@ -1102,8 +1412,18 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 	if not is_instance_valid(tgt):
 		return
 
-	# 1. Reactive Speed-based Auto-Dodge (Speed / 260) or Auto-Guard against incoming threats
-	if f.dodge_iframe <= 0.0 and f.guard_timer <= 0.0 and not f.is_mid_attack():
+	var ai_prof: BossAIProfile = enemy_ai_profile if (not f.is_player() and enemy_ai_profile != null) else null
+
+	# 0. Tactical bench-swap out of 2x/4x type disadvantages (WARDEN_TACTICAL & SUPERBOSS_APEX)
+	if ai_prof != null and ai_prof.allows_tactical_swap and _enemy_swap_cd <= 0.0 and not is_doubles() and f.fighter_state == BattleFighterNode.FighterState.IDLE_MOVE:
+		var swap_idx := ai_prof.evaluate_tactical_bench_swap(actor, tgt.battler, enemy_roster_ref, active_enemy_roster_index)
+		if swap_idx >= 0 and swap_idx != active_enemy_roster_index:
+			_enemy_swap_cd = 11.0
+			ai_tactical_swap_requested.emit(swap_idx, "type_disadvantage")
+			return
+
+	# 1. Reactive Dodge / Perfect Parry / Auto-Guard against incoming threats (100% AI Parity with Player Guardrails!)
+	if f.dodge_iframe <= 0.0 and f.guard_timer <= 0.0 and not f.is_in_defensive_recovery() and not f.is_mid_attack():
 		for atk in active_attacks:
 			if bool(atk["is_player"]) == f.is_player():
 				continue
@@ -1111,18 +1431,30 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 			var atk_dir: Vector2 = atk["dir"] as Vector2
 			var to_me := f.arena_pos_xz - atk_pos
 			var dist := to_me.length()
-			var threat_dist := 2.6 if bool(atk.get("is_spread", false)) else 2.2
+			var threat_dist := 2.8 if bool(atk.get("is_spread", false)) else 2.4
 			if dist < threat_dist and (bool(atk.get("is_spread", false)) or to_me.normalized().dot(atk_dir) > 0.62):
-				if not bool(atk["undodgeable"]) and f.dodge_cd <= 0.0 and randf() < actor.get_pb_ranked_auto_dodge_chance():
+				# SUPERBOSS_APEX reactive Perfect Parry (strictly obeys PARRY_COOLDOWN, whiff recovery & shared buffer!)
+				if ai_prof != null and dist < 1.65 and allow_auto_guard and f.can_activate_guard() and ai_prof.should_reactive_parry(atk):
+					trigger_guard_for_fighter(f, true)
+					return
+				var wants_dodge := ai_prof.should_dodge_incoming_attack(atk, actor) if ai_prof != null else (not bool(atk["undodgeable"]) and randf() < actor.get_pb_ranked_auto_dodge_chance())
+				# Avoid wasteful fatigued double-dodges unless facing an unblockable threat
+				if f.dodge_fatigue_timer > 0.0 and not bool(atk.get("unblockable", false)) and randf() < 0.65:
+					wants_dodge = false
+				if not bool(atk["undodgeable"]) and f.can_activate_dodge() and wants_dodge:
 					var evade_dir := Vector2(-atk_dir.y, atk_dir.x) * f.ai_strafe_sign
 					trigger_dodge_for_fighter(f, evade_dir)
 					return
-				if allow_auto_guard and f.can_activate_guard() and randf() < 0.34:
+				var guard_prob := ai_prof.auto_guard_chance if ai_prof != null else 0.32
+				# Respect guard strain & unblockable moves (don't blindly late-guard unblockables)
+				if bool(atk.get("unblockable", false)) or f.guard_strain >= 80.0:
+					guard_prob *= 0.15
+				if allow_auto_guard and f.can_activate_guard() and randf() < guard_prob:
 					trigger_guard_for_fighter(f, false)
 					return
 
-	# 2. Pick preferred engagement range based on queued move or best ready move
-	var desired_range: float = 3.2
+	# 2. Pick preferred engagement range based on queued move or best ready move (spacious 2.25x stadium arena)
+	var desired_range: float = 5.20
 	var desired_move: MoveVFXData = f.queued_move
 	if desired_move == null:
 		desired_move = _pick_best_ai_move(f, tgt)
@@ -1130,13 +1462,13 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 		var band := ArenaBattler.get_move_reach_band(desired_move)
 		match band:
 			"CLOSE":
-				desired_range = 1.85
+				desired_range = 2.15
 			"MID":
-				desired_range = 3.65
-			"LONG":
 				desired_range = 5.40
+			"LONG":
+				desired_range = 9.20
 			_:
-				desired_range = 3.50
+				desired_range = 5.20
 
 	# 3. Smooth arena steering (approach/kite + lateral strafe)
 	if f.dodge_iframe <= 0.0:
@@ -1161,10 +1493,51 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 	f.ai_think_timer -= delta
 	if f.ai_think_timer > 0.0:
 		return
-	f.ai_think_timer = randf_range(0.35, 0.72) if f.is_player() else randf_range(0.48, 0.92)
+	if f.is_player():
+		f.ai_think_timer = randf_range(0.35, 0.72)
+	elif ai_prof != null:
+		f.ai_think_timer = randf_range(ai_prof.think_min_sec, ai_prof.think_max_sec)
+	else:
+		f.ai_think_timer = randf_range(0.48, 0.92)
 
 	if f.fighter_state == BattleFighterNode.FighterState.IDLE_MOVE and desired_move != null and can_fighter_fire_move_now(f, desired_move, true):
 		_begin_move_windup(f, desired_move)
+
+
+func _step_trio_boss_node_ai(f: BattleFighterNode, delta: float) -> void:
+	## Coordinated AI step for each of the 3 Story-Only Trio Fusion boss nodes.
+	## Each part keeps independent HP/cooldowns/positioning while TrioBossAIController
+	## enforces attack-token pacing & post-hitstun breathers to prevent unavoidable stun-locks.
+	var actor := f.battler
+	var tgt := _get_primary_target_for(f)
+	if not is_instance_valid(actor) or not is_instance_valid(tgt) or trio_boss_ai == null:
+		return
+
+	# 1. Keep every Trio Boss part tightly anchored onto its unified colossal body socket (facing player)
+	if f.dodge_iframe <= 0.0:
+		var form_pos := trio_boss_ai.get_formation_target_xz(f, tgt, _trio_anim_time, get_arena_half_x(), get_arena_half_z())
+		f.arena_vel_xz = Vector2.ZERO
+		f.sync_pos_from_xz(form_pos)
+		var to_player := tgt.arena_pos_xz - f.arena_pos_xz
+		if to_player.length_squared() > 0.01:
+			f.facing_xz = to_player.normalized()
+
+	# 2. Coordinated attack dispatch (strictly gated by TrioBossAIController!)
+	f.ai_think_timer -= delta
+	if f.ai_think_timer > 0.0:
+		return
+	f.ai_think_timer = randf_range(0.32, 0.58)
+	if not trio_boss_ai.can_node_initiate_attack(f, enemy_fighters, tgt):
+		return
+
+	var desired_move := _pick_best_ai_move(f, tgt)
+	if desired_move != null and can_fighter_fire_move_now(f, desired_move, true):
+		_begin_move_windup(f, desired_move)
+		trio_boss_ai.notify_node_attack_started(f, enemy_fighters)
+	elif desired_move != null and can_fighter_fire_move_now(f, desired_move, false):
+		# Nudge the unified boss body forward toward the player if only melee moves are ready!
+		var to_p := (tgt.arena_pos_xz - trio_boss_ai.unified_boss_center_xz).normalized()
+		trio_boss_ai.unified_boss_center_xz += to_p * (actor.get_pb_ranked_move_speed_mps() * 0.45 * delta)
 
 
 func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -> MoveVFXData:
@@ -1177,7 +1550,8 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 	var best_mv: MoveVFXData = null
 	var best_score: float = -9999.0
 
-	for mv in actor.moves:
+	for i in range(actor.moves.size()):
+		var mv: MoveVFXData = actor.moves[i]
 		if mv == null or not actor.can_use_move(mv) or not actor.get_pb_ranked_block_reason(mv).is_empty():
 			continue
 		var score: float = float(mv.power) * 0.45
@@ -1194,11 +1568,17 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 			score = 18.0 if not active_attacks.is_empty() else -25.0
 		elif ArenaBattler.is_stat_boost_move(mv):
 			score = 46.0 if actor.pb_stat_boost_uses_this_switch == 0 else 18.0
+		elif not mv.timed_target_debuff.is_empty() and is_instance_valid(opp):
+			var d_stat := str(mv.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
+			score = 34.0 if not opp.has_timed_stat_debuff(d_stat) else 4.0
 		else:
 			score = 22.0
 		var reach := ArenaBattler.get_move_reach_meters(mv)
 		if dist <= reach:
 			score += 24.0
+		if not fighter.is_player() and enemy_ai_profile != null:
+			var cur_w := int(GameState.active_weather) if GameState != null else 0
+			score += enemy_ai_profile.score_move_tactical_bonus(actor, opp, mv, target, _battle_elapsed_sec, cur_w)
 		score += randf_range(-6.0, 6.0)
 		if score > best_score:
 			best_score = score
@@ -1217,19 +1597,35 @@ func _integrate_all_fighters(delta: float) -> void:
 				f.arena_vel_xz *= pow(0.35, delta)
 			alive_fighters.append(f)
 
-	# Soft anti-overlap separation between all active fighters (2 in 1v1, up to 4 in 2v2)
+	# Lock all 3 Trio Boss parts (including shattered 0% HP heads!) rigidly onto their unified body sockets
+	if is_story_trio_boss() and trio_boss_ai != null:
+		var bc := trio_boss_ai.unified_boss_center_xz
+		for ef in enemy_fighters:
+			if is_instance_valid(ef):
+				var off := TrioBossAIController.get_unified_part_offset_xz(ef.slot_index)
+				ef.sync_pos_from_xz(Vector2(clampf(bc.x + off.x, -half_x + 1.0, half_x - 1.0), clampf(bc.y + off.y, -half_z + 1.0, half_z - 1.0)))
+
+	# Soft anti-overlap separation between all active fighters (2 in 1v1, up to 4 in 2v2; skip enemy-enemy push inside unified 1v3 boss!)
 	for i in range(alive_fighters.size()):
 		for j in range(i + 1, alive_fighters.size()):
 			var a := alive_fighters[i]
 			var b := alive_fighters[j]
+			if is_story_trio_boss() and a.side == 1 and b.side == 1:
+				continue
 			var sep := b.arena_pos_xz - a.arena_pos_xz
 			var d := sep.length()
-			var min_d := 1.05 if (a.side == b.side) else 0.95
+			var min_d := 1.05 if (a.side == b.side) else (1.85 if is_story_trio_boss() else 0.95)
 			if d < min_d:
 				var push_dir := (sep / d) if d > 0.001 else Vector2.RIGHT
 				var push_amt := (min_d - d) * 0.5
-				a.sync_pos_from_xz(Vector2(clampf(a.arena_pos_xz.x - push_dir.x * push_amt, -half_x, half_x), clampf(a.arena_pos_xz.y - push_dir.y * push_amt, -half_z, half_z)))
-				b.sync_pos_from_xz(Vector2(clampf(b.arena_pos_xz.x + push_dir.x * push_amt, -half_x, half_x), clampf(b.arena_pos_xz.y + push_dir.y * push_amt, -half_z, half_z)))
+				if is_story_trio_boss() and (a.side == 1 or b.side == 1):
+					# Keep colossal boss anchored; deflect player gently around boss hitbox
+					var pf_n := a if a.side == 0 else b
+					var away := -push_dir if a.side == 0 else push_dir
+					pf_n.sync_pos_from_xz(Vector2(clampf(pf_n.arena_pos_xz.x + away.x * (min_d - d), -half_x, half_x), clampf(pf_n.arena_pos_xz.y + away.y * (min_d - d), -half_z, half_z)))
+				else:
+					a.sync_pos_from_xz(Vector2(clampf(a.arena_pos_xz.x - push_dir.x * push_amt, -half_x, half_x), clampf(a.arena_pos_xz.y - push_dir.y * push_amt, -half_z, half_z)))
+					b.sync_pos_from_xz(Vector2(clampf(b.arena_pos_xz.x + push_dir.x * push_amt, -half_x, half_x), clampf(b.arena_pos_xz.y + push_dir.y * push_amt, -half_z, half_z)))
 
 
 func _step_decoys(delta: float) -> void:
@@ -1406,7 +1802,7 @@ func _step_attacks(delta: float) -> void:
 
 		# 2b. Evaluate hits against candidate opposing fighters
 		var opps := _get_opponents_for(src_f)
-		var spread_mult: float = ArenaBattler.PB_DOUBLES_SPREAD_MULT if (is_spread and is_doubles() and opps.size() >= 2) else 1.0
+		var spread_mult: float = ArenaBattler.PB_DOUBLES_SPREAD_MULT if (is_spread and is_multi_enemy_format() and opps.size() >= 2) else 1.0
 		var remove_atk := false
 
 		for def_f in opps:
@@ -1419,11 +1815,25 @@ func _step_attacks(delta: float) -> void:
 			else:
 				hit_check_dist = atk_pos.distance_to(def_f.arena_pos_xz)
 
-			if hit_check_dist > (float(atk["radius"]) + HIT_RADIUS_M * 0.5):
+			var eff_hit_rad: float = float(atk["radius"]) + HIT_RADIUS_M * 0.5
+			# Ash Veil: -20% enemy projectile tracking / effective hit window in Volcanic Ashfall
+			if kind == "projectile" and is_instance_valid(def_f.battler) and def_f.battler.has_ability("ash_veil") and GameState != null and GameState.active_battle_overworld_weather == "volcanic_ashfall":
+				eff_hit_rad *= float(AbilityManager.get_ability_data("ash_veil").get("enemy_proj_tracking_mult", 0.80))
+			if hit_check_dist > eff_hit_rad:
 				continue
 
 			# Dodge invulnerability frames
 			if def_f.dodge_iframe > 0.0 and not bool(atk["undodgeable"]):
+				if not is_p and def_f.is_player() and bool(atk.get("is_tri_convergence", false)) and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+					triple_boss_controller.notify_tri_convergence_countered("dodge")
+					if is_instance_valid(src_f) and src_f.is_alive():
+						src_f.windup_move = null
+						src_f.set_fighter_state(BattleFighterNode.FighterState.STAGGERED, TripleFusionBossController.TRI_BREAK_STAGGER_DURATION)
+						src_f.hit_stun_timer = maxf(src_f.hit_stun_timer, TripleFusionBossController.TRI_BREAK_STAGGER_DURATION)
+					attack_missed.emit(is_p, mv, atk_pos, "dodged")
+					log_event.emit("⚡ TRI-CONVERGENCE DODGED! Boss TRI-BROKEN 2.5s (1.5× DMG)!")
+					remove_atk = true
+					break
 				if not is_spread and not is_sustained:
 					attack_missed.emit(is_p, mv, atk_pos, "dodged")
 					log_event.emit("%s dodged %s!" % [def_f.battler.display_name, mv.display_name])
@@ -1431,7 +1841,7 @@ func _step_attacks(delta: float) -> void:
 					break
 				continue
 
-			# Sustained Multi-Tick Beam: tick up to 3 times across beam lifetime, preserving Guard across ALL ticks!
+			# Sustained Multi-Tick Beam: tick up to 3 times across beam lifetime
 			if is_sustained:
 				var tick_map: Dictionary = atk["beam_hits_per_target"] as Dictionary
 				var st: Dictionary = tick_map.get(def_key, { "ticks": 0, "cd": 0.0 }) as Dictionary
@@ -1473,46 +1883,185 @@ func _step_attacks(delta: float) -> void:
 		f.prune_guarded_attacks(live_uids)
 
 
+static func is_attack_unblockable(atk: Dictionary, src_f: BattleFighterNode, mv: MoveVFXData) -> bool:
+	if bool(atk.get("unblockable", false)):
+		return true
+	if mv != null and (mv.bypasses_protect or mv.power >= 120):
+		return true
+	if is_instance_valid(src_f) and is_instance_valid(src_f.battler) and src_f.battler.is_primal_awakened and mv != null and mv.power >= 95:
+		return true
+	return false
+
+
 func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: Dictionary, damage_scale: float) -> void:
 	var uid: int = int(atk["uid"])
 	var mv: MoveVFXData = atk["move"] as MoveVFXData
-	var was_guarded: bool = def_f.is_guarding_attack(uid)
+	var bal := BalanceConfig.get_active()
+	var is_unblockable: bool = is_attack_unblockable(atk, src_f, mv)
+	var was_guarding_raw: bool = def_f.is_guarding_attack(uid)
+	var is_perfect_parry: bool = (
+		was_guarding_raw
+		and not def_f.guard_caught_hit
+		and def_f.guard_was_manual
+		and def_f.guard_elapsed <= bal.perfect_parry_window_sec
+	)
+	var is_late_guard: bool = was_guarding_raw and (not is_perfect_parry) and (not is_unblockable)
+	var guard_bypassed_unblockable: bool = was_guarding_raw and (not is_perfect_parry) and is_unblockable
+	var is_whiff_counter: bool = (not was_guarding_raw) and def_f.guard_whiff_recovery_timer > 0.0
+
 	var prev_guard_flag := def_f.battler.pb_guard_active
-	if was_guarded:
-		def_f.battler.pb_guard_active = true
+	var prev_perfect_flag := def_f.battler.pb_perfect_parry_active
+	var prev_counter_flag := def_f.battler.pb_whiff_counter_active
+	def_f.battler.pb_perfect_parry_active = is_perfect_parry
+	def_f.battler.pb_guard_active = is_late_guard
+	def_f.battler.pb_whiff_counter_active = is_whiff_counter
+
+	var is_triple_boss_target: bool = (
+		src_f.is_player()
+		and not def_f.is_player()
+		and is_instance_valid(triple_boss_controller)
+		and triple_boss_controller.is_active()
+	)
+	if is_triple_boss_target:
+		def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
 
 	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, damage_scale)
 	def_f.battler.pb_guard_active = prev_guard_flag
+	def_f.battler.pb_perfect_parry_active = prev_perfect_flag
+	def_f.battler.pb_whiff_counter_active = prev_counter_flag
 
-	var kb_mult: float = 0.20 if was_guarded else 1.0
+	if is_triple_boss_target:
+		var raw_dealt: int = int(res.get("damage", 0))
+		if raw_dealt > 0:
+			var hres := triple_boss_controller.apply_damage_to_targeted_head(raw_dealt, mv)
+			res["damage"] = int(hres.get("damage", raw_dealt))
+			res["head_index"] = int(hres.get("head_index", triple_boss_controller.active_target_index))
+			res["head_broken"] = bool(hres.get("head_broken", false))
+			res["was_tri_broken"] = bool(hres.get("was_tri_broken", false))
+			res["apex_overdrive"] = bool(hres.get("apex_overdrive", false))
+		def_f.battler.max_hp = triple_boss_controller.get_total_max_hp()
+		def_f.battler.hp = triple_boss_controller.get_total_hp()
+		if def_f.battler.hp > 0:
+			if def_f.battler.state == ArenaBattler.State.FAINT:
+				def_f.battler.state = ArenaBattler.State.IDLE
+			def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
+		def_f.battler.hp_changed.emit(def_f.battler.hp, def_f.battler.max_hp)
+
+	var was_protected: bool = bool(res.get("blocked_by_protect", false))
+	res["perfect_parry"] = is_perfect_parry
+	res["late_guard"] = is_late_guard
+	res["whiff_counter_hit"] = is_whiff_counter
+	res["unblockable_bypassed"] = guard_bypassed_unblockable
+	res["guard_broken"] = false
+
+	var kb_mult: float = 0.0 if is_perfect_parry else (0.25 if (is_late_guard or was_protected) else (1.20 if is_whiff_counter else 1.0))
 	var kb_dir: Vector2 = (atk["dir"] as Vector2).normalized()
 	if kb_dir.length_squared() < 0.01:
 		kb_dir = src_f.arena_pos_xz.direction_to(def_f.arena_pos_xz)
 	def_f.arena_vel_xz += kb_dir * (3.2 * kb_mult)
 
-	if was_guarded:
-		var first_catch := not def_f.guard_caught_hit
+	if is_perfect_parry:
+		# Section 1B Perfect Parry (<= 0.18s): refund CD down to 1.5s (NEVER 0.0s!), refund 20% move CDs,
+		# stagger attacker 0.6s UNLESS attacker has 6.0s stagger_immune_timer active!
 		def_f.register_guarded_attack(uid)
-		if first_catch:
-			if def_f.guard_was_manual:
-				# Manual Mode Parry reward: Guard cooldown resets to 0s immediately!
-				def_f.guard_cd = 0.0
-				perfect_guard_triggered.emit(def_f.is_player())
-				log_event.emit("🛡 PERFECT GUARD! -65% dmg & Guard reset!")
+		def_f.guard_was_perfect = true
+		def_f.guard_cd = bal.parry_perfect_cooldown_sec
+		var attacker_staggered := false
+		if is_instance_valid(src_f) and src_f.is_alive():
+			if not src_f.is_player() and def_f.is_player() and bool(atk.get("is_tri_convergence", false)) and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+				triple_boss_controller.notify_tri_convergence_countered("parry")
+				src_f.windup_move = null
+				src_f.set_fighter_state(BattleFighterNode.FighterState.STAGGERED, TripleFusionBossController.TRI_BREAK_STAGGER_DURATION)
+				src_f.hit_stun_timer = maxf(src_f.hit_stun_timer, TripleFusionBossController.TRI_BREAK_STAGGER_DURATION)
+				src_f.arena_vel_xz = -kb_dir * 4.8
+				attacker_staggered = true
+			elif src_f.stagger_immune_timer <= 0.0:
+				src_f.windup_move = null
+				src_f.set_fighter_state(BattleFighterNode.FighterState.STAGGERED, bal.parry_attacker_stagger_sec)
+				src_f.hit_stun_timer = maxf(src_f.hit_stun_timer, bal.parry_attacker_stagger_sec)
+				src_f.stagger_immune_timer = bal.parry_stagger_immune_sec
+				src_f.arena_vel_xz = -kb_dir * 4.4
+				attacker_staggered = true
 			else:
-				log_event.emit("🛡 GUARDED! Incoming damage reduced by 65%!")
+				src_f.arena_vel_xz = -kb_dir * 2.0
+		if is_instance_valid(def_f.battler):
+			def_f.battler.refund_active_cooldowns_pct(bal.parry_cooldown_refund_pct)
+		res["attacker_staggered"] = attacker_staggered
+		perfect_guard_triggered.emit(def_f.is_player())
+		if attacker_staggered:
+			log_event.emit("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% Move CD!")
+		else:
+			log_event.emit("⚡ PERFECT PARRY! -20% Move CD (Attacker Stagger-Immune!)")
+	elif is_late_guard:
+		# Late Guard: 65% mitigation (35% chip) + builds guard_strain (100 max -> 1.0s Guard-Break!)
+		def_f.register_guarded_attack(uid)
+		var strain_gain: float = clampf(24.0 + float(mv.power if mv != null else 50) * 0.32, 26.0, 58.0) * clampf(damage_scale, 0.35, 1.5)
+		def_f.guard_strain = minf(bal.guard_strain_max, def_f.guard_strain + strain_gain)
+		def_f.guard_strain_decay_delay = bal.guard_strain_decay_delay_sec
+		if def_f.guard_strain >= bal.guard_strain_max:
+			# GUARD-BREAK! 1.0s stagger + full 3.5s parry cooldown + shatter SFX/HUD flash
+			def_f.guard_strain = 0.0
+			def_f.guard_timer = 0.0
+			def_f.guard_elapsed = 0.0
+			def_f.battler.pb_guard_active = false
+			def_f.guard_cd = bal.parry_cooldown_sec
+			def_f.windup_move = null
+			def_f.set_fighter_state(BattleFighterNode.FighterState.STAGGERED, bal.guard_break_stagger_sec)
+			def_f.hit_stun_timer = maxf(def_f.hit_stun_timer, bal.guard_break_stagger_sec)
+			res["guard_broken"] = true
+			guard_state_changed.emit(def_f.is_player(), false)
+			guard_break_triggered.emit(def_f.is_player(), def_f.arena_pos_xz)
+			log_event.emit("💥 GUARD-BREAK! %s's guard shattered (1.0s stagger)!" % def_f.battler.display_name)
+		else:
+			log_event.emit("🛡 LATE GUARD! -65%% DMG (Strain %d/100)" % int(round(def_f.guard_strain)))
+	elif guard_bypassed_unblockable:
+		# Unblockable / Primal Red-Telegraph bypassed standard Late Guard!
+		def_f.guard_timer = 0.0
+		def_f.guard_elapsed = 0.0
+		def_f.battler.pb_guard_active = false
+		def_f.guard_cd = bal.parry_cooldown_sec
+		def_f.hit_stun_timer = maxf(def_f.hit_stun_timer, 0.35)
+		guard_state_changed.emit(def_f.is_player(), false)
+		log_event.emit("🔥 UNBLOCKABLE! %s shattered standard Guard!" % (mv.display_name if mv != null else "Primal Strike"))
+	elif was_protected:
+		log_event.emit("🛡 SHIELDED! %s blocked %s!" % [def_f.battler.display_name, mv.display_name])
 	else:
-		# Target is actively being hit -> cannot activate Guard during hit-stun!
-		def_f.hit_stun_timer = maxf(def_f.hit_stun_timer, 0.22)
+		if is_whiff_counter:
+			def_f.guard_whiff_recovery_timer = 0.0
+			whiff_counter_hit_triggered.emit(def_f.is_player(), def_f.arena_pos_xz, int(res.get("damage", 0)))
+			log_event.emit("⚠ COUNTER-HIT (1.15×)! Punished %s's Parry whiff!" % def_f.battler.display_name)
+		# Strict PB Ranked hitstun lockout: target cannot activate Guard while taking hits!
+		def_f.hit_stun_timer = maxf(def_f.hit_stun_timer, 0.25)
 		# Flinch check: applies stagger ONLY if defender is NOT mid-attack!
-		if mv.flinch_duration > 0.0:
+		if mv != null and mv.flinch_duration > 0.0:
 			apply_flinch_to_fighter(def_f, minf(0.85, mv.flinch_duration))
 
 	if def_f.battler.hp <= 0:
 		def_f.set_fighter_state(BattleFighterNode.FighterState.FAINTED)
 
-	attack_landed.emit(src_f.is_player(), mv, res, def_f.arena_pos_xz, was_guarded)
-	fighter_attack_landed.emit(src_f, def_f, mv, res, def_f.arena_pos_xz, was_guarded)
+	var mitigated := is_perfect_parry or is_late_guard or was_protected
+	if is_story_trio_boss() and trio_boss_ai != null and def_f.is_player():
+		trio_boss_ai.notify_player_hit(mitigated)
+	attack_landed.emit(src_f.is_player(), mv, res, def_f.arena_pos_xz, mitigated)
+	fighter_attack_landed.emit(src_f, def_f, mv, res, def_f.arena_pos_xz, mitigated)
+
+
+func _trigger_sudden_death_hazard_pulse() -> void:
+	## Periodic volcanic / elemental arena pulse during Sudden Death to force decisive finishes.
+	var living: Array[BattleFighterNode] = []
+	for f in get_all_fighters():
+		if is_instance_valid(f) and f.is_alive() and is_instance_valid(f.battler):
+			living.append(f)
+	if living.is_empty():
+		return
+	for f in living:
+		var dmg := maxi(1, int(round(float(f.battler.max_hp) * 0.06)))
+		f.battler.hp = maxi(1, f.battler.hp - dmg) if f.battler.hp > dmg else 0
+		if f.battler.hp <= 0:
+			f.set_fighter_state(BattleFighterNode.FighterState.FAINTED)
+		f.battler.hp_changed.emit(f.battler.hp, f.battler.max_hp)
+		sudden_death_hazard_pulse.emit(f.arena_pos_xz, dmg, "Fire")
+	log_event.emit("🔥 SUDDEN DEATH VOLCANIC SURGE! Arena pulse scorches all fighters!")
 
 
 func _compute_side_hp_pct(is_player_side: bool) -> float:

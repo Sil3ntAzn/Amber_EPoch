@@ -23,12 +23,12 @@ signal closed
 enum MemoState { NONE, MINE, ONE, TWO, THREE }
 
 const GRID_SIZE: int = 5
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.138, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.30, 0.34, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_RED: Color = Color(0.92, 0.32, 0.34, 1.0)
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
 
 # Level 1–8 board blueprints: mines, count of 2x shards, count of 3x shards (rest are 1x)
 const LEVEL_CONFIGS: Array[Dictionary] = [
@@ -82,6 +82,9 @@ func _init(font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	if GameState != null and not GameState.tokens_changed.is_connected(_on_tokens_changed):
 		GameState.tokens_changed.connect(_on_tokens_changed)
@@ -447,7 +450,7 @@ func _build_ui() -> void:
 	_panel.name = "AmberFlipCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 224.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_AMBER, 2, 6))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var outer := VBoxContainer.new()
@@ -538,7 +541,7 @@ func _build_ui() -> void:
 	body.add_child(side)
 
 	var stats_panel := PanelContainer.new()
-	stats_panel.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_AMBER.darkened(0.25), 1, 6))
+	stats_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 5, Color("#8C6239")))
 	side.add_child(stats_panel)
 
 	var st_vbox := VBoxContainer.new()
@@ -709,7 +712,7 @@ class _AmberFlipTile extends Button:
 			draw_rect(rect, Color(0.09, 0.13, 0.19, 0.96))
 			# Subtle diagonal storm-glass reflection
 			draw_line(Vector2(2, 2), Vector2(size.x - 3, 2), Color(0.24, 0.42, 0.56, 0.45), 1.0)
-			var bcol := Color(0.0, 0.90, 1.0) if focused else Color(0.22, 0.42, 0.56)
+			var bcol := Color("#F4A236") if focused else Color("#6E5030")
 			draw_rect(rect, bcol, false, 2.0 if focused else 1.0)
 
 			# Memo Pin Badge (Mine, 1, 2, 3)

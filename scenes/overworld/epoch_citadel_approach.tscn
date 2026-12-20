@@ -1,10 +1,11 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
 [ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -99,3 +100,9 @@ script = ExtResource("lore")
 npc_name = "Citadel Herald"
 prop_style = "npc"
 dialogue_by_act = { 1: ["Ahead stands The Epoch Citadel: 4 Councilors in any order, followed by the Apex Observatory!"], 2: ["Heal at the west Med-Bay and stock up on Full Restores & Revives before stepping inside!"], 3: ["Congratulations, Prime Sovereign! Board the Conduit Ferry at Amberlink Hub to sail to the Fusion Archipelago!"] }
+
+[node name="LumAmberTreeCitadel" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(624, 224)
+script = ExtResource("berry")
+tree_id = "tree_citadel_lum_01"
+berry_id = "lum_amber_berry"

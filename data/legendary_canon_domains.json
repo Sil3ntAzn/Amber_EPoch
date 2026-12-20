@@ -1,0 +1,2854 @@
+{
+  "articuno": {
+    "domain_name": "Seafoam Islands",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "ice_stalagmites",
+      "frozen_waterfall"
+    ],
+    "palette": {
+      "sky_top": "#0B1D3A",
+      "sky_bottom": "#2C5E8A",
+      "floor_tint": "#A8DADC",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "GYAAOO!! A blizzard crystallizes across the Seafoam cavern!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "kanto_birds_domain",
+      "battle_bgm": "kanto_birds_battle",
+      "encounter_sfx": "vfx_glacier_shatter"
+    }
+  },
+  "zapdos": {
+    "domain_name": "Kanto Power Plant",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tesla_coils",
+      "storm_glass_shards"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "GYAAOO!! High-voltage lightning arcs down the turbines!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "kanto_birds_domain",
+      "battle_bgm": "kanto_birds_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "moltres": {
+    "domain_name": "Mt. Ember Summit",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "magma_braziers",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#2B0B0B",
+      "sky_bottom": "#7A1C12",
+      "floor_tint": "#3D1E1E",
+      "accent_glow": "#FF7B00"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "GYAAOO!! Blinding flames erupt from the caldera rim!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "kanto_birds_domain",
+      "battle_bgm": "kanto_birds_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "mewtwo": {
+    "domain_name": "Cerulean Cave",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "psychic_crystals",
+      "floating_boulders"
+    ],
+    "palette": {
+      "sky_top": "#140826",
+      "sky_bottom": "#31124D",
+      "floor_tint": "#2E294E",
+      "accent_glow": "#E040FB"
+    },
+    "entrance_vfx": "psychic_levitate",
+    "cry_text": "...You dare enter my domain? Show me your strength.",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "mewtwo_domain",
+      "battle_bgm": "mewtwo_battle",
+      "encounter_sfx": "vfx_psychic_levitate"
+    }
+  },
+  "mew": {
+    "domain_name": "Faraway Island",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "ancient_ferns",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#0E2A24",
+      "sky_bottom": "#2B6E57",
+      "floor_tint": "#3A5A40",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "Mew! A playful pink silhouette phases out of the canopy!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "mew_domain",
+      "battle_bgm": "mew_battle",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "raikou": {
+    "domain_name": "Burned Tower — Thunder Sanctum",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "charred_beams",
+      "lightning_rods"
+    ],
+    "palette": {
+      "sky_top": "#171429",
+      "sky_bottom": "#3B2F63",
+      "floor_tint": "#3D342E",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "RAAAI-KOU!! Thunderclouds crackle inside the charred sanctum!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "johto_beasts_domain",
+      "battle_bgm": "johto_beasts_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "entei": {
+    "domain_name": "Burned Tower — Ember Sanctum",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "charred_beams",
+      "magma_braziers"
+    ],
+    "palette": {
+      "sky_top": "#240C09",
+      "sky_bottom": "#691E06",
+      "floor_tint": "#3D2B24",
+      "accent_glow": "#FF5400"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "GRROOOAR!! A volcano rumbles beneath the scorched floor!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "johto_beasts_domain",
+      "battle_bgm": "johto_beasts_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "suicune": {
+    "domain_name": "Burned Tower — Aurora Sanctum",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "charred_beams",
+      "aurora_rings"
+    ],
+    "palette": {
+      "sky_top": "#081C33",
+      "sky_bottom": "#1D4E89",
+      "floor_tint": "#2A3D45",
+      "accent_glow": "#48CAE4"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "SHIII-UUN!! A northern aurora ripples across the water!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "johto_beasts_domain",
+      "battle_bgm": "johto_beasts_battle",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "lugia": {
+    "domain_name": "Whirl Islands Abyss",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "waterfall_pillars",
+      "silver_foam"
+    ],
+    "palette": {
+      "sky_top": "#030B1A",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#90E0EF"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "GYAAAS!! The roaring ocean parts as Lugia rises from the depths!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lugia_domain",
+      "battle_bgm": "lugia_battle",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "ho_oh": {
+    "domain_name": "Bell Tower Summit",
+    "floor_layout": "pagoda_roof",
+    "prop_kit": [
+      "pagoda_eaves",
+      "autumn_maple_leaves"
+    ],
+    "palette": {
+      "sky_top": "#2B1008",
+      "sky_bottom": "#B5441C",
+      "floor_tint": "#5C2C16",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "SHAAAOOH!! Rainbow feathers rain down in blinding golden light!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "ho_oh_domain",
+      "battle_bgm": "ho_oh_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "celebi": {
+    "domain_name": "Ilex Forest Shrine",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "wooden_shrine",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#0A2416",
+      "sky_bottom": "#2D6A4F",
+      "floor_tint": "#344E41",
+      "accent_glow": "#70E000"
+    },
+    "entrance_vfx": "time_freeze",
+    "cry_text": "Biii-biii! Time ripples softly around the forest shrine!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "celebi_domain",
+      "battle_bgm": "celebi_battle",
+      "encounter_sfx": "vfx_time_freeze"
+    }
+  },
+  "regirock": {
+    "domain_name": "Desert Ruins",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "basalt_pillars"
+    ],
+    "palette": {
+      "sky_top": "#2B1D0E",
+      "sky_bottom": "#6C4A26",
+      "floor_tint": "#7F5539",
+      "accent_glow": "#C88A1E"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "UN UN UN... ZA-ZAAK! Ancient stone locks into place!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "regice": {
+    "domain_name": "Island Cave",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "braille_monoliths",
+      "ice_stalagmites"
+    ],
+    "palette": {
+      "sky_top": "#071E3D",
+      "sky_bottom": "#1F4287",
+      "floor_tint": "#A8DADC",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "RE-GI-ICE... Sub-zero frost seals the chamber!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_glacier_shatter"
+    }
+  },
+  "registeel": {
+    "domain_name": "Ancient Tomb",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "braille_monoliths",
+      "iron_pillars"
+    ],
+    "palette": {
+      "sky_top": "#161925",
+      "sky_bottom": "#2E3440",
+      "floor_tint": "#4C566A",
+      "accent_glow": "#C0C8D8"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "RE-GI-STEEL... The metallic colossus awakens!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "latias": {
+    "domain_name": "Southern Island — Crimson Lagoon",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "aurora_rings",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#2B1022",
+      "sky_bottom": "#7A2E52",
+      "floor_tint": "#4E3A4A",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "KYAAA-TII!! Refracted crimson light shimmers as Latias swoops down!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "eon_duo_domain",
+      "battle_bgm": "eon_duo_battle",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "latios": {
+    "domain_name": "Southern Island — Azure Jetstream",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "draconid_columns",
+      "aurora_rings"
+    ],
+    "palette": {
+      "sky_top": "#081C3A",
+      "sky_bottom": "#1C4F8F",
+      "floor_tint": "#3B4F6B",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "KOOO-SHAA!! Sonic rings echo across the azure horizon as Latios dives!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "eon_duo_domain",
+      "battle_bgm": "eon_duo_battle",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "kyogre": {
+    "domain_name": "Seafloor Cavern",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "submerged_pillars",
+      "whirlpool_rings"
+    ],
+    "palette": {
+      "sky_top": "#020A1C",
+      "sky_bottom": "#003566",
+      "floor_tint": "#102A43",
+      "accent_glow": "#00B4D8"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "GYAAAOOH!! Torrential rain and twin whirlpools erupt around the pier!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "weather_trio_domain",
+      "battle_bgm": "weather_trio_battle",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "groudon": {
+    "domain_name": "Cave of Origin — Magma Core",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "obsidian_spires",
+      "magma_geysers"
+    ],
+    "palette": {
+      "sky_top": "#240505",
+      "sky_bottom": "#80150A",
+      "floor_tint": "#331414",
+      "accent_glow": "#FFBE3B"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "GROOOOAAARRR!! The obsidian crust splits as Groudon rises from the magma!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "weather_trio_domain",
+      "battle_bgm": "weather_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "rayquaza": {
+    "domain_name": "Sky Pillar Summit",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#041F1E",
+      "sky_bottom": "#125E57",
+      "floor_tint": "#2F4858",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "SKREEEE-AAAHH!! Emerald storm-winds tear the clouds apart as Rayquaza dives!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "rayquaza_domain",
+      "battle_bgm": "rayquaza_battle",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "jirachi": {
+    "domain_name": "Worldhearth Observatory",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "bronze_astrolabe",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#05071F",
+      "sky_bottom": "#1B1F5C",
+      "floor_tint": "#232946",
+      "accent_glow": "#FFE14D"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "CHIII-RAAH!! Meteorite shards resonate as Jirachi descends from the stars!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "jirachi_domain",
+      "battle_bgm": "jirachi_battle",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "deoxys": {
+    "domain_name": "Birth Island",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "black_triangle_monolith",
+      "aurora_ribbons"
+    ],
+    "palette": {
+      "sky_top": "#0B061A",
+      "sky_bottom": "#2B1040",
+      "floor_tint": "#22223B",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "space_tear",
+    "cry_text": "DEEE-OX-YS!! The strange triangle pulses and splits into DNA light!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "deoxys_domain",
+      "battle_bgm": "deoxys_battle",
+      "encounter_sfx": "vfx_space_tear"
+    }
+  },
+  "uxie": {
+    "domain_name": "Acuity Cavern",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "psychic_crystals",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#101832",
+      "sky_bottom": "#2C4272",
+      "floor_tint": "#4E5B7A",
+      "accent_glow": "#FFE14D"
+    },
+    "entrance_vfx": "psychic_levitate",
+    "cry_text": "UUU-XEEE... Timeless knowledge ripples across Lake Acuity!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lake_trio_domain",
+      "battle_bgm": "lake_trio_battle",
+      "encounter_sfx": "vfx_psychic_levitate"
+    }
+  },
+  "mesprit": {
+    "domain_name": "Verity Cavern",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "psychic_crystals",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#22102C",
+      "sky_bottom": "#542866",
+      "floor_tint": "#584664",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "MEE-SPRII! Warm ripples of emotion shimmer across Verity Cavern!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lake_trio_domain",
+      "battle_bgm": "lake_trio_battle",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "azelf": {
+    "domain_name": "Valor Cavern",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "psychic_crystals",
+      "aurora_rings"
+    ],
+    "palette": {
+      "sky_top": "#0B1B36",
+      "sky_bottom": "#1F4B88",
+      "floor_tint": "#3E5878",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "psychic_levitate",
+    "cry_text": "AAA-ZELLF!! Unyielding willpower charges the subterranean shrine!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lake_trio_domain",
+      "battle_bgm": "lake_trio_battle",
+      "encounter_sfx": "vfx_psychic_levitate"
+    }
+  },
+  "dialga": {
+    "domain_name": "Spear Pillar — Temporal Rift",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "broken_marble_columns",
+      "time_gears"
+    ],
+    "palette": {
+      "sky_top": "#06112E",
+      "sky_bottom": "#1C3F7A",
+      "floor_tint": "#3D405B",
+      "accent_glow": "#4CC9F0"
+    },
+    "entrance_vfx": "time_freeze",
+    "cry_text": "GYGOGAGOH!! Floating dust freezes mid-air as time bends around Dialga!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "dialga_palkia_domain",
+      "battle_bgm": "dialga_palkia_battle",
+      "encounter_sfx": "vfx_time_freeze"
+    }
+  },
+  "palkia": {
+    "domain_name": "Spear Pillar — Spatial Rift",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "broken_marble_columns",
+      "space_fractures"
+    ],
+    "palette": {
+      "sky_top": "#240621",
+      "sky_bottom": "#6A1B5D",
+      "floor_tint": "#3D405B",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "space_tear",
+    "cry_text": "GUGYAAAH!! Reality fractures into glowing pink rifts as Palkia steps through!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "dialga_palkia_domain",
+      "battle_bgm": "dialga_palkia_battle",
+      "encounter_sfx": "vfx_space_tear"
+    }
+  },
+  "giratina": {
+    "domain_name": "Distortion World",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "inverted_kelp_trees",
+      "void_monoliths"
+    ],
+    "palette": {
+      "sky_top": "#05081F",
+      "sky_bottom": "#121C4D",
+      "floor_tint": "#4A2C2A",
+      "accent_glow": "#E63946"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GIYGOGAGOHGWOOH!! A shadow tears open the void as Giratina swoops down!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "giratina_domain",
+      "battle_bgm": "giratina_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "heatran": {
+    "domain_name": "Stark Mountain Core",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "magma_braziers",
+      "iron_pillars"
+    ],
+    "palette": {
+      "sky_top": "#240B08",
+      "sky_bottom": "#6B1D14",
+      "floor_tint": "#3B2828",
+      "accent_glow": "#FF7B00"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "GWOOBOBO!! Molten steel drips from the ceiling as Heatran drops!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "sinnoh_legendary_domain",
+      "battle_bgm": "sinnoh_legendary_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "regigigas": {
+    "domain_name": "Snowpoint Temple",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "ice_stalagmites",
+      "braille_monoliths"
+    ],
+    "palette": {
+      "sky_top": "#0C1829",
+      "sky_bottom": "#294366",
+      "floor_tint": "#5C677D",
+      "accent_glow": "#FFE14D"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "ZU-ZAAK! The colossal guardian shakes the temple floor!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "regi_trio_domain",
+      "battle_bgm": "regi_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "cresselia": {
+    "domain_name": "Fullmoon Island",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "lunar_arch",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#080D2B",
+      "sky_bottom": "#22347A",
+      "floor_tint": "#2B3A67",
+      "accent_glow": "#FFE5EC"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "Luuu-naaa... A crescent aurora bathes the glade in silver light!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lunar_duo_domain",
+      "battle_bgm": "lunar_duo_battle",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "darkrai": {
+    "domain_name": "Newmoon Island",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "...Darkness swallows the island as Darkrai rises from your shadow!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "lunar_duo_domain",
+      "battle_bgm": "lunar_duo_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "arceus": {
+    "domain_name": "Hall of Origin",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#FFF8E7",
+      "sky_bottom": "#E6C78A",
+      "floor_tint": "#F8F4EC",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "BWOOGYAAAH!! The 18 Plates converge into a blinding pillar of creation!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "arceus_domain",
+      "battle_bgm": "arceus_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "reshiram": {
+    "domain_name": "N's Castle — White Spire",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "stained_glass_arches",
+      "light_stone_pedestal"
+    ],
+    "palette": {
+      "sky_top": "#1A1A2E",
+      "sky_bottom": "#4A4E69",
+      "floor_tint": "#E5E5E5",
+      "accent_glow": "#4CC9F0"
+    },
+    "entrance_vfx": "stone_awakening",
+    "cry_text": "GOGYAAAOOH!! The Light Stone shatters in blazing blue-white flames!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "tao_trio_domain",
+      "battle_bgm": "tao_trio_battle",
+      "encounter_sfx": "vfx_stone_awakening"
+    }
+  },
+  "zekrom": {
+    "domain_name": "N's Castle — Black Spire",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "stained_glass_arches",
+      "dark_stone_pedestal"
+    ],
+    "palette": {
+      "sky_top": "#0B090A",
+      "sky_bottom": "#161A1D",
+      "floor_tint": "#2B2D42",
+      "accent_glow": "#4361EE"
+    },
+    "entrance_vfx": "stone_awakening",
+    "cry_text": "BZZZ-GYAAAH!! The Dark Stone cracks with roaring crimson-blue lightning!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "tao_trio_domain",
+      "battle_bgm": "tao_trio_battle",
+      "encounter_sfx": "vfx_stone_awakening"
+    }
+  },
+  "kyurem": {
+    "domain_name": "Giant Chasm",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "ice_stalagmites",
+      "meteor_crater_rim"
+    ],
+    "palette": {
+      "sky_top": "#061529",
+      "sky_bottom": "#1B3B6F",
+      "floor_tint": "#4A5759",
+      "accent_glow": "#90E0EF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "GYAAAOOH!! A freezing mist engulfs the crater as Kyurem stalks forward!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "kyurem_domain",
+      "battle_bgm": "kyurem_battle",
+      "encounter_sfx": "vfx_glacier_shatter"
+    }
+  },
+  "xerneas": {
+    "domain_name": "Tree of Life Sanctum",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "crystal_tree",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#091E26",
+      "sky_bottom": "#1B4965",
+      "floor_tint": "#2D6A4F",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "The dormant tree blooms in rainbow radiance as Xerneas awakens!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "aura_trio_domain",
+      "battle_bgm": "aura_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "yveltal": {
+    "domain_name": "Cocoon of Destruction Chamber",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "crimson_pillars",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#1A050A",
+      "sky_bottom": "#590D22",
+      "floor_tint": "#2B191E",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GYAAAH!! The dark cocoon splits wide with crimson shockwaves!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "aura_trio_domain",
+      "battle_bgm": "aura_trio_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "zygarde": {
+    "domain_name": "Terminus Cave",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "hex_crystals",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#081C15",
+      "sky_bottom": "#1B4332",
+      "floor_tint": "#2D3A3A",
+      "accent_glow": "#70E000"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "Hundreds of emerald cells converge into the Order Guardian!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "aura_trio_domain",
+      "battle_bgm": "aura_trio_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "necrozma": {
+    "domain_name": "Ultra Megalopolis Spire",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "prism_obelisks",
+      "dark_void_rings"
+    ],
+    "palette": {
+      "sky_top": "#05050A",
+      "sky_bottom": "#141428",
+      "floor_tint": "#1F2041",
+      "accent_glow": "#FFFFFF"
+    },
+    "entrance_vfx": "prism_drain",
+    "cry_text": "KRRSHH-AAAH!! All light drains from the spire before bursting into prisms!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "necrozma_domain",
+      "battle_bgm": "necrozma_battle",
+      "encounter_sfx": "vfx_prism_drain"
+    }
+  },
+  "eternatus": {
+    "domain_name": "Hammerlocke Energy Core",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "galar_reactors",
+      "crimson_lightning"
+    ],
+    "palette": {
+      "sky_top": "#14051A",
+      "sky_bottom": "#4A0E4E",
+      "floor_tint": "#221E22",
+      "accent_glow": "#FF006E"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "SKREEE-OOOH!! Darkest Day energy tears the sky wide open!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "eternatus_domain",
+      "battle_bgm": "eternatus_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "koraidon": {
+    "domain_name": "Area Zero — Primal Overlook",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "tera_crystals",
+      "ancient_ferns"
+    ],
+    "palette": {
+      "sky_top": "#1C1427",
+      "sky_bottom": "#40394A",
+      "floor_tint": "#5C4742",
+      "accent_glow": "#FF5400"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "AGIAS!! The Winged King leaps onto the crystal ledge with a primal roar!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "miraidon": {
+    "domain_name": "Area Zero — Future Overlook",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "tera_crystals",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#0B132B",
+      "sky_bottom": "#1C2541",
+      "floor_tint": "#3A506B",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "AGIAS!! The Iron Serpent ignites its thrusters in a flash of neon lightning!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "koraidon_miraidon_domain",
+      "battle_bgm": "koraidon_miraidon_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "terapagos": {
+    "domain_name": "Area Zero Underdepths",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "tera_crystals",
+      "prism_obelisks"
+    ],
+    "palette": {
+      "sky_top": "#0A1931",
+      "sky_bottom": "#185ADB",
+      "floor_tint": "#3A506B",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "prism_drain",
+    "cry_text": "TERAAA!! The crystalline underdepths shimmer with all 18 elemental hues!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "terapagos_domain",
+      "battle_bgm": "terapagos_battle",
+      "encounter_sfx": "vfx_prism_drain"
+    }
+  },
+  "fulguiraptor": {
+    "domain_name": "Sparkcrag Storm-Glass Spire",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "lightning_rods"
+    ],
+    "palette": {
+      "sky_top": "#0E1428",
+      "sky_bottom": "#2B3A67",
+      "floor_tint": "#3D405B",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "SKRAAK-ZAP!! Fulguiraptor streaks down the storm-glass spire!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "pyrotitan": {
+    "domain_name": "Worldhearth Mantle Crucible",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "obsidian_spires",
+      "magma_braziers"
+    ],
+    "palette": {
+      "sky_top": "#240505",
+      "sky_bottom": "#7A1C12",
+      "floor_tint": "#3D1E1E",
+      "accent_glow": "#FF6424"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "zephyrodon": {
+    "domain_name": "Geyserwind Sky-Spine Perch",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#06221C",
+      "sky_bottom": "#166254",
+      "floor_tint": "#324E56",
+      "accent_glow": "#38E698"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "ZEPP-ROOOAH!! Thermal jetstreams part as Zephyrodon dives onto the Sky-Spine!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "kretaclaw": {
+    "domain_name": "Ochrebasin Tectonic Fault",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "basalt_pillars",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#24160B",
+      "sky_bottom": "#664020",
+      "floor_tint": "#5C4838",
+      "accent_glow": "#FFA838"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "KREEE-TAAAK!! Razor fossil claws gouge glowing fault lines across the stone!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "glaciopleur": {
+    "domain_name": "Frosthearth Permafrost Trench",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "ice_stalagmites",
+      "frozen_waterfall"
+    ],
+    "palette": {
+      "sky_top": "#061932",
+      "sky_bottom": "#1A4D78",
+      "floor_tint": "#8FCBE2",
+      "accent_glow": "#66EAFF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "GLAA-CIOOOH!! Ancient sea-ice fractures as Glaciopleur breaches the trench!",
+    "battle_habitat": "glacial_ridge",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_glacier_shatter"
+    }
+  },
+  "mireloth": {
+    "domain_name": "Bogstilt Tar-Amber Hollow",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#0E1A12",
+      "sky_bottom": "#2C4832",
+      "floor_tint": "#3A4434",
+      "accent_glow": "#88E25A"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "MIIIR-LOOOTH... Ancient peat bubbles upward in glowing resin!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "sylvasaur": {
+    "domain_name": "Fernhollow Elder Canopy Heart",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "ancient_ferns",
+      "crystal_tree"
+    ],
+    "palette": {
+      "sky_top": "#0B2418",
+      "sky_bottom": "#286442",
+      "floor_tint": "#405E3E",
+      "accent_glow": "#68FF88"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "SYLL-VAAAH!! Ancient cycad fronds bloom in golden pollen as Sylvasaur awakens!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "bronzolith": {
+    "domain_name": "Ashcradle First-Accord Foundry",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "iron_pillars",
+      "time_gears"
+    ],
+    "palette": {
+      "sky_top": "#1C1410",
+      "sky_bottom": "#543822",
+      "floor_tint": "#56483C",
+      "accent_glow": "#F4B44C"
+    },
+    "entrance_vfx": "stone_awakening",
+    "cry_text": "KLANG-BROOON!! Carved bronze colossus plates grind awake inside the Foundry!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_stone_awakening"
+    }
+  },
+  "aetherwing": {
+    "domain_name": "Drakeperch Stratosphere Altar",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "star_pillars",
+      "aurora_rings"
+    ],
+    "palette": {
+      "sky_top": "#0B1B36",
+      "sky_bottom": "#26548A",
+      "floor_tint": "#56708E",
+      "accent_glow": "#74EAFF"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "AEE-THERRR!! Shimmering aurora pinions slice the stratosphere!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "ochregeist": {
+    "domain_name": "Obsidian Ossuary Spirit Gallery",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "void_monoliths",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#10081B",
+      "sky_bottom": "#341C44",
+      "floor_tint": "#3E3248",
+      "accent_glow": "#C878FF"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "OOCHRE-GEEEIST... Spectral amber wisps coalesce beneath ancient ribcages!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "ambrix": {
+    "domain_name": "Primeval Resin Prism Vault",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "prism_obelisks",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#221608",
+      "sky_bottom": "#6C4616",
+      "floor_tint": "#8C6E3E",
+      "accent_glow": "#FFD850"
+    },
+    "entrance_vfx": "prism_drain",
+    "cry_text": "AAM-BRIIIX!! Million-year-old sunlight refracts through golden resin!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_prism_drain"
+    }
+  },
+  "chicxulux": {
+    "domain_name": "K-Pg Astral Crater Rim",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "black_triangle_monolith",
+      "dark_void_rings"
+    ],
+    "palette": {
+      "sky_top": "#0C0618",
+      "sky_bottom": "#301446",
+      "floor_tint": "#382A46",
+      "accent_glow": "#FF5490"
+    },
+    "entrance_vfx": "space_tear",
+    "cry_text": "CHIIIC-XUUU!! Starlight bends into a blazing impact ring overhead!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "amber_epoch_apex_domain",
+      "battle_bgm": "amber_epoch_apex_battle",
+      "encounter_sfx": "vfx_space_tear"
+    }
+  },
+  "accordia": {
+    "domain_name": "Grand Accord Axis Sanctum",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#161830",
+      "sky_bottom": "#4A4878",
+      "floor_tint": "#B8B2A8",
+      "accent_glow": "#FFE678"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "ACCORD-IAAA!! All three Mesozoic eras harmonize in golden light!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "accordia_domain",
+      "battle_bgm": "accordia_battle",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "ignition_fossil": {
+    "domain_name": "Triassic Worldhearth Ignition Vein",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "obsidian_spires",
+      "magma_geysers"
+    ],
+    "palette": {
+      "sky_top": "#280B06",
+      "sky_bottom": "#78240E",
+      "floor_tint": "#482822",
+      "accent_glow": "#FF6E24"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "KRA-VOOOM!! Triassic amber cracks open in molten primordial fire!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "fossil_trio_domain",
+      "battle_bgm": "fossil_trio_battle",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "conduit_fossil": {
+    "domain_name": "Jurassic Storm-Glass Conduit Spire",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#0C1830",
+      "sky_bottom": "#224876",
+      "floor_tint": "#46586C",
+      "accent_glow": "#5CE8FF"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "ZRR-KAAAK!! Jurassic storm-glass pylons overload with blinding voltage!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "fossil_trio_domain",
+      "battle_bgm": "fossil_trio_battle",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "extinction_fossil": {
+    "domain_name": "Cretaceous K-Pg Impact Caldera",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "black_triangle_monolith",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#14081E",
+      "sky_bottom": "#44163A",
+      "floor_tint": "#3E2A3C",
+      "accent_glow": "#FF4C68"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GRRAAA-KPG!! Meteoric shockwaves shatter the basalt rim!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "fossil_trio_domain",
+      "battle_bgm": "fossil_trio_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "shadow_lugia": {
+    "domain_name": "Citadark Abyss",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "shadow_mist",
+      "obsidian_spires"
+    ],
+    "palette": {
+      "sky_top": "#080412",
+      "sky_bottom": "#240046",
+      "floor_tint": "#161224",
+      "accent_glow": "#9D4EDD"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GYAAAS!! Dark aura surges across the abyss as XD001 descends!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "shadow_anomaly_domain",
+      "battle_bgm": "shadow_anomaly_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "apex_shadow_ho_oh": {
+    "domain_name": "Ashen Bell Spire",
+    "floor_layout": "pagoda_roof",
+    "prop_kit": [
+      "pagoda_eaves",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#1A0812",
+      "sky_bottom": "#4A0E2E",
+      "floor_tint": "#24161A",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "SHAAAOOH!! Violet-gold embers rain over the ruined pagoda!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "shadow_anomaly_domain",
+      "battle_bgm": "shadow_anomaly_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "shadow_ho_oh": {
+    "domain_name": "Eclipse Bell Tower",
+    "floor_layout": "pagoda_roof",
+    "prop_kit": [
+      "pagoda_eaves",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#1A0812",
+      "sky_bottom": "#4A0E2E",
+      "floor_tint": "#24161A",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "SHAAAOOH!! Violet-gold embers rain over the ruined pagoda!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "shadow_anomaly_domain",
+      "battle_bgm": "shadow_anomaly_battle",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "primal_dialga": {
+    "domain_name": "Temporal Tower Pinnacle",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "broken_marble_columns",
+      "time_gears"
+    ],
+    "palette": {
+      "sky_top": "#140A05",
+      "sky_bottom": "#4A1C0A",
+      "floor_tint": "#2B2118",
+      "accent_glow": "#FF7B00"
+    },
+    "entrance_vfx": "time_freeze",
+    "cry_text": "ROAR OF TIME!! The fractured tower groans as Primal Dialga awakens!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "primal_dialga_domain",
+      "battle_bgm": "primal_dialga_battle",
+      "encounter_sfx": "vfx_time_freeze"
+    }
+  },
+  "armored_mewtwo": {
+    "domain_name": "New Island Suppressor Chamber",
+    "floor_layout": "throne_hall",
+    "prop_kit": [
+      "iron_pillars",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#0C101E",
+      "sky_bottom": "#263250",
+      "floor_tint": "#465066",
+      "accent_glow": "#63E2FF"
+    },
+    "entrance_vfx": "psychic_levitate",
+    "cry_text": "Suppressor relays online... Armored Mewtwo steps out of the beam!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "mewtwo_domain",
+      "battle_bgm": "mewtwo_battle",
+      "encounter_sfx": "vfx_psychic_levitate"
+    }
+  },
+  "crystal_onix": {
+    "domain_name": "Sunburst Island Glass Cavern",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "ice_stalagmites",
+      "prism_obelisks"
+    ],
+    "palette": {
+      "sky_top": "#0E2034",
+      "sky_bottom": "#2A6288",
+      "floor_tint": "#8CC4DA",
+      "accent_glow": "#8CF4FF"
+    },
+    "entrance_vfx": "glacier_shatter",
+    "cry_text": "KRING-KRAAASH!! Translucent quartz scales chime across the cavern!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "crystal_anomaly_domain",
+      "battle_bgm": "crystal_anomaly_battle",
+      "encounter_sfx": "vfx_glacier_shatter"
+    }
+  },
+  "blacephalon": {
+    "domain_name": "Caldera Rift Sanctum",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "obsidian_spires",
+      "magma_braziers"
+    ],
+    "palette": {
+      "sky_top": "#240505",
+      "sky_bottom": "#7A1C12",
+      "floor_tint": "#3D1E1E",
+      "accent_glow": "#FF7B00"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "BLACEPHALON!! The pocket domain trembles as Blacephalon unveils its power!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "buzzwole": {
+    "domain_name": "Primordial Amber Hall",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "BUZZWOLE!! The pocket domain trembles as Buzzwole unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "celesteela": {
+    "domain_name": "Primordial Amber Hall — Celesteela",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "CELESTEELA!! The pocket domain trembles as Celesteela unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "chi_yu": {
+    "domain_name": "Umbral Abyss",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "CHI YU!! The pocket domain trembles as Chi Yu unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "chien_pao": {
+    "domain_name": "Umbral Abyss — Chien Pao",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "CHIEN PAO!! The pocket domain trembles as Chien Pao unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "cobalion": {
+    "domain_name": "Primordial Amber Hall — Cobalion",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "COBALION!! The pocket domain trembles as Cobalion unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "enamorus_incarnate": {
+    "domain_name": "Starlit Glade Sanctum",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "crystal_tree",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#140B29",
+      "sky_bottom": "#3B1E54",
+      "floor_tint": "#344E41",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "ENAMORUS INCARNATE!! The pocket domain trembles as Enamorus Incarnate unveils its power!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "genesect": {
+    "domain_name": "Primordial Amber Hall — Genesect",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "GENESECT!! The pocket domain trembles as Genesect unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "guzzlord": {
+    "domain_name": "Umbral Abyss — Guzzlord",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GUZZLORD!! The pocket domain trembles as Guzzlord unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "kartana": {
+    "domain_name": "Primordial Amber Hall — Kartana",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "KARTANA!! The pocket domain trembles as Kartana unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "keldeo_ordinary": {
+    "domain_name": "Abyssal Tide Sanctum",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "waterfall_pillars",
+      "whirlpool_rings"
+    ],
+    "palette": {
+      "sky_top": "#020A1C",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#48CAE4"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "KELDEO ORDINARY!! The pocket domain trembles as Keldeo Ordinary unveils its power!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "kubfu": {
+    "domain_name": "Primordial Amber Hall — Kubfu",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "KUBFU!! The pocket domain trembles as Kubfu unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "landorus_incarnate": {
+    "domain_name": "Primordial Amber Hall — Landorus Incarnate",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "LANDORUS INCARNATE!! The pocket domain trembles as Landorus Incarnate unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "lunala": {
+    "domain_name": "Astral Starfall Void",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "psychic_crystals",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0A0724",
+      "sky_bottom": "#261447",
+      "floor_tint": "#2E294E",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "LUNALA!! The pocket domain trembles as Lunala unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "naganadel": {
+    "domain_name": "Primordial Amber Hall — Naganadel",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "NAGANADEL!! The pocket domain trembles as Naganadel unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "nihilego": {
+    "domain_name": "Primordial Amber Hall — Nihilego",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "NIHILEGO!! The pocket domain trembles as Nihilego unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "ogerpon": {
+    "domain_name": "Primordial Amber Hall — Ogerpon",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "OGERPON!! The pocket domain trembles as Ogerpon unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "pheromosa": {
+    "domain_name": "Primordial Amber Hall — Pheromosa",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "PHEROMOSA!! The pocket domain trembles as Pheromosa unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "poipole": {
+    "domain_name": "Primordial Amber Hall — Poipole",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "POIPOLE!! The pocket domain trembles as Poipole unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "regidrago": {
+    "domain_name": "Sky Altar Pinnacle",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#041F1E",
+      "sky_bottom": "#125E57",
+      "floor_tint": "#2F4858",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "REGIDRAGO!! The pocket domain trembles as Regidrago unveils its power!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "regieleki": {
+    "domain_name": "Storm-Glass Chasm",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "REGIELEKI!! The pocket domain trembles as Regieleki unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "solgaleo": {
+    "domain_name": "Astral Starfall Void — Solgaleo",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "psychic_crystals",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0A0724",
+      "sky_bottom": "#261447",
+      "floor_tint": "#2E294E",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "SOLGALEO!! The pocket domain trembles as Solgaleo unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "stakataka": {
+    "domain_name": "Primordial Amber Hall — Stakataka",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "STAKATAKA!! The pocket domain trembles as Stakataka unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "tapu_bulu": {
+    "domain_name": "Primordial Amber Hall — Tapu Bulu",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "TAPU BULU!! The pocket domain trembles as Tapu Bulu unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "tapu_fini": {
+    "domain_name": "Abyssal Tide Sanctum — Tapu Fini",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "waterfall_pillars",
+      "whirlpool_rings"
+    ],
+    "palette": {
+      "sky_top": "#020A1C",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#48CAE4"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "TAPU FINI!! The pocket domain trembles as Tapu Fini unveils its power!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "tapu_koko": {
+    "domain_name": "Storm-Glass Chasm — Tapu Koko",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "TAPU KOKO!! The pocket domain trembles as Tapu Koko unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "tapu_lele": {
+    "domain_name": "Astral Starfall Void — Tapu Lele",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "psychic_crystals",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0A0724",
+      "sky_bottom": "#261447",
+      "floor_tint": "#2E294E",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "TAPU LELE!! The pocket domain trembles as Tapu Lele unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "terrakion": {
+    "domain_name": "Primordial Amber Hall — Terrakion",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "TERRAKION!! The pocket domain trembles as Terrakion unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "thundurus_incarnate": {
+    "domain_name": "Storm-Glass Chasm — Thundurus Incarnate",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "THUNDURUS INCARNATE!! The pocket domain trembles as Thundurus Incarnate unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "ting_lu": {
+    "domain_name": "Umbral Abyss — Ting Lu",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "TING LU!! The pocket domain trembles as Ting Lu unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "tornadus_incarnate": {
+    "domain_name": "Stratosphere Bridge",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#0B2545",
+      "sky_bottom": "#134074",
+      "floor_tint": "#4A5759",
+      "accent_glow": "#90E0EF"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "TORNADUS INCARNATE!! The pocket domain trembles as Tornadus Incarnate unveils its power!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "urshifu_single_strike": {
+    "domain_name": "Primordial Amber Hall — Urshifu Single Strike",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "URSHIFU SINGLE STRIKE!! The pocket domain trembles as Urshifu Single Strike unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "virizion": {
+    "domain_name": "Primordial Amber Hall — Virizion",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "VIRIZION!! The pocket domain trembles as Virizion unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "wo_chien": {
+    "domain_name": "Umbral Abyss — Wo Chien",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "WO CHIEN!! The pocket domain trembles as Wo Chien unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "xurkitree": {
+    "domain_name": "Storm-Glass Chasm — Xurkitree",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "XURKITREE!! The pocket domain trembles as Xurkitree unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "zacian": {
+    "domain_name": "Starlit Glade Sanctum — Zacian",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "crystal_tree",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#140B29",
+      "sky_bottom": "#3B1E54",
+      "floor_tint": "#344E41",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "ZACIAN!! The pocket domain trembles as Zacian unveils its power!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "zamazenta": {
+    "domain_name": "Primordial Amber Hall — Zamazenta",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "ZAMAZENTA!! The pocket domain trembles as Zamazenta unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "zygarde_50": {
+    "domain_name": "Sky Altar Pinnacle — Zygarde 50",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#041F1E",
+      "sky_bottom": "#125E57",
+      "floor_tint": "#2F4858",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "ZYGARDE 50!! The pocket domain trembles as Zygarde 50 unveils its power!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "landorus": {
+    "domain_name": "Primordial Amber Hall — Landorus",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "LANDORUS!! The pocket domain trembles as Landorus unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "enamorus": {
+    "domain_name": "Starlit Glade Sanctum — Enamorus",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "crystal_tree",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#140B29",
+      "sky_bottom": "#3B1E54",
+      "floor_tint": "#344E41",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "ENAMORUS!! The pocket domain trembles as Enamorus unveils its power!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "galarian_articuno": {
+    "domain_name": "Astral Starfall Void — Galarian Articuno",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "psychic_crystals",
+      "star_pillars"
+    ],
+    "palette": {
+      "sky_top": "#0A0724",
+      "sky_bottom": "#261447",
+      "floor_tint": "#2E294E",
+      "accent_glow": "#FF4D6D"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "GALARIAN ARTICUNO!! The pocket domain trembles as Galarian Articuno unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "galarian_zapdos": {
+    "domain_name": "Primordial Amber Hall — Galarian Zapdos",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "GALARIAN ZAPDOS!! The pocket domain trembles as Galarian Zapdos unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "galarian_moltres": {
+    "domain_name": "Umbral Abyss — Galarian Moltres",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "dead_twisted_trees",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#04020A",
+      "sky_bottom": "#140A26",
+      "floor_tint": "#1A1423",
+      "accent_glow": "#D90429"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "GALARIAN MOLTRES!! The pocket domain trembles as Galarian Moltres unveils its power!",
+    "battle_habitat": "obsidian_badlands",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "keldeo": {
+    "domain_name": "Abyssal Tide Sanctum — Keldeo",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "waterfall_pillars",
+      "whirlpool_rings"
+    ],
+    "palette": {
+      "sky_top": "#020A1C",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#48CAE4"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "KELDEO!! The pocket domain trembles as Keldeo unveils its power!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "urshifu": {
+    "domain_name": "Primordial Amber Hall — Urshifu",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "URSHIFU!! The pocket domain trembles as Urshifu unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "tornadus": {
+    "domain_name": "Primordial Amber Hall — Tornadus",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "TORNADUS!! The pocket domain trembles as Tornadus unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "thundurus": {
+    "domain_name": "Primordial Amber Hall — Thundurus",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "THUNDURUS!! The pocket domain trembles as Thundurus unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "great_tusk": {
+    "domain_name": "Primordial Amber Hall — Great Tusk",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "GREAT TUSK!! The pocket domain trembles as Great Tusk unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "scream_tail": {
+    "domain_name": "Starlit Glade Sanctum — Scream Tail",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "crystal_tree",
+      "glowing_moss"
+    ],
+    "palette": {
+      "sky_top": "#140B29",
+      "sky_bottom": "#3B1E54",
+      "floor_tint": "#344E41",
+      "accent_glow": "#FF8FA3"
+    },
+    "entrance_vfx": "starfall_phase",
+    "cry_text": "SCREAM TAIL!! The pocket domain trembles as Scream Tail unveils its power!",
+    "battle_habitat": "amber_canopy",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_starfall_phase"
+    }
+  },
+  "brute_bonnet": {
+    "domain_name": "Primordial Amber Hall — Brute Bonnet",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "BRUTE BONNET!! The pocket domain trembles as Brute Bonnet unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "flutter_mane": {
+    "domain_name": "Distorted Void Rift",
+    "floor_layout": "floating_islands",
+    "prop_kit": [
+      "void_monoliths",
+      "shadow_mist"
+    ],
+    "palette": {
+      "sky_top": "#05081F",
+      "sky_bottom": "#1B1040",
+      "floor_tint": "#24162B",
+      "accent_glow": "#E040FB"
+    },
+    "entrance_vfx": "void_swoop",
+    "cry_text": "FLUTTER MANE!! The pocket domain trembles as Flutter Mane unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_void_swoop"
+    }
+  },
+  "slither_wing": {
+    "domain_name": "Primordial Amber Hall — Slither Wing",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "SLITHER WING!! The pocket domain trembles as Slither Wing unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "sandy_shocks": {
+    "domain_name": "Storm-Glass Chasm — Sandy Shocks",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "SANDY SHOCKS!! The pocket domain trembles as Sandy Shocks unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "roaring_moon": {
+    "domain_name": "Sky Altar Pinnacle — Roaring Moon",
+    "floor_layout": "ruined_pillars",
+    "prop_kit": [
+      "draconid_columns",
+      "storm_clouds"
+    ],
+    "palette": {
+      "sky_top": "#041F1E",
+      "sky_bottom": "#125E57",
+      "floor_tint": "#2F4858",
+      "accent_glow": "#72EFDD"
+    },
+    "entrance_vfx": "emerald_dive",
+    "cry_text": "ROARING MOON!! The pocket domain trembles as Roaring Moon unveils its power!",
+    "battle_habitat": "drakeperch_spire",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_emerald_dive"
+    }
+  },
+  "walking_wake": {
+    "domain_name": "Abyssal Tide Sanctum — Walking Wake",
+    "floor_layout": "cavern_pier",
+    "prop_kit": [
+      "waterfall_pillars",
+      "whirlpool_rings"
+    ],
+    "palette": {
+      "sky_top": "#020A1C",
+      "sky_bottom": "#0D2B52",
+      "floor_tint": "#1B3B5A",
+      "accent_glow": "#48CAE4"
+    },
+    "entrance_vfx": "tidal_breach",
+    "cry_text": "WALKING WAKE!! The pocket domain trembles as Walking Wake unveils its power!",
+    "battle_habitat": "coastal_lagoon",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_tidal_breach"
+    }
+  },
+  "gouging_fire": {
+    "domain_name": "Caldera Rift Sanctum — Gouging Fire",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "obsidian_spires",
+      "magma_braziers"
+    ],
+    "palette": {
+      "sky_top": "#240505",
+      "sky_bottom": "#7A1C12",
+      "floor_tint": "#3D1E1E",
+      "accent_glow": "#FF7B00"
+    },
+    "entrance_vfx": "magma_breach",
+    "cry_text": "GOUGING FIRE!! The pocket domain trembles as Gouging Fire unveils its power!",
+    "battle_habitat": "volcanic_caldera",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_magma_breach"
+    }
+  },
+  "raging_bolt": {
+    "domain_name": "Storm-Glass Chasm — Raging Bolt",
+    "floor_layout": "narrow_bridge",
+    "prop_kit": [
+      "storm_glass_shards",
+      "tesla_coils"
+    ],
+    "palette": {
+      "sky_top": "#121420",
+      "sky_bottom": "#2A2D43",
+      "floor_tint": "#4A4E69",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "thunder_strike",
+    "cry_text": "RAGING BOLT!! The pocket domain trembles as Raging Bolt unveils its power!",
+    "battle_habitat": "storm_glass_caverns",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_thunder_strike"
+    }
+  },
+  "dragonite": {
+    "domain_name": "Primordial Amber Hall — Dragonite",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "DRAGONITE!! The pocket domain trembles as Dragonite unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  },
+  "tyranitar": {
+    "domain_name": "Primordial Amber Hall — Tyranitar",
+    "floor_layout": "glass_staircase",
+    "prop_kit": [
+      "orbiting_plates",
+      "golden_light_pillars"
+    ],
+    "palette": {
+      "sky_top": "#1F170A",
+      "sky_bottom": "#5C4018",
+      "floor_tint": "#4A3B2C",
+      "accent_glow": "#FFD166"
+    },
+    "entrance_vfx": "plate_pillar",
+    "cry_text": "TYRANITAR!! The pocket domain trembles as Tyranitar unveils its power!",
+    "battle_habitat": "worldhearth_observatory",
+    "audio": {
+      "cry_file": "",
+      "domain_bgm": "legendary_domain_default",
+      "battle_bgm": "legendary_battle_default",
+      "encounter_sfx": "vfx_plate_pillar"
+    }
+  }
+}

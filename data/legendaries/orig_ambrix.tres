@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "ambrix"
+display_name = "Ambrix"
+level = 75
+title_tag = "MYTHICAL ANOMALY · STASIS KEEPER"
+roar_dialogue_line = "CHIII-RIIIX!! Suspended amber droplets freeze mid-air as Ambrix shimmers into the hollow!"
+cry_sfx = "ambrix"
+encounter_bgm = "bgm_battle_legendary_psychic"
+arena_environment_id = "coastal"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 0
+element_color = Color(1.000000, 0.721569, 0.219608, 1)
+secondary_color = Color(0.345098, 0.949020, 0.847059, 1)
+lighting_mood = "abyssal_storm"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_ambrix"
+sealed_inscription_title = "TIDEGLASS AMBER HOLLOW"
+sealed_inscription_text = "CHIII-RIIIX!! Suspended amber droplets freeze mid-air as Ambrix shimmers into the hollow!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

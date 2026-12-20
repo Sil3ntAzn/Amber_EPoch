@@ -67,6 +67,7 @@ func close() -> void:
 
 
 func _build_ui() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -84,7 +85,7 @@ func _build_ui() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(362.0, 224.0)
-	panel.add_theme_stylebox_override("panel", _make_style(COL_BG, COL_AMBER, 2, 6))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -99,12 +100,12 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "FOSSIL NURSERY — EGG INCUBATOR"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 9, COL_AMBER)
+	_style_label(title, 9, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	head.add_child(title)
 
 	_step_lbl = Label.new()
 	_step_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_style_label(_step_lbl, 6, COL_CYAN)
+	_style_label(_step_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	head.add_child(_step_lbl)
 
 	# Parent Slots (2 Columns)
@@ -114,7 +115,7 @@ func _build_ui() -> void:
 
 	# Compatibility & Egg Claim Bar
 	var compat_panel := PanelContainer.new()
-	compat_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.11, 0.18), COL_CYAN, 1, 4))
+	compat_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 4, MesozoicUIStyle.COL_BRONZE_BORDER))
 	vbox.add_child(compat_panel)
 
 	var compat_row := HBoxContainer.new()
@@ -124,10 +125,11 @@ func _build_ui() -> void:
 	_compat_lbl = Label.new()
 	_compat_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_compat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_compat_lbl, 6, Color(0.88, 0.95, 1.0))
+	_style_label(_compat_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 	compat_row.add_child(_compat_lbl)
 
-	_claim_egg_btn = _make_button("CLAIM EGG!", 7, Color(0.22, 0.18, 0.06), COL_AMBER)
+	_claim_egg_btn = _make_button("CLAIM EGG!", 7, Color(0.22, 0.18, 0.06), MesozoicUIStyle.COL_AMBER_GOLD)
+	MesozoicUIStyle.style_bronze_button(_claim_egg_btn, pixel_font, 7, true)
 	_claim_egg_btn.custom_minimum_size = Vector2(78.0, 22.0)
 	_claim_egg_btn.pressed.connect(_on_claim_egg_pressed)
 	compat_row.add_child(_claim_egg_btn)
@@ -135,13 +137,14 @@ func _build_ui() -> void:
 	# Party Deposit List
 	var party_hdr := Label.new()
 	party_hdr.text = "PARTY — SELECT A CREATURE TO DEPOSIT (UNFUSE FUSIONS FIRST)"
-	_style_label(party_hdr, 6, Color(0.70, 0.82, 0.94))
+	_style_label(party_hdr, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(party_hdr)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	vbox.add_child(scroll)
 
 	_party_list_box = VBoxContainer.new()
@@ -155,8 +158,7 @@ func _build_ui() -> void:
 	vbox.add_child(foot)
 
 	var pill_back := InputPromptPill.new()
-	pill_back.action_name = "ui_cancel"
-	pill_back.caption = "EXIT"
+	pill_back.configure("ui_cancel", "EXIT", MesozoicUIStyle.COL_BRONZE_LIGHT, "ESC", "B", true, pixel_font)
 	foot.add_child(pill_back)
 
 	_status_lbl = Label.new()
@@ -167,6 +169,7 @@ func _build_ui() -> void:
 	foot.add_child(_status_lbl)
 
 	_close_btn = _make_button("CLOSE", 7)
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 7, false, true)
 	_close_btn.custom_minimum_size = Vector2(58.0, 0.0)
 	_close_btn.pressed.connect(close)
 	foot.add_child(_close_btn)
@@ -184,7 +187,7 @@ func _refresh_ui() -> void:
 			_step_lbl.add_theme_color_override("font_color", COL_AMBER)
 		else:
 			_step_lbl.text = "STEPS: %d/%d" % [GameState.nursery_step_counter, NurseryManager.EGG_SPAWN_STEPS]
-			_step_lbl.add_theme_color_override("font_color", COL_CYAN)
+			_step_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_GOLD)
 
 	# Rebuild 2 parent cards
 	for ch in _parent_slots_box.get_children():
@@ -196,7 +199,7 @@ func _refresh_ui() -> void:
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var has_parent := slot_idx < GameState.nursery_parents.size()
-		card.add_theme_stylebox_override("panel", _make_style(COL_CARD, COL_AMBER if has_parent else Color(0.24, 0.34, 0.48), 1, 4))
+		card.add_theme_stylebox_override("panel", _make_style(Color("#15161B"), MesozoicUIStyle.COL_AMBER_GOLD if has_parent else MesozoicUIStyle.COL_BRONZE_DIM, 1, 4))
 		_parent_slots_box.add_child(card)
 
 		var cv := VBoxContainer.new()
@@ -266,7 +269,7 @@ func _refresh_ui() -> void:
 
 		var row := PanelContainer.new()
 		row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_theme_stylebox_override("panel", _make_style(Color(0.08, 0.11, 0.18), Color(0.26, 0.38, 0.52), 1, 3))
+		row.add_theme_stylebox_override("panel", _make_style(Color("#17181E"), MesozoicUIStyle.COL_BRONZE_DIM, 1, 3))
 		_party_list_box.add_child(row)
 
 		var hbox := HBoxContainer.new()
@@ -281,7 +284,7 @@ func _refresh_ui() -> void:
 			_style_label(lbl, 7, COL_AMBER)
 		else:
 			var sp_id := str(mon.get("species_id", ""))
-			var groups := "/".join(NurseryManager.get_species_egg_groups(sp_id)).to_upper()
+			var groups := "/".join(NurseryManager.get_species_egg_groups(sp_id)).replace("_", " ").to_upper()
 			var held := str(mon.get("held_item", "")).replace("_", " ").to_upper()
 			var tag := " [FUSED]" if is_fused else ""
 			lbl.text = "%s Lv.%d (%s)%s %s" % [
@@ -296,6 +299,7 @@ func _refresh_ui() -> void:
 
 		var dep_btn := _make_button("EGG" if is_egg else ("UNFUSE" if is_fused else "DEPOSIT"), 6)
 		dep_btn.disabled = is_egg or is_fused or nursery_full
+		MesozoicUIStyle.style_bronze_button(dep_btn, pixel_font, 6, not dep_btn.disabled)
 		dep_btn.custom_minimum_size = Vector2(58.0, 0.0)
 		var cap_i := i
 		dep_btn.pressed.connect(func() -> void: _on_deposit_pressed(cap_i))

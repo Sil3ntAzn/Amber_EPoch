@@ -1,6 +1,7 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
@@ -10,6 +11,9 @@
 [ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
 [ext_resource type="Script" path="res://overworld/syndicate_event_trigger.gd" id="syndicate"]
 [ext_resource type="Script" path="res://overworld/legendary_fossil_encounter.gd" id="legendary"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/honey_tree.gd" id="honey"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(24, 48)
@@ -161,7 +165,7 @@ required_trials_count = 1
 launch_boss_battle = true
 boss_id = "admin_korr"
 arena_hazard_preset = "tectonic_pulses"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "The Amber Syndicate claims the Ignition Fossil! Face my Tectonic Wall!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "Team Talon claims the Ignition Fossil! Face my Tectonic Wall!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act1AdminKorrBattle"]
 shape = SubResource("Rect_5")
@@ -176,3 +180,31 @@ required_story_flag = "act1_korr_relay_cleared"
 completion_flag = "act1_ignition_fossil_resolved"
 hazard_preset_id = "caldera_vents"
 enables_phase_shift = false
+
+[node name="CinderPechaTreeCaldera" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 224)
+script = ExtResource("berry")
+tree_id = "tree_caldera_pecha_01"
+berry_id = "cinder_pecha_berry"
+
+[node name="AmberSitrusTreeCaldera" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(496, 448)
+script = ExtResource("berry")
+tree_id = "tree_caldera_sitrus_02"
+berry_id = "amber_sitrus_berry"
+
+[node name="CalderaHoneyTree" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(288, 256)
+script = ExtResource("honey")
+tree_id = "honey_tree_caldera_flats"
+zone_id = "caldera_flats"
+
+[node name="AmberHollowCaldera" parent="YSortEntities" instance=ExtResource("amber_hollow")]
+position = Vector2(560, 296)
+hollow_id = "hollow_caldera_flats"
+encounter_level = 32
+ha_species_pool = Array[String](["kindlony", "velorix", "tricerock"])
+
+[node name="GagLavaFisherman" parent="YSortEntities" instance=ExtResource("gag_interact")]
+position = Vector2(152, 96)
+gag_type = 0

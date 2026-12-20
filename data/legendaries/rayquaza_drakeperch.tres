@@ -1,0 +1,25 @@
+[gd_resource type="Resource" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "rayquaza"
+display_name = "Rayquaza"
+level = 82
+title_tag = "SKY APEX"
+roar_dialogue_line = "SHREEEE-KAAAH!! Ozone lightning splits the storm deck as Rayquaza slams onto the Sky-Spine!"
+cry_sfx = "rayquaza"
+encounter_bgm = "bgm_battle_legendary_sky"
+arena_environment_id = "storm_glass_deck"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "EVENING_STORM"
+cinematic_style = 0
+element_color = Color(0.27451, 0.94902, 0.611765, 1)
+secondary_color = Color(1, 0.886275, 0.415686, 1)
+lighting_mood = "sky_tempest"
+starts_sealed = true
+required_key_item = "storm_glass_prism"
+encounter_flag = "shrine_drakeperch_rayquaza"
+sealed_inscription_title = "SKY-SPINE SUMMIT SEAL"
+sealed_inscription_text = "Wind-carved bronze glyphs hum atop the broken pillar: 'Raise the Storm-Glass Prism to summon the Sky Apex.'"

@@ -1,0 +1,153 @@
+[gd_scene load_steps=11 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/route_campsite_spot.gd" id="camp"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/RouteCampfireCabin.tscn" id="pf_1"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(24, 56)
+
+[node name="RouteRestMirewatch" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "route_rest_mirewatch"
+display_name = "Route 6 — Mirewatch Rest Cabin"
+subtitle = "Bogstilt -> Frosthearth Mid-Route Campfire Cabin"
+era_theme = "Jurassic"
+biome_palette = "jurassic_hub"
+habitat_id = "sunlit_canopy"
+default_spawn_id = "MirewatchRestSpawn"
+is_fusion_region = false
+map_tiles_w = 40
+map_tiles_h = 28
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(640, 448)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="MirewatchRestSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(320, 256)
+
+[node name="FromBogstilt" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(72, 224)
+
+[node name="FromFrosthearth" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(568, 224)
+
+[node name="WestToBogstilt" type="Area2D" parent="Warps"]
+position = Vector2(18, 224)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/bogstilt.tscn"
+target_spawn_id = "FromMirewatch"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToBogstilt"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="EastToFrosthearth" type="Area2D" parent="Warps"]
+position = Vector2(622, 224)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/frosthearth.tscn"
+target_spawn_id = "FromMirewatch"
+target_habitat_id = "obsidian_peak"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToFrosthearth"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="MirewatchCabin" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(320, 176)
+building_id = "rh_mirewatch_cabin"
+building_title = "MIREWATCH CAMPFIRE CABIN"
+plaque_short_label = "REST CABIN"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="MirewatchCabinSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(374, 182)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rh_mirewatch_cabin_sign"
+dialogue_id = "rh_mirewatch_cabin_sign"
+npc_name = "REST CABIN SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Mirewatch Campfire Cabin — Free party recovery & warm stew halfway between Bogstilt and Frosthearth!"] }
+
+[node name="RouteRestMirewatchDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(264, 248)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "route_rest_mirewatch_directory_sign"
+dialogue_id = "route_rest_mirewatch_directory_sign"
+npc_name = "ROUTE 6 — MIREWATCH REST CABIN SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["ROUTE 6 — MIREWATCH REST CABIN — Bogstilt -> Frosthearth Mid-Route Campfire Cabin."] }
+
+[node name="MirewatchCampfireSpot" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(412, 196)
+z_index = 0
+script = ExtResource("camp")
+campsite_id = "route6_mirewatch_camp"
+
+[node name="MirewatchKeeper" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(244, 240)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "mirewatchkeeper"
+dialogue_id = "mirewatchkeeper"
+npc_name = "Trail Keeper Oren"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Long trek from Bogstilt to Frosthearth! Warm up by the campfire or heal inside the cabin."] }
+
+[node name="Ambient_Trilobug" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(408, 260)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "trilobug"
+display_name = "Trail Trilobug"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Trail Trilobug happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_mirewatch_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(148, 320)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_mirewatch_01"
+berry_id = "oran_sap_berry"

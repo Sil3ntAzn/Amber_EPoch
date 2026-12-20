@@ -23,6 +23,9 @@ enum Category {
 @export var is_contact: bool = false
 @export var is_multi_hit: bool = false
 @export var hit_count: int = 1
+@export var cant_be_dodged: bool = false
+@export var ignores_evasion: bool = false
+@export var description: String = ""
 
 @export_group("Status Effects")
 @export var inflicts_status: int = 0 # Maps to ArenaBattler.StatusCondition
@@ -32,7 +35,9 @@ enum Category {
 @export_group("Stat Stage Effects")
 @export var self_stat_changes: Dictionary = {}   # e.g. {"atk": 2} or {"atk": 1, "spd": 1}
 @export var target_stat_changes: Dictionary = {} # e.g. {"atk": -1} or {"def": -2}
+@export var timed_target_debuff: Dictionary = {} # e.g. {"stat": "atk", "mult": 0.85, "duration": 8.0}
 @export_range(0.0, 1.0, 0.05) var stat_change_chance: float = 1.0
+@export var pb_cooldown_override: float = 0.0    # Optional exact PB Ranked cooldown override in seconds
 
 @export_group("Critical Hits")
 @export_range(0, 3, 1) var crit_stage_bonus: int = 0 # 0 = normal, 1 = high-crit, 3 = always crits
@@ -86,7 +91,8 @@ enum Category {
 @export_group("Real-Time Combat Archetypes")
 @export var dash_telegraph_sec: float = 0.0           # 0.12s ultra-fast priority dash
 @export var requires_fresh_switch_in_sec: float = 0.0 # Fake Out (3.0s window after switch-in)
-@export var flinch_duration: float = 0.0              # Fake Out (1.2s interrupt/flinch)
+@export var flinch_duration: float = 0.0              # Fake Out / Bite / Fire Fang interrupt/flinch
+@export_range(0.0, 1.0, 0.05) var flinch_chance: float = 1.0
 @export var requires_target_winding_up: bool = false  # Sucker Punch counter-strike
 @export var untargetable_duration: float = 0.0        # Dig, Fly, Dive, Phantom Force (1.1s phase)
 @export var applies_encore_duration: float = 0.0      # Encore (locks last move for 6.0s)
@@ -96,6 +102,8 @@ enum Category {
 @export_group("VFX")
 @export var vfx_color: Color = Color.WHITE
 @export_enum("slash", "projectile", "beam", "burst", "aura") var vfx_style: String = "burst"
+@export var vfx_id: String = ""
+@export var sfx_id: String = ""
 
 # Compatibility aliases for existing weather_to_set / terrain_to_set references
 var weather_to_set: int:

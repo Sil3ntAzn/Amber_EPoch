@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "generator": "tools/FusionSpriteImporter.py",
+  "target_size": 96,
+  "foot_baseline_y": 92,
+  "alpha_cutoff": 180,
+  "detected_sources": [
+    "D:\\SpritePacks\\InfiniteFusion\\CustomBattlers",
+    "D:\\Amber Epoch\\amber_epoch_bw2_godot\\assets\\ported_dex\\sprites\\fusions"
+  ],
+  "count": 24,
+  "entries": {
+    "6.9": {
+      "head_dex": 6,
+      "body_dex": 9,
+      "res_path": "res://assets/sprites/fusions/6.9.png",
+      "source_file": "6.9.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "9.6": {
+      "head_dex": 9,
+      "body_dex": 6,
+      "res_path": "res://assets/sprites/fusions/9.6.png",
+      "source_file": "9.6.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "6.25": {
+      "head_dex": 6,
+      "body_dex": 25,
+      "res_path": "res://assets/sprites/fusions/6.25.png",
+      "source_file": "6.25.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "25.6": {
+      "head_dex": 25,
+      "body_dex": 6,
+      "res_path": "res://assets/sprites/fusions/25.6.png",
+      "source_file": "25.6.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "3.6": {
+      "head_dex": 3,
+      "body_dex": 6,
+      "res_path": "res://assets/sprites/fusions/3.6.png",
+      "source_file": "3.6.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "1.7": {
+      "head_dex": 1,
+      "body_dex": 7,
+      "res_path": "res://assets/sprites/fusions/1.7.png",
+      "source_file": "1.7.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "150.6": {
+      "head_dex": 150,
+      "body_dex": 6,
+      "res_path": "res://assets/sprites/fusions/150.6.png",
+      "source_file": "150.6.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "142.6": {
+      "head_dex": 142,
+      "body_dex": 6,
+      "res_path": "res://assets/sprites/fusions/142.6.png",
+      "source_file": "142.6.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "248.142": {
+      "head_dex": 248,
+      "body_dex": 142,
+      "res_path": "res://assets/sprites/fusions/248.142.png",
+      "source_file": "248.142.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "94.65": {
+      "head_dex": 94,
+      "body_dex": 65,
+      "res_path": "res://assets/sprites/fusions/94.65.png",
+      "source_file": "94.65.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "149.130": {
+      "head_dex": 149,
+      "body_dex": 130,
+      "res_path": "res://assets/sprites/fusions/149.130.png",
+      "source_file": "149.130.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "59.38": {
+      "head_dex": 59,
+      "body_dex": 38,
+      "res_path": "res://assets/sprites/fusions/59.38.png",
+      "source_file": "59.38.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "197.196": {
+      "head_dex": 197,
+      "body_dex": 196,
+      "res_path": "res://assets/sprites/fusions/197.196.png",
+      "source_file": "197.196.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "143.25": {
+      "head_dex": 143,
+      "body_dex": 25,
+      "res_path": "res://assets/sprites/fusions/143.25.png",
+      "source_file": "143.25.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "131.149": {
+      "head_dex": 131,
+      "body_dex": 149,
+      "res_path": "res://assets/sprites/fusions/131.149.png",
+      "source_file": "131.149.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "141.123": {
+      "head_dex": 141,
+      "body_dex": 123,
+      "res_path": "res://assets/sprites/fusions/141.123.png",
+      "source_file": "141.123.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "139.9": {
+      "head_dex": 139,
+      "body_dex": 9,
+      "res_path": "res://assets/sprites/fusions/139.9.png",
+      "source_file": "139.9.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "144.145": {
+      "head_dex": 144,
+      "body_dex": 145,
+      "res_path": "res://assets/sprites/fusions/144.145.png",
+      "source_file": "144.145.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "145.146": {
+      "head_dex": 145,
+      "body_dex": 146,
+      "res_path": "res://assets/sprites/fusions/145.146.png",
+      "source_file": "145.146.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "212.248": {
+      "head_dex": 212,
+      "body_dex": 248,
+      "res_path": "res://assets/sprites/fusions/212.248.png",
+      "source_file": "212.248.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "26.130": {
+      "head_dex": 26,
+      "body_dex": 130,
+      "res_path": "res://assets/sprites/fusions/26.130.png",
+      "source_file": "26.130.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "133.25": {
+      "head_dex": 133,
+      "body_dex": 25,
+      "res_path": "res://assets/sprites/fusions/133.25.png",
+      "source_file": "133.25.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "132.151": {
+      "head_dex": 132,
+      "body_dex": 151,
+      "res_path": "res://assets/sprites/fusions/132.151.png",
+      "source_file": "132.151.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 0
+    },
+    "94.373": {
+      "head_dex": 94,
+      "body_dex": 373,
+      "res_path": "res://assets/sprites/fusions/94.373.png",
+      "source_file": "94.373.png",
+      "src_size": [
+        288,
+        288
+      ],
+      "foot_y": 92,
+      "stripped_halo_px": 513
+    }
+  }
+}

@@ -1,0 +1,204 @@
+class_name AshcradleFoundry
+extends LandmarkStageBase
+
+## Act 2 — Ashcradle Geothermal Foundry (res://scenes/landmarks/AshcradleFoundry.tscn).
+## Team Talon's fortified magma-vent stronghold combining 3 PressureValve steam vents and
+## 2 AmberLaserBarrier security switches leading to a mid-story Admin Sera raid to rescue
+## captured Kindle Isles Apexes!
+
+signal foundry_security_breached
+signal apex_rescue_battle_started(battle_context: Dictionary)
+
+var pressure_valves: Array[PressureValve] = []
+var laser_barriers: Array[AmberLaserBarrier] = []
+var amber_lift: DormantAmberLift = null
+var valve_state_map: Dictionary = {}
+var apexes_rescued: bool = false
+
+var _captured_apex_sprites: Array[Sprite3D] = []
+var _admin_sera_sprite: Sprite3D = null
+
+
+func _ready() -> void:
+	landmark_id = "ashcradle_foundry"
+	landmark_title = "ASHCRADLE GEOTHERMAL FOUNDRY"
+	landmark_subtitle = "ACT 2 · TEAM TALON MAGMA STRONGHOLD"
+	super._ready()
+	if QuestManager != null:
+		apexes_rescued = bool(QuestManager.get_poi_flag("ashcradle_apexes_rescued", false))
+		if not apexes_rescued and not QuestManager.is_quest_completed("msq_act2_ashcradle_foundry"):
+			if not QuestManager.is_quest_active("msq_act2_ashcradle_foundry"):
+				QuestManager.start_quest("msq_act2_ashcradle_foundry", false)
+
+
+func _get_default_camera_pose() -> Dictionary:
+	return { "pos": Vector3(0.0, 7.0, 10.8), "rot": Vector3(-28.0, 0.0, 0.0), "fov": 36.0 }
+
+
+func _get_default_env_colors() -> Dictionary:
+	return {
+		"bg": Color("#1C0B0A"),
+		"ambient": Color("#5C281E"),
+		"ambient_energy": 0.90,
+		"sun_color": Color("#FFA054"),
+		"sun_energy": 1.35,
+		"sun_rot": Vector3(-42.0, -26.0, 0.0),
+		"fog_enabled": true,
+		"fog_color": Color("#2A110E"),
+		"fog_density": 0.014,
+		"glow_intensity": 0.64,
+	}
+
+
+func _build_landmark_geometry() -> void:
+	var floor_mat := make_px_mat("res://assets/tiles/bw2/ancient_basalt_arena.png", Color("#4B444A"), Vector3(8.0, 8.0, 1.0), 0.78)
+	var lava_mat := make_px_mat("res://assets/tiles/legendary_shrines/magma_lake_seamless.png", Color("#FF7424"), Vector3(6.0, 6.0, 1.0), 0.25, Color("#FF4A14"), 1.65)
+	var wall_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#342C30"), Vector3(2.0, 2.0, 1.0), 0.88)
+	var bronze_mat := make_px_mat("", Color("#986A3C"), Vector3.ONE, 0.42, Color(0, 0, 0, 0), 0.0, 0.56)
+
+	# Glowing Molten Foundry Channels beneath Industrial Basalt Catwalks
+	add_plane(stage_root, Vector2(30.0, 26.0), Vector3(0.0, -0.75, -2.0), lava_mat)
+	add_box(stage_root, Vector3(14.0, 0.75, 14.0), Vector3(0.0, -0.38, -0.5), floor_mat)
+	add_box(stage_root, Vector3(15.0, 4.4, 0.6), Vector3(0.0, 2.2, -7.4), wall_mat)
+
+	# 3 Interactive Geothermal PressureValves
+	var valve_specs: Array[Dictionary] = [
+		{ "id": "foundry_valve_west", "pos": Vector3(-4.2, 0.0, 2.2), "barriers": PackedStringArray(["foundry_barrier_outer"]) },
+		{ "id": "foundry_valve_east", "pos": Vector3(4.2, 0.0, 2.2), "barriers": PackedStringArray(["foundry_barrier_outer"]) },
+		{ "id": "foundry_valve_core", "pos": Vector3(-4.2, 0.0, -2.0), "barriers": PackedStringArray(["foundry_barrier_cells"]) },
+	]
+	for vs in valve_specs:
+		var pv := PressureValve.new()
+		pv.name = str(vs["id"])
+		pv.valve_id = str(vs["id"])
+		pv.linked_barrier_ids = vs["barriers"] as PackedStringArray
+		pv.position = vs["pos"] as Vector3
+		pv.valve_toggled.connect(_on_valve_toggled)
+		stage_root.add_child(pv)
+		pressure_valves.append(pv)
+		valve_state_map[pv.valve_id] = pv.is_depressurized
+
+	# 2 Linked AmberLaserBarriers guarding the Apex Containment Cells
+	var b1 := AmberLaserBarrier.new()
+	b1.name = "FoundryBarrierOuter"
+	b1.barrier_id = "foundry_barrier_outer"
+	b1.span_width = 4.2
+	b1.required_valve_ids = PackedStringArray(["foundry_valve_west", "foundry_valve_east"])
+	b1.position = Vector3(0.0, 0.0, 0.4)
+	stage_root.add_child(b1)
+	laser_barriers.append(b1)
+
+	var b2 := AmberLaserBarrier.new()
+	b2.name = "FoundryBarrierCells"
+	b2.barrier_id = "foundry_barrier_cells"
+	b2.span_width = 4.6
+	b2.required_valve_ids = PackedStringArray(["foundry_valve_west", "foundry_valve_east", "foundry_valve_core"])
+	b2.position = Vector3(0.0, 0.0, -3.2)
+	stage_root.add_child(b2)
+	laser_barriers.append(b2)
+
+	# Captured Apex Containment Cells in Rear Bay
+	for cx: float in [-2.6, 2.6]:
+		add_cyl(stage_root, 1.05, 1.15, 0.28, 12, Vector3(cx, 0.14, -5.6), bronze_mat)
+		add_omni(stage_root, Vector3(cx, 2.0, -5.2), Color("#FF8A28"), 1.6, 6.5)
+	_captured_apex_sprites.append(spawn_creature_3d("ashenmaw", Vector3(-2.6, 0.28, -5.6), 1.85, false, false, 0.04))
+	_captured_apex_sprites.append(spawn_creature_3d("pyrodon", Vector3(2.6, 0.28, -5.6), 1.85, false, true, 0.04))
+
+	# Dormant Amber-Lift #2 (Ochre Basin <-> Ashcradle shortcut)
+	amber_lift = DormantAmberLift.new()
+	amber_lift.name = "LiftOchreAshcradle"
+	amber_lift.lift_id = "lift_ochre_ashcradle"
+	amber_lift.display_name = "Ochre–Ashcradle Magma Lift"
+	amber_lift.destination_zone_id = "ochrebasin"
+	amber_lift.position = Vector3(5.6, 0.0, 4.0)
+	stage_root.add_child(amber_lift)
+
+	# Overworld TM Capsule: TM22 Heat Wave stored on the west geothermal catwalk!
+	spawn_tm_capsule("tm_heat_wave", "ashcradle_foundry_tm22", Vector3(-4.8, 0.0, 3.6))
+
+	# Overworld Relic Chest: Charred Relic on the east geothermal catwalk terrace!
+	spawn_relic_chest("charred_relic", "chest_ashcradle_charred_relic", Vector3(3.4, 0.0, 4.2))
+
+	# Actors: Player + Obsidian Syndicate Act 2 Staging (Director Kael beside Rift-Capacitor Hologram + Admin Petra!)
+	spawn_player_at(Vector3(0.0, 0.0, 4.4), 3)
+	_admin_sera_sprite = spawn_character_3d("admin_petra", Vector3(0.0, 0.0, -4.2), 0, 1.54)
+	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 1:
+		spawn_character_3d("director_kael", Vector3(-1.65, 0.0, -4.65), 0, 1.60)
+		var holo_scene := load("res://scenes/world/props/RiftCapacitorProp.tscn") as PackedScene
+		if holo_scene != null:
+			var holo := holo_scene.instantiate() as RiftCapacitorProp
+			holo.name = "RiftCapacitorHologram"
+			holo.is_hologram = true
+			holo.position = Vector3(1.75, 0.45, -4.55)
+			holo.scale = Vector3(0.42, 0.42, 0.42)
+			stage_root.add_child(holo)
+
+
+func trigger_syndicate_foundry_encounter(options: Dictionary = {}) -> Dictionary:
+	if SyndicateStoryDirector == null:
+		return { "ok": false, "reason": "no_syndicate_director" }
+	return await SyndicateStoryDirector.play_act2_ashcradle_foundry(self, options)
+
+
+func _on_valve_toggled(vid: String, is_depressurized: bool) -> void:
+	valve_state_map[vid] = is_depressurized
+	for lb in laser_barriers:
+		if is_instance_valid(lb):
+			lb.evaluate_linked_valves(valve_state_map)
+	var open_cnt := get_disabled_barrier_count()
+	if QuestManager != null:
+		if open_cnt >= laser_barriers.size():
+			QuestManager.set_poi_flag("ashcradle_security_disabled", true)
+			QuestManager.set_quest_progress("msq_act2_ashcradle_foundry", 2, 2, true)
+			foundry_security_breached.emit()
+		elif open_cnt >= 1:
+			QuestManager.set_quest_progress("msq_act2_ashcradle_foundry", 1, 1, true)
+
+
+func toggle_valve_by_index(idx: int, instant: bool = false) -> bool:
+	if idx < 0 or idx >= pressure_valves.size():
+		return false
+	return pressure_valves[idx].toggle_valve(instant)
+
+
+func get_disabled_barrier_count() -> int:
+	var n := 0
+	for lb in laser_barriers:
+		if is_instance_valid(lb) and not lb.is_active:
+			n += 1
+	return n
+
+
+func trigger_admin_sera_rescue_battle() -> Dictionary:
+	show_bronze_dialogue(
+		"ADMIN SERA",
+		"[APEX CONTAINMENT BAY]",
+		"You vented the boilers AND killed the amber laser grid?! You're not freeing these Apexes while I'm standing!"
+	)
+	var bctx := {
+		"mode": "trainer",
+		"is_trainer_battle": true,
+		"trainer_id": "talon_admin_sera_foundry",
+		"trainer_name": "Team Talon Admin Sera",
+		"arena_theme": "volcanic_cavern",
+		"arena_hazard_preset": "caldera_vents",
+		"battle_bgm": "battle_syndicate",
+		"party_roster": [
+			GameState.create_creature("ashenmaw", 38),
+			GameState.create_creature("monsoodon", 39),
+			GameState.create_creature("pyrodon", 41),
+		],
+		"landmark_id": landmark_id,
+	}
+	apex_rescue_battle_started.emit(bctx.duplicate(true))
+	return launch_landmark_battle(bctx, false)
+
+
+func complete_apex_rescue() -> Dictionary:
+	apexes_rescued = true
+	if QuestManager != null:
+		QuestManager.set_poi_flag("ashcradle_apexes_rescued", true)
+		var res := QuestManager.complete_quest("msq_act2_ashcradle_foundry", true)
+		QuestManager.set_main_story_act(3, false)
+		return res
+	return { "ok": true }

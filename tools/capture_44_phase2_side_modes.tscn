@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_44_phase2_side_modes.gd" id="1"]
+
+[node name="Capture44Phase2SideModes" type="Node"]
+script = ExtResource("1")

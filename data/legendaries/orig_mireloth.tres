@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "mireloth"
+display_name = "Mireloth"
+level = 70
+title_tag = "BIOME GUARDIAN · TAR-BOG KEEPER"
+roar_dialogue_line = "MUUUR-LOOOTH!! Bubbling amber pitch parts as Mireloth rises from the sunken Triassic mire!"
+cry_sfx = "mireloth"
+encounter_bgm = "bgm_battle_legendary_abyssal"
+arena_environment_id = "forest"
+arena_hazard_preset = "tectonic_pulses"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 1
+element_color = Color(0.658824, 0.321569, 0.878431, 1)
+secondary_color = Color(0.784314, 0.603922, 0.282353, 1)
+lighting_mood = "sky_tempest"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_mireloth"
+sealed_inscription_title = "BOGSTILT AMBER MIRE"
+sealed_inscription_text = "MUUUR-LOOOTH!! Bubbling amber pitch parts as Mireloth rises from the sunken Triassic mire!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

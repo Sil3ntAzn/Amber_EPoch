@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/interiors/apex_trial_1.gd" id="1"]
+
+[node name="ApexTrial1Interior" type="Node2D"]
+script = ExtResource("1")
+interior_preset = "trial_arena"
+allow_follower = true
+trial_id = "trial_01_taro"

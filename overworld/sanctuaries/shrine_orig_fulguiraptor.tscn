@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_fulguiraptor.tres" id="enc_data"]
+
+[node name="ShrineOrigFulguiraptor" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_fulguiraptor"
+legendary_species_id = "fulguiraptor"
+boss_level = 70
+cave_theme = "storm_ruins"
+biome_layout_override = "sky_pillar_summit"
+shrine_title_override = "SPARKCRAG STORM-ROOST"
+entrance_style_override = "descend_sky"
+cry_line_override = "KZZT-RAAAK!! Violet arcs dance over obsidian spires as Fulguiraptor leaps from the storm-shadow!"
+ambient_cue_override = "amb_mountain_wind"
+shrine_bgm_override = "bgm_shrine_sky_pillar"
+battle_bgm_override = "bgm_battle_legendary_sky"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/sparkcrag_city.tscn"

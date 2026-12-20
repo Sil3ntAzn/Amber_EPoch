@@ -1,0 +1,418 @@
+{
+  "version": "1.1",
+  "audio_dir": "res://assets/audio/superboss/bgm/",
+  "default_text_speed_cps": 42.0,
+  "mastery_relic_id": "grand_champions_seal",
+  "mastery_plaque_id": "plaque_grand_champion_seal",
+  "trainers": {
+    "red": {
+      "trainer_id": "superboss_red",
+      "display_name": "PKMN Trainer Red",
+      "title_tag": "LIVING LEGEND",
+      "location_id": "worldhearth_summit",
+      "location_name": "Worldhearth Summit",
+      "portrait_path": "res://assets/portraits/superboss/red_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/red_overworld.png",
+      "arena_environment_id": "volcanic_caldera",
+      "text_speed_cps": 18.0,
+      "bleep_pitch_scale": 0.78,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": true,
+      "wind_ambient_cue": "amb_mountain_wind",
+      "encounter_bgm_path": "",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/red_battle.ogg",
+      "fallback_encounter_bgm": "",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "pikachu",
+      "first_clear_relic_id": "summit_crest",
+      "first_clear_currency": 25000,
+      "first_clear_bonus_items": {
+        "master_orb": 1,
+        "amber_elixir": 3
+      },
+      "outpost_unlock_id": "outpost_summit_lantern",
+      "trophy_plaque_id": "plaque_superboss_red",
+      "rematch_currency": 9000,
+      "rematch_bonus_items": {
+        "rare_fossil": 2,
+        "amber_elixir": 1
+      },
+      "dialogue_encounter": [
+        "...",
+        "...!",
+        "... ..."
+      ],
+      "dialogue_ace_toast": "...!",
+      "dialogue_defeat": [
+        "...",
+        "... ...!"
+      ],
+      "dialogue_rematch": [
+        "...",
+        "...!"
+      ],
+      "dialogue_decline": [
+        "..."
+      ],
+      "team": [
+        { "species_id": "lapras", "level": 80 },
+        { "species_id": "snorlax", "level": 82 },
+        { "species_id": "venusaur", "level": 84 },
+        { "species_id": "charizard", "level": 84 },
+        { "species_id": "blastoise", "level": 84 },
+        { "species_id": "pikachu", "level": 88 }
+      ]
+    },
+    "cynthia": {
+      "trainer_id": "superboss_cynthia",
+      "display_name": "Champion Cynthia",
+      "title_tag": "SINNOH CHAMPION",
+      "location_id": "tideglass_villa",
+      "location_name": "Tideglass Villa",
+      "portrait_path": "res://assets/portraits/superboss/cynthia_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/cynthia_overworld.png",
+      "arena_environment_id": "coastal_villa_court",
+      "text_speed_cps": 38.0,
+      "bleep_pitch_scale": 1.04,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": true,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "choice_accept_label": "Accept Challenge",
+      "choice_decline_label": "Back away slowly...",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/cynthia_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/cynthia_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "garchomp",
+      "first_clear_relic_id": "sinnoh_mythic_slate",
+      "first_clear_currency": 20000,
+      "first_clear_bonus_items": {
+        "master_orb": 1,
+        "rare_fossil": 3
+      },
+      "outpost_unlock_id": "outpost_cynthia_piano",
+      "trophy_plaque_id": "plaque_superboss_cynthia",
+      "rematch_currency": 7500,
+      "rematch_bonus_items": {
+        "rare_fossil": 1,
+        "amber_shard": 2
+      },
+      "dialogue_encounter": [
+        "Oh? Another visitor wandering into my seaside villa without knocking...",
+        "I came to the Kindle Isles to study ancient myths of the Worldhearth, yet here stands a Trainer with a Champion's eyes.",
+        "That piano melody always puts me in the mood for a serious match. Care to test your team against mine?"
+      ],
+      "dialogue_ace_toast": "Here comes my partner! Garchomp—show them the strength of a Champion!",
+      "dialogue_defeat": [
+        "Magnificent... My heart was pounding from the very first clash.",
+        "Both you and your prehistoric partners shone brilliantly today. Truly worthy of the Kindle Isles' legends."
+      ],
+      "dialogue_rematch": [
+        "Back for another duet by the piano? Wonderful—let's pick up right where we left off."
+      ],
+      "dialogue_decline": [
+        "Hehe... A wise Trainer knows when to catch their breath. The door is always open whenever you're ready."
+      ],
+      "team": [
+        { "species_id": "spiritomb", "level": 75 },
+        { "species_id": "roserade", "level": 75 },
+        { "species_id": "togekiss", "level": 75 },
+        { "species_id": "lucario", "level": 76 },
+        { "species_id": "milotic", "level": 76 },
+        { "species_id": "garchomp", "level": 78 }
+      ]
+    },
+    "ash": {
+      "trainer_id": "superboss_ash",
+      "display_name": "World Monarch Ash",
+      "title_tag": "WORLD MONARCH",
+      "location_id": "amber_caldera_peak",
+      "location_name": "Amber Caldera Peak",
+      "portrait_path": "res://assets/portraits/superboss/ash_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/ash_overworld.png",
+      "arena_environment_id": "basalt_stadium",
+      "text_speed_cps": 52.0,
+      "bleep_pitch_scale": 1.12,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/ash_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/ash_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "pikachu",
+      "first_clear_relic_id": "monarchs_band",
+      "first_clear_currency": 22000,
+      "first_clear_bonus_items": {
+        "rare_fossil": 3,
+        "amber_elixir": 3
+      },
+      "outpost_unlock_id": "outpost_monarch_trophy",
+      "trophy_plaque_id": "plaque_superboss_ash",
+      "rematch_currency": 8000,
+      "rematch_bonus_items": {
+        "amber_elixir": 2,
+        "amber_shard": 1
+      },
+      "dialogue_encounter": [
+        "Whoa, awesome! Are those real prehistoric Pokémon?! Pikachu, look at that team!",
+        "I'm Ash from Pallet Town! Me and my buddies traveled all the way to the Kindle Isles looking for the strongest battles!",
+        "We never hold back—ready to go full throttle?!"
+      ],
+      "dialogue_ace_toast": "I choose you, Pikachu! Full power—don't give up till the very end!",
+      "dialogue_defeat": [
+        "Man, that was INCREDIBLE! My hands are still shaking!",
+        "You and your team are totally in sync. Let's battle again soon—next time we'll be even stronger!"
+      ],
+      "dialogue_rematch": [
+        "Hey, you're back! Pikachu's been itching for a rematch all day—let's do this!"
+      ],
+      "dialogue_decline": [
+        "No sweat! Go patch up your buddies and come right back when you're pumped!"
+      ],
+      "team": [
+        { "species_id": "dragonite", "level": 80 },
+        { "species_id": "gengar", "level": 80 },
+        { "species_id": "lucario", "level": 81 },
+        { "species_id": "charizard", "level": 81 },
+        { "species_id": "greninja", "level": 82 },
+        { "species_id": "pikachu", "level": 84 }
+      ]
+    },
+    "steven": {
+      "trainer_id": "superboss_steven",
+      "display_name": "Champion Steven Stone",
+      "title_tag": "HOENN CHAMPION",
+      "location_id": "obsidian_vault",
+      "location_name": "Obsidian Fossil Vault",
+      "portrait_path": "res://assets/portraits/superboss/steven_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/steven_overworld.png",
+      "arena_environment_id": "obsidian_cavern",
+      "text_speed_cps": 40.0,
+      "bleep_pitch_scale": 0.94,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/steven_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/steven_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "metagross",
+      "first_clear_relic_id": "meteorite_core",
+      "first_clear_currency": 18000,
+      "first_clear_bonus_items": {
+        "rare_fossil": 4,
+        "amber_shard": 3
+      },
+      "outpost_unlock_id": "outpost_meteorite_case",
+      "trophy_plaque_id": "plaque_superboss_steven",
+      "rematch_currency": 7000,
+      "rematch_bonus_items": {
+        "rare_fossil": 2,
+        "amber_shard": 1
+      },
+      "dialogue_encounter": [
+        "Remarkable... The amber veins in this basalt strata resonate like pure meteorite ore.",
+        "Forgive my manners—I'm Steven Stone. Rare stones and ancient fossils brought me to these volcanic islands.",
+        "Show me the unyielding bond you've forged with your team. I intend to prove who is the strongest."
+      ],
+      "dialogue_ace_toast": "Steely resolve, Metagross! Let's shatter every expectation in one decisive strike!",
+      "dialogue_defeat": [
+        "I, the Champion, fall in defeat... Yet somehow, I can't help but smile.",
+        "Your passion outshines even the rarest amber crystal on these islands. Well fought."
+      ],
+      "dialogue_rematch": [
+        "Ah, we meet again among the stones. Shall we polish our skills in another match?"
+      ],
+      "dialogue_decline": [
+        "Take all the time you need. Good stone—and good strategy—never rushes."
+      ],
+      "team": [
+        { "species_id": "skarmory", "level": 76 },
+        { "species_id": "claydol", "level": 76 },
+        { "species_id": "aggron", "level": 77 },
+        { "species_id": "cradily", "level": 77 },
+        { "species_id": "armaldo", "level": 77 },
+        { "species_id": "metagross", "level": 79 }
+      ]
+    },
+    "n": {
+      "trainer_id": "superboss_n",
+      "display_name": "Natural Harmonia N",
+      "title_tag": "HERO OF IDEALS",
+      "location_id": "cycad_spire_overlook",
+      "location_name": "Cycad Spire Overlook",
+      "portrait_path": "res://assets/portraits/superboss/n_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/n_overworld.png",
+      "arena_environment_id": "ancient_ruin",
+      "text_speed_cps": 65.0,
+      "bleep_pitch_scale": 1.08,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/n_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/n_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "zekrom",
+      "first_clear_relic_id": "accord_prism",
+      "first_clear_currency": 19000,
+      "first_clear_bonus_items": {
+        "prime_splicer": 2,
+        "rare_fossil": 2
+      },
+      "outpost_unlock_id": "outpost_ferris_prism",
+      "trophy_plaque_id": "plaque_superboss_n",
+      "rematch_currency": 7200,
+      "rematch_bonus_items": {
+        "amber_splicer": 2,
+        "amber_shard": 1
+      },
+      "dialogue_encounter": [
+        "Your Pokémon—wait, listen closely! Their voices are echoing straight from an era millions of years before ours!",
+        "They're telling me how deeply they trust you, even across the resonance of fused amber. That's a formula I have to verify myself!",
+        "Let's battle—right now! Show me the truth your ideals are speaking!"
+      ],
+      "dialogue_ace_toast": "Hear the roar of our ideals, Zekrom! Strike like lightning through the ages!",
+      "dialogue_defeat": [
+        "Incredible... Even with ancient power awakened, your partners chose to fight beside you willingly.",
+        "Different truths, different eras—yet one shared heart. Thank you for letting me hear their voices."
+      ],
+      "dialogue_rematch": [
+        "The resonance of the Kindle Isles is singing faster today. Come—let our Pokémon speak again!"
+      ],
+      "dialogue_decline": [
+        "I understand. Listen to your partners first—I'll wait here while their voices settle."
+      ],
+      "team": [
+        { "species_id": "zoroark", "level": 77 },
+        { "species_id": "klinklang", "level": 77 },
+        { "species_id": "volcarona", "level": 78 },
+        { "species_id": "tyrantrum", "level": 78 },
+        { "species_id": "reshiram", "level": 79 },
+        { "species_id": "zekrom", "level": 80 }
+      ]
+    },
+    "blue": {
+      "trainer_id": "superboss_blue",
+      "display_name": "Champion Blue",
+      "title_tag": "KANTO LEGEND",
+      "location_id": "basalt_colosseum",
+      "location_name": "Basalt Colosseum",
+      "portrait_path": "res://assets/portraits/superboss/blue_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/blue_overworld.png",
+      "arena_environment_id": "basalt_stadium",
+      "text_speed_cps": 48.0,
+      "bleep_pitch_scale": 0.98,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/blue_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/blue_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "blastoise",
+      "first_clear_relic_id": "kanto_badge_case",
+      "first_clear_currency": 17500,
+      "first_clear_bonus_items": {
+        "amber_elixir": 3,
+        "rare_fossil": 2
+      },
+      "outpost_unlock_id": "outpost_kanto_banner",
+      "trophy_plaque_id": "plaque_superboss_blue",
+      "rematch_currency": 6500,
+      "rematch_bonus_items": {
+        "amber_elixir": 1,
+        "rare_fossil": 1
+      },
+      "dialogue_encounter": [
+        "Yo! So you're the hotshot who cleared the Apex Trials out here in the Kindle Isles?",
+        "Name's Blue. I heard this archipelago has prehistoric beasts tough enough to make a Kanto Champion sweat.",
+        "Don't disappoint me now—let's see if you can hang with the best! Smell ya later!"
+      ],
+      "dialogue_ace_toast": "No more warm-ups! Blastoise—full hydro barrage, show 'em who's boss!",
+      "dialogue_defeat": [
+        "Tch! What the—?! You actually pulled that off?!",
+        "Alright, alright, I'll hand it to you. You're the real deal. Next time I'm bringing an even nastier strategy!"
+      ],
+      "dialogue_rematch": [
+        "Heh, couldn't stay away, huh? Good—I've been itching to settle the score!"
+      ],
+      "dialogue_decline": [
+        "Cold feet already? Go train up and come back when you're ready for the big leagues!"
+      ],
+      "team": [
+        { "species_id": "pidgeot", "level": 76 },
+        { "species_id": "alakazam", "level": 76 },
+        { "species_id": "rhyperior", "level": 77 },
+        { "species_id": "exeggutor", "level": 77 },
+        { "species_id": "arcanine", "level": 78 },
+        { "species_id": "blastoise", "level": 79 }
+      ]
+    },
+    "lance": {
+      "trainer_id": "superboss_lance",
+      "display_name": "Dragon Master Lance",
+      "title_tag": "JOHTO CHAMPION",
+      "location_id": "drakeperch_pinnacle",
+      "location_name": "Drakeperch Pinnacle",
+      "portrait_path": "res://assets/portraits/superboss/lance_portrait.png",
+      "overworld_sprite_path": "res://assets/characters/superboss/lance_overworld.png",
+      "arena_environment_id": "sky_pillar_summit",
+      "text_speed_cps": 36.0,
+      "bleep_pitch_scale": 0.84,
+      "bleep_sfx_id": "dialogue_blip",
+      "is_ambush_on_enter": false,
+      "mute_bgm_to_wind_on_interact": false,
+      "wind_ambient_cue": "",
+      "encounter_bgm_path": "res://assets/audio/superboss/bgm/lance_encounter.ogg",
+      "battle_bgm_path": "res://assets/audio/superboss/bgm/lance_battle.ogg",
+      "fallback_encounter_bgm": "bgm_trainer_eyes_meet",
+      "fallback_battle_bgm": "battle_champion",
+      "ace_species_id": "dragonite",
+      "first_clear_relic_id": "dragons_cape",
+      "first_clear_currency": 18500,
+      "first_clear_bonus_items": {
+        "rare_fossil": 3,
+        "amber_shard": 3
+      },
+      "outpost_unlock_id": "outpost_dragon_standard",
+      "trophy_plaque_id": "plaque_superboss_lance",
+      "rematch_currency": 7000,
+      "rematch_bonus_items": {
+        "rare_fossil": 1,
+        "amber_shard": 2
+      },
+      "dialogue_encounter": [
+        "I have awaited you atop Drakeperch. Few Trainers ever earn the respect of both ancient dinosaurs and true Dragons.",
+        "I am Lance, Master of the Dragon-type. The primal skies above these islands call for a battle of legends.",
+        "Steel your nerve—my Dragons know no retreat!"
+      ],
+      "dialogue_ace_toast": "Unleash the storm, Dragonite! Outrage—let the heavens tremble before a true Dragon!",
+      "dialogue_defeat": [
+        "It is over... Yet what an exhilarating clash of primal wills.",
+        "You command your team with the poise of a true Champion. The skies of the Kindle Isles salute you."
+      ],
+      "dialogue_rematch": [
+        "The winds atop Drakeperch stir once more. Come—test your mettle against my Dragons again!"
+      ],
+      "dialogue_decline": [
+        "Wisdom precedes valor. Return to Drakeperch when your resolve is tempered."
+      ],
+      "team": [
+        { "species_id": "gyarados", "level": 76 },
+        { "species_id": "aerodactyl", "level": 77 },
+        { "species_id": "tyrantrum", "level": 77 },
+        { "species_id": "salamence", "level": 78 },
+        { "species_id": "hydreigon", "level": 78 },
+        { "species_id": "dragonite", "level": 80 }
+      ]
+    }
+  }
+}

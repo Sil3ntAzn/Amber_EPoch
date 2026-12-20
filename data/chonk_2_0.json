@@ -1,0 +1,33 @@
+{
+  "species_id": "chonk_2_0",
+  "display_name": "Chonk 2.0",
+  "types": ["normal", "rock"],
+  "ability": "thick_fat",
+  "hidden_ability": "unaware",
+  "weight_kg": 999.9,
+  "base_stats": {
+    "hp": 165,
+    "attack": 110,
+    "defense": 130,
+    "special_attack": 30,
+    "special_defense": 70,
+    "speed": 10
+  },
+  "moves": [
+    "tectonic_belly_flop",
+    "heavy_slam",
+    "slack_off",
+    "earthquake"
+  ],
+  "signature_move": {
+    "id": "tectonic_belly_flop",
+    "name": "Tectonic Belly Flop",
+    "type": "normal",
+    "category": "physical",
+    "power": 110,
+    "accuracy": 95,
+    "description": "Drops all 999.9 kg onto the target. Ignores evasion and shakes the arena."
+  },
+  "shiny_palette": ["#3A2D32", "#E8B84B", "#FFF5D6"],
+  "paleodex_entry": "Scientists attempted to engineer a sleeker, faster prehistoric guardian. The prototype immediately ate the lab's entire supply of Amber Berries and achieved maximum orb."
+}

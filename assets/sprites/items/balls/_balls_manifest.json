@@ -1,0 +1,352 @@
+{
+  "total": 23,
+  "official_fetched": 23,
+  "fallback_count": 0,
+  "balls": [
+    {
+      "id": "poke_ball",
+      "slug": "poke-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/poke-ball.png",
+      "file": "res://assets/sprites/items/balls/poke_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "great_ball",
+      "slug": "great-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/great-ball.png",
+      "file": "res://assets/sprites/items/balls/great_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "ultra_ball",
+      "slug": "ultra-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/ultra-ball.png",
+      "file": "res://assets/sprites/items/balls/ultra_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "master_ball",
+      "slug": "master-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/master-ball.png",
+      "file": "res://assets/sprites/items/balls/master_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "premier_ball",
+      "slug": "premier-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/premier-ball.png",
+      "file": "res://assets/sprites/items/balls/premier_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "quick_ball",
+      "slug": "quick-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/quick-ball.png",
+      "file": "res://assets/sprites/items/balls/quick_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "dusk_ball",
+      "slug": "dusk-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dusk-ball.png",
+      "file": "res://assets/sprites/items/balls/dusk_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "timer_ball",
+      "slug": "timer-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/timer-ball.png",
+      "file": "res://assets/sprites/items/balls/timer_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "net_ball",
+      "slug": "net-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/net-ball.png",
+      "file": "res://assets/sprites/items/balls/net_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "dive_ball",
+      "slug": "dive-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dive-ball.png",
+      "file": "res://assets/sprites/items/balls/dive_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "nest_ball",
+      "slug": "nest-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/nest-ball.png",
+      "file": "res://assets/sprites/items/balls/nest_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "repeat_ball",
+      "slug": "repeat-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/repeat-ball.png",
+      "file": "res://assets/sprites/items/balls/repeat_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "luxury_ball",
+      "slug": "luxury-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/luxury-ball.png",
+      "file": "res://assets/sprites/items/balls/luxury_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "heal_ball",
+      "slug": "heal-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heal-ball.png",
+      "file": "res://assets/sprites/items/balls/heal_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "dream_ball",
+      "slug": "dream-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/dream-ball.png",
+      "file": "res://assets/sprites/items/balls/dream_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "beast_ball",
+      "slug": "beast-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/beast-ball.png",
+      "file": "res://assets/sprites/items/balls/beast_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "heavy_ball",
+      "slug": "heavy-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/heavy-ball.png",
+      "file": "res://assets/sprites/items/balls/heavy_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "fast_ball",
+      "slug": "fast-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/fast-ball.png",
+      "file": "res://assets/sprites/items/balls/fast_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "level_ball",
+      "slug": "level-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/level-ball.png",
+      "file": "res://assets/sprites/items/balls/level_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "lure_ball",
+      "slug": "lure-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/lure-ball.png",
+      "file": "res://assets/sprites/items/balls/lure_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "moon_ball",
+      "slug": "moon-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/moon-ball.png",
+      "file": "res://assets/sprites/items/balls/moon_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "friend_ball",
+      "slug": "friend-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/friend-ball.png",
+      "file": "res://assets/sprites/items/balls/friend_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    },
+    {
+      "id": "love_ball",
+      "slug": "love-ball",
+      "url": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/items/love-ball.png",
+      "file": "res://assets/sprites/items/balls/love_ball.png",
+      "source": "pokeapi_official",
+      "raw_size": [
+        30,
+        30
+      ],
+      "size": [
+        16,
+        16
+      ]
+    }
+  ]
+}

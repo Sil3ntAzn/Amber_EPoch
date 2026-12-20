@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_83f_guardrails.gd" id="1_c83f"]
+
+[node name="Capture83fGuardrails" type="Node"]
+script = ExtResource("1_c83f")

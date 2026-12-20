@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_glaciopleur.tres" id="enc_data"]
+
+[node name="ShrineOrigGlaciopleur" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_glaciopleur"
+legendary_species_id = "glaciopleur"
+boss_level = 70
+cave_theme = "glacial"
+biome_layout_override = "permafrost_chasm"
+shrine_title_override = "FROSTHEARTH SEA-VAULT"
+entrance_style_override = "emerge_frost"
+cry_line_override = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!"
+ambient_cue_override = "amb_ice_chasm"
+shrine_bgm_override = "bgm_shrine_glacial"
+battle_bgm_override = "bgm_battle_legendary_ice"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/frosthearth.tscn"

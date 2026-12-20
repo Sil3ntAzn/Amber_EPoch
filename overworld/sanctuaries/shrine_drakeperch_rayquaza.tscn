@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/rayquaza_drakeperch.tres" id="rayquaza_data"]
+
+[node name="ShrineDrakeperchRayquaza" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_drakeperch_rayquaza"
+legendary_species_id = "rayquaza"
+boss_level = 82
+cave_theme = "storm_ruins"
+biome_layout_override = "sky_pillar_summit"
+shrine_title_override = "DRAKEPERCH SKY-SPINE PILLAR"
+entrance_style_override = "descend_sky"
+required_key_item = "storm_glass_prism"
+encounter_data = ExtResource("rayquaza_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/drakeperch.tscn"

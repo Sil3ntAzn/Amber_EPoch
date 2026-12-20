@@ -9,14 +9,42 @@ config/name="Amber Epoch"
 config/description="Mesozoic Primal Jungle BW2-style 2.5D monster-taming RPG with Infinite Fusion 2 DNA Splicing and PB Ranked real-time arena combat."
 run/main_scene="res://ui/cinematic_intro.tscn"
 config/features=PackedStringArray("4.3", "Forward Plus")
-config/icon="res://assets/app_icon.png"
+boot_splash/bg_color=Color(0.054902, 0.0509804, 0.0470588, 1)
+boot_splash/image="res://assets/ui/paleo_tech/boot_splash.png"
+boot_splash/fullsize=false
+boot_splash/use_filter=false
+boot_splash/stretch_mode=0
+config/icon="res://assets/ui/paleo_tech/app_icon.png"
+config/windows_native_icon="res://assets/ui/paleo_tech/app_icon.ico"
 
 [autoload]
 
+PixelArtEnforcer="*res://autoload/pixel_art_enforcer.gd"
 TrainerSettings="*res://autoload/trainer_settings.gd"
 AudioManager="*res://autoload/audio_manager.gd"
+AssetSyncManager="*res://scripts/autoload/AssetSyncManager.gd"
+AnomalyAudioManager="*res://autoload/anomaly_audio_manager.gd"
 GameState="*res://scripts/core/game_state.gd"
+TimeOfDayManager="*res://autoload/time_of_day_manager.gd"
+WeatherManager="*res://autoload/weather_manager.gd"
+MissionManager="*res://autoload/mission_manager.gd"
+QuestManager="*res://autoload/quest_manager.gd"
+WorldProgression="*res://autoload/world_progression.gd"
+FastTravelManager="*res://autoload/fast_travel_manager.gd"
+OverworldManager="*res://autoload/overworld_manager.gd"
+HUDToastManager="*res://scripts/autoload/HUDToastManager.gd"
+ZoneManager="*res://scripts/autoload/ZoneManager.gd"
+RoamingLegendaryManager="*res://autoload/roaming_legendary_manager.gd"
+RoamingCutsceneDirector="*res://autoload/roaming_cutscene_director.gd"
+ChronoRiftManager="*res://autoload/chrono_rift_manager.gd"
+SideStoryManager="*res://autoload/side_story_manager.gd"
+SyndicateStoryDirector="*res://autoload/syndicate_story_director.gd"
+GagEncounterManager="*res://autoload/GagEncounterManager.gd"
 BootValidator="*res://autoload/boot_validator.gd"
+
+[audio]
+
+buses/default_bus_layout="res://default_bus_layout.tres"
 
 [display]
 
@@ -27,6 +55,10 @@ window/size/window_height_override=720
 window/stretch/mode="canvas_items"
 window/stretch/aspect="keep"
 window/stretch/scale_mode="integer"
+
+[gui]
+
+theme/custom="res://ui/amber_hd2d_theme.tres"
 
 [input]
 
@@ -46,13 +78,21 @@ move_right={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":68,"physical_keycode":0,"key_label":0,"unicode":100,"location":0,"echo":false,"script":null), Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194321,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
 }
-guard={
-"deadzone": 0.5,
-"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":32,"physical_keycode":0,"key_label":0,"unicode":32,"location":0,"echo":false,"script":null)]
-}
 dodge={
 "deadzone": 0.5,
 "events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194325,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
+}
+guard={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":71,"physical_keycode":0,"key_label":0,"unicode":103,"location":0,"echo":false,"script":null)]
+}
+battle_switch={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":4194306,"physical_keycode":0,"key_label":0,"unicode":0,"location":0,"echo":false,"script":null)]
+}
+battle_toggle_auto={
+"deadzone": 0.5,
+"events": [Object(InputEventKey,"resource_local_to_scene":false,"resource_name":"","device":-1,"window_id":0,"alt_pressed":false,"shift_pressed":false,"ctrl_pressed":false,"meta_pressed":false,"pressed":false,"keycode":77,"physical_keycode":0,"key_label":0,"unicode":109,"location":0,"echo":false,"script":null)]
 }
 
 [rendering]

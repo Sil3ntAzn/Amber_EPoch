@@ -11,10 +11,18 @@ signal sprite_selected(sprite_key: String, option: Dictionary, set_as_default: b
 signal closed
 
 const CATEGORY_COLORS: Dictionary = {
-	"BADASS":     Color(1.0, 0.62, 0.20),
-	"REFERENCE":  Color(0.92, 0.38, 0.88),
-	"ALT":        Color(0.24, 0.94, 1.0),
-	"PROCEDURAL": Color(0.68, 0.56, 1.0),
+	"APEX":       Color("#F4A236"),
+	"CLASSIC":    Color("#C89B4B"),
+	"ALT":        Color("#66C8A8"),
+	"PROCEDURAL": Color("#A884E0"),
+	# Legacy aliases mapped cleanly
+	"BADASS":     Color("#F4A236"),
+	"REFERENCE":  Color("#C89B4B"),
+}
+
+const CATEGORY_DISPLAY_NAMES: Dictionary = {
+	"BADASS":     "APEX",
+	"REFERENCE":  "CLASSIC",
 }
 
 @export var pixel_font: Font
@@ -63,6 +71,9 @@ func setup(
 func _ready() -> void:
 	layer = 94
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	if _options.is_empty():
 		_options = FusionSpriteBuilder.get_available_sprites(_creature)
 	_build_ui()
@@ -164,7 +175,7 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.name = "SpriteGalleryPanel"
 	panel.custom_minimum_size = Vector2(336.0, 152.0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.05, 0.08, 0.14, 0.98), Color(0.24, 0.94, 1.0), 2, 7))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(9, 7, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -178,11 +189,11 @@ func _build_ui() -> void:
 	_title_lbl = Label.new()
 	_title_lbl.text = _title_text
 	_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(_title_lbl, 8, Color(1.0, 0.88, 0.36))
+	_style_label(_title_lbl, 8, Color("#F4A236"))
 	hdr.add_child(_title_lbl)
 
 	_counter_lbl = Label.new()
-	_style_label(_counter_lbl, 7, Color(0.64, 0.88, 1.0))
+	_style_label(_counter_lbl, 7, Color("#E5D6B8"))
 	hdr.add_child(_counter_lbl)
 
 	# 3-Slot Gallery Strip: [<] [Prev] [ACTIVE CENTER] [Next] [>]
@@ -191,16 +202,16 @@ func _build_ui() -> void:
 	strip.add_theme_constant_override("separation", 6)
 	vbox.add_child(strip)
 
-	var left_btn := _make_btn("<", Color(0.11, 0.16, 0.25), Color(0.24, 0.94, 1.0))
+	var left_btn := _make_btn("<", Color("#1D1E24"), Color("#8C6239"))
 	left_btn.custom_minimum_size = Vector2(22.0, 56.0)
 	left_btn.pressed.connect(func() -> void: step_selection(-1))
 	strip.add_child(left_btn)
 
-	_prev_sprite = _make_preview_slot(strip, Vector2(44.0, 44.0), Color(0.26, 0.34, 0.46), 1, 0.55)
-	_curr_sprite = _make_preview_slot(strip, Vector2(66.0, 66.0), Color(1.0, 0.84, 0.28), 2, 1.0)
-	_next_sprite = _make_preview_slot(strip, Vector2(44.0, 44.0), Color(0.26, 0.34, 0.46), 1, 0.55)
+	_prev_sprite = _make_preview_slot(strip, Vector2(44.0, 44.0), Color("#6E5030"), 1, 0.55)
+	_curr_sprite = _make_preview_slot(strip, Vector2(66.0, 66.0), Color("#F4A236"), 2, 1.0)
+	_next_sprite = _make_preview_slot(strip, Vector2(44.0, 44.0), Color("#6E5030"), 1, 0.55)
 
-	var right_btn := _make_btn(">", Color(0.11, 0.16, 0.25), Color(0.24, 0.94, 1.0))
+	var right_btn := _make_btn(">", Color("#1D1E24"), Color("#8C6239"))
 	right_btn.custom_minimum_size = Vector2(22.0, 56.0)
 	right_btn.pressed.connect(func() -> void: step_selection(1))
 	strip.add_child(right_btn)
@@ -218,12 +229,12 @@ func _build_ui() -> void:
 	meta_row.add_child(_tag_pill)
 
 	_label_lbl = Label.new()
-	_style_label(_label_lbl, 7, Color(0.95, 0.97, 1.0))
+	_style_label(_label_lbl, 7, Color("#F5EFE6"))
 	meta_row.add_child(_label_lbl)
 
 	_artist_lbl = Label.new()
 	_artist_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_artist_lbl, 6, Color(0.70, 0.84, 0.94))
+	_style_label(_artist_lbl, 6, Color("#C4B295"))
 	vbox.add_child(_artist_lbl)
 
 	# Action Buttons
@@ -231,25 +242,25 @@ func _build_ui() -> void:
 	act_row.add_theme_constant_override("separation", 5)
 	vbox.add_child(act_row)
 
-	_select_btn = _make_btn("SET DEFAULT SPRITE" if _default_mode else "SELECT SPRITE [ENTER]", Color(0.08, 0.24, 0.28), Color(0.24, 0.94, 1.0))
+	_select_btn = _make_btn("SET DEFAULT SPRITE" if _default_mode else "SELECT SPRITE [ENTER]", Color("#2E2314"), Color("#F4A236"))
 	_select_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_select_btn.pressed.connect(func() -> void: confirm_selection(_default_mode))
 	act_row.add_child(_select_btn)
 
 	if not _default_mode:
-		_default_btn = _make_btn("[D] SET SPECIES DEFAULT", Color(0.18, 0.14, 0.28), Color(0.84, 0.54, 1.0))
+		_default_btn = _make_btn("[D] SET SPECIES DEFAULT", Color("#221E1A"), Color("#8C6239"))
 		_default_btn.pressed.connect(func() -> void: confirm_selection(true))
 		act_row.add_child(_default_btn)
 
-	var cancel_btn := _make_btn("CANCEL", Color(0.26, 0.12, 0.14), Color(0.92, 0.40, 0.44))
+	var cancel_btn := _make_btn("CANCEL", Color("#361B1D"), Color("#A84E4E"))
 	cancel_btn.pressed.connect(close_strip)
 	act_row.add_child(cancel_btn)
 
 
-func _make_preview_slot(parent: Control, min_sz: Vector2, border: Color, bw: int, alpha: float) -> TextureRect:
+func _make_preview_slot(parent: Control, min_sz: Vector2, border: Color, _bw: int, alpha: float) -> TextureRect:
 	var frame := PanelContainer.new()
 	frame.custom_minimum_size = min_sz
-	frame.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.06, 0.11), border, bw, 3))
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(3, 3, border))
 	frame.modulate.a = alpha
 	parent.add_child(frame)
 
@@ -283,8 +294,9 @@ func _refresh_strip() -> void:
 		_prev_sprite.get_parent().visible = false
 		_next_sprite.get_parent().visible = false
 
-	var cat := str(opt.get("category", "BADASS")).to_upper()
-	var cat_col: Color = CATEGORY_COLORS.get(cat, Color(0.24, 0.94, 1.0)) as Color
+	var raw_cat := str(opt.get("category", "APEX")).to_upper()
+	var cat := str(CATEGORY_DISPLAY_NAMES.get(raw_cat, raw_cat))
+	var cat_col: Color = CATEGORY_COLORS.get(cat, Color("#F4A236")) as Color
 	_tag_pill.add_theme_stylebox_override("panel", _make_style(cat_col.darkened(0.68), cat_col, 1, 2))
 	_tag_lbl.text = " %s " % cat
 	_tag_lbl.add_theme_color_override("font_color", cat_col.lightened(0.26))

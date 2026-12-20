@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://overworld/expedition_hub_npc.gd" id="expedition"]
 [ext_resource type="Script" path="res://overworld/fuse_crucible_station.gd" id="crucible"]
 [ext_resource type="Script" path="res://overworld/tricore_quest_npc.gd" id="tricore_npc"]
+[ext_resource type="Script" path="res://overworld/fishing_angler_npc.gd" id="angler"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(24, 48)
@@ -158,3 +159,10 @@ npc_role = "rival_vex_tricore"
 npc_name = "Rival Vex (Tri-Core)"
 accent_color = Color(1.0, 0.60, 0.20, 1.0)
 coat_color = Color(0.24, 0.22, 0.34, 1.0)
+
+[node name="HarborAnglerTide" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(156, 336)
+script = ExtResource("angler")
+angler_name = "Harbor Angler Tide"
+angler_role = "backup_splice_harbor"
+facing_dir = Vector2(1, 0)

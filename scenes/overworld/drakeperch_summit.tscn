@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/world/overworld_trainer.gd" id="trainer"]
 [ext_resource type="Script" path="res://overworld/battle_facility_entrance.gd" id="facility"]
 [ext_resource type="Script" path="res://scripts/world/progression_gate.gd" id="gate"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(24, 48)
@@ -174,3 +175,9 @@ blocked_message = "The Epoch Skybridge requires all 8 Apex Trial Emblems to cros
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/EpochSkybridge8EmblemGate"]
 shape = SubResource("Rect_4")
+
+[node name="SwiftSalacTreeDrakeperch" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 272)
+script = ExtResource("berry")
+tree_id = "tree_drakeperch_salac_01"
+berry_id = "swift_salac_berry"

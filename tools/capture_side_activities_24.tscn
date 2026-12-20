@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_side_activities_24.gd" id="1_cap24"]
+
+[node name="CaptureSideActivities24" type="Node"]
+script = ExtResource("1_cap24")

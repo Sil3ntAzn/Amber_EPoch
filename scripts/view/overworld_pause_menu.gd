@@ -1,9 +1,14 @@
 class_name OverworldPauseMenu
 extends CanvasLayer
 
-## Pixel-crisp overworld pause menu displaying the active party with live refreshes
-## on healing, leveling, evolution, and party changes, plus a per-member MINT button
-## that launches the inner MintItemPopup (layer 75).
+## Modern Pokémon BW2/SV × Octopath Traveler HD-2D Split Pause Menu.
+##  - Translucent Obsidian (#14161D @ 0.90) & Hammered-Gold (#C89B4B) styling (zero rainbow neon)
+##  - Live HD-2D world stays clearly visible through a soft dark vignette center window
+##  - Left Column: Compact 6-Slot Party Strip with animated HP bars, thin EXP bars, Status/Held badges,
+##    empty amber-hex slots, and a tactile Quick-Action Popover (Summary, Swap, Give/Take Item, Heal)
+##  - Right Column: Trainer Header Strip (Name, Credits, Dex, 8 Emblem icons) + 8 Primary Drawer Buttons
+##  - Automatically hides overworld ControlHintRibbon & FieldGearHUD pills while open, replacing them
+##    with an integrated menu footer bar.
 
 signal opened
 signal closed
@@ -17,30 +22,50 @@ var _vitamin_popup: VitaminItemPopup = null
 var _move_reminder_popup: MoveReminderPopup = null
 var _paleodex_popup: PaleodexPopup = null
 var _battle_manual_popup: BattleManualPopup = null
-var _world_map_popup: WorldMapPopup = null
+var _world_map_popup: CanvasLayer = null
 var _summary_popup: CreatureSummaryPopup = null
 var _bag_popup: BagPopup = null
 var _shop_popup: TradingPostShopPopup = null
 var _research_popup: ResearchBoardPopup = null
+var _mission_log_popup: MissionLogUI = null
 var _medals_popup: EpochMedalsPopup = null
-var _settings_popup: TrainerSettingsPopup = null
+var _settings_popup: OptionsMenu = null
+var _camp_popup: CampBondingUI = null
+var _trainer_card_layer: CanvasLayer = null
 var _dev_console: DevDebugConsole = null
-var _expanded_ev_index: int = 0
-var _root_control: Control
-var _party_list: VBoxContainer
-var _wallet_label: Label
-var _dex_label: Label
-var _gear_label: Label
-var _status_label: Label
 
-const BG_PANEL := Color(0.08, 0.09, 0.13, 0.98)
-const BORDER_PANEL := Color(0.88, 0.66, 0.20, 1.0)
-const BG_ROW := Color(0.13, 0.15, 0.21, 1.0)
+var _root_control: Control = null
+var _vignette_rect: TextureRect = null
+var _left_strip_panel: PanelContainer = null
+var _right_drawer_panel: PanelContainer = null
+var _footer_panel: PanelContainer = null
+var _party_list: VBoxContainer = null
+var _party_count_lbl: Label = null
+var _trainer_name_lbl: Label = null
+var _wallet_label: Label = null
+var _dex_label: Label = null
+var _emblem_row: HBoxContainer = null
+var _footer_status_lbl: Label = null
+
+var _drawer_buttons: Array[Button] = []
+var _drawer_arrows: Array[Control] = []
+var _drawer_labels: Array[Label] = []
+var _party_card_buttons: Array[Button] = []
+var _missions_alert_lbl: Label = null
+var _left_basalt_frame: Control = null
+var _right_basalt_frame: Control = null
+
+var _popover_panel: PanelContainer = null
+var _popover_party_idx: int = -1
+var _swap_source_idx: int = -1
+var _slide_tween: Tween = null
 
 
 func _ready() -> void:
 	layer = 60
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	_build_ui()
 	_root_control.visible = false
 
@@ -61,9 +86,8 @@ func _ready() -> void:
 	if not GameState.field_gear_unlocked.is_connected(_on_field_gear_unlocked):
 		GameState.field_gear_unlocked.connect(_on_field_gear_unlocked)
 
+	_refresh_header()
 	_refresh_party()
-	_refresh_dex_summary()
-	_refresh_gear_summary()
 	if OS.is_debug_build() and not is_instance_valid(_dev_console):
 		_dev_console = DevDebugConsole.new()
 		_dev_console.name = "DevDebugConsole"
@@ -88,58 +112,176 @@ func _exit_tree() -> void:
 		GameState.party_evs_changed.disconnect(_on_party_evs_changed)
 	if GameState.field_gear_unlocked.is_connected(_on_field_gear_unlocked):
 		GameState.field_gear_unlocked.disconnect(_on_field_gear_unlocked)
-	if _is_open and get_tree() != null:
-		get_tree().paused = false
+	if _is_open:
 		_is_open = false
+		if GameState != null:
+			GameState.set_pause_menu_open(false)
+		if get_tree() != null:
+			get_tree().paused = false
+
+
+func is_menu_open() -> bool:
+	return _is_open
+
+
+func _has_blocking_subpopup() -> bool:
+	return (
+		is_instance_valid(_mint_popup)
+		or is_instance_valid(_vitamin_popup)
+		or is_instance_valid(_move_reminder_popup)
+		or is_instance_valid(_paleodex_popup)
+		or is_instance_valid(_battle_manual_popup)
+		or is_instance_valid(_world_map_popup)
+		or is_instance_valid(_summary_popup)
+		or is_instance_valid(_bag_popup)
+		or is_instance_valid(_shop_popup)
+		or is_instance_valid(_research_popup)
+		or is_instance_valid(_mission_log_popup)
+		or is_instance_valid(_medals_popup)
+		or is_instance_valid(_settings_popup)
+		or is_instance_valid(_camp_popup)
+		or is_instance_valid(_trainer_card_layer)
+		or TownNoticeBoard.is_any_open()
+		or ((not _is_open) and MesozoicUIStyle != null and MesozoicUIStyle.get_active_modal_count() > 0)
+	)
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_open or _has_blocking_subpopup():
+		return
+	if is_instance_valid(_dev_console) and _dev_console.is_open:
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode == KEY_TAB:
+			# Intercept [TAB] before Godot's built-in ui_focus_next consumes it so [TAB] cleanly switches columns!
+			get_viewport().set_input_as_handled()
+			_toggle_column_focus()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _mint_popup != null and is_instance_valid(_mint_popup):
-		return
-	if _vitamin_popup != null and is_instance_valid(_vitamin_popup):
-		return
-	if is_instance_valid(_move_reminder_popup):
-		return
-	if _paleodex_popup != null and is_instance_valid(_paleodex_popup):
-		return
-	if _battle_manual_popup != null and is_instance_valid(_battle_manual_popup):
-		return
-	if _world_map_popup != null and is_instance_valid(_world_map_popup):
-		return
-	if is_instance_valid(_summary_popup) or is_instance_valid(_bag_popup) or is_instance_valid(_shop_popup) or is_instance_valid(_research_popup) or is_instance_valid(_medals_popup) or is_instance_valid(_settings_popup):
+	if _has_blocking_subpopup():
+		if is_instance_valid(_trainer_card_layer) and event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_trainer_card()
 		return
 	if is_instance_valid(_dev_console) and _dev_console.is_open:
 		return
 	if InputMap.has_action("open_map") and event.is_action_pressed("open_map"):
+		# When outdoors and Pause Menu is closed, let parent OverworldZone2D handle open_map cleanly!
+		if (not _is_open) and (get_parent() is OverworldZone2D):
+			return
 		get_viewport().set_input_as_handled()
 		_open_world_map()
 		return
 	if event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode == KEY_M:
-			get_viewport().set_input_as_handled()
-			_open_world_map()
-			return
+		if k.pressed and not k.echo:
+			if k.keycode == KEY_M:
+				get_viewport().set_input_as_handled()
+				_open_world_map()
+				return
+			elif k.keycode == KEY_J:
+				get_viewport().set_input_as_handled()
+				open_mission_log()
+				return
+			elif _is_open and k.keycode == KEY_TAB:
+				get_viewport().set_input_as_handled()
+				_toggle_column_focus()
+				return
+			elif _is_open and k.keycode in [KEY_W, KEY_S, KEY_A, KEY_D, KEY_E]:
+				if _handle_wasd_e_navigation(k.keycode):
+					get_viewport().set_input_as_handled()
+					return
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_START:
+				get_viewport().set_input_as_handled()
+				if _is_open:
+					close_menu()
+				else:
+					open_menu()
+				return
+			elif _is_open and (jb.button_index == JOY_BUTTON_LEFT_SHOULDER or jb.button_index == JOY_BUTTON_RIGHT_SHOULDER):
+				get_viewport().set_input_as_handled()
+				_toggle_column_focus()
+				return
+			elif jb.button_index == JOY_BUTTON_B:
+				# [B] ONLY closes an already-open pause menu — NEVER opens it while sprinting in the overworld!
+				if _is_open:
+					get_viewport().set_input_as_handled()
+					if is_instance_valid(_popover_panel) and _popover_panel.visible:
+						_close_party_popover()
+						return
+					if _swap_source_idx >= 0:
+						_swap_source_idx = -1
+						_set_footer_status("")
+						_refresh_party()
+						return
+					close_menu()
+				return
 	if event.is_action_pressed(toggle_action):
+		# Guard against Gamepad [B] (which shares ui_cancel and sprint) opening the Pause Menu outdoors!
+		if (not _is_open) and (event is InputEventJoypadButton):
+			return
 		get_viewport().set_input_as_handled()
 		if _is_open:
+			if is_instance_valid(_popover_panel) and _popover_panel.visible:
+				_close_party_popover()
+				return
+			if _swap_source_idx >= 0:
+				_swap_source_idx = -1
+				_set_footer_status("")
+				_refresh_party()
+				return
 			close_menu()
 		else:
 			open_menu()
 
 
-func open_menu() -> void:
+func open_menu(animate: bool = true) -> void:
 	if _is_open:
 		return
 	_is_open = true
+	_swap_source_idx = -1
+	_close_party_popover()
 	_root_control.visible = true
+	EpochMedalManager.dismiss_active_toast()
+	if GameState != null:
+		GameState.set_pause_menu_open(true)
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("menu_open")
 	if get_tree() != null:
 		get_tree().paused = true
+	_refresh_header()
 	_refresh_party()
-	_refresh_dex_summary()
-	_refresh_gear_summary()
+	_set_footer_status("")
+
+	if is_instance_valid(_slide_tween):
+		_slide_tween.kill()
+	if animate and is_inside_tree():
+		_left_strip_panel.position = Vector2(-180.0, 6.0)
+		_right_drawer_panel.position = Vector2(394.0, 6.0)
+		_footer_panel.modulate.a = 0.0
+		_vignette_rect.modulate.a = 0.0
+		_slide_tween = create_tween()
+		_slide_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		_slide_tween.set_parallel(true)
+		_slide_tween.tween_property(_left_strip_panel, "position:x", 6.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_slide_tween.tween_property(_right_drawer_panel, "position:x", 244.0, 0.18).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_slide_tween.tween_property(_footer_panel, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_SINE)
+		_slide_tween.tween_property(_vignette_rect, "modulate:a", 1.0, 0.16).set_trans(Tween.TRANS_SINE)
+	else:
+		_left_strip_panel.position = Vector2(6.0, 6.0)
+		_right_drawer_panel.position = Vector2(244.0, 6.0)
+		_footer_panel.modulate.a = 1.0
+		_vignette_rect.modulate.a = 1.0
+
+	if not _drawer_buttons.is_empty():
+		_drawer_buttons[0].grab_focus()
+		_update_drawer_focus_arrows(0)
+
 	if OS.is_debug_build() and not is_instance_valid(_dev_console):
 		_dev_console = DevDebugConsole.new()
 		_dev_console.name = "DevDebugConsole"
@@ -153,22 +295,27 @@ func close_menu() -> void:
 		return
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("menu_close")
-	if _mint_popup != null and is_instance_valid(_mint_popup):
+	if is_instance_valid(_slide_tween):
+		_slide_tween.kill()
+	_close_party_popover()
+	_close_trainer_card()
+	_swap_source_idx = -1
+	if is_instance_valid(_mint_popup):
 		_mint_popup.close()
 		_mint_popup = null
-	if _vitamin_popup != null and is_instance_valid(_vitamin_popup):
+	if is_instance_valid(_vitamin_popup):
 		_vitamin_popup.queue_free()
 		_vitamin_popup = null
 	if is_instance_valid(_move_reminder_popup):
 		_move_reminder_popup.queue_free()
 		_move_reminder_popup = null
-	if _paleodex_popup != null and is_instance_valid(_paleodex_popup):
+	if is_instance_valid(_paleodex_popup):
 		_paleodex_popup.queue_free()
 		_paleodex_popup = null
-	if _battle_manual_popup != null and is_instance_valid(_battle_manual_popup):
+	if is_instance_valid(_battle_manual_popup):
 		_battle_manual_popup.queue_free()
 		_battle_manual_popup = null
-	if _world_map_popup != null and is_instance_valid(_world_map_popup):
+	if is_instance_valid(_world_map_popup):
 		_world_map_popup.queue_free()
 		_world_map_popup = null
 	if is_instance_valid(_summary_popup):
@@ -183,14 +330,22 @@ func close_menu() -> void:
 	if is_instance_valid(_research_popup):
 		_research_popup.queue_free()
 		_research_popup = null
+	if is_instance_valid(_mission_log_popup):
+		_mission_log_popup.queue_free()
+		_mission_log_popup = null
 	if is_instance_valid(_medals_popup):
 		_medals_popup.queue_free()
 		_medals_popup = null
 	if is_instance_valid(_settings_popup):
 		_settings_popup.queue_free()
 		_settings_popup = null
+	if is_instance_valid(_camp_popup):
+		_camp_popup.queue_free()
+		_camp_popup = null
 	_is_open = false
 	_root_control.visible = false
+	if GameState != null:
+		GameState.set_pause_menu_open(false)
 	if get_tree() != null:
 		get_tree().paused = false
 	closed.emit()
@@ -204,369 +359,1073 @@ func _on_party_evolved(_party_index: int, _old_species_id: String, _new_species_
 	_refresh_party()
 
 
-func _on_wallet_changed(new_balance: int) -> void:
-	if _wallet_label != null:
-		_wallet_label.text = "WALLET: %dG" % new_balance
+func _on_wallet_changed(_new_balance: int) -> void:
+	_refresh_header()
 
 
 func _on_paleodex_updated(_species_id: String, _entry: Dictionary) -> void:
-	_refresh_dex_summary()
+	_refresh_header()
 
 
 func _on_party_evs_changed(_party_index: int, _evs: Dictionary) -> void:
 	_refresh_party()
 
 
-func _refresh_dex_summary() -> void:
-	if _dex_label == null:
-		return
-	var counts: Dictionary = GameState.get_paleodex_counts()
-	_dex_label.text = "DEX %d/%d ★%d" % [int(counts["caught"]), int(counts["seen"]), int(counts["shiny"])]
-
-
 func _on_field_gear_unlocked(_gear_id: String, _display_name: String) -> void:
-	_refresh_gear_summary()
-
-
-func _refresh_gear_summary() -> void:
-	if _gear_label == null:
-		return
-	var tags: Array[String] = []
-	for gid in ["sonic_breaker", "thermal_skimmer", "conduit_grapple"]:
-		var meta: Dictionary = GameState.get_field_gear_data(gid)
-		var glyph := str(meta.get("icon_glyph", "•"))
-		var label := str(meta.get("short_label", gid.to_upper()))
-		if GameState.has_field_gear(gid):
-			tags.append("%s %s" % [glyph, label])
-		else:
-			tags.append("🔒 %s" % label)
-	_gear_label.text = "RIG: " + "  |  ".join(tags)
+	_refresh_header()
 
 
 func _build_ui() -> void:
 	_root_control = Control.new()
+	_root_control.name = "PauseMenuRoot"
 	_root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
+	MesozoicUIStyle.apply_theme(_root_control)
 	add_child(_root_control)
 
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.0, 0.0, 0.0, 0.58)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	_root_control.add_child(backdrop)
-
-	var margin := MarginContainer.new()
-	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 14)
-	margin.add_theme_constant_override("margin_right", 14)
-	margin.add_theme_constant_override("margin_top", 10)
-	margin.add_theme_constant_override("margin_bottom", 10)
-	_root_control.add_child(margin)
-
-	var panel := PanelContainer.new()
-	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _make_box_style(BG_PANEL, BORDER_PANEL, 2, 6))
-	margin.add_child(panel)
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 4)
-	panel.add_child(vbox)
-
-	# Header
-	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 6)
-	vbox.add_child(header)
-
-	var title := Label.new()
-	title.text = "PARTY & MENU"
-	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 10, Color(1.0, 0.88, 0.42))
-	header.add_child(title)
-
-	_wallet_label = Label.new()
-	_wallet_label.text = "WALLET: %dG" % GameState.wallet
-	_style_label(_wallet_label, 8, Color(0.55, 0.96, 0.68))
-	header.add_child(_wallet_label)
-
-	_dex_label = Label.new()
-	_dex_label.text = "DEX 0/0 ★0"
-	_style_label(_dex_label, 7, Color(1.0, 0.86, 0.42))
-	header.add_child(_dex_label)
-
-	var dex_btn := _make_button("DEX", Color(0.24, 0.18, 0.34), Color(0.76, 0.58, 0.96))
-	dex_btn.pressed.connect(_open_paleodex)
-	header.add_child(dex_btn)
-
-	var guide_btn := _make_button("GUIDE", Color(0.10, 0.22, 0.30), Color(0.20, 0.92, 0.98))
-	guide_btn.pressed.connect(_open_battle_manual)
-	header.add_child(guide_btn)
-
-	var map_btn := _make_button("MAP", Color(0.22, 0.16, 0.08), Color(1.0, 0.78, 0.24))
-	map_btn.pressed.connect(_open_world_map)
-	header.add_child(map_btn)
-
-	var save_btn := _make_button("SAVE", Color(0.14, 0.24, 0.34), Color(0.48, 0.76, 0.98))
-	save_btn.pressed.connect(func() -> void:
-		if GameState.save_game():
-			_status_label.text = "Game saved!"
+	# 1. Soft dark vignette backdrop keeping the live HD-2D world alive behind the split menu!
+	_vignette_rect = TextureRect.new()
+	_vignette_rect.name = "SoftVignetteBackdrop"
+	_vignette_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vignette_rect.texture = HD2DMenuIcons.make_vignette_texture()
+	_vignette_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_vignette_rect.stretch_mode = TextureRect.STRETCH_SCALE
+	_vignette_rect.mouse_filter = Control.MOUSE_FILTER_STOP
+	_vignette_rect.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			if is_instance_valid(_popover_panel) and _popover_panel.visible:
+				_close_party_popover()
 	)
-	header.add_child(save_btn)
+	_root_control.add_child(_vignette_rect)
 
-	var resume_btn := _make_button("RESUME", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
-	resume_btn.pressed.connect(close_menu)
-	header.add_child(resume_btn)
+	# 2. LEFT COLUMN — Thick Carved Aged-Bronze & Dark-Basalt 6-Slot Active Party Panel (x: 6..196, w: 190, y: 6..214, h: 208)
+	_left_strip_panel = PanelContainer.new()
+	_left_strip_panel.name = "PartyStripPanel"
+	_left_strip_panel.position = Vector2(6.0, 6.0)
+	_left_strip_panel.size = Vector2(190.0, 208.0)
+	_left_strip_panel.custom_minimum_size = Vector2(190.0, 208.0)
+	_left_strip_panel.clip_contents = false
+	_left_strip_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_left_strip_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(9, 8))
+	_root_control.add_child(_left_strip_panel)
 
-	# Secondary Paleo-Tech Menu Strip (Bag, Summary, Research Board, Trading Post)
-	var quick_row := HBoxContainer.new()
-	quick_row.add_theme_constant_override("separation", 4)
-	vbox.add_child(quick_row)
+	var left_vb := VBoxContainer.new()
+	left_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	left_vb.add_theme_constant_override("separation", 2)
+	_left_strip_panel.add_child(left_vb)
 
-	var bag_btn := _make_button("BAG", Color(0.24, 0.18, 0.08), Color(1.0, 0.78, 0.24))
-	bag_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bag_btn.pressed.connect(open_bag)
-	quick_row.add_child(bag_btn)
+	var left_hdr := HBoxContainer.new()
+	left_hdr.add_theme_constant_override("separation", 4)
+	left_vb.add_child(left_hdr)
 
-	var summary_btn := _make_button("SUMMARY", Color(0.08, 0.22, 0.28), Color(0.24, 0.94, 1.0))
-	summary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	summary_btn.pressed.connect(func() -> void:
-		var first_idx := GameState.get_first_battle_ready_party_index()
-		open_summary(first_idx if first_idx >= 0 else 0)
-	)
-	quick_row.add_child(summary_btn)
+	var party_ico := TextureRect.new()
+	party_ico.name = "ActivePartySparkIcon"
+	party_ico.texture = MesozoicUIStyle.make_amber_spark4_icon(11)
+	party_ico.custom_minimum_size = Vector2(11.0, 11.0)
+	party_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	party_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	party_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	party_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	left_hdr.add_child(party_ico)
 
-	var research_btn := _make_button("RESEARCH", Color(0.08, 0.24, 0.22), Color(0.26, 0.96, 0.80))
-	research_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	research_btn.pressed.connect(open_research_board)
-	quick_row.add_child(research_btn)
+	var left_title := Label.new()
+	left_title.text = "ACTIVE PARTY"
+	left_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(left_title, 7, Color("#FFE68E"))
+	left_hdr.add_child(left_title)
 
-	var shop_btn := _make_button("SHOP", Color(0.18, 0.16, 0.30), Color(0.68, 0.56, 1.0))
-	shop_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	shop_btn.pressed.connect(open_shop)
-	quick_row.add_child(shop_btn)
+	_party_count_lbl = Label.new()
+	_party_count_lbl.text = "0 / 6"
+	_party_count_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(_party_count_lbl, 6, Color("#E4D2AA"))
+	left_hdr.add_child(_party_count_lbl)
 
-	var medals_btn := _make_button("MEDALS", Color(0.24, 0.18, 0.06), Color("#FFB020"))
-	medals_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	medals_btn.pressed.connect(open_medals)
-	quick_row.add_child(medals_btn)
+	var hdr_pad_r := Control.new()
+	hdr_pad_r.custom_minimum_size = Vector2(2.0, 0.0)
+	left_hdr.add_child(hdr_pad_r)
 
-	var options_btn := _make_button("OPTIONS", Color(0.10, 0.18, 0.28), Color("#00E5FF"))
-	options_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	options_btn.pressed.connect(open_settings)
-	quick_row.add_child(options_btn)
-
-	# Utility Rig (Field Traversal Gear) status bar
-	_gear_label = Label.new()
-	_gear_label.text = "RIG: 🔒 SONIC BREAKER  |  🔒 THERMAL SKIMMER  |  🔒 CONDUIT GRAPPLE"
-	_style_label(_gear_label, 6, Color(0.42, 0.90, 0.98))
-	vbox.add_child(_gear_label)
-
-	# Scrollable party rows
-	var scroll := ScrollContainer.new()
-	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(scroll)
+	left_vb.add_child(MesozoicUIStyle.make_beveled_bronze_divider())
 
 	_party_list = VBoxContainer.new()
+	_party_list.name = "PartySlotCards"
 	_party_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_party_list.add_theme_constant_override("separation", 3)
-	scroll.add_child(_party_list)
+	_party_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_party_list.add_theme_constant_override("separation", 2)
+	left_vb.add_child(_party_list)
 
-	_status_label = Label.new()
-	_status_label.text = "Use MINT for Natures, or EVs / VITAMINS to train Effort Values."
-	_style_label(_status_label, 7, Color(0.75, 0.84, 0.94))
-	vbox.add_child(_status_label)
+	# 3. RIGHT COLUMN — Thick Carved Aged-Bronze & Dark-Basalt Command Drawer (x: 244..378, w: 134, y: 6..214, h: 208)
+	_right_drawer_panel = PanelContainer.new()
+	_right_drawer_panel.name = "RightMenuDrawer"
+	_right_drawer_panel.position = Vector2(244.0, 6.0)
+	_right_drawer_panel.size = Vector2(134.0, 208.0)
+	_right_drawer_panel.custom_minimum_size = Vector2(134.0, 208.0)
+	_right_drawer_panel.clip_contents = false
+	_right_drawer_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_right_drawer_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(9, 8))
+	_root_control.add_child(_right_drawer_panel)
+
+	var right_vb := VBoxContainer.new()
+	right_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	right_vb.add_theme_constant_override("separation", 1)
+	_right_drawer_panel.add_child(right_vb)
+
+	# Recessed Beveled Trainer Header Plaque (Name, Pokédollars, Paleodex, 8 Carved Mini Crests)
+	var hdr_card := PanelContainer.new()
+	hdr_card.name = "TrainerSummaryHeaderCard"
+	hdr_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr_card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 5, 3, 3))
+	right_vb.add_child(hdr_card)
+
+	var hdr_vb := VBoxContainer.new()
+	hdr_vb.add_theme_constant_override("separation", 2)
+	hdr_card.add_child(hdr_vb)
+
+	var hdr_top := HBoxContainer.new()
+	hdr_top.add_theme_constant_override("separation", 4)
+	hdr_vb.add_child(hdr_top)
+
+	_trainer_name_lbl = Label.new()
+	_trainer_name_lbl.text = "AURORA"
+	_trainer_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_trainer_name_lbl.clip_text = true
+	_style_label(_trainer_name_lbl, 6, Color("#F6EFE0"))
+	hdr_top.add_child(_trainer_name_lbl)
+
+	_wallet_label = Label.new()
+	_wallet_label.text = "₽1,000"
+	_style_label(_wallet_label, 6, Color("#FFD66B"))
+	hdr_top.add_child(_wallet_label)
+
+	var hdr_mid := HBoxContainer.new()
+	hdr_mid.add_theme_constant_override("separation", 3)
+	hdr_vb.add_child(hdr_mid)
+
+	_dex_label = Label.new()
+	_dex_label.text = "DEX 0/0"
+	_dex_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_dex_label.clip_text = true
+	_style_label(_dex_label, 5, Color("#B8AB92"))
+	hdr_mid.add_child(_dex_label)
+
+	_emblem_row = HBoxContainer.new()
+	_emblem_row.name = "CarvedCrestsRow"
+	_emblem_row.add_theme_constant_override("separation", 1)
+	hdr_mid.add_child(_emblem_row)
+
+	right_vb.add_child(MesozoicUIStyle.make_beveled_bronze_divider())
+
+	# 9 Tactile Beveled Dark-Slate Stone Command Plaques (glowing burnished-amber on focus!)
+	_drawer_buttons.clear()
+	_drawer_arrows.clear()
+	_drawer_labels.clear()
+	var drawer_specs: Array[Dictionary] = [
+		{ "id": "party",        "label": "PARTY",        "icon": "party",        "cb": Callable(self, "_focus_party_strip") },
+		{ "id": "bag",          "label": "BAG",          "icon": "bag",          "cb": Callable(self, "open_bag") },
+		{ "id": "paleodex",     "label": "PALEODEX",     "icon": "paleodex",     "cb": Callable(self, "_open_paleodex") },
+		{ "id": "town_map",     "label": "TOWN MAP",     "icon": "map",          "cb": Callable(self, "_open_world_map") },
+		{ "id": "missions",     "label": "MISSIONS",     "icon": "missions",     "cb": Callable(self, "open_mission_log") },
+		{ "id": "camp",         "label": "SET UP CAMP",  "icon": "campfire",     "cb": Callable(self, "open_camp") },
+		{ "id": "trainer_card", "label": "TRAINER CARD", "icon": "trainer_card", "cb": Callable(self, "open_trainer_card") },
+		{ "id": "save_game",    "label": "SAVE GAME",    "icon": "save",         "cb": Callable(self, "_quick_save_game") },
+		{ "id": "options",      "label": "OPTIONS",      "icon": "options",      "cb": Callable(self, "open_settings") },
+	]
+	var sb_cmd_norm := MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 3, 2, 2)
+	var sb_cmd_hov := MesozoicUIStyle.make_beveled_stone_plaque_9slice("hover", 3, 2, 2)
+	var sb_cmd_foc := MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 3, 2, 2)
+	var sb_cmd_prs := MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 3, 2, 2)
+	var arrow_tex := MesozoicUIStyle.make_pixel_arrow_icon(7)
+
+	var btn_controls: Array[Control] = []
+	for di in range(drawer_specs.size()):
+		var spec := drawer_specs[di]
+		var btn_idx := di
+		var btn := Button.new()
+		btn.name = "DrawerBtn_%s" % str(spec["id"])
+		btn.custom_minimum_size = Vector2(0.0, 14.0)
+		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.text = ""
+		btn.add_theme_stylebox_override("normal", sb_cmd_norm)
+		btn.add_theme_stylebox_override("hover", sb_cmd_hov)
+		btn.add_theme_stylebox_override("focus", sb_cmd_foc)
+		btn.add_theme_stylebox_override("pressed", sb_cmd_prs)
+
+		var row_hb := HBoxContainer.new()
+		row_hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		row_hb.offset_left = 5.0
+		row_hb.offset_right = -5.0
+		row_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_hb.add_theme_constant_override("separation", 4)
+		btn.add_child(row_hb)
+
+		var ptr := TextureRect.new()
+		ptr.name = "FocusArrow"
+		ptr.texture = arrow_tex
+		ptr.custom_minimum_size = Vector2(7.0, 7.0)
+		ptr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ptr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ptr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		ptr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ptr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ptr.modulate.a = 0.0
+		row_hb.add_child(ptr)
+		_drawer_arrows.append(ptr)
+
+		var ico := TextureRect.new()
+		ico.texture = HD2DMenuIcons.get_menu_icon(str(spec["icon"]), HD2DMenuIcons.COL_AMBER_FOCUS)
+		ico.custom_minimum_size = Vector2(10.0, 10.0)
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row_hb.add_child(ico)
+
+		var lbl := Label.new()
+		lbl.text = str(spec["label"])
+		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		lbl.clip_text = true
+		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(lbl, 6, Color("#EAE1CD"))
+		row_hb.add_child(lbl)
+		_drawer_labels.append(lbl)
+
+		if str(spec["id"]) == "missions":
+			_missions_alert_lbl = Label.new()
+			_missions_alert_lbl.text = "!"
+			_missions_alert_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_missions_alert_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_style_label(_missions_alert_lbl, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
+			_missions_alert_lbl.visible = false
+			row_hb.add_child(_missions_alert_lbl)
+
+		btn.pressed.connect(func() -> void:
+			_close_party_popover()
+			var cb: Callable = spec["cb"] as Callable
+			if cb.is_valid():
+				cb.call()
+		)
+		btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(btn_idx))
+		btn.mouse_entered.connect(func() -> void: _update_drawer_focus_arrows(btn_idx))
+		right_vb.add_child(btn)
+		_drawer_buttons.append(btn)
+		btn_controls.append(btn)
+
+	# Compact centered crimson-bronze RETURN button inside the command drawer
+	var ret_center := CenterContainer.new()
+	ret_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	right_vb.add_child(ret_center)
+
+	var ret_btn := Button.new()
+	ret_btn.name = "DrawerBtn_return"
+	ret_btn.text = "RETURN [ESC]"
+	ret_btn.custom_minimum_size = Vector2(92.0, 14.0)
+	ret_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(ret_btn, pixel_font, 5, false, true)
+	ret_btn.pressed.connect(close_menu)
+	ret_center.add_child(ret_btn)
+	btn_controls.append(ret_btn)
+
+	UIFocusHelper.ensure_focus_mode_all(btn_controls)
+	UIFocusHelper.wire_vertical_list(btn_controls, true)
+
+	# 4. INTEGRATED BEVELED DARK-BASALT FOOTER CONTROL BAR
+	_footer_panel = PanelContainer.new()
+	_footer_panel.name = "PauseMenuFooter"
+	_footer_panel.position = Vector2(6.0, 217.0)
+	_footer_panel.size = Vector2(372.0, 18.0)
+	_footer_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_footer_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 8, 2, 2))
+	_root_control.add_child(_footer_panel)
+
+	var foot_hb := HBoxContainer.new()
+	foot_hb.add_theme_constant_override("separation", 6)
+	_footer_panel.add_child(foot_hb)
+
+	var foot_hint := Label.new()
+	foot_hint.text = "[WASD] Select · [E/ENTER] Summary/Swap/Lead · [TAB] Switch · [ESC] Back"
+	foot_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	foot_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(foot_hint, 5, Color("#F4CF7C"))
+	foot_hb.add_child(foot_hint)
+
+	_footer_status_lbl = Label.new()
+	_footer_status_lbl.text = ""
+	_footer_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_footer_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(_footer_status_lbl, 5, HD2DMenuIcons.COL_AMBER_FOCUS)
+	foot_hb.add_child(_footer_status_lbl)
+
+	# 5. Compact Party Quick-Action Popover (Carved Bronze & Basalt 9-slice!)
+	_popover_panel = PanelContainer.new()
+	_popover_panel.name = "PartyQuickActionPopover"
+	_popover_panel.visible = false
+	_popover_panel.z_index = 25
+	_popover_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_popover_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(7, 6))
+	_root_control.add_child(_popover_panel)
+
+
+func _update_drawer_focus_arrows(active_idx: int) -> void:
+	for i in range(_drawer_arrows.size()):
+		var is_act := (i == active_idx)
+		if is_instance_valid(_drawer_arrows[i]):
+			_drawer_arrows[i].modulate.a = 1.0 if is_act else 0.0
+		if i < _drawer_labels.size() and is_instance_valid(_drawer_labels[i]):
+			_drawer_labels[i].add_theme_color_override("font_color", Color("#FFF6D4") if is_act else Color("#EAE1CD"))
+
+
+func _toggle_column_focus() -> void:
+	var focus_owner := get_viewport().gui_get_focus_owner() if get_viewport() != null else null
+	var in_party := focus_owner != null and _party_card_buttons.has(focus_owner)
+	if in_party and not _drawer_buttons.is_empty():
+		_drawer_buttons[0].grab_focus()
+		_update_drawer_focus_arrows(0)
+	else:
+		_focus_party_strip()
+
+
+func _focus_party_strip() -> void:
+	if not _party_card_buttons.is_empty() and is_instance_valid(_party_card_buttons[0]):
+		_party_card_buttons[0].grab_focus()
+		_update_drawer_focus_arrows(-1)
+		_set_footer_status("Select a partner for actions")
+	else:
+		_set_footer_status("Visit Prof. Von Valencius's Lab!")
+
+
+func _set_footer_status(msg: String) -> void:
+	if is_instance_valid(_footer_status_lbl):
+		_footer_status_lbl.text = msg
+
+
+func _format_credits(val: int) -> String:
+	return GameState.format_pokedollars(maxi(0, val))
+
+
+func _refresh_header() -> void:
+	if is_instance_valid(_trainer_name_lbl):
+		var tn := str(GameState.trainer_name).strip_edges().to_upper()
+		if tn.is_empty() or tn == "SCOUT":
+			tn = "AURORA"
+		_trainer_name_lbl.text = tn.left(10)
+	if is_instance_valid(_wallet_label):
+		_wallet_label.text = _format_credits(GameState.wallet)
+	if is_instance_valid(_dex_label):
+		var counts: Dictionary = GameState.get_paleodex_counts()
+		_dex_label.text = "DEX %d/%d" % [int(counts["caught"]), int(counts["seen"])]
+	if is_instance_valid(_emblem_row):
+		for ch in _emblem_row.get_children():
+			_emblem_row.remove_child(ch)
+			ch.queue_free()
+		var cleared_cnt := GameState.cleared_apex_trials.size()
+		for ei in range(8):
+			var crest := TextureRect.new()
+			crest.name = "MiniCrest_%d" % ei
+			crest.texture = MesozoicUIStyle.make_mini_crest_icon(ei, ei < cleared_cnt)
+			crest.custom_minimum_size = Vector2(7.0, 7.0)
+			crest.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			crest.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			crest.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_emblem_row.add_child(crest)
+	if is_instance_valid(_right_drawer_panel):
+		_right_drawer_panel.size = Vector2(134.0, 208.0)
+	if is_instance_valid(_missions_alert_lbl):
+		_missions_alert_lbl.visible = MissionManager != null and MissionManager.has_clerk_alert()
 
 
 func _refresh_party() -> void:
-	if _party_list == null:
+	if not is_instance_valid(_party_list):
 		return
-	if _wallet_label != null:
-		_wallet_label.text = "WALLET: %dG" % GameState.wallet
+	_refresh_header()
+	if is_instance_valid(_party_count_lbl):
+		_party_count_lbl.text = "%d / %d" % [GameState.party.size(), GameState.MAX_PARTY_SIZE]
 
-	for child in _party_list.get_children():
-		child.queue_free()
+	for ch in _party_list.get_children():
+		_party_list.remove_child(ch)
+		ch.queue_free()
+	_party_card_buttons.clear()
 
+	# Pre-starter clean guidance card instead of a giant blank void!
 	if GameState.party.is_empty():
-		var empty_lbl := Label.new()
-		empty_lbl.text = "No creatures in party."
-		_style_label(empty_lbl, 8, Color(0.65, 0.68, 0.75))
-		_party_list.add_child(empty_lbl)
+		var guide_card := PanelContainer.new()
+		guide_card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		guide_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		guide_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 6.0, 6.0, 6.0))
+		var gvb := VBoxContainer.new()
+		gvb.add_theme_constant_override("separation", 3)
+		guide_card.add_child(gvb)
+
+		var g_hdr := HBoxContainer.new()
+		g_hdr.add_theme_constant_override("separation", 4)
+		gvb.add_child(g_hdr)
+		var g_ico := TextureRect.new()
+		g_ico.texture = HD2DMenuIcons.get_menu_icon("party", HD2DMenuIcons.COL_AMBER_FOCUS)
+		g_ico.custom_minimum_size = Vector2(12.0, 12.0)
+		g_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		g_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		g_hdr.add_child(g_ico)
+		var g_t := Label.new()
+		g_t.text = "NO PARTNER YET"
+		_style_label(g_t, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
+		g_hdr.add_child(g_t)
+
+		var g_msg := Label.new()
+		g_msg.text = "Visit Professor Von Valencius's Lab to choose your partner!"
+		g_msg.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_label(g_msg, 5, HD2DMenuIcons.COL_IVORY)
+		gvb.add_child(g_msg)
+		_party_list.add_child(guide_card)
+
+		for _ei in range(4):
+			_party_list.add_child(_build_empty_party_slot())
 		return
 
-	for i in range(GameState.party.size()):
-		var member: Dictionary = GameState.party[i]
-		var is_egg := bool(member.get("is_egg", false))
-		var row_panel := PanelContainer.new()
-		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_panel.add_theme_stylebox_override("panel", _make_box_style(BG_ROW, Color("#FFB020") if is_egg else Color(0.30, 0.36, 0.48), 1, 4))
-		_party_list.add_child(row_panel)
-
-		var row_vbox := VBoxContainer.new()
-		row_vbox.add_theme_constant_override("separation", 4)
-		row_panel.add_child(row_vbox)
-
-		var row_hbox := HBoxContainer.new()
-		row_hbox.add_theme_constant_override("separation", 6)
-		row_vbox.add_child(row_hbox)
-
-		if is_egg:
-			var egg_info := VBoxContainer.new()
-			egg_info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			egg_info.add_theme_constant_override("separation", 1)
-			row_hbox.add_child(egg_info)
-
-			var steps_left: int = maxi(0, int(member.get("hatch_steps_remaining", 0)))
-			var steps_tot: int = maxi(1, int(member.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
-			var flame_tag := "  [🔥 2x INCUBATION]" if NurseryManager.has_hatch_accelerator_in_party() else ""
-			var egg_top := Label.new()
-			egg_top.text = "🥚 FOSSIL EGG  —  %d / %d STEPS LEFT%s" % [steps_left, steps_tot, flame_tag]
-			_style_label(egg_top, 8, Color("#FFB020"))
-			egg_info.add_child(egg_top)
-
-			var egg_sub := Label.new()
-			egg_sub.text = "Warming quietly in your party. Cannot enter battle until hatched."
-			_style_label(egg_sub, 7, Color(0.74, 0.84, 0.94))
-			egg_info.add_child(egg_sub)
+	var card_controls: Array[Control] = []
+	for slot_idx in range(GameState.MAX_PARTY_SIZE):
+		if slot_idx >= GameState.party.size():
+			_party_list.add_child(_build_empty_party_slot())
 			continue
 
-		var icon := TextureRect.new()
-		icon.custom_minimum_size = Vector2(28, 28)
-		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		FusionSpriteBuilder.apply_creature_visual(icon, member)
-		if icon.texture != null:
-			row_hbox.add_child(icon)
-		else:
-			icon.free()
+		var member: Dictionary = GameState.party[slot_idx]
+		var card_btn := _build_filled_party_card(slot_idx, member)
+		_party_list.add_child(card_btn)
+		_party_card_buttons.append(card_btn)
+		card_controls.append(card_btn)
 
-		var info_vbox := VBoxContainer.new()
-		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info_vbox.add_theme_constant_override("separation", 1)
-		row_hbox.add_child(info_vbox)
-
-		var display_name := str(member.get("display_name", str(member.get("species_id", "???")).capitalize()))
-		var lv := int(member.get("level", 1))
-		var cur_hp := int(member.get("hp", 0))
-		var max_hp := int(member.get("max_hp", 1))
-		var status_str := str(member.get("status", ""))
-		var item_str := str(member.get("held_item", ""))
-		var nat_summary := GameState.get_nature_summary(str(member.get("nature", "hardy")))
-
-		var top_line := "%s  Lv.%d  HP %d/%d" % [display_name, lv, cur_hp, max_hp]
-		if not status_str.is_empty():
-			top_line += "  [%s]" % status_str.to_upper()
-		if not item_str.is_empty():
-			top_line += "  (%s)" % item_str.replace("_", " ").to_upper()
-
-		var top_lbl := Label.new()
-		top_lbl.text = top_line
-		_style_label(top_lbl, 8, Color(0.98, 0.95, 0.84) if cur_hp > 0 else Color(0.86, 0.44, 0.44))
-		info_vbox.add_child(top_lbl)
-
-		var total_evs: int = GameState.get_total_evs(member)
-		var sub_lbl := Label.new()
-		sub_lbl.text = "Nature: %s  |  EV %d/%d" % [nat_summary, total_evs, GameState.MAX_TOTAL_EV]
-		_style_label(sub_lbl, 7, Color(0.74, 0.84, 0.94))
-		info_vbox.add_child(sub_lbl)
-
-		var p_idx := i
-		var info_btn := _make_button("INFO", Color(0.08, 0.20, 0.28), Color(0.24, 0.92, 1.0))
-		info_btn.custom_minimum_size = Vector2(32, 0)
-		info_btn.pressed.connect(func() -> void: open_summary(p_idx))
-		row_hbox.add_child(info_btn)
-
-		var ev_toggle_btn := _make_button("EVs", Color(0.24, 0.20, 0.12), Color(0.95, 0.82, 0.36))
-		ev_toggle_btn.custom_minimum_size = Vector2(32, 0)
-		ev_toggle_btn.pressed.connect(func() -> void:
-			_expanded_ev_index = -1 if _expanded_ev_index == p_idx else p_idx
-			_refresh_party()
-		)
-		row_hbox.add_child(ev_toggle_btn)
-
-		var mint_btn := _make_button("MINT", Color(0.14, 0.28, 0.22), Color(0.46, 0.90, 0.68))
-		mint_btn.custom_minimum_size = Vector2(40, 0)
-		mint_btn.pressed.connect(func() -> void: _open_mint_popup(p_idx))
-		row_hbox.add_child(mint_btn)
-
-		if i == _expanded_ev_index:
-			_build_ev_summary_section(row_vbox, i, member)
+	if not card_controls.is_empty():
+		UIFocusHelper.ensure_focus_mode_all(card_controls)
+		UIFocusHelper.wire_vertical_list(card_controls, true)
+	if is_instance_valid(_left_strip_panel):
+		_left_strip_panel.size = Vector2(190.0, 208.0)
+	if is_instance_valid(_right_drawer_panel):
+		_right_drawer_panel.size = Vector2(134.0, 208.0)
 
 
-func _build_ev_summary_section(parent: VBoxContainer, party_index: int, member: Dictionary) -> void:
-	var evs := GameState._ensure_member_evs(member)
-	var total_evs := GameState.get_total_evs(member)
-	var remaining := maxi(0, GameState.MAX_TOTAL_EV - total_evs)
+func _build_empty_party_slot() -> PanelContainer:
+	var slot := PanelContainer.new()
+	slot.name = "EmptyPartySlotPlaque"
+	slot.custom_minimum_size = Vector2(0.0, 25.0)
+	slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	slot.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 6, 2, 2))
+	var hb := HBoxContainer.new()
+	hb.add_theme_constant_override("separation", 5)
+	slot.add_child(hb)
 
-	var header_row := HBoxContainer.new()
-	parent.add_child(header_row)
-
-	var ev_header := Label.new()
-	ev_header.text = "EVs  %d/%d  (REM: %d)" % [total_evs, GameState.MAX_TOTAL_EV, remaining]
-	ev_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(ev_header, 8, Color(0.95, 0.84, 0.42))
-	header_row.add_child(ev_header)
-
-	var vit_btn := _make_button("VITAMINS")
-	vit_btn.disabled = remaining <= 0 or GameState.get_usable_vitamin_item_ids().is_empty()
-	vit_btn.pressed.connect(_open_vitamin_popup.bind(party_index))
-	header_row.add_child(vit_btn)
-
-	var relearn_btn := _make_button("RELEARN MOVE", Color(0.14, 0.22, 0.34), Color(0.42, 0.86, 1.0))
-	relearn_btn.disabled = GameState.get_relearnable_moves(party_index).is_empty()
-	relearn_btn.pressed.connect(_open_move_reminder_popup.bind(party_index))
-	header_row.add_child(relearn_btn)
-
-	var stat_rows: Array = [
-		["HP",  "hp",     Color(0.35, 0.88, 0.45)],
-		["ATK", "atk",    Color(0.95, 0.45, 0.35)],
-		["DEF", "def",    Color(0.95, 0.75, 0.30)],
-		["SPA", "sp_atk", Color(0.45, 0.72, 1.0)],
-		["SPD", "sp_def", Color(0.65, 0.55, 0.95)],
-		["SPE", "spd",    Color(0.35, 0.92, 0.85)],
-	]
-
-	for row_def in stat_rows:
-		var stat_lbl: String = str(row_def[0])
-		var stat_key: String = str(row_def[1])
-		var bar_col: Color = row_def[2] as Color
-		var val: int = int(evs.get(stat_key, 0))
-		parent.add_child(_make_ev_bar_row(stat_lbl, val, bar_col))
-
-
-func _make_ev_bar_row(stat_label: String, ev_val: int, fill_color: Color) -> HBoxContainer:
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 6)
+	var hex_ico := TextureRect.new()
+	hex_ico.texture = HD2DMenuIcons.get_menu_icon("empty_hex")
+	hex_ico.custom_minimum_size = Vector2(11.0, 11.0)
+	hex_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hex_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	hex_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	hex_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hex_ico.modulate = Color(0.68, 0.56, 0.40, 0.58)
+	hb.add_child(hex_ico)
 
 	var lbl := Label.new()
-	lbl.text = "%-3s %3d" % [stat_label, ev_val]
-	lbl.custom_minimum_size = Vector2(56, 0)
-	_style_label(lbl, 7, Color(0.86, 0.90, 0.98))
-	hbox.add_child(lbl)
+	lbl.text = "EMPTY SLOT"
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(lbl, 5, Color(0.56, 0.52, 0.45, 0.64))
+	hb.add_child(lbl)
+	return slot
 
-	var bar := ProgressBar.new()
-	bar.min_value = 0
-	bar.max_value = GameState.MAX_EV_PER_STAT
-	bar.value = ev_val
-	bar.show_percentage = false
-	bar.custom_minimum_size = Vector2(110, 7)
-	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color(0.14, 0.17, 0.24)
-	bg.anti_aliasing = false
-	bar.add_theme_stylebox_override("background", bg)
+func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
+	var is_egg := bool(member.get("is_egg", false))
+	var is_swap_src := (_swap_source_idx == slot_idx)
+	var is_lead := (slot_idx == 0)
+	var norm_variant := "selected" if is_swap_src else ("lead" if is_lead else "normal")
 
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = fill_color
-	fill.anti_aliasing = false
-	bar.add_theme_stylebox_override("fill", fill)
+	var btn := Button.new()
+	btn.name = "PartyCard_%d" % slot_idx
+	btn.custom_minimum_size = Vector2(0.0, 28.0)
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.text = ""
+	btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_beveled_stone_plaque_9slice(norm_variant, 4, 2, 2))
+	btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected" if is_lead else "hover", 4, 2, 2))
+	btn.add_theme_stylebox_override("focus", MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 4, 2, 2))
+	btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 4, 2, 2))
 
-	hbox.add_child(bar)
-	return hbox
+	var hb := HBoxContainer.new()
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 4.0
+	hb.offset_right = -5.0
+	hb.offset_top = 2.0
+	hb.offset_bottom = -2.0
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 4)
+	btn.add_child(hb)
+
+	# Recessed carved-bronze portrait frame with subtle warm backlight so dark sprites read crisply!
+	var icon_box := PanelContainer.new()
+	icon_box.name = "PartyPortraitSocket"
+	icon_box.custom_minimum_size = Vector2(22.0, 22.0)
+	icon_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	icon_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sock_sb_norm := MesozoicUIStyle.make_chamfered_card_9slice(
+		Color("#251B11") if is_swap_src else (Color("#1D1712") if is_lead else Color("#121319")),
+		Color("#F4B242") if (is_swap_src or is_lead) else Color("#8C6239"),
+		1, 1, 1, true
+	)
+	var sock_sb_hi := MesozoicUIStyle.make_chamfered_card_9slice(
+		Color("#2D2114"), Color("#FFE28A"), 1, 1, 1, true
+	)
+	icon_box.add_theme_stylebox_override("panel", sock_sb_norm)
+	hb.add_child(icon_box)
+
+	var sock_glow := _PartyPortraitGlow.new()
+	sock_glow.name = "PartyPortraitGlow"
+	sock_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sock_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sock_glow.highlighted = is_swap_src
+	icon_box.add_child(sock_glow)
+
+	var icon := TextureRect.new()
+	icon.custom_minimum_size = Vector2(19.0, 19.0)
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if is_egg:
+		icon.texture = HD2DMenuIcons.get_menu_icon("treasure", HD2DMenuIcons.COL_AMBER_FOCUS)
+	else:
+		FusionSpriteBuilder.apply_creature_icon(icon, member)
+	icon_box.add_child(icon)
+
+	btn.set_meta("sock_sb_norm", sock_sb_norm)
+	btn.set_meta("sock_sb_hi", sock_sb_hi)
+	btn.set_meta("is_swap_src", is_swap_src)
+	btn.focus_entered.connect(_on_party_card_highlight.bind(btn, true))
+	btn.focus_exited.connect(_on_party_card_highlight.bind(btn, false))
+	btn.mouse_entered.connect(_on_party_card_highlight.bind(btn, true))
+	btn.mouse_exited.connect(_on_party_card_mouse_exited.bind(btn))
+
+	var info_vb := VBoxContainer.new()
+	info_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	info_vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	info_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info_vb.add_theme_constant_override("separation", 1)
+	hb.add_child(info_vb)
+
+	if is_egg:
+		var steps_left: int = maxi(0, int(member.get("hatch_steps_remaining", 0)))
+		var steps_tot: int = maxi(1, int(member.get("hatch_steps_total", NurseryManager.DEFAULT_HATCH_STEPS)))
+		var etop := Label.new()
+		etop.text = "FOSSIL EGG"
+		etop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(etop, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
+		info_vb.add_child(etop)
+		var esub := Label.new()
+		esub.text = "%d / %d STEPS" % [steps_left, steps_tot]
+		esub.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(esub, 5, HD2DMenuIcons.COL_MUTED_TEXT)
+		info_vb.add_child(esub)
+	else:
+		var d_name := str(member.get("display_name", str(member.get("species_id", "???")).capitalize())).left(10)
+		var lv := maxi(1, int(member.get("level", member.get("lv", 1))))
+		var cur_hp := int(member.get("hp", 0))
+		var max_hp := maxi(1, int(member.get("max_hp", 1)))
+		var status_str := str(member.get("status", "")).strip_edges().to_upper()
+		var held_str := str(member.get("held_item", "")).strip_edges().to_lower()
+		var types_arr := _resolve_member_types(member)
+		var ball_id := PokeBallDatabase.normalize_ball_id(str(member.get("caught_ball_id", "")))
+
+		# Held Relic / Berry micro-badge tucked cleanly on bottom-right corner of the portrait socket!
+		if not held_str.is_empty():
+			var hi_wrap := Control.new()
+			hi_wrap.set_anchors_preset(Control.PRESET_FULL_RECT)
+			hi_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			icon_box.add_child(hi_wrap)
+			var hi := TextureRect.new()
+			hi.name = "PartyHeldItemBadge"
+			var relic_ico := RelicManager.get_relic_icon_texture(held_str)
+			if relic_ico != null:
+				hi.texture = relic_ico
+				hi.position = Vector2(11.0, 11.0)
+				hi.custom_minimum_size = Vector2(9.0, 9.0)
+			else:
+				hi.texture = HD2DMenuIcons.get_menu_icon("berry" if held_str.contains("berry") else "held_badge", HD2DMenuIcons.COL_AMBER_FOCUS)
+				hi.position = Vector2(13.0, 13.0)
+				hi.custom_minimum_size = Vector2(7.0, 7.0)
+			hi.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			hi.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			hi.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			hi.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hi_wrap.add_child(hi)
+
+		# Row 1: Canonical Caught Poké Ball Icon + Shiny Star + Name + Full Type Pill(s) + 7px Gap + Lv. Readout
+		var top_r := HBoxContainer.new()
+		top_r.name = "PartyCardTopRow"
+		top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_r.add_theme_constant_override("separation", 2)
+		info_vb.add_child(top_r)
+
+		var ball_ico := TextureRect.new()
+		ball_ico.name = "PartyCaughtBallIcon"
+		ball_ico.texture = PokeBallDatabase.get_ball_icon(ball_id, 16, cur_hp <= 0)
+		ball_ico.custom_minimum_size = Vector2(10.0, 10.0)
+		ball_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ball_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ball_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ball_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ball_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ball_ico.tooltip_text = PokeBallDatabase.get_display_name(ball_id)
+		ball_ico.set_meta("caught_ball_id", ball_id)
+		top_r.add_child(ball_ico)
+
+		if bool(member.get("is_shiny", false)):
+			var shiny_ico := TextureRect.new()
+			shiny_ico.name = "ShinyStarBadge"
+			shiny_ico.texture = PaleodexNewEntryUI._make_gold_star_icon()
+			shiny_ico.custom_minimum_size = Vector2(7.0, 7.0)
+			shiny_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			shiny_ico.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			shiny_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			shiny_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			top_r.add_child(shiny_ico)
+
+		var nm_lbl := Label.new()
+		nm_lbl.text = d_name
+		nm_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nm_lbl.clip_text = true
+		nm_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(nm_lbl, 6, HD2DMenuIcons.COL_IVORY if cur_hp > 0 else HD2DMenuIcons.COL_HP_RED)
+		top_r.add_child(nm_lbl)
+
+		# Dual-Type Pills grouped cleanly with 7px horizontal gap before the Lv. readout!
+		var types_hb := HBoxContainer.new()
+		types_hb.name = "PartyTypePillsRow"
+		types_hb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		types_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		types_hb.add_theme_constant_override("separation", 2)
+		for ti in range(mini(2, types_arr.size())):
+			var t_str := str(types_arr[ti]).strip_edges().to_upper()
+			if t_str.is_empty():
+				continue
+			types_hb.add_child(_make_type_micro_pill(t_str))
+		top_r.add_child(types_hb)
+
+		# 3px spacer + 2px separation on each side = 7px clean horizontal gap between dual-type pills and Lv. readout!
+		var type_lv_spacer := Control.new()
+		type_lv_spacer.name = "TypeToLevelSpacer"
+		type_lv_spacer.custom_minimum_size = Vector2(3.0, 0.0)
+		type_lv_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_r.add_child(type_lv_spacer)
+
+		var lv_lbl := Label.new()
+		lv_lbl.name = "PartyLevelLabel"
+		lv_lbl.text = "Lv.%d" % lv
+		lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(lv_lbl, 5, Color("#FFD978"))
+		top_r.add_child(lv_lbl)
+
+		# Row 2: Colored HP Bar + numeric HP + Status badge + Pokérus badge
+		var hp_r := HBoxContainer.new()
+		hp_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_r.add_theme_constant_override("separation", 3)
+		info_vb.add_child(hp_r)
+
+		var hp_ratio := clampf(float(cur_hp) / float(max_hp), 0.0, 1.0)
+		var hp_col := HD2DMenuIcons.COL_HP_GREEN if hp_ratio > 0.50 else (HD2DMenuIcons.COL_HP_YELLOW if hp_ratio > 0.20 else HD2DMenuIcons.COL_HP_RED)
+		var hp_bar := ProgressBar.new()
+		hp_bar.min_value = 0.0
+		hp_bar.max_value = float(max_hp)
+		hp_bar.value = float(cur_hp)
+		hp_bar.show_percentage = false
+		hp_bar.custom_minimum_size = Vector2(54.0, 5.0)
+		hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_bar.add_theme_stylebox_override("background", MesozoicUIStyle.make_chamfered_card_9slice(Color("#0A0B0F"), Color("#6A4B2B"), 0, 0, 0, true))
+		var hp_fill_sb := StyleBoxFlat.new()
+		hp_fill_sb.bg_color = hp_col
+		hp_fill_sb.border_color = hp_col.lightened(0.30)
+		hp_fill_sb.border_width_top = 1
+		hp_fill_sb.border_width_bottom = 0
+		hp_fill_sb.border_width_left = 0
+		hp_fill_sb.border_width_right = 0
+		hp_fill_sb.anti_aliasing = false
+		hp_bar.add_theme_stylebox_override("fill", hp_fill_sb)
+		hp_r.add_child(hp_bar)
+
+		var hp_txt := Label.new()
+		hp_txt.text = "%d/%d" % [cur_hp, max_hp]
+		hp_txt.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(hp_txt, 5, Color("#D8CEBC"))
+		hp_r.add_child(hp_txt)
+
+		if cur_hp <= 0 or not status_str.is_empty():
+			var st_badge := Label.new()
+			st_badge.text = "FNT" if cur_hp <= 0 else status_str.left(3)
+			st_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_style_label(st_badge, 4, Color("#FF746A") if cur_hp <= 0 else Color("#FFD26A"))
+			hp_r.add_child(st_badge)
+
+		var pkrs_st := int(member.get("pokerus_state", 0))
+		var pkrs_badge := HD2DMenuIcons.make_pokerus_badge_node(pkrs_st, pixel_font, true)
+		if pkrs_badge != null:
+			hp_r.add_child(pkrs_badge)
+
+		# Fusion & Dual-Variant (BADASS / REF) micro-badge on fused party cards
+		var fus_badge := MesozoicUIStyle.make_fusion_variant_badge(member, pixel_font, true)
+		if fus_badge != null:
+			hp_r.add_child(fus_badge)
+
+		# Row 3: Thin blue EXP bar
+		var next_exp := maxi(1, GameState.get_exp_for_next_level(lv))
+		var cur_exp := clampi(int(member.get("exp", 0)), 0, next_exp)
+		var exp_bar := ProgressBar.new()
+		exp_bar.min_value = 0.0
+		exp_bar.max_value = float(next_exp)
+		exp_bar.value = float(cur_exp)
+		exp_bar.show_percentage = false
+		exp_bar.custom_minimum_size = Vector2(0.0, 2.0)
+		exp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		exp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		exp_bar.add_theme_stylebox_override("background", HD2DMenuIcons.make_panel_style(Color(0.05, 0.06, 0.09, 0.90), Color(0, 0, 0, 0), 0, 0, 0, 0, false))
+		exp_bar.add_theme_stylebox_override("fill", HD2DMenuIcons.make_panel_style(HD2DMenuIcons.COL_EXP_BLUE, Color(0, 0, 0, 0), 0, 0, 0, 0, false))
+		info_vb.add_child(exp_bar)
+
+	var idx_cap := slot_idx
+	btn.pressed.connect(func() -> void: _on_party_card_clicked(idx_cap, btn))
+	return btn
+
+
+func _on_party_card_highlight(card_btn: Button, active: bool) -> void:
+	if not is_instance_valid(card_btn) or card_btn.is_queued_for_deletion() or not card_btn.is_inside_tree():
+		return
+	var is_swap := bool(card_btn.get_meta("is_swap_src", false))
+	var want_hi := active or is_swap
+	var icon_box := card_btn.find_child("PartyPortraitSocket", true, false) as PanelContainer
+	if is_instance_valid(icon_box):
+		var sb := (card_btn.get_meta("sock_sb_hi") if want_hi else card_btn.get_meta("sock_sb_norm")) as StyleBox
+		if sb != null:
+			icon_box.add_theme_stylebox_override("panel", sb)
+	var sock_glow := card_btn.find_child("PartyPortraitGlow", true, false) as _PartyPortraitGlow
+	if is_instance_valid(sock_glow):
+		sock_glow.highlighted = want_hi
+		sock_glow.queue_redraw()
+
+
+func _on_party_card_mouse_exited(card_btn: Button) -> void:
+	if not is_instance_valid(card_btn) or card_btn.is_queued_for_deletion() or not card_btn.is_inside_tree():
+		return
+	_on_party_card_highlight(card_btn, card_btn.has_focus())
+
+
+func _on_party_card_clicked(slot_idx: int, card_btn: Button) -> void:
+	if slot_idx < 0 or slot_idx >= GameState.party.size():
+		return
+	if _swap_source_idx >= 0:
+		var src := _swap_source_idx
+		_swap_source_idx = -1
+		if src != slot_idx and GameState.swap_party_positions(src, slot_idx, false):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_set_footer_status("Swapped party order!")
+		else:
+			_set_footer_status("")
+		_refresh_party()
+		return
+	_open_party_popover(slot_idx, card_btn)
+
+
+func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
+	if not is_instance_valid(_popover_panel) or slot_idx < 0 or slot_idx >= GameState.party.size():
+		return
+	var member: Dictionary = GameState.party[slot_idx]
+	if bool(member.get("is_egg", false)):
+		_set_footer_status("Egg is warming in your party.")
+		return
+	_popover_party_idx = slot_idx
+	for ch in _popover_panel.get_children():
+		_popover_panel.remove_child(ch)
+		ch.queue_free()
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	_popover_panel.add_child(vb)
+
+	var d_name := str(member.get("display_name", "PARTNER")).to_upper().left(12)
+	var hdr := Label.new()
+	hdr.text = d_name
+	_style_label(hdr, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
+	vb.add_child(hdr)
+
+	var held_item := str(member.get("held_item", "")).strip_edges().to_lower()
+	var item_label := "TAKE ITEM" if not held_item.is_empty() else "GIVE ITEM"
+	var idx_c := slot_idx
+	var cb_summary := func() -> void:
+		_close_party_popover()
+		open_summary(idx_c)
+	var cb_swap := func() -> void:
+		_close_party_popover()
+		_swap_source_idx = idx_c
+		_set_footer_status("Pick slot to swap with %s" % d_name)
+		_refresh_party()
+	var cb_item := func() -> void:
+		_close_party_popover()
+		if not held_item.is_empty():
+			var taken := GameState.unequip_held_item_to_bag(idx_c, false)
+			if not taken.is_empty():
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+				_set_footer_status("Took %s!" % taken.replace("_", " ").capitalize())
+				_refresh_party()
+		else:
+			var bp := open_bag()
+			bp.selected_party_index = idx_c
+			bp.set_pocket(3)
+	var cb_heal := func() -> void:
+		_close_party_popover()
+		_quick_heal_or_open_bag(idx_c)
+	var cb_lead := func() -> void:
+		_close_party_popover()
+		if idx_c > 0 and GameState.swap_party_positions(idx_c, 0, false):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_set_footer_status("%s is now Party Lead!" % d_name)
+			_refresh_party()
+	var actions: Array[Dictionary] = [
+		{ "label": "SUMMARY", "cb": cb_summary },
+	]
+	if slot_idx > 0:
+		actions.append({ "label": "SET AS LEAD", "cb": cb_lead })
+	actions.append({ "label": "SWAP POSITION", "cb": cb_swap })
+	actions.append({ "label": item_label, "cb": cb_item })
+	actions.append({ "label": "HEAL", "cb": cb_heal })
+	var pop_btns: Array[Control] = []
+	for act in actions:
+		var ab := Button.new()
+		ab.text = str(act["label"])
+		ab.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		ab.custom_minimum_size = Vector2(80.0, 14.0)
+		ab.add_theme_font_size_override("font_size", 5)
+		if pixel_font != null:
+			ab.add_theme_font_override("font", pixel_font)
+		ab.pressed.connect(act["cb"] as Callable)
+		vb.add_child(ab)
+		pop_btns.append(ab)
+
+	UIFocusHelper.ensure_focus_mode_all(pop_btns)
+	UIFocusHelper.wire_vertical_list(pop_btns, true)
+
+	var anchor_y := anchor_btn.global_position.y if is_instance_valid(anchor_btn) else (32.0 + float(slot_idx) * 28.0)
+	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 108.0))
+	_popover_panel.size = Vector2(84.0, 102.0)
+	_popover_panel.visible = true
+	if not pop_btns.is_empty():
+		(pop_btns[0] as Button).grab_focus()
+
+
+func _close_party_popover() -> void:
+	_popover_party_idx = -1
+	if is_instance_valid(_popover_panel):
+		_popover_panel.visible = false
+
+
+func _quick_heal_or_open_bag(party_idx: int) -> void:
+	if party_idx < 0 or party_idx >= GameState.party.size():
+		return
+	var mon: Dictionary = GameState.party[party_idx]
+	if int(mon.get("hp", 0)) >= int(mon.get("max_hp", 1)) and str(mon.get("status", "")).is_empty():
+		_set_footer_status("%s is already healthy!" % str(mon.get("display_name", "Partner")))
+		return
+	# Try quick-applying an owned Potion / Berry from Bag; otherwise open Bag directly to Medicine!
+	for med_id in ["potion", "super_potion", "hyper_potion", "amber_nectar", "full_restore", "revive"]:
+		if int(GameState.bag.get(med_id, 0)) > 0:
+			var res := GameState.use_recovery_item(party_idx, med_id, true)
+			if bool(res.get("ok", false)):
+				if AudioManager != null:
+					AudioManager.play_sfx("stat_up", 0.02, -2.0)
+				_set_footer_status("Used %s!" % med_id.replace("_", " ").capitalize())
+				_refresh_party()
+				return
+	var bp := open_bag()
+	bp.selected_party_index = party_idx
+	bp.set_pocket(0)
+
+
+func _quick_save_game() -> void:
+	if GameState.save_game():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.0, -1.0)
+		_set_footer_status("★ GAME SAVED!")
+	else:
+		_set_footer_status("Save failed.")
+
+
+func open_trainer_card() -> CanvasLayer:
+	if is_instance_valid(_trainer_card_layer):
+		return _trainer_card_layer
+	var cl := CanvasLayer.new()
+	cl.name = "TrainerCardPopup"
+	cl.layer = 76
+	cl.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(cl)
+	_trainer_card_layer = cl
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var th := HD2DMenuIcons.load_hd2d_theme()
+	if th != null:
+		root.theme = th
+	cl.add_child(root)
+
+	var dim := TextureRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.texture = HD2DMenuIcons.make_vignette_texture()
+	dim.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	dim.stretch_mode = TextureRect.STRETCH_SCALE
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	root.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(316.0, 178.0)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(9, 7, true))
+	center.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	vb.add_child(hdr)
+	var title := Label.new()
+	var tn := str(GameState.trainer_name).strip_edges().to_upper()
+	if tn.is_empty() or tn == "SCOUT":
+		tn = "AURORA"
+	title.text = "TRAINER CARD  —  %s" % tn
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_label(title, 8, HD2DMenuIcons.COL_AMBER_FOCUS)
+	hdr.add_child(title)
+	var close_b := Button.new()
+	close_b.text = "BACK [ESC]"
+	close_b.add_theme_font_size_override("font_size", 5)
+	close_b.pressed.connect(_close_trainer_card)
+	hdr.add_child(close_b)
+
+	var counts: Dictionary = GameState.get_paleodex_counts()
+	var medals_s: Dictionary = EpochMedalManager.get_completion_summary()
+	var mission_cnt: int = MissionManager.get_total_completed_count() if MissionManager != null else 0
+	var card_body := HBoxContainer.new()
+	card_body.add_theme_constant_override("separation", 8)
+	vb.add_child(card_body)
+
+	var portrait_frame := PanelContainer.new()
+	portrait_frame.custom_minimum_size = Vector2(48.0, 54.0)
+	portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	portrait_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 4.0, 4.0, 4.0, 4.0))
+	card_body.add_child(portrait_frame)
+	var p_tex := BW2SpriteAtlas.load_tex(GameState.get_trainer_portrait_path())
+	var p_rect := TextureRect.new()
+	p_rect.name = "TrainerCardPortrait"
+	p_rect.texture = p_tex
+	p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p_rect.custom_minimum_size = Vector2(42.0, 48.0)
+	portrait_frame.add_child(p_rect)
+
+	var stats := Label.new()
+	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stats.text = "Trainer: %s (%s)   |   Pokédollars: %s\nPaleodex: %d Caught / %d Seen (★%d Shiny)\nApex Emblems: %d / %d   |   Epoch Medals: %d / %d   |   Guild Missions: %d" % [
+		tn,
+		GameState.trainer_gender.to_upper(),
+		_format_credits(GameState.wallet),
+		int(counts["caught"]), int(counts["seen"]), int(counts["shiny"]),
+		GameState.cleared_apex_trials.size(), GameState.APEX_TRIALS.size(),
+		int(medals_s["unlocked"]), int(medals_s["total"]),
+		mission_cnt,
+	]
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_label(stats, 6, HD2DMenuIcons.COL_IVORY)
+	card_body.add_child(stats)
+
+	# Unlocked Field Traversal Rig Gear Section
+	var rig_panel := PanelContainer.new()
+	rig_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	rig_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 4.0, 6.0, 4.0))
+	vb.add_child(rig_panel)
+	var rvb := VBoxContainer.new()
+	rvb.add_theme_constant_override("separation", 2)
+	rig_panel.add_child(rvb)
+	var r_hdr := Label.new()
+	r_hdr.text = "FIELD TRAVERSAL RIG GEAR"
+	_style_label(r_hdr, 6, HD2DMenuIcons.COL_AMBER_FOCUS)
+	rvb.add_child(r_hdr)
+	for gid in ["sonic_breaker", "thermal_skimmer", "conduit_grapple"]:
+		var meta: Dictionary = GameState.get_field_gear_data(gid)
+		var unlocked := GameState.has_field_gear(gid)
+		var gl := Label.new()
+		gl.text = "%s %s — %s" % [
+			"◆" if unlocked else "◇",
+			str(meta.get("display_name", gid)).to_upper(),
+			"UNLOCKED" if unlocked else "LOCKED",
+		]
+		_style_label(gl, 5, HD2DMenuIcons.COL_IVORY if unlocked else HD2DMenuIcons.COL_MUTED_TEXT)
+		rvb.add_child(gl)
+
+	# Sub-launches: Epoch Medals, Research Board & Battle Guide!
+	var sub_row := HBoxContainer.new()
+	sub_row.add_theme_constant_override("separation", 5)
+	vb.add_child(sub_row)
+
+	var medals_b := Button.new()
+	medals_b.text = "EPOCH MEDALS"
+	medals_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	medals_b.add_theme_font_size_override("font_size", 6)
+	medals_b.pressed.connect(func() -> void:
+		_close_trainer_card()
+		open_medals()
+	)
+	sub_row.add_child(medals_b)
+
+	var res_b := Button.new()
+	res_b.text = "RESEARCH BOARD"
+	res_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	res_b.add_theme_font_size_override("font_size", 6)
+	res_b.pressed.connect(func() -> void:
+		_close_trainer_card()
+		open_research_board()
+	)
+	sub_row.add_child(res_b)
+
+	var guide_b := Button.new()
+	guide_b.text = "BATTLE GUIDE"
+	guide_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_b.add_theme_font_size_override("font_size", 6)
+	guide_b.pressed.connect(func() -> void:
+		_close_trainer_card()
+		_open_battle_manual(0)
+	)
+	sub_row.add_child(guide_b)
+
+	var row_ctrl: Array[Control] = [medals_b, res_b, guide_b, close_b]
+	UIFocusHelper.ensure_focus_mode_all(row_ctrl)
+	UIFocusHelper.wire_horizontal_row(row_ctrl, true)
+	medals_b.grab_focus()
+	return cl
+
+
+func _close_trainer_card() -> void:
+	if is_instance_valid(_trainer_card_layer):
+		_trainer_card_layer.queue_free()
+	_trainer_card_layer = null
 
 
 func _open_vitamin_popup(party_index: int) -> void:
@@ -629,7 +1488,7 @@ func _open_paleodex() -> void:
 		popup.queue_free()
 	if _paleodex_popup == popup:
 		_paleodex_popup = null
-	_refresh_dex_summary()
+	_refresh_header()
 
 
 func _open_battle_manual(start_tab: int = 0) -> void:
@@ -647,7 +1506,11 @@ func _open_world_map() -> void:
 	var was_paused := get_tree() != null and get_tree().paused
 	if get_tree() != null:
 		get_tree().paused = true
-	_world_map_popup = WorldMapPopup.new(pixel_font)
+	if ResourceLoader.exists("res://ui/WorldMapUI.tscn"):
+		var map_ps := ResourceLoader.load("res://ui/WorldMapUI.tscn") as PackedScene
+		_world_map_popup = (map_ps.instantiate() as CanvasLayer) if map_ps != null else WorldMapUI.new()
+	else:
+		_world_map_popup = WorldMapUI.new()
 	add_child(_world_map_popup)
 	await _world_map_popup.closed
 	_world_map_popup = null
@@ -658,11 +1521,12 @@ func _open_world_map() -> void:
 func open_summary(party_idx: int = 0) -> CreatureSummaryPopup:
 	if is_instance_valid(_summary_popup):
 		return _summary_popup
-	_summary_popup = CreatureSummaryPopup.new()
+	_summary_popup = SummaryScreen.new()
 	_summary_popup.setup(party_idx, pixel_font)
 	_summary_popup.closed.connect(func() -> void:
 		_summary_popup = null
 		_refresh_party()
+		_restore_pause_focus()
 	)
 	add_child(_summary_popup)
 	return _summary_popup
@@ -671,12 +1535,17 @@ func open_summary(party_idx: int = 0) -> CreatureSummaryPopup:
 func open_bag() -> BagPopup:
 	if is_instance_valid(_bag_popup):
 		return _bag_popup
-	_bag_popup = BagPopup.new()
+	if is_instance_valid(_root_control):
+		_root_control.visible = false
+	_bag_popup = BagUI.new()
 	_bag_popup.pixel_font = pixel_font
 	_bag_popup.closed.connect(func() -> void:
 		_bag_popup = null
+		if _is_open and is_instance_valid(_root_control):
+			_root_control.visible = true
 		_refresh_party()
-		_refresh_gear_summary()
+		_refresh_header()
+		_restore_pause_focus()
 	)
 	add_child(_bag_popup)
 	return _bag_popup
@@ -685,11 +1554,17 @@ func open_bag() -> BagPopup:
 func open_shop() -> TradingPostShopPopup:
 	if is_instance_valid(_shop_popup):
 		return _shop_popup
+	if is_instance_valid(_root_control):
+		_root_control.visible = false
 	_shop_popup = TradingPostShopPopup.new()
 	_shop_popup.pixel_font = pixel_font
 	_shop_popup.closed.connect(func() -> void:
 		_shop_popup = null
+		if _is_open and is_instance_valid(_root_control):
+			_root_control.visible = true
 		_refresh_party()
+		_refresh_header()
+		_restore_pause_focus()
 	)
 	add_child(_shop_popup)
 	return _shop_popup
@@ -703,10 +1578,31 @@ func open_research_board() -> ResearchBoardPopup:
 	_research_popup.closed.connect(func() -> void:
 		_research_popup = null
 		_refresh_party()
-		_refresh_dex_summary()
+		_refresh_header()
+		_restore_pause_focus()
 	)
 	add_child(_research_popup)
 	return _research_popup
+
+
+func open_mission_log() -> MissionLogUI:
+	if is_instance_valid(_mission_log_popup):
+		return _mission_log_popup
+	_mission_log_popup = MissionLogUI.new()
+	_mission_log_popup.pixel_font = pixel_font
+	var was_paused := get_tree() != null and get_tree().paused
+	if get_tree() != null:
+		get_tree().paused = true
+	_mission_log_popup.closed.connect(func() -> void:
+		_mission_log_popup = null
+		_refresh_header()
+		if _is_open:
+			_restore_pause_focus()
+		elif not was_paused and get_tree() != null:
+			get_tree().paused = false
+	)
+	add_child(_mission_log_popup)
+	return _mission_log_popup
 
 
 func open_medals() -> EpochMedalsPopup:
@@ -715,20 +1611,56 @@ func open_medals() -> EpochMedalsPopup:
 	_medals_popup = EpochMedalsPopup.new(pixel_font)
 	_medals_popup.closed.connect(func() -> void:
 		_medals_popup = null
+		_restore_pause_focus()
 	)
 	add_child(_medals_popup)
 	return _medals_popup
 
 
-func open_settings() -> TrainerSettingsPopup:
+func open_settings() -> OptionsMenu:
 	if is_instance_valid(_settings_popup):
 		return _settings_popup
-	_settings_popup = TrainerSettingsPopup.new(pixel_font)
+	if is_instance_valid(_root_control):
+		_root_control.visible = false
+	var opt_ps := ResourceLoader.load("res://ui/options_menu.tscn") as PackedScene
+	_settings_popup = (opt_ps.instantiate() as OptionsMenu) if opt_ps != null else OptionsMenu.new()
 	_settings_popup.closed.connect(func() -> void:
 		_settings_popup = null
+		if _is_open and is_instance_valid(_root_control):
+			_root_control.visible = true
+		_refresh_header()
+		_restore_pause_focus()
 	)
 	add_child(_settings_popup)
 	return _settings_popup
+
+
+func _restore_pause_focus() -> void:
+	if not _is_open or not is_instance_valid(_root_control) or not _root_control.visible:
+		return
+	if not _drawer_buttons.is_empty() and is_instance_valid(_drawer_buttons[0]):
+		_drawer_buttons[0].grab_focus()
+		_update_drawer_focus_arrows(0)
+
+
+func open_camp(force_allow: bool = false) -> CampBondingUI:
+	if is_instance_valid(_camp_popup):
+		return _camp_popup
+	if not force_allow and not CampBondingUI.can_camp_in_zone(GameState.current_zone_id):
+		_set_footer_status("You can only set up camp on outdoor routes!")
+		return null
+	if GameState.party.is_empty():
+		_set_footer_status("You need a partner before setting up camp!")
+		return null
+	var camp_ps := ResourceLoader.load("res://ui/camp_bonding_ui.tscn") as PackedScene
+	_camp_popup = (camp_ps.instantiate() as CampBondingUI) if camp_ps != null else CampBondingUI.new()
+	_camp_popup.pixel_font = pixel_font
+	_camp_popup.camp_closed.connect(func() -> void:
+		_camp_popup = null
+		_refresh_party()
+	)
+	add_child(_camp_popup)
+	return _camp_popup
 
 
 func get_dev_console() -> DevDebugConsole:
@@ -738,45 +1670,15 @@ func get_dev_console() -> DevDebugConsole:
 func _style_label(lbl: Label, font_size: int, color: Color) -> void:
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.85))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
 	if pixel_font != null:
 		lbl.add_theme_font_override("font", pixel_font)
 
 
-func _make_button(
-	label_text: String,
-	bg: Color = Color(0.14, 0.24, 0.34),
-	border: Color = Color(0.45, 0.92, 0.70)
-) -> Button:
-	var btn := Button.new()
-	btn.text = label_text
-	btn.add_theme_font_size_override("font_size", 7)
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_stylebox_override("normal", _make_box_style(bg, border, 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_box_style(bg.lightened(0.15), border.lightened(0.15), 1, 3))
-	btn.add_theme_stylebox_override("pressed", _make_box_style(bg.darkened(0.15), border, 1, 3))
-	btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.10, 0.11, 0.14), Color(0.26, 0.28, 0.32), 1, 3))
-	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
-	btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.52))
-	return btn
-
-
-func _make_box_style(bg: Color, border: Color, border_width: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(border_width)
-	sb.set_corner_radius_all(0)
-	sb.anti_aliasing = false
-	sb.content_margin_left = pad
-	sb.content_margin_right = pad
-	sb.content_margin_top = maxi(2, pad - 1)
-	sb.content_margin_bottom = maxi(2, pad - 1)
-	return sb
-
-
 # ==============================================================================
-# Inner Class: MintItemPopup (Layer 75)
+# Inner Class: MintItemPopup (Layer 75) — Preserved for Legacy Callers
 # ==============================================================================
 
 class MintItemPopup extends CanvasLayer:
@@ -811,7 +1713,7 @@ class MintItemPopup extends CanvasLayer:
 	func _build_ui() -> void:
 		var backdrop := ColorRect.new()
 		backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-		backdrop.color = Color(0.0, 0.0, 0.0, 0.62)
+		backdrop.color = Color(0.0, 0.0, 0.0, 0.56)
 		backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
 		add_child(backdrop)
 
@@ -826,7 +1728,8 @@ class MintItemPopup extends CanvasLayer:
 		var panel := PanelContainer.new()
 		panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		panel.add_theme_stylebox_override("panel", _style_box(Color(0.08, 0.10, 0.14, 0.98), Color(0.46, 0.90, 0.68), 2, 6))
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
 		margin.add_child(panel)
 
 		var vbox := VBoxContainer.new()
@@ -842,21 +1745,23 @@ class MintItemPopup extends CanvasLayer:
 		_member_header = Label.new()
 		_member_header.text = "NATURE MINTS"
 		_member_header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_apply_lbl(_member_header, 9, Color(0.55, 0.98, 0.78))
+		_apply_lbl(_member_header, 9, HD2DMenuIcons.COL_AMBER_FOCUS)
 		header.add_child(_member_header)
 
-		var close_btn := _make_btn("CLOSE", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
+		var close_btn := _make_btn("CLOSE")
 		close_btn.pressed.connect(close)
 		header.add_child(close_btn)
 
 		_nature_label = Label.new()
 		_nature_label.text = "Current Nature: Hardy (Neutral)"
-		_apply_lbl(_nature_label, 8, Color(1.0, 0.90, 0.45))
+		_apply_lbl(_nature_label, 8, HD2DMenuIcons.COL_IVORY)
 		vbox.add_child(_nature_label)
 
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		MesozoicUIStyle.style_scroll_container(scroll)
 		vbox.add_child(scroll)
 
 		_mint_list = VBoxContainer.new()
@@ -866,7 +1771,7 @@ class MintItemPopup extends CanvasLayer:
 
 		_feedback_label = Label.new()
 		_feedback_label.text = "Choose a Mint to reshape stats immediately."
-		_apply_lbl(_feedback_label, 7, Color(0.76, 0.85, 0.94))
+		_apply_lbl(_feedback_label, 7, HD2DMenuIcons.COL_MUTED_TEXT)
 		vbox.add_child(_feedback_label)
 
 	func _refresh_mints() -> void:
@@ -884,9 +1789,9 @@ class MintItemPopup extends CanvasLayer:
 		var mint_ids: Array[String] = GameState.get_usable_mint_item_ids()
 		if mint_ids.is_empty():
 			var none_lbl := Label.new()
-			none_lbl.text = "No Nature Mints in your bag. Visit a Shop to buy Mints!"
+			none_lbl.text = "No Nature Mints in your bag."
 			none_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_apply_lbl(none_lbl, 8, Color(0.66, 0.70, 0.78))
+			_apply_lbl(none_lbl, 8, HD2DMenuIcons.COL_MUTED_TEXT)
 			_mint_list.add_child(none_lbl)
 			return
 
@@ -898,7 +1803,8 @@ class MintItemPopup extends CanvasLayer:
 
 			var row := PanelContainer.new()
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_theme_stylebox_override("panel", _style_box(Color(0.13, 0.16, 0.22), Color(0.30, 0.38, 0.48), 1, 4))
+			row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 5.0, 3.0, 5.0, 3.0))
 			_mint_list.add_child(row)
 
 			var hbox := HBoxContainer.new()
@@ -909,14 +1815,10 @@ class MintItemPopup extends CanvasLayer:
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.text = "%s Mint  x%d\n%s" % [mint_nat.capitalize(), qty, summary]
 			lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_apply_lbl(lbl, 7, Color(0.95, 0.96, 0.92) if can_use else Color(0.55, 0.58, 0.64))
+			_apply_lbl(lbl, 7, HD2DMenuIcons.COL_IVORY if can_use else HD2DMenuIcons.COL_MUTED_TEXT)
 			hbox.add_child(lbl)
 
-			var use_btn := _make_btn(
-				"ACTIVE" if not can_use else "USE",
-				Color(0.14, 0.28, 0.20),
-				Color(0.46, 0.90, 0.68)
-			)
+			var use_btn := _make_btn("ACTIVE" if not can_use else "USE")
 			use_btn.disabled = not can_use
 			var captured_item := item_id
 			var captured_nat := mint_nat
@@ -925,7 +1827,6 @@ class MintItemPopup extends CanvasLayer:
 				if bool(res.get("ok", false)):
 					BattleSFX.play_cue("confirm", self)
 					_feedback_label.text = "%s is now %s!" % [member_name, GameState.get_nature_summary(captured_nat)]
-					_feedback_label.add_theme_color_override("font_color", Color(0.55, 0.98, 0.74))
 					_refresh_mints()
 			)
 			hbox.add_child(use_btn)
@@ -936,35 +1837,16 @@ class MintItemPopup extends CanvasLayer:
 		if _font != null:
 			lbl.add_theme_font_override("font", _font)
 
-	func _make_btn(label_text: String, bg: Color, border: Color) -> Button:
+	func _make_btn(label_text: String) -> Button:
 		var btn := Button.new()
 		btn.text = label_text
-		btn.add_theme_font_size_override("font_size", 7)
-		if _font != null:
-			btn.add_theme_font_override("font", _font)
-		btn.add_theme_stylebox_override("normal", _style_box(bg, border, 1, 3))
-		btn.add_theme_stylebox_override("hover", _style_box(bg.lightened(0.15), border.lightened(0.15), 1, 3))
-		btn.add_theme_stylebox_override("disabled", _style_box(Color(0.10, 0.11, 0.14), Color(0.26, 0.28, 0.32), 1, 3))
-		btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
-		btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.52))
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(btn, _font, 7, false, label_text == "CLOSE")
 		return btn
-
-	func _style_box(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg
-		sb.border_color = border
-		sb.set_border_width_all(border_w)
-		sb.set_corner_radius_all(0)
-		sb.anti_aliasing = false
-		sb.content_margin_left = pad
-		sb.content_margin_right = pad
-		sb.content_margin_top = maxi(2, pad - 1)
-		sb.content_margin_bottom = maxi(2, pad - 1)
-		return sb
 
 
 # ==============================================================================
-# Inner Class: VitaminItemPopup (Layer 75)
+# Inner Class: VitaminItemPopup (Layer 75) — Preserved for Legacy Callers
 # ==============================================================================
 
 class VitaminItemPopup extends CanvasLayer:
@@ -999,7 +1881,7 @@ class VitaminItemPopup extends CanvasLayer:
 
 		var dim := ColorRect.new()
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-		dim.color = Color(0.03, 0.04, 0.07, 0.72)
+		dim.color = Color(0.03, 0.04, 0.07, 0.65)
 		dim.mouse_filter = Control.MOUSE_FILTER_STOP
 		root.add_child(dim)
 
@@ -1009,7 +1891,8 @@ class VitaminItemPopup extends CanvasLayer:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(310, 0)
-		panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.09, 0.11, 0.16, 0.98), Color(0.45, 0.92, 0.70), 2, 8))
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
 		center.add_child(panel)
 
 		var vbox := VBoxContainer.new()
@@ -1018,18 +1901,20 @@ class VitaminItemPopup extends CanvasLayer:
 
 		_header_label = Label.new()
 		_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_style_label(_header_label, 9, Color(0.95, 0.88, 0.42))
+		_style_label(_header_label, 9, HD2DMenuIcons.COL_AMBER_FOCUS)
 		vbox.add_child(_header_label)
 
 		_feedback_label = Label.new()
 		_feedback_label.text = "Select a Vitamin to boost EVs (+10)."
 		_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_style_label(_feedback_label, 7, Color(0.55, 0.95, 0.80))
+		_style_label(_feedback_label, 7, HD2DMenuIcons.COL_IVORY)
 		vbox.add_child(_feedback_label)
 
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(290, 124)
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		MesozoicUIStyle.style_scroll_container(scroll)
 		vbox.add_child(scroll)
 
 		_list_box = VBoxContainer.new()
@@ -1045,27 +1930,22 @@ class VitaminItemPopup extends CanvasLayer:
 		for child in _list_box.get_children():
 			_list_box.remove_child(child)
 			child.queue_free()
-
 		if _party_index < 0 or _party_index >= GameState.party.size():
 			return
-
 		var member: Dictionary = GameState.party[_party_index]
 		var evs := GameState._ensure_member_evs(member)
 		var total := GameState.get_total_evs(member)
 		var rem := maxi(0, GameState.MAX_TOTAL_EV - total)
-		_header_label.text = "%s  —  EVs %d/510 (REM: %d)" % [
-			str(member.get("display_name", "???")).to_upper(), total, rem
-		]
+		_header_label.text = "%s  —  EVs %d/510 (REM: %d)" % [str(member.get("display_name", "???")).to_upper(), total, rem]
 
 		var owned := GameState.get_usable_vitamin_item_ids()
 		if owned.is_empty():
 			var empty_lbl := Label.new()
-			empty_lbl.text = "NO VITAMINS IN BAG. VISIT THE SHOP!"
+			empty_lbl.text = "NO VITAMINS IN BAG."
 			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_style_label(empty_lbl, 7, Color(0.68, 0.72, 0.82))
+			_style_label(empty_lbl, 7, HD2DMenuIcons.COL_MUTED_TEXT)
 			_list_box.add_child(empty_lbl)
 			return
-
 		for item_id in owned:
 			var meta: Dictionary = GameState.VITAMINS[item_id]
 			var stat_key: String = str(meta["stat"])
@@ -1074,22 +1954,19 @@ class VitaminItemPopup extends CanvasLayer:
 			var qty: int = int(GameState.bag.get(item_id, 0))
 			var cur_ev: int = int(evs.get(stat_key, 0))
 			var can_use: bool = GameState.can_use_vitamin(_party_index, item_id)
-
 			var row := PanelContainer.new()
 			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			row.add_theme_stylebox_override("panel", _make_box_style(Color(0.13, 0.16, 0.22), Color(0.30, 0.38, 0.48), 1, 4))
+			row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 5.0, 3.0, 5.0, 3.0))
 			_list_box.add_child(row)
-
 			var hbox := HBoxContainer.new()
 			hbox.add_theme_constant_override("separation", 6)
 			row.add_child(hbox)
-
 			var lbl := Label.new()
 			lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			lbl.text = "%s (+10 %s) x%d  [%d/252]" % [label_str, short_str, qty, cur_ev]
-			_style_label(lbl, 7, Color(0.95, 0.96, 0.92) if can_use else Color(0.55, 0.58, 0.64))
+			_style_label(lbl, 7, HD2DMenuIcons.COL_IVORY if can_use else HD2DMenuIcons.COL_MUTED_TEXT)
 			hbox.add_child(lbl)
-
 			var use_btn := _make_button("MAX" if not can_use else "USE")
 			use_btn.disabled = not can_use
 			var captured_id := item_id
@@ -1099,7 +1976,6 @@ class VitaminItemPopup extends CanvasLayer:
 				if bool(res.get("ok", false)):
 					BattleSFX.play_cue("confirm", self)
 					_feedback_label.text = "+%d %s EV APPLIED!" % [int(res.get("gained", 0)), captured_short]
-					_feedback_label.add_theme_color_override("font_color", Color(0.55, 0.98, 0.74))
 					_refresh_list()
 			)
 			hbox.add_child(use_btn)
@@ -1113,32 +1989,13 @@ class VitaminItemPopup extends CanvasLayer:
 	func _make_button(label_text: String) -> Button:
 		var btn := Button.new()
 		btn.text = label_text
-		btn.add_theme_font_size_override("font_size", 7)
-		if _font != null:
-			btn.add_theme_font_override("font", _font)
-		btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.28, 0.20), Color(0.45, 0.92, 0.70), 1, 3))
-		btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.20, 0.36, 0.28), Color(0.65, 0.98, 0.80), 1, 3))
-		btn.add_theme_stylebox_override("disabled", _make_box_style(Color(0.10, 0.11, 0.14), Color(0.26, 0.28, 0.32), 1, 3))
-		btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
-		btn.add_theme_color_override("font_disabled_color", Color(0.45, 0.47, 0.52))
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(btn, _font, 7, false, label_text == "CLOSE")
 		return btn
-
-	func _make_box_style(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = bg
-		sb.border_color = border
-		sb.set_border_width_all(border_w)
-		sb.set_corner_radius_all(0)
-		sb.anti_aliasing = false
-		sb.content_margin_left = pad
-		sb.content_margin_right = pad
-		sb.content_margin_top = maxi(2, pad - 1)
-		sb.content_margin_bottom = maxi(2, pad - 1)
-		return sb
 
 
 # ==============================================================================
-# Inner Class: MoveReminderPopup (Layer 75)
+# Inner Class: MoveReminderPopup (Layer 75) — Preserved for BuildingInterior
 # ==============================================================================
 
 class MoveReminderPopup extends CanvasLayer:
@@ -1177,7 +2034,7 @@ class MoveReminderPopup extends CanvasLayer:
 
 		var dim := ColorRect.new()
 		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-		dim.color = Color(0.03, 0.04, 0.07, 0.72)
+		dim.color = Color(0.03, 0.04, 0.07, 0.65)
 		dim.mouse_filter = Control.MOUSE_FILTER_STOP
 		root.add_child(dim)
 
@@ -1187,7 +2044,8 @@ class MoveReminderPopup extends CanvasLayer:
 
 		var panel := PanelContainer.new()
 		panel.custom_minimum_size = Vector2(340, 0)
-		panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.09, 0.11, 0.16, 0.98), Color(0.42, 0.86, 1.0), 2, 8))
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
 		center.add_child(panel)
 
 		var vbox := VBoxContainer.new()
@@ -1196,17 +2054,18 @@ class MoveReminderPopup extends CanvasLayer:
 
 		_header_label = Label.new()
 		_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_style_label(_header_label, 9, Color(1.0, 0.90, 0.38))
+		_style_label(_header_label, 9, HD2DMenuIcons.COL_AMBER_FOCUS)
 		vbox.add_child(_header_label)
 
 		_feedback_label = Label.new()
 		_feedback_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_style_label(_feedback_label, 7, Color(0.55, 0.95, 0.80))
+		_style_label(_feedback_label, 7, HD2DMenuIcons.COL_IVORY)
 		vbox.add_child(_feedback_label)
 
 		var scroll := ScrollContainer.new()
 		scroll.custom_minimum_size = Vector2(0, 110)
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		MesozoicUIStyle.style_scroll_container(scroll)
 		vbox.add_child(scroll)
 
 		_list_box = VBoxContainer.new()
@@ -1217,7 +2076,7 @@ class MoveReminderPopup extends CanvasLayer:
 		_preview_label = Label.new()
 		_preview_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		_preview_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_style_label(_preview_label, 7, Color(0.60, 0.88, 0.85))
+		_style_label(_preview_label, 7, HD2DMenuIcons.COL_MUTED_TEXT)
 		vbox.add_child(_preview_label)
 
 		var close_btn := _make_button("CLOSE")
@@ -1231,40 +2090,33 @@ class MoveReminderPopup extends CanvasLayer:
 		for child in _list_box.get_children():
 			_list_box.remove_child(child)
 			child.queue_free()
-
 		if _party_index < 0 or _party_index >= GameState.party.size():
 			return
-
 		var member: Dictionary = GameState.party[_party_index]
 		_header_label.text = "%s  —  MOVE REMINDER" % str(member.get("display_name", "???")).to_upper()
-
 		var relearnable := GameState.get_relearnable_moves(_party_index)
 		if relearnable.is_empty():
 			var empty_lbl := Label.new()
 			empty_lbl.text = "NO EARLIER MOVES TO RELEARN"
 			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			_style_label(empty_lbl, 8, Color(0.55, 0.60, 0.68))
+			_style_label(empty_lbl, 8, HD2DMenuIcons.COL_MUTED_TEXT)
 			_list_box.add_child(empty_lbl)
 			_preview_label.text = ""
 			return
-
 		var first_btn: Button = null
 		for move_id in relearnable:
 			var m := MoveDatabase.get_move(move_id)
 			var m_name := m.display_name.to_upper() if m else move_id.replace("_", " ").to_upper()
 			var m_type := m.element_type.to_upper() if m else "NORMAL"
 			var pwr_str := str(m.power) if (m and m.power > 0) else "--"
-
 			var btn := _make_button("%s  [%s | PWR %s]" % [m_name, m_type, pwr_str])
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.pressed.connect(_on_select_move.bind(move_id))
 			btn.focus_entered.connect(_show_move_preview.bind(move_id))
 			btn.mouse_entered.connect(_show_move_preview.bind(move_id))
 			_list_box.add_child(btn)
-
 			if first_btn == null:
 				first_btn = btn
-
 		if first_btn:
 			first_btn.grab_focus()
 			_show_move_preview(relearnable[0])
@@ -1275,7 +2127,6 @@ class MoveReminderPopup extends CanvasLayer:
 		_busy = true
 		var learned := await GameState.relearn_party_move(_party_index, move_id, _font)
 		_busy = false
-
 		if learned:
 			var m := MoveDatabase.get_move(move_id)
 			var m_name := m.display_name.to_upper() if m else move_id.replace("_", " ").to_upper()
@@ -1287,14 +2138,12 @@ class MoveReminderPopup extends CanvasLayer:
 		if m == null:
 			_preview_label.text = move_id.replace("_", " ").to_upper()
 			return
-
 		var cat := "STATUS"
 		match m.category:
 			MoveVFXData.Category.PHYSICAL:
 				cat = "PHYS"
 			MoveVFXData.Category.SPECIAL:
 				cat = "SPEC"
-
 		var pwr := str(m.power) if m.power > 0 else "--"
 		var acc := "%d%%" % int(round(m.accuracy * 100.0)) if m.accuracy > 0.0 else "SURE"
 		_preview_label.text = "%s (%s / %s)  PWR:%s  ACC:%s  CD:%.1fs" % [
@@ -1304,26 +2153,176 @@ class MoveReminderPopup extends CanvasLayer:
 	func _make_button(text: String) -> Button:
 		var btn := Button.new()
 		btn.text = text
-		if _font:
-			btn.add_theme_font_override("font", _font)
-		btn.add_theme_font_size_override("font_size", 8)
-		btn.add_theme_stylebox_override("normal", _make_box_style(Color(0.14, 0.17, 0.24), Color(0.45, 0.50, 0.60), 1, 4))
-		btn.add_theme_stylebox_override("hover", _make_box_style(Color(0.20, 0.25, 0.36), Color(0.42, 0.86, 1.0), 1, 4))
-		btn.add_theme_stylebox_override("focus", _make_box_style(Color(0.20, 0.25, 0.36), Color(0.42, 0.86, 1.0), 1, 4))
-		btn.add_theme_color_override("font_color", Color(0.96, 0.97, 1.0))
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		MesozoicUIStyle.style_bronze_button(btn, _font, 8, false, text == "CLOSE")
 		return btn
-
-	func _make_box_style(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
-		var style := StyleBoxFlat.new()
-		style.bg_color = bg
-		style.border_color = border
-		style.anti_aliasing = false
-		style.set_border_width_all(border_w)
-		style.set_content_margin_all(pad)
-		return style
 
 	func _style_label(lbl: Label, size: int, color: Color) -> void:
 		if _font:
 			lbl.add_theme_font_override("font", _font)
 		lbl.add_theme_font_size_override("font_size", size)
 		lbl.add_theme_color_override("font_color", color)
+
+
+# ==============================================================================
+# Carved-Basalt & Amber Type Pills, WASD/E Keyboard Navigation & Corner Decor
+# ==============================================================================
+
+func _handle_wasd_e_navigation(keycode: int) -> bool:
+	var vp := get_viewport()
+	if vp == null:
+		return false
+	var cur := vp.gui_get_focus_owner()
+	if keycode == KEY_E:
+		if cur is Button and not (cur as Button).disabled:
+			(cur as Button).pressed.emit()
+			return true
+		return false
+	if is_instance_valid(_popover_panel) and _popover_panel.visible:
+		var p_btns: Array[Button] = []
+		for ch in _popover_panel.find_children("*", "Button", true, false):
+			if ch is Button:
+				p_btns.append(ch as Button)
+		if not p_btns.is_empty():
+			var idx := p_btns.find(cur)
+			if keycode == KEY_W:
+				p_btns[posmod(idx - 1, p_btns.size())].grab_focus()
+				return true
+			elif keycode == KEY_S:
+				p_btns[posmod(idx + 1, p_btns.size())].grab_focus()
+				return true
+			elif keycode == KEY_A:
+				_close_party_popover()
+				_focus_party_strip()
+				return true
+		return false
+	var in_party := cur != null and _party_card_buttons.has(cur)
+	if keycode == KEY_A:
+		_focus_party_strip()
+		return true
+	elif keycode == KEY_D:
+		if not _drawer_buttons.is_empty():
+			_drawer_buttons[0].grab_focus()
+			_update_drawer_focus_arrows(0)
+		return true
+	elif keycode == KEY_W or keycode == KEY_S:
+		var delta_idx := -1 if keycode == KEY_W else 1
+		var list: Array[Button] = _party_card_buttons if in_party else _drawer_buttons
+		if not list.is_empty():
+			var idx := list.find(cur)
+			if idx < 0:
+				idx = 0
+			var nxt := posmod(idx + delta_idx, list.size())
+			list[nxt].grab_focus()
+			if not in_party:
+				_update_drawer_focus_arrows(nxt)
+			return true
+	return false
+
+
+static func _resolve_member_types(member: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var raw_t: Variant = member.get("types", null)
+	if raw_t is Array:
+		for tv in (raw_t as Array):
+			var s := str(tv).strip_edges().capitalize()
+			if not s.is_empty() and not out.has(s):
+				out.append(s)
+	if out.is_empty() and GameState != null:
+		var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+		var sd: Dictionary = GameState.get_species_data(sp_id)
+		var st: Variant = sd.get("types", null)
+		if st is Array:
+			for tv in (st as Array):
+				var s := str(tv).strip_edges().capitalize()
+				if not s.is_empty() and not out.has(s):
+					out.append(s)
+		elif sd.has("type"):
+			var s := str(sd.get("type", "")).strip_edges().capitalize()
+			if not s.is_empty():
+				out.append(s)
+		elif sd.has("type_1"):
+			var s1 := str(sd.get("type_1", "")).strip_edges().capitalize()
+			var s2 := str(sd.get("type_2", "")).strip_edges().capitalize()
+			if not s1.is_empty():
+				out.append(s1)
+			if not s2.is_empty() and s2 != s1:
+				out.append(s2)
+	if out.is_empty():
+		out.append("Normal")
+	return out
+
+
+func _make_type_micro_pill(type_upper: String) -> PanelContainer:
+	const TYPE_COLS: Dictionary = {
+		"FIRE": Color("#D84A28"), "WATER": Color("#2E7AD8"), "GRASS": Color("#389648"),
+		"ELECTRIC": Color("#CFA018"), "ROCK": Color("#8A7242"), "GROUND": Color("#A87E3C"),
+		"BUG": Color("#7A9824"), "FLYING": Color("#5C78C4"), "POISON": Color("#8A3E98"),
+		"ICE": Color("#3E9EB8"), "DRAGON": Color("#5846C4"), "DARK": Color("#483C34"),
+		"STEEL": Color("#687488"), "PSYCHIC": Color("#C84478"), "GHOST": Color("#5A4284"),
+		"FIGHTING": Color("#A83428"), "FAIRY": Color("#C46898"), "NORMAL": Color("#76726A"),
+	}
+	var bg: Color = TYPE_COLS.get(type_upper, Color("#6A6860")) as Color
+	var pill := PanelContainer.new()
+	pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(bg, bg.lightened(0.32), 4, 1, 1, false))
+
+	var lbl := Label.new()
+	lbl.text = type_upper
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", 4)
+	lbl.add_theme_color_override("font_color", Color("#FFFDF6"))
+	lbl.add_theme_color_override("font_shadow_color", Color(0.04, 0.04, 0.06, 0.85))
+	lbl.add_theme_constant_override("shadow_offset_x", 0)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	lbl.add_theme_constant_override("outline_size", 0)
+	pill.add_child(lbl)
+	return pill
+
+
+class _PartyPortraitGlow extends Control:
+	## Subtle warm backlight inside Active Party portrait sockets so dark sprites pop cleanly!
+	var highlighted: bool = false
+
+	func _draw() -> void:
+		var c := size * 0.5
+		var rad := minf(size.x, size.y) * 0.46
+		if highlighted:
+			draw_circle(c, rad, Color(1.0, 0.78, 0.30, 0.24))
+			draw_circle(c, rad * 0.62, Color(1.0, 0.93, 0.70, 0.22))
+		else:
+			draw_circle(c, rad, Color(0.95, 0.80, 0.48, 0.11))
+
+
+class _BasaltAmberFrameOverlay extends Control:
+	## Draws weathered carved basalt bevel corners + 4 glowing raw-amber corner crystals
+	## + subtle fossil-spiral rivets matching the Kindle Isles Expedition Archive Paleodex modal!
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		if r.size.x < 12.0 or r.size.y < 12.0:
+			return
+		# Subtle inner hammered-gold hairline inset
+		draw_rect(r.grow(-3.0), Color(0.84, 0.64, 0.28, 0.34), false, 1.0)
+		# 4 glowing raw-amber corner crystals tucked cleanly on the outer beveled corners!
+		var corners: Array[Vector2] = [
+			Vector2(2.5, 2.5),
+			Vector2(r.size.x - 2.5, 2.5),
+			Vector2(2.5, r.size.y - 2.5),
+			Vector2(r.size.x - 2.5, r.size.y - 2.5),
+		]
+		for c in corners:
+			draw_rect(Rect2(c - Vector2(2.5, 2.5), Vector2(5.0, 5.0)), Color("#1C1A1E"))
+			var pts := PackedVector2Array([
+				c + Vector2(0.0, -2.5), c + Vector2(2.5, 0.0),
+				c + Vector2(0.0, 2.5), c + Vector2(-2.5, 0.0),
+			])
+			draw_colored_polygon(pts, Color("#E89624"))
+			draw_rect(Rect2(c - Vector2(0.8, 1.0), Vector2(1.6, 1.6)), Color("#FFF0A4"))
+

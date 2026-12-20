@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_zephyrodon.tres" id="enc_data"]
+
+[node name="ShrineOrigZephyrodon" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_zephyrodon"
+legendary_species_id = "zephyrodon"
+boss_level = 76
+cave_theme = "storm_ruins"
+biome_layout_override = "sky_pillar_summit"
+shrine_title_override = "GEYSERWIND SKY-SPINE PERCH"
+entrance_style_override = "descend_sky"
+cry_line_override = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!"
+ambient_cue_override = "amb_summit_wind"
+shrine_bgm_override = "bgm_shrine_sky_pillar"
+battle_bgm_override = "bgm_battle_legendary_sky"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/geyserwind_hall.tscn"

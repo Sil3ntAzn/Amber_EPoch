@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Texture2D" path="res://assets/sprites/shiny/kyurem.png" id="2_shsp"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="3_shsh"]
+[ext_resource type="Texture2D" path="res://assets/sprites/legendaries/kyurem_portrait_roar_shiny.png" id="4_shpt"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "kyurem"
+display_name = "Kyurem"
+level = 76
+title_tag = "GLACIAL SOVEREIGN"
+roar_dialogue_line = "KRYUUU-AAAHH!! The obsidian frost monolith shatters as Kyurem unleashes sub-zero fury!"
+cry_sfx = "kyurem"
+encounter_bgm = "bgm_battle_legendary_ice"
+arena_environment_id = "storm_glass_deck"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "EVENING_STORM"
+cinematic_style = 1
+element_color = Color(0.337255, 0.894118, 1, 1)
+secondary_color = Color(0.847059, 0.980392, 1, 1)
+lighting_mood = "glacial_aurora"
+starts_sealed = true
+required_key_item = "cryo_shard"
+encounter_flag = "shrine_frosthearth_kyurem"
+sealed_inscription_title = "FROSTHEARTH MONOLITH SEAL"
+sealed_inscription_text = "Frost-rimed bronze runes whisper across the chasm: 'Present the Cryo Shard to fracture the ancient obsidian prison.'"
+shiny_odds_denominator = 256
+shiny_sprite_frames = ExtResource("2_shsp")
+shiny_palette_shader = ExtResource("3_shsh")
+shiny_portrait_texture = ExtResource("4_shpt")
+debug_force_shiny = false

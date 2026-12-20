@@ -1,0 +1,13 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mechanics/RotomCatalog.gd" id="1_rotom"]
+
+[sub_resource type="RectangleShape2D" id="Rect_RotomCatalog"]
+size = Vector2(28, 22)
+
+[node name="RotomCatalog" type="Area2D"]
+texture_filter = 1
+script = ExtResource("1_rotom")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("Rect_RotomCatalog")

@@ -20,16 +20,16 @@ const COST_PRINT_1: int = 100
 const COST_PRINT_5: int = 500
 const DOUBLE_YIELD_DURATION_SEC: float = 60.0
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.138, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.32, 0.36, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.34, 0.36, 1.0)
 
 const STANDARD_LOOT_POOL: Array[Dictionary] = [
-	{ "id": "great_orb",             "name": "Great Orb",             "tier": "ORB",    "qty": 2, "weight": 20 },
-	{ "id": "ultra_orb",             "name": "Ultra Orb",             "tier": "ORB",    "qty": 1, "weight": 15 },
+	{ "id": "great_orb",             "name": "Great Ball",            "tier": "BALL",   "qty": 2, "weight": 20 },
+	{ "id": "ultra_orb",             "name": "Ultra Ball",            "tier": "BALL",   "qty": 1, "weight": 15 },
 	{ "id": "amber_claw_fossil",     "name": "Amber Claw Fossil",     "tier": "FOSSIL", "qty": 1, "weight": 12 },
 	{ "id": "basalt_crest_fossil",   "name": "Basalt Crest Fossil",   "tier": "FOSSIL", "qty": 1, "weight": 12 },
 	{ "id": "storm_wing_fossil",     "name": "Storm Wing Fossil",     "tier": "FOSSIL", "qty": 1, "weight": 10 },
@@ -47,7 +47,7 @@ const STANDARD_LOOT_POOL: Array[Dictionary] = [
 const APEX_LOTTO_POOL: Array[Dictionary] = [
 	{ "id": "amber_catalyst",        "name": "Amber Catalyst",        "tier": "APEX",   "qty": 1, "weight": 22 },
 	{ "id": "ability_patch",         "name": "Ability Patch",         "tier": "APEX",   "qty": 1, "weight": 22 },
-	{ "id": "ultra_orb",             "name": "Ultra Orb",             "tier": "ORB",    "qty": 3, "weight": 20 },
+	{ "id": "ultra_orb",             "name": "Ultra Ball",            "tier": "BALL",   "qty": 3, "weight": 20 },
 	{ "id": "life_orb",              "name": "Life Orb",              "tier": "RELIC",  "qty": 1, "weight": 18 },
 	{ "id": "focus_sash",            "name": "Focus Sash",            "tier": "RELIC",  "qty": 1, "weight": 18 },
 ]
@@ -83,6 +83,9 @@ func _init(font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	if GameState != null and not GameState.tokens_changed.is_connected(_on_tokens_changed):
 		GameState.tokens_changed.connect(_on_tokens_changed)
@@ -297,8 +300,8 @@ func _build_ui() -> void:
 	_panel.name = "AmberFabricatorCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(348.0, 214.0)
-	_border_sb = _make_box(COLOR_OBSIDIAN, COLOR_CYAN, 2, 8)
-	_panel.add_theme_stylebox_override("panel", _border_sb)
+	_border_sb = null
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -344,11 +347,11 @@ func _build_ui() -> void:
 	# Fabricated Output Tray
 	var tray := PanelContainer.new()
 	tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	tray.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_AMBER.darkened(0.30), 1, 6))
+	tray.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 5, Color("#8C6239")))
 	vbox.add_child(tray)
 
 	_output_lbl = Label.new()
-	_output_lbl.text = "Synthesize Catch Orbs, Evolution Relics, Fossils, Nature Mints & Ability Patches!\nFeed 100 Tokens (x1) or 500 Tokens (x5) to begin."
+	_output_lbl.text = "Synthesize Poké Balls, Evolution Relics, Fossils, Nature Mints & Ability Patches!\nFeed 100 Tokens (x1) or 500 Tokens (x5) to begin."
 	_output_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_label(_output_lbl, 7, Color(0.90, 0.94, 0.98))
 	tray.add_child(_output_lbl)

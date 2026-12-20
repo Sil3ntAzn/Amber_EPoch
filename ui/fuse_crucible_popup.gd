@@ -53,19 +53,30 @@ var _status_lbl: Label = null
 var _pair_a_lbl: Label = null
 var _pair_b_lbl: Label = null
 var _fwd_sprite: TextureRect = null
+var _fwd_shiny_vfx: ShinySparkleVFX = null
 var _fwd_name_lbl: Label = null
 var _fwd_info_lbl: Label = null
+var _fwd_alt_row: PanelContainer = null
+var _fwd_alt_lbl: Label = null
+var _fwd_alt_prev_btn: Button = null
+var _fwd_alt_next_btn: Button = null
 var _fwd_var_btn: Button = null
 var _fwd_fuse_btn: Button = null
 var _rev_sprite: TextureRect = null
+var _rev_shiny_vfx: ShinySparkleVFX = null
 var _rev_name_lbl: Label = null
 var _rev_info_lbl: Label = null
+var _rev_alt_row: PanelContainer = null
+var _rev_alt_lbl: Label = null
+var _rev_alt_prev_btn: Button = null
+var _rev_alt_next_btn: Button = null
 var _rev_var_btn: Button = null
 var _rev_fuse_btn: Button = null
 
 # Tri-Core UI refs
 var _tri_slot_lbls: Array[Label] = []
 var _tri_sprite: TextureRect = null
+var _tri_shiny_vfx: ShinySparkleVFX = null
 var _tri_name_lbl: Label = null
 var _tri_types_row: HBoxContainer = null
 var _tri_stats_lbl: Label = null
@@ -74,6 +85,13 @@ var _tri_moves_grid: GridContainer = null
 var _tri_sprite_btn: Button = null
 var _tri_fuse_btn: Button = null
 var _tri_auto_btn: Button = null
+var _tri_padlock_icon: TextureRect = null
+var _tri_lock_banner: PanelContainer = null
+var _tri_lock_banner_lbl: Label = null
+var _tri_current_locked: bool = false
+var _tri_current_lock_hint: String = ""
+var _tri_current_boss_id: String = ""
+static var _padlock_tex_cache: ImageTexture = null
 
 
 func setup(p_font: Font = null) -> void:
@@ -84,6 +102,9 @@ func setup(p_font: Font = null) -> void:
 func _ready() -> void:
 	layer = 82
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	MesozoicUIStyle.push_modal_overlay(self)
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	PortedDexLoader.ensure_loaded()
 	PortedDexLoader.ensure_manifest_loaded()
 	_rebuild_eligible_list()
@@ -123,6 +144,36 @@ func _unhandled_input(event: InputEvent) -> void:
 				if k.keycode == KEY_S:
 					get_viewport().set_input_as_handled()
 					open_tricore_sprite_gallery()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					close_popup()
+				JOY_BUTTON_LEFT_SHOULDER:
+					get_viewport().set_input_as_handled()
+					set_mode("dual")
+				JOY_BUTTON_RIGHT_SHOULDER:
+					get_viewport().set_input_as_handled()
+					set_mode("tricore")
+				JOY_BUTTON_DPAD_LEFT:
+					if _mode == "dual":
+						get_viewport().set_input_as_handled()
+						_focused_orientation = "forward"
+				JOY_BUTTON_DPAD_RIGHT:
+					if _mode == "dual":
+						get_viewport().set_input_as_handled()
+						_focused_orientation = "reversed"
+				JOY_BUTTON_Y:
+					get_viewport().set_input_as_handled()
+					if _mode == "dual":
+						if _focused_orientation == "reversed":
+							cycle_reversed_variant()
+						else:
+							cycle_forward_variant()
+					else:
+						open_tricore_sprite_gallery()
 
 
 func get_mode() -> String:
@@ -134,7 +185,7 @@ func set_mode(new_mode: String) -> bool:
 	if clean == "tricore":
 		if not GameState.is_tricore_splicer_unlocked():
 			if is_instance_valid(_status_lbl):
-				_status_lbl.text = "🔒 TRI-CORE LOCKED (%d/%d Stabilizer Shards — Visit Prof. Von Valencius at Splice Port!)" % [
+				_status_lbl.text = "🔒 TRI-CORE LOCKED (%d/%d Stabilizer Shards — Visit Prof. Ginkgo at Splice Port!)" % [
 					GameState.get_tricore_shard_count(),
 					GameState.TRICORE_SHARDS_REQUIRED,
 				]
@@ -255,6 +306,46 @@ func cycle_reversed_variant() -> Dictionary:
 	_refresh_previews()
 	variant_cycled.emit("reversed", _reversed_variant, _reversed_variant_idx)
 	return next_slot
+
+
+func cycle_forward_alt(delta: int) -> int:
+	_focused_orientation = "forward"
+	var pair := get_selected_party_pair()
+	if pair.x < 0 or pair.y < 0:
+		return -1
+	var h_id := str(GameState.party[pair.x].get("species_id", "")).to_lower()
+	var b_id := str(GameState.party[pair.y].get("species_id", "")).to_lower()
+	var pair_k := "%s.%s" % [h_id, b_id]
+	var total := SpriteRegistry.get_alt_count(pair_k)
+	if total <= 1:
+		return 0
+	_forward_variant = FusionSpriteBuilder.VARIANT_BADASS
+	_forward_variant_idx = posmod(_forward_variant_idx + delta, total)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
+	_refresh_previews()
+	variant_cycled.emit("forward", _forward_variant, _forward_variant_idx)
+	return _forward_variant_idx
+
+
+func cycle_reversed_alt(delta: int) -> int:
+	_focused_orientation = "reversed"
+	var pair := get_selected_party_pair()
+	if pair.x < 0 or pair.y < 0:
+		return -1
+	var h_id := str(GameState.party[pair.y].get("species_id", "")).to_lower()
+	var b_id := str(GameState.party[pair.x].get("species_id", "")).to_lower()
+	var pair_k := "%s.%s" % [h_id, b_id]
+	var total := SpriteRegistry.get_alt_count(pair_k)
+	if total <= 1:
+		return 0
+	_reversed_variant = FusionSpriteBuilder.VARIANT_BADASS
+	_reversed_variant_idx = posmod(_reversed_variant_idx + delta, total)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.03, -2.0)
+	_refresh_previews()
+	variant_cycled.emit("reversed", _reversed_variant, _reversed_variant_idx)
+	return _reversed_variant_idx
 
 
 func confirm_fusion(use_reversed: bool = false, auto_save: bool = false) -> Dictionary:
@@ -456,6 +547,26 @@ func confirm_triple_fusion(auto_save: bool = false) -> Dictionary:
 	if idxs.size() != 3:
 		return { "ok": false, "reason": "need_three_unfused" }
 
+	var sp_check: Array[String] = [
+		str(GameState.party[idxs[0]].get("species_id", "")).to_lower(),
+		str(GameState.party[idxs[1]].get("species_id", "")).to_lower(),
+		str(GameState.party[idxs[2]].get("species_id", "")).to_lower(),
+	]
+	var boss_fid := TriCoreRegistry.resolve_triple_fusion_id(sp_check)
+	if not boss_fid.is_empty() and not GameState.is_triple_fusion_unlocked(boss_fid):
+		var lock_hint := GameState.get_triple_boss_unlock_hint(boss_fid)
+		if is_instance_valid(_status_lbl):
+			_status_lbl.text = lock_hint
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -2.0)
+		return {
+			"ok": false,
+			"locked": true,
+			"fusion_id": boss_fid,
+			"unlock_hint": lock_hint,
+			"reason": lock_hint,
+		}
+
 	var res := GameState.fuse_triple_party_members(
 		idxs,
 		_tri_selected_moves,
@@ -509,7 +620,9 @@ func _build_ui() -> void:
 	root.add_child(margin)
 
 	var frame := PanelContainer.new()
-	frame.add_theme_stylebox_override("panel", _make_style(Color(0.05, 0.07, 0.13, 0.98), Color(0.76, 0.44, 1.0), 2, 5))
+	frame.name = "FuseCrucibleOuterFrame"
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(8, 6))
 	margin.add_child(frame)
 
 	var vbox := VBoxContainer.new()
@@ -523,10 +636,10 @@ func _build_ui() -> void:
 
 	var title := Label.new()
 	title.text = "✦ FUSE CRUCIBLE ✦"
-	_style_label(title, 8, Color(1.0, 0.86, 0.36))
+	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	hdr.add_child(title)
 
-	_tab_dual_btn = _make_btn("[Q] DUAL SPLICE", Color(0.10, 0.22, 0.30), Color(0.24, 0.92, 1.0))
+	_tab_dual_btn = _make_btn("[Q] DUAL SPLICE", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_AMBER_GOLD)
 	_tab_dual_btn.name = "DualSpliceTabButton"
 	_tab_dual_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_dual_btn.pressed.connect(func() -> void: set_mode("dual"))
@@ -534,13 +647,14 @@ func _build_ui() -> void:
 
 	var tri_unlocked := GameState.is_tricore_splicer_unlocked()
 	var tri_label := "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] 🔒 TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
-	_tab_tri_btn = _make_btn(tri_label, Color(0.24, 0.16, 0.06) if tri_unlocked else Color(0.14, 0.12, 0.18), Color(1.0, 0.78, 0.22) if tri_unlocked else Color(0.55, 0.48, 0.62))
+	_tab_tri_btn = _make_btn(tri_label, MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 	_tab_tri_btn.name = "TriCoreTabButton"
 	_tab_tri_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tab_tri_btn.pressed.connect(func() -> void: set_mode("tricore"))
 	hdr.add_child(_tab_tri_btn)
 
-	var close_btn := _make_btn("CLOSE", Color(0.28, 0.12, 0.14), Color(0.92, 0.38, 0.42))
+	var close_btn := _make_btn("CLOSE", Color("#331919"), MesozoicUIStyle.COL_DANGER_CRIMSON)
+	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 6, false, true)
 	close_btn.pressed.connect(close_popup)
 	hdr.add_child(close_btn)
 
@@ -554,36 +668,40 @@ func _build_ui() -> void:
 	sel_row.add_theme_constant_override("separation", 4)
 	_dual_container.add_child(sel_row)
 
-	var a_prev := _make_btn("<", Color(0.11, 0.15, 0.24), Color(0.24, 0.92, 1.0))
+	var a_prev := _make_btn("<", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
+	MesozoicUIStyle.style_bronze_button(a_prev, pixel_font, 6, false)
 	a_prev.pressed.connect(cycle_slot_a.bind(-1))
 	sel_row.add_child(a_prev)
 
 	_pair_a_lbl = Label.new()
 	_pair_a_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pair_a_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_pair_a_lbl, 7, Color(0.40, 0.94, 1.0))
+	_style_label(_pair_a_lbl, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	sel_row.add_child(_pair_a_lbl)
 
-	var a_next := _make_btn(">", Color(0.11, 0.15, 0.24), Color(0.24, 0.92, 1.0))
+	var a_next := _make_btn(">", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
+	MesozoicUIStyle.style_bronze_button(a_next, pixel_font, 6, false)
 	a_next.pressed.connect(cycle_slot_a.bind(1))
 	sel_row.add_child(a_next)
 
 	var plus_lbl := Label.new()
 	plus_lbl.text = "  ×  "
-	_style_label(plus_lbl, 8, Color(1.0, 0.80, 0.28))
+	_style_label(plus_lbl, 8, MesozoicUIStyle.COL_AMBER_GOLD)
 	sel_row.add_child(plus_lbl)
 
-	var b_prev := _make_btn("<", Color(0.16, 0.12, 0.24), Color(0.84, 0.50, 1.0))
+	var b_prev := _make_btn("<", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
+	MesozoicUIStyle.style_bronze_button(b_prev, pixel_font, 6, false)
 	b_prev.pressed.connect(cycle_slot_b.bind(-1))
 	sel_row.add_child(b_prev)
 
 	_pair_b_lbl = Label.new()
 	_pair_b_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_pair_b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_pair_b_lbl, 7, Color(0.88, 0.62, 1.0))
+	_style_label(_pair_b_lbl, 7, MesozoicUIStyle.COL_CREAM_TEXT)
 	sel_row.add_child(_pair_b_lbl)
 
-	var b_next := _make_btn(">", Color(0.16, 0.12, 0.24), Color(0.84, 0.50, 1.0))
+	var b_next := _make_btn(">", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_LIGHT)
+	MesozoicUIStyle.style_bronze_button(b_next, pixel_font, 6, false)
 	b_next.pressed.connect(cycle_slot_b.bind(1))
 	sel_row.add_child(b_next)
 
@@ -592,19 +710,29 @@ func _build_ui() -> void:
 	cards.add_theme_constant_override("separation", 6)
 	_dual_container.add_child(cards)
 
-	var fwd_parts := _build_preview_card("FORWARD (HEAD A + BODY B)", Color(0.22, 0.92, 1.0), false)
+	var fwd_parts := _build_preview_card("FORWARD (HEAD A + BODY B)", MesozoicUIStyle.COL_BRONZE_LIGHT, false)
 	cards.add_child(fwd_parts["panel"] as Control)
 	_fwd_sprite = fwd_parts["sprite"] as TextureRect
+	_fwd_shiny_vfx = fwd_parts["shiny_vfx"] as ShinySparkleVFX
 	_fwd_name_lbl = fwd_parts["name"] as Label
 	_fwd_info_lbl = fwd_parts["info"] as Label
+	_fwd_alt_row = fwd_parts["alt_row"] as PanelContainer
+	_fwd_alt_lbl = fwd_parts["alt_lbl"] as Label
+	_fwd_alt_prev_btn = fwd_parts["alt_prev"] as Button
+	_fwd_alt_next_btn = fwd_parts["alt_next"] as Button
 	_fwd_var_btn = fwd_parts["var_btn"] as Button
 	_fwd_fuse_btn = fwd_parts["fuse_btn"] as Button
 
-	var rev_parts := _build_preview_card("REVERSED (HEAD B + BODY A)", Color(1.0, 0.68, 0.24), true)
+	var rev_parts := _build_preview_card("REVERSED (HEAD B + BODY A)", MesozoicUIStyle.COL_AMBER_GOLD, true)
 	cards.add_child(rev_parts["panel"] as Control)
 	_rev_sprite = rev_parts["sprite"] as TextureRect
+	_rev_shiny_vfx = rev_parts["shiny_vfx"] as ShinySparkleVFX
 	_rev_name_lbl = rev_parts["name"] as Label
 	_rev_info_lbl = rev_parts["info"] as Label
+	_rev_alt_row = rev_parts["alt_row"] as PanelContainer
+	_rev_alt_lbl = rev_parts["alt_lbl"] as Label
+	_rev_alt_prev_btn = rev_parts["alt_prev"] as Button
+	_rev_alt_next_btn = rev_parts["alt_next"] as Button
 	_rev_var_btn = rev_parts["var_btn"] as Button
 	_rev_fuse_btn = rev_parts["fuse_btn"] as Button
 
@@ -621,7 +749,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "[V] Cycle Variant   |   [Q/E] Switch Dual / Tri-Core Mode"
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_status_lbl, 6, Color(0.72, 0.84, 0.94))
+	_style_label(_status_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(_status_lbl)
 
 
@@ -661,26 +789,71 @@ func _build_tricore_ui(parent: VBoxContainer) -> void:
 	parent.add_child(body)
 
 	var left_panel := PanelContainer.new()
-	left_panel.custom_minimum_size = Vector2(126.0, 0.0)
-	left_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.16, 0.98), Color(1.0, 0.78, 0.22), 1, 4))
+	left_panel.name = "TriCorePreviewCard"
+	left_panel.custom_minimum_size = Vector2(130.0, 0.0)
+	left_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	left_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 5.0, 6.0, 5.0))
 	body.add_child(left_panel)
 
 	var lv := VBoxContainer.new()
 	lv.add_theme_constant_override("separation", 2)
 	left_panel.add_child(lv)
 
+	var sprite_bezel := PanelContainer.new()
+	sprite_bezel.name = "TriCoreSpriteBezel"
+	sprite_bezel.custom_minimum_size = Vector2(70.0, 70.0)
+	sprite_bezel.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	sprite_bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sprite_bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite_bezel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_riveted_bronze_portrait_bezel_9slice(4, true))
+	lv.add_child(sprite_bezel)
+
+	var sprite_stage := Control.new()
+	sprite_stage.name = "TriCoreSpriteStage"
+	sprite_stage.custom_minimum_size = Vector2(60.0, 60.0)
+	sprite_stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sprite_stage.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sprite_stage.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sprite_bezel.add_child(sprite_stage)
+
 	_tri_sprite = TextureRect.new()
 	_tri_sprite.name = "TriCorePreviewSprite"
-	_tri_sprite.custom_minimum_size = Vector2(56.0, 56.0)
-	_tri_sprite.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_tri_sprite.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_tri_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_tri_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_tri_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	lv.add_child(_tri_sprite)
+	sprite_stage.add_child(_tri_sprite)
+
+	_tri_shiny_vfx = ShinySparkleVFX.new()
+	_tri_shiny_vfx.name = "TriCoreShinySparkleVFX"
+	_tri_shiny_vfx.z_index = 2
+	_tri_shiny_vfx.scale = Vector2(0.55, 0.55)
+	sprite_stage.add_child(_tri_shiny_vfx)
+	_tri_shiny_vfx.set_emission_extents(Vector2(36.0, 36.0))
+	_tri_shiny_vfx.position = Vector2(30.0, 30.0)
+	sprite_stage.resized.connect(func() -> void:
+		if is_instance_valid(_tri_shiny_vfx):
+			_tri_shiny_vfx.position = sprite_stage.size * 0.5
+	)
+
+	_tri_padlock_icon = TextureRect.new()
+	_tri_padlock_icon.name = "TriCoreBasaltPadlock"
+	_tri_padlock_icon.texture = _make_basalt_padlock_texture()
+	_tri_padlock_icon.set_anchors_preset(Control.PRESET_CENTER)
+	_tri_padlock_icon.offset_left = -13.0
+	_tri_padlock_icon.offset_right = 13.0
+	_tri_padlock_icon.offset_top = -15.0
+	_tri_padlock_icon.offset_bottom = 15.0
+	_tri_padlock_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_tri_padlock_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_tri_padlock_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tri_padlock_icon.visible = false
+	sprite_stage.add_child(_tri_padlock_icon)
 
 	_tri_name_lbl = Label.new()
+	_tri_name_lbl.name = "TriCoreNameLabel"
 	_tri_name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_tri_name_lbl, 7, Color(1.0, 0.90, 0.38))
+	_style_label(_tri_name_lbl, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	lv.add_child(_tri_name_lbl)
 
 	_tri_types_row = HBoxContainer.new()
@@ -691,18 +864,20 @@ func _build_tricore_ui(parent: VBoxContainer) -> void:
 	_tri_stats_lbl = Label.new()
 	_tri_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_tri_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_tri_stats_lbl, 6, Color(0.84, 0.94, 1.0))
+	_style_label(_tri_stats_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 	lv.add_child(_tri_stats_lbl)
 
-	_tri_sprite_btn = _make_btn("[S] CHANGE SPRITE", Color(0.09, 0.19, 0.28), Color(0.24, 0.94, 1.0))
+	_tri_sprite_btn = _make_btn("[S] CHANGE SPRITE", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 	_tri_sprite_btn.pressed.connect(func() -> void: open_tricore_sprite_gallery())
 	lv.add_child(_tri_sprite_btn)
 
-	# Right panel: Ability Selector + 4-Move Picker Grid + Fuse Button
+	# Right panel: Ability Selector + 4-Move Picker Grid + Lock Gate Banner + Fuse Button
 	var right_panel := PanelContainer.new()
+	right_panel.name = "TriCoreConfigPanel"
 	right_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	right_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.16, 0.98), Color(0.24, 0.92, 1.0), 1, 4))
+	right_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	right_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 5.0, 6.0, 5.0))
 	body.add_child(right_panel)
 
 	var rv := VBoxContainer.new()
@@ -713,27 +888,29 @@ func _build_tricore_ui(parent: VBoxContainer) -> void:
 	ab_row.add_theme_constant_override("separation", 3)
 	rv.add_child(ab_row)
 
-	var ab_prev := _make_btn("<", Color(0.12, 0.16, 0.24), Color(1.0, 0.80, 0.26))
+	var ab_prev := _make_btn("<", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_AMBER_GOLD)
 	ab_prev.pressed.connect(cycle_tricore_ability.bind(-1))
 	ab_row.add_child(ab_prev)
 
 	_tri_ab_lbl = Label.new()
 	_tri_ab_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tri_ab_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_tri_ab_lbl, 6, Color(1.0, 0.88, 0.42))
+	_style_label(_tri_ab_lbl, 6, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	ab_row.add_child(_tri_ab_lbl)
 
-	var ab_next := _make_btn(">", Color(0.12, 0.16, 0.24), Color(1.0, 0.80, 0.26))
+	var ab_next := _make_btn(">", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_AMBER_GOLD)
 	ab_next.pressed.connect(cycle_tricore_ability.bind(1))
 	ab_row.add_child(ab_next)
 
 	var mv_hdr := Label.new()
 	mv_hdr.text = "SELECT 4 MOVES FROM COMBINED 3-PARENT POOL:"
-	_style_label(mv_hdr, 6, Color(0.64, 0.90, 1.0))
+	_style_label(mv_hdr, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	rv.add_child(mv_hdr)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	rv.add_child(scroll)
 
 	_tri_moves_grid = GridContainer.new()
@@ -743,8 +920,40 @@ func _build_tricore_ui(parent: VBoxContainer) -> void:
 	_tri_moves_grid.add_theme_constant_override("v_separation", 3)
 	scroll.add_child(_tri_moves_grid)
 
-	_tri_fuse_btn = _make_btn("✦ EXECUTE TRI-CORE SPLICE (+10% APEX) ✦", Color(0.28, 0.18, 0.04), Color(1.0, 0.82, 0.24))
+	# Carved-Bronze Boss-Defeat Lock Gate Banner (shown whenever the selected Triple Fusion boss is undefeated)
+	_tri_lock_banner = PanelContainer.new()
+	_tri_lock_banner.name = "TriCoreBossLockBanner"
+	_tri_lock_banner.visible = false
+	_tri_lock_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_tri_lock_banner.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 3.0, 6.0, 3.0))
+	rv.add_child(_tri_lock_banner)
+
+	var lock_hb := HBoxContainer.new()
+	lock_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	lock_hb.add_theme_constant_override("separation", 5)
+	_tri_lock_banner.add_child(lock_hb)
+
+	var mini_lock := TextureRect.new()
+	mini_lock.name = "TriCoreBannerPadlockIcon"
+	mini_lock.texture = _make_basalt_padlock_texture()
+	mini_lock.custom_minimum_size = Vector2(12.0, 14.0)
+	mini_lock.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	mini_lock.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	mini_lock.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mini_lock.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	lock_hb.add_child(mini_lock)
+
+	_tri_lock_banner_lbl = Label.new()
+	_tri_lock_banner_lbl.name = "TriCoreBossLockHintLabel"
+	_tri_lock_banner_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_tri_lock_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_tri_lock_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(_tri_lock_banner_lbl, 5, Color("#FFE8B0"))
+	lock_hb.add_child(_tri_lock_banner_lbl)
+
+	_tri_fuse_btn = _make_btn("✦ EXECUTE TRI-CORE SPLICE (+10% APEX) ✦", Color("#2B1F11"), MesozoicUIStyle.COL_AMBER_GOLD)
 	_tri_fuse_btn.name = "TriCoreConfirmButton"
+	MesozoicUIStyle.style_bronze_button(_tri_fuse_btn, pixel_font, 6, true, false)
 	_tri_fuse_btn.pressed.connect(func() -> void: confirm_triple_fusion(false))
 	rv.add_child(_tri_fuse_btn)
 
@@ -758,17 +967,17 @@ func _refresh_mode_visibility() -> void:
 
 	var tri_unlocked := GameState.is_tricore_splicer_unlocked()
 	if is_instance_valid(_tab_dual_btn):
-		_tab_dual_btn.add_theme_stylebox_override("normal", _make_style(Color(0.08, 0.26, 0.34) if not is_tri else Color(0.10, 0.13, 0.20), Color(0.24, 0.94, 1.0) if not is_tri else Color(0.36, 0.48, 0.60), 1, 3))
+		MesozoicUIStyle.style_bronze_button(_tab_dual_btn, pixel_font, 6, not is_tri)
 	if is_instance_valid(_tab_tri_btn):
 		_tab_tri_btn.text = "[E] ✦ TRI-CORE MODE" if tri_unlocked else "[E] 🔒 TRI-CORE (%d/3)" % GameState.get_tricore_shard_count()
-		_tab_tri_btn.add_theme_stylebox_override("normal", _make_style(Color(0.32, 0.20, 0.05) if is_tri else (Color(0.16, 0.13, 0.08) if tri_unlocked else Color(0.12, 0.10, 0.16)), Color(1.0, 0.82, 0.24) if is_tri else (Color(0.76, 0.58, 0.20) if tri_unlocked else Color(0.45, 0.40, 0.52)), 1, 3))
+		MesozoicUIStyle.style_bronze_button(_tab_tri_btn, pixel_font, 6, is_tri)
 
 
 func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> Dictionary:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.15, 0.98), accent, 1, 5))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 5, accent))
 
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 3)
@@ -788,33 +997,98 @@ func _build_preview_card(heading: String, accent: Color, is_reversed: bool) -> D
 	spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	v.add_child(spr)
 
+	var sh_vfx := ShinySparkleVFX.new()
+	sh_vfx.name = "RevShinySparkleVFX" if is_reversed else "FwdShinySparkleVFX"
+	sh_vfx.z_index = 2
+	sh_vfx.scale = Vector2(0.58, 0.58)
+	spr.add_child(sh_vfx)
+	sh_vfx.set_emission_extents(Vector2(38.0, 34.0))
+	sh_vfx.position = Vector2(72.0, 36.0)
+	spr.resized.connect(func() -> void:
+		if is_instance_valid(sh_vfx):
+			sh_vfx.position = spr.size * 0.5
+	)
+
 	var name_l := Label.new()
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(name_l, 8, Color(1.0, 0.94, 0.48))
+	_style_label(name_l, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	v.add_child(name_l)
 
 	var info_l := Label.new()
 	info_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(info_l, 6, Color(0.84, 0.92, 0.98))
+	_style_label(info_l, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 	v.add_child(info_l)
 
-	var var_btn := _make_btn("[V] CYCLE VARIANT (BADASS)", Color(0.16, 0.12, 0.26), Color(0.82, 0.50, 1.0))
+	# Carved-bronze < / > Infinite Fusion Custom Alt Sprite Cycler (shown when alt_count > 1)
+	var alt_row := PanelContainer.new()
+	alt_row.name = "RevAltCyclerRow" if is_reversed else "FwdAltCyclerRow"
+	alt_row.visible = false
+	alt_row.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	alt_row.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0))
+	v.add_child(alt_row)
+
+	var alt_hb := HBoxContainer.new()
+	alt_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	alt_hb.add_theme_constant_override("separation", 3)
+	alt_row.add_child(alt_hb)
+
+	var alt_prev := Button.new()
+	alt_prev.name = "RevAltPrevBtn" if is_reversed else "FwdAltPrevBtn"
+	alt_prev.text = "<"
+	alt_prev.custom_minimum_size = Vector2(18.0, 13.0)
+	alt_prev.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(alt_prev, pixel_font, 6, false)
+	if is_reversed:
+		alt_prev.pressed.connect(func() -> void: cycle_reversed_alt(-1))
+	else:
+		alt_prev.pressed.connect(func() -> void: cycle_forward_alt(-1))
+	alt_hb.add_child(alt_prev)
+
+	var alt_lbl := Label.new()
+	alt_lbl.name = "RevAltLabel" if is_reversed else "FwdAltLabel"
+	alt_lbl.text = "STD (1/1)"
+	alt_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	alt_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	alt_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(alt_lbl, 6, MesozoicUIStyle.COL_AMBER_BRIGHT)
+	alt_hb.add_child(alt_lbl)
+
+	var alt_next := Button.new()
+	alt_next.name = "RevAltNextBtn" if is_reversed else "FwdAltNextBtn"
+	alt_next.text = ">"
+	alt_next.custom_minimum_size = Vector2(18.0, 13.0)
+	alt_next.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(alt_next, pixel_font, 6, false)
+	if is_reversed:
+		alt_next.pressed.connect(func() -> void: cycle_reversed_alt(1))
+	else:
+		alt_next.pressed.connect(func() -> void: cycle_forward_alt(1))
+	alt_hb.add_child(alt_next)
+
+	var var_btn := _make_btn("[V] SPRITE: APEX <> CLASSIC", MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
+	MesozoicUIStyle.style_bronze_button(var_btn, pixel_font, 6, false)
 	if is_reversed:
 		var_btn.pressed.connect(func() -> void: cycle_reversed_variant())
 	else:
 		var_btn.pressed.connect(func() -> void: cycle_forward_variant())
 	v.add_child(var_btn)
 
-	var fuse_btn := _make_btn("⚡ FUSE REVERSED" if is_reversed else "⚡ FUSE FORWARD", accent.darkened(0.68), accent)
+	var fuse_btn := _make_btn("⚡ FUSE REVERSED" if is_reversed else "⚡ FUSE FORWARD", Color("#2B1F11"), MesozoicUIStyle.COL_AMBER_GOLD)
+	MesozoicUIStyle.style_bronze_button(fuse_btn, pixel_font, 6, true)
 	fuse_btn.pressed.connect(func() -> void: confirm_fusion(is_reversed, false))
 	v.add_child(fuse_btn)
 
 	return {
 		"panel": panel,
 		"sprite": spr,
+		"shiny_vfx": sh_vfx,
 		"name": name_l,
 		"info": info_l,
+		"alt_row": alt_row,
+		"alt_lbl": alt_lbl,
+		"alt_prev": alt_prev,
+		"alt_next": alt_next,
 		"var_btn": var_btn,
 		"fuse_btn": fuse_btn,
 	}
@@ -839,6 +1113,10 @@ func _refresh_previews() -> void:
 		_rev_name_lbl.text = "---"
 		_fwd_info_lbl.text = "Catch or defuse at least 2 unfused creatures to splice DNA."
 		_rev_info_lbl.text = ""
+		if is_instance_valid(_fwd_alt_row):
+			_fwd_alt_row.visible = false
+		if is_instance_valid(_rev_alt_row):
+			_rev_alt_row.visible = false
 		return
 
 	var mon_a: Dictionary = GameState.party[pair.x]
@@ -857,28 +1135,52 @@ func _refresh_previews() -> void:
 	_rev_var_btn.disabled = false
 
 	# Forward Preview (Head A + Body B)
+	var fwd_pair_k := "%s.%s" % [sp_a, sp_b]
+	var fwd_alt_cnt := SpriteRegistry.get_alt_count(fwd_pair_k)
 	var fwd_calc := GameState.compute_fusion_stats(sp_a, sp_b, lv, mon_a, mon_b)
 	var fwd_vis := FusionSpriteBuilder.apply_fusion_visual(_fwd_sprite, sp_a, sp_b, shiny, "", _forward_variant, _forward_variant_idx)
+	SpriteIdleAnimator.apply_to_canvas_item(_fwd_sprite, fwd_pair_k, 0.0)
+	if is_instance_valid(_fwd_shiny_vfx):
+		_fwd_shiny_vfx.set_ambient_active(shiny)
+		if shiny:
+			_fwd_shiny_vfx.play_entry_burst()
 	_fwd_name_lbl.text = str(fwd_calc["display_name"]).to_upper()
 	var f_bs: Dictionary = fwd_calc["base_stats"] as Dictionary
 	_fwd_info_lbl.text = "%s\nHP %d  ATK %d  SPA %d  SPE %d" % [
 		" / ".join(PackedStringArray(fwd_calc["types"] as Array)).to_upper(),
 		int(f_bs["hp"]), int(f_bs["atk"]), int(f_bs["sp_atk"]), int(f_bs["spd"]),
 	]
-	var fwd_src := "CUSTOM" if bool(fwd_vis.get("is_custom_sprite", false)) else "SHADER"
-	_fwd_var_btn.text = "[V] %s (%s)" % [_forward_variant.to_upper(), fwd_src]
+	if is_instance_valid(_fwd_alt_row):
+		_fwd_alt_row.visible = fwd_alt_cnt > 1
+		if fwd_alt_cnt > 1 and is_instance_valid(_fwd_alt_lbl):
+			_fwd_alt_lbl.text = SpriteRegistry.get_alt_label(fwd_pair_k, _forward_variant_idx)
+	var fwd_src := "IF-CUSTOM" if bool(fwd_vis.get("from_if_manifest", false)) else ("CUSTOM" if bool(fwd_vis.get("is_custom_sprite", false)) else "SHADER")
+	var fwd_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_forward_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
+	_fwd_var_btn.text = "[V] %s (%s)" % [fwd_v_lbl, fwd_src]
 
 	# Reversed Preview (Head B + Body A)
+	var rev_pair_k := "%s.%s" % [sp_b, sp_a]
+	var rev_alt_cnt := SpriteRegistry.get_alt_count(rev_pair_k)
 	var rev_calc := GameState.compute_fusion_stats(sp_b, sp_a, lv, mon_b, mon_a)
 	var rev_vis := FusionSpriteBuilder.apply_fusion_visual(_rev_sprite, sp_b, sp_a, shiny, "", _reversed_variant, _reversed_variant_idx)
+	SpriteIdleAnimator.apply_to_canvas_item(_rev_sprite, rev_pair_k, 1.6)
+	if is_instance_valid(_rev_shiny_vfx):
+		_rev_shiny_vfx.set_ambient_active(shiny)
+		if shiny:
+			_rev_shiny_vfx.play_entry_burst()
 	_rev_name_lbl.text = str(rev_calc["display_name"]).to_upper()
 	var r_bs: Dictionary = rev_calc["base_stats"] as Dictionary
 	_rev_info_lbl.text = "%s\nHP %d  ATK %d  SPA %d  SPE %d" % [
 		" / ".join(PackedStringArray(rev_calc["types"] as Array)).to_upper(),
 		int(r_bs["hp"]), int(r_bs["atk"]), int(r_bs["sp_atk"]), int(r_bs["spd"]),
 	]
-	var rev_src := "CUSTOM" if bool(rev_vis.get("is_custom_sprite", false)) else "SHADER"
-	_rev_var_btn.text = "[V] %s (%s)" % [_reversed_variant.to_upper(), rev_src]
+	if is_instance_valid(_rev_alt_row):
+		_rev_alt_row.visible = rev_alt_cnt > 1
+		if rev_alt_cnt > 1 and is_instance_valid(_rev_alt_lbl):
+			_rev_alt_lbl.text = SpriteRegistry.get_alt_label(rev_pair_k, _reversed_variant_idx)
+	var rev_src := "IF-CUSTOM" if bool(rev_vis.get("from_if_manifest", false)) else ("CUSTOM" if bool(rev_vis.get("is_custom_sprite", false)) else "SHADER")
+	var rev_v_lbl := "CLASSIC" if FusionSpriteBuilder.normalize_variant(_reversed_variant) == FusionSpriteBuilder.VARIANT_REFERENCE else "APEX"
+	_rev_var_btn.text = "[V] %s (%s)" % [rev_v_lbl, rev_src]
 
 
 func _refresh_tricore_preview() -> void:
@@ -912,7 +1214,7 @@ func _refresh_tricore_preview() -> void:
 		lv_sum += float(int(mons[si].get("level", 1)))
 		if bool(mons[si].get("is_shiny", false)):
 			any_shiny = true
-		_tri_slot_lbls[si].text = "%s L%d" % [str(mons[si].get("display_name", sp.capitalize())).left(6).to_upper(), int(mons[si].get("level", 1))]
+		_tri_slot_lbls[si].text = "%s L%d" % [str(mons[si].get("display_name", sp.capitalize())).left(9).to_upper(), int(mons[si].get("level", 1))]
 
 	var lv := clampi(int(round(lv_sum / 3.0)), 1, GameState.MAX_LEVEL)
 	var calc := GameState.compute_triple_fusion_stats(sp_ids, lv, mons)
@@ -950,6 +1252,11 @@ func _refresh_tricore_preview() -> void:
 		"selected_sprite_key": _tri_sprite_key,
 	}
 	FusionSpriteBuilder.apply_creature_visual(_tri_sprite, probe_mon)
+	SpriteIdleAnimator.apply_to_canvas_item(_tri_sprite, probe_mon, 0.8)
+	if is_instance_valid(_tri_shiny_vfx):
+		_tri_shiny_vfx.set_ambient_active(any_shiny)
+		if any_shiny:
+			_tri_shiny_vfx.play_entry_burst()
 
 	_tri_name_lbl.text = "✦ %s ✦" % str(calc["display_name"]).to_upper()
 	var t_list: Array = calc["types"] as Array
@@ -957,10 +1264,8 @@ func _refresh_tricore_preview() -> void:
 		var t_str := str(raw_t)
 		var t_col: Color = MoveDatabase.TYPE_COLORS.get(t_str, Color(0.76, 0.80, 0.86)) as Color
 		var pill := PanelContainer.new()
-		var sb := _make_style(t_col.darkened(0.68), t_col, 1, 1)
-		sb.content_margin_left = 3
-		sb.content_margin_right = 3
-		pill.add_theme_stylebox_override("panel", sb)
+		pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pill.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(t_col.darkened(0.64), t_col, 3, 1, 1, false))
 		var tl := Label.new()
 		tl.text = str(BattleHUD.COMPACT_TYPE_TAGS.get(t_str.to_lower(), t_str.left(3).to_upper()))
 		_style_label(tl, 5, t_col.lightened(0.26))
@@ -977,9 +1282,51 @@ func _refresh_tricore_preview() -> void:
 		_tri_ability_idx + 1,
 		maxi(1, _tri_ability_pool.size()),
 	]
-	_tri_fuse_btn.disabled = false
-	_tri_sprite_btn.disabled = false
+
+	# Evaluate strict 3-Head Boss Defeat Unlock Gate for this Triple Fusion recipe
+	var boss_fid := TriCoreRegistry.resolve_triple_fusion_id(sp_ids)
+	if boss_fid.is_empty():
+		boss_fid = TriCoreRegistry.resolve_triple_fusion_id(trio_key)
+	_tri_current_boss_id = boss_fid
+	_tri_current_locked = (not boss_fid.is_empty()) and (not GameState.is_triple_fusion_unlocked(boss_fid))
+	_tri_current_lock_hint = GameState.get_triple_boss_unlock_hint(boss_fid) if _tri_current_locked else ""
+
+	if is_instance_valid(_tri_padlock_icon):
+		_tri_padlock_icon.visible = _tri_current_locked
+	if is_instance_valid(_tri_sprite):
+		_tri_sprite.modulate = Color(0.26, 0.24, 0.22, 0.72) if _tri_current_locked else Color.WHITE
+	if is_instance_valid(_tri_lock_banner):
+		_tri_lock_banner.visible = _tri_current_locked
+	if is_instance_valid(_tri_lock_banner_lbl):
+		_tri_lock_banner_lbl.text = _tri_current_lock_hint
+
+	if _tri_current_locked:
+		_tri_fuse_btn.disabled = true
+		_tri_fuse_btn.text = "SEAL LOCKED — DEFEAT 3-HEAD BOSS"
+		MesozoicUIStyle.style_bronze_button(_tri_fuse_btn, pixel_font, 6, false, true)
+		_tri_sprite_btn.disabled = true
+		if is_instance_valid(_status_lbl):
+			_status_lbl.text = _tri_current_lock_hint
+	else:
+		_tri_fuse_btn.disabled = false
+		_tri_fuse_btn.text = "✦ EXECUTE TRI-CORE SPLICE (+10% APEX) ✦"
+		MesozoicUIStyle.style_bronze_button(_tri_fuse_btn, pixel_font, 6, true, false)
+		_tri_sprite_btn.disabled = false
+		if is_instance_valid(_status_lbl):
+			_status_lbl.text = "[S] Change Sprite  |  ACCORD SEAL VERIFIED — READY TO SPLICE"
 	_refresh_tricore_move_buttons()
+
+
+func is_current_tricore_locked() -> bool:
+	return _tri_current_locked
+
+
+func get_current_tricore_lock_hint() -> String:
+	return _tri_current_lock_hint
+
+
+func refresh_recipe_lock_state() -> void:
+	_refresh_tricore_preview()
 
 
 func _refresh_tricore_move_buttons() -> void:
@@ -991,40 +1338,71 @@ func _refresh_tricore_move_buttons() -> void:
 		var picked := _tri_selected_moves.has(mv_id)
 		var mv := MoveDatabase.get_move(mv_id)
 		var disp := mv.display_name.to_upper() if mv != null else mv_id.replace("_", " ").to_upper()
-		var elem := mv.element_type if mv != null else "Normal"
-		var col: Color = MoveDatabase.TYPE_COLORS.get(elem, Color(0.60, 0.72, 0.84)) as Color
-		var btn := _make_btn(
-			("✓ " if picked else "") + disp.left(11),
-			col.darkened(0.56) if picked else Color(0.09, 0.11, 0.18),
-			Color(1.0, 0.88, 0.34) if picked else col.darkened(0.25)
-		)
+		var btn := Button.new()
+		btn.text = ("✓ " if picked else "") + disp.left(11)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, picked, false)
+		btn.disabled = _tri_current_locked
 		var cap_mv := mv_id
 		btn.pressed.connect(func() -> void: toggle_tricore_move(cap_mv))
 		_tri_moves_grid.add_child(btn)
 
 
-func _make_btn(text: String, bg: Color, border: Color) -> Button:
+func _make_btn(text: String, _bg: Color, _border: Color) -> Button:
 	var btn := Button.new()
 	btn.text = text
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_font_size_override("font_size", 6)
-	btn.add_theme_stylebox_override("normal", _make_style(bg, border.darkened(0.25), 1, 3))
-	btn.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.14), border, 1, 3))
-	btn.add_theme_stylebox_override("focus", _make_style(bg.lightened(0.18), border, 2, 3))
-	btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	MesozoicUIStyle.style_bronze_button(btn, pixel_font, 6, false, false)
 	return btn
 
 
-func _make_style(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(bw)
-	sb.set_content_margin_all(pad)
-	return sb
+static func _make_basalt_padlock_texture() -> ImageTexture:
+	if _padlock_tex_cache != null:
+		return _padlock_tex_cache
+	# Crisp 22x26 pixel-art carved dark-basalt & aged-bronze padlock (TEXTURE_FILTER_NEAREST)
+	var img := Image.create(22, 26, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline := Color("#08080C")
+	var bronze_hi := Color("#D89B42")
+	var bronze_mid := Color("#8C6239")
+	var bronze_sh := Color("#4A331C")
+	var basalt_body := Color("#1E2028")
+	var basalt_hi := Color("#333642")
+	var amber_core := Color("#F4A236")
+	var amber_hi := Color("#FFF0A6")
+
+	# Shackle arch (top)
+	for y in range(2, 12):
+		for x in range(5, 17):
+			var dx := float(x) - 10.5
+			var dy := float(y) - 7.5
+			var is_arch := (y <= 7 and (dx * dx + dy * dy >= 9.0 and dx * dx + dy * dy <= 28.0))
+			var is_leg := (y > 7 and (x >= 5 and x <= 7 or x >= 14 and x <= 16))
+			if is_arch or is_leg:
+				var is_outer := (x == 5 or x == 16 or y == 2)
+				img.set_pixel(x, y, outline if is_outer else (bronze_hi if x < 11 else bronze_mid))
+
+	# Chamfered dark-basalt lock body (y=11..24, x=2..19)
+	for y in range(11, 25):
+		var inset := 1 if (y == 11 or y == 24) else 0
+		for x in range(2 + inset, 20 - inset):
+			if y == 11 or y == 24 or x == 2 + inset or x == 19 - inset:
+				img.set_pixel(x, y, outline)
+			elif y == 12 or x == 3 + inset:
+				img.set_pixel(x, y, bronze_hi)
+			elif y == 23 or x == 18 - inset:
+				img.set_pixel(x, y, bronze_sh)
+			elif y == 13 or y == 22 or x == 4 or x == 17:
+				img.set_pixel(x, y, bronze_mid)
+			else:
+				img.set_pixel(x, y, basalt_hi if y <= 15 else basalt_body)
+
+	# Glowing amber keyhole in center
+	for ky in range(16, 21):
+		for kx in range(9, 13):
+			if ky <= 18 or (kx == 10 or kx == 11):
+				img.set_pixel(kx, ky, amber_hi if (ky == 16 and kx == 10) else amber_core)
+	_padlock_tex_cache = ImageTexture.create_from_image(img)
+	return _padlock_tex_cache
 
 
 func _style_label(lbl: Label, size: int, color: Color) -> void:

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "pyrotitan"
+display_name = "Pyrotitan"
+level = 76
+title_tag = "ERA SOVEREIGN · MANTLE TITAN"
+roar_dialogue_line = "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor in molten amber!"
+cry_sfx = "pyrotitan"
+encounter_bgm = "bgm_battle_legendary_primal"
+arena_environment_id = "volcanic"
+arena_hazard_preset = "caldera_vents"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 3
+element_color = Color(1.000000, 0.392157, 0.141176, 1)
+secondary_color = Color(1.000000, 0.823529, 0.301961, 1)
+lighting_mood = "volcanic_crimson"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_pyrotitan"
+sealed_inscription_title = "WORLDHEARTH MANTLE CRUCIBLE"
+sealed_inscription_text = "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor in molten amber!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

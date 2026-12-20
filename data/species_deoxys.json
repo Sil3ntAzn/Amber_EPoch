@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "base_species_id": "deoxys",
+  "dex_id": 380,
+  "display_name": "Deoxys",
+  "key_item_id": "cosmic_meteorite",
+  "default_form_id": "deoxys_normal",
+  "form_order": [
+    "deoxys_normal",
+    "deoxys_attack",
+    "deoxys_defense",
+    "deoxys_speed"
+  ],
+  "forms": {
+    "deoxys_normal": {
+      "form_id": "deoxys_normal",
+      "short_name": "Normal",
+      "form_label": "Normal Forme",
+      "display_name": "Deoxys",
+      "role_tag": "BALANCED OFFENSE & SPEED",
+      "description": "Balanced extraterrestrial resonance. High dual offenses and swift agility with zero extreme tradeoffs.",
+      "accent_color": "#E86A50",
+      "secondary_color": "#52C8DC",
+      "types": ["Psychic"],
+      "ability": "magic_guard",
+      "hidden_ability": "psychic_surge",
+      "sprite_path": "res://assets/sprites/deoxys_normal.png",
+      "overworld_sprite_path": "res://assets/sprites/deoxys_normal.png",
+      "cooldown_scale": 1.0,
+      "move_speed_scale": 1.0,
+      "base_stats": {
+        "hp": 50,
+        "atk": 150,
+        "def": 50,
+        "sp_atk": 150,
+        "sp_def": 50,
+        "spd": 150
+      }
+    },
+    "deoxys_attack": {
+      "form_id": "deoxys_attack",
+      "short_name": "Attack",
+      "form_label": "Attack Forme",
+      "display_name": "Deoxys-Attack",
+      "role_tag": "GLASS-CANNON NUKE",
+      "description": "Hyper-aggressive cosmic spike configuration. Shattering 180/180 offenses at the cost of fragile defenses.",
+      "accent_color": "#FF4A5A",
+      "secondary_color": "#FF9850",
+      "types": ["Psychic"],
+      "ability": "magic_guard",
+      "hidden_ability": "psychic_surge",
+      "sprite_path": "res://assets/sprites/deoxys_attack.png",
+      "overworld_sprite_path": "res://assets/sprites/deoxys_attack.png",
+      "cooldown_scale": 0.96,
+      "move_speed_scale": 1.02,
+      "base_stats": {
+        "hp": 50,
+        "atk": 180,
+        "def": 20,
+        "sp_atk": 180,
+        "sp_def": 20,
+        "spd": 150
+      }
+    },
+    "deoxys_defense": {
+      "form_id": "deoxys_defense",
+      "short_name": "Defense",
+      "form_label": "Defense Forme",
+      "display_name": "Deoxys-Defense",
+      "role_tag": "HIGH-TOUGHNESS TANK",
+      "description": "Heavy domed cosmic armor. Massive 160/160 defensive walls absorb punishing Apex strikes.",
+      "accent_color": "#58B8F0",
+      "secondary_color": "#90E8FF",
+      "types": ["Psychic"],
+      "ability": "magic_guard",
+      "hidden_ability": "psychic_surge",
+      "sprite_path": "res://assets/sprites/deoxys_defense.png",
+      "overworld_sprite_path": "res://assets/sprites/deoxys_defense.png",
+      "cooldown_scale": 1.08,
+      "move_speed_scale": 0.90,
+      "base_stats": {
+        "hp": 50,
+        "atk": 70,
+        "def": 160,
+        "sp_atk": 70,
+        "sp_def": 160,
+        "spd": 90
+      }
+    },
+    "deoxys_speed": {
+      "form_id": "deoxys_speed",
+      "short_name": "Speed",
+      "form_label": "Speed Forme",
+      "display_name": "Deoxys-Speed",
+      "role_tag": "HYPER-FAST MOBILITY",
+      "description": "Aerodynamic star-streaker frame. Blistering 180 Speed accelerates arena movement and move cooldowns.",
+      "accent_color": "#E668FF",
+      "secondary_color": "#56F2D8",
+      "types": ["Psychic"],
+      "ability": "magic_guard",
+      "hidden_ability": "psychic_surge",
+      "sprite_path": "res://assets/sprites/deoxys_speed.png",
+      "overworld_sprite_path": "res://assets/sprites/deoxys_speed.png",
+      "cooldown_scale": 0.84,
+      "move_speed_scale": 1.22,
+      "base_stats": {
+        "hp": 50,
+        "atk": 95,
+        "def": 90,
+        "sp_atk": 95,
+        "sp_def": 90,
+        "spd": 180
+      }
+    }
+  }
+}

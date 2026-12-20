@@ -93,10 +93,58 @@ func is_overload_active() -> bool:
 func start_summit_gauntlet(player_node: OverworldPlayer = null) -> void:
 	if bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
 		return
-	if not bool(GameState.get_flag(GameState.StoryFlags.ACT3_GAUNTLET_CLEARED, false)):
-		await start_gauntlet_wave_1_korr(player_node)
+	if not bool(GameState.get_flag(GameState.StoryFlags.ACT3_KORR_SERA_DOUBLES_CLEARED, false)) and not bool(GameState.get_flag(GameState.StoryFlags.ACT3_GAUNTLET_CLEARED, false)):
+		await start_korr_sera_doubles_battle(player_node)
 	else:
 		await start_vespera_final_battle(player_node)
+
+
+func start_korr_sera_doubles_battle(player_node: OverworldPlayer = null) -> Dictionary:
+	_climax_stage = 1
+	var cap := maxi(58, GameState.get_current_level_cap())
+	var korr_lead := GameState.create_creature("pyrodon", cap, "adamant")
+	korr_lead["moves"] = ["substitute", "protect", "flare_blitz", "earthquake"]
+	korr_lead["held_item"] = "leftovers"
+	var sera_lead := GameState.create_creature("tidalyx", cap, "timid")
+	sera_lead["moves"] = ["mean_look", "taunt", "hyper_voice", "scald"]
+	sera_lead["held_item"] = "focus_sash"
+	var korr_ace := GameState.create_creature("verdalo", cap + 2, "impish")
+	korr_ace["moves"] = ["rock_slide", "leaf_blade", "protect", "synthesis"]
+	korr_ace["held_item"] = "sitrus_berry"
+	var sera_ace := GameState.create_creature("pteravolt", cap + 2, "modest")
+	sera_ace["moves"] = ["volt_switch", "discharge", "taunt", "bug_buzz"]
+	sera_ace["held_item"] = "life_orb"
+
+	var ctx: Dictionary = {
+		"mode": "trainer",
+		"trainer_id": "act3_korr_sera_doubles",
+		"trainer_name": "Admins Korr & Sera",
+		"boss_id": "admin_korr_sera_duo",
+		"ai_archetype": "taunt_trap_perish_sound",
+		"ally_partner_name": "Rival Vex",
+		"ally_partner_id": "vex",
+		"is_doubles": true,
+		"battle_format": "doubles_2v2",
+		"party_roster": [korr_lead, sera_lead, korr_ace, sera_ace],
+		"prize_money": 4800,
+		"event_flag_to_set": GameState.StoryFlags.ACT3_KORR_SERA_DOUBLES_CLEARED,
+		"secondary_event_flag": GameState.StoryFlags.ACT3_GAUNTLET_CLEARED,
+		"hazard_preset_id": "storm_conduits",
+		"alternating_hazards": PackedStringArray(["tectonic_pulses", "storm_conduits"]),
+		"habitat_id": GameState.current_habitat_id,
+		"weather": GameState.current_overworld_weather,
+	}
+
+	_show_comms_toast(
+		"RIVAL VEX",
+		"Don't hold back—I've got your flank! Korr holds the line while Sera locks our cooldowns. Break them together!",
+		Color(1.0, 0.56, 0.22),
+		"vex"
+	)
+	gauntlet_wave_started.emit(1, "admin_korr_sera_duo", ctx)
+	if auto_launch_battle and not battle_scene_path.is_empty():
+		await GameState.launch_battle(ctx, player_node, battle_scene_path)
+	return ctx
 
 
 func start_gauntlet_wave_1_korr(player_node: OverworldPlayer = null) -> Dictionary:
@@ -134,8 +182,9 @@ func run_valencius_intermission_heal() -> void:
 	BattleSFX.play_heal_chime(self)
 	_show_comms_toast(
 		"PROF. VON VALENCIUS",
-		"Incredible work breaking Korr and Sera's defense! Remote cryo-pulse transmitted—your party is fully restored for Vespera!",
-		Color(0.20, 0.94, 0.98)
+		"Korr wouldn't yield—Vespera pulled him out of the Caldera collapse years ago. And Sera's containment readings just flatlined. Remote heal sent. Brace yourself.",
+		Color(0.20, 0.94, 0.98),
+		"valencius"
 	)
 	comms_heal_performed.emit()
 
@@ -146,11 +195,14 @@ func start_vespera_final_battle(player_node: OverworldPlayer = null) -> Dictiona
 
 	var trig := SyndicateEventTrigger.new()
 	trig.boss_id = "director_vespera"
-	trig.arena_hazard_preset = "storm_conduits"
-	trig.alternating_hazards = PackedStringArray(["storm_conduits", "tectonic_pulses"])
+	trig.arena_hazard_preset = "caldera_vents"
+	trig.alternating_hazards = PackedStringArray([])
 	trig.event_flag_to_set = GameState.StoryFlags.PROJECT_KPG_STOPPED
 	var ctx := trig.build_boss_battle_context()
 	trig.free()
+	ctx["is_tricore_chimera"] = true
+	ctx["chimera_3phase_enabled"] = true
+	ctx["secondary_event_flag"] = GameState.StoryFlags.ACT3_CHIMERA_DEFEATED
 
 	vespera_climax_started.emit(ctx)
 	if auto_launch_battle and not battle_scene_path.is_empty():
@@ -160,6 +212,8 @@ func start_vespera_final_battle(player_node: OverworldPlayer = null) -> Dictiona
 
 func resolve_project_kpg_victory(auto_save: bool = true) -> void:
 	_climax_stage = 4
+	GameState.set_flag(GameState.StoryFlags.ACT3_CHIMERA_DEFEATED, true, false)
+	GameState.set_flag(GameState.StoryFlags.ACT3_EXTINCTION_FOSSIL_RESOLVED, true, false)
 	GameState.set_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, true, auto_save)
 	if is_instance_valid(overload_particles):
 		overload_particles.emitting = false
@@ -168,14 +222,15 @@ func resolve_project_kpg_victory(auto_save: bool = true) -> void:
 
 	BattleSFX.play_cue("level_up", self)
 	_show_comms_toast(
-		"PROF. VON VALENCIUS & RIVAL VEX",
-		"Project K-Pg and Vespera's unstable Tri-Core Chimera are stopped! VALENCIUS: \"I've confiscated her Tri-Core schematics for study at Splice Port.\" VEX: \"Meet me at the Epoch Citadel!\"",
-		Color(1.0, 0.86, 0.32)
+		"DIRECTOR VESPERA",
+		"The Tri-Splicer shattered... and the three Titans chose to separate on their own. Perhaps this fragile era truly does wish to endure. I won't run, Arthur.",
+		Color(1.0, 0.76, 0.28),
+		"vespera"
 	)
 	project_kpg_resolved.emit()
 
 
-func _show_comms_toast(speaker: String, msg: String, accent: Color) -> void:
+func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hint: String = "") -> void:
 	if not is_inside_tree():
 		return
 	if is_instance_valid(_comms_layer):
@@ -197,8 +252,34 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color) -> void:
 	panel.add_theme_stylebox_override("panel", sb)
 	_comms_layer.add_child(panel)
 
+	var hbox := HBoxContainer.new()
+	hbox.add_theme_constant_override("separation", 6)
+	panel.add_child(hbox)
+
+	var p_tex := BW2CharacterSprite.load_portrait(portrait_hint if not portrait_hint.is_empty() else speaker)
+	if p_tex != null:
+		var pframe := PanelContainer.new()
+		pframe.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		pframe.custom_minimum_size = Vector2(44.0, 44.0)
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
+		psb.border_color = accent
+		psb.anti_aliasing = false
+		psb.set_border_width_all(1)
+		psb.set_content_margin_all(2)
+		pframe.add_theme_stylebox_override("panel", psb)
+		hbox.add_child(pframe)
+		var prect := TextureRect.new()
+		prect.texture = p_tex
+		prect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		prect.custom_minimum_size = Vector2(40.0, 40.0)
+		prect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		prect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		pframe.add_child(prect)
+
 	var vbox := VBoxContainer.new()
-	panel.add_child(vbox)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hbox.add_child(vbox)
 
 	_comms_speaker = Label.new()
 	_comms_speaker.text = speaker

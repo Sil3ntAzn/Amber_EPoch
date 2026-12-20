@@ -53,6 +53,22 @@ func _ready() -> void:
 		GameState.legendary_state_changed.connect(_on_legendary_state_changed)
 
 	refresh_availability()
+	call_deferred("evaluate_soft_reset_deja_vu")
+
+
+func evaluate_soft_reset_deja_vu(distance_tiles_override: float = -1.0) -> int:
+	if GagEncounterManager == null:
+		return 0
+	var avail := is_available()
+	var dist_tiles := distance_tiles_override
+	if dist_tiles < 0.0:
+		var p_node: Node2D = get_tree().get_first_node_in_group("player") as Node2D if is_inside_tree() else null
+		if is_instance_valid(p_node):
+			dist_tiles = global_position.distance_to(p_node.global_position) / 16.0
+		else:
+			dist_tiles = 99.0
+	var zid := GameState.current_zone_id if GameState != null else ""
+	return GagEncounterManager.record_load_near_static_encounter(fossil_id, dist_tiles, avail, zid)
 
 
 func _exit_tree() -> void:
@@ -120,6 +136,8 @@ func _on_world_state_changed(_key: String, _val: Variant) -> void:
 func _on_legendary_state_changed(changed_fossil_id: String, _new_state: String) -> void:
 	if changed_fossil_id == fossil_id.strip_edges().to_lower():
 		refresh_availability()
+		if not is_available() and GagEncounterManager != null:
+			GagEncounterManager.clear_soft_reset_counter(fossil_id)
 
 
 func build_encounter_context() -> Dictionary:
@@ -127,6 +145,7 @@ func build_encounter_context() -> Dictionary:
 	var boss_mon := GameState.create_creature(resolved_sp, clampi(boss_level, 1, GameState.MAX_LEVEL), "hardy")
 	boss_mon["display_name"] = boss_display_name
 	boss_mon["moves"] = GameState.get_default_moves_for_level(resolved_sp, boss_level)
+	boss_mon["is_shiny"] = GameState.roll_legendary_shiny(resolved_sp, 2) if GameState.has_method("roll_legendary_shiny") else false
 	return {
 		"mode": "wild" if allow_capture else "boss",
 		"is_legendary": true,

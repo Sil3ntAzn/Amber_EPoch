@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/verify_roamer_cutscenes_88bc.gd" id="1_vc"]
+
+[node name="VerifyRoamerCutscenes88bc" type="Node"]
+script = ExtResource("1_vc")

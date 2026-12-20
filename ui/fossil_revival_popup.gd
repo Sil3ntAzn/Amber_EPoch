@@ -103,7 +103,15 @@ func cycle_relic_choice() -> void:
 func initiate_revival() -> void:
 	if _is_reviving or _owned_fossils.is_empty():
 		return
-	var f_id := get_selected_fossil_id()
+	var item_id := get_selected_fossil_id()
+	if item_id == "slightly_warm_rock":
+		GameState.remove_item("slightly_warm_rock", 1)
+		GameState.gold += 500
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast("Lab Tech: \"*sigh*... He got you too, huh? Here's your 500G back.\"")
+		_refresh_fossils()
+		return
+	var f_id := item_id
 	var r_id := get_selected_relic_id()
 	var use_proto := _using_prototype_relic
 	_is_reviving = true
@@ -201,6 +209,8 @@ func _dismiss_summary_card() -> void:
 
 func _refresh_fossils() -> void:
 	_owned_fossils = GameState.get_owned_fossil_item_ids()
+	if int(GameState.bag.get("slightly_warm_rock", 0)) > 0 and not _owned_fossils.has("slightly_warm_rock"):
+		_owned_fossils.append("slightly_warm_rock")
 	if _selected_fossil_idx >= _owned_fossils.size():
 		_selected_fossil_idx = maxi(0, _owned_fossils.size() - 1)
 	_rebuild_fossil_buttons()
@@ -224,12 +234,18 @@ func _rebuild_fossil_buttons() -> void:
 
 	for i in range(_owned_fossils.size()):
 		var f_id := _owned_fossils[i]
-		var meta: Dictionary = GameState.FOSSIL_CATALOG[f_id] as Dictionary
 		var qty := int(GameState.bag.get(f_id, 0))
-		var era := str(meta["era"]).to_upper().substr(0, 3)
-		var btn := _make_button("%s x%d [%s]" % [str(meta["display_name"]).replace(" Fossil", ""), qty, era])
+		var btn_label := ""
+		var accent := Color(0.62, 0.56, 0.50)
+		if f_id == "slightly_warm_rock":
+			btn_label = "Slightly Warm Rock x%d [???]" % qty
+		else:
+			var meta: Dictionary = GameState.FOSSIL_CATALOG[f_id] as Dictionary
+			var era := str(meta["era"]).to_upper().substr(0, 3)
+			btn_label = "%s x%d [%s]" % [str(meta["display_name"]).replace(" Fossil", ""), qty, era]
+			accent = meta["accent_color"] as Color
+		var btn := _make_button(btn_label)
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		var accent: Color = meta["accent_color"] as Color
 		var is_sel := (i == _selected_fossil_idx)
 		btn.add_theme_stylebox_override(
 			"normal",
@@ -247,6 +263,13 @@ func _refresh_chamber_preview() -> void:
 		return
 
 	var f_id := get_selected_fossil_id()
+	if f_id == "slightly_warm_rock":
+		var rock_accent := Color(0.76, 0.64, 0.50)
+		_chamber_view.set_fossil_preview(null, rock_accent, false)
+		_species_lbl.text = "SLIGHTLY WARM ROCK (???)"
+		_species_lbl.add_theme_color_override("font_color", rock_accent.lightened(0.20))
+		_lore_lbl.text = "Sold as a '100% genuine Apex Fossil' for 500G. Hand it to the Lab Tech to inspect..."
+		return
 	var meta: Dictionary = GameState.FOSSIL_CATALOG[f_id] as Dictionary
 	var sp_id := str(meta["species_id"])
 	var sp_data: Dictionary = GameState.SPECIES_BASE_DATA.get(sp_id, {}) as Dictionary
@@ -316,6 +339,7 @@ func _refresh_relic_panel() -> void:
 
 
 func _build_ui() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	var root := Control.new()
 	root.name = "RevivalRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -337,7 +361,7 @@ func _build_ui() -> void:
 	root.add_child(margin)
 
 	var main_panel := PanelContainer.new()
-	main_panel.add_theme_stylebox_override("panel", _make_style(Color(0.06, 0.09, 0.15, 0.98), Color(0.18, 0.92, 1.0), 2, 6))
+	main_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, false))
 	margin.add_child(main_panel)
 
 	var vbox := VBoxContainer.new()
@@ -349,12 +373,13 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "FOSSIL REVIVAL MATRIX — VON VALENCIUS LAB"
+	title.text = "FOSSIL REVIVAL MATRIX — PROF. GINKGO'S LAB"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 8, Color(1.0, 0.88, 0.38))
+	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)
 
 	_close_btn = _make_button("CLOSE")
+	MesozoicUIStyle.style_bronze_button(_close_btn, pixel_font, 6, false, true)
 	_close_btn.custom_minimum_size = Vector2(54.0, 16.0)
 	_close_btn.pressed.connect(close)
 	header.add_child(_close_btn)
@@ -368,7 +393,7 @@ func _build_ui() -> void:
 	# Left Panel — Unearthed Fossils
 	var left_panel := PanelContainer.new()
 	left_panel.custom_minimum_size = Vector2(106.0, 0.0)
-	left_panel.add_theme_stylebox_override("panel", _make_style(Color(0.05, 0.07, 0.12), Color(0.32, 0.46, 0.62), 1, 4))
+	left_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_BRONZE_DIM))
 	cols.add_child(left_panel)
 
 	var left_v := VBoxContainer.new()
@@ -377,12 +402,13 @@ func _build_ui() -> void:
 
 	var l_hdr := Label.new()
 	l_hdr.text = "UNEARTHED FOSSILS"
-	_style_label(l_hdr, 6, Color(1.0, 0.78, 0.30))
+	_style_label(l_hdr, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	left_v.add_child(l_hdr)
 
 	var l_scroll := ScrollContainer.new()
 	l_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	l_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(l_scroll)
 	left_v.add_child(l_scroll)
 
 	_fossil_list_box = VBoxContainer.new()
@@ -393,7 +419,7 @@ func _build_ui() -> void:
 	# Center Panel — Revival Chamber Preview
 	var center_panel := PanelContainer.new()
 	center_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	center_panel.add_theme_stylebox_override("panel", _make_style(Color(0.04, 0.06, 0.11), Color(0.24, 0.56, 0.72), 1, 4))
+	center_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_BRONZE_BORDER))
 	cols.add_child(center_panel)
 
 	var center_v := VBoxContainer.new()
@@ -406,19 +432,19 @@ func _build_ui() -> void:
 
 	_species_lbl = Label.new()
 	_species_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_species_lbl, 7, Color(0.45, 0.96, 1.0))
+	_style_label(_species_lbl, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	center_v.add_child(_species_lbl)
 
 	_lore_lbl = Label.new()
 	_lore_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_lore_lbl, 6, Color(0.84, 0.90, 0.98))
+	_style_label(_lore_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	center_v.add_child(_lore_lbl)
 
 	# Right Panel — Primal vs Tech Relic Infusion
 	var right_panel := PanelContainer.new()
 	right_panel.custom_minimum_size = Vector2(114.0, 0.0)
-	right_panel.add_theme_stylebox_override("panel", _make_style(Color(0.05, 0.07, 0.12), Color(0.32, 0.46, 0.62), 1, 4))
+	right_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_BRONZE_DIM))
 	cols.add_child(right_panel)
 
 	var right_v := VBoxContainer.new()
@@ -427,38 +453,40 @@ func _build_ui() -> void:
 
 	var r_hdr := Label.new()
 	r_hdr.text = "RELIC INFUSION"
-	_style_label(r_hdr, 6, Color(0.42, 0.94, 1.0))
+	_style_label(r_hdr, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	right_v.add_child(r_hdr)
 
 	_path_btns.clear()
 	var path_labels: Array[String] = ["NONE", "PRIMAL RELIC", "TECH MODULE"]
 	for i in range(path_labels.size()):
 		var pb := _make_button(path_labels[i])
+		MesozoicUIStyle.style_bronze_button(pb, pixel_font, 6, i == 0)
 		pb.custom_minimum_size = Vector2(0.0, 16.0)
 		pb.pressed.connect(select_infusion_path.bind(i))
 		right_v.add_child(pb)
 		_path_btns.append(pb)
 
 	_relic_cycle_btn = _make_button("NO INFUSION")
+	MesozoicUIStyle.style_bronze_button(_relic_cycle_btn, pixel_font, 6, false)
 	_relic_cycle_btn.custom_minimum_size = Vector2(0.0, 18.0)
 	_relic_cycle_btn.pressed.connect(cycle_relic_choice)
 	right_v.add_child(_relic_cycle_btn)
 
 	_prototype_tag_lbl = Label.new()
 	_prototype_tag_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_prototype_tag_lbl, 6, Color(1.0, 0.88, 0.36))
+	_style_label(_prototype_tag_lbl, 6, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	right_v.add_child(_prototype_tag_lbl)
 
 	_relic_preview_lbl = Label.new()
 	_relic_preview_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_relic_preview_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style_label(_relic_preview_lbl, 6, Color(0.84, 0.92, 0.98))
+	_style_label(_relic_preview_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 	right_v.add_child(_relic_preview_lbl)
 
 	# Bottom Action Row
 	_initiate_btn = _make_button("★  INITIATE REVIVAL")
+	MesozoicUIStyle.style_bronze_button(_initiate_btn, pixel_font, 7, true)
 	_initiate_btn.custom_minimum_size = Vector2(0.0, 20.0)
-	_initiate_btn.add_theme_stylebox_override("normal", _make_style(Color(0.14, 0.24, 0.30), Color(1.0, 0.78, 0.24), 1, 3))
 	_initiate_btn.pressed.connect(initiate_revival)
 	vbox.add_child(_initiate_btn)
 
@@ -566,22 +594,28 @@ class _RevivalChamberCanvas extends Control:
 
 	func _draw() -> void:
 		var center := size * 0.5
-		var pulse := 0.65 + 0.35 * sin(_t * 3.8)
-		var cyan := Color(0.18, 0.92, 1.0)
-		var amber := Color(1.0, 0.72, 0.22)
+		var pulse := 0.68 + 0.32 * sin(_t * 3.8)
+		var gold := Color("#FFE28A")
+		var bronze := Color("#8C6239")
+		var amber := Color("#F4A236")
 
-		# Procedural vertical DNA/amber-helix strands on chamber sides
+		# Soft amber radial glow behind revival chamber
+		for ri in range(3, 0, -1):
+			draw_circle(center, 14.0 + float(ri) * 12.0, Color(0.96, 0.64, 0.21, 0.042 * pulse))
+
+		# Procedural vertical amber-gold & bronze DNA-helix strands on chamber sides
 		for side: float in [-1.0, 1.0]:
 			var bx := center.x + side * (size.x * 0.36)
 			for y in range(8, int(size.y) - 8, 6):
 				var wave := sin(float(y) * 0.18 + _t * 4.2) * 5.0
-				draw_line(Vector2(bx - wave, float(y)), Vector2(bx + wave, float(y)), Color(amber.r, amber.g, amber.b, 0.35), 1.0)
-				draw_rect(Rect2(bx - wave - 1.0, float(y) - 1.0, 2.0, 2.0), cyan)
+				draw_line(Vector2(bx - wave, float(y)), Vector2(bx + wave, float(y)), Color(bronze.r, bronze.g, bronze.b, 0.55), 1.0)
+				draw_rect(Rect2(bx - wave - 1.0, float(y) - 1.0, 2.0, 2.0), gold)
+				draw_rect(Rect2(bx + wave - 1.0, float(y) - 1.0, 2.0, 2.0), amber)
 
-		# Rotating HUD Ring around silhouette
+		# Rotating Amber & Aged-Bronze Chamber Rings around silhouette
 		var ring_r := lerpf(34.0, 12.0, converge_t) if _is_animating else 34.0
-		draw_arc(center, ring_r, _t * 1.1, _t * 1.1 + PI * 1.45, 32, Color(_accent.r, _accent.g, _accent.b, 0.85 * pulse), 2.0)
-		draw_arc(center, maxf(6.0, ring_r - 8.0), -_t * 1.7, -_t * 1.7 + PI * 1.3, 28, Color(cyan.r, cyan.g, cyan.b, 0.78), 1.3)
+		draw_arc(center, ring_r, _t * 1.1, _t * 1.1 + PI * 1.45, 32, Color(_accent.r, _accent.g, _accent.b, 0.88 * pulse), 2.0)
+		draw_arc(center, maxf(6.0, ring_r - 8.0), -_t * 1.7, -_t * 1.7 + PI * 1.3, 28, Color(gold.r, gold.g, gold.b, 0.72), 1.3)
 
 		# Holographic silhouette or revealed revived creature
 		if _tex != null:

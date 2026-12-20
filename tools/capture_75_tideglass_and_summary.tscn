@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_75_tideglass_and_summary.gd" id="1"]
+
+[node name="Capture75TideglassAndSummary" type="Node"]
+script = ExtResource("1")

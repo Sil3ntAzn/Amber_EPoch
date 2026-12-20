@@ -26,6 +26,7 @@ signal emblem_ceremony_opened(reward_payload: Dictionary)
 @export var pixel_font: Font
 
 var active_emblem_popup: EmblemRewardPopup = null
+var active_warden_reward_modal: WardenRewardModal = null
 var active_rematch_layer: CanvasLayer = null
 
 var _banner_layer: CanvasLayer = null
@@ -61,19 +62,22 @@ func check_pending_trial_victory() -> Dictionary:
 		return {}
 
 	var reward := GameState.complete_apex_trial(canon_self, true)
-	active_emblem_popup = EmblemRewardPopup.new(reward, pixel_font)
-	active_emblem_popup.dismissed.connect(func() -> void:
-		active_emblem_popup = null
+	var modal_scene := load("res://ui/WardenRewardModal.tscn") as PackedScene
+	var modal := modal_scene.instantiate() as WardenRewardModal if modal_scene != null else WardenRewardModal.new()
+	active_warden_reward_modal = modal
+	modal.dismissed.connect(func() -> void:
+		active_warden_reward_modal = null
 		if is_instance_valid(_interacting_player):
 			_interacting_player.set_movement_locked(false)
 	)
-	add_child(active_emblem_popup)
+	add_child(modal)
+	modal.show_trial_victory(reward)
 	emblem_ceremony_opened.emit(reward)
 	return reward
 
 
 func interact(player: OverworldPlayer = null) -> void:
-	if _is_busy or is_instance_valid(active_emblem_popup) or is_instance_valid(active_rematch_layer):
+	if _is_busy or is_instance_valid(active_emblem_popup) or is_instance_valid(active_warden_reward_modal) or is_instance_valid(active_rematch_layer):
 		return
 	_interacting_player = player
 
@@ -115,13 +119,8 @@ func _open_rematch_prompt() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(248.0, 0.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.16, 0.98)
-	sb.border_color = Color(1.0, 0.78, 0.24)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(8)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -131,7 +130,8 @@ func _open_rematch_prompt() -> void:
 	var lbl := Label.new()
 	lbl.text = "REMATCH %s (LV.%d)? " % [_get_warden_name().to_upper(), GameState.get_current_level_cap()]
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 8)
+	lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font(pixel_font))
+	lbl.add_theme_font_size_override("font_size", 7)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	vbox.add_child(lbl)
 
@@ -142,12 +142,14 @@ func _open_rematch_prompt() -> void:
 	var yes_btn := Button.new()
 	yes_btn.text = "YES — REMATCH!"
 	yes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MesozoicUIStyle.style_bronze_button(yes_btn, pixel_font, 6, true, false)
 	yes_btn.pressed.connect(confirm_rematch)
 	row.add_child(yes_btn)
 
 	var no_btn := Button.new()
 	no_btn.text = "NO"
 	no_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	MesozoicUIStyle.style_bronze_button(no_btn, pixel_font, 6, false, true)
 	no_btn.pressed.connect(cancel_rematch)
 	row.add_child(no_btn)
 
@@ -181,11 +183,19 @@ func _start_trial_challenge(is_rematch: bool) -> void:
 	var warden_name := _get_warden_name()
 	var banner_col: Color = meta.get("emblem_color", Color(1.0, 0.72, 0.22)) as Color
 	BattleSFX.play_cue("evolve", self)
-	_show_brief_banner("APEX %s CHALLENGES YOU!" % warden_name.to_upper(), pre_battle_lines[0] if not pre_battle_lines.is_empty() else "", banner_col, 0.45)
-	await get_tree().create_timer(0.32).timeout
+	if DisplayServer.get_name() != "headless" and not pre_battle_lines.is_empty() and is_inside_tree():
+		await _show_warden_dialogue_and_wait("APEX %s" % warden_name.to_upper(), pre_battle_lines, banner_col)
+	else:
+		_show_brief_banner("APEX %s CHALLENGES YOU!" % warden_name.to_upper(), pre_battle_lines[0] if not pre_battle_lines.is_empty() else "", banner_col, 0.45)
+		await get_tree().create_timer(0.32).timeout
 
 	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
 	GameState.active_trial_id = canon_id
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		var cutin := WardenIntroDirector.new()
+		add_child(cutin)
+		cutin.play_cutin(canon_id, false, 1.05)
+		await cutin.cutin_finished
 	var ctx := build_warden_battle_context(is_rematch)
 	challenge_started.emit(canon_id, ctx)
 
@@ -220,7 +230,8 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		m2["held_item"] = "sitrus_berry"
 		roster = [m1, m2]
 
-	return {
+	var is_taro_trial := (canon_id == "trial_01_taro")
+	var ctx: Dictionary = {
 		"mode": "trainer",
 		"trainer_id": "warden_" + canon_id,
 		"trainer_name": _get_warden_name(),
@@ -230,9 +241,17 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 		"party_roster": roster,
 		"prize_money": int(meta.get("reward_currency", 1200)),
 		"hazard_preset_id": str(meta.get("hazard_preset_id", "canopy_spores")),
-		"habitat_id": GameState.current_habitat_id,
+		"habitat_id": "triassic_stadium" if is_taro_trial else GameState.current_habitat_id,
 		"weather": GameState.current_overworld_weather,
+		"show_spectators": true,
+		"arena_mode": "stadium",
 	}
+	if is_taro_trial:
+		ctx["arena_theme"] = "triassic_stadium"
+		ctx["field_effect_id"] = FieldEffectManager.FIELD_BASALT_STADIUM
+		ctx["dialogue_encounter_id"] = "warden_taro_trial_01"
+		ctx["enables_phase_shift"] = true
+	return WardenIntroDirector.enrich_trial_battle_context(ctx)
 
 
 func _get_warden_name() -> String:
@@ -253,13 +272,7 @@ func _show_brief_banner(title: String, body: String, accent: Color, duration: fl
 	panel.position = Vector2(20.0, 92.0)
 	panel.size = Vector2(344.0, 48.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.09, 0.16, 0.96)
-	sb.border_color = accent
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 	_banner_layer.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -285,3 +298,77 @@ func _show_brief_banner(title: String, body: String, accent: Color, duration: fl
 	tw.tween_interval(duration)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.22)
 	tw.tween_callback(_banner_layer.queue_free)
+
+
+func _show_warden_dialogue_and_wait(speaker: String, lines: Array[String], accent: Color) -> void:
+	if lines.is_empty() or not is_inside_tree() or get_tree() == null:
+		return
+	var layer := CanvasLayer.new()
+	layer.name = "WardenChallengeDialogueLayer"
+	layer.layer = 66
+	add_child(layer)
+
+	var panel := PanelContainer.new()
+	panel.position = Vector2(12.0, 174.0)
+	panel.size = Vector2(360.0, 56.0)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
+	layer.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	panel.add_child(vb)
+
+	var sp_lbl := Label.new()
+	sp_lbl.text = speaker.to_upper()
+	sp_lbl.add_theme_font_size_override("font_size", 8)
+	sp_lbl.add_theme_color_override("font_color", accent)
+	vb.add_child(sp_lbl)
+
+	var txt_lbl := Label.new()
+	txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	txt_lbl.add_theme_font_size_override("font_size", 7)
+	txt_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
+	vb.add_child(txt_lbl)
+
+	var hint_lbl := Label.new()
+	hint_lbl.text = "[E / ENTER] ▼"
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_lbl.add_theme_font_size_override("font_size", 5)
+	hint_lbl.add_theme_color_override("font_color", Color(0.96, 0.80, 0.34))
+	vb.add_child(hint_lbl)
+
+	for raw_ln in lines:
+		var msg := str(raw_ln).strip_edges()
+		if msg.is_empty():
+			continue
+		txt_lbl.text = msg
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("dialogue")
+		var debounce := 0.22
+		var waiting := true
+		while waiting and is_inside_tree():
+			await get_tree().process_frame
+			debounce = maxf(0.0, debounce - get_process_delta_time())
+			hint_lbl.modulate.a = 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) * 0.006)
+			if debounce <= 0.0:
+				var pressed := (
+					Input.is_key_pressed(KEY_E)
+					or Input.is_key_pressed(KEY_ENTER)
+					or Input.is_key_pressed(KEY_KP_ENTER)
+					or Input.is_key_pressed(KEY_SPACE)
+					or Input.is_key_pressed(KEY_Z)
+					or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+					or Input.is_action_pressed("ui_accept")
+					or (InputMap.has_action("interact") and Input.is_action_pressed("interact"))
+					or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+				)
+				if pressed:
+					waiting = false
+					if AudioManager != null:
+						AudioManager.play_ui_sfx("confirm")
+					await get_tree().create_timer(0.18).timeout
+
+	if is_instance_valid(layer):
+		layer.queue_free()

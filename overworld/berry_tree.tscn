@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="1_tree"]
+
+[node name="BerryTree" type="StaticBody2D"]
+texture_filter = 1
+script = ExtResource("1_tree")
+initial_stage = 4

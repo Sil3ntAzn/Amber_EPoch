@@ -124,6 +124,10 @@ func _build_ui() -> void:
 	_style_label(title, 8, Color(1.0, 0.64, 0.28))
 	header.add_child(title)
 
+	var pif_btn := _make_btn("IMPORT PIF AUDIO", Color(0.14, 0.22, 0.16), Color(0.98, 0.78, 0.30))
+	pif_btn.pressed.connect(open_pif_import_dialog)
+	header.add_child(pif_btn)
+
 	var close_btn := _make_btn("CLOSE [F12]", Color(0.28, 0.12, 0.14), Color(0.94, 0.38, 0.42))
 	close_btn.pressed.connect(func() -> void: set_console_open(false))
 	header.add_child(close_btn)
@@ -195,6 +199,30 @@ func _build_ui() -> void:
 	_status_lbl.text = "Ready. All toggles mutate GameState live for rapid QA verification."
 	_style_label(_status_lbl, 6, Color(0.76, 0.88, 0.96))
 	vbox.add_child(_status_lbl)
+
+
+func open_pif_import_dialog() -> void:
+	var dlg := FileDialog.new()
+	dlg.title = "Select Pokemon Infinite Fusion Folder"
+	dlg.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.dir_selected.connect(func(dir_path: String) -> void:
+		var sync_mgr := get_node_or_null("/root/AssetSyncManager")
+		if is_instance_valid(sync_mgr) and sync_mgr.has_method("import_from_local_pif_folder"):
+			var summary: Dictionary = sync_mgr.call("import_from_local_pif_folder", dir_path)
+			_set_status("PIF Import: %d SFX, %d cries, %d BGM (shiny=%s)" % [
+				int(summary.get("sfx_copied", 0)),
+				int(summary.get("cries_copied", 0)),
+				int(summary.get("bgm_copied", 0)),
+				str(summary.get("shiny_chime_imported", false)),
+			])
+			debug_action_executed.emit("import_pif_audio", dir_path)
+		dlg.queue_free()
+	)
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered_ratio(0.75)
 
 
 func execute_quick_warp(index: int) -> Dictionary:
@@ -413,11 +441,6 @@ func _style_label(lbl: Label, size: int, color: Color) -> void:
 	lbl.add_theme_color_override("font_color", color)
 
 
-func _make_box_style(bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(border_w)
-	sb.set_content_margin_all(pad)
-	return sb
+func _make_box_style(_bg: Color, border: Color, border_w: int, pad: int) -> StyleBoxTexture:
+	var stem := "frame_bronze_outer" if border_w >= 2 else ("plaque_amber_selected" if border.r > 0.85 and border.g > 0.65 else "plaque_slate_row")
+	return MesozoicUIStyle.load_paleo_tech_stylebox(stem, float(pad), float(pad), float(pad), float(pad))

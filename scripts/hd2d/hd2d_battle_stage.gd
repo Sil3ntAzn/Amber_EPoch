@@ -2,15 +2,43 @@ class_name HD2DBattleStage
 extends Node3D
 
 ## True 3D HD-2D PB Ranked Real-Time 1v1 & 2v2 Battle Arena Stage.
-## Hosts up to 4 CharacterBody3D BattleFighterNode rigs (2 per side in 2v2 Doubles),
-## shaded 96x96 Sprite3D fighters (TEXTURE_FILTER_NEAREST, ALPHA_CUT_DISCARD, real shadows),
-## active Amber Focus Ring, Enemy Target-Lock Reticle, 3D Guard shield domes, Double Team
-## physical pixel decoys, traveling projectiles, sustained beams, Spread AoE shockwaves,
-## mid-air 3D Beam Clash plasma sphere, and Side View / Behind-Your-Fighter 3D / Calm Camera modes.
+## Features:
+##  - 1.4x Expanded Playable Arena (14.6m x 9.2m ring) giving 2v2 Doubles true breathing room
+##    and keeping sideline trainers comfortably framed inside the viewport
+##  - True HD-2D Telephoto Camera (fov = 34 deg, ~37 deg pitch) framing the elevated terrace,
+##    ruins, and spectators cleanly BELOW the slim top HUD bars, with far-only bokeh DoF
+##  - High-Density Tiled Pixel Terrain (TEXTURE_FILTER_NEAREST, matching Sprite3D texel density)
+##    paired with a crisp carved/inlaid arena boundary ring decal (zero stretched low-res circles!)
+##  - 7 Distinct Location-Specific Battle Arenas via apply_arena_theme(theme_id)
+##  - Centralized LightingManager story-driven lighting presets (7 atmospheric presets + storm lightning)
+
+const RING_W_M: float = 34.4
+const RING_D_M: float = 19.6
+const SCAR_LIFETIME_SEC: float = 15.0
+const SCAR_FADE_SEC: float = 3.0
 
 var camera: Camera3D = null
+var battle_camera: BattleCamera = null
 var player_fighters: Array[BattleFighterNode] = []
 var enemy_fighters: Array[BattleFighterNode] = []
+var player_trainer_bb: HD2DSpriteBillboard = null
+var enemy_trainer_bb: HD2DSpriteBillboard = null
+var active_arena_theme: String = "meadow_clearing"
+var active_lighting_preset: String = "DAYLIGHT_MORNING"
+var active_time_phase: String = "day"
+var active_overworld_weather: String = "clear"
+var arena_mode: String = "natural" # "natural" (zero bleachers/crowd) | "stadium" (official Gym/E4/Champion/Tower/Dojo)
+var show_spectators: bool = false
+var is_trainer_stadium_mode: bool = false
+var spectator_manager: StadiumSpectatorManager = null
+var active_player_trainer_role: String = "player_male"
+var active_player_sheet_path: String = ""
+var active_enemy_trainer_role: String = ""
+var active_enemy_sheet_path: String = ""
+var active_floor_texture_path: String = ""
+var has_center_sand_patch: bool = false
+var bare_outdoor_flame_count: int = 0
+var _last_light_cfg: Dictionary = {}
 
 # Backwards-compatible billboard aliases pointing to slot 0 on each side
 var player_billboard: HD2DSpriteBillboard:
@@ -21,10 +49,23 @@ var enemy_billboard: HD2DSpriteBillboard:
 		return enemy_fighters[0].billboard if not enemy_fighters.is_empty() and is_instance_valid(enemy_fighters[0]) else null
 
 var _pb_engine: PBRankedArenaEngine = null
-var _clash_sphere: MeshInstance3D = null
+var _arena_root: Node3D = null
+var _sun_light: DirectionalLight3D = null
+var _sun_base_energy: float = 1.46
+var _sun_base_color: Color = Color(1.0, 0.96, 0.88)
+var _lightning_enabled: bool = false
+var _lightning_amber_tint: bool = false
+var _lightning_cd: float = 3.8
+var _lightning_flash_t: float = 0.0
+var _weather_vfx_root: Node3D = null
+var _clash_sprite: Sprite3D = null
 var _clash_light: OmniLight3D = null
 var _sd_rim_light: OmniLight3D = null
 var _vfx_root: Node3D = null
+var _scar_root: Node3D = null
+var _scar_nodes: Array[MeshInstance3D] = []
+var _scar_entries: Array[Dictionary] = [] # { "node": MeshInstance3D, "mat": StandardMaterial3D, "kind": String, "t": float, "dur": float }
+var _afterimage_nodes: Array[Dictionary] = []
 var _attack_nodes: Dictionary = {} # uid -> Node3D
 var _decoy_nodes: Dictionary = {}  # uid -> HD2DSpriteBillboard
 var _burst_nodes: Array[Dictionary] = []
@@ -32,62 +73,672 @@ var _shake_amp: float = 0.0
 var _impact_zoom: float = 0.0
 var _anim_t: float = 0.0
 
+# Unified 1v3 Story Trio Fusion Boss Colossal 3-Headed Kaiju Rig
+const TRIO_KAIJU_HEIGHT_M: float = 5.05
+var unified_trio_rig: Node3D = null
+var _trio_billboard_root: Node3D = null
+var _trio_torso_sprite: Sprite3D = null
+var _trio_head_slots: Array[Dictionary] = [] # [{ "pivot", "sprite", "lock_anchor", "glow_light", "base_pos", "base_glow", "droop_rot", "droop_y", "cur_droop_t" }]
+var _trio_unified_shadow: MeshInstance3D = null
+var _trio_unified_ring: MeshInstance3D = null
+var _trio_core_light: OmniLight3D = null
+var _trio_hit_flash_t: float = 0.0
+var _trio_lunge_x: float = 0.0
 
-func setup_stage(habitat_id: String, engine: PBRankedArenaEngine) -> void:
+
+func setup_stage(
+	habitat_id: String,
+	engine: PBRankedArenaEngine,
+	lighting_preset_override: String = "",
+	arena_theme_override: String = ""
+) -> void:
 	_pb_engine = engine
-	var h := habitat_id.strip_edges().to_lower()
-	var env_preset := "battle_route"
-	if h.contains("caldera") or h.contains("volcan") or h.contains("magma") or h.contains("crater"):
-		env_preset = "battle_caldera"
-	elif h.contains("citadel") or h.contains("spire") or h.contains("observatory") or h.contains("council"):
-		env_preset = "battle_citadel"
+	var resolved := LightingManager.resolve_zone_atmosphere(
+		GameState.current_zone_id if GameState != null else "",
+		habitat_id,
+		{
+			"lighting_preset": lighting_preset_override,
+			"arena_theme": arena_theme_override,
+		}
+	)
 
-	HD2DEnvironment.build_world_env_and_sun(self, env_preset, 10.6)
-
-	camera = Camera3D.new()
-	camera.name = "HD2DBattleCamera"
-	camera.fov = 38.0
-	camera.position = Vector3(0.0, 5.4, 8.8)
-	add_child(camera)
-	camera.look_at(Vector3(0.0, 0.75, 0.0), Vector3.UP)
+	# Dynamic Midpoint-Tracking Broadcast BattleCamera (zooms in for melee clashes, pulls back for long-range/2v2!)
+	if not is_instance_valid(battle_camera):
+		battle_camera = BattleCamera.new()
+		battle_camera.name = "HD2DBattleCamera"
+		add_child(battle_camera)
+	camera = battle_camera
+	battle_camera.reset_default_framing()
 	camera.make_current()
+	if PixelArtEnforcer != null:
+		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
 
-	_build_arena_diorama(env_preset)
+	_arena_root = get_node_or_null("ArenaThemeGeometry") as Node3D
+	if _arena_root == null:
+		_arena_root = Node3D.new()
+		_arena_root.name = "ArenaThemeGeometry"
+		add_child(_arena_root)
 
-	# Pre-build 2 CharacterBody3D BattleFighterNode rigs per side (slot_0 always active; slot_1 active in 2v2 Doubles)
-	player_fighters.clear()
-	enemy_fighters.clear()
-	for si in range(2):
-		var pf := BattleFighterNode.new(0, si)
-		pf.name = "HD2DPlayerFighter_%d" % si
-		pf.visible = (si == 0)
-		add_child(pf)
-		player_fighters.append(pf)
+	apply_arena_theme(str(resolved["arena_theme"]), str(resolved["lighting_preset"]))
 
-		var ef := BattleFighterNode.new(1, si)
-		ef.name = "HD2DEnemyFighter_%d" % si
-		ef.visible = (si == 0)
-		add_child(ef)
-		enemy_fighters.append(ef)
+	# Pre-build CharacterBody3D BattleFighterNode rigs: 2 player slots (1v1/2v2) and 3 enemy slots (1v1/2v2/Story 1v3 Trio Boss)
+	if player_fighters.is_empty():
+		for si in range(2):
+			var pf := BattleFighterNode.new(0, si)
+			pf.name = "HD2DPlayerFighter_%d" % si
+			pf.visible = (si == 0)
+			add_child(pf)
+			player_fighters.append(pf)
 
-	# Mid-Air Beam Clash Energy Core + Dynamic OmniLight3D
-	_clash_sphere = MeshInstance3D.new()
-	var cs := SphereMesh.new()
-	cs.radius = 0.65
-	cs.height = 1.30
-	_clash_sphere.mesh = cs
-	_clash_sphere.material_override = HD2DEnvironment.make_emissive_mat(Color(1.0, 0.92, 0.56), 3.6)
-	_clash_sphere.visible = false
-	add_child(_clash_sphere)
+	if enemy_fighters.is_empty():
+		for si in range(3):
+			var ef := BattleFighterNode.new(1, si)
+			ef.name = "HD2DEnemyFighter_%d" % si
+			ef.visible = (si == 0)
+			add_child(ef)
+			enemy_fighters.append(ef)
+	_sync_fighter_footstep_themes()
 
-	_clash_light = HD2DEnvironment.add_omni_glow(self, Vector3(0.0, 1.0, 0.0), Color(1.0, 0.84, 0.36), 0.0, 7.5)
-	_sd_rim_light = HD2DEnvironment.add_omni_glow(self, Vector3(0.0, 3.6, 0.0), Color(1.0, 0.24, 0.16), 0.0, 12.0)
+	# Crisp Pixel-Art Mid-Air Beam Clash Starburst Sprite3D + Dynamic Lights
+	if not is_instance_valid(_clash_sprite):
+		_clash_sprite = Sprite3D.new()
+		_clash_sprite.name = "BeamClashPixelCore"
+		_clash_sprite.texture = PixelBattleVFX.get_hit_burst_texture(Color(1.0, 0.86, 0.34))
+		_clash_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_clash_sprite.shaded = false
+		_clash_sprite.double_sided = true
+		_clash_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		_clash_sprite.pixel_size = 0.062
+		_clash_sprite.render_priority = 6
+		_clash_sprite.visible = false
+		add_child(_clash_sprite)
 
-	_vfx_root = Node3D.new()
-	_vfx_root.name = "HD2DBattleVFX"
-	add_child(_vfx_root)
+	if not is_instance_valid(_clash_light):
+		_clash_light = HD2DEnvironment.add_omni_glow(self, Vector3(0.0, 1.1, 0.0), Color(1.0, 0.84, 0.36), 0.0, 8.5)
+	if not is_instance_valid(_sd_rim_light):
+		_sd_rim_light = HD2DEnvironment.add_omni_glow(self, Vector3(0.0, 4.0, 0.0), Color(1.0, 0.24, 0.16), 0.0, 14.0)
 
-	HD2DEnvironment.spawn_ambient_motes(self, Vector3(0.0, 1.8, 0.0), Vector3(7.0, 1.8, 4.2), Color(1.0, 0.90, 0.58, 0.75), 34)
+	if not is_instance_valid(_vfx_root):
+		_vfx_root = Node3D.new()
+		_vfx_root.name = "HD2DBattleVFX"
+		add_child(_vfx_root)
+	if not is_instance_valid(_scar_root):
+		_scar_root = Node3D.new()
+		_scar_root.name = "HD2DBattleScars"
+		add_child(_scar_root)
+
+	# Sideline Trainers on NW / NE Coaching Boxes right outside the spacious perimeter rim (always in frame for callouts!)
+	if not is_instance_valid(player_trainer_bb):
+		player_trainer_bb = HD2DSpriteBillboard.new()
+		player_trainer_bb.name = "ArenaPlayerTrainer"
+		active_player_trainer_role = OverworldPlayer.resolve_active_player_role(false)
+		active_player_sheet_path = BW2CharacterSprite.resolve_sheet_path(active_player_trainer_role)
+		player_trainer_bb.set_character_role(active_player_trainer_role, 1.72)
+		player_trainer_bb.set_facing_dir(Vector2.RIGHT)
+		player_trainer_bb.position = Vector3(-10.2, 0.08, -7.25)
+		add_child(player_trainer_bb)
+
+	if not is_instance_valid(enemy_trainer_bb):
+		enemy_trainer_bb = HD2DSpriteBillboard.new()
+		enemy_trainer_bb.name = "ArenaEnemyTrainer"
+		active_enemy_trainer_role = "vex"
+		active_enemy_sheet_path = BW2CharacterSprite.resolve_sheet_path(active_enemy_trainer_role)
+		enemy_trainer_bb.set_character_role(active_enemy_trainer_role, 1.72)
+		enemy_trainer_bb.set_facing_dir(Vector2.LEFT)
+		enemy_trainer_bb.position = Vector3(10.2, 0.08, -7.25)
+		enemy_trainer_bb.visible = false
+		add_child(enemy_trainer_bb)
+
+
+func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> void:
+	## Modular Location-Specific Battle Arena + Story Lighting Swapper!
+	## Supports all 7 themes: meadow_clearing, triassic_stadium, volcanic_cavern,
+	## jurassic_canopy, storm_glass_deck, kpg_crater, epoch_observatory.
+	var clean_theme := theme_id.strip_edges().to_lower()
+	if not LightingManager.VALID_ARENA_THEMES.has(clean_theme):
+		clean_theme = "meadow_clearing"
+	active_arena_theme = clean_theme
+
+	var clean_light := lighting_preset_id.strip_edges().to_upper()
+	if not LightingManager.LIGHTING_PRESETS.has(clean_light):
+		match clean_theme:
+			"triassic_stadium":
+				clean_light = "AFTERNOON_GOLDEN"
+			"volcanic_cavern":
+				clean_light = "CAVERN_VOLCANIC"
+			"jurassic_canopy":
+				clean_light = "CANOPY_DAPPLED"
+			"storm_glass_deck":
+				clean_light = "EVENING_STORM"
+			"kpg_crater":
+				clean_light = "NIGHT_ECLIPSE"
+			"epoch_observatory":
+				clean_light = "NIGHT_CITADEL"
+			_:
+				clean_light = "DAYLIGHT_MORNING"
+	active_lighting_preset = clean_light
+
+	# Apply Centralized Story-Driven Lighting Preset with Far-Only Telephoto DoF tuned for 2.25x stadium scale!
+	var light_res := LightingManager.apply_preset_to_stage(
+		self,
+		active_lighting_preset,
+		34.0,
+		14.0,
+		0.048,
+		true,
+		Vector3(18.0, 3.6, 12.0)
+	)
+	_sun_light = light_res.get("sun") as DirectionalLight3D
+	var world_env_node := light_res.get("world_env") as WorldEnvironment
+	var p_cfg: Dictionary = light_res.get("preset", {}) as Dictionary
+	_last_light_cfg = p_cfg.duplicate(true)
+	_sun_base_energy = float(p_cfg.get("sun_energy", 1.46))
+	_sun_base_color = p_cfg.get("sun_color", Color(1.0, 0.96, 0.88)) as Color
+	_lightning_enabled = bool(p_cfg.get("lightning", false))
+	_lightning_amber_tint = false
+	_lightning_cd = 3.2
+	_lightning_flash_t = 0.0
+
+	# Sync outdoor battle arenas cleanly to the live overworld TimeOfDayManager phase (unless story preset overrides!)
+	var is_outdoor_theme := active_arena_theme in ["meadow_clearing", "waterfront_shoreline", "triassic_stadium", "jurassic_canopy"]
+	var is_story_override := active_lighting_preset in ["CAVERN_VOLCANIC", "EVENING_STORM", "NIGHT_ECLIPSE", "NIGHT_CITADEL"]
+	if is_outdoor_theme and not is_story_override and TimeOfDayManager != null:
+		sync_outdoor_time_of_day(TimeOfDayManager.current_phase, -1.0, world_env_node)
+
+	if _arena_root == null:
+		_arena_root = Node3D.new()
+		_arena_root.name = "ArenaThemeGeometry"
+		add_child(_arena_root)
+	spectator_manager = null
+	for ch in _arena_root.get_children():
+		_arena_root.remove_child(ch)
+		ch.queue_free()
+
+	_build_themed_arena_diorama(active_arena_theme, p_cfg)
+	_sync_fighter_footstep_themes()
+
+
+func _sync_fighter_footstep_themes() -> void:
+	for pf in player_fighters:
+		if is_instance_valid(pf) and pf.has_method("set_arena_footstep_theme"):
+			pf.set_arena_footstep_theme(active_arena_theme)
+	for ef in enemy_fighters:
+		if is_instance_valid(ef) and ef.has_method("set_arena_footstep_theme"):
+			ef.set_arena_footstep_theme(active_arena_theme)
+
+
+func sync_outdoor_time_of_day(phase_name: String = "", hours: float = -1.0, world_env_override: WorldEnvironment = null) -> void:
+	if TimeOfDayManager == null:
+		return
+	var we := world_env_override if is_instance_valid(world_env_override) else (get_node_or_null("HD2DWorldEnvironment") as WorldEnvironment)
+	var sun := _sun_light if is_instance_valid(_sun_light) else (get_node_or_null("HD2DSunLight") as DirectionalLight3D)
+	var st := TimeOfDayManager.apply_to_world_and_sun(we, sun, hours)
+	active_time_phase = str(st.get("phase", phase_name if not phase_name.is_empty() else "day"))
+	_sun_base_energy = float(st.get("sun_energy", _sun_base_energy))
+	_sun_base_color = st.get("sun_color", _sun_base_color) as Color
+
+
+func apply_overworld_weather(weather_id: String) -> void:
+	## Layers dynamic WeatherManager outdoor atmosphere, 3D pixel particles & amber-storm lightning
+	## cleanly on top of the active HD-2D Battle Stage!
+	var clean: String = WeatherManager.sanitize_weather(weather_id) if WeatherManager != null else weather_id.strip_edges().to_lower()
+	active_overworld_weather = clean
+
+	if is_instance_valid(_weather_vfx_root):
+		_weather_vfx_root.queue_free()
+		_weather_vfx_root = null
+
+	if WeatherManager != null and clean != "clear":
+		var we := get_node_or_null("HD2DWorldEnvironment") as WorldEnvironment
+		var sun := _sun_light if is_instance_valid(_sun_light) else (get_node_or_null("HD2DSunLight") as DirectionalLight3D)
+		WeatherManager.apply_weather_to_world_and_sun(we, sun, true, clean)
+		if is_instance_valid(sun):
+			_sun_base_energy = sun.light_energy
+			_sun_base_color = sun.light_color
+
+	if clean == "amber_storm":
+		_lightning_enabled = true
+		_lightning_amber_tint = true
+		_lightning_cd = 2.6
+	if clean == "clear":
+		return
+
+	_weather_vfx_root = Node3D.new()
+	_weather_vfx_root.name = "BattleWeatherVFX"
+	add_child(_weather_vfx_root)
+
+	var make_tex := func(kind: String) -> ImageTexture:
+		var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		match kind:
+			"ash":
+				for y in range(2, 6):
+					for x in range(2, 6):
+						img.set_pixel(x, y, Color("#D6CEC8") if (x + y) % 2 == 0 else Color("#9C9490"))
+			"ember":
+				for y in range(2, 6):
+					for x in range(2, 6):
+						img.set_pixel(x, y, Color("#FFD666") if (x == 3 and y == 3) else Color("#FF5C22"))
+			"rain":
+				for y in range(0, 8):
+					img.set_pixel(3, y, Color(0.76, 0.93, 1.0, 0.82))
+					img.set_pixel(4, y, Color(0.92, 0.98, 1.0, 0.94))
+			"amber_shard":
+				for pt in [Vector2i(4, 1), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(4, 5)]:
+					img.set_pixel(pt.x, pt.y, Color("#FFE278") if pt.y <= 2 else Color("#FFA624"))
+				img.set_pixel(5, 3, Color("#60F4FF"))
+		return ImageTexture.create_from_image(img)
+
+	var spawn_gpu := func(node_name: String, amount: int, lifetime: float, box: Vector3, pos: Vector3, dir: Vector3, spd_min: float, spd_max: float, grav: Vector3, qsize: Vector2, tex: ImageTexture, emissive: bool, emit_e: float) -> void:
+		var gp := GPUParticles3D.new()
+		gp.name = node_name
+		gp.position = pos
+		gp.amount = amount
+		gp.lifetime = lifetime
+		gp.preprocess = lifetime * 0.75
+		gp.visibility_aabb = AABB(Vector3(-28.0, -8.0, -22.0), Vector3(56.0, 22.0, 44.0))
+		var pm := ParticleProcessMaterial.new()
+		pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pm.emission_box_extents = box
+		pm.direction = dir
+		pm.spread = 14.0
+		pm.initial_velocity_min = spd_min
+		pm.initial_velocity_max = spd_max
+		pm.gravity = grav
+		pm.scale_min = 0.80
+		pm.scale_max = 1.25
+		gp.process_material = pm
+		var qm := QuadMesh.new()
+		qm.size = qsize
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		if emissive:
+			mat.emission_enabled = true
+			mat.emission_texture = tex
+			mat.emission_energy_multiplier = emit_e
+		qm.material = mat
+		gp.draw_pass_1 = qm
+		gp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_weather_vfx_root.add_child(gp)
+
+	match clean:
+		"volcanic_ashfall":
+			spawn_gpu.call("BattleAshFlakes", 180, 4.4, Vector3(19.0, 3.5, 12.0), Vector3(0.0, 6.2, 0.0), Vector3(-0.35, -1.0, 0.14), 0.75, 1.55, Vector3(-0.30, -0.35, 0.08), Vector2(0.15, 0.15), make_tex.call("ash"), false, 0.0)
+			spawn_gpu.call("BattleAshEmbers", 70, 3.0, Vector3(17.5, 2.8, 10.5), Vector3(0.0, 2.6, 0.0), Vector3(-0.45, 0.35, 0.15), 0.9, 2.0, Vector3(-0.20, 0.12, 0.05), Vector2(0.14, 0.14), make_tex.call("ember"), true, 1.45)
+		"tropical_rain":
+			spawn_gpu.call("BattleTropicalRain", 320, 1.15, Vector3(20.0, 3.0, 12.5), Vector3(0.0, 9.0, 0.0), Vector3(-0.24, -1.0, 0.08), 11.0, 15.0, Vector3(-1.4, -7.0, 0.0), Vector2(0.08, 0.62), make_tex.call("rain"), false, 0.0)
+		"amber_storm":
+			spawn_gpu.call("BattleAmberShards", 140, 2.0, Vector3(19.0, 3.2, 12.0), Vector3(0.0, 4.4, 0.0), Vector3(-0.92, -0.35, 0.18), 4.8, 7.8, Vector3(-2.4, -0.8, 0.2), Vector2(0.18, 0.18), make_tex.call("amber_shard"), true, 1.55)
+			spawn_gpu.call("BattleStormRain", 300, 0.98, Vector3(20.0, 3.0, 12.5), Vector3(0.0, 9.0, 0.0), Vector3(-0.56, -1.0, 0.12), 13.0, 17.5, Vector3(-3.8, -8.5, 0.0), Vector2(0.08, 0.66), make_tex.call("rain"), true, 1.15)
+
+
+func set_arena_presentation(allow_spectators: bool, mode_name: String = "") -> void:
+	show_spectators = allow_spectators
+	is_trainer_stadium_mode = allow_spectators
+	if mode_name.strip_edges().is_empty():
+		arena_mode = "stadium" if allow_spectators else "natural"
+	else:
+		arena_mode = mode_name.strip_edges().to_lower()
+
+
+func get_spectator_count() -> int:
+	if not show_spectators or not is_instance_valid(spectator_manager):
+		return 0
+	return spectator_manager.get_spectator_count()
+
+
+func trigger_crowd_cheer(intensity: float = 1.0, reason: String = "hit") -> bool:
+	## Synchronized cheer-hop + subtle SFX_AMBIENT crowd roar (STRICTLY active only in official stadium matches!).
+	if not show_spectators or not is_instance_valid(spectator_manager):
+		return false
+	spectator_manager.trigger_cheer(intensity, reason)
+	return true
+
+
+func _get_excluded_spectator_sheet_paths() -> Array[String]:
+	var excl: Array[String] = []
+	if not active_player_sheet_path.is_empty():
+		excl.append(active_player_sheet_path)
+	if not active_enemy_sheet_path.is_empty():
+		excl.append(active_enemy_sheet_path)
+	return excl
+
+
+func get_trainer_sprite_audit() -> Dictionary:
+	var p_path := active_player_sheet_path.to_lower()
+	var e_path := active_enemy_sheet_path.to_lower() if (is_instance_valid(enemy_trainer_bb) and enemy_trainer_bb.visible) else ""
+	var crowd_paths: Array[String] = []
+	if show_spectators and is_instance_valid(spectator_manager):
+		crowd_paths = spectator_manager.get_used_npc_sheet_paths()
+	var player_enemy_dup := (not p_path.is_empty()) and (not e_path.is_empty()) and p_path == e_path
+	var crowd_matches_player := (not p_path.is_empty()) and crowd_paths.has(p_path)
+	var crowd_matches_enemy := (not e_path.is_empty()) and crowd_paths.has(e_path)
+	return {
+		"player_role": active_player_trainer_role,
+		"player_sheet": p_path,
+		"enemy_role": active_enemy_trainer_role,
+		"enemy_sheet": e_path,
+		"crowd_sheets": crowd_paths,
+		"player_enemy_duplicate": player_enemy_dup,
+		"crowd_matches_player": crowd_matches_player,
+		"crowd_matches_enemy": crowd_matches_enemy,
+		"has_any_duplicate": player_enemy_dup or crowd_matches_player or crowd_matches_enemy,
+	}
+
+
+func setup_trainers(is_trainer_battle: bool, enemy_role_hint: String = "", allow_stadium_spectators: bool = false) -> void:
+	var prev_stadium := show_spectators
+	set_arena_presentation(allow_stadium_spectators)
+
+	# 1. Always sync Player sideline sprite to active GameState / TrainerSettings avatar!
+	active_player_trainer_role = OverworldPlayer.resolve_active_player_role(false)
+	active_player_sheet_path = BW2CharacterSprite.resolve_sheet_path(active_player_trainer_role)
+	if is_instance_valid(player_trainer_bb):
+		player_trainer_bb.set_character_role(active_player_trainer_role, 1.72)
+		player_trainer_bb.set_facing_dir(Vector2.RIGHT)
+		WardrobeUI.apply_to_battle_stage(self)
+
+	# 2. Assign distinct Opponent trainer sprite (strictly guaranteed never to clone Player!)
+	if is_instance_valid(enemy_trainer_bb):
+		enemy_trainer_bb.visible = is_trainer_battle
+		if is_trainer_battle:
+			var hint := enemy_role_hint.strip_edges() if not enemy_role_hint.strip_edges().is_empty() else "vex"
+			var resolved_e := BW2CharacterSprite.resolve_sheet_path(hint)
+			if resolved_e.to_lower() == active_player_sheet_path.to_lower():
+				hint = "vex" if active_player_trainer_role != "vex" else "ranger"
+				resolved_e = BW2CharacterSprite.resolve_sheet_path(hint)
+			active_enemy_trainer_role = hint
+			active_enemy_sheet_path = resolved_e
+			if not enemy_trainer_bb.set_character_role(hint, 1.72):
+				active_enemy_trainer_role = "vex"
+				active_enemy_sheet_path = BW2CharacterSprite.resolve_sheet_path("vex")
+				enemy_trainer_bb.set_character_role("vex", 1.72)
+			enemy_trainer_bb.set_facing_dir(Vector2.LEFT)
+		else:
+			active_enemy_trainer_role = ""
+			active_enemy_sheet_path = ""
+
+	# 3. Rebuild outer scenery when switching Stadium <-> Natural, OR refresh stadium spectator crowd
+	#    with strict [player_sheet, enemy_sheet] exclusions so ZERO crowd members clone either combatant!
+	if prev_stadium != show_spectators and _arena_root != null:
+		spectator_manager = null
+		for ch in _arena_root.get_children():
+			_arena_root.remove_child(ch)
+			ch.queue_free()
+		_build_themed_arena_diorama(active_arena_theme, _last_light_cfg)
+	elif show_spectators and is_instance_valid(spectator_manager):
+		spectator_manager.build_crowd(active_arena_theme, 2026, _get_excluded_spectator_sheet_paths())
+
+
+func clear_battle_scars() -> void:
+	for entry in _scar_entries:
+		var s := entry.get("node") as MeshInstance3D
+		if is_instance_valid(s):
+			s.queue_free()
+	_scar_entries.clear()
+	for s in _scar_nodes:
+		if is_instance_valid(s):
+			s.queue_free()
+	_scar_nodes.clear()
+
+
+func get_active_scar_count() -> int:
+	return _scar_entries.size()
+
+
+func get_scar_entries() -> Array[Dictionary]:
+	return _scar_entries
+
+
+static func resolve_scar_kind(element_type: String, scar_kind_override: String = "auto") -> String:
+	var ov := scar_kind_override.strip_edges().to_lower()
+	if ov in ["crack", "scorch", "water_splash"]:
+		return ov
+	match element_type.strip_edges().to_lower():
+		"fire", "electric", "dragon", "dark", "psychic", "primal":
+			return "scorch"
+		"water", "ice", "poison", "grass":
+			return "water_splash"
+		_:
+			return "crack"
+
+
+func stamp_battle_scar(xz: Vector2, radius: float = 1.05, accent_col: Color = Color(1.0, 0.56, 0.16), scar_kind: String = "auto") -> void:
+	if _scar_root == null:
+		return
+	while _scar_entries.size() >= 22:
+		var old_e: Dictionary = _scar_entries.pop_front() as Dictionary
+		var old_s := old_e.get("node") as MeshInstance3D
+		if is_instance_valid(old_s):
+			old_s.queue_free()
+		_scar_nodes.erase(old_s)
+
+	var kind := scar_kind.strip_edges().to_lower()
+	if not (kind in ["crack", "scorch", "water_splash"]):
+		kind = "scorch" if (accent_col.r > 0.72 and accent_col.b < 0.45) else ("water_splash" if accent_col.b > 0.65 else "crack")
+
+	var img := Image.create(36, 36, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(36):
+		for x in range(36):
+			var dx := (float(x) - 17.5) / 15.8
+			var dy := (float(y) - 17.5) / 15.8
+			var d := sqrt(dx * dx + dy * dy)
+			var ang := atan2(dy, dx)
+			var jag := 0.14 * sin(ang * 7.0) + 0.08 * cos(ang * 11.0)
+			if kind == "scorch":
+				if d < 0.42 + jag * 0.45:
+					img.set_pixel(x, y, Color(0.05, 0.04, 0.05, 0.78))
+				elif d < 0.74 + jag * 0.85:
+					var is_ember_vein := absf(sin(ang * 5.0 + d * 4.0)) > 0.90
+					if is_ember_vein:
+						img.set_pixel(x, y, Color(minf(1.0, accent_col.r * 1.05), accent_col.g * 0.68, accent_col.b * 0.25, 0.76))
+					else:
+						img.set_pixel(x, y, Color(0.09, 0.07, 0.08, 0.50))
+				elif d < 0.92 + jag * 0.4 and ((x * 13 + y * 7) % 11 == 0):
+					img.set_pixel(x, y, Color(0.11, 0.09, 0.09, 0.36))
+			elif kind == "water_splash":
+				var puddle_r := 0.66 + 0.16 * sin(ang * 5.0) + 0.07 * cos(ang * 9.0)
+				if d < puddle_r:
+					var rim := d > puddle_r - 0.10
+					var spec := (dx < -0.10 and dy < -0.10 and d > 0.22 and d < 0.42)
+					if spec:
+						img.set_pixel(x, y, Color(0.76, 0.94, 1.0, 0.58))
+					elif rim:
+						img.set_pixel(x, y, Color(accent_col.r * 0.75, accent_col.g * 0.90, minf(1.0, accent_col.b * 1.15), 0.62))
+					else:
+						img.set_pixel(x, y, Color(accent_col.r * 0.32, accent_col.g * 0.56, accent_col.b * 0.78, 0.48))
+				elif d < 0.94 and absf(sin(ang * 6.0)) > 0.92 and d > 0.78:
+					img.set_pixel(x, y, Color(accent_col.r * 0.58, accent_col.g * 0.82, minf(1.0, accent_col.b * 1.1), 0.54))
+			else:
+				# Deep jagged impact crater & radiating stone cracks
+				if d < 0.28 + jag * 0.35:
+					img.set_pixel(x, y, Color(0.07, 0.06, 0.06, 0.74))
+				elif d < 0.86 + jag * 0.75:
+					var star_crack := absf(sin(ang * 4.5 + d * 2.2)) > 0.91 or absf(cos(ang * 3.0 - d * 1.6)) > 0.94
+					if star_crack:
+						img.set_pixel(x, y, Color(0.06, 0.05, 0.05, 0.78))
+					elif d < 0.54 + jag * 0.45:
+						img.set_pixel(x, y, Color(0.24, 0.21, 0.18, 0.46))
+
+	var mi := MeshInstance3D.new()
+	mi.name = "BattleImpactScar_%s" % kind
+	var qm := QuadMesh.new()
+	var sc_r := clampf(radius * 1.32, 0.85, 2.40)
+	qm.size = Vector2(sc_r * 2.0, sc_r * 1.72)
+	mi.mesh = qm
+	mi.rotation_degrees = Vector3(-90.0, randf_range(0.0, 360.0), 0.0)
+	mi.position = Vector3(xz.x, 0.026 + float(_scar_entries.size()) * 0.0005, xz.y)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_texture = ImageTexture.create_from_image(img)
+	smat.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.render_priority = -1
+	mi.material_override = smat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_scar_root.add_child(mi)
+	_scar_nodes.append(mi)
+	_scar_entries.append({
+		"node": mi,
+		"mat": smat,
+		"kind": kind,
+		"t": 0.0,
+		"dur": SCAR_LIFETIME_SEC,
+	})
+
+
+func spawn_dodge_afterimage(fighter: BattleFighterNode, tint: Color = Color(0.28, 0.92, 1.0), offset_xz: Vector2 = Vector2.ZERO, alpha_scale: float = 0.68, dur: float = 0.36) -> void:
+	if _vfx_root == null or not is_instance_valid(fighter) or not is_instance_valid(fighter.billboard) or fighter.billboard.sprite == null:
+		return
+	var src_sp := fighter.billboard.sprite
+	if src_sp.texture == null:
+		return
+	var ghost := Sprite3D.new()
+	ghost.texture = src_sp.texture
+	ghost.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ghost.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	ghost.shaded = false
+	ghost.double_sided = true
+	ghost.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	ghost.flip_h = src_sp.flip_h
+	ghost.pixel_size = src_sp.pixel_size
+	ghost.offset = src_sp.offset
+	ghost.modulate = Color(tint.r, tint.g, tint.b, alpha_scale)
+	ghost.position = Vector3(fighter.arena_pos_xz.x + offset_xz.x, 0.05, fighter.arena_pos_xz.y + offset_xz.y)
+	_vfx_root.add_child(ghost)
+	_afterimage_nodes.append({ "node": ghost, "t": 0.0, "dur": dur, "col": tint })
+
+
+func spawn_dodge_afterimage_trail(fighter: BattleFighterNode, dir_xz: Vector2, tint: Color = Color(0.28, 0.92, 1.0), ghost_count: int = 3) -> void:
+	## Spawns `ghost_count` (3) staggered fading pixel afterimage ghosts along the dash vector.
+	if _vfx_root == null or not is_instance_valid(fighter):
+		return
+	var dash_dir := dir_xz.normalized() if dir_xz.length_squared() > 0.001 else Vector2.RIGHT
+	for gi in range(maxi(1, ghost_count)):
+		var step_frac := float(gi)
+		var pos_off := dash_dir * (step_frac * 0.42)
+		var alpha := clampf(0.72 - step_frac * 0.16, 0.24, 0.78)
+		var life := 0.38 + step_frac * 0.08
+		if gi == 0 or not is_inside_tree():
+			spawn_dodge_afterimage(fighter, tint, pos_off, alpha, life)
+		else:
+			var delay := step_frac * 0.045
+			var tw := create_tween()
+			tw.tween_interval(delay)
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(self) and is_instance_valid(fighter):
+					spawn_dodge_afterimage(fighter, tint, Vector2.ZERO, alpha, life)
+			)
+
+
+func spawn_parry_shield_flash(xz: Vector2, color: Color = Color("#FFD84D")) -> void:
+	## Crisp golden pixel shield-flash + expanding specular ring on Perfect Parry (GRD).
+	if _vfx_root == null:
+		return
+	var ring := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.62
+	torus.outer_radius = 0.78
+	torus.rings = 16
+	torus.ring_segments = 12
+	ring.mesh = torus
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_color = Color(color.r, color.g, color.b, 0.94)
+	mat.emission_enabled = true
+	mat.emission = color
+	mat.emission_energy_multiplier = 2.6
+	ring.material_override = mat
+	ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	ring.position = Vector3(xz.x, 1.05, xz.y)
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vfx_root.add_child(ring)
+	if is_inside_tree():
+		var tw := create_tween()
+		tw.set_parallel(true)
+		tw.tween_property(ring, "scale", Vector3(2.35, 2.35, 2.35), 0.24).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_method(func(a: float) -> void:
+			if is_instance_valid(mat):
+				mat.albedo_color.a = a
+		, 0.94, 0.0, 0.24)
+		tw.chain().tween_callback(func() -> void:
+			if is_instance_valid(ring):
+				ring.queue_free()
+		)
+	spawn_impact_burst(xz, color, 1.15, "Electric", Vector2.ZERO, true)
+
+
+func spawn_primal_shockwave(xz: Vector2, color: Color = Color("#F4A236")) -> void:
+	## Expanding radial amber/elemental ground shockwave ring + rising ember flare on Primal Awakening (PRML).
+	if _vfx_root == null:
+		return
+	for ri in range(2):
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.85
+		torus.outer_radius = 1.08
+		torus.rings = 24
+		torus.ring_segments = 10
+		ring.mesh = torus
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		var c := color.lightened(0.28) if ri == 1 else color
+		mat.albedo_color = Color(c.r, c.g, c.b, 0.92)
+		mat.emission_enabled = true
+		mat.emission = c
+		mat.emission_energy_multiplier = 2.8
+		ring.material_override = mat
+		ring.position = Vector3(xz.x, 0.14 + float(ri) * 0.26, xz.y)
+		ring.scale = Vector3(0.45, 0.22, 0.45)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vfx_root.add_child(ring)
+		if is_inside_tree():
+			var dur := 0.42 + float(ri) * 0.10
+			var target_s := 4.4 if ri == 0 else 3.2
+			var tw := create_tween()
+			tw.set_parallel(true)
+			tw.tween_property(ring, "scale", Vector3(target_s, 0.28, target_s), dur).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+			tw.tween_method(func(a: float) -> void:
+				if is_instance_valid(mat):
+					mat.albedo_color.a = a
+			, 0.92, 0.0, dur)
+			tw.chain().tween_callback(func() -> void:
+				if is_instance_valid(ring):
+					ring.queue_free()
+			)
+	spawn_impact_burst(xz, color, 1.55, "Fire", Vector2.ZERO, true)
+
+
+func project_fighter_screen_pos(xz: Vector2, y_off: float = 1.45) -> Vector2:
+	if not is_instance_valid(camera):
+		return Vector2(192.0, 96.0)
+	var world_pt := Vector3(xz.x, y_off, xz.y)
+	if camera.is_position_behind(world_pt):
+		return Vector2(192.0, 96.0)
+	var vp_pos := camera.unproject_position(world_pt)
+	var vp_sz := get_viewport().get_visible_rect().size
+	if vp_sz.x > 1.0 and vp_sz.y > 1.0:
+		return Vector2(vp_pos.x * (384.0 / vp_sz.x), vp_pos.y * (240.0 / vp_sz.y))
+	return vp_pos
+
+
+func project_trainer_screen_pos(is_player: bool) -> Vector2:
+	var tb := player_trainer_bb if is_player else enemy_trainer_bb
+	if not is_instance_valid(tb) or not tb.visible:
+		return Vector2(68.0 if is_player else 316.0, 74.0)
+	var raw := project_fighter_screen_pos(Vector2(tb.position.x, tb.position.z), tb.position.y + 1.85)
+	return Vector2(clampf(raw.x, 38.0, 346.0), clampf(raw.y, 46.0, 148.0))
 
 
 func get_fighter_rigs(is_player_side: bool, count: int) -> Array[BattleFighterNode]:
@@ -105,22 +756,38 @@ func get_fighter_rigs(is_player_side: bool, count: int) -> Array[BattleFighterNo
 
 func sync_fighter_visuals(p_tex: Texture2D, e_tex: Texture2D) -> void:
 	if not player_fighters.is_empty() and is_instance_valid(player_fighters[0]) and p_tex != null:
-		player_fighters[0].set_sprite_texture(p_tex, 1.72)
+		player_fighters[0].set_sprite_texture(p_tex, 2.24)
 	if not enemy_fighters.is_empty() and is_instance_valid(enemy_fighters[0]) and e_tex != null:
-		enemy_fighters[0].set_sprite_texture(e_tex, 1.72)
+		enemy_fighters[0].set_sprite_texture(e_tex, 2.24)
 
 
-func sync_all_fighter_visuals(p_textures: Array[Texture2D], e_textures: Array[Texture2D]) -> void:
-	var h_m: float = 1.56 if (_pb_engine != null and _pb_engine.is_doubles()) else 1.72
+func sync_all_fighter_visuals(
+	p_textures: Array[Texture2D],
+	e_textures: Array[Texture2D],
+	p_species_ids: Array[String] = [],
+	e_species_ids: Array[String] = []
+) -> void:
+	var is_dbl: bool = (_pb_engine != null and _pb_engine.is_doubles())
+	var is_trio: bool = (_pb_engine != null and _pb_engine.is_story_trio_boss())
+	var base_h_m: float = 2.02 if is_dbl else 2.24
 	for i in range(mini(player_fighters.size(), p_textures.size())):
 		if is_instance_valid(player_fighters[i]) and p_textures[i] != null:
+			var sp_id: String = p_species_ids[i].to_lower() if i < p_species_ids.size() else (player_fighters[i].battler.species_id.to_lower() if is_instance_valid(player_fighters[i].battler) else "")
+			var h_m: float = base_h_m * (0.85 if (is_dbl and sp_id == "cycylo") else 1.0)
 			player_fighters[i].set_sprite_texture(p_textures[i], h_m)
+			player_fighters[i].set_arena_footstep_theme(active_arena_theme)
 	for i in range(mini(enemy_fighters.size(), e_textures.size())):
 		if is_instance_valid(enemy_fighters[i]) and e_textures[i] != null:
+			var sp_id: String = e_species_ids[i].to_lower() if i < e_species_ids.size() else (enemy_fighters[i].battler.species_id.to_lower() if is_instance_valid(enemy_fighters[i].battler) else "")
+			var is_triple_boss: bool = (_pb_engine != null and is_instance_valid(_pb_engine.triple_boss_controller) and _pb_engine.triple_boss_controller.is_active())
+			var h_m: float = (2.52 if i == 1 else 2.08) if is_trio else (2.92 if (is_triple_boss and i == 0) else (base_h_m * (0.85 if (is_dbl and sp_id == "cycylo") else 1.0)))
 			enemy_fighters[i].set_sprite_texture(e_textures[i], h_m)
+			enemy_fighters[i].set_arena_footstep_theme(active_arena_theme)
 
 
-func add_shake(amount: float) -> void:
+func add_shake(amount: float, duration: float = 0.12, kick_dir: Vector2 = Vector2.ZERO) -> void:
+	if is_instance_valid(battle_camera):
+		battle_camera.trigger_micro_shake(amount, duration, kick_dir)
 	if TrainerSettings != null and (not TrainerSettings.screen_shake_enabled or TrainerSettings.calm_camera):
 		_shake_amp = 0.0
 		return
@@ -128,166 +795,1146 @@ func add_shake(amount: float) -> void:
 
 
 func add_impact_zoom(amount: float = 0.45) -> void:
+	if is_instance_valid(battle_camera):
+		battle_camera.add_impact_zoom(amount)
 	if TrainerSettings != null and TrainerSettings.calm_camera:
 		_impact_zoom = 0.0
 		return
 	_impact_zoom = maxf(_impact_zoom, clampf(amount, 0.0, 0.9))
 
 
-func spawn_impact_burst(xz: Vector2, color: Color, radius: float = 0.75) -> void:
+func set_catch_camera_focus(active: bool, target_xz: Vector2 = Vector2.ZERO) -> void:
+	if is_instance_valid(battle_camera):
+		battle_camera.set_catch_camera_focus(active, target_xz)
+
+
+func is_catch_camera_focused() -> bool:
+	return is_instance_valid(battle_camera) and battle_camera.is_catch_camera_focused()
+
+
+func spawn_shiny_star_burst(xz: Vector2) -> GPUParticles3D:
+	## Dramatic golden-cyan 4-point + 8-point pixel-art star sparkle ring burst for Shiny encounter start & send-out!
+	if _vfx_root == null:
+		return null
+	var gpu := ShinyVisuals.make_shiny_sparkle_particles_3d(true, 0.94)
+	gpu.position = Vector3(xz.x, 1.05, xz.y)
+	_vfx_root.add_child(gpu)
+	var gpu8 := ShinyVisuals.make_shiny_star8_particles_3d(true, 1.18)
+	gpu8.position = Vector3(xz.x, 1.15, xz.y)
+	_vfx_root.add_child(gpu8)
+	# Crisp expanding halo of 8 pixel-art 4pt/8pt Billboard stars for instant readable pop on frame 1!
+	var star_ring := Node3D.new()
+	star_ring.name = "BattleShinyStarRing"
+	star_ring.position = Vector3(xz.x, 1.20, xz.y + 0.15)
+	_vfx_root.add_child(star_ring)
+	var t4 := ShinyVisuals.get_star_particle_texture()
+	var t8 := ShinyVisuals.get_star_8pt_particle_texture()
+	for si in range(8):
+		var ang := (float(si) / 8.0) * TAU + 0.20
+		var sp := Sprite3D.new()
+		sp.texture = t8 if (si % 2 == 0) else t4
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.shaded = false
+		sp.transparent = true
+		sp.render_priority = 12
+		sp.pixel_size = 0.036 if (si % 2 == 0) else 0.030
+		sp.modulate = Color(1.0, 0.96, 0.72, 1.0) if (si % 3 != 1) else Color(0.68, 0.97, 1.0, 1.0)
+		var dv := Vector3(cos(ang) * 1.15, sin(ang) * 0.82 + 0.15, 0.25)
+		sp.position = dv * 0.45
+		star_ring.add_child(sp)
+		var stw := sp.create_tween()
+		stw.set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+		stw.tween_property(sp, "position", dv * 1.65, 0.62)
+		stw.parallel().tween_property(sp, "scale", Vector3.ONE * 1.25, 0.24)
+		stw.chain().tween_property(sp, "modulate:a", 0.0, 0.28)
+	var glow := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.25, xz.y), Color(1.0, 0.88, 0.34), 2.4, 4.8)
+	var tw := glow.create_tween()
+	tw.tween_property(glow, "light_energy", 0.0, 0.72)
+	tw.tween_callback(glow.queue_free)
+	var ptw := gpu.create_tween()
+	ptw.tween_interval(1.25)
+	ptw.tween_callback(func() -> void:
+		if is_instance_valid(gpu): gpu.queue_free()
+		if is_instance_valid(gpu8): gpu8.queue_free()
+		if is_instance_valid(star_ring): star_ring.queue_free()
+	)
+	return gpu
+
+
+func spawn_impact_burst(xz: Vector2, color: Color, radius: float = 0.75, element_type: String = "", impulse_dir: Vector2 = Vector2.ZERO, is_heavy_or_crit: bool = false) -> void:
 	if _vfx_root == null:
 		return
-	var mi := MeshInstance3D.new()
-	var sph := SphereMesh.new()
-	sph.radius = radius * 0.28
-	sph.height = radius * 0.56
-	mi.mesh = sph
-	mi.position = Vector3(xz.x, 0.82, xz.y)
+	var elem := element_type.strip_edges().to_lower()
+	var full_anim := (TrainerSettings == null or TrainerSettings.battle_animations_enabled)
+	var sp := Sprite3D.new()
+	sp.texture = PixelBattleVFX.get_hit_burst_texture(color)
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.shaded = false
+	sp.double_sided = true
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.pixel_size = clampf(0.044 * radius * (1.16 if is_heavy_or_crit else 1.0), 0.030, 0.078)
+	sp.render_priority = 6
+	sp.position = Vector3(xz.x, 0.96, xz.y)
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vfx_root.add_child(sp)
+	_burst_nodes.append({ "node": sp, "t": 0.0, "dur": 0.22 if not full_anim else 0.26, "is_sprite": true })
+
+	# Dynamic real-time Octopath OmniLight3D impact flash illuminating floor, walls & fighters!
+	var flash_l := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.12, xz.y), color, clampf(2.6 * radius + (1.7 if is_heavy_or_crit else 1.2), 2.2, 4.8), 6.5)
+	_burst_nodes.append({ "node": flash_l, "t": 0.0, "dur": 0.26, "is_light": true, "base_energy": flash_l.light_energy })
+	if not full_anim:
+		return
+
+	# Layered element-specific 3D pixel hit-sparks with directional spray on crits & signature strikes!
+	var base_cnt := 14 if elem in ["fire", "electric", "dragon", "primal"] else 11
+	var spark_cnt := int(round(float(base_cnt) * 1.45)) if is_heavy_or_crit else base_cnt
+	var sparks := PixelBattleVFX.spawn_pixel_spark_particles(_vfx_root, Vector3(xz.x, 0.96, xz.y), color, spark_cnt)
+	if impulse_dir.length_squared() > 0.01:
+		var nd := impulse_dir.normalized()
+		sparks.direction = Vector3(nd.x, 0.42, nd.y).normalized()
+		sparks.spread = 42.0 if is_heavy_or_crit else 58.0
+		sparks.initial_velocity_min *= 1.18 if is_heavy_or_crit else 1.05
+		sparks.initial_velocity_max *= 1.32 if is_heavy_or_crit else 1.12
+	if elem in ["fire", "dragon"]:
+		sparks.gravity = Vector3(0.0, 2.35, 0.0) # Rising ember sparks!
+	elif elem == "electric":
+		sparks.gravity = Vector3(0.0, 0.0, 0.0) # Snappy crackling zero-G arcs!
+		sparks.initial_velocity_max *= 1.28
+		sparks.lifetime = 0.28
+	elif elem in ["rock", "ground", "steel"]:
+		sparks.gravity = Vector3(0.0, -7.2, 0.0) # Heavy tumbling stone/metal shards!
+	elif elem in ["grass", "bug"]:
+		sparks.gravity = Vector3(0.0, -0.45, 0.0) # Fluttering leaves & spores!
+		sparks.lifetime = 0.55
+	elif elem in ["water", "ice"]:
+		sparks.gravity = Vector3(0.0, -4.2, 0.0) # Crisp glossy water droplets!
+	_burst_nodes.append({ "node": sparks, "t": 0.0, "dur": 0.56 if elem in ["grass", "bug"] else 0.42, "is_sprite": false })
+
+	# Ground elemental shock / water-ripple ring for Water, Electric, Ground, Primal, Fire!
+	if elem in ["water", "ice", "electric", "ground", "rock", "fire", "primal", "psychic"]:
+		var ring := MeshInstance3D.new()
+		var qm := QuadMesh.new()
+		qm.size = Vector2(1.9, 1.9)
+		ring.mesh = qm
+		ring.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		ring.position = Vector3(xz.x, 0.05, xz.y)
+		var rmat := StandardMaterial3D.new()
+		var rtex := PixelBattleVFX.get_spread_ring_texture(color)
+		rmat.albedo_texture = rtex
+		rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.emission_enabled = true
+		rmat.emission_texture = rtex
+		rmat.emission_energy_multiplier = 1.45
+		ring.material_override = rmat
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vfx_root.add_child(ring)
+		_burst_nodes.append({ "node": ring, "t": 0.0, "dur": 0.34, "is_ring": true })
+
+
+func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
+	## Classic Pokémon crimson/amber Poké Ball recall or send-out light beam on faint/switch!
+	if _vfx_root == null:
+		return
+	var col := Color(1.0, 0.28, 0.24) if is_recall else Color(1.0, 0.84, 0.34)
+	var beam := MeshInstance3D.new()
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = 0.08 if is_recall else 0.44
+	cyl.bottom_radius = 0.54 if is_recall else 0.14
+	cyl.height = 3.2
+	cyl.radial_segments = 12
+	beam.mesh = cyl
+	beam.position = Vector3(xz.x, 1.60, xz.y)
 	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(color.r, color.g, color.b, 0.55)
-	bmat.emission_enabled = true
-	bmat.emission = color
-	bmat.emission_energy_multiplier = 1.65
+	bmat.albedo_color = Color(col.r, col.g, col.b, 0.72)
 	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mi.material_override = bmat
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_vfx_root.add_child(mi)
-	_burst_nodes.append({ "node": mi, "t": 0.0, "dur": 0.22 })
+	bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	bmat.emission_enabled = true
+	bmat.emission = col
+	bmat.emission_energy_multiplier = 1.85
+	beam.material_override = bmat
+	beam.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_vfx_root.add_child(beam)
+	_burst_nodes.append({ "node": beam, "t": 0.0, "dur": 0.36, "is_ring": true })
+	var rl := HD2DEnvironment.add_omni_glow(_vfx_root, Vector3(xz.x, 1.25, xz.y), col, 2.8, 5.2)
+	_burst_nodes.append({ "node": rl, "t": 0.0, "dur": 0.34, "is_light": true, "base_energy": 2.8 })
 
 
-func _build_arena_diorama(preset: String) -> void:
-	var grass_tint := Color(0.36, 0.82, 0.36) if preset == "battle_route" else (Color(0.36, 0.24, 0.22) if preset == "battle_caldera" else Color(0.20, 0.30, 0.46))
-	var grass_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/grass_bw2.png", grass_tint, Vector3(14.0, 10.0, 1.0), 0.90)
-	var dirt_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.46, 0.48, 0.54) if preset != "battle_route" else Color(0.76, 0.64, 0.44), Vector3(6.0, 4.0, 1.0), 0.84, true)
-	var rim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.26, 0.28, 0.38), Vector3(8.0, 1.5, 1.0), 0.86, true)
-	var accent_amber := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.72, 0.16), 2.3)
-	var accent_cyan := HD2DEnvironment.make_emissive_mat(Color(0.08, 0.92, 1.0), 2.3)
+# ==============================================================================
+# Modular 7-Theme Location-Specific HD-2D Arena Builder (High-Density Tiled Terrain!)
+# ==============================================================================
 
-	# Outer lush prehistoric meadow / caldera valley floor
+func _make_arena_ring_decal_mat(theme_id: String, is_stadium: bool = true) -> StandardMaterial3D:
+	## Crisp 512x320 TEXTURE_FILTER_NEAREST transparent arena ground decal:
+	##  - Stadium mode: crisp carved stone/tech court curb, center emblem & court midline.
+	##  - Natural mode: subtle weathered field clearing border only (zero painted stadium court lines!).
+	var w := 512
+	var h := 320
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(w) * 0.5
+	var cy := float(h) * 0.5
+	var rx := float(w) * 0.475
+	var ry := float(h) * 0.460
+
+	var ring_main := Color(0.76, 0.72, 0.62, 0.92)
+	var ring_edge := Color(0.24, 0.22, 0.18, 0.88)
+	var line_col := Color(0.86, 0.82, 0.72, 0.34)
+	var center_accent := Color(0.88, 0.66, 0.26, 0.78)
+	var emissive_str := 0.0
+	var is_tech := false
+
+	match theme_id:
+		"triassic_stadium":
+			ring_main = Color(0.86, 0.76, 0.56, 0.94)
+			ring_edge = Color(0.32, 0.24, 0.16, 0.90)
+			line_col = Color(0.94, 0.82, 0.54, 0.44)
+			center_accent = Color(0.96, 0.68, 0.22, 0.85)
+		"volcanic_cavern":
+			ring_main = Color(0.36, 0.30, 0.28, 0.94)
+			ring_edge = Color(0.96, 0.38, 0.12, 0.88)
+			line_col = Color(0.94, 0.46, 0.16, 0.36)
+			center_accent = Color(1.0, 0.48, 0.14, 0.90)
+			emissive_str = 0.55
+		"jurassic_canopy":
+			ring_main = Color(0.56, 0.60, 0.46, 0.90)
+			ring_edge = Color(0.20, 0.28, 0.18, 0.88)
+			line_col = Color(0.68, 0.78, 0.54, 0.34)
+			center_accent = Color(0.46, 0.82, 0.44, 0.76)
+		"storm_glass_deck":
+			ring_main = Color(0.20, 0.82, 0.96, 0.92)
+			ring_edge = Color(0.76, 0.62, 0.28, 0.92)
+			line_col = Color(0.22, 0.84, 0.98, 0.44)
+			center_accent = Color(0.24, 0.92, 1.0, 0.95)
+			emissive_str = 0.82
+			is_tech = true
+		"kpg_crater":
+			ring_main = Color(0.28, 0.22, 0.28, 0.92)
+			ring_edge = Color(1.0, 0.38, 0.20, 0.94)
+			line_col = Color(1.0, 0.56, 0.22, 0.42)
+			center_accent = Color(1.0, 0.44, 0.18, 0.96)
+			emissive_str = 0.78
+		"waterfront_shoreline":
+			ring_main = Color(0.76, 0.64, 0.44, 0.92)
+			ring_edge = Color(0.18, 0.34, 0.44, 0.90)
+			line_col = Color(0.56, 0.88, 0.96, 0.42)
+			center_accent = Color(0.24, 0.86, 0.98, 0.88)
+		"epoch_observatory":
+			ring_main = Color(0.92, 0.74, 0.32, 0.94)
+			ring_edge = Color(0.18, 0.16, 0.24, 0.92)
+			line_col = Color(0.96, 0.82, 0.42, 0.48)
+			center_accent = Color(1.0, 0.84, 0.36, 0.94)
+			emissive_str = 0.62
+			is_tech = true
+
+	for y in range(h):
+		for x in range(w):
+			var nx := (float(x) - cx) / rx
+			var ny := (float(y) - cy) / ry
+			var d := sqrt(nx * nx + ny * ny)
+			var ang := atan2(ny, nx)
+			# Outer carved stone curb / circuit border (d in 0.935 .. 1.00)
+			if d >= 0.925 and d <= 1.00:
+				var seg := int(floor((ang + PI) / (TAU / 32.0)))
+				var joint := absf(fmod(ang + PI, TAU / 32.0)) < 0.025
+				if d <= 0.938 or d >= 0.988 or (joint and not is_tech):
+					img.set_pixel(x, y, ring_edge)
+				else:
+					var c := ring_main.lightened(0.06) if (seg % 2 == 0) else ring_main.darkened(0.06)
+					img.set_pixel(x, y, c)
+			elif d < 0.925 and is_stadium:
+				# Crisp subtle center court dividing line + Pokémon Stadium center circle (stadium matches ONLY!)
+				var on_center_ring := d >= 0.148 and d <= 0.166
+				var on_center_dot := d <= 0.044
+				var on_midline := absf(float(x) - cx) <= 1.8 and d > 0.166
+				if on_center_dot:
+					img.set_pixel(x, y, center_accent)
+				elif on_center_ring:
+					img.set_pixel(x, y, center_accent if (d >= 0.152 and d <= 0.161) else ring_edge)
+				elif on_midline:
+					img.set_pixel(x, y, line_col)
+				elif is_tech and (d >= 0.56 and d <= 0.572) and ((int(floor((ang + PI) * 8.0)) % 2) == 0):
+					img.set_pixel(x, y, line_col)
+
+	var tex := ImageTexture.create_from_image(img)
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = tex
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.roughness = 0.88 if not is_tech else 0.45
+	if emissive_str > 0.01:
+		mat.emission_enabled = true
+		mat.emission_texture = tex
+		mat.emission_energy_multiplier = emissive_str
+	mat.render_priority = -1
+	return mat
+
+
+func _spawn_pixel_prop_billboard(tex_path: String, pos: Vector3, height_m: float, flip_x: bool = false, tint: Color = Color(0.84, 0.85, 0.78)) -> void:
+	if not ResourceLoader.exists(tex_path):
+		return
+	var tex := ResourceLoader.load(tex_path) as Texture2D
+	if tex == null:
+		return
+	var sp := Sprite3D.new()
+	sp.texture = tex
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.35
+	sp.shaded = true
+	sp.double_sided = true
+	sp.flip_h = flip_x
+	sp.modulate = tint
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.pixel_size = height_m / maxf(1.0, float(tex.get_height()))
+	sp.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+	sp.position = pos
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_arena_root.add_child(sp)
+
+
+func _add_stone_staircase(base_pos: Vector3, steps: int, step_w: float, step_depth: float, total_h: float, dir_xz: Vector2, stone_mat: Material, trim_mat: Material) -> void:
+	var step_h: float = total_h / float(maxi(1, steps))
+	var d_norm: Vector2 = dir_xz.normalized() if dir_xz.length_squared() > 0.001 else Vector2(0.0, 1.0)
+	var rot_y_deg: float = rad_to_deg(atan2(d_norm.x, d_norm.y))
+	var holder := Node3D.new()
+	holder.position = base_pos
+	holder.rotation_degrees = Vector3(0.0, rot_y_deg, 0.0)
+	for si in range(steps):
+		var cur_h: float = total_h - float(si) * step_h
+		var z_off: float = float(si) * step_depth
+		HD2DEnvironment.add_box(holder, Vector3(step_w, cur_h, step_depth + 0.04), Vector3(0.0, cur_h * 0.5, z_off), stone_mat)
+		HD2DEnvironment.add_box(holder, Vector3(step_w + 0.04, 0.055, step_depth + 0.08), Vector3(0.0, cur_h + 0.015, z_off + 0.02), trim_mat)
+	var total_d: float = float(steps) * step_depth
+	for sx in [-step_w * 0.5 - 0.18, step_w * 0.5 + 0.18]:
+		HD2DEnvironment.add_box(holder, Vector3(0.36, total_h + 0.18, total_d + 0.24), Vector3(sx, (total_h + 0.18) * 0.5, total_d * 0.5 - step_depth * 0.5), trim_mat)
+	_arena_root.add_child(holder)
+
+
+func _add_theme_pylon(pos: Vector3, theme_id: String) -> void:
+	if theme_id == "meadow_clearing" or theme_id == "triassic_stadium" or theme_id == "waterfront_shoreline":
+		_arena_root.add_child(HD2DEnvironment.build_3d_streetlamp(pos))
+		return
+	var pylon := Node3D.new()
+	pylon.position = pos
+	var is_cyan := (theme_id == "storm_glass_deck")
+	var is_gold := (theme_id == "epoch_observatory")
+	var stone_col := Color(0.22, 0.26, 0.34) if (is_cyan or is_gold) else Color(0.26, 0.22, 0.22)
+	var base_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/temple_wall_bw2.png", stone_col, Vector3(1.2, 1.8, 1.0), 0.58 if is_cyan else 0.88, true)
+	var cap_col := Color(0.20, 0.88, 1.0) if is_cyan else (Color(1.0, 0.82, 0.34) if is_gold else Color(1.0, 0.44, 0.14))
+	var cap_mat := HD2DEnvironment.make_emissive_mat(cap_col, 1.55)
+	var h_m: float = 1.65 if is_cyan else (1.35 if is_gold else 0.78)
+	var base_mi := MeshInstance3D.new()
+	var b_cyl := CylinderMesh.new()
+	b_cyl.top_radius = 0.26
+	b_cyl.bottom_radius = 0.34
+	b_cyl.height = h_m
+	b_cyl.radial_segments = 6
+	base_mi.mesh = b_cyl
+	base_mi.position = Vector3(0.0, h_m * 0.5, 0.0)
+	base_mi.material_override = base_mat
+	pylon.add_child(base_mi)
+	var cap_mi := MeshInstance3D.new()
+	var c_cyl := CylinderMesh.new()
+	c_cyl.top_radius = 0.14
+	c_cyl.bottom_radius = 0.22
+	c_cyl.height = 0.32
+	c_cyl.radial_segments = 6
+	cap_mi.mesh = c_cyl
+	cap_mi.position = Vector3(0.0, h_m + 0.16, 0.0)
+	cap_mi.material_override = cap_mat
+	pylon.add_child(cap_mi)
+	HD2DEnvironment.add_omni_glow(pylon, Vector3(0.0, h_m + 0.35, 0.0), cap_col, 1.05, 4.2)
+	HD2DEnvironment.add_ground_shadow_decal(pylon, Vector3.ZERO, Vector2(1.0, 0.78), 0.60)
+	_arena_root.add_child(pylon)
+
+
+func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> void:
+	## Expanded 1.4x Sunken HD-2D Amphitheater with Softened High-Density Tiled Floors & Worn Sand Center Patch!
+	var soft_cobble := "res://assets/battle/arena_outdoor_cobble_soft.png" if ResourceLoader.exists("res://assets/battle/arena_outdoor_cobble_soft.png") else "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
+	var soft_brick := "res://assets/battle/arena_stadium_brick_soft.png" if ResourceLoader.exists("res://assets/battle/arena_stadium_brick_soft.png") else "res://assets/tiles/bw2/carved_masonry_hd2d.png"
+	var pit_tex := soft_cobble
+	var pit_tint := Color(0.84, 0.78, 0.66)
+	var pit_rough := 0.93
+	var sand_patch_tint := Color(0.95, 0.90, 0.80, 0.88)
+	var outer_tex := "res://assets/tiles/bw2/lush_grass_hd2d.png"
+	var outer_tint := Color(0.56, 0.63, 0.45)
+	var cliff_tint := Color(0.42, 0.39, 0.35)
+	var masonry_tint := Color(0.68, 0.62, 0.52)
+	var ledge_cap_tex := "res://assets/tiles/bw2/lush_grass_hd2d.png"
+	var ledge_cap_tint := Color(0.50, 0.58, 0.40)
+	var rock_debris_tint := Color(0.48, 0.44, 0.38)
+	var stair_wood := false
+	bare_outdoor_flame_count = 0
+	has_center_sand_patch = false
+
+	match theme_id:
+		"waterfront_shoreline":
+			pit_tex = soft_cobble
+			pit_tint = Color(0.86, 0.79, 0.62)
+			sand_patch_tint = Color(0.96, 0.91, 0.78, 0.90)
+			outer_tex = soft_cobble
+			outer_tint = Color(0.74, 0.66, 0.48)
+			cliff_tint = Color(0.46, 0.44, 0.42)
+			masonry_tint = Color(0.68, 0.56, 0.40)
+			ledge_cap_tex = "res://assets/tiles/bw2/lush_grass_hd2d.png"
+			ledge_cap_tint = Color(0.50, 0.62, 0.42)
+			rock_debris_tint = Color(0.44, 0.46, 0.48)
+			stair_wood = true
+		"meadow_clearing":
+			pit_tex = soft_cobble
+			pit_tint = Color(0.85, 0.79, 0.67)
+			sand_patch_tint = Color(0.94, 0.88, 0.76, 0.90)
+			outer_tex = "res://assets/tiles/bw2/lush_grass_hd2d.png"
+			outer_tint = Color(0.56, 0.64, 0.46)
+			masonry_tint = Color(0.68, 0.62, 0.52)
+			stair_wood = true
+		"triassic_stadium":
+			pit_tex = soft_brick
+			pit_tint = Color(0.91, 0.83, 0.69)
+			sand_patch_tint = Color(0.96, 0.89, 0.74, 0.86)
+			outer_tex = soft_cobble
+			outer_tint = Color(0.68, 0.60, 0.48)
+			cliff_tint = Color(0.54, 0.45, 0.36)
+			masonry_tint = Color(0.78, 0.68, 0.54)
+			ledge_cap_tex = soft_brick
+			ledge_cap_tint = Color(0.76, 0.66, 0.52)
+			rock_debris_tint = Color(0.56, 0.48, 0.38)
+		"volcanic_cavern":
+			pit_tex = "res://assets/tiles/bw2/ancient_basalt_arena.png"
+			pit_tint = Color(0.58, 0.48, 0.46)
+			sand_patch_tint = Color(0.54, 0.44, 0.38, 0.72)
+			outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
+			outer_tint = Color(0.36, 0.28, 0.28)
+			cliff_tint = Color(0.32, 0.25, 0.26)
+			masonry_tint = Color(0.46, 0.38, 0.36)
+			ledge_cap_tex = "res://assets/tiles/bw2/ancient_basalt_arena.png"
+			ledge_cap_tint = Color(0.42, 0.33, 0.32)
+			rock_debris_tint = Color(0.36, 0.28, 0.28)
+		"jurassic_canopy":
+			pit_tex = soft_cobble
+			pit_tint = Color(0.56, 0.60, 0.44)
+			sand_patch_tint = Color(0.74, 0.72, 0.54, 0.80)
+			outer_tex = "res://assets/tiles/bw2/lush_grass_hd2d.png"
+			outer_tint = Color(0.38, 0.52, 0.34)
+			cliff_tint = Color(0.32, 0.36, 0.28)
+			masonry_tint = Color(0.48, 0.54, 0.42)
+			ledge_cap_tex = "res://assets/tiles/bw2/lush_grass_hd2d.png"
+			ledge_cap_tint = Color(0.34, 0.48, 0.30)
+			rock_debris_tint = Color(0.36, 0.42, 0.32)
+		"storm_glass_deck":
+			pit_tex = "res://assets/tiles/bw2/lab_obsidian_deck.png"
+			pit_tint = Color(0.56, 0.64, 0.78)
+			pit_rough = 0.36
+			sand_patch_tint = Color(0.48, 0.56, 0.68, 0.34)
+			outer_tex = "res://assets/tiles/bw2/temple_wall_bw2.png"
+			outer_tint = Color(0.32, 0.38, 0.52)
+			cliff_tint = Color(0.28, 0.34, 0.46)
+			masonry_tint = Color(0.44, 0.52, 0.64)
+			ledge_cap_tex = "res://assets/tiles/bw2/lab_obsidian_deck.png"
+			ledge_cap_tint = Color(0.40, 0.48, 0.60)
+			rock_debris_tint = Color(0.32, 0.38, 0.50)
+		"kpg_crater":
+			pit_tex = "res://assets/tiles/bw2/ancient_basalt_arena.png"
+			pit_tint = Color(0.30, 0.26, 0.34)
+			sand_patch_tint = Color(0.42, 0.34, 0.38, 0.64)
+			outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
+			outer_tint = Color(0.20, 0.16, 0.24)
+			cliff_tint = Color(0.20, 0.17, 0.25)
+			masonry_tint = Color(0.32, 0.26, 0.34)
+			ledge_cap_tex = "res://assets/tiles/bw2/ancient_basalt_arena.png"
+			ledge_cap_tint = Color(0.26, 0.21, 0.28)
+			rock_debris_tint = Color(0.24, 0.20, 0.26)
+		"epoch_observatory":
+			pit_tex = "res://assets/tiles/bw2/lab_obsidian_deck.png"
+			pit_tint = Color(0.36, 0.38, 0.48)
+			pit_rough = 0.42
+			sand_patch_tint = Color(0.62, 0.56, 0.44, 0.36)
+			outer_tex = "res://assets/tiles/bw2/ancient_basalt_arena.png"
+			outer_tint = Color(0.20, 0.23, 0.32)
+			cliff_tint = Color(0.24, 0.26, 0.36)
+			masonry_tint = Color(0.46, 0.44, 0.52)
+			ledge_cap_tex = soft_brick
+			ledge_cap_tint = Color(0.48, 0.46, 0.50)
+			rock_debris_tint = Color(0.30, 0.32, 0.40)
+
+	active_floor_texture_path = pit_tex
+
+	var cliff_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", cliff_tint, Vector3(2.8, 1.6, 1.0), 0.94, true)
+	var masonry_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", masonry_tint, Vector3(2.2, 1.5, 1.0), 0.90, true)
+	var stair_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.56, 0.38, 0.22), Vector3(2.0, 2.0, 1.0)) if stair_wood else masonry_mat
+	var stone_step_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.38, 0.25, 0.14), Vector3(2.0, 1.0, 1.0)) if stair_wood else HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", masonry_tint.lightened(0.08), Vector3(1.8, 1.8, 1.0), 0.90, true)
+	var terrace_floor_mat := HD2DEnvironment.make_pixel_mat(soft_cobble, masonry_tint.lightened(0.05), Vector3(5.5, 2.4, 1.0), 0.92, true)
+	var ledge_cap_mat := HD2DEnvironment.make_pixel_mat(ledge_cap_tex, ledge_cap_tint, Vector3(4.0, 2.2, 1.0), 0.92, true)
+
+	# 1. High-Density Tiled Surround Ground (132m x 112m so wide camera zoom never sees empty void!)
+	var outer_mat := HD2DEnvironment.make_pixel_mat(outer_tex, outer_tint, Vector3(66.0, 56.0, 1.0), 0.94)
 	var outer := MeshInstance3D.new()
 	var op := PlaneMesh.new()
-	op.size = Vector2(48.0, 36.0)
+	op.size = Vector2(132.0, 112.0)
 	outer.mesh = op
-	outer.position = Vector3(0.0, -0.06, -1.5)
-	outer.material_override = grass_mat
+	outer.position = Vector3(0.0, -0.025, -4.0)
+	outer.material_override = outer_mat
 	outer.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(outer)
+	_arena_root.add_child(outer)
 
-	# Raised Sculpted 3D Oval Battle Stadium Floor (spacious enough for 1v1 & 2v2!)
-	var floor_cyl := MeshInstance3D.new()
-	var fc := CylinderMesh.new()
-	fc.top_radius = 6.20
-	fc.bottom_radius = 6.60
-	fc.height = 0.26
-	fc.radial_segments = 36
-	floor_cyl.mesh = fc
-	floor_cyl.scale = Vector3(1.06, 1.0, 0.68)
-	floor_cyl.position = Vector3(0.0, -0.11, 0.0)
-	floor_cyl.material_override = dirt_mat
-	add_child(floor_cyl)
+	# 2. High-Density Tiled Spacious Combat Floor Pad (34.4m x 19.6m — world-triplanar texels matched 1:1 to Sprite3D scale!)
+	var pit_mat := HD2DEnvironment.make_pixel_mat(pit_tex, pit_tint, Vector3(0.45, 0.45, 0.45), pit_rough, true).duplicate() as StandardMaterial3D
+	pit_mat.uv1_world_triplanar = true
+	var pit_mi := MeshInstance3D.new()
+	pit_mi.name = "HighDensityArenaFloor"
+	var pit_cyl := CylinderMesh.new()
+	pit_cyl.top_radius = 1.0
+	pit_cyl.bottom_radius = 1.015
+	pit_cyl.height = 0.04
+	pit_cyl.radial_segments = 64
+	pit_mi.mesh = pit_cyl
+	pit_mi.scale = Vector3(RING_W_M * 0.495, 1.0, RING_D_M * 0.495)
+	pit_mi.position = Vector3(0.0, -0.005, 0.0)
+	pit_mi.material_override = pit_mat
+	pit_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_arena_root.add_child(pit_mi)
 
-	# Glowing Paleo-Tech Arena Perimeter Ring + Centerline Conduit Veins
-	var ring_m := MeshInstance3D.new()
-	var tor := TorusMesh.new()
-	tor.inner_radius = 6.02
-	tor.outer_radius = 6.20
-	tor.rings = 36
-	tor.ring_segments = 10
-	ring_m.mesh = tor
-	ring_m.scale = Vector3(1.06, 0.22, 0.68)
-	ring_m.position = Vector3(0.0, 0.035, 0.0)
-	ring_m.material_override = accent_amber if preset != "battle_citadel" else accent_cyan
-	ring_m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(ring_m)
+	# 2a. Smooth HD-2D Grassy / Ochre Basin Arena Floor Backdrop OR Soft Packed-Earth Center Patch!
+	var use_stadium_bleachers := show_spectators
+	var grassy_hd2d_path := "res://assets/battle/grassy_arena_floor_hd2d.png"
+	var ochre_hd2d_path := "res://assets/battle/ochre_basin_arena_floor_hd2d.png"
+	var use_hd2d_grassy_floor := (not use_stadium_bleachers) and (theme_id in ["meadow_clearing", "jurassic_canopy"]) and ResourceLoader.exists(grassy_hd2d_path)
+	var use_hd2d_ochre_floor := (theme_id == "triassic_stadium") and ResourceLoader.exists(ochre_hd2d_path)
+	if use_hd2d_grassy_floor:
+		var gf_tex := ResourceLoader.load(grassy_hd2d_path) as Texture2D
+		if gf_tex != null:
+			var gf_mi := MeshInstance3D.new()
+			gf_mi.name = "GrassyArenaHD2DFloor"
+			var gf_qm := QuadMesh.new()
+			gf_qm.size = Vector2(RING_W_M * 1.11, RING_D_M * 1.09)
+			gf_mi.mesh = gf_qm
+			gf_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			gf_mi.position = Vector3(0.0, 0.019, 0.0)
+			var gf_mat := StandardMaterial3D.new()
+			gf_mat.albedo_texture = gf_tex
+			gf_mat.albedo_color = Color(0.86, 0.90, 0.80) if theme_id == "jurassic_canopy" else Color(0.95, 0.94, 0.90)
+			gf_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			gf_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			gf_mat.roughness = 0.93
+			gf_mat.render_priority = -2
+			gf_mi.material_override = gf_mat
+			gf_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_arena_root.add_child(gf_mi)
+			has_center_sand_patch = true
+	elif use_hd2d_ochre_floor:
+		var of_tex := ResourceLoader.load(ochre_hd2d_path) as Texture2D
+		if of_tex != null:
+			var of_mi := MeshInstance3D.new()
+			of_mi.name = "OchreBasinHD2DFloor"
+			var of_qm := QuadMesh.new()
+			of_qm.size = Vector2(RING_W_M * 1.08, RING_D_M * 1.08)
+			of_mi.mesh = of_qm
+			of_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			of_mi.position = Vector3(0.0, 0.019, 0.0)
+			var of_mat := StandardMaterial3D.new()
+			of_mat.albedo_texture = of_tex
+			of_mat.albedo_color = Color(0.96, 0.93, 0.88)
+			of_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+			of_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			of_mat.roughness = 0.92
+			of_mat.render_priority = -2
+			of_mi.material_override = of_mat
+			of_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_arena_root.add_child(of_mi)
+			has_center_sand_patch = true
+	else:
+		var sand_patch_path := "res://assets/battle/arena_center_sand_patch.png"
+		if ResourceLoader.exists(sand_patch_path):
+			var sand_tex := ResourceLoader.load(sand_patch_path) as Texture2D
+			if sand_tex != null:
+				var sand_mi := MeshInstance3D.new()
+				sand_mi.name = "ArenaCenterSandPatch"
+				var sand_qm := QuadMesh.new()
+				sand_qm.size = Vector2(RING_W_M * 0.64, RING_D_M * 0.66)
+				sand_mi.mesh = sand_qm
+				sand_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+				# Floor cylinder top is at y = +0.015; place worn sand center cleanly above at y = +0.017 and below ring decal (+0.021)!
+				sand_mi.position = Vector3(0.0, 0.017, 0.0)
+				var sand_mat := StandardMaterial3D.new()
+				sand_mat.albedo_texture = sand_tex
+				sand_mat.albedo_color = sand_patch_tint
+				sand_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				sand_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				sand_mat.roughness = 0.94
+				sand_mat.render_priority = -2
+				sand_mi.material_override = sand_mat
+				sand_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				_arena_root.add_child(sand_mi)
+				has_center_sand_patch = true
 
-	# Center Amber-Orb Stadium Medallion & Cyan/Amber Conduit Cross-Lines
-	var mid_ring := MeshInstance3D.new()
-	var mtor := TorusMesh.new()
-	mtor.inner_radius = 1.08
-	mtor.outer_radius = 1.18
-	mid_ring.mesh = mtor
-	mid_ring.scale = Vector3(1.0, 0.16, 1.0)
-	mid_ring.position = Vector3(0.0, 0.035, 0.0)
-	mid_ring.material_override = accent_cyan
-	mid_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mid_ring)
-	HD2DEnvironment.add_box(self, Vector3(0.12, 0.02, 7.6), Vector3(0.0, 0.03, 0.0), accent_cyan, false)
-	HD2DEnvironment.add_box(self, Vector3(12.2, 0.02, 0.10), Vector3(0.0, 0.03, 0.0), accent_amber, false)
+	# Soft overhead combat-floor rim fill for dark themes so sprites & stone floor tiles read clearly!
+	if theme_id in ["volcanic_cavern", "storm_glass_deck", "kpg_crater", "epoch_observatory"]:
+		var fill_col := Color(1.0, 0.64, 0.36) if theme_id == "volcanic_cavern" else (Color(0.54, 0.84, 1.0) if theme_id == "storm_glass_deck" else (Color(1.0, 0.54, 0.42) if theme_id == "kpg_crater" else Color(1.0, 0.88, 0.58)))
+		HD2DEnvironment.add_omni_glow(_arena_root, Vector3(0.0, 7.2, 0.8), fill_col, 1.65, 28.0)
 
-	# Iconic Giant Fossil Ribcage Arch framing the far north rim of the battle stadium!
-	add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(0.0, 0.0, -6.2), 6.2, 4.3))
+	# 2b. Arena Ground Markings & Boundary Decal (skipped on HD-2D Grassy & Ochre Basin floors which have hand-carved curbs!)
+	if not use_hd2d_grassy_floor and not use_hd2d_ochre_floor:
+		var ring_mi := MeshInstance3D.new()
+		ring_mi.name = "ArenaBoundaryRingDecal"
+		var ring_qm := QuadMesh.new()
+		ring_qm.size = Vector2(RING_W_M, RING_D_M)
+		ring_mi.mesh = ring_qm
+		ring_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		ring_mi.position = Vector3(0.0, 0.021, 0.0)
+		ring_mi.material_override = _make_arena_ring_decal_mat(theme_id, use_stadium_bleachers)
+		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_arena_root.add_child(ring_mi)
 
-	# Hexagonal Basalt Columns studded with Glowing Golden Amber Crystals around the arena!
-	for bp in [
-		Vector3(-7.4, 0.0, -3.8), Vector3(7.4, 0.0, -3.8),
-		Vector3(-8.8, 0.0, 0.9), Vector3(8.8, 0.0, 0.9),
-	]:
-		add_child(HD2DEnvironment.build_hex_basalt_cluster(bp, 1.05, true))
-	for ac in [
-		Vector3(-6.2, 0.0, -4.8), Vector3(6.2, 0.0, -4.8),
-		Vector3(-6.8, 0.0, 3.2), Vector3(6.8, 0.0, 3.2),
-	]:
-		add_child(HD2DEnvironment.build_amber_crystal_cluster(ac, 0.95, true))
+	# 2c. Strict Context-Based Stadium vs Natural Battleground Gating:
+	#     show_spectators == true  -> Official Stadium (Bleachers + Pixel-Art NPC Crowd + Competitive Rim)
+	#     show_spectators == false -> Natural Habitat Clearing (Zero Bleachers, Zero Crowd, Earthy Natural Rim)
+	_build_perimeter_energy_rim(theme_id, use_stadium_bleachers, use_hd2d_grassy_floor or use_hd2d_ochre_floor)
 
-	# Amber-Conduit Stadium Streetlamps, Fences, Flower Beds, Giant Cycad Palms & Mesozoic Ferns!
-	add_child(HD2DEnvironment.build_3d_streetlamp(Vector3(-5.6, 0.0, -4.6)))
-	add_child(HD2DEnvironment.build_3d_streetlamp(Vector3(5.6, 0.0, -4.6)))
-	for fx in [-4.2, 4.2]:
-		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx, 0.0, -5.6), 2.4))
-		add_child(HD2DEnvironment.build_flower_bed(Vector3(fx, 0.0, -4.8), Vector2(2.2, 0.9)))
+	# 2d. Grounded Sideline Trainer Coaching Boxes ONLY in official stadium matches
+	#     (Natural field/rival/wild encounters stand naturally on grassy/mossy ground!)
+	if use_stadium_bleachers:
+		for coach_x in [-10.2, 10.2]:
+			var pad_col := Color(0.20, 0.62, 0.96) if coach_x < 0.0 else Color(0.96, 0.30, 0.24)
+			HD2DEnvironment.add_box(_arena_root, Vector3(2.35, 0.14, 1.65), Vector3(coach_x, 0.05, -7.25), masonry_mat)
+			HD2DEnvironment.add_box(_arena_root, Vector3(2.15, 0.03, 0.10), Vector3(coach_x, 0.13, -6.48), HD2DEnvironment.make_emissive_mat(pad_col, 1.35), false)
 
-	for cp in [
-		Vector3(-9.4, 0.0, -5.8), Vector3(-5.2, 0.0, -8.2), Vector3(5.2, 0.0, -8.2),
-		Vector3(9.4, 0.0, -5.8), Vector3(-10.0, 0.0, -1.2), Vector3(10.0, 0.0, -1.2),
-	]:
-		add_child(HD2DEnvironment.build_cycad_palm(cp, 1.25))
-	for fp in [
-		Vector3(-7.8, 0.0, -1.8), Vector3(7.8, 0.0, -1.8),
-		Vector3(-6.0, 0.0, 3.4), Vector3(6.0, 0.0, 3.4),
-	]:
-		add_child(HD2DEnvironment.build_3d_fern_or_tree(fp, false, 1.28))
+	# 3. Outer Backdrop: Official Tiered Stadium Bleachers + Pixel-Art NPC Crowd vs Natural Habitat Clearing!
+	if use_stadium_bleachers:
+		_build_tiered_stadium_bleachers(theme_id, cliff_mat, masonry_mat, stair_mat, stone_step_mat, terrace_floor_mat)
+	else:
+		_build_natural_wild_outer_scenery(theme_id, cliff_mat, masonry_mat, ledge_cap_mat, rock_debris_tint)
 
-	# Distant Volcanic Caldera Ridge Silhouettes with Glowing Lava Veins (catches tilt-shift bokeh!)
-	HD2DEnvironment.add_box(self, Vector3(13.0, 6.2, 4.8), Vector3(-11.2, 3.0, -14.5), rim_mat)
-	HD2DEnvironment.add_box(self, Vector3(15.0, 7.6, 5.2), Vector3(10.6, 3.7, -15.2), rim_mat)
-	HD2DEnvironment.add_box(self, Vector3(10.0, 5.0, 4.4), Vector3(0.4, 2.4, -16.6), rim_mat)
-	HD2DEnvironment.add_box(self, Vector3(0.42, 4.6, 0.42), Vector3(8.2, 3.4, -12.4), HD2DEnvironment.make_emissive_mat(Color(1.0, 0.44, 0.12), 2.5), false)
+	# 4. Corner Lanterns / Pylons (stadium matches use full stadium pylons; natural habitats only add atmospheric braziers for dark/volcanic/ruin locales!)
+	if use_stadium_bleachers or (theme_id in ["volcanic_cavern", "kpg_crater", "storm_glass_deck", "epoch_observatory"]):
+		for p_pos in [
+			Vector3(-14.6, 0.0, -6.2),
+			Vector3(14.6, 0.0, -6.2),
+			Vector3(-15.2, 0.0, 6.0),
+			Vector3(15.2, 0.0, 6.0),
+		]:
+			_add_theme_pylon(p_pos, theme_id)
+
+	# 5. Theme-Specific Atmospheric Perimeter Lights & Signature Setpieces
+	var perim_col: Color = light_cfg.get("perimeter_light_color", Color(0, 0, 0, 0)) as Color
+	var perim_energy: float = float(light_cfg.get("perimeter_light_energy", 0.0))
+	if perim_energy > 0.05:
+		for lpos in [
+			Vector3(-11.5, 2.1, -9.8), Vector3(11.5, 2.1, -9.8),
+			Vector3(-16.5, 1.8, 0.8), Vector3(16.5, 1.8, 0.8),
+		]:
+			HD2DEnvironment.add_omni_glow(_arena_root, lpos, perim_col, perim_energy * 1.15, 11.0)
+
+	match theme_id:
+		"waterfront_shoreline":
+			# Shimmering sunlit coastal bay behind the spacious shoreline arena!
+			HD2DEnvironment.build_water_plane(_arena_root, Vector2(92.0, 40.0), Vector3(0.0, -0.05, -24.0), Vector2(44.0, 20.0))
+			var pier_wood := HD2DEnvironment.make_interior_wood_mat(Color(0.56, 0.39, 0.24), Vector3(4.0, 1.0, 1.0))
+			var pier_dk := HD2DEnvironment.make_interior_wood_mat(Color(0.32, 0.21, 0.13), Vector3(1.0, 1.0, 1.0))
+			HD2DEnvironment.add_box(_arena_root, Vector3(32.0, 0.16, 2.2), Vector3(0.0, 0.05, -10.8), pier_wood)
+			for px_m in [-14.0, -9.5, -5.0, 0.0, 5.0, 9.5, 14.0]:
+				var post := MeshInstance3D.new()
+				var pc := CylinderMesh.new()
+				pc.top_radius = 0.20
+				pc.bottom_radius = 0.22
+				pc.height = 1.35
+				pc.radial_segments = 8
+				post.mesh = pc
+				post.position = Vector3(px_m, 0.56, -11.7)
+				post.material_override = pier_dk
+				_arena_root.add_child(post)
+
+		"volcanic_cavern":
+			# Glowing molten magma rivers outside the spacious volcanic ring + towering basalt spires + amber crystals!
+			var lava_mat := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.34, 0.08), 1.85)
+			for f_spec in [
+				[Vector3(-10.5, 0.01, -11.2), Vector3(11.0, 0.05, 1.25), 10.0],
+				[Vector3(10.5, 0.01, -11.0), Vector3(11.0, 0.05, 1.20), -11.0],
+				[Vector3(-18.4, 0.01, 1.2), Vector3(1.35, 0.05, 11.0), 6.0],
+				[Vector3(18.4, 0.01, 1.0), Vector3(1.35, 0.05, 11.0), -6.0],
+			]:
+				HD2DEnvironment.add_box(_arena_root, f_spec[1] as Vector3, f_spec[0] as Vector3, lava_mat, false, Vector3(0.0, float(f_spec[2]), 0.0))
+			for bc in [Vector3(-17.8, 0.0, -9.2), Vector3(17.8, 0.0, -9.2), Vector3(-18.6, 0.0, 5.5), Vector3(18.6, 0.0, 5.5)]:
+				_arena_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(bc, 1.35, true))
+			for ac in [Vector3(-5.8, 0.0, -10.8), Vector3(5.8, 0.0, -10.8), Vector3(-17.4, 0.0, -2.5), Vector3(17.4, 0.0, -2.5)]:
+				_arena_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(ac, 1.05, true))
+			_build_caldera_magma_vent_grates()
+
+		"storm_glass_deck":
+			# Glowing cyan storm-glass monoliths rising cleanly behind the stadium perimeter
+			var brass_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.76, 0.60, 0.28), Vector3.ONE, 0.45, true)
+			brass_m.metallic = 0.35
+			var cyan_rail := HD2DEnvironment.make_emissive_mat(Color(0.14, 0.84, 1.0), 1.45)
+			for sg_x in [-13.5, -6.5, 6.5, 13.5]:
+				HD2DEnvironment.add_box(_arena_root, Vector3(0.88, 4.4, 0.72), Vector3(sg_x, 2.2, -11.4), masonry_mat)
+				HD2DEnvironment.add_box(_arena_root, Vector3(0.30, 3.8, 0.78), Vector3(sg_x, 2.2, -11.4), cyan_rail, false)
+				HD2DEnvironment.add_box(_arena_root, Vector3(1.02, 0.16, 0.82), Vector3(sg_x, 4.48, -11.4), brass_m)
+
+		"kpg_crater":
+			# Shattered obsidian crater with wide amber/crimson tectonic rifts & broken Tri-Splicer monoliths!
+			var rift_mat := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.32, 0.22), 1.90)
+			var amber_mat := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.66, 0.16), 1.75)
+			for rk in [
+				[Vector3(-10.5, 0.01, -11.2), Vector3(11.5, 0.05, 0.85), 14.0, true],
+				[Vector3(10.5, 0.01, -11.2), Vector3(11.5, 0.05, 0.85), -14.0, false],
+				[Vector3(-18.2, 0.01, 2.2), Vector3(0.95, 0.05, 11.2), -10.0, false],
+				[Vector3(18.2, 0.01, 2.2), Vector3(0.95, 0.05, 11.2), 10.0, true],
+			]:
+				HD2DEnvironment.add_box(_arena_root, rk[1] as Vector3, rk[0] as Vector3, rift_mat if bool(rk[3]) else amber_mat, false, Vector3(0.0, float(rk[2]), 0.0))
+			for px in [-12.0, 0.0, 12.0]:
+				_arena_root.add_child(HD2DEnvironment.build_ruined_column(Vector3(px, 0.0, -12.6), 4.0 if px == 0.0 else 3.1, true))
+				_arena_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(px, 0.0, -11.0), 1.05, true))
+
+		"epoch_observatory":
+			# Grand spire horizon + grounded carved basalt stone braziers framing the observatory rim (zero bare grass flames!)
+			_arena_root.add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(0.0, 2.4, -29.0)))
+			for gx in [-13.4, -5.8, 5.8, 13.4]:
+				_arena_root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(gx, 0.0, -10.8), 1.02, true))
+
+		"triassic_stadium":
+			# Grounded carved basalt stone braziers flanking the stadium grand entrance (never bare grass flames!)
+			for b_pos in [Vector3(-4.2, 0.0, -9.8), Vector3(4.2, 0.0, -9.8)]:
+				_arena_root.add_child(HD2DEnvironment.build_3d_stone_brazier(b_pos, 0.92, true))
+
+		_:
+			# Natural outdoor clearings stay 100% clean natural foliage & stone — ZERO bare flames on grass!
+			pass
+
+	# 6. Story-Matched Volumetric God-Ray Shafts!
+	var ray_col: Color = light_cfg.get("godray_color", Color(1.0, 0.94, 0.80)) as Color
+	var ray_alpha: float = float(light_cfg.get("godray_alpha", 0.12))
+	if ray_alpha > 0.02:
+		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(-8.5, 9.2, -9.2), 3.8, 12.5, Vector3(14.0, -24.0, -26.0), ray_col, ray_alpha * 0.90))
+		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(5.8, 9.4, -9.8), 4.0, 12.8, Vector3(14.0, -24.0, -26.0), ray_col, ray_alpha * 0.82))
+
+
+func _build_caldera_magma_vent_grates() -> void:
+	## Builds 4 flush carved-basalt magma vent grates on the Volcanic Cavern arena floor
+	## at y = 0.0235 (strictly between ArenaBoundaryRingDecal=0.021 and BattleImpactScar=0.026)
+	## so Caldera Magma Vent hazards have grounded 3D landmarks with zero Z-fighting!
+	var vents_root := Node3D.new()
+	vents_root.name = "CalderaMagmaVentGrates"
+	_arena_root.add_child(vents_root)
+
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(32):
+		for x in range(32):
+			var dx := (float(x) - 15.5) / 14.2
+			var dy := (float(y) - 15.5) / 14.2
+			var d := sqrt(dx * dx + dy * dy)
+			if d > 1.0:
+				continue
+			if d > 0.80:
+				# Carved dark-basalt beveled rim
+				var rim_hi := (dx + dy) < -0.2
+				img.set_pixel(x, y, Color("#4E423E") if rim_hi else Color("#241D1D"))
+			elif d > 0.68:
+				# Aged bronze inner ring
+				img.set_pixel(x, y, Color("#8C6239"))
+			else:
+				# Glowing magma core crossed by crisp basalt grate bars
+				var on_bar := (absi(x - 16) <= 1 or absi(y - 16) <= 1)
+				if on_bar:
+					img.set_pixel(x, y, Color("#2A2224"))
+				else:
+					var heat := clampf(1.0 - d / 0.68, 0.0, 1.0)
+					var col := Color("#FF5218").lerp(Color("#FFD65E"), heat * 0.82)
+					col.a = 0.94
+					img.set_pixel(x, y, col)
+	var vent_tex := ImageTexture.create_from_image(img)
+
+	var vmat := StandardMaterial3D.new()
+	vmat.albedo_texture = vent_tex
+	vmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	vmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vmat.render_priority = -1
+
+	var ember_img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	ember_img.fill(Color(0, 0, 0, 0))
+	for ey in range(1, 5):
+		for ex in range(1, 5):
+			var is_core := (ex >= 2 and ex <= 3 and ey >= 2 and ey <= 3)
+			ember_img.set_pixel(ex, ey, Color("#FFE278") if is_core else Color("#FF5A1F", 0.86))
+	var ember_tex := ImageTexture.create_from_image(ember_img)
+
+	var vent_coords: Array[Vector3] = [
+		Vector3(-6.2, 0.0235, -3.1),
+		Vector3(6.2, 0.0235, -3.1),
+		Vector3(-5.8, 0.0235, 3.2),
+		Vector3(5.8, 0.0235, 3.2),
+	]
+	for vi in range(vent_coords.size()):
+		var vp: Vector3 = vent_coords[vi]
+		var grate := MeshInstance3D.new()
+		grate.name = "MagmaVentGrate_%d" % vi
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2.35, 2.05)
+		grate.mesh = qm
+		grate.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		grate.position = vp
+		grate.material_override = vmat
+		grate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		vents_root.add_child(grate)
+
+		HD2DEnvironment.add_omni_glow(vents_root, Vector3(vp.x, 0.42, vp.z), Color("#FF6A24"), 0.58, 4.2)
+
+		var embers := CPUParticles3D.new()
+		embers.name = "MagmaVentEmbers_%d" % vi
+		embers.position = Vector3(vp.x, 0.08, vp.z)
+		embers.amount = 10
+		embers.lifetime = 1.15
+		embers.preprocess = 0.6
+		embers.emitting = true
+		embers.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		embers.emission_box_extents = Vector3(0.65, 0.04, 0.55)
+		embers.direction = Vector3(0.0, 1.0, 0.0)
+		embers.spread = 22.0
+		embers.gravity = Vector3(0.0, 0.55, 0.0)
+		embers.initial_velocity_min = 0.65
+		embers.initial_velocity_max = 1.45
+		embers.scale_amount_min = 0.65
+		embers.scale_amount_max = 1.15
+		var ep_mesh := QuadMesh.new()
+		ep_mesh.size = Vector2(0.18, 0.18)
+		var ep_mat := StandardMaterial3D.new()
+		ep_mat.albedo_texture = ember_tex
+		ep_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		ep_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		ep_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		ep_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		ep_mat.render_priority = 3
+		ep_mesh.material = ep_mat
+		embers.mesh = ep_mesh
+		vents_root.add_child(embers)
+
+
+func _build_perimeter_energy_rim(theme_id: String, is_stadium: bool, is_hd2d_grassy: bool = false) -> void:
+	## Builds a crisp 3D glowing PB Ranked stadium/energy perimeter boundary ring tracing the 34.4m x 19.6m ellipse!
+	var rim_root := Node3D.new()
+	rim_root.name = "PerimeterEnergyRim"
+	_arena_root.add_child(rim_root)
+
+	var rx := RING_W_M * (0.502 if is_hd2d_grassy else 0.495)
+	var rz := RING_D_M * (0.502 if is_hd2d_grassy else 0.495)
+	var segments := 56
+
+	var left_col := Color(0.18, 0.72, 1.0)    # Competitive PB Blue (Player half)
+	var right_col := Color(1.0, 0.28, 0.24)   # Competitive PB Crimson (Opponent half)
+	var mid_col := Color(1.0, 0.76, 0.22)     # Hammered Amber center markers
+	if not is_stadium:
+		match theme_id:
+			"volcanic_cavern", "kpg_crater":
+				left_col = Color(1.0, 0.56, 0.18)
+				right_col = Color(1.0, 0.30, 0.16)
+				mid_col = Color(1.0, 0.80, 0.30)
+			"jurassic_canopy", "meadow_clearing":
+				left_col = Color(0.20, 0.80, 1.0)
+				right_col = Color(1.0, 0.30, 0.24)
+				mid_col = Color(1.0, 0.78, 0.26)
+			"waterfront_shoreline":
+				left_col = Color(0.20, 0.84, 1.0)
+				right_col = Color(1.0, 0.32, 0.24)
+				mid_col = Color(1.0, 0.84, 0.38)
+
+	var rim_energy := 1.48 if is_stadium else (0.55 if is_hd2d_grassy else 0.96)
+	var mat_l := HD2DEnvironment.make_emissive_mat(left_col, rim_energy)
+	var mat_r := HD2DEnvironment.make_emissive_mat(right_col, rim_energy)
+	var mat_m := HD2DEnvironment.make_emissive_mat(mid_col, 1.65 if is_stadium else (0.52 if is_hd2d_grassy else 0.92))
+	var curb_col := Color(0.32, 0.34, 0.40) if is_stadium else Color(0.46, 0.43, 0.36)
+	var curb_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", curb_col, Vector3(1.0, 1.0, 1.0), 0.78 if is_stadium else 0.92, true)
+
+	# Subtle team rim bounce lights reinforcing Player Blue/Cyan (left) vs Opponent Crimson/Red (right) halves!
+	HD2DEnvironment.add_omni_glow(rim_root, Vector3(-13.8, 0.65, 0.0), left_col, 0.56 if is_stadium else 0.32, 12.0)
+	HD2DEnvironment.add_omni_glow(rim_root, Vector3(13.8, 0.65, 0.0), right_col, 0.56 if is_stadium else 0.32, 12.0)
+
+	for i in range(segments):
+		var a0 := (float(i) / float(segments)) * TAU
+		var a1 := (float(i + 1) / float(segments)) * TAU
+		var p0 := Vector3(cos(a0) * rx, 0.0, sin(a0) * rz)
+		var p1 := Vector3(cos(a1) * rx, 0.0, sin(a1) * rz)
+		var mid_p := (p0 + p1) * 0.5
+		var seg_vec := p1 - p0
+		var seg_len := seg_vec.length() + 0.06
+		var yaw := -atan2(seg_vec.z, seg_vec.x)
+
+		# Low beveled stone rail (omitted on natural HD-2D Grassy Arena so hand-carved mossy stones remain unobstructed!)
+		if not is_hd2d_grassy:
+			var base_mi := MeshInstance3D.new()
+			var base_box := BoxMesh.new()
+			base_box.size = Vector3(seg_len, 0.14 if is_stadium else 0.07, 0.28 if is_stadium else 0.24)
+			base_mi.mesh = base_box
+			base_mi.position = Vector3(mid_p.x, 0.07 if is_stadium else 0.035, mid_p.z)
+			base_mi.rotation.y = yaw
+			base_mi.material_override = curb_mat
+			base_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rim_root.add_child(base_mi)
+
+		# Crisp luminous energy strip on stadium rim (delicate slim thread along outer stone curb on HD-2D Grassy Arena)
+		var is_center_marker := absf(mid_p.x) < 1.35
+		var glow_mat := mat_m if is_center_marker else (mat_l if mid_p.x < 0.0 else mat_r)
+		var glow_mi := MeshInstance3D.new()
+		var glow_box := BoxMesh.new()
+		glow_box.size = Vector3(seg_len, 0.09 if is_stadium else (0.022 if is_hd2d_grassy else 0.035), 0.11 if is_stadium else (0.048 if is_hd2d_grassy else 0.075))
+		glow_mi.mesh = glow_box
+		glow_mi.position = Vector3(mid_p.x, 0.18 if is_stadium else (0.032 if is_hd2d_grassy else 0.08), mid_p.z)
+		glow_mi.rotation.y = yaw
+		glow_mi.material_override = glow_mat
+		glow_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rim_root.add_child(glow_mi)
+
+		# Vertical holographic boundary posts ONLY in official stadium arenas!
+		if is_stadium and i % 7 == 0:
+			var post_mi := MeshInstance3D.new()
+			var post_box := BoxMesh.new()
+			post_box.size = Vector3(0.22, 0.52, 0.22)
+			post_mi.mesh = post_box
+			post_mi.position = Vector3(p0.x, 0.26, p0.z)
+			post_mi.material_override = curb_mat
+			rim_root.add_child(post_mi)
+
+			var cap_mi := MeshInstance3D.new()
+			var cap_box := BoxMesh.new()
+			cap_box.size = Vector3(0.26, 0.14, 0.26)
+			cap_mi.mesh = cap_box
+			cap_mi.position = Vector3(p0.x, 0.56, p0.z)
+			cap_mi.material_override = glow_mat
+			cap_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			rim_root.add_child(cap_mi)
+
+
+func _build_tiered_stadium_bleachers(
+	theme_id: String,
+	cliff_mat: Material,
+	masonry_mat: Material,
+	stair_mat: Material,
+	trim_mat: Material,
+	terrace_mat: Material
+) -> void:
+	## Multi-tiered Official Competitive Stadium Bleachers (Apex Trials / Gyms, Elite 4 / Council,
+	## Champion / Cup Finals, Battle Tower / Dojo) populated with authentic chibi pixel-art NPCs
+	## and occasional tiny seated partner creatures via StadiumSpectatorManager!
+	var bleacher_root := Node3D.new()
+	bleacher_root.name = "TieredStadiumBleachers"
+	_arena_root.add_child(bleacher_root)
+
+	var bench_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.46, 0.32, 0.20), Vector3(5.0, 1.0, 1.0))
+	if theme_id in ["storm_glass_deck", "epoch_observatory"]:
+		bench_mat = HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/lab_obsidian_deck.png", Color(0.28, 0.34, 0.46), Vector3(5.0, 1.0, 1.0), 0.55, true)
+
+	# 1. Main North 3-Tier Grandstand (framed clearly BELOW the top HUD bars with crisp chibi pixel-art NPCs!)
+	for tier in range(3):
+		var ty := 0.52 + float(tier) * 0.96
+		var tz := -10.6 - float(tier) * 1.90
+		var tw := 35.0 + float(tier) * 2.4
+		HD2DEnvironment.add_box(bleacher_root, Vector3(tw, ty, 1.85), Vector3(0.0, ty * 0.5, tz), masonry_mat if tier > 0 else cliff_mat)
+		HD2DEnvironment.add_box(bleacher_root, Vector3(tw + 0.15, 0.12, 1.95), Vector3(0.0, ty + 0.05, tz), terrace_mat)
+		HD2DEnvironment.add_box(bleacher_root, Vector3(tw - 1.2, 0.22, 0.60), Vector3(0.0, ty + 0.19, tz + 0.30), bench_mat)
+
+	# Stadium front retaining balustrade & central grand staircase down to pitch level
+	HD2DEnvironment.add_box(bleacher_root, Vector3(35.0, 0.28, 0.26), Vector3(0.0, 0.68, -9.66), trim_mat)
+	_add_stone_staircase(Vector3(0.0, 0.0, -9.58), 3, 3.4, 0.30, 0.56, Vector2(0.0, 1.0), stair_mat, trim_mat)
+
+	# 2. Angled NW & NE Side Bleacher Wings framing the stadium bowl!
+	for side_s in [-1.0, 1.0]:
+		var wing := Node3D.new()
+		wing.position = Vector3(side_s * 18.6, 0.0, -6.6)
+		wing.rotation_degrees = Vector3(0.0, -side_s * 34.0, 0.0)
+		bleacher_root.add_child(wing)
+		for wt in range(2):
+			var wy := 0.58 + float(wt) * 0.98
+			var wz := -float(wt) * 1.85
+			HD2DEnvironment.add_box(wing, Vector3(11.0, wy, 1.78), Vector3(0.0, wy * 0.5, wz), masonry_mat)
+			HD2DEnvironment.add_box(wing, Vector3(11.1, 0.12, 1.88), Vector3(0.0, wy + 0.05, wz), terrace_mat)
+			HD2DEnvironment.add_box(wing, Vector3(10.2, 0.20, 0.55), Vector3(0.0, wy + 0.19, wz + 0.28), bench_mat)
+
+	# 3. Authentic Chibi Pixel-Art NPC Audience + Seated Partner Creatures (ZERO color-pill strips, ZERO combatant clones!)
+	spectator_manager = StadiumSpectatorManager.new()
+	spectator_manager.name = "StadiumSpectatorManager"
+	bleacher_root.add_child(spectator_manager)
+	spectator_manager.build_crowd(theme_id, 2026, _get_excluded_spectator_sheet_paths())
+
+	# 4. Subtle Sandstone Stadium Floodlight Towers framing the upper rim
+	var pole_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.56, 0.50, 0.42), Vector3(1.0, 3.0, 1.0), 0.84, true)
+	var lamp_mat := HD2DEnvironment.make_emissive_mat(Color(1.0, 0.92, 0.76), 1.55)
+	for tower_x in [-16.2, -8.2, 8.2, 16.2]:
+		HD2DEnvironment.add_box(bleacher_root, Vector3(0.50, 5.8, 0.50), Vector3(tower_x, 2.9, -16.4), pole_mat)
+		HD2DEnvironment.add_box(bleacher_root, Vector3(1.9, 0.46, 0.36), Vector3(tower_x, 5.8, -16.15), pole_mat)
+		HD2DEnvironment.add_box(bleacher_root, Vector3(1.55, 0.28, 0.14), Vector3(tower_x, 5.8, -15.92), lamp_mat, false)
+
+
+func _build_natural_wild_outer_scenery(
+	theme_id: String,
+	cliff_mat: Material,
+	_masonry_mat: Material,
+	ledge_cap_mat: Material,
+	rock_debris_tint: Color
+) -> void:
+	## Rich Natural Outer Scenery for Wild Battles: terraced basalt cliff ledges, shimmering streams,
+	## mossy banks, wildflowers, and dense HD-2D layered pixel-art forest banks (zero rectangular box walls)!
+	var wild_root := Node3D.new()
+	wild_root.name = "WildNaturalBackdrop"
+	_arena_root.add_child(wild_root)
+
+	# 1. Shimmering Natural Creek / Stream curving gracefully behind the north bank (for meadow/canopy/shoreline)
+	if theme_id in ["meadow_clearing", "jurassic_canopy", "waterfront_shoreline"]:
+		HD2DEnvironment.build_water_plane(wild_root, Vector2(54.0, 6.2), Vector3(0.0, -0.04, -13.2), Vector2(26.0, 4.0))
+		# Soft mossy stepping bank stones bordering the stream
+		for sx in [-14.0, -8.5, -3.2, 2.6, 8.2, 13.8]:
+			wild_root.add_child(HD2DEnvironment.build_pixel_rock_debris(Vector3(sx, 0.0, -10.6 + sin(sx * 0.35) * 0.45), int(absf(sx)), 1.15, rock_debris_tint))
+
+	# 2. Terraced Natural Basalt Cliff Ledges (using BasaltCliffCluster.tscn!) along the far northern ridge
+	var cliff_scene := load("res://scenes/props/BasaltCliffCluster.tscn") as PackedScene
+	if cliff_scene != null:
+		var ridge_specs: Array[Array] = [
+			[Vector3(-15.5, 0.0, -17.2), 11.5, 3.6, 4.2, 1],
+			[Vector3(-4.0, 0.0, -18.0), 12.0, 4.1, 4.6, 2],
+			[Vector3(8.0, 0.0, -17.6), 12.0, 3.8, 4.4, 3],
+			[Vector3(19.0, 0.0, -16.8), 10.5, 3.4, 4.0, 4],
+		]
+		for spec in ridge_specs:
+			var cl := cliff_scene.instantiate() as Node3D
+			cl.position = spec[0] as Vector3
+			cl.set("segment_length_m", float(spec[1]))
+			cl.set("cliff_height_m", float(spec[2]))
+			cl.set("cliff_depth_m", float(spec[3]))
+			cl.set("face_dir", "south")
+			cl.set("seed_idx", int(spec[4]))
+			cl.set("has_moss_top", theme_id in ["meadow_clearing", "jurassic_canopy", "waterfront_shoreline"])
+			cl.set("has_vines", theme_id in ["meadow_clearing", "jurassic_canopy"])
+			cl.set("has_lower_shelf", true)
+			wild_root.add_child(cl)
+	else:
+		HD2DEnvironment.add_box(wild_root, Vector3(44.0, 3.2, 4.2), Vector3(0.0, 1.6, -17.5), cliff_mat)
+		HD2DEnvironment.add_box(wild_root, Vector3(44.5, 0.25, 4.4), Vector3(0.0, 3.25, -17.5), ledge_cap_mat)
+
+	# 3. Dense Layered HD-2D Forest Banks (using HD2DTree.tscn!) flanking the west, east & north riverbanks!
+	var tree_scene := load("res://scenes/props/HD2DTree.tscn") as PackedScene
+	if tree_scene != null and not (theme_id in ["volcanic_cavern", "kpg_crater"]):
+		var tree_spots: Array[Array] = [
+			# North clearing edge — unified Araucaria conifers, Cycad Palms & Triassic Broadleafs visible right behind the clearing!
+			[Vector3(-14.6, 0.0, -10.8), "triassic_pine", 1.18, false],
+			[Vector3(-7.8, 0.0, -11.4), "cycad_palm", 1.12, true],
+			[Vector3(-1.8, 0.0, -12.0), "triassic_broadleaf", 1.10, false],
+			[Vector3(4.2, 0.0, -11.8), "triassic_pine", 1.16, true],
+			[Vector3(9.6, 0.0, -11.2), "cycad_palm", 1.14, false],
+			[Vector3(15.2, 0.0, -10.6), "triassic_pine", 1.18, true],
+			# Deep northern cliff-crest forest canopy
+			[Vector3(-18.8, 0.0, -14.2), "cycad_palm", 1.24, false],
+			[Vector3(-11.4, 0.0, -15.2), "triassic_pine", 1.28, false],
+			[Vector3(-4.6, 0.0, -15.8), "cycad_palm", 1.20, true],
+			[Vector3(1.4, 0.0, -15.6), "triassic_pine", 1.26, false],
+			[Vector3(7.4, 0.0, -15.0), "triassic_broadleaf", 1.22, true],
+			[Vector3(13.2, 0.0, -14.4), "triassic_pine", 1.24, false],
+			[Vector3(19.2, 0.0, -13.6), "cycad_palm", 1.20, false],
+			# West forest bank outside spacious perimeter
+			[Vector3(-18.6, 0.0, -6.6), "triassic_pine", 1.20, false],
+			[Vector3(-19.8, 0.0, -1.2), "cycad_palm", 1.16, true],
+			[Vector3(-19.2, 0.0, 4.4), "triassic_pine", 1.16, false],
+			[Vector3(-17.4, 0.0, 8.6), "cycad_palm", 1.10, true],
+			# East forest bank outside spacious perimeter
+			[Vector3(18.6, 0.0, -6.6), "cycad_palm", 1.20, true],
+			[Vector3(19.8, 0.0, -1.2), "triassic_pine", 1.22, false],
+			[Vector3(19.2, 0.0, 4.4), "cycad_palm", 1.16, false],
+			[Vector3(17.4, 0.0, 8.6), "triassic_pine", 1.12, true],
+		]
+		for ti in range(tree_spots.size()):
+			var ts := tree_spots[ti]
+			var tr := tree_scene.instantiate() as Node3D
+			tr.position = ts[0] as Vector3
+			tr.set("tree_style", str(ts[1]))
+			tr.set("tree_scale", float(ts[2]))
+			tr.set("yaw_deg", float((ti * 23) % 30 - 15))
+			tr.set("flip_x", bool(ts[3]))
+			tr.set("sway_phase", float(ti) * 0.7)
+			wild_root.add_child(tr)
+
+	# 4. Lush Mesozoic Ferns, Wildflower Clusters & Grounded Rock Debris along the outer banks
+	if not (theme_id in ["volcanic_cavern", "kpg_crater"]):
+		for flp in [Vector3(-12.5, 0.0, -10.8), Vector3(12.5, 0.0, -10.8), Vector3(-18.0, 0.0, 1.5), Vector3(18.0, 0.0, 1.5)]:
+			wild_root.add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.8, 1.1)))
+		for fp in [
+			[Vector3(-15.8, 0.0, -9.8), 2.05, false], [Vector3(15.8, 0.0, -9.8), 2.00, true],
+			[Vector3(-6.4, 0.0, -11.4), 1.85, false], [Vector3(6.4, 0.0, -11.4), 1.88, true],
+			[Vector3(-18.2, 0.0, -4.4), 1.90, false], [Vector3(18.2, 0.0, -4.4), 1.90, true],
+			[Vector3(-17.8, 0.0, 6.2), 1.75, true], [Vector3(17.8, 0.0, 6.2), 1.78, false],
+		]:
+			_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", fp[0] as Vector3, float(fp[1]), bool(fp[2]))
+
+	var debris_spots: Array[Array] = [
+		[Vector3(-16.2, 0.0, -8.5), 1.15], [Vector3(-11.2, 0.0, -10.4), 0.95],
+		[Vector3(11.2, 0.0, -10.4), 0.95], [Vector3(16.2, 0.0, -8.5), 1.12],
+		[Vector3(-18.2, 0.0, -1.2), 1.05], [Vector3(18.2, 0.0, -1.2), 1.05],
+		[Vector3(-17.6, 0.0, 5.2), 0.96], [Vector3(17.6, 0.0, 5.2), 0.96],
+	]
+	for di in range(debris_spots.size()):
+		wild_root.add_child(HD2DEnvironment.build_pixel_rock_debris(debris_spots[di][0] as Vector3, di, float(debris_spots[di][1]), rock_debris_tint))
 
 
 func _process(delta: float) -> void:
 	_anim_t += delta
+
+	# Distant Storm Lightning Flash (EVENING_STORM / NIGHT_ECLIPSE / Amber Storm weather)
+	if _lightning_enabled and is_instance_valid(_sun_light):
+		if _lightning_flash_t > 0.0:
+			_lightning_flash_t = maxf(0.0, _lightning_flash_t - delta)
+			var pulse := clampf(_lightning_flash_t / 0.15, 0.0, 1.0)
+			_sun_light.light_energy = _sun_base_energy + pulse * 1.45
+			var flash_col := Color(1.0, 0.90, 0.62).lerp(Color(0.68, 0.95, 1.0), 0.45) if _lightning_amber_tint else Color(0.84, 0.94, 1.0)
+			_sun_light.light_color = _sun_base_color.lerp(flash_col, pulse * 0.68)
+		else:
+			_sun_light.light_energy = _sun_base_energy
+			_sun_light.light_color = _sun_base_color
+			_lightning_cd -= delta
+			if _lightning_cd <= 0.0:
+				_lightning_cd = randf_range(4.2, 8.5)
+				_lightning_flash_t = 0.15
+
 	if _pb_engine == null or not is_instance_valid(_pb_engine):
 		return
 
-	# 1. Sync every active BattleFighterNode visual rig (1v1 or 2v2!)
+	# 1. Sync every active BattleFighterNode visual rig (1v1, 2v2, or Unified 1v3 Trio Boss!) + Mirror-Match Enemy Rim Detection
 	var focused_p := _pb_engine.get_focused_player_fighter()
 	var targeted_e := _pb_engine.get_targeted_enemy_fighter()
+	var is_trio_1v3 := _pb_engine.is_story_trio_boss()
+	_sync_unified_trio_boss_rig(delta, is_trio_1v3)
 
+	var alive_player_species: Dictionary = {}
 	for pf in _pb_engine.player_fighters:
 		if is_instance_valid(pf):
-			var look_xz := targeted_e.arena_pos_xz if is_instance_valid(targeted_e) else Vector2(2.6, 0.0)
+			if pf.is_alive() and is_instance_valid(pf.battler):
+				alive_player_species[pf.battler.species_id.strip_edges().to_lower()] = true
+			pf.set_mirror_match_enemy(false)
+			var look_xz := targeted_e.arena_pos_xz if is_instance_valid(targeted_e) else Vector2(3.35, 0.0)
 			pf.update_visuals(delta, _anim_t, pf == focused_p, false, look_xz)
 	for ef in _pb_engine.enemy_fighters:
 		if is_instance_valid(ef):
-			var look_xz := focused_p.arena_pos_xz if is_instance_valid(focused_p) else Vector2(-2.6, 0.0)
+			var is_mirror := (not is_trio_1v3) and ef.is_alive() and is_instance_valid(ef.battler) and alive_player_species.has(ef.battler.species_id.strip_edges().to_lower())
+			ef.set_mirror_match_enemy(is_mirror)
+			var look_xz := focused_p.arena_pos_xz if is_instance_valid(focused_p) else Vector2(-3.35, 0.0)
 			ef.update_visuals(delta, _anim_t, false, ef == targeted_e, look_xz)
+			if is_trio_1v3 and ef.consume_just_shattered():
+				spawn_trio_part_shatter_vfx(ef.get_target_focus_world_pos())
 
 	# 2. Sync live 3D projectiles, sustained beams, close lunges, Spread AoE waves, and Double Team decoys
 	_sync_attack_vfx()
 	_sync_decoy_vfx()
 
-	# 3. Sync dramatic Mid-Air 3D Beam Clash plasma sphere
+	# 3. Sync dramatic Mid-Air Pixel-Art Beam Clash Starburst
 	var has_clash := not _pb_engine.active_beam_clash.is_empty()
-	if is_instance_valid(_clash_sphere):
-		_clash_sphere.visible = has_clash
+	if is_instance_valid(_clash_sprite):
+		_clash_sprite.visible = has_clash
 		if has_clash:
 			var cpos: Vector2 = _pb_engine.active_beam_clash["pos"] as Vector2
-			var pulse := 1.0 + sin(_anim_t * 28.0) * 0.22
-			_clash_sphere.position = Vector3(cpos.x, 0.92, cpos.y)
-			_clash_sphere.scale = Vector3(pulse, pulse, pulse)
+			var pulse := 1.0 + sin(_anim_t * 28.0) * 0.24
+			_clash_sprite.position = Vector3(cpos.x, 1.02, cpos.y)
+			_clash_sprite.scale = Vector3(pulse, pulse, pulse)
 			if is_instance_valid(_clash_light):
-				_clash_light.position = Vector3(cpos.x, 1.15, cpos.y)
-				_clash_light.light_energy = 4.2
+				_clash_light.position = Vector3(cpos.x, 1.25, cpos.y)
+				_clash_light.light_energy = 3.6
 		elif is_instance_valid(_clash_light):
 			_clash_light.light_energy = 0.0
 
@@ -295,7 +1942,7 @@ func _process(delta: float) -> void:
 	if is_instance_valid(_sd_rim_light):
 		_sd_rim_light.light_energy = (1.6 + sin(_anim_t * 7.0) * 0.6) if _pb_engine.is_sudden_death else 0.0
 
-	# 5. Update transient impact bursts
+	# 5. Update transient pixel impact bursts & dodge afterimages
 	for i in range(_burst_nodes.size() - 1, -1, -1):
 		var b := _burst_nodes[i]
 		b["t"] = float(b["t"]) + delta
@@ -305,73 +1952,76 @@ func _process(delta: float) -> void:
 			if is_instance_valid(nd):
 				nd.queue_free()
 			_burst_nodes.remove_at(i)
-		else:
-			var sc := lerpf(0.7, 2.3, ratio)
+		elif bool(b.get("is_sprite", false)):
+			var sc := lerpf(0.75, 1.65, ratio)
 			nd.scale = Vector3(sc, sc, sc)
+			if nd is Sprite3D:
+				(nd as Sprite3D).modulate.a = clampf(1.0 - ratio, 0.0, 1.0)
+		elif bool(b.get("is_light", false)):
+			if nd is OmniLight3D:
+				(nd as OmniLight3D).light_energy = float(b.get("base_energy", 2.5)) * (1.0 - ratio)
+		elif bool(b.get("is_ring", false)):
+			var rsc := lerpf(0.55, 1.75, ratio)
+			nd.scale = Vector3(rsc, 1.0, rsc)
 
-	# 6. Dynamic HD-2D Camera Modes (Side View auto-wide in 2v2 | Behind-Your-Fighter 3D | Calm Camera)
+	for ai in range(_afterimage_nodes.size() - 1, -1, -1):
+		var ae := _afterimage_nodes[ai]
+		ae["t"] = float(ae["t"]) + delta
+		var r := float(ae["t"]) / maxf(0.01, float(ae["dur"]))
+		var sp := ae["node"] as Sprite3D
+		if r >= 1.0 or not is_instance_valid(sp):
+			if is_instance_valid(sp):
+				sp.queue_free()
+			_afterimage_nodes.remove_at(ai)
+		else:
+			var c: Color = ae["col"] as Color
+			sp.modulate = Color(c.r, c.g, c.b, (1.0 - r) * 0.62)
+
+	# 5b. Fade persistent impact scars smoothly over their 15.0s lifetime (fade final 3.0s -> free!)
+	_tick_battle_scars(delta)
+
+	# 6. Dynamic Midpoint-Tracking Broadcast BattleCamera
 	_update_battle_camera(delta, focused_p, targeted_e)
 
 
-func _update_battle_camera(delta: float, focused_p: BattleFighterNode, targeted_e: BattleFighterNode) -> void:
-	if not is_instance_valid(camera):
+func _tick_battle_scars(delta: float) -> void:
+	if _scar_entries.is_empty():
 		return
+	for si in range(_scar_entries.size() - 1, -1, -1):
+		var se: Dictionary = _scar_entries[si]
+		var nd := se.get("node") as MeshInstance3D
+		var smat := se.get("mat") as StandardMaterial3D
+		se["t"] = float(se.get("t", 0.0)) + delta
+		var dur: float = maxf(0.5, float(se.get("dur", SCAR_LIFETIME_SEC)))
+		var age: float = float(se["t"])
+		if age >= dur or not is_instance_valid(nd):
+			if is_instance_valid(nd):
+				nd.queue_free()
+			_scar_nodes.erase(nd)
+			_scar_entries.remove_at(si)
+		elif is_instance_valid(smat):
+			var fade_start := maxf(0.0, dur - SCAR_FADE_SEC)
+			if age > fade_start:
+				smat.albedo_color.a = clampf(1.0 - (age - fade_start) / maxf(0.01, SCAR_FADE_SEC), 0.0, 1.0)
+			else:
+				smat.albedo_color.a = 1.0
 
+
+func _update_battle_camera(delta: float, focused_p: BattleFighterNode, targeted_e: BattleFighterNode) -> void:
+	if not is_instance_valid(battle_camera):
+		return
 	var cam_mode: String = TrainerSettings.battle_camera_mode if TrainerSettings != null else "side"
 	var calm: bool = TrainerSettings != null and TrainerSettings.calm_camera
-
-	if _impact_zoom > 0.005:
-		_impact_zoom = maxf(0.0, _impact_zoom - delta * 2.4)
-	if calm:
-		_shake_amp = 0.0
-		_impact_zoom = 0.0
-
-	var desired_pos := Vector3(0.0, 5.4, 8.8)
-	var look_at_pt := Vector3(0.0, 0.85, 0.0)
-
-	if cam_mode == "behind" and is_instance_valid(focused_p) and is_instance_valid(targeted_e):
-		# Behind-Your-Fighter 3D View: elevated over-the-shoulder perspective giving full silhouette clearance above the bottom HUD!
-		var p3 := Vector3(focused_p.arena_pos_xz.x, 0.0, focused_p.arena_pos_xz.y)
-		var e3 := Vector3(targeted_e.arena_pos_xz.x, 0.0, targeted_e.arena_pos_xz.y)
-		var to_e := (e3 - p3)
-		to_e.y = 0.0
-		var fwd := to_e.normalized() if to_e.length_squared() > 0.01 else Vector3.RIGHT
-		var right_v := Vector3(-fwd.z, 0.0, fwd.x)
-		var back_dist: float = (6.6 if _pb_engine.is_doubles() else 5.6) - _impact_zoom * 0.7
-		var cam_h: float = 3.80 if _pb_engine.is_doubles() else 3.35
-		desired_pos = p3 - fwd * back_dist + right_v * 1.10 + Vector3(0.0, cam_h, 0.0)
-		look_at_pt = p3.lerp(e3, 0.55) + Vector3(0.0, 0.68, 0.0)
-	else:
-		# Classic PB Ranked Side View (automatically pulls back slightly further in 2v2 Doubles!)
-		var min_x := 999.0
-		var max_x := -999.0
-		var min_z := 999.0
-		var max_z := -999.0
-		var alive_cnt := 0
-		for f in _pb_engine.get_all_fighters():
-			if f.is_alive():
-				min_x = minf(min_x, f.arena_pos_xz.x)
-				max_x = maxf(max_x, f.arena_pos_xz.x)
-				min_z = minf(min_z, f.arena_pos_xz.y)
-				max_z = maxf(max_z, f.arena_pos_xz.y)
-				alive_cnt += 1
-		var mid := Vector3((min_x + max_x) * 0.5, 0.0, (min_z + max_z) * 0.5) if alive_cnt > 0 else Vector3.ZERO
-		var span := maxf(2.6, Vector2(max_x - min_x, max_z - min_z).length()) if alive_cnt > 1 else 4.5
-		var doubles_extra_z := 1.75 if _pb_engine.is_doubles() else 0.0
-		var doubles_extra_y := 0.85 if _pb_engine.is_doubles() else 0.0
-		var t_span := clampf((span - 2.6) / 7.5, 0.0, 1.0)
-		var zoom_z := lerpf(7.9, 10.7, t_span) + doubles_extra_z - _impact_zoom * 0.8
-		var zoom_y := lerpf(4.7, 6.2, t_span) + doubles_extra_y - _impact_zoom * 0.35
-		desired_pos = Vector3(mid.x * 0.42, zoom_y, mid.z * 0.32 + zoom_z)
-		look_at_pt = Vector3(mid.x * 0.52, 0.85, mid.z * 0.34)
-
-	if _shake_amp > 0.01 and not calm:
-		_shake_amp = maxf(0.0, _shake_amp - delta * 2.2)
-		desired_pos += Vector3(randf_range(-_shake_amp, _shake_amp), randf_range(-_shake_amp, _shake_amp), 0.0)
-
-	var lerp_spd: float = 4.2 if calm else 6.8
-	camera.position = camera.position.lerp(desired_pos, clampf(delta * lerp_spd, 0.0, 1.0))
-	camera.look_at(look_at_pt, Vector3.UP)
+	var fighters: Array[BattleFighterNode] = _pb_engine.get_all_fighters() if is_instance_valid(_pb_engine) else []
+	battle_camera.update_tracking(
+		delta,
+		fighters,
+		is_instance_valid(_pb_engine) and _pb_engine.is_multi_enemy_format(),
+		cam_mode,
+		calm,
+		focused_p,
+		targeted_e
+	)
 
 
 func _sync_attack_vfx() -> void:
@@ -391,17 +2041,19 @@ func _sync_attack_vfx() -> void:
 			var orig2: Vector2 = atk["origin"] as Vector2
 			var mid2 := (orig2 + pos2) * 0.5
 			var beam_len := maxf(0.6, orig2.distance_to(pos2))
-			nd.position = Vector3(mid2.x, 0.88, mid2.y)
+			nd.position = Vector3(mid2.x, 0.96, mid2.y)
 			nd.rotation.y = -atan2(dir2.y, dir2.x)
 			nd.scale = Vector3(beam_len, 1.0, 1.0)
 		elif kind == "spread":
-			var r_m: float = maxf(0.6, float(atk.get("radius", 1.5)))
-			nd.position = Vector3(pos2.x, 0.14, pos2.y)
+			var r_m: float = maxf(0.6, float(atk.get("radius", 1.8)))
+			nd.position = Vector3(pos2.x, 0.04, pos2.y)
 			nd.scale = Vector3(r_m, 1.0, r_m)
-			nd.rotation.y += 0.05
+			nd.rotation.y += 0.04
 		else:
-			nd.position = Vector3(pos2.x, 0.88, pos2.y)
-			nd.rotation.y = -atan2(dir2.y, dir2.x)
+			nd.position = Vector3(pos2.x, 0.96, pos2.y)
+			var sp := nd.get_node_or_null("PixelAttackSprite") as Sprite3D
+			if sp != null:
+				sp.flip_h = dir2.x < 0.0
 
 	for old_uid in _attack_nodes.keys():
 		if not seen.has(old_uid):
@@ -427,7 +2079,7 @@ func _sync_decoy_vfx() -> void:
 			if tex == null:
 				tex = BW2SpriteAtlas.get_species_texture(str(dec.get("species_id", "kindlony")))
 			if tex != null:
-				bb.set_creature_texture(tex, 1.48, not bool(dec["is_player"]), false)
+				bb.set_creature_texture(tex, 1.56, not bool(dec["is_player"]), false)
 			bb.base_modulate = Color(0.55, 0.94, 1.0, 0.58) if bool(dec["is_player"]) else Color(1.0, 0.78, 0.48, 0.58)
 			_vfx_root.add_child(bb)
 			_decoy_nodes[uid] = bb
@@ -444,95 +2096,528 @@ func _sync_decoy_vfx() -> void:
 
 func _create_attack_mesh(kind: String, col: Color) -> Node3D:
 	var root := Node3D.new()
-	var mat := HD2DEnvironment.make_emissive_mat(col, 3.2)
-	var core := HD2DEnvironment.make_emissive_mat(col.lightened(0.55), 3.8)
 	if kind == "beam":
-		# Sleek tapered elemental energy beam cylinder + bright inner core (no flat boxy slab!)
-		var outer_cyl := MeshInstance3D.new()
-		var oc := CylinderMesh.new()
-		oc.top_radius = 0.20
-		oc.bottom_radius = 0.14
-		oc.height = 1.0
-		oc.radial_segments = 12
-		outer_cyl.mesh = oc
-		outer_cyl.rotation.z = PI * 0.5
-		var omat := StandardMaterial3D.new()
-		omat.albedo_color = Color(col.r, col.g, col.b, 0.62)
-		omat.emission_enabled = true
-		omat.emission = col
-		omat.emission_energy_multiplier = 1.85
-		omat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		outer_cyl.material_override = omat
-		outer_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(outer_cyl)
+		var beam_tex := PixelBattleVFX.get_beam_texture(col)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_texture = beam_tex
+		bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+		bmat.emission_enabled = true
+		bmat.emission_texture = beam_tex
+		bmat.emission_energy_multiplier = 1.35
 
-		var inner_cyl := MeshInstance3D.new()
-		var ic := CylinderMesh.new()
-		ic.top_radius = 0.08
-		ic.bottom_radius = 0.06
-		ic.height = 1.02
-		ic.radial_segments = 10
-		inner_cyl.mesh = ic
-		inner_cyl.rotation.z = PI * 0.5
-		inner_cyl.material_override = HD2DEnvironment.make_emissive_mat(col.lightened(0.45), 2.2)
-		inner_cyl.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(inner_cyl)
+		var qv := MeshInstance3D.new()
+		var qm_v := QuadMesh.new()
+		qm_v.size = Vector2(1.0, 0.62)
+		qv.mesh = qm_v
+		qv.material_override = bmat
+		qv.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(qv)
+
+		var qh := MeshInstance3D.new()
+		var qm_h := QuadMesh.new()
+		qm_h.size = Vector2(1.0, 0.62)
+		qh.mesh = qm_h
+		qh.rotation_degrees.x = 90.0
+		qh.material_override = bmat
+		qh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(qh)
+		# Real-time 3D OmniLight3D casting beam glow across arena stone & fighters!
+		HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.15, 0.0), col, 2.35, 5.4)
 	elif kind == "lunge":
-		HD2DEnvironment.add_box(root, Vector3(0.85, 0.22, 0.95), Vector3.ZERO, core, false)
+		var sp := Sprite3D.new()
+		sp.name = "PixelAttackSprite"
+		sp.texture = PixelBattleVFX.get_slash_texture(col)
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.shaded = false
+		sp.double_sided = true
+		sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		sp.pixel_size = 0.048
+		sp.render_priority = 5
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(sp)
+		HD2DEnvironment.add_omni_glow(root, Vector3.ZERO, col, 1.95, 4.2)
 	elif kind == "spread":
-		# Wide expanding AoE ground shockwave ring + translucent elemental wave disc!
 		var ring_mi := MeshInstance3D.new()
-		var tor := TorusMesh.new()
-		tor.inner_radius = 0.82
-		tor.outer_radius = 1.00
-		tor.rings = 28
-		tor.ring_segments = 8
-		ring_mi.mesh = tor
-		ring_mi.scale = Vector3(1.0, 0.28, 1.0)
-		ring_mi.material_override = mat
+		var qm := QuadMesh.new()
+		qm.size = Vector2(2.0, 2.0)
+		ring_mi.mesh = qm
+		ring_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+		var rmat := StandardMaterial3D.new()
+		var rtex := PixelBattleVFX.get_spread_ring_texture(col)
+		rmat.albedo_texture = rtex
+		rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		rmat.emission_enabled = true
+		rmat.emission_texture = rtex
+		rmat.emission_energy_multiplier = 1.25
+		rmat.render_priority = 3
+		ring_mi.material_override = rmat
 		ring_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		root.add_child(ring_mi)
-
-		var disc_mi := MeshInstance3D.new()
-		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.92
-		cyl.bottom_radius = 0.96
-		cyl.height = 0.06
-		disc_mi.mesh = cyl
-		var d_mat := StandardMaterial3D.new()
-		d_mat.albedo_color = Color(col.r, col.g, col.b, 0.34)
-		d_mat.emission_enabled = true
-		d_mat.emission = col
-		d_mat.emission_energy_multiplier = 2.0
-		d_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		d_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		disc_mi.material_override = d_mat
-		disc_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		root.add_child(disc_mi)
+		HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.45, 0.0), col, 2.20, 5.8)
 	else:
-		# Fiery multi-layered glowing orb + translucent colored aura + comet tail streak
-		var core_m := MeshInstance3D.new()
-		var s_core := SphereMesh.new()
-		s_core.radius = 0.20
-		s_core.height = 0.40
-		core_m.mesh = s_core
-		core_m.material_override = core
-		root.add_child(core_m)
+		var sp := Sprite3D.new()
+		sp.name = "PixelAttackSprite"
+		sp.texture = PixelBattleVFX.get_projectile_texture(col)
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.shaded = false
+		sp.double_sided = true
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.pixel_size = 0.048
+		sp.render_priority = 5
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(sp)
 
-		var aura_m := MeshInstance3D.new()
-		var s_aura := SphereMesh.new()
-		s_aura.radius = 0.34
-		s_aura.height = 0.68
-		aura_m.mesh = s_aura
-		var aura_mat := StandardMaterial3D.new()
-		aura_mat.albedo_color = Color(col.r, col.g, col.b, 0.68)
-		aura_mat.emission_enabled = true
-		aura_mat.emission = col
-		aura_mat.emission_energy_multiplier = 2.6
-		aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-		aura_m.material_override = aura_mat
-		root.add_child(aura_m)
-
-		HD2DEnvironment.add_box(root, Vector3(0.72, 0.16, 0.16), Vector3(-0.38, 0.0, 0.0), aura_mat, false)
-		HD2DEnvironment.add_omni_glow(root, Vector3.ZERO, col, 2.1, 3.8)
+		var p := CPUParticles3D.new()
+		p.amount = 12
+		p.lifetime = 0.28
+		p.direction = Vector3(0.0, 0.3, 0.0)
+		p.spread = 85.0
+		p.gravity = Vector3(0.0, -1.2, 0.0)
+		p.initial_velocity_min = 0.4
+		p.initial_velocity_max = 1.3
+		var pqm := QuadMesh.new()
+		pqm.size = Vector2(0.11, 0.11)
+		var pmat := StandardMaterial3D.new()
+		pmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		pmat.albedo_color = col.lightened(0.35)
+		pmat.emission_enabled = true
+		pmat.emission = col
+		pmat.emission_energy_multiplier = 1.45
+		pqm.material = pmat
+		p.mesh = pqm
+		root.add_child(p)
+		HD2DEnvironment.add_omni_glow(root, Vector3.ZERO, col, 2.35, 5.2)
 	return root
+
+
+func is_unified_trio_boss_active() -> bool:
+	return is_instance_valid(unified_trio_rig) and unified_trio_rig.visible
+
+
+func get_unified_trio_boss_center_world() -> Vector3:
+	return unified_trio_rig.position if is_instance_valid(unified_trio_rig) else Vector3(4.55, 0.0, 0.25)
+
+
+func count_visible_enemy_overhead_hp_bars() -> int:
+	var n: int = 0
+	for ef in enemy_fighters:
+		if is_instance_valid(ef) and is_instance_valid(ef.overhead_hp_bar) and ef.overhead_hp_bar.visible:
+			n += 1
+	return n
+
+
+func trigger_trio_boss_hit_flash() -> void:
+	_trio_hit_flash_t = 0.24
+
+
+func get_trio_head_world_pos(slot_idx: int) -> Vector3:
+	if slot_idx >= 0 and slot_idx < _trio_head_slots.size():
+		var anc := _trio_head_slots[slot_idx].get("lock_anchor") as Node3D
+		if is_instance_valid(anc) and anc.is_inside_tree():
+			return anc.global_position
+	return get_unified_trio_boss_center_world() + Vector3(0.0, 2.4, 0.0)
+
+
+func get_trio_head_state_snapshot(slot_idx: int) -> Dictionary:
+	if slot_idx < 0 or slot_idx >= _trio_head_slots.size():
+		return {}
+	var hs := _trio_head_slots[slot_idx]
+	var piv := hs.get("pivot") as Node3D
+	var spr := hs.get("sprite") as Sprite3D
+	var gl := hs.get("glow_light") as OmniLight3D
+	var col := spr.modulate if is_instance_valid(spr) else Color.WHITE
+	var lum := col.r * 0.299 + col.g * 0.587 + col.b * 0.114
+	return {
+		"droop_t": float(hs.get("cur_droop_t", 0.0)),
+		"rot_deg": piv.rotation_degrees.z if is_instance_valid(piv) else 0.0,
+		"modulate_lum": lum,
+		"glow_energy": gl.light_energy if is_instance_valid(gl) else 0.0,
+		"lock_pos": get_trio_head_world_pos(slot_idx),
+	}
+
+
+func _load_trio_rig_meta() -> Dictionary:
+	var fallback := {
+		"canvas_size": [160, 160],
+		"heads": {
+			"left": { "pivot_norm": [0.375, 0.425], "center_norm": [0.1625, 0.3812] },
+			"center": { "pivot_norm": [0.4813, 0.4500], "center_norm": [0.4625, 0.2125] },
+			"right": { "pivot_norm": [0.7125, 0.4625], "center_norm": [0.7562, 0.2562] },
+		},
+	}
+	var path := "res://assets/battle/apex_triad_rig_meta.json"
+	if not FileAccess.file_exists(path):
+		return fallback
+	var txt := FileAccess.get_file_as_string(path)
+	var parsed: Variant = JSON.parse_string(txt)
+	if parsed is Dictionary and (parsed as Dictionary).has("heads"):
+		return parsed as Dictionary
+	return fallback
+
+
+func _ensure_unified_trio_boss_rig() -> void:
+	if is_instance_valid(unified_trio_rig):
+		return
+	unified_trio_rig = Node3D.new()
+	unified_trio_rig.name = "UnifiedTrioBossRig"
+	add_child(unified_trio_rig)
+
+	# 1. Single Colossal Grounded Shadow Decal under the fused 3-headed Kaiju
+	var sh_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	sh_img.fill(Color(0, 0, 0, 0))
+	for y in range(32):
+		for x in range(32):
+			var dx := (float(x) - 15.5) / 14.5
+			var dy := (float(y) - 15.5) / 14.5
+			var d := sqrt(dx * dx + dy * dy)
+			if d < 1.0:
+				sh_img.set_pixel(x, y, Color(0.03, 0.02, 0.05, pow(1.0 - d, 1.35) * 0.66))
+	_trio_unified_shadow = MeshInstance3D.new()
+	_trio_unified_shadow.name = "TrioBossUnifiedShadow"
+	var sh_qm := QuadMesh.new()
+	sh_qm.size = Vector2(6.6, 4.1)
+	_trio_unified_shadow.mesh = sh_qm
+	_trio_unified_shadow.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_trio_unified_shadow.position = Vector3(0.0, 0.016, 0.12)
+	var sh_mat := StandardMaterial3D.new()
+	sh_mat.albedo_texture = ImageTexture.create_from_image(sh_img)
+	sh_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	sh_mat.render_priority = -1
+	_trio_unified_shadow.material_override = sh_mat
+	_trio_unified_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	unified_trio_rig.add_child(_trio_unified_shadow)
+
+	# 2. Single Large Unified Pulsing Crimson-Gold Boss Ring around the colossal Kaiju base
+	_trio_unified_ring = MeshInstance3D.new()
+	_trio_unified_ring.name = "TrioBossUnifiedRing"
+	var tor := TorusMesh.new()
+	tor.inner_radius = 2.68
+	tor.outer_radius = 2.98
+	tor.rings = 32
+	tor.ring_segments = 10
+	_trio_unified_ring.mesh = tor
+	_trio_unified_ring.position = Vector3(0.0, 0.042, 0.12)
+	_trio_unified_ring.scale = Vector3(1.0, 0.14, 0.84)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = Color(1.0, 0.34, 0.18, 0.92)
+	rmat.emission_enabled = true
+	rmat.emission = Color(1.0, 0.46, 0.16)
+	rmat.emission_energy_multiplier = 1.48
+	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_trio_unified_ring.material_override = rmat
+	_trio_unified_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	unified_trio_rig.add_child(_trio_unified_ring)
+
+	# 3. Coplanar Camera-Facing Rig Root so torso + 3 articulated heads NEVER split with parallax!
+	_trio_billboard_root = Node3D.new()
+	_trio_billboard_root.name = "TrioBossBillboardRoot"
+	unified_trio_rig.add_child(_trio_billboard_root)
+
+	var meta := _load_trio_rig_meta()
+	var heads_meta: Dictionary = meta.get("heads", {}) as Dictionary
+
+	# 4. Colossal Dark-Basalt & Amber-Cyan Core Torso Sprite (Gen 5 BW2 Kaiju Boss Scale)
+	_trio_torso_sprite = Sprite3D.new()
+	_trio_torso_sprite.name = "TrioBossTorsoSprite"
+	var torso_tex := HD2DEnvironment.load_pixel_tex("res://assets/battle/apex_triad_colossal_body.png")
+	_trio_torso_sprite.texture = torso_tex
+	_trio_torso_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_trio_torso_sprite.shaded = true
+	_trio_torso_sprite.double_sided = true
+	_trio_torso_sprite.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+	_trio_torso_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	_trio_torso_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	var tex_px := float(torso_tex.get_height()) if torso_tex != null else 160.0
+	var px_size := TRIO_KAIJU_HEIGHT_M / maxf(1.0, tex_px)
+	_trio_torso_sprite.centered = true
+	_trio_torso_sprite.offset = Vector2(0.0, tex_px * 0.5)
+	_trio_torso_sprite.pixel_size = px_size
+	_trio_torso_sprite.render_priority = 2
+	_trio_billboard_root.add_child(_trio_torso_sprite)
+
+	# 5. Three Distinct Articulated Kaiju Head Sub-Sprites (Left Volcanic Tyrant, Center Crowned Dragon, Right Storm Leviathan)
+	_trio_head_slots.clear()
+	var head_specs := [
+		{
+			"key": "left",
+			"tex": "res://assets/battle/apex_triad_head_left.png",
+			"z_layer": 0.028,
+			"priority": 3,
+			"glow_col": Color("#FF6A20"),
+			"base_glow": 1.15,
+			"droop_rot": 20.0,
+			"droop_y": -0.22,
+		},
+		{
+			"key": "center",
+			"tex": "res://assets/battle/apex_triad_head_center.png",
+			"z_layer": 0.056,
+			"priority": 4,
+			"glow_col": Color("#FFD25A"),
+			"base_glow": 1.25,
+			"droop_rot": 14.0,
+			"droop_y": -0.20,
+		},
+		{
+			"key": "right",
+			"tex": "res://assets/battle/apex_triad_head_right.png",
+			"z_layer": -0.028,
+			"priority": 1,
+			"glow_col": Color("#38E4FF"),
+			"base_glow": 1.18,
+			"droop_rot": -22.0,
+			"droop_y": -0.22,
+		},
+	]
+	for idx in range(head_specs.size()):
+		var sp: Dictionary = head_specs[idx]
+		var hkey := str(sp["key"])
+		var hinfo: Dictionary = heads_meta.get(hkey, {}) as Dictionary
+		var pnorm: Array = hinfo.get("pivot_norm", [0.5, 0.45]) as Array
+		var cnorm: Array = hinfo.get("center_norm", [0.5, 0.30]) as Array
+		var pnx := float(pnorm[0])
+		var pny := float(pnorm[1])
+		var cnx := float(cnorm[0])
+		var cny := float(cnorm[1])
+
+		# Exact neck-collar pivot in meters inside TrioBossBillboardRoot
+		var base_pos := Vector3((pnx - 0.5) * TRIO_KAIJU_HEIGHT_M, (1.0 - pny) * TRIO_KAIJU_HEIGHT_M, float(sp["z_layer"]))
+		var piv := Node3D.new()
+		piv.name = "TrioBossHeadPivot_%d" % idx
+		piv.position = base_pos
+		_trio_billboard_root.add_child(piv)
+
+		var hspr := Sprite3D.new()
+		hspr.name = "TrioBossHeadSprite_%d" % idx
+		var htex := HD2DEnvironment.load_pixel_tex(str(sp["tex"]))
+		hspr.texture = htex
+		hspr.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		hspr.shaded = true
+		hspr.double_sided = true
+		hspr.billboard = BaseMaterial3D.BILLBOARD_DISABLED
+		hspr.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		hspr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		hspr.centered = true
+		# Exact inverse-pivot offset in pixels so at rot=0 all 3 heads align with 0.0px seam to apex_fossil_triad.png!
+		hspr.offset = Vector2((0.5 - pnx) * tex_px, (pny - 0.5) * tex_px)
+		hspr.pixel_size = px_size
+		hspr.render_priority = int(sp["priority"])
+		piv.add_child(hspr)
+
+		# Exact skull-center Marker3D for [Q] LOCK targeting reticle, hit VFX, and shatter cracks!
+		var lock_local := Vector3((cnx - pnx) * TRIO_KAIJU_HEIGHT_M, (pny - cny) * TRIO_KAIJU_HEIGHT_M, 0.10)
+		var anc := Marker3D.new()
+		anc.name = "TrioBossHeadLockAnchor_%d" % idx
+		anc.position = lock_local
+		piv.add_child(anc)
+
+		var gl := HD2DEnvironment.add_omni_glow(piv, lock_local + Vector3(0.0, 0.0, 0.28), sp["glow_col"] as Color, float(sp["base_glow"]), 3.4)
+		gl.name = "TrioBossHeadLight_%d" % idx
+
+		_trio_head_slots.append({
+			"key": hkey,
+			"pivot": piv,
+			"sprite": hspr,
+			"lock_anchor": anc,
+			"glow_light": gl,
+			"base_pos": base_pos,
+			"base_glow": float(sp["base_glow"]),
+			"droop_rot": float(sp["droop_rot"]),
+			"droop_y": float(sp["droop_y"]),
+			"cur_droop_t": 0.0,
+		})
+
+	# 6. Warm Molten-Amber & Cyan Star Chest Core Light illuminating the colossal chest & arena floor
+	_trio_core_light = HD2DEnvironment.add_omni_glow(_trio_billboard_root, Vector3(-0.14, 1.95, 0.56), Color("#FFAE3E"), 1.55, 6.8)
+	_trio_core_light.name = "TrioBossCoreLight"
+
+
+func _sync_unified_trio_boss_rig(delta: float, is_trio_1v3: bool) -> void:
+	if not is_trio_1v3:
+		if is_instance_valid(unified_trio_rig):
+			unified_trio_rig.visible = false
+		return
+
+	_ensure_unified_trio_boss_rig()
+	unified_trio_rig.visible = true
+
+	var bc := _pb_engine.trio_boss_ai.unified_boss_center_xz if (_pb_engine != null and _pb_engine.trio_boss_ai != null) else Vector2(4.55, 0.25)
+	unified_trio_rig.position = Vector3(bc.x, 0.0, bc.y)
+
+	# Keep the unified 3-headed Kaiju plane cleanly facing the active camera around Y (zero parallax neck splitting!)
+	if is_instance_valid(_trio_billboard_root) and is_instance_valid(camera):
+		var cam_p := camera.global_position
+		var rig_p := unified_trio_rig.global_position if unified_trio_rig.is_inside_tree() else unified_trio_rig.position
+		var yaw := atan2(cam_p.x - rig_p.x, cam_p.z - rig_p.z)
+		_trio_billboard_root.rotation = Vector3(0.0, yaw, 0.0)
+
+	# Inspect all 3 head fighters so body + living heads + shattered heads synchronize as ONE fused monster!
+	var any_windup := false
+	var any_strike := false
+	var any_alive := false
+	var shattered_count: int = 0
+	for ef in _pb_engine.enemy_fighters:
+		if not is_instance_valid(ef):
+			continue
+		if ef.is_alive():
+			any_alive = true
+			if ef.fighter_state == BattleFighterNode.FighterState.WINDUP:
+				any_windup = true
+			elif ef.fighter_state == BattleFighterNode.FighterState.ACTIVE_ATTACK:
+				any_strike = true
+			if ef._knockback_offset_xz.length_squared() > 0.02:
+				_trio_hit_flash_t = maxf(_trio_hit_flash_t, 0.16)
+		else:
+			shattered_count += 1
+
+	_trio_hit_flash_t = maxf(0.0, _trio_hit_flash_t - delta)
+	var target_lunge_x := -0.34 if any_strike else (0.14 if any_windup else 0.0)
+	_trio_lunge_x = lerpf(_trio_lunge_x, target_lunge_x, clampf(delta * 16.0, 0.0, 1.0))
+
+	var rage_speed := 1.0 + float(shattered_count) * 0.26
+	var breath_wave := sin(_anim_t * 2.75 * rage_speed)
+	var breath_y := breath_wave * (0.068 if any_alive else 0.012)
+	var torso_y := maxf(0.0, breath_y * 0.55)
+	var hf_ratio := clampf(_trio_hit_flash_t / 0.24, 0.0, 1.0)
+
+	if is_instance_valid(_trio_torso_sprite):
+		_trio_torso_sprite.position = Vector3(_trio_lunge_x, torso_y, 0.0)
+		var sy := 1.0 + breath_wave * 0.026
+		var sx := 1.0 - breath_wave * 0.014
+		if any_windup:
+			sx = 1.04
+			sy = 0.96
+		elif any_strike:
+			sx = 0.96
+			sy = 1.04
+		_trio_torso_sprite.scale = Vector3(sx, sy, 1.0)
+		var torso_rage := 1.0 + float(shattered_count) * 0.06
+		var torso_base := Color(torso_rage, torso_rage * 0.97, torso_rage * 0.95, 1.0)
+		_trio_torso_sprite.modulate = torso_base.lerp(Color(1.42, 0.72, 0.54, 1.0), hf_ratio)
+
+	# Articulate each of the 3 heads independently: KO heads crack, dim & droop; surviving heads flare brighter!
+	for idx in range(mini(_trio_head_slots.size(), _pb_engine.enemy_fighters.size())):
+		var hs: Dictionary = _trio_head_slots[idx]
+		var ef := _pb_engine.enemy_fighters[idx]
+		var piv := hs.get("pivot") as Node3D
+		var hspr := hs.get("sprite") as Sprite3D
+		var anc := hs.get("lock_anchor") as Node3D
+		var gl := hs.get("glow_light") as OmniLight3D
+		if not is_instance_valid(ef) or not is_instance_valid(piv) or not is_instance_valid(hspr):
+			continue
+
+		var head_alive := ef.is_alive()
+		var target_droop := 0.0 if head_alive else 1.0
+		var cur_droop := lerpf(float(hs.get("cur_droop_t", 0.0)), target_droop, clampf(delta * 15.0, 0.0, 1.0))
+		if not head_alive and cur_droop > 0.90:
+			cur_droop = 1.0
+		hs["cur_droop_t"] = cur_droop
+
+		var base_pos := hs["base_pos"] as Vector3
+		var droop_y := float(hs["droop_y"]) * cur_droop
+		var droop_rot := float(hs["droop_rot"]) * cur_droop
+
+		var head_lunge_x := 0.0
+		var head_sway_deg := 0.0
+		var head_bob_y := 0.0
+		var hsx := lerpf(1.0, 0.96, cur_droop)
+		var hsy := lerpf(1.0, 0.90, cur_droop)
+
+		if head_alive:
+			var ph := float(idx) * 1.85
+			head_sway_deg = sin(_anim_t * (2.45 + float(idx) * 0.35) * rage_speed + ph) * (2.6 + float(shattered_count) * 1.0)
+			head_bob_y = sin(_anim_t * 3.1 * rage_speed + ph) * 0.032
+			if ef.fighter_state == BattleFighterNode.FighterState.WINDUP:
+				head_lunge_x = 0.14
+				head_sway_deg -= 6.5
+				hsx = 1.05
+				hsy = 0.95
+			elif ef.fighter_state == BattleFighterNode.FighterState.ACTIVE_ATTACK:
+				head_lunge_x = -0.26
+				head_sway_deg += 8.0
+				hsx = 0.95
+				hsy = 1.06
+			head_lunge_x += ef._knockback_offset_xz.x * 0.35
+
+		piv.position = Vector3(
+			base_pos.x + _trio_lunge_x + head_lunge_x,
+			base_pos.y + torso_y + breath_y * 0.38 + head_bob_y + droop_y,
+			base_pos.z
+		)
+		piv.rotation_degrees = Vector3(0.0, 0.0, droop_rot + head_sway_deg)
+		piv.scale = Vector3(hsx, hsy, 1.0)
+
+		if not head_alive:
+			# Shattered (KO) head: dimmed ash-basalt tone (readable drooping skull), elemental glow completely extinguished!
+			hspr.modulate = Color(0.42, 0.39, 0.46, 0.98)
+			if is_instance_valid(gl):
+				gl.light_energy = 0.0
+		else:
+			# Surviving head flares visibly brighter as sibling heads are shattered!
+			var flare := 1.0 + float(shattered_count) * 0.16
+			var flare_pulse := 1.0 + (0.06 * sin(_anim_t * 7.5 + float(idx)) if shattered_count > 0 else 0.0)
+			var base_col := Color(flare * flare_pulse, flare * 0.97 * flare_pulse, flare * 0.92 * flare_pulse, 1.0)
+			if ef.fighter_state == BattleFighterNode.FighterState.WINDUP:
+				var wp := 1.24 + 0.18 * sin(_anim_t * 30.0)
+				hspr.modulate = Color(wp, wp * 0.95, wp * 0.86, 1.0)
+			elif hf_ratio > 0.05:
+				hspr.modulate = base_col.lerp(Color(1.48, 0.74, 0.54, 1.0), hf_ratio)
+			else:
+				hspr.modulate = base_col
+			if is_instance_valid(gl):
+				var base_g := float(hs["base_glow"])
+				var windup_add := 0.95 if ef.fighter_state == BattleFighterNode.FighterState.WINDUP else 0.0
+				gl.light_energy = base_g * (1.0 + float(shattered_count) * 0.65) + 0.24 * sin(_anim_t * 5.2 + float(idx)) + windup_add
+
+		# Push synchronized rig motion + exact live 3D skull center to the linked BattleFighterNode!
+		ef.apply_unified_rig_motion(breath_y, _trio_lunge_x, hf_ratio)
+		if is_instance_valid(anc) and anc.is_inside_tree():
+			ef.set_unified_head_world_pos(anc.global_position)
+
+	if is_instance_valid(_trio_unified_ring):
+		var rp := 1.0 + sin(_anim_t * 3.8 * rage_speed) * 0.032
+		_trio_unified_ring.scale = Vector3(rp, 0.14, 0.84 * rp)
+		_trio_unified_ring.rotation.y += delta * (0.45 + float(shattered_count) * 0.22)
+
+	if is_instance_valid(_trio_core_light):
+		_trio_core_light.light_energy = ((1.48 + float(shattered_count) * 0.45) + 0.36 * sin(_anim_t * 4.8 * rage_speed)) if any_alive else 0.25
+
+
+func spawn_trio_part_shatter_vfx(world_pos: Vector3) -> void:
+	## Dramatic dark-smoke & ember-crack stagger burst when one head of the unified 1v3 boss hits 0% HP!
+	if _vfx_root == null:
+		return
+	var smoke := CPUParticles3D.new()
+	smoke.name = "TrioPartShatterSmoke"
+	smoke.position = world_pos
+	smoke.amount = 18
+	smoke.lifetime = 0.78
+	smoke.one_shot = true
+	smoke.explosiveness = 0.82
+	smoke.direction = Vector3(0.0, 1.0, 0.0)
+	smoke.spread = 65.0
+	smoke.gravity = Vector3(0.0, 0.9, 0.0)
+	smoke.initial_velocity_min = 0.65
+	smoke.initial_velocity_max = 1.85
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.42, 0.42)
+	var smat := StandardMaterial3D.new()
+	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.albedo_color = Color(0.18, 0.16, 0.22, 0.82)
+	qm.material = smat
+	smoke.mesh = qm
+	_vfx_root.add_child(smoke)
+	smoke.emitting = true
+	_burst_nodes.append({ "node": smoke, "t": 0.0, "dur": 0.90, "is_sprite": false })
+	spawn_impact_burst(Vector2(world_pos.x, world_pos.z), Color(1.0, 0.48, 0.16), 1.15, "fire")

@@ -24,6 +24,8 @@ var _feedback_lbl: Label = null
 func _ready() -> void:
 	layer = 78
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	_build_ui()
 	_refresh_board()
 
@@ -56,26 +58,25 @@ func close_popup() -> void:
 
 func _build_ui() -> void:
 	var root := Control.new()
+	root.name = "ResearchBoardBasaltRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_theme(root)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.07, 0.80)
-	root.add_child(dim)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.78)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
 	root.add_child(margin)
 
 	var panel := PanelContainer.new()
-	panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.06, 0.08, 0.13, 0.98), Color(0.24, 0.94, 0.86), 2, 6))
+	panel.name = "ResearchBoardBasaltFrame"
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
 	margin.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -88,36 +89,46 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "VON VALENCIUS RESEARCH BOARD"
+	title.text = "PROF. GINKGO'S RESEARCH BOARD"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 9, Color(0.32, 0.96, 0.90))
+	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)
 
 	_summary_lbl = Label.new()
-	_style_label(_summary_lbl, 7, Color(1.0, 0.86, 0.34))
+	_style_label(_summary_lbl, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	header.add_child(_summary_lbl)
 
-	var close_btn := _make_btn("CLOSE", Color(0.28, 0.12, 0.14), Color(0.92, 0.38, 0.42))
+	var close_btn := _make_btn("CLOSE", Color("#331919"), MesozoicUIStyle.COL_DANGER_CRIMSON)
+	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 6, false, true)
 	close_btn.pressed.connect(close_popup)
 	header.add_child(close_btn)
 
 	# Filter tabs
 	var filter_row := HBoxContainer.new()
-	filter_row.add_theme_constant_override("separation", 4)
+	filter_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(filter_row)
 	for i in range(FILTERS.size()):
-		var b := _make_btn(FILTERS[i], Color(0.10, 0.13, 0.20), Color(0.36, 0.48, 0.62))
+		var b := _make_btn(FILTERS[i], MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var fi := i
 		b.pressed.connect(func() -> void: set_filter(fi))
 		filter_row.add_child(b)
 		_filter_btns.append(b)
 
+	# Recessed carved-basalt pinboard tray holding pinned parchment bounty cards
+	var pinboard_tray := PanelContainer.new()
+	pinboard_tray.name = "BasaltPinboardTray"
+	pinboard_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	pinboard_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	pinboard_tray.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 5, MesozoicUIStyle.COL_BRONZE_DIM))
+	vbox.add_child(pinboard_tray)
+
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	vbox.add_child(scroll)
+	MesozoicUIStyle.style_scroll_container(scroll)
+	pinboard_tray.add_child(scroll)
 
 	_list_box = VBoxContainer.new()
 	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -126,14 +137,13 @@ func _build_ui() -> void:
 
 	_feedback_lbl = Label.new()
 	_feedback_lbl.text = "Complete Paleodex milestones & field bounties to claim rare Paleo-Tech rewards!"
-	_style_label(_feedback_lbl, 6, Color(0.74, 0.88, 0.96))
+	_style_label(_feedback_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(_feedback_lbl)
 
 
 func _refresh_board() -> void:
 	for i in range(_filter_btns.size()):
-		var active := (i == _filter_idx)
-		_style_btn(_filter_btns[i], Color(0.08, 0.24, 0.28) if active else Color(0.10, 0.13, 0.20), Color(0.24, 0.94, 1.0) if active else Color(0.36, 0.46, 0.60))
+		MesozoicUIStyle.style_bronze_button(_filter_btns[i], pixel_font, 6, i == _filter_idx)
 
 	var statuses: Array[Dictionary] = GameState.get_all_research_milestone_statuses()
 	var claimed_cnt := 0
@@ -164,9 +174,10 @@ func _refresh_board() -> void:
 		var claimed: bool = bool(st["claimed"])
 		var claimable: bool = bool(st["claimable"])
 
+		# Pinned warm parchment bounty card mounted onto the dark carved-basalt board
 		var card := PanelContainer.new()
-		var border := Color(1.0, 0.84, 0.28) if claimable else (Color(0.32, 0.84, 0.56) if claimed else Color(0.28, 0.42, 0.58))
-		card.add_theme_stylebox_override("panel", _make_box_style(Color(0.10, 0.13, 0.20), border, 1, 5))
+		card.name = "ParchmentBountyCard_%s" % m_id
+		card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_parchment_card_9slice(8, 5, claimable))
 		_list_box.add_child(card)
 
 		var hbox := HBoxContainer.new()
@@ -181,13 +192,13 @@ func _refresh_board() -> void:
 		var head := Label.new()
 		var badge := "[DEX] " if cat == "paleodex" else "[BOUNTY] "
 		head.text = "%s%s  (%d / %d)" % [badge, str(st["title"]).to_upper(), cur_v, tgt_v]
-		_style_label(head, 7, Color(1.0, 0.90, 0.36) if claimable else (Color(0.52, 0.96, 0.68) if claimed else Color(0.96, 0.96, 0.92)))
+		_style_parchment_label(head, 7, Color("#7A3E00") if claimable else (Color("#1B5A34") if claimed else MesozoicUIStyle.COL_PARCHMENT_INK))
 		info.add_child(head)
 
 		var desc := Label.new()
 		desc.text = "%s  |  REWARD: %s" % [str(st["description"]), str(st["reward_label"])]
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_style_label(desc, 6, Color(0.72, 0.84, 0.94))
+		_style_parchment_label(desc, 6, MesozoicUIStyle.COL_PARCHMENT_INK_SUB)
 		info.add_child(desc)
 
 		var bar := ProgressBar.new()
@@ -197,10 +208,12 @@ func _refresh_board() -> void:
 		bar.show_percentage = false
 		bar.custom_minimum_size = Vector2(0.0, 5.0)
 		var bg := StyleBoxFlat.new()
-		bg.bg_color = Color(0.08, 0.10, 0.16)
+		bg.bg_color = Color("#342619")
+		bg.border_color = Color("#7A552F")
+		bg.set_border_width_all(1)
 		bg.anti_aliasing = false
 		var fill := StyleBoxFlat.new()
-		fill.bg_color = Color(1.0, 0.84, 0.24) if claimable else (Color(0.32, 0.90, 0.56) if claimed else Color(0.24, 0.84, 0.98))
+		fill.bg_color = Color("#E8921E") if claimable else (Color("#2E8B52") if claimed else Color("#9C6E34"))
 		fill.anti_aliasing = false
 		bar.add_theme_stylebox_override("background", bg)
 		bar.add_theme_stylebox_override("fill", fill)
@@ -208,12 +221,22 @@ func _refresh_board() -> void:
 
 		var btn := _make_btn(
 			"CLAIMED" if claimed else ("CLAIM!" if claimable else "IN PROG"),
-			Color(0.28, 0.20, 0.06) if claimable else (Color(0.10, 0.22, 0.16) if claimed else Color(0.12, 0.14, 0.18)),
-			Color(1.0, 0.84, 0.26) if claimable else (Color(0.36, 0.86, 0.58) if claimed else Color(0.38, 0.44, 0.54))
+			Color("#5E3A10") if claimable else (Color("#1F472D") if claimed else Color("#2C241C")),
+			MesozoicUIStyle.COL_AMBER_GOLD if claimable else (MesozoicUIStyle.COL_EMERALD_OK if claimed else MesozoicUIStyle.COL_BRONZE_BORDER)
 		)
+		btn.custom_minimum_size = Vector2(52.0, 18.0)
+		btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		btn.disabled = not claimable
 		btn.pressed.connect(func() -> void: _on_claim_pressed(m_id))
 		hbox.add_child(btn)
+
+
+func _style_parchment_label(lbl: Label, size: int, color: Color) -> void:
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", size)
+	lbl.add_theme_color_override("font_color", color)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.0, 0.0, 0.0, 0.0))
 
 
 func _on_claim_pressed(milestone_id: String) -> void:

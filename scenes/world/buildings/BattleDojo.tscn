@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="BattleDojo" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "battle_dojo"
+building_preset = "custom"
+building_id = "battle_dojo"
+building_title = "BATTLE DOJO"
+plaque_short_label = "BATTLE DOJO"
+interior_scene_path = "res://overworld/interiors/battle_dojo_interior.tscn"
+footprint_size = Vector2(96, 58)
+facade_height = 54.0
+roof_height = 38.0
+door_width = 26.0
+accent_color = Color(0.98, 0.44, 0.28, 1.0)
+hologram_icon = "arena"
+exit_tile_offset = Vector2(0, 22)

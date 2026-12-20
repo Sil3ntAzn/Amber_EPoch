@@ -15,6 +15,12 @@ const SHOP_CATALOG: Dictionary = {
 			"desc": "Restores 20 HP to a party member.",
 		},
 		{
+			"id": "antidote",
+			"name": "Antidote",
+			"price": 100,
+			"desc": "Cures Poison status on a party member.",
+		},
+		{
 			"id": "super_potion",
 			"name": "Super Potion",
 			"price": 300,
@@ -32,26 +38,26 @@ const SHOP_CATALOG: Dictionary = {
 			"price": 800,
 			"desc": "Revives a fainted creature to 50% HP.",
 		},
+		{
+			"id": "repel",
+			"name": "Repel",
+			"price": 350,
+			"desc": "Keeps lower-level wild creatures away for 100 steps.",
+		},
 	],
 	"Catch Orbs": [
-		{
-			"id": "amber_orb",
-			"name": "Amber Orb",
-			"price": 200,
-			"desc": "Standard paleo-tech stasis orb for capturing wild creatures.",
-		},
-		{
-			"id": "chrono_orb",
-			"name": "Chrono Orb",
-			"price": 600,
-			"desc": "High-resonance stasis orb with 1.5x catch stability.",
-		},
-		{
-			"id": "apex_orb",
-			"name": "Apex Orb",
-			"price": 1200,
-			"desc": "Precision titanium orb tuned for strong evolved dinosaurs (2x rate).",
-		},
+		{ "id": "amber_orb",   "name": "Poké Ball",   "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball (1.0x). Buy 10+ for a free Premier Ball!" },
+		{ "id": "heal_ball",   "name": "Heal Ball",   "price": 400,  "min_trials": 0, "desc": "Restores full HP & cures status immediately on catch." },
+		{ "id": "nest_ball",   "name": "Nest Ball",   "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
+		{ "id": "great_ball",  "name": "Great Ball",  "price": 600,  "min_trials": 1, "desc": "High-performance blue-and-red ball (1.5x catch rate)." },
+		{ "id": "quick_ball",  "name": "Quick Ball",  "price": 1000, "min_trials": 1, "desc": "5x catch rate on Turn 1 / opening 15s of battle." },
+		{ "id": "dusk_ball",   "name": "Dusk Ball",   "price": 1000, "min_trials": 1, "desc": "3x catch rate at Night or in Caves/Underground." },
+		{ "id": "net_ball",    "name": "Net Ball",    "price": 1000, "min_trials": 1, "desc": "3.5x catch rate on Water- and Bug-type targets." },
+		{ "id": "dive_ball",   "name": "Dive Ball",   "price": 1000, "min_trials": 1, "desc": "3.5x catch rate in Aquatic/Coastal arenas or during Rain." },
+		{ "id": "timer_ball",  "name": "Timer Ball",  "price": 1000, "min_trials": 2, "desc": "Scales 1x to 4x over longer battle durations." },
+		{ "id": "repeat_ball", "name": "Repeat Ball", "price": 1000, "min_trials": 2, "desc": "3.5x catch rate on species already in your Paleodex." },
+		{ "id": "luxury_ball", "name": "Luxury Ball", "price": 1500, "min_trials": 2, "desc": "Doubles Friendship/Loyalty gains at Kindle Campfire." },
+		{ "id": "ultra_ball",  "name": "Ultra Ball",  "price": 1200, "min_trials": 3, "desc": "Charcoal-and-gold high-performance ball (2.0x catch rate)." },
 	],
 	"Nature Mints": [
 		{
@@ -332,9 +338,9 @@ var _tabs_hbox: HFlowContainer
 var _items_list: VBoxContainer
 var _tab_buttons: Dictionary = {}
 
-const BG_PANEL := Color(0.08, 0.09, 0.13, 0.98)
-const BORDER_PANEL := Color(0.88, 0.66, 0.20, 1.0)
-const BG_ROW := Color(0.13, 0.15, 0.21, 1.0)
+const BG_PANEL := Color("#1A1B20")
+const BORDER_PANEL := Color("#8C6239")
+const BG_ROW := Color("#15161B")
 
 
 func _ready() -> void:
@@ -371,29 +377,26 @@ func close() -> void:
 
 func _build_ui() -> void:
 	var root := Control.new()
+	root.name = "SupplyShopBasaltRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_theme(root)
 	root.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(root)
 
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.0, 0.0, 0.0, 0.65)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.add_child(backdrop)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.78)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
 	root.add_child(margin)
 
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	panel.add_theme_stylebox_override("panel", _make_box_style(BG_PANEL, BORDER_PANEL, 2, 6))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
 	margin.add_child(panel)
 
 	var root_vbox := VBoxContainer.new()
@@ -414,7 +417,7 @@ func _build_ui() -> void:
 	header_hbox.add_child(title)
 
 	_wallet_label = Label.new()
-	_wallet_label.text = "WALLET: 0G"
+	_wallet_label.text = "WALLET: ₽0"
 	_style_label(_wallet_label, 9, Color(0.55, 0.96, 0.68))
 	header_hbox.add_child(_wallet_label)
 
@@ -431,7 +434,11 @@ func _build_ui() -> void:
 	var tab_controls: Array[Control] = []
 	for category_name in SHOP_CATALOG.keys():
 		var cat: String = str(category_name)
-		var tab_btn := _make_button(cat.to_upper(), Color(0.14, 0.17, 0.24), Color(0.45, 0.54, 0.68))
+		var display_cat: String = "POKÉBALLS" if cat == "Catch Orbs" else cat.to_upper()
+		var tab_btn := _make_button(display_cat, MesozoicUIStyle.COL_BASALT_RAISED, MesozoicUIStyle.COL_BRONZE_BORDER)
+		if cat == "Catch Orbs":
+			tab_btn.icon = PokeBallDatabase.get_ball_icon("poke_ball", 9, false)
+			tab_btn.expand_icon = false
 		tab_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab_btn.pressed.connect(func() -> void: _select_category(cat))
 		_tabs_hbox.add_child(tab_btn)
@@ -446,6 +453,8 @@ func _build_ui() -> void:
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	root_vbox.add_child(scroll)
 
 	_items_list = VBoxContainer.new()
@@ -472,7 +481,7 @@ func _on_battle_points_changed(_new_bp: int) -> void:
 
 func _update_wallet_label(balance: int) -> void:
 	if _wallet_label != null:
-		_wallet_label.text = "WALLET: %dG | %d BP" % [balance, GameState.battle_points]
+		_wallet_label.text = "WALLET: %s | %d BP" % [GameState.format_pokedollars(balance), GameState.battle_points]
 
 
 func _select_category(category_name: String) -> void:
@@ -500,15 +509,52 @@ func _refresh_items() -> void:
 	for child in _items_list.get_children():
 		child.queue_free()
 
-	var entries: Array = SHOP_CATALOG.get(_active_category, [])
+	var entries: Array = []
+	var cleared_trials: int = GameState.crest_count
+	var cur_act: int = GameState.main_story_act
+	if _active_category == "Held Items":
+		for rel_e in RelicDistributionDB.get_shop_relic_entries(true, cur_act, cleared_trials):
+			entries.append({
+				"id": str(rel_e["relic_id"]),
+				"name": str(rel_e["display_name"]),
+				"price": int(rel_e["price_currency"]),
+				"min_trials": int(rel_e["required_crests"]),
+				"unlocked_override": bool(rel_e["unlocked"]),
+				"lock_reason": str(rel_e["lock_reason"]),
+				"desc": str(rel_e["desc"]),
+			})
+	elif _active_category == "BP Exchange":
+		var seen_bp: Dictionary = {}
+		for rel_e in RelicDistributionDB.get_bp_exchange_relic_entries(true, cur_act, cleared_trials):
+			var rid := str(rel_e["relic_id"])
+			seen_bp[rid] = true
+			entries.append({
+				"id": rid,
+				"name": str(rel_e["display_name"]),
+				"bp": int(rel_e["price_bp"]),
+				"min_trials": int(rel_e["bp_required_crests"]),
+				"unlocked_override": bool(rel_e["unlocked"]),
+				"lock_reason": str(rel_e["lock_reason"]),
+				"desc": str(rel_e["desc"]),
+			})
+		for raw_bp in (SHOP_CATALOG.get("BP Exchange", []) as Array):
+			var bp_d := raw_bp as Dictionary
+			if not seen_bp.has(str(bp_d.get("id", ""))):
+				entries.append(bp_d)
+	else:
+		entries = SHOP_CATALOG.get(_active_category, [])
+
 	for item_entry in entries:
 		var item_id: String = str(item_entry["id"])
 		var item_name: String = str(item_entry["name"])
+		var req_trials: int = int(item_entry.get("min_trials", 0))
+		var unlocked: bool = bool(item_entry["unlocked_override"]) if item_entry.has("unlocked_override") else (cleared_trials >= req_trials)
+		var lock_txt: String = str(item_entry.get("lock_reason", ""))
 		var is_bp: bool = item_entry.has("bp")
 		var price: int = int(item_entry["bp"]) if is_bp else int(item_entry["price"])
-		var desc: String = str(item_entry["desc"])
+		var desc: String = str(item_entry["desc"]) if unlocked else (("%s — Advance Story Act / Crests to stock." % lock_txt) if not lock_txt.is_empty() else ("LOCKED — Clear %d Apex Trial(s) to stock." % req_trials))
 		var owned: int = int(GameState.bag.get(item_id, 0))
-		var can_afford: bool = (GameState.battle_points >= price) if is_bp else (GameState.wallet >= price)
+		var can_afford: bool = unlocked and ((GameState.battle_points >= price) if is_bp else (GameState.wallet >= price))
 
 		var row_panel := PanelContainer.new()
 		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -518,6 +564,29 @@ func _refresh_items() -> void:
 		var row_hbox := HBoxContainer.new()
 		row_hbox.add_theme_constant_override("separation", 6)
 		row_panel.add_child(row_hbox)
+
+		if PokeBallDatabase.is_ball_item(item_id):
+			var ball_ic := TextureRect.new()
+			ball_ic.name = "ShopBallIcon_%s" % PokeBallDatabase.normalize_ball_id(item_id)
+			ball_ic.texture = PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
+			ball_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			ball_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			ball_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			ball_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			ball_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			row_hbox.add_child(ball_ic)
+		elif RelicManager.has_relic_def(item_id):
+			var rel_ic := TextureRect.new()
+			rel_ic.name = "ShopRelicIcon_%s" % RelicManager.normalize_id(item_id)
+			rel_ic.texture = RelicManager.get_relic_icon_texture(item_id)
+			rel_ic.custom_minimum_size = Vector2(14.0, 14.0)
+			rel_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			rel_ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rel_ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			rel_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			if not unlocked:
+				rel_ic.modulate = Color(0.45, 0.45, 0.50, 0.75)
+			row_hbox.add_child(rel_ic)
 
 		var info_vbox := VBoxContainer.new()
 		info_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -541,7 +610,7 @@ func _refresh_items() -> void:
 		row_hbox.add_child(right_vbox)
 
 		var price_lbl := Label.new()
-		price_lbl.text = ("%d BP" % price) if is_bp else ("%dG" % price)
+		price_lbl.text = ("%d BP" % price) if is_bp else GameState.format_pokedollars(price)
 		price_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_style_label(price_lbl, 8, (Color(0.76, 0.58, 1.0) if is_bp else Color(1.0, 0.84, 0.32)) if can_afford else Color(0.85, 0.42, 0.42))
 		right_vbox.add_child(price_lbl)
@@ -557,13 +626,13 @@ func _attempt_buy(item_id: String, item_name: String, price: int, is_bp: bool = 
 	if ok:
 		BattleSFX.play_cue("buy", self)
 		var new_owned: int = int(GameState.bag.get(item_id, 0))
-		var cost_txt := "%d BP" % price if is_bp else "%dG" % price
+		var cost_txt := "%d BP" % price if is_bp else GameState.format_pokedollars(price)
 		_confirm_label.text = "Purchased %s for %s! (Owned: %d)" % [item_name, cost_txt, new_owned]
 		_confirm_label.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68))
 		_update_wallet_label(GameState.wallet)
 		_refresh_items()
 	else:
-		_confirm_label.text = "Not enough %s for %s!" % ["BP" if is_bp else "gold", item_name]
+		_confirm_label.text = "Not enough %s for %s!" % ["BP" if is_bp else "Pokédollars", item_name]
 		_confirm_label.add_theme_color_override("font_color", Color(0.95, 0.45, 0.45))
 
 

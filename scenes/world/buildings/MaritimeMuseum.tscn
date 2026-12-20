@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="MaritimeMuseum" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "maritime_museum"
+building_preset = "custom"
+building_id = "maritime_museum"
+building_title = "MARITIME MUSEUM"
+plaque_short_label = "MUSEUM"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+footprint_size = Vector2(98, 58)
+facade_height = 54.0
+roof_height = 38.0
+door_width = 26.0
+accent_color = Color(0.34, 0.86, 0.92, 1.0)
+hologram_icon = "none"
+exit_tile_offset = Vector2(0, 22)

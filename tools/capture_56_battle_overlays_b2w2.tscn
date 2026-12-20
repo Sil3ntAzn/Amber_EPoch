@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_56_battle_overlays_b2w2.gd" id="1_cap56"]
+
+[node name="Capture56BattleOverlaysB2W2" type="Node"]
+script = ExtResource("1_cap56")

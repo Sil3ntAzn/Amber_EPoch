@@ -1,0 +1,558 @@
+class_name HabitatEncounterTables
+extends RefCounted
+
+## Time-of-Day & Weather-Aware Tall-Grass & Fishing Encounter Resolver (res://systems/habitat_encounter_tables.gd).
+## Enforces:
+##  - ZERO Starters (kindlony / finnyx / cycylo and their evolutions) in standard wild grass or fishing!
+##  - Balanced 50/50 mix of original Amber Epoch Mesozoic species and canon Pokémon across habitats.
+##  - Strict species_data validation: logs push_warning on any missing species ID instead of silently falling back to a starter.
+##  - Day vs. Night Override pools (05:30 - 20:00 Day vs. 20:00 - 05:30 Night + 10% Night wild held-item bonus).
+##  - Dynamic Weather Overrides (Volcanic Ashfall, Tropical Rain, Amber Storm) injecting both Mesozoic weather-exclusives
+##    AND matching canon weather Pokémon!
+
+const STARTER_SPECIES_IDS: PackedStringArray = [
+	"kindlony",
+	"finnyx",
+	"cycylo",
+	"pyrodon",
+	"tidalyx",
+	"verdalo",
+]
+
+const ZONE_ID_ALIASES: Dictionary = {
+	"route_1": "cycad_trail",
+	"route_1_grass": "cycad_trail",
+	"route1_grass": "cycad_trail",
+	"route1": "cycad_trail",
+	"route_1_triassic_basin": "cycad_trail",
+	"route_2": "cycad_trail",
+	"route_2_triassic_basin": "cycad_trail",
+	"route_3": "sunlit_canopy",
+	"route_3_amber_canopy": "sunlit_canopy",
+	"route_4": "sunlit_canopy",
+	"route_4_amber_canopy": "sunlit_canopy",
+	"route_5": "tidepool_coast",
+	"route_5_coastal_lagoon": "tidepool_coast",
+	"route_6": "basalt_caldera",
+	"route_6_volcanic_caldera": "basalt_caldera",
+	"route_7": "amber_marsh",
+	"route_7_storm_glass_caverns": "amber_marsh",
+	"route_8": "obsidian_peak",
+	"route_8_obsidian_badlands": "obsidian_peak",
+	"route_9": "obsidian_peak",
+	"route_9_glacial_ridge": "obsidian_peak",
+	"route_10": "obsidian_peak",
+	"route_10_rimwatch_trail": "obsidian_peak",
+	"route_11": "obsidian_peak",
+	"route_11_high_badlands": "obsidian_peak",
+	# Canonical 8 Kindle Isles Habitats
+	"triassic_basin": "cycad_trail",
+	"volcanic_caldera": "basalt_caldera",
+	"amber_canopy": "sunlit_canopy",
+	"coastal_lagoon": "tidepool_coast",
+	"obsidian_badlands": "obsidian_peak",
+	"glacial_ridge": "obsidian_peak",
+	"sunken_reef": "tidepool_coast",
+	"chrono_ossuary": "obsidian_peak",
+	# Hubs, Landmarks & Sanctuaries
+	"fernhollow": "fernhollow_camp",
+	"basalt_haven": "cycad_trail",
+	"ashcradle": "basalt_caldera",
+	"bogstilt": "amber_marsh",
+	"ochrebasin": "tidepool_coast",
+	"frosthearth": "obsidian_peak",
+	"sparkcrag": "amber_marsh",
+	"sparkcrag_city": "amber_marsh",
+	"sparkcrag_guildhall": "amber_marsh",
+	"caldera_flats": "basalt_caldera",
+	"fernwood_canopy": "sunlit_canopy",
+	"canopy_basin": "sunlit_canopy",
+	"amberlink_hub": "sunlit_canopy",
+	"drakeperch": "obsidian_peak",
+	"drakeperch_spire": "obsidian_peak",
+	"rimwatch_camp": "obsidian_peak",
+	"worldhearth_observatory": "obsidian_peak",
+	"the_worldhearth": "basalt_caldera",
+	"obsidian_ossuary": "obsidian_peak",
+	"stormcrest_highlands": "obsidian_peak",
+	"storm_glass_lattice": "obsidian_peak",
+	"kpg_central_spire": "obsidian_peak",
+	"epoch_citadel": "obsidian_peak",
+}
+
+const NIGHT_HELD_ITEM_BONUS: float = 0.10
+
+const NIGHT_WILD_HELD_ITEMS: Array[String] = [
+	"oran_sap_berry",
+	"amber_sitrus_berry",
+	"cinder_pecha_berry",
+	"frost_cheri_berry",
+	"fossilized_sap_chunk",
+	"lum_amber_berry",
+]
+
+## Nocturnal tall-grass encounter pools merged cleanly when TimeOfDayManager is in Night (20:00 - 05:30).
+## Note: cycad_trail daytime pool uses `time_filter = "day"`, so at Night this exact 50/50 Night Override replaces it!
+const NOCTURNAL_HABITAT_POOLS: Dictionary = {
+	"fernhollow_camp": [
+		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 6,  "weight": 25, "time_filter": "night" },
+		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 6,  "weight": 15, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 6,  "weight": 20, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 6,  "weight": 15, "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "gastly",    "min_lvl": 4,  "max_lvl": 6,  "weight": 5,  "time_filter": "night" },
+	],
+	"cycad_trail": [
+		# Route 1 — Night Override (Lv. 4-7): 50% Original Amber Epoch + 50% Canon Pokémon!
+		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 7,  "weight": 25, "time_filter": "night" },
+		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 7,  "weight": 15, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 5,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 7,  "weight": 20, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 7,  "weight": 15, "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "gastly",    "min_lvl": 5,  "max_lvl": 7,  "weight": 5,  "time_filter": "night" },
+	],
+	"amber_marsh": [
+		{ "species_id": "amberglow", "min_lvl": 10, "max_lvl": 15, "weight": 22, "time_filter": "night" },
+		{ "species_id": "sapshell",  "min_lvl": 10, "max_lvl": 15, "weight": 18, "time_filter": "night" },
+		{ "species_id": "gastly",    "min_lvl": 10, "max_lvl": 15, "weight": 18, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 10, "max_lvl": 14, "weight": 16, "time_filter": "night" },
+	],
+	"tidepool_coast": [
+		{ "species_id": "pteravolt", "min_lvl": 15, "max_lvl": 20, "weight": 20, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 15, "max_lvl": 20, "weight": 16, "time_filter": "night" },
+		{ "species_id": "chinchou",  "min_lvl": 15, "max_lvl": 20, "weight": 18, "time_filter": "night" },
+		{ "species_id": "staryu",    "min_lvl": 15, "max_lvl": 20, "weight": 16, "time_filter": "night" },
+	],
+	"sunlit_canopy": [
+		{ "species_id": "amberglow", "min_lvl": 18, "max_lvl": 24, "weight": 20, "time_filter": "night" },
+		{ "species_id": "pteravolt", "min_lvl": 19, "max_lvl": 24, "weight": 20, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 18, "max_lvl": 23, "weight": 16, "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 18, "max_lvl": 23, "weight": 16, "time_filter": "night" },
+	],
+	"basalt_caldera": [
+		{ "species_id": "velorix",   "min_lvl": 24, "max_lvl": 31, "weight": 24, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 24, "max_lvl": 30, "weight": 14, "time_filter": "night" },
+		{ "species_id": "houndour",  "min_lvl": 24, "max_lvl": 30, "weight": 22, "time_filter": "night" },
+		{ "species_id": "gastly",    "min_lvl": 24, "max_lvl": 30, "weight": 16, "time_filter": "night" },
+	],
+	"obsidian_peak": [
+		{ "species_id": "velorix",   "min_lvl": 35, "max_lvl": 44, "weight": 22, "time_filter": "night" },
+		{ "species_id": "pteravolt", "min_lvl": 35, "max_lvl": 44, "weight": 20, "time_filter": "night" },
+		{ "species_id": "cryodon",   "min_lvl": 36, "max_lvl": 45, "weight": 18, "time_filter": "night" },
+		{ "species_id": "sneasel",   "min_lvl": 35, "max_lvl": 44, "weight": 20, "time_filter": "night" },
+		{ "species_id": "deino",     "min_lvl": 36, "max_lvl": 44, "weight": 18, "time_filter": "night" },
+	],
+}
+
+## Nocturnal deep-water glowing fishing overlays merged cleanly at Night (20:00 - 05:30).
+const NOCTURNAL_FISHING_POOLS: Dictionary = {
+	"old_paleo_rod": [
+		{ "species_id": "chinchou", "min_lv": 5,  "max_lv": 8,  "weight": 24, "time_filter": "night" },
+		{ "species_id": "staryu",   "min_lv": 5,  "max_lv": 8,  "weight": 18, "time_filter": "night" },
+	],
+	"good_paleo_rod": [
+		{ "species_id": "chinchou", "min_lv": 19, "max_lv": 23, "weight": 26, "time_filter": "night" },
+		{ "species_id": "lanturn",  "min_lv": 21, "max_lv": 25, "weight": 22, "time_filter": "night" },
+		{ "species_id": "staryu",   "min_lv": 19, "max_lv": 23, "weight": 20, "time_filter": "night" },
+	],
+	"super_paleo_rod": [
+		{ "species_id": "lanturn",    "min_lv": 36, "max_lv": 42, "weight": 28, "time_filter": "night" },
+		{ "species_id": "spinosurge", "min_lv": 37, "max_lv": 43, "weight": 20, "time_filter": "night" },
+	],
+}
+
+const NOCTURNAL_BOOSTED_TYPES: PackedStringArray = ["Dark", "Ghost", "Electric", "Psychic"]
+
+## Dynamic Weather Override Tables (Mesozoic Weather-Exclusives + Canon Pokémon Weather Overrides!)
+const WEATHER_EXCLUSIVE_ENCOUNTERS: Dictionary = {
+	"volcanic_ashfall": {
+		"species_id": "ashenmaw",
+		"rate": 0.10,
+		"canon_species": ["slugma", "torkoal"],
+		"canon_rate": 0.10,
+		"held_chance": 0.35,
+		"held_items": ["charred_relic", "fossilized_sap_chunk"],
+	},
+	"tropical_rain": {
+		"species_id": "monsoodon",
+		"rate": 0.10,
+		"canon_species": ["lotad", "wooper"],
+		"canon_rate": 0.10,
+		"held_chance": 0.35,
+		"held_items": ["damp_amber_shard", "amber_sitrus_berry"],
+	},
+	"amber_storm": {
+		"species_id": "fulgurops",
+		"rate": 0.08,
+		"canon_species": ["pikachu", "joltik"],
+		"canon_rate": 0.10,
+		"held_chance": 0.35,
+		"held_items": ["conductive_core", "lum_amber_berry"],
+	},
+}
+
+
+static func is_starter_species(species_id: String) -> bool:
+	return STARTER_SPECIES_IDS.has(species_id.strip_edges().to_lower())
+
+
+static func is_original_mesozoic_species(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	return GameState != null and GameState.SPECIES_BASE_DATA.has(key)
+
+
+static func is_canon_pokemon_species(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty() or GameState == null:
+		return false
+	PortedDexLoader.ensure_loaded()
+	return GameState.ported_species_db.has(key)
+
+
+static func resolve_habitat_id(zone_id: String, warn_on_unknown: bool = true) -> String:
+	var raw := zone_id.strip_edges().to_lower()
+	if raw.is_empty() and GameState != null:
+		raw = GameState.current_habitat_id.strip_edges().to_lower()
+	if ZONE_ID_ALIASES.has(raw):
+		raw = str(ZONE_ID_ALIASES[raw])
+	if GameState != null and GameState.HABITAT_ENCOUNTERS.has(raw):
+		return raw
+	# Post-game Fusion Region habitats & battle arena themes are valid non-mainland IDs (no spurious warning!)
+	if raw == "basalt_stadium":
+		return "basalt_caldera"
+	if raw in ["splice_port", "prism_shoreline", "caldera_arch", "helix_atoll", "umbra_crypt", "glacier_vault", "apex_distortion_spire", "triassic_stadium", "meadow_clearing", "waterfront_shoreline"]:
+		return "cycad_trail"
+	if warn_on_unknown and not raw.is_empty():
+		push_warning("[HabitatEncounterTables] Unknown habitat zone_id '%s' — resolving to 'cycad_trail'." % zone_id)
+	return "cycad_trail"
+
+
+static func get_weather_exclusive_spec(weather_id: String) -> Dictionary:
+	var w_key := WeatherManager.normalize_weather_id(weather_id) if WeatherManager != null else weather_id.strip_edges().to_lower()
+	if WEATHER_EXCLUSIVE_ENCOUNTERS.has(w_key):
+		return (WEATHER_EXCLUSIVE_ENCOUNTERS[w_key] as Dictionary).duplicate(true)
+	return {}
+
+
+static func get_all_weather_exclusive_species() -> Array[String]:
+	return ["ashenmaw", "monsoodon", "fulgurops"]
+
+
+static func get_all_weather_override_species() -> Array[String]:
+	return ["ashenmaw", "slugma", "torkoal", "monsoodon", "lotad", "wooper", "fulgurops", "pikachu", "joltik"]
+
+
+static func is_night_time(hours_override: float = -1.0) -> bool:
+	if hours_override >= 0.0:
+		return TimeOfDayManager.get_phase_for_hour(hours_override) == "night"
+	if TimeOfDayManager != null:
+		return TimeOfDayManager.is_night()
+	return false
+
+
+static func get_active_phase(hours_override: float = -1.0) -> String:
+	if hours_override >= 0.0:
+		return TimeOfDayManager.get_phase_for_hour(hours_override)
+	if TimeOfDayManager != null:
+		return TimeOfDayManager.current_phase
+	return "day"
+
+
+static func matches_time_filter(entry: Dictionary, is_night: bool) -> bool:
+	var tf := str(entry.get("time_filter", "any")).strip_edges().to_lower()
+	if tf == "night":
+		return is_night
+	if tf == "day":
+		return not is_night
+	return true
+
+
+static func _validate_pool_entry_species(entry: Dictionary, source_label: String) -> bool:
+	var sp_id := str(entry.get("species_id", "")).strip_edges().to_lower()
+	if sp_id.is_empty():
+		push_warning("[HabitatEncounterTables] Empty species_id in '%s' — skipping entry." % source_label)
+		return false
+	if is_starter_species(sp_id):
+		push_warning("[HabitatEncounterTables] Blocked starter species '%s' in wild table '%s'." % [sp_id, source_label])
+		return false
+	if GameState != null:
+		PortedDexLoader.ensure_loaded()
+		if not GameState.has_species(sp_id):
+			push_warning("[HabitatEncounterTables] Unknown species_id '%s' in '%s' (missing from species_data) — skipping entry." % [sp_id, source_label])
+			return false
+	return true
+
+
+static func filter_entries_for_time(entries: Array, hours_override: float = -1.0, source_label: String = "habitat") -> Array[Dictionary]:
+	var night_now := is_night_time(hours_override)
+	var out: Array[Dictionary] = []
+	for raw in entries:
+		if not (raw is Dictionary):
+			continue
+		var d := (raw as Dictionary).duplicate(true)
+		if not matches_time_filter(d, night_now):
+			continue
+		if not _validate_pool_entry_species(d, source_label):
+			continue
+		var w := maxi(1, int(d.get("weight", 10)))
+		var tf := str(d.get("time_filter", "any")).strip_edges().to_lower()
+		# Apply nocturnal bonus weight ONLY to "any"-time entries so explicit "night" tables preserve exact 50/50 ratios!
+		if night_now and tf == "any":
+			var sp_id := str(d.get("species_id", "")).strip_edges().to_lower()
+			var mult := float(d.get("night_weight_mult", 1.0))
+			if mult <= 1.0 and _is_nocturnal_leaning_species(sp_id):
+				mult = 1.45
+			w = maxi(1, int(round(float(w) * mult)))
+		d["weight"] = w
+		out.append(d)
+	return out
+
+
+static func get_effective_habitat_pool(zone_id: String, hours_override: float = -1.0) -> Array[Dictionary]:
+	var key := resolve_habitat_id(zone_id)
+	var cfg: Dictionary = GameState.get_habitat_config(key) if GameState != null else {}
+	var base_pool: Array = cfg.get("pool", []) as Array
+	var combined: Array = base_pool.duplicate(true)
+	var night_key := key if NOCTURNAL_HABITAT_POOLS.has(key) else "cycad_trail"
+	if NOCTURNAL_HABITAT_POOLS.has(night_key):
+		for n_entry in (NOCTURNAL_HABITAT_POOLS[night_key] as Array):
+			combined.append((n_entry as Dictionary).duplicate(true))
+	return filter_entries_for_time(combined, hours_override, key)
+
+
+static func get_effective_fishing_pool(base_table: Array, rod_id: String, hours_override: float = -1.0) -> Array[Dictionary]:
+	var combined: Array = base_table.duplicate(true)
+	var clean_r := rod_id.strip_edges().to_lower()
+	if NOCTURNAL_FISHING_POOLS.has(clean_r):
+		for n_entry in (NOCTURNAL_FISHING_POOLS[clean_r] as Array):
+			combined.append((n_entry as Dictionary).duplicate(true))
+	return filter_entries_for_time(combined, hours_override, "fishing:" + clean_r)
+
+
+static func get_nocturnal_held_item_bonus(hours_override: float = -1.0) -> float:
+	return NIGHT_HELD_ITEM_BONUS if is_night_time(hours_override) else 0.0
+
+
+static func get_zone_wild_level_cap(zone_id: String, fallback_cap: int = 7) -> int:
+	var pool := get_effective_habitat_pool(zone_id)
+	var bounds := _compute_pool_level_bounds(pool, maxi(3, fallback_cap - 3), maxi(4, fallback_cap))
+	return bounds.y
+
+
+static func _compute_pool_level_bounds(pool: Array[Dictionary], default_min: int = 4, default_max: int = 7) -> Vector2i:
+	if pool.is_empty():
+		return Vector2i(default_min, default_max)
+	var min_lv := 999
+	var max_lv := 1
+	for item in pool:
+		min_lv = mini(min_lv, int(item.get("min_lvl", default_min)))
+		max_lv = maxi(max_lv, int(item.get("max_lvl", default_max)))
+	var max_cap: int = GameState.MAX_LEVEL if GameState != null else 100
+	min_lv = clampi(min_lv, 3, max_cap)
+	max_lv = clampi(maxi(min_lv, max_lv), min_lv, max_cap)
+	return Vector2i(min_lv, max_lv)
+
+
+static func roll_habitat_encounter(
+	zone_id: String = "",
+	shiny_odds: int = 4096,
+	force_shiny: bool = false,
+	hours_override: float = -1.0,
+	weather_override: String = "",
+	force_weather_exclusive: bool = false
+) -> Dictionary:
+	PortedDexLoader.ensure_loaded()
+	var key := resolve_habitat_id(zone_id)
+	var night_now := is_night_time(hours_override)
+	var phase := get_active_phase(hours_override)
+	var active_w: String = "clear"
+	if not weather_override.is_empty():
+		active_w = WeatherManager.normalize_weather_id(weather_override) if WeatherManager != null else weather_override.strip_edges().to_lower()
+	elif WeatherManager != null and not WeatherManager.is_interior_muted:
+		active_w = WeatherManager.current_weather
+	var pool := get_effective_habitat_pool(key, hours_override)
+	var lv_bounds := _compute_pool_level_bounds(pool, 4, 7)
+
+	# 1. Dynamic Weather Overrides:
+	#    - Volcanic Ashfall: ashenmaw (10%) + canon slugma/torkoal (10%)
+	#    - Tropical Rain:    monsoodon (10%) + canon lotad/wooper (10%)
+	#    - Amber Storm:      fulgurops (8%) + canon pikachu/joltik (10%)
+	if WEATHER_EXCLUSIVE_ENCOUNTERS.has(active_w):
+		var w_spec: Dictionary = WEATHER_EXCLUSIVE_ENCOUNTERS[active_w] as Dictionary
+		var w_rate: float = float(w_spec.get("rate", 0.10))
+		var c_rate: float = float(w_spec.get("canon_rate", 0.10))
+		var w_roll := randf()
+		var chosen_w_sp := ""
+		var is_sig_exclusive := false
+		if force_weather_exclusive or w_roll < w_rate:
+			chosen_w_sp = str(w_spec.get("species_id", "ashenmaw"))
+			is_sig_exclusive = true
+		elif w_roll < (w_rate + c_rate):
+			var c_list: Array = w_spec.get("canon_species", []) as Array
+			if not c_list.is_empty():
+				chosen_w_sp = str(c_list[randi() % c_list.size()]).strip_edges().to_lower()
+		if not chosen_w_sp.is_empty() and GameState != null and GameState.has_species(chosen_w_sp) and not is_starter_species(chosen_w_sp):
+			var w_lv := randi_range(lv_bounds.x, lv_bounds.y)
+			var w_odds := GameState.BOOSTED_SHINY_ODDS if is_sig_exclusive else shiny_odds
+			var w_enc := GameState.prepare_wild_encounter(chosen_w_sp, w_lv, w_odds, force_shiny, is_sig_exclusive)
+			w_enc["habitat_id"] = key
+			w_enc["weather"] = GameState.current_overworld_weather
+			w_enc["overworld_weather"] = active_w
+			w_enc["time_phase"] = phase
+			w_enc["is_nocturnal_roll"] = night_now
+			w_enc["is_weather_exclusive"] = is_sig_exclusive
+			w_enc["is_weather_override"] = true
+			w_enc["weather_exclusive_source"] = active_w
+			# 35% Wild Held Item chance (+15% Warm Amber-Tea buff / +25% Relic Finder Charm!)
+			var h_items: Array = w_spec.get("held_items", []) as Array
+			var h_chance: float = clampf(float(w_spec.get("held_chance", 0.35)) + (GameState.get_wild_held_item_bonus_chance() if GameState != null else 0.0), 0.0, 0.95)
+			if not h_items.is_empty() and randf() < h_chance:
+				w_enc["held_item"] = str(h_items[randi() % h_items.size()])
+			return w_enc
+
+	# 2. Safe non-starter fallback if a pool somehow resolves empty (logs warning, NEVER spawns a starter!)
+	if pool.is_empty():
+		push_warning("[HabitatEncounterTables] Effective pool empty for habitat '%s' — falling back to non-starter native 'microrapt'." % key)
+		var fallback := GameState.prepare_wild_encounter("microrapt", 4, shiny_odds, force_shiny)
+		fallback["habitat_id"] = key
+		fallback["weather"] = GameState.current_overworld_weather
+		fallback["overworld_weather"] = active_w
+		fallback["time_phase"] = phase
+		fallback["is_nocturnal_roll"] = night_now
+		fallback["is_weather_exclusive"] = false
+		return fallback
+
+	var total_weight: int = 0
+	for item in pool:
+		total_weight += maxi(1, int(item.get("weight", 1)))
+
+	var roll: int = randi() % maxi(1, total_weight)
+	var accum: int = 0
+	var chosen: Dictionary = pool[0]
+	for item in pool:
+		accum += maxi(1, int(item.get("weight", 1)))
+		if roll < accum:
+			chosen = item
+			break
+
+	var sp_id := str(chosen.get("species_id", "microrapt")).strip_edges().to_lower()
+	if is_starter_species(sp_id) or (GameState != null and not GameState.has_species(sp_id)):
+		push_warning("[HabitatEncounterTables] Invalid or starter roll '%s' in '%s' — substituting 'microrapt'." % [sp_id, key])
+		sp_id = "microrapt"
+	var min_lv := clampi(int(chosen.get("min_lvl", 3)), 1, GameState.MAX_LEVEL)
+	var max_lv := clampi(int(chosen.get("max_lvl", min_lv)), min_lv, GameState.MAX_LEVEL)
+	var rolled_lv := randi_range(min_lv, max_lv)
+
+	var encounter := GameState.prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny)
+	encounter["habitat_id"] = key
+	encounter["weather"] = GameState.current_overworld_weather
+	encounter["overworld_weather"] = active_w
+	encounter["time_phase"] = phase
+	encounter["is_nocturnal_roll"] = night_now
+	encounter["is_weather_exclusive"] = false
+	encounter["time_filter_source"] = str(chosen.get("time_filter", "any"))
+
+	# Subtle +10% wild held-item chance at Night (+15% Warm Amber-Tea buff / +25% Relic Finder Charm!)
+	var cur_held := str(encounter.get("held_item", "")).strip_edges()
+	var bonus_held_ch: float = (NIGHT_HELD_ITEM_BONUS if night_now else 0.0) + (GameState.get_wild_held_item_bonus_chance() if GameState != null else 0.0)
+	if cur_held.is_empty() and bonus_held_ch > 0.0 and randf() < clampf(bonus_held_ch, 0.0, 0.95):
+		encounter["held_item"] = NIGHT_WILD_HELD_ITEMS[randi() % NIGHT_WILD_HELD_ITEMS.size()]
+	return encounter
+
+
+# Gen 5 BW2 Shaking Grass Phenomenon Pool (XP-Pinatas + Rare Regional & Amber-Infused Natives; ZERO starters!)
+const SHAKING_GRASS_PHENOMENON_POOL: Array[Dictionary] = [
+	{ "species_id": "audino",      "weight": 30, "bonus_exp_mult": 1.75 },
+	{ "species_id": "chansey",     "weight": 16, "bonus_exp_mult": 1.75 },
+	{ "species_id": "archaoplume", "weight": 14, "bonus_exp_mult": 1.50 },
+	{ "species_id": "gildodon",    "weight": 12, "bonus_exp_mult": 1.50 },
+	{ "species_id": "eevee",       "weight": 12, "bonus_exp_mult": 1.50 },
+	{ "species_id": "riolu",       "weight": 8,  "bonus_exp_mult": 1.50 },
+	{ "species_id": "velorix",     "weight": 8,  "bonus_exp_mult": 1.50 },
+]
+
+
+static func roll_shaking_grass_encounter(
+	zone_id: String = "cycad_trail",
+	force_shiny: bool = false,
+	hours_override: float = -1.0
+) -> Dictionary:
+	## Guaranteed Gen 5 BW2 Shaking Grass Phenomenon Encounter:
+	## - XP-Pinata / Rare Pool (Audino, Chansey, rare amber-infused Mesozoic natives; zero starters)
+	## - At least 2 guaranteed max IVs (31)
+	## - 1/25 pre-Charm (1/12 with Shiny Charm) boosted Shiny odds + Pity support
+	## - >= 1.5x bonus EXP yield
+	PortedDexLoader.ensure_loaded()
+	var key := resolve_habitat_id(zone_id)
+	var base_pool := get_effective_habitat_pool(key, hours_override)
+	var lv_bounds := _compute_pool_level_bounds(base_pool, 5, 8)
+	var rolled_lv := clampi(randi_range(lv_bounds.x + 1, lv_bounds.y + 2), 3, GameState.MAX_LEVEL)
+
+	var valid_pool: Array[Dictionary] = []
+	var total_w: int = 0
+	for item in SHAKING_GRASS_PHENOMENON_POOL:
+		var sid := str(item.get("species_id", "")).strip_edges().to_lower()
+		if sid.is_empty() or is_starter_species(sid):
+			continue
+		if GameState != null and not GameState.has_species(sid):
+			continue
+		valid_pool.append(item)
+		total_w += maxi(1, int(item.get("weight", 1)))
+
+	var chosen: Dictionary = valid_pool[0] if not valid_pool.is_empty() else { "species_id": "audino", "bonus_exp_mult": 1.50 }
+	if total_w > 0:
+		var r := randi() % total_w
+		var acc := 0
+		for item in valid_pool:
+			acc += maxi(1, int(item.get("weight", 1)))
+			if r < acc:
+				chosen = item
+				break
+
+	var sp_id := str(chosen.get("species_id", "audino")).strip_edges().to_lower()
+	var enc := GameState.prepare_wild_encounter(sp_id, rolled_lv, GameState.BOOSTED_SHINY_ODDS, force_shiny, true)
+
+	# Guarantee at least 2 max IVs (31) on distinct stats & recalculate derived stats cleanly!
+	var ivs: Dictionary = (enc.get("ivs", {}) as Dictionary).duplicate(true)
+	var stat_keys: Array[String] = ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]
+	stat_keys.shuffle()
+	var maxed: int = 0
+	for sk in stat_keys:
+		if int(ivs.get(sk, 0)) >= 31:
+			maxed += 1
+	for sk in stat_keys:
+		if maxed >= 2:
+			break
+		if int(ivs.get(sk, 0)) < 31:
+			ivs[sk] = 31
+			maxed += 1
+	enc["ivs"] = ivs
+	if GameState != null and GameState.has_method("_recalculate_member_stats"):
+		GameState._recalculate_member_stats(enc)
+		enc["hp"] = int(enc.get("max_hp", enc.get("hp", 20)))
+
+	var exp_mult: float = maxf(1.5, float(chosen.get("bonus_exp_mult", 1.5)))
+	enc["habitat_id"] = key
+	enc["weather"] = GameState.current_overworld_weather
+	enc["time_phase"] = get_active_phase(hours_override)
+	enc["is_shaking_grass_phenomenon"] = true
+	enc["phenomenon_type"] = "shaking_grass"
+	enc["bonus_exp_multiplier"] = exp_mult
+	enc["guaranteed_max_ivs"] = maxed
+	return enc
+
+
+static func _is_nocturnal_leaning_species(species_id: String) -> bool:
+	if GameState == null or species_id.is_empty():
+		return false
+	if species_id in ["amberglow", "velorix", "pteravolt", "sapshell", "cryodon", "zubat", "hoothoot", "spinarak", "gastly", "chinchou", "lanturn", "staryu", "houndour", "sneasel", "deino"]:
+		return true
+	var meta: Dictionary = GameState.get_species_data(species_id) as Dictionary
+	var types: Variant = meta.get("types", [])
+	if types is Array:
+		for raw_t in (types as Array):
+			if NOCTURNAL_BOOSTED_TYPES.has(str(raw_t)):
+				return true
+	return false

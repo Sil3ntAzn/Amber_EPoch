@@ -293,12 +293,18 @@ func handle_victory(exp_override: int = -1, prize_override: int = -1) -> Diction
 	var p_idx: int = player_battler.party_index if (player_battler != null and player_battler.party_index >= 0) else 0
 
 	var exp_result: Dictionary = {}
+	var shared_exp_results: Dictionary = {}
 	var ev_result: Dictionary = {}
 	if p_idx >= 0 and p_idx < GameState.party.size():
 		if enemy_battler != null:
 			var yield_dict: Dictionary = GameState.SPECIES_EV_YIELDS.get(enemy_battler.species_id.to_lower(), { "atk": 1 })
 			ev_result = GameState.award_party_evs(p_idx, yield_dict, false)
-		exp_result = GameState.award_party_exp(p_idx, exp_amt, true)
+		var enemy_lv_for_exp: int = enemy_battler.level if enemy_battler != null else -1
+		var dist_res := EncounterQoL.distribute_battle_exp(p_idx, exp_amt, true, enemy_lv_for_exp)
+		exp_result = dist_res.get("active_result", {}) as Dictionary
+		shared_exp_results = dist_res.get("shared_results", {}) as Dictionary
+		exp_result["exp_share_enabled"] = bool(dist_res.get("exp_share_enabled", true))
+		exp_result["shared_results"] = shared_exp_results
 		if player_battler != null:
 			player_battler.sync_from_party(p_idx)
 			player_battler.show_exp_gain_callout(

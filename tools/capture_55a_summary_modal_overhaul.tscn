@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_55a_summary_modal_overhaul.gd" id="1_cap55a"]
+
+[node name="Capture55aSummaryModalOverhaul" type="Node2D"]
+script = ExtResource("1_cap55a")

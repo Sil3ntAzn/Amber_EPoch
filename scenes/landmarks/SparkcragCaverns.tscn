@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/landmarks/sparkcrag_caverns.gd" id="1_sc"]
+
+[node name="SparkcragCaverns" type="Node3D"]
+script = ExtResource("1_sc")

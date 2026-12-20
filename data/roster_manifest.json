@@ -1,0 +1,695 @@
+{
+  "schema_version": 1,
+  "description": "Official Pokemon species roster in Amber Epoch (excludes custom Amber Epoch originals).",
+  "count": 172,
+  "species": [
+    {
+      "dex_id": 1,
+      "species_id": "bulbasaur"
+    },
+    {
+      "dex_id": 3,
+      "species_id": "venusaur"
+    },
+    {
+      "dex_id": 4,
+      "species_id": "charmander"
+    },
+    {
+      "dex_id": 6,
+      "species_id": "charizard"
+    },
+    {
+      "dex_id": 7,
+      "species_id": "squirtle"
+    },
+    {
+      "dex_id": 9,
+      "species_id": "blastoise"
+    },
+    {
+      "dex_id": 18,
+      "species_id": "pidgeot"
+    },
+    {
+      "dex_id": 25,
+      "species_id": "pikachu"
+    },
+    {
+      "dex_id": 42,
+      "species_id": "golbat"
+    },
+    {
+      "dex_id": 59,
+      "species_id": "arcanine"
+    },
+    {
+      "dex_id": 65,
+      "species_id": "alakazam"
+    },
+    {
+      "dex_id": 94,
+      "species_id": "gengar"
+    },
+    {
+      "dex_id": 103,
+      "species_id": "exeggutor"
+    },
+    {
+      "dex_id": 113,
+      "species_id": "chansey"
+    },
+    {
+      "dex_id": 123,
+      "species_id": "scyther"
+    },
+    {
+      "dex_id": 127,
+      "species_id": "pinsir"
+    },
+    {
+      "dex_id": 130,
+      "species_id": "gyarados"
+    },
+    {
+      "dex_id": 131,
+      "species_id": "lapras"
+    },
+    {
+      "dex_id": 133,
+      "species_id": "eevee"
+    },
+    {
+      "dex_id": 138,
+      "species_id": "omanyte"
+    },
+    {
+      "dex_id": 139,
+      "species_id": "omastar"
+    },
+    {
+      "dex_id": 140,
+      "species_id": "kabuto"
+    },
+    {
+      "dex_id": 141,
+      "species_id": "kabutops"
+    },
+    {
+      "dex_id": 142,
+      "species_id": "aerodactyl"
+    },
+    {
+      "dex_id": 143,
+      "species_id": "snorlax"
+    },
+    {
+      "dex_id": 144,
+      "species_id": "galarian_articuno"
+    },
+    {
+      "dex_id": 145,
+      "species_id": "galarian_zapdos"
+    },
+    {
+      "dex_id": 146,
+      "species_id": "galarian_moltres"
+    },
+    {
+      "dex_id": 149,
+      "species_id": "dragonite"
+    },
+    {
+      "dex_id": 150,
+      "species_id": "mewtwo"
+    },
+    {
+      "dex_id": 151,
+      "species_id": "mew"
+    },
+    {
+      "dex_id": 169,
+      "species_id": "crobat"
+    },
+    {
+      "dex_id": 175,
+      "species_id": "togepi"
+    },
+    {
+      "dex_id": 176,
+      "species_id": "togetic"
+    },
+    {
+      "dex_id": 190,
+      "species_id": "aipom"
+    },
+    {
+      "dex_id": 193,
+      "species_id": "yanma"
+    },
+    {
+      "dex_id": 196,
+      "species_id": "espeon"
+    },
+    {
+      "dex_id": 197,
+      "species_id": "umbreon"
+    },
+    {
+      "dex_id": 204,
+      "species_id": "pineco"
+    },
+    {
+      "dex_id": 212,
+      "species_id": "scizor"
+    },
+    {
+      "dex_id": 213,
+      "species_id": "shuckle"
+    },
+    {
+      "dex_id": 214,
+      "species_id": "heracross"
+    },
+    {
+      "dex_id": 216,
+      "species_id": "teddiursa"
+    },
+    {
+      "dex_id": 227,
+      "species_id": "skarmory"
+    },
+    {
+      "dex_id": 242,
+      "species_id": "blissey"
+    },
+    {
+      "dex_id": 243,
+      "species_id": "raikou"
+    },
+    {
+      "dex_id": 244,
+      "species_id": "entei"
+    },
+    {
+      "dex_id": 245,
+      "species_id": "suicune"
+    },
+    {
+      "dex_id": 246,
+      "species_id": "larvitar"
+    },
+    {
+      "dex_id": 248,
+      "species_id": "tyranitar"
+    },
+    {
+      "dex_id": 249,
+      "species_id": "lugia"
+    },
+    {
+      "dex_id": 250,
+      "species_id": "ho_oh"
+    },
+    {
+      "dex_id": 251,
+      "species_id": "celebi"
+    },
+    {
+      "dex_id": 252,
+      "species_id": "azurill"
+    },
+    {
+      "dex_id": 258,
+      "species_id": "mimejr"
+    },
+    {
+      "dex_id": 260,
+      "species_id": "munchlax"
+    },
+    {
+      "dex_id": 265,
+      "species_id": "rhyperior"
+    },
+    {
+      "dex_id": 269,
+      "species_id": "togekiss"
+    },
+    {
+      "dex_id": 276,
+      "species_id": "treecko"
+    },
+    {
+      "dex_id": 280,
+      "species_id": "combusken"
+    },
+    {
+      "dex_id": 282,
+      "species_id": "mudkip"
+    },
+    {
+      "dex_id": 285,
+      "species_id": "ralts"
+    },
+    {
+      "dex_id": 293,
+      "species_id": "metagross"
+    },
+    {
+      "dex_id": 295,
+      "species_id": "spiritomb"
+    },
+    {
+      "dex_id": 296,
+      "species_id": "lucario"
+    },
+    {
+      "dex_id": 297,
+      "species_id": "gible"
+    },
+    {
+      "dex_id": 299,
+      "species_id": "garchomp"
+    },
+    {
+      "dex_id": 301,
+      "species_id": "lileep"
+    },
+    {
+      "dex_id": 302,
+      "species_id": "cradily"
+    },
+    {
+      "dex_id": 303,
+      "species_id": "anorith"
+    },
+    {
+      "dex_id": 304,
+      "species_id": "armaldo"
+    },
+    {
+      "dex_id": 305,
+      "species_id": "cranidos"
+    },
+    {
+      "dex_id": 306,
+      "species_id": "rampardos"
+    },
+    {
+      "dex_id": 307,
+      "species_id": "shieldon"
+    },
+    {
+      "dex_id": 308,
+      "species_id": "bastiodon"
+    },
+    {
+      "dex_id": 315,
+      "species_id": "arceus"
+    },
+    {
+      "dex_id": 333,
+      "species_id": "aggron"
+    },
+    {
+      "dex_id": 335,
+      "species_id": "milotic"
+    },
+    {
+      "dex_id": 336,
+      "species_id": "salamence"
+    },
+    {
+      "dex_id": 337,
+      "species_id": "klinklang"
+    },
+    {
+      "dex_id": 338,
+      "species_id": "zoroark"
+    },
+    {
+      "dex_id": 340,
+      "species_id": "kyogre"
+    },
+    {
+      "dex_id": 341,
+      "species_id": "groudon"
+    },
+    {
+      "dex_id": 342,
+      "species_id": "rayquaza"
+    },
+    {
+      "dex_id": 343,
+      "species_id": "dialga"
+    },
+    {
+      "dex_id": 344,
+      "species_id": "palkia"
+    },
+    {
+      "dex_id": 345,
+      "species_id": "giratina"
+    },
+    {
+      "dex_id": 346,
+      "species_id": "regigigas"
+    },
+    {
+      "dex_id": 347,
+      "species_id": "darkrai"
+    },
+    {
+      "dex_id": 352,
+      "species_id": "roserade"
+    },
+    {
+      "dex_id": 374,
+      "species_id": "volcarona"
+    },
+    {
+      "dex_id": 375,
+      "species_id": "deino"
+    },
+    {
+      "dex_id": 377,
+      "species_id": "hydreigon"
+    },
+    {
+      "dex_id": 378,
+      "species_id": "latias"
+    },
+    {
+      "dex_id": 379,
+      "species_id": "latios"
+    },
+    {
+      "dex_id": 380,
+      "species_id": "deoxys"
+    },
+    {
+      "dex_id": 381,
+      "species_id": "jirachi"
+    },
+    {
+      "dex_id": 384,
+      "species_id": "riolu"
+    },
+    {
+      "dex_id": 400,
+      "species_id": "budew"
+    },
+    {
+      "dex_id": 401,
+      "species_id": "roselia"
+    },
+    {
+      "dex_id": 414,
+      "species_id": "axew"
+    },
+    {
+      "dex_id": 419,
+      "species_id": "larvesta"
+    },
+    {
+      "dex_id": 425,
+      "species_id": "tyrunt"
+    },
+    {
+      "dex_id": 426,
+      "species_id": "tyrantrum"
+    },
+    {
+      "dex_id": 447,
+      "species_id": "regirock"
+    },
+    {
+      "dex_id": 448,
+      "species_id": "regice"
+    },
+    {
+      "dex_id": 449,
+      "species_id": "registeel"
+    },
+    {
+      "dex_id": 461,
+      "species_id": "amaura"
+    },
+    {
+      "dex_id": 462,
+      "species_id": "aurorus"
+    },
+    {
+      "dex_id": 468,
+      "species_id": "cresselia"
+    },
+    {
+      "dex_id": 480,
+      "species_id": "uxie"
+    },
+    {
+      "dex_id": 481,
+      "species_id": "mesprit"
+    },
+    {
+      "dex_id": 482,
+      "species_id": "azelf"
+    },
+    {
+      "dex_id": 485,
+      "species_id": "heatran"
+    },
+    {
+      "dex_id": 638,
+      "species_id": "cobalion"
+    },
+    {
+      "dex_id": 639,
+      "species_id": "terrakion"
+    },
+    {
+      "dex_id": 640,
+      "species_id": "virizion"
+    },
+    {
+      "dex_id": 641,
+      "species_id": "tornadus"
+    },
+    {
+      "dex_id": 642,
+      "species_id": "thundurus"
+    },
+    {
+      "dex_id": 643,
+      "species_id": "reshiram"
+    },
+    {
+      "dex_id": 644,
+      "species_id": "zekrom"
+    },
+    {
+      "dex_id": 645,
+      "species_id": "landorus"
+    },
+    {
+      "dex_id": 646,
+      "species_id": "kyurem"
+    },
+    {
+      "dex_id": 647,
+      "species_id": "keldeo"
+    },
+    {
+      "dex_id": 649,
+      "species_id": "genesect"
+    },
+    {
+      "dex_id": 716,
+      "species_id": "xerneas"
+    },
+    {
+      "dex_id": 717,
+      "species_id": "yveltal"
+    },
+    {
+      "dex_id": 718,
+      "species_id": "zygarde"
+    },
+    {
+      "dex_id": 785,
+      "species_id": "tapu_koko"
+    },
+    {
+      "dex_id": 786,
+      "species_id": "tapu_lele"
+    },
+    {
+      "dex_id": 787,
+      "species_id": "tapu_bulu"
+    },
+    {
+      "dex_id": 788,
+      "species_id": "tapu_fini"
+    },
+    {
+      "dex_id": 791,
+      "species_id": "solgaleo"
+    },
+    {
+      "dex_id": 792,
+      "species_id": "lunala"
+    },
+    {
+      "dex_id": 793,
+      "species_id": "nihilego"
+    },
+    {
+      "dex_id": 794,
+      "species_id": "buzzwole"
+    },
+    {
+      "dex_id": 795,
+      "species_id": "pheromosa"
+    },
+    {
+      "dex_id": 796,
+      "species_id": "xurkitree"
+    },
+    {
+      "dex_id": 797,
+      "species_id": "celesteela"
+    },
+    {
+      "dex_id": 798,
+      "species_id": "kartana"
+    },
+    {
+      "dex_id": 799,
+      "species_id": "guzzlord"
+    },
+    {
+      "dex_id": 800,
+      "species_id": "necrozma"
+    },
+    {
+      "dex_id": 803,
+      "species_id": "poipole"
+    },
+    {
+      "dex_id": 804,
+      "species_id": "naganadel"
+    },
+    {
+      "dex_id": 805,
+      "species_id": "stakataka"
+    },
+    {
+      "dex_id": 806,
+      "species_id": "blacephalon"
+    },
+    {
+      "dex_id": 888,
+      "species_id": "zacian"
+    },
+    {
+      "dex_id": 889,
+      "species_id": "zamazenta"
+    },
+    {
+      "dex_id": 890,
+      "species_id": "eternatus"
+    },
+    {
+      "dex_id": 891,
+      "species_id": "kubfu"
+    },
+    {
+      "dex_id": 892,
+      "species_id": "urshifu"
+    },
+    {
+      "dex_id": 894,
+      "species_id": "regieleki"
+    },
+    {
+      "dex_id": 895,
+      "species_id": "regidrago"
+    },
+    {
+      "dex_id": 905,
+      "species_id": "enamorus"
+    },
+    {
+      "dex_id": 984,
+      "species_id": "great_tusk"
+    },
+    {
+      "dex_id": 985,
+      "species_id": "scream_tail"
+    },
+    {
+      "dex_id": 986,
+      "species_id": "brute_bonnet"
+    },
+    {
+      "dex_id": 987,
+      "species_id": "flutter_mane"
+    },
+    {
+      "dex_id": 988,
+      "species_id": "slither_wing"
+    },
+    {
+      "dex_id": 989,
+      "species_id": "sandy_shocks"
+    },
+    {
+      "dex_id": 1001,
+      "species_id": "wo_chien"
+    },
+    {
+      "dex_id": 1002,
+      "species_id": "chien_pao"
+    },
+    {
+      "dex_id": 1003,
+      "species_id": "ting_lu"
+    },
+    {
+      "dex_id": 1004,
+      "species_id": "chi_yu"
+    },
+    {
+      "dex_id": 1005,
+      "species_id": "roaring_moon"
+    },
+    {
+      "dex_id": 1007,
+      "species_id": "koraidon"
+    },
+    {
+      "dex_id": 1008,
+      "species_id": "miraidon"
+    },
+    {
+      "dex_id": 1009,
+      "species_id": "walking_wake"
+    },
+    {
+      "dex_id": 1017,
+      "species_id": "ogerpon"
+    },
+    {
+      "dex_id": 1020,
+      "species_id": "gouging_fire"
+    },
+    {
+      "dex_id": 1021,
+      "species_id": "raging_bolt"
+    },
+    {
+      "dex_id": 1024,
+      "species_id": "terapagos"
+    }
+  ]
+}

@@ -13,6 +13,8 @@ signal fossil_excavated(dig_spot_id: String, fossil_item_id: String)
 @export_enum("amber_claw_fossil", "basalt_crest_fossil", "storm_wing_fossil", "tectonic_plate_fossil") var fossil_item_id: String = "amber_claw_fossil"
 @export var is_repeatable_postgame: bool = false
 @export var is_preserve_vein: bool = false
+@export var use_underground_minigame: bool = false
+@export var dig_wall_site_id: String = "amber_spine_pass"
 @export var glint_color: Color = Color(1.0, 0.72, 0.22)
 @export var rock_texture: Texture2D
 @export var auto_save_on_dig: bool = true
@@ -27,6 +29,9 @@ var _excavated_this_visit: bool = false
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Layer 2: Solid world props
+	collision_layer = 2
+	collision_mask = 0
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	if not is_in_group("fossil_dig_spots"):
@@ -81,9 +86,28 @@ func interact(_player: OverworldPlayer = null) -> void:
 	if not can_excavate():
 		return
 
+	if use_underground_minigame and is_inside_tree():
+		var dig_scene: PackedScene = load("res://ui/fossil_dig.tscn") as PackedScene
+		var dig_ui: FossilDigMiniGame = (dig_scene.instantiate() as FossilDigMiniGame) if dig_scene != null else FossilDigMiniGame.new()
+		dig_ui.generate_wall(dig_wall_site_id if not dig_wall_site_id.is_empty() else "amber_spine_pass")
+		get_tree().root.add_child(dig_ui)
+		dig_ui.dig_completed.connect(func(_outcome: String, loot: Array[String]) -> void:
+			_excavated_this_visit = true
+			if not is_preserve_vein and not dig_spot_id.strip_edges().is_empty():
+				GameState.collected_pickups[dig_spot_id.strip_edges().to_lower()] = true
+			if auto_save_on_dig:
+				GameState.save_game()
+			var first_id: String = loot[0] if not loot.is_empty() else fossil_item_id
+			fossil_excavated.emit(dig_spot_id, first_id)
+			refresh_spot_state()
+		, CONNECT_ONE_SHOT)
+		return
+
 	_excavated_this_visit = true
 	var f_key := fossil_item_id.strip_edges().to_lower()
 	GameState.bag[f_key] = int(GameState.bag.get(f_key, 0)) + 1
+	GameState.bag["amber_shard"] = int(GameState.bag.get("amber_shard", 0)) + 1
+	GameState.fossil_walls_excavated += 1
 	if is_preserve_vein:
 		GameState.record_preserve_fossil(f_key)
 	else:
@@ -100,7 +124,7 @@ func interact(_player: OverworldPlayer = null) -> void:
 
 	var f_meta: Dictionary = GameState.FOSSIL_CATALOG.get(f_key, {}) as Dictionary
 	var f_name := str(f_meta.get("display_name", f_key.replace("_", " ").capitalize())).to_upper()
-	_show_unearthed_banner("UNEARTHED %s! Bring it to Prof. Von Valencius's Revival Matrix." % f_name)
+	_show_unearthed_banner("UNEARTHED %s + 1 AMBER SHARD! Bring Fossils to Prof. Von Valencius's Amber-Extraction Vat." % f_name)
 
 	fossil_excavated.emit(dig_spot_id, f_key)
 	refresh_spot_state()

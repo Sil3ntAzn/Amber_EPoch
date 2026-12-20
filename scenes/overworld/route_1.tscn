@@ -1,6 +1,8 @@
-[gd_scene load_steps=17 format=3]
+[gd_scene load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/ShinyAmbreeEncounter.tscn" id="shiny_ambree"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
@@ -10,6 +12,16 @@
 [ext_resource type="Script" path="res://overworld/hidden_grotto_entrance.gd" id="grotto"]
 [ext_resource type="Script" path="res://overworld/breakable_basalt_wall.gd" id="basalt"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/berry_soil_patch.gd" id="soil"]
+[ext_resource type="Script" path="res://overworld/honey_tree.gd" id="honey"]
+[ext_resource type="Script" path="res://overworld/bench_interactable.gd" id="bench"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/route1_sprocket_ambush.gd" id="sprocket_ambush"]
+[ext_resource type="Script" path="res://overworld/field_obstacle.gd" id="field_obs"]
+[ext_resource type="Script" path="res://overworld/route1_rival_vex_encounter.gd" id="vex_r1"]
+[ext_resource type="Script" path="res://overworld/route_campsite_spot.gd" id="campsite"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -73,6 +85,9 @@ position = Vector2(384, 512)
 [node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(384, 64)
 
+[node name="FromOchrebasin" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(384, 64)
+
 [node name="SouthToBasaltHaven" type="Area2D" parent="Warps"]
 position = Vector2(384, 560)
 script = ExtResource("warp")
@@ -86,7 +101,7 @@ shape = SubResource("Rect_1")
 [node name="NorthToSparkcragCity" type="Area2D" parent="Warps"]
 position = Vector2(384, 16)
 script = ExtResource("warp")
-target_scene_path = "res://scenes/overworld/sparkcrag_city.tscn"
+target_scene_path = "res://scenes/overworld/ochrebasin.tscn"
 target_spawn_id = "FromRoute1"
 target_habitat_id = "amber_marsh"
 
@@ -145,7 +160,7 @@ sight_range_px = 68.0
 prize_money = 420
 party_roster = Array[Dictionary]([{ "species_id": "finnyx", "level": 7 }, { "species_id": "ankylith", "level": 8 }])
 intro_lines = Array[String](["Two-creature squad incoming — ready to swap on the fly?"])
-defeated_lines = Array[String](["Nice bench swap! Sparkcrag City is just north of this ridge."])
+defeated_lines = Array[String](["Nice bench swap! Ochrebasin is just north of this ridge."])
 
 [node name="Route1FossilHunterRex" type="CharacterBody2D" parent="YSortEntities"]
 position = Vector2(224, 240)
@@ -157,7 +172,7 @@ sight_range_px = 68.0
 prize_money = 480
 party_roster = Array[Dictionary]([{ "species_id": "tricerock", "level": 9 }])
 intro_lines = Array[String](["That cracked basalt wall to the northeast hides something rare!"])
-defeated_lines = Array[String](["Beat Warden Taro in Sparkcrag City to unlock the Sonic Breaker!"])
+defeated_lines = Array[String](["Beat Warden Taro in Ochrebasin to earn Emblem #1 and unlock Amber Spine Pass!"])
 
 [node name="Route1HiddenFossil" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(688, 224)
@@ -197,3 +212,165 @@ building_id = "route1_fossil_nursery"
 building_title = "FOSSIL NURSERY"
 interior_scene_path = "res://overworld/fossil_nursery_interior.tscn"
 hologram_icon = "dna"
+
+[node name="OranSapTreeRoute1" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(264, 384)
+script = ExtResource("berry")
+tree_id = "tree_route_1_oran_01"
+berry_id = "oran_sap_berry"
+
+[node name="CinderPechaTreeRoute1" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(500, 176)
+script = ExtResource("berry")
+tree_id = "tree_route_1_pecha_02"
+berry_id = "cinder_pecha_berry"
+
+[node name="Route1SoilPlot01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(264, 296)
+script = ExtResource("soil")
+plot_id = "plot_route_1_01"
+berry_id = "oran_sap_berry"
+initial_stage = 0
+
+[node name="Route1SoilPlot02" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(668, 404)
+script = ExtResource("soil")
+plot_id = "plot_route_1_02"
+berry_id = "amber_sitrus_berry"
+initial_stage = 0
+
+[node name="Route1TrailsideBench" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 272)
+script = ExtResource("bench")
+bench_id = "route1_trail_bench_01"
+seat_facing = Vector2(0, 1)
+stand_up_offset = Vector2(0, 16)
+follower_seat_offset = Vector2(-22, 4)
+draw_2d_bench = false
+
+[node name="Route1NurseryBench" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(456, 480)
+script = ExtResource("bench")
+bench_id = "route1_nursery_bench_02"
+seat_facing = Vector2(0, 1)
+stand_up_offset = Vector2(0, 16)
+follower_seat_offset = Vector2(22, 4)
+draw_2d_bench = false
+
+[node name="Route1HoneyTree" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(568, 208)
+script = ExtResource("honey")
+tree_id = "honey_tree_route_1"
+zone_id = "route_1"
+
+[node name="Route1TrailSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(342, 454)
+script = ExtResource("lore")
+npc_id = "route1_trail_sign"
+dialogue_id = "route1_trail_sign"
+npc_name = "ROUTE 1 TRAIL SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["ROUTE 1 — Cycad Trail: South to Basalt Haven | North to Ochrebasin."] }
+
+[node name="Route1SyndicateSprocketAmbush" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(326, 496)
+script = ExtResource("sprocket_ambush")
+allowed_zone_id = "route_1"
+
+[node name="Route1AmberVeinDigSpot" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(142, 184)
+script = ExtResource("dig")
+dig_spot_id = "dig_route1_amber_vein_02"
+fossil_item_id = "basalt_crest_fossil"
+is_repeatable_postgame = false
+
+[node name="Route1TangledVines" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(648, 332)
+script = ExtResource("field_obs")
+obstacle_id = "obs_route1_vines_east"
+obstacle_kind = "vines"
+
+[node name="Route1RivalVexEncounter" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(384, 128)
+script = ExtResource("vex_r1")
+allowed_zone_id = "route_1"
+
+[node name="Route1CapsuleAmberOrbs" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(148, 304)
+script = ExtResource("pickup")
+pickup_id = "pickup_route1_amber_orbs"
+item_id = "amber_orb"
+quantity = 3
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1CapsuleAmberOrbs"]
+shape = SubResource("Rect_6")
+
+[node name="Route1CapsulePotions" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(544, 384)
+script = ExtResource("pickup")
+pickup_id = "pickup_route1_potions"
+item_id = "potion"
+quantity = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1CapsulePotions"]
+shape = SubResource("Rect_6")
+
+[node name="Route1CapsuleEmberShard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(288, 176)
+script = ExtResource("pickup")
+pickup_id = "pickup_route1_ember_shard"
+item_id = "ember_shard"
+quantity = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1CapsuleEmberShard"]
+shape = SubResource("Rect_6")
+
+[node name="Route1CrackedBasaltDigWall" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(560, 128)
+script = ExtResource("dig")
+dig_spot_id = "dig_route1_minigame_wall"
+fossil_item_id = "amber_claw_fossil"
+is_repeatable_postgame = true
+use_underground_minigame = true
+dig_wall_site_id = "route_1_basalt_wall"
+
+[node name="Route1Campsite" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(452, 412)
+script = ExtResource("campsite")
+campsite_id = "route1_cycad_campsite"
+campsite_name = "Cycad Trail Campsite"
+full_heal_on_rest = true
+friendship_rest_bonus = 5
+open_bonding_ui = true
+
+[node name="AmberHollowRoute1" parent="YSortEntities" instance=ExtResource("amber_hollow")]
+position = Vector2(184, 344)
+hollow_id = "hollow_route_1"
+encounter_level = 16
+ha_species_pool = Array[String](["kindlony", "finnyx", "cycylo"])
+
+[node name="Route1GildedKitScout" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(336, 368)
+script = ExtResource("lore")
+npc_id = "route1_gilded_kit_scout"
+dialogue_id = "route1_gilded_kit_scout"
+npc_name = "SCOUT MIRA"
+character_role_hint = "youngster"
+enable_ambient_bark = false
+flag_to_set_on_read = "quest_shiny_ambree_started"
+flag_priority_order = PackedStringArray("shiny_ambree_caught", "quest_shiny_ambree_started")
+flag_override_dialogue = { "shiny_ambree_caught": ["Whoa—you actually befriended the shimmering Shiny Ambree! Keep an eye out for Elemental Plates or bond with it to see how it evolves!"], "quest_shiny_ambree_started": ["Look just northwest in the cycad clearing! That silver-frosted Shiny Ambree is still chirping there."] }
+dialogue_by_act = { 1: ["Hey! I just spotted a rare silver-shimmering Ambree kit sparkling in the clearing just northwest of here! Go check it out with a Poké Ball!"] }
+
+[node name="ShinyAmbreeRoute1" parent="YSortEntities" instance=ExtResource("shiny_ambree")]
+position = Vector2(248, 256)
+encounter_level = 7
+require_quest_started = true
+quest_start_flag = "quest_shiny_ambree_started"
+capture_flag = "shiny_ambree_caught"
+
+[node name="GagPrehistoricJoey" parent="YSortEntities" instance=ExtResource("gag_interact")]
+position = Vector2(296, 304)
+gag_type = 3

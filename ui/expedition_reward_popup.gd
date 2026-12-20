@@ -15,12 +15,12 @@ signal creature_selected(index: int)
 signal reward_claimed(result: Dictionary)
 signal closed
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.142, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.32, 0.36, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.36, 0.38, 1.0)
 
 @export var pixel_font: Font
 @export var auto_save_on_claim: bool = true
@@ -51,6 +51,9 @@ func _init(exp_manager: ExpeditionManager = null, reward_data: Dictionary = {}, 
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	if manager != null and summary.is_empty():
 		summary = manager.finalize_expedition_rewards()
 	_build_ui()
@@ -151,7 +154,7 @@ func _build_reward_card(mon: Dictionary, idx: int) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "RewardCard_%d" % idx
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, border_col, 2 if is_sh else 1, 4))
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 4, border_col))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 2)
@@ -259,7 +262,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionRewardPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 224.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_AMBER, 2, 6))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()

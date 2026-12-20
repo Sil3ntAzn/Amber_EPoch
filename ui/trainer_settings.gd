@@ -80,7 +80,7 @@ func _build_ui() -> void:
 	panel.custom_minimum_size = Vector2(332.0, 0.0)
 	panel.add_theme_stylebox_override(
 		"panel",
-		_make_style(Color(0.07, 0.10, 0.16, 0.98), Color(0.18, 0.90, 0.98), 2, 7)
+		_make_style(Color(0.078, 0.086, 0.114, 0.94), Color(0.784, 0.608, 0.294, 0.95), 1, 7)
 	)
 	center.add_child(panel)
 
@@ -89,14 +89,14 @@ func _build_ui() -> void:
 	panel.add_child(vbox)
 
 	var header := Label.new()
-	header.text = "TRAINER SETTINGS — PALEO-LINK OS"
+	header.text = "OPTIONS & BATTLE GUIDE"
 	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(header, 9, Color(1.0, 0.84, 0.34))
+	_style_label(header, 9, Color(1.0, 0.84, 0.42))
 	vbox.add_child(header)
 
 	var sep := ColorRect.new()
 	sep.custom_minimum_size = Vector2(0.0, 1.0)
-	sep.color = Color(0.18, 0.90, 0.98, 0.45)
+	sep.color = Color(0.784, 0.608, 0.294, 0.55)
 	vbox.add_child(sep)
 
 	# [audio] sliders
@@ -245,6 +245,14 @@ func _build_ui() -> void:
 	btn_row.add_theme_constant_override("separation", 5)
 	vbox.add_child(btn_row)
 
+	var guide_btn := _make_button("BATTLE GUIDE")
+	guide_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	guide_btn.pressed.connect(func() -> void:
+		var manual := BattleManualPopup.new(0, pixel_font)
+		add_child(manual)
+	)
+	btn_row.add_child(guide_btn)
+
 	var reset_ctrl_btn := _make_button("RESET KEYS")
 	reset_ctrl_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	reset_ctrl_btn.pressed.connect(func() -> void:
@@ -258,14 +266,51 @@ func _build_ui() -> void:
 	test_sfx_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	test_sfx_btn.pressed.connect(func() -> void:
 		_commit_settings(false)
-		BattleSFX.play_cue("confirm", self)
+		MesozoicVFXManager.play_shiny_chime_sfx(0.0, self)
 	)
 	btn_row.add_child(test_sfx_btn)
+
+	var import_pif_btn := _make_button("IMPORT PIF")
+	import_pif_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	import_pif_btn.tooltip_text = "Import Shiny chime, SFX, cries & BGM from a local Infinite Fusion folder"
+	import_pif_btn.pressed.connect(_open_pif_import_dialog)
+	btn_row.add_child(import_pif_btn)
 
 	_close_btn = _make_button("SAVE & CLOSE")
 	_close_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_close_btn.pressed.connect(close)
 	btn_row.add_child(_close_btn)
+
+
+func _open_pif_import_dialog() -> void:
+	var dlg := FileDialog.new()
+	dlg.title = "Select Pokemon Infinite Fusion Folder"
+	dlg.file_mode = FileDialog.FILE_MODE_OPEN_DIR
+	dlg.access = FileDialog.ACCESS_FILESYSTEM
+	dlg.use_native_dialog = true
+	dlg.dir_selected.connect(func(dir_path: String) -> void:
+		var sync_mgr := get_node_or_null("/root/AssetSyncManager")
+		if is_instance_valid(sync_mgr) and sync_mgr.has_method("import_from_local_pif_folder"):
+			var summary: Dictionary = sync_mgr.call("import_from_local_pif_folder", dir_path)
+			if is_instance_valid(_ctrl_lbl):
+				if bool(summary.get("ok", false)):
+					_ctrl_lbl.text = "PIF SYNCED: %d SFX | %d CRIES | %d BGM%s" % [
+						int(summary.get("sfx_copied", 0)),
+						int(summary.get("cries_copied", 0)),
+						int(summary.get("bgm_copied", 0)),
+						" | SHINY OK" if bool(summary.get("shiny_chime_imported", false)) else "",
+					]
+				else:
+					_ctrl_lbl.text = "PIF IMPORT FAILED — CHECK FOLDER PATH"
+			if bool(summary.get("shiny_chime_imported", false)):
+				MesozoicVFXManager.play_shiny_chime_sfx(0.0, self)
+			else:
+				BattleSFX.play_cue("confirm", self)
+		dlg.queue_free()
+	)
+	dlg.canceled.connect(dlg.queue_free)
+	add_child(dlg)
+	dlg.popup_centered_ratio(0.75)
 
 
 func _make_slider_row(label_text: String) -> Dictionary:

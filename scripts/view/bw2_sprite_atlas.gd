@@ -56,6 +56,10 @@ static func resolve_standalone_species_path(species_id: String) -> String:
 	var direct_path := "%s%s.png" % [CUSTOM_SPRITES_DIR, key]
 	if ResourceLoader.exists(direct_path) or FileAccess.file_exists(direct_path):
 		return direct_path
+	# 3. Ported official Infinite Fusion Triple Fusion sprite (assets/sprites/triple_fusions/<id>.png)
+	var triple_path := TriCoreRegistry.get_if_triple_sprite_path(key, false)
+	if not triple_path.is_empty():
+		return triple_path
 	return ""
 
 
@@ -75,10 +79,23 @@ static func get_species_texture(species_id: String) -> Texture2D:
 			_species_cache[key] = standalone_tex
 			return standalone_tex
 
+	# 1b. Ported Infinite Fusion Manifest Sprite (res://data/if_sprite_manifest.json via SpriteRegistry)
+	if SpriteRegistry.has_manifest_entry(key):
+		var if_tex: Texture2D = SpriteRegistry.get_battle_sprite(key, 0, false)
+		if if_tex != null:
+			_species_cache[key] = if_tex
+			return if_tex
+
 	# 2. Check on-demand LRU ported Pokémon sprite (sidecar or res://)
 	var ported_tex: Texture2D = PortedDexLoader.get_base_sprite(key)
 	if ported_tex != null:
 		return ported_tex
+
+	# 2b. Procedural Gen 5 pixel-art sprites for Tree-Exclusive Mesozoic Botany species
+	var tree_sp_tex := _build_tree_exclusive_species_texture(key)
+	if tree_sp_tex != null:
+		_species_cache[key] = tree_sp_tex
+		return tree_sp_tex
 
 	# 3. Fallback to 8-slot Mesozoic dino atlas (starters & 3 Legendary Fossils)
 	if _atlas_tex == null and ResourceLoader.exists(DINO_ATLAS_PATH):
@@ -115,3 +132,98 @@ static func load_tex(path: String) -> Texture2D:
 	if ResourceLoader.exists(path):
 		return load(path) as Texture2D
 	return null
+
+
+static func _build_tree_exclusive_species_texture(species_id: String) -> Texture2D:
+	## Crisp 64x64 TEXTURE_FILTER_NEAREST Gen 5-style pixel art for the 9 Tree-Exclusive Mesozoic species
+	## (used automatically unless an external PNG exists in res://assets/sprites/cutouts/<id>.png).
+	const PALETTES: Dictionary = {
+		"microrapt":   { "shape": "raptor",    "main": Color(0.24, 0.68, 0.34), "hi": Color(0.56, 0.88, 0.44), "dk": Color(0.12, 0.38, 0.20), "accent": Color(0.96, 0.78, 0.24), "eye": Color(1.0, 0.86, 0.18) },
+		"trilobug":    { "shape": "beetle",    "main": Color(0.54, 0.46, 0.34), "hi": Color(0.76, 0.66, 0.48), "dk": Color(0.32, 0.26, 0.18), "accent": Color(0.46, 0.78, 0.26), "eye": Color(0.98, 0.42, 0.22) },
+		"archaoplume": { "shape": "raptor",    "main": Color(0.18, 0.74, 0.52), "hi": Color(0.46, 0.94, 0.68), "dk": Color(0.08, 0.42, 0.30), "accent": Color(0.98, 0.44, 0.24), "eye": Color(1.0, 0.92, 0.32) },
+		"sapshell":    { "shape": "beetle",    "main": Color(0.52, 0.28, 0.64), "hi": Color(0.76, 0.46, 0.88), "dk": Color(0.30, 0.14, 0.40), "accent": Color(0.96, 0.74, 0.18), "eye": Color(0.42, 0.98, 0.52) },
+		"amberglow":   { "shape": "dragonfly", "main": Color(0.98, 0.74, 0.18), "hi": Color(1.00, 0.94, 0.56), "dk": Color(0.58, 0.34, 0.08), "accent": Color(0.34, 0.94, 1.00), "eye": Color(0.22, 0.92, 1.0) },
+		"nectaraptor": { "shape": "raptor",    "main": Color(0.84, 0.52, 0.16), "hi": Color(1.00, 0.78, 0.34), "dk": Color(0.46, 0.24, 0.08), "accent": Color(0.46, 0.86, 0.34), "eye": Color(0.98, 0.32, 0.24) },
+		"resinmaw":    { "shape": "beetle",    "main": Color(0.68, 0.42, 0.18), "hi": Color(0.98, 0.74, 0.28), "dk": Color(0.36, 0.20, 0.08), "accent": Color(1.00, 0.86, 0.36), "eye": Color(0.98, 0.28, 0.20) },
+		"cycadwing":   { "shape": "dragonfly", "main": Color(0.26, 0.72, 0.42), "hi": Color(0.54, 0.94, 0.64), "dk": Color(0.12, 0.40, 0.22), "accent": Color(0.86, 0.96, 1.00), "eye": Color(1.0, 0.72, 0.22) },
+		"gildodon":    { "shape": "sauropod",  "main": Color(0.98, 0.78, 0.24), "hi": Color(1.00, 0.95, 0.64), "dk": Color(0.66, 0.44, 0.12), "accent": Color(0.98, 0.62, 0.84), "eye": Color(0.24, 0.76, 0.98) },
+	}
+	if not PALETTES.has(species_id):
+		return null
+	var p: Dictionary = PALETTES[species_id] as Dictionary
+	var main: Color = p["main"] as Color
+	var hi: Color = p["hi"] as Color
+	var dk: Color = p["dk"] as Color
+	var acc: Color = p["accent"] as Color
+	var eye: Color = p["eye"] as Color
+	var ink := Color(0.08, 0.06, 0.07, 1.0)
+
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var paint_ellipse := func(cx: float, cy: float, rx: float, ry: float, col: Color, hi_col: Color, dk_col: Color) -> void:
+		for y in range(maxi(1, int(cy - ry) - 1), mini(63, int(cy + ry) + 2)):
+			for x in range(maxi(1, int(cx - rx) - 1), mini(63, int(cx + rx) + 2)):
+				var dx := (float(x) - cx) / maxf(1.0, rx)
+				var dy := (float(y) - cy) / maxf(1.0, ry)
+				if dx * dx + dy * dy <= 1.0:
+					var c := hi_col if dy < -0.35 else (dk_col if dy > 0.42 else col)
+					img.set_pixel(x, y, c)
+
+	var shape := str(p["shape"])
+	match shape:
+		"raptor":
+			# Feathered gliding canopy raptor / nectaraptor
+			paint_ellipse.call(22.0, 39.0, 12.0, 6.0, dk, main, dk) # Tail plume
+			paint_ellipse.call(33.0, 36.0, 11.0, 9.0, main, hi, dk) # Torso
+			paint_ellipse.call(26.0, 26.0, 13.0, 5.5, acc, hi, main) # Back gliding wing
+			paint_ellipse.call(43.0, 23.0, 8.5, 6.5, main, hi, dk) # Head + crest
+			paint_ellipse.call(38.0, 16.0, 6.0, 3.2, acc, hi, acc) # Feather crest
+			paint_ellipse.call(50.0, 24.0, 4.5, 2.5, acc, hi, dk) # Beak/snout
+			paint_ellipse.call(31.0, 49.0, 3.2, 7.5, dk, main, dk) # Hind leg 1
+			paint_ellipse.call(39.0, 49.0, 3.2, 7.5, main, hi, dk) # Hind leg 2
+			img.set_pixel(45, 22, eye); img.set_pixel(46, 22, eye); img.set_pixel(45, 21, Color.WHITE)
+		"beetle":
+			# Armored dome carapace + crystal mandibles
+			paint_ellipse.call(32.0, 37.0, 16.0, 12.0, main, hi, dk) # Domed shell
+			paint_ellipse.call(32.0, 30.0, 11.0, 5.0, acc, hi, main) # Amber/shale ridge
+			paint_ellipse.call(45.0, 41.0, 7.5, 6.0, dk, main, dk) # Head shield
+			paint_ellipse.call(52.0, 38.0, 5.0, 2.4, acc, hi, dk) # Upper jaw/horn
+			paint_ellipse.call(51.0, 44.0, 4.2, 2.0, acc, hi, dk) # Lower jaw
+			for lx in [21.0, 29.0, 37.0]:
+				paint_ellipse.call(lx, 50.0, 2.6, 5.5, dk, main, dk)
+			img.set_pixel(46, 40, eye); img.set_pixel(47, 40, eye)
+		"dragonfly":
+			# Glowing prehistoric dragonfly / amber firefly-wasp
+			paint_ellipse.call(24.0, 23.0, 14.0, 4.5, acc, Color.WHITE, acc) # Rear wing top
+			paint_ellipse.call(40.0, 22.0, 13.0, 4.5, acc, Color.WHITE, acc) # Front wing top
+			paint_ellipse.call(26.0, 31.0, 11.0, 3.5, acc, hi, acc) # Lower wing
+			paint_ellipse.call(20.0, 41.0, 11.0, 4.0, main, hi, dk) # Segmented abdomen
+			paint_ellipse.call(34.0, 36.0, 9.0, 6.5, main, hi, dk) # Thorax
+			paint_ellipse.call(45.0, 33.0, 6.5, 6.0, hi, Color.WHITE, main) # Head
+			img.set_pixel(47, 32, eye); img.set_pixel(48, 32, eye); img.set_pixel(47, 31, Color.WHITE)
+		_:
+			# Gildodon: golden-amber baby sauropod/ankylosaur with radiant sap crystals!
+			paint_ellipse.call(17.0, 41.0, 9.5, 4.5, main, hi, dk) # Clubbed amber tail
+			paint_ellipse.call(31.0, 39.0, 14.0, 10.5, main, hi, dk) # Armored round body
+			paint_ellipse.call(27.0, 28.0, 5.0, 4.5, acc, Color.WHITE, acc) # Crystal sap back dome 1
+			paint_ellipse.call(35.0, 28.0, 5.5, 5.0, acc, Color.WHITE, acc) # Crystal sap back dome 2
+			paint_ellipse.call(44.0, 29.0, 5.0, 9.0, main, hi, dk) # Graceful neck
+			paint_ellipse.call(47.0, 21.0, 7.0, 5.5, hi, Color.WHITE, main) # Friendly head
+			paint_ellipse.call(43.0, 15.0, 4.0, 2.8, acc, Color.WHITE, acc) # Fairy-amber crown
+			for lx in [24.0, 30.0, 38.0, 43.0]:
+				paint_ellipse.call(lx, 50.0, 3.0, 6.5, dk, main, dk)
+			img.set_pixel(49, 20, eye); img.set_pixel(50, 20, eye); img.set_pixel(49, 19, Color.WHITE)
+
+	# Crisp 1px Gen 5 dark ink outline pass
+	var outline_pts: Array[Vector2i] = []
+	for y in range(1, 63):
+		for x in range(1, 63):
+			if img.get_pixel(x, y).a > 0.1:
+				continue
+			if img.get_pixel(x - 1, y).a > 0.1 or img.get_pixel(x + 1, y).a > 0.1 or img.get_pixel(x, y - 1).a > 0.1 or img.get_pixel(x, y + 1).a > 0.1:
+				outline_pts.append(Vector2i(x, y))
+	for pt in outline_pts:
+		img.set_pixel(pt.x, pt.y, ink)
+
+	return ImageTexture.create_from_image(img)

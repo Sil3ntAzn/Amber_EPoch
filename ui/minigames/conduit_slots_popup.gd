@@ -19,12 +19,12 @@ signal closed
 
 enum SymbolId { AMBER_SHARD, CYAN_CONDUIT, FOSSIL_SKULL, STARTER_CREST, APEX_777 }
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.138, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.34, 0.38, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.34, 0.36, 1.0)
 
 const REEL_STRIPS: Array[Array] = [
 	[0, 1, 2, 0, 3, 1, 4, 0, 2, 1, 3, 2],
@@ -97,6 +97,9 @@ func _init(font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	if GameState != null and not GameState.tokens_changed.is_connected(_on_tokens_changed):
 		GameState.tokens_changed.connect(_on_tokens_changed)
@@ -455,8 +458,8 @@ func _build_ui() -> void:
 	_panel.name = "ConduitSlotsCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(356.0, 222.0)
-	_cabinet_border_sb = _make_box(COLOR_OBSIDIAN, COLOR_CYAN, 2, 7)
-	_panel.add_theme_stylebox_override("panel", _cabinet_border_sb)
+	_cabinet_border_sb = null
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -502,7 +505,7 @@ func _build_ui() -> void:
 
 	var pay_panel := PanelContainer.new()
 	pay_panel.custom_minimum_size = Vector2(118.0, 0.0)
-	pay_panel.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_AMBER.darkened(0.30), 1, 5))
+	pay_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, Color("#8C6239")))
 	mid.add_child(pay_panel)
 
 	var pay_vbox := VBoxContainer.new()
@@ -656,8 +659,8 @@ class _SlotsReelViewport extends Control:
 		if owner_popup == null:
 			return
 		var rect := Rect2(Vector2.ZERO, size)
-		draw_rect(rect, Color(0.04, 0.06, 0.09, 0.98))
-		draw_rect(rect, Color(0.0, 0.90, 1.0, 0.85), false, 2.0)
+		draw_rect(rect, Color("#111218"))
+		draw_rect(rect, Color("#8C6239"), false, 2.0)
 
 		var pad_x: float = 12.0
 		var pad_y: float = 6.0

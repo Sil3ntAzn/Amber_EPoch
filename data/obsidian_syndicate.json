@@ -1,0 +1,399 @@
+{
+  "schema_version": 1,
+  "faction_name": "Obsidian Syndicate",
+  "bgm": {
+    "grunt": "battle_syndicate_grunt",
+    "admin": "battle_syndicate",
+    "director": "battle_syndicate",
+    "climax_legendary": "bgm_battle_legendary_primal"
+  },
+  "cast_assets": {
+    "director_kael": {
+      "display_name": "DIRECTOR KAEL",
+      "title_tag": "OBSIDIAN SYNDICATE DIRECTOR",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/hale_walk.png",
+      "portrait": "res://assets/portraits/hale.png",
+      "trainer_sprite": "res://assets/characters/main_characters/trainers/hale.png",
+      "accent_color": "#E63946"
+    },
+    "admin_petra": {
+      "display_name": "ADMIN PETRA",
+      "title_tag": "SYNDICATE EXCAVATION ADMIN",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/odessa_walk.png",
+      "portrait": "res://assets/portraits/odessa.png",
+      "trainer_sprite": "res://assets/characters/main_characters/trainers/odessa.png",
+      "accent_color": "#F4A236"
+    },
+    "admin_voss": {
+      "display_name": "ADMIN VOSS",
+      "title_tag": "SYNDICATE GRID ADMIN",
+      "overworld_sheet": "res://assets/characters/bw2/korr_walk.png",
+      "portrait": "res://assets/characters/bw2/portraits/korr_portrait.png",
+      "trainer_sprite": "res://assets/characters/main_characters/trainers/rook.png",
+      "accent_color": "#4AD8FF"
+    },
+    "syndicate_grunt": {
+      "display_name": "SYNDICATE GRUNT",
+      "title_tag": "OBSIDIAN SYNDICATE",
+      "overworld_sheet": "res://assets/characters/bw2/syndicate_grunt_walk.png",
+      "portrait": "res://assets/characters/main_characters/portraits/talon_grunt.png",
+      "trainer_sprite": "res://assets/characters/main_characters/trainers/talon_grunt.png",
+      "accent_color": "#C85A3A"
+    },
+    "vex": {
+      "display_name": "RIVAL VEX",
+      "title_tag": "KINDLE ISLES RIVAL",
+      "overworld_sheet": "res://assets/characters/bw2/rival_vex_walk.png",
+      "portrait": "res://assets/characters/bw2/portraits/vex_portrait.png",
+      "accent_color": "#FFD464"
+    },
+    "ginkgo": {
+      "display_name": "PROF. GINKGO",
+      "title_tag": "FIELD RADIO · BASALT LAB",
+      "overworld_sheet": "res://assets/characters/bw2/professor_walk.png",
+      "portrait": "res://assets/characters/main_characters/portraits/professor.png",
+      "accent_color": "#78F2A8"
+    },
+    "ginkgo_radio": {
+      "display_name": "PROF. GINKGO (RADIO)",
+      "title_tag": "FIELD RADIO · WORLDHEARTH OBSERVATORY",
+      "overworld_sheet": "res://assets/characters/bw2/professor_walk.png",
+      "portrait": "res://assets/characters/main_characters/portraits/professor.png",
+      "accent_color": "#63E2FF"
+    },
+    "warden_taro": {
+      "display_name": "WARDEN TARO",
+      "title_tag": "TRIAL I · BASALT WARDEN",
+      "overworld_sheet": "res://assets/characters/bw2/taro_walk.png",
+      "portrait": "res://assets/characters/bw2/portraits/taro_portrait.png",
+      "accent_color": "#FF9838"
+    },
+    "ashcradle_warden": {
+      "display_name": "ASHCRADLE WARDEN",
+      "title_tag": "CALDERA FORGE WARDEN",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/flint_walk.png",
+      "portrait": "res://assets/portraits/flint.png",
+      "accent_color": "#FF6438"
+    },
+    "fernhollow_warden": {
+      "display_name": "FERNHOLLOW WARDEN",
+      "title_tag": "ANCIENT CANOPY WARDEN",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/ezra_walk.png",
+      "portrait": "res://assets/portraits/ezra.png",
+      "accent_color": "#64E882"
+    },
+    "archivist_orin": {
+      "display_name": "ARCHIVIST ORIN",
+      "title_tag": "KINDLE MUSEUM ARCHIVIST",
+      "overworld_sheet": "res://assets/characters/bw2/lorekeeper_walk.png",
+      "portrait": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
+      "accent_color": "#63E2FF"
+    }
+  },
+  "trainers": {
+    "admin_petra_act1": {
+      "trainer_id": "admin_petra_act1",
+      "character_id": "admin_petra",
+      "display_name": "Admin Petra",
+      "rank_title": "SYNDICATE ADMIN PETRA",
+      "act": 1,
+      "step_from": 0,
+      "step_to": 1,
+      "scene_path": "res://scenes/landmarks/SparkcragSanctum.tscn",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "basalt_spires",
+      "battle_bgm": "battle_syndicate",
+      "prize_currency": 3200,
+      "squad_theme": "Rock/Ground",
+      "party": [
+        { "species_id": "ankylith", "level": 24, "moves": ["rock_slide", "bulldoze", "iron_defense", "body_slam"] },
+        { "species_id": "tricerock", "level": 25, "moves": ["rock_tomb", "take_down", "ancient_power", "headbutt"] },
+        { "species_id": "rampardos", "level": 26, "moves": ["head_smash", "bulldoze", "zen_headbutt", "screech"] }
+      ],
+      "quotes": {
+        "pre_battle": [
+          "Keep drilling, boys! This basalt seal hides a First Accord core worth ten fortunes!",
+          "Two rookies crashing my dig site? Let's bury you beneath Sparkcrag's bedrock!"
+        ],
+        "mid_battle_low_hp": "Tch! Tougher than granite—Rampardos, shatter their guard right now!",
+        "defeat": [
+          "Impossible... you cracked my excavation squad! Pull back—leave the rig running!",
+          "Wait—the pressure gauge is redlining! Out of the sanctum before the dais blows!"
+        ]
+      }
+    },
+    "admin_petra_act2": {
+      "trainer_id": "admin_petra_act2",
+      "character_id": "admin_petra",
+      "display_name": "Admin Petra",
+      "rank_title": "SYNDICATE ADMIN PETRA",
+      "act": 2,
+      "step_from": 1,
+      "step_to": 2,
+      "scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "caldera_vents",
+      "battle_bgm": "battle_syndicate",
+      "prize_currency": 5600,
+      "squad_theme": "Fossil/Ground",
+      "party": [
+        { "species_id": "armaldo", "level": 44, "moves": ["x_scissor", "rock_slide", "aqua_jet", "crush_claw"] },
+        { "species_id": "bastiodon", "level": 44, "moves": ["iron_head", "stone_edge", "earthquake", "iron_defense"] },
+        { "species_id": "aerodactyl", "level": 45, "moves": ["rock_slide", "crunch", "aerial_ace", "ancient_power"] },
+        { "species_id": "rhyperior", "level": 46, "moves": ["earthquake", "stone_edge", "hammer_arm", "megahorn"] }
+      ],
+      "quotes": {
+        "pre_battle": [
+          "Director Kael doesn't waste breath on children—so you're stuck with my upgraded Fossil squad!",
+          "Ashcradle's magma tap is already at 80%. You aren't moving past this catwalk!"
+        ],
+        "mid_battle_low_hp": "Don't fold yet, Rhyperior! Hold the line until Kael reaches the wind-wheels!",
+        "defeat": [
+          "Gah! You've got real grit, kid... fine, take the foundry.",
+          "It's already too late—Admin Voss is draining Geyserwind Hall dry as we speak!"
+        ]
+      }
+    },
+    "admin_voss_act2": {
+      "trainer_id": "admin_voss_act2",
+      "character_id": "admin_voss",
+      "display_name": "Admin Voss",
+      "rank_title": "SYNDICATE ADMIN VOSS",
+      "act": 2,
+      "step_from": 2,
+      "step_to": 3,
+      "scene_path": "res://scenes/landmarks/GeyserwindHall.tscn",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "battle_bgm": "battle_syndicate",
+      "prize_currency": 6200,
+      "squad_theme": "Electric/Steel",
+      "party": [
+        { "species_id": "pteravolt", "level": 46, "moves": ["thunderbolt", "air_slash", "volt_switch", "roost"] },
+        { "species_id": "klinklang", "level": 46, "moves": ["gear_grind", "shift_gear", "discharge", "flash_cannon"] },
+        { "species_id": "electivire", "level": 47, "moves": ["thunder_punch", "ice_punch", "brick_break", "wild_charge"] },
+        { "species_id": "magnezone", "level": 48, "moves": ["flash_cannon", "thunderbolt", "tri_attack", "magnet_rise"] }
+      ],
+      "quotes": {
+        "pre_battle": [
+          "Three hundred megawatts harvested from Geyserwind's ancient turbines—pure precision.",
+          "Interfering with the Rift-Capacitor grid is a fatal miscalculation. Step forward."
+        ],
+        "mid_battle_low_hp": "Voltage spiking past tolerance—Magnezone, divert storm output to maximum!",
+        "defeat": [
+          "Circuit overload... the wind-wheels are snapping back to natural harmonic resonance.",
+          "Hear that sky-shriek? Something perched above the arches just woke up. Retreat!"
+        ]
+      }
+    },
+    "admin_voss_act3": {
+      "trainer_id": "admin_voss_act3",
+      "character_id": "admin_voss",
+      "display_name": "Admin Voss",
+      "rank_title": "SYNDICATE ADMIN VOSS",
+      "act": 3,
+      "step_from": 3,
+      "step_to": 4,
+      "scene_path": "res://scenes/landmarks/WorldhearthDescent.tscn",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "battle_bgm": "battle_syndicate",
+      "prize_currency": 8800,
+      "squad_theme": "Steel/Electric/Dragon",
+      "party": [
+        { "species_id": "fulgurops", "level": 62, "moves": ["thunderbolt", "dragon_pulse", "flash_cannon", "agility"] },
+        { "species_id": "aggron", "level": 62, "moves": ["iron_head", "stone_edge", "earthquake", "heavy_slam"] },
+        { "species_id": "magnezone", "level": 63, "moves": ["thunderbolt", "flash_cannon", "volt_switch", "tri_attack"] },
+        { "species_id": "metagross", "level": 63, "moves": ["meteor_mash", "zen_headbutt", "bullet_punch", "earthquake"] },
+        { "species_id": "raging_bolt", "level": 64, "ability_id": "protosynthesis", "is_ancient_paradox": true, "moves": ["thunderclap", "dragon_pulse", "calm_mind", "thunderbolt"] }
+      ],
+      "quotes": {
+        "pre_battle": [
+          "The Caldera Lift stays locked until Director Kael completes the Accord ignition below.",
+          "Even with your rival flanking the grunts, my Steel-Storm line will not yield an inch!"
+        ],
+        "mid_battle_low_hp": "Deploying Sector-0 voltage—Raging Bolt, erase their momentum!",
+        "defeat": [
+          "The lift override... shattered. You really broke straight through my storm vanguard.",
+          "Go on then—see what Kael has awakened inside Worldhearth Caldera if you dare."
+        ]
+      }
+    },
+    "director_kael_climax": {
+      "trainer_id": "director_kael_climax",
+      "character_id": "director_kael",
+      "speaker": "DIRECTOR KAEL",
+      "display_name": "Director Kael",
+      "rank_title": "OBSIDIAN SYNDICATE DIRECTOR KAEL",
+      "act": 3,
+      "step_from": 4,
+      "step_to": 5,
+      "scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "battle_bgm": "battle_syndicate",
+      "prize_currency": 15000,
+      "squad_theme": "Apex Paleo-Tech / Paradox / Primal Fossil",
+      "party": [
+        { "species_id": "aerodactyl", "level": 68, "moves": ["stone_edge", "crunch", "iron_head", "aerial_ace"] },
+        { "species_id": "metagross", "level": 69, "moves": ["meteor_mash", "earthquake", "ice_punch", "zen_headbutt"] },
+        { "species_id": "garchomp", "level": 69, "moves": ["dragon_claw", "earthquake", "stone_edge", "swords_dance"] },
+        { "species_id": "rhyperior", "level": 70, "moves": ["earthquake", "stone_edge", "megahorn", "hammer_arm"] },
+        {
+          "species_id": "roaring_moon",
+          "level": 71,
+          "ability_id": "protosynthesis",
+          "held_item": "booster_energy",
+          "is_ancient_paradox": true,
+          "moves": ["crunch", "dragon_claw", "acrobatics", "earthquake"]
+        },
+        {
+          "species_id": "ignition_fossil",
+          "level": 72,
+          "is_primal_awakened": true,
+          "primal_awakened_on_entry": true,
+          "moves": ["flare_blitz", "stone_edge", "earthquake", "ancient_power"]
+        }
+      ],
+      "pre_battle": [
+        { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
+        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
+      ],
+      "battle_quips": {
+        "ace_send_out": "Witness what sleeps beneath the basalt! Let's see your Trials answer this!",
+        "ace_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
+        "defeat": "No... The capacitor is already at critical resonance. You're too late!"
+      },
+      "post_battle_awakening": [
+        { "speaker": "RIVAL VEX", "text": "Made it! Kael—step away from that console, it's going to blow!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!" },
+        { "speaker": "DIRECTOR KAEL", "text": "It's rejecting the tether! The Accord won't bend to the capacitor!" },
+        { "speaker": "RIVAL VEX", "text": "It's enraged—calm it down before it brings the summit down! I'll keep Kael off the controls!" }
+      ],
+      "quotes": {
+        "pre_battle": [
+          "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!",
+          "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!"
+        ],
+        "mid_battle_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
+        "defeat": [
+          "No... The capacitor is already at critical resonance. You're too late!",
+          "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!"
+        ]
+      }
+    }
+  },
+  "climax_fossil_legendary": {
+    "species_id": "extinction_fossil",
+    "display_name": "Extinction Sovereign",
+    "level": 72,
+    "arena_theme": "basalt_caldera",
+    "arena_hazard_preset": "caldera_vents",
+    "battle_bgm": "bgm_battle_legendary_primal",
+    "moves": ["stone_edge", "dragon_claw", "earthquake", "hyper_beam"],
+    "roar_line": "KRRAAA-OOOOH!! Amber fractures cascade across the caldera as the awakened Cretaceous Fossil Sovereign surges from the destabilized Rift-Capacitor!"
+  },
+  "story_beats": {
+    "act1_sparkcrag_siphon": {
+      "step_from": 0,
+      "step_to": 1,
+      "scene_path": "res://scenes/landmarks/SparkcragSanctum.tscn",
+      "trainer_id": "admin_petra_act1",
+      "chain_roamer_event": "event_johto_beasts",
+      "banner_title": "OBSIDIAN SYNDICATE — ACT 1",
+      "banner_subtitle": "SPARKCRAG SIPHON THWARTED · BEASTS AWAKENED",
+      "intro_dialogue": [
+        { "speaker": "admin_petra", "text": "Keep the basalt borer spinning! Once we tap Sparkcrag's First Accord dais, Director Kael gets his ignition core!" },
+        { "speaker": "vex", "text": "Hold it right there, Obsidian Syndicate! I'll pin these two grunts—you take Admin Petra head-on!" }
+      ],
+      "post_victory_dialogue": [
+        { "speaker": "admin_petra", "text": "Tch! Fall back to Ashcradle! Leave the borer—its thermal core is already overloading!" },
+        { "speaker": "vex", "text": "Look out! The drill just cracked the ancient dais wide open—something inside Sparkcrag Sanctum is waking up!" }
+      ]
+    },
+    "act2_ashcradle_hologram": {
+      "step_from": 1,
+      "step_to": 2,
+      "scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
+      "trainer_id": "admin_petra_act2",
+      "banner_title": "OBSIDIAN SYNDICATE — ACT 2",
+      "banner_subtitle": "DIRECTOR KAEL'S RIFT-CAPACITOR REVEALED",
+      "intro_dialogue": [
+        { "speaker": "director_kael", "text": "Observe this hologram: the Rift-Capacitor. With geothermal magma and Geyserwind's storm currents, I will force a true Accord Awakening." },
+        { "speaker": "director_kael", "text": "The old Wardens let the Mesozoic flame dwindle. Admin Petra—stall our persistent young challenger while I secure Worldhearth." },
+        { "speaker": "admin_petra", "text": "Gladly, Director! Let's see how you handle my revived Fossil squad on molten ground!" }
+      ],
+      "post_victory_dialogue": [
+        { "speaker": "admin_petra", "text": "You're way stronger than at Sparkcrag... but you're still one step behind. Admin Voss already locked down Geyserwind Hall!" }
+      ]
+    },
+    "act2_geyserwind_tap": {
+      "step_from": 2,
+      "step_to": 3,
+      "scene_path": "res://scenes/landmarks/GeyserwindHall.tscn",
+      "trainer_id": "admin_voss_act2",
+      "chain_roamer_event": "event_kanto_birds",
+      "banner_title": "OBSIDIAN SYNDICATE — ACT 2",
+      "banner_subtitle": "GEYSERWIND TURBINES RESTORED · SKY BIRDS FREED",
+      "intro_dialogue": [
+        { "speaker": "admin_voss", "text": "Storm-wheel harmonic siphoning at 94%. Every gale across the archipelago feeds Director Kael's capacitor." },
+        { "speaker": "admin_voss", "text": "You disrupted Petra's magma tap—I will not permit the same amateur error in Geyserwind Hall." }
+      ],
+      "post_victory_dialogue": [
+        { "speaker": "admin_voss", "text": "Siphon relays severed... the sky-arches are discharging! Regroup at Worldhearth Descent immediately!" }
+      ]
+    },
+    "act3_descent_push": {
+      "step_from": 3,
+      "step_to": 4,
+      "scene_path": "res://scenes/landmarks/WorldhearthDescent.tscn",
+      "trainer_id": "admin_voss_act3",
+      "banner_title": "OBSIDIAN SYNDICATE — ACT 3",
+      "banner_subtitle": "CALDERA LIFT SECURED · PATH TO KAEL OPEN",
+      "intro_dialogue": [
+        { "speaker": "admin_voss", "text": "Caldera Lift lockdown engaged. Grunts, form perimeter—nobody descends to Worldhearth Caldera before ignition!" },
+        { "speaker": "vex", "text": "I used to think strength meant racing ahead alone... watching you stand up for these islands changed my mind. I've got the grunts—break through Voss!" }
+      ],
+      "post_victory_dialogue": [
+        { "speaker": "vex", "text": "Lift controls are green! Go stop Director Kael before that Rift-Capacitor tears Worldhearth apart—I'll guard your back up here!" }
+      ]
+    },
+    "act3_caldera_climax": {
+      "step_from": 4,
+      "step_to": 6,
+      "scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
+      "trainer_id": "director_kael_climax",
+      "banner_title": "ACT 3 CLIMAX — RIFT-CAPACITOR SHATTERED",
+      "banner_subtitle": "WORLDHEARTH SAVED · SKY BREACH DETECTED",
+      "kael_intro_dialogue": [
+        { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
+        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
+      ],
+      "phase2_destabilize_dialogue": [
+        { "speaker": "RIVAL VEX", "text": "Made it! Kael—step away from that console, it's going to blow!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Too late! The Rift-Capacitor already pulled the magma vein dry. Listen—the caldera is answering!" },
+        { "speaker": "DIRECTOR KAEL", "text": "It's rejecting the tether! The Accord won't bend to the capacitor!" },
+        { "speaker": "RIVAL VEX", "text": "It's enraged—calm it down before it brings the summit down! I'll keep Kael off the controls!" }
+      ],
+      "phase3_sky_breach_dialogue": [
+        { "speaker": "director_kael", "text": "Wait—no! The excess rift energy isn't dispersing... it's firing straight through the caldera ceiling toward Worldhearth Observatory!" },
+        { "speaker": "vex", "text": "That violet-gold beam punched clean into the upper atmosphere! The Rift-Capacitor just shattered—we did it, Worldhearth is safe!" }
+      ]
+    },
+    "postgame_ginkgo_radio": {
+      "story_id": "fractured_sky",
+      "banner_title": "NEW SIDE STORY — THE FRACTURED SKY",
+      "banner_subtitle": "Meet Prof. Ginkgo at Worldhearth Observatory",
+      "dialogue": [
+        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
+        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
+        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
+        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." }
+      ]
+    }
+  }
+}

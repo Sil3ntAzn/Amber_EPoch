@@ -13,12 +13,12 @@ signal node_battle_requested(node: Dictionary, battle_context: Dictionary)
 signal utility_resolved(utility_id: String, result: Dictionary)
 signal expedition_aborted
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.142, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.32, 0.36, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.36, 0.38, 1.0)
 
 const TYPE_COLORS: Dictionary = {
 	"fire":     Color(1.0, 0.44, 0.18),
@@ -63,6 +63,9 @@ func _init(exp_manager: ExpeditionManager = null, font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	if manager == null:
 		manager = ExpeditionManager.new()
 		manager.begin_expedition()
@@ -70,6 +73,7 @@ func _ready() -> void:
 			manager.select_draft_rental(r, 0)
 	_build_ui()
 	refresh_map()
+	call_deferred("_reposition_node_buttons")
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -100,7 +104,7 @@ func refresh_map() -> void:
 				r_tag = " [%s]" % str(m["held_item"]).replace("_", " ").left(6).to_upper()
 			parts.append("[%d]%s %d/%d%s" % [
 				i + 1,
-				str(m.get("display_name", "?")).left(8),
+				str(m.get("display_name", "?")).left(12),
 				int(m.get("hp", 0)),
 				int(m.get("max_hp", 1)),
 				r_tag,
@@ -151,6 +155,10 @@ func trigger_utility_choice(utility_id: String, params: Dictionary = {}) -> Dict
 func abort_expedition() -> void:
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cancel")
+	if GameState != null and GameState.is_expedition_run_active:
+		GameState.restore_expedition_party_backup()
+	if manager != null:
+		manager.run_active = false
 	expedition_aborted.emit()
 	queue_free()
 
@@ -216,7 +224,23 @@ func _rebuild_node_buttons() -> void:
 			btn.pressed.connect(func() -> void: choose_node(cf, cn))
 			_graph_canvas.add_child(btn)
 			_node_buttons.append(btn)
-			_node_button_meta.append({ "floor": fl_num, "index": n_idx, "selectable": is_sel })
+			_node_button_meta.append({ "floor": fl_num, "index": n_idx, "total": floor_arr.size(), "selectable": is_sel })
+
+
+func _reposition_node_buttons() -> void:
+	if not is_instance_valid(_graph_canvas):
+		return
+	for i in range(mini(_node_buttons.size(), _node_button_meta.size())):
+		var btn: Button = _node_buttons[i]
+		if not is_instance_valid(btn):
+			continue
+		var meta: Dictionary = _node_button_meta[i]
+		var fl_num: int = int(meta.get("floor", 1))
+		var n_idx: int = int(meta.get("index", 0))
+		var tot: int = int(meta.get("total", 1))
+		var pos: Vector2 = get_node_canvas_pos(fl_num, n_idx, tot)
+		btn.position = pos - btn.size * 0.5
+	_graph_canvas.queue_redraw()
 
 
 func _wire_node_focus() -> void:
@@ -367,7 +391,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionMapPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 226.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_AMBER, 2, 6))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -379,12 +403,12 @@ func _build_ui() -> void:
 
 	_floor_lbl = Label.new()
 	_floor_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(_floor_lbl, 8, COLOR_CYAN)
+	_style_label(_floor_lbl, 8, COLOR_AMBER)
 	hdr.add_child(_floor_lbl)
 
 	_hearts_lbl = Label.new()
 	_hearts_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_style_label(_hearts_lbl, 7, COLOR_AMBER)
+	_style_label(_hearts_lbl, 7, Color("#F5EFE6"))
 	hdr.add_child(_hearts_lbl)
 
 	# Procedural 4-Floor Branching Map Canvas
@@ -392,11 +416,12 @@ func _build_ui() -> void:
 	_graph_canvas.owner_map = self
 	_graph_canvas.custom_minimum_size = Vector2(352.0, 128.0)
 	_graph_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_graph_canvas.resized.connect(_reposition_node_buttons)
 	vbox.add_child(_graph_canvas)
 
 	# Carryover Solo Squad Strip
 	var squad_bar := PanelContainer.new()
-	squad_bar.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_CYAN.darkened(0.30), 1, 3))
+	squad_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 3, Color("#8C6239")))
 	vbox.add_child(squad_bar)
 
 	_squad_lbl = Label.new()
@@ -417,7 +442,7 @@ func _build_ui() -> void:
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_status_lbl.text = "Select a glowing path toward the Floor 4 Apex Lair."
-	_style_label(_status_lbl, 6, COLOR_CYAN)
+	_style_label(_status_lbl, 6, Color("#E5D6B8"))
 	foot.add_child(_status_lbl)
 
 	# Utility Side-Node Modal Overlay
@@ -476,8 +501,8 @@ class _ExpeditionGraphCanvas extends Control:
 	func _draw() -> void:
 		if owner_map == null or owner_map.manager == null:
 			return
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.10, 0.96))
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.898, 1.0, 0.55), false, 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#111218"))
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#8C6239"), false, 1.0)
 
 		var map_data: Array[Array] = owner_map.manager.map_nodes
 		for f_idx in range(map_data.size() - 1):
@@ -491,5 +516,5 @@ class _ExpeditionGraphCanvas extends Control:
 					var j: int = int(ni)
 					if j >= 0 and j < floor_b.size():
 						var pos_b: Vector2 = owner_map.get_node_canvas_pos(f_idx + 2, j, floor_b.size())
-						var line_col := Color(1.0, 0.690, 0.125, 0.92) if is_active_branch else Color(0.0, 0.898, 1.0, 0.35)
+						var line_col := Color("#F4A236") if is_active_branch else Color(0.68, 0.50, 0.30, 0.48)
 						draw_line(pos_a, pos_b, line_col, 2.0 if is_active_branch else 1.2)

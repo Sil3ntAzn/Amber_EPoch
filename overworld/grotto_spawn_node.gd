@@ -372,12 +372,9 @@ func _spawn_collect_burst(was_hidden: bool) -> void:
 	burst.color = Color(0.24, 0.94, 1.0) if was_hidden else Color(1.0, 0.78, 0.26)
 	get_parent().add_child(burst)
 	burst.emitting = true
-	var burst_ref: WeakRef = weakref(burst)
-	get_tree().create_timer(0.7).timeout.connect(func() -> void:
-		var node: Variant = burst_ref.get_ref()
-		if node is Node and is_instance_valid(node):
-			(node as Node).queue_free()
-	, CONNECT_ONE_SHOT)
+	var b_tw := burst.create_tween()
+	b_tw.tween_interval(0.7)
+	b_tw.tween_callback(burst.queue_free)
 
 
 func _show_item_banner(text_msg: String, border_col: Color) -> void:
@@ -415,13 +412,9 @@ func _show_item_banner(text_msg: String, border_col: Color) -> void:
 	lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
 	panel.add_child(lbl)
 
-	if get_tree() != null:
-		var layer_ref: WeakRef = weakref(layer)
-		get_tree().create_timer(2.4).timeout.connect(func() -> void:
-			var node: Variant = layer_ref.get_ref()
-			if node is Node and is_instance_valid(node):
-				(node as Node).queue_free()
-		, CONNECT_ONE_SHOT)
+	var l_tw := layer.create_tween()
+	l_tw.tween_interval(2.4)
+	l_tw.tween_callback(layer.queue_free)
 
 
 func _draw() -> void:

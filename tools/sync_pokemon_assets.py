@@ -1,0 +1,834 @@
+#!/usr/bin/env python3
+"""
+Amber Epoch — External Pokemon Asset & Data Bulk Importer
+(tools/sync_pokemon_assets.py)
+
+Pulls:
+  1. Official Pokemon stats, types, abilities, moves, Gen 1-9 .ogg cries, and optional
+     front/shiny sprites from PokeAPI.
+  2. Official SFX (including mapping Infinite Fusion's Shiny.* -> shiny_sparkle_chime.<ext>),
+     BGM tracks, fallback Cries, and PBS pokemon.txt / moves.txt overrides from a local
+     Pokemon Infinite Fusion (or infinitefusion-e18) folder.
+  3. Generates valid Godot 4 .import configs automatically:
+       - Pixel-art PNGs: lossless compress/mode=0, mipmaps/generate=false (nearest-neighbor).
+       - SFX, cries, shiny_sparkle_chime: loop=false (WAV edit/loop_mode=0).
+       - BGM tracks: loop=true (WAV edit/loop_mode=1).
+  4. Strictly protects all custom Amber Epoch originals (kindlony, finnyx, cycylo,
+     evolutions, and all 16 Original/Fossil Legendaries in data/original_legendaries.json).
+
+Dependencies: Standard Python 3 library ONLY (urllib, json, shutil, pathlib, argparse, re, subprocess).
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Dict, Iterable, List, Optional, Set, Tuple
+
+DEFAULT_PROJECT_ROOT = Path(__file__).resolve().parent.parent
+POKEAPI_POKEMON_URL = "https://pokeapi.co/api/v2/pokemon/{dex_id}/"
+POKEAPI_CRY_LATEST_URL = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/{dex_id}.ogg"
+POKEAPI_CRY_LEGACY_URL = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/legacy/{dex_id}.ogg"
+POKEAPI_SPRITE_FRONT_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/{dex_id}.png"
+POKEAPI_SPRITE_SHINY_URL = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/shiny/{dex_id}.png"
+
+USER_AGENT = "AmberEpochAssetSync/1.0 (+Godot4-Tools)"
+AUDIO_EXTS = (".ogg", ".wav", ".mp3")
+
+ROTOM_BASE_ID = 479
+ROTOM_FORM_IDS = [
+    10008,  # rotom-heat
+    10009,  # rotom-wash
+    10010,  # rotom-frost
+    10011,  # rotom-fan
+    10012,  # rotom-mow
+]
+
+# Protected Amber Epoch originals that MUST NEVER be overwritten
+BASE_PROTECTED_ORIGINALS: Set[str] = {
+    "kindlony", "pyrodon", "calderex",
+    "finnyx", "tidalyx", "spinosurge",
+    "cycylo", "verdalo", "tricerock",
+    "microrapt", "velorix", "trilobug", "archaoplume", "ankylith", "nautilore",
+    "sapshell", "amberglow", "nectaraptor", "resinmaw", "cycadwing", "gildodon",
+    "ashenmaw", "monsoodon", "fulgurops", "thalassor", "pteravolt", "cryodon",
+    "ignition_fossil", "conduit_fossil", "extinction_fossil",
+    "fossil_apex_triassic", "fossil_apex_jurassic", "fossil_apex_cretaceous",
+    "fossil_tricore_sovereign", "fossil_triple_apex", "kindle_tri_starter",
+    "pyrotitan", "pyrotitan_primal", "zephyrodon", "zephyrodon_primal",
+    "kretaclaw", "kretaclaw_primal", "glaciopleur", "fulguiraptor",
+    "mireloth", "sylvasaur", "bronzolith", "aetherwing", "ochregeist",
+    "ambrix", "chicxulux", "accordia", "accordia_primal",
+    "pyrotyrannus", "thalassodon", "terrakylos", "cryopleurodon",
+    "ferroceratops", "aetheropteryx", "umbraraptor", "solarchaeon",
+    "ignisuchus", "chronosaur", "magmalith",
+}
+
+# Exact PIF Audio/SE filename stem -> normalized Amber Epoch SFX stem
+PIF_CORE_SFX_MAP: Dict[str, str] = {
+    "shiny": "shiny_sparkle_chime",
+    "pkmn exp full": "pkmn_exp_full",
+    "pkmn exp gain": "pkmn_exp_gain",
+    "battle damage": "pif_battle_damage",
+    "battle damage normal": "pif_battle_damage_normal",
+    "battle damage super": "pif_battle_damage_super",
+    "battle damage weak": "pif_battle_damage_weak",
+    "battle ball throw": "pif_battle_ball_throw",
+    "battle throw": "pif_battle_ball_throw",
+    "battle ball hit": "pif_battle_ball_hit",
+    "battle ball shake": "pif_battle_ball_shake",
+    "battle ball drop": "pif_battle_ball_drop",
+    "battle catch click": "pif_battle_catch_click",
+    "battle recall": "pif_battle_recall",
+    "gui sel decision": "pif_gui_sel_decision",
+    "gui sel cursor": "pif_gui_sel_cursor",
+    "gui sel cancel": "pif_gui_sel_cancel",
+    "gui sel buzzer": "pif_gui_sel_buzzer",
+    "gui menu open": "pif_gui_menu_open",
+    "gui menu close": "pif_gui_menu_close",
+}
+
+# Core battle & UI sound keywords to copy from Infinite Fusion's Audio/SE/
+PIF_SFX_KEYWORDS = (
+    "battle",
+    "ball",
+    "exp",
+    "faint",
+    "damage",
+    "recall",
+    "stat",
+    "heal",
+    "gui",
+    "sel",
+    "buzzer",
+    "level",
+    "hit",
+)
+
+# BGM filename keywords to select battle/wild/legendary/trainer tracks from PIF Audio/BGM
+PIF_BGM_KEYWORDS = (
+    "battle", "wild", "legend", "boss", "champion", "gym", "rival",
+    "trainer", "elite", "rocket", "victory", "encounter", "tower",
+)
+
+
+def normalize_id(raw: str) -> str:
+    s = raw.strip().lower().replace("-", "_").replace(" ", "_")
+    s = re.sub(r"[^a-z0-9_]+", "", s)
+    s = re.sub(r"_+", "_", s).strip("_")
+    return s
+
+
+def load_protected_originals(project_root: Path) -> Set[str]:
+    protected = set(BASE_PROTECTED_ORIGINALS)
+    orig_json = project_root / "data" / "original_legendaries.json"
+    if orig_json.is_file():
+        try:
+            data = json.loads(orig_json.read_text(encoding="utf-8"))
+            if isinstance(data, dict):
+                for raw_id in data.get("legendary_order", []):
+                    protected.add(normalize_id(str(raw_id)))
+                for raw_id in (data.get("legendaries", {}) or {}).keys():
+                    protected.add(normalize_id(str(raw_id)))
+                fossils = data.get("preserved_story_fossil_legendaries", {}) or {}
+                for raw_id in fossils.get("species_ids", []):
+                    protected.add(normalize_id(str(raw_id)))
+            elif isinstance(data, list):
+                for entry in data:
+                    if isinstance(entry, dict) and entry.get("species_id"):
+                        protected.add(normalize_id(str(entry["species_id"])))
+        except Exception as exc:
+            print(f"[WARN] Could not read {orig_json}: {exc}", file=sys.stderr)
+    return protected
+
+
+def to_res_path(project_root: Path, abs_path: Path) -> str:
+    rel = abs_path.resolve().relative_to(project_root.resolve())
+    return "res://" + rel.as_posix()
+
+
+def write_png_import(project_root: Path, png_path: Path) -> None:
+    """Writes a Godot 4 lossless, zero-mipmap .import sidecar for pixel-art sprites."""
+    res_p = to_res_path(project_root, png_path)
+    content = (
+        "[remap]\n\n"
+        'importer="texture"\n'
+        'type="CompressedTexture2D"\n'
+        "metadata={\n"
+        '"vram_texture": false\n'
+        "}\n\n"
+        "[deps]\n\n"
+        f'source_file="{res_p}"\n\n'
+        "[params]\n\n"
+        "compress/mode=0\n"
+        "compress/high_quality=false\n"
+        "compress/lossy_quality=0.7\n"
+        "compress/uastc_level=0\n"
+        "compress/rdo_quality_loss=0.0\n"
+        "compress/hdr_compression=1\n"
+        "compress/normal_map=0\n"
+        "compress/channel_pack=0\n"
+        "mipmaps/generate=false\n"
+        "mipmaps/limit=-1\n"
+        "roughness/mode=0\n"
+        'roughness/src_normal=""\n'
+        "process/channel_remap/red=0\n"
+        "process/channel_remap/green=1\n"
+        "process/channel_remap/blue=2\n"
+        "process/channel_remap/alpha=3\n"
+        "process/fix_alpha_border=true\n"
+        "process/premult_alpha=false\n"
+        "process/normal_map_invert_y=false\n"
+        "process/hdr_as_srgb=false\n"
+        "process/hdr_clamp_exposure=false\n"
+        "process/size_limit=0\n"
+        "detect_3d/compress_to=1\n"
+    )
+    import_path = Path(str(png_path) + ".import")
+    import_path.write_text(content, encoding="utf-8")
+
+
+def write_audio_import(project_root: Path, audio_path: Path, loop: bool) -> None:
+    """Writes a valid Godot 4 .import sidecar enforcing loop=false on SFX/cries and loop=true on BGM."""
+    ext = audio_path.suffix.lower()
+    res_p = to_res_path(project_root, audio_path)
+    loop_bool = "true" if loop else "false"
+    if ext == ".ogg":
+        content = (
+            "[remap]\n\n"
+            'importer="oggvorbisstr"\n'
+            'type="AudioStreamOggVorbis"\n\n'
+            "[deps]\n\n"
+            f'source_file="{res_p}"\n\n'
+            "[params]\n\n"
+            f"loop={loop_bool}\n"
+            "loop_offset=0\n"
+            "bpm=0\n"
+            "beat_count=0\n"
+            "bar_beats=4\n"
+        )
+    elif ext == ".mp3":
+        content = (
+            "[remap]\n\n"
+            'importer="mp3"\n'
+            'type="AudioStreamMP3"\n\n'
+            "[deps]\n\n"
+            f'source_file="{res_p}"\n\n'
+            "[params]\n\n"
+            f"loop={loop_bool}\n"
+            "loop_offset=0\n"
+            "bpm=0\n"
+            "beat_count=0\n"
+            "bar_beats=4\n"
+        )
+    elif ext == ".wav":
+        wav_loop_mode = 1 if loop else 0
+        content = (
+            "[remap]\n\n"
+            'importer="wav"\n'
+            'type="AudioStreamWAV"\n\n'
+            "[deps]\n\n"
+            f'source_file="{res_p}"\n\n'
+            "[params]\n\n"
+            "force/8_bit=false\n"
+            "force/mono=false\n"
+            "force/max_rate=false\n"
+            "force/max_rate_hz=44100\n"
+            "edit/trim=false\n"
+            "edit/normalize=false\n"
+            f"edit/loop_mode={wav_loop_mode}\n"
+            "edit/loop_begin=0\n"
+            "edit/loop_end=-1\n"
+            "compress/mode=2\n"
+        )
+    else:
+        return
+    import_path = Path(str(audio_path) + ".import")
+    import_path.write_text(content, encoding="utf-8")
+
+
+def parse_dex_ids(expr: str) -> List[int]:
+    ids: List[int] = []
+    seen: Set[int] = set()
+    for part in expr.split(","):
+        tok = part.strip()
+        if not tok:
+            continue
+        if "-" in tok:
+            bounds = tok.split("-", 1)
+            try:
+                lo, hi = int(bounds[0].strip()), int(bounds[1].strip())
+                if lo > hi:
+                    lo, hi = hi, lo
+                for n in range(max(1, lo), hi + 1):
+                    if n not in seen:
+                        seen.add(n)
+                        ids.append(n)
+            except ValueError:
+                print(f"[WARN] Ignoring invalid dex range token: {tok}", file=sys.stderr)
+        else:
+            try:
+                n = int(tok)
+                if n > 0 and n not in seen:
+                    seen.add(n)
+                    ids.append(n)
+            except ValueError:
+                print(f"[WARN] Ignoring invalid dex ID token: {tok}", file=sys.stderr)
+    return ids
+
+
+def parse_roster_manifest(project_root: Path, roster_arg: str) -> List[int]:
+    resolved = roster_arg
+    if resolved.startswith("res://"):
+        resolved = str(project_root / resolved[len("res://"):])
+    rpath = Path(resolved)
+    if not rpath.is_file():
+        print(f"[WARN] Roster manifest not found: {rpath}", file=sys.stderr)
+        return []
+    raw = json.loads(rpath.read_text(encoding="utf-8"))
+    found: List[int] = []
+    seen: Set[int] = set()
+
+    def _collect(obj: object) -> None:
+        if isinstance(obj, dict):
+            for k in ("dex_id", "national_dex_id", "pokedex_id"):
+                v = obj.get(k)
+                if isinstance(v, int) and v > 0 and v not in seen:
+                    seen.add(v)
+                    found.append(v)
+            for v in obj.values():
+                _collect(v)
+        elif isinstance(obj, list):
+            for it in obj:
+                if isinstance(it, int) and it > 0 and it not in seen:
+                    seen.add(it)
+                    found.append(it)
+                else:
+                    _collect(it)
+
+    _collect(raw)
+    return found
+
+
+def http_get_bytes(url: str, timeout: float = 15.0) -> Optional[bytes]:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status == 200:
+                return resp.read()
+    except urllib.error.HTTPError as err:
+        if err.code != 404:
+            print(f"[WARN] HTTP {err.code} fetching {url}", file=sys.stderr)
+    except Exception as exc:
+        print(f"[WARN] Request failed for {url}: {exc}", file=sys.stderr)
+    return None
+
+
+def fetch_pokeapi_species(
+    project_root: Path,
+    dex_ids: List[int],
+    protected: Set[str],
+    download_sprites: bool,
+    force: bool,
+    rate_delay: float = 0.08,
+) -> Tuple[int, int, int, Dict[int, str]]:
+    """Fetches species metadata, cries, and optional front/shiny PNGs from PokeAPI."""
+    out_json = project_root / "data" / "imported_official_species.json"
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    cries_dir = project_root / "assets" / "audio" / "cries"
+    cries_dir.mkdir(parents=True, exist_ok=True)
+    front_dir = project_root / "assets" / "sprites" / "battlers"
+    shiny_dir = front_dir / "shiny"
+    if download_sprites:
+        front_dir.mkdir(parents=True, exist_ok=True)
+        shiny_dir.mkdir(parents=True, exist_ok=True)
+
+    existing_db: Dict[str, dict] = {}
+    if out_json.is_file():
+        try:
+            loaded = json.loads(out_json.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_db = loaded.get("species", loaded) if "species" in loaded else loaded
+        except Exception:
+            existing_db = {}
+
+    dex_to_species: Dict[int, str] = {}
+    for sid, rec in existing_db.items():
+        if isinstance(rec, dict) and isinstance(rec.get("dex_id"), int):
+            dex_to_species[rec["dex_id"]] = sid
+
+    imported_species = 0
+    imported_cries = 0
+    imported_sprites = 0
+
+    for dex_id in dex_ids:
+        existing_sid = dex_to_species.get(dex_id)
+        need_meta = force or (existing_sid is None)
+
+        species_id = existing_sid
+        if need_meta:
+            raw_bytes = http_get_bytes(POKEAPI_POKEMON_URL.format(dex_id=dex_id))
+            if raw_bytes is None:
+                continue
+            try:
+                payload = json.loads(raw_bytes.decode("utf-8"))
+            except Exception as exc:
+                print(f"[WARN] Invalid JSON for dex #{dex_id}: {exc}", file=sys.stderr)
+                continue
+
+            species_id = normalize_id(str(payload.get("name", f"pokemon_{dex_id}")))
+            if species_id in protected:
+                print(f"[SKIP] Protected Amber Epoch original: {species_id}")
+                continue
+
+            stat_map_keys = {
+                "hp": "hp",
+                "attack": "atk",
+                "defense": "def",
+                "special-attack": "sp_atk",
+                "special-defense": "sp_def",
+                "speed": "spd",
+            }
+            base_stats: Dict[str, int] = {}
+            for st in payload.get("stats", []):
+                sname = stat_map_keys.get(str((st.get("stat") or {}).get("name", "")))
+                if sname:
+                    base_stats[sname] = int(st.get("base_stat", 50))
+
+            types = [
+                str((t.get("type") or {}).get("name", "normal")).capitalize()
+                for t in sorted(payload.get("types", []), key=lambda x: int(x.get("slot", 99)))
+            ]
+            abilities: List[str] = []
+            hidden_ability = ""
+            for ab in sorted(payload.get("abilities", []), key=lambda x: int(x.get("slot", 99))):
+                aname = normalize_id(str((ab.get("ability") or {}).get("name", "")))
+                if not aname:
+                    continue
+                if bool(ab.get("is_hidden", False)):
+                    hidden_ability = aname
+                elif aname not in abilities:
+                    abilities.append(aname)
+
+            move_pool: List[str] = []
+            for mv in payload.get("moves", []):
+                mname = normalize_id(str((mv.get("move") or {}).get("name", "")))
+                if mname and mname not in move_pool:
+                    move_pool.append(mname)
+
+            existing_db[species_id] = {
+                "dex_id": dex_id,
+                "national_dex_id": dex_id,
+                "species_id": species_id,
+                "display_name": species_id.replace("_", " ").title(),
+                "types": types or ["Normal"],
+                "base_stats": base_stats,
+                "abilities": abilities,
+                "hidden_ability": hidden_ability,
+                "height_dm": int(payload.get("height", 10)),
+                "weight_hg": int(payload.get("weight", 100)),
+                "moves": move_pool,
+            }
+            dex_to_species[dex_id] = species_id
+            imported_species += 1
+            if rate_delay > 0:
+                time.sleep(rate_delay)
+
+        if not species_id or species_id in protected:
+            continue
+
+        # Cry download: latest -> legacy fallback (with Rotom base #479 fallback for appliance forms)
+        cry_dst = cries_dir / f"{species_id}.ogg"
+        if force or not cry_dst.is_file():
+            cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=dex_id))
+            if cry_bytes is None:
+                cry_bytes = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=dex_id))
+            if cry_bytes is None and dex_id in ROTOM_FORM_IDS:
+                cry_bytes = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=ROTOM_BASE_ID))
+            if cry_bytes:
+                cry_dst.write_bytes(cry_bytes)
+                write_audio_import(project_root, cry_dst, loop=False)
+                imported_cries += 1
+
+        # Optional front & shiny official sprites
+        if download_sprites:
+            front_dst = front_dir / f"{species_id}.png"
+            if force or not front_dst.is_file():
+                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=dex_id))
+                if fbytes:
+                    front_dst.write_bytes(fbytes)
+                    write_png_import(project_root, front_dst)
+                    imported_sprites += 1
+
+            shiny_dst = shiny_dir / f"{species_id}.png"
+            if force or not shiny_dst.is_file():
+                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=dex_id))
+                if sbytes:
+                    shiny_dst.write_bytes(sbytes)
+                    write_png_import(project_root, shiny_dst)
+                    imported_sprites += 1
+
+    wrapper = {
+        "schema_version": 1,
+        "source": "pokeapi",
+        "species_count": len(existing_db),
+        "species": dict(sorted(existing_db.items())),
+    }
+    out_json.write_text(json.dumps(wrapper, indent=2) + "\n", encoding="utf-8")
+    return imported_species, imported_cries, imported_sprites, dex_to_species
+
+
+def parse_pbs_pokemon_txt(pbs_path: Path, protected: Set[str]) -> Dict[str, dict]:
+    """Parses Pokemon Essentials / Infinite Fusion PBS/pokemon.txt into normalized metadata."""
+    entries: Dict[str, dict] = {}
+    if not pbs_path.is_file():
+        return entries
+
+    cur_section = ""
+    cur_fields: Dict[str, str] = {}
+
+    def _flush() -> None:
+        nonlocal cur_section, cur_fields
+        if not cur_section and not cur_fields:
+            return
+        raw_name = cur_fields.get("InternalName", cur_fields.get("Name", cur_section))
+        sid = normalize_id(raw_name)
+        if sid and sid not in protected:
+            rec: Dict[str, object] = {"species_id": sid}
+            if cur_section.isdigit():
+                rec["pif_dex_id"] = int(cur_section)
+            if "Name" in cur_fields:
+                rec["display_name"] = cur_fields["Name"].strip()
+            types: List[str] = []
+            for tk in ("Type1", "Type2"):
+                tv = cur_fields.get(tk, "").strip()
+                if tv:
+                    types.append(tv.capitalize())
+            if "Types" in cur_fields:
+                types = [t.strip().capitalize() for t in cur_fields["Types"].split(",") if t.strip()]
+            if types:
+                rec["types"] = types
+            if "BaseStats" in cur_fields:
+                nums = [int(x.strip()) for x in cur_fields["BaseStats"].split(",") if x.strip().isdigit()]
+                if len(nums) >= 6:
+                    # Essentials order: HP, Atk, Def, Speed, SpAtk, SpDef
+                    rec["base_stats"] = {
+                        "hp": nums[0],
+                        "atk": nums[1],
+                        "def": nums[2],
+                        "spd": nums[3],
+                        "sp_atk": nums[4],
+                        "sp_def": nums[5],
+                    }
+            if "Abilities" in cur_fields:
+                rec["abilities"] = [normalize_id(a) for a in cur_fields["Abilities"].split(",") if a.strip()]
+            if "HiddenAbility" in cur_fields or "HiddenAbilities" in cur_fields:
+                ha = cur_fields.get("HiddenAbility", cur_fields.get("HiddenAbilities", ""))
+                rec["hidden_ability"] = normalize_id(ha.split(",")[0]) if ha else ""
+            entries[sid] = rec
+        cur_section = ""
+        cur_fields = {}
+
+    for line in pbs_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            _flush()
+            cur_section = s[1:-1].strip()
+        elif "=" in s:
+            k, v = s.split("=", 1)
+            cur_fields[k.strip()] = v.strip()
+    _flush()
+    return entries
+
+
+def parse_pbs_moves_txt(pbs_path: Path) -> Dict[str, dict]:
+    """Parses Pokemon Essentials / Infinite Fusion PBS/moves.txt (both CSV & v20 INI styles)."""
+    moves: Dict[str, dict] = {}
+    if not pbs_path.is_file():
+        return moves
+
+    cur_section = ""
+    cur_fields: Dict[str, str] = {}
+
+    def _flush_ini() -> None:
+        nonlocal cur_section, cur_fields
+        if not cur_section:
+            return
+        mid = normalize_id(cur_section)
+        if mid:
+            moves[mid] = {
+                "move_id": mid,
+                "display_name": cur_fields.get("Name", mid.replace("_", " ").title()),
+                "type": cur_fields.get("Type", "Normal").capitalize(),
+                "category": cur_fields.get("Category", "Physical"),
+                "power": int(cur_fields.get("Power", "0")) if cur_fields.get("Power", "0").isdigit() else 0,
+                "accuracy": int(cur_fields.get("Accuracy", "100")) if cur_fields.get("Accuracy", "100").isdigit() else 100,
+                "pp": int(cur_fields.get("TotalPP", "15")) if cur_fields.get("TotalPP", "15").isdigit() else 15,
+            }
+        cur_section = ""
+        cur_fields = {}
+
+    for line in pbs_path.read_text(encoding="utf-8", errors="replace").splitlines():
+        s = line.strip()
+        if not s or s.startswith("#"):
+            continue
+        if s.startswith("[") and s.endswith("]"):
+            _flush_ini()
+            cur_section = s[1:-1].strip()
+        elif cur_section and "=" in s:
+            k, v = s.split("=", 1)
+            cur_fields[k.strip()] = v.strip()
+        elif not cur_section and "," in s:
+            # Essentials v18 CSV format: ID,INTERNALNAME,DisplayName,FunctionCode,Power,Type,Category,Accuracy,PP,...
+            parts = [p.strip() for p in s.split(",")]
+            if len(parts) >= 9 and parts[0].isdigit():
+                mid = normalize_id(parts[1])
+                if mid:
+                    moves[mid] = {
+                        "pif_move_id": int(parts[0]),
+                        "move_id": mid,
+                        "display_name": parts[2],
+                        "power": int(parts[4]) if parts[4].isdigit() else 0,
+                        "type": parts[5].capitalize(),
+                        "category": parts[6],
+                        "accuracy": int(parts[7]) if parts[7].isdigit() else 100,
+                        "pp": int(parts[8]) if parts[8].isdigit() else 15,
+                    }
+    _flush_ini()
+    return moves
+
+
+def sync_from_pif_dir(
+    project_root: Path,
+    pif_dir: Path,
+    protected: Set[str],
+    dex_to_species: Dict[int, str],
+    force: bool,
+    all_bgm: bool = False,
+) -> Dict[str, int]:
+    """Imports SFX (with Shiny -> shiny_sparkle_chime), BGM, fallback Cries, and PBS overrides from PIF."""
+    stats = {"sfx": 0, "bgm": 0, "cries": 0, "pif_pokemon": 0, "pif_moves": 0, "shiny_mapped": 0}
+    if not pif_dir.is_dir():
+        print(f"[WARN] Infinite Fusion folder not found: {pif_dir}", file=sys.stderr)
+        return stats
+
+    sfx_out = project_root / "assets" / "audio" / "sfx"
+    bgm_out = project_root / "assets" / "audio" / "bgm"
+    cries_out = project_root / "assets" / "audio" / "cries"
+    sfx_out.mkdir(parents=True, exist_ok=True)
+    bgm_out.mkdir(parents=True, exist_ok=True)
+    cries_out.mkdir(parents=True, exist_ok=True)
+
+    # 1. Audio/SE -> Core Battle/UI SFX + Automatic Shiny.* -> shiny_sparkle_chime.<ext>
+    se_dir = pif_dir / "Audio" / "SE"
+    if se_dir.is_dir():
+        for f in sorted(se_dir.iterdir()):
+            if not f.is_file() or f.suffix.lower() not in AUDIO_EXTS:
+                continue
+            stem_lower = f.stem.strip().lower()
+            target_stem: Optional[str] = None
+            if "shiny" in stem_lower:
+                target_stem = "shiny_sparkle_chime"
+            elif stem_lower in PIF_CORE_SFX_MAP:
+                target_stem = PIF_CORE_SFX_MAP[stem_lower]
+            else:
+                for key_pat, mapped in PIF_CORE_SFX_MAP.items():
+                    if stem_lower == key_pat or (key_pat != "shiny" and stem_lower.startswith(key_pat)):
+                        target_stem = mapped
+                        break
+                if not target_stem and any(kw in stem_lower for kw in PIF_SFX_KEYWORDS):
+                    norm_sfx = normalize_id(f.stem)
+                    if norm_sfx:
+                        target_stem = f"pif_{norm_sfx}"
+            if not target_stem:
+                continue
+            dst = sfx_out / f"{target_stem}{f.suffix.lower()}"
+            # Always map official PIF Shiny.* into shiny_sparkle_chime.<ext> so MesozoicVFXManager uses the real chime
+            if force or not dst.is_file() or target_stem == "shiny_sparkle_chime":
+                shutil.copy2(f, dst)
+                write_audio_import(project_root, dst, loop=False)
+                stats["sfx"] += 1
+                if target_stem == "shiny_sparkle_chime":
+                    stats["shiny_mapped"] = 1
+                    print(f"[OK] Mapped shiny chime: {f.name} -> {dst.name}")
+
+    # 2. Audio/BGM -> Battle / Wild / Legendary BGM Tracks (or all tracks with --all-bgm, loop=true)
+    bgm_dir = pif_dir / "Audio" / "BGM"
+    if bgm_dir.is_dir():
+        for f in sorted(bgm_dir.iterdir()):
+            if not f.is_file() or f.suffix.lower() not in AUDIO_EXTS:
+                continue
+            low = f.stem.lower()
+            if not all_bgm and not any(kw in low for kw in PIF_BGM_KEYWORDS):
+                continue
+            norm = normalize_id(f.stem)
+            if not norm:
+                continue
+            dst = bgm_out / f"pif_{norm}{f.suffix.lower()}"
+            if force or not dst.is_file():
+                shutil.copy2(f, dst)
+                write_audio_import(project_root, dst, loop=True)
+                stats["bgm"] += 1
+
+    # 3. Audio/SE/Cries -> Offline fallback cries (loop=false, never overwrite protected originals)
+    pif_cries_dir = se_dir / "Cries"
+    if pif_cries_dir.is_dir():
+        for f in sorted(pif_cries_dir.iterdir()):
+            if not f.is_file() or f.suffix.lower() not in AUDIO_EXTS:
+                continue
+            stem_raw = re.sub(r"cry$", "", f.stem.strip(), flags=re.IGNORECASE).strip("_- ")
+            species_key = ""
+            if stem_raw.isdigit():
+                dex_num = int(stem_raw)
+                species_key = dex_to_species.get(dex_num, f"dex_{dex_num:03d}")
+            else:
+                species_key = normalize_id(stem_raw)
+            if not species_key or species_key in protected:
+                continue
+            dst = cries_out / f"{species_key}{f.suffix.lower()}"
+            if force or not dst.is_file():
+                shutil.copy2(f, dst)
+                write_audio_import(project_root, dst, loop=False)
+                stats["cries"] += 1
+
+    # 4. PBS/pokemon.txt & PBS/moves.txt -> res://data/imported_pif_overrides.json
+    pbs_dir = pif_dir / "PBS"
+    if pbs_dir.is_dir():
+        pif_pokemon = parse_pbs_pokemon_txt(pbs_dir / "pokemon.txt", protected)
+        pif_moves = parse_pbs_moves_txt(pbs_dir / "moves.txt")
+        stats["pif_pokemon"] = len(pif_pokemon)
+        stats["pif_moves"] = len(pif_moves)
+        if pif_pokemon or pif_moves:
+            out_pif = project_root / "data" / "imported_pif_overrides.json"
+            out_pif.parent.mkdir(parents=True, exist_ok=True)
+            payload = {
+                "schema_version": 1,
+                "source_pif_dir": str(pif_dir),
+                "pokemon_count": len(pif_pokemon),
+                "moves_count": len(pif_moves),
+                "pokemon": pif_pokemon,
+                "moves": pif_moves,
+            }
+            out_pif.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    return stats
+
+
+def find_godot_binary(explicit: Optional[str]) -> Optional[str]:
+    if explicit and Path(explicit).is_file():
+        return explicit
+    local_app = os.environ.get("LOCALAPPDATA", "")
+    if local_app:
+        winget_dir = Path(local_app) / "Microsoft" / "WinGet" / "Packages"
+        if winget_dir.is_dir():
+            for cand in sorted(winget_dir.rglob("*Godot*console*.exe"), reverse=True):
+                return str(cand)
+    return shutil.which("godot")
+
+
+def main(argv: Optional[List[str]] = None) -> int:
+    parser = argparse.ArgumentParser(
+        description="Amber Epoch External Pokemon Asset & Data Bulk Importer (PokeAPI + Infinite Fusion)"
+    )
+    parser.add_argument("--project-root", default=str(DEFAULT_PROJECT_ROOT), help="Godot project root directory")
+    parser.add_argument("--pif-dir", default="", help="Path to local Pokemon Infinite Fusion (or infinitefusion-e18) folder")
+    parser.add_argument("--dex-ids", default="", help='National Dex IDs/ranges, e.g. "1-151,249-251,382-386"')
+    parser.add_argument("--from-roster", default="", help="Path to roster JSON manifest (supports res://...)")
+    parser.add_argument(
+        "--with-sprites",
+        "--download-sprites",
+        dest="download_sprites",
+        action="store_true",
+        help="Also download official front & shiny PNG sprites from PokeAPI",
+    )
+    parser.add_argument("--delay", type=float, default=0.1, help="Delay (seconds) between PokeAPI requests")
+    parser.add_argument("--all-bgm", action="store_true", help="Copy all Audio/BGM tracks from PIF instead of battle/boss/legendary subset")
+    parser.add_argument("--skip-pokeapi", action="store_true", help="Skip network PokeAPI requests (offline PIF sync only)")
+    parser.add_argument("--force", action="store_true", help="Overwrite existing imported files (never overwrites Amber Epoch originals)")
+    parser.add_argument("--godot-import", action="store_true", help="Invoke `godot --headless --import` after syncing")
+    parser.add_argument("--godot-bin", default="", help="Explicit path to Godot 4 console executable")
+    args = parser.parse_args(argv)
+
+    project_root = Path(args.project_root).resolve()
+    protected = load_protected_originals(project_root)
+
+    dex_ids: List[int] = []
+    if args.dex_ids:
+        dex_ids.extend(parse_dex_ids(args.dex_ids))
+    if args.from_roster:
+        for n in parse_roster_manifest(project_root, args.from_roster):
+            if n not in dex_ids:
+                dex_ids.append(n)
+    if ROTOM_BASE_ID in dex_ids:
+        for fid in ROTOM_FORM_IDS:
+            if fid not in dex_ids:
+                dex_ids.append(fid)
+
+    total_species = 0
+    total_cries = 0
+    total_sprites = 0
+    dex_to_species: Dict[int, str] = {}
+
+    print(f"=== AMBER EPOCH ASSET SYNC ({project_root}) ===")
+
+    if dex_ids and not args.skip_pokeapi:
+        total_species, total_cries, total_sprites, dex_to_species = fetch_pokeapi_species(
+            project_root=project_root,
+            dex_ids=dex_ids,
+            protected=protected,
+            download_sprites=args.download_sprites,
+            force=args.force,
+            rate_delay=args.delay,
+        )
+        print(
+            f"[PokeAPI] Species: {total_species} | Cries: {total_cries} | "
+            f"Sprites: {total_sprites} | Protected Guarded: {len(protected)}"
+        )
+
+    pif_stats = {"sfx": 0, "bgm": 0, "cries": 0, "pif_pokemon": 0, "pif_moves": 0, "shiny_mapped": 0}
+    if args.pif_dir:
+        pif_stats = sync_from_pif_dir(
+            project_root=project_root,
+            pif_dir=Path(args.pif_dir).resolve(),
+            protected=protected,
+            dex_to_species=dex_to_species,
+            force=args.force,
+            all_bgm=args.all_bgm,
+        )
+        total_cries += pif_stats["cries"]
+        print(
+            f"[Infinite Fusion] Shiny Chime: {pif_stats['shiny_mapped']} | SFX: {pif_stats['sfx']} | "
+            f"BGM: {pif_stats['bgm']} | Fallback Cries: {pif_stats['cries']}"
+        )
+
+    print(
+        f"Imported: {total_cries} cries, {pif_stats['sfx']} SFX, {total_species} species "
+        f"(BGM: {pif_stats['bgm']}, Sprites: {total_sprites}, "
+        f"PIF Overrides: {pif_stats['pif_pokemon']} pokemon / {pif_stats['pif_moves']} moves, "
+        f"Protected Originals Guarded: {len(protected)})"
+    )
+
+    if args.godot_import:
+        godot_exe = find_godot_binary(args.godot_bin or None)
+        if godot_exe:
+            print(f"[GODOT IMPORT] Running: {godot_exe} --headless --path {project_root} --import")
+            proc = subprocess.run([godot_exe, "--headless", "--path", str(project_root), "--import"])
+            return proc.returncode
+        print("[WARN] --godot-import requested, but no Godot executable was found.", file=sys.stderr)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

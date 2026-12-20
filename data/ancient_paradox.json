@@ -1,0 +1,210 @@
+{
+  "version": 1,
+  "booster_energy_drop_chance": 0.10,
+  "booster_energy_shard_price": 4,
+  "ancient_paradox": [
+    {
+      "dex_id": 984,
+      "species_id": "great_tusk",
+      "display_name": "Great Tusk",
+      "types": ["Ground", "Fighting"],
+      "base_stats": { "hp": 115, "atk": 131, "def": 131, "sp_atk": 53, "sp_def": 53, "spd": 87 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#5C6C96",
+      "habitat": "worldhearth_descent",
+      "moves": ["earthquake", "close_combat", "stone_edge", "rapid_spin"],
+      "learnset": [
+        { "level": 1, "move_id": "brick_break" },
+        { "level": 1, "move_id": "rapid_spin" },
+        { "level": 40, "move_id": "earthquake" },
+        { "level": 50, "move_id": "close_combat" },
+        { "level": 60, "move_id": "stone_edge" }
+      ]
+    },
+    {
+      "dex_id": 985,
+      "species_id": "scream_tail",
+      "display_name": "Scream Tail",
+      "types": ["Fairy", "Psychic"],
+      "base_stats": { "hp": 115, "atk": 65, "def": 99, "sp_atk": 65, "sp_def": 115, "spd": 111 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#F6A6C8",
+      "habitat": "rimwatch_ascent",
+      "moves": ["play_rough", "psychic", "dazzling_gleam", "calm_mind"],
+      "learnset": [
+        { "level": 1, "move_id": "hyper_voice" },
+        { "level": 1, "move_id": "dazzling_gleam" },
+        { "level": 40, "move_id": "psychic" },
+        { "level": 50, "move_id": "play_rough" },
+        { "level": 60, "move_id": "calm_mind" }
+      ]
+    },
+    {
+      "dex_id": 986,
+      "species_id": "brute_bonnet",
+      "display_name": "Brute Bonnet",
+      "types": ["Grass", "Dark"],
+      "base_stats": { "hp": 111, "atk": 127, "def": 99, "sp_atk": 79, "sp_def": 99, "spd": 55 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#589E54",
+      "habitat": "worldhearth_descent",
+      "moves": ["leaf_blade", "crunch", "spore", "dark_pulse"],
+      "learnset": [
+        { "level": 1, "move_id": "giga_drain" },
+        { "level": 1, "move_id": "crunch" },
+        { "level": 40, "move_id": "leaf_blade" },
+        { "level": 50, "move_id": "spore" },
+        { "level": 60, "move_id": "dark_pulse" }
+      ]
+    },
+    {
+      "dex_id": 987,
+      "species_id": "flutter_mane",
+      "display_name": "Flutter Mane",
+      "types": ["Ghost", "Fairy"],
+      "base_stats": { "hp": 55, "atk": 55, "def": 55, "sp_atk": 135, "sp_def": 135, "spd": 135 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#64A6A8",
+      "habitat": "worldhearth_descent",
+      "moves": ["moonblast", "shadow_ball", "dazzling_gleam", "calm_mind"],
+      "learnset": [
+        { "level": 1, "move_id": "dazzling_gleam" },
+        { "level": 1, "move_id": "shadow_ball" },
+        { "level": 45, "move_id": "moonblast" },
+        { "level": 55, "move_id": "power_gem" },
+        { "level": 65, "move_id": "calm_mind" }
+      ]
+    },
+    {
+      "dex_id": 988,
+      "species_id": "slither_wing",
+      "display_name": "Slither Wing",
+      "types": ["Bug", "Fighting"],
+      "base_stats": { "hp": 85, "atk": 135, "def": 79, "sp_atk": 85, "sp_def": 105, "spd": 81 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#F07834",
+      "habitat": "rimwatch_ascent",
+      "moves": ["x_scissor", "close_combat", "flare_blitz", "flame_charge"],
+      "learnset": [
+        { "level": 1, "move_id": "brick_break" },
+        { "level": 1, "move_id": "flame_charge" },
+        { "level": 40, "move_id": "x_scissor" },
+        { "level": 50, "move_id": "close_combat" },
+        { "level": 60, "move_id": "flare_blitz" }
+      ]
+    },
+    {
+      "dex_id": 989,
+      "species_id": "sandy_shocks",
+      "display_name": "Sandy Shocks",
+      "types": ["Electric", "Ground"],
+      "base_stats": { "hp": 85, "atk": 81, "def": 97, "sp_atk": 121, "sp_def": 85, "spd": 101 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#D4B658",
+      "habitat": "rimwatch_ascent",
+      "moves": ["thunderbolt", "earth_power", "power_gem", "flash_cannon"],
+      "learnset": [
+        { "level": 1, "move_id": "discharge" },
+        { "level": 1, "move_id": "earth_power" },
+        { "level": 45, "move_id": "thunderbolt" },
+        { "level": 55, "move_id": "power_gem" },
+        { "level": 65, "move_id": "flash_cannon" }
+      ]
+    },
+    {
+      "dex_id": 1005,
+      "species_id": "roaring_moon",
+      "display_name": "Roaring Moon",
+      "types": ["Dragon", "Dark"],
+      "base_stats": { "hp": 105, "atk": 139, "def": 71, "sp_atk": 55, "sp_def": 101, "spd": 119 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "color": "#38687C",
+      "habitat": "worldhearth_descent_alcove",
+      "rare_spawn_chance": 0.05,
+      "moves": ["dragon_claw", "crunch", "earthquake", "iron_head"],
+      "learnset": [
+        { "level": 1, "move_id": "dragon_claw" },
+        { "level": 1, "move_id": "crunch" },
+        { "level": 45, "move_id": "iron_head" },
+        { "level": 55, "move_id": "earthquake" },
+        { "level": 65, "move_id": "outrage" }
+      ]
+    },
+    {
+      "dex_id": 1009,
+      "species_id": "walking_wake",
+      "display_name": "Walking Wake",
+      "types": ["Water", "Dragon"],
+      "base_stats": { "hp": 99, "atk": 83, "def": 91, "sp_atk": 125, "sp_def": 83, "spd": 109 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "is_static_apex": true,
+      "static_level": 74,
+      "static_landmark": "rimwatch_ascent",
+      "static_location": "Rimwatch Geothermal Spring",
+      "signature_move": "hydro_steam",
+      "color": "#4896EC",
+      "moves": ["hydro_steam", "dragon_pulse", "flamethrower", "sunny_day"],
+      "learnset": [
+        { "level": 1, "move_id": "hydro_steam" },
+        { "level": 1, "move_id": "dragon_pulse" },
+        { "level": 45, "move_id": "flamethrower" },
+        { "level": 55, "move_id": "sunny_day" },
+        { "level": 65, "move_id": "draco_meteor" }
+      ]
+    },
+    {
+      "dex_id": 1020,
+      "species_id": "gouging_fire",
+      "display_name": "Gouging Fire",
+      "types": ["Fire", "Dragon"],
+      "base_stats": { "hp": 105, "atk": 115, "def": 121, "sp_atk": 65, "sp_def": 93, "spd": 91 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "is_static_apex": true,
+      "static_level": 74,
+      "static_landmark": "worldhearth_descent",
+      "static_location": "Worldhearth Magma Ridge",
+      "signature_move": "burning_bulwark",
+      "color": "#E85C28",
+      "moves": ["burning_bulwark", "flare_blitz", "dragon_claw", "earthquake"],
+      "learnset": [
+        { "level": 1, "move_id": "burning_bulwark" },
+        { "level": 1, "move_id": "dragon_claw" },
+        { "level": 45, "move_id": "flare_blitz" },
+        { "level": 55, "move_id": "earthquake" },
+        { "level": 65, "move_id": "outrage" }
+      ]
+    },
+    {
+      "dex_id": 1021,
+      "species_id": "raging_bolt",
+      "display_name": "Raging Bolt",
+      "types": ["Electric", "Dragon"],
+      "base_stats": { "hp": 125, "atk": 73, "def": 91, "sp_atk": 137, "sp_def": 89, "spd": 75 },
+      "ability_id": "protosynthesis",
+      "is_ancient_paradox": true,
+      "is_static_apex": true,
+      "static_level": 74,
+      "static_landmark": "rimwatch_ascent",
+      "static_location": "Rimwatch Storm-Crest",
+      "signature_move": "thunderclap",
+      "color": "#F4C834",
+      "moves": ["thunderclap", "dragon_pulse", "thunderbolt", "calm_mind"],
+      "learnset": [
+        { "level": 1, "move_id": "thunderclap" },
+        { "level": 1, "move_id": "dragon_pulse" },
+        { "level": 45, "move_id": "thunderbolt" },
+        { "level": 55, "move_id": "calm_mind" },
+        { "level": 65, "move_id": "draco_meteor" }
+      ]
+    }
+  ]
+}

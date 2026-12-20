@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/dialga_temporal.tres" id="dialga_data"]
+
+[node name="ShrineTemporalDialga" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_temporal_dialga"
+legendary_species_id = "dialga"
+boss_level = 84
+cave_theme = "astral_rift"
+biome_layout_override = "ancient_columned_ruin"
+shrine_title_override = "EPOCH TEMPORAL COLONNADE"
+entrance_style_override = "flare_primal"
+required_key_item = "apex_resonance_key"
+encounter_data = ExtResource("dialga_data")
+arena_hazard_preset = "tectonic_pulses"
+fallback_exit_scene = "res://scenes/overworld/fusion_apex_sanctum.tscn"

@@ -35,12 +35,12 @@ const ORB_COLORS: Dictionary = {
 }
 const ORB_KEYS: Array[String] = ["red", "cyan", "gold"]
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.138, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.32, 0.36, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.34, 0.36, 1.0)
 
 @export var pixel_font: Font
 @export var auto_save_on_finish: bool = true
@@ -84,6 +84,9 @@ func _init(font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	_wire_focus()
 	start_game()
@@ -117,7 +120,7 @@ func start_game() -> void:
 
 	if is_instance_valid(_start_btn):
 		_start_btn.visible = false
-	_set_status("Pop Red/Cyan/Gold Orbs (max 5) & deposit at center pedestal!", COLOR_CYAN)
+	_set_status("Pop Red/Cyan/Gold Shards (max 5) & deposit at center pedestal!", COLOR_CYAN)
 	_refresh_hud()
 	if is_instance_valid(_arena_view):
 		_arena_view.queue_redraw()
@@ -409,7 +412,7 @@ func _build_ui() -> void:
 	_panel.name = "AmberRushCabinet"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(366.0, 222.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_AMBER, 2, 6))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -420,7 +423,7 @@ func _build_ui() -> void:
 	vbox.add_child(hdr)
 
 	var title := Label.new()
-	title.text = "AMBER RUSH — ORB HARVEST ARENA"
+	title.text = "AMBER RUSH — SHARD HARVEST ARENA"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(title, 8, COLOR_AMBER)
 	hdr.add_child(title)
@@ -445,7 +448,7 @@ func _build_ui() -> void:
 	mid.add_child(side)
 
 	var info_card := PanelContainer.new()
-	info_card.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_CYAN.darkened(0.30), 1, 5))
+	info_card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, Color("#8C6239")))
 	side.add_child(info_card)
 
 	var iv := VBoxContainer.new()
@@ -543,13 +546,13 @@ class _AmberRushArena extends Control:
 	func _draw() -> void:
 		if owner_popup == null:
 			return
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.12, 1.0))
-		# Tactical storm-glass grid
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#111218"))
+		# Subtle basalt arena floor grid
 		for gx in range(16, int(size.x), 24):
-			draw_line(Vector2(gx, 0), Vector2(gx, size.y), Color(0.10, 0.22, 0.30, 0.28), 1.0)
+			draw_line(Vector2(gx, 0), Vector2(gx, size.y), Color(0.55, 0.39, 0.22, 0.16), 1.0)
 		for gy in range(16, int(size.y), 24):
-			draw_line(Vector2(0, gy), Vector2(size.x, gy), Color(0.10, 0.22, 0.30, 0.28), 1.0)
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.0, 0.90, 1.0, 0.85), false, 2.0)
+			draw_line(Vector2(0, gy), Vector2(size.x, gy), Color(0.55, 0.39, 0.22, 0.16), 1.0)
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#8C6239"), false, 2.0)
 
 		# Central Deposit Pedestal
 		var ped := AmberRushPopup.PEDESTAL_POS

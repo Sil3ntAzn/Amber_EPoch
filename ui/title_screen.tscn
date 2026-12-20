@@ -12,13 +12,20 @@ position = Vector2(192, 120)
 [node name="TitleParallax" type="ParallaxBackground" parent="."]
 layer = -10
 
-[node name="EmberParticles" type="CPUParticles2D" parent="."]
-z_index = 3
-position = Vector2(192, 236)
+[node name="DuskBackdropLayer" type="CanvasLayer" parent="."]
+layer = 5
 
-[node name="DataMoteParticles" type="CPUParticles2D" parent="."]
-z_index = 3
-position = Vector2(192, 228)
+[node name="EmberGPUParticles" type="GPUParticles2D" parent="DuskBackdropLayer"]
+texture_filter = 1
+z_index = 4
+position = Vector2(192, 232)
+visibility_rect = Rect2(-220, -240, 440, 280)
+
+[node name="CalderaEmberParticles" type="GPUParticles2D" parent="DuskBackdropLayer"]
+texture_filter = 1
+z_index = 4
+position = Vector2(192.2, 78.2)
+visibility_rect = Rect2(-120, -110, 240, 140)
 
 [node name="TitleUI" type="CanvasLayer" parent="."]
 layer = 10

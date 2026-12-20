@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="FerryDock" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "ferry_dock"
+building_preset = "custom"
+building_id = "ferry_dock"
+building_title = "COASTAL FERRY DOCK"
+plaque_short_label = "FERRY DOCK"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+footprint_size = Vector2(84, 52)
+facade_height = 48.0
+roof_height = 32.0
+door_width = 24.0
+accent_color = Color(0.32, 0.86, 0.98, 1.0)
+hologram_icon = "none"
+exit_tile_offset = Vector2(0, 22)

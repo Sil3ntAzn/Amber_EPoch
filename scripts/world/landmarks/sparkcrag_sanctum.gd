@@ -1,0 +1,218 @@
+class_name SparkcragSanctum
+extends LandmarkStageBase
+
+## Post-Act 1 — Sparkcrag Sanctum (res://scenes/landmarks/SparkcragSanctum.tscn).
+## Sunken volcanic basalt shrine inspired by Johto's Burned Tower where Raikou, Entei, and
+## Suicune slumber atop a carved First Accord basalt dais until awakened by the player!
+## Target Capture: _visual_check/88b_johto_beasts_sanctum_cutscene.png
+
+signal beasts_awakened(unlocked_species: Array[String])
+
+@export var auto_trigger_roamer_cutscene: bool = true
+
+var _dais_glow_rings: Array[MeshInstance3D] = []
+var _ember_particles: GPUParticles3D = null
+
+
+func _ready() -> void:
+	landmark_id = "sparkcrag_sanctum"
+	landmark_title = "SPARKCRAG SANCTUM"
+	landmark_subtitle = "POST-ACT 1 · ASHEN BASALT DAIS"
+	super._ready()
+	if auto_trigger_roamer_cutscene:
+		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _get_default_camera_pose() -> Dictionary:
+	return { "pos": Vector3(0.0, 5.2, 9.4), "rot": Vector3(-23.0, 0.0, 0.0), "fov": 38.0 }
+
+
+func _get_default_env_colors() -> Dictionary:
+	return {
+		"bg": Color("#140D12"),
+		"ambient": Color("#543A34"),
+		"ambient_energy": 0.94,
+		"sun_color": Color("#FFD292"),
+		"sun_energy": 1.38,
+		"sun_rot": Vector3(-46.0, -22.0, 0.0),
+		"fog_enabled": true,
+		"fog_color": Color("#1F1316"),
+		"fog_density": 0.011,
+		"glow_intensity": 0.70,
+	}
+
+
+func _build_landmark_geometry() -> void:
+	var floor_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#4A4448"), Vector3(6.0, 6.0, 1.0), 0.84)
+	var dais_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#343038"), Vector3(3.0, 3.0, 1.0), 0.82)
+	var pillar_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#2D2830"), Vector3(1.5, 2.5, 1.0), 0.88)
+	var bronze_mat := make_px_mat("", Color("#9C6F3F"), Vector3.ONE, 0.38, Color(0, 0, 0, 0), 0.0, 0.58)
+	var ember_pit := make_px_mat("res://assets/tiles/legendary_shrines/magma_lake_seamless.png", Color("#E85820"), Vector3(6.0, 6.0, 1.0), 0.30, Color("#FF4612"), 1.35)
+	var gold_glow := make_px_mat("", Color("#FFE074"), Vector3.ONE, 0.22, Color("#F4A236"), 2.0)
+	gold_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var cyan_glow := make_px_mat("", Color("#72F0FF"), Vector3.ONE, 0.22, Color("#3AD8FF"), 2.1)
+	cyan_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var spark_glow := make_px_mat("", Color("#FFE85A"), Vector3.ONE, 0.22, Color("#FFD230"), 2.1)
+	spark_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	var flame_glow := make_px_mat("", Color("#FF7442"), Vector3.ONE, 0.22, Color("#FF4A1A"), 2.1)
+	flame_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	# Deep Volcanic Subfloor & Enclosing Charred Basalt Sanctum Walls (Burned-Tower atmosphere!)
+	add_plane(stage_root, Vector2(38.0, 32.0), Vector3(0.0, -1.6, -2.0), ember_pit)
+	add_box(stage_root, Vector3(16.0, 1.6, 15.0), Vector3(0.0, -0.8, -0.4), floor_mat)
+	add_box(stage_root, Vector3(22.0, 10.0, 1.2), Vector3(0.0, 3.6, -8.2), pillar_mat)
+	add_box(stage_root, Vector3(1.2, 10.0, 18.0), Vector3(-8.4, 3.6, -0.8), pillar_mat)
+	add_box(stage_root, Vector3(1.2, 10.0, 18.0), Vector3(8.4, 3.6, -0.8), pillar_mat)
+
+	# Stepped Circular Carved-Basalt Dais for the Three Awakening Guardians!
+	add_cyl(stage_root, 4.7, 5.1, 0.28, 32, Vector3(0.0, 0.14, -2.0), dais_mat)
+	add_cyl(stage_root, 3.7, 3.95, 0.22, 32, Vector3(0.0, 0.36, -2.0), floor_mat)
+	# Approach basalt stairs from the player side
+	add_box(stage_root, Vector3(2.8, 0.16, 0.85), Vector3(0.0, 0.08, 2.75), dais_mat)
+	add_box(stage_root, Vector3(2.4, 0.26, 0.65), Vector3(0.0, 0.13, 2.10), dais_mat)
+
+	# Glowing Concentric Bronze & Amber Accord Rings etched into the Dais
+	for rad: float in [3.55, 2.35]:
+		var tr := MeshInstance3D.new()
+		var tm := TorusMesh.new()
+		tm.inner_radius = rad - 0.06
+		tm.outer_radius = rad + 0.06
+		tm.rings = 40
+		tr.mesh = tm
+		tr.position = Vector3(0.0, 0.49, -2.0)
+		tr.material_override = gold_glow
+		stage_root.add_child(tr)
+		_dais_glow_rings.append(tr)
+
+	# Three Elemental Slumber Plinths: West (Raikou Gold), Center-Front (Suicune Cyan), East (Entei Crimson)
+	var plinth_specs := [
+		{ "pos": Vector3(-2.35, 0.42, -2.2), "mat": spark_glow, "col": Color("#FFE044") },
+		{ "pos": Vector3(0.0, 0.46, -1.65), "mat": cyan_glow, "col": Color("#56E0FF") },
+		{ "pos": Vector3(2.35, 0.42, -2.2), "mat": flame_glow, "col": Color("#FF6A32") },
+	]
+	for ps in plinth_specs:
+		var pp: Vector3 = ps["pos"] as Vector3
+		add_cyl(stage_root, 0.78, 0.92, 0.16, 16, pp - Vector3(0.0, 0.04, 0.0), dais_mat)
+		var ring := MeshInstance3D.new()
+		var rtm := TorusMesh.new()
+		rtm.inner_radius = 0.68
+		rtm.outer_radius = 0.78
+		rtm.rings = 24
+		ring.mesh = rtm
+		ring.position = pp + Vector3(0.0, 0.06, 0.0)
+		ring.material_override = ps["mat"] as Material
+		stage_root.add_child(ring)
+		add_omni(stage_root, pp + Vector3(0.0, 1.1, 0.2), ps["col"] as Color, 1.85, 5.8)
+
+	# Six Fractured Charred Basalt Columns + Aged-Bronze Sanctuary Braziers + Overhead Broken Arch
+	for side: float in [-1.0, 1.0]:
+		for i in range(3):
+			var cz := 2.4 - float(i) * 3.1
+			var h := 4.8 + float(i % 2) * 1.1
+			add_cyl(stage_root, 0.48, 0.62, h, 8, Vector3(side * 5.8, h * 0.5, cz), pillar_mat)
+			add_box(stage_root, Vector3(1.18, 0.24, 1.18), Vector3(side * 5.8, 0.12, cz), bronze_mat)
+			if i != 1:
+				add_brazier(stage_root, Vector3(side * 4.45, 0.0, cz + 0.55), Color("#FF882A"), 1.35)
+		# Overhead Charred Roof Beams framing the skylight shaft
+		add_box(stage_root, Vector3(3.4, 0.42, 0.52), Vector3(side * 4.2, 5.6, -2.0), bronze_mat, Vector3(0.0, 0.0, side * -12.0))
+
+	# Twin Sunlit Skylight God-Rays descending from the Collapsed Oculus onto the Dais!
+	var ray_mat := StandardMaterial3D.new()
+	ray_mat.albedo_color = Color(1.0, 0.86, 0.56, 0.10)
+	ray_mat.emission_enabled = true
+	ray_mat.emission = Color("#FFC66E")
+	ray_mat.emission_energy_multiplier = 0.85
+	ray_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	ray_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	for sx: float in [-1.35, 1.35]:
+		add_cyl(stage_root, 1.15, 2.25, 9.2, 16, Vector3(sx, 4.4, -2.1), ray_mat, Vector3(0.0, 0.0, sx * -6.0), false)
+
+	# Floating Pixel Ash & Ember Motes
+	_ember_particles = GPUParticles3D.new()
+	_ember_particles.position = Vector3(0.0, 1.2, -1.6)
+	_ember_particles.amount = 36
+	_ember_particles.lifetime = 3.2
+	_ember_particles.preprocess = 1.6
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(6.2, 2.2, 4.6)
+	pm.gravity = Vector3(0.0, 0.55, 0.0)
+	pm.initial_velocity_min = 0.15
+	pm.initial_velocity_max = 0.55
+	_ember_particles.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.11, 0.11)
+	var emat := StandardMaterial3D.new()
+	emat.albedo_color = Color("#FFBA4A")
+	emat.emission_enabled = true
+	emat.emission = Color("#FF8628")
+	emat.emission_energy_multiplier = 2.4
+	emat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.material = emat
+	_ember_particles.draw_pass_1 = qm
+	stage_root.add_child(_ember_particles)
+
+	# Player + Follower standing on the south sanctum flagstones facing the Basalt Dais!
+	spawn_player_at(Vector3(0.0, 0.0, 3.6), 3)
+	follower_sprite = spawn_creature_3d("kindlony", Vector3(-1.45, 0.0, 3.9), 1.32, false, false, 0.04)
+
+	# Act 1 Obsidian Syndicate Siphon Staging (visible ONLY in Act 1 while syndicate_story_step == 0):
+	# Admin Petra + 2 Syndicate Grunts drilling into the basalt dais + Rival Vex backing you up!
+	var act1_syndicate_active := (GameState == null or GameState.main_story_act <= 1) and (SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() == 0)
+	if act1_syndicate_active:
+		var syn_group := Node3D.new()
+		syn_group.name = "Act1SyndicateStaging"
+		stage_root.add_child(syn_group)
+		var drill_mat := make_px_mat("", Color("#2C2632"), Vector3.ONE, 0.60, Color(0, 0, 0, 0), 0.0, 0.52)
+		var drill_glow := make_px_mat("", Color("#FF9838"), Vector3.ONE, 0.22, Color("#F4A236"), 2.2)
+		drill_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var drill_root := Node3D.new()
+		drill_root.name = "SyndicateBasaltDrill"
+		drill_root.position = Vector3(0.0, 0.46, -0.55)
+		syn_group.add_child(drill_root)
+		add_cyl(drill_root, 0.42, 0.14, 1.35, 8, Vector3(0.0, 0.68, 0.0), drill_mat)
+		add_cyl(drill_root, 0.48, 0.48, 0.16, 8, Vector3(0.0, 1.24, 0.0), drill_glow, Vector3.ZERO, false)
+		var p_sp := spawn_character_3d("admin_petra", Vector3(0.0, 0.46, 0.45), 0, 1.54)
+		var g1_sp := spawn_character_3d("syndicate_grunt", Vector3(-1.85, 0.36, -0.25), 0, 1.46)
+		var g2_sp := spawn_character_3d("syndicate_grunt", Vector3(1.85, 0.36, -0.25), 0, 1.46)
+		var v_sp := spawn_character_3d("vex", Vector3(1.55, 0.0, 3.85), 3, 1.50)
+		for s in [p_sp, g1_sp, g2_sp, v_sp]:
+			if is_instance_valid(s):
+				s.reparent(syn_group, true)
+
+
+func trigger_syndicate_sparkcrag_siphon(options: Dictionary = {}) -> Dictionary:
+	if SyndicateStoryDirector == null:
+		return { "ok": false, "reason": "no_syndicate_director" }
+	return await SyndicateStoryDirector.play_act1_sparkcrag_siphon(self, options)
+
+
+func _on_landmark_process(_delta: float) -> void:
+	for i in range(_dais_glow_rings.size()):
+		var r := _dais_glow_rings[i]
+		if is_instance_valid(r):
+			r.rotation.y += _delta * (0.28 if i == 0 else -0.36)
+
+
+func _try_auto_roamer_cutscene() -> void:
+	if RoamingCutsceneDirector == null:
+		return
+	var elig := RoamingCutsceneDirector.can_trigger_cutscene("event_johto_beasts")
+	if bool(elig.get("ok", false)):
+		await trigger_roamer_cutscene()
+
+
+func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
+	if RoamingCutsceneDirector == null:
+		return { "ok": false, "reason": "no_director" }
+	var syn_grp := stage_root.get_node_or_null("Act1SyndicateStaging") if is_instance_valid(stage_root) else null
+	if is_instance_valid(syn_grp):
+		syn_grp.visible = false
+	var res := await RoamingCutsceneDirector.play_cutscene("event_johto_beasts", self, options)
+	if bool(res.get("ok", false)):
+		var sp_arr: Array[String] = []
+		for raw_s in (res.get("unlocked_species", []) as Array):
+			sp_arr.append(str(raw_s))
+		beasts_awakened.emit(sp_arr)
+	return res

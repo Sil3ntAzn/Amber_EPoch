@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/orig_bronzolith.tres" id="enc_data"]
+
+[node name="ShrineOrigBronzolith" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_orig_bronzolith"
+legendary_species_id = "bronzolith"
+boss_level = 72
+cave_theme = "astral_rift"
+biome_layout_override = "ancient_columned_ruin"
+shrine_title_override = "BASALT HAVEN BRONZE CRUCIBLE"
+entrance_style_override = "flare_primal"
+cry_line_override = "BRRR-ZZON!! Bronze rivets lock into resonance as Bronzolith steps off the carved basalt plinth!"
+ambient_cue_override = "amb_ancient_ruin"
+shrine_bgm_override = "bgm_shrine_ancient_ruin"
+battle_bgm_override = "bgm_battle_legendary_temporal"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "tectonic_pulses"
+fallback_exit_scene = "res://scenes/overworld/basalt_haven.tscn"

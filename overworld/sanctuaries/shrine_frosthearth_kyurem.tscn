@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/kyurem_frosthearth.tres" id="kyurem_data"]
+
+[node name="ShrineFrosthearthKyurem" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_frosthearth_kyurem"
+legendary_species_id = "kyurem"
+boss_level = 76
+cave_theme = "glacial"
+biome_layout_override = "permafrost_chasm"
+shrine_title_override = "FROSTHEARTH PERMAFROST CHASM"
+entrance_style_override = "emerge_frost"
+required_key_item = "cryo_shard"
+encounter_data = ExtResource("kyurem_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/frosthearth.tscn"

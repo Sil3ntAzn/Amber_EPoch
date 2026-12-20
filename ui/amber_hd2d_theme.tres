@@ -1,0 +1,153 @@
+[gd_resource type="Theme" load_steps=10 format=3]
+
+[ext_resource type="FontFile" path="res://assets/fonts/pb_esports_display.ttf" id="font_display"]
+
+[sub_resource type="StyleBoxFlat" id="Panel_Obsidian"]
+bg_color = Color(0.078, 0.086, 0.114, 0.90)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.608, 0.294, 0.92)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+shadow_size = 3
+shadow_offset = Vector2(0, 2)
+content_margin_left = 6.0
+content_margin_top = 5.0
+content_margin_right = 6.0
+content_margin_bottom = 5.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Button_Normal"]
+bg_color = Color(0.102, 0.110, 0.145, 0.88)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.560, 0.440, 0.250, 0.62)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Button_Hover"]
+bg_color = Color(0.175, 0.148, 0.108, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.722, 0.302, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Button_Pressed"]
+bg_color = Color(0.245, 0.188, 0.106, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(1.0, 0.835, 0.450, 1.0)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Button_Disabled"]
+bg_color = Color(0.075, 0.082, 0.105, 0.65)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.320, 0.285, 0.220, 0.40)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="LineEdit_Obsidian"]
+bg_color = Color(0.062, 0.070, 0.098, 0.95)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.784, 0.608, 0.294, 0.88)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+content_margin_left = 5.0
+content_margin_top = 3.0
+content_margin_right = 5.0
+content_margin_bottom = 3.0
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Progress_BG"]
+bg_color = Color(0.068, 0.078, 0.108, 0.94)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.380, 0.320, 0.220, 0.65)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Progress_Fill"]
+bg_color = Color(0.960, 0.722, 0.302, 0.96)
+corner_radius_top_left = 2
+corner_radius_top_right = 2
+corner_radius_bottom_right = 2
+corner_radius_bottom_left = 2
+anti_aliasing = false
+
+[resource]
+default_font = ExtResource("font_display")
+default_font_size = 7
+Button/colors/font_color = Color(0.955, 0.935, 0.890, 1)
+Button/colors/font_disabled_color = Color(0.460, 0.450, 0.425, 0.85)
+Button/colors/font_focus_color = Color(1.0, 0.865, 0.520, 1)
+Button/colors/font_hover_color = Color(1.0, 0.925, 0.700, 1)
+Button/colors/font_pressed_color = Color(1.0, 0.815, 0.410, 1)
+Button/styles/disabled = SubResource("Button_Disabled")
+Button/styles/focus = SubResource("Button_Hover")
+Button/styles/hover = SubResource("Button_Hover")
+Button/styles/normal = SubResource("Button_Normal")
+Button/styles/pressed = SubResource("Button_Pressed")
+Label/colors/font_color = Color(0.960, 0.938, 0.898, 1)
+Label/colors/font_shadow_color = Color(0.02, 0.025, 0.04, 0.85)
+Label/constants/shadow_offset_x = 1
+Label/constants/shadow_offset_y = 1
+LineEdit/colors/font_color = Color(0.965, 0.945, 0.905, 1)
+LineEdit/styles/focus = SubResource("LineEdit_Obsidian")
+LineEdit/styles/normal = SubResource("LineEdit_Obsidian")
+PanelContainer/styles/panel = SubResource("Panel_Obsidian")
+ProgressBar/styles/background = SubResource("Progress_BG")
+ProgressBar/styles/fill = SubResource("Progress_Fill")

@@ -1,0 +1,11 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/props/hd2d_tree.gd" id="1"]
+
+[node name="HD2DTree" type="Node3D"]
+script = ExtResource("1")
+tree_style = "cycad_palm"
+tree_scale = 1.0
+yaw_deg = 0.0
+flip_x = false
+sway_phase = 0.0

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "glaciopleur"
+display_name = "Glaciopleur"
+level = 70
+title_tag = "BIOME GUARDIAN · PERMAFROST TIDE"
+roar_dialogue_line = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!"
+cry_sfx = "glaciopleur"
+encounter_bgm = "bgm_battle_legendary_ice"
+arena_environment_id = "coastal"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 1
+element_color = Color(0.360784, 0.894118, 1.000000, 1)
+secondary_color = Color(0.823529, 0.972549, 1.000000, 1)
+lighting_mood = "glacial_aurora"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_glaciopleur"
+sealed_inscription_title = "FROSTHEARTH SEA-VAULT"
+sealed_inscription_text = "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

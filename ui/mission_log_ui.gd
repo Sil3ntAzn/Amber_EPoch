@@ -1,0 +1,299 @@
+class_name MissionLogUI
+extends CanvasLayer
+
+## Infinite Fusion-Style Kindle Guild Mission Journal (res://ui/mission_log_ui.gd).
+## Accessible anywhere via [J] hotkey or the Pause Menu "MISSIONS" tab.
+## Styled with res://ui/amber_hd2d_theme.tres, TEXTURE_FILTER_NEAREST, and clean
+## ACTIVE / READY TO TURN IN / COMPLETED tabs + cumulative Milestone bar.
+
+signal closed
+
+@export var pixel_font: Font
+
+const TAB_NAMES: Array[String] = ["ACTIVE", "READY TO TURN IN", "COMPLETED"]
+
+var active_tab: int = 0
+var _tab_btns: Array[Button] = []
+var _list_box: VBoxContainer = null
+var _milestone_lbl: Label = null
+var _milestone_bar: ProgressBar = null
+
+
+func _ready() -> void:
+	layer = 79
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
+	_build_ui()
+	if MissionManager != null:
+		if not MissionManager.mission_progress_updated.is_connected(_on_mission_signal_3):
+			MissionManager.mission_progress_updated.connect(_on_mission_signal_3)
+		if not MissionManager.mission_completed.is_connected(_on_mission_signal_2):
+			MissionManager.mission_completed.connect(_on_mission_signal_2)
+		if not MissionManager.mission_accepted.is_connected(_on_mission_signal_1):
+			MissionManager.mission_accepted.connect(_on_mission_signal_1)
+	_refresh_view()
+
+
+func _exit_tree() -> void:
+	if MissionManager != null:
+		if MissionManager.mission_progress_updated.is_connected(_on_mission_signal_3):
+			MissionManager.mission_progress_updated.disconnect(_on_mission_signal_3)
+		if MissionManager.mission_completed.is_connected(_on_mission_signal_2):
+			MissionManager.mission_completed.disconnect(_on_mission_signal_2)
+		if MissionManager.mission_accepted.is_connected(_on_mission_signal_1):
+			MissionManager.mission_accepted.disconnect(_on_mission_signal_1)
+
+
+func _on_mission_signal_1(_a: Variant = null) -> void:
+	_refresh_view()
+
+
+func _on_mission_signal_2(_a: Variant = null, _b: Variant = null) -> void:
+	_refresh_view()
+
+
+func _on_mission_signal_3(_a: Variant = null, _b: Variant = null, _c: Variant = null) -> void:
+	_refresh_view()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close_log()
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			if k.keycode == KEY_J:
+				get_viewport().set_input_as_handled()
+				close_log()
+			elif k.keycode == KEY_Q or k.keycode == KEY_LEFT:
+				get_viewport().set_input_as_handled()
+				set_tab((active_tab - 1 + TAB_NAMES.size()) % TAB_NAMES.size())
+			elif k.keycode == KEY_E or k.keycode == KEY_RIGHT:
+				get_viewport().set_input_as_handled()
+				set_tab((active_tab + 1) % TAB_NAMES.size())
+
+
+func set_tab(idx: int) -> void:
+	active_tab = clampi(idx, 0, TAB_NAMES.size() - 1)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+	_refresh_view()
+
+
+func close_log() -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
+	closed.emit()
+	queue_free()
+
+
+func _build_ui() -> void:
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	if ResourceLoader.exists("res://ui/amber_hd2d_theme.tres"):
+		root.theme = ResourceLoader.load("res://ui/amber_hd2d_theme.tres") as Theme
+	add_child(root)
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.02, 0.03, 0.06, 0.78)
+	root.add_child(dim)
+
+	var margin := MarginContainer.new()
+	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	root.add_child(margin)
+
+	var panel := PanelContainer.new()
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
+	margin.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	panel.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 6)
+	vb.add_child(hdr)
+
+	var title := Label.new()
+	title.text = "KINDLE GUILD MISSION LOG  [J]"
+	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_lbl(title, 8, Color("#F4A236"))
+	hdr.add_child(title)
+
+	var close_btn := _make_btn("CLOSE", Color("#361B1D"), Color("#A84E4E"))
+	close_btn.pressed.connect(close_log)
+	hdr.add_child(close_btn)
+
+	# 3 Tabs: ACTIVE / READY TO TURN IN / COMPLETED
+	var tabs := HBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4)
+	vb.add_child(tabs)
+	_tab_btns.clear()
+	for i in range(TAB_NAMES.size()):
+		var tb := _make_btn(TAB_NAMES[i], Color("#1C1D24"), Color("#8C6239"))
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cap_i := i
+		tb.pressed.connect(func() -> void: set_tab(cap_i))
+		tabs.add_child(tb)
+		_tab_btns.append(tb)
+
+	# Scrollable Mission List inside recessed basalt tray
+	var list_tray := PanelContainer.new()
+	list_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_tray.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, Color("#6E5030")))
+	vb.add_child(list_tray)
+
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
+	list_tray.add_child(scroll)
+
+	_list_box = VBoxContainer.new()
+	_list_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_list_box.add_theme_constant_override("separation", 4)
+	scroll.add_child(_list_box)
+
+	# Bottom Cumulative Milestone Progress Strip
+	var foot := PanelContainer.new()
+	foot.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 4, Color("#8C6239")))
+	vb.add_child(foot)
+
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 2)
+	foot.add_child(fv)
+
+	_milestone_lbl = Label.new()
+	_style_lbl(_milestone_lbl, 6, Color("#FFD26A"))
+	fv.add_child(_milestone_lbl)
+
+	_milestone_bar = ProgressBar.new()
+	_milestone_bar.min_value = 0.0
+	_milestone_bar.max_value = 25.0
+	_milestone_bar.show_percentage = false
+	_milestone_bar.custom_minimum_size = Vector2(0.0, 5.0)
+	var bg := StyleBoxFlat.new()
+	bg.bg_color = Color("#121318")
+	bg.border_color = Color("#5C4328")
+	bg.set_border_width_all(1)
+	var fill := StyleBoxFlat.new()
+	fill.bg_color = Color("#F4A236")
+	_milestone_bar.add_theme_stylebox_override("background", bg)
+	_milestone_bar.add_theme_stylebox_override("fill", fill)
+	fv.add_child(_milestone_bar)
+
+
+func _refresh_view() -> void:
+	if MissionManager == null or _list_box == null:
+		return
+	var act_list := MissionManager.get_active_missions()
+	var rdy_list := MissionManager.get_ready_missions()
+	var cmp_list := MissionManager.get_completed_missions()
+	var counts := [act_list.size(), rdy_list.size(), cmp_list.size()]
+
+	for i in range(_tab_btns.size()):
+		var is_cur := (i == active_tab)
+		_tab_btns[i].text = "%s (%d)" % [TAB_NAMES[i], counts[i]]
+		var b_col := Color("#5EF2A8") if (i == 1 and rdy_list.size() > 0) else (Color("#F4A236") if is_cur else Color("#6E5030"))
+		_style_btn(_tab_btns[i], Color("#322515") if is_cur else Color("#1A1B20"), b_col)
+
+	for ch in _list_box.get_children():
+		ch.queue_free()
+
+	var shown: Array[Dictionary] = act_list if active_tab == 0 else (rdy_list if active_tab == 1 else cmp_list)
+	if shown.is_empty():
+		var empty_lbl := Label.new()
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.text = "No missions in this tab. Visit the 2F Med-Bay Guild Clerk to accept new contracts!" if active_tab == 0 else ("No missions ready to turn in yet." if active_tab == 1 else "No completed missions yet.")
+		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_lbl(empty_lbl, 6, Color("#C4B295"))
+		_list_box.add_child(empty_lbl)
+	else:
+		for m in shown:
+			var card := PanelContainer.new()
+			var c_border := Color("#5EF2A8") if active_tab == 1 else (Color("#6EA474") if active_tab == 2 else Color("#8C6239"))
+			card.add_theme_stylebox_override("panel", _make_box(Color("#1A1B22"), c_border, 1, 5))
+			_list_box.add_child(card)
+
+			var cv := VBoxContainer.new()
+			cv.add_theme_constant_override("separation", 2)
+			card.add_child(cv)
+
+			var top_row := HBoxContainer.new()
+			cv.add_child(top_row)
+
+			var name_l := Label.new()
+			name_l.text = "[%s] %s" % [str(m.get("category", "GUILD")), str(m.get("title", "Mission")).to_upper()]
+			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_style_lbl(name_l, 7, Color("#FFD26A"))
+			top_row.add_child(name_l)
+
+			var prog_l := Label.new()
+			var cur := int(m.get("current", 0))
+			var tgt := maxi(1, int(m.get("target", 1)))
+			prog_l.text = "READY!" if active_tab == 1 else ("DONE ✓" if active_tab == 2 else "%d/%d %s" % [cur, tgt, str(m.get("progress_label", ""))])
+			_style_lbl(prog_l, 6, c_border)
+			top_row.add_child(prog_l)
+
+			var desc_l := Label.new()
+			desc_l.text = "%s   |   Reward: %s" % [str(m.get("description", "")), str(m.get("reward_label", ""))]
+			desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_style_lbl(desc_l, 5, Color(0.84, 0.90, 0.96))
+			cv.add_child(desc_l)
+
+	var tot := MissionManager.get_total_completed_count()
+	var next_m_txt := "ALL GUILD MILESTONES UNLOCKED!"
+	for ms in MissionManager.MILESTONE_REWARDS:
+		var th := int(ms.get("threshold", 25))
+		if tot < th:
+			next_m_txt = "Next Milestone (%d/%d): %s" % [tot, th, str(ms.get("title", ""))]
+			break
+	_milestone_lbl.text = "GUILD RANK: %d COMPLETED   •   %s" % [tot, next_m_txt]
+	_milestone_bar.value = clampf(float(tot), 0.0, 25.0)
+
+
+func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", col)
+
+
+func _make_btn(txt: String, bg: Color, border: Color) -> Button:
+	var b := Button.new()
+	b.text = txt
+	_style_btn(b, bg, border)
+	return b
+
+
+func _style_btn(b: Button, bg: Color, border: Color) -> void:
+	if pixel_font != null:
+		b.add_theme_font_override("font", pixel_font)
+	b.add_theme_font_size_override("font_size", 6)
+	b.add_theme_stylebox_override("normal", _make_box(bg, border.darkened(0.22), 1, 3))
+	b.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.14), border, 1, 3))
+	b.add_theme_stylebox_override("focus", _make_box(bg.lightened(0.14), border, 1, 3))
+	b.add_theme_color_override("font_color", Color("#F5EFE6"))
+
+
+func _make_box(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.anti_aliasing = false
+	sb.set_border_width_all(bw)
+	sb.set_content_margin_all(pad)
+	return sb

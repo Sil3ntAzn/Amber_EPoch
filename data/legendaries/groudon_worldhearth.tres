@@ -1,0 +1,33 @@
+[gd_resource type="Resource" load_steps=5 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Texture2D" path="res://assets/sprites/legendaries/groudon_rearing_roar_shiny.png" id="2_shsp"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="3_shsh"]
+[ext_resource type="Texture2D" path="res://assets/sprites/legendaries/groudon_portrait_roar_shiny.png" id="4_shpt"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "groudon"
+display_name = "Groudon"
+level = 78
+title_tag = "ANCIENT AWAKENING"
+roar_dialogue_line = "GROOOOAAARRR!! The obsidian crust splits as Groudon rises from the primordial magma!"
+cry_sfx = "groudon"
+encounter_bgm = "bgm_battle_legendary_primal"
+arena_environment_id = "volcanic_cavern"
+arena_hazard_preset = "caldera_vents"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 3
+element_color = Color(1, 0.415686, 0.101961, 1)
+secondary_color = Color(1, 0.823529, 0.301961, 1)
+lighting_mood = "volcanic_crimson"
+starts_sealed = false
+required_key_item = "molten_core"
+encounter_flag = "shrine_worldhearth_groudon"
+sealed_inscription_title = "WORLDHEARTH MAGMA SEAL"
+sealed_inscription_text = "Ancient bronze glyphs smolder across the obsidian dais: 'Present the Molten Core to shatter the volcanic seal of Groudon.'"
+shiny_odds_denominator = 256
+shiny_sprite_frames = ExtResource("2_shsp")
+shiny_palette_shader = ExtResource("3_shsh")
+shiny_portrait_texture = ExtResource("4_shpt")
+debug_force_shiny = false

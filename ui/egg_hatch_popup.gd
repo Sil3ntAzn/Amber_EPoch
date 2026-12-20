@@ -58,6 +58,7 @@ static func launch_hatch_sequence(p_party_index: int, parent_node: Node = null, 
 
 
 func _ready() -> void:
+	MesozoicUIStyle.push_modal_overlay(self)
 	if is_instance_valid(_locked_player):
 		_locked_player.set_movement_locked(true)
 
@@ -126,7 +127,7 @@ func _build_ui() -> void:
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(316.0, 206.0)
-	panel.add_theme_stylebox_override("panel", _make_style(COL_BG, _accent_color, 2, 8))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -136,16 +137,21 @@ func _build_ui() -> void:
 	_title_lbl = Label.new()
 	_title_lbl.text = "OH? THE FOSSIL EGG IS HATCHING!"
 	_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_title_lbl, 9, COL_AMBER)
+	_style_label(_title_lbl, 9, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	vbox.add_child(_title_lbl)
 
-	# Procedural Egg + Hatchling Animation Stage
+	# Recessed Carved-Basalt Egg & Hatchling Spotlight Stage
+	var stage_frame := PanelContainer.new()
+	stage_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	stage_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(2, 2, MesozoicUIStyle.COL_BRONZE_BORDER))
+	vbox.add_child(stage_frame)
+
 	var stage_holder := Control.new()
-	stage_holder.custom_minimum_size = Vector2(296.0, 102.0)
+	stage_holder.custom_minimum_size = Vector2(292.0, 98.0)
 	stage_holder.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stage_holder.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	stage_holder.clip_contents = true
-	vbox.add_child(stage_holder)
+	stage_frame.add_child(stage_holder)
 
 	_egg_stage = _ProceduralEggStage.new()
 	_egg_stage.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -185,27 +191,20 @@ func _build_ui() -> void:
 	_desc_lbl.text = "Incubation conduits are surging with prehistoric energy..."
 	_desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_desc_lbl, 7, Color(0.86, 0.94, 1.0))
+	_style_label(_desc_lbl, 7, MesozoicUIStyle.COL_CREAM_TEXT)
 	vbox.add_child(_desc_lbl)
 
 	_stats_lbl = Label.new()
 	_stats_lbl.text = ""
 	_stats_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_stats_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_label(_stats_lbl, 6, COL_CYAN)
+	_style_label(_stats_lbl, 6, MesozoicUIStyle.COL_AMBER_GOLD)
 	vbox.add_child(_stats_lbl)
 
 	_confirm_btn = Button.new()
 	_confirm_btn.text = "HATCHING..."
 	_confirm_btn.disabled = true
-	if pixel_font != null:
-		_confirm_btn.add_theme_font_override("font", pixel_font)
-	_confirm_btn.add_theme_font_size_override("font_size", 7)
-	_confirm_btn.add_theme_stylebox_override("normal", _make_style(Color(0.14, 0.22, 0.32), COL_AMBER, 1, 4))
-	_confirm_btn.add_theme_stylebox_override("hover", _make_style(Color(0.20, 0.30, 0.42), COL_CYAN, 2, 4))
-	_confirm_btn.add_theme_stylebox_override("focus", _make_style(Color(0.22, 0.32, 0.46), COL_AMBER, 2, 4))
-	_confirm_btn.add_theme_stylebox_override("disabled", _make_style(Color(0.08, 0.10, 0.14), Color(0.26, 0.30, 0.38), 1, 4))
-	_confirm_btn.add_theme_color_override("font_color", Color(0.97, 0.98, 1.0))
+	MesozoicUIStyle.style_bronze_button(_confirm_btn, pixel_font, 7, true)
 	_confirm_btn.pressed.connect(close)
 	vbox.add_child(_confirm_btn)
 
@@ -359,45 +358,97 @@ class _ProceduralEggStage extends Control:
 
 	func _draw() -> void:
 		var cx := size.x * 0.5
-		var cy := size.y * 0.54
+		var cy := size.y * 0.56
 
-		# Obsidian stage floor & pulsing Paleo-Tech incubator rings
-		draw_rect(Rect2(Vector2.ZERO, size), Color(0.04, 0.06, 0.11, 1.0))
-		var pulse := 0.72 + 0.28 * sin(_t * 5.0)
-		var ring_col := Color(accent_color.r, accent_color.g, accent_color.b, 0.55 * pulse)
-		draw_arc(Vector2(cx, cy + 16.0), 42.0, 0.0, TAU, 32, Color(0.0, 0.898, 1.0, 0.35), 1.5)
-		draw_arc(Vector2(cx, cy + 16.0), 28.0, 0.0, TAU, 24, ring_col, 2.0)
+		# Warm carved-basalt incubation chamber backdrop + soft golden spotlight
+		draw_rect(Rect2(Vector2.ZERO, size), Color("#111216"))
+		var pulse := 0.78 + 0.22 * sin(_t * 4.2)
+		for ri in range(4, 0, -1):
+			var r_rad := 16.0 + float(ri) * 14.0
+			draw_circle(Vector2(cx, cy - 6.0), r_rad, Color(0.96, 0.68, 0.22, 0.045 * pulse))
+
+		# Carved stone & aged-bronze elliptical pedestal platform
+		for ring_spec in [[44.0, 14.0, Color("#241F1B"), Color("#6B4B2B")], [34.0, 10.5, Color("#1A1715"), Color("#F4A236")]]:
+			var rx: float = float(ring_spec[0])
+			var ry: float = float(ring_spec[1])
+			var fill_c: Color = ring_spec[2] as Color
+			var rim_c: Color = ring_spec[3] as Color
+			var epts := PackedVector2Array()
+			for si in range(28):
+				var sa := float(si) * TAU / 28.0
+				epts.append(Vector2(cx + cos(sa) * rx, cy + 19.0 + sin(sa) * ry))
+			draw_colored_polygon(epts, fill_c)
+			var epts_closed := epts.duplicate()
+			epts_closed.append(epts[0])
+			draw_polyline(epts_closed, Color(rim_c.r, rim_c.g, rim_c.b, 0.72 * pulse), 1.5)
+
+		# Rising warm amber incubation motes
+		for mi in range(8):
+			var phase := fposmod(_t * 0.42 + float(mi) * 0.137, 1.0)
+			var mx := cx + sin(float(mi) * 2.1 + _t * 1.4) * (28.0 + float(mi % 3) * 14.0)
+			var my := lerpf(cy + 20.0, 8.0, phase)
+			var ma := sin(phase * PI) * 0.78
+			draw_rect(Rect2(Vector2(mx, my).round(), Vector2(2.0, 2.0)), Color(1.0, 0.84, 0.40, ma))
 
 		if not egg_visible:
 			return
 
-		# Draw wobbling obsidian & amber fossil egg
-		draw_set_transform(Vector2(cx, cy + 14.0), wobble_angle, Vector2.ONE)
+		# Ground contact shadow beneath the wobbling fossil egg
+		var sh_pts := PackedVector2Array()
+		for si in range(18):
+			var sa := float(si) * TAU / 18.0
+			sh_pts.append(Vector2(cx + cos(sa) * 16.0, cy + 20.0 + sin(sa) * 5.0))
+		draw_colored_polygon(sh_pts, Color(0.02, 0.02, 0.03, 0.65))
+
+		# Detailed multi-tone shaded pixel-art prehistoric Fossil Egg
+		draw_set_transform(Vector2(cx, cy + 16.0), wobble_angle, Vector2.ONE)
 		var egg_pts := PackedVector2Array([
-			Vector2(0.0, -44.0), Vector2(14.0, -34.0), Vector2(20.0, -16.0),
-			Vector2(18.0, 2.0), Vector2(9.0, 12.0), Vector2(-9.0, 12.0),
-			Vector2(-18.0, 2.0), Vector2(-20.0, -16.0), Vector2(-14.0, -34.0),
+			Vector2(0.0, -44.0), Vector2(12.0, -37.0), Vector2(19.0, -22.0), Vector2(21.0, -6.0),
+			Vector2(17.0, 7.0), Vector2(8.0, 14.0), Vector2(-8.0, 14.0),
+			Vector2(-17.0, 7.0), Vector2(-21.0, -6.0), Vector2(-19.0, -22.0), Vector2(-12.0, -37.0),
 		])
-		draw_colored_polygon(egg_pts, Color(0.11, 0.14, 0.20))
+		draw_colored_polygon(egg_pts, Color("#3A3530"))
+		# Warm sunlit upper-left ivory/sandstone facet + lower-right obsidian shadow
+		var hi_pts := PackedVector2Array([
+			Vector2(0.0, -42.0), Vector2(9.0, -35.0), Vector2(11.0, -14.0), Vector2(-4.0, 6.0),
+			Vector2(-15.0, 3.0), Vector2(-18.0, -10.0), Vector2(-16.0, -24.0), Vector2(-10.0, -35.0),
+		])
+		draw_colored_polygon(hi_pts, Color("#564E44"))
+		var spec_pts := PackedVector2Array([
+			Vector2(-2.0, -38.0), Vector2(-9.0, -31.0), Vector2(-13.0, -18.0), Vector2(-7.0, -18.0), Vector2(-4.0, -30.0),
+		])
+		draw_colored_polygon(spec_pts, Color("#7A6F5E"))
 		var rim_pts := egg_pts.duplicate()
 		rim_pts.append(egg_pts[0])
-		draw_polyline(rim_pts, accent_color, 2.0)
+		draw_polyline(rim_pts, Color("#151210"), 2.4)
+		draw_polyline(rim_pts, Color("#B8894F"), 1.0)
 
-		# Glowing amber shell spots
-		draw_circle(Vector2(-7.0, -22.0), 4.0, Color(accent_color.r, accent_color.g, accent_color.b, 0.82))
-		draw_circle(Vector2(8.0, -10.0), 5.0, Color(0.0, 0.898, 1.0, 0.70))
-		draw_circle(Vector2(-6.0, -4.0), 3.0, Color(accent_color.r, accent_color.g, accent_color.b, 0.72))
+		# Fossilized golden-amber shell markings with crisp rim
+		for spot in [
+			[Vector2(-7.0, -23.0), 4.6, accent_color],
+			[Vector2(8.0, -11.0), 5.6, Color("#F4A236")],
+			[Vector2(-6.0, -2.0), 3.6, Color("#E89238")],
+			[Vector2(5.0, -28.0), 2.8, Color("#FFE28A")],
+		]:
+			var sp_p: Vector2 = spot[0] as Vector2
+			var sp_r: float = float(spot[1])
+			var sp_c: Color = spot[2] as Color
+			draw_circle(sp_p, sp_r + 1.0, Color("#241B12"))
+			draw_circle(sp_p, sp_r, sp_c)
+			draw_circle(sp_p + Vector2(-1.2, -1.2), sp_r * 0.42, Color("#FFF7D6"))
 
-		# Glowing fracture cracks
+		# Glowing molten-amber fracture cracks
 		if crack_level >= 1:
 			var crack1 := PackedVector2Array([
 				Vector2(-12.0, -18.0), Vector2(-4.0, -14.0), Vector2(2.0, -20.0), Vector2(10.0, -15.0)
 			])
-			draw_polyline(crack1, Color(1.0, 0.94, 0.65), 2.0)
+			draw_polyline(crack1, Color("#F4A236"), 3.0)
+			draw_polyline(crack1, Color("#FFF8D4"), 1.4)
 		if crack_level >= 2:
 			var crack2 := PackedVector2Array([
 				Vector2(-16.0, -6.0), Vector2(-6.0, -10.0), Vector2(4.0, -3.0), Vector2(15.0, -8.0)
 			])
-			draw_polyline(crack2, Color(0.25, 0.98, 1.0), 2.2)
-			draw_line(Vector2(-4.0, -14.0), Vector2(4.0, -3.0), Color(1.0, 0.96, 0.80), 2.0)
+			draw_polyline(crack2, Color("#F4A236"), 3.2)
+			draw_polyline(crack2, Color("#FFFCE6"), 1.6)
+			draw_line(Vector2(-4.0, -14.0), Vector2(4.0, -3.0), Color("#FFFCE6"), 1.8)
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

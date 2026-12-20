@@ -15,17 +15,17 @@ signal redemption_failed(prize_id: String, reason: String)
 signal tab_changed(tab_index: int)
 signal closed
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.95)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.135, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.94, 0.60, 1.0)
-const COLOR_RED: Color = Color(0.98, 0.34, 0.38, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
+const COLOR_RED: Color = Color(0.92, 0.36, 0.38, 1.0)
 
 const TAB_DEFS: Array[Dictionary] = [
-	{ "id": "tms",       "label": "RARE TMs",        "accent": Color(0.0, 0.898, 1.0) },
-	{ "id": "relics",    "label": "RARE RELICS",     "accent": Color(1.0, 0.690, 0.125) },
-	{ "id": "creatures", "label": "PRIZE CREATURES", "accent": Color(0.45, 0.96, 0.64) },
+	{ "id": "tms",       "label": "RARE TMs",        "accent": Color("#F4A236") },
+	{ "id": "relics",    "label": "RARE RELICS",     "accent": Color("#D99B44") },
+	{ "id": "creatures", "label": "PRIZE CREATURES", "accent": Color("#66C884") },
 ]
 
 const TM_PRIZES: Array[Dictionary] = [
@@ -80,6 +80,9 @@ func _init(start_tab: int = 0, font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
 	if GameState != null and not GameState.tokens_changed.is_connected(_on_tokens_changed):
 		GameState.tokens_changed.connect(_on_tokens_changed)
@@ -126,7 +129,7 @@ func select_tab(tab_idx: int, play_sfx: bool = true) -> void:
 	active_tab = clampi(tab_idx, 0, TAB_DEFS.size() - 1)
 	_selected_index = 0
 	if play_sfx and AudioManager != null:
-		AudioManager.play_sfx("ui_cursor", 0.0, 1.08)
+		AudioManager.play_ui_sfx("cursor", -2.0)
 	_update_tab_styles()
 	_rebuild_prize_list()
 	tab_changed.emit(active_tab)
@@ -392,7 +395,7 @@ func _build_ui() -> void:
 	_panel.name = "ArcadePrizePanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(362.0, 218.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_CYAN, 2, 8))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -406,7 +409,7 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = "AMBER ARCADE — PRIZE EXCHANGE TERMINAL"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 8, COLOR_CYAN)
+	_style_label(title, 8, COLOR_AMBER)
 	header.add_child(title)
 
 	_tokens_lbl = Label.new()
@@ -442,6 +445,7 @@ func _build_ui() -> void:
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_stretch_ratio = 1.45
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	MesozoicUIStyle.style_scroll_container(scroll)
 	body.add_child(scroll)
 
 	_list_box = VBoxContainer.new()
@@ -452,7 +456,7 @@ func _build_ui() -> void:
 	var detail_panel := PanelContainer.new()
 	detail_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	detail_panel.size_flags_stretch_ratio = 1.0
-	detail_panel.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_AMBER.darkened(0.25), 1, 6))
+	detail_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 5, Color("#8C6239")))
 	body.add_child(detail_panel)
 
 	var d_vbox := VBoxContainer.new()
@@ -482,7 +486,7 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.name = "StatusLabel"
 	_status_lbl.text = "Redeem Game Tokens for TMs, Held Relics, or Rare Creatures."
-	_style_label(_status_lbl, 6, Color(0.72, 0.92, 1.0))
+	_style_label(_status_lbl, 6, Color("#E5D6B8"))
 	vbox.add_child(_status_lbl)
 
 	# Footer
@@ -510,7 +514,7 @@ func _build_ui() -> void:
 	_close_btn.name = "CloseButton"
 	_close_btn.text = "CLOSE"
 	_close_btn.custom_minimum_size = Vector2(56.0, 16.0)
-	_style_button(_close_btn, Color(0.14, 0.12, 0.16), COLOR_CYAN)
+	_style_button(_close_btn, Color("#361B1D"), Color("#A84E4E"))
 	_close_btn.pressed.connect(close)
 	footer.add_child(_close_btn)
 

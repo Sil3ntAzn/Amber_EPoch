@@ -538,7 +538,15 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "sticky_web"
+      },
+      {
+        "level": 1,
         "move_id": "tackle"
+      },
+      {
+        "level": 4,
+        "move_id": "bug_bite"
       },
       {
         "level": 16,
@@ -853,11 +861,19 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "growl"
+      },
+      {
+        "level": 1,
         "move_id": "tackle"
       },
       {
-        "level": 13,
+        "level": 3,
         "move_id": "quick_attack"
+      },
+      {
+        "level": 6,
+        "move_id": "aerial_ace"
       },
       {
         "level": 17,
@@ -1049,16 +1065,20 @@
         "move_id": "tackle"
       },
       {
+        "level": 1,
+        "move_id": "tail_whip"
+      },
+      {
         "level": 4,
         "move_id": "quick_attack"
       },
       {
         "level": 7,
-        "move_id": "focus_energy"
+        "move_id": "bite"
       },
       {
-        "level": 10,
-        "move_id": "bite"
+        "level": 7,
+        "move_id": "focus_energy"
       },
       {
         "level": 22,
@@ -1283,7 +1303,15 @@
         "move_id": "leer"
       },
       {
-        "level": 9,
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 4,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 7,
         "move_id": "bite"
       },
       {
@@ -1393,18 +1421,18 @@
     "learnset": [
       {
         "level": 1,
-        "move_id": "thunder_shock"
-      },
-      {
-        "level": 5,
         "move_id": "growl"
       },
       {
-        "level": 10,
+        "level": 1,
+        "move_id": "thunder_shock"
+      },
+      {
+        "level": 4,
         "move_id": "quick_attack"
       },
       {
-        "level": 18,
+        "level": 7,
         "move_id": "thunder_wave"
       },
       {
@@ -1515,7 +1543,19 @@
     "hidden_ability": "sand_rush",
     "learnset": [
       {
-        "level": 9,
+        "level": 1,
+        "move_id": "iron_defense"
+      },
+      {
+        "level": 1,
+        "move_id": "scratch"
+      },
+      {
+        "level": 4,
+        "move_id": "mud_shot"
+      },
+      {
+        "level": 7,
         "move_id": "rapid_spin"
       },
       {
@@ -2251,8 +2291,20 @@
     "hidden_ability": "infiltrator",
     "learnset": [
       {
-        "level": 11,
+        "level": 1,
+        "move_id": "screech"
+      },
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 4,
         "move_id": "bite"
+      },
+      {
+        "level": 6,
+        "move_id": "aerial_ace"
       },
       {
         "level": 29,
@@ -2374,7 +2426,19 @@
     "hidden_ability": "chlorophyll",
     "learnset": [
       {
-        "level": 15,
+        "level": 1,
+        "move_id": "leafage"
+      },
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 5,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 8,
         "move_id": "sleep_powder"
       },
       {
@@ -3314,8 +3378,20 @@
     "hidden_ability": "swift_swim",
     "learnset": [
       {
-        "level": 5,
+        "level": 1,
+        "move_id": "pound"
+      },
+      {
+        "level": 1,
         "move_id": "water_gun"
+      },
+      {
+        "level": 5,
+        "move_id": "mud_shot"
+      },
+      {
+        "level": 8,
+        "move_id": "water_pulse"
       },
       {
         "level": 18,
@@ -3324,10 +3400,6 @@
       {
         "level": 21,
         "move_id": "body_slam"
-      },
-      {
-        "level": 28,
-        "move_id": "mud_shot"
       },
       {
         "level": 38,
@@ -5097,7 +5169,19 @@
     "hidden_ability": "levitate",
     "learnset": [
       {
-        "level": 8,
+        "level": 1,
+        "move_id": "leer"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_sneak"
+      },
+      {
+        "level": 4,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 7,
         "move_id": "mean_look"
       },
       {
@@ -5437,14 +5521,18 @@
     "learnset": [
       {
         "level": 1,
-        "move_id": "water_gun"
-      },
-      {
-        "level": 9,
         "move_id": "leer"
       },
       {
-        "level": 14,
+        "level": 1,
+        "move_id": "scratch"
+      },
+      {
+        "level": 1,
+        "move_id": "water_gun"
+      },
+      {
+        "level": 7,
         "move_id": "aqua_jet"
       },
       {
@@ -6640,12 +6728,16 @@
         "move_id": "tackle"
       },
       {
-        "level": 4,
+        "level": 1,
         "move_id": "water_gun"
       },
       {
-        "level": 7,
+        "level": 5,
         "move_id": "rapid_spin"
+      },
+      {
+        "level": 8,
+        "move_id": "psybeam"
       },
       {
         "level": 10,
@@ -7147,15 +7239,15 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
         "move_id": "water_gun"
       },
       {
-        "level": 14,
+        "level": 5,
         "move_id": "aqua_jet"
-      },
-      {
-        "level": 15,
-        "move_id": "tackle"
       },
       {
         "level": 26,
@@ -7618,12 +7710,24 @@
     "hidden_ability": "sand_stream",
     "learnset": [
       {
-        "level": 7,
-        "move_id": "bite"
+        "level": 1,
+        "move_id": "iron_defense"
       },
       {
-        "level": 10,
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 4,
         "move_id": "water_gun"
+      },
+      {
+        "level": 6,
+        "move_id": "rock_throw"
+      },
+      {
+        "level": 7,
+        "move_id": "bite"
       },
       {
         "level": 19,
@@ -7749,15 +7853,19 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "leer"
+      },
+      {
+        "level": 1,
         "move_id": "rock_throw"
       },
       {
         "level": 1,
-        "move_id": "water_gun"
+        "move_id": "scratch"
       },
       {
-        "level": 11,
-        "move_id": "leer"
+        "level": 1,
+        "move_id": "water_gun"
       },
       {
         "level": 16,
@@ -7868,6 +7976,14 @@
       {
         "level": 1,
         "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "rock_throw"
+      },
+      {
+        "level": 4,
+        "move_id": "aerial_ace"
       },
       {
         "level": 9,
@@ -9059,6 +9175,14 @@
         "move_id": "tackle"
       },
       {
+        "level": 4,
+        "move_id": "aerial_ace"
+      },
+      {
+        "level": 7,
+        "move_id": "psybeam"
+      },
+      {
         "level": 16,
         "move_id": "zen_headbutt"
       },
@@ -9310,16 +9434,24 @@
     "hidden_ability": "sniper",
     "learnset": [
       {
-        "level": 19,
+        "level": 1,
+        "move_id": "bug_bite"
+      },
+      {
+        "level": 1,
+        "move_id": "spider_web"
+      },
+      {
+        "level": 4,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 7,
         "move_id": "shadow_sneak"
       },
       {
         "level": 26,
         "move_id": "sucker_punch"
-      },
-      {
-        "level": 29,
-        "move_id": "spider_web"
       },
       {
         "level": 33,
@@ -9499,12 +9631,12 @@
         "move_id": "thunder_shock"
       },
       {
-        "level": 6,
-        "move_id": "thunder_wave"
+        "level": 1,
+        "move_id": "water_gun"
       },
       {
-        "level": 12,
-        "move_id": "water_gun"
+        "level": 5,
+        "move_id": "thunder_wave"
       },
       {
         "level": 14,
@@ -10866,10 +10998,18 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
+        "move_id": "tail_whip"
+      },
+      {
+        "level": 1,
         "move_id": "water_gun"
       },
       {
-        "level": 9,
+        "level": 6,
         "move_id": "mud_shot"
       },
       {
@@ -11407,7 +11547,11 @@
         "move_id": "tackle"
       },
       {
-        "level": 17,
+        "level": 4,
+        "move_id": "bug_bite"
+      },
+      {
+        "level": 7,
         "move_id": "rapid_spin"
       },
       {
@@ -11998,8 +12142,16 @@
         "move_id": "tackle"
       },
       {
+        "level": 4,
+        "move_id": "bug_bite"
+      },
+      {
         "level": 7,
         "move_id": "feint"
+      },
+      {
+        "level": 7,
+        "move_id": "mach_punch"
       },
       {
         "level": 10,
@@ -12221,12 +12373,20 @@
     "hidden_ability": "drought",
     "learnset": [
       {
-        "level": 6,
+        "level": 1,
         "move_id": "ember"
       },
       {
-        "level": 8,
+        "level": 1,
         "move_id": "rock_throw"
+      },
+      {
+        "level": 5,
+        "move_id": "iron_defense"
+      },
+      {
+        "level": 9,
+        "move_id": "incinerate"
       },
       {
         "level": 29,
@@ -14590,7 +14750,19 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "growl"
+      },
+      {
+        "level": 1,
         "move_id": "tackle"
+      },
+      {
+        "level": 4,
+        "move_id": "bite"
+      },
+      {
+        "level": 8,
+        "move_id": "body_slam"
       },
       {
         "level": 10,
@@ -14603,10 +14775,6 @@
       {
         "level": 22,
         "move_id": "slash"
-      },
-      {
-        "level": 25,
-        "move_id": "body_slam"
       },
       {
         "level": 46,
@@ -17022,8 +17190,20 @@
     "hidden_ability": "swift_swim",
     "learnset": [
       {
-        "level": 7,
+        "level": 1,
+        "move_id": "scratch"
+      },
+      {
+        "level": 1,
         "move_id": "water_gun"
+      },
+      {
+        "level": 6,
+        "move_id": "rock_throw"
+      },
+      {
+        "level": 10,
+        "move_id": "bug_bite"
       },
       {
         "level": 34,
@@ -22658,7 +22838,19 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "leafage"
+      },
+      {
+        "level": 1,
         "move_id": "tackle"
+      },
+      {
+        "level": 7,
+        "move_id": "mach_punch"
+      },
+      {
+        "level": 12,
+        "move_id": "spore"
       },
       {
         "level": 26,
@@ -22667,10 +22859,6 @@
       {
         "level": 33,
         "move_id": "toxic"
-      },
-      {
-        "level": 40,
-        "move_id": "spore"
       }
     ],
     "egg_moves": [
@@ -23114,6 +23302,14 @@
         "move_id": "spider_web"
       },
       {
+        "level": 1,
+        "move_id": "thunder_shock"
+      },
+      {
+        "level": 4,
+        "move_id": "bug_bite"
+      },
+      {
         "level": 4,
         "move_id": "thunder_wave"
       },
@@ -23545,11 +23741,19 @@
     "learnset": [
       {
         "level": 1,
+        "move_id": "bug_bite"
+      },
+      {
+        "level": 1,
         "move_id": "ember"
       },
       {
-        "level": 30,
+        "level": 10,
         "move_id": "flame_charge"
+      },
+      {
+        "level": 16,
+        "move_id": "signal_beam"
       },
       {
         "level": 50,
@@ -23907,16 +24111,24 @@
         "move_id": "tackle"
       },
       {
+        "level": 1,
+        "move_id": "tail_whip"
+      },
+      {
+        "level": 4,
+        "move_id": "rock_throw"
+      },
+      {
+        "level": 6,
+        "move_id": "bite"
+      },
+      {
         "level": 6,
         "move_id": "roar"
       },
       {
         "level": 15,
         "move_id": "stealth_rock"
-      },
-      {
-        "level": 17,
-        "move_id": "bite"
       },
       {
         "level": 30,
@@ -27537,8 +27749,16 @@
         "move_id": "ember"
       },
       {
-        "level": 10,
+        "level": 1,
+        "move_id": "iron_defense"
+      },
+      {
+        "level": 5,
         "move_id": "rapid_spin"
+      },
+      {
+        "level": 9,
+        "move_id": "incinerate"
       },
       {
         "level": 27,
@@ -27551,10 +27771,6 @@
       {
         "level": 34,
         "move_id": "flamethrower"
-      },
-      {
-        "level": 38,
-        "move_id": "iron_defense"
       },
       {
         "level": 47,
@@ -27928,8 +28144,20 @@
     "hidden_ability": "drizzle",
     "learnset": [
       {
-        "level": 3,
+        "level": 1,
         "move_id": "growl"
+      },
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 4,
+        "move_id": "water_gun"
+      },
+      {
+        "level": 6,
+        "move_id": "leafage"
       },
       {
         "level": 27,
@@ -30911,8 +31139,20 @@
     "hidden_ability": "adaptability",
     "learnset": [
       {
-        "level": 10,
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
+        "move_id": "water_gun"
+      },
+      {
+        "level": 4,
         "move_id": "leer"
+      },
+      {
+        "level": 8,
+        "move_id": "aqua_jet"
       },
       {
         "level": 17,
@@ -31372,6 +31612,18 @@
       {
         "level": 1,
         "move_id": "leer"
+      },
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 6,
+        "move_id": "razor_leaf"
+      },
+      {
+        "level": 12,
+        "move_id": "aerial_ace"
       },
       {
         "level": 21,
@@ -31888,5 +32140,2930 @@
     "is_legendary": false,
     "is_mythical": false,
     "blurb": "A Pok\u00e9mon that was once believed to be extinct. The species has not changed its form for 100 million years. It walks on the seafloor using its pectoral fins."
+  },
+  {
+    "species_id": "cherubi",
+    "display_name": "Cherubi",
+    "dex_id": 566,
+    "types": [
+      "Grass"
+    ],
+    "base_stats": {
+      "hp": 45,
+      "atk": 35,
+      "def": 45,
+      "sp_atk": 62,
+      "sp_def": 53,
+      "spd": 35
+    },
+    "abilities": [
+      "chlorophyll"
+    ],
+    "hidden_ability": "overgrow",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
+        "move_id": "leafage"
+      },
+      {
+        "level": 5,
+        "move_id": "synthesis"
+      },
+      {
+        "level": 9,
+        "move_id": "razor_leaf"
+      },
+      {
+        "level": 15,
+        "move_id": "giga_drain"
+      },
+      {
+        "level": 22,
+        "move_id": "sunny_day"
+      },
+      {
+        "level": 28,
+        "move_id": "energy_ball"
+      },
+      {
+        "level": 36,
+        "move_id": "solar_beam"
+      }
+    ],
+    "egg_moves": [
+      "razor_leaf",
+      "synthesis",
+      "energy_ball"
+    ],
+    "era_tag": "Triassic",
+    "is_legendary": false,
+    "is_mythical": false,
+    "blurb": "The small sunlit berry tucked beside its body brims with sweet nutrients that attract prehistoric canopy dwellers."
+  },
+  {
+    "species_id": "burmy",
+    "display_name": "Burmy",
+    "dex_id": 567,
+    "types": [
+      "Bug"
+    ],
+    "base_stats": {
+      "hp": 40,
+      "atk": 29,
+      "def": 45,
+      "sp_atk": 29,
+      "sp_def": 45,
+      "spd": 36
+    },
+    "abilities": [
+      "sturdy"
+    ],
+    "hidden_ability": "overgrow",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
+        "move_id": "protect"
+      },
+      {
+        "level": 4,
+        "move_id": "bug_bite"
+      },
+      {
+        "level": 8,
+        "move_id": "sticky_web"
+      },
+      {
+        "level": 14,
+        "move_id": "razor_leaf"
+      },
+      {
+        "level": 20,
+        "move_id": "signal_beam"
+      }
+    ],
+    "egg_moves": [
+      "bug_bite",
+      "sticky_web"
+    ],
+    "era_tag": "Triassic",
+    "is_legendary": false,
+    "is_mythical": false,
+    "blurb": "To shelter itself from volcanic breezes, it weaves a cloak from fallen prehistoric ferns, moss, and twigs."
+  },
+  {
+    "species_id": "combee",
+    "display_name": "Combee",
+    "dex_id": 568,
+    "types": [
+      "Bug",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 30,
+      "atk": 30,
+      "def": 42,
+      "sp_atk": 30,
+      "sp_def": 42,
+      "spd": 70
+    },
+    "abilities": [
+      "compound_eyes"
+    ],
+    "hidden_ability": "sweet_scent",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "tackle"
+      },
+      {
+        "level": 1,
+        "move_id": "bug_bite"
+      },
+      {
+        "level": 5,
+        "move_id": "aerial_ace"
+      },
+      {
+        "level": 10,
+        "move_id": "signal_beam"
+      },
+      {
+        "level": 18,
+        "move_id": "u_turn"
+      },
+      {
+        "level": 26,
+        "move_id": "air_slash"
+      }
+    ],
+    "egg_moves": [
+      "bug_bite",
+      "u_turn",
+      "air_slash"
+    ],
+    "era_tag": "Triassic",
+    "is_legendary": false,
+    "is_mythical": false,
+    "blurb": "A trio of tireless nectar gatherers drawn irresistibly to golden Amber-Honey Trees across the Kindle Isles."
+  },
+  {
+    "dex_id": 481,
+    "species_id": "mesprit",
+    "display_name": "Mesprit",
+    "types": [
+      "Psychic"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 105,
+      "def": 105,
+      "sp_atk": 105,
+      "sp_def": 105,
+      "spd": 80
+    },
+    "abilities": [
+      "levitate"
+    ],
+    "hidden_ability": "psychic_surge",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "psycho_cut"
+      },
+      {
+        "level": 24,
+        "move_id": "psybeam"
+      },
+      {
+        "level": 42,
+        "move_id": "psychic"
+      },
+      {
+        "level": 52,
+        "move_id": "ice_beam"
+      },
+      {
+        "level": 60,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 68,
+        "move_id": "moonblast"
+      }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_legendary": true,
+    "is_mythical": false,
+    "blurb": "Known as the Being of Emotion. It drifts across lakes and trails, testing trainers with swift psychic feints."
+  },
+  {
+    "dex_id": 641,
+    "species_id": "tornadus",
+    "display_name": "Tornadus",
+    "types": [
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 79,
+      "atk": 115,
+      "def": 70,
+      "sp_atk": 125,
+      "sp_def": 80,
+      "spd": 111
+    },
+    "abilities": [
+      "prankster"
+    ],
+    "hidden_ability": "defiant",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "air_slash"
+      },
+      {
+        "level": 28,
+        "move_id": "crunch"
+      },
+      {
+        "level": 42,
+        "move_id": "agility"
+      },
+      {
+        "level": 52,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 62,
+        "move_id": "heat_wave"
+      },
+      {
+        "level": 70,
+        "move_id": "hurricane"
+      }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_legendary": true,
+    "is_mythical": false,
+    "blurb": "The Cyclone Force of Nature. Sudden gales and driving squalls sweep any Kindle Isles route it crosses."
+  },
+  {
+    "dex_id": 642,
+    "species_id": "thundurus",
+    "display_name": "Thundurus",
+    "types": [
+      "Electric",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 79,
+      "atk": 115,
+      "def": 70,
+      "sp_atk": 125,
+      "sp_def": 80,
+      "spd": 111
+    },
+    "abilities": [
+      "prankster"
+    ],
+    "hidden_ability": "defiant",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "volt_switch"
+      },
+      {
+        "level": 28,
+        "move_id": "crunch"
+      },
+      {
+        "level": 42,
+        "move_id": "discharge"
+      },
+      {
+        "level": 52,
+        "move_id": "nasty_plot"
+      },
+      {
+        "level": 62,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 70,
+        "move_id": "thunder"
+      }
+    ],
+    "egg_moves": [],
+    "era_tag": "Post-Game",
+    "is_legendary": true,
+    "is_mythical": false,
+    "blurb": "The Bolt Strike Force of Nature. Violent amber thunderstorms crackle across any route where it roams."
+  },
+  {
+    "dex_id": 793,
+    "species_id": "nihilego",
+    "display_name": "Nihilego",
+    "types": [
+      "Rock",
+      "Poison"
+    ],
+    "base_stats": {
+      "hp": 109,
+      "atk": 53,
+      "def": 47,
+      "sp_atk": 127,
+      "sp_def": 131,
+      "spd": 103
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/nihilego.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "power_gem"
+      },
+      {
+        "level": 1,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 35,
+        "move_id": "sludge_bomb"
+      },
+      {
+        "level": 45,
+        "move_id": "psychic"
+      },
+      {
+        "level": 55,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 65,
+        "move_id": "toxic"
+      }
+    ]
+  },
+  {
+    "dex_id": 794,
+    "species_id": "buzzwole",
+    "display_name": "Buzzwole",
+    "types": [
+      "Bug",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 107,
+      "atk": 139,
+      "def": 139,
+      "sp_atk": 53,
+      "sp_def": 53,
+      "spd": 79
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/buzzwole.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "x_scissor"
+      },
+      {
+        "level": 40,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 50,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 60,
+        "move_id": "stone_edge"
+      }
+    ]
+  },
+  {
+    "dex_id": 795,
+    "species_id": "pheromosa",
+    "display_name": "Pheromosa",
+    "types": [
+      "Bug",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 71,
+      "atk": 137,
+      "def": 37,
+      "sp_atk": 137,
+      "sp_def": 37,
+      "spd": 151
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/pheromosa.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "x_scissor"
+      },
+      {
+        "level": 40,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 50,
+        "move_id": "ice_beam"
+      },
+      {
+        "level": 60,
+        "move_id": "agility"
+      }
+    ]
+  },
+  {
+    "dex_id": 796,
+    "species_id": "xurkitree",
+    "display_name": "Xurkitree",
+    "types": [
+      "Electric"
+    ],
+    "base_stats": {
+      "hp": 83,
+      "atk": 89,
+      "def": 71,
+      "sp_atk": 173,
+      "sp_def": 71,
+      "spd": 83
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/xurkitree.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "discharge"
+      },
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 45,
+        "move_id": "energy_ball"
+      },
+      {
+        "level": 55,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 65,
+        "move_id": "thunder"
+      }
+    ]
+  },
+  {
+    "dex_id": 797,
+    "species_id": "celesteela",
+    "display_name": "Celesteela",
+    "types": [
+      "Steel",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 97,
+      "atk": 101,
+      "def": 103,
+      "sp_atk": 107,
+      "sp_def": 101,
+      "spd": 61
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/celesteela.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "air_slash"
+      },
+      {
+        "level": 45,
+        "move_id": "flash_cannon"
+      },
+      {
+        "level": 55,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 65,
+        "move_id": "earthquake"
+      }
+    ]
+  },
+  {
+    "dex_id": 798,
+    "species_id": "kartana",
+    "display_name": "Kartana",
+    "types": [
+      "Grass",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 59,
+      "atk": 181,
+      "def": 131,
+      "sp_atk": 59,
+      "sp_def": 31,
+      "spd": 109
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/kartana.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "leaf_blade"
+      },
+      {
+        "level": 1,
+        "move_id": "x_scissor"
+      },
+      {
+        "level": 45,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 55,
+        "move_id": "psycho_cut"
+      },
+      {
+        "level": 65,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 799,
+    "species_id": "guzzlord",
+    "display_name": "Guzzlord",
+    "types": [
+      "Dark",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 223,
+      "atk": 101,
+      "def": 53,
+      "sp_atk": 97,
+      "sp_def": 53,
+      "spd": 43
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/guzzlord.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 45,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 55,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 65,
+        "move_id": "outrage"
+      }
+    ]
+  },
+  {
+    "dex_id": 803,
+    "species_id": "poipole",
+    "display_name": "Poipole",
+    "types": [
+      "Poison"
+    ],
+    "base_stats": {
+      "hp": 67,
+      "atk": 73,
+      "def": 67,
+      "sp_atk": 73,
+      "sp_def": 67,
+      "spd": 73
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/poipole.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "venoshock"
+      },
+      {
+        "level": 1,
+        "move_id": "toxic"
+      },
+      {
+        "level": 30,
+        "move_id": "sludge_bomb"
+      },
+      {
+        "level": 40,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 48,
+        "move_id": "nasty_plot"
+      }
+    ],
+    "evolves_to": "naganadel",
+    "evolution_required_move": "dragon_pulse"
+  },
+  {
+    "dex_id": 804,
+    "species_id": "naganadel",
+    "display_name": "Naganadel",
+    "types": [
+      "Poison",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 73,
+      "atk": 73,
+      "def": 73,
+      "sp_atk": 127,
+      "sp_def": 73,
+      "spd": 121
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/naganadel.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "sludge_bomb"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 48,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 58,
+        "move_id": "draco_meteor"
+      },
+      {
+        "level": 65,
+        "move_id": "nasty_plot"
+      }
+    ]
+  },
+  {
+    "dex_id": 805,
+    "species_id": "stakataka",
+    "display_name": "Stakataka",
+    "types": [
+      "Rock",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 61,
+      "atk": 131,
+      "def": 211,
+      "sp_atk": 53,
+      "sp_def": 101,
+      "spd": 13
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/stakataka.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "rock_slide"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 45,
+        "move_id": "stone_edge"
+      },
+      {
+        "level": 55,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 65,
+        "move_id": "flash_cannon"
+      }
+    ]
+  },
+  {
+    "dex_id": 806,
+    "species_id": "blacephalon",
+    "display_name": "Blacephalon",
+    "types": [
+      "Fire",
+      "Ghost"
+    ],
+    "base_stats": {
+      "hp": 53,
+      "atk": 127,
+      "def": 53,
+      "sp_atk": 151,
+      "sp_def": 79,
+      "spd": 107
+    },
+    "abilities": [
+      "beast_boost"
+    ],
+    "hidden_ability": "beast_boost",
+    "is_legendary": true,
+    "is_ultra_beast": true,
+    "catch_rate": 45,
+    "base_exp": 257,
+    "sprite_path": "res://assets/ported_dex/sprites/base/blacephalon.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      },
+      {
+        "level": 45,
+        "move_id": "fire_blast"
+      },
+      {
+        "level": 55,
+        "move_id": "psychic"
+      },
+      {
+        "level": 65,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 485,
+    "species_id": "heatran",
+    "display_name": "Heatran",
+    "types": [
+      "Fire",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 91,
+      "atk": 90,
+      "def": 106,
+      "sp_atk": 130,
+      "sp_def": 106,
+      "spd": 77
+    },
+    "abilities": [
+      "flash_fire"
+    ],
+    "hidden_ability": "flash_fire",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/heatran.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "heat_wave"
+      },
+      {
+        "level": 1,
+        "move_id": "flash_cannon"
+      },
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      }
+    ]
+  },
+  {
+    "dex_id": 894,
+    "species_id": "regieleki",
+    "display_name": "Regieleki",
+    "types": [
+      "Electric"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 100,
+      "def": 50,
+      "sp_atk": 100,
+      "sp_def": 50,
+      "spd": 200
+    },
+    "abilities": [
+      "adaptability"
+    ],
+    "hidden_ability": "adaptability",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/regieleki.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 1,
+        "move_id": "thunder"
+      },
+      {
+        "level": 1,
+        "move_id": "discharge"
+      },
+      {
+        "level": 1,
+        "move_id": "agility"
+      }
+    ]
+  },
+  {
+    "dex_id": 895,
+    "species_id": "regidrago",
+    "display_name": "Regidrago",
+    "types": [
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 200,
+      "atk": 100,
+      "def": 50,
+      "sp_atk": 100,
+      "sp_def": 50,
+      "spd": 80
+    },
+    "abilities": [
+      "adaptability"
+    ],
+    "hidden_ability": "adaptability",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/regidrago.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "draco_meteor"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      }
+    ]
+  },
+  {
+    "dex_id": 639,
+    "species_id": "terrakion",
+    "display_name": "Terrakion",
+    "types": [
+      "Rock",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 91,
+      "atk": 129,
+      "def": 90,
+      "sp_atk": 72,
+      "sp_def": 90,
+      "spd": 108
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/terrakion.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      },
+      {
+        "level": 1,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 1003,
+    "species_id": "ting_lu",
+    "display_name": "Ting-Lu",
+    "types": [
+      "Dark",
+      "Ground"
+    ],
+    "base_stats": {
+      "hp": 155,
+      "atk": 110,
+      "def": 125,
+      "sp_atk": 55,
+      "sp_def": 80,
+      "spd": 45
+    },
+    "abilities": [
+      "sturdy"
+    ],
+    "hidden_ability": "sturdy",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/ting_lu.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      },
+      {
+        "level": 1,
+        "move_id": "dark_pulse"
+      }
+    ]
+  },
+  {
+    "dex_id": 1007,
+    "species_id": "koraidon",
+    "display_name": "Koraidon",
+    "types": [
+      "Fighting",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 100,
+      "atk": 135,
+      "def": 115,
+      "sp_atk": 85,
+      "sp_def": 100,
+      "spd": 135
+    },
+    "abilities": [
+      "drought"
+    ],
+    "hidden_ability": "drought",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/koraidon.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 1,
+        "move_id": "flare_blitz"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 645,
+    "species_id": "landorus",
+    "display_name": "Landorus",
+    "types": [
+      "Ground",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 89,
+      "atk": 125,
+      "def": 90,
+      "sp_atk": 115,
+      "sp_def": 80,
+      "spd": 101
+    },
+    "abilities": [
+      "sheer_force"
+    ],
+    "hidden_ability": "sheer_force",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/landorus.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      },
+      {
+        "level": 1,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      },
+      {
+        "level": 1,
+        "move_id": "psychic"
+      }
+    ]
+  },
+  {
+    "dex_id": 905,
+    "species_id": "enamorus",
+    "display_name": "Enamorus",
+    "types": [
+      "Fairy",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 74,
+      "atk": 115,
+      "def": 70,
+      "sp_atk": 135,
+      "sp_def": 80,
+      "spd": 106
+    },
+    "abilities": [
+      "competitive"
+    ],
+    "hidden_ability": "competitive",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/enamorus.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 1,
+        "move_id": "air_slash"
+      },
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 144,
+    "species_id": "galarian_articuno",
+    "display_name": "Galarian Articuno",
+    "types": [
+      "Psychic",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 90,
+      "atk": 85,
+      "def": 85,
+      "sp_atk": 125,
+      "sp_def": 100,
+      "spd": 95
+    },
+    "abilities": [
+      "competitive"
+    ],
+    "hidden_ability": "competitive",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/galarian_articuno.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "psychic"
+      },
+      {
+        "level": 1,
+        "move_id": "hurricane"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 145,
+    "species_id": "galarian_zapdos",
+    "display_name": "Galarian Zapdos",
+    "types": [
+      "Fighting",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 90,
+      "atk": 125,
+      "def": 90,
+      "sp_atk": 85,
+      "sp_def": 90,
+      "spd": 100
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/galarian_zapdos.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "brave_bird"
+      },
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "agility"
+      }
+    ]
+  },
+  {
+    "dex_id": 146,
+    "species_id": "galarian_moltres",
+    "display_name": "Galarian Moltres",
+    "types": [
+      "Dark",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 90,
+      "atk": 85,
+      "def": 90,
+      "sp_atk": 100,
+      "sp_def": 125,
+      "spd": 90
+    },
+    "abilities": [
+      "competitive"
+    ],
+    "hidden_ability": "competitive",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/galarian_moltres.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "hurricane"
+      },
+      {
+        "level": 1,
+        "move_id": "air_slash"
+      },
+      {
+        "level": 1,
+        "move_id": "nasty_plot"
+      }
+    ]
+  },
+  {
+    "dex_id": 717,
+    "species_id": "yveltal",
+    "display_name": "Yveltal",
+    "types": [
+      "Dark",
+      "Flying"
+    ],
+    "base_stats": {
+      "hp": 126,
+      "atk": 131,
+      "def": 95,
+      "sp_atk": 131,
+      "sp_def": 98,
+      "spd": 99
+    },
+    "abilities": [
+      "pressure"
+    ],
+    "hidden_ability": "pressure",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/yveltal.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "hurricane"
+      },
+      {
+        "level": 1,
+        "move_id": "heat_wave"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      }
+    ]
+  },
+  {
+    "dex_id": 1008,
+    "species_id": "miraidon",
+    "display_name": "Miraidon",
+    "types": [
+      "Electric",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 100,
+      "atk": 85,
+      "def": 100,
+      "sp_atk": 135,
+      "sp_def": 115,
+      "spd": 135
+    },
+    "abilities": [
+      "electric_surge"
+    ],
+    "hidden_ability": "electric_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/miraidon.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 1,
+        "move_id": "draco_meteor"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      }
+    ]
+  },
+  {
+    "dex_id": 480,
+    "species_id": "uxie",
+    "display_name": "Uxie",
+    "types": [
+      "Psychic"
+    ],
+    "base_stats": {
+      "hp": 75,
+      "atk": 75,
+      "def": 130,
+      "sp_atk": 75,
+      "sp_def": 130,
+      "spd": 95
+    },
+    "abilities": [
+      "levitate"
+    ],
+    "hidden_ability": "levitate",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/uxie.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "psychic"
+      },
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 1,
+        "move_id": "energy_ball"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 482,
+    "species_id": "azelf",
+    "display_name": "Azelf",
+    "types": [
+      "Psychic"
+    ],
+    "base_stats": {
+      "hp": 75,
+      "atk": 125,
+      "def": 70,
+      "sp_atk": 125,
+      "sp_def": 70,
+      "spd": 115
+    },
+    "abilities": [
+      "levitate"
+    ],
+    "hidden_ability": "levitate",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/azelf.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "psychic"
+      },
+      {
+        "level": 1,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 1,
+        "move_id": "nasty_plot"
+      }
+    ]
+  },
+  {
+    "dex_id": 638,
+    "species_id": "cobalion",
+    "display_name": "Cobalion",
+    "types": [
+      "Steel",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 91,
+      "atk": 90,
+      "def": 129,
+      "sp_atk": 90,
+      "sp_def": 72,
+      "spd": 108
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/cobalion.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "flash_cannon"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 640,
+    "species_id": "virizion",
+    "display_name": "Virizion",
+    "types": [
+      "Grass",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 91,
+      "atk": 90,
+      "def": 72,
+      "sp_atk": 90,
+      "sp_def": 129,
+      "spd": 108
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/virizion.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "leaf_blade"
+      },
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "giga_drain"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 647,
+    "species_id": "keldeo",
+    "display_name": "Keldeo",
+    "types": [
+      "Water",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 91,
+      "atk": 72,
+      "def": 90,
+      "sp_atk": 129,
+      "sp_def": 90,
+      "spd": 108
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/keldeo.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "hydro_pump"
+      },
+      {
+        "level": 1,
+        "move_id": "aura_sphere"
+      },
+      {
+        "level": 1,
+        "move_id": "surf"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 716,
+    "species_id": "xerneas",
+    "display_name": "Xerneas",
+    "types": [
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 126,
+      "atk": 131,
+      "def": 95,
+      "sp_atk": 131,
+      "sp_def": 98,
+      "spd": 99
+    },
+    "abilities": [
+      "misty_surge"
+    ],
+    "hidden_ability": "misty_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/xerneas.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 718,
+    "species_id": "zygarde",
+    "display_name": "Zygarde",
+    "types": [
+      "Dragon",
+      "Ground"
+    ],
+    "base_stats": {
+      "hp": 108,
+      "atk": 100,
+      "def": 121,
+      "sp_atk": 81,
+      "sp_def": 95,
+      "spd": 95
+    },
+    "abilities": [
+      "pressure"
+    ],
+    "hidden_ability": "pressure",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/zygarde.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 1,
+        "move_id": "outrage"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      }
+    ]
+  },
+  {
+    "dex_id": 785,
+    "species_id": "tapu_koko",
+    "display_name": "Tapu Koko",
+    "types": [
+      "Electric",
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 70,
+      "atk": 115,
+      "def": 85,
+      "sp_atk": 95,
+      "sp_def": 75,
+      "spd": 130
+    },
+    "abilities": [
+      "electric_surge"
+    ],
+    "hidden_ability": "electric_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/tapu_koko.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 1,
+        "move_id": "discharge"
+      },
+      {
+        "level": 1,
+        "move_id": "brave_bird"
+      }
+    ]
+  },
+  {
+    "dex_id": 786,
+    "species_id": "tapu_lele",
+    "display_name": "Tapu Lele",
+    "types": [
+      "Psychic",
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 70,
+      "atk": 85,
+      "def": 75,
+      "sp_atk": 130,
+      "sp_def": 115,
+      "spd": 95
+    },
+    "abilities": [
+      "psychic_surge"
+    ],
+    "hidden_ability": "psychic_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/tapu_lele.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "psychic"
+      },
+      {
+        "level": 1,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 787,
+    "species_id": "tapu_bulu",
+    "display_name": "Tapu Bulu",
+    "types": [
+      "Grass",
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 70,
+      "atk": 130,
+      "def": 115,
+      "sp_atk": 85,
+      "sp_def": 95,
+      "spd": 75
+    },
+    "abilities": [
+      "grassy_surge"
+    ],
+    "hidden_ability": "grassy_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/tapu_bulu.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "leaf_blade"
+      },
+      {
+        "level": 1,
+        "move_id": "play_rough"
+      },
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "stone_edge"
+      }
+    ]
+  },
+  {
+    "dex_id": 788,
+    "species_id": "tapu_fini",
+    "display_name": "Tapu Fini",
+    "types": [
+      "Water",
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 70,
+      "atk": 75,
+      "def": 115,
+      "sp_atk": 95,
+      "sp_def": 130,
+      "spd": 85
+    },
+    "abilities": [
+      "misty_surge"
+    ],
+    "hidden_ability": "misty_surge",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/tapu_fini.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "surf"
+      },
+      {
+        "level": 1,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 1,
+        "move_id": "ice_beam"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 1017,
+    "species_id": "ogerpon",
+    "display_name": "Ogerpon",
+    "types": [
+      "Grass"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 120,
+      "def": 84,
+      "sp_atk": 60,
+      "sp_def": 96,
+      "spd": 110
+    },
+    "abilities": [
+      "defiant"
+    ],
+    "hidden_ability": "defiant",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/ogerpon.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "leaf_blade"
+      },
+      {
+        "level": 1,
+        "move_id": "play_rough"
+      },
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 1001,
+    "species_id": "wo_chien",
+    "display_name": "Wo-Chien",
+    "types": [
+      "Dark",
+      "Grass"
+    ],
+    "base_stats": {
+      "hp": 85,
+      "atk": 85,
+      "def": 100,
+      "sp_atk": 95,
+      "sp_def": 135,
+      "spd": 70
+    },
+    "abilities": [
+      "intimidate"
+    ],
+    "hidden_ability": "intimidate",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/wo_chien.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "giga_drain"
+      },
+      {
+        "level": 1,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "energy_ball"
+      },
+      {
+        "level": 1,
+        "move_id": "toxic"
+      }
+    ]
+  },
+  {
+    "dex_id": 791,
+    "species_id": "solgaleo",
+    "display_name": "Solgaleo",
+    "types": [
+      "Psychic",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 137,
+      "atk": 137,
+      "def": 107,
+      "sp_atk": 113,
+      "sp_def": 89,
+      "spd": 97
+    },
+    "abilities": [
+      "clear_body"
+    ],
+    "hidden_ability": "clear_body",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/solgaleo.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "meteor_mash"
+      },
+      {
+        "level": 1,
+        "move_id": "zen_headbutt"
+      },
+      {
+        "level": 1,
+        "move_id": "flare_blitz"
+      },
+      {
+        "level": 1,
+        "move_id": "earthquake"
+      }
+    ]
+  },
+  {
+    "dex_id": 792,
+    "species_id": "lunala",
+    "display_name": "Lunala",
+    "types": [
+      "Psychic",
+      "Ghost"
+    ],
+    "base_stats": {
+      "hp": 137,
+      "atk": 113,
+      "def": 89,
+      "sp_atk": 137,
+      "sp_def": 107,
+      "spd": 97
+    },
+    "abilities": [
+      "multiscale"
+    ],
+    "hidden_ability": "multiscale",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/lunala.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      },
+      {
+        "level": 1,
+        "move_id": "psychic"
+      },
+      {
+        "level": 1,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 1,
+        "move_id": "ice_beam"
+      }
+    ]
+  },
+  {
+    "dex_id": 888,
+    "species_id": "zacian",
+    "display_name": "Zacian",
+    "types": [
+      "Fairy",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 92,
+      "atk": 150,
+      "def": 115,
+      "sp_atk": 80,
+      "sp_def": 115,
+      "spd": 148
+    },
+    "abilities": [
+      "tough_claws"
+    ],
+    "hidden_ability": "tough_claws",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/zacian.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "play_rough"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 889,
+    "species_id": "zamazenta",
+    "display_name": "Zamazenta",
+    "types": [
+      "Fighting",
+      "Steel"
+    ],
+    "base_stats": {
+      "hp": 92,
+      "atk": 120,
+      "def": 140,
+      "sp_atk": 80,
+      "sp_def": 140,
+      "spd": 128
+    },
+    "abilities": [
+      "sturdy"
+    ],
+    "hidden_ability": "sturdy",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/zamazenta.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 1,
+        "move_id": "play_rough"
+      }
+    ]
+  },
+  {
+    "dex_id": 890,
+    "species_id": "eternatus",
+    "display_name": "Eternatus",
+    "types": [
+      "Poison",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 140,
+      "atk": 85,
+      "def": 95,
+      "sp_atk": 145,
+      "sp_def": 95,
+      "spd": 130
+    },
+    "abilities": [
+      "pressure"
+    ],
+    "hidden_ability": "pressure",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/eternatus.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "sludge_bomb"
+      },
+      {
+        "level": 1,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 1,
+        "move_id": "draco_meteor"
+      }
+    ]
+  },
+  {
+    "dex_id": 891,
+    "species_id": "kubfu",
+    "display_name": "Kubfu",
+    "types": [
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 60,
+      "atk": 90,
+      "def": 60,
+      "sp_atk": 53,
+      "sp_def": 50,
+      "spd": 72
+    },
+    "abilities": [
+      "inner_focus"
+    ],
+    "hidden_ability": "inner_focus",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/kubfu.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "zen_headbutt"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      }
+    ]
+  },
+  {
+    "dex_id": 892,
+    "species_id": "urshifu",
+    "display_name": "Urshifu",
+    "types": [
+      "Fighting",
+      "Dark"
+    ],
+    "base_stats": {
+      "hp": 100,
+      "atk": 130,
+      "def": 100,
+      "sp_atk": 63,
+      "sp_def": 60,
+      "spd": 97
+    },
+    "abilities": [
+      "mold_breaker"
+    ],
+    "hidden_ability": "mold_breaker",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/urshifu.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 1,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 1,
+        "move_id": "poison_jab"
+      }
+    ]
+  },
+  {
+    "dex_id": 1002,
+    "species_id": "chien_pao",
+    "display_name": "Chien-Pao",
+    "types": [
+      "Dark",
+      "Ice"
+    ],
+    "base_stats": {
+      "hp": 80,
+      "atk": 120,
+      "def": 80,
+      "sp_atk": 90,
+      "sp_def": 65,
+      "spd": 135
+    },
+    "abilities": [
+      "tough_claws"
+    ],
+    "hidden_ability": "tough_claws",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/chien_pao.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "ice_beam"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "swords_dance"
+      }
+    ]
+  },
+  {
+    "dex_id": 1004,
+    "species_id": "chi_yu",
+    "display_name": "Chi-Yu",
+    "types": [
+      "Dark",
+      "Fire"
+    ],
+    "base_stats": {
+      "hp": 55,
+      "atk": 80,
+      "def": 80,
+      "sp_atk": 135,
+      "sp_def": 120,
+      "spd": 100
+    },
+    "abilities": [
+      "sheer_force"
+    ],
+    "hidden_ability": "sheer_force",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/chi_yu.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "heat_wave"
+      },
+      {
+        "level": 1,
+        "move_id": "dark_pulse"
+      },
+      {
+        "level": 1,
+        "move_id": "fire_blast"
+      },
+      {
+        "level": 1,
+        "move_id": "nasty_plot"
+      }
+    ]
+  },
+  {
+    "dex_id": 1024,
+    "species_id": "terapagos",
+    "display_name": "Terapagos",
+    "types": [
+      "Normal"
+    ],
+    "base_stats": {
+      "hp": 95,
+      "atk": 95,
+      "def": 110,
+      "sp_atk": 105,
+      "sp_def": 110,
+      "spd": 85
+    },
+    "abilities": [
+      "multiscale"
+    ],
+    "hidden_ability": "multiscale",
+    "is_legendary": true,
+    "is_ultra_beast": false,
+    "catch_rate": 3,
+    "base_exp": 290,
+    "sprite_path": "res://assets/ported_dex/sprites/base/terapagos.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      },
+      {
+        "level": 1,
+        "move_id": "ice_beam"
+      },
+      {
+        "level": 1,
+        "move_id": "calm_mind"
+      }
+    ]
+  },
+  {
+    "dex_id": 984,
+    "species_id": "great_tusk",
+    "display_name": "Great Tusk",
+    "types": [
+      "Ground",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 115,
+      "atk": 131,
+      "def": 131,
+      "sp_atk": 53,
+      "sp_def": 53,
+      "spd": 87
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#5C6C96",
+    "sprite_path": "res://assets/ported_dex/sprites/base/great_tusk.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "rapid_spin"
+      },
+      {
+        "level": 40,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 50,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 60,
+        "move_id": "stone_edge"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 985,
+    "species_id": "scream_tail",
+    "display_name": "Scream Tail",
+    "types": [
+      "Fairy",
+      "Psychic"
+    ],
+    "base_stats": {
+      "hp": 115,
+      "atk": 65,
+      "def": 99,
+      "sp_atk": 65,
+      "sp_def": 115,
+      "spd": 111
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#F6A6C8",
+    "sprite_path": "res://assets/ported_dex/sprites/base/scream_tail.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "hyper_voice"
+      },
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 40,
+        "move_id": "psychic"
+      },
+      {
+        "level": 50,
+        "move_id": "play_rough"
+      },
+      {
+        "level": 60,
+        "move_id": "calm_mind"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 986,
+    "species_id": "brute_bonnet",
+    "display_name": "Brute Bonnet",
+    "types": [
+      "Grass",
+      "Dark"
+    ],
+    "base_stats": {
+      "hp": 111,
+      "atk": 127,
+      "def": 99,
+      "sp_atk": 79,
+      "sp_def": 99,
+      "spd": 55
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#589E54",
+    "sprite_path": "res://assets/ported_dex/sprites/base/brute_bonnet.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "giga_drain"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 40,
+        "move_id": "leaf_blade"
+      },
+      {
+        "level": 50,
+        "move_id": "spore"
+      },
+      {
+        "level": 60,
+        "move_id": "dark_pulse"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 987,
+    "species_id": "flutter_mane",
+    "display_name": "Flutter Mane",
+    "types": [
+      "Ghost",
+      "Fairy"
+    ],
+    "base_stats": {
+      "hp": 55,
+      "atk": 55,
+      "def": 55,
+      "sp_atk": 135,
+      "sp_def": 135,
+      "spd": 135
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#64A6A8",
+    "sprite_path": "res://assets/ported_dex/sprites/base/flutter_mane.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dazzling_gleam"
+      },
+      {
+        "level": 1,
+        "move_id": "shadow_ball"
+      },
+      {
+        "level": 45,
+        "move_id": "moonblast"
+      },
+      {
+        "level": 55,
+        "move_id": "power_gem"
+      },
+      {
+        "level": 65,
+        "move_id": "calm_mind"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 988,
+    "species_id": "slither_wing",
+    "display_name": "Slither Wing",
+    "types": [
+      "Bug",
+      "Fighting"
+    ],
+    "base_stats": {
+      "hp": 85,
+      "atk": 135,
+      "def": 79,
+      "sp_atk": 85,
+      "sp_def": 105,
+      "spd": 81
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#F07834",
+    "sprite_path": "res://assets/ported_dex/sprites/base/slither_wing.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "brick_break"
+      },
+      {
+        "level": 1,
+        "move_id": "flame_charge"
+      },
+      {
+        "level": 40,
+        "move_id": "x_scissor"
+      },
+      {
+        "level": 50,
+        "move_id": "close_combat"
+      },
+      {
+        "level": 60,
+        "move_id": "flare_blitz"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 989,
+    "species_id": "sandy_shocks",
+    "display_name": "Sandy Shocks",
+    "types": [
+      "Electric",
+      "Ground"
+    ],
+    "base_stats": {
+      "hp": 85,
+      "atk": 81,
+      "def": 97,
+      "sp_atk": 121,
+      "sp_def": 85,
+      "spd": 101
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#D4B658",
+    "sprite_path": "res://assets/ported_dex/sprites/base/sandy_shocks.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "discharge"
+      },
+      {
+        "level": 1,
+        "move_id": "earth_power"
+      },
+      {
+        "level": 45,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 55,
+        "move_id": "power_gem"
+      },
+      {
+        "level": 65,
+        "move_id": "flash_cannon"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 1005,
+    "species_id": "roaring_moon",
+    "display_name": "Roaring Moon",
+    "types": [
+      "Dragon",
+      "Dark"
+    ],
+    "base_stats": {
+      "hp": 105,
+      "atk": 139,
+      "def": 71,
+      "sp_atk": 55,
+      "sp_def": 101,
+      "spd": 119
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": false,
+    "catch_rate": 30,
+    "color": "#38687C",
+    "sprite_path": "res://assets/ported_dex/sprites/base/roaring_moon.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 1,
+        "move_id": "crunch"
+      },
+      {
+        "level": 45,
+        "move_id": "iron_head"
+      },
+      {
+        "level": 55,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 65,
+        "move_id": "outrage"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 1009,
+    "species_id": "walking_wake",
+    "display_name": "Walking Wake",
+    "types": [
+      "Water",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 99,
+      "atk": 83,
+      "def": 91,
+      "sp_atk": 125,
+      "sp_def": 83,
+      "spd": 109
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": true,
+    "catch_rate": 10,
+    "color": "#4896EC",
+    "sprite_path": "res://assets/ported_dex/sprites/base/walking_wake.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "hydro_steam"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 45,
+        "move_id": "flamethrower"
+      },
+      {
+        "level": 55,
+        "move_id": "sunny_day"
+      },
+      {
+        "level": 65,
+        "move_id": "draco_meteor"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 1020,
+    "species_id": "gouging_fire",
+    "display_name": "Gouging Fire",
+    "types": [
+      "Fire",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 105,
+      "atk": 115,
+      "def": 121,
+      "sp_atk": 65,
+      "sp_def": 93,
+      "spd": 91
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": true,
+    "catch_rate": 10,
+    "color": "#E85C28",
+    "sprite_path": "res://assets/ported_dex/sprites/base/gouging_fire.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "burning_bulwark"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_claw"
+      },
+      {
+        "level": 45,
+        "move_id": "flare_blitz"
+      },
+      {
+        "level": 55,
+        "move_id": "earthquake"
+      },
+      {
+        "level": 65,
+        "move_id": "outrage"
+      }
+    ],
+    "egg_moves": []
+  },
+  {
+    "dex_id": 1021,
+    "species_id": "raging_bolt",
+    "display_name": "Raging Bolt",
+    "types": [
+      "Electric",
+      "Dragon"
+    ],
+    "base_stats": {
+      "hp": 125,
+      "atk": 73,
+      "def": 91,
+      "sp_atk": 137,
+      "sp_def": 89,
+      "spd": 75
+    },
+    "abilities": [
+      "protosynthesis"
+    ],
+    "hidden_ability": "",
+    "is_ancient_paradox": true,
+    "is_legendary": true,
+    "catch_rate": 10,
+    "color": "#F4C834",
+    "sprite_path": "res://assets/ported_dex/sprites/base/raging_bolt.png",
+    "learnset": [
+      {
+        "level": 1,
+        "move_id": "thunderclap"
+      },
+      {
+        "level": 1,
+        "move_id": "dragon_pulse"
+      },
+      {
+        "level": 45,
+        "move_id": "thunderbolt"
+      },
+      {
+        "level": 55,
+        "move_id": "calm_mind"
+      },
+      {
+        "level": 65,
+        "move_id": "draco_meteor"
+      }
+    ],
+    "egg_moves": []
   }
 ]

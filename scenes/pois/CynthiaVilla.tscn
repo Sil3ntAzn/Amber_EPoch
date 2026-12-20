@@ -1,0 +1,9 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pois/cynthia_villa.gd" id="1_villa"]
+
+[node name="CynthiaVilla" type="Node3D"]
+script = ExtResource("1_villa")
+landmark_id = "cynthia_villa"
+landmark_title = "TIDEGLASS SEASIDE VILLA"
+landmark_subtitle = "PARLOR · CHAMPION CYNTHIA"

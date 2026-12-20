@@ -11,6 +11,7 @@ signal wallet_changed(new_balance: int)
 signal party_leveled_up(party_index: int, new_level: int, stat_gains: Dictionary)
 signal party_move_learned(party_index: int, move_id: String, replaced_move_id: String)
 signal move_learn_requested(party_index: int, move_id: String)
+signal move_learn_banner_requested(party_index: int, move_id: String, auto_equipped: bool, banner_text: String)
 signal party_evolved(party_index: int, old_species_id: String, new_species_id: String)
 signal party_evolution_prevented(party_index: int, reason: String)
 signal party_changed
@@ -23,6 +24,20 @@ signal screens_changed(side: String, screens: Dictionary)
 signal trick_room_changed(is_active: bool, time_left: float)
 signal paleodex_updated(species_id: String, entry: Dictionary)
 signal paleodex_completed
+signal anomaly_dex_updated(catalog_id: String, entry: Dictionary)
+signal anomaly_trophy_unlocked(catalog_id: String, plaque: Dictionary)
+signal eclipse_purified(party_index: int, creature: Dictionary)
+signal shiny_rolled(species_id: String, pity_before_reset: int)
+signal shiny_charm_unlocked(unlock_path: String)
+signal catch_combo_changed(species_id: String, count: int, broke_previous: bool)
+signal mass_outbreak_changed(outbreak: Dictionary, announcement: String)
+signal field_hunting_effect_changed(kind: String, steps_remaining: int, notice: String)
+signal alpha_loot_awarded(item_id: String, quantity: int)
+signal pokerus_contracted(party_index: int, species_id: String)
+signal pokerus_spread(from_index: int, to_index: int)
+signal pokerus_day_rollover(cured_indices: Array[int])
+signal bicycle_obtained
+signal bicycle_state_changed(is_riding: bool)
 signal party_evs_changed(party_index: int, evs: Dictionary)
 signal story_flag_changed(key: String, value: Variant)
 signal story_act_advanced(new_act: int)
@@ -30,10 +45,25 @@ signal legendary_state_changed(fossil_id: String, new_state: String)
 signal fossil_revived(fossil_item_id: String, creature: Dictionary, destination: String)
 signal zone_visited(zone_id: String)
 signal current_zone_changed(zone_id: String)
+signal roamer_moved(new_zone_id: String)
 signal apex_trial_cleared(trial_id: String, emblem_name: String, new_level_cap: int)
 signal party_level_cap_reached(party_index: int, level_cap: int)
 signal trainer_defeated(trainer_id: String)
+signal superboss_cleared(trainer_key: String, payout: Dictionary)
+signal triple_boss_defeated(fusion_id: String, boss_meta: Dictionary)
 signal pickup_collected(pickup_id: String, item_id: String, quantity: int)
+signal tm_obtained(tm_id: String, code: String, move_name: String, source_tag: String)
+signal relic_obtained(relic_id: String, display_name: String, source_tag: String)
+signal relic_shards_changed(new_shards: int)
+signal berry_tree_changed(tree_id: String, is_ripe: bool)
+signal berry_plot_changed(plot_id: String, stage: int, is_watered: bool)
+signal berry_harvested(plot_id: String, berry_id: String, quantity: int, was_watered: bool)
+signal botany_item_crafted(item_id: String, quantity: int)
+signal battle_completed_detail(outcome: String, battle_context: Dictionary)
+signal pause_menu_visibility_changed(is_open: bool)
+signal berry_ambush_resolved(plot_id: String, won: bool, kept_berries: int, bonus_berry_id: String)
+signal honey_tree_changed(tree_id: String, state: int)
+signal rare_sap_dropped(source_id: String, quantity: int)
 signal habitat_changed(habitat_id: String, weather: int)
 signal warp_transition_finished(scene_path: String, spawn_id: String)
 signal building_exit_bookmarked(exit_data: Dictionary)
@@ -137,6 +167,20 @@ const SPECIES_STANDARD_ABILITIES: Dictionary = {
 	"ignition_fossil":   ["flash_fire", "apex_predator"],
 	"conduit_fossil":    ["conduit_overclock", "volt_absorb"],
 	"extinction_fossil": ["intimidate", "apex_predator"],
+	"microrapt":         ["overgrow", "technician"],
+	"trilobug":          ["sturdy", "amber_carapace"],
+	"archaoplume":       ["moxie", "sniper"],
+	"sapshell":          ["amber_carapace", "rough_skin"],
+	"amberglow":         ["compound_eyes"],
+	"nectaraptor":       ["sharpness"],
+	"resinmaw":          ["strong_jaw"],
+	"cycadwing":         ["speed_boost"],
+	"gildodon":          ["amber_aegis"],
+	"ashenmaw":          ["ash_veil"],
+	"monsoodon":         ["swift_swim"],
+	"fulgurops":         ["lightning_rod"],
+	"nautilore":         ["amber_carapace", "swift_swim"],
+	"thalassor":         ["swift_swim", "water_absorb"],
 }
 
 const SPECIES_HIDDEN_ABILITIES: Dictionary = {
@@ -155,6 +199,20 @@ const SPECIES_HIDDEN_ABILITIES: Dictionary = {
 	"ignition_fossil":   "drought",
 	"conduit_fossil":    "electric_surge",
 	"extinction_fossil": "magic_guard",
+	"microrapt":         "infiltrator",
+	"trilobug":          "skill_link",
+	"archaoplume":       "grassy_surge",
+	"sapshell":          "regenerator",
+	"amberglow":         "static_sap",
+	"nectaraptor":       "sweet_scent",
+	"resinmaw":          "solid_amber",
+	"cycadwing":         "tinted_lens",
+	"gildodon":          "sturdy",
+	"ashenmaw":          "flash_fire",
+	"monsoodon":         "storm_sail",
+	"fulgurops":         "amber_conduit",
+	"nautilore":         "sturdy",
+	"thalassor":         "storm_drain",
 }
 
 const SPECIES_ERA_MAP: Dictionary = {
@@ -173,6 +231,20 @@ const SPECIES_ERA_MAP: Dictionary = {
 	"ignition_fossil":   "Triassic",
 	"conduit_fossil":    "Jurassic",
 	"extinction_fossil": "Cretaceous",
+	"microrapt":         "Triassic",
+	"trilobug":          "Triassic",
+	"archaoplume":       "Jurassic",
+	"sapshell":          "Jurassic",
+	"amberglow":         "Triassic",
+	"nectaraptor":       "Triassic",
+	"resinmaw":          "Jurassic",
+	"cycadwing":         "Jurassic",
+	"gildodon":          "Cretaceous",
+	"ashenmaw":          "Triassic",
+	"monsoodon":         "Jurassic",
+	"fulgurops":         "Cretaceous",
+	"nautilore":         "Triassic",
+	"thalassor":         "Triassic",
 }
 
 const ABILITY_DESCRIPTIONS: Dictionary = {
@@ -231,6 +303,20 @@ const ABILITY_DESCRIPTIONS: Dictionary = {
 	"prankster":         "Reduces Status move cooldowns by 40% and grants priority speed.",
 	"speed_boost":       "Automatically raises Speed by +1 stage every 6.0 seconds on the field.",
 	"disguise":          "Blocks the first incoming attack per battle before the shroud breaks.",
+	"magma_mantle":        "Summons harsh sunlight on entry, softens super-effective and Water hits by 25%, and may burn melee foes.",
+	"thermal_updraft":     "Boosts arena mobility by 20%, trims Flying/Dragon cooldowns by 15%, and empowers strikes after dodging.",
+	"apex_carapace":       "Hardened bronze plates cut the first hit by 35% with +1 Atk, while contact attacks deal +20% and pierce screens.",
+	"abyssal_chill":       "Summons Snowscape on entry, softens super-effective hits by 20%, and chills foes' Speed on Ice/Water impact.",
+	"ash_squall_hunter":   "Every 8.0s, ambush dodges or Electric/Dark strikes deal +30% damage and shave 1.2s off active cooldowns.",
+	"boiling_pitch":       "Melee attackers take 1/8 HP tar recoil, lose Speed, and risk Poison; deals +15% to slowed or poisoned foes.",
+	"primeval_renewal":    "Generates Grassy Terrain on entry and restores 7% max HP every 5s in battle (plus 20% on switch-out).",
+	"carved_bastion":      "Blocks stat drops, cuts super-effective damage by 25%, and fortifies Def/HP/PRML on Perfect Parry.",
+	"geyser_resonance":    "Attacks never miss, gain +1 Crit stage, and Special hits shave 15% off active move cooldowns.",
+	"ossuary_echo":        "Grants Ground immunity, echoes 10% spectral damage with Sp.Def -1 when struck, and hits weakened foes for +20%.",
+	"amber_stasis":        "Once per battle, encases a fatal blow in golden stasis to survive at 1 HP with brief invulnerability and reflects hazards.",
+	"impact_horizon":      "Shreds enemy defenses on entry, ignores defender abilities, and boosts super-effective strikes by 25%.",
+	"heart_of_the_accord": "Clears ally hazards on entry, accelerates PRML charge by 20%, blocks stat drops, boosts STAB to 1.75x, and cuts SE damage by 20%.",
+	"tao_equilibrium":     "Grants STAB on Fire and Electric moves, ignores opposing defensive abilities, and boosts Glaciate, Blue Flare, and Bolt Strike by 15%.",
 	"iron_barbs":        "Damages melee attackers on contact for 1/8 max HP.",
 	"natural_cure":      "Cures any active status condition upon switching out.",
 	"defiant":           "Sharply raises Attack by +2 stages when an opponent lowers any stat.",
@@ -241,6 +327,17 @@ const ABILITY_DESCRIPTIONS: Dictionary = {
 	"tectonic_momentum": "Continuous arena motion for 2.0s empowers the next melee strike by +25%.",
 	"conduit_overclock": "Reduces real-time move cooldowns by 15% in Electric Terrain or Storm Conduits.",
 	"apex_predator":     "Grants +35% instant Primal Awakening charge upon knocking out a foe.",
+	"compound_eyes":     "Boosts projectile and attack accuracy by +30%.",
+	"static_sap":        "30% chance to Paralyze and slow (-1 Speed) foes making direct contact.",
+	"sharpness":         "Powers up slicing and claw attacks by +30%.",
+	"sweet_scent":       "Lowers foe evasion and boosts Critical Hit stage by +1.",
+	"strong_jaw":        "Powers up biting and jaw attacks by +35%.",
+	"solid_amber":       "Reduces super-effective damage taken by 25%.",
+	"tinted_lens":       "Not-very-effective attacks deal neutral (2x boosted) damage.",
+	"amber_aegis":       "Halves incoming damage taken while at full HP.",
+	"ash_veil":          "Reduces enemy projectile tracking and accuracy by 20% during Volcanic Ashfall.",
+	"storm_sail":        "Restores 8% max HP every 5s during Tropical Rain.",
+	"amber_conduit":     "Shielding with Protect, Reflect, or Light Screen reflects 25% of incoming damage back as an Electric shock.",
 }
 
 const HIDDEN_GROTTO_TABLES: Dictionary = {
@@ -321,7 +418,16 @@ const MAX_MOVES: int = 4
 const MAX_PARTY_SIZE: int = 6
 const MAX_SPIKES_LAYERS: int = 3
 const MAX_TOXIC_SPIKES_LAYERS: int = 2
-const BASE_SHINY_ODDS: int = 256
+const BASE_SHINY_ODDS: int = 100
+const BOOSTED_SHINY_ODDS: int = 25
+const CHARM_BASE_SHINY_ODDS: int = 50
+const CHARM_BOOSTED_SHINY_ODDS: int = 12
+const SHINY_BASE_ODDS: int = 4096
+const SHINY_CHARM_EXTRA_ROLLS: int = 2
+const SHINY_PITY_RAMP_START: int = 75
+const SHINY_PITY_GUARANTEE: int = 120
+const CHARM_SHINY_PITY_RAMP_START: int = 38
+const CHARM_SHINY_PITY_GUARANTEE: int = 60
 const MAX_EV_PER_STAT: int = 252
 const MAX_TOTAL_EV: int = 510
 const EV_STAT_KEYS: Array[String] = ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]
@@ -363,6 +469,18 @@ const SPECIES_EV_YIELDS: Dictionary = {
 	"ignition_fossil":   { "sp_atk": 3 },
 	"conduit_fossil":    { "spd": 3 },
 	"extinction_fossil": { "atk": 3 },
+	"microrapt":         { "spd": 1, "atk": 1 },
+	"trilobug":          { "def": 2 },
+	"archaoplume":       { "atk": 1, "spd": 1 },
+	"sapshell":          { "def": 1, "sp_def": 1 },
+	"amberglow":         { "sp_atk": 1, "spd": 1 },
+	"nectaraptor":       { "atk": 2 },
+	"resinmaw":          { "atk": 1, "def": 1 },
+	"cycadwing":         { "spd": 2 },
+	"gildodon":          { "hp": 2, "sp_def": 1 },
+	"ashenmaw":          { "sp_atk": 2 },
+	"monsoodon":         { "atk": 2 },
+	"fulgurops":         { "def": 2, "atk": 1 },
 }
 
 enum Weather {
@@ -530,6 +648,102 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"base_stats": { "hp": 112, "atk": 130, "def": 106, "sp_atk": 122, "sp_def": 102, "spd": 108 },
 		"blurb": "Legendary Extinction Fossil forged at the K-Pg Crater. Holds cataclysmic meteoric resonance.",
 	},
+	{
+		"id": "microrapt",
+		"dex_no": 16,
+		"name": "Microrapt",
+		"types": ["Grass", "Flying"],
+		"base_stats": { "hp": 58, "atk": 78, "def": 52, "sp_atk": 62, "sp_def": 54, "spd": 96 },
+		"blurb": "Canopy-dwelling feathered raptor that glides silently between Berry Tree crowns to guard ripe fruit.",
+	},
+	{
+		"id": "trilobug",
+		"dex_no": 17,
+		"name": "Trilobug",
+		"types": ["Bug", "Rock"],
+		"base_stats": { "hp": 68, "atk": 76, "def": 104, "sp_atk": 44, "sp_def": 66, "spd": 48 },
+		"blurb": "Armored canopy beetle plated in fossilized shale. Drops from shaken Berry Trees like a boulder.",
+	},
+	{
+		"id": "archaoplume",
+		"dex_no": 18,
+		"name": "Archaoplume",
+		"types": ["Flying", "Grass"],
+		"base_stats": { "hp": 74, "atk": 96, "def": 66, "sp_atk": 78, "sp_def": 68, "spd": 108 },
+		"blurb": "Vibrant Jurassic canopy hunter whose emerald plumage blends seamlessly with fern fronds.",
+	},
+	{
+		"id": "sapshell",
+		"dex_no": 19,
+		"name": "Sapshell",
+		"types": ["Bug", "Poison"],
+		"base_stats": { "hp": 84, "atk": 72, "def": 98, "sp_atk": 78, "sp_def": 92, "spd": 54 },
+		"blurb": "Sticky-sap shield bug that coats its domed carapace in toxic prehistoric resin.",
+	},
+	{
+		"id": "amberglow",
+		"dex_no": 20,
+		"name": "Amberglow",
+		"types": ["Bug", "Electric"],
+		"base_stats": { "hp": 62, "atk": 55, "def": 60, "sp_atk": 108, "sp_def": 75, "spd": 105 },
+		"blurb": "Bioluminescent prehistoric firefly-wasp lured solely by Sweet Amber-Honey slathered on golden conifers.",
+	},
+	{
+		"id": "nectaraptor",
+		"dex_no": 21,
+		"name": "Nectaraptor",
+		"types": ["Bug", "Dragon"],
+		"base_stats": { "hp": 72, "atk": 112, "def": 74, "sp_atk": 65, "sp_def": 67, "spd": 100 },
+		"blurb": "Amber-crested arboreal predator that scales golden Honey Trees in search of crystallized sap.",
+	},
+	{
+		"id": "resinmaw",
+		"dex_no": 22,
+		"name": "Resinmaw",
+		"types": ["Rock", "Bug"],
+		"base_stats": { "hp": 85, "atk": 118, "def": 115, "sp_atk": 45, "sp_def": 72, "spd": 70 },
+		"blurb": "Crystal-jawed sap predator whose amber mandibles can crush volcanic basalt with ease.",
+	},
+	{
+		"id": "cycadwing",
+		"dex_no": 23,
+		"name": "Cycadwing",
+		"types": ["Bug", "Flying"],
+		"base_stats": { "hp": 70, "atk": 78, "def": 68, "sp_atk": 102, "sp_def": 65, "spd": 112 },
+		"blurb": "Giant prehistoric dragonfly drawn to sweet honeyed conifers. Its wingbeats shatter calm air.",
+	},
+	{
+		"id": "gildodon",
+		"dex_no": 24,
+		"name": "Gildodon",
+		"types": ["Rock", "Fairy"],
+		"base_stats": { "hp": 105, "atk": 108, "def": 112, "sp_atk": 70, "sp_def": 95, "spd": 50 },
+		"blurb": "Ultra-rare golden-amber baby sauropod armored in radiant crystallized sap. Treasures Lum-Amber Berries.",
+	},
+	{
+		"id": "ashenmaw",
+		"dex_no": 25,
+		"name": "Ashenmaw",
+		"types": ["Fire", "Ghost"],
+		"base_stats": { "hp": 78, "atk": 95, "def": 72, "sp_atk": 115, "sp_def": 75, "spd": 85 },
+		"blurb": "Spectral gorgonopsid of drifting volcanic ash. Emerges exclusively during Volcanic Ashfall to stalk prey through ember-haze.",
+	},
+	{
+		"id": "monsoodon",
+		"dex_no": 26,
+		"name": "Monsoodon",
+		"types": ["Water", "Dragon"],
+		"base_stats": { "hp": 98, "atk": 112, "def": 88, "sp_atk": 92, "sp_def": 80, "spd": 65 },
+		"blurb": "Amphibious spinosaurid drake whose translucent sail drinks downpours. Appears only during Tropical Rain across the Kindle Isles.",
+	},
+	{
+		"id": "fulgurops",
+		"dex_no": 27,
+		"name": "Fulgurops",
+		"types": ["Electric", "Steel"],
+		"base_stats": { "hp": 95, "atk": 118, "def": 122, "sp_atk": 75, "sp_def": 85, "spd": 50 },
+		"blurb": "Riveted bronze-and-steel ceratopsian whose amber-crested frill harvests lightning. Charges across the plains only in Amber Storms.",
+	},
 ]
 
 const SPECIES_BASE_DATA: Dictionary = {
@@ -608,29 +822,104 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"types": ["Dragon", "Dark"],
 		"base_stats": { "hp": 112, "atk": 130, "def": 106, "sp_atk": 122, "sp_def": 102, "spd": 108 },
 	},
+	"microrapt": {
+		"display_name": "Microrapt",
+		"types": ["Grass", "Flying"],
+		"base_stats": { "hp": 58, "atk": 78, "def": 52, "sp_atk": 62, "sp_def": 54, "spd": 96 },
+	},
+	"trilobug": {
+		"display_name": "Trilobug",
+		"types": ["Bug", "Rock"],
+		"base_stats": { "hp": 68, "atk": 76, "def": 104, "sp_atk": 44, "sp_def": 66, "spd": 48 },
+	},
+	"archaoplume": {
+		"display_name": "Archaoplume",
+		"types": ["Flying", "Grass"],
+		"base_stats": { "hp": 74, "atk": 96, "def": 66, "sp_atk": 78, "sp_def": 68, "spd": 108 },
+	},
+	"sapshell": {
+		"display_name": "Sapshell",
+		"types": ["Bug", "Poison"],
+		"base_stats": { "hp": 84, "atk": 72, "def": 98, "sp_atk": 78, "sp_def": 92, "spd": 54 },
+	},
+	"amberglow": {
+		"display_name": "Amberglow",
+		"types": ["Bug", "Electric"],
+		"base_stats": { "hp": 62, "atk": 55, "def": 60, "sp_atk": 108, "sp_def": 75, "spd": 105 },
+	},
+	"nectaraptor": {
+		"display_name": "Nectaraptor",
+		"types": ["Bug", "Dragon"],
+		"base_stats": { "hp": 72, "atk": 112, "def": 74, "sp_atk": 65, "sp_def": 67, "spd": 100 },
+	},
+	"resinmaw": {
+		"display_name": "Resinmaw",
+		"types": ["Rock", "Bug"],
+		"base_stats": { "hp": 85, "atk": 118, "def": 115, "sp_atk": 45, "sp_def": 72, "spd": 70 },
+	},
+	"cycadwing": {
+		"display_name": "Cycadwing",
+		"types": ["Bug", "Flying"],
+		"base_stats": { "hp": 70, "atk": 78, "def": 68, "sp_atk": 102, "sp_def": 65, "spd": 112 },
+	},
+	"gildodon": {
+		"display_name": "Gildodon",
+		"types": ["Rock", "Fairy"],
+		"base_stats": { "hp": 105, "atk": 108, "def": 112, "sp_atk": 70, "sp_def": 95, "spd": 50 },
+	},
+	"ashenmaw": {
+		"display_name": "Ashenmaw",
+		"types": ["Fire", "Ghost"],
+		"base_stats": { "hp": 78, "atk": 95, "def": 72, "sp_atk": 115, "sp_def": 75, "spd": 85 },
+	},
+	"monsoodon": {
+		"display_name": "Monsoodon",
+		"types": ["Water", "Dragon"],
+		"base_stats": { "hp": 98, "atk": 112, "def": 88, "sp_atk": 92, "sp_def": 80, "spd": 65 },
+	},
+	"fulgurops": {
+		"display_name": "Fulgurops",
+		"types": ["Electric", "Steel"],
+		"base_stats": { "hp": 95, "atk": 118, "def": 122, "sp_atk": 75, "sp_def": 85, "spd": 50 },
+	},
+	"nautilore": {
+		"display_name": "Nautilore",
+		"types": ["Water", "Rock"],
+		"base_stats": { "hp": 64, "atk": 56, "def": 88, "sp_atk": 76, "sp_def": 72, "spd": 44 },
+	},
+	"thalassor": {
+		"display_name": "Thalassor",
+		"types": ["Water"],
+		"base_stats": { "hp": 66, "atk": 74, "def": 58, "sp_atk": 72, "sp_def": 62, "spd": 84 },
+	},
+	"audino": {
+		"display_name": "Audino",
+		"types": ["Normal"],
+		"base_stats": { "hp": 103, "atk": 60, "def": 86, "sp_atk": 60, "sp_def": 86, "spd": 50 },
+		"national_dex_id": 531,
+	},
 }
 
 # Map species_id -> Array of { "level": int, "move_id": String } sorted by level
 const SPECIES_LEARNSETS: Dictionary = {
 	"kindlony": [
-		{ "level": 1,  "move_id": "tackle" },
-		{ "level": 1,  "move_id": "leer" },
-		{ "level": 4,  "move_id": "ember" },
-		{ "level": 7,  "move_id": "quick_attack" },
-		{ "level": 10, "move_id": "flame_charge" },
-		{ "level": 13, "move_id": "will_o_wisp" },
-		{ "level": 16, "move_id": "focus_energy" },
+		{ "level": 1,  "move_id": "scratch" },
+		{ "level": 1,  "move_id": "growl" },
+		{ "level": 6,  "move_id": "ember" },
+		{ "level": 9,  "move_id": "quick_attack" },
+		{ "level": 12, "move_id": "flame_charge" },
+		{ "level": 16, "move_id": "fire_fang" },
 		{ "level": 19, "move_id": "slash" },
 		{ "level": 24, "move_id": "flamethrower" },
 		{ "level": 28, "move_id": "sunny_day" },
 		{ "level": 34, "move_id": "fire_blast" },
 	],
 	"pyrodon": [
-		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "scratch" },
 		{ "level": 1,  "move_id": "ember" },
 		{ "level": 1,  "move_id": "flame_charge" },
-		{ "level": 16, "move_id": "dragon_claw" },
-		{ "level": 20, "move_id": "slash" },
+		{ "level": 16, "move_id": "fire_fang" },
+		{ "level": 20, "move_id": "dragon_claw" },
 		{ "level": 25, "move_id": "flamethrower" },
 		{ "level": 30, "move_id": "earth_power" },
 		{ "level": 35, "move_id": "nasty_plot" },
@@ -639,12 +928,11 @@ const SPECIES_LEARNSETS: Dictionary = {
 	],
 	"finnyx": [
 		{ "level": 1,  "move_id": "tackle" },
-		{ "level": 1,  "move_id": "growl" },
-		{ "level": 4,  "move_id": "water_gun" },
-		{ "level": 7,  "move_id": "aqua_jet" },
-		{ "level": 10, "move_id": "mud_shot" },
-		{ "level": 13, "move_id": "rapid_spin" },
-		{ "level": 17, "move_id": "scald" },
+		{ "level": 1,  "move_id": "tail_whip" },
+		{ "level": 6,  "move_id": "water_gun" },
+		{ "level": 9,  "move_id": "aqua_jet" },
+		{ "level": 12, "move_id": "bite" },
+		{ "level": 16, "move_id": "water_pulse" },
 		{ "level": 21, "move_id": "rain_dance" },
 		{ "level": 26, "move_id": "surf" },
 		{ "level": 32, "move_id": "ice_beam" },
@@ -654,8 +942,8 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 1,  "move_id": "tackle" },
 		{ "level": 1,  "move_id": "water_gun" },
 		{ "level": 1,  "move_id": "aqua_jet" },
-		{ "level": 16, "move_id": "scald" },
-		{ "level": 22, "move_id": "rain_dance" },
+		{ "level": 16, "move_id": "water_pulse" },
+		{ "level": 22, "move_id": "scald" },
 		{ "level": 26, "move_id": "calm_mind" },
 		{ "level": 30, "move_id": "surf" },
 		{ "level": 35, "move_id": "ice_beam" },
@@ -663,23 +951,23 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 46, "move_id": "hydro_pump" },
 	],
 	"cycylo": [
-		{ "level": 1,  "move_id": "tackle" },
-		{ "level": 1,  "move_id": "growl" },
-		{ "level": 4,  "move_id": "vine_whip" },
-		{ "level": 8,  "move_id": "synthesis" },
-		{ "level": 12, "move_id": "grassy_terrain" },
-		{ "level": 16, "move_id": "leaf_blade" },
+		{ "level": 1,  "move_id": "pound" },
+		{ "level": 1,  "move_id": "leer" },
+		{ "level": 6,  "move_id": "leafage" },
+		{ "level": 9,  "move_id": "vine_whip" },
+		{ "level": 12, "move_id": "synthesis" },
+		{ "level": 16, "move_id": "razor_leaf" },
 		{ "level": 20, "move_id": "iron_defense" },
 		{ "level": 25, "move_id": "giga_drain" },
 		{ "level": 30, "move_id": "body_slam" },
 		{ "level": 36, "move_id": "wood_hammer" },
 	],
 	"verdalo": [
-		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "pound" },
+		{ "level": 1,  "move_id": "leafage" },
 		{ "level": 1,  "move_id": "vine_whip" },
-		{ "level": 1,  "move_id": "synthesis" },
-		{ "level": 16, "move_id": "leaf_blade" },
-		{ "level": 22, "move_id": "rock_slide" },
+		{ "level": 16, "move_id": "razor_leaf" },
+		{ "level": 22, "move_id": "leaf_blade" },
 		{ "level": 27, "move_id": "swords_dance" },
 		{ "level": 32, "move_id": "giga_drain" },
 		{ "level": 38, "move_id": "earthquake" },
@@ -795,6 +1083,141 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 70, "move_id": "precipice_blades" },
 		{ "level": 76, "move_id": "draco_meteor" },
 	],
+	"microrapt": [
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 1,  "move_id": "vine_whip" },
+		{ "level": 8,  "move_id": "aerial_ace" },
+		{ "level": 14, "move_id": "u_turn" },
+		{ "level": 20, "move_id": "leaf_blade" },
+		{ "level": 26, "move_id": "air_slash" },
+		{ "level": 34, "move_id": "brave_bird" },
+	],
+	"trilobug": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 9,  "move_id": "iron_defense" },
+		{ "level": 15, "move_id": "x_scissor" },
+		{ "level": 22, "move_id": "rock_slide" },
+		{ "level": 28, "move_id": "leech_life" },
+		{ "level": 36, "move_id": "stone_edge" },
+	],
+	"archaoplume": [
+		{ "level": 1,  "move_id": "aerial_ace" },
+		{ "level": 1,  "move_id": "vine_whip" },
+		{ "level": 12, "move_id": "slash" },
+		{ "level": 18, "move_id": "leaf_blade" },
+		{ "level": 24, "move_id": "swords_dance" },
+		{ "level": 30, "move_id": "air_slash" },
+		{ "level": 38, "move_id": "brave_bird" },
+	],
+	"sapshell": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "iron_defense" },
+		{ "level": 12, "move_id": "venoshock" },
+		{ "level": 18, "move_id": "leech_life" },
+		{ "level": 24, "move_id": "sludge_bomb" },
+		{ "level": 30, "move_id": "bug_buzz" },
+		{ "level": 38, "move_id": "gunk_shot" },
+	],
+	"amberglow": [
+		{ "level": 1,  "move_id": "spark_dash" },
+		{ "level": 1,  "move_id": "signal_beam" },
+		{ "level": 6,  "move_id": "sticky_web" },
+		{ "level": 10, "move_id": "amber_lantern" },
+		{ "level": 22, "move_id": "volt_switch" },
+		{ "level": 30, "move_id": "bug_buzz" },
+		{ "level": 38, "move_id": "thunderbolt" },
+	],
+	"nectaraptor": [
+		{ "level": 1,  "move_id": "x_scissor" },
+		{ "level": 1,  "move_id": "dragon_rush" },
+		{ "level": 6,  "move_id": "swords_dance" },
+		{ "level": 10, "move_id": "sap_scythe" },
+		{ "level": 24, "move_id": "dragon_dance" },
+		{ "level": 32, "move_id": "leech_life" },
+		{ "level": 40, "move_id": "outrage" },
+	],
+	"resinmaw": [
+		{ "level": 1,  "move_id": "rock_blast" },
+		{ "level": 1,  "move_id": "bug_bite" },
+		{ "level": 6,  "move_id": "iron_defense" },
+		{ "level": 10, "move_id": "fossil_clamp" },
+		{ "level": 24, "move_id": "crunch" },
+		{ "level": 34, "move_id": "leech_life" },
+		{ "level": 42, "move_id": "stone_edge" },
+	],
+	"cycadwing": [
+		{ "level": 1,  "move_id": "air_slash" },
+		{ "level": 1,  "move_id": "bug_buzz" },
+		{ "level": 6,  "move_id": "u_turn" },
+		{ "level": 10, "move_id": "canopy_gale" },
+		{ "level": 26, "move_id": "agility" },
+		{ "level": 34, "move_id": "tailwind" },
+		{ "level": 42, "move_id": "hurricane" },
+	],
+	"gildodon": [
+		{ "level": 1,  "move_id": "play_rough" },
+		{ "level": 1,  "move_id": "stone_edge" },
+		{ "level": 6,  "move_id": "moonlight" },
+		{ "level": 10, "move_id": "gilded_meteor" },
+		{ "level": 24, "move_id": "calm_mind" },
+		{ "level": 32, "move_id": "dazzling_gleam" },
+		{ "level": 40, "move_id": "moonblast" },
+	],
+	"ashenmaw": [
+		{ "level": 1,  "move_id": "shadow_claw" },
+		{ "level": 1,  "move_id": "incinerate" },
+		{ "level": 8,  "move_id": "will_o_wisp" },
+		{ "level": 14, "move_id": "pyroclastic_drift" },
+		{ "level": 28, "move_id": "flamethrower" },
+		{ "level": 38, "move_id": "heat_wave" },
+	],
+	"monsoodon": [
+		{ "level": 1,  "move_id": "aqua_jet" },
+		{ "level": 1,  "move_id": "dragon_claw" },
+		{ "level": 8,  "move_id": "scald" },
+		{ "level": 14, "move_id": "deluge_fang" },
+		{ "level": 28, "move_id": "liquidation" },
+		{ "level": 38, "move_id": "hydro_pump" },
+	],
+	"fulgurops": [
+		{ "level": 1,  "move_id": "spark_charge" },
+		{ "level": 1,  "move_id": "iron_head" },
+		{ "level": 8,  "move_id": "magnet_rise" },
+		{ "level": 14, "move_id": "voltaic_stampede" },
+		{ "level": 28, "move_id": "discharge" },
+		{ "level": 38, "move_id": "meteor_mash" },
+	],
+	"nautilore": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "water_gun" },
+		{ "level": 4,  "move_id": "rock_throw" },
+		{ "level": 7,  "move_id": "iron_defense" },
+		{ "level": 13, "move_id": "water_pulse" },
+		{ "level": 20, "move_id": "rock_slide" },
+		{ "level": 28, "move_id": "scald" },
+		{ "level": 36, "move_id": "power_gem" },
+		{ "level": 44, "move_id": "hydro_pump" },
+	],
+	"thalassor": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "water_gun" },
+		{ "level": 4,  "move_id": "aqua_jet" },
+		{ "level": 7,  "move_id": "bite" },
+		{ "level": 14, "move_id": "water_pulse" },
+		{ "level": 22, "move_id": "waterfall" },
+		{ "level": 30, "move_id": "ice_beam" },
+		{ "level": 38, "move_id": "liquidation" },
+		{ "level": 46, "move_id": "hydro_pump" },
+	],
+	"audino": [
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "growl" },
+		{ "level": 5,  "move_id": "quick_attack" },
+		{ "level": 10, "move_id": "protect" },
+		{ "level": 16, "move_id": "body_slam" },
+		{ "level": 24, "move_id": "hyper_voice" },
+	],
 }
 
 const SPECIES_EVOLUTIONS: Dictionary = {
@@ -818,26 +1241,41 @@ const SPECIES_EVOLUTIONS: Dictionary = {
 	},
 }
 
-# Overworld Habitat Encounter Tables: zone_id -> pool, level ranges, weights & weather odds
+# Overworld Habitat Encounter Tables: zone_id -> 50/50 Mixed Original Amber Epoch + Canon Pokémon pools (ZERO Starters!)
 const HABITAT_ENCOUNTERS: Dictionary = {
 	"fernhollow_camp": {
 		"display_name": "Fernhollow Camp",
 		"arena_theme": "forest",
 		"weather_odds": { Weather.NONE: 75, Weather.SUN: 15, Weather.RAIN: 10 },
 		"pool": [
-			{ "species_id": "cycylo",   "min_lvl": 3, "max_lvl": 5, "weight": 45 },
-			{ "species_id": "finnyx",   "min_lvl": 3, "max_lvl": 5, "weight": 30 },
-			{ "species_id": "kindlony", "min_lvl": 3, "max_lvl": 5, "weight": 25 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 5, "weight": 20 },
+			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 5, "weight": 15 },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 5, "weight": 10 },
+			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 5, "weight": 5 },
+			# Canon Pokémon (50%)
+			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 5, "weight": 15 },
+			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 5, "weight": 15 },
+			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 10 },
+			{ "species_id": "ekans",       "min_lvl": 3, "max_lvl": 5, "weight": 10 },
 		],
 	},
 	"cycad_trail": {
-		"display_name": "Route 19 — Cycad Trail",
+		"display_name": "Route 1 — Cycad Trail",
 		"arena_theme": "forest",
 		"weather_odds": { Weather.NONE: 60, Weather.SUN: 25, Weather.RAIN: 15 },
 		"pool": [
-			{ "species_id": "cycylo",   "min_lvl": 5, "max_lvl": 9,  "weight": 45 },
-			{ "species_id": "kindlony", "min_lvl": 5, "max_lvl": 9,  "weight": 35 },
-			{ "species_id": "finnyx",   "min_lvl": 6, "max_lvl": 10, "weight": 20 },
+			# Original Amber Epoch (50% Day — Lv. 3-6)
+			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 6, "weight": 20, "time_filter": "day" },
+			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 6, "weight": 10, "time_filter": "day" },
+			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
+			# Canon Pokémon (50% Day — Lv. 3-6)
+			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
+			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
+			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 10, "time_filter": "day" },
+			{ "species_id": "tyrunt",      "min_lvl": 4, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
+			{ "species_id": "sandshrew",   "min_lvl": 3, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
 		],
 	},
 	"amber_marsh": {
@@ -845,9 +1283,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "marsh",
 		"weather_odds": { Weather.RAIN: 55, Weather.NONE: 45 },
 		"pool": [
-			{ "species_id": "finnyx",   "min_lvl": 10, "max_lvl": 15, "weight": 45 },
-			{ "species_id": "cycylo",   "min_lvl": 10, "max_lvl": 15, "weight": 40 },
-			{ "species_id": "tidalyx",  "min_lvl": 16, "max_lvl": 18, "weight": 15 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "sapshell",    "min_lvl": 9,  "max_lvl": 14, "weight": 20 },
+			{ "species_id": "trilobug",    "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
+			{ "species_id": "nautilore",   "min_lvl": 10, "max_lvl": 14, "weight": 10 },
+			{ "species_id": "ankylith",    "min_lvl": 11, "max_lvl": 15, "weight": 5 },
+			# Canon Pokémon (50%)
+			{ "species_id": "wooper",      "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
+			{ "species_id": "lotad",       "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
+			{ "species_id": "yanma",       "min_lvl": 10, "max_lvl": 15, "weight": 10 },
+			{ "species_id": "oddish",      "min_lvl": 9,  "max_lvl": 13, "weight": 10 },
 		],
 	},
 	"tidepool_coast": {
@@ -855,9 +1300,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "coastal",
 		"weather_odds": { Weather.RAIN: 45, Weather.SUN: 25, Weather.NONE: 30 },
 		"pool": [
-			{ "species_id": "finnyx",   "min_lvl": 14, "max_lvl": 19, "weight": 50 },
-			{ "species_id": "tidalyx",  "min_lvl": 18, "max_lvl": 24, "weight": 35 },
-			{ "species_id": "cycylo",   "min_lvl": 15, "max_lvl": 20, "weight": 15 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "nautilore",   "min_lvl": 14, "max_lvl": 19, "weight": 20 },
+			{ "species_id": "thalassor",   "min_lvl": 14, "max_lvl": 19, "weight": 15 },
+			{ "species_id": "spinosurge",  "min_lvl": 16, "max_lvl": 20, "weight": 10 },
+			{ "species_id": "pteravolt",   "min_lvl": 15, "max_lvl": 19, "weight": 5 },
+			# Canon Pokémon (50%)
+			{ "species_id": "krabby",      "min_lvl": 14, "max_lvl": 19, "weight": 15 },
+			{ "species_id": "anorith",     "min_lvl": 15, "max_lvl": 20, "weight": 15 },
+			{ "species_id": "omanyte",     "min_lvl": 14, "max_lvl": 19, "weight": 10 },
+			{ "species_id": "kabuto",      "min_lvl": 14, "max_lvl": 19, "weight": 10 },
 		],
 	},
 	"sunlit_canopy": {
@@ -865,9 +1317,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "forest",
 		"weather_odds": { Weather.SUN: 55, Weather.NONE: 45 },
 		"pool": [
-			{ "species_id": "cycylo",   "min_lvl": 16, "max_lvl": 22, "weight": 40 },
-			{ "species_id": "verdalo",  "min_lvl": 20, "max_lvl": 26, "weight": 35 },
-			{ "species_id": "kindlony", "min_lvl": 18, "max_lvl": 23, "weight": 25 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "microrapt",   "min_lvl": 16, "max_lvl": 22, "weight": 15 },
+			{ "species_id": "archaoplume", "min_lvl": 17, "max_lvl": 23, "weight": 15 },
+			{ "species_id": "pteravolt",   "min_lvl": 18, "max_lvl": 24, "weight": 10 },
+			{ "species_id": "sapshell",    "min_lvl": 16, "max_lvl": 22, "weight": 10 },
+			# Canon Pokémon (50%)
+			{ "species_id": "yanma",       "min_lvl": 16, "max_lvl": 22, "weight": 15 },
+			{ "species_id": "shroomish",   "min_lvl": 16, "max_lvl": 22, "weight": 15 },
+			{ "species_id": "swablu",      "min_lvl": 17, "max_lvl": 23, "weight": 10 },
+			{ "species_id": "tropius",     "min_lvl": 18, "max_lvl": 24, "weight": 10 },
 		],
 	},
 	"basalt_caldera": {
@@ -875,9 +1334,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "volcanic",
 		"weather_odds": { Weather.SUN: 50, Weather.SANDSTORM: 35, Weather.NONE: 15 },
 		"pool": [
-			{ "species_id": "kindlony", "min_lvl": 22, "max_lvl": 28, "weight": 45 },
-			{ "species_id": "pyrodon",  "min_lvl": 26, "max_lvl": 34, "weight": 45 },
-			{ "species_id": "verdalo",  "min_lvl": 25, "max_lvl": 31, "weight": 10 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "velorix",     "min_lvl": 22, "max_lvl": 29, "weight": 15 },
+			{ "species_id": "ankylith",    "min_lvl": 22, "max_lvl": 29, "weight": 15 },
+			{ "species_id": "tricerock",   "min_lvl": 23, "max_lvl": 30, "weight": 15 },
+			{ "species_id": "trilobug",    "min_lvl": 22, "max_lvl": 28, "weight": 5 },
+			# Canon Pokémon (50%)
+			{ "species_id": "larvitar",    "min_lvl": 22, "max_lvl": 29, "weight": 15 },
+			{ "species_id": "torkoal",     "min_lvl": 23, "max_lvl": 30, "weight": 15 },
+			{ "species_id": "houndour",    "min_lvl": 22, "max_lvl": 28, "weight": 10 },
+			{ "species_id": "larvesta",    "min_lvl": 23, "max_lvl": 29, "weight": 10 },
 		],
 	},
 	"obsidian_peak": {
@@ -885,40 +1351,49 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "ruins",
 		"weather_odds": { Weather.SANDSTORM: 50, Weather.SUN: 25, Weather.RAIN: 25 },
 		"pool": [
-			{ "species_id": "pyrodon",  "min_lvl": 34, "max_lvl": 44, "weight": 35 },
-			{ "species_id": "tidalyx",  "min_lvl": 34, "max_lvl": 44, "weight": 35 },
-			{ "species_id": "verdalo",  "min_lvl": 34, "max_lvl": 44, "weight": 30 },
+			# Original Amber Epoch (50%)
+			{ "species_id": "velorix",     "min_lvl": 34, "max_lvl": 43, "weight": 12 },
+			{ "species_id": "pteravolt",   "min_lvl": 34, "max_lvl": 43, "weight": 12 },
+			{ "species_id": "tricerock",   "min_lvl": 35, "max_lvl": 44, "weight": 10 },
+			{ "species_id": "spinosurge",  "min_lvl": 35, "max_lvl": 44, "weight": 8 },
+			{ "species_id": "cryodon",     "min_lvl": 35, "max_lvl": 44, "weight": 8 },
+			# Canon Pokémon (50%)
+			{ "species_id": "aerodactyl",  "min_lvl": 34, "max_lvl": 43, "weight": 12 },
+			{ "species_id": "deino",       "min_lvl": 34, "max_lvl": 43, "weight": 12 },
+			{ "species_id": "axew",        "min_lvl": 35, "max_lvl": 44, "weight": 10 },
+			{ "species_id": "sneasel",     "min_lvl": 34, "max_lvl": 43, "weight": 8 },
+			{ "species_id": "beldum",      "min_lvl": 35, "max_lvl": 44, "weight": 8 },
 		],
 	},
 }
 
-# Strongly typed 3-Act Storyline Flag Constants (Amber Syndicate & Project K-Pg)
-class StoryFlags:
-	# Act 1: Triassic Basin — Conduit Taps
-	const ACT1_SYNDICATE_INTRO_SEEN := "act1_syndicate_intro_seen"
-	const ACT1_KORR_RELAY_CLEARED := "act1_korr_relay_cleared"
-	const ACT1_IGNITION_FOSSIL_RESOLVED := "act1_ignition_fossil_resolved"
+# Strongly typed 3-Act Storyline Flag Constants — single source of truth shared with res://scripts/core/story_flags.gd
+const StoryFlags := preload("res://scripts/core/story_flags.gd")
 
-	# Act 2: Jurassic Canopy — Forced Awakening
-	const ACT2_HUB_LOCKDOWN_CLEARED := "act2_hub_lockdown_cleared"
-	const ACT2_CONDUIT_FOSSIL_FREED := "act2_conduit_fossil_freed"
-	const ACT2_VESPERA_REVEAL_SEEN := "act2_vespera_reveal_seen"
-	const ACT2_TRICORE_LOG_FOUND := "act2_tricore_log_found"
+const VALID_LEGENDARY_STATES: Array[String] = ["unvisited", "unencountered", "calmed", "defeated", "caught", "captured"]
 
-	# Act 3: Cretaceous Storm — Project K-Pg Climax
-	const ACT3_SPIRE_BREACHED := "act3_spire_breached"
-	const ACT3_GAUNTLET_CLEARED := "act3_gauntlet_cleared"
-	const ACT3_CHIMERA_DEFEATED := "act3_chimera_defeated"
-	const ACT3_EXTINCTION_FOSSIL_RESOLVED := "act3_extinction_fossil_resolved"
-	const PROJECT_KPG_STOPPED := "project_kpg_stopped"
-
-	# Post-Game: Epoch Council Citadel & Tri-Core Protocol
-	const EPOCH_COUNCIL_CLEARED := "epoch_council_cleared"
-	const TRICORE_QUEST_STARTED := "tricore_quest_started"
-	const TRICORE_VEX_DEFEATED := "tricore_vex_defeated"
-	const TRICORE_SPLICER_UNLOCKED := "tricore_splicer_unlocked"
-
-const VALID_LEGENDARY_STATES: Array[String] = ["unencountered", "calmed", "defeated", "caught", "captured"]
+# Strict zone lists for gating Amber Syndicate / villain cutscenes away from starter town & lab
+const SAFE_STARTER_ZONES: PackedStringArray = [
+	"basalt_haven",
+	"valencius_lab_interior",
+	"player_bedroom_interior",
+	"medbay_1f",
+	"medbay_2f",
+]
+const SYNDICATE_ALLOWED_ZONES: PackedStringArray = [
+	"route_1",
+	"fernhollow",
+	"sparkcrag_city",
+	"caldera_flats",
+	"amber_preserve",
+	"amberlink_hub",
+	"canopy_basin",
+	"fernwood_canopy",
+	"stormcrest_highlands",
+	"storm_glass_lattice",
+	"kpg_central_spire",
+	"drakeperch_summit",
+]
 
 # Collectible Ancient Fossils & Primal/Tech Infusion Relics
 const FOSSIL_CATALOG: Dictionary = {
@@ -978,32 +1453,68 @@ const FOSSIL_CATALOG: Dictionary = {
 		"accent_color": Color(0.72, 0.78, 0.88),
 		"lore_blurb": "Metallic tri-horn core fossilized beneath ancient tectonic ridges.",
 	},
+	"ammonite_coil_fossil": {
+		"display_name": "Ammonite Coil Fossil",
+		"species_id": "sapshell",
+		"era": "Triassic",
+		"accent_color": Color(0.92, 0.72, 0.30),
+		"lore_blurb": "Ribbed spiral ammonite preserved in mineral-rich coastal shale.",
+	},
+	"tyrant_skull_fossil": {
+		"display_name": "Tyrant Skull Fossil",
+		"species_id": "pyrodon",
+		"era": "Cretaceous",
+		"accent_color": Color(0.96, 0.56, 0.24),
+		"lore_blurb": "Massive serrated apex skull mineralized beneath volcanic basalt.",
+	},
 }
 
 const TM_CATALOG: Dictionary = {
-	"tm_rock_slide":    { "code": "TM01", "move_id": "rock_slide",    "price": 1500, "bp_cost": 8,  "min_trials": 0, "tag": "OFFENSE" },
-	"tm_protect":       { "code": "TM02", "move_id": "protect",       "price": 1800, "bp_cost": 10, "min_trials": 0, "tag": "SHIELD" },
-	"tm_volt_switch":   { "code": "TM03", "move_id": "volt_switch",   "price": 2000, "bp_cost": 12, "min_trials": 1, "tag": "PIVOT" },
-	"tm_u_turn":        { "code": "TM04", "move_id": "u_turn",        "price": 2000, "bp_cost": 12, "min_trials": 1, "tag": "PIVOT" },
-	"tm_bullet_seed":   { "code": "TM05", "move_id": "bullet_seed",   "price": 2000, "bp_cost": 12, "min_trials": 1, "tag": "MULTI-HIT" },
-	"tm_leaf_blade":    { "code": "TM06", "move_id": "leaf_blade",    "price": 2200, "bp_cost": 12, "min_trials": 1, "tag": "HIGH CRIT" },
-	"tm_taunt":         { "code": "TM07", "move_id": "taunt",         "price": 2200, "bp_cost": 14, "min_trials": 2, "tag": "DISRUPT" },
-	"tm_haze":          { "code": "TM08", "move_id": "haze",          "price": 2200, "bp_cost": 14, "min_trials": 2, "tag": "RESET" },
-	"tm_rock_blast":    { "code": "TM09", "move_id": "rock_blast",    "price": 2200, "bp_cost": 14, "min_trials": 2, "tag": "MULTI-HIT" },
-	"tm_substitute":    { "code": "TM10", "move_id": "substitute",    "price": 2400, "bp_cost": 16, "min_trials": 2, "tag": "DECOY" },
-	"tm_hyper_voice":   { "code": "TM11", "move_id": "hyper_voice",   "price": 2600, "bp_cost": 18, "min_trials": 3, "tag": "SOUND" },
-	"tm_bug_buzz":      { "code": "TM12", "move_id": "bug_buzz",      "price": 2600, "bp_cost": 18, "min_trials": 3, "tag": "SOUND" },
-	"tm_icicle_spear":  { "code": "TM13", "move_id": "icicle_spear",  "price": 2400, "bp_cost": 16, "min_trials": 3, "tag": "MULTI-HIT" },
-	"tm_parting_shot":  { "code": "TM14", "move_id": "parting_shot",  "price": 2800, "bp_cost": 20, "min_trials": 4, "tag": "SOUND/PIVOT" },
-	"tm_earthquake":    { "code": "TM15", "move_id": "earthquake",    "price": 3500, "bp_cost": 24, "min_trials": 4, "tag": "APEX POWER" },
-	"tm_ice_beam":      { "code": "TM16", "move_id": "ice_beam",      "price": 4000, "bp_cost": 24, "min_trials": 2, "tag": "ARCADE PRIZE" },
-	"tm_flamethrower":  { "code": "TM17", "move_id": "flamethrower",  "price": 4000, "bp_cost": 24, "min_trials": 2, "tag": "ARCADE PRIZE" },
-	"tm_thunderbolt":   { "code": "TM18", "move_id": "thunderbolt",   "price": 4000, "bp_cost": 24, "min_trials": 2, "tag": "ARCADE PRIZE" },
-	"tm_swords_dance":  { "code": "TM19", "move_id": "swords_dance",  "price": 3600, "bp_cost": 22, "min_trials": 1, "tag": "SETUP +2" },
+	"tm_rock_slide":     { "code": "TM01", "move_id": "rock_slide",     "price": 1500, "bp_cost": 8,  "min_trials": 1, "unlock_act": 1, "source_type": "warden",            "tag": "OFFENSE" },
+	"tm_protect":        { "code": "TM02", "move_id": "protect",        "price": 1800, "bp_cost": 10, "min_trials": 0, "unlock_act": 1, "source_type": "shop",              "tag": "SHIELD" },
+	"tm_volt_switch":    { "code": "TM03", "move_id": "volt_switch",    "price": 2000, "bp_cost": 12, "min_trials": 2, "unlock_act": 1, "source_type": "warden",            "tag": "PIVOT" },
+	"tm_u_turn":         { "code": "TM04", "move_id": "u_turn",         "price": 2000, "bp_cost": 12, "min_trials": 5, "unlock_act": 2, "source_type": "warden",            "tag": "PIVOT" },
+	"tm_bullet_seed":    { "code": "TM05", "move_id": "bullet_seed",    "price": 2000, "bp_cost": 12, "min_trials": 1, "unlock_act": 1, "source_type": "shop",              "tag": "MULTI-HIT" },
+	"tm_leaf_blade":     { "code": "TM06", "move_id": "leaf_blade",     "price": 2200, "bp_cost": 12, "min_trials": 1, "unlock_act": 1, "source_type": "shop",              "tag": "HIGH CRIT" },
+	"tm_taunt":          { "code": "TM07", "move_id": "taunt",          "price": 2200, "bp_cost": 14, "min_trials": 6, "unlock_act": 2, "source_type": "warden",            "tag": "DISRUPT" },
+	"tm_haze":           { "code": "TM08", "move_id": "haze",           "price": 2200, "bp_cost": 14, "min_trials": 8, "unlock_act": 3, "source_type": "warden",            "tag": "RESET" },
+	"tm_rock_blast":     { "code": "TM09", "move_id": "rock_blast",     "price": 2200, "bp_cost": 14, "min_trials": 2, "unlock_act": 2, "source_type": "shop",              "tag": "MULTI-HIT" },
+	"tm_substitute":     { "code": "TM10", "move_id": "substitute",     "price": 2400, "bp_cost": 16, "min_trials": 2, "unlock_act": 2, "source_type": "shop",              "tag": "DECOY" },
+	"tm_hyper_voice":    { "code": "TM11", "move_id": "hyper_voice",    "price": 2600, "bp_cost": 18, "min_trials": 4, "unlock_act": 2, "source_type": "warden",            "tag": "SOUND" },
+	"tm_bug_buzz":       { "code": "TM12", "move_id": "bug_buzz",       "price": 2600, "bp_cost": 18, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "SOUND" },
+	"tm_icicle_spear":   { "code": "TM13", "move_id": "icicle_spear",   "price": 2400, "bp_cost": 16, "min_trials": 7, "unlock_act": 3, "source_type": "warden",            "tag": "MULTI-HIT" },
+	"tm_parting_shot":   { "code": "TM14", "move_id": "parting_shot",   "price": 2800, "bp_cost": 20, "min_trials": 4, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "SOUND/PIVOT" },
+	"tm_earthquake":     { "code": "TM15", "move_id": "earthquake",     "price": 3500, "bp_cost": 24, "min_trials": 3, "unlock_act": 1, "source_type": "warden",            "tag": "APEX POWER" },
+	"tm_ice_beam":       { "code": "TM16", "move_id": "ice_beam",       "price": 4000, "bp_cost": 24, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "COVERAGE" },
+	"tm_flamethrower":   { "code": "TM17", "move_id": "flamethrower",   "price": 4000, "bp_cost": 24, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "COVERAGE" },
+	"tm_thunderbolt":    { "code": "TM18", "move_id": "thunderbolt",    "price": 4000, "bp_cost": 24, "min_trials": 3, "unlock_act": 2, "source_type": "shop",              "tag": "COVERAGE" },
+	"tm_swords_dance":   { "code": "TM19", "move_id": "swords_dance",   "price": 3600, "bp_cost": 22, "min_trials": 1, "unlock_act": 1, "source_type": "shop",              "tag": "SETUP +2" },
+	"tm_flash_cannon":   { "code": "TM20", "move_id": "flash_cannon",   "price": 2800, "bp_cost": 18, "min_trials": 1, "unlock_act": 1, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_air_slash":      { "code": "TM21", "move_id": "air_slash",      "price": 2800, "bp_cost": 18, "min_trials": 3, "unlock_act": 2, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_heat_wave":      { "code": "TM22", "move_id": "heat_wave",      "price": 3400, "bp_cost": 22, "min_trials": 4, "unlock_act": 2, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_earth_power":    { "code": "TM23", "move_id": "earth_power",    "price": 3600, "bp_cost": 24, "min_trials": 6, "unlock_act": 3, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_dragon_claw":    { "code": "TM24", "move_id": "dragon_claw",    "price": 3600, "bp_cost": 24, "min_trials": 7, "unlock_act": 3, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_shadow_ball":    { "code": "TM25", "move_id": "shadow_ball",    "price": 3000, "bp_cost": 20, "min_trials": 3, "unlock_act": 2, "source_type": "overworld_capsule", "tag": "DUNGEON" },
+	"tm_dazzling_gleam": { "code": "TM26", "move_id": "dazzling_gleam", "price": 3000, "bp_cost": 20, "min_trials": 3, "unlock_act": 2, "source_type": "poi_reward",        "tag": "POI REWARD" },
+	"tm_sludge_bomb":    { "code": "TM27", "move_id": "sludge_bomb",    "price": 3200, "bp_cost": 22, "min_trials": 3, "unlock_act": 2, "source_type": "poi_reward",        "tag": "POI REWARD" },
+	"tm_energy_ball":    { "code": "TM28", "move_id": "energy_ball",    "price": 3200, "bp_cost": 22, "min_trials": 1, "unlock_act": 1, "source_type": "poi_reward",        "tag": "POI REWARD" },
+	"tm_drain_punch":    { "code": "TM29", "move_id": "drain_punch",    "price": 3000, "bp_cost": 20, "min_trials": 3, "unlock_act": 2, "source_type": "poi_reward",        "tag": "POI REWARD" },
+	"tm_psychic":        { "code": "TM30", "move_id": "psychic",        "price": 3400, "bp_cost": 24, "min_trials": 4, "unlock_act": 2, "source_type": "poi_reward",        "tag": "POI REWARD" },
+	"tm_close_combat":   { "code": "TM31", "move_id": "close_combat",   "price": 0,    "bp_cost": 32, "min_trials": 6, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "APEX BP" },
+	"tm_nasty_plot":     { "code": "TM32", "move_id": "nasty_plot",     "price": 0,    "bp_cost": 28, "min_trials": 6, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "SETUP +2" },
+	"tm_dragon_dance":   { "code": "TM33", "move_id": "dragon_dance",   "price": 0,    "bp_cost": 36, "min_trials": 7, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "APEX SETUP" },
+	"tm_draco_meteor":   { "code": "TM34", "move_id": "draco_meteor",   "price": 0,    "bp_cost": 48, "min_trials": 8, "unlock_act": 3, "source_type": "bp_exchange",       "tag": "MASTER BP" },
+	"tm_surf":           { "code": "TM35", "move_id": "surf",           "price": 4200, "bp_cost": 26, "min_trials": 5, "unlock_act": 3, "source_type": "shop",              "tag": "COVERAGE" },
 }
 
 const RECOVERY_ITEMS: Dictionary = {
 	"potion":       { "display_name": "Potion",       "heal": 20,   "cure_status": false, "revive": false, "price": 200,  "desc": "Restores 20 HP to a conscious party creature." },
+	"fresh_water":  { "display_name": "Fresh Water",  "heal": 50,   "cure_status": false, "revive": false, "price": 200,  "desc": "Crisp mineral water from a Kindle Isles vending machine. Restores 50 HP." },
+	"amber_tonic":  { "display_name": "Amber Tonic",  "heal": 50,   "cure_status": false, "revive": false, "price": 250,  "desc": "Mineral-rich spring water infused with warm amber sap. Restores 50 HP to a party creature." },
+	"soda_pop":     { "display_name": "Volcanic Soda Pop", "heal": 60, "cure_status": false, "revive": false, "price": 300, "desc": "Fizzy geothermal soda dispensed from clunky island machines. Restores 60 HP." },
+	"amber_lemonade": { "display_name": "Cycad Lemonade", "heal": 80, "cure_status": false, "revive": false, "price": 350, "desc": "Sweet tart citrus blend chilled in basalt ice. Restores 80 HP." },
+	"escape_rope":  { "display_name": "Escape Rope",  "heal": 0,    "cure_status": false, "revive": false, "price": 550,  "desc": "A sturdy climbing rope for escaping caves, sanctuaries, and deep caverns instantly." },
+	"antidote":     { "display_name": "Antidote",     "heal": 0,    "cure_status": true,  "cure_filter": ["poison", "psn", "badly_poisoned", "tox"], "revive": false, "price": 100, "desc": "Cures Poison status on a party creature." },
 	"super_potion": { "display_name": "Super Potion", "heal": 60,   "cure_status": false, "revive": false, "price": 600,  "desc": "Restores 60 HP to a conscious party creature." },
 	"hyper_potion": { "display_name": "Hyper Potion", "heal": 150,  "cure_status": false, "revive": false, "price": 1200, "desc": "Restores 150 HP to a conscious party creature." },
 	"max_potion":   { "display_name": "Max Potion",   "heal": 9999, "cure_status": false, "revive": false, "price": 2200, "desc": "Fully restores HP to a conscious party creature." },
@@ -1011,6 +1522,174 @@ const RECOVERY_ITEMS: Dictionary = {
 	"full_restore": { "display_name": "Full Restore", "heal": 9999, "cure_status": true,  "revive": false, "price": 2800, "desc": "Fully restores HP and cures all status conditions." },
 	"revive":       { "display_name": "Revive",       "heal": 0,    "cure_status": true,  "revive": true,  "revive_ratio": 0.5, "price": 1500, "desc": "Revives a fainted creature with 50% Max HP." },
 	"max_revive":   { "display_name": "Max Revive",   "heal": 0,    "cure_status": true,  "revive": true,  "revive_ratio": 1.0, "price": 3200, "desc": "Revives a fainted creature with 100% Max HP." },
+	"amber_nectar":   { "display_name": "Amber-Nectar",   "heal": 9999, "cure_status": true,  "revive": false, "price": 1800, "desc": "Blended Mesozoic nectar. Restores 100% HP and cures all status conditions in or out of battle." },
+	"jungle_herb":    { "display_name": "Jungle Herb",    "heal": 35,   "cure_status": false, "revive": false, "price": 300,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP to a party creature." },
+	"thermal_nectar": { "display_name": "Thermal Nectar", "heal": 90,   "cure_status": true,  "cure_filter": ["burn", "brn", "freeze", "frz"], "revive": false, "price": 900, "desc": "Geothermal spring tonic that restores 90 HP and cures Burn or Freeze." },
+	"amber_elixir":   { "display_name": "Amber Elixir",   "heal": 9999, "cure_status": true,  "revive": false, "price": 3200, "desc": "Mythic volcanic amber elixir. Fully restores HP and purifies every status condition." },
+	"rare_candy":     { "display_name": "Rare Candy",     "heal": 0,    "cure_status": false, "revive": false, "level_up": true, "price": 4800, "desc": "Nutrient-rich amber drop. Immediately raises a party creature's Level by 1." },
+	"exp_candy_s":    { "display_name": "Exp. Candy S",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 200,   "price": 600,  "desc": "Crystallized amber morsel packed with 200 EXP for a party creature." },
+	"exp_candy_m":    { "display_name": "Exp. Candy M",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 800,   "price": 1500, "desc": "Glowing Triassic amber candy packed with 800 EXP for a party creature." },
+	"exp_candy_l":    { "display_name": "Exp. Candy L",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 3000,  "price": 3600, "desc": "Alpha-forged amber prism packed with 3,000 EXP for a party creature." },
+	"exp_candy_xl":   { "display_name": "Exp. Candy XL",  "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 10000, "price": 7500, "desc": "Apex-infused prismatic amber crystal packed with 10,000 EXP for a party creature." },
+}
+
+const BOTANY_ITEMS: Dictionary = {
+	"amber_gourd_pail": {
+		"display_name": "Amber-Gourd Pail",
+		"short_name": "GOURD PAIL",
+		"icon_glyph": "💧",
+		"is_key_item": true,
+		"price": 0,
+		"sell_price": 0,
+		"accent": Color(0.28, 0.84, 0.98),
+		"desc": "Key Item. Waters planted Berry Soil to double growth speed and add +1–2 bonus berries.",
+	},
+	"sweet_amber_honey": {
+		"display_name": "Sweet Amber-Honey",
+		"short_name": "AMBER-HONEY",
+		"icon_glyph": "🍯",
+		"is_key_item": false,
+		"price": 400,
+		"sell_price": 200,
+		"accent": Color(0.98, 0.72, 0.16),
+		"desc": "Fragrant prehistoric honey jar. Slather onto golden Amber-Honey Trees to attract exclusive Mesozoic species.",
+	},
+	"spiced_honey_bait": {
+		"display_name": "Spiced Honey Bait",
+		"short_name": "SPICED BAIT",
+		"icon_glyph": "🔥",
+		"is_key_item": false,
+		"price": 900,
+		"sell_price": 450,
+		"accent": Color(1.0, 0.48, 0.16),
+		"desc": "Blended berry-spiced honey. Slathering a Honey Tree doubles Rare & Ultra-Rare encounter weights (Resinmaw, Cycadwing & Gildodon!).",
+	},
+	"rich_volcanic_mulch": {
+		"display_name": "Rich Volcanic Mulch",
+		"short_name": "VOLCANIC MULCH",
+		"icon_glyph": "🌋",
+		"is_key_item": false,
+		"price": 500,
+		"sell_price": 250,
+		"accent": Color(0.56, 0.36, 0.22),
+		"desc": "Mineral-rich ash mulch for empty Berry Soil. Grants +2 bonus yield & 50% faster growth!",
+	},
+	"fossilized_sap_chunk": {
+		"display_name": "Fossilized Sap Chunk",
+		"short_name": "SAP CHUNK",
+		"icon_glyph": "◈",
+		"is_key_item": false,
+		"price": 2400,
+		"sell_price": 1200,
+		"accent": Color(1.0, 0.80, 0.26),
+		"desc": "Rare glowing resin drop from Berry & Honey Trees. Sells for 1,200 Cr or trades 1-for-1 for any rare battle berry at the Berry Stall!",
+	},
+	"slightly_warm_rock": {
+		"display_name": "Slightly Warm Rock",
+		"short_name": "WARM ROCK",
+		"icon_glyph": "●",
+		"is_key_item": false,
+		"price": 500,
+		"sell_price": 5,
+		"accent": Color(0.62, 0.56, 0.50),
+		"desc": "Sold as a '100% genuine Apex Fossil' for 500G. It's a regular rock. Slightly warm, though.",
+	},
+}
+
+const BERRY_REGROW_BATTLES: int = 3
+const BERRY_REGROW_PLAYTIME_SEC: float = 600.0
+
+const BERRIES: Dictionary = {
+	"oran_sap_berry": {
+		"display_name": "Oran-Sap Berry",
+		"short_name": "ORAN-SAP",
+		"era": "Triassic",
+		"berry_color": Color(0.24, 0.64, 0.98),
+		"leaf_tint": Color(0.30, 0.64, 0.28),
+		"heal_flat": 25,
+		"heal_pct": 0.0,
+		"hp_trigger_ratio": 0.50,
+		"cures_statuses": [],
+		"speed_haste_bonus": 0.0,
+		"haste_duration": 0.0,
+		"price": 250,
+		"desc": "Restores 25 HP. Equippable: auto-eaten at <= 50% HP in PB Ranked battles.",
+	},
+	"amber_sitrus_berry": {
+		"display_name": "Amber-Sitrus Berry",
+		"short_name": "AMBER-SITRUS",
+		"era": "Triassic",
+		"berry_color": Color(0.98, 0.78, 0.20),
+		"leaf_tint": Color(0.32, 0.66, 0.26),
+		"heal_flat": 0,
+		"heal_pct": 0.25,
+		"hp_trigger_ratio": 0.50,
+		"cures_statuses": [],
+		"speed_haste_bonus": 0.0,
+		"haste_duration": 0.0,
+		"price": 800,
+		"desc": "Restores 25% Max HP. Equippable: auto-eaten at <= 50% HP in PB Ranked battles.",
+	},
+	"cinder_pecha_berry": {
+		"display_name": "Cinder-Pecha Berry",
+		"short_name": "CINDER-PECHA",
+		"era": "Triassic",
+		"berry_color": Color(0.96, 0.42, 0.62),
+		"leaf_tint": Color(0.38, 0.58, 0.26),
+		"heal_flat": 0,
+		"heal_pct": 0.0,
+		"hp_trigger_ratio": 0.0,
+		"cures_statuses": ["poison", "badly_poisoned", "burn"],
+		"speed_haste_bonus": 0.0,
+		"haste_duration": 0.0,
+		"price": 400,
+		"desc": "Cures Poison or Burn immediately (Bag use or Held auto-cure in battle).",
+	},
+	"frost_cheri_berry": {
+		"display_name": "Frost-Cheri Berry",
+		"short_name": "FROST-CHERI",
+		"era": "Jurassic",
+		"berry_color": Color(0.94, 0.26, 0.30),
+		"leaf_tint": Color(0.24, 0.58, 0.42),
+		"heal_flat": 0,
+		"heal_pct": 0.0,
+		"hp_trigger_ratio": 0.0,
+		"cures_statuses": ["paralysis", "freeze"],
+		"speed_haste_bonus": 0.0,
+		"haste_duration": 0.0,
+		"price": 450,
+		"desc": "Cures Paralysis or Freeze immediately (Bag use or Held auto-cure in battle).",
+	},
+	"lum_amber_berry": {
+		"display_name": "Lum-Amber Berry",
+		"short_name": "LUM-AMBER",
+		"era": "Cretaceous",
+		"berry_color": Color(0.38, 0.92, 0.54),
+		"leaf_tint": Color(0.28, 0.64, 0.36),
+		"heal_flat": 0,
+		"heal_pct": 0.0,
+		"hp_trigger_ratio": 0.0,
+		"cures_statuses": ["poison", "badly_poisoned", "burn", "paralysis", "freeze", "sleep"],
+		"speed_haste_bonus": 0.0,
+		"haste_duration": 0.0,
+		"price": 1200,
+		"desc": "Cures any status condition once (Bag use or Held auto-cure in battle).",
+	},
+	"swift_salac_berry": {
+		"display_name": "Swift-Salac Berry",
+		"short_name": "SWIFT-SALAC",
+		"era": "Cretaceous",
+		"berry_color": Color(0.34, 0.86, 0.94),
+		"leaf_tint": Color(0.24, 0.54, 0.46),
+		"heal_flat": 0,
+		"heal_pct": 0.0,
+		"hp_trigger_ratio": 0.35,
+		"cures_statuses": [],
+		"speed_haste_bonus": 0.20,
+		"haste_duration": 8.0,
+		"price": 1400,
+		"desc": "Held pinch berry: boosts Move Speed & Cooldown Haste by +20% for 8s below 35% HP.",
+	},
 }
 
 const EVOLUTION_RELICS: Dictionary = {
@@ -1020,19 +1699,82 @@ const EVOLUTION_RELICS: Dictionary = {
 	"amber_catalyst": { "display_name": "Amber Catalyst", "species_id": "*",        "into": "",        "price": 4000, "bp_cost": 24, "desc": "Universal Evolution Relic. Evolves any eligible creature immediately." },
 }
 
+# Paleo-Tech Fishing Rods (Key Items — Old -> Good -> Super tier progression!)
+const FISHING_RODS: Dictionary = {
+	"old_paleo_rod": {
+		"display_name": "Old Paleo-Rod",
+		"tier": 1,
+		"flag": "has_old_rod",
+		"shiny_mult": 1.0,
+		"held_relic_chance": 0.12,
+		"bonus_relic_chance": 0.12,
+		"desc": "Weathered bamboo-and-amber fishing rod. Press [F] facing water to reel in shallow coastal species.",
+	},
+	"good_paleo_rod": {
+		"display_name": "Good Paleo-Rod",
+		"tier": 2,
+		"flag": "has_good_rod",
+		"shiny_mult": 2.0,
+		"held_relic_chance": 0.25,
+		"bonus_relic_chance": 0.18,
+		"desc": "Carbon-amber telescopic rod. Unlocks deeper Mesozoic reef predators & 2x fishing shiny odds.",
+	},
+	"super_paleo_rod": {
+		"display_name": "Super Paleo-Rod",
+		"tier": 3,
+		"flag": "has_super_rod",
+		"shiny_mult": 3.5,
+		"held_relic_chance": 0.45,
+		"bonus_relic_chance": 0.25,
+		"desc": "Master-grade conduit reel. Attracts apex ancient marine predators, held relics & 3.5x shiny odds.",
+	},
+}
+
 const CATCH_ORBS_CATALOG: Dictionary = {
-	"amber_orb":  { "display_name": "Amber Orb",  "price": 200,  "min_trials": 0, "desc": "Standard Paleo-Tech capture orb for Triassic wild creatures." },
-	"great_orb":  { "display_name": "Great Orb",  "price": 600,  "min_trials": 1, "desc": "Reinforced storm-glass orb with 1.5x capture resonance." },
-	"chrono_orb": { "display_name": "Chrono Orb", "price": 600,  "min_trials": 1, "desc": "High-resonance stasis orb with 1.5x catch stability." },
-	"ultra_orb":  { "display_name": "Ultra Orb",  "price": 1200, "min_trials": 3, "desc": "High-output containment orb with 2.0x capture resonance." },
-	"apex_orb":   { "display_name": "Apex Orb",   "price": 1200, "min_trials": 2, "desc": "Precision titanium orb tuned for strong evolved dinosaurs (2x rate)." },
-	"dusk_orb":   { "display_name": "Hollow Orb", "price": 1000, "min_trials": 2, "desc": "Tuned for Amber Hollows & underground volcanic caverns." },
+	# Legacy Paleo-Tech Aliases (100% save & QA backward compatible)
+	"amber_orb":    { "display_name": "Poké Ball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball for catching wild creatures (1.0x)." },
+	"great_orb":    { "display_name": "Great Ball",   "price": 600,  "min_trials": 1, "desc": "Blue-and-red high-performance ball with 1.5x catch rate." },
+	"chrono_orb":   { "display_name": "Timer Ball",   "price": 1000, "min_trials": 2, "desc": "Scales from 1x up to 4x as the battle lasts longer." },
+	"ultra_orb":    { "display_name": "Ultra Ball",   "price": 1200, "min_trials": 3, "desc": "Charcoal-and-gold ball with 2.0x catch rate." },
+	"apex_orb":     { "display_name": "Master Ball",  "price": 0,    "min_trials": 99, "desc": "Ultimate purple-and-pink ball that catches any wild creature without fail (100%)." },
+	"dusk_orb":     { "display_name": "Dusk Ball",    "price": 1000, "min_trials": 1, "desc": "3x catch rate at Night or in Caves/Underground." },
+	"quick_orb":    { "display_name": "Quick Ball",   "price": 1000, "min_trials": 1, "desc": "5x catch rate on Turn 1 / opening 15s of battle." },
+	"heavy_orb":    { "display_name": "Heavy Ball",   "price": 1000, "min_trials": 2, "desc": "Scales up to 4x on heavy titan & sauropod species." },
+	"lure_orb":     { "display_name": "Lure Ball",    "price": 1000, "min_trials": 1, "desc": "4x catch rate on aquatic & fishing encounters." },
+	"nest_orb":     { "display_name": "Nest Ball",    "price": 1000, "min_trials": 0, "desc": "1x to 4x catch rate on lower-level wild creatures." },
+	# Complete Canonical 23-Ball Roster
+	"poke_ball":    { "display_name": "Poké Ball",    "price": 200,  "min_trials": 0, "desc": "Classic red-and-white Poké Ball for catching wild creatures (1.0x)." },
+	"great_ball":   { "display_name": "Great Ball",   "price": 600,  "min_trials": 1, "desc": "Blue top with two angled red stripes; 1.5x catch rate." },
+	"ultra_ball":   { "display_name": "Ultra Ball",   "price": 1200, "min_trials": 3, "desc": "Charcoal top with yellow U/H band; 2.0x catch rate." },
+	"master_ball":  { "display_name": "Master Ball",  "price": 0,    "min_trials": 99, "desc": "Purple top with pink ovals & white M; 100% guaranteed catch." },
+	"premier_ball": { "display_name": "Premier Ball", "price": 200,  "min_trials": 0, "desc": "Pure white commemorative ball with crisp red band." },
+	"quick_ball":   { "display_name": "Quick Ball",   "price": 1000, "min_trials": 1, "desc": "Bright cyan-blue with yellow X stripes; 5x on Turn 1 / opening 15s." },
+	"dusk_ball":    { "display_name": "Dusk Ball",    "price": 1000, "min_trials": 1, "desc": "Forest-green & charcoal spotted; 3x at Night or in Caves/Underground." },
+	"timer_ball":   { "display_name": "Timer Ball",   "price": 1000, "min_trials": 2, "desc": "White with red mohawk stripe; scales 1x to 4x over battle duration." },
+	"net_ball":     { "display_name": "Net Ball",     "price": 1000, "min_trials": 1, "desc": "Teal top with black intersecting net lines; 3.5x on Water/Bug types." },
+	"dive_ball":    { "display_name": "Dive Ball",    "price": 1000, "min_trials": 1, "desc": "Ocean-blue wave crest; 3.5x in Aquatic/Coastal arenas or during Rain." },
+	"nest_ball":    { "display_name": "Nest Ball",    "price": 1000, "min_trials": 0, "desc": "Green top with tan stripes; 1x to 4x on lower-level wild creatures." },
+	"repeat_ball":  { "display_name": "Repeat Ball",  "price": 1000, "min_trials": 2, "desc": "Red with yellow & black concentric circles; 3.5x on caught Paleodex species." },
+	"luxury_ball":  { "display_name": "Luxury Ball",  "price": 1500, "min_trials": 2, "desc": "Sleek jet-black with gold/red bands; doubles Friendship gains at Campfire." },
+	"heal_ball":    { "display_name": "Heal Ball",    "price": 400,  "min_trials": 0, "desc": "Pastel pink with cyan/yellow accents; fully restores HP & status on catch." },
+	"dream_ball":   { "display_name": "Dream Ball",   "price": 1200, "min_trials": 3, "desc": "Pink/magenta swirl with dark-purple accents; 4x on sleeping targets." },
+	"beast_ball":   { "display_name": "Beast Ball",   "price": 2000, "min_trials": 4, "desc": "Deep cobalt with gold lattice struts; 5.0x on Ultra Beasts, 0.2x on all other species." },
+	"beast_orb":    { "display_name": "Beast Orb",    "price": 2000, "min_trials": 4, "price_relic_shards": 2, "desc": "Cobalt-and-gold rift orb (2 Relic Shards): 5.0x catch rate on Ultra Beasts, 0.2x on all other species." },
+	"heavy_ball":   { "display_name": "Heavy Ball",   "price": 1000, "min_trials": 2, "desc": "Slate-grey with dark-blue recessed rivets; scales up to 4x with weight." },
+	"fast_ball":    { "display_name": "Fast Ball",    "price": 1000, "min_trials": 2, "desc": "Red-orange with yellow lightning bolt; 4x on high-Speed targets." },
+	"level_ball":   { "display_name": "Level Ball",   "price": 1000, "min_trials": 2, "desc": "Yellow/red/black chevron; scales up to 8x when outleveling the target." },
+	"lure_ball":    { "display_name": "Lure Ball",    "price": 1000, "min_trials": 1, "desc": "Teal/blue with red triangular crest; 4x on aquatic/fishing encounters." },
+	"moon_ball":    { "display_name": "Moon Ball",    "price": 1000, "min_trials": 2, "desc": "Deep navy-black with yellow crescent moon; 4x on Moon/Eclipse species." },
+	"friend_ball":  { "display_name": "Friend Ball",  "price": 1000, "min_trials": 1, "desc": "Leaf-green with red dots & yellow accents; starts Loyalty/Friendship at 200." },
+	"love_ball":    { "display_name": "Love Ball",    "price": 1000, "min_trials": 2, "desc": "Soft pink with white heart emblem; 8x on same-species opposite-gender targets." },
 }
 
 const HELD_RELIC_CATALOG: Dictionary = {
 	"primal_fang":      { "display_name": "Primal Fang",      "price": 3200, "bp_cost": 20, "min_trials": 2, "desc": "+15% Crit & Attack burst + +20% Primal Charge gain." },
 	"amber_heart":      { "display_name": "Amber Heart",      "price": 3400, "bp_cost": 22, "min_trials": 2, "desc": "Accelerates Primal Awakening charge rate by +45%." },
 	"chrono_capacitor": { "display_name": "Chrono Capacitor", "price": 3600, "bp_cost": 24, "min_trials": 3, "desc": "Reduces real-time move cooldowns by 12% in arena combat." },
+	"apex_scarf":       { "display_name": "Apex Scarf",       "price": 4600, "bp_cost": 32, "min_trials": 5, "desc": "Crimson-amber velocity weave. Reduces real-time move cooldowns by 25% (0.85s floor) and boosts move speed by 20%." },
+	"geyser_feather":   { "display_name": "Geyser Feather",   "price": 3200, "bp_cost": 20, "min_trials": 2, "desc": "Steam-tempered thermal plume. Reduces real-time move cooldowns by 12% and boosts arena speed by 12%." },
 	"resonance_amp":    { "display_name": "Resonance Amp",    "price": 3600, "bp_cost": 24, "min_trials": 3, "desc": "+15% Sound-Based move power & longer Protect/Substitute." },
 	"leftovers":        { "display_name": "Leftovers (Amber Siphon)",    "price": 3000, "bp_cost": 18, "min_trials": 2, "desc": "Restores 4% max HP every 4.0s in real time." },
 	"focus_sash":       { "display_name": "Focus Sash",                  "price": 2800, "bp_cost": 16, "min_trials": 3, "desc": "Survives a lethal hit from 100% HP at 1 HP (restored after Tower/Dojo)." },
@@ -1062,7 +1804,282 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"conduit_knot":     { "display_name": "Conduit Knot",     "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Paleo-Tech genetic relay: passes 5 random IVs from parents to Nursery Eggs." },
 	"macho_brace":      { "display_name": "Macho Brace",      "price": 2000, "bp_cost": 12, "min_trials": 1, "desc": "Doubles Effort Values (EVs) earned from battle." },
 	"shed_shell":       { "display_name": "Shed Shell",       "price": 1800, "bp_cost": 12, "min_trials": 1, "desc": "Allows switching out even against Shadow Tag, Arena Trap, or Mean Look." },
+	"charred_relic":    { "display_name": "Charred Relic",    "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Volcanic ash-forged relic that boosts Fire-type move power by +15%." },
+	"damp_amber_shard": { "display_name": "Damp Amber Shard", "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Extends Tropical Rain benefits (+20% Water, Swift Swim, Storm Sail, wet slide) for the holder." },
+	"conductive_core":  { "display_name": "Conductive Core",  "price": 3000, "bp_cost": 20, "min_trials": 3, "desc": "Charged bronze-amber core that boosts Electric and Steel move power by +15%." },
+	"suppressor_plate": { "display_name": "Team Talon Suppressor Plate", "price": 4200, "bp_cost": 28, "min_trials": 3, "desc": "Reversible Team Talon armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, Battle Armor crit immunity)." },
+	# --- 8 Signature Superboss Held Relics (res://data/held_relics.json) ---
+	"summit_crest":         { "display_name": "Summit Crest",          "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Forged atop Worldhearth Summit. +10% all damage, +15% Super-Effective damage, and +1 Crit Stage below 50% HP." },
+	"sinnoh_mythic_slate":  { "display_name": "Sinnoh Mythic Slate",   "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Ancient tablet decoded by Cynthia. +15% Dragon, Ground, Steel & Fairy power and +15% Primal Awakening charge." },
+	"monarchs_band":        { "display_name": "Monarch's Band",        "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Once per battle, endures any lethal hit at 1 HP and triggers a 10s Monarch Haste (-20% cooldowns, +20% Speed)." },
+	"meteorite_core":       { "display_name": "Meteorite Core",        "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Hoenn star-iron core prized by Steven. Reduces incoming damage by 16% and boosts Rock & Steel moves by +15%." },
+	"accord_prism":         { "display_name": "Accord Prism",          "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Resonates with Truth & Ideals. +16% Electric, Fire, Dragon & Fused-species damage and +20% Primal Charge rate." },
+	"kanto_badge_case":     { "display_name": "Kanto Badge Case",      "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Blue's gleaming Kanto case. Scales real-time move cooldowns by -18% and increases movement speed by +10%." },
+	"dragons_cape":         { "display_name": "Dragon's Cape",         "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Lance's crimson wyrm mantle. +16% Dragon & Flying damage, +15% Speed, and negates Burn Attack reduction." },
+	"grand_champions_seal": { "display_name": "Grand Champion's Seal", "price": 25000, "bp_cost": 150, "min_trials": 8, "desc": "Awarded for defeating all 7 Superboss Legends. +12% damage, -12% cooldowns, -12% damage taken & +25% Primal Charge." },
+	# --- Primal, Origin & Mega Legendary Relics ---
+	"red_orb":              { "display_name": "Red Orb",              "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Awakens Primal Groudon automatically upon entering battle with Desolate Land." },
+	"blue_orb":             { "display_name": "Blue Orb",             "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Awakens Primal Kyogre automatically upon entering battle with Primordial Sea." },
+	"jade_orb":             { "display_name": "Jade Orb",             "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Resonates with Rayquaza's emerald ozone core (+15% Dragon/Flying power & Mega Ascent readiness)." },
+	"adamant_crystal":      { "display_name": "Adamant Crystal",      "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Transforms Dialga into Dialga-Origin immediately on equip (+20% Dragon/Steel)." },
+	"lustrous_globe":       { "display_name": "Lustrous Globe",       "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Transforms Palkia into Palkia-Origin immediately on equip (+20% Water/Dragon)." },
+	"griseous_core":        { "display_name": "Griseous Core",        "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Transforms Giratina into Giratina-Origin immediately on equip (+20% Ghost/Dragon)." },
+	"booster_energy":       { "display_name": "Booster Energy",       "price": 4000,  "bp_cost": 0, "min_trials": 6, "desc": "Consumed on entry to trigger Protosynthesis (+30% highest stat, or +25% dash velocity & -20% CD if Speed)." },
+	"mewtwonite_x":         { "display_name": "Mewtwonite X",         "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo X when PRML is activated." },
+	"mewtwonite_y":         { "display_name": "Mewtwonite Y",         "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo Y when PRML is activated." },
+	"ultranecrozium_relic": { "display_name": "Ultranecrozium Relic", "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Allows Dusk Mane or Dawn Wings Necrozma to ascend into Ultra Necrozma on PRML." },
+	"suppressor_armor":     { "display_name": "Suppressor Armor",     "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Transforms Mewtwo into Armored Mewtwo (Psychic/Steel) on equip with crit immunity and -10% damage taken." },
+	"shadow_core":          { "display_name": "Shadow Core",          "price": 15000, "bp_cost": 0, "min_trials": 8, "desc": "Toggles Lugia, Ho-Oh, or Dialga into Shadow/Primal forms (+20% dmg / -10% Def & SpD) once defeated in the Corrupted Rift." },
+	# --- 17 Arceus Multitype Elemental Plates ---
+	"flame_plate":  { "display_name": "Flame Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Fire power. Shifts Arceus's type, palette & Judgment VFX to Fire." },
+	"splash_plate": { "display_name": "Splash Plate", "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Water power. Shifts Arceus's type, palette & Judgment VFX to Water." },
+	"zap_plate":    { "display_name": "Zap Plate",    "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Electric power. Shifts Arceus's type, palette & Judgment VFX to Electric." },
+	"meadow_plate": { "display_name": "Meadow Plate", "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Grass power. Shifts Arceus's type, palette & Judgment VFX to Grass." },
+	"icicle_plate": { "display_name": "Icicle Plate", "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Ice power. Shifts Arceus's type, palette & Judgment VFX to Ice." },
+	"fist_plate":   { "display_name": "Fist Plate",   "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Fighting power. Shifts Arceus's type, palette & Judgment VFX to Fighting." },
+	"toxic_plate":  { "display_name": "Toxic Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Poison power. Shifts Arceus's type, palette & Judgment VFX to Poison." },
+	"earth_plate":  { "display_name": "Earth Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Ground power. Shifts Arceus's type, palette & Judgment VFX to Ground." },
+	"sky_plate":    { "display_name": "Sky Plate",    "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Flying power. Shifts Arceus's type, palette & Judgment VFX to Flying." },
+	"mind_plate":   { "display_name": "Mind Plate",   "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Psychic power. Shifts Arceus's type, palette & Judgment VFX to Psychic." },
+	"insect_plate": { "display_name": "Insect Plate", "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Bug power. Shifts Arceus's type, palette & Judgment VFX to Bug." },
+	"stone_plate":  { "display_name": "Stone Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Rock power. Shifts Arceus's type, palette & Judgment VFX to Rock." },
+	"spooky_plate": { "display_name": "Spooky Plate", "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Ghost power. Shifts Arceus's type, palette & Judgment VFX to Ghost." },
+	"draco_plate":  { "display_name": "Draco Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Dragon power. Shifts Arceus's type, palette & Judgment VFX to Dragon." },
+	"dread_plate":  { "display_name": "Dread Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Dark power. Shifts Arceus's type, palette & Judgment VFX to Dark." },
+	"iron_plate":   { "display_name": "Iron Plate",   "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Steel power. Shifts Arceus's type, palette & Judgment VFX to Steel." },
+	"pixie_plate":  { "display_name": "Pixie Plate",  "price": 9000, "bp_cost": 0, "min_trials": 8, "desc": "+20% Fairy power. Shifts Arceus's type, palette & Judgment VFX to Fairy." },
+	# --- Amber Hollow Exclusive Relics ---
+	"amber_claw":    { "display_name": "Amber Claw",    "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Fossilized raptor talon (+1 Crit stage & +12% Physical Attack)." },
+	"obsidian_lens": { "display_name": "Obsidian Lens", "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Volcanic glass focus lens (+1 Crit stage & +12% Special Attack)." },
+	"tidal_shell":   { "display_name": "Tidal Shell",   "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
+	"focus_fossil":  { "display_name": "Focus Fossil",  "price": 5600, "bp_cost": 0, "min_trials": 2, "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
 }
+
+const FIELD_HUNTING_ITEMS: Dictionary = {
+	"scent_repel": {
+		"display_name": "Scent Repel",
+		"kind": "repel",
+		"steps": 100,
+		"price": 350,
+		"desc": "For 100 steps, suppresses wild encounters below your lead party member's level.",
+	},
+	"repel": {
+		"display_name": "Repel",
+		"kind": "repel",
+		"steps": 100,
+		"price": 350,
+		"desc": "For 100 steps, lower-level overworld creatures actively ignore or hop away from you.",
+	},
+	"super_repel": {
+		"display_name": "Super Repel",
+		"kind": "repel",
+		"steps": 200,
+		"price": 650,
+		"desc": "For 200 steps, lower-level overworld creatures actively ignore or hop away from you.",
+	},
+	"max_repel": {
+		"display_name": "Max Repel",
+		"kind": "repel",
+		"steps": 250,
+		"price": 900,
+		"desc": "For 250 steps, suppresses all wild encounters below your lead party member's level.",
+	},
+	"amber_lure": {
+		"display_name": "Amber Lure",
+		"kind": "lure",
+		"steps": 150,
+		"price": 500,
+		"desc": "For 150 steps, raises overworld spawn cap (+2/zone), boosts Rare Spawns & grants +1 Shiny reroll.",
+	},
+	"super_amber_lure": {
+		"display_name": "Super Amber Lure",
+		"kind": "lure",
+		"steps": 250,
+		"price": 900,
+		"desc": "For 250 steps, raises overworld spawn cap (+2/zone), boosts Rare Spawns & grants +1 Shiny reroll.",
+	},
+	"amber_shard": {
+		"display_name": "Amber Shard",
+		"kind": "treasure",
+		"steps": 0,
+		"price": 1200,
+		"desc": "Crystallized crimson-gold shard dropped by Apex/Alpha creatures. Prized by Basin traders.",
+	},
+	"ember_shard": {
+		"display_name": "Ember Shard",
+		"kind": "treasure",
+		"steps": 0,
+		"price": 650,
+		"desc": "Warm volcanic Triassic shard unearthed along Cycad Trail. Prized by relic smiths and Tech-Marts.",
+	},
+	"amber_mosquito": {
+		"display_name": "Amber Mosquito",
+		"kind": "treasure",
+		"steps": 0,
+		"price": 2400,
+		"desc": "Flawless golden amber sphere preserving a pristine prehistoric insect specimen inside.",
+	},
+	"volcanic_core": {
+		"display_name": "Volcanic Core",
+		"kind": "evolution_stone",
+		"steps": 0,
+		"price": 1800,
+		"desc": "Molten-veined basalt Evolution Stone radiating intense Triassic geothermal energy.",
+	},
+}
+
+const ALPHA_LOOT_TABLE: Array[String] = [
+	"amber_shard",
+	"amber_shard",
+	"fossilized_sap_chunk",
+	"amber_nectar",
+	"leftovers",
+	"life_orb",
+	"focus_sash",
+	"choice_band",
+]
+
+enum PokerusState {
+	NONE = 0,
+	ACTIVE = 1,
+	CURED = 2,
+}
+
+const POKERUS_CONTRACTION_DENOM: int = 1024
+const POKERUS_SPREAD_CHANCE: float = 0.33
+
+const KEY_ITEMS_CATALOG: Dictionary = {
+	"bicycle": {
+		"display_name": "Paleo-Bike",
+		"flag": "own_paleo_bike",
+		"desc": "Master Cog's All-Terrain Amber-Drive Paleo-Bike (1.7x speed). Press [B] outdoors to mount/dismount and [Space] to Acro-Hop!",
+	},
+	"amber_drive_sprocket": {
+		"display_name": "Amber-Drive Sprocket",
+		"flag": "syndicate_sprocket_recovered",
+		"desc": "Master Cog's precision amber-alloy drive gear recovered from Team Talon grunts. Return it to Basalt Wheelworks!",
+	},
+	"amber_cutter": {
+		"display_name": "Amber-Edge Cutter",
+		"flag": "has_amber_cutter",
+		"desc": "Resonance-honed prehistoric shears that slice dense Triassic cycad briars blocking Kindle Isles shortcuts.",
+	},
+	"tide_raft": {
+		"display_name": "Tide-Strider Raft",
+		"flag": "has_tide_raft",
+		"desc": "Collapsible amber-buoy raft built to cross geothermal straits and Jurassic marsh channels.",
+	},
+	"cliff_claw": {
+		"display_name": "Obsidian Cliff Claw",
+		"flag": "has_cliff_claw",
+		"desc": "Forged obsidian grappling claws for scaling sheer Cretaceous basalt walls to Drakeperch and The Worldhearth.",
+	},
+	"molten_core": {
+		"display_name": "Molten Core Relic",
+		"flag": "has_molten_core",
+		"desc": "A volcanic obsidian heart pulsing with Triassic mantle heat. Unseals the Worldhearth Magma Vault pedestal.",
+	},
+	"cryo_shard": {
+		"display_name": "Cryo Shard Relic",
+		"flag": "has_cryo_shard",
+		"desc": "A razor-cold prism crystallized in absolute-zero permafrost. Unseals the Frosthearth Permafrost Chasm.",
+	},
+	"storm_glass_prism": {
+		"display_name": "Storm-Glass Prism",
+		"flag": "has_storm_glass_prism",
+		"desc": "An ozone-charged emerald crystal forged by sky-pillar lightning. Unseals Drakeperch's Sky-Spine Pillar.",
+	},
+	"apex_resonance_key": {
+		"display_name": "Apex Resonance Key",
+		"flag": "has_apex_resonance_key",
+		"desc": "A carved aged-bronze fossil tuning key vibrating with temporal amber waves. Unseals the Ancient Columned Ruins.",
+	},
+	"abyssal_tide_orb": {
+		"display_name": "Abyssal Tide Orb",
+		"flag": "has_abyssal_tide_orb",
+		"desc": "A bioluminescent sapphire relic pulled from Panthalassic trenches. Unseals Tideglass Cove's Abyssal Sea-Cave.",
+	},
+	"bone_flute": {
+		"display_name": "Bone Flute",
+		"flag": "has_bone_flute",
+		"desc": "A carved prehistoric bone flute whose resonant melody awakens slumbering wild dinosaurs outdoors.",
+	},
+	"cosmic_meteorite": {
+		"display_name": "Cosmic Meteorite",
+		"flag": "has_cosmic_meteorite",
+		"desc": "A warm extraterrestrial stone humming with psychic DNA resonance. Use anywhere outdoors to shift Deoxys between Normal, Attack, Defense, and Speed Formes.",
+	},
+	"gracidea": {
+		"display_name": "Gracidea",
+		"flag": "has_gracidea",
+		"desc": "A bouquet of gratitude blossoms. Toggles Shaymin between Land Forme and Sky Forme.",
+	},
+	"prison_bottle": {
+		"display_name": "Prison Bottle",
+		"flag": "has_prison_bottle",
+		"desc": "An ancient golden seal vessel. Toggles Hoopa between Confined and Unbound Forme.",
+	},
+	"reveal_glass": {
+		"display_name": "Reveal Glass",
+		"flag": "has_reveal_glass",
+		"desc": "A mystic mirror revealing true shapes. Toggles Tornadus, Thundurus, Landorus, and Enamorus between Incarnate and Therian Formes.",
+	},
+	"dna_splicers": {
+		"display_name": "DNA Splicers",
+		"flag": "has_dna_splicers",
+		"desc": "A resonant twin-helix splicer that fuses Kyurem with Reshiram or Zekrom — and cleanly separates them.",
+	},
+	"n_solarizer": {
+		"display_name": "N-Solarizer",
+		"flag": "has_n_solarizer",
+		"desc": "A radiant solar core machine that fuses Necrozma with Solgaleo into Dusk Mane Necrozma — or separates them.",
+	},
+	"n_lunarizer": {
+		"display_name": "N-Lunarizer",
+		"flag": "has_n_lunarizer",
+		"desc": "A lunar resonance machine that fuses Necrozma with Lunala into Dawn Wings Necrozma — or separates them.",
+	},
+	"reins_of_unity": {
+		"display_name": "Reins of Unity",
+		"flag": "has_reins_of_unity",
+		"desc": "Crowned steed reins uniting Calyrex with Glastrier or Spectrier — and cleanly separating them.",
+	},
+	"tricore_splicer": {
+		"display_name": "Tri-Core Splicer",
+		"flag": "has_tricore_splicer",
+		"desc": "A carved bronze paleo-tech tri-helix splicer that fuses the 3 Fossil Legendaries (Ignisaur Prime, Voltrax Prime & K-Pg Apex) into K-Pg Apex Sovereign — and cleanly separates all three.",
+	},
+	"lunar_feather": {
+		"display_name": "Lunar Feather",
+		"flag": "has_lunar_feather",
+		"desc": "A radiant crescent-tinted plume resonant with Worldhearth Observatory's astrolabe. Calms nightmares and attunes the Roamer Radar to Cresselia.",
+	},
+	"old_amber_chart": {
+		"display_name": "Old Amber Chart",
+		"flag": "has_old_amber_chart",
+		"desc": "Prof. Ginkgo's weathered field map pinpointing Fernhollow Clearing — a hidden cycad sanctuary frequented by the mythical Mew.",
+	},
+	"grand_accord_crown": {
+		"display_name": "Grand Accord Crown",
+		"flag": "has_grand_accord_crown",
+		"desc": "A radiant aged-bronze and amber diadem forged from all 10 Triple Fusion Accord Seals at the Kindle Museum Trophy Wing.",
+	},
+}
+
+const RARE_EGG_MOVES_POOL: Array[String] = [
+	"quick_attack",
+	"aqua_jet",
+	"flame_charge",
+	"dragon_claw",
+	"rock_slide",
+	"ice_beam",
+	"crunch",
+	"iron_head",
+	"energy_ball",
+	"earth_power",
+	"air_slash",
+	"shadow_ball",
+]
 
 const RESEARCH_MILESTONES: Array[Dictionary] = [
 	{
@@ -1074,7 +2091,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 1500,
 		"reward_bp": 0,
 		"reward_items": { "ultra_orb": 5, "hp_up": 2 },
-		"reward_label": "1,500G + 5x Ultra Orb + 2x HP Up",
+		"reward_label": "₽1,500 + 5x Ultra Ball + 2x HP Up",
 	},
 	{
 		"id": "dex_milestone_25",
@@ -1085,7 +2102,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 2500,
 		"reward_bp": 0,
 		"reward_items": { "chrono_capacitor": 1, "carbos": 3 },
-		"reward_label": "2,500G + Chrono Capacitor + 3x Carbos",
+		"reward_label": "₽2,500 + Chrono Capacitor + 3x Carbos",
 	},
 	{
 		"id": "dex_milestone_40",
@@ -1096,7 +2113,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 4000,
 		"reward_bp": 0,
 		"reward_items": { "amber_catalyst": 2, "full_restore": 5 },
-		"reward_label": "4,000G + 2x Amber Catalyst + 5x Full Restore",
+		"reward_label": "₽4,000 + 2x Amber Catalyst + 5x Full Restore",
 	},
 	{
 		"id": "dex_milestone_full",
@@ -1107,18 +2124,18 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 5000,
 		"reward_bp": 25,
 		"reward_items": { "shiny_charm": 1 },
-		"reward_label": "SHINY CHARM + 5,000G + 25 BP",
+		"reward_label": "SHINY CHARM + ₽5,000 + 25 BP",
 	},
 	{
 		"id": "bounty_revive_3_fossils",
 		"category": "bounty",
 		"title": "Revival Matrix Pioneer",
-		"description": "Revive 3 ancient fossils at Von Valencius's Revival Matrix.",
+		"description": "Revive 3 ancient fossils at Prof. Ginkgo's Revival Matrix.",
 		"target": 3,
 		"reward_currency": 2000,
 		"reward_bp": 0,
 		"reward_items": { "amber_heart": 1 },
-		"reward_label": "2,000G + Amber Heart Relic",
+		"reward_label": "₽2,000 + Amber Heart Relic",
 	},
 	{
 		"id": "bounty_preserve_5_catches",
@@ -1129,7 +2146,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 2000,
 		"reward_bp": 0,
 		"reward_items": { "primal_fang": 1 },
-		"reward_label": "2,000G + Primal Fang Relic",
+		"reward_label": "₽2,000 + Primal Fang Relic",
 	},
 	{
 		"id": "bounty_discover_3_hollows",
@@ -1140,7 +2157,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"reward_currency": 2500,
 		"reward_bp": 0,
 		"reward_items": { "resonance_amp": 1 },
-		"reward_label": "2,500G + Resonance Amp Module",
+		"reward_label": "₽2,500 + Resonance Amp Module",
 	},
 	{
 		"id": "bounty_tower_10_wins",
@@ -1184,158 +2201,332 @@ const REVIVAL_RELIC_OPTIONS: Dictionary = {
 
 # BW2 Counter-Clockwise Mesozoic Loop + Post-Game Fusion Archipelago Regional Map Registry
 const WORLD_MAP_NODES: Array[Dictionary] = [
+	# --- Act I (Triassic Basin — South & West Coast) ---
+	{
+		"zone_id": "fernhollow",
+		"region_id": "mesozoic_basin",
+		"display_name": "Fernhollow",
+		"short_label": "FERNHOLLOW",
+		"subtitle": "South-Central Coastal Starter Town",
+		"node_kind": "starter_town",
+		"act": 1,
+		"era": "Triassic",
+		"map_pos": Vector2(0.41, 0.78),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/fernhollow.tscn",
+		"fast_travel_spawn_id": "FernhollowSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "",
+		"arena_name": "",
+		"connected_ids": ["basalt_haven"],
+		"skybridge_ids": [],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R1 -> Basalt Haven"],
+		"facilities": ["LAB", "MED", "CAMP", "HOUSES"],
+		"facility_list": ["Prof. Ginkgo's Lab", "Med-Bay", "Kindle Campfire Overlook", "Player & Rival Houses"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "Coastal starter town housing Player's House, Rival Vex's House, Prof. Ginkgo's Lab, Med-Bay & Kindle Campfire overlook.",
+	},
 	{
 		"zone_id": "basalt_haven",
 		"region_id": "mesozoic_basin",
 		"display_name": "Basalt Haven",
+		"short_label": "BASALT HAVEN",
+		"subtitle": "Southwest Harbor Metropolis",
+		"node_kind": "major_city",
+		"act": 1,
 		"era": "Triassic",
-		"map_pos": Vector2(0.16, 0.82),
+		"map_pos": Vector2(0.17, 0.76),
+		"label_anchor": "S",
 		"scene_path": "res://scenes/overworld/basalt_haven.tscn",
 		"fast_travel_spawn_id": "BasaltHavenSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
-		"connected_ids": ["route_1"],
+		"arena_name": "",
+		"connected_ids": ["fernhollow", "ochrebasin"],
 		"skybridge_ids": [],
-		"facilities": ["LAB", "MED", "BOX"],
+		"ferry_ids": ["tideglass_cove"],
+		"shortcut_ids": [],
+		"route_tags": ["R1", "R2", "FERRY -> Tideglass Cove"],
+		"facilities": ["FERRY", "SMITHY", "MART", "MED", "BOX", "CHEF"],
+		"facility_list": ["Harbor Ferry Dock", "Apricorn Pokeball Smithy", "Med-Bay & AmberBox", "Harbor Mart & Stew Cottages"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Home to Prof. Von Valencius's Paleo-Research Lab & Revival Matrix.",
+		"description": "Major southwest coastal hub with Ferry Dock, Apricorn Pokeball Smithy, Mart, Med-Bay, AmberBox & Stew Chef cottages.",
 	},
 	{
-		"zone_id": "route_1",
+		"zone_id": "ochrebasin",
 		"region_id": "mesozoic_basin",
-		"display_name": "Route 1 — Cycad Trail",
+		"display_name": "Ochre Basin",
+		"short_label": "OCHRE BASIN",
+		"subtitle": "The Basin Crossroads",
+		"node_kind": "trial_town",
+		"act": 1,
 		"era": "Triassic",
-		"map_pos": Vector2(0.28, 0.84),
-		"scene_path": "res://scenes/overworld/route_1.tscn",
-		"fast_travel_spawn_id": "Route1Spawn",
-		"can_fast_travel": false,
-		"linked_trial_id": "",
-		"connected_ids": ["basalt_haven", "sparkcrag_city"],
+		"map_pos": Vector2(0.28, 0.59),
+		"label_anchor": "W",
+		"scene_path": "res://scenes/overworld/ochrebasin.tscn",
+		"fast_travel_spawn_id": "OchrebasinSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "trial_01_taro",
+		"arena_name": "BASALT STADIUM",
+		"connected_ids": ["basalt_haven", "sparkcrag"],
 		"skybridge_ids": [],
-		"facilities": ["GROTTO", "WILD"],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R2", "R3 (Amber Spine)"],
+		"facilities": ["TRIAL", "EXCAVATION", "MED", "FOSSILS", "MART", "BOARD"],
+		"facility_list": ["Basalt Stadium (Trial I)", "Paleo-Excavation Guildhouse", "Med-Bay & Tech-Mart", "Fossil Appraiser's House", "Research Quest Board"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Multi-path Triassic trail hiding an Amber Hollow and cracked basalt shortcut.",
+		"description": "The primary Paleo-Tech crossroads of the Mesozoic Basin, hosting Warden Taro's Basalt Stadium (Trial I), Paleo-Excavation Guildhouse, Med-Bay & Fossil Appraiser.",
 	},
 	{
-		"zone_id": "sparkcrag_city",
+		"zone_id": "sparkcrag",
 		"region_id": "mesozoic_basin",
-		"display_name": "Sparkcrag City",
+		"display_name": "Sparkcrag",
+		"short_label": "SPARKCRAG",
+		"subtitle": "Northwest Storm-Glass Cliffs",
+		"node_kind": "trial_town",
+		"act": 1,
 		"era": "Triassic",
-		"map_pos": Vector2(0.46, 0.84),
+		"map_pos": Vector2(0.16, 0.44),
+		"label_anchor": "N",
 		"scene_path": "res://scenes/overworld/sparkcrag_city.tscn",
 		"fast_travel_spawn_id": "SparkcragSpawn",
 		"can_fast_travel": true,
-		"linked_trial_id": "trial_01_taro",
-		"connected_ids": ["route_1", "caldera_flats"],
+		"linked_trial_id": "trial_02_mirei",
+		"arena_name": "STORM-GLASS ARENA",
+		"connected_ids": ["ochrebasin", "ashcradle"],
 		"skybridge_ids": [],
-		"facilities": ["MED", "MART", "BOX", "TRIAL", "BOARD"],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R3", "R4 -> Ashcradle"],
+		"facilities": ["TRIAL", "MART", "RELICS", "MED", "GENERATOR"],
+		"facility_list": ["Storm-Glass Arena (Trial II)", "Trading Post (Held Relics)", "Wind-Wheel Generator House", "Sparkcrag Med-Bay"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "First Paleo-Tech hub hosting Warden Taro's Trial 1 Arena & Research Board.",
+		"description": "Northwest cliff hub housing Warden Mirei's Storm-Glass Arena (Trial II), Sparkcrag Trading Post (Mart + Held Relics) & Wind-Wheel Generator House.",
 	},
 	{
-		"zone_id": "caldera_flats",
+		"zone_id": "ashcradle",
 		"region_id": "mesozoic_basin",
-		"display_name": "Caldera Flats & Obsidian Spire",
+		"display_name": "Ashcradle",
+		"short_label": "ASHCRADLE",
+		"subtitle": "Inner West Caldera Foothills",
+		"node_kind": "trial_town",
+		"act": 1,
 		"era": "Triassic",
-		"map_pos": Vector2(0.76, 0.76),
-		"scene_path": "res://scenes/overworld/caldera_flats.tscn",
-		"fast_travel_spawn_id": "CalderaFlatsSpawn",
-		"can_fast_travel": false,
-		"linked_trial_id": "trial_02_mirei",
-		"connected_ids": ["sparkcrag_city", "amberlink_hub"],
-		"skybridge_ids": ["amberlink_hub"],
-		"facilities": ["TRIAL"],
-		"legendary_id": "ignition_fossil",
-		"legendary_required_flag": "act1_korr_relay_cleared",
-		"description": "Volcanic basin hosting Trial 2, Admin Korr's relay, and the Ignition Fossil.",
-	},
-	{
-		"zone_id": "amberlink_hub",
-		"region_id": "mesozoic_basin",
-		"display_name": "Amberlink Hub",
-		"era": "Jurassic",
-		"map_pos": Vector2(0.84, 0.48),
-		"scene_path": "res://scenes/overworld/amberlink_hub.tscn",
-		"fast_travel_spawn_id": "AmberlinkHubSpawn",
+		"map_pos": Vector2(0.37, 0.48),
+		"label_anchor": "N",
+		"scene_path": "res://scenes/overworld/ashcradle.tscn",
+		"fast_travel_spawn_id": "AshcradleSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_03_garrick",
-		"connected_ids": ["caldera_flats", "fernwood_canopy"],
-		"skybridge_ids": ["caldera_flats"],
-		"facilities": ["MED", "MART", "ARCADE", "TRIAL", "FERRY", "EXPEDITION"],
+		"arena_name": "CALDERA ARENA",
+		"connected_ids": ["sparkcrag", "bogstilt"],
+		"skybridge_ids": [],
+		"ferry_ids": [],
+		"shortcut_ids": ["rimwatch_camp"],
+		"route_tags": ["R4", "R5", "PASS -> Rimwatch"],
+		"facilities": ["TRIAL", "MED", "TUTOR", "SPRINGS"],
+		"facility_list": ["Caldera Arena (Trial III)", "Hot-Spring Med-Bay", "Ember Smith Move Tutor", "Foothill Cottages"],
+		"legendary_id": "ignition_fossil",
+		"legendary_required_flag": "act1_korr_relay_cleared",
+		"description": "Inner west volcanic foothills home to Warden Garrick's Caldera Arena (Trial III), Hot-Spring Med-Bay & the Ember Smith Move Tutor.",
+	},
+	# --- Act II (Jurassic Expanse — North & East Ring) ---
+	{
+		"zone_id": "bogstilt",
+		"region_id": "mesozoic_basin",
+		"display_name": "Bogstilt",
+		"short_label": "BOGSTILT",
+		"subtitle": "Northwest Jurassic Stilt-Marsh",
+		"node_kind": "trial_town",
+		"act": 2,
+		"era": "Jurassic",
+		"map_pos": Vector2(0.25, 0.27),
+		"label_anchor": "W",
+		"scene_path": "res://scenes/overworld/bogstilt.tscn",
+		"fast_travel_spawn_id": "BogstiltSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "trial_04_soren",
+		"arena_name": "MIRE ARENA",
+		"connected_ids": ["ashcradle", "frosthearth"],
+		"skybridge_ids": [],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R5", "R6 (Mirewatch Cabin)"],
+		"facilities": ["TRIAL", "CAMP", "HERBS", "MED"],
+		"facility_list": ["Mire Arena (Trial IV)", "Kindle Campfire Dock", "Marsh Herbalist Hut", "Stilt-House Med-Bay"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Central Jurassic metropolis with The Amber Arcade, Trial 3, Expeditions & Fusion Ferry.",
+		"description": "Northwest stilt-house marsh village featuring the Mire Arena (Trial IV), Kindle Campfire Dock & Herbalist Hut.",
 	},
 	{
-		"zone_id": "fernwood_canopy",
+		"zone_id": "tideglass_cove",
 		"region_id": "mesozoic_basin",
-		"display_name": "Canopy Basin",
+		"display_name": "Tideglass Cove",
+		"short_label": "TIDEGLASS COVE",
+		"subtitle": "Northeast Reef Harbor City",
+		"node_kind": "major_city",
+		"act": 2,
 		"era": "Jurassic",
-		"map_pos": Vector2(0.68, 0.22),
-		"scene_path": "res://scenes/overworld/canopy_basin.tscn",
-		"fast_travel_spawn_id": "FernwoodSpawn",
+		"map_pos": Vector2(0.79, 0.25),
+		"label_anchor": "N",
+		"scene_path": "res://scenes/overworld/tideglass_cove.tscn",
+		"fast_travel_spawn_id": "TideglassCoveSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_05_yara",
-		"connected_ids": ["amberlink_hub", "storm_glass_lattice"],
-		"skybridge_ids": ["storm_glass_lattice"],
-		"facilities": ["PRESERVE", "TRIAL", "GROTTO"],
-		"legendary_id": "conduit_fossil",
-		"legendary_required_flag": "act2_hub_lockdown_cleared",
-		"description": "Jurassic wetlands housing The Amber Preserve, Trials 4–5, Admin Sera & Conduit Fossil.",
+		"arena_name": "REEF ARENA",
+		"connected_ids": ["frosthearth", "cycad_spire"],
+		"skybridge_ids": [],
+		"ferry_ids": ["basalt_haven"],
+		"shortcut_ids": [],
+		"route_tags": ["R7", "R8", "FERRY -> Basalt Haven"],
+		"facilities": ["TRIAL", "DOJO", "MUSEUM", "MART", "MED", "FERRY"],
+		"facility_list": ["Reef Arena (Trial V)", "Battle Dojo", "Trophy / Maritime Museum", "Harbor Mart & Med-Bay", "Ferry Dock -> Basalt Haven"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "Major northeast coastal city hosting the Reef Arena (Trial V), Battle Dojo, Trophy Room / Maritime Museum, Harbor Mart & Med-Bay.",
 	},
 	{
-		"zone_id": "storm_glass_lattice",
+		"zone_id": "frosthearth",
 		"region_id": "mesozoic_basin",
-		"display_name": "Stormcrest Highlands",
-		"era": "Cretaceous",
-		"map_pos": Vector2(0.38, 0.20),
-		"scene_path": "res://scenes/overworld/stormcrest_highlands.tscn",
-		"fast_travel_spawn_id": "StormGlassSpawn",
+		"display_name": "Frosthearth",
+		"short_label": "FROSTHEARTH",
+		"subtitle": "Far North Glacial Ridge",
+		"node_kind": "trial_town",
+		"act": 2,
+		"era": "Jurassic",
+		"map_pos": Vector2(0.42, 0.17),
+		"label_anchor": "N",
+		"scene_path": "res://scenes/overworld/frosthearth.tscn",
+		"fast_travel_spawn_id": "FrosthearthSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_06_cael",
-		"connected_ids": ["fernwood_canopy", "kpg_central_spire"],
-		"skybridge_ids": ["fernwood_canopy", "kpg_central_spire"],
-		"facilities": ["MED", "TRIAL", "GROTTO"],
-		"legendary_id": "extinction_fossil",
-		"legendary_required_flag": "act3_spire_breached",
-		"description": "Cretaceous cliff rails hosting Trials 6–7, Director Vespera's Project K-Pg & Extinction Fossil.",
+		"arena_name": "GLACIER ARENA",
+		"connected_ids": ["bogstilt", "tideglass_cove", "cycad_spire"],
+		"skybridge_ids": [],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R6 (Rest)", "R7", "HIGHLAND (Rest)"],
+		"facilities": ["TRIAL", "COUNCIL", "MED", "LONGHOUSE"],
+		"facility_list": ["Glacier Arena (Trial VI)", "Circuit Council Outpost", "Thermal Longhouses", "Alpine Med-Bay"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "Far north alpine ridge housing the Glacier Arena (Trial VI), Thermal Longhouses, Circuit Council Outpost & Med-Bay.",
+	},
+	# --- Act III (Cretaceous Apex — East Canopy, Southeast Cliffs & Caldera Summit) ---
+	{
+		"zone_id": "cycad_spire",
+		"region_id": "mesozoic_basin",
+		"display_name": "Cycad Spire",
+		"short_label": "CYCAD SPIRE",
+		"subtitle": "East Canopy Jungle Sanctuary",
+		"node_kind": "trial_town",
+		"act": 3,
+		"era": "Cretaceous",
+		"map_pos": Vector2(0.84, 0.45),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/cycad_spire.tscn",
+		"fast_travel_spawn_id": "CycadSpireSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "trial_07_orin",
+		"arena_name": "CANOPY ARENA",
+		"connected_ids": ["tideglass_cove", "frosthearth", "drakeperch"],
+		"skybridge_ids": [],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R8", "R9 -> Drakeperch", "Canopy Rest"],
+		"facilities": ["TRIAL", "CRUCIBLE", "RELICS", "MED"],
+		"facility_list": ["Canopy Arena (Trial VII)", "Fuse Crucible Splicer Lab", "Rare Relic Trader", "Canopy Treehouses"],
+		"legendary_id": "conduit_fossil",
+		"legendary_required_flag": "act2_hub_lockdown_cleared",
+		"description": "East canopy jungle settlement with Canopy Arena (Trial VII), Fuse Crucible / Resonance Splicer Lab, Treehouse Residences & Rare Relic Trader.",
 	},
 	{
-		"zone_id": "kpg_central_spire",
+		"zone_id": "drakeperch",
 		"region_id": "mesozoic_basin",
-		"display_name": "Drakeperch Summit",
+		"display_name": "Drakeperch",
+		"short_label": "DRAKEPERCH",
+		"subtitle": "Southeast Citadel Cliffs",
+		"node_kind": "major_city",
+		"act": 3,
 		"era": "Cretaceous",
-		"map_pos": Vector2(0.24, 0.44),
-		"scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
-		"fast_travel_spawn_id": "CentralSpireSpawn",
+		"map_pos": Vector2(0.80, 0.72),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/drakeperch.tscn",
+		"fast_travel_spawn_id": "DrakeperchSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "trial_08_draka",
-		"connected_ids": ["storm_glass_lattice", "epoch_citadel"],
-		"skybridge_ids": ["storm_glass_lattice", "epoch_citadel"],
-		"facilities": ["MED", "MART", "TRIAL", "TOWER", "DOJO"],
-		"legendary_id": "",
-		"legendary_required_flag": "",
-		"description": "Final Cretaceous gauntlet with Trial 8, Battle Tower, Battle Dojo & Epoch Skybridge.",
+		"arena_name": "APEX ARENA",
+		"connected_ids": ["cycad_spire", "rimwatch_camp"],
+		"skybridge_ids": ["rimwatch_camp"],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R9", "R10 -> Rimwatch Camp"],
+		"facilities": ["TRIAL", "LODGE", "MART", "MED"],
+		"facility_list": ["Apex Arena (Trial VIII)", "Veteran Trainer Lodge", "Drakeperch Elite Mart", "Citadel Med-Bay"],
+		"legendary_id": "extinction_fossil",
+		"legendary_required_flag": "act3_spire_breached",
+		"description": "Major southeast citadel city atop volcanic cliffs: Apex Arena (Trial VIII), Veteran Trainer Lodge, Elite Mart & Med-Bay.",
 	},
 	{
-		"zone_id": "epoch_citadel",
+		"zone_id": "rimwatch_camp",
 		"region_id": "mesozoic_basin",
-		"display_name": "Epoch Citadel Approach",
-		"era": "Endgame",
-		"map_pos": Vector2(0.14, 0.20),
-		"scene_path": "res://scenes/overworld/epoch_citadel_approach.tscn",
-		"fast_travel_spawn_id": "EpochCitadelSpawn",
+		"display_name": "Rimwatch Camp",
+		"short_label": "RIMWATCH CAMP",
+		"subtitle": "Caldera Rim Endgame Hub",
+		"node_kind": "endgame_hub",
+		"act": 3,
+		"era": "Cretaceous",
+		"map_pos": Vector2(0.62, 0.72),
+		"label_anchor": "W",
+		"scene_path": "res://scenes/overworld/rimwatch_camp.tscn",
+		"fast_travel_spawn_id": "RimwatchCampSpawn",
 		"can_fast_travel": true,
 		"linked_trial_id": "",
-		"connected_ids": ["kpg_central_spire"],
-		"skybridge_ids": ["kpg_central_spire"],
-		"facilities": ["MED", "MART", "CITADEL"],
+		"arena_name": "BATTLE TOWER",
+		"connected_ids": ["drakeperch", "geyserwind_hall"],
+		"skybridge_ids": ["drakeperch", "geyserwind_hall"],
+		"ferry_ids": [],
+		"shortcut_ids": ["ashcradle"],
+		"route_tags": ["R10", "R11 -> Summit", "PASS -> Ashcradle"],
+		"facilities": ["TOWER", "TOURNEY", "MED", "MART", "CAMP"],
+		"facility_list": ["Kindle Battle Tower", "Tournament Tent", "Expedition Med-Bay", "Supply Tent & Campfire"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Grand storm-glass causeway leading directly into the Epoch Council & Champion Vex.",
+		"description": "Pre-League gate & endgame hub hosting the Battle Tower, Catch & Evolve Tournament Tent, Expedition Med-Bay, Supply Tent & Campfire.",
+	},
+	{
+		"zone_id": "geyserwind_hall",
+		"region_id": "mesozoic_basin",
+		"display_name": "The Worldhearth",
+		"short_label": "THE WORLDHEARTH",
+		"subtitle": "Geyserwind Hall · League Finale",
+		"node_kind": "league_finale",
+		"act": 3,
+		"era": "Cretaceous",
+		"map_pos": Vector2(0.54, 0.44),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/geyserwind_hall.tscn",
+		"fast_travel_spawn_id": "GeyserwindHallSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "",
+		"arena_name": "APEX LEAGUE",
+		"connected_ids": ["rimwatch_camp"],
+		"skybridge_ids": ["rimwatch_camp"],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["R11 (Worldhearth Ascent)"],
+		"facilities": ["LEAGUE", "ACCORD", "SHRINE"],
+		"facility_list": ["Apex League Chamber", "The Accord Sanctum", "Summit Healing Shrine"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "Volcanic summit crowning the Apex League Chamber, The Accord Sanctum & summit Healing Shrine.",
 	},
 	# --- Post-Game Second Region: The Fusion Archipelago (7 Islands, Lv. 65-95) ---
 	{
@@ -1459,6 +2650,66 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 	},
 ]
 
+# Mid-Route Campfire Cabin & Ranger Tent Rest-House Waypoints along long-trek Volcanic Ring routes
+const WORLD_MAP_REST_HOUSES: Array[Dictionary] = [
+	{
+		"rest_id": "rh_mirewatch_cabin",
+		"region_id": "mesozoic_basin",
+		"display_name": "Mirewatch Campfire Cabin",
+		"short_label": "MIREWATCH CABIN",
+		"subtitle": "Route 6 · Northern Rest House",
+		"node_kind": "rest_house",
+		"rest_style": "cabin",
+		"act": 2,
+		"era": "Jurassic",
+		"from_id": "bogstilt",
+		"to_id": "frosthearth",
+		"map_pos": Vector2(0.33, 0.22),
+		"facilities": ["CAMP", "MED", "CHEF"],
+		"facility_list": ["Free Party Rest", "Kindle Campfire & Stew", "Marsh Storm Shelter"],
+		"route_tags": ["R6: Bogstilt <-> Frosthearth"],
+		"description": "Timber Campfire Cabin tucked midway along the Bogstilt -> Frosthearth northern trek. Free party healing, stew pot & storm shelter.",
+	},
+	{
+		"rest_id": "rh_canopy_tent",
+		"region_id": "mesozoic_basin",
+		"display_name": "Canopy Rest Cabin",
+		"short_label": "CANOPY REST",
+		"subtitle": "Route 8 · Northern Rest House",
+		"node_kind": "rest_house",
+		"rest_style": "cabin",
+		"act": 3,
+		"era": "Cretaceous",
+		"from_id": "frosthearth",
+		"to_id": "cycad_spire",
+		"map_pos": Vector2(0.62, 0.30),
+		"facilities": ["CAMP", "MED", "RELICS"],
+		"facility_list": ["Free Party Rest", "Kindle Campfire & Stew", "Trail Supply Cache"],
+		"route_tags": ["R8: Frosthearth <-> Cycad Spire"],
+		"description": "Prehistoric Campfire Cabin along the Frosthearth -> Cycad Spire highland descent offering free healing, campfire cooking & field supplies.",
+	},
+]
+
+# Backward-compatible legacy zone_id -> canonical Volcanic Ring zone_id alias map
+const WORLD_MAP_ZONE_ALIASES: Dictionary = {
+	"ochre_basin": "ochrebasin",
+	"ochrebasin": "ochrebasin",
+	"sparkcrag_city": "sparkcrag",
+	"caldera_flats": "ashcradle",
+	"amberlink_hub": "bogstilt",
+	"fernwood_canopy": "cycad_spire",
+	"canopy_basin": "cycad_spire",
+	"storm_glass_lattice": "frosthearth",
+	"stormcrest_highlands": "frosthearth",
+	"kpg_central_spire": "drakeperch",
+	"drakeperch_summit": "drakeperch",
+	"epoch_citadel": "rimwatch_camp",
+	"epoch_citadel_approach": "rimwatch_camp",
+	"the_worldhearth": "geyserwind_hall",
+	"worldhearth": "geyserwind_hall",
+	"route_1": "fernhollow",
+}
+
 # Eight Apex Trials across 3 Story Acts + Dynamic Level Caps (15 -> 22 -> 30 -> 38 -> 46 -> 54 -> 62 -> 70 -> 78, 100 post-Council)
 const APEX_TRIALS: Array[Dictionary] = [
 	{
@@ -1466,8 +2717,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "fernhollow_trial",
 		"legacy_aliases": ["sparkcrag_trial"],
 		"warden_name": "Warden Taro",
-		"location": "Sparkcrag",
-		"specialty": "Rock / Fire",
+		"location": "Ochre Basin",
+		"specialty": "Basalt · Rock / Fire",
 		"emblem_name": "Basalt Emblem",
 		"emblem_color": Color(1.0, 0.48, 0.22),
 		"act": 1,
@@ -1480,10 +2731,10 @@ const APEX_TRIALS: Array[Dictionary] = [
 	{
 		"trial_id": "trial_02_mirei",
 		"alias_id": "amber_marsh_trial",
-		"legacy_aliases": ["trial_02_maren", "obsidian_spire_trial"],
+		"legacy_aliases": ["trial_02_maren", "obsidian_spire_trial", "trial_02_moss"],
 		"warden_name": "Warden Mirei",
-		"location": "Obsidian Spire City",
-		"specialty": "Electric / Steel",
+		"location": "Sparkcrag",
+		"specialty": "Volt · Electric / Steel",
 		"emblem_name": "Volt Emblem",
 		"emblem_color": Color(0.98, 0.88, 0.24),
 		"act": 1,
@@ -1498,8 +2749,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "sunlit_trial",
 		"legacy_aliases": ["trial_03_caelum", "caldera_flats_trial"],
 		"warden_name": "Warden Garrick",
-		"location": "Caldera Flats",
-		"specialty": "Ground / Fire",
+		"location": "Ashcradle",
+		"specialty": "Caldera · Ground / Fire",
 		"emblem_name": "Caldera Emblem",
 		"emblem_color": Color(0.96, 0.56, 0.20),
 		"act": 1,
@@ -1512,14 +2763,14 @@ const APEX_TRIALS: Array[Dictionary] = [
 	{
 		"trial_id": "trial_04_soren",
 		"alias_id": "tidepool_trial",
-		"legacy_aliases": ["trial_04_nerissa", "amberlink_trial"],
+		"legacy_aliases": ["trial_04_nerissa", "amberlink_trial", "trial_04_volt"],
 		"warden_name": "Warden Soren",
-		"location": "Amberlink Hub",
-		"specialty": "Normal / Sound",
-		"emblem_name": "Resonance Emblem",
-		"emblem_color": Color(0.32, 0.90, 1.0),
+		"location": "Bogstilt",
+		"specialty": "Mire · Water / Poison",
+		"emblem_name": "Mire Emblem",
+		"emblem_color": Color(0.46, 0.86, 0.56),
 		"act": 2,
-		"hazard_preset_id": "storm_conduits",
+		"hazard_preset_id": "canopy_spores",
 		"unlocks_gear": "",
 		"level_cap_after": 46,
 		"reward_currency": 2600,
@@ -1530,12 +2781,12 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "caldera_trial",
 		"legacy_aliases": ["trial_05_ignis", "fernwood_trial"],
 		"warden_name": "Warden Yara",
-		"location": "Fernwood Canopy",
-		"specialty": "Grass / Bug",
-		"emblem_name": "Canopy Emblem",
-		"emblem_color": Color(0.30, 0.92, 0.48),
+		"location": "Tideglass Cove",
+		"specialty": "Reef · Water / Marine",
+		"emblem_name": "Reef Emblem",
+		"emblem_color": Color(0.28, 0.84, 0.96),
 		"act": 2,
-		"hazard_preset_id": "canopy_spores",
+		"hazard_preset_id": "storm_conduits",
 		"unlocks_gear": "conduit_grapple",
 		"level_cap_after": 54,
 		"reward_currency": 3200,
@@ -1546,10 +2797,10 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "gorge_trial",
 		"legacy_aliases": ["trial_06_korr", "lattice_trial"],
 		"warden_name": "Warden Cael",
-		"location": "Storm-Glass Lattice",
-		"specialty": "Flying / Electric",
-		"emblem_name": "Tempest Emblem",
-		"emblem_color": Color(0.56, 0.84, 1.0),
+		"location": "Frosthearth",
+		"specialty": "Glacier · Ice / Frost",
+		"emblem_name": "Glacier Emblem",
+		"emblem_color": Color(0.62, 0.88, 1.0),
 		"act": 2,
 		"hazard_preset_id": "storm_conduits",
 		"unlocks_gear": "",
@@ -1560,14 +2811,14 @@ const APEX_TRIALS: Array[Dictionary] = [
 	{
 		"trial_id": "trial_07_orin",
 		"alias_id": "obsidian_trial",
-		"legacy_aliases": ["trial_07_nyx", "basalt_trench_trial"],
+		"legacy_aliases": ["trial_07_nyx", "basalt_trench_trial", "trial_07_kane"],
 		"warden_name": "Warden Orin",
-		"location": "Basalt Trench",
-		"specialty": "Water / Ice",
-		"emblem_name": "Abyss Emblem",
-		"emblem_color": Color(0.28, 0.72, 1.0),
+		"location": "Cycad Spire",
+		"specialty": "Canopy · Grass / Verdant",
+		"emblem_name": "Canopy Emblem",
+		"emblem_color": Color(0.32, 0.92, 0.46),
 		"act": 3,
-		"hazard_preset_id": "tectonic_pulses",
+		"hazard_preset_id": "canopy_spores",
 		"unlocks_gear": "",
 		"level_cap_after": 70,
 		"reward_currency": 4500,
@@ -1578,8 +2829,8 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "sanctum_trial",
 		"legacy_aliases": ["trial_08_sol", "crater_rim_trial"],
 		"warden_name": "Warden Draka",
-		"location": "K-Pg Crater Rim",
-		"specialty": "Dragon / Steel",
+		"location": "Drakeperch",
+		"specialty": "Apex · Dragon / Steel",
 		"emblem_name": "Apex Emblem",
 		"emblem_color": Color(1.0, 0.86, 0.30),
 		"act": 3,
@@ -1610,12 +2861,43 @@ var bag: Dictionary = {
 	"amber_orb": 5,
 }
 var wallet: int = 1000
+const MAX_GOLD: int = 999999
+const MAX_CURRENCY: int = 999999
+const CURRENCY_SYMBOL: String = "₽"
+
 var currency: int:
 	get:
 		return wallet
 	set(value):
-		wallet = maxi(0, value)
+		wallet = clampi(value, 0, MAX_GOLD)
 		wallet_changed.emit(wallet)
+
+var gold: int:
+	get:
+		return wallet
+	set(value):
+		wallet = clampi(value, 0, MAX_GOLD)
+		wallet_changed.emit(wallet)
+
+var pok_dollars: int:
+	get:
+		return wallet
+	set(value):
+		wallet = clampi(value, 0, MAX_GOLD)
+		wallet_changed.emit(wallet)
+
+
+static func format_pokedollars(amount: int) -> String:
+	var n := absi(amount)
+	var s := str(n)
+	var out := ""
+	var count := 0
+	for i in range(s.length() - 1, -1, -1):
+		if count > 0 and count % 3 == 0:
+			out = "," + out
+		out = s.substr(i, 1) + out
+		count += 1
+	return ("%s%s%s" % ["-" if amount < 0 else "", CURRENCY_SYMBOL, out])
 var battle_points: int = 0
 var game_tokens: int = 0
 var amber_flip_level: int = 1
@@ -1627,7 +2909,14 @@ var expedition_party_backup: Array[Dictionary] = []
 var badges: Array[String] = []
 var flags: Dictionary = {}
 var story_flags: Dictionary = {}
+var gag_flags: Dictionary = {} # Persisted one-time & tracked Easter-egg gag flags (32 entries)
+var soft_reset_meta: Dictionary = {} # { "encounter_id": String, "reload_count": int, "zone_id": String }
 var defeated_trainers: Dictionary = {} # trainer_id -> true
+var defeated_superbosses: Dictionary = {} # trainer_key -> { "first_cleared": bool, "last_clear_day": int, "clear_count": int, "trophy_plaque_id": String, "outpost_unlock_id": String, "first_clear_relic_id": String }
+var defeated_triple_bosses: Dictionary = {} # canonical triple fusion_id -> true (unlocks recipe & Trophy Room plaque)
+var triple_boss_records: Dictionary = {} # ordered boss_id -> { cleared, accord_seal_id, best_clear_time_sec, total_clears, best_party_species }
+var mounted_triple_boss_plaques: Array[String] = [] # plaque_triple_<fusion_id> mounted on 3-Head Boss defeat
+var mounted_original_legendary_plaques: Array[String] = [] # plaque_orig_<species_id> unlocked on defeat/capture
 var collected_pickups: Dictionary = {} # pickup_id -> true
 var cleared_apex_trials: Array[String] = []
 var trial_emblems: Array[String] = []
@@ -1641,18 +2930,61 @@ var legendary_states: Dictionary = {
 var _last_emitted_story_act: int = 1
 # Map species_id -> { "seen": bool, "caught": bool, "shiny": bool }
 var paleodex: Dictionary = {}
+var caught_species: Array[String]:
+	get:
+		var out: Array[String] = []
+		for sp_k in paleodex.keys():
+			var entry: Variant = paleodex[sp_k]
+			if entry is Dictionary and bool((entry as Dictionary).get("caught", false)):
+				out.append(str(sp_k))
+		return out
+var anomaly_dex: Dictionary = {}
+var anomaly_trophies: Dictionary = {}
 var shiny_charm_awarded: bool = false
+var shiny_pity_counter: int = 0
+var catch_combo_species: String = ""
+var catch_combo_count: int = 0
+var active_mass_outbreak: Dictionary = {}
+var active_repel_steps: int = 0
+var active_repel_item: String = ""
+var last_expired_repel_item: String = ""
+var active_lure_steps: int = 0
+var active_lure_item: String = ""
+var last_alpha_loot_awarded: String = ""
 var _active_reward_banner: CanvasLayer = null
 
 # --- Endgame & Extinction Meta State ---
 var tower_best_streak: int = 0
 var tower_current_streak: int = 0
 var is_tower_run_active: bool = false
+var tower_run: Dictionary = {
+	"mode": "none",
+	"active": false,
+	"floor": 0,
+	"streak": 0,
+	"bp_earned": 0,
+	"swaps_made": 0,
+	"allow_items": false,
+	"heal_between_floors_pct": 1.0,
+	"milestones_hit": [],
+	"best_streaks": {
+		"sudden_death": 0,
+		"draft_rental": 0,
+	},
+}
 var tower_party_backup: Array[Dictionary] = []
 var dojo_defeated_ids: Array[String] = []
-var extinction_memorial: Array[Dictionary] = [] # [{ "display_name", "species_id", "level", "fallen_zone" }]
+var extinction_memorial: Array[Dictionary] = [] # [{ "display_name", "species_id", "level", "fallen_zone", "is_extinct" }]
+var amber_memorial_vault: Array[Dictionary]:
+	get:
+		return extinction_memorial
+	set(value):
+		extinction_memorial = value
 var extinction_zone_catches: Dictionary = {} # zone_id -> true
 var _extinction_pending_fallen: Array[Dictionary] = []
+var relic_shards: int = 0
+var daily_grid_streak: int = 0
+var daily_grid_last_date: String = ""
 
 # --- Epoch Citadel Transient Gauntlet & Permanent Post-Game State ---
 var citadel_run_active: bool = false
@@ -1685,8 +3017,32 @@ var unlocked_field_gear: PackedStringArray = PackedStringArray()
 # --- Von Valencius Research Board & Field Bounties ---
 var claimed_research_rewards: PackedStringArray = PackedStringArray()
 var fossils_revived_count: int = 0
+var fossil_walls_excavated: int = 0
 var best_preserve_catch_run: int = 0
 var tower_total_wins: int = 0
+var factory_best_streak: int = 0
+var warden_cups_won: int = 0
+var resin_trees_harvested_day: Dictionary = {}
+var safari_preserve_state: Dictionary = {
+	"active": false,
+	"orbs_left": 0,
+	"steps_left": 0,
+	"biome_id": "triassic_fernlands",
+	"caught_species": [],
+	"encounters_seen": 0,
+}
+var secret_base_data: Dictionary = {}
+var active_stew_buff: Dictionary = {} # { "buff_id": "exp_boost"|"rare_fossil_luck"|"apex_lure", "stew_name": String, "label": String, "multiplier": float, "remaining_sec": float, "duration_sec": float }
+var difficulty_mode: String = "STANDARD"
+var soft_level_caps_enabled: bool = false
+var trainer_wardrobe: Dictionary = {}
+var unlocked_mounts: Array[String] = []
+var active_mount_id: String = ""
+var infinite_resonance_splicers: bool = false
+
+
+func has_infinite_splicers() -> bool:
+	return infinite_resonance_splicers or bool(get_flag(StoryFlags.HAS_INFINITE_SPLICERS, false))
 
 # --- Post-Game Tri-Core Splicing ("The Tri-Core Protocol") ---
 const TRICORE_SHARDS_REQUIRED: int = 3
@@ -1706,15 +3062,89 @@ var nursery_egg_ready: Dictionary = {}
 # --- Overworld Habitat, Warp & Battle Return State ---
 var trainer_name: String = "SCOUT"
 var trainer_style: String = "scout_a"
+var trainer_gender: String:
+	get:
+		return resolve_trainer_gender(trainer_style)
+	set(value):
+		var g := value.strip_edges().to_lower()
+		trainer_style = "scout_b" if (g in ["female", "girl", "f", "scout_b", "player_female"]) else "scout_a"
+		if TrainerSettings != null:
+			TrainerSettings.active_player_style = trainer_style
+
+
+static func resolve_trainer_gender(style: String) -> String:
+	var s := style.strip_edges().to_lower()
+	return "female" if (s in ["scout_b", "player_female", "chrono_tech", "female", "girl", "aurora"]) else "male"
+
+
+func get_trainer_portrait_path() -> String:
+	return "res://assets/ui/intro_trainer_b.png" if trainer_gender == "female" else "res://assets/ui/intro_trainer_a.png"
 var ruleset_mode: String = "standard" # "standard" | "extinction"
+var game_mode: String = "CLASSIC" # "CLASSIC" | "REMIX_WILD_FUSIONS" | "RANDOMIZER"
+var game_mode_config: Dictionary = {}
+var challenger_beacon_steps: int = 0
 var is_extinction_mode: bool:
 	get:
 		return ruleset_mode == "extinction"
 	set(value):
 		ruleset_mode = "extinction" if value else "standard"
+var extinction_mode_enabled: bool:
+	get:
+		return is_extinction_mode
+	set(value):
+		is_extinction_mode = value
 var player_starter_id: String = ""
+var starter_id: String:
+	get:
+		return player_starter_id
+	set(value):
+		player_starter_id = value
 var rival_starter_id: String = ""
 var playtime_seconds: float = 0.0
+var playtime_sec: float:
+	get:
+		return playtime_seconds
+	set(value):
+		playtime_seconds = maxf(0.0, value)
+var world_time_hours: float = 10.0
+var save_day_counter: int = 1
+var wild_alpha_zone_cooldown_until: Dictionary = {} # zone_id -> monotonic sec (180s random wild Alpha respawn cooldown)
+var static_alpha_cleared_day: Dictionary = {} # static_alpha_id -> save_day_counter (2 in-game day landmark guardian respawn)
+var last_alpha_loot_summary: Dictionary = {}
+var main_story_act: int = 1 # 1 = Triassic, 2 = Jurassic, 3 = Cretaceous
+var crest_count: int:
+	get:
+		return cleared_apex_trials.size()
+var collected_tms: Dictionary = {} # tm_id -> { "collected": true, "source": "...", "capsule_id": "..." }
+var collected_relics: Dictionary = {} # chest_id / relic_id -> { "collected": true, "relic_id": "...", "source": "...", "chest_id": "..." }
+var roaming_legendaries: Dictionary = {} # species_id -> { species_id, current_route_id, level, current_hp, max_hp, status_id, is_shiny, ivs, is_caught, is_unlocked, has_been_seen }
+var roaming_fulguiraptor_zone: String = "route_7" # Cycles across route_1..route_11 on zone transitions
+var roaming_fulguiraptor_caught: bool = false
+var roaming_fulguiraptor_hp_ratio: float = 1.0 # Persists damage (0.01..1.0) if Fulguiraptor flees
+var _roaming_fulguiraptor_recent_routes: Array[String] = []
+var seen_roamer_cutscenes: Dictionary = {} # event_id -> true once a Roaming Legendary release cutscene has played
+var chrono_rift_caught: Dictionary = {} # species_id -> true once captured via Chrono-Rift or Ultra Rift
+var caught_static_apexes: Dictionary = {} # species_id -> true once captured as a one-time overworld static Apex (walking_wake, gouging_fire, raging_bolt, crystal_onix)
+var defeated_corrupted_rift_bosses: Dictionary = {} # shadow_lugia / shadow_ho_oh / primal_dialga -> true once defeated in Corrupted Rift
+var syndicate_story_step: int = 0 # Obsidian Syndicate Acts 1-3 main villain progression (0..6)
+var rift_capacitor_shattered: bool = false # Set true after Worldhearth Caldera Rift-Capacitor sky-breach cutscene -> unlocks fractured_sky radio breadcrumb
+var ginkgo_postgame_radio_seen: bool = false # Set true after Prof. Ginkgo's post-credits field-radio call directing player to WorldhearthObservatory.tscn
+var side_story_progress: Dictionary = {
+	"fractured_sky": 0,
+	"echoes_of_the_accord": 0,
+}
+var side_story_meta: Dictionary = {
+	"ultra_rift_breaches_sealed": 0,
+	"calibrated_rift_tiers": [],
+	"orin_at_ossuary": false,
+	"free_select_ultra_rift": false,
+	"accord_lore_tablet_unlocked": false,
+	"mounted_side_story_plaques": [],
+}
+var side_story_plaque_records: Dictionary = {} # story_id -> { cleared: bool, completion_timestamp_playtime_sec: float, finishing_party_species: Array[String] }
+var active_quests: Dictionary = {} # quest_id -> { stage, progress, target, objective, act }
+var completed_quests: Array[String] = []
+var poi_state_flags: Dictionary = {} # Per-POI persistent flags (puzzles, lifts, shards, museum, outpost)
 var last_saved_scene_path: String = "res://scenes/overworld/basalt_haven.tscn"
 var last_saved_position: Vector2 = Vector2.ZERO
 var player_position: Vector2:
@@ -1733,14 +3163,65 @@ var settings: Dictionary = {
 
 var current_habitat_id: String = "fernhollow_camp"
 var current_overworld_weather: int = Weather.NONE
+var current_weather: String = "clear"
 var visited_zones: PackedStringArray = PackedStringArray(["basalt_haven"])
+var ptero_taxi_unlocked: bool = false
 var current_zone_id: String = "basalt_haven"
+var current_lighting_preset: String = "DAYLIGHT_MORNING"
+var current_arena_theme: String = "meadow_clearing"
+enum BerryPlotStage { EMPTY = 0, SEED = 1, SPROUT = 2, SAPLING = 3, RIPE = 4 }
+enum HoneyTreeState { DRY = 0, SLATHERED = 1, ATTRACTED = 2 }
+
+const BERRY_STAGE_BATTLES: int = 2
+const BERRY_STAGE_PLAYTIME_SEC: float = 240.0
+const BERRY_AUTO_SPROUT_BATTLES: int = 5
+const HONEY_TREE_ATTRACT_BATTLES: int = 4
+const HONEY_TREE_ATTRACT_PLAYTIME_SEC: float = 360.0
+const RARE_TREE_SAP_DROP_CHANCE: float = 0.15
+const STALL_RARE_PICK_REFRESH_BATTLES: int = 5
+const STALL_RARE_PICK_POOL: Array[String] = ["amber_sitrus_berry", "lum_amber_berry", "swift_salac_berry"]
+
+const MAX_NICKNAME_LENGTH: int = 14
+const TEA_HELD_ITEM_BUFF_DURATION_SEC: float = 600.0 # 10-minute Warm Amber-Tea overworld buff (+15% wild held item)
+const TEA_HELD_ITEM_BONUS: float = 0.15
+const RELIC_FINDER_CHARM_BONUS: float = 0.25
+
+var missions: Dictionary = {
+	"active": [],
+	"ready_to_turn_in": [],
+	"completed_ids": [],
+	"total_completed_count": 0,
+	"claimed_milestones": [],
+	"progress": {},
+}
+var tea_held_item_buff_timer: float = 0.0
+var registered_key_item: String = ""
+var is_pause_menu_open: bool = false
+var tea_berry_growth_charges: int = 0
+var medbay_2f_challengers: Array[Dictionary] = []
+var medbay_2f_challengers_refreshed_at: int = -1
+
+var completed_battles_count: int = 0
+var berry_tree_states: Dictionary = {} # { tree_id: { "harvested": bool, "harvested_at_battles": int, "harvested_at_playtime": float, "berry_id": String } }
+var berry_plots: Dictionary = {} # { plot_id: { "stage", "berry_id", "native_berry_id", "is_watered", "watered_stages", "mulched", "last_stage_battles", "last_stage_playtime", "empty_since_battles" } }
+var honey_trees: Dictionary = {} # { tree_id: { "state", "bait_id", "slathered_at_battles", "slathered_at_playtime", "zone_id" } }
+var last_berry_ambush_summary: Dictionary = {}
+var last_honey_tree_summary: Dictionary = {}
+var stall_rare_pick_berry_id: String = "amber_sitrus_berry"
+var stall_rare_pick_battles_at: int = 0
 var fast_travel_locked: bool = false
 var pending_warp_spawn_id: String = ""
 var return_overworld_state: Dictionary = {} # { "scene_path", "position", "facing_dir" }
 var last_building_exit: Dictionary = {} # { "scene_path", "exit_pos", "facing_dir", "building_id" }
 var _pending_building_exit_restore: bool = false
 var pending_battle_context: Dictionary = {}
+var pending_legendary_id: String = ""
+var pending_legendary_level: int = 75
+var pending_legendary_return_portal: Dictionary = {} # { "scene_path", "position", "facing_dir", "spawn_id" }
+var pending_post_battle_dialogue: Dictionary = {} # { "cutscene_id", "speaker", "portrait_id", "accent_color", "lines" }
+var is_riding_bicycle: bool = false
+var last_pokerus_nurse_alert_fired: bool = false
+var recent_story_events: Array[String] = []
 var _transition_layer: CanvasLayer = null
 var _transition_fade: ColorRect = null
 var _is_transitioning: bool = false
@@ -1775,6 +3256,7 @@ var _amulet_coin_active: bool = false
 # --- Weather State ---
 var active_weather: int = Weather.NONE
 var _weather_time_left: float = 0.0
+var active_battle_overworld_weather: String = "clear"
 
 # --- Terrain State ---
 var active_terrain: int = Terrain.NONE
@@ -1801,6 +3283,10 @@ var _is_processing_move_learn: bool = false
 var _active_move_popup: MoveLearnPopup = null
 var _pending_evolutions: Array[int] = []
 var _active_evolution_popup: EvolutionPopup = null
+var last_move_learn_banners: Array[String] = []
+var _move_banner_layer: CanvasLayer = null
+var _evolution_ceremony_depth: int = 0
+var _deferred_evo_move_banners: Dictionary = {} # party_index -> Array[Dictionary] ({ "move_id", "auto_equipped" })
 
 # --- Post-Game Ported National/Fusion Dex & Archipelago State ---
 var ported_species_db: Dictionary = {}            # species_id -> normalized species dict from species_db.json
@@ -1818,6 +3304,7 @@ func _ready() -> void:
 	settings = TrainerSettings.to_dict()
 	if not TrainerSettings.settings_changed.is_connected(_on_trainer_settings_changed):
 		TrainerSettings.settings_changed.connect(_on_trainer_settings_changed)
+	_init_default_triple_boss_records()
 	if not load_game():
 		_init_default_party()
 
@@ -1831,6 +3318,14 @@ func _process(delta: float) -> void:
 	if get_tree() != null and get_tree().paused:
 		return
 	playtime_seconds += delta
+	if tea_held_item_buff_timer > 0.0:
+		tea_held_item_buff_timer = maxf(0.0, tea_held_item_buff_timer - delta)
+	if not active_stew_buff.is_empty():
+		var rem_stew: float = maxf(0.0, float(active_stew_buff.get("remaining_sec", 0.0)) - delta)
+		if rem_stew <= 0.0:
+			active_stew_buff.clear()
+		else:
+			active_stew_buff["remaining_sec"] = rem_stew
 	if active_weather != Weather.NONE:
 		_weather_time_left -= delta
 		if _weather_time_left <= 0.0:
@@ -1851,23 +3346,43 @@ func _init_default_party() -> void:
 
 
 func create_creature(species_id: String, level: int = 5, nature_id: String = "") -> Dictionary:
-	var key := species_id.strip_edges().to_lower()
-	var sp: Dictionary = get_species_data(key)
+	var raw_key := species_id.strip_edges().to_lower()
+	var is_deoxys_sp := DeoxysFormDB.is_deoxys_species_id(raw_key)
+	var form_id := DeoxysFormDB.normalize_form_id(raw_key) if is_deoxys_sp else ""
+	var key := DeoxysFormDB.BASE_SPECIES_ID if is_deoxys_sp else raw_key
+	var sp: Dictionary = get_species_data(form_id if is_deoxys_sp else key)
 	var base_stats: Dictionary = (sp.get("base_stats", {
 		"hp": 55, "atk": 55, "def": 55, "sp_atk": 55, "sp_def": 55, "spd": 55,
 	}) as Dictionary).duplicate(true)
+	if is_deoxys_sp:
+		base_stats = DeoxysFormDB.get_form_base_stats(form_id)
 	var chosen_nature := nature_id.to_lower()
 	if chosen_nature.is_empty() or not NATURES.has(chosen_nature):
 		chosen_nature = get_random_nature()
 
 	var initial_moves: Array = get_default_moves_for_level(key, level)
+	var initial_learned: Array[String] = []
+	for entry in get_species_learnset(key):
+		if int((entry as Dictionary).get("level", 1)) <= level:
+			var lmid := str((entry as Dictionary).get("move_id", "")).strip_edges().to_lower()
+			if not lmid.is_empty() and not initial_learned.has(lmid):
+				initial_learned.append(lmid)
+	for im in initial_moves:
+		var ims := str(im).strip_edges().to_lower()
+		if not ims.is_empty() and not initial_learned.has(ims):
+			initial_learned.append(ims)
 	var default_ab := ""
 	var std_abs := get_species_standard_abilities(key)
 	if not std_abs.is_empty():
 		default_ab = std_abs[0]
+	elif not str(sp.get("ability_id", "")).is_empty():
+		default_ab = str(sp.get("ability_id", "")).strip_edges().to_lower()
+	elif sp.get("abilities") is Array and not (sp["abilities"] as Array).is_empty():
+		default_ab = str((sp["abilities"] as Array)[0]).strip_edges().to_lower()
 
 	var member: Dictionary = {
 		"species_id": key,
+		"current_form_id": form_id,
 		"display_name": str(sp.get("display_name", key.capitalize())),
 		"is_nicknamed": false,
 		"types": (sp.get("types", ["Normal"]) as Array).duplicate(),
@@ -1877,12 +3392,17 @@ func create_creature(species_id: String, level: int = 5, nature_id: String = "")
 		"nature_stat_override": "",
 		"base_stats": base_stats,
 		"moves": initial_moves,
+		"learned_moves": initial_learned.duplicate(),
+		"learned_move_history": initial_learned.duplicate(),
 		"evs": { "hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 },
 		"held_item": "",
 		"status": "",
 		"ability": default_ab,
 		"hidden_ability_unlocked": false,
 		"is_shiny": false,
+		"is_shadow": bool(sp.get("is_shadow", false)),
+		"pokerus_state": PokerusState.NONE,
+		"pokerus_days_remaining": 0,
 		"selected_sprite_key": get_preferred_species_sprite(key),
 		"origin_zone": current_zone_id,
 		"move_cooldowns": {},
@@ -1931,15 +3451,26 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		var mv_s := str(mv).strip_edges().to_lower()
 		if not mv_s.is_empty():
 			clean_moves.append(mv_s)
+	var clean_learned: Array[String] = []
+	for lm_src in [mon.get("learned_moves", []), mon.get("learned_move_history", []), clean_moves]:
+		if lm_src is Array:
+			for lm in (lm_src as Array):
+				var lm_s := str(lm).strip_edges().to_lower()
+				if not lm_s.is_empty() and not clean_learned.has(lm_s):
+					clean_learned.append(lm_s)
 	var clean_types: Array[String] = []
 	for tp in mon.get("types", ["Normal"]):
 		var tp_s := str(tp).strip_edges()
 		if not tp_s.is_empty():
 			clean_types.append(tp_s)
+	var nick_str := str(mon.get("nickname", "")).strip_edges().left(MAX_NICKNAME_LENGTH).strip_edges()
+	var is_nick_flag := bool(mon.get("is_nicknamed", false)) or not nick_str.is_empty()
 	var out_dict: Dictionary = {
 		"species_id": str(mon.get("species_id", "kindlony")).strip_edges().to_lower(),
+		"current_form_id": str(mon.get("current_form_id", "")).strip_edges().to_lower(),
 		"display_name": str(mon.get("display_name", "Kindlony")),
-		"is_nicknamed": bool(mon.get("is_nicknamed", false)),
+		"nickname": nick_str,
+		"is_nicknamed": is_nick_flag,
 		"types": clean_types,
 		"level": clampi(int(mon.get("level", 1)), 1, MAX_LEVEL),
 		"exp": maxi(0, int(mon.get("exp", 0))),
@@ -1954,13 +3485,25 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		"nature_stat_override": str(mon.get("nature_stat_override", "")).strip_edges().to_lower(),
 		"base_stats": clean_base,
 		"status": str(mon.get("status", "")),
+		"friendship": clampi(int(mon.get("friendship", 70)), 0, 255),
 		"evs": clean_evs,
 		"held_item": str(mon.get("held_item", "")).strip_edges().to_lower(),
 		"ability": str(mon.get("ability", "")),
 		"hidden_ability_unlocked": bool(mon.get("hidden_ability_unlocked", false)),
+		"has_hidden_ability": bool(mon.get("has_hidden_ability", mon.get("hidden_ability_unlocked", false))),
 		"is_shiny": bool(mon.get("is_shiny", false)),
+		"is_alpha": bool(mon.get("is_alpha", false)),
+		"anomaly_variant": AnomalyVariantDB.resolve_effective_variant(mon),
+		"purified_eclipse": bool(mon.get("purified_eclipse", false)),
+		"pre_armor_ability": str(mon.get("pre_armor_ability", "")),
+		"pokerus_state": clampi(int(mon.get("pokerus_state", PokerusState.NONE)), PokerusState.NONE, PokerusState.CURED),
+		"pokerus_days_remaining": maxi(0, int(mon.get("pokerus_days_remaining", 0))),
+		"rare_egg_move": str(mon.get("rare_egg_move", "")).strip_edges().to_lower(),
+		"alpha_loot_item": str(mon.get("alpha_loot_item", "")).strip_edges().to_lower(),
 		"selected_sprite_key": str(mon.get("selected_sprite_key", "")).strip_edges().to_lower(),
 		"moves": clean_moves,
+		"learned_moves": clean_learned,
+		"learned_move_history": clean_learned.duplicate(),
 		"origin_zone": str(mon.get("origin_zone", current_zone_id)).strip_edges().to_lower(),
 		"infusion_path": str(mon.get("infusion_path", "")),
 	}
@@ -1970,6 +3513,31 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		for k in EV_STAT_KEYS:
 			clean_ivs[k] = clampi(int(raw_ivs.get(k, 0)), 0, 31)
 		out_dict["ivs"] = clean_ivs
+	if mon.get("fused_partner_data") is Dictionary and not (mon["fused_partner_data"] as Dictionary).is_empty():
+		out_dict["fused_partner_data"] = _serialize_creature_dict(mon["fused_partner_data"] as Dictionary)
+	if mon.get("fused_partners_data") is Array and not (mon["fused_partners_data"] as Array).is_empty():
+		var ser_partners: Array[Dictionary] = []
+		for raw_fp in (mon["fused_partners_data"] as Array):
+			if raw_fp is Dictionary and not (raw_fp as Dictionary).is_empty() and ser_partners.size() < 2:
+				ser_partners.append(_serialize_creature_dict(raw_fp as Dictionary))
+		if not ser_partners.is_empty():
+			out_dict["fused_partners_data"] = ser_partners
+	if mon.get("original_host_snapshot") is Dictionary and not (mon["original_host_snapshot"] as Dictionary).is_empty():
+		out_dict["original_host_snapshot"] = _serialize_creature_dict(mon["original_host_snapshot"] as Dictionary)
+	if not str(mon.get("fusion_item_id", "")).strip_edges().is_empty():
+		out_dict["fusion_item_id"] = str(mon["fusion_item_id"]).strip_edges().to_lower()
+	if mon.get("fusion_swapped_moves") is Dictionary and not (mon["fusion_swapped_moves"] as Dictionary).is_empty():
+		out_dict["fusion_swapped_moves"] = (mon["fusion_swapped_moves"] as Dictionary).duplicate(true)
+	if not str(mon.get("pre_form_ability", "")).strip_edges().is_empty():
+		out_dict["pre_form_ability"] = str(mon["pre_form_ability"]).strip_edges().to_lower()
+	if mon.get("hyper_trained_stats") is Array:
+		var clean_ht: Array[String] = []
+		for hk in (mon["hyper_trained_stats"] as Array):
+			var hks := str(hk).strip_edges().to_lower()
+			if EV_STAT_KEYS.has(hks) and not clean_ht.has(hks):
+				clean_ht.append(hks)
+		if not clean_ht.is_empty():
+			out_dict["hyper_trained_stats"] = clean_ht
 	if bool(mon.get("is_fused", false)):
 		var h_sp := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var b_sp := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
@@ -1983,12 +3551,24 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 		if int(mon.get("body_dex_id", 0)) > 0:
 			out_dict["body_dex_id"] = int(mon["body_dex_id"])
 		out_dict["fusion_sprite_variant"] = FusionSpriteBuilder.normalize_variant(str(mon.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
-		out_dict["fusion_sprite_index"] = maxi(0, int(mon.get("fusion_sprite_index", 0)))
+		var norm_alt_i := maxi(0, int(mon.get("sprite_alt_index", mon.get("fusion_sprite_index", 0))))
+		out_dict["fusion_sprite_index"] = norm_alt_i
+		out_dict["sprite_alt_index"] = norm_alt_i
 		out_dict["is_wild_fusion_anomaly"] = bool(mon.get("is_wild_fusion_anomaly", false))
 		if mon.get("original_head_snapshot") is Dictionary and not (mon["original_head_snapshot"] as Dictionary).is_empty():
 			out_dict["original_head_snapshot"] = (mon["original_head_snapshot"] as Dictionary).duplicate(true)
 		if mon.get("original_body_snapshot") is Dictionary and not (mon["original_body_snapshot"] as Dictionary).is_empty():
 			out_dict["original_body_snapshot"] = (mon["original_body_snapshot"] as Dictionary).duplicate(true)
+	if mon.get("fused_partners_data") is Array and not (mon["fused_partners_data"] as Array).is_empty():
+		var norm_partners: Array[Dictionary] = []
+		for raw_np in (mon["fused_partners_data"] as Array):
+			if raw_np is Dictionary and not (raw_np as Dictionary).is_empty() and norm_partners.size() < 2:
+				norm_partners.append(_normalize_creature_dict((raw_np as Dictionary).duplicate(true)))
+		mon["fused_partners_data"] = norm_partners
+	if mon.get("original_host_snapshot") is Dictionary and not (mon["original_host_snapshot"] as Dictionary).is_empty():
+		mon["original_host_snapshot"] = _normalize_creature_dict((mon["original_host_snapshot"] as Dictionary).duplicate(true))
+	if not out_dict.has("sprite_alt_index") and mon.has("sprite_alt_index"):
+		out_dict["sprite_alt_index"] = maxi(0, int(mon.get("sprite_alt_index", 0)))
 	if bool(mon.get("is_triple_fused", false)):
 		out_dict["is_fused"] = true
 		out_dict["is_triple_fused"] = true
@@ -2054,10 +3634,15 @@ func to_save_dict() -> Dictionary:
 	for rec in extinction_memorial:
 		if rec is Dictionary:
 			clean_memorial.append({
+				"uid": str(rec.get("uid", "")),
 				"display_name": str(rec.get("display_name", "???")),
 				"species_id": str(rec.get("species_id", "kindlony")).strip_edges().to_lower(),
 				"level": clampi(int(rec.get("level", 1)), 1, MAX_LEVEL),
-				"fallen_zone": str(rec.get("fallen_zone", "unknown")).strip_edges().to_lower(),
+				"fallen_zone": str(rec.get("fallen_zone", "unknown")).strip_edges(),
+				"defeated_by": str(rec.get("defeated_by", "Wild Mesozoic Encounter")).strip_edges(),
+				"is_shiny": bool(rec.get("is_shiny", false)),
+				"fallen": true,
+				"is_extinct": true,
 			})
 
 	var clean_ext_zones: Dictionary = {}
@@ -2100,8 +3685,10 @@ func to_save_dict() -> Dictionary:
 		"schema_version": SAVE_SCHEMA_VERSION,
 		"saved_at_unix": int(Time.get_unix_time_from_system()),
 		"playtime_seconds": playtime_seconds,
+		"world_time_hours": fposmod(world_time_hours, 24.0),
 		"trainer_name": trainer_name,
 		"trainer_style": trainer_style,
+		"trainer_gender": trainer_gender,
 		"is_extinction_mode": is_extinction_mode,
 		"ruleset_mode": ruleset_mode,
 		"player_starter_id": player_starter_id,
@@ -2115,6 +3702,9 @@ func to_save_dict() -> Dictionary:
 		# Inventory & Economy
 		"currency": wallet,
 		"battle_points": battle_points,
+		"relic_shards": relic_shards,
+		"daily_grid_streak": daily_grid_streak,
+		"daily_grid_last_date": daily_grid_last_date,
 		"game_tokens": clampi(game_tokens, 0, MAX_GAME_TOKENS),
 		"amber_flip_level": clampi(amber_flip_level, MIN_AMBER_FLIP_LEVEL, MAX_AMBER_FLIP_LEVEL),
 		"expedition_ore": maxi(0, expedition_ore),
@@ -2125,11 +3715,29 @@ func to_save_dict() -> Dictionary:
 		"bag": clean_bag,
 		"has_shiny_charm": has_shiny_charm() or shiny_charm_awarded,
 		"shiny_charm_awarded": shiny_charm_awarded,
+		"shiny_pity_counter": maxi(0, shiny_pity_counter),
+		"catch_combo_species": catch_combo_species,
+		"catch_combo_count": maxi(0, catch_combo_count),
+		"active_mass_outbreak": active_mass_outbreak.duplicate(true),
+		"active_repel_steps": maxi(0, active_repel_steps),
+		"active_repel_item": active_repel_item,
+		"active_lure_steps": maxi(0, active_lure_steps),
+		"active_lure_item": active_lure_item,
+		"game_mode": GameModeConfig.sanitize_mode(game_mode),
+		"game_mode_config": GameModeConfig.normalize_config(game_mode_config),
+		"challenger_beacon_steps": clampi(challenger_beacon_steps, 0, ChallengerBeacon.CHARGE_STEPS_REQUIRED),
 
 		# World & Progression
 		"current_zone_id": current_zone_id,
 		"current_habitat_id": current_habitat_id,
 		"current_overworld_weather": current_overworld_weather,
+		"current_weather": current_weather,
+		"missions": missions.duplicate(true),
+		"tea_held_item_buff_timer": tea_held_item_buff_timer,
+		"registered_key_item": registered_key_item,
+		"tea_berry_growth_charges": tea_berry_growth_charges,
+		"medbay_2f_challengers": medbay_2f_challengers.duplicate(true),
+		"medbay_2f_challengers_refreshed_at": medbay_2f_challengers_refreshed_at,
 		"player_position": _vec2_to_json(last_saved_position),
 		"player_facing": _vec2_to_json(norm_facing),
 		"last_heal_point": {
@@ -2139,19 +3747,28 @@ func to_save_dict() -> Dictionary:
 		},
 		"last_building_exit": _serialize_building_exit(),
 		"visited_zones": Array(visited_zones),
+		"ptero_taxi_unlocked": ptero_taxi_unlocked,
 		"cleared_apex_trials": cleared_apex_trials.duplicate(),
 		"trial_emblems": trial_emblems.duplicate(),
 		"badges": badges.duplicate(),
 		"story_flags": story_flags.duplicate(true),
 		"legendary_states": legendary_states.duplicate(true),
 		"defeated_trainers": defeated_trainers.duplicate(true),
+		"defeated_superbosses": defeated_superbosses.duplicate(true),
+		"defeated_triple_bosses": defeated_triple_bosses.duplicate(true),
+		"triple_boss_records": triple_boss_records.duplicate(true),
+		"mounted_triple_boss_plaques": mounted_triple_boss_plaques.duplicate(),
+		"mounted_original_legendary_plaques": mounted_original_legendary_plaques.duplicate(),
 		"collected_pickups": collected_pickups.duplicate(true),
 		"paleodex": clean_dex,
+		"anomaly_dex": anomaly_dex.duplicate(true),
+		"anomaly_trophies": anomaly_trophies.duplicate(true),
 
 		# Endgame & Extinction Data
 		"tower_best_streak": tower_best_streak,
 		"tower_current_streak": tower_current_streak,
 		"is_tower_run_active": is_tower_run_active,
+		"tower_run": tower_run.duplicate(true),
 		"tower_party_backup": _serialize_creature_array(tower_party_backup),
 		"dojo_defeated_ids": dojo_defeated_ids.duplicate(),
 		"extinction_memorial": clean_memorial,
@@ -2170,8 +3787,21 @@ func to_save_dict() -> Dictionary:
 		# Research Board & Field Bounties
 		"claimed_research_rewards": Array(claimed_research_rewards),
 		"fossils_revived_count": fossils_revived_count,
+		"fossil_walls_excavated": maxi(0, fossil_walls_excavated),
 		"best_preserve_catch_run": best_preserve_catch_run,
 		"tower_total_wins": tower_total_wins,
+		"factory_best_streak": maxi(0, factory_best_streak),
+		"warden_cups_won": maxi(0, warden_cups_won),
+		"resin_trees_harvested_day": resin_trees_harvested_day.duplicate(true),
+		"safari_preserve_state": safari_preserve_state.duplicate(true),
+		"secret_base_data": secret_base_data.duplicate(true),
+		"active_stew_buff": active_stew_buff.duplicate(true),
+		"difficulty_mode": difficulty_mode,
+		"soft_level_caps_enabled": soft_level_caps_enabled,
+		"trainer_wardrobe": trainer_wardrobe.duplicate(true),
+		"unlocked_mounts": unlocked_mounts.duplicate(),
+		"active_mount_id": active_mount_id,
+		"infinite_resonance_splicers": infinite_resonance_splicers,
 
 		# Post-Game Fusion Archipelago & Rift Outbreaks
 		"fusion_dex_entries": fusion_dex_entries.duplicate(true),
@@ -2187,6 +3817,40 @@ func to_save_dict() -> Dictionary:
 		"nursery_parents": _serialize_creature_array(nursery_parents),
 		"nursery_step_counter": maxi(0, nursery_step_counter),
 		"nursery_egg_ready": _serialize_creature_dict(nursery_egg_ready) if not nursery_egg_ready.is_empty() else {},
+
+		# Overworld Berry Trees, Planting Plots, Honey Trees & Stall Rare Pick
+		"completed_battles_count": maxi(0, completed_battles_count),
+		"berry_tree_states": berry_tree_states.duplicate(true),
+		"berry_plots": berry_plots.duplicate(true),
+		"honey_trees": honey_trees.duplicate(true),
+		"stall_rare_pick_berry_id": stall_rare_pick_berry_id,
+		"stall_rare_pick_battles_at": maxi(0, stall_rare_pick_battles_at),
+		# Overworld & Systemic Easter-Egg Gags
+		"gag_flags": gag_flags.duplicate(true),
+		"soft_reset_meta": soft_reset_meta.duplicate(true),
+		# Main-Story Acts 1-3 Quests, Side-Mission POIs & Daily Clock Counter
+		"save_day_counter": maxi(1, save_day_counter),
+		"static_alpha_cleared_day": static_alpha_cleared_day.duplicate(true),
+		"main_story_act": clampi(main_story_act, 1, 3),
+		"collected_tms": collected_tms.duplicate(true),
+		"collected_relics": collected_relics.duplicate(true),
+		"roaming_legendaries": roaming_legendaries.duplicate(true),
+		"roaming_fulguiraptor_zone": roaming_fulguiraptor_zone,
+		"roaming_fulguiraptor_caught": roaming_fulguiraptor_caught,
+		"roaming_fulguiraptor_hp_ratio": clampf(roaming_fulguiraptor_hp_ratio, 0.01, 1.0),
+		"seen_roamer_cutscenes": seen_roamer_cutscenes.duplicate(true),
+		"chrono_rift_caught": chrono_rift_caught.duplicate(true),
+		"caught_static_apexes": caught_static_apexes.duplicate(true),
+		"defeated_corrupted_rift_bosses": defeated_corrupted_rift_bosses.duplicate(true),
+		"syndicate_story_step": clampi(syndicate_story_step, 0, 6),
+		"rift_capacitor_shattered": rift_capacitor_shattered,
+		"ginkgo_postgame_radio_seen": ginkgo_postgame_radio_seen,
+		"side_story_progress": side_story_progress.duplicate(true),
+		"side_story_meta": side_story_meta.duplicate(true),
+		"side_story_plaque_records": side_story_plaque_records.duplicate(true),
+		"active_quests": active_quests.duplicate(true),
+		"completed_quests": completed_quests.duplicate(),
+		"poi_state_flags": poi_state_flags.duplicate(true),
 	}
 
 
@@ -2222,7 +3886,10 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		trainer_name = "SCOUT"
 	trainer_style = str(data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 	if trainer_style.is_empty():
-		trainer_style = "scout_a"
+		var saved_g := str(data.get("trainer_gender", "")).strip_edges().to_lower()
+		trainer_style = "scout_b" if saved_g == "female" else "scout_a"
+	if TrainerSettings != null:
+		TrainerSettings.active_player_style = trainer_style
 	if data.has("is_extinction_mode"):
 		is_extinction_mode = bool(data["is_extinction_mode"])
 	else:
@@ -2230,12 +3897,15 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	player_starter_id = str(data.get("player_starter_id", "")).strip_edges().to_lower()
 	rival_starter_id = str(data.get("rival_starter_id", "")).strip_edges().to_lower()
 	playtime_seconds = maxf(0.0, float(data.get("playtime_seconds", 0.0)))
+	world_time_hours = fposmod(float(data.get("world_time_hours", 10.0)), 24.0)
+	if TimeOfDayManager != null:
+		TimeOfDayManager.sync_from_game_state(true)
 	last_saved_scene_path = str(data.get("last_saved_scene_path", "res://scenes/overworld/basalt_haven.tscn"))
 	if last_saved_scene_path.is_empty():
 		last_saved_scene_path = "res://scenes/overworld/basalt_haven.tscn"
 
 	# Inventory & Economy
-	wallet = maxi(0, int(data.get("currency", data.get("wallet", 1000))))
+	wallet = clampi(int(data.get("currency", data.get("wallet", 1000))), 0, MAX_GOLD)
 	battle_points = maxi(0, int(data.get("battle_points", 0)))
 	game_tokens = clampi(int(data.get("game_tokens", 0)), 0, MAX_GAME_TOKENS)
 	amber_flip_level = clampi(int(data.get("amber_flip_level", MIN_AMBER_FLIP_LEVEL)), MIN_AMBER_FLIP_LEVEL, MAX_AMBER_FLIP_LEVEL)
@@ -2271,7 +3941,23 @@ func from_save_dict(raw_data: Dictionary) -> void:
 				bag[str(raw_k).strip_edges().to_lower()] = qty
 
 	var loaded_charm := bool(data.get("has_shiny_charm", data.get("shiny_charm_awarded", false)))
-	shiny_charm_awarded = bool(data.get("shiny_charm_awarded", loaded_charm))
+	shiny_charm_awarded = loaded_charm or bool(data.get("shiny_charm_awarded", false))
+	shiny_pity_counter = maxi(0, int(data.get("shiny_pity_counter", 0)))
+	catch_combo_species = str(data.get("catch_combo_species", "")).strip_edges().to_lower()
+	catch_combo_count = maxi(0, int(data.get("catch_combo_count", 0)))
+	var raw_mob: Variant = data.get("active_mass_outbreak", {})
+	active_mass_outbreak = (raw_mob as Dictionary).duplicate(true) if raw_mob is Dictionary else {}
+	active_repel_steps = maxi(0, int(data.get("active_repel_steps", 0)))
+	active_repel_item = str(data.get("active_repel_item", "")).strip_edges().to_lower()
+	active_lure_steps = maxi(0, int(data.get("active_lure_steps", 0)))
+	active_lure_item = str(data.get("active_lure_item", "")).strip_edges().to_lower()
+	var loaded_gm_raw: Variant = data.get("game_mode_config", {})
+	var loaded_gm_dict: Dictionary = (loaded_gm_raw as Dictionary) if (loaded_gm_raw is Dictionary) else {}
+	if data.has("game_mode"):
+		loaded_gm_dict["mode"] = str(data.get("game_mode", GameModeConfig.MODE_CLASSIC))
+	game_mode_config = GameModeConfig.normalize_config(loaded_gm_dict)
+	game_mode = str(game_mode_config.get("mode", GameModeConfig.MODE_CLASSIC))
+	challenger_beacon_steps = clampi(int(data.get("challenger_beacon_steps", 0)), 0, ChallengerBeacon.CHARGE_STEPS_REQUIRED)
 	if loaded_charm and int(bag.get("shiny_charm", 0)) <= 0:
 		bag["shiny_charm"] = 1
 
@@ -2283,6 +3969,42 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	if current_habitat_id.is_empty():
 		current_habitat_id = "fernhollow_camp"
 	current_overworld_weather = clampi(int(data.get("current_overworld_weather", Weather.NONE)), Weather.NONE, Weather.SNOW)
+	current_weather = str(data.get("current_weather", "clear")).strip_edges().to_lower()
+	if current_weather.is_empty():
+		current_weather = "clear"
+	if WeatherManager != null:
+		WeatherManager.sync_from_game_state(true)
+	var loaded_m: Variant = data.get("missions", {})
+	if loaded_m is Dictionary:
+		var md := loaded_m as Dictionary
+		var clean_claimed: Array = []
+		if md.get("claimed_milestones", []) is Array:
+			for raw_ms in (md.get("claimed_milestones", []) as Array):
+				var ms_i: int = int(round(float(raw_ms)))
+				if not clean_claimed.has(ms_i):
+					clean_claimed.append(ms_i)
+		var clean_prog: Dictionary = {}
+		if md.get("progress", {}) is Dictionary:
+			for pk in (md.get("progress", {}) as Dictionary).keys():
+				clean_prog[str(pk)] = maxi(0, int(round(float((md.get("progress", {}) as Dictionary)[pk]))))
+		missions = {
+			"active": (md.get("active", []) as Array).duplicate(true) if md.get("active", []) is Array else [],
+			"ready_to_turn_in": (md.get("ready_to_turn_in", []) as Array).duplicate(true) if md.get("ready_to_turn_in", []) is Array else [],
+			"completed_ids": (md.get("completed_ids", []) as Array).duplicate(true) if md.get("completed_ids", []) is Array else [],
+			"total_completed_count": maxi(0, int(md.get("total_completed_count", 0))),
+			"claimed_milestones": clean_claimed,
+			"progress": clean_prog,
+		}
+	tea_held_item_buff_timer = maxf(0.0, float(data.get("tea_held_item_buff_timer", 0.0)))
+	registered_key_item = str(data.get("registered_key_item", "")).strip_edges().to_lower()
+	tea_berry_growth_charges = maxi(0, int(data.get("tea_berry_growth_charges", 0)))
+	medbay_2f_challengers.clear()
+	var loaded_ch: Variant = data.get("medbay_2f_challengers", [])
+	if loaded_ch is Array:
+		for raw_ch in (loaded_ch as Array):
+			if raw_ch is Dictionary:
+				medbay_2f_challengers.append((raw_ch as Dictionary).duplicate(true))
+	medbay_2f_challengers_refreshed_at = int(data.get("medbay_2f_challengers_refreshed_at", -1))
 
 	last_saved_position = _vec2_from_json(
 		data.get("player_position", null),
@@ -2316,6 +4038,8 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	if visited_zones.is_empty():
 		visited_zones.append("basalt_haven")
 
+	ptero_taxi_unlocked = bool(data.get("ptero_taxi_unlocked", false))
+
 	cleared_apex_trials.clear()
 	var raw_trials: Variant = data.get("cleared_apex_trials", [])
 	if raw_trials is Array:
@@ -2340,7 +4064,16 @@ func from_save_dict(raw_data: Dictionary) -> void:
 
 	var loaded_story_flags: Variant = data.get("story_flags", data.get("flags", {}))
 	story_flags = (loaded_story_flags as Dictionary).duplicate(true) if loaded_story_flags is Dictionary else {}
+	if bool(story_flags.get(StoryFlags.HAS_BICYCLE, false)) and not story_flags.has(StoryFlags.OWN_PALEO_BIKE):
+		story_flags[StoryFlags.OWN_PALEO_BIKE] = true
 	flags = story_flags.duplicate(true)
+	var loaded_gag_flags: Variant = data.get("gag_flags", {})
+	gag_flags = (loaded_gag_flags as Dictionary).duplicate(true) if loaded_gag_flags is Dictionary else {}
+	var loaded_sr_meta: Variant = data.get("soft_reset_meta", {})
+	soft_reset_meta = (loaded_sr_meta as Dictionary).duplicate(true) if loaded_sr_meta is Dictionary else {}
+	if not ptero_taxi_unlocked:
+		if bool(story_flags.get(StoryFlags.FAST_TRAVEL_UNLOCKED, false)) or int(bag.get("ptero_whistle", 0)) > 0 or cleared_apex_trials.has("trial_01_taro"):
+			ptero_taxi_unlocked = true
 
 	defeated_trainers.clear()
 	var loaded_trainers: Variant = data.get("defeated_trainers", {})
@@ -2348,6 +4081,91 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		for t_key in (loaded_trainers as Dictionary).keys():
 			if bool((loaded_trainers as Dictionary)[t_key]):
 				defeated_trainers[str(t_key).strip_edges().to_lower()] = true
+
+	defeated_superbosses.clear()
+	defeated_triple_bosses.clear()
+	var loaded_tb: Variant = data.get("defeated_triple_bosses", {})
+	if loaded_tb is Dictionary:
+		for tb_k in (loaded_tb as Dictionary).keys():
+			if bool((loaded_tb as Dictionary)[tb_k]):
+				var norm_tb := TriCoreRegistry.resolve_triple_fusion_id(str(tb_k))
+				if norm_tb.is_empty():
+					norm_tb = str(tb_k).strip_edges().to_lower()
+				if not norm_tb.is_empty():
+					defeated_triple_bosses[norm_tb] = true
+	mounted_triple_boss_plaques.clear()
+	var loaded_tbp: Variant = data.get("mounted_triple_boss_plaques", [])
+	if loaded_tbp is Array:
+		for pq in (loaded_tbp as Array):
+			var p_str := str(pq).strip_edges().to_lower()
+			if not p_str.is_empty() and not mounted_triple_boss_plaques.has(p_str):
+				mounted_triple_boss_plaques.append(p_str)
+	# Ensure every defeated triple boss has its corresponding Trophy Room plaque mounted on reload.
+	for tb_id in defeated_triple_bosses.keys():
+		var tb_meta := TriCoreRegistry.get_triple_boss_meta(str(tb_id))
+		var tb_plaque := str(tb_meta.get("trophy_plaque_id", "")).strip_edges().to_lower()
+		if not tb_plaque.is_empty() and not mounted_triple_boss_plaques.has(tb_plaque):
+			mounted_triple_boss_plaques.append(tb_plaque)
+	_init_default_triple_boss_records()
+	var loaded_tbr: Variant = data.get("triple_boss_records", {})
+	if loaded_tbr is Dictionary:
+		for raw_rk in (loaded_tbr as Dictionary).keys():
+			var rk := resolve_triple_boss_record_key(str(raw_rk))
+			if rk.is_empty():
+				continue
+			var src_v: Variant = (loaded_tbr as Dictionary)[raw_rk]
+			if not (src_v is Dictionary):
+				continue
+			var src := src_v as Dictionary
+			var rec := _make_default_triple_boss_record(rk)
+			rec["cleared"] = bool(src.get("cleared", false))
+			var saved_seal := str(src.get("accord_seal_id", rec["accord_seal_id"])).strip_edges().to_lower()
+			if not saved_seal.is_empty():
+				rec["accord_seal_id"] = saved_seal
+			rec["best_clear_time_sec"] = float(src.get("best_clear_time_sec", -1.0))
+			rec["total_clears"] = maxi(0, int(src.get("total_clears", 0)))
+			var bp_arr: Array[String] = []
+			var raw_bp: Variant = src.get("best_party_species", [])
+			if raw_bp is Array:
+				for sp_v in (raw_bp as Array):
+					var sp_s := str(sp_v).strip_edges().to_lower()
+					if not sp_s.is_empty() and bp_arr.size() < 6:
+						bp_arr.append(sp_s)
+			rec["best_party_species"] = bp_arr
+			triple_boss_records[rk] = rec
+	# Keep legacy defeated_triple_bosses & triple_boss_records in sync cleanly on reload
+	for rk_sync in TRIPLE_BOSS_RECORD_ORDER:
+		var rec_s: Dictionary = triple_boss_records.get(rk_sync, _make_default_triple_boss_record(rk_sync)) as Dictionary
+		if is_triple_fusion_unlocked(rk_sync) and not bool(rec_s.get("cleared", false)):
+			rec_s["cleared"] = true
+			if int(rec_s.get("total_clears", 0)) <= 0:
+				rec_s["total_clears"] = 1
+			triple_boss_records[rk_sync] = rec_s
+		elif bool(rec_s.get("cleared", false)):
+			var canon_s := TriCoreRegistry.resolve_triple_fusion_id(rk_sync)
+			if not canon_s.is_empty():
+				defeated_triple_bosses[canon_s] = true
+	mounted_original_legendary_plaques.clear()
+	var loaded_olp: Variant = data.get("mounted_original_legendary_plaques", [])
+	if loaded_olp is Array:
+		for pq in (loaded_olp as Array):
+			var p_str := str(pq).strip_edges().to_lower()
+			if not p_str.is_empty() and not mounted_original_legendary_plaques.has(p_str):
+				mounted_original_legendary_plaques.append(p_str)
+	var loaded_sb: Variant = data.get("defeated_superbosses", {})
+	if loaded_sb is Dictionary:
+		for sb_k in (loaded_sb as Dictionary).keys():
+			var sb_v: Variant = (loaded_sb as Dictionary)[sb_k]
+			if sb_v is Dictionary:
+				var sb_d := sb_v as Dictionary
+				defeated_superbosses[str(sb_k).strip_edges().to_lower()] = {
+					"first_cleared": bool(sb_d.get("first_cleared", false)),
+					"last_clear_day": maxi(0, int(sb_d.get("last_clear_day", 0))),
+					"clear_count": maxi(0, int(sb_d.get("clear_count", 1))),
+					"trophy_plaque_id": str(sb_d.get("trophy_plaque_id", "")).strip_edges().to_lower(),
+					"outpost_unlock_id": str(sb_d.get("outpost_unlock_id", "")).strip_edges().to_lower(),
+					"first_clear_relic_id": str(sb_d.get("first_clear_relic_id", "")).strip_edges().to_lower(),
+				}
 
 	collected_pickups.clear()
 	var loaded_pickups: Variant = data.get("collected_pickups", {})
@@ -2398,10 +4216,33 @@ func from_save_dict(raw_data: Dictionary) -> void:
 					"shiny": bool((raw_entry as Dictionary).get("shiny", false)),
 				}
 
+	anomaly_dex.clear()
+	var loaded_anom_dex: Variant = data.get("anomaly_dex", {})
+	if loaded_anom_dex is Dictionary:
+		for raw_ak in (loaded_anom_dex as Dictionary).keys():
+			var ak := str(raw_ak).strip_edges().to_lower()
+			var ae: Variant = (loaded_anom_dex as Dictionary)[raw_ak]
+			if not ak.is_empty() and ae is Dictionary:
+				anomaly_dex[ak] = (ae as Dictionary).duplicate(true)
+
+	anomaly_trophies.clear()
+	var loaded_anom_tr: Variant = data.get("anomaly_trophies", {})
+	if loaded_anom_tr is Dictionary:
+		for raw_tk in (loaded_anom_tr as Dictionary).keys():
+			var tk := str(raw_tk).strip_edges().to_lower()
+			var te: Variant = (loaded_anom_tr as Dictionary)[raw_tk]
+			if not tk.is_empty() and te is Dictionary:
+				anomaly_trophies[tk] = (te as Dictionary).duplicate(true)
+
 	# Endgame & Extinction Data
 	tower_best_streak = maxi(0, int(data.get("tower_best_streak", 0)))
 	tower_current_streak = maxi(0, int(data.get("tower_current_streak", 0)))
 	is_tower_run_active = bool(data.get("is_tower_run_active", false))
+	var raw_tower_run: Variant = data.get("tower_run", {})
+	if raw_tower_run is Dictionary and not (raw_tower_run as Dictionary).is_empty():
+		tower_run = (raw_tower_run as Dictionary).duplicate(true)
+		if not (tower_run.get("best_streaks", null) is Dictionary):
+			tower_run["best_streaks"] = { "sudden_death": 0, "draft_rental": 0 }
 
 	tower_party_backup.clear()
 	var raw_backup: Variant = data.get("tower_party_backup", [])
@@ -2425,11 +4266,19 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			if rec is Dictionary:
 				var rd: Dictionary = rec as Dictionary
 				extinction_memorial.append({
+					"uid": str(rd.get("uid", "")),
 					"display_name": str(rd.get("display_name", "???")),
 					"species_id": str(rd.get("species_id", "kindlony")).strip_edges().to_lower(),
 					"level": clampi(int(rd.get("level", 1)), 1, MAX_LEVEL),
-					"fallen_zone": str(rd.get("fallen_zone", "unknown")).strip_edges().to_lower(),
+					"fallen_zone": str(rd.get("fallen_zone", "unknown")).strip_edges(),
+					"defeated_by": str(rd.get("defeated_by", "Wild Mesozoic Encounter")).strip_edges(),
+					"is_shiny": bool(rd.get("is_shiny", false)),
+					"fallen": true,
+					"is_extinct": true,
 				})
+	relic_shards = maxi(0, int(data.get("relic_shards", 0)))
+	daily_grid_streak = maxi(0, int(data.get("daily_grid_streak", 0)))
+	daily_grid_last_date = str(data.get("daily_grid_last_date", "")).strip_edges()
 
 	extinction_zone_catches.clear()
 	var raw_ez: Variant = data.get("extinction_zone_catches", {})
@@ -2558,11 +4407,164 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	else:
 		nursery_egg_ready = {}
 
-	# Citadel gauntlet & Amber Preserve session state are strictly transient across saves/loads
+	# Overworld Berry Trees & Regrowth
+	completed_battles_count = maxi(0, int(data.get("completed_battles_count", 0)))
+	berry_tree_states.clear()
+	var raw_bt: Variant = data.get("berry_tree_states", {})
+	if raw_bt is Dictionary:
+		for raw_tid in (raw_bt as Dictionary).keys():
+			var tid := str(raw_tid).strip_edges().to_lower()
+			var entry: Variant = (raw_bt as Dictionary)[raw_tid]
+			if not tid.is_empty() and entry is Dictionary:
+				var ed := entry as Dictionary
+				berry_tree_states[tid] = {
+					"harvested": bool(ed.get("harvested", false)),
+					"harvested_at_battles": maxi(0, int(ed.get("harvested_at_battles", 0))),
+					"harvested_at_playtime": maxf(0.0, float(ed.get("harvested_at_playtime", 0.0))),
+					"berry_id": str(ed.get("berry_id", "oran_sap_berry")).strip_edges().to_lower(),
+				}
+	berry_plots.clear()
+	var raw_bp: Variant = data.get("berry_plots", {})
+	if raw_bp is Dictionary:
+		for raw_pid in (raw_bp as Dictionary).keys():
+			var pid := str(raw_pid).strip_edges().to_lower()
+			var p_entry: Variant = (raw_bp as Dictionary)[raw_pid]
+			if not pid.is_empty() and p_entry is Dictionary:
+				var pd := p_entry as Dictionary
+				berry_plots[pid] = {
+					"stage": clampi(int(pd.get("stage", BerryPlotStage.EMPTY)), BerryPlotStage.EMPTY, BerryPlotStage.RIPE),
+					"berry_id": str(pd.get("berry_id", "")).strip_edges().to_lower(),
+					"native_berry_id": str(pd.get("native_berry_id", "oran_sap_berry")).strip_edges().to_lower(),
+					"is_watered": bool(pd.get("is_watered", false)),
+					"watered_stages": maxi(0, int(pd.get("watered_stages", 0))),
+					"mulched": bool(pd.get("mulched", false)),
+					"last_stage_battles": maxi(0, int(pd.get("last_stage_battles", completed_battles_count))),
+					"last_stage_playtime": maxf(0.0, float(pd.get("last_stage_playtime", playtime_seconds))),
+					"empty_since_battles": maxi(0, int(pd.get("empty_since_battles", completed_battles_count))),
+				}
+	honey_trees.clear()
+	var raw_ht: Variant = data.get("honey_trees", {})
+	if raw_ht is Dictionary:
+		for raw_htid in (raw_ht as Dictionary).keys():
+			var htid := str(raw_htid).strip_edges().to_lower()
+			var h_entry: Variant = (raw_ht as Dictionary)[raw_htid]
+			if not htid.is_empty() and h_entry is Dictionary:
+				var hd := h_entry as Dictionary
+				honey_trees[htid] = {
+					"state": clampi(int(hd.get("state", HoneyTreeState.DRY)), HoneyTreeState.DRY, HoneyTreeState.ATTRACTED),
+					"bait_id": str(hd.get("bait_id", "")).strip_edges().to_lower(),
+					"slathered_at_battles": maxi(0, int(hd.get("slathered_at_battles", completed_battles_count))),
+					"slathered_at_playtime": maxf(0.0, float(hd.get("slathered_at_playtime", playtime_seconds))),
+					"zone_id": str(hd.get("zone_id", "route_1")).strip_edges().to_lower(),
+				}
+	var saved_pick := str(data.get("stall_rare_pick_berry_id", "amber_sitrus_berry")).strip_edges().to_lower()
+	stall_rare_pick_berry_id = saved_pick if BERRIES.has(saved_pick) else "amber_sitrus_berry"
+	stall_rare_pick_battles_at = maxi(0, int(data.get("stall_rare_pick_battles_at", 0)))
+
+	# Seven Side Activities (Fossil Dig, Resin Trees, Safari Preserve, Secret Base, Factory, Warden Cup)
+	fossil_walls_excavated = maxi(0, int(data.get("fossil_walls_excavated", 0)))
+	factory_best_streak = maxi(0, int(data.get("factory_best_streak", 0)))
+	warden_cups_won = maxi(0, int(data.get("warden_cups_won", 0)))
+	resin_trees_harvested_day = (data.get("resin_trees_harvested_day", {}) as Dictionary).duplicate(true) if data.get("resin_trees_harvested_day") is Dictionary else {}
+	if data.get("safari_preserve_state") is Dictionary and not (data["safari_preserve_state"] as Dictionary).is_empty():
+		safari_preserve_state = (data["safari_preserve_state"] as Dictionary).duplicate(true)
+	else:
+		safari_preserve_state = { "active": false, "orbs_left": 0, "steps_left": 0, "biome_id": "triassic_fernlands", "caught_species": [], "encounters_seen": 0 }
+	secret_base_data = (data.get("secret_base_data", {}) as Dictionary).duplicate(true) if data.get("secret_base_data") is Dictionary else {}
+	active_stew_buff = (data.get("active_stew_buff", {}) as Dictionary).duplicate(true) if data.get("active_stew_buff") is Dictionary else {}
+	difficulty_mode = DifficultyManager.sanitize_difficulty(str(data.get("difficulty_mode", "STANDARD")))
+	soft_level_caps_enabled = bool(data.get("soft_level_caps_enabled", false))
+	trainer_wardrobe = (data.get("trainer_wardrobe", {}) as Dictionary).duplicate(true) if data.get("trainer_wardrobe") is Dictionary else {}
+	unlocked_mounts.clear()
+	if data.get("unlocked_mounts") is Array:
+		for raw_m in (data["unlocked_mounts"] as Array):
+			var ms := str(raw_m).strip_edges().to_lower()
+			if not ms.is_empty() and not unlocked_mounts.has(ms):
+				unlocked_mounts.append(ms)
+	active_mount_id = str(data.get("active_mount_id", "")).strip_edges().to_lower()
+	infinite_resonance_splicers = bool(data.get("infinite_resonance_splicers", false))
+	save_day_counter = maxi(1, int(data.get("save_day_counter", 1)))
+	static_alpha_cleared_day = (data.get("static_alpha_cleared_day", {}) as Dictionary).duplicate(true) if data.get("static_alpha_cleared_day") is Dictionary else {}
+	wild_alpha_zone_cooldown_until.clear()
+	main_story_act = clampi(int(data.get("main_story_act", 1)), 1, 3)
+	collected_tms = (data.get("collected_tms", {}) as Dictionary).duplicate(true) if data.get("collected_tms") is Dictionary else {}
+	collected_relics = (data.get("collected_relics", {}) as Dictionary).duplicate(true) if data.get("collected_relics") is Dictionary else {}
+	roaming_legendaries = (data.get("roaming_legendaries", {}) as Dictionary).duplicate(true) if data.get("roaming_legendaries") is Dictionary else {}
+	roaming_fulguiraptor_zone = str(data.get("roaming_fulguiraptor_zone", "route_7")).strip_edges().to_lower()
+	if roaming_fulguiraptor_zone.is_empty():
+		roaming_fulguiraptor_zone = "route_7"
+	roaming_fulguiraptor_caught = bool(data.get("roaming_fulguiraptor_caught", false))
+	roaming_fulguiraptor_hp_ratio = clampf(float(data.get("roaming_fulguiraptor_hp_ratio", 1.0)), 0.01, 1.0)
+	_roaming_fulguiraptor_recent_routes.clear()
+	seen_roamer_cutscenes = (data.get("seen_roamer_cutscenes", {}) as Dictionary).duplicate(true) if data.get("seen_roamer_cutscenes") is Dictionary else {}
+	chrono_rift_caught = (data.get("chrono_rift_caught", {}) as Dictionary).duplicate(true) if data.get("chrono_rift_caught") is Dictionary else {}
+	caught_static_apexes = (data.get("caught_static_apexes", {}) as Dictionary).duplicate(true) if data.get("caught_static_apexes") is Dictionary else {}
+	defeated_corrupted_rift_bosses = (data.get("defeated_corrupted_rift_bosses", {}) as Dictionary).duplicate(true) if data.get("defeated_corrupted_rift_bosses") is Dictionary else {}
+	syndicate_story_step = clampi(int(data.get("syndicate_story_step", 0)), 0, 6)
+	rift_capacitor_shattered = bool(data.get("rift_capacitor_shattered", false))
+	ginkgo_postgame_radio_seen = bool(data.get("ginkgo_postgame_radio_seen", false))
+	var loaded_ssp: Variant = data.get("side_story_progress", {})
+	side_story_progress = {
+		"fractured_sky": 0,
+		"echoes_of_the_accord": 0,
+	}
+	if loaded_ssp is Dictionary:
+		for sk in (loaded_ssp as Dictionary).keys():
+			side_story_progress[str(sk).strip_edges().to_lower()] = clampi(int((loaded_ssp as Dictionary)[sk]), 0, 4)
+	var loaded_ssm: Variant = data.get("side_story_meta", {})
+	side_story_meta = {
+		"ultra_rift_breaches_sealed": 0,
+		"calibrated_rift_tiers": [],
+		"orin_at_ossuary": false,
+		"free_select_ultra_rift": false,
+		"accord_lore_tablet_unlocked": false,
+		"mounted_side_story_plaques": [],
+	}
+	if loaded_ssm is Dictionary:
+		for mk in (loaded_ssm as Dictionary).keys():
+			side_story_meta[str(mk)] = (loaded_ssm as Dictionary)[mk]
+	side_story_plaque_records.clear()
+	var loaded_sspr: Variant = data.get("side_story_plaque_records", {})
+	if loaded_sspr is Dictionary:
+		for rk in (loaded_sspr as Dictionary).keys():
+			var rec_raw: Variant = (loaded_sspr as Dictionary)[rk]
+			if rec_raw is Dictionary:
+				var rec_d := rec_raw as Dictionary
+				var sp_list: Array[String] = []
+				var raw_sp: Variant = rec_d.get("finishing_party_species", [])
+				if raw_sp is Array:
+					for raw_s in (raw_sp as Array):
+						if sp_list.size() < 6:
+							sp_list.append(str(raw_s).strip_edges().to_lower())
+				side_story_plaque_records[str(rk).strip_edges().to_lower()] = {
+					"cleared": bool(rec_d.get("cleared", false)),
+					"completion_timestamp_playtime_sec": maxf(0.0, float(rec_d.get("completion_timestamp_playtime_sec", 0.0))),
+					"finishing_party_species": sp_list,
+				}
+	# Sync any bag TM entries into collected_tms for backward compatibility with older saves
+	for raw_bk in bag.keys():
+		var bk := str(raw_bk).strip_edges().to_lower()
+		if bk.begins_with("tm_") and int(bag.get(raw_bk, 0)) > 0 and not collected_tms.has(bk):
+			collected_tms[bk] = { "collected": true, "source": "bag_sync", "capsule_id": "" }
+	active_quests = (data.get("active_quests", {}) as Dictionary).duplicate(true) if data.get("active_quests") is Dictionary else {}
+	completed_quests.clear()
+	if data.get("completed_quests") is Array:
+		for raw_cq in (data["completed_quests"] as Array):
+			var cqs := str(raw_cq).strip_edges().to_lower()
+			if not cqs.is_empty() and not completed_quests.has(cqs):
+				completed_quests.append(cqs)
+	poi_state_flags = (data.get("poi_state_flags", {}) as Dictionary).duplicate(true) if data.get("poi_state_flags") is Dictionary else {}
+
+	# Citadel gauntlet, Amber Preserve & Blackout overlay state are strictly transient across saves/loads
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
 	_reset_preserve_session_fields()
 	_extinction_pending_fallen.clear()
+	_blackout_in_progress = false
+	_is_whiting_out = false
+	if is_instance_valid(_active_blackout_overlay):
+		_active_blackout_overlay.queue_free()
+		_active_blackout_overlay = null
 	party_changed.emit()
 	storage_box_changed.emit()
 	wallet_changed.emit(wallet)
@@ -2752,6 +4754,10 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 
 	var is_sovereign := bool(data.get("is_prime_sovereign", false))
 	var fusion_unlocked := bool(data.get("fusion_region_unlocked", is_sovereign))
+	var resolved_zone_id := str(data.get("current_zone_id", "")).strip_edges().to_lower()
+	if resolved_zone_id.is_empty():
+		resolved_zone_id = scene_p.get_file().get_basename().strip_edges().to_lower()
+	var resolved_location_name := _resolve_save_location_display_name(resolved_zone_id, scene_p)
 
 	return {
 		"exists": true,
@@ -2772,8 +4778,43 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 		"party_species_ids": party_species_ids,
 		"party_species": party_preview,
 		"scene_path": scene_p,
+		"zone_id": resolved_zone_id,
+		"location_name": resolved_location_name,
 		"position": saved_pos,
 	}
+
+
+static func _resolve_save_location_display_name(zone_id: String, scene_path: String) -> String:
+	var z := zone_id.strip_edges().to_lower()
+	var file_base := scene_path.get_file().get_basename().strip_edges().to_lower()
+	for node_entry: Dictionary in WORLD_MAP_NODES:
+		var nid := str(node_entry.get("zone_id", "")).strip_edges().to_lower()
+		var npath := str(node_entry.get("scene_path", "")).strip_edges()
+		if (not z.is_empty() and nid == z) or (not scene_path.is_empty() and npath == scene_path) or (not file_base.is_empty() and nid == file_base):
+			var dname := str(node_entry.get("display_name", "")).strip_edges()
+			if not dname.is_empty():
+				return dname
+	var interior_names: Dictionary = {
+		"valencius_lab_interior": "Von Valencius Lab",
+		"med_bay_interior": "Amber-Core Med-Bay",
+		"medbay_1f": "Amber-Core Med-Bay",
+		"medbay_2f": "Med-Bay 2F Lounge",
+		"player_bedroom_interior": "Aurora's Room",
+		"player_house_1f": "Aurora's House",
+		"player_house": "Aurora's House",
+		"vex_house": "Vex's House",
+		"basalt_wheelworks": "Basalt Wheelworks",
+		"battle_dojo": "Basalt Battle Dojo",
+		"guild_hall": "Kindle Guild Hall",
+	}
+	if interior_names.has(file_base):
+		return str(interior_names[file_base])
+	if interior_names.has(z):
+		return str(interior_names[z])
+	var fallback_raw := z if not z.is_empty() else file_base
+	if fallback_raw.is_empty():
+		return "Basalt Haven"
+	return fallback_raw.replace("_", " ").capitalize()
 
 
 func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
@@ -2786,9 +4827,16 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	trainer_name = "SCOUT"
 	trainer_style = "scout_a"
 	ruleset_mode = "standard"
+	game_mode = GameModeConfig.MODE_CLASSIC
+	game_mode_config = GameModeConfig.default_config()
+	challenger_beacon_steps = 0
+	last_expired_repel_item = ""
 	player_starter_id = ""
 	rival_starter_id = ""
 	playtime_seconds = 0.0
+	world_time_hours = 10.0
+	if TimeOfDayManager != null:
+		TimeOfDayManager.sync_from_game_state(false)
 	last_saved_scene_path = "res://scenes/overworld/basalt_haven.tscn"
 	last_saved_position = Vector2.ZERO
 	player_facing = Vector2.DOWN
@@ -2811,12 +4859,21 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	badges.clear()
 	flags.clear()
 	story_flags.clear()
+	gag_flags.clear()
+	soft_reset_meta.clear()
 	defeated_trainers.clear()
+	defeated_superbosses.clear()
+	defeated_triple_bosses.clear()
+	_init_default_triple_boss_records()
+	mounted_triple_boss_plaques.clear()
+	mounted_original_legendary_plaques.clear()
 	collected_pickups.clear()
 	cleared_apex_trials.clear()
 	trial_emblems.clear()
 	active_trial_id = ""
 	pending_completed_trial_id = ""
+	pending_post_battle_dialogue.clear()
+	recent_story_events.clear()
 	legendary_states = {
 		"ignition_fossil": "unencountered",
 		"conduit_fossil": "unencountered",
@@ -2824,7 +4881,20 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	}
 	_last_emitted_story_act = 1
 	paleodex.clear()
+	anomaly_dex.clear()
+	anomaly_trophies.clear()
 	shiny_charm_awarded = false
+	shiny_pity_counter = 0
+	catch_combo_species = ""
+	catch_combo_count = 0
+	active_mass_outbreak.clear()
+	active_repel_steps = 0
+	active_repel_item = ""
+	active_lure_steps = 0
+	active_lure_item = ""
+	last_alpha_loot_awarded = ""
+	is_riding_bicycle = false
+	last_pokerus_nurse_alert_fired = false
 	party.clear()
 	storage_box.clear()
 	tower_best_streak = 0
@@ -2837,19 +4907,99 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	_extinction_pending_fallen.clear()
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
+	_blackout_in_progress = false
+	_is_whiting_out = false
+	if is_instance_valid(_active_blackout_overlay):
+		_active_blackout_overlay.queue_free()
+		_active_blackout_overlay = null
 	is_prime_sovereign = false
 	hall_of_epochs_records.clear()
 	_reset_preserve_session_fields()
 	preserve_active_era = "Triassic"
 	preserve_active_weather = "clear"
+	current_weather = "clear"
+	active_battle_overworld_weather = "clear"
+	if WeatherManager != null:
+		WeatherManager.sync_from_game_state(false)
 	grotto_states.clear()
 	grotto_step_counter = 0
 	active_grotto_id = ""
 	unlocked_field_gear = PackedStringArray()
 	claimed_research_rewards = PackedStringArray()
 	fossils_revived_count = 0
+	fossil_walls_excavated = 0
 	best_preserve_catch_run = 0
 	tower_total_wins = 0
+	factory_best_streak = 0
+	warden_cups_won = 0
+	resin_trees_harvested_day.clear()
+	safari_preserve_state = { "active": false, "orbs_left": 0, "steps_left": 0, "biome_id": "triassic_fernlands", "caught_species": [], "encounters_seen": 0 }
+	secret_base_data.clear()
+	active_stew_buff.clear()
+	difficulty_mode = "STANDARD"
+	soft_level_caps_enabled = false
+	trainer_wardrobe.clear()
+	unlocked_mounts.clear()
+	active_mount_id = ""
+	infinite_resonance_splicers = false
+	save_day_counter = 1
+	wild_alpha_zone_cooldown_until.clear()
+	static_alpha_cleared_day.clear()
+	last_alpha_loot_summary.clear()
+	main_story_act = 1
+	relic_shards = 0
+	collected_tms.clear()
+	collected_relics.clear()
+	roaming_legendaries.clear()
+	roaming_fulguiraptor_zone = "route_7"
+	roaming_fulguiraptor_caught = false
+	roaming_fulguiraptor_hp_ratio = 1.0
+	_roaming_fulguiraptor_recent_routes.clear()
+	seen_roamer_cutscenes.clear()
+	chrono_rift_caught.clear()
+	caught_static_apexes.clear()
+	defeated_corrupted_rift_bosses.clear()
+	syndicate_story_step = 0
+	rift_capacitor_shattered = false
+	ginkgo_postgame_radio_seen = false
+	side_story_progress = {
+		"fractured_sky": 0,
+		"echoes_of_the_accord": 0,
+	}
+	side_story_meta = {
+		"ultra_rift_breaches_sealed": 0,
+		"calibrated_rift_tiers": [],
+		"orin_at_ossuary": false,
+		"free_select_ultra_rift": false,
+		"accord_lore_tablet_unlocked": false,
+		"mounted_side_story_plaques": [],
+	}
+	side_story_plaque_records.clear()
+	active_quests.clear()
+	completed_quests.clear()
+	poi_state_flags.clear()
+	completed_battles_count = 0
+	missions = {
+		"active": [],
+		"ready_to_turn_in": [],
+		"completed_ids": [],
+		"total_completed_count": 0,
+		"claimed_milestones": [],
+		"progress": {},
+	}
+	tea_held_item_buff_timer = 0.0
+	registered_key_item = ""
+	is_pause_menu_open = false
+	tea_berry_growth_charges = 0
+	medbay_2f_challengers.clear()
+	medbay_2f_challengers_refreshed_at = -1
+	berry_tree_states.clear()
+	berry_plots.clear()
+	honey_trees.clear()
+	last_berry_ambush_summary.clear()
+	last_honey_tree_summary.clear()
+	stall_rare_pick_berry_id = "amber_sitrus_berry"
+	stall_rare_pick_battles_at = 0
 	fusion_dex_entries.clear()
 	active_rift_outbreaks.clear()
 	preferred_species_sprites.clear()
@@ -2862,12 +5012,16 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	current_habitat_id = "fernhollow_camp"
 	current_overworld_weather = Weather.NONE
 	visited_zones = PackedStringArray(["basalt_haven"])
+	ptero_taxi_unlocked = false
 	current_zone_id = "basalt_haven"
 	fast_travel_locked = false
 	pending_warp_spawn_id = ""
 	return_overworld_state.clear()
 	clear_last_building_exit()
 	pending_battle_context.clear()
+	pending_legendary_id = ""
+	pending_legendary_level = 75
+	pending_legendary_return_portal.clear()
 	last_heal_scene_path = ""
 	last_heal_position = Vector2.ZERO
 	last_heal_hub_name = "SAFETY"
@@ -2890,13 +5044,41 @@ func get_typewriter_cps() -> float:
 func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 	var mon: Dictionary = entry.duplicate(true)
 	var sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
+	var norm_form_id := str(mon.get("current_form_id", "")).strip_edges().to_lower()
+	if DeoxysFormDB.is_deoxys_species_id(sp_id) or DeoxysFormDB.FORM_ORDER.has(norm_form_id):
+		norm_form_id = DeoxysFormDB.normalize_form_id(norm_form_id if not norm_form_id.is_empty() else sp_id)
+		sp_id = DeoxysFormDB.BASE_SPECIES_ID
+		mon["current_form_id"] = norm_form_id
+		mon["base_stats"] = DeoxysFormDB.get_form_base_stats(norm_form_id)
+	elif not norm_form_id.is_empty() and LegendaryFormManager.has_form(norm_form_id):
+		var lfd := LegendaryFormManager.get_form_data(norm_form_id)
+		if not str(lfd.get("base_species_id", "")).is_empty():
+			sp_id = str(lfd["base_species_id"]).strip_edges().to_lower()
+		mon["current_form_id"] = norm_form_id
+		if lfd.get("base_stats") is Dictionary and not (lfd["base_stats"] as Dictionary).is_empty():
+			mon["base_stats"] = (lfd["base_stats"] as Dictionary).duplicate(true)
+	else:
+		mon["current_form_id"] = norm_form_id
 	mon["species_id"] = sp_id
-	var sp: Dictionary = get_species_data(sp_id)
+	var sp: Dictionary = get_species_data(norm_form_id if (not norm_form_id.is_empty() and (DeoxysFormDB.FORM_ORDER.has(norm_form_id) or LegendaryFormManager.has_form(norm_form_id))) else sp_id)
+	var norm_nick := str(mon.get("nickname", "")).strip_edges().left(MAX_NICKNAME_LENGTH).strip_edges()
+	if not norm_nick.is_empty():
+		mon["nickname"] = norm_nick
+		mon["display_name"] = norm_nick
+		mon["is_nicknamed"] = true
+	else:
+		mon.erase("nickname")
+		mon["is_nicknamed"] = bool(mon.get("is_nicknamed", false))
 	if str(mon.get("display_name", "")).is_empty():
 		mon["display_name"] = str(sp.get("display_name", sp_id.capitalize()))
-	mon["is_nicknamed"] = bool(mon.get("is_nicknamed", false))
 	mon["level"] = clampi(int(mon.get("level", 1)), 1, MAX_LEVEL)
 	mon["exp"] = maxi(0, int(mon.get("exp", 0)))
+	mon["friendship"] = clampi(int(mon.get("friendship", 70)), 0, 255)
+	mon["caught_ball_id"] = PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "poke_ball")))
+	var g_str := str(mon.get("gender", "")).strip_edges().to_upper()
+	if g_str not in ["M", "F", "N"]:
+		g_str = "M" if (sp_id.hash() % 2 == 0) else "F"
+	mon["gender"] = g_str
 	var nat := str(mon.get("nature", "")).strip_edges().to_lower()
 	if nat.is_empty() or not NATURES.has(nat):
 		nat = get_random_nature()
@@ -2921,6 +5103,15 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 			if not mv_s.is_empty():
 				clean_moves.append(mv_s)
 	mon["moves"] = clean_moves
+	var clean_learned: Array[String] = []
+	for lm_src in [mon.get("learned_moves", []), mon.get("learned_move_history", []), clean_moves]:
+		if lm_src is Array:
+			for lm in (lm_src as Array):
+				var lm_s := str(lm).strip_edges().to_lower()
+				if not lm_s.is_empty() and not clean_learned.has(lm_s):
+					clean_learned.append(lm_s)
+	mon["learned_moves"] = clean_learned
+	mon["learned_move_history"] = clean_learned.duplicate()
 	var clean_types: Array[String] = []
 	if mon.get("types") is Array:
 		for tp in (mon["types"] as Array):
@@ -2935,6 +5126,14 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 	mon["status"] = str(mon.get("status", ""))
 	mon["ability"] = str(mon.get("ability", ""))
 	mon["is_shiny"] = bool(mon.get("is_shiny", mon.get("shiny", false)))
+	var pkrs_st := clampi(int(mon.get("pokerus_state", PokerusState.NONE)), PokerusState.NONE, PokerusState.CURED)
+	var pkrs_days := clampi(int(mon.get("pokerus_days_remaining", 0)), 0, 4)
+	if pkrs_st == PokerusState.ACTIVE and pkrs_days <= 0:
+		pkrs_days = 1
+	elif pkrs_st != PokerusState.ACTIVE:
+		pkrs_days = 0
+	mon["pokerus_state"] = pkrs_st
+	mon["pokerus_days_remaining"] = pkrs_days
 	mon["selected_sprite_key"] = str(mon.get("selected_sprite_key", "")).strip_edges().to_lower()
 	var oz := str(mon.get("origin_zone", current_zone_id)).strip_edges().to_lower()
 	mon["origin_zone"] = oz if not oz.is_empty() else "basalt_haven"
@@ -2960,7 +5159,19 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 		mon["head_species_id"] = h_sp
 		mon["body_species_id"] = b_sp
 		mon["fusion_sprite_variant"] = FusionSpriteBuilder.normalize_variant(str(mon.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
-		mon["fusion_sprite_index"] = maxi(0, int(mon.get("fusion_sprite_index", 0)))
+		var norm_load_alt := maxi(0, int(mon.get("sprite_alt_index", mon.get("fusion_sprite_index", 0))))
+		mon["fusion_sprite_index"] = norm_load_alt
+		mon["sprite_alt_index"] = norm_load_alt
+	elif mon.has("sprite_alt_index"):
+		mon["sprite_alt_index"] = maxi(0, int(mon.get("sprite_alt_index", 0)))
+	if mon.get("fused_partners_data") is Array and not (mon["fused_partners_data"] as Array).is_empty():
+		var norm_partners: Array[Dictionary] = []
+		for raw_np in (mon["fused_partners_data"] as Array):
+			if raw_np is Dictionary and not (raw_np as Dictionary).is_empty() and norm_partners.size() < 2:
+				norm_partners.append(_normalize_creature_dict((raw_np as Dictionary).duplicate(true)))
+		mon["fused_partners_data"] = norm_partners
+	if mon.get("original_host_snapshot") is Dictionary and not (mon["original_host_snapshot"] as Dictionary).is_empty():
+		mon["original_host_snapshot"] = _normalize_creature_dict((mon["original_host_snapshot"] as Dictionary).duplicate(true))
 	if bool(mon.get("is_triple_fused", false)):
 		mon["is_fused"] = true
 		mon["is_triple_fused"] = true
@@ -3252,6 +5463,16 @@ func _recalculate_member_stats(member: Dictionary) -> Dictionary:
 	var new_sp_def := maxi(1, int(floor((floor(((2.0 * float(base_stats.get("sp_def", 60)) + spd_iv + spd_ev_bonus) * lv) / 100.0) + 5.0) * get_nature_modifier(stat_nature_id, "sp_def"))))
 	var new_spd := maxi(1, int(floor((floor(((2.0 * float(base_stats.get("spd", base_stats.get("spe", 60))) + spe_iv + spe_ev_bonus) * lv) / 100.0) + 5.0) * get_nature_modifier(stat_nature_id, "spd"))))
 
+	# Apply Anomaly Variant stat shifts (PRIMAL_RIFT offense/speed, ARMORED defense/sp.def, etc.)
+	var eff_anom_var := AnomalyVariantDB.resolve_effective_variant(member)
+	if not eff_anom_var.is_empty():
+		var mults := AnomalyVariantDB.get_stat_multipliers(eff_anom_var)
+		new_atk = maxi(1, int(round(float(new_atk) * float(mults.get("atk", 1.0)))))
+		new_def = maxi(1, int(round(float(new_def) * float(mults.get("def", 1.0)))))
+		new_sp_atk = maxi(1, int(round(float(new_sp_atk) * float(mults.get("sp_atk", 1.0)))))
+		new_sp_def = maxi(1, int(round(float(new_sp_def) * float(mults.get("sp_def", 1.0)))))
+		new_spd = maxi(1, int(round(float(new_spd) * float(mults.get("spd", 1.0)))))
+
 	var hp_gain := maxi(0, new_max_hp - old_max_hp) if had_max_hp else 0
 	member["max_hp"] = new_max_hp
 	if not member.has("hp"):
@@ -3310,6 +5531,8 @@ func award_party_evs(party_index: int, ev_yield: Dictionary, auto_save: bool = t
 
 	var held_item := str(member.get("held_item", "")).strip_edges().to_lower()
 	var ev_mult := 2 if held_item == "macho_brace" else 1
+	if has_pokerus_ev_boost(member):
+		ev_mult *= 2
 
 	var gained: Dictionary = {}
 	for raw_key in ev_yield.keys():
@@ -3466,6 +5689,28 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 			"level_cap": effective_cap,
 		}
 
+	# Soft Level Cap enforcement (toggleable anytime in Options/NewGame):
+	# Dynamically caps XP to 1 XP once creature reaches next Apex Warden's ace level!
+	if soft_level_caps_enabled and cur_level >= DifficultyManager.get_active_soft_level_cap() and total_exp > 0:
+		var soft_cap := DifficultyManager.get_active_soft_level_cap()
+		var max_soft_exp := maxi(0, get_exp_for_next_level(cur_level) - 1)
+		member["exp"] = mini(max_soft_exp, maxi(0, int(member.get("exp", 0))) + 1)
+		member["level_cap_reached"] = true
+		party_level_cap_reached.emit(party_index, soft_cap)
+		if auto_save:
+			save_game()
+		return {
+			"base": clean_base,
+			"total": 1,
+			"boosted": boosted,
+			"levels_gained": 0,
+			"new_level": cur_level,
+			"level_cap_reached": true,
+			"soft_capped": true,
+			"level_cap": soft_cap,
+			"notice": "SOFT CAP LV.%d (1 XP)" % soft_cap,
+		}
+
 	# Level-cap enforcement: clamp EXP at 1 point shy of the next level until next Apex Trial is cleared
 	if cur_level >= effective_cap:
 		var max_capped_exp := maxi(0, get_exp_for_next_level(cur_level) - 1)
@@ -3486,8 +5731,13 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 			"notice": "LEVEL CAP REACHED",
 		}
 
-	var cur_exp: int = maxi(0, int(member.get("exp", 0))) + total_exp
+	var old_level: int = cur_level
+	var old_exp: int = maxi(0, int(member.get("exp", 0)))
+	var old_threshold: int = maxi(1, get_exp_for_next_level(old_level))
+	var cur_exp: int = old_exp + total_exp
 	var levels_gained: int = 0
+	var learned_notices: Array[Dictionary] = []
+	var total_stat_gains: Dictionary = { "max_hp": 0, "atk": 0, "def": 0, "sp_atk": 0, "sp_def": 0, "spd": 0 }
 
 	while cur_level < effective_cap:
 		var threshold: int = get_exp_for_next_level(cur_level)
@@ -3499,6 +5749,8 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 		member["level"] = cur_level
 
 		var stat_gains: Dictionary = _recalculate_member_stats(member)
+		for sg_k in total_stat_gains.keys():
+			total_stat_gains[sg_k] = int(total_stat_gains[sg_k]) + int(stat_gains.get(sg_k, 0))
 		party_leveled_up.emit(party_index, cur_level, stat_gains)
 
 		# Check learnset moves at new level (supports both unfused & dual-half fused creatures)
@@ -3514,11 +5766,13 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 		else:
 			move_sources.append(species_id)
 
+		var will_evolve_now: bool = can_member_evolve_at_level(member, cur_level) and not has_everstone(party_index)
 		for src_sp in move_sources:
 			var new_moves := get_moves_learned_at_level(src_sp, cur_level)
 			for move_id in new_moves:
-				if not (member["moves"] as Array).has(move_id):
-					_queue_move_learn(party_index, move_id)
+				var learn_res := _apply_level_up_move_unlock(party_index, move_id, false, will_evolve_now)
+				if bool(learn_res.get("ok", false)):
+					learned_notices.append(learn_res)
 
 		# Check level-up evolution (unfused OR either half of a fused creature)
 		if can_member_evolve_at_level(member, cur_level):
@@ -3548,13 +5802,21 @@ func award_party_exp(party_index: int, base_exp: int, auto_save: bool = true) ->
 	_advance_pending_popups()
 
 	return {
+		"party_index": party_index,
 		"base": clean_base,
 		"total": total_exp,
 		"boosted": boosted,
+		"old_level": old_level,
+		"old_exp": old_exp,
+		"old_threshold": old_threshold,
+		"new_exp": int(member.get("exp", 0)),
+		"new_threshold": maxi(1, get_exp_for_next_level(cur_level)),
 		"levels_gained": levels_gained,
 		"new_level": cur_level,
+		"stat_gains": total_stat_gains,
 		"level_cap_reached": cap_hit,
 		"level_cap": effective_cap,
+		"learned_moves": learned_notices,
 		"notice": "LEVEL CAP REACHED" if cap_hit else "",
 	}
 
@@ -3620,7 +5882,952 @@ func get_relearnable_moves(party_index: int) -> Array[String]:
 	return result
 
 
-func relearn_party_move(party_index: int, move_id: String, font: Font = null, cost_item: String = "") -> bool:
+func get_species_default_display_name(member: Dictionary) -> String:
+	if bool(member.get("is_triple_fused", false)):
+		var tids: Array = member.get("triple_species_ids", []) as Array
+		if tids.size() == 3:
+			return "%s/%s/%s" % [str(tids[0]).left(4).capitalize(), str(tids[1]).left(4).capitalize(), str(tids[2]).left(4).capitalize()]
+	if bool(member.get("is_fused", false)):
+		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
+		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
+		if not h_id.is_empty() and not b_id.is_empty():
+			var h_name := str((get_species_data(h_id) as Dictionary).get("display_name", h_id.capitalize()))
+			var b_name := str((get_species_data(b_id) as Dictionary).get("display_name", b_id.capitalize()))
+			var h_cut := maxi(2, int(ceil(float(h_name.length()) * 0.5)))
+			var b_cut := maxi(2, int(floor(float(b_name.length()) * 0.5)))
+			return (h_name.left(h_cut) + b_name.right(b_name.length() - b_cut)).capitalize()
+	var sp_key := str(member.get("species_id", "kindlony")).strip_edges().to_lower()
+	var meta: Dictionary = get_species_data(sp_key) as Dictionary
+	var def_name := str(meta.get("display_name", meta.get("name", sp_key.capitalize()))).strip_edges()
+	return def_name if not def_name.is_empty() else sp_key.capitalize()
+
+
+func rename_creature(index: int, new_nickname: String, from_box: bool = false, auto_save: bool = false) -> Dictionary:
+	## Inline creature nickname update (max 14 chars; blank resets cleanly to species default name).
+	var target_list: Array = storage_box if from_box else party
+	if index < 0 or index >= target_list.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var member: Dictionary = target_list[index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
+
+	var cleaned: String = new_nickname.strip_edges().left(MAX_NICKNAME_LENGTH).strip_edges()
+	var is_default := cleaned.is_empty()
+	if is_default:
+		member.erase("nickname")
+		member["is_nicknamed"] = false
+		member["display_name"] = get_species_default_display_name(member)
+	else:
+		member["nickname"] = cleaned
+		member["is_nicknamed"] = true
+		member["display_name"] = cleaned
+	target_list[index] = member
+
+	if from_box:
+		storage_box_changed.emit()
+	else:
+		party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "display_name": str(member["display_name"]), "is_default": is_default }
+
+
+func get_creature_manageable_move_pool(member: Dictionary) -> Array[Dictionary]:
+	## Returns all Learned & Relearnable moves available for on-the-fly swapping outside battle:
+	##  - All level-up learnset moves up to the creature's current level (both Head & Body if fused)
+	##  - Previously learned moves retained in learned_move_history
+	##  - Unlocked TMs currently held in GameState.bag
+	var pool: Array[Dictionary] = []
+	var seen: Dictionary = {}
+	if member.is_empty() or bool(member.get("is_egg", false)):
+		return pool
+
+	var lv: int = maxi(1, int(member.get("level", 1)))
+	var active_moves: Array = member.get("moves", []) as Array
+	var add_entry := func(mid_raw: String, source_tag: String) -> void:
+		var mid := mid_raw.strip_edges().to_lower()
+		if mid.is_empty() or seen.has(mid) or not MoveDatabase.has_move(mid):
+			return
+		seen[mid] = true
+		pool.append({
+			"move_id": mid,
+			"source": source_tag,
+			"is_active": active_moves.has(mid),
+		})
+
+	# 1. Level-up learnset(s) up to current level
+	var species_ids: Array[String] = []
+	var base_sp := str(member.get("species_id", "")).strip_edges().to_lower()
+	if not base_sp.is_empty():
+		species_ids.append(base_sp)
+	if bool(member.get("is_fused", false)):
+		for fk in ["head_species_id", "head_id", "body_species_id", "body_id"]:
+			var fsp := str(member.get(fk, "")).strip_edges().to_lower()
+			if not fsp.is_empty() and not species_ids.has(fsp):
+				species_ids.append(fsp)
+	for sp_k in species_ids:
+		for entry in get_species_learnset(sp_k):
+			if int((entry as Dictionary).get("level", 1)) <= lv:
+				add_entry.call(str((entry as Dictionary).get("move_id", "")), "LV %d" % int((entry as Dictionary).get("level", 1)))
+
+	# 2. Previously learned moves (retained in learned_moves & learned_move_history so swapping never deletes moves)
+	for pool_key in ["learned_moves", "learned_move_history"]:
+		var hist: Variant = member.get(pool_key, [])
+		if hist is Array:
+			for hm in (hist as Array):
+				add_entry.call(str(hm), "LEARNED")
+
+	# 3. Currently equipped moves (guaranteed present in pool)
+	for am in active_moves:
+		add_entry.call(str(am), "EQUIPPED")
+
+	# 4. Unlocked TMs owned in Bag
+	for tm_key in TM_CATALOG.keys():
+		if int(bag.get(str(tm_key), 0)) > 0:
+			var tm_meta: Dictionary = TM_CATALOG[tm_key] as Dictionary
+			add_entry.call(str(tm_meta.get("move_id", "")), str(tm_meta.get("code", "TM")))
+
+	return pool
+
+
+func swap_creature_active_move(
+	index: int,
+	slot_index: int,
+	new_move_id: String,
+	from_box: bool = false,
+	auto_save: bool = false
+) -> Dictionary:
+	## Freely swaps a move from the creature's learned/relearnable/TM pool into an active slot outside battle.
+	var target_list: Array = storage_box if from_box else party
+	if index < 0 or index >= target_list.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var member: Dictionary = target_list[index]
+	if bool(member.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
+
+	var clean_id := new_move_id.strip_edges().to_lower()
+	if clean_id.is_empty() or not MoveDatabase.has_move(clean_id):
+		return { "ok": false, "reason": "invalid_move" }
+
+	var allowed_pool := get_creature_manageable_move_pool(member)
+	var in_pool := false
+	for p_entry in allowed_pool:
+		if str(p_entry.get("move_id", "")) == clean_id:
+			in_pool = true
+			break
+	if not in_pool:
+		return { "ok": false, "reason": "not_in_pool" }
+
+	var moves: Array = (member.get("moves", []) as Array).duplicate()
+	var hist: Array = (member.get("learned_moves", member.get("learned_move_history", [])) as Array).duplicate()
+	for existing_m in moves:
+		var em_s := str(existing_m).strip_edges().to_lower()
+		if not em_s.is_empty() and not hist.has(em_s):
+			hist.append(em_s)
+	if not hist.has(clean_id):
+		hist.append(clean_id)
+	member["learned_moves"] = hist.duplicate()
+	member["learned_move_history"] = hist.duplicate()
+
+	var existing_idx := moves.find(clean_id)
+	var replaced_id := ""
+	if existing_idx >= 0 and slot_index >= 0 and slot_index < moves.size():
+		# Already equipped in another slot -> reorder / swap slots cleanly
+		var tmp := str(moves[slot_index])
+		moves[slot_index] = clean_id
+		moves[existing_idx] = tmp
+		replaced_id = tmp
+	elif moves.size() < MAX_MOVES and (slot_index < 0 or slot_index >= moves.size()):
+		moves.append(clean_id)
+	else:
+		var safe_slot := clampi(slot_index, 0, maxi(0, moves.size() - 1))
+		if moves.is_empty():
+			moves.append(clean_id)
+		else:
+			replaced_id = str(moves[safe_slot])
+			moves[safe_slot] = clean_id
+
+	member["moves"] = moves
+	target_list[index] = member
+	if from_box:
+		storage_box_changed.emit()
+	else:
+		party_move_learned.emit(index, clean_id, replaced_id)
+		party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "move_id": clean_id, "replaced_move_id": replaced_id, "moves": moves }
+
+
+func add_creature_friendship(party_index: int, amount: int, auto_save: bool = false) -> int:
+	if party_index < 0 or party_index >= party.size():
+		return 0
+	var member: Dictionary = party[party_index]
+	var mult: int = PokeBallDatabase.get_friendship_gain_multiplier(member) if amount > 0 else 1
+	var cur: int = clampi(int(member.get("friendship", 70)) + amount * mult, 0, 255)
+	member["friendship"] = cur
+	party[party_index] = member
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return cur
+
+
+func add_party_friendship(amount: int, auto_save: bool = false) -> void:
+	for i in range(party.size()):
+		if bool(party[i].get("is_egg", false)):
+			continue
+		var mult: int = PokeBallDatabase.get_friendship_gain_multiplier(party[i]) if amount > 0 else 1
+		party[i]["friendship"] = clampi(int(party[i].get("friendship", 70)) + amount * mult, 0, 255)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+
+
+func apply_stew_buff(buff_id: String, stew_name: String, duration_sec: float = 900.0, multiplier: float = 1.25, label: String = "", auto_save: bool = false) -> Dictionary:
+	var key := buff_id.strip_edges().to_lower()
+	var nice_label := label if not label.is_empty() else key.replace("_", " ").to_upper()
+	active_stew_buff = {
+		"buff_id": key,
+		"stew_name": stew_name,
+		"label": nice_label,
+		"multiplier": multiplier,
+		"remaining_sec": maxf(1.0, duration_sec),
+		"duration_sec": maxf(1.0, duration_sec),
+	}
+	if auto_save:
+		save_game()
+	return active_stew_buff.duplicate(true)
+
+
+func get_active_stew_buff() -> Dictionary:
+	if active_stew_buff.is_empty() or float(active_stew_buff.get("remaining_sec", 0.0)) <= 0.0:
+		return {}
+	return active_stew_buff.duplicate(true)
+
+
+func has_active_stew_buff(buff_id: String = "") -> bool:
+	if active_stew_buff.is_empty() or float(active_stew_buff.get("remaining_sec", 0.0)) <= 0.0:
+		return false
+	if buff_id.strip_edges().is_empty():
+		return true
+	return str(active_stew_buff.get("buff_id", "")).strip_edges().to_lower() == buff_id.strip_edges().to_lower()
+
+
+func get_stew_buff_multiplier(buff_id: String) -> float:
+	if not has_active_stew_buff(buff_id):
+		return 1.0
+	return float(active_stew_buff.get("multiplier", 1.25))
+
+
+func clear_stew_buff() -> void:
+	active_stew_buff.clear()
+
+
+func has_portable_amber_pail() -> bool:
+	return int(bag.get("portable_amber_pail", 0)) > 0 or bool(get_flag("milestone_portable_amber_pail", false))
+
+
+func has_relic_finder_charm() -> bool:
+	return int(bag.get("relic_finder_charm", 0)) > 0 or bool(get_flag("milestone_relic_finder_charm", false))
+
+
+func has_prismatic_amber_charm() -> bool:
+	return int(bag.get("prismatic_amber_charm", 0)) > 0 or bool(get_flag("milestone_prismatic_amber_charm", false))
+
+
+func get_wild_held_item_bonus_chance() -> float:
+	var bonus: float = 0.0
+	if tea_held_item_buff_timer > 0.0:
+		bonus += TEA_HELD_ITEM_BONUS
+	if has_relic_finder_charm():
+		bonus += RELIC_FINDER_CHARM_BONUS
+	return bonus
+
+
+func add_currency(amount: int, auto_save: bool = false) -> int:
+	var delta_c: int = maxi(0, amount)
+	if delta_c <= 0:
+		return wallet
+	wallet = clampi(wallet + delta_c, 0, MAX_GOLD)
+	wallet_changed.emit(wallet)
+	if auto_save:
+		save_game()
+	return wallet
+
+
+static func format_gold(amount: int) -> String:
+	var s := str(maxi(0, amount))
+	var out := ""
+	var n := s.length()
+	for i in range(n):
+		if i > 0 and ((n - i) % 3) == 0:
+			out += ","
+		out += s[i]
+	return out
+
+
+func spend_currency(amount: int, auto_save: bool = false) -> bool:
+	var cost_c: int = maxi(0, amount)
+	if cost_c <= 0 or wallet < cost_c:
+		return false
+	wallet -= cost_c
+	wallet_changed.emit(wallet)
+	if auto_save:
+		save_game()
+	return true
+
+
+func add_item(item_id: String, qty: int = 1, auto_save: bool = false) -> int:
+	var key := item_id.strip_edges().to_lower()
+	var add_q := maxi(0, qty)
+	if key.is_empty() or add_q <= 0:
+		return 0
+	bag[key] = int(bag.get(key, 0)) + add_q
+	if auto_save:
+		save_game()
+	return int(bag[key])
+
+
+func remove_item(item_id: String, qty: int = 1, auto_save: bool = false) -> bool:
+	var key := item_id.strip_edges().to_lower()
+	var rem_q := maxi(0, qty)
+	if key.is_empty() or rem_q <= 0:
+		return false
+	var cur := int(bag.get(key, 0))
+	if cur < rem_q:
+		return false
+	var next_q := cur - rem_q
+	if next_q <= 0:
+		bag.erase(key)
+	else:
+		bag[key] = next_q
+	if auto_save:
+		save_game()
+	return true
+
+
+var _pokemon_locations_cache: Dictionary = {}
+var _route_encounters_cache: Dictionary = {}
+
+
+func get_pokemon_location(species_id: String) -> String:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return ""
+	if _pokemon_locations_cache.is_empty() and FileAccess.file_exists("res://data/pokemon_locations.json"):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/pokemon_locations.json"))
+		if parsed is Dictionary:
+			_pokemon_locations_cache = parsed as Dictionary
+	return str(_pokemon_locations_cache.get(key, ""))
+
+
+func get_route_encounter_pool(zone_id: String) -> Array[String]:
+	var key := zone_id.strip_edges().to_lower()
+	var out: Array[String] = []
+	if key.is_empty():
+		return out
+	if _route_encounters_cache.is_empty() and FileAccess.file_exists("res://data/route_encounters.json"):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/route_encounters.json"))
+		if parsed is Dictionary:
+			_route_encounters_cache = parsed as Dictionary
+	var raw_arr: Variant = _route_encounters_cache.get(key, [])
+	if raw_arr is Array:
+		for item in (raw_arr as Array):
+			out.append(str(item))
+	return out
+# ==============================================================================
+
+func is_superboss_first_cleared(trainer_key: String) -> bool:
+	var k := trainer_key.strip_edges().to_lower()
+	if k.begins_with("superboss_"):
+		k = k.trim_prefix("superboss_")
+	var entry: Variant = defeated_superbosses.get(k, null)
+	return entry is Dictionary and bool((entry as Dictionary).get("first_cleared", false))
+
+
+func get_superboss_last_clear_day(trainer_key: String) -> int:
+	var k := trainer_key.strip_edges().to_lower()
+	if k.begins_with("superboss_"):
+		k = k.trim_prefix("superboss_")
+	var entry: Variant = defeated_superbosses.get(k, null)
+	if entry is Dictionary:
+		return int((entry as Dictionary).get("last_clear_day", 0))
+	return 0
+
+
+func get_cleared_superboss_count() -> int:
+	var cnt := 0
+	for k in SuperbossTrainerData.CANONICAL_TRAINER_KEYS:
+		if is_superboss_first_cleared(k):
+			cnt += 1
+	return cnt
+
+
+func is_superboss_plaque_mounted(plaque_id: String) -> bool:
+	var norm := plaque_id.strip_edges().to_lower()
+	if norm.is_empty():
+		return false
+	for k in defeated_superbosses.keys():
+		var entry: Variant = defeated_superbosses[k]
+		if entry is Dictionary and bool((entry as Dictionary).get("first_cleared", false)):
+			if str((entry as Dictionary).get("trophy_plaque_id", "")).strip_edges().to_lower() == norm:
+				return true
+	if norm == "plaque_grand_champion_seal" and get_cleared_superboss_count() >= SuperbossTrainerData.CANONICAL_TRAINER_KEYS.size():
+		return true
+	return false
+
+
+func get_mounted_superboss_plaques() -> Array[String]:
+	var out: Array[String] = []
+	for k in defeated_superbosses.keys():
+		var entry: Variant = defeated_superbosses[k]
+		if entry is Dictionary and bool((entry as Dictionary).get("first_cleared", false)):
+			var pid := str((entry as Dictionary).get("trophy_plaque_id", "")).strip_edges().to_lower()
+			if not pid.is_empty() and not out.has(pid):
+				out.append(pid)
+	if get_cleared_superboss_count() >= SuperbossTrainerData.CANONICAL_TRAINER_KEYS.size():
+		if not out.has("plaque_grand_champion_seal"):
+			out.append("plaque_grand_champion_seal")
+	return out
+
+
+func unlock_original_legendary_plaque(species_or_plaque_id: String, auto_save: bool = false) -> String:
+	var k := species_or_plaque_id.strip_edges().to_lower()
+	if k.is_empty():
+		return ""
+	var entry := OriginalLegendariesDB.get_entry(k)
+	if entry.is_empty():
+		entry = OriginalLegendariesDB.get_entry_by_plaque_id(k)
+	if entry.is_empty():
+		entry = OriginalLegendariesDB.get_entry_by_shrine_id(k)
+	if entry.is_empty():
+		return ""
+	var pid := str(entry.get("trophy_plaque_id", "plaque_orig_%s" % str(entry["species_id"]))).strip_edges().to_lower()
+	if not mounted_original_legendary_plaques.has(pid):
+		mounted_original_legendary_plaques.append(pid)
+		anomaly_trophy_unlocked.emit(pid, entry.duplicate(true))
+		if auto_save:
+			save_game()
+	return pid
+
+
+func is_original_legendary_plaque_mounted(plaque_or_species_id: String) -> bool:
+	var k := plaque_or_species_id.strip_edges().to_lower()
+	if mounted_original_legendary_plaques.has(k):
+		return true
+	var entry := OriginalLegendariesDB.get_entry(k)
+	if not entry.is_empty():
+		var pid := str(entry.get("trophy_plaque_id", "")).strip_edges().to_lower()
+		return mounted_original_legendary_plaques.has(pid)
+	return false
+
+
+func get_mounted_original_legendary_plaques() -> Array[String]:
+	return mounted_original_legendary_plaques.duplicate()
+
+
+## Returns true if the specified Triple Fusion (by canonical fusion_id, alias, trio_id,
+## or 3-element parent species Array) has been unlocked by defeating its 3-Head Boss.
+## All 10 canonical Triple Fusions strictly require defeating their boss first.
+func is_triple_fusion_unlocked(fusion_or_parents: Variant) -> bool:
+	var canonical := TriCoreRegistry.resolve_triple_fusion_id(fusion_or_parents)
+	if canonical.is_empty():
+		# Non-boss archive/starter trios remain unlocked unless mapped to one of the 10 bosses.
+		return true
+	if bool(defeated_triple_bosses.get(canonical, false)):
+		return true
+	var bal_key := TripleFusionBossController.resolve_balance_key(canonical)
+	return not bal_key.is_empty() and bool(defeated_triple_bosses.get(bal_key, false))
+
+
+## Returns the exact lock hint shown in FuseCrucibleUI & DNA Splicers:
+## "DEFEAT <BOSS NAME> AT <SHRINE> TO UNLOCK"
+func get_triple_boss_unlock_hint(fusion_or_parents: Variant) -> String:
+	var meta := TriCoreRegistry.get_triple_boss_meta(fusion_or_parents)
+	if meta.is_empty():
+		return "DEFEAT THE SHRINE GUARDIAN TO UNLOCK"
+	var b_name := str(meta.get("boss_name", "TRIPLE BOSS")).strip_edges().to_upper()
+	var s_name := str(meta.get("shrine_name", "ITS SHRINE")).strip_edges().to_upper()
+	return "DEFEAT %s AT %s TO UNLOCK" % [b_name, s_name]
+
+
+const TRIPLE_BOSS_RECORD_ORDER: Array[String] = [
+	"fossil_triple_apex",
+	"kindle_tri_starter",
+	"zapmolcuno",
+	"enraicune",
+	"regiregi",
+	"mewlebichi",
+	"mewdeosect",
+	"paldiatina",
+	"kyodonquaza",
+	"zekyushiram",
+]
+
+
+static func format_clear_time_mmss(sec: float) -> String:
+	if sec < 0.0:
+		return "--:--.--"
+	var clamped := maxf(0.0, sec)
+	var total_cs := int(round(clamped * 100.0))
+	var mins := total_cs / 6000
+	var rem_cs := total_cs % 6000
+	var secs := rem_cs / 100
+	var cs := rem_cs % 100
+	return "%02d:%02d.%02d" % [mins, secs, cs]
+
+
+static func resolve_triple_boss_record_key(boss_or_fusion_id: Variant) -> String:
+	var raw := str(boss_or_fusion_id).strip_edges().to_lower() if not (boss_or_fusion_id is Array) else ""
+	if TRIPLE_BOSS_RECORD_ORDER.has(raw):
+		return raw
+	var bal_key := TripleFusionBossController.resolve_balance_key(raw) if not raw.is_empty() else ""
+	if TRIPLE_BOSS_RECORD_ORDER.has(bal_key):
+		return bal_key
+	var canonical := TriCoreRegistry.resolve_triple_fusion_id(boss_or_fusion_id)
+	if not canonical.is_empty():
+		if TRIPLE_BOSS_RECORD_ORDER.has(canonical):
+			return canonical
+		var b2 := TripleFusionBossController.resolve_balance_key(canonical)
+		if TRIPLE_BOSS_RECORD_ORDER.has(b2):
+			return b2
+	return ""
+
+
+static func _make_default_triple_boss_record(boss_key: String) -> Dictionary:
+	return {
+		"cleared": false,
+		"accord_seal_id": "seal_%s" % boss_key,
+		"best_clear_time_sec": -1.0,
+		"total_clears": 0,
+		"best_party_species": [],
+	}
+
+
+func _init_default_triple_boss_records() -> void:
+	triple_boss_records.clear()
+	for bk in TRIPLE_BOSS_RECORD_ORDER:
+		triple_boss_records[bk] = _make_default_triple_boss_record(bk)
+
+
+func ensure_triple_boss_records_initialized() -> void:
+	for bk in TRIPLE_BOSS_RECORD_ORDER:
+		if not triple_boss_records.has(bk) or not (triple_boss_records[bk] is Dictionary):
+			triple_boss_records[bk] = _make_default_triple_boss_record(bk)
+
+
+func get_triple_boss_record(boss_or_fusion_id: Variant) -> Dictionary:
+	ensure_triple_boss_records_initialized()
+	var rk := resolve_triple_boss_record_key(boss_or_fusion_id)
+	if rk.is_empty():
+		return {}
+	var rec: Dictionary = (triple_boss_records[rk] as Dictionary).duplicate(true)
+	if not bool(rec.get("cleared", false)) and is_triple_fusion_unlocked(rk):
+		rec["cleared"] = true
+		if int(rec.get("total_clears", 0)) <= 0:
+			rec["total_clears"] = 1
+		triple_boss_records[rk] = rec.duplicate(true)
+	return rec
+
+
+func get_cleared_triple_boss_count() -> int:
+	ensure_triple_boss_records_initialized()
+	var cleared_cnt := 0
+	for bk in TRIPLE_BOSS_RECORD_ORDER:
+		var rec := get_triple_boss_record(bk)
+		if bool(rec.get("cleared", false)):
+			cleared_cnt += 1
+	return cleared_cnt
+
+
+func snapshot_active_party_species_ids() -> Array[String]:
+	var snap: Array[String] = []
+	for mon in party:
+		if snap.size() >= 6:
+			break
+		if not (mon is Dictionary):
+			continue
+		var key := SpriteRegistry.resolve_creature_key(mon as Dictionary)
+		if key.is_empty():
+			key = str((mon as Dictionary).get("species_id", "")).strip_edges().to_lower()
+		if not key.is_empty():
+			snap.append(key)
+	return snap
+
+
+func record_triple_boss_clear(
+	boss_or_fusion_id: Variant,
+	elapsed_sec: float,
+	party_snapshot: Array = [],
+	auto_save: bool = false
+) -> Dictionary:
+	ensure_triple_boss_records_initialized()
+	var rk := resolve_triple_boss_record_key(boss_or_fusion_id)
+	if rk.is_empty():
+		return { "ok": false, "reason": "unknown_boss" }
+
+	var rec: Dictionary = (triple_boss_records[rk] as Dictionary).duplicate(true)
+	rec["cleared"] = true
+	if str(rec.get("accord_seal_id", "")).is_empty():
+		rec["accord_seal_id"] = "seal_%s" % rk
+	rec["total_clears"] = maxi(0, int(rec.get("total_clears", 0))) + 1
+
+	var clean_party: Array[String] = []
+	var src_party: Array = party_snapshot if not party_snapshot.is_empty() else snapshot_active_party_species_ids()
+	for sp_v in src_party:
+		if clean_party.size() >= 6:
+			break
+		var sp_s := str(sp_v).strip_edges().to_lower()
+		if not sp_s.is_empty():
+			clean_party.append(sp_s)
+
+	var prev_best := float(rec.get("best_clear_time_sec", -1.0))
+	var valid_time := elapsed_sec >= 0.0
+	var clean_time := snappedf(maxf(0.01, elapsed_sec), 0.01) if valid_time else -1.0
+	var is_new_record := false
+	if valid_time and (prev_best < 0.0 or clean_time < prev_best):
+		rec["best_clear_time_sec"] = clean_time
+		if not clean_party.is_empty():
+			rec["best_party_species"] = clean_party.duplicate()
+		is_new_record = true
+	elif (rec.get("best_party_species", []) as Array).is_empty() and not clean_party.is_empty():
+		rec["best_party_species"] = clean_party.duplicate()
+
+	triple_boss_records[rk] = rec
+	var canonical := TriCoreRegistry.resolve_triple_fusion_id(rk)
+	if not canonical.is_empty():
+		defeated_triple_bosses[canonical] = true
+	flags[str(rec["accord_seal_id"])] = true
+	flags["accord_seal_%s" % rk] = true
+
+	if auto_save and is_inside_tree():
+		save_game()
+
+	return {
+		"ok": true,
+		"boss_id": rk,
+		"accord_seal_id": str(rec["accord_seal_id"]),
+		"is_new_record": is_new_record,
+		"clear_time_sec": clean_time,
+		"best_clear_time_sec": float(rec.get("best_clear_time_sec", -1.0)),
+		"total_clears": int(rec.get("total_clears", 1)),
+		"best_party_species": (rec.get("best_party_species", []) as Array).duplicate(),
+	}
+
+
+func claim_grand_accord_pedestal_reward(auto_save: bool = true) -> Dictionary:
+	var cleared := get_cleared_triple_boss_count()
+	var already := bool(get_flag("grand_accord_pedestal_claimed", false))
+	if cleared < TRIPLE_BOSS_RECORD_ORDER.size():
+		return {
+			"ok": false,
+			"cleared": cleared,
+			"required": TRIPLE_BOSS_RECORD_ORDER.size(),
+			"already_claimed": already,
+		}
+	if already:
+		return {
+			"ok": true,
+			"cleared": cleared,
+			"required": TRIPLE_BOSS_RECORD_ORDER.size(),
+			"already_claimed": true,
+			"key_item": "grand_accord_crown",
+			"relic_shards": 0,
+		}
+	set_flag("grand_accord_pedestal_claimed", true, false)
+	set_flag("has_grand_accord_crown", true, false)
+	set_flag("orin_grand_accord_unlocked", true, false)
+	if not bag.has("grand_accord_crown"):
+		bag["grand_accord_crown"] = 1
+	add_relic_shards(50, false)
+	var charm_ready := can_unlock_shiny_charm(PaleodexDB.get_total_species_count())
+	if auto_save and is_inside_tree():
+		save_game()
+	return {
+		"ok": true,
+		"cleared": cleared,
+		"required": TRIPLE_BOSS_RECORD_ORDER.size(),
+		"already_claimed": false,
+		"key_item": "grand_accord_crown",
+		"relic_shards": 50,
+		"shiny_charm_ready": charm_ready,
+	}
+
+
+## Marks one of the 10 Triple Fusion 3-Head Bosses as defeated and grants the authoritative
+## first-clear vs. rematch rewards from res://data/triple_boss_balance.json:
+## - First clear (defeated_triple_bosses[boss_id] == false): grants first_clear_rewards
+##   (Accord Seal + Relic Shards + BP + Items), sets defeated_triple_bosses[canonical] = true,
+##   unlocks the Fuse Crucible recipe, and mounts the Trophy Room shrine plaque.
+## - Rematch (defeated_triple_bosses[boss_id] == true): grants rematch_rewards cleanly
+##   so players can farm extra Relic Shards, BP, and bonus items.
+func mark_triple_boss_defeated(
+	fusion_or_parents: Variant,
+	auto_save: bool = true,
+	grant_payouts: bool = true,
+	clear_time_sec: float = -1.0,
+	party_snapshot: Array = []
+) -> Dictionary:
+	var canonical := TriCoreRegistry.resolve_triple_fusion_id(fusion_or_parents)
+	if canonical.is_empty() and fusion_or_parents is String:
+		canonical = str(fusion_or_parents).strip_edges().to_lower()
+	if canonical.is_empty():
+		return {"ok": false, "reason": "Unknown Triple Fusion boss ID."}
+
+	var bal := TripleFusionBossController.get_boss_balance_entry(canonical)
+	var bal_key := str(bal.get("boss_id", canonical)).strip_edges().to_lower()
+	var already_defeated := bool(defeated_triple_bosses.get(canonical, false)) or (not bal_key.is_empty() and bool(defeated_triple_bosses.get(bal_key, false)))
+	var first_clear := not already_defeated
+	var meta := TriCoreRegistry.get_triple_boss_meta(canonical)
+	var plaque_id := str(meta.get("trophy_plaque_id", "plaque_triple_%s" % canonical)).strip_edges().to_lower()
+	var first_block: Dictionary = bal.get("first_clear_rewards", {}) as Dictionary if bal.get("first_clear_rewards") is Dictionary else {}
+	var rematch_block: Dictionary = bal.get("rematch_rewards", {}) as Dictionary if bal.get("rematch_rewards") is Dictionary else {}
+	var active_block: Dictionary = first_block if first_clear else rematch_block
+	var accord_seal_id := str(first_block.get("accord_seal_id", "accord_seal_%s" % bal_key)).strip_edges().to_lower()
+
+	if first_clear:
+		defeated_triple_bosses[canonical] = true
+		if not plaque_id.is_empty() and not mounted_triple_boss_plaques.has(plaque_id):
+			mounted_triple_boss_plaques.append(plaque_id)
+		if not accord_seal_id.is_empty():
+			flags[accord_seal_id] = true
+
+	var rec_res := record_triple_boss_clear(bal_key if not bal_key.is_empty() else canonical, clear_time_sec, party_snapshot, false)
+
+	var shard_amt := maxi(0, int(active_block.get("relic_shards", 0)))
+	var bp_amt := maxi(0, int(active_block.get("bp", 0)))
+	var raw_items_v: Variant = active_block.get("items", {})
+	var items_granted: Dictionary = {}
+	if raw_items_v is Dictionary:
+		for ik in (raw_items_v as Dictionary).keys():
+			var item_id := str(ik).strip_edges().to_lower()
+			var qty := maxi(0, int((raw_items_v as Dictionary)[ik]))
+			if not item_id.is_empty() and qty > 0:
+				items_granted[item_id] = qty
+
+	if grant_payouts:
+		if shard_amt > 0:
+			add_relic_shards(shard_amt, false)
+		if bp_amt > 0:
+			add_battle_points(bp_amt, false)
+		for iid in items_granted.keys():
+			add_item(str(iid), int(items_granted[iid]), false)
+
+	var b_name := str(meta.get("boss_name", canonical.capitalize()))
+	var s_name := str(meta.get("shrine_name", "Kindle Isles Shrine"))
+	var b_level := int(bal.get("level", meta.get("level", 80)))
+	var payload := {
+		"ok": true,
+		"is_triple_boss": true,
+		"fusion_id": canonical,
+		"balance_id": bal_key,
+		"record_boss_id": str(rec_res.get("boss_id", bal_key)),
+		"boss_name": b_name,
+		"boss_level": b_level,
+		"shrine_name": s_name,
+		"trophy_plaque_id": plaque_id,
+		"accord_seal_id": accord_seal_id,
+		"record_seal_id": str(rec_res.get("accord_seal_id", "seal_%s" % bal_key)),
+		"clear_time_sec": float(rec_res.get("clear_time_sec", clear_time_sec)),
+		"best_clear_time_sec": float(rec_res.get("best_clear_time_sec", -1.0)),
+		"is_new_record": bool(rec_res.get("is_new_record", false)),
+		"total_clears": int(rec_res.get("total_clears", 1)),
+		"best_party_species": (rec_res.get("best_party_species", []) as Array).duplicate(),
+		"first_clear": first_clear,
+		"is_first_clear": first_clear,
+		"reward_tier": "first_clear" if first_clear else "rematch",
+		"relic_shards": shard_amt,
+		"bp": bp_amt,
+		"items": items_granted.duplicate(true),
+		"bonus_items": items_granted.duplicate(true),
+		"recipe_unlocked": first_clear,
+		"plaque_mounted": first_clear,
+		"modal_title": "ACCORD SEAL UNLOCKED" if first_clear else ("REMATCH VICTORY · %s" % b_name.to_upper()),
+		"modal_subtitle": "%s UNLOCKED" % b_name.to_upper() if first_clear else "FARMING RELIC SHARDS & BP EARNED",
+		"banner_text": ("ACCORD FUSION SEAL OBTAINED — %s UNLOCKED" % b_name.to_upper()) if first_clear else ("REMATCH CLEARED — +%d SHARDS, +%d BP" % [shard_amt, bp_amt]),
+	}
+	payload["shiny_charm_ready"] = can_unlock_shiny_charm(PaleodexDB.get_total_species_count())
+	triple_boss_defeated.emit(canonical, payload)
+	if auto_save and is_inside_tree():
+		save_game()
+	return payload
+
+
+func is_triple_boss_plaque_mounted(plaque_or_fusion_id: String) -> bool:
+	var k := plaque_or_fusion_id.strip_edges().to_lower()
+	if mounted_triple_boss_plaques.has(k):
+		return true
+	var meta := TriCoreRegistry.get_triple_boss_meta(k)
+	if not meta.is_empty():
+		var pid := str(meta.get("trophy_plaque_id", "")).strip_edges().to_lower()
+		return mounted_triple_boss_plaques.has(pid)
+	return false
+
+
+func get_mounted_triple_boss_plaques() -> Array[String]:
+	return mounted_triple_boss_plaques.duplicate()
+
+
+func is_outpost_superboss_unlock_owned(unlock_id: String) -> bool:
+	var norm := unlock_id.strip_edges().to_lower()
+	if norm.is_empty():
+		return false
+	for k in defeated_superbosses.keys():
+		var entry: Variant = defeated_superbosses[k]
+		if entry is Dictionary and bool((entry as Dictionary).get("first_cleared", false)):
+			if str((entry as Dictionary).get("outpost_unlock_id", "")).strip_edges().to_lower() == norm:
+				return true
+	return false
+
+
+func get_superboss_outpost_unlocks() -> Array[String]:
+	var out: Array[String] = []
+	for k in defeated_superbosses.keys():
+		var entry: Variant = defeated_superbosses[k]
+		if entry is Dictionary and bool((entry as Dictionary).get("first_cleared", false)):
+			var uid := str((entry as Dictionary).get("outpost_unlock_id", "")).strip_edges().to_lower()
+			if not uid.is_empty() and not out.has(uid):
+				out.append(uid)
+	return out
+
+
+func record_superboss_victory(data: SuperbossTrainerData, auto_save: bool = false) -> Dictionary:
+	## Awards First Clear rewards (Held Relic, bonus items, currency, Outpost unlock, Trophy Plaque)
+	## OR Daily Rematch rewards (currency + rematch bonus items once per save_day_counter).
+	## Automatically unlocks the 8th Signature Relic (grand_champions_seal) once all 7 Legends fall!
+	if data == null:
+		return {}
+	var key := data.trainer_key.strip_edges().to_lower()
+	if key.is_empty():
+		return {}
+	var today: int = maxi(1, save_day_counter)
+	var prev_var: Variant = defeated_superbosses.get(key, {})
+	var prev: Dictionary = prev_var as Dictionary if prev_var is Dictionary else {}
+	var already_cleared := bool(prev.get("first_cleared", false))
+	var prev_day := int(prev.get("last_clear_day", 0))
+	var clear_count := int(prev.get("clear_count", 0)) + 1
+
+	mark_trainer_defeated(data.trainer_id, false)
+
+	var payout: Dictionary = {
+		"trainer_key": key,
+		"trainer_name": data.display_name,
+		"is_first_clear": not already_cleared,
+		"daily_already_claimed": false,
+		"relic_id": "",
+		"currency": 0,
+		"bonus_items": {},
+		"outpost_unlock_id": "",
+		"trophy_plaque_id": "",
+		"grand_seal_unlocked": false,
+		"clear_count": clear_count,
+		"day": today,
+	}
+
+	if not already_cleared:
+		defeated_superbosses[key] = {
+			"first_cleared": true,
+			"last_clear_day": today,
+			"clear_count": clear_count,
+			"trophy_plaque_id": data.trophy_plaque_id,
+			"outpost_unlock_id": data.outpost_unlock_id,
+			"first_clear_relic_id": data.first_clear_relic_id,
+		}
+		if not data.first_clear_relic_id.is_empty():
+			add_item(data.first_clear_relic_id, 1, false)
+			payout["relic_id"] = data.first_clear_relic_id
+		if data.first_clear_currency > 0:
+			add_currency(data.first_clear_currency, false)
+			payout["currency"] = data.first_clear_currency
+		var delivered_bonus: Dictionary = {}
+		for item_k in data.first_clear_bonus_items.keys():
+			var qty := maxi(1, int(data.first_clear_bonus_items[item_k]))
+			var norm_item := str(item_k).strip_edges().to_lower()
+			add_item(norm_item, qty, false)
+			delivered_bonus[norm_item] = qty
+		payout["bonus_items"] = delivered_bonus
+		payout["outpost_unlock_id"] = data.outpost_unlock_id
+		payout["trophy_plaque_id"] = data.trophy_plaque_id
+
+		# Check All-7 Mastery for the 8th Signature Held Relic: grand_champions_seal!
+		if get_cleared_superboss_count() >= SuperbossTrainerData.CANONICAL_TRAINER_KEYS.size():
+			var mastery_var: Variant = defeated_superbosses.get("_grand_champion_mastery", {})
+			var mastery_done := mastery_var is Dictionary and bool((mastery_var as Dictionary).get("first_cleared", false))
+			if not mastery_done:
+				defeated_superbosses["_grand_champion_mastery"] = {
+					"first_cleared": true,
+					"last_clear_day": today,
+					"clear_count": 1,
+					"trophy_plaque_id": "plaque_grand_champion_seal",
+					"outpost_unlock_id": "",
+					"first_clear_relic_id": "grand_champions_seal",
+				}
+				add_item("grand_champions_seal", 1, false)
+				payout["grand_seal_unlocked"] = true
+	else:
+		# Daily Rematch branch (tracks last_clear_day vs save_day_counter)
+		var daily_ready := (prev_day < today)
+		prev["first_cleared"] = true
+		prev["clear_count"] = clear_count
+		if daily_ready:
+			prev["last_clear_day"] = today
+			if data.rematch_currency > 0:
+				add_currency(data.rematch_currency, false)
+				payout["currency"] = data.rematch_currency
+			var rm_delivered: Dictionary = {}
+			for item_k in data.rematch_bonus_items.keys():
+				var qty := maxi(1, int(data.rematch_bonus_items[item_k]))
+				var norm_item := str(item_k).strip_edges().to_lower()
+				add_item(norm_item, qty, false)
+				rm_delivered[norm_item] = qty
+			payout["bonus_items"] = rm_delivered
+			payout["daily_already_claimed"] = false
+		else:
+			# Already claimed today's daily rematch bonus: modest sparring purse only
+			var spar_purse := maxi(500, int(round(float(data.rematch_currency) * 0.25)))
+			add_currency(spar_purse, false)
+			payout["currency"] = spar_purse
+			payout["daily_already_claimed"] = true
+		defeated_superbosses[key] = prev
+
+	if auto_save:
+		save_game()
+	superboss_cleared.emit(key, payout.duplicate(true))
+	return payout
+
+
+func set_pause_menu_open(open_state: bool) -> void:
+	if is_pause_menu_open == open_state:
+		return
+	is_pause_menu_open = open_state
+	pause_menu_visibility_changed.emit(is_pause_menu_open)
+
+
+func set_registered_key_item(item_id: String, auto_save: bool = false) -> void:
+	registered_key_item = item_id.strip_edges().to_lower()
+	if auto_save:
+		save_game()
+
+
+func swap_party_positions(idx_a: int, idx_b: int, auto_save: bool = false) -> bool:
+	if idx_a < 0 or idx_b < 0 or idx_a >= party.size() or idx_b >= party.size() or idx_a == idx_b:
+		return false
+	var tmp: Dictionary = party[idx_a]
+	party[idx_a] = party[idx_b]
+	party[idx_b] = tmp
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func relearn_party_move(
+	party_index: int,
+	move_id: String,
+	font: Font = null,
+	cost_item: String = "amber_scale"
+) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
 
@@ -3665,6 +6872,553 @@ func relearn_party_move(party_index: int, move_id: String, font: Font = null, co
 	party_changed.emit()
 	save_game()
 	return true
+
+
+func can_species_learn_tm(species_id: String, tm_id: String) -> bool:
+	## Deterministic TM / Move Manual species learnset compatibility check.
+	## Supports base species, ported species, and double/triple fusions (head.body / head_body).
+	var clean_sp := species_id.strip_edges().to_lower()
+	if clean_sp.is_empty():
+		return false
+	var raw_tm := tm_id.strip_edges().to_lower()
+	var move_id := raw_tm
+	if TM_CATALOG.has(raw_tm):
+		move_id = str((TM_CATALOG[raw_tm] as Dictionary).get("move_id", "")).strip_edges().to_lower()
+	elif raw_tm.begins_with("tm_"):
+		move_id = raw_tm.trim_prefix("tm_")
+	var mv := MoveDatabase.get_move(move_id)
+	if mv == null:
+		return false
+
+	# 1. Universal competitive utility TMs every non-egg battle species can learn
+	if move_id in ["protect", "substitute", "taunt", "haze", "swords_dance"]:
+		return true
+
+	# Collect candidate species IDs (handles double/triple fusions cleanly)
+	var sp_candidates: Array[String] = [clean_sp]
+	if clean_sp.contains("."):
+		for seg in clean_sp.split(".", false):
+			if not sp_candidates.has(seg):
+				sp_candidates.append(seg)
+	elif clean_sp.contains("+"):
+		for seg in clean_sp.split("+", false):
+			if not sp_candidates.has(seg):
+				sp_candidates.append(seg)
+	elif not has_species(clean_sp) and clean_sp.contains("_"):
+		for seg in clean_sp.split("_", false):
+			if has_species(seg) and not sp_candidates.has(seg):
+				sp_candidates.append(seg)
+
+	# 2. Check natural level-up learnsets of species (and fusion parents)
+	var sp_types: Array[String] = []
+	for cand in sp_candidates:
+		var ls := get_species_learnset(cand)
+		for entry in ls:
+			if entry is Dictionary and str((entry as Dictionary).get("move_id", "")).strip_edges().to_lower() == move_id:
+				return true
+			elif entry is String and str(entry).strip_edges().to_lower() == move_id:
+				return true
+		var sdata := get_species_data(cand)
+		if not sdata.is_empty():
+			var t_arr: Variant = sdata.get("types", [])
+			if t_arr is Array:
+				for t_v in (t_arr as Array):
+					var tl := str(t_v).strip_edges().to_lower()
+					if not tl.is_empty() and not sp_types.has(tl):
+						sp_types.append(tl)
+			for tk in ["type", "type1", "type2", "element_type"]:
+				var tv := str(sdata.get(tk, "")).strip_edges().to_lower()
+				if not tv.is_empty() and not sp_types.has(tv):
+					sp_types.append(tv)
+
+	# 3. Same-type STAB affinity or Normal-type universal coverage
+	var mv_elem := mv.element_type.strip_edges().to_lower()
+	if mv_elem == "normal" or sp_types.has(mv_elem):
+		return true
+
+	# 4. Curated competitive cross-type TM coverage matrix (classic Pokémon rules)
+	const TM_COMPAT_TYPES: Dictionary = {
+		"rock_slide":     ["rock", "ground", "steel", "fighting", "dragon", "fire", "normal"],
+		"rock_blast":     ["rock", "ground", "steel", "fighting", "bug", "dragon"],
+		"earthquake":     ["ground", "rock", "steel", "dragon", "fire", "fighting", "normal", "poison"],
+		"earth_power":    ["ground", "rock", "fire", "steel", "dragon", "grass", "poison"],
+		"flamethrower":   ["fire", "dragon", "normal", "dark", "steel", "psychic", "ghost"],
+		"heat_wave":      ["fire", "dragon", "flying", "rock", "steel", "psychic"],
+		"ice_beam":       ["ice", "water", "dragon", "normal", "psychic", "fairy", "ghost"],
+		"surf":           ["water", "ice", "dragon", "normal", "ground", "rock"],
+		"thunderbolt":    ["electric", "steel", "normal", "psychic", "fairy", "dragon", "flying"],
+		"volt_switch":    ["electric", "steel", "psychic", "flying", "bug"],
+		"u_turn":         ["bug", "flying", "grass", "dark", "fighting", "normal", "electric", "fire", "water"],
+		"bullet_seed":    ["grass", "bug", "ground", "normal"],
+		"leaf_blade":     ["grass", "fighting", "bug", "steel", "dark", "dragon"],
+		"energy_ball":    ["grass", "bug", "psychic", "fairy", "ghost", "poison"],
+		"bug_buzz":       ["bug", "flying", "grass", "poison", "psychic"],
+		"icicle_spear":   ["ice", "water", "steel", "rock"],
+		"parting_shot":   ["dark", "ghost", "psychic", "fairy", "normal", "fire", "flying"],
+		"hyper_voice":    ["normal", "dragon", "fairy", "fire", "water", "electric", "psychic", "flying"],
+		"flash_cannon":   ["steel", "electric", "rock", "ice", "psychic", "dragon"],
+		"air_slash":      ["flying", "dragon", "bug", "psychic", "fairy", "fighting"],
+		"dragon_claw":    ["dragon", "fire", "steel", "dark", "fighting", "rock", "ground"],
+		"shadow_ball":    ["ghost", "dark", "psychic", "fairy", "poison", "normal"],
+		"dazzling_gleam": ["fairy", "psychic", "electric", "ghost", "grass", "fire"],
+		"sludge_bomb":    ["poison", "grass", "bug", "dark", "ground", "water", "ghost"],
+		"drain_punch":    ["fighting", "grass", "normal", "dark", "rock", "steel", "electric"],
+		"psychic":        ["psychic", "fairy", "ghost", "dark", "electric", "poison", "water"],
+		"close_combat":   ["fighting", "fire", "rock", "steel", "dark", "normal", "dragon"],
+		"nasty_plot":     ["dark", "psychic", "ghost", "fairy", "fire", "electric", "poison"],
+		"dragon_dance":   ["dragon", "fire", "water", "flying", "rock", "steel", "dark"],
+		"draco_meteor":   ["dragon"],
+	}
+	if TM_COMPAT_TYPES.has(move_id):
+		var allowed: Array = TM_COMPAT_TYPES[move_id] as Array
+		for st in sp_types:
+			if allowed.has(st):
+				return true
+
+	return false
+
+
+func has_tm(tm_id: String) -> bool:
+	var key := tm_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	return collected_tms.has(key) or int(bag.get(key, 0)) > 0
+
+
+func is_tm_capsule_collected(capsule_id_or_tm_id: String) -> bool:
+	var key := capsule_id_or_tm_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	if has_tm(key):
+		return true
+	for raw_v in collected_tms.values():
+		if raw_v is Dictionary and str((raw_v as Dictionary).get("capsule_id", "")).strip_edges().to_lower() == key:
+			return true
+	return false
+
+
+func grant_tm(tm_id: String, source_tag: String = "overworld_capsule", capsule_id: String = "", auto_save: bool = true) -> Dictionary:
+	## Grants a reusable TM cleanly (idempotent — enforces reusable modern Pokémon TMs with bag qty = 1).
+	var key := tm_id.strip_edges().to_lower()
+	if not key.begins_with("tm_"):
+		key = "tm_" + key
+	var entry := TMDistributionDB.get_entry(key)
+	var cat_entry: Dictionary = TM_CATALOG.get(key, {}) as Dictionary
+	if entry.is_empty() and cat_entry.is_empty():
+		return { "ok": false, "reason": "unknown_tm", "tm_id": key }
+	var already_owned := has_tm(key)
+	var code := str(entry.get("code", cat_entry.get("code", "TM"))).to_upper()
+	var move_id := str(entry.get("move_id", cat_entry.get("move_id", key.trim_prefix("tm_")))).strip_edges().to_lower()
+	var mv := MoveDatabase.get_move(move_id)
+	var mv_name := mv.display_name if mv != null else move_id.replace("_", " ").capitalize()
+
+	# Reusable TM: always keep bag quantity at 1 and persist ownership in collected_tms
+	bag[key] = 1
+	collected_tms[key] = {
+		"collected": true,
+		"source": source_tag.strip_edges().to_lower(),
+		"capsule_id": capsule_id.strip_edges().to_lower(),
+		"code": code,
+		"move_id": move_id,
+	}
+	if not capsule_id.strip_edges().is_empty():
+		poi_state_flags["tm_capsule_%s" % capsule_id.strip_edges().to_lower()] = true
+
+	if not already_owned:
+		tm_obtained.emit(key, code, mv_name, source_tag)
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"already_owned": already_owned,
+		"tm_id": key,
+		"code": code,
+		"move_id": move_id,
+		"move_name": mv_name,
+		"source": source_tag,
+		"banner_text": "OBTAINED %s — %s" % [code, mv_name.to_upper()],
+	}
+
+
+func has_relic_in_bag_or_party(relic_id: String) -> bool:
+	var key := relic_id.strip_edges().to_lower().replace(" ", "_")
+	if key.is_empty():
+		return false
+	if int(bag.get(key, 0)) > 0:
+		return true
+	for arr in [party, storage_box]:
+		for pm in arr:
+			if pm is Dictionary and str((pm as Dictionary).get("held_item", "")).strip_edges().to_lower() == key:
+				return true
+	return false
+
+
+func has_collected_relic(relic_id: String) -> bool:
+	var key := relic_id.strip_edges().to_lower().replace(" ", "_")
+	if key.is_empty():
+		return false
+	if collected_relics.has(key) or has_relic_in_bag_or_party(key):
+		return true
+	for raw_v in collected_relics.values():
+		if raw_v is Dictionary and str((raw_v as Dictionary).get("relic_id", "")).strip_edges().to_lower() == key:
+			return true
+	return false
+
+
+func is_relic_chest_collected(chest_id_or_relic_id: String) -> bool:
+	var key := chest_id_or_relic_id.strip_edges().to_lower().replace(" ", "_")
+	if key.is_empty():
+		return false
+	if collected_relics.has(key):
+		return true
+	if bool(poi_state_flags.get("relic_chest_%s" % key, false)):
+		return true
+	for raw_v in collected_relics.values():
+		if raw_v is Dictionary:
+			var d := raw_v as Dictionary
+			if str(d.get("chest_id", "")).strip_edges().to_lower() == key:
+				return true
+	return false
+
+
+func grant_held_relic(relic_id: String, source_tag: String = "overworld_chest", chest_id: String = "", auto_save: bool = true) -> Dictionary:
+	## Grants a Held Relic into the player's bag, persists pickup metadata in GameState.collected_relics,
+	## and emits relic_obtained for HUD/toast/quest listeners.
+	var key := relic_id.strip_edges().to_lower().replace(" ", "_")
+	var clean_cid := chest_id.strip_edges().to_lower()
+	var dist_entry := RelicDistributionDB.get_entry(key)
+	var cat_entry: Dictionary = HELD_RELIC_CATALOG.get(key, {}) as Dictionary
+	if dist_entry.is_empty() and cat_entry.is_empty() and not RelicManager.has_relic_def(key):
+		return { "ok": false, "reason": "unknown_relic", "relic_id": key }
+
+	if not clean_cid.is_empty() and is_relic_chest_collected(clean_cid):
+		var dname_existing := str(dist_entry.get("display_name", cat_entry.get("display_name", key.replace("_", " ").capitalize())))
+		return {
+			"ok": true,
+			"already_collected": true,
+			"relic_id": key,
+			"chest_id": clean_cid,
+			"display_name": dname_existing,
+			"banner_text": "OBTAINED HELD RELIC — %s" % dname_existing.to_upper(),
+		}
+
+	var display_name := str(dist_entry.get("display_name", cat_entry.get("display_name", key.replace("_", " ").capitalize())))
+	bag[key] = int(bag.get(key, 0)) + 1
+	var persist_key := clean_cid if not clean_cid.is_empty() else key
+	collected_relics[persist_key] = {
+		"collected": true,
+		"relic_id": key,
+		"display_name": display_name,
+		"source": source_tag.strip_edges().to_lower(),
+		"chest_id": clean_cid,
+	}
+	if not clean_cid.is_empty():
+		poi_state_flags["relic_chest_%s" % clean_cid] = true
+
+	relic_obtained.emit(key, display_name, source_tag)
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"already_collected": false,
+		"relic_id": key,
+		"chest_id": clean_cid,
+		"display_name": display_name,
+		"source": source_tag,
+		"banner_text": "OBTAINED HELD RELIC — %s" % display_name.to_upper(),
+	}
+
+
+func buy_antiquarian_relic(relic_id: String, shard_cost_override: int = -1, auto_save: bool = true) -> Dictionary:
+	## Purchases a Legendary Orb, Origin Relic, Mega/Ultra Relic, or Arceus Plate from the
+	## Kindle Museum Relic Antiquarian using Relic Shards once its species is in the Paleodex.
+	var key := relic_id.strip_edges().to_lower().replace(" ", "_")
+	var entry := RelicDistributionDB.get_entry(key)
+	if entry.is_empty() or str(entry.get("source_type", "")) != "antiquarian":
+		return { "ok": false, "reason": "not_antiquarian_relic", "relic_id": key }
+
+	var req_species := str(entry.get("required_species_id", ""))
+	if bool(entry.get("requires_corrupted_rift_unlock", false)):
+		var cr_unlocked := get_side_story_step("echoes_of_the_accord") >= 4 or has_defeated_any_corrupted_rift_boss()
+		if not cr_unlocked:
+			return {
+				"ok": false,
+				"reason": "corrupted_rift_locked",
+				"required_species_id": "corrupted_rift",
+				"relic_id": key,
+			}
+	if not req_species.is_empty() and not RelicDistributionDB.is_antiquarian_species_registered(req_species, self):
+		return {
+			"ok": false,
+			"reason": "species_unregistered",
+			"required_species_id": req_species,
+			"relic_id": key,
+		}
+
+	if has_relic_in_bag_or_party(key):
+		return { "ok": false, "reason": "already_owned", "relic_id": key }
+
+	var cost := shard_cost_override if shard_cost_override >= 0 else int(entry.get("price_relic_shards", 0))
+	if cost > 0 and not spend_relic_shards(cost, false):
+		return {
+			"ok": false,
+			"reason": "insufficient_shards",
+			"needed": cost,
+			"have": get_relic_shards(),
+			"relic_id": key,
+		}
+
+	var grant_res := grant_held_relic(key, "antiquarian", "", auto_save)
+	grant_res["shards_spent"] = cost
+	grant_res["relic_shards_remaining"] = get_relic_shards()
+	return grant_res
+
+
+func buy_beast_orb(qty: int = 1, auto_save: bool = true) -> Dictionary:
+	## Trades Relic Shards (2 each) for Beast Orbs at the Kindle Museum Relic Antiquarian!
+	var count := maxi(1, qty)
+	var cost := count * 2
+	if not spend_relic_shards(cost, false):
+		return {
+			"ok": false,
+			"reason": "insufficient_shards",
+			"needed": cost,
+			"have": get_relic_shards(),
+		}
+	add_item("beast_orb", count, auto_save)
+	return {
+		"ok": true,
+		"item_id": "beast_orb",
+		"qty": count,
+		"cost": cost,
+		"remaining_shards": get_relic_shards(),
+		"owned_orbs": int(bag.get("beast_orb", 0)),
+	}
+
+
+func buy_booster_energy(qty: int = 1, auto_save: bool = true) -> Dictionary:
+	## Trades Relic Shards (4 each) for Booster Energy at the Kindle Museum Relic Antiquarian!
+	var count := maxi(1, qty)
+	var cost := count * 4
+	if not spend_relic_shards(cost, false):
+		return {
+			"ok": false,
+			"reason": "insufficient_shards",
+			"needed": cost,
+			"have": get_relic_shards(),
+		}
+	add_item("booster_energy", count, auto_save)
+	return {
+		"ok": true,
+		"item_id": "booster_energy",
+		"qty": count,
+		"cost": cost,
+		"remaining_shards": get_relic_shards(),
+		"owned_count": int(bag.get("booster_energy", 0)),
+	}
+
+
+func is_ancient_paradox(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	if key in [
+		"great_tusk", "scream_tail", "brute_bonnet", "flutter_mane", "slither_wing",
+		"sandy_shocks", "roaring_moon", "walking_wake", "gouging_fire", "raging_bolt",
+	]:
+		return true
+	var sd := get_species_data(key)
+	return bool(sd.get("is_ancient_paradox", false))
+
+
+func is_static_apex_caught(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	return bool(caught_static_apexes.get(key, false))
+
+
+func mark_static_apex_caught(species_id: String, auto_save: bool = false) -> void:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return
+	caught_static_apexes[key] = true
+	if auto_save:
+		save_game()
+
+
+func is_shadow_species(species_id: String) -> bool:
+	return ExclusiveAnomaliesDB.is_shadow_species(species_id)
+
+
+func mark_corrupted_rift_boss_defeated(species_id: String, auto_save: bool = false) -> void:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return
+	defeated_corrupted_rift_bosses[key] = true
+	if auto_save:
+		save_game()
+
+
+func is_corrupted_rift_boss_defeated(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	return bool(defeated_corrupted_rift_bosses.get(key, false))
+
+
+func has_defeated_any_corrupted_rift_boss() -> bool:
+	for k in defeated_corrupted_rift_bosses.keys():
+		if bool(defeated_corrupted_rift_bosses[k]):
+			return true
+	return false
+
+
+func roll_ancient_paradox_wild_drop(species_id: String, roll_override: float = -1.0, auto_save: bool = false) -> Dictionary:
+	## Rare 10% wild drop of Booster Energy when defeating or capturing any Ancient Paradox Pokémon!
+	if not is_ancient_paradox(species_id):
+		return { "dropped": false }
+	var r: float = roll_override if roll_override >= 0.0 else randf()
+	if r < 0.10:
+		add_item("booster_energy", 1, auto_save)
+		return { "dropped": true, "item_id": "booster_energy", "qty": 1 }
+	return { "dropped": false }
+
+
+func is_ultra_beast(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	if key in ["nihilego", "buzzwole", "pheromosa", "xurkitree", "celesteela", "kartana", "guzzlord", "poipole", "naganadel", "stakataka", "blacephalon"]:
+		return true
+	var sd := get_species_data(key)
+	return bool(sd.get("is_ultra_beast", false))
+
+
+func get_side_story_step(story_id: String) -> int:
+	var key := story_id.strip_edges().to_lower()
+	return clampi(int(side_story_progress.get(key, 0)), 0, 4)
+
+
+func set_side_story_step(story_id: String, step: int, auto_save: bool = false) -> int:
+	var key := story_id.strip_edges().to_lower()
+	if key.is_empty():
+		return 0
+	var clamped: int = clampi(step, 0, 4)
+	side_story_progress[key] = clamped
+	if auto_save:
+		save_game()
+	return clamped
+
+
+func get_accord_fusion_seal_count() -> int:
+	var seal_flags: int = 0
+	for fk in flags.keys():
+		if str(fk).strip_edges().to_lower().begins_with("accord_seal_") and bool(flags.get(fk, false)):
+			seal_flags += 1
+	return maxi(seal_flags, defeated_triple_bosses.size())
+
+
+func grant_accord_fusion_seal(seal_id: String = "accord_seal_kindle_tri", auto_save: bool = false) -> void:
+	var sid := seal_id.strip_edges().to_lower()
+	if not sid.begins_with("accord_seal_"):
+		sid = "accord_seal_" + sid
+	flags[sid] = true
+	if auto_save:
+		save_game()
+
+
+func gift_creature_to_party_or_box(mon: Dictionary, auto_save: bool = false) -> Dictionary:
+	var copy_mon: Dictionary = mon.duplicate(true)
+	var sp := str(copy_mon.get("species_id", "")).strip_edges().to_lower()
+	var dest := "party"
+	if party.size() < 6:
+		party.append(copy_mon)
+		dest = "party"
+	else:
+		storage_box.append(copy_mon)
+		dest = "amber_box"
+	if not sp.is_empty():
+		mark_species_caught(sp, bool(copy_mon.get("is_shiny", false)), false)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "destination": dest, "creature": copy_mon }
+
+
+func mount_side_story_trophy_plaque(plaque_id: String, title: String, species_id: String = "guzzlord", auto_save: bool = false) -> Dictionary:
+	var pid := plaque_id.strip_edges().to_lower()
+	if pid.is_empty():
+		return {}
+	var mounted_list: Array = side_story_meta.get("mounted_side_story_plaques", []) as Array
+	if not mounted_list.has(pid):
+		mounted_list.append(pid)
+	side_story_meta["mounted_side_story_plaques"] = mounted_list
+	var plaque := {
+		"catalog_id": pid,
+		"species_id": species_id.strip_edges().to_lower(),
+		"variant": "SIDE_STORY",
+		"title": title,
+		"plaque": title.to_upper(),
+		"status": "completed",
+		"unlocked_at": int(Time.get_unix_time_from_system()),
+	}
+	anomaly_trophies[pid] = plaque
+	anomaly_trophy_unlocked.emit(pid, plaque.duplicate(true))
+	if auto_save:
+		save_game()
+	return plaque.duplicate(true)
+
+
+func is_side_story_plaque_mounted(plaque_id: String) -> bool:
+	var pid := plaque_id.strip_edges().to_lower()
+	var mounted_list: Array = side_story_meta.get("mounted_side_story_plaques", []) as Array
+	if mounted_list.has(pid) or anomaly_trophies.has(pid):
+		return true
+	if side_story_plaque_records.has(pid) and bool((side_story_plaque_records[pid] as Dictionary).get("cleared", false)):
+		return true
+	if pid == "plaque_side_fractured_sky" and side_story_plaque_records.has("fractured_sky"):
+		return bool((side_story_plaque_records["fractured_sky"] as Dictionary).get("cleared", false))
+	if pid == "plaque_side_echoes_of_the_accord" and side_story_plaque_records.has("echoes_of_the_accord"):
+		return bool((side_story_plaque_records["echoes_of_the_accord"] as Dictionary).get("cleared", false))
+	return false
+
+
+func record_side_story_plaque(
+	story_id: String,
+	plaque_title: String = "",
+	species_id: String = "guzzlord",
+	auto_save: bool = false
+) -> Dictionary:
+	var sk := story_id.strip_edges().to_lower()
+	if sk.is_empty():
+		return {}
+	var party_ids: Array[String] = []
+	for mon in party:
+		if party_ids.size() >= 6:
+			break
+		if mon is Dictionary:
+			var sid := str((mon as Dictionary).get("species_id", (mon as Dictionary).get("species", ""))).strip_edges().to_lower()
+			party_ids.append(sid)
+	var rec := {
+		"cleared": true,
+		"completion_timestamp_playtime_sec": playtime_seconds,
+		"finishing_party_species": party_ids,
+	}
+	side_story_plaque_records[sk] = rec
+	var pid := "plaque_side_%s" % sk
+	var ptitle := plaque_title if not plaque_title.is_empty() else ("%s — SIDE STORY COMPLETE" % sk.replace("_", " ").to_upper())
+	mount_side_story_trophy_plaque(pid, ptitle, species_id, false)
+	if auto_save:
+		save_game()
+	return rec.duplicate(true)
+
+
+func get_side_story_plaque_record(story_id: String) -> Dictionary:
+	var sk := story_id.strip_edges().to_lower()
+	if side_story_plaque_records.has(sk) and side_story_plaque_records[sk] is Dictionary:
+		return (side_story_plaque_records[sk] as Dictionary).duplicate(true)
+	return {
+		"cleared": false,
+		"completion_timestamp_playtime_sec": 0.0,
+		"finishing_party_species": [],
+	}
 
 
 func teach_tm_or_tutor_move(
@@ -3786,37 +7540,233 @@ func replace_move(party_index: int, slot_index: int, new_move_id: String, auto_s
 	return true
 
 
-func _queue_move_learn(party_index: int, move_id: String, font: Font = null) -> void:
-	if party_index < 0 or party_index >= party.size() or move_id.is_empty():
-		return
+func _apply_level_up_move_unlock(
+	party_index: int,
+	move_id: String,
+	auto_save: bool = false,
+	defer_visual_banner: bool = false
+) -> Dictionary:
+	## Modern Pokémon level-up move unlock:
+	##  1. Always permanently adds move_id to learned_moves & learned_move_history.
+	##  2. If active moves.size() < 4: auto-equips into next open slot -> "[Name] learned [Move]!"
+	##  3. If active moves.size() == 4: keeps active 4 intact (no forced-forget popup) ->
+	##     "[Name] learned [Move]! Swap it in anytime from the Summary screen."
+	##  4. When defer_visual_banner == true (at an evolution level), holds the toast until evolution
+	##     resolves so the notification always uses the newly evolved species name!
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false }
+	var clean_id := move_id.strip_edges().to_lower()
+	if clean_id.is_empty() or not MoveDatabase.has_move(clean_id):
+		return { "ok": false }
 
 	var member: Dictionary = party[party_index]
 	if not (member.get("moves") is Array):
 		member["moves"] = []
-	var moves: Array = member["moves"]
-	if moves.has(move_id):
-		return
+	var moves: Array = member["moves"] as Array
 
+	var learned: Array = []
+	for src in [member.get("learned_moves", []), member.get("learned_move_history", []), moves]:
+		if src is Array:
+			for m in (src as Array):
+				var ms := str(m).strip_edges().to_lower()
+				if not ms.is_empty() and not learned.has(ms):
+					learned.append(ms)
+
+	var already_known: bool = moves.has(clean_id) or learned.has(clean_id)
+	if not learned.has(clean_id):
+		learned.append(clean_id)
+	member["learned_moves"] = learned.duplicate()
+	member["learned_move_history"] = learned.duplicate()
+
+	if moves.has(clean_id):
+		return { "ok": false, "already_equipped": true }
+
+	var mon_name := str(member.get("display_name", str(member.get("species_id", "Partner")).capitalize()))
+	var mv_obj := MoveDatabase.get_move(clean_id)
+	var mv_name := mv_obj.display_name if (mv_obj != null and not mv_obj.display_name.is_empty()) else clean_id.replace("_", " ").capitalize()
+
+	var auto_equipped := false
+	var banner_txt := ""
 	if moves.size() < MAX_MOVES:
-		moves.append(move_id)
+		moves.append(clean_id)
 		member["moves"] = moves
-		party_move_learned.emit(party_index, move_id, "")
-		party_changed.emit()
+		auto_equipped = true
+		banner_txt = "%s learned %s!" % [mon_name, mv_name]
+	else:
+		if already_known:
+			return { "ok": false, "already_learned": true }
+		auto_equipped = false
+		banner_txt = "%s learned %s! Swap it in anytime from the Summary screen." % [mon_name, mv_name]
+
+	party[party_index] = member
+	party_move_learned.emit(party_index, clean_id, "")
+	if defer_visual_banner:
+		var bucket: Array = (_deferred_evo_move_banners.get(party_index, []) as Array).duplicate()
+		bucket.append({ "move_id": clean_id, "auto_equipped": auto_equipped })
+		_deferred_evo_move_banners[party_index] = bucket
+	else:
+		last_move_learn_banners.append(banner_txt)
+		if last_move_learn_banners.size() > 16:
+			last_move_learn_banners.pop_front()
+		move_learn_banner_requested.emit(party_index, clean_id, auto_equipped, banner_txt)
+		_show_level_up_move_banner(banner_txt)
+	party_changed.emit()
+	if auto_save:
 		save_game()
+	return {
+		"ok": true,
+		"move_id": clean_id,
+		"auto_equipped": auto_equipped,
+		"banner_text": banner_txt,
+		"deferred_for_evolution": defer_visual_banner,
+	}
+
+
+func flush_deferred_evolution_move_banners(party_index: int, _evolved: bool = true) -> Array[String]:
+	## Flushes evolution-level move-learn toasts using the creature's finalized (evolved or kept) name!
+	var emitted: Array[String] = []
+	if not _deferred_evo_move_banners.has(party_index):
+		return emitted
+	var pending: Array = _deferred_evo_move_banners[party_index] as Array
+	_deferred_evo_move_banners.erase(party_index)
+	if party_index < 0 or party_index >= party.size() or pending.is_empty():
+		return emitted
+	var member: Dictionary = party[party_index]
+	var mon_name := str(member.get("display_name", str(member.get("species_id", "Partner")).capitalize()))
+	for entry in pending:
+		if not (entry is Dictionary):
+			continue
+		var mv_id := str((entry as Dictionary).get("move_id", "")).strip_edges().to_lower()
+		if mv_id.is_empty():
+			continue
+		var auto_eq := bool((entry as Dictionary).get("auto_equipped", false))
+		var mv_obj := MoveDatabase.get_move(mv_id)
+		var mv_name := mv_obj.display_name if (mv_obj != null and not mv_obj.display_name.is_empty()) else mv_id.replace("_", " ").capitalize()
+		var banner_txt := ("%s learned %s!" % [mon_name, mv_name]) if auto_eq else ("%s learned %s! Swap it in anytime from the Summary screen." % [mon_name, mv_name])
+		emitted.append(banner_txt)
+		last_move_learn_banners.append(banner_txt)
+		if last_move_learn_banners.size() > 16:
+			last_move_learn_banners.pop_front()
+		move_learn_banner_requested.emit(party_index, mv_id, auto_eq, banner_txt)
+		_show_level_up_move_banner(banner_txt)
+	return emitted
+
+
+func set_evolution_ceremony_active(active: bool) -> void:
+	if active:
+		_evolution_ceremony_depth += 1
+		if is_instance_valid(_move_banner_layer):
+			_move_banner_layer.queue_free()
+			_move_banner_layer = null
+	else:
+		_evolution_ceremony_depth = maxi(0, _evolution_ceremony_depth - 1)
+
+
+func is_evolution_ceremony_active() -> bool:
+	return _evolution_ceremony_depth > 0 or is_instance_valid(_active_evolution_popup)
+
+
+func _show_level_up_move_banner(banner_text: String) -> void:
+	if banner_text.is_empty() or not is_inside_tree():
 		return
+	if is_evolution_ceremony_active():
+		return
+	if DisplayServer.get_name() == "headless":
+		return
+	if is_instance_valid(_move_banner_layer):
+		_move_banner_layer.queue_free()
+		_move_banner_layer = null
 
-	for req in _move_learn_queue:
-		if int(req.get("party_index", -1)) == party_index and str(req.get("move_id", "")) == move_id:
-			return
+	var layer := CanvasLayer.new()
+	layer.name = "LevelUpMoveBannerLayer"
+	layer.layer = 112
+	layer.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(layer)
+	_move_banner_layer = layer
 
-	_move_learn_queue.append({
-		"party_index": party_index,
-		"move_id": move_id,
-		"font": font,
-	})
-	move_learn_requested.emit(party_index, move_id)
-	if not _is_processing_move_learn:
-		_process_next_move_learn()
+	var panel := PanelContainer.new()
+	panel.name = "LevelUpMoveBanner"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_left = -172.0
+	panel.offset_right = 172.0
+	panel.offset_top = 4.0
+	panel.offset_bottom = 20.0
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.068, 0.078, 0.112, 0.95)
+	sb.border_color = Color(0.84, 0.65, 0.30, 0.96)
+	sb.anti_aliasing = false
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(4)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 2
+	sb.content_margin_bottom = 2
+	panel.add_theme_stylebox_override("panel", sb)
+	layer.add_child(panel)
+
+	var lbl := Label.new()
+	lbl.name = "LevelUpMoveBannerLabel"
+	lbl.text = banner_text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var disp_f := BattleHUD.get_display_font()
+	if disp_f != null:
+		lbl.add_theme_font_override("font", disp_f)
+	lbl.add_theme_font_size_override("font_size", 6)
+	lbl.add_theme_color_override("font_color", Color(0.97, 0.94, 0.88))
+	panel.add_child(lbl)
+
+	panel.modulate.a = 0.0
+	var tw := layer.create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.20)
+	tw.tween_interval(3.2)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.30)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(layer):
+			layer.queue_free()
+		if _move_banner_layer == layer:
+			_move_banner_layer = null
+	)
+
+
+func use_rare_candy(party_index: int, consume_bag_item: bool = true, auto_save: bool = true) -> Dictionary:
+	## Levels up a party creature by 1 level (respecting level cap) and triggers level-up learnsets & evolution.
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	if consume_bag_item and int(bag.get("rare_candy", 0)) <= 0:
+		return { "ok": false, "reason": "no_item" }
+	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
+	var cur_lv: int = clampi(int(mon.get("level", 1)), 1, MAX_LEVEL)
+	var eff_cap: int = clampi(get_current_level_cap(), 1, MAX_LEVEL)
+	if cur_lv >= MAX_LEVEL or cur_lv >= eff_cap:
+		return { "ok": false, "reason": "level_cap_reached", "level_cap": eff_cap }
+
+	var exp_needed: int = maxi(1, get_exp_for_next_level(cur_lv) - maxi(0, int(mon.get("exp", 0))))
+	var res := award_party_exp(party_index, exp_needed, false)
+	if int(res.get("levels_gained", 0)) <= 0:
+		return { "ok": false, "reason": "level_cap_reached" }
+	if consume_bag_item:
+		bag["rare_candy"] = maxi(0, int(bag.get("rare_candy", 0)) - 1)
+		if int(bag["rare_candy"]) == 0:
+			bag.erase("rare_candy")
+	if auto_save:
+		save_game()
+	res["ok"] = true
+	return res
+
+
+func _queue_move_learn(party_index: int, move_id: String, _font: Font = null) -> void:
+	## Delegates directly to non-intrusive modern learnset unlock (auto-equip if < 4, else add to learned_moves pool).
+	_apply_level_up_move_unlock(party_index, move_id, true)
 
 
 func _process_next_move_learn() -> void:
@@ -3882,6 +7832,13 @@ func _advance_pending_popups() -> void:
 
 func get_species_evolution_entry(species_id: String) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
+	if key == "poipole":
+		return {
+			"into": "naganadel",
+			"display_name": "Naganadel",
+			"level": 1,
+			"required_move": "dragon_pulse",
+		}
 	if SPECIES_EVOLUTIONS.has(key):
 		return (SPECIES_EVOLUTIONS[key] as Dictionary).duplicate(true)
 	if ported_species_db.has(key):
@@ -3952,11 +7909,39 @@ func get_pending_fusion_half_evolutions(
 	}
 
 
+func _member_knows_move(member: Dictionary, move_id: String) -> bool:
+	var want := move_id.strip_edges().to_lower()
+	if want.is_empty():
+		return true
+	var mvs: Variant = member.get("moves", [])
+	if mvs is Array:
+		for m in (mvs as Array):
+			if str(m).strip_edges().to_lower() == want:
+				return true
+	return false
+
+
+func get_member_evolution_entry(member: Dictionary, plate_override: String = "") -> Dictionary:
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
+		return AmbreeEvolutionDB.get_evolution_for_member(member, plate_override)
+	return get_species_evolution_entry(sp_id)
+
+
 func can_member_evolve_at_level(member: Dictionary, level_override: int = -1) -> bool:
 	var lv: int = level_override if level_override > 0 else int(member.get("level", 1))
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, lv, "")["can_evolve"])
-	return can_evolve_at_level(str(member.get("species_id", "")), lv)
+	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
+	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
+		return not AmbreeEvolutionDB.get_evolution_for_member(member).is_empty()
+	var evo := get_species_evolution_entry(sp_id)
+	if evo.is_empty():
+		return false
+	var req_mv := str(evo.get("required_move", "")).strip_edges().to_lower()
+	if not req_mv.is_empty() and not _member_knows_move(member, req_mv):
+		return false
+	return lv >= int(evo.get("level", 999))
 
 
 func compute_fusion_stats(
@@ -4068,7 +8053,12 @@ func fuse_party_members(
 	var clean_vidx := maxi(0, variant_index)
 	var pair_key := "%s.%s" % [h_key, b_key]
 	var pref_key := get_preferred_species_sprite(pair_key)
-	var init_sprite_key := pref_key if not pref_key.is_empty() else ("%s:%d" % [norm_var, clean_vidx])
+	var init_sprite_key := pref_key
+	if init_sprite_key.is_empty():
+		if SpriteRegistry.has_manifest_entry(pair_key):
+			init_sprite_key = "if_alt:%d" % clean_vidx
+		else:
+			init_sprite_key = "%s:%d" % [norm_var, clean_vidx]
 
 	var fused: Dictionary = {
 		"species_id": str(calc["species_id"]),
@@ -4083,6 +8073,7 @@ func fuse_party_members(
 		"body_dex_id": int(calc["body_dex_id"]),
 		"fusion_sprite_variant": norm_var,
 		"fusion_sprite_index": clean_vidx,
+		"sprite_alt_index": clean_vidx,
 		"selected_sprite_key": init_sprite_key,
 		"types": (calc["types"] as Array).duplicate(),
 		"level": fused_level,
@@ -4095,11 +8086,32 @@ func fuse_party_members(
 		"status": "",
 		"ability": str(calc["ability"]),
 		"is_shiny": is_shiny,
+		"anomaly_variant": AnomalyVariantDB.resolve_fusion_variant(head_mon, body_mon),
+		"purified_eclipse": bool(head_mon.get("purified_eclipse", false)) or bool(body_mon.get("purified_eclipse", false)),
 		"origin_zone": str(head_mon.get("origin_zone", current_zone_id)),
 		"move_cooldowns": {},
 		"original_head_snapshot": head_mon,
 		"original_body_snapshot": body_mon,
 	}
+	# Preserve Anomaly signature move eligibility & armor ability on fused Anomaly Variants!
+	var fused_anom := str(fused.get("anomaly_variant", ""))
+	if not fused_anom.is_empty():
+		var f_moves: Array = (fused["moves"] as Array).duplicate() if fused.get("moves") is Array else []
+		var f_learned: Array = f_moves.duplicate()
+		var sig_mvs := AnomalyVariantDB.get_signature_moves(fused_anom)
+		for sm in sig_mvs:
+			if not f_learned.has(sm):
+				f_learned.append(sm)
+		if not sig_mvs.is_empty() and not f_moves.has(sig_mvs[0]):
+			if f_moves.size() < 4:
+				f_moves.append(sig_mvs[0])
+			else:
+				f_moves[0] = sig_mvs[0]
+		fused["moves"] = f_moves
+		fused["learned_moves"] = f_learned
+		var ab_ov := AnomalyVariantDB.get_ability_override(fused_anom)
+		if not ab_ov.is_empty():
+			fused["ability"] = ab_ov
 	_recalculate_member_stats(fused)
 	fused["hp"] = int(fused.get("max_hp", 20))
 
@@ -4131,11 +8143,34 @@ func set_party_fusion_variant(
 	var ni := maxi(0, variant_index)
 	member["fusion_sprite_variant"] = nv
 	member["fusion_sprite_index"] = ni
+	member["sprite_alt_index"] = ni
 	member["selected_sprite_key"] = "%s:%d" % [nv, ni]
 	party_changed.emit()
 	if auto_save:
 		save_game()
 	return true
+
+
+func set_creature_sprite_alt_index(
+	index: int,
+	alt_index: int,
+	from_box: bool = false,
+	auto_save: bool = false
+) -> int:
+	var target_list: Array = storage_box if from_box else party
+	if index < 0 or index >= target_list.size():
+		return -1
+	var member: Dictionary = target_list[index]
+	var wrapped := SpriteRegistry.set_creature_alt_index(member, alt_index)
+	var sr_key := SpriteRegistry.resolve_creature_key(member)
+	if SpriteRegistry.has_manifest_entry(sr_key):
+		member["fusion_sprite_variant"] = FusionSpriteBuilder.VARIANT_BADASS
+		member["selected_sprite_key"] = "if_alt:%d" % wrapped
+	if not from_box:
+		party_changed.emit()
+	if auto_save:
+		save_game()
+	return wrapped
 
 
 func cycle_party_fusion_variant(party_index: int, auto_save: bool = false) -> Dictionary:
@@ -4225,7 +8260,11 @@ func can_reverse_party_fusion(party_index: int, free_at_lab: bool = false) -> bo
 		return false
 	if free_at_lab:
 		return true
-	return int(bag.get("amber_reverser", 0)) > 0 or int(bag.get("dna_reverser", 0)) > 0
+	return (
+		int(bag.get("amber_reverser", 0)) > 0
+		or int(bag.get("dna_reverser", 0)) > 0
+		or int(bag.get("helix_reverser", 0)) > 0
+	)
 
 
 func reverse_party_fusion(party_index: int, free_at_lab: bool = false, auto_save: bool = true) -> Dictionary:
@@ -4239,7 +8278,13 @@ func reverse_party_fusion(party_index: int, free_at_lab: bool = false, auto_save
 		return { "ok": false, "reason": "missing_halves" }
 
 	if not free_at_lab:
-		var item_key := "amber_reverser" if int(bag.get("amber_reverser", 0)) > 0 else "dna_reverser"
+		var item_key := "amber_reverser"
+		if int(bag.get("amber_reverser", 0)) > 0:
+			item_key = "amber_reverser"
+		elif int(bag.get("dna_reverser", 0)) > 0:
+			item_key = "dna_reverser"
+		else:
+			item_key = "helix_reverser"
 		bag[item_key] = maxi(0, int(bag.get(item_key, 0)) - 1)
 		if int(bag[item_key]) == 0:
 			bag.erase(item_key)
@@ -4387,6 +8432,9 @@ func try_complete_tricore_protocol(auto_save: bool = true) -> Dictionary:
 		return { "ok": false, "reason": "need_more_shards", "shards": cnt, "required": TRICORE_SHARDS_REQUIRED }
 	set_flag(StoryFlags.TRICORE_QUEST_STARTED, true, false)
 	set_flag(StoryFlags.TRICORE_SPLICER_UNLOCKED, true, false)
+	set_flag("has_tricore_splicer", true, false)
+	if int(bag.get("tricore_splicer", 0)) <= 0:
+		bag["tricore_splicer"] = 1
 	tricore_splicer_unlocked.emit()
 	if auto_save:
 		save_game()
@@ -4421,8 +8469,8 @@ func compute_triple_fusion_stats(
 		aligned_parents.append(matched)
 
 	var default_bs := { "hp": 70, "atk": 70, "def": 70, "sp_atk": 70, "sp_def": 70, "spd": 70 }
-	var stat_sums: Dictionary = { "hp": 0.0, "atk": 0.0, "def": 0.0, "sp_atk": 0.0, "sp_def": 0.0, "spd": 0.0 }
-	var derived_types: Array[String] = []
+	var parent_bs_list: Array[Dictionary] = []
+	var parent_type_lists: Array[Array] = []
 	var move_pool: Array[String] = []
 	var ability_pool: Array[String] = []
 
@@ -4431,14 +8479,10 @@ func compute_triple_fusion_stats(
 		var pm := aligned_parents[i]
 		var sp_data := get_species_data(sp_id)
 		var bs: Dictionary = (pm.get("base_stats", sp_data.get("base_stats", default_bs)) as Dictionary)
-		for k in EV_STAT_KEYS:
-			stat_sums[k] = float(stat_sums[k]) + float(int(bs.get(k, 70)))
+		parent_bs_list.append(bs)
 
 		var p_types: Array = (pm.get("types", sp_data.get("types", ["Normal"])) as Array)
-		if not p_types.is_empty():
-			var t0 := str(p_types[0]).strip_edges()
-			if not t0.is_empty() and not derived_types.has(t0):
-				derived_types.append(t0)
+		parent_type_lists.append(p_types)
 
 		var p_moves: Array = pm.get("moves", get_default_moves_for_level(sp_id, level)) as Array
 		for mv in p_moves:
@@ -4463,34 +8507,22 @@ func compute_triple_fusion_stats(
 		if not sp_hab.is_empty() and not ability_pool.has(sp_hab):
 			ability_pool.append(sp_hab)
 
-	# Average of all 3 parents' base stats + 10% Tri-Core Apex Bonus
-	var fused_base: Dictionary = {}
-	for k in EV_STAT_KEYS:
-		var avg_val: float = float(stat_sums[k]) / 3.0
-		fused_base[k] = maxi(1, int(round(avg_val * TriCoreRegistry.TRICORE_STAT_BONUS_MULT)))
+	# Standard 1-Slot Trio Fusion Math (Infinite Fusion 3-Way Weighted Dominance + BST Cap)
+	var fused_base: Dictionary = FusionSystem.compute_trio_base_stats(
+		parent_bs_list[0],
+		parent_bs_list[1],
+		parent_bs_list[2],
+		FusionSystem.TRIO_BST_CAP
+	)
 
-	# Prefer explicit 3–4 types from TriCoreRegistry; otherwise ensure up to 4 deduplicated types
-	var final_types: Array[String] = []
+	# Standard Trio Fusion Typing: strictly Dual-Type max (never triple-typed, preventing broken 8x weaknesses!)
 	var reg_types: Array = trio.get("types", []) as Array
-	if not reg_types.is_empty():
-		for rt in reg_types:
-			var ts := str(rt).strip_edges()
-			if not ts.is_empty() and not final_types.has(ts) and final_types.size() < 4:
-				final_types.append(ts)
-	else:
-		for dt in derived_types:
-			if final_types.size() < 4:
-				final_types.append(dt)
-		# Fill secondary types from parents if fewer than 3 unique primary types
-		if final_types.size() < 3:
-			for i in range(3):
-				var sp_data := get_species_data(canonical_sp[i])
-				for raw_t in (sp_data.get("types", []) as Array):
-					var ts := str(raw_t).strip_edges()
-					if not ts.is_empty() and not final_types.has(ts) and final_types.size() < 4:
-						final_types.append(ts)
-	if final_types.is_empty():
-		final_types = ["Normal"]
+	var final_types: Array[String] = FusionSystem.resolve_trio_dual_types(
+		parent_type_lists[0],
+		parent_type_lists[1],
+		parent_type_lists[2],
+		reg_types
+	)
 
 	if move_pool.is_empty():
 		move_pool.append("tackle")
@@ -4558,6 +8590,20 @@ func fuse_triple_party_members(
 	if not bool(calc.get("ok", false)):
 		return calc
 
+	# Strictly gate every Triple Fusion recipe behind defeating its corresponding 3-Head Boss!
+	var boss_fusion_id := TriCoreRegistry.resolve_triple_fusion_id(sp_ids)
+	if boss_fusion_id.is_empty():
+		boss_fusion_id = TriCoreRegistry.resolve_triple_fusion_id(str(calc.get("trio_id", "")))
+	if not boss_fusion_id.is_empty() and not is_triple_fusion_unlocked(boss_fusion_id):
+		var lock_hint := get_triple_boss_unlock_hint(boss_fusion_id)
+		return {
+			"ok": false,
+			"locked": true,
+			"fusion_id": boss_fusion_id,
+			"unlock_hint": lock_hint,
+			"reason": lock_hint,
+		}
+
 	var move_pool: Array = calc["move_pool"] as Array
 	var ab_pool: Array = calc["ability_pool"] as Array
 
@@ -4597,8 +8643,17 @@ func fuse_triple_party_members(
 	if init_sprite_key.is_empty():
 		init_sprite_key = pref_key
 
+	var ser_host_snap: Dictionary = _serialize_creature_dict(ordered_snaps[0])
+	var ser_partners: Array[Dictionary] = [
+		_serialize_creature_dict(ordered_snaps[1]),
+		_serialize_creature_dict(ordered_snaps[2]),
+	]
+	var fused_ivs: Dictionary = (ordered_snaps[0].get("ivs", {}) as Dictionary).duplicate(true) if (ordered_snaps[0].get("ivs") is Dictionary) else {}
+	var fused_form_id := "fossil_tricore_sovereign" if str(calc["trio_id"]) == "legendary_fossils" else ""
+
 	var fused: Dictionary = {
 		"species_id": str(calc["species_id"]),
+		"current_form_id": fused_form_id,
 		"display_name": str(calc["display_name"]),
 		"is_nicknamed": false,
 		"is_fused": true,
@@ -4618,14 +8673,18 @@ func fuse_triple_party_members(
 		"nature": str(ordered_snaps[0].get("nature", "hardy")),
 		"base_stats": (calc["base_stats"] as Dictionary).duplicate(true),
 		"moves": final_moves,
+		"ivs": fused_ivs,
 		"evs": _ensure_member_evs(ordered_snaps[0]).duplicate(true),
+		"friendship": int(ordered_snaps[0].get("friendship", 70)),
 		"held_item": str(ordered_snaps[0].get("held_item", "")),
 		"status": "",
 		"ability": clean_ab,
 		"is_shiny": any_shiny,
 		"origin_zone": str(ordered_snaps[0].get("origin_zone", current_zone_id)),
 		"move_cooldowns": {},
-		"original_parent_snapshots": ordered_snaps,
+		"fused_partners_data": ser_partners,
+		"original_host_snapshot": ser_host_snap,
+		"original_parent_snapshots": [ser_host_snap.duplicate(true), ser_partners[0].duplicate(true), ser_partners[1].duplicate(true)],
 	}
 	_recalculate_member_stats(fused)
 	fused["hp"] = int(fused.get("max_hp", 20))
@@ -4654,30 +8713,58 @@ func fuse_triple_party_members(
 func _unfuse_triple_party_member(party_index: int, auto_save: bool = true) -> Dictionary:
 	var fused: Dictionary = party[party_index]
 	var t_ids: Array = fused.get("triple_species_ids", []) as Array
-	if t_ids.size() != 3:
+	var raw_partners: Array = (fused.get("fused_partners_data", []) as Array) if (fused.get("fused_partners_data") is Array) else []
+	var raw_snaps: Array = (fused.get("original_parent_snapshots", []) as Array) if (fused.get("original_parent_snapshots") is Array) else []
+	if t_ids.size() != 3 and raw_partners.size() != 2:
 		return { "ok": false, "reason": "missing_triple_parents" }
 
 	var fused_lvl: int = clampi(int(fused.get("level", 1)), 1, MAX_LEVEL)
 	var fused_exp: int = maxi(0, int(fused.get("exp", 0)))
 	var split_exp: int = int(floor(float(fused_exp) / 3.0))
-	var raw_snaps: Array = fused.get("original_parent_snapshots", []) as Array
+
+	# Build canonical 3-slot source snapshots: [host, donor1, donor2] prioritizing fused_partners_data!
+	var source_snaps: Array[Dictionary] = [{}, {}, {}]
+	if fused.get("original_host_snapshot") is Dictionary and not (fused["original_host_snapshot"] as Dictionary).is_empty():
+		source_snaps[0] = (fused["original_host_snapshot"] as Dictionary).duplicate(true)
+	elif raw_snaps.size() >= 1 and raw_snaps[0] is Dictionary:
+		source_snaps[0] = (raw_snaps[0] as Dictionary).duplicate(true)
+	for di in range(2):
+		if di < raw_partners.size() and raw_partners[di] is Dictionary and not (raw_partners[di] as Dictionary).is_empty():
+			source_snaps[di + 1] = (raw_partners[di] as Dictionary).duplicate(true)
+		elif (di + 1) < raw_snaps.size() and raw_snaps[di + 1] is Dictionary:
+			source_snaps[di + 1] = (raw_snaps[di + 1] as Dictionary).duplicate(true)
 
 	var restored_parents: Array[Dictionary] = []
 	for i in range(3):
-		var sp_id := str(t_ids[i]).strip_edges().to_lower()
-		var parent_mon: Dictionary = {}
-		if i < raw_snaps.size() and raw_snaps[i] is Dictionary and not (raw_snaps[i] as Dictionary).is_empty():
-			parent_mon = (raw_snaps[i] as Dictionary).duplicate(true)
-		else:
-			parent_mon = create_creature(sp_id, fused_lvl)
+		var snap: Dictionary = source_snaps[i]
+		var sp_id := str(snap.get("species_id", t_ids[i] if i < t_ids.size() else "")).strip_edges().to_lower()
+		var parent_mon: Dictionary = snap.duplicate(true) if not snap.is_empty() else create_creature(sp_id, fused_lvl)
+		if parent_mon.has("species_id"):
+			parent_mon = _normalize_creature_dict(parent_mon)
 		parent_mon["species_id"] = sp_id
+		parent_mon["current_form_id"] = str(snap.get("current_form_id", "")).strip_edges().to_lower()
 		parent_mon["is_fused"] = false
 		parent_mon["is_triple_fused"] = false
 		parent_mon.erase("triple_species_ids")
 		parent_mon.erase("triple_trio_id")
 		parent_mon.erase("original_parent_snapshots")
-		parent_mon["level"] = maxi(int(parent_mon.get("level", 1)), fused_lvl)
+		parent_mon.erase("original_host_snapshot")
+		parent_mon.erase("fused_partners_data")
+		parent_mon.erase("fused_partner_data")
+		parent_mon.erase("fusion_item_id")
+		parent_mon.erase("fusion_swapped_moves")
+		# Preserve original level (or raise if fused creature leveled above it), plus exact shiny/IVs/EVs/moves!
+		var orig_lvl := int(snap.get("level", fused_lvl)) if not snap.is_empty() else fused_lvl
+		parent_mon["level"] = maxi(orig_lvl, fused_lvl)
 		parent_mon["exp"] = int(parent_mon.get("exp", 0)) + split_exp
+		if snap.has("is_shiny"):
+			parent_mon["is_shiny"] = bool(snap["is_shiny"])
+		if snap.get("ivs") is Dictionary and not (snap["ivs"] as Dictionary).is_empty():
+			parent_mon["ivs"] = (snap["ivs"] as Dictionary).duplicate(true)
+		if snap.get("evs") is Dictionary and not (snap["evs"] as Dictionary).is_empty():
+			parent_mon["evs"] = (snap["evs"] as Dictionary).duplicate(true)
+		if snap.get("moves") is Array and not (snap["moves"] as Array).is_empty():
+			parent_mon["moves"] = (snap["moves"] as Array).duplicate(true)
 		if i == 0:
 			parent_mon["held_item"] = str(fused.get("held_item", parent_mon.get("held_item", "")))
 		_recalculate_member_stats(parent_mon)
@@ -4794,7 +8881,8 @@ func evolve_party_member(
 	party_index: int,
 	auto_save: bool = true,
 	ignore_everstone: bool = false,
-	relic_species_filter: String = ""
+	relic_species_filter: String = "",
+	target_species_override: String = ""
 ) -> Dictionary:
 	if party_index < 0 or party_index >= party.size():
 		return { "ok": false, "reason": "invalid_index" }
@@ -4804,9 +8892,26 @@ func evolve_party_member(
 		return _evolve_fused_party_member(party_index, auto_save, ignore_everstone, relic_species_filter)
 
 	var old_species_id: String = str(member.get("species_id", "")).to_lower()
-	var evo: Dictionary = get_species_evolution_entry(old_species_id)
+	var evo: Dictionary = {}
+	var clean_override := target_species_override.strip_edges().to_lower()
+	if old_species_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
+		if not clean_override.is_empty() and AmbreeEvolutionDB.is_ambree_evolution(clean_override):
+			var ae := AmbreeEvolutionDB.get_entry(clean_override)
+			evo = {
+				"into": clean_override,
+				"display_name": str(ae.get("display_name", clean_override.capitalize())),
+				"base_stats": (ae.get("base_stats", {}) as Dictionary).duplicate(true),
+				"signature_move": str(ae.get("move", "")),
+			}
+		else:
+			evo = AmbreeEvolutionDB.get_evolution_for_member(member)
+	else:
+		evo = get_species_evolution_entry(old_species_id)
 	if evo.is_empty():
 		return { "ok": false, "reason": "cannot_evolve" }
+	var req_mv := str(evo.get("required_move", "")).strip_edges().to_lower()
+	if not req_mv.is_empty() and not _member_knows_move(member, req_mv):
+		return { "ok": false, "reason": "missing_required_move", "required_move": req_mv }
 
 	if not ignore_everstone and has_everstone(party_index):
 		party_evolution_prevented.emit(party_index, "everstone")
@@ -4833,6 +8938,11 @@ func evolve_party_member(
 	var new_sp_data: Dictionary = get_species_data(new_species_id)
 	if not new_sp_data.is_empty() and new_sp_data.has("types"):
 		member["types"] = (new_sp_data["types"] as Array).duplicate()
+	if AmbreeEvolutionDB.is_ambree_evolution(new_species_id):
+		var std_abs := AmbreeEvolutionDB.get_standard_abilities(new_species_id)
+		if not std_abs.is_empty():
+			member["ability"] = std_abs[0]
+			member["ability_id"] = std_abs[0]
 
 	if evo.has("base_stats"):
 		member["base_stats"] = (evo["base_stats"] as Dictionary).duplicate(true)
@@ -4844,12 +8954,23 @@ func evolve_party_member(
 	mark_species_caught(new_species_id, bool(member.get("is_shiny", member.get("shiny", false))), false)
 	party_changed.emit()
 
-	# Check evolved species' learnset at current level
+	# Flush any deferred evolution-level move-learn toasts now using the evolved species name!
+	var learned_move_banners: Array[String] = flush_deferred_evolution_move_banners(party_index, true)
+	# Check evolved species' learnset at current level (+ Ambree evolution signature STAB move!)
 	var cur_level: int = int(member.get("level", 1))
 	var new_moves := get_moves_learned_at_level(new_species_id, cur_level)
+	var ambree_sig := AmbreeEvolutionDB.get_signature_move(new_species_id) if AmbreeEvolutionDB.is_ambree_evolution(new_species_id) else ""
+	if not ambree_sig.is_empty() and not new_moves.has(ambree_sig):
+		new_moves.insert(0, ambree_sig)
+	var unlocked_move_ids: Array[String] = []
 	for move_id in new_moves:
 		if not (member["moves"] as Array).has(move_id):
-			_queue_move_learn(party_index, move_id)
+			var learn_res := _apply_level_up_move_unlock(party_index, move_id, true)
+			if bool(learn_res.get("ok", false)):
+				unlocked_move_ids.append(move_id)
+				var b_txt := str(learn_res.get("banner_text", "")).strip_edges()
+				if not b_txt.is_empty() and not learned_move_banners.has(b_txt):
+					learned_move_banners.append(b_txt)
 
 	if auto_save:
 		save_game()
@@ -4862,6 +8983,8 @@ func evolve_party_member(
 		"old_display_name": old_display_name,
 		"display_name": str(member.get("display_name", new_display_name)),
 		"stat_gains": stat_gains,
+		"new_moves": unlocked_move_ids,
+		"learned_move_banners": learned_move_banners,
 	}
 
 
@@ -4951,17 +9074,25 @@ func _evolve_fused_party_member(
 	party_evolved.emit(party_index, old_species_id, new_species_id)
 	party_changed.emit()
 
+	# Flush deferred move-learn banners using evolved fusion display name, then check evolved halves
+	var learned_move_banners: Array[String] = flush_deferred_evolution_move_banners(party_index, true)
 	# Check learnsets for every evolved half at current level
 	var evolved_halves: Array[String] = []
 	if head_evolved:
 		evolved_halves.append(new_head)
 	if body_evolved and not evolved_halves.has(new_body):
 		evolved_halves.append(new_body)
+	var unlocked_move_ids: Array[String] = []
 	for evo_sp in evolved_halves:
 		var new_moves := get_moves_learned_at_level(evo_sp, cur_level)
 		for move_id in new_moves:
 			if not (member["moves"] as Array).has(move_id):
-				_queue_move_learn(party_index, move_id)
+				var learn_res := _apply_level_up_move_unlock(party_index, move_id, true)
+				if bool(learn_res.get("ok", false)):
+					unlocked_move_ids.append(move_id)
+					var b_txt := str(learn_res.get("banner_text", "")).strip_edges()
+					if not b_txt.is_empty() and not learned_move_banners.has(b_txt):
+						learned_move_banners.append(b_txt)
 
 	if auto_save:
 		save_game()
@@ -4972,6 +9103,8 @@ func _evolve_fused_party_member(
 		"head_evolved": head_evolved,
 		"body_evolved": body_evolved,
 		"old_head": old_head,
+		"new_moves": unlocked_move_ids,
+		"learned_move_banners": learned_move_banners,
 		"new_head": new_head,
 		"old_body": old_body,
 		"new_body": new_body,
@@ -4994,7 +9127,8 @@ func start_evolution_ceremony(
 	allow_cancel: bool = true,
 	fast_mode: bool = false,
 	font: Font = null,
-	relic_species_filter: String = ""
+	relic_species_filter: String = "",
+	target_species_override: String = ""
 ) -> EvolutionPopup:
 	if party_index < 0 or party_index >= party.size():
 		return null
@@ -5014,15 +9148,19 @@ func start_evolution_ceremony(
 			return null
 		next_sp = "%s_%s" % [str(fusion_plan["new_head"]), str(fusion_plan["new_body"])]
 	else:
-		var evo := get_species_evolution_entry(sp_id)
-		if evo.is_empty():
-			return null
-		next_sp = str(evo.get("into", "")).strip_edges().to_lower()
+		var clean_ov := target_species_override.strip_edges().to_lower()
+		if not clean_ov.is_empty():
+			next_sp = clean_ov
+		else:
+			var evo := get_member_evolution_entry(member)
+			if evo.is_empty():
+				return null
+			next_sp = str(evo.get("into", "")).strip_edges().to_lower()
 		if next_sp.is_empty():
 			return null
 
 	if not is_inside_tree():
-		evolve_party_member(party_index, true, not allow_cancel, relic_species_filter)
+		evolve_party_member(party_index, true, not allow_cancel, relic_species_filter, next_sp if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID else "")
 		return null
 
 	var popup := EvolutionPopup.new()
@@ -5056,10 +9194,87 @@ func start_evolution_ceremony(
 	return popup
 
 
+func can_use_plate_on_ambree(party_index: int, plate_item_id: String) -> bool:
+	if party_index < 0 or party_index >= party.size():
+		return false
+	var key := plate_item_id.strip_edges().to_lower()
+	if not AmbreeEvolutionDB.is_ambree_plate(key) or int(bag.get(key, 0)) <= 0:
+		return false
+	var member: Dictionary = party[party_index]
+	if bool(member.get("is_egg", false)):
+		return false
+	if bool(member.get("is_fused", false)):
+		var h_id := str(member.get("head_species_id", member.get("head_id", ""))).strip_edges().to_lower()
+		var b_id := str(member.get("body_species_id", member.get("body_id", ""))).strip_edges().to_lower()
+		return h_id == AmbreeEvolutionDB.BASE_SPECIES_ID or b_id == AmbreeEvolutionDB.BASE_SPECIES_ID
+	return str(member.get("species_id", "")).strip_edges().to_lower() == AmbreeEvolutionDB.BASE_SPECIES_ID
+
+
+func use_plate_on_ambree(
+	party_index: int,
+	plate_item_id: String,
+	fast_mode: bool = false,
+	font: Font = null,
+	auto_save: bool = true
+) -> Dictionary:
+	## Resonates an Arceus Elemental Plate with Ambree (non-consuming so the unique Plate
+	## stays available for Arceus Multitype!), evolving Ambree into its corresponding type form.
+	if not can_use_plate_on_ambree(party_index, plate_item_id):
+		return { "ok": false, "reason": "incompatible" }
+	var key := plate_item_id.strip_edges().to_lower()
+	var pev := AmbreeEvolutionDB.get_plate_evolution(key)
+	var target_sp := str(pev.get("species_id", "")).strip_edges().to_lower()
+	if target_sp.is_empty():
+		return { "ok": false, "reason": "unknown_plate" }
+	var member: Dictionary = party[party_index]
+	if bool(member.get("is_fused", false)):
+		var plan := EvolutionManager.evaluate_party_evolution(party_index, key)
+		if not bool(plan.get("can_evolve", false)):
+			return { "ok": false, "reason": "fusion_incompatible" }
+		var cres := EvolutionManager.commit_evolution(plan, null, auto_save)
+		return {
+			"ok": bool(cres.get("ok", false)),
+			"plate_id": key,
+			"target_species_id": str(cres.get("final_species_id", target_sp)),
+			"target_name": str(plan.get("new_name", target_sp.capitalize())),
+			"commit": cres,
+		}
+	var popup := start_evolution_ceremony(party_index, false, fast_mode, font, AmbreeEvolutionDB.BASE_SPECIES_ID, target_sp)
+	if auto_save and popup == null:
+		save_game()
+	return {
+		"ok": true,
+		"popup": popup,
+		"plate_id": key,
+		"target_species_id": target_sp,
+		"target_name": str(pev.get("display_name", target_sp.capitalize())),
+		"signature_move": str(pev.get("move", "")),
+	}
+
+
+func has_ambree_in_party() -> bool:
+	for raw_m in party:
+		if not (raw_m is Dictionary):
+			continue
+		var m := raw_m as Dictionary
+		if bool(m.get("is_egg", false)):
+			continue
+		if str(m.get("species_id", "")).strip_edges().to_lower() == AmbreeEvolutionDB.BASE_SPECIES_ID:
+			return true
+		if bool(m.get("is_fused", false)):
+			if str(m.get("head_species_id", "")).strip_edges().to_lower() == AmbreeEvolutionDB.BASE_SPECIES_ID:
+				return true
+			if str(m.get("body_species_id", "")).strip_edges().to_lower() == AmbreeEvolutionDB.BASE_SPECIES_ID:
+				return true
+	return false
+
+
 func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
 	var key := relic_item_id.strip_edges().to_lower()
+	if AmbreeEvolutionDB.is_ambree_plate(key):
+		return can_use_plate_on_ambree(party_index, key)
 	if not EVOLUTION_RELICS.has(key) or int(bag.get(key, 0)) <= 0:
 		return false
 	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
@@ -5075,9 +9290,11 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 
 
 func use_evolution_relic(party_index: int, relic_item_id: String, fast_mode: bool = false, font: Font = null, auto_save: bool = true) -> Dictionary:
+	var key := relic_item_id.strip_edges().to_lower()
+	if AmbreeEvolutionDB.is_ambree_plate(key):
+		return use_plate_on_ambree(party_index, key, fast_mode, font, auto_save)
 	if not can_use_evolution_relic(party_index, relic_item_id):
 		return { "ok": false, "reason": "incompatible" }
-	var key := relic_item_id.strip_edges().to_lower()
 	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
 	bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
 	if int(bag[key]) == 0:
@@ -5113,8 +9330,43 @@ func _show_next_evolution_popup() -> void:
 # G. Storage Box (PC System)
 # ==============================================================================
 
+func is_species_seen(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	var entry: Dictionary = paleodex.get(key, {}) as Dictionary
+	return bool(entry.get("seen", false)) or bool(entry.get("caught", false))
+
+
+func is_species_caught(species_id: String) -> bool:
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	var entry: Dictionary = paleodex.get(key, {}) as Dictionary
+	return bool(entry.get("caught", false))
+
+
+func is_species_registered(species_id: String) -> bool:
+	## Returns true if the species (or an alternate form of it) is registered in the Paleodex
+	## (seen or caught) or currently present in the active party or AmberBox storage.
+	var key := species_id.strip_edges().to_lower()
+	if key.is_empty():
+		return true
+	if is_species_seen(key) or is_species_caught(key):
+		return true
+	for arr in [party, storage_box]:
+		for pm in arr:
+			if pm is Dictionary:
+				var pid := str((pm as Dictionary).get("species_id", "")).strip_edges().to_lower()
+				var base_id := str((pm as Dictionary).get("base_species_id", "")).strip_edges().to_lower()
+				if pid == key or base_id == key or pid.begins_with(key + "_"):
+					return true
+	return false
+
+
 func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> Dictionary:
 	var mon: Dictionary = _normalize_creature_dict(creature_data)
+	var was_new_species := not is_species_caught(str(mon.get("species_id", "")))
 	var destination: String = ""
 	var idx: int = -1
 
@@ -5129,7 +9381,12 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 		destination = "storage_box"
 		storage_box_changed.emit()
 
-	mark_species_caught(str(mon.get("species_id", "")), bool(mon.get("is_shiny", mon.get("shiny", false))), false)
+	var cap_sp := str(mon.get("species_id", ""))
+	mark_species_caught(cap_sp, bool(mon.get("is_shiny", mon.get("shiny", false))), false)
+	if OriginalLegendariesDB.is_original_legendary(cap_sp):
+		unlock_original_legendary_plaque(cap_sp, false)
+	var granted_legendary_items := LegendaryFormManager.grant_rewards_for_captured_species(cap_sp, self)
+	var granted_meteorite := granted_legendary_items.has("cosmic_meteorite")
 	creature_caught.emit(mon, destination)
 	if auto_save:
 		save_game()
@@ -5138,6 +9395,9 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 		"ok": true,
 		"destination": destination,
 		"index": idx,
+		"was_new_species": was_new_species,
+		"granted_cosmic_meteorite": granted_meteorite,
+		"granted_legendary_items": granted_legendary_items,
 	}
 
 
@@ -5306,6 +9566,82 @@ func can_use_nature_mint(party_index: int, item_id: String) -> bool:
 	return cur_eff != target_nature
 
 
+func set_game_mode_config(cfg: Dictionary, auto_save: bool = false) -> Dictionary:
+	var norm := GameModeConfig.normalize_config(cfg)
+	game_mode_config = norm
+	game_mode = str(norm.get("mode", GameModeConfig.MODE_CLASSIC))
+	is_extinction_mode = bool(norm.get("extinction_mode", false))
+	if auto_save:
+		save_game()
+	return game_mode_config.duplicate(true)
+
+
+func apply_amber_bottle_cap(
+	party_index: int,
+	stat_key: String = "atk",
+	use_gold_cap: bool = false,
+	auto_save: bool = true
+) -> Dictionary:
+	## Rimwatch Camp Hyper Training: spends an Amber Bottle Cap (1 IV -> 31) or
+	## Gold Amber Bottle Cap (all 6 IVs -> 31), persists `hyper_trained_stats`, and recalculates stats!
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var cap_item := "gold_amber_bottle_cap" if use_gold_cap else "amber_bottle_cap"
+	if int(bag.get(cap_item, 0)) <= 0:
+		return { "ok": false, "reason": "no_bottle_cap", "item_id": cap_item }
+	var member: Dictionary = party[party_index]
+	var ivs: Dictionary = (member.get("ivs", {}) as Dictionary).duplicate(true) if member.get("ivs") is Dictionary else {}
+	for k in EV_STAT_KEYS:
+		if not ivs.has(k):
+			ivs[k] = 15
+	var ht_list: Array[String] = []
+	if member.get("hyper_trained_stats") is Array:
+		for raw_k in (member["hyper_trained_stats"] as Array):
+			var ks := str(raw_k).strip_edges().to_lower()
+			if EV_STAT_KEYS.has(ks) and not ht_list.has(ks):
+				ht_list.append(ks)
+	var trained_now: Array[String] = []
+	if use_gold_cap:
+		for k in EV_STAT_KEYS:
+			ivs[k] = 31
+			if not ht_list.has(k):
+				ht_list.append(k)
+			trained_now.append(k)
+	else:
+		var clean_sk := stat_key.strip_edges().to_lower()
+		if not EV_STAT_KEYS.has(clean_sk):
+			clean_sk = "atk"
+		ivs[clean_sk] = 31
+		if not ht_list.has(clean_sk):
+			ht_list.append(clean_sk)
+		trained_now.append(clean_sk)
+
+	member["ivs"] = ivs
+	member["hyper_trained_stats"] = ht_list
+	var stat_changes: Dictionary = _recalculate_member_stats(member)
+	member["hp"] = mini(int(member.get("max_hp", 20)), maxi(int(member.get("hp", 20)), 1))
+
+	var rem := maxi(0, int(bag.get(cap_item, 0)) - 1)
+	if rem <= 0:
+		bag.erase(cap_item)
+	else:
+		bag[cap_item] = rem
+
+	if AudioManager != null:
+		AudioManager.play_sfx("stat_up", 0.04, -1.0)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"item_id": cap_item,
+		"trained_stats": trained_now,
+		"hyper_trained_stats": ht_list,
+		"remaining": rem,
+		"stat_changes": stat_changes,
+	}
+
+
 func apply_nature_mint(party_index: int, mint_item_id: String, auto_save: bool = true) -> Dictionary:
 	var item_key := mint_item_id.strip_edges().to_lower()
 	if not can_use_nature_mint(party_index, item_key):
@@ -5370,7 +9706,30 @@ func use_nature_mint(party_index: int, item_id: String, auto_save: bool = true) 
 
 func get_species_standard_abilities(species_id: String) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
+	if DeoxysFormDB.FORM_ORDER.has(key):
+		key = DeoxysFormDB.BASE_SPECIES_ID
 	var out: Array[String] = []
+	if LegendaryFormManager.has_form(key):
+		var fab := str(LegendaryFormManager.get_form_data(key).get("ability_id", "")).strip_edges().to_lower()
+		if not fab.is_empty():
+			out.append(fab)
+			return out
+	if ChonkSpeciesDB.is_chonk(key):
+		return ChonkSpeciesDB.get_standard_abilities()
+	if AmbreeEvolutionDB.is_ambree_line(key):
+		return AmbreeEvolutionDB.get_standard_abilities(key)
+	if OriginalLegendariesDB.is_original_legendary(key):
+		var oab := str(OriginalLegendariesDB.get_entry(key).get("ability_id", "")).strip_edges().to_lower()
+		if not oab.is_empty():
+			out.append(oab)
+			return out
+	if LegendaryFormManager.has_base_species(key):
+		for ab in (LegendaryFormManager.get_base_species_data(key).get("abilities", []) as Array):
+			var cl := str(ab).strip_edges().to_lower()
+			if not cl.is_empty() and not out.has(cl):
+				out.append(cl)
+		if not out.is_empty():
+			return out
 	if SPECIES_STANDARD_ABILITIES.has(key):
 		for ab in (SPECIES_STANDARD_ABILITIES[key] as Array):
 			var clean := str(ab).strip_edges().to_lower().replace(" ", "_")
@@ -5533,14 +9892,29 @@ func apply_ability_patch(party_index: int, target_hidden_ability: String = "", a
 
 
 func buy_item(item_id: String, unit_price: int, quantity: int = 1, auto_save: bool = true) -> bool:
-	if item_id.is_empty() or unit_price < 0 or quantity <= 0:
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty() or unit_price < 0 or quantity <= 0:
 		return false
+	if PokeBallDatabase.is_special_reward_ball(key):
+		return false
+	# Reusable TMs cannot be bought twice (prevents wasting currency on duplicates)
+	if key.begins_with("tm_"):
+		if has_tm(key):
+			return false
+		quantity = 1
 	var total_cost: int = unit_price * quantity
 	if wallet < total_cost:
 		return false
 	wallet -= total_cost
 	wallet_changed.emit(wallet)
-	bag[item_id] = int(bag.get(item_id, 0)) + quantity
+	if key.begins_with("tm_"):
+		grant_tm(key, "shop", "", false)
+	else:
+		bag[key] = int(bag.get(key, 0)) + quantity
+	# Classic Pokémon Mart Bonus: Buying 10+ Poké Balls awards 1 free Premier Ball per 10 bought!
+	if PokeBallDatabase.is_ball_item(key) and PokeBallDatabase.normalize_ball_id(key) == "poke_ball" and quantity >= 10:
+		var bonus_premier: int = int(quantity / 10)
+		bag["premier_ball"] = int(bag.get("premier_ball", 0)) + bonus_premier
 	if auto_save:
 		save_game()
 	return true
@@ -5595,10 +9969,17 @@ func buy_bp_item(item_id: String, bp_unit_cost: int, quantity: int = 1, auto_sav
 	var key := item_id.strip_edges().to_lower()
 	if key.is_empty() or bp_unit_cost <= 0 or quantity <= 0:
 		return false
+	if key.begins_with("tm_"):
+		if has_tm(key):
+			return false
+		quantity = 1
 	var total_bp: int = bp_unit_cost * quantity
 	if not spend_battle_points(total_bp, false):
 		return false
-	bag[key] = int(bag.get(key, 0)) + quantity
+	if key.begins_with("tm_"):
+		grant_tm(key, "bp_exchange", "", false)
+	else:
+		bag[key] = int(bag.get(key, 0)) + quantity
 	if auto_save:
 		save_game()
 	return true
@@ -5612,6 +9993,30 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 		return { "ok": false, "reason": "no_item" }
 
 	var spec: Dictionary = RECOVERY_ITEMS[key] as Dictionary
+	if bool(spec.get("level_up", false)):
+		return use_rare_candy(party_index, true, auto_save)
+	var exp_grant: int = int(spec.get("exp_grant", 0))
+	if exp_grant > 0:
+		var mon_exp: Dictionary = party[party_index]
+		if bool(mon_exp.get("is_egg", false)):
+			return { "ok": false, "reason": "is_egg" }
+		if int(mon_exp.get("level", 1)) >= MAX_LEVEL:
+			return { "ok": false, "reason": "max_level" }
+		var exp_res := award_party_exp(party_index, exp_grant, false)
+		if int(exp_res.get("total", 0)) <= 0:
+			return { "ok": false, "reason": "no_effect" }
+		bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
+		if int(bag[key]) == 0:
+			bag.erase(key)
+		party_changed.emit()
+		if auto_save:
+			save_game()
+		return {
+			"ok": true,
+			"exp_gained": int(exp_res.get("total", exp_grant)),
+			"levels_gained": int(exp_res.get("levels_gained", 0)),
+			"new_level": int(exp_res.get("new_level", int(mon_exp.get("level", 1)))),
+		}
 	var mon: Dictionary = party[party_index]
 	if bool(mon.get("is_egg", false)):
 		return { "ok": false, "reason": "is_egg" }
@@ -5642,8 +10047,10 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 			mon["hp"] = new_hp
 			applied = true
 		if cure_st and not cur_status.is_empty():
-			mon["status"] = ""
-			applied = true
+			var c_filter: Array = spec.get("cure_filter", []) as Array
+			if c_filter.is_empty() or c_filter.has(cur_status.to_lower()):
+				mon["status"] = ""
+				applied = true
 
 	if not applied:
 		return { "ok": false, "reason": "no_effect" }
@@ -5656,6 +10063,954 @@ func use_recovery_item(party_index: int, item_id: String, auto_save: bool = true
 	if auto_save:
 		save_game()
 	return { "ok": true, "healed": healed, "cured_status": cure_st and not cur_status.is_empty() }
+
+
+func get_berry_data(berry_id: String) -> Dictionary:
+	var key := berry_id.strip_edges().to_lower()
+	if BERRIES.has(key):
+		return BERRIES[key] as Dictionary
+	return {}
+
+
+func is_berry_item(item_id: String) -> bool:
+	return BERRIES.has(item_id.strip_edges().to_lower())
+
+
+func use_berry_item(party_index: int, berry_id: String, auto_save: bool = true) -> Dictionary:
+	## Out-of-battle Bag consumption of Mesozoic Berries (HP heal or Status cure).
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var key := berry_id.strip_edges().to_lower()
+	if not BERRIES.has(key) or int(bag.get(key, 0)) <= 0:
+		return { "ok": false, "reason": "no_item" }
+
+	var spec: Dictionary = BERRIES[key] as Dictionary
+	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
+	var cur_hp: int = int(mon.get("hp", 0))
+	var max_hp_v: int = maxi(1, int(mon.get("max_hp", 1)))
+	if cur_hp <= 0:
+		return { "ok": false, "reason": "fainted" }
+
+	var applied := false
+	var healed := 0
+	var cured_st := false
+
+	var flat_h: int = int(spec.get("heal_flat", 0))
+	var pct_h: float = float(spec.get("heal_pct", 0.0))
+	var total_heal: int = flat_h + (maxi(1, int(round(float(max_hp_v) * pct_h))) if pct_h > 0.0 else 0)
+	if total_heal > 0 and cur_hp < max_hp_v:
+		var new_hp: int = mini(max_hp_v, cur_hp + total_heal)
+		healed = new_hp - cur_hp
+		mon["hp"] = new_hp
+		applied = true
+
+	var cur_status: String = str(mon.get("status", "")).strip_edges().to_lower()
+	var cures: Array = spec.get("cures_statuses", []) as Array
+	if not cur_status.is_empty() and cures.has(cur_status):
+		mon["status"] = ""
+		cured_st = true
+		applied = true
+
+	if not applied:
+		return { "ok": false, "reason": "battle_only_or_no_effect" if float(spec.get("speed_haste_bonus", 0.0)) > 0.0 else "no_effect" }
+
+	bag[key] = maxi(0, int(bag.get(key, 0)) - 1)
+	if int(bag[key]) == 0:
+		bag.erase(key)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "healed": healed, "cured_status": cured_st }
+
+
+func is_berry_tree_ripe(tree_id: String) -> bool:
+	var key := tree_id.strip_edges().to_lower()
+	if key.is_empty() or not berry_tree_states.has(key):
+		return true
+	var st: Dictionary = berry_tree_states[key] as Dictionary
+	if not bool(st.get("harvested", false)):
+		return true
+	var battles_elapsed: int = completed_battles_count - int(st.get("harvested_at_battles", 0))
+	var time_elapsed: float = playtime_seconds - float(st.get("harvested_at_playtime", 0.0))
+	if battles_elapsed >= BERRY_REGROW_BATTLES or time_elapsed >= BERRY_REGROW_PLAYTIME_SEC:
+		st["harvested"] = false
+		berry_tree_states[key] = st
+		berry_tree_changed.emit(key, true)
+		return true
+	return false
+
+
+func get_berry_tree_battles_remaining(tree_id: String) -> int:
+	if is_berry_tree_ripe(tree_id):
+		return 0
+	var key := tree_id.strip_edges().to_lower()
+	var st: Dictionary = berry_tree_states.get(key, {}) as Dictionary
+	return maxi(1, BERRY_REGROW_BATTLES - (completed_battles_count - int(st.get("harvested_at_battles", 0))))
+
+
+func harvest_berry_tree(tree_id: String, berry_id: String, yield_count: int = -1, auto_save: bool = true) -> Dictionary:
+	var clean_tid := tree_id.strip_edges().to_lower()
+	var clean_bid := berry_id.strip_edges().to_lower()
+	if not BERRIES.has(clean_bid):
+		clean_bid = "oran_sap_berry"
+	if not is_berry_tree_ripe(clean_tid):
+		return {
+			"ok": false,
+			"reason": "already_harvested",
+			"battles_remaining": get_berry_tree_battles_remaining(clean_tid),
+		}
+	var qty: int = clampi(yield_count, 1, 3) if yield_count > 0 else randi_range(1, 3)
+	bag[clean_bid] = int(bag.get(clean_bid, 0)) + qty
+	if not clean_tid.is_empty():
+		berry_tree_states[clean_tid] = {
+			"harvested": true,
+			"harvested_at_battles": completed_battles_count,
+			"harvested_at_playtime": playtime_seconds,
+			"berry_id": clean_bid,
+		}
+		berry_tree_changed.emit(clean_tid, false)
+	var meta: Dictionary = BERRIES[clean_bid] as Dictionary
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"tree_id": clean_tid,
+		"berry_id": clean_bid,
+		"quantity": qty,
+		"display_name": str(meta.get("display_name", clean_bid.replace("_", " ").capitalize())),
+	}
+
+
+func refresh_berry_tree_regrowth() -> int:
+	var regrown_count := 0
+	for raw_tid in berry_tree_states.keys():
+		var tid := str(raw_tid)
+		var st: Dictionary = berry_tree_states[tid] as Dictionary
+		if bool(st.get("harvested", false)) and is_berry_tree_ripe(tid):
+			regrown_count += 1
+	regrown_count += refresh_berry_plots(0)
+	regrown_count += refresh_honey_trees(false)
+	if (completed_battles_count - stall_rare_pick_battles_at) >= STALL_RARE_PICK_REFRESH_BATTLES:
+		refresh_stall_rare_pick(false)
+	return regrown_count
+
+
+func advance_berry_regrowth_step(steps: int = 1) -> int:
+	## Advances Berry Tree regrowth, Gen 3/4 Berry Plots (+1 full stage), Honey Trees (attracted on rest), & Stall Rare Pick!
+	if steps <= 0:
+		return 0
+	completed_battles_count += steps
+	var adv_plots := refresh_berry_plots(1)
+	var adv_honey := refresh_honey_trees(true)
+	refresh_stall_rare_pick(false)
+	return refresh_berry_tree_regrowth() + adv_plots + adv_honey
+
+
+# ==============================================================================
+# Gen 3/4 Berry Planting, Mulching, Watering (Amber-Gourd Pail) & Gen 8 Ambushes
+# ==============================================================================
+
+func has_amber_gourd_pail() -> bool:
+	return (
+		bool(get_flag(StoryFlags.HAS_AMBER_GOURD_PAIL, false))
+		or bool(get_flag(StoryFlags.HAS_WATERING_PAIL, false))
+		or int(bag.get("amber_gourd_pail", 0)) > 0
+	)
+
+
+func grant_amber_gourd_pail(auto_save: bool = false) -> bool:
+	var already := has_amber_gourd_pail()
+	set_flag(StoryFlags.HAS_AMBER_GOURD_PAIL, true, false)
+	set_flag(StoryFlags.HAS_WATERING_PAIL, true, false)
+	bag["amber_gourd_pail"] = maxi(1, int(bag.get("amber_gourd_pail", 0)))
+	if auto_save:
+		save_game()
+	return not already
+
+
+func ensure_berry_plot(plot_id: String, native_berry_id: String = "oran_sap_berry", default_stage: int = BerryPlotStage.RIPE) -> Dictionary:
+	var pid := plot_id.strip_edges().to_lower()
+	var nbid := native_berry_id.strip_edges().to_lower()
+	if not BERRIES.has(nbid):
+		nbid = "oran_sap_berry"
+	if not berry_plots.has(pid):
+		var init_stage := clampi(default_stage, BerryPlotStage.EMPTY, BerryPlotStage.RIPE)
+		berry_plots[pid] = {
+			"stage": init_stage,
+			"berry_id": nbid if init_stage > BerryPlotStage.EMPTY else "",
+			"native_berry_id": nbid,
+			"is_watered": false,
+			"watered_stages": 0,
+			"mulched": false,
+			"last_stage_battles": completed_battles_count,
+			"last_stage_playtime": playtime_seconds,
+			"empty_since_battles": completed_battles_count,
+		}
+	return berry_plots[pid] as Dictionary
+
+
+func get_berry_plot(plot_id: String) -> Dictionary:
+	var pid := plot_id.strip_edges().to_lower()
+	if berry_plots.has(pid):
+		return berry_plots[pid] as Dictionary
+	return {}
+
+
+func apply_mulch_to_plot(plot_id: String, auto_save: bool = false) -> Dictionary:
+	## Applies Rich Volcanic Mulch onto empty Berry Soil (+2 bonus yield & 50% faster growth!).
+	var pid := plot_id.strip_edges().to_lower()
+	if pid.is_empty():
+		return { "ok": false, "reason": "invalid_plot" }
+	if int(bag.get("rich_volcanic_mulch", 0)) <= 0:
+		return { "ok": false, "reason": "no_mulch" }
+	var plot := ensure_berry_plot(pid, "oran_sap_berry", BerryPlotStage.EMPTY)
+	if int(plot.get("stage", BerryPlotStage.EMPTY)) != BerryPlotStage.EMPTY:
+		return { "ok": false, "reason": "not_empty" }
+	if bool(plot.get("mulched", false)):
+		return { "ok": false, "reason": "already_mulched" }
+	bag["rich_volcanic_mulch"] = maxi(0, int(bag.get("rich_volcanic_mulch", 0)) - 1)
+	if int(bag.get("rich_volcanic_mulch", 0)) <= 0:
+		bag.erase("rich_volcanic_mulch")
+	plot["mulched"] = true
+	berry_plots[pid] = plot
+	berry_plot_changed.emit(pid, BerryPlotStage.EMPTY, bool(plot.get("is_watered", false)))
+	if auto_save:
+		save_game()
+	return { "ok": true, "plot_id": pid, "mulched": true }
+
+
+func plant_berry_in_plot(plot_id: String, berry_id: String, auto_save: bool = false, use_mulch: bool = false) -> Dictionary:
+	var pid := plot_id.strip_edges().to_lower()
+	var bid := berry_id.strip_edges().to_lower()
+	if pid.is_empty() or not BERRIES.has(bid):
+		return { "ok": false, "reason": "invalid_berry" }
+	if int(bag.get(bid, 0)) <= 0:
+		return { "ok": false, "reason": "none_in_bag" }
+	var plot := ensure_berry_plot(pid, bid, BerryPlotStage.EMPTY)
+	if int(plot.get("stage", BerryPlotStage.EMPTY)) != BerryPlotStage.EMPTY:
+		return { "ok": false, "reason": "not_empty" }
+	var mulched_now: bool = bool(plot.get("mulched", false))
+	if use_mulch and not mulched_now and int(bag.get("rich_volcanic_mulch", 0)) > 0:
+		bag["rich_volcanic_mulch"] = maxi(0, int(bag.get("rich_volcanic_mulch", 0)) - 1)
+		if int(bag.get("rich_volcanic_mulch", 0)) <= 0:
+			bag.erase("rich_volcanic_mulch")
+		mulched_now = true
+	bag[bid] = maxi(0, int(bag.get(bid, 0)) - 1)
+	if int(bag.get(bid, 0)) <= 0:
+		bag.erase(bid)
+	plot["stage"] = BerryPlotStage.SEED
+	plot["berry_id"] = bid
+	plot["is_watered"] = false
+	plot["watered_stages"] = 0
+	plot["mulched"] = mulched_now
+	plot["last_stage_battles"] = completed_battles_count
+	plot["last_stage_playtime"] = playtime_seconds
+	berry_plots[pid] = plot
+	berry_plot_changed.emit(pid, BerryPlotStage.SEED, false)
+	if auto_save:
+		save_game()
+	return { "ok": true, "plot_id": pid, "berry_id": bid, "stage": BerryPlotStage.SEED, "mulched": mulched_now }
+
+
+func water_berry_plot(plot_id: String, auto_save: bool = false) -> Dictionary:
+	var pid := plot_id.strip_edges().to_lower()
+	if not has_amber_gourd_pail():
+		return { "ok": false, "reason": "no_pail" }
+	var plot := get_berry_plot(pid)
+	if plot.is_empty():
+		return { "ok": false, "reason": "missing_plot" }
+	var stg := int(plot.get("stage", BerryPlotStage.EMPTY))
+	if stg <= BerryPlotStage.EMPTY or stg >= BerryPlotStage.RIPE:
+		return { "ok": false, "reason": "wrong_stage" }
+	var already_wet := bool(plot.get("is_watered", false))
+	plot["is_watered"] = true
+	if not already_wet:
+		plot["watered_stages"] = int(plot.get("watered_stages", 0)) + 1
+	berry_plots[pid] = plot
+	berry_plot_changed.emit(pid, stg, true)
+	var extra_watered: int = 0
+	if has_portable_amber_pail():
+		# Portable Amber-Pail Upgrade (3-Mission Milestone): waters all adjacent/planted Berry Soil patches at once!
+		extra_watered = water_all_planted_berry_plots(false)
+	if auto_save:
+		save_game()
+	return { "ok": true, "plot_id": pid, "stage": stg, "watered_stages": int(plot["watered_stages"]), "already_wet": already_wet, "portable_extra_watered": extra_watered }
+
+
+func water_all_planted_berry_plots(auto_save: bool = false) -> int:
+	## Botany Synergy: Tropical Rain automatically waters all planted outdoor Berry Soil Patches!
+	var newly_watered: int = 0
+	for raw_pid in berry_plots.keys():
+		var pid := str(raw_pid)
+		var plot: Dictionary = berry_plots[pid] as Dictionary
+		var stg: int = int(plot.get("stage", BerryPlotStage.EMPTY))
+		if stg <= BerryPlotStage.EMPTY or stg >= BerryPlotStage.RIPE:
+			continue
+		if not bool(plot.get("is_watered", false)):
+			plot["is_watered"] = true
+			plot["watered_stages"] = int(plot.get("watered_stages", 0)) + 1
+			berry_plots[pid] = plot
+			berry_plot_changed.emit(pid, stg, true)
+			newly_watered += 1
+	if auto_save and newly_watered > 0:
+		save_game()
+	return newly_watered
+
+
+func get_berry_plot_bonus_yield(plot_id: String) -> int:
+	var plot := get_berry_plot(plot_id)
+	var ws := int(plot.get("watered_stages", 0))
+	var water_bonus: int = 2 if ws >= 2 else (1 if ws == 1 else 0)
+	var mulch_bonus: int = 2 if bool(plot.get("mulched", false)) else 0
+	return water_bonus + mulch_bonus
+
+
+func clear_berry_plot_after_harvest(plot_id: String, native_berry_id: String = "oran_sap_berry", auto_save: bool = false) -> Dictionary:
+	var pid := plot_id.strip_edges().to_lower()
+	var nbid := native_berry_id.strip_edges().to_lower()
+	if not BERRIES.has(nbid):
+		nbid = "oran_sap_berry"
+	var plot := ensure_berry_plot(pid, nbid, BerryPlotStage.EMPTY)
+	plot["stage"] = BerryPlotStage.EMPTY
+	plot["berry_id"] = ""
+	plot["native_berry_id"] = nbid
+	plot["is_watered"] = false
+	plot["watered_stages"] = 0
+	plot["mulched"] = false
+	plot["last_stage_battles"] = completed_battles_count
+	plot["last_stage_playtime"] = playtime_seconds
+	plot["empty_since_battles"] = completed_battles_count
+	berry_plots[pid] = plot
+	berry_tree_states[pid] = {
+		"harvested": true,
+		"harvested_at_battles": completed_battles_count,
+		"harvested_at_playtime": playtime_seconds,
+		"berry_id": nbid,
+	}
+	berry_plot_changed.emit(pid, BerryPlotStage.EMPTY, false)
+	berry_tree_changed.emit(pid, false)
+	if auto_save:
+		save_game()
+	return plot
+
+
+func refresh_berry_plots(sleep_stage_bonus: int = 0) -> int:
+	## Advances planted plots:
+	##  - Normal: +1 stage per 2 battles (or 4 min play)
+	##  - Watered or Mulched: faster growth (+1 stage per 1 battle; Mulched + Watered can advance +2!)
+	##  - Sleeping in bed: +1 full stage immediately (`sleep_stage_bonus = 1`)
+	##  - Empty unplanted plots auto-sprout a wild native seed after 5 battles!
+	var changed_count := 0
+	for raw_pid in berry_plots.keys():
+		var pid := str(raw_pid)
+		var plot: Dictionary = berry_plots[pid] as Dictionary
+		var stg: int = int(plot.get("stage", BerryPlotStage.EMPTY))
+		if stg == BerryPlotStage.EMPTY:
+			var empty_elapsed: int = completed_battles_count - int(plot.get("empty_since_battles", completed_battles_count))
+			if empty_elapsed >= BERRY_AUTO_SPROUT_BATTLES:
+				var nbid: String = str(plot.get("native_berry_id", "oran_sap_berry"))
+				plot["stage"] = BerryPlotStage.SEED
+				plot["berry_id"] = nbid
+				plot["is_watered"] = false
+				plot["watered_stages"] = 0
+				plot["last_stage_battles"] = completed_battles_count
+				plot["last_stage_playtime"] = playtime_seconds
+				berry_plots[pid] = plot
+				berry_plot_changed.emit(pid, BerryPlotStage.SEED, false)
+				changed_count += 1
+			continue
+		if stg >= BerryPlotStage.RIPE:
+			continue
+		var wet: bool = bool(plot.get("is_watered", false))
+		var mulched: bool = bool(plot.get("mulched", false))
+		var tea_boost: int = 1 if tea_berry_growth_charges > 0 else 0
+		var req_battles: int = maxi(1, (1 if (wet or mulched) else BERRY_STAGE_BATTLES) - tea_boost)
+		var speed_mult: float = (0.5 if wet else 1.0) * (0.5 if mulched else 1.0)
+		var req_sec: float = maxf(60.0, BERRY_STAGE_PLAYTIME_SEC * speed_mult)
+		var b_elapsed: int = completed_battles_count - int(plot.get("last_stage_battles", completed_battles_count))
+		var t_elapsed: float = playtime_seconds - float(plot.get("last_stage_playtime", playtime_seconds))
+		var advance_n: int = maxi(0, sleep_stage_bonus)
+		if advance_n <= 0:
+			if b_elapsed >= req_battles:
+				advance_n = maxi(1, int(b_elapsed / maxi(1, req_battles)))
+				if wet and mulched and advance_n == 1:
+					advance_n = 2
+			elif t_elapsed >= req_sec:
+				advance_n = maxi(1, int(t_elapsed / maxf(1.0, req_sec)))
+		if advance_n > 0:
+			var new_stg: int = mini(BerryPlotStage.RIPE, stg + advance_n)
+			plot["stage"] = new_stg
+			plot["is_watered"] = false # Soil dries out gently after advancing a growth stage
+			plot["last_stage_battles"] = completed_battles_count
+			plot["last_stage_playtime"] = playtime_seconds
+			berry_plots[pid] = plot
+			berry_plot_changed.emit(pid, new_stg, false)
+			if new_stg == BerryPlotStage.RIPE:
+				if berry_tree_states.has(pid):
+					(berry_tree_states[pid] as Dictionary)["harvested"] = false
+				berry_tree_changed.emit(pid, true)
+			changed_count += 1
+	if changed_count > 0 and tea_berry_growth_charges > 0:
+		tea_berry_growth_charges = maxi(0, tea_berry_growth_charges - 1)
+	return changed_count
+
+
+func roll_rare_tree_sap_drop(source_id: String = "", force_drop: int = -1) -> bool:
+	## 15% chance (+25% with Relic Finder Charm!) on shaking a ripe Berry Tree or finishing a Honey Tree battle to drop a Fossilized Sap Chunk!
+	var eff_chance: float = clampf(RARE_TREE_SAP_DROP_CHANCE + (RELIC_FINDER_CHARM_BONUS if has_relic_finder_charm() else 0.0), 0.0, 0.95)
+	var dropped: bool = (force_drop == 1) if force_drop >= 0 else (randf() < eff_chance)
+	if dropped:
+		bag["fossilized_sap_chunk"] = int(bag.get("fossilized_sap_chunk", 0)) + 1
+		rare_sap_dropped.emit(source_id, 1)
+	return dropped
+
+
+func resolve_berry_ambush_outcome(outcome: String, battle_context: Dictionary) -> Dictionary:
+	## Resolves Gen 8 Canopy Ambush consequences after battle:
+	##  - Win or Catch: keep ALL shaken berries + 1 bonus rare berry (Lum-Amber or Swift-Salac) + 15% Fossilized Sap Chunk!
+	##  - Flee or Defeat/Blackout: ambusher steals HALF the shaken berry pile!
+	if not bool(battle_context.get("is_berry_ambush", false)):
+		return {}
+	var pid := str(battle_context.get("ambush_plot_id", "")).strip_edges().to_lower()
+	var bid := str(battle_context.get("ambush_berry_id", "oran_sap_berry")).strip_edges().to_lower()
+	var native_bid := str(battle_context.get("ambush_native_berry_id", bid)).strip_edges().to_lower()
+	if not BERRIES.has(bid):
+		bid = "oran_sap_berry"
+	var pile: int = maxi(1, int(battle_context.get("shaken_berries", 1)))
+	var clean_out := outcome.strip_edges().to_lower()
+	var won: bool = clean_out in ["win", "victory", "caught", "capture", "catch"]
+	var kept: int = pile if won else maxi(0, int(floor(float(pile) * 0.5)))
+	var stolen: int = pile - kept
+	var bonus_rare: String = ""
+	var sap_dropped: bool = false
+	if kept > 0:
+		bag[bid] = int(bag.get(bid, 0)) + kept
+	if won:
+		bonus_rare = "lum_amber_berry" if (randi() % 2 == 0) else "swift_salac_berry"
+		bag[bonus_rare] = int(bag.get(bonus_rare, 0)) + 1
+		sap_dropped = roll_rare_tree_sap_drop(pid)
+	if not pid.is_empty():
+		clear_berry_plot_after_harvest(pid, native_bid, false)
+	last_berry_ambush_summary = {
+		"plot_id": pid,
+		"berry_id": bid,
+		"won": won,
+		"shaken": pile,
+		"kept": kept,
+		"stolen": stolen,
+		"bonus_rare_berry": bonus_rare,
+		"sap_chunk_dropped": sap_dropped,
+	}
+	berry_ambush_resolved.emit(pid, won, kept, bonus_rare)
+	return last_berry_ambush_summary
+
+
+# ==============================================================================
+# Gen 4-Style Amber-Honey Trees & Berry Stall Rotating Rare Pick
+# ==============================================================================
+
+func ensure_honey_tree(tree_id: String, zone_id: String = "route_1") -> Dictionary:
+	var tid := tree_id.strip_edges().to_lower()
+	var zid := zone_id.strip_edges().to_lower()
+	if not honey_trees.has(tid):
+		honey_trees[tid] = {
+			"state": HoneyTreeState.DRY,
+			"bait_id": "",
+			"slathered_at_battles": completed_battles_count,
+			"slathered_at_playtime": playtime_seconds,
+			"zone_id": zid if not zid.is_empty() else current_zone_id,
+		}
+	return honey_trees[tid] as Dictionary
+
+
+func get_honey_tree(tree_id: String) -> Dictionary:
+	var tid := tree_id.strip_edges().to_lower()
+	if honey_trees.has(tid):
+		return honey_trees[tid] as Dictionary
+	return {}
+
+
+func slather_honey_tree(tree_id: String, bait_item_id: String = "sweet_amber_honey", zone_id: String = "route_1", auto_save: bool = false) -> Dictionary:
+	var tid := tree_id.strip_edges().to_lower()
+	var bait := bait_item_id.strip_edges().to_lower()
+	if bait != "sweet_amber_honey" and bait != "spiced_honey_bait":
+		return { "ok": false, "reason": "invalid_bait" }
+	if int(bag.get(bait, 0)) <= 0:
+		return { "ok": false, "reason": "none_in_bag" }
+	var ht := ensure_honey_tree(tid, zone_id)
+	if int(ht.get("state", HoneyTreeState.DRY)) != HoneyTreeState.DRY:
+		return { "ok": false, "reason": "not_dry" }
+	bag[bait] = maxi(0, int(bag.get(bait, 0)) - 1)
+	if int(bag.get(bait, 0)) <= 0:
+		bag.erase(bait)
+	ht["state"] = HoneyTreeState.SLATHERED
+	ht["bait_id"] = bait
+	ht["slathered_at_battles"] = completed_battles_count
+	ht["slathered_at_playtime"] = playtime_seconds
+	if not zone_id.strip_edges().is_empty():
+		ht["zone_id"] = zone_id.strip_edges().to_lower()
+	honey_trees[tid] = ht
+	honey_tree_changed.emit(tid, HoneyTreeState.SLATHERED)
+	if auto_save:
+		save_game()
+	return { "ok": true, "tree_id": tid, "bait_id": bait, "state": HoneyTreeState.SLATHERED }
+
+
+func refresh_honey_trees(rested_in_bed: bool = false) -> int:
+	## Transitions SLATHERED Honey Trees -> ATTRACTED (Shaking) after 4 completed battles, 6 minutes of play, or resting in bed!
+	## Once ATTRACTED, trees stay shaking indefinitely until checked so rare spawns are never lost.
+	var attracted_count := 0
+	for raw_tid in honey_trees.keys():
+		var tid := str(raw_tid)
+		var ht: Dictionary = honey_trees[tid] as Dictionary
+		if int(ht.get("state", HoneyTreeState.DRY)) != HoneyTreeState.SLATHERED:
+			continue
+		var b_elapsed: int = completed_battles_count - int(ht.get("slathered_at_battles", completed_battles_count))
+		var t_elapsed: float = playtime_seconds - float(ht.get("slathered_at_playtime", playtime_seconds))
+		if rested_in_bed or b_elapsed >= HONEY_TREE_ATTRACT_BATTLES or t_elapsed >= HONEY_TREE_ATTRACT_PLAYTIME_SEC:
+			ht["state"] = HoneyTreeState.ATTRACTED
+			honey_trees[tid] = ht
+			honey_tree_changed.emit(tid, HoneyTreeState.ATTRACTED)
+			attracted_count += 1
+	return attracted_count
+
+
+func get_honey_tree_battles_remaining(tree_id: String) -> int:
+	var ht := get_honey_tree(tree_id)
+	if int(ht.get("state", HoneyTreeState.DRY)) != HoneyTreeState.SLATHERED:
+		return 0
+	var b_elapsed: int = completed_battles_count - int(ht.get("slathered_at_battles", completed_battles_count))
+	return maxi(0, HONEY_TREE_ATTRACT_BATTLES - b_elapsed)
+
+
+func reset_honey_tree_after_encounter(tree_id: String, auto_save: bool = false) -> Dictionary:
+	var tid := tree_id.strip_edges().to_lower()
+	var ht := ensure_honey_tree(tid)
+	ht["state"] = HoneyTreeState.DRY
+	ht["bait_id"] = ""
+	ht["slathered_at_battles"] = completed_battles_count
+	ht["slathered_at_playtime"] = playtime_seconds
+	honey_trees[tid] = ht
+	honey_tree_changed.emit(tid, HoneyTreeState.DRY)
+	if auto_save:
+		save_game()
+	return ht
+
+
+func resolve_honey_tree_outcome(outcome: String, battle_context: Dictionary) -> Dictionary:
+	if not bool(battle_context.get("is_honey_tree_encounter", false)):
+		return {}
+	var tid := str(battle_context.get("honey_tree_id", "")).strip_edges().to_lower()
+	var clean_out := outcome.strip_edges().to_lower()
+	var won: bool = clean_out in ["win", "victory", "caught", "capture", "catch"]
+	if not tid.is_empty():
+		reset_honey_tree_after_encounter(tid, false)
+	var sap_dropped := false
+	if won:
+		sap_dropped = roll_rare_tree_sap_drop(tid)
+	last_honey_tree_summary = {
+		"tree_id": tid,
+		"won": won,
+		"sap_chunk_dropped": sap_dropped,
+		"species_id": str((battle_context.get("encounter", {}) as Dictionary).get("species_id", "")),
+	}
+	return last_honey_tree_summary
+
+
+func get_stall_rare_pick_berry_id() -> String:
+	if (completed_battles_count - stall_rare_pick_battles_at) >= STALL_RARE_PICK_REFRESH_BATTLES:
+		refresh_stall_rare_pick(false)
+	if not BERRIES.has(stall_rare_pick_berry_id):
+		stall_rare_pick_berry_id = STALL_RARE_PICK_POOL[0]
+	return stall_rare_pick_berry_id
+
+
+func refresh_stall_rare_pick(auto_save: bool = false) -> String:
+	var cur_idx: int = STALL_RARE_PICK_POOL.find(stall_rare_pick_berry_id)
+	var next_idx: int = (cur_idx + 1) % STALL_RARE_PICK_POOL.size()
+	stall_rare_pick_berry_id = STALL_RARE_PICK_POOL[next_idx]
+	stall_rare_pick_battles_at = completed_battles_count
+	if auto_save:
+		save_game()
+	return stall_rare_pick_berry_id
+
+
+func has_fishing_rod(rod_id: String = "") -> bool:
+	var clean := FishingSystem.normalize_rod_id(rod_id)
+	if not clean.is_empty():
+		var meta: Dictionary = FISHING_RODS.get(clean, {}) as Dictionary
+		if meta.is_empty():
+			return false
+		var flag_k := str(meta.get("flag", ""))
+		return int(bag.get(clean, 0)) > 0 or (not flag_k.is_empty() and bool(get_flag(flag_k, false)))
+	for rid_raw in FISHING_RODS.keys():
+		if has_fishing_rod(str(rid_raw)):
+			return true
+	return false
+
+
+func get_best_fishing_rod_id() -> String:
+	for rid in ["super_paleo_rod", "good_paleo_rod", "old_paleo_rod"]:
+		if has_fishing_rod(rid):
+			return rid
+	return ""
+
+
+func grant_fishing_rod(rod_id: String, save_now: bool = false) -> bool:
+	var clean := FishingSystem.normalize_rod_id(rod_id)
+	if not FISHING_RODS.has(clean):
+		return false
+	var meta: Dictionary = FISHING_RODS[clean] as Dictionary
+	bag[clean] = maxi(1, int(bag.get(clean, 0)))
+	var flag_k := str(meta.get("flag", ""))
+	if not flag_k.is_empty():
+		set_flag(flag_k, true, false)
+	if clean != "old_paleo_rod" and not bool(get_flag(StoryFlags.HAS_OLD_ROD, false)):
+		set_flag(StoryFlags.HAS_OLD_ROD, true, false)
+	if save_now:
+		save_game()
+	return true
+
+
+# ==============================================================================
+# Pokérus (Amber-Strain) & Folding Paleo-Bicycle Key Item
+# ==============================================================================
+
+func has_pokerus_ev_boost(member: Dictionary) -> bool:
+	return int(member.get("pokerus_state", PokerusState.NONE)) >= PokerusState.ACTIVE
+
+
+func is_member_pokerus_active(member: Dictionary) -> bool:
+	return int(member.get("pokerus_state", PokerusState.NONE)) == PokerusState.ACTIVE
+
+
+func is_member_pokerus_cured(member: Dictionary) -> bool:
+	return int(member.get("pokerus_state", PokerusState.NONE)) == PokerusState.CURED
+
+
+func has_active_pokerus_in_party() -> bool:
+	for mon in party:
+		if not bool(mon.get("is_egg", false)) and is_member_pokerus_active(mon):
+			return true
+	return false
+
+
+func infect_party_member_pokerus(party_index: int, days: int = -1, auto_save: bool = false) -> bool:
+	if party_index < 0 or party_index >= party.size():
+		return false
+	var mon: Dictionary = party[party_index]
+	if bool(mon.get("is_egg", false)):
+		return false
+	var dur: int = randi_range(1, 4) if days <= 0 else clampi(days, 1, 4)
+	mon["pokerus_state"] = PokerusState.ACTIVE
+	mon["pokerus_days_remaining"] = dur
+	pokerus_contracted.emit(party_index, str(mon.get("species_id", "")))
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func process_post_battle_pokerus(force_spread_roll: float = -1.0, force_contract_roll: int = -1) -> Dictionary:
+	## Runs after wild or trainer battles:
+	##  1) 1 / 1024 chance for an uninfected party member to contract ACTIVE Pokérus (1..4 days).
+	##  2) Each already-ACTIVE party member has a 33% chance to spread ACTIVE Pokérus to
+	##     immediately adjacent uninfected party slots (index - 1 and index + 1).
+	var contracted: Array[int] = []
+	var spread_to: Array[int] = []
+	if party.is_empty():
+		return { "contracted": contracted, "spread": spread_to }
+
+	# Snapshot already-ACTIVE indices BEFORE spreading so spread is strictly 1-hop per battle
+	var active_before: Array[int] = []
+	var uninfected_candidates: Array[int] = []
+	for i in range(party.size()):
+		var mon: Dictionary = party[i]
+		if bool(mon.get("is_egg", false)):
+			continue
+		var st := int(mon.get("pokerus_state", PokerusState.NONE))
+		if st == PokerusState.ACTIVE:
+			active_before.append(i)
+		elif st == PokerusState.NONE:
+			uninfected_candidates.append(i)
+
+	# 1. Spread from active party members to immediately adjacent slots (index - 1, index + 1)
+	for src_idx in active_before:
+		var src_days := clampi(int(party[src_idx].get("pokerus_days_remaining", 2)), 1, 4)
+		for delta_idx: int in [-1, 1]:
+			var nb_idx: int = src_idx + delta_idx
+			if nb_idx < 0 or nb_idx >= party.size():
+				continue
+			var nb: Dictionary = party[nb_idx]
+			if bool(nb.get("is_egg", false)):
+				continue
+			if int(nb.get("pokerus_state", PokerusState.NONE)) != PokerusState.NONE:
+				continue
+			var roll: float = force_spread_roll if force_spread_roll >= 0.0 else randf()
+			if roll < POKERUS_SPREAD_CHANCE:
+				nb["pokerus_state"] = PokerusState.ACTIVE
+				nb["pokerus_days_remaining"] = src_days
+				spread_to.append(nb_idx)
+				uninfected_candidates.erase(nb_idx)
+				pokerus_spread.emit(src_idx, nb_idx)
+
+	# 2. Fresh wild/trainer contraction roll (1 / 1024)
+	if not uninfected_candidates.is_empty():
+		var c_roll: int = force_contract_roll if force_contract_roll >= 0 else randi_range(0, POKERUS_CONTRACTION_DENOM - 1)
+		if c_roll == 0:
+			var target_idx: int = uninfected_candidates[randi() % uninfected_candidates.size()]
+			var days_dur := randi_range(1, 4)
+			party[target_idx]["pokerus_state"] = PokerusState.ACTIVE
+			party[target_idx]["pokerus_days_remaining"] = days_dur
+			contracted.append(target_idx)
+			pokerus_contracted.emit(target_idx, str(party[target_idx].get("species_id", "")))
+
+	if not contracted.is_empty() or not spread_to.is_empty():
+		party_changed.emit()
+
+	return { "contracted": contracted, "spread": spread_to }
+
+
+func on_day_rollover_pokerus(auto_save: bool = false) -> Array[int]:
+	## Midnight / in-game day rollover: decrements pokerus_days_remaining ONLY for ACTIVE
+	## creatures in the active party (transitioning to CURED at 0).
+	## Creatures stored in AmberBox PC (storage_box) stay frozen indefinitely!
+	var cured_indices: Array[int] = []
+	var changed := false
+	for i in range(party.size()):
+		var mon: Dictionary = party[i]
+		if bool(mon.get("is_egg", false)):
+			continue
+		if int(mon.get("pokerus_state", PokerusState.NONE)) == PokerusState.ACTIVE:
+			var rem := maxi(0, int(mon.get("pokerus_days_remaining", 1)) - 1)
+			mon["pokerus_days_remaining"] = rem
+			changed = true
+			if rem <= 0:
+				mon["pokerus_state"] = PokerusState.CURED
+				cured_indices.append(i)
+	if changed:
+		pokerus_day_rollover.emit(cured_indices)
+		party_changed.emit()
+		if auto_save:
+			save_game()
+	return cured_indices
+
+
+func check_and_trigger_medbay_pokerus_alert() -> bool:
+	## Fires ONCE when the player heals a party containing an ACTIVE Pokérus creature at the
+	## Amber-Core Med-Bay, setting StoryFlags.POKERUS_EXPLAINED = true.
+	if has_active_pokerus_in_party() and not bool(get_flag(StoryFlags.POKERUS_EXPLAINED, false)):
+		set_flag(StoryFlags.POKERUS_EXPLAINED, true, false)
+		last_pokerus_nurse_alert_fired = true
+		return true
+	last_pokerus_nurse_alert_fired = false
+	return false
+
+
+func has_bicycle() -> bool:
+	return bool(get_flag(StoryFlags.OWN_PALEO_BIKE, false))
+
+
+func has_bone_flute() -> bool:
+	return int(bag.get("bone_flute", 0)) > 0 or bool(get_flag("has_bone_flute", false))
+
+
+func grant_bone_flute(save_now: bool = false) -> void:
+	bag["bone_flute"] = 1
+	set_flag("has_bone_flute", true, false)
+	if save_now:
+		save_game()
+
+
+func has_cosmic_meteorite() -> bool:
+	return int(bag.get("cosmic_meteorite", 0)) > 0 or bool(get_flag("has_cosmic_meteorite", false))
+
+
+func grant_cosmic_meteorite(save_now: bool = false) -> void:
+	bag["cosmic_meteorite"] = 1
+	set_flag("has_cosmic_meteorite", true, false)
+	if save_now:
+		save_game()
+
+
+func find_party_deoxys_index() -> int:
+	for i in range(party.size()):
+		if party[i] is Dictionary and DeoxysFormDB.is_deoxys_member(party[i] as Dictionary):
+			return i
+	return -1
+
+
+func swap_deoxys_form(party_idx_or_member: Variant, target_form_id: String, auto_save: bool = false) -> Dictionary:
+	## Swaps Deoxys between Normal / Attack / Defense / Speed Formes, immediately recalculating
+	## all stats while preserving exact HP%, EVs, IVs, moveset, nature, ability, and is_shiny!
+	var mon: Dictionary = {}
+	var p_idx: int = -1
+	if party_idx_or_member is int:
+		p_idx = int(party_idx_or_member)
+		if p_idx < 0 or p_idx >= party.size():
+			return { "ok": false, "reason": "invalid_party_index" }
+		mon = party[p_idx] as Dictionary
+	elif party_idx_or_member is Dictionary:
+		mon = party_idx_or_member as Dictionary
+		p_idx = party.find(mon)
+	else:
+		return { "ok": false, "reason": "invalid_target" }
+
+	if not DeoxysFormDB.is_deoxys_member(mon):
+		return { "ok": false, "reason": "not_deoxys" }
+
+	var old_form_id := DeoxysFormDB.get_member_form_id(mon)
+	var new_form_id := DeoxysFormDB.normalize_form_id(target_form_id)
+	var old_hp := int(mon.get("hp", 1))
+	var old_max_hp := maxi(1, int(mon.get("max_hp", 1)))
+	var hp_pct := clampf(float(old_hp) / float(old_max_hp), 0.0, 1.0)
+	var preserved_shiny := bool(mon.get("is_shiny", mon.get("shiny", false)))
+	var preserved_evs: Dictionary = _ensure_member_evs(mon).duplicate(true)
+	var preserved_ivs: Dictionary = (mon["ivs"] as Dictionary).duplicate(true) if (mon.get("ivs") is Dictionary) else {}
+	var preserved_moves: Array = (mon.get("moves", []) as Array).duplicate(true)
+	var preserved_nick := str(mon.get("nickname", "")).strip_edges()
+	var is_nick := bool(mon.get("is_nicknamed", false)) or not preserved_nick.is_empty()
+
+	var fd := DeoxysFormDB.get_form_data(new_form_id)
+	mon["species_id"] = DeoxysFormDB.BASE_SPECIES_ID
+	mon["current_form_id"] = new_form_id
+	mon["base_stats"] = DeoxysFormDB.get_form_base_stats(new_form_id)
+	mon["evs"] = preserved_evs
+	if not preserved_ivs.is_empty():
+		mon["ivs"] = preserved_ivs
+	mon["moves"] = preserved_moves
+	mon["is_shiny"] = preserved_shiny
+	if not is_nick:
+		mon["display_name"] = str(fd.get("display_name", "Deoxys"))
+
+	_recalculate_member_stats(mon)
+	var new_max_hp := maxi(1, int(mon.get("max_hp", old_max_hp)))
+	if old_hp <= 0:
+		mon["hp"] = 0
+	else:
+		mon["hp"] = clampi(int(roundf(hp_pct * float(new_max_hp))), 1, new_max_hp)
+
+	if p_idx >= 0 and p_idx < party.size():
+		party[p_idx] = mon
+		party_changed.emit()
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"party_index": p_idx,
+		"old_form_id": old_form_id,
+		"new_form_id": new_form_id,
+		"form_label": str(fd.get("form_label", "Normal Forme")),
+		"display_name": str(mon.get("display_name", "Deoxys")),
+		"is_shiny": bool(mon.get("is_shiny", false)),
+		"hp": int(mon.get("hp", 0)),
+		"max_hp": new_max_hp,
+		"stats": {
+			"hp": new_max_hp,
+			"atk": int(mon.get("atk", 10)),
+			"def": int(mon.get("def", 10)),
+			"sp_atk": int(mon.get("sp_atk", 10)),
+			"sp_def": int(mon.get("sp_def", 10)),
+			"spd": int(mon.get("spd", 10)),
+		},
+	}
+
+
+func set_gag_flag(gag_id: String, value: Variant = true, save_now: bool = false) -> void:
+	var key := gag_id.strip_edges().to_lower()
+	if key.is_empty():
+		return
+	gag_flags[key] = value
+	if save_now:
+		save_game()
+
+
+func get_gag_flag(gag_id: String, default_val: Variant = false) -> Variant:
+	var key := gag_id.strip_edges().to_lower()
+	if key.is_empty() or not gag_flags.has(key):
+		return default_val
+	return gag_flags[key]
+
+
+func has_gag_flag(gag_id: String) -> bool:
+	var key := gag_id.strip_edges().to_lower()
+	if key.is_empty() or not gag_flags.has(key):
+		return false
+	var v: Variant = gag_flags[key]
+	if v is bool:
+		return v
+	if v is int:
+		return int(v) > 0
+	if v is String:
+		return not str(v).is_empty()
+	return v != null
+
+
+func has_amber_drive_sprocket() -> bool:
+	return (
+		(int(bag.get("amber_drive_sprocket", 0)) > 0 or bool(get_flag(StoryFlags.BIKE_RECOVERED, false)))
+		and (bool(get_flag(StoryFlags.SYNDICATE_SPROCKET_RECOVERED, false)) or bool(get_flag(StoryFlags.BIKE_RECOVERED, false)))
+		and not bool(get_flag(StoryFlags.OWN_PALEO_BIKE, false))
+	)
+
+
+func grant_amber_drive_sprocket(save_now: bool = false) -> bool:
+	var already := bool(get_flag(StoryFlags.SYNDICATE_SPROCKET_RECOVERED, false))
+	bag["amber_drive_sprocket"] = 1
+	set_flag(StoryFlags.SYNDICATE_SPROCKET_RECOVERED, true, false)
+	set_flag(StoryFlags.BIKE_RECOVERED, true, false)
+	if MissionManager != null and MissionManager.has_method("advance_paleo_bike_sprocket_recovered"):
+		MissionManager.advance_paleo_bike_sprocket_recovered()
+	if save_now:
+		save_game()
+	return not already
+
+
+func consume_amber_drive_sprocket(save_now: bool = false) -> void:
+	bag.erase("amber_drive_sprocket")
+	bag.erase("recovered_paleo_bike")
+	if save_now:
+		save_game()
+
+
+func revoke_bicycle() -> void:
+	bag.erase("bicycle")
+	bag.erase("paleo_bike")
+	bag.erase("recovered_paleo_bike")
+	set_flag(StoryFlags.OWN_PALEO_BIKE, false, false)
+	set_flag(StoryFlags.HAS_BICYCLE, false, false)
+	set_flag(StoryFlags.BIKE_HEIST_ACTIVE, false, false)
+	set_flag(StoryFlags.BIKE_RECOVERED, false, false)
+	set_flag(StoryFlags.BIKE_HEIST_CLEARED, false, false)
+	set_riding_bicycle(false)
+
+
+func grant_bicycle(save_now: bool = false) -> bool:
+	var already := has_bicycle()
+	bag.erase("amber_drive_sprocket")
+	bag.erase("recovered_paleo_bike")
+	bag["bicycle"] = maxi(1, int(bag.get("bicycle", 0)))
+	bag["paleo_bike"] = maxi(1, int(bag.get("paleo_bike", 0)))
+	set_flag(StoryFlags.OWN_PALEO_BIKE, true, false)
+	set_flag(StoryFlags.HAS_BICYCLE, true, false)
+	set_flag(StoryFlags.BIKE_HEIST_ACTIVE, false, false)
+	set_flag(StoryFlags.BIKE_HEIST_CLEARED, true, false)
+	if registered_key_item.is_empty():
+		registered_key_item = "bicycle"
+	if not already:
+		bicycle_obtained.emit()
+	if save_now:
+		save_game()
+	return not already
+
+
+func set_riding_bicycle(active: bool) -> void:
+	if is_riding_bicycle == active:
+		return
+	is_riding_bicycle = active
+	bicycle_state_changed.emit(is_riding_bicycle)
 
 
 func equip_held_item_from_bag(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
@@ -5679,10 +11034,29 @@ func equip_held_item_from_bag(party_index: int, item_id: String, auto_save: bool
 		bag[prev_item] = int(bag.get(prev_item, 0)) + 1
 
 	mon["held_item"] = key
+	# Reversible Team Talon Suppressor Plate -> ARMORED variant & Battle Armor ability!
+	if key == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
+		if str(mon.get("pre_armor_variant", "")).is_empty() and str(mon.get("anomaly_variant", "")) != AnomalyVariantDB.VARIANT_ARMORED:
+			mon["pre_armor_variant"] = str(mon.get("anomaly_variant", ""))
+		if str(mon.get("pre_armor_ability", "")).is_empty():
+			mon["pre_armor_ability"] = str(mon.get("ability", ""))
+		mon["anomaly_variant"] = AnomalyVariantDB.VARIANT_ARMORED
+		mon["ability"] = "battle_armor"
+		_recalculate_member_stats(mon)
+		record_anomaly_encounter(str(mon.get("species_id", "")), AnomalyVariantDB.VARIANT_ARMORED, true, false, bool(mon.get("is_shiny", false)))
+	elif prev_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
+		mon["anomaly_variant"] = str(mon.get("pre_armor_variant", ""))
+		if not str(mon.get("pre_armor_ability", "")).is_empty():
+			mon["ability"] = str(mon.get("pre_armor_ability", ""))
+		mon.erase("pre_armor_variant")
+		mon.erase("pre_armor_ability")
+		_recalculate_member_stats(mon)
+	# Unified Legendary Held-Relic & Arceus Multitype Plate form hook!
+	var leg_form_res := LegendaryFormManager.on_held_item_changed(mon, key, prev_item, self)
 	party_changed.emit()
 	if auto_save:
 		save_game()
-	return { "ok": true, "equipped": key, "returned": prev_item }
+	return { "ok": true, "equipped": key, "returned": prev_item, "form_change": leg_form_res }
 
 
 func unequip_held_item_to_bag(party_index: int, auto_save: bool = true) -> String:
@@ -5695,11 +11069,159 @@ func unequip_held_item_to_bag(party_index: int, auto_save: bool = true) -> Strin
 	if prev_item.is_empty():
 		return ""
 	mon["held_item"] = ""
+	if prev_item == AnomalyVariantDB.SUPPRESSOR_PLATE_ITEM_ID:
+		mon["anomaly_variant"] = str(mon.get("pre_armor_variant", ""))
+		if not str(mon.get("pre_armor_ability", "")).is_empty():
+			mon["ability"] = str(mon.get("pre_armor_ability", ""))
+		mon.erase("pre_armor_variant")
+		mon.erase("pre_armor_ability")
+		_recalculate_member_stats(mon)
+	LegendaryFormManager.on_held_item_changed(mon, "", prev_item, self)
 	bag[prev_item] = int(bag.get(prev_item, 0)) + 1
 	party_changed.emit()
 	if auto_save:
 		save_game()
 	return prev_item
+
+
+# ==============================================================================
+# Anomaly Variant System (Creation, Paleodex, Trophy Room & Bogstilt Purification)
+# ==============================================================================
+
+func create_anomaly_creature(
+	species_id: String,
+	level: int,
+	variant_id: String,
+	is_shiny_override: bool = false
+) -> Dictionary:
+	var mon := create_creature(species_id, level)
+	mon["is_shiny"] = is_shiny_override
+	var vk := AnomalyVariantDB.sanitize_variant(variant_id)
+	if not vk.is_empty():
+		AnomalyVariantDB.apply_variant_to_creature_dict(mon, vk, true)
+		_recalculate_member_stats(mon)
+		mon["hp"] = int(mon.get("max_hp", 20))
+	return mon
+
+
+func record_anomaly_encounter(
+	species_id: String,
+	variant_id: String,
+	caught: bool = false,
+	defeated: bool = false,
+	is_shiny_flag: bool = false
+) -> Dictionary:
+	var vk := AnomalyVariantDB.sanitize_variant(variant_id)
+	var sp := species_id.strip_edges().to_lower()
+	if vk.is_empty() or sp.is_empty():
+		return {}
+	var cid := AnomalyVariantDB.find_catalog_id(sp, vk)
+	var existing: Dictionary = (anomaly_dex.get(cid, {}) as Dictionary).duplicate(true)
+	existing["catalog_id"] = cid
+	existing["species_id"] = sp
+	existing["variant"] = vk
+	existing["seen"] = true
+	existing["caught"] = bool(existing.get("caught", false)) or caught
+	existing["defeated"] = bool(existing.get("defeated", false)) or defeated
+	existing["shiny"] = bool(existing.get("shiny", false)) or is_shiny_flag
+	if not existing.has("purified"):
+		existing["purified"] = false
+	anomaly_dex[cid] = existing
+	anomaly_dex_updated.emit(cid, existing.duplicate(true))
+
+	# Register defeated/captured Anomaly Bosses into Trophy Room plaques/statues!
+	if caught or defeated:
+		var plaque_title := "%s %s PLAQUE" % [vk, sp.to_upper()]
+		var display_title := "%s %s" % [AnomalyVariantDB.get_variant_data(vk).get("display_name", vk), sp.capitalize()]
+		for cat in AnomalyVariantDB.ANOMALY_CATALOG:
+			if str(cat.get("catalog_id", "")) == cid:
+				plaque_title = str(cat.get("trophy_plaque", plaque_title))
+				display_title = str(cat.get("title", display_title))
+				break
+		var status_str := "captured" if caught else str((anomaly_trophies.get(cid, {}) as Dictionary).get("status", "defeated"))
+		var plaque := {
+			"catalog_id": cid,
+			"species_id": sp,
+			"variant": vk,
+			"title": display_title,
+			"plaque": plaque_title,
+			"status": status_str,
+			"unlocked_at": int(Time.get_unix_time_from_system()),
+		}
+		anomaly_trophies[cid] = plaque
+		anomaly_trophy_unlocked.emit(cid, plaque.duplicate(true))
+
+	return existing.duplicate(true)
+
+
+func get_anomaly_trophy_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for raw_p in anomaly_trophies.values():
+		if raw_p is Dictionary:
+			out.append((raw_p as Dictionary).duplicate(true))
+	return out
+
+
+func purify_eclipse_creature(party_index: int, keep_eclipse: bool = false, auto_save: bool = true) -> Dictionary:
+	## Bogstilt Resonance Lab (Purification Chamber equivalent):
+	## Lets the trainer either Keep Eclipse (retaining Shadow moves + inverted obsidian aura)
+	## OR Purify in radiant golden light (clears ECLIPSE, grants purified_eclipse ribbon + Psycho Boost!).
+	if party_index < 0 or party_index >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	var mon: Dictionary = party[party_index]
+	var cur_var := AnomalyVariantDB.resolve_effective_variant(mon)
+	if cur_var != AnomalyVariantDB.VARIANT_ECLIPSE:
+		return { "ok": false, "reason": "not_eclipse" }
+
+	if keep_eclipse:
+		mon["eclipse_kept_by_choice"] = true
+		party_changed.emit()
+		if auto_save:
+			save_game()
+		return { "ok": true, "action": "kept_eclipse", "creature": mon }
+
+	# Radiant Golden Purification Sequence!
+	if AnomalyAudioManager != null:
+		AnomalyAudioManager.play_anomaly_sfx("purify_chime", AnomalyVariantDB.VARIANT_ECLIPSE)
+	mon["anomaly_variant"] = AnomalyVariantDB.VARIANT_NONE
+	mon["purified_eclipse"] = true
+	mon["eclipse_kept_by_choice"] = false
+	# Authentic XD001 Lugia touch: Shadow Blast transforms into Psycho Boost upon Purification!
+	if mon.get("moves") is Array:
+		var mvs: Array = (mon["moves"] as Array).duplicate()
+		var sb_idx := mvs.find("shadow_blast")
+		if sb_idx >= 0:
+			mvs[sb_idx] = "psycho_boost"
+		elif not mvs.has("psycho_boost"):
+			if mvs.size() < 4:
+				mvs.append("psycho_boost")
+			else:
+				mvs[0] = "psycho_boost"
+		mon["moves"] = mvs
+	if mon.get("learned_moves") is Array:
+		var lm: Array = (mon["learned_moves"] as Array).duplicate()
+		if not lm.has("psycho_boost"):
+			lm.append("psycho_boost")
+		mon["learned_moves"] = lm
+	_recalculate_member_stats(mon)
+	mon["hp"] = int(mon.get("max_hp", mon.get("hp", 20)))
+
+	var cid := AnomalyVariantDB.find_catalog_id(str(mon.get("species_id", "")), AnomalyVariantDB.VARIANT_ECLIPSE)
+	var dex_entry: Dictionary = (anomaly_dex.get(cid, {
+		"catalog_id": cid,
+		"species_id": str(mon.get("species_id", "")).to_lower(),
+		"variant": AnomalyVariantDB.VARIANT_ECLIPSE,
+		"seen": true,
+		"caught": true,
+	}) as Dictionary).duplicate(true)
+	dex_entry["purified"] = true
+	anomaly_dex[cid] = dex_entry
+	anomaly_dex_updated.emit(cid, dex_entry.duplicate(true))
+	eclipse_purified.emit(party_index, mon.duplicate(true))
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "action": "purified", "creature": mon }
 
 
 func get_species_era(species_id: String) -> String:
@@ -6079,16 +11601,395 @@ func get_paleodex_counts() -> Dictionary:
 
 
 func has_shiny_charm() -> bool:
-	return int(bag.get("shiny_charm", 0)) > 0
+	return shiny_charm_awarded or int(bag.get("shiny_charm", 0)) > 0 or has_prismatic_amber_charm()
 
 
-func roll_is_shiny(shiny_odds: int = BASE_SHINY_ODDS) -> bool:
-	var effective_odds: int = shiny_odds
-	if effective_odds <= 0:
-		return false
+func can_unlock_shiny_charm(required_paleodex_count: int = -1) -> bool:
+	## Dual-Path Shiny Charm Eligibility:
+	##   Path A — Paleodex completion (caught count >= required_paleodex_count, or full PALEODEX_CATALOG)
+	##   Path B — Kindle Museum Trophy Wing Mastery (10 Accord Seals + both Post-Game Side Arcs cleared)
 	if has_shiny_charm():
-		effective_odds = maxi(1, int(round(float(effective_odds) / 3.0)))
-	return (randi() % effective_odds) == 0
+		return false
+
+	# Path A: Paleodex completion
+	var dex_complete: bool = false
+	if required_paleodex_count > 0:
+		dex_complete = int(get_paleodex_counts().get("caught", 0)) >= required_paleodex_count
+	else:
+		dex_complete = is_paleodex_complete()
+
+	# Path B: Kindle Museum Trophy Wing mastery (10 Accord Seals + 2 Post-Game Side Arcs)
+	var all_accords_cleared: bool = get_cleared_triple_boss_count() >= 10 or get_accord_fusion_seal_count() >= 10
+	var both_side_arcs_cleared: bool = (
+		int(side_story_progress.get("fractured_sky", 0)) >= 4
+		and int(side_story_progress.get("echoes_of_the_accord", 0)) >= 4
+	)
+	var museum_complete: bool = all_accords_cleared and both_side_arcs_cleared
+
+	return dex_complete or museum_complete
+
+
+func grant_shiny_charm(auto_save: bool = false, banner_font: Font = null, pin_banner: bool = false) -> bool:
+	## Awards the Shiny Charm Key Item, persists shiny_charm_awarded/has_shiny_charm,
+	## and triggers the carved-bronze "KEY ITEM OBTAINED — SHINY CHARM" celebration banner!
+	if has_shiny_charm():
+		return false
+	var unlock_path := "paleodex" if is_paleodex_complete() else "museum_mastery"
+	shiny_charm_awarded = true
+	bag["shiny_charm"] = maxi(1, int(bag.get("shiny_charm", 0)) + 1)
+	if unlock_path == "paleodex":
+		paleodex_completed.emit()
+	shiny_charm_unlocked.emit(unlock_path)
+	if SideStoryManager != null and SideStoryManager.is_inside_tree():
+		SideStoryManager.show_side_story_banner(
+			"shiny_charm",
+			"KEY ITEM OBTAINED — SHINY CHARM",
+			"Shiny odds tripled across overworld & arena encounters!",
+			"KEY ITEM",
+			true,
+			0.0 if pin_banner else 4.2
+		)
+	elif banner_font != null or is_inside_tree():
+		_show_shiny_charm_banner(banner_font)
+	if auto_save:
+		save_game()
+	return true
+
+
+func get_shiny_charm_total_rolls(bonus_rolls: int = 0) -> int:
+	return maxi(1, 1 + maxi(0, bonus_rolls) + (SHINY_CHARM_EXTRA_ROLLS if has_shiny_charm() else 0))
+
+
+func roll_shiny_odds(bonus_rolls: int = 0, allow_shiny: bool = true, base_odds: int = SHINY_BASE_ODDS) -> bool:
+	## Standard multi-roll shiny check using SHINY_BASE_ODDS (4096) and SHINY_CHARM_EXTRA_ROLLS (+2).
+	if not allow_shiny or base_odds <= 0:
+		return false
+	var total_rolls: int = get_shiny_charm_total_rolls(bonus_rolls)
+	for _i in range(total_rolls):
+		if randi_range(0, base_odds - 1) == 0:
+			return true
+	return false
+
+
+func get_shiny_pity_cap() -> int:
+	return CHARM_SHINY_PITY_GUARANTEE if has_shiny_charm() else SHINY_PITY_GUARANTEE
+
+
+func get_shiny_pity_ramp_start() -> int:
+	return CHARM_SHINY_PITY_RAMP_START if has_shiny_charm() else SHINY_PITY_RAMP_START
+
+
+func get_effective_shiny_odds_denominator(shiny_odds: int = BASE_SHINY_ODDS, is_boosted_source: bool = false) -> int:
+	if shiny_odds <= 0:
+		return 0
+	var charm: bool = has_shiny_charm()
+	if is_boosted_source or shiny_odds <= BOOSTED_SHINY_ODDS:
+		return CHARM_BOOSTED_SHINY_ODDS if charm else BOOSTED_SHINY_ODDS
+	if shiny_odds == BASE_SHINY_ODDS:
+		return CHARM_BASE_SHINY_ODDS if charm else BASE_SHINY_ODDS
+	return maxi(1, int(floor(float(shiny_odds) * 0.5))) if charm else shiny_odds
+
+
+func get_effective_shiny_probability(shiny_odds: int = BASE_SHINY_ODDS, is_boosted_source: bool = false, pity_count_override: int = -1) -> float:
+	## Generous pre-Charm shiny odds + smooth Main-Story Bad-Luck Protection ramp:
+	## - Base Wild (no Charm): 1/100; Boosted (Shaking Grass / Honey / Weather): 1/25
+	## - With Shiny Charm:     1/50 base; 1/12 boosted; pity cap halved (120 -> 60)
+	## - Pity ramp starts at 75 (38 w/ Charm) and guarantees 100% shiny at spawn 120 (60 w/ Charm).
+	var denom := get_effective_shiny_odds_denominator(shiny_odds, is_boosted_source)
+	if denom <= 0:
+		return 0.0
+	var base_p: float = clampf(1.0 / float(denom), 0.0, 1.0)
+	var pity: int = shiny_pity_counter if pity_count_override < 0 else maxi(0, pity_count_override)
+	var pity_cap: int = get_shiny_pity_cap()
+	var ramp_start: int = get_shiny_pity_ramp_start()
+	# Spawn number (1-indexed) is pity + 1 -> reaching pity_cap guarantees a Shiny!
+	if pity + 1 >= pity_cap:
+		return 1.0
+	if pity >= ramp_start:
+		var span: float = maxf(1.0, float(pity_cap - ramp_start))
+		var t: float = clampf(float(pity - ramp_start + 1) / span, 0.0, 1.0)
+		return clampf(lerpf(base_p, 1.0, t * t), base_p, 1.0)
+	return base_p
+
+
+const LEGENDARY_SHINY_POOL: Array[String] = [
+	# Iconic Legendaries & Exclusive Anomalies
+	"groudon", "rayquaza", "jirachi", "arceus",
+	"fulguiraptor", "shadow_lugia", "apex_shadow_ho_oh",
+	"primal_dialga", "eternatus",
+	# 3 Story Fossil Legendaries
+	"ignition_fossil", "conduit_fossil", "extinction_fossil",
+	# Remaining 12 Original Amber Epoch Legendaries & Mythicals
+	"pyrotitan", "zephyrodon", "kretaclaw", "glaciopleur",
+	"mireloth", "sylvasaur", "bronzolith", "aetherwing",
+	"ochregeist", "ambrix", "chicxulux", "accordia",
+]
+
+
+func _normalize_legendary_shiny_id(species_id: String) -> String:
+	var key := species_id.strip_edges().to_lower()
+	if key == "shadow_ho_oh":
+		return "apex_shadow_ho_oh"
+	return key
+
+
+func get_destined_shiny_legendary() -> String:
+	var chosen: String = str(get_flag("destined_shiny_legendary", "")).strip_edges().to_lower()
+	if chosen.is_empty() and not LEGENDARY_SHINY_POOL.is_empty():
+		chosen = LEGENDARY_SHINY_POOL[randi() % LEGENDARY_SHINY_POOL.size()]
+		set_flag("destined_shiny_legendary", chosen)
+	return chosen
+
+
+func is_destined_shiny_legendary(species_id: String) -> bool:
+	var key := _normalize_legendary_shiny_id(species_id)
+	if key.is_empty():
+		return false
+	return key == _normalize_legendary_shiny_id(get_destined_shiny_legendary())
+
+
+func roll_legendary_shiny(species_id: String, bonus_rolls: int = 2) -> bool:
+	# 1. Guaranteed random shiny for this save file
+	if is_destined_shiny_legendary(species_id):
+		return true
+
+	# 2. Every other legendary still rolls shiny odds normally on top of it
+	return roll_is_shiny(bonus_rolls) if has_method("roll_is_shiny") else false
+
+
+func roll_is_shiny(
+	shiny_odds_or_bonus_rolls: int = -1,
+	is_boosted_or_allow_shiny: Variant = null,
+	track_pity: bool = true,
+	species_hint: String = "",
+	extra_rerolls: int = 0,
+	allow_shiny: bool = true
+) -> bool:
+	## Dual-signature shiny roller preserving full backward compatibility:
+	##  - 0-arg wild call:        roll_is_shiny() -> uses BASE_SHINY_ODDS + Shiny Charm + Pity Ramp
+	##  - Bonus-roll encounter:   roll_is_shiny(bonus_rolls: int [0..10], allow_shiny: bool)
+	##                            -> delegates to roll_shiny_odds(bonus_rolls, allow_shiny, SHINY_BASE_ODDS)
+	##  - Legacy denominator:     roll_is_shiny(shiny_odds >= 12, is_boosted_source, track_pity, species_hint, extra_rerolls, allow_shiny)
+	if not allow_shiny:
+		return false
+
+	# Bonus-roll + shiny-lock signature: roll_is_shiny(bonus_rolls, not shiny_locked)
+	if shiny_odds_or_bonus_rolls >= 0 and shiny_odds_or_bonus_rolls <= 10 and species_hint.is_empty() and extra_rerolls == 0:
+		var eff_allow: bool = true if is_boosted_or_allow_shiny == null else bool(is_boosted_or_allow_shiny)
+		return roll_shiny_odds(shiny_odds_or_bonus_rolls, eff_allow, SHINY_BASE_ODDS)
+
+	var shiny_odds: int = BASE_SHINY_ODDS if shiny_odds_or_bonus_rolls < 0 else shiny_odds_or_bonus_rolls
+	var is_boosted_source: bool = false if is_boosted_or_allow_shiny == null else bool(is_boosted_or_allow_shiny)
+	if shiny_odds <= 0:
+		return false
+	var prob: float = get_effective_shiny_probability(shiny_odds, is_boosted_source)
+	var charm_extra := SHINY_CHARM_EXTRA_ROLLS if (has_shiny_charm() and extra_rerolls == 0 and shiny_odds >= 256) else 0
+	var total_rolls: int = maxi(1, 1 + extra_rerolls + charm_extra)
+	var rolled_shiny: bool = false
+	if prob >= 1.0:
+		rolled_shiny = true
+	else:
+		for _r in range(total_rolls):
+			if randf() < prob:
+				rolled_shiny = true
+				break
+	if rolled_shiny:
+		var prev_pity: int = shiny_pity_counter
+		if track_pity:
+			shiny_pity_counter = 0
+		shiny_rolled.emit(species_hint, prev_pity)
+		return true
+	if track_pity:
+		shiny_pity_counter += 1
+	return false
+
+
+func get_lead_party_level() -> int:
+	for mon in party:
+		if not bool(mon.get("is_egg", false)):
+			return maxi(1, int(mon.get("level", 5)))
+	return 5
+
+
+func is_repel_active() -> bool:
+	return active_repel_steps > 0
+
+
+func is_amber_lure_active() -> bool:
+	return active_lure_steps > 0
+
+
+func use_field_hunting_item(item_id: String, auto_save: bool = false) -> Dictionary:
+	var key := item_id.strip_edges().to_lower()
+	if not FIELD_HUNTING_ITEMS.has(key):
+		return { "ok": false, "reason": "unknown_item" }
+	var qty: int = int(bag.get(key, 0))
+	if qty <= 0:
+		return { "ok": false, "reason": "not_owned" }
+	var spec: Dictionary = FIELD_HUNTING_ITEMS[key] as Dictionary
+	var kind: String = str(spec.get("kind", ""))
+	var steps: int = int(spec.get("steps", 0))
+	if kind != "repel" and kind != "lure":
+		return { "ok": false, "reason": "not_usable" }
+
+	bag[key] = qty - 1
+	if int(bag[key]) <= 0:
+		bag.erase(key)
+
+	var disp: String = str(spec.get("display_name", key.capitalize()))
+	var notice: String = ""
+	if kind == "repel":
+		active_repel_steps = steps
+		active_repel_item = key
+		notice = "%s active! Lower-level wild creatures will stay away (%d steps)." % [disp, steps]
+	else:
+		active_lure_steps = steps
+		active_lure_item = key
+		notice = "%s lit! +2 spawns, Rare Boost & +1 Shiny reroll (%d steps)." % [disp, steps]
+
+	field_hunting_effect_changed.emit(kind, steps, notice)
+	if auto_save:
+		save_game()
+	return { "ok": true, "kind": kind, "steps": steps, "notice": notice }
+
+
+func advance_field_item_steps(step_count: int = 1) -> Dictionary:
+	var delta_s := maxi(0, step_count)
+	var expired: Array[String] = []
+	if delta_s <= 0:
+		return { "expired": expired }
+	if active_repel_steps > 0:
+		active_repel_steps = maxi(0, active_repel_steps - delta_s)
+		if active_repel_steps == 0:
+			var r_msg := "Your Repel's effect wore off."
+			last_expired_repel_item = active_repel_item
+			active_repel_item = ""
+			expired.append("repel")
+			field_hunting_effect_changed.emit("repel", 0, r_msg)
+		else:
+			field_hunting_effect_changed.emit("repel", active_repel_steps, "")
+	if active_lure_steps > 0:
+		active_lure_steps = maxi(0, active_lure_steps - delta_s)
+		if active_lure_steps == 0:
+			var l_msg := "Your Amber Lure's fragrance faded."
+			active_lure_item = ""
+			expired.append("lure")
+			field_hunting_effect_changed.emit("lure", 0, l_msg)
+		else:
+			field_hunting_effect_changed.emit("lure", active_lure_steps, "")
+	return { "expired": expired, "repel_steps": active_repel_steps, "lure_steps": active_lure_steps }
+
+
+func pick_rare_egg_move_for_species(species_id: String) -> String:
+	var valid: Array[String] = []
+	for mid in RARE_EGG_MOVES_POOL:
+		if MoveDatabase.get_move(mid) != null:
+			valid.append(mid)
+	if valid.is_empty():
+		return "quick_attack"
+	var h := absi((species_id + "_egg").hash() + randi())
+	return valid[h % valid.size()]
+
+
+func _now_monotonic_sec() -> float:
+	return float(Time.get_ticks_msec()) * 0.001
+
+
+func get_wild_alpha_cooldown_remaining(zone_id: String) -> float:
+	var key := zone_id.strip_edges().to_lower()
+	if key.is_empty() or not wild_alpha_zone_cooldown_until.has(key):
+		return 0.0
+	var until_sec: float = float(wild_alpha_zone_cooldown_until.get(key, 0.0))
+	var rem: float = until_sec - _now_monotonic_sec()
+	if rem <= 0.0:
+		wild_alpha_zone_cooldown_until.erase(key)
+		return 0.0
+	return rem
+
+
+func is_wild_alpha_on_cooldown(zone_id: String) -> bool:
+	return get_wild_alpha_cooldown_remaining(zone_id) > 0.0
+
+
+func start_wild_alpha_zone_cooldown(zone_id: String, duration_sec: float = -1.0) -> void:
+	var key := zone_id.strip_edges().to_lower()
+	if key.is_empty():
+		return
+	var dur: float = duration_sec if duration_sec >= 0.0 else BalanceConfig.get_active().wild_alpha_respawn_cooldown_sec
+	wild_alpha_zone_cooldown_until[key] = _now_monotonic_sec() + dur
+
+
+func clear_wild_alpha_zone_cooldown(zone_id: String = "") -> void:
+	var key := zone_id.strip_edges().to_lower()
+	if key.is_empty():
+		wild_alpha_zone_cooldown_until.clear()
+	else:
+		wild_alpha_zone_cooldown_until.erase(key)
+
+
+func is_static_alpha_available(static_alpha_id: String) -> bool:
+	## Fixed / Static Landmark Alphas respawn on a 2 in-game day timer (separate from random Alpha cooldowns).
+	var key := static_alpha_id.strip_edges().to_lower()
+	if key.is_empty() or not static_alpha_cleared_day.has(key):
+		return true
+	var cleared_day: int = int(static_alpha_cleared_day.get(key, 0))
+	var days_req: int = maxi(1, BalanceConfig.get_active().static_alpha_respawn_days)
+	return (maxi(1, save_day_counter) - cleared_day) >= days_req
+
+
+func mark_static_alpha_cleared(static_alpha_id: String, auto_save: bool = false) -> void:
+	var key := static_alpha_id.strip_edges().to_lower()
+	if key.is_empty():
+		return
+	static_alpha_cleared_day[key] = maxi(1, save_day_counter)
+	if auto_save:
+		save_game()
+
+
+func upgrade_encounter_to_alpha(enc: Dictionary, zone_wild_cap: int = 5) -> Dictionary:
+	## Promotes a wild encounter dictionary to an Overworld Alpha / Apex variant (Section 2B):
+	##  - +6 to +8 levels above the zone's standard wild level cap
+	##  - 1.35x nearest-neighbor overworld & battle sprite scale + glowing crimson eyes/aura
+	##  - >= 3 guaranteed max IVs (31)
+	##  - Guaranteed rare/mastered move outside normal level-up pool
+	##  - 100% drop of 1-2 Relic Shards + Exp Candy on defeat or capture!
+	var cfg: BalanceConfig = BalanceConfig.get_active()
+	var sp_id := str(enc.get("species_id", "microrapt")).strip_edges().to_lower()
+	var bonus_lv := randi_range(cfg.alpha_level_bonus_min, cfg.alpha_level_bonus_max)
+	var base_cap := maxi(int(enc.get("level", zone_wild_cap)), zone_wild_cap)
+	var new_lv := clampi(base_cap + bonus_lv, 4, MAX_LEVEL)
+	enc["level"] = new_lv
+	enc["is_alpha"] = true
+	enc["overworld_scale"] = cfg.alpha_sprite_scale
+	enc["battle_scale"] = cfg.alpha_sprite_scale
+	enc["has_crimson_eyes"] = true
+	enc["has_alpha_aura"] = true
+	enc["has_dark_amber_aura"] = true
+	CatchComboManager.apply_guaranteed_ivs(enc, maxi(3, cfg.alpha_min_perfect_ivs))
+
+	var egg_mv := pick_rare_egg_move_for_species(sp_id)
+	enc["rare_egg_move"] = egg_mv
+	enc["alpha_mastered_move"] = egg_mv
+	var mv_arr: Array = (enc.get("moves", []) as Array).duplicate()
+	if not mv_arr.has(egg_mv):
+		if mv_arr.size() >= MAX_MOVES:
+			mv_arr[mv_arr.size() - 1] = egg_mv
+		else:
+			mv_arr.append(egg_mv)
+	enc["moves"] = mv_arr
+
+	var shard_cnt: int = randi_range(cfg.alpha_relic_shards_min, cfg.alpha_relic_shards_max)
+	var candy_id: String = "exp_candy_l" if new_lv >= 30 else "exp_candy_m"
+	var loot_id := ALPHA_LOOT_TABLE[randi() % ALPHA_LOOT_TABLE.size()]
+	enc["alpha_relic_shards"] = shard_cnt
+	enc["alpha_exp_candy_id"] = candy_id
+	enc["alpha_loot_item"] = loot_id
+	enc["guaranteed_drops"] = [candy_id, "amber_shard"]
+	if str(enc.get("held_item", "")).is_empty() and HELD_RELIC_CATALOG.has(loot_id):
+		enc["held_item"] = loot_id
+	_recalculate_member_stats(enc)
+	enc["hp"] = int(enc.get("max_hp", enc.get("hp", 20)))
+	return enc
 
 
 func is_paleodex_complete() -> bool:
@@ -6102,16 +12003,12 @@ func is_paleodex_complete() -> bool:
 	return true
 
 
-func _check_paleodex_completion(banner_font: Font = null) -> void:
-	if shiny_charm_awarded or not is_paleodex_complete():
+func _check_paleodex_completion(_banner_font: Font = null) -> void:
+	if has_shiny_charm() or not is_paleodex_complete():
 		return
-
-	shiny_charm_awarded = true
-	bag["shiny_charm"] = maxi(1, int(bag.get("shiny_charm", 0)) + 1)
-	paleodex_completed.emit()
-	save_game()
-
-	_show_shiny_charm_banner(banner_font)
+	if not bool(flags.get("paleodex_completed_notified", false)):
+		flags["paleodex_completed_notified"] = true
+		paleodex_completed.emit()
 
 
 func _show_shiny_charm_banner(banner_font: Font = null) -> void:
@@ -6128,20 +12025,84 @@ func _show_shiny_charm_banner(banner_font: Font = null) -> void:
 		_active_reward_banner = null
 
 
-func prepare_wild_encounter(species_id: String, level: int = 5, shiny_odds: int = BASE_SHINY_ODDS, force_shiny: bool = false) -> Dictionary:
+func prepare_wild_encounter(
+	species_id: String,
+	level: int = 5,
+	shiny_odds: int = BASE_SHINY_ODDS,
+	force_shiny: bool = false,
+	is_boosted_source: bool = false
+) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
-	if key.is_empty():
-		var pool := ["kindlony", "finnyx", "cycylo"]
-		key = pool[randi() % pool.size()]
-	var encounter: Dictionary = create_creature(key, clampi(level, 1, MAX_LEVEL))
-	encounter["moves"] = get_default_moves_for_level(key, clampi(level, 1, MAX_LEVEL))
-	var effective_odds: int = shiny_odds
-	if effective_odds > 0 and has_shiny_charm():
-		effective_odds = maxi(1, int(round(float(effective_odds) / 3.0)))
-	var is_shiny: bool = force_shiny or (effective_odds > 0 and (randi() % effective_odds) == 0)
+	if key.is_empty() or not has_species(key):
+		push_warning("[WildEncounter] Missing or invalid species_id '%s' — using non-starter native 'microrapt' instead of a starter." % species_id)
+		key = "microrapt"
+	var clamped_lv := clampi(level, 1, MAX_LEVEL)
+	var encounter: Dictionary = create_creature(key, clamped_lv)
+	encounter["moves"] = get_default_moves_for_level(key, clamped_lv)
+	var is_shiny: bool = false
+	if force_shiny:
+		is_shiny = true
+		var prev_pity := shiny_pity_counter
+		shiny_pity_counter = 0
+		shiny_rolled.emit(key, prev_pity)
+	else:
+		is_shiny = roll_is_shiny(shiny_odds, is_boosted_source, true, key)
 	encounter["is_shiny"] = is_shiny
 	mark_species_seen(str(encounter["species_id"]), bool(encounter["is_shiny"]), false)
 	return encounter
+
+
+func prepare_wild_encounter_from_spawn_data(spawn_data: Dictionary) -> Dictionary:
+	## Hydrates a lightweight overworld `spawn_data` dictionary:
+	##   { "species_id": String, "level": int, "is_shiny": bool }
+	## into a full BattleArena encounter dictionary while strictly preserving
+	## the pre-rolled `is_shiny` value (zero double-rolling or pity drift).
+	var raw_sp := str(spawn_data.get("species_id", "microrapt")).strip_edges().to_lower()
+	var key := raw_sp
+	if key.is_empty() or not has_species(key):
+		push_warning("[WildEncounter] Invalid spawn_data species_id '%s' — falling back to 'microrapt'." % raw_sp)
+		key = "microrapt"
+	var clamped_lv := clampi(int(spawn_data.get("level", 5)), 1, MAX_LEVEL)
+	var encounter: Dictionary = create_creature(key, clamped_lv)
+	encounter["moves"] = get_default_moves_for_level(key, clamped_lv)
+	var has_explicit_shiny := spawn_data.has("is_shiny")
+	var shiny_flag: bool = bool(spawn_data.get("is_shiny", false)) if has_explicit_shiny else roll_is_shiny(BASE_SHINY_ODDS, false, true, key)
+	for extra_k in spawn_data.keys():
+		var k_str := str(extra_k)
+		if k_str == "species_id" or k_str == "level" or k_str == "is_shiny":
+			continue
+		encounter[k_str] = spawn_data[extra_k]
+	encounter["species_id"] = key
+	encounter["level"] = clamped_lv
+	encounter["is_shiny"] = shiny_flag
+	encounter["from_overworld_spawn"] = true
+	mark_species_seen(key, shiny_flag, false)
+	return encounter
+
+
+func launch_wild_battle_from_spawn_data(
+	spawn_data: Dictionary,
+	player_node: Node = null,
+	extra_context: Dictionary = {},
+	battle_scene_path: String = "res://scenes/arena_battle.tscn"
+) -> void:
+	## Launches BattleArena directly from an overworld creature's `spawn_data`
+	## (`species_id`, `level`, `is_shiny`) without re-rolling shininess.
+	var enc := prepare_wild_encounter_from_spawn_data(spawn_data)
+	var clean_spawn := {
+		"species_id": str(enc.get("species_id", "microrapt")),
+		"level": int(enc.get("level", 5)),
+		"is_shiny": bool(enc.get("is_shiny", false)),
+	}
+	var context: Dictionary = extra_context.duplicate(true)
+	context["mode"] = "wild"
+	context["spawn_data"] = clean_spawn
+	context["species_id"] = clean_spawn["species_id"]
+	context["level"] = clean_spawn["level"]
+	context["is_shiny"] = clean_spawn["is_shiny"]
+	context["encounter"] = enc
+	context["from_overworld_spawn"] = true
+	await launch_battle(context, player_node, battle_scene_path)
 
 
 # ==============================================================================
@@ -6149,9 +12110,7 @@ func prepare_wild_encounter(species_id: String, level: int = 5, shiny_odds: int 
 # ==============================================================================
 
 func get_habitat_config(zone_id: String = "") -> Dictionary:
-	var key := zone_id.strip_edges().to_lower()
-	if key.is_empty():
-		key = current_habitat_id
+	var key := HabitatEncounterTables.resolve_habitat_id(zone_id)
 	if HABITAT_ENCOUNTERS.has(key):
 		return HABITAT_ENCOUNTERS[key] as Dictionary
 	return HABITAT_ENCOUNTERS["cycad_trail"] as Dictionary
@@ -6188,41 +12147,12 @@ func set_current_habitat(habitat_id: String, weather: int = -1) -> void:
 	habitat_changed.emit(current_habitat_id, current_overworld_weather)
 
 
-func roll_habitat_encounter(zone_id: String = "", shiny_odds: int = BASE_SHINY_ODDS, force_shiny: bool = false) -> Dictionary:
-	var key := zone_id.strip_edges().to_lower()
-	if key.is_empty():
-		key = current_habitat_id
-	var cfg := get_habitat_config(key)
-	var pool: Array = cfg.get("pool", [])
-	if pool.is_empty():
-		var fallback := prepare_wild_encounter("cycylo", 5, shiny_odds, force_shiny)
-		fallback["habitat_id"] = key
-		fallback["weather"] = current_overworld_weather
-		return fallback
-
-	var total_weight: int = 0
-	for item in pool:
-		total_weight += maxi(1, int((item as Dictionary).get("weight", 1)))
-
-	var roll: int = randi() % maxi(1, total_weight)
-	var accum: int = 0
-	var chosen: Dictionary = pool[0] as Dictionary
-	for item in pool:
-		var d: Dictionary = item as Dictionary
-		accum += maxi(1, int(d.get("weight", 1)))
-		if roll < accum:
-			chosen = d
-			break
-
-	var sp_id := str(chosen.get("species_id", "cycylo"))
-	var min_lv := clampi(int(chosen.get("min_lvl", 3)), 1, MAX_LEVEL)
-	var max_lv := clampi(int(chosen.get("max_lvl", min_lv)), min_lv, MAX_LEVEL)
-	var rolled_lv := randi_range(min_lv, max_lv)
-
-	var encounter := prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny)
-	encounter["habitat_id"] = key if HABITAT_ENCOUNTERS.has(key) else "cycad_trail"
-	encounter["weather"] = current_overworld_weather
-	return encounter
+func roll_habitat_encounter(zone_id: String = "", shiny_odds: int = BASE_SHINY_ODDS, force_shiny: bool = false, hours_override: float = -1.0) -> Dictionary:
+	var eff_odds := shiny_odds
+	if is_amber_lure_active() and eff_odds > 1:
+		eff_odds = maxi(1, int(round(float(eff_odds) / EncounterQoL.LURE_SHINY_ANOMALY_MULT)))
+	var enc := HabitatEncounterTables.roll_habitat_encounter(zone_id, eff_odds, force_shiny, hours_override)
+	return GameModeConfig.apply_mode_to_wild_encounter(zone_id, enc)
 
 
 func set_last_heal_point(scene_path: String, pos: Vector2, hub_name: String = "CAMP", auto_save: bool = true) -> void:
@@ -6439,16 +12369,39 @@ func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_
 		snapshot_overworld_return_state(scene_path, pos, facing)
 
 	pending_battle_context = battle_context.duplicate(true)
+	if not pending_battle_context.has("zone_id"):
+		pending_battle_context["zone_id"] = current_zone_id
 	if not pending_battle_context.has("habitat_id"):
 		pending_battle_context["habitat_id"] = current_habitat_id
+	if not pending_battle_context.has("lighting_preset") and not current_lighting_preset.is_empty():
+		pending_battle_context["lighting_preset"] = current_lighting_preset
+	if not pending_battle_context.has("arena_theme") and not current_arena_theme.is_empty():
+		pending_battle_context["arena_theme"] = current_arena_theme
 	if not pending_battle_context.has("weather"):
 		pending_battle_context["weather"] = current_overworld_weather
+
+	if DisplayServer.get_name() != "headless":
+		var ov := await play_battle_transition(pending_battle_context, 0.65)
+		if is_instance_valid(ov):
+			ov.queue_free()
 
 	await transition_to_scene(battle_scene_path, "")
 
 
+func play_battle_transition(battle_context: Dictionary, duration_sec: float = 0.65) -> BattleTransitionOverlay:
+	var ov := BattleTransitionOverlay.new()
+	ov.name = "BattleTransitionOverlay"
+	ov.configure_from_context(battle_context)
+	get_tree().root.add_child(ov)
+	await ov.play_intro_wipe(duration_sec)
+	return ov
+
+
 func return_from_battle(outcome: String = "win", fallback_scene_path: String = "res://scenes/overworld/basalt_haven.tscn") -> void:
 	pending_battle_context.clear()
+	pending_legendary_id = ""
+	pending_legendary_level = 75
+	pending_legendary_return_portal.clear()
 	if outcome == "blackout" or is_party_wiped():
 		return_overworld_state.clear()
 		await trigger_white_out(fallback_scene_path)
@@ -6460,6 +12413,45 @@ func return_from_battle(outcome: String = "win", fallback_scene_path: String = "
 	await transition_to_scene(target_scene, "")
 
 
+func enter_canon_legendary_domain(
+	species_id: String,
+	return_scene_path: String = "",
+	return_pos: Vector2 = Vector2.ZERO,
+	return_facing: Vector2 = Vector2.DOWN,
+	perform_transition: bool = true
+) -> Dictionary:
+	## Snapshots the player's previous overworld portal, sets pending_legendary_id,
+	## and enters the dynamically assembled CanonLegendaryDomain.tscn pocket dimension.
+	var clean_id := species_id.strip_edges().to_lower()
+	if clean_id.is_empty():
+		return { "ok": false, "reason": "empty_species_id" }
+
+	var prev_scene := return_scene_path.strip_edges()
+	if prev_scene.is_empty() and get_tree() != null and get_tree().current_scene != null:
+		prev_scene = str(get_tree().current_scene.scene_file_path)
+	if prev_scene.is_empty() or prev_scene.ends_with("CanonLegendaryDomain.tscn"):
+		prev_scene = last_saved_scene_path if not last_saved_scene_path.is_empty() else "res://scenes/overworld/basalt_haven.tscn"
+
+	pending_legendary_id = clean_id
+	pending_legendary_return_portal = {
+		"scene_path": prev_scene,
+		"position": return_pos,
+		"facing_dir": return_facing,
+		"spawn_id": "",
+	}
+	snapshot_overworld_return_state(prev_scene, return_pos, return_facing)
+
+	const DOMAIN_SCENE_PATH := "res://scenes/overworld/CanonLegendaryDomain.tscn"
+	if perform_transition and ResourceLoader.exists(DOMAIN_SCENE_PATH):
+		await transition_to_scene(DOMAIN_SCENE_PATH, "")
+	return {
+		"ok": true,
+		"species_id": clean_id,
+		"domain_scene": DOMAIN_SCENE_PATH,
+		"return_scene_path": prev_scene,
+	}
+
+
 # --- Centralized Story Flags ---
 
 func set_flag(key: String, value: Variant, auto_save: bool = false) -> void:
@@ -6469,11 +12461,16 @@ func set_flag(key: String, value: Variant, auto_save: bool = false) -> void:
 	var prev_act := get_current_story_act()
 	story_flags[clean_key] = value
 	flags[clean_key] = value
+	if clean_key == StoryFlags.FAST_TRAVEL_UNLOCKED:
+		ptero_taxi_unlocked = bool(value)
 	story_flag_changed.emit(clean_key, value)
 
-	# Automatically respawn knocked-out Legendaries upon Epoch Council victory
+	# Automatically respawn knocked-out Legendaries & unlock Post-Game Fusion Region upon Act 3 / Epoch Council victory
 	if clean_key == StoryFlags.EPOCH_COUNCIL_CLEARED and bool(value):
 		respawn_defeated_legendaries(false)
+		unlock_fusion_region(false)
+	elif (clean_key == StoryFlags.PROJECT_KPG_STOPPED or clean_key == StoryFlags.ACT3_APEX_CUP_CHAMPION) and bool(value):
+		unlock_fusion_region(false)
 
 	var new_act := get_current_story_act()
 	if new_act > prev_act or new_act > _last_emitted_story_act:
@@ -6491,6 +12488,86 @@ func get_flag(key: String, default: Variant = false) -> Variant:
 	if flags.has(clean_key):
 		return flags[clean_key]
 	return default
+
+
+func has_flag(key: String) -> bool:
+	return bool(get_flag(key, false))
+
+
+func get_cutscene_played_flag_key(cutscene_id: String) -> String:
+	var clean := cutscene_id.strip_edges().to_lower()
+	if clean.is_empty():
+		return ""
+	if clean.ends_with("_played"):
+		return clean
+	return "%s_played" % clean
+
+
+func has_cutscene_played(cutscene_id: String) -> bool:
+	var fk := get_cutscene_played_flag_key(cutscene_id)
+	if fk.is_empty():
+		return false
+	return bool(get_flag(fk, false))
+
+
+func mark_cutscene_played(cutscene_id: String, auto_save: bool = false) -> void:
+	var fk := get_cutscene_played_flag_key(cutscene_id)
+	if fk.is_empty():
+		return
+	set_flag(fk, true, auto_save)
+	record_story_event(cutscene_id.strip_edges().to_lower())
+
+
+func record_story_event(event_id: String) -> void:
+	var clean := event_id.strip_edges().to_lower()
+	if clean.is_empty():
+		return
+	recent_story_events.append(clean)
+	if recent_story_events.size() > 64:
+		recent_story_events.remove_at(0)
+
+
+func clear_recent_story_events() -> void:
+	recent_story_events.clear()
+
+
+func is_safe_starter_zone(zone_id: String) -> bool:
+	var z := zone_id.strip_edges().to_lower()
+	return SAFE_STARTER_ZONES.has(z)
+
+
+func can_trigger_syndicate_cutscene(zone_id: String, cutscene_id: String = "") -> bool:
+	var z := zone_id.strip_edges().to_lower()
+	if z.is_empty():
+		z = current_zone_id.strip_edges().to_lower()
+	if is_safe_starter_zone(z):
+		return false
+	if not SYNDICATE_ALLOWED_ZONES.has(z):
+		return false
+	if not bool(get_flag(StoryFlags.HAS_STARTER, false)):
+		return false
+	if not bool(get_flag(StoryFlags.DEFEATED_VEX_R1, false)):
+		return false
+	if not bool(get_flag(StoryFlags.REACHED_SYNDICATE_ZONE, false)):
+		return false
+	if not cutscene_id.strip_edges().is_empty() and has_cutscene_played(cutscene_id):
+		return false
+	return true
+
+
+func consume_pending_post_battle_dialogue() -> Dictionary:
+	if pending_post_battle_dialogue.is_empty():
+		return {}
+	var copy := pending_post_battle_dialogue.duplicate(true)
+	pending_post_battle_dialogue.clear()
+	return copy
+
+
+func get_player_display_name() -> String:
+	var raw := trainer_name.strip_edges()
+	if raw.is_empty() or raw.to_upper() == "SCOUT" or raw.to_upper() == "AURORA":
+		return "Aurora"
+	return raw.to_lower().capitalize()
 
 
 # --- Trainers & Pickups ---
@@ -6591,6 +12668,16 @@ func get_legendary_state(fossil_id: String) -> String:
 	return str(legendary_states.get(key, "unencountered"))
 
 
+func get_legendary_canonical_status(entity_id: String) -> String:
+	## Normalized 3-state Legendary tracker: "UNVISITED", "DEFEATED" (respawns on League clear), or "CAUGHT".
+	var st := get_legendary_state(entity_id)
+	if st in ["caught", "captured", "calmed"]:
+		return "CAUGHT"
+	if st == "defeated":
+		return "DEFEATED"
+	return "UNVISITED"
+
+
 func set_legendary_state(fossil_id: String, new_state: String, auto_save: bool = true) -> bool:
 	var key := fossil_id.strip_edges().to_lower()
 	var st := new_state.strip_edges().to_lower()
@@ -6598,6 +12685,16 @@ func set_legendary_state(fossil_id: String, new_state: String, auto_save: bool =
 		return false
 	legendary_states[key] = st
 	legendary_state_changed.emit(key, st)
+	if st in ["defeated", "caught", "captured", "calmed"]:
+		unlock_original_legendary_plaque(key, false)
+		if key == "ignition_fossil":
+			set_flag("act1_ignition_fossil_resolved", true, false)
+		elif key == "conduit_fossil":
+			set_flag("act2_conduit_fossil_freed", true, false)
+		elif key == "extinction_fossil":
+			set_flag("act3_extinction_fossil_resolved", true, false)
+		elif (key == "shrine_orig_fulguiraptor" or key == "fulguiraptor") and st in ["caught", "captured"]:
+			set_roaming_fulguiraptor_caught(true)
 	if auto_save:
 		save_game()
 	return true
@@ -6621,13 +12718,17 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	var did_win := clean_outcome in ["win", "victory", "catch", "caught"]
 	var simulated := is_simulated_battle(battle_context)
 
-	# 0. Simulated Endgame Bouts (Battle Tower / Battle Dojo): zero story side-effects & non-lethal
+	# 0. Simulated Endgame / 2F Sparring Bouts (Battle Tower / Battle Dojo / Sparring Ring): zero story side-effects & non-lethal
 	if simulated:
 		if bool(battle_context.get("is_dojo_rematch", false)) and did_win:
 			var opp_id := str(battle_context.get("dojo_opponent_id", "")).strip_edges().to_lower()
 			if not opp_id.is_empty():
 				mark_dojo_opponent_defeated(opp_id, false)
+		if bool(battle_context.get("is_sparring_bout", false)):
+			heal_full_party(false)
+		process_post_battle_pokerus()
 		_extinction_pending_fallen.clear()
+		battle_completed_detail.emit(clean_outcome, battle_context)
 		if auto_save and did_win and TrainerSettings.auto_save_enabled:
 			save_game()
 		return
@@ -6655,14 +12756,72 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		var ev_flag := str(battle_context.get("event_flag_to_set", "")).strip_edges()
 		if not ev_flag.is_empty():
 			set_flag(ev_flag, true, false)
+		var sec_flag := str(battle_context.get("secondary_event_flag", "")).strip_edges()
+		if not sec_flag.is_empty():
+			set_flag(sec_flag, true, false)
+		var ctx_trainer_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+		if ctx_trainer_id == "fernhollow_syndicate_bike_heist" or ctx_trainer_id == "sparkcrag_syndicate_bike_heist" or ctx_trainer_id == "route1_syndicate_sprocket_grunts":
+			mark_trainer_defeated(ctx_trainer_id, false)
+			bag["recovered_paleo_bike"] = 1
+			grant_amber_drive_sprocket(false)
+			set_flag(StoryFlags.BIKE_RECOVERED, true, false)
+			record_story_event("fernhollow_bike_heist_recovered")
+			if not has_cutscene_played("fernhollow_bike_heist_post_battle"):
+				pending_post_battle_dialogue = {
+					"cutscene_id": "fernhollow_bike_heist_post_battle",
+					"speaker": "Team Talon Grunts",
+					"portrait_id": "korr",
+					"accent_color": Color(1.0, 0.56, 0.24),
+					"jingle": "item_get",
+					"lines": PackedStringArray([
+						"Tch—fine, keep the scrap heap! You haven't seen the last of Team Talon!",
+						"The two Team Talon Grunts dropped the stolen PALEO-BIKE and dashed off into the canyon!",
+						"Return the recovered PALEO-BIKE to Master Cog at Basalt Wheelworks in Fernhollow!",
+					]),
+				}
+		if ctx_trainer_id == "rival_vex_r1" or ctx_trainer_id == "rival_vex_lab_first":
+			mark_trainer_defeated(ctx_trainer_id, false)
+			set_flag(StoryFlags.DEFEATED_VEX_R1, true, false)
+			record_story_event("vex_r1_battle_won")
+			if not has_cutscene_played("vex_r1_post_battle"):
+				pending_post_battle_dialogue = {
+					"cutscene_id": "vex_r1_post_battle",
+					"speaker": "Rival Vex",
+					"portrait_id": "vex",
+					"accent_color": Color(1.0, 0.56, 0.24),
+					"lines": PackedStringArray([
+						"Not bad, %s! Next time I won't hold back—see you on Route 1!" % get_player_display_name(),
+					]),
+				}
+		if ctx_trainer_id == "rival_vex_route1_exit":
+			mark_trainer_defeated(ctx_trainer_id, false)
+			set_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, true, false)
+			if WorldProgression != null:
+				WorldProgression.complete_story_beat("beat_02_vex_route1_exit")
+			heal_full_party(false)
+			record_story_event("vex_route1_exit_won")
+			if not has_cutscene_played("vex_route1_exit_post_battle"):
+				pending_post_battle_dialogue = {
+					"cutscene_id": "vex_route1_exit_post_battle",
+					"speaker": "Rival Vex",
+					"portrait_id": "vex",
+					"accent_color": Color(1.0, 0.72, 0.28),
+					"jingle": "heal",
+					"lines": PackedStringArray([
+						"Whoa, %s—your timing on Route 1 is already razor-sharp!" % get_player_display_name(),
+						"Here, let me patch up your party before you step into Ochrebasin. Check the Med-Bay Quest Board, then go test Warden Taro!",
+					]),
+				}
 		if str(battle_context.get("boss_id", "")).strip_edges().to_lower() == "director_vespera":
 			set_flag(StoryFlags.ACT3_CHIMERA_DEFEATED, true, false)
+			set_flag(StoryFlags.ACT3_EXTINCTION_FOSSIL_RESOLVED, true, false)
+			set_flag(StoryFlags.PROJECT_KPG_STOPPED, true, false)
 		if bool(battle_context.get("awards_tricore_shard", false)):
 			var shard_src := str(battle_context.get("tricore_shard_source", "tricore_boss")).strip_edges().to_lower()
 			award_tricore_stabilizer_shard(shard_src, false)
 
 	# 4. Legendary Fossil & Endgame Sanctuary encounter outcome ("caught"/"captured", "calmed", or "defeated")
-	var fossil_id := str(battle_context.get("fossil_id", "")).strip_edges().to_lower()
+	var fossil_id := str(battle_context.get("fossil_id", battle_context.get("legendary_id", ""))).strip_edges().to_lower()
 	if not fossil_id.is_empty() and did_win:
 		var prev_fossil_state := get_legendary_state(fossil_id)
 		var leg_state := "caught" if clean_outcome in ["catch", "caught"] else str(battle_context.get("win_legendary_state", "defeated"))
@@ -6671,6 +12830,10 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if prev_fossil_state in ["caught", "captured"] and leg_state == "defeated":
 			leg_state = prev_fossil_state
 		set_legendary_state(fossil_id, leg_state, false)
+		if leg_state in ["caught", "captured"]:
+			var f_sp := str(battle_context.get("species_id", battle_context.get("enemy_species_id", fossil_id))).strip_edges().to_lower()
+			if not f_sp.is_empty():
+				mark_species_caught(f_sp, bool(battle_context.get("is_shiny", false)), false)
 		var comp_flag := str(battle_context.get("completion_flag", "")).strip_edges()
 		if not comp_flag.is_empty():
 			set_flag(comp_flag, true, false)
@@ -6695,6 +12858,86 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if not gid.is_empty():
 			clear_grotto(gid, false)
 
+	# 5b. Gen 8 Berry Tree Canopy Ambush & Gen 4 Honey Tree encounter resolution
+	if bool(battle_context.get("is_berry_ambush", false)):
+		resolve_berry_ambush_outcome(clean_outcome, battle_context)
+	if bool(battle_context.get("is_honey_tree_encounter", false)):
+		resolve_honey_tree_outcome(clean_outcome, battle_context)
+
+	# 5d. Overworld Alpha Loot Drops, Catch Combos & Mass Outbreak resolution!
+	var bc_mode := str(battle_context.get("mode", "")).strip_edges().to_lower()
+	var bc_enc: Dictionary = (battle_context.get("encounter", {}) as Dictionary) if (battle_context.get("encounter") is Dictionary) else {}
+	if bc_mode == "wild" or not bc_enc.is_empty():
+		var enc_sp := str(bc_enc.get("species_id", "")).strip_edges().to_lower()
+		var is_alpha_enc: bool = bool(bc_enc.get("is_alpha", false)) or bool(battle_context.get("is_alpha_encounter", false))
+		var is_static_alpha_enc: bool = bool(bc_enc.get("is_static_alpha", false)) or bool(battle_context.get("is_static_alpha", false))
+		if is_alpha_enc:
+			var cfg_alpha := BalanceConfig.get_active()
+			if did_win:
+				# 100% drop of 1-2 Relic Shards + Exp Candy on defeat OR capture!
+				var shard_drop: int = clampi(
+					int(bc_enc.get("alpha_relic_shards", battle_context.get("alpha_relic_shards", randi_range(cfg_alpha.alpha_relic_shards_min, cfg_alpha.alpha_relic_shards_max)))),
+					cfg_alpha.alpha_relic_shards_min,
+					cfg_alpha.alpha_relic_shards_max
+				)
+				var candy_drop := str(bc_enc.get("alpha_exp_candy_id", battle_context.get("alpha_exp_candy_id", "exp_candy_l" if int(bc_enc.get("level", 15)) >= 30 else "exp_candy_m"))).strip_edges().to_lower()
+				if candy_drop.is_empty():
+					candy_drop = "exp_candy_m"
+				add_relic_shards(shard_drop, false)
+				add_item(candy_drop, 1, false)
+				var drop_id := str(bc_enc.get("alpha_loot_item", battle_context.get("alpha_loot_item", "amber_shard"))).strip_edges().to_lower()
+				if drop_id.is_empty():
+					drop_id = "amber_shard"
+				if drop_id != candy_drop:
+					add_item(drop_id, 1, false)
+				last_alpha_loot_awarded = drop_id
+				last_alpha_loot_summary = {
+					"relic_shards": shard_drop,
+					"exp_candy_id": candy_drop,
+					"bonus_item": drop_id,
+				}
+				alpha_loot_awarded.emit(drop_id, 1)
+			# Respawn timers: Random Wild Alphas use 180s zone cooldown on catch/defeat/flee;
+			# Fixed/Static Landmark Alphas use a separate 2 in-game day timer!
+			if is_static_alpha_enc:
+				if did_win:
+					var static_aid := str(bc_enc.get("static_alpha_id", battle_context.get("static_alpha_id", ""))).strip_edges().to_lower()
+					if not static_aid.is_empty():
+						mark_static_alpha_cleared(static_aid, false)
+			elif did_win or clean_outcome in ["flee", "ran", "escape"]:
+				var alpha_zone := str(battle_context.get("alpha_zone_id", battle_context.get("habitat_id", bc_enc.get("habitat_id", current_zone_id)))).strip_edges().to_lower()
+				if not alpha_zone.is_empty():
+					start_wild_alpha_zone_cooldown(alpha_zone)
+		if clean_outcome in ["catch", "caught"] and not enc_sp.is_empty():
+			CatchComboManager.on_species_caught(enc_sp)
+		elif clean_outcome in ["flee", "ran", "escape"]:
+			CatchComboManager.on_target_fled()
+		var is_outbreak_enc: bool = bool(bc_enc.get("is_mass_outbreak", false)) or bool(battle_context.get("is_mass_outbreak", false))
+		if did_win and is_outbreak_enc:
+			MassOutbreakManager.on_outbreak_creature_resolved()
+
+	# 5c. 2F Med-Bay Lounge Daily Challenger exhibition victory rewards
+	if bool(battle_context.get("is_lounge_challenger", false)) and did_win:
+		var r_cur: int = int(battle_context.get("reward_currency", 0))
+		if r_cur > 0:
+			add_currency(r_cur, false)
+		var r_berry: String = str(battle_context.get("reward_berry", "")).strip_edges().to_lower()
+		if not r_berry.is_empty():
+			add_item(r_berry, 1, false)
+		var ch_id: String = str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+		for ch_entry in medbay_2f_challengers:
+			if str(ch_entry.get("id", "")).strip_edges().to_lower() == ch_id:
+				ch_entry["defeated"] = true
+
+	# 6. Overworld Berry Tree, Gen 3/4 Plot Growth, Honey Tree Attraction, Stall Rare Pick & 5-Battle Weather Roll!
+	if clean_outcome != "flee":
+		completed_battles_count += 1
+		refresh_berry_tree_regrowth()
+		process_post_battle_pokerus()
+		if WeatherManager != null:
+			WeatherManager.on_battle_completed(current_zone_id)
+
+	battle_completed_detail.emit(clean_outcome, battle_context)
 	if auto_save and TrainerSettings.auto_save_enabled and (did_win or not archived_fallen.is_empty()):
 		save_game()
 
@@ -6822,7 +13065,9 @@ func is_simulated_battle(battle_context: Dictionary) -> bool:
 	if is_tower_run_active or is_expedition_run_active:
 		return true
 	return (
-		bool(battle_context.get("is_simulated_bout", false))
+		bool(battle_context.get("simulated", false))
+		or bool(battle_context.get("is_simulated_bout", false))
+		or bool(battle_context.get("is_sparring_bout", false))
 		or bool(battle_context.get("is_battle_tower", false))
 		or bool(battle_context.get("is_dojo_rematch", false))
 		or bool(battle_context.get("is_dojo_training", false))
@@ -7010,9 +13255,72 @@ func record_extinction_fallen(party_index: int, fallen_zone: String = "", battle
 		"species_id": str(mon.get("species_id", "kindlony")).strip_edges().to_lower(),
 		"level": clampi(int(mon.get("level", 1)), 1, MAX_LEVEL),
 		"fallen_zone": zone_key,
+		"is_extinct": true,
 	}
+	mon["is_extinct"] = true
 	_extinction_pending_fallen.append(rec)
 	return rec
+
+
+func archive_unit_to_memorial_vault(unit: Dictionary, fallen_zone: String = "") -> Dictionary:
+	if unit.is_empty():
+		return {}
+	unit["hp"] = 0
+	unit["is_extinct"] = true
+	var zone_key := fallen_zone.strip_edges().to_lower()
+	if zone_key.is_empty():
+		zone_key = current_zone_id if not current_zone_id.is_empty() else "basalt_haven"
+	var sp_id := str(unit.get("species_id", "kindlony")).strip_edges().to_lower()
+	var d_name := str(unit.get("display_name", sp_id.capitalize()))
+	var lv := clampi(int(unit.get("level", 1)), 1, MAX_LEVEL)
+	var uid := str(unit.get("uid", "%s_%d_%s" % [sp_id, lv, d_name]))
+	for existing in extinction_memorial:
+		if str(existing.get("uid", "")) == uid:
+			return existing
+	var rec: Dictionary = {
+		"uid": uid,
+		"display_name": d_name,
+		"species_id": sp_id,
+		"level": lv,
+		"fallen_zone": zone_key,
+		"defeated_by": str(unit.get("defeated_by", "Wild Mesozoic Encounter")),
+		"is_shiny": bool(unit.get("is_shiny", false)),
+		"fallen": true,
+		"is_extinct": true,
+	}
+	extinction_memorial.append(rec)
+	return rec
+
+
+func get_relic_shards() -> int:
+	return maxi(0, relic_shards)
+
+
+func add_relic_shards(delta: int, auto_save: bool = false) -> int:
+	relic_shards = maxi(0, relic_shards + delta)
+	if delta > 0:
+		bag["relic_shard"] = int(bag.get("relic_shard", 0)) + delta
+	elif delta < 0 and int(bag.get("relic_shard", 0)) > 0:
+		bag["relic_shard"] = maxi(0, int(bag.get("relic_shard", 0)) + delta)
+	relic_shards_changed.emit(relic_shards)
+	if auto_save:
+		save_game()
+	return relic_shards
+
+
+func spend_relic_shards(amount: int, auto_save: bool = false) -> bool:
+	var cost := maxi(0, amount)
+	if cost == 0:
+		return true
+	if get_relic_shards() < cost:
+		return false
+	relic_shards = maxi(0, relic_shards - cost)
+	if int(bag.get("relic_shard", 0)) > 0:
+		bag["relic_shard"] = maxi(0, int(bag.get("relic_shard", 0)) - cost)
+	relic_shards_changed.emit(relic_shards)
+	if auto_save:
+		save_game()
+	return true
 
 
 func commit_extinction_permadeath_on_exit(battle_context: Dictionary = {}, auto_save: bool = false) -> Array[Dictionary]:
@@ -7127,7 +13435,14 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 
 	is_prime_sovereign = true
 	set_flag("champion_cleared", true, false)
+	set_flag("champion_defeated", true, false)
+	set_flag("apex_league_cleared", true, false)
+	set_flag("citadel_cleared", true, false)
+	set_flag("epoch_council_cleared", true, false)
+	set_flag("act3_apex_cup_champion", true, false)
 	set_flag(StoryFlags.EPOCH_COUNCIL_CLEARED, true, false)
+	if is_extinction_mode:
+		set_flag("trophy_extinction_survivor", true, false)
 	set_flag("primordial_shelf_unlocked", true, false)
 	set_flag("dojo_aurelius_unlocked", true, false)
 	unlock_fusion_region(false)
@@ -7356,6 +13671,20 @@ func consume_preserve_debrief() -> Dictionary:
 
 func get_species_hidden_ability(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
+	if DeoxysFormDB.FORM_ORDER.has(key):
+		key = DeoxysFormDB.BASE_SPECIES_ID
+	if ChonkSpeciesDB.is_chonk(key):
+		return ChonkSpeciesDB.get_hidden_ability()
+	if AmbreeEvolutionDB.is_ambree_line(key):
+		return AmbreeEvolutionDB.get_hidden_ability(key)
+	if OriginalLegendariesDB.is_original_legendary(key):
+		var oha := str(OriginalLegendariesDB.get_entry(key).get("hidden_ability_id", "")).strip_edges().to_lower()
+		if not oha.is_empty():
+			return oha
+	if LegendaryFormManager.has_base_species(key):
+		var lha := str(LegendaryFormManager.get_base_species_data(key).get("hidden_ability", "")).strip_edges().to_lower()
+		if not lha.is_empty():
+			return lha
 	if SPECIES_HIDDEN_ABILITIES.has(key):
 		return str(SPECIES_HIDDEN_ABILITIES[key])
 	if ported_species_db.has(key):
@@ -7535,6 +13864,7 @@ func clear_grotto(grotto_id: String, auto_save: bool = true) -> void:
 func on_player_step(step_count: int = 1, regen_chance_override: float = -1.0) -> Array[String]:
 	var steps := maxi(1, step_count)
 	NurseryManager.on_overworld_step(steps)
+	ChallengerBeacon.add_charge_steps(steps)
 	grotto_step_counter += steps
 	var regenerated_ids: Array[String] = []
 	if grotto_step_counter < GROTTO_REGEN_STEPS:
@@ -7877,7 +14207,12 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 		end_preserve_expedition("blackout", false)
 	active_trial_id = ""
 	pending_completed_trial_id = ""
+	pending_post_battle_dialogue.clear()
+	recent_story_events.clear()
 	pending_battle_context.clear()
+	pending_legendary_id = ""
+	pending_legendary_level = 75
+	pending_legendary_return_portal.clear()
 	return_overworld_state.clear()
 	_pending_building_exit_restore = false
 	clear_weather()
@@ -7960,6 +14295,12 @@ func revive_fossil(
 	auto_save: bool = true
 ) -> Dictionary:
 	var f_key := fossil_item_id.strip_edges().to_lower()
+	if f_key == "slightly_warm_rock" and int(bag.get(f_key, 0)) > 0:
+		remove_item("slightly_warm_rock", 1, auto_save)
+		gold += 500
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast("Lab Tech: \"*sigh*... He got you too, huh? Here's your 500G back.\"")
+		return { "ok": false, "reason": "scam_rock_refunded", "refund_gold": 500 }
 	if not FOSSIL_CATALOG.has(f_key) or int(bag.get(f_key, 0)) <= 0:
 		return { "ok": false, "reason": "no_fossil" }
 
@@ -8032,12 +14373,36 @@ func revive_fossil(
 # O. Interactive World Map, Discovery & Conduit-Rail Fast Travel
 # ==============================================================================
 
-func get_world_map_node(zone_id: String) -> Dictionary:
+func _canonical_map_zone_id(zone_id: String) -> String:
 	var key := zone_id.strip_edges().to_lower()
+	if WORLD_MAP_ZONE_ALIASES.has(key):
+		return str(WORLD_MAP_ZONE_ALIASES[key])
+	return key
+
+
+func get_world_map_node(zone_id: String) -> Dictionary:
+	var key := _canonical_map_zone_id(zone_id)
 	for node in WORLD_MAP_NODES:
 		if str(node["zone_id"]) == key:
 			return node
 	return {}
+
+
+func get_world_map_rest_house(rest_id: String) -> Dictionary:
+	var key := rest_id.strip_edges().to_lower()
+	for rh in WORLD_MAP_REST_HOUSES:
+		if str(rh.get("rest_id", "")).to_lower() == key:
+			return rh
+	return {}
+
+
+func get_world_map_rest_houses_for_region(region_id: String) -> Array[Dictionary]:
+	var clean_reg := region_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	for rh in WORLD_MAP_REST_HOUSES:
+		if str(rh.get("region_id", "mesozoic_basin")) == clean_reg:
+			out.append(rh)
+	return out
 
 
 func get_world_map_nodes_for_region(region_id: String) -> Array[Dictionary]:
@@ -8120,11 +14485,31 @@ func merge_ported_species_registry(entries: Dictionary) -> int:
 
 func has_species(species_id: String) -> bool:
 	var key := species_id.strip_edges().to_lower()
+	if ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
+		return true
 	return SPECIES_BASE_DATA.has(key) or ported_species_db.has(key)
 
 
 func get_species_data(species_id: String) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
+	if ChonkSpeciesDB.is_chonk(key):
+		return ChonkSpeciesDB.build_species_base_entry()
+	if AmbreeEvolutionDB.is_ambree_line(key):
+		return AmbreeEvolutionDB.build_species_base_entry(key)
+	if ExclusiveAnomaliesDB.is_exclusive_anomaly(key):
+		return ExclusiveAnomaliesDB.build_species_base_entry(key)
+	if OriginalLegendariesDB.is_original_legendary(key):
+		return OriginalLegendariesDB.build_species_base_entry(key)
+	if DeoxysFormDB.FORM_ORDER.has(key):
+		var base_d: Dictionary = ported_species_db.get(DeoxysFormDB.BASE_SPECIES_ID, {}) as Dictionary
+		return DeoxysFormDB.build_species_entry_for_form(key, base_d)
+	if LegendaryFormManager.has_base_species(key):
+		return LegendaryFormManager.get_base_species_data(key)
+	if LegendaryFormManager.has_form(key):
+		var fd := LegendaryFormManager.get_form_data(key)
+		var base_sp := str(fd.get("base_species_id", ""))
+		var base_e: Dictionary = OriginalLegendariesDB.build_species_base_entry(base_sp) if OriginalLegendariesDB.is_original_legendary(base_sp) else (ported_species_db.get(base_sp, LegendaryFormManager.get_base_species_data(base_sp)) as Dictionary)
+		return LegendaryFormManager.build_species_entry_for_form(key, base_e)
 	if SPECIES_BASE_DATA.has(key):
 		return SPECIES_BASE_DATA[key] as Dictionary
 	if ported_species_db.has(key):
@@ -8134,6 +14519,20 @@ func get_species_data(species_id: String) -> Dictionary:
 
 func get_species_learnset(species_id: String) -> Array:
 	var key := species_id.strip_edges().to_lower()
+	if ChonkSpeciesDB.is_chonk(key):
+		return ChonkSpeciesDB.get_learnset()
+	if AmbreeEvolutionDB.is_ambree_line(key):
+		return AmbreeEvolutionDB.get_learnset_for_species(key)
+	if ExclusiveAnomaliesDB.is_exclusive_anomaly(key):
+		return ExclusiveAnomaliesDB.get_learnset_for_species(key)
+	if DeoxysFormDB.FORM_ORDER.has(key):
+		key = DeoxysFormDB.BASE_SPECIES_ID
+	elif LegendaryFormManager.has_form(key):
+		key = str(LegendaryFormManager.get_form_data(key).get("base_species_id", key))
+	if OriginalLegendariesDB.is_original_legendary(key):
+		return OriginalLegendariesDB.get_learnset_for_species(key)
+	if LegendaryFormManager.has_base_species(key):
+		return (LegendaryFormManager.get_base_species_data(key).get("learnset", []) as Array).duplicate(true)
 	if SPECIES_LEARNSETS.has(key):
 		return SPECIES_LEARNSETS[key] as Array
 	if ported_learnsets.has(key):
@@ -8141,10 +14540,57 @@ func get_species_learnset(species_id: String) -> Array:
 	return []
 
 
-func get_national_paleodex_catalog() -> Array[Dictionary]:
+func get_basin_paleodex_catalog() -> Array[Dictionary]:
 	var combined: Array[Dictionary] = []
 	for native in PALEODEX_CATALOG:
 		combined.append(native)
+	var next_dex := PALEODEX_CATALOG.size() + 1
+	for oid in OriginalLegendariesDB.get_all_ids():
+		var e := OriginalLegendariesDB.get_entry(oid)
+		combined.append({
+			"id": oid,
+			"dex_no": next_dex,
+			"name": str(e.get("display_name", oid.capitalize())),
+			"types": (e.get("types", ["Dragon"]) as Array).duplicate(),
+			"base_stats": (e.get("base_stats", {}) as Dictionary).duplicate(true),
+			"blurb": str(e.get("lore", "")),
+			"era_tag": str(e.get("era_tag", "Post-Game")),
+			"habitat": str(e.get("habitat", "Kindle Isles")),
+			"is_original_legendary": true,
+		})
+		next_dex += 1
+	for aid in AmbreeEvolutionDB.get_all_species_ids():
+		var ae := AmbreeEvolutionDB.build_species_base_entry(aid)
+		combined.append({
+			"id": aid,
+			"dex_no": next_dex,
+			"name": str(ae.get("display_name", aid.capitalize())),
+			"types": (ae.get("types", ["Normal"]) as Array).duplicate(),
+			"base_stats": (ae.get("base_stats", {}) as Dictionary).duplicate(true),
+			"blurb": str(ae.get("blurb", "")),
+			"era_tag": "Amber Lineage",
+			"habitat": str(ae.get("habitat", "Fernhollow & Kindle Isles")),
+			"is_ambree_line": true,
+		})
+		next_dex += 1
+	var ce := ChonkSpeciesDB.build_species_base_entry()
+	combined.append({
+		"id": ChonkSpeciesDB.SPECIES_ID,
+		"dex_no": next_dex,
+		"name": str(ce.get("display_name", "Chonk 2.0")),
+		"types": (ce.get("types", ["Normal", "Rock"]) as Array).duplicate(),
+		"base_stats": (ce.get("base_stats", {}) as Dictionary).duplicate(true),
+		"weight_kg": float(ce.get("weight_kg", 999.9)),
+		"blurb": str(ce.get("blurb", "")),
+		"era_tag": "Lab Prototype",
+		"habitat": "Valencius Lab & Kindle Isles",
+		"is_gag_prototype": true,
+	})
+	return combined
+
+
+func get_national_paleodex_catalog() -> Array[Dictionary]:
+	var combined: Array[Dictionary] = get_basin_paleodex_catalog()
 	for ported in ported_paleodex_catalog:
 		combined.append(ported)
 	return combined
@@ -8206,11 +14652,28 @@ func get_outbreak_for_zone(zone_id: String) -> Dictionary:
 	var key := zone_id.strip_edges().to_lower()
 	if active_rift_outbreaks.has(key):
 		return (active_rift_outbreaks[key] as Dictionary).duplicate(true)
+	var canon := _canonical_map_zone_id(key)
+	if active_rift_outbreaks.has(canon):
+		return (active_rift_outbreaks[canon] as Dictionary).duplicate(true)
+	for raw_k in active_rift_outbreaks.keys():
+		if _canonical_map_zone_id(str(raw_k)) == canon:
+			return (active_rift_outbreaks[raw_k] as Dictionary).duplicate(true)
 	return {}
 
 
 func is_zone_visited(zone_id: String) -> bool:
-	return visited_zones.has(zone_id.strip_edges().to_lower())
+	var key := zone_id.strip_edges().to_lower()
+	if visited_zones.has(key):
+		return true
+	var canon := _canonical_map_zone_id(key)
+	if visited_zones.has(canon):
+		return true
+	if canon == "ochrebasin" and visited_zones.has("sparkcrag_city"):
+		return true
+	for vz in visited_zones:
+		if _canonical_map_zone_id(str(vz)) == canon:
+			return true
+	return false
 
 
 func mark_zone_visited(zone_id: String, set_as_current: bool = true, auto_save: bool = false) -> bool:
@@ -8224,16 +14687,256 @@ func mark_zone_visited(zone_id: String, set_as_current: bool = true, auto_save: 
 		zone_visited.emit(key)
 		if key == "splice_port" or key == "fusion_splice_port":
 			EpochMedalManager.evaluate_all_medals(true)
+	var canon := _canonical_map_zone_id(key)
+	if not canon.is_empty() and canon != key and not visited_zones.has(canon):
+		visited_zones.append(canon)
+	# Legacy Hub 1 compatibility: older saves/tests mark "sparkcrag_city" to visit Ochre Basin as well as Sparkcrag
+	if key == "sparkcrag_city" and not visited_zones.has("ochrebasin"):
+		visited_zones.append("ochrebasin")
+	elif key == "ochrebasin" and not visited_zones.has("sparkcrag_city"):
+		visited_zones.append("sparkcrag_city")
 	if set_as_current and current_zone_id != key:
 		current_zone_id = key
 		current_zone_changed.emit(key)
+		# Let ZoneManager call GameState.on_zone_entered(dest_zone_id) so same-route Fulguiraptor
+		# encounters roll BEFORE Fulguiraptor moves away!
+		if (ZoneManager == null or not ZoneManager.transition_owns_entry_hooks) and has_flag("act2_ash_squall_triggered"):
+			if key != roaming_fulguiraptor_zone.strip_edges().to_lower():
+				advance_roaming_fulguiraptor()
 	if auto_save and added:
 		save_game()
 	return added
 
 
+# ==============================================================================
+# LIVE ROAMING FULGUIRAPTOR & CHRONO-RIFT WORLD MAP TRACKING APIs
+# ==============================================================================
+
+const ROAMING_FULGUIRAPTOR_ROUTES: Array[String] = [
+	"route_1", "route_2", "route_3", "route_4", "route_5",
+	"route_6", "route_7", "route_8", "route_9", "route_10", "route_11",
+]
+const ROAMER_ROUTES: Array[String] = [
+	"route_1", "route_2", "route_3", "route_4", "route_5",
+	"route_6", "route_7", "route_8", "route_9", "route_10", "route_11",
+]
+const ROAMER_ENCOUNTER_CHANCE: float = 0.35 # 35% chance on entering or rolling wild grass in its route
+
+const ROAMING_FULGUIRAPTOR_ADJ: Dictionary = {
+	"route_1": ["route_2"],
+	"route_2": ["route_1", "route_3"],
+	"route_3": ["route_2", "route_4"],
+	"route_4": ["route_3", "route_5"],
+	"route_5": ["route_4", "route_6"],
+	"route_6": ["route_5", "route_7", "route_8"],
+	"route_7": ["route_6", "route_8"],
+	"route_8": ["route_6", "route_7", "route_9"],
+	"route_9": ["route_8", "route_10"],
+	"route_10": ["route_9", "route_11"],
+	"route_11": ["route_10"],
+}
+
+const DAILY_CHRONO_RIFT_ROUTES: Array[String] = [
+	"route_4", "route_6", "route_8", "route_10", "route_12_storm_atoll", "route_14_fernhollow_cay",
+]
+
+
+func set_roaming_fulguiraptor_caught(caught: bool = true) -> void:
+	roaming_fulguiraptor_caught = caught
+	if caught:
+		roaming_fulguiraptor_hp_ratio = 1.0
+	if roaming_legendaries.has("fulguiraptor") and roaming_legendaries["fulguiraptor"] is Dictionary:
+		(roaming_legendaries["fulguiraptor"] as Dictionary)["is_caught"] = caught
+	roamer_moved.emit("" if caught else roaming_fulguiraptor_zone)
+
+
+func set_roaming_fulguiraptor_hp_ratio(hp_ratio: float) -> void:
+	roaming_fulguiraptor_hp_ratio = clampf(hp_ratio, 0.01, 1.0)
+	if roaming_legendaries.has("fulguiraptor") and roaming_legendaries["fulguiraptor"] is Dictionary:
+		var st := roaming_legendaries["fulguiraptor"] as Dictionary
+		var mhp := maxi(1, int(st.get("max_hp", 160)))
+		st["current_hp"] = clampi(int(roundf(float(mhp) * roaming_fulguiraptor_hp_ratio)), 1, mhp)
+
+
+func on_zone_entered(new_zone_id: String) -> Dictionary:
+	## Updates current_zone_id and runs the Act 2 Ash Squall Roaming Fulguiraptor hook:
+	##  - If the player walked into Fulguiraptor's active route, rolls check_roaming_fulguiraptor_encounter()
+	##    BEFORE advancing it so they can actually intercept it!
+	##  - Otherwise advances Fulguiraptor to a new route and emits roamer_moved.
+	var clean_id := new_zone_id.strip_edges().to_lower()
+	if not clean_id.is_empty() and current_zone_id != clean_id:
+		current_zone_id = clean_id
+		current_zone_changed.emit(clean_id)
+	elif not clean_id.is_empty():
+		current_zone_id = clean_id
+
+	if not roaming_fulguiraptor_caught and has_flag("act2_ash_squall_triggered"):
+		if current_zone_id == roaming_fulguiraptor_zone.strip_edges().to_lower():
+			return check_roaming_fulguiraptor_encounter()
+		advance_roaming_fulguiraptor()
+
+	return {}
+
+
+func check_roaming_fulguiraptor_encounter(force_roll: bool = false) -> Dictionary:
+	## Rolls a 35% Roaming Fulguiraptor encounter on its active route, preserving damaged HP ratio
+	## and granting +1 bonus shiny roll via roll_is_shiny(1).
+	if roaming_fulguiraptor_caught:
+		return {}
+	if current_zone_id.strip_edges().to_lower() != roaming_fulguiraptor_zone.strip_edges().to_lower():
+		return {}
+	if not force_roll and randf() > ROAMER_ENCOUNTER_CHANCE:
+		return {}
+
+	return {
+		"species_id": "fulguiraptor",
+		"level": 50,
+		"is_roamer": true,
+		"hp_ratio": clampf(roaming_fulguiraptor_hp_ratio, 0.01, 1.0),
+		"is_shiny": roll_is_shiny(1),
+	}
+
+
+func advance_roaming_fulguiraptor(prefer_adjacent: bool = true) -> String:
+	## Advances Fulguiraptor across route_1..route_11 on zone transitions, preferring
+	## adjacent or unvisited routes, syncing RoamingLegendaryManager state, and emitting roamer_moved.
+	if roaming_fulguiraptor_caught:
+		return ""
+	var cur := roaming_fulguiraptor_zone.strip_edges().to_lower()
+	if not ROAMING_FULGUIRAPTOR_ROUTES.has(cur):
+		cur = "route_7"
+	if not _roaming_fulguiraptor_recent_routes.has(cur):
+		_roaming_fulguiraptor_recent_routes.append(cur)
+	if _roaming_fulguiraptor_recent_routes.size() >= ROAMING_FULGUIRAPTOR_ROUTES.size():
+		_roaming_fulguiraptor_recent_routes = [cur]
+
+	var candidates: Array[String] = []
+	if prefer_adjacent and ROAMING_FULGUIRAPTOR_ADJ.has(cur):
+		for adj in (ROAMING_FULGUIRAPTOR_ADJ[cur] as Array):
+			var s := str(adj)
+			if s != cur and not _roaming_fulguiraptor_recent_routes.has(s):
+				candidates.append(s)
+		if candidates.is_empty():
+			for adj in (ROAMING_FULGUIRAPTOR_ADJ[cur] as Array):
+				var s := str(adj)
+				if s != cur:
+					candidates.append(s)
+	if candidates.is_empty():
+		for r in ROAMING_FULGUIRAPTOR_ROUTES:
+			if r != cur and not _roaming_fulguiraptor_recent_routes.has(r):
+				candidates.append(r)
+	if candidates.is_empty():
+		for r in ROAMING_FULGUIRAPTOR_ROUTES:
+			if r != cur:
+				candidates.append(r)
+
+	var next_zone: String = candidates[randi() % candidates.size()] if not candidates.is_empty() else "route_7"
+	roaming_fulguiraptor_zone = next_zone
+	if not _roaming_fulguiraptor_recent_routes.has(next_zone):
+		_roaming_fulguiraptor_recent_routes.append(next_zone)
+
+	if roaming_legendaries.has("fulguiraptor") and roaming_legendaries["fulguiraptor"] is Dictionary:
+		(roaming_legendaries["fulguiraptor"] as Dictionary)["current_route_id"] = next_zone
+
+	roamer_moved.emit(next_zone)
+	return next_zone
+
+
+func get_active_chrono_rifts() -> Array[Dictionary]:
+	## Returns active Chrono-Rift portal locations for WorldMapUI.gd:
+	##   - Landmark portals at Geyserwind Hall, The Worldhearth (Worldhearth Observatory), and Obsidian Ossuary
+	##   - Plus a rotating daily Chrono-Rift surge route with +2 bonus shiny rolls.
+	var rifts: Array[Dictionary] = []
+	var postgame_open: bool = (
+		main_story_act >= 3
+		or rift_capacitor_shattered
+		or bool(get_flag("act3_caldera_cleared", false))
+		or int(side_story_progress.get("fractured_sky", 0)) >= 1
+		or int(side_story_progress.get("echoes_of_the_accord", 0)) >= 1
+		or bool(get_flag("orin_echoes_accord_dispatched", false))
+	)
+	if not postgame_open:
+		return rifts
+
+	rifts.append({
+		"rift_id": "rift_geyserwind_hall",
+		"zone_id": "geyserwind_hall",
+		"display_name": "Geyserwind Hall",
+		"portal_title": "Tempest Chrono-Rift",
+		"species_hint": "Sky & Cosmic Distortions",
+		"bonus_shiny_rolls": 1,
+		"is_daily_rift": false,
+		"active": true,
+	})
+	rifts.append({
+		"rift_id": "rift_worldhearth",
+		"zone_id": "worldhearth_observatory",
+		"display_name": "The Worldhearth",
+		"portal_title": "Worldhearth Ultra-Chrono Breach",
+		"species_hint": "Ultra Beasts & Apex Anomalies",
+		"bonus_shiny_rolls": 1,
+		"is_daily_rift": false,
+		"active": true,
+	})
+	rifts.append({
+		"rift_id": "rift_obsidian_ossuary",
+		"zone_id": "obsidian_ossuary",
+		"display_name": "Obsidian Ossuary",
+		"portal_title": "Obsidian Chrono-Loom Archway",
+		"species_hint": "40 Mainline Legendaries & Mythicals",
+		"bonus_shiny_rolls": 1,
+		"is_daily_rift": false,
+		"active": true,
+	})
+
+	# Rotating Daily Rift Route (deterministic by save_day_counter)
+	var day_idx := posmod(maxi(1, save_day_counter) - 1, DAILY_CHRONO_RIFT_ROUTES.size())
+	var daily_route: String = DAILY_CHRONO_RIFT_ROUTES[day_idx]
+	rifts.append({
+		"rift_id": "rift_daily_%s" % daily_route,
+		"zone_id": daily_route,
+		"display_name": daily_route.replace("_", " ").capitalize(),
+		"portal_title": "Daily Chrono-Rift Surge",
+		"species_hint": "High-Resonance Distortion Anomaly",
+		"bonus_shiny_rolls": 2,
+		"is_daily_rift": true,
+		"active": true,
+	})
+	return rifts
+
+
+func is_ptero_taxi_unlocked() -> bool:
+	if ptero_taxi_unlocked:
+		return true
+	if bool(get_flag(StoryFlags.FAST_TRAVEL_UNLOCKED, false)):
+		return true
+	if int(bag.get("ptero_whistle", 0)) > 0:
+		return true
+	if is_trial_cleared("trial_01_taro") or get_cleared_trials_count() >= 1:
+		return true
+	return false
+
+
+func unlock_ptero_taxi(auto_save: bool = false) -> bool:
+	ptero_taxi_unlocked = true
+	set_flag(StoryFlags.FAST_TRAVEL_UNLOCKED, true, false)
+	bag["ptero_whistle"] = maxi(1, int(bag.get("ptero_whistle", 0)))
+	if auto_save:
+		save_game()
+	return true
+
+
+func set_fast_travel_locked(locked: bool) -> void:
+	fast_travel_locked = locked
+	set_flag("fast_travel_locked", locked, false)
+
+
 func can_fast_travel_to(zone_id: String) -> bool:
 	if fast_travel_locked or bool(get_flag("fast_travel_locked", false)):
+		return false
+	if not is_ptero_taxi_unlocked():
+		return false
+	if FastTravelManager != null and not FastTravelManager.is_unlocked():
 		return false
 	var node := get_world_map_node(zone_id)
 	if node.is_empty():
@@ -8246,74 +14949,74 @@ func can_fast_travel_to(zone_id: String) -> bool:
 func get_active_story_marker() -> Dictionary:
 	if not bool(get_flag("starter_chosen", false)):
 		return {
-			"zone_id": "basalt_haven",
+			"zone_id": "fernhollow",
 			"title": "CLAIM YOUR PARTNER",
-			"detail": "Visit Prof. Von Valencius's Paleo-Research Lab to select your starter.",
+			"detail": "Visit Prof. Ginkgo's Paleo-Research Lab in Fernhollow to select your starter.",
 		}
 	if not is_trial_cleared("trial_01_taro"):
 		return {
-			"zone_id": "sparkcrag_city",
+			"zone_id": "ochrebasin",
 			"title": "WARDEN TARO'S TRIAL",
-			"detail": "Challenge Warden Taro at Sparkcrag's Trial Arena to raise your Level Cap.",
+			"detail": "Challenge Warden Taro at Ochre Basin's Basalt Stadium to raise your Level Cap.",
 		}
 	if not bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
 		return {
-			"zone_id": "caldera_flats",
+			"zone_id": "ashcradle",
 			"title": "ADMIN KORR'S RELAY RAID",
-			"detail": "Stop the Amber Syndicate from tapping geothermal conduits at Caldera Flats.",
+			"detail": "Stop Team Talon from tapping geothermal conduits at Ashcradle.",
 		}
 	if not bool(get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)):
 		return {
-			"zone_id": "caldera_flats",
+			"zone_id": "ashcradle",
 			"title": "IGNITION FOSSIL SURGE",
-			"detail": "Calm or capture the awakened Ignition Fossil at the volcanic dig site.",
+			"detail": "Calm or capture the awakened Ignition Fossil at Ashcradle's volcanic dig site.",
 		}
 	if not bool(get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
 		return {
-			"zone_id": "amberlink_hub",
-			"title": "JUNGLE HUB LOCKDOWN",
-			"detail": "Break Admin Sera & Korr's lockdown at the Amberlink Canopy Hub.",
+			"zone_id": "bogstilt",
+			"title": "MARSH HUB LOCKDOWN",
+			"detail": "Break Admin Sera & Korr's lockdown across Bogstilt and Tideglass Cove.",
 		}
 	if not bool(get_flag(StoryFlags.ACT2_CONDUIT_FOSSIL_FREED, false)):
 		return {
-			"zone_id": "fernwood_canopy",
+			"zone_id": "cycad_spire",
 			"title": "FREE THE CONDUIT FOSSIL",
-			"detail": "Rescue the cyber-restrained Conduit Fossil deep inside Fernwood Canopy.",
+			"detail": "Rescue the cyber-restrained Conduit Fossil at Cycad Spire's Fuse Crucible.",
 		}
 	if not bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)):
 		return {
-			"zone_id": "storm_glass_lattice",
+			"zone_id": "frosthearth",
 			"title": "DIRECTOR VESPERA'S REVEAL",
-			"detail": "Intercept Director Vespera along the Storm-Glass Lattice.",
+			"detail": "Intercept Director Vespera along Frosthearth's Glacial Ridge.",
 		}
 	if get_cleared_trials_count() < 8 and not bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false)):
 		return {
-			"zone_id": "storm_glass_lattice",
+			"zone_id": "drakeperch",
 			"title": "EIGHT APEX TRIALS (%d/8)" % get_cleared_trials_count(),
-			"detail": "Earn all 8 Apex Emblems to breach the Central Storm-Glass Spire.",
+			"detail": "Earn all 8 Apex Emblems through Drakeperch to unlock the Caldera Summit.",
 		}
 	if not bool(get_flag(StoryFlags.ACT3_EXTINCTION_FOSSIL_RESOLVED, false)):
 		return {
-			"zone_id": "kpg_central_spire",
+			"zone_id": "geyserwind_hall",
 			"title": "EXTINCTION FOSSIL AWAKENED",
-			"detail": "Confront the Extinction Fossil inside the K-Pg Central Spire.",
+			"detail": "Confront the Extinction Fossil at The Worldhearth summit.",
 		}
 	if not bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
 		return {
-			"zone_id": "kpg_central_spire",
+			"zone_id": "geyserwind_hall",
 			"title": "STOP PROJECT K-PG",
-			"detail": "Defeat Admin Korr, Admin Sera, and Director Vespera at the Spire summit!",
+			"detail": "Defeat Admin Korr, Admin Sera, and Director Vespera at The Worldhearth!",
 		}
 	if not bool(get_flag(StoryFlags.EPOCH_COUNCIL_CLEARED, false)):
 		return {
-			"zone_id": "epoch_citadel",
-			"title": "THE EPOCH COUNCIL",
-			"detail": "Challenge the Epoch Council Champions at the unlocked Citadel.",
+			"zone_id": "geyserwind_hall",
+			"title": "APEX LEAGUE CHAMBER",
+			"detail": "Ascend from Rimwatch Camp to challenge the Apex League at Geyserwind Hall.",
 		}
 	return {
-		"zone_id": "primordial_shelf",
-		"title": "THE PRIMORDIAL SHELF",
-		"detail": "Explore post-game fossil veins, Apex rematches, and respawned Legendaries!",
+		"zone_id": "rimwatch_camp",
+		"title": "ENDGAME BATTLE TOWER",
+		"detail": "Challenge the Battle Tower & Catch-and-Evolve Tournament at Rimwatch Camp!",
 	}
 
 
@@ -8322,6 +15025,8 @@ func get_current_level_cap() -> int:
 		is_prime_sovereign
 		or bool(get_flag("champion_cleared", false))
 		or bool(get_flag("epoch_council_cleared", false))
+		or bool(get_flag(StoryFlags.CHAMPION_VEX_DEFEATED, false))
+		or bool(get_flag(StoryFlags.ACT3_APEX_CUP_CHAMPION, false))
 	):
 		return MAX_LEVEL
 	var cap: int = BASE_LEVEL_CAP
@@ -8370,12 +15075,47 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 			wallet += reward_currency
 			wallet_changed.emit(wallet)
 		if not reward_item_id.is_empty():
-			bag[reward_item_id] = int(bag.get(reward_item_id, 0)) + 1
+			if reward_item_id.begins_with("tm_"):
+				grant_tm(reward_item_id, "warden", key, false)
+			else:
+				bag[reward_item_id] = int(bag.get(reward_item_id, 0)) + 1
 
 	var new_cap := get_current_level_cap()
-	# Emit both canonical cleared_<trial_id> (for ProgressionGate) and legacy flags
+	# Progression Milestone (Basalt Emblem — Trial I): automatically unlocks Ptero Taxi & awards KEY_PTERO_WHISTLE!
+	if key == "trial_01_taro" or cleared_apex_trials.size() >= 1:
+		ptero_taxi_unlocked = true
+	if FastTravelManager != null:
+		FastTravelManager.check_trial_milestone_unlock(cleared_apex_trials.size(), false)
+	# Emit both canonical cleared_<trial_id> (for ProgressionGate) and StoryFlags Act 1-3 Trial flags
 	set_flag("cleared_" + key, true, false)
 	set_flag("trial_" + key + "_cleared", true, false)
+	var trial_story_flag_map: Dictionary = {
+		"trial_01_taro": StoryFlags.APEX_TRIAL_1_CLEARED,
+		"trial_02_mirei": StoryFlags.APEX_TRIAL_2_CLEARED,
+		"trial_03_garrick": StoryFlags.APEX_TRIAL_3_CLEARED,
+		"trial_04_soren": StoryFlags.APEX_TRIAL_4_CLEARED,
+		"trial_05_yara": StoryFlags.APEX_TRIAL_5_CLEARED,
+		"trial_06_cael": StoryFlags.APEX_TRIAL_6_CLEARED,
+		"trial_07_orin": StoryFlags.APEX_TRIAL_7_CLEARED,
+		"trial_08_draka": StoryFlags.APEX_TRIAL_8_CLEARED,
+	}
+	if trial_story_flag_map.has(key):
+		set_flag(str(trial_story_flag_map[key]), true, false)
+	if key == "trial_01_taro" and WorldProgression != null:
+		WorldProgression.complete_story_beat("beat_04_apex_trial_1")
+	# Advance Act 1 -> Act 2 -> Act 3 milestone flags cleanly as trials clear
+	if cleared_apex_trials.size() >= 3:
+		set_flag(StoryFlags.ACT1_TRIASSIC_COMPLETE, true, false)
+		main_story_act = maxi(main_story_act, 2)
+	if cleared_apex_trials.size() >= 6:
+		set_flag("act2_jurassic_complete", true, false)
+		main_story_act = maxi(main_story_act, 3)
+	# Register linked town's Ptero Taxi pad on Kindle Map when clearing its Warden Trial
+	for w_node in WORLD_MAP_NODES:
+		if str(w_node.get("linked_trial_id", "")).strip_edges().to_lower() == key:
+			var pad_zone := str(w_node.get("zone_id", ""))
+			if not pad_zone.is_empty():
+				mark_zone_visited(pad_zone, false, false)
 	var alias := str(meta.get("alias_id", ""))
 	if not alias.is_empty():
 		set_flag("cleared_" + alias, true, false)
@@ -8421,8 +15161,45 @@ func complete_apex_trial(trial_id: String, auto_save: bool = true) -> Dictionary
 
 # --- Core Cast & Starter Intro Sequence (Prof. Von Valencia, Rival Vex, Warden Taro) ---
 
+func _normalize_starter_line(species_id: String) -> String:
+	match species_id.strip_edges().to_lower():
+		"kindlony", "pyrodon", "ignisaur":
+			return "kindlony"
+		"finnyx", "tidalyx", "spinosurge":
+			return "finnyx"
+		"cycylo", "verdalo", "ankylith":
+			return "cycylo"
+		_:
+			return ""
+
+
+func resolve_player_starter_id() -> String:
+	## Authoritatively resolves the player's chosen starter line ("kindlony", "finnyx", or "cycylo"),
+	## honoring GameState.player_starter_id and safely inferring from active party if unset or directly swapped.
+	var stored := _normalize_starter_line(player_starter_id)
+	var party_lines: Array[String] = []
+	for m in party:
+		if m is Dictionary and not bool((m as Dictionary).get("is_egg", false)):
+			var ln := _normalize_starter_line(str((m as Dictionary).get("species_id", "")))
+			if not ln.is_empty() and not party_lines.has(ln):
+				party_lines.append(ln)
+	if not stored.is_empty():
+		# If party currently holds a starter line and does NOT include stored, honor the party's starter line
+		# (guards against direct party swaps / custom saves where player_starter_id wasn't updated).
+		if not party_lines.is_empty() and not party_lines.has(stored):
+			return party_lines[0]
+		return stored
+	if not party_lines.is_empty():
+		return party_lines[0]
+	return "kindlony"
+
+
 func get_rival_counter_starter(player_species_id: String) -> String:
-	match player_species_id.strip_edges().to_lower():
+	## Classic Pokémon type-advantage rival counter:
+	##   Kindlony (Fire)  -> Finnyx (Water)
+	##   Finnyx   (Water) -> Cycylo (Grass)
+	##   Cycylo   (Grass) -> Kindlony (Fire)
+	match _normalize_starter_line(player_species_id):
 		"kindlony":
 			return "finnyx"
 		"finnyx":
@@ -8431,6 +15208,10 @@ func get_rival_counter_starter(player_species_id: String) -> String:
 			return "kindlony"
 		_:
 			return "finnyx"
+
+
+func resolve_rival_counter_starter() -> String:
+	return get_rival_counter_starter(resolve_player_starter_id())
 
 
 func create_starter_instance(species_id: String, level: int = 5) -> Dictionary:
@@ -8478,15 +15259,18 @@ func select_starter(species_id: String, auto_save: bool = true) -> Dictionary:
 
 
 func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
-	var rival_base := rival_starter_id if not rival_starter_id.is_empty() else str(get_flag("rival_vex_starter", "finnyx"))
+	# Always dynamically resolve Vex's type-advantaged counter starter against the player's starter!
+	var rival_base := resolve_rival_counter_starter()
+	rival_starter_id = rival_base
+	set_flag("rival_vex_starter", rival_base, false)
 	var evolved_map := { "kindlony": "pyrodon", "finnyx": "tidalyx", "cycylo": "verdalo" }
 	var ace_species := rival_base if encounter_stage <= 1 else str(evolved_map.get(rival_base, rival_base))
 	var roster: Array[Dictionary] = []
 
 	match clampi(encounter_stage, 1, 3):
 		1:
-			var m1 := create_creature(ace_species, 6)
-			m1["moves"] = get_default_moves_for_level(ace_species, 6)
+			# Lv. 5 counter-starter with exact 2-move starter parity for a balanced first Rival battle!
+			var m1 := create_starter_instance(ace_species, 5)
 			roster.append(m1)
 		2:
 			var support_sp := "cycylo" if rival_base != "cycylo" else "kindlony"

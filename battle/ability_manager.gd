@@ -15,6 +15,36 @@ extends RefCounted
 const WEATHER_SPEED_BONUS: float = 1.35 # +35% move speed & cooldown recovery in matching weather
 const SPEED_BOOST_INTERVAL: float = 6.0
 const TECTONIC_MOMENTUM_CHARGE_TIME: float = 2.0
+const ASH_SQUALL_HUNTER_COOLDOWN: float = 8.0
+const ABYSSAL_CHILL_COOLDOWN: float = 4.0
+const PRIMEVAL_RENEWAL_INTERVAL: float = 5.0
+const GEYSER_RESONANCE_COOLDOWN: float = 4.0
+const OSSUARY_ECHO_COOLDOWN: float = 5.0
+const BEAST_BOOST_STEP: float = 0.15
+const BEAST_BOOST_CAP: float = 0.45
+
+const LEGACY_ABILITY_ALIASES: Dictionary = {
+	"caldera_mantle": "magma_mantle",
+	"geyser_jetstream": "thermal_updraft",
+	"forged_apex": "apex_carapace",
+	"glacial_basin": "abyssal_chill",
+	"storm_stalker": "ash_squall_hunter",
+	"tar_seep": "boiling_pitch",
+	"canopy_sanctuary": "primeval_renewal",
+	"carved_aegis": "carved_bastion",
+	"astrolabe_sight": "geyser_resonance",
+	"ochre_shroud": "ossuary_echo",
+	"extinction_core": "impact_horizon",
+	"paleo_accord": "heart_of_the_accord",
+}
+
+const SLICING_MOVES: PackedStringArray = [
+	"x_scissor", "sap_scythe", "leaf_blade", "air_slash", "slash",
+	"psycho_cut", "shadow_claw", "dragon_claw", "aerial_ace", "stone_edge", "brick_break",
+]
+const BITING_MOVES: PackedStringArray = [
+	"bite", "crunch", "bug_bite", "fossil_clamp", "deluge_fang",
+]
 
 const ABILITIES: Dictionary = {
 	# --- 1. Weather & Terrain Setters ---
@@ -68,11 +98,11 @@ const ABILITIES: Dictionary = {
 
 	# --- 2. Immunity & Absorption ---
 	"levitate":      { "name": "Levitate",      "category": "immunity", "immune_type": "ground",   "ungrounded": true, "callout": "LEVITATE!" },
-	"flash_fire":    { "name": "Flash Fire",    "category": "absorb",   "immune_type": "fire",     "boost_type": "fire", "boost_mult": 1.5, "callout": "FLASH FIRE BOOST!" },
+	"flash_fire":    { "name": "Flash Fire",    "category": "absorb",   "immune_type": "fire",     "boost_type": "fire", "boost_mult": 1.25, "callout": "FLASH FIRE BOOST!" },
 	"water_absorb":  { "name": "Water Absorb",  "category": "absorb",   "immune_type": "water",    "heal_ratio": 0.25, "callout": "WATER ABSORB!" },
 	"volt_absorb":   { "name": "Volt Absorb",   "category": "absorb",   "immune_type": "electric", "heal_ratio": 0.25, "callout": "VOLT ABSORB!" },
 	"earth_eater":   { "name": "Earth Eater",   "category": "absorb",   "immune_type": "ground",   "heal_ratio": 0.25, "callout": "EARTH EATER!" },
-	"lightning_rod": { "name": "Lightning Rod", "category": "absorb",   "immune_type": "electric", "boost_stat": "sp_atk", "boost_delta": 1, "callout": "LIGHTNING ROD!" },
+	"lightning_rod": { "name": "Lightning Rod", "category": "absorb",   "immune_type": "electric", "heal_ratio": 0.10, "boost_stat": "atk", "boost_delta": 1, "callout": "LIGHTNING ROD!" },
 	"storm_drain":   { "name": "Storm Drain",   "category": "absorb",   "immune_type": "water",    "boost_stat": "sp_atk", "boost_delta": 1, "callout": "STORM DRAIN!" },
 	"sap_sipper":    { "name": "Sap Sipper",    "category": "absorb",   "immune_type": "grass",    "boost_stat": "atk",    "boost_delta": 1, "callout": "SAP SIPPER!" },
 
@@ -86,6 +116,15 @@ const ABILITIES: Dictionary = {
 	"tough_claws": { "name": "Tough Claws", "category": "offense", "contact_mult": 1.3 },
 	"moxie":       { "name": "Moxie",       "category": "on_ko",   "ko_stat": "atk", "ko_delta": 1, "callout": "MOXIE ATK +1!" },
 	"beast_boost": { "name": "Beast Boost", "category": "on_ko",   "ko_highest_stat": true, "ko_delta": 1, "callout": "BEAST BOOST!" },
+	"protosynthesis": {
+		"name": "Protosynthesis",
+		"category": "paradox_weather",
+		"stat_mult": 1.30,
+		"speed_dash_mult": 1.25,
+		"speed_cd_mult": 0.80,
+		"callout": "PROTOSYNTHESIS",
+		"color": Color("#FFB838"),
+	},
 	"skill_link":  { "name": "Skill Link",  "category": "offense", "max_multi_hit": true },
 	"no_guard":    { "name": "No Guard",    "category": "offense", "always_hit": true },
 	"protean":     { "name": "Protean",     "category": "type_shift", "shift_on_cast": true, "callout": "PROTEAN!" },
@@ -104,6 +143,7 @@ const ABILITIES: Dictionary = {
 	"magic_bounce": { "name": "Magic Bounce", "category": "defense", "reflects_status_and_hazards": true, "callout": "MAGIC BOUNCE!" },
 	"regenerator":  { "name": "Regenerator",  "category": "switch_out", "switch_out_heal_ratio": 0.30, "callout": "REGENERATOR!" },
 	"unaware":      { "name": "Unaware",      "category": "defense", "ignores_enemy_stages": true },
+	"thick_fat":    { "name": "Thick Fat",    "category": "defense", "resists_types": ["fire", "ice"], "resist_mult": 0.5, "callout": "THICK FAT (-50%)!", "color": Color("#E8B84B") },
 	"prankster":    { "name": "Prankster",    "category": "utility", "status_cooldown_mult": 0.60, "status_priority_bonus": 1 },
 	"speed_boost":  { "name": "Speed Boost",  "category": "tick",    "speed_boost_interval": SPEED_BOOST_INTERVAL },
 	"disguise":     { "name": "Disguise",     "category": "defense", "blocks_first_hit": true, "callout": "DISGUISE BUSTED!" },
@@ -141,11 +181,233 @@ const ABILITIES: Dictionary = {
 		"ko_primal_charge": 35.0,
 		"callout": "APEX PREDATOR +35% PRIMAL!", "color": Color(1.0, 0.50, 0.18),
 	},
+
+	# --- 6. Honey-Tree Exclusive Mesozoic Abilities ---
+	"compound_eyes": {
+		"name": "Compound Eyes", "category": "offense",
+		"accuracy_mult": 1.30,
+		"callout": "COMPOUND EYES!", "color": Color(0.46, 0.94, 1.0),
+	},
+	"static_sap": {
+		"name": "Static Sap", "category": "contact_status",
+		"contact_paralyze_chance": 0.30, "contact_slow_delta": -1,
+		"callout": "STATIC SAP!", "color": Color(1.0, 0.84, 0.22),
+	},
+	"sharpness": {
+		"name": "Sharpness", "category": "offense",
+		"slicing_mult": 1.30,
+		"callout": "SHARPNESS (+30%)!", "color": Color(1.0, 0.64, 0.22),
+	},
+	"sweet_scent": {
+		"name": "Sweet Scent", "category": "offense",
+		"crit_stage_bonus": 1, "accuracy_mult": 1.15,
+		"callout": "SWEET SCENT!", "color": Color(0.98, 0.68, 0.82),
+	},
+	"strong_jaw": {
+		"name": "Strong Jaw", "category": "offense",
+		"biting_mult": 1.35,
+		"callout": "STRONG JAW (+35%)!", "color": Color(0.96, 0.68, 0.26),
+	},
+	"solid_amber": {
+		"name": "Solid Amber", "category": "defense",
+		"super_effective_dmg_mult": 0.75,
+		"callout": "SOLID AMBER (-25%)!", "color": Color(0.98, 0.72, 0.20),
+	},
+	"tinted_lens": {
+		"name": "Tinted Lens", "category": "offense",
+		"nve_dmg_mult": 2.0,
+		"callout": "TINTED LENS!", "color": Color(0.56, 0.94, 0.64),
+	},
+	"amber_aegis": {
+		"name": "Amber Aegis", "category": "defense",
+		"full_hp_dmg_mult": 0.50,
+		"callout": "AMBER AEGIS (-50%)!", "color": Color(1.0, 0.82, 0.32),
+	},
+
+	# --- 7. Weather-Exclusive Mesozoic Abilities ---
+	"ash_veil": {
+		"name": "Ash Veil", "category": "weather_evasion",
+		"ow_weather": "volcanic_ashfall", "enemy_proj_tracking_mult": 0.80,
+		"callout": "ASH VEIL!", "color": Color(0.84, 0.72, 0.66),
+	},
+	"storm_sail": {
+		"name": "Storm Sail", "category": "ow_weather_heal",
+		"ow_weather": "tropical_rain", "heal_interval": 5.0, "heal_ratio": 0.08,
+		"callout": "STORM SAIL", "color": Color(0.32, 0.88, 1.0),
+	},
+	"amber_conduit": {
+		"name": "Amber Conduit", "category": "guard_reflect",
+		"guard_reflect_ratio": 0.25, "reflect_type": "electric",
+		"callout": "AMBER CONDUIT!", "color": Color(1.0, 0.82, 0.28),
+	},
+
+	# --- 8. Legendary & Mythical Form-Change Signature Abilities ---
+	"desolate_land": {
+		"name": "Desolate Land", "category": "weather_setter",
+		"weather": GameState.Weather.SUN, "extreme_weather": "desolate_land",
+		"callout": "DESOLATE LAND: EXTREMELY HARSH SUN!", "color": Color(1.0, 0.44, 0.14),
+	},
+	"primordial_sea": {
+		"name": "Primordial Sea", "category": "weather_setter",
+		"weather": GameState.Weather.RAIN, "extreme_weather": "primordial_sea",
+		"callout": "PRIMORDIAL SEA: HEAVY DELUGE!", "color": Color(0.22, 0.72, 1.0),
+	},
+	"delta_stream": {
+		"name": "Delta Stream", "category": "weather_setter",
+		"weather": GameState.Weather.NONE, "extreme_weather": "delta_stream",
+		"callout": "DELTA STREAM: MYSTERIOUS AIR CURRENT!", "color": Color(0.28, 0.96, 0.62),
+	},
+	"multitype": {
+		"name": "Multitype", "category": "type_shift",
+		"callout": "MULTITYPE RESONANCE!", "color": Color(1.0, 0.88, 0.38),
+	},
+	"neuroforce": {
+		"name": "Neuroforce", "category": "offense",
+		"se_dmg_mult": 1.25, "callout": "NEUROFORCE (+25%)!", "color": Color(1.0, 0.90, 0.36),
+	},
+	"power_construct": {
+		"name": "Power Construct", "category": "pinch",
+		"callout": "POWER CONSTRUCT: CELLS ASSEMBLE!", "color": Color(0.32, 0.96, 0.56),
+	},
+	"turboblaze": {
+		"name": "Turboblaze", "category": "offense",
+		"ignores_defender_ability": true, "callout": "TURBOBLAZE!", "color": Color(1.0, 0.54, 0.24),
+	},
+	"teravolt": {
+		"name": "Teravolt", "category": "offense",
+		"ignores_defender_ability": true, "callout": "TERAVOLT!", "color": Color(0.34, 0.88, 1.0),
+	},
+	"tao_equilibrium": {
+		"name": "Tao Equilibrium", "category": "offense",
+		"ignores_defender_ability": true,
+		"extra_stab_types": ["fire", "electric"],
+		"boosted_moves": ["glaciate", "blue_flare", "bolt_strike"],
+		"boosted_moves_mult": 1.15,
+		"callout": "TAO EQUILIBRIUM!", "color": Color("#62ECFF"),
+	},
+	"prism_armor": {
+		"name": "Prism Armor", "category": "defense",
+		"super_effective_dmg_mult": 0.75, "callout": "PRISM ARMOR (-25%)!", "color": Color(0.88, 0.76, 1.0),
+	},
+	"full_metal_body": {
+		"name": "Full Metal Body", "category": "defense",
+		"blocks_stat_drops": true, "callout": "FULL METAL BODY!", "color": Color(0.86, 0.90, 0.96),
+	},
+	"shadow_shield": {
+		"name": "Shadow Shield", "category": "defense",
+		"full_hp_dmg_mult": 0.50, "callout": "SHADOW SHIELD (-50%)!", "color": Color(0.56, 0.46, 0.98),
+	},
+	"as_one_ice": {
+		"name": "As One (Chilling Neigh)", "category": "on_ko",
+		"ko_stat": "atk", "ko_delta": 1, "callout": "AS ONE: CHILLING NEIGH!", "color": Color(0.48, 0.90, 1.0),
+	},
+	"as_one_shadow": {
+		"name": "As One (Grim Neigh)", "category": "on_ko",
+		"ko_stat": "sp_atk", "ko_delta": 1, "callout": "AS ONE: GRIM NEIGH!", "color": Color(0.72, 0.38, 1.0),
+	},
+	"serene_grace": {
+		"name": "Serene Grace", "category": "offense",
+		"secondary_chance_mult": 2.0, "callout": "SERENE GRACE!", "color": Color(0.52, 0.94, 0.72),
+	},
+	"magician": {
+		"name": "Magician", "category": "offense",
+		"dmg_mult": 1.10, "callout": "MAGICIAN!", "color": Color(0.82, 0.42, 0.96),
+	},
+	"contrary": {
+		"name": "Contrary", "category": "reactive",
+		"callout": "CONTRARY!", "color": Color(0.96, 0.48, 0.72),
+	},
+	"pressure": {
+		"name": "Pressure", "category": "defense",
+		"callout": "PRESSURE!", "color": Color(0.68, 0.78, 0.96),
+	},
+
+	# --- 9. 13 Original Amber Epoch Legendary & Mythical Signature Abilities ---
+	"magma_mantle": {
+		"name": "Magma Mantle", "category": "weather_setter",
+		"weather": GameState.Weather.SUN, "super_effective_dmg_mult": 0.75,
+		"contact_burn_chance": 0.30,
+		"callout": "MAGMA MANTLE: HARSH SUN!", "color": Color("#FF6424"),
+	},
+	"thermal_updraft": {
+		"name": "Thermal Updraft", "category": "offense",
+		"move_speed_mult": 1.20, "flying_dragon_cd_mult": 0.85,
+		"dodge_updraft_duration": 4.0, "dodge_updraft_mult": 1.20, "dodge_cd_shave": 0.8,
+		"callout": "THERMAL UPDRAFT!", "color": Color("#38E698"),
+	},
+	"apex_carapace": {
+		"name": "Apex Carapace", "category": "paleo_signature",
+		"first_hit_mult": 0.65, "contact_mult": 1.20, "bypasses_sub_and_screens": true,
+		"callout": "APEX CARAPACE (-35%)!", "color": Color("#D4A04C"),
+	},
+	"abyssal_chill": {
+		"name": "Abyssal Chill", "category": "weather_setter",
+		"weather": GameState.Weather.SNOW, "super_effective_dmg_mult": 0.80,
+		"chill_cooldown": ABYSSAL_CHILL_COOLDOWN,
+		"callout": "ABYSSAL CHILL: SNOWSCAPE!", "color": Color("#5CE4FF"),
+	},
+	"ash_squall_hunter": {
+		"name": "Ash Squall Hunter", "category": "offense",
+		"ambush_dmg_mult": 1.30, "internal_cooldown": ASH_SQUALL_HUNTER_COOLDOWN,
+		"ambush_cd_shave": 1.2,
+		"callout": "ASH SQUALL HUNTER (+30%)!", "color": Color("#FFE038"),
+	},
+	"boiling_pitch": {
+		"name": "Boiling Pitch", "category": "contact_chip",
+		"contact_chip_ratio": 0.125, "contact_slow_delta": -1, "contact_poison_chance": 0.30,
+		"impaired_target_mult": 1.15,
+		"callout": "BOILING PITCH!", "color": Color("#A852E0"),
+	},
+	"primeval_renewal": {
+		"name": "Primeval Renewal", "category": "terrain_setter",
+		"terrain": GameState.Terrain.GRASSY, "renewal_interval": PRIMEVAL_RENEWAL_INTERVAL,
+		"renewal_heal_ratio": 0.07, "switch_out_heal_ratio": 0.20,
+		"callout": "PRIMEVAL RENEWAL!", "color": Color("#52E87A"),
+	},
+	"carved_bastion": {
+		"name": "Carved Bastion", "category": "defense",
+		"super_effective_dmg_mult": 0.75, "blocks_stat_drops": true,
+		"parry_heal_ratio": 0.08, "parry_primal_charge": 15.0,
+		"callout": "CARVED BASTION (-25%)!", "color": Color("#C89048"),
+	},
+	"geyser_resonance": {
+		"name": "Geyser Resonance", "category": "offense",
+		"always_hit": true, "crit_stage_bonus": 1,
+		"special_cd_shave_ratio": 0.15, "resonance_cooldown": GEYSER_RESONANCE_COOLDOWN,
+		"callout": "GEYSER RESONANCE!", "color": Color("#7CE0FF"),
+	},
+	"ossuary_echo": {
+		"name": "Ossuary Echo", "category": "immunity",
+		"immune_type": "ground", "ungrounded": true,
+		"echo_reflect_ratio": 0.10, "weakened_dmg_mult": 1.20, "echo_cooldown": OSSUARY_ECHO_COOLDOWN,
+		"callout": "OSSUARY ECHO!", "color": Color("#C86EFF"),
+	},
+	"amber_stasis": {
+		"name": "Amber Stasis", "category": "defense",
+		"uses_per_battle": 1, "stasis_invuln_sec": 1.5,
+		"reflects_status_and_hazards": true,
+		"callout": "AMBER STASIS!", "color": Color("#FFB838"),
+	},
+	"impact_horizon": {
+		"name": "Impact Horizon", "category": "offense",
+		"ignores_defender_ability": true, "se_dmg_mult": 1.25,
+		"entry_defense_shred": -1,
+		"callout": "IMPACT HORIZON!", "color": Color("#FF4830"),
+	},
+	"heart_of_the_accord": {
+		"name": "Heart of the Accord", "category": "defense",
+		"blocks_stat_drops": true, "stab_mult": 1.75, "super_effective_dmg_mult": 0.80,
+		"entry_primal_charge": 10.0, "primal_charge_mult": 1.20,
+		"callout": "HEART OF THE ACCORD!", "color": Color("#FFE066"),
+	},
 }
 
 
 static func normalize_id(ability_id: String) -> String:
-	return ability_id.strip_edges().to_lower().replace(" ", "_")
+	var k := ability_id.strip_edges().to_lower().replace(" ", "_")
+	if LEGACY_ABILITY_ALIASES.has(k):
+		return str(LEGACY_ABILITY_ALIASES[k])
+	return k
 
 
 static func has_ability_def(ability_id: String) -> bool:
@@ -164,6 +426,53 @@ static func get_all_ability_ids() -> Array[String]:
 	for k in ABILITIES.keys():
 		ids.append(str(k))
 	return ids
+
+
+static func get_ability_trigger_hook(ability_id: String) -> String:
+	## Maps every ability in ABILITIES to its canonical BattleArena trigger hook:
+	##   on_entry | on_hit | on_take_damage | on_weather | on_low_hp | passive_stat
+	var key := normalize_id(ability_id)
+	if not ABILITIES.has(key):
+		return ""
+	var ab: Dictionary = ABILITIES[key] as Dictionary
+	var cat := str(ab.get("category", ""))
+	match key:
+		"amber_carapace", "apex_carapace", "heart_of_the_accord", "impact_horizon", "protosynthesis":
+			return "on_entry"
+		"tectonic_momentum", "apex_predator", "ash_squall_hunter", "geyser_resonance":
+			return "on_hit"
+		"conduit_overclock", "thermal_updraft":
+			return "passive_stat"
+		"sturdy", "multiscale", "amber_aegis", "solid_amber", "magic_guard", "magic_bounce", "disguise", "rock_head", "clear_body", "inner_focus", "oblivious", "unaware", "carved_bastion", "amber_stasis":
+			return "on_take_damage"
+	match cat:
+		"weather_setter", "terrain_setter", "switch_debuff", "switch_out", "trap":
+			return "on_entry"
+		"weather_speed", "weather_heal", "weather_evasion", "ow_weather_heal":
+			return "on_weather"
+		"pinch":
+			return "on_low_hp"
+		"immunity", "absorb", "contact_chip", "contact_status", "guard_reflect", "reactive":
+			return "on_take_damage"
+		"on_ko", "type_shift":
+			return "on_hit"
+		"offense", "utility", "tick", "defense":
+			return "passive_stat"
+		_:
+			return "passive_stat"
+
+
+static func emit_ability_proc(battler: ArenaBattler, ability_id: String = "", detail_text: String = "") -> void:
+	## Fires the carved-bronze BattleHUD Ability Activation Toast + subtle elemental glint on proc!
+	if battler == null:
+		return
+	var key := normalize_id(ability_id if not ability_id.is_empty() else battler.ability)
+	var ab := get_ability_data(key)
+	var disp_name := str(ab.get("name", key.replace("_", " ").capitalize()))
+	if disp_name.is_empty():
+		return
+	var col: Color = ab.get("color", Color("#F4A236")) as Color
+	battler.ability_proc_triggered.emit(disp_name, col, detail_text)
 
 
 static func _get_game_state() -> Node:
@@ -243,30 +552,78 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	battler._tectonic_move_timer = 0.0
 	battler._tectonic_empowered = false
 	battler._amber_carapace_ready = battler.has_ability("amber_carapace")
+	battler._apex_carapace_ready = battler.has_ability("apex_carapace")
+	battler._thermal_updraft_timer = 0.0
+	battler._ash_squall_empowered = false
+	battler._storm_sail_timer = 0.0
+	battler._primeval_renewal_timer = 0.0
+	battler._magnet_rise_timer = 0.0
+	battler.protosynthesis_active = false
+	battler.protosynthesis_stat = ""
+	battler.protosynthesis_source = ""
+	battler.set_protosynthesis_aura_active(false)
 
 	var ab := get_ability_data(battler.ability)
 	if ab.is_empty():
+		return
+	var ab_key := normalize_id(battler.ability)
+	if ab_key == "multitype":
+		var shifted := battler.sync_multitype_from_held_item()
+		if MultitypeHelper.is_plate(battler.get_held_item_id()):
+			var plate_pal := MultitypeHelper.resolve_judgment_palette(battler.get_held_item_id())
+			var accent: Color = plate_pal[0] if not plate_pal.is_empty() else (ab.get("color", Color(1.0, 0.88, 0.38)) as Color)
+			battler._emit_callout("MULTITYPE: %s!" % shifted.to_upper(), accent, Vector2(0, -18))
+			emit_ability_proc(battler, battler.ability, shifted.to_upper())
+		return
+	if ab_key == "protosynthesis":
+		evaluate_protosynthesis(battler)
 		return
 	var gs := _get_game_state()
 	var cat := str(ab.get("category", ""))
 
 	if cat == "weather_setter" and gs != null:
+		if not LegendaryFormManager.check_battle_entry_transform(battler).is_empty():
+			return
 		var target_w: int = int(ab.get("weather", 0))
 		if int(gs.get("active_weather")) != target_w:
 			var rock_item := str(ab.get("rock_item", ""))
 			var dur: float = 24.0 if (not rock_item.is_empty() and battler.get_held_item_id() == rock_item) else 18.0
 			gs.call("set_weather", target_w, dur)
 			battler._trigger_weather_ability_feedback(str(ab.get("callout", "WEATHER!")), ab.get("color", Color.WHITE) as Color)
+			emit_ability_proc(battler, battler.ability, str(ab.get("callout", "")))
+		elif ab_key in ["magma_mantle", "abyssal_chill"]:
+			emit_ability_proc(battler, ab_key, "ACTIVE")
 	elif cat == "terrain_setter" and gs != null:
 		var target_t: int = int(ab.get("terrain", 0))
 		if int(gs.get("active_terrain")) != target_t:
 			var dur: float = 24.0 if battler.get_held_item_id() == "terrain_extender" else 16.0
 			gs.call("set_terrain", target_t, dur)
 			battler._trigger_weather_ability_feedback(str(ab.get("callout", "TERRAIN!")), ab.get("color", Color.WHITE) as Color)
+			emit_ability_proc(battler, battler.ability, str(ab.get("callout", "")))
+		elif ab_key == "primeval_renewal":
+			emit_ability_proc(battler, ab_key, "CANOPY READY")
 	elif cat == "switch_debuff":
 		battler.trigger_switch_in_intimidate()
-	elif battler.has_ability("amber_carapace"):
+		emit_ability_proc(battler, battler.ability, "ATK -1")
+	elif ab_key == "amber_carapace":
 		battler._emit_callout("AMBER CARAPACE READY!", ab.get("color", Color(1.0, 0.72, 0.22)) as Color, Vector2(0, -14))
+		emit_ability_proc(battler, "amber_carapace", "-35% FIRST HIT")
+	elif ab_key == "apex_carapace":
+		battler._emit_callout("APEX CARAPACE LOCKED!", ab.get("color", Color("#D4A04C")) as Color, Vector2(0, -14))
+		emit_ability_proc(battler, "apex_carapace", "-35% PLATE")
+	elif ab_key == "impact_horizon":
+		for opp in battler.get_opposing_battlers():
+			if opp != null and opp.hp > 0 and not opp.is_immune_to_stat_drop("def"):
+				opp.modify_stat_stage("def", int(ab.get("entry_defense_shred", -1)), true)
+				opp.modify_stat_stage("sp_def", int(ab.get("entry_defense_shred", -1)), false)
+		battler._emit_callout("IMPACT HORIZON!", ab.get("color", Color("#FF4830")) as Color, Vector2(0, -16))
+		emit_ability_proc(battler, "impact_horizon", "CRATER PRESSURE")
+	elif ab_key == "heart_of_the_accord":
+		if gs != null and gs.has_method("clear_side_hazards"):
+			gs.call("clear_side_hazards", battler.get_battle_side())
+		battler.add_primal_charge(float(ab.get("entry_primal_charge", 10.0)))
+		battler._emit_callout("HEART OF THE ACCORD!", ab.get("color", Color("#FFE066")) as Color, Vector2(0, -16))
+		emit_ability_proc(battler, "heart_of_the_accord", "HARMONY +10% PRML")
 
 
 # ==============================================================================
@@ -276,6 +633,12 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 static func on_switch_out(battler: ArenaBattler) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
 		return
+	if battler.protosynthesis_active:
+		battler.protosynthesis_active = false
+		battler.protosynthesis_stat = ""
+		battler.protosynthesis_source = ""
+		battler.set_protosynthesis_aura_active(false)
+	MesozoicVFXManager.clear_beast_boost_aura(battler)
 	var ab := get_ability_data(battler.ability)
 	if ab.is_empty():
 		return
@@ -287,10 +650,12 @@ static func on_switch_out(battler: ArenaBattler) -> void:
 		battler._sync_hp_to_party()
 		battler.hp_changed.emit(battler.hp, battler.max_hp)
 		battler._emit_callout("REGENERATOR +%d!" % heal_amt, Color(0.42, 0.96, 0.62), Vector2(0, -14))
+		emit_ability_proc(battler, battler.ability, "+%d HP" % heal_amt)
 
 	if bool(ab.get("cures_status_on_switch", false)) and battler.status != ArenaBattler.StatusCondition.NONE:
 		battler.clear_status()
 		battler._emit_callout("NATURAL CURE!", Color(0.55, 0.96, 0.84), Vector2(0, -14))
+		emit_ability_proc(battler, battler.ability, "STATUS CURED")
 
 
 # ==============================================================================
@@ -310,7 +675,7 @@ static func try_apply_protean(attacker: ArenaBattler, move_data: MoveVFXData) ->
 	var a_def := get_ability_data(attacker.ability)
 	if not bool(a_def.get("shift_on_cast", false)):
 		return false
-	var move_type := move_data.element_type.strip_edges()
+	var move_type := (attacker.get_effective_move_type(move_data) if attacker != null else move_data.element_type).strip_edges()
 	if move_type.is_empty():
 		return false
 	attacker._protean_used_this_switch = true
@@ -333,6 +698,7 @@ static func on_before_hit(
 		"damage_mult": 1.0,
 		"atk_mult": 1.0,
 		"stab_override": -1.0,
+		"grant_extra_stab": false,
 		"strip_secondaries": false,
 		"ignore_accuracy": false,
 		"ignore_attacker_stages": false,
@@ -346,15 +712,17 @@ static func on_before_hit(
 	var d_def := get_ability_data(defender.ability) if defender != null else {}
 	var suppressed := _is_ability_suppressed(attacker, defender)
 	var preview_only := bool(hit_ctx.get("preview_only", false))
-	var elem_lower := move_data.element_type.strip_edges().to_lower()
+	var eff_move_type := (attacker.get_effective_move_type(move_data) if attacker != null else move_data.element_type).strip_edges()
+	var elem_lower := eff_move_type.to_lower()
 
 	# 1. Protean / Libero: shift caster type to match move once per switch-in
 	if not preview_only and attacker != null and bool(a_def.get("shift_on_cast", false)) and not attacker._protean_used_this_switch:
-		var move_type := move_data.element_type.strip_edges()
+		var move_type := eff_move_type
 		if not move_type.is_empty():
 			attacker._protean_used_this_switch = true
 			attacker.types = [move_type]
 			attacker._emit_callout("%s (%s)" % [str(a_def.get("callout", "TYPE SHIFT!")), move_type.to_upper()], Color(0.52, 0.94, 1.0), Vector2(0, -16))
+			emit_ability_proc(attacker, attacker.ability, move_type.to_upper())
 
 	# 2. No Guard (either side): telegraphs auto-track & bypass accuracy checks
 	if bool(a_def.get("always_hit", false)) or (not suppressed and bool(d_def.get("always_hit", false))):
@@ -375,6 +743,7 @@ static func on_before_hit(
 		and is_magic_bounce_reflectable(move_data)
 	):
 		defender._emit_callout("MAGIC BOUNCE!", Color(0.95, 0.56, 1.0), Vector2(0, -16))
+		emit_ability_proc(defender, defender.ability, "REFLECTED")
 		result["cancelled"] = true
 		result["reflected"] = true
 		result["reason"] = "magic_bounce"
@@ -386,7 +755,8 @@ static func on_before_hit(
 		if not imm_type.is_empty() and imm_type == elem_lower:
 			if not preview_only:
 				var callout_lbl := str(d_def.get("callout", "IMMUNE!"))
-				# Healing absorption (Water Absorb / Volt Absorb / Earth Eater)
+				# Healing absorption (Water Absorb / Volt Absorb / Earth Eater / Lightning Rod)
+				var did_absorb_effect := false
 				var heal_r: float = float(d_def.get("heal_ratio", 0.0))
 				if heal_r > 0.0 and defender.hp < defender.max_hp:
 					var heal_amt := maxi(1, int(round(float(defender.max_hp) * heal_r)))
@@ -394,25 +764,42 @@ static func on_before_hit(
 					defender._sync_hp_to_party()
 					defender.hp_changed.emit(defender.hp, defender.max_hp)
 					defender._emit_callout("%s +%d" % [callout_lbl, heal_amt], Color(0.45, 0.96, 0.64), Vector2(0, -14))
+					did_absorb_effect = true
 				# Stat-boosting absorption (Lightning Rod / Storm Drain / Sap Sipper)
-				elif not str(d_def.get("boost_stat", "")).is_empty():
+				if not str(d_def.get("boost_stat", "")).is_empty():
 					defender.modify_stat_stage(str(d_def["boost_stat"]), int(d_def.get("boost_delta", 1)), true)
-					defender._emit_callout(callout_lbl, Color(1.0, 0.88, 0.34), Vector2(0, -14))
+					if not did_absorb_effect:
+						defender._emit_callout(callout_lbl, Color(1.0, 0.88, 0.34), Vector2(0, -14))
+					did_absorb_effect = true
 				# Flash Fire boost
-				elif str(d_def.get("boost_type", "")) == elem_lower:
+				if str(d_def.get("boost_type", "")) == elem_lower:
 					defender._flash_fire_boosted = true
 					defender._emit_callout(callout_lbl, Color(1.0, 0.48, 0.18), Vector2(0, -14))
-				else:
+					did_absorb_effect = true
+				if not did_absorb_effect:
 					defender._emit_callout(callout_lbl, Color(0.75, 0.88, 1.0), Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, callout_lbl)
 
 			result["cancelled"] = true
 			result["reason"] = normalize_id(defender.ability)
+			return result
+
+		# Extreme Primal Weather Immunities (Desolate Land evaporates Water / Primordial Sea fizzles Fire)
+		var ext_w := str(d_def.get("extreme_weather", ""))
+		if (ext_w == "desolate_land" and elem_lower == "water") or (ext_w == "primordial_sea" and elem_lower == "fire"):
+			if not preview_only:
+				var w_msg := "WATER EVAPORATED!" if ext_w == "desolate_land" else "FIRE FIZZLED OUT!"
+				defender._emit_callout(w_msg, d_def.get("color", Color("#F4A236")) as Color, Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, w_msg)
+			result["cancelled"] = true
+			result["reason"] = ext_w
 			return result
 
 		# Disguise: blocks first damaging hit per battle
 		if not preview_only and bool(d_def.get("blocks_first_hit", false)) and not defender._disguise_broken:
 			defender._disguise_broken = true
 			defender._emit_callout("DISGUISE BUSTED!", Color(0.84, 0.64, 1.0), Vector2(0, -16))
+			emit_ability_proc(defender, defender.ability, "GUARDED")
 			defender._flash_tint(Color(1.3, 1.1, 1.4, 1.0))
 			result["cancelled"] = true
 			result["reason"] = "disguise"
@@ -430,6 +817,18 @@ static func on_before_hit(
 		if float(a_def.get("stab_mult", 0.0)) > 0.0:
 			result["stab_override"] = float(a_def["stab_mult"])
 
+		# Tao Equilibrium (Original Dragon): grants STAB on Fire/Electric moves & +15% to Glaciate/Blue Flare/Bolt Strike
+		var extra_stabs: Variant = a_def.get("extra_stab_types", [])
+		if extra_stabs is Array and (extra_stabs as Array).has(elem_lower):
+			result["grant_extra_stab"] = true
+			if not preview_only:
+				emit_ability_proc(attacker, attacker.ability, "%s STAB" % elem_lower.to_upper())
+		var boosted_mvs: Variant = a_def.get("boosted_moves", [])
+		if boosted_mvs is Array and (boosted_mvs as Array).has(move_data.move_id.strip_edges().to_lower()):
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("boosted_moves_mult", 1.15))
+			if not preview_only:
+				emit_ability_proc(attacker, attacker.ability, "+15% TAO POWER")
+
 		if bool(a_def.get("strips_secondaries", false)) and move_has_secondary_effect(move_data):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def.get("secondary_power_mult", 1.3))
 			result["strip_secondaries"] = true
@@ -437,14 +836,58 @@ static func on_before_hit(
 		if move_data.is_contact and float(a_def.get("contact_mult", 1.0)) > 1.0:
 			result["damage_mult"] = float(result["damage_mult"]) * float(a_def["contact_mult"])
 
-		# Flash Fire stored 1.5x Fire boost
+		# Sharpness (+30% slicing/claw moves) & Strong Jaw (+35% biting/jaw moves)
+		var mv_id_low := move_data.move_id.strip_edges().to_lower()
+		if float(a_def.get("slicing_mult", 1.0)) > 1.0 and SLICING_MOVES.has(mv_id_low):
+			result["power_mult"] = float(result["power_mult"]) * float(a_def["slicing_mult"])
+		if float(a_def.get("biting_mult", 1.0)) > 1.0 and BITING_MOVES.has(mv_id_low):
+			result["power_mult"] = float(result["power_mult"]) * float(a_def["biting_mult"])
+
+		# Flash Fire stored Fire boost (+25% power on absorb)
 		if attacker._flash_fire_boosted and elem_lower == "fire":
-			result["damage_mult"] = float(result["damage_mult"]) * 1.5
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("boost_mult", 1.25))
+
+		# Neuroforce & Impact Horizon (+25% Super-Effective hits) & Magician (+10% flat pressure)
+		var se_mult: float = float(a_def.get("se_dmg_mult", 1.0))
+		if se_mult > 1.0 and float(hit_ctx.get("effectiveness", 1.0)) >= 1.9:
+			result["damage_mult"] = float(result["damage_mult"]) * se_mult
+			if not preview_only and attacker.has_ability("impact_horizon"):
+				emit_ability_proc(attacker, "impact_horizon", "+25% SE PIERCE")
+		var flat_mult: float = float(a_def.get("dmg_mult", 1.0))
+		if flat_mult > 1.0:
+			result["damage_mult"] = float(result["damage_mult"]) * flat_mult
+
+		# Thermal Updraft: +20% Flying/Dragon strike damage while riding a dodge updraft!
+		if attacker.has_ability("thermal_updraft") and attacker._thermal_updraft_timer > 0.0 and (elem_lower == "flying" or elem_lower == "dragon"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("dodge_updraft_mult", 1.20))
+			if not preview_only:
+				emit_ability_proc(attacker, "thermal_updraft", "+20% UPDRAFT")
+
+		# Ash Squall Hunter (8.0s ICD): +30% Electric/Dark ambush strike when ready or dodge-armed!
+		if attacker.has_ability("ash_squall_hunter") and (attacker._ash_squall_empowered or (attacker._ash_squall_cd_timer <= 0.0 and (elem_lower == "electric" or elem_lower == "dark"))):
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("ambush_dmg_mult", 1.30))
+			result["ash_squall_proc"] = true
+
+		# Boiling Pitch: +15% Poison/Ground damage against slowed or poisoned targets!
+		if attacker.has_ability("boiling_pitch") and defender != null and (elem_lower == "poison" or elem_lower == "ground"):
+			var is_imp := (defender.status == ArenaBattler.StatusCondition.POISON or defender.status == ArenaBattler.StatusCondition.BADLY_POISONED or int(defender.stat_stages.get("spd", 0)) < 0)
+			if is_imp:
+				result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("impaired_target_mult", 1.15))
+				if not preview_only:
+					emit_ability_proc(attacker, "boiling_pitch", "+15% TAR")
+
+		# Ossuary Echo: +20% Ghost/Ground damage vs weakened targets (<= 50% HP)!
+		if attacker.has_ability("ossuary_echo") and defender != null and (elem_lower == "ghost" or elem_lower == "ground") and defender.hp <= int(floor(float(defender.max_hp) * 0.50)):
+			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("weakened_dmg_mult", 1.20))
+			if not preview_only:
+				emit_ability_proc(attacker, "ossuary_echo", "+20% ECHO")
 
 		# Starter Pinch abilities (Blaze / Torrent / Overgrow at <= 33% HP)
 		var pinch_t := str(a_def.get("pinch_type", ""))
 		if not pinch_t.is_empty() and pinch_t == elem_lower and attacker.hp <= int(floor(float(attacker.max_hp) / 3.0)):
 			result["damage_mult"] = float(result["damage_mult"]) * float(a_def.get("pinch_mult", 1.5))
+			if bool(hit_ctx.get("apply_visuals", false)):
+				emit_ability_proc(attacker, attacker.ability, "+50% POWER")
 
 		# Paleo-Tech Signature: Tectonic Momentum (+25% next melee strike after 2.0s continuous motion)
 		if move_data.is_contact and attacker._tectonic_empowered and attacker.has_ability("tectonic_momentum"):
@@ -458,12 +901,13 @@ static func on_before_hit(
 		if bool(d_def.get("ignores_enemy_stages", false)):
 			result["ignore_attacker_stages"] = true
 
-		# Multiscale: -50% damage at full HP
+		# Multiscale / Amber Aegis: -50% damage at full HP
 		var full_mult: float = float(d_def.get("full_hp_dmg_mult", 1.0))
 		if full_mult < 1.0 and defender.hp >= defender.max_hp:
 			result["damage_mult"] = float(result["damage_mult"]) * full_mult
 			if bool(hit_ctx.get("apply_visuals", false)):
-				defender._emit_callout("MULTISCALE!", Color(0.54, 0.88, 1.0), Vector2(0, -14))
+				defender._emit_callout(str(d_def.get("callout", "MULTISCALE!")), d_def.get("color", Color(0.54, 0.88, 1.0)) as Color, Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, "-50% DMG")
 
 		# Paleo-Tech Signature: Amber Carapace (-35% first incoming hit after switch-in)
 		if defender._amber_carapace_ready and defender.has_ability("amber_carapace"):
@@ -471,6 +915,35 @@ static func on_before_hit(
 			if bool(hit_ctx.get("apply_visuals", false)):
 				defender._emit_callout("AMBER CARAPACE (-35%)!", Color(1.0, 0.72, 0.22), Vector2(0, -16))
 				defender._flash_tint(Color(1.4, 1.05, 0.55, 1.0))
+				emit_ability_proc(defender, "amber_carapace", "-35% DMG")
+
+		# Apex Carapace (Kretaclaw): -35% first incoming hit after switch-in + +1 Atk counter-surge!
+		if defender._apex_carapace_ready and defender.has_ability("apex_carapace"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("first_hit_mult", 0.65))
+			if bool(hit_ctx.get("apply_visuals", false)):
+				defender._emit_callout("APEX CARAPACE (-35%)!", Color("#D4A04C"), Vector2(0, -16))
+				defender._flash_tint(Color(1.4, 1.15, 0.62, 1.0))
+				emit_ability_proc(defender, "apex_carapace", "-35% · ATK +1")
+
+		# Super-Effective Mitigation Procs (Magma Mantle, Carved Bastion, Heart of the Accord)
+		var def_se_m: float = float(d_def.get("super_effective_dmg_mult", 1.0))
+		if def_se_m > 0.0 and def_se_m < 1.0 and float(hit_ctx.get("effectiveness", 1.0)) > 1.0:
+			var def_key := normalize_id(defender.ability)
+			if not preview_only and def_key in ["magma_mantle", "carved_bastion", "heart_of_the_accord", "abyssal_chill"]:
+				emit_ability_proc(defender, def_key, "-%d%% SE" % int(round((1.0 - def_se_m) * 100.0)))
+
+		# Magma Mantle also softens incoming Water attacks by 25% via superheated armor
+		if defender.has_ability("magma_mantle") and elem_lower == "water":
+			result["damage_mult"] = float(result["damage_mult"]) * 0.75
+			if not preview_only:
+				emit_ability_proc(defender, "magma_mantle", "STEAM GUARD")
+
+		# Thick Fat: halves incoming Fire & Ice move damage
+		if defender.has_ability("thick_fat") and (elem_lower == "fire" or elem_lower == "ice"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("resist_mult", 0.5))
+			if bool(hit_ctx.get("apply_visuals", false)):
+				defender._emit_callout("THICK FAT (-50%)!", Color("#E8B84B"), Vector2(0, -14))
+				emit_ability_proc(defender, "thick_fat", "-50% %s" % elem_lower.to_upper())
 
 	return result
 
@@ -493,12 +966,96 @@ static func on_after_hit(
 		attacker._tectonic_empowered = false
 		attacker._tectonic_move_timer = 0.0
 		attacker._emit_callout("TECTONIC MOMENTUM!", Color(0.95, 0.64, 0.28), Vector2(0, -16))
+		emit_ability_proc(attacker, "tectonic_momentum", "+25% MELEE")
 
-	# Consume Amber Carapace first-hit shield
+	# Consume Amber Carapace & Apex Carapace first-hit shields
 	if defender != null and defender._amber_carapace_ready:
 		defender._amber_carapace_ready = false
+	if defender != null and defender._apex_carapace_ready and defender.has_ability("apex_carapace"):
+		defender._apex_carapace_ready = false
+		defender.modify_stat_stage("atk", 1, true)
+		emit_ability_proc(defender, "apex_carapace", "ATK +1")
 
-	# Rough Skin / Iron Barbs contact chip on attacker
+	# Attacker Real-Time Original Legendary Procs (Ash Squall Hunter 8.0s ICD, Abyssal Chill, Geyser Resonance)
+	if attacker != null and defender != null and attacker != defender:
+		var a_def := get_ability_data(attacker.ability)
+		var elem_low := move_data.element_type.strip_edges().to_lower()
+		# Ash Squall Hunter (Fulguiraptor): 8.0s internal cooldown ambush proc!
+		if attacker.has_ability("ash_squall_hunter"):
+			if attacker._ash_squall_empowered:
+				attacker._ash_squall_empowered = false
+				if attacker._ash_squall_cd_timer <= 0.0:
+					attacker._ash_squall_cd_timer = float(a_def.get("internal_cooldown", ASH_SQUALL_HUNTER_COOLDOWN))
+				attacker.reduce_active_move_cooldowns(float(a_def.get("ambush_cd_shave", 1.2)), false)
+				attacker._emit_callout("ASH SQUALL AMBUSH!", Color("#FFE038"), Vector2(0, -16))
+				emit_ability_proc(attacker, "ash_squall_hunter", "+30% · 8s CD")
+			elif attacker._ash_squall_cd_timer <= 0.0 and (elem_low == "electric" or elem_low == "dark"):
+				attacker._ash_squall_cd_timer = float(a_def.get("internal_cooldown", ASH_SQUALL_HUNTER_COOLDOWN))
+				attacker.reduce_active_move_cooldowns(float(a_def.get("ambush_cd_shave", 1.2)), false)
+				attacker.modify_stat_stage("spd", 1, true)
+				attacker._emit_callout("ASH SQUALL HUNTER!", Color("#FFE038"), Vector2(0, -16))
+				emit_ability_proc(attacker, "ash_squall_hunter", "+30% · 8s CD")
+
+		# Abyssal Chill (Glaciopleur): Ice/Water hit chills foe Speed (-1 stage, 4.0s ICD)
+		if attacker.has_ability("abyssal_chill") and attacker._abyssal_chill_cd_timer <= 0.0 and (elem_low == "ice" or elem_low == "water") and defender.hp > 0:
+			attacker._abyssal_chill_cd_timer = float(a_def.get("chill_cooldown", ABYSSAL_CHILL_COOLDOWN))
+			if not defender.is_immune_to_stat_drop("spd"):
+				defender.modify_stat_stage("spd", -1, true)
+			attacker._emit_callout("ABYSSAL CHILL!", Color("#5CE4FF"), Vector2(0, -16))
+			emit_ability_proc(attacker, "abyssal_chill", "FROST SPD -1")
+
+		# Geyser Resonance (Aetherwing): Special hits shave 15% off active move cooldowns (4.0s ICD)
+		if attacker.has_ability("geyser_resonance") and attacker._geyser_resonance_cd_timer <= 0.0 and move_data.category == MoveVFXData.Category.SPECIAL:
+			attacker._geyser_resonance_cd_timer = float(a_def.get("resonance_cooldown", GEYSER_RESONANCE_COOLDOWN))
+			attacker.reduce_active_move_cooldowns(float(a_def.get("special_cd_shave_ratio", 0.15)), true)
+			attacker._emit_callout("GEYSER RESONANCE -15% CD!", Color("#7CE0FF"), Vector2(0, -16))
+			emit_ability_proc(attacker, "geyser_resonance", "-15% MOVE CD")
+
+	# Defender Reactive Procs: Magma Mantle contact burn, Boiling Pitch tar slow/poison, Ossuary Echo spectral recoil
+	if attacker != null and defender != null and attacker != defender and attacker.hp > 0:
+		var d_ab := get_ability_data(defender.ability)
+		if move_data.is_contact:
+			var burn_ch: float = float(d_ab.get("contact_burn_chance", 0.0))
+			if burn_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < burn_ch:
+				attacker.try_apply_status(ArenaBattler.StatusCondition.BURN)
+				defender._emit_callout("MAGMA MANTLE BURN!", Color("#FF6424"), Vector2(0, -16))
+				emit_ability_proc(defender, defender.ability, "SCORCHED")
+			var poi_ch: float = float(d_ab.get("contact_poison_chance", 0.0))
+			if poi_ch > 0.0 and defender.has_ability("boiling_pitch"):
+				if not attacker.is_immune_to_stat_drop("spd"):
+					attacker.modify_stat_stage("spd", int(d_ab.get("contact_slow_delta", -1)), true)
+				if attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
+					attacker.try_apply_status(ArenaBattler.StatusCondition.POISON)
+				defender._emit_callout("BOILING PITCH!", Color("#A852E0"), Vector2(0, -16))
+				emit_ability_proc(defender, "boiling_pitch", "TAR SPD -1")
+		if defender.has_ability("ossuary_echo") and defender._ossuary_echo_cd_timer <= 0.0 and defender.hp > 0:
+			defender._ossuary_echo_cd_timer = float(d_ab.get("echo_cooldown", OSSUARY_ECHO_COOLDOWN))
+			var echo_dmg := maxi(1, int(round(float(damage_dealt) * float(d_ab.get("echo_reflect_ratio", 0.10)))))
+			if not attacker.has_ability("magic_guard"):
+				attacker.hp = maxi(1, attacker.hp - echo_dmg)
+				attacker._sync_hp_to_party()
+				attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
+			if not attacker.is_immune_to_stat_drop("sp_def"):
+				attacker.modify_stat_stage("sp_def", -1, false)
+			defender._emit_callout("OSSUARY ECHO -%d!" % echo_dmg, Color("#C86EFF"), Vector2(0, -16))
+			emit_ability_proc(defender, "ossuary_echo", "ECHO -%d" % echo_dmg)
+
+	# Amber Conduit: Guarded / Shielded / Screened hits reflect 25% Electric shock!
+	var defender_shielded := defender != null and (defender.pb_guard_active or defender.is_protected() or defender.has_active_defensive_screen())
+	if attacker != null and defender != null and attacker != defender and defender_shielded and attacker.hp > 0:
+		var d_guard_def := get_ability_data(defender.ability)
+		var ref_ratio: float = float(d_guard_def.get("guard_reflect_ratio", 0.0))
+		if ref_ratio > 0.0 and not attacker.has_type("ground") and not attacker.has_ability("magic_guard"):
+			var shock_dmg := maxi(1, int(round(float(damage_dealt) * ref_ratio)))
+			attacker.hp = maxi(0, attacker.hp - shock_dmg)
+			attacker._sync_hp_to_party()
+			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
+			defender._emit_callout("%s -%d" % [str(d_guard_def.get("callout", "AMBER CONDUIT!")), shock_dmg], Color(1.0, 0.82, 0.28), Vector2(0, -16))
+			emit_ability_proc(defender, defender.ability, "-%d SHOCK" % shock_dmg)
+			if attacker.hp <= 0:
+				attacker._handle_faint(defender)
+
+	# Rough Skin / Iron Barbs contact chip & Static Sap (30% Paralyze + Speed slow on contact!)
 	if attacker != null and defender != null and move_data.is_contact and attacker.hp > 0:
 		var d_def := get_ability_data(defender.ability)
 		var chip_r: float = float(d_def.get("contact_chip_ratio", 0.0))
@@ -508,8 +1065,17 @@ static func on_after_hit(
 			attacker._sync_hp_to_party()
 			attacker.hp_changed.emit(attacker.hp, attacker.max_hp)
 			attacker._emit_callout("%s -%d" % [str(d_def.get("callout", "BARBS!")), chip], Color(0.98, 0.44, 0.36), Vector2(0, -14))
+			emit_ability_proc(defender, defender.ability, "-%d CHIP" % chip)
 			if attacker.hp <= 0:
 				attacker._handle_faint()
+		var sap_par: float = float(d_def.get("contact_paralyze_chance", 0.0))
+		if sap_par > 0.0 and attacker.hp > 0 and randf() < sap_par:
+			attacker.apply_status(ArenaBattler.StatusCondition.PARALYSIS)
+			var slow_d: int = int(d_def.get("contact_slow_delta", -1))
+			if slow_d < 0:
+				attacker.modify_stat_stage("spd", slow_d, true)
+			defender._emit_callout(str(d_def.get("callout", "STATIC SAP!")), Color(1.0, 0.84, 0.22), Vector2(0, -16))
+			emit_ability_proc(defender, defender.ability, "PARALYZED")
 
 
 # ==============================================================================
@@ -519,9 +1085,55 @@ static func on_after_hit(
 static func on_cooldown_tick(battler: ArenaBattler, delta: float, is_moving: bool = false) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT or delta <= 0.0:
 		return
+	if battler._magnet_rise_timer > 0.0:
+		battler._magnet_rise_timer = maxf(0.0, battler._magnet_rise_timer - delta)
+	if battler._thermal_updraft_timer > 0.0:
+		battler._thermal_updraft_timer = maxf(0.0, battler._thermal_updraft_timer - delta)
+	if battler._ash_squall_cd_timer > 0.0:
+		battler._ash_squall_cd_timer = maxf(0.0, battler._ash_squall_cd_timer - delta)
+	if battler._abyssal_chill_cd_timer > 0.0:
+		battler._abyssal_chill_cd_timer = maxf(0.0, battler._abyssal_chill_cd_timer - delta)
+	if battler._geyser_resonance_cd_timer > 0.0:
+		battler._geyser_resonance_cd_timer = maxf(0.0, battler._geyser_resonance_cd_timer - delta)
+	if battler._ossuary_echo_cd_timer > 0.0:
+		battler._ossuary_echo_cd_timer = maxf(0.0, battler._ossuary_echo_cd_timer - delta)
 	var ab := get_ability_data(battler.ability)
 	if ab.is_empty():
 		return
+
+	# Primeval Renewal (Sylvasaur): restores 7% max HP every 5.0s while fighting!
+	if battler.has_ability("primeval_renewal") and battler.hp < battler.max_hp:
+		var ren_int := float(ab.get("renewal_interval", PRIMEVAL_RENEWAL_INTERVAL))
+		battler._primeval_renewal_timer += delta
+		if battler._primeval_renewal_timer >= ren_int:
+			battler._primeval_renewal_timer -= ren_int
+			var ren_heal := maxi(1, int(round(float(battler.max_hp) * float(ab.get("renewal_heal_ratio", 0.07)))))
+			battler.hp = mini(battler.max_hp, battler.hp + ren_heal)
+			battler._sync_hp_to_party()
+			battler.hp_changed.emit(battler.hp, battler.max_hp)
+			battler._emit_callout("PRIMEVAL RENEWAL +%d!" % ren_heal, Color("#52E87A"), Vector2(0, -14))
+			emit_ability_proc(battler, "primeval_renewal", "+%d HP" % ren_heal)
+
+	# Storm Sail: heals 8% max HP every 5.0s in Tropical Rain (or while holding Damp Amber Shard)
+	if str(ab.get("category", "")) == "ow_weather_heal":
+		var gs := _get_game_state()
+		var req_ow := str(ab.get("ow_weather", "tropical_rain"))
+		var cur_ow := str(gs.get("active_battle_overworld_weather")) if gs != null else "clear"
+		var cur_bw := int(gs.get("active_weather")) if gs != null else GameState.Weather.NONE
+		var rain_active: bool = (cur_ow == req_ow) or (req_ow == "tropical_rain" and (cur_bw == GameState.Weather.RAIN or RelicManager.has_damp_amber_shard(battler)))
+		if rain_active and battler.hp < battler.max_hp:
+			var sail_int := float(ab.get("heal_interval", 5.0))
+			battler._storm_sail_timer += delta
+			if battler._storm_sail_timer >= sail_int:
+				battler._storm_sail_timer -= sail_int
+				var heal_amt := maxi(1, int(round(float(battler.max_hp) * float(ab.get("heal_ratio", 0.08)))))
+				battler.hp = mini(battler.max_hp, battler.hp + heal_amt)
+				battler._sync_hp_to_party()
+				battler.hp_changed.emit(battler.hp, battler.max_hp)
+				battler._emit_callout("%s +%d" % [str(ab.get("callout", "STORM SAIL")), heal_amt], ab.get("color", Color(0.32, 0.88, 1.0)) as Color, Vector2(0, -14))
+				emit_ability_proc(battler, battler.ability, "+%d HP" % heal_amt)
+		else:
+			battler._storm_sail_timer = 0.0
 
 	# Speed Boost: +1 Speed stage every 6.0s
 	var sb_int: float = float(ab.get("speed_boost_interval", 0.0))
@@ -531,6 +1143,7 @@ static func on_cooldown_tick(battler: ArenaBattler, delta: float, is_moving: boo
 			battler._speed_boost_timer -= sb_int
 			if battler.modify_stat_stage("spd", 1, true) > 0:
 				battler._emit_callout("SPEED BOOST!", Color(0.32, 0.94, 1.0), Vector2(0, -16))
+				emit_ability_proc(battler, battler.ability, "SPD +1")
 
 	# Tectonic Momentum: continuous movement for 2.0s empowers next melee strike by +25%
 	var tm_dur: float = float(ab.get("charge_time", 0.0))
@@ -560,24 +1173,162 @@ static func on_faint(fainted_battler: ArenaBattler, killer: ArenaBattler) -> voi
 	if not ko_stat.is_empty():
 		killer.modify_stat_stage(ko_stat, int(ab.get("ko_delta", 1)), true)
 		killer._emit_callout(str(ab.get("callout", "MOXIE!")), Color(1.0, 0.56, 0.28), Vector2(0, -16))
+		emit_ability_proc(killer, killer.ability, "%s +1" % ko_stat.to_upper())
 
-	# Beast Boost: +1 highest stat on KO
+	# Beast Boost: +15% highest non-HP stat on KO (or 3-Head Boss head break), stacking up to +45%!
 	if bool(ab.get("ko_highest_stat", false)):
-		var best_key := "atk"
-		var best_val := -1
-		for sk in ["atk", "def", "sp_atk", "sp_def", "spd"]:
-			var v := int(killer.get(sk))
-			if v > best_val:
-				best_val = v
-				best_key = sk
-		killer.modify_stat_stage(best_key, int(ab.get("ko_delta", 1)), true)
-		killer._emit_callout("BEAST BOOST (%s +1)!" % best_key.to_upper(), Color(0.86, 0.52, 1.0), Vector2(0, -16))
+		trigger_beast_boost(killer, "ko")
 
 	# Paleo-Tech Signature: Apex Predator (+35% instant Primal Awakening meter charge on KO)
 	var ko_primal: float = float(ab.get("ko_primal_charge", 0.0))
 	if ko_primal > 0.0:
 		killer.add_primal_charge(ko_primal)
 		killer._emit_callout(str(ab.get("callout", "APEX PREDATOR!")), Color(1.0, 0.50, 0.18), Vector2(0, -18))
+		emit_ability_proc(killer, killer.ability, "+35% PRIMAL")
+
+
+static func trigger_beast_boost(killer: ArenaBattler, trigger_reason: String = "ko") -> Dictionary:
+	## Boosts an Ultra Beast's highest non-HP stat by +15% (stacking up to +45%) on KO or 3-Head Boss head break,
+	## and fires the carved-bronze [BEAST BOOST] Ability Toast!
+	if killer == null or killer.hp <= 0 or killer.state == ArenaBattler.State.FAINT:
+		return { "ok": false, "reason": "invalid_killer" }
+	if not killer.has_ability("beast_boost"):
+		return { "ok": false, "reason": "no_beast_boost" }
+	var best_key := "atk"
+	var best_val := -1
+	for sk in ["atk", "def", "sp_atk", "sp_def", "spd"]:
+		var v := int(killer.get(sk))
+		if v > best_val:
+			best_val = v
+			best_key = sk
+	killer.beast_boost_stat = best_key
+	var prev_bonus := float(killer.beast_boost_bonus)
+	var new_bonus := minf(BEAST_BOOST_CAP, prev_bonus + BEAST_BOOST_STEP)
+	killer.beast_boost_bonus = new_bonus
+	var pct := int(round(new_bonus * 100.0))
+	var stacks := clampi(int(round(new_bonus / BEAST_BOOST_STEP)), 1, 3)
+	var short_stat := MesozoicVFXManager.normalize_beast_boost_stat(best_key)
+	var accent := MesozoicVFXManager.get_beast_boost_stat_color(short_stat)
+	killer._emit_callout("[BEAST BOOST] %s +%d%%!" % [short_stat.to_upper(), pct], accent, Vector2(0, -18))
+	if killer.is_inside_tree():
+		MesozoicVFXManager.play_beast_boost_surge(killer, short_stat, stacks)
+	else:
+		killer.ability_proc_triggered.emit("BEAST BOOST — %s +%d%%" % [short_stat.to_upper(), pct], accent, "")
+	return {
+		"ok": true,
+		"stat": best_key,
+		"short_stat": short_stat,
+		"stacks": stacks,
+		"bonus": new_bonus,
+		"bonus_pct": pct,
+		"capped": new_bonus >= BEAST_BOOST_CAP - 0.001,
+		"reason": trigger_reason,
+	}
+
+
+static func is_harsh_sun_or_volcanic_heat(battler: ArenaBattler = null) -> bool:
+	var gs := _get_game_state()
+	if gs == null:
+		return false
+	if int(gs.get("active_weather")) == GameState.Weather.SUN:
+		return true
+	var ow_w := str(gs.get("active_battle_overworld_weather")).strip_edges().to_lower()
+	if ow_w in ["volcanic_ashfall", "volcanic_heat", "harsh_sun", "sunny", "sun"]:
+		return true
+	var env := _get_arena_environment(battler) if battler != null else null
+	if env != null and str(env.get("active_hazard_preset_id")).strip_edges().to_lower() == "volcanic_heat":
+		return true
+	return false
+
+
+static func evaluate_protosynthesis(battler: ArenaBattler) -> Dictionary:
+	## Evaluates real-time Protosynthesis on battle entry or weather change:
+	##  - Triggers automatically under Harsh Sunlight / Volcanic Heat, OR consumes held `booster_energy`
+	##    (persisting until switched out).
+	##  - Highest non-HP stat (atk, def, sp_atk, sp_def, spd):
+	##      * atk/def/sp_atk/sp_def -> +30% stat multiplier
+	##      * spd -> +25% dash velocity & -20% move cooldown time
+	##  - Fires carved-bronze [PROTOSYNTHESIS — <STAT> SURGE] toast & golden-amber solar-mote aura!
+	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
+		return { "ok": false, "active": false, "reason": "invalid_battler" }
+	if not battler.has_ability("protosynthesis"):
+		return { "ok": false, "active": false, "reason": "no_protosynthesis" }
+
+	var sun_active := is_harsh_sun_or_volcanic_heat(battler)
+	var holds_booster := battler.get_held_item_id() == "booster_energy"
+
+	# If already empowered via consumed Booster Energy, keep active until switch-out!
+	if battler.protosynthesis_active and battler.protosynthesis_source == "booster_energy":
+		battler.set_protosynthesis_aura_active(true)
+		return {
+			"ok": true,
+			"active": true,
+			"already_active": true,
+			"stat": battler.protosynthesis_stat,
+			"source": "booster_energy",
+		}
+
+	var should_activate := false
+	var chosen_source := ""
+	var consumed_booster := false
+
+	if sun_active:
+		should_activate = true
+		chosen_source = "sun"
+	elif holds_booster:
+		should_activate = true
+		chosen_source = "booster_energy"
+		battler.consume_held_item()
+		consumed_booster = true
+
+	if not should_activate:
+		if battler.protosynthesis_active and battler.protosynthesis_source == "sun":
+			battler.protosynthesis_active = false
+			battler.protosynthesis_stat = ""
+			battler.protosynthesis_source = ""
+			battler.set_protosynthesis_aura_active(false)
+		return { "ok": true, "active": false, "source": "" }
+
+	if battler.protosynthesis_active and battler.protosynthesis_source == chosen_source:
+		battler.set_protosynthesis_aura_active(true)
+		return {
+			"ok": true,
+			"active": true,
+			"already_active": true,
+			"stat": battler.protosynthesis_stat,
+			"source": chosen_source,
+		}
+
+	var best_key := "atk"
+	var best_val := -1
+	for sk: String in ["atk", "def", "sp_atk", "sp_def", "spd"]:
+		var v: int = int(battler.get(sk))
+		if v > best_val:
+			best_val = v
+			best_key = sk
+
+	battler.protosynthesis_active = true
+	battler.protosynthesis_stat = best_key
+	battler.protosynthesis_source = chosen_source
+	battler.set_protosynthesis_aura_active(true)
+
+	var stat_lbl := best_key.replace("sp_atk", "SPA").replace("sp_def", "SPD").replace("spd", "SPE").to_upper()
+	var toast_title := "PROTOSYNTHESIS — %s SURGE" % stat_lbl
+	var callout_suffix := "+25% DASH / -20% CD" if best_key == "spd" else ("+30%% %s" % stat_lbl)
+	battler._emit_callout("PROTOSYNTHESIS: %s!" % callout_suffix, Color("#FFB838"), Vector2(0, -18))
+	battler.ability_proc_triggered.emit(toast_title, Color("#FFB838"), "")
+	return {
+		"ok": true,
+		"active": true,
+		"stat": best_key,
+		"stat_label": stat_lbl,
+		"source": chosen_source,
+		"consumed_booster": consumed_booster,
+		"toast_title": toast_title,
+		"stat_mult": 1.30 if best_key != "spd" else 1.0,
+		"dash_mult": 1.25 if best_key == "spd" else 1.0,
+		"cooldown_mult": 0.80 if best_key == "spd" else 1.0,
+	}
 
 
 # ==============================================================================
@@ -587,6 +1338,8 @@ static func on_faint(fainted_battler: ArenaBattler, killer: ArenaBattler) -> voi
 static func on_weather_tick(battler: ArenaBattler, weather: int) -> void:
 	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
 		return
+	if battler.has_ability("protosynthesis"):
+		evaluate_protosynthesis(battler)
 	if weather == GameState.Weather.SANDSTORM:
 		battler._apply_sandstorm_tick()
 	elif weather == GameState.Weather.SNOW and battler.pb_ranked_rules_enabled:
@@ -600,6 +1353,7 @@ static func on_weather_tick(battler: ArenaBattler, weather: int) -> void:
 			battler._sync_hp_to_party()
 			battler.hp_changed.emit(battler.hp, battler.max_hp)
 			battler._emit_callout("%s +%d" % [str(ab.get("callout", "WEATHER HEAL")), heal_amt], Color(0.42, 0.88, 1.0), Vector2(0, -14))
+			emit_ability_proc(battler, battler.ability, "+%d HP" % heal_amt)
 
 
 static func get_speed_and_cooldown_modifiers(battler: ArenaBattler, move_data: MoveVFXData = null) -> Dictionary:
@@ -613,10 +1367,15 @@ static func get_speed_and_cooldown_modifiers(battler: ArenaBattler, move_data: M
 	var active_w: int = int(gs.get("active_weather")) if gs != null else GameState.Weather.NONE
 	var active_t: int = int(gs.get("active_terrain")) if gs != null else GameState.Terrain.NONE
 
-	# Weather speed/cooldown abusers: Swift Swim, Chlorophyll, Sand Rush, Slush Rush (+35% faster cooldowns & stride)
-	if str(ab.get("category", "")) == "weather_speed" and active_w == int(ab.get("weather", -1)):
-		move_speed_mult *= 1.5
-		cooldown_mult *= 0.65
+	# Weather speed/cooldown abusers: Swift Swim, Chlorophyll, Sand Rush, Slush Rush (+35% in manual weather; +30% in Tropical Rain / Damp Amber Shard!)
+	var active_ow_w: String = str(gs.get("active_battle_overworld_weather")) if gs != null else "clear"
+	if str(ab.get("category", "")) == "weather_speed":
+		if active_w == int(ab.get("weather", -1)):
+			move_speed_mult *= 1.5
+			cooldown_mult *= 0.65
+		elif int(ab.get("weather", -1)) == GameState.Weather.RAIN and (active_ow_w == "tropical_rain" or RelicManager.has_damp_amber_shard(battler)):
+			move_speed_mult *= 1.30
+			cooldown_mult *= (1.0 / 1.30)
 
 	# Prankster: Status moves cast 40% faster
 	if move_data != null and move_data.category == MoveVFXData.Category.STATUS and float(ab.get("status_cooldown_mult", 1.0)) < 1.0:
@@ -630,7 +1389,103 @@ static func get_speed_and_cooldown_modifiers(battler: ArenaBattler, move_data: M
 		if active_t == GameState.Terrain.ELECTRIC or in_storm_conduits:
 			cooldown_mult *= oc_mult
 
+	# Thermal Updraft (Zephyrodon): +20% move speed & -15% Flying/Dragon move cooldowns!
+	if battler.has_ability("thermal_updraft"):
+		move_speed_mult *= float(ab.get("move_speed_mult", 1.20))
+		if move_data != null:
+			var m_elem := move_data.element_type.strip_edges().to_lower()
+			if m_elem == "flying" or m_elem == "dragon":
+				cooldown_mult *= float(ab.get("flying_dragon_cd_mult", 0.85))
+	elif battler.has_ability("ash_squall_hunter") and battler._ash_squall_empowered:
+		move_speed_mult *= 1.12
+
+	# Protosynthesis (Ancient Paradox Speed Surge): +25% dash/move velocity & -20% move cooldown time!
+	if battler.protosynthesis_active and (battler.protosynthesis_stat == "spd" or battler.protosynthesis_stat == "spe"):
+		move_speed_mult *= 1.25
+		cooldown_mult *= 0.80
+
 	return {
 		"move_speed_mult": move_speed_mult,
 		"cooldown_mult": cooldown_mult,
+	}
+
+
+# ==============================================================================
+# Hook 8: Real-Time BattleArena Combat Triggers (Dodge, Perfect Parry, 1x Stasis)
+# ==============================================================================
+
+static func on_dodge(battler: ArenaBattler) -> bool:
+	## Called directly from BattleArena._on_pb_dodge_triggered_ex on real-time Dodge (DDG)!
+	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
+		return false
+	var ab := get_ability_data(battler.ability)
+	if ab.is_empty():
+		return false
+	var key := normalize_id(battler.ability)
+
+	# Thermal Updraft (Zephyrodon): dodging rides a thermal draft (+20% next Flying/Dragon & -0.8s CDs)
+	if key == "thermal_updraft":
+		battler._thermal_updraft_timer = float(ab.get("dodge_updraft_duration", 4.0))
+		battler.reduce_active_move_cooldowns(float(ab.get("dodge_cd_shave", 0.8)), false)
+		battler._emit_callout("THERMAL UPDRAFT!", Color("#38E698"), Vector2(0, -16))
+		emit_ability_proc(battler, "thermal_updraft", "UPDRAFT SURGE")
+		return true
+
+	# Ash Squall Hunter (Fulguiraptor): strict 8.0s internal cooldown ambush dash!
+	if key == "ash_squall_hunter":
+		if battler._ash_squall_cd_timer > 0.0:
+			return false
+		battler._ash_squall_empowered = true
+		battler._ash_squall_cd_timer = float(ab.get("internal_cooldown", ASH_SQUALL_HUNTER_COOLDOWN))
+		battler.reduce_active_move_cooldowns(float(ab.get("ambush_cd_shave", 1.2)), false)
+		battler._emit_callout("ASH SQUALL AMBUSH READY!", Color("#FFE038"), Vector2(0, -16))
+		emit_ability_proc(battler, "ash_squall_hunter", "AMBUSH · 8s CD")
+		return true
+
+	return false
+
+
+static func on_perfect_guard(battler: ArenaBattler) -> bool:
+	## Called directly from BattleArena._on_pb_perfect_guard on real-time Perfect Parry (GRD)!
+	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
+		return false
+	if not battler.has_ability("carved_bastion"):
+		return false
+	var ab := get_ability_data("carved_bastion")
+	battler.modify_stat_stage("def", 1, true)
+	battler.add_primal_charge(float(ab.get("parry_primal_charge", 15.0)))
+	if battler.hp < battler.max_hp:
+		var heal_amt := maxi(1, int(round(float(battler.max_hp) * float(ab.get("parry_heal_ratio", 0.08)))))
+		battler.hp = mini(battler.max_hp, battler.hp + heal_amt)
+		battler._sync_hp_to_party()
+		battler.hp_changed.emit(battler.hp, battler.max_hp)
+	battler._emit_callout("CARVED BASTION FORTIFY!", Color("#C89048"), Vector2(0, -16))
+	emit_ability_proc(battler, "carved_bastion", "DEF +1 · FORTIFY")
+	return true
+
+
+static func on_lethal_stasis_check(defender: ArenaBattler, attacker: ArenaBattler, incoming_damage: int, _was_full_hp: bool) -> Dictionary:
+	## Amber Stasis (Ambrix): strictly 1x per battle! Freezes lethal impact in golden resin,
+	## preserves >= 1 HP, grants 1.5s stasis invulnerability, cleanses status & staggers attacker.
+	if defender == null or not defender.has_ability("amber_stasis"):
+		return { "triggered": false, "damage": incoming_damage }
+	if defender._amber_stasis_used_this_battle or defender.hp <= 0 or incoming_damage < defender.hp:
+		return { "triggered": false, "damage": incoming_damage }
+
+	var ab := get_ability_data("amber_stasis")
+	defender._amber_stasis_used_this_battle = true
+	var floor_hp := 1
+	var capped_damage := maxi(0, defender.hp - floor_hp)
+	defender.grant_swap_invulnerability(float(ab.get("stasis_invuln_sec", 1.5)))
+	if defender.status != ArenaBattler.StatusCondition.NONE:
+		defender.clear_status()
+	if attacker != null and attacker != defender and attacker.hp > 0:
+		attacker._flinch_timer = maxf(attacker._flinch_timer, 1.0)
+	defender._emit_callout("AMBER STASIS! (1/1)", Color("#FFB838"), Vector2(0, -18))
+	defender._flash_tint(Color(1.45, 1.15, 0.42, 1.0))
+	emit_ability_proc(defender, "amber_stasis", "STASIS SHIELD 1/1")
+	return {
+		"triggered": true,
+		"damage": capped_damage,
+		"uses_remaining": 0,
 	}

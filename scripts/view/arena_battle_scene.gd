@@ -4,7 +4,11 @@ extends Node2D
 signal expedition_boss_shield_activated(bars: int)
 signal expedition_player_ko(party_index: int)
 signal expedition_catch_completed(caught_creature: Dictionary, swapped_slot: int)
+signal roamer_escape_telegraph_started(species_id: String, duration_sec: float)
+signal roamer_escape_cancelled(species_id: String, reason: String)
+signal roamer_escaped(species_id: String, next_route_id: String)
 signal enemy_stunned_for_catch(duration: float)
+signal chimera_phase_changed(phase: int, hazard_preset_id: String)
 
 ## Playable 2D BW2-styled Arena Battle scene wiring BattleController, ArenaBattler,
 ## BattleHUD (move disabling, weather badge, entry hazard badges), transparent Gen 5 sprites
@@ -51,7 +55,19 @@ var battle_tutorial: BattleTutorialOverlay = null
 var battle_tutorial_controller: BattleTutorialController = null
 var tactical_swap_wheel: TacticalSwapWheel = null
 var camera_juice: BattleCameraJuice = null
+var combat_juice: CombatJuice = null
 var battle_camera: Camera2D = null
+var _battle_dialogue_id: String = ""
+var _battle_dialogue_entry: Dictionary = {}
+var _battle_dialogue_fired: Dictionary = {}
+var _last_mid_dialogue_time: float = -99.0
+const BATTLE_DIALOGUE_MID_COOLDOWN_SEC: float = 4.5
+var last_battle_dialogue_lines: Array[String] = []
+var last_in_battle_defeat_line: String = ""
+var last_extinction_run_over: Dictionary = {}
+var _battle_dialogue_box: AmberDialogueBox = null
+var _extinction_run_over_panel: PanelContainer = null
+static var _battle_dialogue_db_cache: Dictionary = {}
 var preserve_capture_mode: PreserveCaptureMode = null
 var blackout_perform_scene_change: bool = true
 @export var enable_stun_to_catch: bool = true
@@ -67,14 +83,33 @@ var _trainer_roster_idx: int = 0
 var _boss_phase_shifted: bool = false
 var _boss_shield_triggered: bool = false
 var _boss_shield_shockwave_t: float = -1.0
+var chimera_phase: int = 0
+var _chimera_tint_rect: ColorRect = null
 var is_expedition_battle: bool = false
 var _expedition_catch_panel: PanelContainer = null
 var _expedition_catch_vbox: VBoxContainer = null
 var _battle_exit_outcome: String = "win"
 var _battle_exit_resolved: bool = false
 var _catch_btn: Button = null
+var _catch_divider: ColorRect = null
+var _nectar_btn: Button = null
+var animate_capture_sequence: bool = true
+var force_capture_sequence_ui: bool = false
+var force_guaranteed_catch: bool = false
+var force_critical_capture: bool = false
+var force_catch_outcome: int = 0 # 0 = normal RNG, 1 = force caught, -1 = force break-free
+var last_capture_summary: Dictionary = {}
+var show_level_up_ui: bool = true
+var force_level_up_ui: bool = false
+var active_capture_sequence: CaptureSequence = null
+var active_paleodex_entry_ui: PaleodexNewEntryUI = null
+var active_level_up_ui: LevelUpUI = null
 var _used_tactical_swap_this_battle: bool = false
 var _player_kos_this_battle: int = 0
+var _simulated_vitals_snapshot: Array[Dictionary] = []
+var _simulated_vitals_restored: bool = false
+var _pre_battle_weather_state: int = 0
+var _pre_battle_terrain_state: int = 0
 
 var player_animator: BattleSpriteAnimator = null
 var enemy_animator: BattleSpriteAnimator = null
@@ -83,17 +118,34 @@ var enemy_battlers: Array[ArenaBattler] = []
 var _battlers_2d_holder: Node2D = null
 var _enemy_slot_dicts: Array[Dictionary] = []
 var _trainer_next_reserve_idx: int = 1
+var active_battle_format: int = BattleConfig.BattleFormat.SINGLES_1V1
+var _trio_boss_title: String = "TRI-CORE SOVEREIGN"
+var _trio_boss_role_labels: Array[String] = ["LEFT HEAD", "CENTER CORE", "RIGHT HEAD"]
 var pb_engine: PBRankedArenaEngine = null
 var hd2d_stage: HD2DBattleStage = null
 var _mode_btn: Button = null
+var _swap_btn: Button = null
 var _auto_atk_btn: Button = null
 var _auto_grd_btn: Button = null
+var _no_queue_btn: Button = null
+var _start_man_btn: Button = null
+var _audio_mute_btn: Button = null
 var _cam_btn: Button = null
 var _calm_btn: Button = null
-var _guard_btn: Button = null
-var _dodge_btn: Button = null
 var _focus_btn: Button = null
 var _target_btn: Button = null
+var _top_right_util_bar: HBoxContainer = null
+var _fullscreen_btn: Button = null
+var _dodge_btn: Button = null
+var _dodge_cd_fill: ColorRect = null
+var _dodge_radial_overlay: Control = null
+var _guard_btn: Button = null
+var _guard_cd_fill: ColorRect = null
+var _guard_radial_overlay: Control = null
+var _guard_flash_timer: float = 0.0
+var _guard_flash_color: Color = Color("#FF4030")
+var _dodge_flash_timer: float = 0.0
+var _awaiting_faint_switch: bool = false
 var _drag_active: bool = false
 var _drag_origin: Vector2 = Vector2.ZERO
 var _drag_move_vec: Vector2 = Vector2.ZERO
@@ -105,13 +157,81 @@ var _tex_cliff: Texture2D
 var _tex_fern: Texture2D
 var _tex_battle_bg: Texture2D = null
 var _tools_layer: CanvasLayer
+var _hud_plates_layer: CanvasLayer = null
+var _hud_plates_canvas: Control = null
+var _settings_btn: Button = null
+var _settings_dropdown: PanelContainer = null
+var _battle_options_menu: OptionsMenu = null
+var _battle_bag_popup: BagPopup = null
+var _battle_summary_popup: CreatureSummaryPopup = null
+var _bag_util_btn: Button = null
+var _summary_util_btn: Button = null
+var _selected_ball_id: String = ""
+var _catch_icon_rect: TextureRect = null
+var _catch_qty_lbl: Label = null
+var _top_paused_badge: PanelContainer = null
+var _pause_reasons: Dictionary = {} # reason_id -> true (ref-counted full tree pause)
+var _switch_pause_timer: float = 0.0
+var _switch_pause_banner: PanelContainer = null
+var _switch_pause_lbl: Label = null
+var _pause_input_proxy: Node = null
+const SWITCH_IN_PAUSE_SEC: float = 0.85
+const EFFECTIVENESS_DEDUP_SEC: float = 0.25
+const EFFECTIVENESS_STAGGER_Y_LOGICAL: float = 12.5 # >= 37.5 display px at 3x (1152x720) — zero angled-pill overlap!
+
+var _toast_center: CenterContainer = null
+var _toast_panel: PanelContainer = null
+var _toast_timer: float = 0.0
+var _toast_queue: Array[Dictionary] = []
+var _toast_fade_tween: Tween = null
+var _toast_fading_out: bool = false
+var _last_toast_text: String = ""
+var _last_toast_time: float = -10.0
+var _superboss_ace_toast_fired: bool = false
+var _superboss_ace_toast_layer: CanvasLayer = null
+var _superboss_ace_toast_panel: PanelContainer = null
+var _superboss_ace_toast_tween: Tween = null
+const SUPERBOSS_ACE_TOAST_HOLD_SEC: float = 3.0
+var triple_boss_controller: TripleFusionBossController = null
+var boss_head_hud: BossHeadHUD = null
+var _triple_boss_fusion_id: String = ""
+var _triple_boss_unlock_modal_layer: CanvasLayer = null
+var _triple_boss_vfx_caster: Node2D = null
+var triple_boss_intro_cutin: TripleBossIntroCutIn = null
+var boss_fight_elapsed_sec: float = 0.0
+var _boss_fight_timer_running: bool = false
+const BOSS_HEAD_HUD_SCENE_PATH: String = "res://ui/BossHeadHUD.tscn"
+const TRIPLE_BOSS_INTRO_CUTIN_SCENE_PATH: String = "res://ui/TripleBossIntroCutIn.tscn"
+const MIN_MOVE_COOLDOWN_SEC: float = ArenaBattler.MIN_MOVE_COOLDOWN_SEC
+
+# Roaming Legendary Real-Time Escape Telegraph System
+const ROAMER_ESCAPE_COOLDOWN_BASE: float = 15.0
+const ROAMER_ESCAPE_CANCEL_RESET: float = 18.0
+const ROAMER_ESCAPE_TELEGRAPH_SEC: float = 2.5
+var is_roamer_battle: bool = false
+var roamer_species_id: String = ""
+var roamer_escape_cooldown: float = ROAMER_ESCAPE_COOLDOWN_BASE
+var roamer_escape_telegraph_active: bool = false
+var roamer_escape_telegraph_remaining: float = 0.0
+var _roamer_hp_thresholds_fired: Dictionary = { 75: false, 50: false, 25: false }
+var _roamer_state_persisted_this_battle: bool = false
+var _roamer_escape_banner_layer: CanvasLayer = null
+var _roamer_escape_banner_panel: PanelContainer = null
+var _roamer_escape_banner_lbl: Label = null
+var _roamer_escape_bar_fill: ColorRect = null
+var _recent_eff_callouts: Dictionary = {} # text -> last _anim_time
+var _bench_strip: HBoxContainer = null
+var _bench_slot_widgets: Array[Dictionary] = []
+var _switch_proxy_btn: Button = null
 var _victory_panel: PanelContainer
 var _victory_label: Label
+var _victory_continue_btn: Button = null
 var _log_label: Label
 var _active_party_idx: int = 0
 var _enemy_ai_timer: float = 2.4
 var _anim_time: float = 0.0
 var _battle_over: bool = false
+var _catch_orb_throws_used: int = 0
 var _player_lunge: float = 0.0
 var _enemy_lunge: float = 0.0
 var _player_hp_trail: float = 100.0
@@ -119,11 +239,45 @@ var _enemy_hp_trail: float = 100.0
 var _primal_freeze_timer: float = 0.0
 var _primal_shockwave_t: float = -1.0
 var _swap_conduit_t: float = -1.0
+var _move_banners: Array[Dictionary] = [{}, {}] # [0]=player side, [1]=enemy side PB Ranked angled move banners
+var _trainer_callouts: Array[Dictionary] = [{}, {}] # [0]=player trainer, [1]=enemy trainer occasional flavor speech callouts
+var _trainer_callout_cooldowns: Array[float] = [0.0, 0.0]
+var _trainer_callout_move_counts: Array[int] = [0, 0]
+const TRAINER_FLAVOR_CALLOUT_COOLDOWN_SEC: float = 7.5
+const PLAYER_TRAINER_FLAVOR_CALLOUTS: PackedStringArray = [
+	"Go, %s!",
+	"Strike now!",
+	"Keep it up!",
+	"Press on!",
+	"Full power!",
+]
+const ENEMY_TRAINER_FLAVOR_CALLOUTS: PackedStringArray = [
+	"Hold the line!",
+	"Show them!",
+	"Now, strike!",
+	"Don't let up!",
+]
+var _floating_popups: Array[Dictionary] = []    # Bold pixel-outlined floating damage, heal & angled effectiveness popups
+var _ko_stamps: Array[Dictionary] = []          # PB Ranked dramatic comic "K.O.!" stamps
+var _ball_release_particles: Array[Dictionary] = [] # Ball-matched send-out burst VFX
+var _ball_release_rings: Array[Dictionary] = []
+var _battle_elapsed_sec: float = 0.0
+var _speedline_timer: float = 0.0               # Brief radial manga impact speedlines on crits & KOs
+var _circular_portrait_cache: Dictionary = {}   # cache_key -> ImageTexture (circular masked pixel portrait)
+var _last_fighter_hp_snapshot: Dictionary = {}  # fighter instance_id -> last HP int (for auto heal +HP popups!)
+var _primal_hud_btn: Button = null
+var _flee_btn: Button = null
+var _auto_collapsed_state: bool = false
 
 var _weather_layer: CanvasLayer
 var _weather_tint: ColorRect
 var _weather_particles: CPUParticles2D = null
 var _weather_tint_tween: Tween = null
+var _field_fx_tint: ColorRect = null
+var _field_fx_particles: CPUParticles2D = null
+var _field_fx_banner: PanelContainer = null
+var _field_fx_banner_lbl: Label = null
+var _field_chip_timer: float = 0.0
 
 var _terrain_layer: CanvasLayer
 var _terrain_glow: TextureRect
@@ -195,15 +349,28 @@ func _ready() -> void:
 	e_slot1.position = Vector2(280, 122)
 	_battlers_2d_holder.add_child(e_slot1)
 
+	var e_slot2 := ArenaBattler.new()
+	e_slot2.name = "EnemyBattlerSlot2"
+	e_slot2.is_player = false
+	e_slot2.position = Vector2(288, 136)
+	_battlers_2d_holder.add_child(e_slot2)
+
 	player_battlers = [player_battler, p_slot1]
-	enemy_battlers = [enemy_battler, e_slot1]
+	enemy_battlers = [enemy_battler, e_slot1, e_slot2]
 	p_slot1.fainted.connect(_on_doubles_slot_fainted.bind(true, 1))
 	e_slot1.fainted.connect(_on_doubles_slot_fainted.bind(false, 1))
+	e_slot2.fainted.connect(_on_doubles_slot_fainted.bind(false, 2))
 	player_battler.fainted.connect(_on_doubles_slot_fainted.bind(true, 0))
 	enemy_battler.fainted.connect(_on_doubles_slot_fainted.bind(false, 0))
 
 	player_battler.move_executed.connect(_on_battler_move_executed.bind(true))
 	enemy_battler.move_executed.connect(_on_battler_move_executed.bind(false))
+	player_battler.callout_triggered.connect(_on_battler_callout_triggered.bind(true))
+	enemy_battler.callout_triggered.connect(_on_battler_callout_triggered.bind(false))
+	player_battler.ability_proc_triggered.connect(_on_battler_ability_proc.bind(true))
+	enemy_battler.ability_proc_triggered.connect(_on_battler_ability_proc.bind(false))
+	player_battler.hp_changed.connect(_on_battler_hp_changed_form_check.bind(true))
+	enemy_battler.hp_changed.connect(_on_battler_hp_changed_form_check.bind(false))
 
 	# BattleSFX grouped instance for weather ability audio feedback
 	var battle_sfx := BattleSFX.new()
@@ -222,7 +389,17 @@ func _ready() -> void:
 	battle_hud.name = "BattleHUD"
 	battle_hud.move_selected.connect(_on_player_move_feedback)
 	battle_hud.primal_awaken_requested.connect(_on_primal_awaken_requested)
+	if not battle_hud.orb_selected_for_throw.is_connected(throw_capture_orb):
+		battle_hud.orb_selected_for_throw.connect(throw_capture_orb)
 	battle_hud.swap_wheel_requested.connect(_open_tactical_swap_wheel)
+	battle_hud.catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
+	battle_hud.field_rules_toggled.connect(func(is_open: bool) -> void:
+		set_battle_pause_reason("field_rules", is_open)
+	)
+	battle_hud.ball_wheel_toggled.connect(func(is_open: bool) -> void:
+		set_battle_pause_reason("ball_wheel", is_open)
+	)
+	battle_hud.encounter_banner_fade_requested.connect(fade_out_encounter_banner)
 	add_child(battle_hud)
 
 	# BattleCameraJuice + dedicated Camera2D (respects TrainerSettings.screen_shake_enabled & 2x speed)
@@ -245,16 +422,34 @@ func _ready() -> void:
 	if is_instance_valid(enemy_animator):
 		enemy_animator.bind_camera_juice(camera_juice)
 
-	# Tactical Slow-Mo Bench Swap Wheel ([TAB] hold or BattleHUD Swap button)
+	# Unified CombatJuice (Hitstop ignoring Engine.time_scale + Trauma Shake + Single-Pass Outline/Flash/Rage Shader)
+	combat_juice = CombatJuice.new()
+	combat_juice.name = "CombatJuice"
+	combat_juice.battle_camera = battle_camera
+	add_child(combat_juice)
+	if is_instance_valid(_player_sprite):
+		CombatJuice.apply_2d_combat_shader(_player_sprite, 0.0, true)
+	if is_instance_valid(_enemy_sprite):
+		CombatJuice.apply_2d_combat_shader(_enemy_sprite, 0.0, true)
+
+	# Tactical Paused Bench Swap Wheel ([TAB] hold, BattleHUD Swap button, or faint switch)
 	tactical_swap_wheel = TacticalSwapWheel.new()
 	tactical_swap_wheel.name = "TacticalSwapWheel"
 	tactical_swap_wheel.swap_selected.connect(_on_tactical_swap_selected)
+	tactical_swap_wheel.quick_cycle_requested.connect(_on_quick_battle_switch_cycle)
+	tactical_swap_wheel.inspect_requested.connect(func(p_idx: int) -> void: open_battle_summary(p_idx))
+	tactical_swap_wheel.can_open_check = Callable(self, "_can_open_battle_switch")
+	tactical_swap_wheel.pause_handler = func(p: bool) -> void: set_battle_pause_reason("swap_wheel", p)
 	add_child(tactical_swap_wheel)
 
-	# First-Battle Onboarding Tutorial (Rival Vex first fight only)
+	# First-Battle Onboarding Tutorial (Rival Vex first fight only — pauses battle while reading)
 	battle_tutorial_controller = BattleTutorialController.new()
 	battle_tutorial_controller.name = "BattleTutorialController"
+	battle_tutorial_controller.pause_handler = func(p: bool) -> void: set_battle_pause_reason("tutorial", p)
 	add_child(battle_tutorial_controller)
+
+	# Unpausable proxy to let [F] / [ESC] close Field Rules drawer while paused & build Switch-In Pause pill
+	_setup_battle_pause_helpers()
 
 	# BattleController
 	battle_controller = BattleController.new()
@@ -280,22 +475,30 @@ func _ready() -> void:
 	pb_engine.beam_clash_started.connect(_on_pb_beam_clash_started)
 	pb_engine.beam_clash_resolved.connect(_on_pb_beam_clash_resolved)
 	pb_engine.lunge_clash_triggered.connect(_on_pb_lunge_clash_triggered)
-	pb_engine.dodge_triggered.connect(_on_pb_dodge_triggered)
+	pb_engine.dodge_triggered_ex.connect(_on_pb_dodge_triggered_ex)
 	pb_engine.perfect_guard_triggered.connect(_on_pb_perfect_guard)
+	pb_engine.guard_break_triggered.connect(_on_pb_guard_break)
+	pb_engine.whiff_counter_hit_triggered.connect(_on_pb_whiff_counter_hit)
+	pb_engine.ai_tactical_swap_requested.connect(_on_pb_ai_tactical_swap_requested)
+	pb_engine.sudden_death_started.connect(_on_pb_sudden_death_started)
+	pb_engine.sudden_death_hazard_pulse.connect(_on_pb_sudden_death_hazard_pulse)
 	pb_engine.focus_slot_changed.connect(_on_pb_focus_slot_changed)
 	pb_engine.target_slot_changed.connect(_on_pb_target_slot_changed)
 	pb_engine.match_timeout_resolved.connect(_on_pb_match_timeout_resolved)
 	pb_engine.control_mode_changed.connect(_on_pb_control_mode_changed)
-	pb_engine.log_event.connect(_set_log)
+	pb_engine.log_event.connect(_on_pb_engine_log_event)
 	add_child(pb_engine)
 	if is_instance_valid(battle_hud):
 		battle_hud.bind_pb_engine(pb_engine)
+		battle_hud.set_broadcast_header_active(true)
 
 	# True 3D HD-2D Battle Arena Stage (shaded Sprite3D fighters + directional shadows + bloom + tilt-shift DoF)
 	hd2d_stage = HD2DBattleStage.new()
 	hd2d_stage.name = "HD2DBattleStage"
 	add_child(hd2d_stage)
 	hd2d_stage.setup_stage(GameState.current_habitat_id, pb_engine)
+	if is_instance_valid(combat_juice) and hd2d_stage.camera is BattleCamera:
+		combat_juice.battle_camera_3d = hd2d_stage.camera as BattleCamera
 	player_battler.modulate.a = 0.0
 	enemy_battler.modulate.a = 0.0
 
@@ -310,17 +513,31 @@ func _ready() -> void:
 
 	_build_utility_overlay()
 	_start_new_encounter()
+	if AudioManager != null and not is_instance_valid(triple_boss_intro_cutin):
+		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
+			AudioManager.play_cry(enemy_battler.species_id, 1.0)
 	_on_weather_changed(GameState.active_weather, 0.0)
 	_on_terrain_changed(GameState.active_terrain, 0.0)
 	var rival_tut_active := is_instance_valid(battle_tutorial_controller) and battle_tutorial_controller.is_active
 	var any_tut_done := bool(GameState.get_flag("battle_tutorial_complete", false)) or bool(GameState.get_flag("battle_tutorial_completed", false))
 	if not rival_tut_active and preserve_capture_mode == null and TrainerSettings.battle_tutorial_prompts and not any_tut_done:
 		battle_tutorial = BattleTutorialOverlay.new()
+		battle_tutorial.pause_handler = func(p: bool) -> void: set_battle_pause_reason("tutorial_overlay", p)
 		add_child(battle_tutorial)
 		battle_tutorial.attach_to_arena(player_battler, enemy_battler, battle_hud)
 
 
 func _exit_tree() -> void:
+	clear_all_battle_pauses()
+	_clear_superboss_ace_toast()
+	_restore_simulated_vitals_if_needed()
+	if is_instance_valid(battle_hud):
+		battle_hud.clear_side_mode_banner()
+	if GameState != null:
+		GameState.active_battle_overworld_weather = "clear"
+		if GameState.is_simulated_battle(_battle_context):
+			GameState.active_weather = _pre_battle_weather_state
+			GameState.active_terrain = _pre_battle_terrain_state
 	_clear_hit_stop()
 	if is_instance_valid(camera_juice):
 		camera_juice.clear_shake()
@@ -330,9 +547,16 @@ func _exit_tree() -> void:
 	var base_scale: float = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 	if absf(Engine.time_scale - base_scale) > 0.01:
 		Engine.time_scale = base_scale
+	if is_instance_valid(triple_boss_intro_cutin):
+		triple_boss_intro_cutin.kill_all_tweens()
+		triple_boss_intro_cutin.queue_free()
+		triple_boss_intro_cutin = null
 	if AudioManager != null:
 		AudioManager.set_low_hp_alert(false)
 		AudioManager.set_battle_intensity("normal")
+		AudioManager.reset_triple_boss_audio_state()
+		if AudioManager.is_jingle_playing and AudioManager.active_jingle_id.begins_with("victory_"):
+			AudioManager.stop_jingle()
 	if GameState.weather_changed.is_connected(_on_weather_changed):
 		GameState.weather_changed.disconnect(_on_weather_changed)
 	if GameState.terrain_changed.is_connected(_on_terrain_changed):
@@ -515,10 +739,54 @@ func _setup_weather_overlay() -> void:
 	_weather_tint.color = Color(0.0, 0.0, 0.0, 0.0)
 	_weather_layer.add_child(_weather_tint)
 
+	_chimera_tint_rect = ColorRect.new()
+	_chimera_tint_rect.name = "ChimeraPhaseTint"
+	_chimera_tint_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_chimera_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_chimera_tint_rect.color = Color(0.0, 0.0, 0.0, 0.0)
+	_weather_layer.add_child(_chimera_tint_rect)
+
+	_field_fx_tint = ColorRect.new()
+	_field_fx_tint.name = "InteractiveFieldTint"
+	_field_fx_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_field_fx_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_field_fx_tint.color = Color(0.0, 0.0, 0.0, 0.0)
+	_weather_layer.add_child(_field_fx_tint)
+
+	var fb_center := CenterContainer.new()
+	fb_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	fb_center.offset_top = 34
+	fb_center.offset_bottom = 50
+	fb_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_weather_layer.add_child(fb_center)
+
+	_field_fx_banner = PanelContainer.new()
+	_field_fx_banner.name = "InteractiveFieldBanner"
+	_field_fx_banner.visible = false
+	_field_fx_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fb_center.add_child(_field_fx_banner)
+
+	_field_fx_banner_lbl = Label.new()
+	_field_fx_banner_lbl.text = ""
+	_field_fx_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_field_fx_banner_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
+	_field_fx_banner_lbl.add_theme_font_size_override("font_size", 6)
+	_field_fx_banner_lbl.add_theme_color_override("font_color", Color("#FFF4D2"))
+	_field_fx_banner_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.02, 0.02, 0.96))
+	_field_fx_banner_lbl.add_theme_constant_override("outline_size", 2)
+	_field_fx_banner.add_child(_field_fx_banner_lbl)
+
+	var init_field := FieldEffectManager.begin_battle_field(_battle_context)
+	sync_interactive_field_visuals(init_field, "")
+
 
 func _on_weather_changed(new_weather: int, _duration: float) -> void:
 	_tween_weather_tint(_get_weather_tint_color(new_weather))
 	_replace_weather_particles(new_weather)
+	if is_instance_valid(player_battler):
+		AbilityManager.evaluate_protosynthesis(player_battler)
+	if is_instance_valid(enemy_battler):
+		AbilityManager.evaluate_protosynthesis(enemy_battler)
 
 
 func _get_weather_tint_color(weather: int) -> Color:
@@ -637,6 +905,8 @@ func _replace_weather_particles(weather: int) -> void:
 
 
 func _process(delta: float) -> void:
+	if not _pause_reasons.is_empty() or (is_inside_tree() and get_tree() != null and get_tree().paused):
+		return
 	var unscaled_dt: float = delta / maxf(0.05, Engine.time_scale)
 	if _hit_stop_active:
 		_hit_stop_timer = maxf(0.0, _hit_stop_timer - unscaled_dt)
@@ -649,14 +919,21 @@ func _process(delta: float) -> void:
 	if is_enemy_stunned_for_catch:
 		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
 		if is_instance_valid(_catch_btn):
-			_catch_btn.text = "STUN-CATCH (%.1fs)" % stun_to_catch_timer
+			_catch_btn.tooltip_text = "STUN-CATCH! [C] Throw Pokéball (100%% • %.1fs)" % stun_to_catch_timer
+			_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#261B12"), Color("#F4A236")))
 		if stun_to_catch_timer <= 0.0:
 			is_enemy_stunned_for_catch = false
 			if is_instance_valid(_catch_btn):
-				_catch_btn.text = "CATCH ORB"
+				_catch_btn.tooltip_text = "[C] Throw Pokéball • [V] Cycle Ball"
+				_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
 				_catch_btn.disabled = true
+	_refresh_ball_quick_throw_slot()
 
 	_anim_time += delta
+	if _aura_reader_timer > 0.0:
+		_aura_reader_timer = maxf(0.0, _aura_reader_timer - delta)
+	if _temporal_ripple_timer > 0.0:
+		_temporal_ripple_timer = maxf(0.0, _temporal_ripple_timer - delta)
 	if _primal_shockwave_t >= 0.0:
 		_primal_shockwave_t += delta
 		if _primal_shockwave_t >= 0.60:
@@ -673,6 +950,8 @@ func _process(delta: float) -> void:
 	if _primal_freeze_timer > 0.0:
 		_primal_freeze_timer = maxf(0.0, _primal_freeze_timer - delta)
 		queue_redraw()
+		if is_instance_valid(_hud_plates_canvas):
+			_hud_plates_canvas.queue_redraw()
 		return
 
 	if is_instance_valid(player_animator) and player_battler != null:
@@ -698,26 +977,148 @@ func _process(delta: float) -> void:
 		else:
 			_enemy_hp_trail = float(enemy_battler.hp)
 
-	if not _battle_over and is_instance_valid(pb_engine) and pb_engine.battle_active:
+	if _switch_pause_timer > 0.0:
+		_switch_pause_timer = maxf(0.0, _switch_pause_timer - unscaled_dt)
+		if _switch_pause_timer <= 0.0:
+			_clear_switch_pause()
+
+	if _guard_flash_timer > 0.0:
+		_guard_flash_timer = maxf(0.0, _guard_flash_timer - delta)
+		if is_instance_valid(_guard_radial_overlay):
+			_guard_radial_overlay.queue_redraw()
+	if _dodge_flash_timer > 0.0:
+		_dodge_flash_timer = maxf(0.0, _dodge_flash_timer - delta)
+		if is_instance_valid(_dodge_radial_overlay):
+			_dodge_radial_overlay.queue_redraw()
+
+	var combat_hitstop_frozen := is_instance_valid(combat_juice) and combat_juice.is_hitstop_active()
+	if not _battle_over and _switch_pause_timer <= 0.0 and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
 		var manual_inp := Vector2.ZERO
 		if pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
-			manual_inp = Vector2(
-				(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
-				(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
-			)
+			manual_inp = Input.get_vector("move_left", "move_right", "move_up", "move_down")
 			if manual_inp.length_squared() < 0.01 and _drag_active:
 				manual_inp = _drag_move_vec
 		pb_engine.step(delta, manual_inp)
+		if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+			triple_boss_controller.tick(delta, false)
+			if _boss_fight_timer_running:
+				boss_fight_elapsed_sec += delta
+		if is_roamer_battle:
+			_tick_roamer_escape(delta)
 		_refresh_pb_control_buttons()
 
+	if is_instance_valid(boss_head_hud) and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		var ef_tb := pb_engine.get_targeted_enemy_fighter() if is_instance_valid(pb_engine) else null
+		if is_instance_valid(ef_tb) and is_instance_valid(hd2d_stage):
+			var boss_scr := hd2d_stage.project_fighter_screen_pos(ef_tb.arena_pos_xz, 1.40)
+			boss_head_hud.set_boss_screen_anchor(boss_scr, not _battle_over)
+			if triple_boss_controller.is_apex_overdrive and is_instance_valid(ef_tb.billboard) and is_instance_valid(ef_tb.billboard.sprite):
+				var pulse_ov := 0.5 + 0.5 * sin(_anim_time * 9.0)
+				ef_tb.billboard.sprite.modulate = Color(1.0, 0.72 + 0.18 * pulse_ov, 0.55 + 0.15 * pulse_ov, 1.0)
+		if is_instance_valid(_top_right_util_bar) and _top_right_util_bar.offset_top < 180:
+			_top_right_util_bar.offset_top = 192
+			_top_right_util_bar.offset_bottom = 204
+
+	# Tick PB Ranked per-side move banners, trainer callouts, pop-in combat numbers, K.O.! stamps, and speedlines
+	if is_instance_valid(pb_engine):
+		for f_hp in pb_engine.get_all_fighters():
+			if is_instance_valid(f_hp) and is_instance_valid(f_hp.battler):
+				var fid := f_hp.get_instance_id()
+				var cur_h := f_hp.battler.hp
+				if _last_fighter_hp_snapshot.has(fid):
+					var prev_h := int(_last_fighter_hp_snapshot[fid])
+					if cur_h > prev_h and prev_h > 0:
+						_spawn_floating_popup(f_hp.arena_pos_xz, "+%d" % (cur_h - prev_h), Color(0.28, 0.98, 0.48), 11, 1.82, "heal")
+				_last_fighter_hp_snapshot[fid] = cur_h
+	for bi in range(2):
+		if not _move_banners[bi].is_empty():
+			_move_banners[bi]["life"] = float(_move_banners[bi].get("life", 0.0)) - delta
+			if float(_move_banners[bi]["life"]) <= 0.0:
+				_move_banners[bi] = {}
+		if not _trainer_callouts[bi].is_empty():
+			_trainer_callouts[bi]["life"] = float(_trainer_callouts[bi].get("life", 0.0)) - delta
+			if float(_trainer_callouts[bi]["life"]) <= 0.0:
+				_trainer_callouts[bi] = {}
+		if _trainer_callout_cooldowns[bi] > 0.0:
+			_trainer_callout_cooldowns[bi] = maxf(0.0, _trainer_callout_cooldowns[bi] - delta)
+	for pi in range(_floating_popups.size() - 1, -1, -1):
+		var pop := _floating_popups[pi]
+		pop["life"] = float(pop["life"]) - delta
+		var rise_spd: float = 16.0 if str(pop.get("style", "damage")) == "effectiveness" else 22.0
+		pop["pos"] = (pop["pos"] as Vector2) + Vector2(0.0, -rise_spd * delta)
+		if float(pop["life"]) <= 0.0:
+			_floating_popups.remove_at(pi)
+	for ki in range(_ko_stamps.size() - 1, -1, -1):
+		var ks := _ko_stamps[ki]
+		ks["life"] = float(ks["life"]) - delta
+		if float(ks["life"]) <= 0.0:
+			_ko_stamps.remove_at(ki)
+	if not _battle_over:
+		_battle_elapsed_sec += delta
+	for ri in range(_ball_release_rings.size() - 1, -1, -1):
+		var rg := _ball_release_rings[ri]
+		rg["life"] = float(rg["life"]) - delta
+		if float(rg["life"]) <= 0.0:
+			_ball_release_rings.remove_at(ri)
+	for bi in range(_ball_release_particles.size() - 1, -1, -1):
+		var bp := _ball_release_particles[bi]
+		bp["life"] = float(bp["life"]) - delta
+		if float(bp["life"]) <= 0.0:
+			_ball_release_particles.remove_at(bi)
+			continue
+		var vel: Vector2 = bp["vel"] as Vector2
+		vel.y += float(bp.get("gravity", 58.0)) * delta
+		bp["pos"] = (bp["pos"] as Vector2) + vel * delta
+		bp["vel"] = vel
+	if _speedline_timer > 0.0:
+		_speedline_timer = maxf(0.0, _speedline_timer - delta)
+	if is_instance_valid(_toast_panel):
+		if _toast_fading_out:
+			pass
+		elif _aura_reader_timer > 0.0:
+			_toast_panel.visible = false
+		elif _toast_panel.visible:
+			_toast_timer -= delta
+			if _toast_timer <= 0.0:
+				_pop_next_queued_toast()
+			elif _toast_timer < 0.40:
+				_toast_panel.modulate.a = clampf(_toast_timer / 0.40, 0.0, 1.0)
+			else:
+				_toast_panel.modulate.a = 1.0
+		elif not _toast_queue.is_empty():
+			_pop_next_queued_toast()
+
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
 	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _battle_over or not is_instance_valid(pb_engine):
+	if not is_instance_valid(pb_engine):
 		return
 
-	# Mouse controls: Click 2v2 HP plaques to Focus Swap / Target Lock; Right-Click to Guard; Drag to Move in Manual Mode
+	# Allow [N], [C], or Gamepad [D-UP] Capture Ball even during the brief post-KO Stun-Catch window!
+	if event is InputEventKey:
+		var ck := event as InputEventKey
+		if ck.pressed and not ck.echo and (ck.keycode == KEY_C or ck.keycode == KEY_N):
+			if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
+				_on_catch_orb_pressed()
+				get_viewport().set_input_as_handled()
+				return
+	elif event is InputEventJoypadButton:
+		var cjb := event as InputEventJoypadButton
+		if cjb.pressed and cjb.button_index == JOY_BUTTON_DPAD_UP:
+			if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
+				var can_c := CaptureSystem.can_throw_orb(_battle_context)
+				if bool(can_c.get("allowed", false)):
+					_on_catch_orb_pressed()
+					get_viewport().set_input_as_handled()
+					return
+
+	if _battle_over:
+		return
+
+	# Mouse controls: Right-Click = Balanced Guard; Left-Click 2v2 HP plaques = Focus/Target; Drag = Manual Move
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
@@ -731,7 +1132,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pb_engine.is_doubles() and _try_click_doubles_plaque(mpos):
 					get_viewport().set_input_as_handled()
 					return
-				if pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL and mpos.y >= 46.0 and mpos.y <= 164.0:
+				if pb_engine.is_story_trio_boss() and _try_click_trio_boss_triad(mpos):
+					get_viewport().set_input_as_handled()
+					return
+				if pb_engine.is_multi_enemy_format() and _try_click_arena_enemy(mpos):
+					get_viewport().set_input_as_handled()
+					return
+				if pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL and mpos.y >= 42.0 and mpos.y <= 212.0:
 					_drag_active = true
 					_drag_origin = mpos
 					_drag_move_vec = Vector2.ZERO
@@ -742,36 +1149,75 @@ func _unhandled_input(event: InputEvent) -> void:
 		var delta_v := get_local_mouse_position() - _drag_origin
 		_drag_move_vec = (delta_v / 26.0).limit_length(1.0) if delta_v.length() > 4.0 else Vector2.ZERO
 
-	# Gamepad LT (Guard) / LB (Focus Swap in 2v2) / RB (Target Lock in 2v2)
+	# Gamepad Battle Controls (zero collisions with Y/X/A/RT Moves 1-4):
+	#   LT = Guard | B = Dodge | LB = Switch/2v2 Focus | RB = Target Lock
+	#   D-UP = Quick-Throw Ball | D-LEFT/RIGHT = Cycle Ball | D-DOWN = Paused Bag
+	#   BACK = Paused Creature Summary | L3 = Field Rules | START = AUTO/MAN | R3 = Primal
 	if event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
 		if jm.axis == JOY_AXIS_TRIGGER_LEFT and jm.axis_value >= 0.55:
+			_clear_switch_pause()
 			if pb_engine.trigger_guard(true):
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
 				return
-	elif event is InputEventJoypadButton:
+	if event is InputEventJoypadButton:
 		var jb := event as InputEventJoypadButton
-		if jb.pressed and pb_engine.is_doubles():
-			if jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
-				pb_engine.swap_player_focus()
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_BACK:
+				open_battle_summary(_active_party_idx)
 				get_viewport().set_input_as_handled()
 				return
-			elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
-				pb_engine.cycle_enemy_target()
+			elif jb.button_index == JOY_BUTTON_DPAD_DOWN:
+				open_battle_bag()
 				get_viewport().set_input_as_handled()
 				return
+			elif jb.button_index == JOY_BUTTON_DPAD_RIGHT:
+				var can_cr := CaptureSystem.can_throw_orb(_battle_context)
+				if bool(can_cr.get("allowed", false)):
+					cycle_selected_ball(1)
+					get_viewport().set_input_as_handled()
+					return
+			elif jb.button_index == JOY_BUTTON_DPAD_LEFT:
+				var can_cl := CaptureSystem.can_throw_orb(_battle_context)
+				if bool(can_cl.get("allowed", false)):
+					cycle_selected_ball(-1)
+					get_viewport().set_input_as_handled()
+					return
+			elif jb.button_index == JOY_BUTTON_LEFT_STICK:
+				if is_instance_valid(battle_hud) and not battle_hud._active_field_id.is_empty():
+					battle_hud.toggle_field_rules_drawer()
+					get_viewport().set_input_as_handled()
+					return
+			elif pb_engine.is_multi_enemy_format():
+				if jb.button_index == JOY_BUTTON_LEFT_SHOULDER and pb_engine.is_doubles():
+					pb_engine.swap_player_focus()
+					get_viewport().set_input_as_handled()
+					return
+				elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+					pb_engine.cycle_enemy_target()
+					get_viewport().set_input_as_handled()
+					return
 
+	if InputMap.has_action("battle_toggle_auto") and event.is_action_pressed("battle_toggle_auto"):
+		_toggle_battle_auto_manual()
+		get_viewport().set_input_as_handled()
+		return
+	if InputMap.has_action("battle_switch") and event.is_action_pressed("battle_switch") and pb_engine.is_doubles():
+		pb_engine.swap_player_focus()
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.03, -3.5)
+		get_viewport().set_input_as_handled()
+		return
 	if InputMap.has_action("guard") and event.is_action_pressed("guard"):
+		_clear_switch_pause()
 		if pb_engine.trigger_guard(true):
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
 			return
 	if InputMap.has_action("dodge") and event.is_action_pressed("dodge"):
-		var dir := Vector2(
-			(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
-			(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
-		)
+		_clear_switch_pause()
+		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if pb_engine.trigger_dodge(true, dir):
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
@@ -779,11 +1225,32 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
-			if k.keycode == KEY_G:
+			if k.keycode == KEY_I:
+				open_battle_summary(_active_party_idx)
+				get_viewport().set_input_as_handled()
+				return
+			elif k.keycode == KEY_B:
+				open_battle_bag()
+				get_viewport().set_input_as_handled()
+				return
+			elif k.keycode == KEY_P:
+				open_battle_party()
+				get_viewport().set_input_as_handled()
+				return
+			elif k.keycode == KEY_V:
+				var catch_ok_v := CaptureSystem.can_throw_orb(_battle_context)
+				if bool(catch_ok_v.get("allowed", false)):
+					cycle_selected_ball(1)
+					get_viewport().set_input_as_handled()
+					return
+			if k.keycode == KEY_M or k.keycode == KEY_SPACE:
+				_toggle_battle_auto_manual()
+				get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_G:
 				if pb_engine.trigger_guard(true):
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode == KEY_SPACE or k.keycode == KEY_SHIFT:
+			elif k.keycode == KEY_SHIFT:
 				var dir := Vector2(
 					(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
 					(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
@@ -791,45 +1258,100 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pb_engine.trigger_dodge(true, dir):
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode == KEY_Q and pb_engine.is_doubles():
-				pb_engine.swap_player_focus()
+			elif k.keycode == KEY_TAB and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+				triple_boss_controller.cycle_target_head(1)
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.03, -3.0)
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_E and pb_engine.is_doubles():
+			elif k.keycode == KEY_TAB and pb_engine.is_doubles():
+				pb_engine.swap_player_focus()
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.03, -3.5)
+				get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_Q and pb_engine.is_multi_enemy_format():
 				pb_engine.cycle_enemy_target()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_V:
-				pb_engine.toggle_control_mode()
+			elif k.keycode == KEY_E and pb_engine.is_multi_enemy_format():
+				pb_engine.cycle_enemy_target()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_C:
+			elif k.keycode == KEY_F2:
 				if TrainerSettings != null:
 					TrainerSettings.toggle_battle_camera_mode(false)
 					_refresh_pb_control_buttons()
 				get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_F11:
+				_toggle_fullscreen_mode()
+				get_viewport().set_input_as_handled()
 
 
 func _try_click_doubles_plaque(pos: Vector2) -> bool:
-	# Left stacked player plaques: slot_0 (y=15..37), slot_1 (y=39..61)
-	if pos.x >= 6.0 and pos.x <= 144.0:
-		if pos.y >= 15.0 and pos.y <= 37.0:
+	# Left stacked broadcast player HP plates: slot_0 (y=3..20), slot_1 (y=22..39)
+	if pos.x >= 4.0 and pos.x <= 150.0:
+		if pos.y >= 3.0 and pos.y <= 20.5:
 			pb_engine.swap_player_focus(0)
 			return true
-		if pos.y >= 39.0 and pos.y <= 61.0:
+		if pos.y >= 21.0 and pos.y <= 40.0:
 			pb_engine.swap_player_focus(1)
 			return true
-	# Right stacked enemy plaques: slot_0 (y=15..37), slot_1 (y=39..61)
-	if pos.x >= 240.0 and pos.x <= 378.0:
-		if pos.y >= 15.0 and pos.y <= 37.0:
+	# Right stacked broadcast enemy HP plates: slot_0 (y=3..20), slot_1 (y=22..39)
+	if pos.x >= 234.0 and pos.x <= 380.0:
+		if pos.y >= 3.0 and pos.y <= 20.5:
 			pb_engine.cycle_enemy_target(0)
 			return true
-		if pos.y >= 39.0 and pos.y <= 61.0:
+		if pos.y >= 21.0 and pos.y <= 40.0:
 			pb_engine.cycle_enemy_target(1)
 			return true
 	return false
 
 
+func _try_click_trio_boss_triad(pos: Vector2) -> bool:
+	# Top-right 3-segment Story Trio Boss Triad Bar: rows at y=11..20, 20..29, 29..40
+	if pos.x >= 224.0 and pos.x <= 380.0:
+		if pos.y >= 11.0 and pos.y < 20.5:
+			pb_engine.cycle_enemy_target(0)
+			return true
+		if pos.y >= 20.5 and pos.y < 29.5:
+			pb_engine.cycle_enemy_target(1)
+			return true
+		if pos.y >= 29.5 and pos.y <= 41.0:
+			pb_engine.cycle_enemy_target(2)
+			return true
+	return false
+
+
+func _try_click_arena_enemy(pos: Vector2) -> bool:
+	if not is_instance_valid(hd2d_stage) or not is_instance_valid(pb_engine):
+		return false
+	if pos.y < 42.0 or pos.y > 212.0:
+		return false
+	var best_slot: int = -1
+	var best_d: float = 24.0
+	for si in range(pb_engine.enemy_fighters.size()):
+		var ef := pb_engine.enemy_fighters[si]
+		if not is_instance_valid(ef) or not ef.is_alive():
+			continue
+		var scr := hd2d_stage.project_fighter_screen_pos(ef.arena_pos_xz, 0.95)
+		var d := pos.distance_to(scr)
+		if d < best_d:
+			best_d = d
+			best_slot = si
+	if best_slot >= 0:
+		pb_engine.cycle_enemy_target(best_slot)
+		return true
+	return false
+
+
+func _on_pb_engine_log_event(msg: String) -> void:
+	# Replace generic centered "<Mon> used <Move>!" toast with Trainer Callout + Angled Move Banner!
+	if msg.contains(" used "):
+		return
+	_set_log(msg)
+
+
 func _on_player_move_feedback(mv: MoveVFXData) -> void:
 	if _battle_over or mv == null or not is_instance_valid(pb_engine):
 		return
+	_clear_switch_pause()
 	var res := pb_engine.request_player_move(mv)
 	if not bool(res.get("ok", false)):
 		var rsn := str(res.get("reason", ""))
@@ -842,35 +1364,292 @@ func _on_player_move_feedback(mv: MoveVFXData) -> void:
 
 
 func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: String, _origin_xz: Vector2, _dir_xz: Vector2) -> void:
+	var launch_caster: ArenaBattler = player_battler if is_player else enemy_battler
+	var eff_elem: String = launch_caster.get_effective_move_type(move_data) if (is_instance_valid(launch_caster) and move_data != null) else (move_data.element_type if move_data != null else "Normal")
+	var rim_col: Color = _hud_type_color(eff_elem) if move_data != null else (Color("#00E5FF") if is_player else Color("#FFB020"))
+	# 1. PB Ranked Sleek Angled Move Banner sliding smoothly beneath that side's Top Broadcast Header!
+	var side_i: int = 0 if is_player else 1
+	var mv_label := move_data.display_name if move_data != null else "ATTACK"
+	_move_banners[side_i] = {
+		"text": mv_label.to_upper() + "!",
+		"type": eff_elem.to_upper() if move_data != null else "NORMAL",
+		"col": rim_col,
+		"life": 1.45,
+		"max_life": 1.45,
+	}
+	# 2. Occasional Sideline Trainer Flavor Command (NEVER repeats the move name already shown in the action banner!)
+	_trainer_callout_move_counts[side_i] += 1
+	var has_trainer_vis := is_player or (is_instance_valid(hd2d_stage) and is_instance_valid(hd2d_stage.enemy_trainer_bb) and hd2d_stage.enemy_trainer_bb.visible)
+	var should_fire_flavor: bool = (
+		has_trainer_vis
+		and _trainer_callout_cooldowns[side_i] <= 0.0
+		and (_trainer_callout_move_counts[side_i] % 3 == 0)
+	)
+	if should_fire_flavor:
+		var flavor_line := _pick_trainer_flavor_callout(is_player)
+		_trainer_callouts[side_i] = {
+			"text": "\"%s\"" % flavor_line,
+			"col": rim_col,
+			"life": 1.15,
+			"max_life": 1.15,
+		}
+		_trainer_callout_cooldowns[side_i] = TRAINER_FLAVOR_CALLOUT_COOLDOWN_SEC
 	var atk_anim: BattleSpriteAnimator = player_animator if is_player else enemy_animator
 	if is_instance_valid(atk_anim) and not atk_anim.is_fainted:
 		if attack_kind == "lunge":
 			atk_anim.play_physical_attack(atk_anim.global_position + Vector2(atk_anim.facing_sign * 42.0, 0.0))
 		else:
-			var rim_col: Color = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#00E5FF") if is_player else Color("#FFB020")) as Color
 			atk_anim.play_special_attack(rim_col)
+	if is_instance_valid(hd2d_stage) and move_data != null:
+		var tgt_xz := _origin_xz + _dir_xz * 3.0
+		if is_instance_valid(pb_engine):
+			tgt_xz = pb_engine.enemy_pos if is_player else pb_engine.player_pos
+		if MesozoicVFXManager.is_legendary_3stage_move(move_data.move_id):
+			var caster_b: Node = player_battler if is_player else enemy_battler
+			var target_b: Node = enemy_battler if is_player else player_battler
+			# Runs asynchronously via coroutine so BattleHUD inputs are NEVER blocked!
+			MesozoicVFXManager.play_legendary_signature_vfx(self, hd2d_stage, caster_b, target_b, move_data, _origin_xz, tgt_xz, is_player)
+		elif MesozoicVFXManager.has_signature_vfx_for_move(move_data.move_id):
+			var sig_entry := MesozoicVFXManager.get_signature_vfx_entry(move_data.move_id)
+			var attacker_node: Node = player_battler if is_player else enemy_battler
+			var target_node: Node = enemy_battler if is_player else player_battler
+			if sig_entry.has("stages"):
+				MesozoicVFXManager.play_signature_move_vfx(move_data.move_id, attacker_node, target_node, battle_camera)
+			else:
+				MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz)
+		else:
+			MesozoicVFXManager.play_move_launch_vfx(hd2d_stage, move_data, _origin_xz, tgt_xz, _dir_xz)
+	if AudioManager != null and move_data != null:
+		AudioManager.play_battle_move_sfx(eff_elem)
+	# In-battle move-triggered Legendary/Mythical form change (Meloetta casting Relic Song: Aria <-> Pirouette)
+	if move_data != null:
+		var m_caster: ArenaBattler = player_battler if is_player else enemy_battler
+		if is_instance_valid(m_caster) and m_caster.hp > 0:
+			var move_form := LegendaryFormManager.check_in_battle_move_transform(m_caster, move_data.move_id)
+			if not move_form.is_empty():
+				apply_live_legendary_form_transform(m_caster, is_player, move_form, true)
 
 
-func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_guarded: bool) -> void:
+func _get_trio_lock_reticle_screen_pos() -> Vector2:
+	if not is_instance_valid(pb_engine) or not pb_engine.is_story_trio_boss() or not is_instance_valid(hd2d_stage):
+		return Vector2(-999.0, -999.0)
+	var tgt := pb_engine.get_targeted_enemy_fighter()
+	if not is_instance_valid(tgt) or not tgt.is_alive():
+		return Vector2(-999.0, -999.0)
+	var wp := tgt.get_target_focus_world_pos()
+	return hd2d_stage.project_fighter_screen_pos(Vector2(wp.x, wp.z), wp.y)
+
+
+func _spawn_floating_popup(world_xz: Vector2, text: String, col: Color, font_sz: int = 10, y_off: float = 1.85, style: String = "damage") -> void:
+	var clean_txt := text.strip_edges()
+	if clean_txt.is_empty():
+		return
+	if style == "effectiveness":
+		# Deduplicate identical simultaneous effectiveness callouts within 0.25s!
+		if _recent_eff_callouts.has(clean_txt) and (_anim_time - float(_recent_eff_callouts[clean_txt])) < EFFECTIVENESS_DEDUP_SEC:
+			return
+		_recent_eff_callouts[clean_txt] = _anim_time
+
+	var scr := hd2d_stage.project_fighter_screen_pos(world_xz, y_off) if is_instance_valid(hd2d_stage) else Vector2(192.0, 96.0)
+	var pos := scr
+	var reticle_sp := _get_trio_lock_reticle_screen_pos()
+
+	if style == "effectiveness":
+		# Clamp away from Boss HP / Toast band (y >= 64) and bottom dock (y <= 174),
+		# and stagger vertically by >= 8.5 logical px (~25.5 display px at 3x) per simultaneous callout!
+		pos.x = clampf(pos.x, 60.0, 322.0)
+		pos.y = clampf(pos.y, 64.0, 166.0)
+		# Keep effectiveness callouts clear of the [Q] LOCK reticle over the locked Kaiju head
+		if reticle_sp.x > 0.0 and absf(pos.x - reticle_sp.x) < 42.0 and absf(pos.y - reticle_sp.y) < 16.0:
+			pos.y = clampf(reticle_sp.y - 20.0, 64.0, 166.0)
+		for _step in range(8):
+			var conflict := false
+			for ex in _floating_popups:
+				if str(ex.get("style", "")) != "effectiveness":
+					continue
+				var ep: Vector2 = ex["pos"] as Vector2
+				if absf(ep.x - pos.x) < 96.0 and absf(ep.y - pos.y) < (EFFECTIVENESS_STAGGER_Y_LOGICAL - 0.3):
+					conflict = true
+					break
+			if not conflict:
+				break
+			pos.y += EFFECTIVENESS_STAGGER_Y_LOGICAL
+			if pos.y > 170.0:
+				pos.y = 64.0 + float(_step) * EFFECTIVENESS_STAGGER_Y_LOGICAL
+	else:
+		# Clean deterministic spatial separation for multi-part damage numbers (clear of each other & [Q] LOCK reticle!)
+		var jitter := Vector2(randf_range(-5.0, 5.0), randf_range(-2.0, 2.0))
+		pos = scr + jitter
+		if reticle_sp.x > 0.0 and pos.distance_to(reticle_sp) < 18.0:
+			pos += Vector2(-20.0, -6.0)
+		for _attempt in range(6):
+			var dmg_conflict := false
+			for ex in _floating_popups:
+				var st := str(ex.get("style", ""))
+				if st == "effectiveness":
+					continue
+				var ep: Vector2 = ex["pos"] as Vector2
+				if absf(ep.x - pos.x) < 18.0 and absf(ep.y - pos.y) < 10.5:
+					dmg_conflict = true
+					break
+			if not dmg_conflict:
+				break
+			var dir_x := -1.0 if (_attempt % 2 == 0) else 1.0
+			pos += Vector2(dir_x * 16.0, 7.5 if _attempt >= 2 else -4.0)
+		pos.x = clampf(pos.x, 34.0, 350.0)
+		pos.y = clampf(pos.y, 62.0, 184.0)
+
+	var dur: float = 1.15 if style == "effectiveness" else 1.02
+	_floating_popups.append({
+		"pos": pos,
+		"text": clean_txt,
+		"col": col,
+		"size": font_sz,
+		"style": style,
+		"angle_deg": -5.0 if style == "effectiveness" else 0.0,
+		"life": dur,
+		"max_life": dur,
+	})
+
+
+func get_floating_popups_snapshot() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for p in _floating_popups:
+		out.append(p.duplicate())
+	return out
+
+
+func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, result: Dictionary, impact_xz: Vector2, was_shielded: bool) -> void:
 	var dealt: int = int(result.get("damage", 0))
-	var col: Color = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#FFB020")) as Color
+	var atk_battler_hit: ArenaBattler = player_battler if attacker_is_player else enemy_battler
+	var eff_elem_hit: String = atk_battler_hit.get_effective_move_type(move_data) if (is_instance_valid(atk_battler_hit) and move_data != null) else (move_data.element_type if move_data != null else "Normal")
+	var col: Color = MoveDatabase.TYPE_COLORS.get(eff_elem_hit, Color("#FFB020")) as Color
+	var is_crit := bool(result.get("crit", false))
+	var eff := float(result.get("effectiveness", 1.0))
+	var strike_dir := Vector2(1.0 if attacker_is_player else -1.0, 0.0)
+	if is_instance_valid(pb_engine):
+		var delta_xz := (pb_engine.enemy_pos - pb_engine.player_pos) if attacker_is_player else (pb_engine.player_pos - pb_engine.enemy_pos)
+		if delta_xz.length_squared() > 0.01:
+			strike_dir = delta_xz.normalized()
 	if is_instance_valid(hd2d_stage):
-		hd2d_stage.spawn_impact_burst(impact_xz, Color(0.24, 0.94, 1.0) if was_guarded else col, 0.85 if dealt > 0 else 0.50)
+		var elem_id := eff_elem_hit if move_data != null else ""
+		var is_sig_mv: bool = move_data != null and (move_data.power >= 85 or move_data.vfx_style == "beam" or MesozoicVFXManager.is_bespoke_signature_vfx(move_data.vfx_id))
+		hd2d_stage.spawn_impact_burst(
+			impact_xz,
+			Color(0.24, 0.94, 1.0) if was_shielded else col,
+			0.92 if dealt > 0 else 0.50,
+			elem_id,
+			strike_dir,
+			is_crit or eff >= 2.0 or is_sig_mv
+		)
+		if dealt > 0 and move_data != null:
+			MesozoicVFXManager.play_move_impact_vfx(hd2d_stage, move_data, impact_xz, strike_dir, is_crit or eff >= 2.0)
+		if attacker_is_player and dealt > 0 and is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
+			hd2d_stage.trigger_trio_boss_hit_flash()
 		if dealt > 0:
-			var is_crit_h := bool(result.get("crit", false))
-			hd2d_stage.add_shake(0.18 if is_crit_h else 0.09)
-			if is_crit_h or float(result.get("effectiveness", 1.0)) >= 2.0:
-				hd2d_stage.add_impact_zoom(0.45)
+			# Directional hit-intensity scaled BattleCamera punch (light on Quick, crisp directional kick on Crits/Signatures!)
+			var is_spread_mv: bool = (ArenaBattler.get_move_attack_kind(move_data) == "spread")
+			var shake_int: float = 0.11
+			var shake_dur: float = 0.10
+			if is_crit or eff >= 2.0 or is_sig_mv:
+				shake_int = 0.36 if is_crit else 0.28
+				shake_dur = 0.14
+			elif move_data.power >= 65 or is_spread_mv:
+				shake_int = 0.20
+				shake_dur = 0.12
+			hd2d_stage.add_shake(shake_int, shake_dur, strike_dir)
+
+			# Persistent 15s Arena Impact Scars (cracks, scorch marks, or water splashes) on Heavy / Signature / Crit / Spread!
+			if move_data != null and move_data.move_id == "temporal_rift":
+				# Primal Rift signature glowing amber floor-fracture VFX + tectonic audio!
+				hd2d_stage.stamp_battle_scar(impact_xz, 1.52, Color(1.0, 0.56, 0.14), "scorch")
+				hd2d_stage.spawn_impact_burst(impact_xz, Color(1.0, 0.62, 0.16), 1.35, "Dragon", strike_dir, true)
+				if AnomalyAudioManager != null:
+					AnomalyAudioManager.play_anomaly_sfx("rift_fracture", AnomalyVariantDB.VARIANT_PRIMAL_RIFT)
+			elif move_data != null and move_data.move_id == "tectonic_belly_flop":
+				# Chonk 2.0 999.9 kg Maximum Orb drop: seismic arena crater + heavy camera rumble!
+				hd2d_stage.add_shake(0.46, 0.24, Vector2(0.0, 1.0))
+				add_camera_shake(8.0, 0.26)
+				hd2d_stage.stamp_battle_scar(impact_xz, 1.48, Color("#E8B84B"), HD2DBattleStage.resolve_scar_kind("Rock"))
+				hd2d_stage.spawn_impact_burst(impact_xz, Color("#FFF5D6"), 1.32, "Rock", strike_dir, true)
+			elif move_data.power >= 60 or is_crit or eff >= 2.0 or is_spread_mv or is_sig_mv:
+				var scar_kind := HD2DBattleStage.resolve_scar_kind(elem_id)
+				var scar_rad := 1.15 if (is_spread_mv or is_sig_mv) else 0.88
+				hd2d_stage.stamp_battle_scar(impact_xz, scar_rad, col, scar_kind)
+
+			# Single unified hitstop path lives in _on_pb_fighter_attack_landed -> CombatJuice (zero duplicate timers!)
+			if is_crit or eff >= 2.0 or is_sig_mv:
+				hd2d_stage.add_impact_zoom(0.48 if is_crit else 0.36)
+				hd2d_stage.trigger_crowd_cheer(1.18 if (is_crit and eff >= 2.0) else 0.96, "crit" if is_crit else "super_effective")
+				if TrainerSettings == null or not TrainerSettings.calm_camera:
+					_speedline_timer = maxf(_speedline_timer, 0.24)
+	var def_battler_hit := enemy_battler if attacker_is_player else player_battler
+	var def_anom_var := AnomalyVariantDB.sanitize_variant(def_battler_hit.anomaly_variant) if is_instance_valid(def_battler_hit) else ""
+	if was_shielded:
+		var guard_lbl := "ARMOR GUARD!" if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED else ("GUARDED!" if dealt > 0 else "SHIELDED!")
+		_spawn_floating_popup(impact_xz, guard_lbl, Color(0.76, 0.88, 1.0) if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED else Color(0.32, 0.96, 1.0), 6, 4.15, "effectiveness")
+		if def_anom_var == AnomalyVariantDB.VARIANT_ARMORED and AnomalyAudioManager != null:
+			AnomalyAudioManager.play_anomaly_sfx("armor_guard", AnomalyVariantDB.VARIANT_ARMORED)
+		elif AudioManager != null:
+			AudioManager.play_combat_sfx("guard_block")
 	if dealt > 0:
+		var is_crystal_water_resist := (
+			def_anom_var == AnomalyVariantDB.VARIANT_CRYSTAL
+			and move_data != null
+			and eff_elem_hit.strip_edges().to_lower() == "water"
+		)
+		if is_crystal_water_resist:
+			_last_crystal_water_resist = true
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(impact_xz, Color(0.54, 0.96, 1.0), 1.25, "Ice")
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("crystal_resist", AnomalyVariantDB.VARIANT_CRYSTAL)
+		# Color-coded nearest-neighbor floating damage: Gold for Crits, Amber/Red for Super-Effective, Muted Slate for Resisted, Ivory for Neutral
+		var num_col := Color("#FAF6EC")
+		if was_shielded:
+			num_col = Color(0.42, 0.92, 1.0)
+		elif is_crit:
+			num_col = Color("#FFD838")
+		elif eff >= 2.0:
+			num_col = Color("#FF6428")
+		elif eff < 0.95 and eff > 0.0:
+			num_col = Color("#8E9AB0")
+		var dmg_txt := "%d!" % dealt if (is_crit or eff >= 2.0) else "%d" % dealt
+		# Stack cleanly above the fighter's Overhead HP Bar (y_off=2.85) with crisp clearance below Effectiveness Banner (y_off=4.15)!
+		_spawn_floating_popup(impact_xz, dmg_txt, num_col, 13 if (is_crit or eff >= 2.0) else 11, 2.85, "crit_damage" if (is_crit or eff >= 2.0) else "damage")
+		if not was_shielded:
+			if is_crystal_water_resist:
+				_spawn_floating_popup(impact_xz, "RESISTED!", Color(0.56, 0.98, 1.0), 7, 4.20, "effectiveness")
+			elif is_crit:
+				_spawn_floating_popup(impact_xz, "CRIT!", Color(1.0, 0.86, 0.20), 7, 4.15, "effectiveness")
+				if eff >= 2.0:
+					_spawn_floating_popup(impact_xz, "SUPER EFFECTIVE!", Color(1.0, 0.72, 0.18), 6, 4.80, "effectiveness")
+			elif eff >= 2.0:
+				_spawn_floating_popup(impact_xz, "SUPER EFFECTIVE!", Color(1.0, 0.80, 0.22), 6, 4.15, "effectiveness")
+			elif eff < 0.95 and eff > 0.0:
+				_spawn_floating_popup(impact_xz, "NOT VERY EFFECTIVE", Color(0.68, 0.78, 0.92), 5, 4.10, "effectiveness")
+		if attacker_is_player and not was_shielded and eff >= 2.0:
+			trigger_battle_dialogue_mid("on_player_super_effective")
+		if attacker_is_player and is_instance_valid(enemy_battler) and enemy_battler.max_hp > 0:
+			var e_ratio := float(enemy_battler.hp) / float(enemy_battler.max_hp)
+			if e_ratio > 0.0 and e_ratio <= 0.35:
+				trigger_battle_dialogue_mid("on_enemy_low_hp")
+				if not _superboss_ace_toast_fired and _has_boss_ace_toast_eligible() and (battle_controller == null or battle_controller.enemy_roster_remaining <= 0):
+					trigger_boss_ace_toast(false)
+			if e_ratio > 0.0 and e_ratio <= 0.50 and (bool(_battle_context.get("enables_phase_shift", false)) or bool(_battle_context.get("is_apex_trial", false))):
+				trigger_battle_dialogue_mid("on_phase_shift_50pct")
+				if is_instance_valid(pb_engine):
+					for ef_r in pb_engine.enemy_fighters:
+						if is_instance_valid(ef_r):
+							ef_r.set_boss_rage_intensity(0.85)
+				CombatJuice.set_rage_intensity(_enemy_sprite, 0.85)
+		if is_instance_valid(enemy_battler) and (enemy_battler.primal_charge >= 100.0 or enemy_battler.is_primal_awakened):
+			trigger_battle_dialogue_mid("on_enemy_primal_ready")
 		var def_anim: BattleSpriteAnimator = enemy_animator if attacker_is_player else player_animator
-		var is_crit := bool(result.get("crit", false))
-		var eff := float(result.get("effectiveness", 1.0))
 		if is_instance_valid(def_anim):
 			def_anim.play_hit_reaction(is_crit, eff > 1.05)
-		if AudioManager != null:
-			if was_guarded:
-				AudioManager.play_combat_sfx("guard_block")
-			elif is_crit:
+		if AudioManager != null and not was_shielded:
+			if is_crit:
 				AudioManager.play_combat_sfx("hit_crit")
 			elif eff > 1.05:
 				AudioManager.play_combat_sfx("hit_super_effective")
@@ -880,9 +1659,28 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 				AudioManager.play_combat_sfx("hit_normal")
 
 
-func _on_pb_fighter_attack_landed(_attacker: BattleFighterNode, defender: BattleFighterNode, _move_data: MoveVFXData, result: Dictionary, _impact_xz: Vector2, was_guarded: bool) -> void:
-	if int(result.get("damage", 0)) > 0 and is_instance_valid(defender) and is_instance_valid(defender.billboard):
-		defender.billboard.trigger_flash(Color(1.0, 0.45, 0.35) if not was_guarded else Color(0.45, 0.94, 1.0), 0.16)
+func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, _impact_xz: Vector2, was_shielded: bool) -> void:
+	if int(result.get("damage", 0)) > 0 and is_instance_valid(defender):
+		var is_crit := bool(result.get("crit", false))
+		var eff := float(result.get("effectiveness", 1.0))
+		var is_sig := move_data != null and (move_data.power >= 85 or move_data.vfx_style == "beam")
+		var kb_dir := (defender.arena_pos_xz - attacker.arena_pos_xz) if is_instance_valid(attacker) else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
+		var norm_dir := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
+		if is_instance_valid(combat_juice):
+			var juice_target: Object = defender
+			if is_crit and (eff >= 2.0 or is_sig):
+				combat_juice.impact(juice_target, CombatJuice.HITSTOP_EPIC, CombatJuice.TRAUMA_EPIC, norm_dir)
+			elif is_crit or eff >= 2.0:
+				combat_juice.impact_super_or_crit(juice_target, norm_dir)
+			elif is_sig:
+				combat_juice.impact_signature(juice_target, norm_dir)
+			else:
+				combat_juice.impact_standard(juice_target, norm_dir)
+			combat_juice.impact(_enemy_sprite if not defender.is_player() else _player_sprite, 0.0, 0.0)
+		elif is_instance_valid(defender.billboard):
+			defender.billboard.trigger_flash(Color(2.2, 2.2, 2.2) if not was_shielded else Color(0.45, 0.94, 1.0), 0.14)
+		var kb_str := 0.20 if was_shielded else (0.52 if is_crit else (0.42 if is_sig else 0.34))
+		defender.trigger_hit_knockback(kb_dir, kb_str)
 
 
 func _on_pb_decoy_intercepted(is_player_decoy: bool, pos_xz: Vector2, _move_data: MoveVFXData) -> void:
@@ -918,9 +1716,11 @@ func _on_pb_target_slot_changed(slot_index: int) -> void:
 		battle_controller.enemy_battler = enemy_battler
 	if is_instance_valid(battle_hud):
 		battle_hud.bind_battlers(player_battler, enemy_battler)
+		battle_hud.refresh_type_effectiveness_badges()
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("cursor")
 	_refresh_pb_control_buttons()
+	_refresh_ball_quick_throw_slot()
 	queue_redraw()
 
 
@@ -938,6 +1738,9 @@ func _on_pb_match_timeout_resolved(player_won: bool, player_hp_pct: float, enemy
 func _on_pb_attack_missed(_attacker_is_player: bool, _move_data: MoveVFXData, pos_xz: Vector2, reason: String) -> void:
 	if reason == "dodged" and is_instance_valid(hd2d_stage):
 		hd2d_stage.spawn_impact_burst(pos_xz, Color(0.55, 0.94, 1.0), 0.42)
+		_spawn_floating_popup(pos_xz, "DODGE!", Color(0.45, 0.96, 1.0), 8, 1.65)
+	elif reason == "missed":
+		_spawn_floating_popup(pos_xz, "MISS", Color(0.84, 0.86, 0.92), 8, 1.65)
 
 
 func _on_pb_beam_clash_started(clash_xz: Vector2, _p_pow: float, _e_pow: float) -> void:
@@ -960,65 +1763,316 @@ func _on_pb_lunge_clash_triggered(clash_xz: Vector2) -> void:
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.add_shake(0.22)
 		hd2d_stage.spawn_impact_burst(clash_xz, Color(1.0, 0.96, 0.72), 0.95)
-	BattleSFX.play_cue("parry", self)
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("parry")
+	else:
+		BattleSFX.play_cue("parry", self)
 
 
-func _on_pb_dodge_triggered(is_player: bool, _dir_xz: Vector2) -> void:
+func _on_pb_dodge_triggered(is_player: bool, dir_xz: Vector2) -> void:
+	_on_pb_dodge_triggered_ex(is_player, dir_xz, false)
+
+
+func _on_pb_dodge_triggered_ex(is_player: bool, dir_xz: Vector2, is_fatigued: bool) -> void:
 	if is_instance_valid(hd2d_stage):
 		var pos := pb_engine.player_pos if is_player else pb_engine.enemy_pos
-		hd2d_stage.spawn_impact_burst(pos, Color(0.30, 0.92, 1.0), 0.48)
-	BattleSFX.play_cue("dodge_dash", self)
+		var f_node := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
+		# Muted-slate afterimage tint telegraphs Dodge Fatigue (-50% i-frames, -30% distance)!
+		var ghost_col: Color = Color("#7E8A9E") if is_fatigued else (Color(0.28, 0.94, 1.0) if is_player else Color(1.0, 0.68, 0.22))
+		if is_instance_valid(f_node):
+			hd2d_stage.spawn_dodge_afterimage_trail(f_node, dir_xz, ghost_col, 3)
+		hd2d_stage.spawn_impact_burst(pos, ghost_col, 0.36 if is_fatigued else 0.48)
+		if is_fatigued:
+			_spawn_floating_popup(pos, "FATIGUED DDG", Color("#8E9BB0"), 6, 2.35, "damage")
+	if is_player and is_fatigued:
+		_dodge_flash_timer = 0.28
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("dodge_dash")
+	else:
+		BattleSFX.play_cue("dodge_dash", self)
+	var dodge_b := player_battler if is_player else enemy_battler
+	if is_instance_valid(dodge_b):
+		AbilityManager.on_dodge(dodge_b)
+	_refresh_pb_control_buttons()
 
 
-func _on_pb_perfect_guard(_is_player: bool) -> void:
+func _on_pb_perfect_guard(is_player: bool) -> void:
+	var parry_dir := Vector2(-1.0 if is_player else 1.0, 0.0)
+	if is_instance_valid(combat_juice):
+		var g_node: Object = (pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()) if is_instance_valid(pb_engine) else null
+		combat_juice.impact_parry_or_break(g_node, parry_dir)
 	if is_instance_valid(hd2d_stage):
-		hd2d_stage.add_shake(0.16)
-	BattleSFX.play_cue("parry", self)
+		var pos := pb_engine.player_pos if is_player else pb_engine.enemy_pos
+		hd2d_stage.add_shake(0.22, 0.13, parry_dir)
+		hd2d_stage.spawn_parry_shield_flash(pos, Color("#FFD84D"))
+		_spawn_floating_popup(pos, "PERFECT PARRY! -20% CD", Color("#FFE055"), 7, 4.45, "effectiveness")
+	if AudioManager != null:
+		AudioManager.play_cue("sfx_iron_clang", true, -1.0)
+		AudioManager.play_combat_sfx("perfect_guard")
+	else:
+		BattleSFX.play_cue("parry", self)
+	if is_player:
+		_set_log("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% active Move CD!")
+		trigger_battle_dialogue_mid("on_player_perfect_guard")
+		if is_roamer_battle and roamer_escape_telegraph_active:
+			cancel_roamer_escape("PERFECT PARRY")
+	var parry_b := player_battler if is_player else enemy_battler
+	if is_instance_valid(parry_b):
+		AbilityManager.on_perfect_guard(parry_b)
+	_refresh_pb_control_buttons()
+
+
+func _on_pb_guard_break(is_player: bool, pos_xz: Vector2) -> void:
+	var dir := Vector2(-1.0 if is_player else 1.0, 0.0)
+	if is_instance_valid(combat_juice):
+		var g_node: Object = (pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()) if is_instance_valid(pb_engine) else null
+		combat_juice.impact_parry_or_break(g_node, dir)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.add_shake(0.32, 0.22, dir)
+		hd2d_stage.spawn_impact_burst(pos_xz, Color("#FF4A36"), 1.05)
+		_spawn_floating_popup(pos_xz, "GUARD BREAK!", Color("#FF5238"), 8, 2.75, "effectiveness")
+	if is_player:
+		_guard_flash_timer = 0.50
+		_guard_flash_color = Color("#FF382A")
+	elif is_roamer_battle and roamer_escape_telegraph_active:
+		cancel_roamer_escape("GUARD BREAK")
+	if AudioManager != null:
+		AudioManager.play_cue("sfx_wall_collapse", true, -1.0)
+		AudioManager.play_combat_sfx("hit_crit")
+	else:
+		BattleSFX.play_cue("hit_crit", self)
+	_refresh_pb_control_buttons()
+
+
+func _on_pb_whiff_counter_hit(is_player: bool, pos_xz: Vector2, _damage: int) -> void:
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.add_shake(0.20, 0.14)
+		hd2d_stage.spawn_impact_burst(pos_xz, Color("#FF8832"), 0.85)
+		_spawn_floating_popup(pos_xz, "COUNTER-HIT 1.15×!", Color("#FF9A38"), 7, 2.55, "effectiveness")
+	if is_player:
+		_guard_flash_timer = 0.42
+		_guard_flash_color = Color("#FF8428")
+	_refresh_pb_control_buttons()
+
+
+func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) -> void:
+	if _battle_over or target_roster_idx < 0 or target_roster_idx >= _trainer_roster.size():
+		return
+	if target_roster_idx == _trainer_roster_idx:
+		return
+	var next_mon: Dictionary = _trainer_roster[target_roster_idx]
+	if int(next_mon.get("hp", 0)) <= 0:
+		return
+	# Persist current enemy HP back into roster before swapping
+	if _trainer_roster_idx >= 0 and _trainer_roster_idx < _trainer_roster.size() and is_instance_valid(enemy_battler):
+		_trainer_roster[_trainer_roster_idx]["hp"] = enemy_battler.hp
+		_trainer_roster[_trainer_roster_idx]["status"] = ArenaBattler.status_to_string(enemy_battler.status)
+	_trainer_roster_idx = target_roster_idx
+	_load_enemy_from_dict(next_mon, "")
+	if is_instance_valid(pb_engine):
+		pb_engine.active_enemy_roster_index = _trainer_roster_idx
+		var ef := pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(ef):
+			pb_engine.start_slot_switch_cooldown(ef)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_recall_beam(ef.arena_pos_xz, true)
+	_refresh_sprites()
+	var tr_nm := str(_battle_context.get("trainer_name", "Trainer"))
+	_set_log("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
+
+
+func _on_pb_sudden_death_started() -> void:
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.add_shake(0.28, 0.24)
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("intensity_stinger")
+	_set_log("⚡ SUDDEN DEATH — +50% DAMAGE! Arena hazards surging!")
+
+
+func _on_pb_sudden_death_hazard_pulse(pos_xz: Vector2, dmg: int, element_type: String) -> void:
+	if is_instance_valid(hd2d_stage):
+		var hcol := Color("#FF5A24") if element_type == "Fire" else Color("#F4A236")
+		hd2d_stage.spawn_primal_shockwave(pos_xz, hcol)
+		hd2d_stage.add_shake(0.16, 0.14)
+	_spawn_floating_popup(pos_xz, "-%d" % dmg, Color("#FF6428"), 10, 2.85, "damage")
+
+
+func _toggle_fullscreen_mode() -> void:
+	var cur := DisplayServer.window_get_mode()
+	if cur == DisplayServer.WINDOW_MODE_FULLSCREEN or cur == DisplayServer.WINDOW_MODE_EXCLUSIVE_FULLSCREEN:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+	else:
+		DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("cursor")
 
 
 func _on_pb_control_mode_changed(_mode: int, _auto_atk: bool) -> void:
 	_refresh_pb_control_buttons()
 
 
+func is_auto_bar_collapsed() -> bool:
+	return _auto_collapsed_state
+
+
 func _refresh_pb_control_buttons() -> void:
 	if not is_instance_valid(pb_engine):
 		return
 	var is_manual := pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL
+	# PB Ranked keeps all 4 Move Cards always visible in both Auto & Manual modes for live cooldown tracking & instant clicking!
+	_auto_collapsed_state = false
+	if is_instance_valid(battle_hud) and battle_hud.is_moves_collapsed():
+		battle_hud.set_moves_collapsed(false, true)
+
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_trio_boss_layout_mode"):
+		battle_hud.set_trio_boss_layout_mode(pb_engine.is_story_trio_boss())
+	if is_instance_valid(_top_right_util_bar):
+		_top_right_util_bar.offset_top = 44 if pb_engine.is_story_trio_boss() else (42 if pb_engine.is_doubles() else 29)
+		_top_right_util_bar.offset_bottom = _top_right_util_bar.offset_top + 12
+	_position_battle_toast_host()
+	if is_instance_valid(_settings_dropdown):
+		_settings_dropdown.offset_top = 58 if pb_engine.is_story_trio_boss() else (56 if pb_engine.is_doubles() else 43)
+		_settings_dropdown.offset_bottom = _settings_dropdown.offset_top + 120
+
+	if is_instance_valid(_primal_hud_btn):
+		_primal_hud_btn.visible = true
+		var p_ready := is_instance_valid(player_battler) and player_battler.can_primal_awaken()
+		var p_active := is_instance_valid(player_battler) and player_battler.is_primal_awakened
+		var p_charge := player_battler.primal_charge if is_instance_valid(player_battler) else 0.0
+		_primal_hud_btn.text = "APEX" if p_active else "PRML"
+		_primal_hud_btn.disabled = not p_ready
+		_primal_hud_btn.set_meta("primal_charge_pct", p_charge)
+		_primal_hud_btn.set_meta("primal_awakened", p_active)
+		var p_state := "active" if p_active else ("ready" if p_ready else "charging")
+		if str(_primal_hud_btn.get_meta("dock_style_state", "")) != p_state:
+			_primal_hud_btn.set_meta("dock_style_state", p_state)
+			if p_active:
+				var st_act := _make_tactical_dock_style(Color("#2D2010"), Color("#F4A236"))
+				_primal_hud_btn.add_theme_stylebox_override("normal", st_act)
+				_primal_hud_btn.add_theme_stylebox_override("disabled", st_act)
+				_primal_hud_btn.add_theme_color_override("font_color", Color("#FFE89C"))
+				_primal_hud_btn.add_theme_color_override("font_disabled_color", Color("#FFE89C"))
+			elif p_ready:
+				var st_rdy := _make_tactical_dock_style(Color("#322210"), Color("#FFE28A"))
+				_primal_hud_btn.add_theme_stylebox_override("normal", st_rdy)
+				_primal_hud_btn.add_theme_color_override("font_color", Color("#FFF0AE"))
+			else:
+				var st_chg := _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239"))
+				_primal_hud_btn.add_theme_stylebox_override("normal", st_chg)
+				_primal_hud_btn.add_theme_stylebox_override("disabled", st_chg)
+				_primal_hud_btn.add_theme_color_override("font_disabled_color", Color("#D8C294"))
+		var p_gauge := _primal_hud_btn.get_node_or_null("PrimalHexGauge") as Control
+		if is_instance_valid(p_gauge):
+			p_gauge.queue_redraw()
+		var p_icon := _primal_hud_btn.get_node_or_null("PrimalFlameIcon") as TextureRect
+		if is_instance_valid(p_icon):
+			p_icon.modulate = Color(1.0, 1.0, 1.0, 1.0) if (p_ready or p_active) else Color(0.95, 0.86, 0.72, 0.72 + 0.28 * clampf(p_charge / 100.0, 0.0, 1.0))
+
+	if is_instance_valid(_dodge_btn):
+		var focused_f_d := pb_engine.get_focused_player_fighter()
+		var d_charges: int = focused_f_d.dodge_charges if is_instance_valid(focused_f_d) else 2
+		var d_timer: float = focused_f_d.dodge_charge_timer if is_instance_valid(focused_f_d) else 0.0
+		var d_fatigued: bool = is_instance_valid(focused_f_d) and focused_f_d.dodge_fatigue_timer > 0.0
+		var d_locked: bool = is_instance_valid(focused_f_d) and not focused_f_d.can_activate_dodge()
+		var d_ratio: float = clampf(d_timer / PBRankedArenaEngine.DODGE_CHARGE_RECHARGE_SEC, 0.0, 1.0) if d_charges < PBRankedArenaEngine.DODGE_MAX_CHARGES else 0.0
+		_dodge_btn.disabled = d_locked
+		_dodge_btn.set_meta("dodge_charges", d_charges)
+		_dodge_btn.set_meta("dodge_cd_ratio", d_ratio)
+		_dodge_btn.set_meta("dodge_cd_sec", d_timer)
+		_dodge_btn.set_meta("dodge_fatigued", d_fatigued)
+		if is_instance_valid(_dodge_cd_fill):
+			_dodge_cd_fill.visible = d_charges <= 0 and d_ratio > 0.01
+			_dodge_cd_fill.anchor_right = d_ratio
+		var d_state := "empty" if d_charges <= 0 else ("fatigued" if d_fatigued else ("locked" if d_locked else "ready"))
+		if str(_dodge_btn.get_meta("dock_style_state", "")) != d_state:
+			_dodge_btn.set_meta("dock_style_state", d_state)
+			var d_border := Color("#6E7B90") if d_fatigued else (Color("#8C6239").lerp(Color("#C4924A"), 0.25) if not d_locked else Color("#52402E"))
+			_dodge_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), d_border))
+			_dodge_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), d_border))
+		if is_instance_valid(_dodge_radial_overlay):
+			_dodge_radial_overlay.queue_redraw()
+
+	if is_instance_valid(_guard_btn):
+		var focused_f := pb_engine.get_focused_player_fighter()
+		var in_hitstun := is_instance_valid(focused_f) and focused_f.hit_stun_timer > 0.0
+		var in_whiff := is_instance_valid(focused_f) and focused_f.guard_whiff_recovery_timer > 0.0
+		var g_strain: float = focused_f.guard_strain if is_instance_valid(focused_f) else 0.0
+		var g_active := pb_engine.player_guard_timer > 0.0
+		var g_cd := pb_engine.player_guard_cd
+		var g_ratio := clampf(g_cd / PBRankedArenaEngine.PARRY_COOLDOWN, 0.0, 1.0)
+		_guard_btn.text = "GRD!" if g_active else "GRD"
+		_guard_btn.disabled = (not g_active) and (is_instance_valid(focused_f) and not focused_f.can_activate_guard())
+		_guard_btn.set_meta("guard_cd_ratio", g_ratio)
+		_guard_btn.set_meta("guard_cd_sec", g_cd)
+		_guard_btn.set_meta("guard_strain", g_strain)
+		_guard_btn.set_meta("guard_whiff", in_whiff)
+		_guard_btn.set_meta("guard_active", g_active)
+		if is_instance_valid(_guard_cd_fill):
+			_guard_cd_fill.visible = (not g_active) and g_ratio > 0.01
+			_guard_cd_fill.anchor_right = g_ratio
+		var g_state := "active" if g_active else ("whiff" if in_whiff else ("disabled" if _guard_btn.disabled or in_hitstun else "ready"))
+		if str(_guard_btn.get_meta("dock_style_state", "")) != g_state:
+			_guard_btn.set_meta("dock_style_state", g_state)
+			if g_active:
+				var st_ga := _make_tactical_dock_style(Color("#2A2216"), Color("#F4A236"))
+				_guard_btn.add_theme_stylebox_override("normal", st_ga)
+			elif in_whiff:
+				var st_wh := _make_tactical_dock_style(Color("#2A1414"), Color("#E8523A"))
+				_guard_btn.add_theme_stylebox_override("normal", st_wh)
+				_guard_btn.add_theme_stylebox_override("disabled", st_wh)
+			else:
+				var g_border := Color("#8C6239").lerp(Color("#C4924A"), 0.25) if not _guard_btn.disabled else Color("#52402E")
+				_guard_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), g_border))
+				_guard_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), g_border))
+		if is_instance_valid(_guard_radial_overlay):
+			_guard_radial_overlay.queue_redraw()
+
 	if is_instance_valid(_mode_btn):
-		_mode_btn.text = "MANUAL" if is_manual else "AUTO"
+		_mode_btn.text = "MAN" if is_manual else "AUTO"
+		_mode_btn.custom_minimum_size = Vector2(20.5, 24.0)
+		_mode_btn.set_meta("is_manual_mode", is_manual)
+		var m_state := "man" if is_manual else "auto"
+		if str(_mode_btn.get_meta("dock_style_state", "")) != m_state:
+			_mode_btn.set_meta("dock_style_state", m_state)
+			# Distinct active glow state: warm amber trim when AUTO is ON, cool aqua-bronze when MAN is ON!
+			var mode_bg := Color("#1A1F26") if is_manual else Color("#241C12")
+			var mode_border := Color("#4CC8F0") if is_manual else Color("#F4A236")
+			_mode_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(mode_bg, mode_border))
+			_mode_btn.add_theme_color_override("font_color", Color("#A4E6FF") if is_manual else Color("#FFE28A"))
+		var led_ctrl := _mode_btn.get_node_or_null("AutoLedIndicator") as Control
+		if is_instance_valid(led_ctrl):
+			led_ctrl.queue_redraw()
+
 	if is_instance_valid(_auto_atk_btn):
-		_auto_atk_btn.text = "ATK:ON" if pb_engine.auto_attacks_enabled else "ATK:OFF"
+		_auto_atk_btn.text = "Auto Attacks: ON" if pb_engine.auto_attacks_enabled else "Auto Attacks: OFF"
 	if is_instance_valid(_auto_grd_btn):
-		_auto_grd_btn.text = "GRD:ON" if pb_engine.auto_guard_enabled else "GRD:OFF"
-	if is_instance_valid(_cam_btn) and TrainerSettings != null:
-		_cam_btn.text = "CAM:3D" if TrainerSettings.battle_camera_mode == "behind" else "CAM:SIDE"
+		_auto_grd_btn.text = "Auto Guard: ON" if pb_engine.auto_guard_enabled else "Auto Guard: OFF"
+	if is_instance_valid(_no_queue_btn) and TrainerSettings != null:
+		_no_queue_btn.text = "Don't Queue: ON" if TrainerSettings.dont_queue_presses else "Don't Queue: OFF"
+	if is_instance_valid(_start_man_btn) and TrainerSettings != null:
+		_start_man_btn.text = "Start Manual: ON" if TrainerSettings.start_in_manual else "Start Manual: OFF"
 	if is_instance_valid(_calm_btn) and TrainerSettings != null:
-		_calm_btn.text = "CALM:ON" if TrainerSettings.calm_camera else "CALM"
+		_calm_btn.text = "Calm Camera: ON" if TrainerSettings.calm_camera else "Calm Camera: OFF"
+	if is_instance_valid(_cam_btn) and TrainerSettings != null:
+		_cam_btn.text = "Camera: Behind" if TrainerSettings.battle_camera_mode == "behind" else "Camera: Side"
+	if is_instance_valid(_audio_mute_btn):
+		var is_muted := AudioServer.is_bus_mute(0)
+		_audio_mute_btn.text = "Audio: MUTE" if is_muted else "Audio: ON"
+
 	if is_instance_valid(_focus_btn):
-		_focus_btn.visible = pb_engine.is_doubles()
+		_focus_btn.visible = false
 		_focus_btn.text = "Q:P%d" % (pb_engine.focused_player_slot + 1)
 	if is_instance_valid(_target_btn):
-		_target_btn.visible = pb_engine.is_doubles()
+		_target_btn.visible = false
 		_target_btn.text = "E:F%d" % (pb_engine.targeted_enemy_slot + 1)
-	if is_instance_valid(_guard_btn):
-		if pb_engine.player_guard_timer > 0.0:
-			_guard_btn.text = "GUARD!"
-		elif pb_engine.player_guard_cd > 0.05:
-			_guard_btn.text = "GRD %.1f" % pb_engine.player_guard_cd
-		else:
-			_guard_btn.text = "GUARD"
-		_guard_btn.disabled = pb_engine.player_guard_cd > 0.05 and pb_engine.player_guard_timer <= 0.0
-	if is_instance_valid(_dodge_btn):
-		if pb_engine.player_dodge_cd > 0.05:
-			_dodge_btn.text = "DDG %.1f" % pb_engine.player_dodge_cd
-		else:
-			_dodge_btn.text = "DODGE"
-		_dodge_btn.disabled = pb_engine.player_dodge_cd > 0.05
+	_update_bench_strip_states()
 
 
 func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, result: Dictionary, is_player_attacker: bool) -> void:
 	if move_data == null:
 		return
+	var exec_caster: ArenaBattler = player_battler if is_player_attacker else enemy_battler
+	var eff_elem_exec: String = exec_caster.get_effective_move_type(move_data) if is_instance_valid(exec_caster) else move_data.element_type
 	var atk_anim: BattleSpriteAnimator = player_animator if is_player_attacker else enemy_animator
 	var def_anim: BattleSpriteAnimator = enemy_animator if is_player_attacker else player_animator
 
@@ -1027,7 +2081,7 @@ func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, re
 			var dst_pos: Vector2 = def_anim.global_position if is_instance_valid(def_anim) else (atk_anim.global_position + Vector2(atk_anim.facing_sign * 48.0, 0.0))
 			atk_anim.play_physical_attack(dst_pos)
 		else:
-			var rim_col: Color = MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#00E5FF") if is_player_attacker else Color("#FFB020")) as Color
+			var rim_col: Color = MoveDatabase.TYPE_COLORS.get(eff_elem_exec, Color("#00E5FF") if is_player_attacker else Color("#FFB020")) as Color
 			atk_anim.play_special_attack(rim_col)
 
 	var dealt: int = int(result.get("damage", 0))
@@ -1036,9 +2090,105 @@ func _on_battler_move_executed(move_data: MoveVFXData, _target: ArenaBattler, re
 		var is_super: bool = float(result.get("effectiveness", 1.0)) > 1.05
 		def_anim.play_hit_reaction(is_crit, is_super)
 
+	apply_field_move_interaction(move_data.move_id, eff_elem_exec)
+
+
+func apply_field_move_interaction(move_id: String, move_type: String) -> Dictionary:
+	var res := FieldEffectManager.on_move_used(move_id, move_type)
+	if bool(res.get("transformed", false)):
+		sync_interactive_field_visuals(str(res.get("active_field", "")), str(res.get("callout", "")))
+		add_camera_shake(4.5, 0.24)
+	elif bool(res.get("trigger_steam_haze", false)) or bool(res.get("trigger_falling_shale", false)):
+		var msg := str(res.get("callout", ""))
+		if not msg.is_empty():
+			_set_log(msg)
+			sync_interactive_field_visuals(FieldEffectManager.active_field_id, msg)
+		if bool(res.get("trigger_falling_shale", false)):
+			for b in [player_battler, enemy_battler]:
+				if is_instance_valid(b) and b.hp > 0:
+					var sh_dmg := FieldEffectManager.compute_falling_shale_damage(b.max_hp, b.types)
+					if sh_dmg > 0:
+						b.take_damage(sh_dmg, MoveVFXData.Category.PHYSICAL, 1.0, null, null)
+	return res
+
+
+func sync_interactive_field_visuals(field_id: String, banner_msg: String = "", show_rules: bool = false) -> void:
+	var meta := FieldEffectManager.get_field_meta(field_id)
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_field_effect"):
+		battle_hud.call("set_field_effect", field_id, show_rules)
+	if is_instance_valid(_field_fx_tint):
+		_field_fx_tint.color = meta.get("tint", Color(0.0, 0.0, 0.0, 0.0)) as Color
+	if is_instance_valid(_field_fx_particles):
+		_field_fx_particles.queue_free()
+		_field_fx_particles = null
+	if not meta.is_empty() and is_instance_valid(_weather_layer):
+		var p := CPUParticles2D.new()
+		p.name = "InteractiveFieldParticles"
+		p.z_index = 2
+		p.position = Vector2(192.0, 218.0 if field_id == FieldEffectManager.FIELD_BURNING else 120.0)
+		p.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
+		p.emission_rect_extents = Vector2(178.0, 26.0 if field_id == FieldEffectManager.FIELD_BURNING else 95.0)
+		p.amount = 42 if field_id == FieldEffectManager.FIELD_BURNING else 18
+		p.lifetime = 1.4 if field_id == FieldEffectManager.FIELD_BURNING else 2.2
+		p.direction = Vector2(0.0, -1.0)
+		p.spread = 28.0
+		p.initial_velocity_min = 24.0 if field_id == FieldEffectManager.FIELD_BURNING else 8.0
+		p.initial_velocity_max = 58.0 if field_id == FieldEffectManager.FIELD_BURNING else 18.0
+		p.gravity = Vector2(0.0, -14.0 if field_id == FieldEffectManager.FIELD_BURNING else 4.0)
+		p.scale_amount_min = 2.0
+		p.scale_amount_max = 4.2 if field_id == FieldEffectManager.FIELD_BURNING else 2.8
+		p.color = meta.get("particle_color", Color("#FF9430")) as Color
+		p.emitting = true
+		_weather_layer.add_child(p)
+		_field_fx_particles = p
+	# Always route field transformation banners through the unified FIFO Battle Toast Queue
+	# so InteractiveFieldBanner NEVER overlaps BattleEventToast or clips under Boss HP!
+	if is_instance_valid(_field_fx_banner):
+		_field_fx_banner.visible = false
+	if not banner_msg.strip_edges().is_empty():
+		var bg_col: Color = meta.get("bg", Color(0.18, 0.08, 0.05, 0.95)) as Color
+		var bd_col: Color = meta.get("accent", Color("#F4A236")) as Color
+		enqueue_battle_toast(banner_msg, bg_col, bd_col, Color("#FFF4D2"), 2.15)
+
 
 func _on_primal_awaken_requested() -> void:
 	trigger_primal_awakening()
+
+
+func trigger_enemy_boss_primal_awakening() -> bool:
+	if _battle_over or not is_instance_valid(enemy_battler) or enemy_battler.is_primal_awakened:
+		return false
+	enemy_battler.primal_charge = 100.0
+	if not enemy_battler.activate_primal_awakening():
+		return false
+	_primal_freeze_timer = 0.28
+	_primal_shockwave_t = 0.0
+	add_camera_shake(6.0, 0.28)
+	if is_instance_valid(combat_juice):
+		combat_juice.impact_signature(pb_engine.get_targeted_enemy_fighter() if is_instance_valid(pb_engine) else null, Vector2(-1.0, 0.0))
+	if is_instance_valid(hd2d_stage):
+		var e_pos := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.5, 0.0)
+		var e_col: Color = MoveDatabase.TYPE_COLORS.get(enemy_battler.types[0], Color("#FF6A28")) as Color if not enemy_battler.types.is_empty() else Color("#FF6A28")
+		hd2d_stage.spawn_primal_shockwave(e_pos, e_col)
+		hd2d_stage.trigger_crowd_cheer(1.28, "primal")
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(false, true)
+	var e_prml_form := LegendaryFormManager.check_prml_transform(enemy_battler)
+	if not e_prml_form.is_empty():
+		apply_live_legendary_form_transform(enemy_battler, false, e_prml_form, true)
+	elif not LegendaryFormManager.get_prml_stat_boosts(enemy_battler.species_id).is_empty():
+		LegendaryFormManager.apply_prml_flat_stat_boosts(enemy_battler, GameState)
+		if is_instance_valid(battle_hud):
+			battle_hud.bind_battlers(player_battler, enemy_battler)
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("primal_awaken", 0.5)
+		AudioManager.play_cry(enemy_battler.species_id, 0.90)
+	var trainer_lbl := str(_battle_context.get("trainer_name", "APEX WARDEN")).to_upper()
+	_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
+	if _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
+		trigger_boss_ace_toast(false)
+	queue_redraw()
+	return true
 
 
 func trigger_primal_awakening() -> bool:
@@ -1046,9 +2196,24 @@ func trigger_primal_awakening() -> bool:
 		return false
 	if not player_battler.activate_primal_awakening():
 		return false
-	_primal_freeze_timer = 0.45
+	_primal_freeze_timer = 0.28
 	_primal_shockwave_t = 0.0
 	add_camera_shake(5.5, 0.24)
+	if is_instance_valid(combat_juice):
+		combat_juice.impact_signature(pb_engine.get_focused_player_fighter() if is_instance_valid(pb_engine) else null, Vector2(1.0, 0.0))
+	if is_instance_valid(hd2d_stage):
+		var p_pos := pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.5, 0.0)
+		var p_col: Color = MoveDatabase.TYPE_COLORS.get(player_battler.types[0], Color("#F4A236")) as Color if not player_battler.types.is_empty() else Color("#F4A236")
+		hd2d_stage.spawn_primal_shockwave(p_pos, p_col)
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(true, true)
+	var p_prml_form := LegendaryFormManager.check_prml_transform(player_battler)
+	if not p_prml_form.is_empty():
+		apply_live_legendary_form_transform(player_battler, true, p_prml_form, true)
+	elif not LegendaryFormManager.get_prml_stat_boosts(player_battler.species_id).is_empty():
+		LegendaryFormManager.apply_prml_flat_stat_boosts(player_battler, GameState)
+		if is_instance_valid(battle_hud):
+			battle_hud.bind_battlers(player_battler, enemy_battler)
 	EpochMedalManager.notify_event("primal_awakening", { "species_id": player_battler.species_id })
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
@@ -1059,6 +2224,38 @@ func trigger_primal_awakening() -> bool:
 	_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())
 	queue_redraw()
 	return true
+
+
+func end_primal_awakening(battler: ArenaBattler, is_player: bool) -> bool:
+	## Cleanly ends PRML Awakening mid-battle or on conclusion, reverting all flat base-stat
+	## boosts and temporary Primal forms back to pre-PRML base values!
+	if not is_instance_valid(battler):
+		return false
+	var had_prml := battler.is_primal_awakened or not battler._pre_prml_snapshot.is_empty()
+	if not had_prml:
+		return false
+	battler.reset_primal_awakening()
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(is_player, false)
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+	_refresh_sprites()
+	queue_redraw()
+	return true
+
+
+func _revert_all_active_prml_forms() -> void:
+	for pb_slot in player_battlers:
+		if is_instance_valid(pb_slot) and (pb_slot.is_primal_awakened or not pb_slot._pre_prml_snapshot.is_empty()):
+			pb_slot.reset_primal_awakening()
+	for eb_slot in enemy_battlers:
+		if is_instance_valid(eb_slot) and (eb_slot.is_primal_awakened or not eb_slot._pre_prml_snapshot.is_empty()):
+			eb_slot.reset_primal_awakening()
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(true, false)
+		battle_hud.set_primal_awakened_badge(false, false)
+		battle_hud.set_shadow_aura_badge(true, is_instance_valid(player_battler) and player_battler.is_shadow)
+		battle_hud.set_shadow_aura_badge(false, is_instance_valid(enemy_battler) and enemy_battler.is_shadow)
+		battle_hud.bind_battlers(player_battler, enemy_battler)
 
 
 func _start_new_encounter() -> void:
@@ -1080,14 +2277,19 @@ func _start_new_encounter() -> void:
 	player_battler.sync_from_party(_active_party_idx)
 	player_battler.reset_move_cooldowns()
 	player_battler.reset_primal_awakening()
+	player_battler.reset_battle_ability_state()
 	enemy_battler.reset_primal_awakening()
+	enemy_battler.reset_battle_ability_state()
 	enemy_battler.reset_boss_shield()
-	_enemy_slot_dicts = [{}, {}]
+	_enemy_slot_dicts = [{}, {}, {}]
 	_trainer_next_reserve_idx = 1
 	_primal_freeze_timer = 0.0
 	_primal_shockwave_t = -1.0
 	_boss_shield_triggered = false
 	_boss_shield_shockwave_t = -1.0
+	chimera_phase = 0
+	if is_instance_valid(_chimera_tint_rect):
+		_chimera_tint_rect.color = Color(0.0, 0.0, 0.0, 0.0)
 	if is_instance_valid(_expedition_catch_panel):
 		_expedition_catch_panel.visible = false
 	player_battler.moves = _build_moves_for_battler(player_battler)
@@ -1107,18 +2309,28 @@ func _start_new_encounter() -> void:
 
 	var ctx_habitat := str(_battle_context.get("habitat_id", GameState.current_habitat_id))
 	var ctx_weather := int(_battle_context.get("weather", GameState.current_overworld_weather))
-	var mode := str(_battle_context.get("mode", "wild"))
+	var mode := str(_battle_context.get("mode", "trainer" if bool(_battle_context.get("is_trainer_battle", false)) else "wild"))
+	if bool(_battle_context.get("is_trainer_battle", false)):
+		mode = "trainer"
+		_battle_context["mode"] = "trainer"
+	# Sync interactive field badge & rules cleanly AFTER _battle_context is loaded!
+	var synced_field := FieldEffectManager.begin_battle_field(_battle_context)
+	sync_interactive_field_visuals(synced_field, "")
 
 	# 4-line Preserve Capture Mode Hook: route wild Preserve encounters into Lure & Orb Mode
 	if GameState.preserve_active and mode == "wild":
 		_launch_preserve_capture_mode(_battle_context)
 		return
 
-	var is_legendary_ctx := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false))
+	var bal_cfg: BalanceConfig = BalanceConfig.get_active()
+	var is_superboss_ctx := bool(_battle_context.get("is_superboss", false)) or str(_battle_context.get("battle_type", "")).to_lower() == "superboss"
+	var is_warden_ctx := bool(_battle_context.get("is_warden", false)) or bool(_battle_context.get("is_trial_boss", false)) or str(_battle_context.get("battle_type", "")).to_lower() == "trial"
+	var is_legendary_ctx := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false)) or bool(_battle_context.get("is_anomaly_boss", false))
 	if is_legendary_ctx and (_battle_context.get("enemy_creature") is Dictionary):
-		var leg_dict: Dictionary = _battle_context["enemy_creature"] as Dictionary
+		var leg_dict: Dictionary = (_battle_context["enemy_creature"] as Dictionary).duplicate(true)
+		leg_dict["is_shiny"] = _resolve_encounter_shininess(leg_dict, _battle_context)
 		_load_enemy_from_dict(leg_dict, "")
-		battle_controller.base_exp_reward = maxi(160, enemy_battler.level * 40)
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary")
 		battle_controller.base_prize_money = maxi(500, enemy_battler.level * 60)
 	elif mode == "trainer" and (_battle_context.get("party_roster") is Array) and not (_battle_context["party_roster"] as Array).is_empty():
 		for r_mon in (_battle_context["party_roster"] as Array):
@@ -1126,13 +2338,49 @@ func _start_new_encounter() -> void:
 				_trainer_roster.append((r_mon as Dictionary).duplicate(true))
 		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1)
 		_load_enemy_from_dict(_trainer_roster[0], "")
-		battle_controller.base_exp_reward = maxi(80, enemy_battler.level * 30)
+		var trainer_xp_kind := "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "trainer")
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, trainer_xp_kind)
 		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", enemy_battler.level * 60)))
 	elif mode == "wild" and (_battle_context.get("encounter") is Dictionary) and not (_battle_context["encounter"] as Dictionary).is_empty():
-		var enc_dict: Dictionary = _battle_context["encounter"] as Dictionary
+		var enc_dict: Dictionary = (_battle_context["encounter"] as Dictionary).duplicate(true)
+		enc_dict["is_shiny"] = _resolve_encounter_shininess(enc_dict, _battle_context)
 		_load_enemy_from_dict(enc_dict, "Wild")
-		battle_controller.base_exp_reward = maxi(65, enemy_battler.level * 26)
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary" if is_legendary_ctx else "wild")
 		battle_controller.base_prize_money = maxi(150, enemy_battler.level * 45)
+	elif mode == "wild" and (_battle_context.get("spawn_data") is Dictionary) and not (_battle_context["spawn_data"] as Dictionary).is_empty():
+		var sd_dict: Dictionary = (_battle_context["spawn_data"] as Dictionary).duplicate(true)
+		sd_dict["is_shiny"] = _resolve_encounter_shininess(sd_dict, _battle_context)
+		var enc_from_sd: Dictionary = GameState.prepare_wild_encounter_from_spawn_data(sd_dict)
+		_load_enemy_from_dict(enc_from_sd, "Wild")
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary" if is_legendary_ctx else "wild")
+		battle_controller.base_prize_money = maxi(150, enemy_battler.level * 45)
+	elif (mode == "wild" or mode == "trainer") and not str(_battle_context.get("species_id", "")).strip_edges().is_empty():
+		var sp_override := str(_battle_context.get("species_id", "")).strip_edges().to_lower()
+		var lv_override := clampi(int(_battle_context.get("level", maxi(4, player_battler.level))), 2, 95)
+		var direct_sd := {
+			"species_id": sp_override,
+			"level": lv_override,
+			"is_shiny": _resolve_encounter_shininess(_battle_context, _battle_context),
+		}
+		var enc_override: Dictionary = GameState.prepare_wild_encounter_from_spawn_data(direct_sd)
+		var ab_override := str(_battle_context.get("ability", "")).strip_edges().to_lower()
+		if not ab_override.is_empty():
+			enc_override["ability"] = ab_override
+		var nick_override := str(_battle_context.get("nickname", "")).strip_edges()
+		if not nick_override.is_empty():
+			enc_override["nickname"] = nick_override
+			enc_override["display_name"] = nick_override
+		if bool(_battle_context.get("is_roamer", false)):
+			enc_override["is_roamer"] = true
+			enc_override["is_legendary"] = true
+			is_legendary_ctx = true
+		if _battle_context.has("hp_ratio"):
+			var hpr := clampf(float(_battle_context.get("hp_ratio", 1.0)), 0.01, 1.0)
+			var mhp_o := maxi(1, int(enc_override.get("max_hp", 100)))
+			enc_override["hp"] = clampi(int(roundf(float(mhp_o) * hpr)), 1, mhp_o)
+		_load_enemy_from_dict(enc_override, "" if mode == "trainer" else "Wild")
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(lv_override, "trainer" if mode == "trainer" else ("legendary" if is_legendary_ctx else "wild"))
+		battle_controller.base_prize_money = maxi(200 if mode == "trainer" else 150, lv_override * (60 if mode == "trainer" else 45))
 	else:
 		var preset: Dictionary = ENEMY_PRESETS[randi() % ENEMY_PRESETS.size()]
 		var player_lv: int = maxi(4, player_battler.level)
@@ -1142,18 +2390,42 @@ func _start_new_encounter() -> void:
 		enemy_mon["ability"] = str(preset.get("ability", ""))
 		enemy_mon["display_name"] = str(preset["name"])
 		_load_enemy_from_dict(enemy_mon, "")
-		battle_controller.base_exp_reward = maxi(65, enemy_lv * 26)
+		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_lv, "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "wild"))
 		battle_controller.base_prize_money = maxi(150, enemy_lv * 45)
 
 	# 3-line Hidden Grotto Hook: apply guaranteed Hidden Ability and bonus Egg/Tutor move
-	if bool(_battle_context.get("is_hidden_grotto_encounter", false)):
-		enemy_battler.ability = GameState.get_species_hidden_ability(enemy_battler.species_id) if bool(_battle_context.get("guaranteed_hidden_ability", false)) else enemy_battler.ability
+	if is_instance_valid(pb_engine):
+		var ai_prof := BossAIProfile.resolve_for_context(_battle_context)
+		pb_engine.set_enemy_ai_profile(ai_prof, _trainer_roster, _trainer_roster_idx)
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(true, false)
+		battle_hud.set_primal_awakened_badge(false, false)
+		battle_hud.set_shadow_aura_badge(true, is_instance_valid(player_battler) and player_battler.is_shadow)
+		battle_hud.set_shadow_aura_badge(false, is_instance_valid(enemy_battler) and enemy_battler.is_shadow)
+	if bool(_battle_context.get("is_hidden_grotto_encounter", false)) or bool(_battle_context.get("hidden_ability", false)):
+		var wants_ha := bool(_battle_context.get("guaranteed_hidden_ability", false)) or bool(_battle_context.get("hidden_ability", false))
+		enemy_battler.ability = GameState.get_species_hidden_ability(enemy_battler.species_id) if wants_ha else enemy_battler.ability
 		_inject_bonus_move(enemy_battler, str(_battle_context.get("bonus_move_id", "")))
 
 	battle_controller.is_simulated_bout = GameState.is_simulated_battle(_battle_context)
+	_pre_battle_weather_state = GameState.active_weather if GameState != null else GameState.Weather.NONE
+	_pre_battle_terrain_state = GameState.active_terrain if GameState != null else GameState.Terrain.NONE
+	_simulated_vitals_snapshot.clear()
+	_simulated_vitals_restored = false
+	if battle_controller.is_simulated_bout and not bool(_battle_context.get("is_battle_tower", false)) and not is_expedition_battle:
+		# Non-destructive HP/status snapshot for Dojo sparring & training drills (EXP/EVs preserved!)
+		for pm in GameState.party:
+			_simulated_vitals_snapshot.append({
+				"hp": int(pm.get("hp", pm.get("max_hp", 20))),
+				"status": str(pm.get("status", "")),
+			})
+	_apply_side_mode_hud_banner()
 	enemy_battler.ai_profile = str(_battle_context.get("ai_profile", "")).strip_edges().to_lower()
 	if bool(_battle_context.get("is_dojo_training", false)):
-		var exp_mult: float = maxf(0.1, float(_battle_context.get("bonus_exp_multiplier", 1.0)))
+		var enc_exp_mult: float = 1.0
+		if _battle_context.has("encounter") and _battle_context["encounter"] is Dictionary:
+			enc_exp_mult = maxf(0.1, float((_battle_context["encounter"] as Dictionary).get("bonus_exp_multiplier", 1.0)))
+		var exp_mult: float = maxf(0.1, float(_battle_context.get("bonus_exp_multiplier", enc_exp_mult)))
 		battle_controller.base_exp_reward = int(round(float(battle_controller.base_exp_reward) * exp_mult))
 		battle_controller.base_prize_money = 0
 	elif battle_controller.is_simulated_bout and bool(_battle_context.get("is_battle_tower", false)):
@@ -1171,23 +2443,49 @@ func _start_new_encounter() -> void:
 			var is_first_enc := GameState.register_extinction_wild_encounter(enc_zone, false)
 			_battle_context["extinction_catch_allowed"] = is_first_enc
 
-	# Detect 1v1 Singles vs 2v2 Doubles format
-	var raw_fmt: Variant = _battle_context.get("battle_format", "singles_1v1")
-	var wants_doubles: bool = bool(_battle_context.get("is_doubles", false))
-	if raw_fmt is int:
-		wants_doubles = wants_doubles or (int(raw_fmt) == PBRankedArenaEngine.BattleFormat.DOUBLES_2V2)
-	else:
-		wants_doubles = wants_doubles or (str(raw_fmt).strip_edges().to_lower() == "doubles_2v2")
-
+	# Resolve authoritative BattleFormat via BattleConfig (strictly gating STORY_TRIO_BOSS_1V3 to scripted story bosses!)
 	var second_player_idx: int = _find_next_alive_party_index([_active_party_idx])
-	var can_run_doubles: bool = wants_doubles and second_player_idx >= 0 and _trainer_roster.size() >= 2
+	var alive_p_cnt: int = 2 if second_player_idx >= 0 else 1
+	active_battle_format = BattleConfig.resolve_battle_format(_battle_context, alive_p_cnt, maxi(1, _trainer_roster.size()))
+	var can_run_doubles: bool = (active_battle_format == BattleConfig.BattleFormat.DOUBLES_2V2)
+	var is_story_trio_1v3: bool = (active_battle_format == BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3)
 
-	battle_controller.suppress_auto_faint_end = can_run_doubles
+	if is_instance_valid(tactical_swap_wheel):
+		# In 2v2 Doubles, [Tab] instantly swaps active fighter focus; in 1v1/1v3, [Tab] opens the Tactical Swap Wheel
+		tactical_swap_wheel.disable_tab_hotkey = can_run_doubles
+
+	battle_controller.suppress_auto_faint_end = (can_run_doubles or is_story_trio_1v3)
+	if is_instance_valid(battle_hud):
+		battle_hud.reset_bottom_bar()
 	battle_controller.start_battle(player_battler, enemy_battler, battle_hud)
 
 	var active_p_list: Array[ArenaBattler] = [player_battler]
 	var active_e_list: Array[ArenaBattler] = [enemy_battler]
-	if can_run_doubles:
+	if is_story_trio_1v3:
+		var trio_nodes := BattleConfig.build_default_trio_boss_nodes(_battle_context)
+		_trio_boss_title = str(_battle_context.get("trio_boss_title", _battle_context.get("boss_name", "TRI-CORE SOVEREIGN"))).to_upper()
+		_trio_boss_role_labels = []
+		active_e_list.clear()
+		for ti in range(3):
+			var eb := enemy_battlers[ti]
+			eb.reset_primal_awakening()
+			eb.reset_boss_shield()
+			var hydrated_t := _load_enemy_into_battler(eb, trio_nodes[ti], "")
+			if ti < _enemy_slot_dicts.size():
+				_enemy_slot_dicts[ti] = hydrated_t
+			_trio_boss_role_labels.append(str(trio_nodes[ti].get("trio_part_role", BattleConfig.TRIO_SLOT_ROLES[ti])))
+			if not eb.is_in_group("enemy_battlers"):
+				eb.add_to_group("enemy_battlers")
+			eb.on_switch_in()
+			active_e_list.append(eb)
+		enemy_battler = enemy_battlers[1]
+		_active_enemy_dict = _enemy_slot_dicts[1]
+		_enemy_hp_trail = float(enemy_battler.hp)
+		battle_controller.enemy_battler = enemy_battler
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_trainer_next_reserve_idx = 3
+		battle_controller.enemy_roster_remaining = 0
+	elif can_run_doubles:
 		var p1 := player_battlers[1]
 		p1.party_index = second_player_idx
 		p1.sync_from_party(second_player_idx)
@@ -1214,47 +2512,197 @@ func _start_new_encounter() -> void:
 		_trainer_next_reserve_idx = 1
 
 	if is_instance_valid(pb_engine):
-		var slots_cnt: int = 2 if can_run_doubles else 1
-		var p_rigs: Array[BattleFighterNode] = hd2d_stage.get_fighter_rigs(true, slots_cnt) if is_instance_valid(hd2d_stage) else []
-		var e_rigs: Array[BattleFighterNode] = hd2d_stage.get_fighter_rigs(false, slots_cnt) if is_instance_valid(hd2d_stage) else []
+		var p_slots_cnt: int = 2 if can_run_doubles else 1
+		var e_slots_cnt: int = 3 if is_story_trio_1v3 else (2 if can_run_doubles else 1)
+		var p_rigs: Array[BattleFighterNode] = hd2d_stage.get_fighter_rigs(true, p_slots_cnt) if is_instance_valid(hd2d_stage) else []
+		var e_rigs: Array[BattleFighterNode] = hd2d_stage.get_fighter_rigs(false, e_slots_cnt) if is_instance_valid(hd2d_stage) else []
 		var team_sz: int = maxi(GameState.party.size(), maxi(1, _trainer_roster.size()))
-		var is_wild_timer: bool = (mode == "wild" and not is_legendary_ctx)
+		var is_wild_timer: bool = (mode == "wild" and not is_legendary_ctx and not is_story_trio_1v3)
 		var match_dur: float = float(_battle_context.get("match_duration_sec", PBRankedArenaEngine.resolve_match_duration(team_sz, is_wild_timer)))
-		var fmt_enum: int = PBRankedArenaEngine.BattleFormat.DOUBLES_2V2 if can_run_doubles else PBRankedArenaEngine.BattleFormat.SINGLES_1V1
-		pb_engine.setup_format_match(active_p_list, active_e_list, fmt_enum, match_dur, p_rigs, e_rigs, is_wild_timer)
+		pb_engine.setup_format_match(active_p_list, active_e_list, active_battle_format, match_dur, p_rigs, e_rigs, is_wild_timer)
+		var tb_lv: int = enemy_battler.level if is_instance_valid(enemy_battler) else int(_battle_context.get("enemy_level", 80))
+		_setup_triple_fusion_boss_if_applicable(tb_lv)
 		_refresh_pb_control_buttons()
 	if not enemy_battler.hp_changed.is_connected(_on_enemy_hp_changed_phase_check):
 		enemy_battler.hp_changed.connect(_on_enemy_hp_changed_phase_check)
 	if not player_battler.hp_changed.is_connected(_on_player_hp_changed_audio_check):
 		player_battler.hp_changed.connect(_on_player_hp_changed_audio_check)
 	if AudioManager != null:
-		AudioManager.enter_battle_audio(_battle_context)
+		if not _triple_boss_fusion_id.is_empty():
+			var skip_tb_intro := bool(_battle_context.get("skip_intro", false)) or bool(_battle_context.get("no_intro", false))
+			if skip_tb_intro:
+				AudioManager.bookmark_overworld_bgm()
+				AudioManager.play_triple_boss_bgm(_triple_boss_fusion_id, 0.0)
+				boss_fight_elapsed_sec = 0.0
+				_boss_fight_timer_running = true
+			else:
+				AudioManager.prepare_triple_boss_intro_audio(_triple_boss_fusion_id)
+				_launch_triple_boss_intro_cutin(_triple_boss_fusion_id)
+		else:
+			AudioManager.enter_battle_audio(_battle_context)
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if is_instance_valid(arena_environment):
 		arena_environment.apply_habitat(ctx_habitat, ctx_weather, GameState.active_weather == GameState.Weather.NONE)
+		if TimeOfDayManager != null:
+			var ctx_phase := str(_battle_context.get("time_phase", TimeOfDayManager.current_phase))
+			arena_environment.apply_time_of_day(ctx_phase)
 		_activate_arena_hazards_from_context()
+	if is_instance_valid(enemy_battler) and enemy_battler.is_unstable_chimera:
+		_enter_chimera_phase(1)
 	_tex_battle_bg = _resolve_battle_bg_texture(ctx_habitat)
 
+	var arena_pres: Dictionary = arena_environment.configure_arena_mode(_battle_context) if is_instance_valid(arena_environment) else ArenaEnvironment.resolve_arena_presentation(_battle_context)
+	var show_stadium_crowd: bool = bool(arena_pres.get("show_spectators", false))
+	var resolved_arena_mode: String = str(arena_pres.get("arena_mode", "natural"))
+
+	if is_instance_valid(hd2d_stage):
+		var ctx_zone := str(_battle_context.get("zone_id", GameState.current_zone_id))
+		var atmo: Dictionary = LightingManager.resolve_zone_atmosphere(ctx_zone, ctx_habitat, _battle_context)
+		var resolved_theme: String = str(_battle_context.get("arena_environment_id", _battle_context.get("arena_theme", ""))).strip_edges().to_lower()
+		if resolved_theme.is_empty():
+			resolved_theme = str(atmo.get("arena_theme", "meadow_clearing"))
+		var resolved_light: String = str(_battle_context.get("lighting_preset", "")).strip_edges().to_upper()
+		if resolved_light.is_empty():
+			resolved_light = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
+		hd2d_stage.clear_battle_scars()
+		hd2d_stage.set_arena_presentation(show_stadium_crowd, resolved_arena_mode)
+		hd2d_stage.apply_arena_theme(resolved_theme, resolved_light)
+		hd2d_stage.setup_trainers(mode == "trainer", str(_battle_context.get("trainer_name", "rival_vex")), show_stadium_crowd)
+
+		# Sync Dynamic Overworld WeatherManager into outdoor battles + PB Ranked hazards!
+		var is_outdoor_battle := resolved_theme in ["meadow_clearing", "waterfront_shoreline", "triassic_stadium", "jurassic_canopy"]
+		var raw_ow_weather := "clear"
+		if _battle_context.has("overworld_weather"):
+			raw_ow_weather = str(_battle_context.get("overworld_weather", "clear"))
+		elif is_outdoor_battle and WeatherManager != null and not WeatherManager.is_interior_muted:
+			raw_ow_weather = WeatherManager.current_weather
+		var clean_ow_weather: String = WeatherManager.sanitize_weather(raw_ow_weather) if WeatherManager != null else "clear"
+		GameState.active_battle_overworld_weather = clean_ow_weather
+		hd2d_stage.apply_overworld_weather(clean_ow_weather)
+		if is_instance_valid(battle_hud):
+			battle_hud.set_overworld_weather_badge(clean_ow_weather)
+		if is_instance_valid(arena_environment):
+			var all_active_b: Array[ArenaBattler] = []
+			all_active_b.append_array(active_p_list)
+			all_active_b.append_array(active_e_list)
+			arena_environment.apply_overworld_weather(clean_ow_weather, all_active_b)
+		if clean_ow_weather != "clear":
+			_show_battle_weather_banner(clean_ow_weather)
+	else:
+		GameState.active_battle_overworld_weather = "clear"
+		if is_instance_valid(battle_hud):
+			battle_hud.set_overworld_weather_badge("clear")
+
+	# Bespoke 3-Stage Ultra Rift Entry VFX on Ultra Beast encounters!
+	if not bool(_battle_context.get("skip_ultra_rift_entry_vfx", false)) and is_instance_valid(enemy_battler):
+		if bool(_battle_context.get("is_ultra_beast", false)) or GameState.is_ultra_beast(enemy_battler.species_id):
+			call_deferred("trigger_ultra_rift_entry_vfx")
+	_move_banners = [{}, {}]
+	_trainer_callouts = [{}, {}]
+	_trainer_callout_cooldowns = [0.0, 0.0]
+	_trainer_callout_move_counts = [0, 0]
+	_floating_popups.clear()
+	_ko_stamps.clear()
+	_ball_release_particles.clear()
+	_ball_release_rings.clear()
+	_battle_elapsed_sec = 0.0
+	_last_fighter_hp_snapshot.clear()
+	_speedline_timer = 0.0
+	if is_instance_valid(pb_engine):
+		for f_init in pb_engine.get_all_fighters():
+			if is_instance_valid(f_init) and is_instance_valid(f_init.battler):
+				_last_fighter_hp_snapshot[f_init.get_instance_id()] = f_init.battler.hp
+		_auto_collapsed_state = false
+		if is_instance_valid(battle_hud):
+			battle_hud.set_moves_collapsed(false, true)
+		_rebuild_bench_switch_strip()
+		_refresh_pb_control_buttons()
 	_refresh_sprites()
+	_check_battle_entry_primal_reversions()
 	_refresh_extinction_catch_ui()
+	_load_battle_dialogue_for_context(_battle_context)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	if is_instance_valid(battle_tutorial_controller):
 		battle_tutorial_controller.attach_to_battle(_battle_context, player_battler, enemy_battler, battle_hud, arena_environment)
-	var shiny_tag := " ★SHINY" if enemy_battler.is_shiny else ""
+	var shiny_tag := " ✦SHINY" if enemy_battler.is_shiny else ""
+	var alpha_tag := " ⚡ALPHA" if enemy_battler.is_alpha else ""
 	var intro_msg: String
-	if mode == "trainer":
+	if is_story_trio_1v3:
+		intro_msg = "STORY TRIO BOSS: %s (Left Head, Center Core & Right Head)!" % _trio_boss_title
+	elif mode == "trainer":
 		var t_name := str(_battle_context.get("trainer_name", "Trainer"))
 		if can_run_doubles:
 			intro_msg = "%s challenged you to a 2v2! (%s & %s)" % [t_name, enemy_battlers[0].display_name, enemy_battlers[1].display_name]
 		else:
 			intro_msg = "%s sent out %s (Lv.%d)!" % [t_name, enemy_battler.display_name, enemy_battler.level]
 	else:
-		intro_msg = "%s%s (Lv.%d) appeared!" % ["Wild" + shiny_tag + " " if not enemy_battler.display_name.begins_with("Wild") else "", enemy_battler.display_name, enemy_battler.level]
+		intro_msg = "%s%s (Lv.%d) appeared!" % ["Wild" + alpha_tag + shiny_tag + " " if not enemy_battler.display_name.begins_with("Wild") else "", enemy_battler.display_name, enemy_battler.level]
+	# Back-Strike Initiative: 1.5x catch rate bonus + 1.5s opening stun on the wild creature!
+	var enc_ctx_dict: Dictionary = (_battle_context.get("encounter", {}) as Dictionary) if (_battle_context.get("encounter") is Dictionary) else {}
+	var is_back_strike: bool = bool(_battle_context.get("is_back_strike", enc_ctx_dict.get("is_back_strike", false)))
+	back_strike_catch_mult = 1.5 if is_back_strike else 1.0
+	back_strike_opening_stun_applied = false
+	if is_back_strike and mode != "trainer" and is_instance_valid(pb_engine) and not pb_engine.enemy_fighters.is_empty():
+		var ef0 := pb_engine.enemy_fighters[0]
+		if is_instance_valid(ef0):
+			var stun_sec: float = maxf(1.5, float(_battle_context.get("opening_stun_sec", 1.5)))
+			ef0.set_fighter_state(BattleFighterNode.FighterState.STAGGERED, stun_sec)
+			ef0.hit_stun_timer = maxf(ef0.hit_stun_timer, stun_sec)
+			back_strike_opening_stun_applied = true
+			intro_msg = "BACK-STRIKE! %s caught off-guard (1.5s Stun • 1.5x Catch Rate)!" % enemy_battler.display_name
+			if AudioManager != null:
+				AudioManager.play_combat_sfx("hit_crit", 0.0)
+	if is_instance_valid(enemy_battler) and enemy_battler.is_alpha:
+		# Distinct low-pitched Alpha roar SFX & camera pressure pulse on encounter (stacks cleanly with Shiny star-burst!)
+		if AudioManager != null:
+			AudioManager.play_cry(enemy_battler.species_id, 0.72)
+			AudioManager.play_sfx("primal_awaken", -0.25, -4.5, "SFX_BATTLE")
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.add_shake(0.18, 0.24)
+			hd2d_stage.add_impact_zoom(0.28)
+	if is_instance_valid(enemy_battler) and enemy_battler.is_shiny:
+		_trigger_shiny_entrance(false, 0)
+	if is_instance_valid(player_battler) and player_battler.is_shiny:
+		_trigger_shiny_entrance(true, 0)
+	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+		trigger_ball_release_vfx(true, 0, str(GameState.party[_active_party_idx].get("caught_ball_id", "poke_ball")))
+	if is_instance_valid(enemy_battler) and AnomalyVariantDB.is_valid_variant(enemy_battler.anomaly_variant):
+		_trigger_anomaly_battle_intro(enemy_battler, false)
+	elif is_instance_valid(player_battler) and AnomalyVariantDB.is_valid_variant(player_battler.anomaly_variant):
+		_trigger_anomaly_battle_intro(player_battler, true)
+	_setup_roamer_battle_if_applicable()
 	var catch_state := GameState.can_use_catch_orb_in_battle(_battle_context)
 	if not str(catch_state.get("notice", "")).is_empty():
 		intro_msg += "  [%s]" % str(catch_state["notice"])
 	_set_log(intro_msg)
+
+
+func _show_battle_weather_banner(weather_id: String) -> void:
+	## Routes active weather banner into BattleHUD.TopBannerStackVBox so GRASSY ARENA [F],
+	## TROPICAL RAIN banner, and encounter toast stack cleanly in one VBoxContainer with ZERO overlap!
+	var old_marker := get_node_or_null("BattleWeatherBannerLayer")
+	if is_instance_valid(old_marker):
+		remove_child(old_marker)
+		old_marker.queue_free()
+	var msg: String = WeatherManager.get_weather_battle_banner(weather_id) if WeatherManager != null else ""
+	if msg.is_empty():
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_weather_banner()
+		return
+	var accent: Color = WeatherManager.get_weather_banner_color(weather_id) if WeatherManager != null else Color("#F4A236")
+	var w_tex := ZoneBannerRibbon.get_weather_icon_texture(weather_id)
+
+	# Keep lightweight marker node alive while banner is active for QA check compatibility
+	var marker := Node.new()
+	marker.name = "BattleWeatherBannerLayer"
+	add_child(marker)
+
+	if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
+		battle_hud.show_weather_banner(weather_id, msg, accent, w_tex, 3.2, func() -> void:
+			if is_instance_valid(marker):
+				marker.queue_free()
+		)
 
 
 func _resolve_battle_bg_texture(habitat_id: String) -> Texture2D:
@@ -1271,11 +2719,82 @@ func _resolve_battle_bg_texture(habitat_id: String) -> Texture2D:
 	return null
 
 
+func _resolve_encounter_shininess(encounter_data: Dictionary, ctx: Dictionary = {}) -> bool:
+	## Resolves final enemy shininess respecting `shiny_locked`, save-file destined shiny legendary,
+	## pre-rolled `is_shiny` (overworld / spawn_data / explicit override), and `bonus_shiny_rolls`.
+	var shiny_locked: bool = bool(encounter_data.get("shiny_locked", ctx.get("shiny_locked", false)))
+	if shiny_locked:
+		return false
+	var sp_id: String = str(encounter_data.get("species_id", ctx.get("species_id", ctx.get("enemy_species_id", "")))).strip_edges().to_lower()
+	if not sp_id.is_empty() and GameState != null and GameState.has_method("is_destined_shiny_legendary") and GameState.is_destined_shiny_legendary(sp_id):
+		return true
+	if bool(encounter_data.get("is_shiny", false)) or bool(ctx.get("is_shiny", false)):
+		return true
+	if encounter_data.has("is_shiny"):
+		return false
+	if ctx.get("spawn_data") is Dictionary and (ctx["spawn_data"] as Dictionary).has("is_shiny"):
+		return bool((ctx["spawn_data"] as Dictionary)["is_shiny"])
+	if ctx.has("is_shiny"):
+		return bool(ctx["is_shiny"])
+	var bonus_rolls: int = int(encounter_data.get("bonus_shiny_rolls", ctx.get("bonus_shiny_rolls", 0)))
+	var is_leg: bool = (
+		bool(encounter_data.get("is_legendary", false))
+		or bool(ctx.get("is_legendary", false))
+		or bool(ctx.get("is_legendary_encounter", false))
+		or (not sp_id.is_empty() and GameState != null and GameState.LEGENDARY_SHINY_POOL.has(sp_id))
+	)
+	if is_leg and GameState != null and GameState.has_method("roll_legendary_shiny"):
+		return GameState.roll_legendary_shiny(sp_id, maxi(bonus_rolls, 2))
+	return GameState.roll_is_shiny(bonus_rolls, not shiny_locked)
+
+
+func setup_enemy_battler(encounter_data: Dictionary) -> void:
+	## Configures the active enemy_battler directly from encounter_data (`species_id`, optional
+	## `level`, `is_shiny`, `shiny_locked`, `bonus_shiny_rolls`), syncs sprites/HUD/3D fighters,
+	## and plays the Gen 5 shiny entry sparkle burst + crystalline chime when shiny.
+	var species_id: String = str(encounter_data.get("species_id", "microrapt")).strip_edges().to_lower()
+	var shiny_locked: bool = bool(encounter_data.get("shiny_locked", false))
+	var bonus_rolls: int = int(encounter_data.get("bonus_shiny_rolls", 0)) # e.g., +1 for Chrono-Rift
+
+	var is_shiny: bool = false
+	if shiny_locked:
+		is_shiny = false
+	elif GameState != null and GameState.has_method("is_destined_shiny_legendary") and GameState.is_destined_shiny_legendary(species_id):
+		is_shiny = true
+	elif encounter_data.has("is_shiny"):
+		is_shiny = bool(encounter_data["is_shiny"])
+	elif GameState != null and GameState.has_method("roll_legendary_shiny") and (bool(encounter_data.get("is_legendary", false)) or GameState.LEGENDARY_SHINY_POOL.has(species_id)):
+		is_shiny = GameState.roll_legendary_shiny(species_id, maxi(bonus_rolls, 2))
+	else:
+		is_shiny = GameState.roll_is_shiny(bonus_rolls, not shiny_locked)
+
+	var lv: int = int(encounter_data.get("level", -1))
+	var hydrated: Dictionary = enemy_battler.load_species(species_id, is_shiny, lv, encounter_data)
+	hydrated["is_shiny"] = is_shiny
+	_active_enemy_dict = hydrated
+	if _enemy_slot_dicts.size() < 2:
+		_enemy_slot_dicts = [{}, {}, {}]
+	_enemy_slot_dicts[0] = hydrated
+	enemy_battler.moves = _build_moves_for_battler(enemy_battler)
+	_enemy_hp_trail = float(enemy_battler.hp)
+
+	if is_instance_valid(pb_engine) and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
+		pb_engine.enemy_fighters[0].bind_battler(enemy_battler, -1, 0)
+	if is_instance_valid(battle_hud):
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+	_refresh_sprites()
+
+	if is_shiny:
+		shiny_entrances_triggered += 1
+		MesozoicVFXManager.play_shiny_entry_vfx(enemy_battler, self)
+		MesozoicVFXManager.play_shiny_chime_sfx(self)
+
+
 func _load_enemy_from_dict(mon: Dictionary, prefix: String) -> void:
 	var hydrated := _load_enemy_into_battler(enemy_battlers[0], mon, prefix)
 	_active_enemy_dict = hydrated
 	if _enemy_slot_dicts.size() < 2:
-		_enemy_slot_dicts = [{}, {}]
+		_enemy_slot_dicts = [{}, {}, {}]
 	_enemy_slot_dicts[0] = hydrated
 	_enemy_hp_trail = float(enemy_battlers[0].hp)
 
@@ -1294,13 +2813,21 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 	target_b.display_name = ("%s %s" % [prefix, base_name]).strip_edges() if not prefix.is_empty() and not base_name.begins_with(prefix) else base_name
 	target_b.level = lv
 	target_b.max_hp = maxi(1, int(hydrated.get("max_hp", 40)))
-	target_b.hp = target_b.max_hp
+	if bool(hydrated.get("is_roamer", false)) and hydrated.has("hp"):
+		target_b.hp = clampi(int(hydrated.get("hp", target_b.max_hp)), 1, target_b.max_hp)
+	else:
+		target_b.hp = target_b.max_hp
 	target_b.atk = maxi(1, int(hydrated.get("atk", 20)))
 	target_b.def = maxi(1, int(hydrated.get("def", 20)))
 	target_b.sp_atk = maxi(1, int(hydrated.get("sp_atk", 20)))
 	target_b.sp_def = maxi(1, int(hydrated.get("sp_def", 20)))
 	target_b.spd = maxi(1, int(hydrated.get("spd", 20)))
 	target_b.is_shiny = bool(hydrated.get("is_shiny", false))
+	target_b.is_alpha = bool(hydrated.get("is_alpha", false))
+	target_b.is_shadow = bool(hydrated.get("is_shadow", false)) or ExclusiveAnomaliesDB.is_shadow_species(sp_id) or ExclusiveAnomaliesDB.is_shadow_species(str(hydrated.get("current_form_id", "")))
+	target_b.set_shadow_aura_active(target_b.is_shadow)
+	target_b.anomaly_variant = AnomalyVariantDB.resolve_effective_variant(hydrated)
+	target_b.purified_eclipse = bool(hydrated.get("purified_eclipse", false))
 	target_b.is_triple_fused = bool(hydrated.get("is_triple_fused", false))
 	target_b.is_unstable_chimera = bool(hydrated.get("is_unstable_chimera", false))
 	target_b.boss_hp_segments = maxi(1, int(hydrated.get("boss_hp_segments", 3 if target_b.is_unstable_chimera else 1)))
@@ -1308,9 +2835,22 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 	for t in hydrated.get("types", ["Normal"]):
 		target_b.types.append(str(t))
 	target_b.held_item = str(hydrated.get("held_item", ""))
+	target_b.current_form_id = str(hydrated.get("current_form_id", ""))
 	target_b.ability = str(hydrated.get("ability", ""))
-	target_b.status = ArenaBattler.StatusCondition.NONE
+	var anom_ab_e := AnomalyVariantDB.get_ability_override(target_b.anomaly_variant)
+	if not anom_ab_e.is_empty():
+		target_b.ability = anom_ab_e
+	if bool(hydrated.get("is_roamer", false)) and not str(hydrated.get("status", "")).strip_edges().is_empty():
+		target_b.status = ArenaBattler.parse_status_value(hydrated.get("status", ""))
+	else:
+		target_b.status = ArenaBattler.StatusCondition.NONE
 	target_b.state = ArenaBattler.State.IDLE
+	target_b._source_ivs = (hydrated["ivs"] as Dictionary).duplicate(true) if (hydrated.get("ivs") is Dictionary) else {}
+	target_b._source_evs = (hydrated["evs"] as Dictionary).duplicate(true) if (hydrated.get("evs") is Dictionary) else {}
+	target_b._source_nature = str(hydrated.get("nature", "hardy"))
+	target_b._source_nature_override = str(hydrated.get("nature_stat_override", ""))
+	target_b.reset_primal_awakening()
+	target_b.reset_battle_ability_state()
 	target_b.reset_move_cooldowns()
 	var loaded_moves: Array[MoveVFXData] = []
 	for raw_mid in hydrated.get("moves", []):
@@ -1324,13 +2864,58 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slot_idx: int) -> void:
 	if AudioManager != null:
 		AudioManager.play_combat_sfx("faint_drop")
-	if _battle_over or not is_instance_valid(pb_engine) or not pb_engine.is_doubles():
+		if is_instance_valid(fainted_b) and not fainted_b.species_id.is_empty():
+			AudioManager.play_faint_cry(fainted_b.species_id)
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var flist := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		var fxz := flist[slot_idx].arena_pos_xz if slot_idx < flist.size() and is_instance_valid(flist[slot_idx]) else Vector2.ZERO
+		hd2d_stage.stamp_battle_scar(fxz, 1.15, Color(1.0, 0.36, 0.18))
+		hd2d_stage.spawn_recall_beam(fxz, true)
+		hd2d_stage.trigger_crowd_cheer(1.38, "ko")
+		var ko_scr := hd2d_stage.project_fighter_screen_pos(fxz, 1.35)
+		_ko_stamps.append({ "pos": ko_scr, "life": 1.15, "max_life": 1.15 })
+		if TrainerSettings == null or not TrainerSettings.calm_camera:
+			_speedline_timer = maxf(_speedline_timer, 0.32)
+	if _battle_over or not is_instance_valid(pb_engine) or not pb_engine.is_multi_enemy_format():
+		return
+
+	if pb_engine.is_story_trio_boss():
+		if is_player_side:
+			# Standard player faint handling when facing a 1v3 Story Trio Boss
+			_player_kos_this_battle += 1
+			if is_instance_valid(fainted_b) and fainted_b.party_index >= 0 and fainted_b.party_index < GameState.party.size():
+				GameState.party[fainted_b.party_index]["hp"] = 0
+				_on_player_unit_fainted(GameState.party[fainted_b.party_index], fainted_b.party_index)
+			var next_p_1v3 := _find_first_alive_party_index()
+			if next_p_1v3 >= 0:
+				_switch_to_party_member(next_p_1v3)
+			else:
+				battle_controller.handle_defeat()
+			return
+		if is_instance_valid(combat_juice):
+			var brk_f: Object = pb_engine.enemy_fighters[slot_idx] if slot_idx < pb_engine.enemy_fighters.size() else null
+			combat_juice.impact(brk_f, CombatJuice.HITSTOP_EPIC, CombatJuice.TRAUMA_EPIC)
+		trigger_battle_dialogue_mid("on_apex_part_break")
+		var alive_trio_parts := 0
+		for ef in pb_engine.enemy_fighters:
+			if is_instance_valid(ef) and ef.is_alive():
+				alive_trio_parts += 1
+		if alive_trio_parts <= 0:
+			battle_controller.enemy_roster_remaining = 0
+			battle_controller.handle_victory()
+		else:
+			var part_lbl := _trio_boss_role_labels[slot_idx] if slot_idx < _trio_boss_role_labels.size() else "BOSS PART"
+			_set_log("%s shattered! (%d Trio parts remaining!)" % [part_lbl, alive_trio_parts])
+			if alive_trio_parts == 1 and AudioManager != null:
+				AudioManager.set_battle_intensity("final_creature")
+			pb_engine.cycle_enemy_target()
 		return
 
 	if is_player_side:
 		_player_kos_this_battle += 1
 		if is_instance_valid(fainted_b) and fainted_b.party_index >= 0 and fainted_b.party_index < GameState.party.size():
 			GameState.party[fainted_b.party_index]["hp"] = 0
+			_on_player_unit_fainted(GameState.party[fainted_b.party_index], fainted_b.party_index)
 		# Collect currently active alive party indices so we never send out a duplicate slot
 		var exclude_idxs: Array[int] = []
 		for pf in pb_engine.player_fighters:
@@ -1378,6 +2963,11 @@ func _on_doubles_slot_fainted(fainted_b: ArenaBattler, is_player_side: bool, slo
 			if _is_major_boss_battle() and _trainer_next_reserve_idx >= _trainer_roster.size():
 				if AudioManager != null:
 					AudioManager.set_battle_intensity("final_creature")
+				var send_out_q := str(_battle_context.get("ace_send_out_quote", "")).strip_edges()
+				if not send_out_q.is_empty():
+					trigger_superboss_ace_toast(false, true, send_out_q, false)
+				elif _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
+					trigger_boss_ace_toast(false)
 			_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), fainted_b.display_name])
 			return
 		var alive_enemies := 0
@@ -1428,22 +3018,43 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		_refresh_sprites()
 		if is_instance_valid(enemy_animator):
 			enemy_animator.play_switch_in(Color("#FFB020"))
+		if is_instance_valid(pb_engine):
+			pb_engine.active_enemy_roster_index = _trainer_roster_idx
 		if _is_major_boss_battle() and _trainer_roster_idx == _trainer_roster.size() - 1:
 			AudioManager.set_battle_intensity("final_creature")
+			var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
+			if bool(_battle_context.get("is_apex_trial", false)) or is_apex_ai:
+				call_deferred("trigger_enemy_boss_primal_awakening")
+		if enemy_battler.is_unstable_chimera:
+			_enter_chimera_phase(1)
 		_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), enemy_battler.display_name])
+		if _has_boss_ace_toast_eligible() and _trainer_roster_idx == _trainer_roster.size() - 1:
+			trigger_boss_ace_toast(false)
+		else:
+			trigger_switch_pause("%s SENT OUT %s!" % [str(_battle_context.get("trainer_name", "TRAINER")).to_upper(), enemy_battler.display_name.to_upper()], 0.70, false, true)
 		return
 
 	_battle_over = true
+	_revert_all_active_prml_forms()
+	clear_all_battle_pauses()
+	_restore_simulated_vitals_if_needed()
 	_clear_hit_stop()
 	if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
 		tactical_swap_wheel.close_wheel(true)
 	AudioManager.set_low_hp_alert(false)
 	AudioManager.set_battle_intensity("normal")
 	if AudioManager != null:
-		var v_jingle := "victory_boss" if _is_major_boss_battle() else ("victory_trainer" if str(_battle_context.get("mode", "wild")) == "trainer" else "victory_wild")
-		AudioManager.play_jingle(v_jingle)
+		if not _triple_boss_fusion_id.is_empty():
+			AudioManager.play_triple_boss_victory_fanfare(_triple_boss_fusion_id)
+		else:
+			var v_jingle := "victory_boss" if _is_major_boss_battle() else ("victory_trainer" if str(_battle_context.get("mode", "wild")) == "trainer" else "victory_wild")
+			AudioManager.play_jingle(v_jingle)
 	var simulated := GameState.is_simulated_battle(_battle_context)
 	var no_story := bool(_battle_context.get("no_story_side_effects", false))
+	if not simulated and not no_story:
+		var victory_flag_id := str(_battle_context.get("flag_on_victory", "")).strip_edges()
+		if not victory_flag_id.is_empty():
+			GameState.set_flag(victory_flag_id, true)
 	if not simulated and not no_story and str(_battle_context.get("mode", "")) == "trainer":
 		var t_id := str(_battle_context.get("trainer_id", ""))
 		var t_name := str(_battle_context.get("trainer_name", "")).strip_edges().to_lower()
@@ -1465,6 +3076,13 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if not gid.is_empty():
 			GameState.clear_grotto(gid, true)
 
+	if not _triple_boss_fusion_id.is_empty() and not no_story:
+		_boss_fight_timer_running = false
+		var party_snap := GameState.snapshot_active_party_species_ids()
+		var tb_unlock := GameState.mark_triple_boss_defeated(_triple_boss_fusion_id, not simulated, not simulated, boss_fight_elapsed_sec, party_snap)
+		if bool(tb_unlock.get("ok", false)) and not simulated:
+			show_triple_boss_unlock_modal(tb_unlock)
+
 	_refresh_sprites()
 	if is_expedition_battle:
 		_show_expedition_catch_and_swap_bar()
@@ -1485,18 +3103,40 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 
 	var exp_total: int = int(exp_res.get("total", 0))
 	var prize_total: int = int(prize_res.get("total", 0))
-	var msg := "VICTORY! +%d EXP  |  +%dG" % [exp_total, prize_total]
+	var msg := "VICTORY! +%d EXP  |  +%s" % [exp_total, GameState.format_pokedollars(prize_total)]
+	if is_instance_valid(enemy_battler) and enemy_battler.is_alpha:
+		var enc_a: Dictionary = (_battle_context.get("encounter", {}) as Dictionary) if (_battle_context.get("encounter") is Dictionary) else {}
+		var sh_n: int = maxi(1, int(enc_a.get("alpha_relic_shards", _battle_context.get("alpha_relic_shards", 1))))
+		var candy_n := str(enc_a.get("alpha_exp_candy_id", _battle_context.get("alpha_exp_candy_id", "exp_candy_m"))).replace("_", " ").to_upper()
+		msg += "  |  ALPHA LOOT: +%d RELIC SHARD%s + %s!" % [sh_n, "S" if sh_n > 1 else "", candy_n]
 	if is_enemy_stunned_for_catch:
-		msg += "  |  STUNNED — THROW CATCH ORB!"
+		msg += "  |  STUNNED — THROW POKÉBALL [C]!"
 	if bool(exp_res.get("boosted", false)):
 		msg += " (Lucky Egg!)"
 	if bool(prize_res.get("doubled", false)):
 		msg += " (Amulet Coin x2!)"
 	_set_log(msg)
+	_trigger_post_battle_dialogue(true)
 	if _victory_label != null:
 		_victory_label.text = msg
-	if _victory_panel != null:
-		_victory_panel.visible = true
+	var should_show_lv_ui := ((show_level_up_ui and DisplayServer.get_name() != "headless") or force_level_up_ui) and exp_total > 0 and _active_party_idx >= 0 and _active_party_idx < GameState.party.size() and not is_enemy_stunned_for_catch
+	if should_show_lv_ui:
+		active_level_up_ui = LevelUpUI.new()
+		active_level_up_ui.name = "LevelUpUI"
+		active_level_up_ui.configure(GameState.party[_active_party_idx], exp_res, force_level_up_ui and DisplayServer.get_name() == "headless", null)
+		active_level_up_ui.dismissed.connect(func() -> void:
+			active_level_up_ui = null
+			if _victory_panel != null:
+				_victory_panel.visible = true
+			if is_instance_valid(_victory_continue_btn):
+				_victory_continue_btn.call_deferred("grab_focus")
+		)
+		add_child(active_level_up_ui)
+	else:
+		if _victory_panel != null:
+			_victory_panel.visible = true
+		if is_instance_valid(_victory_continue_btn):
+			_victory_continue_btn.call_deferred("grab_focus")
 
 
 func _on_battle_defeat(wiped: bool) -> void:
@@ -1509,21 +3149,46 @@ func _on_battle_defeat(wiped: bool) -> void:
 	var simulated := GameState.is_simulated_battle(_battle_context)
 	if is_expedition_battle:
 		expedition_player_ko.emit(_active_party_idx)
-	# Extinction Mode Permadeath Hook: record fallen creature for archive & removal on battle exit
-	if GameState.is_extinction_mode and not simulated:
-		var fallen_zone := str(_battle_context.get("habitat_id", GameState.current_zone_id))
-		var rec := GameState.record_extinction_fallen(_active_party_idx, fallen_zone, _battle_context)
-		if not rec.is_empty():
-			_set_log("EXTINCTION: %s (Lv.%d) fell and will be memorialized!" % [str(rec["display_name"]), int(rec["level"])])
+	# Extinction Mode Permadeath Hook: record fallen creature, mark is_extinct & archive to Amber Memorial Vault
+	if GameState.extinction_mode_enabled and not simulated:
+		if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+			_on_player_unit_fainted(GameState.party[_active_party_idx], _active_party_idx)
+		else:
+			var fallen_zone := str(_battle_context.get("habitat_id", GameState.current_zone_id))
+			var rec := GameState.record_extinction_fallen(_active_party_idx, fallen_zone, _battle_context)
+			if not rec.is_empty():
+				_set_log("EXTINCTION: %s (Lv.%d) fell and will be memorialized!" % [str(rec["display_name"]), int(rec["level"])])
 
 	if wiped:
 		_battle_over = true
+		_revert_all_active_prml_forms()
+		clear_all_battle_pauses()
 		AudioManager.set_low_hp_alert(false)
+		_trigger_post_battle_dialogue(false)
 		if simulated:
+			_restore_simulated_vitals_if_needed()
 			_set_log("Simulated bout ended! Your party returns unharmed.")
 		else:
 			_set_log("All party vitals critical! Initiating Emergency Conduit Recall...")
-			GameState.handle_party_blackout(_battle_context, blackout_perform_scene_change)
+			var bo_res := GameState.handle_party_blackout(_battle_context, blackout_perform_scene_change)
+			if GameState.extinction_mode_enabled and bool(bo_res.get("is_total_extinction", true)):
+				_show_extinction_run_over_summary(bo_res)
+		return
+
+	var alive_bench_indices: Array[int] = []
+	for bi in range(GameState.party.size()):
+		if bi == _active_party_idx or bool(GameState.party[bi].get("is_egg", false)):
+			continue
+		if int(GameState.party[bi].get("hp", 0)) > 0:
+			alive_bench_indices.append(bi)
+	if alive_bench_indices.size() >= 2 and DisplayServer.get_name() != "headless" and is_instance_valid(tactical_swap_wheel):
+		_battle_over = false
+		battle_controller._battle_ended = false
+		_awaiting_faint_switch = true
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
+		_set_log("%s fainted! Choose your next partner!" % player_battler.display_name)
 		return
 
 	var next_idx := _find_first_alive_party_index()
@@ -1536,6 +3201,7 @@ func _on_battle_defeat(wiped: bool) -> void:
 func _switch_to_party_member(new_idx: int) -> void:
 	if new_idx < 0 or new_idx >= GameState.party.size():
 		return
+	_awaiting_faint_switch = false
 	_active_party_idx = new_idx
 	player_battler.party_index = new_idx
 	player_battler.sync_from_party(new_idx)
@@ -1543,14 +3209,22 @@ func _switch_to_party_member(new_idx: int) -> void:
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	player_battler.on_switch_in()
 	_player_hp_trail = float(player_battler.hp)
+	if is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf):
+			pf.bind_battler(player_battler, new_idx, pf.slot_index)
+		pb_engine.battle_active = true
 	battle_hud.bind_player_battler(player_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
+	_check_battle_entry_primal_reversions(true, false)
+	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Go! %s!" % player_battler.display_name)
+	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
@@ -1566,6 +3240,7 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#FFB020"))
 	_set_log("Baton Pass! Go, %s!" % player_battler.display_name)
+	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
@@ -1581,6 +3256,7 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
 	_set_log("Pivot Switch! Go, %s!" % player_battler.display_name)
+	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
@@ -1596,6 +3272,7 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
 	_set_log("Forced switch! %s was dragged onto the field!" % player_battler.display_name)
+	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
 func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
@@ -1616,7 +3293,56 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf):
+			MesozoicVFXManager.stop_shiny_ambient_glint(pf)
+			hd2d_stage.spawn_recall_beam(pf.arena_pos_xz, false)
+			if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+				trigger_ball_release_vfx(true, pf.slot_index, str(GameState.party[_active_party_idx].get("caught_ball_id", "poke_ball")))
+			if is_instance_valid(player_battler) and player_battler.is_shiny:
+				_trigger_shiny_entrance(true, pf.slot_index)
+	if AudioManager != null and is_instance_valid(player_battler) and not player_battler.species_id.is_empty():
+		AudioManager.play_cry(player_battler.species_id, 1.0)
 	_set_log("Conduit Swap! Go, %s! (0.4s Phase Guard)" % player_battler.display_name)
+	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
+
+
+var shiny_entrances_triggered: int = 0
+var back_strike_catch_mult: float = 1.0
+var back_strike_opening_stun_applied: bool = false
+var last_ball_release_vfx_id: String = ""
+
+
+func trigger_ball_release_vfx(is_player_side: bool, slot_idx: int = 0, ball_id: String = "poke_ball") -> void:
+	## Spawns color- and motif-matched Poké Ball release particles when sending out a caught creature!
+	var cid := PokeBallDatabase.normalize_ball_id(ball_id)
+	last_ball_release_vfx_id = cid
+	var scr := Vector2(118.0, 128.0) if is_player_side else Vector2(262.0, 124.0)
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var flist := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if slot_idx >= 0 and slot_idx < flist.size() and is_instance_valid(flist[slot_idx]):
+			scr = hd2d_stage.project_fighter_screen_pos(flist[slot_idx].arena_pos_xz, 0.90)
+	var pack := CaptureSequence.build_ball_signature_particles(scr, cid, 16)
+	for p in (pack["particles"] as Array):
+		_ball_release_particles.append(p)
+	for r in (pack["rings"] as Array):
+		_ball_release_rings.append(r)
+
+
+func _trigger_shiny_entrance(is_player_side: bool, slot_idx: int = 0, hold_peak_sec: float = 0.0, on_sparkle_peak: Callable = Callable()) -> void:
+	shiny_entrances_triggered += 1
+	MesozoicVFXManager.play_shiny_chime_sfx(self)
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var flist := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		var target_fighter: BattleFighterNode = null
+		if slot_idx >= 0 and slot_idx < flist.size() and is_instance_valid(flist[slot_idx]):
+			target_fighter = flist[slot_idx]
+		if is_instance_valid(target_fighter):
+			MesozoicVFXManager.play_shiny_entry_vfx(target_fighter, self, hold_peak_sec, on_sparkle_peak)
+		else:
+			var fxz := Vector2(-2.2, 0.0) if is_player_side else Vector2(2.2, 0.0)
+			hd2d_stage.spawn_shiny_star_burst(fxz)
 
 
 func _open_tactical_swap_wheel() -> void:
@@ -1628,13 +3354,89 @@ func _open_tactical_swap_wheel() -> void:
 	tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler)
 
 
+func _toggle_battle_auto_manual() -> void:
+	if not is_instance_valid(pb_engine) or _battle_over:
+		return
+	pb_engine.toggle_control_mode()
+	var is_man := pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL
+	_refresh_pb_control_buttons()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.06 if is_man else -0.02, -3.5)
+
+
+func _can_open_battle_switch() -> bool:
+	if _battle_over:
+		return false
+	if _awaiting_faint_switch:
+		return true
+	if is_instance_valid(pb_engine):
+		var focused_f := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(focused_f) and focused_f.switch_cd > 0.05:
+			_set_log("Switch recharging (%.1fs)!" % focused_f.switch_cd)
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cancel", -0.05, -5.0)
+			return false
+	return true
+
+
+func _on_quick_battle_switch_cycle() -> void:
+	cycle_to_next_healthy_bench_creature()
+
+
+func cycle_to_next_healthy_bench_creature() -> bool:
+	if _battle_over or GameState.party.size() <= 1:
+		return false
+	if not _awaiting_faint_switch and not _can_open_battle_switch():
+		return false
+	var active_indices: Array[int] = [_active_party_idx]
+	if is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		active_indices.clear()
+		for pf in pb_engine.player_fighters:
+			if is_instance_valid(pf) and is_instance_valid(pf.battler) and pf.battler.party_index >= 0:
+				active_indices.append(pf.battler.party_index)
+	for offset in range(1, GameState.party.size()):
+		var candidate := (_active_party_idx + offset) % GameState.party.size()
+		if active_indices.has(candidate):
+			continue
+		if bool(GameState.party[candidate].get("is_egg", false)):
+			continue
+		if int(GameState.party[candidate].get("hp", 0)) <= 0:
+			continue
+		if _awaiting_faint_switch:
+			_switch_to_party_member(candidate)
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.03, -2.0)
+			return true
+		if not battle_controller.request_manual_switch(true, candidate):
+			_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cancel", -0.04, -4.5)
+			return false
+		_used_tactical_swap_this_battle = true
+		if is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter()):
+			pb_engine.start_slot_switch_cooldown(pb_engine.get_focused_player_fighter())
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.03, -2.0)
+		_rebuild_bench_switch_strip()
+		return true
+	return false
+
+
 func _on_tactical_swap_selected(target_idx: int) -> void:
 	if _battle_over:
+		return
+	if _awaiting_faint_switch:
+		_switch_to_party_member(target_idx)
+		return
+	if not _can_open_battle_switch():
 		return
 	if not battle_controller.request_manual_switch(true, target_idx):
 		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
 	else:
 		_used_tactical_swap_this_battle = true
+		if is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter()):
+			pb_engine.start_slot_switch_cooldown(pb_engine.get_focused_player_fighter())
+		_rebuild_bench_switch_strip()
 
 
 func _on_switch_pressed() -> void:
@@ -1735,31 +3537,63 @@ func _resolve_battler_texture(b: ArenaBattler, custom_dict: Dictionary = {}) -> 
 	if d.is_empty() and b.is_player and b.party_index >= 0 and b.party_index < GameState.party.size():
 		d = GameState.party[b.party_index]
 	if not d.is_empty():
-		if bool(d.get("is_triple_fused", false)):
+		var d_form_id := b.current_form_id if not b.current_form_id.is_empty() else str(d.get("current_form_id", ""))
+		var has_dedicated_leg_form := not d_form_id.is_empty() and LegendaryFormManager.has_form(d_form_id)
+		var want_shiny_d := b.is_shiny or bool(d.get("is_shiny", false))
+		var sr_key := SpriteRegistry.resolve_creature_key(d)
+		var sr_alt := SpriteRegistry.get_creature_alt_index(d)
+		if not has_dedicated_leg_form and not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
+			var d_var := FusionSpriteBuilder.normalize_variant(str(d.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
+			if (not bool(d.get("is_fused", false))) or d_var == FusionSpriteBuilder.VARIANT_BADASS:
+				var sr_tex := SpriteRegistry.get_battle_sprite(sr_key, sr_alt, want_shiny_d)
+				if sr_tex != null:
+					return sr_tex
+		if not has_dedicated_leg_form and bool(d.get("is_triple_fused", false)):
 			var t_ids: Array = d.get("triple_species_ids", []) as Array
-			var vis_t := FusionSpriteBuilder.build_triple_fusion_visual(t_ids, bool(d.get("is_shiny", false)), int(d.get("fusion_sprite_index", 0)), bool(d.get("is_unstable_chimera", false)))
+			var vis_t := FusionSpriteBuilder.build_triple_fusion_visual(t_ids, want_shiny_d, sr_alt, bool(d.get("is_unstable_chimera", false)))
 			var tex_t: Texture2D = vis_t.get("texture") as Texture2D
 			if tex_t != null:
 				return tex_t
-		elif bool(d.get("is_fused", false)):
+		elif not has_dedicated_leg_form and bool(d.get("is_fused", false)):
 			var h_id := str(d.get("head_species_id", d.get("head_id", ""))).strip_edges().to_lower()
 			var b_id := str(d.get("body_species_id", d.get("body_id", ""))).strip_edges().to_lower()
 			var variant := FusionSpriteBuilder.normalize_variant(str(d.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
-			var vis_f := FusionSpriteBuilder.build_fusion_visual(h_id, b_id, bool(d.get("is_shiny", false)), "", variant, int(d.get("fusion_sprite_index", 0)))
+			var vis_f := FusionSpriteBuilder.build_fusion_visual(h_id, b_id, want_shiny_d, "", variant, sr_alt)
 			var tex_f: Texture2D = vis_f.get("texture") as Texture2D
 			if tex_f != null:
 				return tex_f
-		var sp_tex := FusionSpriteBuilder._resolve_base_texture(str(d.get("species_id", b.species_id)))
+		var sp_key_d := ""
+		if not b.current_form_id.is_empty() and LegendaryFormManager.has_form(b.current_form_id):
+			sp_key_d = b.current_form_id.strip_edges().to_lower()
+		else:
+			var merged_d := d.duplicate(true)
+			if not b.current_form_id.is_empty():
+				merged_d["current_form_id"] = b.current_form_id
+			sp_key_d = LegendaryFormManager.resolve_effective_visual_species_id(merged_d)
+		if want_shiny_d:
+			var ded_sh_d := ShinyVisuals.load_dedicated_shiny_texture(sp_key_d)
+			if ded_sh_d != null:
+				return ded_sh_d
+		var sp_tex := FusionSpriteBuilder._resolve_base_texture(sp_key_d)
 		if sp_tex != null:
 			return sp_tex
-	return BW2SpriteAtlas.get_species_texture(b.species_id)
+	var b_vis_key := b.current_form_id if (not b.current_form_id.is_empty() and LegendaryFormManager.has_form(b.current_form_id)) else b.species_id
+	if SpriteRegistry.has_manifest_entry(b_vis_key):
+		var sr_b_tex := SpriteRegistry.get_battle_sprite(b_vis_key, 0, b.is_shiny)
+		if sr_b_tex != null:
+			return sr_b_tex
+	if b.is_shiny:
+		var ded_sh_b := ShinyVisuals.load_dedicated_shiny_texture(b_vis_key)
+		if ded_sh_b != null:
+			return ded_sh_b
+	return BW2SpriteAtlas.get_species_texture(b_vis_key)
 
 
 func _refresh_sprites() -> void:
 	if is_instance_valid(player_animator):
 		var player_visual_dict: Dictionary = {}
 		if player_battler.party_index >= 0 and player_battler.party_index < GameState.party.size():
-			player_visual_dict = GameState.party[player_battler.party_index]
+			player_visual_dict = (GameState.party[player_battler.party_index] as Dictionary).duplicate(true)
 		else:
 			player_visual_dict = {
 				"species_id": player_battler.species_id,
@@ -1768,35 +3602,198 @@ func _refresh_sprites() -> void:
 				"is_shiny": player_battler.is_shiny,
 				"is_fused": false,
 			}
+		if not player_battler.current_form_id.is_empty():
+			player_visual_dict["current_form_id"] = player_battler.current_form_id
+		player_visual_dict["held_item"] = player_battler.held_item
+		player_visual_dict["types"] = player_battler.types.duplicate()
+		player_visual_dict["ability"] = player_battler.ability
 		player_animator.apply_creature_visual(player_visual_dict)
 		player_animator.set_hp_ratio(float(player_battler.hp) / float(maxi(1, player_battler.max_hp)))
 
 	if is_instance_valid(enemy_animator):
-		var enemy_visual_dict: Dictionary = _active_enemy_dict
-		if enemy_visual_dict.is_empty():
-			enemy_visual_dict = {
-				"species_id": enemy_battler.species_id,
-				"types": enemy_battler.types,
-				"ability": enemy_battler.ability,
-				"is_shiny": enemy_battler.is_shiny,
-				"is_fused": false,
-			}
+		var enemy_visual_dict: Dictionary = _active_enemy_dict.duplicate(true) if not _active_enemy_dict.is_empty() else {
+			"species_id": enemy_battler.species_id,
+			"types": enemy_battler.types,
+			"ability": enemy_battler.ability,
+			"is_shiny": enemy_battler.is_shiny,
+			"is_fused": false,
+		}
+		if not enemy_battler.current_form_id.is_empty():
+			enemy_visual_dict["current_form_id"] = enemy_battler.current_form_id
+		enemy_visual_dict["held_item"] = enemy_battler.held_item
+		enemy_visual_dict["types"] = enemy_battler.types.duplicate()
+		enemy_visual_dict["ability"] = enemy_battler.ability
 		enemy_animator.apply_creature_visual(enemy_visual_dict)
 		enemy_animator.set_hp_ratio(float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp)))
 
 	if is_instance_valid(hd2d_stage):
 		var p_tex_list: Array[Texture2D] = []
 		var e_tex_list: Array[Texture2D] = []
-		var slots := 2 if (is_instance_valid(pb_engine) and pb_engine.is_doubles()) else 1
-		for si in range(slots):
+		var p_sp_list: Array[String] = []
+		var e_sp_list: Array[String] = []
+		var p_slots := pb_engine.player_fighters.size() if is_instance_valid(pb_engine) else 1
+		var e_slots := pb_engine.enemy_fighters.size() if is_instance_valid(pb_engine) else 1
+		for si in range(maxi(1, p_slots)):
 			var pb_slot := player_battlers[si] if si < player_battlers.size() else player_battler
 			var pt := _player_sprite.texture if (si == 0 and pb_slot == player_battler and is_instance_valid(_player_sprite) and _player_sprite.texture != null) else _resolve_battler_texture(pb_slot)
 			p_tex_list.append(pt)
+			p_sp_list.append(pb_slot.species_id if is_instance_valid(pb_slot) else "")
+		for si in range(maxi(1, e_slots)):
 			var eb_slot := enemy_battlers[si] if si < enemy_battlers.size() else enemy_battler
 			var ed: Dictionary = _enemy_slot_dicts[si] if si < _enemy_slot_dicts.size() else _active_enemy_dict
-			var et := _enemy_sprite.texture if (si == 0 and eb_slot == enemy_battler and is_instance_valid(_enemy_sprite) and _enemy_sprite.texture != null) else _resolve_battler_texture(eb_slot, ed)
+			var et: Texture2D = null
+			if si == 0 and not _triple_boss_fusion_id.is_empty():
+				var tb_meta := TriCoreRegistry.get_triple_boss_meta(_triple_boss_fusion_id)
+				var tb_sp := str(tb_meta.get("sprite_path", ""))
+				if not tb_sp.is_empty() and ResourceLoader.exists(tb_sp):
+					et = ResourceLoader.load(tb_sp) as Texture2D
+			if et == null:
+				et = _enemy_sprite.texture if (si == 0 and eb_slot == enemy_battler and is_instance_valid(_enemy_sprite) and _enemy_sprite.texture != null) else _resolve_battler_texture(eb_slot, ed)
 			e_tex_list.append(et)
-		hd2d_stage.sync_all_fighter_visuals(p_tex_list, e_tex_list)
+			e_sp_list.append(eb_slot.species_id if is_instance_valid(eb_slot) else "")
+		hd2d_stage.sync_all_fighter_visuals(p_tex_list, e_tex_list, p_sp_list, e_sp_list)
+	_apply_2d_shiny_warm_arena_contrast()
+	_rebuild_bench_switch_strip()
+
+
+func _apply_2d_shiny_warm_arena_contrast() -> void:
+	## Ensures 2D fallback battler sprites also bypass warm ambient tinting on dark/warm arenas
+	## using CanvasItemMaterial(LIGHT_MODE_UNSHADED) + subtle 1.08 brightness lift.
+	var theme_id := hd2d_stage.active_arena_theme.strip_edges().to_lower() if is_instance_valid(hd2d_stage) else ""
+	var is_warm_dark: bool = BattleFighterNode.WARM_OR_DARK_ARENA_THEMES.has(theme_id)
+	for pair in [[_player_sprite, player_battler], [_enemy_sprite, enemy_battler]]:
+		var sp := pair[0] as Sprite2D
+		var b := pair[1] as ArenaBattler
+		if not is_instance_valid(sp) or not is_instance_valid(b):
+			continue
+		if b.is_shiny and is_warm_dark:
+			if sp.material == null or sp.material is CanvasItemMaterial:
+				var cmat := CanvasItemMaterial.new()
+				cmat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+				sp.material = cmat
+			sp.modulate = BattleFighterNode.SHINY_WARM_ARENA_LIFT
+		elif sp.material is CanvasItemMaterial and (sp.material as CanvasItemMaterial).light_mode == CanvasItemMaterial.LIGHT_MODE_UNSHADED:
+			sp.material = null
+			sp.modulate = Color.WHITE
+
+
+# ==============================================================================
+# UNIFIED LEGENDARY & MYTHICAL LIVE BATTLE FORM-CHANGE HOOKS
+# ==============================================================================
+
+func _check_battle_entry_primal_reversions(check_player: bool = true, check_enemy: bool = true) -> void:
+	## Auto-triggers Primal Groudon (Red Orb -> Desolate Land) & Primal Kyogre
+	## (Blue Orb -> Primordial Sea) on BattleArena entry or switch-in!
+	if check_player and is_instance_valid(player_battler) and player_battler.hp > 0:
+		var pf := LegendaryFormManager.check_battle_entry_transform(player_battler)
+		if not pf.is_empty():
+			apply_live_legendary_form_transform(player_battler, true, pf, true)
+	if check_enemy and is_instance_valid(enemy_battler) and enemy_battler.hp > 0:
+		var ef := LegendaryFormManager.check_battle_entry_transform(enemy_battler)
+		if not ef.is_empty():
+			apply_live_legendary_form_transform(enemy_battler, false, ef, true)
+
+
+func _on_battler_hp_changed_form_check(_cur_hp: int, _max_hp: int, is_player: bool) -> void:
+	if _battle_over:
+		return
+	var b: ArenaBattler = player_battler if is_player else enemy_battler
+	if not is_instance_valid(b) or b.hp <= 0:
+		return
+	var hp_form := LegendaryFormManager.check_in_battle_hp_transform(b)
+	if not hp_form.is_empty():
+		apply_live_legendary_form_transform(b, is_player, hp_form, true)
+
+
+func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool, form_data: Dictionary, show_toast: bool = true) -> Dictionary:
+	## Executes a live in-battle Legendary/Mythical form transform (Primal Reversion,
+	## PRML Mega/Ultra, Meloetta Relic Song, Zygarde Power Construct) with crisp
+	## TEXTURE_FILTER_NEAREST pixel VFX, weather override, 3D sprite swap & HUD sync!
+	if not is_instance_valid(battler) or form_data.is_empty():
+		return { "ok": false }
+	var res := LegendaryFormManager.apply_live_battle_form_transform(battler, form_data, GameState)
+	if not bool(res.get("ok", false)):
+		return res
+
+	var fid := str(res.get("form_id", ""))
+	var dname := str(res.get("display_name", battler.display_name))
+	var accent_col: Color = res.get("vfx_color", Color("#F4A236")) as Color
+	var weather_id := str(res.get("weather_id", ""))
+
+	# Determine nearest-neighbor transformation VFX archetype
+	var vfx_kind := "mega_ultra"
+	if fid == "groudon_primal":
+		vfx_kind = "primal_volcanic"
+	elif fid == "kyogre_primal":
+		vfx_kind = "primal_abyssal"
+	elif fid.begins_with("meloetta_"):
+		vfx_kind = "meloetta_music"
+	elif fid == "zygarde_complete":
+		vfx_kind = "zygarde_cells"
+
+	var fxz := Vector2(-2.5, 0.0) if is_player else Vector2(2.5, 0.0)
+	if is_instance_valid(pb_engine):
+		fxz = pb_engine.player_pos if is_player else pb_engine.enemy_pos
+	MesozoicVFXManager.play_form_transform_vfx(self, hd2d_stage, fxz, vfx_kind, accent_col)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.spawn_primal_shockwave(fxz, accent_col)
+		hd2d_stage.add_shake(0.24, 0.22)
+
+	# Extreme Weather Hook (Desolate Land / Primordial Sea / Delta Stream)
+	if weather_id == "desolate_land":
+		GameState.set_weather(GameState.Weather.SUN, 99.0)
+		GameState.active_battle_overworld_weather = "volcanic_ashfall"
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.apply_overworld_weather("volcanic_ashfall")
+		if is_instance_valid(battle_hud):
+			battle_hud.set_overworld_weather_badge("volcanic_ashfall")
+			if battle_hud.has_method("show_weather_banner"):
+				battle_hud.show_weather_banner("desolate_land", "DESOLATE LAND: Harsh sun! (Fire +50% / Water 0x)", Color("#FF6A28"), ZoneBannerRibbon.get_weather_icon_texture("volcanic_ashfall"), 4.0)
+	elif weather_id == "primordial_sea":
+		GameState.set_weather(GameState.Weather.RAIN, 99.0)
+		GameState.active_battle_overworld_weather = "tropical_rain"
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.apply_overworld_weather("tropical_rain")
+		if is_instance_valid(battle_hud):
+			battle_hud.set_overworld_weather_badge("tropical_rain")
+			if battle_hud.has_method("show_weather_banner"):
+				battle_hud.show_weather_banner("primordial_sea", "PRIMORDIAL SEA: Heavy deluge! (Water +50% / Fire 0x)", Color("#38B6FF"), ZoneBannerRibbon.get_weather_icon_texture("tropical_rain"), 4.0)
+	elif weather_id == "delta_stream":
+		GameState.set_weather(GameState.Weather.NONE, 0.0)
+		if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
+			battle_hud.show_weather_banner("delta_stream", "DELTA STREAM: Mysterious air current shields Flying-types!", Color("#3AE89C"), null, 3.6)
+
+	# Refresh 2D animator, 3D HD-2D billboard, and BattleHUD immediately
+	_refresh_sprites()
+	if is_instance_valid(battle_hud):
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		battle_hud.refresh_type_effectiveness_badges()
+	if is_player:
+		_player_hp_trail = float(player_battler.hp)
+	else:
+		_enemy_hp_trail = float(enemy_battler.hp)
+
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("primal_awaken", 0.5)
+		AudioManager.play_cry(battler.species_id, 0.94)
+
+	if show_toast:
+		var badge_txt := ""
+		if fid == "groudon_primal":
+			badge_txt = "PRIMAL REVERSION! %s awakened DESOLATE LAND!" % dname.to_upper()
+		elif fid == "kyogre_primal":
+			badge_txt = "PRIMAL REVERSION! %s summoned PRIMORDIAL SEA!" % dname.to_upper()
+		elif fid == "zygarde_complete":
+			badge_txt = "POWER CONSTRUCT! %s assembled (+%d Max HP)!" % [dname.to_upper(), int(res.get("hp_gained", 0))]
+		elif fid.begins_with("meloetta_"):
+			badge_txt = "RELIC SONG! %s shifted into %s!" % [battler.species_id.to_upper(), dname.to_upper()]
+		else:
+			badge_txt = "FORM AWAKENED! %s surged to life!" % dname.to_upper()
+		enqueue_battle_toast(badge_txt, Color(0.11, 0.12, 0.16, 0.95), accent_col, Color("#FFF4D2"), 2.8)
+		AbilityManager.emit_ability_proc(battler, battler.ability, "")
+		_set_log(badge_txt)
+	queue_redraw()
+	return res
 
 
 func _build_moves_for_battler(b: ArenaBattler) -> Array[MoveVFXData]:
@@ -1850,6 +3847,20 @@ func _build_enemy_moves(b: ArenaBattler) -> Array[MoveVFXData]:
 
 
 func _build_utility_overlay() -> void:
+	# Dedicated HUD Plates & Kinetic Overlay layer (layer = 28 -> cleanly ABOVE rain/weather layer 15!)
+	_hud_plates_layer = CanvasLayer.new()
+	_hud_plates_layer.name = "BattleHUDPlatesLayer"
+	_hud_plates_layer.layer = 28
+	add_child(_hud_plates_layer)
+
+	_hud_plates_canvas = Control.new()
+	_hud_plates_canvas.name = "BattleHUDPlatesCanvas"
+	_hud_plates_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hud_plates_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hud_plates_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_hud_plates_canvas.draw.connect(_draw_hd2d_hud_overlay)
+	_hud_plates_layer.add_child(_hud_plates_canvas)
+
 	_tools_layer = CanvasLayer.new()
 	_tools_layer.layer = 35
 	add_child(_tools_layer)
@@ -1857,145 +3868,444 @@ func _build_utility_overlay() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	MesozoicUIStyle.apply_theme(root)
 	_tools_layer.add_child(root)
 
-	var log_bg := PanelContainer.new()
-	log_bg.name = "BattleLogPill"
-	log_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	log_bg.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	log_bg.offset_left = 48
-	log_bg.offset_right = -48
-	log_bg.offset_top = -90
-	log_bg.offset_bottom = -77
-	var log_sb := StyleBoxFlat.new()
-	log_sb.bg_color = Color(0.04, 0.06, 0.11, 0.84)
-	log_sb.border_color = Color(0.92, 0.70, 0.24, 0.72)
-	log_sb.set_border_width_all(1)
-	log_sb.anti_aliasing = false
-	log_sb.content_margin_left = 6
-	log_sb.content_margin_right = 6
-	log_sb.content_margin_top = 1
-	log_sb.content_margin_bottom = 1
-	log_bg.add_theme_stylebox_override("panel", log_sb)
-	root.add_child(log_bg)
+	# 1. Unified FIFO Carved-Basalt Event Toast Pill — mounted directly into BattleHUD.TopBannerStackVBox!
+	_toast_panel = PanelContainer.new()
+	_toast_panel.name = "BattleEventToast"
+	_toast_panel.visible = false
+	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), Color("#8C6239"), 8, 3, 2, false))
+	if is_instance_valid(battle_hud) and battle_hud.has_method("mount_battle_toast"):
+		_toast_center = battle_hud.mount_battle_toast(_toast_panel)
+	else:
+		var toast_center := CenterContainer.new()
+		toast_center.name = "BattleToastCenter"
+		toast_center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		toast_center.offset_left = 54
+		toast_center.offset_right = -54
+		toast_center.offset_top = 46
+		toast_center.offset_bottom = 59
+		toast_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.add_child(toast_center)
+		_toast_center = toast_center
+		toast_center.add_child(_toast_panel)
 
 	_log_label = Label.new()
 	_log_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_log_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_log_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_log_label.add_theme_font_override("font", BattleHUD.get_display_font())
 	_log_label.add_theme_font_size_override("font_size", 6)
-	_log_label.add_theme_color_override("font_color", Color(0.98, 0.95, 0.80))
-	_log_label.add_theme_color_override("font_outline_color", Color(0.04, 0.05, 0.09))
-	_log_label.add_theme_constant_override("outline_size", 1)
-	log_bg.add_child(_log_label)
+	_log_label.add_theme_color_override("font_color", Color("#F6EED9"))
+	_log_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.86))
+	_log_label.add_theme_constant_override("shadow_offset_x", 1)
+	_log_label.add_theme_constant_override("shadow_offset_y", 1)
+	_toast_panel.add_child(_log_label)
 
-	# Top-Right Quick Toggles (Auto Attacks, Auto Guard, Camera Mode, Calm Camera — saved in TrainerSettings)
-	var top_right_hbox := HBoxContainer.new()
-	top_right_hbox.name = "TopRightQuickToggles"
-	top_right_hbox.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right_hbox.offset_left = -152
-	top_right_hbox.offset_right = -4
-	top_right_hbox.offset_top = 2
-	top_right_hbox.offset_bottom = 14
-	top_right_hbox.alignment = BoxContainer.ALIGNMENT_END
-	top_right_hbox.add_theme_constant_override("separation", 2)
-	root.add_child(top_right_hbox)
+	# 2. Top-Right Utility Icons Cluster (Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
+	_top_right_util_bar = HBoxContainer.new()
+	_top_right_util_bar.name = "TopRightUtilityBar"
+	_top_right_util_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_top_right_util_bar.offset_left = -84
+	_top_right_util_bar.offset_right = -4
+	_top_right_util_bar.offset_top = 32
+	_top_right_util_bar.offset_bottom = 44
+	_top_right_util_bar.alignment = BoxContainer.ALIGNMENT_END
+	_top_right_util_bar.add_theme_constant_override("separation", 2)
+	root.add_child(_top_right_util_bar)
 
-	_auto_atk_btn = _make_util_btn("ATK:ON", Color(0.10, 0.22, 0.14), Color(0.45, 0.92, 0.56))
-	_auto_atk_btn.add_theme_font_size_override("font_size", 5)
+	var icon_btn_sb_info := _make_pill_btn_style(Color("#1A1B20"), Color("#8C6239"), 3)
+	icon_btn_sb_info.border_width_bottom = 2
+	icon_btn_sb_info.set_content_margin_all(1)
+
+	_summary_util_btn = _make_util_btn("I", Color("#1A1B20"), Color("#8C6239"))
+	_summary_util_btn.name = "BattleSummaryButton"
+	_summary_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_summary_util_btn.tooltip_text = "[I] Inspect Creature Summary (Pauses Battle)"
+	_summary_util_btn.add_theme_font_size_override("font_size", 5)
+	_summary_util_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+	_summary_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_summary_util_btn.pressed.connect(func() -> void: open_battle_summary(_active_party_idx))
+	_top_right_util_bar.add_child(_summary_util_btn)
+
+	_bag_util_btn = _make_util_btn("B", Color("#1A1B20"), Color("#8C6239"))
+	_bag_util_btn.name = "BattleBagButton"
+	_bag_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_bag_util_btn.tooltip_text = "[B] Open Bag & Pokéballs (Pauses Battle)"
+	_bag_util_btn.add_theme_font_size_override("font_size", 5)
+	_bag_util_btn.add_theme_color_override("font_color", Color("#F4A236"))
+	_bag_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_bag_util_btn.pressed.connect(func() -> void: open_battle_bag())
+	_top_right_util_bar.add_child(_bag_util_btn)
+
+	var icon_btn_sb_flee := _make_pill_btn_style(Color("#1E1618"), Color("#A64A3E"), 3)
+	icon_btn_sb_flee.border_width_bottom = 2
+	icon_btn_sb_flee.set_content_margin_all(1)
+	_flee_btn = _make_util_btn("", Color("#1E1618"), Color("#A64A3E"))
+	_flee_btn.name = "RunBattleButton"
+	_flee_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_flee_btn.icon = _make_flee_icon()
+	_flee_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_flee_btn.expand_icon = false
+	_flee_btn.tooltip_text = "Surrender / Run"
+	_flee_btn.add_theme_stylebox_override("normal", icon_btn_sb_flee)
+	_flee_btn.pressed.connect(_finish_and_exit_battle.bind("flee"))
+	_top_right_util_bar.add_child(_flee_btn)
+
+	var icon_btn_sb_util := _make_pill_btn_style(Color("#1A1B20"), Color("#8C6239"), 3)
+	icon_btn_sb_util.border_width_bottom = 2
+	icon_btn_sb_util.set_content_margin_all(1)
+	_fullscreen_btn = _make_util_btn("", Color("#1A1B20"), Color("#8C6239"))
+	_fullscreen_btn.name = "FullscreenBattleButton"
+	_fullscreen_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_fullscreen_btn.icon = _make_fullscreen_icon()
+	_fullscreen_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_fullscreen_btn.expand_icon = false
+	_fullscreen_btn.tooltip_text = "Toggle Fullscreen [F11]"
+	_fullscreen_btn.add_theme_stylebox_override("normal", icon_btn_sb_util)
+	_fullscreen_btn.pressed.connect(_toggle_fullscreen_mode)
+	_top_right_util_bar.add_child(_fullscreen_btn)
+
+	_settings_btn = _make_util_btn("", Color("#1A1B20"), Color("#8C6239"))
+	_settings_btn.name = "BattleSettingsButton"
+	_settings_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_settings_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_settings_btn.icon = _make_settings_gear_icon()
+	_settings_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_settings_btn.expand_icon = false
+	_settings_btn.tooltip_text = "Battle & Audio Settings (Pauses Battle)"
+	_settings_btn.add_theme_stylebox_override("normal", icon_btn_sb_util.duplicate())
+	_settings_btn.pressed.connect(func() -> void:
+		if is_instance_valid(_settings_dropdown):
+			_settings_dropdown.visible = not _settings_dropdown.visible
+			set_battle_pause_reason("settings_dropdown", _settings_dropdown.visible)
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("cursor")
+	)
+	_top_right_util_bar.add_child(_settings_btn)
+
+	_settings_dropdown = PanelContainer.new()
+	_settings_dropdown.name = "BattleSettingsDropdown"
+	_settings_dropdown.process_mode = Node.PROCESS_MODE_ALWAYS
+	_settings_dropdown.visible = false
+	_settings_dropdown.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_settings_dropdown.offset_left = -114
+	_settings_dropdown.offset_right = -4
+	_settings_dropdown.offset_top = 44
+	_settings_dropdown.offset_bottom = 148
+	var dd_sb := StyleBoxFlat.new()
+	dd_sb.bg_color = Color("#1A1B20")
+	dd_sb.border_color = Color("#8C6239")
+	dd_sb.border_width_left = 1
+	dd_sb.border_width_right = 1
+	dd_sb.border_width_top = 1
+	dd_sb.border_width_bottom = 2
+	dd_sb.set_corner_radius_all(3)
+	dd_sb.anti_aliasing = false
+	dd_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	dd_sb.shadow_size = 4
+	dd_sb.set_content_margin_all(4)
+	_settings_dropdown.add_theme_stylebox_override("panel", dd_sb)
+	root.add_child(_settings_dropdown)
+
+	var dd_vb := VBoxContainer.new()
+	dd_vb.add_theme_constant_override("separation", 2)
+	_settings_dropdown.add_child(dd_vb)
+
+	_auto_atk_btn = _make_util_btn("Auto Attacks: ON", Color("#14151A"), Color("#8C6239"))
+	_auto_atk_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_auto_atk_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			pb_engine.toggle_auto_attacks()
 	)
-	top_right_hbox.add_child(_auto_atk_btn)
+	dd_vb.add_child(_auto_atk_btn)
 
-	_auto_grd_btn = _make_util_btn("GRD:ON", Color(0.08, 0.18, 0.28), Color(0.24, 0.90, 1.0))
-	_auto_grd_btn.add_theme_font_size_override("font_size", 5)
+	_auto_grd_btn = _make_util_btn("Auto Guard: ON", Color("#14151A"), Color("#8C6239"))
+	_auto_grd_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_auto_grd_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			pb_engine.toggle_auto_guard()
 	)
-	top_right_hbox.add_child(_auto_grd_btn)
+	dd_vb.add_child(_auto_grd_btn)
 
-	_cam_btn = _make_util_btn("CAM:SIDE", Color(0.18, 0.14, 0.08), Color(1.0, 0.78, 0.24))
-	_cam_btn.add_theme_font_size_override("font_size", 5)
-	_cam_btn.pressed.connect(func() -> void:
+	_no_queue_btn = _make_util_btn("Don't Queue: OFF", Color("#14151A"), Color("#8C6239"))
+	_no_queue_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_no_queue_btn.pressed.connect(func() -> void:
 		if TrainerSettings != null:
-			TrainerSettings.toggle_battle_camera_mode(false)
+			TrainerSettings.set_dont_queue_presses(not TrainerSettings.dont_queue_presses, false)
 			_refresh_pb_control_buttons()
 	)
-	top_right_hbox.add_child(_cam_btn)
+	dd_vb.add_child(_no_queue_btn)
 
-	_calm_btn = _make_util_btn("CALM", Color(0.12, 0.14, 0.20), Color(0.68, 0.78, 0.90))
-	_calm_btn.add_theme_font_size_override("font_size", 5)
+	_start_man_btn = _make_util_btn("Start Manual: OFF", Color("#14151A"), Color("#8C6239"))
+	_start_man_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_start_man_btn.pressed.connect(func() -> void:
+		if TrainerSettings != null:
+			TrainerSettings.set_start_in_manual(not TrainerSettings.start_in_manual, false)
+			_refresh_pb_control_buttons()
+	)
+	dd_vb.add_child(_start_man_btn)
+
+	_calm_btn = _make_util_btn("Calm Camera: OFF", Color("#14151A"), Color("#8C6239"))
+	_calm_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	_calm_btn.pressed.connect(func() -> void:
 		if TrainerSettings != null:
 			TrainerSettings.set_calm_camera(not TrainerSettings.calm_camera, false)
 			_refresh_pb_control_buttons()
 	)
-	top_right_hbox.add_child(_calm_btn)
+	dd_vb.add_child(_calm_btn)
 
-	var util_hbox := HBoxContainer.new()
-	util_hbox.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	util_hbox.offset_top = -75
-	util_hbox.offset_bottom = -60
-	util_hbox.offset_left = 4
-	util_hbox.offset_right = -4
-	util_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	util_hbox.add_theme_constant_override("separation", 3)
-	root.add_child(util_hbox)
-
-	_mode_btn = _make_util_btn("AUTO", Color(0.08, 0.22, 0.30), Color(0.24, 0.92, 1.0))
-	_mode_btn.pressed.connect(func() -> void:
-		if is_instance_valid(pb_engine):
-			pb_engine.toggle_control_mode()
+	_cam_btn = _make_util_btn("Camera: Side", Color("#14151A"), Color("#8C6239"))
+	_cam_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_cam_btn.pressed.connect(func() -> void:
+		if TrainerSettings != null:
+			TrainerSettings.toggle_battle_camera_mode(false)
+			_refresh_pb_control_buttons()
 	)
-	util_hbox.add_child(_mode_btn)
+	dd_vb.add_child(_cam_btn)
 
-	_focus_btn = _make_util_btn("Q:P1", Color(0.28, 0.20, 0.06), Color(1.0, 0.80, 0.22))
+	_audio_mute_btn = _make_util_btn("Audio: ON", Color("#14151A"), Color("#8C6239"))
+	_audio_mute_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_audio_mute_btn.pressed.connect(func() -> void:
+		AudioServer.set_bus_mute(0, not AudioServer.is_bus_mute(0))
+		_refresh_pb_control_buttons()
+	)
+	dd_vb.add_child(_audio_mute_btn)
+
+	var full_opts_btn := _make_util_btn("Options Menu...", Color(0.20, 0.16, 0.10, 0.98), Color("#C89B4B"))
+	full_opts_btn.name = "BattleOpenOptionsButton"
+	full_opts_btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	full_opts_btn.pressed.connect(open_battle_options_menu)
+	dd_vb.add_child(full_opts_btn)
+
+	# 3. Bottom-Left Direct Bench Switch Strip — mounted directly inside BattleHUD.BottomBenchDock!
+	var bench_host: Control = battle_hud.get_bench_dock() if (battle_hud != null and is_instance_valid(battle_hud.get_bench_dock())) else root
+	_bench_strip = HBoxContainer.new()
+	_bench_strip.name = "DirectBenchSwitchStrip"
+	_bench_strip.visible = true
+	_bench_strip.add_theme_constant_override("separation", 2)
+	bench_host.add_child(_bench_strip)
+
+	# Hidden switch proxy button so BattleHUD.refresh_trapped_state() locks bench slots cleanly
+	_swap_btn = _make_util_btn("SWAP", Color(0.06, 0.11, 0.18, 0.88), Color(0.36, 0.76, 0.92, 0.82))
+	_swap_btn.name = "PartySwapDockButton"
+	_swap_btn.visible = false
+	_swap_btn.pressed.connect(_open_tactical_swap_wheel)
+	root.add_child(_swap_btn)
+	_switch_proxy_btn = _swap_btn
+	if battle_hud != null:
+		battle_hud.switch_button = _swap_btn
+		battle_hud.refresh_trapped_state()
+
+	# Hidden Q/E proxy buttons (visual Q/E badges render directly on 2v2 broadcast headers!)
+	_focus_btn = _make_util_btn("Q:P1", Color(0.14, 0.12, 0.08, 0.84), Color(0.84, 0.66, 0.24, 0.80))
 	_focus_btn.visible = false
 	_focus_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			pb_engine.swap_player_focus()
 	)
-	util_hbox.add_child(_focus_btn)
+	root.add_child(_focus_btn)
 
-	_target_btn = _make_util_btn("E:F1", Color(0.30, 0.10, 0.10), Color(1.0, 0.36, 0.28))
+	_target_btn = _make_util_btn("E:F1", Color(0.16, 0.08, 0.09, 0.84), Color(0.86, 0.34, 0.30, 0.80))
 	_target_btn.visible = false
 	_target_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			pb_engine.cycle_enemy_target()
 	)
-	util_hbox.add_child(_target_btn)
+	root.add_child(_target_btn)
 
-	_guard_btn = _make_util_btn("GUARD", Color(0.10, 0.20, 0.32), Color(0.34, 0.88, 1.0))
+	# 4. Bottom-Right Carved-Basalt & Bronze Icon-Backed Tactical Action Cluster: PRML | DDG | GRD | AUTO | ORB!
+	var util_host: Control = battle_hud.get_utility_dock() if (battle_hud != null and is_instance_valid(battle_hud.get_utility_dock())) else root
+
+	if battle_hud != null:
+		var p_btn := battle_hud.get_primal_button()
+		if is_instance_valid(p_btn) and p_btn.get_parent() != null:
+			p_btn.get_parent().remove_child(p_btn)
+			p_btn.visible = true
+			p_btn.focus_mode = Control.FOCUS_NONE
+			p_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+			p_btn.custom_minimum_size = Vector2(18.5, 24.0)
+			p_btn.text = "PRML"
+			p_btn.add_theme_font_size_override("font_size", 4)
+			p_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
+			p_btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(Color("#2B1E10"), Color("#F4A236")))
+			p_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#16171C"), Color("#684E32")))
+			p_btn.tooltip_text = "[R] Primal Awakening (Fills to 100% — Once per Battle)"
+			for ch in p_btn.get_children():
+				if ch is ProgressBar:
+					(ch as Control).visible = false
+			var hex_gauge := Control.new()
+			hex_gauge.name = "PrimalHexGauge"
+			hex_gauge.set_anchors_preset(Control.PRESET_FULL_RECT)
+			hex_gauge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hex_gauge.draw.connect(_draw_primal_hex_gauge.bind(hex_gauge, p_btn))
+			p_btn.add_child(hex_gauge)
+			var p_flame := TextureRect.new()
+			p_flame.name = "PrimalFlameIcon"
+			p_flame.texture = _make_primal_flame_icon()
+			p_flame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			p_flame.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			p_flame.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			p_flame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			p_flame.anchor_left = 0.5
+			p_flame.anchor_right = 0.5
+			p_flame.anchor_top = 0.0
+			p_flame.anchor_bottom = 0.0
+			p_flame.offset_left = -4.2
+			p_flame.offset_right = 2.6
+			p_flame.offset_top = 5.6
+			p_flame.offset_bottom = 12.4
+			p_btn.add_child(p_flame)
+			battle_hud.attach_tactical_keybind_badge(p_btn, "PrimalKeyBadge", "R")
+			_primal_hud_btn = p_btn
+			util_host.add_child(p_btn)
+
+	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
+	_dodge_btn.name = "DodgeActionButton"
+	_dodge_btn.tooltip_text = "[Shift] Dodge Roll (2 Charges · 4.5s Recharge · 0.22s i-frames · 3s Fatigue)"
+	if battle_hud != null:
+		battle_hud.attach_tactical_keybind_badge(_dodge_btn, "DodgeKeyBadge", "SH")
+	_dodge_btn.pressed.connect(func() -> void:
+		if is_instance_valid(pb_engine):
+			var d_dir := Vector2(
+				(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
+				(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
+			)
+			pb_engine.trigger_dodge(true, d_dir)
+			_refresh_pb_control_buttons()
+	)
+	_dodge_cd_fill = ColorRect.new()
+	_dodge_cd_fill.name = "DodgeCooldownFill"
+	_dodge_cd_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dodge_cd_fill.color = Color(0.02, 0.04, 0.09, 0.56)
+	_dodge_cd_fill.anchor_left = 0.0
+	_dodge_cd_fill.anchor_top = 0.0
+	_dodge_cd_fill.anchor_bottom = 1.0
+	_dodge_cd_fill.anchor_right = 0.0
+	_dodge_cd_fill.visible = false
+	_dodge_btn.add_child(_dodge_cd_fill)
+	_dodge_radial_overlay = Control.new()
+	_dodge_radial_overlay.name = "DodgeRadialCooldownOverlay"
+	_dodge_radial_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dodge_radial_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dodge_radial_overlay.z_index = 3
+	_dodge_radial_overlay.draw.connect(_draw_dodge_cooldown_overlay.bind(_dodge_radial_overlay, _dodge_btn))
+	_dodge_btn.add_child(_dodge_radial_overlay)
+	util_host.add_child(_dodge_btn)
+
+	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
+	_guard_btn.name = "GuardActionButton"
+	_guard_btn.tooltip_text = "[G / Right-Click] Parry/Guard (0.18s Perfect Parry -> 1.5s CD · Whiff 0.45s · Strain 100 Guard-Break)"
+	if battle_hud != null:
+		battle_hud.attach_tactical_keybind_badge(_guard_btn, "GuardKeyBadge", "G")
 	_guard_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			pb_engine.trigger_guard(true)
 			_refresh_pb_control_buttons()
 	)
-	util_hbox.add_child(_guard_btn)
+	_guard_cd_fill = ColorRect.new()
+	_guard_cd_fill.name = "GuardCooldownFill"
+	_guard_cd_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guard_cd_fill.color = Color(0.02, 0.04, 0.09, 0.56)
+	_guard_cd_fill.anchor_left = 0.0
+	_guard_cd_fill.anchor_top = 0.0
+	_guard_cd_fill.anchor_bottom = 1.0
+	_guard_cd_fill.anchor_right = 0.0
+	_guard_cd_fill.visible = false
+	_guard_btn.add_child(_guard_cd_fill)
+	_guard_radial_overlay = Control.new()
+	_guard_radial_overlay.name = "GuardRadialCooldownOverlay"
+	_guard_radial_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_guard_radial_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guard_radial_overlay.z_index = 3
+	_guard_radial_overlay.draw.connect(_draw_guard_cooldown_overlay.bind(_guard_radial_overlay, _guard_btn))
+	_guard_btn.add_child(_guard_radial_overlay)
+	util_host.add_child(_guard_btn)
 
-	_dodge_btn = _make_util_btn("DODGE", Color(0.20, 0.18, 0.30), Color(0.76, 0.62, 1.0))
-	_dodge_btn.pressed.connect(func() -> void:
-		if is_instance_valid(pb_engine):
-			pb_engine.trigger_dodge(true)
-			_refresh_pb_control_buttons()
-	)
-	util_hbox.add_child(_dodge_btn)
-
-	var switch_btn := _make_util_btn("SWITCH", Color(0.14, 0.24, 0.34), Color(0.48, 0.76, 0.98))
-	switch_btn.pressed.connect(_on_switch_pressed)
-	util_hbox.add_child(switch_btn)
+	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(20.5, 24.0))
+	_mode_btn.name = "AutoModeButton"
+	_mode_btn.tooltip_text = "[M] Toggle AUTO / MANUAL"
+	_mode_btn.set_meta("is_manual_mode", false)
+	var led_ctrl := Control.new()
+	led_ctrl.name = "AutoLedIndicator"
+	led_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	led_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	led_ctrl.draw.connect(_draw_auto_led_indicator.bind(led_ctrl, _mode_btn))
+	_mode_btn.add_child(led_ctrl)
 	if battle_hud != null:
-		battle_hud.switch_button = switch_btn
-		battle_hud.refresh_trapped_state()
+		battle_hud.attach_auto_mode_keybind_badge(_mode_btn)
+	_mode_btn.pressed.connect(_toggle_battle_auto_manual)
+	util_host.add_child(_mode_btn)
 
-	_catch_btn = _make_util_btn("ORB", Color(0.28, 0.16, 0.08), Color(1.0, 0.74, 0.24))
+	# 4th-Zone Subtle Vertical Bronze Divider separating Tactics (PRML/DDG/GRD/AUTO) from Catch Ball!
+	_catch_divider = ColorRect.new()
+	_catch_divider.name = "CatchZoneDivider"
+	_catch_divider.color = Color(0.549, 0.384, 0.224, 0.75)
+	_catch_divider.custom_minimum_size = Vector2(1.0, 18.0)
+	_catch_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_catch_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	util_host.add_child(_catch_divider)
+
+	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(27.5, 24.0))
+	_catch_btn.name = "CaptureOrbButton"
+	_catch_btn.tooltip_text = "[C] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
+	_catch_btn.add_theme_color_override("font_color", Color("#FFE28A"))
+	_catch_icon_rect = _catch_btn.get_node_or_null("PokeballIcon") as TextureRect
+	if is_instance_valid(_catch_icon_rect):
+		_catch_icon_rect.anchor_left = 0.0
+		_catch_icon_rect.anchor_right = 0.0
+		_catch_icon_rect.offset_left = 2.2
+		_catch_icon_rect.offset_right = 11.2
+		_catch_icon_rect.offset_top = 4.4
+		_catch_icon_rect.offset_bottom = 13.4
+	_catch_qty_lbl = Label.new()
+	_catch_qty_lbl.name = "BallCountLabel"
+	_catch_qty_lbl.text = "x0"
+	_catch_qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_catch_qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_catch_qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_catch_qty_lbl.anchor_left = 0.0
+	_catch_qty_lbl.anchor_right = 0.0
+	_catch_qty_lbl.anchor_top = 0.0
+	_catch_qty_lbl.anchor_bottom = 0.0
+	_catch_qty_lbl.offset_left = 11.6
+	_catch_qty_lbl.offset_right = 20.8
+	_catch_qty_lbl.offset_top = 6.6
+	_catch_qty_lbl.offset_bottom = 13.4
+	_catch_qty_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
+	_catch_qty_lbl.add_theme_font_size_override("font_size", 4)
+	_catch_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9"))
+	_catch_qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
+	_catch_qty_lbl.add_theme_constant_override("outline_size", 1)
+	_catch_btn.add_child(_catch_qty_lbl)
+	if battle_hud != null and battle_hud.has_method("attach_orb_keybind_badge"):
+		battle_hud.attach_orb_keybind_badge(_catch_btn)
+	_catch_btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.pressed:
+				if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+					cycle_selected_ball(-1)
+					_catch_btn.accept_event()
+				elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+					cycle_selected_ball(1)
+					_catch_btn.accept_event()
+				elif mb.button_index == MOUSE_BUTTON_RIGHT and is_instance_valid(battle_hud):
+					battle_hud.toggle_orb_wheel()
+					_catch_btn.accept_event()
+	)
 	_catch_btn.pressed.connect(_on_catch_orb_pressed)
-	util_hbox.add_child(_catch_btn)
+	util_host.add_child(_catch_btn)
 
-	var flee_btn := _make_util_btn("RUN", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
-	flee_btn.pressed.connect(_finish_and_exit_battle.bind("flee"))
-	util_hbox.add_child(flee_btn)
+	_nectar_btn = _make_tactical_action_btn("NCT", _make_amber_nectar_icon(), "AmberNectarIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.5, 24.0))
+	_nectar_btn.name = "AmberNectarButton"
+	_nectar_btn.tooltip_text = "Use Amber-Nectar (100% HP + Full Status Cure)"
+	_nectar_btn.pressed.connect(func() -> void: use_amber_nectar_in_battle())
+	_nectar_btn.visible = GameState != null and int(GameState.bag.get("amber_nectar", 0)) > 0 and not GameState.is_simulated_battle(_battle_context)
+	util_host.add_child(_nectar_btn)
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2004,16 +4314,7 @@ func _build_utility_overlay() -> void:
 
 	_victory_panel = PanelContainer.new()
 	_victory_panel.visible = false
-	var v_sb := StyleBoxFlat.new()
-	v_sb.bg_color = Color(0.08, 0.10, 0.14, 0.96)
-	v_sb.border_color = Color(0.95, 0.78, 0.24)
-	v_sb.set_border_width_all(2)
-	v_sb.anti_aliasing = false
-	v_sb.content_margin_left = 10
-	v_sb.content_margin_right = 10
-	v_sb.content_margin_top = 8
-	v_sb.content_margin_bottom = 8
-	_victory_panel.add_theme_stylebox_override("panel", v_sb)
+	_victory_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
 	center.add_child(_victory_panel)
 
 	var v_vbox := VBoxContainer.new()
@@ -2023,7 +4324,7 @@ func _build_utility_overlay() -> void:
 	_victory_label = Label.new()
 	_victory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_victory_label.add_theme_font_size_override("font_size", 8)
-	_victory_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+	_victory_label.add_theme_color_override("font_color", Color("#F4A236"))
 	v_vbox.add_child(_victory_label)
 
 	var v_btns := HBoxContainer.new()
@@ -2031,25 +4332,17 @@ func _build_utility_overlay() -> void:
 	v_btns.add_theme_constant_override("separation", 6)
 	v_vbox.add_child(v_btns)
 
-	var next_btn := _make_util_btn("NEXT BATTLE", Color(0.14, 0.28, 0.20), Color(0.45, 0.88, 0.62))
-	next_btn.pressed.connect(_start_new_encounter)
-	v_btns.add_child(next_btn)
-
-	var camp_btn := _make_util_btn("RETURN TO CAMP", Color(0.16, 0.22, 0.34), Color(0.50, 0.78, 0.98))
-	camp_btn.pressed.connect(func() -> void: _finish_and_exit_battle(_battle_exit_outcome))
-	v_btns.add_child(camp_btn)
+	_victory_continue_btn = _make_util_btn("CONTINUE", Color("#2E2314"), Color("#F4A236"))
+	_victory_continue_btn.name = "VictoryContinueBtn"
+	_victory_continue_btn.focus_mode = Control.FOCUS_ALL
+	_victory_continue_btn.pressed.connect(func() -> void: _finish_and_exit_battle(_battle_exit_outcome))
+	v_btns.add_child(_victory_continue_btn)
 
 	# Guaranteed Expedition Catch & Swap Rental Bar (Deep-Core Expeditions)
 	_expedition_catch_panel = PanelContainer.new()
 	_expedition_catch_panel.name = "ExpeditionCatchSwapPanel"
 	_expedition_catch_panel.visible = false
-	var ec_sb := StyleBoxFlat.new()
-	ec_sb.bg_color = Color(0.051, 0.067, 0.090, 0.96)
-	ec_sb.border_color = Color(0.0, 0.898, 1.0)
-	ec_sb.set_border_width_all(2)
-	ec_sb.set_content_margin_all(8)
-	ec_sb.anti_aliasing = false
-	_expedition_catch_panel.add_theme_stylebox_override("panel", ec_sb)
+	_expedition_catch_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(9, 7, true))
 	center.add_child(_expedition_catch_panel)
 
 	_expedition_catch_vbox = VBoxContainer.new()
@@ -2075,10 +4368,99 @@ func _activate_arena_hazards_from_context() -> void:
 		arena_environment.clear_trial_hazards()
 
 
+func _enter_chimera_phase(new_phase: int) -> void:
+	if not is_instance_valid(enemy_battler) or not enemy_battler.is_unstable_chimera:
+		return
+	if new_phase <= chimera_phase:
+		return
+	chimera_phase = new_phase
+	var battlers: Array[ArenaBattler] = [player_battler, enemy_battler]
+	var tri_ids := ["ignition_fossil", "conduit_fossil", "extinction_fossil"]
+	match new_phase:
+		1:
+			# Phase 1 (100%-67% HP): Ignition Hazard (volcanic magma eruptions) + Discordant 3-Titan Cry
+			if AudioManager != null:
+				AudioManager.play_triple_fusion_cry(tri_ids, 0.86)
+			if is_instance_valid(arena_environment):
+				arena_environment.trigger_trial_hazard_preset("caldera_vents", battlers)
+			if is_instance_valid(_chimera_tint_rect):
+				_chimera_tint_rect.color = Color(0.70, 0.28, 0.08, 0.08)
+			add_camera_shake(4.5, 0.22)
+			_set_log("🔥 PHASE 1 — IGNITION CORE! The Tri-Core Chimera's volcanic magma vents erupt!")
+			chimera_phase_changed.emit(1, "caldera_vents")
+		2:
+			# Phase 2 (66%-34% HP): Conduit Hazard (storm-glass lightning surges)
+			if AudioManager != null:
+				AudioManager.play_triple_fusion_cry(tri_ids, 0.95)
+			if is_instance_valid(arena_environment):
+				arena_environment.trigger_trial_hazard_preset("storm_conduits", battlers)
+			if is_instance_valid(_chimera_tint_rect):
+				_chimera_tint_rect.color = Color(0.14, 0.56, 0.84, 0.14)
+			if is_instance_valid(_enemy_sprite):
+				_enemy_sprite.modulate = Color(0.75, 1.18, 1.38, 1.0)
+			add_camera_shake(5.5, 0.25)
+			if TrainerSettings == null or not TrainerSettings.calm_camera:
+				_speedline_timer = maxf(_speedline_timer, 0.35)
+			_set_log("⚡ PHASE 2 — CONDUIT OVERLOAD! Storm-glass lightning surges tear across the Spire!")
+			chimera_phase_changed.emit(2, "storm_conduits")
+		3:
+			# Phase 3 (33%-0% HP): Extinction Hazard (Primal Overclock Shield + K-Pg gravity pulse + crimson/amber tint!)
+			if AudioManager != null:
+				AudioManager.play_triple_fusion_cry(tri_ids, 0.76)
+			if is_instance_valid(arena_environment):
+				arena_environment.trigger_trial_hazard_preset("extinction_gravity", battlers)
+			_boss_shield_triggered = true
+			_boss_shield_shockwave_t = 0.0
+			enemy_battler.activate_boss_shield(3)
+			enemy_battler.modify_stat_stage("atk", 1, false)
+			enemy_battler.modify_stat_stage("sp_atk", 1, false)
+			if is_instance_valid(_chimera_tint_rect):
+				_chimera_tint_rect.color = Color(0.78, 0.14, 0.08, 0.24)
+			if is_instance_valid(_enemy_sprite):
+				_enemy_sprite.modulate = Color(1.38, 0.56, 0.42, 1.0)
+			add_camera_shake(7.0, 0.32)
+			if TrainerSettings == null or not TrainerSettings.calm_camera:
+				_speedline_timer = maxf(_speedline_timer, 0.45)
+			_set_log("☄ PHASE 3 — EXTINCTION SINGULARITY! PRIMAL OVERCLOCK SHIELD + K-Pg Gravity Pulse engaged!")
+			expedition_boss_shield_activated.emit(3)
+			chimera_phase_changed.emit(3, "extinction_gravity")
+
+
 func _on_enemy_hp_changed_phase_check(cur_hp: int, max_hp_val: int) -> void:
 	if cur_hp <= 0 or max_hp_val <= 0:
 		return
 	var hp_ratio := float(cur_hp) / float(max_hp_val)
+
+	# Roaming Legendary immediate Escape Telegraph on crossing 75% / 50% / 25% HP thresholds!
+	if is_roamer_battle and not _battle_over and not roamer_escape_telegraph_active:
+		for th: int in [75, 50, 25]:
+			if not bool(_roamer_hp_thresholds_fired.get(th, false)) and hp_ratio <= float(th) / 100.0:
+				_roamer_hp_thresholds_fired[th] = true
+				start_roamer_escape_telegraph("hp_%d" % th)
+				break
+
+	# Superboss & Elemental Warden Final Creature <35% HP non-pausing Carved Bronze Ace Toast
+	if (
+		not _superboss_ace_toast_fired
+		and _has_boss_ace_toast_eligible()
+		and hp_ratio > 0.0
+		and hp_ratio <= 0.35
+		and (battle_controller == null or battle_controller.enemy_roster_remaining <= 0)
+	):
+		trigger_boss_ace_toast(false)
+
+	# Act 3 Climax: 3-Phase Unstable TRI-CORE CHIMERA (Ignition -> Conduit -> Extinction)
+	if is_instance_valid(enemy_battler) and enemy_battler.is_unstable_chimera:
+		if chimera_phase < 1:
+			_enter_chimera_phase(1)
+		if hp_ratio <= 0.34 and chimera_phase < 3:
+			if chimera_phase < 2:
+				_enter_chimera_phase(2)
+			_enter_chimera_phase(3)
+			return
+		elif hp_ratio <= 0.67 and chimera_phase < 2:
+			_enter_chimera_phase(2)
+			return
 
 	# Deep-Core Expedition Floor 4 Boss Shield / Primal Overclock Phase (50% HP)
 	if not _boss_shield_triggered and bool(_battle_context.get("enables_boss_shield", false)):
@@ -2108,8 +4490,238 @@ func _on_enemy_hp_changed_phase_check(cur_hp: int, max_hp_val: int) -> void:
 		enemy_battler.modify_stat_stage("spd", 1, false)
 		if is_instance_valid(_enemy_sprite):
 			_enemy_sprite.modulate = Color(0.55, 1.28, 1.35, 1.0)
+			CombatJuice.set_rage_intensity(_enemy_sprite, 0.85)
+		if is_instance_valid(pb_engine):
+			for ef_ps in pb_engine.enemy_fighters:
+				if is_instance_valid(ef_ps):
+					ef_ps.set_boss_rage_intensity(0.85)
 		BattleSFX.play_cue("evolve", self)
 		_set_log("%s shifted into OVERCLOCKED TECH FORM! (+ATK/+SPA/+SPE)" % enemy_battler.display_name)
+		trigger_battle_dialogue_mid("on_phase_shift_50pct")
+
+
+static func load_battle_dialogue_db() -> Dictionary:
+	if not _battle_dialogue_db_cache.is_empty():
+		return _battle_dialogue_db_cache
+	const DLG_PATH := "res://data/battle_dialogue.json"
+	if not FileAccess.file_exists(DLG_PATH):
+		return {}
+	var raw := FileAccess.get_file_as_string(DLG_PATH)
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Dictionary:
+		_battle_dialogue_db_cache = parsed as Dictionary
+	return _battle_dialogue_db_cache
+
+
+static func resolve_battle_dialogue_id(ctx: Dictionary) -> String:
+	var explicit := str(ctx.get("dialogue_encounter_id", "")).strip_edges().to_lower()
+	if not explicit.is_empty():
+		return explicit
+	var tid := str(ctx.get("trainer_id", "")).strip_edges().to_lower()
+	var tname := str(ctx.get("trainer_name", "")).strip_edges().to_lower()
+	var trial_id := str(ctx.get("trial_id", "")).strip_edges().to_lower()
+	if tid.contains("warden_taro") or trial_id == "trial_01_taro" or tname.contains("warden taro"):
+		return "warden_taro_trial_01"
+	if tid.contains("warden_sola") or trial_id == "trial_02_sola" or tname.contains("warden sola"):
+		return "warden_sola_trial_02"
+	if tid.contains("scout_twins") or tname.contains("scout twins"):
+		return "scout_twins_2v2"
+	if tid.contains("rival_vex") or bool(ctx.get("is_rival_battle", false)) or tname.contains("rival vex"):
+		return "rival_vex_basin_01"
+	return ""
+
+
+func _load_battle_dialogue_for_context(ctx: Dictionary) -> void:
+	_battle_dialogue_id = resolve_battle_dialogue_id(ctx)
+	_battle_dialogue_entry.clear()
+	_battle_dialogue_fired.clear()
+	_last_mid_dialogue_time = -99.0
+	last_battle_dialogue_lines.clear()
+	last_in_battle_defeat_line = ""
+	var db := load_battle_dialogue_db()
+	var encs: Dictionary = db.get("encounters", {}) as Dictionary
+	if not _battle_dialogue_id.is_empty() and encs.has(_battle_dialogue_id):
+		_battle_dialogue_entry = (encs[_battle_dialogue_id] as Dictionary).duplicate(true)
+	elif str(ctx.get("mode", "")).strip_edges().to_lower() == "trainer":
+		var tid := str(ctx.get("trainer_id", "")).strip_edges().to_lower()
+		var tname := str(ctx.get("trainer_name", "Trainer")).strip_edges()
+		var arch_hint := str(ctx.get("trainer_archetype", "")).strip_edges().to_lower()
+		var stage3 := DialogueDatabase.get_trainer_3stage_dialogue(tid, tname, arch_hint)
+		var defeat_ov := str(ctx.get("in_battle_defeat_line", "")).strip_edges()
+		var post_ov: Variant = ctx.get("post_battle_lines", [])
+		var post_arr: Array = []
+		if post_ov is Array and not (post_ov as Array).is_empty():
+			post_arr = (post_ov as Array).duplicate()
+		else:
+			for pl in (stage3.get("post_battle", PackedStringArray()) as PackedStringArray):
+				post_arr.append(str(pl))
+		var pre_arr_s3: Array = []
+		for prl in (stage3.get("pre_battle", PackedStringArray()) as PackedStringArray):
+			pre_arr_s3.append(str(prl))
+		_battle_dialogue_id = tid if not tid.is_empty() else str(stage3.get("archetype", "ruin_maniac"))
+		_battle_dialogue_entry = {
+			"speaker": tname if not tname.is_empty() else str(stage3.get("speaker", "Trainer")),
+			"archetype": str(stage3.get("archetype", "ruin_maniac")),
+			"pre_battle": pre_arr_s3,
+			"in_battle_defeat": defeat_ov if not defeat_ov.is_empty() else str(stage3.get("in_battle_defeat", "")),
+			"post_battle_win": post_arr,
+			"post_battle_loss": ["Patch up at the Med-Bay and come back whenever you're ready for a rematch!"],
+		}
+	if _battle_dialogue_entry.is_empty():
+		return
+	var pre_arr: Array = _battle_dialogue_entry.get("pre_battle", []) as Array
+	if not pre_arr.is_empty():
+		for ln in pre_arr:
+			last_battle_dialogue_lines.append(str(ln))
+		var spk := str(_battle_dialogue_entry.get("speaker", "Trainer"))
+		if bool(ctx.get("show_pre_battle_dialogue_box", false)):
+			_present_battle_dialogue_box(spk, last_battle_dialogue_lines)
+		else:
+			enqueue_battle_toast("%s: \"%s\"" % [spk, str(pre_arr[0])], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 3.4)
+
+
+func trigger_battle_dialogue_mid(event_key: String) -> String:
+	if _battle_dialogue_entry.is_empty():
+		return ""
+	var clean_key := event_key.strip_edges()
+	if clean_key.is_empty() or _battle_dialogue_fired.has(clean_key):
+		return ""
+	var mid_dict: Dictionary = _battle_dialogue_entry.get("mid_battle", {}) as Dictionary
+	if not mid_dict.has(clean_key):
+		return ""
+	# Smart pacing cooldown during live real-time auto-battles so rapid crits/HP thresholds never flood banners!
+	var is_priority := clean_key in ["on_apex_part_break", "on_enemy_primal_ready"]
+	if not is_priority and _battle_elapsed_sec > 0.15 and (_battle_elapsed_sec - _last_mid_dialogue_time) < BATTLE_DIALOGUE_MID_COOLDOWN_SEC:
+		return ""
+	var line := str(mid_dict[clean_key]).strip_edges()
+	if line.is_empty():
+		return ""
+	_battle_dialogue_fired[clean_key] = true
+	_last_mid_dialogue_time = _battle_elapsed_sec
+	var spk := str(_battle_dialogue_entry.get("speaker", "Trainer"))
+	var banner := "%s: \"%s\"" % [spk, line]
+	enqueue_battle_toast(banner, Color("#1A1B20"), Color("#F4A236"), Color("#FFF4D4"), 3.4)
+	return line
+
+
+func _trigger_post_battle_dialogue(did_win: bool) -> void:
+	if _battle_dialogue_entry.is_empty():
+		return
+	var spk := str(_battle_dialogue_entry.get("speaker", "Trainer"))
+	var key := "post_battle_win" if did_win else "post_battle_loss"
+	var raw_lines: Array = _battle_dialogue_entry.get(key, []) as Array
+	var defeat_quote := str(_battle_dialogue_entry.get("in_battle_defeat", "")).strip_edges() if did_win else ""
+	if not defeat_quote.is_empty():
+		last_in_battle_defeat_line = defeat_quote
+	last_battle_dialogue_lines.clear()
+	if did_win and not defeat_quote.is_empty():
+		last_battle_dialogue_lines.append(defeat_quote)
+	for ln in raw_lines:
+		var s := str(ln).strip_edges()
+		if not s.is_empty() and not last_battle_dialogue_lines.has(s):
+			last_battle_dialogue_lines.append(s)
+	if last_battle_dialogue_lines.is_empty():
+		return
+	var toast_line := defeat_quote if (did_win and not defeat_quote.is_empty()) else str(last_battle_dialogue_lines[0])
+	enqueue_battle_toast("%s: \"%s\"" % [spk, toast_line], Color("#1A1B20"), Color("#C8944A"), Color("#FFF2CE"), 4.2)
+	if DisplayServer.get_name() != "headless" and bool(_battle_context.get("show_post_battle_dialogue_box", false)):
+		_present_battle_dialogue_box(spk, last_battle_dialogue_lines)
+
+
+func _present_battle_dialogue_box(speaker: String, lines: Array[String]) -> void:
+	if lines.is_empty():
+		return
+	if not is_instance_valid(_battle_dialogue_box):
+		_battle_dialogue_box = AmberDialogueBox.new()
+		_battle_dialogue_box.name = "BattleDialogueBox"
+		_battle_dialogue_box.dialogue_finished.connect(func() -> void:
+			set_battle_pause_reason("battle_dialogue", false)
+		)
+		add_child(_battle_dialogue_box)
+	var char_id := "rival_vex" if speaker.to_lower().contains("vex") else ("warden_taro" if speaker.to_lower().contains("taro") else "narrator")
+	var payload: Array = []
+	for ln in lines:
+		payload.append({ "speaker": char_id, "name": speaker, "text": ln })
+	if not _battle_over:
+		set_battle_pause_reason("battle_dialogue", true)
+	_battle_dialogue_box.open_lines(payload, true)
+
+
+func _on_player_unit_fainted(unit: Dictionary, party_idx: int = -1) -> Dictionary:
+	if unit.is_empty():
+		return {}
+	var simulated := GameState.is_simulated_battle(_battle_context)
+	if not GameState.extinction_mode_enabled or simulated:
+		return {}
+	unit["hp"] = 0
+	unit["is_extinct"] = true
+	var p_idx := party_idx
+	if p_idx < 0:
+		p_idx = GameState.party.find(unit)
+	var fallen_zone := str(_battle_context.get("habitat_id", GameState.current_zone_id))
+	var rec := GameState.record_extinction_fallen(p_idx, fallen_zone, _battle_context)
+	var vault_rec := GameState.archive_unit_to_memorial_vault(unit, fallen_zone)
+	var dname := str(unit.get("display_name", str(unit.get("species_id", "???")).capitalize()))
+	var lv := int(unit.get("level", 1))
+	_set_log("EXTINCTION: %s (Lv.%d) fell and was enshrined in the Amber Memorial Vault." % [dname, lv])
+	return vault_rec if not vault_rec.is_empty() else rec
+
+
+func _show_extinction_run_over_summary(blackout_res: Dictionary) -> void:
+	var vault_count: int = GameState.amber_memorial_vault.size()
+	last_extinction_run_over = {
+		"title": "EXTINCTION RUN OVER",
+		"fallen_count": vault_count,
+		"cleared_trials": GameState.cleared_apex_trials.size(),
+		"zone_id": str(_battle_context.get("habitat_id", GameState.current_zone_id)),
+		"is_total_extinction": bool(blackout_res.get("is_total_extinction", true)),
+	}
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	if is_instance_valid(_extinction_run_over_panel):
+		_extinction_run_over_panel.queue_free()
+	var layer_ov := CanvasLayer.new()
+	layer_ov.name = "ExtinctionRunOverLayer"
+	layer_ov.layer = 96
+	add_child(layer_ov)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer_ov.add_child(center)
+	var pnl := PanelContainer.new()
+	pnl.name = "ExtinctionRunOverSummary"
+	pnl.custom_minimum_size = Vector2(248.0, 128.0)
+	pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
+	center.add_child(pnl)
+	_extinction_run_over_panel = pnl
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 5)
+	pnl.add_child(vb)
+	var f := MesozoicUIStyle.get_pixel_font()
+	var t_lbl := Label.new()
+	t_lbl.text = "EXTINCTION RUN OVER"
+	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_lbl.add_theme_font_override("font", f)
+	t_lbl.add_theme_font_size_override("font_size", 9)
+	t_lbl.add_theme_color_override("font_color", Color("#FF6E5A"))
+	vb.add_child(t_lbl)
+	var b_lbl := Label.new()
+	b_lbl.text = "Your entire party fell in Extinction Mode.\nFallen enshrined in Amber Memorial Vault: %d\nApex Crests Earned: %d / 8" % [vault_count, GameState.cleared_apex_trials.size()]
+	b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b_lbl.add_theme_font_override("font", f)
+	b_lbl.add_theme_font_size_override("font_size", 6)
+	b_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_CREAM_TEXT)
+	vb.add_child(b_lbl)
+	var ok_btn := Button.new()
+	ok_btn.text = "RETURN TO TITLE"
+	MesozoicUIStyle.style_bronze_button(ok_btn, f, 6, true)
+	ok_btn.pressed.connect(func() -> void:
+		layer_ov.queue_free()
+		if blackout_perform_scene_change and get_tree() != null:
+			get_tree().change_scene_to_file("res://ui/title_screen.tscn")
+	)
+	vb.add_child(ok_btn)
 
 
 func _show_expedition_catch_and_swap_bar() -> void:
@@ -2190,22 +4802,94 @@ func _refresh_extinction_catch_ui() -> void:
 	var notice := str(catch_state.get("notice", ""))
 
 	if is_instance_valid(_catch_btn):
-		var mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower()
+		var mode := str(_battle_context.get("mode", "trainer" if bool(_battle_context.get("is_trainer_battle", false)) else "wild")).strip_edges().to_lower()
+		if bool(_battle_context.get("is_trainer_battle", false)):
+			mode = "trainer"
 		var is_leg := bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false))
-		var show_btn := (mode == "wild" or is_leg) and not GameState.is_simulated_battle(_battle_context)
+		var is_trio_boss := active_battle_format == BattleConfig.BattleFormat.STORY_TRIO_BOSS_1V3
+		var show_btn := (mode == "wild" or is_leg) and (not is_trio_boss) and not GameState.is_simulated_battle(_battle_context)
 		_catch_btn.visible = show_btn
 		_catch_btn.disabled = not allowed
-		_catch_btn.tooltip_text = notice if not notice.is_empty() else "Throw an Amber Catch Orb"
+		_catch_btn.tooltip_text = notice if not notice.is_empty() else "[C] Throw Pokéball • [V] Cycle Ball"
+		if is_instance_valid(_catch_divider):
+			_catch_divider.visible = show_btn
+		_refresh_ball_quick_throw_slot()
+	if is_instance_valid(_nectar_btn):
+		var nectar_qty: int = int(GameState.bag.get("amber_nectar", 0)) if GameState != null else 0
+		_nectar_btn.visible = nectar_qty > 0 and not GameState.is_simulated_battle(_battle_context)
+		_nectar_btn.tooltip_text = "Use Amber-Nectar x%d (100%% HP & Cure All Status)" % nectar_qty
 
 	if is_instance_valid(battle_hud):
 		battle_hud.set_extinction_catch_notice(reason == "extinction_zone_used", notice)
 
 
+func use_amber_nectar_in_battle() -> Dictionary:
+	## Uses blended Amber-Nectar right inside PB Ranked combat: restores 100% HP & cures all status conditions!
+	if _battle_over or player_battler == null or player_battler.hp <= 0 or GameState == null:
+		return { "ok": false, "reason": "not_active" }
+	if GameState.is_simulated_battle(_battle_context):
+		return { "ok": false, "reason": "simulated_battle" }
+	var qty := int(GameState.bag.get("amber_nectar", 0))
+	if qty <= 0:
+		return { "ok": false, "reason": "no_item" }
+	var needs_heal: bool = player_battler.hp < player_battler.max_hp
+	var had_status: bool = player_battler.status != ArenaBattler.StatusCondition.NONE
+	if not needs_heal and not had_status:
+		return { "ok": false, "reason": "already_healthy" }
+
+	GameState.bag["amber_nectar"] = qty - 1
+	if int(GameState.bag["amber_nectar"]) <= 0:
+		GameState.bag.erase("amber_nectar")
+
+	var healed: int = player_battler.max_hp - player_battler.hp
+	player_battler.hp = player_battler.max_hp
+	player_battler.clear_status()
+	player_battler.hp_changed.emit(player_battler.hp, player_battler.max_hp)
+	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+		GameState.party[_active_party_idx]["hp"] = player_battler.max_hp
+		GameState.party[_active_party_idx]["status"] = ""
+		GameState.party_changed.emit()
+
+	if AudioManager != null:
+		AudioManager.play_sfx("stat_up", 0.02, -1.5, "SFX_UI")
+	_set_log("Amber-Nectar restored %s to 100%% HP & cured all status!" % player_battler.display_name)
+	_refresh_extinction_catch_ui()
+	return { "ok": true, "healed": healed, "cured_status": had_status }
+
+
+func _set_wild_target_absorbed_hidden(hidden: bool) -> void:
+	## Completely hides the wild creature (2D battler, 3D Sprite3D rig, shadow, ring & overhead HP bar)
+	## once absorbed into a Poké Ball so it is NEVER standing behind the shaking/caught ball!
+	if is_instance_valid(enemy_battler):
+		enemy_battler.visible = not hidden
+	if is_instance_valid(_enemy_sprite):
+		_enemy_sprite.visible = not hidden
+	if is_instance_valid(hd2d_stage):
+		for ef in hd2d_stage.enemy_fighters:
+			if is_instance_valid(ef):
+				ef.set_absorbed_into_ball(hidden)
+	if is_instance_valid(pb_engine):
+		for ef in pb_engine.enemy_fighters:
+			if is_instance_valid(ef):
+				ef.set_absorbed_into_ball(hidden)
+
+
+func throw_capture_orb(preferred_orb_id: String = "") -> void:
+	_preferred_throw_orb_id = preferred_orb_id.strip_edges().to_lower()
+	_on_catch_orb_pressed()
+	_preferred_throw_orb_id = ""
+
+
+var _preferred_throw_orb_id: String = ""
+
+
 func _on_catch_orb_pressed() -> void:
+	if is_instance_valid(active_capture_sequence):
+		return
 	var can_stun_catch := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0 and enemy_battler != null
 	if enemy_battler == null or (not can_stun_catch and (_battle_over or enemy_battler.hp <= 0)):
 		return
-	var catch_state := GameState.can_use_catch_orb_in_battle(_battle_context)
+	var catch_state := CaptureSystem.can_throw_orb(_battle_context)
 	if not bool(catch_state.get("allowed", false)):
 		var notice := str(catch_state.get("notice", "Cannot catch this opponent!"))
 		_set_log(notice)
@@ -2214,19 +4898,57 @@ func _on_catch_orb_pressed() -> void:
 	is_enemy_stunned_for_catch = false
 	stun_to_catch_timer = 0.0
 	if is_instance_valid(_catch_btn):
-		_catch_btn.text = "CATCH ORB"
+		_catch_btn.tooltip_text = "[C] Throw Pokéball"
 		_catch_btn.disabled = true
 
-	var used_orb_id := "amber_orb"
-	for orb_candidate in ["amber_orb", "great_orb", "chrono_orb", "ultra_orb", "apex_orb", "dusk_orb"]:
+	var used_orb_id := ""
+	var found_orb := false
+	var orb_candidates: Array[String] = []
+	for oid in CaptureSystem.ORB_ORDER:
+		orb_candidates.append(oid)
+	if _catch_orb_throws_used > 0:
+		for qb in ["quick_ball", "quick_orb"]:
+			if orb_candidates.has(qb):
+				orb_candidates.erase(qb)
+				orb_candidates.append(qb)
+	var effective_pref := _preferred_throw_orb_id if not _preferred_throw_orb_id.is_empty() else _selected_ball_id
+	if not effective_pref.is_empty():
+		var pref_c := effective_pref.strip_edges().to_lower()
+		orb_candidates.erase(pref_c)
+		orb_candidates.insert(0, pref_c)
+		# Also support alias fallback if user clicked a combined canonical stack
+		var pref_norm := PokeBallDatabase.normalize_ball_id(pref_c)
+		if pref_norm != pref_c:
+			orb_candidates.erase(pref_norm)
+			orb_candidates.insert(1, pref_norm)
+	for orb_candidate in orb_candidates:
 		if int(GameState.bag.get(orb_candidate, 0)) > 0:
 			used_orb_id = orb_candidate
+			found_orb = true
 			GameState.bag[orb_candidate] = maxi(0, int(GameState.bag[orb_candidate]) - 1)
 			if int(GameState.bag[orb_candidate]) == 0:
 				GameState.bag.erase(orb_candidate)
 			break
-	if AudioManager != null:
-		AudioManager.play_sfx("orb_throw")
+	if not found_orb:
+		_set_log("No Poké Balls left in your Bag!")
+		BattleSFX.play_cue("cancel", self)
+		if is_instance_valid(_catch_btn):
+			_catch_btn.disabled = false
+		return
+	var is_first_throw: bool = (_catch_orb_throws_used == 0)
+	_catch_orb_throws_used += 1
+	# Immediately fade out any active upper "Wild [Species] appeared!" banner as the Poké Ball is thrown
+	fade_out_encounter_banner(0.20)
+
+	# Populate live battle context so all 23 canonical ball formulas (Quick, Timer, Dive, Level, Love, etc.) are exact!
+	var roll_ctx: Dictionary = _battle_context.duplicate(true)
+	roll_ctx["battle_elapsed_sec"] = _battle_elapsed_sec
+	roll_ctx["weather"] = GameState.current_weather if GameState != null else "clear"
+	if is_instance_valid(player_battler):
+		roll_ctx["active_player_level"] = player_battler.level
+		roll_ctx["active_player_species_id"] = player_battler.species_id
+	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+		roll_ctx["active_player_gender"] = str(GameState.party[_active_party_idx].get("gender", "M"))
 
 	var caught_mon: Dictionary
 	if not _active_enemy_dict.is_empty() and bool(_active_enemy_dict.get("is_fused", false)):
@@ -2253,6 +4975,18 @@ func _on_catch_orb_pressed() -> void:
 	caught_mon["held_item"] = enemy_battler.held_item
 	caught_mon["ability"] = enemy_battler.ability
 	caught_mon["is_shiny"] = enemy_battler.is_shiny
+	caught_mon["is_alpha"] = enemy_battler.is_alpha
+	caught_mon["is_shadow"] = enemy_battler.is_shadow
+	if not enemy_battler.anomaly_variant.is_empty():
+		caught_mon["anomaly_variant"] = enemy_battler.anomaly_variant
+		GameState.record_anomaly_encounter(enemy_battler.species_id, enemy_battler.anomaly_variant, true, false, enemy_battler.is_shiny)
+	if _battle_context.get("encounter") is Dictionary:
+		var enc_meta: Dictionary = _battle_context["encounter"] as Dictionary
+		if bool(enc_meta.get("has_hidden_ability", false)):
+			caught_mon["has_hidden_ability"] = true
+			caught_mon["hidden_ability_unlocked"] = true
+		if not str(enc_meta.get("rare_egg_move", "")).is_empty():
+			caught_mon["rare_egg_move"] = str(enc_meta["rare_egg_move"])
 	caught_mon["origin_zone"] = str(_battle_context.get("extinction_zone_id", GameState.current_zone_id))
 	var caught_moves: Array[String] = []
 	for mv in enemy_battler.moves:
@@ -2260,27 +4994,169 @@ func _on_catch_orb_pressed() -> void:
 			caught_moves.append(mv.move_id)
 	if not caught_moves.is_empty():
 		caught_mon["moves"] = caught_moves
+	PokeBallDatabase.apply_post_catch_ball_effects(caught_mon, used_orb_id)
+
+	var should_animate_capture := (animate_capture_sequence and DisplayServer.get_name() != "headless") or force_capture_sequence_ui
+	var played_catch_fanfare := false
+	if should_animate_capture:
+		var roll := CaptureSequence.compute_catch_roll(
+			enemy_battler, used_orb_id, can_stun_catch, force_guaranteed_catch, roll_ctx, is_first_throw, force_critical_capture
+		)
+		var will_catch := bool(roll.get("caught", true))
+		var is_crit_cap := bool(roll.get("is_critical_capture", false))
+		if force_catch_outcome > 0:
+			will_catch = true
+		elif force_catch_outcome < 0:
+			will_catch = false
+		var wobbles := 1 if is_crit_cap else (3 if will_catch else clampi(int(roll.get("wobbles", 2)), 1, 2))
+		var was_engine_active := is_instance_valid(pb_engine) and pb_engine.battle_active
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+		if is_instance_valid(battle_hud):
+			battle_hud.set_capture_sequence_active(true)
+		var impact_screen := Vector2(262.0, 126.0)
+		var target_xz := Vector2(3.6, -1.2)
+		if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+			var ef_tgt := pb_engine.get_targeted_enemy_fighter()
+			if is_instance_valid(ef_tgt):
+				target_xz = ef_tgt.arena_pos_xz
+				impact_screen = hd2d_stage.project_fighter_screen_pos(ef_tgt.arena_pos_xz, 0.85)
+		var seq := CaptureSequence.new()
+		seq.name = "CaptureSequence"
+		seq.configure(
+			used_orb_id,
+			enemy_battler.species_id,
+			will_catch,
+			wobbles,
+			Vector2(74.0, 174.0),
+			impact_screen,
+			enemy_battler.is_shiny,
+			force_capture_sequence_ui and DisplayServer.get_name() == "headless",
+			is_crit_cap
+		)
+		seq.creature_absorbed.connect(_set_wild_target_absorbed_hidden.bind(true))
+		seq.creature_escaped.connect(_set_wild_target_absorbed_hidden.bind(false))
+		seq.capture_succeeded.connect(func() -> void:
+			if is_instance_valid(battle_hud):
+				battle_hud.hide_bottom_bar_for_catch_celebration(0.20)
+		)
+		var cap_stage := hd2d_stage
+		var cap_xz := target_xz
+		seq.camera_push_changed.connect(func(active: bool) -> void:
+			if is_instance_valid(cap_stage):
+				cap_stage.set_catch_camera_focus(active, cap_xz)
+		)
+		seq.capture_impact_hit.connect(func(strength: float) -> void:
+			if is_instance_valid(cap_stage):
+				cap_stage.add_shake(strength, 0.12)
+		)
+		active_capture_sequence = seq
+		add_child(seq)
+		await seq.sequence_finished
+		var wobbles_done := seq.get_wobbles_done()
+		var crit_air_triggered := seq.did_trigger_critical_air_stall()
+		if is_instance_valid(cap_stage):
+			cap_stage.set_catch_camera_focus(false)
+		if is_instance_valid(seq):
+			seq.queue_free()
+		active_capture_sequence = null
+
+		last_capture_summary = {
+			"ball_id": used_orb_id,
+			"caught": will_catch,
+			"wobbles": wobbles_done,
+			"is_critical_capture": is_crit_cap,
+			"crit_air_stall": crit_air_triggered,
+			"species_id": enemy_battler.species_id,
+		}
+
+		if not will_catch:
+			_set_wild_target_absorbed_hidden(false)
+			if is_instance_valid(battle_hud):
+				battle_hud.set_capture_sequence_active(false)
+			if is_instance_valid(pb_engine):
+				pb_engine.battle_active = was_engine_active
+			if is_instance_valid(_catch_btn):
+				_catch_btn.disabled = false
+			_set_log("%s broke free from the %s!" % [str(caught_mon["display_name"]), CaptureSequence.get_ball_display_name(used_orb_id)])
+			return
+		played_catch_fanfare = true
+		# Keep enemy & bottom command bar cleanly hidden once caught!
+		_set_wild_target_absorbed_hidden(true)
+		if is_instance_valid(battle_hud) and not battle_hud.is_bottom_bar_hidden_for_catch():
+			battle_hud.hide_bottom_bar_for_catch_celebration(0.20)
+	else:
+		if is_instance_valid(battle_hud):
+			battle_hud.hide_bottom_bar_for_catch_celebration(0.20)
+		if AudioManager != null:
+			AudioManager.play_catch_sfx("ball_throw")
 
 	var res := GameState.add_caught_creature(caught_mon, false)
+	var capture_flag_id := str(_battle_context.get("flag_on_capture", "")).strip_edges()
+	if not capture_flag_id.is_empty():
+		GameState.set_flag(capture_flag_id, true)
+	if is_roamer_battle and RoamingLegendaryManager != null and not roamer_species_id.is_empty():
+		RoamingLegendaryManager.mark_roamer_caught(roamer_species_id, false)
+		_roamer_state_persisted_this_battle = true
+		_hide_roamer_escape_banner()
+	if SideStoryManager != null:
+		SideStoryManager.on_battle_concluded(_battle_context, "caught")
+	if SyndicateStoryDirector != null:
+		SyndicateStoryDirector.on_battle_concluded(_battle_context, "caught")
+	if bool(_battle_context.get("is_static_apex", false)):
+		var apex_sp := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
+		if not apex_sp.is_empty():
+			GameState.mark_static_apex_caught(apex_sp, false)
+	if is_instance_valid(enemy_battler) and GameState.is_ancient_paradox(enemy_battler.species_id):
+		var drop_res := GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
+		if bool(drop_res.get("dropped", false)):
+			_set_log("Recovered a rare BOOSTER ENERGY from %s!" % enemy_battler.display_name)
+	var was_new_species := bool(res.get("was_new_species", false))
+	var dest_str := str(res.get("destination", "party"))
 	_battle_over = true
+	_revert_all_active_prml_forms()
 	_battle_exit_outcome = "catch"
 	_battle_exit_resolved = true
 	AudioManager.set_low_hp_alert(false)
 	AudioManager.set_battle_intensity("normal")
-	if AudioManager != null:
-		var v_jingle := "victory_boss" if _is_major_boss_battle() else ("victory_trainer" if str(_battle_context.get("mode", "wild")) == "trainer" else "victory_wild")
-		AudioManager.play_jingle(v_jingle)
+	if AudioManager != null and not played_catch_fanfare:
+		AudioManager.play_catch_fanfare()
 	battle_controller._battle_ended = true
-	BattleSFX.play_cue("orb_pop", self)
-	var dest_txt := "PARTY" if str(res.get("destination", "party")) == "party" else "AMBERBOX"
-	var orb_lbl := used_orb_id.replace("_", " ").to_upper()
+	var dest_txt := "PARTY" if dest_str == "party" else "AMBERBOX"
+	var orb_lbl := CaptureSequence.get_ball_display_name(used_orb_id).to_upper()
 	var msg := "CAUGHT %s (%s)! Sent to %s!" % [str(caught_mon["display_name"]).to_upper(), orb_lbl, dest_txt]
-	_set_log(msg)
-	if _victory_label != null:
-		_victory_label.text = msg
-	if _victory_panel != null:
-		_victory_panel.visible = true
 	GameState.resolve_battle_exit("catch", _battle_context)
+	if bool(caught_mon.get("is_alpha", false)) and not GameState.last_alpha_loot_summary.is_empty():
+		var sh_c := int(GameState.last_alpha_loot_summary.get("relic_shards", 1))
+		var cd_c := str(GameState.last_alpha_loot_summary.get("exp_candy_id", "exp_candy_m")).replace("_", " ").to_upper()
+		msg += "  |  +%d RELIC SHARD%s + %s!" % [sh_c, "S" if sh_c > 1 else "", cd_c]
+	_set_log(msg)
+
+	if should_animate_capture:
+		var dex_ui := PaleodexNewEntryUI.new()
+		dex_ui.name = "PaleodexNewEntryUI"
+		dex_ui.configure(caught_mon, dest_str, was_new_species, null)
+		active_paleodex_entry_ui = dex_ui
+		dex_ui.flow_completed.connect(func(nick: String) -> void:
+			active_paleodex_entry_ui = null
+			var final_name := nick.to_upper() if not nick.is_empty() else str(caught_mon["display_name"]).to_upper()
+			var final_msg := "CAUGHT %s (%s)! Sent to %s!" % [final_name, orb_lbl, dest_txt]
+			_set_log(final_msg)
+			if _victory_label != null:
+				_victory_label.text = final_msg
+			if _victory_panel != null:
+				_victory_panel.visible = true
+			if is_instance_valid(_victory_continue_btn):
+				_victory_continue_btn.call_deferred("grab_focus")
+		)
+		add_child(dex_ui)
+	else:
+		if _victory_label != null:
+			_victory_label.text = msg
+		if _victory_panel != null:
+			_victory_panel.visible = true
+		if is_instance_valid(_victory_continue_btn):
+			_victory_continue_btn.call_deferred("grab_focus")
 
 
 func _inject_bonus_move(b: ArenaBattler, bonus_move_id: String) -> void:
@@ -2330,6 +5206,7 @@ func _is_major_boss_battle() -> bool:
 		or bool(_battle_context.get("is_syndicate_boss", false))
 		or bool(_battle_context.get("is_epoch_councilor", false))
 		or bool(_battle_context.get("is_champion_battle", false))
+		or bool(_battle_context.get("is_superboss", false))
 	):
 		return true
 	var t_name := str(_battle_context.get("trainer_name", "")).to_lower()
@@ -2342,9 +5219,12 @@ func _is_major_boss_battle() -> bool:
 
 
 func _resolve_battle_bgm_id() -> String:
+	var explicit_bgm := str(_battle_context.get("battle_bgm", "")).strip_edges().to_lower()
+	if not explicit_bgm.is_empty():
+		return explicit_bgm
 	if AudioManager != null:
 		return AudioManager.get_scenario_bgm_id(AudioManager.resolve_battle_scenario(_battle_context))
-	if bool(_battle_context.get("is_champion_battle", false)):
+	if bool(_battle_context.get("is_champion_battle", false)) or bool(_battle_context.get("is_superboss", false)):
 		return "battle_champion"
 	if bool(_battle_context.get("is_legendary", false)) or bool(_battle_context.get("is_legendary_encounter", false)):
 		return "battle_legendary"
@@ -2357,41 +5237,904 @@ func _resolve_battle_bgm_id() -> String:
 	return "battle_wild"
 
 
+func _has_boss_ace_toast_eligible() -> bool:
+	return (
+		bool(_battle_context.get("is_superboss", false))
+		or bool(_battle_context.get("is_apex_trial", false))
+		or not str(_battle_context.get("trial_id", "")).strip_edges().is_empty()
+		or not str(_battle_context.get("dialogue_ace_toast", "")).strip_edges().is_empty()
+	)
+
+
+func trigger_boss_ace_toast(instant_showcase: bool = false, force_retrigger: bool = false) -> PanelContainer:
+	return trigger_superboss_ace_toast(instant_showcase, force_retrigger)
+
+
+func trigger_superboss_ace_toast(instant_showcase: bool = false, force_retrigger: bool = false, text_override: String = "", mark_fired: bool = true) -> PanelContainer:
+	## Slides in a compact top-right carved bronze-and-basalt portrait banner
+	## (frame_bronze_outer.png + portrait_bezel_bronze.png, ZERO StyleBoxFlat)
+	## displaying dialogue_ace_toast (or text_override for ace_send_out / defeat quips)
+	## for 3.0s WITHOUT pausing real-time combat.
+	if _superboss_ace_toast_fired and not force_retrigger:
+		return _superboss_ace_toast_panel
+
+	var sb_key := str(_battle_context.get("superboss_key", "")).strip_edges().to_lower()
+	var sb_data: SuperbossTrainerData = SuperbossTrainerData.load_from_json(sb_key) if not sb_key.is_empty() else null
+	var is_warden := bool(_battle_context.get("is_apex_trial", false)) or not str(_battle_context.get("trial_id", "")).strip_edges().is_empty()
+	var warden_prof: Dictionary = WardenIntroDirector.get_warden_profile(str(_battle_context.get("trial_id", _battle_context.get("trainer_name", "")))) if is_warden else {}
+
+	var toast_text := text_override.strip_edges()
+	if toast_text.is_empty():
+		toast_text = str(_battle_context.get("dialogue_ace_toast", "")).strip_edges()
+	if toast_text.is_empty() and sb_data != null:
+		toast_text = sb_data.dialogue_ace_toast.strip_edges()
+	if toast_text.is_empty() and not warden_prof.is_empty():
+		toast_text = str(warden_prof.get("ace_toast", "")).strip_edges()
+	if toast_text.is_empty():
+		return null
+
+	var speaker_name := str(_battle_context.get("trainer_name", sb_data.display_name if sb_data != null else str(warden_prof.get("warden_name", "CHAMPION")))).strip_edges()
+	var portrait_tex: Texture2D = null
+	var p_path := str(_battle_context.get("trainer_portrait_path", "")).strip_edges()
+	if not p_path.is_empty():
+		portrait_tex = SuperbossTrainerData._load_pixel_tex(p_path)
+	if portrait_tex == null and sb_data != null:
+		portrait_tex = sb_data.get_portrait_texture()
+	if portrait_tex == null and not warden_prof.is_empty():
+		portrait_tex = WardenIntroDirector.get_warden_portrait(str(_battle_context.get("trial_id", speaker_name)))
+
+	var bleep_pitch := float(_battle_context.get("bleep_pitch_scale", sb_data.bleep_pitch_scale if sb_data != null else 1.0))
+	var bleep_sfx := str(_battle_context.get("bleep_sfx_id", sb_data.bleep_sfx_id if sb_data != null else "dialogue_blip"))
+
+	_clear_superboss_ace_toast()
+	if mark_fired:
+		_superboss_ace_toast_fired = true
+
+	_superboss_ace_toast_layer = CanvasLayer.new()
+	_superboss_ace_toast_layer.name = "SuperbossAceToastLayer"
+	_superboss_ace_toast_layer.layer = 68
+	add_child(_superboss_ace_toast_layer)
+
+	var toast_root := Control.new()
+	toast_root.name = "AceToastViewportRoot"
+	toast_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	toast_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_superboss_ace_toast_layer.add_child(toast_root)
+
+	var vp_w: float = get_viewport_rect().size.x
+	if vp_w < 64.0:
+		vp_w = 384.0
+	var toast_w: float = 192.0
+	var toast_h: float = 42.0
+	var settled_x: float = vp_w - toast_w - 6.0
+	var settled_y: float = 45.0 # Cleanly below top-right [I]/[B] icons with crisp clearance above enemy HP bar!
+
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var panel := PanelContainer.new()
+	panel.name = "SuperbossAceToastPanel"
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.custom_minimum_size = Vector2(toast_w, toast_h)
+	panel.size = Vector2(toast_w, toast_h)
+	panel.position = Vector2(settled_x, settled_y)
+	panel.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 5.0, 9.0, 5.0)
+	)
+	toast_root.add_child(panel)
+	_superboss_ace_toast_panel = panel
+
+	var hb := HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hb.add_theme_constant_override("separation", 6)
+	panel.add_child(hb)
+
+	var bezel := PanelContainer.new()
+	bezel.name = "AceToastPortraitBezel"
+	bezel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bezel.custom_minimum_size = Vector2(32.0, 32.0)
+	bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bezel.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 3.0, 3.0, 3.0, 3.0)
+	)
+	hb.add_child(bezel)
+
+	var p_rect := TextureRect.new()
+	p_rect.name = "AceToastPortrait"
+	p_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	p_rect.texture = portrait_tex
+	p_rect.custom_minimum_size = Vector2(26.0, 26.0)
+	p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	bezel.add_child(p_rect)
+
+	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	vb.add_theme_constant_override("separation", 2)
+	hb.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_theme_constant_override("separation", 4)
+	vb.add_child(hdr)
+
+	var spk_icon := TextureRect.new()
+	spk_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spk_icon.texture = MesozoicUIStyle.make_amber_spark4_icon(7)
+	spk_icon.custom_minimum_size = Vector2(7.0, 7.0)
+	spk_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	spk_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	spk_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	spk_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr.add_child(spk_icon)
+
+	var spk_lbl := Label.new()
+	spk_lbl.name = "AceToastSpeakerLabel"
+	spk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spk_lbl.text = speaker_name.to_upper()
+	spk_lbl.add_theme_font_override("font", fnt)
+	spk_lbl.add_theme_font_size_override("font_size", 6)
+	spk_lbl.add_theme_color_override("font_color", Color("#FFD872"))
+	spk_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+	spk_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	spk_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	hdr.add_child(spk_lbl)
+
+	var body_lbl := Label.new()
+	body_lbl.name = "AceToastBodyLabel"
+	body_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	body_lbl.text = toast_text
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_lbl.add_theme_font_override("font", fnt)
+	body_lbl.add_theme_font_size_override("font_size", 5)
+	body_lbl.add_theme_color_override("font_color", Color("#F6F0E4"))
+	body_lbl.add_theme_color_override("font_shadow_color", Color("#090A0E"))
+	body_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	body_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	body_lbl.add_theme_constant_override("line_spacing", 1)
+	vb.add_child(body_lbl)
+
+	# Classic RPG dialogue bleep cadence cue (NO voice acting, NO battle pause)
+	if AudioManager != null:
+		if AudioManager.has_method("play_dialogue_bleep"):
+			AudioManager.play_dialogue_bleep(bleep_pitch, bleep_sfx, -6.0)
+		else:
+			AudioManager.play_sfx(bleep_sfx, 0.02, -6.0, "SFX_UI")
+
+	# Non-pausing slide-in (0.22s) -> 3.0s hold -> slide-out (0.24s) using strict sequential chaining
+	var offscreen_x: float = vp_w + 14.0
+	if instant_showcase:
+		panel.position = Vector2(settled_x, settled_y)
+		panel.modulate.a = 1.0
+		if is_inside_tree():
+			_superboss_ace_toast_tween = create_tween()
+			_superboss_ace_toast_tween.tween_interval(SUPERBOSS_ACE_TOAST_HOLD_SEC)
+			_superboss_ace_toast_tween.tween_property(panel, "position:x", offscreen_x, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			_superboss_ace_toast_tween.parallel().tween_property(panel, "modulate:a", 0.0, 0.20)
+			_superboss_ace_toast_tween.tween_callback(_clear_superboss_ace_toast)
+	else:
+		panel.position = Vector2(offscreen_x, settled_y)
+		panel.modulate.a = 0.0
+		if is_inside_tree():
+			_superboss_ace_toast_tween = create_tween()
+			_superboss_ace_toast_tween.tween_property(panel, "position:x", settled_x, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			_superboss_ace_toast_tween.parallel().tween_property(panel, "modulate:a", 1.0, 0.16)
+			_superboss_ace_toast_tween.tween_interval(SUPERBOSS_ACE_TOAST_HOLD_SEC)
+			_superboss_ace_toast_tween.tween_property(panel, "position:x", offscreen_x, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			_superboss_ace_toast_tween.parallel().tween_property(panel, "modulate:a", 0.0, 0.20)
+			_superboss_ace_toast_tween.tween_callback(_clear_superboss_ace_toast)
+	return panel
+
+
+func _clear_superboss_ace_toast() -> void:
+	if is_instance_valid(_superboss_ace_toast_tween):
+		_superboss_ace_toast_tween.kill()
+	_superboss_ace_toast_tween = null
+	if is_instance_valid(_superboss_ace_toast_layer):
+		_superboss_ace_toast_layer.queue_free()
+	_superboss_ace_toast_layer = null
+	_superboss_ace_toast_panel = null
+
+
+func is_superboss_ace_toast_visible() -> bool:
+	return is_instance_valid(_superboss_ace_toast_panel) and _superboss_ace_toast_panel.visible
+
+
+func get_superboss_ace_toast_panel() -> PanelContainer:
+	return _superboss_ace_toast_panel
+
+
+func _on_battler_callout_triggered(text: String, color: Color, is_player_side: bool) -> void:
+	if text.strip_edges().is_empty():
+		return
+	var target_xz := Vector2(-2.2, 0.0) if is_player_side else Vector2(2.2, 0.0)
+	if is_instance_valid(pb_engine):
+		var flist: Array[BattleFighterNode] = pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if not flist.is_empty() and is_instance_valid(flist[0]):
+			target_xz = flist[0].arena_pos_xz
+	_spawn_floating_popup(target_xz, text, color, 7, 3.65, "relic_callout")
+	_set_log(text)
+
+
+func _on_battler_ability_proc(ability_name: String, accent_color: Color, detail_text: String, is_player_side: bool) -> void:
+	## Displays carved-bronze [ABILITY NAME] HUD toast + subtle elemental glint VFX on proc!
+	if is_instance_valid(battle_hud):
+		battle_hud.show_ability_proc_toast(is_player_side, ability_name, accent_color, detail_text)
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var flist: Array[BattleFighterNode] = pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if not flist.is_empty() and is_instance_valid(flist[0]):
+			hd2d_stage.spawn_impact_burst(flist[0].arena_pos_xz, accent_color.lightened(0.20), 0.48, "", Vector2.UP, false)
+
+
+func get_last_ability_toast_text(is_player_side: bool) -> String:
+	if not is_instance_valid(battle_hud):
+		return ""
+	var side_key := "player" if is_player_side else "enemy"
+	var panels: Variant = battle_hud.get("_ability_toast_panels")
+	if panels is Dictionary and (panels as Dictionary).has(side_key):
+		var pnl := (panels as Dictionary)[side_key] as Control
+		if is_instance_valid(pnl):
+			var lbl := pnl.get_node_or_null("ToastRow/AbilityNameLabel") as Label
+			if is_instance_valid(lbl):
+				return lbl.text
+	return ""
+
+
+func get_active_relic_combat_summary(battler: ArenaBattler) -> Dictionary:
+	if battler == null:
+		return {}
+	var rid := battler.get_held_item_id()
+	var rdef := RelicManager.get_relic_data(rid)
+	var cd_mods := RelicManager.on_cooldown_calc(battler, null)
+	return {
+		"relic_id": rid,
+		"display_name": str(rdef.get("display_name", rdef.get("name", ""))),
+		"cooldown_mult": float(cd_mods.get("cooldown_mult", 1.0)),
+		"move_speed_mult": float(cd_mods.get("move_speed_mult", 1.0)),
+		"primal_charge_mult": battler.get_primal_charge_multiplier(),
+		"monarch_endure_ready": bool(rdef.get("once_endure", false)) and not battler._monarch_endure_used,
+	}
+
+
 func _finish_and_exit_battle(outcome: String) -> void:
+	_revert_all_active_prml_forms()
+	clear_all_battle_pauses()
+	if AnomalyAudioManager != null:
+		AnomalyAudioManager.stop_anomaly_boss_bgm()
+	if outcome == "victory" and is_instance_valid(enemy_battler) and AnomalyVariantDB.is_valid_variant(enemy_battler.anomaly_variant):
+		GameState.record_anomaly_encounter(enemy_battler.species_id, enemy_battler.anomaly_variant, false, true, enemy_battler.is_shiny)
 	if AudioManager != null:
 		AudioManager.set_low_hp_alert(false)
 		AudioManager.set_battle_intensity("normal")
+		AudioManager.reset_triple_boss_audio_state()
+		if AudioManager.is_jingle_playing:
+			AudioManager.stop_jingle()
 		if outcome != "blackout":
 			AudioManager.resume_overworld_bgm()
 	if is_instance_valid(arena_environment):
 		arena_environment.clear_trial_hazards()
 	if not _battle_exit_resolved:
 		_battle_exit_resolved = true
+		if is_roamer_battle and not _roamer_state_persisted_this_battle and outcome != "catch" and outcome != "victory" and RoamingLegendaryManager != null and is_instance_valid(enemy_battler) and enemy_battler.hp > 0:
+			_roamer_state_persisted_this_battle = true
+			RoamingLegendaryManager.save_roamer_battle_state(
+				roamer_species_id,
+				enemy_battler.hp,
+				enemy_battler.max_hp,
+				ArenaBattler.status_to_string(enemy_battler.status),
+				enemy_battler.is_shiny,
+				true,
+				false
+			)
+		_hide_roamer_escape_banner()
+		if SideStoryManager != null and outcome != "catch":
+			SideStoryManager.on_battle_concluded(_battle_context, outcome)
+		if SyndicateStoryDirector != null:
+			SyndicateStoryDirector.on_battle_concluded(_battle_context, outcome)
+		if outcome == "victory" and is_instance_valid(enemy_battler) and GameState.is_ancient_paradox(enemy_battler.species_id):
+			GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
 		GameState.resolve_battle_exit(outcome, _battle_context)
 	GameState.return_from_battle(outcome, "res://scenes/overworld.tscn")
+
+
+func _rebuild_bench_switch_strip() -> void:
+	if not is_instance_valid(_bench_strip):
+		return
+	for ch in _bench_strip.get_children():
+		_bench_strip.remove_child(ch)
+		ch.queue_free()
+	_bench_slot_widgets.clear()
+
+	# Collect active party indices (1 in 1v1, 2 in 2v2) so only bench creatures show as switch targets
+	var active_indices: Array[int] = [_active_party_idx]
+	if is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		active_indices.clear()
+		for pf in pb_engine.player_fighters:
+			if is_instance_valid(pf) and is_instance_valid(pf.battler) and pf.battler.party_index >= 0:
+				active_indices.append(pf.battler.party_index)
+
+	var bench_indices: Array[int] = []
+	for i in range(GameState.party.size()):
+		if active_indices.has(i):
+			continue
+		if bool(GameState.party[i].get("is_egg", false)):
+			continue
+		bench_indices.append(i)
+
+	if is_instance_valid(battle_hud):
+		battle_hud.set_bench_dock_visible(not bench_indices.is_empty())
+	_bench_strip.visible = not bench_indices.is_empty()
+	_bench_strip.add_theme_constant_override("separation", 2 if bench_indices.size() <= 3 else 1)
+
+	var card_w: float = 17.5 if bench_indices.size() <= 2 else (14.5 if bench_indices.size() == 3 else (12.5 if bench_indices.size() == 4 else 10.5))
+	for p_idx in bench_indices:
+		var m: Dictionary = GameState.party[p_idx]
+		var sp_id := str(m.get("species_id", "kindlony")).to_lower()
+		var hp_val := int(m.get("hp", 0))
+		var max_hp_val := maxi(1, int(m.get("max_hp", 1)))
+		var ratio := clampf(float(hp_val) / float(max_hp_val), 0.0, 1.0)
+		var is_alive := hp_val > 0
+
+		var btn := Button.new()
+		btn.name = "BenchSlot_%d" % p_idx
+		btn.focus_mode = Control.FOCUS_NONE
+		btn.custom_minimum_size = Vector2(card_w, 24.0)
+		btn.tooltip_text = "[TAB] Switch to %s (%d/%d HP)" % [str(m.get("display_name", sp_id.capitalize())), hp_val, max_hp_val]
+		btn.disabled = not is_alive
+		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), Color("#8C6239"), 2, 2, 2, false))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#25231C"), Color("#F4A236"), 2, 2, 2, false))
+		btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), Color("#4A3A2A"), 2, 2, 2, true))
+		var cap_idx := p_idx
+		btn.pressed.connect(func() -> void: _on_bench_slot_clicked(cap_idx))
+
+		var icon := TextureRect.new()
+		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.anchor_left = 0.12
+		icon.anchor_right = 0.88
+		icon.anchor_top = 0.14
+		icon.anchor_bottom = 0.74
+		var bench_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else sp_id
+		var sp_tex := FusionSpriteBuilder._resolve_base_texture(bench_vis_id)
+		if sp_tex == null:
+			sp_tex = BW2SpriteAtlas.get_species_texture(bench_vis_id)
+		icon.texture = sp_tex
+		icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
+		btn.add_child(icon)
+
+		# Crisp HP micro-bar comfortably inset inside widened bench slot
+		var hp_bg := ColorRect.new()
+		hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_bg.color = Color(0.09, 0.11, 0.15, 0.94)
+		hp_bg.anchor_left = 0.14
+		hp_bg.anchor_right = 0.86
+		hp_bg.anchor_top = 1.0
+		hp_bg.anchor_bottom = 1.0
+		hp_bg.offset_top = -4.6
+		hp_bg.offset_bottom = -2.0
+		btn.add_child(hp_bg)
+
+		var hp_fill := ColorRect.new()
+		hp_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		hp_fill.color = Color(0.20, 0.86, 0.44) if ratio > 0.5 else (Color(0.96, 0.76, 0.18) if ratio > 0.22 else Color(0.94, 0.26, 0.26))
+		hp_fill.anchor_left = 0.0
+		hp_fill.anchor_top = 0.0
+		hp_fill.anchor_bottom = 1.0
+		hp_fill.anchor_right = ratio
+		hp_bg.add_child(hp_fill)
+
+		_bench_strip.add_child(btn)
+		_bench_slot_widgets.append({ "party_index": p_idx, "button": btn, "hp_fill": hp_fill, "icon": icon })
+
+
+func _update_bench_strip_states() -> void:
+	var trapped := is_instance_valid(_switch_proxy_btn) and _switch_proxy_btn.disabled
+	var sw_cd := pb_engine.get_focused_player_fighter().switch_cd if (is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter())) else 0.0
+	for entry in _bench_slot_widgets:
+		var p_idx: int = int(entry["party_index"])
+		var btn: Button = entry["button"] as Button
+		var hp_fill: ColorRect = entry["hp_fill"] as ColorRect
+		var icon: TextureRect = entry["icon"] as TextureRect
+		if not is_instance_valid(btn) or p_idx < 0 or p_idx >= GameState.party.size():
+			continue
+		var m: Dictionary = GameState.party[p_idx]
+		var hp_val := int(m.get("hp", 0))
+		var max_hp_val := maxi(1, int(m.get("max_hp", 1)))
+		var ratio := clampf(float(hp_val) / float(max_hp_val), 0.0, 1.0)
+		var is_alive := hp_val > 0
+		btn.disabled = (not is_alive) or trapped or (sw_cd > 0.05)
+		if is_instance_valid(hp_fill):
+			hp_fill.anchor_right = ratio
+			hp_fill.color = Color(0.20, 0.86, 0.44) if ratio > 0.5 else (Color(0.96, 0.76, 0.18) if ratio > 0.22 else Color(0.94, 0.26, 0.26))
+		if is_instance_valid(icon):
+			icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
+
+
+func _on_bench_slot_clicked(target_idx: int) -> void:
+	if _battle_over or target_idx < 0 or target_idx >= GameState.party.size():
+		return
+	if int(GameState.party[target_idx].get("hp", 0)) <= 0:
+		return
+	if _awaiting_faint_switch:
+		if is_instance_valid(tactical_swap_wheel) and tactical_swap_wheel.is_open:
+			tactical_swap_wheel.close_wheel(true)
+		_switch_to_party_member(target_idx)
+		return
+	if is_instance_valid(pb_engine):
+		var focused_f := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(focused_f) and focused_f.switch_cd > 0.05:
+			_set_log("Switch recharging (%.1fs)!" % focused_f.switch_cd)
+			return
+	if not battle_controller.request_manual_switch(true, target_idx):
+		_set_log("Can't switch! %s is trapped!" % player_battler.display_name)
+	else:
+		_used_tactical_swap_this_battle = true
+		if is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter()):
+			pb_engine.start_slot_switch_cooldown(pb_engine.get_focused_player_fighter())
+		_rebuild_bench_switch_strip()
+
+
+func _make_amber_nectar_icon() -> ImageTexture:
+	## Crisp 9x9 pixel-art golden Amber-Nectar flask icon for the carved-basalt tactical dock.
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cork := Color("#8C6239")
+	var rim := Color("#3E2B18")
+	var gold := Color("#F4A236")
+	var bright := Color("#FFE699")
+	for p: Vector2i in [Vector2i(4, 0), Vector2i(3, 1), Vector2i(4, 1), Vector2i(5, 1)]:
+		img.set_pixel(p.x, p.y, cork)
+	for p: Vector2i in [Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(6, 3), Vector2i(1, 4), Vector2i(7, 4), Vector2i(1, 5), Vector2i(7, 5), Vector2i(1, 6), Vector2i(7, 6), Vector2i(2, 7), Vector2i(6, 7), Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 8)]:
+		img.set_pixel(p.x, p.y, rim)
+	for y in range(3, 8):
+		for x in range(2, 7):
+			if (y == 3 or y == 7) and (x == 2 or x == 6):
+				continue
+			img.set_pixel(x, y, gold)
+	for p: Vector2i in [Vector2i(4, 2), Vector2i(3, 4), Vector2i(3, 5), Vector2i(4, 5)]:
+		img.set_pixel(p.x, p.y, bright)
+	return ImageTexture.create_from_image(img)
+
+
+func _draw_primal_hex_gauge(hex_gauge: Control, p_btn: Button) -> void:
+	## Ornate circular amber-gold Primal Awakening gauge ring with recessed basalt core,
+	## smooth rising amber fill, progress arc sweep, and cardinal bronze rivets!
+	if not is_instance_valid(hex_gauge) or not is_instance_valid(p_btn):
+		return
+	var s := hex_gauge.size
+	if s.x < 8.0 or s.y < 10.0:
+		return
+	var charge_pct: float = float(p_btn.get_meta("primal_charge_pct", 0.0))
+	var is_aw: bool = bool(p_btn.get_meta("primal_awakened", false))
+	var ratio := 1.0 if is_aw else clampf(charge_pct / 100.0, 0.0, 1.0)
+	var cx := s.x * 0.45
+	var cy := 9.0
+	var r := 4.5
+	var center := Vector2(cx, cy)
+
+	# Warm amber ready glow aura when Primal Awakening is 100% charged or active
+	if ratio >= 0.99 or is_aw:
+		var pulse := 0.55 + 0.45 * sin(float(Time.get_ticks_msec()) * 0.008)
+		hex_gauge.draw_circle(center, r + 2.0, Color(0.957, 0.635, 0.212, 0.22 + 0.14 * pulse))
+		hex_gauge.draw_rect(Rect2(1.5, 1.5, s.x - 3.0, s.y - 3.0), Color(0.957, 0.635, 0.212, 0.45 + 0.30 * pulse), false, 1.0)
+
+	# Outer recessed dark-basalt circular bezel
+	hex_gauge.draw_circle(center, r + 0.8, Color("#0C0D11"))
+	hex_gauge.draw_circle(center, r, Color("#111216"))
+
+	# Rising circular amber-gold energy fill inside the gauge disc
+	if ratio > 0.01:
+		var segs := 20
+		var fill_top_y := lerpf(cy + r - 0.5, cy - r + 0.5, ratio)
+		var fill_pts := PackedVector2Array()
+		for i in range(segs):
+			var ang := (float(i) / float(segs)) * TAU
+			var pt := center + Vector2(cos(ang), sin(ang)) * (r - 0.5)
+			if pt.y >= fill_top_y:
+				fill_pts.append(pt)
+		if fill_pts.size() >= 3:
+			var fill_col := Color("#F4A236") if (ratio >= 0.99 or is_aw) else Color(0.86, 0.52, 0.14, 0.78)
+			hex_gauge.draw_colored_polygon(fill_pts, fill_col)
+
+	# Aged bronze base track ring + live amber-gold circular progress arc (-90 deg clockwise!)
+	hex_gauge.draw_arc(center, r, 0.0, TAU, 24, Color("#8C6239"), 1.0, true)
+	if ratio > 0.01:
+		var arc_col := Color("#FFE28A") if (ratio >= 0.99 or is_aw) else Color("#F4A236")
+		hex_gauge.draw_arc(center, r, -PI * 0.5, -PI * 0.5 + TAU * ratio, 24, arc_col, 1.3, true)
+
+	# Four cardinal ornate bronze studs around the circular bezel
+	for dir_v: Vector2 in [Vector2(0, -r), Vector2(r, 0), Vector2(0, r), Vector2(-r, 0)]:
+		var sp := center + dir_v
+		hex_gauge.draw_rect(Rect2(sp - Vector2(0.7, 0.7), Vector2(1.4, 1.4)), Color("#FFE28A") if ratio >= 0.99 else Color("#B8894F"))
+
+
+func _draw_dodge_cooldown_overlay(ctrl: Control, btn: Button) -> void:
+	## Crisp pixel-art radial recharge arc, 2 charge pips, and fatigue slate tint on [SH] DDG.
+	if not is_instance_valid(ctrl) or not is_instance_valid(btn):
+		return
+	var s := ctrl.size
+	if s.x < 10.0 or s.y < 12.0:
+		return
+	var charges: int = int(btn.get_meta("dodge_charges", 2))
+	var cd_ratio: float = float(btn.get_meta("dodge_cd_ratio", 0.0))
+	var cd_sec: float = float(btn.get_meta("dodge_cd_sec", 0.0))
+	var fatigued: bool = bool(btn.get_meta("dodge_fatigued", false))
+
+	# Radial cooldown arc around the icon when recharging a charge
+	if charges < PBRankedArenaEngine.DODGE_MAX_CHARGES and cd_ratio > 0.01:
+		var center := Vector2(s.x * 0.48, 9.2)
+		var rad := 5.2
+		var prog := 1.0 - cd_ratio
+		ctrl.draw_arc(center, rad, 0.0, TAU, 18, Color(0.08, 0.10, 0.14, 0.72), 1.2, false)
+		var arc_col := Color("#8B9BB2") if fatigued else Color("#4CE6FF")
+		ctrl.draw_arc(center, rad, -PI * 0.5, -PI * 0.5 + TAU * prog, 18, arc_col, 1.3, false)
+
+	# 2 tactile charge pips along top-left edge (clear of bottom DDG label & top-right [SH] key badge)
+	var pip_y := 2.0
+	for ci in range(PBRankedArenaEngine.DODGE_MAX_CHARGES):
+		var px := 2.0 + float(ci) * 3.8
+		var filled := ci < charges
+		var pip_col := (Color("#7E8DA3") if fatigued else Color("#4CE6FF")) if filled else Color("#1D222B")
+		ctrl.draw_rect(Rect2(px - 0.5, pip_y - 0.5, 3.2, 2.8), Color("#0B0C10"))
+		ctrl.draw_rect(Rect2(px, pip_y, 2.2, 1.8), pip_col)
+
+	# Bottom compact recharge bar when recharging
+	if cd_ratio > 0.01:
+		var bw := (s.x - 4.0) * (1.0 - cd_ratio)
+		ctrl.draw_rect(Rect2(2.0, s.y - 2.4, s.x - 4.0, 1.4), Color("#0E1016"))
+		ctrl.draw_rect(Rect2(2.0, s.y - 2.4, bw, 1.4), Color("#8B9BB2") if fatigued else Color("#4CE6FF"))
+
+	# Countdown text when 0 charges left
+	if charges <= 0 and cd_sec > 0.05:
+		var fnt := MesozoicUIStyle.get_title_font()
+		ctrl.draw_string(fnt, Vector2(0.0, 12.2), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
+
+	# Subtle fatigue slate flash when triggering a fatigued dodge
+	if _dodge_flash_timer > 0.0:
+		var fa := clampf(_dodge_flash_timer / 0.28, 0.0, 1.0) * 0.45
+		ctrl.draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color(0.55, 0.62, 0.74, fa))
+
+
+func _draw_guard_cooldown_overlay(ctrl: Control, btn: Button) -> void:
+	## Crisp pixel-art radial cooldown arc, live guard_strain bar, and Guard-Break / Counter-Hit flash on [G] GRD.
+	if not is_instance_valid(ctrl) or not is_instance_valid(btn):
+		return
+	var s := ctrl.size
+	if s.x < 10.0 or s.y < 12.0:
+		return
+	var cd_ratio: float = float(btn.get_meta("guard_cd_ratio", 0.0))
+	var cd_sec: float = float(btn.get_meta("guard_cd_sec", 0.0))
+	var strain: float = float(btn.get_meta("guard_strain", 0.0))
+	var g_active: bool = bool(btn.get_meta("guard_active", false))
+
+	# Radial cooldown progress ring around the shield icon
+	if not g_active and cd_ratio > 0.01:
+		var center := Vector2(s.x * 0.48, 9.2)
+		var rad := 5.2
+		var prog := 1.0 - cd_ratio
+		ctrl.draw_arc(center, rad, 0.0, TAU, 18, Color(0.08, 0.09, 0.13, 0.76), 1.2, false)
+		ctrl.draw_arc(center, rad, -PI * 0.5, -PI * 0.5 + TAU * prog, 18, Color("#F4A236"), 1.3, false)
+		var fnt := MesozoicUIStyle.get_title_font()
+		ctrl.draw_string(fnt, Vector2(0.0, 12.2), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
+
+	# Live Guard Strain bar along the bottom edge (amber -> orange -> crimson as strain climbs toward 100 Guard-Break!)
+	if strain > 0.5:
+		var st_ratio := clampf(strain / PBRankedArenaEngine.GUARD_STRAIN_MAX, 0.0, 1.0)
+		var st_col := Color("#F4A236").lerp(Color("#FF3028"), st_ratio)
+		ctrl.draw_rect(Rect2(2.0, s.y - 2.6, s.x - 4.0, 1.8), Color("#0C0D12"))
+		ctrl.draw_rect(Rect2(2.0, s.y - 2.6, (s.x - 4.0) * st_ratio, 1.8), st_col)
+
+	# Amber/Red alert flash on Guard-Break or Whiff Counter-Hit!
+	if _guard_flash_timer > 0.0:
+		var fa := clampf(_guard_flash_timer / 0.45, 0.0, 1.0) * 0.62
+		ctrl.draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color(_guard_flash_color.r, _guard_flash_color.g, _guard_flash_color.b, fa))
+		ctrl.draw_rect(Rect2(1.0, 1.0, s.x - 2.0, s.y - 2.0), Color("#FFE28A", fa), false, 1.0)
+
+
+func _draw_auto_led_indicator(led_ctrl: Control, mode_btn: Button) -> void:
+	## Carved Split Rocker Toggle Switch inside [M] MAN/AUTO button with glowing blue (MAN) / amber (AUTO) active LED!
+	if not is_instance_valid(led_ctrl) or not is_instance_valid(mode_btn):
+		return
+	var s := led_ctrl.size
+	if s.x < 10.0 or s.y < 10.0:
+		return
+	var is_man := bool(mode_btn.get_meta("is_manual_mode", false))
+	var track_w := 11.4
+	var track_h := 5.2
+	var tx := (s.x - track_w) * 0.5 - 0.8
+	var ty := 7.6
+	# Subtle pulsing amber outer glow ring when AUTO is active!
+	if not is_man:
+		var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.006)
+		led_ctrl.draw_rect(Rect2(1.5, 1.5, s.x - 3.0, s.y - 3.0), Color(0.957, 0.635, 0.212, 0.36 + 0.30 * pulse), false, 1.0)
+	var tr_sb := StyleBoxFlat.new()
+	tr_sb.bg_color = Color("#0F1014")
+	tr_sb.border_color = Color("#F4A236") if not is_man else Color("#4CC8F0")
+	tr_sb.set_border_width_all(1)
+	tr_sb.set_corner_radius_all(3)
+	tr_sb.draw(led_ctrl.get_canvas_item(), Rect2(tx, ty, track_w, track_h))
+	led_ctrl.draw_line(Vector2(tx + track_w * 0.5, ty + 1.0), Vector2(tx + track_w * 0.5, ty + track_h - 1.0), Color(0.549, 0.384, 0.224, 0.55), 0.7)
+	var man_pos := Vector2(tx + 2.8, ty + track_h * 0.5)
+	var auto_pos := Vector2(tx + track_w - 2.8, ty + track_h * 0.5)
+	var led_c := Color("#3CC8FF") if is_man else Color("#F4A236")
+	var active_pos := man_pos if is_man else auto_pos
+	var dim_pos := auto_pos if is_man else man_pos
+	led_ctrl.draw_circle(dim_pos, 1.1, Color(0.26, 0.27, 0.32, 0.72))
+	led_ctrl.draw_circle(active_pos, 3.0, Color(led_c.r, led_c.g, led_c.b, 0.34))
+	led_ctrl.draw_circle(active_pos, 1.7, led_c)
+	led_ctrl.draw_circle(active_pos + Vector2(-0.35, -0.35), 0.60, Color(1.0, 0.99, 0.92, 0.96))
+
+
+func _make_tactical_dock_style(bg: Color, border: Color) -> StyleBox:
+	## Consistent chamfered 9-slice carved-basalt/bronze button frame (24px tall with upper icon bay + lower label lane).
+	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 14, 1, false)
+
+
+func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_name: String, bg: Color, border: Color, min_sz: Vector2) -> Button:
+	var btn := Button.new()
+	btn.text = label_text
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.custom_minimum_size = min_sz
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.add_theme_font_override("font", BattleHUD.get_display_font())
+	btn.add_theme_font_size_override("font_size", 4)
+	btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(bg, border))
+	btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(bg.lightened(0.10), Color("#F4A236")))
+	btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
+	btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.92))
+	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74))
+	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
+	btn.add_theme_constant_override("outline_size", 1)
+	if icon_tex != null:
+		var ic := TextureRect.new()
+		ic.name = icon_name if not icon_name.is_empty() else "ActionIcon"
+		ic.texture = icon_tex
+		ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		ic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ic.anchor_left = 0.5
+		ic.anchor_right = 0.5
+		ic.anchor_top = 0.0
+		ic.anchor_bottom = 0.0
+		ic.offset_left = -5.8
+		ic.offset_right = 2.2
+		ic.offset_top = 5.6
+		ic.offset_bottom = 13.6
+		btn.add_child(ic)
+	return btn
+
+
+func _make_pill_btn_style(bg: Color, border: Color, radius: int = 3) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.border_width_left = 1
+	sb.border_width_right = 1
+	sb.border_width_top = 1
+	sb.border_width_bottom = 2
+	sb.set_corner_radius_all(mini(radius, 3))
+	sb.anti_aliasing = false
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.42)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0.0, 1.0)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 1
+	sb.content_margin_bottom = 1
+	return sb
 
 
 func _make_util_btn(label_text: String, bg: Color, border: Color) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
-	btn.add_theme_font_size_override("font_size", 6)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.set_border_width_all(1)
-	sb.anti_aliasing = false
-	sb.content_margin_left = 6
-	sb.content_margin_right = 6
-	sb.content_margin_top = 1
-	sb.content_margin_bottom = 1
-	btn.add_theme_stylebox_override("normal", sb)
-	btn.add_theme_color_override("font_color", Color(0.97, 0.96, 0.92))
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.add_theme_font_override("font", BattleHUD.get_display_font())
+	btn.add_theme_font_size_override("font_size", 5)
+	btn.add_theme_stylebox_override("normal", _make_pill_btn_style(bg, border, 3))
+	btn.add_theme_stylebox_override("hover", _make_pill_btn_style(bg.lightened(0.08), Color("#F4A236"), 3))
+	btn.add_theme_stylebox_override("disabled", _make_pill_btn_style(Color("#14151A"), Color("#52402E"), 3))
+	btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	btn.add_theme_color_override("font_hover_color", Color(1.0, 1.0, 1.0))
+	btn.add_theme_color_override("font_disabled_color", Color(0.58, 0.64, 0.74))
+	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 0.86))
+	btn.add_theme_constant_override("outline_size", 1)
 	return btn
 
 
+func _draw_toast_rivet_trim(ctrl: Control) -> void:
+	## Draws matching aged-bronze inner double-border hairline + 4 amber corner rivets on the Event Toast!
+	if not is_instance_valid(ctrl):
+		return
+	var s := ctrl.size
+	if s.x < 12.0 or s.y < 8.0:
+		return
+	# Subtle recessed inner bronze double-border hairline
+	ctrl.draw_rect(Rect2(1.8, 1.8, s.x - 3.6, s.y - 4.0), Color(0.549, 0.384, 0.224, 0.42), false, 0.7)
+	ctrl.draw_line(Vector2(3.5, 1.4), Vector2(s.x - 3.5, 1.4), Color(1.0, 0.92, 0.70, 0.22), 0.8)
+	var rivet_c := Color("#F4A236")
+	ctrl.draw_rect(Rect2(2.2, 2.0, 1.3, 1.3), rivet_c)
+	ctrl.draw_rect(Rect2(s.x - 3.5, 2.0, 1.3, 1.3), rivet_c)
+	ctrl.draw_rect(Rect2(2.2, s.y - 3.8, 1.3, 1.3), Color("#B8894F"))
+	ctrl.draw_rect(Rect2(s.x - 3.5, s.y - 3.8, 1.3, 1.3), Color("#B8894F"))
+
+
+func _make_toast_basalt_style(bg_col: Color, border_col: Color) -> StyleBoxFlat:
+	var toast_sb := StyleBoxFlat.new()
+	toast_sb.bg_color = bg_col
+	toast_sb.border_color = border_col
+	toast_sb.border_width_left = 1
+	toast_sb.border_width_right = 1
+	toast_sb.border_width_top = 1
+	toast_sb.border_width_bottom = 2
+	toast_sb.set_corner_radius_all(3)
+	toast_sb.anti_aliasing = true
+	toast_sb.shadow_color = Color(0.0, 0.0, 0.0, 0.52)
+	toast_sb.shadow_size = 3
+	toast_sb.shadow_offset = Vector2(0.0, 1.0)
+	toast_sb.content_margin_left = 8
+	toast_sb.content_margin_right = 8
+	toast_sb.content_margin_top = 2
+	toast_sb.content_margin_bottom = 2
+	return toast_sb
+
+
+func _position_battle_toast_host() -> void:
+	if not is_instance_valid(_toast_center):
+		return
+	var is_trio := is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss()
+	var is_multi := is_instance_valid(pb_engine) and pb_engine.is_multi_enemy_format()
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_top_banner_offset_top"):
+		battle_hud.set_top_banner_offset_top(38.0 if (is_trio or is_multi) else 35.0)
+
+
+func fade_out_encounter_banner(duration_sec: float = 0.20) -> void:
+	## Smoothly fades out the upper encounter/banter banner (e.g., "Wild [Species] (Lv.X) appeared!")
+	## as soon as a Poké Ball is thrown so it never lingers behind the "Gotcha!" celebration.
+	_toast_queue.clear()
+	_toast_timer = 0.0
+	if not is_instance_valid(_toast_panel):
+		_toast_fading_out = false
+		return
+	if not _toast_panel.visible or _toast_panel.modulate.a <= 0.005:
+		_toast_panel.visible = false
+		_toast_panel.modulate.a = 0.0
+		_toast_fading_out = false
+		return
+	if _toast_fading_out and _toast_fade_tween != null and _toast_fade_tween.is_valid():
+		return
+	if _toast_fade_tween != null and _toast_fade_tween.is_valid():
+		_toast_fade_tween.kill()
+	if duration_sec <= 0.001:
+		_toast_panel.visible = false
+		_toast_panel.modulate.a = 0.0
+		_toast_fading_out = false
+		return
+	_toast_fading_out = true
+	var tw := create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.set_trans(Tween.TRANS_QUAD)
+	tw.set_ease(Tween.EASE_OUT)
+	tw.tween_property(_toast_panel, "modulate:a", 0.0, duration_sec)
+	tw.tween_callback(func() -> void:
+		_toast_fading_out = false
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
+			_toast_panel.modulate.a = 0.0
+	)
+	_toast_fade_tween = tw
+
+
+func _show_toast_entry(entry: Dictionary) -> void:
+	if not is_instance_valid(_toast_panel) or not is_instance_valid(_log_label):
+		return
+	if _toast_fade_tween != null and _toast_fade_tween.is_valid():
+		_toast_fade_tween.kill()
+	_toast_fade_tween = null
+	_toast_fading_out = false
+	_position_battle_toast_host()
+	var txt := str(entry.get("text", "")).strip_edges()
+	var bg_c: Color = entry.get("bg", Color(0.102, 0.106, 0.125, 0.96)) as Color
+	var bd_c: Color = entry.get("border", Color("#8C6239")) as Color
+	var fg_c: Color = entry.get("fg", Color("#F6EED9")) as Color
+	var dur: float = maxf(0.85, float(entry.get("dur", 2.05)))
+	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_card_9slice(bg_c, bd_c, 8, 3, 2, false))
+	_log_label.add_theme_color_override("font_color", fg_c)
+	var f := BattleHUD.get_display_font()
+	var max_lbl_w := 336.0
+	var measured := f.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6).x if f != null else float(txt.length()) * 4.5
+	_log_label.custom_minimum_size = Vector2(minf(measured + 4.0, max_lbl_w), 0.0)
+	_log_label.clip_text = measured > max_lbl_w
+	_log_label.text = txt
+	_toast_panel.visible = true
+	_toast_panel.modulate.a = 1.0
+	_toast_timer = dur
+
+
+func _pop_next_queued_toast() -> void:
+	if not _toast_queue.is_empty() and _aura_reader_timer <= 0.0:
+		var nxt: Dictionary = _toast_queue.pop_front() as Dictionary
+		_show_toast_entry(nxt)
+		return
+	if is_instance_valid(_toast_panel):
+		_toast_panel.visible = false
+		_toast_panel.modulate.a = 0.0
+	_toast_timer = 0.0
+
+
+func enqueue_battle_toast(
+	msg: String,
+	bg_col: Color = Color(0.102, 0.106, 0.125, 0.96),
+	border_col: Color = Color("#8C6239"),
+	fg_col: Color = Color("#F6EED9"),
+	dur: float = 2.05
+) -> void:
+	var clean := msg.strip_edges()
+	if clean.is_empty():
+		_toast_queue.clear()
+		_last_toast_text = ""
+		if is_instance_valid(_log_label):
+			_log_label.text = ""
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
+		_toast_timer = 0.0
+		return
+	if clean == _last_toast_text and (_anim_time - _last_toast_time) < 0.35:
+		return
+	_last_toast_text = clean
+	_last_toast_time = _anim_time
+
+	var entry := {
+		"text": clean,
+		"bg": bg_col,
+		"border": border_col,
+		"fg": fg_col,
+		"dur": dur,
+	}
+	if _aura_reader_timer > 0.0:
+		if is_instance_valid(_log_label):
+			_log_label.text = clean
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
+		_toast_timer = 0.0
+		return
+	# True FIFO queue: if another toast is actively showing, queue this behind it (never overlap!)
+	if is_instance_valid(_toast_panel) and _toast_panel.visible and _toast_timer > 0.12:
+		if _toast_queue.size() < 6:
+			_toast_queue.append(entry)
+		return
+	_show_toast_entry(entry)
+
+
+func get_visible_battle_toast_count() -> int:
+	var n: int = 0
+	if is_instance_valid(_toast_panel) and _toast_panel.visible:
+		n += 1
+	if is_instance_valid(_field_fx_banner) and _field_fx_banner.visible:
+		n += 1
+	return n
+
+
+func get_toast_queue_size() -> int:
+	return _toast_queue.size()
+
+
+func get_toast_global_rect() -> Rect2:
+	return _toast_panel.get_global_rect() if (is_instance_valid(_toast_panel) and _toast_panel.visible) else Rect2()
+
+
 func _set_log(msg: String) -> void:
-	if _log_label != null:
-		_log_label.text = msg
+	enqueue_battle_toast(msg)
 
 
 func _draw() -> void:
@@ -2417,26 +6160,8 @@ func _draw() -> void:
 		tint = Color(0.88, 0.95, 1.0)
 
 	if is_instance_valid(hd2d_stage):
-		# HD-2D 3D Battle Arena renders behind the transparent upper viewport!
-		# Draw crisp bottom HUD deck, top team orb icons, and 1v1 or 2v2 stacked angled obsidian/amber HP plaques!
-		draw_rect(Rect2(0, 164, 384, 76), Color(0.05, 0.07, 0.11, 0.96))
-		draw_line(Vector2(0, 164), Vector2(384, 164), Color(0.92, 0.68, 0.20), 1.5)
-		var hd_font := ThemeDB.fallback_font
-		_draw_team_orb_icons()
-		if is_instance_valid(pb_engine) and pb_engine.is_doubles():
-			for si in range(mini(2, pb_engine.player_fighters.size())):
-				var pf := pb_engine.player_fighters[si]
-				if is_instance_valid(pf) and is_instance_valid(pf.battler):
-					_draw_compact_doubles_bar(hd_font, pf.battler, pf.hp_trail, 6.0, 15.0 + float(si) * 24.0, true, si == pb_engine.focused_player_slot)
-			for si in range(mini(2, pb_engine.enemy_fighters.size())):
-				var ef := pb_engine.enemy_fighters[si]
-				if is_instance_valid(ef) and is_instance_valid(ef.battler):
-					_draw_compact_doubles_bar(hd_font, ef.battler, ef.hp_trail, 240.0, 15.0 + float(si) * 24.0, false, si == pb_engine.targeted_enemy_slot)
-		else:
-			if player_battler != null:
-				_draw_battler_bar(hd_font, player_battler, _player_hp_trail, 6.0, 16.0)
-			if enemy_battler != null:
-				_draw_battler_bar(hd_font, enemy_battler, _enemy_hp_trail, 240.0, 16.0)
+		# HD-2D 3D Battle Arena renders behind the transparent viewport;
+		# HUD plates, compact deck & popups draw on _hud_plates_canvas (layer 28, ABOVE rain/weather)!
 		return
 
 	if _tex_battle_bg != null:
@@ -2545,102 +6270,995 @@ func _draw_battle_platform(center: Vector2, rx: float, ry: float) -> void:
 	draw_polyline(pts, Color(0.88, 0.78, 0.44, 0.55), 1.0, true)
 
 
-func _draw_battler_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float) -> void:
-	# Bold Angled Gen 5 Pokémon BW2 Obsidian & Amber HUD Plaque (chamfered parallelogram!)
-	var is_player := (b == player_battler)
-	var w: float = 142.0
-	var h: float = 37.0 if is_player else 34.0
-	var slant: float = 9.0
-	var accent_col := Color(0.14, 0.92, 1.0) if is_player else Color(1.0, 0.42, 0.22)
-	var border_col := Color(1.0, 0.78, 0.22) if is_player else Color(0.96, 0.56, 0.20)
+func _draw_hd2d_hud_overlay() -> void:
+	if not is_instance_valid(_hud_plates_canvas) or not is_instance_valid(hd2d_stage):
+		return
+	var c := _hud_plates_canvas
+	var hd_font := BattleHUD.get_display_font()
+	# FULL-BLEED BROADCAST PB RANKED HUD — Corner Broadcast Headers with Circular Portraits,
+	# HP %, Type Pills, Pokéball Party Icons, Live Stat-Stage Badges, Angled Move Banners,
+	# Sideline Trainer Callouts, and Bold Outlined Floating Combat Text!
+	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		# 3-Head Triple Fusion Boss layout: BossHeadHUD occupies top-center cleanly;
+		# Player HP plate docks cleanly bottom-left above the 31.5px command bar (zero overlap!).
+		if player_battler != null:
+			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 174.0)
+	elif is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
+		if player_battler != null:
+			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
+		_draw_story_trio_boss_triad_bar_on(c, hd_font, 228.0, 2.5)
+		_draw_trio_boss_body_lock_reticle_on(c, hd_font)
+	elif is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		for si in range(mini(2, pb_engine.player_fighters.size())):
+			var pf := pb_engine.player_fighters[si]
+			if is_instance_valid(pf) and is_instance_valid(pf.battler):
+				_draw_compact_doubles_bar_on(c, hd_font, pf.battler, pf.hp_trail, 3.0, 2.5 + float(si) * 18.0, true, si == pb_engine.focused_player_slot, si)
+		for si in range(mini(2, pb_engine.enemy_fighters.size())):
+			var ef := pb_engine.enemy_fighters[si]
+			if is_instance_valid(ef) and is_instance_valid(ef.battler):
+				_draw_compact_doubles_bar_on(c, hd_font, ef.battler, ef.hp_trail, 228.0, 2.5 + float(si) * 18.0, false, si == pb_engine.targeted_enemy_slot, si)
+	else:
+		if player_battler != null:
+			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
+		if enemy_battler != null:
+			_draw_battler_bar_on(c, hd_font, enemy_battler, _enemy_hp_trail, 228.0, 2.5)
+	# Subtle hammered-bronze yoke rails symmetrically bridging x=156..159 and x=225..228 into Center Medallion (x=159..225)!
+	if not (is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active()):
+		var bridge_y := 11.0
+		c.draw_rect(Rect2(155.5, bridge_y - 2.0, 4.5, 5.0), Color("#1A1B20"))
+		c.draw_rect(Rect2(224.0, bridge_y - 2.0, 4.5, 5.0), Color("#1A1B20"))
+		c.draw_line(Vector2(155.5, bridge_y - 2.0), Vector2(160.0, bridge_y - 2.0), Color("#8C6239"), 1.0)
+		c.draw_line(Vector2(155.5, bridge_y + 3.0), Vector2(160.0, bridge_y + 3.0), Color("#5A4027"), 1.0)
+		c.draw_line(Vector2(224.0, bridge_y - 2.0), Vector2(228.5, bridge_y - 2.0), Color("#8C6239"), 1.0)
+		c.draw_line(Vector2(224.0, bridge_y + 3.0), Vector2(228.5, bridge_y + 3.0), Color("#5A4027"), 1.0)
 
-	# Outer chamfered polygon (player leans right-upward, enemy leans left-upward like BW2!)
-	var bg_pts: PackedVector2Array
-	var accent_pts: PackedVector2Array
-	if is_player:
-		bg_pts = PackedVector2Array([
-			Vector2(x, y),
-			Vector2(x + w, y),
-			Vector2(x + w - slant, y + h),
-			Vector2(x, y + h),
-		])
-		accent_pts = PackedVector2Array([
-			Vector2(x, y),
-			Vector2(x + 5.0, y),
-			Vector2(x + 5.0, y + h),
-			Vector2(x, y + h),
+	# 2. Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header!
+	_draw_move_banners_on(c, hd_font)
+
+	# 3. Sideline Pixel-Art Trainer Speech Callouts ("Ember!")
+	_draw_trainer_callouts_on(c, hd_font)
+
+	# 4. Bold Pixel-Outlined Floating Combat Numbers, Angled Effectiveness Callouts, K.O.! Stamps & Speedlines
+	_draw_pb_kinetic_overlays_on(c, hd_font)
+
+	# 5. Authentic Anomaly Variant Intro Overlays (Aura Reader Visor Alert for ECLIPSE, Temporal Ripple for PRIMAL_RIFT)
+	_draw_anomaly_intro_overlays_on(c, hd_font)
+
+	# 6. Roaming Legendary Pulsing Nearest-Neighbor Escape Telegraph Ring
+	if is_roamer_battle and roamer_escape_telegraph_active and is_instance_valid(enemy_battler):
+		_draw_roamer_escape_telegraph_ring_on(c, hd_font)
+
+
+func _draw_text_shadow(canvas: CanvasItem, font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, size: int, color: Color) -> void:
+	canvas.draw_string(font, pos + Vector2(0.75, 0.75), text, align, width, size, Color(0.02, 0.03, 0.06, 0.82 * color.a))
+	canvas.draw_string(font, pos, text, align, width, size, color)
+
+
+func _draw_beveled_plate(canvas: CanvasItem, rect: Rect2, is_left_side: bool, bg: Color, border: Color, accent_edge: Color) -> void:
+	## Layered Carved-Basalt & Hammered-Bronze Beveled Plate matching the Kindle Map regional motif:
+	## outer carved stone silhouette, upper/lower masonry tone split, inner recessed lip, bronze corner reliefs!
+	var bev := 4.5
+	var x0 := rect.position.x
+	var y0 := rect.position.y
+	var x1 := rect.end.x
+	var y1 := rect.end.y
+	var pts: PackedVector2Array
+	if is_left_side:
+		# Left plate: chamfered outer corners + angled inner bottom-right bevel meeting center medallion
+		pts = PackedVector2Array([
+			Vector2(x0 + 2.0, y0),
+			Vector2(x1 - 1.5, y0),
+			Vector2(x1, y0 + 1.5),
+			Vector2(x1, y1 - bev),
+			Vector2(x1 - bev, y1),
+			Vector2(x0 + 1.5, y1),
+			Vector2(x0, y1 - 1.5),
+			Vector2(x0, y0 + 2.0),
 		])
 	else:
-		bg_pts = PackedVector2Array([
-			Vector2(x + slant, y),
-			Vector2(x + w, y),
-			Vector2(x + w, y + h),
-			Vector2(x, y + h),
+		# Right plate: mirrored angled inner bottom-left bevel meeting center medallion
+		pts = PackedVector2Array([
+			Vector2(x0 + 1.5, y0),
+			Vector2(x1 - 2.0, y0),
+			Vector2(x1, y0 + 2.0),
+			Vector2(x1, y1 - 1.5),
+			Vector2(x1 - 1.5, y1),
+			Vector2(x0 + bev, y1),
+			Vector2(x0, y1 - bev),
+			Vector2(x0, y0 + 1.5),
 		])
-		accent_pts = PackedVector2Array([
-			Vector2(x + w - 5.0, y),
-			Vector2(x + w, y),
-			Vector2(x + w, y + h),
-			Vector2(x + w - 5.0, y + h),
-		])
-
-	# Crisp drop shadow + obsidian storm-glass body + glossy upper bevel strip + glowing border
+	# Deep grounded drop shadow behind basalt stonework
 	var sh_pts := PackedVector2Array()
-	for pt in bg_pts:
-		sh_pts.append(pt + Vector2(2.0, 2.0))
-	draw_colored_polygon(sh_pts, Color(0.01, 0.02, 0.05, 0.62))
-	draw_colored_polygon(bg_pts, Color(0.06, 0.08, 0.14, 0.95))
-	draw_colored_polygon(accent_pts, Color(1.0, 0.84, 0.26) if b.is_shiny else accent_col)
+	for p in pts:
+		sh_pts.append(p + Vector2(0.0, 1.6))
+	canvas.draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.50))
+	# Main carved basalt fill
+	canvas.draw_colored_polygon(pts, bg)
+	# Subtle upper masonry face band (warm lit basalt crown vs darker carved base)
+	var split_y := y0 + rect.size.y * 0.44
+	canvas.draw_rect(Rect2(x0 + 2.0, y0 + 1.2, maxf(2.0, rect.size.x - 4.0), maxf(1.0, split_y - y0 - 1.2)), Color(1.0, 0.94, 0.80, 0.045))
+	# Inner carved stone top bevel highlight & dark lower undercut
+	canvas.draw_line(Vector2(x0 + 3.0, y0 + 1.1), Vector2(x1 - 3.0, y0 + 1.1), Color(1.0, 0.90, 0.66, 0.18), 1.0)
+	canvas.draw_line(Vector2(x0 + (3.0 if is_left_side else bev + 1.0), y1 - 1.1), Vector2(x1 - (bev + 1.0 if is_left_side else 3.0), y1 - 1.1), Color(0.02, 0.02, 0.04, 0.56), 1.0)
+	# Subtle vertical carved edge relief on inner shoulder toward medallion
+	if is_left_side:
+		canvas.draw_rect(Rect2(x0 + 1.0, y0 + 2.5, 1.8, maxf(2.0, rect.size.y - 5.0)), accent_edge)
+		canvas.draw_line(Vector2(x1 - 2.0, y0 + 2.5), Vector2(x1 - 2.0, y1 - bev - 1.0), Color(border.r, border.g, border.b, 0.28), 0.8)
+	else:
+		canvas.draw_rect(Rect2(x1 - 2.8, y0 + 2.5, 1.8, maxf(2.0, rect.size.y - 5.0)), accent_edge)
+		canvas.draw_line(Vector2(x0 + 2.0, y0 + 2.5), Vector2(x0 + 2.0, y1 - bev - 1.0), Color(border.r, border.g, border.b, 0.28), 0.8)
+	# Crisp outer aged-bronze double border (outer #8C6239 rim + subtle inset inner bronze bevel!)
+	var closed := PackedVector2Array(pts)
+	closed.append(pts[0])
+	canvas.draw_polyline(closed, border, 1.15, true)
+	var inner_rect := Rect2(x0 + 1.8, y0 + 1.8, maxf(2.0, rect.size.x - 3.6), maxf(2.0, rect.size.y - 3.6))
+	canvas.draw_rect(inner_rect, Color(border.r, border.g, border.b, 0.36), false, 0.7)
+	# Subtle amber-bronze corner rivets on ALL beveled basalt plates (1v1, 2v2, and 1v3!)
+	var rivet_col := Color("#F4A236")
+	var rivet_lo := Color("#B8894F")
+	if is_left_side:
+		canvas.draw_line(Vector2(x1 - 5.5, y0 + 0.5), Vector2(x1 - 1.5, y0 + 0.5), rivet_col, 1.2)
+		canvas.draw_rect(Rect2(x1 - 3.2, y0 + 1.8, 1.4, 1.4), rivet_col)
+		canvas.draw_rect(Rect2(x1 - bev - 2.4, y1 - 3.0, 1.4, 1.4), rivet_lo)
+		canvas.draw_rect(Rect2(x0 + 2.2, y0 + 1.8, 1.3, 1.3), rivet_lo)
+		canvas.draw_rect(Rect2(x0 + 2.2, y1 - 3.0, 1.3, 1.3), rivet_lo)
+	else:
+		canvas.draw_line(Vector2(x0 + 1.5, y0 + 0.5), Vector2(x0 + 5.5, y0 + 0.5), rivet_col, 1.2)
+		canvas.draw_rect(Rect2(x0 + 1.8, y0 + 1.8, 1.4, 1.4), rivet_col)
+		canvas.draw_rect(Rect2(x0 + bev + 1.0, y1 - 3.0, 1.4, 1.4), rivet_lo)
+		canvas.draw_rect(Rect2(x1 - 3.5, y0 + 1.8, 1.3, 1.3), rivet_lo)
+		canvas.draw_rect(Rect2(x1 - 3.5, y1 - 3.0, 1.3, 1.3), rivet_lo)
 
-	var outline_pts := bg_pts.duplicate()
-	outline_pts.append(bg_pts[0])
-	draw_polyline(outline_pts, border_col, 1.6, false)
 
-	var lx := x + (8.0 if is_player else 12.0)
-	var title := "%s%s" % ["★" if b.is_shiny else "", b.display_name.to_upper()]
-	draw_string(font, Vector2(lx, y + 10.0), title, HORIZONTAL_ALIGNMENT_LEFT, 82, 8, Color(1.0, 0.94, 0.56) if b.is_shiny else Color(0.99, 0.97, 0.90))
-	draw_string(font, Vector2(lx + 78.0, y + 10.0), "Lv.%d" % b.level, HORIZONTAL_ALIGNMENT_RIGHT, 42, 8, Color(1.0, 0.82, 0.30))
+func _draw_segmented_hp_bar(canvas: CanvasItem, bar_x: float, bar_y: float, bar_w: float, bar_h: float, ratio: float, trail_r: float, fill_col: Color, boss_segments: int = 1) -> void:
+	# Recessed dark basalt stone trough with crisp top inset shadow
+	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.055, 0.068, 0.098, 0.98))
+	canvas.draw_line(Vector2(bar_x, bar_y + 0.5), Vector2(bar_x + bar_w, bar_y + 0.5), Color(0.0, 0.0, 0.0, 0.65), 1.0)
+	# Smooth white/gold trailing damage ghost bar draining smoothly behind the active HP fill!
+	if trail_r > ratio + 0.004:
+		var tw := bar_w * clampf(trail_r, 0.0, 1.0)
+		canvas.draw_rect(Rect2(bar_x, bar_y + 0.5, tw, maxf(1.0, bar_h - 1.0)), Color(0.98, 0.86, 0.48, 0.92))
+		canvas.draw_rect(Rect2(bar_x, bar_y + 0.5, tw, maxf(1.0, bar_h * 0.34)), Color(1.0, 0.98, 0.90, 0.95))
+	if ratio > 0.005:
+		var fw := bar_w * ratio
+		canvas.draw_rect(Rect2(bar_x, bar_y + 0.4, fw, maxf(1.0, bar_h - 0.8)), fill_col)
+		# Crisp upper glass/metallic sheen highlight + subtle bottom bevel shade
+		canvas.draw_rect(Rect2(bar_x, bar_y + 0.4, fw, maxf(1.0, bar_h * 0.36)), fill_col.lightened(0.34))
+		canvas.draw_rect(Rect2(bar_x, bar_y + bar_h - 1.1, fw, 0.8), fill_col.darkened(0.24))
+		# Subtle luminous leading edge cap at HP boundary
+		if ratio < 0.992 and fw > 2.0:
+			canvas.draw_line(Vector2(bar_x + fw - 0.5, bar_y + 0.5), Vector2(bar_x + fw - 0.5, bar_y + bar_h - 0.5), Color(1.0, 0.98, 0.86, 0.72), 0.8)
+	# Crisp segmented tick dividers (5 ticks, or custom boss segments)
+	var ticks: int = boss_segments if boss_segments > 1 else 5
+	var tick_col := Color(0.03, 0.04, 0.06, 0.94 if boss_segments > 1 else 0.48)
+	var tick_w := 1.2 if boss_segments > 1 else 0.75
+	for ti in range(1, ticks):
+		var tx: float = bar_x + (bar_w * float(ti) / float(ticks))
+		canvas.draw_line(Vector2(tx, bar_y), Vector2(tx, bar_y + bar_h), tick_col, tick_w)
+	# Carved bronze micro-bezel around HP trough
+	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.68, 0.54, 0.30, 0.66), false, 0.7)
+	canvas.draw_line(Vector2(bar_x, bar_y + bar_h + 0.4), Vector2(bar_x + bar_w, bar_y + bar_h + 0.4), Color(0.95, 0.82, 0.52, 0.18), 0.6)
 
-	# Bold Gen 5 HP Bar with "HP" amber badge, white frame, lag trail & green->yellow->red fill
+
+func _draw_rounded_glass_card(canvas: CanvasItem, rect: Rect2, radius: int, bg: Color, border: Color, border_w: int = 1) -> void:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = bg
+	sb.border_color = border
+	sb.set_border_width_all(border_w)
+	sb.set_corner_radius_all(radius)
+	sb.anti_aliasing = true
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.36)
+	sb.shadow_size = 3
+	sb.shadow_offset = Vector2(0.0, 1.0)
+	sb.draw(canvas.get_canvas_item(), rect)
+
+
+func _draw_battler_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float) -> void:
+	_draw_battler_bar_on(self, font, b, trail_hp, x, y)
+
+
+func _resolve_cutscene_roar_portrait(b: ArenaBattler, eff_form_k: String) -> Dictionary:
+	## Reuses curated cutscene close-up roar portraits (e.g. groudon_portrait_roar_shiny.png)
+	## when available so BattleArena's circular portrait medallion matches the Boss Intro portrait!
+	if b == null or b.is_triple_fused:
+		return {}
+	var cands: Array[String] = []
+	var f_clean := eff_form_k.strip_edges().to_lower()
+	var s_clean := b.species_id.strip_edges().to_lower()
+	if not f_clean.is_empty():
+		cands.append(f_clean)
+	if not s_clean.is_empty() and not cands.has(s_clean):
+		cands.append(s_clean)
+	if b.is_shiny:
+		for sp in cands:
+			var sh_p := "res://assets/sprites/legendaries/%s_portrait_roar_shiny.png" % sp
+			if ResourceLoader.exists(sh_p):
+				var t := ResourceLoader.load(sh_p) as Texture2D
+				if t != null:
+					return { "texture": t, "needs_shiny_tint": false, "path": sh_p }
+	for sp in cands:
+		var base_p := "res://assets/sprites/legendaries/%s_portrait_roar.png" % sp
+		if ResourceLoader.exists(base_p):
+			var t := ResourceLoader.load(base_p) as Texture2D
+			if t != null:
+				return { "texture": t, "needs_shiny_tint": b.is_shiny, "path": base_p }
+	return {}
+
+
+func _get_circular_portrait_texture(b: ArenaBattler, flip_h: bool = false) -> ImageTexture:
+	## Builds & caches a crisp 48x48 nearest-neighbor circular-masked pixel-art portrait for
+	## the Top Broadcast Header medallions. Reuses dedicated cutscene head-crop roar portraits
+	## (e.g., Groudon / Kyurem) and applies tighter centered head-crops on large bosses.
+	if b == null:
+		return null
+	var src_dict: Dictionary = {}
+	if b.is_player and b.party_index >= 0 and b.party_index < GameState.party.size():
+		src_dict = GameState.party[b.party_index]
+	elif not b.is_player:
+		var e_slot_i := enemy_battlers.find(b)
+		if e_slot_i >= 0 and e_slot_i < _enemy_slot_dicts.size() and not _enemy_slot_dicts[e_slot_i].is_empty():
+			src_dict = _enemy_slot_dicts[e_slot_i]
+		else:
+			src_dict = _active_enemy_dict
+	var eff_form_k := b.current_form_id if not b.current_form_id.is_empty() else str(src_dict.get("current_form_id", ""))
+	var cache_key := "%s_%s_%s_%s_%s_%s_%s_%s" % [b.species_id, eff_form_k, str(b.is_shiny), str(src_dict.get("is_fused", false)), str(src_dict.get("head_species_id", "")), str(b.is_triple_fused), "P" if b.is_player else "E", "F" if flip_h else "N"]
+	if _circular_portrait_cache.has(cache_key):
+		return _circular_portrait_cache[cache_key] as ImageTexture
+
+	var is_fused_mon := bool(src_dict.get("is_fused", false)) or b.is_triple_fused
+	var roar_info: Dictionary = {} if is_fused_mon else _resolve_cutscene_roar_portrait(b, eff_form_k)
+	var using_roar_portrait := not roar_info.is_empty()
+	var src_tex: Texture2D = roar_info.get("texture", null) as Texture2D if using_roar_portrait else null
+	if src_tex == null:
+		src_tex = _resolve_battler_texture(b, src_dict)
+	var b_fallback_sp := eff_form_k if not eff_form_k.is_empty() else b.species_id
+	if src_tex == null:
+		src_tex = FusionSpriteBuilder._resolve_base_texture(b_fallback_sp)
+	if src_tex == null:
+		src_tex = BW2SpriteAtlas.get_species_texture(b_fallback_sp)
+	if src_tex == null:
+		return null
+	var src_img := src_tex.get_image()
+	if src_img == null or src_img.is_empty():
+		return null
+	if src_img.is_compressed():
+		src_img.decompress()
+	src_img.convert(Image.FORMAT_RGBA8)
+	if using_roar_portrait:
+		if bool(roar_info.get("needs_shiny_tint", false)):
+			src_img = ShinyVisuals.apply_palette_to_image(src_img, b.species_id)
+	elif b.is_shiny and not is_fused_mon:
+		if ShinyVisuals.load_dedicated_shiny_texture(b.species_id) == null:
+			src_img = ShinyVisuals.apply_palette_to_image(src_img, b.species_id)
+
+	var sw := src_img.get_width()
+	var sh := src_img.get_height()
+	var out_sz := 48
+	var out_img := Image.create(out_sz, out_sz, false, Image.FORMAT_RGBA8)
+	out_img.fill(Color(0, 0, 0, 0))
+	var c_rad := float(out_sz) * 0.49
+	var c_mid := float(out_sz - 1) * 0.5
+
+	if using_roar_portrait:
+		# Dedicated cutscene close-up portrait (already head-framed square): tight centered circular face mask!
+		var crop_sz := minf(float(sw), float(sh)) * 0.90
+		var cx := float(sw) * 0.52
+		var cy := float(sh) * 0.49
+		var x0 := clampf(cx - crop_sz * 0.5, 0.0, maxf(0.0, float(sw) - crop_sz))
+		var y0 := clampf(cy - crop_sz * 0.5, 0.0, maxf(0.0, float(sh) - crop_sz))
+		for oy in range(out_sz):
+			for ox in range(out_sz):
+				var dx := float(ox) - c_mid
+				var dy := float(oy) - c_mid
+				if dx * dx + dy * dy > c_rad * c_rad:
+					continue
+				var sx := clampi(int(floor(x0 + (float(ox) / float(out_sz)) * crop_sz)), 0, sw - 1)
+				var sy := clampi(int(floor(y0 + (float(oy) / float(out_sz)) * crop_sz)), 0, sh - 1)
+				var px_col := src_img.get_pixel(sx, sy)
+				if px_col.a > 0.10:
+					out_img.set_pixel(ox, oy, px_col)
+	else:
+		# Zoomed, circularly-masked portrait framing centered on creature's head/face (tighter for large bosses!)
+		var min_x := sw
+		var max_x := -1
+		var min_y := sh
+		var max_y := -1
+		var sum_x := 0.0
+		var sum_y := 0.0
+		var px_cnt := 0
+		for py in range(sh):
+			for px in range(sw):
+				if src_img.get_pixel(px, py).a > 0.25:
+					if px < min_x: min_x = px
+					if px > max_x: max_x = px
+					if py < min_y: min_y = py
+					if py > max_y: max_y = py
+					sum_x += float(px)
+					sum_y += float(py)
+					px_cnt += 1
+		if max_x >= min_x and max_y >= min_y and px_cnt > 0:
+			var bw := float(max_x - min_x + 1)
+			var bh := float(max_y - min_y + 1)
+			var mass_cx := sum_x / float(px_cnt)
+			var mass_cy := sum_y / float(px_cnt)
+			var crop_sz: float
+			var cx: float
+			var cy: float
+			var is_large_boss_crop: bool = (not b.is_player) and (maxf(bw, bh) >= 52.0 or b.is_alpha or b.is_triple_fused or b.level >= 65)
+			if is_large_boss_crop:
+				# Tight upper-body/head face crop for large bosses so their head fills the top-right medallion cleanly!
+				var head_cutoff_y := min_y + int(ceil(bh * 0.50))
+				var h_sum_x := 0.0
+				var h_sum_y := 0.0
+				var h_cnt := 0
+				for py in range(min_y, mini(sh, head_cutoff_y + 1)):
+					for px in range(min_x, max_x + 1):
+						if src_img.get_pixel(px, py).a > 0.25:
+							h_sum_x += float(px)
+							h_sum_y += float(py)
+							h_cnt += 1
+				var head_cx := (h_sum_x / float(h_cnt)) if h_cnt > 0 else mass_cx
+				var head_cy := (h_sum_y / float(h_cnt)) if h_cnt > 0 else (float(min_y) + bh * 0.28)
+				crop_sz = maxf(20.0, minf(bw, bh) * 0.64)
+				cx = lerpf(head_cx, mass_cx, 0.22)
+				cy = lerpf(float(min_y) + bh * 0.26, head_cy, 0.55)
+			else:
+				# Balanced portrait zoom for regular/compact creatures (e.g. Kindlony)
+				crop_sz = maxf(16.0, lerpf(minf(bw, bh), maxf(bw, bh), 0.36) * 1.02)
+				cx = lerpf(float(min_x + max_x) * 0.5, mass_cx, 0.65)
+				cy = lerpf(float(min_y) + bh * 0.44, mass_cy, 0.45)
+			var x0 := cx - crop_sz * 0.5
+			var y0 := cy - crop_sz * 0.5
+			for oy in range(out_sz):
+				for ox in range(out_sz):
+					var dx := float(ox) - c_mid
+					var dy := float(oy) - c_mid
+					if dx * dx + dy * dy > c_rad * c_rad:
+						continue
+					var sx := int(floor(x0 + (float(ox) / float(out_sz)) * crop_sz))
+					var sy := int(floor(y0 + (float(oy) / float(out_sz)) * crop_sz))
+					if sx >= 0 and sx < sw and sy >= 0 and sy < sh:
+						var px_col := src_img.get_pixel(sx, sy)
+						if px_col.a > 0.25:
+							out_img.set_pixel(ox, oy, px_col)
+	if flip_h:
+		out_img.flip_x()
+	var out_tex := ImageTexture.create_from_image(out_img)
+	_circular_portrait_cache[cache_key] = out_tex
+	return out_tex
+
+
+func _draw_circular_portrait_badge(canvas: CanvasItem, center: Vector2, radius: float, b: ArenaBattler, rim_col: Color, flip_h: bool = false) -> void:
+	# Grounded drop shadow + outer carved basalt socket well
+	canvas.draw_circle(center + Vector2(0.0, 1.3), radius + 1.1, Color(0.0, 0.0, 0.0, 0.52))
+	canvas.draw_circle(center, radius + 0.8, Color("#111216"))
+	# Recessed portrait tray well with warm stone-bronze inner halo
+	var inner_disc_c := Color("#1A1B20")
+	var sprite_mod := Color.WHITE
+	if b != null and not b.anomaly_variant.is_empty():
+		match b.anomaly_variant:
+			AnomalyVariantDB.VARIANT_ECLIPSE:
+				inner_disc_c = Color(0.16, 0.04, 0.24, 0.98)
+				sprite_mod = Color(0.92, 0.44, 0.98, 1.0)
+			AnomalyVariantDB.VARIANT_PRIMAL_RIFT:
+				inner_disc_c = Color(0.14, 0.08, 0.10, 0.98)
+				sprite_mod = Color(1.0, 0.72, 0.42, 1.0)
+			AnomalyVariantDB.VARIANT_ARMORED:
+				inner_disc_c = Color(0.14, 0.20, 0.28, 0.98)
+				sprite_mod = Color(0.76, 0.88, 1.0, 1.0)
+			AnomalyVariantDB.VARIANT_CRYSTAL:
+				inner_disc_c = Color(0.08, 0.22, 0.30, 0.98)
+				sprite_mod = Color(0.62, 0.96, 1.0, 1.0)
+			AnomalyVariantDB.VARIANT_UNIQUE_MORPH:
+				inner_disc_c = Color(0.20, 0.16, 0.08, 0.98)
+				sprite_mod = Color(1.0, 0.94, 0.78, 1.0)
+	canvas.draw_circle(center, radius - 1.2, inner_disc_c)
+	# Soft inner amber/bronze ambient glow ring inside recessed tray
+	canvas.draw_arc(center, radius - 2.0, 0.0, TAU, 28, Color(rim_col.r, rim_col.g, rim_col.b, 0.24), 1.4, true)
+	var ptex := _get_circular_portrait_texture(b, flip_h)
+	if ptex != null:
+		var inner_r := radius - 1.0
+		var dst := Rect2(center - Vector2(inner_r, inner_r), Vector2(inner_r * 2.0, inner_r * 2.0))
+		canvas.draw_texture_rect(ptex, dst, false, sprite_mod)
+	# Layered aged-bronze double bezel ring: dark outer socket + bronze/gold ring + top crescent sheen!
+	var eff_rim := Color("#FFD652") if (b != null and b.is_shiny) else rim_col
+	canvas.draw_arc(center, radius + 0.5, 0.0, TAU, 36, Color(0.04, 0.04, 0.06, 0.94), 0.9, true)
+	canvas.draw_arc(center, radius - 0.1, 0.0, TAU, 36, eff_rim, 1.5, true)
+	canvas.draw_arc(center, radius - 1.3, -PI * 0.85, -PI * 0.15, 16, Color(0.70, 0.97, 1.0, 0.65) if (b != null and b.is_shiny) else Color(1.0, 0.92, 0.68, 0.45), 0.8, true)
+	# Subtle hammered-bronze cardinal stud rivets around portrait ring (both 1v1 and 2v2 portraits!)
+	var stud_r := 0.95 if radius >= 10.0 else 0.65
+	var stud_c := ShinyVisuals.SHINY_CYAN_COLOR if (b != null and b.is_shiny) else (Color("#F4A236") if radius >= 10.0 else rim_col.lightened(0.28))
+	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
+		var sp := center + Vector2(cos(ang), sin(ang)) * (radius - 0.1)
+		canvas.draw_circle(sp, stud_r, stud_c)
+
+
+func _draw_header_stat_stage_badges(canvas: CanvasItem, font: Font, b: ArenaBattler, x: float, y: float, max_w: float, align_right: bool) -> void:
+	if b == null or b.stat_stages.is_empty():
+		return
+	var labels_map := { "atk": "ATK", "def": "DEF", "sp_atk": "SPA", "sp_def": "SPD", "spd": "SPE", "acc": "ACC", "eva": "EVA" }
+	var pills: Array[Dictionary] = []
+	for key in ArenaBattler.STAT_STAGE_KEYS:
+		var stg: int = int(b.stat_stages.get(key, 0))
+		if stg == 0:
+			continue
+		var txt := "%s%s%d" % [str(labels_map.get(key, key.left(3).to_upper())), "+" if stg > 0 else "", stg]
+		var pw := clampf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 4.4, 17.5, 26.0)
+		pills.append({ "txt": txt, "w": pw, "pos": stg > 0 })
+	if pills.is_empty():
+		return
+	var cur_x := (x + max_w) if align_right else x
+	var drawn_w := 0.0
+	for p in pills:
+		var pw: float = float(p["w"])
+		if drawn_w + pw > max_w + 1.0:
+			break
+		var px := (cur_x - pw) if align_right else cur_x
+		var is_up: bool = bool(p["pos"])
+		var pill_rect := Rect2(px, y + 0.1, pw, 5.4)
+		var bg_c := Color(0.06, 0.30, 0.19, 0.98) if is_up else Color(0.38, 0.09, 0.11, 0.98)
+		var bd_c := Color(0.36, 0.94, 0.58, 0.96) if is_up else Color(0.98, 0.40, 0.34, 0.96)
+		canvas.draw_rect(pill_rect, bg_c, true)
+		canvas.draw_rect(pill_rect, bd_c, false, 0.75)
+		canvas.draw_string(font, Vector2(px, y + 4.4), str(p["txt"]), HORIZONTAL_ALIGNMENT_CENTER, int(pw), 4, Color(0.92, 1.0, 0.95) if is_up else Color(1.0, 0.90, 0.90))
+		cur_x = (px - 2.0) if align_right else (px + pw + 2.0)
+		drawn_w += pw + 2.0
+
+
+var _last_drawn_type_pills: Dictionary = { "player": [], "enemy": [] }
+var _last_drawn_header_names: Dictionary = { "player": "", "enemy": "" }
+var _last_header_name_fitting: Dictionary = { "player": true, "enemy": true }
+var _aura_reader_timer: float = 0.0
+var _aura_reader_max: float = 4.2
+var _aura_reader_text: String = ""
+var _aura_reader_variant: String = ""
+var _aura_reader_species: String = ""
+var _temporal_ripple_timer: float = 0.0
+var _last_anomaly_intro_variant: String = ""
+var _last_crystal_water_resist: bool = false
+
+
+func get_active_aura_reader_state() -> Dictionary:
+	return {
+		"active": _aura_reader_timer > 0.0,
+		"timer": _aura_reader_timer,
+		"text": _aura_reader_text,
+		"variant": _aura_reader_variant,
+		"species": _aura_reader_species,
+	}
+
+
+func get_last_anomaly_intro_variant() -> String:
+	return _last_anomaly_intro_variant
+
+
+func get_last_crystal_water_resist_triggered() -> bool:
+	return _last_crystal_water_resist
+
+
+func _trigger_anomaly_battle_intro(b: ArenaBattler, is_player_side: bool) -> void:
+	if not is_instance_valid(b):
+		return
+	var vk := AnomalyVariantDB.sanitize_variant(b.anomaly_variant)
+	if vk.is_empty():
+		return
+	_last_anomaly_intro_variant = vk
+	GameState.record_anomaly_encounter(b.species_id, vk, is_player_side, false, b.is_shiny)
+
+	# Play dedicated Anomaly cry (drop-in or authentic Godot AudioEffect DSP chain)
+	if AnomalyAudioManager != null:
+		AnomalyAudioManager.play_anomaly_cry(b.species_id, vk)
+		if not is_player_side and (bool(_battle_context.get("is_anomaly_boss", false)) or bool(_battle_context.get("is_legendary", false))):
+			AnomalyAudioManager.play_anomaly_boss_bgm(vk)
+
+	var target_xz := Vector2(-3.4, 0.0) if is_player_side else Vector2(3.4, 0.0)
+	if is_instance_valid(pb_engine):
+		var flist := pb_engine.player_fighters if is_player_side else pb_engine.enemy_fighters
+		if not flist.is_empty() and is_instance_valid(flist[0]):
+			target_xz = flist[0].arena_pos_xz
+
+	match vk:
+		AnomalyVariantDB.VARIANT_ECLIPSE:
+			_aura_reader_variant = vk
+			_aura_reader_species = b.display_name.replace("Wild ", "").strip_edges()
+			_aura_reader_text = AnomalyVariantDB.get_aura_reader_alert(vk)
+			_aura_reader_max = 4.6
+			_aura_reader_timer = _aura_reader_max
+			if is_instance_valid(_toast_panel):
+				_toast_panel.visible = false
+				_toast_timer = 0.0
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("aura_reader_lock", vk)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(target_xz, Color(0.74, 0.16, 0.96), 1.35, "Dark")
+		AnomalyVariantDB.VARIANT_PRIMAL_RIFT:
+			_temporal_ripple_timer = 1.65
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("temporal_ripple", vk)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(target_xz, Color(1.0, 0.56, 0.14), 1.40, "Dragon")
+				hd2d_stage.stamp_battle_scar(target_xz, 1.35, Color(1.0, 0.56, 0.14), "scorch")
+			if TrainerSettings == null or not TrainerSettings.calm_camera:
+				trigger_hit_stop(0.16)
+		AnomalyVariantDB.VARIANT_ARMORED:
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("armor_clank", vk)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(target_xz, Color(0.68, 0.88, 1.0), 1.15, "Steel")
+		AnomalyVariantDB.VARIANT_CRYSTAL:
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("crystal_chime", vk)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(target_xz, Color(0.46, 0.96, 1.0), 1.25, "Ice")
+		AnomalyVariantDB.VARIANT_UNIQUE_MORPH:
+			if AnomalyAudioManager != null:
+				AnomalyAudioManager.play_anomaly_sfx("morph_sparkle", vk)
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.spawn_impact_burst(target_xz, Color(1.0, 0.84, 0.34), 1.10, "Normal")
+
+
+func _draw_anomaly_intro_overlays_on(canvas: CanvasItem, font: Font) -> void:
+	# 1. Primal Rift Temporal Screen-Ripple Ring & Clock-Tick Arcs
+	if _temporal_ripple_timer > 0.0:
+		var prog := clampf(1.0 - (_temporal_ripple_timer / 1.65), 0.0, 1.0)
+		var alpha := sin(prog * PI) * 0.78
+		var center := Vector2(246.0, 118.0)
+		var r1 := lerpf(16.0, 165.0, prog)
+		var r2 := lerpf(8.0, 118.0, prog)
+		canvas.draw_arc(center, r1, 0.0, TAU, 48, Color(1.0, 0.58, 0.14, alpha), 2.2, true)
+		canvas.draw_arc(center, r2, -_anim_time * 3.0, -_anim_time * 3.0 + PI * 1.4, 36, Color(1.0, 0.86, 0.34, alpha * 0.9), 1.4, true)
+		var banner_r := Rect2(86.0, 35.0, 212.0, 16.0)
+		_draw_rounded_glass_card(canvas, banner_r, 4, Color(0.08, 0.05, 0.09, 0.88 * alpha), Color(1.0, 0.58, 0.16, alpha), 1)
+		_draw_text_shadow(canvas, font, Vector2(banner_r.position.x, banner_r.position.y + 10.8), "◈ TEMPORAL DISTORTION — PRIMAL RIFT ANOMALY!", HORIZONTAL_ALIGNMENT_CENTER, banner_r.size.x, 5, Color(1.0, 0.88, 0.44, alpha))
+
+	# 2. XD001 Aura Reader Visor Overlay (ECLIPSE Anomaly Alert + Paleodex Badge!)
+	if _aura_reader_timer > 0.0 and not _aura_reader_text.is_empty():
+		var fade_in := clampf((_aura_reader_max - _aura_reader_timer) / 0.20, 0.0, 1.0)
+		var fade_out := clampf(_aura_reader_timer / 0.35, 0.0, 1.0)
+		var a := minf(fade_in, fade_out)
+		if a <= 0.02:
+			return
+		var visor := Rect2(62.0, 34.0, 260.0, 26.0)
+		var scan_col := Color(0.24, 0.94, 1.0, 0.92 * a)
+		var eclipse_col := Color(0.84, 0.24, 0.98, 0.96 * a)
+		var crimson_col := Color(1.0, 0.26, 0.36, 0.96 * a)
+
+		# Sleek dark-obsidian visor glass backing with dual-tone shadow/scanner trim
+		_draw_rounded_glass_card(canvas, visor, 4, Color(0.05, 0.03, 0.10, 0.92 * a), eclipse_col, 1)
+		# Animated subtle horizontal scanline sweep inside visor
+		var scan_y := visor.position.y + 3.0 + fmod(_anim_time * 18.0, visor.size.y - 6.0)
+		canvas.draw_line(Vector2(visor.position.x + 4.0, scan_y), Vector2(visor.end.x - 4.0, scan_y), Color(0.24, 0.94, 1.0, 0.20 * a), 1.0)
+
+		# Crisp cyan Aura Reader corner targeting brackets
+		var bl := 7.0
+		canvas.draw_line(visor.position, visor.position + Vector2(bl, 0), scan_col, 1.4)
+		canvas.draw_line(visor.position, visor.position + Vector2(0, bl), scan_col, 1.4)
+		canvas.draw_line(Vector2(visor.end.x, visor.position.y), Vector2(visor.end.x - bl, visor.position.y), scan_col, 1.4)
+		canvas.draw_line(Vector2(visor.end.x, visor.position.y), Vector2(visor.end.x, visor.position.y + bl), scan_col, 1.4)
+		canvas.draw_line(Vector2(visor.position.x, visor.end.y), Vector2(visor.position.x + bl, visor.end.y), scan_col, 1.4)
+		canvas.draw_line(Vector2(visor.position.x, visor.end.y), Vector2(visor.position.x, visor.end.y - bl), scan_col, 1.4)
+		canvas.draw_line(visor.end, visor.end - Vector2(bl, 0), scan_col, 1.4)
+		canvas.draw_line(visor.end, visor.end - Vector2(0, bl), scan_col, 1.4)
+
+		# Header line: AURA READER ALERT + PALEODEX ANOMALY badge pill
+		_draw_text_shadow(canvas, font, Vector2(visor.position.x + 8.0, visor.position.y + 9.2), "◉ AURA READER LOCKED  •  SHADOW RESONANCE DETECTED", HORIZONTAL_ALIGNMENT_LEFT, 180.0, 5, scan_col)
+		var dex_pill := Rect2(visor.end.x - 74.0, visor.position.y + 3.0, 68.0, 8.0)
+		var dp_sb := StyleBoxFlat.new()
+		dp_sb.bg_color = Color(0.26, 0.08, 0.38, 0.96 * a)
+		dp_sb.border_color = crimson_col
+		dp_sb.set_border_width_all(1)
+		dp_sb.set_corner_radius_all(2)
+		dp_sb.draw(canvas.get_canvas_item(), dex_pill)
+		canvas.draw_string(font, Vector2(dex_pill.position.x, dex_pill.position.y + 6.4), "☾ PALEODEX ANOMALY", HORIZONTAL_ALIGNMENT_CENTER, dex_pill.size.x, 4, Color(1.0, 0.90, 0.98, a))
+
+		# Main canonical XD001 Aura Reader message
+		_draw_text_shadow(canvas, font, Vector2(visor.position.x + 8.0, visor.position.y + 20.6), _aura_reader_text, HORIZONTAL_ALIGNMENT_LEFT, visor.size.x - 16.0, 6, Color(1.0, 0.94, 0.98, a))
+
+		# Subtle targeting reticle brackets projected onto the Eclipse fighter in 3D space!
+		if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine) and not pb_engine.enemy_fighters.is_empty():
+			var ef0 := pb_engine.enemy_fighters[0]
+			if is_instance_valid(ef0) and ef0.is_alive() and is_instance_valid(ef0.battler) and ef0.battler.anomaly_variant == AnomalyVariantDB.VARIANT_ECLIPSE:
+				var scr := hd2d_stage.project_fighter_screen_pos(ef0.arena_pos_xz, 0.95)
+				var rad := 20.0 + sin(_anim_time * 7.5) * 2.0
+				canvas.draw_arc(scr, rad, 0.0, TAU, 32, Color(0.84, 0.22, 0.98, 0.62 * a), 1.1, true)
+				canvas.draw_arc(scr, rad + 4.5, _anim_time * 2.2, _anim_time * 2.2 + PI * 0.6, 16, scan_col, 1.1, true)
+				canvas.draw_arc(scr, rad + 4.5, _anim_time * 2.2 + PI, _anim_time * 2.2 + PI * 1.6, 16, crimson_col, 1.1, true)
+
+
+static func format_hud_type_pill_text(raw_type: String) -> String:
+	return raw_type.strip_edges().to_upper()
+
+
+static func format_hud_battler_name(raw_name: String) -> String:
+	## Drops the redundant "Wild " / "WILD " prefix on top HP bars since the center banner announces wild encounters.
+	var s := raw_name.strip_edges()
+	if s.to_lower().begins_with("wild "):
+		s = s.substr(5).strip_edges()
+	return s
+
+
+func _pick_trainer_flavor_callout(is_player: bool) -> String:
+	var side_i: int = 0 if is_player else 1
+	var idx: int = maxi(0, (_trainer_callout_move_counts[side_i] / 3) - 1)
+	if is_player:
+		var tmpl := PLAYER_TRAINER_FLAVOR_CALLOUTS[idx % PLAYER_TRAINER_FLAVOR_CALLOUTS.size()]
+		if tmpl.contains("%s"):
+			var active_name := format_hud_battler_name(player_battler.display_name) if is_instance_valid(player_battler) else "Partner"
+			return tmpl % active_name
+		return tmpl
+	return ENEMY_TRAINER_FLAVOR_CALLOUTS[idx % ENEMY_TRAINER_FLAVOR_CALLOUTS.size()]
+
+
+func get_drawn_header_name(is_player_side: bool) -> String:
+	return str(_last_drawn_header_names.get("player" if is_player_side else "enemy", ""))
+
+
+func is_header_name_fitting(is_player_side: bool) -> bool:
+	return bool(_last_header_name_fitting.get("player" if is_player_side else "enemy", true))
+
+
+func get_drawn_type_pills(is_player_side: bool) -> Array[String]:
+	var key := "player" if is_player_side else "enemy"
+	var res: Array[String] = []
+	for item in _last_drawn_type_pills.get(key, []):
+		res.append(str(item))
+	return res
+
+
+func get_doubles_drawn_type_pills(is_player_side: bool, slot_idx: int) -> Array[String]:
+	var key := ("doubles_player_%d" if is_player_side else "doubles_enemy_%d") % slot_idx
+	var res: Array[String] = []
+	for item in _last_drawn_type_pills.get(key, []):
+		res.append(str(item))
+	return res
+
+
+func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float) -> void:
+	# Carved-Basalt & Hammered-Bronze Combatant Plate (156x25.0px — tightened height, zero dead space!):
+	# Recessed portrait medallion with glowing bronze/amber ring, Name + Full Type Pills + Lv,
+	# Segmented HP Bar with white/gold trailing damage bar + %, and dedicated Recessed Lower Tray
+	# housing classic Poké Ball party pips & active status/buff micro-icons!
+	var is_player := (b == player_battler)
+	var total_w: float = 153.0
+	var h: float = 22.0
+	var port_r: float = 11.4
+	var primary_t := str(b.types[0]) if not b.types.is_empty() else "Normal"
+	var t_col := _hud_type_color(primary_t)
+	var basalt_bg := Color("#1A1B20") if is_player else Color("#1C1A1F")
+	var border_col := Color("#8C6239").lerp(Color("#C8944A"), 0.25) if is_player else Color("#8C6239").lerp(Color("#B84A3A"), 0.28)
+	var accent_col := Color("#F4A236") if is_player else Color(0.92, 0.40, 0.30, 0.96)
+
+	# Carved-basalt banner body nestled beside the outer circular portrait medallion
+	var banner_x := (x + 13.0) if is_player else x
+	var banner_w := total_w - 13.0
+	_draw_beveled_plate(canvas, Rect2(banner_x, y, banner_w, h), is_player, basalt_bg, border_col, accent_col)
+
+	var content_l := (x + 26.5) if is_player else (x + 5.0)
+	var content_r := (x + total_w - 5.0) if is_player else (x + total_w - 26.5)
+	var content_w := content_r - content_l
+
+	# Row 1: Shadowed Name + Crisp ALPHA Badge + Shiny Star + FULL-NAME Type Pills + Status Pill + Lv.X
+	var clean_name := format_hud_battler_name(b.display_name)
+	var title := clean_name.left(18).to_upper()
+	var title_col := ShinyVisuals.SHINY_GOLD_COLOR if b.is_shiny else (ShinyVisuals.ALPHA_AMBER_COLOR if b.is_alpha else Color(0.98, 0.97, 0.93))
+	var lv_txt := "Lv.%d" % b.level
+	var lv_w := clampf(font.get_string_size(lv_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x + 2.5, 16.0, 23.0)
+	var row1_limit_x := content_r - lv_w - 1.5
+	var primary_pill_reserve: float = 18.0
+	if not b.types.is_empty():
+		var t0_txt := str(b.types[0]).strip_edges().to_upper()
+		if not t0_txt.is_empty():
+			primary_pill_reserve = clampf(font.get_string_size(t0_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 7.5, 18.0, 36.0)
+	var badge_icon_w: float = 0.0
+	if b.is_alpha:
+		# Carved crimson-and-bronze ALPHA HUD badge pill with glowing eye pip!
+		var alpha_pill_w: float = 21.5
+		var alpha_rect := Rect2(content_l, y + 1.0, alpha_pill_w, 6.4)
+		canvas.draw_rect(alpha_rect, Color("#4E1216"))
+		canvas.draw_rect(alpha_rect, Color("#FF4638"), false, 0.8)
+		canvas.draw_rect(Rect2(alpha_rect.position.x + 1.6, alpha_rect.position.y + 2.2, 2.0, 2.0), Color("#FF3B28"))
+		canvas.draw_rect(Rect2(alpha_rect.position.x + 2.1, alpha_rect.position.y + 2.7, 1.0, 1.0), Color("#FFF4DE"))
+		_draw_text_shadow(canvas, font, Vector2(alpha_rect.position.x + 4.4, y + 6.0), "ALPHA", HORIZONTAL_ALIGNMENT_LEFT, 18.0, 4, Color("#FFD88C"))
+		badge_icon_w += alpha_pill_w + 1.5
+	if b.is_shiny:
+		var sx_pos := content_l + badge_icon_w
+		var stex := ShinyVisuals.get_star_8pt_particle_texture()
+		if stex != null:
+			canvas.draw_texture_rect(stex, Rect2(sx_pos - 0.5, y + 0.6, 7.5, 7.5), false, Color(1.0, 0.98, 0.86, 1.0))
+		else:
+			var sc := Vector2(sx_pos + 3.0, y + 4.4)
+			canvas.draw_line(sc + Vector2(-2.5, 0.0), sc + Vector2(2.5, 0.0), ShinyVisuals.SHINY_GOLD_COLOR, 1.1)
+			canvas.draw_line(sc + Vector2(0.0, -2.5), sc + Vector2(0.0, 2.5), ShinyVisuals.SHINY_GOLD_COLOR, 1.1)
+			canvas.draw_line(sc + Vector2(-1.5, -1.5), sc + Vector2(1.5, 1.5), ShinyVisuals.SHINY_CYAN_COLOR, 0.8)
+			canvas.draw_line(sc + Vector2(-1.5, 1.5), sc + Vector2(1.5, -1.5), ShinyVisuals.SHINY_CYAN_COLOR, 0.8)
+			canvas.draw_circle(sc, 1.0, Color("#FFFCE8"))
+		badge_icon_w += 8.0
+	var name_x := content_l + badge_icon_w
+	var dual_type_reserve := primary_pill_reserve + (24.0 if b.types.size() >= 2 else 0.0)
+	var max_title_budget := clampf((row1_limit_x - name_x) - primary_pill_reserve, 52.0, 82.0)
+	var title_fs := 6
+	var raw_title_w := font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
+	if (raw_title_w > (row1_limit_x - name_x) - dual_type_reserve or raw_title_w > max_title_budget - 1.5) and title.contains(" ("):
+		# Preserve crisp full readability for long parenthetical forms like "SHADOW LUGIA (XD001)"
+		var compact_title := title.substr(0, title.find(" (")).strip_edges()
+		if not compact_title.is_empty():
+			title = compact_title
+			raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
+	if raw_title_w > max_title_budget - 1.5:
+		title_fs = 5
+		raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
+	if raw_title_w > max_title_budget - 1.5:
+		title_fs = 4
+		raw_title_w = font.get_string_size(title, HORIZONTAL_ALIGNMENT_LEFT, -1, title_fs).x
+	var title_w := minf(max_title_budget, ceilf(raw_title_w) + 1.5)
+	_last_drawn_header_names["player" if is_player else "enemy"] = title
+	_last_header_name_fitting["player" if is_player else "enemy"] = (raw_title_w <= title_w + 0.5)
+	_draw_text_shadow(canvas, font, Vector2(name_x, y + 6.7), title, HORIZONTAL_ALIGNMENT_LEFT, title_w + 2.0, title_fs, title_col)
+
+	# Full-name Type Pills (NEVER 3-letter truncation!)
+	var drawn_types: Array[String] = []
+	var overflow_types: Array[String] = []
+	var pill_x := name_x + title_w + 1.2
+	var max_types := mini(2, b.types.size())
+	var has_status_1v1 := not ArenaBattler.status_to_string(b.status).is_empty()
+	var status_reserve := 14.2 if has_status_1v1 else 0.0
+	var pills_budget_r := row1_limit_x - status_reserve
+	var use_compact_fs := false
+	if max_types >= 2:
+		var total_w4 := 0.0
+		for ti_pre in range(max_types):
+			var tn_pre := str(b.types[ti_pre]).strip_edges().to_upper()
+			if not tn_pre.is_empty():
+				total_w4 += maxf(13.5, ceilf(font.get_string_size(tn_pre, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x) + 2.8) + 1.3
+		if pill_x + total_w4 - 1.3 > pills_budget_r:
+			use_compact_fs = true
+
+	for ti in range(max_types):
+		var t_name := str(b.types[ti]).strip_edges()
+		if t_name.is_empty():
+			continue
+		var tag_txt := t_name.to_upper()
+		var tc := _hud_type_color(t_name)
+		var pill_fs := 3 if use_compact_fs else 4
+		var str_w := font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs).x
+		var pad_h := 2.2 if pill_fs == 3 else 2.8
+		var pw := maxf(11.5 if pill_fs == 3 else 13.5, ceilf(str_w) + pad_h)
+		if pill_fs == 4 and pill_x + pw > pills_budget_r:
+			pill_fs = 3
+			str_w = font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs).x
+			pw = maxf(11.5, ceilf(str_w) + 2.2)
+		if pill_x + pw <= row1_limit_x:
+			var t_sb := StyleBoxFlat.new()
+			t_sb.bg_color = Color(tc.r, tc.g, tc.b, 0.94)
+			t_sb.border_color = tc.lightened(0.28)
+			t_sb.border_width_top = 1
+			t_sb.set_corner_radius_all(2)
+			t_sb.anti_aliasing = true
+			t_sb.draw(canvas.get_canvas_item(), Rect2(pill_x, y + 1.6, pw, 5.5))
+			var tx := pill_x + (pw - str_w) * 0.5
+			canvas.draw_string(font, Vector2(tx, y + (6.1 if pill_fs == 4 else 5.7)), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, pill_fs, Color.WHITE)
+			pill_x += pw + 1.3
+			drawn_types.append(tag_txt)
+		else:
+			overflow_types.append(t_name)
+
+	var st_str := ArenaBattler.status_to_string(b.status)
+	if not st_str.is_empty() and pill_x + 12.6 <= row1_limit_x:
+		var st_code := st_str.left(3).to_upper()
+		var st_bg := Color(0.86, 0.28, 0.24, 0.95)
+		match st_str:
+			"burn":
+				st_code = "BRN"
+				st_bg = Color(0.88, 0.26, 0.18, 0.96)
+			"poison":
+				st_code = "PSN"
+				st_bg = Color(0.62, 0.24, 0.76, 0.96)
+			"badly_poisoned":
+				st_code = "TOX"
+				st_bg = Color(0.52, 0.14, 0.68, 0.96)
+			"paralysis":
+				st_code = "PAR"
+				st_bg = Color(0.84, 0.66, 0.12, 0.96)
+			"sleep":
+				st_code = "SLP"
+				st_bg = Color(0.42, 0.50, 0.64, 0.96)
+			"freeze":
+				st_code = "FRZ"
+				st_bg = Color(0.24, 0.70, 0.88, 0.96)
+		var st_fs := 3 if (pill_x + 13.8 > row1_limit_x) else 4
+		var st_sw := font.get_string_size(st_code, HORIZONTAL_ALIGNMENT_LEFT, -1, st_fs).x
+		var st_w := maxf(11.6, ceilf(st_sw) + 2.2)
+		var s_sb := StyleBoxFlat.new()
+		s_sb.bg_color = st_bg
+		s_sb.set_corner_radius_all(2)
+		s_sb.draw(canvas.get_canvas_item(), Rect2(pill_x, y + 1.6, st_w, 5.5))
+		canvas.draw_string(font, Vector2(pill_x + (st_w - st_sw) * 0.5, y + (6.0 if st_fs == 4 else 5.6)), st_code, HORIZONTAL_ALIGNMENT_LEFT, -1, st_fs, Color.WHITE)
+
+	# Compact Classic Poké Ball Party Indicators right ABOVE the HP bar (between Type pill & Lv.XX when room permits!)
+	var balls_drawn_above_hp := false
+	var row1_balls_space := row1_limit_x - (pill_x + 2.0)
+	if is_player:
+		var p_cnt_top: int = mini(6, GameState.party.size())
+		var needed_w_top: float = float(p_cnt_top) * 5.8 + 1.0
+		if p_cnt_top > 0 and row1_balls_space >= needed_w_top:
+			var bx_start := row1_limit_x - needed_w_top + 2.8
+			for bi_top in range(p_cnt_top):
+				var m_top: Dictionary = GameState.party[bi_top]
+				var alive_top: bool = int(m_top.get("hp", 0)) > 0 and not bool(m_top.get("is_egg", false))
+				var m_ball_top := str(m_top.get("caught_ball_id", "poke_ball"))
+				_draw_mini_pokeball(canvas, Vector2(bx_start + float(bi_top) * 5.8, y + 4.4), alive_top, m_ball_top, 5.6)
+			balls_drawn_above_hp = true
+	else:
+		var total_e_top: int = maxi(1, _trainer_roster.size())
+		var e_cnt_top: int = mini(6, total_e_top)
+		var needed_ew_top: float = float(e_cnt_top) * 5.8 + 1.0
+		if e_cnt_top > 0 and row1_balls_space >= needed_ew_top:
+			var alive_e_top: int = 0
+			if is_instance_valid(pb_engine):
+				for ef_t in pb_engine.enemy_fighters:
+					if is_instance_valid(ef_t) and ef_t.is_alive():
+						alive_e_top += 1
+			alive_e_top += maxi(0, battle_controller.enemy_roster_remaining)
+			var ebx_start := row1_limit_x - needed_ew_top + 2.8
+			for ej_top in range(e_cnt_top):
+				_draw_mini_pokeball(canvas, Vector2(ebx_start + float(ej_top) * 5.8, y + 4.4), ej_top < alive_e_top, "poke_ball", 5.6)
+			balls_drawn_above_hp = true
+
+	_draw_text_shadow(canvas, font, Vector2(content_r - lv_w, y + 6.7), lv_txt, HORIZONTAL_ALIGNMENT_RIGHT, lv_w, 5, Color(0.98, 0.86, 0.52))
+
+	# Row 2: Crisp Segmented HP Bar with White/Gold Trailing Damage Ghost Bar + Live % Readout
 	var max_v := maxf(1.0, float(b.max_hp))
 	var ratio := clampf(float(b.hp) / max_v, 0.0, 1.0)
 	var trail_r := clampf(trail_hp / max_v, 0.0, 1.0)
-	var hp_col := Color(0.18, 0.88, 0.40) if ratio > 0.5 else (Color(0.98, 0.76, 0.14) if ratio > 0.22 else Color(0.96, 0.24, 0.24))
-	draw_rect(Rect2(lx, y + 13.0, 16.0, 7.0), Color(0.96, 0.68, 0.16))
-	draw_string(font, Vector2(lx + 2.0, y + 19.0), "HP", HORIZONTAL_ALIGNMENT_LEFT, 14, 6, Color(0.06, 0.08, 0.12))
-	var bar_x := lx + 17.0
-	var bar_w := 103.0
-	draw_rect(Rect2(bar_x, y + 13.0, bar_w, 7.0), Color(0.12, 0.14, 0.20))
-	draw_rect(Rect2(bar_x, y + 13.0, bar_w * trail_r, 7.0), Color(0.98, 0.94, 0.84))
-	draw_rect(Rect2(bar_x, y + 13.0, bar_w * ratio, 7.0), Color(1.0, 0.30, 0.20) if b.is_unstable_chimera else hp_col)
-	draw_rect(Rect2(bar_x, y + 13.0, bar_w * ratio, 2.0), Color(1.0, 1.0, 1.0, 0.30))
-	draw_rect(Rect2(bar_x - 0.5, y + 12.5, bar_w + 1.0, 8.0), Color(0.86, 0.90, 0.96, 0.85), false, 1.0)
+	var hp_pct := int(round(ratio * 100.0))
+	if b.hp > 0 and hp_pct < 1:
+		hp_pct = 1
+	var hp_col := Color(0.22, 0.88, 0.44) if ratio > 0.5 else (Color(0.98, 0.76, 0.18) if ratio > 0.22 else Color(0.95, 0.26, 0.24))
+	var bar_w := content_w - 22.5
+	var bar_y := y + 8.6
+	var bar_h := 5.2
+	var fill_c := Color(0.98, 0.30, 0.22) if b.is_unstable_chimera else hp_col
+	_draw_segmented_hp_bar(canvas, content_l, bar_y, bar_w, bar_h, ratio, trail_r, fill_c, b.boss_hp_segments)
 
-	# Multi-segment HP Bar dividers for Tri-Core Chimera & multi-phase bosses
-	if b.boss_hp_segments > 1:
-		for seg_i in range(1, b.boss_hp_segments):
-			var notch_x: float = bar_x + (bar_w * float(seg_i) / float(b.boss_hp_segments))
-			draw_line(Vector2(notch_x, y + 12.5), Vector2(notch_x, y + 20.5), Color(0.05, 0.05, 0.09, 0.96), 1.5)
-	# Multi-segment Boss Shield bar overlay (Expedition Floor 4 Primal Overclock)
+	# Armored Anomaly crisp Steel Shield icon directly beside the HP bar!
+	if b.anomaly_variant == AnomalyVariantDB.VARIANT_ARMORED:
+		var sh_x := (content_l - 8.5) if not is_player else (content_l + bar_w + 0.2)
+		var sh_y := bar_y - 0.8
+		var sh_pts := PackedVector2Array([
+			Vector2(sh_x, sh_y + 1.0),
+			Vector2(sh_x + 3.2, sh_y),
+			Vector2(sh_x + 6.4, sh_y + 1.0),
+			Vector2(sh_x + 5.8, sh_y + 4.6),
+			Vector2(sh_x + 3.2, sh_y + 6.8),
+			Vector2(sh_x + 0.6, sh_y + 4.6),
+		])
+		canvas.draw_colored_polygon(sh_pts, Color(0.74, 0.84, 0.96, 0.98))
+		var sh_outline := PackedVector2Array(sh_pts)
+		sh_outline.append(sh_pts[0])
+		canvas.draw_polyline(sh_outline, Color(0.14, 0.22, 0.34, 0.98), 0.8, true)
+		canvas.draw_line(Vector2(sh_x + 3.2, sh_y + 1.2), Vector2(sh_x + 3.2, sh_y + 5.6), Color(0.28, 0.88, 1.0, 0.96), 0.9)
+
 	if b.boss_shield_active and b.boss_shield_max_bars > 0:
 		var seg_count: int = b.boss_shield_max_bars
-		var seg_gap: float = 3.0
+		var seg_gap: float = 2.0
 		var seg_w: float = (bar_w - seg_gap * float(seg_count - 1)) / float(seg_count)
 		for si in range(seg_count):
-			var sx: float = bar_x + float(si) * (seg_w + seg_gap)
+			var sx: float = content_l + float(si) * (seg_w + seg_gap)
 			var filled := si < b.boss_shield_bars
-			draw_rect(Rect2(sx, y + 21.0, seg_w, 3.0), Color(0.0, 0.92, 1.0, 0.95) if filled else Color(0.18, 0.22, 0.28, 0.7))
-			draw_rect(Rect2(sx, y + 21.0, seg_w, 3.0), Color(1.0, 0.78, 0.22, 0.85), false, 0.8)
+			canvas.draw_rect(Rect2(sx, bar_y + bar_h + 0.5, seg_w, 1.3), Color(0.20, 0.90, 1.0, 0.95) if filled else Color(0.18, 0.22, 0.28, 0.65))
 
-	var meta := "%d / %d" % [b.hp, b.max_hp]
-	var st_str := ArenaBattler.status_to_string(b.status)
-	if not st_str.is_empty():
-		meta += " [%s]" % st_str.to_upper()
-	if not b.held_item.is_empty():
-		meta += " (%s)" % b.held_item.replace("_", " ").to_upper()
-	draw_string(font, Vector2(lx, y + 29.5), meta, HORIZONTAL_ALIGNMENT_LEFT, 120, 7, Color(0.84, 0.92, 1.0))
+	_draw_text_shadow(canvas, font, Vector2(content_l + bar_w + 1.5, y + 13.1), "%d%%" % hp_pct, HORIZONTAL_ALIGNMENT_RIGHT, 21.0, 5, Color(0.98, 0.96, 0.90))
 
-	# Crisp Gen 5 Cyan EXP Bar along the bottom edge of the Player HUD Plate!
+	# Dedicated Lower Badge Lane (ONLY draws recessed bronze tray when stat stages, anomaly tags, or overflow Poké Balls are active — zero empty black void!)
+	var has_stat_stages := false
+	for sk in ArenaBattler.STAT_STAGE_KEYS:
+		if int(b.stat_stages.get(sk, 0)) != 0:
+			has_stat_stages = true
+			break
+	var has_lower_content := (not balls_drawn_above_hp) or (not overflow_types.is_empty()) or (not b.anomaly_variant.is_empty()) or has_stat_stages
+	var tray_x := content_l - 1.0
+	var tray_w := content_w - (2.5 if is_player else 0.0)
+	var tray_y := y + 14.5
+	var tray_h := 5.6
+	if has_lower_content:
+		var tray_sb := StyleBoxFlat.new()
+		tray_sb.bg_color = Color("#111216")
+		tray_sb.border_color = Color(0.549, 0.384, 0.224, 0.58)
+		tray_sb.set_border_width_all(1)
+		tray_sb.set_corner_radius_all(2)
+		tray_sb.draw(canvas.get_canvas_item(), Rect2(tray_x, tray_y, tray_w, tray_h))
+	else:
+		# Clean carved-bronze subtle accent line below the HP trough when no lower badges are active
+		canvas.draw_line(Vector2(content_l, y + 16.5), Vector2(content_r - (4.0 if is_player else 0.0), y + 16.5), Color(0.549, 0.384, 0.224, 0.28), 0.8)
+
+	var row3_y := tray_y + tray_h * 0.5
+	var badge_row_y := tray_y + 0.1
+	var ball_cnt: int = 0
+	if is_player:
+		var balls_w := 0.0
+		if not balls_drawn_above_hp:
+			var p_cnt: int = mini(6, GameState.party.size())
+			ball_cnt = p_cnt
+			for i in range(p_cnt):
+				var m: Dictionary = GameState.party[i]
+				var alive: bool = int(m.get("hp", 0)) > 0 and not bool(m.get("is_egg", false))
+				var m_ball := str(m.get("caught_ball_id", "poke_ball"))
+				_draw_mini_pokeball(canvas, Vector2(content_l + 3.4 + float(i) * 7.2, row3_y), alive, m_ball)
+			balls_w = float(ball_cnt) * 7.2 + 3.0
+		var ov_x := content_l + balls_w
+		for ov_t in overflow_types:
+			var ov_tag := ov_t.to_upper()
+			var ov_c := _hud_type_color(ov_t)
+			var ov_w := maxf(16.0, font.get_string_size(ov_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 5.0)
+			if ov_x + ov_w <= content_r - 2.0:
+				var ov_sb := StyleBoxFlat.new()
+				ov_sb.bg_color = Color(ov_c.r, ov_c.g, ov_c.b, 0.94)
+				ov_sb.set_corner_radius_all(2)
+				ov_sb.draw(canvas.get_canvas_item(), Rect2(ov_x, badge_row_y, ov_w, 5.4))
+				canvas.draw_string(font, Vector2(ov_x, badge_row_y + 4.4), ov_tag, HORIZONTAL_ALIGNMENT_CENTER, ov_w, 4, Color.WHITE)
+				ov_x += ov_w + 2.0
+				drawn_types.append(ov_tag)
+		_draw_header_stat_stage_badges(canvas, font, b, ov_x, badge_row_y, maxf(16.0, content_r - 5.2 - ov_x), true)
+	else:
+		var balls_w := 0.0
+		if not balls_drawn_above_hp:
+			var total_e: int = maxi(1, _trainer_roster.size())
+			var alive_e: int = 0
+			if is_instance_valid(pb_engine):
+				for ef in pb_engine.enemy_fighters:
+					if is_instance_valid(ef) and ef.is_alive():
+						alive_e += 1
+			alive_e += maxi(0, battle_controller.enemy_roster_remaining)
+			ball_cnt = mini(6, total_e)
+			for j in range(ball_cnt):
+				var ex := content_r - 3.6 - float(j) * 7.2
+				_draw_mini_pokeball(canvas, Vector2(ex, row3_y), j < alive_e)
+			balls_w = float(ball_cnt) * 7.2 + 3.0
+		var ov_x := content_l + 1.0
+		var ov_lim := content_r - balls_w
+		for ov_t in overflow_types:
+			var ov_tag := ov_t.to_upper()
+			var ov_c := _hud_type_color(ov_t)
+			var ov_w := maxf(16.0, font.get_string_size(ov_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 5.0)
+			if ov_x + ov_w <= ov_lim:
+				var ov_sb := StyleBoxFlat.new()
+				ov_sb.bg_color = Color(ov_c.r, ov_c.g, ov_c.b, 0.94)
+				ov_sb.set_corner_radius_all(2)
+				ov_sb.draw(canvas.get_canvas_item(), Rect2(ov_x, badge_row_y, ov_w, 5.4))
+				canvas.draw_string(font, Vector2(ov_x, badge_row_y + 4.4), ov_tag, HORIZONTAL_ALIGNMENT_CENTER, ov_w, 4, Color.WHITE)
+				ov_x += ov_w + 2.0
+				drawn_types.append(ov_tag)
+		if not b.anomaly_variant.is_empty():
+			var anom_tag := AnomalyVariantDB.get_badge_text(b.anomaly_variant)
+			var anom_c := AnomalyVariantDB.get_variant_color(b.anomaly_variant)
+			var anom_w := maxf(30.0, font.get_string_size(anom_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 6.0)
+			if ov_x + anom_w <= ov_lim:
+				var a_sb := StyleBoxFlat.new()
+				a_sb.bg_color = Color(anom_c.r * 0.26, anom_c.g * 0.22, anom_c.b * 0.30, 0.96)
+				a_sb.border_color = anom_c
+				a_sb.set_border_width_all(1)
+				a_sb.set_corner_radius_all(2)
+				a_sb.draw(canvas.get_canvas_item(), Rect2(ov_x, badge_row_y - 0.2, anom_w, 5.8))
+				canvas.draw_string(font, Vector2(ov_x, badge_row_y + 4.4), anom_tag, HORIZONTAL_ALIGNMENT_CENTER, anom_w, 4, Color(0.98, 0.96, 1.0))
+				ov_x += anom_w + 2.0
+		_draw_header_stat_stage_badges(canvas, font, b, ov_x, badge_row_y, maxf(16.0, ov_lim - ov_x), false)
+
+	if is_player and not b.anomaly_variant.is_empty():
+		var p_anom_tag := AnomalyVariantDB.get_badge_text(b.anomaly_variant)
+		var p_anom_c := AnomalyVariantDB.get_variant_color(b.anomaly_variant)
+		var p_anom_w := maxf(30.0, font.get_string_size(p_anom_tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 6.0)
+		var p_ax := content_r - 3.5 - p_anom_w
+		var pa_sb := StyleBoxFlat.new()
+		pa_sb.bg_color = Color(p_anom_c.r * 0.26, p_anom_c.g * 0.22, p_anom_c.b * 0.30, 0.96)
+		pa_sb.border_color = p_anom_c
+		pa_sb.set_border_width_all(1)
+		pa_sb.set_corner_radius_all(2)
+		pa_sb.draw(canvas.get_canvas_item(), Rect2(p_ax, badge_row_y - 0.2, p_anom_w, 5.8))
+		canvas.draw_string(font, Vector2(p_ax, badge_row_y + 4.4), p_anom_tag, HORIZONTAL_ALIGNMENT_CENTER, p_anom_w, 4, Color(0.98, 0.96, 1.0))
+
+	_last_drawn_type_pills["player" if is_player else "enemy"] = drawn_types
+
+	# Razor-thin cyan EXP hairline tucked cleanly along bottom edge of player header
 	if is_player:
 		var exp_ratio := 0.35
 		if GameState != null and not GameState.party.is_empty():
@@ -2650,25 +7268,204 @@ func _draw_battler_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y
 			var base_e := float(lv * lv * lv)
 			var next_e := float((lv + 1) * (lv + 1) * (lv + 1))
 			exp_ratio = clampf((cur_exp - base_e) / maxf(1.0, next_e - base_e), 0.06, 1.0)
-		draw_rect(Rect2(lx, y + 32.5, 120.0, 2.5), Color(0.10, 0.14, 0.22))
-		draw_rect(Rect2(lx, y + 32.5, 120.0 * exp_ratio, 2.5), Color(0.16, 0.90, 1.0))
+		canvas.draw_rect(Rect2(content_l, y + h - 1.5, content_w - 5.0, 0.9), Color(0.08, 0.11, 0.17, 0.88))
+		canvas.draw_rect(Rect2(content_l, y + h - 1.5, (content_w - 5.0) * exp_ratio, 0.9), Color(0.32, 0.88, 0.98, 0.95))
+
+	# Outer-Edge Circular Creature Portrait Medallion (drawn LAST so it nests proudly on the carved socket!)
+	var port_center := Vector2(x + port_r + 0.5, y + h * 0.5) if is_player else Vector2(x + total_w - port_r - 0.5, y + h * 0.5)
+	var rim_c := Color(0.92, 0.72, 0.30, 0.98) if is_player else Color(0.84, 0.44, 0.32, 0.96).lerp(t_col, 0.22)
+	if not b.anomaly_variant.is_empty():
+		rim_c = AnomalyVariantDB.get_variant_color(b.anomaly_variant)
+	_draw_circular_portrait_badge(canvas, port_center, port_r, b, rim_c, not is_player)
+
+
+func _make_flee_icon() -> ImageTexture:
+	## Crisp 10x10 pixel-art exit-door + arrow icon for the subtle icon-only RUN button.
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fg := Color(0.94, 0.88, 0.90, 0.95)
+	var acc := Color(0.96, 0.44, 0.42, 0.98)
+	# Left door frame bracket
+	for y in range(2, 8):
+		img.set_pixel(1, y, fg)
+	for x in range(1, 5):
+		img.set_pixel(x, 2, fg)
+		img.set_pixel(x, 7, fg)
+	# Outward right arrow
+	for x in range(4, 9):
+		img.set_pixel(x, 4, acc)
+		img.set_pixel(x, 5, acc)
+	img.set_pixel(7, 3, acc)
+	img.set_pixel(7, 6, acc)
+	img.set_pixel(6, 2, acc)
+	img.set_pixel(6, 7, acc)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_fullscreen_icon() -> ImageTexture:
+	## Crisp 10x10 pixel-art expand-corners icon for the Top-Right Fullscreen button.
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var fg := Color(0.95, 0.90, 0.78, 0.96)
+	# Top-left corner bracket
+	for i in range(1, 4):
+		img.set_pixel(i, 1, fg)
+		img.set_pixel(1, i, fg)
+	# Top-right corner bracket
+	for i in range(6, 9):
+		img.set_pixel(i, 1, fg)
+	for i in range(1, 4):
+		img.set_pixel(8, i, fg)
+	# Bottom-left corner bracket
+	for i in range(1, 4):
+		img.set_pixel(i, 8, fg)
+	for i in range(6, 9):
+		img.set_pixel(1, i, fg)
+	# Bottom-right corner bracket
+	for i in range(6, 9):
+		img.set_pixel(i, 8, fg)
+		img.set_pixel(8, i, fg)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_settings_gear_icon() -> ImageTexture:
+	## Crisp 10x10 pixel-art brass gear icon for the Top-Right Audio & Settings button.
+	var img := Image.create(10, 10, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rim := Color(0.96, 0.84, 0.52, 0.98)
+	var mid := Color(0.76, 0.62, 0.34, 0.96)
+	# Cardinal + diagonal teeth
+	for p in [Vector2i(4, 1), Vector2i(5, 1), Vector2i(4, 8), Vector2i(5, 8), Vector2i(1, 4), Vector2i(1, 5), Vector2i(8, 4), Vector2i(8, 5), Vector2i(2, 2), Vector2i(7, 2), Vector2i(2, 7), Vector2i(7, 7)]:
+		img.set_pixel(p.x, p.y, rim)
+	# Gear ring
+	for y in range(2, 8):
+		for x in range(2, 8):
+			var dx := float(x) - 4.5
+			var dy := float(y) - 4.5
+			var d := sqrt(dx * dx + dy * dy)
+			if d >= 1.35 and d <= 2.95:
+				img.set_pixel(x, y, mid if d > 2.2 else rim)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_primal_flame_icon() -> ImageTexture:
+	## Crisp 9x9 pixel-art glowing fossil-flame emblem with 1px dark basalt outline so it pops cleanly over molten amber fill.
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var ink := Color(0.08, 0.06, 0.09, 0.96)
+	var mid := Color(1.0, 0.58, 0.14, 1.0)
+	var hi := Color(1.0, 0.97, 0.68, 1.0)
+	# Outer dark crisp outline for instant contrast against both dark stone & glowing amber liquid
+	for p in [Vector2i(4, 0), Vector2i(3, 1), Vector2i(5, 1), Vector2i(2, 2), Vector2i(6, 2), Vector2i(1, 3), Vector2i(7, 3), Vector2i(1, 4), Vector2i(7, 4), Vector2i(1, 5), Vector2i(7, 5), Vector2i(2, 6), Vector2i(6, 6), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)]:
+		img.set_pixel(p.x, p.y, ink)
+	for p in [Vector2i(4, 1), Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(5, 3), Vector2i(6, 3), Vector2i(2, 4), Vector2i(6, 4), Vector2i(2, 5), Vector2i(6, 5), Vector2i(3, 6), Vector2i(5, 6)]:
+		img.set_pixel(p.x, p.y, mid)
+	for p in [Vector2i(4, 2), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(3, 5), Vector2i(4, 5), Vector2i(5, 5), Vector2i(4, 6)]:
+		img.set_pixel(p.x, p.y, hi)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_dodge_dash_icon() -> ImageTexture:
+	## Crisp 9x9 pixel-art double kinetic dash-arrow icon for the DDG button.
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var dk := Color(0.14, 0.42, 0.66, 1.0)
+	var mid := Color(0.36, 0.86, 1.0, 1.0)
+	var hi := Color(0.92, 0.99, 1.0, 1.0)
+	# Trailing wind lines
+	for p in [Vector2i(0, 3), Vector2i(1, 3), Vector2i(0, 5), Vector2i(1, 5)]:
+		img.set_pixel(p.x, p.y, dk)
+	# First chevron
+	for p in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)]:
+		img.set_pixel(p.x, p.y, mid)
+	# Leading bold dash arrow
+	for p in [Vector2i(5, 1), Vector2i(6, 2), Vector2i(7, 3), Vector2i(8, 4), Vector2i(7, 5), Vector2i(6, 6), Vector2i(5, 7)]:
+		img.set_pixel(p.x, p.y, mid)
+	for p in [Vector2i(5, 2), Vector2i(6, 3), Vector2i(7, 4), Vector2i(6, 5), Vector2i(5, 6), Vector2i(2, 4), Vector2i(3, 4)]:
+		img.set_pixel(p.x, p.y, hi)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_guard_shield_icon() -> ImageTexture:
+	## Crisp 9x9 pixel-art bronze-rimmed heater shield icon for the GRD button.
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rim := Color(0.88, 0.72, 0.36, 1.0)
+	var steel := Color(0.56, 0.72, 0.88, 1.0)
+	var hi := Color(0.90, 0.96, 1.0, 1.0)
+	var dk := Color(0.16, 0.22, 0.32, 1.0)
+	# Shield outer hammered bronze rim
+	for p in [Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 0), Vector2i(5, 1), Vector2i(6, 1), Vector2i(1, 2), Vector2i(7, 2), Vector2i(1, 3), Vector2i(7, 3), Vector2i(1, 4), Vector2i(7, 4), Vector2i(2, 5), Vector2i(6, 5), Vector2i(2, 6), Vector2i(6, 6), Vector2i(3, 7), Vector2i(5, 7), Vector2i(4, 8)]:
+		img.set_pixel(p.x, p.y, rim)
+	# Brushed steel body
+	for y in range(2, 7):
+		for x in range(2, 7):
+			if (y == 5 or y == 6) and (x == 2 or x == 6):
+				continue
+			img.set_pixel(x, y, hi if (x <= 3 and y <= 4) else steel)
+	# Subtle center boss ridge & bottom dark edge
+	img.set_pixel(4, 2, hi)
+	img.set_pixel(4, 3, rim)
+	img.set_pixel(4, 4, rim)
+	img.set_pixel(4, 5, dk)
+	img.set_pixel(4, 6, dk)
+	img.set_pixel(4, 7, steel)
+	return ImageTexture.create_from_image(img)
+
+
+func _make_classic_pokeball_icon() -> ImageTexture:
+	## Crisp 9x9 circular pixel-art classic Poké Ball icon for the capture ORB button.
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var ink := Color(0.06, 0.07, 0.10, 1.0)
+	var red := Color(0.90, 0.15, 0.17, 1.0)
+	var wht := Color(0.96, 0.96, 0.95, 1.0)
+	for y in range(9):
+		for x in range(9):
+			var dx := float(x) - 4.0
+			var dy := float(y) - 4.0
+			var d := sqrt(dx * dx + dy * dy)
+			if d <= 4.15:
+				if d >= 3.20:
+					img.set_pixel(x, y, ink)
+				elif y == 4:
+					img.set_pixel(x, y, ink)
+				elif y < 4:
+					img.set_pixel(x, y, red)
+				else:
+					img.set_pixel(x, y, wht)
+	img.set_pixel(4, 4, wht)
+	return ImageTexture.create_from_image(img)
+
+
+func _draw_mini_pokeball(canvas: CanvasItem, center: Vector2, alive: bool, ball_id: String = "poke_ball", sz: float = 7.2) -> void:
+	var tex := PokeBallDatabase.get_ball_icon(ball_id, 8, not alive)
+	if tex != null:
+		var half := sz * 0.5
+		canvas.draw_texture_rect(tex, Rect2(center - Vector2(half, half), Vector2(sz, sz)), false, Color.WHITE)
+		return
+	canvas.draw_circle(center, sz * 0.44, Color(0.06, 0.07, 0.10, 0.95))
+	canvas.draw_circle(center, sz * 0.30, Color(0.88, 0.14, 0.16) if alive else Color(0.28, 0.24, 0.26))
 
 
 func _draw_team_orb_icons() -> void:
-	# Top-left Player Team Amber-Orb icons (alive = glowing cyan/amber, KO = dark crimson)
-	var px: float = 10.0
-	var py: float = 8.0
+	_draw_team_orb_icons_on(self)
+
+
+func _draw_team_orb_icons_on(canvas: CanvasItem) -> void:
+	# Symmetrical Classic Poké Ball Team Pips flanking LEFT and RIGHT of the compact Countdown Clock!
+	var py: float = 7.0
+	var is_dbl := is_instance_valid(pb_engine) and pb_engine.is_doubles()
+	var clock_half_w: float = 31.0 if is_dbl else 22.0
+
 	var p_cnt: int = mini(6, GameState.party.size())
+	var p_start_x: float = 192.0 - clock_half_w - 8.0
 	for i in range(p_cnt):
 		var m: Dictionary = GameState.party[i]
 		var alive: bool = int(m.get("hp", 0)) > 0 and not bool(m.get("is_egg", false))
-		var col := Color(0.18, 0.94, 1.0) if alive else Color(0.32, 0.14, 0.16)
-		draw_circle(Vector2(px + float(i) * 9.0, py), 3.3, Color(0.05, 0.07, 0.11))
-		draw_circle(Vector2(px + float(i) * 9.0, py), 2.4, col)
-		if alive:
-			draw_circle(Vector2(px + float(i) * 9.0 - 0.6, py - 0.6), 0.8, Color(0.95, 1.0, 1.0))
+		var ox := p_start_x - float(i) * 8.0
+		_draw_mini_pokeball(canvas, Vector2(ox, py), alive, str(m.get("caught_ball_id", "poke_ball")))
 
-	# Enemy Team Orb icons right next to the countdown clock (x=200..232)
 	var total_e: int = maxi(1, _trainer_roster.size())
 	var alive_e: int = 0
 	if is_instance_valid(pb_engine):
@@ -2676,59 +7473,473 @@ func _draw_team_orb_icons() -> void:
 			if is_instance_valid(ef) and ef.is_alive():
 				alive_e += 1
 	alive_e += maxi(0, battle_controller.enemy_roster_remaining)
-	var ex: float = 196.0
+	var e_start_x: float = 192.0 + clock_half_w + 8.0
 	for j in range(mini(6, total_e)):
 		var e_alive := j < alive_e
-		var ecol := Color(1.0, 0.54, 0.18) if e_alive else Color(0.28, 0.12, 0.14)
-		draw_circle(Vector2(ex + float(j) * 8.5, py), 3.1, Color(0.05, 0.07, 0.11))
-		draw_circle(Vector2(ex + float(j) * 8.5, py), 2.2, ecol)
+		var ex := e_start_x + float(j) * 8.0
+		_draw_mini_pokeball(canvas, Vector2(ex, py), e_alive)
 
 
 func _draw_compact_doubles_bar(font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float, is_player_side: bool, is_highlighted: bool) -> void:
-	# Compact 22px stacked angled obsidian/amber HP plaque for 2v2 Doubles!
-	var w: float = 138.0
-	var h: float = 22.0
-	var slant: float = 7.0
-	var accent_col: Color
-	var border_col: Color
-	if is_player_side:
-		accent_col = Color(1.0, 0.80, 0.18) if is_highlighted else Color(0.18, 0.72, 0.86)
-		border_col = Color(1.0, 0.84, 0.24) if is_highlighted else Color(0.32, 0.44, 0.56)
-	else:
-		accent_col = Color(1.0, 0.30, 0.24) if is_highlighted else Color(0.76, 0.42, 0.20)
-		border_col = Color(1.0, 0.36, 0.28) if is_highlighted else Color(0.46, 0.34, 0.28)
+	_draw_compact_doubles_bar_on(self, font, b, trail_hp, x, y, is_player_side, is_highlighted)
 
-	var bg_pts: PackedVector2Array
-	if is_player_side:
-		bg_pts = PackedVector2Array([Vector2(x, y), Vector2(x + w, y), Vector2(x + w - slant, y + h), Vector2(x, y + h)])
-	else:
-		bg_pts = PackedVector2Array([Vector2(x + slant, y), Vector2(x + w, y), Vector2(x + w, y + h), Vector2(x, y + h)])
 
+func _draw_compact_doubles_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail_hp: float, x: float, y: float, is_player_side: bool, is_highlighted: bool, slot_idx: int = 0) -> void:
+	# Broadcast 2v2 Doubles Corner Plate (153x16.5px) with mini circular portrait, Q/TAB badge, BOTH FULL Type pills (e.g. BUG + ROCK) & HP %!
+	var total_w: float = 153.0
+	var h: float = 16.5
+	var port_r: float = 8.0
 	var is_ko := (b.hp <= 0 or b.state == ArenaBattler.State.FAINT)
-	var body_col := Color(0.08, 0.05, 0.07, 0.82) if is_ko else (Color(0.08, 0.11, 0.18, 0.96) if is_highlighted else Color(0.05, 0.07, 0.12, 0.90))
-	draw_colored_polygon(bg_pts, body_col)
-	var strip_x := x if is_player_side else (x + w - 4.0)
-	draw_rect(Rect2(strip_x, y, 4.0, h), accent_col)
-	var outline_pts := bg_pts.duplicate()
-	outline_pts.append(bg_pts[0])
-	draw_polyline(outline_pts, border_col, 1.8 if is_highlighted else 1.0, false)
+	var bg_col := Color(0.078, 0.072, 0.088, 0.84) if is_ko else Color("#1A1B20")
+	var border_col: Color
+	var accent_col: Color
+	if is_player_side:
+		border_col = Color("#F4A236") if is_highlighted else Color("#8C6239")
+		accent_col = Color("#F4A236") if is_highlighted else Color("#8C6239")
+	else:
+		border_col = Color("#D8523A") if is_highlighted else Color("#8C6239")
+		accent_col = Color("#E84A32") if is_highlighted else Color("#8C6239")
+	var banner_x := (x + 10.0) if is_player_side else x
+	if is_highlighted and is_player_side and not is_ko:
+		# Glowing gold outer focus halo around the currently Focused Fighter in 2v2 Doubles!
+		var pulse_g := 0.5 + 0.5 * sin(_anim_time * 5.2)
+		var glow_sb := StyleBoxFlat.new()
+		glow_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+		glow_sb.border_color = Color(1.0, 0.84, 0.24, 0.58 + 0.34 * pulse_g)
+		glow_sb.set_border_width_all(2)
+		glow_sb.set_corner_radius_all(3)
+		glow_sb.draw(canvas.get_canvas_item(), Rect2(banner_x - 1.5, y - 1.5, total_w - 7.0, h + 3.0))
+	_draw_beveled_plate(canvas, Rect2(banner_x, y, total_w - 10.0, h), is_player_side, bg_col, border_col, accent_col)
 
-	var lx := x + (7.0 if is_player_side else 10.0)
-	var tag := ("▶ " if is_highlighted else "[Q] ") if is_player_side else ("◎ " if is_highlighted else "[E] ")
-	var name_txt := "%s%s" % [tag, b.display_name.left(10).to_upper()]
-	draw_string(font, Vector2(lx, y + 9.0), name_txt, HORIZONTAL_ALIGNMENT_LEFT, 86, 7, Color(1.0, 0.94, 0.62) if is_highlighted else Color(0.86, 0.92, 0.98))
-	draw_string(font, Vector2(lx + 78.0, y + 9.0), "Lv.%d" % b.level, HORIZONTAL_ALIGNMENT_RIGHT, 40, 7, Color(1.0, 0.82, 0.30))
+	var lx := (x + 19.0) if is_player_side else (x + 5.0)
+	var rx := (x + total_w - 5.0) if is_player_side else (x + total_w - 19.0)
+	if is_highlighted:
+		var key_txt := "TAB" if is_player_side else "Q"
+		var key_w := 13.0 if is_player_side else 7.6
+		var key_sb := StyleBoxFlat.new()
+		key_sb.bg_color = Color(0.96, 0.76, 0.20, 0.98) if is_player_side else Color(0.92, 0.28, 0.24, 0.96)
+		key_sb.set_corner_radius_all(2)
+		key_sb.draw(canvas.get_canvas_item(), Rect2(lx, y + 1.5, key_w, 5.2))
+		canvas.draw_string(font, Vector2(lx, y + 5.7), key_txt, HORIZONTAL_ALIGNMENT_CENTER, key_w, 4, Color(0.05, 0.06, 0.10))
+		lx += key_w + 1.5
+
+	var lv_txt := "Lv.%d" % b.level
+	var lv_w := clampf(font.get_string_size(lv_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 2.5, 15.0, 20.0)
+	var row1_r := rx - lv_w - 1.2
+
+	# Reserve horizontal room for BOTH primary and secondary full-name Type Pills!
+	var dbl_types: Array[String] = []
+	for raw_t in b.types:
+		var clean_t := str(raw_t).strip_edges()
+		if not clean_t.is_empty() and dbl_types.size() < 2:
+			dbl_types.append(clean_t)
+	if dbl_types.is_empty():
+		dbl_types.append("Normal")
+
+	var pills_min_reserve := 0.0
+	for dt in dbl_types:
+		pills_min_reserve += maxf(11.0, ceilf(font.get_string_size(dt.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 3).x) + 2.4) + 1.2
+	var name_txt := format_hud_battler_name(b.display_name).left(14).to_upper()
+	var stacked_name_budget := clampf((row1_r - lx) - pills_min_reserve - 1.5, 28.0, 56.0)
+	var stacked_name_fs := 5
+	var stacked_raw_w := font.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, stacked_name_fs).x
+	if stacked_raw_w > stacked_name_budget:
+		stacked_name_fs = 4
+		stacked_raw_w = font.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, stacked_name_fs).x
+	if stacked_raw_w > stacked_name_budget:
+		stacked_name_fs = 3
+		stacked_raw_w = font.get_string_size(name_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, stacked_name_fs).x
+	var name_w := minf(stacked_name_budget, ceilf(stacked_raw_w) + 1.4)
+	_draw_text_shadow(canvas, font, Vector2(lx, y + 6.1), name_txt, HORIZONTAL_ALIGNMENT_LEFT, name_w + 1.5, stacked_name_fs, Color(1.0, 0.96, 0.76) if is_highlighted else Color(0.92, 0.95, 0.99))
+
+	var pill_x := lx + name_w + 1.4
+	var d_fs := 4
+	var total_w4 := 0.0
+	for dt in dbl_types:
+		total_w4 += maxf(13.0, ceilf(font.get_string_size(dt.to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x) + 2.8) + 1.2
+	if pill_x + total_w4 - 1.2 > row1_r:
+		d_fs = 3
+
+	var drawn_dbl: Array[String] = []
+	for dt in dbl_types:
+		var t_col := _hud_type_color(dt)
+		var tag_txt := dt.to_upper()
+		var sw := font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, d_fs).x
+		var pill_w := maxf(11.0 if d_fs == 3 else 13.0, ceilf(sw) + (2.4 if d_fs == 3 else 2.8))
+		if pill_x + pill_w > row1_r and d_fs == 4:
+			d_fs = 3
+			sw = font.get_string_size(tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, d_fs).x
+			pill_w = maxf(11.0, ceilf(sw) + 2.4)
+		if pill_x + pill_w <= row1_r + 0.5:
+			var t_sb := StyleBoxFlat.new()
+			t_sb.bg_color = Color(t_col.r, t_col.g, t_col.b, 0.94)
+			t_sb.set_corner_radius_all(2)
+			t_sb.draw(canvas.get_canvas_item(), Rect2(pill_x, y + 1.5, pill_w, 5.2))
+			canvas.draw_string(font, Vector2(pill_x + (pill_w - sw) * 0.5, y + (5.7 if d_fs == 4 else 5.3)), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, d_fs, Color.WHITE)
+			pill_x += pill_w + 1.2
+			drawn_dbl.append(tag_txt)
+	_last_drawn_type_pills[("doubles_player_%d" if is_player_side else "doubles_enemy_%d") % slot_idx] = drawn_dbl
+	if is_highlighted:
+		_last_drawn_type_pills["player" if is_player_side else "enemy"] = drawn_dbl
+
+	# Compact Classic Poké Ball party indicators right above Slot 0's HP bar in 2v2 when horizontal room permits!
+	if slot_idx == 0:
+		var dbl_ball_space := row1_r - (pill_x + 1.5)
+		if is_player_side:
+			var dp_cnt: int = mini(6, GameState.party.size())
+			var dp_need := float(dp_cnt) * 5.2 + 0.8
+			if dp_cnt > 0 and dbl_ball_space >= dp_need:
+				var dbx := row1_r - dp_need + 2.4
+				for dpi in range(dp_cnt):
+					var dm: Dictionary = GameState.party[dpi]
+					var dalive: bool = int(dm.get("hp", 0)) > 0 and not bool(dm.get("is_egg", false))
+					_draw_mini_pokeball(canvas, Vector2(dbx + float(dpi) * 5.2, y + 4.1), dalive, str(dm.get("caught_ball_id", "poke_ball")), 4.8)
+		else:
+			var de_total: int = maxi(2, _trainer_roster.size())
+			var de_cnt: int = mini(6, de_total)
+			var de_need := float(de_cnt) * 5.2 + 0.8
+			if de_cnt > 0 and dbl_ball_space >= de_need:
+				var de_alive: int = 0
+				if is_instance_valid(pb_engine):
+					for def_f in pb_engine.enemy_fighters:
+						if is_instance_valid(def_f) and def_f.is_alive():
+							de_alive += 1
+				de_alive += maxi(0, battle_controller.enemy_roster_remaining)
+				var debx := row1_r - de_need + 2.4
+				for dei in range(de_cnt):
+					_draw_mini_pokeball(canvas, Vector2(debx + float(dei) * 5.2, y + 4.1), dei < de_alive, "poke_ball", 4.8)
+
+	_draw_text_shadow(canvas, font, Vector2(rx - lv_w, y + 6.1), lv_txt, HORIZONTAL_ALIGNMENT_RIGHT, lv_w, 4, Color(0.96, 0.84, 0.48))
 
 	var max_v := maxf(1.0, float(b.max_hp))
 	var ratio := clampf(float(b.hp) / max_v, 0.0, 1.0)
 	var trail_r := clampf(trail_hp / max_v, 0.0, 1.0)
-	var hp_col := Color(0.18, 0.88, 0.40) if ratio > 0.5 else (Color(0.98, 0.76, 0.14) if ratio > 0.22 else Color(0.96, 0.24, 0.24))
-	var bar_w := 84.0
-	draw_rect(Rect2(lx, y + 12.0, bar_w, 6.0), Color(0.12, 0.14, 0.20))
-	draw_rect(Rect2(lx, y + 12.0, bar_w * trail_r, 6.0), Color(0.98, 0.94, 0.84))
-	draw_rect(Rect2(lx, y + 12.0, bar_w * ratio, 6.0), hp_col)
-	draw_rect(Rect2(lx - 0.5, y + 11.5, bar_w + 1.0, 7.0), Color(0.84, 0.88, 0.95, 0.80), false, 0.8)
-	draw_string(font, Vector2(lx + bar_w + 3.0, y + 17.5), "%d/%d" % [b.hp, b.max_hp], HORIZONTAL_ALIGNMENT_LEFT, 36, 6, Color(0.86, 0.92, 1.0))
+	var hp_pct := int(round(ratio * 100.0))
+	if b.hp > 0 and hp_pct < 1:
+		hp_pct = 1
+	var hp_col := Color(0.20, 0.88, 0.44) if ratio > 0.5 else (Color(0.98, 0.76, 0.18) if ratio > 0.22 else Color(0.95, 0.26, 0.24))
+	var bar_x := (x + 19.0) if is_player_side else (x + 5.0)
+	var bar_w := (rx - bar_x) - 21.0
+	_draw_segmented_hp_bar(canvas, bar_x, y + 9.2, bar_w, 4.0, ratio, trail_r, hp_col, 1)
+	_draw_text_shadow(canvas, font, Vector2(bar_x + bar_w + 1.5, y + 13.0), "%d%%" % hp_pct, HORIZONTAL_ALIGNMENT_RIGHT, 19.5, 4, Color(0.92, 0.95, 1.0))
+
+	var port_c := Vector2(x + port_r + 0.5, y + h * 0.5) if is_player_side else Vector2(x + total_w - port_r - 0.5, y + h * 0.5)
+	_draw_circular_portrait_badge(canvas, port_c, port_r, b, border_col, not is_player_side)
+
+
+func _draw_story_trio_boss_triad_bar_on(canvas: CanvasItem, font: Font, x: float, y: float) -> void:
+	## Story-Only 1v3 Trio Fusion Boss Carved-Basalt & Aged-Bronze Triad Plate (153x38.5px):
+	## Displays 3 separate independent HP bars (Left Head, Center Core, Right Head)
+	## with active [Q] target highlight and shattered KO states.
+	if not is_instance_valid(pb_engine):
+		return
+	var total_w: float = 153.0
+	var total_h: float = 38.5
+	_draw_beveled_plate(
+		canvas,
+		Rect2(x, y, total_w, total_h),
+		false,
+		Color(0.102, 0.106, 0.125, 0.96), # Carved Basalt (#1A1B20)
+		Color("#8C6239"),                 # Aged Bronze Border
+		Color("#E0522C")                  # Volcanic Crimson-Amber Edge Relief
+	)
+	# Subtle amber-gold corner rivets matching Carved-Basalt Kindle Map motif
+	var rivet_col := Color("#F4A236")
+	canvas.draw_rect(Rect2(x + 2.5, y + 2.2, 1.5, 1.5), rivet_col)
+	canvas.draw_rect(Rect2(x + total_w - 5.2, y + 2.2, 1.5, 1.5), rivet_col)
+	canvas.draw_rect(Rect2(x + total_w - 5.2, y + total_h - 3.6, 1.5, 1.5), rivet_col)
+
+	# Triad Title Header Strip + Carved [Q] LOCK Pill
+	_draw_text_shadow(canvas, font, Vector2(x + 6.5, y + 6.9), _trio_boss_title.left(20), HORIZONTAL_ALIGNMENT_LEFT, 106.0, 5, Color("#F4C462"))
+	var q_pill := Rect2(x + total_w - 41.0, y + 1.6, 35.0, 6.4)
+	canvas.draw_rect(q_pill, Color(0.068, 0.072, 0.092, 0.92), true)
+	canvas.draw_rect(q_pill, Color("#8C6239"), false, 0.8)
+	_draw_text_shadow(canvas, font, Vector2(q_pill.position.x, y + 6.5), "[Q] LOCK", HORIZONTAL_ALIGNMENT_CENTER, q_pill.size.x, 4, Color("#F4D484"))
+	canvas.draw_line(Vector2(x + 5.0, y + 8.9), Vector2(x + total_w - 5.0, y + 8.9), Color(0.549, 0.384, 0.224, 0.78), 0.9)
+
+	# 3 Separate Independent Boss Part HP Bars (Left Head, Center Core, Right Head)
+	var row_start_y := y + 10.8
+	var row_step := 8.9
+	for si in range(mini(3, pb_engine.enemy_fighters.size())):
+		var ef := pb_engine.enemy_fighters[si]
+		if not is_instance_valid(ef) or not is_instance_valid(ef.battler):
+			continue
+		var b := ef.battler
+		var ry := row_start_y + float(si) * row_step
+		var is_ko := (b.hp <= 0 or b.state == ArenaBattler.State.FAINT)
+		var is_tgt := (si == pb_engine.targeted_enemy_slot and not is_ko)
+		var primary_t := str(b.types[0]) if not b.types.is_empty() else "Dragon"
+		var tc := _hud_type_color(primary_t)
+
+		# Active target row highlight ribbon (Carved Amber-Gold focus frame)
+		if is_tgt:
+			canvas.draw_rect(Rect2(x + 4.5, ry - 0.8, total_w - 9.0, 7.6), Color(0.957, 0.635, 0.212, 0.16), true)
+			canvas.draw_rect(Rect2(x + 4.5, ry - 0.8, total_w - 9.0, 7.6), Color("#F4A236"), false, 0.8)
+
+		# Mini type-color marker bar on left of row
+		canvas.draw_rect(Rect2(x + 6.0, ry + 0.5, 2.5, 5.0), Color(0.28, 0.26, 0.30, 0.75) if is_ko else tc)
+
+		var role_txt := _trio_boss_role_labels[si] if si < _trio_boss_role_labels.size() else ("PART %d" % (si + 1))
+		var lbl_col := Color(0.52, 0.48, 0.54) if is_ko else (Color("#FFE9A8") if is_tgt else Color("#EDE4CF"))
+		_draw_text_shadow(canvas, font, Vector2(x + 10.5, ry + 5.1), role_txt.left(11), HORIZONTAL_ALIGNMENT_LEFT, 48.0, 4, lbl_col)
+
+		var bar_x := x + 58.0
+		var bar_w := 69.0
+		var max_v := maxf(1.0, float(b.max_hp))
+		var ratio := clampf(float(b.hp) / max_v, 0.0, 1.0)
+		var trail_r := clampf(ef.hp_trail / max_v, 0.0, 1.0)
+		var hp_pct := int(round(ratio * 100.0))
+		if b.hp > 0 and hp_pct < 1:
+			hp_pct = 1
+		var hp_col := Color(0.96, 0.52, 0.20) if si == 1 else (Color(0.24, 0.88, 0.46) if ratio > 0.5 else (Color(0.98, 0.76, 0.18) if ratio > 0.22 else Color(0.95, 0.26, 0.24)))
+		_draw_segmented_hp_bar(canvas, bar_x, ry + 0.9, bar_w, 4.2, ratio, trail_r, hp_col, 4)
+
+		var pct_txt := "KO" if is_ko else ("%d%%" % hp_pct)
+		var pct_col := Color(0.84, 0.34, 0.32) if is_ko else Color("#F6EED9")
+		_draw_text_shadow(canvas, font, Vector2(bar_x + bar_w + 1.5, ry + 5.1), pct_txt, HORIZONTAL_ALIGNMENT_RIGHT, 19.5, 4, pct_col)
+
+
+func _draw_trio_boss_body_lock_reticle_on(canvas: CanvasItem, font: Font) -> void:
+	## Projects a crisp pulsing [Q] LOCK targeting reticle directly over the locked head
+	## (LEFT HEAD, CENTER CORE, or RIGHT HEAD) on the 3-headed Apex Fossil Triad Kaiju!
+	if not is_instance_valid(pb_engine) or not is_instance_valid(hd2d_stage):
+		return
+	var tgt := pb_engine.get_targeted_enemy_fighter()
+	if not is_instance_valid(tgt) or not tgt.is_alive():
+		return
+	var wp := tgt.get_target_focus_world_pos()
+	var sp := hd2d_stage.project_fighter_screen_pos(Vector2(wp.x, wp.z), wp.y)
+	var pulse := sin(_anim_time * 7.5) * 1.1
+	var rad := 10.2 + pulse
+	var arm := 4.4
+	var col_outer := Color("#F4B83A")
+	var col_inner := Color("#FF4C2B")
+	var shadow_c := Color(0.04, 0.03, 0.06, 0.82)
+
+	# 4 Crisp Carved-Gold Targeting Corner Brackets anchored directly around the locked Kaiju head!
+	for corner in [
+		[Vector2(-rad, -rad), Vector2(arm, 0.0), Vector2(0.0, arm)],
+		[Vector2(rad, -rad), Vector2(-arm, 0.0), Vector2(0.0, arm)],
+		[Vector2(-rad, rad), Vector2(arm, 0.0), Vector2(0.0, -arm)],
+		[Vector2(rad, rad), Vector2(-arm, 0.0), Vector2(0.0, -arm)],
+	]:
+		var p0: Vector2 = sp + (corner[0] as Vector2)
+		var p1: Vector2 = p0 + (corner[1] as Vector2)
+		var p2: Vector2 = p0 + (corner[2] as Vector2)
+		canvas.draw_line(p0 + Vector2(0.7, 0.7), p1 + Vector2(0.7, 0.7), shadow_c, 1.5)
+		canvas.draw_line(p0 + Vector2(0.7, 0.7), p2 + Vector2(0.7, 0.7), shadow_c, 1.5)
+		canvas.draw_line(p0, p1, col_outer, 1.25)
+		canvas.draw_line(p0, p2, col_outer, 1.25)
+
+	# Subtle diamond center lock-on crosshair
+	var d_r := 2.8
+	var d_pts := PackedVector2Array([
+		sp + Vector2(0.0, -d_r),
+		sp + Vector2(d_r, 0.0),
+		sp + Vector2(0.0, d_r),
+		sp + Vector2(-d_r, 0.0),
+		sp + Vector2(0.0, -d_r),
+	])
+	canvas.draw_polyline(d_pts, col_inner, 0.9, true)
+
+	# Compact carved-basalt "[Q] <HEAD>" micro-tag tucked cleanly beneath the reticle
+	var slot_i: int = tgt.slot_index
+	var part_lbl := _trio_boss_role_labels[slot_i] if (slot_i >= 0 and slot_i < _trio_boss_role_labels.size()) else "LOCKED"
+	var tag := "[Q] %s" % part_lbl
+	var tag_w := maxf(30.0, ceilf(font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 3).x) + 6.0)
+	var tag_rect := Rect2(sp.x - tag_w * 0.5, sp.y + rad + 2.0, tag_w, 6.4)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.102, 0.106, 0.125, 0.94)
+	sb.border_color = Color("#8C6239")
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(2)
+	sb.draw(canvas.get_canvas_item(), tag_rect)
+	var t_sw := font.get_string_size(tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 3).x
+	canvas.draw_string(font, Vector2(tag_rect.position.x + (tag_w - t_sw) * 0.5, tag_rect.position.y + 5.0), tag, HORIZONTAL_ALIGNMENT_LEFT, -1, 3, Color("#FFE8A0"))
+
+
+func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
+	## Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header ("EMBER!").
+	var is_multi := is_instance_valid(pb_engine) and pb_engine.is_multi_enemy_format()
+	var default_base_y := 56.0 if is_multi else 36.0
+	for side_i in range(2):
+		var mb: Dictionary = _move_banners[side_i]
+		if mb.is_empty():
+			continue
+		var base_y := default_base_y
+		var life: float = float(mb.get("life", 0.0))
+		var max_life: float = maxf(0.01, float(mb.get("max_life", 1.45)))
+		var elapsed := max_life - life
+		var slide_in := clampf(elapsed / 0.12, 0.0, 1.0)
+		var ease_in := 1.0 - pow(1.0 - slide_in, 3.0)
+		var fade_out := clampf(life / 0.26, 0.0, 1.0)
+		var alpha := minf(lerpf(0.35, 1.0, ease_in), fade_out)
+		if alpha <= 0.02:
+			continue
+
+		var txt: String = str(mb.get("text", "ATTACK!"))
+		var col: Color = mb.get("col", Color(0.96, 0.68, 0.20)) as Color
+		var is_left := (side_i == 0)
+		var bw := clampf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 7).x + 22.0, 62.0, 118.0)
+		var bh := 12.5
+		var slide_off := (1.0 - ease_in) * 28.0
+		var bx := (16.0 - slide_off) if is_left else (368.0 - bw + slide_off)
+		var skew := 5.0
+
+		# Angled parallelogram dark-obsidian ribbon + vibrant Type-colored leading slash!
+		var pts := PackedVector2Array([
+			Vector2(bx + (0.0 if is_left else skew), base_y),
+			Vector2(bx + bw + (0.0 if is_left else 0.0), base_y),
+			Vector2(bx + bw - (skew if is_left else 0.0), base_y + bh),
+			Vector2(bx, base_y + bh),
+		])
+		var sh_pts := PackedVector2Array()
+		for p in pts:
+			sh_pts.append(p + Vector2(0.0, 1.2))
+		canvas.draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.42 * alpha))
+		canvas.draw_colored_polygon(pts, Color(0.05, 0.07, 0.13, 0.92 * alpha))
+
+		# Vibrant Type-color leading accent slash
+		var acc_pts := PackedVector2Array([
+			Vector2(bx, base_y),
+			Vector2(bx + 5.0, base_y),
+			Vector2(bx + 3.0, base_y + bh),
+			Vector2(bx, base_y + bh),
+		]) if is_left else PackedVector2Array([
+			Vector2(bx + bw - 5.0, base_y),
+			Vector2(bx + bw, base_y),
+			Vector2(bx + bw, base_y + bh),
+			Vector2(bx + bw - 3.0, base_y + bh),
+		])
+		canvas.draw_colored_polygon(acc_pts, Color(col.r, col.g, col.b, 0.98 * alpha))
+
+		var closed := PackedVector2Array(pts)
+		closed.append(pts[0])
+		canvas.draw_polyline(closed, Color(col.r, col.g, col.b, 0.85 * alpha), 1.0, true)
+
+		var tx := (bx + 9.0) if is_left else (bx + 5.0)
+		var align := HORIZONTAL_ALIGNMENT_LEFT if is_left else HORIZONTAL_ALIGNMENT_RIGHT
+		_draw_text_shadow(canvas, font, Vector2(tx, base_y + 9.2), txt, align, bw - 14.0, 7, Color(1.0, 0.98, 0.94, alpha))
+
+
+func _draw_trainer_callouts_on(canvas: CanvasItem, font: Font) -> void:
+	## Crisp pixel-art Trainer Speech Callout Bubbles floating next to the sideline trainers ("Ember!")!
+	if not is_instance_valid(hd2d_stage):
+		return
+	for side_i in range(2):
+		var tc: Dictionary = _trainer_callouts[side_i]
+		if tc.is_empty():
+			continue
+		var life: float = float(tc.get("life", 0.0))
+		var max_life: float = maxf(0.01, float(tc.get("max_life", 1.20)))
+		var elapsed := max_life - life
+		var pop_in := clampf(elapsed / 0.10, 0.0, 1.0)
+		var fade_out := clampf(life / 0.25, 0.0, 1.0)
+		var a := minf(lerpf(0.35, 1.0, pop_in), fade_out)
+		if a <= 0.02:
+			continue
+
+		var is_player := (side_i == 0)
+		var anchor := hd2d_stage.project_trainer_screen_pos(is_player)
+		var txt: String = str(tc.get("text", "\"Go!\""))
+		var col: Color = tc.get("col", Color(0.98, 0.78, 0.28)) as Color
+		var bw := clampf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x + 12.0, 34.0, 82.0)
+		var bh := 11.5
+		var bob_y := -sin(pop_in * PI * 0.5) * 3.0
+		var bx := clampf(anchor.x + (8.0 if is_player else -bw - 8.0), 8.0, 376.0 - bw)
+		var by := clampf(anchor.y - 16.0 + bob_y, 59.0, 146.0)
+
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.07, 0.09, 0.15, 0.92 * a)
+		sb.border_color = Color(col.r, col.g, col.b, 0.92 * a)
+		sb.set_border_width_all(1)
+		sb.set_corner_radius_all(4)
+		sb.anti_aliasing = true
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.42 * a)
+		sb.shadow_size = 2
+		sb.draw(canvas.get_canvas_item(), Rect2(bx, by, bw, bh))
+
+		# Tiny speech pointer tail directed cleanly toward the sideline trainer
+		var tail_x := (bx + 5.0) if is_player else (bx + bw - 5.0)
+		var tip_x := (bx - 2.5) if is_player else (bx + bw + 2.5)
+		var tail_pts := PackedVector2Array([
+			Vector2(tail_x, by + bh - 0.5),
+			Vector2(tail_x + (5.0 if is_player else -5.0), by + bh - 0.5),
+			Vector2(tip_x, by + bh + 3.5),
+		])
+		canvas.draw_colored_polygon(tail_pts, Color(0.07, 0.09, 0.15, 0.92 * a))
+		canvas.draw_line(tail_pts[0], tail_pts[2], Color(col.r, col.g, col.b, 0.90 * a), 1.0)
+		canvas.draw_line(tail_pts[1], tail_pts[2], Color(col.r, col.g, col.b, 0.90 * a), 1.0)
+		_draw_text_shadow(canvas, font, Vector2(bx, by + 8.3), txt, HORIZONTAL_ALIGNMENT_CENTER, bw, 5, Color(1.0, 0.97, 0.88, a))
+
+
+func _draw_pb_kinetic_overlays(font: Font) -> void:
+	_draw_pb_kinetic_overlays_on(self, font)
+
+
+func _draw_pb_kinetic_overlays_on(canvas: CanvasItem, font: Font) -> void:
+	# 1. Subtle Manga Radial Impact Speedlines on Super-Effective Crits & K.O.s
+	if _speedline_timer > 0.0:
+		var a := clampf(_speedline_timer / 0.28, 0.0, 1.0) * 0.20
+		var c := Vector2(192.0, 110.0)
+		for si in range(24):
+			var ang := float(si) * (TAU / 24.0) + _anim_time * 1.4
+			var r_in := 76.0 + float(si % 3) * 14.0
+			var r_out := 230.0
+			canvas.draw_line(c + Vector2(cos(ang), sin(ang)) * r_in, c + Vector2(cos(ang), sin(ang)) * r_out, Color(1.0, 0.95, 0.78, a), 1.2)
+
+	# 2. Bold 8-Direction Pixel-Outlined Floating Combat Numbers, Green Heals & Angled Effectiveness Callouts!
+	var outline_dirs: Array[Vector2] = [
+		Vector2(-1.2, 0.0), Vector2(1.2, 0.0), Vector2(0.0, -1.2), Vector2(0.0, 1.2),
+		Vector2(-0.9, -0.9), Vector2(0.9, -0.9), Vector2(-0.9, 0.9), Vector2(0.9, 0.9),
+	]
+	for pop in _floating_popups:
+		var p: Vector2 = pop["pos"] as Vector2
+		var txt: String = str(pop["text"])
+		var col: Color = pop["col"] as Color
+		var sz: int = int(pop["size"])
+		var style: String = str(pop.get("style", "damage"))
+		var max_l: float = maxf(0.01, float(pop["max_life"]))
+		var life: float = float(pop["life"])
+		var elapsed := max_l - life
+		var pop_sc := lerpf(1.36, 1.0, clampf(elapsed / 0.12, 0.0, 1.0))
+		var a := clampf((life / max_l) * 2.2, 0.0, 1.0)
+		var out_c := Color(0.03, 0.04, 0.08, a)
+
+		var rot_rad := deg_to_rad(float(pop.get("angle_deg", 0.0)))
+		canvas.draw_set_transform(p, rot_rad, Vector2(pop_sc, pop_sc))
+		if style == "effectiveness":
+			# Sleek angled obsidian arcade callout backing strip behind SUPER EFFECTIVE! / CRIT! / NOT VERY EFFECTIVE
+			var tw := font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, sz).x + 10.0
+			var th := float(sz) + 3.5
+			var pill_pts := PackedVector2Array([
+				Vector2(-tw * 0.5 + 2.5, -th * 0.72),
+				Vector2(tw * 0.5 + 2.5, -th * 0.72),
+				Vector2(tw * 0.5 - 2.5, th * 0.28),
+				Vector2(-tw * 0.5 - 2.5, th * 0.28),
+			])
+			canvas.draw_colored_polygon(pill_pts, Color(0.04, 0.05, 0.10, 0.86 * a))
+			var cl := PackedVector2Array(pill_pts)
+			cl.append(pill_pts[0])
+			canvas.draw_polyline(cl, Color(col.r, col.g, col.b, 0.92 * a), 1.0, true)
+		for off in outline_dirs:
+			canvas.draw_string(font, off - Vector2(56.0, 0.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 112, sz, out_c)
+		canvas.draw_string(font, Vector2(-56.0, 0.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 112, sz, Color(col.r, col.g, col.b, a))
+		canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# 2b. Ball-Specific Send-Out Release Burst VFX
+	for br in _ball_release_rings:
+		CaptureSequence.draw_ball_fx_ring(canvas, br)
+	for bp in _ball_release_particles:
+		CaptureSequence.draw_ball_fx_particle(canvas, bp)
+
+	# 3. PB Ranked Dramatic Comic "K.O.!" Stamp over Fainted Fighters
+	for ks in _ko_stamps:
+		var p: Vector2 = ks["pos"] as Vector2
+		var a := clampf(float(ks["life"]) / maxf(0.01, float(ks["max_life"])) * 2.2, 0.0, 1.0)
+		for off in [Vector2(-1.5, -1.5), Vector2(1.5, -1.5), Vector2(-1.5, 1.5), Vector2(1.5, 1.5)]:
+			canvas.draw_string(font, p + off - Vector2(36.0, 0.0), "K.O.!", HORIZONTAL_ALIGNMENT_CENTER, 72, 16, Color(0.04, 0.04, 0.08, a))
+		canvas.draw_string(font, p - Vector2(36.0, 0.0), "K.O.!", HORIZONTAL_ALIGNMENT_CENTER, 72, 16, Color(1.0, 0.26, 0.18, a))
 
 
 func _hud_type_color(type_name: String) -> Color:
@@ -2748,3 +7959,1565 @@ func _hud_type_color(type_name: String) -> Color:
 		"poison": return Color(0.62, 0.26, 0.74)
 		"psychic": return Color(0.90, 0.32, 0.56)
 		_: return Color(0.44, 0.48, 0.56)
+
+
+func open_battle_options_menu() -> OptionsMenu:
+	if is_instance_valid(_settings_dropdown):
+		_settings_dropdown.visible = false
+		set_battle_pause_reason("settings_dropdown", false)
+	if is_instance_valid(_battle_options_menu):
+		return _battle_options_menu
+	var opt_ps := ResourceLoader.load("res://ui/options_menu.tscn") as PackedScene
+	_battle_options_menu = (opt_ps.instantiate() as OptionsMenu) if opt_ps != null else OptionsMenu.new()
+	_battle_options_menu.open_on_tab(OptionsMenu.Tab.BATTLE)
+	set_battle_pause_reason("battle_options", true)
+	_battle_options_menu.closed.connect(func() -> void:
+		_battle_options_menu = null
+		set_battle_pause_reason("battle_options", false)
+		_refresh_pb_control_buttons()
+	)
+	add_child(_battle_options_menu)
+	return _battle_options_menu
+
+
+# ==============================================================================
+# Centralized Ref-Counted Battle Pause & Switch-In Combat Freeze
+# ==============================================================================
+
+func _setup_battle_pause_helpers() -> void:
+	process_mode = Node.PROCESS_MODE_PAUSABLE
+	if not is_instance_valid(_pause_input_proxy):
+		var proxy := _BattlePauseInputProxy.new()
+		proxy.name = "BattlePauseInputProxy"
+		proxy.owner_arena = self
+		add_child(proxy)
+		_pause_input_proxy = proxy
+
+	if not is_instance_valid(_switch_pause_banner):
+		var layer_nd := CanvasLayer.new()
+		layer_nd.name = "SwitchPauseBannerLayer"
+		layer_nd.layer = 78
+		layer_nd.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(layer_nd)
+
+		var center := CenterContainer.new()
+		center.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		center.offset_top = 62.0
+		center.offset_bottom = 80.0
+		center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		layer_nd.add_child(center)
+
+		_switch_pause_banner = PanelContainer.new()
+		_switch_pause_banner.name = "SwitchPauseBanner"
+		_switch_pause_banner.visible = false
+		_switch_pause_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_switch_pause_banner.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color("#1A1B20")
+		sb.border_color = Color("#F4A236")
+		sb.set_border_width_all(1)
+		sb.border_width_bottom = 2
+		sb.set_corner_radius_all(3)
+		sb.anti_aliasing = false
+		sb.content_margin_left = 8
+		sb.content_margin_right = 8
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		_switch_pause_banner.add_theme_stylebox_override("panel", sb)
+		center.add_child(_switch_pause_banner)
+
+		_switch_pause_lbl = Label.new()
+		_switch_pause_lbl.name = "SwitchPauseLabel"
+		_switch_pause_lbl.text = "PAUSED  •  SWITCHING..."
+		var pf := MesozoicUIStyle.get_pixel_font()
+		if pf != null:
+			_switch_pause_lbl.add_theme_font_override("font", pf)
+		_switch_pause_lbl.add_theme_font_size_override("font_size", 6)
+		_switch_pause_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+		_switch_pause_banner.add_child(_switch_pause_lbl)
+
+	if not is_instance_valid(_top_paused_badge):
+		var top_p_layer := CanvasLayer.new()
+		top_p_layer.name = "BattleTopPausedBadgeLayer"
+		top_p_layer.layer = 86
+		top_p_layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(top_p_layer)
+
+		var top_c := CenterContainer.new()
+		top_c.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		top_c.offset_top = 2.0
+		top_c.offset_bottom = 14.0
+		top_c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_p_layer.add_child(top_c)
+
+		_top_paused_badge = PanelContainer.new()
+		_top_paused_badge.name = "BattleTopPausedBadge"
+		_top_paused_badge.visible = false
+		_top_paused_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_top_paused_badge.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color("#1A1B20")
+		psb.border_color = Color("#F4A236")
+		psb.set_border_width_all(1)
+		psb.set_corner_radius_all(2)
+		psb.anti_aliasing = false
+		psb.content_margin_left = 6
+		psb.content_margin_right = 6
+		psb.content_margin_top = 1
+		psb.content_margin_bottom = 1
+		_top_paused_badge.add_theme_stylebox_override("panel", psb)
+		top_c.add_child(_top_paused_badge)
+
+		var plbl := Label.new()
+		plbl.name = "BattleTopPausedLabel"
+		plbl.text = "PAUSED"
+		var pf2 := MesozoicUIStyle.get_pixel_font()
+		if pf2 != null:
+			plbl.add_theme_font_override("font", pf2)
+		plbl.add_theme_font_size_override("font_size", 5)
+		plbl.add_theme_color_override("font_color", Color("#FFE28A"))
+		_top_paused_badge.add_child(plbl)
+
+
+func set_battle_pause_reason(reason: String, paused: bool) -> void:
+	if reason.is_empty():
+		return
+	if paused:
+		_pause_reasons[reason] = true
+	else:
+		_pause_reasons.erase(reason)
+	var any_paused: bool = not _pause_reasons.is_empty()
+	if is_inside_tree() and get_tree() != null:
+		get_tree().paused = any_paused
+	var inline_paused_only: bool = (
+		_pause_reasons.size() == 1
+		and (_pause_reasons.has("tutorial") or _pause_reasons.has("swap_wheel") or _pause_reasons.has("triple_boss_intro"))
+	)
+	if is_instance_valid(_top_paused_badge):
+		_top_paused_badge.visible = any_paused and not inline_paused_only
+
+
+func _build_live_catch_context() -> Dictionary:
+	var roll_ctx: Dictionary = _battle_context.duplicate(true)
+	roll_ctx["elapsed_sec"] = _battle_elapsed_sec
+	roll_ctx["weather"] = GameState.active_weather if GameState != null else 0
+	roll_ctx["habitat_id"] = str(_battle_context.get("habitat_id", GameState.current_habitat_id if GameState != null else ""))
+	if is_instance_valid(player_battler):
+		roll_ctx["player_level"] = player_battler.level
+		roll_ctx["player_species_id"] = player_battler.species_id
+		if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+			roll_ctx["player_gender"] = str(GameState.party[_active_party_idx].get("gender", "M"))
+	if back_strike_catch_mult > 1.01:
+		roll_ctx["is_back_strike"] = true
+	return roll_ctx
+
+
+func get_selected_ball_id() -> String:
+	var owned := CaptureSystem.get_available_orbs()
+	if owned.is_empty():
+		_selected_ball_id = "poke_ball"
+		return _selected_ball_id
+	var cur_norm := PokeBallDatabase.normalize_ball_id(_selected_ball_id) if not _selected_ball_id.is_empty() else ""
+	for od in owned:
+		if str(od["canonical_id"]) == cur_norm or str(od["orb_id"]) == _selected_ball_id:
+			_selected_ball_id = str(od["orb_id"])
+			return _selected_ball_id
+	_selected_ball_id = str(owned[0]["orb_id"])
+	return _selected_ball_id
+
+
+func get_live_catch_chance_info(ball_id: String = "") -> Dictionary:
+	var use_id := ball_id if not ball_id.is_empty() else get_selected_ball_id()
+	var can_stun := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0
+	if not is_instance_valid(enemy_battler):
+		return { "chance": 0.0, "pct": 0, "color": CaptureSystem.get_catch_chance_color(0), "ball_id": PokeBallDatabase.normalize_ball_id(use_id) }
+	return CaptureSystem.estimate_catch_chance(
+		enemy_battler.hp,
+		enemy_battler.max_hp,
+		enemy_battler.status,
+		enemy_battler.species_id,
+		enemy_battler.level,
+		use_id,
+		_build_live_catch_context(),
+		_catch_orb_throws_used == 0,
+		can_stun,
+		force_guaranteed_catch
+	)
+
+
+func get_live_catch_chance_pct(ball_id: String = "") -> int:
+	return int(get_live_catch_chance_info(ball_id).get("pct", 0))
+
+
+func cycle_selected_ball(step: int = 1) -> Dictionary:
+	var owned := CaptureSystem.get_available_orbs()
+	if owned.is_empty():
+		_set_log("No Pokéballs left in your Bag!")
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", -0.04, -4.5)
+		return {}
+	var cur_id := get_selected_ball_id()
+	var cur_idx := 0
+	for i in range(owned.size()):
+		if str(owned[i]["orb_id"]) == cur_id or str(owned[i]["canonical_id"]) == PokeBallDatabase.normalize_ball_id(cur_id):
+			cur_idx = i
+			break
+	var next_idx := posmod(cur_idx + step, owned.size())
+	var chosen: Dictionary = owned[next_idx]
+	_selected_ball_id = str(chosen["orb_id"])
+	_refresh_ball_quick_throw_slot()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.04, -3.5)
+	var pct := get_live_catch_chance_pct(_selected_ball_id)
+	_set_log("Ball: %s (x%d)  •  CATCH: %d%%" % [str(chosen["name"]), int(chosen["count"]), pct])
+	return chosen
+
+
+func _refresh_ball_quick_throw_slot() -> void:
+	if not is_instance_valid(_catch_btn) or not _catch_btn.visible:
+		return
+	var owned := CaptureSystem.get_available_orbs()
+	var active_id := get_selected_ball_id()
+	var active_cnt: int = 0
+	var active_name: String = PokeBallDatabase.get_display_name(active_id)
+	for od in owned:
+		if str(od["orb_id"]) == active_id or str(od["canonical_id"]) == PokeBallDatabase.normalize_ball_id(active_id):
+			active_cnt = int(od["count"])
+			active_name = str(od["name"])
+			break
+	var info := get_live_catch_chance_info(active_id)
+	var pct: int = int(info.get("pct", 0))
+	var rate_col: Color = info.get("color", Color("#F4A236")) as Color
+	if is_instance_valid(_catch_icon_rect):
+		var b_ico := PokeBallDatabase.get_ball_icon(active_id, 10, false)
+		if b_ico != null:
+			_catch_icon_rect.texture = b_ico
+	if is_instance_valid(_catch_qty_lbl):
+		_catch_qty_lbl.text = "x%d" % active_cnt
+		_catch_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9") if active_cnt > 0 else Color("#A06060"))
+	_catch_btn.text = "%d%%" % pct if active_cnt > 0 else "0%"
+	_catch_btn.add_theme_color_override("font_color", rate_col if active_cnt > 0 else Color("#8C6A6A"))
+	var catch_state := CaptureSystem.can_throw_orb(_battle_context)
+	var allowed := bool(catch_state.get("allowed", false))
+	_catch_btn.disabled = (not allowed) or (active_cnt <= 0)
+	if allowed:
+		_catch_btn.tooltip_text = "[C] Throw %s (x%d • CATCH: %d%%) | [V] / Scroll: Cycle Ball | [O]: All Balls" % [active_name, active_cnt, pct]
+
+
+func open_battle_summary(party_idx: int = -1) -> CreatureSummaryPopup:
+	if _battle_over or GameState == null or GameState.party.is_empty():
+		return null
+	if is_instance_valid(_battle_summary_popup):
+		return _battle_summary_popup
+	if is_instance_valid(_settings_dropdown):
+		_settings_dropdown.visible = false
+		set_battle_pause_reason("settings_dropdown", false)
+	var idx := party_idx if (party_idx >= 0 and party_idx < GameState.party.size()) else clampi(_active_party_idx, 0, GameState.party.size() - 1)
+	set_battle_pause_reason("battle_summary", true)
+	_battle_summary_popup = CreatureSummaryPopup.new()
+	_battle_summary_popup.name = "BattleCreatureSummaryPopup"
+	_battle_summary_popup.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	_battle_summary_popup.setup(idx, null, false, true)
+	_battle_summary_popup.closed.connect(func() -> void:
+		_battle_summary_popup = null
+		set_battle_pause_reason("battle_summary", false)
+	)
+	add_child(_battle_summary_popup)
+	if AudioManager != null:
+		AudioManager.play_sfx("menu_open", 0.0, -3.0)
+	return _battle_summary_popup
+
+
+func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
+	if _battle_over or GameState == null:
+		return null
+	if is_instance_valid(_battle_bag_popup):
+		return _battle_bag_popup
+	if is_instance_valid(_settings_dropdown):
+		_settings_dropdown.visible = false
+		set_battle_pause_reason("settings_dropdown", false)
+	var catch_ok := bool(CaptureSystem.can_throw_orb(_battle_context).get("allowed", false))
+	set_battle_pause_reason("battle_bag", true)
+	_battle_bag_popup = BagPopup.new()
+	_battle_bag_popup.name = "BattleBagPopup"
+	_battle_bag_popup.in_battle_mode = true
+	_battle_bag_popup.battle_can_catch = catch_ok
+	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
+	_battle_bag_popup.battle_catch_info_provider = Callable(self, "get_live_catch_chance_info")
+	if is_instance_valid(enemy_battler):
+		_battle_bag_popup.battle_target_info = {
+			"name": enemy_battler.display_name,
+			"species_id": enemy_battler.species_id,
+			"level": enemy_battler.level,
+			"hp": enemy_battler.hp,
+			"max_hp": maxi(1, enemy_battler.max_hp),
+			"hp_ratio": clampf(float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp)), 0.0, 1.0),
+			"status": enemy_battler.status,
+			"is_first_throw": _catch_orb_throws_used == 0,
+			"is_stun_catch": is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0,
+		}
+	_battle_bag_popup.active_pocket = initial_pocket if initial_pocket >= 0 else (1 if catch_ok else 0)
+	_battle_bag_popup.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
+	_battle_bag_popup.item_used.connect(func(_iid: String, p_idx: int) -> void:
+		if p_idx == _active_party_idx and is_instance_valid(player_battler) and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+			player_battler.sync_from_party(_active_party_idx)
+			_player_hp_trail = float(player_battler.hp)
+		_rebuild_bench_switch_strip()
+		_refresh_ball_quick_throw_slot()
+		if is_instance_valid(_battle_bag_popup):
+			_battle_bag_popup.close_popup()
+	)
+	_battle_bag_popup.ball_throw_requested.connect(func(ball_id: String) -> void:
+		_battle_bag_popup = null
+		set_battle_pause_reason("battle_bag", false)
+		_selected_ball_id = ball_id
+		_refresh_ball_quick_throw_slot()
+		call_deferred("throw_capture_orb", ball_id)
+	)
+	_battle_bag_popup.closed.connect(func() -> void:
+		_battle_bag_popup = null
+		set_battle_pause_reason("battle_bag", false)
+		_refresh_ball_quick_throw_slot()
+	)
+	add_child(_battle_bag_popup)
+	if AudioManager != null:
+		AudioManager.play_sfx("menu_open", 0.0, -3.0)
+	return _battle_bag_popup
+
+
+func open_battle_party() -> void:
+	if _battle_over:
+		return
+	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, _awaiting_faint_switch)
+
+
+func is_battle_paused() -> bool:
+	return (not _pause_reasons.is_empty()) or (_switch_pause_timer > 0.0)
+
+
+func is_switch_pause_active() -> bool:
+	return _switch_pause_timer > 0.0
+
+
+func clear_all_battle_pauses() -> void:
+	_pause_reasons.clear()
+	_clear_switch_pause()
+	if is_instance_valid(_top_paused_badge):
+		_top_paused_badge.visible = false
+	if is_instance_valid(_battle_bag_popup):
+		_battle_bag_popup.queue_free()
+		_battle_bag_popup = null
+	if is_instance_valid(_battle_summary_popup):
+		_battle_summary_popup.queue_free()
+		_battle_summary_popup = null
+	if is_inside_tree() and get_tree() != null:
+		get_tree().paused = false
+
+
+func _apply_combat_freeze_state(frozen: bool) -> void:
+	if is_instance_valid(player_battler):
+		player_battler.combat_paused = frozen
+	if is_instance_valid(enemy_battler):
+		enemy_battler.combat_paused = frozen
+	if is_instance_valid(pb_engine):
+		for f in pb_engine.get_all_fighters():
+			if is_instance_valid(f) and is_instance_valid(f.battler):
+				f.battler.combat_paused = frozen
+	if is_instance_valid(arena_environment):
+		arena_environment.combat_paused = frozen
+	if is_instance_valid(battle_hud):
+		battle_hud.combat_paused = frozen
+
+
+func trigger_switch_pause(label_or_name: String = "", duration_sec: float = SWITCH_IN_PAUSE_SEC, force_in_headless: bool = false, is_full_text: bool = false) -> void:
+	if _battle_over or duration_sec <= 0.0:
+		return
+	if not force_in_headless and DisplayServer.get_name() == "headless":
+		return
+	_switch_pause_timer = maxf(_switch_pause_timer, duration_sec)
+	_apply_combat_freeze_state(true)
+	if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+		if is_full_text and not label_or_name.is_empty():
+			_switch_pause_lbl.text = "PAUSED  •  %s" % label_or_name
+		elif not label_or_name.is_empty():
+			_switch_pause_lbl.text = "PAUSED  •  GO, %s!" % label_or_name.to_upper()
+		else:
+			_switch_pause_lbl.text = "PAUSED  •  SWITCHING..."
+		_switch_pause_banner.visible = true
+
+
+func _clear_switch_pause() -> void:
+	if _switch_pause_timer <= 0.0 and not (is_instance_valid(_switch_pause_banner) and _switch_pause_banner.visible):
+		return
+	_switch_pause_timer = 0.0
+	_apply_combat_freeze_state(false)
+	if is_instance_valid(_switch_pause_banner):
+		_switch_pause_banner.visible = false
+
+
+class _BattlePauseInputProxy extends Node:
+	var owner_arena: ArenaBattleScene = null
+
+	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if not is_instance_valid(owner_arena):
+			return
+		# Allow closing Field Rules drawer or Settings Dropdown via [F] or [ESC] even while the battle tree is paused!
+		if owner_arena._pause_reasons.has("settings_dropdown") and event.is_action_pressed("ui_cancel"):
+			if is_instance_valid(owner_arena._settings_dropdown):
+				owner_arena._settings_dropdown.visible = false
+			owner_arena.set_battle_pause_reason("settings_dropdown", false)
+			get_viewport().set_input_as_handled()
+			return
+		if owner_arena._pause_reasons.has("battle_summary"):
+			var close_sum := false
+			if event is InputEventKey:
+				var sk := event as InputEventKey
+				close_sum = sk.pressed and not sk.echo and sk.keycode == KEY_I
+			elif event is InputEventJoypadButton:
+				var sjb := event as InputEventJoypadButton
+				close_sum = sjb.pressed and sjb.button_index == JOY_BUTTON_BACK
+			if close_sum and is_instance_valid(owner_arena._battle_summary_popup):
+				owner_arena._battle_summary_popup.close_popup()
+				get_viewport().set_input_as_handled()
+				return
+		if owner_arena._pause_reasons.has("battle_bag"):
+			var close_bag := false
+			if event is InputEventKey:
+				var bagk := event as InputEventKey
+				close_bag = bagk.pressed and not bagk.echo and bagk.keycode == KEY_B
+			if close_bag and is_instance_valid(owner_arena._battle_bag_popup):
+				owner_arena._battle_bag_popup.close_popup()
+				get_viewport().set_input_as_handled()
+				return
+		if owner_arena._pause_reasons.has("ball_wheel"):
+			var close_bw := event.is_action_pressed("ui_cancel")
+			if not close_bw and event is InputEventKey:
+				var bk := event as InputEventKey
+				if bk.pressed and not bk.echo and bk.keycode in [KEY_O, KEY_ESCAPE]:
+					close_bw = true
+			if close_bw:
+				if is_instance_valid(owner_arena.battle_hud):
+					owner_arena.battle_hud.toggle_orb_wheel(0)
+				else:
+					owner_arena.set_battle_pause_reason("ball_wheel", false)
+				get_viewport().set_input_as_handled()
+				return
+		if owner_arena._pause_reasons.has("field_rules"):
+			var close_hit := event.is_action_pressed("ui_cancel")
+			if not close_hit and event is InputEventKey:
+				var k := event as InputEventKey
+				if k.pressed and not k.echo and k.keycode in [KEY_F, KEY_ESCAPE]:
+					close_hit = true
+			elif not close_hit and event is InputEventJoypadButton:
+				var fjb := event as InputEventJoypadButton
+				if fjb.pressed and fjb.button_index in [JOY_BUTTON_LEFT_STICK, JOY_BUTTON_B]:
+					close_hit = true
+			if close_hit:
+				if is_instance_valid(owner_arena.battle_hud):
+					owner_arena.battle_hud.toggle_field_rules_drawer(0)
+				else:
+					owner_arena.set_battle_pause_reason("field_rules", false)
+				get_viewport().set_input_as_handled()
+
+
+func _restore_simulated_vitals_if_needed() -> void:
+	if _simulated_vitals_restored or _simulated_vitals_snapshot.is_empty() or GameState == null:
+		return
+	_simulated_vitals_restored = true
+	var n := mini(_simulated_vitals_snapshot.size(), GameState.party.size())
+	for i in range(n):
+		var snap: Dictionary = _simulated_vitals_snapshot[i]
+		var max_hp := maxi(1, int(GameState.party[i].get("max_hp", 20)))
+		GameState.party[i]["hp"] = clampi(int(snap.get("hp", max_hp)), 0, max_hp)
+		GameState.party[i]["status"] = str(snap.get("status", ""))
+	GameState.party_changed.emit()
+
+
+func _apply_side_mode_hud_banner() -> void:
+	if not is_instance_valid(battle_hud):
+		return
+	if bool(_battle_context.get("is_catch_evolve", false)):
+		var rname := str(_battle_context.get("tournament_round_name", "QUARTERFINALS")).to_upper()
+		var rem := int(_battle_context.get("tournament_remaining", 8))
+		battle_hud.set_side_mode_banner("CATCH & EVOLVE · %s · %d LEFT" % [rname, rem], Color("#F4A236"))
+	elif bool(_battle_context.get("is_warden_tournament", false)):
+		var rname := str(_battle_context.get("tournament_round_name", "QUARTERFINALS")).to_upper()
+		var rem := int(_battle_context.get("tournament_remaining", 8))
+		battle_hud.set_side_mode_banner("WARDEN CUP · %s · %d LEFT" % [rname, rem], Color("#F4A236"))
+	elif bool(_battle_context.get("is_battle_factory", false)):
+		var fr := int(_battle_context.get("factory_round", 1))
+		var stk := maxi(0, fr - 1)
+		battle_hud.set_side_mode_banner("DRAFT RENTAL · FLOOR %d · STREAK %d" % [fr, stk], Color("#58C4E8"))
+	elif bool(_battle_context.get("is_battle_tower", false)):
+		var tr := int(_battle_context.get("tower_round", 1))
+		var stk := maxi(0, tr - 1)
+		var tmode := str(_battle_context.get("tower_mode", "standard")).to_lower()
+		if tmode == "sudden_death":
+			battle_hud.set_side_mode_banner("SUDDEN DEATH · FLOOR %d · STREAK %d · NO HEAL" % [tr, stk], Color("#E05A48"))
+		else:
+			battle_hud.set_side_mode_banner("BATTLE TOWER · FLOOR %d · STREAK %d" % [tr, stk], Color("#F4A236"))
+	elif bool(_battle_context.get("is_dojo_training", false)):
+		var tname := str(_battle_context.get("trainer_name", "TRAINING DRILL")).to_upper()
+		battle_hud.set_side_mode_banner("BATTLE DOJO · %s" % tname, Color("#52C878"))
+	elif bool(_battle_context.get("is_dojo_rematch", false)):
+		var lv := int(_battle_context.get("scaled_level", GameState.get_current_level_cap()))
+		battle_hud.set_side_mode_banner("BATTLE DOJO · REMATCH · LV.%d" % lv, Color("#F4A236"))
+	elif is_expedition_battle:
+		var fl := int(_battle_context.get("expedition_floor", 1))
+		battle_hud.set_side_mode_banner("DEEP-CORE EXPEDITION · FLOOR %d / 4" % fl, Color("#4CC4D8"))
+	else:
+		battle_hud.clear_side_mode_banner()
+
+
+# ==============================================================================
+# 3-HEAD TRIPLE FUSION BOSS SYSTEM (ALL 10 TRIPLE FUSIONS)
+# ==============================================================================
+
+func _cleanup_triple_fusion_boss() -> void:
+	_triple_boss_fusion_id = ""
+	if is_instance_valid(pb_engine):
+		pb_engine.triple_boss_controller = null
+	if is_instance_valid(triple_boss_controller):
+		triple_boss_controller.queue_free()
+		triple_boss_controller = null
+	if is_instance_valid(boss_head_hud):
+		boss_head_hud.queue_free()
+		boss_head_hud = null
+	if is_instance_valid(_triple_boss_unlock_modal_layer):
+		_triple_boss_unlock_modal_layer.queue_free()
+		_triple_boss_unlock_modal_layer = null
+	if is_instance_valid(_triple_boss_vfx_caster):
+		_triple_boss_vfx_caster.queue_free()
+		_triple_boss_vfx_caster = null
+	if is_instance_valid(triple_boss_intro_cutin):
+		triple_boss_intro_cutin.kill_all_tweens()
+		triple_boss_intro_cutin.queue_free()
+		triple_boss_intro_cutin = null
+	set_battle_pause_reason("triple_boss_intro", false)
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_triple_boss_hud_mode"):
+		battle_hud.set_triple_boss_hud_mode(false)
+	if is_instance_valid(_top_right_util_bar):
+		_top_right_util_bar.offset_top = 32
+		_top_right_util_bar.offset_bottom = 44
+
+
+func _resolve_triple_boss_fusion_id_from_context() -> String:
+	var explicit := str(_battle_context.get("triple_boss_fusion_id", "")).strip_edges().to_lower()
+	if not explicit.is_empty() and TripleFusionBossController.has_template(explicit):
+		return TriCoreRegistry.resolve_triple_fusion_id(explicit)
+	if bool(_battle_context.get("is_triple_fusion_boss", false)):
+		var cand := str(_battle_context.get("enemy_species_id", enemy_battler.species_id if is_instance_valid(enemy_battler) else "")).strip_edges().to_lower()
+		var resolved := TriCoreRegistry.resolve_triple_fusion_id(cand)
+		if not resolved.is_empty() and TripleFusionBossController.has_template(resolved):
+			return resolved
+	var is_boss_enc := bool(_battle_context.get("is_boss", false)) or bool(_battle_context.get("is_legendary", false))
+	if is_boss_enc and is_instance_valid(enemy_battler):
+		var resolved_e := TriCoreRegistry.resolve_triple_fusion_id(enemy_battler.species_id)
+		if not resolved_e.is_empty() and TripleFusionBossController.has_template(resolved_e):
+			return resolved_e
+	return ""
+
+
+func _setup_triple_fusion_boss_if_applicable(enemy_lv: int) -> void:
+	_cleanup_triple_fusion_boss()
+	var fid := _resolve_triple_boss_fusion_id_from_context()
+	if fid.is_empty():
+		return
+
+	_triple_boss_fusion_id = fid
+	triple_boss_controller = TripleFusionBossController.new()
+	triple_boss_controller.name = "TripleFusionBossController"
+	add_child(triple_boss_controller)
+	var hp_override := int(_battle_context.get("triple_boss_total_hp", 0))
+	var explicit_lv := int(_battle_context.get("triple_boss_level_override", 0))
+	var resolved_lv := explicit_lv if explicit_lv > 0 else TripleFusionBossController.get_boss_level(fid, enemy_lv)
+	triple_boss_controller.configure_boss(fid, resolved_lv, hp_override)
+
+	if is_instance_valid(pb_engine):
+		pb_engine.triple_boss_controller = triple_boss_controller
+	if is_instance_valid(enemy_battler):
+		enemy_battler.display_name = triple_boss_controller.boss_name
+		enemy_battler.level = triple_boss_controller.boss_level
+		enemy_battler.max_hp = triple_boss_controller.get_total_max_hp()
+		enemy_battler.hp = triple_boss_controller.get_total_hp()
+		enemy_battler.types = [triple_boss_controller.get_active_head_element_type()]
+		enemy_battler.hp_changed.emit(enemy_battler.hp, enemy_battler.max_hp)
+		_enemy_hp_trail = float(enemy_battler.hp)
+
+	# Connect real-time 3-Head Boss signals
+	triple_boss_controller.target_head_changed.connect(_on_triple_boss_target_changed)
+	triple_boss_controller.head_cast_requested.connect(_on_triple_boss_head_cast)
+	triple_boss_controller.tri_convergence_started.connect(_on_triple_boss_tri_convergence_started)
+	triple_boss_controller.tri_convergence_fired.connect(_on_triple_boss_tri_convergence_fired)
+	triple_boss_controller.tri_break_started.connect(_on_triple_boss_tri_break_started)
+	triple_boss_controller.head_broken.connect(_on_triple_boss_head_broken)
+	triple_boss_controller.apex_overdrive_activated.connect(_on_triple_boss_apex_overdrive)
+	if AudioManager != null and not triple_boss_controller.apex_overdrive_triggered.is_connected(AudioManager.on_triple_boss_apex_overdrive):
+		triple_boss_controller.apex_overdrive_triggered.connect(AudioManager.on_triple_boss_apex_overdrive)
+	triple_boss_controller.boss_defeated.connect(_on_triple_boss_all_heads_defeated)
+
+	# Instantiate BossHeadHUD.tscn at top-center
+	if ResourceLoader.exists(BOSS_HEAD_HUD_SCENE_PATH):
+		var packed := ResourceLoader.load(BOSS_HEAD_HUD_SCENE_PATH) as PackedScene
+		if packed != null:
+			boss_head_hud = packed.instantiate() as BossHeadHUD
+	if boss_head_hud == null:
+		boss_head_hud = BossHeadHUD.new()
+	boss_head_hud.name = "BossHeadHUD"
+	add_child(boss_head_hud)
+	boss_head_hud.bind_controller(triple_boss_controller)
+
+	if is_instance_valid(battle_hud):
+		if battle_hud.has_method("set_triple_boss_hud_mode"):
+			battle_hud.set_triple_boss_hud_mode(true)
+		battle_hud.refresh_type_effectiveness_badges()
+	if is_instance_valid(_top_right_util_bar):
+		_top_right_util_bar.offset_top = 192
+		_top_right_util_bar.offset_bottom = 204
+	# Immediately refresh fighter sprites so the Triple Fusion Boss displays its bespoke sprite at 2.92m boss scale!
+	call_deferred("_refresh_sprites")
+
+
+func _launch_triple_boss_intro_cutin(boss_id: String) -> void:
+	## Plays the dramatic 3-Beat Carved-Bronze Boss Intro Cut-In on BattleArena entry,
+	## pausing real-time combat and dropping BossHeadHUD in from the top on completion.
+	if is_instance_valid(triple_boss_intro_cutin):
+		triple_boss_intro_cutin.kill_all_tweens()
+		triple_boss_intro_cutin.queue_free()
+		triple_boss_intro_cutin = null
+
+	if ResourceLoader.exists(TRIPLE_BOSS_INTRO_CUTIN_SCENE_PATH):
+		var packed := ResourceLoader.load(TRIPLE_BOSS_INTRO_CUTIN_SCENE_PATH) as PackedScene
+		if packed != null:
+			triple_boss_intro_cutin = packed.instantiate() as TripleBossIntroCutIn
+	if triple_boss_intro_cutin == null:
+		triple_boss_intro_cutin = TripleBossIntroCutIn.new()
+	triple_boss_intro_cutin.name = "TripleBossIntroCutIn"
+	add_child(triple_boss_intro_cutin)
+
+	set_battle_pause_reason("triple_boss_intro", true)
+	if is_instance_valid(boss_head_hud):
+		boss_head_hud.visible = false
+
+	_run_triple_boss_intro_cutin_async(boss_id)
+
+
+func _run_triple_boss_intro_cutin_async(boss_id: String) -> void:
+	var cutin := triple_boss_intro_cutin
+	if not is_instance_valid(cutin):
+		set_battle_pause_reason("triple_boss_intro", false)
+		if is_instance_valid(boss_head_hud):
+			boss_head_hud.play_drop_in_animation()
+		return
+	# Drain initial BattleArena 3D scene-load frame spike so Beat 1 animates at smooth 60 FPS!
+	if is_inside_tree() and get_tree() != null:
+		await get_tree().process_frame
+		await get_tree().process_frame
+	if not is_instance_valid(cutin):
+		set_battle_pause_reason("triple_boss_intro", false)
+		return
+	await cutin.play_intro(boss_id)
+	set_battle_pause_reason("triple_boss_intro", false)
+	boss_fight_elapsed_sec = 0.0
+	_boss_fight_timer_running = true
+	if is_instance_valid(boss_head_hud) and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		boss_head_hud.play_drop_in_animation()
+	if is_instance_valid(cutin):
+		cutin.queue_free()
+	if triple_boss_intro_cutin == cutin:
+		triple_boss_intro_cutin = null
+
+
+func _on_triple_boss_target_changed(_head_idx: int, head_data: Dictionary) -> void:
+	var elem := str(head_data.get("element_type", "Dragon"))
+	if is_instance_valid(enemy_battler):
+		enemy_battler.types = [elem]
+	if is_instance_valid(battle_hud):
+		battle_hud.refresh_type_effectiveness_badges()
+
+
+func _on_triple_boss_head_cast(_head_idx: int, move_id: String, head_data: Dictionary) -> void:
+	if _battle_over or not is_instance_valid(pb_engine):
+		return
+	var mv := MoveDatabase.get_move(move_id)
+	if mv != null:
+		pb_engine.fire_triple_boss_move(mv, false, str(head_data.get("species_name", "Head")))
+
+
+func _on_triple_boss_tri_convergence_started(_move_id: String, windup_sec: float, active_heads: Array[int]) -> void:
+	if _battle_over or not is_instance_valid(triple_boss_controller):
+		return
+	var living_heads: Array[String] = []
+	for hi in active_heads:
+		if hi >= 0 and hi < triple_boss_controller.heads.size():
+			var h: Dictionary = triple_boss_controller.heads[hi]
+			living_heads.append(str(h.get("head_id", "")).strip_edges().to_lower())
+	var b_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var p_xz := pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.4, 0.0)
+	var boss_scr := hd2d_stage.project_fighter_screen_pos(b_xz, 1.35) if is_instance_valid(hd2d_stage) else Vector2(270.0, 112.0)
+	var tgt_scr := hd2d_stage.project_fighter_screen_pos(p_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(118.0, 126.0)
+	var vfx_layer := MesozoicVFXManager.ensure_vfx_layer(self)
+	if not is_instance_valid(_triple_boss_vfx_caster) and is_instance_valid(vfx_layer):
+		_triple_boss_vfx_caster = Node2D.new()
+		_triple_boss_vfx_caster.name = "TripleBossVFXCasterProxy"
+		vfx_layer.add_child(_triple_boss_vfx_caster)
+	if is_instance_valid(_triple_boss_vfx_caster):
+		_triple_boss_vfx_caster.global_position = boss_scr
+	var _unused_w := windup_sec
+	# Fire-and-forget asynchronous 3-stage coroutine (never stalls GRD/DDG inputs!)
+	MesozoicVFXManager.play_tri_convergence_vfx(triple_boss_controller.fusion_id, _triple_boss_vfx_caster, tgt_scr, living_heads, self)
+	_set_log("⚠ TRI-CONVERGENCE CHARGING! PERFECT PARRY [GRD] OR DODGE [DDG]!")
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_alert", 0.04, -2.0)
+
+
+func _on_triple_boss_tri_convergence_fired(move_id: String, _active_heads: Array[int]) -> void:
+	if _battle_over or not is_instance_valid(pb_engine):
+		return
+	var mv := MoveDatabase.get_move(move_id)
+	if mv != null:
+		pb_engine.fire_triple_boss_move(mv, true, triple_boss_controller.boss_name if is_instance_valid(triple_boss_controller) else "Boss")
+
+
+func _on_triple_boss_tri_break_started(duration_sec: float, counter_kind: String) -> void:
+	trigger_hit_stop(0.07)
+	var b_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var boss_scr := hd2d_stage.project_fighter_screen_pos(b_xz, 1.35) if is_instance_valid(hd2d_stage) else Vector2(270.0, 112.0)
+	# Immediately cancel Stage 3 Tri-Convergence hazards & erupt golden shatter-burst shockwave!
+	MesozoicVFXManager.cancel_tri_convergence_for_tri_break(self, boss_scr)
+	_spawn_floating_popup(b_xz, "TRI-BREAK! 1.5× DMG", Color("#7BFFB0"), 9, 1.8, "effectiveness")
+	_set_log("✦ %s COUNTER! Boss STAGGERED %.1fs (1.5× DMG)!" % [counter_kind.to_upper(), duration_sec])
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.add_shake(0.32, 0.25)
+
+
+func _on_triple_boss_head_broken(_head_idx: int, head_data: Dictionary, remaining_heads: int) -> void:
+	trigger_hit_stop(TripleFusionBossController.HEAD_BREAK_HITSTOP_SEC)
+	var b_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var el := str(head_data.get("element_type", "Fire"))
+	var col: Color = MoveDatabase.TYPE_COLORS.get(el, Color("#F4A236")) as Color
+	var off: Vector2 = head_data.get("reticle_offset_px", Vector2.ZERO) as Vector2
+	MesozoicVFXManager.spawn_basalt_shatter_vfx(self, hd2d_stage, b_xz, off, col)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.add_shake(0.40, 0.28)
+		hd2d_stage.spawn_impact_burst(b_xz, col, 1.35, el, Vector2.RIGHT, true)
+	if AudioManager != null:
+		AudioManager.play_sfx("hit_super", 0.05, 0.0)
+	var sp_name := str(head_data.get("species_name", "Head")).to_upper()
+	_spawn_floating_popup(b_xz, "%s BROKEN!" % sp_name, Color("#FFE27A"), 9, 1.6, "effectiveness")
+	_set_log("💥 HEAD BREAK! %s SHATTERED (%d HEAD%s LEFT)!" % [sp_name, remaining_heads, "" if remaining_heads == 1 else "S"])
+	if is_instance_valid(player_battler) and player_battler.has_ability("beast_boost"):
+		AbilityManager.trigger_beast_boost(player_battler, "head_break")
+
+
+signal ultra_rift_entry_finished
+
+
+func trigger_ultra_rift_entry_vfx() -> void:
+	## Runs the asynchronous 3-stage Ultra Rift Entry pixel VFX choreography on the enemy Ultra Beast!
+	var b_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var spawn_scr := hd2d_stage.project_fighter_screen_pos(b_xz, 0.90) if is_instance_valid(hd2d_stage) else (enemy_battler.global_position if is_instance_valid(enemy_battler) else Vector2(266.0, 108.0))
+	var companion_bb: Node3D = null
+	if is_instance_valid(pb_engine):
+		companion_bb = pb_engine.get_targeted_enemy_fighter()
+	if not is_instance_valid(companion_bb) and is_instance_valid(hd2d_stage) and not hd2d_stage.enemy_fighters.is_empty():
+		companion_bb = hd2d_stage.enemy_fighters[0]
+	if not is_instance_valid(companion_bb) and is_instance_valid(hd2d_stage):
+		companion_bb = hd2d_stage.enemy_billboard
+	await MesozoicVFXManager.play_ultra_rift_entry(_enemy_sprite, spawn_scr, self, companion_bb)
+	ultra_rift_entry_finished.emit()
+
+
+func trigger_beast_boost_surge_vfx(is_player_side: bool, boosted_stat: String, stack_count: int) -> void:
+	## Runs the asynchronous 3-stage Beast Boost Stat Surge pixel VFX on the specified side's battler!
+	var b := player_battler if is_player_side else enemy_battler
+	if not is_instance_valid(b):
+		return
+	var xz := (pb_engine.player_pos if is_player_side else pb_engine.enemy_pos) if is_instance_valid(pb_engine) else (Vector2(-3.4, 0.0) if is_player_side else Vector2(3.4, 0.0))
+	var scr := hd2d_stage.project_fighter_screen_pos(xz, 0.85) if is_instance_valid(hd2d_stage) else b.global_position
+	MesozoicVFXManager.play_beast_boost_surge(b, boosted_stat, stack_count, self, scr)
+
+
+func compute_effective_move_cooldown(base_cooldown: float, battler: Dictionary) -> float:
+	return ArenaBattler.compute_effective_move_cooldown(base_cooldown, battler)
+
+
+func _on_triple_boss_apex_overdrive(_last_head_idx: int, head_data: Dictionary) -> void:
+	if is_instance_valid(enemy_battler):
+		enemy_battler.is_apex_overdrive = true
+	var b_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var sp_name := str(head_data.get("species_name", "Final Head")).to_upper()
+	_spawn_floating_popup(b_xz, "APEX OVERDRIVE! +20% SPD", Color("#FF6A3A"), 9, 1.9, "effectiveness")
+	_set_log("🔥 APEX OVERDRIVE! %s surges with crimson-amber fury (+20%% SPD)!" % sp_name)
+	if is_instance_valid(enemy_animator):
+		enemy_animator.set_overdrive_intensity(true)
+	if is_instance_valid(hd2d_stage):
+		if not hd2d_stage.enemy_fighters.is_empty() and is_instance_valid(hd2d_stage.enemy_fighters[0]):
+			hd2d_stage.enemy_fighters[0].set_overdrive_intensity(true)
+		hd2d_stage.add_shake(0.35, 0.30)
+		hd2d_stage.spawn_impact_burst(b_xz, Color("#FF522E"), 1.5, "Fire", Vector2.LEFT, true)
+
+
+func _on_triple_boss_all_heads_defeated(_fusion_id: String, _boss_meta: Dictionary) -> void:
+	_boss_fight_timer_running = false
+	if is_instance_valid(enemy_battler):
+		enemy_battler.hp = 0
+		enemy_battler.hp_changed.emit(0, enemy_battler.max_hp)
+	if not _battle_over and is_instance_valid(battle_controller):
+		battle_controller.handle_victory()
+
+
+## Displays the Carved-Bronze SuperbossRewardModal upon defeating a 3-Head Triple Fusion Boss:
+## - First Clear: Carved-Bronze "ACCORD SEAL UNLOCKED" banner + Fuse Crucible Recipe +
+##   Trophy Room Plaque + Relic Shards + BP + Bonus Items.
+## - Rematch: Compact farming payout summary with Relic Shards + BP + Bonus Items.
+## Strictly enforces TEXTURE_FILTER_NEAREST and 0 StyleBoxFlat.
+func show_triple_boss_unlock_modal(unlock_payload: Dictionary) -> PanelContainer:
+	if is_instance_valid(_triple_boss_unlock_modal_layer):
+		_triple_boss_unlock_modal_layer.queue_free()
+		_triple_boss_unlock_modal_layer = null
+	if is_instance_valid(_triple_boss_vfx_caster):
+		_triple_boss_vfx_caster.queue_free()
+		_triple_boss_vfx_caster = null
+	if is_instance_valid(triple_boss_intro_cutin):
+		triple_boss_intro_cutin.kill_all_tweens()
+		triple_boss_intro_cutin.queue_free()
+		triple_boss_intro_cutin = null
+	set_battle_pause_reason("triple_boss_intro", false)
+
+	var modal: SuperbossRewardModal = null
+	if ResourceLoader.exists("res://ui/SuperbossRewardModal.tscn"):
+		var packed := ResourceLoader.load("res://ui/SuperbossRewardModal.tscn") as PackedScene
+		if packed != null:
+			modal = packed.instantiate() as SuperbossRewardModal
+	if modal == null:
+		modal = SuperbossRewardModal.new()
+	modal.name = "TripleBossRewardModal"
+	modal.layer = 48
+	modal.auto_play_fanfare = false # BattleArena already triggered play_triple_boss_victory_fanfare()
+	_triple_boss_unlock_modal_layer = modal
+	add_child(modal)
+	modal.closed.connect(func() -> void:
+		if _triple_boss_unlock_modal_layer == modal:
+			_triple_boss_unlock_modal_layer = null
+	)
+	modal.show_triple_boss_reward(unlock_payload)
+	return modal.get_reward_panel()
+
+
+# ==============================================================================
+# Roaming Legendary Real-Time Escape Telegraph & Counterplay System
+# ==============================================================================
+
+func _setup_roamer_battle_if_applicable() -> void:
+	is_roamer_battle = false
+	roamer_species_id = ""
+	roamer_escape_cooldown = ROAMER_ESCAPE_COOLDOWN_BASE
+	roamer_escape_telegraph_active = false
+	roamer_escape_telegraph_remaining = 0.0
+	_roamer_state_persisted_this_battle = false
+	_roamer_hp_thresholds_fired = { 75: false, 50: false, 25: false }
+	_hide_roamer_escape_banner()
+
+	var enc_d: Dictionary = (_battle_context.get("encounter", {}) as Dictionary) if (_battle_context.get("encounter") is Dictionary) else {}
+	var flag := (
+		bool(_battle_context.get("is_roamer", false))
+		or bool(enc_d.get("is_roamer", false))
+		or bool(_active_enemy_dict.get("is_roamer", false))
+	)
+	if not flag or not is_instance_valid(enemy_battler):
+		return
+
+	is_roamer_battle = true
+	roamer_species_id = enemy_battler.species_id.strip_edges().to_lower()
+	_enemy_hp_trail = float(enemy_battler.hp)
+
+	# Pre-mark thresholds already passed in earlier encounters so re-entry doesn't insta-flee
+	var start_ratio := float(enemy_battler.hp) / float(maxi(1, enemy_battler.max_hp))
+	for th: int in [75, 50, 25]:
+		if start_ratio <= float(th) / 100.0:
+			_roamer_hp_thresholds_fired[th] = true
+
+	if RoamingLegendaryManager != null:
+		RoamingLegendaryManager.mark_roamer_seen(roamer_species_id)
+	if not enemy_battler.trapped_state_changed.is_connected(_on_roamer_trapped_state_changed):
+		enemy_battler.trapped_state_changed.connect(_on_roamer_trapped_state_changed)
+
+
+func _on_roamer_trapped_state_changed() -> void:
+	if not is_roamer_battle or not roamer_escape_telegraph_active or not is_instance_valid(enemy_battler):
+		return
+	var trap_name := enemy_battler.get_trapping_ability_name()
+	if not trap_name.is_empty():
+		cancel_roamer_escape(trap_name)
+
+
+func _tick_roamer_escape(delta: float) -> void:
+	if not is_roamer_battle or _battle_over or not is_instance_valid(enemy_battler) or enemy_battler.hp <= 0:
+		return
+
+	# Trapping moves/abilities (Mean Look, Block, Spider Web, Shadow Tag, Arena Trap) block fleeing!
+	var trap_name := enemy_battler.get_trapping_ability_name()
+	if not trap_name.is_empty():
+		if roamer_escape_telegraph_active:
+			cancel_roamer_escape(trap_name)
+		return
+
+	# Sleep or Freeze pauses escape charging
+	if enemy_battler.status == ArenaBattler.StatusCondition.SLEEP or enemy_battler.status == ArenaBattler.StatusCondition.FREEZE:
+		if roamer_escape_telegraph_active:
+			cancel_roamer_escape("STATUS")
+		return
+
+	if roamer_escape_telegraph_active:
+		# Staggering the enemy fighter during the 2.5s window immediately cancels escape!
+		if is_instance_valid(pb_engine) and not pb_engine.enemy_fighters.is_empty():
+			var ef0 := pb_engine.enemy_fighters[0]
+			if is_instance_valid(ef0) and ef0.fighter_state == BattleFighterNode.FighterState.STAGGERED:
+				cancel_roamer_escape("STAGGER")
+				return
+
+		roamer_escape_telegraph_remaining = maxf(0.0, roamer_escape_telegraph_remaining - delta)
+		_update_roamer_escape_banner()
+		if is_instance_valid(_hud_plates_canvas):
+			_hud_plates_canvas.queue_redraw()
+		if roamer_escape_telegraph_remaining <= 0.0:
+			execute_roamer_escape(false)
+	else:
+		roamer_escape_cooldown = maxf(0.0, roamer_escape_cooldown - delta)
+		if roamer_escape_cooldown <= 0.0:
+			start_roamer_escape_telegraph("cooldown")
+
+
+func start_roamer_escape_telegraph(_trigger_reason: String = "cooldown") -> bool:
+	if not is_roamer_battle or _battle_over or roamer_escape_telegraph_active or not is_instance_valid(enemy_battler):
+		return false
+	if not enemy_battler.get_trapping_ability_name().is_empty():
+		return false
+	roamer_escape_telegraph_active = true
+	roamer_escape_telegraph_remaining = ROAMER_ESCAPE_TELEGRAPH_SEC
+	_show_roamer_escape_banner()
+	if AudioManager != null:
+		AudioManager.play_sfx("sfx_radar_alert", 0.05, -2.5)
+	_set_log("⚠ %s IS PREPARING TO FLEE! Interrupt with [GRD] Parry, Guard-Break, or Trap!" % enemy_battler.display_name.to_upper())
+	roamer_escape_telegraph_started.emit(roamer_species_id, ROAMER_ESCAPE_TELEGRAPH_SEC)
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+	return true
+
+
+func cancel_roamer_escape(reason: String = "PARRY") -> bool:
+	if not is_roamer_battle or not roamer_escape_telegraph_active:
+		return false
+	roamer_escape_telegraph_active = false
+	roamer_escape_telegraph_remaining = 0.0
+	roamer_escape_cooldown = ROAMER_ESCAPE_CANCEL_RESET
+	_hide_roamer_escape_banner()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.04, -1.5)
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		_spawn_floating_popup(pb_engine.enemy_pos, "ESCAPE CANCELLED! (%s)" % reason.to_upper(), Color("#FFE478"), 7, 3.6, "effectiveness")
+	_set_log("✦ ESCAPE INTERRUPTED (%s)! %s staggered — next escape window reset to 18s!" % [reason.to_upper(), enemy_battler.display_name if is_instance_valid(enemy_battler) else roamer_species_id.capitalize()])
+	roamer_escape_cancelled.emit(roamer_species_id, reason)
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+	return true
+
+
+func execute_roamer_escape(skip_scene_exit: bool = false) -> Dictionary:
+	if not is_roamer_battle or _battle_over:
+		return { "ok": false, "reason": "not_active" }
+	roamer_escape_telegraph_active = false
+	roamer_escape_telegraph_remaining = 0.0
+	_battle_over = true
+	_hide_roamer_escape_banner()
+	if is_instance_valid(battle_controller):
+		battle_controller._battle_ended = true
+	if is_instance_valid(pb_engine):
+		pb_engine.battle_active = false
+
+	var cur_hp := enemy_battler.hp if is_instance_valid(enemy_battler) else 1
+	var m_hp := enemy_battler.max_hp if is_instance_valid(enemy_battler) else 1
+	var st_str := ArenaBattler.status_to_string(enemy_battler.status) if is_instance_valid(enemy_battler) else ""
+	var is_sh := enemy_battler.is_shiny if is_instance_valid(enemy_battler) else false
+
+	var saved: Dictionary = {}
+	if RoamingLegendaryManager != null:
+		saved = RoamingLegendaryManager.save_roamer_battle_state(
+			roamer_species_id, cur_hp, m_hp, st_str, is_sh, true, false
+		)
+	_roamer_state_persisted_this_battle = true
+
+	# Swift nearest-neighbor dash/teleport afterimage VFX
+	if is_instance_valid(hd2d_stage) and is_instance_valid(pb_engine):
+		var ef := pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(ef):
+			hd2d_stage.spawn_dodge_afterimage_trail(ef, Vector2(1.0, -0.4).normalized(), Color("#FFE892"), 4)
+		hd2d_stage.spawn_impact_burst(pb_engine.enemy_pos, Color("#FFF4C2"), 1.05)
+	_set_wild_target_absorbed_hidden(true)
+	if AudioManager != null:
+		AudioManager.play_combat_sfx("dodge_dash")
+
+	var next_r := str(saved.get("current_route_id", ""))
+	var dname := enemy_battler.display_name.to_upper() if is_instance_valid(enemy_battler) else roamer_species_id.to_upper()
+	_set_log("%s FLED IN A FLASH! Its HP & status remain — track it on the World Map Radar!" % dname)
+	roamer_escaped.emit(roamer_species_id, next_r)
+
+	if not skip_scene_exit and is_inside_tree():
+		var tw := create_tween()
+		tw.tween_interval(1.1)
+		tw.tween_callback(func() -> void: _finish_and_exit_battle("fled"))
+	return { "ok": true, "species_id": roamer_species_id, "next_route_id": next_r, "saved": saved }
+
+
+func _show_roamer_escape_banner() -> void:
+	if not is_instance_valid(_roamer_escape_banner_layer):
+		_roamer_escape_banner_layer = CanvasLayer.new()
+		_roamer_escape_banner_layer.name = "RoamerEscapeBannerLayer"
+		_roamer_escape_banner_layer.layer = 42
+		add_child(_roamer_escape_banner_layer)
+
+		var root := Control.new()
+		root.set_anchors_preset(Control.PRESET_FULL_RECT)
+		root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_roamer_escape_banner_layer.add_child(root)
+
+		_roamer_escape_banner_panel = PanelContainer.new()
+		_roamer_escape_banner_panel.name = "RoamerEscapeBannerCard"
+		_roamer_escape_banner_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_roamer_escape_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_roamer_escape_banner_panel.anchor_left = 0.5
+		_roamer_escape_banner_panel.anchor_right = 0.5
+		_roamer_escape_banner_panel.anchor_top = 0.0
+		_roamer_escape_banner_panel.anchor_bottom = 0.0
+		_roamer_escape_banner_panel.offset_left = -126.0
+		_roamer_escape_banner_panel.offset_right = 126.0
+		_roamer_escape_banner_panel.offset_top = 32.0
+		_roamer_escape_banner_panel.offset_bottom = 58.0
+		_roamer_escape_banner_panel.add_theme_stylebox_override(
+			"panel",
+			MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0)
+		)
+		root.add_child(_roamer_escape_banner_panel)
+
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 2)
+		vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_roamer_escape_banner_panel.add_child(vb)
+
+		_roamer_escape_banner_lbl = Label.new()
+		_roamer_escape_banner_lbl.name = "RoamerEscapeBannerLabel"
+		_roamer_escape_banner_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_roamer_escape_banner_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_roamer_escape_banner_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+		_roamer_escape_banner_lbl.add_theme_font_size_override("font_size", 6)
+		_roamer_escape_banner_lbl.add_theme_color_override("font_color", Color("#FFF0A6"))
+		vb.add_child(_roamer_escape_banner_lbl)
+
+		var bar_bg := ColorRect.new()
+		bar_bg.custom_minimum_size = Vector2(228.0, 4.0)
+		bar_bg.color = Color("#121318")
+		bar_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(bar_bg)
+
+		_roamer_escape_bar_fill = ColorRect.new()
+		_roamer_escape_bar_fill.color = Color("#FFAE34")
+		_roamer_escape_bar_fill.position = Vector2(1.0, 1.0)
+		_roamer_escape_bar_fill.size = Vector2(226.0, 2.0)
+		_roamer_escape_bar_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bar_bg.add_child(_roamer_escape_bar_fill)
+
+	_roamer_escape_banner_layer.visible = true
+	_update_roamer_escape_banner()
+
+
+func _update_roamer_escape_banner() -> void:
+	if not is_instance_valid(_roamer_escape_banner_lbl) or not is_instance_valid(enemy_battler):
+		return
+	var dname := enemy_battler.display_name.to_upper()
+	_roamer_escape_banner_lbl.text = "⚠ %s IS PREPARING TO FLEE!  %.1fs  [GRD / TRAP]" % [dname, roamer_escape_telegraph_remaining]
+	if is_instance_valid(_roamer_escape_bar_fill):
+		var ratio := clampf(roamer_escape_telegraph_remaining / ROAMER_ESCAPE_TELEGRAPH_SEC, 0.0, 1.0)
+		_roamer_escape_bar_fill.size.x = roundf(226.0 * ratio)
+		var flash := 0.5 + 0.5 * sin(_anim_time * 18.0)
+		_roamer_escape_bar_fill.color = Color("#FFE882").lerp(Color("#FFFFFF"), flash * 0.55)
+
+
+func _hide_roamer_escape_banner() -> void:
+	if is_instance_valid(_roamer_escape_banner_layer):
+		_roamer_escape_banner_layer.visible = false
+
+
+func _draw_roamer_escape_telegraph_ring_on(canvas: CanvasItem, _font: Font) -> void:
+	if not is_instance_valid(hd2d_stage) or not is_instance_valid(pb_engine):
+		return
+	var ef := pb_engine.get_targeted_enemy_fighter()
+	var pos_xz := ef.arena_pos_xz if is_instance_valid(ef) else pb_engine.enemy_pos
+	var center := hd2d_stage.project_fighter_screen_pos(pos_xz, 0.85).round()
+	var pulse := 0.5 + 0.5 * sin(_anim_time * 16.0)
+	var ratio := clampf(roamer_escape_telegraph_remaining / ROAMER_ESCAPE_TELEGRAPH_SEC, 0.0, 1.0)
+	var base_r := roundf(18.0 + pulse * 4.0)
+	var ring_col := Color(1.0, 0.84, 0.36, 0.92).lerp(Color(1.0, 1.0, 0.94, 0.98), pulse * 0.65)
+
+	# Pixel-snapped pulsing outer amber-white ring + inner radial countdown arc
+	canvas.draw_arc(center, base_r + 1.0, 0.0, TAU, 24, Color(0.08, 0.06, 0.04, 0.82), 3.0, false)
+	canvas.draw_arc(center, base_r, 0.0, TAU, 24, ring_col, 1.5, false)
+	canvas.draw_arc(center, maxf(10.0, base_r - 4.0), -PI * 0.5, -PI * 0.5 + TAU * ratio, 24, Color("#FFF8DC"), 2.0, false)
+	# Cardinal pixel ticks for crisp Paleo-Tech reticle feel
+	for a_i in range(4):
+		var ang := float(a_i) * (PI * 0.5)
+		var p1 := (center + Vector2(cos(ang), sin(ang)) * (base_r - 2.0)).round()
+		var p2 := (center + Vector2(cos(ang), sin(ang)) * (base_r + 4.0)).round()
+		canvas.draw_line(p1, p2, Color("#FFF4C4"), 1.0, false)
+
+
+func trigger_sacred_fire_burn_wave_check(target_b: Node, origin_xz: Vector2) -> void:
+	## Synced with Sacred Fire+ Stage 2 64px burn-wave shockwave: stamps scorch & checks 50% burn hitbox
+	## without blocking GRD / DDG inputs!
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.stamp_battle_scar(origin_xz, 1.55, Color("#E63946"), "scorch")
+	if not is_instance_valid(target_b) or not (target_b is ArenaBattler):
+		return
+	var tb := target_b as ArenaBattler
+	if tb.hp <= 0 or tb.state == ArenaBattler.State.FAINT or tb.is_protected():
+		return
+	# Verify target is inside the 64px burn-wave arena footprint (~2.8 world units) and not currently in DDG i-frames
+	var tgt_xz := origin_xz
+	if is_instance_valid(pb_engine):
+		tgt_xz = pb_engine.player_pos if tb.is_player else pb_engine.enemy_pos
+		var f_list := pb_engine.player_fighters if tb.is_player else pb_engine.enemy_fighters
+		if not f_list.is_empty() and is_instance_valid(f_list[0]):
+			if f_list[0].fighter_state == BattleFighterNode.FighterState.DODGING or f_list[0].fighter_state == BattleFighterNode.FighterState.GUARDING:
+				return
+	if tgt_xz.distance_to(origin_xz) <= 2.85 and tb.status == ArenaBattler.StatusCondition.NONE and not tb.has_type("fire"):
+		if randf() < 0.50:
+			tb.try_apply_status(ArenaBattler.StatusCondition.BURN)
+
+
+func play_shadow_blast_vfx_for_side(caster_is_player: bool, hold_stage2_sec: float = 0.0) -> void:
+	var c_xz := (pb_engine.player_pos if caster_is_player else pb_engine.enemy_pos) if is_instance_valid(pb_engine) else (Vector2(-3.2, 0.0) if caster_is_player else Vector2(3.2, 0.0))
+	var t_xz := (pb_engine.enemy_pos if caster_is_player else pb_engine.player_pos) if is_instance_valid(pb_engine) else (Vector2(3.2, 0.0) if caster_is_player else Vector2(-3.2, 0.0))
+	var c_scr := hd2d_stage.project_fighter_screen_pos(c_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(280.0, 118.0)
+	var t_scr := hd2d_stage.project_fighter_screen_pos(t_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(106.0, 126.0)
+	await MesozoicVFXManager.play_shadow_blast_vfx(c_scr, t_scr, self, hold_stage2_sec)
+
+
+func play_sacred_fire_plus_vfx_for_side(caster_is_player: bool, hold_stage2_sec: float = 0.0) -> void:
+	var c_xz := (pb_engine.player_pos if caster_is_player else pb_engine.enemy_pos) if is_instance_valid(pb_engine) else (Vector2(-3.2, 0.0) if caster_is_player else Vector2(3.2, 0.0))
+	var t_xz := (pb_engine.enemy_pos if caster_is_player else pb_engine.player_pos) if is_instance_valid(pb_engine) else (Vector2(3.2, 0.0) if caster_is_player else Vector2(-3.2, 0.0))
+	var c_scr := hd2d_stage.project_fighter_screen_pos(c_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(280.0, 118.0)
+	var t_gnd := hd2d_stage.project_fighter_screen_pos(t_xz, 0.18) if is_instance_valid(hd2d_stage) else Vector2(106.0, 144.0)
+	var tgt_b: Node = enemy_battler if caster_is_player else player_battler
+	var burn_cb := Callable(self, "trigger_sacred_fire_burn_wave_check").bind(tgt_b, t_xz)
+	await MesozoicVFXManager.play_sacred_fire_plus_vfx(c_scr, t_gnd, self, hold_stage2_sec, burn_cb)
+
+
+# ==============================================================================
+# DEBUG SHOWCASE MODE HOOKS (BattleArenaShowcase.tscn)
+# ==============================================================================
+
+var _debug_showcase_mode: bool = false
+
+
+func set_debug_showcase_mode(enabled: bool) -> void:
+	_debug_showcase_mode = enabled
+	if is_instance_valid(pb_engine):
+		pb_engine.battle_active = not enabled
+	if is_instance_valid(player_battler):
+		player_battler.combat_paused = enabled
+	if is_instance_valid(enemy_battler):
+		enemy_battler.combat_paused = enabled
+	if enabled:
+		MesozoicVFXManager.clear_all_active_vfx(self)
+		# Hide tutorial overlay, encounter toast, and bottom combat bar so showcase toolbar & sprites stay unobstructed
+		if is_instance_valid(_toast_panel):
+			_toast_panel.visible = false
+		if is_instance_valid(battle_hud):
+			if battle_hud.has_method("fade_out_encounter_banner"):
+				battle_hud.fade_out_encounter_banner(0.01)
+			if battle_hud.has_method("hide_bottom_bar_for_catch_celebration"):
+				battle_hud.hide_bottom_bar_for_catch_celebration(0.01)
+			if battle_hud.has_method("get_bottom_command_dock"):
+				var bdock: Control = battle_hud.get_bottom_command_dock()
+				if is_instance_valid(bdock):
+					bdock.visible = false
+			if battle_hud.has_method("get_utility_dock"):
+				var udock: Control = battle_hud.get_utility_dock()
+				if is_instance_valid(udock):
+					udock.visible = false
+	elif is_instance_valid(battle_hud):
+		if battle_hud.has_method("reset_bottom_bar"):
+			battle_hud.reset_bottom_bar()
+		if battle_hud.has_method("get_bottom_command_dock"):
+			var bdock2: Control = battle_hud.get_bottom_command_dock()
+			if is_instance_valid(bdock2):
+				bdock2.visible = true
+		if battle_hud.has_method("get_utility_dock"):
+			var udock2: Control = battle_hud.get_utility_dock()
+			if is_instance_valid(udock2):
+				udock2.visible = true
+
+
+var _showcase_base_tex: Texture2D = null
+var _showcase_height_m: float = 1.88
+
+
+func _get_showcase_enemy_fighter() -> BattleFighterNode:
+	if is_instance_valid(pb_engine) and not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
+		return pb_engine.enemy_fighters[0]
+	if is_instance_valid(hd2d_stage) and not hd2d_stage.enemy_fighters.is_empty() and is_instance_valid(hd2d_stage.enemy_fighters[0]):
+		return hd2d_stage.enemy_fighters[0]
+	return null
+
+
+func clear_showcase_transient_auras() -> void:
+	if is_instance_valid(enemy_battler):
+		MesozoicVFXManager.clear_beast_boost_aura(enemy_battler)
+		enemy_battler.protosynthesis_active = false
+		enemy_battler.protosynthesis_stat = ""
+		enemy_battler.set_protosynthesis_aura_active(false)
+		enemy_battler.is_shadow = false
+		enemy_battler.set_shadow_aura_active(false)
+		enemy_battler.is_primal_awakened = false
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		target_fighter.set_overdrive_intensity(false)
+		target_fighter.set_shadow_aura_visual(false)
+		target_fighter.set_protosynthesis_aura_visual(false)
+		if is_instance_valid(target_fighter.primal_ring):
+			target_fighter.primal_ring.visible = false
+	if is_instance_valid(battle_hud):
+		battle_hud.set_shadow_aura_badge(false, false)
+		battle_hud.set_primal_awakened_badge(false, false)
+		if battle_hud.has_method("clear_ability_proc_toasts"):
+			battle_hud.clear_ability_proc_toasts()
+
+
+func load_showcase_enemy(
+	species_id: String,
+	is_boss: bool = false,
+	is_shiny: bool = false,
+	idle_mode: int = 0,
+	custom_hue_shift: float = -1.0
+) -> Dictionary:
+	return apply_showcase_enemy(species_id, is_shiny, idle_mode, false, is_boss, custom_hue_shift)
+
+
+func set_showcase_shader_state(is_shiny: bool, idle_mode: int, custom_hue_shift: float = -1.0) -> void:
+	if not is_instance_valid(enemy_battler):
+		return
+	var prev_shiny := enemy_battler.is_shiny
+	enemy_battler.is_shiny = is_shiny
+	_active_enemy_dict["is_shiny"] = is_shiny
+	_circular_portrait_cache.clear()
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		if _showcase_base_tex != null and prev_shiny != is_shiny:
+			var keep_ov := enemy_battler.is_primal_awakened
+			target_fighter.set_sprite_texture(_showcase_base_tex, _showcase_height_m)
+			target_fighter.set_overdrive_intensity(keep_ov)
+			if is_instance_valid(target_fighter.primal_ring):
+				target_fighter.primal_ring.visible = keep_ov
+		target_fighter.set_idle_motion_mode(idle_mode)
+		if is_shiny and custom_hue_shift >= 0.0:
+			target_fighter.set_custom_shiny_hue_shift(custom_hue_shift)
+		if is_shiny and not prev_shiny:
+			MesozoicVFXManager.play_shiny_chime_sfx(0.0, self)
+			MesozoicVFXManager.play_shiny_entry_vfx(target_fighter, self)
+		elif not is_shiny:
+			MesozoicVFXManager.stop_shiny_ambient_glint(target_fighter)
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+	queue_redraw()
+
+
+func set_boss_overdrive_visual(active: bool) -> void:
+	if not is_instance_valid(enemy_battler):
+		return
+	enemy_battler.is_primal_awakened = active
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		target_fighter.set_overdrive_intensity(active)
+		if is_instance_valid(target_fighter.primal_ring):
+			target_fighter.primal_ring.visible = active
+	if is_instance_valid(battle_hud):
+		battle_hud.set_primal_awakened_badge(false, active)
+	if active and AudioManager != null:
+		AudioManager.play_sfx("primal_awaken", 0.0, -3.5)
+
+
+func set_showcase_beast_boost(stacks: int, stat_name: String = "atk") -> void:
+	if not is_instance_valid(enemy_battler):
+		return
+	if stacks <= 0:
+		MesozoicVFXManager.clear_beast_boost_aura(enemy_battler)
+		return
+	var xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.4, 0.0)
+	var scr := hd2d_stage.project_fighter_screen_pos(xz, 0.85) if is_instance_valid(hd2d_stage) else Vector2(276.0, 120.0)
+	MesozoicVFXManager.play_beast_boost_surge(enemy_battler, stat_name, clampi(stacks, 1, 3), self, scr)
+
+
+func play_showcase_ultra_rift_entry() -> void:
+	await trigger_ultra_rift_entry_vfx()
+
+
+func set_showcase_protosynthesis(active: bool, stat_name: String = "atk") -> void:
+	if not is_instance_valid(enemy_battler):
+		return
+	var norm_stat := stat_name.strip_edges().to_lower()
+	if norm_stat == "spa":
+		norm_stat = "sp_atk"
+	elif norm_stat == "spd":
+		norm_stat = "sp_def"
+	elif norm_stat == "spe":
+		norm_stat = "spd"
+	enemy_battler.protosynthesis_active = active
+	enemy_battler.protosynthesis_stat = norm_stat if active else ""
+	enemy_battler.protosynthesis_source = "booster_energy" if active else ""
+	enemy_battler.set_protosynthesis_aura_active(active)
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		target_fighter.set_protosynthesis_aura_visual(active)
+	if active:
+		var pct := 50 if stat_name.strip_edges().to_lower() == "spe" else 30
+		if is_instance_valid(battle_hud) and battle_hud.has_method("show_ability_proc_toast"):
+			battle_hud.show_ability_proc_toast(false, "PROTOSYNTHESIS — %s +%d%%" % [stat_name.to_upper(), pct], Color("#FFB838"), "")
+		if AudioManager != null:
+			AudioManager.play_sfx("stat_up", 0.06, -3.0)
+
+
+func set_showcase_shadow_aura(active: bool) -> void:
+	if not is_instance_valid(enemy_battler):
+		return
+	enemy_battler.is_shadow = active
+	_active_enemy_dict["is_shadow"] = active
+	enemy_battler.set_shadow_aura_active(active)
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		target_fighter.set_shadow_aura_visual(active)
+	if is_instance_valid(battle_hud):
+		battle_hud.set_shadow_aura_badge(false, active)
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+
+
+func apply_showcase_enemy(
+	species_id: String,
+	is_shiny: bool = false,
+	idle_mode: int = 0,
+	boss_overdrive: bool = false,
+	is_boss: bool = false,
+	custom_hue_shift: float = -1.0
+) -> Dictionary:
+	var sid := species_id.strip_edges().to_lower()
+	if sid.is_empty() or not is_instance_valid(enemy_battler):
+		return {}
+	MesozoicVFXManager.clear_all_active_vfx(self)
+	clear_showcase_transient_auras()
+
+	var disp_name := sid.capitalize()
+	var sp_types: Array[String] = ["Dragon"]
+	var lv := 76
+	var is_triple := is_boss
+	var is_shadow := ExclusiveAnomaliesDB.is_shadow_species(sid)
+	var tex: Texture2D = null
+	var triple_meta: Dictionary = {}
+
+	if is_boss:
+		var canon_tid := TriCoreRegistry.resolve_triple_fusion_id(sid)
+		if not canon_tid.is_empty():
+			triple_meta = TriCoreRegistry.get_triple_boss_meta(canon_tid)
+			disp_name = str(triple_meta.get("boss_name", sid.capitalize()))
+			lv = int(triple_meta.get("level", 80))
+			var sp_path := str(triple_meta.get("sprite_path", ""))
+			if not sp_path.is_empty() and ResourceLoader.exists(sp_path):
+				tex = ResourceLoader.load(sp_path) as Texture2D
+			if tex == null:
+				tex = SpriteRegistry.get_battle_sprite(canon_tid, 0, is_shiny)
+			var parents: Array = triple_meta.get("parents", []) as Array
+			if not parents.is_empty():
+				var t_set: Array[String] = []
+				for p_sp in parents:
+					var p_data: Dictionary = GameState.get_species_data(str(p_sp))
+					for pt in (p_data.get("types", []) as Array):
+						var pts := str(pt)
+						if not pts.is_empty() and not t_set.has(pts) and t_set.size() < 2:
+							t_set.append(pts)
+				if not t_set.is_empty():
+					sp_types = t_set
+	if tex == null:
+		var sp_data: Dictionary = GameState.get_species_data(sid)
+		if not sp_data.is_empty():
+			disp_name = str(sp_data.get("display_name", disp_name))
+			lv = int(sp_data.get("boss_level", sp_data.get("level", 75)))
+			var raw_ts: Array = sp_data.get("types", []) as Array
+			if not raw_ts.is_empty():
+				sp_types.clear()
+				for t_it in raw_ts:
+					sp_types.append(str(t_it))
+		var orig_ent := OriginalLegendariesDB.get_entry(sid)
+		if not orig_ent.is_empty():
+			disp_name = str(orig_ent.get("display_name", disp_name))
+			lv = int(orig_ent.get("boss_level", lv))
+			var sp_p := str(orig_ent.get("primal_sprite_path", "") if boss_overdrive else orig_ent.get("sprite_path", ""))
+			if not sp_p.is_empty() and ResourceLoader.exists(sp_p):
+				tex = ResourceLoader.load(sp_p) as Texture2D
+		if tex == null:
+			tex = SpriteRegistry.get_battle_sprite(sid, 0, is_shiny)
+		if tex == null:
+			tex = BW2SpriteAtlas.get_species_texture(sid)
+
+	enemy_battler.species_id = sid
+	enemy_battler.display_name = disp_name
+	enemy_battler.level = lv
+	enemy_battler.types.assign(sp_types)
+	enemy_battler.is_shiny = is_shiny
+	enemy_battler.is_shadow = is_shadow
+	enemy_battler.is_triple_fused = is_triple
+	enemy_battler.is_primal_awakened = boss_overdrive
+	enemy_battler.current_form_id = ""
+	enemy_battler.anomaly_variant = ""
+	enemy_battler.max_hp = 500
+	enemy_battler.hp = 500
+	enemy_battler.set_shadow_aura_active(is_shadow)
+	_active_enemy_dict = {
+		"species_id": sid,
+		"display_name": disp_name,
+		"level": lv,
+		"types": sp_types.duplicate(),
+		"is_shiny": is_shiny,
+		"is_shadow": is_shadow,
+		"is_triple_fused": is_triple,
+	}
+	_enemy_slot_dicts = [_active_enemy_dict]
+	_circular_portrait_cache.clear()
+
+	# Apply live texture, shiny shader + sparkles, idle motion_mode, and overdrive aura on the 3D BattleFighterNode
+	var height_m := 2.38 if is_triple else 1.88
+	_showcase_base_tex = tex
+	_showcase_height_m = height_m
+	var target_fighter := _get_showcase_enemy_fighter()
+	if is_instance_valid(target_fighter):
+		target_fighter.bind_battler(enemy_battler, -1, 0)
+		target_fighter.set_sprite_texture(tex, height_m)
+		target_fighter.set_idle_motion_mode(idle_mode)
+		target_fighter.set_overdrive_intensity(boss_overdrive)
+		if is_shiny and custom_hue_shift >= 0.0:
+			target_fighter.set_custom_shiny_hue_shift(custom_hue_shift)
+		if is_instance_valid(target_fighter.primal_ring):
+			target_fighter.primal_ring.visible = boss_overdrive
+		_last_fighter_hp_snapshot[target_fighter.get_instance_id()] = enemy_battler.hp
+	_floating_popups.clear()
+
+	if is_instance_valid(battle_hud):
+		battle_hud.set_shadow_aura_badge(false, is_shadow)
+		battle_hud.set_primal_awakened_badge(false, boss_overdrive)
+	if is_shiny and AudioManager != null:
+		AudioManager.play_sfx("shiny_chime", 0.0, -3.5)
+	if is_instance_valid(_hud_plates_canvas):
+		_hud_plates_canvas.queue_redraw()
+	queue_redraw()
+
+	return {
+		"species_id": sid,
+		"display_name": disp_name,
+		"level": lv,
+		"types": sp_types,
+		"has_texture": tex != null,
+		"is_boss": is_triple,
+	}
+
+
+func set_showcase_habitat(habitat_id: String) -> String:
+	## Switches the live HD-2D 3D Battle Stage diorama + lighting + ArenaEnvironment to match
+	## any of the 8 BattleArenaShowcase HABITAT_IDS (or direct LightingManager arena themes).
+	var key := habitat_id.strip_edges().to_lower()
+	var theme_id := "meadow_clearing"
+	var light_id := ""
+	match key:
+		"triassic_basin":
+			theme_id = "meadow_clearing"
+			light_id = "DAY_CLEAR"
+		"volcanic_caldera":
+			theme_id = "volcanic_cavern"
+			light_id = "CAVERN_VOLCANIC"
+		"amber_canopy":
+			theme_id = "jurassic_canopy"
+			light_id = "CANOPY_DAPPLED"
+		"coastal_lagoon":
+			theme_id = "waterfront_shoreline"
+			light_id = "DAY_CLEAR"
+		"obsidian_badlands":
+			theme_id = "kpg_crater"
+			light_id = "DUSK_TWILIGHT"
+		"glacial_ridge":
+			theme_id = "storm_glass_deck"
+			light_id = "STORM_GLASS_ELECTRIC"
+		"sunken_reef":
+			theme_id = "triassic_stadium"
+			light_id = "AFTERNOON_GOLDEN"
+		"chrono_ossuary":
+			theme_id = "epoch_observatory"
+			light_id = "CITADEL_EPIC"
+		_:
+			if LightingManager.VALID_ARENA_THEMES.has(key):
+				theme_id = key
+	if is_instance_valid(arena_environment):
+		arena_environment.set_habitat(key)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.apply_arena_theme(theme_id, light_id)
+	return theme_id
+
+
+func play_showcase_vfx(vfx_id: String, is_boss: bool = false, boss_id: String = "", hold_stage2_sec: float = 0.0) -> void:
+	var c_xz := pb_engine.enemy_pos if is_instance_valid(pb_engine) else Vector2(3.2, 0.0)
+	var t_xz := pb_engine.player_pos if is_instance_valid(pb_engine) else Vector2(-3.2, 0.0)
+	var c_scr := hd2d_stage.project_fighter_screen_pos(c_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(280.0, 120.0)
+	var t_scr := hd2d_stage.project_fighter_screen_pos(t_xz, 1.05) if is_instance_valid(hd2d_stage) else Vector2(106.0, 126.0)
+	var t_gnd := hd2d_stage.project_fighter_screen_pos(t_xz, 0.18) if is_instance_valid(hd2d_stage) else Vector2(106.0, 144.0)
+	var key := vfx_id.strip_edges().to_lower()
+
+	if is_boss and key == "tri_convergence":
+		var canon := TriCoreRegistry.resolve_triple_fusion_id(boss_id)
+		if not canon.is_empty():
+			var dummy_caster := Node2D.new()
+			dummy_caster.position = c_scr
+			add_child(dummy_caster)
+			await MesozoicVFXManager.play_tri_convergence_vfx(canon, dummy_caster, t_scr, ["left", "center", "right"], self, hold_stage2_sec)
+			if is_instance_valid(dummy_caster):
+				dummy_caster.queue_free()
+			return
+
+	const ARCH_IDS := ["cosmic_beam", "meteor_dash", "blade_cleave", "aura_pillar", "prism_starburst"]
+	if ARCH_IDS.has(key):
+		var sp_sig := MesozoicVFXManager.get_species_signature_vfx_entry(boss_id if not boss_id.is_empty() else (enemy_battler.species_id if is_instance_valid(enemy_battler) else ""))
+		var pal := MesozoicVFXManager.resolve_signature_palette(sp_sig.get("palette", ["#FFFFFF", "#68F4FF", "#D458FF"]) as Array)
+		var eff_t := t_gnd if key == "aura_pillar" else t_scr
+		await MesozoicVFXManager.play_archetype_vfx(key, pal, c_scr, eff_t, self, hold_stage2_sec, true)
+		return
+
+	var mv := MoveDatabase.get_move(key)
+	if mv != null and MesozoicVFXManager.is_legendary_3stage_move(key):
+		await MesozoicVFXManager.play_legendary_signature_vfx(self, hd2d_stage, enemy_battler, player_battler, mv, c_xz, t_xz, false, hold_stage2_sec)
+		return
+
+	var reg := MesozoicVFXManager.get_signature_vfx_entry(key)
+	if not reg.is_empty() and reg.has("stages"):
+		await MesozoicVFXManager.play_signature_move_vfx(key, enemy_battler, player_battler, battle_camera)
+		return
+	if not reg.is_empty() and str(reg.get("kind", "")) == "archetype":
+		var arch_id := str(reg.get("archetype", reg.get("archetype_id", "prism_starburst")))
+		var pal := MesozoicVFXManager.resolve_signature_palette(reg.get("palette", []) as Array)
+		var eff_t := t_gnd if arch_id == "aura_pillar" else t_scr
+		await MesozoicVFXManager.play_archetype_vfx(arch_id, pal, c_scr, eff_t, self, hold_stage2_sec, true)
+		return
+
+	await MesozoicVFXManager.play_archetype_vfx("prism_starburst", [Color("#FFFFFF"), Color("#68F4FF"), Color("#D458FF")], c_scr, t_scr, self, hold_stage2_sec, true)
+
+
+

@@ -12,10 +12,27 @@ signal skimming_changed(active: bool, liquid_type: String)
 signal grapple_started(target_pos: Vector2)
 signal grapple_finished(landing_pos: Vector2)
 signal contextual_interactable_changed(target: Object)
+signal bench_sit_changed(is_sitting: bool, bench: Node)
+signal bed_sleep_changed(is_sleeping: bool)
+signal sneak_changed(is_sneaking: bool)
+signal back_strike_triggered(creature: Node)
+signal bicycle_changed(is_riding: bool)
+signal bike_blocked_indoors(message: String)
+signal acro_hop_performed
+signal prehistoric_mount_changed(mount_id: String)
 
 const SKIM_SPEED_MULT: float = 1.25
 const RUN_SPEED_MULT: float = 1.48
+const BIKE_SPEED_MULT: float = 1.70
+const BIKE_ACCEL_PX: float = 520.0
+const BIKE_DECEL_PX: float = 460.0
+const ACRO_HOP_DURATION: float = 0.28
+const ACRO_HOP_HEIGHT_M: float = 0.56
+const INDOOR_BIKE_DENY_MSG: String = "Prof. Ginkgo's words echoed... There's a time and place for everything, but not inside here!"
+const SNEAK_SPEED_MULT: float = 0.56
 const GRAPPLE_ZIP_DURATION: float = 0.35
+const AMBIENT_LANTERN_BASE_SCALE: float = 1.65
+const AMBIENT_LANTERN_RADIUS_BOOST: float = 1.18 # +18% wider nighttime lantern radius so player & follower read cleanly!
 
 @export var move_speed: float = 96.0
 @export var interact_range_px: float = 24.0
@@ -28,10 +45,30 @@ var movement_locked: bool = false
 var breadcrumb_trail: Array[Vector2] = []
 var is_skimming: bool = false
 var is_running: bool = false
+var is_sneaking: bool = false
+var is_riding_bike: bool = false
+var active_mount_id: String = ""
+var is_acro_hopping: bool = false
+var bike_hop_height_m: float = 0.0
+var _bike_hop_timer: float = 0.0
+var _bike_hop_cooldown: float = 0.0
+var _forced_sneak_override: bool = false
+var _indoor_bike_toast_layer: CanvasLayer = null
+var _indoor_bike_toast_tween: Tween = null
 var active_liquid_type: String = ""
 var is_grappling: bool = false
+var is_sitting: bool = false
+var is_sleeping: bool = false
+var active_bench: Node = null
+var bench_camera_zoom_offset: float = 0.0 # Smoothly lerps to -0.8m over 0.6s while sitting!
+var _bench_zoom_tween: Tween = null
+var _bench_hop_tween: Tween = null
+var _sit_stand_cooldown: float = 0.0
+var _sitting_dismount_pos: Vector2 = Vector2.ZERO
+var _sitting_hop_busy: bool = false
 
 var _char_sprite: BW2CharacterSprite = null
+var _synced_avatar_role: String = ""
 var _interact_ray: RayCast2D = null
 var _step_dist_accum: float = 0.0
 var _active_liquid_zones: Array[Node] = []
@@ -42,23 +79,67 @@ var _tether_target_world: Vector2 = Vector2.ZERO
 var _tether_timer: float = 0.0
 var _current_ray_target: Object = null
 var _interact_prompt_pill: InputPromptPill = null
+var use_3d_interact_prompt: bool = false
 var _active_egg_hatch_popup: EggHatchPopup = null
 var _pending_hatch_indices: Array[int] = []
+var _ambient_lantern: PointLight2D = null
+var _lantern_anim_t: float = 0.0
+static var _ambient_lantern_tex: ImageTexture = null
 
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	# Layer 1: Player & World/Cliffs/Water | Mask: Layer 1 (World/Cliffs/Water) + Layer 2 (Buildings/Fences/Props) + Layer 3 (NPCs/Trainers)
+	collision_layer = 1
+	collision_mask = 1 | 2 | 4
 	if not is_in_group("player"):
 		add_to_group("player")
 	_ensure_character_sprite()
 	_ensure_interact_ray()
 	_ensure_wake_particles()
 	_ensure_interact_prompt_pill()
+	_ensure_ambient_lantern()
 	_apply_pending_spawn_or_return()
 	_reset_breadcrumbs()
 	snap_follower_to_player()
+	if is_in_indoor_scene():
+		if is_riding_bike or (GameState != null and GameState.is_riding_bicycle):
+			dismount_bicycle(true, false)
+	elif GameState != null and GameState.is_riding_bicycle and GameState.has_bicycle():
+		mount_bicycle(true)
 	if GameState != null and not GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
 		GameState.party_egg_ready_to_hatch.connect(_on_party_egg_ready_to_hatch)
+
+
+static func resolve_active_player_style() -> String:
+	## Single authoritative resolver for the active player avatar across towns, interiors,
+	## cutscenes, and battles — reads GameState.trainer_style with TrainerSettings fallback.
+	var style := ""
+	if GameState != null:
+		style = str(GameState.trainer_style).strip_edges().to_lower()
+	if style.is_empty() and TrainerSettings != null:
+		style = str(TrainerSettings.active_player_style).strip_edges().to_lower()
+	if style.is_empty():
+		style = "scout_a"
+	return style
+
+
+static func resolve_active_player_role(riding_bike: bool = false) -> String:
+	## Maps the active player style/gender onto a single canonical BW2CharacterSprite role
+	## ("player_male" | "player_female", plus "_bike" when riding the Paleo-Bike).
+	var style := resolve_active_player_style()
+	var base := "player_female" if (style in ["scout_b", "player_female", "chrono_tech", "female", "girl", "aurora"]) else "player_male"
+	return (base + "_bike") if riding_bike else base
+
+
+func sync_active_player_avatar() -> String:
+	var want_role := resolve_active_player_role(is_riding_bike)
+	if is_instance_valid(_char_sprite) and _synced_avatar_role != want_role:
+		_synced_avatar_role = want_role
+		_char_sprite.set_character_role(want_role)
+		_char_sprite.set_facing_dir(facing_dir)
+		WardrobeUI.apply_to_overworld_player(self)
+	return want_role
 
 
 func _ensure_character_sprite() -> void:
@@ -72,9 +153,10 @@ func _ensure_character_sprite() -> void:
 		_char_sprite.name = "BW2CharacterSprite"
 		_char_sprite.target_height_px = 28.0
 		add_child(_char_sprite)
-	var style := str(GameState.trainer_style) if GameState != null else "scout_a"
-	_char_sprite.set_character_role(style)
-	_char_sprite.set_facing_dir(facing_dir)
+	_synced_avatar_role = ""
+	sync_active_player_avatar()
+	if GameState != null and not GameState.active_mount_id.is_empty() and not is_in_indoor_scene():
+		apply_active_mount_state(GameState.active_mount_id)
 
 
 func get_character_sprite() -> BW2CharacterSprite:
@@ -82,6 +164,11 @@ func get_character_sprite() -> BW2CharacterSprite:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_indoor_bike_toast_tween):
+		_indoor_bike_toast_tween.kill()
+	if is_instance_valid(_indoor_bike_toast_layer):
+		_indoor_bike_toast_layer.queue_free()
+		_indoor_bike_toast_layer = null
 	if GameState != null and GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
 		GameState.party_egg_ready_to_hatch.disconnect(_on_party_egg_ready_to_hatch)
 
@@ -118,14 +205,191 @@ func _ensure_interact_prompt_pill() -> void:
 	_interact_prompt_pill = InputPromptPill.new()
 	_interact_prompt_pill.name = "InteractPromptPill"
 	_interact_prompt_pill.configure("interact", "", Color(1.0, 0.82, 0.24), "E", "A", true)
-	_interact_prompt_pill.position = Vector2(-8.0, -28.0)
-	_interact_prompt_pill.z_index = 20
+	_interact_prompt_pill.top_level = true
+	_interact_prompt_pill.z_index = 40
 	_interact_prompt_pill.visible = false
 	add_child(_interact_prompt_pill)
 
 
 func get_interact_prompt_pill() -> InputPromptPill:
 	return _interact_prompt_pill
+
+
+static func _get_ambient_lantern_texture() -> ImageTexture:
+	if _ambient_lantern_tex != null:
+		return _ambient_lantern_tex
+	var sz: int = 64
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var c: float = (float(sz) - 1.0) * 0.5
+	var r_max: float = float(sz) * 0.49
+	for y in range(sz):
+		for x in range(sz):
+			var d: float = Vector2(float(x) - c, float(y) - c).length() / r_max
+			if d >= 1.0:
+				img.set_pixel(x, y, Color(0.0, 0.0, 0.0, 0.0))
+			else:
+				var falloff: float = pow(1.0 - d, 1.65)
+				img.set_pixel(x, y, Color(1.0, 0.93, 0.78, falloff))
+	_ambient_lantern_tex = ImageTexture.create_from_image(img)
+	return _ambient_lantern_tex
+
+
+func _ensure_ambient_lantern() -> void:
+	if is_instance_valid(_ambient_lantern):
+		return
+	_ambient_lantern = PointLight2D.new()
+	_ambient_lantern.name = "PlayerAmbientLantern"
+	_ambient_lantern.texture = _get_ambient_lantern_texture()
+	_ambient_lantern.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ambient_lantern.color = Color("#FFCA68")
+	_ambient_lantern.texture_scale = AMBIENT_LANTERN_BASE_SCALE * AMBIENT_LANTERN_RADIUS_BOOST
+	_ambient_lantern.energy = 0.0
+	_ambient_lantern.position = Vector2(0.0, -6.0)
+	_ambient_lantern.visible = false
+	add_child(_ambient_lantern)
+	_update_ambient_lantern(0.0)
+
+
+func get_ambient_lantern() -> PointLight2D:
+	return _ambient_lantern
+
+
+func get_ambient_lantern_radius_px() -> float:
+	if not is_instance_valid(_ambient_lantern):
+		return 0.0
+	return 32.0 * _ambient_lantern.texture_scale
+
+
+func _update_ambient_lantern(delta: float) -> void:
+	if not is_instance_valid(_ambient_lantern):
+		return
+	_lantern_anim_t += delta
+	if is_in_indoor_scene():
+		_ambient_lantern.visible = false
+		_ambient_lantern.energy = 0.0
+		return
+	var dusk_w: float = 0.0
+	if TimeOfDayManager != null:
+		var st: Dictionary = TimeOfDayManager.sample_lighting_state()
+		var day_fac: float = clampf(float(st.get("daylight_factor", 1.0)), 0.0, 1.0)
+		dusk_w = clampf(1.0 - day_fac, 0.0, 1.0)
+		if TimeOfDayManager.is_dusk_lights_on:
+			dusk_w = maxf(dusk_w, 0.65)
+	var active: bool = dusk_w > 0.04
+	_ambient_lantern.visible = active
+	if active:
+		_ambient_lantern.texture_scale = AMBIENT_LANTERN_BASE_SCALE * AMBIENT_LANTERN_RADIUS_BOOST
+		_ambient_lantern.energy = (0.72 + sin(_lantern_anim_t * 2.4) * 0.04) * dusk_w
+	else:
+		_ambient_lantern.energy = 0.0
+
+
+func _process(delta: float) -> void:
+	_update_ambient_lantern(delta)
+
+
+func get_current_interactable() -> Object:
+	if not is_instance_valid(_current_ray_target):
+		_current_ray_target = null
+		return null
+	return _current_ray_target
+
+
+func start_bench_sit(bench_node: Node, seat_world_pos: Vector2, seat_face_dir: Vector2, dismount_world_pos: Vector2, follower_spot: Vector2 = Vector2.INF) -> void:
+	if is_sitting or _sitting_hop_busy or is_sleeping:
+		return
+	if is_riding_bike:
+		dismount_bicycle(true, true)
+	_sitting_hop_busy = true
+	is_sitting = true
+	active_bench = bench_node
+	_sitting_dismount_pos = dismount_world_pos
+	_sit_stand_cooldown = 0.28
+	set_movement_locked(true)
+	set_facing(seat_face_dir)
+	bench_sit_changed.emit(true, bench_node)
+
+	# Smooth cozy camera zoom-in (-0.8m over 0.6s)
+	if is_instance_valid(_bench_zoom_tween):
+		_bench_zoom_tween.kill()
+	if is_inside_tree():
+		_bench_zoom_tween = create_tween()
+		_bench_zoom_tween.tween_property(self, "bench_camera_zoom_offset", -0.80, 0.60).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		bench_camera_zoom_offset = -0.80
+
+	# Call Follower Dinosaur to walk over and sit happily right beside the bench!
+	if is_inside_tree() and get_tree() != null:
+		var spot := follower_spot if follower_spot.is_finite() else (seat_world_pos + Vector2(20.0, 4.0))
+		for fn in get_tree().get_nodes_in_group("overworld_followers"):
+			if fn.has_method("set_bench_companion_spot"):
+				fn.call("set_bench_companion_spot", spot, seat_face_dir)
+
+	# Smooth Pokémon arc hop onto the bench seat
+	if is_instance_valid(_bench_hop_tween):
+		_bench_hop_tween.kill()
+	if is_inside_tree():
+		var mid := (global_position + seat_world_pos) * 0.5 + Vector2(0.0, -8.0)
+		_bench_hop_tween = create_tween()
+		_bench_hop_tween.tween_property(self, "global_position", mid, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_bench_hop_tween.tween_property(self, "global_position", seat_world_pos, 0.11).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await _bench_hop_tween.finished
+	else:
+		global_position = seat_world_pos
+	if not is_sitting:
+		return
+	set_facing(seat_face_dir)
+	_sitting_hop_busy = false
+
+
+func stand_up_from_bench(instant: bool = false) -> void:
+	if not is_sitting:
+		return
+	if _sitting_hop_busy and not instant:
+		return
+	if is_instance_valid(_bench_hop_tween):
+		_bench_hop_tween.kill()
+		_bench_hop_tween = null
+	_sitting_hop_busy = true
+	var bench_ref := active_bench
+	var target_pos := _sitting_dismount_pos
+
+	# Release Follower Dinosaur from bench resting spot
+	if is_inside_tree() and get_tree() != null:
+		for fn in get_tree().get_nodes_in_group("overworld_followers"):
+			if fn.has_method("clear_bench_companion_spot"):
+				fn.call("clear_bench_companion_spot")
+
+	# Smoothly restore camera zoom back to normal framing
+	if is_instance_valid(_bench_zoom_tween):
+		_bench_zoom_tween.kill()
+	if is_inside_tree() and not instant:
+		_bench_zoom_tween = create_tween()
+		_bench_zoom_tween.tween_property(self, "bench_camera_zoom_offset", 0.0, 0.45).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	else:
+		bench_camera_zoom_offset = 0.0
+
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+
+	# Smooth hop onto clear path in front of the bench BEFORE re-enabling bench collision!
+	if is_inside_tree() and not instant:
+		var mid := (global_position + target_pos) * 0.5 + Vector2(0.0, -7.0)
+		_bench_hop_tween = create_tween()
+		_bench_hop_tween.tween_property(self, "global_position", mid, 0.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		_bench_hop_tween.tween_property(self, "global_position", target_pos, 0.10).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		await _bench_hop_tween.finished
+	else:
+		global_position = target_pos
+
+	is_sitting = false
+	active_bench = null
+	_sitting_hop_busy = false
+	if is_instance_valid(bench_ref) and bench_ref.has_method("on_player_stood_up"):
+		bench_ref.call("on_player_stood_up")
+	set_movement_locked(false)
+	_reset_breadcrumbs()
+	bench_sit_changed.emit(false, bench_ref)
 
 
 func _ensure_wake_particles() -> void:
@@ -159,6 +423,7 @@ func _ensure_interact_ray() -> void:
 	_interact_ray.enabled = true
 	_interact_ray.collide_with_bodies = true
 	_interact_ray.collide_with_areas = true
+	_interact_ray.collision_mask = 1 | 2 | 4
 	add_child(_interact_ray)
 	_update_interact_ray()
 
@@ -228,10 +493,22 @@ func set_facing(dir: Vector2) -> void:
 		facing_changed.emit(facing_dir)
 
 
+func set_facing_direction(dir: Vector2) -> void:
+	set_facing(dir)
+
+
 func set_movement_locked(locked: bool) -> void:
 	movement_locked = locked
 	if locked:
 		velocity = Vector2.ZERO
+
+
+func set_input_locked(locked: bool) -> void:
+	set_movement_locked(locked)
+
+
+func is_input_locked() -> bool:
+	return movement_locked
 
 
 func _reset_breadcrumbs() -> void:
@@ -260,25 +537,244 @@ func _set_followers_orb_recall(recalled: bool) -> void:
 func get_effective_move_speed() -> float:
 	if is_skimming:
 		return move_speed * SKIM_SPEED_MULT
+	if not active_mount_id.is_empty():
+		return move_speed * MountSystem.get_active_speed_multiplier()
+	if is_riding_bike:
+		return move_speed * BIKE_SPEED_MULT
+	if is_sneaking:
+		return move_speed * SNEAK_SPEED_MULT
 	if is_running:
 		return move_speed * RUN_SPEED_MULT
 	return move_speed
 
 
+func is_in_indoor_scene() -> bool:
+	var cur: Node = get_parent()
+	while cur != null:
+		if cur is BuildingInterior or cur.is_in_group("building_interiors"):
+			return true
+		if cur is PlayerBedroomInterior or cur is PlayerHouseF1Interior:
+			return true
+		if cur is OverworldZone2D:
+			return false
+
+		var sp := str(cur.scene_file_path).to_lower()
+		if sp.contains("interior") or sp.contains("bedroom") or sp.contains("house_f1") or sp.contains("medbay") or sp.contains("lab"):
+			return true
+		cur = cur.get_parent()
+	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
+		var cs := get_tree().current_scene
+		if cs is BuildingInterior or cs.is_in_group("building_interiors") or cs is PlayerBedroomInterior or cs is PlayerHouseF1Interior:
+			return true
+		if cs is OverworldZone2D:
+			return false
+
+		var csp := str(cs.scene_file_path).to_lower()
+		if csp.contains("interior") or csp.contains("bedroom") or csp.contains("house_f1") or csp.contains("medbay") or csp.contains("lab"):
+			return true
+	return false
+
+
+
+func toggle_bicycle() -> Dictionary:
+	if GameState == null or not bool(GameState.get_flag(GameState.StoryFlags.OWN_PALEO_BIKE, false)) or not GameState.has_bicycle():
+		return { "ok": false, "reason": "no_bicycle", "riding": false }
+	if is_in_indoor_scene():
+		if is_riding_bike:
+			dismount_bicycle(true, false)
+		var deny_msg := INDOOR_BIKE_DENY_MSG
+		if GagEncounterManager != null:
+			var g_res := GagEncounterManager.check_indoor_item_guard("bicycle", self, true)
+			deny_msg = str(g_res.get("message", INDOOR_BIKE_DENY_MSG))
+		else:
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("cancel")
+			_show_indoor_bike_toast(deny_msg)
+		bike_blocked_indoors.emit(deny_msg)
+		return { "ok": false, "reason": "indoors", "riding": false, "message": deny_msg }
+	if is_sitting or is_sleeping or is_grappling or is_skimming or movement_locked:
+		return { "ok": false, "reason": "busy", "riding": is_riding_bike }
+	if is_riding_bike:
+		dismount_bicycle(false, true)
+		return { "ok": true, "riding": false }
+	var mounted := mount_bicycle(false)
+	return { "ok": mounted, "riding": is_riding_bike }
+
+
+func mount_bicycle(silent: bool = false) -> bool:
+	if GameState == null or not bool(GameState.get_flag(GameState.StoryFlags.OWN_PALEO_BIKE, false)) or not GameState.has_bicycle():
+		return false
+
+	if is_in_indoor_scene() or is_sitting or is_sleeping or is_grappling or is_skimming:
+		return false
+
+	if is_riding_bike:
+		return true
+	is_riding_bike = true
+	if is_sneaking:
+		is_sneaking = false
+		sneak_changed.emit(false)
+	GameState.set_riding_bicycle(true)
+	_sync_player_bike_sprite_2d()
+	if not silent and AudioManager != null:
+		AudioManager.play_ui_sfx("bike_bell")
+		AudioManager.enter_bicycle_bgm(0.35)
+	elif silent and AudioManager != null and AudioManager.current_track_id != "bgm_bicycle":
+		AudioManager.enter_bicycle_bgm(0.25)
+	bicycle_changed.emit(true)
+	return true
+
+
+func dismount_bicycle(silent: bool = false, restore_bgm: bool = true) -> bool:
+	var was_riding := is_riding_bike
+	is_riding_bike = false
+	is_acro_hopping = false
+	bike_hop_height_m = 0.0
+	_bike_hop_timer = 0.0
+	if GameState != null:
+		GameState.set_riding_bicycle(false)
+	_sync_player_bike_sprite_2d()
+	if restore_bgm and AudioManager != null:
+		var z := _find_parent_overworld_zone()
+		var fallback := str(z.get("zone_id")) if (z != null and "zone_id" in z) else "basalt_haven"
+		AudioManager.exit_bicycle_bgm(fallback, 0.35)
+	if was_riding:
+		if not silent and AudioManager != null:
+			AudioManager.play_ui_sfx("cursor", -2.0)
+		bicycle_changed.emit(false)
+	return was_riding
+
+
+func trigger_acro_hop() -> bool:
+	if not is_riding_bike or is_acro_hopping or _bike_hop_cooldown > 0.0 or movement_locked:
+		return false
+
+	is_acro_hopping = true
+	_bike_hop_timer = ACRO_HOP_DURATION
+	_bike_hop_cooldown = ACRO_HOP_DURATION + 0.10
+	if velocity.length_squared() > 16.0:
+		velocity = velocity.normalized() * (move_speed * BIKE_SPEED_MULT * 1.12)
+	if AudioManager != null:
+		AudioManager.play_world_sfx("ledge_hop", "stone", -2.0)
+	acro_hop_performed.emit()
+	return true
+
+
+func _sync_player_bike_sprite_2d() -> void:
+	if not is_instance_valid(_char_sprite):
+		return
+	var want_role := resolve_active_player_role(is_riding_bike)
+	_synced_avatar_role = want_role
+	_char_sprite.set_character_role(want_role)
+	_char_sprite.set_facing_dir(facing_dir)
+	WardrobeUI.apply_to_overworld_player(self)
+
+
+func apply_active_mount_state(mount_id: String) -> void:
+	active_mount_id = mount_id.strip_edges().to_lower()
+	set_meta("active_mount_id", active_mount_id)
+	set_meta("can_smash_boulders", MountSystem.can_smash_boulders())
+	set_meta("can_cross_water", MountSystem.can_cross_water())
+	prehistoric_mount_changed.emit(active_mount_id)
+
+
+func _show_indoor_bike_toast(message: String) -> void:
+	var z := _find_parent_overworld_zone()
+	if z != null and z.has_method("show_ecosystem_toast"):
+		z.call("show_ecosystem_toast", message, Color(0.84, 0.66, 0.30), 2.8)
+		return
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_indoor_bike_toast_tween):
+		_indoor_bike_toast_tween.kill()
+	if is_instance_valid(_indoor_bike_toast_layer):
+		_indoor_bike_toast_layer.queue_free()
+	_indoor_bike_toast_layer = CanvasLayer.new()
+	_indoor_bike_toast_layer.name = "IndoorBikeDenyToastLayer"
+	_indoor_bike_toast_layer.layer = 72
+	add_child(_indoor_bike_toast_layer)
+	var p := PanelContainer.new()
+	p.position = Vector2(22.0, 22.0)
+	p.size = Vector2(340.0, 26.0)
+	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.068, 0.078, 0.112, 0.94)
+	sb.border_color = Color("#C89B4B")
+	sb.anti_aliasing = false
+	sb.set_border_width_all(1)
+	sb.set_corner_radius_all(3)
+	sb.content_margin_left = 7.0
+	sb.content_margin_right = 7.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	p.add_theme_stylebox_override("panel", sb)
+	_indoor_bike_toast_layer.add_child(p)
+	var lbl := Label.new()
+	lbl.text = message
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	var f := HD2DMenuIcons.get_display_font()
+	if f != null:
+		lbl.add_theme_font_override("font", f)
+	lbl.add_theme_font_size_override("font_size", 5)
+	lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
+	p.add_child(lbl)
+	_indoor_bike_toast_tween = create_tween()
+	_indoor_bike_toast_tween.tween_interval(2.6)
+	_indoor_bike_toast_tween.tween_property(p, "modulate:a", 0.0, 0.30)
+	_indoor_bike_toast_tween.tween_callback(func() -> void:
+		if is_instance_valid(_indoor_bike_toast_layer):
+			_indoor_bike_toast_layer.queue_free()
+			_indoor_bike_toast_layer = null
+	)
+
+
+func set_sneak_override(enabled: bool) -> void:
+	## Deterministic sneak toggle for QA tests / scripted stealth sequences.
+	_forced_sneak_override = enabled
+	_sync_sneak_state()
+
+
+func _is_sneak_held() -> bool:
+	if _forced_sneak_override:
+		return true
+	if InputMap.has_action("sneak") and Input.is_action_pressed("sneak"):
+		return true
+	if Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C):
+		return true
+	return false
+
+
+
+func _sync_sneak_state() -> void:
+	var want_sneak := (not movement_locked) and (not is_skimming) and (not is_riding_bike) and (not is_sitting) and (not is_sleeping) and _is_sneak_held()
+	if want_sneak != is_sneaking:
+		is_sneaking = want_sneak
+		sneak_changed.emit(is_sneaking)
+
+
 func _is_run_held() -> bool:
+	if _is_sneak_held():
+		return false
+
 	var has_shoes := GameState != null and bool(GameState.get_flag("has_running_shoes", false))
 	if not has_shoes:
 		return false
-	if Input.is_key_pressed(KEY_SHIFT):
-		return true
+
 	if InputMap.has_action("sprint") and Input.is_action_pressed("sprint"):
 		return true
+	if Input.is_key_pressed(KEY_SHIFT):
+		return true
 	return false
+
 
 
 func start_skimming(entry_pos: Vector2, liquid_type: String = "water", liquid_zone: Node = null) -> void:
 	if is_grappling:
 		return
+	if is_riding_bike:
+		dismount_bicycle(true, true)
 	var clean_liquid := "lava" if liquid_type.strip_edges().to_lower() == "lava" else "water"
 	var was_skimming := is_skimming
 
@@ -390,16 +886,56 @@ func show_tether_beam(target_world_pos: Vector2, duration: float = 0.24) -> void
 
 
 func get_detected_interactable() -> Object:
-	if not is_inside_tree() or not is_instance_valid(_interact_ray):
+	if not is_inside_tree() or is_sitting or is_sleeping:
 		return null
-	_interact_ray.force_raycast_update()
-	if not _interact_ray.is_colliding():
+	if is_instance_valid(_interact_ray):
+		_interact_ray.force_raycast_update()
+		if _interact_ray.is_colliding():
+			var hit := _interact_ray.get_collider()
+			if hit != null and is_instance_valid(hit) and hit.has_method("interact"):
+				return hit
+
+	# Proximity + facing-cone fallback across all registered interactables (Benches, Beds, Posters, Berry Trees, Props, NPCs)
+	if get_tree() == null:
 		return null
-	return _interact_ray.get_collider()
+	var fdir := facing_dir.normalized() if facing_dir.length_squared() > 0.01 else Vector2.DOWN
+	var best_obj: Object = null
+	var best_score: float = 9999.0
+	for nd in get_tree().get_nodes_in_group("interactables"):
+		if not is_instance_valid(nd) or not (nd is Node2D):
+			continue
+		var n2 := nd as Node2D
+		if not n2.visible or not n2.has_method("interact"):
+			continue
+		var to_obj := n2.global_position - global_position
+		var dist := to_obj.length()
+		var is_follower := n2 is OverworldFollowerDinosaur
+		if is_follower:
+			var fol := n2 as OverworldFollowerDinosaur
+			if fol.is_recalled_in_orb or fol.species_id.is_empty() or fol.is_bench_resting:
+				continue
+		var max_r := 34.0 if is_follower else maxf(28.0, interact_range_px + 6.0)
+		if dist > max_r:
+			continue
+		var dot_val := to_obj.normalized().dot(fdir) if dist > 1.0 else 1.0
+		if is_follower:
+			# Require player to intentionally face the follower so talking to NPCs/doors never misfires!
+			if dot_val < 0.35:
+				continue
+		elif dot_val < 0.15 and dist > 20.0:
+			continue
+		var score := dist - dot_val * 10.0 + (26.0 if is_follower else 0.0)
+		if score < best_score:
+			best_score = score
+			best_obj = n2
+	return best_obj
 
 
 func _physics_process(delta: float) -> void:
 	_hover_time += delta
+	sync_active_player_avatar()
+	if _sit_stand_cooldown > 0.0:
+		_sit_stand_cooldown = maxf(0.0, _sit_stand_cooldown - delta)
 	if _tether_active and not is_grappling:
 		_tether_timer -= delta
 		if _tether_timer <= 0.0:
@@ -408,19 +944,36 @@ func _physics_process(delta: float) -> void:
 	elif is_grappling or is_skimming:
 		queue_redraw()
 
-	# Update contextual interactable target for FieldGearHUD & floating InputPromptPill
+	# Standing up from a Bench whenever any movement key is pressed!
+	if is_sitting and not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
+		if _read_move_input().length_squared() > 0.04:
+			stand_up_from_bench()
+			return
+
+	# Update contextual interactable target & float [E] keycap cleanly ABOVE the object!
+	if not is_instance_valid(_current_ray_target):
+		_current_ray_target = null
 	var detected: Object = get_detected_interactable()
+	if not is_instance_valid(detected):
+		detected = null
 	if detected != _current_ray_target:
 		_current_ray_target = detected
 		contextual_interactable_changed.emit(_current_ray_target)
-		if is_instance_valid(_interact_prompt_pill):
-			var show_generic: bool = (
-				_current_ray_target != null
-				and is_instance_valid(_current_ray_target)
-				and _current_ray_target.has_method("interact")
-				and not _current_ray_target.has_method("get_field_gear_prompt_info")
-			)
-			_interact_prompt_pill.visible = show_generic
+	if is_instance_valid(_interact_prompt_pill):
+		var show_generic: bool = (
+			not is_sitting
+			and not is_sleeping
+			and not movement_locked
+			and _current_ray_target != null
+			and is_instance_valid(_current_ray_target)
+			and _current_ray_target.has_method("interact")
+			and not _current_ray_target.has_method("get_field_gear_prompt_info")
+		)
+		_interact_prompt_pill.visible = show_generic and (not use_3d_interact_prompt) and modulate.a > 0.05
+		if _interact_prompt_pill.visible and _current_ray_target is Node2D:
+			var t_pos := (_current_ray_target as Node2D).global_position
+			var bob := sin(_hover_time * 5.0) * 2.4
+			_interact_prompt_pill.global_position = t_pos + Vector2(-8.0, -28.0 + bob)
 
 	if movement_locked or is_grappling:
 		velocity = Vector2.ZERO
@@ -429,19 +982,48 @@ func _physics_process(delta: float) -> void:
 			_char_sprite.update_locomotion(facing_dir, false, false, delta)
 		return
 
+	_sync_sneak_state()
+	if _bike_hop_cooldown > 0.0:
+		_bike_hop_cooldown = maxf(0.0, _bike_hop_cooldown - delta)
+	if is_acro_hopping:
+		_bike_hop_timer = maxf(0.0, _bike_hop_timer - delta)
+		var hop_frac := clampf(1.0 - (_bike_hop_timer / ACRO_HOP_DURATION), 0.0, 1.0)
+		bike_hop_height_m = sin(hop_frac * PI) * ACRO_HOP_HEIGHT_M
+		if _bike_hop_timer <= 0.0:
+			is_acro_hopping = false
+			bike_hop_height_m = 0.0
+	else:
+		bike_hop_height_m = 0.0
+
 	var dir := _read_move_input()
-	if dir.length_squared() > 0.01:
+	if is_riding_bike:
+		is_running = true
+		if dir.length_squared() > 0.01:
+			set_facing(dir)
+			var target_v := dir.normalized() * get_effective_move_speed()
+			velocity = velocity.move_toward(target_v, BIKE_ACCEL_PX * delta)
+		else:
+			velocity = velocity.move_toward(Vector2.ZERO, BIKE_DECEL_PX * delta)
+		if is_instance_valid(_char_sprite):
+			_char_sprite.scale.y = 1.0
+			_char_sprite.position.y = -bike_hop_height_m * 16.0
+			_char_sprite.update_locomotion(facing_dir, velocity.length() > 8.0, true, delta)
+	elif dir.length_squared() > 0.01:
 		set_facing(dir)
 		is_running = _is_run_held()
 		velocity = dir.normalized() * get_effective_move_speed()
 		if is_skimming and is_instance_valid(_wake_particles):
 			_wake_particles.direction = -facing_dir
 		if is_instance_valid(_char_sprite):
+			_char_sprite.position.y = 0.0
+			_char_sprite.scale.y = 0.86 if is_sneaking else 1.0
 			_char_sprite.update_locomotion(facing_dir, true, is_running, delta)
 	else:
 		is_running = false
 		velocity = Vector2.ZERO
 		if is_instance_valid(_char_sprite):
+			_char_sprite.position.y = 0.0
+			_char_sprite.scale.y = 0.86 if is_sneaking else 1.0
 			_char_sprite.update_locomotion(facing_dir, false, false, delta)
 
 	var prev_pos := global_position
@@ -455,6 +1037,7 @@ func _physics_process(delta: float) -> void:
 			var whole_steps := int(floor(_step_dist_accum / step_unit))
 			_step_dist_accum -= float(whole_steps) * step_unit
 			GameState.on_player_step(whole_steps)
+			GameState.advance_field_item_steps(whole_steps)
 
 	if breadcrumb_trail.is_empty() or global_position.distance_to(breadcrumb_trail[0]) >= maxf(2.0, breadcrumb_spacing_px):
 		breadcrumb_trail.push_front(global_position)
@@ -513,7 +1096,7 @@ func _read_move_input() -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if movement_locked or is_grappling:
+	if is_grappling or is_sleeping:
 		return
 	var pressed := event.is_action_pressed("ui_accept")
 	if not pressed and InputMap.has_action("interact"):
@@ -521,22 +1104,177 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		pressed = k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_Z)
+	if is_sitting:
+		if not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
+			if pressed or event.is_action_pressed("ui_cancel"):
+				stand_up_from_bench()
+				get_viewport().set_input_as_handled()
+		return
+	if movement_locked:
+		return
+	# [B] / Gamepad [Y] Quick-Toggle Folding Paleo-Bicycle, [Space]/[A]/[RB] Acro Hop on Bike, [F]/[RB] Fish, [G]/[LB] Mount!
+	if InputMap.has_action("bike_toggle") and event.is_action_pressed("bike_toggle"):
+		var bike_res_act := toggle_bicycle()
+		if bool(bike_res_act.get("ok", false)) or str(bike_res_act.get("reason", "")) == "indoors":
+			get_viewport().set_input_as_handled()
+			return
+	if event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_Y:
+				var bike_res_pad := toggle_bicycle()
+				if bool(bike_res_pad.get("ok", false)) or str(bike_res_pad.get("reason", "")) == "indoors":
+					get_viewport().set_input_as_handled()
+					return
+			elif jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
+				if MountSystem.has_mount_whistle():
+					MountSystem.cycle_mount(self, false)
+					get_viewport().set_input_as_handled()
+					return
+			elif jb.button_index == JOY_BUTTON_RIGHT_SHOULDER:
+				if is_riding_bike and trigger_acro_hop():
+					get_viewport().set_input_as_handled()
+					return
+				if _trigger_zone_fishing(""):
+					get_viewport().set_input_as_handled()
+					return
+				if ChallengerBeacon.has_beacon():
+					var bz_pad := _find_parent_overworld_zone()
+					if bz_pad != null:
+						ChallengerBeacon.activate_in_zone(bz_pad, self)
+						get_viewport().set_input_as_handled()
+						return
+	if event is InputEventKey:
+		var fk := event as InputEventKey
+		if fk.pressed and not fk.echo:
+			if fk.keycode == KEY_B:
+				var bike_res := toggle_bicycle()
+				if bool(bike_res.get("ok", false)) or str(bike_res.get("reason", "")) == "indoors":
+					get_viewport().set_input_as_handled()
+					return
+			elif fk.keycode == KEY_SPACE and is_riding_bike:
+				if trigger_acro_hop():
+					get_viewport().set_input_as_handled()
+					return
+			elif fk.keycode == KEY_F:
+				if _trigger_zone_fishing(""):
+					get_viewport().set_input_as_handled()
+					return
+			elif fk.keycode == KEY_V:
+				if ChallengerBeacon.has_beacon():
+					var bz := _find_parent_overworld_zone()
+					if bz != null:
+						ChallengerBeacon.activate_in_zone(bz, self)
+						get_viewport().set_input_as_handled()
+						return
+			elif fk.keycode == KEY_G:
+				if MountSystem.has_mount_whistle():
+					MountSystem.cycle_mount(self, false)
+					get_viewport().set_input_as_handled()
+					return
 	if pressed:
 		if try_interact():
 			get_viewport().set_input_as_handled()
+		elif is_riding_bike and trigger_acro_hop():
+			get_viewport().set_input_as_handled()
+
+
+func _find_parent_overworld_zone() -> Node:
+	var cur := get_parent()
+	while cur != null:
+		if cur.is_in_group("overworld_zones"):
+			return cur
+		cur = cur.get_parent()
+	return null
+
+
+func is_facing_water_tile() -> bool:
+	## True only when outdoors and directly facing an adjacent water tile / pier edge.
+	if is_in_indoor_scene():
+		return false
+
+	var z := _find_parent_overworld_zone()
+	if z == null:
+		return false
+
+	var dir: Vector2 = facing_dir.normalized() if facing_dir.length_squared() > 0.01 else Vector2.DOWN
+	if z.has_method("is_point_over_water"):
+		for dist in [12.0, 18.0, 24.0]:
+			var probe: Vector2 = global_position + dir * dist
+			if bool(z.call("is_point_over_water", probe)):
+				return true
+		return false
+
+	if z.has_method("get_fishing_water_point"):
+		var wp: Variant = z.call("get_fishing_water_point", self)
+		return wp is Vector2 and (wp as Vector2).is_finite()
+	return false
+
+
+
+func can_fish_facing_water() -> bool:
+	## True only when the player owns an Amber Rod AND is directly facing a water tile.
+	if GameState == null or not GameState.has_fishing_rod():
+		return false
+
+	return is_facing_water_tile()
+
+
+func use_bone_flute() -> Dictionary:
+	if GameState == null or not GameState.has_bone_flute():
+		return { "ok": false, "reason": "no_bone_flute", "message": "You don't have a Bone Flute." }
+	if is_in_indoor_scene():
+		var msg := INDOOR_BIKE_DENY_MSG
+		if GagEncounterManager != null:
+			var g_res := GagEncounterManager.check_indoor_item_guard("bone_flute", self, true)
+			msg = str(g_res.get("message", INDOOR_BIKE_DENY_MSG))
+		return { "ok": false, "reason": "indoors", "message": msg }
+	if AudioManager != null:
+		AudioManager.play_sfx("shiny_chime", 0.02, -2.0)
+	_show_indoor_bike_toast("You played a resonant prehistoric melody on the Bone Flute! ♪")
+	return { "ok": true, "reason": "played", "message": "A warm prehistoric melody echoed across the Basin!" }
+
+
+func _trigger_zone_fishing(rod_id: String = "") -> bool:
+	if is_in_indoor_scene():
+		if GagEncounterManager != null:
+			GagEncounterManager.check_indoor_item_guard(rod_id if not rod_id.is_empty() else "old_paleo_rod", self, true)
+		return false
+
+	var z := _find_parent_overworld_zone()
+	if z != null and z.has_method("try_start_fishing_from_player"):
+		var res: Variant = z.call("try_start_fishing_from_player", self, rod_id)
+		return res is Dictionary and (bool((res as Dictionary).get("ok", false)) or str((res as Dictionary).get("reason", "")) == "no_rod")
+	return false
+
 
 
 func try_interact() -> bool:
-	if movement_locked or is_grappling:
-		return false
-	_ensure_interact_ray()
-	_interact_ray.force_raycast_update()
-	if not _interact_ray.is_colliding():
+	if movement_locked or is_grappling or is_sitting or is_sleeping:
 		return false
 
-	var collider: Object = _interact_ray.get_collider()
-	if collider != null and collider.has_method("interact"):
+	var collider: Object = get_detected_interactable()
+	if collider != null and is_instance_valid(collider) and collider.has_method("interact"):
 		collider.call("interact", self)
 		interacted_with.emit(collider)
 		return true
+	# Pressing [E] while facing any water tile casts your Amber Rod immediately if owned,
+	# or displays the Old Angler dock hint if you haven't received a rod yet!
+	var z := _find_parent_overworld_zone()
+	if z != null and z.has_method("get_fishing_water_point"):
+		var wp: Variant = z.call("get_fishing_water_point", self)
+		if wp is Vector2 and (wp as Vector2).is_finite():
+			if GameState != null and GameState.has_fishing_rod():
+				if _trigger_zone_fishing(""):
+					return true
+			else:
+				if z.has_method("show_water_no_rod_hint"):
+					z.call("show_water_no_rod_hint")
+					return true
 	return false
+
+
+func show_pixel_emote(emote_kind: String = "exclamation", duration_sec: float = 0.55) -> Node:
+	if SyndicateStoryDirector != null:
+		return SyndicateStoryDirector._spawn_pixel_emote(self, emote_kind, duration_sec)
+	return null

@@ -128,13 +128,11 @@ func start_sequence(blackout_details: Dictionary) -> void:
 	_awaiting_confirm = true
 	_action_btn.grab_focus()
 
-	if not is_total_extinction and auto_advance_sec > 0.0 and is_inside_tree() and get_tree() != null:
-		var self_ref: WeakRef = weakref(self)
-		get_tree().create_timer(auto_advance_sec, true).timeout.connect(func() -> void:
-			var node: Variant = self_ref.get_ref()
-			if node is BlackoutRecallOverlay and is_instance_valid(node):
-				(node as BlackoutRecallOverlay).confirm_finish()
-		, CONNECT_ONE_SHOT)
+	if not is_total_extinction and auto_advance_sec > 0.0 and is_inside_tree():
+		var adv_tw := create_tween()
+		adv_tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		adv_tw.tween_interval(auto_advance_sec)
+		adv_tw.tween_callback(confirm_finish)
 
 
 func _populate_card() -> void:
@@ -144,10 +142,10 @@ func _populate_card() -> void:
 	var archived_count: int = int(details.get("archived_fallen_count", 0))
 
 	if is_total_extinction:
-		_card_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.08, 0.04, 0.06, 0.98), Color(0.98, 0.30, 0.34), 2, 10))
+		_card_panel.add_theme_stylebox_override("panel", _make_box_style(Color("#1A1318"), Color("#C44848"), 2, 10))
 		_title_lbl.text = "TOTAL EXTINCTION — EXPEDITION TERMINATED"
-		_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.38, 0.40))
-		_body_lbl.text = "PROF. VON VALENCIUS: All party vitals critical and no living backups remain in AmberBox."
+		_title_lbl.add_theme_color_override("font_color", Color("#FF746E"))
+		_body_lbl.text = "PROF. GINKGO: All party vitals critical and no living backups remain in AmberBox."
 		_fee_lbl.text = "EXTINCTION MODE MEMORIAL: %d FALLEN PARTNER(S) ARCHIVED" % GameState.extinction_memorial.size()
 
 		var lines: Array[String] = []
@@ -165,11 +163,11 @@ func _populate_card() -> void:
 		_action_btn.text = "RETURN TO TITLE SCREEN"
 		_style_button(_action_btn, Color(0.28, 0.10, 0.12), Color(0.98, 0.34, 0.38))
 	else:
-		_card_panel.add_theme_stylebox_override("panel", _make_box_style(Color(0.05, 0.07, 0.12, 0.97), Color(0.20, 0.92, 1.0), 2, 10))
-		_title_lbl.text = "PROF. VON VALENCIUS — EMERGENCY COMMS"
-		_title_lbl.add_theme_color_override("font_color", Color(0.32, 0.96, 1.0))
+		_card_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
+		_title_lbl.text = "PROF. GINKGO — EMERGENCY RECALL"
+		_title_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 		_body_lbl.text = "All party vitals critical! Initiating Emergency Conduit Recall to %s..." % hub_name
-		_fee_lbl.text = "Credit recovery fee deducted: %dG" % fee
+		_fee_lbl.text = "Recovery fee deducted: %s" % GameState.format_pokedollars(fee)
 		if archived_count > 0 or not pulled_backup.is_empty():
 			var ext_msg := ""
 			if archived_count > 0:
@@ -181,7 +179,7 @@ func _populate_card() -> void:
 		else:
 			_memorial_lbl.visible = false
 		_action_btn.text = "ENGAGE CONDUIT RECALL"
-		_style_button(_action_btn, Color(0.10, 0.24, 0.30), Color(0.20, 0.92, 1.0))
+		MesozoicUIStyle.style_bronze_button(_action_btn, pixel_font, 7, true)
 
 
 func _unhandled_input(event: InputEvent) -> void:

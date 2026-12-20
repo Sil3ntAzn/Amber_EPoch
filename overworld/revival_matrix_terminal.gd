@@ -29,7 +29,7 @@ func _ready() -> void:
 	if get_node_or_null("CollisionShape2D") == null:
 		var col := CollisionShape2D.new()
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(28.0, 20.0)
+		shape.size = Vector2(48.0, 26.0)
 		col.shape = shape
 		add_child(col)
 

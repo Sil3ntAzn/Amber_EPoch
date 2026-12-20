@@ -1,0 +1,435 @@
+{
+  "schema_version": 1,
+  "description": "Curated 3-zone (shadow / midtone / highlight) high-contrast Shiny Palettes for Amber Epoch Starters, Fossil Legendaries, Original Legendaries, and native Mesozoic species.",
+  "palettes": {
+    "kindlony": {
+      "theme": "Blue-Flame Obsidian",
+      "shadow": "#161224",
+      "midtone": "#1E6FFF",
+      "highlight": "#7DF9FF"
+    },
+    "pyrodon": {
+      "theme": "Blue-Flame Obsidian",
+      "shadow": "#161224",
+      "midtone": "#1E6FFF",
+      "highlight": "#7DF9FF"
+    },
+    "calderex": {
+      "theme": "Blue-Flame Obsidian",
+      "shadow": "#161224",
+      "midtone": "#1E6FFF",
+      "highlight": "#7DF9FF"
+    },
+    "finnyx": {
+      "theme": "Molten Gold & Crimson",
+      "shadow": "#2B0A16",
+      "midtone": "#D92638",
+      "highlight": "#FFD166"
+    },
+    "tidalyx": {
+      "theme": "Molten Gold & Crimson",
+      "shadow": "#2B0A16",
+      "midtone": "#D92638",
+      "highlight": "#FFD166"
+    },
+    "spinosurge": {
+      "theme": "Molten Gold & Crimson",
+      "shadow": "#2B0A16",
+      "midtone": "#D92638",
+      "highlight": "#FFD166"
+    },
+    "cycylo": {
+      "theme": "Autumn Scarlet & Ivory",
+      "shadow": "#241418",
+      "midtone": "#E63946",
+      "highlight": "#FFF3B0"
+    },
+    "verdalo": {
+      "theme": "Autumn Scarlet & Ivory",
+      "shadow": "#241418",
+      "midtone": "#E63946",
+      "highlight": "#FFF3B0"
+    },
+    "tricerock": {
+      "theme": "Autumn Scarlet & Ivory",
+      "shadow": "#241418",
+      "midtone": "#E63946",
+      "highlight": "#FFF3B0"
+    },
+
+    "fossil_apex_triassic": {
+      "theme": "Obsidian & Liquid Gold",
+      "shadow": "#14121C",
+      "midtone": "#C88A1E",
+      "highlight": "#FFF1A8"
+    },
+    "ignition_fossil": {
+      "theme": "Obsidian & Liquid Gold",
+      "shadow": "#14121C",
+      "midtone": "#C88A1E",
+      "highlight": "#FFF1A8"
+    },
+    "fossil_apex_jurassic": {
+      "theme": "Alabaster & Ruby",
+      "shadow": "#2E1220",
+      "midtone": "#D62849",
+      "highlight": "#F8F4EC"
+    },
+    "conduit_fossil": {
+      "theme": "Alabaster & Ruby",
+      "shadow": "#2E1220",
+      "midtone": "#D62849",
+      "highlight": "#F8F4EC"
+    },
+    "fossil_apex_cretaceous": {
+      "theme": "Void Violet & Cyan",
+      "shadow": "#160B29",
+      "midtone": "#9D4EDD",
+      "highlight": "#63E2FF"
+    },
+    "extinction_fossil": {
+      "theme": "Void Violet & Cyan",
+      "shadow": "#160B29",
+      "midtone": "#9D4EDD",
+      "highlight": "#63E2FF"
+    },
+    "fossil_tricore_sovereign": {
+      "theme": "Obsidian Prism & Starlight Gold",
+      "shadow": "#18142C",
+      "midtone": "#7C38F0",
+      "highlight": "#FFE86C"
+    },
+
+    "fulguiraptor": {
+      "theme": "Plasma Crimson & Jet Black",
+      "shadow": "#120E1A",
+      "midtone": "#E63946",
+      "highlight": "#FF9F1C"
+    },
+    "zephyrodon": {
+      "theme": "Eclipse Indigo & Neon Gold",
+      "shadow": "#181433",
+      "midtone": "#6C3BFF",
+      "highlight": "#FFE14D"
+    },
+    "zephyrodon_primal": {
+      "theme": "Eclipse Indigo & Neon Gold",
+      "shadow": "#181433",
+      "midtone": "#6C3BFF",
+      "highlight": "#FFE14D"
+    },
+    "pyrotyrannus": {
+      "theme": "Soulfire Teal & Bone",
+      "shadow": "#0F1E24",
+      "midtone": "#00B4D8",
+      "highlight": "#E6FFF9"
+    },
+    "pyrotitan": {
+      "theme": "Soulfire Teal & Bone",
+      "shadow": "#0F1E24",
+      "midtone": "#00B4D8",
+      "highlight": "#E6FFF9"
+    },
+    "pyrotitan_primal": {
+      "theme": "Soulfire Teal & Bone",
+      "shadow": "#0F1E24",
+      "midtone": "#00B4D8",
+      "highlight": "#E6FFF9"
+    },
+    "thalassodon": {
+      "theme": "Abyssal Coral & Pearl",
+      "shadow": "#210B1E",
+      "midtone": "#FF4D6D",
+      "highlight": "#FFE5EC"
+    },
+    "accordia": {
+      "theme": "Abyssal Coral & Pearl",
+      "shadow": "#210B1E",
+      "midtone": "#FF4D6D",
+      "highlight": "#FFE5EC"
+    },
+    "accordia_primal": {
+      "theme": "Abyssal Coral & Pearl",
+      "shadow": "#210B1E",
+      "midtone": "#FF4D6D",
+      "highlight": "#FFE5EC"
+    },
+    "terrakylos": {
+      "theme": "Emerald Jade & Bronze",
+      "shadow": "#10241A",
+      "midtone": "#2EC4B6",
+      "highlight": "#FFE699"
+    },
+    "sylvasaur": {
+      "theme": "Emerald Jade & Bronze",
+      "shadow": "#10241A",
+      "midtone": "#2EC4B6",
+      "highlight": "#FFE699"
+    },
+    "cryopleurodon": {
+      "theme": "Amethyst Frost & Rose",
+      "shadow": "#1E1030",
+      "midtone": "#B5179E",
+      "highlight": "#FFD6FF"
+    },
+    "glaciopleur": {
+      "theme": "Amethyst Frost & Rose",
+      "shadow": "#1E1030",
+      "midtone": "#B5179E",
+      "highlight": "#FFD6FF"
+    },
+    "ferroceratops": {
+      "theme": "Gilded Cobalt & Silver",
+      "shadow": "#131C30",
+      "midtone": "#3A86FF",
+      "highlight": "#FFBE0B"
+    },
+    "kretaclaw": {
+      "theme": "Gilded Cobalt & Silver",
+      "shadow": "#131C30",
+      "midtone": "#3A86FF",
+      "highlight": "#FFBE0B"
+    },
+    "kretaclaw_primal": {
+      "theme": "Gilded Cobalt & Silver",
+      "shadow": "#131C30",
+      "midtone": "#3A86FF",
+      "highlight": "#FFBE0B"
+    },
+    "aetheropteryx": {
+      "theme": "Solar Flare & Onyx",
+      "shadow": "#1A1215",
+      "midtone": "#FF5400",
+      "highlight": "#FFF6C4"
+    },
+    "aetherwing": {
+      "theme": "Solar Flare & Onyx",
+      "shadow": "#1A1215",
+      "midtone": "#FF5400",
+      "highlight": "#FFF6C4"
+    },
+    "umbraraptor": {
+      "theme": "Alabaster Ghost & Mint",
+      "shadow": "#1E2A2B",
+      "midtone": "#80ED99",
+      "highlight": "#F4FFF8"
+    },
+    "ochregeist": {
+      "theme": "Alabaster Ghost & Mint",
+      "shadow": "#1E2A2B",
+      "midtone": "#80ED99",
+      "highlight": "#F4FFF8"
+    },
+    "solarchaeon": {
+      "theme": "Midnight Starlight & Cyan",
+      "shadow": "#0D1321",
+      "midtone": "#4361EE",
+      "highlight": "#72EFDD"
+    },
+    "chicxulux": {
+      "theme": "Midnight Starlight & Cyan",
+      "shadow": "#0D1321",
+      "midtone": "#4361EE",
+      "highlight": "#72EFDD"
+    },
+    "ignisuchus": {
+      "theme": "Toxic Venom & Charcoal",
+      "shadow": "#141A12",
+      "midtone": "#70E000",
+      "highlight": "#EEFF9E"
+    },
+    "mireloth": {
+      "theme": "Toxic Venom & Charcoal",
+      "shadow": "#141A12",
+      "midtone": "#70E000",
+      "highlight": "#EEFF9E"
+    },
+    "chronosaur": {
+      "theme": "Rose Gold & Platinum",
+      "shadow": "#2B1922",
+      "midtone": "#E5989B",
+      "highlight": "#FFF5EE"
+    },
+    "ambrix": {
+      "theme": "Rose Gold & Platinum",
+      "shadow": "#2B1922",
+      "midtone": "#E5989B",
+      "highlight": "#FFF5EE"
+    },
+    "magmalith": {
+      "theme": "Glacial Diamond & Slate",
+      "shadow": "#141F2E",
+      "midtone": "#4CC9F0",
+      "highlight": "#FFFFFF"
+    },
+    "bronzolith": {
+      "theme": "Glacial Diamond & Slate",
+      "shadow": "#141F2E",
+      "midtone": "#4CC9F0",
+      "highlight": "#FFFFFF"
+    },
+
+    "microrapt": {
+      "theme": "Jade Turquoise & Gold Feather",
+      "shadow": "#143436",
+      "midtone": "#26C8B8",
+      "highlight": "#FFE878"
+    },
+    "velorix": {
+      "theme": "Amethyst Shadow & Neon Amber",
+      "shadow": "#241438",
+      "midtone": "#8E3CE0",
+      "highlight": "#FFD858"
+    },
+    "trilobug": {
+      "theme": "Cobalt Shell & Cyan Pearl",
+      "shadow": "#162444",
+      "midtone": "#2C7CE0",
+      "highlight": "#B8FAFF"
+    },
+    "archaoplume": {
+      "theme": "Crimson Phoenix & Sun Gold",
+      "shadow": "#4E141C",
+      "midtone": "#E03830",
+      "highlight": "#FFE868"
+    },
+    "ankylith": {
+      "theme": "Obsidian Steel & Amber Studs",
+      "shadow": "#1A1C24",
+      "midtone": "#5E6884",
+      "highlight": "#FFBE3B"
+    },
+    "nautilore": {
+      "theme": "Deep Indigo & Rose Pearl",
+      "shadow": "#1C1844",
+      "midtone": "#5848D0",
+      "highlight": "#FFD0E8"
+    },
+    "arceus": {
+      "theme": "Celestial Gold & Obsidian",
+      "shadow": "#2B2110",
+      "midtone": "#E6B800",
+      "highlight": "#FFF8D6"
+    },
+    "ambree": {
+      "theme": "Silver-Frost & Pale Amber",
+      "shadow": "#2C2E42",
+      "midtone": "#A8B4D4",
+      "highlight": "#FFF8E6"
+    },
+    "pyrobreon": {
+      "theme": "Blue-Flame Solar Flare",
+      "shadow": "#101E4A",
+      "midtone": "#1E88FF",
+      "highlight": "#B8F6FF"
+    },
+    "maribreon": {
+      "theme": "Royal Amethyst & Coral",
+      "shadow": "#2D124B",
+      "midtone": "#9B4CE6",
+      "highlight": "#FFD6F4"
+    },
+    "voltabreon": {
+      "theme": "Neon Lime & Storm Cobalt",
+      "shadow": "#142B22",
+      "midtone": "#66E834",
+      "highlight": "#F4FFD0"
+    },
+    "florabreon": {
+      "theme": "Autumn Maple & Gilded Amber",
+      "shadow": "#3E1A14",
+      "midtone": "#E05A24",
+      "highlight": "#FFE888"
+    },
+    "cryobreon": {
+      "theme": "Prismatic Rose & Glacial Pearl",
+      "shadow": "#2A1B42",
+      "midtone": "#A888FF",
+      "highlight": "#FFF2FF"
+    },
+    "brawbreon": {
+      "theme": "Obsidian Gold & Champion Crimson",
+      "shadow": "#1B1622",
+      "midtone": "#D99B26",
+      "highlight": "#FFF3B8"
+    },
+    "venobreon": {
+      "theme": "Acid Emerald & Midnight Indigo",
+      "shadow": "#111A2E",
+      "midtone": "#36D86E",
+      "highlight": "#D6FFE6"
+    },
+    "terrabreon": {
+      "theme": "Gilded Sand & Turquoise Ore",
+      "shadow": "#2E2414",
+      "midtone": "#2EC4B6",
+      "highlight": "#FFF2B2"
+    },
+    "aerobreon": {
+      "theme": "Sunset Gold & Dawn Violet",
+      "shadow": "#2A1A48",
+      "midtone": "#FF8C42",
+      "highlight": "#FFF4C8"
+    },
+    "psibreon": {
+      "theme": "Celestial Cyan & Starlight Mint",
+      "shadow": "#0E263A",
+      "midtone": "#2EE8C6",
+      "highlight": "#E8FFF9"
+    },
+    "chitinbreon": {
+      "theme": "Scarab Gold & Sapphire Shell",
+      "shadow": "#14224A",
+      "midtone": "#E6A81E",
+      "highlight": "#FFF6B8"
+    },
+    "lithobreon": {
+      "theme": "Crystal Quartz & Volcanic Obsidian",
+      "shadow": "#181822",
+      "midtone": "#68C8E8",
+      "highlight": "#F2FFFF"
+    },
+    "spectbreon": {
+      "theme": "Phantom Jade & Pale Bone",
+      "shadow": "#0E2424",
+      "midtone": "#3AE8B0",
+      "highlight": "#EAFFF8"
+    },
+    "dracobreon": {
+      "theme": "Crimson Wyrm & Liquid Gold",
+      "shadow": "#2B0C16",
+      "midtone": "#E63946",
+      "highlight": "#FFE278"
+    },
+    "umbrabreon": {
+      "theme": "Midnight Sapphire & Neon Cyan Rings",
+      "shadow": "#0C1428",
+      "midtone": "#2858A8",
+      "highlight": "#6CF4FF"
+    },
+    "ferrobreon": {
+      "theme": "Rose-Bronze & Forged Titanium",
+      "shadow": "#2B1B1E",
+      "midtone": "#C87A5C",
+      "highlight": "#FFEBD6"
+    },
+    "sylphbreon": {
+      "theme": "Cerulean Ribbon & Moonlit Pearl",
+      "shadow": "#182854",
+      "midtone": "#5CA8FF",
+      "highlight": "#FFF5FA"
+    },
+    "primebreon": {
+      "theme": "Platinum Sovereign & Prism Cyan",
+      "shadow": "#242A3E",
+      "midtone": "#D8E4F8",
+      "highlight": "#78F6FF"
+    },
+    "chonk_2_0": {
+      "theme": "Gilded Maximum Orb",
+      "shadow": "#3A2D32",
+      "midtone": "#E8B84B",
+      "highlight": "#FFF5D6"
+    }
+  }
+}

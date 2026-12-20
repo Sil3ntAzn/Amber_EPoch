@@ -1,0 +1,7 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/warden_reward_modal.gd" id="1_wrm"]
+
+[node name="WardenRewardModal" type="CanvasLayer"]
+layer = 95
+script = ExtResource("1_wrm")

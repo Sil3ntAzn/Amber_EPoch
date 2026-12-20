@@ -51,6 +51,8 @@ func _init(hall_record: Dictionary = {}, font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
 	_prepare_squad_snapshot()
 	_build_ui()
 	call_deferred("_run_reveal_sequence")
@@ -78,20 +80,17 @@ func is_ready_to_continue() -> bool:
 
 func _build_ui() -> void:
 	var root := Control.new()
+	root.name = "HallOfEpochsBasaltRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_theme(root)
 	add_child(root)
 
-	var backdrop := ColorRect.new()
-	backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
-	backdrop.color = Color(0.02, 0.04, 0.09, 0.94)
-	backdrop.mouse_filter = Control.MOUSE_FILTER_STOP
-	root.add_child(backdrop)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.92)
 
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	margin.add_theme_constant_override("margin_left", 10)
-	margin.add_theme_constant_override("margin_right", 10)
+	margin.add_theme_constant_override("margin_left", 8)
+	margin.add_theme_constant_override("margin_right", 8)
 	margin.add_theme_constant_override("margin_top", 6)
 	margin.add_theme_constant_override("margin_bottom", 6)
 	root.add_child(margin)
@@ -99,7 +98,7 @@ func _build_ui() -> void:
 	var frame := PanelContainer.new()
 	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	frame.add_theme_stylebox_override("panel", _make_style(Color(0.05, 0.08, 0.14, 0.98), Color(1.0, 0.82, 0.26), 2, 6))
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	margin.add_child(frame)
 
 	var vbox := VBoxContainer.new()
@@ -116,7 +115,7 @@ func _build_ui() -> void:
 
 	var divider := ColorRect.new()
 	divider.custom_minimum_size = Vector2(0.0, 1.5)
-	divider.color = Color(0.20, 0.94, 1.0, 0.78)
+	divider.color = MesozoicUIStyle.COL_BRONZE_BORDER
 	vbox.add_child(divider)
 
 	# Winning Squad Showcase Grid (up to 6 creatures inside rotating holographic rings)
@@ -140,7 +139,7 @@ func _build_ui() -> void:
 	_unlocks_panel = PanelContainer.new()
 	_unlocks_panel.visible = false
 	_unlocks_panel.modulate.a = 0.0
-	_unlocks_panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.11, 0.19, 0.96), Color(0.20, 0.94, 1.0), 1, 5))
+	_unlocks_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_AMBER_GOLD))
 	vbox.add_child(_unlocks_panel)
 
 	var u_vbox := VBoxContainer.new()
@@ -150,7 +149,7 @@ func _build_ui() -> void:
 	var u_hdr := Label.new()
 	u_hdr.text = "POST-GAME UNLOCKS REGISTERED:"
 	u_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(u_hdr, 7, Color(0.32, 0.96, 1.0))
+	_style_label(u_hdr, 7, Color("#F4A236"))
 	u_vbox.add_child(u_hdr)
 
 	for line_txt in UNLOCK_LINES:
@@ -164,13 +163,7 @@ func _build_ui() -> void:
 	_continue_btn = Button.new()
 	_continue_btn.text = "PRESS ENTER — RETURN TO BASALT HAVEN"
 	_continue_btn.visible = false
-	if pixel_font != null:
-		_continue_btn.add_theme_font_override("font", pixel_font)
-	_continue_btn.add_theme_font_size_override("font_size", 8)
-	_continue_btn.add_theme_stylebox_override("normal", _make_style(Color(0.10, 0.22, 0.30), Color(0.20, 0.94, 1.0), 1, 4))
-	_continue_btn.add_theme_stylebox_override("hover", _make_style(Color(0.16, 0.32, 0.42), Color(1.0, 0.86, 0.30), 2, 4))
-	_continue_btn.add_theme_stylebox_override("focus", _make_style(Color(0.16, 0.32, 0.42), Color(1.0, 0.86, 0.30), 2, 4))
-	_continue_btn.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+	MesozoicUIStyle.style_bronze_button(_continue_btn, pixel_font, 7, true)
 	_continue_btn.pressed.connect(confirm_return_to_basalt_haven)
 	vbox.add_child(_continue_btn)
 
@@ -213,9 +206,16 @@ func _run_reveal_sequence() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if _is_exiting:
 		return
-	if event.is_action_pressed("ui_accept"):
+	var accept_or_cancel := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
+	if not accept_or_cancel and event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		accept_or_cancel = jb.pressed and jb.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_START]
+	if accept_or_cancel:
 		get_viewport().set_input_as_handled()
 		if _ready_to_continue:
+			confirm_return_to_basalt_haven()
+		elif event.is_action_pressed("ui_cancel") or (event is InputEventJoypadButton and (event as InputEventJoypadButton).button_index == JOY_BUTTON_B):
+			# Allow impatient/postgame controller player to dismiss cleanly
 			confirm_return_to_basalt_haven()
 
 
@@ -282,14 +282,8 @@ class _HoloSquadCard extends PanelContainer:
 
 	func _ready() -> void:
 		var is_shiny := bool(_mon.get("is_shiny", false))
-		var border_col := Color(1.0, 0.84, 0.28) if is_shiny else Color(0.20, 0.84, 0.98)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.12, 0.20, 0.94)
-		sb.border_color = border_col
-		sb.anti_aliasing = false
-		sb.set_border_width_all(1)
-		sb.set_content_margin_all(3)
-		add_theme_stylebox_override("panel", sb)
+		var border_col := Color("#FFD268") if is_shiny else Color("#8C6239")
+		add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 3, border_col))
 
 		var hbox := HBoxContainer.new()
 		hbox.add_theme_constant_override("separation", 4)
@@ -325,14 +319,14 @@ class _HoloSquadCard extends PanelContainer:
 		if _font != null:
 			lv_lbl.add_theme_font_override("font", _font)
 		lv_lbl.add_theme_font_size_override("font_size", 6)
-		lv_lbl.add_theme_color_override("font_color", Color(0.55, 0.94, 1.0))
+		lv_lbl.add_theme_color_override("font_color", Color("#E8D6B4"))
 		info.add_child(lv_lbl)
 
 
 class _HoloRingViewport extends Control:
 	var species_id: String = "kindlony"
 	var creature_data: Dictionary = {}
-	var ring_color: Color = Color(0.20, 0.92, 1.0)
+	var ring_color: Color = Color("#C89B4B")
 	var _sprite_rect: TextureRect = null
 	var _t: float = 0.0
 
@@ -356,6 +350,7 @@ class _HoloRingViewport extends Control:
 	func _draw() -> void:
 		var c := size * 0.5
 		var r := minf(size.x, size.y) * 0.44
-		draw_circle(c, r, Color(0.04, 0.08, 0.14, 0.90))
-		draw_arc(c, r, _t * 2.2, _t * 2.2 + TAU * 0.68, 24, ring_color, 1.5)
-		draw_arc(c, r - 3.0, -_t * 3.0, -_t * 3.0 + TAU * 0.52, 20, Color(1.0, 0.80, 0.24, 0.85), 1.0)
+		draw_circle(c, r, Color("#121318"))
+		draw_arc(c, r, 0.0, TAU, 24, Color("#4A3520"), 1.0)
+		draw_arc(c, r, _t * 2.2, _t * 2.2 + TAU * 0.68, 24, ring_color, 1.4)
+		draw_arc(c, r - 3.0, -_t * 3.0, -_t * 3.0 + TAU * 0.52, 20, Color("#F4A236"), 1.0)

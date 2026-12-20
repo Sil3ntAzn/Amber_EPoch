@@ -10,8 +10,9 @@ signal warp_triggered(target_scene_path: String, target_spawn_id: String)
 @export var target_scene_path: String = ""
 @export var target_spawn_id: String = ""
 @export var target_habitat_id: String = ""
+@export var facing_direction: Vector2 = Vector2.ZERO
 @export var require_interact: bool = false
-@export var fade_duration: float = 0.22
+@export var fade_duration: float = 0.18
 @export var show_debug_rect: bool = false
 
 var _is_warping: bool = false
@@ -20,6 +21,10 @@ var _spawn_grace_timer: float = 0.35
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	position = position.round()
+	for child in get_children():
+		if child is CollisionShape2D:
+			(child as CollisionShape2D).position = (child as CollisionShape2D).position.round()
 	monitoring = true
 	_spawn_grace_timer = 0.35
 	if not body_entered.is_connected(_on_body_entered):
@@ -70,9 +75,16 @@ func trigger_warp(player: Node = null) -> void:
 	if not target_habitat_id.is_empty():
 		GameState.set_current_habitat(target_habitat_id)
 
-	BattleSFX.play_cue("confirm", self)
+	var is_route_gate_warp := target_scene_path.to_lower().contains("route_")
+	if is_route_gate_warp and AudioManager != null and AudioManager.has_method("play_route_fanfare"):
+		AudioManager.call("play_route_fanfare")
+	else:
+		BattleSFX.play_cue("confirm", self)
 	warp_triggered.emit(target_scene_path, target_spawn_id)
-	await GameState.transition_to_scene(target_scene_path, target_spawn_id, fade_duration)
+	if ZoneManager != null:
+		await ZoneManager.transition_to_zone(target_scene_path, target_spawn_id, facing_direction, target_habitat_id)
+	else:
+		await GameState.transition_to_scene(target_scene_path, target_spawn_id, fade_duration)
 	_is_warping = false
 	if is_instance_valid(player) and player.has_method("set_movement_locked"):
 		player.call("set_movement_locked", false)
@@ -89,10 +101,12 @@ static func place_player_at_spawn(root: Node, player: Node2D, spawn_id: String) 
 	if marker == null:
 		return false
 
-	player.global_position = marker.global_position
+	player.global_position = marker.global_position.round()
 	if marker.has_meta("facing_dir"):
 		var f_val: Variant = marker.get_meta("facing_dir")
-		if f_val is Vector2 and "facing_dir" in player:
+		if f_val is Vector2 and player.has_method("set_facing"):
+			player.call("set_facing", f_val)
+		elif f_val is Vector2 and "facing_dir" in player:
 			player.set("facing_dir", f_val)
 	if player.has_method("snap_follower_to_player"):
 		player.call("snap_follower_to_player")

@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "zephyrodon"
+display_name = "Zephyrodon"
+level = 76
+title_tag = "ERA SOVEREIGN · SKY JETSTREAM"
+roar_dialogue_line = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!"
+cry_sfx = "zephyrodon"
+encounter_bgm = "bgm_battle_legendary_sky"
+arena_environment_id = "ruins"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "CAVERN_VOLCANIC"
+cinematic_style = 3
+element_color = Color(0.219608, 0.901961, 0.596078, 1)
+secondary_color = Color(1.000000, 0.878431, 0.392157, 1)
+lighting_mood = "sky_tempest"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_orig_zephyrodon"
+sealed_inscription_title = "GEYSERWIND SKY-SPINE PERCH"
+sealed_inscription_text = "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!"
+shiny_odds_denominator = 256
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

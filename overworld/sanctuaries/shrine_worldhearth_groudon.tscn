@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/groudon_worldhearth.tres" id="groudon_data"]
+
+[node name="ShrineWorldhearthGroudon" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_worldhearth_groudon"
+legendary_species_id = "groudon"
+boss_level = 78
+cave_theme = "volcanic"
+biome_layout_override = "volcanic_magma_cavern"
+shrine_title_override = "WORLDHEARTH MAGMA VAULT"
+entrance_style_override = "rise_magma"
+required_key_item = "molten_core"
+encounter_data = ExtResource("groudon_data")
+arena_hazard_preset = "caldera_vents"
+fallback_exit_scene = "res://scenes/overworld/geyserwind_hall.tscn"

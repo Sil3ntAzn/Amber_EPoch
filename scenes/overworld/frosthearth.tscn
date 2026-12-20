@@ -1,0 +1,267 @@
+[gd_scene load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
+[ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
+[ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
+[ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
+[ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
+[ext_resource type="Script" path="res://overworld/research_board_kiosk.gd" id="research"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ArenaGlacier.tscn" id="pf_1"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_2"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CitadelHouse.tscn" id="pf_3"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/ThermalLonghouse.tscn" id="pf_4"]
+
+[sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_1"]
+size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Warp_2"]
+size = Vector2(56, 24)
+
+[node name="Frosthearth" type="Node2D"]
+texture_filter = 1
+script = ExtResource("zone")
+zone_id = "frosthearth"
+display_name = "Frosthearth"
+subtitle = "Far North Glacial Ridge • Trial VI: Warden Cael"
+era_theme = "Jurassic"
+biome_palette = "glacier_vault"
+habitat_id = "obsidian_peak"
+default_spawn_id = "FrosthearthSpawn"
+is_fusion_region = false
+map_tiles_w = 52
+map_tiles_h = 36
+use_skybridge_roads = false
+
+[node name="GroundLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -10
+
+[node name="DetailLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = -5
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+z_index = 0
+texture_filter = 1
+
+[node name="RoofCanopyLayer" type="TileMapLayer" parent="."]
+texture_filter = 1
+z_index = 12
+
+[node name="OverworldAtmosphere" type="Node2D" parent="."]
+script = ExtResource("atmo")
+era_theme = "Jurassic"
+effect_area_size = Vector2(832, 576)
+
+[node name="SpawnMarkers" type="Node2D" parent="."]
+
+[node name="Warps" type="Node2D" parent="."]
+
+[node name="FrosthearthSpawn" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 316)
+
+[node name="FromMirewatch" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(76, 296)
+
+[node name="FromTideglass" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(756, 296)
+
+[node name="FromCanopyRest" type="Marker2D" parent="SpawnMarkers"]
+position = Vector2(416, 512)
+
+[node name="WestToMirewatchRest" type="Area2D" parent="Warps"]
+position = Vector2(18, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/route_rest_mirewatch.tscn"
+target_spawn_id = "FromFrosthearth"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/WestToMirewatchRest"]
+shape = SubResource("Rect_Warp_0")
+
+[node name="EastToTideglassCove" type="Area2D" parent="Warps"]
+position = Vector2(814, 296)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/tideglass_cove.tscn"
+target_spawn_id = "FromFrosthearth"
+target_habitat_id = "tidepool_coast"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/EastToTideglassCove"]
+shape = SubResource("Rect_Warp_1")
+
+[node name="SouthToCanopyRest" type="Area2D" parent="Warps"]
+position = Vector2(416, 558)
+script = ExtResource("warp")
+target_scene_path = "res://scenes/overworld/route_rest_canopy.tscn"
+target_spawn_id = "FromFrosthearth"
+target_habitat_id = "sunlit_canopy"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Warps/SouthToCanopyRest"]
+shape = SubResource("Rect_Warp_2")
+
+[node name="GlacierArena" parent="YSortEntities" instance=ExtResource("pf_1")]
+position = Vector2(416, 148)
+building_id = "frosthearth_glacier_arena"
+building_title = "GLACIER ARENA (TRIAL VI)"
+plaque_short_label = "GLACIER ARENA"
+interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
+target_trial_id = "trial_06_cael"
+
+[node name="GlacierArenaSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(470, 154)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_glacier_arena_sign"
+dialogue_id = "frosthearth_glacier_arena_sign"
+npc_name = "GLACIER ARENA SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Glacier Arena — Apex Trial VI led by Warden Cael (Glacier / Ice-Frost)."] }
+
+[node name="FrosthearthMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
+position = Vector2(184, 244)
+building_id = "frosthearth_med_bay"
+building_title = "FROSTHEARTH MED-BAY"
+plaque_short_label = "MED-BAY"
+interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
+
+[node name="FrosthearthMedBaySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 250)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_med_bay_sign"
+dialogue_id = "frosthearth_med_bay_sign"
+npc_name = "MED-BAY SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Frosthearth Med-Bay — Geothermal heated tiles warm frozen partners immediately."] }
+
+[node name="CircuitCouncilOutpost" parent="YSortEntities" instance=ExtResource("pf_3")]
+position = Vector2(648, 244)
+building_id = "frosthearth_council_outpost"
+building_title = "CIRCUIT COUNCIL OUTPOST"
+plaque_short_label = "COUNCIL OUTPOST"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CircuitCouncilOutpostSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(594, 250)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_council_outpost_sign"
+dialogue_id = "frosthearth_council_outpost_sign"
+npc_name = "COUNCIL OUTPOST SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Circuit Council Outpost — Issues Obsidian Cliff Claw permits for Act III cliffs."] }
+
+[node name="LonghouseWest" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(184, 436)
+building_id = "frosthearth_longhouse_w"
+building_title = "WEST THERMAL LONGHOUSE"
+plaque_short_label = "LONGHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="LonghouseWestSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(238, 442)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_longhouse_w_sign"
+dialogue_id = "frosthearth_longhouse_w_sign"
+npc_name = "LONGHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Thermal Longhouse — Steaming volcanic vents pipe warmth through every timber beam."] }
+
+[node name="LonghouseCenter" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(416, 440)
+building_id = "frosthearth_longhouse_c"
+building_title = "HEARTH LONGHOUSE"
+plaque_short_label = "LONGHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="LonghouseCenterSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(470, 446)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_longhouse_c_sign"
+dialogue_id = "frosthearth_longhouse_c_sign"
+npc_name = "LONGHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Hearth Longhouse — Highland mountaineers share hot amber broth inside."] }
+
+[node name="LonghouseEast" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(648, 436)
+building_id = "frosthearth_longhouse_e"
+building_title = "EAST THERMAL LONGHOUSE"
+plaque_short_label = "LONGHOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="LonghouseEastSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(594, 442)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_longhouse_e_sign"
+dialogue_id = "frosthearth_longhouse_e_sign"
+npc_name = "LONGHOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["East Longhouse — Overlooks both Tideglass Cove and the southern Canopy trail."] }
+
+[node name="FrosthearthDirectorySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(360, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_directory_sign"
+dialogue_id = "frosthearth_directory_sign"
+npc_name = "FROSTHEARTH SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["FROSTHEARTH — Far North Glacial Ridge • Trial VI: Warden Cael."] }
+
+[node name="FrosthearthResearchBoard" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(318, 260)
+z_index = 0
+script = ExtResource("research")
+kiosk_title = "FROSTHEARTH HIGHLAND QUEST BOARD"
+
+[node name="FrosthearthClimber" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(344, 308)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearthclimber"
+dialogue_id = "frosthearthclimber"
+npc_name = "Alpine Scout Tor"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["Take the southern trail past the Canopy Rest Cabin to reach Cycad Spire, or head east to Tideglass Cove!"] }
+
+[node name="Ambient_Tricerock" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(488, 336)
+z_index = 0
+script = ExtResource("ambcritter")
+species_id = "tricerock"
+display_name = "Ridge Tricerock"
+behavior = "sniff"
+elevation_m = 0.0
+sprite_height_m = 0.85
+flavor_lines = PackedStringArray("Ridge Tricerock happily greets visitors along the cobblestone square!")
+
+[node name="BerryTree_tree_frosthearth_01" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(112, 344)
+z_index = 0
+script = ExtResource("berry")
+tree_id = "tree_frosthearth_01"
+berry_id = "amber_sitrus_berry"

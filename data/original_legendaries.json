@@ -1,0 +1,1312 @@
+{
+  "schema_version": 1,
+  "game": "Amber Epoch",
+  "region": "Kindle Isles",
+  "preserved_story_fossil_legendaries": {
+    "species_ids": [
+      "ignition_fossil",
+      "conduit_fossil",
+      "extinction_fossil"
+    ],
+    "story_revival_flags": [
+      "act1_ignisaur_roar_seen",
+      "act1_ignition_fossil_resolved",
+      "act2_conduit_fossil_freed",
+      "act3_extinction_fossil_resolved"
+    ],
+    "triple_fusion_trio_id": "legendary_fossils",
+    "triple_fusion_form_id": "fossil_tricore_sovereign",
+    "triple_fusion_key_item": "tricore_splicer",
+    "entries": [
+      {
+        "species_id": "ignition_fossil",
+        "display_name": "Ignition Fossil",
+        "era_tag": "Triassic",
+        "is_fossil_legendary": true,
+        "is_roamer": false,
+        "battle_sprite_path": "res://assets/sprites/cutouts/ignition_fossil.png",
+        "sprite_path": "res://assets/sprites/cutouts/ignition_fossil.png",
+        "menu_icon_path": "res://assets/sprites/icons/ignition_fossil.png",
+        "idle_mode": 0,
+        "shiny_hue_shift": 0.14,
+        "signature_move_id": "fire_blast",
+        "cry_path": "res://assets/audio/cries/ignition_fossil.ogg",
+        "respawn_on_ko": true,
+        "respawn_flag": "act3_caldera_cleared"
+      },
+      {
+        "species_id": "conduit_fossil",
+        "display_name": "Conduit Fossil",
+        "era_tag": "Jurassic",
+        "is_fossil_legendary": true,
+        "is_roamer": false,
+        "battle_sprite_path": "res://assets/sprites/cutouts/conduit_fossil.png",
+        "sprite_path": "res://assets/sprites/cutouts/conduit_fossil.png",
+        "menu_icon_path": "res://assets/sprites/icons/conduit_fossil.png",
+        "idle_mode": 0,
+        "shiny_hue_shift": 0.38,
+        "signature_move_id": "thunder",
+        "cry_path": "res://assets/audio/cries/conduit_fossil.ogg",
+        "respawn_on_ko": true,
+        "respawn_flag": "act3_caldera_cleared"
+      },
+      {
+        "species_id": "extinction_fossil",
+        "display_name": "Extinction Fossil",
+        "era_tag": "Cretaceous",
+        "is_fossil_legendary": true,
+        "is_roamer": false,
+        "battle_sprite_path": "res://assets/sprites/cutouts/extinction_fossil.png",
+        "sprite_path": "res://assets/sprites/cutouts/extinction_fossil.png",
+        "menu_icon_path": "res://assets/sprites/icons/extinction_fossil.png",
+        "idle_mode": 2,
+        "shiny_hue_shift": 0.62,
+        "signature_move_id": "precipice_blades",
+        "cry_path": "res://assets/audio/cries/extinction_fossil.ogg",
+        "respawn_on_ko": true,
+        "respawn_flag": "act3_caldera_cleared"
+      }
+    ]
+  },
+  "legendary_order": [
+    "pyrotitan",
+    "zephyrodon",
+    "kretaclaw",
+    "glaciopleur",
+    "fulguiraptor",
+    "mireloth",
+    "sylvasaur",
+    "bronzolith",
+    "aetherwing",
+    "ochregeist",
+    "ambrix",
+    "chicxulux",
+    "accordia"
+  ],
+  "legendaries": {
+    "pyrotitan": {
+      "species_id": "pyrotitan",
+      "dex_id": 152,
+      "display_name": "Pyrotitan",
+      "title_tag": "ERA SOVEREIGN \u00b7 MANTLE TITAN",
+      "tier": "era_sovereign",
+      "category": "Legendary",
+      "era_tag": "Triassic",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "bst": 680,
+      "base_stats": {
+        "hp": 115,
+        "atk": 145,
+        "def": 140,
+        "sp_atk": 100,
+        "sp_def": 95,
+        "spd": 85
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 20,
+        "def": 20,
+        "sp_atk": 20,
+        "sp_def": 15,
+        "spd": 5
+      },
+      "ability_id": "magma_mantle",
+      "hidden_ability_id": "magma_mantle",
+      "signature_move_id": "caldera_collapse",
+      "primal_form_id": "pyrotitan_primal",
+      "sprite_path": "res://assets/sprites/pyrotitan.png",
+      "primal_sprite_path": "res://assets/sprites/pyrotitan_primal.png",
+      "cry_path": "res://assets/audio/cries/pyrotitan.wav",
+      "accent_color": "#FF6424",
+      "secondary_color": "#FFD24D",
+      "boss_level": 76,
+      "habitat": "Worldhearth Magma Caldera",
+      "lore": "Obsidian-armored volcanic titanosaur that shaped the Kindle Isles ring. Molten amber surges along its bronze crest whenever tectonic plates shift.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "flare_blitz"
+        },
+        {
+          "level": 35,
+          "move_id": "stone_edge"
+        },
+        {
+          "level": 50,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 68,
+          "move_id": "caldera_collapse"
+        }
+      ],
+      "shrine_id": "shrine_orig_pyrotitan",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_pyrotitan.tscn",
+      "shrine_zone_id": "caldera_flats",
+      "shrine_coords": {
+        "x": 14,
+        "y": 0,
+        "z": -18
+      },
+      "shrine_title": "WORLDHEARTH MANTLE CRUCIBLE",
+      "cave_theme": "volcanic",
+      "biome_layout": "volcanic_magma_cavern",
+      "arena_theme": "volcanic",
+      "arena_hazard_preset": "caldera_vents",
+      "shrine_bgm": "bgm_shrine_volcanic",
+      "battle_bgm": "bgm_battle_legendary_primal",
+      "ambient_cue": "amb_magma_cavern",
+      "encounter_banner_title": "ERA SOVEREIGN AWAKENS",
+      "encounter_banner_subtitle": "PYROTITAN \u00b7 VOLCANIC MANTLE TITAN",
+      "roar_dialogue_line": "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor in molten amber!",
+      "trophy_plaque_id": "plaque_orig_pyrotitan",
+      "trophy_plaque_title": "PYROTITAN \u00b7 MANTLE SOVEREIGN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_pyrotitan.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/pyrotitan.png",
+      "menu_icon_path": "res://assets/sprites/icons/pyrotitan.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.54,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "worldhearth_observatory",
+      "unlock_act": 3,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "zephyrodon": {
+      "species_id": "zephyrodon",
+      "dex_id": 153,
+      "display_name": "Zephyrodon",
+      "title_tag": "ERA SOVEREIGN \u00b7 SKY JETSTREAM",
+      "tier": "era_sovereign",
+      "category": "Legendary",
+      "era_tag": "Jurassic",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "bst": 680,
+      "base_stats": {
+        "hp": 105,
+        "atk": 120,
+        "def": 95,
+        "sp_atk": 140,
+        "sp_def": 95,
+        "spd": 125
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 20,
+        "def": 10,
+        "sp_atk": 25,
+        "sp_def": 15,
+        "spd": 10
+      },
+      "ability_id": "thermal_updraft",
+      "hidden_ability_id": "thermal_updraft",
+      "signature_move_id": "geyserwind_tempest",
+      "primal_form_id": "zephyrodon_primal",
+      "sprite_path": "res://assets/sprites/zephyrodon.png",
+      "primal_sprite_path": "res://assets/sprites/zephyrodon_primal.png",
+      "cry_path": "res://assets/audio/cries/zephyrodon.wav",
+      "accent_color": "#38E698",
+      "secondary_color": "#FFE064",
+      "boss_level": 76,
+      "habitat": "Geyserwind Sky-Spine",
+      "lore": "Feathered sky-sovereign that rides thermal updrafts between the volcanic peaks, parting monsoon ash clouds with bronze-ringed pinions.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "dragon_pulse"
+        },
+        {
+          "level": 35,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 50,
+          "move_id": "hurricane"
+        },
+        {
+          "level": 68,
+          "move_id": "geyserwind_tempest"
+        }
+      ],
+      "shrine_id": "shrine_orig_zephyrodon",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_zephyrodon.tscn",
+      "shrine_zone_id": "geyserwind_hall",
+      "shrine_coords": {
+        "x": 6,
+        "y": 4,
+        "z": -22
+      },
+      "shrine_title": "GEYSERWIND SKY-SPINE PERCH",
+      "cave_theme": "storm_ruins",
+      "biome_layout": "sky_pillar_summit",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "shrine_bgm": "bgm_shrine_sky_pillar",
+      "battle_bgm": "bgm_battle_legendary_sky",
+      "ambient_cue": "amb_summit_wind",
+      "encounter_banner_title": "ERA SOVEREIGN DESCENDS",
+      "encounter_banner_subtitle": "ZEPHYRODON \u00b7 SKY-SPINE JETSTREAM",
+      "roar_dialogue_line": "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!",
+      "trophy_plaque_id": "plaque_orig_zephyrodon",
+      "trophy_plaque_title": "ZEPHYRODON \u00b7 SKY SOVEREIGN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_zephyrodon.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/zephyrodon.png",
+      "menu_icon_path": "res://assets/sprites/icons/zephyrodon.png",
+      "idle_mode": 1,
+      "shiny_hue_shift": 0.27,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "geyserwind_hall",
+      "unlock_act": 3,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "kretaclaw": {
+      "species_id": "kretaclaw",
+      "dex_id": 154,
+      "display_name": "Kretaclaw",
+      "title_tag": "ERA SOVEREIGN \u00b7 FORGED APEX",
+      "tier": "era_sovereign",
+      "category": "Legendary",
+      "era_tag": "Cretaceous",
+      "types": [
+        "Steel",
+        "Dragon"
+      ],
+      "bst": 670,
+      "base_stats": {
+        "hp": 98,
+        "atk": 148,
+        "def": 114,
+        "sp_atk": 90,
+        "sp_def": 92,
+        "spd": 128
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 24,
+        "def": 14,
+        "sp_atk": 14,
+        "sp_def": 14,
+        "spd": 14
+      },
+      "ability_id": "apex_carapace",
+      "hidden_ability_id": "apex_carapace",
+      "signature_move_id": "extinction_fang",
+      "primal_form_id": "kretaclaw_primal",
+      "sprite_path": "res://assets/sprites/kretaclaw.png",
+      "primal_sprite_path": "res://assets/sprites/kretaclaw_primal.png",
+      "cry_path": "res://assets/audio/cries/kretaclaw.wav",
+      "accent_color": "#D4A04C",
+      "secondary_color": "#64D4FF",
+      "boss_level": 78,
+      "habitat": "Ashcradle Forge Pit",
+      "lore": "Cretaceous apex predator tempered by volcanic iron ore. Its twin obsidian-bronze scythes can cleave basalt armor in a single lunge.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 35,
+          "move_id": "dragon_claw"
+        },
+        {
+          "level": 50,
+          "move_id": "crunch"
+        },
+        {
+          "level": 68,
+          "move_id": "extinction_fang"
+        }
+      ],
+      "shrine_id": "shrine_orig_kretaclaw",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_kretaclaw.tscn",
+      "shrine_zone_id": "ashcradle",
+      "shrine_coords": {
+        "x": -12,
+        "y": 0,
+        "z": -16
+      },
+      "shrine_title": "ASHCRADLE FORGE SANCTUM",
+      "cave_theme": "volcanic",
+      "biome_layout": "volcanic_magma_cavern",
+      "arena_theme": "volcanic",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_volcanic",
+      "battle_bgm": "bgm_battle_legendary_primal",
+      "ambient_cue": "amb_forge_quarry",
+      "encounter_banner_title": "ERA SOVEREIGN STRIKES",
+      "encounter_banner_subtitle": "KRETACLAW \u00b7 CRETACEOUS FORGED APEX",
+      "roar_dialogue_line": "KREEE-TAAHK!! Sparks erupt from bronze-clad claws as Kretaclaw stalks onto the obsidian anvil!",
+      "trophy_plaque_id": "plaque_orig_kretaclaw",
+      "trophy_plaque_title": "KRETACLAW \u00b7 APEX SOVEREIGN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_kretaclaw.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/kretaclaw.png",
+      "menu_icon_path": "res://assets/sprites/icons/kretaclaw.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.08,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "ashcradle",
+      "unlock_act": 3,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "glaciopleur": {
+      "species_id": "glaciopleur",
+      "dex_id": 155,
+      "display_name": "Glaciopleur",
+      "title_tag": "BIOME GUARDIAN \u00b7 PERMAFROST TIDE",
+      "tier": "biome_guardian",
+      "category": "Legendary",
+      "era_tag": "Jurassic",
+      "types": [
+        "Ice",
+        "Water"
+      ],
+      "bst": 590,
+      "base_stats": {
+        "hp": 112,
+        "atk": 82,
+        "def": 102,
+        "sp_atk": 122,
+        "sp_def": 104,
+        "spd": 68
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 5,
+        "def": 12,
+        "sp_atk": 18,
+        "sp_def": 10,
+        "spd": 5
+      },
+      "ability_id": "abyssal_chill",
+      "hidden_ability_id": "abyssal_chill",
+      "signature_move_id": "permafrost_maelstrom",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/glaciopleur.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/glaciopleur.wav",
+      "accent_color": "#5CE4FF",
+      "secondary_color": "#D2F8FF",
+      "boss_level": 70,
+      "habitat": "Frosthearth Sea-Vault",
+      "lore": "Glacial marine plesiosaur guarding the polar channels beneath Frosthearth. Its translucent ice fins refract geothermal glow into aurora arcs.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "surf"
+        },
+        {
+          "level": 35,
+          "move_id": "ice_beam"
+        },
+        {
+          "level": 50,
+          "move_id": "blizzard"
+        },
+        {
+          "level": 64,
+          "move_id": "permafrost_maelstrom"
+        }
+      ],
+      "shrine_id": "shrine_orig_glaciopleur",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_glaciopleur.tscn",
+      "shrine_zone_id": "frosthearth",
+      "shrine_coords": {
+        "x": -18,
+        "y": 0,
+        "z": -10
+      },
+      "shrine_title": "FROSTHEARTH SEA-VAULT",
+      "cave_theme": "glacial",
+      "biome_layout": "permafrost_chasm",
+      "arena_theme": "coastal",
+      "arena_hazard_preset": "storm_conduits",
+      "shrine_bgm": "bgm_shrine_glacial",
+      "battle_bgm": "bgm_battle_legendary_ice",
+      "ambient_cue": "amb_ice_chasm",
+      "encounter_banner_title": "BIOME GUARDIAN BREACHES",
+      "encounter_banner_subtitle": "GLACIOPLEUR \u00b7 PERMAFROST BASIN",
+      "roar_dialogue_line": "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!",
+      "trophy_plaque_id": "plaque_orig_glaciopleur",
+      "trophy_plaque_title": "GLACIOPLEUR \u00b7 FROST GUARDIAN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_glaciopleur.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/glaciopleur.png",
+      "menu_icon_path": "res://assets/sprites/icons/glaciopleur.png",
+      "idle_mode": 2,
+      "shiny_hue_shift": 0.72,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "frosthearth",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "fulguiraptor": {
+      "species_id": "fulguiraptor",
+      "dex_id": 156,
+      "display_name": "Fulguiraptor",
+      "title_tag": "BIOME GUARDIAN \u00b7 STORM-GLASS HUNTER",
+      "tier": "biome_guardian",
+      "category": "Legendary",
+      "era_tag": "Cretaceous",
+      "types": [
+        "Electric",
+        "Dark"
+      ],
+      "bst": 590,
+      "base_stats": {
+        "hp": 82,
+        "atk": 124,
+        "def": 76,
+        "sp_atk": 106,
+        "sp_def": 78,
+        "spd": 124
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 18,
+        "def": 4,
+        "sp_atk": 10,
+        "sp_def": 4,
+        "spd": 14
+      },
+      "ability_id": "ash_squall_hunter",
+      "hidden_ability_id": "ash_squall_hunter",
+      "ability_cooldown_sec": 8.0,
+      "signature_move_id": "voltaic_ambush",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/fulguiraptor.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/fulguiraptor.wav",
+      "accent_color": "#FFE038",
+      "secondary_color": "#7452D8",
+      "boss_level": 70,
+      "habitat": "Sparkcrag Storm-Roost",
+      "lore": "Nocturnal storm-glass dromaeosaur that hunts along lightning-fused basalt ridges, dashing between arcs faster than thunder echoes.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "thunderbolt"
+        },
+        {
+          "level": 35,
+          "move_id": "crunch"
+        },
+        {
+          "level": 50,
+          "move_id": "volt_switch"
+        },
+        {
+          "level": 64,
+          "move_id": "voltaic_ambush"
+        }
+      ],
+      "shrine_id": "shrine_orig_fulguiraptor",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_fulguiraptor.tscn",
+      "shrine_zone_id": "sparkcrag_city",
+      "shrine_coords": {
+        "x": 18,
+        "y": 2,
+        "z": -14
+      },
+      "shrine_title": "SPARKCRAG STORM-ROOST",
+      "cave_theme": "storm_ruins",
+      "biome_layout": "sky_pillar_summit",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "shrine_bgm": "bgm_shrine_sky_pillar",
+      "battle_bgm": "bgm_battle_legendary_sky",
+      "ambient_cue": "amb_mountain_wind",
+      "encounter_banner_title": "BIOME GUARDIAN AMBUSHES",
+      "encounter_banner_subtitle": "FULGUIRAPTOR \u00b7 STORM-GLASS HUNTER",
+      "roar_dialogue_line": "KZZT-RAAAK!! Violet arcs dance over obsidian spires as Fulguiraptor leaps from the storm-shadow!",
+      "trophy_plaque_id": "plaque_orig_fulguiraptor",
+      "trophy_plaque_title": "FULGUIRAPTOR \u00b7 STORM GUARDIAN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_fulguiraptor.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/fulguiraptor.png",
+      "menu_icon_path": "res://assets/sprites/icons/fulguiraptor.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.48,
+      "is_roamer": true,
+      "respawn_on_ko": true,
+      "respawn_flag": "act2_ash_squall_triggered",
+      "zone_id": "sparkcrag",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "mireloth": {
+      "species_id": "mireloth",
+      "dex_id": 157,
+      "display_name": "Mireloth",
+      "title_tag": "BIOME GUARDIAN \u00b7 TAR-BOG KEEPER",
+      "tier": "biome_guardian",
+      "category": "Legendary",
+      "era_tag": "Triassic",
+      "types": [
+        "Poison",
+        "Ground"
+      ],
+      "bst": 585,
+      "base_stats": {
+        "hp": 120,
+        "atk": 102,
+        "def": 108,
+        "sp_atk": 105,
+        "sp_def": 95,
+        "spd": 55
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 10,
+        "def": 14,
+        "sp_atk": 14,
+        "sp_def": 12,
+        "spd": 0
+      },
+      "ability_id": "boiling_pitch",
+      "hidden_ability_id": "boiling_pitch",
+      "signature_move_id": "primordial_mire",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/mireloth.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/mireloth.wav",
+      "accent_color": "#A852E0",
+      "secondary_color": "#C89A48",
+      "boss_level": 70,
+      "habitat": "Bogstilt Amber Mire",
+      "lore": "Ancient bog guardian draped in bioluminescent peat and tar-amber nodules. It preserves fallen fossils beneath Bogstilt's silent marsh.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "sludge_bomb"
+        },
+        {
+          "level": 35,
+          "move_id": "earth_power"
+        },
+        {
+          "level": 50,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 64,
+          "move_id": "primordial_mire"
+        }
+      ],
+      "shrine_id": "shrine_orig_mireloth",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_mireloth.tscn",
+      "shrine_zone_id": "bogstilt",
+      "shrine_coords": {
+        "x": -10,
+        "y": 0,
+        "z": 12
+      },
+      "shrine_title": "BOGSTILT AMBER MIRE",
+      "cave_theme": "overgrown_shrine",
+      "biome_layout": "abyssal_sea_cave",
+      "arena_theme": "forest",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_abyssal",
+      "battle_bgm": "bgm_battle_legendary_abyssal",
+      "ambient_cue": "amb_marsh_crickets",
+      "encounter_banner_title": "BIOME GUARDIAN EMERGES",
+      "encounter_banner_subtitle": "MIRELOTH \u00b7 PRIMORDIAL TAR KEEPER",
+      "roar_dialogue_line": "MUUUR-LOOOTH!! Bubbling amber pitch parts as Mireloth rises from the sunken Triassic mire!",
+      "trophy_plaque_id": "plaque_orig_mireloth",
+      "trophy_plaque_title": "MIRELOTH \u00b7 MIRE GUARDIAN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_mireloth.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/mireloth.png",
+      "menu_icon_path": "res://assets/sprites/icons/mireloth.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.31,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "bogstilt",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "sylvasaur": {
+      "species_id": "sylvasaur",
+      "dex_id": 158,
+      "display_name": "Sylvasaur",
+      "title_tag": "BIOME GUARDIAN \u00b7 CYCAD MATRIARCH",
+      "tier": "biome_guardian",
+      "category": "Legendary",
+      "era_tag": "Jurassic",
+      "types": [
+        "Grass",
+        "Fairy"
+      ],
+      "bst": 600,
+      "base_stats": {
+        "hp": 114,
+        "atk": 78,
+        "def": 96,
+        "sp_atk": 124,
+        "sp_def": 112,
+        "spd": 76
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 4,
+        "def": 10,
+        "sp_atk": 16,
+        "sp_def": 14,
+        "spd": 6
+      },
+      "ability_id": "primeval_renewal",
+      "hidden_ability_id": "primeval_renewal",
+      "signature_move_id": "cycad_bloom",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/sylvasaur.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/sylvasaur.wav",
+      "accent_color": "#52E87A",
+      "secondary_color": "#FF98DC",
+      "boss_level": 72,
+      "habitat": "Cycad Spire Sacred Grove",
+      "lore": "Blossom-crowned canopy sauropod whose footsteps awaken dormant prehistoric spores and weave tranquil fairy pollen across Cycad Spire.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "giga_drain"
+        },
+        {
+          "level": 35,
+          "move_id": "moonblast"
+        },
+        {
+          "level": 50,
+          "move_id": "energy_ball"
+        },
+        {
+          "level": 64,
+          "move_id": "cycad_bloom"
+        }
+      ],
+      "shrine_id": "shrine_orig_sylvasaur",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_sylvasaur.tscn",
+      "shrine_zone_id": "cycad_spire",
+      "shrine_coords": {
+        "x": 8,
+        "y": 1,
+        "z": 16
+      },
+      "shrine_title": "CYCAD SPIRE SACRED GROVE",
+      "cave_theme": "overgrown_shrine",
+      "biome_layout": "ancient_columned_ruin",
+      "arena_theme": "forest",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_ancient_ruin",
+      "battle_bgm": "bgm_battle_legendary_psychic",
+      "ambient_cue": "amb_marsh_crickets",
+      "encounter_banner_title": "BIOME GUARDIAN BLOOMS",
+      "encounter_banner_subtitle": "SYLVASAUR \u00b7 CYCAD SANCTUARY",
+      "roar_dialogue_line": "SYLL-VAAAH!! Golden fairy pollen drifts through ancient fronds as Sylvasaur greets your arrival!",
+      "trophy_plaque_id": "plaque_orig_sylvasaur",
+      "trophy_plaque_title": "SYLVASAUR \u00b7 CANOPY GUARDIAN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_sylvasaur.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/sylvasaur.png",
+      "menu_icon_path": "res://assets/sprites/icons/sylvasaur.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.19,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "cycad_spire",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "bronzolith": {
+      "species_id": "bronzolith",
+      "dex_id": 159,
+      "display_name": "Bronzolith",
+      "title_tag": "ACCORD CONSTRUCT \u00b7 CARVED SENTINEL",
+      "tier": "accord_construct",
+      "category": "Legendary",
+      "era_tag": "Triassic",
+      "types": [
+        "Rock",
+        "Steel"
+      ],
+      "bst": 580,
+      "base_stats": {
+        "hp": 100,
+        "atk": 115,
+        "def": 150,
+        "sp_atk": 65,
+        "sp_def": 105,
+        "spd": 45
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 15,
+        "def": 20,
+        "sp_atk": 0,
+        "sp_def": 15,
+        "spd": 0
+      },
+      "ability_id": "carved_bastion",
+      "hidden_ability_id": "carved_bastion",
+      "signature_move_id": "crucible_slam",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/bronzolith.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/bronzolith.wav",
+      "accent_color": "#C89048",
+      "secondary_color": "#F4B438",
+      "boss_level": 72,
+      "habitat": "Basalt Haven Crucible",
+      "lore": "Ancient paleo-tech sentinel sculpted from interlocking basalt monoliths and hammered bronze ammonite plates powered by an eternal amber heart.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 35,
+          "move_id": "stone_edge"
+        },
+        {
+          "level": 50,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 64,
+          "move_id": "crucible_slam"
+        }
+      ],
+      "shrine_id": "shrine_orig_bronzolith",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_bronzolith.tscn",
+      "shrine_zone_id": "basalt_haven",
+      "shrine_coords": {
+        "x": -16,
+        "y": 0,
+        "z": 6
+      },
+      "shrine_title": "BASALT HAVEN BRONZE CRUCIBLE",
+      "cave_theme": "astral_rift",
+      "biome_layout": "ancient_columned_ruin",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_ancient_ruin",
+      "battle_bgm": "bgm_battle_legendary_temporal",
+      "ambient_cue": "amb_ancient_ruin",
+      "encounter_banner_title": "ACCORD CONSTRUCT ACTIVATES",
+      "encounter_banner_subtitle": "BRONZOLITH \u00b7 CARVED BASALT AEGIS",
+      "roar_dialogue_line": "BRRR-ZZON!! Bronze rivets lock into resonance as Bronzolith steps off the carved basalt plinth!",
+      "trophy_plaque_id": "plaque_orig_bronzolith",
+      "trophy_plaque_title": "BRONZOLITH \u00b7 ACCORD SENTINEL",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_bronzolith.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/bronzolith.png",
+      "menu_icon_path": "res://assets/sprites/icons/bronzolith.png",
+      "idle_mode": 0,
+      "shiny_hue_shift": 0.89,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "basalt_haven",
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "aetherwing": {
+      "species_id": "aetherwing",
+      "dex_id": 160,
+      "display_name": "Aetherwing",
+      "title_tag": "ACCORD CONSTRUCT \u00b7 ASTROLABE HERALD",
+      "tier": "accord_construct",
+      "category": "Legendary",
+      "era_tag": "Jurassic",
+      "types": [
+        "Psychic",
+        "Flying"
+      ],
+      "bst": 590,
+      "base_stats": {
+        "hp": 88,
+        "atk": 72,
+        "def": 84,
+        "sp_atk": 128,
+        "sp_def": 106,
+        "spd": 112
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 0,
+        "def": 6,
+        "sp_atk": 18,
+        "sp_def": 12,
+        "spd": 14
+      },
+      "ability_id": "geyser_resonance",
+      "hidden_ability_id": "geyser_resonance",
+      "signature_move_id": "harmonic_gale",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/aetherwing.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/aetherwing.wav",
+      "accent_color": "#7CE0FF",
+      "secondary_color": "#F4A236",
+      "boss_level": 72,
+      "habitat": "Drakeperch Astrolabe Spire",
+      "lore": "Celestial archaeopteryx construct crowned by spinning bronze astrolabe rings that map prehistoric star charts across the Kindle Isles sky.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "psychic"
+        },
+        {
+          "level": 35,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 50,
+          "move_id": "recover"
+        },
+        {
+          "level": 64,
+          "move_id": "harmonic_gale"
+        }
+      ],
+      "shrine_id": "shrine_orig_aetherwing",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_aetherwing.tscn",
+      "shrine_zone_id": "drakeperch",
+      "shrine_coords": {
+        "x": 16,
+        "y": 4,
+        "z": -6
+      },
+      "shrine_title": "DRAKEPERCH ASTROLABE SPIRE",
+      "cave_theme": "storm_ruins",
+      "biome_layout": "sky_pillar_summit",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "shrine_bgm": "bgm_shrine_sky_pillar",
+      "battle_bgm": "bgm_battle_legendary_psychic",
+      "ambient_cue": "amb_summit_wind",
+      "encounter_banner_title": "ACCORD CONSTRUCT RESONATES",
+      "encounter_banner_subtitle": "AETHERWING \u00b7 CELESTIAL ASTROLABE",
+      "roar_dialogue_line": "AEE-THERRR!! Spinning bronze rings chime in unison as Aetherwing descends on luminous psychic pinions!",
+      "trophy_plaque_id": "plaque_orig_aetherwing",
+      "trophy_plaque_title": "AETHERWING \u00b7 ASTROLABE CONSTRUCT",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_aetherwing.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/aetherwing.png",
+      "menu_icon_path": "res://assets/sprites/icons/aetherwing.png",
+      "idle_mode": 1,
+      "shiny_hue_shift": 0.44,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "drakeperch",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "ochregeist": {
+      "species_id": "ochregeist",
+      "dex_id": 161,
+      "display_name": "Ochregeist",
+      "title_tag": "ACCORD CONSTRUCT \u00b7 CANYON PHANTOM",
+      "tier": "accord_construct",
+      "category": "Legendary",
+      "era_tag": "Triassic",
+      "types": [
+        "Ghost",
+        "Ground"
+      ],
+      "bst": 590,
+      "base_stats": {
+        "hp": 94,
+        "atk": 96,
+        "def": 104,
+        "sp_atk": 120,
+        "sp_def": 98,
+        "spd": 78
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 8,
+        "def": 12,
+        "sp_atk": 16,
+        "sp_def": 10,
+        "spd": 4
+      },
+      "ability_id": "ossuary_echo",
+      "hidden_ability_id": "ossuary_echo",
+      "signature_move_id": "amber_requiem",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/ochregeist.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/ochregeist.wav",
+      "accent_color": "#C86EFF",
+      "secondary_color": "#E68E3C",
+      "boss_level": 72,
+      "habitat": "Ochre Basin Fossil Crypt",
+      "lore": "Spectral fossil guardian bound within carved ochre stone and bronze funeral seals. It honors every prehistoric lineage resting in the strata.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "shadow_ball"
+        },
+        {
+          "level": 35,
+          "move_id": "earth_power"
+        },
+        {
+          "level": 50,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 64,
+          "move_id": "amber_requiem"
+        }
+      ],
+      "shrine_id": "shrine_orig_ochregeist",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_ochregeist.tscn",
+      "shrine_zone_id": "ochrebasin",
+      "shrine_coords": {
+        "x": -6,
+        "y": 0,
+        "z": -14
+      },
+      "shrine_title": "OCHRE BASIN FOSSIL CRYPT",
+      "cave_theme": "astral_rift",
+      "biome_layout": "ancient_columned_ruin",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_ancient_ruin",
+      "battle_bgm": "bgm_battle_legendary_temporal",
+      "ambient_cue": "amb_ancient_ruin",
+      "encounter_banner_title": "ACCORD CONSTRUCT UNSEALS",
+      "encounter_banner_subtitle": "OCHREGEIST \u00b7 CANYON FOSSIL WRAITH",
+      "roar_dialogue_line": "OOO-KREEH!! Sandstone dust spirals around bronze runes as Ochregeist coalesces above the crypt!",
+      "trophy_plaque_id": "plaque_orig_ochregeist",
+      "trophy_plaque_title": "OCHREGEIST \u00b7 CRYPT CONSTRUCT",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_ochregeist.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/ochregeist.png",
+      "menu_icon_path": "res://assets/sprites/icons/ochregeist.png",
+      "idle_mode": 2,
+      "shiny_hue_shift": 0.81,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "ochrebasin",
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "ambrix": {
+      "species_id": "ambrix",
+      "dex_id": 162,
+      "display_name": "Ambrix",
+      "title_tag": "MYTHICAL ANOMALY \u00b7 STASIS KEEPER",
+      "tier": "mythical_anomaly",
+      "category": "Mythical",
+      "era_tag": "Triassic",
+      "types": [
+        "Bug",
+        "Psychic"
+      ],
+      "bst": 600,
+      "base_stats": {
+        "hp": 92,
+        "atk": 82,
+        "def": 96,
+        "sp_atk": 126,
+        "sp_def": 104,
+        "spd": 100
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 5,
+        "def": 10,
+        "sp_atk": 20,
+        "sp_def": 15,
+        "spd": 10
+      },
+      "ability_id": "amber_stasis",
+      "hidden_ability_id": "amber_stasis",
+      "ability_uses_per_battle": 1,
+      "signature_move_id": "epoch_stasis",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/ambrix.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/ambrix.wav",
+      "accent_color": "#FFB838",
+      "secondary_color": "#58F2D8",
+      "boss_level": 75,
+      "habitat": "Tideglass Amber Hollow",
+      "lore": "Mythical amber-winged dragonfly-scarab capable of suspending moments in golden resin. Every prism facet along its wings remembers a vanished epoch.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "psychic"
+        },
+        {
+          "level": 35,
+          "move_id": "x_scissor"
+        },
+        {
+          "level": 50,
+          "move_id": "recover"
+        },
+        {
+          "level": 68,
+          "move_id": "epoch_stasis"
+        }
+      ],
+      "shrine_id": "shrine_orig_ambrix",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_ambrix.tscn",
+      "shrine_zone_id": "tideglass_cove",
+      "shrine_coords": {
+        "x": 14,
+        "y": 0,
+        "z": 10
+      },
+      "shrine_title": "TIDEGLASS AMBER HOLLOW",
+      "cave_theme": "abyssal",
+      "biome_layout": "abyssal_sea_cave",
+      "arena_theme": "coastal",
+      "arena_hazard_preset": "storm_conduits",
+      "shrine_bgm": "bgm_shrine_abyssal",
+      "battle_bgm": "bgm_battle_legendary_psychic",
+      "ambient_cue": "amb_coastal_waves",
+      "encounter_banner_title": "MYTHICAL ANOMALY MATERIALIZES",
+      "encounter_banner_subtitle": "AMBRIX \u00b7 KEEPER OF GOLDEN STASIS",
+      "roar_dialogue_line": "CHIII-RIIIX!! Suspended amber droplets freeze mid-air as Ambrix shimmers into the hollow!",
+      "trophy_plaque_id": "plaque_orig_ambrix",
+      "trophy_plaque_title": "AMBRIX \u00b7 STASIS MYTHICAL",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_ambrix.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/ambrix.png",
+      "menu_icon_path": "res://assets/sprites/icons/ambrix.png",
+      "idle_mode": 2,
+      "shiny_hue_shift": 0.51,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "tideglass_cove",
+      "unlock_act": 2,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "chicxulux": {
+      "species_id": "chicxulux",
+      "dex_id": 163,
+      "display_name": "Chicxulux",
+      "title_tag": "MYTHICAL ANOMALY \u00b7 EXTINCTION CORE",
+      "tier": "mythical_anomaly",
+      "category": "Mythical",
+      "era_tag": "Cretaceous",
+      "types": [
+        "Fire",
+        "Dark"
+      ],
+      "bst": 640,
+      "base_stats": {
+        "hp": 104,
+        "atk": 118,
+        "def": 92,
+        "sp_atk": 134,
+        "sp_def": 90,
+        "spd": 102
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 18,
+        "def": 8,
+        "sp_atk": 24,
+        "sp_def": 8,
+        "spd": 12
+      },
+      "ability_id": "impact_horizon",
+      "hidden_ability_id": "impact_horizon",
+      "signature_move_id": "impact_winter",
+      "primal_form_id": "",
+      "sprite_path": "res://assets/sprites/chicxulux.png",
+      "primal_sprite_path": "",
+      "cry_path": "res://assets/audio/cries/chicxulux.wav",
+      "accent_color": "#FF4830",
+      "secondary_color": "#9B48FF",
+      "boss_level": 80,
+      "habitat": "Rimwatch Crater Chasm",
+      "lore": "A blazing meteoric wyrm forged from the K-Pg impact ember. It slumbers deep beneath Rimwatch until the stars align over the volcanic rim.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "fire_blast"
+        },
+        {
+          "level": 35,
+          "move_id": "dark_pulse"
+        },
+        {
+          "level": 50,
+          "move_id": "flamethrower"
+        },
+        {
+          "level": 70,
+          "move_id": "impact_winter"
+        }
+      ],
+      "shrine_id": "shrine_orig_chicxulux",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_chicxulux.tscn",
+      "shrine_zone_id": "rimwatch_camp",
+      "shrine_coords": {
+        "x": 0,
+        "y": 2,
+        "z": -24
+      },
+      "shrine_title": "RIMWATCH IMPACT CHASM",
+      "cave_theme": "volcanic",
+      "biome_layout": "volcanic_magma_cavern",
+      "arena_theme": "volcanic",
+      "arena_hazard_preset": "caldera_vents",
+      "shrine_bgm": "bgm_shrine_volcanic",
+      "battle_bgm": "bgm_battle_legendary_primal",
+      "ambient_cue": "amb_magma_cavern",
+      "encounter_banner_title": "MYTHICAL ANOMALY IGNITES",
+      "encounter_banner_subtitle": "CHICXULUX \u00b7 K-PG EXTINCTION CORE",
+      "roar_dialogue_line": "CHIIK-SHUUUL!! Twilight ash swallows the crater rim as Chicxulux tears open its meteoric shell!",
+      "trophy_plaque_id": "plaque_orig_chicxulux",
+      "trophy_plaque_title": "CHICXULUX \u00b7 EXTINCTION MYTHICAL",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_chicxulux.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/chicxulux.png",
+      "menu_icon_path": "res://assets/sprites/icons/chicxulux.png",
+      "idle_mode": 2,
+      "shiny_hue_shift": 0.23,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "rimwatch_camp",
+      "unlock_act": 3,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    "accordia": {
+      "species_id": "accordia",
+      "dex_id": 164,
+      "display_name": "Accordia",
+      "title_tag": "MYTHICAL ANOMALY \u00b7 PRIMEVAL ACCORD",
+      "tier": "mythical_anomaly",
+      "category": "Mythical",
+      "era_tag": "Post-Game",
+      "types": [
+        "Dragon",
+        "Fairy"
+      ],
+      "bst": 680,
+      "base_stats": {
+        "hp": 108,
+        "atk": 104,
+        "def": 106,
+        "sp_atk": 142,
+        "sp_def": 112,
+        "spd": 108
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 16,
+        "def": 14,
+        "sp_atk": 24,
+        "sp_def": 16,
+        "spd": 10
+      },
+      "ability_id": "heart_of_the_accord",
+      "hidden_ability_id": "heart_of_the_accord",
+      "signature_move_id": "primal_covenant",
+      "primal_form_id": "accordia_primal",
+      "sprite_path": "res://assets/sprites/accordia.png",
+      "primal_sprite_path": "res://assets/sprites/accordia_primal.png",
+      "cry_path": "res://assets/audio/cries/accordia.wav",
+      "accent_color": "#FFE066",
+      "secondary_color": "#FF84D8",
+      "boss_level": 84,
+      "habitat": "Worldhearth Accord Sanctum",
+      "lore": "The radiant Mythical Sovereign that bound the Kindle Isles in an ancient covenant of bronze, amber, and starlight\u2014protecting prehistoric life across epochs.",
+      "learnset": [
+        {
+          "level": 1,
+          "move_id": "dragon_pulse"
+        },
+        {
+          "level": 35,
+          "move_id": "moonblast"
+        },
+        {
+          "level": 55,
+          "move_id": "recover"
+        },
+        {
+          "level": 72,
+          "move_id": "primal_covenant"
+        }
+      ],
+      "shrine_id": "shrine_orig_accordia",
+      "shrine_scene_path": "res://overworld/sanctuaries/shrine_orig_accordia.tscn",
+      "shrine_zone_id": "epoch_citadel_approach",
+      "shrine_coords": {
+        "x": 0,
+        "y": 6,
+        "z": -30
+      },
+      "shrine_title": "WORLDHEARTH ACCORD SANCTUM",
+      "cave_theme": "astral_rift",
+      "biome_layout": "ancient_columned_ruin",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "tectonic_pulses",
+      "shrine_bgm": "bgm_shrine_ancient_ruin",
+      "battle_bgm": "bgm_battle_legendary_temporal",
+      "ambient_cue": "amb_ancient_ruin",
+      "encounter_banner_title": "THE PRIMEVAL ACCORD AWAKENS",
+      "encounter_banner_subtitle": "ACCORDIA \u00b7 SOVEREIGN OF THE EPOCH",
+      "roar_dialogue_line": "AAA-COOR-DIAAA!! Bronze ammonite rings illuminate the heavens as Accordia answers your covenant!",
+      "trophy_plaque_id": "plaque_orig_accordia",
+      "trophy_plaque_title": "ACCORDIA \u00b7 ACCORD SOVEREIGN",
+      "trophy_icon_path": "res://assets/ui/icons/plaque_orig_accordia.png",
+      "is_fossil_legendary": false,
+      "battle_sprite_path": "res://assets/sprites/accordia.png",
+      "menu_icon_path": "res://assets/sprites/icons/accordia.png",
+      "idle_mode": 2,
+      "shiny_hue_shift": 0.66,
+      "is_roamer": false,
+      "respawn_on_ko": true,
+      "respawn_flag": "act3_caldera_cleared",
+      "zone_id": "obsidian_ossuary",
+      "unlock_act": 3,
+      "unlock_flag": "act3_caldera_cleared",
+      "required_accord_seals": 1
+    }
+  }
+}

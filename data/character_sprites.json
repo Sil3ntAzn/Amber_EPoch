@@ -35,14 +35,14 @@
     },
     "vesper": {
       "name": "Dr. Vesper",
-      "role": "Stratigraphic Syndicate Director",
+      "role": "Team Talon Director",
       "walk_sheet": "res://assets/characters/main_characters/overworld/vesper_walk.png",
       "portrait": "res://assets/portraits/vesper.png",
       "trainer": "res://assets/characters/main_characters/trainers/vesper.png"
     },
     "talon_grunt": {
-      "name": "Syndicate Talon Grunt",
-      "role": "Stratigraphic Syndicate",
+      "name": "Team Talon Grunt",
+      "role": "Team Talon",
       "walk_sheet": "res://assets/characters/main_characters/overworld/talon_grunt_walk.png",
       "portrait": "res://assets/portraits/talon_grunt.png",
       "trainer": "res://assets/characters/main_characters/trainers/talon_grunt.png"

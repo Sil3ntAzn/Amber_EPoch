@@ -1,0 +1,22 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/world/buildings/prehistoric_building_prefab.gd" id="1_prefab"]
+
+[node name="GinkgoLab" type="StaticBody2D"]
+z_index = 0
+y_sort_enabled = true
+texture_filter = 1
+script = ExtResource("1_prefab")
+prefab_kind = "ginkgo_lab"
+building_preset = "paleo_lab"
+building_id = "ginkgo_lab"
+building_title = "PROF. GINKGO'S LAB"
+plaque_short_label = "GINKGO LAB"
+interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
+footprint_size = Vector2(100, 62)
+facade_height = 54.0
+roof_height = 36.0
+door_width = 28.0
+accent_color = Color(0.18, 0.92, 0.98, 1.0)
+hologram_icon = "dna"
+exit_tile_offset = Vector2(0, 22)

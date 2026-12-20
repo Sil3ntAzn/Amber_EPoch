@@ -1,0 +1,366 @@
+{
+  "version": 1,
+  "fusion_reactions": {
+    "double_fusion_combos": {
+      "fire+water": [
+        "[mood=surprised]Whoa—a {name}?! {head} heat fused straight onto {body} fins? [mood=happy]It's a walking geothermal kettle!",
+        "[mood=happy]My goggles fogged up just looking at your {types} fusion—that steam pressure could brew Paleo-Stew in three seconds!"
+      ],
+      "fire+grass": [
+        "Hold everything! You spliced {head} flames with {body} foliage to make {name}?!",
+        "A {types} combo that somehow doesn't turn itself into roasted fern salad... the Fuse Crucible really is magic!"
+      ],
+      "fire+ice": [
+        "Wait—is your {name} scorching hot or freezing cold?! Both at once?!",
+        "Splicing {head} and {body} into a {types} paradox makes my thermometer spin in circles!"
+      ],
+      "fire+rock": [
+        "Now THAT'S a volcanic powerhouse! Your {name} looks like {head} lava poured straight into {body} basalt!",
+        "A {types} fusion walking through {town}—careful not to melt the flagstones!"
+      ],
+      "fire+steel": [
+        "A {types} splice?! Your {name} looks like it stepped straight off a prehistoric forge anvil!",
+        "{head} embers running through {body} plating—our Apricorn Smithy is jealous already!"
+      ],
+      "water+electric": [
+        "Zappy fins?! You fused {head} and {body} into a {types} {name}?!",
+        "Note to self: never challenge a {types} fusion near a puddle in {town}!"
+      ],
+      "water+grass": [
+        "A self-watering jungle partner! Your {name} blends {head} and {body} like a walking oasis!",
+        "Look how glossy those {types} scales look—it barely needs a raincloud to stay fresh!"
+      ],
+      "water+rock": [
+        "A walking coral-basalt fortress! Your {name} carries {head} and {body} traits like a reef titan!",
+        "Tidepool researchers would fight over sketches of a {types} splice like that!"
+      ],
+      "rock+steel": [
+        "Sweet ammonites—your {name} is basically a walking bunker with legs!",
+        "Fusing {head} and {body} into a {types} juggernaut? Good luck to any Warden trying to dent that armor!"
+      ],
+      "grass+poison": [
+        "Whoa, a {types} {name}! Half ancient fern, half wild apothecary!",
+        "Bogstilt herbalists would trade half their drying racks just to study {head} spliced with {body}!"
+      ],
+      "bug+rock": [
+        "A {types} fusion?! Your {name} looks like an excavation drill that learned how to smile!",
+        "{head} instincts on a {body} chassis—no fossil vein in the Basin stands a chance!"
+      ],
+      "electric+flying": [
+        "Did the air just crackle?! Your {name} looks like a thundercloud wearing {body} wings!",
+        "A {types} fusion could race Sparkcrag's wind-wheels and lap them twice!"
+      ],
+      "dragon+fire": [
+        "By the Prime Fossils—a {types} {name}?! That's pure Mesozoic apex energy right there!",
+        "Combining {head} and {body} makes every shadow on the plaza feel ten feet taller!"
+      ],
+      "dragon+steel": [
+        "Armored drake perfection! Your {name} blends {head} might with {body} alloy like a living relic!",
+        "If Team Talon spots a {types} sovereign like that, their grunts are going to sprint for the hills!"
+      ]
+    },
+    "personas": {
+      "splicer_researcher": {
+        "triple": [
+          "[mood=surprised]HOLD MY CLIPBOARD! Is that a stabilized TRI-CORE {name}—{head}, {body}, AND {third} resonating in one body?!",
+          "[mood=happy]Three distinct Mesozoic genomes harmonized into {types} resonance?! Wait till Professor Ginkgo sees my field log from {town}!"
+        ],
+        "double": [
+          "[mood=surprised]Fascinating! Look at the amber-seam harmonics on your {name}—{head}'s neural crest grafted seamlessly onto {body}'s frame!",
+          "[mood=happy]A live {types} Crucible splice right here in {town}! Tell me: did you test the DNA Reverser flip before locking in that silhouette?"
+        ],
+        "non_fused": [
+          "[mood=happy]Your {name} has super clean {types} resonance! Ever thought about testing a splice with another partner at the Fuse Crucible?",
+          "[mood=neutral]You can always flip Head and Body with a DNA Reverser—or separate cleanly anytime with zero harm!"
+        ]
+      },
+      "curious_kid": {
+        "triple": [
+          "[mood=surprised]WHOAAA!! IT'S GOT THREE DINOS IN ONE!! Is {name} like... {head} plus {body} PLUS {third}?!",
+          "[mood=happy]That's the coolest {types} mega-monster in all of {town}! Bet it eats triple portions at the campfire!"
+        ],
+        "double": [
+          "[mood=surprised]Whoa, wait a second! Is your {name} a {head} wearing {body} pajamas, or a {body} with a {head} hat?!",
+          "[mood=happy]Hehe, a {types} fusion is SO cool! Do both halves argue over which berry tastes better?!"
+        ],
+        "non_fused": [
+          "[mood=happy]Hey, nice {name}! My older sister says if you fuse two dinos at the Crucible, you get a brand-new double-cool monster!",
+          "[mood=happy]If I ever fuse a Tricerock with a Pteravolt, I'm naming it 'Lightning Bonk'!"
+        ]
+      },
+      "skeptical_elder": {
+        "triple": [
+          "[mood=surprised]Merciful Worldhearth... {head}, {body}, AND {third} stitched together into {name}?! Back in my day, one dinosaur was plenty of trouble!",
+          "[mood=happy]Hmph... alright, I'll admit it—seeing a calm, loyal {types} Tri-Core walking beside you in {town} almost wins this old fossil over."
+        ],
+        "double": [
+          "[mood=angry]Good grief, what did the Crucible cooks bolt together now?! Half {head}, half {body}... and it answers to {name}?!",
+          "[mood=happy]Kids these days splicing {types} traits like soup recipes! ...Still, it looks mighty happy trudging along behind you."
+        ],
+        "non_fused": [
+          "[mood=happy]Ah, a good old-fashioned, single-piece {name}! Refreshing to see a partner in {town} that hasn't been shuffled like fossil cards.",
+          "[mood=angry]Mark my words—those Crucible researchers are one espresso away from fusing a teapot with a Trilobug."
+        ]
+      },
+      "general": {
+        "triple": [
+          "No way—that's a legendary Tri-Core {name} ({head} × {body} × {third})! Everybody in {town} is staring in awe!",
+          "The {types} aura radiating off a three-way splice like that feels straight out of the Accord legends!"
+        ],
+        "double": [
+          "Wait—your {name} is a Fuse Crucible splice of {head} and {body}?! What a wild {types} combo!",
+          "Folks in {town} love spotting custom fusions—you never know what silhouette is strolling into the plaza next!"
+        ]
+      }
+    }
+  },
+  "micro_quests": {
+    "basalt_haven": {
+      "id": "mq_basalt_forge_heat",
+      "zone_id": "basalt_haven",
+      "title": "Kiln Check: Bring the Heat!",
+      "client": "Apricorn Smithy Apprentice",
+      "blurb": "Our kiln thermometer melted—again! Show me any Fire-type partner (or Fire fusion) in your party so I can eyeball the exact ember temperature.",
+      "req_type": "party_any_type",
+      "req_types": ["fire"],
+      "req_summary": "Have a Fire-type partner in your active party",
+      "completion_line": "YES! That exact orange-gold flame hue! Take these Heavy Balls and ₽600 before the foreman notices the broken gauge!",
+      "reward_pok_dollars": 600,
+      "reward_gold": 600,
+      "reward_items": [
+        { "id": "heavy_ball", "qty": 3, "label": "Heavy Ball" }
+      ]
+    },
+    "ochrebasin": {
+      "id": "mq_ochre_mineral_appraiser",
+      "zone_id": "ochrebasin",
+      "title": "Mineral Scratch-Test Volunteer",
+      "client": "Fossil Appraiser Orin",
+      "blurb": "My Mohs hardness chart is missing its top tier! Bring any Rock or Steel partner (Tricerock, Ankylith, Trilobug, or a fusion) so I can tap its carapace once. Gently!",
+      "req_type": "party_any_type",
+      "req_types": ["rock", "steel"],
+      "req_summary": "Have a Rock or Steel partner in your active party",
+      "completion_line": "Clink—solid 9.5 on the Mesozoic scale! Here's a spare Rocky Helmet (Spiked Carapace) and ₽750 for your research aid!",
+      "reward_pok_dollars": 750,
+      "reward_gold": 750,
+      "reward_items": [
+        { "id": "rocky_helmet", "qty": 1, "label": "Rocky Helmet" }
+      ]
+    },
+    "fernhollow": {
+      "id": "mq_fernhollow_stew_berry",
+      "zone_id": "fernhollow",
+      "title": "Emergency Paleo-Stew Delivery",
+      "client": "Campfire Overlook Chef",
+      "blurb": "A hungry hatchling swiped my last seasoning berry! Drop off 1 Oran-Sap Berry or Sitrus Berry from your Bag before the stew pot boils over!",
+      "req_type": "deliver_any_item",
+      "req_items": ["oran_sap_berry", "sitrus_berry"],
+      "req_qty": 1,
+      "req_summary": "Deliver 1x Oran-Sap Berry or Sitrus Berry from Bag",
+      "completion_line": "Stew crisis averted! The broth smells heavenly—take 5 Great Balls and ₽500 on the house!",
+      "reward_pok_dollars": 500,
+      "reward_gold": 500,
+      "reward_items": [
+        { "id": "great_ball", "qty": 5, "label": "Great Ball" }
+      ]
+    },
+    "tideglass_cove": {
+      "id": "mq_tideglass_reef_sketch",
+      "zone_id": "tideglass_cove",
+      "title": "Maritime Tank Sketch Model",
+      "client": "Maritime Museum Curator",
+      "blurb": "My marine fossil mural needs live fin-motion reference! Show me any Water-type partner (or Water fusion) in your party for a 10-second sketch.",
+      "req_type": "party_any_type",
+      "req_types": ["water"],
+      "req_summary": "Have a Water-type partner in your active party",
+      "completion_line": "Sublime hydrodynamics! Every scale caught the harbor light—please accept this Damp Amber Shard and ₽900!",
+      "reward_pok_dollars": 900,
+      "reward_gold": 900,
+      "reward_items": [
+        { "id": "damp_amber_shard", "qty": 1, "label": "Damp Amber Shard" }
+      ]
+    },
+    "cycad_spire": {
+      "id": "mq_cycad_crucible_inspect",
+      "zone_id": "cycad_spire",
+      "title": "Double-Take at the Crucible",
+      "client": "Fuse Crucible Field Board",
+      "blurb": "Elder Oakhart bet me nobody actually walks around with a spliced partner! Bring ANY Fused partner (Double or Tri-Core) here so I can win our friendly wager!",
+      "req_type": "party_fused",
+      "req_summary": "Have any Fused (Double or Tri-Core) partner in party",
+      "completion_line": "AHA! Wait till Elder Oakhart sees the resonance readout! Here's your cut: 3 Ultra Balls, a DNA Reverser, and ₽1,200!",
+      "reward_pok_dollars": 1200,
+      "reward_gold": 1200,
+      "reward_items": [
+        { "id": "ultra_ball", "qty": 3, "label": "Ultra Ball" },
+        { "id": "dna_reverser", "qty": 1, "label": "DNA Reverser" }
+      ]
+    },
+    "frosthearth": {
+      "id": "mq_frosthearth_snow_thermometer",
+      "zone_id": "frosthearth",
+      "title": "Thermal Sauna Calibration",
+      "client": "Longhouse Bathkeeper",
+      "blurb": "Half the villagers want the springs hotter, half want icicles! Bring an Ice, Steel, or Fire partner to settle our Longhouse thermostat debate!",
+      "req_type": "party_any_type",
+      "req_types": ["ice", "steel", "fire"],
+      "req_summary": "Have an Ice, Steel, or Fire partner in your active party",
+      "completion_line": "Balanced to the exact degree! Warmth and frost in harmony—take this Charred Relic, 3 Dusk Balls, and ₽950!",
+      "reward_pok_dollars": 950,
+      "reward_gold": 950,
+      "reward_items": [
+        { "id": "charred_relic", "qty": 1, "label": "Charred Relic" },
+        { "id": "dusk_ball", "qty": 3, "label": "Dusk Ball" }
+      ]
+    }
+  },
+  "era_accord_lore": {
+    "myth_triassic_jurassic": {
+      "speaker": "Chronicler Halka",
+      "role_hint": "scientist",
+      "title": "Song of the First Two Eras",
+      "lines": [
+        "When the Kindle Isles first broke the ocean crust, the Triassic Basin burned bright—raw basalt, amber rivers, and swift small hunters learning to share the fire.",
+        "Then came the Jurassic rains: glaciers crowned Frosthearth in the north while towering cycads wrapped the eastern slopes in mist and canopy.",
+        "Old mountaineers say every fossil vein remembers its era's heartbeat—listen closely beside the hot springs, and you can still hear the shift from flame to frost."
+      ]
+    },
+    "myth_cretaceous_comet": {
+      "speaker": "Cliff Sage Toren",
+      "role_hint": "ranger",
+      "title": "Chronicle of the Cretaceous Crest",
+      "lines": [
+        "By the Cretaceous zenith, titans ruled these southeast cliffs—armored giants and storm-winged sovereigns carving nests into Drakeperch's spires.",
+        "When the pale K-Pg star tore across the heavens, it was not bare strength that endured, but resonance—species adapting, bonding, and sheltering inside the amber-lined valleys.",
+        "Whenever Team Talon treats ancient power as a weapon to strip-mine, they forget the Cretaceous lesson: only harmony outlives the fall of stars."
+      ]
+    },
+    "myth_worldhearth": {
+      "speaker": "Keeper Selva",
+      "role_hint": "scientist",
+      "title": "Legend of The Worldhearth",
+      "lines": [
+        "Look straight north toward Geyserwind Hall. Beneath that summit sleeps The Worldhearth—the caldera heart that keeps the entire Volcanic Ring temperate against the open sea.",
+        "Our ancestors mapped twelve settlements around its rim like twelve stones around a single campfire, each trading timber, salt, ore, and stories.",
+        "When The Worldhearth hums steady, amber blooms clear as honey. When greed disturbs its conduits, the whole ring shivers."
+      ]
+    },
+    "myth_the_accord": {
+      "speaker": "Archivist Dren",
+      "role_hint": "ranger",
+      "title": "Oath of The Accord",
+      "lines": [
+        "Three Prime Fossils once anchored the Isles' balance: Ignition for birth, Conduit for change, and Extinction for renewal.",
+        "Long ago, the first Wardens forged The Accord—a vow that no trainer would bind all three relics by force, and that every Crucible splice must be freely chosen between trusted partners.",
+        "That is why the Apex Circuit tests composure, care, and bond—not raw domination. Your party proves The Accord still lives."
+      ]
+    }
+  },
+  "follower_interactions": {
+    "campfire_near": [
+      "{name} edges closer to the crackling campfire, basking happily in the golden ember glow!",
+      "{name} sniffs the warm stew aroma drifting off the firepit and lets out an eager little chirp!"
+    ],
+    "fusion_triple": [
+      "All three harmonized crests on {name} shimmer in sync! It puffs up proudly beside you, humming with Tri-Core warmth!",
+      "{name} nudges your shoulder gently—{head}, {body}, and {third} all seem completely in agreement that you're the best trainer!"
+    ],
+    "fusion_double": [
+      "{name} tilts its {head} brow and flexes its {body} stance—both fused halves are grinning ear to ear!",
+      "Warm amber light flickers softly along {name}'s splice seam. Your {types} fusion looks super proud walking with you!"
+    ],
+    "low_hp": [
+      "{name} looks a little winded and leans against your leg... a quick visit to the nearest Med-Bay would perk it right up!",
+      "{name} stifles a tired yawn and glances hopefully toward the Med-Bay roof."
+    ],
+    "status": [
+      "{name} shakes itself uneasily—it still feels a nagging status effect. Let's patch it up soon!"
+    ],
+    "shiny": [
+      "Sunlight catches {name}'s rare lustrous shimmer! It strikes a dazzling little pose just for you!"
+    ],
+    "weather": {
+      "rain": [
+        "{name} tilts its snout upward to catch cool raindrops, shaking tiny droplets off with a happy splash!",
+        "The gentle rain patters across the plaza—{name} hops playfully through a glistening puddle!"
+      ],
+      "storm": [
+        "Static crackles in the storm breeze! {name} plants its feet firmly beside you, eyes gleaming with focus!"
+      ],
+      "ashfall": [
+        "Warm volcanic ash drifts down like slow snow—{name} sneezes once and brushes a tiny ember speck off its nose!"
+      ],
+      "snow": [
+        "{name} puffs out a tiny cloud of warm breath into the frosty air and chases a drifting snowflake!"
+      ],
+      "dusk_night": [
+        "Lantern light glints warmly across {name}'s eyes under the twilight sky. It trots close by your side!",
+        "{name} watches the glowing town windows and drifting dusk stars with quiet wonder."
+      ]
+    },
+    "biome": {
+      "frosthearth": [
+        "Brrr! {name} stomps playfully in Frosthearth's crisp alpine snow, then sidles toward the steamy thermal vents!",
+        "Crunchy snow crunches underfoot—{name} puffs warm misty breaths and beams back at you!"
+      ],
+      "ashcradle": [
+        "Warm volcanic heat rises through Ashcradle's basalt paving—{name} stretches out contentedly like a lizard on sunbaked stone!",
+        "{name} watches the billowing hot-spring steam plumes and taps its claws to the rhythm of the Ember Smith's hammer!"
+      ],
+      "rimwatch_camp": [
+        "The caldera wind sweeps cleanly across Rimwatch Camp! {name} gazes up toward Geyserwind Hall with fearless determination!"
+      ],
+      "geyserwind_hall": [
+        "Ancient amber conduits hum softly beneath Geyserwind Hall. {name} stands tall beside you, sensing the majesty of The Worldhearth!"
+      ],
+      "tideglass_cove": [
+        "Salty harbor mist drifts off Tideglass Cove! {name} watches the bobbing ferry buoys and chirps back at the seabirds!"
+      ],
+      "basalt_haven": [
+        "The scent of toasted Apricorns and sea spray fills Basalt Haven—{name} wags happily along the cobblestone lane!"
+      ],
+      "fernhollow": [
+        "Sunlight filters through Fernhollow's prehistoric fronds! {name} sniffs a cluster of wildflowers and hops enthusiastically!"
+      ],
+      "bogstilt": [
+        "Glowing fireflies drift above Bogstilt's cypress boardwalks—{name} snaps playfully at a floating spark of light!"
+      ],
+      "cycad_spire": [
+        "Golden canopy pollen floats gently down from Cycad Spire's giant trees—{name} blinks as a speck lands right on its nose!"
+      ],
+      "ochrebasin": [
+        "Warm canyon dust and quarry echoes ring across Ochre Basin—{name} scuffs the sandstone eagerly, ready for action!"
+      ],
+      "sparkcrag": [
+        "Sparkcrag's bronze wind-wheels hum overhead! {name} leans into the cliff breeze with sparkling excitement!"
+      ],
+      "drakeperch": [
+        "High updrafts whistle around Drakeperch's citadel cliffs—{name} watches gliding pterosaurs overhead and lets out a bold cry!"
+      ],
+      "route_rest": [
+        "{name} curls up for a quick contented stretch outside the cozy Route Rest Cabin, loving the peaceful trail breeze!"
+      ]
+    },
+    "element": {
+      "fire": [
+        "Tiny warm sparks crackle cheerfully around {name}! It bumps your hand softly, raring for the next trail!"
+      ],
+      "water": [
+        "{name}'s sleek scales gleam brightly! It does a smooth, playful spin and chirps happily at you!"
+      ],
+      "grass": [
+        "{name} ruffles its leafy frills in the breeze, releasing a crisp prehistoric fern scent!"
+      ],
+      "rock": [
+        "{name} thumps a sturdy foot against the ground with rock-solid confidence and grins up at you!"
+      ],
+      "electric": [
+        "A playful little static snap pops off {name}'s crest—it looks positively charged up to explore!"
+      ]
+    },
+    "default": [
+      "{name} beams up at you with bright, trusting eyes and does a happy little hop!",
+      "{name} nudges your sleeve playfully—it clearly loves exploring the Kindle Isles by your side!"
+    ]
+  }
+}

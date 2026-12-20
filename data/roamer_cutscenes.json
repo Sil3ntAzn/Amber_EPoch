@@ -1,0 +1,272 @@
+{
+  "version": 1,
+  "cutscenes": [
+    {
+      "event_id": "event_johto_beasts",
+      "title": "AWAKENING OF THE ASHEN BEASTS",
+      "scene_path": "res://scenes/landmarks/SparkcragSanctum.tscn",
+      "scene_key": "sparkcrag_sanctum",
+      "era_gate": "post_act_1",
+      "min_act": 2,
+      "requires_postgame": false,
+      "min_paleodex_entries": 0,
+      "unlocks": ["raikou", "entei", "suicune"],
+      "unlock_names": ["RAIKOU", "ENTEI", "SUICUNE"],
+      "motion_primitive": "leap_arc_out",
+      "suicune_pause_sec": 0.8,
+      "weather_flash": "volcanic_spark",
+      "story_flag": "johto_beasts_released",
+      "camera_target_3d": [0.0, 1.4, -1.8],
+      "camera_shake_px": 5.0,
+      "dialogue": [
+        {
+          "speaker": "ANCIENT SANCTUM",
+          "subtitle": "SPARKCRAG BASALT DAIS",
+          "portrait": "",
+          "text": "The basalt floor trembles! Three slumbering guardians stir atop the charred Accord Dais, blazing with thunder, magma, and northern mist!"
+        },
+        {
+          "speaker": "SUICUNE",
+          "subtitle": "AURORA GUARDIAN",
+          "portrait": "",
+          "text": "Raikou and Entei vault over the sanctum rim in blinding elemental arcs... Suicune pauses atop the stone, locking eyes with you for a breathless heartbeat before vanishing into the wind!"
+        }
+      ],
+      "toast_names": ["RAIKOU", "ENTEI", "SUICUNE"]
+    },
+    {
+      "event_id": "event_kanto_birds",
+      "title": "TRI-ELEMENTAL SKYBREAK",
+      "scene_path": "res://scenes/landmarks/GeyserwindHall.tscn",
+      "scene_key": "geyserwind_hall",
+      "era_gate": "post_act_2",
+      "min_act": 3,
+      "requires_postgame": false,
+      "min_paleodex_entries": 0,
+      "unlocks": ["articuno", "zapdos", "moltres"],
+      "unlock_names": ["ARTICUNO", "ZAPDOS", "MOLTRES"],
+      "motion_primitive": "sky_flyby_shadow",
+      "weather_flash": "tri_element_gale",
+      "story_flag": "geyserwind_hall_cleared",
+      "camera_target_3d": [0.0, 2.8, -2.5],
+      "camera_shake_px": 4.0,
+      "contrails": [
+        { "species_id": "articuno", "color": "#78EEFF", "y_offset": 0.4, "delay": 0.0 },
+        { "species_id": "zapdos", "color": "#FFE044", "y_offset": 0.0, "delay": 0.22 },
+        { "species_id": "moltres", "color": "#FF6432", "y_offset": -0.4, "delay": 0.44 }
+      ],
+      "dialogue": [
+        {
+          "speaker": "GEYSERWIND HALL",
+          "subtitle": "OPEN-ARCH SKY GALLERY",
+          "portrait": "",
+          "text": "A triple-chord avian cry tears through the upper arches! Frost, lightning, and solar flame streak across the skylight as three winged titans scatter over the Kindle Isles!"
+        }
+      ],
+      "toast_names": ["ARTICUNO", "ZAPDOS", "MOLTRES"]
+    },
+    {
+      "event_id": "event_eon_duo",
+      "title": "TWIN EON RESONANCE",
+      "scene_path": "res://scenes/landmarks/DrakeperchSpire.tscn",
+      "scene_key": "drakeperch_spire",
+      "era_gate": "post_act_2",
+      "min_act": 3,
+      "requires_postgame": false,
+      "min_paleodex_entries": 0,
+      "unlocks": ["latios", "latias"],
+      "unlock_names": ["LATIOS", "LATIAS"],
+      "motion_primitive": "sky_flyby_shadow",
+      "weather_flash": "eon_prism",
+      "story_flag": "eon_spire_awakened",
+      "camera_target_3d": [0.0, 2.4, -2.4],
+      "camera_shake_px": 3.0,
+      "contrails": [
+        { "species_id": "latios", "color": "#4CAEFF", "y_offset": 0.35, "delay": 0.0 },
+        { "species_id": "latias", "color": "#FF5A6E", "y_offset": -0.35, "delay": 0.24 }
+      ],
+      "dialogue": [
+        {
+          "speaker": "PROF. GINKGO",
+          "subtitle": "PALEO-RADIO TRANSMISSION",
+          "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+          "text": "Scout, come in! Our Drakeperch telemetry just spiked — twin crimson and sapphire jet-shadows are diving right past the Sky Altar!"
+        },
+        {
+          "speaker": "PROF. GINKGO",
+          "subtitle": "PALEO-RADIO TRANSMISSION",
+          "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+          "text": "That's Latios and Latias! I'm syncing their harmonic trails to your Kindle Map Roamer Radar right now!"
+        }
+      ],
+      "toast_names": ["LATIOS", "LATIAS"]
+    },
+    {
+      "event_id": "event_sinnoh_roamers",
+      "title": "MIRROR POOL & LUNAR ASTROLABE",
+      "scene_path": "res://scenes/pois/ObsidianOssuary.tscn",
+      "secondary_scene_path": "res://scenes/pois/WorldhearthObservatory.tscn",
+      "scene_key": "obsidian_ossuary",
+      "secondary_scene_key": "worldhearth_observatory",
+      "era_gate": "post_game",
+      "min_act": 3,
+      "requires_postgame": true,
+      "min_paleodex_entries": 0,
+      "unlocks": ["mesprit", "cresselia"],
+      "unlock_names": ["MESPRIT", "CRESSELIA"],
+      "motion_primitive": "blink_teleport_out",
+      "weather_flash": "lunar_moonbeam",
+      "grants_key_item": "lunar_feather",
+      "story_flag": "sinnoh_roamers_released",
+      "camera_target_3d": [0.0, 1.5, -2.2],
+      "camera_shake_px": 2.5,
+      "sub_events": {
+        "mesprit": {
+          "sub_flag": "event_sinnoh_roamers_mesprit",
+          "scene_path": "res://scenes/pois/ObsidianOssuary.tscn",
+          "scene_key": "obsidian_ossuary",
+          "unlocks": ["mesprit"],
+          "toast_names": ["MESPRIT"],
+          "weather_flash": "psychic_ripple",
+          "ring_color": "#FF84D8",
+          "story_flag": "ossuary_lake_spirit_freed",
+          "dialogue": [
+            {
+              "speaker": "OBSIDIAN MIRROR POOL",
+              "subtitle": "SPIRIT RESONANCE",
+              "portrait": "",
+              "text": "The dark tar-pool shimmers like liquid silver! Mesprit rises from the reflection, chimes playfully, and blinks out in a burst of rose-violet psychic rings!"
+            }
+          ]
+        },
+        "cresselia": {
+          "sub_flag": "event_sinnoh_roamers_cresselia",
+          "scene_path": "res://scenes/pois/WorldhearthObservatory.tscn",
+          "scene_key": "worldhearth_observatory",
+          "unlocks": ["cresselia"],
+          "toast_names": ["CRESSELIA"],
+          "weather_flash": "lunar_moonbeam",
+          "ring_color": "#8CE8FF",
+          "grants_key_item": "lunar_feather",
+          "story_flag": "lunar_observatory_blessed",
+          "dialogue": [
+            {
+              "speaker": "LUNAR ASTROLABE",
+              "subtitle": "WORLDHEARTH OBSERVATORY",
+              "portrait": "",
+              "text": "A column of crescent moonbeam pours through the bronze dome! Cresselia drifts across the rings, leaving behind a glowing Lunar Feather before blinking into the night sky!"
+            },
+            {
+              "speaker": "KEY ITEM OBTAINED",
+              "subtitle": "FIELD SATCHEL",
+              "portrait": "",
+              "text": "Obtained the LUNAR FEATHER! Its tranquil aura resonates with Cresselia's roaming trail."
+            }
+          ]
+        }
+      },
+      "dialogue": [
+        {
+          "speaker": "RESONANCE ARCHIVE",
+          "subtitle": "SINNOH MYSTIC PRESENCE",
+          "portrait": "",
+          "text": "Psychic ripples and lunar starlight converge across the Kindle Isles as Mesprit and Cresselia slip into the wild routes!"
+        }
+      ],
+      "toast_names": ["MESPRIT", "CRESSELIA"]
+    },
+    {
+      "event_id": "event_forces_of_nature",
+      "title": "TEMPEST OF THE FORCES OF NATURE",
+      "scene_path": "res://scenes/landmarks/RimwatchSummit.tscn",
+      "scene_key": "rimwatch_summit",
+      "era_gate": "post_game",
+      "min_act": 3,
+      "requires_postgame": true,
+      "min_paleodex_entries": 0,
+      "unlocks": ["tornadus", "thundurus"],
+      "unlock_names": ["TORNADUS", "THUNDURUS"],
+      "motion_primitive": "storm_clash_and_scatter",
+      "weather_flash": "amber_storm",
+      "story_flag": "rimwatch_summit_cleared",
+      "camera_target_3d": [0.0, 2.2, -2.0],
+      "camera_shake_px": 7.0,
+      "dialogue": [
+        {
+          "speaker": "OUTPOST RANGER",
+          "subtitle": "RIMWATCH WEATHER BEACON",
+          "portrait": "res://assets/characters/bw2/portraits/archetypes/trial_guide_surprised.png",
+          "text": "Scout, brace yourself! Barometric pressure just cratered — gale-force squalls and amber lightning are colliding right above the summit ridge!"
+        },
+        {
+          "speaker": "OUTPOST RANGER",
+          "subtitle": "RIMWATCH WEATHER BEACON",
+          "portrait": "res://assets/characters/bw2/portraits/archetypes/trial_guide_surprised.png",
+          "text": "Tornadus and Thundurus are tearing across the Kindle Isles! Wherever they land, the route's weather will shift violently — watch your Roamer Radar!"
+        }
+      ],
+      "toast_names": ["TORNADUS", "THUNDURUS"]
+    },
+    {
+      "event_id": "event_mew_clearing",
+      "title": "THE OLD AMBER CHART SANCTUARY",
+      "scene_path": "res://scenes/pois/FernhollowClearing.tscn",
+      "scene_key": "fernhollow_clearing",
+      "era_gate": "post_game_dex_100",
+      "min_act": 3,
+      "requires_postgame": true,
+      "min_paleodex_entries": 100,
+      "grants_key_item": "old_amber_chart",
+      "unlocks": ["mew"],
+      "unlock_names": ["MEW"],
+      "motion_primitive": "blink_teleport_out",
+      "peek_hop": true,
+      "weather_flash": "amber_shimmer",
+      "ring_color": "#FFA6E8",
+      "story_flag": "mew_sanctuary_discovered",
+      "camera_target_3d": [1.8, 1.1, -2.2],
+      "camera_shake_px": 2.0,
+      "dialogue": [
+        {
+          "speaker": "PROF. GINKGO",
+          "subtitle": "PALEODEX 100 MILESTONE",
+          "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+          "text": "100 Paleodex entries recorded — remarkable! Take this OLD AMBER CHART. It guided me straight to this hidden cycad glade behind Fernhollow..."
+        },
+        {
+          "speaker": "PROF. GINKGO",
+          "subtitle": "FERNHOLLOW CLEARING",
+          "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+          "text": "Wait — hold still! Behind that giant cycad frond... it's Mew! Look at it giggle before blinking off into the island canopy!"
+        }
+      ],
+      "toast_names": ["MEW"]
+    },
+    {
+      "event_id": "event_fulguiraptor_squall",
+      "title": "STATIC ASH-SQUALL BLITZ",
+      "scene_path": "res://scenes/landmarks/SparkcragCaverns.tscn",
+      "scene_key": "sparkcrag_caverns",
+      "era_gate": "act_2",
+      "min_act": 2,
+      "requires_postgame": false,
+      "min_paleodex_entries": 0,
+      "unlocks": ["fulguiraptor"],
+      "unlock_names": ["FULGUIRAPTOR"],
+      "motion_primitive": "ash_sprint_past",
+      "weather_flash": "ash_squall",
+      "story_flag": "fulguiraptor_squall_triggered",
+      "camera_target_3d": [0.0, 1.2, 0.2],
+      "camera_shake_px": 5.5,
+      "dialogue": [
+        {
+          "speaker": "STORM-GLASS TUNNEL",
+          "subtitle": "SPARKCRAG CAVERNS",
+          "portrait": "",
+          "text": "Static hair-raises across the crystal bridge as a sudden ash-squall roars down the cavern! A golden-violet silhouette bolts past in an electric blur — Fulguiraptor is on the hunt!"
+        }
+      ],
+      "toast_names": ["FULGUIRAPTOR"]
+    }
+  ]
+}

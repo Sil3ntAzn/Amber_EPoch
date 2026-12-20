@@ -12,11 +12,11 @@ signal rental_picked(round_index: int, creature: Dictionary)
 signal draft_completed(squad: Array)
 signal cancelled
 
-const COLOR_OBSIDIAN: Color = Color(0.051, 0.067, 0.090, 0.96)
-const COLOR_CARD: Color = Color(0.075, 0.098, 0.142, 0.96)
-const COLOR_AMBER: Color = Color(1.0, 0.690, 0.125, 1.0)
-const COLOR_CYAN: Color = Color(0.0, 0.898, 1.0, 1.0)
-const COLOR_EMERALD: Color = Color(0.32, 0.96, 0.60, 1.0)
+const COLOR_OBSIDIAN: Color = Color("#1A1B20")
+const COLOR_CARD: Color = Color("#14151B")
+const COLOR_AMBER: Color = Color("#F4A236")
+const COLOR_CYAN: Color = Color("#C89B4B")
+const COLOR_EMERALD: Color = Color(0.38, 0.88, 0.56, 1.0)
 
 const ROLE_COLORS: Dictionary = {
 	"STRIKER": Color(1.0, 0.42, 0.24),
@@ -49,6 +49,9 @@ func _init(exp_manager: ExpeditionManager = null, font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.push_modal_overlay(self)
 	if manager == null:
 		manager = ExpeditionManager.new()
 		manager.begin_expedition()
@@ -151,7 +154,7 @@ func _build_rental_card(mon: Dictionary, idx: int) -> PanelContainer:
 	var card := PanelContainer.new()
 	card.name = "RentalCard_%d" % idx
 	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, role_col.darkened(0.15), 1, 5))
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 5, role_col.darkened(0.18)))
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 3)
@@ -242,7 +245,7 @@ func _build_ui() -> void:
 	_panel.name = "ExpeditionDraftPanel"
 	_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_panel.custom_minimum_size = Vector2(368.0, 226.0)
-	_panel.add_theme_stylebox_override("panel", _make_box(COLOR_OBSIDIAN, COLOR_CYAN, 2, 6))
+	_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, true))
 	center.add_child(_panel)
 
 	var vbox := VBoxContainer.new()
@@ -268,7 +271,7 @@ func _build_ui() -> void:
 	vbox.add_child(_cards_row)
 
 	var dock := PanelContainer.new()
-	dock.add_theme_stylebox_override("panel", _make_box(COLOR_CARD, COLOR_AMBER.darkened(0.35), 1, 4))
+	dock.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(6, 4, Color("#8C6239")))
 	vbox.add_child(dock)
 
 	_squad_lbl = Label.new()
