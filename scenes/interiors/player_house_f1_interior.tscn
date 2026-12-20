@@ -1,7 +1,25 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="Script" path="res://scenes/interiors/player_house_f1_interior.gd" id="1_f1"]
+[ext_resource type="TileSet" path="res://assets/tilesets/interior_house.tres" id="2_tileset"]
 
 [node name="PlayerHouseF1Interior" type="Node2D"]
 texture_filter = 1
 script = ExtResource("1_f1")
+
+[node name="FloorTileMap" type="TileMapLayer" parent="."]
+z_index = -10
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="WallTileMap" type="TileMapLayer" parent="."]
+z_index = -8
+texture_filter = 1
+tile_set = ExtResource("2_tileset")
+
+[node name="YSortEntities" type="Node2D" parent="."]
+y_sort_enabled = true
+texture_filter = 1
+
+[node name="IndoorAmbientTint" type="CanvasModulate" parent="."]
+color = Color(0.984314, 0.960784, 0.921569, 1)

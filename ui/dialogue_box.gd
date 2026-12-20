@@ -1,0 +1,429 @@
+class_name HD2DDialogueBox
+extends CanvasLayer
+
+## Unified Global HD-2D Bronze-and-Navy Dialogue Box & Portrait UI (res://ui/dialogue_box.tscn).
+## Matches the ornate gold-and-bronze double-border + deep navy (#101828 / #162033) aesthetic
+## of RestBedDialog and the 16-bit HD-2D Kindle Isles interiors:
+##   - Deep navy semi-opaque main frame with double bronze/gold border & filigree corners
+##   - Separate framed bronze-and-navy Speaker Nameplate anchored above top-left
+##   - Left-side bottom-aligned HD-2D Portrait slot (auto-resolves "mom" -> wren.png, etc.)
+##   - Crisp TEXTURE_FILTER_NEAREST body text + animated golden `▼ [ENTER / E / CLICK]` prompt
+##   - Registers with MesozoicUIStyle.register_active_dialogue() so bottom exploration HUD bars
+##     hide cleanly while dialogue is active and return automatically when dismissed.
+
+signal dialogue_opened(speaker: String)
+signal line_advanced(line_index: int, total_lines: int)
+signal dialogue_finished
+
+const SCENE_PATH: String = "res://ui/dialogue_box.tscn"
+const MAIN_FRAME_TEX_PATH: String = "res://assets/ui/frames/dialogue_box_navy_bronze_9p.png"
+const NAMEPLATE_TEX_PATH: String = "res://assets/ui/frames/dialogue_nameplate_9p.png"
+const PORTRAIT_FRAME_TEX_PATH: String = "res://assets/ui/frames/dialogue_portrait_frame_9p.png"
+
+const SPEAKER_PORTRAIT_ALIASES: Dictionary = {
+	"mom": "res://assets/portraits/wren.png",
+	"wren": "res://assets/portraits/wren.png",
+	"mother": "res://assets/portraits/wren.png",
+	"guardian": "res://assets/portraits/wren.png",
+	"aurora": "res://assets/portraits/aurora.png",
+	"vex": "res://assets/portraits/vex.png",
+	"valencius": "res://assets/portraits/valencius.png",
+	"prof. von valencius": "res://assets/portraits/valencius.png",
+	"professor von valencius": "res://assets/portraits/valencius.png",
+	"sera": "res://assets/portraits/sera.png",
+}
+
+@export var pixel_font: Font
+@export var advance_prompt_text: String = "▼ [ENTER / E / CLICK]"
+
+@onready var root_control: Control = get_node_or_null("Root") as Control
+@onready var nameplate_panel: PanelContainer = get_node_or_null("Root/NameplatePanel") as PanelContainer
+@onready var speaker_label: Label = get_node_or_null("Root/NameplatePanel/SpeakerLabel") as Label
+@onready var dialogue_panel: PanelContainer = get_node_or_null("Root/DialoguePanel") as PanelContainer
+@onready var content_hbox: HBoxContainer = get_node_or_null("Root/DialoguePanel/ContentHBox") as HBoxContainer
+@onready var portrait_holder: Control = get_node_or_null("Root/DialoguePanel/ContentHBox/PortraitHolder") as Control
+@onready var portrait_frame: PanelContainer = get_node_or_null("Root/DialoguePanel/ContentHBox/PortraitHolder/PortraitFrame") as PanelContainer
+@onready var portrait_rect: TextureRect = get_node_or_null("Root/DialoguePanel/ContentHBox/PortraitHolder/PortraitFrame/PortraitRect") as TextureRect
+@onready var text_vbox: VBoxContainer = get_node_or_null("Root/DialoguePanel/ContentHBox/TextVBox") as VBoxContainer
+@onready var body_label: Label = get_node_or_null("Root/DialoguePanel/ContentHBox/TextVBox/BodyLabel") as Label
+@onready var advance_label: Label = get_node_or_null("Root/DialoguePanel/ContentHBox/TextVBox/AdvanceLabel") as Label
+
+var _is_open: bool = false
+var _lines: PackedStringArray = PackedStringArray()
+var _line_idx: int = 0
+var _on_done: Callable = Callable()
+var _locked_player: OverworldPlayer = null
+var _hidden_hud_layers: Array[CanvasLayer] = []
+var _anim_t: float = 0.0
+var _registered_active: bool = false
+
+
+func _ready() -> void:
+	layer = 72
+	_ensure_tree_and_styling()
+	visible = false
+
+
+func _exit_tree() -> void:
+	_unregister_active()
+	_restore_hidden_hud_layers()
+
+
+func is_dialogue_open() -> bool:
+	return _is_open
+
+
+func open_dialogue(
+	speaker: String,
+	lines: PackedStringArray,
+	on_done: Callable = Callable(),
+	portrait_override: Texture2D = null,
+	portrait_id: String = "",
+	lock_player: OverworldPlayer = null,
+	hide_hud_layer: CanvasLayer = null
+) -> void:
+	if lines.is_empty():
+		return
+	_ensure_tree_and_styling()
+
+	_lines = lines
+	_line_idx = 0
+	_on_done = on_done
+	_is_open = true
+	_anim_t = 0.0
+	_locked_player = lock_player
+
+	if is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(true)
+
+	_restore_hidden_hud_layers()
+	if is_instance_valid(hide_hud_layer) and hide_hud_layer.visible:
+		hide_hud_layer.visible = false
+		_hidden_hud_layers.append(hide_hud_layer)
+
+	_register_active()
+
+	# Speaker Nameplate badge
+	var spk_clean := speaker.strip_edges()
+	if is_instance_valid(nameplate_panel) and is_instance_valid(speaker_label):
+		if spk_clean.is_empty():
+			nameplate_panel.visible = false
+		else:
+			speaker_label.text = spk_clean.to_upper()
+			nameplate_panel.visible = true
+			nameplate_panel.reset_size()
+
+	# Character Portrait slot (bottom-aligned inside left side of box)
+	var resolved_tex := portrait_override if portrait_override != null else _resolve_portrait_texture(spk_clean, portrait_id)
+	if is_instance_valid(portrait_holder) and is_instance_valid(portrait_rect):
+		if resolved_tex != null:
+			portrait_rect.texture = resolved_tex
+			portrait_holder.visible = true
+		else:
+			portrait_rect.texture = null
+			portrait_holder.visible = false
+
+	if is_instance_valid(body_label):
+		body_label.text = _lines[0]
+	if is_instance_valid(advance_label):
+		advance_label.text = advance_prompt_text
+		advance_label.modulate.a = 1.0
+
+	visible = true
+	BattleSFX.play_cue("select", self)
+	dialogue_opened.emit(spk_clean)
+
+
+func close_dialogue(invoke_callback: bool = true) -> void:
+	if not _is_open:
+		return
+	_is_open = false
+	visible = false
+	_unregister_active()
+	_restore_hidden_hud_layers()
+	if is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(false)
+	_locked_player = null
+	dialogue_finished.emit()
+	if invoke_callback and _on_done.is_valid():
+		var cb := _on_done
+		_on_done = Callable()
+		cb.call()
+	else:
+		_on_done = Callable()
+
+
+func advance_line() -> void:
+	if not _is_open:
+		return
+	_line_idx += 1
+	if _line_idx >= _lines.size():
+		close_dialogue(true)
+	else:
+		BattleSFX.play_cue("select", self)
+		if is_instance_valid(body_label):
+			body_label.text = _lines[_line_idx]
+		line_advanced.emit(_line_idx, _lines.size())
+
+
+func _process(delta: float) -> void:
+	if not _is_open:
+		return
+	_anim_t += delta
+	if is_instance_valid(advance_label):
+		# Crisp golden pulse + subtle stepped triangle indicator motion
+		advance_label.modulate.a = 0.68 + 0.32 * (0.5 + 0.5 * sin(_anim_t * 6.8))
+		var bob_px := 1.0 if sin(_anim_t * 6.8) > 0.25 else 0.0
+		advance_label.add_theme_constant_override("line_spacing", int(bob_px))
+
+
+func _input(event: InputEvent) -> void:
+	if not _is_open or not visible:
+		return
+	var triggered := (
+		event.is_action_pressed("ui_accept")
+		or event.is_action_pressed("ui_cancel")
+		or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	)
+	if not triggered and event is InputEventKey:
+		var k := event as InputEventKey
+		triggered = k.pressed and not k.echo and (
+			k.keycode == KEY_E
+			or k.keycode == KEY_Z
+			or k.keycode == KEY_SPACE
+			or k.keycode == KEY_ENTER
+			or k.keycode == KEY_KP_ENTER
+		)
+	if not triggered and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		triggered = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+
+	if triggered:
+		get_viewport().set_input_as_handled()
+		advance_line()
+
+
+func _register_active() -> void:
+	if not _registered_active and MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(self)
+		_registered_active = true
+
+
+func _unregister_active() -> void:
+	if _registered_active and MesozoicUIStyle != null:
+		MesozoicUIStyle.unregister_active_dialogue(self)
+		_registered_active = false
+
+
+func _restore_hidden_hud_layers() -> void:
+	for hl in _hidden_hud_layers:
+		if is_instance_valid(hl):
+			hl.visible = true
+	_hidden_hud_layers.clear()
+
+
+func _resolve_portrait_texture(speaker: String, explicit_id: String) -> Texture2D:
+	var key := explicit_id.strip_edges().to_lower()
+	if not key.is_empty():
+		if SPEAKER_PORTRAIT_ALIASES.has(key):
+			var alias_p := str(SPEAKER_PORTRAIT_ALIASES[key])
+			if ResourceLoader.exists(alias_p):
+				return load(alias_p) as Texture2D
+		var direct_p := "res://assets/portraits/%s.png" % key
+		if ResourceLoader.exists(direct_p):
+			return load(direct_p) as Texture2D
+	var spk_l := speaker.strip_edges().to_lower()
+	if SPEAKER_PORTRAIT_ALIASES.has(spk_l):
+		var spk_p := str(SPEAKER_PORTRAIT_ALIASES[spk_l])
+		if ResourceLoader.exists(spk_p):
+			return load(spk_p) as Texture2D
+	return null
+
+
+func _ensure_tree_and_styling() -> void:
+	if root_control == null:
+		root_control = Control.new()
+		root_control.name = "Root"
+		root_control.set_anchors_preset(Control.PRESET_FULL_RECT)
+		root_control.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		root_control.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		add_child(root_control)
+
+	if dialogue_panel == null:
+		dialogue_panel = PanelContainer.new()
+		dialogue_panel.name = "DialoguePanel"
+		dialogue_panel.position = Vector2(10.0, 170.0)
+		dialogue_panel.size = Vector2(364.0, 64.0)
+		dialogue_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		root_control.add_child(dialogue_panel)
+
+	if content_hbox == null:
+		content_hbox = HBoxContainer.new()
+		content_hbox.name = "ContentHBox"
+		content_hbox.add_theme_constant_override("separation", 8)
+		dialogue_panel.add_child(content_hbox)
+
+	if portrait_holder == null:
+		portrait_holder = VBoxContainer.new()
+		portrait_holder.name = "PortraitHolder"
+		portrait_holder.alignment = BoxContainer.ALIGNMENT_END
+		portrait_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		content_hbox.add_child(portrait_holder)
+
+	if portrait_frame == null:
+		portrait_frame = PanelContainer.new()
+		portrait_frame.name = "PortraitFrame"
+		portrait_frame.custom_minimum_size = Vector2(48.0, 48.0)
+		portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_END
+		portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		portrait_holder.add_child(portrait_frame)
+
+	if portrait_rect == null:
+		portrait_rect = TextureRect.new()
+		portrait_rect.name = "PortraitRect"
+		portrait_rect.custom_minimum_size = Vector2(42.0, 42.0)
+		portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		portrait_frame.add_child(portrait_rect)
+
+	if text_vbox == null:
+		text_vbox = VBoxContainer.new()
+		text_vbox.name = "TextVBox"
+		text_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		text_vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		text_vbox.add_theme_constant_override("separation", 2)
+		content_hbox.add_child(text_vbox)
+
+	if body_label == null:
+		body_label = Label.new()
+		body_label.name = "BodyLabel"
+		body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		text_vbox.add_child(body_label)
+
+	if advance_label == null:
+		advance_label = Label.new()
+		advance_label.name = "AdvanceLabel"
+		advance_label.text = advance_prompt_text
+		advance_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		advance_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		advance_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		text_vbox.add_child(advance_label)
+
+	if nameplate_panel == null:
+		nameplate_panel = PanelContainer.new()
+		nameplate_panel.name = "NameplatePanel"
+		nameplate_panel.position = Vector2(18.0, 154.0)
+		nameplate_panel.z_index = 2
+		nameplate_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		root_control.add_child(nameplate_panel)
+
+	if speaker_label == null:
+		speaker_label = Label.new()
+		speaker_label.name = "SpeakerLabel"
+		speaker_label.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		nameplate_panel.add_child(speaker_label)
+
+	_apply_hd2d_bronze_navy_styling()
+
+
+func _apply_hd2d_bronze_navy_styling() -> void:
+	var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
+
+	if is_instance_valid(dialogue_panel):
+		dialogue_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		dialogue_panel.add_theme_stylebox_override(
+			"panel",
+			_make_9patch(MAIN_FRAME_TEX_PATH, 12, 11, 11, 9, 7, Color("#101828"), Color("#D8A44A"))
+		)
+
+	if is_instance_valid(nameplate_panel):
+		nameplate_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		nameplate_panel.add_theme_stylebox_override(
+			"panel",
+			_make_9patch(NAMEPLATE_TEX_PATH, 7, 10, 10, 4, 4, Color("#101828"), Color("#FFE282"))
+		)
+
+	if is_instance_valid(portrait_frame):
+		portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		portrait_frame.add_theme_stylebox_override(
+			"panel",
+			_make_9patch(PORTRAIT_FRAME_TEX_PATH, 5, 3, 3, 3, 2, Color("#0C1322"), Color("#D8A44A"))
+		)
+
+	if is_instance_valid(speaker_label):
+		_style_label(speaker_label, fnt, 7, Color("#FFE58A"))
+
+	if is_instance_valid(body_label):
+		_style_label(body_label, fnt, 8, Color("#FBF5E6"))
+		body_label.add_theme_constant_override("line_spacing", 3)
+
+	if is_instance_valid(advance_label):
+		_style_label(advance_label, fnt, 6, Color("#FFE282"))
+
+
+func _style_label(lbl: Label, fnt: Font, sz: int, col: Color) -> void:
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if fnt != null:
+		lbl.add_theme_font_override("font", fnt)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_shadow_color", Color("#070B14"))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+
+
+static func _make_9patch(
+	tex_path: String,
+	patch_margin: int,
+	pad_l: int,
+	pad_r: int,
+	pad_t: int,
+	pad_b: int,
+	fallback_bg: Color,
+	fallback_border: Color
+) -> StyleBox:
+	if ResourceLoader.exists(tex_path):
+		var tex := load(tex_path) as Texture2D
+		if tex != null:
+			var sbt := StyleBoxTexture.new()
+			sbt.texture = tex
+			sbt.texture_margin_left = float(patch_margin)
+			sbt.texture_margin_right = float(patch_margin)
+			sbt.texture_margin_top = float(patch_margin)
+			sbt.texture_margin_bottom = float(patch_margin)
+			sbt.content_margin_left = float(pad_l)
+			sbt.content_margin_right = float(pad_r)
+			sbt.content_margin_top = float(pad_t)
+			sbt.content_margin_bottom = float(pad_b)
+			sbt.axis_stretch_horizontal = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+			sbt.axis_stretch_vertical = StyleBoxTexture.AXIS_STRETCH_MODE_TILE
+			return sbt
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = fallback_bg
+	sb.border_color = fallback_border
+	sb.anti_aliasing = false
+	sb.set_border_width_all(2)
+	sb.content_margin_left = float(pad_l)
+	sb.content_margin_right = float(pad_r)
+	sb.content_margin_top = float(pad_t)
+	sb.content_margin_bottom = float(pad_b)
+	return sb
+
+
+static func instantiate_in(host: Node, font_override: Font = null) -> HD2DDialogueBox:
+	var inst: HD2DDialogueBox = null
+	if ResourceLoader.exists(SCENE_PATH):
+		var ps := load(SCENE_PATH) as PackedScene
+		if ps != null:
+			inst = ps.instantiate() as HD2DDialogueBox
+	if inst == null:
+		inst = HD2DDialogueBox.new()
+	if font_override != null:
+		inst.pixel_font = font_override
+	if host != null:
+		host.add_child(inst)
+	return inst

@@ -2,26 +2,30 @@ class_name BedInteractable
 extends StaticBody2D
 
 ## Pokémon-style Interactive Bed for Player's Bedroom 2F and route Rest Cabins.
-##  - [E] opens a crisp Gen 5 obsidian-and-amber Yes / No prompt: "Rest in bed for a while?"
-##  - On YES: hops OverworldPlayer onto the bed/blanket, fades smoothly to black,
-##    plays the gentle Pokémon heal chime, fully heals the party (HP + statuses),
-##    advances Berry Tree regrowth by +1 step, fades back in, hops beside the bed,
-##    and displays "You and your team feel completely refreshed!".
+##  - [E] opens the unified HD-2D bronze-and-navy `RestBedDialog` (res://ui/rest_bed_dialog.tscn):
+##      Header: `Rest in bed? (10:00 - DAY)`
+##      Options: `[ Rest until Morning (08:00) ]`, `[ Rest until Night (20:30) ]`, `[ Cancel ]`
+##  - On Morning / Night: hops OverworldPlayer onto the bed/quilt, fades smoothly to black
+##    via `res://ui/fade_transition.tscn`, plays the gentle heal chime, fully heals the party
+##    (HP + statuses), shifts TimeOfDayManager clock (triggering live ambient lighting crossfade),
+##    advances Berry Tree regrowth by +1 step, fades back in, hops safely beside the bed,
+##    and displays a refreshed wake banner.
 
 signal sleep_prompt_opened(bed: BedInteractable)
 signal sleep_completed(bed: BedInteractable, regrown_trees: int)
 
 @export var bed_id: String = "bed_default"
 @export var bed_title: String = "COZY BED"
-@export var bed_size: Vector2 = Vector2(48.0, 34.0)
+@export var bed_size: Vector2 = Vector2(54.0, 36.0)
 @export var sleep_pos_offset: Vector2 = Vector2(0.0, -2.0)
 @export var wake_pos_offset: Vector2 = Vector2(36.0, 2.0)
 @export var draw_2d_bed: bool = false
 @export var pixel_font: Font
+@export var bottom_hint_text: String = "[WASD] Move · [E] Interact · [STAIRS ->] 1F · [ESC] Menu"
 
 var _col: CollisionShape2D = null
-var _prompt_layer: CanvasLayer = null
-var _fade_layer: CanvasLayer = null
+var _rest_dialog: RestBedDialog = null
+var _fade_transition: FadeTransition = null
 var _banner_layer: CanvasLayer = null
 var _busy: bool = false
 var _active_player: OverworldPlayer = null
@@ -57,6 +61,10 @@ func get_bed_world_rect() -> Rect2:
 	return Rect2(global_position - bed_size * 0.5, bed_size)
 
 
+func get_active_rest_dialog() -> RestBedDialog:
+	return _rest_dialog if is_instance_valid(_rest_dialog) else null
+
+
 func interact(player: OverworldPlayer = null) -> void:
 	if _busy:
 		return
@@ -72,92 +80,32 @@ func interact(player: OverworldPlayer = null) -> void:
 
 
 func _open_choice_prompt() -> void:
-	if is_instance_valid(_prompt_layer):
-		_prompt_layer.queue_free()
-	_prompt_layer = CanvasLayer.new()
-	_prompt_layer.name = "BedRestPromptLayer"
-	_prompt_layer.layer = 82
-	add_child(_prompt_layer)
-
-	var dim := ColorRect.new()
-	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.02, 0.03, 0.06, 0.35)
-	_prompt_layer.add_child(dim)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(36.0, 126.0)
-	panel.size = Vector2(312.0, 96.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.14, 0.97)
-	sb.border_color = Color(1.0, 0.78, 0.24)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
-	_prompt_layer.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	panel.add_child(vb)
-
-	var clock_str := TimeOfDayManager.get_formatted_clock() if TimeOfDayManager != null else "10:00"
-	var phase_str := TimeOfDayManager.get_phase_display_label() if TimeOfDayManager != null else "DAY"
-	var lbl := Label.new()
-	lbl.text = "Rest in bed?  (%s • %s)" % [clock_str, phase_str]
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_size_override("font_size", 7)
-	lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.88))
-	if pixel_font != null:
-		lbl.add_theme_font_override("font", pixel_font)
-	vb.add_child(lbl)
-
-	var morning_btn := _make_choice_btn("Rest until Morning (08:00)", Color(0.16, 0.26, 0.18), Color(1.0, 0.82, 0.34))
-	var night_btn := _make_choice_btn("Rest until Night (20:30)", Color(0.13, 0.16, 0.30), Color(0.56, 0.72, 1.0))
-	var cancel_btn := _make_choice_btn("Cancel", Color(0.22, 0.12, 0.14), Color(0.86, 0.38, 0.42))
-	for b_c in [morning_btn, night_btn, cancel_btn]:
-		b_c.custom_minimum_size = Vector2(228.0, 19.0)
-		b_c.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-
-	morning_btn.pressed.connect(func() -> void:
+	_close_choice_prompt()
+	var dlg := RestBedDialog.instantiate_in(self, pixel_font)
+	dlg.bottom_hint_text = bottom_hint_text
+	dlg.refresh_header_clock()
+	dlg.morning_selected.connect(func() -> void:
 		_close_choice_prompt()
 		execute_sleep_sequence(_active_player, false, 8.0)
 	)
-	night_btn.pressed.connect(func() -> void:
+	dlg.night_selected.connect(func() -> void:
 		_close_choice_prompt()
 		execute_sleep_sequence(_active_player, false, 20.5)
 	)
-	cancel_btn.pressed.connect(func() -> void:
+	dlg.cancelled.connect(func() -> void:
 		_close_choice_prompt()
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -4.0)
 		if is_instance_valid(_active_player):
 			_active_player.set_movement_locked(false)
 	)
-	vb.add_child(morning_btn)
-	vb.add_child(night_btn)
-	vb.add_child(cancel_btn)
-
-	UIFocusHelper.ensure_focus_mode_all([morning_btn, night_btn, cancel_btn])
-	UIFocusHelper.wire_vertical_list([morning_btn, night_btn, cancel_btn], true)
-	UIFocusHelper.focus_first_valid([morning_btn, night_btn, cancel_btn], 0)
-
-
-func _unhandled_input(event: InputEvent) -> void:
-	if is_instance_valid(_prompt_layer) and event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		_close_choice_prompt()
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_cancel", 0.02, -4.0)
-		if is_instance_valid(_active_player):
-			_active_player.set_movement_locked(false)
+	_rest_dialog = dlg
 
 
 func _close_choice_prompt() -> void:
-	if is_instance_valid(_prompt_layer):
-		_prompt_layer.queue_free()
-		_prompt_layer = null
+	if is_instance_valid(_rest_dialog):
+		_rest_dialog.queue_free()
+		_rest_dialog = null
 
 
 func execute_sleep_sequence(player: OverworldPlayer = null, instant_for_qa: bool = false, target_hour: float = -1.0) -> int:
@@ -188,25 +136,17 @@ func execute_sleep_sequence(player: OverworldPlayer = null, instant_for_qa: bool
 			pl.global_position = sleep_pos
 			pl.set_facing(Vector2.DOWN)
 
-	# Smooth fade-to-black + gentle Pokémon heal chime
-	var fade_rect: ColorRect = null
+	# Smooth fade-to-black via reusable res://ui/fade_transition.tscn
 	if is_inside_tree() and not instant_for_qa:
-		_fade_layer = CanvasLayer.new()
-		_fade_layer.name = "BedSleepFadeLayer"
-		_fade_layer.layer = 96
-		add_child(_fade_layer)
-		fade_rect = ColorRect.new()
-		fade_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-		fade_rect.color = Color(0.02, 0.02, 0.05, 0.0)
-		_fade_layer.add_child(fade_rect)
-		var f_in := create_tween()
-		f_in.tween_property(fade_rect, "color:a", 1.0, 0.42).set_trans(Tween.TRANS_SINE)
-		await f_in.finished
+		if is_instance_valid(_fade_transition):
+			_fade_transition.queue_free()
+		_fade_transition = FadeTransition.instantiate_in(self)
+		await _fade_transition.fade_to_black(0.42)
 
 	if AudioManager != null:
 		AudioManager.play_jingle("heal_party")
 
-	# Fully heal party HP + status conditions, advance Berry Tree regrowth, & shift world clock if requested!
+	# Fully heal party HP + status conditions, advance Berry Tree regrowth, & shift world clock!
 	var regrown: int = 0
 	if GameState != null:
 		if not GameState.party.is_empty():
@@ -223,14 +163,11 @@ func execute_sleep_sequence(player: OverworldPlayer = null, instant_for_qa: bool
 		WeatherManager.on_player_rested()
 
 	if is_inside_tree() and not instant_for_qa:
-		await get_tree().create_timer(0.85).timeout
-		if is_instance_valid(fade_rect):
-			var f_out := create_tween()
-			f_out.tween_property(fade_rect, "color:a", 0.0, 0.42).set_trans(Tween.TRANS_SINE)
-			await f_out.finished
-		if is_instance_valid(_fade_layer):
-			_fade_layer.queue_free()
-			_fade_layer = null
+		await get_tree().create_timer(0.65).timeout
+		if is_instance_valid(_fade_transition):
+			await _fade_transition.fade_from_black(0.42)
+			_fade_transition.queue_free()
+			_fade_transition = null
 
 	# Hop safely beside the bed BEFORE re-enabling bed collision!
 	if is_instance_valid(pl):
@@ -272,17 +209,17 @@ func _show_wake_banner(message: String) -> void:
 	add_child(_banner_layer)
 
 	var panel := PanelContainer.new()
-	panel.position = Vector2(26.0, 184.0)
+	panel.position = Vector2(26.0, 178.0)
 	panel.size = Vector2(332.0, 42.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.14, 0.96)
-	sb.border_color = Color(0.36, 0.94, 0.64)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override(
+		"panel",
+		RestBedDialog._make_9patch_style(
+			RestBedDialog.PANEL_TEX_PATH,
+			12, 12, 8,
+			Color("#101A33"), Color("#D6A24C")
+		)
+	)
 	_banner_layer.add_child(panel)
 
 	var lbl := Label.new()
@@ -290,42 +227,21 @@ func _show_wake_banner(message: String) -> void:
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	lbl.add_theme_font_size_override("font_size", 7)
-	lbl.add_theme_color_override("font_color", Color(0.96, 0.98, 0.90))
-	if pixel_font != null:
-		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_color_override("font_color", Color("#FFF6DC"))
+	var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
+	if fnt != null:
+		lbl.add_theme_font_override("font", fnt)
 	panel.add_child(lbl)
 
 	var tw := create_tween()
-	tw.tween_interval(2.6)
+	tw.tween_interval(2.4)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(_banner_layer):
 			_banner_layer.queue_free()
 	)
-
-
-func _make_choice_btn(label_text: String, bg: Color, border: Color) -> Button:
-	var btn := Button.new()
-	btn.text = label_text
-	btn.custom_minimum_size = Vector2(68.0, 22.0)
-	btn.add_theme_font_size_override("font_size", 7)
-	btn.add_theme_color_override("font_color", Color(0.98, 0.98, 0.94))
-	if pixel_font != null:
-		btn.add_theme_font_override("font", pixel_font)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
-	btn.add_theme_stylebox_override("normal", sb)
-	var hsb := sb.duplicate() as StyleBoxFlat
-	hsb.bg_color = bg.lightened(0.14)
-	hsb.border_color = Color(1.0, 0.94, 0.56)
-	btn.add_theme_stylebox_override("hover", hsb)
-	btn.add_theme_stylebox_override("focus", hsb)
-	return btn
 
 
 func _draw() -> void:

@@ -6715,8 +6715,9 @@ func _run_phase_4_three_act_storyline_and_chimera() -> void:
 	f1_436.auto_trigger_mom_intro = false
 	add_child(f1_436)
 	await _tick(3)
+	var steam_2d := f1_436.find_child("CookingSteam2D", true, false) as CPUParticles2D
 	var steam_gpu := f1_436.hd2d_stage.find_child("CookingSteamGPU", true, false) as GPUParticles3D if is_instance_valid(f1_436.hd2d_stage) else null
-	var has_steam_gpu := is_instance_valid(steam_gpu)
+	var has_steam_gpu := is_instance_valid(steam_2d) or is_instance_valid(steam_gpu)
 	var house_pet := f1_436.house_partner
 	var fridge_p := f1_436.get_node_or_null("KitchenFridge") as FlavorPropInteractable
 	var pot_p := f1_436.get_node_or_null("KitchenStovePot") as FlavorPropInteractable

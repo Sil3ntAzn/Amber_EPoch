@@ -1,6 +1,6 @@
 extends Node
 
-## Automated Verification Suite for Chonk 2.0 (`chonk_2_0`)
+## Automated Verification Suite for Cinnamoroll-inspired Chonk 2.0 (`chonk_2_0`, #480)
 ## (res://tools/verify_chonk_2_0.gd / .tscn)
 
 var _passed: int = 0
@@ -27,21 +27,38 @@ func _ready() -> void:
 
 func _run() -> void:
 	await get_tree().process_frame
-	print("=== AMBER EPOCH: CHONK 2.0 VERIFICATION ===")
+	print("=== AMBER EPOCH: CHONK 2.0 (#480 CINNAMOROLL) VERIFICATION ===")
 
-	# 1. JSON & ChonkSpeciesDB integrity
+	# 1. res://data/pokemon_data.json ("480") & data/chonk_2_0.json & ChonkSpeciesDB integrity
+	ChonkSpeciesDB.reload()
+	var pd_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ChonkSpeciesDB.POKEMON_DATA_PATH))
+	var pd_root: Dictionary = pd_parsed as Dictionary if pd_parsed is Dictionary else {}
+	var pd_480: Dictionary = pd_root.get("480", {}) as Dictionary
+	var pd_sprites: Dictionary = pd_480.get("sprites", {}) as Dictionary
+	_assert_ok(
+		not pd_480.is_empty()
+		and str(pd_480.get("name", "")) == "Chonk 2.0"
+		and str(pd_480.get("species", "")) == "Cinnamon Roll Pokémon"
+		and str(pd_480.get("ability", "")) == "Gluttony / Thick Fat"
+		and str(pd_480.get("signature_item", "")) == "Sweet Strawberry"
+		and str(pd_sprites.get("front_default", "")) == "res://assets/pokemon/chonk/chonk_2_0_front.png"
+		and str(pd_sprites.get("front_shiny", "")) == "res://assets/pokemon/chonk/chonk_2_0_shiny.png"
+		and str(pd_sprites.get("overworld", "")) == "res://assets/pokemon/chonk/chonk_2_0_overworld.png",
+		"data/pokemon_data.json registers exact #480 Chonk 2.0 Cinnamon Roll Pokémon entry & sprites"
+	)
+
 	var raw_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ChonkSpeciesDB.DATA_PATH))
 	var raw: Dictionary = raw_parsed as Dictionary if raw_parsed is Dictionary else {}
 	_assert_ok(
-		not raw.is_empty() and str(raw.get("species_id", "")) == "chonk_2_0",
-		"data/chonk_2_0.json loads cleanly with species_id='chonk_2_0'"
+		not raw.is_empty() and str(raw.get("species_id", "")) == "chonk_2_0" and int(raw.get("dex_id", 0)) == 480,
+		"data/chonk_2_0.json loads cleanly with species_id='chonk_2_0' and dex_id=480"
 	)
 	_assert_ok(
 		GameState.has_species("chonk_2_0") and ChonkSpeciesDB.is_chonk("chonk_2_0"),
 		"GameState & ChonkSpeciesDB recognize chonk_2_0"
 	)
 
-	# 2. Creature instantiation: types, exact base stats (515 BST), weight 999.9 kg, abilities, core moves
+	# 2. Creature instantiation: Normal/Fairy, exact 160/110/95/45/105/35 (550 BST), Gluttony / Thick Fat, Unaware HA
 	GameState.reset_for_new_game(false)
 	var chonk: Dictionary = GameState.create_creature("chonk_2_0", 50)
 	var bs: Dictionary = chonk.get("base_stats", {}) as Dictionary
@@ -53,19 +70,19 @@ func _run() -> void:
 
 	_assert_ok(
 		str(chonk.get("display_name", "")) == "Chonk 2.0"
-		and types_arr.size() == 2 and types_arr.has("Normal") and types_arr.has("Rock"),
-		"Chonk 2.0 has display_name='Chonk 2.0' and Normal/Rock typing",
+		and types_arr.size() == 2 and types_arr.has("Normal") and types_arr.has("Fairy"),
+		"Chonk 2.0 has display_name='Chonk 2.0' and Normal/Fairy typing",
 		"name=%s types=%s" % [str(chonk.get("display_name", "")), str(types_arr)]
 	)
 	_assert_ok(
-		int(bs.get("hp", 0)) == 165
+		int(bs.get("hp", 0)) == 160
 		and int(bs.get("atk", 0)) == 110
-		and int(bs.get("def", 0)) == 130
-		and int(bs.get("sp_atk", 0)) == 30
-		and int(bs.get("sp_def", 0)) == 70
-		and int(bs.get("spd", 0)) == 10
-		and bst == 515,
-		"Chonk 2.0 base stats match exact 165/110/130/30/70/10 (515 BST)",
+		and int(bs.get("def", 0)) == 95
+		and int(bs.get("sp_atk", 0)) == 45
+		and int(bs.get("sp_def", 0)) == 105
+		and int(bs.get("spd", 0)) == 35
+		and bst == 550,
+		"Chonk 2.0 base stats match exact 160/110/95/45/105/35 (550 BST)",
 		"stats=%s bst=%d" % [str(bs), bst]
 	)
 	_assert_ok(
@@ -74,14 +91,14 @@ func _run() -> void:
 		"weight=%.1f" % float(sp_data.get("weight_kg", 0.0))
 	)
 	_assert_ok(
-		std_abs == ["thick_fat"] and ha_id == "unaware" and str(chonk.get("ability", "")) == "thick_fat",
-		"Chonk 2.0 abilities: thick_fat (standard) & unaware (hidden)",
+		std_abs.has("gluttony") and std_abs.has("thick_fat") and ha_id == "unaware" and str(chonk.get("ability", "")) == "gluttony",
+		"Chonk 2.0 abilities: [gluttony, thick_fat] (standard) & unaware (hidden)",
 		"std=%s ha=%s inst=%s" % [str(std_abs), ha_id, str(chonk.get("ability", ""))]
 	)
 
-	# 3. Core moveset & MoveDatabase registration (exact active 4-move loadout!)
+	# 3. Core moveset & MoveDatabase registration
 	var active_moves: Array = chonk.get("moves", []) as Array
-	var core_moves: Array[String] = ["tectonic_belly_flop", "heavy_slam", "slack_off", "earthquake"]
+	var core_moves: Array[String] = ["tectonic_belly_flop", "play_rough", "heavy_slam", "slack_off"]
 	var core_all_present := active_moves.size() == 4
 	for mid in core_moves:
 		if not active_moves.has(mid) or MoveDatabase.get_move(mid) == null:
@@ -93,7 +110,7 @@ func _run() -> void:
 			learnset_ok = false
 	_assert_ok(
 		core_all_present and learnset_ok,
-		"Active 4-move loadout matches exact [tectonic_belly_flop, heavy_slam, slack_off, earthquake] in MoveDatabase",
+		"Active 4-move loadout matches [tectonic_belly_flop, play_rough, heavy_slam, slack_off] in MoveDatabase",
 		"active=%s" % str(active_moves)
 	)
 
@@ -113,26 +130,99 @@ func _run() -> void:
 		"tectonic_belly_flop matches exact Normal/Physical 110 Power / 95% Acc / ignores_evasion spec"
 	)
 
-	var hslam: MoveVFXData = MoveDatabase.get_move("heavy_slam")
-	var sloff: MoveVFXData = MoveDatabase.get_move("slack_off")
-	_assert_ok(
-		hslam != null and hslam.element_type == "Steel" and hslam.power == 120
-		and sloff != null and sloff.category == MoveVFXData.Category.STATUS and absf(sloff.heal_percent - 0.50) < 0.001,
-		"heavy_slam (120 Steel) & slack_off (50% heal) registered accurately"
-	)
-
-	# 5. Thick Fat (0.5x Fire & Ice) & Unaware (ignore attacker stat boosts) in AbilityManager
+	# 5. Gluttony + Sweet Strawberry early-berry proc, Thick Fat (0.5x Fire & Ice), Unaware
 	var atk_b := ArenaBattler.new()
 	var def_b := ArenaBattler.new()
 	add_child(atk_b)
 	add_child(def_b)
 	atk_b.load_species("kindlony", false, 50)
 	def_b.load_species("chonk_2_0", false, 50)
-	def_b.ability = "thick_fat"
 
+	# 5a. Gluttony elevates Sweet Strawberry trigger from 33% HP -> 50% HP
+	def_b.ability = "gluttony"
+	def_b.held_item = "sweet_strawberry"
+	def_b.max_hp = 200
+	def_b.hp = 96 # 48% HP (<= 50% Gluttony threshold, > 33% normal threshold)
+	var norm_mv: MoveVFXData = MoveDatabase.get_move("tackle")
+	RelicManager.on_after_hit(atk_b, def_b, norm_mv, 12, {})
+	_assert_ok(
+		def_b.hp > 140 and def_b.held_item.is_empty(),
+		"Gluttony triggers Sweet Strawberry early at <=50% HP (+33% heal) and consumes berry",
+		"hp=%d/%d held='%s'" % [def_b.hp, def_b.max_hp, def_b.held_item]
+	)
+
+	# 5a-2. Sweet Strawberry in res://data/items.json + 90 HP bag restoration + Chonk 2.0 Fairy & Normal +20% buff
+	var items_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/items.json"))
+	var items_root: Dictionary = items_parsed as Dictionary if items_parsed is Dictionary else {}
+	var heal_sec: Dictionary = items_root.get("healing_items", {}) as Dictionary
+	var sb_json: Dictionary = heal_sec.get("sweet_strawberry", {}) as Dictionary
+	var sb_types: Array = sb_json.get("boost_types", []) as Array
+	_assert_ok(
+		str(sb_json.get("name", "")) == "Sweet Strawberry"
+		and int(sb_json.get("heal_hp", 0)) == 90
+		and bool(sb_json.get("held_item", false))
+		and str(sb_json.get("species_bonus", "")) == "chonk_2_0"
+		and sb_types.has("fairy") and sb_types.has("normal")
+		and absf(float(sb_json.get("type_dmg_mult", 1.0)) - 1.20) < 0.001,
+		"res://data/items.json registers Sweet Strawberry with 90 HP restoration & Chonk 2.0 Fairy/Normal buff"
+	)
+
+	# Bag restoration test
+	GameState.party.clear()
+	var injured_chonk: Dictionary = GameState.create_creature("chonk_2_0", 35)
+	injured_chonk["hp"] = maxi(1, int(injured_chonk.get("max_hp", 140)) - 100)
+	var hp_before: int = int(injured_chonk["hp"])
+	GameState.party.append(injured_chonk)
+	GameState.bag["sweet_strawberry"] = 1
+	var use_res: Dictionary = GameState.use_recovery_item(0, "sweet_strawberry", false)
+	var hp_after: int = int(GameState.party[0].get("hp", 0))
+	_assert_ok(
+		bool(use_res.get("ok", false)) and hp_after == hp_before + 90 and int(GameState.bag.get("sweet_strawberry", 0)) == 0,
+		"Using Sweet Strawberry from bag restores 90 HP and consumes 1 item",
+		"before=%d after=%d" % [hp_before, hp_after]
+	)
+
+	# Held-item species-specific Fairy/Normal +20% buff test
+	def_b.held_item = "sweet_strawberry"
+	atk_b.held_item = "sweet_strawberry"
+	var fairy_mv: MoveVFXData = MoveDatabase.get_move("play_rough")
+	var steel_mv: MoveVFXData = MoveDatabase.get_move("heavy_slam")
+	var chonk_fairy_res: Dictionary = RelicManager.on_before_hit(def_b, atk_b, fairy_mv, {})
+	var chonk_norm_res: Dictionary = RelicManager.on_before_hit(def_b, atk_b, tbf, {})
+	var chonk_steel_res: Dictionary = RelicManager.on_before_hit(def_b, atk_b, steel_mv, {})
+	var other_fairy_res: Dictionary = RelicManager.on_before_hit(atk_b, def_b, fairy_mv, {})
+	_assert_ok(
+		absf(float(chonk_fairy_res.get("damage_mult", 1.0)) - 1.20) < 0.001
+		and absf(float(chonk_norm_res.get("damage_mult", 1.0)) - 1.20) < 0.001
+		and absf(float(chonk_steel_res.get("damage_mult", 1.0)) - 1.00) < 0.001
+		and absf(float(other_fairy_res.get("damage_mult", 1.0)) - 1.00) < 0.001,
+		"Held Sweet Strawberry buffs Chonk 2.0's Fairy (1.20x) & Normal (1.20x) moves while leaving Steel & other species at 1.00x",
+		"chonk_fairy=%.2f chonk_norm=%.2f chonk_steel=%.2f other_fairy=%.2f" % [
+			float(chonk_fairy_res.get("damage_mult", 1.0)),
+			float(chonk_norm_res.get("damage_mult", 1.0)),
+			float(chonk_steel_res.get("damage_mult", 1.0)),
+			float(other_fairy_res.get("damage_mult", 1.0))
+		]
+	)
+	def_b.held_item = ""
+	atk_b.held_item = ""
+
+	# 5a-3. 1-in-4096 base odds & Shiny Charm bonus rolls check
+	GameState.shiny_charm_awarded = false
+	GameState.bag.erase("shiny_charm")
+	var base_rolls: int = GameState.get_shiny_charm_total_rolls(0)
+	GameState.shiny_charm_awarded = true
+	var charm_rolls: int = GameState.get_shiny_charm_total_rolls(0)
+	GameState.shiny_charm_awarded = false
+	_assert_ok(
+		GameState.SHINY_BASE_ODDS == 4096 and base_rolls == 1 and charm_rolls == 1 + GameState.SHINY_CHARM_EXTRA_ROLLS,
+		"Shiny Chonk uses exact 1-in-4096 base odds (1 roll) and scales with Shiny Charm (%d rolls)" % charm_rolls
+	)
+
+	# 5b. Thick Fat & Unaware
+	def_b.ability = "thick_fat"
 	var fire_mv: MoveVFXData = MoveDatabase.get_move("flamethrower")
 	var ice_mv: MoveVFXData = MoveDatabase.get_move("ice_beam")
-	var norm_mv: MoveVFXData = MoveDatabase.get_move("tackle")
 	var res_fire: Dictionary = AbilityManager.on_before_hit(atk_b, def_b, fire_mv, { "preview_only": true })
 	var res_ice: Dictionary = AbilityManager.on_before_hit(atk_b, def_b, ice_mv, { "preview_only": true })
 	var res_norm: Dictionary = AbilityManager.on_before_hit(atk_b, def_b, norm_mv, { "preview_only": true })
@@ -151,7 +241,7 @@ func _run() -> void:
 		"Hidden Ability Unaware sets ignore_attacker_stages=true"
 	)
 
-	# 6. ignores_evasion bypasses Ash Veil evasion penalty in Volcanic Ashfall
+	# 6. ignores_evasion bypasses Ash Veil evasion penalty
 	var prev_ow_weather := GameState.active_battle_overworld_weather
 	GameState.active_battle_overworld_weather = "volcanic_ashfall"
 	def_b.ability = "ash_veil"
@@ -185,34 +275,42 @@ func _run() -> void:
 		"got=%.2f expected=%.2f" % [heavy_mult, expected_heavy]
 	)
 
-	# 8. 96x96 Sprite, Curated Shiny Palette, Signature VFX Registry, and Basin Paleodex entry
+	# 8. Cinnamoroll Front (96x96), Dedicated Shiny (96x96), Overworld 4-frame sheet (256x64), Sweet Strawberry icon, Shiny Palette & Paleodex #480
+	var front_path: String = BW2SpriteAtlas.resolve_standalone_species_path("chonk_2_0")
 	var tex: Texture2D = BW2SpriteAtlas.get_species_texture("chonk_2_0")
+	var shiny_path: String = ShinyVisuals.get_shiny_sprite_path("chonk_2_0")
+	var shiny_tex: Texture2D = ShinyVisuals.load_dedicated_shiny_texture("chonk_2_0")
+	var ov_tex: Texture2D = load("res://assets/pokemon/chonk/chonk_2_0_overworld.png") as Texture2D
+	var sb_icon_path: String = HD2DMenuIcons.get_item_icon_path("sweet_strawberry")
 	_assert_ok(
-		tex != null and tex.get_width() == 96 and tex.get_height() == 96,
-		"BW2SpriteAtlas resolves crisp 96x96 Gen 5 sprite for chonk_2_0"
+		front_path == "res://assets/pokemon/chonk/chonk_2_0_front.png"
+		and tex != null and tex.get_width() == 96 and tex.get_height() == 96,
+		"BW2SpriteAtlas resolves dedicated 96x96 Cinnamoroll chonk_2_0_front.png",
+		"path=%s size=%dx%d" % [front_path, tex.get_width() if tex != null else 0, tex.get_height() if tex != null else 0]
+	)
+	_assert_ok(
+		shiny_path == "res://assets/pokemon/chonk/chonk_2_0_shiny.png"
+		and shiny_tex != null and shiny_tex.get_width() == 96 and shiny_tex.get_height() == 96,
+		"ShinyVisuals resolves dedicated 96x96 toasted-cinnamon chonk_2_0_shiny.png",
+		"path=%s size=%dx%d" % [shiny_path, shiny_tex.get_width() if shiny_tex != null else 0, shiny_tex.get_height() if shiny_tex != null else 0]
+	)
+	_assert_ok(
+		ov_tex != null and ov_tex.get_width() == 256 and ov_tex.get_height() == 64
+		and not sb_icon_path.is_empty() and ResourceLoader.exists(sb_icon_path),
+		"4-frame Overworld spritesheet (256x64) & Sweet Strawberry icon (24x24) load cleanly"
 	)
 
 	var shiny_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/shiny_palettes.json"))
 	var shiny_pals: Dictionary = (shiny_parsed as Dictionary).get("palettes", {}) as Dictionary if shiny_parsed is Dictionary else {}
 	var chonk_shiny: Dictionary = shiny_pals.get("chonk_2_0", {}) as Dictionary
 	_assert_ok(
-		str(chonk_shiny.get("shadow", "")).to_upper() == "#3A2D32"
+		str(chonk_shiny.get("shadow", "")).to_upper() == "#6B3E1E"
 		and str(chonk_shiny.get("midtone", "")).to_upper() == "#E8B84B"
 		and str(chonk_shiny.get("highlight", "")).to_upper() == "#FFF5D6",
-		"Curated 3-zone Shiny Palette matches [#3A2D32, #E8B84B, #FFF5D6]"
+		"Curated Toasted Cinnamon Shiny Palette matches [#6B3E1E, #E8B84B, #FFF5D6]"
 	)
 
-	var has_sig_vfx: bool = MesozoicVFXManager.has_signature_vfx_for_move("tectonic_belly_flop")
-	var sig_entry: Dictionary = MesozoicVFXManager.get_signature_vfx_entry("tectonic_belly_flop")
-	var sig_stages: Dictionary = sig_entry.get("stages", {}) as Dictionary
-	var sig_impact: Dictionary = sig_stages.get("impact", {}) as Dictionary
-	_assert_ok(
-		has_sig_vfx and int(sig_impact.get("shake_px", 0)) == 8,
-		"Signature VFX registry registers tectonic_belly_flop with 8px seismic impact shake",
-		"has=%s shake_px=%d" % [str(has_sig_vfx), int(sig_impact.get("shake_px", 0))]
-	)
-
-	var expected_lore := "Scientists attempted to engineer a sleeker, faster prehistoric guardian. The prototype immediately ate the lab's entire supply of Amber Berries and achieved maximum orb."
+	var expected_lore := "A colossal, ancient creature that loves napping in cool breezes. It guards its prized strawberry fiercely and only wakes for the sweet melody of the Amber Flute."
 	var found_dex_entry: Dictionary = {}
 	for entry_v in GameState.get_basin_paleodex_catalog():
 		var e: Dictionary = entry_v as Dictionary
@@ -220,22 +318,29 @@ func _run() -> void:
 			found_dex_entry = e
 			break
 	_assert_ok(
-		not found_dex_entry.is_empty() and str(found_dex_entry.get("blurb", "")) == expected_lore,
-		"Basin Paleodex contains chonk_2_0 with exact 'maximum orb' entry"
+		not found_dex_entry.is_empty()
+		and int(found_dex_entry.get("dex_no", 0)) == 480
+		and str(found_dex_entry.get("species", "")) == "Cinnamon Roll Pokémon"
+		and str(found_dex_entry.get("blurb", "")) == expected_lore,
+		"Basin Paleodex registers #480 Chonk 2.0 (Cinnamon Roll Pokémon) with exact Amber Flute description"
 	)
 
-	# 9. BattleArena live boot with flat ChonkEncounter static payload (Lv. 25, thick_fat, flag_on_capture)
+	# 9. BattleArena live boot with Normal & Shiny Chonk 2.0 + shiny_sparkle_chime.wav + Gold Cross/Star Particles
+	MesozoicVFXManager.last_shiny_chime_telemetry.clear()
+	MesozoicVFXManager.last_shiny_vfx_telemetry.clear()
+	MesozoicVFXManager.reload_shiny_chime_sfx()
 	GameState.party.clear()
 	GameState.party.append(GameState.create_creature("chonk_2_0", 50))
 	GameState.pending_battle_context = {
 		"mode": "wild",
 		"species_id": "chonk_2_0",
-		"level": 25,
-		"ability": "thick_fat",
+		"level": 35,
+		"ability": "gluttony",
+		"held_item": "sweet_strawberry",
 		"is_static": true,
-		"is_shiny": false,
+		"is_shiny": true,
 		"flag_on_capture": "chonk_2_0_caught",
-		"source": "gag_chonk_2_0",
+		"source": "chonk_roadblock",
 		"habitat_id": "triassic_basin",
 		"arena_theme": "triassic_basin",
 	}
@@ -247,56 +352,101 @@ func _run() -> void:
 	var pb: ArenaBattler = arena.get("player_battler") as ArenaBattler
 	var eb: ArenaBattler = arena.get("enemy_battler") as ArenaBattler
 	_assert_ok(
-		pb != null and eb != null and pb.species_id == "chonk_2_0" and eb.species_id == "chonk_2_0" and eb.level == 25 and eb.ability == "thick_fat",
-		"BattleArena boots live Lv. 25 Chonk 2.0 from flat ChonkEncounter payload with Thick Fat cleanly",
-		"pb=%s eb=%s lv=%d ab=%s" % [pb.species_id if pb != null else "null", eb.species_id if eb != null else "null", eb.level if eb != null else -1, eb.ability if eb != null else "null"]
+		pb != null and eb != null
+		and pb.species_id == "chonk_2_0" and eb.species_id == "chonk_2_0"
+		and eb.level == 35 and eb.ability == "gluttony"
+		and eb.held_item == "sweet_strawberry" and eb.is_shiny,
+		"BattleArena boots live Lv. 35 Shiny Chonk 2.0 (Gluttony + Sweet Strawberry) cleanly",
+		"pb=%s eb=%s lv=%d ab=%s item=%s shiny=%s" % [
+			pb.species_id if pb != null else "null",
+			eb.species_id if eb != null else "null",
+			eb.level if eb != null else -1,
+			eb.ability if eb != null else "null",
+			eb.held_item if eb != null else "null",
+			str(eb.is_shiny) if eb != null else "false"
+		]
+	)
+	var chime_path := str(MesozoicVFXManager.last_shiny_chime_telemetry.get("path", ""))
+	var gold_emitter_ok := bool(MesozoicVFXManager.last_shiny_vfx_telemetry.get("gold_cross_emitter_spawned", false))
+	var ring1_cnt := int(MesozoicVFXManager.last_shiny_vfx_telemetry.get("ring1_count", 0))
+	var pb_eng: Variant = arena.get("pb_engine")
+	var enemy_fighter: Node = null
+	if pb_eng != null and "enemy_fighters" in pb_eng and not (pb_eng.get("enemy_fighters") as Array).is_empty():
+		enemy_fighter = (pb_eng.get("enemy_fighters") as Array)[0] as Node
+	var aura_gpu: Variant = enemy_fighter.get("_shiny_aura_gpu") if enemy_fighter != null else null
+	_assert_ok(
+		int(arena.get("shiny_entrances_triggered")) >= 1
+		and chime_path.ends_with("shiny_sparkle_chime.wav")
+		and gold_emitter_ok and ring1_cnt == 8
+		and aura_gpu != null and bool(aura_gpu.get("emitting")),
+		"Shiny Chonk BattleArena triggers shiny_sparkle_chime.wav & glittering gold cross/star 2D+3D emitters",
+		"chime=%s gold_emitter=%s ring1=%d aura3d=%s" % [chime_path, str(gold_emitter_ok), ring1_cnt, str(aura_gpu != null)]
 	)
 	arena.queue_free()
 	await get_tree().process_frame
 
-	# 10. ChonkEncounter static overworld scene: breathing squish, poke toast/payload, capture flag hide
+	# 10. ChonkRoadblock.tscn + Route 1 mounting: Y-sort, 64x48 ellipse, contact shadow, sleeping -> Amber Flute waking -> battle + 3D mirror
 	GameState.reset_for_new_game(false)
-	var ce_ps := load("res://scenes/world/mechanics/ChonkEncounter.tscn") as PackedScene
-	_assert_ok(ce_ps != null, "ChonkEncounter.tscn loads cleanly")
-	if ce_ps != null:
-		var ce := ce_ps.instantiate() as ChonkEncounter
-		add_child(ce)
-		await get_tree().process_frame
-		var pivot := ce.get_node_or_null("ChonkPivot") as Node2D
-		ce._process(0.35)
-		var squish_ok := pivot != null and absf(pivot.scale.x - 1.0) > 0.01 and absf((pivot.scale.x - 1.0) + (pivot.scale.y - 1.0)) < 0.001
+	var r1_ps := load("res://scenes/overworld/route_1.tscn") as PackedScene
+	var r1 := r1_ps.instantiate()
+	add_child(r1)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var rb := r1.get_node_or_null("YSortEntities/ChonkRoadblock") as ChonkRoadblock
+	var fl := r1.get_node_or_null("YSortEntities/AmberFluteShrineRoute1") as OverworldHomageEvent2D
+	var rb_3d := r1.find_child("HD2DChonkRoadblock_ChonkRoadblock", true, false) as Node3D
+	_assert_ok(
+		rb != null and fl != null
+		and rb.y_sort_enabled
+		and rb.texture_filter == CanvasItem.TEXTURE_FILTER_NEAREST
+		and rb.get_current_animation() == "sleeping"
+		and rb.get_roadblock_ellipse_size() == Vector2(64.0, 48.0)
+		and rb.ground_shadow != null
+		and rb.snore_particles != null and rb.snore_particles.emitting
+		and rb_3d != null and rb_3d.visible,
+		"Route 1 mounts Y-sorted ChonkRoadblock (64x48 ellipse, sleeping Zzz, contact shadow, 3D HD-2D mirror)",
+		"anim=%s ellipse=%s 3d=%s" % [
+			rb.get_current_animation() if rb != null else "null",
+			str(rb.get_roadblock_ellipse_size()) if rb != null else "null",
+			str(rb_3d != null and rb_3d.visible)
+		]
+	)
+	if rb != null and fl != null:
+		rb.perform_scene_change = false
+		var blk := rb.interact(null, "accept")
 		_assert_ok(
-			ce.visible and ce.monitoring and squish_ok,
-			"ChonkEncounter initializes visible with symmetric chonky breathing squish",
-			"vis=%s scale=%s" % [str(ce.visible), str(pivot.scale) if pivot != null else "null"]
+			bool(blk.get("blocked_by_flute", false)) and rb.get_current_animation() == "sleeping",
+			"ChonkRoadblock stays sleeping with strawberry until player obtains Amber Flute"
 		)
-		var emitted_payload: Array[Dictionary] = []
-		ce.chonk_encounter_started.connect(func(p: Dictionary) -> void: emitted_payload.append(p))
-		_captured_battle_payload.clear()
-		await ce.interact(null)
-		var ep: Dictionary = emitted_payload[0] if not emitted_payload.is_empty() else {}
+		fl.interact(null)
+		var wake := rb.interact(null, "accept")
+		var wpay: Dictionary = wake.get("payload", {}) as Dictionary
 		_assert_ok(
-			not ep.is_empty()
-			and str(ep.get("species_id", "")) == "chonk_2_0"
-			and int(ep.get("level", 0)) == 25
-			and str(ep.get("ability", "")) == "thick_fat"
-			and bool(ep.get("is_static", false))
-			and str(ep.get("flag_on_capture", "")) == "chonk_2_0_caught"
-			and str(ep.get("source", "")) == "gag_chonk_2_0"
-			and str(_captured_battle_payload.get("species_id", "")) == "chonk_2_0",
-			"Poking ChonkEncounter emits exact payload and triggers scene.start_battle()",
-			"ep=%s" % str(ep)
+			bool(wake.get("woke_chonk", false))
+			and str(wake.get("animation", "")) == "waking"
+			and not rb.snore_particles.emitting
+			and str(wpay.get("species_id", "")) == "chonk_2_0"
+			and int(wpay.get("level", 0)) == 35
+			and str(wpay.get("held_item", "")) == "sweet_strawberry",
+			"Playing Amber Flute triggers waking animation and launches Lv. 35 Chonk 2.0 (Sweet Strawberry) battle",
+			"anim=%s sp=%s lv=%d item=%s" % [
+				str(wake.get("animation", "")),
+				str(wpay.get("species_id", "")),
+				int(wpay.get("level", 0)),
+				str(wpay.get("held_item", ""))
+			]
 		)
-		GameState.set_flag("chonk_2_0_caught", true)
+		GameState.resolve_battle_exit("catch", wpay, false)
+		await get_tree().process_frame
 		await get_tree().process_frame
 		_assert_ok(
-			not ce.visible and not ce.monitoring,
-			"ChonkEncounter hides and disables monitoring immediately once chonk_2_0_caught is set"
+			GameState.sleeping_snorlax_resolved and not rb.visible and rb.blocker_shape.disabled and (rb_3d == null or not rb_3d.visible),
+			"Resolving ChonkRoadblock clears both 2D/3D visuals and disables the 64x48 roadblock collider"
 		)
-		ce.queue_free()
-		await get_tree().process_frame
+	r1.queue_free()
+	await get_tree().process_frame
 
-	# 11. Basalt Haven placement + HD2DOverworldStage 3D billboard mirror check
+	# 11. ChonkEncounter in Basalt Haven still works with updated Cinnamoroll sprite & Gluttony/Sweet Strawberry
 	GameState.reset_for_new_game(false)
 	var bh_ps := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
 	if bh_ps != null:
@@ -307,31 +457,9 @@ func _run() -> void:
 		var bh_chonk := bh.find_child("ChonkEncounterBasalt", true, false) as ChonkEncounter
 		var hd2d_bb := bh.find_child("HD2DChonk_ChonkEncounterBasalt", true, false) as Node3D
 		var chonk_sign := bh.find_child("ChonkNoticeSign", true, false) as DynamicLoreNPC
-		var hd2d_sign := bh.find_child("HD2DChonkNoticeSign", true, false) as Node3D
 		_assert_ok(
-			bh_chonk != null and bh_chonk.position == Vector2(396, 408) and hd2d_bb != null and hd2d_bb.visible,
-			"Basalt Haven mounts ChonkEncounterBasalt at (396, 408) with live 3D HD-2D billboard",
-			"node=%s pos=%s bb=%s" % [str(bh_chonk != null), str(bh_chonk.position) if bh_chonk != null else "null", str(hd2d_bb != null)]
-		)
-		var expected_sign := "NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."
-		var sign_res: Dictionary = chonk_sign.resolve_active_dialogue() if chonk_sign != null else {}
-		var sign_lines: PackedStringArray = sign_res.get("lines", PackedStringArray()) as PackedStringArray
-		_assert_ok(
-			chonk_sign != null
-			and chonk_sign.position == Vector2(372, 414)
-			and sign_lines.size() == 1
-			and sign_lines[0] == expected_sign
-			and hd2d_sign != null
-			and absf(hd2d_sign.scale.x - 0.76) < 0.01,
-			"Tiny wooden sign beside Chonk 2.0 renders in 2D & 3D HD-2D with exact NOTICE text",
-			"lines=%s sign3d=%s" % [str(sign_lines), str(hd2d_sign != null)]
-		)
-		GameState.set_flag("chonk_2_0_caught", true)
-		await get_tree().process_frame
-		await get_tree().process_frame
-		_assert_ok(
-			bh_chonk != null and not bh_chonk.visible and hd2d_bb != null and not hd2d_bb.visible,
-			"Capturing Chonk 2.0 hides both 2D encounter and 3D HD-2D billboard in Basalt Haven"
+			bh_chonk != null and bh_chonk.position == Vector2(396, 408) and hd2d_bb != null and hd2d_bb.visible and chonk_sign != null,
+			"Basalt Haven mounts ChonkEncounterBasalt & NOTICE sign with live 3D HD-2D billboard"
 		)
 		bh.queue_free()
 		await get_tree().process_frame

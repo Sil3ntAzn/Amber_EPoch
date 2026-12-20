@@ -13,9 +13,21 @@
     "resin_extractor":{"name": "Resin Extractor","kind": "defuse",  "desc": "Safely separates a fused creature back into both parents."}
   },
   "healing_items": {
-    "jungle_herb":   {"name": "Jungle Herb",   "heal_hp": 35,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP."},
-    "thermal_nectar":{"name": "Thermal Nectar","heal_hp": 90,  "desc": "Geothermal spring tonic that restores 90 HP and cures Burn/Freeze."},
-    "amber_elixir":  {"name": "Amber Elixir",  "heal_hp": 999, "clear_status": true, "desc": "Fully restores HP and purifies all 8 status conditions."}
+    "jungle_herb":      {"name": "Jungle Herb",      "heal_hp": 35,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP."},
+    "thermal_nectar":   {"name": "Thermal Nectar",   "heal_hp": 90,  "desc": "Geothermal spring tonic that restores 90 HP and cures Burn/Freeze."},
+    "amber_elixir":     {"name": "Amber Elixir",     "heal_hp": 999, "clear_status": true, "desc": "Fully restores HP and purifies all 8 status conditions."},
+    "sweet_strawberry": {
+      "name": "Sweet Strawberry",
+      "heal_hp": 90,
+      "held_item": true,
+      "pinch_heal_ratio": 0.33,
+      "pinch_hp_threshold": 0.33,
+      "gluttony_hp_threshold": 0.50,
+      "species_bonus": "chonk_2_0",
+      "boost_types": ["fairy", "normal"],
+      "type_dmg_mult": 1.20,
+      "desc": "Chonk 2.0's prized aromatic berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy and Normal moves by +20%."
+    }
   },
   "fossils": [
     {"id": "jaw_fossil",      "name": "Obsidian Jaw Fossil",  "revives": "rexling"},

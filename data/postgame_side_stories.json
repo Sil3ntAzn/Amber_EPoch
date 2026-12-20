@@ -4,7 +4,7 @@
     "fractured_sky": {
       "story_id": "fractured_sky",
       "title": "THE FRACTURED SKY",
-      "banner_title": "SIDE STORY — THE FRACTURED SKY",
+      "banner_title": "THE FRACTURED SKY",
       "hub_scene": "res://scenes/pois/WorldhearthObservatory.tscn",
       "required_breaches_for_vex": 3,
       "opening_orb_reward": {
@@ -99,7 +99,7 @@
         "completion_ginkgo": [
           {
             "speaker": "PROF. GINKGO",
-            "title_tag": "SIDE STORY COMPLETE",
+            "title_tag": "SKY RIFT SEALED",
             "portrait_key": "ginkgo",
             "text": "Remarkable! With Guzzlord contained, the astrolabe can now lock onto any Ultra Beast wavelength at will. Take these 15 Relic Shards—your plaque is already mounted in the Trophy Room!"
           }
@@ -109,7 +109,7 @@
     "echoes_of_the_accord": {
       "story_id": "echoes_of_the_accord",
       "title": "ECHOES OF THE ACCORD",
-      "banner_title": "SIDE STORY — ECHOES OF THE ACCORD",
+      "banner_title": "ECHOES OF THE ACCORD",
       "hub_scene": "res://scenes/pois/ObsidianOssuary.tscn",
       "museum_scene": "res://scenes/pois/KindleMuseum.tscn",
       "required_accord_seals": 1,

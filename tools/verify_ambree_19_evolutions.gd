@@ -246,6 +246,120 @@ func _run() -> void:
 	)
 	r1.free()
 
+	# 9. Verify #494 Ancestor Pokémon Schema (Normal / Amber) + ALL 18 Canonical Evolution Methods!
+	var schema_494 := AmbreeEvolutionDB.get_dex_494_schema()
+	var base_amb := GameState.get_species_data("ambree")
+	_assert_ok(
+		str(schema_494.get("name", "")) == "Ambree"
+		and str(schema_494.get("species", "")) == "Ancestor Pokémon"
+		and bool(schema_494.get("base_form", false))
+		and (schema_494.get("evolutions", []) as Array).size() == 18
+		and (base_amb.get("types", []) as Array) == ["Normal", "Amber"]
+		and MoveDatabase.TYPE_COLORS.has("Amber"),
+		"#494 Ambree schema (Ancestor Pokémon, Normal/Amber, 18 canonical evolutions, Amber type color) verified"
+	)
+
+	# 9a. All 6 Item Evolutions (both Stone & Prehistoric Fossil/Core triggers!)
+	var item_cases: Array[Array] = [
+		["fire_stone", "pyrobreon"], ["magma_core", "pyrobreon"],
+		["water_stone", "maribreon"], ["coral_fossil", "maribreon"],
+		["thunder_stone", "voltabreon"], ["storm_glass", "voltabreon"],
+		["leaf_stone", "florabreon"], ["cycad_frond", "florabreon"],
+		["ice_stone", "cryobreon"], ["permafrost", "cryobreon"],
+		["hard_stone", "lithobreon"], ["amber_fossil", "lithobreon"],
+	]
+	var all_items_ok := true
+	for pair in item_cases:
+		var it_id := str(pair[0])
+		var want_sp := str(pair[1])
+		GameState.reset_for_new_game(false)
+		GameState.party.clear()
+		GameState.party.append(GameState.create_creature("ambree", 15))
+		GameState.bag[it_id] = 1
+		var plan_it := EvolutionManager.evaluate_party_evolution(0, it_id)
+		var comm_it := EvolutionManager.commit_evolution(plan_it, null, false)
+		if not (bool(plan_it.get("can_evolve", false)) and bool(comm_it.get("ok", false)) and str(GameState.party[0].get("species_id", "")) == want_sp):
+			all_items_ok = false
+			push_error("[ItemEvo] %s failed -> expected %s, got %s" % [it_id, want_sp, str(GameState.party[0].get("species_id", ""))])
+	_assert_ok(all_items_ok, "All 6 Item evolutions pass for both classic Stones & prehistoric Fossils/Cores (12/12)")
+
+	# 9b. All 6 LevelWithItem Evolutions (Lv.29 blocked, Lv.30 evolves!)
+	var lv_item_cases: Array[Array] = [
+		["black_belt", "brawbreon"],
+		["poison_barb", "venobreon"],
+		["soft_sand", "terrabreon"],
+		["silver_powder", "chitinbreon"],
+		["dragon_scale", "dracobreon"],
+		["metal_coat", "ferrobreon"],
+	]
+	var all_lv_items_ok := true
+	for pair in lv_item_cases:
+		var hi := str(pair[0])
+		var want_sp := str(pair[1])
+		GameState.reset_for_new_game(false)
+		GameState.party.clear()
+		var m := GameState.create_creature("ambree", 29)
+		m["held_item"] = hi
+		m["friendship"] = 70
+		GameState.party.append(m)
+		if GameState.can_member_evolve_at_level(m, 29):
+			all_lv_items_ok = false
+			push_error("[LevelWithItem] %s should be blocked at Lv.29" % hi)
+		m["level"] = 30
+		var evo_ok := AmbreeEvolutionHandler.try_evolve_on_level_up(0, { "level": 30 })
+		if not (evo_ok and str(GameState.party[0].get("species_id", "")) == want_sp):
+			all_lv_items_ok = false
+			push_error("[LevelWithItem] %s failed at Lv.30 -> expected %s, got %s" % [hi, want_sp, str(GameState.party[0].get("species_id", ""))])
+	_assert_ok(all_lv_items_ok, "All 6 LevelWithItem evolutions enforce Lv.30 gate and evolve cleanly (6/6)")
+
+	# 9c. All 4 Time & Location Evolutions (Aerobreon, Psibreon, Spectbreon, Umbrabreon)
+	GameState.reset_for_new_game(false)
+	GameState.party.clear()
+	var m_aero := GameState.create_creature("ambree", 30)
+	GameState.party.append(m_aero)
+	var aero_night := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "night", "zone_id": "sky_reach" })
+	var aero_day := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "day", "zone_id": "sky_reach" })
+	var psi_low := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 29, "zone_id": "astrolabe_tower" })
+	var psi_ok := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "zone_id": "worldhearth_observatory" })
+	var umb_day := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "day", "zone_id": "lunar_chasm" })
+	var umb_night := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "night", "zone_id": "lunar_chasm" })
+	m_aero["held_item"] = "spell_tag"
+	var spec_day := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "day", "zone_id": "basalt_haven" })
+	var spec_night := AmbreeEvolutionDB.get_evolution_for_member(m_aero, "", { "level": 30, "time_phase": "night", "zone_id": "basalt_haven" })
+	_assert_ok(
+		aero_night.is_empty() and str(aero_day.get("into", "")) == "aerobreon"
+		and psi_low.is_empty() and str(psi_ok.get("into", "")) == "psibreon"
+		and umb_day.is_empty() and str(umb_night.get("into", "")) == "umbrabreon"
+		and spec_day.is_empty() and str(spec_night.get("into", "")) == "spectbreon",
+		"All 4 Time/Location evolutions (Aerobreon, Psibreon, Spectbreon, Umbrabreon) enforce exact time/zone/item gates"
+	)
+
+	# 9d. Friendship + Fairy Move -> Sylphbreon
+	GameState.reset_for_new_game(false)
+	GameState.party.clear()
+	var m_sylph := GameState.create_creature("ambree", 16)
+	m_sylph["friendship"] = 220
+	m_sylph["moves"] = ["tackle", "disarming_voice", "quick_attack"]
+	GameState.party.append(m_sylph)
+	var sylph_ok := AmbreeEvolutionHandler.try_evolve_friendship(0)
+	_assert_ok(
+		sylph_ok and str(GameState.party[0].get("species_id", "")) == "sylphbreon" and (GameState.party[0].get("moves", []) as Array).has("moonblast"),
+		"High Friendship + Fairy Move (Disarming Voice) evolves Ambree -> Sylphbreon"
+	)
+
+	# 9e. Special: Amber Core Awakening at Worldhearth -> Primebreon
+	GameState.reset_for_new_game(false)
+	GameState.party.clear()
+	var m_prime := GameState.create_creature("ambree", 30)
+	m_prime["friendship"] = 70
+	GameState.party.append(m_prime)
+	var wh_wrong := AmbreeEvolutionHandler.try_evolve_worldhearth_awakening(0, "fernhollow")
+	var wh_ok := AmbreeEvolutionHandler.try_evolve_worldhearth_awakening(0, "worldhearth_caldera")
+	_assert_ok(
+		(not wh_wrong) and wh_ok and str(GameState.party[0].get("species_id", "")) == "primebreon",
+		"Special Amber Core Awakening at Worldhearth evolves Ambree -> Primebreon (blocked outside Worldhearth)"
+	)
+
 	print("============================================================")
 	print("AMBREE 19-SPECIES VERIFICATION: %d PASSED / %d FAILED" % [_passed, _failed])
 	print("============================================================")

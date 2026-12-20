@@ -668,9 +668,9 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	var rec := GameState.get_side_story_plaque_record(sk) if GameState != null else {}
 	var cleared := bool(rec.get("cleared", false)) or _is_side_story_plaque_unlocked(sk)
 	if not cleared:
-		var hint := "UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN OBSIDIAN OSSUARY TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED SIDE-STORY PLAQUE — SEAL THE SKY RIFT ABOVE WORLDHEARTH OBSERVATORY TO CLAIM THIS HONOR."
+		var hint := "UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN OBSIDIAN OSSUARY TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED TROPHY WING PLAQUE — SEAL THE SKY RIFT ABOVE WORLDHEARTH OBSERVATORY TO CLAIM THIS HONOR."
 		show_bronze_dialogue(
-			"WEST ALCOVE · SIDE STORY PLAQUE" if is_echoes else "TROPHY WING · SIDE STORY PLAQUE",
+			"WEST ALCOVE · CHRONICLE PLAQUE" if is_echoes else "TROPHY WING · CHRONICLE PLAQUE",
 			"UNCLAIMED HONOR",
 			hint,
 			TrophyPlaqueProp.build_accord_seal_texture("paldiatina" if is_echoes else "zekyushiram", false),

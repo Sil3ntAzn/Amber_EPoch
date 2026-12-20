@@ -1,7 +1,8 @@
-[gd_scene load_steps=29 format=3]
+[gd_scene load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://scripts/world/mechanics/OverworldHomageEvent2D.gd" id="homage_ev"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/ChonkRoadblock.tscn" id="chonk_roadblock"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/ShinyAmbreeEncounter.tscn" id="shiny_ambree"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -376,11 +377,14 @@ capture_flag = "shiny_ambree_caught"
 position = Vector2(296, 304)
 gag_type = 3
 
-[node name="SleepingSnorlaxRoute1" type="Area2D" parent="YSortEntities"]
+[node name="ChonkRoadblock" parent="YSortEntities" instance=ExtResource("chonk_roadblock")]
 position = Vector2(548, 304)
-texture_filter = 1
-script = ExtResource("homage_ev")
-event_kind = 3
+encounter_level = 35
+resolve_flag = "sleeping_snorlax_resolved"
+capture_flag = "chonk_2_0_caught"
+homage_event_id = "sleeping_snorlax"
+habitat_id = "triassic_basin"
+return_scene_path = "res://scenes/overworld/route_1.tscn"
 
 [node name="AmberFluteShrineRoute1" type="Area2D" parent="YSortEntities"]
 position = Vector2(180, 196)

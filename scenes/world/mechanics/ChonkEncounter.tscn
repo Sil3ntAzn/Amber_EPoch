@@ -1,7 +1,7 @@
 [gd_scene load_steps=4 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/mechanics/ChonkEncounter.gd" id="1_chonk_enc"]
-[ext_resource type="Texture2D" path="res://assets/sprites/cutouts/chonk_2_0.png" id="2_chonk_tex"]
+[ext_resource type="Texture2D" path="res://assets/pokemon/chonk/chonk_2_0_front.png" id="2_chonk_tex"]
 
 [sub_resource type="RectangleShape2D" id="Rect_ChonkEncounter"]
 size = Vector2(30, 26)

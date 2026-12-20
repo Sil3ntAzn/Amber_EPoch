@@ -26,7 +26,7 @@ var _gilded_sprite: Sprite3D = null
 func _ready() -> void:
 	landmark_id = "gilded_anomaly_outskirts"
 	landmark_title = "BASALT HAVEN OUTSKIRTS"
-	landmark_subtitle = "SIDE QUEST · THE GILDED ANOMALY TRAIL"
+	landmark_subtitle = "THE GILDED ANOMALY TRAIL"
 	super._ready()
 	_build_gilded_encounter_data()
 	if QuestManager != null:

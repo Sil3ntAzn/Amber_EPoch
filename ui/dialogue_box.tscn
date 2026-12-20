@@ -1,0 +1,86 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/dialogue_box.gd" id="1_hd2d_dlg"]
+
+[node name="DialogueBox" type="CanvasLayer"]
+layer = 72
+script = ExtResource("1_hd2d_dlg")
+
+[node name="Root" type="Control" parent="."]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="DialoguePanel" type="PanelContainer" parent="Root"]
+texture_filter = 1
+layout_mode = 0
+offset_left = 10.0
+offset_top = 170.0
+offset_right = 374.0
+offset_bottom = 234.0
+
+[node name="ContentHBox" type="HBoxContainer" parent="Root/DialoguePanel"]
+texture_filter = 1
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="PortraitHolder" type="VBoxContainer" parent="Root/DialoguePanel/ContentHBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_vertical = 3
+alignment = 2
+
+[node name="PortraitFrame" type="PanelContainer" parent="Root/DialoguePanel/ContentHBox/PortraitHolder"]
+texture_filter = 1
+custom_minimum_size = Vector2(48, 48)
+layout_mode = 2
+size_flags_vertical = 8
+
+[node name="PortraitRect" type="TextureRect" parent="Root/DialoguePanel/ContentHBox/PortraitHolder/PortraitFrame"]
+texture_filter = 1
+custom_minimum_size = Vector2(42, 42)
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="TextVBox" type="VBoxContainer" parent="Root/DialoguePanel/ContentHBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 2
+
+[node name="BodyLabel" type="Label" parent="Root/DialoguePanel/ContentHBox/TextVBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+autowrap_mode = 3
+
+[node name="AdvanceLabel" type="Label" parent="Root/DialoguePanel/ContentHBox/TextVBox"]
+texture_filter = 1
+layout_mode = 2
+size_flags_horizontal = 3
+text = "▼ [ENTER / E / CLICK]"
+horizontal_alignment = 2
+
+[node name="NameplatePanel" type="PanelContainer" parent="Root"]
+z_index = 2
+texture_filter = 1
+layout_mode = 0
+offset_left = 16.0
+offset_top = 154.0
+offset_right = 70.0
+offset_bottom = 172.0
+
+[node name="SpeakerLabel" type="Label" parent="Root/NameplatePanel"]
+texture_filter = 1
+layout_mode = 2
+text = "MOM"
+horizontal_alignment = 1
+vertical_alignment = 1

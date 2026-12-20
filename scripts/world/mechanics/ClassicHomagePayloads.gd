@@ -172,23 +172,44 @@ static func build_ruin_volcarona_payload(return_scene: String = "res://scenes/la
 	}
 
 
-static func build_sleeping_snorlax_payload(return_scene: String = "res://scenes/overworld/route_1.tscn") -> Dictionary:
-	var enc := _build_static_wild_encounter("snorlax", 35, false)
+static func build_chonk_roadblock_payload(
+	return_scene: String = "res://scenes/overworld/route_1.tscn",
+	level: int = 35,
+	force_shiny: bool = false
+) -> Dictionary:
+	# Standard 1-in-4096 base odds (SHINY_BASE_ODDS = 4096), automatically boosted by Shiny Charm (+2 extra rolls).
+	var shiny: bool = true if force_shiny else (
+		GameState.roll_is_shiny(0)
+		if (GameState != null and GameState.has_method("roll_is_shiny"))
+		else false
+	)
+	var enc := _build_static_wild_encounter("chonk_2_0", level, shiny)
+	enc["held_item"] = "sweet_strawberry"
+	enc["held_relic"] = "sweet_strawberry"
 	return {
 		"mode": "wild",
 		"homage_event_id": "sleeping_snorlax",
-		"species_id": "snorlax",
-		"enemy_species_id": "snorlax",
-		"level": 35,
+		"species_id": "chonk_2_0",
+		"enemy_species_id": "chonk_2_0",
+		"level": level,
+		"ability": "gluttony",
+		"held_item": "sweet_strawberry",
+		"signature_item": "sweet_strawberry",
 		"is_static": true,
+		"is_shiny": shiny,
 		"can_catch": true,
+		"flag_on_capture": "chonk_2_0_caught",
 		"habitat": "triassic_basin",
 		"habitat_id": "triassic_basin",
 		"battle_bgm": "battle_wild",
 		"encounter": enc,
 		"return_scene_path": return_scene,
-		"source": "homage_sleeping_snorlax",
+		"source": "chonk_roadblock",
 	}
+
+
+static func build_sleeping_snorlax_payload(return_scene: String = "res://scenes/overworld/route_1.tscn") -> Dictionary:
+	return build_chonk_roadblock_payload(return_scene, 35)
 
 
 static func build_spiritomb_cairn_payload(return_scene: String = "res://scenes/pois/ObsidianOssuary.tscn") -> Dictionary:

@@ -276,6 +276,18 @@ static func get_type_icon(type_name: String) -> ImageTexture:
 	var rows: PackedStringArray
 	var pal: Dictionary
 	match t:
+		"amber":
+			rows = PackedStringArray([
+				"...22...",
+				"..23W2..",
+				".123W31.",
+				"123WW321",
+				"12333221",
+				".122221.",
+				"..1221..",
+				"...11...",
+			])
+			pal = { "1": Color("#7A3E0A"), "2": Color("#D98218"), "3": Color("#FFBE3B"), "W": Color("#FFF8D2") }
 		"fire":
 			rows = PackedStringArray([
 				"....3...",

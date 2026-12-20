@@ -50,7 +50,7 @@ var _cairn_last_toast: String = ""
 func _ready() -> void:
 	landmark_id = "obsidian_ossuary"
 	landmark_title = "OBSIDIAN OSSUARY"
-	landmark_subtitle = "EXTINCTION MEMORIAL · TAR-PIT SANCTUARY" if ExtinctionManager.is_active() else "SIDE POI · TAR-PIT GRAVEYARD"
+	landmark_subtitle = "EXTINCTION MEMORIAL · TAR-PIT SANCTUARY" if ExtinctionManager.is_active() else "TAR-PIT GRAVEYARD"
 	super._ready()
 	if QuestManager != null:
 		heirloom_found = bool(QuestManager.get_poi_flag("ossuary_heirloom_found", false))

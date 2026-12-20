@@ -19,7 +19,7 @@ var _storm_particles: GPUParticles3D = null
 func _ready() -> void:
 	landmark_id = "rimwatch_summit"
 	landmark_title = "RIMWATCH SUMMIT"
-	landmark_subtitle = "POST-GAME · CALDERA WEATHER BEACON"
+	landmark_subtitle = "CALDERA WEATHER BEACON"
 	super._ready()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")

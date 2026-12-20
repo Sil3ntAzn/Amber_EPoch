@@ -15,7 +15,7 @@ var _ginkgo_sprite: Sprite3D = null
 func _ready() -> void:
 	landmark_id = "fernhollow_clearing"
 	landmark_title = "FERNHOLLOW CLEARING"
-	landmark_subtitle = "POST-GAME · HIDDEN CYCAD SANCTUARY"
+	landmark_subtitle = "HIDDEN CYCAD SANCTUARY"
 	super._ready()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")

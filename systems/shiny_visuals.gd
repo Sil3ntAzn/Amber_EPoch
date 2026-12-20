@@ -175,6 +175,10 @@ static func get_shiny_sprite_path(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ""
+	if key == "chonk_2_0":
+		var chonk_shiny := "res://assets/pokemon/chonk/chonk_2_0_shiny.png"
+		if ResourceLoader.exists(chonk_shiny) or FileAccess.file_exists(chonk_shiny):
+			return chonk_shiny
 	for p in [
 		"res://assets/sprites/battlers/shiny/%s.png" % key,
 		"res://assets/sprites/shiny/%s.png" % key,

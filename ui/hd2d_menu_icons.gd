@@ -354,6 +354,33 @@ static func get_item_icon_path(item_id: String) -> String:
 		var b_path := "res://assets/ui/icons/%s.png" % norm_ball
 		if FileAccess.file_exists(b_path) or ResourceLoader.exists(b_path):
 			return b_path
+	# 5. Ambree (#494) Evolution Stones, Fossils & Held Items -> crisp 24x24 pixel icon mapping
+	const AMBREE_ICON_ALIASES: Dictionary = {
+		"fire_stone":    "ember_relic",
+		"magma_core":    "molten_core",
+		"water_stone":   "tidal_relic",
+		"coral_fossil":  "spiral_fossil",
+		"thunder_stone": "storm_glass_prism",
+		"storm_glass":   "storm_glass_prism",
+		"leaf_stone":    "canopy_relic",
+		"cycad_frond":   "canopy_relic",
+		"ice_stone":     "cryo_shard",
+		"permafrost":    "cryo_shard",
+		"hard_stone":    "stone_plate",
+		"amber_fossil":  "raptor_amber_fossil",
+		"amber_core":    "prime_amber",
+		"black_belt":    "fist_plate",
+		"poison_barb":   "toxic_plate",
+		"soft_sand":     "earth_plate",
+		"silver_powder": "insect_plate",
+		"spell_tag":     "spooky_plate",
+		"dragon_scale":  "draco_plate",
+		"metal_coat":    "iron_plate",
+	}
+	if AMBREE_ICON_ALIASES.has(id_l):
+		var a_path := "res://assets/ui/icons/%s.png" % str(AMBREE_ICON_ALIASES[id_l])
+		if FileAccess.file_exists(a_path) or ResourceLoader.exists(a_path):
+			return a_path
 	return ""
 
 

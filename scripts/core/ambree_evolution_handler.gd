@@ -1,8 +1,13 @@
 class_name AmbreeEvolutionHandler
 extends RefCounted
 
-## Direct static handler for evolving Ambree via any of the 17 Arceus Elemental Plates
-## or High Friendship (>= 220 -> Primebreon) from res://data/ambree_evolutions.json.
+## Direct static handler for evolving #494 Ambree across all 18 canonical methods:
+##   - Elemental Stones / Fossils / Cores & all 17 Arceus Plates (`try_evolve_with_item` / `try_evolve_with_plate`)
+##   - Level 30 + Held Item (`Brawbreon`, `Venobreon`, `Terrabreon`, `Chitinbreon`, `Dracobreon`, `Ferrobreon`)
+##   - Time & Location (`Aerobreon`, `Psibreon`, `Spectbreon`, `Umbrabreon`)
+##   - High Friendship + Fairy Move (`Sylphbreon`) or High Friendship fallback (`Primebreon`)
+##   - Special: Amber Core Awakening at Worldhearth (`try_evolve_worldhearth_awakening` -> `Primebreon`)
+## Backed by res://data/ambree_evolutions.json via AmbreeEvolutionDB.
 
 const DATA_PATH: String = "res://data/ambree_evolutions.json"
 static var _cache: Dictionary = {}
@@ -16,6 +21,11 @@ static func _load_data() -> Dictionary:
 	return _cache
 
 
+static func reload() -> void:
+	_cache.clear()
+	AmbreeEvolutionDB.reload()
+
+
 static func try_evolve_with_plate(party_idx: int, plate_item_id: String) -> bool:
 	var key := plate_item_id.strip_edges().to_lower()
 	if key == "friendship" or key.is_empty():
@@ -23,7 +33,32 @@ static func try_evolve_with_plate(party_idx: int, plate_item_id: String) -> bool
 	return _evolve_ambree(party_idx, key)
 
 
+static func try_evolve_with_item(party_idx: int, item_id: String, consume_from_bag: bool = false) -> bool:
+	## Evolves Ambree using any Evolution Stone / Fossil / Core (`fire_stone`, `magma_core`,
+	## `water_stone`, `coral_fossil`, `thunder_stone`, `storm_glass`, `leaf_stone`, `cycad_frond`,
+	## `ice_stone`, `permafrost`, `hard_stone`, `amber_fossil`, `amber_core`) or Arceus Plate!
+	var key := item_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
+	var ev := AmbreeEvolutionDB.get_item_evolution(key)
+	if ev.is_empty():
+		return false
+	var trig_key := str(ev.get("trigger", "")).strip_edges().to_lower()
+	if trig_key.is_empty():
+		return false
+	var ok := _evolve_ambree(party_idx, trig_key)
+	if ok and consume_from_bag and GameState != null and not AmbreeEvolutionDB.is_non_consuming_item(key):
+		if int(GameState.bag.get(key, 0)) > 0:
+			GameState.bag[key] = maxi(0, int(GameState.bag[key]) - 1)
+			if int(GameState.bag[key]) <= 0:
+				GameState.bag.erase(key)
+	return ok
+
+
 static func try_evolve_friendship(party_idx: int) -> bool:
+	## Evolves Ambree at Friendship >= 220:
+	##  - Knows a Fairy-type move -> Sylphbreon
+	##  - Otherwise -> Primebreon
 	if GameState == null or party_idx < 0 or party_idx >= GameState.party.size():
 		return false
 	var mon: Dictionary = GameState.party[party_idx]
@@ -31,7 +66,40 @@ static func try_evolve_friendship(party_idx: int) -> bool:
 		return false
 	if int(mon.get("friendship", 0)) < AmbreeEvolutionDB.FRIENDSHIP_THRESHOLD:
 		return false
+	if AmbreeEvolutionDB.member_knows_move_of_type(mon, "fairy"):
+		return _evolve_ambree(party_idx, "pixie_plate")
 	return _evolve_ambree(party_idx, "friendship")
+
+
+static func try_evolve_worldhearth_awakening(party_idx: int, zone_override: String = "") -> bool:
+	## Special Evolution: Amber Core Awakening at Worldhearth -> Primebreon.
+	if GameState == null or party_idx < 0 or party_idx >= GameState.party.size():
+		return false
+	var mon: Dictionary = GameState.party[party_idx]
+	if str(mon.get("species_id", "")).strip_edges().to_lower() != AmbreeEvolutionDB.BASE_SPECIES_ID:
+		return false
+	var z := zone_override.strip_edges().to_lower()
+	if z.is_empty():
+		z = AmbreeEvolutionDB.resolve_current_zone_id()
+	if not z.is_empty() and not AmbreeEvolutionDB.is_worldhearth_zone(z):
+		return false
+	return _evolve_ambree(party_idx, "friendship")
+
+
+static func try_evolve_on_level_up(party_idx: int, context: Dictionary = {}) -> bool:
+	## Evaluates all 18 canonical Ambree level-up rules (Held Plate, Night + Spell Tag,
+	## Level 30 + Held Item, Worldhearth Awakening, Time/Location, Friendship + Fairy Move).
+	if GameState == null or party_idx < 0 or party_idx >= GameState.party.size():
+		return false
+	var mon: Dictionary = GameState.party[party_idx]
+	var desc := AmbreeEvolutionDB.get_evolution_for_member(mon, "", context)
+	if desc.is_empty():
+		return false
+	var target_sp := str(desc.get("into", "")).strip_edges().to_lower()
+	var entry := AmbreeEvolutionDB.get_entry(target_sp)
+	if entry.is_empty():
+		return false
+	return _evolve_ambree(party_idx, str(entry.get("trigger", "")))
 
 
 static func _evolve_ambree(party_idx: int, trigger_key: String) -> bool:

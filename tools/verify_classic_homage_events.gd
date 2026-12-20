@@ -298,26 +298,26 @@ func _test_sleeping_snorlax() -> bool:
 	add_child(r1)
 	await get_tree().process_frame
 
-	var sn := r1.get_node_or_null("YSortEntities/SleepingSnorlaxRoute1") as OverworldHomageEvent2D
+	var sn := r1.get_node_or_null("YSortEntities/ChonkRoadblock") as ChonkRoadblock
 	var fl := r1.get_node_or_null("YSortEntities/AmberFluteShrineRoute1") as OverworldHomageEvent2D
-	if not _check(sn != null and fl != null, "SleepingSnorlaxRoute1 and AmberFluteShrineRoute1 missing in route_1.tscn"):
+	if not _check(sn != null and fl != null, "ChonkRoadblock and AmberFluteShrineRoute1 missing in route_1.tscn"):
 		r1.queue_free()
 		return false
 	sn.perform_scene_change = false
 
 	# Blocked without Amber Flute
 	var blk := sn.interact(null, "accept")
-	var ok := _check(bool(blk.get("blocked_by_flute", false)), "Snorlax must stay asleep without Amber Flute")
+	var ok := _check(bool(blk.get("blocked_by_flute", false)), "Chonk 2.0 roadblock must stay asleep without Amber Flute")
 
-	# Pick up Amber Flute -> wake Snorlax!
+	# Pick up Amber Flute -> wake Chonk 2.0!
 	fl.interact(null)
 	ok = ok and _check(GameState.has_amber_flute and not fl.visible, "Picking up Amber Flute sets has_amber_flute")
 	var wake := sn.interact(null, "accept")
 	var spay: Dictionary = wake.get("payload", {}) as Dictionary
-	ok = ok and _check(bool(wake.get("woke_snorlax", false)) and str(spay.get("species_id", "")) == "snorlax" and int(spay.get("level", 0)) == 35, "Amber Flute wakes Snorlax Lv.35")
+	ok = ok and _check(bool(wake.get("woke_snorlax", false)) and bool(wake.get("woke_chonk", false)) and str(spay.get("species_id", "")) == "chonk_2_0" and int(spay.get("level", 0)) == 35 and str(spay.get("held_item", "")) == "sweet_strawberry", "Amber Flute wakes Chonk 2.0 Lv.35 holding Sweet Strawberry")
 
 	GameState.resolve_battle_exit("catch", spay, false)
-	ok = ok and _check(GameState.sleeping_snorlax_resolved and not sn.visible, "Resolving Snorlax hides it")
+	ok = ok and _check(GameState.sleeping_snorlax_resolved and not sn.visible, "Resolving Chonk 2.0 roadblock hides it")
 
 	r1.queue_free()
 	await get_tree().process_frame

@@ -316,12 +316,28 @@ const RELICS: Dictionary = {
 		"name": "Sitrus Berry",
 		"paleo_alias": "Sitrus Berry",
 		"category": "sustain",
+		"is_berry": true,
 		"pinch_heal_ratio": 0.25,
 		"pinch_hp_threshold": 0.50,
 		"consumed_on_trigger": true,
 		"callout": "SITRUS BERRY!",
 		"color": Color(0.98, 0.80, 0.24),
 		"desc": "Automatically restores 25% max HP when the holder drops to half HP.",
+	},
+	"sweet_strawberry": {
+		"name": "Sweet Strawberry",
+		"paleo_alias": "Sweet Strawberry",
+		"category": "sustain",
+		"is_berry": true,
+		"pinch_heal_ratio": 0.33,
+		"pinch_hp_threshold": 0.33,
+		"consumed_on_trigger": true,
+		"species_only": "chonk_2_0",
+		"boost_types": ["fairy", "normal"],
+		"type_dmg_mult": 1.20,
+		"callout": "SWEET STRAWBERRY!",
+		"color": Color(0.96, 0.25, 0.37),
+		"desc": "Chonk 2.0's prized berry. Restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy & Normal moves by +20%.",
 	},
 	"light_clay": {
 		"name": "Light Clay",
@@ -504,6 +520,14 @@ const RELICS: Dictionary = {
 	# --- Classic Homage Signature Relics ---
 	"red_scale":        { "name": "Red Scale",        "paleo_alias": "Red Scale",        "category": "offense", "boost_types": ["Water", "Dragon"], "type_dmg_mult": 1.15, "color": Color("#E2383E"), "desc": "A gleaming crimson scale shed by the Shiny Gyarados of Tideglass Cove (+15% Water/Dragon power)." },
 	"sun_forged_relic": { "name": "Sun-Forged Relic", "paleo_alias": "Sun-Forged Relic", "category": "offense", "boost_types": ["Fire", "Bug"], "type_dmg_mult": 1.15, "primal_charge_mult": 1.12, "color": Color("#FF9436"), "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
+	# --- Ambree (#494) Held Evolution Items (+20% Type Power) ---
+	"black_belt":    { "name": "Black Belt",    "paleo_alias": "Black Belt",    "category": "offense", "boost_types": ["Fighting"], "type_dmg_mult": 1.20, "color": Color("#C84838"), "desc": "+20% Fighting power. Evolves Ambree into Brawbreon at Level 30+." },
+	"poison_barb":   { "name": "Poison Barb",   "paleo_alias": "Poison Barb",   "category": "offense", "boost_types": ["Poison"],   "type_dmg_mult": 1.20, "color": Color("#A648C8"), "desc": "+20% Poison power. Evolves Ambree into Venobreon at Level 30+." },
+	"soft_sand":     { "name": "Soft Sand",     "paleo_alias": "Soft Sand",     "category": "offense", "boost_types": ["Ground"],   "type_dmg_mult": 1.20, "color": Color("#D4A44C"), "desc": "+20% Ground power. Evolves Ambree into Terrabreon at Level 30+." },
+	"silver_powder": { "name": "Silver Powder", "paleo_alias": "Silver Powder", "category": "offense", "boost_types": ["Bug"],      "type_dmg_mult": 1.20, "color": Color("#9AB82E"), "desc": "+20% Bug power. Evolves Ambree into Chitinbreon at Level 30+." },
+	"spell_tag":     { "name": "Spell Tag",     "paleo_alias": "Spell Tag",     "category": "offense", "boost_types": ["Ghost"],    "type_dmg_mult": 1.20, "color": Color("#6E52A4"), "desc": "+20% Ghost power. Evolves Ambree into Spectbreon at Night (Level 30+)." },
+	"dragon_scale":  { "name": "Dragon Scale",  "paleo_alias": "Dragon Scale",  "category": "offense", "boost_types": ["Dragon"],   "type_dmg_mult": 1.20, "color": Color("#6C46F4"), "desc": "+20% Dragon power. Evolves Ambree into Dracobreon at Level 30+." },
+	"metal_coat":    { "name": "Metal Coat",    "paleo_alias": "Metal Coat",    "category": "offense", "boost_types": ["Steel"],    "type_dmg_mult": 1.20, "color": Color("#A2AEBE"), "desc": "+20% Steel power. Evolves Ambree into Ferrobreon at Level 30+." },
 }
 
 
@@ -714,11 +738,13 @@ static func on_before_hit(
 			elif elem_l == "steel" and float(a_def.get("steel_dmg_mult", 1.0)) > 1.0:
 				result["damage_mult"] = float(result["damage_mult"]) * float(a_def["steel_dmg_mult"])
 
-			# Superboss Signature Held Relics: type boosts, super-effective boost, fusion synergy
+			# Superboss & Signature Held Relics: type boosts (optionally species-gated), super-effective boost, fusion synergy
 			var boost_types_var: Variant = a_def.get("boost_types", [])
 			var type_mult: float = float(a_def.get("type_dmg_mult", 1.0))
+			var sp_only: String = str(a_def.get("species_only", "")).strip_edges().to_lower()
+			var sp_matches: bool = sp_only.is_empty() or attacker.species_id.strip_edges().to_lower() == sp_only
 			var type_boosted := false
-			if type_mult > 1.0 and boost_types_var is Array:
+			if sp_matches and type_mult > 1.0 and boost_types_var is Array:
 				for bt in (boost_types_var as Array):
 					if str(bt).strip_edges().to_lower() == elem_l:
 						result["damage_mult"] = float(result["damage_mult"]) * type_mult
@@ -825,6 +851,28 @@ static func on_after_hit(
 			attacker._emit_callout("%s -%d!" % [str(d_def.get("callout", "ROCKY HELMET")), chip_dmg], d_def.get("color", Color(0.92, 0.68, 0.34)) as Color, Vector2(0, -14))
 			if attacker.hp <= 0:
 				attacker._handle_faint(defender)
+
+	# 3. Pinch-Heal Berries (Sweet Strawberry, Sitrus Berry) — Gluttony elevates trigger threshold to 50% HP!
+	if defender != null and defender.hp > 0 and defender.state != ArenaBattler.State.FAINT:
+		var def_item_id := defender.get_held_item_id()
+		var def_relic := get_relic_data(def_item_id)
+		var pinch_heal: float = float(def_relic.get("pinch_heal_ratio", 0.0))
+		if pinch_heal > 0.0 and defender.max_hp > 0:
+			var hp_thresh: float = float(def_relic.get("pinch_hp_threshold", 0.50))
+			var gluttony_boosted := false
+			if bool(def_relic.get("is_berry", false)) and defender.has_ability("gluttony") and hp_thresh < 0.50:
+				hp_thresh = 0.50
+				gluttony_boosted = true
+			if float(defender.hp) / float(defender.max_hp) <= hp_thresh:
+				var restore_amt: int = maxi(1, int(round(float(defender.max_hp) * pinch_heal)))
+				defender.hp = mini(defender.max_hp, defender.hp + restore_amt)
+				defender._sync_hp_to_party()
+				defender.hp_changed.emit(defender.hp, defender.max_hp)
+				if gluttony_boosted:
+					AbilityManager.emit_ability_proc(defender, "gluttony", "EARLY BERRY!")
+				defender._spawn_callout("+%d %s" % [restore_amt, str(def_relic.get("callout", "BERRY!"))], def_relic.get("color", Color(0.96, 0.35, 0.48)) as Color)
+				if bool(def_relic.get("consumed_on_trigger", true)):
+					defender.consume_held_item()
 
 
 # ==============================================================================

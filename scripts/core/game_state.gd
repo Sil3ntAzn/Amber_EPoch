@@ -1525,6 +1525,7 @@ const RECOVERY_ITEMS: Dictionary = {
 	"amber_nectar":   { "display_name": "Amber-Nectar",   "heal": 9999, "cure_status": true,  "revive": false, "price": 1800, "desc": "Blended Mesozoic nectar. Restores 100% HP and cures all status conditions in or out of battle." },
 	"jungle_herb":    { "display_name": "Jungle Herb",    "heal": 35,   "cure_status": false, "revive": false, "price": 300,  "desc": "Fragrant Cretaceous fern poultice that restores 35 HP to a party creature." },
 	"thermal_nectar": { "display_name": "Thermal Nectar", "heal": 90,   "cure_status": true,  "cure_filter": ["burn", "brn", "freeze", "frz"], "revive": false, "price": 900, "desc": "Geothermal spring tonic that restores 90 HP and cures Burn or Freeze." },
+	"sweet_strawberry": { "display_name": "Sweet Strawberry", "heal": 90, "cure_status": false, "revive": false, "price": 1200, "desc": "Chonk 2.0's prized berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy and Normal moves by +20%." },
 	"amber_elixir":   { "display_name": "Amber Elixir",   "heal": 9999, "cure_status": true,  "revive": false, "price": 3200, "desc": "Mythic volcanic amber elixir. Fully restores HP and purifies every status condition." },
 	"rare_candy":     { "display_name": "Rare Candy",     "heal": 0,    "cure_status": false, "revive": false, "level_up": true, "price": 4800, "desc": "Nutrient-rich amber drop. Immediately raises a party creature's Level by 1." },
 	"exp_candy_s":    { "display_name": "Exp. Candy S",   "heal": 0,    "cure_status": false, "revive": false, "exp_grant": 200,   "price": 600,  "desc": "Crystallized amber morsel packed with 200 EXP for a party creature." },
@@ -1693,10 +1694,24 @@ const BERRIES: Dictionary = {
 }
 
 const EVOLUTION_RELICS: Dictionary = {
-	"ember_relic":    { "display_name": "Ember Relic",    "species_id": "kindlony", "into": "pyrodon", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Kindlony into Pyrodon." },
-	"tidal_relic":    { "display_name": "Tidal Relic",    "species_id": "finnyx",   "into": "tidalyx", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Finnyx into Tidalyx." },
-	"canopy_relic":   { "display_name": "Canopy Relic",   "species_id": "cycylo",   "into": "verdalo", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Cycylo into Verdalo." },
+	"ember_relic":    { "display_name": "Ember Relic",    "species_id": "kindlony", "into": "pyrodon", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Kindlony into Pyrodon (or Ambree into Pyrobreon)." },
+	"tidal_relic":    { "display_name": "Tidal Relic",    "species_id": "finnyx",   "into": "tidalyx", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Finnyx into Tidalyx (or Ambree into Maribreon)." },
+	"canopy_relic":   { "display_name": "Canopy Relic",   "species_id": "cycylo",   "into": "verdalo", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Cycylo into Verdalo (or Ambree into Florabreon)." },
 	"amber_catalyst": { "display_name": "Amber Catalyst", "species_id": "*",        "into": "",        "price": 4000, "bp_cost": 24, "desc": "Universal Evolution Relic. Evolves any eligible creature immediately." },
+	# --- Ambree (#494) Elemental Stones, Fossils & Cores ---
+	"fire_stone":     { "display_name": "Fire Stone",     "species_id": "ambree", "into": "pyrobreon",  "price": 2100, "bp_cost": 12, "desc": "Radiant magma stone. Evolves Ambree into Pyrobreon (and Fire-stone species)." },
+	"magma_core":     { "display_name": "Magma Core",     "species_id": "ambree", "into": "pyrobreon",  "price": 2400, "bp_cost": 14, "desc": "Volcanic heartstone. Evolves Ambree into Pyrobreon." },
+	"water_stone":    { "display_name": "Water Stone",    "species_id": "ambree", "into": "maribreon",  "price": 2100, "bp_cost": 12, "desc": "Translucent tidal stone. Evolves Ambree into Maribreon (and Water-stone species)." },
+	"coral_fossil":   { "display_name": "Coral Fossil",   "species_id": "ambree", "into": "maribreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Panthalassic reef fossil. Evolves Ambree into Maribreon." },
+	"thunder_stone":  { "display_name": "Thunder Stone",  "species_id": "ambree", "into": "voltabreon", "price": 2100, "bp_cost": 12, "desc": "Crackling storm stone. Evolves Ambree into Voltabreon (and Thunder-stone species)." },
+	"storm_glass":    { "display_name": "Storm Glass",    "species_id": "ambree", "into": "voltabreon", "price": 2400, "bp_cost": 14, "desc": "Fulgurite shard from Sparkcrag. Evolves Ambree into Voltabreon." },
+	"leaf_stone":     { "display_name": "Leaf Stone",     "species_id": "ambree", "into": "florabreon", "price": 2100, "bp_cost": 12, "desc": "Verdant fossilized leaf stone. Evolves Ambree into Florabreon (and Leaf-stone species)." },
+	"cycad_frond":    { "display_name": "Cycad Frond",    "species_id": "ambree", "into": "florabreon", "price": 2400, "bp_cost": 14, "desc": "Primeval amber-sealed cycad frond. Evolves Ambree into Florabreon." },
+	"ice_stone":      { "display_name": "Ice Stone",      "species_id": "ambree", "into": "cryobreon",  "price": 2100, "bp_cost": 12, "desc": "Glacial snowflake stone. Evolves Ambree into Cryobreon." },
+	"permafrost":     { "display_name": "Permafrost",     "species_id": "ambree", "into": "cryobreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Frosthearth cryo-core. Evolves Ambree into Cryobreon." },
+	"hard_stone":     { "display_name": "Hard Stone",     "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
+	"amber_fossil":   { "display_name": "Amber Fossil",   "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
+	"amber_core":     { "display_name": "Amber Core",     "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
 }
 
 # Paleo-Tech Fishing Rods (Key Items — Old -> Good -> Super tier progression!)
@@ -1796,6 +1811,7 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"scope_lens":       { "display_name": "Scope Lens",       "price": 1800, "bp_cost": 14, "min_trials": 2, "desc": "Boosts the holder's Critical Hit stage by +1." },
 	"razor_claw":       { "display_name": "Razor Claw",       "price": 1800, "bp_cost": 14, "min_trials": 2, "desc": "Boosts the holder's Critical Hit stage by +1." },
 	"sitrus_berry":     { "display_name": "Sitrus Berry",     "price": 800,  "bp_cost": 6,  "min_trials": 0, "desc": "Automatically restores 25% max HP when holder drops to half HP." },
+	"sweet_strawberry": { "display_name": "Sweet Strawberry", "price": 1200, "bp_cost": 8,  "min_trials": 0, "desc": "Chonk 2.0's prized berry. Restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy & Normal moves by +20%." },
 	"light_clay":       { "display_name": "Light Clay",       "price": 1800, "bp_cost": 12, "min_trials": 2, "desc": "Extends Reflect, Light Screen, and Aurora Veil duration on the field." },
 	"lucky_egg":        { "display_name": "Lucky Egg",        "price": 4500, "bp_cost": 30, "min_trials": 4, "desc": "Grants 1.5x EXP from every battle victory." },
 	"everstone":        { "display_name": "Everstone",        "price": 1200, "bp_cost": 8,  "min_trials": 0, "desc": "Prevents automatic level-up evolution and passes Nature in the Fossil Nursery." },
@@ -1856,6 +1872,14 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	# --- Classic Homage Signature Relics ---
 	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the Shiny Gyarados of Tideglass Cove (+15% Water/Dragon power)." },
 	"sun_forged_relic": { "display_name": "Sun-Forged Relic", "price": 12000, "bp_cost": 0, "min_trials": 8, "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
+	# --- Ambree (#494) Held Evolution Items (+20% Type Power & Level 30 Evolution Catalyst) ---
+	"black_belt":    { "display_name": "Black Belt",    "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Fighting power. Evolves Ambree into Brawbreon at Level 30+." },
+	"poison_barb":   { "display_name": "Poison Barb",   "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Poison power. Evolves Ambree into Venobreon at Level 30+." },
+	"soft_sand":     { "display_name": "Soft Sand",     "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Ground power. Evolves Ambree into Terrabreon at Level 30+." },
+	"silver_powder": { "display_name": "Silver Powder", "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Bug power. Evolves Ambree into Chitinbreon at Level 30+." },
+	"spell_tag":     { "display_name": "Spell Tag",     "price": 2200, "bp_cost": 12, "min_trials": 1, "desc": "+20% Ghost power. Evolves Ambree into Spectbreon at Night (Level 30+)." },
+	"dragon_scale":  { "display_name": "Dragon Scale",  "price": 2600, "bp_cost": 16, "min_trials": 2, "desc": "+20% Dragon power. Evolves Ambree into Dracobreon at Level 30+." },
+	"metal_coat":    { "display_name": "Metal Coat",    "price": 2600, "bp_cost": 16, "min_trials": 2, "desc": "+20% Steel power. Evolves Ambree into Ferrobreon at Level 30+." },
 }
 
 const FIELD_HUNTING_ITEMS: Dictionary = {
@@ -7513,7 +7537,7 @@ func record_side_story_plaque(
 	}
 	side_story_plaque_records[sk] = rec
 	var pid := "plaque_side_%s" % sk
-	var ptitle := plaque_title if not plaque_title.is_empty() else ("%s — SIDE STORY COMPLETE" % sk.replace("_", " ").to_upper())
+	var ptitle := plaque_title if not plaque_title.is_empty() else ("%s — COMPLETE" % sk.replace("_", " ").to_upper())
 	mount_side_story_trophy_plaque(pid, ptitle, species_id, false)
 	if auto_save:
 		save_game()
@@ -8031,20 +8055,22 @@ func _member_knows_move(member: Dictionary, move_id: String) -> bool:
 	return false
 
 
-func get_member_evolution_entry(member: Dictionary, plate_override: String = "") -> Dictionary:
+func get_member_evolution_entry(member: Dictionary, plate_override: String = "", context: Dictionary = {}) -> Dictionary:
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
-		return AmbreeEvolutionDB.get_evolution_for_member(member, plate_override)
+		return AmbreeEvolutionDB.get_evolution_for_member(member, plate_override, context)
 	return get_species_evolution_entry(sp_id)
 
 
-func can_member_evolve_at_level(member: Dictionary, level_override: int = -1) -> bool:
+func can_member_evolve_at_level(member: Dictionary, level_override: int = -1, context: Dictionary = {}) -> bool:
 	var lv: int = level_override if level_override > 0 else int(member.get("level", 1))
 	if bool(member.get("is_fused", false)):
 		return bool(get_pending_fusion_half_evolutions(member, lv, "")["can_evolve"])
 	var sp_id := str(member.get("species_id", "")).strip_edges().to_lower()
 	if sp_id == AmbreeEvolutionDB.BASE_SPECIES_ID:
-		return not AmbreeEvolutionDB.get_evolution_for_member(member).is_empty()
+		var ctx := context.duplicate()
+		ctx["level"] = lv
+		return not AmbreeEvolutionDB.get_evolution_for_member(member, "", ctx).is_empty()
 	var evo := get_species_evolution_entry(sp_id)
 	if evo.is_empty():
 		return false
@@ -9308,7 +9334,7 @@ func can_use_plate_on_ambree(party_index: int, plate_item_id: String) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
 	var key := plate_item_id.strip_edges().to_lower()
-	if not AmbreeEvolutionDB.is_ambree_plate(key) or int(bag.get(key, 0)) <= 0:
+	if not AmbreeEvolutionDB.is_ambree_direct_item(key) or int(bag.get(key, 0)) <= 0:
 		return false
 	var member: Dictionary = party[party_index]
 	if bool(member.get("is_egg", false)):
@@ -9327,12 +9353,12 @@ func use_plate_on_ambree(
 	font: Font = null,
 	auto_save: bool = true
 ) -> Dictionary:
-	## Resonates an Arceus Elemental Plate with Ambree (non-consuming so the unique Plate
-	## stays available for Arceus Multitype!), evolving Ambree into its corresponding type form.
+	## Resonates an Arceus Elemental Plate (non-consuming) or Ambree Stone/Fossil/Core
+	## with #494 Ambree, evolving it into its corresponding elemental lineage.
 	if not can_use_plate_on_ambree(party_index, plate_item_id):
 		return { "ok": false, "reason": "incompatible" }
 	var key := plate_item_id.strip_edges().to_lower()
-	var pev := AmbreeEvolutionDB.get_plate_evolution(key)
+	var pev := AmbreeEvolutionDB.get_item_evolution(key)
 	var target_sp := str(pev.get("species_id", "")).strip_edges().to_lower()
 	if target_sp.is_empty():
 		return { "ok": false, "reason": "unknown_plate" }
@@ -9349,6 +9375,10 @@ func use_plate_on_ambree(
 			"target_name": str(plan.get("new_name", target_sp.capitalize())),
 			"commit": cres,
 		}
+	if not AmbreeEvolutionDB.is_non_consuming_item(key) and int(bag.get(key, 0)) > 0:
+		bag[key] = maxi(0, int(bag[key]) - 1)
+		if int(bag[key]) <= 0:
+			bag.erase(key)
 	var popup := start_evolution_ceremony(party_index, false, fast_mode, font, AmbreeEvolutionDB.BASE_SPECIES_ID, target_sp)
 	if auto_save and popup == null:
 		save_game()
@@ -9383,6 +9413,8 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 	if party_index < 0 or party_index >= party.size():
 		return false
 	var key := relic_item_id.strip_edges().to_lower()
+	if AmbreeEvolutionDB.is_ambree_direct_item(key) and can_use_plate_on_ambree(party_index, key):
+		return true
 	if AmbreeEvolutionDB.is_ambree_plate(key):
 		return can_use_plate_on_ambree(party_index, key)
 	if not EVOLUTION_RELICS.has(key) or int(bag.get(key, 0)) <= 0:
@@ -9401,6 +9433,8 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 
 func use_evolution_relic(party_index: int, relic_item_id: String, fast_mode: bool = false, font: Font = null, auto_save: bool = true) -> Dictionary:
 	var key := relic_item_id.strip_edges().to_lower()
+	if AmbreeEvolutionDB.is_ambree_direct_item(key) and can_use_plate_on_ambree(party_index, key):
+		return use_plate_on_ambree(party_index, key, fast_mode, font, auto_save)
 	if AmbreeEvolutionDB.is_ambree_plate(key):
 		return use_plate_on_ambree(party_index, key, fast_mode, font, auto_save)
 	if not can_use_evolution_relic(party_index, relic_item_id):
@@ -14837,14 +14871,18 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 	var ce := ChonkSpeciesDB.build_species_base_entry()
 	combined.append({
 		"id": ChonkSpeciesDB.SPECIES_ID,
-		"dex_no": next_dex,
+		"dex_no": int(ce.get("dex_id", ChonkSpeciesDB.DEX_ID)),
 		"name": str(ce.get("display_name", "Chonk 2.0")),
-		"types": (ce.get("types", ["Normal", "Rock"]) as Array).duplicate(),
+		"species": str(ce.get("species", "Cinnamon Roll Pokémon")),
+		"types": (ce.get("types", ["Normal", "Fairy"]) as Array).duplicate(),
 		"base_stats": (ce.get("base_stats", {}) as Dictionary).duplicate(true),
 		"weight_kg": float(ce.get("weight_kg", 999.9)),
+		"signature_item": str(ce.get("signature_item", "Sweet Strawberry")),
+		"held_item": str(ce.get("held_item_label", "Berry / Sweet Strawberry")),
+		"sprites": (ce.get("sprites", {}) as Dictionary).duplicate(true),
 		"blurb": str(ce.get("blurb", "")),
-		"era_tag": "Lab Prototype",
-		"habitat": "Valencius Lab & Kindle Isles",
+		"era_tag": str(ce.get("era_tag", "Ancient")),
+		"habitat": str(ce.get("habitat", "Route 1 Bridge & Kindle Isles")),
 		"is_gag_prototype": true,
 	})
 	return combined

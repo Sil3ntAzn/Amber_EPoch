@@ -1,23 +1,28 @@
 {
+  "dex_id": 480,
   "species_id": "chonk_2_0",
   "display_name": "Chonk 2.0",
-  "types": ["normal", "rock"],
-  "ability": "thick_fat",
+  "species": "Cinnamon Roll Pokémon",
+  "types": ["normal", "fairy"],
+  "ability": "gluttony",
+  "abilities": ["gluttony", "thick_fat"],
   "hidden_ability": "unaware",
+  "signature_item": "Sweet Strawberry",
+  "held_item": "sweet_strawberry",
   "weight_kg": 999.9,
   "base_stats": {
-    "hp": 165,
+    "hp": 160,
     "attack": 110,
-    "defense": 130,
-    "special_attack": 30,
-    "special_defense": 70,
-    "speed": 10
+    "defense": 95,
+    "special_attack": 45,
+    "special_defense": 105,
+    "speed": 35
   },
   "moves": [
     "tectonic_belly_flop",
+    "play_rough",
     "heavy_slam",
-    "slack_off",
-    "earthquake"
+    "slack_off"
   ],
   "signature_move": {
     "id": "tectonic_belly_flop",
@@ -28,6 +33,11 @@
     "accuracy": 95,
     "description": "Drops all 999.9 kg onto the target. Ignores evasion and shakes the arena."
   },
-  "shiny_palette": ["#3A2D32", "#E8B84B", "#FFF5D6"],
-  "paleodex_entry": "Scientists attempted to engineer a sleeker, faster prehistoric guardian. The prototype immediately ate the lab's entire supply of Amber Berries and achieved maximum orb."
+  "shiny_palette": ["#6B3E1E", "#E8B84B", "#FFF5D6"],
+  "sprites": {
+    "front_default": "res://assets/pokemon/chonk/chonk_2_0_front.png",
+    "front_shiny": "res://assets/pokemon/chonk/chonk_2_0_shiny.png",
+    "overworld": "res://assets/pokemon/chonk/chonk_2_0_overworld.png"
+  },
+  "paleodex_entry": "A colossal, ancient creature that loves napping in cool breezes. It guards its prized strawberry fiercely and only wakes for the sweet melody of the Amber Flute."
 }

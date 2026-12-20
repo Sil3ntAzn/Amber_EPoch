@@ -1,0 +1,17 @@
+{
+  "480": {
+    "name": "Chonk 2.0",
+    "type": ["Normal", "Fairy"],
+    "species": "Cinnamon Roll Pokémon",
+    "ability": "Gluttony / Thick Fat",
+    "signature_item": "Sweet Strawberry",
+    "held_item": "Berry / Sweet Strawberry",
+    "base_stats": { "hp": 160, "atk": 110, "def": 95, "sp_atk": 45, "sp_def": 105, "spd": 35 },
+    "description": "A colossal, ancient creature that loves napping in cool breezes. It guards its prized strawberry fiercely and only wakes for the sweet melody of the Amber Flute.",
+    "sprites": {
+      "front_default": "res://assets/pokemon/chonk/chonk_2_0_front.png",
+      "front_shiny": "res://assets/pokemon/chonk/chonk_2_0_shiny.png",
+      "overworld": "res://assets/pokemon/chonk/chonk_2_0_overworld.png"
+    }
+  }
+}

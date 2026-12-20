@@ -116,8 +116,9 @@ func _poke_chonk() -> void:
 
 	await get_tree().create_timer(0.55).timeout
 
+	# Standard 1-in-4096 base odds, boosted automatically when the player holds the Shiny Charm.
 	var shiny: bool = (
-		GameState.roll_is_shiny(1)
+		GameState.roll_is_shiny(0)
 		if (GameState != null and GameState.has_method("roll_is_shiny"))
 		else false
 	)
@@ -125,7 +126,9 @@ func _poke_chonk() -> void:
 	var payload := {
 		"species_id": "chonk_2_0",
 		"level": encounter_level,
-		"ability": "thick_fat",
+		"ability": "gluttony",
+		"held_item": "sweet_strawberry",
+		"signature_item": "sweet_strawberry",
 		"is_static": true,
 		"is_shiny": shiny,
 		"flag_on_capture": capture_flag,

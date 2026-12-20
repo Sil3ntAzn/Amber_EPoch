@@ -2699,7 +2699,7 @@ func _refresh_sidebar() -> void:
 		"route_trail":
 			_side_cat_lbl.text = "ROUTE"
 		"poi_landmark":
-			_side_cat_lbl.text = "MAJOR POI"
+			_side_cat_lbl.text = "LANDMARK"
 		_:
 			_side_cat_lbl.text = "TOWN / HUB"
 

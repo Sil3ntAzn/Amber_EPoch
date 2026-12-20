@@ -300,6 +300,6 @@ func stage_puzzle_showcase() -> void:
 		QuestManager.show_quest_toast_pinned(
 			"STORM-GLASS CAVERNS",
 			"Magnet Boulders bridged (2/3) — lock East Boulder to cross!",
-			"CAVERNS",
+			"EXPLORE",
 			false
 		)

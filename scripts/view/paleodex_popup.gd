@@ -862,6 +862,19 @@ func _format_species_abilities_line(species_id: String, is_caught: bool) -> Stri
 
 func _build_evolution_chain_text(species_id: String, is_caught: bool) -> String:
 	var sp := species_id.strip_edges().to_lower()
+	if sp == AmbreeEvolutionDB.BASE_SPECIES_ID:
+		return (
+			"EVO: ANCESTOR POKEMON -> 18 LINEAGES (STONES, ITEMS, TIME, FRIENDSHIP & WORLDHEARTH)"
+			if is_caught else
+			"EVO: AMBREE -> 18 BRANCHING LINEAGES"
+		)
+	if AmbreeEvolutionDB.is_ambree_evolution(sp):
+		var a_entry := AmbreeEvolutionDB.get_entry(sp)
+		var cond := str(a_entry.get("condition", "")).strip_edges()
+		var dname := str(a_entry.get("display_name", sp.capitalize())).to_upper()
+		if is_caught and not cond.is_empty():
+			return "EVO: AMBREE -> %s (%s)" % [dname, cond.to_upper()]
+		return "EVO: AMBREE -> %s" % dname
 	var pre_id := ""
 	var pre_lv := 0
 	for k in GameState.SPECIES_EVOLUTIONS.keys():
@@ -1418,7 +1431,12 @@ func _select_species(species_id: String, play_audio: bool = true) -> void:
 		_format_species_abilities_line(species_id, is_caught),
 		get_where_to_catch(species_id, fallback_hab)
 	)
-	_detail_evo.text = _build_evolution_chain_text(species_id, is_caught)
+	var sp_class := str(spec.get("species", "")).strip_edges()
+	var sig_item := str(spec.get("signature_item", "")).strip_edges()
+	if is_caught and not sp_class.is_empty() and not sig_item.is_empty():
+		_detail_evo.text = "%s · ITEM: %s" % [sp_class.to_upper(), sig_item.to_upper()]
+	else:
+		_detail_evo.text = _build_evolution_chain_text(species_id, is_caught)
 
 	if is_caught and spec.has("base_stats"):
 		_populate_segmented_stats(spec["base_stats"] as Dictionary, _get_form_stat_mults())

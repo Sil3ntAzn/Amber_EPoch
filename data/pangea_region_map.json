@@ -175,7 +175,7 @@
       "size_tiles": [48, 44],
       "description": "The Apex Plateau crowning Pangea Basin — reached through Fossil Victory Road to challenge the Four Strata Elders & Champion.",
       "gym": {"badge": "Epoch Champion Crown", "leader": "Champion Cycad / Aurevoir Trial", "specialty": "Mixed Primal Fusions", "level_cap": 62},
-      "landmarks": ["Victory Crater Road", "Hall of Genesis", "Zero Stratum Postgame Vault"],
+      "landmarks": ["Victory Crater Road", "Hall of Genesis", "Zero Stratum Inner Vault"],
       "connections": ["route_23_apex_canyon"]
     }
   ],
@@ -205,10 +205,10 @@
     {"id": "route_18_sunken_isle", "name": "Route 18 — Sunken Amber Isle", "biome": "panthalassic_coast", "from": "route_17_tidal_straits", "to": "fernhollow_town", "lv_range": [50, 55], "hidden_grotto": true},
     {"id": "route_22_crater_rim", "name": "Route 22 — Giant Crater Rim", "biome": "volcanic_obsidian_crater", "from": "humilau_atoll_city", "to": "lacunosa_crater_town", "lv_range": [48, 52], "hidden_grotto": true},
     {"id": "route_23_apex_canyon", "name": "Route 23 — Apex Victory Canyon", "biome": "volcanic_obsidian_crater", "from": "humilau_atoll_city", "to": "zero_stratum_league", "lv_range": [53, 58], "hidden_grotto": true},
-    {"id": "route_1_genesis_shore", "name": "Route 1 — Genesis Shore (Postgame)", "biome": "panthalassic_coast", "from": "fernhollow_town", "to": "route_2_primordial_wood", "lv_range": [58, 63], "hidden_grotto": false},
-    {"id": "route_2_primordial_wood", "name": "Route 2 — Primordial Wood (Postgame)", "biome": "giant_fern_basin", "from": "route_1_genesis_shore", "to": "route_3_cradle_valley", "lv_range": [60, 65], "hidden_grotto": true},
-    {"id": "route_3_cradle_valley", "name": "Route 3 — Cradle Valley (Postgame)", "biome": "highland_meadow", "from": "route_2_primordial_wood", "to": "castelia_canopy_city", "lv_range": [62, 68], "hidden_grotto": false},
-    {"id": "route_10_zero_rift", "name": "Route 10 — Zero Stratum Rift (Postgame)", "biome": "zero_stratum", "from": "opelucid_epoch_city", "to": "zero_stratum_league", "lv_range": [65, 72], "hidden_grotto": false}
+    {"id": "route_1_genesis_shore", "name": "Route 1 — Genesis Shore", "biome": "panthalassic_coast", "from": "fernhollow_town", "to": "route_2_primordial_wood", "lv_range": [58, 63], "hidden_grotto": false},
+    {"id": "route_2_primordial_wood", "name": "Route 2 — Primordial Wood", "biome": "giant_fern_basin", "from": "route_1_genesis_shore", "to": "route_3_cradle_valley", "lv_range": [60, 65], "hidden_grotto": true},
+    {"id": "route_3_cradle_valley", "name": "Route 3 — Cradle Valley", "biome": "highland_meadow", "from": "route_2_primordial_wood", "to": "castelia_canopy_city", "lv_range": [62, 68], "hidden_grotto": false},
+    {"id": "route_10_zero_rift", "name": "Route 10 — Zero Stratum Rift", "biome": "zero_stratum", "from": "opelucid_epoch_city", "to": "zero_stratum_league", "lv_range": [65, 72], "hidden_grotto": false}
   ],
   "legendary_sanctuaries": [
     {

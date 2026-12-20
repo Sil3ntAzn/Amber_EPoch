@@ -1,14 +1,19 @@
 class_name AmbreeEvolutionDB
 extends RefCounted
 
-## Single Source of Truth for Amber Epoch's Amber-Resonance Eeveelution Line:
-##   - Base Species: `ambree` (Normal, Adaptability, 325 BST)
-##   - 17 Arceus Elemental Plate Evolutions (Flame..Pixie Plate -> Pyrobreon..Sylphbreon)
-##   - 1 High-Friendship Evolution (`friendship >= 220` -> Primebreon, Normal, Hyper Voice)
+## Single Source of Truth for Amber Epoch's Ancestor Pokémon (#494 Ambree) & All 18 Evolutions:
+##   - Base Species: `ambree` (#494, Ancestor Pokémon, Normal / Amber, Adaptability, 325 BST)
+##   - 6 Item Evolutions (Stones / Prehistoric Fossils / Cores — also resonant with matching Plates)
+##   - 6 LevelWithItem Evolutions (Level 30 + Held Type Item — also resonant with matching Plates)
+##   - 4 Time / Location Evolutions (Sky Reach Day, Astrolabe Tower, Night + Spell Tag, Night Lunar Chasm)
+##   - 1 Friendship + Fairy Move Evolution (Sylphbreon)
+##   - 1 Special Evolution (Primebreon — Amber Core Awakening at Worldhearth, plus >=220 Friendship fallback)
+##   - All 17 Arceus Elemental Plates remain supported non-consumingly for backward compatibility.
 ## Loaded dynamically from res://data/ambree_evolutions.json.
 
 const DATA_PATH: String = "res://data/ambree_evolutions.json"
 const BASE_SPECIES_ID: String = "ambree"
+const NATIONAL_DEX_ID: int = 494
 const FRIENDSHIP_THRESHOLD: int = 220
 
 const EVOLUTION_ORDER: Array[String] = [
@@ -30,6 +35,14 @@ const EVOLUTION_ORDER: Array[String] = [
 	"iron_plate",
 	"pixie_plate",
 	"friendship",
+]
+
+const NON_CONSUMING_RESONANCE_ITEMS: Array[String] = [
+	"molten_core",
+	"cryo_shard",
+	"storm_glass_prism",
+	"amber_core",
+	"prime_amber",
 ]
 
 const ELEMENTAL_ABILITIES: Dictionary = {
@@ -76,9 +89,12 @@ const ELEMENTAL_COVERAGE_MOVES: Dictionary = {
 }
 
 static var _loaded: bool = false
+static var _dex_494_schema: Dictionary = {}
 static var _base: Dictionary = {}
 static var _evos_by_trigger: Dictionary = {}
 static var _entries_by_species: Dictionary = {}
+static var _direct_item_to_trigger: Dictionary = {}
+static var _held_item_to_trigger: Dictionary = {}
 static var _all_ids: Array[String] = []
 
 
@@ -102,9 +118,12 @@ static func _ensure_loaded() -> void:
 	if _loaded:
 		return
 	_loaded = true
+	_dex_494_schema.clear()
 	_base.clear()
 	_evos_by_trigger.clear()
 	_entries_by_species.clear()
+	_direct_item_to_trigger.clear()
+	_held_item_to_trigger.clear()
 	_all_ids.clear()
 
 	if not FileAccess.file_exists(DATA_PATH):
@@ -116,29 +135,45 @@ static func _ensure_loaded() -> void:
 	if not (parsed is Dictionary):
 		return
 	var root := parsed as Dictionary
+	if root.get("494") is Dictionary:
+		_dex_494_schema = (root["494"] as Dictionary).duplicate(true)
 
-	# 1. Base species: Ambree
+	# 1. Base species: Ambree (#494 Ancestor Pokémon — Normal / Amber)
 	var b_raw: Dictionary = root.get("base", {}) as Dictionary
 	var b_id := str(b_raw.get("species_id", BASE_SPECIES_ID)).strip_edges().to_lower()
-	var b_type := str(b_raw.get("type", "normal")).strip_edges().to_lower().capitalize()
+	var b_types: Array[String] = []
+	var raw_types: Variant = b_raw.get("types", _dex_494_schema.get("type", ["Normal", "Amber"]))
+	if raw_types is Array and not (raw_types as Array).is_empty():
+		for t_any in (raw_types as Array):
+			var ts := str(t_any).strip_edges().capitalize()
+			if not ts.is_empty() and not b_types.has(ts):
+				b_types.append(ts)
+	if b_types.is_empty():
+		b_types = [str(b_raw.get("type", "normal")).strip_edges().to_lower().capitalize()]
 	var b_ab := str(b_raw.get("ability", "adaptability")).strip_edges().to_lower()
+	var b_species_title := str(b_raw.get("species", _dex_494_schema.get("species", "Ancestor Pokémon")))
 	_base = {
+		"dex_id": int(b_raw.get("dex_id", NATIONAL_DEX_ID)),
 		"species_id": b_id,
-		"display_name": str(b_raw.get("display_name", "Ambree")),
-		"type_lower": b_type.to_lower(),
-		"types": [b_type],
+		"display_name": str(b_raw.get("display_name", _dex_494_schema.get("name", "Ambree"))),
+		"species": b_species_title,
+		"type_lower": b_types[0].to_lower(),
+		"types": b_types,
+		"base_form": bool(b_raw.get("base_form", true)),
 		"ability": b_ab,
 		"base_stats": _normalize_stats(b_raw.get("base_stats", {}) as Dictionary),
 		"palette": ["#8A4B08", "#F4A236", "#FFF6C4"],
 		"move": "quick_attack",
 		"trigger": "",
+		"method": "",
+		"condition": "",
 		"is_evolution": false,
-		"blurb": "An amber-crested prehistoric fox-pup whose unstable fossil resonance adapts to any Elemental Plate or deep Trainer bond.",
+		"blurb": "The Ancestor Pokémon — an amber-crested prehistoric fox-pup whose unstable fossil resonance branches into 18 lineages via stones, held relics, time, friendship, and Worldhearth's Amber Core.",
 	}
 	_entries_by_species[b_id] = _base
 	_all_ids.append(b_id)
 
-	# 2. All 18 Evolutions (17 Plates + Friendship)
+	# 2. All 18 Evolutions (Item, LevelWithItem, Time, Friendship, Special + Plate Resonance)
 	var ev_raw: Dictionary = root.get("evolutions", {}) as Dictionary
 	var ordered_keys: Array[String] = []
 	for k in EVOLUTION_ORDER:
@@ -158,15 +193,33 @@ static func _ensure_loaded() -> void:
 		var t_lower := str(raw_entry.get("type", "normal")).strip_edges().to_lower()
 		var t_disp := t_lower.capitalize()
 		var sig_move := str(raw_entry.get("move", "hyper_voice")).strip_edges().to_lower()
+		var method_str := str(raw_entry.get("method", "Item" if trig != "friendship" else "Special")).strip_edges()
+		var cond_str := str(raw_entry.get("condition", trig.replace("_", " ").capitalize())).strip_edges()
+		var min_lv := int(raw_entry.get("min_level", 0))
+		var time_req := str(raw_entry.get("time_of_day", "")).strip_edges().to_lower()
+		var req_move_type := str(raw_entry.get("requires_move_type", "")).strip_edges().to_lower()
+		var req_fr := int(raw_entry.get("requires_friendship", 0))
+
+		var items_arr: Array[String] = []
+		for raw_it in (raw_entry.get("items", []) as Array):
+			var it_id := str(raw_it).strip_edges().to_lower()
+			if not it_id.is_empty() and not items_arr.has(it_id):
+				items_arr.append(it_id)
+		var zones_arr: Array[String] = []
+		for raw_z in (raw_entry.get("zones", []) as Array):
+			var zid := str(raw_z).strip_edges().to_lower()
+			if not zid.is_empty() and not zones_arr.has(zid):
+				zones_arr.append(zid)
+
 		var pal_arr: Array[String] = []
 		for hex_v in (raw_entry.get("palette", ["#8A4B08", "#FFBE3B", "#FFF6C4"]) as Array):
 			pal_arr.append(str(hex_v))
 		var stats_norm := _normalize_stats(raw_entry.get("stats", {}) as Dictionary)
 		var blurb := (
-			"Ambree's apex bond evolution, radiating pure Mesozoic amber light and echoing with Hyper Voice."
-			if trig == "friendship" else
-			"Evolved from Ambree by resonating with the %s. Channels pure %s-type energy into %s." % [
-				trig.replace("_", " ").capitalize(),
+			"Ambree's awakened apex form born of Worldhearth's Amber Core, radiating primordial Mesozoic light and Hyper Voice."
+			if sid == "primebreon" else
+			"Evolved from Ambree (%s). Channels pure %s-type fossil energy into %s." % [
+				cond_str,
 				t_disp,
 				sig_move.replace("_", " ").capitalize(),
 			]
@@ -182,6 +235,14 @@ static func _ensure_loaded() -> void:
 			"palette": pal_arr,
 			"base_stats": stats_norm,
 			"trigger": trig,
+			"method": method_str,
+			"condition": cond_str,
+			"items": items_arr,
+			"min_level": min_lv,
+			"time_of_day": time_req,
+			"zones": zones_arr,
+			"requires_move_type": req_move_type,
+			"requires_friendship": req_fr,
 			"is_plate_evolution": trig != "friendship",
 			"is_evolution": true,
 			"blurb": blurb,
@@ -189,6 +250,18 @@ static func _ensure_loaded() -> void:
 		_evos_by_trigger[trig] = entry
 		_entries_by_species[sid] = entry
 		_all_ids.append(sid)
+
+		if method_str == "Item" or method_str == "Special":
+			for it_id in items_arr:
+				_direct_item_to_trigger[it_id] = trig
+		elif method_str == "LevelWithItem" or (method_str == "Time" and not items_arr.is_empty()):
+			for it_id in items_arr:
+				_held_item_to_trigger[it_id] = trig
+
+
+static func get_dex_494_schema() -> Dictionary:
+	_ensure_loaded()
+	return _dex_494_schema.duplicate(true)
 
 
 static func get_all_species_ids() -> Array[String]:
@@ -222,12 +295,40 @@ static func is_ambree_plate(item_id: String) -> bool:
 	return k != "friendship" and _evos_by_trigger.has(k)
 
 
+static func is_ambree_direct_item(item_id: String) -> bool:
+	_ensure_loaded()
+	var k := item_id.strip_edges().to_lower()
+	return is_ambree_plate(k) or _direct_item_to_trigger.has(k)
+
+
+static func is_ambree_held_level_item(item_id: String) -> bool:
+	_ensure_loaded()
+	var k := item_id.strip_edges().to_lower()
+	return _held_item_to_trigger.has(k)
+
+
+static func is_non_consuming_item(item_id: String) -> bool:
+	_ensure_loaded()
+	var k := item_id.strip_edges().to_lower()
+	return is_ambree_plate(k) or NON_CONSUMING_RESONANCE_ITEMS.has(k)
+
+
 static func get_entry(species_id: String) -> Dictionary:
 	_ensure_loaded()
 	var k := species_id.strip_edges().to_lower()
 	if _entries_by_species.has(k):
 		return (_entries_by_species[k] as Dictionary).duplicate(true)
 	return {}
+
+
+static func get_evolution_condition(species_id: String) -> String:
+	var e := get_entry(species_id)
+	return str(e.get("condition", ""))
+
+
+static func get_evolution_method(species_id: String) -> String:
+	var e := get_entry(species_id)
+	return str(e.get("method", ""))
 
 
 static func get_plate_evolution(plate_item_id: String) -> Dictionary:
@@ -238,6 +339,19 @@ static func get_plate_evolution(plate_item_id: String) -> Dictionary:
 	return {}
 
 
+static func get_item_evolution(item_id: String) -> Dictionary:
+	## Resolves any direct-use Plate, Evolution Stone, Prehistoric Fossil/Core, or Amber Core!
+	_ensure_loaded()
+	var k := item_id.strip_edges().to_lower()
+	if is_ambree_plate(k):
+		return (_evos_by_trigger[k] as Dictionary).duplicate(true)
+	if _direct_item_to_trigger.has(k):
+		var trig := str(_direct_item_to_trigger[k])
+		if _evos_by_trigger.has(trig):
+			return (_evos_by_trigger[trig] as Dictionary).duplicate(true)
+	return {}
+
+
 static func get_friendship_evolution() -> Dictionary:
 	_ensure_loaded()
 	if _evos_by_trigger.has("friendship"):
@@ -245,36 +359,163 @@ static func get_friendship_evolution() -> Dictionary:
 	return {}
 
 
-static func get_evolution_for_member(member: Dictionary, plate_override: String = "") -> Dictionary:
-	## Resolves the target evolution for an Ambree party member:
-	##  1. Explicit Plate use (`plate_override`) -> immediate Plate evolution
-	##  2. Held Elemental Plate (`member["held_item"]`) -> evolves on level-up
-	##  3. High Friendship (`friendship >= 220`, no Plate held) -> Primebreon
+static func member_knows_move_of_type(member: Dictionary, elem_type_lower: String) -> bool:
+	var want := elem_type_lower.strip_edges().to_lower()
+	if want.is_empty():
+		return false
+	var mvs: Variant = member.get("moves", [])
+	if not (mvs is Array):
+		return false
+	for raw_mv in (mvs as Array):
+		var mid := str(raw_mv).strip_edges().to_lower()
+		if mid.is_empty():
+			continue
+		var mv_obj := MoveDatabase.get_move(mid)
+		if mv_obj != null and mv_obj.element_type.strip_edges().to_lower() == want:
+			return true
+	return false
+
+
+static func resolve_current_zone_id(context: Dictionary = {}) -> String:
+	var ctx_z := str(context.get("zone_id", "")).strip_edges().to_lower()
+	if not ctx_z.is_empty():
+		return ctx_z
+	if GameState != null:
+		var gz := str(GameState.current_zone_id).strip_edges().to_lower()
+		if not gz.is_empty():
+			return gz
+	return ""
+
+
+static func resolve_time_bucket(context: Dictionary = {}) -> String:
+	var raw_p := str(context.get("time_phase", "")).strip_edges().to_lower()
+	if raw_p.is_empty() and TimeOfDayManager != null:
+		raw_p = str(TimeOfDayManager.current_phase).strip_edges().to_lower()
+	if raw_p in ["night", "dusk", "midnight"]:
+		return "night"
+	return "day"
+
+
+static func _zone_matches(zone_id: String, allowed_zones: Array) -> bool:
+	if zone_id.is_empty() or allowed_zones.is_empty():
+		return false
+	var clean_z := zone_id.strip_edges().to_lower()
+	for raw_a in allowed_zones:
+		var a := str(raw_a).strip_edges().to_lower()
+		if a.is_empty():
+			continue
+		if clean_z == a or clean_z.contains(a) or a.contains(clean_z):
+			return true
+	return false
+
+
+static func is_worldhearth_zone(zone_id: String) -> bool:
+	_ensure_loaded()
+	if not _evos_by_trigger.has("friendship"):
+		return false
+	var prime_ev: Dictionary = _evos_by_trigger["friendship"] as Dictionary
+	return _zone_matches(zone_id, prime_ev.get("zones", []) as Array)
+
+
+static func get_evolution_for_member(
+	member: Dictionary,
+	item_override: String = "",
+	context: Dictionary = {}
+) -> Dictionary:
+	## Resolves the target evolution for an Ambree party member across all 18 canonical paths:
+	##  1. Explicit direct item/plate use (`item_override`) -> Plate, Stone/Fossil/Core, or Amber Core
+	##  2. Everstone guard (blocks automatic level-up / time / friendship / special evolutions)
+	##  3. Held Arceus Elemental Plate -> Plate evolution on level-up
+	##  4. Time + Held Item (Night Level 30 + Spell Tag -> Spectbreon)
+	##  5. LevelWithItem (Level 30 + Black Belt / Poison Barb / Soft Sand / Silver Powder / Dragon Scale / Metal Coat)
+	##  6. Special (Amber Core Awakening at Worldhearth -> Primebreon)
+	##  7. Time / Location (Level 30 Astrolabe Tower -> Psibreon; Night Lunar Chasm -> Umbrabreon; Day Sky Reach -> Aerobreon)
+	##  8. Friendship + Fairy Move (Friendship >= 220 + Fairy Move -> Sylphbreon)
+	##  9. High Friendship Fallback (Friendship >= 220 without Fairy Move -> Primebreon)
 	_ensure_loaded()
 	var sp := str(member.get("species_id", "")).strip_edges().to_lower()
 	if sp != BASE_SPECIES_ID:
 		return {}
 
-	var p_ov := plate_override.strip_edges().to_lower()
+	var p_ov := item_override.strip_edges().to_lower()
 	if not p_ov.is_empty():
-		var pev := get_plate_evolution(p_ov)
-		if not pev.is_empty():
-			return _to_evo_descriptor(pev, "plate", p_ov)
+		if is_ambree_plate(p_ov):
+			var pev := get_plate_evolution(p_ov)
+			if not pev.is_empty():
+				return _to_evo_descriptor(pev, "plate", p_ov)
+		var iev := get_item_evolution(p_ov)
+		if not iev.is_empty():
+			var t_kind := "special" if str(iev.get("method", "")) == "Special" else "item"
+			return _to_evo_descriptor(iev, t_kind, p_ov)
 		return {}
 
 	var held := str(member.get("held_item", "")).strip_edges().to_lower()
 	if held == "everstone":
 		return {}
-	if is_ambree_plate(held):
-		var h_ev := get_plate_evolution(held)
-		if not h_ev.is_empty():
-			return _to_evo_descriptor(h_ev, "held_plate", held)
 
+	# 3. Held Arceus Plate (any level — backwards-compatible!)
+	if is_ambree_plate(held):
+		var h_pev := get_plate_evolution(held)
+		if not h_pev.is_empty():
+			return _to_evo_descriptor(h_pev, "held_plate", held)
+
+	var lv: int = int(context.get("level", int(member.get("level", 1))))
+	var time_bucket := resolve_time_bucket(context)
+	var zone_id := resolve_current_zone_id(context)
 	var fr := int(member.get("friendship", 70))
-	if fr >= FRIENDSHIP_THRESHOLD:
-		var fev := get_friendship_evolution()
-		if not fev.is_empty():
-			return _to_evo_descriptor(fev, "friendship", "friendship")
+
+	# 4. Night Level 30 + Held Spell Tag -> Spectbreon
+	if _held_item_to_trigger.has(held):
+		var h_trig := str(_held_item_to_trigger[held])
+		var h_entry: Dictionary = _evos_by_trigger.get(h_trig, {}) as Dictionary
+		if not h_entry.is_empty():
+			var need_lv := int(h_entry.get("min_level", 30))
+			var need_time := str(h_entry.get("time_of_day", ""))
+			if lv >= need_lv and (need_time.is_empty() or time_bucket == need_time):
+				var kind := "time_item" if not need_time.is_empty() else "level_with_item"
+				return _to_evo_descriptor(h_entry, kind, held)
+
+	# 5. Special: Amber Core Awakening at Worldhearth -> Primebreon
+	var prime_ev := get_friendship_evolution()
+	if not prime_ev.is_empty():
+		var force_awaken := bool(context.get("amber_core_awakening", false))
+		var in_worldhearth := _zone_matches(zone_id, prime_ev.get("zones", []) as Array)
+		var has_amber_core := (
+			held in ["amber_core", "prime_amber"]
+			or (GameState != null and (
+				int(GameState.bag.get("amber_core", 0)) > 0
+				or int(GameState.bag.get("prime_amber", 0)) > 0
+				or bool(GameState.get_flag("act3_worldhearth_stabilized", false))
+			))
+		)
+		if force_awaken or (in_worldhearth and (held in ["amber_core", "prime_amber"] or (lv >= 30 and has_amber_core))):
+			return _to_evo_descriptor(prime_ev, "special", "worldhearth_amber_core")
+
+	# 6. Time & Location Evolutions (Level 30+)
+	for loc_trig in ["mind_plate", "dread_plate", "sky_plate"]:
+		if not _evos_by_trigger.has(loc_trig):
+			continue
+		var loc_ev: Dictionary = _evos_by_trigger[loc_trig] as Dictionary
+		var need_lv := int(loc_ev.get("min_level", 30))
+		if lv < need_lv:
+			continue
+		var need_time := str(loc_ev.get("time_of_day", ""))
+		if not need_time.is_empty() and time_bucket != need_time:
+			continue
+		if _zone_matches(zone_id, loc_ev.get("zones", []) as Array):
+			return _to_evo_descriptor(loc_ev, "time_location", loc_trig)
+
+	# 7. High Friendship + Fairy Move -> Sylphbreon
+	if fr >= FRIENDSHIP_THRESHOLD and _evos_by_trigger.has("pixie_plate"):
+		var sylph_ev: Dictionary = _evos_by_trigger["pixie_plate"] as Dictionary
+		var req_mt := str(sylph_ev.get("requires_move_type", "fairy"))
+		if member_knows_move_of_type(member, req_mt):
+			return _to_evo_descriptor(sylph_ev, "friendship_fairy", "friendship_fairy")
+
+	# 8. High Friendship Fallback (without Fairy Move) -> Primebreon
+	if fr >= FRIENDSHIP_THRESHOLD and not prime_ev.is_empty():
+		return _to_evo_descriptor(prime_ev, "friendship", "friendship")
+
 	return {}
 
 
@@ -282,9 +523,11 @@ static func _to_evo_descriptor(ev: Dictionary, trigger_kind: String, trigger_id:
 	return {
 		"into": str(ev["species_id"]),
 		"display_name": str(ev["display_name"]),
-		"level": 1,
+		"level": maxi(1, int(ev.get("min_level", 1))),
 		"trigger": trigger_kind,
 		"trigger_id": trigger_id,
+		"method": str(ev.get("method", "")),
+		"condition": str(ev.get("condition", "")),
 		"signature_move": str(ev.get("move", "")),
 		"base_stats": (ev.get("base_stats", {}) as Dictionary).duplicate(true),
 		"types": (ev.get("types", ["Normal"]) as Array).duplicate(),
@@ -337,8 +580,10 @@ static func get_learnset_for_species(species_id: String) -> Array:
 			{ "level": 1, "move_id": "tackle" },
 			{ "level": 1, "move_id": "tail_whip" },
 			{ "level": 6, "move_id": "quick_attack" },
-			{ "level": 12, "move_id": "bite" },
+			{ "level": 12, "move_id": "disarming_voice" },
+			{ "level": 15, "move_id": "bite" },
 			{ "level": 18, "move_id": "focus_energy" },
+			{ "level": 21, "move_id": "wish" },
 			{ "level": 24, "move_id": "body_slam" },
 			{ "level": 32, "move_id": "hyper_voice" },
 		]
@@ -374,7 +619,10 @@ static func build_species_base_entry(species_id: String) -> Dictionary:
 	return {
 		"species_id": k,
 		"dex_id": 190 + idx_pos,
+		"national_dex_id": NATIONAL_DEX_ID if k == BASE_SPECIES_ID else (NATIONAL_DEX_ID + idx_pos),
 		"display_name": str(e.get("display_name", k.capitalize())),
+		"species_category": str(e.get("species", "Amber Evolution" if is_evo else "Ancestor Pokémon")),
+		"base_form": bool(e.get("base_form", not is_evo)),
 		"types": (e.get("types", ["Normal"]) as Array).duplicate(),
 		"base_stats": (e.get("base_stats", {}) as Dictionary).duplicate(true),
 		"abilities": std_abs,
@@ -383,6 +631,8 @@ static func build_species_base_entry(species_id: String) -> Dictionary:
 		"hidden_ability": ha,
 		"signature_move": sig,
 		"learnset": ls,
+		"evolution_method": str(e.get("method", "")),
+		"evolution_condition": str(e.get("condition", "")),
 		"is_ambree_line": true,
 		"is_legendary": false,
 		"is_mythical": false,

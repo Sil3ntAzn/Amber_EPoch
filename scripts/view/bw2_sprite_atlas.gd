@@ -48,6 +48,11 @@ static func resolve_standalone_species_path(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		return ""
+	# 0. Dedicated Chonk 2.0 Cinnamoroll front sprite (res://assets/pokemon/chonk/chonk_2_0_front.png)
+	if key == "chonk_2_0":
+		var chonk_front := "res://assets/pokemon/chonk/chonk_2_0_front.png"
+		if ResourceLoader.exists(chonk_front) or FileAccess.file_exists(chonk_front):
+			return chonk_front
 	# 1. Prefer 96x96 transparent cutouts generated from custom showcase art
 	var cutout_path := "%s%s.png" % [CUSTOM_SPRITES_CUTOUT_DIR, key]
 	if ResourceLoader.exists(cutout_path) or FileAccess.file_exists(cutout_path):

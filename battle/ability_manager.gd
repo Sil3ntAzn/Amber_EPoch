@@ -135,6 +135,7 @@ const ABILITIES: Dictionary = {
 	"blaze":       { "name": "Blaze",       "category": "pinch", "pinch_type": "fire",  "pinch_mult": 1.5 },
 	"torrent":     { "name": "Torrent",     "category": "pinch", "pinch_type": "water", "pinch_mult": 1.5 },
 	"overgrow":    { "name": "Overgrow",    "category": "pinch", "pinch_type": "grass", "pinch_mult": 1.5 },
+	"gluttony":    { "name": "Gluttony",    "category": "pinch", "berry_hp_threshold": 0.50, "callout": "GLUTTONY!", "color": Color("#FF8FA3") },
 
 	# --- 4. Defensive & Utility ---
 	"sturdy":       { "name": "Sturdy",       "category": "defense", "survive_full_hp": true },

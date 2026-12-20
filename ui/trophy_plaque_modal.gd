@@ -36,6 +36,7 @@ const TYPE_COLORS: Dictionary = {
 	"Poison": Color("#C266FF"),
 	"Fighting": Color("#E05A47"),
 	"Normal": Color("#D6D0C4"),
+	"Amber": Color("#F4A236"),
 }
 
 var boss_id: String = ""

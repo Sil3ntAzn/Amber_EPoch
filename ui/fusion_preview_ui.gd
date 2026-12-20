@@ -32,7 +32,7 @@ const TYPE_COLORS: Dictionary = {
 	"ice": Color("#5AC8DC"), "dragon": Color("#6454D4"), "dark": Color("#4C445C"),
 	"steel": Color("#8490A4"), "psychic": Color("#DC5490"), "flying": Color("#769EE4"),
 	"bug": Color("#88A830"), "poison": Color("#984AA6"), "fighting": Color("#C24236"),
-	"ghost": Color("#685096"), "fairy": Color("#DC80B4"), "normal": Color("#989284"),
+	"ghost": Color("#685096"), "fairy": Color("#DC80B4"), "normal": Color("#989284"), "amber": Color("#E89B24"),
 }
 
 const CENTER_GUTTER_PX: float = 24.0

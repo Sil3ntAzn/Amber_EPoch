@@ -585,11 +585,23 @@ func _build_location_header_hud() -> void:
 
 	var sub := Label.new()
 	sub.name = "LandmarkHeaderSubtitle"
-	sub.text = landmark_subtitle.to_upper()
+	sub.text = sanitize_diegetic_subtitle(landmark_subtitle)
 	sub.add_theme_font_override("font", fnt)
 	sub.add_theme_font_size_override("font_size", 5)
 	sub.add_theme_color_override("font_color", Color("#D8C9AA"))
 	vb.add_child(sub)
+
+
+static func sanitize_diegetic_subtitle(raw: String) -> String:
+	## Strips any lingering meta/dev prefixes (ACT 1/2/3, CLIMAX, SIDE POI, MAIN POI, SIDE QUEST, POST-GAME)
+	## so all top-left location banners stay 100% diegetic.
+	var text := raw.strip_edges().to_upper()
+	if text.is_empty():
+		return ""
+	var rx := RegEx.new()
+	if rx.compile("^(?:(?:ACT\\s*[123I]+|CLIMAX|SIDE\\s*POI|MAIN\\s*POI|SIDE\\s*QUEST|SIDE\\s*STORY|POST-?GAME)(?:\\s+CLIMAX)?\\s*[·•\\-—:|]+\\s*)+") == OK:
+		text = rx.sub(text, "", false).strip_edges()
+	return text
 
 
 func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text: String, portrait_tex: Texture2D = null, is_shiny_header: bool = false) -> CanvasLayer:

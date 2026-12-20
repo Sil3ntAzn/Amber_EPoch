@@ -64,7 +64,7 @@ const TYPE_COLORS: Dictionary = {
 	"BUG": Color("#7A9824"), "FLYING": Color("#5C78C4"), "POISON": Color("#8A3E98"),
 	"ICE": Color("#3E9EB8"), "DRAGON": Color("#5846C4"), "DARK": Color("#483C34"),
 	"STEEL": Color("#687488"), "PSYCHIC": Color("#C84478"), "GHOST": Color("#5A4284"),
-	"FIGHTING": Color("#A83428"), "FAIRY": Color("#C46898"), "NORMAL": Color("#76726A"),
+	"FIGHTING": Color("#A83428"), "FAIRY": Color("#C46898"), "NORMAL": Color("#76726A"), "AMBER": Color("#D68920"),
 }
 
 var current_box_page: int = 0

@@ -7,6 +7,7 @@ extends RefCounted
 
 const TYPE_COLORS: Dictionary = {
 	"Normal":   Color(0.84, 0.84, 0.78),
+	"Amber":    Color(0.96, 0.64, 0.21),
 	"Fire":     Color(1.00, 0.44, 0.18),
 	"Water":    Color(0.28, 0.68, 1.00),
 	"Grass":    Color(0.36, 0.86, 0.42),

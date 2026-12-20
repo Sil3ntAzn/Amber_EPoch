@@ -9898,8 +9898,8 @@ static func play_rift_capacitor_sky_breach(
 
 const SHINY_CHIME_OGG_PATH := "res://assets/audio/sfx/shiny_sparkle_chime.ogg"
 const SHINY_CHIME_PACKAGED_PATHS: PackedStringArray = [
-	"res://assets/audio/sfx/shiny_sparkle_chime.ogg",
 	"res://assets/audio/sfx/shiny_sparkle_chime.wav",
+	"res://assets/audio/sfx/shiny_sparkle_chime.ogg",
 	"res://assets/audio/sfx/shiny_sparkle_chime.mp3",
 ]
 const SHINY_CHIME_FILENAMES: PackedStringArray = [
@@ -10379,10 +10379,51 @@ static func play_shiny_entry_vfx(
 		Color("#FFF6C4"), Color("#FFE14D"), hold_peak_sec
 	)
 
+	# Glittering gold cross/star CPUParticles2D burst around the shiny battler sprite
+	var gold_cross_emitter := CPUParticles2D.new()
+	gold_cross_emitter.name = "ShinyGoldCrossBurstEmitter"
+	gold_cross_emitter.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	gold_cross_emitter.texture = _build_shiny_star_7x7_texture(Color("#FFFCE0"), Color("#FFD13B"))
+	gold_cross_emitter.position = _snap(center)
+	gold_cross_emitter.z_index = 27
+	gold_cross_emitter.amount = 18
+	gold_cross_emitter.lifetime = 0.68
+	gold_cross_emitter.one_shot = true
+	gold_cross_emitter.explosiveness = 0.82
+	gold_cross_emitter.emission_shape = CPUParticles2D.EMISSION_SHAPE_DIRECTED_POINTS
+	var ring_pts := PackedVector2Array()
+	var ring_norms := PackedVector2Array()
+	for ri in range(16):
+		var ra := (float(ri) / 16.0) * TAU
+		var rdir := Vector2(cos(ra), sin(ra))
+		ring_pts.append(rdir * 18.0)
+		ring_norms.append(rdir)
+	gold_cross_emitter.emission_points = ring_pts
+	gold_cross_emitter.emission_normals = ring_norms
+	gold_cross_emitter.spread = 28.0
+	gold_cross_emitter.gravity = Vector2(0.0, -12.0)
+	gold_cross_emitter.initial_velocity_min = 18.0
+	gold_cross_emitter.initial_velocity_max = 46.0
+	gold_cross_emitter.scale_amount_min = 0.75
+	gold_cross_emitter.scale_amount_max = 1.45
+	var g_ramp := Gradient.new()
+	g_ramp.offsets = PackedFloat32Array([0.0, 0.35, 0.78, 1.0])
+	g_ramp.colors = PackedColorArray([
+		Color("#FFFDF2", 1.0),
+		Color("#FFE14D", 1.0),
+		Color("#F59E0B", 0.92),
+		Color("#D97706", 0.0),
+	])
+	gold_cross_emitter.color_ramp = g_ramp
+	gold_cross_emitter.emitting = true
+	seq_root.add_child(gold_cross_emitter)
+
 	var ambient_tmr := _attach_shiny_ambient_glint(visual_node, host)
 	last_shiny_vfx_telemetry = {
 		"ring1_count": 8,
 		"ring2_count": 4,
+		"gold_cross_emitter_spawned": is_instance_valid(gold_cross_emitter),
+		"gold_cross_particle_amount": gold_cross_emitter.amount,
 		"flash_pulsed": flash_pulsed,
 		"ambient_timer_attached": is_instance_valid(ambient_tmr),
 		"center_pos": center,

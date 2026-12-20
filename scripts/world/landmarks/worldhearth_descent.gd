@@ -329,7 +329,7 @@ func set_stratum(stratum_idx: int, instant: bool = false) -> Dictionary:
 				tw.parallel().tween_property(sun_light, "light_color", cfg["sun"] as Color, 0.45)
 	if _stratum_floor_mat != null:
 		_stratum_floor_mat.albedo_color = cfg["floor_tint"] as Color
-	landmark_subtitle = str(cfg["name"])
+	landmark_subtitle = sanitize_diegetic_subtitle(str(cfg["name"]))
 	var sub_lbl := _hud_layer.find_child("LandmarkHeaderSubtitle", true, false) as Label if is_instance_valid(_hud_layer) else null
 	if sub_lbl != null:
 		sub_lbl.text = landmark_subtitle

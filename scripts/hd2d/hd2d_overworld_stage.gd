@@ -41,6 +41,7 @@ var _heist_cutscene_bike: Sprite3D = null
 var _heist_cutscene_excl: Sprite3D = null
 var _ambient_creature_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "base_pos", "behavior", "phase" }
 var _chonk_pairs: Array[Dictionary] = [] # { "node2d", "billboard" }
+var _chonk_roadblock_pairs: Array[Dictionary] = [] # { "node2d", "root", "sprite3d", "shadow3d", "zzz3d" }
 var _berry_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "phase", "shake_t", "base_x" }
 var _honey_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "drip_particles", "alert_cue", "sway_t", "base_x" }
 var medbay_exteriors: Array[AmberCoreMedBayExterior] = []
@@ -2002,6 +2003,7 @@ func _build_dynamic_actors() -> void:
 	# 3. Shaded Sprite3D NPCs & Trainers with crisp Pokémon '!' Exclamation Popups
 	_npc_pairs.clear()
 	_chonk_pairs.clear()
+	_chonk_roadblock_pairs.clear()
 	var ysort := zone_ref.ysort_entities
 	if ysort != null:
 		var n_idx := 0
@@ -2447,6 +2449,16 @@ func _build_dynamic_actors() -> void:
 				var v3 := _map_2d(gp2.position)
 				v3.y = _get_ground_surface_y(gp2.position)
 				add_child(_build_3d_lucky_vending_machine(v3, gp2.name))
+			elif ch is ChonkRoadblock:
+				var crb := ch as ChonkRoadblock
+				var crb_pos := _map_2d(crb.position)
+				crb_pos.y = _get_ground_surface_y(crb.position)
+				var crb_entry := _build_3d_chonk_roadblock(crb, crb_pos)
+				if not crb_entry.is_empty():
+					var crb_root := crb_entry["root"] as Node3D
+					add_child(crb_root)
+					crb.link_3d_visual(crb_root)
+					_chonk_roadblock_pairs.append(crb_entry)
 			elif ch is ChonkEncounter:
 				var ce := ch as ChonkEncounter
 				var cbb := HD2DSpriteBillboard.new()
@@ -2684,15 +2696,29 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 
 		OverworldHomageEvent2D.EventKind.SLEEPING_SNORLAX:
 			var sn_sp := Sprite3D.new()
-			sn_sp.name = "SleepingSnorlaxSprite3D"
-			sn_sp.texture = PortedDexLoader.get_base_sprite("snorlax")
+			sn_sp.name = "RoadblockChonkSprite3D"
+			var ov_tex := load("res://assets/pokemon/chonk/chonk_2_0_overworld.png") as Texture2D
+			if ov_tex != null:
+				sn_sp.texture = ov_tex
+				sn_sp.hframes = 4
+				sn_sp.vframes = 1
+				sn_sp.frame = 0
+				sn_sp.centered = true
+				sn_sp.offset = Vector2(0.0, 29.0)
+				sn_sp.pixel_size = 0.036
+				sn_sp.position = Vector3(0.0, 0.02, 0.0)
+			else:
+				sn_sp.texture = BW2SpriteAtlas.get_species_texture("chonk_2_0")
+				sn_sp.pixel_size = 0.025
+				sn_sp.position = Vector3(0.0, 0.88, 0.0)
 			sn_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			sn_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			sn_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 			sn_sp.shaded = false
-			sn_sp.pixel_size = 0.025
-			sn_sp.position = Vector3(0.0, 0.88, 0.0)
 			root.add_child(sn_sp)
+			var sn_sh := _make_ground_oval_shadow_3d(Vector2(2.35, 1.55), 0.42)
+			sn_sh.name = "ContactShadow3D"
+			root.add_child(sn_sh)
 
 		OverworldHomageEvent2D.EventKind.AMBER_FLUTE_PICKUP:
 			var fl_sp := Sprite3D.new()
@@ -2719,6 +2745,88 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			root.add_child(ks_sp)
 
 	return root
+
+
+static var _chonk_shadow_tex: ImageTexture = null
+
+
+func _make_ground_oval_shadow_3d(size_xz: Vector2 = Vector2(2.35, 1.55), alpha: float = 0.42) -> Sprite3D:
+	if _chonk_shadow_tex == null:
+		var img := Image.create(32, 24, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		for y in range(24):
+			for x in range(32):
+				var dx := (float(x) - 15.5) / 14.5
+				var dy := (float(y) - 11.5) / 10.5
+				var d := dx * dx + dy * dy
+				if d <= 0.62:
+					img.set_pixel(x, y, Color(0.04, 0.03, 0.07, 1.0))
+				elif d <= 0.96:
+					img.set_pixel(x, y, Color(0.04, 0.03, 0.07, 0.55))
+		_chonk_shadow_tex = ImageTexture.create_from_image(img)
+	var sh := Sprite3D.new()
+	sh.texture = _chonk_shadow_tex
+	sh.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sh.axis = Vector3.AXIS_Y
+	sh.shaded = false
+	sh.alpha_cut = SpriteBase3D.ALPHA_CUT_DISABLED
+	sh.modulate = Color(1.0, 1.0, 1.0, alpha)
+	sh.pixel_size = 1.0 / 32.0
+	sh.scale = Vector3(size_xz.x, 1.0, size_xz.y * (32.0 / 24.0))
+	sh.position = Vector3(0.0, 0.025, 0.0)
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return sh
+
+
+func _build_3d_chonk_roadblock(crb: ChonkRoadblock, pos3: Vector3) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "HD2DChonkRoadblock_" + crb.name
+	root.position = pos3
+	root.visible = crb.should_be_visible()
+
+	var sh := _make_ground_oval_shadow_3d(Vector2(2.45, 1.65), 0.42)
+	sh.name = "ContactShadow3D"
+	root.add_child(sh)
+
+	var sp := Sprite3D.new()
+	sp.name = "RoadblockChonkSprite3D"
+	var ov_tex := load(ChonkRoadblock.OVERWORLD_SHEET_PATH) as Texture2D
+	if ov_tex != null:
+		sp.texture = ov_tex
+		sp.hframes = ChonkRoadblock.FRAME_COUNT
+		sp.vframes = 1
+		sp.frame = 0
+		sp.centered = true
+		sp.offset = Vector2(0.0, 29.0)
+		sp.pixel_size = 0.038
+	else:
+		sp.texture = BW2SpriteAtlas.get_species_texture("chonk_2_0")
+		sp.pixel_size = 0.026
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.shaded = false
+	sp.position = Vector3(0.0, 0.02, 0.0)
+	root.add_child(sp)
+
+	var zzz := Sprite3D.new()
+	zzz.name = "SnoreZzz3D"
+	zzz.texture = ChonkRoadblock.get_pixel_zzz_3d_texture()
+	zzz.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	zzz.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	zzz.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	zzz.shaded = false
+	zzz.pixel_size = 0.028
+	zzz.position = Vector3(0.56, 1.55, 0.05)
+	root.add_child(zzz)
+
+	return {
+		"node2d": crb,
+		"root": root,
+		"sprite3d": sp,
+		"shadow3d": sh,
+		"zzz3d": zzz,
+	}
 
 
 func get_ambient_bark_bubbles() -> Array[AmbientBarkBubble]:
@@ -4223,6 +4331,29 @@ func _sync_all_actors(delta: float) -> void:
 			ch_bb.position = cp3
 			var sq := ch_node.get_current_squish()
 			ch_bb.scale = Vector3(1.0 + sq, 1.0 - sq, 1.0)
+
+	for rb_entry in _chonk_roadblock_pairs:
+		var rb_node := rb_entry.get("node2d") as ChonkRoadblock
+		var rb_root := rb_entry.get("root") as Node3D
+		var rb_sp := rb_entry.get("sprite3d") as Sprite3D
+		var rb_zzz := rb_entry.get("zzz3d") as Sprite3D
+		if not is_instance_valid(rb_node) or not is_instance_valid(rb_root):
+			continue
+		var st: Dictionary = rb_node.get_visual_state_for_3d()
+		rb_root.visible = bool(st.get("visible", false))
+		if rb_root.visible and is_instance_valid(rb_sp):
+			rb_sp.frame = clampi(int(st.get("frame", 0)), 0, 3)
+			var sx: float = float(st.get("scale_x", 1.0))
+			var sy: float = float(st.get("scale_y", 1.0))
+			rb_sp.scale = Vector3(sx, sy, 1.0)
+			# Animate vertical hop via offset.y so ContactShadow3D stays planted on the floor!
+			var hop_px: float = float(st.get("bounce_y_px", 0.0))
+			rb_sp.offset = Vector2(0.0, 29.0 + hop_px)
+		if is_instance_valid(rb_zzz):
+			var snoring: bool = bool(st.get("snoring", false))
+			rb_zzz.visible = rb_root.visible and snoring
+			if rb_zzz.visible:
+				rb_zzz.position = Vector3(0.56, 1.55 + sin(_anim_t * 2.5) * 0.14, 0.05)
 
 	for gi in range(_wheelworks_gears.size()):
 		var g_nd := _wheelworks_gears[gi]

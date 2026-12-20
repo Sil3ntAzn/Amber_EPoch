@@ -2378,6 +2378,9 @@ func _start_new_encounter() -> void:
 		var ab_override := str(_battle_context.get("ability", "")).strip_edges().to_lower()
 		if not ab_override.is_empty():
 			enc_override["ability"] = ab_override
+		var hi_override := str(_battle_context.get("held_item", "")).strip_edges().to_lower()
+		if not hi_override.is_empty():
+			enc_override["held_item"] = hi_override
 		var nick_override := str(_battle_context.get("nickname", "")).strip_edges()
 		if not nick_override.is_empty():
 			enc_override["nickname"] = nick_override
@@ -3412,6 +3415,7 @@ func _trigger_shiny_entrance(is_player_side: bool, slot_idx: int = 0, hold_peak_
 			target_fighter = flist[slot_idx]
 		if is_instance_valid(target_fighter):
 			MesozoicVFXManager.play_shiny_entry_vfx(target_fighter, self, hold_peak_sec, on_sparkle_peak)
+			hd2d_stage.spawn_shiny_star_burst(target_fighter.arena_pos_xz)
 		else:
 			var fxz := Vector2(-2.2, 0.0) if is_player_side else Vector2(2.2, 0.0)
 			hd2d_stage.spawn_shiny_star_burst(fxz)

@@ -59,6 +59,16 @@ func _make_solid_pixel_texture(w: int, h: int, col: Color) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
+func _sanitize_diegetic_subtitle(raw: String) -> String:
+	var text := raw.strip_edges().to_upper()
+	if text.is_empty():
+		return ""
+	var rx := RegEx.new()
+	if rx.compile("^(?:(?:ACT\\s*[123I]+|CLIMAX|SIDE\\s*POI|MAIN\\s*POI|SIDE\\s*QUEST|SIDE\\s*STORY|POST-?GAME)(?:\\s+CLIMAX)?\\s*[·•\\-—:|]+\\s*)+") == OK:
+		text = rx.sub(text, "", false).strip_edges()
+	return text
+
+
 func _ensure_zone_banner_nodes() -> void:
 	_ensure_ui_root()
 	if is_instance_valid(_zone_banner):
@@ -151,7 +161,7 @@ func show_zone_banner(
 	var clean_title := zone_title.strip_edges().to_upper()
 	if clean_title.is_empty():
 		clean_title = "KINDLE ISLES"
-	var clean_sub := habitat_subtitle.strip_edges().to_upper()
+	var clean_sub := _sanitize_diegetic_subtitle(habitat_subtitle)
 	if clean_sub.is_empty():
 		clean_sub = "KINDLE ISLES"
 

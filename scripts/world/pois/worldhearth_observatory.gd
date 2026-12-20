@@ -54,7 +54,7 @@ var observatory_sky_rift: ObservatorySkyRift = null
 func _ready() -> void:
 	landmark_id = "worldhearth_observatory"
 	landmark_title = "WORLDHEARTH OBSERVATORY"
-	landmark_subtitle = "SIDE POI · PALEO-TECH ASTROLABE TOWER"
+	landmark_subtitle = "PALEO-TECH ASTROLABE TOWER"
 	super._ready()
 	_build_cosmic_encounter_data()
 	if QuestManager != null:
@@ -791,6 +791,6 @@ func stage_observatory_showcase() -> void:
 		QuestManager.show_quest_toast_pinned(
 			"STARFALL OVER WORLDHEARTH",
 			"Meteorite Shards (3/3) — Cosmic Legendary awakened!",
-			"SIDE",
+			"ANOMALY",
 			true
 		)

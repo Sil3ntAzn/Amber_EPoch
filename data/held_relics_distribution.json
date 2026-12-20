@@ -1439,6 +1439,27 @@
         "passive_stat:shadow_aura"
       ],
       "desc": "Volatile obsidian-violet core. Toggles Lugia, Ho-Oh, or Dialga into Shadow Lugia, Shadow Ho-Oh, or Primal Dialga once defeated in the Corrupted Rift."
+    },
+    {
+      "relic_id": "sweet_strawberry",
+      "display_name": "Sweet Strawberry",
+      "category": "sustain",
+      "source_type": "poi_reward",
+      "source_id": "route_1_chonk_roadblock",
+      "source_label": "Held by Chonk 2.0 (Route 1 Bridge · Amber Flute) & BP Exchange",
+      "unlock_act": 1,
+      "required_crests": 0,
+      "price_currency": 1200,
+      "price_bp": 8,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 1,
+      "bp_required_crests": 0,
+      "stat_hooks": [
+        "on_after_hit:pinch_heal_ratio",
+        "on_before_hit:type_dmg_mult"
+      ],
+      "desc": "Chonk 2.0's prized berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy & Normal moves by +20%."
     }
   ]
 }

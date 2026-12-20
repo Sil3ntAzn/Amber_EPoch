@@ -115,7 +115,7 @@ func advance_step(
 		side_story_step_changed.emit(key, old_step, next_step)
 		if show_banner:
 			var def := get_story_def(key)
-			var btitle := str(def.get("banner_title", "SIDE STORY UPDATED"))
+			var btitle := str(def.get("banner_title", "CHRONICLE UPDATED"))
 			var sinfo := get_step_info(key, next_step)
 			var obj := str(sinfo.get("objective", ""))
 			var badge := "COMPLETE" if next_step >= 4 else "STEP %d/4" % next_step
@@ -155,7 +155,7 @@ func show_side_story_banner(
 	panel.offset_right = -6.0
 	panel.offset_top = 6.0
 	panel.offset_bottom = 44.0
-	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 6.0, 9.0, 6.0))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 11.0, 6.0, 11.0, 6.0))
 	_banner_layer.add_child(panel)
 	_banner_panel = panel
 
@@ -191,14 +191,16 @@ func show_side_story_banner(
 	title_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	hdr.add_child(title_lbl)
 
+	var clean_badge := QuestManager.sanitize_diegetic_badge(badge_text) if QuestManager != null else badge_text.strip_edges().to_upper()
 	var pill := PanelContainer.new()
 	pill.name = "SideStoryBadgePill"
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.0, 4.0, 1.0))
+	pill.visible = not clean_badge.is_empty()
 	hdr.add_child(pill)
 
 	var b_lbl := Label.new()
-	b_lbl.text = badge_text.to_upper()
+	b_lbl.text = clean_badge
 	b_lbl.add_theme_font_override("font", fnt)
 	b_lbl.add_theme_font_size_override("font_size", 4)
 	b_lbl.add_theme_color_override("font_color", Color("#72F6FF") if is_complete else Color("#F4A236"))
@@ -323,9 +325,9 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 	# Carved-bronze quest toast banner
 	show_side_story_banner(
 		STORY_FRACTURED_SKY,
-		str(beat.get("banner_title", "NEW SIDE STORY — THE FRACTURED SKY")),
+		str(beat.get("banner_title", "SKY ANOMALY — THE FRACTURED SKY")),
 		str(beat.get("banner_subtitle", "Meet Prof. Ginkgo at Worldhearth Observatory")),
-		"NEW",
+		"ANOMALY",
 		false,
 		0.0 if bool(options.get("pin_banner", false)) else 3.6
 	)
@@ -676,7 +678,7 @@ func play_fractured_sky_climax(
 
 	show_side_story_banner(
 		STORY_FRACTURED_SKY,
-		"SIDE STORY COMPLETE — THE FRACTURED SKY",
+		"THE FRACTURED SKY — SEALED",
 		"+15 Relic Shards & Trophy Room Plaque Unlocked",
 		"COMPLETE",
 		true,
@@ -704,7 +706,7 @@ func play_fractured_sky_climax(
 		"relic_shards_awarded": 15,
 		"plaque_record": plaque_rec,
 		"rift_sealed": (not is_instance_valid(sky_rift)) or (not sky_rift.is_rift_active()),
-		"banner_title": "SIDE STORY COMPLETE — THE FRACTURED SKY",
+		"banner_title": "THE FRACTURED SKY — SEALED",
 		"banner_subtitle": "+15 Relic Shards & Trophy Room Plaque Unlocked",
 	}
 
@@ -816,7 +818,7 @@ func complete_tier_calibration(tier_id: String, auto_save: bool = false, pin_ban
 			advance_step(STORY_ECHOES_ACCORD, target_step, true, pin_banner, auto_save)
 		else:
 			# Still fire carved-bronze Side Story Updated banner when Sylvan & Guardian unlocks mid-Step 2!
-			var btitle := str(def.get("banner_title", "SIDE STORY — ECHOES OF THE ACCORD"))
+			var btitle := str(def.get("banner_title", "ECHOES OF THE ACCORD"))
 			var unlocked_label := unlock_next.replace("_", " ").to_upper()
 			show_side_story_banner(STORY_ECHOES_ACCORD, btitle, "%s UNLOCKED IN CHRONO-RIFT ARCHWAY!" % unlocked_label, "STEP %d/4" % old_step, false, 0.0 if pin_banner else 3.4)
 			if auto_save:
@@ -1034,7 +1036,7 @@ func play_echoes_of_the_accord_climax(
 
 	show_side_story_banner(
 		STORY_ECHOES_ACCORD,
-		"SIDE STORY COMPLETE — ECHOES OF THE ACCORD",
+		"ECHOES OF THE ACCORD — COMPLETE",
 		"+15 Relic Shards, Trophy Plaque & Corrupted Rift Unlocked",
 		"COMPLETE",
 		true,
@@ -1064,7 +1066,7 @@ func play_echoes_of_the_accord_climax(
 		"plaque_record": plaque_rec,
 		"archway_stabilized": archway_stabilized,
 		"corrupted_rift_unlocked": is_rift_tier_unlocked("corrupted_rift"),
-		"banner_title": "SIDE STORY COMPLETE — ECHOES OF THE ACCORD",
+		"banner_title": "ECHOES OF THE ACCORD — COMPLETE",
 		"banner_subtitle": "+15 Relic Shards, Trophy Plaque & Corrupted Rift Unlocked",
 	}
 

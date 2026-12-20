@@ -255,25 +255,25 @@ func _trigger_paleodex_boatman(auto_choice: String) -> Dictionary:
 
 func _trigger_sleeping_snorlax(auto_choice: String) -> Dictionary:
 	if GameState == null or not GameState.has_amber_flute:
-		var snooze_msg := "A colossal Snorlax is fast asleep, snoring like thunder... An Amber Flute might wake it."
+		var snooze_msg := "A colossal, fluffy Chonk 2.0 is fast asleep, clutching its Sweet Strawberry... An Amber Flute might wake it."
 		_emit_toast(snooze_msg)
 		return { "ok": false, "blocked_by_flute": true, "message": snooze_msg }
 
-	var dlg := "Snorlax is fast asleep across the path. Play the AMBER FLUTE to wake it up?"
+	var dlg := "Chonk 2.0 is fast asleep across the bridge with its Sweet Strawberry. Play the AMBER FLUTE to wake it up?"
 	var accept_fn := func() -> Dictionary:
 		if AudioManager != null and AudioManager.has_method("play_jingle"):
 			AudioManager.play_jingle("item_get")
-		ClassicHomagePayloads.play_official_cry("snorlax")
+		ClassicHomagePayloads.play_official_cry("chonk_2_0")
 		_shake_active_camera(3.2, 0.22)
-		_emit_toast("The Amber Flute's chime echoed... Snorlax woke up in a grumpy rage!")
-		var payload := ClassicHomagePayloads.build_sleeping_snorlax_payload()
+		_emit_toast("The Amber Flute's sweet melody echoed... Chonk 2.0's ears perked up and it bounced awake!")
+		var payload := ClassicHomagePayloads.build_chonk_roadblock_payload()
 		_last_payload = payload.duplicate(true)
 		homage_battle_started.emit(payload)
 		ClassicHomagePayloads.dispatch_battle(self, payload, perform_scene_change)
-		return { "ok": true, "woke_snorlax": true, "started_battle": true, "payload": payload }
+		return { "ok": true, "woke_snorlax": true, "woke_chonk": true, "started_battle": true, "payload": payload }
 	var decline_fn := func() -> Dictionary:
-		_emit_toast("You let the colossal Snorlax keep napping.")
-		return { "ok": true, "woke_snorlax": false, "started_battle": false }
+		_emit_toast("You let the colossal Chonk 2.0 keep napping.")
+		return { "ok": true, "woke_snorlax": false, "woke_chonk": false, "started_battle": false }
 
 	if auto_choice == "accept":
 		return accept_fn.call()
@@ -282,10 +282,10 @@ func _trigger_sleeping_snorlax(auto_choice: String) -> Dictionary:
 
 	_active_choice_modal = ClassicHomagePayloads.show_choice_modal(
 		self,
-		"SLEEPING SNORLAX",
-		"AMBER FLUTE READY",
+		"SLEEPING CHONK 2.0",
+		"[E] PLAY AMBER FLUTE",
 		dlg,
-		"PLAY FLUTE",
+		"PLAY AMBER FLUTE",
 		"LEAVE",
 		func() -> void: accept_fn.call(),
 		func() -> void: decline_fn.call()
@@ -299,7 +299,7 @@ func _trigger_amber_flute_pickup() -> Dictionary:
 		GameState.set_flag("has_amber_flute", true, false)
 	if AudioManager != null and AudioManager.has_method("play_jingle"):
 		AudioManager.play_jingle("item_get")
-	_emit_toast("Obtained the AMBER FLUTE! Its resonant melody can wake sleeping Snorlax.")
+	_emit_toast("Obtained the AMBER FLUTE! Its sweet melody can wake a sleeping Chonk 2.0.")
 	refresh_visibility()
 	return { "ok": true, "item": "amber_flute" }
 
@@ -378,12 +378,19 @@ func _build_2d_visual() -> void:
 		EventKind.SLEEPING_SNORLAX:
 			var sp_s := Sprite2D.new()
 			sp_s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			sp_s.texture = PortedDexLoader.get_base_sprite("snorlax")
-			sp_s.scale = Vector2(0.34, 0.34)
+			var ov_sheet := load("res://assets/pokemon/chonk/chonk_2_0_overworld.png") as Texture2D
+			if ov_sheet != null:
+				sp_s.texture = ov_sheet
+				sp_s.hframes = 4
+				sp_s.frame = 0
+				sp_s.scale = Vector2(0.85, 0.85)
+			else:
+				sp_s.texture = BW2SpriteAtlas.get_species_texture("chonk_2_0")
+				sp_s.scale = Vector2(0.42, 0.42)
 			_visual_2d.add_child(sp_s)
 			_snorlax_z_lbl = Label.new()
 			_snorlax_z_lbl.text = "Zzz"
-			_snorlax_z_lbl.position = Vector2(8, -22)
+			_snorlax_z_lbl.position = Vector2(10, -24)
 			_snorlax_z_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 			_snorlax_z_lbl.add_theme_font_size_override("font_size", 5)
 			_snorlax_z_lbl.add_theme_color_override("font_color", Color("#98E8FF"))

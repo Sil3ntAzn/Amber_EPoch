@@ -465,9 +465,40 @@ func start_quest(quest_id: String, show_toast: bool = true) -> bool:
 	}
 	quest_started.emit(key, qd)
 	if show_toast:
-		var badge := get_act_era_name(qd.act_number) if qd.category == "MAIN_STORY" else "SIDE"
+		var badge := _resolve_diegetic_quest_badge(qd)
 		show_quest_toast(qd.title, first_obj, badge, false)
 	return true
+
+
+func _resolve_diegetic_quest_badge(qd: QuestData) -> String:
+	if qd == null:
+		return "EXPLORE"
+	if qd.category == "MAIN_STORY":
+		return get_act_era_name(qd.act_number)
+	match qd.quest_id:
+		"side_worldhearth_observatory", "side_gilded_anomaly":
+			return "ANOMALY"
+		"side_obsidian_ossuary", "side_kindle_museum_critters":
+			return "RELIC"
+		"side_dormant_amber_lifts":
+			return "EXPLORE"
+		"side_hearthstone_mess_hall", "side_proving_pit_rental":
+			return "TRIAL"
+		"side_basalt_haven_outpost":
+			return "OUTPOST"
+		_:
+			return "LEGEND" if qd.category == "SIDE_MISSION" else "EXPLORE"
+
+
+func sanitize_diegetic_badge(raw_badge: String) -> String:
+	var clean := raw_badge.strip_edges().to_upper()
+	if clean.is_empty():
+		return ""
+	var rx := RegEx.new()
+	if rx.compile("^(?:ACT\\s*[123I]+|CLIMAX|SIDE(?:\\s*(?:POI|QUEST|STORY))?|MAIN\\s*POI|POST-?GAME)$") == OK:
+		if rx.search(clean) != null:
+			return ""
+	return clean
 
 
 func set_quest_progress(quest_id: String, progress: int, stage_override: int = -1, show_toast: bool = true) -> Dictionary:
@@ -669,12 +700,12 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.custom_minimum_size = Vector2(158.0, 34.0)
-	panel.offset_left = -164.0
+	panel.custom_minimum_size = Vector2(168.0, 34.0)
+	panel.offset_left = -174.0
 	panel.offset_right = -6.0
 	panel.offset_top = 6.0
 	panel.offset_bottom = 44.0
-	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 6.0, 9.0, 6.0))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 11.0, 6.0, 11.0, 6.0))
 	_toast_layer.add_child(panel)
 	_toast_panel = panel
 
@@ -709,14 +740,16 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	title_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	hdr.add_child(title_lbl)
 
+	var clean_badge := sanitize_diegetic_badge(badge_text)
 	var pill := PanelContainer.new()
 	pill.name = "QuestToastBadgePill"
 	pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.0, 4.0, 1.0))
+	pill.visible = not clean_badge.is_empty()
 	hdr.add_child(pill)
 
 	var b_lbl := Label.new()
-	b_lbl.text = badge_text.to_upper()
+	b_lbl.text = clean_badge
 	b_lbl.add_theme_font_override("font", fnt)
 	b_lbl.add_theme_font_size_override("font_size", 5)
 	b_lbl.add_theme_color_override("font_color", Color("#72F6FF") if is_complete else Color("#F4A236"))
@@ -736,10 +769,10 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	vb.add_child(body_lbl)
 
 	if hold_sec > 0.0:
-		panel.position.x += 170.0
+		panel.position.x += 180.0
 		_toast_tween = create_tween()
 		_toast_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_toast_tween.tween_property(panel, "offset_left", -164.0, 0.24)
+		_toast_tween.tween_property(panel, "offset_left", -174.0, 0.24)
 		_toast_tween.parallel().tween_property(panel, "offset_right", -6.0, 0.24)
 		_toast_tween.tween_interval(hold_sec)
 		_toast_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

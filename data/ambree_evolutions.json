@@ -1,29 +1,173 @@
 {
+  "494": {
+    "name": "Ambree",
+    "type": ["Normal", "Amber"],
+    "species": "Ancestor Pokémon",
+    "base_form": true,
+    "evolutions": [
+      { "into": "Pyrobreon", "method": "Item", "condition": "Fire Stone / Magma Core" },
+      { "into": "Maribreon", "method": "Item", "condition": "Water Stone / Coral Fossil" },
+      { "into": "Voltabreon", "method": "Item", "condition": "Thunder Stone / Storm Glass" },
+      { "into": "Florabreon", "method": "Item", "condition": "Leaf Stone / Cycad Frond" },
+      { "into": "Cryobreon", "method": "Item", "condition": "Ice Stone / Permafrost" },
+      { "into": "Brawbreon", "method": "LevelWithItem", "condition": "Level 30 + Black Belt" },
+      { "into": "Venobreon", "method": "LevelWithItem", "condition": "Level 30 + Poison Barb" },
+      { "into": "Terrabreon", "method": "LevelWithItem", "condition": "Level 30 + Soft Sand" },
+      { "into": "Aerobreon", "method": "Time", "condition": "Level 30 Daytime in Sky Reach" },
+      { "into": "Psibreon", "method": "Time", "condition": "Level 30 in Astrolabe Tower" },
+      { "into": "Chitinbreon", "method": "LevelWithItem", "condition": "Level 30 + Silver Powder" },
+      { "into": "Lithobreon", "method": "Item", "condition": "Hard Stone / Amber Fossil" },
+      { "into": "Spectbreon", "method": "Time", "condition": "Night Level 30 + Spell Tag" },
+      { "into": "Dracobreon", "method": "LevelWithItem", "condition": "Level 30 + Dragon Scale" },
+      { "into": "Umbrabreon", "method": "Time", "condition": "Night Level 30 in Lunar Chasm" },
+      { "into": "Ferrobreon", "method": "LevelWithItem", "condition": "Level 30 + Metal Coat" },
+      { "into": "Sylphbreon", "method": "Friendship", "condition": "High Friendship + Fairy Move" },
+      { "into": "Primebreon", "method": "Special", "condition": "Amber Core Awakening at Worldhearth" }
+    ]
+  },
   "base": {
+    "dex_id": 494,
     "species_id": "ambree",
     "display_name": "Ambree",
+    "species": "Ancestor Pokémon",
     "type": "normal",
+    "types": ["Normal", "Amber"],
+    "base_form": true,
     "ability": "adaptability",
     "base_stats": { "hp": 55, "attack": 55, "defense": 50, "special_attack": 45, "special_defense": 65, "speed": 55 }
   },
   "evolutions": {
-    "flame_plate":  { "species_id": "pyrobreon",  "name": "Pyrobreon",  "type": "fire",     "move": "flamethrower",  "palette": ["#D92638", "#FF7B00", "#FFF3B0"], "stats": { "hp": 65, "attack": 130, "defense": 60,  "special_attack": 95,  "special_defense": 110, "speed": 65 } },
-    "splash_plate": { "species_id": "maribreon",  "name": "Maribreon",  "type": "water",    "move": "surf",          "palette": ["#0077B6", "#48CAE4", "#E6FFF9"], "stats": { "hp": 130,"attack": 65,  "defense": 60,  "special_attack": 110, "special_defense": 95,  "speed": 65 } },
-    "zap_plate":    { "species_id": "voltabreon", "name": "Voltabreon", "type": "electric", "move": "thunderbolt",   "palette": ["#FFD166", "#63E2FF", "#FFFFFF"], "stats": { "hp": 65, "attack": 65,  "defense": 60,  "special_attack": 110, "special_defense": 95,  "speed": 130 } },
-    "meadow_plate": { "species_id": "florabreon", "name": "Florabreon", "type": "grass",    "move": "leaf_blade",    "palette": ["#2EC4B6", "#70E000", "#EEFF9E"], "stats": { "hp": 65, "attack": 110, "defense": 130, "special_attack": 60,  "special_defense": 65,  "speed": 95 } },
-    "icicle_plate": { "species_id": "cryobreon",  "name": "Cryobreon",  "type": "ice",      "move": "ice_beam",      "palette": ["#3A86FF", "#90E0EF", "#FFFFFF"], "stats": { "hp": 65, "attack": 60,  "defense": 110, "special_attack": 130, "special_defense": 95,  "speed": 65 } },
-    "fist_plate":   { "species_id": "brawbreon",  "name": "Brawbreon",  "type": "fighting", "move": "close_combat",  "palette": ["#9D0208", "#E85D04", "#FFE699"], "stats": { "hp": 95, "attack": 130, "defense": 110, "special_attack": 60,  "special_defense": 65,  "speed": 65 } },
-    "toxic_plate":  { "species_id": "venobreon",  "name": "Venobreon",  "type": "poison",   "move": "sludge_bomb",   "palette": ["#7B2CBF", "#B5179E", "#FFD6FF"], "stats": { "hp": 110,"attack": 65,  "defense": 95,  "special_attack": 130, "special_defense": 65,  "speed": 60 } },
-    "earth_plate":  { "species_id": "terrabreon", "name": "Terrabreon", "type": "ground",   "move": "earthquake",    "palette": ["#7F4F24", "#C88A1E", "#FFF1A8"], "stats": { "hp": 110,"attack": 130, "defense": 95,  "special_attack": 60,  "special_defense": 65,  "speed": 65 } },
-    "sky_plate":    { "species_id": "aerobreon",  "name": "Aerobreon",  "type": "flying",   "move": "air_slash",     "palette": ["#4CC9F0", "#90E0EF", "#FFFFFF"], "stats": { "hp": 65, "attack": 65,  "defense": 60,  "special_attack": 110, "special_defense": 95,  "speed": 130 } },
-    "mind_plate":   { "species_id": "psibreon",   "name": "Psibreon",   "type": "psychic",  "move": "psychic",       "palette": ["#E040FB", "#FF4D6D", "#FFE5EC"], "stats": { "hp": 65, "attack": 65,  "defense": 60,  "special_attack": 130, "special_defense": 95,  "speed": 110 } },
-    "insect_plate": { "species_id": "chitinbreon","name": "Chitinbreon","type": "bug",      "move": "x_scissor",     "palette": ["#55A630", "#AACC00", "#F4FFF8"], "stats": { "hp": 65, "attack": 130, "defense": 65,  "special_attack": 60,  "special_defense": 95,  "speed": 110 } },
-    "stone_plate":  { "species_id": "lithobreon", "name": "Lithobreon", "type": "rock",     "move": "rock_slide",    "palette": ["#6C584C", "#A98467", "#F8F4EC"], "stats": { "hp": 95, "attack": 110, "defense": 130, "special_attack": 60,  "special_defense": 65,  "speed": 65 } },
-    "spooky_plate": { "species_id": "spectbreon", "name": "Spectbreon", "type": "ghost",    "move": "shadow_ball",   "palette": ["#240046", "#7B2CBF", "#E0AAFF"], "stats": { "hp": 65, "attack": 60,  "defense": 65,  "special_attack": 130, "special_defense": 95,  "speed": 110 } },
-    "draco_plate":  { "species_id": "dracobreon", "name": "Dracobreon", "type": "dragon",   "move": "dragon_pulse",  "palette": ["#3A0CA3", "#4361EE", "#72EFDD"], "stats": { "hp": 95, "attack": 110, "defense": 65,  "special_attack": 130, "special_defense": 65,  "speed": 60 } },
-    "dread_plate":  { "species_id": "umbrabreon", "name": "Umbrabreon", "type": "dark",     "move": "dark_pulse",    "palette": ["#161224", "#4A4E69", "#C0C8D8"], "stats": { "hp": 95, "attack": 65,  "defense": 110, "special_attack": 60,  "special_defense": 130, "speed": 65 } },
-    "iron_plate":   { "species_id": "ferrobreon", "name": "Ferrobreon", "type": "steel",    "move": "flash_cannon",  "palette": ["#5C677D", "#C0C8D8", "#FFFFFF"], "stats": { "hp": 95, "attack": 65,  "defense": 130, "special_attack": 110, "special_defense": 65,  "speed": 60 } },
-    "pixie_plate":  { "species_id": "sylphbreon", "name": "Sylphbreon", "type": "fairy",    "move": "moonblast",     "palette": ["#FF4D6D", "#FF8FA3", "#FFF5EE"], "stats": { "hp": 95, "attack": 65,  "defense": 65,  "special_attack": 110, "special_defense": 130, "speed": 60 } },
-    "friendship":   { "species_id": "primebreon", "name": "Primebreon", "type": "normal",   "move": "hyper_voice",   "palette": ["#8A4B08", "#FFBE3B", "#FFF6C4"], "stats": { "hp": 110,"attack": 95,  "defense": 65,  "special_attack": 95,  "special_defense": 65,  "speed": 95 } }
+    "flame_plate":  {
+      "species_id": "pyrobreon", "name": "Pyrobreon", "type": "fire", "move": "flamethrower",
+      "method": "Item", "condition": "Fire Stone / Magma Core",
+      "items": ["fire_stone", "magma_core", "molten_core", "ember_relic"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#D92638", "#FF7B00", "#FFF3B0"],
+      "stats": { "hp": 65, "attack": 130, "defense": 60, "special_attack": 95, "special_defense": 110, "speed": 65 }
+    },
+    "splash_plate": {
+      "species_id": "maribreon", "name": "Maribreon", "type": "water", "move": "surf",
+      "method": "Item", "condition": "Water Stone / Coral Fossil",
+      "items": ["water_stone", "coral_fossil", "tidal_relic"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#0077B6", "#48CAE4", "#E6FFF9"],
+      "stats": { "hp": 130, "attack": 65, "defense": 60, "special_attack": 110, "special_defense": 95, "speed": 65 }
+    },
+    "zap_plate":    {
+      "species_id": "voltabreon", "name": "Voltabreon", "type": "electric", "move": "thunderbolt",
+      "method": "Item", "condition": "Thunder Stone / Storm Glass",
+      "items": ["thunder_stone", "storm_glass", "storm_glass_prism"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#FFD166", "#63E2FF", "#FFFFFF"],
+      "stats": { "hp": 65, "attack": 65, "defense": 60, "special_attack": 110, "special_defense": 95, "speed": 130 }
+    },
+    "meadow_plate": {
+      "species_id": "florabreon", "name": "Florabreon", "type": "grass", "move": "leaf_blade",
+      "method": "Item", "condition": "Leaf Stone / Cycad Frond",
+      "items": ["leaf_stone", "cycad_frond", "canopy_relic"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#2EC4B6", "#70E000", "#EEFF9E"],
+      "stats": { "hp": 65, "attack": 110, "defense": 130, "special_attack": 60, "special_defense": 65, "speed": 95 }
+    },
+    "icicle_plate": {
+      "species_id": "cryobreon", "name": "Cryobreon", "type": "ice", "move": "ice_beam",
+      "method": "Item", "condition": "Ice Stone / Permafrost",
+      "items": ["ice_stone", "permafrost", "cryo_shard"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#3A86FF", "#90E0EF", "#FFFFFF"],
+      "stats": { "hp": 65, "attack": 60, "defense": 110, "special_attack": 130, "special_defense": 95, "speed": 65 }
+    },
+    "fist_plate":   {
+      "species_id": "brawbreon", "name": "Brawbreon", "type": "fighting", "move": "close_combat",
+      "method": "LevelWithItem", "condition": "Level 30 + Black Belt",
+      "items": ["black_belt"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#9D0208", "#E85D04", "#FFE699"],
+      "stats": { "hp": 95, "attack": 130, "defense": 110, "special_attack": 60, "special_defense": 65, "speed": 65 }
+    },
+    "toxic_plate":  {
+      "species_id": "venobreon", "name": "Venobreon", "type": "poison", "move": "sludge_bomb",
+      "method": "LevelWithItem", "condition": "Level 30 + Poison Barb",
+      "items": ["poison_barb"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#7B2CBF", "#B5179E", "#FFD6FF"],
+      "stats": { "hp": 110, "attack": 65, "defense": 95, "special_attack": 130, "special_defense": 65, "speed": 60 }
+    },
+    "earth_plate":  {
+      "species_id": "terrabreon", "name": "Terrabreon", "type": "ground", "move": "earthquake",
+      "method": "LevelWithItem", "condition": "Level 30 + Soft Sand",
+      "items": ["soft_sand"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#7F4F24", "#C88A1E", "#FFF1A8"],
+      "stats": { "hp": 110, "attack": 130, "defense": 95, "special_attack": 60, "special_defense": 65, "speed": 65 }
+    },
+    "sky_plate":    {
+      "species_id": "aerobreon", "name": "Aerobreon", "type": "flying", "move": "air_slash",
+      "method": "Time", "condition": "Level 30 Daytime in Sky Reach",
+      "items": [], "min_level": 30, "time_of_day": "day",
+      "zones": ["sky_reach", "drakeperch", "drakeperch_spire", "drakeperch_summit", "geyserwind_hall", "cycad_spire"],
+      "palette": ["#4CC9F0", "#90E0EF", "#FFFFFF"],
+      "stats": { "hp": 65, "attack": 65, "defense": 60, "special_attack": 110, "special_defense": 95, "speed": 130 }
+    },
+    "mind_plate":   {
+      "species_id": "psibreon", "name": "Psibreon", "type": "psychic", "move": "psychic",
+      "method": "Time", "condition": "Level 30 in Astrolabe Tower",
+      "items": [], "min_level": 30, "time_of_day": "",
+      "zones": ["astrolabe_tower", "worldhearth_observatory"],
+      "palette": ["#E040FB", "#FF4D6D", "#FFE5EC"],
+      "stats": { "hp": 65, "attack": 65, "defense": 60, "special_attack": 130, "special_defense": 95, "speed": 110 }
+    },
+    "insect_plate": {
+      "species_id": "chitinbreon", "name": "Chitinbreon", "type": "bug", "move": "x_scissor",
+      "method": "LevelWithItem", "condition": "Level 30 + Silver Powder",
+      "items": ["silver_powder"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#55A630", "#AACC00", "#F4FFF8"],
+      "stats": { "hp": 65, "attack": 130, "defense": 65, "special_attack": 60, "special_defense": 95, "speed": 110 }
+    },
+    "stone_plate":  {
+      "species_id": "lithobreon", "name": "Lithobreon", "type": "rock", "move": "rock_slide",
+      "method": "Item", "condition": "Hard Stone / Amber Fossil",
+      "items": ["hard_stone", "amber_fossil", "raptor_amber_fossil"], "min_level": 0, "time_of_day": "", "zones": [],
+      "palette": ["#6C584C", "#A98467", "#F8F4EC"],
+      "stats": { "hp": 95, "attack": 110, "defense": 130, "special_attack": 60, "special_defense": 65, "speed": 65 }
+    },
+    "spooky_plate": {
+      "species_id": "spectbreon", "name": "Spectbreon", "type": "ghost", "move": "shadow_ball",
+      "method": "Time", "condition": "Night Level 30 + Spell Tag",
+      "items": ["spell_tag"], "min_level": 30, "time_of_day": "night", "zones": [],
+      "palette": ["#240046", "#7B2CBF", "#E0AAFF"],
+      "stats": { "hp": 65, "attack": 60, "defense": 65, "special_attack": 130, "special_defense": 95, "speed": 110 }
+    },
+    "draco_plate":  {
+      "species_id": "dracobreon", "name": "Dracobreon", "type": "dragon", "move": "dragon_pulse",
+      "method": "LevelWithItem", "condition": "Level 30 + Dragon Scale",
+      "items": ["dragon_scale"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#3A0CA3", "#4361EE", "#72EFDD"],
+      "stats": { "hp": 95, "attack": 110, "defense": 65, "special_attack": 130, "special_defense": 65, "speed": 60 }
+    },
+    "dread_plate":  {
+      "species_id": "umbrabreon", "name": "Umbrabreon", "type": "dark", "move": "dark_pulse",
+      "method": "Time", "condition": "Night Level 30 in Lunar Chasm",
+      "items": [], "min_level": 30, "time_of_day": "night",
+      "zones": ["lunar_chasm", "obsidian_ossuary", "sparkcrag_caverns", "route_7_storm_glass_caverns", "fusion_abyssal_trench"],
+      "palette": ["#161224", "#4A4E69", "#C0C8D8"],
+      "stats": { "hp": 95, "attack": 65, "defense": 110, "special_attack": 60, "special_defense": 130, "speed": 65 }
+    },
+    "iron_plate":   {
+      "species_id": "ferrobreon", "name": "Ferrobreon", "type": "steel", "move": "flash_cannon",
+      "method": "LevelWithItem", "condition": "Level 30 + Metal Coat",
+      "items": ["metal_coat"], "min_level": 30, "time_of_day": "", "zones": [],
+      "palette": ["#5C677D", "#C0C8D8", "#FFFFFF"],
+      "stats": { "hp": 95, "attack": 65, "defense": 130, "special_attack": 110, "special_defense": 65, "speed": 60 }
+    },
+    "pixie_plate":  {
+      "species_id": "sylphbreon", "name": "Sylphbreon", "type": "fairy", "move": "moonblast",
+      "method": "Friendship", "condition": "High Friendship + Fairy Move",
+      "items": [], "min_level": 0, "time_of_day": "", "zones": [],
+      "requires_friendship": 220, "requires_move_type": "fairy",
+      "palette": ["#FF4D6D", "#FF8FA3", "#FFF5EE"],
+      "stats": { "hp": 95, "attack": 65, "defense": 65, "special_attack": 110, "special_defense": 130, "speed": 60 }
+    },
+    "friendship":   {
+      "species_id": "primebreon", "name": "Primebreon", "type": "normal", "move": "hyper_voice",
+      "method": "Special", "condition": "Amber Core Awakening at Worldhearth",
+      "items": ["amber_core", "prime_amber"], "min_level": 0, "time_of_day": "",
+      "zones": ["worldhearth", "worldhearth_caldera", "worldhearth_descent", "shrine_worldhearth_groudon", "rimwatch_summit"],
+      "requires_friendship": 220,
+      "palette": ["#8A4B08", "#FFBE3B", "#FFF6C4"],
+      "stats": { "hp": 110, "attack": 95, "defense": 65, "special_attack": 95, "special_defense": 65, "speed": 95 }
+    }
   }
 }

@@ -46,38 +46,37 @@ static func _check_single_species_evolution(
 	level: int,
 	friendship: int,
 	stone_id: String = "",
-	held_item: String = ""
+	held_item: String = "",
+	member_ref: Dictionary = {},
+	context: Dictionary = {}
 ) -> Dictionary:
 	var sp := species_id.strip_edges().to_lower()
 	var clean_stone := stone_id.strip_edges().to_lower()
 	var clean_held := held_item.strip_edges().to_lower()
 
-	# 0. Ambree Elemental Plate Resonance (direct Plate use OR level-up while holding a Plate!)
+	# 0. #494 Ambree — Full 18-Evolution Engine (Plates, Stones/Fossils/Cores, LevelWithItem, Time/Zone, Friendship+Fairy, Worldhearth)
 	if sp == AmbreeEvolutionDB.BASE_SPECIES_ID:
-		if not clean_stone.is_empty():
-			if AmbreeEvolutionDB.is_ambree_plate(clean_stone):
-				var pev := AmbreeEvolutionDB.get_plate_evolution(clean_stone)
-				if not pev.is_empty():
-					return {
-						"can_evolve": true,
-						"trigger": "plate",
-						"can_cancel": false,
-						"stone_id": clean_stone,
-						"from_species": sp,
-						"to_species": str(pev["species_id"]),
-					}
-			return { "can_evolve": false }
-		if AmbreeEvolutionDB.is_ambree_plate(clean_held):
-			var h_pev := AmbreeEvolutionDB.get_plate_evolution(clean_held)
-			if not h_pev.is_empty():
-				return {
-					"can_evolve": true,
-					"trigger": "held_plate",
-					"can_cancel": true,
-					"stone_id": "",
-					"from_species": sp,
-					"to_species": str(h_pev["species_id"]),
-				}
+		var probe: Dictionary = member_ref.duplicate() if not member_ref.is_empty() else {}
+		probe["species_id"] = sp
+		probe["level"] = level
+		probe["friendship"] = friendship
+		probe["held_item"] = clean_held
+		var ctx := context.duplicate()
+		ctx["level"] = level
+		var a_evo := AmbreeEvolutionDB.get_evolution_for_member(probe, clean_stone, ctx)
+		if not a_evo.is_empty():
+			var trig := str(a_evo.get("trigger", "item"))
+			var is_direct := not clean_stone.is_empty()
+			return {
+				"can_evolve": true,
+				"trigger": trig,
+				"can_cancel": not is_direct,
+				"stone_id": clean_stone if is_direct else "",
+				"from_species": sp,
+				"to_species": str(a_evo["into"]),
+				"condition": str(a_evo.get("condition", "")),
+			}
+		return { "can_evolve": false }
 
 	if not clean_stone.is_empty():
 		var table: Dictionary = STONE_EVOLUTIONS.get(clean_stone, {}) as Dictionary
@@ -125,7 +124,7 @@ static func _check_single_species_evolution(
 	return { "can_evolve": false }
 
 
-static func evaluate_party_evolution(party_index: int, stone_id: String = "") -> Dictionary:
+static func evaluate_party_evolution(party_index: int, stone_id: String = "", context: Dictionary = {}) -> Dictionary:
 	if GameState == null or party_index < 0 or party_index >= GameState.party.size():
 		return { "can_evolve": false, "reason": "invalid_index" }
 	var mon: Dictionary = GameState.party[party_index]
@@ -145,8 +144,8 @@ static func evaluate_party_evolution(party_index: int, stone_id: String = "") ->
 	if bool(mon.get("is_fused", false)) and not bool(mon.get("is_triple_fused", false)):
 		var old_h := str(mon.get("head_species_id", mon.get("head_id", ""))).strip_edges().to_lower()
 		var old_b := str(mon.get("body_species_id", mon.get("body_id", ""))).strip_edges().to_lower()
-		var h_chk := _check_single_species_evolution(old_h, lv, fr, clean_stone, held)
-		var b_chk := _check_single_species_evolution(old_b, lv, fr, clean_stone, held)
+		var h_chk := _check_single_species_evolution(old_h, lv, fr, clean_stone, held, mon, context)
+		var b_chk := _check_single_species_evolution(old_b, lv, fr, clean_stone, held, mon, context)
 		var new_h: String = str(h_chk["to_species"]) if bool(h_chk.get("can_evolve", false)) else old_h
 		var new_b: String = str(b_chk["to_species"]) if bool(b_chk.get("can_evolve", false)) else old_b
 		if new_h != old_h or new_b != old_b:
@@ -156,7 +155,7 @@ static func evaluate_party_evolution(party_index: int, stone_id: String = "") ->
 				"party_index": party_index,
 				"is_fused": true,
 				"trigger": trig,
-				"can_cancel": trig != "stone" and trig != "plate",
+				"can_cancel": trig != "stone" and trig != "plate" and trig != "item" and trig != "special",
 				"stone_id": clean_stone,
 				"old_head": old_h,
 				"old_body": old_b,
@@ -172,7 +171,7 @@ static func evaluate_party_evolution(party_index: int, stone_id: String = "") ->
 		return { "can_evolve": false, "reason": "conditions_not_met" }
 
 	var sp_id := str(mon.get("species_id", "")).strip_edges().to_lower()
-	var chk := _check_single_species_evolution(sp_id, lv, fr, clean_stone, held)
+	var chk := _check_single_species_evolution(sp_id, lv, fr, clean_stone, held, mon, context)
 	if not bool(chk.get("can_evolve", false)):
 		return { "can_evolve": false, "reason": "conditions_not_met" }
 
@@ -215,9 +214,9 @@ static func commit_evolution(plan: Dictionary, follower_node: Node = null, auto_
 	var kept_evs: Dictionary = (mon.get("evs", {}) as Dictionary).duplicate(true)
 	var kept_fr: int = int(mon.get("friendship", 70))
 
-	# Consume stone if triggered via Evolution Stone / Relic (Arceus Plates resonate without being consumed!)
+	# Consume stone if triggered via Evolution Stone / Relic (Arceus Plates & Key Resonance Cores are non-consuming!)
 	var stone_id := str(plan.get("stone_id", "")).strip_edges().to_lower()
-	if not stone_id.is_empty() and not AmbreeEvolutionDB.is_ambree_plate(stone_id) and int(GameState.bag.get(stone_id, 0)) > 0:
+	if not stone_id.is_empty() and not AmbreeEvolutionDB.is_non_consuming_item(stone_id) and int(GameState.bag.get(stone_id, 0)) > 0:
 		GameState.bag[stone_id] = maxi(0, int(GameState.bag[stone_id]) - 1)
 		if int(GameState.bag[stone_id]) <= 0:
 			GameState.bag.erase(stone_id)

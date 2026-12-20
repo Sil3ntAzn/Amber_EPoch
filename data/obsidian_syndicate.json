@@ -386,7 +386,7 @@
     },
     "postgame_ginkgo_radio": {
       "story_id": "fractured_sky",
-      "banner_title": "NEW SIDE STORY — THE FRACTURED SKY",
+      "banner_title": "SKY ANOMALY — THE FRACTURED SKY",
       "banner_subtitle": "Meet Prof. Ginkgo at Worldhearth Observatory",
       "dialogue": [
         { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
