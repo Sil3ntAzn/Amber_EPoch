@@ -91,7 +91,8 @@ func rebuild() -> void:
 		_pterosaur_node.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		_pterosaur_node.shaded = true
 		_pterosaur_node.double_sided = true
-		_pterosaur_node.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		_pterosaur_node.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		_pterosaur_node.alpha_scissor_threshold = 0.50
 		_pterosaur_node.cast_shadow = shadow_mode
 		_pterosaur_node.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 		var pt_h := maxf(1.0, float(ptero_tex.get_height()))
@@ -185,7 +186,8 @@ func _make_arch_sprite(
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.shaded = is_shaded
 	sp.double_sided = true
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.50
 	sp.cast_shadow = shadow_mode
 	sp.billboard = BaseMaterial3D.BILLBOARD_DISABLED
 	sp.pixel_size = px_sz

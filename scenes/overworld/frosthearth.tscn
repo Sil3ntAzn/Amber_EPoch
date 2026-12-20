@@ -236,7 +236,7 @@ script = ExtResource("research")
 kiosk_title = "FROSTHEARTH HIGHLAND QUEST BOARD"
 
 [node name="FrosthearthClimber" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(344, 308)
+position = Vector2(312, 318)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "frosthearthclimber"

@@ -11,12 +11,23 @@ Your save files and settings are stored automatically in:
 
 2. CONTROLS
 ----------------------------------------------------------------------
-  Movement:            WASD or Arrow Keys
-  Interact / Confirm:  Enter, Space, or Z
-  Cancel / Menu:       Escape or X
-  World Map:           M
-  World Map Filter:    F (Toggle Captured Legendaries ON/OFF)
-  Fullscreen Toggle:   F11
+  Overworld:
+    Movement:          WASD or Arrow Keys
+    Interact/Confirm:  Enter, Space, or Z
+    Cancel / Menu:     Escape or X
+    World Map:         M  (F = Toggle Captured Legendaries ON/OFF)
+    Fullscreen:        F11
+
+  Battle (Keyboard + Mouse — press [H] or click [?] in battle anytime):
+    Moves 1-4:         1 / 2 / 3 / 4 or Click Move Card (auto-approaches!)
+    Move / Steer:      WASD, Arrows, or Hold Left-Click on Arena Floor
+    Dodge Roll:        Shift, Q (1v1 Manual), or Middle / Side Mouse Click
+    Guard / Parry:     Right-Click, E (1v1 Manual), or G
+    Primal Awakening:  R
+    Switch / Target:   Tab (Switch / 2v2 Focus), Click Bench or Enemy
+    Catch / Balls:     C (Throw), V or Scroll (Switch Ball), O (All Balls)
+    AUTO / MANUAL:     M or Space (steering & 1-4 work in BOTH modes!)
+    Menus (Pause):     B (Bag), P (Party), I (Summary), F (Field Rules)
 
 3. KEY FEATURES & POST-GAME
 ----------------------------------------------------------------------

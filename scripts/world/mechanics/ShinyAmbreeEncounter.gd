@@ -19,7 +19,7 @@ var _player_in_range: bool = false
 var _player_ref: Node = null
 var _encounter_active: bool = false
 var _sparkle_timer: float = 0.0
-var _sparkle_star: Polygon2D = null
+var _sparkle_star: Sprite2D = null
 var _ambree_sprite: Sprite2D = null
 
 
@@ -175,13 +175,10 @@ func _build_overworld_sprite() -> void:
 func _build_sparkle_star() -> void:
 	if is_instance_valid(_sparkle_star):
 		return
-	_sparkle_star = Polygon2D.new()
+	_sparkle_star = Sprite2D.new()
 	_sparkle_star.name = "ShinySparkleStar"
 	_sparkle_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_sparkle_star.color = Color("#FFE14D", 0.95)
+	_sparkle_star.texture = MesozoicUIStyle.make_amber_spark4_icon(9)
+	_sparkle_star.modulate = Color("#FFE14D", 0.95)
 	_sparkle_star.position = Vector2(0, -14)
-	_sparkle_star.polygon = PackedVector2Array([
-		Vector2(0, -4), Vector2(1, -1), Vector2(4, 0), Vector2(1, 1),
-		Vector2(0, 4), Vector2(-1, 1), Vector2(-4, 0), Vector2(-1, -1),
-	])
 	add_child(_sparkle_star)

@@ -113,6 +113,9 @@ static var _cached_active: BalanceConfig = null
 @export var dodge_fatigue_window_sec: float = 3.00
 @export var dodge_fatigue_iframe_mult: float = 0.50
 @export var dodge_fatigue_dist_mult: float = 0.70
+@export var battle_bag_medicine_cap: int = 3
+@export var battle_bag_medicine_cooldown_sec: float = 8.00
+@export var battle_bag_medicine_recovery_sec: float = 0.65
 
 @export_group("Dialogue & Cutscene Feel")
 @export var dialogue_advance_debounce_sec: float = 0.12

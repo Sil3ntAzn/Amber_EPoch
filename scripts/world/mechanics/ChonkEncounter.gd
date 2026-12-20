@@ -162,16 +162,19 @@ func _build_default_chonk_visual() -> Node2D:
 	if existing != null:
 		return existing
 
-	var shadow := Polygon2D.new()
+	var sh_img := Image.create(28, 10, false, Image.FORMAT_RGBA8)
+	sh_img.fill(Color(0, 0, 0, 0))
+	for sy in range(10):
+		for sx in range(28):
+			var nx := (float(sx) - 13.5) / 13.0
+			var ny := (float(sy) - 4.5) / 4.2
+			if nx * nx + ny * ny <= 1.0:
+				sh_img.set_pixel(sx, sy, Color(0.06, 0.05, 0.08, 0.42))
+	var shadow := Sprite2D.new()
 	shadow.name = "GroundShadow"
 	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	shadow.position = Vector2(0, 8)
-	shadow.color = Color(0.06, 0.05, 0.08, 0.42)
-	shadow.polygon = PackedVector2Array([
-		Vector2(-14, 0), Vector2(-10, -4), Vector2(0, -5),
-		Vector2(10, -4), Vector2(14, 0), Vector2(10, 4),
-		Vector2(0, 5), Vector2(-10, 4),
-	])
+	shadow.texture = ImageTexture.create_from_image(sh_img)
 	add_child(shadow)
 
 	var pivot := Node2D.new()

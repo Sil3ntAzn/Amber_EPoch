@@ -1066,7 +1066,7 @@ func _run_phase_2_postgame_fusion_arcade_expeditions() -> void:
 	var sanctuaries := [
 		{ "id": "sanctuary_glacier_vault", "sp": "jirachi", "name": "Jirachi", "theme": "astral_rift", "gear": PackedStringArray(["thermal_skimmer"]), "key": "starlight_tablet" },
 		{ "id": "sanctuary_umbra_crypt", "sp": "mewtwo", "name": "Mewtwo", "theme": "storm_ruins", "gear": PackedStringArray(["sonic_breaker"]), "key": "" },
-		{ "id": "sanctuary_distortion_spire", "sp": "rayquaza", "name": "Rayquaza", "theme": "astral_rift", "gear": PackedStringArray(["conduit_grapple"]), "key": "" },
+		{ "id": "sanctuary_distortion_spire", "sp": "giratina", "name": "Giratina", "theme": "astral_rift", "gear": PackedStringArray(["conduit_grapple"]), "key": "" },
 	]
 	for s_cfg in sanctuaries:
 		var ch := LegendarySanctuaryChamber.new()

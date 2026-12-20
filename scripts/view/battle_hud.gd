@@ -473,7 +473,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var primal_pressed := (InputMap.has_action("primal_awaken") and event.is_action_pressed("primal_awaken"))
 	if not primal_pressed and event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and (k.keycode == KEY_R or k.keycode == KEY_F):
+		if k.pressed and not k.echo and k.keycode == KEY_R:
 			primal_pressed = true
 	if primal_pressed and player_battler.can_primal_awaken():
 		get_viewport().set_input_as_handled()
@@ -2040,15 +2040,43 @@ func _update_stage_pills(is_player: bool, stages: Dictionary) -> void:
 		container.remove_child(child)
 		child.queue_free()
 
-	for key in ArenaBattler.STAT_STAGE_KEYS:
-		var stage: int = int(stages.get(key, 0))
-		if stage == 0:
-			continue
+	var b := _player_battler if is_player else _enemy_battler
+	var mods: Array[Dictionary] = []
+	if is_instance_valid(b) and b.has_method("get_active_hud_stat_modifiers"):
+		mods = b.get_active_hud_stat_modifiers()
+	else:
+		for key in ArenaBattler.STAT_STAGE_KEYS:
+			var stg: int = int(stages.get(key, 0))
+			if stg == 0:
+				continue
+			var is_pos := stg > 0
+			mods.append({
+				"kind": "stage",
+				"stage": stg,
+				"is_positive": is_pos,
+				"label": "%s %s%d" % [str(STAGE_SHORT_LABELS.get(key, key.to_upper())), "+" if is_pos else "", stg],
+			})
 
-		var is_boost := stage > 0
-		var accent := Color(0.35, 0.92, 0.68) if is_boost else Color(0.96, 0.42, 0.40)
-		var sign_str := "+" if is_boost else ""
-		var label_text := "%s%d %s" % [sign_str, stage, str(STAGE_SHORT_LABELS.get(key, key.to_upper()))]
+	for m in mods:
+		var kind := str(m.get("kind", "stage"))
+		if kind == "crit":
+			continue # Focus Energy already renders its dedicated Focus pill beside the stages row
+		var is_boost := bool(m.get("is_positive", true))
+		var stg: int = int(m.get("stage", 0))
+		var accent: Color
+		if kind == "paradox":
+			accent = Color(1.0, 0.78, 0.28)
+		elif kind == "beast":
+			accent = Color(0.88, 0.42, 1.0)
+		elif kind == "timed_debuff":
+			accent = Color(1.0, 0.56, 0.28)
+		elif is_boost and stg >= 4:
+			accent = Color(1.0, 0.86, 0.30)
+		else:
+			accent = Color(0.35, 0.92, 0.68) if is_boost else Color(0.96, 0.42, 0.40)
+
+		var glyph := "◆" if (kind == "paradox" or kind == "beast") else ("▲" if is_boost else "▼")
+		var label_text := "%s %s" % [glyph, str(m.get("label", ""))]
 
 		var pill := PanelContainer.new()
 		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -3299,7 +3327,47 @@ func refresh_type_effectiveness_badges() -> void:
 			eff_panel.add_theme_stylebox_override("panel", sb)
 			eff_lbl.text = display_tag
 			eff_lbl.add_theme_color_override("font_color", (info["fg"] as Color).lightened(0.18))
+		var btn_tt: Button = entry.get("button") as Button
+		if is_instance_valid(btn_tt) and mv != null:
+			var slot_n := _move_buttons.find(entry) + 1
+			btn_tt.tooltip_text = _build_move_tooltip_text(mv, slot_n, live_target)
 		_apply_auto_fit_move_font(entry)
+
+
+func _build_move_tooltip_text(mv: MoveVFXData, slot_num: int, live_target: ArenaBattler) -> String:
+	if mv == null:
+		return ""
+	var title := mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()
+	var cat_str := "Physical"
+	if mv.category == MoveVFXData.Category.SPECIAL:
+		cat_str = "Special"
+	elif mv.category == MoveVFXData.Category.STATUS:
+		cat_str = "Status"
+	var pwr_str := str(mv.power) if mv.power > 0 else "—"
+	var acc_str := ("%d%%" % int(round(mv.accuracy * 100.0))) if mv.accuracy > 0.0 else "Always"
+	var reach_str := ArenaBattler.get_move_reach_band(mv)
+	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
+	var lines: PackedStringArray = [
+		"%s [%d]  •  %s (%s)" % [title, slot_num, mv.element_type.to_upper(), cat_str],
+		"Power: %s  |  Acc: %s  |  CD: %.1fs  |  Reach: %s" % [pwr_str, acc_str, cd_val, reach_str],
+	]
+	if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(live_target):
+		var eff := live_target.get_type_effectiveness(mv.element_type, live_target.types)
+		var tgt_nm := live_target.display_name if not live_target.display_name.is_empty() else "Target"
+		if eff <= 0.0:
+			lines.append("Matchup: 0× NO EFFECT vs %s" % tgt_nm)
+		elif eff >= 4.0:
+			lines.append("Matchup: 4× SUPER EFFECTIVE vs %s!" % tgt_nm)
+		elif eff >= 2.0:
+			lines.append("Matchup: 2× SUPER EFFECTIVE vs %s!" % tgt_nm)
+		elif eff < 1.0:
+			var res_str := "¼×" if eff <= 0.26 else "½×"
+			lines.append("Matchup: Resisted (%s) vs %s" % [res_str, tgt_nm])
+	var desc := mv.description.strip_edges()
+	if not desc.is_empty():
+		lines.append(desc)
+	lines.append("Click or press [%d] to use (auto-approaches if out of reach)" % slot_num)
+	return "\n".join(lines)
 
 
 func get_move_effectiveness_badge_text(index: int) -> String:
@@ -3402,9 +3470,10 @@ func refresh_move_buttons() -> void:
 		if is_instance_valid(type_pill):
 			type_pill.modulate.a = 0.55 if on_numeric_cd else 1.0
 		var eff_panel_cd := entry.get("eff_panel") as Control
+		var has_top_badge_status := (not block_reason.is_empty() and block_reason != "COOLDOWN") or is_queued
 		if is_instance_valid(eff_panel_cd):
-			# Keep effectiveness pill crisp when ready; fade cleanly during active cooldown so countdown timer never collides!
-			eff_panel_cd.modulate.a = 0.0 if on_numeric_cd else 1.0
+			# Keep effectiveness pill crisp when ready; hide cleanly during cooldown or GO!/NEXT badge so pills never collide!
+			eff_panel_cd.modulate.a = 0.0 if (on_numeric_cd or has_top_badge_status) else 1.0
 		if is_instance_valid(cd_badge) and is_instance_valid(cd_lbl):
 			if on_numeric_cd:
 				cd_badge.visible = false
@@ -3415,8 +3484,8 @@ func refresh_move_buttons() -> void:
 				cd_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.56, 0.98))
 			elif is_queued:
 				cd_badge.visible = true
-				cd_lbl.text = "NEXT"
-				cd_lbl.add_theme_color_override("font_color", Color(0.42, 0.96, 1.0, 0.98))
+				cd_lbl.text = "GO!" if not in_reach else "NEXT"
+				cd_lbl.add_theme_color_override("font_color", Color("#FFE28A") if not in_reach else Color(0.42, 0.96, 1.0, 0.98))
 			else:
 				cd_badge.visible = false
 				cd_lbl.text = ""
@@ -3867,6 +3936,20 @@ func toggle_orb_wheel(force_state: int = -1) -> bool:
 var _ability_toast_panels: Dictionary = {}
 var _ability_toast_tweens: Dictionary = {}
 var _triple_boss_hud_active: bool = false
+var _player_toast_min_y: float = 30.0
+var _enemy_toast_min_y: float = 45.0
+
+
+func set_side_toast_clearance_y(player_y: float, enemy_y: float) -> void:
+	_player_toast_min_y = maxf(30.0, player_y)
+	_enemy_toast_min_y = maxf(45.0, enemy_y)
+	if not _triple_boss_hud_active:
+		var pp: PanelContainer = _ability_toast_panels.get("player", null) as PanelContainer
+		if is_instance_valid(pp):
+			pp.position.y = maxf(pp.position.y, _player_toast_min_y)
+		var ep: PanelContainer = _ability_toast_panels.get("enemy", null) as PanelContainer
+		if is_instance_valid(ep):
+			ep.position.y = maxf(ep.position.y, _enemy_toast_min_y)
 
 
 func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_color: Color = Color("#F4A236"), detail_text: String = "") -> PanelContainer:
@@ -3919,7 +4002,7 @@ func show_ability_proc_toast(is_player_side: bool, ability_name: String, accent_
 	# Anchor cleanly below the creature's HP plate (left for player, right below utility buttons for enemy)
 	panel.reset_size()
 	var base_x := 10.0 if is_player_side else (374.0 - maxf(68.0, panel.get_combined_minimum_size().x))
-	var base_y := (158.0 if is_player_side else 74.0) if _triple_boss_hud_active else (30.0 if is_player_side else 45.0)
+	var base_y := (158.0 if is_player_side else 74.0) if _triple_boss_hud_active else (_player_toast_min_y if is_player_side else _enemy_toast_min_y)
 	var slide_from_x := (base_x - 16.0) if is_player_side else (base_x + 16.0)
 	panel.position = Vector2(slide_from_x, base_y)
 	panel.modulate = Color(1.0, 1.0, 1.0, 0.0)

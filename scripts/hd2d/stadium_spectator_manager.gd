@@ -334,10 +334,10 @@ func _spawn_npc_spectator(
 
 	var sp := Sprite3D.new()
 	sp.name = "PixelSpectatorNPC_%s_%d" % [role_id, _npc_count]
-	sp.texture = HD2DSpriteBillboard._ensure_crisp_outline(raw_tex, 4, 4)
+	sp.texture = raw_tex
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	sp.alpha_scissor_threshold = 0.45
+	sp.alpha_scissor_threshold = 0.50
 	sp.shaded = true
 	sp.double_sided = true
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -398,7 +398,7 @@ func _spawn_partner_creature(
 	sp.name = "PixelSpectatorPartner_%s_%d" % [species_id, _partner_count]
 	sp.texture = tex
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.alpha_scissor_threshold = 0.50
 	sp.shaded = true
 	sp.double_sided = true

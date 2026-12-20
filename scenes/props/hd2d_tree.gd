@@ -126,7 +126,8 @@ func rebuild() -> void:
 			tsp.name = "TrunkBaseGrassTuft"
 			tsp.texture = tuft_tex
 			tsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			tsp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			tsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			tsp.alpha_scissor_threshold = 0.50
 			tsp.shaded = true
 			tsp.double_sided = true
 			tsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -171,7 +172,8 @@ func _build_cycad_palm(sc: float, shadow_mode: GeometryInstance3D.ShadowCastingS
 		cone.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		cone.shaded = true
 		cone.double_sided = true
-		cone.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		cone.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		cone.alpha_scissor_threshold = 0.50
 		cone.cast_shadow = shadow_mode
 		var cth := maxf(1.0, float(cone_tex.get_height()))
 		cone.pixel_size = (0.42 * sc) / cth
@@ -225,7 +227,8 @@ func _make_layer_sprite(
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.shaded = true
 	sp.double_sided = true
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.50
 	sp.cast_shadow = shadow_mode
 	sp.flip_h = flip_x
 	var tex_h := maxf(1.0, float(tex.get_height()))

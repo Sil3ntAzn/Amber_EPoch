@@ -142,6 +142,34 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 			wenv.fog_light_energy = 0.85
 			wenv.fog_density = 0.009
 			wenv.fog_aerial_perspective = 0.25
+		elif zone.zone_id == "frosthearth":
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.76, 0.88, 0.98)
+			wenv.fog_light_energy = 0.92
+			wenv.fog_density = 0.0075
+			wenv.fog_aerial_perspective = 0.22
+		elif zone.zone_id == "bogstilt":
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.32, 0.46, 0.40)
+			wenv.fog_light_energy = 0.84
+			wenv.fog_density = 0.0095
+			wenv.fog_aerial_perspective = 0.24
+		elif zone.zone_id == "ashcradle":
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.46, 0.24, 0.18)
+			wenv.fog_light_energy = 0.88
+			wenv.fog_density = 0.0085
+			wenv.fog_aerial_perspective = 0.22
+		elif zone.zone_id in ["drakeperch", "geyserwind_hall"]:
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.48, 0.56, 0.64)
+			wenv.fog_light_energy = 0.88
+			wenv.fog_density = 0.007
+			wenv.fog_aerial_perspective = 0.22
 	_use_dynamic_tod = preset_id in ["DAYLIGHT_MORNING", "AFTERNOON_GOLDEN", "CANOPY_DAPPLED"]
 	_volumetric_godrays.clear()
 	if _use_dynamic_tod and TimeOfDayManager != null:
@@ -200,6 +228,22 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		# Warm rising campfire embers across Rimwatch Camp caldera rim
 		mote_col = Color(1.0, 0.64, 0.24, 0.86)
 		mote_cnt = 64
+	elif zone.zone_id == "frosthearth":
+		# Crisp drifting alpine snow motes across Frosthearth
+		mote_col = Color(0.88, 0.96, 1.0, 0.88)
+		mote_cnt = 72
+	elif zone.zone_id == "bogstilt":
+		# Soft glowing marsh fireflies drifting over Bogstilt walkways
+		mote_col = Color(0.68, 0.98, 0.52, 0.82)
+		mote_cnt = 64
+	elif zone.zone_id == "ashcradle":
+		# Glowing forge embers over Ashcradle
+		mote_col = Color(1.0, 0.54, 0.20, 0.86)
+		mote_cnt = 64
+	elif zone.zone_id in ["drakeperch", "geyserwind_hall"]:
+		# High-altitude golden wind/steam motes
+		mote_col = Color(0.92, 0.90, 0.72, 0.78)
+		mote_cnt = 56
 	HD2DEnvironment.spawn_ambient_motes(self, center_3d, ext_3d, mote_col, mote_cnt)
 
 	_sync_all_actors(0.0)
@@ -269,11 +313,11 @@ func _build_terrain_and_roads() -> void:
 			sunlit_g_tint = Color(0.95, 0.74, 0.44)
 			moss_g_tint = Color(0.52, 0.35, 0.21)
 		"sparkcrag_city":
-			# Organic cracked dark storm-basalt bedrock contrasting cleanly against stone cobble roads
-			ground_tex_path = "res://assets/tiles/bw2/cliff_rock_bw2.png"
-			base_g_tint = Color(0.25, 0.29, 0.38)
-			sunlit_g_tint = Color(0.40, 0.44, 0.56)
-			moss_g_tint = Color(0.17, 0.20, 0.29)
+			# Dedicated seamless storm-basalt bedrock (zero vertical cliff-wall banding!)
+			ground_tex_path = ""
+			base_g_tint = Color(0.56, 0.62, 0.76)
+			sunlit_g_tint = Color(0.74, 0.80, 0.94)
+			moss_g_tint = Color(0.40, 0.46, 0.60)
 		"tideglass_cove":
 			base_g_tint = Color(0.64, 0.72, 0.52)
 			sunlit_g_tint = Color(0.88, 0.86, 0.60)
@@ -287,7 +331,117 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color(0.32, 0.31, 0.36)
 			sunlit_g_tint = Color(0.50, 0.44, 0.39)
 			moss_g_tint = Color(0.23, 0.23, 0.28)
-	var grass_tex := HD2DEnvironment.load_pixel_tex(ground_tex_path)
+		"frosthearth":
+			# Crisp alpine snowpack with soft cool-slate shadows (zero flat 2D!)
+			ground_tex_path = ""
+			base_g_tint = Color(0.86, 0.92, 0.98)
+			sunlit_g_tint = Color(0.98, 0.99, 1.00)
+			moss_g_tint = Color(0.68, 0.80, 0.92)
+		"bogstilt":
+			# Dedicated mossy marshland peat + dark glistening bayou pools
+			ground_tex_path = ""
+			base_g_tint = Color(0.62, 0.78, 0.64)
+			sunlit_g_tint = Color(0.84, 0.96, 0.76)
+			moss_g_tint = Color(0.44, 0.62, 0.56)
+		"ashcradle":
+			# Dedicated seamless cracked volcanic forge basalt & warm ember-dusted ash (zero green cliff banding!)
+			ground_tex_path = ""
+			base_g_tint = Color(0.66, 0.56, 0.54)
+			sunlit_g_tint = Color(0.88, 0.68, 0.58)
+			moss_g_tint = Color(0.46, 0.38, 0.40)
+		"drakeperch":
+			# Weathered high-altitude limestone & cliff moss
+			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
+			base_g_tint = Color(0.42, 0.48, 0.44)
+			sunlit_g_tint = Color(0.66, 0.70, 0.58)
+			moss_g_tint = Color(0.28, 0.34, 0.32)
+		"geyserwind_hall":
+			# Geothermal mineral slate & sunlit basin stone
+			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
+			base_g_tint = Color(0.36, 0.42, 0.46)
+			sunlit_g_tint = Color(0.58, 0.64, 0.68)
+			moss_g_tint = Color(0.24, 0.28, 0.34)
+	var grass_tex: Texture2D = null
+	if ground_tex_path.is_empty() and zone_ref.zone_id == "frosthearth":
+		var snow_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_s := RandomNumberGenerator.new()
+		rng_s.seed = 20260711
+		for sy in range(32):
+			for sx in range(32):
+				var wave := sin(float(sx) * 0.39 + float(sy) * 0.22) * 0.5 + 0.5
+				var n := rng_s.randf()
+				var col := Color(0.90, 0.95, 0.99, 1.0)
+				if wave > 0.78 or n > 0.92:
+					col = Color(0.98, 0.99, 1.0, 1.0)
+				elif wave < 0.26:
+					col = Color(0.76, 0.85, 0.94, 1.0)
+				elif n < 0.12:
+					col = Color(0.82, 0.89, 0.96, 1.0)
+				snow_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(snow_img)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id == "ashcradle":
+		# Seamless 32x32 cracked volcanic basalt & warm forged ash ground (zero green strata!)
+		var ash_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_a := RandomNumberGenerator.new()
+		rng_a.seed = 20260722
+		for sy in range(32):
+			for sx in range(32):
+				var grain := rng_a.randf()
+				var crack_a := ((sx + sy * 2) % 16 == 0) and (((sx * 3 + sy) % 5) != 0)
+				var crack_b := ((sx * 2 - sy + 32) % 16 == 0) and (((sx + sy * 5) % 4) != 0)
+				var col := Color("#463838")
+				if crack_a or crack_b:
+					col = Color("#241B1D") if grain > 0.22 else Color("#8C3E24")
+				elif grain > 0.84:
+					col = Color("#5A4541")
+				elif grain < 0.24:
+					col = Color("#34282A")
+				elif grain < 0.30 and ((sx + sy) % 7 == 0):
+					col = Color("#6B3B2B")
+				ash_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(ash_img)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id == "sparkcrag_city":
+		# Seamless 32x32 storm-basalt bedrock & slate micro-fractures (zero green strata!)
+		var spk_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_k := RandomNumberGenerator.new()
+		rng_k.seed = 20260733
+		for sy in range(32):
+			for sx in range(32):
+				var grain := rng_k.randf()
+				var seam := (sy % 16 == 0 and (sx % 6 != 0)) or ((sx + (sy / 16) * 8) % 16 == 0 and (sy % 5 != 0))
+				var col := Color("#3D4558")
+				if seam:
+					col = Color("#232836")
+				elif grain > 0.85:
+					col = Color("#505A72")
+				elif grain < 0.25:
+					col = Color("#2E3446")
+				elif grain < 0.28 and ((sx * 3 + sy) % 11 == 0):
+					col = Color("#4D657A")
+				spk_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(spk_img)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id == "bogstilt":
+		# Seamless 32x32 lush marsh moss & glistening dark-teal bayou peat
+		var bog_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_b := RandomNumberGenerator.new()
+		rng_b.seed = 20260744
+		for sy in range(32):
+			for sx in range(32):
+				var puddle := sin(float(sx) * 0.39) * cos(float(sy) * 0.39)
+				var grain := rng_b.randf()
+				var col := Color("#385639")
+				if puddle > 0.56:
+					col = Color("#234946") if grain > 0.35 else Color("#346962")
+				elif puddle > 0.42:
+					col = Color("#2A4230")
+				elif grain > 0.82:
+					col = Color("#4E7044")
+				elif grain < 0.22:
+					col = Color("#273D29")
+				bog_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(bog_img)
+	else:
+		grass_tex = HD2DEnvironment.load_pixel_tex(ground_tex_path)
 	if meadow_sh != null and grass_tex != null:
 		var smat := ShaderMaterial.new()
 		smat.shader = meadow_sh
@@ -336,6 +490,21 @@ func _build_terrain_and_roads() -> void:
 	elif zone_ref.zone_id == "rimwatch_camp":
 		road_tint = Color(0.46, 0.44, 0.48)
 		curb_tint = Color(0.32, 0.28, 0.28)
+	elif zone_ref.zone_id == "frosthearth":
+		road_tint = Color(0.68, 0.76, 0.86)
+		curb_tint = Color(0.46, 0.56, 0.68)
+	elif zone_ref.zone_id == "ashcradle":
+		road_tint = Color(0.56, 0.45, 0.41)
+		curb_tint = Color(0.32, 0.23, 0.21)
+	elif zone_ref.zone_id == "bogstilt":
+		road_tint = Color(0.62, 0.58, 0.46)
+		curb_tint = Color(0.36, 0.38, 0.28)
+	elif zone_ref.zone_id == "drakeperch":
+		road_tint = Color(0.74, 0.74, 0.66)
+		curb_tint = Color(0.46, 0.48, 0.44)
+	elif zone_ref.zone_id == "geyserwind_hall":
+		road_tint = Color(0.62, 0.66, 0.70)
+		curb_tint = Color(0.36, 0.40, 0.46)
 	var road_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/mossy_cobble_hd2d.png",
 		road_tint,
@@ -413,8 +582,14 @@ func _build_terrain_and_roads() -> void:
 		var edge_decal_mode := "meadow"
 		if zone_ref.zone_id == "ochrebasin":
 			edge_decal_mode = "ochre"
-		elif zone_ref.zone_id in ["sparkcrag_city", "rimwatch_camp"]:
+		elif zone_ref.zone_id in ["sparkcrag_city", "rimwatch_camp", "geyserwind_hall"]:
 			edge_decal_mode = "basalt"
+		elif zone_ref.zone_id == "ashcradle":
+			edge_decal_mode = "volcanic"
+		elif zone_ref.zone_id == "frosthearth":
+			edge_decal_mode = "snow"
+		elif zone_ref.zone_id == "bogstilt":
+			edge_decal_mode = "marsh"
 		var decal_idx := 0
 		var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
 		for cell_v in road_cells.keys():
@@ -940,7 +1115,7 @@ func _build_buildings_and_world_props() -> void:
 			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fx_ov, 0.0, 6.08), 1.62))
 		# Weathered cedar fishing pier extending 4.1 tiles north out over the shimmering animated coastal cove!
 		add_child(HD2DEnvironment.build_3d_wooden_pier(Vector3(36.0, 0.04, 6.08), 4.15, 2.05))
-		add_child(HD2DEnvironment.build_3d_signpost(Vector3(39.0, 0.0, 7.2), "FISHING PIER"))
+		add_child(HD2DEnvironment.build_3d_signpost(Vector3(34.5, 0.0, 6.6), "FISHING PIER"))
 
 		# 3. Naturalized Western Garden Spring Pond (1:1 aligned to solid WaterColliders at tx 4..8, ty 13..16 -> x=6.5m, z=15.0m)!
 		var pond_pos := Vector3(6.5, 0.04, 15.0)
@@ -971,7 +1146,7 @@ func _build_buildings_and_world_props() -> void:
 		# 4. Asymmetric Hexagonal Basalt Outcrops (ZERO bare ground flames!) + 2 Grounded Carved Basalt Stone Braziers flanking Lab plaza!
 		for bp in [
 			Vector3(16.4, 0.0, 10.2), Vector3(23.2, 0.0, 6.2),
-			Vector3(5.8, 0.0, 22.3), Vector3(39.0, 0.0, 20.9),
+			Vector3(5.8, 0.0, 22.3), Vector3(41.0, 0.0, 26.8),
 		]:
 			add_child(HD2DEnvironment.build_hex_basalt_cluster(bp, 0.86, false))
 		var br_positions: Array[Vector3] = [
@@ -992,7 +1167,7 @@ func _build_buildings_and_world_props() -> void:
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(30.4, 0.0, 13.5), 16.0))
 		# Firmly grounded on the front-west yard lawn beside Player's House foundation (never peeking high off the back corner!)
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(8.38, 0.0, 25.18), 10.0))
-		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(38.1, 0.0, 8.6), -22.0))
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(37.2, 0.0, 6.8), -22.0))
 		# Asymmetric Potted Prehistoric Ferns & Mossy Carved Stone Steps
 		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(17.0, 0.0, 20.4), 0.72))
 		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(26.6, 0.0, 19.6), 0.76))
@@ -1028,7 +1203,7 @@ func _build_buildings_and_world_props() -> void:
 			[Vector3(15.6, 0.0, 20.9), 0.76], [Vector3(28.5, 0.0, 20.1), 0.72],
 			[Vector3(15.2, 0.0, 14.8), 0.62], [Vector3(28.8, 0.0, 14.8), 0.60],
 			[Vector3(17.0, 0.0, 22.2), 0.70], [Vector3(21.6, 0.0, 21.6), 0.68],
-			[Vector3(30.4, 0.0, 10.6), 0.72], [Vector3(38.2, 0.0, 11.4), 0.70],
+			[Vector3(30.4, 0.0, 10.6), 0.72], [Vector3(29.8, 0.0, 28.0), 0.70],
 		]
 		for tdi in range(town_debris.size()):
 			add_child(HD2DEnvironment.build_pixel_rock_debris(town_debris[tdi][0] as Vector3, tdi, float(town_debris[tdi][1]), Color(0.45, 0.43, 0.40)))
@@ -1473,8 +1648,8 @@ static func get_playable_decorative_trees(zone_id: String) -> Array[Dictionary]:
 				{ "style": "triassic_broadleaf", "pos": Vector3(15.75, 0.0, 8.75), "scale": 0.96 },
 				{ "style": "triassic_pine", "pos": Vector3(26.3, 0.0, 7.2), "scale": 1.00 },
 				{ "style": "cycad_palm", "pos": Vector3(5.6, 0.0, 19.9), "scale": 1.06 },
-				{ "style": "triassic_broadleaf", "pos": Vector3(38.9, 0.0, 17.8), "scale": 1.02 },
-				{ "style": "cycad_palm", "pos": Vector3(39.8, 0.0, 10.9), "scale": 1.05 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(28.5, 0.0, 28.2), "scale": 1.02 },
+				{ "style": "cycad_palm", "pos": Vector3(4.2, 0.0, 26.8), "scale": 1.05 },
 				{ "style": "triassic_pine", "pos": Vector3(39.2, 0.0, 24.2), "scale": 1.00 },
 			]
 		"route_1":
@@ -2652,36 +2827,47 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			root.add_child(splash)
 
 		OverworldHomageEvent2D.EventKind.ALDER_COTTAGE:
-			# Unmarked rustic coastal timber-and-thatch cottage with Alder resting inside!
-			var wall_m := MeshInstance3D.new()
-			var wb := BoxMesh.new()
-			wb.size = Vector3(2.8, 1.75, 2.2)
-			wall_m.mesh = wb
-			wall_m.position = Vector3(0.0, 0.88, -0.35)
-			wall_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#DFCCA8"), Vector3(2.0, 1.5, 2.0))
-			root.add_child(wall_m)
+			# Crisp HD-2D pixel-art coastal timber-and-thatch cottage cutout (zero blocky BoxMesh/PrismMesh!)
+			var cot_sp := Sprite3D.new()
+			cot_sp.name = "AlderCottageHD2DFacade"
+			cot_sp.texture = OverworldHomageEvent2D._make_alder_cottage_pixel_tex()
+			cot_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			cot_sp.pixel_size = 0.068
+			cot_sp.centered = true
+			cot_sp.offset = Vector2(0.0, 21.0)
+			cot_sp.shaded = false
+			cot_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			cot_sp.position = Vector3(0.0, 0.02, -0.45)
+			root.add_child(cot_sp)
 
-			var roof_m := MeshInstance3D.new()
-			var rp := PrismMesh.new()
-			rp.size = Vector3(3.25, 1.05, 2.6)
-			roof_m.mesh = rp
-			roof_m.position = Vector3(0.0, 2.25, -0.35)
-			roof_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#9E422E"), Vector3(2.5, 1.5, 2.0))
-			root.add_child(roof_m)
+			var cot_shadow := MeshInstance3D.new()
+			var csm := CylinderMesh.new()
+			csm.top_radius = 1.95
+			csm.bottom_radius = 1.95
+			csm.height = 0.02
+			csm.radial_segments = 16
+			cot_shadow.mesh = csm
+			cot_shadow.scale = Vector3(1.0, 1.0, 0.55)
+			cot_shadow.position = Vector3(0.0, 0.015, -0.30)
+			var cs_mat := StandardMaterial3D.new()
+			cs_mat.albedo_color = Color(0.04, 0.03, 0.06, 0.36)
+			cs_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			cs_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			cot_shadow.material_override = cs_mat
+			root.add_child(cot_shadow)
 
-			var porch_m := MeshInstance3D.new()
-			var pb := BoxMesh.new()
-			pb.size = Vector3(2.4, 0.16, 0.95)
-			porch_m.mesh = pb
-			porch_m.position = Vector3(0.0, 0.08, 1.05)
-			porch_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#8C6239"), Vector3(2.0, 1.0, 1.0))
-			root.add_child(porch_m)
+			var cot_glow := OmniLight3D.new()
+			cot_glow.light_color = Color("#FFCF78")
+			cot_glow.light_energy = 0.75
+			cot_glow.omni_range = 4.2
+			cot_glow.position = Vector3(0.0, 1.25, 0.25)
+			root.add_child(cot_glow)
 
 			var alder_bb := HD2DSpriteBillboard.new()
 			alder_bb.name = "AlderCottageSprite3D"
 			if not alder_bb.set_character_role("warden_taro", 1.38):
 				alder_bb.set_character_role("scout_male", 1.38)
-			alder_bb.position = Vector3(0.0, 0.16, 0.92)
+			alder_bb.position = Vector3(0.0, 0.04, 0.88)
 			alder_bb.set_facing_dir(Vector2.DOWN)
 			root.add_child(alder_bb)
 
@@ -5242,6 +5428,7 @@ func _build_basalt_haven_ground_details() -> void:
 
 static var _cached_capsule_tex: ImageTexture = null
 static var _cached_tent_tex: ImageTexture = null
+static var _cached_storm_glass_tex: ImageTexture = null
 static var _cached_campfire_tex: ImageTexture = null
 
 
@@ -5318,11 +5505,12 @@ func _build_3d_route_campsite(cs: RouteCampsiteSpot) -> Node3D:
 		tent_sp.name = "CampExpeditionTent3D"
 		tent_sp.texture = _make_campsite_tent_texture()
 		tent_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		tent_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		tent_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		tent_sp.alpha_scissor_threshold = 0.50
 		tent_sp.shaded = true
 		tent_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		tent_sp.pixel_size = 0.048
-		tent_sp.offset = Vector2(0.0, 18.0)
+		tent_sp.pixel_size = 0.042
+		tent_sp.offset = Vector2(0.0, 23.0)
 		tent_sp.position = Vector3(-1.25, 0.03, -0.95)
 		root.add_child(tent_sp)
 
@@ -5441,36 +5629,171 @@ static func _make_amber_capsule_texture() -> ImageTexture:
 
 
 static func _make_campsite_tent_texture() -> ImageTexture:
+	## Handcrafted 64x48 pixel-art weathered safari/expedition canvas ridge tent with timber poles,
+	## brass finials, stitched olive-tan panels, rolled entry flaps, warm interior lantern glow, and guy-ropes!
 	if _cached_tent_tex != null:
 		return _cached_tent_tex
-	var w := 44
-	var h := 34
+	var w := 64
+	var h := 48
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var outline := Color("#201510")
-	var canvas_hi := Color("#D87842")
-	var canvas_mid := Color("#B8582C")
-	var canvas_sh := Color("#843A1E")
-	var trim_gold := Color("#E8B458")
-	var door_dark := Color("#2B1C18")
-	for y in range(2, h - 1):
-		var frac := float(y - 2) / float(h - 3)
-		var half_w := int(round(2.0 + frac * 18.0))
-		var x0 := 22 - half_w
-		var x1 := 22 + half_w
+	var outline := Color("#1B1714")
+	var wood_hi := Color("#8A5B36")
+	var wood_dk := Color("#4B2E1B")
+	var brass := Color("#E8BC52")
+	var canvas_hi := Color("#D8C398")
+	var canvas_mid := Color("#B89E72")
+	var canvas_sh := Color("#88704C")
+	var trim_sage := Color("#4C664A")
+	var trim_dk := Color("#304430")
+	var flap_col := Color("#9A7E54")
+	var interior_dk := Color("#1E1A18")
+	var lantern_hi := Color("#FFE684")
+	var lantern_mid := Color("#F49E32")
+	var rope_col := Color("#7C684C")
+
+	# Top ridge pole & brass finials
+	for x in range(28, 37):
+		img.set_pixel(x, 6, wood_hi if x < 34 else wood_dk)
+		img.set_pixel(x, 7, outline)
+	img.set_pixel(32, 4, brass)
+	img.set_pixel(32, 5, brass)
+
+	# Curved expedition canvas dome/ridge roof & walls (y=8..44)
+	for y in range(8, 45):
+		var frac := float(y - 8) / 36.0
+		# Soft organic bowed canvas curve (wider & dome-like, never a flat harsh triangle!)
+		var curve := pow(frac, 0.72)
+		var half_w := int(round(5.0 + curve * 22.0))
+		if y >= 34:
+			half_w = 27 - int(round(float(y - 34) * 0.12))
+		var x0 := 32 - half_w
+		var x1 := 32 + half_w
 		for x in range(x0, x1 + 1):
-			if x == x0 or x == x1 or y == h - 2 or y == 2:
+			if x == x0 or x == x1 or y == 44 or y == 8:
 				img.set_pixel(x, y, outline)
-			elif x == x0 + 1 or x == x1 - 1:
-				img.set_pixel(x, y, trim_gold)
-			elif y >= 14 and abs(x - 22) <= int(round(float(y - 14) * 0.42)):
-				img.set_pixel(x, y, door_dark)
-			elif x < 22:
-				img.set_pixel(x, y, canvas_hi if ((x + y) % 5 != 0) else canvas_mid)
+			elif y == 42 or y == 43:
+				# Moss-resistant weathered sage canvas base skirt
+				img.set_pixel(x, y, trim_sage if x < 36 else trim_dk)
+			elif y == 21 or y == 22:
+				# Stitched sage canvas reinforcement band
+				img.set_pixel(x, y, trim_sage if (x % 3 != 0) else trim_dk)
+			elif y >= 18 and absi(x - 32) <= int(round(2.0 + float(y - 18) * 0.34)):
+				# Open shadowed doorway with cozy glowing lantern hanging inside!
+				var dx: int = absi(x - 32)
+				var door_edge := int(round(2.0 + float(y - 18) * 0.34))
+				if dx >= door_edge - 1:
+					img.set_pixel(x, y, flap_col if x < 32 else canvas_sh)
+				else:
+					var ld := Vector2(float(x - 32), float(y - 31)).length()
+					if ld <= 2.1:
+						img.set_pixel(x, y, lantern_hi)
+					elif ld <= 4.2:
+						img.set_pixel(x, y, lantern_mid)
+					elif ld <= 7.0 and y >= 24:
+						img.set_pixel(x, y, Color("#563622"))
+					else:
+						img.set_pixel(x, y, interior_dk)
 			else:
-				img.set_pixel(x, y, canvas_mid if x < 29 else canvas_sh)
+				# Subtle vertical canvas panel seams & sunlit/shaded dither
+				var on_seam := (x == 21 or x == 43 or x == 32)
+				if on_seam:
+					img.set_pixel(x, y, canvas_sh)
+				elif x < 31:
+					img.set_pixel(x, y, canvas_hi if ((x + y) % 6 != 0) else canvas_mid)
+				elif x < 44:
+					img.set_pixel(x, y, canvas_mid if ((x + y) % 5 != 0) else canvas_sh)
+				else:
+					img.set_pixel(x, y, canvas_sh)
+
+	# Front vertical wooden ridge pole peek above doorway
+	for y in range(8, 19):
+		img.set_pixel(32, y, wood_hi)
+		img.set_pixel(33, y, wood_dk)
+
+	# Angled guy-ropes & tiny wooden ground stakes flanking left & right
+	for i in range(6):
+		img.set_pixel(5 - i / 2, 38 + i, rope_col)
+		img.set_pixel(58 + i / 2, 38 + i, rope_col)
+	for sy in range(42, 46):
+		img.set_pixel(2, sy, wood_dk)
+		img.set_pixel(3, sy, wood_hi)
+		img.set_pixel(60, sy, wood_hi)
+		img.set_pixel(61, sy, wood_dk)
+
 	_cached_tent_tex = ImageTexture.create_from_image(img)
 	return _cached_tent_tex
+
+
+static func _make_storm_glass_crystal_texture() -> ImageTexture:
+	## Handcrafted 48x56 pixel-art faceted cyan & golden-amber Storm-Glass crystal cluster
+	## nestled in a dark cracked basalt cradle with crisp dark outlines & internal crystal bevels!
+	if _cached_storm_glass_tex != null:
+		return _cached_storm_glass_tex
+	var w := 48
+	var h := 56
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline := Color("#121520")
+	var rock_dk := Color("#222634")
+	var rock_mid := Color("#383E52")
+	var rock_hi := Color("#525A72")
+	var cy_dk := Color("#1E6F9E")
+	var cy_mid := Color("#3DBAE6")
+	var cy_hi := Color("#9EF2FF")
+	var cy_sp := Color("#E8FFFF")
+	var am_dk := Color("#9A5218")
+	var am_mid := Color("#E08826")
+	var am_hi := Color("#FFD258")
+	var am_sp := Color("#FFF3B8")
+
+	var draw_spire := func(cx_b: float, cy_b: float, tip_x: float, tip_y: float, half_w: float, dk: Color, mid: Color, hi: Color, sp: Color) -> void:
+		var min_y := maxi(2, int(floor(minf(tip_y, cy_b))) - 1)
+		var max_y := mini(h - 3, int(ceil(maxf(tip_y, cy_b))))
+		var span_y := maxf(1.0, cy_b - tip_y)
+		for y in range(min_y, max_y + 1):
+			var t := clampf((float(y) - tip_y) / span_y, 0.0, 1.0)
+			var mid_x := lerpf(tip_x, cx_b, t)
+			# Pointed crystalline prism taper (diamond tip -> hexagonal body)
+			var cur_hw := half_w * (t * 3.2 if t < 0.26 else (0.83 + (t - 0.26) * 0.24))
+			var x0 := maxi(1, int(floor(mid_x - cur_hw)))
+			var x1 := mini(w - 2, int(ceil(mid_x + cur_hw)))
+			for x in range(x0, x1 + 1):
+				var dx := float(x) - mid_x
+				var rel := dx / maxf(0.5, cur_hw)
+				if x == x0 or x == x1 or y == min_y:
+					img.set_pixel(x, y, outline)
+				elif rel < -0.35:
+					img.set_pixel(x, y, sp if (t > 0.14 and t < 0.55 and rel > -0.78) else hi)
+				elif rel < 0.22:
+					img.set_pixel(x, y, hi if t < 0.24 else mid)
+				else:
+					img.set_pixel(x, y, dk if (rel > 0.52 or t > 0.78) else mid)
+
+	# Draw back small shard, tall main cyan crystal spire, and angled golden-amber twin spire
+	draw_spire.call(16.0, 44.0, 11.0, 22.0, 4.2, cy_dk, cy_mid, cy_hi, cy_sp)
+	draw_spire.call(22.0, 45.0, 19.0, 5.0, 6.8, cy_dk, cy_mid, cy_hi, cy_sp)
+	draw_spire.call(31.0, 45.0, 36.0, 16.0, 5.8, am_dk, am_mid, am_hi, am_sp)
+
+	# Grounded cracked dark basalt rock cradle at base (y=40..53)
+	for y in range(40, 54):
+		var dy := (float(y) - 47.0) / 6.5
+		for x in range(5, 43):
+			var dx := (float(x) - 24.0) / 18.0
+			var ridge := sin(float(x) * 0.45) * 0.12
+			var d := dx * dx + dy * dy + ridge
+			if d <= 1.0:
+				if d > 0.84 or y == 53:
+					img.set_pixel(x, y, outline)
+				elif y < 44 and dx < 0.25:
+					img.set_pixel(x, y, rock_hi if ((x + y) % 3 != 0) else rock_mid)
+				elif y > 49 or dx > 0.35:
+					img.set_pixel(x, y, rock_dk)
+				else:
+					img.set_pixel(x, y, rock_mid if ((x + y) % 4 != 0) else rock_dk)
+
+	_cached_storm_glass_tex = ImageTexture.create_from_image(img)
+	return _cached_storm_glass_tex
 
 
 static func _make_campfire_flame_texture() -> ImageTexture:
@@ -5662,37 +5985,44 @@ func _build_3d_animated_biome_prop(abp: AnimatedBiomeProp) -> Node3D:
 			return root
 
 		"storm_glass_glint":
-			var base_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#262A34"), Vector3.ONE, 0.90, true)
-			var crys_m := HD2DEnvironment.make_emissive_mat(Color("#54E4FF"), 1.55)
-			var crys2_m := HD2DEnvironment.make_emissive_mat(Color("#FFB438"), 1.55)
-			HD2DEnvironment.add_box(root, Vector3(0.76 * s, 0.30 * s, 0.76 * s), Vector3(0.0, 0.15 * s, 0.0), base_m)
-			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.02, 0.05), Vector2(1.38 * s, 1.08 * s), 0.56)
+			HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.02, 0.05), Vector2(1.42 * s, 1.10 * s), 0.58)
 			# Subtle electric-amber & cyan storm-glass halo pool on the dark basalt floor
 			var cglow := MeshInstance3D.new()
 			var cqm := PlaneMesh.new()
-			cqm.size = Vector2(2.8 * s, 2.8 * s)
+			cqm.size = Vector2(2.6 * s, 2.6 * s)
 			cglow.mesh = cqm
 			cglow.position = Vector3(0.0, 0.026, 0.0)
 			var cgmat := StandardMaterial3D.new()
 			cgmat.albedo_texture = OverworldVisualPolisher2D.get_radial_light_texture()
-			cgmat.albedo_color = Color(0.98, 0.76, 0.34, 0.38) if (zone_ref != null and zone_ref.zone_id == "sparkcrag_city") else Color(0.36, 0.88, 1.0, 0.34)
+			cgmat.albedo_color = Color(0.98, 0.76, 0.34, 0.34) if (zone_ref != null and zone_ref.zone_id == "sparkcrag_city") else Color(0.36, 0.88, 1.0, 0.34)
 			cgmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 			cgmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 			cgmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 			cglow.material_override = cgmat
 			cglow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			root.add_child(cglow)
-			var sp1 := HD2DEnvironment.add_box(root, Vector3(0.32 * s, 1.28 * s, 0.32 * s), Vector3(-0.08 * s, 0.82 * s, 0.0), crys_m)
-			sp1.rotation_degrees = Vector3(4.0, 18.0, 8.0)
-			var sp2 := HD2DEnvironment.add_box(root, Vector3(0.24 * s, 0.86 * s, 0.24 * s), Vector3(0.22 * s, 0.58 * s, 0.08), crys2_m)
-			sp2.rotation_degrees = Vector3(-5.0, -22.0, -14.0)
+			# Crisp handcrafted pixel-art faceted cyan & amber Storm-Glass Crystal Cluster Sprite3D (zero glowing white boxes!)
+			var sg_sp := Sprite3D.new()
+			sg_sp.name = "StormGlassCrystalCluster"
+			sg_sp.texture = _make_storm_glass_crystal_texture()
+			sg_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sg_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			sg_sp.alpha_scissor_threshold = 0.50
+			sg_sp.shaded = false
+			sg_sp.double_sided = true
+			sg_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sg_sp.pixel_size = (1.62 * s) / 56.0
+			sg_sp.offset = Vector2(0.0, 27.0)
+			sg_sp.position = Vector3(0.0, 0.02, 0.0)
+			sg_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(sg_sp)
 			var clt := OmniLight3D.new()
 			clt.light_color = Color("#FFCA62") if zone_ref != null and zone_ref.zone_id == "sparkcrag_city" else Color("#5AE8FF")
-			clt.light_energy = 1.35
-			clt.omni_range = 4.8
-			clt.position = Vector3(0.0, 1.15 * s, 0.25)
+			clt.light_energy = 1.15
+			clt.omni_range = 4.6
+			clt.position = Vector3(0.0, 1.10 * s, 0.28)
 			root.add_child(clt)
-			_living_glow_lights.append({ "light": clt, "base_e": 1.35, "phase": abp.phase_offset })
+			_living_glow_lights.append({ "light": clt, "base_e": 1.15, "phase": abp.phase_offset })
 			return root
 
 		"campfire_embers":
@@ -6458,9 +6788,7 @@ func _build_3d_lucky_vending_machine(world_pos: Vector3, prop_name: String) -> N
 	body.mesh = bm
 	body.position = Vector3(0.0, 0.91, 0.0)
 	body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	var side_mat := StandardMaterial3D.new()
-	side_mat.albedo_color = Color("#7A2320")
-	side_mat.roughness = 0.72
+	var side_mat := Pixel3DMaterials.get_material("bronze_astrolabe", Color("#7A2320"), Vector3(1.5, 1.5, 1.5))
 	body.material_override = side_mat
 	root.add_child(body)
 

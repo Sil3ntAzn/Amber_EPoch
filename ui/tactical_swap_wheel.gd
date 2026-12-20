@@ -265,6 +265,35 @@ func _unhandled_input(event: InputEvent) -> void:
 				get_viewport().set_input_as_handled()
 				select_party_slot(slot_idx)
 				return
+			match k.keycode:
+				KEY_LEFT, KEY_UP, KEY_A, KEY_W:
+					get_viewport().set_input_as_handled()
+					_step_cursor_slot(-1)
+					return
+				KEY_RIGHT, KEY_DOWN, KEY_D, KEY_S:
+					get_viewport().set_input_as_handled()
+					_step_cursor_slot(1)
+					return
+				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_E:
+					get_viewport().set_input_as_handled()
+					var target_slot := _selected_cursor_idx
+					if not select_party_slot(target_slot):
+						var fallback_slot := _find_first_selectable_slot()
+						if fallback_slot != target_slot:
+							_selected_cursor_idx = fallback_slot
+							select_party_slot(fallback_slot)
+					return
+				KEY_I:
+					get_viewport().set_input_as_handled()
+					var inspect_i := _selected_cursor_idx if (_selected_cursor_idx >= 0 and _selected_cursor_idx < GameState.party.size()) else _active_party_index
+					close_wheel(true)
+					inspect_requested.emit(inspect_i)
+					return
+				KEY_ESCAPE:
+					get_viewport().set_input_as_handled()
+					if not is_faint_switch:
+						close_wheel(true)
+					return
 
 	if is_open and event is InputEventJoypadButton:
 		var jb := event as InputEventJoypadButton

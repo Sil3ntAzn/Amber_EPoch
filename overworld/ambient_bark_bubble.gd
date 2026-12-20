@@ -236,16 +236,37 @@ func _sync_screen_space_position() -> void:
 	var screen_pt := Vector2(raw_proj.x * scale_to_logical.x, raw_proj.y * scale_to_logical.y)
 	_last_viewport_size = logical_sz
 
+	# Never clamp off-screen NPC bark bubbles onto the top HUD/location banner!
+	if screen_pt.y < 14.0 or screen_pt.y > logical_sz.y - 8.0 or screen_pt.x < -8.0 or screen_pt.x > logical_sz.x + 8.0:
+		_hud_layer.visible = false
+		return
+
 	var pill_sz := _compute_pill_size()
 	_pill_panel.size = pill_sz
 
-	# Scale 12px physical margin cleanly to logical canvas_items coords (minimum 12px in viewport, >= 6px logical -> use 12.0 logical so even at 384x240 it has generous 12px breathing room!)
+	# Scale 12px physical margin cleanly to logical canvas_items coords
 	var margin_x := minf(SCREEN_MARGIN_PX, maxf(0.0, (logical_sz.x - pill_sz.x) * 0.5))
 	var margin_y := minf(SCREEN_MARGIN_PX, maxf(0.0, (logical_sz.y - pill_sz.y) * 0.5))
 
 	const BUBBLE_VERTICAL_LIFT_PX: float = 16.0
 	var px := clampf(screen_pt.x - pill_sz.x * 0.5, margin_x, logical_sz.x - pill_sz.x - margin_x)
 	var py := clampf(screen_pt.y - pill_sz.y - BUBBLE_VERTICAL_LIFT_PX, margin_y, logical_sz.y - pill_sz.y - margin_y)
+
+	# Protect top-left ZoneBannerRibbon & top-right Objective Tracker from bark overlap
+	var pill_rect := Rect2(Vector2(px, py), pill_sz)
+	var banner_safe := Rect2(0.0, 0.0, 186.0, 46.0)
+	var tracker_safe := Rect2(246.0, 0.0, 138.0, 48.0)
+	if pill_rect.intersects(banner_safe):
+		if screen_pt.y < 52.0:
+			_hud_layer.visible = false
+			return
+		py = maxf(py, banner_safe.end.y + 2.0)
+	elif pill_rect.intersects(tracker_safe):
+		if screen_pt.y < 54.0:
+			_hud_layer.visible = false
+			return
+		py = maxf(py, tracker_safe.end.y + 2.0)
+
 	_pill_panel.position = Vector2(roundf(px), roundf(py))
 	_last_screen_rect = Rect2(_pill_panel.position, pill_sz)
 

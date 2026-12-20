@@ -11,12 +11,15 @@ signal form_shifted(party_index: int, old_form_id: String, new_form_id: String)
 signal interaction_notice(message: String)
 
 const MODAL_SCENE_PATH: String = "res://ui/DeoxysFormModal.tscn"
+const PEDESTAL_SPRITE_PATH: String = "res://assets/tiles/legendary_domains/prop_meteorite_pedestal.png"
 
 var _meteor_pivot: Node3D = null
+var _pedestal_sprite: Sprite3D = null
 var _crystal_glow_light: OmniLight3D = null
 var _halo_ring: MeshInstance3D = null
 var _t: float = 0.0
 var _active_modal: DeoxysFormModal = null
+static var _diamond_mote_tex: ImageTexture = null
 
 
 func _ready() -> void:
@@ -27,131 +30,107 @@ func _ready() -> void:
 	_build_pedestal_meshes()
 
 
+static func _get_diamond_mote_tex() -> ImageTexture:
+	if _diamond_mote_tex != null:
+		return _diamond_mote_tex
+	var img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for p: Vector2i in [
+		Vector2i(2, 0), Vector2i(2, 4), Vector2i(0, 2), Vector2i(4, 2),
+		Vector2i(2, 1), Vector2i(2, 3), Vector2i(1, 2), Vector2i(3, 2),
+		Vector2i(2, 2),
+	]:
+		var a := 1.0 if p == Vector2i(2, 2) else (0.78 if (absi(p.x - 2) + absi(p.y - 2) == 1) else 0.40)
+		img.set_pixelv(p, Color(1.0, 1.0, 1.0, a))
+	_diamond_mote_tex = ImageTexture.create_from_image(img)
+	return _diamond_mote_tex
+
+
 func _build_pedestal_meshes() -> void:
-	var stone_mat := Pixel3DMaterials.get_material("slate_cracked_tiles", Color("#8694B8"), Vector3(2.0, 2.0, 1.0))
-	var bronze_mat := Pixel3DMaterials.get_material("astrolabe_bronze_engraved", Color("#E6C486"), Vector3(2.0, 1.0, 1.0), true)
-	var rock_mat := Pixel3DMaterials.get_material("meteorite_cosmic_rock", Color("#C4B6DF"), Vector3(2.0, 2.0, 1.0))
+	# 1. Subtle Grounded Contact Shadow
+	var shadow := MeshInstance3D.new()
+	shadow.name = "MeteoritePedestalShadow"
+	var scm := CylinderMesh.new()
+	scm.top_radius = 1.0
+	scm.bottom_radius = 1.0
+	scm.height = 0.01
+	scm.radial_segments = 24
+	shadow.mesh = scm
+	shadow.scale = Vector3(0.62, 1.0, 0.42)
+	shadow.position = Vector3(0.0, 0.015, 0.0)
+	var smat := StandardMaterial3D.new()
+	smat.albedo_color = Color(0.02, 0.02, 0.06, 0.56)
+	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shadow.material_override = smat
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow)
 
-	var vein_mag := Pixel3DMaterials.get_material("crystal_faceted_amber", Color("#FF74F6"), Vector3(1.5, 1.5, 1.0), false, Color("#F846EE"), 1.35)
-	vein_mag.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	var vein_cyan := Pixel3DMaterials.get_material("crystal_faceted_cyan", Color("#86F6FF"), Vector3(1.5, 1.5, 1.0), false, Color("#3CE4FF"), 1.30)
-	vein_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-
-	# 1. Carved-Basalt Stepped Base & Aged-Bronze Collar
-	var base_plinth := MeshInstance3D.new()
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.52
-	bm.bottom_radius = 0.66
-	bm.height = 0.24
-	bm.radial_segments = 12
-	base_plinth.mesh = bm
-	base_plinth.position = Vector3(0.0, 0.12, 0.0)
-	base_plinth.material_override = stone_mat
-	add_child(base_plinth)
-
-	var col_shaft := MeshInstance3D.new()
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.34
-	cm.bottom_radius = 0.44
-	cm.height = 0.78
-	cm.radial_segments = 10
-	col_shaft.mesh = cm
-	col_shaft.position = Vector3(0.0, 0.62, 0.0)
-	col_shaft.material_override = stone_mat
-	add_child(col_shaft)
-
-	var bronze_cap := MeshInstance3D.new()
-	var bcm := CylinderMesh.new()
-	bcm.top_radius = 0.44
-	bcm.bottom_radius = 0.38
-	bcm.height = 0.12
-	bcm.radial_segments = 12
-	bronze_cap.mesh = bcm
-	bronze_cap.position = Vector3(0.0, 1.04, 0.0)
-	bronze_cap.material_override = bronze_mat
-	add_child(bronze_cap)
-
-	# 2. Orbiting Resonance Ring Halo
-	_halo_ring = MeshInstance3D.new()
-	var tm := TorusMesh.new()
-	tm.inner_radius = 0.46
-	tm.outer_radius = 0.51
-	tm.rings = 24
-	_halo_ring.mesh = tm
-	_halo_ring.position = Vector3(0.0, 1.54, 0.0)
-	_halo_ring.rotation_degrees = Vector3(24.0, 0.0, -18.0)
-	_halo_ring.material_override = vein_cyan
-	add_child(_halo_ring)
-
-	# 3. Hovering Faceted Cosmic Meteorite Rock + Glowing DNA Crystal Shards
+	# 2. Handcrafted 16-bit HD-2D Carved Slate & Brass DNA-Meteorite Pedestal Sprite3D
 	_meteor_pivot = Node3D.new()
 	_meteor_pivot.name = "CosmicMeteoriteRock"
-	_meteor_pivot.position = Vector3(0.0, 1.56, 0.0)
+	_meteor_pivot.position = Vector3(0.0, 1.48, 0.0)
 	add_child(_meteor_pivot)
 
-	var core_rock := MeshInstance3D.new()
-	var crm := SphereMesh.new()
-	crm.radius = 0.30
-	crm.height = 0.54
-	crm.radial_segments = 7
-	crm.rings = 5
-	core_rock.mesh = crm
-	core_rock.scale = Vector3(1.06, 0.92, 0.98)
-	core_rock.material_override = rock_mat
-	_meteor_pivot.add_child(core_rock)
+	if ResourceLoader.exists(PEDESTAL_SPRITE_PATH):
+		var tex := ResourceLoader.load(PEDESTAL_SPRITE_PATH) as Texture2D
+		if tex != null:
+			_pedestal_sprite = Sprite3D.new()
+			_pedestal_sprite.name = "MeteoritePedestalSprite3D"
+			_pedestal_sprite.set_meta("no_contact_shadow", true)
+			_pedestal_sprite.texture = tex
+			_pedestal_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			_pedestal_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			_pedestal_sprite.shaded = false
+			_pedestal_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			var h_world := 1.92
+			_pedestal_sprite.pixel_size = h_world / maxf(1.0, float(tex.get_height()))
+			_pedestal_sprite.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+			_pedestal_sprite.position = Vector3(0.0, 0.01, 0.0)
+			_pedestal_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(_pedestal_sprite)
 
-	# Protruding crystalline magenta & cyan meteorite shards
-	var shard_specs: Array[Dictionary] = [
-		{ "pos": Vector3(0.14, 0.16, 0.16),  "rot": Vector3(28, 35, -22), "sz": Vector3(0.11, 0.24, 0.11), "mat": vein_mag },
-		{ "pos": Vector3(-0.18, 0.10, 0.12), "rot": Vector3(-18, 22, 42), "sz": Vector3(0.10, 0.22, 0.10), "mat": vein_cyan },
-		{ "pos": Vector3(0.04, -0.14, 0.22), "rot": Vector3(52, -16, 15), "sz": Vector3(0.12, 0.20, 0.12), "mat": vein_mag },
-		{ "pos": Vector3(-0.08, 0.22, -0.14),"rot": Vector3(-36, 48, 24), "sz": Vector3(0.09, 0.20, 0.09), "mat": vein_cyan },
-	]
-	for sp in shard_specs:
-		var sh := MeshInstance3D.new()
-		var bm_s := BoxMesh.new()
-		bm_s.size = sp["sz"] as Vector3
-		sh.mesh = bm_s
-		sh.position = sp["pos"] as Vector3
-		sh.rotation_degrees = sp["rot"] as Vector3
-		sh.material_override = sp["mat"] as StandardMaterial3D
-		_meteor_pivot.add_child(sh)
-
-	# 4. Pulsing Cosmic Magenta-Cyan Point Light
+	# 3. Soft Pulsing Cosmic Magenta-Cyan Point Light
 	_crystal_glow_light = OmniLight3D.new()
 	_crystal_glow_light.name = "MeteoriteResonanceLight"
-	_crystal_glow_light.position = Vector3(0.0, 1.62, 0.0)
-	_crystal_glow_light.light_color = Color("#F06CFF")
-	_crystal_glow_light.light_energy = 1.95
-	_crystal_glow_light.omni_range = 4.6
+	_crystal_glow_light.position = Vector3(0.0, 1.56, 0.22)
+	_crystal_glow_light.light_color = Color("#E878FF")
+	_crystal_glow_light.light_energy = 1.45
+	_crystal_glow_light.omni_range = 3.8
 	add_child(_crystal_glow_light)
 
-	# 5. Nearest-Neighbor Rising Cosmic Starlight Motes
+	# 4. Delicate 5x5 Pixel Diamond Cosmic Starlight Motes (billboard_keep_scale = true)
 	var gp := GPUParticles3D.new()
 	gp.name = "MeteoriteCosmicParticles"
-	gp.position = Vector3(0.0, 1.56, 0.0)
-	gp.amount = 18
-	gp.lifetime = 1.6
-	gp.preprocess = 0.8
+	gp.position = Vector3(0.0, 1.52, 0.12)
+	gp.amount = 12
+	gp.lifetime = 1.8
+	gp.preprocess = 0.9
 	var pm := ParticleProcessMaterial.new()
-	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
-	pm.emission_sphere_radius = 0.42
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+	pm.emission_ring_radius = 0.44
+	pm.emission_ring_inner_radius = 0.24
+	pm.emission_ring_height = 0.28
 	pm.direction = Vector3(0.0, 1.0, 0.0)
-	pm.spread = 28.0
-	pm.gravity = Vector3(0.0, 0.18, 0.0)
-	pm.initial_velocity_min = 0.25
-	pm.initial_velocity_max = 0.65
-	pm.color = Color("#FF86F8")
+	pm.spread = 22.0
+	pm.gravity = Vector3(0.0, 0.14, 0.0)
+	pm.initial_velocity_min = 0.18
+	pm.initial_velocity_max = 0.42
+	pm.color = Color("#F496FF", 0.85)
 	gp.process_material = pm
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.14, 0.14)
+	qm.size = Vector2(0.085, 0.085)
 	var qmat := StandardMaterial3D.new()
-	qmat.albedo_texture = ShinyVisuals.get_star_particle_texture()
+	qmat.albedo_texture = _get_diamond_mote_tex()
+	qmat.albedo_color = Color("#F496FF", 0.90)
 	qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.billboard_keep_scale = true
 	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qmat.disable_fog = true
 	qm.material = qmat
 	gp.draw_pass_1 = qm
 	add_child(gp)
@@ -160,13 +139,9 @@ func _build_pedestal_meshes() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if is_instance_valid(_meteor_pivot):
-		_meteor_pivot.position.y = 1.56 + sin(_t * 2.6) * 0.07
-		_meteor_pivot.rotation.y += delta * 0.85
-		_meteor_pivot.rotation.z = sin(_t * 1.4) * 0.12
-	if is_instance_valid(_halo_ring):
-		_halo_ring.rotation.y -= delta * 1.35
+		_meteor_pivot.position.y = 1.48 + sin(_t * 2.4) * 0.05
 	if is_instance_valid(_crystal_glow_light):
-		_crystal_glow_light.light_energy = 1.85 + sin(_t * 4.2) * 0.35
+		_crystal_glow_light.light_energy = 1.35 + sin(_t * 3.6) * 0.25
 
 
 func interact(host_node: Node = null, auto_save: bool = true) -> Dictionary:

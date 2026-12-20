@@ -1825,5 +1825,132 @@
       "front_shiny": "res://assets/sprites/battlers/shiny/necrozma_ultra.png",
       "overworld": "res://assets/sprites/battlers/necrozma_ultra.png"
     }
+  },
+  "052": {
+    "dex_id": 52,
+    "species_id": "ottebble",
+    "name": "Ottebble",
+    "type": [
+      "Water"
+    ],
+    "category": "Amber Pebble Pokémon",
+    "species": "Amber Pebble Pokémon",
+    "abilities": [
+      "Cute Charm",
+      "Pickup"
+    ],
+    "ability": "Cute Charm / Pickup",
+    "hidden_ability": "Water Veil",
+    "base_stats": {
+      "hp": 55,
+      "atk": 45,
+      "def": 50,
+      "sp_atk": 40,
+      "sp_def": 55,
+      "spd": 60
+    },
+    "evolution": {
+      "method": "level",
+      "level": 22,
+      "to": "053",
+      "into": "lutrickle"
+    },
+    "moves": [
+      "water_gun",
+      "aqua_jet",
+      "scald",
+      "surf"
+    ],
+    "description": "Floats on its back hugging a warm amber stone. If separated from its favorite pebble, it whimpers until held.",
+    "habitat": "Lilypools",
+    "catch_rate": 190,
+    "sprites": {
+      "front_default": "res://assets/pokemon/otter_line/ottebble.png",
+      "front_shiny": "res://assets/pokemon/otter_line/ottebble_shiny.png"
+    }
+  },
+  "053": {
+    "dex_id": 53,
+    "species_id": "lutrickle",
+    "name": "Lutrickle",
+    "type": [
+      "Water",
+      "Fairy"
+    ],
+    "category": "Driftwood Friend Pokémon",
+    "species": "Driftwood Friend Pokémon",
+    "abilities": [
+      "Cute Charm",
+      "Natural Cure"
+    ],
+    "ability": "Cute Charm / Natural Cure",
+    "hidden_ability": "Water Veil",
+    "base_stats": {
+      "hp": 85,
+      "atk": 65,
+      "def": 70,
+      "sp_atk": 60,
+      "sp_def": 75,
+      "spd": 55
+    },
+    "evolution": {
+      "method": "level",
+      "level": 42,
+      "to": "054",
+      "into": "enhydrug"
+    },
+    "moves": [
+      "aqua_jet",
+      "dazzling_gleam",
+      "scald",
+      "play_rough"
+    ],
+    "description": "Known for gifting polished amber gems to its Trainer. It travels in cuddly river clusters called rafts.",
+    "habitat": "Sunlit Riverbanks",
+    "catch_rate": 120,
+    "sprites": {
+      "front_default": "res://assets/pokemon/otter_line/lutrickle.png",
+      "front_shiny": "res://assets/pokemon/otter_line/lutrickle_shiny.png"
+    }
+  },
+  "054": {
+    "dex_id": 54,
+    "species_id": "enhydrug",
+    "name": "Enhydrug",
+    "type": [
+      "Water",
+      "Fairy"
+    ],
+    "category": "Gentle Giant Pokémon",
+    "species": "Gentle Giant Pokémon",
+    "abilities": [
+      "Fluffy",
+      "Friend Guard"
+    ],
+    "ability": "Fluffy / Friend Guard",
+    "hidden_ability": "Thick Fat",
+    "base_stats": {
+      "hp": 135,
+      "atk": 95,
+      "def": 100,
+      "sp_atk": 85,
+      "sp_def": 105,
+      "spd": 45
+    },
+    "signature_move": "Heart-Wave Splash",
+    "signature_move_id": "heart_wave_splash",
+    "moves": [
+      "heart_wave_splash",
+      "play_rough",
+      "moonblast",
+      "surf"
+    ],
+    "description": "Despite its immense ancient size, it has a heart of pure gold. It loves floating down rivers carrying tired friends.",
+    "habitat": "Lilypools",
+    "catch_rate": 45,
+    "sprites": {
+      "front_default": "res://assets/pokemon/otter_line/enhydrug.png",
+      "front_shiny": "res://assets/pokemon/otter_line/enhydrug_shiny.png"
+    }
   }
 }

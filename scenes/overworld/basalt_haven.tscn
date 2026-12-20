@@ -146,7 +146,7 @@ follower_seat_offset = Vector2(-20, 4)
 draw_2d_bench = false
 
 [node name="MedBayStoneSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(586, 238)
+position = Vector2(598, 222)
 script = ExtResource("lore")
 npc_id = "basalt_medbay_sign"
 dialogue_id = "basalt_medbay_sign"
@@ -345,7 +345,7 @@ sprite_height_m = 0.82
 flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. Von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
 
 [node name="BasaltApricornSmithy" parent="YSortEntities" instance=ExtResource("apricorn_smithy")]
-position = Vector2(618, 308)
+position = Vector2(606, 316)
 building_preset = "custom"
 building_id = "basalt_apricorn_smithy"
 building_title = "APRICORN POKEBALL SMITHY"
@@ -353,7 +353,7 @@ plaque_short_label = "APRICORN SMITHY"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="BasaltApricornSmithySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(566, 314)
+position = Vector2(548, 312)
 script = ExtResource("lore")
 npc_id = "basalt_apricorn_smithy_sign"
 dialogue_id = "basalt_apricorn_smithy_sign"
@@ -364,11 +364,12 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["APRICORN POKEBALL SMITHY — Hand-forges all 7 canonical Apricorn Pokeballs (Fast, Level, Lure, Heavy, Love, Friend & Moon)!"] }
 
 [node name="BasaltFerryDock" parent="YSortEntities" instance=ExtResource("ferry_dock")]
-position = Vector2(628, 164)
+position = Vector2(636, 152)
 building_preset = "custom"
 building_id = "basalt_ferry_dock"
 building_title = "BASALT HARBOR FERRY DOCK"
 plaque_short_label = "FERRY DOCK"
+footprint_size = Vector2(68, 44)
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="BasaltAmberBoxKiosk" type="StaticBody2D" parent="YSortEntities"]

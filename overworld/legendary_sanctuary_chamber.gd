@@ -392,7 +392,12 @@ func _apply_boss_sprite_texture() -> void:
 
 
 func is_boss_captured() -> bool:
-	return GameState.is_legendary_captured(sanctuary_id)
+	if GameState == null:
+		return false
+	if GameState.is_legendary_captured(sanctuary_id):
+		return true
+	var sp_clean := legendary_species_id.strip_edges().to_lower()
+	return not sp_clean.is_empty() and GameState.is_species_caught(sp_clean)
 
 
 func is_boss_present() -> bool:
@@ -400,6 +405,8 @@ func is_boss_present() -> bool:
 
 
 func get_canonical_legendary_status() -> String:
+	if is_boss_captured():
+		return "CAUGHT"
 	return GameState.get_legendary_canonical_status(sanctuary_id)
 
 

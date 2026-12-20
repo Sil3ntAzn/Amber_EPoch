@@ -557,7 +557,7 @@ func _ready() -> void:
 	_glow_canvas.owner_seq = self
 	_glow_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_glow_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_glow_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_glow_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var glow_mat := CanvasItemMaterial.new()
 	glow_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
 	_glow_canvas.material = glow_mat
@@ -568,7 +568,7 @@ func _ready() -> void:
 	_stars_canvas.owner_seq = self
 	_stars_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_stars_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_stars_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_stars_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	root.add_child(_stars_canvas)
 
 	# Carved-Basalt & Hammered-Bronze Narration Banner cleanly stacked ABOVE CaptureOrbQuickBar (1, 2, or 3 rows!)
@@ -660,6 +660,7 @@ func _run_sequence() -> void:
 	_vignette_target = 0.16
 
 	if fast_mode:
+		_phase = "arc"
 		if AudioManager != null:
 			AudioManager.play_catch_sfx("ball_throw")
 		if _is_critical_capture:
@@ -675,6 +676,12 @@ func _run_sequence() -> void:
 		_absorb_scale = 0.0
 		_beam_alpha = 0.0
 		_set_camera_push(true)
+		# Keep a brief real mid-flight window so encounter banners fade cleanly (0.20s)
+		# and double-throw spam guards remain active while the Poké Ball is in flight!
+		if is_inside_tree() and get_tree() != null:
+			await get_tree().create_timer(0.30, true).timeout
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 		for wi in range(_wobble_count):
 			_wobbles_done = wi + 1
 			if AudioManager != null:

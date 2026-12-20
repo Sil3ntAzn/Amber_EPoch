@@ -68,15 +68,15 @@ const WEATHER_PROFILES: Dictionary = {
 		"storm_weight": 0.0,
 	},
 	"volcanic_ashfall": {
-		"sun_energy_mult": 0.82,
-		"shadow_opacity_mult": 0.90,
-		"fog_tint": Color(0.36, 0.28, 0.25),      # Warm smoky-charcoal fog tint
-		"fog_tint_weight": 0.62,
-		"fog_density_add": 0.0110,
-		"sky_horizon_tint": Color(0.76, 0.42, 0.24), # Subtle burnt-orange horizon haze
-		"sky_tint_weight": 0.52,
-		"ambient_tint": Color(0.56, 0.44, 0.38),
-		"ambient_tint_weight": 0.40,
+		"sun_energy_mult": 0.88,
+		"shadow_opacity_mult": 0.92,
+		"fog_tint": Color(0.28, 0.20, 0.20),      # Crisp dark volcanic charcoal-ash tint (never mud-orange soup!)
+		"fog_tint_weight": 0.40,
+		"fog_density_add": 0.0045,
+		"sky_horizon_tint": Color(0.66, 0.36, 0.22), # Subtle warm volcanic horizon haze
+		"sky_tint_weight": 0.42,
+		"ambient_tint": Color(0.48, 0.38, 0.36),
+		"ambient_tint_weight": 0.24,
 		"ground_roughness": -1.0,
 		"ash_weight": 1.0,
 		"rain_weight": 0.0,
@@ -413,7 +413,7 @@ func apply_weather_to_world_and_sun(
 		if fog_w > 0.005:
 			env.fog_enabled = true
 			env.fog_light_color = env.fog_light_color.lerp(ov["fog_tint"] as Color, fog_w)
-			env.fog_density = clampf(env.fog_density + float(ov.get("fog_density_add", 0.0)), 0.004, 0.024)
+			env.fog_density = clampf(env.fog_density + float(ov.get("fog_density_add", 0.0)), 0.004, 0.014)
 		var amb_w: float = clampf(float(ov.get("ambient_tint_weight", 0.0)), 0.0, 0.75)
 		if amb_w > 0.005:
 			env.ambient_light_color = env.ambient_light_color.lerp(ov["ambient_tint"] as Color, amb_w)

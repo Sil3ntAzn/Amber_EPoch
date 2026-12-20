@@ -109,6 +109,34 @@ const NECROZMA_FORMS: Array[Dictionary] = [
 	{"id": "necrozma_ultra",      "vfx": "light_that_burns_the_sky", "idle": 2, "is_necrozma": true, "is_ultra": true},
 ]
 
+# --- 7. Wave 5 Major Alternate, Primal, Origin & Fusion Forms (11) ---
+const WAVE5_FORMS: Array[Dictionary] = [
+	{"id": "groudon_primal",   "vfx": "precipice_blades",  "idle": 0, "wave5_form": true},
+	{"id": "kyogre_primal",    "vfx": "origin_pulse",      "idle": 2, "wave5_form": true},
+	{"id": "dialga_origin",    "vfx": "roar_of_time",      "idle": 0, "wave5_form": true},
+	{"id": "palkia_origin",    "vfx": "spacial_rend",      "idle": 0, "wave5_form": true},
+	{"id": "giratina_origin",  "vfx": "shadow_force",      "idle": 2, "wave5_form": true},
+	{"id": "kyurem_black",     "vfx": "freeze_shock",      "idle": 0, "wave5_form": true},
+	{"id": "kyurem_white",     "vfx": "ice_burn",          "idle": 0, "wave5_form": true},
+	{"id": "calyrex_ice",      "vfx": "glacial_lance",     "idle": 0, "wave5_form": true},
+	{"id": "calyrex_shadow",   "vfx": "astral_barrage",    "idle": 2, "wave5_form": true},
+	{"id": "hoopa_unbound",    "vfx": "hyperspace_fury",   "idle": 2, "wave5_form": true},
+	{"id": "zygarde_complete", "vfx": "core_enforcer",     "idle": 0, "wave5_form": true},
+]
+
+# --- 8. Wave 5 Mythicals & Special Species (9) ---
+const WAVE5_MYTHICALS: Array[Dictionary] = [
+	{"id": "type_null", "vfx": "blade_cleave",    "idle": 0},
+	{"id": "silvally",  "vfx": "prism_starburst", "idle": 0},
+	{"id": "magearna",  "vfx": "aura_pillar",     "idle": 2},
+	{"id": "meltan",    "vfx": "thunderclap",     "idle": 0},
+	{"id": "melmetal",  "vfx": "meteor_dash",     "idle": 0},
+	{"id": "zarude",    "vfx": "blade_cleave",    "idle": 0},
+	{"id": "phione",    "vfx": "aura_pillar",     "idle": 2},
+	{"id": "cosmog",    "vfx": "cosmic_beam",     "idle": 2},
+	{"id": "cosmoem",   "vfx": "cosmic_beam",     "idle": 2},
+]
+
 const IDLE_MODE_NAMES: Array[String] = ["0: BREATHING", "1: WING-FLAP", "2: HOVER"]
 
 # 8 Showcase Arena Habitat Backgrounds cycled via [H] / [Shift+H]
@@ -151,6 +179,8 @@ var _category_keys: Array[String] = [
 	"ANCIENT PARADOX (10)",
 	"SHADOW ANOMALIES (5)",
 	"NECROZMA FORMS (4)",
+	"WAVE 5 FORMS (11)",
+	"WAVE 5 MYTHICALS (9)",
 	"SWARM EXPANSION (37)",
 ]
 var _cat_idx: int = 0
@@ -281,6 +311,8 @@ func _load_dynamic_rosters() -> void:
 	_categories["ANCIENT PARADOX (10)"] = ANCIENT_PARADOX.duplicate(true)
 	_categories["SHADOW ANOMALIES (5)"] = SHADOW_ANOMALIES.duplicate(true)
 	_categories["NECROZMA FORMS (4)"] = NECROZMA_FORMS.duplicate(true)
+	_categories["WAVE 5 FORMS (11)"] = WAVE5_FORMS.duplicate(true)
+	_categories["WAVE 5 MYTHICALS (9)"] = WAVE5_MYTHICALS.duplicate(true)
 
 	# --- 6. Operation Synapse: Swarm Expansion (37 Tyranid Bio-Forms, #081–#117) ---
 	var swarm_list: Array[Dictionary] = []

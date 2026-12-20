@@ -249,7 +249,7 @@ script = ExtResource("camp")
 campsite_id = "bogstilt_dock_camp"
 
 [node name="BogstiltRanger" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(352, 308)
+position = Vector2(316, 316)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "bogstiltranger"

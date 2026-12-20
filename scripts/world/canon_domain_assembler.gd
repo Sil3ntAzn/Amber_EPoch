@@ -41,6 +41,17 @@ const FLAGSHIP_BIOME_SPECIES: PackedStringArray = [
 	"koraidon", "miraidon",
 	"wo_chien", "chien_pao", "ting_lu", "chi_yu",
 	"ogerpon", "terapagos",
+	# Wave 4 — Completionist Roster (40 Trios, Regional Birds, Mythicals, Ultra Beasts & Gen 8-9 DLC)
+	"raikou", "entei", "tornadus", "thundurus",
+	"articuno_galar", "zapdos_galar", "moltres_galar",
+	"mew", "manaphy", "keldeo", "genesect", "jirachi",
+	"meloetta", "hoopa", "volcanion", "marshadow", "zeraora",
+	"nihilego", "buzzwole", "pheromosa", "xurkitree", "celesteela",
+	"kartana", "guzzlord", "stakataka", "blacephalon", "poipole", "naganadel",
+	"kubfu", "urshifu", "okidogi", "munkidori", "fezandipiti", "pecharunt",
+	"walking_wake", "iron_leaves", "gouging_fire", "raging_bolt", "iron_boulder", "iron_crown",
+	# Wave 5 — Final Completionist Wrap-Up (9 Remaining Species)
+	"type_null", "silvally", "magearna", "meltan", "melmetal", "zarude", "phione", "cosmog", "cosmoem",
 ]
 
 const PLAYER_WALK_SPEED: float = 4.6
@@ -121,6 +132,7 @@ var _dlg_open: bool = false
 var _hidden_hud_layers: Array[CanvasLayer] = []
 var _hidden_hud_controls: Array[Control] = []
 var _pixel_spark_tex: ImageTexture = null
+var _diamond_mote_tex: ImageTexture = null
 var _necrozma_prism_beams: Array[Sprite3D] = []
 var _necrozma_ultra_burst_active: bool = false
 
@@ -146,12 +158,40 @@ static func load_all_domain_blueprints(force_reload: bool = false) -> Dictionary
 	return _domains_cache
 
 
+const CANON_SPECIES_ALIASES: Dictionary = {
+	"galarian_articuno": "articuno_galar",
+	"galarian_zapdos": "zapdos_galar",
+	"galarian_moltres": "moltres_galar",
+	"apex_shadow_ho_oh": "shadow_ho_oh",
+	"meloetta_a": "meloetta",
+	"u_necrozma": "necrozma_ultra",
+}
+
+
+static func resolve_canonical_species_id(species_id: String) -> String:
+	var key := species_id.strip_edges().to_lower()
+	if CANON_SPECIES_ALIASES.has(key):
+		return str(CANON_SPECIES_ALIASES[key])
+	return key
+
+
 static func get_blueprint(species_id: String) -> Dictionary:
 	var all_bp := load_all_domain_blueprints()
-	var key := species_id.strip_edges().to_lower()
+	var key := resolve_canonical_species_id(species_id)
 	if all_bp.has(key):
 		return (all_bp[key] as Dictionary).duplicate(true)
+	var raw := species_id.strip_edges().to_lower()
+	if all_bp.has(raw):
+		return (all_bp[raw] as Dictionary).duplicate(true)
 	return {}
+
+
+func is_active_species_already_caught() -> bool:
+	if GameState == null or active_species_id.is_empty():
+		return false
+	if _is_ultra_necrozma_boss_pending():
+		return false
+	return GameState.is_species_caught(active_species_id)
 
 
 func set_input_locked(locked: bool) -> void:
@@ -195,7 +235,7 @@ func assemble_domain(species_id: String) -> Dictionary:
 	## dimension for `species_id` from res://data/legendary_canon_domains.json.
 	_clear_domain_nodes()
 
-	active_species_id = species_id.strip_edges().to_lower()
+	active_species_id = resolve_canonical_species_id(species_id)
 	active_blueprint = get_blueprint(active_species_id)
 	if active_blueprint.is_empty():
 		push_warning("[CanonDomainAssembler] No blueprint for '%s'; falling back to 'giratina'." % active_species_id)
@@ -424,14 +464,28 @@ func _setup_environment_and_camera() -> void:
 	pm.initial_velocity_max = 0.50
 	ambient_particles.process_material = pm
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.08, 0.08)
+	qm.size = Vector2(0.09, 0.09)
+	if _diamond_mote_tex == null:
+		var m_img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+		m_img.fill(Color(0, 0, 0, 0))
+		for p: Vector2i in [
+			Vector2i(2, 0), Vector2i(2, 4), Vector2i(0, 2), Vector2i(4, 2),
+			Vector2i(2, 1), Vector2i(2, 3), Vector2i(1, 2), Vector2i(3, 2),
+			Vector2i(2, 2),
+		]:
+			var a := 1.0 if p == Vector2i(2, 2) else (0.78 if (absi(p.x - 2) + absi(p.y - 2) == 1) else 0.42)
+			m_img.set_pixelv(p, Color(1.0, 1.0, 1.0, a))
+		_diamond_mote_tex = ImageTexture.create_from_image(m_img)
 	var emat := StandardMaterial3D.new()
-	emat.albedo_color = accent.lightened(0.25)
-	emat.emission_enabled = true
-	emat.emission = accent
-	emat.emission_energy_multiplier = 2.2
+	emat.albedo_texture = _diamond_mote_tex
+	emat.albedo_color = accent.lightened(0.28)
+	emat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	emat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	emat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	emat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	emat.billboard_keep_scale = true
 	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	emat.disable_fog = true
 	qm.material = emat
 	ambient_particles.draw_pass_1 = qm
 	add_child(ambient_particles)
@@ -485,17 +539,22 @@ func _add_cyl(parent: Node3D, top_r: float, bot_r: float, h: float, segs: int, p
 func _add_glow_ring(parent: Node3D, inner_r: float, outer_r: float, pos: Vector3, glow_col: Color, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
 	var tr := MeshInstance3D.new()
 	var tm := TorusMesh.new()
-	tm.inner_radius = inner_r
-	tm.outer_radius = outer_r
-	tm.rings = 28
+	var mid_r := (inner_r + outer_r) * 0.5
+	var half_w := minf((outer_r - inner_r) * 0.32, 0.032)
+	tm.inner_radius = maxf(0.05, mid_r - half_w)
+	tm.outer_radius = mid_r + half_w
+	tm.rings = 40
+	tm.ring_segments = 10
 	tr.mesh = tm
 	tr.position = pos
 	tr.rotation_degrees = rot_deg
 	var gm := StandardMaterial3D.new()
-	gm.albedo_color = glow_col.lightened(0.22)
+	var c := glow_col.lightened(0.18)
+	gm.albedo_color = Color(c.r, c.g, c.b, 0.44)
+	gm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	gm.emission_enabled = true
 	gm.emission = glow_col
-	gm.emission_energy_multiplier = 2.3
+	gm.emission_energy_multiplier = 1.05
 	gm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	tr.material_override = gm
 	tr.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -716,6 +775,91 @@ func _resolve_backdrop_asset_for_domain() -> Dictionary:
 			return { "file": "bg_dreaded_den.png", "tint": Color.WHITE }
 		"terapagos":
 			return { "file": "bg_area_zero_underdepths.png", "tint": Color.WHITE }
+		# Wave 4 — Group A: Missing Trio & Regional Bird Members
+		"raikou":
+			return { "file": "bg_burned_tower_raikou.png", "tint": Color.WHITE }
+		"entei":
+			return { "file": "bg_burned_tower_entei.png", "tint": Color.WHITE }
+		"tornadus":
+			return { "file": "bg_abundant_tornadus.png", "tint": Color.WHITE }
+		"thundurus":
+			return { "file": "bg_abundant_thundurus.png", "tint": Color.WHITE }
+		"articuno_galar":
+			return { "file": "bg_dyna_articuno_g.png", "tint": Color.WHITE }
+		"zapdos_galar":
+			return { "file": "bg_dyna_zapdos_g.png", "tint": Color.WHITE }
+		"moltres_galar":
+			return { "file": "bg_dyna_moltres_g.png", "tint": Color.WHITE }
+		# Wave 4 — Group B: Canonical & Themed Mythicals
+		"mew":
+			return { "file": "bg_faraway_island.png", "tint": Color.WHITE }
+		"manaphy":
+			return { "file": "bg_seaside_hollow.png", "tint": Color.WHITE }
+		"keldeo":
+			return { "file": "bg_ballimere_lake.png", "tint": Color.WHITE }
+		"genesect":
+			return { "file": "bg_p2_laboratory.png", "tint": Color.WHITE }
+		"jirachi":
+			return { "file": "bg_wishmaker_hill.png", "tint": Color.WHITE }
+		"meloetta":
+			return { "file": "bg_castelia_stage.png", "tint": Color.WHITE }
+		"hoopa":
+			return { "file": "bg_hoopa_desert_ruins.png", "tint": Color.WHITE }
+		"volcanion":
+			return { "file": "bg_volcanion_caldera.png", "tint": Color.WHITE }
+		"marshadow":
+			return { "file": "bg_alolan_dojo_courtyard.png", "tint": Color.WHITE }
+		"zeraora":
+			return { "file": "bg_zeraora_canyon.png", "tint": Color.WHITE }
+		# Wave 4 — Group C: Gen 7 Ultra Beasts — Ultra Space Wilds
+		"nihilego":
+			return { "file": "bg_ultra_deep_sea.png", "tint": Color.WHITE }
+		"buzzwole":
+			return { "file": "bg_ultra_jungle.png", "tint": Color.WHITE }
+		"pheromosa":
+			return { "file": "bg_ultra_desert.png", "tint": Color.WHITE }
+		"xurkitree":
+			return { "file": "bg_ultra_plant.png", "tint": Color.WHITE }
+		"celesteela":
+			return { "file": "bg_ultra_crater.png", "tint": Color.WHITE }
+		"kartana":
+			return { "file": "bg_ultra_forest.png", "tint": Color.WHITE }
+		"guzzlord":
+			return { "file": "bg_ultra_ruin.png", "tint": Color.WHITE }
+		"stakataka":
+			return { "file": "bg_poni_grove_stakataka.png", "tint": Color.WHITE }
+		"blacephalon":
+			return { "file": "bg_poni_grove_blacephalon.png", "tint": Color.WHITE }
+		"poipole":
+			return { "file": "bg_ultra_megalopolis_poipole.png", "tint": Color.WHITE }
+		"naganadel":
+			return { "file": "bg_ultra_megalopolis_naganadel.png", "tint": Color.WHITE }
+		# Wave 4 — Group D: Gen 8-9 DLC Static Encounters
+		"kubfu":
+			return { "file": "bg_tower_waters.png", "tint": Color.WHITE }
+		"urshifu":
+			return { "file": "bg_tower_darkness.png", "tint": Color.WHITE }
+		"okidogi", "munkidori", "fezandipiti":
+			return { "file": "bg_loyalty_plaza.png", "tint": Color(1.00, 1.00, 1.00) if active_species_id == "okidogi" else (Color(0.95, 0.96, 1.06) if active_species_id == "munkidori" else Color(1.06, 0.94, 1.02)) }
+		"pecharunt":
+			return { "file": "bg_oni_mountain_pecharunt.png", "tint": Color.WHITE }
+		"walking_wake", "gouging_fire", "raging_bolt":
+			return { "file": "bg_area_zero_crater_past.png", "tint": Color(0.94, 1.02, 1.06) if active_species_id == "walking_wake" else (Color(1.06, 0.96, 0.90) if active_species_id == "gouging_fire" else Color(1.04, 1.02, 0.90)) }
+		"iron_leaves", "iron_boulder", "iron_crown":
+			return { "file": "bg_area_zero_crater_future.png", "tint": Color(0.94, 1.06, 0.98) if active_species_id == "iron_leaves" else (Color(1.05, 0.96, 0.96) if active_species_id == "iron_boulder" else Color(0.92, 1.00, 1.08)) }
+		# Wave 5 — Final Completionist Wrap-Up
+		"type_null", "silvally":
+			return { "file": "bg_aether_conservation_lab.png", "tint": Color(0.96, 0.98, 1.02) if active_species_id == "type_null" else Color(1.02, 1.01, 0.98) }
+		"magearna":
+			return { "file": "bg_clockwork_workshop.png", "tint": Color.WHITE }
+		"meltan", "melmetal":
+			return { "file": "bg_ancient_foundry.png", "tint": Color(1.00, 1.00, 1.00) if active_species_id == "meltan" else Color(1.04, 1.00, 0.94) }
+		"zarude":
+			return { "file": "bg_forest_of_focus.png", "tint": Color.WHITE }
+		"phione":
+			return { "file": "bg_seaside_hollow_phione.png", "tint": Color.WHITE }
+		"cosmog", "cosmoem":
+			return { "file": "bg_lake_sunne_moone.png", "tint": Color(0.96, 1.00, 1.06) if active_species_id == "cosmog" else Color(1.04, 1.00, 0.96) }
 	# Non-flagship Canon Domains also receive a rich tinted 16-bit HD-2D panoramic backdrop (zero flat solid skies!)
 	var tint := _pal_color("sky_bottom", Color("#4A5878")).lerp(Color.WHITE, 0.55)
 	if entrance_vfx_id == "magma_breach":
@@ -743,11 +887,10 @@ func _build_hd2d_panoramic_backdrop() -> void:
 	var mi := MeshInstance3D.new()
 	mi.name = "HD2DPanoramicSkyBackdrop"
 	var qm := QuadMesh.new()
-	qm.size = Vector2(26.4, 14.85) # Exact 16:9 panoramic plane filling camera frustum with true 3D parallax
+	# Full-bleed panoramic sky mounted cleanly to the camera frustum at far depth (z=-34m)
+	# so ZERO empty void borders ever appear during approach walks OR summit climaxes!
+	qm.size = Vector2(46.0, 25.88)
 	mi.mesh = qm
-	# Aligned cleanly along the -16.5° climax camera sightline so upper sky vortices & god-rays sit centered behind the boss
-	mi.position = Vector3(0.0, _boss_dais_y - 1.55, -16.5)
-	mi.rotation_degrees = Vector3(-11.0, 0.0, 0.0)
 	var mat := StandardMaterial3D.new()
 	mat.albedo_texture = tex
 	mat.albedo_color = info.get("tint", Color.WHITE) as Color
@@ -757,7 +900,12 @@ func _build_hd2d_panoramic_backdrop() -> void:
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mi.material_override = mat
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mi)
+	if is_instance_valid(camera):
+		mi.position = Vector3(0.0, 0.0, -34.0)
+		camera.add_child(mi)
+	else:
+		mi.position = Vector3(0.0, _boss_dais_y - 1.55, -24.0)
+		add_child(mi)
 	_backdrop_mesh = mi
 
 
@@ -840,6 +988,57 @@ func _build_floor_layout(layout_id: String) -> void:
 		"chi_yu": "altar_ruin_shrine.png",
 		"ogerpon": "altar_dreaded_den.png",
 		"terapagos": "altar_underdepths.png",
+		# Wave 4 Completionist Altars
+		"raikou": "altar_burned_tower.png",
+		"entei": "altar_burned_tower.png",
+		"tornadus": "altar_abundant_shrine.png",
+		"thundurus": "altar_abundant_shrine.png",
+		"articuno_galar": "altar_dyna_tree.png",
+		"zapdos_galar": "altar_dyna_tree.png",
+		"moltres_galar": "altar_dyna_tree.png",
+		"mew": "altar_faraway_island.png",
+		"manaphy": "altar_seaside_hollow.png",
+		"keldeo": "altar_ballimere_lake.png",
+		"genesect": "altar_p2_lab.png",
+		"jirachi": "altar_wishmaker_hill.png",
+		"meloetta": "altar_castelia_stage.png",
+		"hoopa": "altar_hoopa_desert.png",
+		"volcanion": "altar_volcanion_caldera.png",
+		"marshadow": "altar_alolan_dojo.png",
+		"zeraora": "altar_zeraora_canyon.png",
+		"nihilego": "altar_ultra_deep_sea.png",
+		"buzzwole": "altar_ultra_jungle.png",
+		"pheromosa": "altar_ultra_desert.png",
+		"xurkitree": "altar_ultra_plant.png",
+		"celesteela": "altar_ultra_crater.png",
+		"kartana": "altar_ultra_forest.png",
+		"guzzlord": "altar_ultra_ruin.png",
+		"stakataka": "altar_poni_grove.png",
+		"blacephalon": "altar_poni_grove.png",
+		"poipole": "altar_megalo_tower.png",
+		"naganadel": "altar_megalo_tower.png",
+		"kubfu": "altar_isle_tower_waters.png",
+		"urshifu": "altar_isle_tower_darkness.png",
+		"okidogi": "altar_loyalty_plaza.png",
+		"munkidori": "altar_loyalty_plaza.png",
+		"fezandipiti": "altar_loyalty_plaza.png",
+		"pecharunt": "altar_loyalty_plaza.png",
+		"walking_wake": "altar_area_zero.png",
+		"iron_leaves": "altar_area_zero.png",
+		"gouging_fire": "altar_area_zero.png",
+		"raging_bolt": "altar_area_zero.png",
+		"iron_boulder": "altar_area_zero.png",
+		"iron_crown": "altar_area_zero.png",
+		# Wave 5 Final Completionist Altars
+		"type_null": "altar_aether_lab.png",
+		"silvally": "altar_aether_lab.png",
+		"magearna": "altar_clockwork_workshop.png",
+		"meltan": "altar_ancient_foundry.png",
+		"melmetal": "altar_ancient_foundry.png",
+		"zarude": "altar_forest_of_focus.png",
+		"phione": "altar_seaside_tidepool.png",
+		"cosmog": "altar_lake_sunne_moone.png",
+		"cosmoem": "altar_lake_sunne_moone.png",
 	}
 	var flagship_altar := str(altar_tex_map.get(active_species_id, ""))
 	var altar_tint := Color.WHITE
@@ -858,6 +1057,21 @@ func _build_floor_layout(layout_id: String) -> void:
 		"chien_pao": altar_tint = Color("#B8E4FF")
 		"ting_lu": altar_tint = Color("#E8C496")
 		"chi_yu": altar_tint = Color("#D8A6B8")
+		"raikou": altar_tint = Color("#FFF0A6")
+		"entei": altar_tint = Color("#FFB894")
+		"tornadus": altar_tint = Color("#B8F2CE")
+		"thundurus": altar_tint = Color("#B6DCFF")
+		"articuno_galar": altar_tint = Color("#E4B6FF")
+		"zapdos_galar": altar_tint = Color("#FFCEA0")
+		"moltres_galar": altar_tint = Color("#F0A0B8")
+		"poipole", "naganadel": altar_tint = Color("#D8A6FF")
+		"pecharunt": altar_tint = Color("#D8A2F4")
+		"walking_wake": altar_tint = Color("#A8ECFF")
+		"gouging_fire": altar_tint = Color("#FFD0A6")
+		"raging_bolt": altar_tint = Color("#FFF0A8")
+		"iron_leaves": altar_tint = Color("#B2F8CA")
+		"iron_boulder": altar_tint = Color("#F2C2A8")
+		"iron_crown": altar_tint = Color("#AEE6FF")
 
 	match layout_id:
 		"floating_islands":
@@ -1029,24 +1243,19 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 	match species_key:
 		"rayquaza":
 			# --- SKY PILLAR SUMMIT ---
-			# 1. Curved carved stone dragon-motif balustrade crowning the rear crescent of the circular altar
-			var bal := _add_hd2d_prop_sprite(props_root, "prop_sky_dragon_balustrade.png", Vector3(0.0, dais_y + 0.86, dais_z - 2.35), 2.15)
-			if bal != null:
-				_spawned_prop_count += 1
-
-			# 2. Twin massive glyph-carved jade-and-stone foreground pillars framing far-left and far-right!
+			# 1. Twin slender handcrafted carved jade & dragon-relief foreground temple columns framing left & right cleanly!
 			for side: float in [-1.0, 1.0]:
-				var col_sp := _add_hd2d_prop_sprite(props_root, "prop_sky_pillar_col.png", Vector3(side * 2.74, dais_y + 1.48, dais_z + 3.05), 4.90)
+				var col_sp := _add_hd2d_prop_sprite(props_root, "prop_sky_pillar_col.png", Vector3(side * 3.35, dais_y + 1.85, dais_z + 1.05), 3.90)
 				if col_sp != null:
 					col_sp.flip_h = (side > 0.0)
 					_spawned_prop_count += 1
 
-			# 3. Organic floating mossy rock crags drifting naturally in the storm clouds (ZERO rectangular blocks!)
+			# 2. Organic handcrafted floating mossy limestone sky-island crags drifting gracefully in the storm clouds!
 			var crag_specs: Array[Array] = [
-				[Vector3(-3.25, dais_y + 2.05, dais_z - 1.55), 1.68, 0.0, false],
-				[Vector3(3.35, dais_y + 2.35, dais_z - 1.95), 1.85, 2.1, true],
-				[Vector3(-4.35, dais_y + 3.25, dais_z - 3.65), 1.32, 1.2, true],
-				[Vector3(4.45, dais_y + 1.35, dais_z - 0.85), 1.22, 3.6, false],
+				[Vector3(-3.45, dais_y + 2.05, dais_z - 1.65), 1.48, 0.0, false],
+				[Vector3(3.45, dais_y + 2.25, dais_z - 1.95), 1.62, 2.1, true],
+				[Vector3(-4.55, dais_y + 3.05, dais_z - 3.65), 1.18, 1.2, true],
+				[Vector3(4.55, dais_y + 1.35, dais_z - 0.95), 1.12, 3.6, false],
 			]
 			for cs in crag_specs:
 				var sp := _add_hd2d_prop_sprite(props_root, "prop_sky_floating_crag.png", cs[0] as Vector3, float(cs[1]))
@@ -1055,42 +1264,37 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 					_animated_props.append({ "node": sp, "kind": "float", "base_y": sp.position.y, "phase": float(cs[2]), "speed": 1.15 })
 					_spawned_prop_count += 1
 
-			# 4. Radiant volumetric golden-emerald sunlight shafts pouring down through the storm vortex!
+			# 3. Radiant volumetric golden-emerald sunlight shafts pouring down through the storm vortex!
 			for b_spec: Array in [
-				[Vector3(0.0, dais_y + 2.75, dais_z - 0.65), 6.2, Color(0.88, 1.0, 0.82, 0.32), Vector3(0.0, 0.0, 0.0)],
-				[Vector3(-1.35, dais_y + 2.95, dais_z - 1.20), 6.4, Color(0.68, 1.0, 0.88, 0.22), Vector3(0.0, 0.0, -14.0)],
-				[Vector3(1.35, dais_y + 2.95, dais_z - 1.20), 6.4, Color(1.0, 0.96, 0.72, 0.22), Vector3(0.0, 0.0, 14.0)],
+				[Vector3(0.0, dais_y + 2.75, dais_z - 0.65), 6.2, Color(0.88, 1.0, 0.82, 0.28), Vector3(0.0, 0.0, 0.0)],
+				[Vector3(-1.35, dais_y + 2.95, dais_z - 1.20), 6.4, Color(0.68, 1.0, 0.88, 0.18), Vector3(0.0, 0.0, -14.0)],
+				[Vector3(1.35, dais_y + 2.95, dais_z - 1.20), 6.4, Color(1.0, 0.96, 0.72, 0.18), Vector3(0.0, 0.0, 14.0)],
 			]:
 				var bm := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", b_spec[0] as Vector3, float(b_spec[1]), b_spec[2] as Color, BaseMaterial3D.BILLBOARD_DISABLED, true, b_spec[3] as Vector3)
 				if bm != null:
 					_animated_props.append({ "node": bm, "kind": "pulse_alpha", "base_y": (b_spec[2] as Color).a, "phase": bm.position.x, "speed": 1.4 })
 
-			# 5. Subtle drifting emerald mist wisps around the dragon-altar perimeter
+			# 4. Subtle drifting emerald mist wisps around the dragon-altar perimeter
 			for side: float in [-1.0, 1.0]:
-				var mist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.55, dais_y + 0.34, dais_z + 0.45), 0.76, Color(0.55, 0.98, 0.86, 0.18), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				var mist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.55, dais_y + 0.34, dais_z + 0.45), 0.76, Color(0.55, 0.98, 0.86, 0.16), BaseMaterial3D.BILLBOARD_DISABLED, true)
 				if mist != null:
 					_animated_props.append({ "node": mist, "kind": "float", "base_y": mist.position.y, "phase": side * 1.5, "speed": 1.6 })
 
 		"giratina":
 			# --- DISTORTION WORLD ---
-			# 1. Shattered curved obsidian parapet arc framing the cracked crimson rune altar
-			var par := _add_hd2d_prop_sprite(props_root, "prop_distortion_parapet.png", Vector3(0.0, dais_y + 0.80, dais_z - 2.25), 1.92)
-			if par != null:
-				_spawned_prop_count += 1
-
-			# 2. Jagged foreground obsidian monoliths veined with glowing crimson energy!
+			# 1. Towering handcrafted obsidian crystalline spire monoliths framing left & right cleanly!
 			for side: float in [-1.0, 1.0]:
-				var mono := _add_hd2d_prop_sprite(props_root, "prop_distortion_monolith.png", Vector3(side * 2.74, dais_y + 1.38, dais_z + 2.95), 4.65)
+				var mono := _add_hd2d_prop_sprite(props_root, "prop_distortion_monolith.png", Vector3(side * 3.35, dais_y + 1.85, dais_z + 1.05), 3.90)
 				if mono != null:
 					mono.flip_h = (side > 0.0)
 					_spawned_prop_count += 1
 
-			# 3. Gravity-defying floating obsidian/crimson crystal crags + upside-down mist waterfalls!
+			# 2. Handcrafted floating shattered obsidian & amethyst antimatter crags!
 			var d_crags: Array[Array] = [
-				[Vector3(-3.05, dais_y + 2.10, dais_z - 1.35), 2.05, 0.4, false, 0.0],
-				[Vector3(3.10, dais_y + 2.25, dais_z - 1.65), 2.15, 2.5, true, 0.0],
-				[Vector3(-4.05, dais_y + 3.15, dais_z - 3.30), 1.48, 1.6, true, 0.0],
-				[Vector3(4.10, dais_y + 1.25, dais_z - 0.70), 1.38, 3.9, false, 0.0],
+				[Vector3(-3.35, dais_y + 2.05, dais_z - 1.45), 1.65, 0.4, false, 0.0],
+				[Vector3(3.35, dais_y + 2.20, dais_z - 1.75), 1.72, 2.5, true, 0.0],
+				[Vector3(-4.35, dais_y + 3.05, dais_z - 3.30), 1.28, 1.6, true, 0.0],
+				[Vector3(4.35, dais_y + 1.30, dais_z - 0.80), 1.22, 3.9, false, 0.0],
 			]
 			for dc in d_crags:
 				var sp := _add_hd2d_prop_sprite(props_root, "prop_distortion_crag.png", dc[0] as Vector3, float(dc[1]), Color.WHITE, BaseMaterial3D.BILLBOARD_DISABLED, false, Vector3(0.0, 0.0, float(dc[4])))
@@ -1099,7 +1303,7 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 					_animated_props.append({ "node": sp, "kind": "float", "base_y": sp.position.y, "phase": float(dc[2]), "speed": 1.35 })
 					_spawned_prop_count += 1
 
-			# 4. Periodic crimson void lightning OmniLight3D pulse
+			# 3. Periodic crimson void lightning OmniLight3D pulse
 			_lightning_flash_light = OmniLight3D.new()
 			_lightning_flash_light.name = "DistortionCrimsonLightning"
 			_lightning_flash_light.position = Vector3(0.0, dais_y + 4.4, dais_z - 2.2)
@@ -1110,39 +1314,33 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 
 		"arceus":
 			# --- HALL OF ORIGIN ---
-			# 1. Curved white-marble & gold-inlaid celestial balustrade behind center dais
-			var mbal := _add_hd2d_prop_sprite(props_root, "prop_marble_balustrade.png", Vector3(0.0, dais_y + 0.78, dais_z - 2.45), 1.88)
-			if mbal != null:
-				_spawned_prop_count += 1
-
-			# 2. Twin massive fluted white-marble & gold foreground pillars framing left and right!
+			# 1. Twin graceful handcrafted fluted ivory-marble & gilded-gold temple columns framing left & right!
 			for side: float in [-1.0, 1.0]:
-				var mpil := _add_hd2d_prop_sprite(props_root, "prop_marble_pillar.png", Vector3(side * 2.68, dais_y + 1.48, dais_z + 3.05), 4.95)
+				var mpil := _add_hd2d_prop_sprite(props_root, "prop_marble_pillar.png", Vector3(side * 3.35, dais_y + 1.85, dais_z + 1.05), 3.95)
 				if mpil != null:
 					mpil.flip_h = (side > 0.0)
 					_spawned_prop_count += 1
 
-			# 3. Blinding volumetric Pillar of Creation light pouring softly down onto Arceus
-			var creation_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.85, dais_z - 0.85), 6.5, Color(1.0, 0.96, 0.78, 0.34), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			# 2. Radiant volumetric Pillar of Creation light pouring softly down onto Arceus
+			var creation_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.85, dais_z - 0.85), 6.5, Color(1.0, 0.96, 0.78, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
 			if creation_beam != null:
-				_animated_props.append({ "node": creation_beam, "kind": "pulse_alpha", "base_y": 0.34, "phase": 0.0, "speed": 1.3 })
+				_animated_props.append({ "node": creation_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.3 })
 
-			# 4. 18 BEVELED LUMINOUS ELEMENTAL PLATES ORBITING IN A CLEAN NON-OVERLAPPING SEMICIRCULAR HALO
-			#    strictly BELOW the top Shiny Aura Banner and strictly ABOVE the curved marble balustrade!
+			# 3. 18 ORNATE BEVELED GOLD-FRAMED ELEMENTAL TABLETS ORBITING IN A REGAL SEMICIRCULAR HALO
 			var plates_holder := Node3D.new()
 			plates_holder.name = "CanonProp_orbiting_plates_18"
-			plates_holder.position = Vector3(0.0, dais_y + 1.18, dais_z - 0.95)
+			plates_holder.position = Vector3(0.0, dais_y + 1.15, dais_z - 0.95)
 			props_root.add_child(plates_holder)
 			_spawned_prop_count += 1
 			for pi in range(18):
 				var frac := float(pi) / 17.0
-				var ang := lerpf(deg_to_rad(-176.0), deg_to_rad(-4.0), frac)
-				var rx := 2.92
+				var ang := lerpf(deg_to_rad(-174.0), deg_to_rad(-6.0), frac)
+				var rx := 3.05
 				var ry := 1.48
 				var px := cos(ang) * rx
 				var py := -sin(ang) * ry
 				var pz := -absf(cos(ang)) * 0.35
-				var p_sp := _add_hd2d_prop_sprite(plates_holder, "plate_%02d.png" % pi, Vector3(px, py, pz), 0.44, Color(1.04, 1.04, 1.04, 1.0))
+				var p_sp := _add_hd2d_prop_sprite(plates_holder, "plate_%02d.png" % pi, Vector3(px, py, pz), 0.38, Color(1.02, 1.02, 1.02, 1.0))
 				if p_sp != null:
 					_animated_props.append({ "node": p_sp, "kind": "float", "base_y": py, "phase": float(pi) * 0.42, "speed": 2.1 })
 
@@ -1236,16 +1434,13 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 
 		"dialga", "palkia":
 			# --- SPEAR PILLAR (SINNOH) ---
-			# Ancient Greco-Roman broken fluted marble columns + curved marble balustrade + overhead Temporal / Spatial Rift!
-			var sp_bal := _add_hd2d_prop_sprite(props_root, "prop_marble_balustrade.png", Vector3(0.0, dais_y + 0.76, dais_z - 2.38), 1.82)
-			if sp_bal != null:
-				_spawned_prop_count += 1
+			# Ancient Greco-Roman broken fluted marble columns + overhead Temporal / Spatial Rift!
 			for side: float in [-1.0, 1.0]:
-				var fg_col := _add_hd2d_prop_sprite(props_root, "prop_spear_broken_col.png", Vector3(side * 2.70, dais_y + 1.42, dais_z + 2.95), 4.75)
+				var fg_col := _add_hd2d_prop_sprite(props_root, "prop_marble_pillar.png", Vector3(side * 3.35, dais_y + 1.85, dais_z + 1.05), 3.95, Color(0.95, 0.96, 1.0))
 				if fg_col != null:
 					fg_col.flip_h = (side > 0.0)
 					_spawned_prop_count += 1
-				var bg_col := _add_hd2d_prop_sprite(props_root, "prop_spear_broken_col.png", Vector3(side * 3.35, dais_y + 1.32, dais_z - 1.50), 3.65, Color(0.92, 0.94, 1.0))
+				var bg_col := _add_hd2d_prop_sprite(props_root, "prop_spear_broken_col.png", Vector3(side * 3.45, dais_y + 1.62, dais_z - 1.50), 3.35, Color(0.92, 0.94, 1.0))
 				if bg_col != null:
 					bg_col.flip_h = (side < 0.0)
 					_spawned_prop_count += 1
@@ -2226,6 +2421,526 @@ func _build_flagship_hd2d_biome(species_key: String) -> void:
 				if bm != null:
 					_animated_props.append({ "node": bm, "kind": "pulse_alpha", "base_y": (b_spec[2] as Color).a, "phase": bm.position.x, "speed": 1.4 })
 
+		# ======================================================================
+		# WAVE 4 — GROUP A: MISSING TRIO & REGIONAL BIRD MEMBERS
+		# ======================================================================
+		"raikou", "entei":
+			# --- BURNED TOWER / TRACKLESS FOREST (JOHTO) ---
+			# Charred timber ruins + golden-blue storm lightning (Raikou) or glowing volcanic embers (Entei)!
+			var is_rk := (species_key == "raikou")
+			for side: float in [-1.0, 1.0]:
+				var beam_col := _add_hd2d_prop_sprite(props_root, "prop_burned_timber_pillar.png", Vector3(side * 3.15, dais_y + 1.48, dais_z + 2.75), 4.55, Color("#A8A0B8") if is_rk else Color("#C89684"))
+				if beam_col != null:
+					beam_col.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var fx := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png" if is_rk else "prop_white_flame_plume.png", Vector3(side * 2.00, dais_y + (2.15 if is_rk else 1.25), dais_z - 0.85), 1.85, Color(1.0, 0.92, 0.36, 0.92) if is_rk else Color(1.0, 0.44, 0.16, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -14.0) if is_rk else Vector3.ZERO)
+				if fx != null:
+					_animated_props.append({ "node": fx, "kind": "flicker", "base_y": 0.90, "phase": side * 1.5, "speed": 7.8 if is_rk else 5.2 })
+					_spawned_prop_count += 1
+			var bt_col := Color(0.68, 0.88, 1.0, 0.30) if is_rk else Color(1.0, 0.56, 0.24, 0.32)
+			var bt_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, bt_col, BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if bt_beam != null:
+				_animated_props.append({ "node": bt_beam, "kind": "pulse_alpha", "base_y": bt_col.a, "phase": 0.0, "speed": 1.6 })
+
+		"tornadus", "thundurus":
+			# --- ABUNDANT SHRINE / STORM PEAKS (UNOVA) ---
+			# High-altitude storm shrine flanked by swirling emerald cyclone clouds (Tornadus) or azure lightning (Thundurus)!
+			var is_tor := (species_key == "tornadus")
+			for side: float in [-1.0, 1.0]:
+				var cloud := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.55, dais_y + 1.85, dais_z - 1.35), 1.65, Color(0.56, 1.0, 0.78, 0.42) if is_tor else Color(0.46, 0.78, 1.0, 0.42), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if cloud != null:
+					cloud.flip_h = (side > 0.0)
+					_animated_props.append({ "node": cloud, "kind": "float", "base_y": cloud.position.y, "phase": side * 1.5, "speed": 2.4 })
+					_spawned_prop_count += 1
+				var fx2 := _add_hd2d_prop_sprite(props_root, "prop_waterfall_spray.png" if is_tor else "prop_electric_arc_gold.png", Vector3(side * 2.05, dais_y + 2.20, dais_z - 0.75), 1.95, Color(0.62, 1.0, 0.80, 0.68) if is_tor else Color(0.48, 0.86, 1.0, 0.94), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -18.0))
+				if fx2 != null:
+					_animated_props.append({ "node": fx2, "kind": "flicker", "base_y": 0.86, "phase": side * 1.6, "speed": 6.4 if is_tor else 8.2 })
+					_spawned_prop_count += 1
+			var ab_col := Color(0.52, 1.0, 0.76, 0.30) if is_tor else Color(0.46, 0.82, 1.0, 0.32)
+			var ab_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, ab_col, BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if ab_beam != null:
+				_animated_props.append({ "node": ab_beam, "kind": "pulse_alpha", "base_y": ab_col.a, "phase": 0.0, "speed": 1.6 })
+
+		"articuno_galar", "zapdos_galar", "moltres_galar":
+			# --- DYNA TREE HILL (CROWN TUNDRA) ---
+			# Unobstructed giant crimson Dyna Tree canopy with drifting crimson cherry petals + Psychic / Fighting / Dark elemental flares!
+			var gb_col := Color("#D872FF") if species_key == "articuno_galar" else (Color("#FF9238") if species_key == "zapdos_galar" else Color("#FF3468"))
+			for dp: Array in [
+				[Vector3(-2.35, dais_y + 2.55, dais_z - 0.70), 0.36, 0.2, -18.0],
+				[Vector3(2.35, dais_y + 2.40, dais_z - 0.80), 0.34, 1.7, 22.0],
+				[Vector3(-1.55, dais_y + 1.65, dais_z + 0.55), 0.30, 2.9, 14.0],
+				[Vector3(1.65, dais_y + 2.85, dais_z - 1.25), 0.32, 0.9, -24.0],
+			]:
+				var pet := _add_hd2d_prop_sprite(props_root, "prop_autumn_maple_leaf.png", dp[0] as Vector3, float(dp[1]), Color("#FF5A8A"), BaseMaterial3D.BILLBOARD_DISABLED, false, Vector3(0.0, 0.0, float(dp[3])))
+				if pet != null:
+					_animated_props.append({ "node": pet, "kind": "float", "base_y": pet.position.y, "phase": float(dp[2]), "speed": 1.8 })
+					_spawned_prop_count += 1
+			for side: float in [-1.0, 1.0]:
+				var aura := _add_hd2d_prop_sprite(props_root, "prop_psychic_arc.png" if species_key == "articuno_galar" else ("prop_electric_arc_gold.png" if species_key == "zapdos_galar" else "prop_white_flame_plume.png"), Vector3(side * 2.05, dais_y + 2.05, dais_z - 0.90), 1.80, Color(gb_col.r, gb_col.g, gb_col.b, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -14.0))
+				if aura != null:
+					_animated_props.append({ "node": aura, "kind": "flicker", "base_y": 0.88, "phase": side * 1.5, "speed": 6.8 })
+					_spawned_prop_count += 1
+			var gb_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(gb_col.r, gb_col.g, gb_col.b, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if gb_beam != null:
+				_animated_props.append({ "node": gb_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.5 })
+
+		# ======================================================================
+		# WAVE 4 — GROUP B: CANONICAL & THEMED MYTHICALS
+		# ======================================================================
+		"mew":
+			# --- FARAWAY ISLAND (HOENN) ---
+			# Unobstructed overgrown emerald jungle ruins with delicate pink psychic light orbs, drifting petals & sunlit god rays!
+			for side: float in [-1.0, 1.0]:
+				var orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 1.95, dais_y + 2.25, dais_z - 0.85), 0.68, Color(1.0, 0.68, 0.88, 0.84), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if orb != null:
+					_animated_props.append({ "node": orb, "kind": "float", "base_y": orb.position.y, "phase": side * 1.4, "speed": 1.8 })
+					_spawned_prop_count += 1
+				var j_mist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.45, dais_y + 0.50, dais_z - 1.15), 1.25, Color(0.66, 1.0, 0.78, 0.24), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if j_mist != null:
+					_animated_props.append({ "node": j_mist, "kind": "float", "base_y": j_mist.position.y, "phase": side * 1.5, "speed": 1.4 })
+					_spawned_prop_count += 1
+			for mp: Array in [
+				[Vector3(-2.15, dais_y + 2.45, dais_z - 0.65), 0.34, 0.3],
+				[Vector3(2.15, dais_y + 2.30, dais_z - 0.75), 0.32, 1.9],
+			]:
+				var psp := _add_hd2d_prop_sprite(props_root, "prop_gracidea_petal.png", mp[0] as Vector3, float(mp[1]), Color("#FFC4E2"))
+				if psp != null:
+					_animated_props.append({ "node": psp, "kind": "float", "base_y": psp.position.y, "phase": float(mp[2]), "speed": 1.7 })
+					_spawned_prop_count += 1
+			var mew_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.76, 1.0, 0.82, 0.32), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if mew_beam != null:
+				_animated_props.append({ "node": mew_beam, "kind": "pulse_alpha", "base_y": 0.32, "phase": 0.0, "speed": 1.3 })
+
+		"manaphy", "keldeo":
+			# --- SEASIDE HOLLOW (HISUI) / BALLIMERE LAKE (UNOVA/GALAR) ---
+			# Glowing sea-cave caustics or misty lakeside stones with shimmering cyan mist & water-light shafts!
+			var is_man := (species_key == "manaphy")
+			for side: float in [-1.0, 1.0]:
+				var spray := _add_hd2d_prop_sprite(props_root, "prop_waterfall_spray.png", Vector3(side * 2.45, dais_y + 0.65, dais_z - 1.85), 1.75, Color(0.56, 0.96, 1.0, 0.38), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if spray != null:
+					spray.flip_h = (side > 0.0)
+					_animated_props.append({ "node": spray, "kind": "float", "base_y": spray.position.y, "phase": side * 1.5, "speed": 2.0 })
+					_spawned_prop_count += 1
+				var orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 1.95, dais_y + 2.15, dais_z - 0.85), 0.72, Color(0.46, 0.92, 1.0, 0.84) if is_man else Color(0.68, 0.96, 1.0, 0.82), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if orb != null:
+					_animated_props.append({ "node": orb, "kind": "float", "base_y": orb.position.y, "phase": side * 1.6, "speed": 1.9 })
+					_spawned_prop_count += 1
+			var wa_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.54, 0.94, 1.0, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if wa_beam != null:
+				_animated_props.append({ "node": wa_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.4 })
+
+		"genesect":
+			# --- P2 LABORATORY (UNOVA) ---
+			# Flanking glowing cyan Plasma Cryo-Containment Cylinders + high-voltage arcs!
+			for side: float in [-1.0, 1.0]:
+				var tube := _add_hd2d_prop_sprite(props_root, "prop_p2_cryo_tube.png", Vector3(side * 2.95, dais_y + 1.38, dais_z - 1.35), 2.95)
+				if tube != null:
+					tube.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var arc := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png", Vector3(side * 2.10, dais_y + 2.10, dais_z - 0.75), 1.65, Color(1.0, 0.32, 0.56, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -12.0))
+				if arc != null:
+					_animated_props.append({ "node": arc, "kind": "flicker", "base_y": 0.88, "phase": side * 1.5, "speed": 7.4 })
+					_spawned_prop_count += 1
+			var g_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.48, 0.90, 1.0, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if g_beam != null:
+				_animated_props.append({ "node": g_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.6 })
+
+		"jirachi":
+			# --- STARLIT WISHMAKER HILL ---
+			# Unobstructed moonlit hilltop with painted wish-ribbon standing stones + orbiting starlight wisps & golden-cyan comet rays!
+			for side: float in [-1.0, 1.0]:
+				var star := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.05, dais_y + 2.45, dais_z - 0.85), 0.72, Color(1.0, 0.92, 0.46, 0.90), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if star != null:
+					_animated_props.append({ "node": star, "kind": "float", "base_y": star.position.y, "phase": side * 1.5, "speed": 1.8 })
+					_spawned_prop_count += 1
+				var wish_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.75, dais_y + 1.45, dais_z - 1.25), 0.54, Color(0.56, 0.96, 1.0, 0.84), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if wish_orb != null:
+					_animated_props.append({ "node": wish_orb, "kind": "float", "base_y": wish_orb.position.y, "phase": side * 2.3, "speed": 2.1 })
+					_spawned_prop_count += 1
+			for jb: Array in [
+				[Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.5, Color(1.0, 0.92, 0.56, 0.34), Vector3.ZERO],
+				[Vector3(-1.35, dais_y + 3.00, dais_z - 1.25), 6.2, Color(0.56, 0.94, 1.0, 0.22), Vector3(0.0, 0.0, -14.0)],
+				[Vector3(1.35, dais_y + 3.00, dais_z - 1.25), 6.2, Color(1.0, 0.94, 0.62, 0.22), Vector3(0.0, 0.0, 14.0)],
+			]:
+				var j_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", jb[0] as Vector3, float(jb[1]), jb[2] as Color, BaseMaterial3D.BILLBOARD_DISABLED, true, jb[3] as Vector3)
+				if j_beam != null:
+					_animated_props.append({ "node": j_beam, "kind": "pulse_alpha", "base_y": (jb[2] as Color).a, "phase": j_beam.position.x, "speed": 1.4 })
+
+		"meloetta":
+			# --- CASTELIA MUSICAL STAGE (UNOVA) ---
+			# Soft layered volumetric golden & emerald theater spotlights framing Meloetta cleanly over the painted velvet stage!
+			for mb: Array in [
+				[Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(1.0, 0.92, 0.58, 0.36), Vector3.ZERO],
+				[Vector3(-1.85, dais_y + 2.85, dais_z - 1.25), 6.0, Color(0.58, 1.0, 0.78, 0.24), Vector3(0.0, 0.0, -14.0)],
+				[Vector3(1.85, dais_y + 2.85, dais_z - 1.25), 6.0, Color(0.58, 1.0, 0.78, 0.24), Vector3(0.0, 0.0, 14.0)],
+			]:
+				var sp_b := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", mb[0] as Vector3, float(mb[1]), mb[2] as Color, BaseMaterial3D.BILLBOARD_DISABLED, true, mb[3] as Vector3)
+				if sp_b != null:
+					_animated_props.append({ "node": sp_b, "kind": "pulse_alpha", "base_y": (mb[2] as Color).a, "phase": sp_b.position.x, "speed": 1.5 })
+					_spawned_prop_count += 1
+			for side: float in [-1.0, 1.0]:
+				var m_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 1.95, dais_y + 2.20, dais_z - 0.85), 0.68, Color(0.64, 1.0, 0.80, 0.84) if side < 0.0 else Color(1.0, 0.86, 0.52, 0.84), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if m_orb != null:
+					_animated_props.append({ "node": m_orb, "kind": "float", "base_y": m_orb.position.y, "phase": side * 1.6, "speed": 1.8 })
+					_spawned_prop_count += 1
+
+		"hoopa":
+			# --- DESERT RING RUINS ---
+			# Floating spinning golden Hoopa Hyperspace Rings framing sunlit sandstone pillars!
+			for side: float in [-1.0, 1.0]:
+				var ring := _add_hd2d_prop_sprite(props_root, "prop_hoopa_gold_ring.png", Vector3(side * 2.25, dais_y + 2.25, dais_z - 1.25), 2.15)
+				if ring != null:
+					_animated_props.append({ "node": ring, "kind": "float", "base_y": ring.position.y, "phase": side * 1.4, "speed": 2.0 })
+					_spawned_prop_count += 1
+				var scol := _add_hd2d_prop_sprite(props_root, "prop_relic_hieroglyph_pillar.png", Vector3(side * 3.25, dais_y + 1.40, dais_z + 2.75), 4.25, Color("#E4BA82"))
+				if scol != null:
+					scol.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+			var ring_top := _add_hd2d_prop_sprite(props_root, "prop_hoopa_gold_ring.png", Vector3(0.0, dais_y + 3.45, dais_z - 2.10), 2.65)
+			if ring_top != null:
+				_animated_props.append({ "node": ring_top, "kind": "spin_z", "base_y": ring_top.position.y, "phase": 0.0, "speed": 0.55 })
+				_spawned_prop_count += 1
+
+		"volcanion":
+			# --- STEAMING GEYSER CALDERA ---
+			# Billowing superheated cyan-white steam geyser plumes rising around molten caldera rim!
+			for side: float in [-1.0, 1.0]:
+				var plume := _add_hd2d_prop_sprite(props_root, "prop_steam_geyser_plume.png", Vector3(side * 2.55, dais_y + 1.95, dais_z - 1.45), 3.85, Color(0.92, 0.98, 1.0, 0.72), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if plume != null:
+					plume.flip_h = (side > 0.0)
+					_animated_props.append({ "node": plume, "kind": "float", "base_y": plume.position.y, "phase": side * 1.5, "speed": 2.2 })
+					_spawned_prop_count += 1
+				var flame := _add_hd2d_prop_sprite(props_root, "prop_white_flame_plume.png", Vector3(side * 1.95, dais_y + 0.95, dais_z + 0.85), 1.35, Color(1.0, 0.48, 0.18, 0.82), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if flame != null:
+					_animated_props.append({ "node": flame, "kind": "flicker", "base_y": 0.82, "phase": side * 1.3, "speed": 5.5 })
+					_spawned_prop_count += 1
+
+		"marshadow":
+			# --- SHADOWED ALOLAN DOJO COURTYARD ---
+			# Moonlit Alolan stone braziers burning with eerie emerald-teal shadow fire + low spectral mist!
+			for side: float in [-1.0, 1.0]:
+				var braz := _add_hd2d_prop_sprite(props_root, "prop_shadow_lantern_alola.png", Vector3(side * 2.75, dais_y + 0.92, dais_z - 1.15), 1.95)
+				if braz != null:
+					braz.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var smist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.25, dais_y + 0.48, dais_z - 0.75), 1.25, Color(0.24, 0.90, 0.68, 0.34), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if smist != null:
+					_animated_props.append({ "node": smist, "kind": "float", "base_y": smist.position.y, "phase": side * 1.4, "speed": 1.6 })
+					_spawned_prop_count += 1
+			var m_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.2, Color(0.38, 0.96, 0.78, 0.28), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if m_beam != null:
+				_animated_props.append({ "node": m_beam, "kind": "pulse_alpha", "base_y": 0.28, "phase": 0.0, "speed": 1.3 })
+
+		"zeraora":
+			# --- LIGHTNING-SCARRED CANYON PEAK ---
+			# Twin cyan-gold plasma lightning arcs slashing across sun-baked canyon spires!
+			for side: float in [-1.0, 1.0]:
+				var arc := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png", Vector3(side * 2.15, dais_y + 2.25, dais_z - 0.95), 2.05, Color(0.46, 0.96, 1.0, 0.94), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -16.0))
+				if arc != null:
+					_animated_props.append({ "node": arc, "kind": "flicker", "base_y": 0.94, "phase": side * 1.4, "speed": 8.4 })
+					_spawned_prop_count += 1
+				var g_arc := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png", Vector3(side * 2.95, dais_y + 1.55, dais_z + 1.85), 1.75, Color(1.0, 0.92, 0.38, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * 12.0))
+				if g_arc != null:
+					_animated_props.append({ "node": g_arc, "kind": "flicker", "base_y": 0.88, "phase": side * 2.2, "speed": 7.6 })
+					_spawned_prop_count += 1
+
+		# ======================================================================
+		# WAVE 4 — GROUP C: GEN 7 ULTRA BEASTS (ULTRA SPACE WILDS)
+		# ======================================================================
+		"nihilego":
+			# --- ULTRA DEEP SEA ---
+			for side: float in [-1.0, 1.0]:
+				var jel := _add_hd2d_prop_sprite(props_root, "prop_ultra_jelly_crystal.png", Vector3(side * 2.95, dais_y + 1.65, dais_z - 1.35), 2.95)
+				if jel != null:
+					jel.flip_h = (side > 0.0)
+					_animated_props.append({ "node": jel, "kind": "float", "base_y": jel.position.y, "phase": side * 1.4, "speed": 1.6 })
+					_spawned_prop_count += 1
+			var uw1 := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_violet.png", Vector3(0.0, dais_y + 3.55, dais_z - 2.35), 3.45, Color(0.68, 0.96, 1.0, 0.78), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if uw1 != null:
+				_animated_props.append({ "node": uw1, "kind": "spin_z", "base_y": uw1.position.y, "phase": 0.0, "speed": 0.65 })
+				_spawned_prop_count += 1
+
+		"buzzwole":
+			# --- ULTRA JUNGLE ---
+			for side: float in [-1.0, 1.0]:
+				var flw := _add_hd2d_prop_sprite(props_root, "prop_gracidea_cluster.png", Vector3(side * 2.75, dais_y + 0.55, dais_z + 1.65), 1.65, Color("#A4F488"))
+				if flw != null:
+					flw.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+			var uw2 := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_gold.png", Vector3(0.0, dais_y + 3.50, dais_z - 2.35), 3.35, Color(1.0, 0.76, 0.56, 0.76), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if uw2 != null:
+				_animated_props.append({ "node": uw2, "kind": "spin_z", "base_y": uw2.position.y, "phase": 0.0, "speed": 0.65 })
+				_spawned_prop_count += 1
+
+		"pheromosa":
+			# --- ULTRA DESERT ---
+			for side: float in [-1.0, 1.0]:
+				var qsp := _add_hd2d_prop_sprite(props_root, "prop_diancie_diamond.png", Vector3(side * 3.10, dais_y + 1.25, dais_z - 1.35), 2.75, Color("#E8F6FF"))
+				if qsp != null:
+					qsp.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+			var uw3 := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_gold.png", Vector3(0.0, dais_y + 3.55, dais_z - 2.35), 3.35, Color(0.86, 0.98, 1.0, 0.78), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if uw3 != null:
+				_animated_props.append({ "node": uw3, "kind": "spin_z", "base_y": uw3.position.y, "phase": 0.0, "speed": 0.70 })
+				_spawned_prop_count += 1
+
+		"xurkitree":
+			# --- ULTRA PLANT ---
+			for side: float in [-1.0, 1.0]:
+				var coil := _add_hd2d_prop_sprite(props_root, "prop_ultra_coil_tree.png", Vector3(side * 3.15, dais_y + 1.48, dais_z - 1.25), 3.25)
+				if coil != null:
+					coil.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var zap := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png", Vector3(side * 2.05, dais_y + 2.35, dais_z - 0.85), 1.90, Color(0.46, 0.88, 1.0, 0.94), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -16.0))
+				if zap != null:
+					_animated_props.append({ "node": zap, "kind": "flicker", "base_y": 0.94, "phase": side * 1.4, "speed": 8.6 })
+					_spawned_prop_count += 1
+
+		"celesteela":
+			# --- ULTRA CRATER ---
+			for side: float in [-1.0, 1.0]:
+				var jet := _add_hd2d_prop_sprite(props_root, "prop_steam_geyser_plume.png", Vector3(side * 2.65, dais_y + 1.75, dais_z - 1.35), 3.45, Color(1.0, 0.72, 0.42, 0.74), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if jet != null:
+					jet.flip_h = (side > 0.0)
+					_animated_props.append({ "node": jet, "kind": "float", "base_y": jet.position.y, "phase": side * 1.5, "speed": 2.4 })
+					_spawned_prop_count += 1
+			var uw4 := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_gold.png", Vector3(0.0, dais_y + 3.55, dais_z - 2.35), 3.35, Color(1.0, 0.68, 0.36, 0.78), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if uw4 != null:
+				_animated_props.append({ "node": uw4, "kind": "spin_z", "base_y": uw4.position.y, "phase": 0.0, "speed": 0.65 })
+				_spawned_prop_count += 1
+
+		"kartana":
+			# --- ULTRA FOREST ---
+			# Unobstructed painted origami bonsai bamboo grove with drifting emerald-ivory paper leaves & zen twilight mist!
+			for ol: Array in [
+				[Vector3(-2.15, dais_y + 2.40, dais_z - 0.70), 0.36, 0.3, -18.0],
+				[Vector3(2.15, dais_y + 2.25, dais_z - 0.80), 0.34, 1.9, 22.0],
+				[Vector3(-1.45, dais_y + 1.55, dais_z + 0.55), 0.30, 3.1, 14.0],
+				[Vector3(1.55, dais_y + 2.75, dais_z - 1.20), 0.32, 1.1, -24.0],
+			]:
+				var lf := _add_hd2d_prop_sprite(props_root, "prop_gracidea_petal.png", ol[0] as Vector3, float(ol[1]), Color("#C8FFE0"), BaseMaterial3D.BILLBOARD_DISABLED, false, Vector3(0.0, 0.0, float(ol[3])))
+				if lf != null:
+					_animated_props.append({ "node": lf, "kind": "float", "base_y": lf.position.y, "phase": float(ol[2]), "speed": 1.8 })
+					_spawned_prop_count += 1
+			var kf_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.72, 1.0, 0.82, 0.28), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if kf_beam != null:
+				_animated_props.append({ "node": kf_beam, "kind": "pulse_alpha", "base_y": 0.28, "phase": 0.0, "speed": 1.4 })
+
+		"guzzlord":
+			# --- ULTRA RUIN ---
+			# Tilted apocalyptic streetlamps + drifting ruin smog + looming golden-amber Ultra Wormhole!
+			for side: float in [-1.0, 1.0]:
+				var lamp := _add_hd2d_prop_sprite(props_root, "prop_ruin_streetlamp.png", Vector3(side * 3.20, dais_y + 1.48, dais_z - 1.35), 3.15)
+				if lamp != null:
+					lamp.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var smog := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.25, dais_y + 0.55, dais_z - 0.85), 1.35, Color(0.46, 0.36, 0.28, 0.38), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if smog != null:
+					_animated_props.append({ "node": smog, "kind": "float", "base_y": smog.position.y, "phase": side * 1.4, "speed": 1.4 })
+					_spawned_prop_count += 1
+			var uw5 := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_gold.png", Vector3(0.0, dais_y + 3.55, dais_z - 2.35), 3.45, Color(1.0, 0.72, 0.32, 0.74), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if uw5 != null:
+				_animated_props.append({ "node": uw5, "kind": "spin_z", "base_y": uw5.position.y, "phase": 0.0, "speed": 0.55 })
+				_spawned_prop_count += 1
+
+		"stakataka", "blacephalon":
+			# --- PONI GROVE (ALOLA) ---
+			var is_bl := (species_key == "blacephalon")
+			var pg_wh := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_violet.png" if is_bl else "prop_ultra_wormhole_gold.png", Vector3(0.0, dais_y + 3.50, dais_z - 2.30), 3.45, Color(1.0, 0.66, 0.96, 0.84) if is_bl else Color(1.0, 0.84, 0.56, 0.80), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if pg_wh != null:
+				_animated_props.append({ "node": pg_wh, "kind": "spin_z", "base_y": pg_wh.position.y, "phase": 0.0, "speed": 0.70 })
+				_spawned_prop_count += 1
+			for side: float in [-1.0, 1.0]:
+				var p_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.15, dais_y + 2.15, dais_z - 0.95), 0.78, Color(1.0, 0.42, 0.86, 0.88) if is_bl else Color(0.56, 0.84, 1.0, 0.82), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if p_orb != null:
+					_animated_props.append({ "node": p_orb, "kind": "float", "base_y": p_orb.position.y, "phase": side * 1.5, "speed": 2.2 })
+					_spawned_prop_count += 1
+
+		"poipole", "naganadel":
+			# --- ULTRA MEGALOPOLIS SPIRE ---
+			var is_nag := (species_key == "naganadel")
+			var nm_wh := _add_hd2d_prop_sprite(props_root, "prop_ultra_wormhole_violet.png", Vector3(0.0, dais_y + 3.45, dais_z - 2.20), 3.65, Color(0.92, 0.46, 1.0, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if nm_wh != null:
+				_animated_props.append({ "node": nm_wh, "kind": "spin_z", "base_y": nm_wh.position.y, "phase": 0.0, "speed": 0.78 if is_nag else 0.62 })
+				_spawned_prop_count += 1
+			for side: float in [-1.0, 1.0]:
+				var nbeam := _add_hd2d_prop_sprite(props_root, "prop_prism_shard_beam.png", Vector3(side * 2.35, dais_y + 2.65, dais_z - 1.35), 4.85, Color(0.84, 0.42, 1.0, 0.66), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * 14.0))
+				if nbeam != null:
+					_animated_props.append({ "node": nbeam, "kind": "pulse_alpha", "base_y": 0.66, "phase": side * 1.3, "speed": 2.0 })
+					_spawned_prop_count += 1
+
+		# ======================================================================
+		# WAVE 4 — GROUP D: GEN 8-9 DLC STATIC ENCOUNTERS
+		# ======================================================================
+		"kubfu", "urshifu":
+			# --- TOWER OF WATERS & TOWER OF DARKNESS (ISLE OF ARMOR) ---
+			# Unobstructed coastal pagoda rooftop with painted hanging scrolls + glowing sapphire wave / crimson twilight energy orbs & sea mist!
+			var is_dark := (species_key == "urshifu")
+			var tw_col := Color(0.96, 0.34, 0.56, 0.32) if is_dark else Color(0.46, 0.86, 1.0, 0.32)
+			for side: float in [-1.0, 1.0]:
+				var mist_t := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png" if is_dark else "prop_waterfall_spray.png", Vector3(side * 2.40, dais_y + 0.58, dais_z - 1.25), 1.45, Color(0.86, 0.28, 0.56, 0.34) if is_dark else Color(0.56, 0.92, 1.0, 0.36), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if mist_t != null:
+					mist_t.flip_h = (side > 0.0)
+					_animated_props.append({ "node": mist_t, "kind": "float", "base_y": mist_t.position.y, "phase": side * 1.4, "speed": 1.6 })
+					_spawned_prop_count += 1
+				var ki_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.05, dais_y + 2.15, dais_z - 0.85), 0.72, Color(1.0, 0.38, 0.64, 0.86) if is_dark else Color(0.48, 0.90, 1.0, 0.86), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if ki_orb != null:
+					_animated_props.append({ "node": ki_orb, "kind": "float", "base_y": ki_orb.position.y, "phase": side * 1.6, "speed": 1.9 })
+					_spawned_prop_count += 1
+			var tw_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, tw_col, BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if tw_beam != null:
+				_animated_props.append({ "node": tw_beam, "kind": "pulse_alpha", "base_y": tw_col.a, "phase": 0.0, "speed": 1.5 })
+
+		"okidogi", "munkidori", "fezandipiti", "pecharunt":
+			# --- LOYALTY PLAZA & ONI MOUNTAIN (KITAKAMI) ---
+			# Unobstructed painted Kitakami shrine & torii gate framed by mossy weathered `toro` stone lanterns, autumn leaves & eerie toxic-violet mist!
+			var is_pech := (species_key == "pecharunt")
+			for side: float in [-1.0, 1.0]:
+				var lant := _add_hd2d_prop_sprite(props_root, "prop_oni_stone_lantern.png", Vector3(side * 3.15, dais_y + 0.82, dais_z - 1.05), 1.72, Color("#D8C2EE") if is_pech else Color.WHITE)
+				if lant != null:
+					lant.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var t_mist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.25, dais_y + 0.52, dais_z - 0.85), 1.35, Color(0.76, 0.32, 0.96, 0.42 if is_pech else 0.28), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if t_mist != null:
+					_animated_props.append({ "node": t_mist, "kind": "float", "base_y": t_mist.position.y, "phase": side * 1.4, "speed": 1.7 })
+					_spawned_prop_count += 1
+			for ml: Array in [
+				[Vector3(-2.10, dais_y + 2.40, dais_z - 0.70), 0.36, 0.2, -16.0],
+				[Vector3(2.10, dais_y + 2.30, dais_z - 0.80), 0.34, 1.8, 20.0],
+			]:
+				var lf2 := _add_hd2d_prop_sprite(props_root, "prop_autumn_maple_leaf.png", ml[0] as Vector3, float(ml[1]), Color("#DF68FF") if is_pech else Color("#FF6A48"), BaseMaterial3D.BILLBOARD_DISABLED, false, Vector3(0.0, 0.0, float(ml[3])))
+				if lf2 != null:
+					_animated_props.append({ "node": lf2, "kind": "float", "base_y": lf2.position.y, "phase": float(ml[2]), "speed": 1.8 })
+					_spawned_prop_count += 1
+			var kp_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.84, 0.42, 1.0, 0.34 if is_pech else 0.26), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if kp_beam != null:
+				_animated_props.append({ "node": kp_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.5 })
+
+		"walking_wake", "gouging_fire", "raging_bolt", "iron_leaves", "iron_boulder", "iron_crown":
+			# --- AREA ZERO CRATER (GREAT CRATER OF PALDEA — PARADOX BEASTS & SWORDS) ---
+			# Towering faceted Tera-crystals + glowing Past (primeval amber-scarlet) vs Future (cybernetic cyan-violet) paradox energy rifts!
+			var is_past_p := species_key in ["walking_wake", "gouging_fire", "raging_bolt"]
+			var p_col := Color("#5CEEFF") if species_key == "walking_wake" else (Color("#FF8838") if species_key == "gouging_fire" else (Color("#FFE44C") if species_key == "raging_bolt" else (Color("#68FFAA") if species_key == "iron_leaves" else (Color("#FF9C54") if species_key == "iron_boulder" else Color("#72ECFF")))))
+			for side: float in [-1.0, 1.0]:
+				var tsp := _add_hd2d_prop_sprite(props_root, "prop_tera_hex_spire.png", Vector3(side * 3.35, dais_y + 1.22, dais_z + 2.65), 3.25, Color("#FFEAD4") if is_past_p else Color("#C6F0FF"))
+				if tsp != null:
+					tsp.flip_h = (side > 0.0)
+					_spawned_prop_count += 1
+				var rift := _add_hd2d_prop_sprite(props_root, "prop_paradox_energy_rift.png", Vector3(side * 2.35, dais_y + 2.35, dais_z - 1.45), 4.65, Color(p_col.r, p_col.g, p_col.b, 0.62), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * 10.0))
+				if rift != null:
+					_animated_props.append({ "node": rift, "kind": "pulse_alpha", "base_y": 0.62, "phase": side * 1.4, "speed": 1.9 })
+					_spawned_prop_count += 1
+			var px_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(p_col.r, p_col.g, p_col.b, 0.32), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if px_beam != null:
+				_animated_props.append({ "node": px_beam, "kind": "pulse_alpha", "base_y": 0.32, "phase": 0.0, "speed": 1.5 })
+
+		# ======================================================================
+		# WAVE 5 — FINAL COMPLETIONIST WRAP-UP BIOMES (9 SPECIES)
+		# ======================================================================
+		"type_null", "silvally":
+			# --- AETHER PARADISE CONSERVATION LAB (ALOLA) ---
+			# Sleek white-and-gold observation bay with glowing cyan data orbs & soft golden-cyan skylight beams!
+			var is_silv := (species_key == "silvally")
+			for side: float in [-1.0, 1.0]:
+				var d_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.15, dais_y + 2.25, dais_z - 0.90), 0.70, Color(1.0, 0.90, 0.48, 0.86) if is_silv else Color(0.46, 0.92, 1.0, 0.86), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if d_orb != null:
+					_animated_props.append({ "node": d_orb, "kind": "float", "base_y": d_orb.position.y, "phase": side * 1.5, "speed": 1.8 })
+					_spawned_prop_count += 1
+				var c_arc := _add_hd2d_prop_sprite(props_root, "prop_electric_arc_gold.png", Vector3(side * 2.55, dais_y + 1.95, dais_z - 1.35), 1.65, Color(0.48, 0.92, 1.0, 0.72), BaseMaterial3D.BILLBOARD_DISABLED, true, Vector3(0.0, 0.0, side * -12.0))
+				if c_arc != null:
+					_animated_props.append({ "node": c_arc, "kind": "flicker", "base_y": 0.72, "phase": side * 1.4, "speed": 6.4 })
+					_spawned_prop_count += 1
+			var ae_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.66, 0.96, 1.0, 0.30) if not is_silv else Color(1.0, 0.94, 0.64, 0.32), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if ae_beam != null:
+				_animated_props.append({ "node": ae_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.4 })
+
+		"magearna":
+			# --- CLOCKWORK ANTIQUE WORKSHOP ---
+			# Warm dust-mote-lit artisan workshop with glowing golden-pink Soul-Heart sparks & stained-glass skylight shafts!
+			for side: float in [-1.0, 1.0]:
+				var sh_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 1.95, dais_y + 2.25, dais_z - 0.85), 0.72, Color(1.0, 0.66, 0.86, 0.88) if side < 0.0 else Color(1.0, 0.88, 0.48, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if sh_orb != null:
+					_animated_props.append({ "node": sh_orb, "kind": "float", "base_y": sh_orb.position.y, "phase": side * 1.4, "speed": 1.6 })
+					_spawned_prop_count += 1
+				var sh_orb2 := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.70, dais_y + 1.35, dais_z - 1.25), 0.50, Color(1.0, 0.78, 0.90, 0.76), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if sh_orb2 != null:
+					_animated_props.append({ "node": sh_orb2, "kind": "float", "base_y": sh_orb2.position.y, "phase": side * 2.3, "speed": 2.0 })
+					_spawned_prop_count += 1
+			for mb2: Array in [
+				[Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(1.0, 0.88, 0.64, 0.34), Vector3.ZERO],
+				[Vector3(-1.35, dais_y + 3.00, dais_z - 1.25), 6.0, Color(1.0, 0.72, 0.86, 0.22), Vector3(0.0, 0.0, -14.0)],
+			]:
+				var mg_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", mb2[0] as Vector3, float(mb2[1]), mb2[2] as Color, BaseMaterial3D.BILLBOARD_DISABLED, true, mb2[3] as Vector3)
+				if mg_beam != null:
+					_animated_props.append({ "node": mg_beam, "kind": "pulse_alpha", "base_y": (mb2[2] as Color).a, "phase": mg_beam.position.x, "speed": 1.3 })
+
+		"meltan", "melmetal":
+			# --- ANCIENT FOUNDRY / MYSTERY BOX SANCTUM ---
+			# Sunlit overgrown stone-and-iron forge with molten-gold embers, metallic sheen & warm skylight shafts!
+			var is_melm := (species_key == "melmetal")
+			for side: float in [-1.0, 1.0]:
+				var emb := _add_hd2d_prop_sprite(props_root, "prop_white_flame_plume.png", Vector3(side * 2.55, dais_y + 0.98, dais_z - 1.25), 1.45 if is_melm else 1.25, Color(1.0, 0.78, 0.28, 0.78), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if emb != null:
+					_animated_props.append({ "node": emb, "kind": "flicker", "base_y": 0.78, "phase": side * 1.5, "speed": 5.2 })
+					_spawned_prop_count += 1
+				var m_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.05, dais_y + 2.20, dais_z - 0.85), 0.68, Color(1.0, 0.86, 0.42, 0.84) if side < 0.0 else Color(0.84, 0.90, 0.98, 0.84), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if m_orb != null:
+					_animated_props.append({ "node": m_orb, "kind": "float", "base_y": m_orb.position.y, "phase": side * 1.6, "speed": 1.9 })
+					_spawned_prop_count += 1
+			var fn_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.5, Color(1.0, 0.88, 0.52, 0.34), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if fn_beam != null:
+				_animated_props.append({ "node": fn_beam, "kind": "pulse_alpha", "base_y": 0.34, "phase": 0.0, "speed": 1.4 })
+
+		"zarude":
+			# --- FOREST OF FOCUS (ISLE OF ARMOR) ---
+			# Sun-dappled primeval woodland with swirling emerald leaves, woodland mist & golden-green canopy beams!
+			for zl: Array in [
+				[Vector3(-2.25, dais_y + 2.45, dais_z - 0.70), 0.38, 0.2, -16.0],
+				[Vector3(2.25, dais_y + 2.30, dais_z - 0.80), 0.36, 1.8, 22.0],
+				[Vector3(-1.45, dais_y + 1.60, dais_z + 0.50), 0.32, 3.0, 14.0],
+				[Vector3(1.55, dais_y + 2.75, dais_z - 1.20), 0.34, 1.0, -24.0],
+			]:
+				var zlf := _add_hd2d_prop_sprite(props_root, "prop_autumn_maple_leaf.png", zl[0] as Vector3, float(zl[1]), Color("#68EE76"), BaseMaterial3D.BILLBOARD_DISABLED, false, Vector3(0.0, 0.0, float(zl[3])))
+				if zlf != null:
+					_animated_props.append({ "node": zlf, "kind": "float", "base_y": zlf.position.y, "phase": float(zl[2]), "speed": 1.8 })
+					_spawned_prop_count += 1
+			var zf_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.68, 1.0, 0.72, 0.32), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if zf_beam != null:
+				_animated_props.append({ "node": zf_beam, "kind": "pulse_alpha", "base_y": 0.32, "phase": 0.0, "speed": 1.3 })
+
+		"phione":
+			# --- SEASIDE HOLLOW — TIDE POOL ---
+			for side: float in [-1.0, 1.0]:
+				var pspray := _add_hd2d_prop_sprite(props_root, "prop_waterfall_spray.png", Vector3(side * 2.40, dais_y + 0.62, dais_z - 1.80), 1.65, Color(0.62, 0.98, 1.0, 0.38), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if pspray != null:
+					pspray.flip_h = (side > 0.0)
+					_animated_props.append({ "node": pspray, "kind": "float", "base_y": pspray.position.y, "phase": side * 1.4, "speed": 2.0 })
+					_spawned_prop_count += 1
+				var p_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 1.90, dais_y + 2.15, dais_z - 0.85), 0.66, Color(0.56, 0.96, 1.0, 0.86), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if p_orb != null:
+					_animated_props.append({ "node": p_orb, "kind": "float", "base_y": p_orb.position.y, "phase": side * 1.6, "speed": 1.8 })
+					_spawned_prop_count += 1
+			var ph_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.4, Color(0.58, 0.96, 1.0, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if ph_beam != null:
+				_animated_props.append({ "node": ph_beam, "kind": "pulse_alpha", "base_y": 0.30, "phase": 0.0, "speed": 1.4 })
+
+		"cosmog", "cosmoem":
+			# --- LAKE OF THE SUNNE / MOONE (ALOLA) ---
+			# Starlit high-altitude crescent shrine lake with twin solar-gold & lunar-violet nebula orbs + starlight rays!
+			var is_cm := (species_key == "cosmoem")
+			for side: float in [-1.0, 1.0]:
+				var c_orb := _add_hd2d_prop_sprite(props_root, "prop_lake_psychic_orb.png", Vector3(side * 2.05, dais_y + 2.35, dais_z - 0.85), 0.72, Color(1.0, 0.86, 0.46, 0.88) if side < 0.0 else Color(0.68, 0.56, 1.0, 0.88), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if c_orb != null:
+					_animated_props.append({ "node": c_orb, "kind": "float", "base_y": c_orb.position.y, "phase": side * 1.5, "speed": 1.7 })
+					_spawned_prop_count += 1
+				var lm_mist := _add_hd2d_prop_sprite(props_root, "prop_organic_cloud.png", Vector3(side * 2.35, dais_y + 0.50, dais_z - 1.15), 1.30, Color(0.56, 0.72, 1.0, 0.30), BaseMaterial3D.BILLBOARD_DISABLED, true)
+				if lm_mist != null:
+					_animated_props.append({ "node": lm_mist, "kind": "float", "base_y": lm_mist.position.y, "phase": side * 1.6, "speed": 1.4 })
+					_spawned_prop_count += 1
+			var lm_beam := _add_hd2d_prop_sprite(props_root, "vfx_volumetric_beam.png", Vector3(0.0, dais_y + 2.95, dais_z - 0.85), 6.5, Color(1.0, 0.90, 0.58, 0.32) if is_cm else Color(0.64, 0.84, 1.0, 0.32), BaseMaterial3D.BILLBOARD_DISABLED, true)
+			if lm_beam != null:
+				_animated_props.append({ "node": lm_beam, "kind": "pulse_alpha", "base_y": 0.32, "phase": 0.0, "speed": 1.4 })
+
 
 func _spawn_prop_pair(prop_id: String, left_p: Vector3, right_p: Vector3, accent: Color, floor_tint: Color, idx: int) -> void:
 	var mat_stone := _make_pixel_mat("limestone_mossy_pillar", floor_tint, Vector3(1.0, 2.0, 1.0))
@@ -2408,6 +3123,16 @@ func _load_boss_texture(species_id: String, shiny: bool) -> Dictionary:
 		"xerneas", "yveltal", "zygarde", "diancie", "solgaleo", "lunala", "necrozma", "necrozma_dusk_mane", "necrozma_dawn_wings", "necrozma_ultra", "tapu_koko", "tapu_lele", "tapu_bulu", "tapu_fini",
 		"zacian", "zamazenta", "eternatus", "calyrex", "glastrier", "spectrier", "regieleki", "regidrago", "enamorus",
 		"koraidon", "miraidon", "wo_chien", "chien_pao", "ting_lu", "chi_yu", "ogerpon", "terapagos",
+		# Wave 4 Completionist Gen 5 Sprites
+		"raikou", "entei", "tornadus", "thundurus", "articuno_galar", "zapdos_galar", "moltres_galar",
+		"mew", "manaphy", "keldeo", "genesect", "jirachi", "meloetta", "hoopa", "volcanion", "marshadow", "zeraora",
+		"nihilego", "buzzwole", "pheromosa", "xurkitree", "celesteela", "kartana", "guzzlord", "stakataka", "blacephalon", "poipole", "naganadel",
+		"kubfu", "urshifu", "okidogi", "munkidori", "fezandipiti", "pecharunt",
+		"walking_wake", "iron_leaves", "gouging_fire", "raging_bolt", "iron_boulder", "iron_crown",
+		# Wave 5 Final Completionist Species & Forms
+		"type_null", "silvally", "magearna", "meltan", "melmetal", "zarude", "phione", "cosmog", "cosmoem",
+		"groudon_primal", "kyogre_primal", "dialga_origin", "palkia_origin", "giratina_origin",
+		"kyurem_black", "kyurem_white", "calyrex_ice", "calyrex_shadow", "hoopa_unbound", "zygarde_complete",
 	]:
 		var w2_p := ("res://assets/sprites/battlers/shiny/%s.png" % sp) if shiny else ("res://assets/sprites/battlers/%s.png" % sp)
 		if ResourceLoader.exists(w2_p):
@@ -2467,6 +3192,11 @@ func _on_player_reached_summit(body: Node) -> void:
 	if entrance_triggered:
 		return
 	if not (body.is_in_group("player") or body.name == "OverworldPlayer"):
+		return
+	if is_active_species_already_caught():
+		entrance_triggered = true
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast("SANCTUARY CLEARED", "%s is already registered in your Paleodex." % str(active_blueprint.get("display_name", active_species_id.capitalize())), Color("#56E394"), 2.4)
 		return
 	trigger_canon_grand_entrance()
 
@@ -2654,6 +3384,77 @@ func _prepare_hidden_boss_actor() -> void:
 		"terapagos":
 			target_h = 2.82
 			_boss_hover_lift_m = 0.14
+		# Wave 4 — Completionist Roster
+		"raikou", "entei":
+			target_h = 2.70
+			_boss_hover_lift_m = 0.0
+		"tornadus", "thundurus":
+			target_h = 2.75
+			_boss_hover_lift_m = 0.36
+		"articuno_galar", "moltres_galar":
+			target_h = 2.76
+			_boss_hover_lift_m = 0.36
+		"zapdos_galar":
+			target_h = 2.68
+			_boss_hover_lift_m = 0.0
+		"mew", "manaphy", "jirachi", "meloetta", "hoopa":
+			target_h = 2.15
+			_boss_hover_lift_m = 0.42
+		"keldeo", "genesect", "volcanion", "zeraora":
+			target_h = 2.68
+			_boss_hover_lift_m = 0.0
+		"marshadow":
+			target_h = 2.22
+			_boss_hover_lift_m = 0.0
+		"nihilego", "poipole":
+			target_h = 2.28
+			_boss_hover_lift_m = 0.42
+		"kartana":
+			target_h = 2.08
+			_boss_hover_lift_m = 0.38
+		"celesteela", "naganadel":
+			target_h = 2.92
+			_boss_hover_lift_m = 0.34
+		"buzzwole", "pheromosa", "xurkitree", "stakataka", "blacephalon":
+			target_h = 2.76
+			_boss_hover_lift_m = 0.0
+		"guzzlord":
+			target_h = 2.98
+			_boss_hover_lift_m = 0.0
+		"kubfu":
+			target_h = 2.24
+			_boss_hover_lift_m = 0.0
+		"urshifu":
+			target_h = 2.82
+			_boss_hover_lift_m = 0.0
+		"okidogi", "munkidori", "fezandipiti":
+			target_h = 2.66
+			_boss_hover_lift_m = 0.0 if active_species_id != "fezandipiti" else 0.32
+		"pecharunt":
+			target_h = 2.28
+			_boss_hover_lift_m = 0.38
+		"walking_wake", "iron_leaves", "gouging_fire", "raging_bolt", "iron_boulder", "iron_crown":
+			target_h = 2.84
+			_boss_hover_lift_m = 0.0
+		# Wave 5 — Final Completionist Wrap-Up
+		"type_null", "silvally":
+			target_h = 2.68
+			_boss_hover_lift_m = 0.0
+		"magearna":
+			target_h = 2.28
+			_boss_hover_lift_m = 0.14
+		"meltan":
+			target_h = 1.85
+			_boss_hover_lift_m = 0.0
+		"melmetal":
+			target_h = 2.92
+			_boss_hover_lift_m = 0.0
+		"zarude":
+			target_h = 2.66
+			_boss_hover_lift_m = 0.0
+		"phione", "cosmog", "cosmoem":
+			target_h = 2.02
+			_boss_hover_lift_m = 0.42
 	if tex != null:
 		var max_d := maxf(float(tex.get_width()), float(tex.get_height()))
 		boss_sprite.pixel_size = clampf(target_h / maxf(1.0, max_d), 0.014, 0.075)
@@ -2915,6 +3716,16 @@ func trigger_canon_grand_entrance(options: Dictionary = {}) -> Dictionary:
 		"chien_pao": "CHIEN-PAO",
 		"ting_lu": "TING-LU",
 		"chi_yu": "CHI-YU",
+		"articuno_galar": "GALARIAN ARTICUNO",
+		"zapdos_galar": "GALARIAN ZAPDOS",
+		"moltres_galar": "GALARIAN MOLTRES",
+		"walking_wake": "WALKING WAKE",
+		"iron_leaves": "IRON LEAVES",
+		"gouging_fire": "GOUGING FIRE",
+		"raging_bolt": "RAGING BOLT",
+		"iron_boulder": "IRON BOULDER",
+		"iron_crown": "IRON CROWN",
+		"type_null": "TYPE: NULL",
 	}
 	var disp_name := str(special_names.get(active_species_id, str(active_blueprint.get("display_name", active_species_id.capitalize())).to_upper()))
 	var dlg_subtitle := domain_name.to_upper()
@@ -3282,12 +4093,15 @@ func _play_boss_cry_and_encounter_sfx() -> void:
 	var cry_name := str(audio_config.get("cry_file", "")).strip_edges()
 	if cry_name.is_empty():
 		cry_name = active_species_id
-	var cry_arg: Variant = boss_dex_id if boss_dex_id > 0 else cry_name
+	var form_cry_stem := ""
+	if AudioManager.has_method("get_form_cry_stem"):
+		form_cry_stem = str(AudioManager.call("get_form_cry_stem", cry_name))
+	var cry_arg: Variant = form_cry_stem if not form_cry_stem.is_empty() else (boss_dex_id if boss_dex_id > 0 else cry_name)
 	last_played_cry_dex_id = boss_dex_id
 	AudioManager.play_cry(cry_arg, 1.0)
 	var cry_info: Dictionary = AudioManager.last_cry_info if ("last_cry_info" in AudioManager) else {}
 	if bool(cry_info.get("external", false)):
-		last_played_cry_source = "cry_%d.ogg" % boss_dex_id if boss_dex_id > 0 else cry_name
+		last_played_cry_source = ("%s.ogg" % form_cry_stem) if not form_cry_stem.is_empty() else ("cry_%d.ogg" % boss_dex_id if boss_dex_id > 0 else cry_name)
 	else:
 		last_played_cry_source = "fallback"
 		OfficialAudioLoaderScript.fetch_cry_async(self, cry_name, func(fetched: AudioStream) -> void:

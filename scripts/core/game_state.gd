@@ -1283,11 +1283,13 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "marsh",
 		"weather_odds": { Weather.RAIN: 55, Weather.NONE: 45 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "sapshell",    "min_lvl": 9,  "max_lvl": 14, "weight": 20 },
-			{ "species_id": "trilobug",    "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
-			{ "species_id": "nautilore",   "min_lvl": 10, "max_lvl": 14, "weight": 10 },
+			# Original Amber Epoch (Lilypools & Amber Marsh)
+			{ "species_id": "sapshell",    "min_lvl": 9,  "max_lvl": 14, "weight": 17 },
+			{ "species_id": "ottebble",    "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
+			{ "species_id": "trilobug",    "min_lvl": 9,  "max_lvl": 14, "weight": 13 },
+			{ "species_id": "nautilore",   "min_lvl": 10, "max_lvl": 14, "weight": 8 },
 			{ "species_id": "ankylith",    "min_lvl": 11, "max_lvl": 15, "weight": 5 },
+			{ "species_id": "enhydrug",    "min_lvl": 28, "max_lvl": 34, "weight": 2 },
 			# Canon Pokémon (50%)
 			{ "species_id": "wooper",      "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
 			{ "species_id": "lotad",       "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
@@ -1300,10 +1302,12 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "coastal",
 		"weather_odds": { Weather.RAIN: 45, Weather.SUN: 25, Weather.NONE: 30 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "nautilore",   "min_lvl": 14, "max_lvl": 19, "weight": 20 },
-			{ "species_id": "thalassor",   "min_lvl": 14, "max_lvl": 19, "weight": 15 },
-			{ "species_id": "spinosurge",  "min_lvl": 16, "max_lvl": 20, "weight": 10 },
+			# Original Amber Epoch (Tidepool Coast & Sunlit Riverbanks)
+			{ "species_id": "nautilore",   "min_lvl": 14, "max_lvl": 19, "weight": 16 },
+			{ "species_id": "lutrickle",   "min_lvl": 18, "max_lvl": 24, "weight": 14 },
+			{ "species_id": "ottebble",    "min_lvl": 14, "max_lvl": 18, "weight": 8 },
+			{ "species_id": "thalassor",   "min_lvl": 14, "max_lvl": 19, "weight": 12 },
+			{ "species_id": "spinosurge",  "min_lvl": 16, "max_lvl": 20, "weight": 8 },
 			{ "species_id": "pteravolt",   "min_lvl": 15, "max_lvl": 19, "weight": 5 },
 			# Canon Pokémon (50%)
 			{ "species_id": "krabby",      "min_lvl": 14, "max_lvl": 19, "weight": 15 },
@@ -2081,6 +2085,11 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 		"display_name": "Reins of Unity",
 		"flag": "has_reins_of_unity",
 		"desc": "Crowned steed reins uniting Calyrex with Glastrier or Spectrier — and cleanly separating them.",
+	},
+	"zygarde_cube": {
+		"display_name": "Zygarde Cube",
+		"flag": "has_zygarde_cube",
+		"desc": "An emerald hexagonal containment cube that converges Zygarde (#718) into Zygarde Complete Forme — or reverts it cleanly.",
 	},
 	"tricore_splicer": {
 		"display_name": "Tri-Core Splicer",
@@ -7993,6 +8002,32 @@ func get_species_evolution_entry(species_id: String) -> Dictionary:
 			"level": 1,
 			"required_move": "dragon_pulse",
 		}
+	if key == "cosmog":
+		return {
+			"into": "cosmoem",
+			"display_name": "Cosmoem",
+			"level": 43,
+		}
+	if key == "cosmoem":
+		var is_night_c := TimeOfDayManager != null and TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT"
+		return {
+			"into": "lunala" if is_night_c else "solgaleo",
+			"display_name": "Lunala" if is_night_c else "Solgaleo",
+			"level": 53,
+		}
+	if key == "type_null":
+		return {
+			"into": "silvally",
+			"display_name": "Silvally",
+			"level": 1,
+			"min_friendship": 220,
+		}
+	if key == "meltan":
+		return {
+			"into": "melmetal",
+			"display_name": "Melmetal",
+			"level": 45,
+		}
 	if SPECIES_EVOLUTIONS.has(key):
 		return (SPECIES_EVOLUTIONS[key] as Dictionary).duplicate(true)
 	if ported_species_db.has(key):
@@ -8084,6 +8119,8 @@ func get_member_evolution_entry(member: Dictionary, plate_override: String = "",
 			return TyranidSpeciesDB.get_item_evolution(sp_id, plate_override, int(member.get("level", 1)))
 		var is_night := bool(context.get("is_night", TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT" if TimeOfDayManager != null else false))
 		return TyranidSpeciesDB.get_level_evolution(member, is_night)
+	if OtterLineSpeciesDB.is_otter_line(sp_id):
+		return OtterLineSpeciesDB.get_level_evolution(member)
 	return get_species_evolution_entry(sp_id)
 
 
@@ -8101,13 +8138,44 @@ func can_member_evolve_at_level(member: Dictionary, level_override: int = -1, co
 		m_copy["level"] = lv
 		var is_night := bool(context.get("is_night", TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT" if TimeOfDayManager != null else false))
 		return not TyranidSpeciesDB.get_level_evolution(m_copy, is_night).is_empty()
+	if OtterLineSpeciesDB.is_otter_line(sp_id):
+		var m_ot := member.duplicate()
+		m_ot["level"] = lv
+		return not OtterLineSpeciesDB.get_level_evolution(m_ot).is_empty()
 	var evo := get_species_evolution_entry(sp_id)
 	if evo.is_empty():
 		return false
 	var req_mv := str(evo.get("required_move", "")).strip_edges().to_lower()
 	if not req_mv.is_empty() and not _member_knows_move(member, req_mv):
 		return false
+	var min_fr := int(evo.get("min_friendship", 0))
+	if min_fr > 0 and int(member.get("friendship", 0)) < min_fr:
+		return false
 	return lv >= int(evo.get("level", 999))
+
+
+func resonate_manaphy_tide_pool(auto_add_to_party: bool = true) -> Dictionary:
+	## Breeding/resonance event at Seaside Hollow Tide Pool: if the player owns/has Manaphy (#490),
+	## resonates with the glowing tide pool to obtain Phione (#489)!
+	var has_manaphy: bool = is_species_caught("manaphy")
+	if not has_manaphy:
+		for m in party:
+			if m is Dictionary and str((m as Dictionary).get("species_id", "")).strip_edges().to_lower() == "manaphy":
+				has_manaphy = true
+				break
+	if not has_manaphy:
+		return { "ok": false, "reason": "manaphy_required" }
+	var phione_mon := create_creature("phione", 20)
+	var placed := "party"
+	if auto_add_to_party:
+		if party.size() < 6:
+			party.append(phione_mon)
+			party_changed.emit()
+		else:
+			storage_box.append(phione_mon)
+			placed = "box"
+		mark_species_caught("phione")
+	return { "ok": true, "species_id": "phione", "placed": placed, "creature": phione_mon }
 
 
 func use_tyranid_evolution_item(party_index: int, item_id: String, auto_save: bool = true) -> Dictionary:
@@ -9103,6 +9171,8 @@ func evolve_party_member(
 		else:
 			var is_night_now := (TimeOfDayManager != null and TimeOfDayManager.get_phase_display_label().to_upper() == "NIGHT")
 			evo = TyranidSpeciesDB.get_level_evolution(member, is_night_now)
+	elif OtterLineSpeciesDB.is_otter_line(old_species_id):
+		evo = OtterLineSpeciesDB.get_level_evolution(member)
 	else:
 		evo = get_species_evolution_entry(old_species_id)
 	if evo.is_empty():
@@ -9146,6 +9216,11 @@ func evolve_party_member(
 		if not t_abs.is_empty():
 			member["ability"] = t_abs[0]
 			member["ability_id"] = t_abs[0]
+	elif OtterLineSpeciesDB.is_otter_line(new_species_id):
+		var o_abs := OtterLineSpeciesDB.get_standard_abilities(new_species_id)
+		if not o_abs.is_empty():
+			member["ability"] = o_abs[0]
+			member["ability_id"] = o_abs[0]
 
 	if evo.has("base_stats"):
 		member["base_stats"] = (evo["base_stats"] as Dictionary).duplicate(true)
@@ -9165,6 +9240,9 @@ func evolve_party_member(
 	var ambree_sig := AmbreeEvolutionDB.get_signature_move(new_species_id) if AmbreeEvolutionDB.is_ambree_evolution(new_species_id) else ""
 	if not ambree_sig.is_empty() and not new_moves.has(ambree_sig):
 		new_moves.insert(0, ambree_sig)
+	var otter_sig := OtterLineSpeciesDB.get_signature_move(new_species_id) if OtterLineSpeciesDB.is_otter_line(new_species_id) else ""
+	if not otter_sig.is_empty() and not new_moves.has(otter_sig):
+		new_moves.insert(0, otter_sig)
 	var unlocked_move_ids: Array[String] = []
 	for move_id in new_moves:
 		if not (member["moves"] as Array).has(move_id):
@@ -9927,6 +10005,8 @@ func get_species_standard_abilities(species_id: String) -> Array[String]:
 			return out
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_standard_abilities()
+	if OtterLineSpeciesDB.is_otter_line(key):
+		return OtterLineSpeciesDB.get_standard_abilities(key)
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_standard_abilities(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14046,6 +14126,8 @@ func get_species_hidden_ability(species_id: String) -> String:
 		key = DeoxysFormDB.BASE_SPECIES_ID
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_hidden_ability()
+	if OtterLineSpeciesDB.is_otter_line(key):
+		return OtterLineSpeciesDB.get_hidden_ability(key)
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_hidden_ability(key)
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14858,7 +14940,7 @@ func merge_ported_species_registry(entries: Dictionary) -> int:
 
 func has_species(species_id: String) -> bool:
 	var key := species_id.strip_edges().to_lower()
-	if TyranidSpeciesDB.is_tyranid(key) or ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
+	if TyranidSpeciesDB.is_tyranid(key) or OtterLineSpeciesDB.is_otter_line(key) or ChonkSpeciesDB.is_chonk(key) or AmbreeEvolutionDB.is_ambree_line(key) or ExclusiveAnomaliesDB.is_exclusive_anomaly(key) or OriginalLegendariesDB.is_original_legendary(key) or DeoxysFormDB.FORM_ORDER.has(key) or LegendaryFormManager.has_base_species(key) or LegendaryFormManager.has_form(key):
 		return true
 	return SPECIES_BASE_DATA.has(key) or ported_species_db.has(key)
 
@@ -14867,6 +14949,8 @@ func get_species_data(species_id: String) -> Dictionary:
 	var key := species_id.strip_edges().to_lower()
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.build_species_base_entry(key)
+	if OtterLineSpeciesDB.is_otter_line(key):
+		return OtterLineSpeciesDB.build_species_base_entry(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.build_species_base_entry()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14896,6 +14980,8 @@ func get_species_learnset(species_id: String) -> Array:
 	var key := species_id.strip_edges().to_lower()
 	if TyranidSpeciesDB.is_tyranid(key):
 		return TyranidSpeciesDB.get_learnset(key)
+	if OtterLineSpeciesDB.is_otter_line(key):
+		return OtterLineSpeciesDB.get_learnset(key)
 	if ChonkSpeciesDB.is_chonk(key):
 		return ChonkSpeciesDB.get_learnset()
 	if AmbreeEvolutionDB.is_ambree_line(key):
@@ -14967,6 +15053,22 @@ func get_basin_paleodex_catalog() -> Array[Dictionary]:
 		"habitat": str(ce.get("habitat", "Route 1 Bridge & Kindle Isles")),
 		"is_gag_prototype": true,
 	})
+	# Prehistoric Amber Otter Line (#052 Ottebble -> #053 Lutrickle -> #054 Enhydrug)
+	for ot_id in OtterLineSpeciesDB.get_all_species_ids():
+		var oe := OtterLineSpeciesDB.build_species_base_entry(ot_id)
+		combined.append({
+			"id": ot_id,
+			"dex_no": int(oe.get("dex_id", 52)),
+			"name": str(oe.get("display_name", ot_id.capitalize())),
+			"species": str(oe.get("species", "Amber Otter Pokémon")),
+			"types": (oe.get("types", ["Water"]) as Array).duplicate(),
+			"base_stats": (oe.get("base_stats", {}) as Dictionary).duplicate(true),
+			"sprites": (oe.get("sprites", {}) as Dictionary).duplicate(true),
+			"blurb": str(oe.get("blurb", "")),
+			"era_tag": str(oe.get("era_tag", "Triassic")),
+			"habitat": str(oe.get("habitat", "Lilypools")),
+			"evolution_summary": str(oe.get("evolution_summary", "")),
+		})
 	# Operation Synapse Swarm Expansion (#081–#117)
 	for tid in TyranidSpeciesDB.get_all_species_ids():
 		var te := TyranidSpeciesDB.build_species_base_entry(tid)

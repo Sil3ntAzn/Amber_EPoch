@@ -145,6 +145,11 @@ const ABILITIES: Dictionary = {
 	"regenerator":  { "name": "Regenerator",  "category": "switch_out", "switch_out_heal_ratio": 0.30, "callout": "REGENERATOR!" },
 	"unaware":      { "name": "Unaware",      "category": "defense", "ignores_enemy_stages": true },
 	"thick_fat":    { "name": "Thick Fat",    "category": "defense", "resists_types": ["fire", "ice"], "resist_mult": 0.5, "callout": "THICK FAT (-50%)!", "color": Color("#E8B84B") },
+	"fluffy":       { "name": "Fluffy",       "category": "defense", "contact_dmg_mult": 0.5, "fire_dmg_mult": 2.0, "callout": "FLUFFY!", "color": Color("#FFD6E8") },
+	"friend_guard": { "name": "Friend Guard", "category": "defense", "incoming_dmg_mult": 0.75, "callout": "FRIEND GUARD (-25%)!", "color": Color("#FFE58F") },
+	"water_veil":   { "name": "Water Veil",   "category": "immunity", "burn_immune": true, "callout": "WATER VEIL!", "color": Color("#5CE1FF") },
+	"cute_charm":   { "name": "Cute Charm",   "category": "contact_status", "contact_charm_chance": 0.30, "callout": "CUTE CHARM!", "color": Color("#FF8EC6") },
+	"pickup":       { "name": "Pickup",       "category": "utility", "callout": "PICKUP!", "color": Color("#F4D06F") },
 	"prankster":    { "name": "Prankster",    "category": "utility", "status_cooldown_mult": 0.60, "status_priority_bonus": 1 },
 	"speed_boost":  { "name": "Speed Boost",  "category": "tick",    "speed_boost_interval": SPEED_BOOST_INTERVAL },
 	"disguise":     { "name": "Disguise",     "category": "defense", "blocks_first_hit": true, "callout": "DISGUISE BUSTED!" },
@@ -1024,6 +1029,25 @@ static func on_before_hit(
 				defender._emit_callout("THICK FAT (-50%)!", Color("#E8B84B"), Vector2(0, -14))
 				emit_ability_proc(defender, "thick_fat", "-50% %s" % elem_lower.to_upper())
 
+		# Fluffy: halves incoming contact move damage, doubles incoming Fire move damage
+		if defender.has_ability("fluffy"):
+			if move_data.is_contact:
+				result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("contact_dmg_mult", 0.5))
+				if bool(hit_ctx.get("apply_visuals", false)):
+					defender._emit_callout("FLUFFY (-50%)!", Color("#FFD6E8"), Vector2(0, -14))
+					emit_ability_proc(defender, "fluffy", "-50% CONTACT")
+			if elem_lower == "fire":
+				result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("fire_dmg_mult", 2.0))
+				if bool(hit_ctx.get("apply_visuals", false)):
+					emit_ability_proc(defender, "fluffy", "2x FIRE")
+
+		# Friend Guard: softens incoming damage by 25% with protective aura
+		if defender.has_ability("friend_guard"):
+			result["damage_mult"] = float(result["damage_mult"]) * float(d_def.get("incoming_dmg_mult", 0.75))
+			if bool(hit_ctx.get("apply_visuals", false)):
+				defender._emit_callout("FRIEND GUARD!", Color("#FFE58F"), Vector2(0, -14))
+				emit_ability_proc(defender, "friend_guard", "-25% DMG")
+
 	return result
 
 
@@ -1107,6 +1131,12 @@ static func on_after_hit(
 					attacker.try_apply_status(ArenaBattler.StatusCondition.POISON)
 				defender._emit_callout("BOILING PITCH!", Color("#A852E0"), Vector2(0, -16))
 				emit_ability_proc(defender, "boiling_pitch", "TAR SPD -1")
+			var charm_ch: float = float(d_ab.get("contact_charm_chance", 0.0))
+			if charm_ch > 0.0 and defender.has_ability("cute_charm") and randf() < charm_ch:
+				if not attacker.is_immune_to_stat_drop("atk"):
+					attacker.modify_stat_stage("atk", -1, true)
+				defender._emit_callout("CUTE CHARM!", Color("#FF8EC6"), Vector2(0, -16))
+				emit_ability_proc(defender, "cute_charm", "ATK -1")
 		if defender.has_ability("ossuary_echo") and defender._ossuary_echo_cd_timer <= 0.0 and defender.hp > 0:
 			defender._ossuary_echo_cd_timer = float(d_ab.get("echo_cooldown", OSSUARY_ECHO_COOLDOWN))
 			var echo_dmg := maxi(1, int(round(float(damage_dealt) * float(d_ab.get("echo_reflect_ratio", 0.10)))))

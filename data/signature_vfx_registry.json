@@ -1171,7 +1171,7 @@
         },
         "travel": {
           "vfx": "descending_prismatic_sun",
-          "duration": 0.30,
+          "duration": 0.3,
           "afterimages": 3
         },
         "impact": {
@@ -1653,6 +1653,35 @@
         }
       },
       "sfx_id": "primal_awaken"
+    },
+    "heart_wave_splash": {
+      "archetype": "tidal_surge",
+      "used_by": [
+        "enhydrug"
+      ],
+      "palette": [
+        "#5CE1FF",
+        "#FF8EC6",
+        "#FFE58F"
+      ],
+      "stages": {
+        "charge": {
+          "vfx": "amber_heart_ripple",
+          "duration": 0.22,
+          "flash": true
+        },
+        "travel": {
+          "vfx": "heart_crest_tidal_wave",
+          "duration": 0.24,
+          "afterimages": 2
+        },
+        "impact": {
+          "vfx": "golden_splash_heal_burst",
+          "duration": 0.3,
+          "shake_px": 5
+        }
+      },
+      "sfx_id": "hit_super"
     }
   },
   "species_signatures": {
@@ -1791,6 +1820,7 @@
   "species_signature_move": {
     "ignition_fossil": "fire_blast",
     "conduit_fossil": "thunder",
-    "extinction_fossil": "precipice_blades"
+    "extinction_fossil": "precipice_blades",
+    "enhydrug": "heart_wave_splash"
   }
 }

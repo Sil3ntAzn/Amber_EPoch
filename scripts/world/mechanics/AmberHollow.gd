@@ -21,7 +21,7 @@ signal hollow_interacted(hollow_id: String, reward: Dictionary)
 
 var _player_in_range: bool = false
 var _player_ref: Node = null
-var _glint_node: Polygon2D = null
+var _glint_node: Sprite2D = null
 var _anim_t: float = 0.0
 
 
@@ -55,7 +55,7 @@ func _process(delta: float) -> void:
 	_anim_t += delta
 	if is_instance_valid(_glint_node) and _glint_node.visible:
 		var pulse := 0.72 + 0.28 * sin(_anim_t * 5.2)
-		_glint_node.color = Color("#FFE14D", pulse)
+		_glint_node.modulate = Color("#FFE14D", pulse)
 		var sc := 1.0 if int(floor(_anim_t * 4.0)) % 2 == 0 else 1.25
 		_glint_node.scale = Vector2(sc, sc)
 
@@ -191,15 +191,12 @@ func _mark_claimed_today() -> void:
 func _build_glint_indicator() -> void:
 	if is_instance_valid(_glint_node):
 		return
-	_glint_node = Polygon2D.new()
+	_glint_node = Sprite2D.new()
 	_glint_node.name = "AmberGlintStar"
 	_glint_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_glint_node.texture = MesozoicUIStyle.make_amber_spark4_icon(9)
 	_glint_node.position = Vector2(0, -14)
-	_glint_node.color = Color("#FFE14D", 0.9)
-	_glint_node.polygon = PackedVector2Array([
-		Vector2(0, -4), Vector2(1, -1), Vector2(4, 0), Vector2(1, 1),
-		Vector2(0, 4), Vector2(-1, 1), Vector2(-4, 0), Vector2(-1, -1),
-	])
+	_glint_node.modulate = Color("#FFE14D", 0.9)
 	add_child(_glint_node)
 
 

@@ -292,7 +292,7 @@ func _setup_environment_and_camera() -> void:
 			sun_col = Color(0.68, 0.92, 1.0)
 			sun_energy = 1.10
 		_: # ancient_columned_ruin
-			bg_col = Color(0.08, 0.07, 0.14)
+			bg_col = Color(0.04, 0.025, 0.09)
 			amb_col = Color(0.46, 0.38, 0.56)
 			sun_col = Color(1.0, 0.86, 0.64)
 			sun_energy = 1.25
@@ -386,25 +386,28 @@ func _add_cyl(parent: Node3D, r_top: float, r_bot: float, h: float, segs: int, p
 func _build_base_sanctuary_dais() -> void:
 	var audio_def := LegendaryShrineRegistry.get_biome_audio_defaults(biome_layout)
 	var floor_tex := str(audio_def.get("floor_tex", "res://assets/tiles/legendary_shrines/floor_ancient_ruin.png"))
-	var floor_mat := _load_pixel_mat(floor_tex, Color.WHITE, Vector3(4.5, 4.5, 1.0), 0.88)
+	var floor_tint := Color("#746B8E") if biome_layout == "ancient_columned_ruin" else Color.WHITE
+	var floor_uv := Vector3(7.0, 10.0, 1.0) if biome_layout == "ancient_columned_ruin" else Vector3(4.5, 4.5, 1.0)
+	var floor_mat := _load_pixel_mat(floor_tex, floor_tint, floor_uv, 0.90)
 	var step_riser_mat := _load_pixel_mat(
 		"res://assets/tiles/legendary_shrines/altar_step_riser.png",
-		Color.WHITE,
+		Color("#7E7692") if biome_layout == "ancient_columned_ruin" else Color.WHITE,
 		Vector3(6.0, 1.0, 1.0),
-		0.86
+		0.88
 	)
-	var basalt_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#9CA0AD"), Vector3(2.0, 1.0, 1.0), 0.90)
-	var bronze_mat := _load_pixel_mat("", Color("#9A6B3A"), Vector3.ONE, 0.44)
-	bronze_mat.metallic = 0.56
-	var amber_seam_mat := _load_pixel_mat("", Color("#F4A236"), Vector3.ONE, 0.28, Color("#F4A236"), 2.05)
+	var basalt_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#7C7A8C"), Vector3(2.0, 1.0, 1.0), 0.90)
+	var bronze_mat := _load_pixel_mat("", Color("#865E38"), Vector3.ONE, 0.48)
+	bronze_mat.metallic = 0.50
+	var amber_seam_mat := _load_pixel_mat("", Color("#C874E8") if biome_layout == "ancient_columned_ruin" else Color("#F4A236"), Vector3.ONE, 0.30, Color("#B454E0") if biome_layout == "ancient_columned_ruin" else Color("#F4A236"), 1.35)
 
 	# 1. Stepped Approach Causeway (player walks north along z = +5.2 -> +1.6)
-	var causeway_z := 3.6 if biome_layout == "volcanic_magma_cavern" else 2.2
-	var causeway_len := 6.2 if biome_layout == "volcanic_magma_cavern" else 8.6
-	_add_box(self, Vector3(4.8, 0.42, causeway_len), Vector3(0.0, -0.21, causeway_z), floor_mat, false)
-	for sx: float in [-2.46, 2.46]:
-		_add_box(self, Vector3(0.24, 0.16, causeway_len), Vector3(sx, 0.06, causeway_z), bronze_mat, true)
-		_add_box(self, Vector3(0.08, 0.05, causeway_len - 0.3), Vector3(sx * 0.92, 0.03, causeway_z), amber_seam_mat, false)
+	var causeway_z := 3.6 if biome_layout == "volcanic_magma_cavern" else 3.45
+	var causeway_len := 6.2 if biome_layout == "volcanic_magma_cavern" else 5.8
+	var causeway_w := 4.8 if biome_layout == "volcanic_magma_cavern" else 3.8
+	_add_box(self, Vector3(causeway_w, 0.42, causeway_len), Vector3(0.0, -0.21, causeway_z), floor_mat, false)
+	for sx: float in [-causeway_w * 0.5 - 0.08, causeway_w * 0.5 + 0.08]:
+		_add_box(self, Vector3(0.18, 0.12, causeway_len), Vector3(sx, 0.04, causeway_z), bronze_mat, false)
+		_add_box(self, Vector3(0.06, 0.04, causeway_len - 0.3), Vector3(sx * 0.93, 0.02, causeway_z), amber_seam_mat, false)
 
 	if biome_layout == "volcanic_magma_cavern":
 		# ======================================================================
@@ -486,35 +489,20 @@ func _build_base_sanctuary_dais() -> void:
 		top_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(top_disc)
 	else:
-		# Smooth circular stone temple dais (64 segments) for all other Legendary Shrines too!
-		_add_box(self, Vector3(6.0, 0.24, 0.85), Vector3(0.0, 0.12, -0.35), basalt_mat, true)
-		_add_box(self, Vector3(6.8, 0.44, 0.85), Vector3(0.0, 0.22, -0.95), basalt_mat, true)
-		_add_box(self, Vector3(5.8, 0.04, 0.05), Vector3(0.0, 0.22, 0.07), amber_seam_mat, false)
-		_add_box(self, Vector3(6.6, 0.04, 0.05), Vector3(0.0, 0.42, -0.52), amber_seam_mat, false)
-
-		_add_cyl(self, 3.65, 3.98, 0.56, 64, Vector3(0.0, 0.28, -2.55), step_riser_mat, true)
-		_add_cyl(self, 3.38, 3.48, 0.12, 64, Vector3(0.0, 0.58, -2.55), floor_mat, true)
+		# Smooth concentric circular stone temple dais (64 segments — zero blocky stair boxes!)
+		_add_cyl(self, 4.18, 4.46, 0.34, 64, Vector3(0.0, 0.14, -2.55), step_riser_mat, false)
+		_add_cyl(self, 3.68, 3.98, 0.58, 64, Vector3(0.0, 0.30, -2.55), step_riser_mat, false)
+		_add_cyl(self, 3.44, 3.54, 0.12, 64, Vector3(0.0, 0.59, -2.55), floor_mat, false)
 		var rim_t := MeshInstance3D.new()
 		var rtm := TorusMesh.new()
-		rtm.inner_radius = 3.45
-		rtm.outer_radius = 3.62
+		rtm.inner_radius = 3.56
+		rtm.outer_radius = 3.72
 		rtm.rings = 64
 		rtm.ring_segments = 14
 		rim_t.mesh = rtm
-		rim_t.position = Vector3(0.0, 0.62, -2.55)
+		rim_t.position = Vector3(0.0, 0.625, -2.55)
 		rim_t.material_override = bronze_mat
 		add_child(rim_t)
-
-		var med_mi := MeshInstance3D.new()
-		var pm := PlaneMesh.new()
-		pm.size = Vector2(4.6, 4.6)
-		med_mi.mesh = pm
-		med_mi.position = Vector3(0.0, 0.652, -2.55)
-		var med_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/altar_rune_medallion.png", Color.WHITE, Vector3.ONE, 0.82, Color("#F4A236"), 0.22)
-		med_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-		med_mi.material_override = med_mat
-		med_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		add_child(med_mi)
 
 
 func _build_biome_architecture() -> void:
@@ -1042,9 +1030,9 @@ func _build_biome_architecture() -> void:
 				var rbg := MeshInstance3D.new()
 				rbg.name = "RuinHD2DBackdrop"
 				var rqm := QuadMesh.new()
-				rqm.size = Vector2(28.0, 15.75)
+				rqm.size = Vector2(40.0, 28.0)
 				rbg.mesh = rqm
-				rbg.position = Vector3(0.0, 2.8, -14.5)
+				rbg.position = Vector3(0.0, -1.2, -14.5)
 				var rmat := StandardMaterial3D.new()
 				rmat.albedo_texture = ResourceLoader.load(ruin_bg) as Texture2D
 				rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -1077,7 +1065,7 @@ func _build_biome_architecture() -> void:
 				var ctex := ResourceLoader.load(col_asset) as Texture2D
 				if ctex != null:
 					for side: float in [-1.0, 1.0]:
-						for z_col: float in [0.5, -4.4]:
+						for z_col: float in [0.65, -4.6]:
 							var csp := Sprite3D.new()
 							csp.set_meta("no_contact_shadow", true)
 							csp.texture = ctex
@@ -1085,8 +1073,8 @@ func _build_biome_architecture() -> void:
 							csp.shaded = false
 							csp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 							csp.flip_h = (side > 0.0)
-							csp.pixel_size = (4.8 if z_col > 0.0 else 3.8) / maxf(1.0, float(ctex.get_height()))
-							csp.position = Vector3(side * (3.7 if z_col > 0.0 else 4.6), 2.3, z_col)
+							csp.pixel_size = (4.35 if z_col > 0.0 else 3.65) / maxf(1.0, float(ctex.get_height()))
+							csp.position = Vector3(side * (4.15 if z_col > 0.0 else 4.85), 2.15, z_col)
 							csp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 							add_child(csp)
 
@@ -1184,60 +1172,44 @@ func _build_prehistoric_amber_accents() -> void:
 	if biome_layout == "volcanic_magma_cavern":
 		# Keep the circular volcanic stone amphitheater & cascading lava rim 100% pure and unobstructed!
 		return
-	var fern_mat := _load_pixel_mat("", Color("#2E6D3B"), Vector3.ONE, 0.85)
-	var fern_hi := _load_pixel_mat("", Color("#44924A"), Vector3.ONE, 0.85)
-	var amber_mat := _load_pixel_mat("", Color("#F4A236"), Vector3.ONE, 0.25, Color("#F4A236"), 2.1)
-	var relief_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/altar_rune_medallion.png", Color("#D8B884"), Vector3.ONE, 0.80)
-	relief_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
-
-	# Prehistoric cycad/fern clusters flanking the entrance causeway (subtle frost-tinted in glacial biome)
-	if biome_layout == "permafrost_chasm":
-		fern_mat = _load_pixel_mat("", Color("#366C7C"), Vector3.ONE, 0.80)
-		fern_hi = _load_pixel_mat("", Color("#5A9AAE"), Vector3.ONE, 0.80)
-
-	for fpos: Vector3 in [Vector3(-2.35, 0.0, 4.4), Vector3(2.35, 0.0, 4.4), Vector3(-2.45, 0.0, 1.0), Vector3(2.45, 0.0, 1.0)]:
-		for fi in range(5):
-			var fa := float(fi) * TAU / 5.0
-			_add_box(self, Vector3(0.18, 0.05, 0.72), fpos + Vector3(cos(fa) * 0.28, 0.16, sin(fa) * 0.28), fern_hi if fi % 2 == 0 else fern_mat, true, Vector3(-18.0, rad_to_deg(fa), 0.0))
-
-	# Twin Glowing Raw Amber Crystal Clusters framing the altar stairs
-	for side: float in [-1.0, 1.0]:
-		var base_p := Vector3(side * 3.15, 0.0, -0.8)
-		_add_cyl(self, 0.04, 0.24, 1.05, 5, base_p + Vector3(0.0, 0.52, 0.0), amber_mat, false)
-		_add_cyl(self, 0.03, 0.17, 0.68, 5, base_p + Vector3(side * 0.22, 0.34, 0.14), amber_mat, false)
-		# Embedded Ammonite Fossil Stone Relief mounted onto the front altar retaining wall
-		var rel := MeshInstance3D.new()
-		var rpm := QuadMesh.new()
-		rpm.size = Vector2(0.55, 0.55)
-		rel.mesh = rpm
-		rel.position = Vector3(side * 2.15, 0.28, 0.10)
-		rel.material_override = relief_mat
-		add_child(rel)
+	# Keep all circular HD-2D Sanctuaries 100% pure & non-blocky (no floating green 3D box-ferns!)
+	return
 
 
 func _build_relic_pedestal() -> void:
-	## Aged-Bronze Relic Socket Pedestal centered cleanly on the south approach walkway!
-	var bronze_mat := _load_pixel_mat("", Color("#8C6239"), Vector3.ONE, 0.42)
-	bronze_mat.metallic = 0.52
-	var basalt_mat := _load_pixel_mat("", Color("#1A1B20"), Vector3.ONE, 0.85)
-	var ped_pos := Vector3(0.0, 0.0, 3.05) if biome_layout == "volcanic_magma_cavern" else Vector3(0.0, 0.0, 0.72)
+	## Handcrafted 16-bit Carved Bronze & Slate Relic Socket Pedestal centered cleanly on the south approach walkway!
+	var ped_pos := Vector3(0.0, 0.0, 3.05) if biome_layout == "volcanic_magma_cavern" else Vector3(0.0, 0.02, 1.55)
 	_relic_pedestal_root = Node3D.new()
 	_relic_pedestal_root.name = "RelicPedestalRoot3D"
 	add_child(_relic_pedestal_root)
-	_add_cyl(_relic_pedestal_root, 0.48, 0.56, 0.16, 24, ped_pos + Vector3(0.0, 0.08, 0.0), basalt_mat, true)
-	_add_cyl(_relic_pedestal_root, 0.28, 0.34, 0.58, 24, ped_pos + Vector3(0.0, 0.44, 0.0), bronze_mat, true)
-	_add_cyl(_relic_pedestal_root, 0.38, 0.34, 0.10, 24, ped_pos + Vector3(0.0, 0.76, 0.0), bronze_mat, true)
+	var ped_path := "res://assets/tiles/legendary_domains/prop_shard_pedestal.png"
+	if ResourceLoader.exists(ped_path):
+		var ptex := ResourceLoader.load(ped_path) as Texture2D
+		if ptex != null:
+			var psp := Sprite3D.new()
+			psp.name = "RelicPedestalSprite3D"
+			psp.set_meta("no_contact_shadow", true)
+			psp.texture = ptex
+			psp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			psp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			psp.shaded = false
+			psp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			psp.pixel_size = 1.12 / maxf(1.0, float(ptex.get_height()))
+			psp.offset = Vector2(0.0, float(ptex.get_height()) * 0.5)
+			psp.position = ped_pos
+			psp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_relic_pedestal_root.add_child(psp)
 
 	# Floating glowing Key Relic Orb hovering cleanly above the south pedestal socket
 	var crys_mat := _load_pixel_mat("", accent_color.lightened(0.25), Vector3.ONE, 0.15, accent_color, 3.0)
 	var sph := MeshInstance3D.new()
 	var sm := SphereMesh.new()
-	sm.radius = 0.16
-	sm.height = 0.32
+	sm.radius = 0.14
+	sm.height = 0.28
 	sm.radial_segments = 16
 	sm.rings = 10
 	sph.mesh = sm
-	sph.position = ped_pos + Vector3(0.0, 1.06, 0.0)
+	sph.position = ped_pos + Vector3(0.0, 1.24, 0.0)
 	sph.material_override = crys_mat
 	sph.visible = false
 	add_child(sph)
@@ -1280,16 +1252,18 @@ func _build_legendary_actor() -> void:
 	if biome_layout != "volcanic_magma_cavern":
 		boss_aura_ring_3d = MeshInstance3D.new()
 		var arm := TorusMesh.new()
-		arm.inner_radius = 1.32
-		arm.outer_radius = 1.50
+		arm.inner_radius = 1.44
+		arm.outer_radius = 1.49
 		arm.rings = 48
+		arm.ring_segments = 10
 		boss_aura_ring_3d.mesh = arm
-		boss_aura_ring_3d.position = Vector3(_boss_base_pos.x, 0.70, _boss_base_pos.z)
+		boss_aura_ring_3d.position = Vector3(_boss_base_pos.x, 0.68, _boss_base_pos.z)
 		var aura_mat := StandardMaterial3D.new()
-		aura_mat.albedo_color = accent_color
+		aura_mat.albedo_color = Color(accent_color.r, accent_color.g, accent_color.b, 0.42)
+		aura_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		aura_mat.emission_enabled = true
 		aura_mat.emission = accent_color
-		aura_mat.emission_energy_multiplier = 2.6
+		aura_mat.emission_energy_multiplier = 1.05
 		aura_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		boss_aura_ring_3d.material_override = aura_mat
 		add_child(boss_aura_ring_3d)
@@ -1461,7 +1435,7 @@ func _build_biome_particles() -> void:
 	_env_particles.process_material = pm
 
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.14, 0.14) if biome_layout == "volcanic_magma_cavern" else Vector2(0.11, 0.11)
+	qm.size = Vector2(0.14, 0.14) if biome_layout == "volcanic_magma_cavern" else Vector2(0.095, 0.095)
 	var qmat := StandardMaterial3D.new()
 	if (biome_layout == "volcanic_magma_cavern" or biome_layout == "permafrost_chasm") and ResourceLoader.exists(AltarPillarVFX.TEX_EMBER):
 		qmat.albedo_texture = ResourceLoader.load(AltarPillarVFX.TEX_EMBER) as Texture2D
@@ -1470,11 +1444,24 @@ func _build_biome_particles() -> void:
 		qmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 		qmat.albedo_color = Color(1.0, 0.86, 0.48) if biome_layout == "volcanic_magma_cavern" else Color(0.68, 0.94, 1.0, 0.88)
 	else:
-		qmat.albedo_color = p_col
-		qmat.emission_enabled = true
-		qmat.emission = p_col
-		qmat.emission_energy_multiplier = 2.8
+		# Crisp 5x5 pixel diamond sparkle mote (zero flat untextured square quads!)
+		var d_img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+		d_img.fill(Color(0, 0, 0, 0))
+		for dp: Vector2i in [
+			Vector2i(2, 0), Vector2i(2, 4), Vector2i(0, 2), Vector2i(4, 2),
+			Vector2i(2, 1), Vector2i(2, 3), Vector2i(1, 2), Vector2i(3, 2),
+			Vector2i(2, 2),
+		]:
+			var da := 1.0 if dp == Vector2i(2, 2) else (0.78 if (absi(dp.x - 2) + absi(dp.y - 2) == 1) else 0.42)
+			d_img.set_pixelv(dp, Color(1.0, 1.0, 1.0, da))
+		qmat.albedo_texture = ImageTexture.create_from_image(d_img)
+		qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		qmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		qmat.albedo_color = p_col.lightened(0.20)
+		qmat.disable_fog = true
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.billboard_keep_scale = true
 	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.material = qmat
 	_env_particles.draw_pass_1 = qm
@@ -1646,14 +1633,14 @@ func _update_camera(delta: float) -> void:
 		camera.fov = _cinematic_cam_fov
 	else:
 		var focus := maxf(_approach_blend, _cutscene_focus_blend)
-		var base_pos := Vector3(0.0, 7.6, 11.4)
+		var base_pos := Vector3(0.0, 5.15, 11.35) if biome_layout == "ancient_columned_ruin" else Vector3(0.0, 7.6, 11.4)
 		# Tilt & pan slightly upward on the circular volcanic amphitheater during cutscene focus so the
 		# player stays cleanly below the dialogue box and Groudon + all 6 flaming braziers + lava cascades shine!
-		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else Vector3(0.0, 5.8, 9.2)
+		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else Vector3(0.0, 5.1, 9.6)
 		var tgt_pos := base_pos.lerp(focus_pos, focus)
 
-		var base_pitch := -31.0
-		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else -23.0
+		var base_pitch := -17.2 if biome_layout == "ancient_columned_ruin" else -31.0
+		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else -18.5
 		var tgt_pitch := lerpf(base_pitch, focus_pitch, focus)
 
 		if delta > 0.0:
@@ -2621,10 +2608,13 @@ func _spawn_monolith_shatter_shards(origin: Vector3, elem_col: Color, sec_col: C
 	for i in range(count):
 		var mi := MeshInstance3D.new()
 		mi.name = "MonolithShard_%d" % i
-		var bm := BoxMesh.new()
+		var cm := CylinderMesh.new()
 		var sz := randf_range(0.14, 0.34)
-		bm.size = Vector3(sz, sz * randf_range(0.7, 1.6), sz * randf_range(0.6, 1.3))
-		mi.mesh = bm
+		cm.top_radius = 0.0
+		cm.bottom_radius = sz * 0.55
+		cm.height = sz * randf_range(1.1, 2.0)
+		cm.radial_segments = 5
+		mi.mesh = cm
 		var ang := float(i) * (TAU / float(maxi(1, count))) + randf_range(-0.22, 0.22)
 		mi.position = origin + Vector3(cos(ang) * randf_range(0.2, 0.7), randf_range(-0.6, 0.8), sin(ang) * randf_range(0.2, 0.7))
 		mi.material_override = crys_mat if i % 3 == 0 else rock_mat

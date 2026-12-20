@@ -202,7 +202,7 @@ script = ExtResource("research")
 kiosk_title = "ASHCRADLE RESEARCH & QUEST BOARD"
 
 [node name="AshcradleSmithGuide" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(336, 308)
+position = Vector2(304, 316)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradlesmithguide"

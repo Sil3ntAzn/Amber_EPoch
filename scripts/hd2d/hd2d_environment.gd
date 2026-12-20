@@ -482,13 +482,14 @@ static func make_cutout_sprite(
 	cast_shadows: bool = true,
 	offset_y_ratio: float = 0.46
 ) -> Sprite3D:
-	## Standard Octopath × BW2 HD-2D crisp pixel-art Sprite3D cutout (ALPHA_CUT_OPAQUE_PREPASS, shaded, shadowed).
+	## Standard Octopath × BW2 HD-2D crisp pixel-art Sprite3D cutout (ALPHA_CUT_DISCARD, shaded, shadowed).
 	var sp := Sprite3D.new()
 	sp.texture = tex
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sp.shaded = true
 	sp.double_sided = true
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.50
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y if billboard_y else BaseMaterial3D.BILLBOARD_DISABLED
 	sp.flip_h = flip_h
@@ -2358,6 +2359,24 @@ static func make_grass_edge_decal_mat(variant: int = 0, biome_mode: String = "me
 		c_moss_lt = Color(0.26, 0.29, 0.38, 1.0)
 		c_clover = Color(0.38, 0.42, 0.52, 1.0)
 		c_blossom = Color(0.78, 0.62, 0.32, 1.0) if (variant % 2 == 0) else Color(0.48, 0.56, 0.68, 1.0)
+	elif biome_mode == "volcanic":
+		c_dirt = Color(0.20, 0.14, 0.14, 1.0)
+		c_moss_dk = Color(0.14, 0.10, 0.11, 1.0)
+		c_moss_lt = Color(0.32, 0.22, 0.20, 1.0)
+		c_clover = Color(0.46, 0.28, 0.22, 1.0)
+		c_blossom = Color(0.95, 0.48, 0.18, 1.0) if (variant % 2 == 0) else Color(0.66, 0.38, 0.26, 1.0)
+	elif biome_mode == "snow":
+		c_dirt = Color(0.72, 0.82, 0.92, 1.0)
+		c_moss_dk = Color(0.62, 0.74, 0.88, 1.0)
+		c_moss_lt = Color(0.84, 0.91, 0.98, 1.0)
+		c_clover = Color(0.94, 0.97, 1.00, 1.0)
+		c_blossom = Color(0.76, 0.92, 1.00, 1.0)
+	elif biome_mode == "marsh":
+		c_dirt = Color(0.20, 0.28, 0.22, 1.0)
+		c_moss_dk = Color(0.14, 0.26, 0.18, 1.0)
+		c_moss_lt = Color(0.24, 0.42, 0.26, 1.0)
+		c_clover = Color(0.34, 0.54, 0.32, 1.0)
+		c_blossom = Color(0.74, 0.90, 0.52, 1.0) if (variant % 2 == 0) else Color(0.46, 0.78, 0.72, 1.0)
 
 	for y in range(24):
 		for x in range(24):
@@ -2397,7 +2416,8 @@ static func build_flower_bed(world_pos: Vector3, size_xz: Vector2 = Vector2(2.2,
 	pad_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	pad_sp.shaded = true
 	pad_sp.double_sided = true
-	pad_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	pad_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	pad_sp.alpha_scissor_threshold = 0.50
 	pad_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	pad_sp.pixel_size = (size_xz.x + 0.35) / float(pad_tex.get_width())
 	pad_sp.position = Vector3(0.0, 0.028, 0.0)
@@ -2782,7 +2802,8 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 			mat_sp.name = "PorchWelcomeMat"
 			mat_sp.texture = load_pixel_tex("res://assets/props/porch_welcome_mat.png")
 			mat_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			mat_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			mat_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			mat_sp.alpha_scissor_threshold = 0.50
 			mat_sp.shaded = true
 			mat_sp.double_sided = true
 			mat_sp.pixel_size = 1.08 / 48.0
@@ -2799,7 +2820,8 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 			fw_sp.name = "PorchFirewoodStack"
 			fw_sp.texture = load_pixel_tex("res://assets/props/porch_firewood_stack.png")
 			fw_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			fw_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			fw_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			fw_sp.alpha_scissor_threshold = 0.50
 			fw_sp.shaded = true
 			fw_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			fw_sp.pixel_size = 0.82 / 40.0
@@ -2812,7 +2834,8 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 			wc_sp.name = "PorchWateringCan"
 			wc_sp.texture = load_pixel_tex("res://assets/props/porch_watering_can.png")
 			wc_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			wc_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			wc_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			wc_sp.alpha_scissor_threshold = 0.50
 			wc_sp.shaded = true
 			wc_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			wc_sp.pixel_size = 0.52 / 28.0

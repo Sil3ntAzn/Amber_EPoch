@@ -88,7 +88,7 @@
       "species_id": "pyrotitan",
       "dex_id": 152,
       "display_name": "Pyrotitan",
-      "title_tag": "ERA SOVEREIGN \u00b7 MANTLE TITAN",
+      "title_tag": "ERA SOVEREIGN · MANTLE TITAN",
       "tier": "era_sovereign",
       "category": "Legendary",
       "era_tag": "Triassic",
@@ -160,10 +160,10 @@
       "battle_bgm": "bgm_battle_legendary_primal",
       "ambient_cue": "amb_magma_cavern",
       "encounter_banner_title": "ERA SOVEREIGN AWAKENS",
-      "encounter_banner_subtitle": "PYROTITAN \u00b7 VOLCANIC MANTLE TITAN",
+      "encounter_banner_subtitle": "PYROTITAN · VOLCANIC MANTLE TITAN",
       "roar_dialogue_line": "PYROOO-TAAAN!! Basalt plates heave apart as Pyrotitan ignites the caldera floor in molten amber!",
       "trophy_plaque_id": "plaque_orig_pyrotitan",
-      "trophy_plaque_title": "PYROTITAN \u00b7 MANTLE SOVEREIGN",
+      "trophy_plaque_title": "PYROTITAN · MANTLE SOVEREIGN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_pyrotitan.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/pyrotitan.png",
@@ -182,7 +182,7 @@
       "species_id": "zephyrodon",
       "dex_id": 153,
       "display_name": "Zephyrodon",
-      "title_tag": "ERA SOVEREIGN \u00b7 SKY JETSTREAM",
+      "title_tag": "ERA SOVEREIGN · SKY JETSTREAM",
       "tier": "era_sovereign",
       "category": "Legendary",
       "era_tag": "Jurassic",
@@ -254,10 +254,10 @@
       "battle_bgm": "bgm_battle_legendary_sky",
       "ambient_cue": "amb_summit_wind",
       "encounter_banner_title": "ERA SOVEREIGN DESCENDS",
-      "encounter_banner_subtitle": "ZEPHYRODON \u00b7 SKY-SPINE JETSTREAM",
+      "encounter_banner_subtitle": "ZEPHYRODON · SKY-SPINE JETSTREAM",
       "roar_dialogue_line": "ZEEPH-RAAAH!! Thermal updrafts roar across the pinnacle as Zephyrodon unfurls its emerald-gold wings!",
       "trophy_plaque_id": "plaque_orig_zephyrodon",
-      "trophy_plaque_title": "ZEPHYRODON \u00b7 SKY SOVEREIGN",
+      "trophy_plaque_title": "ZEPHYRODON · SKY SOVEREIGN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_zephyrodon.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/zephyrodon.png",
@@ -276,7 +276,7 @@
       "species_id": "kretaclaw",
       "dex_id": 154,
       "display_name": "Kretaclaw",
-      "title_tag": "ERA SOVEREIGN \u00b7 FORGED APEX",
+      "title_tag": "ERA SOVEREIGN · FORGED APEX",
       "tier": "era_sovereign",
       "category": "Legendary",
       "era_tag": "Cretaceous",
@@ -348,10 +348,10 @@
       "battle_bgm": "bgm_battle_legendary_primal",
       "ambient_cue": "amb_forge_quarry",
       "encounter_banner_title": "ERA SOVEREIGN STRIKES",
-      "encounter_banner_subtitle": "KRETACLAW \u00b7 CRETACEOUS FORGED APEX",
+      "encounter_banner_subtitle": "KRETACLAW · CRETACEOUS FORGED APEX",
       "roar_dialogue_line": "KREEE-TAAHK!! Sparks erupt from bronze-clad claws as Kretaclaw stalks onto the obsidian anvil!",
       "trophy_plaque_id": "plaque_orig_kretaclaw",
-      "trophy_plaque_title": "KRETACLAW \u00b7 APEX SOVEREIGN",
+      "trophy_plaque_title": "KRETACLAW · APEX SOVEREIGN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_kretaclaw.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/kretaclaw.png",
@@ -370,7 +370,7 @@
       "species_id": "glaciopleur",
       "dex_id": 155,
       "display_name": "Glaciopleur",
-      "title_tag": "BIOME GUARDIAN \u00b7 PERMAFROST TIDE",
+      "title_tag": "BIOME GUARDIAN · PERMAFROST TIDE",
       "tier": "biome_guardian",
       "category": "Legendary",
       "era_tag": "Jurassic",
@@ -442,10 +442,10 @@
       "battle_bgm": "bgm_battle_legendary_ice",
       "ambient_cue": "amb_ice_chasm",
       "encounter_banner_title": "BIOME GUARDIAN BREACHES",
-      "encounter_banner_subtitle": "GLACIOPLEUR \u00b7 PERMAFROST BASIN",
+      "encounter_banner_subtitle": "GLACIOPLEUR · PERMAFROST BASIN",
       "roar_dialogue_line": "GLAAA-SHUUUR!! Crystalline frost creeps across the tidal ice as Glaciopleur rises from the basin!",
       "trophy_plaque_id": "plaque_orig_glaciopleur",
-      "trophy_plaque_title": "GLACIOPLEUR \u00b7 FROST GUARDIAN",
+      "trophy_plaque_title": "GLACIOPLEUR · FROST GUARDIAN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_glaciopleur.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/glaciopleur.png",
@@ -464,7 +464,7 @@
       "species_id": "fulguiraptor",
       "dex_id": 156,
       "display_name": "Fulguiraptor",
-      "title_tag": "BIOME GUARDIAN \u00b7 STORM-GLASS HUNTER",
+      "title_tag": "BIOME GUARDIAN · STORM-GLASS HUNTER",
       "tier": "biome_guardian",
       "category": "Legendary",
       "era_tag": "Cretaceous",
@@ -537,10 +537,10 @@
       "battle_bgm": "bgm_battle_legendary_sky",
       "ambient_cue": "amb_mountain_wind",
       "encounter_banner_title": "BIOME GUARDIAN AMBUSHES",
-      "encounter_banner_subtitle": "FULGUIRAPTOR \u00b7 STORM-GLASS HUNTER",
+      "encounter_banner_subtitle": "FULGUIRAPTOR · STORM-GLASS HUNTER",
       "roar_dialogue_line": "KZZT-RAAAK!! Violet arcs dance over obsidian spires as Fulguiraptor leaps from the storm-shadow!",
       "trophy_plaque_id": "plaque_orig_fulguiraptor",
-      "trophy_plaque_title": "FULGUIRAPTOR \u00b7 STORM GUARDIAN",
+      "trophy_plaque_title": "FULGUIRAPTOR · STORM GUARDIAN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_fulguiraptor.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/fulguiraptor.png",
@@ -559,7 +559,7 @@
       "species_id": "mireloth",
       "dex_id": 157,
       "display_name": "Mireloth",
-      "title_tag": "BIOME GUARDIAN \u00b7 TAR-BOG KEEPER",
+      "title_tag": "BIOME GUARDIAN · TAR-BOG KEEPER",
       "tier": "biome_guardian",
       "category": "Legendary",
       "era_tag": "Triassic",
@@ -631,10 +631,10 @@
       "battle_bgm": "bgm_battle_legendary_abyssal",
       "ambient_cue": "amb_marsh_crickets",
       "encounter_banner_title": "BIOME GUARDIAN EMERGES",
-      "encounter_banner_subtitle": "MIRELOTH \u00b7 PRIMORDIAL TAR KEEPER",
+      "encounter_banner_subtitle": "MIRELOTH · PRIMORDIAL TAR KEEPER",
       "roar_dialogue_line": "MUUUR-LOOOTH!! Bubbling amber pitch parts as Mireloth rises from the sunken Triassic mire!",
       "trophy_plaque_id": "plaque_orig_mireloth",
-      "trophy_plaque_title": "MIRELOTH \u00b7 MIRE GUARDIAN",
+      "trophy_plaque_title": "MIRELOTH · MIRE GUARDIAN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_mireloth.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/mireloth.png",
@@ -653,7 +653,7 @@
       "species_id": "sylvasaur",
       "dex_id": 158,
       "display_name": "Sylvasaur",
-      "title_tag": "BIOME GUARDIAN \u00b7 CYCAD MATRIARCH",
+      "title_tag": "BIOME GUARDIAN · CYCAD MATRIARCH",
       "tier": "biome_guardian",
       "category": "Legendary",
       "era_tag": "Jurassic",
@@ -725,10 +725,10 @@
       "battle_bgm": "bgm_battle_legendary_psychic",
       "ambient_cue": "amb_marsh_crickets",
       "encounter_banner_title": "BIOME GUARDIAN BLOOMS",
-      "encounter_banner_subtitle": "SYLVASAUR \u00b7 CYCAD SANCTUARY",
+      "encounter_banner_subtitle": "SYLVASAUR · CYCAD SANCTUARY",
       "roar_dialogue_line": "SYLL-VAAAH!! Golden fairy pollen drifts through ancient fronds as Sylvasaur greets your arrival!",
       "trophy_plaque_id": "plaque_orig_sylvasaur",
-      "trophy_plaque_title": "SYLVASAUR \u00b7 CANOPY GUARDIAN",
+      "trophy_plaque_title": "SYLVASAUR · CANOPY GUARDIAN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_sylvasaur.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/sylvasaur.png",
@@ -747,7 +747,7 @@
       "species_id": "bronzolith",
       "dex_id": 159,
       "display_name": "Bronzolith",
-      "title_tag": "ACCORD CONSTRUCT \u00b7 CARVED SENTINEL",
+      "title_tag": "ACCORD CONSTRUCT · CARVED SENTINEL",
       "tier": "accord_construct",
       "category": "Legendary",
       "era_tag": "Triassic",
@@ -819,10 +819,10 @@
       "battle_bgm": "bgm_battle_legendary_temporal",
       "ambient_cue": "amb_ancient_ruin",
       "encounter_banner_title": "ACCORD CONSTRUCT ACTIVATES",
-      "encounter_banner_subtitle": "BRONZOLITH \u00b7 CARVED BASALT AEGIS",
+      "encounter_banner_subtitle": "BRONZOLITH · CARVED BASALT AEGIS",
       "roar_dialogue_line": "BRRR-ZZON!! Bronze rivets lock into resonance as Bronzolith steps off the carved basalt plinth!",
       "trophy_plaque_id": "plaque_orig_bronzolith",
-      "trophy_plaque_title": "BRONZOLITH \u00b7 ACCORD SENTINEL",
+      "trophy_plaque_title": "BRONZOLITH · ACCORD SENTINEL",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_bronzolith.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/bronzolith.png",
@@ -841,7 +841,7 @@
       "species_id": "aetherwing",
       "dex_id": 160,
       "display_name": "Aetherwing",
-      "title_tag": "ACCORD CONSTRUCT \u00b7 ASTROLABE HERALD",
+      "title_tag": "ACCORD CONSTRUCT · ASTROLABE HERALD",
       "tier": "accord_construct",
       "category": "Legendary",
       "era_tag": "Jurassic",
@@ -913,10 +913,10 @@
       "battle_bgm": "bgm_battle_legendary_psychic",
       "ambient_cue": "amb_summit_wind",
       "encounter_banner_title": "ACCORD CONSTRUCT RESONATES",
-      "encounter_banner_subtitle": "AETHERWING \u00b7 CELESTIAL ASTROLABE",
+      "encounter_banner_subtitle": "AETHERWING · CELESTIAL ASTROLABE",
       "roar_dialogue_line": "AEE-THERRR!! Spinning bronze rings chime in unison as Aetherwing descends on luminous psychic pinions!",
       "trophy_plaque_id": "plaque_orig_aetherwing",
-      "trophy_plaque_title": "AETHERWING \u00b7 ASTROLABE CONSTRUCT",
+      "trophy_plaque_title": "AETHERWING · ASTROLABE CONSTRUCT",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_aetherwing.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/aetherwing.png",
@@ -935,7 +935,7 @@
       "species_id": "ochregeist",
       "dex_id": 161,
       "display_name": "Ochregeist",
-      "title_tag": "ACCORD CONSTRUCT \u00b7 CANYON PHANTOM",
+      "title_tag": "ACCORD CONSTRUCT · CANYON PHANTOM",
       "tier": "accord_construct",
       "category": "Legendary",
       "era_tag": "Triassic",
@@ -1007,10 +1007,10 @@
       "battle_bgm": "bgm_battle_legendary_temporal",
       "ambient_cue": "amb_ancient_ruin",
       "encounter_banner_title": "ACCORD CONSTRUCT UNSEALS",
-      "encounter_banner_subtitle": "OCHREGEIST \u00b7 CANYON FOSSIL WRAITH",
+      "encounter_banner_subtitle": "OCHREGEIST · CANYON FOSSIL WRAITH",
       "roar_dialogue_line": "OOO-KREEH!! Sandstone dust spirals around bronze runes as Ochregeist coalesces above the crypt!",
       "trophy_plaque_id": "plaque_orig_ochregeist",
-      "trophy_plaque_title": "OCHREGEIST \u00b7 CRYPT CONSTRUCT",
+      "trophy_plaque_title": "OCHREGEIST · CRYPT CONSTRUCT",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_ochregeist.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/ochregeist.png",
@@ -1029,7 +1029,7 @@
       "species_id": "ambrix",
       "dex_id": 162,
       "display_name": "Ambrix",
-      "title_tag": "MYTHICAL ANOMALY \u00b7 STASIS KEEPER",
+      "title_tag": "MYTHICAL ANOMALY · STASIS KEEPER",
       "tier": "mythical_anomaly",
       "category": "Mythical",
       "era_tag": "Triassic",
@@ -1102,10 +1102,10 @@
       "battle_bgm": "bgm_battle_legendary_psychic",
       "ambient_cue": "amb_coastal_waves",
       "encounter_banner_title": "MYTHICAL ANOMALY MATERIALIZES",
-      "encounter_banner_subtitle": "AMBRIX \u00b7 KEEPER OF GOLDEN STASIS",
+      "encounter_banner_subtitle": "AMBRIX · KEEPER OF GOLDEN STASIS",
       "roar_dialogue_line": "CHIII-RIIIX!! Suspended amber droplets freeze mid-air as Ambrix shimmers into the hollow!",
       "trophy_plaque_id": "plaque_orig_ambrix",
-      "trophy_plaque_title": "AMBRIX \u00b7 STASIS MYTHICAL",
+      "trophy_plaque_title": "AMBRIX · STASIS MYTHICAL",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_ambrix.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/ambrix.png",
@@ -1124,7 +1124,7 @@
       "species_id": "chicxulux",
       "dex_id": 163,
       "display_name": "Chicxulux",
-      "title_tag": "MYTHICAL ANOMALY \u00b7 EXTINCTION CORE",
+      "title_tag": "MYTHICAL ANOMALY · EXTINCTION CORE",
       "tier": "mythical_anomaly",
       "category": "Mythical",
       "era_tag": "Cretaceous",
@@ -1196,10 +1196,10 @@
       "battle_bgm": "bgm_battle_legendary_primal",
       "ambient_cue": "amb_magma_cavern",
       "encounter_banner_title": "MYTHICAL ANOMALY IGNITES",
-      "encounter_banner_subtitle": "CHICXULUX \u00b7 K-PG EXTINCTION CORE",
+      "encounter_banner_subtitle": "CHICXULUX · K-PG EXTINCTION CORE",
       "roar_dialogue_line": "CHIIK-SHUUUL!! Twilight ash swallows the crater rim as Chicxulux tears open its meteoric shell!",
       "trophy_plaque_id": "plaque_orig_chicxulux",
-      "trophy_plaque_title": "CHICXULUX \u00b7 EXTINCTION MYTHICAL",
+      "trophy_plaque_title": "CHICXULUX · EXTINCTION MYTHICAL",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_chicxulux.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/chicxulux.png",
@@ -1218,7 +1218,7 @@
       "species_id": "accordia",
       "dex_id": 164,
       "display_name": "Accordia",
-      "title_tag": "MYTHICAL ANOMALY \u00b7 PRIMEVAL ACCORD",
+      "title_tag": "MYTHICAL ANOMALY · PRIMEVAL ACCORD",
       "tier": "mythical_anomaly",
       "category": "Mythical",
       "era_tag": "Post-Game",
@@ -1254,7 +1254,7 @@
       "secondary_color": "#FF84D8",
       "boss_level": 84,
       "habitat": "Worldhearth Accord Sanctum",
-      "lore": "The radiant Mythical Sovereign that bound the Kindle Isles in an ancient covenant of bronze, amber, and starlight\u2014protecting prehistoric life across epochs.",
+      "lore": "The radiant Mythical Sovereign that bound the Kindle Isles in an ancient covenant of bronze, amber, and starlight—protecting prehistoric life across epochs.",
       "learnset": [
         {
           "level": 1,
@@ -1290,10 +1290,10 @@
       "battle_bgm": "bgm_battle_legendary_temporal",
       "ambient_cue": "amb_ancient_ruin",
       "encounter_banner_title": "THE PRIMEVAL ACCORD AWAKENS",
-      "encounter_banner_subtitle": "ACCORDIA \u00b7 SOVEREIGN OF THE EPOCH",
+      "encounter_banner_subtitle": "ACCORDIA · SOVEREIGN OF THE EPOCH",
       "roar_dialogue_line": "AAA-COOR-DIAAA!! Bronze ammonite rings illuminate the heavens as Accordia answers your covenant!",
       "trophy_plaque_id": "plaque_orig_accordia",
-      "trophy_plaque_title": "ACCORDIA \u00b7 ACCORD SOVEREIGN",
+      "trophy_plaque_title": "ACCORDIA · ACCORD SOVEREIGN",
       "trophy_icon_path": "res://assets/ui/icons/plaque_orig_accordia.png",
       "is_fossil_legendary": false,
       "battle_sprite_path": "res://assets/sprites/accordia.png",
@@ -1319,7 +1319,10 @@
       "era_tag": "Johto",
       "shrine_id": "canon_suicune",
       "zone_id": "shrine_ashcradle_beasts",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1334,7 +1337,10 @@
       "era_tag": "Johto",
       "shrine_id": "canon_celebi",
       "zone_id": "fernhollow_clearing",
-      "map_pos_offset": [8, -8],
+      "map_pos_offset": [
+        8,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1349,7 +1355,10 @@
       "era_tag": "Hoenn",
       "shrine_id": "canon_latias",
       "zone_id": "tideglass_cove",
-      "map_pos_offset": [10, -6],
+      "map_pos_offset": [
+        10,
+        -6
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1364,7 +1373,10 @@
       "era_tag": "Hoenn",
       "shrine_id": "canon_latios",
       "zone_id": "cinder_crag_dock",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1379,7 +1391,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_heatran",
       "zone_id": "shrine_worldhearth_groudon",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1394,7 +1409,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_uxie",
       "zone_id": "frosthearth",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1409,7 +1427,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_mesprit",
       "zone_id": "bogstilt",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1424,7 +1445,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_azelf",
       "zone_id": "shrine_epoch_citadel",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1439,7 +1463,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_cresselia",
       "zone_id": "fernhollow_accord_overlook",
-      "map_pos_offset": [0, -10],
+      "map_pos_offset": [
+        0,
+        -10
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1454,7 +1481,10 @@
       "era_tag": "Sinnoh",
       "shrine_id": "canon_shaymin",
       "zone_id": "shrine_cycad_mythicals",
-      "map_pos_offset": [8, -8],
+      "map_pos_offset": [
+        8,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1469,7 +1499,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_cobalion",
       "zone_id": "sparkcrag",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1484,7 +1517,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_terrakion",
       "zone_id": "rimwatch_camp",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1499,7 +1535,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_virizion",
       "zone_id": "fernhollow",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1514,7 +1553,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_landorus",
       "zone_id": "cycad_spire",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1529,7 +1571,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_victini",
       "zone_id": "basalt_haven_ferry_dock",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1544,7 +1589,10 @@
       "era_tag": "Unova",
       "shrine_id": "canon_volcarona",
       "zone_id": "ochrebasin",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1559,7 +1607,10 @@
       "era_tag": "Kalos",
       "shrine_id": "canon_xerneas",
       "zone_id": "fernhollow_cay_dock",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1574,7 +1625,10 @@
       "era_tag": "Kalos",
       "shrine_id": "canon_yveltal",
       "zone_id": "obsidian_ossuary",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1589,7 +1643,10 @@
       "era_tag": "Kalos",
       "shrine_id": "canon_zygarde",
       "zone_id": "shrine_basalt_titans",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1604,7 +1661,10 @@
       "era_tag": "Kalos",
       "shrine_id": "canon_diancie",
       "zone_id": "kindle_museum",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1619,7 +1679,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_solgaleo",
       "zone_id": "drakeperch",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1634,7 +1697,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_lunala",
       "zone_id": "worldhearth_observatory",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1649,7 +1715,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_necrozma",
       "zone_id": "shrine_mewdeosect",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1664,7 +1733,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_tapu_koko",
       "zone_id": "storm_crest_dock",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1679,7 +1751,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_tapu_lele",
       "zone_id": "fernhollow_clearing",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1694,7 +1769,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_tapu_bulu",
       "zone_id": "ochrebasin",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1709,7 +1787,10 @@
       "era_tag": "Alola",
       "shrine_id": "canon_tapu_fini",
       "zone_id": "tideglass_cove",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1724,7 +1805,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_zacian",
       "zone_id": "fernhollow",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1739,7 +1823,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_zamazenta",
       "zone_id": "ashcradle",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1754,7 +1841,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_eternatus",
       "zone_id": "geyserwind_hall",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1769,7 +1859,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_calyrex",
       "zone_id": "shrine_frosthearth_kyurem",
-      "map_pos_offset": [0, -10],
+      "map_pos_offset": [
+        0,
+        -10
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1784,7 +1877,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_glastrier",
       "zone_id": "frosthearth",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1799,7 +1895,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_spectrier",
       "zone_id": "sanctuary_distortion_spire",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1814,7 +1913,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_regieleki",
       "zone_id": "shrine_sparkcrag_birds",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1829,7 +1931,10 @@
       "era_tag": "Galar",
       "shrine_id": "canon_regidrago",
       "zone_id": "drakeperch",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1844,7 +1949,10 @@
       "era_tag": "Hisui",
       "shrine_id": "canon_enamorus",
       "zone_id": "bogstilt",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1859,7 +1967,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_koraidon",
       "zone_id": "shrine_epoch_citadel",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1874,7 +1985,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_miraidon",
       "zone_id": "fuse_crucible",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1889,7 +2003,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_wo_chien",
       "zone_id": "cycad_spire",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1904,7 +2021,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_chien_pao",
       "zone_id": "storm_crest_dock",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1919,7 +2039,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_ting_lu",
       "zone_id": "proving_pit",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1934,7 +2057,10 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_chi_yu",
       "zone_id": "shrine_ashcradle_beasts",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1949,7 +2075,10 @@
       "era_tag": "Kitakami",
       "shrine_id": "canon_ogerpon",
       "zone_id": "rimwatch_camp",
-      "map_pos_offset": [-10, -8],
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",
@@ -1964,7 +2093,898 @@
       "era_tag": "Paldea",
       "shrine_id": "canon_terapagos",
       "zone_id": "obsidian_reach_dock",
-      "map_pos_offset": [10, -8],
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "raikou",
+      "national_dex_id": 243,
+      "display_name": "Raikou",
+      "title_tag": "BURNED TOWER — THUNDER SANCTUM",
+      "domain_name": "Burned Tower — Thunder Sanctum",
+      "era_tag": "Johto",
+      "shrine_id": "canon_raikou",
+      "zone_id": "shrine_ashcradle_beasts",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "entei",
+      "national_dex_id": 244,
+      "display_name": "Entei",
+      "title_tag": "BURNED TOWER — EMBER SANCTUM",
+      "domain_name": "Burned Tower — Ember Sanctum",
+      "era_tag": "Johto",
+      "shrine_id": "canon_entei",
+      "zone_id": "shrine_ashcradle_beasts",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "tornadus",
+      "national_dex_id": 641,
+      "display_name": "Tornadus",
+      "title_tag": "ABUNDANT SHRINE — CYCLONE PEAK",
+      "domain_name": "Abundant Shrine — Cyclone Peak",
+      "era_tag": "Unova",
+      "shrine_id": "canon_tornadus",
+      "zone_id": "cycad_spire",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "thundurus",
+      "national_dex_id": 642,
+      "display_name": "Thundurus",
+      "title_tag": "ABUNDANT SHRINE — THUNDER PEAK",
+      "domain_name": "Abundant Shrine — Thunder Peak",
+      "era_tag": "Unova",
+      "shrine_id": "canon_thundurus",
+      "zone_id": "cycad_spire",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "articuno_galar",
+      "national_dex_id": 144,
+      "display_name": "Galarian Articuno",
+      "title_tag": "DYNA TREE HILL — PSYCHIC CANOPY",
+      "domain_name": "Dyna Tree Hill — Psychic Canopy",
+      "era_tag": "Crown Tundra",
+      "shrine_id": "canon_articuno_galar",
+      "zone_id": "shrine_sparkcrag_birds",
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0,
+      "pokeapi_form_id": 10169
+    },
+    {
+      "species_id": "zapdos_galar",
+      "national_dex_id": 145,
+      "display_name": "Galarian Zapdos",
+      "title_tag": "DYNA TREE HILL — GALE SLOPE",
+      "domain_name": "Dyna Tree Hill — Gale Slope",
+      "era_tag": "Crown Tundra",
+      "shrine_id": "canon_zapdos_galar",
+      "zone_id": "shrine_sparkcrag_birds",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0,
+      "pokeapi_form_id": 10170
+    },
+    {
+      "species_id": "moltres_galar",
+      "national_dex_id": 146,
+      "display_name": "Galarian Moltres",
+      "title_tag": "DYNA TREE HILL — UMBRAL BOUGHS",
+      "domain_name": "Dyna Tree Hill — Umbral Boughs",
+      "era_tag": "Crown Tundra",
+      "shrine_id": "canon_moltres_galar",
+      "zone_id": "shrine_sparkcrag_birds",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0,
+      "pokeapi_form_id": 10171
+    },
+    {
+      "species_id": "mew",
+      "national_dex_id": 151,
+      "display_name": "Mew",
+      "title_tag": "FARAWAY ISLAND — DEEP JUNGLE",
+      "domain_name": "Faraway Island — Deep Jungle Clearing",
+      "era_tag": "Hoenn",
+      "shrine_id": "canon_mew",
+      "zone_id": "shrine_cycad_mythicals",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "manaphy",
+      "national_dex_id": 490,
+      "display_name": "Manaphy",
+      "title_tag": "SEASIDE HOLLOW — HISUI",
+      "domain_name": "Seaside Hollow — Hisui",
+      "era_tag": "Hisui",
+      "shrine_id": "canon_manaphy",
+      "zone_id": "tideglass_cove",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "keldeo",
+      "national_dex_id": 647,
+      "display_name": "Keldeo",
+      "title_tag": "BALLIMERE LAKE — MOOR OF ICIRRUS",
+      "domain_name": "Ballimere Lake — Moor of Icirrus",
+      "era_tag": "Unova",
+      "shrine_id": "canon_keldeo",
+      "zone_id": "tideglass_cove",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "genesect",
+      "national_dex_id": 649,
+      "display_name": "Genesect",
+      "title_tag": "P2 LABORATORY — UNOVA",
+      "domain_name": "P2 Laboratory — Unova",
+      "era_tag": "Unova",
+      "shrine_id": "canon_genesect",
+      "zone_id": "fuse_crucible",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "jirachi",
+      "national_dex_id": 385,
+      "display_name": "Jirachi",
+      "title_tag": "STARLIT WISHMAKER HILL",
+      "domain_name": "Starlit Wishmaker Hill",
+      "era_tag": "Hoenn",
+      "shrine_id": "canon_jirachi",
+      "zone_id": "worldhearth_observatory",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "meloetta",
+      "national_dex_id": 648,
+      "display_name": "Meloetta",
+      "title_tag": "CASTELIA MUSICAL STAGE",
+      "domain_name": "Castelia Musical Stage",
+      "era_tag": "Unova",
+      "shrine_id": "canon_meloetta",
+      "zone_id": "kindle_museum",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "hoopa",
+      "national_dex_id": 720,
+      "display_name": "Hoopa",
+      "title_tag": "DESERT RING RUINS",
+      "domain_name": "Desert Ring Ruins",
+      "era_tag": "Kalos",
+      "shrine_id": "canon_hoopa",
+      "zone_id": "ochrebasin",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "volcanion",
+      "national_dex_id": 721,
+      "display_name": "Volcanion",
+      "title_tag": "STEAMING GEYSER CALDERA",
+      "domain_name": "Steaming Geyser Caldera",
+      "era_tag": "Kalos",
+      "shrine_id": "canon_volcanion",
+      "zone_id": "shrine_worldhearth_groudon",
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "marshadow",
+      "national_dex_id": 802,
+      "display_name": "Marshadow",
+      "title_tag": "SHADOWED ALOLAN DOJO COURTYARD",
+      "domain_name": "Shadowed Alolan Dojo Courtyard",
+      "era_tag": "Alola",
+      "shrine_id": "canon_marshadow",
+      "zone_id": "obsidian_ossuary",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "zeraora",
+      "national_dex_id": 807,
+      "display_name": "Zeraora",
+      "title_tag": "LIGHTNING-SCARRED CANYON PEAK",
+      "domain_name": "Lightning-Scarred Canyon Peak",
+      "era_tag": "Alola",
+      "shrine_id": "canon_zeraora",
+      "zone_id": "sparkcrag",
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "nihilego",
+      "national_dex_id": 793,
+      "display_name": "Nihilego",
+      "title_tag": "ULTRA DEEP SEA — CRYSTAL REEF",
+      "domain_name": "Ultra Deep Sea — Crystal Reef",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_nihilego",
+      "zone_id": "fernhollow_cay_dock",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "buzzwole",
+      "national_dex_id": 794,
+      "display_name": "Buzzwole",
+      "title_tag": "ULTRA JUNGLE — PRIMEVAL CANOPY",
+      "domain_name": "Ultra Jungle — Primeval Canopy",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_buzzwole",
+      "zone_id": "fernhollow_clearing",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "pheromosa",
+      "national_dex_id": 795,
+      "display_name": "Pheromosa",
+      "title_tag": "ULTRA DESERT — QUARTZ SPIRES",
+      "domain_name": "Ultra Desert — Quartz Spires",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_pheromosa",
+      "zone_id": "ochrebasin",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "xurkitree",
+      "national_dex_id": 796,
+      "display_name": "Xurkitree",
+      "title_tag": "ULTRA PLANT — VOLTAGE FOREST",
+      "domain_name": "Ultra Plant — Voltage Forest",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_xurkitree",
+      "zone_id": "sparkcrag",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "celesteela",
+      "national_dex_id": 797,
+      "display_name": "Celesteela",
+      "title_tag": "ULTRA CRATER — BASALT LAUNCH BASIN",
+      "domain_name": "Ultra Crater — Basalt Launch Basin",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_celesteela",
+      "zone_id": "ashcradle",
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "kartana",
+      "national_dex_id": 798,
+      "display_name": "Kartana",
+      "title_tag": "ULTRA FOREST — ORIGAMI ZEN GROVE",
+      "domain_name": "Ultra Forest — Origami Zen Grove",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_kartana",
+      "zone_id": "fernhollow",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "guzzlord",
+      "national_dex_id": 799,
+      "display_name": "Guzzlord",
+      "title_tag": "ULTRA RUIN — SHATTERED METROPOLIS",
+      "domain_name": "Ultra Ruin — Shattered Metropolis",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_guzzlord",
+      "zone_id": "obsidian_ossuary",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "stakataka",
+      "national_dex_id": 805,
+      "display_name": "Stakataka",
+      "title_tag": "PONI GROVE — VOLCANIC CLEARING",
+      "domain_name": "Poni Grove — Volcanic Clearing",
+      "era_tag": "Alola",
+      "shrine_id": "canon_stakataka",
+      "zone_id": "cinder_crag_dock",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "blacephalon",
+      "national_dex_id": 806,
+      "display_name": "Blacephalon",
+      "title_tag": "PONI GROVE — STARBURST CLEARING",
+      "domain_name": "Poni Grove — Starburst Clearing",
+      "era_tag": "Alola",
+      "shrine_id": "canon_blacephalon",
+      "zone_id": "cinder_crag_dock",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "poipole",
+      "national_dex_id": 803,
+      "display_name": "Poipole",
+      "title_tag": "ULTRA MEGALOPOLIS SPIRE — TERRACE",
+      "domain_name": "Ultra Megalopolis Spire — Neon Terrace",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_poipole",
+      "zone_id": "shrine_mewdeosect",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "naganadel",
+      "national_dex_id": 804,
+      "display_name": "Naganadel",
+      "title_tag": "ULTRA MEGALOPOLIS SPIRE — NEXUS",
+      "domain_name": "Ultra Megalopolis Spire — Apex Nexus",
+      "era_tag": "Ultra Space",
+      "shrine_id": "canon_naganadel",
+      "zone_id": "shrine_mewdeosect",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "kubfu",
+      "national_dex_id": 891,
+      "display_name": "Kubfu",
+      "title_tag": "TOWER OF WATERS — ISLE OF ARMOR",
+      "domain_name": "Tower of Waters — Isle of Armor",
+      "era_tag": "Isle of Armor",
+      "shrine_id": "canon_kubfu",
+      "zone_id": "basalt_haven_ferry_dock",
+      "map_pos_offset": [
+        10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "urshifu",
+      "national_dex_id": 892,
+      "display_name": "Urshifu",
+      "title_tag": "TOWER OF DARKNESS — ISLE OF ARMOR",
+      "domain_name": "Tower of Darkness — Isle of Armor",
+      "era_tag": "Isle of Armor",
+      "shrine_id": "canon_urshifu",
+      "zone_id": "proving_pit",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0,
+      "extra_form_cry_ids": [
+        10191
+      ]
+    },
+    {
+      "species_id": "okidogi",
+      "national_dex_id": 1014,
+      "display_name": "Okidogi",
+      "title_tag": "LOYALTY PLAZA — KITAKAMI",
+      "domain_name": "Loyalty Plaza — Kitakami",
+      "era_tag": "Kitakami",
+      "shrine_id": "canon_okidogi",
+      "zone_id": "rimwatch_camp",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "munkidori",
+      "national_dex_id": 1015,
+      "display_name": "Munkidori",
+      "title_tag": "LOYALTY PLAZA — KITAKAMI",
+      "domain_name": "Loyalty Plaza — Kitakami",
+      "era_tag": "Kitakami",
+      "shrine_id": "canon_munkidori",
+      "zone_id": "rimwatch_camp",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "fezandipiti",
+      "national_dex_id": 1016,
+      "display_name": "Fezandipiti",
+      "title_tag": "LOYALTY PLAZA — KITAKAMI",
+      "domain_name": "Loyalty Plaza — Kitakami",
+      "era_tag": "Kitakami",
+      "shrine_id": "canon_fezandipiti",
+      "zone_id": "bogstilt",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "pecharunt",
+      "national_dex_id": 1025,
+      "display_name": "Pecharunt",
+      "title_tag": "ONI MOUNTAIN — MOCHI SANCTUM",
+      "domain_name": "Oni Mountain — Mochi Sanctum",
+      "era_tag": "Kitakami",
+      "shrine_id": "canon_pecharunt",
+      "zone_id": "sanctuary_distortion_spire",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "walking_wake",
+      "national_dex_id": 1009,
+      "display_name": "Walking Wake",
+      "title_tag": "AREA ZERO CRATER — PRIMEVAL BASIN",
+      "domain_name": "Area Zero Crater — Primeval Basin",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_walking_wake",
+      "zone_id": "shrine_epoch_citadel",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "iron_leaves",
+      "national_dex_id": 1010,
+      "display_name": "Iron Leaves",
+      "title_tag": "AREA ZERO CRATER — CYBERNETIC GLADE",
+      "domain_name": "Area Zero Crater — Cybernetic Glade",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_iron_leaves",
+      "zone_id": "shrine_epoch_citadel",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "gouging_fire",
+      "national_dex_id": 1020,
+      "display_name": "Gouging Fire",
+      "title_tag": "AREA ZERO CRATER — CALDERA FLOOR",
+      "domain_name": "Area Zero Crater — Sunlit Caldera Floor",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_gouging_fire",
+      "zone_id": "shrine_worldhearth_groudon",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "raging_bolt",
+      "national_dex_id": 1021,
+      "display_name": "Raging Bolt",
+      "title_tag": "AREA ZERO CRATER — THUNDER RIM",
+      "domain_name": "Area Zero Crater — Thunder Rim",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_raging_bolt",
+      "zone_id": "geyserwind_hall",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "iron_boulder",
+      "national_dex_id": 1022,
+      "display_name": "Iron Boulder",
+      "title_tag": "AREA ZERO CRATER — TACHYON RIDGE",
+      "domain_name": "Area Zero Crater — Tachyon Ridge",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_iron_boulder",
+      "zone_id": "shrine_basalt_titans",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "iron_crown",
+      "national_dex_id": 1023,
+      "display_name": "Iron Crown",
+      "title_tag": "AREA ZERO CRATER — PRISM OVERLOOK",
+      "domain_name": "Area Zero Crater — Prism Overlook",
+      "era_tag": "Paldea",
+      "shrine_id": "canon_iron_crown",
+      "zone_id": "obsidian_reach_dock",
+      "map_pos_offset": [
+        -10,
+        -8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "type_null",
+      "national_dex_id": 772,
+      "display_name": "Type: Null",
+      "title_tag": "AETHER PARADISE — CONSERVATION LAB",
+      "domain_name": "Aether Paradise — Conservation Lab",
+      "era_tag": "Alola",
+      "shrine_id": "canon_type_null",
+      "zone_id": "fuse_crucible",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "silvally",
+      "national_dex_id": 773,
+      "display_name": "Silvally",
+      "title_tag": "AETHER PARADISE — CONSERVATION LAB",
+      "domain_name": "Aether Paradise — Conservation Lab",
+      "era_tag": "Alola",
+      "shrine_id": "canon_silvally",
+      "zone_id": "fuse_crucible",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "magearna",
+      "national_dex_id": 801,
+      "display_name": "Magearna",
+      "title_tag": "CLOCKWORK ANTIQUE WORKSHOP",
+      "domain_name": "Clockwork Antique Workshop",
+      "era_tag": "Alola",
+      "shrine_id": "canon_magearna",
+      "zone_id": "kindle_museum",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "meltan",
+      "national_dex_id": 808,
+      "display_name": "Meltan",
+      "title_tag": "ANCIENT FOUNDRY — MYSTERY BOX",
+      "domain_name": "Ancient Foundry — Mystery Box Sanctum",
+      "era_tag": "Unknown",
+      "shrine_id": "canon_meltan",
+      "zone_id": "ashcradle",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "melmetal",
+      "national_dex_id": 809,
+      "display_name": "Melmetal",
+      "title_tag": "ANCIENT FOUNDRY — MYSTERY BOX",
+      "domain_name": "Ancient Foundry — Mystery Box Sanctum",
+      "era_tag": "Unknown",
+      "shrine_id": "canon_melmetal",
+      "zone_id": "ashcradle",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "zarude",
+      "national_dex_id": 893,
+      "display_name": "Zarude",
+      "title_tag": "FOREST OF FOCUS — ISLE OF ARMOR",
+      "domain_name": "Forest of Focus — Isle of Armor",
+      "era_tag": "Isle of Armor",
+      "shrine_id": "canon_zarude",
+      "zone_id": "fernhollow",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "phione",
+      "national_dex_id": 489,
+      "display_name": "Phione",
+      "title_tag": "SEASIDE HOLLOW — TIDE POOL",
+      "domain_name": "Seaside Hollow — Tide Pool",
+      "era_tag": "Hisui",
+      "shrine_id": "canon_phione",
+      "zone_id": "fernhollow_cay_dock",
+      "map_pos_offset": [
+        10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "cosmog",
+      "national_dex_id": 789,
+      "display_name": "Cosmog",
+      "title_tag": "LAKE OF THE SUNNE / MOONE",
+      "domain_name": "Lake of the Sunne / Moone",
+      "era_tag": "Alola",
+      "shrine_id": "canon_cosmog",
+      "zone_id": "worldhearth_observatory",
+      "map_pos_offset": [
+        -10,
+        8
+      ],
+      "is_roamer": false,
+      "unlock_act": 1,
+      "unlock_flag": "",
+      "required_accord_seals": 0
+    },
+    {
+      "species_id": "cosmoem",
+      "national_dex_id": 790,
+      "display_name": "Cosmoem",
+      "title_tag": "LAKE OF THE SUNNE / MOONE",
+      "domain_name": "Lake of the Sunne / Moone",
+      "era_tag": "Alola",
+      "shrine_id": "canon_cosmoem",
+      "zone_id": "worldhearth_observatory",
+      "map_pos_offset": [
+        10,
+        8
+      ],
       "is_roamer": false,
       "unlock_act": 1,
       "unlock_flag": "",

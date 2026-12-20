@@ -148,10 +148,13 @@ func _build_visuals() -> void:
 	ring.material_override = _power_ring_mat
 	add_child(ring)
 
-	# Side Electric Relay Pylon
+	# Side Electric Relay Pylon (sculpted octagonal bronze pillar, zero raw cubes)
 	var pylon := MeshInstance3D.new()
-	var pym := BoxMesh.new()
-	pym.size = Vector3(0.42, 1.55, 0.42)
+	var pym := CylinderMesh.new()
+	pym.top_radius = 0.18
+	pym.bottom_radius = 0.25
+	pym.height = 1.55
+	pym.radial_segments = 8
 	pylon.mesh = pym
 	pylon.position = Vector3(1.55, 0.78, -0.55)
 	pylon.material_override = bronze_mat
@@ -166,16 +169,20 @@ func _build_visuals() -> void:
 	orb.material_override = _power_ring_mat
 	add_child(orb)
 
-	# Jammed Burrowing Nest Debris (hidden automatically once unlocked!)
+	# Jammed Burrowing Nest Debris (organic faceted boulders — zero BoxMesh cubes!)
 	_nest_debris_node = Node3D.new()
 	_nest_debris_node.name = "JammedBurrowingNest"
 	add_child(_nest_debris_node)
 	var rock_mat := Pixel3DMaterials.get_material("boulder_magnetic_basalt", Color("#A48A6C"), Vector3(1.5, 1.5, 1.0))
-	for off: Vector3 in [Vector3(-0.35, 0.38, 0.20), Vector3(0.32, 0.34, -0.18), Vector3(0.05, 0.48, 0.05)]:
+	for off: Vector3 in [Vector3(-0.35, 0.34, 0.20), Vector3(0.32, 0.30, -0.18), Vector3(0.05, 0.44, 0.05)]:
 		var clod := MeshInstance3D.new()
-		var cm := BoxMesh.new()
-		cm.size = Vector3(0.55, 0.42, 0.48)
+		var cm := SphereMesh.new()
+		cm.radius = 0.32
+		cm.height = 0.50
+		cm.radial_segments = 7
+		cm.rings = 4
 		clod.mesh = cm
+		clod.scale = Vector3(1.12, 0.82, 0.96)
 		clod.position = off
 		clod.rotation_degrees = Vector3(12.0, off.x * 80.0, -8.0)
 		clod.material_override = rock_mat

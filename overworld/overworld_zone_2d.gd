@@ -184,6 +184,7 @@ var hd2d_stage: HD2DOverworldStage = null
 const HD2D_VERTICAL_SLICE_ZONES: PackedStringArray = [
 	"basalt_haven", "route_1", "ochrebasin", "fernhollow", "sparkcrag_city",
 	"tideglass_cove", "cycad_spire", "rimwatch_camp",
+	"frosthearth", "ashcradle", "bogstilt", "drakeperch", "geyserwind_hall",
 ]
 const TOWN_HUB_ZONE_IDS: PackedStringArray = [
 	"basalt_haven", "ochrebasin", "sparkcrag", "sparkcrag_city", "amberlink_hub",
@@ -1958,7 +1959,7 @@ func _build_map_boundaries() -> void:
 			_add_rect_to_body(prop_body, Rect2(tp3.x * 16.0 - 7.0, tp3.z * 16.0 - 6.0, 14.0, 12.0))
 		for basalt_m: Vector2 in [
 			Vector2(6.2, 5.1), Vector2(16.4, 5.2), Vector2(16.4, 10.2),
-			Vector2(23.2, 6.2), Vector2(5.8, 22.3), Vector2(39.0, 20.9),
+			Vector2(23.2, 6.2), Vector2(5.8, 22.3), Vector2(41.0, 26.8),
 		]:
 			_add_rect_to_body(prop_body, Rect2(basalt_m.x * 16.0 - 10.0, basalt_m.y * 16.0 - 8.0, 20.0, 16.0))
 		# Carved Stone Lanterns & secondary mossy boulders flanking Basalt Haven North Gate
@@ -1973,7 +1974,7 @@ func _build_map_boundaries() -> void:
 		for rock_m: Vector2 in [
 			Vector2(16.4, 12.5), Vector2(27.3, 13.2), Vector2(15.6, 20.9), Vector2(28.5, 20.1),
 			Vector2(15.2, 14.8), Vector2(28.8, 14.8), Vector2(17.0, 22.2), Vector2(21.6, 21.6),
-			Vector2(30.4, 10.6), Vector2(38.2, 11.4),
+			Vector2(30.4, 10.6), Vector2(29.8, 28.0),
 		]:
 			_add_rect_to_body(prop_body, Rect2(rock_m.x * 16.0 - 7.0, rock_m.y * 16.0 - 5.0, 14.0, 10.0))
 		# Basalt Wheelworks: solid 1:1 colliders for Master Cog's parked Amber-Drive Paleo-Bike display stand & parts workbench!
@@ -1982,8 +1983,8 @@ func _build_map_boundaries() -> void:
 		# Potted ferns, Pier supply crates, Fishing Pier signpost & North Gatehouse Arch left/right carved stone pillars
 		_add_rect_to_body(prop_body, Rect2(17.0 * 16.0 - 7.0, 20.4 * 16.0 - 6.0, 14.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(26.6 * 16.0 - 7.0, 19.6 * 16.0 - 6.0, 14.0, 12.0))
-		_add_rect_to_body(prop_body, Rect2(38.1 * 16.0 - 9.0, 8.6 * 16.0 - 7.0, 18.0, 14.0))
-		_add_rect_to_body(prop_body, Rect2(39.0 * 16.0 - 6.0, 7.2 * 16.0 - 5.0, 12.0, 10.0))
+		_add_rect_to_body(prop_body, Rect2(37.2 * 16.0 - 9.0, 6.8 * 16.0 - 7.0, 18.0, 14.0))
+		_add_rect_to_body(prop_body, Rect2(34.5 * 16.0 - 6.0, 6.6 * 16.0 - 5.0, 12.0, 10.0))
 		_add_rect_to_body(prop_body, Rect2(8.65 * 16.0 - 10.0, 4.8 * 16.0 - 8.0, 20.0, 16.0))
 		_add_rect_to_body(prop_body, Rect2(13.35 * 16.0 - 10.0, 4.8 * 16.0 - 8.0, 20.0, 16.0))
 	elif zone_id == "route_1":

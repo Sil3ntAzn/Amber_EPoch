@@ -499,12 +499,23 @@ static func resolve_unfused_alt_sprites(species_ref: Variant) -> Array[Dictionar
 	return out
 
 
+const SPECIES_ALIAS_CANONICAL_MAP: Dictionary = {
+	"galarian_articuno": "articuno_galar",
+	"galarian_zapdos": "zapdos_galar",
+	"galarian_moltres": "moltres_galar",
+	"meloetta_a": "meloetta",
+	"u_necrozma": "necrozma_ultra",
+	"apex_shadow_ho_oh": "shadow_ho_oh",
+}
+
 static func _normalize_species_slug(species_ref: Variant) -> String:
 	var raw := str(species_ref).strip_edges().to_lower()
 	if raw.is_valid_int():
 		var mapped := get_species_id_for_dex(int(raw))
 		if not mapped.is_empty():
-			return mapped
+			raw = mapped
+	if SPECIES_ALIAS_CANONICAL_MAP.has(raw):
+		return str(SPECIES_ALIAS_CANONICAL_MAP[raw])
 	return raw
 
 
@@ -553,9 +564,15 @@ static func load_species_db(json_path: String = DEFAULT_SPECIES_DB_PATH, merge_i
 		if norm.is_empty():
 			continue
 		var sp_id: String = str(norm["species_id"])
+		if SPECIES_ALIAS_CANONICAL_MAP.has(sp_id):
+			sp_id = str(SPECIES_ALIAS_CANONICAL_MAP[sp_id])
+			norm["species_id"] = sp_id
+		if sp_id == "necrozma_ultra" or sp_id == "meloetta_p":
+			# Alternate/battle-only form handled by LegendaryFormManager; avoid duplicate base species entry
+			continue
 		var dex_id: int = int(norm["dex_id"])
 		_species_by_id[sp_id] = norm
-		if dex_id > 0:
+		if dex_id > 0 and not _species_by_dex_id.has(dex_id):
 			_species_by_dex_id[dex_id] = sp_id
 		loaded_count += 1
 

@@ -16,6 +16,14 @@ signal fractured_sky_opening_triggered(result: Dictionary)
 signal fractured_sky_summit_triggered(result: Dictionary)
 signal fractured_sky_climax_completed(result: Dictionary)
 
+const BG_OBSERVATORY_PATH: String = "res://assets/tiles/legendary_domains/bg_worldhearth_observatory.png"
+const ALTAR_OBSERVATORY_PATH: String = "res://assets/tiles/legendary_domains/altar_worldhearth_observatory.png"
+const ASTROLABE_PROP_PATH: String = "res://assets/tiles/legendary_domains/prop_observatory_astrolabe.png"
+const SHARD_PEDESTAL_PATH: String = "res://assets/tiles/legendary_domains/prop_shard_pedestal.png"
+const SHARD_GOLD_PATH: String = "res://assets/tiles/legendary_domains/prop_meteorite_shard_gold.png"
+const SHARD_CYAN_PATH: String = "res://assets/tiles/legendary_domains/prop_meteorite_shard_cyan.png"
+const VOLUMETRIC_BEAM_PATH: String = "res://assets/tiles/legendary_domains/vfx_volumetric_beam.png"
+
 var director: LegendaryEncounterDirector = null
 var cosmic_data: Resource = null
 var meteoroid_locked: bool = false
@@ -24,18 +32,20 @@ var cosmic_unlocked: bool = false
 @export var auto_trigger_roamer_cutscene: bool = true
 @export var auto_trigger_fractured_sky: bool = true
 
-var _astrolabe_outer: MeshInstance3D = null
-var _astrolabe_mid: MeshInstance3D = null
-var _astrolabe_inner: MeshInstance3D = null
-var _meteor_orb: MeshInstance3D = null
-var _shard_pedestal_orbs: Array[MeshInstance3D] = []
+var _astrolabe_outer: Node3D = null
+var _astrolabe_mid: Node3D = null
+var _astrolabe_inner: Node3D = null
+var _astrolabe_sprite: Sprite3D = null
+var _astro_beam_sprite: Sprite3D = null
+var _meteor_orb: Node3D = null
+var _shard_pedestal_orbs: Array[Node3D] = []
 var _cosmic_sprite: Sprite3D = null
 var _astronomer_sprite: Sprite3D = null
 var meteorite_pedestal: MeteoritePedestal = null
 var ultra_rift_portal: Node3D = null
-var _ultra_rift_outer_ring: MeshInstance3D = null
-var _ultra_rift_inner_ring: MeshInstance3D = null
-var _ultra_rift_core: MeshInstance3D = null
+var _ultra_rift_outer_ring: Node3D = null
+var _ultra_rift_inner_ring: Node3D = null
+var _ultra_rift_core: Node3D = null
 var _ultra_rift_light: OmniLight3D = null
 var _ultra_rift_flash_layer: CanvasLayer = null
 var _ultra_rift_time: float = 0.0
@@ -49,6 +59,8 @@ var _nihilego_cutscene_sprite: Sprite3D = null
 var _guzzlord_summit_sprite: Sprite3D = null
 var _sky_rift_layer: CanvasLayer = null
 var observatory_sky_rift: ObservatorySkyRift = null
+var _star_mote_tex: ImageTexture = null
+var _rift_vortex_tex: ImageTexture = null
 
 
 func _ready() -> void:
@@ -87,22 +99,32 @@ func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
 	return await RoamingCutsceneDirector.play_cutscene("event_sinnoh_roamers", self, opts)
 
 
+func _get_pixel_viewport_size() -> Vector2i:
+	## Render handcrafted 16-bit HD-2D observatory art at native resolution (matches Basalt Chasm / Sky Pillar / Hall of Origin).
+	return Vector2i(1152, 720)
+
+
+func _use_pixel_3d_outline() -> bool:
+	## Handcrafted pixel-art sprites & altar already carry crisp 1px dark outlines; skip blocky 3D silhouette pass.
+	return false
+
+
 func _get_default_camera_pose() -> Dictionary:
-	return { "pos": Vector3(0.0, 6.4, 10.6), "rot": Vector3(-24.0, 0.0, 0.0), "fov": 38.0 }
+	return { "pos": Vector3(0.0, 5.1, 10.8), "rot": Vector3(-19.5, 0.0, 0.0), "fov": 32.0 }
 
 
 func _get_default_env_colors() -> Dictionary:
 	return {
-		"bg": Color("#090C1C"),
-		"ambient": Color("#384878"),
-		"ambient_energy": 0.94,
-		"sun_color": Color("#B8D4FF"),
-		"sun_energy": 1.15,
-		"sun_rot": Vector3(-36.0, -28.0, 0.0),
+		"bg": Color("#070A18"),
+		"ambient": Color("#7688C4"),
+		"ambient_energy": 0.78,
+		"sun_color": Color("#C8DCFF"),
+		"sun_energy": 0.92,
+		"sun_rot": Vector3(-36.0, -24.0, 0.0),
 		"fog_enabled": true,
-		"fog_color": Color("#0F152E"),
-		"fog_density": 0.009,
-		"glow_intensity": 0.72,
+		"fog_color": Color("#0D132B"),
+		"fog_density": 0.008,
+		"glow_intensity": 0.36,
 	}
 
 
@@ -128,140 +150,243 @@ func _build_cosmic_encounter_data() -> void:
 	add_child(director)
 
 
+func _load_obs_tex(path: String) -> Texture2D:
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return ResourceLoader.load(path) as Texture2D
+
+
+func _make_obs_shadow(rx: float, rz: float, pos: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.0
+	cm.bottom_radius = 1.0
+	cm.height = 0.01
+	cm.radial_segments = 24
+	mi.mesh = cm
+	mi.scale = Vector3(rx, 1.0, rz)
+	mi.position = pos
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.02, 0.02, 0.06, 0.54)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mi
+
+
+func _get_star_mote_tex() -> ImageTexture:
+	if _star_mote_tex != null:
+		return _star_mote_tex
+	var img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for p: Vector2i in [
+		Vector2i(2, 0), Vector2i(2, 4), Vector2i(0, 2), Vector2i(4, 2),
+		Vector2i(2, 1), Vector2i(2, 3), Vector2i(1, 2), Vector2i(3, 2),
+		Vector2i(2, 2),
+	]:
+		var a := 1.0 if p == Vector2i(2, 2) else (0.80 if (absi(p.x - 2) + absi(p.y - 2) == 1) else 0.42)
+		img.set_pixelv(p, Color(1.0, 1.0, 1.0, a))
+	_star_mote_tex = ImageTexture.create_from_image(img)
+	return _star_mote_tex
+
+
+func _get_rift_vortex_tex() -> ImageTexture:
+	if _rift_vortex_tex != null:
+		return _rift_vortex_tex
+	var sz := 48
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var c := Vector2(sz * 0.5, sz * 0.5)
+	for y in range(sz):
+		for x in range(sz):
+			var d := Vector2(float(x) + 0.5, float(y) + 0.5) - c
+			var r := d.length() / (sz * 0.48)
+			if r > 1.0:
+				continue
+			var ang := atan2(d.y, d.x)
+			var swirl := sin(ang * 3.0 + r * 9.0) * 0.5 + 0.5
+			if r < 0.38:
+				var core_col := Color("#16082E").lerp(Color("#7C34EC"), clampf(r / 0.38, 0.0, 1.0))
+				img.set_pixel(x, y, Color(core_col.r, core_col.g, core_col.b, 0.94))
+			elif r < 0.72:
+				var mid_col := Color("#8E36F4").lerp(Color("#FFE47A"), swirl * 0.65)
+				img.set_pixel(x, y, Color(mid_col.r, mid_col.g, mid_col.b, 0.88))
+			else:
+				var fade := clampf((1.0 - r) / 0.28, 0.0, 1.0)
+				if swirl > 0.35:
+					var rim_col := Color("#C978FF").lerp(Color("#FFF0A6"), (swirl - 0.35) * 1.4)
+					img.set_pixel(x, y, Color(rim_col.r, rim_col.g, rim_col.b, fade * 0.82))
+	_rift_vortex_tex = ImageTexture.create_from_image(img)
+	return _rift_vortex_tex
+
+
 func _build_landmark_geometry() -> void:
-	var floor_mat := make_pixel_preset_mat("star_chart_floor", Color("#BACCEE"), Vector3(7.0, 7.0, 1.0))
-	var stone_mat := make_pixel_preset_mat("slate_cracked_tiles", Color("#8E9CC0"), Vector3(2.0, 2.5, 1.0))
-	var bronze_mat := make_pixel_preset_mat("astrolabe_bronze_engraved", Color("#E6C486"), Vector3(4.0, 1.0, 1.0), true)
-	var tele_bronze := make_pixel_preset_mat("astrolabe_bronze_engraved", Color("#E6C486"), Vector3(2.0, 4.0, 1.0), true)
-	var bronze_rib := make_pixel_preset_mat("astrolabe_bronze_engraved", Color("#E2BC7E"), Vector3(1.2, 2.2, 1.0), true, Color(0, 0, 0, 0), 0.0, true)
-	var astro_gold := make_pixel_preset_mat("astrolabe_bronze_engraved", Color("#FFE896"), Vector3(6.0, 1.0, 1.0), true, Color("#F4A236"), 0.62)
-	var gold_glow := make_pixel_preset_mat("crystal_faceted_amber", Color("#FFE278"), Vector3(3.0, 1.0, 1.0), false, Color("#F4A236"), 1.15)
-	gold_glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var star_cyan := make_pixel_preset_mat("crystal_faceted_cyan", Color("#8CF6FF"), Vector3(2.0, 2.0, 1.0), false, Color("#3AD8FF"), 1.25)
-	star_cyan.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	# 1. Full-Bleed Handcrafted 16-bit HD-2D Panoramic Observatory Dome & Telescope Backdrop
+	var bg_tex := _load_obs_tex(BG_OBSERVATORY_PATH)
+	if bg_tex != null:
+		var bg_quad := MeshInstance3D.new()
+		bg_quad.name = "ObservatoryHD2DBackdrop"
+		var qm := QuadMesh.new()
+		qm.size = Vector2(27.2, 15.3)
+		bg_quad.mesh = qm
+		# Positioned cleanly along the camera's forward axis (-19.5 deg pitch) so dome arches,
+		# aurora sky, brass telescope, and gallery floor align 1:1 edge-to-edge with zero seams!
+		bg_quad.position = Vector3(0.0, -3.58, -13.71)
+		bg_quad.rotation_degrees = Vector3(-19.5, 0.0, 0.0)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_texture = bg_tex
+		bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.disable_fog = true
+		bg_quad.material_override = bmat
+		bg_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(bg_quad)
 
-	# 1. Deep Starry Aurora Observatory Sky Dome Backdrop
-	var sky_cyl := MeshInstance3D.new()
-	var scm := CylinderMesh.new()
-	scm.top_radius = 24.0
-	scm.bottom_radius = 24.0
-	scm.height = 22.0
-	scm.radial_segments = 24
-	scm.cap_top = false
-	scm.cap_bottom = false
-	sky_cyl.mesh = scm
-	sky_cyl.position = Vector3(0.0, 6.8, -3.5)
-	var smat := StandardMaterial3D.new()
-	var sky_p := "res://assets/tiles/legendary_shrines/skybox_polar_aurora_chasm.png"
-	if ResourceLoader.exists(sky_p):
-		smat.albedo_texture = ResourceLoader.load(sky_p) as Texture2D
-		smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	smat.albedo_color = Color("#7294DC")
-	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	smat.cull_mode = BaseMaterial3D.CULL_DISABLED
-	smat.disable_fog = true
-	sky_cyl.material_override = smat
-	stage_root.add_child(sky_cyl)
+	# 2. Handcrafted 256x256 Circular Engraved Zodiac & Constellation Observatory Floor Dais
+	var dais_center := Vector3(0.0, 0.02, -0.55)
+	stage_root.add_child(_make_obs_shadow(4.55, 4.55, dais_center + Vector3(0.0, -0.015, 0.0)))
+	var altar_tex := _load_obs_tex(ALTAR_OBSERVATORY_PATH)
+	if altar_tex != null:
+		var altar_disc := MeshInstance3D.new()
+		altar_disc.name = "ObservatoryZodiacAltarDisc"
+		var apm := PlaneMesh.new()
+		apm.size = Vector2(8.8, 8.8)
+		altar_disc.mesh = apm
+		altar_disc.position = dais_center
+		var amat := StandardMaterial3D.new()
+		amat.albedo_texture = altar_tex
+		amat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		amat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		amat.disable_fog = true
+		altar_disc.material_override = amat
+		altar_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(altar_disc)
 
-	# 2. Circular Carved-Stone Observatory Floor + Gilded Zodiac/Constellation Rings
-	add_cyl(stage_root, 7.6, 8.0, 0.5, 36, Vector3(0.0, -0.25, -1.5), floor_mat)
-	for rad: float in [2.6, 4.8, 6.9]:
-		var cr := MeshInstance3D.new()
-		var ctm := TorusMesh.new()
-		ctm.inner_radius = rad - 0.05
-		ctm.outer_radius = rad + 0.05
-		ctm.rings = 48
-		cr.mesh = ctm
-		cr.position = Vector3(0.0, 0.03, -1.5)
-		cr.material_override = astro_gold if rad < 5.0 else bronze_mat
-		stage_root.add_child(cr)
+	# 3. Soft Volumetric Starlight Shaft descending from the Glass Dome onto the Astrolabe
+	var beam_tex := _load_obs_tex(VOLUMETRIC_BEAM_PATH)
+	if beam_tex != null:
+		_astro_beam_sprite = Sprite3D.new()
+		_astro_beam_sprite.name = "ObservatoryStarlightBeam"
+		_astro_beam_sprite.set_meta("no_contact_shadow", true)
+		_astro_beam_sprite.texture = beam_tex
+		_astro_beam_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_astro_beam_sprite.shaded = false
+		_astro_beam_sprite.pixel_size = 6.8 / maxf(1.0, float(beam_tex.get_height()))
+		_astro_beam_sprite.position = Vector3(0.0, 3.35, -1.95)
+		var b_mat := StandardMaterial3D.new()
+		b_mat.albedo_texture = beam_tex
+		b_mat.albedo_color = Color(0.62, 0.86, 1.0, 0.24)
+		b_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		b_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		b_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		b_mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+		b_mat.disable_fog = true
+		_astro_beam_sprite.material_override = b_mat
+		_astro_beam_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(_astro_beam_sprite)
 
-	# 3. Domed Paleo-Tech Engraved Bronze Ribs curving overhead + Giant Brass Telescope!
-	for ai in range(6):
-		var ang := -1.25 + float(ai) * 0.50
-		var rx := sin(ang) * 7.2
-		var rz := -1.5 - cos(ang) * 7.2
-		add_cyl(stage_root, 0.36, 0.44, 5.2, 8, Vector3(rx, 2.6, rz), stone_mat)
-		add_box(stage_root, Vector3(0.30, 4.4, 0.34), Vector3(rx * 0.72, 5.5, -1.5 + (rz + 1.5) * 0.72), bronze_rib, Vector3(36.0 * cos(ang), rad_to_deg(-ang), 0.0))
+	# 4. Handcrafted Antique Engraved Bronze Filigree Astrolabe Centerpiece (open hollow center!)
+	var astro_base := Vector3(0.0, 0.02, -1.55)
+	stage_root.add_child(_make_obs_shadow(1.32, 0.72, astro_base + Vector3(0.0, 0.01, 0.0)))
+	var astro_tex := _load_obs_tex(ASTROLABE_PROP_PATH)
+	if astro_tex != null:
+		_astrolabe_sprite = Sprite3D.new()
+		_astrolabe_sprite.name = "ObservatoryAstrolabeSprite3D"
+		_astrolabe_sprite.set_meta("no_contact_shadow", true)
+		_astrolabe_sprite.texture = astro_tex
+		_astrolabe_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		_astrolabe_sprite.shaded = false
+		_astrolabe_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		var astro_h := 3.55
+		_astrolabe_sprite.pixel_size = astro_h / maxf(1.0, float(astro_tex.get_height()))
+		_astrolabe_sprite.offset = Vector2(0.0, float(astro_tex.get_height()) * 0.5)
+		_astrolabe_sprite.position = astro_base
+		_astrolabe_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(_astrolabe_sprite)
 
-	# Giant Angled Engraved-Bronze Paleo-Tech Telescope aiming out the open roof slit!
-	var tele_root := Node3D.new()
-	tele_root.position = Vector3(4.2, 0.0, -3.4)
-	stage_root.add_child(tele_root)
-	add_cyl(tele_root, 0.55, 0.72, 1.4, 10, Vector3(0.0, 0.7, 0.0), stone_mat)
-	add_cyl(tele_root, 0.48, 0.34, 4.4, 12, Vector3(-0.4, 2.7, -0.8), tele_bronze, Vector3(-42.0, 24.0, 0.0))
-	add_cyl(tele_root, 0.48, 0.48, 0.24, 12, Vector3(-0.78, 3.32, -1.28), bronze_mat, Vector3(-42.0, 24.0, 0.0))
-	add_cyl(tele_root, 0.52, 0.52, 0.14, 12, Vector3(-1.35, 4.25, -2.0), star_cyan, Vector3(-42.0, 24.0, 0.0), false)
-
-	# 4. Monumental Rotating Engraved Golden-Bronze 3D Astrolabe Orrery Centerpiece!
-	var astro_c := Vector3(0.0, 2.55, -2.1)
-	add_cyl(stage_root, 1.45, 1.72, 0.52, 16, Vector3(0.0, 0.26, -2.1), bronze_mat)
-	_astrolabe_outer = MeshInstance3D.new()
-	var tm1 := TorusMesh.new()
-	tm1.inner_radius = 1.82
-	tm1.outer_radius = 1.98
-	tm1.rings = 32
-	_astrolabe_outer.mesh = tm1
+	# Lightweight animation anchor nodes (preserve public/internal references safely)
+	var astro_c := Vector3(0.0, 1.98, -1.42)
+	_astrolabe_outer = Node3D.new()
+	_astrolabe_outer.name = "AstrolabeOuterAnchor"
 	_astrolabe_outer.position = astro_c
-	_astrolabe_outer.rotation_degrees = Vector3(24.0, 0.0, 18.0)
-	_astrolabe_outer.material_override = bronze_mat
 	stage_root.add_child(_astrolabe_outer)
-
-	_astrolabe_mid = MeshInstance3D.new()
-	var tm2 := TorusMesh.new()
-	tm2.inner_radius = 1.32
-	tm2.outer_radius = 1.44
-	tm2.rings = 28
-	_astrolabe_mid.mesh = tm2
+	_astrolabe_mid = Node3D.new()
+	_astrolabe_mid.name = "AstrolabeMidAnchor"
 	_astrolabe_mid.position = astro_c
-	_astrolabe_mid.rotation_degrees = Vector3(-48.0, 25.0, -16.0)
-	_astrolabe_mid.material_override = astro_gold
 	stage_root.add_child(_astrolabe_mid)
-
-	_astrolabe_inner = MeshInstance3D.new()
-	var tm3 := TorusMesh.new()
-	tm3.inner_radius = 0.84
-	tm3.outer_radius = 0.92
-	tm3.rings = 32
-	_astrolabe_inner.mesh = tm3
+	_astrolabe_inner = Node3D.new()
+	_astrolabe_inner.name = "AstrolabeInnerAnchor"
 	_astrolabe_inner.position = astro_c
-	_astrolabe_inner.rotation_degrees = Vector3(68.0, -30.0, 32.0)
-	_astrolabe_inner.material_override = star_cyan
 	stage_root.add_child(_astrolabe_inner)
 
-	_meteor_orb = MeshInstance3D.new()
-	var osm := SphereMesh.new()
-	osm.radius = 0.34
-	osm.height = 0.68
-	_meteor_orb.mesh = osm
-	_meteor_orb.position = astro_c
-	_meteor_orb.material_override = star_cyan
-	stage_root.add_child(_meteor_orb)
-	add_omni(stage_root, astro_c, Color("#6AE8FF"), 2.4, 11.0)
+	# Unawakened Meteorite Star Core floating inside the open hollow Astrolabe center
+	var cyan_shard_tex := _load_obs_tex(SHARD_CYAN_PATH)
+	var gold_shard_tex := _load_obs_tex(SHARD_GOLD_PATH)
+	var core_sp := Sprite3D.new()
+	core_sp.name = "AstrolabeStarCoreSprite3D"
+	core_sp.set_meta("no_contact_shadow", true)
+	core_sp.texture = cyan_shard_tex
+	core_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	core_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	core_sp.shaded = false
+	core_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	core_sp.pixel_size = 0.72 / maxf(1.0, float(cyan_shard_tex.get_height()) if cyan_shard_tex != null else 28.0)
+	core_sp.position = astro_c
+	core_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	stage_root.add_child(core_sp)
+	_meteor_orb = core_sp
+	_floating_nodes.append({ "node": core_sp, "base_y": astro_c.y, "amp": 0.08, "speed": 2.6, "phase": 0.0 })
 
-	# 5. Three Meteorite Shard Pedestals flanking the Astrolabe
+	add_omni(stage_root, astro_c + Vector3(0.0, 0.25, 0.65), Color("#8CE8FF"), 1.85, 9.5)
+	add_omni(stage_root, Vector3(0.0, 1.35, 0.85), Color("#FFD084"), 1.15, 7.5)
+
+	# 5. Three Handcrafted Carved-Bronze Meteorite Shard Altar Pedestals + Faceted Pixel Shards
+	var shard_ped_tex := _load_obs_tex(SHARD_PEDESTAL_PATH)
 	var shard_positions: Array[Vector3] = [
-		Vector3(-3.2, 0.0, 0.4),
-		Vector3(0.0, 0.0, 1.15),
-		Vector3(3.2, 0.0, 0.4),
+		Vector3(-2.55, 0.02, -0.35),
+		Vector3(0.0, 0.02, 0.35),
+		Vector3(2.55, 0.02, -0.35),
 	]
 	for si in range(shard_positions.size()):
 		var sp := shard_positions[si]
-		add_cyl(stage_root, 0.34, 0.44, 0.95, 10, sp + Vector3(0.0, 0.48, 0.0), stone_mat)
-		add_cyl(stage_root, 0.42, 0.38, 0.10, 10, sp + Vector3(0.0, 0.98, 0.0), bronze_mat)
-		var orb := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.18
-		sm.height = 0.36
-		orb.mesh = sm
-		orb.position = sp + Vector3(0.0, 1.32, 0.0)
-		orb.material_override = gold_glow if si != 1 else star_cyan
-		orb.visible = false
-		stage_root.add_child(orb)
-		_shard_pedestal_orbs.append(orb)
-		_floating_nodes.append({ "node": orb, "base_y": 1.32, "amp": 0.08, "speed": 3.1, "phase": float(si) * 1.4 })
+		stage_root.add_child(_make_obs_shadow(0.56, 0.38, sp + Vector3(0.0, 0.01, 0.0)))
+		if shard_ped_tex != null:
+			var ped_sp := Sprite3D.new()
+			ped_sp.name = "ShardPedestalSprite3D_%d" % si
+			ped_sp.set_meta("no_contact_shadow", true)
+			ped_sp.texture = shard_ped_tex
+			ped_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			ped_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			ped_sp.shaded = false
+			ped_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			var ped_h := 1.46
+			ped_sp.pixel_size = ped_h / maxf(1.0, float(shard_ped_tex.get_height()))
+			ped_sp.offset = Vector2(0.0, float(shard_ped_tex.get_height()) * 0.5)
+			ped_sp.position = sp
+			ped_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			stage_root.add_child(ped_sp)
 
-	# 6. Interactive Deoxys Cosmic Meteorite Pedestal (Normal / Attack / Defense / Speed Forme Swapper!)
+		var shard_sp := Sprite3D.new()
+		shard_sp.name = "MeteoriteShardCrystal_%d" % si
+		shard_sp.set_meta("no_contact_shadow", true)
+		var stex: Texture2D = cyan_shard_tex if si == 1 else gold_shard_tex
+		shard_sp.texture = stex
+		shard_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		shard_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		shard_sp.shaded = false
+		shard_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		shard_sp.pixel_size = 0.54 / maxf(1.0, float(stex.get_height()) if stex != null else 28.0)
+		shard_sp.position = sp + Vector3(0.0, 1.54, 0.06)
+		shard_sp.visible = false
+		shard_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(shard_sp)
+		_shard_pedestal_orbs.append(shard_sp)
+		_floating_nodes.append({ "node": shard_sp, "base_y": 1.54, "amp": 0.065, "speed": 3.0, "phase": float(si) * 1.4 })
+
+	# 6. Interactive Deoxys Cosmic Meteorite Pedestal (cleanly framed on the left zodiac edge above dialogue!)
 	meteorite_pedestal = stage_root.get_node_or_null("MeteoritePedestal") as MeteoritePedestal
 	if meteorite_pedestal == null:
 		meteorite_pedestal = get_node_or_null("MeteoritePedestal") as MeteoritePedestal
@@ -271,10 +396,10 @@ func _build_landmark_geometry() -> void:
 		meteorite_pedestal = MeteoritePedestal.new()
 		meteorite_pedestal.name = "MeteoritePedestal"
 		stage_root.add_child(meteorite_pedestal)
-	meteorite_pedestal.position = Vector3(-2.85, 0.0, 2.55)
+	meteorite_pedestal.position = Vector3(-3.75, 0.02, 0.35)
 
 	# 6b. Post-Game Pulsing Violet-Gold Ultra Rift Breach Portal (cycles uncaught Ultra Beasts!)
-	_build_ultra_rift_portal(stone_mat, bronze_mat)
+	_build_ultra_rift_portal(null, null)
 	# 6c. Post-Act 3 Skylight Violet-Gold Rift (The Fractured Sky Opening Cutscene!)
 	_build_skylight_rift()
 	# 6d. Persistent 6-FPS Pixel ObservatorySkyRift Overlay above the Dome (shattered && fractured_sky < 4)
@@ -288,117 +413,135 @@ func _build_landmark_geometry() -> void:
 	_sky_rift_layer.add_child(observatory_sky_rift)
 
 	# 7. Actors: Player, Astronomer Lyra, Prof. Ginkgo, Rival Vex, Nihilego, Guzzlord & Rooftop Jirachi!
-	spawn_player_at(Vector3(-1.4, 0.0, 3.8), 3)
-	_astronomer_sprite = spawn_character_3d("trial_guide", Vector3(2.4, 0.0, 2.8), 0, 1.50)
-	_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-1.85, 0.0, 1.45), 3, 1.54)
+	spawn_player_at(Vector3(-1.35, 0.02, 0.55), 3)
+	_astronomer_sprite = spawn_character_3d("trial_guide", Vector3(1.50, 0.02, 0.55), 3, 1.38)
+	_ginkgo_sprite = spawn_character_3d("prof_ginkgo", Vector3(-1.75, 0.02, 0.85), 3, 1.44)
 	_ginkgo_sprite.visible = false
-	_vex_sprite = spawn_character_3d("rival_vex", Vector3(1.85, 0.0, 1.55), 0, 1.52)
+	_vex_sprite = spawn_character_3d("rival_vex", Vector3(1.75, 0.02, 0.85), 0, 1.42)
 	_vex_sprite.visible = false
-	_nihilego_cutscene_sprite = spawn_creature_3d("nihilego", Vector3(0.0, 2.25, -0.55), 2.15, false, false, 0.09)
+	_nihilego_cutscene_sprite = spawn_creature_3d("nihilego", Vector3(0.0, 2.05, -0.55), 1.85, false, false, 0.08)
 	_nihilego_cutscene_sprite.visible = false
-	_guzzlord_summit_sprite = spawn_creature_3d("guzzlord", Vector3(0.0, 0.55, -0.85), 2.95, false, false, 0.06)
+	_guzzlord_summit_sprite = spawn_creature_3d("guzzlord", Vector3(0.0, 0.45, -0.75), 2.55, false, false, 0.05)
 	_guzzlord_summit_sprite.visible = false
-	_cosmic_sprite = spawn_creature_3d("jirachi", Vector3(0.0, 2.38, -1.85), 2.15, false, false, 0.12)
+	_cosmic_sprite = spawn_creature_3d("jirachi", Vector3(0.0, 1.98, -1.40), 1.56, false, false, 0.09)
 	_cosmic_sprite.visible = false
 
-	# Twinkling Starlight Motes filling the dome
+	# Delicate 5x5 Pixel Diamond Starlight Motes framing the dome (zero clunky oversized quads!)
 	var gp := GPUParticles3D.new()
-	gp.position = Vector3(0.0, 2.8, -1.8)
-	gp.amount = 46
-	gp.lifetime = 3.2
-	gp.preprocess = 1.6
+	gp.name = "ObservatoryStarlightMotes"
+	gp.position = Vector3(0.0, 2.6, -1.6)
+	gp.amount = 34
+	gp.lifetime = 3.6
+	gp.preprocess = 1.8
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
-	pm.emission_box_extents = Vector3(6.8, 3.0, 5.2)
-	pm.gravity = Vector3(0.0, 0.25, 0.0)
+	pm.emission_box_extents = Vector3(5.8, 2.5, 3.8)
+	pm.gravity = Vector3(0.0, 0.12, 0.0)
+	pm.scale_min = 0.75
+	pm.scale_max = 1.3
+	pm.color = Color("#FFEBA8", 0.88)
 	gp.process_material = pm
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.18, 0.18)
+	qm.size = Vector2(0.095, 0.095)
 	var qmat := StandardMaterial3D.new()
-	qmat.albedo_texture = ShinyVisuals.get_star_particle_texture()
+	qmat.albedo_texture = _get_star_mote_tex()
+	qmat.albedo_color = Color("#FFEBA8", 0.90)
 	qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	qmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	qmat.billboard_keep_scale = true
 	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qmat.disable_fog = true
 	qm.material = qmat
 	gp.draw_pass_1 = qm
 	stage_root.add_child(gp)
 
 
-func _build_ultra_rift_portal(stone_mat: Material, bronze_mat: Material) -> void:
+func _build_ultra_rift_portal(_stone_mat: Material, _bronze_mat: Material) -> void:
 	ultra_rift_portal = Node3D.new()
 	ultra_rift_portal.name = "UltraRiftBreachPortal"
-	ultra_rift_portal.position = Vector3(3.15, 0.0, -0.45)
+	ultra_rift_portal.position = Vector3(3.65, 0.02, 0.25)
 	stage_root.add_child(ultra_rift_portal)
 
-	var rift_violet := make_px_mat("", Color("#C46AFF"), Vector3.ONE, 0.18, Color("#9A32FF"), 2.4)
-	rift_violet.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var rift_gold := make_px_mat("", Color("#FFE278"), Vector3.ONE, 0.18, Color("#F4A236"), 2.2)
-	rift_gold.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var rift_core_mat := make_px_mat("", Color("#1C0A36"), Vector3.ONE, 0.12, Color("#6822CC"), 1.65)
-	rift_core_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	ultra_rift_portal.add_child(_make_obs_shadow(0.68, 0.44, Vector3(0.0, 0.01, 0.0)))
+	var ped_tex := _load_obs_tex(SHARD_PEDESTAL_PATH)
+	if ped_tex != null:
+		var base_sp := Sprite3D.new()
+		base_sp.name = "UltraRiftPedestalBase"
+		base_sp.set_meta("no_contact_shadow", true)
+		base_sp.texture = ped_tex
+		base_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		base_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		base_sp.shaded = false
+		base_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		base_sp.pixel_size = 1.15 / maxf(1.0, float(ped_tex.get_height()))
+		base_sp.offset = Vector2(0.0, float(ped_tex.get_height()) * 0.5)
+		base_sp.position = Vector3.ZERO
+		base_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		ultra_rift_portal.add_child(base_sp)
 
-	# Carved paleo-tech stabilizer base anchoring the breach
-	add_cyl(ultra_rift_portal, 0.72, 0.92, 0.34, 12, Vector3(0.0, 0.17, 0.0), stone_mat)
-	add_cyl(ultra_rift_portal, 0.80, 0.76, 0.08, 12, Vector3(0.0, 0.36, 0.0), bronze_mat)
+	var center := Vector3(0.0, 1.85, 0.08)
+	var vortex_tex := _get_rift_vortex_tex()
 
-	var center := Vector3(0.0, 1.68, 0.0)
-	_ultra_rift_outer_ring = MeshInstance3D.new()
-	var or_m := TorusMesh.new()
-	or_m.inner_radius = 0.94
-	or_m.outer_radius = 1.08
-	or_m.rings = 36
-	_ultra_rift_outer_ring.mesh = or_m
-	_ultra_rift_outer_ring.position = center
-	_ultra_rift_outer_ring.rotation_degrees = Vector3(90.0, -18.0, 0.0)
-	_ultra_rift_outer_ring.material_override = rift_violet
-	ultra_rift_portal.add_child(_ultra_rift_outer_ring)
+	var outer_sp := Sprite3D.new()
+	outer_sp.name = "UltraRiftOuterVortex"
+	outer_sp.set_meta("no_contact_shadow", true)
+	outer_sp.texture = vortex_tex
+	outer_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	outer_sp.shaded = false
+	outer_sp.modulate = Color("#D68AFF", 0.92)
+	outer_sp.pixel_size = 1.65 / float(vortex_tex.get_height())
+	outer_sp.position = center
+	outer_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ultra_rift_portal.add_child(outer_sp)
+	_ultra_rift_outer_ring = outer_sp
 
-	_ultra_rift_inner_ring = MeshInstance3D.new()
-	var ir_m := TorusMesh.new()
-	ir_m.inner_radius = 0.62
-	ir_m.outer_radius = 0.72
-	ir_m.rings = 28
-	_ultra_rift_inner_ring.mesh = ir_m
-	_ultra_rift_inner_ring.position = center
-	_ultra_rift_inner_ring.rotation_degrees = Vector3(78.0, 22.0, 15.0)
-	_ultra_rift_inner_ring.material_override = rift_gold
-	ultra_rift_portal.add_child(_ultra_rift_inner_ring)
+	var inner_sp := Sprite3D.new()
+	inner_sp.name = "UltraRiftInnerVortex"
+	inner_sp.set_meta("no_contact_shadow", true)
+	inner_sp.texture = vortex_tex
+	inner_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	inner_sp.shaded = false
+	inner_sp.modulate = Color("#FFE882", 0.85)
+	inner_sp.pixel_size = 1.10 / float(vortex_tex.get_height())
+	inner_sp.position = center + Vector3(0.0, 0.0, 0.04)
+	inner_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	ultra_rift_portal.add_child(inner_sp)
+	_ultra_rift_inner_ring = inner_sp
 
-	_ultra_rift_core = MeshInstance3D.new()
-	var core_m := SphereMesh.new()
-	core_m.radius = 0.56
-	core_m.height = 1.12
-	_ultra_rift_core.mesh = core_m
+	_ultra_rift_core = Node3D.new()
+	_ultra_rift_core.name = "UltraRiftCoreAnchor"
 	_ultra_rift_core.position = center
-	_ultra_rift_core.scale = Vector3(0.95, 1.12, 0.34)
-	_ultra_rift_core.material_override = rift_core_mat
 	ultra_rift_portal.add_child(_ultra_rift_core)
 
-	_ultra_rift_light = add_omni(ultra_rift_portal, center + Vector3(0.0, 0.0, 0.35), Color("#C266FF"), 2.5, 8.2)
+	_ultra_rift_light = add_omni(ultra_rift_portal, center + Vector3(0.0, 0.0, 0.35), Color("#C266FF"), 1.85, 6.8)
 
-	# Nearest-neighbor cosmic rift sparks
+	# Nearest-neighbor 5x5 pixel diamond cosmic rift sparks
 	var r_gp := GPUParticles3D.new()
 	r_gp.position = center
-	r_gp.amount = 24
+	r_gp.amount = 18
 	r_gp.lifetime = 1.6
 	r_gp.preprocess = 0.8
 	var r_pm := ParticleProcessMaterial.new()
 	r_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
-	r_pm.emission_ring_radius = 1.05
-	r_pm.emission_ring_inner_radius = 0.55
-	r_pm.emission_ring_height = 0.25
-	r_pm.gravity = Vector3(0.0, 0.35, 0.0)
+	r_pm.emission_ring_radius = 0.88
+	r_pm.emission_ring_inner_radius = 0.48
+	r_pm.emission_ring_height = 0.22
+	r_pm.gravity = Vector3(0.0, 0.24, 0.0)
 	r_gp.process_material = r_pm
 	var r_qm := QuadMesh.new()
-	r_qm.size = Vector2(0.16, 0.16)
+	r_qm.size = Vector2(0.09, 0.09)
 	var r_qmat := StandardMaterial3D.new()
-	r_qmat.albedo_texture = ShinyVisuals.get_star_particle_texture()
-	r_qmat.albedo_color = Color("#E89BFF")
+	r_qmat.albedo_texture = _get_star_mote_tex()
+	r_qmat.albedo_color = Color("#E89BFF", 0.90)
 	r_qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	r_qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	r_qmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
 	r_qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	r_qmat.billboard_keep_scale = true
 	r_qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	r_qmat.disable_fog = true
 	r_qm.material = r_qmat
 	r_gp.draw_pass_1 = r_qm
 	ultra_rift_portal.add_child(r_gp)
@@ -669,6 +812,10 @@ func enter_ultra_rift_breach(species_override: String = "", do_scene_change: boo
 
 
 func _on_landmark_process(delta: float) -> void:
+	if is_instance_valid(_astro_beam_sprite):
+		var bm := _astro_beam_sprite.material_override as StandardMaterial3D
+		if bm != null:
+			bm.albedo_color.a = 0.20 + sin(_anim_t * 2.1) * 0.05
 	if is_instance_valid(_astrolabe_outer):
 		_astrolabe_outer.rotation.y += delta * 0.45
 	if is_instance_valid(_astrolabe_mid):
@@ -679,15 +826,14 @@ func _on_landmark_process(delta: float) -> void:
 	if is_instance_valid(ultra_rift_portal) and ultra_rift_portal.visible:
 		_ultra_rift_time += delta
 		if is_instance_valid(_ultra_rift_outer_ring):
-			_ultra_rift_outer_ring.rotation.z += delta * 1.45
+			_ultra_rift_outer_ring.rotation.z += delta * 1.15
 		if is_instance_valid(_ultra_rift_inner_ring):
-			_ultra_rift_inner_ring.rotation.z -= delta * 2.15
-			_ultra_rift_inner_ring.rotation.y += delta * 0.85
+			_ultra_rift_inner_ring.rotation.z -= delta * 1.85
 		if is_instance_valid(_ultra_rift_core):
-			var p := 1.0 + sin(_ultra_rift_time * 4.2) * 0.08
-			_ultra_rift_core.scale = Vector3(0.95 * p, 1.12 * p, 0.34)
+			var p := 1.0 + sin(_ultra_rift_time * 3.8) * 0.06
+			_ultra_rift_core.scale = Vector3(p, p, 1.0)
 		if is_instance_valid(_ultra_rift_light):
-			_ultra_rift_light.light_energy = 2.3 + sin(_ultra_rift_time * 3.8) * 0.65
+			_ultra_rift_light.light_energy = 1.75 + sin(_ultra_rift_time * 3.4) * 0.40
 	if is_instance_valid(_skylight_rift_root) and _skylight_rift_root.visible:
 		if is_instance_valid(_skylight_outer_ring):
 			_skylight_outer_ring.rotation.y += delta * 0.95
@@ -740,7 +886,7 @@ func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showc
 	var is_sh: bool = bool(roll.get("is_shiny", false))
 	if is_instance_valid(_cosmic_sprite) and is_sh:
 		ShinyVisuals.apply_to_sprite_3d(_cosmic_sprite, "jirachi", true, false)
-	spawn_shiny_starburst_at(Vector3(0.0, 2.4, -1.8), 1.1, instant_showcase)
+	spawn_shiny_starburst_at(Vector3(0.0, 2.02, -1.35), 0.72, instant_showcase)
 	var bctx: Dictionary = cosmic_data.call("build_battle_context", roll) as Dictionary
 	if is_instance_valid(director):
 		director._show_carved_bronze_dialogue(

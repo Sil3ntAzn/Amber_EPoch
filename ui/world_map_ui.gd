@@ -271,6 +271,9 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
+	EpochMedalManager.dismiss_active_toast()
 	OverworldManager.ensure_graph_loaded()
 	_load_original_legendaries()
 	_init_crown_texture()
@@ -691,18 +694,29 @@ func _is_original_legendary_caught(entry: Dictionary) -> bool:
 
 func get_static_original_legendary_markers(include_hidden: bool = false) -> Array[Dictionary]:
 	## Returns state-aware Static Original Legendary markers mapped from original_legendaries.json.
+	## Deduplicates species currently active as live Roamers so no legendary ever shows twice on the map.
+	var active_roamer_ids: Dictionary = {}
+	if RoamingLegendaryManager != null and RoamingLegendaryManager.has_method("get_active_roamers"):
+		for ar in (RoamingLegendaryManager.call("get_active_roamers") as Array):
+			if ar is Dictionary:
+				var rsp := str((ar as Dictionary).get("species_id", "")).strip_edges().to_lower()
+				if not rsp.is_empty():
+					active_roamer_ids[rsp] = true
 	var out: Array[Dictionary] = []
 	for entry in _original_legendaries:
 		if bool(entry.get("is_roamer", false)):
 			continue # Fulguiraptor uses the dedicated live storm-pin tracker
+		var sid := str(entry.get("species_id", "")).strip_edges().to_lower()
+		if active_roamer_ids.has(sid):
+			continue # Actively roaming in Layer_Roamers — never duplicate as a static crown simultaneously
 		var unlocked := _is_original_legendary_unlocked(entry)
 		var caught := _is_original_legendary_caught(entry)
 		var is_vis := unlocked and (show_caught_legendaries or not caught)
 		if not include_hidden and not is_vis:
 			continue
 		out.append({
-			"species_id": str(entry.get("species_id", "")),
-			"display_name": str(entry.get("display_name", str(entry.get("species_id", "")).capitalize())),
+			"species_id": sid,
+			"display_name": str(entry.get("display_name", sid.capitalize())),
 			"title_tag": str(entry.get("title_tag", "ORIGINAL LEGENDARY")),
 			"era_tag": str(entry.get("era_tag", "Mesozoic")),
 			"zone_id": str(entry.get("resolved_node_id", "")),

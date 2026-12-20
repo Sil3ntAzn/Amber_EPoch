@@ -1374,7 +1374,7 @@ func _build_ui() -> void:
 	_map_bg_rect.name = "CartographicMapBackdrop"
 	_map_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_map_bg_rect.texture = map_backdrop_texture
-	_map_bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+	_map_bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_map_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map_bg_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_map_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE

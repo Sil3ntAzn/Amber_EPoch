@@ -2328,22 +2328,34 @@ func _load_pokemon_cry_dex_manifest() -> void:
 
 const CANON_LEGENDARY_DEX_IDS: Dictionary = {
 	"articuno": 144, "zapdos": 145, "moltres": 146, "mewtwo": 150, "mew": 151,
+	"articuno_galar": 10169, "zapdos_galar": 10170, "moltres_galar": 10171,
+	"galarian_articuno": 10169, "galarian_zapdos": 10170, "galarian_moltres": 10171,
+	"shadow_lugia": 249, "shadow_ho_oh": 250, "apex_shadow_ho_oh": 250,
+	"primal_dialga": 483, "armored_mewtwo": 150, "crystal_onix": 95,
 	"raikou": 243, "entei": 244, "suicune": 245, "lugia": 249, "ho_oh": 250, "celebi": 251,
 	"regirock": 377, "regice": 378, "registeel": 379, "latias": 380, "latios": 381,
 	"kyogre": 382, "groudon": 383, "rayquaza": 384, "jirachi": 385, "deoxys": 386, "rotom": 479,
 	"uxie": 480, "mesprit": 481, "azelf": 482, "dialga": 483, "palkia": 484,
-	"heatran": 485, "regigigas": 486, "giratina": 487, "cresselia": 488, "darkrai": 491,
+	"heatran": 485, "regigigas": 486, "giratina": 487, "cresselia": 488, "phione": 489, "manaphy": 490, "darkrai": 491,
 	"shaymin": 492, "arceus": 493, "victini": 494, "volcarona": 637, "cobalion": 638, "terrakion": 639,
 	"virizion": 640, "tornadus": 641, "thundurus": 642, "reshiram": 643, "zekrom": 644,
 	"landorus": 645, "kyurem": 646, "keldeo": 647, "meloetta": 648, "genesect": 649,
-	"xerneas": 716, "yveltal": 717, "zygarde": 718, "diancie": 719,
+	"xerneas": 716, "yveltal": 717, "zygarde": 718, "diancie": 719, "hoopa": 720, "volcanion": 721,
+	"type_null": 772, "silvally": 773,
 	"tapu_koko": 785, "tapu_lele": 786, "tapu_bulu": 787, "tapu_fini": 788,
-	"solgaleo": 791, "lunala": 792, "necrozma": 800,
-	"zacian": 888, "zamazenta": 889, "eternatus": 890,
+	"cosmog": 789, "cosmoem": 790, "solgaleo": 791, "lunala": 792,
+	"nihilego": 793, "buzzwole": 794, "pheromosa": 795, "xurkitree": 796,
+	"celesteela": 797, "kartana": 798, "guzzlord": 799, "necrozma": 800, "magearna": 801,
+	"marshadow": 802, "poipole": 803, "naganadel": 804, "stakataka": 805, "blacephalon": 806, "zeraora": 807,
+	"meltan": 808, "melmetal": 809,
+	"zacian": 888, "zamazenta": 889, "eternatus": 890, "kubfu": 891, "urshifu": 892, "zarude": 893,
 	"regieleki": 894, "regidrago": 895, "glastrier": 896, "spectrier": 897, "calyrex": 898,
 	"enamorus": 905,
 	"wo_chien": 1001, "chien_pao": 1002, "ting_lu": 1003, "chi_yu": 1004,
-	"koraidon": 1007, "miraidon": 1008, "ogerpon": 1017, "terapagos": 1024,
+	"koraidon": 1007, "miraidon": 1008, "walking_wake": 1009, "iron_leaves": 1010,
+	"okidogi": 1014, "munkidori": 1015, "fezandipiti": 1016, "ogerpon": 1017,
+	"gouging_fire": 1020, "raging_bolt": 1021, "iron_boulder": 1022, "iron_crown": 1023,
+	"terapagos": 1024, "pecharunt": 1025,
 }
 
 
@@ -2397,6 +2409,67 @@ const FORM_CRY_STEM_MAP: Dictionary = {
 	"800_ultra": "cry_800_ultra",
 	"cry_800_ultra": "cry_800_ultra",
 	"10157": "cry_800_ultra",
+	"articuno_galar": "cry_144_galar",
+	"144_galar": "cry_144_galar",
+	"cry_144_galar": "cry_144_galar",
+	"10169": "cry_144_galar",
+	"zapdos_galar": "cry_145_galar",
+	"145_galar": "cry_145_galar",
+	"cry_145_galar": "cry_145_galar",
+	"10170": "cry_145_galar",
+	"moltres_galar": "cry_146_galar",
+	"146_galar": "cry_146_galar",
+	"cry_146_galar": "cry_146_galar",
+	"10171": "cry_146_galar",
+	"urshifu_rapid_strike": "cry_892_rapid",
+	"892_rapid": "cry_892_rapid",
+	"cry_892_rapid": "cry_892_rapid",
+	"10191": "cry_892_rapid",
+	# Wave 5 Major Alternate, Primal, Origin & Fusion Forms
+	"giratina_origin": "cry_487_origin",
+	"487_origin": "cry_487_origin",
+	"cry_487_origin": "cry_487_origin",
+	"10007": "cry_487_origin",
+	"kyurem_black": "cry_646_black",
+	"646_black": "cry_646_black",
+	"cry_646_black": "cry_646_black",
+	"10022": "cry_646_black",
+	"kyurem_white": "cry_646_white",
+	"646_white": "cry_646_white",
+	"cry_646_white": "cry_646_white",
+	"10023": "cry_646_white",
+	"kyogre_primal": "cry_382_primal",
+	"382_primal": "cry_382_primal",
+	"cry_382_primal": "cry_382_primal",
+	"10077": "cry_382_primal",
+	"groudon_primal": "cry_383_primal",
+	"383_primal": "cry_383_primal",
+	"cry_383_primal": "cry_383_primal",
+	"10078": "cry_383_primal",
+	"hoopa_unbound": "cry_720_unbound",
+	"720_unbound": "cry_720_unbound",
+	"cry_720_unbound": "cry_720_unbound",
+	"10086": "cry_720_unbound",
+	"zygarde_complete": "cry_718_complete",
+	"718_complete": "cry_718_complete",
+	"cry_718_complete": "cry_718_complete",
+	"10120": "cry_718_complete",
+	"calyrex_ice": "cry_898_ice",
+	"898_ice": "cry_898_ice",
+	"cry_898_ice": "cry_898_ice",
+	"10193": "cry_898_ice",
+	"calyrex_shadow": "cry_898_shadow",
+	"898_shadow": "cry_898_shadow",
+	"cry_898_shadow": "cry_898_shadow",
+	"10194": "cry_898_shadow",
+	"dialga_origin": "cry_483_origin",
+	"483_origin": "cry_483_origin",
+	"cry_483_origin": "cry_483_origin",
+	"10245": "cry_483_origin",
+	"palkia_origin": "cry_484_origin",
+	"484_origin": "cry_484_origin",
+	"cry_484_origin": "cry_484_origin",
+	"10246": "cry_484_origin",
 }
 
 
@@ -2420,6 +2493,10 @@ func _resolve_cry_lookup_key(raw_id: String) -> String:
 		return form_stem
 	if discovered_cries.has(key):
 		return key
+	if MESOZOIC_REAL_CRY_MAP.has(key):
+		var mapped_meso := str(MESOZOIC_REAL_CRY_MAP[key]).strip_edges().to_lower()
+		if not mapped_meso.is_empty() and discovered_cries.has(mapped_meso):
+			return mapped_meso
 	if key.is_valid_int():
 		var cry_pref := "cry_%d" % int(key)
 		if discovered_cries.has(cry_pref):
@@ -3009,6 +3086,9 @@ const MESOZOIC_REAL_CRY_MAP: Dictionary = {
 	"ignition_fossil": "groudon",
 	"conduit_fossil": "zekrom",
 	"extinction_fossil": "rayquaza",
+	"ottebble": "oshawott",
+	"lutrickle": "dewott",
+	"enhydrug": "lapras",
 }
 
 

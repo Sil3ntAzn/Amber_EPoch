@@ -386,7 +386,8 @@ func build_exterior() -> void:
 			fsp.name = "PorchCycadFern_%d" % f_idx
 			fsp.texture = fern_tex
 			fsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			fsp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			fsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			fsp.alpha_scissor_threshold = 0.50
 			fsp.shaded = true
 			fsp.double_sided = true
 			fsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

@@ -2,236 +2,792 @@
   "schema_version": 1,
   "base_species": {
     "shaymin": {
-      "species_id": "shaymin", "dex_id": 492, "display_name": "Shaymin", "types": ["Grass"],
-      "base_stats": { "hp": 100, "atk": 100, "def": 100, "sp_atk": 100, "sp_def": 100, "spd": 100 },
-      "abilities": ["natural_cure"], "hidden_ability": "natural_cure", "era_tag": "Post-Game", "is_mythical": true,
+      "species_id": "shaymin",
+      "dex_id": 492,
+      "display_name": "Shaymin",
+      "types": [
+        "Grass"
+      ],
+      "base_stats": {
+        "hp": 100,
+        "atk": 100,
+        "def": 100,
+        "sp_atk": 100,
+        "sp_def": 100,
+        "spd": 100
+      },
+      "abilities": [
+        "natural_cure"
+      ],
+      "hidden_ability": "natural_cure",
+      "era_tag": "Post-Game",
+      "is_mythical": true,
       "sprite_path": "res://assets/sprites/shaymin.png",
       "learnset": [
-        { "level": 1, "move_id": "energy_ball" },
-        { "level": 35, "move_id": "air_slash" },
-        { "level": 50, "move_id": "seed_flare" },
-        { "level": 60, "move_id": "recover" }
+        {
+          "level": 1,
+          "move_id": "energy_ball"
+        },
+        {
+          "level": 35,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 50,
+          "move_id": "seed_flare"
+        },
+        {
+          "level": 60,
+          "move_id": "recover"
+        }
       ]
     },
     "hoopa": {
-      "species_id": "hoopa", "dex_id": 720, "display_name": "Hoopa", "types": ["Psychic", "Ghost"],
-      "base_stats": { "hp": 80, "atk": 110, "def": 60, "sp_atk": 150, "sp_def": 130, "spd": 70 },
-      "abilities": ["magician"], "hidden_ability": "magician", "era_tag": "Post-Game", "is_mythical": true,
+      "species_id": "hoopa",
+      "dex_id": 720,
+      "display_name": "Hoopa",
+      "types": [
+        "Psychic",
+        "Ghost"
+      ],
+      "base_stats": {
+        "hp": 80,
+        "atk": 110,
+        "def": 60,
+        "sp_atk": 150,
+        "sp_def": 130,
+        "spd": 70
+      },
+      "abilities": [
+        "magician"
+      ],
+      "hidden_ability": "magician",
+      "era_tag": "Post-Game",
+      "is_mythical": true,
       "sprite_path": "res://assets/sprites/hoopa.png",
       "learnset": [
-        { "level": 1, "move_id": "psychic" },
-        { "level": 35, "move_id": "shadow_ball" },
-        { "level": 55, "move_id": "dark_pulse" },
-        { "level": 68, "move_id": "hyperspace_fury" }
+        {
+          "level": 1,
+          "move_id": "psychic"
+        },
+        {
+          "level": 35,
+          "move_id": "shadow_ball"
+        },
+        {
+          "level": 55,
+          "move_id": "dark_pulse"
+        },
+        {
+          "level": 68,
+          "move_id": "hyperspace_fury"
+        }
       ]
     },
     "tornadus": {
-      "species_id": "tornadus", "dex_id": 641, "display_name": "Tornadus", "types": ["Flying"],
-      "base_stats": { "hp": 79, "atk": 115, "def": 70, "sp_atk": 125, "sp_def": 80, "spd": 111 },
-      "abilities": ["prankster"], "hidden_ability": "defiant", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "tornadus",
+      "dex_id": 641,
+      "display_name": "Tornadus",
+      "types": [
+        "Flying"
+      ],
+      "base_stats": {
+        "hp": 79,
+        "atk": 115,
+        "def": 70,
+        "sp_atk": 125,
+        "sp_def": 80,
+        "spd": 111
+      },
+      "abilities": [
+        "prankster"
+      ],
+      "hidden_ability": "defiant",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/tornadus.png",
       "learnset": [
-        { "level": 1, "move_id": "air_slash" },
-        { "level": 40, "move_id": "hurricane" },
-        { "level": 52, "move_id": "dark_pulse" },
-        { "level": 60, "move_id": "u_turn" }
+        {
+          "level": 1,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 40,
+          "move_id": "hurricane"
+        },
+        {
+          "level": 52,
+          "move_id": "dark_pulse"
+        },
+        {
+          "level": 60,
+          "move_id": "u_turn"
+        }
       ]
     },
     "thundurus": {
-      "species_id": "thundurus", "dex_id": 642, "display_name": "Thundurus", "types": ["Electric", "Flying"],
-      "base_stats": { "hp": 79, "atk": 115, "def": 70, "sp_atk": 125, "sp_def": 80, "spd": 111 },
-      "abilities": ["prankster"], "hidden_ability": "defiant", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "thundurus",
+      "dex_id": 642,
+      "display_name": "Thundurus",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "base_stats": {
+        "hp": 79,
+        "atk": 115,
+        "def": 70,
+        "sp_atk": 125,
+        "sp_def": 80,
+        "spd": 111
+      },
+      "abilities": [
+        "prankster"
+      ],
+      "hidden_ability": "defiant",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/thundurus.png",
       "learnset": [
-        { "level": 1, "move_id": "thunderbolt" },
-        { "level": 40, "move_id": "air_slash" },
-        { "level": 55, "move_id": "thunder" },
-        { "level": 60, "move_id": "volt_switch" }
+        {
+          "level": 1,
+          "move_id": "thunderbolt"
+        },
+        {
+          "level": 40,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 55,
+          "move_id": "thunder"
+        },
+        {
+          "level": 60,
+          "move_id": "volt_switch"
+        }
       ]
     },
     "landorus": {
-      "species_id": "landorus", "dex_id": 645, "display_name": "Landorus", "types": ["Ground", "Flying"],
-      "base_stats": { "hp": 89, "atk": 125, "def": 90, "sp_atk": 115, "sp_def": 80, "spd": 101 },
-      "abilities": ["sheer_force"], "hidden_ability": "sheer_force", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "landorus",
+      "dex_id": 645,
+      "display_name": "Landorus",
+      "types": [
+        "Ground",
+        "Flying"
+      ],
+      "base_stats": {
+        "hp": 89,
+        "atk": 125,
+        "def": 90,
+        "sp_atk": 115,
+        "sp_def": 80,
+        "spd": 101
+      },
+      "abilities": [
+        "sheer_force"
+      ],
+      "hidden_ability": "sheer_force",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/landorus.png",
       "learnset": [
-        { "level": 1, "move_id": "earth_power" },
-        { "level": 42, "move_id": "earthquake" },
-        { "level": 52, "move_id": "rock_slide" },
-        { "level": 60, "move_id": "u_turn" }
+        {
+          "level": 1,
+          "move_id": "earth_power"
+        },
+        {
+          "level": 42,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 52,
+          "move_id": "rock_slide"
+        },
+        {
+          "level": 60,
+          "move_id": "u_turn"
+        }
       ]
     },
     "enamorus": {
-      "species_id": "enamorus", "dex_id": 905, "display_name": "Enamorus", "types": ["Fairy", "Flying"],
-      "base_stats": { "hp": 74, "atk": 115, "def": 70, "sp_atk": 135, "sp_def": 80, "spd": 106 },
-      "abilities": ["contrary"], "hidden_ability": "contrary", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "enamorus",
+      "dex_id": 905,
+      "display_name": "Enamorus",
+      "types": [
+        "Fairy",
+        "Flying"
+      ],
+      "base_stats": {
+        "hp": 74,
+        "atk": 115,
+        "def": 70,
+        "sp_atk": 135,
+        "sp_def": 80,
+        "spd": 106
+      },
+      "abilities": [
+        "contrary"
+      ],
+      "hidden_ability": "contrary",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/enamorus.png",
       "learnset": [
-        { "level": 1, "move_id": "moonblast" },
-        { "level": 40, "move_id": "air_slash" },
-        { "level": 52, "move_id": "earth_power" },
-        { "level": 60, "move_id": "psychic" }
+        {
+          "level": 1,
+          "move_id": "moonblast"
+        },
+        {
+          "level": 40,
+          "move_id": "air_slash"
+        },
+        {
+          "level": 52,
+          "move_id": "earth_power"
+        },
+        {
+          "level": 60,
+          "move_id": "psychic"
+        }
       ]
     },
     "meloetta": {
-      "species_id": "meloetta", "dex_id": 648, "display_name": "Meloetta", "types": ["Normal", "Psychic"],
-      "base_stats": { "hp": 100, "atk": 77, "def": 77, "sp_atk": 128, "sp_def": 128, "spd": 90 },
-      "abilities": ["serene_grace"], "hidden_ability": "serene_grace", "era_tag": "Post-Game", "is_mythical": true,
+      "species_id": "meloetta",
+      "dex_id": 648,
+      "display_name": "Meloetta",
+      "types": [
+        "Normal",
+        "Psychic"
+      ],
+      "base_stats": {
+        "hp": 100,
+        "atk": 77,
+        "def": 77,
+        "sp_atk": 128,
+        "sp_def": 128,
+        "spd": 90
+      },
+      "abilities": [
+        "serene_grace"
+      ],
+      "hidden_ability": "serene_grace",
+      "era_tag": "Post-Game",
+      "is_mythical": true,
       "sprite_path": "res://assets/sprites/meloetta_aria.png",
       "learnset": [
-        { "level": 1, "move_id": "relic_song" },
-        { "level": 35, "move_id": "psychic" },
-        { "level": 48, "move_id": "close_combat" },
-        { "level": 60, "move_id": "hyper_voice" }
+        {
+          "level": 1,
+          "move_id": "relic_song"
+        },
+        {
+          "level": 35,
+          "move_id": "psychic"
+        },
+        {
+          "level": 48,
+          "move_id": "close_combat"
+        },
+        {
+          "level": 60,
+          "move_id": "hyper_voice"
+        }
       ]
     },
     "zygarde": {
-      "species_id": "zygarde", "dex_id": 718, "display_name": "Zygarde", "types": ["Dragon", "Ground"],
-      "base_stats": { "hp": 108, "atk": 100, "def": 121, "sp_atk": 81, "sp_def": 95, "spd": 95 },
-      "abilities": ["power_construct"], "hidden_ability": "power_construct", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "zygarde",
+      "dex_id": 718,
+      "display_name": "Zygarde",
+      "types": [
+        "Dragon",
+        "Ground"
+      ],
+      "base_stats": {
+        "hp": 108,
+        "atk": 100,
+        "def": 121,
+        "sp_atk": 81,
+        "sp_def": 95,
+        "spd": 95
+      },
+      "abilities": [
+        "power_construct"
+      ],
+      "hidden_ability": "power_construct",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/zygarde.png",
       "learnset": [
-        { "level": 1, "move_id": "earthquake" },
-        { "level": 42, "move_id": "dragon_pulse" },
-        { "level": 56, "move_id": "extreme_speed" },
-        { "level": 68, "move_id": "core_enforcer" }
+        {
+          "level": 1,
+          "move_id": "earthquake"
+        },
+        {
+          "level": 42,
+          "move_id": "dragon_pulse"
+        },
+        {
+          "level": 56,
+          "move_id": "extreme_speed"
+        },
+        {
+          "level": 68,
+          "move_id": "core_enforcer"
+        }
       ]
     },
     "solgaleo": {
-      "species_id": "solgaleo", "dex_id": 791, "display_name": "Solgaleo", "types": ["Psychic", "Steel"],
-      "base_stats": { "hp": 137, "atk": 137, "def": 107, "sp_atk": 113, "sp_def": 89, "spd": 97 },
-      "abilities": ["full_metal_body"], "hidden_ability": "full_metal_body", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "solgaleo",
+      "dex_id": 791,
+      "display_name": "Solgaleo",
+      "types": [
+        "Psychic",
+        "Steel"
+      ],
+      "base_stats": {
+        "hp": 137,
+        "atk": 137,
+        "def": 107,
+        "sp_atk": 113,
+        "sp_def": 89,
+        "spd": 97
+      },
+      "abilities": [
+        "full_metal_body"
+      ],
+      "hidden_ability": "full_metal_body",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/solgaleo.png",
       "learnset": [
-        { "level": 1, "move_id": "iron_head" },
-        { "level": 40, "move_id": "zen_headbutt" },
-        { "level": 55, "move_id": "flare_blitz" },
-        { "level": 68, "move_id": "sunsteel_strike" }
+        {
+          "level": 1,
+          "move_id": "iron_head"
+        },
+        {
+          "level": 40,
+          "move_id": "zen_headbutt"
+        },
+        {
+          "level": 55,
+          "move_id": "flare_blitz"
+        },
+        {
+          "level": 68,
+          "move_id": "sunsteel_strike"
+        }
       ]
     },
     "lunala": {
-      "species_id": "lunala", "dex_id": 792, "display_name": "Lunala", "types": ["Psychic", "Ghost"],
-      "base_stats": { "hp": 137, "atk": 113, "def": 89, "sp_atk": 137, "sp_def": 107, "spd": 97 },
-      "abilities": ["shadow_shield"], "hidden_ability": "shadow_shield", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "lunala",
+      "dex_id": 792,
+      "display_name": "Lunala",
+      "types": [
+        "Psychic",
+        "Ghost"
+      ],
+      "base_stats": {
+        "hp": 137,
+        "atk": 113,
+        "def": 89,
+        "sp_atk": 137,
+        "sp_def": 107,
+        "spd": 97
+      },
+      "abilities": [
+        "shadow_shield"
+      ],
+      "hidden_ability": "shadow_shield",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/lunala.png",
       "learnset": [
-        { "level": 1, "move_id": "shadow_ball" },
-        { "level": 40, "move_id": "psychic" },
-        { "level": 55, "move_id": "moonblast" },
-        { "level": 68, "move_id": "moongeist_beam" }
+        {
+          "level": 1,
+          "move_id": "shadow_ball"
+        },
+        {
+          "level": 40,
+          "move_id": "psychic"
+        },
+        {
+          "level": 55,
+          "move_id": "moonblast"
+        },
+        {
+          "level": 68,
+          "move_id": "moongeist_beam"
+        }
       ]
     },
     "calyrex": {
-      "species_id": "calyrex", "dex_id": 898, "display_name": "Calyrex", "types": ["Psychic", "Grass"],
-      "base_stats": { "hp": 100, "atk": 80, "def": 80, "sp_atk": 80, "sp_def": 80, "spd": 80 },
-      "abilities": ["unaware"], "hidden_ability": "unaware", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "calyrex",
+      "dex_id": 898,
+      "display_name": "Calyrex",
+      "types": [
+        "Psychic",
+        "Grass"
+      ],
+      "base_stats": {
+        "hp": 100,
+        "atk": 80,
+        "def": 80,
+        "sp_atk": 80,
+        "sp_def": 80,
+        "spd": 80
+      },
+      "abilities": [
+        "unaware"
+      ],
+      "hidden_ability": "unaware",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/calyrex.png",
       "learnset": [
-        { "level": 1, "move_id": "psychic" },
-        { "level": 35, "move_id": "energy_ball" },
-        { "level": 50, "move_id": "giga_drain" },
-        { "level": 60, "move_id": "recover" }
+        {
+          "level": 1,
+          "move_id": "psychic"
+        },
+        {
+          "level": 35,
+          "move_id": "energy_ball"
+        },
+        {
+          "level": 50,
+          "move_id": "giga_drain"
+        },
+        {
+          "level": 60,
+          "move_id": "recover"
+        }
       ]
     },
     "glastrier": {
-      "species_id": "glastrier", "dex_id": 896, "display_name": "Glastrier", "types": ["Ice"],
-      "base_stats": { "hp": 100, "atk": 145, "def": 130, "sp_atk": 65, "sp_def": 110, "spd": 30 },
-      "abilities": ["moxie"], "hidden_ability": "moxie", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "glastrier",
+      "dex_id": 896,
+      "display_name": "Glastrier",
+      "types": [
+        "Ice"
+      ],
+      "base_stats": {
+        "hp": 100,
+        "atk": 145,
+        "def": 130,
+        "sp_atk": 65,
+        "sp_def": 110,
+        "spd": 30
+      },
+      "abilities": [
+        "moxie"
+      ],
+      "hidden_ability": "moxie",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/glastrier.png",
       "learnset": [
-        { "level": 1, "move_id": "icicle_crash" },
-        { "level": 45, "move_id": "close_combat" },
-        { "level": 55, "move_id": "crunch" },
-        { "level": 65, "move_id": "blizzard" }
+        {
+          "level": 1,
+          "move_id": "icicle_crash"
+        },
+        {
+          "level": 45,
+          "move_id": "close_combat"
+        },
+        {
+          "level": 55,
+          "move_id": "crunch"
+        },
+        {
+          "level": 65,
+          "move_id": "blizzard"
+        }
       ]
     },
     "spectrier": {
-      "species_id": "spectrier", "dex_id": 897, "display_name": "Spectrier", "types": ["Ghost"],
-      "base_stats": { "hp": 100, "atk": 65, "def": 60, "sp_atk": 145, "sp_def": 80, "spd": 130 },
-      "abilities": ["beast_boost"], "hidden_ability": "beast_boost", "era_tag": "Post-Game", "is_legendary": true,
+      "species_id": "spectrier",
+      "dex_id": 897,
+      "display_name": "Spectrier",
+      "types": [
+        "Ghost"
+      ],
+      "base_stats": {
+        "hp": 100,
+        "atk": 65,
+        "def": 60,
+        "sp_atk": 145,
+        "sp_def": 80,
+        "spd": 130
+      },
+      "abilities": [
+        "beast_boost"
+      ],
+      "hidden_ability": "beast_boost",
+      "era_tag": "Post-Game",
+      "is_legendary": true,
       "sprite_path": "res://assets/sprites/spectrier.png",
       "learnset": [
-        { "level": 1, "move_id": "shadow_ball" },
-        { "level": 45, "move_id": "dark_pulse" },
-        { "level": 55, "move_id": "psychic" },
-        { "level": 65, "move_id": "will_o_wisp" }
+        {
+          "level": 1,
+          "move_id": "shadow_ball"
+        },
+        {
+          "level": 45,
+          "move_id": "dark_pulse"
+        },
+        {
+          "level": 55,
+          "move_id": "psychic"
+        },
+        {
+          "level": 65,
+          "move_id": "will_o_wisp"
+        }
       ]
     }
   },
   "forms": {
     "groudon_primal": {
-      "form_id": "groudon_primal", "base_species_id": "groudon", "display_name": "Primal Groudon",
-      "trigger_type": "battle_entry", "required_item_id": "red_orb", "required_move_id": "",
-      "types": ["Ground", "Fire"], "ability_id": "desolate_land",
-      "base_stats": { "hp": 100, "atk": 180, "def": 160, "sp_atk": 150, "sp_def": 90, "spd": 90 },
+      "form_id": "groudon_primal",
+      "base_species_id": "groudon",
+      "display_name": "Primal Groudon",
+      "trigger_type": "battle_entry",
+      "required_item_id": "red_orb",
+      "required_move_id": "",
+      "types": [
+        "Ground",
+        "Fire"
+      ],
+      "ability_id": "desolate_land",
+      "base_stats": {
+        "hp": 100,
+        "atk": 180,
+        "def": 160,
+        "sp_atk": 150,
+        "sp_def": 90,
+        "spd": 90
+      },
       "sprite_path": "res://assets/sprites/groudon_primal.png",
-      "signature_move_swap": {}, "weather_id": "desolate_land", "vfx_color": "#FF6A1A", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "weather_id": "desolate_land",
+      "vfx_color": "#FF6A1A",
+      "temporary_battle_form": true,
+      "pokeapi_form_id": 10078,
+      "cry_stem": "cry_383_primal"
     },
     "kyogre_primal": {
-      "form_id": "kyogre_primal", "base_species_id": "kyogre", "display_name": "Primal Kyogre",
-      "trigger_type": "battle_entry", "required_item_id": "blue_orb", "required_move_id": "",
-      "types": ["Water"], "ability_id": "primordial_sea",
-      "base_stats": { "hp": 100, "atk": 150, "def": 90, "sp_atk": 180, "sp_def": 160, "spd": 90 },
+      "form_id": "kyogre_primal",
+      "base_species_id": "kyogre",
+      "display_name": "Primal Kyogre",
+      "trigger_type": "battle_entry",
+      "required_item_id": "blue_orb",
+      "required_move_id": "",
+      "types": [
+        "Water"
+      ],
+      "ability_id": "primordial_sea",
+      "base_stats": {
+        "hp": 100,
+        "atk": 150,
+        "def": 90,
+        "sp_atk": 180,
+        "sp_def": 160,
+        "spd": 90
+      },
       "sprite_path": "res://assets/sprites/kyogre_primal.png",
-      "signature_move_swap": {}, "weather_id": "primordial_sea", "vfx_color": "#38B8FF", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "weather_id": "primordial_sea",
+      "vfx_color": "#38B8FF",
+      "temporary_battle_form": true,
+      "pokeapi_form_id": 10077,
+      "cry_stem": "cry_382_primal"
     },
     "dialga_origin": {
-      "form_id": "dialga_origin", "base_species_id": "dialga", "display_name": "Dialga-Origin",
-      "trigger_type": "held_relic", "required_item_id": "adamant_crystal", "required_move_id": "",
-      "types": ["Steel", "Dragon"], "ability_id": "pressure",
-      "base_stats": { "hp": 100, "atk": 100, "def": 120, "sp_atk": 150, "sp_def": 120, "spd": 90 },
+      "form_id": "dialga_origin",
+      "base_species_id": "dialga",
+      "display_name": "Dialga-Origin",
+      "trigger_type": "held_relic",
+      "required_item_id": "adamant_crystal",
+      "required_move_id": "",
+      "types": [
+        "Steel",
+        "Dragon"
+      ],
+      "ability_id": "pressure",
+      "base_stats": {
+        "hp": 100,
+        "atk": 100,
+        "def": 120,
+        "sp_atk": 150,
+        "sp_def": 120,
+        "spd": 90
+      },
       "sprite_path": "res://assets/sprites/dialga_origin.png",
-      "signature_move_swap": {}, "vfx_color": "#48C4FF", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#48C4FF",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10245,
+      "cry_stem": "cry_483_origin",
+      "allow_battle_entry": true
     },
     "palkia_origin": {
-      "form_id": "palkia_origin", "base_species_id": "palkia", "display_name": "Palkia-Origin",
-      "trigger_type": "held_relic", "required_item_id": "lustrous_globe", "required_move_id": "",
-      "types": ["Water", "Dragon"], "ability_id": "pressure",
-      "base_stats": { "hp": 90, "atk": 100, "def": 100, "sp_atk": 150, "sp_def": 120, "spd": 120 },
+      "form_id": "palkia_origin",
+      "base_species_id": "palkia",
+      "display_name": "Palkia-Origin",
+      "trigger_type": "held_relic",
+      "required_item_id": "lustrous_globe",
+      "required_move_id": "",
+      "types": [
+        "Water",
+        "Dragon"
+      ],
+      "ability_id": "pressure",
+      "base_stats": {
+        "hp": 90,
+        "atk": 100,
+        "def": 100,
+        "sp_atk": 150,
+        "sp_def": 120,
+        "spd": 120
+      },
       "sprite_path": "res://assets/sprites/palkia_origin.png",
-      "signature_move_swap": {}, "vfx_color": "#F46CE0", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#F46CE0",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10246,
+      "cry_stem": "cry_484_origin",
+      "allow_battle_entry": true
     },
     "giratina_origin": {
-      "form_id": "giratina_origin", "base_species_id": "giratina", "display_name": "Giratina-Origin",
-      "trigger_type": "held_relic", "required_item_id": "griseous_core", "required_move_id": "",
-      "types": ["Ghost", "Dragon"], "ability_id": "levitate",
-      "base_stats": { "hp": 150, "atk": 120, "def": 100, "sp_atk": 120, "sp_def": 100, "spd": 90 },
+      "form_id": "giratina_origin",
+      "base_species_id": "giratina",
+      "display_name": "Giratina-Origin",
+      "trigger_type": "held_relic",
+      "required_item_id": "griseous_core",
+      "required_move_id": "",
+      "types": [
+        "Ghost",
+        "Dragon"
+      ],
+      "ability_id": "levitate",
+      "base_stats": {
+        "hp": 150,
+        "atk": 120,
+        "def": 100,
+        "sp_atk": 120,
+        "sp_def": 100,
+        "spd": 90
+      },
       "sprite_path": "res://assets/sprites/giratina_origin.png",
-      "signature_move_swap": {}, "vfx_color": "#E63858", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#E63858",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10007,
+      "cry_stem": "cry_487_origin",
+      "allow_battle_entry": true
     },
     "rayquaza_mega": {
-      "form_id": "rayquaza_mega", "base_species_id": "rayquaza", "display_name": "Mega Rayquaza",
-      "trigger_type": "prml_transform", "required_item_id": "", "required_move_id": "dragon_ascent",
-      "types": ["Dragon", "Flying"], "ability_id": "delta_stream",
-      "base_stats": { "hp": 105, "atk": 180, "def": 100, "sp_atk": 180, "sp_def": 100, "spd": 115 },
+      "form_id": "rayquaza_mega",
+      "base_species_id": "rayquaza",
+      "display_name": "Mega Rayquaza",
+      "trigger_type": "prml_transform",
+      "required_item_id": "",
+      "required_move_id": "dragon_ascent",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "ability_id": "delta_stream",
+      "base_stats": {
+        "hp": 105,
+        "atk": 180,
+        "def": 100,
+        "sp_atk": 180,
+        "sp_def": 100,
+        "spd": 115
+      },
       "sprite_path": "res://assets/sprites/rayquaza_mega.png",
-      "signature_move_swap": {}, "weather_id": "delta_stream", "vfx_color": "#44F090", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "weather_id": "delta_stream",
+      "vfx_color": "#44F090",
+      "temporary_battle_form": true
     },
     "mewtwo_mega_x": {
-      "form_id": "mewtwo_mega_x", "base_species_id": "mewtwo", "display_name": "Mega Mewtwo X",
-      "trigger_type": "prml_transform", "required_item_id": "mewtwonite_x", "required_move_id": "",
-      "types": ["Psychic", "Fighting"], "ability_id": "inner_focus",
-      "base_stats": { "hp": 106, "atk": 190, "def": 100, "sp_atk": 154, "sp_def": 100, "spd": 130 },
+      "form_id": "mewtwo_mega_x",
+      "base_species_id": "mewtwo",
+      "display_name": "Mega Mewtwo X",
+      "trigger_type": "prml_transform",
+      "required_item_id": "mewtwonite_x",
+      "required_move_id": "",
+      "types": [
+        "Psychic",
+        "Fighting"
+      ],
+      "ability_id": "inner_focus",
+      "base_stats": {
+        "hp": 106,
+        "atk": 190,
+        "def": 100,
+        "sp_atk": 154,
+        "sp_def": 100,
+        "spd": 130
+      },
       "sprite_path": "res://assets/sprites/mewtwo_mega_x.png",
-      "signature_move_swap": {}, "vfx_color": "#5894FF", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#5894FF",
+      "temporary_battle_form": true
     },
     "mewtwo_mega_y": {
-      "form_id": "mewtwo_mega_y", "base_species_id": "mewtwo", "display_name": "Mega Mewtwo Y",
-      "trigger_type": "prml_transform", "required_item_id": "mewtwonite_y", "required_move_id": "",
-      "types": ["Psychic"], "ability_id": "magic_guard",
-      "base_stats": { "hp": 106, "atk": 150, "def": 70, "sp_atk": 194, "sp_def": 120, "spd": 140 },
+      "form_id": "mewtwo_mega_y",
+      "base_species_id": "mewtwo",
+      "display_name": "Mega Mewtwo Y",
+      "trigger_type": "prml_transform",
+      "required_item_id": "mewtwonite_y",
+      "required_move_id": "",
+      "types": [
+        "Psychic"
+      ],
+      "ability_id": "magic_guard",
+      "base_stats": {
+        "hp": 106,
+        "atk": 150,
+        "def": 70,
+        "sp_atk": 194,
+        "sp_def": 120,
+        "spd": 140
+      },
       "sprite_path": "res://assets/sprites/mewtwo_mega_y.png",
-      "signature_move_swap": {}, "vfx_color": "#E268FF", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#E268FF",
+      "temporary_battle_form": true
     },
     "necrozma_ultra": {
-      "form_id": "necrozma_ultra", "base_species_id": "necrozma", "display_name": "Ultra Necrozma",
-      "trigger_type": "prml_transform", "allow_battle_entry": true,
+      "form_id": "necrozma_ultra",
+      "base_species_id": "necrozma",
+      "display_name": "Ultra Necrozma",
+      "trigger_type": "prml_transform",
+      "allow_battle_entry": true,
       "required_item_id": "ultranecrozium_z",
-      "required_item_ids": ["ultranecrozium_z", "ultranecrozium_relic"],
+      "required_item_ids": [
+        "ultranecrozium_z",
+        "ultranecrozium_relic"
+      ],
       "required_move_id": "",
-      "allowed_source_forms": ["necrozma_dusk_mane", "necrozma_dawn_wings"],
-      "types": ["Psychic", "Dragon"], "ability_id": "neuroforce",
-      "base_stats": { "hp": 97, "atk": 167, "def": 97, "sp_atk": 167, "sp_def": 97, "spd": 129 },
+      "allowed_source_forms": [
+        "necrozma_dusk_mane",
+        "necrozma_dawn_wings"
+      ],
+      "types": [
+        "Psychic",
+        "Dragon"
+      ],
+      "ability_id": "neuroforce",
+      "base_stats": {
+        "hp": 97,
+        "atk": 167,
+        "def": 97,
+        "sp_atk": 167,
+        "sp_def": 97,
+        "spd": 129
+      },
       "sprite_path": "res://assets/sprites/battlers/necrozma_ultra.png",
       "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_ultra.png",
       "cry_id": "cry_800_ultra",
@@ -240,249 +796,890 @@
         "sunsteel_strike": "light_that_burns_the_sky",
         "moongeist_beam": "light_that_burns_the_sky"
       },
-      "vfx_color": "#FFE860", "temporary_battle_form": true
+      "vfx_color": "#FFE860",
+      "temporary_battle_form": true
     },
     "kyurem_white": {
-      "form_id": "kyurem_white", "base_species_id": "kyurem", "display_name": "White Kyurem",
-      "trigger_type": "fusion", "required_item_id": "dna_splicers", "required_move_id": "",
-      "donor_species_id": "reshiram", "types": ["Dragon", "Ice"], "ability_id": "turboblaze",
-      "base_stats": { "hp": 125, "atk": 120, "def": 90, "sp_atk": 170, "sp_def": 100, "spd": 95 },
+      "form_id": "kyurem_white",
+      "base_species_id": "kyurem",
+      "display_name": "White Kyurem",
+      "trigger_type": "fusion",
+      "required_item_id": "dna_splicers",
+      "required_move_id": "",
+      "donor_species_id": "reshiram",
+      "types": [
+        "Dragon",
+        "Ice"
+      ],
+      "ability_id": "turboblaze",
+      "base_stats": {
+        "hp": 125,
+        "atk": 120,
+        "def": 90,
+        "sp_atk": 170,
+        "sp_def": 100,
+        "spd": 95
+      },
       "sprite_path": "res://assets/sprites/kyurem_white.png",
-      "signature_move_swap": { "glaciate": "ice_burn" }, "vfx_color": "#FF8642", "temporary_battle_form": false
+      "signature_move_swap": {
+        "glaciate": "ice_burn"
+      },
+      "vfx_color": "#FF8642",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10023,
+      "cry_stem": "cry_646_white"
     },
     "kyurem_black": {
-      "form_id": "kyurem_black", "base_species_id": "kyurem", "display_name": "Black Kyurem",
-      "trigger_type": "fusion", "required_item_id": "dna_splicers", "required_move_id": "",
-      "donor_species_id": "zekrom", "types": ["Dragon", "Ice"], "ability_id": "teravolt",
-      "base_stats": { "hp": 125, "atk": 170, "def": 100, "sp_atk": 120, "sp_def": 90, "spd": 95 },
+      "form_id": "kyurem_black",
+      "base_species_id": "kyurem",
+      "display_name": "Black Kyurem",
+      "trigger_type": "fusion",
+      "required_item_id": "dna_splicers",
+      "required_move_id": "",
+      "donor_species_id": "zekrom",
+      "types": [
+        "Dragon",
+        "Ice"
+      ],
+      "ability_id": "teravolt",
+      "base_stats": {
+        "hp": 125,
+        "atk": 170,
+        "def": 100,
+        "sp_atk": 120,
+        "sp_def": 90,
+        "spd": 95
+      },
       "sprite_path": "res://assets/sprites/kyurem_black.png",
-      "signature_move_swap": { "glaciate": "freeze_shock" }, "vfx_color": "#48DCFF", "temporary_battle_form": false
+      "signature_move_swap": {
+        "glaciate": "freeze_shock"
+      },
+      "vfx_color": "#48DCFF",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10022,
+      "cry_stem": "cry_646_black"
     },
     "kyurem_original": {
-      "form_id": "kyurem_original", "aliases": ["kyuzekram"], "base_species_id": "kyurem", "display_name": "Original Dragon",
-      "trigger_type": "fusion", "required_item_id": "dna_splicers", "required_move_id": "",
-      "donor_species_ids": ["reshiram", "zekrom"], "is_triple_fusion": true, "trio_id": "tao_trio",
-      "types": ["Dragon", "Ice"], "ability_id": "tao_equilibrium",
-      "base_stats": { "hp": 125, "atk": 145, "def": 105, "sp_atk": 145, "sp_def": 105, "spd": 125 },
+      "form_id": "kyurem_original",
+      "aliases": [
+        "kyuzekram"
+      ],
+      "base_species_id": "kyurem",
+      "display_name": "Original Dragon",
+      "trigger_type": "fusion",
+      "required_item_id": "dna_splicers",
+      "required_move_id": "",
+      "donor_species_ids": [
+        "reshiram",
+        "zekrom"
+      ],
+      "is_triple_fusion": true,
+      "trio_id": "tao_trio",
+      "types": [
+        "Dragon",
+        "Ice"
+      ],
+      "ability_id": "tao_equilibrium",
+      "base_stats": {
+        "hp": 125,
+        "atk": 145,
+        "def": 105,
+        "sp_atk": 145,
+        "sp_def": 105,
+        "spd": 125
+      },
       "sprite_path": "res://assets/sprites/kyurem_original.png",
-      "signature_move_swap": { "glaciate": "primordial_tri_flare", "ice_burn": "primordial_tri_flare", "freeze_shock": "primordial_tri_flare" },
-      "bonus_learnset_moves": ["blue_flare", "bolt_strike", "primordial_tri_flare"],
-      "vfx_color": "#62ECFF", "rune_glow_color": "#FFF2B2", "temporary_battle_form": false
+      "signature_move_swap": {
+        "glaciate": "primordial_tri_flare",
+        "ice_burn": "primordial_tri_flare",
+        "freeze_shock": "primordial_tri_flare"
+      },
+      "bonus_learnset_moves": [
+        "blue_flare",
+        "bolt_strike",
+        "primordial_tri_flare"
+      ],
+      "vfx_color": "#62ECFF",
+      "rune_glow_color": "#FFF2B2",
+      "temporary_battle_form": false
     },
     "necrozma_dusk_mane": {
-      "form_id": "necrozma_dusk_mane", "base_species_id": "necrozma", "display_name": "Dusk Mane Necrozma",
-      "trigger_type": "fusion", "required_item_id": "n_solarizer", "required_move_id": "",
-      "donor_species_id": "solgaleo", "types": ["Psychic", "Steel"], "ability_id": "prism_armor",
-      "base_stats": { "hp": 97, "atk": 157, "def": 127, "sp_atk": 113, "sp_def": 109, "spd": 77 },
+      "form_id": "necrozma_dusk_mane",
+      "base_species_id": "necrozma",
+      "display_name": "Dusk Mane Necrozma",
+      "trigger_type": "fusion",
+      "required_item_id": "n_solarizer",
+      "required_move_id": "",
+      "donor_species_id": "solgaleo",
+      "types": [
+        "Psychic",
+        "Steel"
+      ],
+      "ability_id": "prism_armor",
+      "base_stats": {
+        "hp": 97,
+        "atk": 157,
+        "def": 127,
+        "sp_atk": 113,
+        "sp_def": 109,
+        "spd": 77
+      },
       "sprite_path": "res://assets/sprites/battlers/necrozma_dusk_mane.png",
       "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_dusk_mane.png",
       "cry_id": "cry_800_dusk",
-      "signature_move_swap": { "photon_geyser": "sunsteel_strike" }, "vfx_color": "#FFB834", "temporary_battle_form": false
+      "signature_move_swap": {
+        "photon_geyser": "sunsteel_strike"
+      },
+      "vfx_color": "#FFB834",
+      "temporary_battle_form": false
     },
     "necrozma_dawn_wings": {
-      "form_id": "necrozma_dawn_wings", "base_species_id": "necrozma", "display_name": "Dawn Wings Necrozma",
-      "trigger_type": "fusion", "required_item_id": "n_lunarizer", "required_move_id": "",
-      "donor_species_id": "lunala", "types": ["Psychic", "Ghost"], "ability_id": "prism_armor",
-      "base_stats": { "hp": 97, "atk": 113, "def": 109, "sp_atk": 157, "sp_def": 127, "spd": 77 },
+      "form_id": "necrozma_dawn_wings",
+      "base_species_id": "necrozma",
+      "display_name": "Dawn Wings Necrozma",
+      "trigger_type": "fusion",
+      "required_item_id": "n_lunarizer",
+      "required_move_id": "",
+      "donor_species_id": "lunala",
+      "types": [
+        "Psychic",
+        "Ghost"
+      ],
+      "ability_id": "prism_armor",
+      "base_stats": {
+        "hp": 97,
+        "atk": 113,
+        "def": 109,
+        "sp_atk": 157,
+        "sp_def": 127,
+        "spd": 77
+      },
       "sprite_path": "res://assets/sprites/battlers/necrozma_dawn_wings.png",
       "shiny_sprite_path": "res://assets/sprites/battlers/shiny/necrozma_dawn_wings.png",
       "cry_id": "cry_800_dawn",
-      "signature_move_swap": { "photon_geyser": "moongeist_beam" }, "vfx_color": "#7468FF", "temporary_battle_form": false
+      "signature_move_swap": {
+        "photon_geyser": "moongeist_beam"
+      },
+      "vfx_color": "#7468FF",
+      "temporary_battle_form": false
     },
     "calyrex_ice": {
-      "form_id": "calyrex_ice", "base_species_id": "calyrex", "display_name": "Calyrex-Ice Rider",
-      "trigger_type": "fusion", "required_item_id": "reins_of_unity", "required_move_id": "",
-      "donor_species_id": "glastrier", "types": ["Psychic", "Ice"], "ability_id": "as_one_ice",
-      "base_stats": { "hp": 100, "atk": 165, "def": 150, "sp_atk": 85, "sp_def": 130, "spd": 50 },
+      "form_id": "calyrex_ice",
+      "base_species_id": "calyrex",
+      "display_name": "Calyrex-Ice Rider",
+      "trigger_type": "fusion",
+      "required_item_id": "reins_of_unity",
+      "required_move_id": "",
+      "donor_species_id": "glastrier",
+      "types": [
+        "Psychic",
+        "Ice"
+      ],
+      "ability_id": "as_one_ice",
+      "base_stats": {
+        "hp": 100,
+        "atk": 165,
+        "def": 150,
+        "sp_atk": 85,
+        "sp_def": 130,
+        "spd": 50
+      },
       "sprite_path": "res://assets/sprites/calyrex_ice.png",
-      "signature_move_swap": { "energy_ball": "glacial_lance" }, "vfx_color": "#72E8FF", "temporary_battle_form": false
+      "signature_move_swap": {
+        "energy_ball": "glacial_lance"
+      },
+      "vfx_color": "#72E8FF",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10193,
+      "cry_stem": "cry_898_ice"
     },
     "calyrex_shadow": {
-      "form_id": "calyrex_shadow", "base_species_id": "calyrex", "display_name": "Calyrex-Shadow Rider",
-      "trigger_type": "fusion", "required_item_id": "reins_of_unity", "required_move_id": "",
-      "donor_species_id": "spectrier", "types": ["Psychic", "Ghost"], "ability_id": "as_one_shadow",
-      "base_stats": { "hp": 100, "atk": 85, "def": 80, "sp_atk": 165, "sp_def": 100, "spd": 150 },
+      "form_id": "calyrex_shadow",
+      "base_species_id": "calyrex",
+      "display_name": "Calyrex-Shadow Rider",
+      "trigger_type": "fusion",
+      "required_item_id": "reins_of_unity",
+      "required_move_id": "",
+      "donor_species_id": "spectrier",
+      "types": [
+        "Psychic",
+        "Ghost"
+      ],
+      "ability_id": "as_one_shadow",
+      "base_stats": {
+        "hp": 100,
+        "atk": 85,
+        "def": 80,
+        "sp_atk": 165,
+        "sp_def": 100,
+        "spd": 150
+      },
       "sprite_path": "res://assets/sprites/calyrex_shadow.png",
-      "signature_move_swap": { "energy_ball": "astral_barrage" }, "vfx_color": "#B866FF", "temporary_battle_form": false
+      "signature_move_swap": {
+        "energy_ball": "astral_barrage"
+      },
+      "vfx_color": "#B866FF",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10194,
+      "cry_stem": "cry_898_shadow"
     },
     "shaymin_sky": {
-      "form_id": "shaymin_sky", "base_species_id": "shaymin", "display_name": "Shaymin-Sky",
-      "trigger_type": "key_item_toggle", "required_item_id": "gracidea", "required_move_id": "",
-      "types": ["Grass", "Flying"], "ability_id": "serene_grace",
-      "base_stats": { "hp": 100, "atk": 103, "def": 75, "sp_atk": 120, "sp_def": 75, "spd": 127 },
+      "form_id": "shaymin_sky",
+      "base_species_id": "shaymin",
+      "display_name": "Shaymin-Sky",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "gracidea",
+      "required_move_id": "",
+      "types": [
+        "Grass",
+        "Flying"
+      ],
+      "ability_id": "serene_grace",
+      "base_stats": {
+        "hp": 100,
+        "atk": 103,
+        "def": 75,
+        "sp_atk": 120,
+        "sp_def": 75,
+        "spd": 127
+      },
       "sprite_path": "res://assets/sprites/shaymin_sky.png",
-      "signature_move_swap": {}, "vfx_color": "#58E874", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#58E874",
+      "temporary_battle_form": false
     },
     "hoopa_unbound": {
-      "form_id": "hoopa_unbound", "base_species_id": "hoopa", "display_name": "Hoopa-Unbound",
-      "trigger_type": "key_item_toggle", "required_item_id": "prison_bottle", "required_move_id": "",
-      "types": ["Psychic", "Dark"], "ability_id": "magician",
-      "base_stats": { "hp": 80, "atk": 160, "def": 60, "sp_atk": 170, "sp_def": 130, "spd": 80 },
+      "form_id": "hoopa_unbound",
+      "base_species_id": "hoopa",
+      "display_name": "Hoopa-Unbound",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "prison_bottle",
+      "required_move_id": "",
+      "types": [
+        "Psychic",
+        "Dark"
+      ],
+      "ability_id": "magician",
+      "base_stats": {
+        "hp": 80,
+        "atk": 160,
+        "def": 60,
+        "sp_atk": 170,
+        "sp_def": 130,
+        "spd": 80
+      },
       "sprite_path": "res://assets/sprites/hoopa_unbound.png",
-      "signature_move_swap": {}, "vfx_color": "#B652E8", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#B652E8",
+      "temporary_battle_form": false,
+      "pokeapi_form_id": 10086,
+      "cry_stem": "cry_720_unbound"
     },
     "tornadus_therian": {
-      "form_id": "tornadus_therian", "base_species_id": "tornadus", "display_name": "Tornadus-Therian",
-      "trigger_type": "key_item_toggle", "required_item_id": "reveal_glass", "required_move_id": "",
-      "types": ["Flying"], "ability_id": "regenerator",
-      "base_stats": { "hp": 79, "atk": 100, "def": 80, "sp_atk": 110, "sp_def": 90, "spd": 121 },
+      "form_id": "tornadus_therian",
+      "base_species_id": "tornadus",
+      "display_name": "Tornadus-Therian",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "reveal_glass",
+      "required_move_id": "",
+      "types": [
+        "Flying"
+      ],
+      "ability_id": "regenerator",
+      "base_stats": {
+        "hp": 79,
+        "atk": 100,
+        "def": 80,
+        "sp_atk": 110,
+        "sp_def": 90,
+        "spd": 121
+      },
       "sprite_path": "res://assets/sprites/tornadus_therian.png",
-      "signature_move_swap": {}, "vfx_color": "#4CE07A", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#4CE07A",
+      "temporary_battle_form": false
     },
     "thundurus_therian": {
-      "form_id": "thundurus_therian", "base_species_id": "thundurus", "display_name": "Thundurus-Therian",
-      "trigger_type": "key_item_toggle", "required_item_id": "reveal_glass", "required_move_id": "",
-      "types": ["Electric", "Flying"], "ability_id": "volt_absorb",
-      "base_stats": { "hp": 79, "atk": 105, "def": 70, "sp_atk": 145, "sp_def": 80, "spd": 101 },
+      "form_id": "thundurus_therian",
+      "base_species_id": "thundurus",
+      "display_name": "Thundurus-Therian",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "reveal_glass",
+      "required_move_id": "",
+      "types": [
+        "Electric",
+        "Flying"
+      ],
+      "ability_id": "volt_absorb",
+      "base_stats": {
+        "hp": 79,
+        "atk": 105,
+        "def": 70,
+        "sp_atk": 145,
+        "sp_def": 80,
+        "spd": 101
+      },
       "sprite_path": "res://assets/sprites/thundurus_therian.png",
-      "signature_move_swap": {}, "vfx_color": "#4CB8FF", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#4CB8FF",
+      "temporary_battle_form": false
     },
     "landorus_therian": {
-      "form_id": "landorus_therian", "base_species_id": "landorus", "display_name": "Landorus-Therian",
-      "trigger_type": "key_item_toggle", "required_item_id": "reveal_glass", "required_move_id": "",
-      "types": ["Ground", "Flying"], "ability_id": "intimidate",
-      "base_stats": { "hp": 89, "atk": 145, "def": 90, "sp_atk": 105, "sp_def": 80, "spd": 91 },
+      "form_id": "landorus_therian",
+      "base_species_id": "landorus",
+      "display_name": "Landorus-Therian",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "reveal_glass",
+      "required_move_id": "",
+      "types": [
+        "Ground",
+        "Flying"
+      ],
+      "ability_id": "intimidate",
+      "base_stats": {
+        "hp": 89,
+        "atk": 145,
+        "def": 90,
+        "sp_atk": 105,
+        "sp_def": 80,
+        "spd": 91
+      },
       "sprite_path": "res://assets/sprites/landorus_therian.png",
-      "signature_move_swap": {}, "vfx_color": "#F0983C", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#F0983C",
+      "temporary_battle_form": false
     },
     "enamorus_therian": {
-      "form_id": "enamorus_therian", "base_species_id": "enamorus", "display_name": "Enamorus-Therian",
-      "trigger_type": "key_item_toggle", "required_item_id": "reveal_glass", "required_move_id": "",
-      "types": ["Fairy", "Flying"], "ability_id": "magic_guard",
-      "base_stats": { "hp": 74, "atk": 115, "def": 110, "sp_atk": 135, "sp_def": 100, "spd": 46 },
+      "form_id": "enamorus_therian",
+      "base_species_id": "enamorus",
+      "display_name": "Enamorus-Therian",
+      "trigger_type": "key_item_toggle",
+      "required_item_id": "reveal_glass",
+      "required_move_id": "",
+      "types": [
+        "Fairy",
+        "Flying"
+      ],
+      "ability_id": "magic_guard",
+      "base_stats": {
+        "hp": 74,
+        "atk": 115,
+        "def": 110,
+        "sp_atk": 135,
+        "sp_def": 100,
+        "spd": 46
+      },
       "sprite_path": "res://assets/sprites/enamorus_therian.png",
-      "signature_move_swap": {}, "vfx_color": "#F878BA", "temporary_battle_form": false
+      "signature_move_swap": {},
+      "vfx_color": "#F878BA",
+      "temporary_battle_form": false
     },
     "meloetta_aria": {
-      "form_id": "meloetta_aria", "base_species_id": "meloetta", "display_name": "Meloetta-Aria",
-      "trigger_type": "in_battle_move", "required_item_id": "", "required_move_id": "relic_song",
-      "types": ["Normal", "Psychic"], "ability_id": "serene_grace",
-      "base_stats": { "hp": 100, "atk": 77, "def": 77, "sp_atk": 128, "sp_def": 128, "spd": 90 },
+      "form_id": "meloetta_aria",
+      "base_species_id": "meloetta",
+      "display_name": "Meloetta-Aria",
+      "trigger_type": "in_battle_move",
+      "required_item_id": "",
+      "required_move_id": "relic_song",
+      "types": [
+        "Normal",
+        "Psychic"
+      ],
+      "ability_id": "serene_grace",
+      "base_stats": {
+        "hp": 100,
+        "atk": 77,
+        "def": 77,
+        "sp_atk": 128,
+        "sp_def": 128,
+        "spd": 90
+      },
       "sprite_path": "res://assets/sprites/meloetta_aria.png",
-      "signature_move_swap": {}, "vfx_color": "#58E8B4", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#58E8B4",
+      "temporary_battle_form": true
     },
     "meloetta_pirouette": {
-      "form_id": "meloetta_pirouette", "base_species_id": "meloetta", "display_name": "Meloetta-Pirouette",
-      "trigger_type": "in_battle_move", "required_item_id": "", "required_move_id": "relic_song",
-      "types": ["Normal", "Fighting"], "ability_id": "serene_grace",
-      "base_stats": { "hp": 100, "atk": 128, "def": 90, "sp_atk": 77, "sp_def": 77, "spd": 128 },
+      "form_id": "meloetta_pirouette",
+      "base_species_id": "meloetta",
+      "display_name": "Meloetta-Pirouette",
+      "trigger_type": "in_battle_move",
+      "required_item_id": "",
+      "required_move_id": "relic_song",
+      "types": [
+        "Normal",
+        "Fighting"
+      ],
+      "ability_id": "serene_grace",
+      "base_stats": {
+        "hp": 100,
+        "atk": 128,
+        "def": 90,
+        "sp_atk": 77,
+        "sp_def": 77,
+        "spd": 128
+      },
       "sprite_path": "res://assets/sprites/meloetta_pirouette.png",
-      "signature_move_swap": {}, "vfx_color": "#FF7648", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#FF7648",
+      "temporary_battle_form": true
     },
     "zygarde_complete": {
-      "form_id": "zygarde_complete", "base_species_id": "zygarde", "display_name": "Zygarde-Complete",
-      "trigger_type": "in_battle_hp", "required_item_id": "", "required_move_id": "",
-      "required_ability_id": "power_construct", "hp_threshold_ratio": 0.50,
-      "types": ["Dragon", "Ground"], "ability_id": "power_construct",
-      "base_stats": { "hp": 216, "atk": 100, "def": 121, "sp_atk": 91, "sp_def": 95, "spd": 85 },
+      "form_id": "zygarde_complete",
+      "base_species_id": "zygarde",
+      "display_name": "Zygarde-Complete",
+      "trigger_type": "in_battle_hp",
+      "required_item_id": "",
+      "required_move_id": "",
+      "required_ability_id": "power_construct",
+      "hp_threshold_ratio": 0.5,
+      "types": [
+        "Dragon",
+        "Ground"
+      ],
+      "ability_id": "power_construct",
+      "base_stats": {
+        "hp": 216,
+        "atk": 100,
+        "def": 121,
+        "sp_atk": 91,
+        "sp_def": 95,
+        "spd": 85
+      },
       "sprite_path": "res://assets/sprites/zygarde_complete.png",
-      "signature_move_swap": {}, "vfx_color": "#4EF088", "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#4EF088",
+      "temporary_battle_form": true,
+      "pokeapi_form_id": 10120,
+      "cry_stem": "cry_718_complete",
+      "alt_key_item_toggle_id": "zygarde_cube"
     },
     "pyrotitan_primal": {
-      "form_id": "pyrotitan_primal", "base_species_id": "pyrotitan", "display_name": "Primal Pyrotitan",
-      "trigger_type": "prml_transform", "required_item_id": "", "required_move_id": "",
-      "types": ["Fire", "Rock"], "ability_id": "magma_mantle",
-      "base_stats": { "hp": 115, "atk": 165, "def": 160, "sp_atk": 120, "sp_def": 110, "spd": 90 },
-      "prml_stat_boosts": { "hp": 0, "atk": 20, "def": 20, "sp_atk": 20, "sp_def": 15, "spd": 5 },
+      "form_id": "pyrotitan_primal",
+      "base_species_id": "pyrotitan",
+      "display_name": "Primal Pyrotitan",
+      "trigger_type": "prml_transform",
+      "required_item_id": "",
+      "required_move_id": "",
+      "types": [
+        "Fire",
+        "Rock"
+      ],
+      "ability_id": "magma_mantle",
+      "base_stats": {
+        "hp": 115,
+        "atk": 165,
+        "def": 160,
+        "sp_atk": 120,
+        "sp_def": 110,
+        "spd": 90
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 20,
+        "def": 20,
+        "sp_atk": 20,
+        "sp_def": 15,
+        "spd": 5
+      },
       "sprite_path": "res://assets/sprites/pyrotitan_primal.png",
-      "signature_move_swap": {}, "vfx_color": "#FF6424", "rune_glow_color": "#FFB838",
-      "vfx_boost": 1.35, "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#FF6424",
+      "rune_glow_color": "#FFB838",
+      "vfx_boost": 1.35,
+      "temporary_battle_form": true
     },
     "zephyrodon_primal": {
-      "form_id": "zephyrodon_primal", "base_species_id": "zephyrodon", "display_name": "Primal Zephyrodon",
-      "trigger_type": "prml_transform", "required_item_id": "", "required_move_id": "",
-      "types": ["Dragon", "Flying"], "ability_id": "thermal_updraft",
-      "base_stats": { "hp": 105, "atk": 140, "def": 105, "sp_atk": 165, "sp_def": 110, "spd": 135 },
-      "prml_stat_boosts": { "hp": 0, "atk": 20, "def": 10, "sp_atk": 25, "sp_def": 15, "spd": 10 },
+      "form_id": "zephyrodon_primal",
+      "base_species_id": "zephyrodon",
+      "display_name": "Primal Zephyrodon",
+      "trigger_type": "prml_transform",
+      "required_item_id": "",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "ability_id": "thermal_updraft",
+      "base_stats": {
+        "hp": 105,
+        "atk": 140,
+        "def": 105,
+        "sp_atk": 165,
+        "sp_def": 110,
+        "spd": 135
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 20,
+        "def": 10,
+        "sp_atk": 25,
+        "sp_def": 15,
+        "spd": 10
+      },
       "sprite_path": "res://assets/sprites/zephyrodon_primal.png",
-      "signature_move_swap": {}, "vfx_color": "#38E698", "rune_glow_color": "#FFE064",
-      "vfx_boost": 1.35, "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#38E698",
+      "rune_glow_color": "#FFE064",
+      "vfx_boost": 1.35,
+      "temporary_battle_form": true
     },
     "kretaclaw_primal": {
-      "form_id": "kretaclaw_primal", "base_species_id": "kretaclaw", "display_name": "Primal Kretaclaw",
-      "trigger_type": "prml_transform", "required_item_id": "", "required_move_id": "",
-      "types": ["Steel", "Dragon"], "ability_id": "apex_carapace",
-      "base_stats": { "hp": 98, "atk": 172, "def": 128, "sp_atk": 104, "sp_def": 106, "spd": 142 },
-      "prml_stat_boosts": { "hp": 0, "atk": 24, "def": 14, "sp_atk": 14, "sp_def": 14, "spd": 14 },
+      "form_id": "kretaclaw_primal",
+      "base_species_id": "kretaclaw",
+      "display_name": "Primal Kretaclaw",
+      "trigger_type": "prml_transform",
+      "required_item_id": "",
+      "required_move_id": "",
+      "types": [
+        "Steel",
+        "Dragon"
+      ],
+      "ability_id": "apex_carapace",
+      "base_stats": {
+        "hp": 98,
+        "atk": 172,
+        "def": 128,
+        "sp_atk": 104,
+        "sp_def": 106,
+        "spd": 142
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 24,
+        "def": 14,
+        "sp_atk": 14,
+        "sp_def": 14,
+        "spd": 14
+      },
       "sprite_path": "res://assets/sprites/kretaclaw_primal.png",
-      "signature_move_swap": {}, "vfx_color": "#D4A04C", "rune_glow_color": "#64E8FF",
-      "vfx_boost": 1.35, "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#D4A04C",
+      "rune_glow_color": "#64E8FF",
+      "vfx_boost": 1.35,
+      "temporary_battle_form": true
     },
     "accordia_primal": {
-      "form_id": "accordia_primal", "base_species_id": "accordia", "display_name": "Primal Accordia",
-      "trigger_type": "prml_transform", "required_item_id": "", "required_move_id": "",
-      "types": ["Dragon", "Fairy"], "ability_id": "heart_of_the_accord",
-      "base_stats": { "hp": 108, "atk": 120, "def": 120, "sp_atk": 166, "sp_def": 128, "spd": 118 },
-      "prml_stat_boosts": { "hp": 0, "atk": 16, "def": 14, "sp_atk": 24, "sp_def": 16, "spd": 10 },
+      "form_id": "accordia_primal",
+      "base_species_id": "accordia",
+      "display_name": "Primal Accordia",
+      "trigger_type": "prml_transform",
+      "required_item_id": "",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Fairy"
+      ],
+      "ability_id": "heart_of_the_accord",
+      "base_stats": {
+        "hp": 108,
+        "atk": 120,
+        "def": 120,
+        "sp_atk": 166,
+        "sp_def": 128,
+        "spd": 118
+      },
+      "prml_stat_boosts": {
+        "hp": 0,
+        "atk": 16,
+        "def": 14,
+        "sp_atk": 24,
+        "sp_def": 16,
+        "spd": 10
+      },
       "sprite_path": "res://assets/sprites/accordia_primal.png",
-      "signature_move_swap": {}, "vfx_color": "#FFE066", "rune_glow_color": "#FF84D8",
-      "vfx_boost": 1.35, "temporary_battle_form": true
+      "signature_move_swap": {},
+      "vfx_color": "#FFE066",
+      "rune_glow_color": "#FF84D8",
+      "vfx_boost": 1.35,
+      "temporary_battle_form": true
     },
     "fossil_tricore_sovereign": {
-      "form_id": "fossil_tricore_sovereign", "base_species_id": "ignition_fossil", "display_name": "K-Pg Apex Sovereign",
-      "trigger_type": "fusion", "required_item_id": "tricore_splicer", "required_move_id": "",
-      "donor_species_ids": ["conduit_fossil", "extinction_fossil"], "is_triple_fusion": true,
+      "form_id": "fossil_tricore_sovereign",
+      "base_species_id": "ignition_fossil",
+      "display_name": "K-Pg Apex Sovereign",
+      "trigger_type": "fusion",
+      "required_item_id": "tricore_splicer",
+      "required_move_id": "",
+      "donor_species_ids": [
+        "conduit_fossil",
+        "extinction_fossil"
+      ],
+      "is_triple_fusion": true,
       "trio_id": "legendary_fossils",
-      "types": ["Fire", "Dragon"], "ability_id": "apex_predator",
-      "base_stats": { "hp": 102, "atk": 113, "def": 102, "sp_atk": 125, "sp_def": 98, "spd": 108 },
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "ability_id": "apex_predator",
+      "base_stats": {
+        "hp": 102,
+        "atk": 113,
+        "def": 102,
+        "sp_atk": 125,
+        "sp_def": 98,
+        "spd": 108
+      },
       "sprite_path": "res://assets/sprites/fossil_tricore_sovereign.png",
-      "signature_move_swap": {}, "vfx_color": "#FF5828", "rune_glow_color": "#62ECFF",
+      "signature_move_swap": {},
+      "vfx_color": "#FF5828",
+      "rune_glow_color": "#62ECFF",
       "temporary_battle_form": false
     },
     "armored_mewtwo": {
-      "form_id": "armored_mewtwo", "base_species_id": "mewtwo", "display_name": "Armored Mewtwo",
-      "trigger_type": "held_relic", "required_item_id": "suppressor_armor", "required_move_id": "",
-      "types": ["Psychic", "Steel"], "ability_id": "clear_body", "is_shadow": false,
-      "base_stats": { "hp": 106, "atk": 115, "def": 135, "sp_atk": 140, "sp_def": 135, "spd": 99 },
+      "form_id": "armored_mewtwo",
+      "base_species_id": "mewtwo",
+      "display_name": "Armored Mewtwo",
+      "trigger_type": "held_relic",
+      "required_item_id": "suppressor_armor",
+      "required_move_id": "",
+      "types": [
+        "Psychic",
+        "Steel"
+      ],
+      "ability_id": "clear_body",
+      "is_shadow": false,
+      "base_stats": {
+        "hp": 106,
+        "atk": 115,
+        "def": 135,
+        "sp_atk": 140,
+        "sp_def": 135,
+        "spd": 99
+      },
       "sprite_path": "res://assets/sprites/infinite_fusion/base/armored_mewtwo.png",
-      "signature_move_swap": { "psystrike": "psystrike_barrier", "psyshock": "psystrike_barrier" }, "vfx_color": "#94B8E8", "temporary_battle_form": false
+      "signature_move_swap": {
+        "psystrike": "psystrike_barrier",
+        "psyshock": "psystrike_barrier"
+      },
+      "vfx_color": "#94B8E8",
+      "temporary_battle_form": false
     },
     "shadow_lugia": {
-      "form_id": "shadow_lugia", "base_species_id": "lugia", "display_name": "Shadow Lugia (XD001)",
-      "trigger_type": "held_relic", "required_item_id": "shadow_core", "required_move_id": "",
-      "requires_corrupted_rift_defeat": true, "is_shadow": true,
-      "types": ["Psychic", "Flying"], "ability_id": "multiscale",
-      "base_stats": { "hp": 106, "atk": 100, "def": 120, "sp_atk": 110, "sp_def": 144, "spd": 115 },
+      "form_id": "shadow_lugia",
+      "base_species_id": "lugia",
+      "display_name": "Shadow Lugia (XD001)",
+      "trigger_type": "held_relic",
+      "required_item_id": "shadow_core",
+      "required_move_id": "",
+      "requires_corrupted_rift_defeat": true,
+      "is_shadow": true,
+      "types": [
+        "Psychic",
+        "Flying"
+      ],
+      "ability_id": "multiscale",
+      "base_stats": {
+        "hp": 106,
+        "atk": 100,
+        "def": 120,
+        "sp_atk": 110,
+        "sp_def": 144,
+        "spd": 115
+      },
       "sprite_path": "res://assets/sprites/infinite_fusion/base/shadow_lugia.png",
-      "signature_move_swap": { "hurricane": "shadow_blast" }, "vfx_color": "#9E34E8", "temporary_battle_form": false
+      "signature_move_swap": {
+        "hurricane": "shadow_blast"
+      },
+      "vfx_color": "#9E34E8",
+      "temporary_battle_form": false
     },
     "shadow_ho_oh": {
-      "form_id": "shadow_ho_oh", "base_species_id": "ho_oh", "display_name": "Shadow Ho-Oh",
-      "trigger_type": "held_relic", "required_item_id": "shadow_core", "required_move_id": "",
-      "requires_corrupted_rift_defeat": true, "is_shadow": true,
-      "types": ["Fire", "Flying"], "ability_id": "regenerator",
-      "base_stats": { "hp": 106, "atk": 145, "def": 85, "sp_atk": 120, "sp_def": 144, "spd": 95 },
+      "form_id": "shadow_ho_oh",
+      "base_species_id": "ho_oh",
+      "display_name": "Shadow Ho-Oh",
+      "trigger_type": "held_relic",
+      "required_item_id": "shadow_core",
+      "required_move_id": "",
+      "requires_corrupted_rift_defeat": true,
+      "is_shadow": true,
+      "types": [
+        "Fire",
+        "Flying"
+      ],
+      "ability_id": "regenerator",
+      "base_stats": {
+        "hp": 106,
+        "atk": 145,
+        "def": 85,
+        "sp_atk": 120,
+        "sp_def": 144,
+        "spd": 95
+      },
       "sprite_path": "res://assets/sprites/infinite_fusion/base/shadow_ho_oh.png",
-      "signature_move_swap": { "flare_blitz": "sacred_fire_plus" }, "vfx_color": "#E63946", "temporary_battle_form": false
+      "signature_move_swap": {
+        "flare_blitz": "sacred_fire_plus"
+      },
+      "vfx_color": "#E63946",
+      "temporary_battle_form": false
     },
     "primal_dialga": {
-      "form_id": "primal_dialga", "base_species_id": "dialga", "display_name": "Primal Dialga",
-      "trigger_type": "held_relic", "required_item_id": "shadow_core", "required_move_id": "",
-      "requires_corrupted_rift_defeat": true, "is_shadow": true,
-      "types": ["Steel", "Dragon"], "ability_id": "pressure",
-      "base_stats": { "hp": 100, "atk": 130, "def": 115, "sp_atk": 165, "sp_def": 95, "spd": 105 },
+      "form_id": "primal_dialga",
+      "base_species_id": "dialga",
+      "display_name": "Primal Dialga",
+      "trigger_type": "held_relic",
+      "required_item_id": "shadow_core",
+      "required_move_id": "",
+      "requires_corrupted_rift_defeat": true,
+      "is_shadow": true,
+      "types": [
+        "Steel",
+        "Dragon"
+      ],
+      "ability_id": "pressure",
+      "base_stats": {
+        "hp": 100,
+        "atk": 130,
+        "def": 115,
+        "sp_atk": 165,
+        "sp_def": 95,
+        "spd": 105
+      },
       "sprite_path": "res://assets/sprites/infinite_fusion/base/primal_dialga.png",
-      "signature_move_swap": { "roar_of_time": "roar_of_time_dark" }, "vfx_color": "#E64A28", "temporary_battle_form": false
+      "signature_move_swap": {
+        "roar_of_time": "roar_of_time_dark"
+      },
+      "vfx_color": "#E64A28",
+      "temporary_battle_form": false
     }
   },
   "arceus_plates": {
-    "flame_plate":  { "element": "Fire",     "display_name": "Flame Plate",  "color": "#F05832", "hue_shift": 0.02, "sat_mult": 1.25, "accent_mix": 0.44 },
-    "splash_plate": { "element": "Water",    "display_name": "Splash Plate", "color": "#3E96F4", "hue_shift": 0.58, "sat_mult": 1.22, "accent_mix": 0.44 },
-    "zap_plate":    { "element": "Electric", "display_name": "Zap Plate",    "color": "#F6CE30", "hue_shift": 0.14, "sat_mult": 1.28, "accent_mix": 0.46 },
-    "meadow_plate": { "element": "Grass",    "display_name": "Meadow Plate", "color": "#4EC85A", "hue_shift": 0.34, "sat_mult": 1.22, "accent_mix": 0.44 },
-    "icicle_plate": { "element": "Ice",      "display_name": "Icicle Plate", "color": "#74E2F0", "hue_shift": 0.51, "sat_mult": 1.16, "accent_mix": 0.44 },
-    "fist_plate":   { "element": "Fighting", "display_name": "Fist Plate",   "color": "#C84838", "hue_shift": 0.98, "sat_mult": 1.22, "accent_mix": 0.44 },
-    "toxic_plate":  { "element": "Poison",   "display_name": "Toxic Plate",  "color": "#A648C8", "hue_shift": 0.78, "sat_mult": 1.22, "accent_mix": 0.44 },
-    "earth_plate":  { "element": "Ground",   "display_name": "Earth Plate",  "color": "#D4A44C", "hue_shift": 0.10, "sat_mult": 1.18, "accent_mix": 0.44 },
-    "sky_plate":    { "element": "Flying",   "display_name": "Sky Plate",    "color": "#8CA6F8", "hue_shift": 0.62, "sat_mult": 1.16, "accent_mix": 0.42 },
-    "mind_plate":   { "element": "Psychic",  "display_name": "Mind Plate",   "color": "#F85896", "hue_shift": 0.90, "sat_mult": 1.25, "accent_mix": 0.44 },
-    "insect_plate": { "element": "Bug",      "display_name": "Insect Plate", "color": "#9AB82E", "hue_shift": 0.22, "sat_mult": 1.24, "accent_mix": 0.44 },
-    "stone_plate":  { "element": "Rock",     "display_name": "Stone Plate",  "color": "#B89A48", "hue_shift": 0.12, "sat_mult": 1.12, "accent_mix": 0.44 },
-    "spooky_plate": { "element": "Ghost",    "display_name": "Spooky Plate", "color": "#6E52A4", "hue_shift": 0.72, "sat_mult": 1.20, "accent_mix": 0.46 },
-    "draco_plate":  { "element": "Dragon",   "display_name": "Draco Plate",  "color": "#6C46F4", "hue_shift": 0.68, "sat_mult": 1.26, "accent_mix": 0.46 },
-    "dread_plate":  { "element": "Dark",     "display_name": "Dread Plate",  "color": "#4C4054", "hue_shift": 0.76, "sat_mult": 0.75, "accent_mix": 0.52 },
-    "iron_plate":   { "element": "Steel",    "display_name": "Iron Plate",   "color": "#A2AEBE", "hue_shift": 0.56, "sat_mult": 0.55, "accent_mix": 0.42 },
-    "pixie_plate":  { "element": "Fairy",    "display_name": "Pixie Plate",  "color": "#F48EC4", "hue_shift": 0.88, "sat_mult": 1.20, "accent_mix": 0.44 }
+    "flame_plate": {
+      "element": "Fire",
+      "display_name": "Flame Plate",
+      "color": "#F05832",
+      "hue_shift": 0.02,
+      "sat_mult": 1.25,
+      "accent_mix": 0.44
+    },
+    "splash_plate": {
+      "element": "Water",
+      "display_name": "Splash Plate",
+      "color": "#3E96F4",
+      "hue_shift": 0.58,
+      "sat_mult": 1.22,
+      "accent_mix": 0.44
+    },
+    "zap_plate": {
+      "element": "Electric",
+      "display_name": "Zap Plate",
+      "color": "#F6CE30",
+      "hue_shift": 0.14,
+      "sat_mult": 1.28,
+      "accent_mix": 0.46
+    },
+    "meadow_plate": {
+      "element": "Grass",
+      "display_name": "Meadow Plate",
+      "color": "#4EC85A",
+      "hue_shift": 0.34,
+      "sat_mult": 1.22,
+      "accent_mix": 0.44
+    },
+    "icicle_plate": {
+      "element": "Ice",
+      "display_name": "Icicle Plate",
+      "color": "#74E2F0",
+      "hue_shift": 0.51,
+      "sat_mult": 1.16,
+      "accent_mix": 0.44
+    },
+    "fist_plate": {
+      "element": "Fighting",
+      "display_name": "Fist Plate",
+      "color": "#C84838",
+      "hue_shift": 0.98,
+      "sat_mult": 1.22,
+      "accent_mix": 0.44
+    },
+    "toxic_plate": {
+      "element": "Poison",
+      "display_name": "Toxic Plate",
+      "color": "#A648C8",
+      "hue_shift": 0.78,
+      "sat_mult": 1.22,
+      "accent_mix": 0.44
+    },
+    "earth_plate": {
+      "element": "Ground",
+      "display_name": "Earth Plate",
+      "color": "#D4A44C",
+      "hue_shift": 0.1,
+      "sat_mult": 1.18,
+      "accent_mix": 0.44
+    },
+    "sky_plate": {
+      "element": "Flying",
+      "display_name": "Sky Plate",
+      "color": "#8CA6F8",
+      "hue_shift": 0.62,
+      "sat_mult": 1.16,
+      "accent_mix": 0.42
+    },
+    "mind_plate": {
+      "element": "Psychic",
+      "display_name": "Mind Plate",
+      "color": "#F85896",
+      "hue_shift": 0.9,
+      "sat_mult": 1.25,
+      "accent_mix": 0.44
+    },
+    "insect_plate": {
+      "element": "Bug",
+      "display_name": "Insect Plate",
+      "color": "#9AB82E",
+      "hue_shift": 0.22,
+      "sat_mult": 1.24,
+      "accent_mix": 0.44
+    },
+    "stone_plate": {
+      "element": "Rock",
+      "display_name": "Stone Plate",
+      "color": "#B89A48",
+      "hue_shift": 0.12,
+      "sat_mult": 1.12,
+      "accent_mix": 0.44
+    },
+    "spooky_plate": {
+      "element": "Ghost",
+      "display_name": "Spooky Plate",
+      "color": "#6E52A4",
+      "hue_shift": 0.72,
+      "sat_mult": 1.2,
+      "accent_mix": 0.46
+    },
+    "draco_plate": {
+      "element": "Dragon",
+      "display_name": "Draco Plate",
+      "color": "#6C46F4",
+      "hue_shift": 0.68,
+      "sat_mult": 1.26,
+      "accent_mix": 0.46
+    },
+    "dread_plate": {
+      "element": "Dark",
+      "display_name": "Dread Plate",
+      "color": "#4C4054",
+      "hue_shift": 0.76,
+      "sat_mult": 0.75,
+      "accent_mix": 0.52
+    },
+    "iron_plate": {
+      "element": "Steel",
+      "display_name": "Iron Plate",
+      "color": "#A2AEBE",
+      "hue_shift": 0.56,
+      "sat_mult": 0.55,
+      "accent_mix": 0.42
+    },
+    "pixie_plate": {
+      "element": "Fairy",
+      "display_name": "Pixie Plate",
+      "color": "#F48EC4",
+      "hue_shift": 0.88,
+      "sat_mult": 1.2,
+      "accent_mix": 0.44
+    }
   },
   "fusion_recipes": {
     "dna_splicers": {
@@ -495,9 +1692,15 @@
       },
       "supports_triple": true,
       "trio_id": "tao_trio",
-      "required_donors": ["reshiram", "zekrom"],
+      "required_donors": [
+        "reshiram",
+        "zekrom"
+      ],
       "triple_result_form_id": "kyurem_original",
-      "triple_upgrade_from_forms": ["kyurem_white", "kyurem_black"]
+      "triple_upgrade_from_forms": [
+        "kyurem_white",
+        "kyurem_black"
+      ]
     },
     "n_solarizer": {
       "item_id": "n_solarizer",
@@ -530,7 +1733,10 @@
       "is_triple": true,
       "trio_id": "legendary_fossils",
       "host_species_id": "ignition_fossil",
-      "required_donors": ["conduit_fossil", "extinction_fossil"],
+      "required_donors": [
+        "conduit_fossil",
+        "extinction_fossil"
+      ],
       "result_form_id": "fossil_tricore_sovereign",
       "donors": {
         "conduit_fossil": "fossil_tricore_sovereign",
@@ -539,23 +1745,137 @@
     }
   },
   "capture_item_rewards": {
-    "groudon":   { "items": ["red_orb"], "is_key_item": false },
-    "kyogre":    { "items": ["blue_orb"], "is_key_item": false },
-    "dialga":    { "items": ["adamant_crystal"], "is_key_item": false },
-    "palkia":    { "items": ["lustrous_globe"], "is_key_item": false },
-    "giratina":  { "items": ["griseous_core"], "is_key_item": false },
-    "mewtwo":    { "items": ["mewtwonite_x", "mewtwonite_y"], "is_key_item": false },
-    "arceus":    { "items": ["flame_plate", "splash_plate", "zap_plate", "meadow_plate", "icicle_plate", "fist_plate", "toxic_plate", "earth_plate", "sky_plate", "mind_plate", "insect_plate", "stone_plate", "spooky_plate", "draco_plate", "dread_plate", "iron_plate", "pixie_plate"], "is_key_item": false },
-    "kyurem":    { "items": ["dna_splicers"], "is_key_item": true },
-    "necrozma":  { "items": ["n_solarizer", "n_lunarizer", "ultranecrozium_z", "ultranecrozium_relic"], "is_key_item": true, "extra_relics": ["ultranecrozium_z", "ultranecrozium_relic"] },
-    "calyrex":   { "items": ["reins_of_unity"], "is_key_item": true },
-    "shaymin":   { "items": ["gracidea"], "is_key_item": true },
-    "hoopa":     { "items": ["prison_bottle"], "is_key_item": true },
-    "tornadus":  { "items": ["reveal_glass"], "is_key_item": true },
-    "thundurus": { "items": ["reveal_glass"], "is_key_item": true },
-    "landorus":  { "items": ["reveal_glass"], "is_key_item": true },
-    "enamorus":  { "items": ["reveal_glass"], "is_key_item": true },
-    "deoxys":    { "items": ["cosmic_meteorite"], "is_key_item": true },
-    "extinction_fossil": { "items": ["tricore_splicer"], "is_key_item": true }
+    "groudon": {
+      "items": [
+        "red_orb"
+      ],
+      "is_key_item": false
+    },
+    "kyogre": {
+      "items": [
+        "blue_orb"
+      ],
+      "is_key_item": false
+    },
+    "dialga": {
+      "items": [
+        "adamant_crystal"
+      ],
+      "is_key_item": false
+    },
+    "palkia": {
+      "items": [
+        "lustrous_globe"
+      ],
+      "is_key_item": false
+    },
+    "giratina": {
+      "items": [
+        "griseous_core"
+      ],
+      "is_key_item": false
+    },
+    "mewtwo": {
+      "items": [
+        "mewtwonite_x",
+        "mewtwonite_y"
+      ],
+      "is_key_item": false
+    },
+    "arceus": {
+      "items": [
+        "flame_plate",
+        "splash_plate",
+        "zap_plate",
+        "meadow_plate",
+        "icicle_plate",
+        "fist_plate",
+        "toxic_plate",
+        "earth_plate",
+        "sky_plate",
+        "mind_plate",
+        "insect_plate",
+        "stone_plate",
+        "spooky_plate",
+        "draco_plate",
+        "dread_plate",
+        "iron_plate",
+        "pixie_plate"
+      ],
+      "is_key_item": false
+    },
+    "kyurem": {
+      "items": [
+        "dna_splicers"
+      ],
+      "is_key_item": true
+    },
+    "necrozma": {
+      "items": [
+        "n_solarizer",
+        "n_lunarizer",
+        "ultranecrozium_z",
+        "ultranecrozium_relic"
+      ],
+      "is_key_item": true,
+      "extra_relics": [
+        "ultranecrozium_z",
+        "ultranecrozium_relic"
+      ]
+    },
+    "calyrex": {
+      "items": [
+        "reins_of_unity"
+      ],
+      "is_key_item": true
+    },
+    "shaymin": {
+      "items": [
+        "gracidea"
+      ],
+      "is_key_item": true
+    },
+    "hoopa": {
+      "items": [
+        "prison_bottle"
+      ],
+      "is_key_item": true
+    },
+    "tornadus": {
+      "items": [
+        "reveal_glass"
+      ],
+      "is_key_item": true
+    },
+    "thundurus": {
+      "items": [
+        "reveal_glass"
+      ],
+      "is_key_item": true
+    },
+    "landorus": {
+      "items": [
+        "reveal_glass"
+      ],
+      "is_key_item": true
+    },
+    "enamorus": {
+      "items": [
+        "reveal_glass"
+      ],
+      "is_key_item": true
+    },
+    "deoxys": {
+      "items": [
+        "cosmic_meteorite"
+      ],
+      "is_key_item": true
+    },
+    "extinction_fossil": {
+      "items": [
+        "tricore_splicer"
+      ],
+      "is_key_item": true
+    }
   }
 }

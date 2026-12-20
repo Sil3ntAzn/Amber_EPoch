@@ -54,6 +54,11 @@ var selected_party_index: int = 0
 var selected_item_index: int = 0
 var in_battle_mode: bool = false
 var battle_can_catch: bool = false
+var battle_medicine_allowed: bool = true
+var battle_medicine_uses_left: int = -1 # -1 = unlimited (overworld); >= 0 = remaining uses in current battle
+var battle_medicine_cap: int = 3
+var battle_medicine_cooldown_left: float = 0.0
+var battle_medicine_block_reason: String = ""
 var battle_catch_chance_provider: Callable = Callable()
 var battle_catch_info_provider: Callable = Callable()
 var battle_target_info: Dictionary = {}
@@ -1212,8 +1217,8 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"can_give": false,
 					"can_register": true,
 				})
-			# Legendary Form-Toggle Key Items (Gracidea, Prison Bottle, Reveal Glass)
-			for tk_id: String in ["gracidea", "prison_bottle", "reveal_glass"]:
+			# Legendary Form-Toggle Key Items (Gracidea, Prison Bottle, Reveal Glass, Zygarde Cube)
+			for tk_id: String in ["gracidea", "prison_bottle", "reveal_glass", "zygarde_cube"]:
 				var tk_meta: Dictionary = GameState.KEY_ITEMS_CATALOG.get(tk_id, {}) as Dictionary
 				var tk_flag := str(tk_meta.get("flag", "has_%s" % tk_id))
 				if int(GameState.bag.get(tk_id, 0)) > 0 or bool(GameState.get_flag(tk_flag, false)):
@@ -1628,17 +1633,33 @@ func _refresh_selected_preview() -> void:
 	_action_box.add_child(row1)
 
 	var allow_use: bool = bool(item.get("can_use", false))
-	if in_battle_mode and kind in ["bicycle", "rod", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion"]:
+	var med_blocked_reason := ""
+	if in_battle_mode and kind in ["bicycle", "rod", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
 		allow_use = false
+	if in_battle_mode and kind in ["recovery", "berry"]:
+		if not battle_medicine_allowed:
+			med_blocked_reason = battle_medicine_block_reason if not battle_medicine_block_reason.is_empty() else "LOCKED IN COMPETITIVE BATTLE"
+		elif battle_medicine_uses_left == 0:
+			med_blocked_reason = "MED CAP REACHED (0/%d)" % maxi(1, battle_medicine_cap)
+		elif battle_medicine_cooldown_left > 0.05:
+			med_blocked_reason = "MED COOLDOWN (%.1fs)" % battle_medicine_cooldown_left
 	if allow_use:
 		var use_lbl := (
 			("THROW BALL (%d%%)" % sel_catch_pct if sel_catch_pct >= 0 else "THROW BALL")
 			if kind == "orb" else
 			(("DISMOUNT" if GameState.is_riding_bicycle else "RIDE BIKE") if kind == "bicycle" else ("CAST ROD" if kind == "rod" else ("RESONATE" if kind == "cosmic_meteorite" else ("TRANSFORM" if kind == "legendary_toggle" else ("FUSE / SPLIT" if kind == "legendary_fusion" else ("TEACH TM" if kind == "tm" else ("EVOLVE AMBREE" if kind == "plate_relic" else ("EVOLVE" if kind == "evo_relic" else "USE ITEM"))))))))
 		)
+		if in_battle_mode and kind in ["recovery", "berry"]:
+			if not med_blocked_reason.is_empty():
+				use_lbl = med_blocked_reason
+			elif battle_medicine_uses_left >= 0:
+				use_lbl = "USE ITEM (%d/%d)" % [battle_medicine_uses_left, maxi(1, battle_medicine_cap)]
 		var use_b := _make_primary_cta_btn(use_lbl, "E")
 		use_b.name = "BagPrimaryCTAButton"
 		use_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		if not med_blocked_reason.is_empty():
+			use_b.disabled = true
+			_feedback_lbl.text = med_blocked_reason
 		use_b.pressed.connect(func() -> void:
 			if kind == "orb":
 				var throw_id := str(item["id"])
@@ -2109,6 +2130,19 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 		ok = bool(res.get("ok", false))
 		msg = ("Gave %s to %s!" % [str(item["name"]), _target_name()]) if ok else "Could not equip item."
 	else:
+		if in_battle_mode and kind in ["recovery", "berry"]:
+			if not battle_medicine_allowed:
+				_feedback_lbl.text = battle_medicine_block_reason if not battle_medicine_block_reason.is_empty() else "Medicine locked in competitive battle!"
+				_close_party_target_drawer()
+				return
+			if battle_medicine_uses_left == 0:
+				_feedback_lbl.text = "Battle Medicine cap reached (0/%d)!" % maxi(1, battle_medicine_cap)
+				_close_party_target_drawer()
+				return
+			if battle_medicine_cooldown_left > 0.05:
+				_feedback_lbl.text = "Medicine on cooldown (%.1fs left)!" % battle_medicine_cooldown_left
+				_close_party_target_drawer()
+				return
 		match kind:
 			"recovery":
 				var res := GameState.use_recovery_item(party_idx, iid, true)

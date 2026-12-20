@@ -1043,7 +1043,7 @@ func _build_4layer_world() -> void:
 	_using_hd2d_backdrop = (hd2d_tex != null)
 	if _using_hd2d_backdrop and is_instance_valid(_sky_sprite):
 		_sky_sprite.texture = hd2d_tex
-		_sky_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR
+		_sky_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		_sky_sprite.centered = false
 		_sky_sprite.position = Vector2.ZERO
 		_sky_sprite.scale = Vector2(384.0 / maxf(1.0, float(hd2d_tex.get_width())), 240.0 / maxf(1.0, float(hd2d_tex.get_height())))

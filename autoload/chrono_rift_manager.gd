@@ -397,12 +397,15 @@ func build_rift_battle_context(species_id: String, tier_id_override: String = ""
 	if not def.has("is_shiny"):
 		enc.erase("is_shiny")
 
+	var already_caught := is_rift_legendary_caught(sp)
 	var ctx := {
 		"mode": "wild",
 		"is_legendary": true,
 		"is_legendary_encounter": true,
 		"is_boss": bool(def.get("is_boss", false)) or (tid == "corrupted_rift"),
 		"is_shadow": is_sh,
+		"already_caught_rematch": already_caught,
+		"uncatchable": already_caught,
 		"shiny_locked": rift_shiny_locked,
 		"bonus_shiny_rolls": rift_bonus_rolls,
 		"is_corrupted_rift": (tid == "corrupted_rift"),

@@ -217,7 +217,8 @@ func rebuild() -> void:
 				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 				sp.shaded = true
 				sp.double_sided = true
-				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+				sp.alpha_scissor_threshold = 0.50
 				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				sp.pixel_size = lip_span / maxf(1.0, float(lip_tex.get_width()))
 				sp.position = Vector3(lx, cliff_height_m - 0.14, front_z + 0.62)
@@ -243,7 +244,8 @@ func rebuild() -> void:
 			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 			sp.shaded = true
 			sp.double_sided = true
-			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			sp.alpha_scissor_threshold = 0.50
 			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var tex_h := maxf(1.0, float(tex.get_height()))
 			sp.pixel_size = v_h_m / tex_h

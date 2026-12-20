@@ -658,7 +658,8 @@ func _build_greenhouse_wing(
 		sp.name = "ConservatoryFlora_%d" % fs_i
 		sp.texture = t_tex
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold = 0.50
 		sp.shaded = true
 		sp.double_sided = true
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON

@@ -81,12 +81,19 @@ func _ready() -> void:
 	enforce_zero_dof()
 
 
+func _get_pixel_viewport_size() -> Vector2i:
+	return PIXEL_3D_VIEWPORT_SIZE
+
+
+func _use_pixel_3d_outline() -> bool:
+	return true
+
+
 func _setup_pixel_3d_viewport() -> void:
-	## Renders the 3D world layer at an exact 16:10 low-resolution pixel grid (480x300,
-	## zero MSAA) and blits it via TEXTURE_FILTER_NEAREST behind all 2D carved-bronze UI!
+	## Renders the 3D world layer with crisp nearest-neighbor scaling behind all 2D carved-bronze UI!
 	world_subviewport = SubViewport.new()
 	world_subviewport.name = "Pixel3DSubViewport"
-	world_subviewport.size = PIXEL_3D_VIEWPORT_SIZE
+	world_subviewport.size = _get_pixel_viewport_size()
 	world_subviewport.own_world_3d = true
 	world_subviewport.msaa_3d = Viewport.MSAA_DISABLED
 	world_subviewport.screen_space_aa = Viewport.SCREEN_SPACE_AA_DISABLED
@@ -223,7 +230,8 @@ func _setup_camera_and_environment() -> void:
 	ccap.dof_blur_amount = 0.0
 	camera.attributes = ccap
 	world_subviewport.add_child(camera)
-	_attach_pixel_outline_pass()
+	if _use_pixel_3d_outline():
+		_attach_pixel_outline_pass()
 
 
 func _attach_pixel_outline_pass() -> void:

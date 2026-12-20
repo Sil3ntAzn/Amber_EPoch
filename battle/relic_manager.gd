@@ -166,10 +166,11 @@ const RELICS: Dictionary = {
 		"paleo_alias": "Apex Scarf",
 		"category": "paleo_relic",
 		"cooldown_mult": 0.75,
-		"move_speed_mult": 1.20,
+		"move_speed_mult": 1.12,
+		"incoming_dmg_mult": 1.15,
 		"callout": "APEX SCARF (-25% CD)",
 		"color": Color(1.0, 0.44, 0.24),
-		"desc": "Crimson-amber velocity weave. Reduces real-time move cooldowns by 25% (0.85s floor) and boosts move speed by 20%.",
+		"desc": "High-tempo velocity weave. Reduces move cooldowns by 25% (0.85s floor) and boosts speed by 12%, but takes +15% incoming damage.",
 	},
 	"geyser_feather": {
 		"name": "Geyser Feather",
@@ -204,7 +205,7 @@ const RELICS: Dictionary = {
 		"category": "reactive",
 		"consumed_on_trigger": true,
 		"color": Color(1.0, 0.56, 0.20),
-		"desc": "Doubles outgoing damage after surviving a super-effective hit.",
+		"desc": "Grants +2 Attack & +2 Sp. Atk stages after surviving a super-effective hit.",
 	},
 	# --- Weather-Exclusive Held Relics ---
 	"charred_relic": {
@@ -772,9 +773,9 @@ static func on_before_hit(
 			# Assault Vest / Basalt Plate (1.45x Sp.Def vs Special moves)
 			if move_data.category == MoveVFXData.Category.SPECIAL and float(d_def.get("sp_def_mult", 1.0)) > 1.0:
 				result["sp_def_mult"] = float(result["sp_def_mult"]) * float(d_def["sp_def_mult"])
-			# Defensive Signature Relics (Meteorite Core 0.84x incoming; Grand Champion's Seal 0.88x incoming)
+			# Defensive & Glass-Cannon Signature Relics (Meteorite Core 0.84x; Grand Champion's Seal 0.88x; Apex Scarf 1.15x)
 			var inc_mult: float = float(d_def.get("incoming_dmg_mult", 1.0))
-			if inc_mult > 0.0 and inc_mult < 1.0:
+			if inc_mult > 0.0 and not is_equal_approx(inc_mult, 1.0):
 				result["damage_mult"] = float(result["damage_mult"]) * inc_mult
 
 	return result

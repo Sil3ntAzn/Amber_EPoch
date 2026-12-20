@@ -89,6 +89,9 @@ func _init(pixel_font: Font = null) -> void:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
+	EpochMedalManager.dismiss_active_toast()
 	PortedDexLoader.ensure_loaded()
 	_font = MesozoicUIStyle.get_pixel_font()
 	_title_font = MesozoicUIStyle.get_title_font()
@@ -417,8 +420,11 @@ func _build_ui() -> void:
 	_detail_shiny_vfx.z_index = 2
 	_detail_shiny_vfx.scale = Vector2(0.58, 0.58)
 	stage_stack.add_child(_detail_shiny_vfx)
-	_detail_shiny_vfx.set_emission_extents(Vector2(36.0, 32.0))
-	_detail_shiny_vfx.position = Vector2(36.0, 34.0)
+	if _detail_shiny_vfx.has_method("set_ring_emission"):
+		_detail_shiny_vfx.set_ring_emission(34.0, 44.0)
+	else:
+		_detail_shiny_vfx.set_emission_extents(Vector2(36.0, 32.0))
+	_detail_shiny_vfx.position = Vector2(27.0, 27.0)
 	stage_stack.resized.connect(func() -> void:
 		if is_instance_valid(_detail_shiny_vfx):
 			_detail_shiny_vfx.position = stage_stack.size * 0.5
@@ -899,6 +905,11 @@ func _build_evolution_chain_text(species_id: String, is_caught: bool) -> String:
 	if TyranidSpeciesDB.is_tyranid(sp):
 		var evo_txt := TyranidSpeciesDB.get_evolution_summary_text(sp)
 		return ("EVO: %s" % evo_txt.to_upper()) if is_caught else "EVO: ???"
+	if OtterLineSpeciesDB.is_otter_line(sp):
+		var oe := OtterLineSpeciesDB.build_species_base_entry(sp)
+		var ot_evo := str(oe.get("evolution_summary", "")).strip_edges()
+		if not ot_evo.is_empty():
+			return ("EVO: %s" % ot_evo.to_upper()) if is_caught else "EVO: ???"
 	var cur := sp
 	var guard := 0
 	while GameState.SPECIES_EVOLUTIONS.has(cur) and guard < 3:

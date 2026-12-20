@@ -1002,7 +1002,13 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 	var map_px := zone.get_map_pixel_size()
 	var cx := roundf(map_px.x * 0.5)
 	var cy := roundf(map_px.y * 0.5)
-	var ex_rects := zone.get_building_exclusion_rects(14.0)
+	var ex_rects := zone.get_building_exclusion_rects(18.0)
+	# Generous doorway approach aprons so no habitat prop ever crowds a building entrance or exit tile!
+	var door_aprons: Array[Rect2] = []
+	for b_ch in zone.ysort_entities.get_children():
+		if b_ch is OverworldBuilding:
+			var bp := (b_ch as Node2D).position
+			door_aprons.append(Rect2(bp.x - 30.0, bp.y - 4.0, 60.0, 48.0))
 
 	var can_place := func(pos: Vector2, allow_road: bool = false, min_clearance: float = 26.0) -> bool:
 		var p := pos.round()
@@ -1018,6 +1024,9 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 				return false
 		for br in ex_rects:
 			if br.has_point(p):
+				return false
+		for da in door_aprons:
+			if da.has_point(p):
 				return false
 		for ch in zone.ysort_entities.get_children():
 			if ch is Node2D and (ch as Node2D).position.distance_to(p) < min_clearance:

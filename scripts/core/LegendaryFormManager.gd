@@ -455,7 +455,7 @@ static func on_held_item_changed(mon: Dictionary, new_item_id: String, prev_item
 # ==============================================================================
 
 static func get_toggle_target_for_key_item(mon: Dictionary, key_item_id: String) -> Dictionary:
-	## Checks if `mon` can toggle forms via `gracidea`, `prison_bottle`, or `reveal_glass`.
+	## Checks if `mon` can toggle forms via `gracidea`, `prison_bottle`, `reveal_glass`, or `zygarde_cube`.
 	_ensure_loaded()
 	if mon.is_empty() or bool(mon.get("is_egg", false)):
 		return {}
@@ -465,9 +465,11 @@ static func get_toggle_target_for_key_item(mon: Dictionary, key_item_id: String)
 
 	for fid_raw in _forms.keys():
 		var fd: Dictionary = _forms[fid_raw] as Dictionary
-		if str(fd.get("trigger_type", "")) != "key_item_toggle":
-			continue
-		if str(fd.get("required_item_id", "")).strip_edges().to_lower() != item_k:
+		var trig := str(fd.get("trigger_type", ""))
+		var req_item := str(fd.get("required_item_id", "")).strip_edges().to_lower()
+		var alt_item := str(fd.get("alt_key_item_toggle_id", "")).strip_edges().to_lower()
+		var matches_key_item := (trig == "key_item_toggle" and req_item == item_k) or (not alt_item.is_empty() and alt_item == item_k)
+		if not matches_key_item:
 			continue
 		if str(fd.get("base_species_id", "")) != sp:
 			continue

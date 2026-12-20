@@ -205,6 +205,56 @@
       "result_form": "necrozma_dawn_wings",
       "icon": "res://assets/ui/icons/n_lunarizer.png",
       "desc": "A lunar resonance machine that fuses Necrozma with Lunala (#792) into Dawn Wings Necrozma — or separates them cleanly."
+    },
+    "dna_splicers": {
+      "name": "DNA Splicers",
+      "category": "key",
+      "kind": "legendary_fusion",
+      "host_species": "kyurem",
+      "donor_species_list": [
+        "zekrom",
+        "reshiram"
+      ],
+      "result_forms": [
+        "kyurem_black",
+        "kyurem_white"
+      ],
+      "icon": "res://assets/ui/icons/dna_splicers.png",
+      "desc": "A twin-helix splicer that fuses Kyurem (#646) with Zekrom (#644) into Black Kyurem or Reshiram (#643) into White Kyurem — and separates them anytime."
+    },
+    "reins_of_unity": {
+      "name": "Reins of Unity",
+      "category": "key",
+      "kind": "legendary_fusion",
+      "host_species": "calyrex",
+      "donor_species_list": [
+        "glastrier",
+        "spectrier"
+      ],
+      "result_forms": [
+        "calyrex_ice",
+        "calyrex_shadow"
+      ],
+      "icon": "res://assets/ui/icons/reins_of_unity.png",
+      "desc": "Crowned steed reins that unite Calyrex (#898) with Glastrier (#896) into Ice Rider or Spectrier (#897) into Shadow Rider — and separate them anytime."
+    },
+    "prison_bottle": {
+      "name": "Prison Bottle",
+      "category": "key",
+      "kind": "legendary_toggle",
+      "host_species": "hoopa",
+      "result_form": "hoopa_unbound",
+      "icon": "res://assets/ui/icons/prison_bottle.png",
+      "desc": "An ancient golden seal vessel that toggles Hoopa (#720) cleanly between Hoopa Confined and Hoopa Unbound."
+    },
+    "zygarde_cube": {
+      "name": "Zygarde Cube",
+      "category": "key",
+      "kind": "legendary_toggle",
+      "host_species": "zygarde",
+      "result_form": "zygarde_complete",
+      "icon": "res://assets/ui/icons/zygarde_cube.png",
+      "desc": "A glowing emerald cell-containment cube that converges Zygarde (#718) into Zygarde Complete Forme (also triggered automatically below 50% HP by Power Construct)."
     }
   },
   "held_relics": {
@@ -224,6 +274,68 @@
       ],
       "type_dmg_mult": 1.15,
       "desc": "A dazzling Z-Crystal relic. When held by Dusk Mane or Dawn Wings Necrozma, triggers Ultra Burst on battle entry or PRML Awakening to unleash Ultra Necrozma and Light That Burns the Sky."
+    },
+    "red_orb": {
+      "name": "Red Orb",
+      "category": "legendary_relic",
+      "held_item": true,
+      "triggers_form": "groudon_primal",
+      "host_species": "groudon",
+      "weather_id": "desolate_land",
+      "icon": "res://assets/ui/icons/red_orb.png",
+      "desc": "An incandescent crimson orb. When held by Groudon (#383), automatically triggers Primal Reversion on battle entry, awakening Primal Groudon and Desolate Land."
+    },
+    "blue_orb": {
+      "name": "Blue Orb",
+      "category": "legendary_relic",
+      "held_item": true,
+      "triggers_form": "kyogre_primal",
+      "host_species": "kyogre",
+      "weather_id": "primordial_sea",
+      "icon": "res://assets/ui/icons/blue_orb.png",
+      "desc": "A shimmering sapphire orb. When held by Kyogre (#382), automatically triggers Primal Reversion on battle entry, awakening Primal Kyogre and Primordial Sea."
+    },
+    "adamant_crystal": {
+      "name": "Adamant Crystal",
+      "category": "legendary_relic",
+      "held_item": true,
+      "triggers_form": "dialga_origin",
+      "host_species": "dialga",
+      "boost_types": [
+        "Steel",
+        "Dragon"
+      ],
+      "type_dmg_mult": 1.2,
+      "icon": "res://assets/ui/icons/adamant_crystal.png",
+      "desc": "A radiant temporal crystal that shifts Dialga (#483) into Origin Forme Dialga immediately in Party/AmberBox or on battle entry."
+    },
+    "lustrous_globe": {
+      "name": "Lustrous Globe",
+      "category": "legendary_relic",
+      "held_item": true,
+      "triggers_form": "palkia_origin",
+      "host_species": "palkia",
+      "boost_types": [
+        "Water",
+        "Dragon"
+      ],
+      "type_dmg_mult": 1.2,
+      "icon": "res://assets/ui/icons/lustrous_globe.png",
+      "desc": "A pearlescent spatial orb that shifts Palkia (#484) into Origin Forme Palkia immediately in Party/AmberBox or on battle entry."
+    },
+    "griseous_core": {
+      "name": "Griseous Core",
+      "category": "legendary_relic",
+      "held_item": true,
+      "triggers_form": "giratina_origin",
+      "host_species": "giratina",
+      "boost_types": [
+        "Ghost",
+        "Dragon"
+      ],
+      "type_dmg_mult": 1.2,
+      "icon": "res://assets/ui/icons/griseous_core.png",
+      "desc": "A glowing distortion core that shifts Giratina (#487) into Origin Forme Giratina immediately in Party/AmberBox or on battle entry."
     }
   }
 }

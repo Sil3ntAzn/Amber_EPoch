@@ -445,7 +445,8 @@ func _build_bedroom_2f_diorama() -> void:
 	plush_sp.name = "BedroomDinoPlushiesShelf"
 	plush_sp.texture = HD2DEnvironment.load_pixel_tex("res://assets/interiors/dino_plushies_shelf.png")
 	plush_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	plush_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	plush_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	plush_sp.alpha_scissor_threshold = 0.50
 	plush_sp.shaded = true
 	plush_sp.pixel_size = 1.24 / 64.0
 	plush_sp.position = Vector3(-1.26, 1.98, -2.34)
@@ -555,7 +556,8 @@ func _build_house_f1_diorama() -> void:
 	pot_sp.name = "KitchenSimmeringPotSprite"
 	pot_sp.texture = HD2DEnvironment.load_pixel_tex("res://assets/interiors/kitchen_hearth_pot.png")
 	pot_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	pot_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	pot_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	pot_sp.alpha_scissor_threshold = 0.50
 	pot_sp.shaded = true
 	pot_sp.pixel_size = 0.62 / 48.0
 	pot_sp.offset = Vector2(0.0, 22.0)
@@ -660,7 +662,8 @@ func _build_house_f1_diorama() -> void:
 	coat_sp.name = "EntryFoyerCoatAndUmbrella"
 	coat_sp.texture = HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_entry_foyer_props.png")
 	coat_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	coat_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	coat_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	coat_sp.alpha_scissor_threshold = 0.50
 	coat_sp.shaded = true
 	coat_sp.pixel_size = 0.96 / 48.0
 	coat_sp.offset = Vector2(0.0, 24.0)
@@ -1593,7 +1596,7 @@ func _build_valencius_lab_diorama() -> void:
 		orb_sp.name = "StarterAmberOrbSprite3D"
 		orb_sp.texture = orb_tex
 		orb_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		orb_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		orb_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 		orb_sp.alpha_scissor_threshold = 0.35
 		orb_sp.shaded = false
 		orb_sp.double_sided = true
@@ -1783,7 +1786,8 @@ func _build_valencius_lab_diorama() -> void:
 	spec_sp.name = "LabAmberSpecimenSprite"
 	spec_sp.texture = HD2DEnvironment.load_pixel_tex("res://assets/interiors/lab_amber_specimen_case.png")
 	spec_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	spec_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	spec_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	spec_sp.alpha_scissor_threshold = 0.50
 	spec_sp.shaded = false
 	spec_sp.pixel_size = 0.34 / 48.0
 	spec_sp.offset = Vector2(0.0, 21.0)
@@ -3129,7 +3133,7 @@ func _spawn_custom_potted_plant(node_name: String, tex_path: String, pos: Vector
 	sp.name = node_name
 	sp.texture = tex
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sp.alpha_scissor_threshold = 0.45
 	sp.shaded = true
 	sp.double_sided = true
@@ -3707,7 +3711,8 @@ func _build_battle_dojo_diorama() -> void:
 			dsp.name = "DojoTrainingDummySprite"
 			dsp.texture = dummy_tex
 			dsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-			dsp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+			dsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			dsp.alpha_scissor_threshold = 0.50
 			dsp.shaded = true
 			dsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 			dsp.pixel_size = 1.44 / 48.0
@@ -3763,7 +3768,8 @@ func _build_battle_dojo_diorama() -> void:
 		rack_sp.name = "DojoEquipmentRackSprite"
 		rack_sp.texture = rack_tex
 		rack_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		rack_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		rack_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		rack_sp.alpha_scissor_threshold = 0.50
 		rack_sp.shaded = true
 		rack_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		rack_sp.pixel_size = 1.52 / 56.0
@@ -3778,7 +3784,8 @@ func _build_battle_dojo_diorama() -> void:
 		bar_sp.name = "DojoWaterBarrelSprite"
 		bar_sp.texture = barrel_tex
 		bar_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		bar_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		bar_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		bar_sp.alpha_scissor_threshold = 0.50
 		bar_sp.shaded = true
 		bar_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		bar_sp.pixel_size = 1.26 / 52.0

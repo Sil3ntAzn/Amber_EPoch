@@ -139,7 +139,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["GEYSERWIND HALL & THE WORLDHEARTH — Center Volcano Peak • Apex League Finale."] }
 
 [node name="WorldhearthHerald" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(328, 320)
+position = Vector2(292, 324)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "worldhearthherald"

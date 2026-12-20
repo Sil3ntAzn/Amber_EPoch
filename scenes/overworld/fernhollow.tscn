@@ -117,7 +117,7 @@ target_trial_id = "trial_02_moss"
 hologram_icon = "arena"
 
 [node name="FernhollowMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(224, 196)
+position = Vector2(246, 204)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "fernhollow_med_bay"

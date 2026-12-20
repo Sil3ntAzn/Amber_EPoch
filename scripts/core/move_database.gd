@@ -490,14 +490,7 @@ static func _register_anomaly_signature_moves() -> void:
 	var S := MoveVFXData.Category.SPECIAL
 	var ST := MoveVFXData.Category.STATUS
 
-	# --- ECLIPSE (Shadow Lugia XD001 / Shadow Mewtwo Authentic Moveset) ---
-	_reg("shadow_blast", "Shadow Blast", "Dark", P, 80, 1.0, 3.8, {
-		"range_px": 185.0,
-		"crit_stage_bonus": 1,
-		"pb_cooldown_override": 4.2,
-		"vfx_style": "projectile",
-		"accent_color": Color(0.76, 0.18, 0.98),
-	})
+	# --- ECLIPSE (Shadow Lugia XD001 / Shadow Mewtwo Authentic Moveset; canonical shadow_blast registered below) ---
 	_reg("shadow_storm", "Shadow Storm", "Dark", S, 95, 1.0, 5.2, {
 		"range_px": 215.0,
 		"pb_cooldown_override": 6.0,
@@ -597,7 +590,7 @@ static func _register_anomaly_signature_moves() -> void:
 		"range_px": 210.0,
 		"inflicts_status": ArenaBattler.StatusCondition.SLEEP,
 		"status_chance": 0.80,
-		"timed_target_debuff": { "spd": -1 },
+		"target_stat_changes": { "spd": -1 },
 		"pb_cooldown_override": 6.4,
 		"vfx_style": "aura",
 		"accent_color": Color(0.32, 0.14, 0.56),
@@ -648,7 +641,7 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("glaciate", "Glaciate", "Ice", S, 65, 0.95, 3.8, {
 		"range_px": 190.0,
-		"timed_target_debuff": { "spd": -1 },
+		"target_stat_changes": { "spd": -1 },
 		"pb_cooldown_override": 4.2,
 		"vfx_style": "burst",
 		"accent_color": Color(0.56, 0.92, 1.0),
@@ -740,7 +733,8 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("seed_flare", "Seed Flare", "Grass", S, 120, 0.85, 5.6, {
 		"range_px": 215.0,
-		"timed_target_debuff": { "sp_def": -2 },
+		"target_stat_changes": { "sp_def": -2 },
+		"stat_change_chance": 0.40,
 		"pb_cooldown_override": 6.2,
 		"vfx_style": "burst",
 		"accent_color": Color(0.42, 0.94, 0.52),
@@ -765,14 +759,14 @@ static func _register_anomaly_signature_moves() -> void:
 	_reg("extinction_fang", "Extinction Fang", "Steel", P, 120, 0.95, 5.4, {
 		"range_px": 170.0,
 		"is_contact": true,
-		"timed_target_debuff": { "def": -1 },
+		"target_stat_changes": { "def": -1 },
 		"pb_cooldown_override": 5.8,
 		"vfx_style": "slash",
 		"accent_color": Color("#D4A04C"),
 	})
 	_reg("permafrost_maelstrom", "Permafrost Maelstrom", "Ice", S, 105, 0.95, 5.2, {
 		"range_px": 215.0,
-		"timed_target_debuff": { "spd": -1 },
+		"target_stat_changes": { "spd": -1 },
 		"sets_weather": GameState.Weather.SNOW,
 		"pb_cooldown_override": 5.6,
 		"vfx_style": "burst",
@@ -792,7 +786,7 @@ static func _register_anomaly_signature_moves() -> void:
 		"range_px": 210.0,
 		"inflicts_status": ArenaBattler.StatusCondition.POISON,
 		"status_chance": 0.35,
-		"timed_target_debuff": { "spd": -1 },
+		"target_stat_changes": { "spd": -1 },
 		"pb_cooldown_override": 5.6,
 		"vfx_style": "burst",
 		"accent_color": Color("#A852E0"),
@@ -816,7 +810,7 @@ static func _register_anomaly_signature_moves() -> void:
 		"range_px": 225.0,
 		"is_sound_based": true,
 		"bypasses_substitute": true,
-		"timed_target_debuff": { "sp_def": -1 },
+		"target_stat_changes": { "sp_def": -1 },
 		"pb_cooldown_override": 5.4,
 		"vfx_style": "beam",
 		"accent_color": Color("#7CE0FF"),
@@ -831,7 +825,7 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("epoch_stasis", "Epoch Stasis", "Bug", S, 110, 1.0, 5.4, {
 		"range_px": 215.0,
-		"timed_target_debuff": { "spd": -1, "sp_def": -1 },
+		"target_stat_changes": { "spd": -1, "sp_def": -1 },
 		"pb_cooldown_override": 5.8,
 		"vfx_style": "burst",
 		"accent_color": Color("#FFB838"),
@@ -887,7 +881,7 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("sacred_fire_plus", "Sacred Fire+", "Fire", P, 115, 0.95, 5.4, {
 		"range_px": 210.0,
-		"status_effect": "burn",
+		"inflicts_status": ArenaBattler.StatusCondition.BURN,
 		"status_chance": 0.50,
 		"pb_cooldown_override": 5.6,
 		"vfx_style": "burst",
@@ -909,6 +903,7 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("crystal_avalanche", "Crystal Avalanche", "Ice", P, 95, 0.95, 4.6, {
 		"range_px": 205.0,
+		"flinch_duration": 0.55,
 		"flinch_chance": 0.25,
 		"pb_cooldown_override": 4.8,
 		"vfx_style": "burst",
@@ -923,7 +918,7 @@ static func _register_anomaly_signature_moves() -> void:
 	})
 	_reg("oblivion_wing", "Oblivion Wing", "Flying", S, 85, 1.0, 4.6, {
 		"range_px": 220.0,
-		"drain_ratio": 0.50,
+		"drain_percent": 0.50,
 		"pb_cooldown_override": 4.8,
 		"vfx_style": "beam",
 		"accent_color": Color("#E63946"),
@@ -1067,4 +1062,236 @@ static func _register_anomaly_signature_moves() -> void:
 		"signature_vfx_id": "bio_titan_barrage",
 		"accent_color": Color("#68FF9E"),
 		"description": "Unleashes an apocalyptic salvo of living bio-cannon shells across the entire arena.",
+	})
+	# --- Enhydrug (#054) Signature Move ---
+	_reg("heart_wave_splash", "Heart-Wave Splash", "Water", P, 95, 1.0, 4.0, {
+		"range_px": 195.0,
+		"drain_percent": 0.25,
+		"pb_cooldown_override": 4.2,
+		"vfx_style": "burst",
+		"signature_vfx_id": "heart_wave_splash",
+		"accent_color": Color("#FF8EC6"),
+		"description": "Rides a warm amber-lit river wave shaped like a glowing heart, crashing gently through foes while restoring 25% of damage dealt.",
+	})
+	# --- Champion Alder, Proving Pit, Obsidian Syndicate & Core Learnset Completeness (27 Moves) ---
+	var BRN := ArenaBattler.StatusCondition.BURN
+	var PAR := ArenaBattler.StatusCondition.PARALYSIS
+	var FRZ := ArenaBattler.StatusCondition.FREEZE
+	_reg("quiver_dance", "Quiver Dance", "Bug", ST, 0, 0.0, 6.0, {
+		"range_px": 0.0,
+		"self_stat_changes": { "sp_atk": 1, "sp_def": 1, "spd": 1 },
+		"vfx_style": "aura",
+		"accent_color": Color("#B6F052"),
+		"description": "Performs a mystical, fiery dance that boosts Sp. Atk, Sp. Def, and Speed.",
+	})
+	_reg("fiery_dance", "Fiery Dance", "Fire", S, 80, 1.0, 3.8, {
+		"range_px": 195.0,
+		"self_stat_changes": { "sp_atk": 1 },
+		"stat_change_chance": 0.50,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF7424"),
+		"description": "Cloaks the foe in fluttering embers with a 50% chance to raise the user's Sp. Atk.",
+	})
+	_reg("head_charge", "Head Charge", "Normal", P, 120, 1.0, 4.4, {
+		"is_contact": true,
+		"range_px": 125.0,
+		"recoil_percent": 0.25,
+		"vfx_style": "burst",
+		"accent_color": Color("#F2D2A4"),
+		"description": "Charges recklessly with an armored headbutt; also deals 25% recoil damage.",
+	})
+	_reg("megahorn", "Megahorn", "Bug", P, 120, 0.85, 4.4, {
+		"is_contact": true,
+		"range_px": 120.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#9AE63A"),
+		"description": "Rams the target mercilessly with a massive, hardened horn.",
+	})
+	_reg("superpower", "Superpower", "Fighting", P, 120, 1.0, 4.4, {
+		"is_contact": true,
+		"range_px": 110.0,
+		"self_stat_changes": { "atk": -1, "def": -1 },
+		"vfx_style": "burst",
+		"accent_color": Color("#FF5238"),
+		"description": "Strikes with titanic force, lowering the user's Attack and Defense.",
+	})
+	_reg("focus_blast", "Focus Blast", "Fighting", S, 120, 0.70, 4.6, {
+		"range_px": 215.0,
+		"target_stat_changes": { "sp_def": -1 },
+		"stat_change_chance": 0.10,
+		"vfx_style": "projectile",
+		"accent_color": Color("#FF9438"),
+		"description": "Hurls a concentrated sphere of fighting spirit that may lower Sp. Def.",
+	})
+	_reg("acid_armor", "Acid Armor", "Poison", ST, 0, 0.0, 4.8, {
+		"range_px": 0.0,
+		"self_stat_changes": { "def": 2 },
+		"vfx_style": "aura",
+		"accent_color": Color("#B85CE8"),
+		"description": "Liquefies cellular armor to sharply raise Defense by 2 stages.",
+	})
+	_reg("night_slash", "Night Slash", "Dark", P, 70, 1.0, 2.2, {
+		"is_contact": true,
+		"is_slicing": true,
+		"crit_stage_bonus": 1,
+		"range_px": 115.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#6A4E94"),
+		"description": "Slashes the target the instant an opening appears. High critical-hit ratio.",
+	})
+	_reg("acid_spray", "Acid Spray", "Poison", S, 40, 1.0, 2.0, {
+		"range_px": 185.0,
+		"target_stat_changes": { "sp_def": -2 },
+		"stat_change_chance": 1.0,
+		"vfx_style": "projectile",
+		"accent_color": Color("#B45CE6"),
+		"description": "Spits corrosive fluid that harshly lowers the target's Sp. Def by 2 stages.",
+	})
+	_reg("hyper_beam", "Hyper Beam", "Normal", S, 150, 0.90, 5.8, {
+		"range_px": 235.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#FFD868"),
+		"description": "Unleashes an overwhelming beam of concentrated energy with a heavy cooldown.",
+	})
+	_reg("lava_plume", "Lava Plume", "Fire", S, 80, 1.0, 2.6, {
+		"range_px": 190.0,
+		"inflicts_status": BRN,
+		"status_chance": 0.30,
+		"vfx_style": "burst",
+		"accent_color": Color("#FF5618"),
+		"description": "Scorches everything around the user in scarlet magma. 30% chance to burn.",
+	})
+	_reg("acrobatics", "Acrobatics", "Flying", P, 85, 1.0, 2.4, {
+		"is_contact": true,
+		"range_px": 140.0,
+		"vfx_style": "slash",
+		"accent_color": Color("#88D4FF"),
+		"description": "Nimbly dives and strikes the target with an acrobatic aerial sweep.",
+	})
+	_reg("ancient_power", "Ancient Power", "Rock", S, 60, 1.0, 3.0, {
+		"range_px": 190.0,
+		"self_stat_changes": { "atk": 1, "def": 1, "sp_atk": 1, "sp_def": 1, "spd": 1 },
+		"stat_change_chance": 0.10,
+		"vfx_style": "projectile",
+		"accent_color": Color("#D4AF6A"),
+		"description": "Hurls prehistoric stone energy; 10% chance to raise all stats.",
+	})
+	_reg("bulldoze", "Bulldoze", "Ground", P, 60, 1.0, 2.2, {
+		"range_px": 175.0,
+		"target_stat_changes": { "spd": -1 },
+		"stat_change_chance": 1.0,
+		"vfx_style": "burst",
+		"accent_color": Color("#D2A452"),
+		"description": "Stomps the ground to shake nearby foes and lower their Speed.",
+	})
+	_reg("crush_claw", "Crush Claw", "Normal", P, 75, 0.95, 2.3, {
+		"is_contact": true,
+		"range_px": 108.0,
+		"target_stat_changes": { "def": -1 },
+		"stat_change_chance": 0.50,
+		"vfx_style": "slash",
+		"accent_color": Color("#E6DCC4"),
+		"description": "Rends the target with razor claws; 50% chance to lower Defense.",
+	})
+	_reg("gear_grind", "Gear Grind", "Steel", P, 50, 0.85, 2.6, {
+		"is_contact": true,
+		"range_px": 135.0,
+		"is_multi_hit": true,
+		"min_hits": 2,
+		"max_hits": 2,
+		"multi_hit_interval": 0.16,
+		"vfx_style": "projectile",
+		"accent_color": Color("#B8C8DC"),
+		"description": "Hurls two interlocking steel gears that strike the target twice in a row.",
+	})
+	_reg("shift_gear", "Shift Gear", "Steel", ST, 0, 0.0, 5.4, {
+		"range_px": 0.0,
+		"self_stat_changes": { "atk": 1, "spd": 2 },
+		"vfx_style": "aura",
+		"accent_color": Color("#C4D4E6"),
+		"description": "Rotates internal gears to raise Attack and sharply raise Speed by 2 stages.",
+	})
+	_reg("hammer_arm", "Hammer Arm", "Fighting", P, 100, 0.90, 3.4, {
+		"is_contact": true,
+		"range_px": 105.0,
+		"self_stat_changes": { "spd": -1 },
+		"vfx_style": "burst",
+		"accent_color": Color("#E4543E"),
+		"description": "Swings down a heavy fist with crushing force, lowering the user's Speed.",
+	})
+	_reg("head_smash", "Head Smash", "Rock", P, 150, 0.80, 5.2, {
+		"is_contact": true,
+		"range_px": 130.0,
+		"recoil_percent": 0.40,
+		"vfx_style": "burst",
+		"accent_color": Color("#D8B86A"),
+		"description": "Delivers a life-risking volcanic headbutt with catastrophic power and heavy recoil.",
+	})
+	_reg("headbutt", "Headbutt", "Normal", P, 70, 1.0, 2.2, {
+		"is_contact": true,
+		"range_px": 105.0,
+		"flinch_chance": 0.30,
+		"flinch_duration": 0.55,
+		"vfx_style": "burst",
+		"accent_color": Color("#E8E4D2"),
+		"description": "Sticks out its head and charges straight in. 30% chance to flinch.",
+	})
+	_reg("ice_punch", "Ice Punch", "Ice", P, 75, 1.0, 2.2, {
+		"is_contact": true,
+		"range_px": 102.0,
+		"inflicts_status": FRZ,
+		"status_chance": 0.10,
+		"vfx_style": "burst",
+		"accent_color": Color("#7EE8FF"),
+		"description": "Punches with an icy fist that may freeze the target solid.",
+	})
+	_reg("thunder_punch", "Thunder Punch", "Electric", P, 75, 1.0, 2.2, {
+		"is_contact": true,
+		"range_px": 102.0,
+		"inflicts_status": PAR,
+		"status_chance": 0.10,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFE44A"),
+		"description": "Punches with an electrified fist that may paralyze the target.",
+	})
+	_reg("thunder_fang", "Thunder Fang", "Electric", P, 65, 0.95, 2.2, {
+		"is_contact": true,
+		"range_px": 105.0,
+		"inflicts_status": PAR,
+		"status_chance": 0.10,
+		"flinch_chance": 0.10,
+		"flinch_duration": 0.50,
+		"vfx_style": "burst",
+		"accent_color": Color("#FFE852"),
+		"description": "Bites down with electrified fangs. May paralyze or cause flinching.",
+	})
+	_reg("rock_tomb", "Rock Tomb", "Rock", P, 60, 0.95, 2.2, {
+		"range_px": 175.0,
+		"target_stat_changes": { "spd": -1 },
+		"stat_change_chance": 1.0,
+		"vfx_style": "projectile",
+		"accent_color": Color("#C6A868"),
+		"description": "Buries the target in falling boulders, lowering its Speed.",
+	})
+	_reg("take_down", "Take Down", "Normal", P, 90, 0.85, 2.6, {
+		"is_contact": true,
+		"range_px": 122.0,
+		"recoil_percent": 0.25,
+		"vfx_style": "burst",
+		"accent_color": Color("#EAE4D6"),
+		"description": "A reckless full-body charge that also deals recoil damage to the user.",
+	})
+	_reg("tri_attack", "Tri Attack", "Normal", S, 80, 1.0, 2.6, {
+		"range_px": 205.0,
+		"inflicts_status": PAR,
+		"status_chance": 0.20,
+		"vfx_style": "beam",
+		"accent_color": Color("#FFD67A"),
+		"description": "Fires a tri-elemental beam of fire, ice, and lightning that may inflict status.",
+	})
+	_reg("hydro_pulse", "Hydro Pulse", "Water", S, 85, 1.0, 2.5, {
+		"range_px": 205.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#3CC4FF"),
+		"description": "Blasts a pressurized ring of surging tidal water at the target.",
 	})

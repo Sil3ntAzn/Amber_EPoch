@@ -182,6 +182,9 @@ static func get_shiny_sprite_path(species_id: String) -> String:
 	var tyranid_shiny := "res://assets/pokemon/tyranids/%s_shiny.png" % key
 	if ResourceLoader.exists(tyranid_shiny) or FileAccess.file_exists(tyranid_shiny):
 		return tyranid_shiny
+	var otter_shiny := "res://assets/pokemon/otter_line/%s_shiny.png" % key
+	if ResourceLoader.exists(otter_shiny) or FileAccess.file_exists(otter_shiny):
+		return otter_shiny
 	for p in [
 		"res://assets/sprites/battlers/shiny/%s.png" % key,
 		"res://assets/sprites/shiny/%s.png" % key,

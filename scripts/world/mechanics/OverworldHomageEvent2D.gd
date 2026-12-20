@@ -354,27 +354,19 @@ func _build_2d_visual() -> void:
 			sp.modulate = Color(1.08, 0.88, 0.88)
 			_visual_2d.add_child(sp)
 		EventKind.ALDER_COTTAGE:
-			var roof := Polygon2D.new()
-			roof.color = Color("#8D3D2B")
-			roof.polygon = PackedVector2Array([Vector2(-24, -10), Vector2(0, -24), Vector2(24, -10)])
-			_visual_2d.add_child(roof)
-			var wall := Polygon2D.new()
-			wall.color = Color("#D8C39E")
-			wall.polygon = PackedVector2Array([Vector2(-20, -10), Vector2(20, -10), Vector2(20, 12), Vector2(-20, 12)])
-			_visual_2d.add_child(wall)
-			var door := Polygon2D.new()
-			door.color = Color("#4B2E1E")
-			door.polygon = PackedVector2Array([Vector2(-5, -2), Vector2(5, -2), Vector2(5, 12), Vector2(-5, 12)])
-			_visual_2d.add_child(door)
+			var cot := Sprite2D.new()
+			cot.name = "AlderCottagePixelSprite"
+			cot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			cot.texture = _make_alder_cottage_pixel_tex()
+			cot.position = Vector2(0, -6)
+			_visual_2d.add_child(cot)
 		EventKind.PALEODEX_BOATMAN:
-			var hat := Polygon2D.new()
-			hat.color = Color("#2C5F8A")
-			hat.polygon = PackedVector2Array([Vector2(-6, -12), Vector2(6, -12), Vector2(7, -6), Vector2(-7, -6)])
-			_visual_2d.add_child(hat)
-			var body := Polygon2D.new()
-			body.color = Color("#D6B678")
-			body.polygon = PackedVector2Array([Vector2(-6, -6), Vector2(6, -6), Vector2(6, 8), Vector2(-6, 8)])
-			_visual_2d.add_child(body)
+			var bm_sp := Sprite2D.new()
+			bm_sp.name = "BoatmanPixelSprite"
+			bm_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			bm_sp.texture = _make_boatman_pixel_tex()
+			bm_sp.position = Vector2(0, -4)
+			_visual_2d.add_child(bm_sp)
 		EventKind.SLEEPING_SNORLAX:
 			var sp_s := Sprite2D.new()
 			sp_s.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -405,3 +397,70 @@ func _build_2d_visual() -> void:
 			sp_k.texture = ClassicHomagePayloads.make_keystone_sprite_tex()
 			sp_k.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			_visual_2d.add_child(sp_k)
+
+
+static func _make_alder_cottage_pixel_tex() -> ImageTexture:
+	var img := Image.create(52, 42, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Stone chimney (right roof)
+	for y in range(3, 14):
+		for x in range(35, 41):
+			img.set_pixel(x, y, Color("#241914") if (x == 35 or x == 40 or y == 3) else (Color("#786B62") if (y % 2 == 0) else Color("#5E524B")))
+	# Pitched terracotta-shingle roof (y: 4..18)
+	for y in range(4, 19):
+		var span := int(roundf(float(y - 4) * 1.65)) + 3
+		var x0 := clampi(26 - span, 1, 50)
+		var x1 := clampi(26 + span, 1, 50)
+		for x in range(x0, x1 + 1):
+			var edge := (x == x0 or x == x1 or y == 4 or y == 18)
+			if edge:
+				img.set_pixel(x, y, Color("#2A120E"))
+			elif y % 3 == 0:
+				img.set_pixel(x, y, Color("#7A3122"))
+			else:
+				img.set_pixel(x, y, Color("#B44E34") if ((x + y) % 2 == 0) else Color("#9C3E2A"))
+	# Timber-framed plaster walls (y: 19..38, x: 6..45)
+	for y in range(19, 39):
+		for x in range(6, 46):
+			var beam := (x == 6 or x == 45 or y == 19 or y == 38 or x == 18 or x == 33)
+			if x == 6 or x == 45 or y == 38:
+				img.set_pixel(x, y, Color("#24170E"))
+			elif beam:
+				img.set_pixel(x, y, Color("#6D4A2B"))
+			elif y >= 34:
+				img.set_pixel(x, y, Color("#6E655A") if ((x + y) % 2 == 0) else Color("#574F47"))
+			else:
+				img.set_pixel(x, y, Color("#E2CFA8") if (y < 28) else Color("#D0BA8F"))
+	# Arched timber door (x: 21..30, y: 24..37)
+	for y in range(24, 38):
+		for x in range(21, 31):
+			var out := (x == 21 or x == 30 or y == 24)
+			img.set_pixel(x, y, Color("#24150C") if out else (Color("#694127") if x % 2 == 0 else Color("#58341E")))
+	img.set_pixel(28, 31, Color("#FFD166"))
+	# Warm sunlit paned windows (left & right)
+	for wx: int in [9, 36]:
+		for y in range(23, 30):
+			for x in range(wx, wx + 7):
+				var is_frame: bool = (x == wx or x == wx + 6 or y == 23 or y == 29 or x == wx + 3 or y == 26)
+				img.set_pixel(x, y, Color("#4E321C") if is_frame else Color("#FFE28A"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_boatman_pixel_tex() -> ImageTexture:
+	var img := Image.create(16, 22, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(2, 6):
+		for x in range(4, 12):
+			img.set_pixel(x, y, Color("#13263B") if (y == 2 or x == 4 or x == 11) else Color("#2C6494"))
+	for y in range(6, 10):
+		for x in range(5, 11):
+			img.set_pixel(x, y, Color("#141218") if (x == 5 or x == 10) else Color("#F0C59A"))
+	img.set_pixel(6, 7, Color("#18141C"))
+	img.set_pixel(9, 7, Color("#18141C"))
+	for y in range(10, 18):
+		for x in range(3, 13):
+			img.set_pixel(x, y, Color("#141218") if (x == 3 or x == 12 or y == 10 or y == 17) else Color("#D6B678"))
+	for y in range(18, 21):
+		for x in [5, 6, 9, 10]:
+			img.set_pixel(x, y, Color("#2A1D16"))
+	return ImageTexture.create_from_image(img)

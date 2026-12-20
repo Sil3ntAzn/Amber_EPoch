@@ -644,16 +644,19 @@ static func show_medal_toast(medal_meta: Dictionary, tree_override: SceneTree = 
 	card.size = Vector2(168.0, 34.0)
 	card.position = Vector2(392.0, 8.0)
 
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.08, 0.14, 0.96)
-	sb.border_color = accent
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.content_margin_left = 5
-	sb.content_margin_right = 6
-	sb.content_margin_top = 4
-	sb.content_margin_bottom = 4
-	card.add_theme_stylebox_override("panel", sb)
+	var tex_sb := StyleBoxTexture.new()
+	var f_tex := ResourceLoader.load("res://assets/ui/paleo_tech/frame_bronze_outer.png") as Texture2D
+	if f_tex != null:
+		tex_sb.texture = f_tex
+		tex_sb.texture_margin_left = 10.0
+		tex_sb.texture_margin_right = 10.0
+		tex_sb.texture_margin_top = 10.0
+		tex_sb.texture_margin_bottom = 10.0
+		tex_sb.content_margin_left = 8.0
+		tex_sb.content_margin_right = 8.0
+		tex_sb.content_margin_top = 5.0
+		tex_sb.content_margin_bottom = 5.0
+		card.add_theme_stylebox_override("panel", tex_sb)
 	root.add_child(card)
 
 	var hbox := HBoxContainer.new()

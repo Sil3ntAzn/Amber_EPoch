@@ -214,10 +214,12 @@ func set_featured_creatures(species_ids: Array[String]) -> void:
 		sp.name = "FeaturedCreature_%s_%d" % [sid, i]
 		sp.texture = tex
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-		sp.shaded = true
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold = 0.50
+		sp.shaded = false
+		sp.modulate = Color(1.04, 1.01, 0.96, 1.0)
 		sp.double_sided = true
-		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 		sp.flip_h = do_flip
 		var tex_h := maxf(1.0, float(tex.get_height()))
@@ -438,38 +440,39 @@ func _build_title_sunset_diorama() -> void:
 	# Sky Layer: Animated soaring pterosaur silhouettes + rising volcano smoke plume
 	_build_parallax_sunset_vista_layers(diorama_root)
 
-	# 2. FOREGROUND TERRACED BASALT CLIFF OVERLOOK (ORGANIC GRASS-CAPPED PROMONTORY)
-	# Compact rocky promontory perched cleanly in the lower foreground so the golden sunset cove,
-	# twin terraced cliff waterfalls, ridge crystals, and smoking volcano remain 100% unobstructed!
-	HD2DEnvironment.add_box(diorama_root, Vector3(11.6, 3.25, 4.4), Vector3(0.0, -1.78, 2.05), basalt_mat)
-	HD2DEnvironment.add_box(diorama_root, Vector3(11.2, 0.14, 3.85), Vector3(0.0, -0.06, 2.12), grass_mat)
+	# 2. FOREGROUND ORGANIC BASALT CLIFF OVERLOOK (SEAMLESS MEADOW PROMONTORY — ZERO BLOCKY STEPS!)
+	# Seamless lush grass meadow plane extending smoothly beneath the camera with zero straight horizontal steps!
+	var fg_meadow := MeshInstance3D.new()
+	fg_meadow.name = "OrganicForegroundMeadow"
+	var fg_pm := PlaneMesh.new()
+	fg_pm.size = Vector2(20.0, 10.6)
+	fg_meadow.mesh = fg_pm
+	fg_meadow.position = Vector3(0.0, 0.0, 5.42)
+	fg_meadow.material_override = grass_mat
+	fg_meadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	diorama_root.add_child(fg_meadow)
 
-	# Scattered organic mossy stepping stones leading gently toward the overlook rim
-	for st_pos: Vector3 in [
-		Vector3(-1.35, 0.015, 1.48), Vector3(0.55, 0.015, 1.32),
-		Vector3(1.85, 0.015, 1.72),
+	# Natural asymmetric mossy stepping stones tucked gently into the foreground grass
+	for st_spec in [
+		[Vector3(-2.15, 0.014, 1.62), 0.72, false],
+		[Vector3(1.68, 0.014, 1.88), 0.64, true],
 	]:
-		diorama_root.add_child(HD2DEnvironment.build_mossy_stepping_stone(st_pos, 0.84, st_pos.x > 0.6, false))
+		diorama_root.add_child(HD2DEnvironment.build_mossy_stepping_stone(st_spec[0] as Vector3, float(st_spec[1]), bool(st_spec[2]), false))
 
-	# Outer flanking rocky shoulders tucked wide so twin mid-ground waterfalls shine cleanly on left & right!
-	HD2DEnvironment.add_box(diorama_root, Vector3(4.2, 3.55, 4.4), Vector3(-6.4, -1.52, 1.9), basalt_mat)
-	HD2DEnvironment.add_box(diorama_root, Vector3(4.0, 0.24, 4.1), Vector3(-6.4, 0.26, 1.9), grass_mat)
+	# Recessed natural basalt cliff skirts below the grass rim (has_moss_top=false so zero checkered bar protrudes!)
+	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(0.0, -3.52, -0.05), 11.4, 3.25, 1.6, "north", 11, false, true, Color(0.32, 0.28, 0.34)))
+	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(6.2, -3.42, -0.05), 5.2, 3.35, 1.6, "north", 23, false, true, Color(0.30, 0.26, 0.33)))
+	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(-6.2, -3.42, -0.05), 5.2, 3.35, 1.6, "north", 37, false, true, Color(0.30, 0.26, 0.33)))
 
-	HD2DEnvironment.add_box(diorama_root, Vector3(4.2, 3.55, 4.4), Vector3(6.4, -1.52, 1.9), basalt_mat)
-	HD2DEnvironment.add_box(diorama_root, Vector3(4.0, 0.24, 4.1), Vector3(6.4, 0.26, 1.9), grass_mat)
-
-	# Beveled terraced basalt cliff skirts & hanging pixel-art moss/vines breaking up the cliff rim organically!
-	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(0.0, -3.02, 0.05), 10.6, 3.25, 1.8, "north", 11, true, true, Color(0.36, 0.32, 0.37)))
-	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(5.6, -3.02, 0.05), 4.6, 3.55, 1.8, "north", 23, true, true, Color(0.34, 0.30, 0.36)))
-	diorama_root.add_child(BasaltCliffCluster.spawn_cluster(Vector3(-5.6, -3.02, 0.05), 4.6, 3.55, 1.8, "north", 37, true, true, Color(0.34, 0.30, 0.36)))
-
-	# Stepped hexagonal basalt outcrops hugging the outer foreground corners
-	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(-4.45, -0.04, 0.15), 0.90, false))
-	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(4.55, -0.02, 0.10), 0.94, false))
+	# Sculpted organic hexagonal basalt crag shoulders framing the far outer foreground corners (zero box steps!)
+	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(-4.55, -0.08, 0.28), 0.96, false))
+	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(4.65, -0.06, 0.24), 1.00, false))
+	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(-5.95, 0.04, 1.35), 1.18, false))
+	diorama_root.add_child(HD2DEnvironment.build_hex_basalt_cluster(Vector3(6.05, 0.04, 1.30), 1.18, false))
 
 	# 3. SWAYING PREHISTORIC CYCAD PALMS (FRAMING FAR OUTER CORNERS ONLY — ZERO WATERFALL OCCLUSION!)
-	diorama_root.add_child(HD2DTree.spawn_tree("cycad_palm", Vector3(-6.95, 0.42, 1.65), 0.96, 101, Color(0.96, 0.90, 0.86), true))
-	diorama_root.add_child(HD2DTree.spawn_tree("cycad_palm", Vector3(7.05, 0.42, 1.55), 0.96, 404, Color(0.98, 0.92, 0.88), true))
+	diorama_root.add_child(HD2DTree.spawn_tree("cycad_palm", Vector3(-6.95, 0.14, 1.65), 0.96, 101, Color(0.96, 0.90, 0.86), true))
+	diorama_root.add_child(HD2DTree.spawn_tree("cycad_palm", Vector3(7.05, 0.14, 1.55), 0.96, 404, Color(0.98, 0.92, 0.88), true))
 
 	# 4. GROUNDED PIXEL-ART AMBER CRYSTAL CLUSTERS NESTLED IN FOREGROUND BASALT ROCKS
 	var crystal_positions: Array[Array] = [
@@ -508,7 +511,8 @@ func _build_grounded_amber_crystal_outcrop(
 	sp.name = "AmberCrystalSprite"
 	sp.texture = tex
 	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp.alpha_scissor_threshold = 0.50
 	sp.shaded = true
 	sp.double_sided = true
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
@@ -572,6 +576,7 @@ func _build_grounded_amber_crystal_outcrop(
 		var qmat := StandardMaterial3D.new()
 		qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		qmat.billboard_keep_scale = true
 		qmat.vertex_color_use_as_albedo = true
 		qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		qmat.emission_enabled = true
@@ -685,6 +690,7 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 	sqm.size = Vector2(1.85, 1.45)
 	var smat := StandardMaterial3D.new()
 	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.billboard_keep_scale = true
 	smat.vertex_color_use_as_albedo = true
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -779,6 +785,7 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 		mqm.size = Vector2(0.95, 0.85)
 		var mqm_mat := StandardMaterial3D.new()
 		mqm_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mqm_mat.billboard_keep_scale = true
 		mqm_mat.vertex_color_use_as_albedo = true
 		mqm_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		mqm_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -835,11 +842,11 @@ func _build_parallax_sunset_vista_layers(parent: Node3D) -> void:
 			ptero_tex = ImageTexture.create_from_image(pti)
 
 	if ptero_tex != null:
+		# Keep pterosaurs gliding cleanly through the sunlit lower canyon horizon (NEVER crossing AMBER EPOCH / subtitle text!)
 		var ptero_specs: Array[Dictionary] = [
-			{"y": 3.55, "z": -25.0, "px": 0.040, "speed": 1.05, "span": 19.0, "phase": 0.14, "dir": 1.0, "tint": Color(0.24, 0.14, 0.24, 0.88)},
-			{"y": 4.45, "z": -27.5, "px": 0.032, "speed": 0.82, "span": 21.0, "phase": 0.56, "dir": -1.0, "tint": Color(0.32, 0.18, 0.28, 0.80)},
-			{"y": 2.95, "z": -29.0, "px": 0.026, "speed": 0.70, "span": 22.0, "phase": 0.34, "dir": 1.0, "tint": Color(0.38, 0.22, 0.30, 0.72)},
-			{"y": 5.05, "z": -30.5, "px": 0.022, "speed": 0.58, "span": 23.0, "phase": 0.78, "dir": -1.0, "tint": Color(0.42, 0.24, 0.32, 0.64)},
+			{"y": 1.75, "z": -26.0, "px": 0.026, "speed": 0.92, "span": 19.0, "phase": 0.14, "dir": 1.0, "tint": Color(0.46, 0.25, 0.34, 0.68)},
+			{"y": 2.35, "z": -28.0, "px": 0.022, "speed": 0.76, "span": 21.0, "phase": 0.62, "dir": -1.0, "tint": Color(0.52, 0.30, 0.38, 0.58)},
+			{"y": 1.35, "z": -29.5, "px": 0.019, "speed": 0.64, "span": 22.0, "phase": 0.38, "dir": 1.0, "tint": Color(0.58, 0.34, 0.40, 0.50)},
 		]
 		for pidx in range(ptero_specs.size()):
 			var pspec := ptero_specs[pidx]
@@ -978,6 +985,7 @@ func _build_distant_volcano_horizon(
 	sqm.size = Vector2(2.1, 1.7)
 	var smat := StandardMaterial3D.new()
 	smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	smat.billboard_keep_scale = true
 	smat.vertex_color_use_as_albedo = true
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -1100,25 +1108,32 @@ func _build_cliff_swaying_grass(parent: Node3D) -> void:
 	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/bw2_fern_prop.png")
 	var reed_a := HD2DEnvironment.load_pixel_tex("res://assets/props/hd2d_foliage/reeds_cattails_a.png")
 	var reed_b := HD2DEnvironment.load_pixel_tex("res://assets/props/hd2d_foliage/reeds_cattails_b.png")
+	var flower_tex := HD2DEnvironment.load_pixel_tex("res://assets/props/hd2d_architecture/gate_wildflower_cluster.png")
 	var sway_shader: Shader = null
 	if ResourceLoader.exists(HD2DEnvironment.FOLIAGE_SWAY_SHADER_PATH):
 		sway_shader = ResourceLoader.load(HD2DEnvironment.FOLIAGE_SWAY_SHADER_PATH) as Shader
 
-	# Grass & fern patches along the foreground cliff lip + outer corners (organically breaking up the cliff rim!)
+	# Rich organic layered fringe along the foreground cliff lip & meadow corners so there is zero straight edge!
 	var tufts: Array[Array] = [
-		[Vector3(-3.35, 0.0, 0.14), 0.78, 0, false],
-		[Vector3(-2.45, 0.0, 0.08), 0.70, 1, true],
-		[Vector3(-1.55, 0.0, 0.06), 0.62, 0, false],
-		[Vector3(-0.78, 0.0, 0.06), 0.56, 2, false],
-		[Vector3(0.45, 0.0, 0.06), 0.60, 0, true],
-		[Vector3(1.42, 0.0, 0.08), 0.64, 1, false],
-		[Vector3(2.35, 0.0, 0.10), 0.74, 0, true],
-		[Vector3(3.15, 0.0, 0.14), 0.76, 2, true],
-		[Vector3(-2.85, 0.0, 1.95), 0.84, 0, false],
+		[Vector3(-3.85, 0.0, 0.22), 0.88, 0, false],
+		[Vector3(-3.15, 0.0, 0.16), 0.72, 1, true],
+		[Vector3(-2.45, 0.0, 0.14), 0.76, 0, false],
+		[Vector3(-1.82, 0.0, 0.18), 0.58, 3, false],
+		[Vector3(-1.35, 0.0, 0.12), 0.64, 0, true],
+		[Vector3(-0.72, 0.0, 0.14), 0.54, 2, false],
+		[Vector3(0.48, 0.0, 0.14), 0.62, 0, true],
+		[Vector3(1.12, 0.0, 0.18), 0.56, 3, true],
+		[Vector3(1.65, 0.0, 0.12), 0.66, 1, false],
+		[Vector3(2.38, 0.0, 0.14), 0.78, 0, true],
+		[Vector3(3.12, 0.0, 0.18), 0.76, 2, true],
+		[Vector3(3.75, 0.0, 0.24), 0.88, 0, false],
+		[Vector3(-3.05, 0.0, 1.95), 0.86, 0, false],
+		[Vector3(-2.35, 0.0, 2.25), 0.52, 3, false],
+		[Vector3(2.65, 0.0, 2.15), 0.52, 3, true],
 		[Vector3(3.45, 0.0, 1.95), 0.86, 0, true],
 		[Vector3(4.35, 0.0, 1.45), 0.78, 1, false],
-		[Vector3(5.35, 0.36, 0.65), 0.84, 0, false],
-		[Vector3(-5.25, 0.36, 0.75), 0.84, 2, true],
+		[Vector3(5.25, 0.04, 0.78), 0.90, 0, false],
+		[Vector3(-5.15, 0.04, 0.82), 0.90, 2, true],
 	]
 	for idx in range(tufts.size()):
 		var spec := tufts[idx]
@@ -1126,7 +1141,7 @@ func _build_cliff_swaying_grass(parent: Node3D) -> void:
 		var h_m: float = float(spec[1])
 		var kind: int = int(spec[2])
 		var do_flip: bool = bool(spec[3])
-		var tex: Texture2D = fern_tex if kind == 0 else (reed_a if kind == 1 else reed_b)
+		var tex: Texture2D = fern_tex if kind == 0 else (reed_a if kind == 1 else (reed_b if kind == 2 else (flower_tex if flower_tex != null else fern_tex)))
 		if tex == null:
 			continue
 		var sp := Sprite3D.new()
@@ -1135,7 +1150,8 @@ func _build_cliff_swaying_grass(parent: Node3D) -> void:
 		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 		sp.shaded = true
 		sp.double_sided = true
-		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.alpha_scissor_threshold = 0.50
 		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 		sp.flip_h = do_flip
 		var th := maxf(1.0, float(tex.get_height()))
@@ -1178,14 +1194,19 @@ func _build_title_atmosphere_particles() -> void:
 	pm.color = Color(1.0, 0.72, 0.24, 0.92)
 	_ember_gpu.process_material = pm
 
+	var spark_tex := _make_diamond_mote_tex()
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.045, 0.045)
+	qm.size = Vector2(0.075, 0.075)
 	var emat := StandardMaterial3D.new()
 	emat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	emat.albedo_color = Color(1.0, 0.82, 0.34)
+	emat.billboard_keep_scale = true
+	emat.albedo_texture = spark_tex
+	emat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	emat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	emat.albedo_color = Color(1.0, 0.84, 0.36)
 	emat.emission_enabled = true
 	emat.emission = Color(1.0, 0.58, 0.16)
-	emat.emission_energy_multiplier = 2.6
+	emat.emission_energy_multiplier = 2.2
 	emat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.material = emat
 	_ember_gpu.draw_pass_1 = qm
@@ -1197,7 +1218,7 @@ func _build_title_atmosphere_particles() -> void:
 	_dust_motes_gpu = GPUParticles3D.new()
 	_dust_motes_gpu.name = "TitleGoldenDustMotes"
 	_dust_motes_gpu.position = Vector3(0.8, 1.6, 2.2)
-	_dust_motes_gpu.amount = 42
+	_dust_motes_gpu.amount = 36
 	_dust_motes_gpu.lifetime = 6.2
 	_dust_motes_gpu.preprocess = 3.0
 	var dm := ParticleProcessMaterial.new()
@@ -1214,13 +1235,16 @@ func _build_title_atmosphere_particles() -> void:
 	_dust_motes_gpu.process_material = dm
 
 	var dqm := QuadMesh.new()
-	dqm.size = Vector2(0.032, 0.032)
+	dqm.size = Vector2(0.055, 0.055)
 	var dmat := StandardMaterial3D.new()
 	dmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	dmat.billboard_keep_scale = true
+	dmat.albedo_texture = spark_tex
+	dmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	dmat.albedo_color = Color(1.0, 0.92, 0.62, 0.78)
 	dmat.emission_enabled = true
 	dmat.emission = Color(1.0, 0.86, 0.46)
-	dmat.emission_energy_multiplier = 1.55
+	dmat.emission_energy_multiplier = 1.45
 	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	dmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	dqm.material = dmat
@@ -1228,6 +1252,21 @@ func _build_title_atmosphere_particles() -> void:
 	_dust_motes_gpu.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_dust_motes_gpu.emitting = true
 	add_child(_dust_motes_gpu)
+
+
+static func _make_diamond_mote_tex() -> ImageTexture:
+	var img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(5):
+		for x in range(5):
+			var d := absi(x - 2) + absi(y - 2)
+			if d == 0:
+				img.set_pixel(x, y, Color(1.0, 1.0, 0.92, 1.0))
+			elif d == 1:
+				img.set_pixel(x, y, Color(1.0, 0.88, 0.46, 0.82))
+			elif d == 2:
+				img.set_pixel(x, y, Color(1.0, 0.72, 0.24, 0.32))
+	return ImageTexture.create_from_image(img)
 
 
 static func _make_soft_smoke_puff_tex() -> ImageTexture:

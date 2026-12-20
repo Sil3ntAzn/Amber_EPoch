@@ -135,11 +135,11 @@ func _init() -> void:
 	sprite = Sprite3D.new()
 	sprite.name = "HD2DSprite3D"
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.alpha_scissor_threshold = 0.50
-	sprite.shaded = true
+	sprite.shaded = false
 	sprite.double_sided = true
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	add_child(sprite)
 
@@ -185,11 +185,14 @@ func set_character_sheet(tex: Texture2D, height_m: float = 1.22, hframes_cnt: in
 		return
 	is_sheet_mode = true
 	target_height_m = height_m
-	sprite.texture = _ensure_crisp_outline(tex, hframes_cnt, vframes_cnt)
+	# Preserve the hand-drawn 1px dark outlines on BW2 walk sheets without synthetic outline muddiness,
+	# and render unshaded + ALPHA_CUT_DISCARD so character faces stay razor-sharp with zero shadow-map acne!
+	sprite.texture = tex
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	sprite.shaded = true
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	sprite.alpha_scissor_threshold = 0.50
+	sprite.shaded = false
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.hframes = hframes_cnt
 	sprite.vframes = vframes_cnt
 	sprite.frame = 0
@@ -224,10 +227,10 @@ func set_creature_texture(tex: Texture2D, height_m: float = 1.35, flip_h: bool =
 	# Cutouts already carry crisp unified 1px dark-tinted outlines & zero alpha halo!
 	sprite.texture = tex
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+	sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	sprite.alpha_scissor_threshold = 0.50
-	sprite.shaded = true
-	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	sprite.shaded = false
+	sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	sprite.flip_h = flip_h
 	var tex_h: float = maxf(1.0, float(tex.get_height()))
 	var tex_w: float = maxf(1.0, float(tex.get_width()))

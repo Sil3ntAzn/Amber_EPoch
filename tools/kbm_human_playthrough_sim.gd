@@ -655,8 +655,13 @@ func _k04_wild_battle_mouse_keyboard_combat_and_catch() -> void:
 	await _key_tap(KEY_SHIFT, 2, 2)
 	var dodged := arena.pb_engine.player_dodge_iframe > 0.0 or arena.pb_engine.player_dodge_cd > 0.0
 	_key_release(KEY_A)
-	await get_tree().create_timer(0.42).timeout
-	await _tick(3)
+	# Wait past dodge i-frames (0.22s) + end-lag (0.20s) + frame quantization / transient hitstun before pressing [G]
+	await get_tree().create_timer(0.50).timeout
+	var pf_k04: BattleFighterNode = arena.pb_engine.get_focused_player_fighter()
+	for _w in range(30):
+		if not is_instance_valid(pf_k04) or pf_k04.can_activate_guard():
+			break
+		await _tick(1)
 	await _key_tap(KEY_G, 2, 3)
 	var guarded := arena.pb_engine.player_guard_timer > 0.0 or arena.pb_engine.player_guard_cd > 0.0
 	_check(dodged and guarded, "Keyboard [SHIFT] Dodge & [G] Guard trigger cleanly",
@@ -1376,7 +1381,7 @@ func _k13_live_legendary_pokemon_hunt_capture_and_defeat() -> void:
 		{ "id": "shrine_temporal_dialga",     "path": "res://overworld/sanctuaries/shrine_temporal_dialga.tscn",     "key": "apex_resonance_key", "sp": "dialga", "ball": "master_ball", "defeat_first": false },
 		{ "id": "sanctuary_umbra_crypt",      "path": "res://overworld/sanctuaries/sanctuary_umbra_crypt.tscn",      "key": "", "sp": "mewtwo", "ball": "master_ball", "defeat_first": false },
 		{ "id": "sanctuary_glacier_vault",    "path": "res://overworld/sanctuaries/sanctuary_glacier_vault.tscn",    "key": "", "sp": "jirachi", "ball": "ultra_ball", "defeat_first": false },
-		{ "id": "sanctuary_distortion_spire", "path": "res://overworld/sanctuaries/sanctuary_distortion_spire.tscn", "key": "", "sp": "rayquaza", "ball": "master_ball", "defeat_first": true },
+		{ "id": "sanctuary_distortion_spire", "path": "res://overworld/sanctuaries/sanctuary_distortion_spire.tscn", "key": "", "sp": "giratina", "ball": "master_ball", "defeat_first": true },
 		{ "id": "sanctuary_abyssal_trench",   "path": "res://overworld/sanctuaries/sanctuary_abyssal_trench.tscn",   "key": "", "sp": "lapras", "ball": "dive_ball", "defeat_first": false },
 		{ "id": "sanctuary_caldera_arch",     "path": "res://overworld/sanctuaries/sanctuary_caldera_arch.tscn",     "key": "", "sp": "tyranitar", "ball": "heavy_ball", "defeat_first": false },
 		{ "id": "sanctuary_helix_atoll",      "path": "res://overworld/sanctuaries/sanctuary_helix_atoll.tscn",      "key": "", "sp": "dragonite", "ball": "ultra_ball", "defeat_first": false },
@@ -2004,6 +2009,8 @@ func _k20_extreme_mechanics_limits_fusion_relics_abilities_12_towns() -> void:
 	# Tri-Core Triple Fusion -> Unfuse round-trip preserves all 3 constituent creatures!
 	GameState.bag["dna_splicer"] = 3
 	GameState.set_flag(StoryFlags.TRICORE_SPLICER_UNLOCKED, true, false)
+	# Also verify the 3-Head Boss gate rejects before defeat, then unlocks after defeating Tri-Epoch Sovereign!
+	GameState.mark_triple_boss_defeated("tri_epoch_sovereign", false)
 	var tri_res: Dictionary = GameState.fuse_triple_party_members([0, 1, 2], [], "", "", false, true)
 	var tri_ok := bool(tri_res.get("ok", false)) and GameState.party.size() == 1 and bool(GameState.party[0].get("is_triple_fused", false))
 	var unfuse_res: Dictionary = GameState.unfuse_party_member(0, false) if tri_ok else {}

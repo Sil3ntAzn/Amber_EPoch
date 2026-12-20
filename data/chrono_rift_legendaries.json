@@ -270,7 +270,7 @@
         },
         {
           "dex_id": 144,
-          "species_id": "galarian_articuno",
+          "species_id": "articuno_galar",
           "display_name": "Galarian Articuno",
           "level": 70,
           "types": [
@@ -295,7 +295,7 @@
         },
         {
           "dex_id": 145,
-          "species_id": "galarian_zapdos",
+          "species_id": "zapdos_galar",
           "display_name": "Galarian Zapdos",
           "level": 70,
           "types": [
@@ -320,7 +320,7 @@
         },
         {
           "dex_id": 146,
-          "species_id": "galarian_moltres",
+          "species_id": "moltres_galar",
           "display_name": "Galarian Moltres",
           "level": 70,
           "types": [

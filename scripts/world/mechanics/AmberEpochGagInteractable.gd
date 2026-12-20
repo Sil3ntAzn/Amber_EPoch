@@ -242,54 +242,125 @@ func _build_2d_visual() -> void:
 	vis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(vis)
 
-	var shadow := Polygon2D.new()
-	shadow.color = Color(0.05, 0.04, 0.07, 0.38)
+	var shadow := Sprite2D.new()
+	shadow.name = "ContactShadow"
 	shadow.position = Vector2(0, 6)
-	shadow.polygon = PackedVector2Array([
-		Vector2(-9, 0), Vector2(-6, -3), Vector2(0, -4),
-		Vector2(6, -3), Vector2(9, 0), Vector2(6, 3),
-		Vector2(0, 4), Vector2(-6, 3),
-	])
+	shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	shadow.texture = _make_oval_shadow_tex(18, 7)
 	vis.add_child(shadow)
 
+	var sp := Sprite2D.new()
+	sp.name = "GagPixelSprite"
+	sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	match get_visual_kind():
 		"rock":
-			var boulder := Polygon2D.new()
-			boulder.color = Color("#46424E")
-			boulder.polygon = PackedVector2Array([
-				Vector2(-10, 4), Vector2(-11, -3), Vector2(-6, -9),
-				Vector2(2, -10), Vector2(9, -6), Vector2(11, 2), Vector2(6, 6), Vector2(-6, 6),
-			])
-			vis.add_child(boulder)
-			var hi := Polygon2D.new()
-			hi.color = Color("#6A6476")
-			hi.polygon = PackedVector2Array([Vector2(-6, -7), Vector2(1, -8), Vector2(5, -4), Vector2(-3, -3)])
-			vis.add_child(hi)
+			sp.texture = _make_pixel_boulder_tex()
+			sp.position = Vector2(0, -2)
 		"sign", "review_board":
-			var post := Polygon2D.new()
-			post.color = Color("#5A3E24")
-			post.polygon = PackedVector2Array([Vector2(-2, -1), Vector2(2, -1), Vector2(2, 6), Vector2(-2, 6)])
-			vis.add_child(post)
-			var board := Polygon2D.new()
-			board.color = Color("#8C6239") if gag_type == GagType.F11_SIGN else Color("#C9964C")
-			board.polygon = PackedVector2Array([Vector2(-9, -11), Vector2(9, -11), Vector2(9, -1), Vector2(-9, -1)])
-			vis.add_child(board)
+			sp.texture = _make_pixel_sign_tex(gag_type == GagType.MESS_HALL_YELP)
+			sp.position = Vector2(0, -4)
 		_:
-			var body_col := Color("#D96236")
-			match gag_type:
-				GagType.LAVA_FISHERMAN:
-					body_col = Color("#D95B2B")
-				GagType.CHRONO_COMMUTER:
-					body_col = Color("#3D6E9E")
-				GagType.SHADY_FOSSIL_SALESMAN:
-					body_col = Color("#4A365C")
-				GagType.PREHISTORIC_JOEY:
-					body_col = Color("#A87C4F")
-			var torso := Polygon2D.new()
-			torso.color = body_col
-			torso.polygon = PackedVector2Array([Vector2(-6, -8), Vector2(6, -8), Vector2(6, 4), Vector2(-6, 4)])
-			vis.add_child(torso)
-			var head := Polygon2D.new()
-			head.color = Color("#F2C9A0")
-			head.polygon = PackedVector2Array([Vector2(-4, -15), Vector2(4, -15), Vector2(4, -8), Vector2(-4, -8)])
-			vis.add_child(head)
+			sp.texture = _make_pixel_npc_tex(gag_type)
+			sp.position = Vector2(0, -6)
+	vis.add_child(sp)
+
+
+static func _make_oval_shadow_tex(w: int, h: int) -> ImageTexture:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(w) * 0.5
+	var cy := float(h) * 0.5
+	for y in range(h):
+		for x in range(w):
+			var nx := (float(x) - cx) / maxf(1.0, cx - 1.0)
+			var ny := (float(y) - cy) / maxf(1.0, cy - 1.0)
+			if nx * nx + ny * ny <= 1.0:
+				img.set_pixel(x, y, Color(0.05, 0.04, 0.07, 0.40))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_pixel_boulder_tex() -> ImageTexture:
+	var img := Image.create(22, 18, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(18):
+		for x in range(22):
+			var nx := (float(x) - 10.5) / 9.5
+			var ny := (float(y) - 9.5) / 7.5
+			var d := nx * nx + ny * ny + sin(float(x) * 0.7) * 0.06
+			if d > 0.96:
+				continue
+			if d > 0.78:
+				img.set_pixel(x, y, Color("#1E1A24"))
+			elif y < 7 and x < 13:
+				img.set_pixel(x, y, Color("#7A748A") if ((x + y) % 2 == 0) else Color("#5F5A6E"))
+			elif y > 12:
+				img.set_pixel(x, y, Color("#353040"))
+			else:
+				img.set_pixel(x, y, Color("#4D4858"))
+	# Subtle moss pixels along upper-left boulder rim
+	for pt: Vector2i in [Vector2i(6, 4), Vector2i(7, 4), Vector2i(8, 3), Vector2i(5, 5)]:
+		img.set_pixel(pt.x, pt.y, Color("#4E8A4C"))
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_pixel_sign_tex(is_board: bool) -> ImageTexture:
+	var img := Image.create(20, 20, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	# Post
+	for y in range(11, 19):
+		for x in range(8, 12):
+			img.set_pixel(x, y, Color("#24170E") if (x == 8 or x == 11 or y == 18) else Color("#6A4728"))
+	# Board face
+	var face_c := Color("#C9964C") if is_board else Color("#8F643B")
+	var hi_c := Color("#E4BA72") if is_board else Color("#B38252")
+	for y in range(2, 12):
+		for x in range(2, 18):
+			var border := (x == 2 or x == 17 or y == 2 or y == 11)
+			if border:
+				img.set_pixel(x, y, Color("#24170E"))
+			elif y == 3:
+				img.set_pixel(x, y, hi_c)
+			elif (y == 5 or y == 8) and x >= 4 and x <= 15 and x % 2 == 0:
+				img.set_pixel(x, y, Color("#2F1E12"))
+			else:
+				img.set_pixel(x, y, face_c)
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_pixel_npc_tex(kind: int) -> ImageTexture:
+	var img := Image.create(16, 22, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hat_c := Color("#D9A84E")
+	var coat_c := Color("#D95B2B")
+	match kind:
+		GagType.CHRONO_COMMUTER:
+			hat_c = Color("#2C3548")
+			coat_c = Color("#3D6E9E")
+		GagType.SHADY_FOSSIL_SALESMAN:
+			hat_c = Color("#2B1C3A")
+			coat_c = Color("#583E70")
+		GagType.PREHISTORIC_JOEY:
+			hat_c = Color("#C83E2B")
+			coat_c = Color("#A87C4F")
+	# Hat / Hair (y: 1..5, x: 4..11)
+	for y in range(1, 6):
+		for x in range(4, 12):
+			var out := (y == 1 or x == 4 or x == 11)
+			img.set_pixel(x, y, Color("#141218") if out else hat_c)
+	# Face (y: 6..9, x: 5..10)
+	for y in range(6, 10):
+		for x in range(5, 11):
+			var out := (x == 5 or x == 10)
+			img.set_pixel(x, y, Color("#141218") if out else Color("#F2C9A0"))
+	img.set_pixel(6, 7, Color("#18141C"))
+	img.set_pixel(9, 7, Color("#18141C"))
+	# Tunic / Coat (y: 10..17, x: 3..12)
+	for y in range(10, 18):
+		for x in range(3, 13):
+			var out := (x == 3 or x == 12 or y == 10 or y == 17)
+			img.set_pixel(x, y, Color("#141218") if out else (coat_c.lightened(0.12) if x < 8 else coat_c))
+	# Boots (y: 18..20)
+	for y in range(18, 21):
+		for x in [5, 6, 9, 10]:
+			img.set_pixel(x, y, Color("#2A1D16"))
+	return ImageTexture.create_from_image(img)

@@ -50,6 +50,9 @@ var _preview_padlock: TextureRect = null
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
+	EpochMedalManager.dismiss_active_toast()
 	layer = 88
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:
@@ -140,6 +143,10 @@ func challenge_selected(do_scene_change: bool = false) -> Dictionary:
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -3.5)
 		return { "ok": false, "reason": "tier_locked", "tier_id": tid, "species_id": sp }
+	if not ChronoRiftManager.is_rift_entry_unlocked(ent):
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.02, -3.5)
+		return { "ok": false, "reason": "entry_locked", "tier_id": tid, "species_id": sp }
 	var ctx := ChronoRiftManager.build_rift_battle_context(sp, tid)
 	if ctx.is_empty():
 		return {}
@@ -632,6 +639,8 @@ func _refresh_vortex_preview() -> void:
 	var active_t: Dictionary = _tiers[clampi(active_tier_idx, 0, _tiers.size() - 1)]
 	var active_tid := str(active_t.get("tier_id", ""))
 	var tier_open := is_tier_unlocked(active_tid)
+	var entry_open := ChronoRiftManager.is_rift_entry_unlocked(ent) if ChronoRiftManager != null else true
+	var can_enter := tier_open and entry_open
 	var accent := Color(str(active_t.get("accent_color", "#C688FF")))
 	var types_arr: Array = ent.get("types", []) as Array
 	var ab := str(ent.get("ability_id", "pressure")).replace("_", " ").to_upper()
@@ -646,7 +655,7 @@ func _refresh_vortex_preview() -> void:
 		_preview_sprite.texture = _load_species_tex(sp)
 		_preview_sprite.modulate = Color.WHITE if tier_open else Color(0.12, 0.10, 0.16, 0.90)
 	if is_instance_valid(_preview_padlock):
-		_preview_padlock.visible = not tier_open
+		_preview_padlock.visible = not can_enter
 	if is_instance_valid(_preview_name_lbl):
 		_preview_name_lbl.text = "%s Lv.%d" % [dname, lv]
 	if is_instance_valid(_preview_types_lbl):
@@ -659,15 +668,21 @@ func _refresh_vortex_preview() -> void:
 		if not tier_open:
 			_preview_status_lbl.text = "STATUS: SEALED — CALIBRATE WITH ORIN"
 			_preview_status_lbl.add_theme_color_override("font_color", Color("#FF9A7A"))
+		elif not entry_open:
+			_preview_status_lbl.text = "STATUS: APEX SEALED (ACCORD SEALS REQ.)"
+			_preview_status_lbl.add_theme_color_override("font_color", Color("#FF9A7A"))
 		else:
-			_preview_status_lbl.text = "STATUS: CAUGHT (REMATCH READY)" if is_caught else "STATUS: UNCAUGHT RIFT SIGNAL"
+			_preview_status_lbl.text = "STATUS: CAPTURED ✓ (REMATCH · NO DUPLICATES)" if is_caught else "STATUS: UNCAUGHT RIFT SIGNAL"
 			_preview_status_lbl.add_theme_color_override("font_color", Color("#62EE98") if is_caught else Color("#FFE278"))
 	if is_instance_valid(_enter_btn):
 		if not tier_open:
 			_enter_btn.text = "RIFT SEALED [LOCKED]"
 			_enter_btn.disabled = true
+		elif not entry_open:
+			_enter_btn.text = "APEX SEALED [LOCKED]"
+			_enter_btn.disabled = true
 		else:
-			_enter_btn.text = "REMATCH [E]" if is_caught else "ENTER RIFT [E]"
+			_enter_btn.text = "REMATCH (NO CATCH) [E]" if is_caught else "ENTER RIFT [E]"
 			_enter_btn.disabled = false
 
 

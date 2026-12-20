@@ -164,6 +164,9 @@ var pb_whiff_counter_active: bool = false # True when struck during 0.45s Parry 
 var pb_heal_uses_this_battle: int = 0
 var pb_stat_boost_uses_this_switch: int = 0
 var pb_protect_escalation_uses: int = 0
+var _suppress_secondary_tick_procs: bool = false
+var _active_beam_uid: int = -1
+var _beam_endured_uid: int = -1
 const PB_HEAL_PERCENT: float = 0.30
 const PB_MAX_HEAL_USES_PER_BATTLE: int = 2
 const PB_MAX_STAT_BOOST_USES_PER_SWITCH: int = 2
@@ -589,6 +592,8 @@ func _tick_timed_stat_debuffs(delta: float) -> void:
 			_timed_stat_debuffs[k] = entry
 	for k in expired:
 		_timed_stat_debuffs.erase(k)
+	if not expired.is_empty():
+		stat_stages_changed.emit(stat_stages.duplicate())
 
 
 func apply_timed_stat_debuff(stat_key: String, mult: float, duration: float, show_callout: bool = true) -> bool:
@@ -601,6 +606,7 @@ func apply_timed_stat_debuff(stat_key: String, mult: float, duration: float, sho
 		return false
 	var clamped_mult := clampf(mult, 0.40, 1.0)
 	_timed_stat_debuffs[key] = { "mult": clamped_mult, "time_left": duration }
+	stat_stages_changed.emit(stat_stages.duplicate())
 	if show_callout:
 		var short_name := key.replace("sp_atk", "SPA").replace("sp_def", "SPD").replace("spd", "SPE").to_upper()
 		var pct := int(round((1.0 - clamped_mult) * 100.0))
@@ -659,6 +665,126 @@ func get_stat_stage_multiplier(stat_key: String) -> float:
 		if float(entry.get("time_left", 0.0)) > 0.0:
 			base_mult *= float(entry.get("mult", 1.0))
 	return base_mult
+
+
+static func get_hud_stat_abbr(stat_key: String) -> String:
+	match stat_key.strip_edges().to_lower():
+		"atk", "attack":
+			return "ATK"
+		"def", "defense":
+			return "DEF"
+		"sp_atk", "spa", "special_attack":
+			return "SPA"
+		"sp_def", "spd_def", "special_defense":
+			return "SPD"
+		"spd", "spe", "speed":
+			return "SPE"
+		"acc", "accuracy":
+			return "ACC"
+		"eva", "evasion":
+			return "EVA"
+		_:
+			return stat_key.strip_edges().left(3).to_upper()
+
+
+func get_active_hud_stat_modifiers() -> Array[Dictionary]:
+	## Returns all live battle stat modifiers (standard -6..+6 stages, accuracy/evasion if set,
+	## timed debuffs, Protosynthesis/Quark Drive, Beast Boost, and Focus Energy crit boosts)
+	## formatted for PB Ranked HUD stat strips and overhead indicators.
+	var mods: Array[Dictionary] = []
+	var ordered_keys: Array[String] = ["atk", "def", "sp_atk", "sp_def", "spd", "acc", "eva"]
+	for key in ordered_keys:
+		var stg: int = int(stat_stages.get(key, 0))
+		if stg == 0:
+			continue
+		var abbr := get_hud_stat_abbr(key)
+		var is_pos := stg > 0
+		var sign_str := "+" if is_pos else ""
+		mods.append({
+			"id": key,
+			"kind": "stage",
+			"abbr": abbr,
+			"stage": stg,
+			"is_positive": is_pos,
+			"label": "%s %s%d" % [abbr, sign_str, stg],
+			"compact": "%s%s%d" % [abbr, sign_str, stg],
+			"mult": get_stage_multiplier_from_value(stg),
+		})
+
+	for raw_dk in _timed_stat_debuffs.keys():
+		var dk := str(raw_dk)
+		var entry: Dictionary = _timed_stat_debuffs[dk] as Dictionary
+		var rem := float(entry.get("time_left", 0.0))
+		if rem <= 0.0:
+			continue
+		var mult := float(entry.get("mult", 1.0))
+		var pct := int(round((1.0 - mult) * 100.0))
+		var abbr := get_hud_stat_abbr(dk)
+		mods.append({
+			"id": "timed_" + dk,
+			"kind": "timed_debuff",
+			"abbr": abbr,
+			"stage": -1,
+			"is_positive": false,
+			"label": "%s -%d%%" % [abbr, pct],
+			"compact": "%s-%d%%" % [abbr, pct],
+			"time_left": rem,
+		})
+
+	if protosynthesis_active and not protosynthesis_stat.is_empty():
+		var p_abbr := get_hud_stat_abbr(protosynthesis_stat)
+		var is_quark := has_ability("quark_drive")
+		var prefix := "QRK" if is_quark else "PRO"
+		mods.append({
+			"id": "paradox_" + protosynthesis_stat,
+			"kind": "paradox",
+			"abbr": p_abbr,
+			"stage": 1,
+			"is_positive": true,
+			"label": "%s %s" % [prefix, p_abbr],
+			"compact": "%s·%s" % [prefix, p_abbr],
+		})
+
+	if not beast_boost_stat.is_empty() and beast_boost_bonus > 0.0:
+		var bb_abbr := get_hud_stat_abbr(beast_boost_stat)
+		var bb_pct := int(round(clampf(beast_boost_bonus, 0.0, 0.45) * 100.0))
+		mods.append({
+			"id": "beast_" + beast_boost_stat,
+			"kind": "beast",
+			"abbr": bb_abbr,
+			"stage": maxi(1, int(round(beast_boost_bonus / 0.15))),
+			"is_positive": true,
+			"label": "BB %s+%d%%" % [bb_abbr, bb_pct],
+			"compact": "BB %s" % bb_abbr,
+		})
+
+	if _focus_energy_active:
+		mods.append({
+			"id": "crit",
+			"kind": "crit",
+			"abbr": "CRT",
+			"stage": 2,
+			"is_positive": true,
+			"label": "CRIT +2",
+			"compact": "CRT+2",
+		})
+
+	return mods
+
+
+func has_active_hud_stat_modifiers() -> bool:
+	for key in ["atk", "def", "sp_atk", "sp_def", "spd", "acc", "eva"]:
+		if int(stat_stages.get(key, 0)) != 0:
+			return true
+	for raw_dk in _timed_stat_debuffs.keys():
+		var entry: Dictionary = _timed_stat_debuffs[raw_dk] as Dictionary
+		if float(entry.get("time_left", 0.0)) > 0.0:
+			return true
+	if protosynthesis_active and not protosynthesis_stat.is_empty():
+		return true
+	if not beast_boost_stat.is_empty() and beast_boost_bonus > 0.0:
+		return true
+	return _focus_energy_active
 
 
 func is_focus_energy_active() -> bool:
@@ -1589,7 +1715,9 @@ func try_apply_status(status_input: Variant) -> bool:
 	# Type immunities
 	if (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")):
 		return false
-	if new_status == StatusCondition.BURN and has_type("fire"):
+	if new_status == StatusCondition.BURN and (has_type("fire") or has_ability("water_veil")):
+		if has_ability("water_veil"):
+			_emit_callout("WATER VEIL!", Color("#5CE1FF"), Vector2(0, -10))
 		return false
 	if new_status == StatusCondition.PARALYSIS and has_type("electric"):
 		return false
@@ -2349,11 +2477,13 @@ func get_pb_ranked_move_speed_mps() -> float:
 
 
 func get_pb_ranked_auto_dodge_chance() -> float:
-	# PB Ranked exact auto-dodge chance: clamp(Speed / 260.0, 0.05, 0.75)
+	# Level-normalized PB Ranked auto-dodge chance so Speed differentiates fast vs. slow creatures
+	# from Lv.1 to Lv.100 without every late-game tank capping out at 75%!
 	var eff_spd: float = float(spd) * get_stat_stage_multiplier("spd")
 	if status == StatusCondition.PARALYSIS:
 		eff_spd *= 0.50
-	return clampf(eff_spd / 260.0, 0.05, 0.75)
+	var denom: float = maxf(260.0, 200.0 + float(maxi(1, level)) * 3.4)
+	return clampf(eff_spd / denom, 0.05, 0.55)
 
 
 func get_move_cooldown_max(move_id: String) -> float:
@@ -2394,16 +2524,26 @@ func start_move_cooldown(move_data: MoveVFXData) -> float:
 			pb_protect_escalation_uses += 1
 		else:
 			pb_protect_escalation_uses = 0
+		# Apply weather-speed abilities (Swift Swim/Chlorophyll/Sand Rush/Slush Rush), Prankster, Protosynthesis Speed, etc.
+		var pb_ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, move_data)
+		cd *= float(pb_ab_mods.get("cooldown_mult", 1.0))
 		if is_primal_awakened:
 			cd *= PRIMAL_COOLDOWN_MULT
-		if protosynthesis_active and (protosynthesis_stat == "spd" or protosynthesis_stat == "spe"):
-			cd *= 0.80 # -20% CD from Protosynthesis (Speed)
 		var pb_relic_mods := RelicManager.on_cooldown_calc(self, move_data)
 		cd *= float(pb_relic_mods.get("cooldown_mult", 1.0))
 		if is_apex_overdrive:
 			cd *= 0.80 # +20% cast speed on final boss head
 		if _salac_haste_timer > 0.0:
 			cd *= 0.80
+		if _sticky_web_debuffed:
+			cd /= 0.80 # -20% cooldown recovery speed
+		if status == StatusCondition.PARALYSIS:
+			cd /= 0.65 # -35% cooldown recovery speed
+		if GameState.has_side_screen(get_battle_side(), "tailwind"):
+			cd /= 1.35 # +35% cooldown recovery speed
+		if GameState.is_trick_room_active():
+			var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
+			cd *= tr_ratio # Slow battlers recover faster under Trick Room
 		cd = maxf(cd, MIN_MOVE_COOLDOWN_SEC)
 	else:
 		cd = get_effective_move_cooldown(move_data.cooldown, move_data)
@@ -2414,14 +2554,22 @@ func start_move_cooldown(move_data: MoveVFXData) -> float:
 	return cd
 
 
-func resolve_pb_ranked_hit(move_data: MoveVFXData, target: ArenaBattler, extra_power_mult: float = 1.0) -> Dictionary:
+func resolve_pb_ranked_hit(move_data: MoveVFXData, target: ArenaBattler, extra_power_mult: float = 1.0, is_followup_beam_tick: bool = false, attack_uid: int = -1) -> Dictionary:
 	if move_data == null:
 		return { "ok": false, "damage": 0 }
 	var prev_mult := pb_damage_multiplier
+	var prev_suppress := _suppress_secondary_tick_procs
+	var prev_beam_uid := _active_beam_uid
 	if not is_equal_approx(extra_power_mult, 1.0):
 		pb_damage_multiplier *= extra_power_mult
+	_suppress_secondary_tick_procs = is_followup_beam_tick
+	_active_beam_uid = attack_uid
+	if is_instance_valid(target) and not is_followup_beam_tick and target._beam_endured_uid != attack_uid:
+		target._beam_endured_uid = -1
 	var res := _execute_move_impact(move_data, target, false)
 	pb_damage_multiplier = prev_mult
+	_suppress_secondary_tick_procs = prev_suppress
+	_active_beam_uid = prev_beam_uid
 	return res
 
 
@@ -2775,8 +2923,11 @@ func try_trigger_weakness_policy(type_effectiveness: float) -> bool:
 		return false
 	consume_held_item()
 	_weakness_policy_active = true
+	# Authentic Pokémon Weakness Policy: +2 Atk & +2 Sp. Atk stat stages (respects Haze, Unaware & +6 cap!)
+	modify_stat_stage("atk", 2, false)
+	modify_stat_stage("sp_atk", 2, false)
 	_flash_tint(Color(1.0, 0.44, 0.16, 1.0))
-	_spawn_callout("WEAKNESS POLICY x2!", Color(1.0, 0.56, 0.20))
+	_spawn_callout("WEAKNESS POLICY +2 ATK/SPA!", Color(1.0, 0.56, 0.20))
 	return true
 
 
@@ -3338,15 +3489,18 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		_emit_callout("HIT %d TIMES!" % hits_landed, Color(0.96, 0.88, 0.42), Vector2(0, -18))
 
 	# 3. Post-hit Effects (AbilityManager & RelicManager on_after_hit, Drain, Recoil, Flinch, Secondary Status, Hazards, Pivot)
+	# On sustained beam follow-up ticks (#2-#3), skip repeating once-per-cast recoil/status/relic/ability procs!
 	var total_hit_dmg: int = total_dealt + total_sub_dealt
 	var strip_secondaries: bool = bool(ab_before.get("strip_secondaries", false))
-	if total_dealt > 0:
+	var is_beam_followup: bool = _suppress_secondary_tick_procs
+	if total_dealt > 0 and not is_beam_followup:
 		AbilityManager.on_after_hit(self, target, move_data, total_dealt)
-	if total_hit_dmg > 0:
+	if total_hit_dmg > 0 and not is_beam_followup:
 		RelicManager.on_after_hit(self, target, move_data, total_hit_dmg, { "strip_secondaries": strip_secondaries, "direct_damage": total_dealt })
 
 	if total_hit_dmg > 0 and state != State.FAINT and hp > 0:
-		add_primal_charge(14.0 + (12.0 if any_crit else 0.0))
+		var charge_gain: float = 14.0 + (12.0 if any_crit else 0.0)
+		add_primal_charge(charge_gain * (0.34 if is_beam_followup else 1.0))
 	var drained: int = 0
 	var recoil_taken: int = 0
 	if total_hit_dmg > 0:
@@ -3370,7 +3524,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if hp <= 0:
 					_handle_faint(null)
 
-		if total_dealt > 0 and not strip_secondaries:
+		if total_dealt > 0 and not strip_secondaries and not is_beam_followup:
 			_apply_move_secondary_status(move_data, target)
 			_apply_move_stat_changes(move_data, target)
 			if move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
@@ -3383,20 +3537,21 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if not tgt_held.is_empty() and GameState.is_berry_item(tgt_held):
 					target.consume_held_item()
 					target._emit_callout("BERRY INCINERATED!", Color(1.0, 0.44, 0.18), Vector2(0, -16))
-		elif not strip_secondaries:
+		elif not strip_secondaries and not is_beam_followup:
 			_apply_move_stat_changes(move_data, null)
 
-		_apply_move_hazard_effects(move_data)
-		if move_data.grants_focus_energy and hp > 0:
-			apply_focus_energy()
-		if state != State.FAINT and hp > 0:
-			if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
-				target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
-				forced_switch_requested.emit(target, move_data.move_id)
-			if move_data.triggers_baton_pass:
-				execute_baton_pass()
-			elif move_data.triggers_pivot_switch:
-				execute_pivot_switch(move_data)
+		if not is_beam_followup:
+			_apply_move_hazard_effects(move_data)
+			if move_data.grants_focus_energy and hp > 0:
+				apply_focus_energy()
+			if state != State.FAINT and hp > 0:
+				if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
+					target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
+					forced_switch_requested.emit(target, move_data.move_id)
+				if move_data.triggers_baton_pass:
+					execute_baton_pass()
+				elif move_data.triggers_pivot_switch:
+					execute_pivot_switch(move_data)
 
 	var out_res: Dictionary = {
 		"ok": true,
@@ -3505,14 +3660,22 @@ func take_damage(
 	if move_data == null:
 		var def_relic := RelicManager.get_relic_data(get_held_item_id())
 		var inc_m := float(def_relic.get("incoming_dmg_mult", 1.0))
-		if inc_m > 0.0 and inc_m < 1.0:
+		if inc_m > 0.0 and not is_equal_approx(inc_m, 1.0):
 			dmg_f *= inc_m
 
 	var damage: int = maxi(1, int(round(dmg_f)))
 
+	# Single-cast Endure continuity across sustained multi-tick beams:
+	# If Sturdy / Focus Sash / Amber Stasis / Monarch's Band saved us on tick #1 of a beam, ticks #2-#3 of that same beam cannot bypass it!
+	var beam_uid_now: int = attacker._active_beam_uid if is_instance_valid(attacker) else -1
+	if beam_uid_now >= 0 and _beam_endured_uid == beam_uid_now and damage >= hp and hp >= 1:
+		damage = hp - 1
+
 	# Sturdy: blocked by Mold Breaker
 	if not ignore_ability and ability.to_lower() == "sturdy" and was_full_hp and damage >= hp and hp > 1:
 		damage = hp - 1
+		if beam_uid_now >= 0:
+			_beam_endured_uid = beam_uid_now
 		_spawn_callout("STURDY!", Color(0.84, 0.88, 0.96))
 
 	# Amber Stasis (1x per battle): Ambrix freezes lethal or sub-20% heavy impact in golden resin!
@@ -3520,21 +3683,29 @@ func take_damage(
 		var stasis_res := AbilityManager.on_lethal_stasis_check(self, attacker, damage, was_full_hp)
 		if bool(stasis_res.get("triggered", false)):
 			damage = int(stasis_res["damage"])
+			if beam_uid_now >= 0:
+				_beam_endured_uid = beam_uid_now
 
 	# Focus Sash (via RelicManager): after Sturdy & Amber Stasis, ignores Mold Breaker
 	var sash_res := RelicManager.on_lethal_check(self, damage, was_full_hp)
 	if bool(sash_res.get("triggered", false)):
 		damage = int(sash_res["damage"])
+		if beam_uid_now >= 0:
+			_beam_endured_uid = beam_uid_now
 
 	# Move-based Endure: survive lethal hit with 1 HP remaining
 	if is_enduring() and damage >= hp and hp >= 1:
 		damage = hp - 1
+		if beam_uid_now >= 0:
+			_beam_endured_uid = beam_uid_now
 		_spawn_callout("ENDURED!", Color(1.0, 0.84, 0.36))
 
 	# High-Bond Camp Loyalty Endure (strictly disabled inside competitive Battle Tower!)
 	if is_player and damage >= hp and hp > 1 and CampBondingUI.can_trigger_loyalty_endure(friendship, _loyalty_endure_used, is_battle_tower_match):
 		_loyalty_endure_used = true
 		damage = hp - 1
+		if beam_uid_now >= 0:
+			_beam_endured_uid = beam_uid_now
 		_spawn_callout("%s ENDURED OUT OF LOYALTY!" % display_name.to_upper(), Color(1.0, 0.62, 0.80))
 
 	hp = maxi(0, hp - damage)
@@ -3546,7 +3717,10 @@ func take_damage(
 		_last_attacker = attacker
 	if hp > 0 and damage > 0:
 		var pct_taken: float = float(damage) / float(maxi(1, max_hp))
-		add_primal_charge(10.0 + clampf(pct_taken * 24.0, 0.0, 18.0))
+		var def_charge: float = 10.0 + clampf(pct_taken * 24.0, 0.0, 18.0)
+		if is_instance_valid(attacker) and attacker._suppress_secondary_tick_procs:
+			def_charge *= 0.34
+		add_primal_charge(def_charge)
 		# Heavy hit (>= 25% max HP) wakes a sleeping battler early
 		if status == StatusCondition.SLEEP and pct_taken >= 0.25:
 			clear_status()
@@ -3670,10 +3844,15 @@ func _calculate_move_damage(
 	if stab <= 1.0 and bool(ab_ctx.get("grant_extra_stab", false)):
 		stab = 1.5
 
-	var dmg: float = base_dmg * stab * eff * float(ab_ctx.get("damage_mult", 1.0)) * float(relic_ctx.get("damage_mult", 1.0))
+	# Compress extreme postgame non-STAB/non-Eff/non-Crit bonus stacking above 2.5x so synergistic builds feel
+	# strong without turning postgame bouts into uninteractive 1-shot rocket tag!
+	var stacked_bonus_mult: float = float(ab_ctx.get("damage_mult", 1.0)) * float(relic_ctx.get("damage_mult", 1.0))
 	if is_shadow:
-		dmg *= ExclusiveAnomaliesDB.SHADOW_OUTGOING_DAMAGE_MULT # +20% outgoing damage from Shadow Aura
-	dmg *= FieldEffectManager.get_move_damage_multiplier(move_data.move_id, eff_move_type)
+		stacked_bonus_mult *= ExclusiveAnomaliesDB.SHADOW_OUTGOING_DAMAGE_MULT # +20% outgoing damage from Shadow Aura
+	stacked_bonus_mult *= FieldEffectManager.get_move_damage_multiplier(move_data.move_id, eff_move_type)
+	if stacked_bonus_mult > 2.5:
+		stacked_bonus_mult = 2.5 + (stacked_bonus_mult - 2.5) * 0.55
+	var dmg: float = base_dmg * stab * eff * stacked_bonus_mult
 
 	# Tinted Lens (NVE hits deal neutral damage) & Super-Effective Damage Mitigation Abilities
 	# (Solid Amber, Prism Armor, Magma Mantle, Carved Bastion, Heart of the Accord)
@@ -3693,9 +3872,7 @@ func _calculate_move_damage(
 	if move_data.removes_held_item and is_instance_valid(target) and not target.get_held_item_id().is_empty() and not target.is_multitype_plate_locked():
 		dmg *= 1.5
 
-	# Weakness Policy: 2.0x outgoing Physical / Special damage
-	if _weakness_policy_active and (move_data.category == MoveVFXData.Category.PHYSICAL or move_data.category == MoveVFXData.Category.SPECIAL):
-		dmg *= 2.0
+	# Weakness Policy now grants authentic +2 Atk / +2 Sp. Atk stat stages on trigger (Hazeable & respects Unaware).
 
 	# Team Screens (-33% damage; bypassed by Critical Hits and Infiltrator)
 	if target != null and not is_crit and not bool(ab_ctx.get("bypass_screens", false)):

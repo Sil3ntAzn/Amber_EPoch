@@ -35,6 +35,15 @@ var windup_move: MoveVFXData = null
 var windup_target_slot: int = 0
 var active_attack_uid: int = -1
 var queued_move: MoveVFXData = null
+var last_cast_category: MoveVFXData.Category = MoveVFXData.Category.PHYSICAL
+var last_cast_color: Color = Color(1.0, 0.86, 0.42)
+
+
+func set_last_cast_from_move(mv: MoveVFXData) -> void:
+	if mv == null:
+		return
+	last_cast_category = mv.category
+	last_cast_color = MoveDatabase.TYPE_COLORS.get(mv.element_type, Color(1.0, 0.86, 0.42)) as Color
 
 var arena_pos_xz: Vector2 = Vector2.ZERO
 var arena_vel_xz: Vector2 = Vector2.ZERO
@@ -60,6 +69,8 @@ var guard_strain: float = 0.0
 var guard_strain_decay_delay: float = 0.0
 var stagger_immune_timer: float = 0.0
 var guarded_attack_uids: Dictionary = {}
+var ai_evaluated_attack_uids: Dictionary = {}
+var ai_parry_evaluated_uids: Dictionary = {}
 
 var switch_cd: float = 0.0
 var hit_stun_timer: float = 0.0
@@ -88,6 +99,10 @@ static var _sprite_opaque_bounds_cache: Dictionary = {}
 # 3D HD-2D Visual Rig attached directly to this CharacterBody3D
 var billboard: HD2DSpriteBillboard = null
 var overhead_hp_bar: Sprite3D = null
+var overhead_stat_bar: Sprite3D = null
+var _oh_last_stat_sig: String = ""
+var _oh_stat_tex: ImageTexture = null
+var _oh_stat_rows: int = 0
 var protect_barrier: Node3D = null
 var team_ring: MeshInstance3D = null
 var focus_ring: MeshInstance3D = null
@@ -180,6 +195,10 @@ func _build_3d_components() -> void:
 	overhead_hp_bar = _make_overhead_hp_bar()
 	add_child(overhead_hp_bar)
 
+	# Crisp Pixel-Art Overhead Stat-Change Chips (hidden at neutral; auto-shown on buffs/debuffs like PB Ranked!)
+	overhead_stat_bar = _make_overhead_stat_bar()
+	add_child(overhead_stat_bar)
+
 	# Crisp Pixel-Art Hexagonal Energy Barrier shown strictly during real defensive moves (Protect/Detect/Spiky Shield)
 	protect_barrier = _make_pixel_protect_barrier(side == 0)
 	add_child(protect_barrier)
@@ -248,6 +267,7 @@ func _build_3d_components() -> void:
 	_step_dust_mat.albedo_texture = _get_footstep_puff_texture()
 	_step_dust_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_step_dust_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	_step_dust_mat.billboard_keep_scale = true
 	_step_dust_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_step_dust_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_step_dust_mat.albedo_color = Color(0.86, 0.80, 0.68, 0.66)
@@ -311,6 +331,7 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 		_oh_hp_trail = float(battler.hp)
 		_oh_last_hp_q = -1
 		_oh_last_trail_q = -1
+		_oh_last_stat_sig = "__force_refresh__"
 		_update_overhead_hp_bar(0.0)
 		if battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
 			set_fighter_state(FighterState.FAINTED)
@@ -352,6 +373,8 @@ func reset_for_match(start_xz: Vector2) -> void:
 	guard_strain_decay_delay = 0.0
 	stagger_immune_timer = 0.0
 	guarded_attack_uids.clear()
+	ai_evaluated_attack_uids.clear()
+	ai_parry_evaluated_uids.clear()
 	switch_cd = 0.0
 	hit_stun_timer = 0.0
 	ai_think_timer = 0.45 if side == 0 else 0.72
@@ -362,6 +385,7 @@ func reset_for_match(start_xz: Vector2) -> void:
 		_oh_hp_trail = float(battler.hp)
 		_oh_last_hp_q = -1
 		_oh_last_trail_q = -1
+		_oh_last_stat_sig = "__force_refresh__"
 		_update_overhead_hp_bar(0.0)
 		if battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
 			fighter_state = FighterState.FAINTED
@@ -449,14 +473,15 @@ func register_guarded_attack(attack_uid: int) -> void:
 
 
 func prune_guarded_attacks(live_uids: Dictionary) -> void:
-	if guarded_attack_uids.is_empty():
-		return
-	var stale: Array = []
-	for uid in guarded_attack_uids.keys():
-		if not live_uids.has(uid):
-			stale.append(uid)
-	for uid in stale:
-		guarded_attack_uids.erase(uid)
+	for uid_dict in [guarded_attack_uids, ai_evaluated_attack_uids, ai_parry_evaluated_uids]:
+		if uid_dict.is_empty():
+			continue
+		var stale: Array = []
+		for uid in uid_dict.keys():
+			if not live_uids.has(uid):
+				stale.append(uid)
+		for uid in stale:
+			uid_dict.erase(uid)
 
 
 func sync_pos_from_xz(pos_xz: Vector2) -> void:
@@ -606,13 +631,38 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 	_knockback_offset_xz = _knockback_offset_xz.lerp(Vector2.ZERO, clampf(delta * 14.0, 0.0, 1.0))
 
 	var target_lunge := Vector2.ZERO
+	var cast_hop_y := 0.0
+	if windup_move != null:
+		set_last_cast_from_move(windup_move)
+	var cast_cat := last_cast_category
+	var cast_col := last_cast_color
 	if not trio_part_shattered:
 		if fighter_state == FighterState.WINDUP:
-			# Snappy 0.08s attack wind-up recoil backward before lunging forward!
-			target_lunge = -fwd_2d * (0.18 if is_unified_trio_part else 0.24)
+			if cast_cat == MoveVFXData.Category.SPECIAL:
+				# Focused elemental energy gather with subtle micro-tremble & hover lift
+				target_lunge = -fwd_2d * 0.14 + Vector2(sin(anim_t * 68.0) * 0.03, cos(anim_t * 54.0) * 0.02)
+				cast_hop_y = 0.09 + sin(anim_t * 32.0) * 0.02
+			elif cast_cat == MoveVFXData.Category.STATUS:
+				# Rising ceremonial cast anticipation
+				target_lunge = Vector2.ZERO
+				cast_hop_y = 0.12
+			else:
+				# Snappy coiled physical crouch-back anticipation before explosive strike!
+				target_lunge = -fwd_2d * (0.20 if is_unified_trio_part else 0.28)
 		elif fighter_state == FighterState.ACTIVE_ATTACK:
-			target_lunge = fwd_2d * (0.30 if is_unified_trio_part else 0.34)
-	_lunge_offset_xz = _lunge_offset_xz.lerp(target_lunge, clampf(delta * 20.0, 0.0, 1.0))
+			if cast_cat == MoveVFXData.Category.SPECIAL:
+				# Crisp beam/projectile launch recoil kickback!
+				target_lunge = -fwd_2d * 0.20
+				cast_hop_y = 0.06
+			elif cast_cat == MoveVFXData.Category.STATUS:
+				# Graceful cast peak hover!
+				target_lunge = Vector2.ZERO
+				cast_hop_y = 0.20
+			else:
+				# Dynamic forward snap-lunge with mini-leap arc!
+				target_lunge = fwd_2d * (0.34 if is_unified_trio_part else 0.42)
+				cast_hop_y = 0.16
+	_lunge_offset_xz = _lunge_offset_xz.lerp(target_lunge, clampf(delta * 24.0, 0.0, 1.0))
 
 	var is_moving := (not is_unified_trio_part) and arena_vel_xz.length_squared() > 0.16 and fighter_state in [FighterState.IDLE_MOVE, FighterState.DODGING]
 	if is_instance_valid(_step_dust):
@@ -640,21 +690,35 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 					var crack_pulse := 0.78 + 0.20 * sin(anim_t * 5.2 + float(trio_part_slot))
 					trio_crack_overlay.modulate = Color(1.0, 0.58, 0.34, crack_pulse)
 		else:
-			# Crisp BW2/PMD rhythmic idle breathing + hop-step + coiled wind-up squash/stretch anchored to feet
+			# Crisp BW2/PMD rhythmic idle breathing + hop-step + fluid category-aware squash/stretch anchored to feet
 			var phase_off := float(side) * 1.9 + float(slot_index) * 1.2
 			var breath := sin(anim_t * 4.0 + phase_off)
-			var hop_y := absf(sin(anim_t * 11.2 + phase_off)) * 0.10 if is_moving else maxf(0.0, breath) * 0.032
+			var hop_y := (absf(sin(anim_t * 11.2 + phase_off)) * 0.10 if is_moving else maxf(0.0, breath) * 0.032) + cast_hop_y
 			var total_off := _knockback_offset_xz + _lunge_offset_xz
 			billboard.position = Vector3(total_off.x, hop_y, total_off.y)
 			var sy := 1.0 + breath * 0.036
 			var sx := 1.0 - breath * 0.020
 			if fighter_state == FighterState.WINDUP:
-				sx = 1.09
-				sy = 0.90
+				if cast_cat == MoveVFXData.Category.SPECIAL:
+					sx = 0.94 + sin(anim_t * 42.0) * 0.03
+					sy = 1.06 - sin(anim_t * 42.0) * 0.03
+				elif cast_cat == MoveVFXData.Category.STATUS:
+					sx = 0.92
+					sy = 1.10
+				else:
+					sx = 1.14
+					sy = 0.85
 			elif fighter_state == FighterState.ACTIVE_ATTACK:
-				sx = 0.92
-				sy = 1.08
-			billboard.scale = Vector3(sx, sy, 1.0)
+				if cast_cat == MoveVFXData.Category.SPECIAL:
+					sx = 1.11
+					sy = 0.90
+				elif cast_cat == MoveVFXData.Category.STATUS:
+					sx = 0.90
+					sy = 1.13
+				else:
+					sx = 0.88
+					sy = 1.12
+			billboard.scale = billboard.scale.lerp(Vector3(sx, sy, 1.0), clampf(delta * 22.0, 0.0, 1.0))
 			match fighter_state:
 				FighterState.DODGING:
 					billboard.base_modulate = Color(0.55, 0.96, 1.0, 0.72) if is_player() else Color(1.0, 0.82, 0.55, 0.72)
@@ -665,8 +729,10 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 				FighterState.STAGGERED:
 					billboard.base_modulate = Color(1.0, 0.64, 0.54, 1.0)
 				FighterState.WINDUP:
-					var pulse := 1.12 + 0.16 * sin(anim_t * 32.0)
-					billboard.base_modulate = Color(pulse, pulse, 1.0, 1.0)
+					var pulse := 1.08 + 0.16 * sin(anim_t * 34.0)
+					billboard.base_modulate = Color.WHITE.lerp(cast_col.lightened(0.35), 0.34) * Color(pulse, pulse, pulse, 1.0)
+				FighterState.ACTIVE_ATTACK:
+					billboard.base_modulate = Color.WHITE.lerp(cast_col.lightened(0.45), 0.24)
 				_:
 					# Subtle soft crimson highlight tint on enemy fighter during Mirror Matches,
 					# or +8% unshaded brightness lift for Shiny battlers on warm/dark arenas!
@@ -732,9 +798,6 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 		var want_ov := _idle_overdrive_forced or battler.is_primal_awakened
 		if want_ov != _idle_overdrive_applied:
 			_apply_idle_overdrive_state(want_ov)
-
-	if is_instance_valid(windup_light):
-		windup_light.light_energy = 1.05 if fighter_state == FighterState.WINDUP else 0.0
 
 	_update_overhead_hp_bar(delta)
 
@@ -1335,6 +1398,8 @@ func _update_overhead_hp_bar(delta: float) -> void:
 	# 1v3 Story Trio Boss tracks all 3 parts cleanly in the top-right Triad Boss HUD — NEVER show 3 cluttered mini-HP bars on the floor!
 	if is_unified_trio_part or not is_instance_valid(battler) or not is_alive():
 		overhead_hp_bar.visible = false
+		if is_instance_valid(overhead_stat_bar):
+			overhead_stat_bar.visible = false
 		return
 	overhead_hp_bar.visible = true
 	var max_v := maxf(1.0, float(battler.max_hp))
@@ -1373,10 +1438,234 @@ func _update_overhead_hp_bar(delta: float) -> void:
 			var sp_top := cam.unproject_position(top_w)
 			target_sp = Vector2(sp_center.x, sp_top.y - 6.5)
 		overhead_hp_bar.global_position = cam.project_position(target_sp, z_depth)
+		_update_overhead_stat_bar(cam, target_sp, z_depth, total_off, cx_off)
 	else:
 		var fallback_y := 0.14 if _anchor_hp_below_ring else (_visual_top_m + 0.24)
 		var fallback_z := (total_off.y + 1.05) if _anchor_hp_below_ring else total_off.y
 		overhead_hp_bar.position = Vector3(total_off.x + cx_off, fallback_y, fallback_z)
+		_update_overhead_stat_bar(null, Vector2.ZERO, 0.0, total_off, cx_off)
+
+
+const _OH_GLYPHS_3X5: Dictionary = {
+	"A": [0b010, 0b101, 0b111, 0b101, 0b101],
+	"B": [0b110, 0b101, 0b110, 0b101, 0b110],
+	"C": [0b011, 0b100, 0b100, 0b100, 0b011],
+	"D": [0b110, 0b101, 0b101, 0b101, 0b110],
+	"E": [0b111, 0b100, 0b110, 0b100, 0b111],
+	"F": [0b111, 0b100, 0b110, 0b100, 0b100],
+	"G": [0b011, 0b100, 0b101, 0b101, 0b011],
+	"H": [0b101, 0b101, 0b111, 0b101, 0b101],
+	"I": [0b111, 0b010, 0b010, 0b010, 0b111],
+	"K": [0b101, 0b101, 0b110, 0b101, 0b101],
+	"L": [0b100, 0b100, 0b100, 0b100, 0b111],
+	"M": [0b101, 0b111, 0b111, 0b101, 0b101],
+	"N": [0b110, 0b101, 0b101, 0b101, 0b101],
+	"O": [0b010, 0b101, 0b101, 0b101, 0b010],
+	"P": [0b110, 0b101, 0b110, 0b100, 0b100],
+	"Q": [0b010, 0b101, 0b101, 0b111, 0b011],
+	"R": [0b110, 0b101, 0b110, 0b101, 0b101],
+	"S": [0b011, 0b100, 0b010, 0b001, 0b110],
+	"T": [0b111, 0b010, 0b010, 0b010, 0b010],
+	"U": [0b101, 0b101, 0b101, 0b101, 0b111],
+	"V": [0b101, 0b101, 0b101, 0b101, 0b010],
+	"W": [0b101, 0b101, 0b111, 0b111, 0b101],
+	"X": [0b101, 0b101, 0b010, 0b101, 0b101],
+	"Y": [0b101, 0b101, 0b010, 0b010, 0b010],
+	"Z": [0b111, 0b001, 0b010, 0b100, 0b111],
+	"0": [0b111, 0b101, 0b101, 0b101, 0b111],
+	"1": [0b010, 0b110, 0b010, 0b010, 0b111],
+	"2": [0b110, 0b001, 0b010, 0b100, 0b111],
+	"3": [0b110, 0b001, 0b010, 0b001, 0b110],
+	"4": [0b101, 0b101, 0b111, 0b001, 0b001],
+	"5": [0b111, 0b100, 0b110, 0b001, 0b110],
+	"6": [0b011, 0b100, 0b111, 0b101, 0b111],
+	"7": [0b111, 0b001, 0b010, 0b010, 0b010],
+	"8": [0b111, 0b101, 0b111, 0b101, 0b111],
+	"9": [0b111, 0b101, 0b111, 0b001, 0b110],
+	"+": [0b000, 0b010, 0b111, 0b010, 0b000],
+	"-": [0b000, 0b000, 0b111, 0b000, 0b000],
+	"%": [0b101, 0b001, 0b010, 0b100, 0b101],
+	"·": [0b000, 0b000, 0b010, 0b000, 0b000],
+	" ": [0b000, 0b000, 0b000, 0b000, 0b000],
+}
+
+
+func _make_overhead_stat_bar() -> Sprite3D:
+	var sp := Sprite3D.new()
+	sp.name = "OverheadStatBar"
+	sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp.shaded = false
+	sp.double_sided = true
+	sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	sp.no_depth_test = true
+	sp.pixel_size = 0.025
+	sp.render_priority = 13
+	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sp.visible = false
+	return sp
+
+
+func _draw_oh_pixel_glyph(img: Image, ch: String, ox: int, oy: int, col: Color) -> int:
+	var rows: Array = _OH_GLYPHS_3X5.get(ch, _OH_GLYPHS_3X5[" "]) as Array
+	var iw := img.get_width()
+	var ih := img.get_height()
+	for r in range(5):
+		var bits: int = int(rows[r])
+		for c in range(3):
+			if (bits & (1 << (2 - c))) != 0:
+				var px := ox + c
+				var py := oy + r
+				if px >= 0 and px < iw and py >= 0 and py < ih:
+					img.set_pixel(px, py, col)
+	return 4
+
+
+func _draw_oh_arrow(img: Image, ox: int, oy: int, kind: String, is_up: bool, col: Color) -> void:
+	var iw := img.get_width()
+	var ih := img.get_height()
+	var pts: Array[Vector2i] = []
+	if kind == "paradox" or kind == "beast" or kind == "crit":
+		pts = [Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 3)]
+	elif is_up:
+		pts = [Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 3)]
+	else:
+		pts = [Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 3)]
+	if kind == "stage" or kind == "timed_debuff":
+		if is_up:
+			pts = [Vector2i(1, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(0, 3), Vector2i(2, 3)]
+		else:
+			pts = [Vector2i(0, 1), Vector2i(2, 1), Vector2i(0, 2), Vector2i(1, 2), Vector2i(2, 2), Vector2i(1, 3)]
+	for pt in pts:
+		var px := ox + pt.x
+		var py := oy + pt.y
+		if px >= 0 and px < iw and py >= 0 and py < ih:
+			img.set_pixel(px, py, col)
+
+
+func _rebuild_overhead_stat_texture(mods: Array[Dictionary]) -> void:
+	if not is_instance_valid(overhead_stat_bar):
+		return
+	var shown: Array[Dictionary] = []
+	for m in mods:
+		if shown.size() >= 6:
+			break
+		shown.append(m)
+	if shown.is_empty():
+		overhead_stat_bar.visible = false
+		_oh_stat_rows = 0
+		return
+
+	# Pack up to 3 crisp micro-chips per row so overhead width stays compact above the HP bar
+	var per_row := 2 if shown.size() <= 4 else 3
+	var rows: Array[Array] = []
+	var row_widths: Array[int] = []
+	var cur_row: Array = []
+	var cur_w := 0
+	for m in shown:
+		var txt := str(m.get("compact", "")).to_upper()
+		var chip_w := 2 + 3 + 1 + txt.length() * 4 + 1 # border+pad + 3px arrow + gap + chars + pad+border
+		if cur_row.size() >= per_row:
+			rows.append(cur_row)
+			row_widths.append(cur_w)
+			cur_row = []
+			cur_w = 0
+		cur_row.append({ "mod": m, "txt": txt, "w": chip_w })
+		cur_w += chip_w + (2 if cur_row.size() > 1 else 0)
+	if not cur_row.is_empty():
+		rows.append(cur_row)
+		row_widths.append(cur_w)
+
+	var chip_h := 9
+	var row_gap := 1
+	var max_w := 1
+	for rw in row_widths:
+		max_w = maxi(max_w, rw)
+	var total_h := rows.size() * chip_h + maxi(0, rows.size() - 1) * row_gap
+	_oh_stat_rows = rows.size()
+
+	var img := Image.create(max_w, total_h, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	for ri in range(rows.size()):
+		var r_items: Array = rows[ri]
+		var ox := (max_w - row_widths[ri]) / 2
+		var oy := ri * (chip_h + row_gap)
+		for it_v in r_items:
+			var it: Dictionary = it_v as Dictionary
+			var m: Dictionary = it["mod"] as Dictionary
+			var txt: String = str(it["txt"])
+			var cw: int = int(it["w"])
+			var kind := str(m.get("kind", "stage"))
+			var is_up := bool(m.get("is_positive", true))
+			var stg := int(m.get("stage", 0))
+			var bg := Color(0.05, 0.18, 0.13, 0.94)
+			var bd := Color(0.28, 0.95, 0.62, 0.98)
+			var fg := Color(0.94, 1.0, 0.96, 1.0)
+			if kind == "paradox" or kind == "crit":
+				bg = Color(0.20, 0.14, 0.04, 0.94)
+				bd = Color(1.0, 0.80, 0.28, 0.98)
+				fg = Color(1.0, 0.97, 0.82, 1.0)
+			elif kind == "beast":
+				bg = Color(0.18, 0.06, 0.24, 0.94)
+				bd = Color(0.90, 0.44, 1.0, 0.98)
+				fg = Color(0.98, 0.92, 1.0, 1.0)
+			elif kind == "timed_debuff":
+				bg = Color(0.24, 0.10, 0.04, 0.94)
+				bd = Color(1.0, 0.56, 0.26, 0.98)
+				fg = Color(1.0, 0.94, 0.86, 1.0)
+			elif is_up and stg >= 4:
+				bg = Color(0.15, 0.22, 0.05, 0.94)
+				bd = Color(1.0, 0.88, 0.30, 0.98)
+				fg = Color(1.0, 0.98, 0.84, 1.0)
+			elif not is_up:
+				bg = Color(0.26, 0.07, 0.09, 0.94)
+				bd = Color(1.0, 0.38, 0.34, 0.98)
+				fg = Color(1.0, 0.92, 0.92, 1.0)
+
+			for yy in range(chip_h):
+				for xx in range(cw):
+					if (xx == 0 or xx == cw - 1) and (yy == 0 or yy == chip_h - 1):
+						continue
+					var px := ox + xx
+					var py := oy + yy
+					if px < 0 or px >= max_w or py < 0 or py >= total_h:
+						continue
+					if xx == 0 or xx == cw - 1 or yy == 0 or yy == chip_h - 1:
+						img.set_pixel(px, py, bd)
+					else:
+						img.set_pixel(px, py, bg)
+
+			_draw_oh_arrow(img, ox + 2, oy + 2, kind, is_up, bd)
+			var gx := ox + 6
+			for ci in range(txt.length()):
+				gx += _draw_oh_pixel_glyph(img, txt.substr(ci, 1), gx, oy + 2, fg)
+			ox += cw + 2
+
+	_oh_stat_tex = ImageTexture.create_from_image(img)
+	overhead_stat_bar.texture = _oh_stat_tex
+	overhead_stat_bar.visible = true
+
+
+func _update_overhead_stat_bar(cam: Camera3D, hp_sp: Vector2, z_depth: float, total_off: Vector2, cx_off: float) -> void:
+	if not is_instance_valid(overhead_stat_bar) or not is_instance_valid(battler):
+		return
+	var mods := battler.get_active_hud_stat_modifiers()
+	var sig_parts: PackedStringArray = []
+	for m in mods:
+		sig_parts.append(str(m.get("compact", "")))
+	var sig := "|".join(sig_parts)
+	if sig != _oh_last_stat_sig:
+		_oh_last_stat_sig = sig
+		_rebuild_overhead_stat_texture(mods)
+	if not overhead_stat_bar.visible:
+		return
+	var row_px := 5.5 + float(maxi(0, _oh_stat_rows - 1)) * 4.5
+	if cam != null and is_inside_tree():
+		var stat_sp := Vector2(hp_sp.x, hp_sp.y + (row_px + 2.5)) if _anchor_hp_below_ring else Vector2(hp_sp.x, hp_sp.y - (row_px + 2.5))
+		overhead_stat_bar.global_position = cam.project_position(stat_sp, z_depth)
+	else:
+		var dy := -0.22 if _anchor_hp_below_ring else 0.24
+		overhead_stat_bar.position = overhead_hp_bar.position + Vector3(0.0, dy, 0.0)
 
 
 func _redraw_overhead_hp_texture(ratio: float, trail_r: float) -> void:

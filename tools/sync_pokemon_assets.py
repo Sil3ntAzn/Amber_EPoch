@@ -60,6 +60,86 @@ NECROZMA_FORM_SPECS: Dict[int, Dict[str, str]] = {
     10157: {"cry_stem": "cry_800_ultra", "slug": "necrozma_ultra",      "showdown_slug": "necrozma-ultra"},
 }
 
+# Distinct Regional & Alternate Form official .ogg cries (Galarian Birds + Urshifu Rapid Strike)
+WAVE4_REGIONAL_FORM_SPECS: Dict[int, Dict[str, object]] = {
+    10169: {"cry_stem": "cry_144_galar", "slug": "articuno_galar",       "showdown_slug": "articuno-galar",      "fallback_dex": 144, "display_name": "Galarian Articuno"},
+    10170: {"cry_stem": "cry_145_galar", "slug": "zapdos_galar",         "showdown_slug": "zapdos-galar",        "fallback_dex": 145, "display_name": "Galarian Zapdos"},
+    10171: {"cry_stem": "cry_146_galar", "slug": "moltres_galar",        "showdown_slug": "moltres-galar",       "fallback_dex": 146, "display_name": "Galarian Moltres"},
+    10191: {"cry_stem": "cry_892_rapid", "slug": "urshifu_rapid_strike", "showdown_slug": "urshifu-rapidstrike", "fallback_dex": 892, "display_name": "Urshifu (Rapid Strike)"},
+}
+
+# Wave 5 Major Alternate, Primal, Origin & Fusion Form official .ogg cries & Gen 5 sprites
+WAVE5_ALTERNATE_FORM_SPECS: Dict[int, Dict[str, object]] = {
+    10007: {"cry_stem": "cry_487_origin",   "slug": "giratina_origin",  "showdown_slug": "giratina-origin",  "fallback_dex": 487, "display_name": "Giratina (Origin Forme)"},
+    10022: {"cry_stem": "cry_646_black",    "slug": "kyurem_black",     "showdown_slug": "kyurem-black",     "fallback_dex": 646, "display_name": "Black Kyurem"},
+    10023: {"cry_stem": "cry_646_white",    "slug": "kyurem_white",     "showdown_slug": "kyurem-white",     "fallback_dex": 646, "display_name": "White Kyurem"},
+    10077: {"cry_stem": "cry_382_primal",   "slug": "kyogre_primal",    "showdown_slug": "kyogre-primal",    "fallback_dex": 382, "display_name": "Primal Kyogre"},
+    10078: {"cry_stem": "cry_383_primal",   "slug": "groudon_primal",   "showdown_slug": "groudon-primal",   "fallback_dex": 383, "display_name": "Primal Groudon"},
+    10086: {"cry_stem": "cry_720_unbound",  "slug": "hoopa_unbound",    "showdown_slug": "hoopa-unbound",    "fallback_dex": 720, "display_name": "Hoopa Unbound"},
+    10120: {"cry_stem": "cry_718_complete", "slug": "zygarde_complete", "showdown_slug": "zygarde-complete", "fallback_dex": 718, "display_name": "Zygarde (Complete Forme)"},
+    10193: {"cry_stem": "cry_898_ice",      "slug": "calyrex_ice",      "showdown_slug": "calyrex-ice",      "fallback_dex": 898, "display_name": "Calyrex (Ice Rider)"},
+    10194: {"cry_stem": "cry_898_shadow",   "slug": "calyrex_shadow",   "showdown_slug": "calyrex-shadow",   "fallback_dex": 898, "display_name": "Calyrex (Shadow Rider)"},
+    10245: {"cry_stem": "cry_483_origin",   "slug": "dialga_origin",    "showdown_slug": "dialga-origin",    "fallback_dex": 483, "display_name": "Dialga (Origin Forme)"},
+    10246: {"cry_stem": "cry_484_origin",   "slug": "palkia_origin",    "showdown_slug": "palkia-origin",    "fallback_dex": 484, "display_name": "Palkia (Origin Forme)"},
+}
+
+# Wave 5 Remaining Mythical / Special / Pre-Evolution Species (9)
+WAVE5_SPECIES_SPECS: Dict[str, Dict[str, object]] = {
+    "phione":    {"dex_id": 489, "pokeapi_id": 489, "showdown_slug": "phione",    "display_name": "Phione"},
+    "type_null": {"dex_id": 772, "pokeapi_id": 772, "showdown_slug": "typenull",  "display_name": "Type: Null"},
+    "silvally":  {"dex_id": 773, "pokeapi_id": 773, "showdown_slug": "silvally",  "display_name": "Silvally"},
+    "cosmog":    {"dex_id": 789, "pokeapi_id": 789, "showdown_slug": "cosmog",    "display_name": "Cosmog"},
+    "cosmoem":   {"dex_id": 790, "pokeapi_id": 790, "showdown_slug": "cosmoem",   "display_name": "Cosmoem"},
+    "magearna":  {"dex_id": 801, "pokeapi_id": 801, "showdown_slug": "magearna",  "display_name": "Magearna"},
+    "meltan":    {"dex_id": 808, "pokeapi_id": 808, "showdown_slug": "meltan",    "display_name": "Meltan"},
+    "melmetal":  {"dex_id": 809, "pokeapi_id": 809, "showdown_slug": "melmetal",  "display_name": "Melmetal"},
+    "zarude":    {"dex_id": 893, "pokeapi_id": 893, "showdown_slug": "zarude",    "display_name": "Zarude"},
+}
+
+# Wave 4 Completionist Roster (all 40 species -> PokéAPI id + Showdown Gen 5 sprite slug)
+WAVE4_ROSTER_SPECS: Dict[str, Dict[str, object]] = {
+    "raikou":         {"dex_id": 243,  "pokeapi_id": 243,   "showdown_slug": "raikou",         "display_name": "Raikou"},
+    "entei":          {"dex_id": 244,  "pokeapi_id": 244,   "showdown_slug": "entei",          "display_name": "Entei"},
+    "tornadus":       {"dex_id": 641,  "pokeapi_id": 641,   "showdown_slug": "tornadus",       "display_name": "Tornadus"},
+    "thundurus":      {"dex_id": 642,  "pokeapi_id": 642,   "showdown_slug": "thundurus",      "display_name": "Thundurus"},
+    "articuno_galar": {"dex_id": 144,  "pokeapi_id": 10169, "showdown_slug": "articuno-galar", "display_name": "Galarian Articuno"},
+    "zapdos_galar":   {"dex_id": 145,  "pokeapi_id": 10170, "showdown_slug": "zapdos-galar",   "display_name": "Galarian Zapdos"},
+    "moltres_galar":  {"dex_id": 146,  "pokeapi_id": 10171, "showdown_slug": "moltres-galar",  "display_name": "Galarian Moltres"},
+    "mew":            {"dex_id": 151,  "pokeapi_id": 151,   "showdown_slug": "mew",            "display_name": "Mew"},
+    "manaphy":        {"dex_id": 490,  "pokeapi_id": 490,   "showdown_slug": "manaphy",        "display_name": "Manaphy"},
+    "keldeo":         {"dex_id": 647,  "pokeapi_id": 647,   "showdown_slug": "keldeo",         "display_name": "Keldeo"},
+    "genesect":       {"dex_id": 649,  "pokeapi_id": 649,   "showdown_slug": "genesect",       "display_name": "Genesect"},
+    "jirachi":        {"dex_id": 385,  "pokeapi_id": 385,   "showdown_slug": "jirachi",        "display_name": "Jirachi"},
+    "meloetta":       {"dex_id": 648,  "pokeapi_id": 648,   "showdown_slug": "meloetta",       "display_name": "Meloetta"},
+    "hoopa":          {"dex_id": 720,  "pokeapi_id": 720,   "showdown_slug": "hoopa",          "display_name": "Hoopa"},
+    "volcanion":      {"dex_id": 721,  "pokeapi_id": 721,   "showdown_slug": "volcanion",      "display_name": "Volcanion"},
+    "marshadow":      {"dex_id": 802,  "pokeapi_id": 802,   "showdown_slug": "marshadow",      "display_name": "Marshadow"},
+    "zeraora":        {"dex_id": 807,  "pokeapi_id": 807,   "showdown_slug": "zeraora",        "display_name": "Zeraora"},
+    "nihilego":       {"dex_id": 793,  "pokeapi_id": 793,   "showdown_slug": "nihilego",       "display_name": "Nihilego"},
+    "buzzwole":       {"dex_id": 794,  "pokeapi_id": 794,   "showdown_slug": "buzzwole",       "display_name": "Buzzwole"},
+    "pheromosa":      {"dex_id": 795,  "pokeapi_id": 795,   "showdown_slug": "pheromosa",      "display_name": "Pheromosa"},
+    "xurkitree":      {"dex_id": 796,  "pokeapi_id": 796,   "showdown_slug": "xurkitree",      "display_name": "Xurkitree"},
+    "celesteela":     {"dex_id": 797,  "pokeapi_id": 797,   "showdown_slug": "celesteela",     "display_name": "Celesteela"},
+    "kartana":        {"dex_id": 798,  "pokeapi_id": 798,   "showdown_slug": "kartana",        "display_name": "Kartana"},
+    "guzzlord":       {"dex_id": 799,  "pokeapi_id": 799,   "showdown_slug": "guzzlord",       "display_name": "Guzzlord"},
+    "stakataka":      {"dex_id": 805,  "pokeapi_id": 805,   "showdown_slug": "stakataka",      "display_name": "Stakataka"},
+    "blacephalon":    {"dex_id": 806,  "pokeapi_id": 806,   "showdown_slug": "blacephalon",    "display_name": "Blacephalon"},
+    "poipole":        {"dex_id": 803,  "pokeapi_id": 803,   "showdown_slug": "poipole",        "display_name": "Poipole"},
+    "naganadel":      {"dex_id": 804,  "pokeapi_id": 804,   "showdown_slug": "naganadel",      "display_name": "Naganadel"},
+    "kubfu":          {"dex_id": 891,  "pokeapi_id": 891,   "showdown_slug": "kubfu",          "display_name": "Kubfu"},
+    "urshifu":        {"dex_id": 892,  "pokeapi_id": 892,   "showdown_slug": "urshifu",        "display_name": "Urshifu"},
+    "okidogi":        {"dex_id": 1014, "pokeapi_id": 1014,  "showdown_slug": "okidogi",        "display_name": "Okidogi"},
+    "munkidori":      {"dex_id": 1015, "pokeapi_id": 1015,  "showdown_slug": "munkidori",      "display_name": "Munkidori"},
+    "fezandipiti":    {"dex_id": 1016, "pokeapi_id": 1016,  "showdown_slug": "fezandipiti",    "display_name": "Fezandipiti"},
+    "pecharunt":      {"dex_id": 1025, "pokeapi_id": 1025,  "showdown_slug": "pecharunt",      "display_name": "Pecharunt"},
+    "walking_wake":   {"dex_id": 1009, "pokeapi_id": 1009,  "showdown_slug": "walkingwake",    "display_name": "Walking Wake"},
+    "iron_leaves":    {"dex_id": 1010, "pokeapi_id": 1010,  "showdown_slug": "ironleaves",     "display_name": "Iron Leaves"},
+    "gouging_fire":   {"dex_id": 1020, "pokeapi_id": 1020,  "showdown_slug": "gougingfire",    "display_name": "Gouging Fire"},
+    "raging_bolt":    {"dex_id": 1021, "pokeapi_id": 1021,  "showdown_slug": "ragingbolt",     "display_name": "Raging Bolt"},
+    "iron_boulder":   {"dex_id": 1022, "pokeapi_id": 1022,  "showdown_slug": "ironboulder",    "display_name": "Iron Boulder"},
+    "iron_crown":     {"dex_id": 1023, "pokeapi_id": 1023,  "showdown_slug": "ironcrown",      "display_name": "Iron Crown"},
+}
+
 # Core & Canon Legendary National Dex IDs automatically synced when sync_pokemon_assets.py runs
 CORE_LEGENDARY_DEX_IDS: Dict[int, str] = {
     144: "articuno",
@@ -93,6 +173,8 @@ CORE_LEGENDARY_DEX_IDS: Dict[int, str] = {
     486: "regigigas",
     487: "giratina",
     488: "cresselia",
+    489: "phione",
+    490: "manaphy",
     491: "darkrai",
     492: "shaymin",
     493: "arceus",
@@ -101,24 +183,54 @@ CORE_LEGENDARY_DEX_IDS: Dict[int, str] = {
     638: "cobalion",
     639: "terrakion",
     640: "virizion",
+    641: "tornadus",
+    642: "thundurus",
     643: "reshiram",
     644: "zekrom",
     645: "landorus",
     646: "kyurem",
+    647: "keldeo",
+    648: "meloetta",
+    649: "genesect",
     716: "xerneas",
     717: "yveltal",
     718: "zygarde",
     719: "diancie",
+    720: "hoopa",
+    721: "volcanion",
+    772: "type_null",
+    773: "silvally",
     785: "tapu_koko",
     786: "tapu_lele",
     787: "tapu_bulu",
     788: "tapu_fini",
+    789: "cosmog",
+    790: "cosmoem",
     791: "solgaleo",
     792: "lunala",
+    793: "nihilego",
+    794: "buzzwole",
+    795: "pheromosa",
+    796: "xurkitree",
+    797: "celesteela",
+    798: "kartana",
+    799: "guzzlord",
     800: "necrozma",
+    801: "magearna",
+    802: "marshadow",
+    803: "poipole",
+    804: "naganadel",
+    805: "stakataka",
+    806: "blacephalon",
+    807: "zeraora",
+    808: "meltan",
+    809: "melmetal",
     888: "zacian",
     889: "zamazenta",
     890: "eternatus",
+    891: "kubfu",
+    892: "urshifu",
+    893: "zarude",
     894: "regieleki",
     895: "regidrago",
     896: "glastrier",
@@ -131,8 +243,18 @@ CORE_LEGENDARY_DEX_IDS: Dict[int, str] = {
     1004: "chi_yu",
     1007: "koraidon",
     1008: "miraidon",
+    1009: "walking_wake",
+    1010: "iron_leaves",
+    1014: "okidogi",
+    1015: "munkidori",
+    1016: "fezandipiti",
     1017: "ogerpon",
+    1020: "gouging_fire",
+    1021: "raging_bolt",
+    1022: "iron_boulder",
+    1023: "iron_crown",
     1024: "terapagos",
+    1025: "pecharunt",
 }
 
 # Protected Amber Epoch originals that MUST NEVER be overwritten
@@ -419,6 +541,22 @@ def parse_roster_manifest(project_root: Path, roster_arg: str) -> List[int]:
 
     _collect(raw)
     return found
+
+
+def is_valid_ogg_vorbis(data: Optional[bytes]) -> bool:
+    """Returns True only if raw bytes are a real Ogg Vorbis stream compatible with Godot AudioStreamOggVorbis."""
+    return bool(data) and len(data) > 128 and (b"OggS" in data[:16]) and (b"vorbis" in data[:64])
+
+
+def _file_is_valid_ogg_vorbis(path: Path) -> bool:
+    if not path.is_file() or path.stat().st_size <= 128:
+        return False
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(64)
+        return (b"OggS" in head[:16]) and (b"vorbis" in head)
+    except Exception:
+        return False
 
 
 def http_get_bytes(url: str, timeout: float = 15.0) -> Optional[bytes]:
@@ -932,7 +1070,328 @@ def sync_legendary_official_cries(
         if form_slug_dst.is_file() and form_slug_dst.stat().st_size > 128:
             write_audio_import(project_root, form_slug_dst, loop=False)
 
+    # Sync Wave 4 Regional & Wave 5 Alternate/Primal/Origin/Fusion Form official .ogg cries
+    combined_form_specs: Dict[int, Dict[str, object]] = {}
+    combined_form_specs.update(WAVE4_REGIONAL_FORM_SPECS)
+    combined_form_specs.update(WAVE5_ALTERNATE_FORM_SPECS)
+    for form_dex, spec in combined_form_specs.items():
+        cry_stem = str(spec["cry_stem"])
+        slug = str(spec["slug"])
+        sd_slug = str(spec.get("showdown_slug", slug.replace("_", "-")))
+        fallback_dex = int(spec["fallback_dex"])
+        form_dst = cries_dir / f"{cry_stem}.ogg"
+        form_slug_dst = cries_dir / f"{slug}.ogg"
+        form_det_dst = cries_dir / f"cry_{form_dex}.ogg"
+        needs_fetch = (
+            force
+            or not _file_is_valid_ogg_vorbis(form_dst)
+            or not _file_is_valid_ogg_vorbis(form_slug_dst)
+            or not _file_is_valid_ogg_vorbis(form_det_dst)
+        )
+        if needs_fetch:
+            fb = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=form_dex))
+            if not is_valid_ogg_vorbis(fb):
+                fb = http_get_bytes(f"https://play.pokemonshowdown.com/audio/cries/{sd_slug}.ogg")
+            if not is_valid_ogg_vorbis(fb):
+                fb = http_get_bytes(POKEAPI_CRY_LEGACY_URL.format(dex_id=form_dex))
+            if not is_valid_ogg_vorbis(fb):
+                fb = http_get_bytes(POKEAPI_CRY_LATEST_URL.format(dex_id=fallback_dex))
+            if is_valid_ogg_vorbis(fb):
+                if force or not _file_is_valid_ogg_vorbis(form_dst):
+                    form_dst.write_bytes(fb)
+                    synced += 1
+                if force or not _file_is_valid_ogg_vorbis(form_slug_dst):
+                    form_slug_dst.write_bytes(fb)
+                if force or not _file_is_valid_ogg_vorbis(form_det_dst):
+                    form_det_dst.write_bytes(fb)
+        for p in (form_dst, form_slug_dst, form_det_dst):
+            if _file_is_valid_ogg_vorbis(p):
+                write_audio_import(project_root, p, loop=False)
+        if _file_is_valid_ogg_vorbis(form_dst):
+            verified += 1
+
     return synced, verified
+
+
+def sync_wave5_sprites_and_metadata(project_root: Path, force: bool = False) -> Tuple[int, int]:
+    """
+    Guarantees all 9 Wave 5 species AND all 11 major Alternate/Primal/Origin/Fusion forms have:
+      1. Crisp 96x96 Gen 5 pixel-art normal & shiny sprites in assets/sprites/battlers/ (lossless, zero mipmaps).
+      2. Official PokeAPI base stats, types, abilities & move pools in data/imported_official_species.json (for the 9 species).
+    """
+    front_dir = project_root / "assets" / "sprites" / "battlers"
+    shiny_dir = front_dir / "shiny"
+    root_dir = project_root / "assets" / "sprites"
+    front_dir.mkdir(parents=True, exist_ok=True)
+    shiny_dir.mkdir(parents=True, exist_ok=True)
+
+    out_json = project_root / "data" / "imported_official_species.json"
+    existing_db: Dict[str, dict] = {}
+    if out_json.is_file():
+        try:
+            loaded = json.loads(out_json.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_db = loaded.get("species", loaded) if "species" in loaded else loaded
+        except Exception:
+            existing_db = {}
+
+    sprites_synced = 0
+    species_added = 0
+    db_dirty = False
+    stat_map_keys = {
+        "hp": "hp",
+        "attack": "atk",
+        "defense": "def",
+        "special-attack": "sp_atk",
+        "special-defense": "sp_def",
+        "speed": "spd",
+    }
+
+    # 1. Sync 9 Wave 5 Species (sprites + official PokeAPI metadata)
+    for slug, spec in WAVE5_SPECIES_SPECS.items():
+        dex_id = int(spec["dex_id"])
+        pokeapi_id = int(spec["pokeapi_id"])
+        sd_slug = str(spec["showdown_slug"])
+        disp_name = str(spec["display_name"])
+
+        front_dst = front_dir / f"{slug}.png"
+        shiny_dst = shiny_dir / f"{slug}.png"
+        if force or not front_dst.is_file():
+            fbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5/{sd_slug}.png")
+            if fbytes is None:
+                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=pokeapi_id))
+            if fbytes:
+                front_dst.write_bytes(fbytes)
+                write_png_import(project_root, front_dst)
+                sprites_synced += 1
+        elif not Path(str(front_dst) + ".import").is_file():
+            write_png_import(project_root, front_dst)
+
+        if force or not shiny_dst.is_file():
+            sbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5-shiny/{sd_slug}.png")
+            if sbytes is None:
+                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=pokeapi_id))
+            if sbytes:
+                shiny_dst.write_bytes(sbytes)
+                write_png_import(project_root, shiny_dst)
+                sprites_synced += 1
+        elif not Path(str(shiny_dst) + ".import").is_file():
+            write_png_import(project_root, shiny_dst)
+
+        if force or slug not in existing_db:
+            raw_bytes = http_get_bytes(POKEAPI_POKEMON_URL.format(dex_id=pokeapi_id))
+            if raw_bytes:
+                try:
+                    payload = json.loads(raw_bytes.decode("utf-8"))
+                    base_stats: Dict[str, int] = {}
+                    for st in payload.get("stats", []):
+                        sname = stat_map_keys.get(str((st.get("stat") or {}).get("name", "")))
+                        if sname:
+                            base_stats[sname] = int(st.get("base_stat", 50))
+                    types = [
+                        str((t.get("type") or {}).get("name", "normal")).capitalize()
+                        for t in sorted(payload.get("types", []), key=lambda x: int(x.get("slot", 99)))
+                    ]
+                    abilities: List[str] = []
+                    hidden_ability = ""
+                    for ab in sorted(payload.get("abilities", []), key=lambda x: int(x.get("slot", 99))):
+                        aname = normalize_id(str((ab.get("ability") or {}).get("name", "")))
+                        if not aname:
+                            continue
+                        if bool(ab.get("is_hidden", False)):
+                            hidden_ability = aname
+                        elif aname not in abilities:
+                            abilities.append(aname)
+                    move_pool: List[str] = []
+                    for mv in payload.get("moves", []):
+                        mname = normalize_id(str((mv.get("move") or {}).get("name", "")))
+                        if mname and mname not in move_pool:
+                            move_pool.append(mname)
+                    existing_db[slug] = {
+                        "dex_id": dex_id,
+                        "national_dex_id": dex_id,
+                        "species_id": slug,
+                        "display_name": disp_name,
+                        "types": types or ["Normal"],
+                        "base_stats": base_stats,
+                        "abilities": abilities,
+                        "hidden_ability": hidden_ability,
+                        "height_dm": int(payload.get("height", 10)),
+                        "weight_hg": int(payload.get("weight", 100)),
+                        "moves": move_pool,
+                    }
+                    species_added += 1
+                    db_dirty = True
+                except Exception as exc:
+                    print(f"[WARN] Wave 5 metadata parse failed for {slug}: {exc}", file=sys.stderr)
+
+    # 2. Sync all 11 Wave 5 Major Alternate, Primal, Origin & Fusion Form Gen 5 sprites
+    for form_dex, spec in WAVE5_ALTERNATE_FORM_SPECS.items():
+        slug = str(spec["slug"])
+        sd_slug = str(spec["showdown_slug"])
+        front_dst = front_dir / f"{slug}.png"
+        shiny_dst = shiny_dir / f"{slug}.png"
+        root_dst = root_dir / f"{slug}.png"
+
+        if force or not front_dst.is_file():
+            fbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5/{sd_slug}.png")
+            if fbytes is None:
+                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=form_dex))
+            if fbytes:
+                front_dst.write_bytes(fbytes)
+                write_png_import(project_root, front_dst)
+                root_dst.write_bytes(fbytes)
+                write_png_import(project_root, root_dst)
+                sprites_synced += 1
+        elif not Path(str(front_dst) + ".import").is_file():
+            write_png_import(project_root, front_dst)
+
+        if force or not shiny_dst.is_file():
+            sbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5-shiny/{sd_slug}.png")
+            if sbytes is None:
+                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=form_dex))
+            if sbytes:
+                shiny_dst.write_bytes(sbytes)
+                write_png_import(project_root, shiny_dst)
+                sprites_synced += 1
+        elif not Path(str(shiny_dst) + ".import").is_file():
+            write_png_import(project_root, shiny_dst)
+
+    if db_dirty:
+        wrapper = {
+            "schema_version": 1,
+            "source": "pokeapi",
+            "species_count": len(existing_db),
+            "species": dict(sorted(existing_db.items())),
+        }
+        out_json.write_text(json.dumps(wrapper, indent=2) + "\n", encoding="utf-8")
+
+    return sprites_synced, species_added
+
+
+def sync_wave4_sprites_and_metadata(project_root: Path, force: bool = False) -> Tuple[int, int]:
+    """
+    Guarantees all 40 Wave 4 Completionist species have:
+      1. Crisp 96x96 Gen 5 pixel-art normal & shiny sprites in assets/sprites/battlers/ (lossless, zero mipmaps).
+      2. Official PokeAPI base stats, types, abilities & move pools in data/imported_official_species.json.
+    """
+    front_dir = project_root / "assets" / "sprites" / "battlers"
+    shiny_dir = front_dir / "shiny"
+    front_dir.mkdir(parents=True, exist_ok=True)
+    shiny_dir.mkdir(parents=True, exist_ok=True)
+
+    out_json = project_root / "data" / "imported_official_species.json"
+    existing_db: Dict[str, dict] = {}
+    if out_json.is_file():
+        try:
+            loaded = json.loads(out_json.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                existing_db = loaded.get("species", loaded) if "species" in loaded else loaded
+        except Exception:
+            existing_db = {}
+
+    sprites_synced = 0
+    species_added = 0
+    db_dirty = False
+
+    stat_map_keys = {
+        "hp": "hp",
+        "attack": "atk",
+        "defense": "def",
+        "special-attack": "sp_atk",
+        "special-defense": "sp_def",
+        "speed": "spd",
+    }
+
+    for slug, spec in WAVE4_ROSTER_SPECS.items():
+        dex_id = int(spec["dex_id"])
+        pokeapi_id = int(spec["pokeapi_id"])
+        sd_slug = str(spec["showdown_slug"])
+        disp_name = str(spec["display_name"])
+
+        front_dst = front_dir / f"{slug}.png"
+        shiny_dst = shiny_dir / f"{slug}.png"
+
+        if force or not front_dst.is_file():
+            fbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5/{sd_slug}.png")
+            if fbytes is None:
+                fbytes = http_get_bytes(POKEAPI_SPRITE_FRONT_URL.format(dex_id=pokeapi_id))
+            if fbytes:
+                front_dst.write_bytes(fbytes)
+                write_png_import(project_root, front_dst)
+                sprites_synced += 1
+        elif not Path(str(front_dst) + ".import").is_file():
+            write_png_import(project_root, front_dst)
+
+        if force or not shiny_dst.is_file():
+            sbytes = http_get_bytes(f"https://play.pokemonshowdown.com/sprites/gen5-shiny/{sd_slug}.png")
+            if sbytes is None:
+                sbytes = http_get_bytes(POKEAPI_SPRITE_SHINY_URL.format(dex_id=pokeapi_id))
+            if sbytes:
+                shiny_dst.write_bytes(sbytes)
+                write_png_import(project_root, shiny_dst)
+                sprites_synced += 1
+        elif not Path(str(shiny_dst) + ".import").is_file():
+            write_png_import(project_root, shiny_dst)
+
+        if force or slug not in existing_db:
+            raw_bytes = http_get_bytes(POKEAPI_POKEMON_URL.format(dex_id=pokeapi_id))
+            if raw_bytes:
+                try:
+                    payload = json.loads(raw_bytes.decode("utf-8"))
+                    base_stats: Dict[str, int] = {}
+                    for st in payload.get("stats", []):
+                        sname = stat_map_keys.get(str((st.get("stat") or {}).get("name", "")))
+                        if sname:
+                            base_stats[sname] = int(st.get("base_stat", 50))
+                    types = [
+                        str((t.get("type") or {}).get("name", "normal")).capitalize()
+                        for t in sorted(payload.get("types", []), key=lambda x: int(x.get("slot", 99)))
+                    ]
+                    abilities: List[str] = []
+                    hidden_ability = ""
+                    for ab in sorted(payload.get("abilities", []), key=lambda x: int(x.get("slot", 99))):
+                        aname = normalize_id(str((ab.get("ability") or {}).get("name", "")))
+                        if not aname:
+                            continue
+                        if bool(ab.get("is_hidden", False)):
+                            hidden_ability = aname
+                        elif aname not in abilities:
+                            abilities.append(aname)
+                    move_pool: List[str] = []
+                    for mv in payload.get("moves", []):
+                        mname = normalize_id(str((mv.get("move") or {}).get("name", "")))
+                        if mname and mname not in move_pool:
+                            move_pool.append(mname)
+                    existing_db[slug] = {
+                        "dex_id": dex_id,
+                        "national_dex_id": dex_id,
+                        "pokeapi_form_id": pokeapi_id if pokeapi_id != dex_id else dex_id,
+                        "species_id": slug,
+                        "display_name": disp_name,
+                        "types": types or ["Normal"],
+                        "base_stats": base_stats,
+                        "abilities": abilities,
+                        "hidden_ability": hidden_ability,
+                        "height_dm": int(payload.get("height", 10)),
+                        "weight_hg": int(payload.get("weight", 100)),
+                        "moves": move_pool,
+                    }
+                    species_added += 1
+                    db_dirty = True
+                except Exception as exc:
+                    print(f"[WARN] Wave 4 metadata parse failed for {slug} (#{pokeapi_id}): {exc}", file=sys.stderr)
+
+    if db_dirty:
+        wrapper = {
+            "schema_version": 1,
+            "source": "pokeapi",
+            "species_count": len(existing_db),
+            "species": dict(sorted(existing_db.items())),
+        }
+        out_json.write_text(json.dumps(wrapper, indent=2) + "\n", encoding="utf-8")
+
+    return sprites_synced, species_added
 
 
 def sync_necrozma_form_sprites(project_root: Path, force: bool = False) -> int:
@@ -973,7 +1432,8 @@ def sync_necrozma_form_sprites(project_root: Path, force: bool = False) -> int:
 
 
 def collect_configured_legendary_dex_ids(project_root: Path) -> List[int]:
-    """Collects core legendary dex IDs (#150, #384, #487, #493, etc.) + any national dex IDs from original_legendaries.json."""
+    """Dynamically collects all legendary, mythical, UB, paradox & regional form dex IDs from
+    data/original_legendaries.json and data/legendary_canon_domains.json (plus CORE_LEGENDARY_DEX_IDS)."""
     found: Set[int] = set(CORE_LEGENDARY_DEX_IDS.keys())
     for rel in ("data/original_legendaries.json", "data/legendary_canon_domains.json"):
         p = project_root / rel
@@ -986,9 +1446,15 @@ def collect_configured_legendary_dex_ids(project_root: Path) -> List[int]:
 
         def _walk(obj: object) -> None:
             if isinstance(obj, dict):
-                nd = obj.get("national_dex_id")
-                if isinstance(nd, int) and 1 <= nd <= 1025:
-                    found.add(nd)
+                for key in ("national_dex_id", "dex_id", "pokeapi_form_id"):
+                    nd = obj.get(key)
+                    if isinstance(nd, int) and (1 <= nd <= 1025 or 10001 <= nd <= 10300):
+                        found.add(nd)
+                extra = obj.get("extra_form_cry_ids")
+                if isinstance(extra, list):
+                    for ex in extra:
+                        if isinstance(ex, int) and (1 <= ex <= 1025 or 10001 <= ex <= 10300):
+                            found.add(ex)
                 for v in obj.values():
                     _walk(v)
             elif isinstance(obj, list):
@@ -1055,7 +1521,7 @@ def main(argv: Optional[List[str]] = None) -> int:
             force=args.force,
         )
         total_cries += leg_synced
-        expected_total_cries = len(legendary_dex_ids) + len(NECROZMA_FORM_SPECS)
+        expected_total_cries = len(legendary_dex_ids) + len(NECROZMA_FORM_SPECS) + len(WAVE4_REGIONAL_FORM_SPECS) + len(WAVE5_ALTERNATE_FORM_SPECS)
         print(
             f"[Legendary Cries] Newly Synced: {leg_synced} | Verified cry_<dex_id>.ogg (loop=false): "
             f"{leg_verified}/{expected_total_cries}"
@@ -1064,6 +1530,16 @@ def main(argv: Optional[List[str]] = None) -> int:
         if nec_spr_synced > 0:
             total_sprites += nec_spr_synced
             print(f"[Necrozma Forms] Synced {nec_spr_synced} Gen 5 pixel-art normal/shiny form sprites")
+        w4_spr_synced, w4_sp_added = sync_wave4_sprites_and_metadata(project_root=project_root, force=args.force and args.download_sprites)
+        total_sprites += w4_spr_synced
+        total_species += w4_sp_added
+        if w4_spr_synced > 0 or w4_sp_added > 0:
+            print(f"[Wave 4 Completionist] Synced {w4_spr_synced} Gen 5 normal/shiny sprites | Added {w4_sp_added} official species stats")
+        w5_spr_synced, w5_sp_added = sync_wave5_sprites_and_metadata(project_root=project_root, force=args.force and args.download_sprites)
+        total_sprites += w5_spr_synced
+        total_species += w5_sp_added
+        if w5_spr_synced > 0 or w5_sp_added > 0:
+            print(f"[Wave 5 Final Wrap-Up] Synced {w5_spr_synced} Gen 5 normal/shiny sprites (9 species + 11 forms) | Added {w5_sp_added} official species stats")
 
     if dex_ids and not args.skip_pokeapi:
         total_species, total_cries, total_sprites, dex_to_species = fetch_pokeapi_species(

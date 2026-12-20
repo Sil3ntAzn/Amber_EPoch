@@ -107,6 +107,7 @@ var manual_target_locked: bool = false
 var trio_boss_ai: TrioBossAIController = null
 var triple_boss_controller: TripleFusionBossController = null
 var _trio_anim_time: float = 0.0
+var _auto_assist_steer_timer: float = 0.0
 
 var match_duration_sec: float = DEFAULT_MATCH_DURATION_SEC
 var match_time_left: float = DEFAULT_MATCH_DURATION_SEC
@@ -428,6 +429,7 @@ func setup_format_match(
 	timeout_triggered = false
 	manual_target_locked = false
 	_trio_anim_time = 0.0
+	_auto_assist_steer_timer = 0.0
 
 	# Sync user defaults from TrainerSettings
 	if TrainerSettings != null:
@@ -669,6 +671,12 @@ func is_move_in_reach(is_player: bool, move_data: MoveVFXData) -> bool:
 	return is_fighter_move_in_reach(f, move_data)
 
 
+func is_fighter_closing_to_reach(fighter: BattleFighterNode) -> bool:
+	if not is_instance_valid(fighter) or not fighter.is_alive() or fighter.queued_move == null:
+		return false
+	return not is_fighter_move_in_reach(fighter, fighter.queued_move)
+
+
 func can_fighter_fire_move_now(fighter: BattleFighterNode, move_data: MoveVFXData, check_reach: bool = true) -> bool:
 	if not is_instance_valid(fighter) or not fighter.is_alive() or move_data == null:
 		return false
@@ -735,10 +743,12 @@ func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, st
 		fighter.queued_move = move_data
 		return { "ok": true, "queued": true, "reason": "queued" }
 
-	# Reach gating: CLOSE / MID / LONG moves require target physically inside reach
+	# Reach gating: CLOSE / MID / LONG moves require target physically inside reach.
+	# In player-friendly live play (strict_reach=false), out-of-reach clicks/keys queue the move
+	# and smoothly auto-approach in BOTH Auto & Manual modes (zero dead clicks!), while strict_reach=true
+	# still enforces immediate out_of_reach rejection for direct reach checks.
 	if not is_fighter_move_in_reach(fighter, move_data):
-		var is_manual_focused := fighter.is_player() and fighter.slot_index == focused_player_slot and control_mode == ControlMode.MANUAL
-		if strict_reach or is_manual_focused:
+		if strict_reach:
 			return { "ok": false, "reason": "out_of_reach" }
 		if no_queue:
 			return { "ok": false, "queued": false, "reason": "out_of_reach" }
@@ -796,6 +806,7 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 			windup_dur = 0.08
 
 	fighter.windup_move = move_data
+	fighter.set_last_cast_from_move(move_data)
 	fighter.windup_target_slot = target.slot_index
 	fighter.set_fighter_state(BattleFighterNode.FighterState.WINDUP, windup_dur)
 	return { "ok": true, "kind": kind, "state": "WINDUP" }
@@ -803,6 +814,8 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 
 func _execute_windup_release(fighter: BattleFighterNode) -> void:
 	var move_data := fighter.windup_move
+	if move_data != null:
+		fighter.set_last_cast_from_move(move_data)
 	fighter.windup_move = null
 	if move_data == null or not fighter.is_alive():
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
@@ -1229,6 +1242,12 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 		_tick_fighter_state_and_timers(f, delta)
 
 	# 3. Simultaneous Real-Time Movement & AI Decision Making (1v1 or 2v2!)
+	if _auto_assist_steer_timer > 0.0:
+		_auto_assist_steer_timer = maxf(0.0, _auto_assist_steer_timer - delta)
+	var has_player_steer := manual_move_input.length_squared() > 0.04
+	if control_mode == ControlMode.AUTO and has_player_steer:
+		_auto_assist_steer_timer = 0.45
+
 	for pf in player_fighters:
 		if not is_instance_valid(pf) or not pf.is_alive():
 			continue
@@ -1236,6 +1255,9 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 			pf.arena_vel_xz = pf.arena_vel_xz.move_toward(Vector2.ZERO, 16.0 * delta)
 			continue
 		if pf.slot_index == focused_player_slot and control_mode == ControlMode.MANUAL:
+			_step_manual_fighter_movement(pf, delta, manual_move_input)
+		elif pf.slot_index == focused_player_slot and control_mode == ControlMode.AUTO and _auto_assist_steer_timer > 0.0:
+			# Hybrid Assist-Steer: WASD/Arrows/Click-Move seamlessly reposition your Pokémon even in AUTO mode!
 			_step_manual_fighter_movement(pf, delta, manual_move_input)
 		else:
 			# In 2v2, unfocused partner runs full PB Ranked Auto AI even if player is in Manual Mode!
@@ -1396,10 +1418,25 @@ func _step_manual_fighter_movement(f: BattleFighterNode, delta: float, move_inpu
 		max_spd *= 0.25
 	elif f.is_in_attack_phase():
 		max_spd *= 0.40
-	var desired_vel := move_input.limit_length(1.0) * max_spd
+	var effective_input := move_input
+	if effective_input.length_squared() > 0.04:
+		# Manual steering always wins immediately (and cancels any idle auto-chase if moving away)
+		if f.queued_move != null and not is_fighter_move_in_reach(f, f.queued_move):
+			var tgt_m := _get_primary_target_for(f)
+			if is_instance_valid(tgt_m):
+				var toward_t := f.arena_pos_xz.direction_to(tgt_m.arena_pos_xz)
+				if effective_input.normalized().dot(toward_t) < -0.25:
+					f.queued_move = null
+	elif f.queued_move != null and f.guard_timer <= 0.0 and not is_fighter_move_in_reach(f, f.queued_move):
+		# Smart Auto-Approach: smoothly hustle in to fire the player's queued move automatically!
+		var tgt_q := _get_primary_target_for(f)
+		if is_instance_valid(tgt_q):
+			effective_input = f.arena_pos_xz.direction_to(tgt_q.arena_pos_xz)
+			max_spd *= 1.15
+	var desired_vel := effective_input.limit_length(1.0) * max_spd
 	f.arena_vel_xz = f.arena_vel_xz.move_toward(desired_vel, 18.0 * delta)
-	if move_input.length_squared() > 0.04:
-		f.facing_xz = move_input.normalized()
+	if effective_input.length_squared() > 0.04:
+		f.facing_xz = effective_input.normalized()
 	else:
 		var tgt := _get_primary_target_for(f)
 		if is_instance_valid(tgt):
@@ -1422,21 +1459,29 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 			ai_tactical_swap_requested.emit(swap_idx, "type_disadvantage")
 			return
 
-	# 1. Reactive Dodge / Perfect Parry / Auto-Guard against incoming threats (100% AI Parity with Player Guardrails!)
+	# 1. Reactive Dodge / Perfect Parry / Auto-Guard against incoming threats (100% AI Parity — rolled ONCE per attack UID!)
 	if f.dodge_iframe <= 0.0 and f.guard_timer <= 0.0 and not f.is_in_defensive_recovery() and not f.is_mid_attack():
 		for atk in active_attacks:
 			if bool(atk["is_player"]) == f.is_player():
 				continue
+			var atk_uid: int = int(atk.get("uid", -1))
 			var atk_pos: Vector2 = atk["pos"] as Vector2
 			var atk_dir: Vector2 = atk["dir"] as Vector2
 			var to_me := f.arena_pos_xz - atk_pos
 			var dist := to_me.length()
 			var threat_dist := 2.8 if bool(atk.get("is_spread", false)) else 2.4
 			if dist < threat_dist and (bool(atk.get("is_spread", false)) or to_me.normalized().dot(atk_dir) > 0.62):
-				# SUPERBOSS_APEX reactive Perfect Parry (strictly obeys PARRY_COOLDOWN, whiff recovery & shared buffer!)
-				if ai_prof != null and dist < 1.65 and allow_auto_guard and f.can_activate_guard() and ai_prof.should_reactive_parry(atk):
-					trigger_guard_for_fighter(f, true)
-					return
+				# SUPERBOSS_APEX reactive Perfect Parry (evaluated at most ONCE per attack UID — never re-rolled 60x/sec!)
+				if ai_prof != null and dist < 1.65 and allow_auto_guard and f.can_activate_guard() and not f.ai_parry_evaluated_uids.has(atk_uid):
+					f.ai_parry_evaluated_uids[atk_uid] = true
+					if ai_prof.should_reactive_parry(atk):
+						f.ai_evaluated_attack_uids[atk_uid] = true
+						trigger_guard_for_fighter(f, true)
+						return
+				# Standard Dodge / Auto-Guard decision (evaluated at most ONCE per attack UID!)
+				if f.ai_evaluated_attack_uids.has(atk_uid):
+					continue
+				f.ai_evaluated_attack_uids[atk_uid] = true
 				var wants_dodge := ai_prof.should_dodge_incoming_attack(atk, actor) if ai_prof != null else (not bool(atk["undodgeable"]) and randf() < actor.get_pb_ranked_auto_dodge_chance())
 				# Avoid wasteful fatigued double-dodges unless facing an unblockable threat
 				if f.dodge_fatigue_timer > 0.0 and not bool(atk.get("unblockable", false)) and randf() < 0.65:
@@ -1571,6 +1616,14 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 		elif not mv.timed_target_debuff.is_empty() and is_instance_valid(opp):
 			var d_stat := str(mv.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
 			score = 34.0 if not opp.has_timed_stat_debuff(d_stat) else 4.0
+		elif not mv.target_stat_changes.is_empty() and is_instance_valid(opp):
+			var can_drop := false
+			for sk in mv.target_stat_changes.keys():
+				var st_key := str(sk).strip_edges().to_lower()
+				if int(mv.target_stat_changes[sk]) < 0 and opp.get_stat_stage(st_key) > -3:
+					can_drop = true
+					break
+			score = 34.0 if can_drop else 4.0
 		else:
 			score = 22.0
 		var reach := ArenaBattler.get_move_reach_meters(mv)
@@ -1678,6 +1731,8 @@ func _step_attacks(delta: float) -> void:
 	if active_attacks.is_empty():
 		for f in get_all_fighters():
 			f.guarded_attack_uids.clear()
+			f.ai_evaluated_attack_uids.clear()
+			f.ai_parry_evaluated_uids.clear()
 		return
 
 	# 1. Check opposing Beam-vs-Beam Clashes & head-on Lunge-vs-Lunge Bounce Clashes!
@@ -1842,6 +1897,7 @@ func _step_attacks(delta: float) -> void:
 				continue
 
 			# Sustained Multi-Tick Beam: tick up to 3 times across beam lifetime
+			# Tick #1 triggers normal procs/Life Orb/Focus Sash; ticks #2-#3 only deal split damage so 1 beam never triple-procs!
 			if is_sustained:
 				var tick_map: Dictionary = atk["beam_hits_per_target"] as Dictionary
 				var st: Dictionary = tick_map.get(def_key, { "ticks": 0, "cd": 0.0 }) as Dictionary
@@ -1853,7 +1909,8 @@ func _step_attacks(delta: float) -> void:
 				st["cd"] = float(atk["beam_tick_interval"])
 				tick_map[def_key] = st
 				var tick_mult := 1.0 / float(maxi(1, int(atk["beam_ticks_total"])))
-				_apply_attack_hit(src_f, def_f, atk, tick_mult)
+				var is_followup_tick := int(st["ticks"]) > 1
+				_apply_attack_hit(src_f, def_f, atk, tick_mult, is_followup_tick)
 				continue
 
 			# Single-hit projectile / lunge / spread AoE
@@ -1893,7 +1950,7 @@ static func is_attack_unblockable(atk: Dictionary, src_f: BattleFighterNode, mv:
 	return false
 
 
-func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: Dictionary, damage_scale: float) -> void:
+func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: Dictionary, damage_scale: float, is_followup_beam_tick: bool = false) -> void:
 	var uid: int = int(atk["uid"])
 	var mv: MoveVFXData = atk["move"] as MoveVFXData
 	var bal := BalanceConfig.get_active()
@@ -1925,7 +1982,7 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	if is_triple_boss_target:
 		def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
 
-	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, damage_scale)
+	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, damage_scale, is_followup_beam_tick, uid)
 	def_f.battler.pb_guard_active = prev_guard_flag
 	def_f.battler.pb_perfect_parry_active = prev_perfect_flag
 	def_f.battler.pb_whiff_counter_active = prev_counter_flag

@@ -46,6 +46,8 @@ func _ready() -> void:
 			GameState.story_flag_changed.connect(_on_story_flag_changed)
 		if GameState.has_signal("game_loaded") and not GameState.game_loaded.is_connected(_on_game_loaded):
 			GameState.game_loaded.connect(_on_game_loaded)
+		if GameState.has_signal("paleodex_updated") and not GameState.paleodex_updated.is_connected(_on_paleodex_updated):
+			GameState.paleodex_updated.connect(_on_paleodex_updated)
 	ensure_initialized()
 
 
@@ -192,6 +194,12 @@ func _normalize_existing_state(species_id: String) -> void:
 		st["ivs"] = { "hp": 31, "atk": 31, "def": 31, "sp_atk": 31, "sp_def": 31, "spd": 31 }
 	if not st.has("is_caught"):
 		st["is_caught"] = false
+	if GameState != null and GameState.is_species_caught(species_id):
+		st["is_caught"] = true
+		st["current_route_id"] = ""
+	if species_id == "fulguiraptor" and GameState != null and GameState.roaming_fulguiraptor_caught:
+		st["is_caught"] = true
+		st["current_route_id"] = ""
 	if not st.has("is_unlocked"):
 		st["is_unlocked"] = false
 	if not st.has("has_been_seen"):
@@ -209,6 +217,12 @@ func _on_story_flag_changed(_key: String, _value: Variant) -> void:
 func _on_game_loaded(_path: String) -> void:
 	ensure_initialized()
 	roamers_updated.emit()
+
+
+func _on_paleodex_updated(species_id: String, entry: Dictionary) -> void:
+	var sp := species_id.strip_edges().to_lower()
+	if bool(entry.get("caught", false)) and _roamer_defs.has(sp):
+		mark_roamer_caught(sp, false)
 
 
 func sync_unlocks_from_flags(emit_updates: bool = true) -> int:
@@ -297,6 +311,10 @@ func get_active_roamers() -> Array[Dictionary]:
 		if not GameState.roaming_legendaries.has(sp):
 			continue
 		var st: Dictionary = GameState.roaming_legendaries[sp] as Dictionary
+		if GameState.is_species_caught(sp) or (sp == "fulguiraptor" and GameState.roaming_fulguiraptor_caught):
+			st["is_caught"] = true
+			st["current_route_id"] = ""
+			continue
 		if not bool(st.get("is_unlocked", false)) or bool(st.get("is_caught", false)):
 			continue
 		var merged := (_roamer_defs.get(sp, {}) as Dictionary).duplicate(true)
@@ -501,6 +519,10 @@ func on_route_changed(new_route_id: String, used_fast_travel: bool = false) -> A
 		if not GameState.roaming_legendaries.has(sp):
 			continue
 		var st: Dictionary = GameState.roaming_legendaries[sp] as Dictionary
+		if GameState.is_species_caught(sp) or (sp == "fulguiraptor" and GameState.roaming_fulguiraptor_caught):
+			st["is_caught"] = true
+			st["current_route_id"] = ""
+			continue
 		if not bool(st.get("is_unlocked", false)) or bool(st.get("is_caught", false)):
 			continue
 		var def: Dictionary = _roamer_defs[sp] as Dictionary
@@ -783,6 +805,10 @@ func mark_roamer_caught(species_id: String, auto_save: bool = false) -> bool:
 	st["is_caught"] = true
 	st["has_been_seen"] = true
 	st["current_route_id"] = ""
+	if sp == "fulguiraptor":
+		GameState.roaming_fulguiraptor_caught = true
+		if GameState.has_method("set_legendary_state"):
+			GameState.set_legendary_state("shrine_orig_fulguiraptor", "caught", false)
 	if pinned_roamer_id == sp:
 		pinned_roamer_id = ""
 		pinned_roamer_changed.emit("")

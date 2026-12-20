@@ -16,8 +16,15 @@ static func _cache_key(prefix: String, col: Color) -> String:
 	return "%s_%02x%02x%02x" % [prefix, int(col.r * 255.0), int(col.g * 255.0), int(col.b * 255.0)]
 
 
+static func _resolve_element(col: Color, element_type: String = "") -> String:
+	var e := element_type.strip_edges().to_lower()
+	if not e.is_empty():
+		return e
+	return _classify_element(col)
+
+
 static func _classify_element(col: Color) -> String:
-	# Detect Fire / Water / Grass / Electric cleanly from attack color
+	# Fallback color-based classification when callers omit element_type
 	if col.r > 0.78 and col.g < 0.62 and col.b < 0.35:
 		return "fire"
 	if col.b > 0.72 and col.r < 0.45:
@@ -26,240 +33,830 @@ static func _classify_element(col: Color) -> String:
 		return "grass"
 	if col.r > 0.80 and col.g > 0.70 and col.b < 0.38:
 		return "electric"
+	if col.b > 0.82 and col.g > 0.78 and col.r > 0.42:
+		return "ice"
+	if col.r > 0.80 and col.b > 0.62 and col.g < 0.62:
+		return "psychic"
+	if col.r > 0.60 and col.b > 0.65 and col.g < 0.45:
+		return "poison"
 	return "energy"
 
 
-static func get_projectile_texture(col: Color) -> ImageTexture:
-	var elem := _classify_element(col)
-	var key := _cache_key("proj_" + elem, col)
+static func _set_px_safe(img: Image, x: int, y: int, c: Color) -> void:
+	if x >= 0 and x < img.get_width() and y >= 0 and y < img.get_height():
+		img.set_pixel(x, y, c)
+
+
+static func _apply_pixel_outline(img: Image, outline_col: Color) -> void:
+	var w := img.get_width()
+	var h := img.get_height()
+	var marks: Array[Vector2i] = []
+	for y in range(h):
+		for x in range(w):
+			if img.get_pixel(x, y).a > 0.15:
+				continue
+			var has_solid := false
+			for d in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+				var nx: int = x + d.x
+				var ny: int = y + d.y
+				if nx >= 0 and nx < w and ny >= 0 and ny < h and img.get_pixel(nx, ny).a > 0.55:
+					has_solid = true
+					break
+			if has_solid:
+				marks.append(Vector2i(x, y))
+	for pt in marks:
+		img.set_pixel(pt.x, pt.y, outline_col)
+
+
+static func get_projectile_texture(col: Color, element_type: String = "", move_id: String = "") -> ImageTexture:
+	var elem := _resolve_element(col, element_type)
+	var mid_l := move_id.strip_edges().to_lower()
+	var special_shape := ""
+	if mid_l == "heart_wave_splash":
+		special_shape = "heart"
+	elif mid_l in ["spider_web", "sticky_web"]:
+		special_shape = "web"
+	var key := _cache_key("proj_" + elem + "_" + special_shape, col)
 	if _tex_cache.has(key):
 		return _tex_cache[key] as ImageTexture
 
-	var w := 32
-	var h := 24
+	var w := 36
+	var h := 26
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 
-	var core_hi := Color(1.0, 0.98, 0.88, 1.0)
-	var mid := col.lightened(0.18)
+	var core_hi := Color(1.0, 0.99, 0.90, 1.0)
+	var mid := col.lightened(0.20)
 	mid.a = 1.0
-	var dark := col.darkened(0.36)
+	var dark := col.darkened(0.34)
 	dark.a = 1.0
 	var outline := col.darkened(0.68)
 	outline.a = 0.96
 
-	var cx := 21.0
-	var cy := 12.0
+	var cx := 23.0
+	var cy := 13.0
 
-	match elem:
-		"fire":
-			# Crisp BW2 jagged fireball comet with white-gold heart, flame tongues & trailing embers!
-			for y in range(h):
-				for x in range(w):
-					var dx := (float(x) - cx)
-					var dy := (float(y) - cy)
-					var d := sqrt(dx * dx * 1.15 + dy * dy * 1.35)
-					var tail_t := clampf((cx - float(x)) / 18.0, 0.0, 1.0)
-					var flame_wave := sin(float(x) * 0.65 + float(y) * 0.45) * 1.7 + cos(float(y) * 0.9) * 1.2
-					var tail_half_h := maxf(0.0, (1.0 - tail_t * 0.88) * 7.2 + flame_wave * tail_t)
-					if d < 3.6:
-						img.set_pixel(x, y, core_hi)
-					elif d < 6.4 + sin(atan2(dy, dx) * 5.0) * 1.1:
-						img.set_pixel(x, y, Color(1.0, 0.80, 0.22, 1.0))
-					elif d < 8.6 + sin(atan2(dy, dx) * 7.0) * 1.5:
-						img.set_pixel(x, y, Color(0.98, 0.36, 0.12, 1.0))
-					elif x < int(cx) and x >= 3 and absf(dy) < tail_half_h:
-						if absf(dy) < tail_half_h * 0.38 and tail_t < 0.65:
-							img.set_pixel(x, y, Color(1.0, 0.86, 0.30, 0.95))
-						elif absf(dy) < tail_half_h * 0.72:
-							img.set_pixel(x, y, Color(0.98, 0.40, 0.14, 0.88))
-						else:
-							img.set_pixel(x, y, Color(0.74, 0.16, 0.08, 0.78))
-			# Crisp trailing spark pixels
-			for sp in [Vector2i(2, 9), Vector2i(4, 16), Vector2i(7, 5), Vector2i(9, 19), Vector2i(13, 3), Vector2i(14, 21)]:
-				img.set_pixel(sp.x, sp.y, Color(1.0, 0.84, 0.32, 0.95))
-		"water":
-			# Sparkling pixel water jet crest with white seafoam highlights & droplets!
-			for y in range(h):
-				for x in range(w):
-					var dx := float(x) - cx
-					var dy := float(y) - cy
-					var d := sqrt(dx * dx * 1.05 + dy * dy * 1.45)
-					var tail_t := clampf((cx - float(x)) / 18.0, 0.0, 1.0)
-					var ripple := sin(float(x) * 0.7) * 1.4
-					var tail_h := maxf(0.0, (1.0 - tail_t * 0.85) * 6.5 + ripple * tail_t)
-					if d < 3.4:
-						img.set_pixel(x, y, Color(0.92, 0.98, 1.0, 1.0))
-					elif d < 6.4:
-						img.set_pixel(x, y, Color(0.32, 0.82, 1.0, 1.0))
-					elif d < 8.4:
-						img.set_pixel(x, y, Color(0.12, 0.46, 0.88, 0.95))
-					elif x < int(cx) and x >= 3 and absf(dy) < tail_h:
-						img.set_pixel(x, y, Color(0.42, 0.88, 1.0, 0.88) if absf(dy) < tail_h * 0.45 else Color(0.16, 0.56, 0.94, 0.76))
-			for sp in [Vector2i(3, 8), Vector2i(6, 17), Vector2i(10, 5), Vector2i(13, 19), Vector2i(18, 4)]:
-				img.set_pixel(sp.x, sp.y, Color(0.88, 0.98, 1.0, 0.95))
-		"grass":
-			# Crisp razor pixel leaf cluster with lime veins & dark emerald outline
-			for y in range(h):
-				for x in range(w):
-					var dx := float(x) - 16.0
-					var dy := float(y) - 12.0
-					var d := sqrt(dx * dx * 0.55 + dy * dy * 1.75)
-					if d < 6.8:
-						if absf(dy) < 1.1 and dx > -6.0 and dx < 8.0:
-							img.set_pixel(x, y, Color(0.82, 1.0, 0.58, 1.0))
-						elif d < 4.8:
-							img.set_pixel(x, y, Color(0.32, 0.88, 0.36, 1.0))
-						elif d < 6.0:
-							img.set_pixel(x, y, Color(0.14, 0.62, 0.24, 1.0))
-						else:
-							img.set_pixel(x, y, Color(0.06, 0.28, 0.12, 1.0))
-		"electric":
-			# Jagged pixel lightning orb & zig-zag bolts
-			for y in range(h):
-				for x in range(w):
-					var dx := float(x) - cx
-					var dy := float(y) - cy
-					var d := sqrt(dx * dx + dy * dy)
-					if d < 3.5:
-						img.set_pixel(x, y, Color(1.0, 1.0, 0.92, 1.0))
-					elif d < 6.2:
-						img.set_pixel(x, y, Color(1.0, 0.92, 0.24, 1.0))
-					elif x < int(cx) and x >= 3:
-						var zig := sin(float(x) * 0.95) * 3.8
-						if absf(dy - zig) < 1.6:
-							img.set_pixel(x, y, Color(1.0, 0.96, 0.44, 0.96))
-						elif absf(dy - zig) < 2.8:
-							img.set_pixel(x, y, Color(0.94, 0.68, 0.10, 0.82))
-		_:
-			# Crisp multi-band elemental pixel comet
-			for y in range(h):
-				for x in range(w):
-					var dx := float(x) - cx
-					var dy := float(y) - cy
-					var d := sqrt(dx * dx + dy * dy)
-					var tail_t := clampf((cx - float(x)) / 18.0, 0.0, 1.0)
-					var tail_h := maxf(0.0, (1.0 - tail_t * 0.90) * 6.0)
-					if d < 3.4:
-						img.set_pixel(x, y, core_hi)
-					elif d < 6.0:
-						img.set_pixel(x, y, mid)
-					elif d < 7.6:
-						img.set_pixel(x, y, dark)
-					elif d < 8.4:
-						img.set_pixel(x, y, outline)
-					elif x < int(cx) and x >= 4 and absf(dy) < tail_h:
-						img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, (1.0 - tail_t) * 0.85))
+	if special_shape == "heart":
+		# Glowing amber-rose heart wave crest for Enhydrug's Heart-Wave Splash!
+		for y in range(h):
+			for x in range(w):
+				var nx := (float(x) - 19.0) / 8.5
+				var ny := -(float(y) - 12.5) / 8.0
+				var hv := pow(nx * nx + ny * ny - 1.0, 3.0) - nx * nx * ny * ny * ny
+				if hv <= 0.0:
+					var d := sqrt(nx * nx + ny * ny)
+					if d < 0.42:
+						img.set_pixel(x, y, Color(1.0, 0.98, 0.92, 1.0))
+					elif d < 0.78:
+						img.set_pixel(x, y, Color(1.0, 0.62, 0.84, 1.0))
+					else:
+						img.set_pixel(x, y, Color(0.92, 0.36, 0.66, 0.98))
+		_apply_pixel_outline(img, Color(0.32, 0.10, 0.24, 0.95))
+		for sp in [Vector2i(4, 10), Vector2i(7, 16), Vector2i(3, 13), Vector2i(10, 6), Vector2i(11, 20)]:
+			_set_px_safe(img, sp.x, sp.y, Color(0.62, 0.94, 1.0, 0.92))
+	elif special_shape == "web":
+		# Crisp pixel spider-web net projectile
+		for y in range(h):
+			for x in range(w):
+				var dx := float(x) - 18.0
+				var dy := float(y) - 13.0
+				var d := sqrt(dx * dx + dy * dy)
+				if d > 10.8:
+					continue
+				var ang := atan2(dy, dx)
+				var spoke := absf(fmod(absf(ang), PI / 4.0) - PI / 8.0) < 0.14
+				var ring := absf(d - 4.0) < 0.7 or absf(d - 7.5) < 0.7 or absf(d - 10.2) < 0.7
+				if spoke or ring:
+					img.set_pixel(x, y, Color(0.94, 0.98, 0.90, 0.95) if d < 7.8 else Color(0.72, 0.84, 0.68, 0.88))
+	else:
+		match elem:
+			"fire":
+				# Crisp BW2 jagged fireball comet with white-gold heart, flame tongues & trailing embers!
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx * 1.12 + dy * dy * 1.32)
+						var tail_t := clampf((cx - float(x)) / 20.0, 0.0, 1.0)
+						var flame_wave := sin(float(x) * 0.62 + float(y) * 0.45) * 1.8 + cos(float(y) * 0.88) * 1.2
+						var tail_half_h := maxf(0.0, (1.0 - tail_t * 0.86) * 7.8 + flame_wave * tail_t)
+						if d < 3.8:
+							img.set_pixel(x, y, core_hi)
+						elif d < 6.8 + sin(atan2(dy, dx) * 5.0) * 1.2:
+							img.set_pixel(x, y, Color(1.0, 0.84, 0.24, 1.0))
+						elif d < 9.2 + sin(atan2(dy, dx) * 7.0) * 1.5:
+							img.set_pixel(x, y, Color(0.98, 0.36, 0.12, 1.0))
+						elif x < int(cx) and x >= 3 and absf(dy) < tail_half_h:
+							if absf(dy) < tail_half_h * 0.38 and tail_t < 0.68:
+								img.set_pixel(x, y, Color(1.0, 0.88, 0.32, 0.96))
+							elif absf(dy) < tail_half_h * 0.72:
+								img.set_pixel(x, y, Color(0.98, 0.40, 0.14, 0.88))
+							else:
+								img.set_pixel(x, y, Color(0.72, 0.16, 0.08, 0.80))
+				for sp in [Vector2i(2, 9), Vector2i(5, 18), Vector2i(8, 5), Vector2i(11, 21), Vector2i(15, 3), Vector2i(16, 22)]:
+					_set_px_safe(img, sp.x, sp.y, Color(1.0, 0.86, 0.34, 0.96))
+			"water":
+				# Sparkling pixel hydro jet crest with seafoam curl & trailing spray droplets
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx * 1.02 + dy * dy * 1.38)
+						var tail_t := clampf((cx - float(x)) / 20.0, 0.0, 1.0)
+						var ripple := sin(float(x) * 0.72) * 1.5
+						var tail_h := maxf(0.0, (1.0 - tail_t * 0.84) * 7.0 + ripple * tail_t)
+						if d < 3.6:
+							img.set_pixel(x, y, Color(0.94, 0.99, 1.0, 1.0))
+						elif d < 6.8:
+							img.set_pixel(x, y, Color(0.30, 0.84, 1.0, 1.0))
+						elif d < 8.8:
+							img.set_pixel(x, y, Color(0.12, 0.46, 0.88, 0.96))
+						elif x < int(cx) and x >= 3 and absf(dy) < tail_h:
+							img.set_pixel(x, y, Color(0.46, 0.90, 1.0, 0.90) if absf(dy) < tail_h * 0.45 else Color(0.16, 0.56, 0.94, 0.78))
+				for sp in [Vector2i(3, 8), Vector2i(7, 19), Vector2i(11, 5), Vector2i(14, 21), Vector2i(20, 4)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.90, 0.99, 1.0, 0.96))
+			"grass":
+				# Crisp razor pixel leaf cluster with central lime vein & dark forest outline
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 18.0
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx * 0.48 + dy * dy * 1.72)
+						if d < 7.6:
+							if absf(dy) < 1.15 and dx > -7.5 and dx < 9.5:
+								img.set_pixel(x, y, Color(0.86, 1.0, 0.62, 1.0))
+							elif d < 5.2:
+								img.set_pixel(x, y, Color(0.32, 0.90, 0.38, 1.0))
+							elif d < 6.6:
+								img.set_pixel(x, y, Color(0.14, 0.64, 0.24, 1.0))
+							else:
+								img.set_pixel(x, y, Color(0.06, 0.28, 0.12, 1.0))
+				for sp in [Vector2i(4, 9), Vector2i(6, 17), Vector2i(10, 6), Vector2i(12, 20)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.76, 1.0, 0.48, 0.92))
+			"electric":
+				# Jagged crackling plasma lightning orb & forked zig-zag trail
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						if d < 3.8:
+							img.set_pixel(x, y, Color(1.0, 1.0, 0.94, 1.0))
+						elif d < 6.8 + sin(atan2(dy, dx) * 6.0) * 1.3:
+							img.set_pixel(x, y, Color(1.0, 0.92, 0.24, 1.0))
+						elif x < int(cx) and x >= 3:
+							var zig := sin(float(x) * 0.92) * 4.2
+							var zig2 := -sin(float(x) * 0.72 + 1.4) * 3.0
+							if absf(dy - zig) < 1.5:
+								img.set_pixel(x, y, Color(1.0, 0.98, 0.62, 0.98))
+							elif absf(dy - zig) < 2.7 or absf(dy - zig2) < 1.2:
+								img.set_pixel(x, y, Color(0.96, 0.72, 0.12, 0.86))
+			"ice":
+				# Faceted hexagonal glacial icicle lance with razor crystal bevels & frost sparkles
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 18.0
+						var dy := float(y) - cy
+						var half_h := maxf(0.0, (1.0 - absf(dx - 3.0) / 14.5) * 6.4)
+						if dx >= -11.0 and dx <= 15.0 and absf(dy) <= half_h:
+							if dy < -half_h * 0.22:
+								img.set_pixel(x, y, Color(0.92, 0.99, 1.0, 1.0))
+							elif absf(dy) < 1.4:
+								img.set_pixel(x, y, Color(0.60, 0.96, 1.0, 1.0))
+							else:
+								img.set_pixel(x, y, Color(0.28, 0.68, 0.96, 1.0))
+				_apply_pixel_outline(img, Color(0.10, 0.24, 0.46, 0.96))
+				for sp in [Vector2i(4, 7), Vector2i(7, 19), Vector2i(13, 5), Vector2i(26, 7), Vector2i(28, 19)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.92, 0.99, 1.0, 0.95))
+			"rock", "ground":
+				# Craggy beveled prehistoric basalt/sandstone boulder chunk with tumbling pebbles
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 20.0
+						var dy := float(y) - cy
+						var ang := atan2(dy, dx)
+						var poly_r := 7.6 + sin(ang * 5.0 + 0.4) * 1.4 + cos(ang * 3.0) * 0.9
+						var d := sqrt(dx * dx + dy * dy)
+						if d <= poly_r:
+							var lit := (-dx * 0.5 - dy * 0.8) / maxf(1.0, poly_r)
+							var crack := absf(dx * 0.6 - dy * 0.8 - 1.2) < 0.75 and d < poly_r * 0.78
+							if crack:
+								img.set_pixel(x, y, dark.darkened(0.32))
+							elif lit > 0.28:
+								img.set_pixel(x, y, mid.lightened(0.24))
+							elif lit > -0.20:
+								img.set_pixel(x, y, col)
+							else:
+								img.set_pixel(x, y, dark)
+				_apply_pixel_outline(img, Color(0.16, 0.12, 0.08, 0.98))
+				# Trailing gravel chips
+				for peb in [Rect2i(5, 10, 3, 2), Rect2i(9, 16, 3, 3), Rect2i(7, 5, 2, 2), Rect2i(11, 20, 2, 2)]:
+					for py in range(peb.position.y, peb.position.y + peb.size.y):
+						for px in range(peb.position.x, peb.position.x + peb.size.x):
+							_set_px_safe(img, px, py, col.darkened(0.12))
+			"amber":
+				# Luminous prehistoric amber-resin sphere with suspended golden fossil-light flecks
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						var tail_t := clampf((cx - float(x)) / 18.0, 0.0, 1.0)
+						if d < 3.4:
+							img.set_pixel(x, y, Color(1.0, 0.98, 0.80, 1.0))
+						elif d < 6.4:
+							img.set_pixel(x, y, Color(1.0, 0.74, 0.22, 1.0))
+						elif d < 8.4:
+							img.set_pixel(x, y, Color(0.76, 0.40, 0.08, 1.0))
+						elif x < int(cx) and x >= 5 and absf(dy) < (1.0 - tail_t) * 5.2:
+							img.set_pixel(x, y, Color(1.0, 0.76, 0.28, (1.0 - tail_t) * 0.85))
+				_apply_pixel_outline(img, Color(0.32, 0.16, 0.04, 0.96))
+			"dragon":
+				# Draconic indigo-cyan spirit-flame comet with swept dorsal crest fins
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx * 1.1 + dy * dy * 1.25)
+						var tail_t := clampf((cx - float(x)) / 20.0, 0.0, 1.0)
+						var crest := absf(dy) - (1.0 - tail_t * 0.75) * 6.5 - sin(float(x) * 0.55) * 1.6
+						if d < 3.8:
+							img.set_pixel(x, y, Color(0.84, 0.98, 1.0, 1.0))
+						elif d < 6.8:
+							img.set_pixel(x, y, mid)
+						elif d < 9.0:
+							img.set_pixel(x, y, Color(0.32, 0.22, 0.86, 0.96))
+						elif x < int(cx) and x >= 3 and crest < 0.0:
+							img.set_pixel(x, y, Color(0.54, 0.44, 1.0, 0.88) if absf(dy) < 3.2 else Color(0.28, 0.16, 0.68, 0.78))
+				for sp in [Vector2i(4, 6), Vector2i(7, 20), Vector2i(12, 4), Vector2i(15, 22)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.68, 0.94, 1.0, 0.95))
+			"psychic":
+				# Concentric magenta-cyan hypnotic psi-wave orb with floating star motes
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						if d < 3.2:
+							img.set_pixel(x, y, Color(1.0, 0.96, 1.0, 1.0))
+						elif d < 5.6:
+							img.set_pixel(x, y, mid)
+						elif absf(d - 8.2) < 1.25:
+							img.set_pixel(x, y, Color(0.56, 0.92, 1.0, 0.92))
+						elif x < int(cx) - 4 and x >= 3:
+							var ring_x := float(x) - 10.0
+							var dr := sqrt(ring_x * ring_x * 1.8 + dy * dy)
+							if absf(dr - 5.5) < 1.1:
+								img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.78))
+			"ghost":
+				# Eerie violet spectral wisp orb with twin fluttering shadow tails & eerie core glint
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						var tail_t := clampf((cx - float(x)) / 20.0, 0.0, 1.0)
+						var wisp := sin(float(x) * 0.48) * 2.4
+						if d < 3.2:
+							img.set_pixel(x, y, Color(0.92, 0.88, 1.0, 1.0))
+						elif d < 6.4:
+							img.set_pixel(x, y, Color(0.56, 0.34, 0.94, 0.96))
+						elif d < 8.4:
+							img.set_pixel(x, y, Color(0.22, 0.12, 0.42, 0.92))
+						elif x < int(cx) and x >= 3 and absf(dy - wisp * tail_t) < (1.0 - tail_t * 0.82) * 5.8:
+							img.set_pixel(x, y, Color(0.46, 0.24, 0.80, (1.0 - tail_t) * 0.84))
+			"dark":
+				# Jagged crimson-rimmed obsidian umbral crescent-orb
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						var d_in := sqrt((dx + 3.2) * (dx + 3.2) + dy * dy)
+						if d < 8.6 and d_in > 5.0:
+							if d > 7.2:
+								img.set_pixel(x, y, Color(0.96, 0.26, 0.44, 0.98))
+							elif d > 5.6:
+								img.set_pixel(x, y, Color(0.42, 0.16, 0.56, 0.98))
+							else:
+								img.set_pixel(x, y, Color(0.10, 0.07, 0.14, 0.98))
+						elif d < 4.5:
+							img.set_pixel(x, y, Color(0.14, 0.08, 0.20, 0.96))
+				for sp in [Vector2i(5, 9), Vector2i(8, 17), Vector2i(12, 6), Vector2i(14, 20)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.94, 0.28, 0.48, 0.90))
+			"fairy":
+				# Radiant pastel-pink moonblast starlight orb with twinkling 4-point pixel crosses
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						if d < 4.0:
+							img.set_pixel(x, y, Color(1.0, 0.98, 0.98, 1.0))
+						elif d < 7.2:
+							img.set_pixel(x, y, Color(1.0, 0.68, 0.90, 0.98))
+						elif d < 8.8:
+							img.set_pixel(x, y, Color(0.92, 0.44, 0.78, 0.88))
+				for c_pt in [Vector2i(7, 8), Vector2i(11, 18), Vector2i(15, 6), Vector2i(4, 13)]:
+					_set_px_safe(img, c_pt.x, c_pt.y, Color(1.0, 0.98, 0.86, 1.0))
+					for o in [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]:
+						_set_px_safe(img, c_pt.x + o.x, c_pt.y + o.y, Color(1.0, 0.74, 0.92, 0.92))
+			"poison":
+				# Bubbling toxic sludge globule with neon-lime toxin speculars & dripping acid beads
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						var blob := 7.4 + sin(atan2(dy, dx) * 4.0) * 1.4
+						if d < blob:
+							if d < 2.8 and dx < 0.0 and dy < 0.0:
+								img.set_pixel(x, y, Color(0.76, 1.0, 0.36, 1.0))
+							elif d < blob * 0.68:
+								img.set_pixel(x, y, Color(0.78, 0.32, 0.94, 1.0))
+							else:
+								img.set_pixel(x, y, Color(0.46, 0.14, 0.64, 1.0))
+				_apply_pixel_outline(img, Color(0.18, 0.05, 0.28, 0.96))
+				for drop in [Vector2i(6, 11), Vector2i(10, 17), Vector2i(13, 8), Vector2i(8, 19)]:
+					_set_px_safe(img, drop.x, drop.y, Color(0.74, 1.0, 0.34, 0.94))
+					_set_px_safe(img, drop.x + 1, drop.y, Color(0.68, 0.26, 0.88, 0.94))
+			"steel":
+				# Gleaming metallic silver-chrome flash dart with sharp specular cross glint
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 19.0
+						var dy := float(y) - cy
+						var half_h := maxf(0.0, (1.0 - absf(dx - 3.0) / 13.5) * 6.0)
+						if dx >= -9.0 and dx <= 15.0 and absf(dy) <= half_h:
+							if dy < -1.0:
+								img.set_pixel(x, y, Color(0.96, 0.98, 1.0, 1.0))
+							elif dy < 1.5:
+								img.set_pixel(x, y, Color(0.76, 0.82, 0.90, 1.0))
+							else:
+								img.set_pixel(x, y, Color(0.42, 0.48, 0.58, 1.0))
+				_apply_pixel_outline(img, Color(0.12, 0.15, 0.22, 0.98))
+			"flying":
+				# Sweeping razor-wind crescent air blade with crisp white-cyan slipstream ribbons
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 21.0
+						var dy := float(y) - cy
+						var r_out := sqrt(dx * dx * 0.9 + dy * dy * 0.85)
+						var r_in := sqrt((dx + 4.5) * (dx + 4.5) + dy * dy)
+						if dx > -3.0 and r_out <= 10.5 and r_in >= 7.6:
+							img.set_pixel(x, y, Color(0.96, 0.99, 1.0, 1.0) if r_out > 8.6 else Color(0.62, 0.88, 1.0, 0.92))
+						elif x < 18 and x >= 3 and (absf(dy - 4.0) < 0.8 or absf(dy + 4.0) < 0.8 or absf(dy) < 0.9):
+							img.set_pixel(x, y, Color(0.82, 0.96, 1.0, clampf(float(x) / 18.0, 0.25, 0.85)))
+			"fighting":
+				# Blazing crimson-gold aura sphere / ki-wave fist with kinetic speedlines
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						if d < 3.8:
+							img.set_pixel(x, y, Color(1.0, 0.98, 0.86, 1.0))
+						elif d < 6.8:
+							img.set_pixel(x, y, Color(1.0, 0.56, 0.24, 1.0))
+						elif d < 8.6:
+							img.set_pixel(x, y, col)
+						elif x < int(cx) - 4 and x >= 3 and (absf(dy) < 1.2 or absf(absf(dy) - 4.5) < 0.9):
+							img.set_pixel(x, y, Color(1.0, 0.82, 0.36, 0.88))
+				_apply_pixel_outline(img, outline)
+			"bug":
+				# Glowing emerald-chartreuse chitin dart & buzzing pollen sparks
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - 20.0
+						var dy := float(y) - cy
+						var half_h := maxf(0.0, (1.0 - absf(dx - 2.0) / 12.0) * 5.2)
+						if dx >= -8.0 and dx <= 13.0 and absf(dy) <= half_h:
+							img.set_pixel(x, y, Color(0.92, 1.0, 0.62, 1.0) if absf(dy) < 1.5 else col)
+				_apply_pixel_outline(img, Color(0.14, 0.24, 0.04, 0.96))
+				for sp in [Vector2i(5, 8), Vector2i(8, 17), Vector2i(11, 6), Vector2i(14, 19)]:
+					_set_px_safe(img, sp.x, sp.y, Color(0.88, 1.0, 0.42, 0.92))
+			_:
+				# Crisp multi-band elemental pixel comet with dark pixel outline
+				for y in range(h):
+					for x in range(w):
+						var dx := float(x) - cx
+						var dy := float(y) - cy
+						var d := sqrt(dx * dx + dy * dy)
+						var tail_t := clampf((cx - float(x)) / 18.0, 0.0, 1.0)
+						var tail_h := maxf(0.0, (1.0 - tail_t * 0.90) * 6.0)
+						if d < 3.6:
+							img.set_pixel(x, y, core_hi)
+						elif d < 6.4:
+							img.set_pixel(x, y, mid)
+						elif d < 8.0:
+							img.set_pixel(x, y, dark)
+						elif d < 8.8:
+							img.set_pixel(x, y, outline)
+						elif x < int(cx) and x >= 4 and absf(dy) < tail_h:
+							img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, (1.0 - tail_t) * 0.85))
 
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
 
 
-static func get_beam_texture(col: Color) -> ImageTexture:
-	var key := _cache_key("beam", col)
+static func get_beam_texture(col: Color, element_type: String = "") -> ImageTexture:
+	var elem := _resolve_element(col, element_type)
+	var key := _cache_key("beam_" + elem, col)
 	if _tex_cache.has(key):
 		return _tex_cache[key] as ImageTexture
-	var w := 48
-	var h := 16
+	var w := 64
+	var h := 20
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var hi := Color(1.0, 0.99, 0.92, 1.0)
 	var mid := col.lightened(0.24)
 	var edge := col.darkened(0.18)
+	var tau_x := TAU / float(w) # Seamlessly tileable for smooth UV scrolling!
 	for x in range(w):
-		var pulse := sin(float(x) * 0.55) * 1.15
+		var ph := float(x) * tau_x
+		var pulse := sin(ph * 3.0) * 1.15
+		var zig := sin(ph * 6.0) * 2.4
+		var helix := sin(ph * 2.0) * 4.4
 		for y in range(h):
-			var dy := absf(float(y) - 7.5)
-			if dy <= 1.8 + pulse * 0.25:
-				img.set_pixel(x, y, hi)
-			elif dy <= 4.0 + pulse * 0.55:
-				img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.94))
-			elif dy <= 5.8 + pulse * 0.8:
-				img.set_pixel(x, y, Color(edge.r, edge.g, edge.b, 0.62))
-			elif dy <= 6.8 + pulse and (x + y) % 3 == 0:
-				img.set_pixel(x, y, Color(hi.r, hi.g, hi.b, 0.72))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache[key] = tex
-	return tex
-
-
-static func get_slash_texture(col: Color) -> ImageTexture:
-	var key := _cache_key("slash", col)
-	if _tex_cache.has(key):
-		return _tex_cache[key] as ImageTexture
-	var sz := 32
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var hi := Color(1.0, 0.98, 0.90, 1.0)
-	var mid := col.lightened(0.22)
-	for y in range(sz):
-		for x in range(sz):
-			var fx := float(x) - 12.0
-			var fy := float(y) - 16.0
-			var r_outer := sqrt(fx * fx + fy * fy)
-			var r_inner := sqrt((fx + 5.5) * (fx + 5.5) + fy * fy)
-			if fx > -2.0 and r_outer <= 14.5 and r_inner >= 11.2:
-				if r_outer >= 12.2:
+			var cy_off := float(y) - 9.5
+			var dy := absf(cy_off)
+			if elem == "electric":
+				var dz := absf(cy_off - zig)
+				if dz <= 1.5:
 					img.set_pixel(x, y, hi)
-				elif r_outer >= 10.5:
-					img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.95))
-				else:
-					img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.72))
+				elif dz <= 3.4:
+					img.set_pixel(x, y, Color(1.0, 0.92, 0.28, 0.96))
+				elif absf(cy_off + zig * 0.85) <= 1.3:
+					img.set_pixel(x, y, Color(0.98, 0.82, 0.24, 0.84))
+			elif elem == "ice":
+				var crystal := absf(fmod(float(x) * 0.25, 2.0) - 1.0) * 1.4
+				if dy <= 1.9 + crystal * 0.4:
+					img.set_pixel(x, y, Color(0.95, 0.99, 1.0, 1.0))
+				elif dy <= 4.5 + crystal:
+					img.set_pixel(x, y, Color(0.56, 0.95, 1.0, 0.95))
+				elif dy <= 6.8 + crystal and (x + y) % 2 == 0:
+					img.set_pixel(x, y, Color(0.24, 0.66, 0.96, 0.72))
+			elif elem in ["dragon", "psychic", "ghost", "dark"]:
+				var on_helix := absf(cy_off - helix) <= 1.4 or absf(cy_off + helix) <= 1.4
+				if dy <= 2.1 + pulse * 0.25:
+					img.set_pixel(x, y, hi)
+				elif on_helix:
+					img.set_pixel(x, y, mid.lightened(0.25))
+				elif dy <= 4.8 + pulse * 0.55:
+					img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.90))
+				elif dy <= 7.2 + pulse * 0.7:
+					img.set_pixel(x, y, Color(edge.r, edge.g, edge.b, 0.56))
+			elif elem == "fire":
+				var flame := sin(ph * 4.0 + float(y) * 0.4) * 1.6
+				if dy <= 2.0 + pulse * 0.3:
+					img.set_pixel(x, y, hi)
+				elif dy <= 4.6 + flame * 0.55:
+					img.set_pixel(x, y, Color(1.0, 0.78, 0.20, 0.96))
+				elif dy <= 7.2 + flame * 0.8:
+					img.set_pixel(x, y, Color(0.98, 0.34, 0.10, 0.76))
+			elif elem == "water":
+				var foam := sin(ph * 5.0) * 1.2
+				if dy <= 2.0 + foam * 0.3 or (absf(cy_off - helix * 0.7) < 1.1):
+					img.set_pixel(x, y, Color(0.92, 0.99, 1.0, 0.98))
+				elif dy <= 4.8 + foam * 0.5:
+					img.set_pixel(x, y, Color(0.28, 0.80, 1.0, 0.94))
+				elif dy <= 7.0 + foam * 0.7:
+					img.set_pixel(x, y, Color(0.12, 0.48, 0.90, 0.68))
+			else:
+				if dy <= 2.0 + pulse * 0.25:
+					img.set_pixel(x, y, hi)
+				elif dy <= 4.6 + pulse * 0.55:
+					img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.94))
+				elif dy <= 6.8 + pulse * 0.8:
+					img.set_pixel(x, y, Color(edge.r, edge.g, edge.b, 0.62))
+				elif dy <= 8.0 + pulse and (x + y) % 3 == 0:
+					img.set_pixel(x, y, Color(hi.r, hi.g, hi.b, 0.74))
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
 
 
-static func get_spread_ring_texture(col: Color) -> ImageTexture:
-	var key := _cache_key("spread", col)
+static func get_slash_texture(col: Color, element_type: String = "", move_id: String = "") -> ImageTexture:
+	var elem := _resolve_element(col, element_type)
+	var mid_l := move_id.strip_edges().to_lower()
+	var style := "blade"
+	if mid_l in ["bite", "crunch", "fire_fang", "bug_bite", "fossil_clamp", "deluge_fang", "extinction_fang"]:
+		style = "fangs"
+	elif mid_l in ["x_scissor", "bone_sabre_cleave", "sap_scythe", "spacial_rend", "cross_chop"]:
+		style = "cross"
+	elif mid_l in ["scratch", "dragon_claw", "shadow_claw", "slash"]:
+		style = "claws"
+	var key := _cache_key("slash_" + elem + "_" + style, col)
 	if _tex_cache.has(key):
 		return _tex_cache[key] as ImageTexture
-	var sz := 64
-	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var hi := Color(1.0, 0.97, 0.86, 0.95)
-	for y in range(sz):
-		for x in range(sz):
-			var dx := (float(x) - 31.5) / 30.0
-			var dy := (float(y) - 31.5) / 30.0
-			var d := sqrt(dx * dx + dy * dy)
-			var ang := atan2(dy, dx)
-			var jag := sin(ang * 12.0) * 0.045
-			var rd := d + jag
-			if rd >= 0.80 and rd <= 0.95:
-				img.set_pixel(x, y, hi if rd >= 0.88 else Color(col.r, col.g, col.b, 0.92))
-			elif rd >= 0.64 and rd < 0.80:
-				var a := clampf((rd - 0.64) / 0.16, 0.0, 1.0) * 0.45
-				img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
-			elif rd >= 0.42 and rd <= 0.48 and (x + y) % 2 == 0:
-				img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.50))
-	var tex := ImageTexture.create_from_image(img)
-	_tex_cache[key] = tex
-	return tex
 
-
-static func get_hit_burst_texture(col: Color) -> ImageTexture:
-	var key := _cache_key("burst", col)
-	if _tex_cache.has(key):
-		return _tex_cache[key] as ImageTexture
-	var sz := 32
+	var sz := 40
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	var hi := Color(1.0, 0.99, 0.90, 1.0)
+	var mid := col.lightened(0.24)
+	mid.a = 1.0
+	var dark := col.darkened(0.55)
+	dark.a = 0.95
+
+	if style == "fangs":
+		# Crisp upper & lower snapping elemental pixel jaws!
+		for row_sign in [-1, 1]:
+			for tooth_i in range(4):
+				var tx := 8 + tooth_i * 7
+				var tooth_h := 9 if (tooth_i == 0 or tooth_i == 3) else 6
+				for dy_i in range(tooth_h):
+					var half_w := int(round(lerpf(2.8, 0.2, float(dy_i) / float(tooth_h))))
+					var py := (7 + dy_i) if row_sign < 0 else (sz - 8 - dy_i)
+					for dx_i in range(-half_w, half_w + 1):
+						var px := tx + dx_i
+						var is_tip := dy_i >= tooth_h - 2
+						_set_px_safe(img, px, py, hi if (is_tip or dx_i == 0) else mid)
+		# Bright chomp flash horizontal slit across center
+		for x in range(6, sz - 6):
+			_set_px_safe(img, x, 20, hi)
+			if x >= 10 and x <= sz - 10:
+				_set_px_safe(img, x, 19, Color(mid.r, mid.g, mid.b, 0.85))
+				_set_px_safe(img, x, 21, Color(mid.r, mid.g, mid.b, 0.85))
+		_apply_pixel_outline(img, dark)
+	elif style == "cross":
+		# Twin glowing intersecting pixel X-cleave arcs!
+		for y in range(sz):
+			for x in range(sz):
+				var fx := float(x) - 19.5
+				var fy := float(y) - 19.5
+				var d_a := absf(fx - fy) / 1.414
+				var d_b := absf(fx + fy) / 1.414
+				var r := sqrt(fx * fx + fy * fy)
+				if r > 18.0:
+					continue
+				var taper := clampf(1.0 - r / 18.5, 0.15, 1.0)
+				var w_core := 2.2 * taper
+				var w_mid := 4.4 * taper
+				var dmin := minf(d_a, d_b)
+				if dmin <= w_core:
+					img.set_pixel(x, y, hi)
+				elif dmin <= w_mid:
+					img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.95))
+				elif dmin <= w_mid + 1.4:
+					img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.72))
+		_apply_pixel_outline(img, dark)
+	elif style == "claws":
+		# 3 parallel sweeping razor claw gashes with luminous tips!
+		for claw_i in range(-1, 2):
+			var off := float(claw_i) * 6.5
+			for t_i in range(44):
+				var u := float(t_i) / 43.0
+				var px_f := lerpf(6.0, 33.0, u) + sin(u * PI) * 4.5 + off * 0.45
+				var py_f := lerpf(32.0, 7.0, u) + off * 0.75
+				var rad := sin(u * PI) * 2.4 + 0.5
+				for oy in range(-3, 4):
+					for ox in range(-3, 4):
+						var dd := sqrt(float(ox * ox + oy * oy))
+						if dd <= rad:
+							var c := hi if dd <= rad * 0.48 else Color(mid.r, mid.g, mid.b, 0.94)
+							_set_px_safe(img, int(round(px_f)) + ox, int(round(py_f)) + oy, c)
+		_apply_pixel_outline(img, dark)
+	else:
+		# Tapered 3-tone curved crescent blade slash with crisp outline & edge glints
+		for y in range(sz):
+			for x in range(sz):
+				var fx := float(x) - 15.0
+				var fy := float(y) - 20.0
+				var r_outer := sqrt(fx * fx + fy * fy)
+				var r_inner := sqrt((fx + 6.8) * (fx + 6.8) + fy * fy)
+				if fx > -3.0 and r_outer <= 18.0 and r_inner >= 13.8:
+					if r_outer >= 15.5:
+						img.set_pixel(x, y, hi)
+					elif r_outer >= 13.4:
+						img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.96))
+					else:
+						img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.78))
+		_apply_pixel_outline(img, dark)
+
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_spread_ring_texture(col: Color, element_type: String = "", move_id: String = "") -> ImageTexture:
+	var elem := _resolve_element(col, element_type)
+	var is_sound := move_id.strip_edges().to_lower() in ["hyper_voice", "bug_buzz", "disarming_voice", "relic_song", "perish_song", "roar", "screech", "harmonic_gale"]
+	var tag := "sound" if is_sound else elem
+	var key := _cache_key("spread_" + tag, col)
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+
+	var sz := 72
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color(1.0, 0.98, 0.88, 0.96)
+	var half := float(sz) * 0.5 - 0.5
+	var norm_r := float(sz) * 0.46
 	for y in range(sz):
 		for x in range(sz):
-			var dx := float(x) - 15.5
-			var dy := float(y) - 15.5
+			var dx := (float(x) - half) / norm_r
+			var dy := (float(y) - half) / norm_r
 			var d := sqrt(dx * dx + dy * dy)
 			var ang := atan2(dy, dx)
-			var star_r := 7.0 + pow(maxf(0.0, cos(ang * 4.0)), 2.0) * 8.5
-			if d <= 4.2:
+			if is_sound:
+				# Crisp triple concentric acoustic pressure ripples
+				if absf(d - 0.92) <= 0.055 or absf(d - 0.68) <= 0.045 or absf(d - 0.44) <= 0.040:
+					var alpha := 0.96 if d > 0.80 else (0.78 if d > 0.58 else 0.58)
+					img.set_pixel(x, y, Color(hi.r, hi.g, hi.b, alpha) if absf(d - 0.92) <= 0.025 else Color(col.r, col.g, col.b, alpha))
+			elif elem in ["ground", "rock"]:
+				# Jagged tectonic fault-line shock ring with radial quake fissures
+				var jag := sin(ang * 10.0) * 0.065 + cos(ang * 6.0) * 0.035
+				var rd := d + jag
+				var fissure := absf(fmod(absf(ang), PI / 4.0) - PI / 8.0) < 0.055 and d >= 0.40 and d <= 0.94
+				if fissure:
+					img.set_pixel(x, y, Color(0.20, 0.14, 0.08, 0.92))
+				elif rd >= 0.80 and rd <= 0.96:
+					img.set_pixel(x, y, hi if rd >= 0.89 else Color(col.r, col.g, col.b, 0.94))
+				elif rd >= 0.62 and rd < 0.80:
+					img.set_pixel(x, y, Color(col.darkened(0.24).r, col.darkened(0.24).g, col.darkened(0.24).b, 0.52))
+			elif elem == "ice":
+				# Hexagonal frost-crystal snowflake shockwave ring
+				var hex_jag := cos(ang * 6.0) * 0.085
+				var rd := d - hex_jag
+				var spoke := absf(fmod(absf(ang), PI / 3.0) - PI / 6.0) < 0.05 and d >= 0.35 and d <= 0.92
+				if spoke or (rd >= 0.82 and rd <= 0.93):
+					img.set_pixel(x, y, Color(0.94, 0.99, 1.0, 0.96) if (rd >= 0.88 or spoke) else Color(col.r, col.g, col.b, 0.92))
+				elif rd >= 0.65 and rd < 0.82:
+					img.set_pixel(x, y, Color(0.45, 0.88, 1.0, 0.38))
+			elif elem == "electric":
+				# Forked lightning shock ring with crackling spikes
+				var bolt := absf(sin(ang * 8.0)) * 0.10
+				var rd := d - bolt
+				if rd >= 0.80 and rd <= 0.94:
+					img.set_pixel(x, y, Color(1.0, 0.99, 0.80, 0.98) if rd >= 0.88 else Color(1.0, 0.88, 0.22, 0.94))
+				elif rd >= 0.66 and rd < 0.80 and (x + y) % 2 == 0:
+					img.set_pixel(x, y, Color(1.0, 0.84, 0.20, 0.50))
+			elif elem in ["psychic", "fairy", "ghost", "dark"]:
+				# Sacred arcane rune ring with 8-point celestial notches
+				var notch := absf(fmod(absf(ang), PI / 4.0) - PI / 8.0) < 0.08
+				if (d >= 0.84 and d <= 0.95) or (d >= 0.56 and d <= 0.64 and notch):
+					img.set_pixel(x, y, hi if d >= 0.90 else Color(col.r, col.g, col.b, 0.92))
+				elif d >= 0.66 and d < 0.84:
+					var a := clampf((d - 0.66) / 0.18, 0.0, 1.0) * 0.42
+					img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+			else:
+				var jag := sin(ang * 12.0) * 0.052
+				var rd := d + jag
+				if rd >= 0.80 and rd <= 0.95:
+					img.set_pixel(x, y, hi if rd >= 0.88 else Color(col.r, col.g, col.b, 0.92))
+				elif rd >= 0.64 and rd < 0.80:
+					var a := clampf((rd - 0.64) / 0.16, 0.0, 1.0) * 0.45
+					img.set_pixel(x, y, Color(col.r, col.g, col.b, a))
+				elif rd >= 0.42 and rd <= 0.48 and (x + y) % 2 == 0:
+					img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.50))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_hit_burst_texture(col: Color, element_type: String = "") -> ImageTexture:
+	var elem := _resolve_element(col, element_type)
+	var key := _cache_key("burst_" + elem, col)
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+	var sz := 36
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color(1.0, 0.99, 0.90, 1.0)
+	var mid := col.lightened(0.26)
+	var rays := 6.0 if elem == "ice" else (8.0 if elem == "electric" else (5.0 if elem in ["fire", "fairy"] else 4.0))
+	var half := float(sz) * 0.5 - 0.5
+	for y in range(sz):
+		for x in range(sz):
+			var dx := float(x) - half
+			var dy := float(y) - half
+			var d := sqrt(dx * dx + dy * dy)
+			var ang := atan2(dy, dx)
+			var star_r := 7.4 + pow(maxf(0.0, cos(ang * rays)), 2.0) * 9.8
+			if d <= 4.4:
 				img.set_pixel(x, y, hi)
 			elif d <= star_r * 0.72:
-				img.set_pixel(x, y, Color(col.lightened(0.25).r, col.lightened(0.25).g, col.lightened(0.25).b, 0.96))
+				img.set_pixel(x, y, Color(mid.r, mid.g, mid.b, 0.96))
 			elif d <= star_r:
-				img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.82))
+				img.set_pixel(x, y, Color(col.r, col.g, col.b, 0.86))
+	_apply_pixel_outline(img, Color(col.darkened(0.68).r, col.darkened(0.68).g, col.darkened(0.68).b, 0.78))
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_spark_particle_texture(col: Color, element_type: String = "") -> ImageTexture:
+	## Crisp 8x8 element-themed nearest-neighbor pixel spark sprites (eliminates flat untextured squares!).
+	var elem := _resolve_element(col, element_type)
+	var key := _cache_key("spark_" + elem, col)
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color(1.0, 0.99, 0.90, 1.0)
+	var mid := col.lightened(0.24)
+	mid.a = 1.0
+	var dark := col.darkened(0.38)
+	dark.a = 0.96
+	match elem:
+		"water", "poison":
+			# Glossy pixel droplet
+			for p in [Vector2i(3, 1), Vector2i(4, 1), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(3, 5), Vector2i(4, 5)]:
+				img.set_pixel(p.x, p.y, mid)
+			img.set_pixel(3, 2, hi)
+			img.set_pixel(3, 3, hi)
+		"grass", "bug":
+			# Tiny pixel leaf
+			for p in [Vector2i(5, 1), Vector2i(4, 2), Vector2i(5, 2), Vector2i(3, 3), Vector2i(4, 3), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4), Vector2i(2, 5), Vector2i(3, 5), Vector2i(1, 6)]:
+				img.set_pixel(p.x, p.y, mid)
+			img.set_pixel(4, 2, hi)
+			img.set_pixel(3, 4, hi)
+		"electric":
+			# Tiny jagged pixel zap bolt
+			for p in [Vector2i(4, 0), Vector2i(3, 1), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(4, 3), Vector2i(3, 4), Vector2i(2, 5), Vector2i(3, 6)]:
+				img.set_pixel(p.x, p.y, hi if p.y == 2 else mid)
+		"rock", "ground", "steel":
+			# Faceted pixel stone/metal shard
+			for p in [Vector2i(3, 1), Vector2i(4, 1), Vector2i(2, 2), Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(3, 5)]:
+				img.set_pixel(p.x, p.y, hi if p.y <= 2 and p.x <= 3 else (dark if p.y >= 4 else mid))
+		_:
+			# Crisp 4-point pixel diamond sparkle star (Fire embers, Ice snowflakes, Fairy/Psychic/Dragon/Normal)
+			for p in [Vector2i(3, 0), Vector2i(4, 0), Vector2i(3, 7), Vector2i(4, 7), Vector2i(0, 3), Vector2i(0, 4), Vector2i(7, 3), Vector2i(7, 4)]:
+				img.set_pixel(p.x, p.y, Color(mid.r, mid.g, mid.b, 0.72))
+			for p in [Vector2i(3, 1), Vector2i(4, 1), Vector2i(3, 6), Vector2i(4, 6), Vector2i(1, 3), Vector2i(1, 4), Vector2i(6, 3), Vector2i(6, 4), Vector2i(2, 2), Vector2i(5, 2), Vector2i(2, 5), Vector2i(5, 5)]:
+				img.set_pixel(p.x, p.y, mid)
+			for p in [Vector2i(3, 2), Vector2i(4, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(4, 3), Vector2i(5, 3), Vector2i(2, 4), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(3, 5), Vector2i(4, 5)]:
+				img.set_pixel(p.x, p.y, hi)
+	var tex := ImageTexture.create_from_image(img)
+	_tex_cache[key] = tex
+	return tex
+
+
+static func get_status_particle_texture(kind: String, col: Color) -> ImageTexture:
+	## Crisp 12x12 pixel-art icons for Buffs (▲), Debuffs (▼), Heals (+), Hazards & Sonic Waves!
+	var key := _cache_key("statpx_" + kind, col)
+	if _tex_cache.has(key):
+		return _tex_cache[key] as ImageTexture
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color(1.0, 0.99, 0.90, 1.0)
+	var mid := col.lightened(0.22)
+	mid.a = 1.0
+	var out := col.darkened(0.68)
+	out.a = 0.96
+	match kind:
+		"buff_up":
+			for y in range(2, 7):
+				var half := y - 2
+				for x in range(5 - half, 7 + half):
+					_set_px_safe(img, x, y, hi if y <= 3 else mid)
+			for y in range(7, 10):
+				for x in range(4, 8):
+					_set_px_safe(img, x, y, mid)
+		"debuff_down":
+			for y in range(2, 5):
+				for x in range(4, 8):
+					_set_px_safe(img, x, y, mid)
+			for y in range(5, 10):
+				var half := 9 - y
+				for x in range(5 - half, 7 + half):
+					_set_px_safe(img, x, y, hi if y >= 8 else mid)
+		"heal_plus":
+			for y in range(2, 10):
+				for x in range(5, 7):
+					_set_px_safe(img, x, y, hi if (y >= 4 and y <= 7) else mid)
+			for y in range(5, 7):
+				for x in range(2, 10):
+					_set_px_safe(img, x, y, hi if (x >= 4 and x <= 7) else mid)
+		"hazard_rock":
+			for y in range(2, 10):
+				var hw := 4 if (y >= 4 and y <= 7) else (3 if (y == 3 or y == 8) else 2)
+				for x in range(6 - hw, 6 + hw):
+					_set_px_safe(img, x, y, hi if (y <= 4 and x <= 5) else (col.darkened(0.25) if y >= 7 else col))
+		"hazard_spike", "hazard_toxic":
+			for y in range(2, 10):
+				var hw := (y - 2) / 2
+				for x in range(5 - hw, 7 + hw):
+					_set_px_safe(img, x, y, hi if y <= 3 else mid)
+		"hazard_web":
+			for i in range(2, 10):
+				_set_px_safe(img, i, 6, hi)
+				_set_px_safe(img, 6, i, hi)
+				_set_px_safe(img, i, i, mid)
+				_set_px_safe(img, i, 11 - i, mid)
+		_:
+			# 4-point star sparkle
+			for y in range(2, 10):
+				_set_px_safe(img, 5, y, mid)
+				_set_px_safe(img, 6, y, mid)
+			for x in range(2, 10):
+				_set_px_safe(img, x, 5, mid)
+				_set_px_safe(img, x, 6, mid)
+			for p in [Vector2i(5, 5), Vector2i(6, 5), Vector2i(5, 6), Vector2i(6, 6)]:
+				img.set_pixel(p.x, p.y, hi)
+	_apply_pixel_outline(img, out)
 	var tex := ImageTexture.create_from_image(img)
 	_tex_cache[key] = tex
 	return tex
@@ -470,29 +1067,36 @@ static func get_bw2_turf_texture(preset: String) -> ImageTexture:
 	return tex
 
 
-static func spawn_pixel_spark_particles(parent: Node3D, pos: Vector3, col: Color, count: int = 12) -> CPUParticles3D:
-	## Crisp tiny square pixel spark burst (TEXTURE_FILTER_NEAREST) — zero blurry blobs!
+static func spawn_pixel_spark_particles(parent: Node3D, pos: Vector3, col: Color, count: int = 12, element_type: String = "") -> CPUParticles3D:
+	## Crisp element-shaped 8x8 pixel spark burst (TEXTURE_FILTER_NEAREST) — zero flat squares or blurry blobs!
 	var p := CPUParticles3D.new()
 	p.position = pos
 	p.emitting = true
 	p.one_shot = true
 	p.explosiveness = 0.92
 	p.amount = count
-	p.lifetime = 0.36
+	p.lifetime = 0.40
 	p.direction = Vector3(0.0, 1.0, 0.0)
 	p.spread = 115.0
 	p.gravity = Vector3(0.0, -4.5, 0.0)
 	p.initial_velocity_min = 1.6
-	p.initial_velocity_max = 3.8
+	p.initial_velocity_max = 3.9
+	p.scale_amount_min = 0.75
+	p.scale_amount_max = 1.35
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.12, 0.12)
+	qm.size = Vector2(0.20, 0.20)
+	var stex := get_spark_particle_texture(col, element_type)
 	var mat := StandardMaterial3D.new()
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mat.billboard_keep_scale = true
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.albedo_color = col.lightened(0.30)
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_texture = stex
+	mat.albedo_color = Color.WHITE
 	mat.emission_enabled = true
-	mat.emission = col
-	mat.emission_energy_multiplier = 1.6
+	mat.emission_texture = stex
+	mat.emission_energy_multiplier = 1.35
 	qm.material = mat
 	p.mesh = qm
 	parent.add_child(p)

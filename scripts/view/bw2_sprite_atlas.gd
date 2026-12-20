@@ -58,6 +58,12 @@ static func resolve_standalone_species_path(species_id: String) -> String:
 		var tyr_front := "res://assets/pokemon/tyranids/%s.png" % key
 		if ResourceLoader.exists(tyr_front) or FileAccess.file_exists(tyr_front):
 			return tyr_front
+	# 0c. Prehistoric Amber Otter Line (#052 Ottebble -> #053 Lutrickle -> #054 Enhydrug)
+	if OtterLineSpeciesDB.is_otter_line(key):
+		var ot_key := OtterLineSpeciesDB.resolve_species_id(key)
+		var ot_front := "res://assets/pokemon/otter_line/%s.png" % ot_key
+		if ResourceLoader.exists(ot_front) or FileAccess.file_exists(ot_front):
+			return ot_front
 	# 1. Prefer 96x96 transparent cutouts generated from custom showcase art
 	var cutout_path := "%s%s.png" % [CUSTOM_SPRITES_CUTOUT_DIR, key]
 	if ResourceLoader.exists(cutout_path) or FileAccess.file_exists(cutout_path):

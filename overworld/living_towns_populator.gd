@@ -119,8 +119,8 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	# Signature moment 1: Resting Tricerock outside Apricorn Pokeball Smithy!
-	_add_dino(zone, "BasaltSmithyTricerock", "tricerock", "Smithy Tricerock", Vector2(590.0, 336.0), "nap",
-		PackedVector2Array([Vector2(590.0, 336.0)]), 14.0, false,
+	_add_dino(zone, "BasaltSmithyTricerock", "tricerock", "Smithy Tricerock", Vector2(654.0, 336.0), "nap",
+		PackedVector2Array([Vector2(654.0, 336.0)]), 14.0, false,
 		PackedStringArray(["A sturdy Tricerock naps contentedly beside the warm Apricorn Smithy hearth!", "Its basalt frill glows softly in the amber forge-light."]))
 	# Signature moment 2: Dockworkers by the Ferry Dock + AmberBox Tech
 	_add_walker(zone, "BasaltDockworkerA", "Dockhand Corin", "reef_diver", Vector2(582.0, 174.0),
@@ -321,7 +321,7 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 		PackedStringArray(["Reef Arena", "Battle Dojo", "Maritime Museum", "Harbor Mart", "Med-Bay", "Ferry Dock"]))
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalKyogre", "shrine_tideglass_kyogre", "TIDEGLASS ABYSSAL SEA-CAVE",
-		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(182.0, 224.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
+		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(344.0, 152.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
 
 
 static func _populate_frosthearth(zone: OverworldZone2D) -> void:

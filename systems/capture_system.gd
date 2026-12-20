@@ -82,6 +82,8 @@ static func can_throw_orb(battle_context: Dictionary) -> Dictionary:
 		return { "allowed": false, "reason": "battle_tower", "notice": "Poké Balls are prohibited inside the Battle Tower!" }
 	if mode_str == "trainer" or bool(battle_context.get("is_warden", false)) or bool(battle_context.get("is_superboss", false)):
 		return { "allowed": false, "reason": "trainer_battle", "notice": "You can't capture another Trainer's creature!" }
+	if bool(battle_context.get("already_caught_rematch", false)):
+		return { "allowed": false, "reason": "already_caught_rematch", "notice": "This Legendary is already registered in your Paleodex — rematch only!" }
 	if bool(battle_context.get("is_story_trio_boss", false)) or bool(battle_context.get("uncatchable", false)):
 		return { "allowed": false, "reason": "uncatchable_boss", "notice": "The target's aura deflects the Poké Ball!" }
 	if GameState != null:

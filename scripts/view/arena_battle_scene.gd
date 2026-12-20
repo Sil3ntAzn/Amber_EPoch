@@ -163,6 +163,9 @@ var _hud_plates_layer: CanvasLayer = null
 var _hud_plates_canvas: Control = null
 var _settings_btn: Button = null
 var _settings_dropdown: PanelContainer = null
+var _help_util_btn: Button = null
+var _controls_help_overlay: PanelContainer = null
+var _controls_help_body: RichTextLabel = null
 var _battle_options_menu: OptionsMenu = null
 var _battle_bag_popup: BagPopup = null
 var _battle_summary_popup: CreatureSummaryPopup = null
@@ -234,6 +237,8 @@ var _enemy_ai_timer: float = 2.4
 var _anim_time: float = 0.0
 var _battle_over: bool = false
 var _catch_orb_throws_used: int = 0
+var _battle_bag_med_uses: int = 0
+var _battle_bag_med_cd: float = 0.0
 var _player_lunge: float = 0.0
 var _enemy_lunge: float = 0.0
 var _player_hp_trail: float = 100.0
@@ -793,15 +798,16 @@ func _on_weather_changed(new_weather: int, _duration: float) -> void:
 
 
 func _get_weather_tint_color(weather: int) -> Color:
+	# Keep 2D screen tint ultra-subtle so true 3D HD-2D volcanic/storm lighting & dark obsidian contrast stay razor-crisp!
 	match weather:
 		GameState.Weather.SUN:
-			return Color(1.0, 0.72, 0.22, 0.14) # Warm solar glow
+			return Color(1.0, 0.72, 0.24, 0.035) # Subtle warm solar rim
 		GameState.Weather.RAIN:
-			return Color(0.18, 0.36, 0.68, 0.18) # Cool storm wash
+			return Color(0.18, 0.36, 0.68, 0.06) # Subtle cool storm tone
 		GameState.Weather.SANDSTORM:
-			return Color(0.76, 0.58, 0.28, 0.20) # Dusty ochre haze
+			return Color(0.76, 0.58, 0.28, 0.07) # Subtle dusty ochre tone
 		GameState.Weather.SNOW:
-			return Color(0.68, 0.88, 1.0, 0.16) # Crisp frosty snowscape tint
+			return Color(0.68, 0.88, 1.0, 0.05) # Subtle frosty tint
 		_:
 			return Color(0.0, 0.0, 0.0, 0.0)
 
@@ -919,6 +925,8 @@ func _process(delta: float) -> void:
 			queue_redraw()
 			return
 
+	if _battle_bag_med_cd > 0.0:
+		_battle_bag_med_cd = maxf(0.0, _battle_bag_med_cd - unscaled_dt)
 	if is_enemy_stunned_for_catch:
 		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
 		if is_instance_valid(_catch_btn):
@@ -996,11 +1004,10 @@ func _process(delta: float) -> void:
 
 	var combat_hitstop_frozen := is_instance_valid(combat_juice) and combat_juice.is_hitstop_active()
 	if not _battle_over and _switch_pause_timer <= 0.0 and not combat_hitstop_frozen and is_instance_valid(pb_engine) and pb_engine.battle_active:
-		var manual_inp := Vector2.ZERO
-		if pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
-			manual_inp = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-			if manual_inp.length_squared() < 0.01 and _drag_active:
-				manual_inp = _drag_move_vec
+		# Read WASD / Arrow Keys & Left-Click floor steering in BOTH Manual AND Auto (seamless Assist-Steer!)
+		var manual_inp := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+		if manual_inp.length_squared() < 0.01 and _drag_active:
+			manual_inp = _compute_mouse_steer_vector()
 		pb_engine.step(delta, manual_inp)
 		if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
 			triple_boss_controller.tick(delta, false)
@@ -1056,6 +1063,17 @@ func _process(delta: float) -> void:
 		ks["life"] = float(ks["life"]) - delta
 		if float(ks["life"]) <= 0.0:
 			_ko_stamps.remove_at(ki)
+	if not _stat_stage_flash_timers.is_empty():
+		var expired_flashes: Array[String] = []
+		for fk in _stat_stage_flash_timers.keys():
+			var fl := float(_stat_stage_flash_timers[fk]) - delta
+			if fl <= 0.0:
+				expired_flashes.append(str(fk))
+			else:
+				_stat_stage_flash_timers[fk] = fl
+		for fk in expired_flashes:
+			_stat_stage_flash_timers.erase(fk)
+	_sync_top_right_util_bar_y()
 	if not _battle_over:
 		_battle_elapsed_sec += delta
 	for ri in range(_ball_release_rings.size() - 1, -1, -1):
@@ -1121,11 +1139,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _battle_over:
 		return
 
-	# Mouse controls: Right-Click = Balanced Guard; Left-Click 2v2 HP plaques = Focus/Target; Drag = Manual Move
+	# Mouse controls:
+	#   Right-Click = Balanced Guard/Parry
+	#   Middle-Click / Side Mouse Button = Dodge Roll (toward cursor)
+	#   Left-Click Enemy / 2v2 HP Plaques = Focus/Target Lock
+	#   Hold Left-Click on Arena Floor = Smooth Walk Toward Cursor (works in Manual & Auto Assist-Steer!)
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+			_clear_switch_pause()
 			if pb_engine.trigger_guard(true):
+				get_viewport().set_input_as_handled()
+				_refresh_pb_control_buttons()
+				return
+		elif mb.button_index in [MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_XBUTTON1, MOUSE_BUTTON_XBUTTON2] and mb.pressed:
+			_clear_switch_pause()
+			var m_dodge_dir := _compute_mouse_steer_vector()
+			if pb_engine.trigger_dodge(true, m_dodge_dir):
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
 				return
@@ -1141,16 +1171,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pb_engine.is_multi_enemy_format() and _try_click_arena_enemy(mpos):
 					get_viewport().set_input_as_handled()
 					return
-				if pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL and mpos.y >= 42.0 and mpos.y <= 212.0:
+				if mpos.y >= 42.0 and mpos.y <= 208.0:
 					_drag_active = true
 					_drag_origin = mpos
-					_drag_move_vec = Vector2.ZERO
+					_drag_move_vec = _compute_mouse_steer_vector()
 			else:
 				_drag_active = false
 				_drag_move_vec = Vector2.ZERO
 	elif event is InputEventMouseMotion and _drag_active:
-		var delta_v := get_local_mouse_position() - _drag_origin
-		_drag_move_vec = (delta_v / 26.0).limit_length(1.0) if delta_v.length() > 4.0 else Vector2.ZERO
+		_drag_move_vec = _compute_mouse_steer_vector()
 
 	# Gamepad Battle Controls (zero collisions with Y/X/A/RT Moves 1-4):
 	#   LT = Guard | B = Dodge | LB = Switch/2v2 Focus | RB = Target Lock
@@ -1228,7 +1257,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
-			if k.keycode == KEY_I:
+			if k.keycode == KEY_H:
+				toggle_battle_controls_help()
+				get_viewport().set_input_as_handled()
+				return
+			elif k.keycode == KEY_I:
 				open_battle_summary(_active_party_idx)
 				get_viewport().set_input_as_handled()
 				return
@@ -1277,6 +1310,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif k.keycode == KEY_E and pb_engine.is_multi_enemy_format():
 				pb_engine.cycle_enemy_target()
 				get_viewport().set_input_as_handled()
+			elif k.keycode == KEY_Q and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
+				# Ergonomic 1v1 Manual Left-Hand Dodge right beside WASD!
+				_clear_switch_pause()
+				var q_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+				if pb_engine.trigger_dodge(true, q_dir):
+					get_viewport().set_input_as_handled()
+					_refresh_pb_control_buttons()
+			elif k.keycode == KEY_E and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
+				# Ergonomic 1v1 Manual Left-Hand Guard/Parry right beside WASD!
+				_clear_switch_pause()
+				if pb_engine.trigger_guard(true):
+					get_viewport().set_input_as_handled()
+					_refresh_pb_control_buttons()
 			elif k.keycode == KEY_F2:
 				if TrainerSettings != null:
 					TrainerSettings.toggle_battle_camera_mode(false)
@@ -1361,9 +1407,28 @@ func _on_player_move_feedback(mv: MoveVFXData) -> void:
 		if rsn == "out_of_reach":
 			_set_log("%s is out of %s reach!" % [mv.display_name, ArenaBattler.get_move_reach_band(mv)])
 	elif bool(res.get("queued", false)):
-		_set_log("Queued %s!" % mv.display_name)
+		if str(res.get("reason", "")) == "closing_to_reach":
+			_set_log("Closing in for %s!" % mv.display_name)
+		else:
+			_set_log("Queued %s!" % mv.display_name)
 	if is_instance_valid(battle_hud):
 		battle_hud.refresh_move_buttons()
+
+
+func _compute_mouse_steer_vector() -> Vector2:
+	if not is_instance_valid(pb_engine):
+		return Vector2.ZERO
+	var pf := pb_engine.get_focused_player_fighter()
+	if not is_instance_valid(pf):
+		return Vector2.ZERO
+	var mpos := get_local_mouse_position()
+	var origin_scr := _drag_origin
+	if is_instance_valid(hd2d_stage):
+		origin_scr = hd2d_stage.project_fighter_screen_pos(pf.arena_pos_xz, 0.55)
+	var delta_v := mpos - origin_scr
+	if delta_v.length() <= 6.0:
+		return Vector2.ZERO
+	return (delta_v / 32.0).limit_length(1.0)
 
 
 func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: String, _origin_xz: Vector2, _dir_xz: Vector2) -> void:
@@ -1404,6 +1469,11 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 		else:
 			atk_anim.play_special_attack(rim_col)
 	if is_instance_valid(hd2d_stage) and move_data != null:
+		# Elemental speed-afterimage trail on priority dashes & explosive melee lunges!
+		if (attack_kind == "lunge" and (move_data.priority > 0 or move_data.dash_telegraph_sec > 0.0 or move_data.power >= 90)) and is_instance_valid(pb_engine):
+			var dash_f := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
+			if is_instance_valid(dash_f):
+				hd2d_stage.spawn_dodge_afterimage_trail(dash_f, -_dir_xz, rim_col.lightened(0.18), 2)
 		var tgt_xz := _origin_xz + _dir_xz * 3.0
 		if is_instance_valid(pb_engine):
 			tgt_xz = pb_engine.enemy_pos if is_player else pb_engine.player_pos
@@ -2120,7 +2190,9 @@ func sync_interactive_field_visuals(field_id: String, banner_msg: String = "", s
 	if is_instance_valid(battle_hud) and battle_hud.has_method("set_field_effect"):
 		battle_hud.call("set_field_effect", field_id, show_rules)
 	if is_instance_valid(_field_fx_tint):
-		_field_fx_tint.color = meta.get("tint", Color(0.0, 0.0, 0.0, 0.0)) as Color
+		var raw_tint: Color = meta.get("tint", Color(0.0, 0.0, 0.0, 0.0)) as Color
+		raw_tint.a = minf(raw_tint.a, 0.04)
+		_field_fx_tint.color = raw_tint
 	if is_instance_valid(_field_fx_particles):
 		_field_fx_particles.queue_free()
 		_field_fx_particles = null
@@ -2273,6 +2345,8 @@ func _start_new_encounter() -> void:
 	_used_tactical_swap_this_battle = false
 	_player_kos_this_battle = 0
 	_enemy_ai_timer = 2.4
+	_stat_stage_snapshot_cache.clear()
+	_stat_stage_flash_timers.clear()
 	if _victory_panel != null:
 		_victory_panel.visible = false
 
@@ -2485,6 +2559,7 @@ func _start_new_encounter() -> void:
 		var boost_amt := maxi(1, int(_battle_context.get("aura_boost_all_stats", 1)))
 		for st_k: String in ["atk", "def", "sp_atk", "sp_def", "spd"]:
 			enemy_battler.stat_stages[st_k] = clampi(int(enemy_battler.stat_stages.get(st_k, 0)) + boost_amt, -6, 6)
+		enemy_battler.stat_stages_changed.emit(enemy_battler.stat_stages.duplicate())
 		if bool(_battle_context.get("is_ultra_necrozma_boss", false)):
 			_play_ultra_burst_screen_flash()
 			enqueue_battle_toast("ULTRA BURST! ULTRA NECROZMA'S AURA BOOSTED ALL STATS!", Color(0.11, 0.12, 0.16, 0.96), Color("#FFE860"), Color("#FFF8DC"), 3.6)
@@ -3843,6 +3918,7 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		hd2d_stage.add_shake(0.24, 0.22)
 
 	# Extreme Weather Hook (Desolate Land / Primordial Sea / Delta Stream)
+	var showed_unified_weather_banner := false
 	if weather_id == "desolate_land":
 		GameState.set_weather(GameState.Weather.SUN, 99.0)
 		GameState.active_battle_overworld_weather = "volcanic_ashfall"
@@ -3851,7 +3927,9 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		if is_instance_valid(battle_hud):
 			battle_hud.set_overworld_weather_badge("volcanic_ashfall")
 			if battle_hud.has_method("show_weather_banner"):
-				battle_hud.show_weather_banner("desolate_land", "DESOLATE LAND: Harsh sun! (Fire +50% / Water 0x)", Color("#FF6A28"), ZoneBannerRibbon.get_weather_icon_texture("volcanic_ashfall"), 4.0)
+				var dl_msg := "PRIMAL REVERSION: DESOLATE LAND (Fire +50% / Water 0x)" if (show_toast and fid == "groudon_primal") else "DESOLATE LAND: Harsh sun! (Fire +50% / Water 0x)"
+				battle_hud.show_weather_banner("desolate_land", dl_msg, Color("#FF6A28"), ZoneBannerRibbon.get_weather_icon_texture("volcanic_ashfall"), 4.0)
+				showed_unified_weather_banner = (show_toast and fid == "groudon_primal")
 	elif weather_id == "primordial_sea":
 		GameState.set_weather(GameState.Weather.RAIN, 99.0)
 		GameState.active_battle_overworld_weather = "tropical_rain"
@@ -3860,7 +3938,9 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		if is_instance_valid(battle_hud):
 			battle_hud.set_overworld_weather_badge("tropical_rain")
 			if battle_hud.has_method("show_weather_banner"):
-				battle_hud.show_weather_banner("primordial_sea", "PRIMORDIAL SEA: Heavy deluge! (Water +50% / Fire 0x)", Color("#38B6FF"), ZoneBannerRibbon.get_weather_icon_texture("tropical_rain"), 4.0)
+				var ps_msg := "PRIMAL REVERSION: PRIMORDIAL SEA (Water +50% / Fire 0x)" if (show_toast and fid == "kyogre_primal") else "PRIMORDIAL SEA: Heavy deluge! (Water +50% / Fire 0x)"
+				battle_hud.show_weather_banner("primordial_sea", ps_msg, Color("#38B6FF"), ZoneBannerRibbon.get_weather_icon_texture("tropical_rain"), 4.0)
+				showed_unified_weather_banner = (show_toast and fid == "kyogre_primal")
 	elif weather_id == "delta_stream":
 		GameState.set_weather(GameState.Weather.NONE, 0.0)
 		if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
@@ -3883,6 +3963,12 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 
 	if fid == "necrozma_ultra":
 		_play_ultra_burst_screen_flash()
+	elif fid == "groudon_primal":
+		_play_form_color_screen_flash(Color(1.0, 0.42, 0.14, 0.84), Color(1.0, 0.78, 0.24, 0.48))
+	elif fid == "kyogre_primal":
+		_play_form_color_screen_flash(Color(0.18, 0.66, 1.0, 0.84), Color(0.56, 0.94, 1.0, 0.48))
+	elif fid == "zygarde_complete":
+		_play_form_color_screen_flash(Color(0.28, 0.96, 0.56, 0.82), Color(0.74, 1.0, 0.78, 0.46))
 
 	if show_toast:
 		var badge_txt := ""
@@ -3898,30 +3984,35 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 			badge_txt = "RELIC SONG! %s shifted into %s!" % [battler.species_id.to_upper(), dname.to_upper()]
 		else:
 			badge_txt = "FORM AWAKENED! %s surged to life!" % dname.to_upper()
-		enqueue_battle_toast(badge_txt, Color(0.11, 0.12, 0.16, 0.95), accent_col, Color("#FFF4D2"), 2.8)
+		if not showed_unified_weather_banner:
+			enqueue_battle_toast(badge_txt, Color(0.11, 0.12, 0.16, 0.95), accent_col, Color("#FFF4D2"), 2.8)
 		AbilityManager.emit_ability_proc(battler, battler.ability, "")
-		_set_log(badge_txt)
 	queue_redraw()
 	return res
 
 
 func _play_ultra_burst_screen_flash() -> void:
 	## Blinding golden-white prismatic flash overlay for Ultra Burst transformation (self-freeing).
+	_play_form_color_screen_flash(Color(1.0, 0.99, 0.88, 0.92), Color(1.0, 0.92, 0.42, 0.62))
+
+
+func _play_form_color_screen_flash(peak_color: Color, mid_color: Color) -> void:
+	## Crisp themed full-screen flash overlay for Primal Reversion, Ultra Burst & Power Construct (self-freeing).
 	if not is_inside_tree():
 		return
 	var flash_layer := CanvasLayer.new()
-	flash_layer.name = "UltraBurstFlashLayer"
+	flash_layer.name = "FormTransformFlashLayer"
 	flash_layer.layer = 86
 	var rect := ColorRect.new()
 	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
 	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	rect.color = Color(1.0, 0.98, 0.84, 0.0)
+	rect.color = Color(peak_color.r, peak_color.g, peak_color.b, 0.0)
 	flash_layer.add_child(rect)
 	add_child(flash_layer)
 	var tw := create_tween()
-	tw.tween_property(rect, "color", Color(1.0, 0.99, 0.88, 0.92), 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	tw.tween_property(rect, "color", Color(1.0, 0.92, 0.42, 0.62), 0.12).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(rect, "color", Color(1.0, 0.96, 0.72, 0.0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rect, "color", peak_color, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
+	tw.tween_property(rect, "color", mid_color, 0.12).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(rect, "color", Color(mid_color.r, mid_color.g, mid_color.b, 0.0), 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(flash_layer):
 			flash_layer.queue_free()
@@ -4037,11 +4128,11 @@ func _build_utility_overlay() -> void:
 	_log_label.add_theme_constant_override("shadow_offset_y", 1)
 	_toast_panel.add_child(_log_label)
 
-	# 2. Top-Right Utility Icons Cluster (Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
+	# 2. Top-Right Utility Icons Cluster (Controls [H] | Inspect [I] | Bag [B] | Surrender/Run | Fullscreen | Settings)
 	_top_right_util_bar = HBoxContainer.new()
 	_top_right_util_bar.name = "TopRightUtilityBar"
 	_top_right_util_bar.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	_top_right_util_bar.offset_left = -84
+	_top_right_util_bar.offset_left = -100
 	_top_right_util_bar.offset_right = -4
 	_top_right_util_bar.offset_top = 32
 	_top_right_util_bar.offset_bottom = 44
@@ -4052,6 +4143,17 @@ func _build_utility_overlay() -> void:
 	var icon_btn_sb_info := _make_pill_btn_style(Color("#1A1B20"), Color("#8C6239"), 3)
 	icon_btn_sb_info.border_width_bottom = 2
 	icon_btn_sb_info.set_content_margin_all(1)
+
+	_help_util_btn = _make_util_btn("?", Color("#1A1B20"), Color("#8C6239"))
+	_help_util_btn.name = "BattleControlsHelpButton"
+	_help_util_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_help_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
+	_help_util_btn.tooltip_text = "[H] Battle Controls Guide (Pauses Battle)"
+	_help_util_btn.add_theme_font_size_override("font_size", 5)
+	_help_util_btn.add_theme_color_override("font_color", Color("#8CE8FF"))
+	_help_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_help_util_btn.pressed.connect(toggle_battle_controls_help)
+	_top_right_util_bar.add_child(_help_util_btn)
 
 	_summary_util_btn = _make_util_btn("I", Color("#1A1B20"), Color("#8C6239"))
 	_summary_util_btn.name = "BattleSummaryButton"
@@ -4112,6 +4214,8 @@ func _build_utility_overlay() -> void:
 	_settings_btn.add_theme_stylebox_override("normal", icon_btn_sb_util.duplicate())
 	_settings_btn.pressed.connect(func() -> void:
 		if is_instance_valid(_settings_dropdown):
+			if is_instance_valid(_controls_help_overlay) and _controls_help_overlay.visible:
+				set_battle_controls_help_visible(false)
 			_settings_dropdown.visible = not _settings_dropdown.visible
 			set_battle_pause_reason("settings_dropdown", _settings_dropdown.visible)
 			if AudioManager != null:
@@ -4213,6 +4317,8 @@ func _build_utility_overlay() -> void:
 	full_opts_btn.pressed.connect(open_battle_options_menu)
 	dd_vb.add_child(full_opts_btn)
 
+	_build_battle_controls_help_overlay(root)
+
 	# 3. Bottom-Left Direct Bench Switch Strip — mounted directly inside BattleHUD.BottomBenchDock!
 	var bench_host: Control = battle_hud.get_bench_dock() if (battle_hud != null and is_instance_valid(battle_hud.get_bench_dock())) else root
 	_bench_strip = HBoxContainer.new()
@@ -4297,7 +4403,7 @@ func _build_utility_overlay() -> void:
 
 	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
 	_dodge_btn.name = "DodgeActionButton"
-	_dodge_btn.tooltip_text = "[Shift] Dodge Roll (2 Charges · 4.5s Recharge · 0.22s i-frames · 3s Fatigue)"
+	_dodge_btn.tooltip_text = "[Shift / Q / Mid-Click] Dodge Roll — Quick evasive dash with brief invincibility (2 charges)"
 	if battle_hud != null:
 		battle_hud.attach_tactical_keybind_badge(_dodge_btn, "DodgeKeyBadge", "SH")
 	_dodge_btn.pressed.connect(func() -> void:
@@ -4330,7 +4436,7 @@ func _build_utility_overlay() -> void:
 
 	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
 	_guard_btn.name = "GuardActionButton"
-	_guard_btn.tooltip_text = "[G / Right-Click] Parry/Guard (0.18s Perfect Parry -> 1.5s CD · Whiff 0.45s · Strain 100 Guard-Break)"
+	_guard_btn.tooltip_text = "[Right-Click / E / G] Guard & Parry — Block hits, or time right before impact for a Perfect Parry!"
 	if battle_hud != null:
 		battle_hud.attach_tactical_keybind_badge(_guard_btn, "GuardKeyBadge", "G")
 	_guard_btn.pressed.connect(func() -> void:
@@ -4359,7 +4465,7 @@ func _build_utility_overlay() -> void:
 
 	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(20.5, 24.0))
 	_mode_btn.name = "AutoModeButton"
-	_mode_btn.tooltip_text = "[M] Toggle AUTO / MANUAL"
+	_mode_btn.tooltip_text = "[M / Space] Toggle AUTO / MANUAL — Move cards [1-4], WASD/Click-Move, Dodge & Guard work in BOTH modes!"
 	_mode_btn.set_meta("is_manual_mode", false)
 	var led_ctrl := Control.new()
 	led_ctrl.name = "AutoLedIndicator"
@@ -5047,10 +5153,11 @@ func throw_capture_orb(preferred_orb_id: String = "") -> void:
 
 
 var _preferred_throw_orb_id: String = ""
+var _capture_throw_in_progress: bool = false
 
 
 func _on_catch_orb_pressed() -> void:
-	if is_instance_valid(active_capture_sequence):
+	if _capture_throw_in_progress or is_instance_valid(active_capture_sequence):
 		return
 	var can_stun_catch := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0 and enemy_battler != null
 	if enemy_battler == null or (not can_stun_catch and (_battle_over or enemy_battler.hp <= 0)):
@@ -5102,6 +5209,7 @@ func _on_catch_orb_pressed() -> void:
 			_catch_btn.disabled = false
 		return
 	var is_first_throw: bool = (_catch_orb_throws_used == 0)
+	_capture_throw_in_progress = true
 	_catch_orb_throws_used += 1
 	# Immediately fade out any active upper "Wild [Species] appeared!" banner as the Poké Ball is thrown
 	fade_out_encounter_banner(0.20)
@@ -5237,6 +5345,7 @@ func _on_catch_orb_pressed() -> void:
 		}
 
 		if not will_catch:
+			_capture_throw_in_progress = false
 			_set_wild_target_absorbed_hidden(false)
 			if is_instance_valid(battle_hud):
 				battle_hud.set_capture_sequence_active(false)
@@ -5279,6 +5388,7 @@ func _on_catch_orb_pressed() -> void:
 			_set_log("Recovered a rare BOOSTER ENERGY from %s!" % enemy_battler.display_name)
 	var was_new_species := bool(res.get("was_new_species", false))
 	var dest_str := str(res.get("destination", "party"))
+	_capture_throw_in_progress = false
 	_battle_over = true
 	_revert_all_active_prml_forms()
 	_battle_exit_outcome = "catch"
@@ -6441,33 +6551,59 @@ func _draw_hd2d_hud_overlay() -> void:
 		return
 	var c := _hud_plates_canvas
 	var hd_font := BattleHUD.get_display_font()
+	_last_drawn_stat_pills.clear()
+	_player_stat_strip_bottom_y = 24.5
+	_enemy_stat_strip_bottom_y = 24.5
 	# FULL-BLEED BROADCAST PB RANKED HUD — Corner Broadcast Headers with Circular Portraits,
-	# HP %, Type Pills, Pokéball Party Icons, Live Stat-Stage Badges, Angled Move Banners,
+	# HP %, Type Pills, Pokéball Party Icons, PB Ranked Stat-Change Chips, Angled Move Banners,
 	# Sideline Trainer Callouts, and Bold Outlined Floating Combat Text!
 	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
 		# 3-Head Triple Fusion Boss layout: BossHeadHUD occupies top-center cleanly;
 		# Player HP plate docks cleanly bottom-left above the 31.5px command bar (zero overlap!).
 		if player_battler != null:
 			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 174.0)
+			_draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 172.6, 140.0, false, false, true, "player")
 	elif is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss():
 		if player_battler != null:
 			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
+			var p_sh := _draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 25.4, 140.0, false, false, false, "player")
+			_player_stat_strip_bottom_y = 25.4 + p_sh if p_sh > 0.0 else 24.5
 		_draw_story_trio_boss_triad_bar_on(c, hd_font, 228.0, 2.5)
+		var locked_ef := pb_engine.get_targeted_enemy_fighter()
+		var trio_stat_b: ArenaBattler = locked_ef.battler if (is_instance_valid(locked_ef) and is_instance_valid(locked_ef.battler)) else enemy_battler
+		if is_instance_valid(trio_stat_b):
+			var e_sh := _draw_pbranked_stat_strip_on(c, hd_font, trio_stat_b, 228.0, 42.0, 153.0, true, true, false, "enemy")
+			_enemy_stat_strip_bottom_y = 42.0 + e_sh if e_sh > 0.0 else 41.0
+		else:
+			_enemy_stat_strip_bottom_y = 41.0
 		_draw_trio_boss_body_lock_reticle_on(c, hd_font)
 	elif is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		var py_cur := 2.5
 		for si in range(mini(2, pb_engine.player_fighters.size())):
 			var pf := pb_engine.player_fighters[si]
 			if is_instance_valid(pf) and is_instance_valid(pf.battler):
-				_draw_compact_doubles_bar_on(c, hd_font, pf.battler, pf.hp_trail, 3.0, 2.5 + float(si) * 18.0, true, si == pb_engine.focused_player_slot, si)
+				_draw_compact_doubles_bar_on(c, hd_font, pf.battler, pf.hp_trail, 3.0, py_cur, true, si == pb_engine.focused_player_slot, si)
+				var sh := _draw_pbranked_stat_strip_on(c, hd_font, pf.battler, 20.0, py_cur + 17.4, 136.0, false, true, false, "doubles_player_%d" % si)
+				py_cur += 18.0 + (sh + 1.2 if sh > 0.0 else 0.0)
+		_player_stat_strip_bottom_y = py_cur
+		var ey_cur := 2.5
 		for si in range(mini(2, pb_engine.enemy_fighters.size())):
 			var ef := pb_engine.enemy_fighters[si]
 			if is_instance_valid(ef) and is_instance_valid(ef.battler):
-				_draw_compact_doubles_bar_on(c, hd_font, ef.battler, ef.hp_trail, 228.0, 2.5 + float(si) * 18.0, false, si == pb_engine.targeted_enemy_slot, si)
+				_draw_compact_doubles_bar_on(c, hd_font, ef.battler, ef.hp_trail, 228.0, ey_cur, false, si == pb_engine.targeted_enemy_slot, si)
+				var esh := _draw_pbranked_stat_strip_on(c, hd_font, ef.battler, 228.0, ey_cur + 17.4, 136.0, true, true, false, "doubles_enemy_%d" % si)
+				ey_cur += 18.0 + (esh + 1.2 if esh > 0.0 else 0.0)
+		_enemy_stat_strip_bottom_y = ey_cur
 	else:
 		if player_battler != null:
 			_draw_battler_bar_on(c, hd_font, player_battler, _player_hp_trail, 3.0, 2.5)
+			var p_sh := _draw_pbranked_stat_strip_on(c, hd_font, player_battler, 16.0, 25.4, 140.0, false, false, false, "player")
+			_player_stat_strip_bottom_y = 25.4 + p_sh if p_sh > 0.0 else 24.5
 		if enemy_battler != null:
 			_draw_battler_bar_on(c, hd_font, enemy_battler, _enemy_hp_trail, 228.0, 2.5)
+			var e_sh := _draw_pbranked_stat_strip_on(c, hd_font, enemy_battler, 228.0, 25.4, 140.0, true, false, false, "enemy")
+			_enemy_stat_strip_bottom_y = 25.4 + e_sh if e_sh > 0.0 else 24.5
+	_sync_top_right_util_bar_y()
 	# Subtle hammered-bronze yoke rails symmetrically bridging x=156..159 and x=225..228 into Center Medallion (x=159..225)!
 	if not (is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active()):
 		var bridge_y := 11.0
@@ -6839,36 +6975,207 @@ func _draw_circular_portrait_badge(canvas: CanvasItem, center: Vector2, radius: 
 		canvas.draw_circle(sp, stud_r, stud_c)
 
 
+var _stat_stage_snapshot_cache: Dictionary = {}
+var _stat_stage_flash_timers: Dictionary = {}
+var _last_drawn_stat_pills: Dictionary = {}
+var _player_stat_strip_bottom_y: float = 24.5
+var _enemy_stat_strip_bottom_y: float = 24.5
+
+
+func get_last_drawn_stat_pills(slot_key: String = "player") -> Array:
+	return _last_drawn_stat_pills.get(slot_key, []) as Array
+
+
+func _sync_top_right_util_bar_y() -> void:
+	if not is_instance_valid(_top_right_util_bar):
+		return
+	if is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
+		return
+	var is_trio := is_instance_valid(pb_engine) and pb_engine.is_story_trio_boss()
+	var is_dbl := is_instance_valid(pb_engine) and pb_engine.is_doubles()
+	var base_top := 44.0 if is_trio else (42.0 if is_dbl else 29.0)
+	var target_top := int(round(maxf(base_top, _enemy_stat_strip_bottom_y + 2.5)))
+	if int(_top_right_util_bar.offset_top) != target_top:
+		_top_right_util_bar.offset_top = target_top
+		_top_right_util_bar.offset_bottom = target_top + 12
+		if is_instance_valid(_settings_dropdown):
+			_settings_dropdown.offset_top = target_top + 14
+			_settings_dropdown.offset_bottom = target_top + 134
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_side_toast_clearance_y"):
+		var enemy_toast_y := float(target_top + 15)
+		if target_top > int(base_top) and enemy_toast_y < 63.0:
+			enemy_toast_y = 63.0
+		battle_hud.set_side_toast_clearance_y(maxf(30.0, _player_stat_strip_bottom_y + 3.0), enemy_toast_y)
+
+
+func _draw_stat_chip_arrow(canvas: CanvasItem, cx: float, cy: float, kind: String, is_up: bool, col: Color) -> void:
+	## Draws a razor-sharp pixel-art directional chevron (▲ / ▼) or diamond (◆) for PB Ranked stat chips.
+	if kind == "paradox" or kind == "beast" or kind == "crit":
+		var d_pts := PackedVector2Array([
+			Vector2(cx, cy - 2.1),
+			Vector2(cx + 2.1, cy),
+			Vector2(cx, cy + 2.1),
+			Vector2(cx - 2.1, cy),
+		])
+		canvas.draw_colored_polygon(d_pts, col)
+		return
+	if is_up:
+		var u_pts := PackedVector2Array([
+			Vector2(cx, cy - 2.0),
+			Vector2(cx + 2.3, cy + 1.5),
+			Vector2(cx - 2.3, cy + 1.5),
+		])
+		canvas.draw_colored_polygon(u_pts, col)
+	else:
+		var dn_pts := PackedVector2Array([
+			Vector2(cx - 2.3, cy - 1.5),
+			Vector2(cx + 2.3, cy - 1.5),
+			Vector2(cx, cy + 2.0),
+		])
+		canvas.draw_colored_polygon(dn_pts, col)
+
+
+func _draw_pbranked_stat_strip_on(
+	canvas: CanvasItem,
+	font: Font,
+	b: ArenaBattler,
+	x: float,
+	y: float,
+	max_w: float,
+	align_right: bool,
+	compact: bool = false,
+	grow_upward: bool = false,
+	record_key: String = ""
+) -> float:
+	## Renders PB Ranked live stat-change pills cleanly below (or above) a Pokémon's HUD plate.
+	## Wraps cleanly onto a second row so ALL active boosts/debuffs remain visible with zero truncation.
+	if b == null or not is_instance_valid(b):
+		return 0.0
+	var mods := b.get_active_hud_stat_modifiers()
+	var bid := b.get_instance_id()
+	var prev_map: Dictionary = _stat_stage_snapshot_cache.get(bid, {}) as Dictionary
+	var cur_map: Dictionary = {}
+	for m in mods:
+		var mid := str(m.get("id", ""))
+		var mval := str(m.get("label", ""))
+		cur_map[mid] = mval
+		if str(prev_map.get(mid, "")) != mval:
+			_stat_stage_flash_timers["%d:%s" % [bid, mid]] = 0.65
+	_stat_stage_snapshot_cache[bid] = cur_map
+
+	if mods.is_empty():
+		if not record_key.is_empty():
+			_last_drawn_stat_pills[record_key] = []
+		return 0.0
+
+	var fs: int = 4 if compact else 5
+	var pill_h: float = 6.2 if compact else 7.6
+	var gap_x: float = 1.6 if compact else 2.0
+	var gap_y: float = 1.4 if compact else 1.8
+	var arrow_w: float = 4.6 if compact else 5.8
+	var pad_r: float = 2.4 if compact else 3.2
+
+	# Pre-measure and pack into wrapped rows so right-aligned rows sit flush against the plate edge!
+	var rows: Array[Array] = [[]]
+	var row_widths: Array[float] = [0.0]
+	for m in mods:
+		var txt := str(m.get("compact", "")) if compact else str(m.get("label", ""))
+		var sw := ceilf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x)
+		var pw := clampf(arrow_w + sw + pad_r + 1.5, 20.0 if compact else 25.5, max_w)
+		var cur_row_idx := rows.size() - 1
+		var cur_w := row_widths[cur_row_idx]
+		var add_w := pw if cur_w <= 0.0 else (gap_x + pw)
+		if cur_w > 0.0 and cur_w + add_w > max_w + 0.5:
+			rows.append([])
+			row_widths.append(0.0)
+			cur_row_idx = rows.size() - 1
+			add_w = pw
+		rows[cur_row_idx].append({ "mod": m, "txt": txt, "w": pw })
+		row_widths[cur_row_idx] += add_w
+
+	var total_h := float(rows.size()) * pill_h + float(maxi(0, rows.size() - 1)) * gap_y
+	var start_y := (y - total_h) if grow_upward else y
+	var recorded: Array[String] = []
+
+	for ri in range(rows.size()):
+		var r_items: Array = rows[ri]
+		var r_w: float = row_widths[ri]
+		var ry := start_y + float(ri) * (pill_h + gap_y)
+		var rx := (x + max_w - r_w) if align_right else x
+		for item_v in r_items:
+			var item: Dictionary = item_v as Dictionary
+			var m: Dictionary = item["mod"] as Dictionary
+			var txt: String = str(item["txt"])
+			var pw: float = float(item["w"])
+			var kind: String = str(m.get("kind", "stage"))
+			var is_up: bool = bool(m.get("is_positive", true))
+			var stg: int = int(m.get("stage", 0))
+			var mid: String = str(m.get("id", ""))
+			var flash_t: float = clampf(float(_stat_stage_flash_timers.get("%d:%s" % [bid, mid], 0.0)) / 0.65, 0.0, 1.0)
+
+			var bg_c: Color
+			var bd_c: Color
+			var txt_c: Color
+			var arr_c: Color
+			if kind == "paradox" or kind == "crit":
+				bg_c = Color(0.20, 0.14, 0.05, 0.96)
+				bd_c = Color(1.0, 0.78, 0.28, 0.98)
+				txt_c = Color(1.0, 0.96, 0.82)
+				arr_c = Color(1.0, 0.84, 0.34)
+			elif kind == "beast":
+				bg_c = Color(0.18, 0.07, 0.24, 0.96)
+				bd_c = Color(0.88, 0.42, 1.0, 0.98)
+				txt_c = Color(0.98, 0.90, 1.0)
+				arr_c = Color(0.92, 0.56, 1.0)
+			elif kind == "timed_debuff":
+				bg_c = Color(0.24, 0.10, 0.05, 0.96)
+				bd_c = Color(1.0, 0.54, 0.24, 0.98)
+				txt_c = Color(1.0, 0.92, 0.84)
+				arr_c = Color(1.0, 0.60, 0.28)
+			elif is_up and stg >= 4:
+				bg_c = Color(0.14, 0.22, 0.06, 0.96)
+				bd_c = Color(1.0, 0.86, 0.30, 0.98)
+				txt_c = Color(1.0, 0.98, 0.84)
+				arr_c = Color(1.0, 0.88, 0.34)
+			elif is_up:
+				bg_c = Color(0.05, 0.21, 0.15, 0.96)
+				bd_c = Color(0.26, 0.94, 0.62, 0.98)
+				txt_c = Color(0.92, 1.0, 0.96)
+				arr_c = Color(0.32, 0.98, 0.68)
+			else:
+				bg_c = Color(0.25, 0.07, 0.09, 0.96)
+				bd_c = Color(1.0, 0.36, 0.32, 0.98)
+				txt_c = Color(1.0, 0.92, 0.92)
+				arr_c = Color(1.0, 0.42, 0.36)
+
+			if flash_t > 0.0:
+				bg_c = bg_c.lightened(0.28 * flash_t)
+				bd_c = bd_c.lerp(Color.WHITE, 0.65 * flash_t)
+
+			var pill_rect := Rect2(rx, ry, pw, pill_h)
+			# Crisp dark drop shadow + carved bevel box matching PB Ranked broadcast aesthetic
+			canvas.draw_rect(Rect2(rx + 0.6, ry + 0.8, pw, pill_h), Color(0.02, 0.02, 0.04, 0.62), true)
+			var chip_sb := StyleBoxFlat.new()
+			chip_sb.bg_color = bg_c
+			chip_sb.border_color = bd_c
+			chip_sb.set_border_width_all(1)
+			chip_sb.set_corner_radius_all(2)
+			chip_sb.draw(canvas.get_canvas_item(), pill_rect)
+
+			_draw_stat_chip_arrow(canvas, rx + (2.9 if compact else 3.4), ry + pill_h * 0.5, kind, is_up, arr_c)
+			var text_x := rx + arrow_w + 0.4
+			var text_y := ry + (pill_h - 1.2 if compact else pill_h - 1.5)
+			_draw_text_shadow(canvas, font, Vector2(text_x, text_y), txt, HORIZONTAL_ALIGNMENT_LEFT, pw - arrow_w, fs, txt_c)
+			recorded.append(txt)
+			rx += pw + gap_x
+
+	if not record_key.is_empty():
+		_last_drawn_stat_pills[record_key] = recorded
+	return total_h
+
+
 func _draw_header_stat_stage_badges(canvas: CanvasItem, font: Font, b: ArenaBattler, x: float, y: float, max_w: float, align_right: bool) -> void:
-	if b == null or b.stat_stages.is_empty():
-		return
-	var labels_map := { "atk": "ATK", "def": "DEF", "sp_atk": "SPA", "sp_def": "SPD", "spd": "SPE", "acc": "ACC", "eva": "EVA" }
-	var pills: Array[Dictionary] = []
-	for key in ArenaBattler.STAT_STAGE_KEYS:
-		var stg: int = int(b.stat_stages.get(key, 0))
-		if stg == 0:
-			continue
-		var txt := "%s%s%d" % [str(labels_map.get(key, key.left(3).to_upper())), "+" if stg > 0 else "", stg]
-		var pw := clampf(font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4).x + 4.4, 17.5, 26.0)
-		pills.append({ "txt": txt, "w": pw, "pos": stg > 0 })
-	if pills.is_empty():
-		return
-	var cur_x := (x + max_w) if align_right else x
-	var drawn_w := 0.0
-	for p in pills:
-		var pw: float = float(p["w"])
-		if drawn_w + pw > max_w + 1.0:
-			break
-		var px := (cur_x - pw) if align_right else cur_x
-		var is_up: bool = bool(p["pos"])
-		var pill_rect := Rect2(px, y + 0.1, pw, 5.4)
-		var bg_c := Color(0.06, 0.30, 0.19, 0.98) if is_up else Color(0.38, 0.09, 0.11, 0.98)
-		var bd_c := Color(0.36, 0.94, 0.58, 0.96) if is_up else Color(0.98, 0.40, 0.34, 0.96)
-		canvas.draw_rect(pill_rect, bg_c, true)
-		canvas.draw_rect(pill_rect, bd_c, false, 0.75)
-		canvas.draw_string(font, Vector2(px, y + 4.4), str(p["txt"]), HORIZONTAL_ALIGNMENT_CENTER, int(pw), 4, Color(0.92, 1.0, 0.95) if is_up else Color(1.0, 0.90, 0.90))
-		cur_x = (px - 2.0) if align_right else (px + pw + 2.0)
-		drawn_w += pw + 2.0
+	_draw_pbranked_stat_strip_on(canvas, font, b, x, y, max_w, align_right, true, false)
 
 
 var _last_drawn_type_pills: Dictionary = { "player": [], "enemy": [] }
@@ -7315,13 +7622,8 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 
 	_draw_text_shadow(canvas, font, Vector2(content_l + bar_w + 1.5, y + 13.1), "%d%%" % hp_pct, HORIZONTAL_ALIGNMENT_RIGHT, 21.0, 5, Color(0.98, 0.96, 0.90))
 
-	# Dedicated Lower Badge Lane (ONLY draws recessed bronze tray when stat stages, anomaly tags, or overflow Poké Balls are active — zero empty black void!)
-	var has_stat_stages := false
-	for sk in ArenaBattler.STAT_STAGE_KEYS:
-		if int(b.stat_stages.get(sk, 0)) != 0:
-			has_stat_stages = true
-			break
-	var has_lower_content := (not balls_drawn_above_hp) or (not overflow_types.is_empty()) or (not b.anomaly_variant.is_empty()) or has_stat_stages
+	# Dedicated Lower Badge Lane (ONLY draws recessed bronze tray when anomaly tags, overflow types, or overflow Poké Balls are active — PB Ranked stat chips now render in their dedicated docked strip cleanly beneath the plate!)
+	var has_lower_content := (not balls_drawn_above_hp) or (not overflow_types.is_empty()) or (not b.anomaly_variant.is_empty())
 	var tray_x := content_l - 1.0
 	var tray_w := content_w - (2.5 if is_player else 0.0)
 	var tray_y := y + 14.5
@@ -7364,7 +7666,6 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 				canvas.draw_string(font, Vector2(ov_x, badge_row_y + 4.4), ov_tag, HORIZONTAL_ALIGNMENT_CENTER, ov_w, 4, Color.WHITE)
 				ov_x += ov_w + 2.0
 				drawn_types.append(ov_tag)
-		_draw_header_stat_stage_badges(canvas, font, b, ov_x, badge_row_y, maxf(16.0, content_r - 5.2 - ov_x), true)
 	else:
 		var balls_w := 0.0
 		if not balls_drawn_above_hp:
@@ -7407,7 +7708,6 @@ func _draw_battler_bar_on(canvas: CanvasItem, font: Font, b: ArenaBattler, trail
 				a_sb.draw(canvas.get_canvas_item(), Rect2(ov_x, badge_row_y - 0.2, anom_w, 5.8))
 				canvas.draw_string(font, Vector2(ov_x, badge_row_y + 4.4), anom_tag, HORIZONTAL_ALIGNMENT_CENTER, anom_w, 4, Color(0.98, 0.96, 1.0))
 				ov_x += anom_w + 2.0
-		_draw_header_stat_stage_badges(canvas, font, b, ov_x, badge_row_y, maxf(16.0, ov_lim - ov_x), false)
 
 	if is_player and not b.anomaly_variant.is_empty():
 		var p_anom_tag := AnomalyVariantDB.get_badge_text(b.anomaly_variant)
@@ -7925,14 +8225,15 @@ func _draw_trio_boss_body_lock_reticle_on(canvas: CanvasItem, font: Font) -> voi
 
 
 func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
-	## Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header ("EMBER!").
+	## Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header & Stat Strip ("EMBER!").
 	var is_multi := is_instance_valid(pb_engine) and pb_engine.is_multi_enemy_format()
 	var default_base_y := 56.0 if is_multi else 36.0
 	for side_i in range(2):
 		var mb: Dictionary = _move_banners[side_i]
 		if mb.is_empty():
 			continue
-		var base_y := default_base_y
+		var side_strip_y := (_player_stat_strip_bottom_y + 2.5) if side_i == 0 else (_enemy_stat_strip_bottom_y + 16.5)
+		var base_y := maxf(default_base_y, side_strip_y)
 		var life: float = float(mb.get("life", 0.0))
 		var max_life: float = maxf(0.01, float(mb.get("max_life", 1.45)))
 		var elapsed := max_life - life
@@ -8403,11 +8704,19 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		_settings_dropdown.visible = false
 		set_battle_pause_reason("settings_dropdown", false)
 	var catch_ok := bool(CaptureSystem.can_throw_orb(_battle_context).get("allowed", false))
+	var is_competitive_battle := bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false))
+	var bal_cfg := BalanceConfig.get_active()
+	var med_cap: int = maxi(1, bal_cfg.battle_bag_medicine_cap) if bal_cfg != null else 3
 	set_battle_pause_reason("battle_bag", true)
 	_battle_bag_popup = BagPopup.new()
 	_battle_bag_popup.name = "BattleBagPopup"
 	_battle_bag_popup.in_battle_mode = true
 	_battle_bag_popup.battle_can_catch = catch_ok
+	_battle_bag_popup.battle_medicine_allowed = not is_competitive_battle
+	_battle_bag_popup.battle_medicine_cap = med_cap
+	_battle_bag_popup.battle_medicine_uses_left = 0 if is_competitive_battle else maxi(0, med_cap - _battle_bag_med_uses)
+	_battle_bag_popup.battle_medicine_cooldown_left = _battle_bag_med_cd
+	_battle_bag_popup.battle_medicine_block_reason = "NO BAG ITEMS IN BATTLE TOWER" if bool(_battle_context.get("is_battle_tower", false)) else ("NO BAG ITEMS IN RANKED DOJO" if bool(_battle_context.get("is_dojo_training", false)) else "")
 	_battle_bag_popup.battle_catch_chance_provider = Callable(self, "get_live_catch_chance_pct")
 	_battle_bag_popup.battle_catch_info_provider = Callable(self, "get_live_catch_chance_info")
 	if is_instance_valid(enemy_battler):
@@ -8424,7 +8733,16 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		}
 	_battle_bag_popup.active_pocket = initial_pocket if initial_pocket >= 0 else (1 if catch_ok else 0)
 	_battle_bag_popup.process_mode = Node.PROCESS_MODE_WHEN_PAUSED
-	_battle_bag_popup.item_used.connect(func(_iid: String, p_idx: int) -> void:
+	_battle_bag_popup.item_used.connect(func(iid: String, p_idx: int) -> void:
+		if p_idx >= 0 and not GameState.is_orb_item(iid):
+			_battle_bag_med_uses += 1
+			var b_cfg := BalanceConfig.get_active()
+			_battle_bag_med_cd = b_cfg.battle_bag_medicine_cooldown_sec if b_cfg != null else 8.0
+			var rec_sec: float = b_cfg.battle_bag_medicine_recovery_sec if b_cfg != null else 0.65
+			if is_instance_valid(pb_engine):
+				var pf := pb_engine.get_focused_player_fighter()
+				if is_instance_valid(pf) and pf.is_alive():
+					pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
 		if p_idx == _active_party_idx and is_instance_valid(player_battler) and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
 			player_battler.sync_from_party(_active_party_idx)
 			_player_hp_trail = float(player_battler.hp)
@@ -8531,7 +8849,21 @@ class _BattlePauseInputProxy extends Node:
 	func _unhandled_input(event: InputEvent) -> void:
 		if not is_instance_valid(owner_arena):
 			return
-		# Allow closing Field Rules drawer or Settings Dropdown via [F] or [ESC] even while the battle tree is paused!
+		# Allow closing Controls Help, Field Rules drawer, or Settings Dropdown via [H]/[F]/[ESC] even while paused!
+		if owner_arena._pause_reasons.has("controls_help"):
+			var close_h := event.is_action_pressed("ui_cancel")
+			if not close_h and event is InputEventKey:
+				var hk := event as InputEventKey
+				if hk.pressed and not hk.echo and hk.keycode in [KEY_H, KEY_ESCAPE]:
+					close_h = true
+			elif not close_h and event is InputEventJoypadButton:
+				var hjb := event as InputEventJoypadButton
+				if hjb.pressed and hjb.button_index == JOY_BUTTON_B:
+					close_h = true
+			if close_h:
+				owner_arena.set_battle_controls_help_visible(false)
+				get_viewport().set_input_as_handled()
+				return
 		if owner_arena._pause_reasons.has("settings_dropdown") and event.is_action_pressed("ui_cancel"):
 			if is_instance_valid(owner_arena._settings_dropdown):
 				owner_arena._settings_dropdown.visible = false
@@ -8588,6 +8920,120 @@ class _BattlePauseInputProxy extends Node:
 				else:
 					owner_arena.set_battle_pause_reason("field_rules", false)
 				get_viewport().set_input_as_handled()
+
+
+func _build_battle_controls_help_overlay(parent_root: Control) -> void:
+	if not is_instance_valid(parent_root):
+		return
+	_controls_help_overlay = PanelContainer.new()
+	_controls_help_overlay.name = "BattleControlsHelpOverlay"
+	_controls_help_overlay.process_mode = Node.PROCESS_MODE_ALWAYS
+	_controls_help_overlay.visible = false
+	_controls_help_overlay.z_index = 40
+	_controls_help_overlay.set_anchors_preset(Control.PRESET_CENTER)
+	_controls_help_overlay.offset_left = -132.0
+	_controls_help_overlay.offset_right = 132.0
+	_controls_help_overlay.offset_top = -44.0
+	_controls_help_overlay.offset_bottom = 56.0
+	_controls_help_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_controls_help_overlay.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(6, 5, false))
+	parent_root.add_child(_controls_help_overlay)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	_controls_help_overlay.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 4)
+	vb.add_child(hdr)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "BATTLE CONTROLS GUIDE  (PAUSED)"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	title_lbl.add_theme_font_size_override("font_size", 6)
+	title_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
+	title_lbl.add_theme_color_override("font_outline_color", Color("#0E0C12"))
+	title_lbl.add_theme_constant_override("outline_size", 1)
+	hdr.add_child(title_lbl)
+
+	var close_btn := _make_util_btn("CLOSE [ESC]", Color("#241914"), Color("#F4A236"))
+	close_btn.name = "BattleControlsHelpCloseBtn"
+	close_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	close_btn.custom_minimum_size = Vector2(46.0, 11.0)
+	close_btn.add_theme_font_size_override("font_size", 4)
+	close_btn.pressed.connect(func() -> void: set_battle_controls_help_visible(false))
+	hdr.add_child(close_btn)
+
+	var div := ColorRect.new()
+	div.color = Color("#8C6239")
+	div.custom_minimum_size = Vector2(0.0, 1.0)
+	vb.add_child(div)
+
+	_controls_help_body = RichTextLabel.new()
+	_controls_help_body.name = "BattleControlsHelpBody"
+	_controls_help_body.bbcode_enabled = true
+	_controls_help_body.fit_content = false
+	_controls_help_body.scroll_active = false
+	_controls_help_body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_controls_help_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_controls_help_body.add_theme_font_override("normal_font", BattleHUD.get_display_font())
+	_controls_help_body.add_theme_font_override("bold_font", MesozoicUIStyle.get_title_font())
+	_controls_help_body.add_theme_font_size_override("normal_font_size", 5)
+	_controls_help_body.add_theme_font_size_override("bold_font_size", 5)
+	_controls_help_body.add_theme_color_override("default_color", Color("#F4EBD6"))
+	vb.add_child(_controls_help_body)
+	_refresh_controls_help_text()
+
+
+func _refresh_controls_help_text() -> void:
+	if not is_instance_valid(_controls_help_body):
+		return
+	var is_pad := TrainerSettings != null and TrainerSettings.active_input_device == "gamepad"
+	if is_pad:
+		_controls_help_body.text = (
+			"[color=#FFE28A]MOVES & COMBAT[/color]\n"
+			+ "  [color=#8CE8FF]Y / X / A / RT[/color]  Use Moves 1-4 (auto-approaches if out of reach)\n"
+			+ "  [color=#8CE8FF]Left Stick[/color]  Steer anytime (even in AUTO mode!)   [color=#8CE8FF]R3[/color]  Primal\n"
+			+ "  [color=#8CE8FF]B[/color]  Dodge Roll (2 charges)   [color=#8CE8FF]LT[/color]  Guard / Perfect Parry\n\n"
+			+ "[color=#FFE28A]SWITCH, CATCH & MENUS[/color]\n"
+			+ "  [color=#8CE8FF]LB[/color]  Switch Partner / 2v2 Focus   [color=#8CE8FF]RB[/color]  Cycle Target\n"
+			+ "  [color=#8CE8FF]D-Up[/color]  Throw Ball   [color=#8CE8FF]D-Left/Right[/color]  Switch Ball   [color=#8CE8FF]D-Down[/color]  Bag\n"
+			+ "  [color=#8CE8FF]START[/color]  Toggle AUTO/MANUAL   [color=#8CE8FF]BACK[/color]  Summary   [color=#8CE8FF]L3[/color]  Field\n"
+			+ "[color=#C8B894]Tip: Moves auto-approach if out of reach — zero dead clicks![/color]"
+		)
+	else:
+		_controls_help_body.text = (
+			"[color=#FFE28A]MOVES & POSITIONING[/color]\n"
+			+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Use Move (auto-approaches if out of reach!)\n"
+			+ "  [color=#8CE8FF]WASD / Arrows / Hold Left-Click[/color]  Steer anytime (works in AUTO & MANUAL!)\n"
+			+ "  [color=#8CE8FF]Shift / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Right-Click / E / G[/color]  Guard & Parry\n\n"
+			+ "[color=#FFE28A]SWITCH, CATCH & SHORTCUTS[/color]\n"
+			+ "  [color=#8CE8FF]Tab / Click Bench[/color]  Switch Partner (or 2v2 Focus)   [color=#8CE8FF]R[/color]  Primal Awakening\n"
+			+ "  [color=#8CE8FF]C[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M / Space[/color]  AUTO/MAN\n"
+			+ "  [color=#8CE8FF]B[/color]  Bag (Pauses)   [color=#8CE8FF]P[/color]  Party   [color=#8CE8FF]I[/color]  Summary   [color=#8CE8FF]F[/color]  Field Rules   [color=#8CE8FF]H[/color]  Controls\n"
+			+ "[color=#C8B894]Tip: Hover any move card for Power, Reach & Matchup! Press [H] or [ESC] to resume.[/color]"
+		)
+
+
+func toggle_battle_controls_help() -> void:
+	if not is_instance_valid(_controls_help_overlay):
+		return
+	set_battle_controls_help_visible(not _controls_help_overlay.visible)
+
+
+func set_battle_controls_help_visible(show_help: bool) -> void:
+	if not is_instance_valid(_controls_help_overlay):
+		return
+	if show_help:
+		if is_instance_valid(_settings_dropdown) and _settings_dropdown.visible:
+			_settings_dropdown.visible = false
+			set_battle_pause_reason("settings_dropdown", false)
+		_refresh_controls_help_text()
+	_controls_help_overlay.visible = show_help
+	set_battle_pause_reason("controls_help", show_help)
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("cursor" if show_help else "cancel")
 
 
 func _restore_simulated_vitals_if_needed() -> void:
@@ -9388,9 +9834,17 @@ func set_showcase_shader_state(is_shiny: bool, idle_mode: int, custom_hue_shift:
 			var form_hint := enemy_battler.current_form_id if not enemy_battler.current_form_id.is_empty() else enemy_battler.species_id
 			var next_tex := _showcase_base_tex
 			if is_shiny:
-				var ded_sh_t := ShinyVisuals.load_dedicated_shiny_texture(form_hint)
-				if ded_sh_t != null:
-					next_tex = ded_sh_t
+				var bat_sh_p := "res://assets/sprites/battlers/shiny/%s.png" % form_hint
+				if ResourceLoader.exists(bat_sh_p):
+					next_tex = ResourceLoader.load(bat_sh_p) as Texture2D
+				else:
+					var ded_sh_t := ShinyVisuals.load_dedicated_shiny_texture(form_hint)
+					if ded_sh_t != null:
+						next_tex = ded_sh_t
+			else:
+				var bat_norm_p := "res://assets/sprites/battlers/%s.png" % form_hint
+				if ResourceLoader.exists(bat_norm_p):
+					next_tex = ResourceLoader.load(bat_norm_p) as Texture2D
 			target_fighter.set_sprite_texture(next_tex, _showcase_height_m)
 			target_fighter.set_overdrive_intensity(keep_ov)
 			if is_instance_valid(target_fighter.primal_ring):
@@ -9517,14 +9971,22 @@ func apply_showcase_enemy(
 				for ft in fd_types:
 					sp_types.append(str(ft))
 			var sp_p := str(fd.get("sprite_path", ""))
-			if not sp_p.is_empty() and ResourceLoader.exists(sp_p):
-				tex = ResourceLoader.load(sp_p) as Texture2D
-			elif not sp_p.is_empty():
-				var abs_fp := ProjectSettings.globalize_path(sp_p)
-				if FileAccess.file_exists(abs_fp):
-					var im := Image.new()
-					if im.load(abs_fp) == OK:
-						tex = ImageTexture.create_from_image(im)
+			if is_shiny:
+				var sh_p := "res://assets/sprites/battlers/shiny/%s.png" % sid
+				if ResourceLoader.exists(sh_p):
+					tex = ResourceLoader.load(sh_p) as Texture2D
+			if tex == null:
+				var bat_p := "res://assets/sprites/battlers/%s.png" % sid
+				if ResourceLoader.exists(bat_p):
+					tex = ResourceLoader.load(bat_p) as Texture2D
+				elif not sp_p.is_empty() and ResourceLoader.exists(sp_p):
+					tex = ResourceLoader.load(sp_p) as Texture2D
+				elif not sp_p.is_empty():
+					var abs_fp := ProjectSettings.globalize_path(sp_p)
+					if FileAccess.file_exists(abs_fp):
+						var im := Image.new()
+						if im.load(abs_fp) == OK:
+							tex = ImageTexture.create_from_image(im)
 
 	if is_boss:
 		var canon_tid := TriCoreRegistry.resolve_triple_fusion_id(sid)

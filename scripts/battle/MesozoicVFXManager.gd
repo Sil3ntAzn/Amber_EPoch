@@ -2455,7 +2455,7 @@ static func play_move_launch_vfx(
 	dir_xz: Vector2
 ) -> void:
 	## Guarantees every move (Physical, Special, Status, Weather, Hazard, Buff/Debuff, Signature)
-	## spawns crisp nearest-neighbor pixel VFX on launch so zero moves are ever invisible!
+	## spawns crisp, fluid, theme-matched nearest-neighbor pixel VFX on launch so zero moves are ever invisible!
 	if stage == null or not is_instance_valid(stage) or move_data == null:
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
@@ -2463,15 +2463,18 @@ static func play_move_launch_vfx(
 	var col: Color = move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#F4A236")) as Color)
 	var elem := move_data.element_type
 
-	# Stage 1 (Bespoke Multi-Stage Signature Charge-Up Flash)
+	# Stage 1 (Bespoke Multi-Stage Signature Charge-Up Flash + Ground Ring)
 	if bool(arch.get("multistage", false)):
 		if stage.has_method("spawn_impact_burst"):
-			stage.call("spawn_impact_burst", origin_xz, col.lightened(0.25), 0.72, elem, dir_xz, false)
+			stage.call("spawn_impact_burst", origin_xz, col.lightened(0.25), 0.78, elem, dir_xz, false)
 		return
 
-	# Status / Field / Buff / Debuff / Shield / Heal / Hazard visible pixel rings!
+	# Status / Field / Buff / Debuff / Shield / Heal / Hazard bespoke fluid 3D HD-2D choreographies!
 	if str(arch.get("kind", "")) == "status":
 		var style := str(arch.get("style", "aura_up"))
+		if stage.has_method("spawn_status_choreography"):
+			stage.call("spawn_status_choreography", style, origin_xz, target_xz, col, elem, move_data.sets_hazard)
+			return
 		var anchor_xz := target_xz if style in ["aura_down", "hazard_drop"] else origin_xz
 		if stage.has_method("spawn_impact_burst"):
 			var burst_col := col
@@ -2484,9 +2487,15 @@ static func play_move_launch_vfx(
 			stage.call("spawn_impact_burst", anchor_xz, burst_col, 0.78, elem, Vector2.UP, false)
 		return
 
-	if str(arch.get("style", "")) in ["lunge", "ring_wave"]:
+	var a_style := str(arch.get("style", ""))
+	if a_style == "ring_wave":
+		if stage.has_method("spawn_status_choreography"):
+			stage.call("spawn_status_choreography", "terrain_pulse", origin_xz, target_xz, col, elem, "")
+		elif stage.has_method("spawn_impact_burst"):
+			stage.call("spawn_impact_burst", origin_xz, col, 0.72, elem, dir_xz, false)
+	elif a_style in ["lunge", "beam"]:
 		if stage.has_method("spawn_impact_burst"):
-			stage.call("spawn_impact_burst", origin_xz, col, 0.60, elem, dir_xz, false)
+			stage.call("spawn_impact_burst", origin_xz, col.lightened(0.16), 0.62, elem, dir_xz, false)
 
 
 static func play_move_impact_vfx(
@@ -2496,22 +2505,34 @@ static func play_move_impact_vfx(
 	strike_dir: Vector2,
 	is_crit_or_se: bool
 ) -> void:
-	## Stage 2 & 3 for Bespoke Multi-Stage Signature Moves:
+	## Stage 2 & 3 for Bespoke Multi-Stage Signature Moves + Heavy/Crit elemental impacts:
 	##   Stage 2: High-energy impact flash burst
 	##   Stage 3: Lingering elemental embers / frost / shockwave ring + persistent arena scar!
 	if stage == null or not is_instance_valid(stage) or move_data == null:
 		return
 	var vid := move_data.vfx_id if not move_data.vfx_id.is_empty() else resolve_vfx_id_for_move(move_data)
 	var arch := get_vfx_archetype(vid)
-	if not bool(arch.get("multistage", false)):
-		return
 	var col: Color = move_data.vfx_color if move_data.vfx_color != Color.WHITE else (MoveDatabase.TYPE_COLORS.get(move_data.element_type, Color("#F4A236")) as Color)
-	var scar_kind := str(arch.get("scar", "scorch"))
-	if stage.has_method("stamp_battle_scar"):
-		stage.call("stamp_battle_scar", impact_xz, 1.38 if is_crit_or_se else 1.18, col, scar_kind)
+	var is_multi := bool(arch.get("multistage", false))
+	var heavy_slam := move_data.move_id in [
+		"earthquake", "body_slam", "tectonic_belly_flop", "heavy_slam", "wood_hammer",
+		"close_combat", "flare_blitz", "fire_blast", "draco_meteor", "precipice_blades",
+		"rock_slide", "stone_edge", "surf", "blizzard", "double_edge", "brave_bird",
+		"dragon_rush", "outrage", "meteor_mash", "wild_charge", "poltergeist",
+	]
+	if not is_multi and not heavy_slam and not is_crit_or_se:
+		return
+	var scar_kind := str(arch.get("scar", ""))
+	if scar_kind.is_empty():
+		var el := move_data.element_type.strip_edges().to_lower()
+		scar_kind = "splash" if el in ["water", "ice", "poison"] else ("scorch" if el in ["fire", "electric", "dragon", "dark", "ghost", "psychic"] else "crack")
+	if (is_multi or heavy_slam) and stage.has_method("stamp_battle_scar"):
+		var scar_sz := (1.38 if is_crit_or_se else 1.18) if is_multi else (1.12 if is_crit_or_se else 0.94)
+		stage.call("stamp_battle_scar", impact_xz, scar_sz, col, scar_kind)
 	if stage.has_method("spawn_impact_burst"):
-		var linger_off := strike_dir.normalized() * 0.45 if strike_dir.length_squared() > 0.01 else Vector2(0.35, 0.0)
-		stage.call("spawn_impact_burst", impact_xz + linger_off, col.lightened(0.18), 1.12, move_data.element_type, strike_dir, true)
+		var linger_off := strike_dir.normalized() * 0.42 if strike_dir.length_squared() > 0.01 else Vector2(0.32, 0.0)
+		var burst_r := 1.12 if is_multi else (0.96 if is_crit_or_se else 0.86)
+		stage.call("spawn_impact_burst", impact_xz + linger_off, col.lightened(0.18), burst_r, move_data.element_type, strike_dir, is_multi or is_crit_or_se)
 
 
 # ==============================================================================

@@ -266,9 +266,15 @@ static func get_battle_sprite_path(species_or_fusion_id: String, alt_index: int 
 		var clean_id := species_or_fusion_id.strip_edges().to_lower()
 		if not clean_id.is_empty() and alt_index == 0:
 			if is_shiny:
+				var sh_battler := "res://assets/sprites/battlers/shiny/%s.png" % clean_id
+				if ResourceLoader.exists(sh_battler):
+					return sh_battler
 				var sh_direct := ShinyVisuals.get_shiny_sprite_path(clean_id)
 				if not sh_direct.is_empty() and ResourceLoader.exists(sh_direct):
 					return sh_direct
+			var direct_battler := "res://assets/sprites/battlers/%s.png" % clean_id
+			if ResourceLoader.exists(direct_battler):
+				return direct_battler
 			var direct_if_base := "res://assets/sprites/infinite_fusion/base/%s.png" % clean_id
 			if ResourceLoader.exists(direct_if_base):
 				return direct_if_base
