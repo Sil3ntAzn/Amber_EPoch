@@ -161,6 +161,7 @@ func _build_landmark_geometry() -> void:
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-2.4, 0.0, 4.8), 1.35, false, false, 0.04)
 	_admin_korr_sprite = spawn_character_3d("team_talon_admin", Vector3(0.0, 0.0, -3.4), 0, 1.56)
 	_grunt_sprite = spawn_character_3d("team_talon_grunt", Vector3(2.4, 0.0, -3.7), 0, 1.48)
+	register_battleable_raid_grunt("grunt_caverns_rig_guard", _grunt_sprite)
 
 	# Static Rare Exclusive Anomaly: Crystal Onix (Ice/Rock · Water Absorb) in the NW Crystal Alcove!
 	add_cyl(stage_root, 1.25, 1.48, 0.34, 8, Vector3(-4.55, 0.17, -4.55), crystal_cyan)

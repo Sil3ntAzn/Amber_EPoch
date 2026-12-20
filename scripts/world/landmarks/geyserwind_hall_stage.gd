@@ -67,8 +67,10 @@ func _build_landmark_geometry() -> void:
 	# Act 2 Wind Tap Staging (visible while syndicate_story_step <= 2): Admin Voss + 2 Grunts siphoning the wind-wheels!
 	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 2:
 		spawn_character_3d("admin_voss", Vector3(0.0, 0.0, -1.6), 0, 1.56)
-		spawn_character_3d("syndicate_grunt", Vector3(-2.4, 0.0, -2.0), 0, 1.46)
-		spawn_character_3d("syndicate_grunt", Vector3(2.4, 0.0, -2.0), 0, 1.46)
+		var g_west := spawn_character_3d("syndicate_grunt", Vector3(-2.4, 0.0, -2.0), 0, 1.46)
+		var g_east := spawn_character_3d("syndicate_grunt", Vector3(2.4, 0.0, -2.0), 0, 1.46)
+		register_battleable_raid_grunt("grunt_geyserwind_relay_a", g_west)
+		register_battleable_raid_grunt("grunt_geyserwind_relay_b", g_east)
 
 
 func trigger_syndicate_geyserwind_tap(options: Dictionary = {}) -> Dictionary:

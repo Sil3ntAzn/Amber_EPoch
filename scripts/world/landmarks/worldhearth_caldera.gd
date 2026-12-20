@@ -158,6 +158,8 @@ func _build_landmark_geometry() -> void:
 	var g_left := spawn_character_3d("syndicate_grunt", Vector3(-2.65, 0.24, -0.55), 0, 1.48)
 	var g_right := spawn_character_3d("syndicate_grunt", Vector3(2.65, 0.24, -0.55), 0, 1.48)
 	grunt_sprites = [g_left, g_right]
+	register_battleable_raid_grunt("grunt_caldera_elite_a", g_left)
+	register_battleable_raid_grunt("grunt_caldera_elite_b", g_right)
 
 	# Pre-spawn Act 3 Fossil Legendary sprite (hidden until Phase 2 destabilization!)
 	fossil_legendary_sprite = spawn_creature_3d("extinction_fossil", Vector3(0.0, 0.44, -0.55), 2.45, false, false, 0.07)
@@ -176,6 +178,7 @@ func _sync_persistent_caldera_state() -> void:
 		for gs in grunt_sprites:
 			if is_instance_valid(gs):
 				gs.visible = false
+		refresh_raid_grunt_states()
 		if is_instance_valid(fossil_legendary_sprite):
 			fossil_legendary_sprite.visible = false
 		# Keep the jagged violet-gold sky tear lingering in the sky until fractured_sky >= 4!

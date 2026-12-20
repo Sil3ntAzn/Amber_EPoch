@@ -15,6 +15,7 @@ extends Node3D
 signal landmark_battle_requested(battle_context: Dictionary)
 signal landmark_dialogue_closed
 signal landmark_legendary_triggered(species_id: String, is_shiny: bool)
+signal raid_grunt_battle_started(grunt_id: String, battle_context: Dictionary)
 
 const DirectorScript = preload("res://scripts/world/legendary_encounter_director.gd")
 const EncounterDataScript = preload("res://scripts/world/legendary_encounter_data.gd")
@@ -48,7 +49,10 @@ var _mat_cache: Dictionary = {}
 var _last_battle_context: Dictionary = {}
 var _anim_t: float = 0.0
 var _floating_nodes: Array[Dictionary] = []
+var _raid_grunt_entries: Array[Dictionary] = []
 var input_locked: bool = false
+
+static var _grunt_alert_badge_tex: ImageTexture = null
 
 
 func set_input_locked(locked: bool) -> void:
@@ -147,6 +151,16 @@ func _process(delta: float) -> void:
 				var base_y: float = float(entry.get("base_y", 0.0))
 				nd.position.y = base_y + sin(_anim_t * spd + ph) * amp
 	_on_landmark_process(delta)
+	for rg in _raid_grunt_entries:
+		var sp := rg.get("sprite") as Sprite3D
+		var badge := rg.get("badge") as Sprite3D
+		if is_instance_valid(badge):
+			var gid := str(rg.get("grunt_id", ""))
+			var defeated := SyndicateStoryDirector != null and SyndicateStoryDirector.is_raid_grunt_defeated(gid)
+			var show_b := is_instance_valid(sp) and sp.visible and sp.is_visible_in_tree() and not defeated
+			badge.visible = show_b
+			if show_b:
+				badge.position = Vector3(sp.position.x, sp.position.y + 1.68 + sin(_anim_t * 5.4 + sp.position.x) * 0.05, sp.position.z + 0.06)
 
 
 func _on_landmark_process(_delta: float) -> void:
@@ -797,3 +811,159 @@ func collect_dungeon_relic_chest(show_toast: bool = true, pin_toast: bool = fals
 	if is_instance_valid(relic_chest):
 		return relic_chest.collect(show_toast, pin_toast)
 	return { "ok": false, "reason": "no_chest" }
+
+
+# ==============================================================================
+# BATTLEABLE OBSIDIAN SYNDICATE RAID GRUNTS (ACTS 1–3)
+# ==============================================================================
+
+static func _get_grunt_alert_badge_texture() -> ImageTexture:
+	if _grunt_alert_badge_tex != null:
+		return _grunt_alert_badge_tex
+	var img := Image.create(9, 11, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var border := Color("#1C1016")
+	var frame_gold := Color("#E8B24A")
+	var fill := Color("#C42B3C")
+	var mark := Color("#FFF4B8")
+	for y in range(1, 9):
+		for x in range(1, 8):
+			img.set_pixel(x, y, fill)
+	for x in range(1, 8):
+		img.set_pixel(x, 0, border)
+		img.set_pixel(x, 9, border)
+		img.set_pixel(x, 1, frame_gold)
+		img.set_pixel(x, 8, frame_gold)
+	for y in range(1, 9):
+		img.set_pixel(0, y, border)
+		img.set_pixel(8, y, border)
+		img.set_pixel(1, y, frame_gold)
+		img.set_pixel(7, y, frame_gold)
+	# Pointer tip at bottom center
+	img.set_pixel(4, 10, border)
+	img.set_pixel(4, 9, frame_gold)
+	# Crisp pixel "!" glyph
+	for y in range(2, 6):
+		img.set_pixel(4, y, mark)
+	img.set_pixel(4, 7, mark)
+	_grunt_alert_badge_tex = ImageTexture.create_from_image(img)
+	return _grunt_alert_badge_tex
+
+
+func register_battleable_raid_grunt(grunt_id: String, sprite_node: Sprite3D) -> Dictionary:
+	var gid := grunt_id.strip_edges().to_lower()
+	if gid.is_empty() or not is_instance_valid(sprite_node):
+		return {}
+	for existing in _raid_grunt_entries:
+		if str(existing.get("grunt_id", "")) == gid:
+			return existing
+	sprite_node.set_meta("raid_grunt_id", gid)
+	var badge := Sprite3D.new()
+	badge.name = "RaidGruntAlert_" + gid
+	badge.texture = _get_grunt_alert_badge_texture()
+	badge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	badge.shaded = false
+	badge.transparent = true
+	badge.render_priority = 16
+	badge.pixel_size = 0.036
+	badge.position = Vector3(sprite_node.position.x, sprite_node.position.y + 1.68, sprite_node.position.z + 0.06)
+	var host_parent: Node = sprite_node.get_parent() if sprite_node.get_parent() != null else stage_root
+	if host_parent != null:
+		host_parent.add_child(badge)
+	var entry := {
+		"grunt_id": gid,
+		"sprite": sprite_node,
+		"badge": badge,
+	}
+	_raid_grunt_entries.append(entry)
+	refresh_raid_grunt_states()
+	return entry
+
+
+func get_raid_grunts() -> Array[Dictionary]:
+	return _raid_grunt_entries.duplicate()
+
+
+func get_undefeated_raid_grunt_ids() -> Array[String]:
+	var out: Array[String] = []
+	for rg in _raid_grunt_entries:
+		var gid := str(rg.get("grunt_id", ""))
+		var sp := rg.get("sprite") as Sprite3D
+		if is_instance_valid(sp) and sp.visible and (SyndicateStoryDirector == null or not SyndicateStoryDirector.is_raid_grunt_defeated(gid)):
+			out.append(gid)
+	return out
+
+
+func refresh_raid_grunt_states() -> void:
+	for rg in _raid_grunt_entries:
+		var gid := str(rg.get("grunt_id", ""))
+		var sp := rg.get("sprite") as Sprite3D
+		var badge := rg.get("badge") as Sprite3D
+		var defeated := SyndicateStoryDirector != null and SyndicateStoryDirector.is_raid_grunt_defeated(gid)
+		if is_instance_valid(sp):
+			sp.modulate = Color(0.76, 0.76, 0.80, 1.0) if defeated else Color.WHITE
+		if is_instance_valid(badge):
+			badge.visible = is_instance_valid(sp) and sp.visible and not defeated
+
+
+func challenge_raid_grunt(grunt_id: String = "", do_scene_change: bool = false) -> Dictionary:
+	if SyndicateStoryDirector == null:
+		return { "ok": false, "reason": "no_syndicate_director" }
+	var target_gid := grunt_id.strip_edges().to_lower()
+	if target_gid.is_empty():
+		var best_dist := 999999.0
+		var p_pos := player_sprite.position if is_instance_valid(player_sprite) else Vector3.ZERO
+		for rg in _raid_grunt_entries:
+			var gid := str(rg.get("grunt_id", ""))
+			var sp := rg.get("sprite") as Sprite3D
+			if not is_instance_valid(sp) or not sp.visible or SyndicateStoryDirector.is_raid_grunt_defeated(gid):
+				continue
+			var d := p_pos.distance_to(sp.position)
+			if d < best_dist:
+				best_dist = d
+				target_gid = gid
+	if target_gid.is_empty():
+		return { "ok": false, "reason": "no_undefeated_grunts" }
+	var gdef := SyndicateStoryDirector.get_raid_grunt_def(target_gid)
+	if gdef.is_empty():
+		return { "ok": false, "reason": "unknown_grunt", "grunt_id": target_gid }
+	var port := SyndicateStoryDirector.get_character_portrait("syndicate_grunt")
+	if SyndicateStoryDirector.is_raid_grunt_defeated(target_gid):
+		show_bronze_dialogue(
+			str(gdef.get("display_name", "Syndicate Grunt")),
+			str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
+			str(gdef.get("post_defeat_line", "Tch... my squad is already wiped out.")),
+			port,
+			false
+		)
+		return { "ok": false, "reason": "already_defeated", "grunt_id": target_gid }
+	if AudioManager != null:
+		AudioManager.trigger_trainer_sight()
+	show_bronze_dialogue(
+		str(gdef.get("display_name", "Syndicate Grunt")),
+		str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
+		str(gdef.get("pre_battle_line", "For the Obsidian Syndicate!")),
+		port,
+		false
+	)
+	var bctx := SyndicateStoryDirector.build_raid_grunt_battle_context(target_gid, str(scene_file_path))
+	raid_grunt_battle_started.emit(target_gid, bctx.duplicate(true))
+	return launch_landmark_battle(bctx, do_scene_change)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if input_locked or _raid_grunt_entries.is_empty():
+		return
+	if is_instance_valid(_dialogue_layer) or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode == KEY_E:
+			pressed = true
+	if pressed and not get_undefeated_raid_grunt_ids().is_empty():
+		get_viewport().set_input_as_handled()
+		challenge_raid_grunt("", perform_scene_change)

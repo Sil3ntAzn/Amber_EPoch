@@ -101,15 +101,16 @@ func start_summit_gauntlet(player_node: OverworldPlayer = null) -> void:
 
 func start_korr_sera_doubles_battle(player_node: OverworldPlayer = null) -> Dictionary:
 	_climax_stage = 1
+	PortedDexLoader.ensure_loaded()
 	var cap := maxi(58, GameState.get_current_level_cap())
-	var korr_lead := GameState.create_creature("pyrodon", cap, "adamant")
-	korr_lead["moves"] = ["substitute", "protect", "flare_blitz", "earthquake"]
+	var korr_lead := GameState.create_creature("aggron", cap, "adamant")
+	korr_lead["moves"] = ["substitute", "protect", "iron_head", "earthquake"]
 	korr_lead["held_item"] = "leftovers"
-	var sera_lead := GameState.create_creature("tidalyx", cap, "timid")
-	sera_lead["moves"] = ["mean_look", "taunt", "hyper_voice", "scald"]
+	var sera_lead := GameState.create_creature("mismagius", cap, "timid")
+	sera_lead["moves"] = ["mean_look", "taunt", "hyper_voice", "shadow_ball"]
 	sera_lead["held_item"] = "focus_sash"
-	var korr_ace := GameState.create_creature("verdalo", cap + 2, "impish")
-	korr_ace["moves"] = ["rock_slide", "leaf_blade", "protect", "synthesis"]
+	var korr_ace := GameState.create_creature("rhyperior", cap + 2, "impish")
+	korr_ace["moves"] = ["rock_slide", "earthquake", "protect", "megahorn"]
 	korr_ace["held_item"] = "sitrus_berry"
 	var sera_ace := GameState.create_creature("pteravolt", cap + 2, "modest")
 	sera_ace["moves"] = ["volt_switch", "discharge", "taunt", "bug_buzz"]

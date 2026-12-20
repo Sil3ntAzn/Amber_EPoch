@@ -197,6 +197,10 @@ func _build_landmark_geometry() -> void:
 		]
 		for gp in grunt_positions:
 			_descent_grunts.append(spawn_character_3d("syndicate_grunt", gp, 0, 1.44))
+		if _descent_grunts.size() >= 6:
+			register_battleable_raid_grunt("grunt_descent_vanguard_a", _descent_grunts[4])
+			register_battleable_raid_grunt("grunt_descent_vanguard_b", _descent_grunts[5])
+			register_battleable_raid_grunt("grunt_descent_perimeter", _descent_grunts[2])
 		_vex_sprite = spawn_character_3d("vex", Vector3(1.45, 0.92, 2.35), 3, 1.50)
 
 		# Index 0 = Warden Taro, Index 1 = Ashcradle Warden, Index 2 = Fernhollow Warden

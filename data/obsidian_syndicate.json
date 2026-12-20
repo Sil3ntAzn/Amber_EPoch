@@ -7,6 +7,278 @@
     "director": "battle_syndicate",
     "climax_legendary": "bgm_battle_legendary_primal"
   },
+  "grunt_species_pools": {
+    "act_1": [
+      "velorix",
+      "trilobug",
+      "zubat",
+      "ekans",
+      "grimer",
+      "koffing",
+      "houndour",
+      "poochyena",
+      "sandile",
+      "aron",
+      "magnemite",
+      "klink",
+      "pawniard",
+      "murkrow"
+    ],
+    "act_2": [
+      "resinmaw",
+      "golbat",
+      "arbok",
+      "muk",
+      "weezing",
+      "houndoom",
+      "sneasel",
+      "lairon",
+      "magneton",
+      "klang",
+      "beldum",
+      "krokorok",
+      "mightyena",
+      "haunter",
+      "deino",
+      "sableye"
+    ],
+    "act_3": [
+      "crobat",
+      "houndoom",
+      "weavile",
+      "aggron",
+      "magnezone",
+      "klinklang",
+      "metang",
+      "zweilous",
+      "bisharp",
+      "krookodile",
+      "honchkrow",
+      "gengar",
+      "steelix",
+      "tyrantrum",
+      "fulgurops",
+      "chandelure"
+    ]
+  },
+  "raid_grunts": {
+    "grunt_caverns_rig_guard": {
+      "grunt_id": "grunt_caverns_rig_guard",
+      "landmark_id": "sparkcrag_caverns",
+      "act": 1,
+      "display_name": "Syndicate Rig Guard",
+      "rank_title": "TEAM TALON EXCAVATION GRUNT",
+      "arena_theme": "storm_glass_deck",
+      "arena_hazard_preset": "storm_conduits",
+      "prize_currency": 960,
+      "pre_battle_line": "Hey! Nobody crosses the magnet bridge while Admin Korr's amber drill is hot! My storm-rig squad'll fry you!",
+      "defeat_line": "Gah—my Magnemite shorted out! Admin Korr's still waiting up by the rig!",
+      "post_defeat_line": "Don't look at me, kid... my whole storm-rig squad is still dizzy.",
+      "party": [
+        { "species_id": "magnemite", "level": 19, "moves": ["thunderbolt", "flash_cannon", "screech", "protect"] },
+        { "species_id": "aron", "level": 20, "moves": ["iron_head", "rock_tomb", "iron_defense", "bite"] },
+        { "species_id": "zubat", "level": 21, "moves": ["air_slash", "bite", "toxic", "quick_attack"] }
+      ]
+    },
+    "grunt_sanctum_drill_a": {
+      "grunt_id": "grunt_sanctum_drill_a",
+      "landmark_id": "sparkcrag_sanctum",
+      "act": 1,
+      "display_name": "Syndicate Borer Grunt",
+      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "basalt_spires",
+      "prize_currency": 1080,
+      "pre_battle_line": "Admin Petra told us to hold the west flank of the borer! Taste our classic Syndicate venom and fangs!",
+      "defeat_line": "No way! A rookie tore right through our borer squad?!",
+      "post_defeat_line": "Petra's gonna dock my rations for losing the west flank...",
+      "party": [
+        { "species_id": "ekans", "level": 21, "moves": ["poison_jab", "bite", "glare", "dig"] },
+        { "species_id": "koffing", "level": 22, "moves": ["sludge_bomb", "toxic", "will_o_wisp", "dark_pulse"] },
+        { "species_id": "velorix", "level": 22, "moves": ["crunch", "quick_attack", "rock_tomb", "screech"] }
+      ]
+    },
+    "grunt_sanctum_drill_b": {
+      "grunt_id": "grunt_sanctum_drill_b",
+      "landmark_id": "sparkcrag_sanctum",
+      "act": 1,
+      "display_name": "Syndicate Siphon Grunt",
+      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "basalt_spires",
+      "prize_currency": 1120,
+      "pre_battle_line": "East flank belongs to the Obsidian Syndicate! Houndour and Sandile, bury this meddler!",
+      "defeat_line": "Ack! The drill's shaking—fall back behind Admin Petra!",
+      "post_defeat_line": "Whatever's under that basalt dais gives me the creeps anyway...",
+      "party": [
+        { "species_id": "houndour", "level": 22, "moves": ["fire_fang", "bite", "dark_pulse", "taunt"] },
+        { "species_id": "sandile", "level": 22, "moves": ["bulldoze", "bite", "rock_tomb", "dig"] },
+        { "species_id": "aron", "level": 23, "moves": ["iron_head", "rock_slide", "iron_defense", "protect"] }
+      ]
+    },
+    "grunt_foundry_boiler_a": {
+      "grunt_id": "grunt_foundry_boiler_a",
+      "landmark_id": "ashcradle_foundry",
+      "act": 2,
+      "display_name": "Syndicate Smelter Grunt",
+      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 2100,
+      "pre_battle_line": "Hands off those geothermal pressure valves! My Foundry squad runs on sulfur, ash, and raw amber!",
+      "defeat_line": "Steam valves are hissing... you actually melted right through my smelter crew!",
+      "post_defeat_line": "Fine, turn the valve! Just don't let the magma channels overflow!",
+      "party": [
+        { "species_id": "weezing", "level": 39, "moves": ["sludge_bomb", "will_o_wisp", "flamethrower", "toxic"] },
+        { "species_id": "houndoom", "level": 40, "moves": ["flamethrower", "dark_pulse", "crunch", "taunt"] },
+        { "species_id": "resinmaw", "level": 41, "moves": ["crunch", "rock_slide", "bulldoze", "protect"] }
+      ]
+    },
+    "grunt_foundry_boiler_b": {
+      "grunt_id": "grunt_foundry_boiler_b",
+      "landmark_id": "ashcradle_foundry",
+      "act": 2,
+      "display_name": "Syndicate Warden-Guard",
+      "rank_title": "OBSIDIAN SYNDICATE GRUNT",
+      "arena_theme": "volcanic_cavern",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 2200,
+      "pre_battle_line": "Nobody touches the Apex containment cells! Lairon, Muk, Golbat—seal the catwalk!",
+      "defeat_line": "Ugh... my armor line cracked! Admin Petra won't go down this easy!",
+      "post_defeat_line": "The containment grid's already blinking red... we're toast.",
+      "party": [
+        { "species_id": "lairon", "level": 40, "moves": ["iron_head", "rock_slide", "earthquake", "iron_defense"] },
+        { "species_id": "muk", "level": 41, "moves": ["poison_jab", "gunk_shot", "shadow_ball", "toxic"] },
+        { "species_id": "golbat", "level": 42, "moves": ["air_slash", "poison_jab", "acrobatics", "roost"] }
+      ]
+    },
+    "grunt_geyserwind_relay_a": {
+      "grunt_id": "grunt_geyserwind_relay_a",
+      "landmark_id": "geyserwind_hall",
+      "act": 2,
+      "display_name": "Syndicate Grid Grunt",
+      "rank_title": "SYNDICATE STORM-GRID UNIT",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "prize_currency": 2400,
+      "pre_battle_line": "Admin Voss put me on west turbine relay duty! Let's see how you handle high-voltage Syndicate steel!",
+      "defeat_line": "Voltage drop across the west arch... Voss is gonna be furious!",
+      "post_defeat_line": "Careful up there—the storm conduits are still humming.",
+      "party": [
+        { "species_id": "magneton", "level": 43, "moves": ["thunderbolt", "flash_cannon", "volt_switch", "discharge"] },
+        { "species_id": "klang", "level": 44, "moves": ["gear_grind", "shift_gear", "discharge", "protect"] },
+        { "species_id": "sneasel", "level": 45, "moves": ["icicle_crash", "night_slash", "ice_shard", "taunt"] }
+      ]
+    },
+    "grunt_geyserwind_relay_b": {
+      "grunt_id": "grunt_geyserwind_relay_b",
+      "landmark_id": "geyserwind_hall",
+      "act": 2,
+      "display_name": "Syndicate Relay Enforcer",
+      "rank_title": "SYNDICATE STORM-GRID UNIT",
+      "arena_theme": "ruins",
+      "arena_hazard_preset": "storm_conduits",
+      "prize_currency": 2480,
+      "pre_battle_line": "East wind-wheel is locked down! Pawniard and Metang, slice straight through this trespasser!",
+      "defeat_line": "Relay snapped! The sky-arches are howling again!",
+      "post_defeat_line": "That roar above the arches wasn't our turbines...",
+      "party": [
+        { "species_id": "golbat", "level": 44, "moves": ["air_slash", "venoshock", "toxic", "u_turn"] },
+        { "species_id": "pawniard", "level": 44, "moves": ["night_slash", "iron_head", "sucker_punch", "swords_dance"] },
+        { "species_id": "metang", "level": 45, "moves": ["meteor_mash", "zen_headbutt", "bullet_punch", "iron_defense"] }
+      ]
+    },
+    "grunt_descent_vanguard_a": {
+      "grunt_id": "grunt_descent_vanguard_a",
+      "landmark_id": "worldhearth_descent",
+      "act": 3,
+      "display_name": "Syndicate Vanguard A",
+      "rank_title": "SYNDICATE DESCENT ELITE",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 3600,
+      "pre_battle_line": "You made it all the way to Worldhearth Descent? Our Act 3 Elite Vanguard won't let you near the Caldera Lift!",
+      "defeat_line": "Tch! Even our fully evolved Syndicate squad couldn't slow you down!",
+      "post_defeat_line": "Voss is still holding the lift console ahead. Good luck getting past Raging Bolt.",
+      "party": [
+        { "species_id": "crobat", "level": 58, "moves": ["brave_bird", "poison_jab", "u_turn", "taunt"] },
+        { "species_id": "krookodile", "level": 59, "moves": ["earthquake", "crunch", "stone_edge", "knock_off"] },
+        { "species_id": "bisharp", "level": 60, "moves": ["iron_head", "night_slash", "sucker_punch", "swords_dance"] }
+      ]
+    },
+    "grunt_descent_vanguard_b": {
+      "grunt_id": "grunt_descent_vanguard_b",
+      "landmark_id": "worldhearth_descent",
+      "act": 3,
+      "display_name": "Syndicate Vanguard B",
+      "rank_title": "SYNDICATE DESCENT ELITE",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 3700,
+      "pre_battle_line": "Director Kael's ignition is minutes away! Weavile, Steelix, Houndoom—crush their momentum!",
+      "defeat_line": "Impossible! The east barricade just collapsed!",
+      "post_defeat_line": "Even the Wardens are closing in behind us... this raid's falling apart.",
+      "party": [
+        { "species_id": "weavile", "level": 59, "moves": ["icicle_crash", "night_slash", "ice_shard", "knock_off"] },
+        { "species_id": "steelix", "level": 60, "moves": ["iron_head", "earthquake", "stone_edge", "crunch"] },
+        { "species_id": "houndoom", "level": 61, "moves": ["fire_blast", "dark_pulse", "sludge_bomb", "will_o_wisp"] }
+      ]
+    },
+    "grunt_descent_perimeter": {
+      "grunt_id": "grunt_descent_perimeter",
+      "landmark_id": "worldhearth_descent",
+      "act": 3,
+      "display_name": "Syndicate Perimeter Guard",
+      "rank_title": "SYNDICATE DESCENT ELITE",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 3800,
+      "pre_battle_line": "Perimeter lockdown! Nobody sets foot on the lower stratum while Admin Voss commands this ridge!",
+      "defeat_line": "Perimeter breached! Alert Admin Voss immediately!",
+      "post_defeat_line": "You're tougher than half the Wardens combined...",
+      "party": [
+        { "species_id": "zweilous", "level": 60, "moves": ["dragon_pulse", "crunch", "dark_pulse", "taunt"] },
+        { "species_id": "honchkrow", "level": 60, "moves": ["brave_bird", "night_slash", "sucker_punch", "heat_wave"] },
+        { "species_id": "aggron", "level": 61, "moves": ["iron_head", "stone_edge", "earthquake", "iron_defense"] }
+      ]
+    },
+    "grunt_caldera_elite_a": {
+      "grunt_id": "grunt_caldera_elite_a",
+      "landmark_id": "worldhearth_caldera",
+      "act": 3,
+      "display_name": "Syndicate Core Guard A",
+      "rank_title": "KAEL'S CALDERA HONOR GUARD",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 4400,
+      "pre_battle_line": "You dare step onto the Rift-Capacitor dais?! Director Kael's Core Guard will stop you right here!",
+      "defeat_line": "No! Even our revived Tyrantrum couldn't hold the dais!",
+      "post_defeat_line": "Director Kael is right ahead... and that capacitor's vibrating like an earthquake.",
+      "party": [
+        { "species_id": "klinklang", "level": 64, "moves": ["gear_grind", "shift_gear", "discharge", "flash_cannon"] },
+        { "species_id": "crobat", "level": 65, "moves": ["brave_bird", "sludge_bomb", "u_turn", "roost"] },
+        { "species_id": "tyrantrum", "level": 66, "moves": ["head_smash", "dragon_claw", "earthquake", "crunch"] }
+      ]
+    },
+    "grunt_caldera_elite_b": {
+      "grunt_id": "grunt_caldera_elite_b",
+      "landmark_id": "worldhearth_caldera",
+      "act": 3,
+      "display_name": "Syndicate Core Guard B",
+      "rank_title": "KAEL'S CALDERA HONOR GUARD",
+      "arena_theme": "basalt_caldera",
+      "arena_hazard_preset": "caldera_vents",
+      "prize_currency": 4500,
+      "pre_battle_line": "Final defense line for the Obsidian Syndicate! Witness the firepower guarding Director Kael!",
+      "defeat_line": "We're outmatched... Director Kael, the challenger broke the last ring!",
+      "post_defeat_line": "Please shut that machine down before it blows the whole summit sky-high...",
+      "party": [
+        { "species_id": "chandelure", "level": 65, "moves": ["flamethrower", "shadow_ball", "will_o_wisp", "dark_pulse"] },
+        { "species_id": "bisharp", "level": 65, "moves": ["iron_head", "night_slash", "sucker_punch", "swords_dance"] },
+        { "species_id": "hydreigon", "level": 66, "moves": ["dragon_pulse", "dark_pulse", "flamethrower", "earth_power"] }
+      ]
+    }
+  },
   "cast_assets": {
     "director_kael": {
       "display_name": "DIRECTOR KAEL",

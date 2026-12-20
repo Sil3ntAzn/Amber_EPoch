@@ -96,6 +96,165 @@ func get_all_trainer_ids() -> Array[String]:
 	return out
 
 
+func get_grunt_species_pool(act: int = 1) -> Array[String]:
+	if not _loaded:
+		reload_data()
+	var clamped_act := clampi(act, 1, 3)
+	var pools: Dictionary = _data.get("grunt_species_pools", {}) as Dictionary
+	var key := "act_%d" % clamped_act
+	var out: Array[String] = []
+	if pools.has(key) and pools[key] is Array:
+		for raw_s in (pools[key] as Array):
+			var sid := str(raw_s).strip_edges().to_lower()
+			if not sid.is_empty():
+				out.append(sid)
+	if out.is_empty():
+		match clamped_act:
+			1:
+				out = ["velorix", "zubat", "ekans", "koffing", "houndour", "aron"]
+			2:
+				out = ["resinmaw", "golbat", "weezing", "houndoom", "lairon", "magneton"]
+			_:
+				out = ["crobat", "houndoom", "weavile", "aggron", "bisharp", "krookodile"]
+	return out
+
+
+func build_grunt_party(act: int = 1, base_level: int = 12, count: int = 2, seed_tag: String = "") -> Array[Dictionary]:
+	## Builds a deterministic (when seed_tag provided) or random signature Syndicate Grunt party
+	## strictly drawn from the Act 1-3 villain species pool (ZERO player starters!).
+	var pool := get_grunt_species_pool(act)
+	var valid: Array[String] = []
+	PortedDexLoader.ensure_loaded()
+	for sid in pool:
+		if not HabitatEncounterTables.is_starter_species(sid) and (GameState == null or GameState.has_species(sid)):
+			valid.append(sid)
+	if valid.is_empty():
+		valid = ["velorix", "trilobug"]
+	var rng := RandomNumberGenerator.new()
+	if seed_tag.is_empty():
+		rng.randomize()
+	else:
+		rng.seed = hash("syndicate_grunt_%d_%s" % [act, seed_tag])
+	var used: Dictionary = {}
+	var party: Array[Dictionary] = []
+	var n := clampi(count, 1, mini(6, valid.size()))
+	for i in range(n):
+		var pick := ""
+		for _try in range(16):
+			var cand := valid[rng.randi() % valid.size()]
+			if not used.has(cand):
+				pick = cand
+				break
+		if pick.is_empty():
+			pick = valid[i % valid.size()]
+		used[pick] = true
+		var lv := clampi(base_level + i, 3, GameState.MAX_LEVEL if GameState != null else 100)
+		var mon := GameState.create_creature(pick, lv) if GameState != null else { "species_id": pick, "level": lv }
+		if GameState != null and (not mon.has("moves") or (mon["moves"] as Array).is_empty()):
+			mon["moves"] = GameState.get_default_moves_for_level(pick, lv)
+		party.append(mon)
+	return party
+
+
+func get_raid_grunt_def(grunt_id: String) -> Dictionary:
+	if not _loaded:
+		reload_data()
+	var grunts: Dictionary = _data.get("raid_grunts", {}) as Dictionary
+	var key := grunt_id.strip_edges().to_lower()
+	if grunts.has(key) and grunts[key] is Dictionary:
+		return (grunts[key] as Dictionary).duplicate(true)
+	return {}
+
+
+func get_all_raid_grunt_ids() -> Array[String]:
+	if not _loaded:
+		reload_data()
+	var out: Array[String] = []
+	var grunts: Dictionary = _data.get("raid_grunts", {}) as Dictionary
+	for k in grunts.keys():
+		out.append(str(k))
+	return out
+
+
+func get_raid_grunts_for_landmark(landmark_id: String) -> Array[Dictionary]:
+	if not _loaded:
+		reload_data()
+	var lk := landmark_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	var grunts: Dictionary = _data.get("raid_grunts", {}) as Dictionary
+	for raw_k in grunts.keys():
+		var g_v: Variant = grunts[raw_k]
+		if g_v is Dictionary and str((g_v as Dictionary).get("landmark_id", "")).strip_edges().to_lower() == lk:
+			out.append((g_v as Dictionary).duplicate(true))
+	return out
+
+
+func is_raid_grunt_defeated(grunt_id: String) -> bool:
+	var key := grunt_id.strip_edges().to_lower()
+	if key.is_empty() or GameState == null:
+		return false
+	return GameState.is_trainer_defeated(key) or bool(GameState.get_flag("defeated_" + key, false))
+
+
+func mark_raid_grunt_defeated(grunt_id: String, auto_save: bool = false) -> void:
+	var key := grunt_id.strip_edges().to_lower()
+	if key.is_empty() or GameState == null:
+		return
+	GameState.mark_trainer_defeated(key, false)
+	GameState.set_flag("defeated_" + key, true, auto_save)
+
+
+func build_raid_grunt_battle_context(grunt_id: String, return_scene_path: String = "") -> Dictionary:
+	var gdef := get_raid_grunt_def(grunt_id)
+	if gdef.is_empty():
+		return {}
+	var key := str(gdef.get("grunt_id", grunt_id)).strip_edges().to_lower()
+	var cast_info := get_cast_asset_info("syndicate_grunt")
+	var roster: Array[Dictionary] = []
+	PortedDexLoader.ensure_loaded()
+	for raw_m in (gdef.get("party", []) as Array):
+		if not (raw_m is Dictionary):
+			continue
+		var m := raw_m as Dictionary
+		var sp_id := str(m.get("species_id", "velorix")).strip_edges().to_lower()
+		var lv := clampi(int(m.get("level", 20)), 1, GameState.MAX_LEVEL if GameState != null else 100)
+		var mon := GameState.create_creature(sp_id, lv) if GameState != null else { "species_id": sp_id, "level": lv }
+		if m.has("moves") and m["moves"] is Array and not (m["moves"] as Array).is_empty():
+			mon["moves"] = (m["moves"] as Array).duplicate()
+		roster.append(mon)
+	if roster.is_empty():
+		roster = build_grunt_party(int(gdef.get("act", 1)), 20, 2, key)
+	var bctx := {
+		"ok": true,
+		"mode": "trainer",
+		"is_trainer_battle": true,
+		"is_syndicate_encounter": true,
+		"is_syndicate_grunt": true,
+		"faction": "Obsidian Syndicate",
+		"trainer_id": key,
+		"boss_id": "syndicate_grunt",
+		"trainer_character_id": "syndicate_grunt",
+		"trainer_name": str(gdef.get("display_name", "Syndicate Grunt")),
+		"trainer_rank_title": str(gdef.get("rank_title", "OBSIDIAN SYNDICATE GRUNT")),
+		"trainer_portrait_path": str(cast_info.get("portrait", "")),
+		"trainer_sprite_path": str(cast_info.get("trainer_sprite", "")),
+		"arena_theme": str(gdef.get("arena_theme", "volcanic_cavern")),
+		"arena_hazard_preset": str(gdef.get("arena_hazard_preset", "")),
+		"battle_bgm": "battle_syndicate_grunt",
+		"prize_currency": int(gdef.get("prize_currency", 1200)),
+		"prize_money": int(gdef.get("prize_currency", 1200)),
+		"party_roster": roster,
+		"flag_on_victory": "defeated_" + key,
+		"pre_battle_quotes": [str(gdef.get("pre_battle_line", "For the Obsidian Syndicate!"))],
+		"defeat_quotes": [str(gdef.get("defeat_line", "Tch! Fall back!"))],
+		"landmark_id": str(gdef.get("landmark_id", "")),
+		"return_scene_path": return_scene_path,
+		"act": int(gdef.get("act", 1)),
+	}
+	syndicate_battle_prepared.emit(key, bctx.duplicate(true))
+	return bctx
+
+
 func get_story_beat(beat_id: String) -> Dictionary:
 	if not _loaded:
 		reload_data()

@@ -243,11 +243,12 @@ func _count_healthy_player_party() -> int:
 func build_battle_context() -> Dictionary:
 	## Builds a 2v2 Doubles Amber Syndicate showdown if player has >=2 healthy fighters, else 1v1 Singles!
 	## Uses diagonal-slash VS Portrait Banner ("AMBER SYNDICATE") and Syndicate BGM.
+	PortedDexLoader.ensure_loaded()
 	var use_doubles: bool = _count_healthy_player_party() >= 2
-	var m1 := GameState.create_creature("velorix", 10, "jolly")
-	m1["moves"] = GameState.get_default_moves_for_level("velorix", 10)
-	var m2 := GameState.create_creature("trilobug", 11, "impish")
-	m2["moves"] = GameState.get_default_moves_for_level("trilobug", 11)
+	var m1 := GameState.create_creature("houndour", 10, "jolly")
+	m1["moves"] = ["bite", "fire_fang", "taunt"]
+	var m2 := GameState.create_creature("koffing", 11, "impish")
+	m2["moves"] = ["sludge_bomb", "toxic", "tackle"]
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,

@@ -194,10 +194,11 @@ func trigger_ambush(player: OverworldPlayer = null) -> Dictionary:
 
 
 func build_battle_context() -> Dictionary:
+	PortedDexLoader.ensure_loaded()
 	var m1 := GameState.create_creature("velorix", 6, "jolly")
 	m1["moves"] = GameState.get_default_moves_for_level("velorix", 6)
-	var m2 := GameState.create_creature("trilobug", 7, "impish")
-	m2["moves"] = GameState.get_default_moves_for_level("trilobug", 7)
+	var m2 := GameState.create_creature("zubat", 7, "jolly")
+	m2["moves"] = ["bite", "quick_attack", "air_slash"]
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,

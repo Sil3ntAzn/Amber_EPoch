@@ -289,37 +289,41 @@ func build_boss_roster() -> Array[Dictionary]:
 			built.append(mon)
 		return built
 
-	# Signature default tactical boss rosters if boss_roster export left empty
+	# Signature default tactical villain rosters (ZERO player starters!)
+	PortedDexLoader.ensure_loaded()
 	var cap := maxi(18, GameState.get_current_level_cap())
 	match boss_id:
 		"admin_korr":
-			var wall := GameState.create_creature("verdalo", cap, "impish")
-			wall["moves"] = ["substitute", "protect", "earthquake", "synthesis"]
+			var wall := GameState.create_creature("bastiodon", cap, "impish")
+			wall["moves"] = ["substitute", "protect", "earthquake", "stone_edge"]
 			wall["held_item"] = "leftovers"
-			var breaker := GameState.create_creature("pyrodon", cap + 1, "adamant")
-			breaker["moves"] = ["substitute", "protect", "flare_blitz", "rock_slide"]
+			var breaker := GameState.create_creature("aggron", cap + 1, "adamant")
+			breaker["moves"] = ["substitute", "protect", "iron_head", "rock_slide"]
 			breaker["held_item"] = "sitrus_berry"
 			return [wall, breaker]
 		"admin_sera":
-			var trapper := GameState.create_creature("tidalyx", cap, "timid")
+			var trapper := GameState.create_creature("mismagius", cap, "timid")
 			trapper["moves"] = ["mean_look", "perish_song", "taunt", "hyper_voice"]
 			trapper["held_item"] = "leftovers"
-			var sonic := GameState.create_creature("pyrodon", cap + 2, "modest")
-			sonic["moves"] = ["taunt", "bug_buzz", "flamethrower", "volt_switch"]
+			var sonic := GameState.create_creature("pteravolt", cap + 2, "modest")
+			sonic["moves"] = ["taunt", "bug_buzz", "discharge", "volt_switch"]
 			sonic["held_item"] = "focus_sash"
 			return [trapper, sonic]
 		"director_vespera":
-			var lead := GameState.create_creature("tidalyx", cap, "calm")
-			lead["moves"] = ["haze", "calm_mind", "baton_pass", "scald"]
+			var lead := GameState.create_creature("umbreon", cap, "calm")
+			lead["moves"] = ["haze", "calm_mind", "baton_pass", "dark_pulse"]
 			lead["held_item"] = "leftovers"
-			var mid := GameState.create_creature("verdalo", cap + 2, "adamant")
-			mid["moves"] = ["swords_dance", "baton_pass", "leaf_blade", "earthquake"]
+			var mid := GameState.create_creature("scizor", cap + 2, "adamant")
+			mid["moves"] = ["swords_dance", "baton_pass", "x_scissor", "bullet_punch"]
 			mid["held_item"] = "weakness_policy"
 			var chimera := GameState.create_vespera_tricore_chimera(cap + 4)
 			return [lead, mid, chimera]
 		_:
-			var grunt_mon := GameState.create_creature("kindlony", maxi(10, cap - 2), "jolly")
-			grunt_mon["moves"] = GameState.get_default_moves_for_level("kindlony", maxi(10, cap - 2))
+			var cur_act: int = clampi(GameState.main_story_act, 1, 3) if GameState != null else 1
+			if SyndicateStoryDirector != null and SyndicateStoryDirector.has_method("build_grunt_party"):
+				return SyndicateStoryDirector.build_grunt_party(cur_act, maxi(10, cap - 2), 2, "syndicate_event_" + event_flag_to_set)
+			var grunt_mon := GameState.create_creature("velorix", maxi(10, cap - 2), "jolly")
+			grunt_mon["moves"] = GameState.get_default_moves_for_level("velorix", maxi(10, cap - 2))
 			return [grunt_mon]
 
 

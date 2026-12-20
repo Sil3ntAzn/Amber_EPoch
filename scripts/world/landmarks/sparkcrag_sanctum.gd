@@ -216,6 +216,8 @@ func _build_landmark_geometry() -> void:
 		for s in [p_sp, g1_sp, g2_sp, v_sp]:
 			if is_instance_valid(s):
 				s.reparent(syn_group, true)
+		register_battleable_raid_grunt("grunt_sanctum_drill_a", g1_sp)
+		register_battleable_raid_grunt("grunt_sanctum_drill_b", g2_sp)
 
 
 func trigger_syndicate_sparkcrag_siphon(options: Dictionary = {}) -> Dictionary:

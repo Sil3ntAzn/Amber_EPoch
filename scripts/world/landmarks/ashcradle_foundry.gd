@@ -119,11 +119,15 @@ func _build_landmark_geometry() -> void:
 	# Overworld Relic Chest: Charred Relic on the east geothermal catwalk terrace!
 	spawn_relic_chest("charred_relic", "chest_ashcradle_charred_relic", Vector3(3.4, 0.0, 4.2))
 
-	# Actors: Player + Obsidian Syndicate Act 2 Staging (Director Kael beside Rift-Capacitor Hologram + Admin Petra!)
+	# Actors: Player + Obsidian Syndicate Act 2 Staging (Director Kael beside Rift-Capacitor Hologram + Admin Petra + 2 Foundry Grunts!)
 	spawn_player_at(Vector3(0.0, 0.0, 4.4), 3)
 	_admin_sera_sprite = spawn_character_3d("admin_petra", Vector3(0.0, 0.0, -4.2), 0, 1.54)
 	if SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() <= 1:
 		spawn_character_3d("director_kael", Vector3(-1.65, 0.0, -4.65), 0, 1.60)
+		var g_west := spawn_character_3d("syndicate_grunt", Vector3(-2.6, 0.0, 1.4), 0, 1.46)
+		var g_east := spawn_character_3d("syndicate_grunt", Vector3(2.6, 0.0, 1.4), 0, 1.46)
+		register_battleable_raid_grunt("grunt_foundry_boiler_a", g_west)
+		register_battleable_raid_grunt("grunt_foundry_boiler_b", g_east)
 		var holo_scene := load("res://scenes/world/props/RiftCapacitorProp.tscn") as PackedScene
 		if holo_scene != null:
 			var holo := holo_scene.instantiate() as RiftCapacitorProp
@@ -186,7 +190,7 @@ func trigger_admin_sera_rescue_battle() -> Dictionary:
 		"party_roster": [
 			GameState.create_creature("ashenmaw", 38),
 			GameState.create_creature("monsoodon", 39),
-			GameState.create_creature("pyrodon", 41),
+			GameState.create_creature("chandelure", 41),
 		],
 		"landmark_id": landmark_id,
 	}
