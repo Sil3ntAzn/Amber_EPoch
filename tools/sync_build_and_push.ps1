@@ -111,8 +111,19 @@ if (-not $SkipPush) {
         $zipPath = "build\AmberEpoch_$ReleaseTag.zip"
         if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
         Compress-Archive -Path "build\windows\*" -DestinationPath $zipPath
-        Invoke-Native "gh" @("release", "create", $ReleaseTag, $zipPath, "--title", "Amber Epoch $ReleaseTag", "--notes", $CommitMessage) "gh release create"
-        Write-Host "GitHub Release $ReleaseTag published!" -ForegroundColor Green
+        $prevPref = $ErrorActionPreference
+        $ErrorActionPreference = "Continue"
+        & gh release view $ReleaseTag *> $null
+        $exists = ($LASTEXITCODE -eq 0)
+        $ErrorActionPreference = $prevPref
+        if ($exists) {
+            Invoke-Native "gh" @("release", "upload", $ReleaseTag, $zipPath, "--clobber") "gh release upload"
+            Invoke-Native "gh" @("release", "edit", $ReleaseTag, "--notes", $CommitMessage) "gh release edit"
+            Write-Host "Existing GitHub Release $ReleaseTag updated!" -ForegroundColor Green
+        } else {
+            Invoke-Native "gh" @("release", "create", $ReleaseTag, $zipPath, "--title", "Amber Epoch $ReleaseTag", "--notes", $CommitMessage) "gh release create"
+            Write-Host "GitHub Release $ReleaseTag published!" -ForegroundColor Green
+        }
     } elseif ($ReleaseTag -ne "") {
         Write-Host "[WARN] -ReleaseTag '$ReleaseTag' specified, but GitHub CLI ('gh') was not found on PATH." -ForegroundColor Yellow
     }
