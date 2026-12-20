@@ -13,7 +13,7 @@ signal kanto_birds_released(unlocked_species: Array[String])
 func _ready() -> void:
 	landmark_id = "geyserwind_hall"
 	landmark_title = "GEYSERWIND HALL"
-	landmark_subtitle = "POST-ACT 2 · OPEN-ARCH SKY GALLERY"
+	landmark_subtitle = "OPEN-ARCH SKY GALLERY"
 	super._ready()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")

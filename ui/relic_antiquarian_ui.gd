@@ -24,6 +24,51 @@ const ORIN_PORTRAIT_NEUTRAL: String = "res://assets/characters/bw2/portraits/arc
 const ORIN_PORTRAIT_HAPPY: String = "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_happy.png"
 const ORIN_PORTRAIT_SURPRISED: String = "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_surprised.png"
 
+const ROW_SUBTITLES: Dictionary = {
+	"red_orb":              "Primal Groudon · Desolate Land",
+	"blue_orb":             "Primal Kyogre · Primordial Sea",
+	"jade_orb":             "Rayquaza · Ozone Core",
+	"adamant_crystal":      "Dialga-Origin · +20% Dragon/Steel",
+	"lustrous_globe":       "Palkia-Origin · +20% Water/Dragon",
+	"griseous_core":        "Giratina-Origin · +20% Ghost/Dragon",
+	"mewtwonite_x":         "Mega Mewtwo X · PRML Surge",
+	"mewtwonite_y":         "Mega Mewtwo Y · PRML Surge",
+	"ultranecrozium_relic": "Ultra Necrozma · PRML Burst",
+	"suppressor_armor":     "Armored Mewtwo · Crit Immune",
+	"shadow_core":          "Corrupted Rift · Shadow Toggle",
+	"flame_plate":          "Arceus · +20% Fire Multitype",
+	"splash_plate":         "Arceus · +20% Water Multitype",
+	"zap_plate":            "Arceus · +20% Electric Multitype",
+	"meadow_plate":         "Arceus · +20% Grass Multitype",
+	"icicle_plate":         "Arceus · +20% Ice Multitype",
+	"fist_plate":           "Arceus · +20% Fighting Multitype",
+	"toxic_plate":          "Arceus · +20% Poison Multitype",
+	"earth_plate":          "Arceus · +20% Ground Multitype",
+	"sky_plate":            "Arceus · +20% Flying Multitype",
+	"mind_plate":           "Arceus · +20% Psychic Multitype",
+	"insect_plate":         "Arceus · +20% Bug Multitype",
+	"stone_plate":          "Arceus · +20% Rock Multitype",
+	"spooky_plate":         "Arceus · +20% Ghost Multitype",
+	"draco_plate":          "Arceus · +20% Dragon Multitype",
+	"dread_plate":          "Arceus · +20% Dark Multitype",
+	"iron_plate":           "Arceus · +20% Steel Multitype",
+	"pixie_plate":          "Arceus · +20% Fairy Multitype",
+}
+
+const RELIC_GLOW_COLORS: Dictionary = {
+	"red_orb":              Color("#FF4824"),
+	"blue_orb":             Color("#32A6FF"),
+	"jade_orb":             Color("#3CE890"),
+	"adamant_crystal":      Color("#58D4FF"),
+	"lustrous_globe":       Color("#F478DF"),
+	"griseous_core":        Color("#D84298"),
+	"mewtwonite_x":         Color("#58B4FF"),
+	"mewtwonite_y":         Color("#F268D4"),
+	"ultranecrozium_relic": Color("#FFE054"),
+	"suppressor_armor":     Color("#62E8FF"),
+	"shadow_core":          Color("#B848FF"),
+}
+
 @export var pixel_font: Font
 @export var hide_locked_entries: bool = false
 
@@ -43,14 +88,20 @@ var _dex_lbl: Label = null
 
 # Right-hand Glowing Amber Pedestal Preview widgets
 var _pedestal_stage: Control = null
-var _pedestal_glow: ColorRect = null
+var _pedestal_glow: TextureRect = null
+var _pedestal_reflect_stripe: ColorRect = null
 var _pedestal_flash: ColorRect = null
+var _pedestal_icon_wrap: Control = null
 var _pedestal_icon: TextureRect = null
 var _pedestal_lock_icon: TextureRect = null
 var _preview_name_lbl: Label = null
 var _preview_meta_lbl: Label = null
 var _preview_desc_lbl: Label = null
 var _trade_btn: Button = null
+var _pedestal_bob_time: float = 0.0
+var _pedestal_unlocked_active: bool = true
+var _pedestal_base_glow_col: Color = Color("#F4A236")
+var _radial_glow_tex: ImageTexture = null
 
 # Bottom Archivist Orin Dialogue Strip
 var _orin_portrait: TextureRect = null
@@ -70,6 +121,7 @@ func _ready() -> void:
 	_padlock_tex = _build_padlock_texture()
 	_shard_ico_tex = _build_shard_icon_texture()
 	_star_tex = _build_star_spark_texture()
+	_radial_glow_tex = _build_radial_glow_texture()
 	_build_ui()
 	_refresh_all()
 	_set_orin_dialogue(
@@ -77,6 +129,25 @@ func _ready() -> void:
 		ORIN_PORTRAIT_NEUTRAL,
 		Color("#EFE4CC")
 	)
+
+
+func _process(delta: float) -> void:
+	_pedestal_bob_time += delta
+	if is_instance_valid(_pedestal_icon):
+		if _pedestal_unlocked_active:
+			# Crisp integer-snapped 2px vertical hover bob on the showcase pedestal
+			var bob_px: float = roundf(sin(_pedestal_bob_time * 2.5) * 2.0)
+			_pedestal_icon.position.y = bob_px
+		else:
+			_pedestal_icon.position.y = 0.0
+	if is_instance_valid(_pedestal_glow) and _pedestal_unlocked_active:
+		var pulse: float = 0.88 + sin(_pedestal_bob_time * 2.5) * 0.12
+		_pedestal_glow.modulate = Color(
+			_pedestal_base_glow_col.r,
+			_pedestal_base_glow_col.g,
+			_pedestal_base_glow_col.b,
+			clampf(0.58 * pulse, 0.25, 0.72)
+		)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -374,9 +445,9 @@ func _build_ui() -> void:
 	vb.add_theme_constant_override("separation", 4)
 	frame.add_child(vb)
 
-	# 1. Header Bar (Title + Paleodex Counter + Shard Wallet + Close)
+	# 1. Header Bar (Title + Paleodex Counter + Shard Wallet + Quick-Buy + Close)
 	var hdr := HBoxContainer.new()
-	hdr.add_theme_constant_override("separation", 5)
+	hdr.add_theme_constant_override("separation", 3)
 	vb.add_child(hdr)
 
 	var spark := TextureRect.new()
@@ -392,27 +463,29 @@ func _build_ui() -> void:
 	title.name = "RelicAntiquarianTitle"
 	title.text = "KINDLE MUSEUM · RELIC ANTIQUARIAN"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 6, Color("#FFE278"))
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(title, 5, Color("#FFE278"))
 	hdr.add_child(title)
 
 	_dex_lbl = Label.new()
 	_dex_lbl.name = "AntiquarianPaleodexCountLabel"
-	_style_label(_dex_lbl, 5, Color("#DEC596"))
+	_style_label(_dex_lbl, 4, Color("#DEC596"))
 	hdr.add_child(_dex_lbl)
 
 	var shard_pill := PanelContainer.new()
 	shard_pill.name = "RelicShardWalletPill"
 	shard_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	shard_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 6.0, 2.0))
+	shard_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 2.0, 4.0, 2.0))
 	hdr.add_child(shard_pill)
 
 	var sh_hb := HBoxContainer.new()
-	sh_hb.add_theme_constant_override("separation", 3)
+	sh_hb.add_theme_constant_override("separation", 2)
 	shard_pill.add_child(sh_hb)
 
 	var sh_ico := TextureRect.new()
 	sh_ico.texture = _shard_ico_tex
-	sh_ico.custom_minimum_size = Vector2(8.0, 8.0)
+	sh_ico.custom_minimum_size = Vector2(7.0, 7.0)
 	sh_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	sh_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	sh_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -421,29 +494,31 @@ func _build_ui() -> void:
 	_shards_lbl = Label.new()
 	_shards_lbl.name = "RelicShardWalletLabel"
 	_shards_lbl.text = "%d SHARDS" % _displayed_shards
-	_style_label(_shards_lbl, 5, Color("#FFCA54"))
+	_style_label(_shards_lbl, 4, Color("#FFCA54"))
 	sh_hb.add_child(_shards_lbl)
 
 	var beast_orb_btn := Button.new()
 	beast_orb_btn.name = "AntiquarianBuyBeastOrbButton"
-	beast_orb_btn.text = "+BEAST ORB (2)"
+	beast_orb_btn.text = "+BEAST (2)"
 	beast_orb_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.style_bronze_button(beast_orb_btn, pixel_font, 4, true, false)
+	_style_clean_bevel_header_button(beast_orb_btn, Color("#3A2A14"), Color("#D89A3E"), Color("#563E1C"))
 	beast_orb_btn.pressed.connect(func() -> void: buy_beast_orb(1, true))
 	hdr.add_child(beast_orb_btn)
 
 	var booster_btn := Button.new()
 	booster_btn.name = "AntiquarianBuyBoosterEnergyButton"
-	booster_btn.text = "+BOOSTER (4)"
+	booster_btn.text = "+BOOST (4)"
 	booster_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.style_bronze_button(booster_btn, pixel_font, 4, false, false)
+	_style_clean_bevel_header_button(booster_btn, Color("#1E2434"), Color("#8C724A"), Color("#2C354C"))
 	booster_btn.pressed.connect(func() -> void: buy_booster_energy(1, true))
 	hdr.add_child(booster_btn)
 
 	var close_btn := Button.new()
+	close_btn.name = "RelicAntiquarianCloseButton"
 	close_btn.text = "CLOSE"
+	close_btn.custom_minimum_size = Vector2(36.0, 14.0)
 	close_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 5, false, true)
+	_style_clean_bevel_close_button(close_btn)
 	close_btn.pressed.connect(close_shop)
 	hdr.add_child(close_btn)
 
@@ -507,7 +582,7 @@ func _build_ui() -> void:
 	# Glowing Amber Display Pedestal Stage
 	var ped_frame := PanelContainer.new()
 	ped_frame.name = "AmberPedestalFrame"
-	ped_frame.custom_minimum_size = Vector2(0.0, 48.0)
+	ped_frame.custom_minimum_size = Vector2(0.0, 56.0)
 	ped_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ped_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_amber", 3.0, 3.0, 3.0, 3.0))
 	p_vb.add_child(ped_frame)
@@ -520,24 +595,41 @@ func _build_ui() -> void:
 
 	var ped_bg := ColorRect.new()
 	ped_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ped_bg.color = Color("#131117")
+	ped_bg.color = Color("#111018")
 	ped_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pedestal_stage.add_child(ped_bg)
 
-	_pedestal_glow = ColorRect.new()
-	_pedestal_glow.anchor_left = 0.14
-	_pedestal_glow.anchor_right = 0.86
-	_pedestal_glow.anchor_top = 0.62
-	_pedestal_glow.anchor_bottom = 0.94
-	_pedestal_glow.color = Color(0.95, 0.66, 0.22, 0.30)
+	# Soft additive radial glow behind the hovered artifact (tinted to match element!)
+	_pedestal_glow = TextureRect.new()
+	_pedestal_glow.name = "PedestalRadialGlow"
+	_pedestal_glow.texture = _radial_glow_tex
+	_pedestal_glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_pedestal_glow.offset_bottom = -6.0
+	_pedestal_glow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_pedestal_glow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_pedestal_glow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_pedestal_glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var add_mat := CanvasItemMaterial.new()
+	add_mat.blend_mode = CanvasItemMaterial.BLEND_MODE_ADD
+	_pedestal_glow.material = add_mat
+	_pedestal_glow.modulate = Color(0.95, 0.66, 0.22, 0.52)
 	_pedestal_stage.add_child(_pedestal_glow)
+
+	# Layered carved bronze pedestal plinth
+	var ped_plinth_base := ColorRect.new()
+	ped_plinth_base.anchor_left = 0.18
+	ped_plinth_base.anchor_right = 0.82
+	ped_plinth_base.anchor_top = 0.86
+	ped_plinth_base.anchor_bottom = 0.98
+	ped_plinth_base.color = Color("#46301B")
+	ped_plinth_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pedestal_stage.add_child(ped_plinth_base)
 
 	var ped_plinth := ColorRect.new()
 	ped_plinth.anchor_left = 0.22
 	ped_plinth.anchor_right = 0.78
-	ped_plinth.anchor_top = 0.78
-	ped_plinth.anchor_bottom = 0.96
+	ped_plinth.anchor_top = 0.79
+	ped_plinth.anchor_bottom = 0.89
 	ped_plinth.color = Color("#6A4B2C")
 	ped_plinth.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pedestal_stage.add_child(ped_plinth)
@@ -547,23 +639,42 @@ func _build_ui() -> void:
 	ped_rim.anchor_right = 0.80
 	ped_rim.anchor_top = 0.76
 	ped_rim.anchor_bottom = 0.81
-	ped_rim.color = Color("#F4A236")
+	ped_rim.color = Color("#C88E40")
 	ped_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pedestal_stage.add_child(ped_rim)
 
+	# Faint element-colored reflection stripe across the bronze pedestal top!
+	_pedestal_reflect_stripe = ColorRect.new()
+	_pedestal_reflect_stripe.name = "PedestalElementReflectStripe"
+	_pedestal_reflect_stripe.anchor_left = 0.30
+	_pedestal_reflect_stripe.anchor_right = 0.70
+	_pedestal_reflect_stripe.anchor_top = 0.77
+	_pedestal_reflect_stripe.anchor_bottom = 0.80
+	_pedestal_reflect_stripe.color = Color(1.0, 0.82, 0.42, 0.42)
+	_pedestal_reflect_stripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pedestal_stage.add_child(_pedestal_reflect_stripe)
+
 	var ic_cc := CenterContainer.new()
 	ic_cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	ic_cc.offset_bottom = -6.0
+	ic_cc.offset_bottom = -9.0
 	ic_cc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_pedestal_stage.add_child(ic_cc)
 
+	_pedestal_icon_wrap = Control.new()
+	_pedestal_icon_wrap.name = "PedestalIconWrap"
+	_pedestal_icon_wrap.custom_minimum_size = Vector2(32.0, 32.0)
+	_pedestal_icon_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ic_cc.add_child(_pedestal_icon_wrap)
+
 	_pedestal_icon = TextureRect.new()
 	_pedestal_icon.name = "PedestalPreviewIcon"
-	_pedestal_icon.custom_minimum_size = Vector2(28.0, 28.0)
+	_pedestal_icon.size = Vector2(32.0, 32.0)
+	_pedestal_icon.custom_minimum_size = Vector2(32.0, 32.0)
 	_pedestal_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_pedestal_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_pedestal_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ic_cc.add_child(_pedestal_icon)
+	_pedestal_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_pedestal_icon_wrap.add_child(_pedestal_icon)
 
 	_pedestal_lock_icon = TextureRect.new()
 	_pedestal_lock_icon.name = "PedestalPadlockOverlay"
@@ -671,7 +782,8 @@ func _refresh_all(keep_relic_id: String = "") -> void:
 			unsealed_cnt += 1
 
 	if is_instance_valid(_dex_lbl):
-		_dex_lbl.text = "%d/%d UNSEALED" % [unsealed_cnt, all_entries.size()]
+		_dex_lbl.text = "%d/%d" % [unsealed_cnt, all_entries.size()]
+		_dex_lbl.tooltip_text = "%d/%d Unsealed" % [unsealed_cnt, all_entries.size()]
 	if is_instance_valid(_shards_lbl) and not is_instance_valid(_shard_tween):
 		_displayed_shards = GameState.get_relic_shards() if GameState != null else 0
 		_shards_lbl.text = "%d SHARDS" % _displayed_shards
@@ -797,9 +909,10 @@ func _add_antiquarian_row(rel_e: Dictionary, idx: int) -> void:
 
 	var sub := Label.new()
 	sub.clip_text = true
+	sub.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sub.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if unlocked:
-		sub.text = str(rel_e["desc"])
+		sub.text = _get_short_row_subtitle(rel_id, str(rel_e["desc"]))
 		_style_label(sub, 4, Color("#B4C4D8"))
 	else:
 		sub.name = "PaleodexLockMessage"
@@ -868,8 +981,24 @@ func _refresh_pedestal_preview() -> void:
 		_pedestal_icon.modulate = Color.WHITE if unlocked else Color(0.35, 0.37, 0.44, 0.72)
 	if is_instance_valid(_pedestal_lock_icon):
 		_pedestal_lock_icon.visible = not unlocked
+	_pedestal_unlocked_active = unlocked
+	var elem_col: Color = _resolve_relic_element_color(rel_id)
+	_pedestal_base_glow_col = elem_col
 	if is_instance_valid(_pedestal_glow):
-		_pedestal_glow.color = Color(0.38, 0.92, 0.60, 0.34) if is_owned else (Color(0.96, 0.68, 0.24, 0.36) if unlocked else Color(0.35, 0.38, 0.48, 0.16))
+		if unlocked:
+			_pedestal_glow.modulate = Color(elem_col.r, elem_col.g, elem_col.b, 0.58)
+		else:
+			_pedestal_glow.modulate = Color(0.32, 0.36, 0.46, 0.20)
+	if is_instance_valid(_pedestal_reflect_stripe):
+		if unlocked:
+			_pedestal_reflect_stripe.color = Color(
+				lerpf(elem_col.r, 1.0, 0.25),
+				lerpf(elem_col.g, 1.0, 0.25),
+				lerpf(elem_col.b, 1.0, 0.25),
+				0.52
+			)
+		else:
+			_pedestal_reflect_stripe.color = Color(0.42, 0.44, 0.52, 0.16)
 
 	if is_instance_valid(_preview_name_lbl):
 		_preview_name_lbl.text = str(rel_e["display_name"]).to_upper()
@@ -967,3 +1096,96 @@ func _build_star_spark_texture() -> ImageTexture:
 	for p in [[3,0],[3,1],[3,2],[3,3],[3,4],[3,5],[3,6],[0,3],[1,3],[2,3],[4,3],[5,3],[6,3],[2,2],[4,2],[2,4],[4,4]]:
 		img.set_pixel(int(p[0]), int(p[1]), Color.WHITE)
 	return ImageTexture.create_from_image(img)
+
+
+func _build_radial_glow_texture() -> ImageTexture:
+	var w := 64
+	var h := 48
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var cx := float(w - 1) * 0.5
+	var cy := float(h - 1) * 0.52
+	for y in range(h):
+		for x in range(w):
+			var nx := (float(x) - cx) / (float(w) * 0.44)
+			var ny := (float(y) - cy) / (float(h) * 0.46)
+			var d := sqrt(nx * nx + ny * ny)
+			if d >= 1.0:
+				img.set_pixel(x, y, Color(1, 1, 1, 0))
+			else:
+				var falloff := pow(1.0 - d, 1.85)
+				# Subtle 5-step pixel quantization for crisp Gen 5 aura feel
+				var qa := floorf(falloff * 7.0) / 7.0
+				img.set_pixel(x, y, Color(1.0, 1.0, 1.0, clampf(qa, 0.0, 1.0)))
+	return ImageTexture.create_from_image(img)
+
+
+func _get_short_row_subtitle(rel_id: String, fallback_desc: String) -> String:
+	var key := rel_id.strip_edges().to_lower()
+	if ROW_SUBTITLES.has(key):
+		return str(ROW_SUBTITLES[key])
+	return fallback_desc
+
+
+func _resolve_relic_element_color(rel_id: String) -> Color:
+	var key := rel_id.strip_edges().to_lower()
+	if RELIC_GLOW_COLORS.has(key):
+		return RELIC_GLOW_COLORS[key] as Color
+	var rdef: Dictionary = RelicManager.get_relic_data(key)
+	if rdef.has("color") and rdef["color"] is Color:
+		return rdef["color"] as Color
+	return Color("#F4A236")
+
+
+func _style_clean_bevel_header_button(btn: Button, bg: Color, border: Color, hover_bg: Color) -> void:
+	if pixel_font != null:
+		btn.add_theme_font_override("font", pixel_font)
+	btn.add_theme_font_size_override("font_size", 4)
+	btn.add_theme_color_override("font_color", Color("#F6EED8"))
+	btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
+	btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))
+	btn.add_theme_color_override("font_pressed_color", Color("#FFE87A"))
+	var sb_norm := StyleBoxFlat.new()
+	sb_norm.bg_color = bg
+	sb_norm.border_color = border
+	sb_norm.set_border_width_all(1)
+	sb_norm.border_width_bottom = 2
+	sb_norm.content_margin_left = 4.0
+	sb_norm.content_margin_right = 4.0
+	sb_norm.content_margin_top = 2.0
+	sb_norm.content_margin_bottom = 2.0
+	sb_norm.anti_aliasing = false
+	var sb_hi := sb_norm.duplicate() as StyleBoxFlat
+	sb_hi.bg_color = hover_bg
+	sb_hi.border_color = Color("#FFE278")
+	btn.add_theme_stylebox_override("normal", sb_norm)
+	btn.add_theme_stylebox_override("hover", sb_hi)
+	btn.add_theme_stylebox_override("focus", sb_hi)
+	btn.add_theme_stylebox_override("pressed", sb_hi)
+
+
+func _style_clean_bevel_close_button(btn: Button) -> void:
+	## Clean 1px crimson-bronze bevel frame matching the Summary Screen — generous padding, zero corner crowding.
+	if pixel_font != null:
+		btn.add_theme_font_override("font", pixel_font)
+	btn.add_theme_font_size_override("font_size", 5)
+	btn.add_theme_color_override("font_color", Color("#F6E8D8"))
+	btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
+	btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))
+	btn.add_theme_color_override("font_pressed_color", Color("#FFE87A"))
+	var sb_norm := StyleBoxFlat.new()
+	sb_norm.bg_color = Color("#3A161C")
+	sb_norm.border_color = Color("#C88A40")
+	sb_norm.set_border_width_all(1)
+	sb_norm.border_width_bottom = 2
+	sb_norm.content_margin_left = 5.0
+	sb_norm.content_margin_right = 5.0
+	sb_norm.content_margin_top = 2.0
+	sb_norm.content_margin_bottom = 2.0
+	sb_norm.anti_aliasing = false
+	var sb_hi := sb_norm.duplicate() as StyleBoxFlat
+	sb_hi.bg_color = Color("#581F26")
+	sb_hi.border_color = Color("#FFE278")
+	btn.add_theme_stylebox_override("normal", sb_norm)
+	btn.add_theme_stylebox_override("hover", sb_hi)
+	btn.add_theme_stylebox_override("focus", sb_hi)
+	btn.add_theme_stylebox_override("pressed", sb_hi)

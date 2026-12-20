@@ -234,8 +234,9 @@ func refresh_board() -> void:
 	var act_num := WorldProgression.get_current_act()
 
 	if show_all_towns:
+		var era_lbl := "Triassic" if act_num <= 1 else ("Jurassic" if act_num == 2 else "Cretaceous")
 		_title_lbl.text = "KINDLE ISLES QUEST BOARD"
-		_subtitle_lbl.text = "Act %d • All Town Contracts" % act_num
+		_subtitle_lbl.text = "%s Era • All Town Contracts" % era_lbl
 	else:
 		_title_lbl.text = "%s QUEST BOARD" % town_name.to_upper()
 		_subtitle_lbl.text = "%s Era • %s" % [town_era, str(town_info.get("signature_utility", "Med-Bay Hub"))]

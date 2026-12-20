@@ -220,7 +220,7 @@
       "map_pos": [34, 14],
       "act": 3,
       "encounter_lv": 65,
-      "unlock_condition": "Act III Climax — Ascend the twisting 3D spiral tower above the clouds with Aurevoir's Amber Seal."
+      "unlock_condition": "Ascend the twisting 3D spiral tower above the clouds with Aurevoir's Amber Seal."
     },
     {
       "id": "sanctuary_aurevoir",
@@ -231,7 +231,7 @@
       "map_pos": [21, 79],
       "act": 3,
       "encounter_lv": 62,
-      "unlock_condition": "Act I Vision / Act III Awakening — Present all 3 Memory Fossils at the Amber Heart pedestal."
+      "unlock_condition": "Present all 3 Memory Fossils at the Amber Heart pedestal."
     },
     {
       "id": "sanctuary_calderex",
@@ -242,7 +242,7 @@
       "map_pos": [74, 44],
       "act": 2,
       "encounter_lv": 55,
-      "unlock_condition": "Act II — Confront Magmaron & the Caldera Wardens inside the obsidian lava chamber."
+      "unlock_condition": "Confront Magmaron & the Caldera Wardens inside the obsidian lava chamber."
     },
     {
       "id": "sanctuary_thalassor",
@@ -253,7 +253,7 @@
       "map_pos": [91, 50],
       "act": 2,
       "encounter_lv": 55,
-      "unlock_condition": "Act II — Dive through the Panthalassic Reef Maze to calm the Abyssal Current."
+      "unlock_condition": "Dive through the Panthalassic Reef Maze to calm the Abyssal Current."
     },
     {
       "id": "sanctuary_chicxulith",
@@ -264,7 +264,7 @@
       "map_pos": [76, 15],
       "act": 3,
       "encounter_lv": 68,
-      "unlock_condition": "Act III / Postgame — Descend into the meteorite forest crater where Dr. Vesper tapped the Extinction Core."
+      "unlock_condition": "Descend into the meteorite forest crater where Dr. Vesper tapped the Extinction Core."
     },
     {
       "id": "sanctuary_gondwaroot",

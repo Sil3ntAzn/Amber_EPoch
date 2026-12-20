@@ -132,7 +132,8 @@ static func format_lock_reason(entry: Dictionary, current_act: int, current_cres
 	var req_crests := int(entry.get("required_crests", 0))
 	var parts: Array[String] = []
 	if current_act < req_act:
-		parts.append("ACT %d" % req_act)
+		var era_lbl := "TRIASSIC" if req_act <= 1 else ("JURASSIC" if req_act == 2 else "CRETACEOUS")
+		parts.append("%s ERA" % era_lbl)
 	if current_crests < req_crests:
 		parts.append("%d CREST%s" % [req_crests, "" if req_crests == 1 else "S"])
 	if parts.is_empty():

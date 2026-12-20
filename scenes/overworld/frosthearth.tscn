@@ -158,7 +158,7 @@ npc_name = "COUNCIL OUTPOST SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Circuit Council Outpost — Issues Obsidian Cliff Claw permits for Act III cliffs."] }
+dialogue_by_act = { 1: ["Circuit Council Outpost — Issues Obsidian Cliff Claw permits for Rimwatch & Caldera cliffs."] }
 
 [node name="LonghouseWest" parent="YSortEntities" instance=ExtResource("pf_4")]
 position = Vector2(184, 436)

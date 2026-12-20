@@ -501,6 +501,9 @@ const RELICS: Dictionary = {
 	"obsidian_lens": { "name": "Obsidian Lens", "paleo_alias": "Obsidian Lens", "category": "offense", "crit_stage_bonus": 1, "sp_atk_mult": 1.12, "color": Color("#9D4EDD"), "desc": "Volcanic glass focus lens (+1 Crit stage & +12% Special Attack)." },
 	"tidal_shell":   { "name": "Tidal Shell",   "paleo_alias": "Tidal Shell",   "category": "sustain", "boost_types": ["Water"], "type_dmg_mult": 1.20, "regen_ratio": 0.03, "color": Color("#48CAE4"), "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
 	"focus_fossil":  { "name": "Focus Fossil",  "paleo_alias": "Focus Fossil",  "category": "defense", "survive_full_hp": true, "boost_types": ["Rock", "Ground"], "type_dmg_mult": 1.12, "color": Color("#C8964E"), "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
+	# --- Classic Homage Signature Relics ---
+	"red_scale":        { "name": "Red Scale",        "paleo_alias": "Red Scale",        "category": "offense", "boost_types": ["Water", "Dragon"], "type_dmg_mult": 1.15, "color": Color("#E2383E"), "desc": "A gleaming crimson scale shed by the Shiny Gyarados of Tideglass Cove (+15% Water/Dragon power)." },
+	"sun_forged_relic": { "name": "Sun-Forged Relic", "paleo_alias": "Sun-Forged Relic", "category": "offense", "boost_types": ["Fire", "Bug"], "type_dmg_mult": 1.15, "primal_charge_mult": 1.12, "color": Color("#FF9436"), "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
 }
 
 

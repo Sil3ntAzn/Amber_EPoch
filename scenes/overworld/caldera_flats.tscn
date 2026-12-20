@@ -1,7 +1,9 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
+[ext_resource type="Script" path="res://scripts/world/mechanics/OverworldHomageEvent2D.gd" id="homage_ev"]
+[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmbushItemBall2D.tscn" id="ambush_ball"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://scripts/world/habitat_encounter_zone.gd" id="habitat"]
@@ -208,3 +210,16 @@ ha_species_pool = Array[String](["kindlony", "velorix", "tricerock"])
 [node name="GagLavaFisherman" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(152, 96)
 gag_type = 0
+
+[node name="OddKeystonePickupCaldera" type="Area2D" parent="YSortEntities"]
+position = Vector2(464, 344)
+texture_filter = 1
+script = ExtResource("homage_ev")
+event_kind = 5
+
+[node name="AmbushBall_R8_Electrode" parent="YSortEntities" instance=ExtResource("ambush_ball")]
+position = Vector2(656, 336)
+ambush_id = "r8_electrode"
+species_id = "electrode"
+level = 36
+habitat = "obsidian_badlands"

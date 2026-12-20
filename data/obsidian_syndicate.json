@@ -302,7 +302,7 @@
       "scene_path": "res://scenes/landmarks/SparkcragSanctum.tscn",
       "trainer_id": "admin_petra_act1",
       "chain_roamer_event": "event_johto_beasts",
-      "banner_title": "OBSIDIAN SYNDICATE — ACT 1",
+      "banner_title": "OBSIDIAN SYNDICATE — SPARKCRAG",
       "banner_subtitle": "SPARKCRAG SIPHON THWARTED · BEASTS AWAKENED",
       "intro_dialogue": [
         { "speaker": "admin_petra", "text": "Keep the basalt borer spinning! Once we tap Sparkcrag's First Accord dais, Director Kael gets his ignition core!" },
@@ -318,7 +318,7 @@
       "step_to": 2,
       "scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
       "trainer_id": "admin_petra_act2",
-      "banner_title": "OBSIDIAN SYNDICATE — ACT 2",
+      "banner_title": "OBSIDIAN SYNDICATE — ASHCRADLE",
       "banner_subtitle": "DIRECTOR KAEL'S RIFT-CAPACITOR REVEALED",
       "intro_dialogue": [
         { "speaker": "director_kael", "text": "Observe this hologram: the Rift-Capacitor. With geothermal magma and Geyserwind's storm currents, I will force a true Accord Awakening." },
@@ -335,7 +335,7 @@
       "scene_path": "res://scenes/landmarks/GeyserwindHall.tscn",
       "trainer_id": "admin_voss_act2",
       "chain_roamer_event": "event_kanto_birds",
-      "banner_title": "OBSIDIAN SYNDICATE — ACT 2",
+      "banner_title": "OBSIDIAN SYNDICATE — GEYSERWIND",
       "banner_subtitle": "GEYSERWIND TURBINES RESTORED · SKY BIRDS FREED",
       "intro_dialogue": [
         { "speaker": "admin_voss", "text": "Storm-wheel harmonic siphoning at 94%. Every gale across the archipelago feeds Director Kael's capacitor." },
@@ -350,7 +350,7 @@
       "step_to": 4,
       "scene_path": "res://scenes/landmarks/WorldhearthDescent.tscn",
       "trainer_id": "admin_voss_act3",
-      "banner_title": "OBSIDIAN SYNDICATE — ACT 3",
+      "banner_title": "OBSIDIAN SYNDICATE — WORLDHEARTH",
       "banner_subtitle": "CALDERA LIFT SECURED · PATH TO KAEL OPEN",
       "intro_dialogue": [
         { "speaker": "admin_voss", "text": "Caldera Lift lockdown engaged. Grunts, form perimeter—nobody descends to Worldhearth Caldera before ignition!" },
@@ -365,7 +365,7 @@
       "step_to": 6,
       "scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
       "trainer_id": "director_kael_climax",
-      "banner_title": "ACT 3 CLIMAX — RIFT-CAPACITOR SHATTERED",
+      "banner_title": "RIFT-CAPACITOR SHATTERED",
       "banner_subtitle": "WORLDHEARTH SAVED · SKY BREACH DETECTED",
       "kael_intro_dialogue": [
         { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },

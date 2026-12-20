@@ -202,7 +202,8 @@ static func format_lock_reason(entry: Dictionary, current_act: int = -1, current
 	var req_crests: int = int(entry.get("bp_required_crests", entry.get("required_crests", 0))) if use_bp_gate else int(entry.get("required_crests", 0))
 	var parts: Array[String] = []
 	if act_n < req_act:
-		parts.append("ACT %d" % req_act)
+		var era_lbl := "TRIASSIC" if req_act <= 1 else ("JURASSIC" if req_act == 2 else "CRETACEOUS")
+		parts.append("%s ERA" % era_lbl)
 	if crest_n < req_crests:
 		parts.append("%d CRESTS" % req_crests)
 	if parts.is_empty():

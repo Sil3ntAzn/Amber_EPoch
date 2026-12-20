@@ -30,7 +30,7 @@ var _mural_light_mats: Array[StandardMaterial3D] = []
 func _ready() -> void:
 	landmark_id = "drakeperch_spire"
 	landmark_title = "DRAKEPERCH SPIRE · SKY ALTAR"
-	landmark_subtitle = "ACT 2 · FIRST ACCORD RUIN ROOFTOP"
+	landmark_subtitle = "FIRST ACCORD RUIN ROOFTOP"
 	super._ready()
 	_build_spire_encounter_data()
 	if QuestManager != null and not QuestManager.is_quest_completed("msq_act2_drakeperch_spire"):
@@ -290,6 +290,6 @@ func stage_rooftop_showcase() -> void:
 		QuestManager.show_quest_toast_pinned(
 			"DRAKEPERCH SPIRE",
 			"Sky Apex awakened! Track Rayquaza across the skies.",
-			"ACT 2",
+			"SKY ALTAR",
 			false
 		)

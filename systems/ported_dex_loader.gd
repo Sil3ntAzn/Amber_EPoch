@@ -559,6 +559,59 @@ static func load_species_db(json_path: String = DEFAULT_SPECIES_DB_PATH, merge_i
 			_species_by_dex_id[dex_id] = sp_id
 		loaded_count += 1
 
+	# Merge any newly synced official species from res://data/imported_official_species.json
+	# without overriding species already defined in ported_dex/species_db.json.
+	const IMPORTED_OFFICIAL_PATH := "res://data/imported_official_species.json"
+	if FileAccess.file_exists(IMPORTED_OFFICIAL_PATH):
+		var imp_raw := FileAccess.get_file_as_string(IMPORTED_OFFICIAL_PATH)
+		if not imp_raw.strip_edges().is_empty():
+			var imp_parsed: Variant = JSON.parse_string(imp_raw)
+			var imp_map: Dictionary = {}
+			if imp_parsed is Dictionary:
+				var imp_d := imp_parsed as Dictionary
+				if imp_d.get("species") is Dictionary:
+					imp_map = imp_d["species"] as Dictionary
+				else:
+					imp_map = imp_d
+			for imp_k in imp_map.keys():
+				var imp_v: Variant = imp_map[imp_k]
+				if not (imp_v is Dictionary):
+					continue
+				var imp_copy := (imp_v as Dictionary).duplicate(true)
+				if not imp_copy.has("species_id"):
+					imp_copy["species_id"] = str(imp_k)
+				var norm_imp := _normalize_species_entry(imp_copy)
+				if norm_imp.is_empty():
+					continue
+				var sp_id_imp: String = str(norm_imp["species_id"])
+				if _species_by_id.has(sp_id_imp):
+					continue
+				# Sanitize raw PokeAPI moves & abilities against active MoveDatabase / AbilityManager
+				# so BootValidator stays at 0 errors across all imported official species.
+				var clean_ls: Array[Dictionary] = []
+				for ls_e in (norm_imp.get("learnset", []) as Array):
+					if ls_e is Dictionary:
+						var mid_c := str((ls_e as Dictionary).get("move_id", "")).strip_edges().to_lower()
+						if not mid_c.is_empty() and MoveDatabase.get_move(mid_c) != null:
+							clean_ls.append(ls_e as Dictionary)
+				if clean_ls.is_empty():
+					clean_ls.append({ "level": 1, "move_id": "tackle" })
+				norm_imp["learnset"] = clean_ls
+				var clean_abs: Array[String] = []
+				for raw_ab in (norm_imp.get("abilities", []) as Array):
+					var ab_c := str(raw_ab).strip_edges().to_lower()
+					if not ab_c.is_empty() and not AbilityManager.get_ability_data(ab_c).is_empty():
+						clean_abs.append(ab_c)
+				norm_imp["abilities"] = clean_abs
+				var ha_c := str(norm_imp.get("hidden_ability", "")).strip_edges().to_lower()
+				if not ha_c.is_empty() and AbilityManager.get_ability_data(ha_c).is_empty():
+					norm_imp["hidden_ability"] = ""
+				_species_by_id[sp_id_imp] = norm_imp
+				var dex_imp: int = int(norm_imp["dex_id"])
+				if dex_imp > 0 and not _species_by_dex_id.has(dex_imp):
+					_species_by_dex_id[dex_imp] = sp_id_imp
+				loaded_count += 1
+
 	_is_loaded = true
 	var gs := _get_game_state()
 	if merge_into_game_state and gs != null and gs.has_method("merge_ported_species_registry"):
@@ -709,6 +762,7 @@ static func resolve_base_sprite_path(species_ref: Variant) -> String:
 		candidates.append("%s%d.png" % [base_sprites_dir, dex_id])
 	if not slug.is_empty():
 		candidates.append("%s%s.png" % [base_sprites_dir, slug])
+		candidates.append("res://assets/sprites/battlers/%s.png" % slug)
 		candidates.append("res://assets/sprites/%s.png" % slug)
 
 	for path in candidates:
@@ -850,6 +904,22 @@ static func _normalize_species_entry(raw: Dictionary) -> Dictionary:
 						"level": maxi(1, int(ed.get("level", 1))),
 						"move_id": mid,
 					})
+	if clean_learnset.is_empty() and raw.get("moves") is Array:
+		var m_lv := 1
+		for raw_m in (raw["moves"] as Array):
+			var mid_s := ""
+			var lv_i := m_lv
+			if raw_m is Dictionary:
+				mid_s = str((raw_m as Dictionary).get("move_id", (raw_m as Dictionary).get("move", ""))).strip_edges().to_lower()
+				lv_i = maxi(1, int((raw_m as Dictionary).get("level", m_lv)))
+			else:
+				mid_s = str(raw_m).strip_edges().to_lower()
+			if not mid_s.is_empty():
+				clean_learnset.append({
+					"level": lv_i,
+					"move_id": mid_s,
+				})
+				m_lv += 4
 	if clean_learnset.is_empty():
 		clean_learnset.append({ "level": 1, "move_id": "tackle" })
 

@@ -626,7 +626,7 @@
       "from_id": "basalt_haven",
       "to_id": "tideglass_cove",
       "required_flags": ["apex_trial_4_cleared"],
-      "description": "High-speed Paleo-Tech coastal ferry linking Act II's Tideglass Cove directly back to Basalt Haven's southwest harbor."
+      "description": "High-speed Paleo-Tech coastal ferry linking Tideglass Cove directly back to Basalt Haven's southwest harbor."
     },
     {
       "id": "shortcut_caldera_ridge_pass",
@@ -637,7 +637,7 @@
       "rest_house_id": "rh_caldera_camp",
       "required_flags": ["apex_trial_8_cleared"],
       "required_key_items": ["KEY_CLIFF_CLAW"],
-      "description": "Volcanic ridge shortcut connecting Act III's Rimwatch Camp directly back into Act I's Ashcradle foothills."
+      "description": "Volcanic ridge shortcut connecting Rimwatch Camp directly back into the Ashcradle foothills."
     }
   ],
   "rest_houses": [
@@ -746,7 +746,7 @@
           "battle_format_override": "STORY_TRIO_BOSS_1V3"
         }
       ],
-      "story_summary": "Central mountain spine bisecting the Kindle Isles. Lower Tunnels bridge Sparkcrag, Ashcradle & Frosthearth in Act II; Upper Switchbacks climb through blizzard/ash shifts to The Worldhearth in Act III for the Story-Only 1v3 Legendary Trio Fusion Boss.",
+      "story_summary": "Central mountain spine bisecting the Kindle Isles. Lower Tunnels bridge Sparkcrag, Ashcradle & Frosthearth; Upper Switchbacks climb through blizzard/ash shifts to The Worldhearth summit.",
       "battle_format_override": "STORY_TRIO_BOSS_1V3"
     },
     {
@@ -1381,7 +1381,7 @@
       "level": 38,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Act II — Team Talon Hidden Base (Under Sparkcrag)",
+      "location_label": "Team Talon Hidden Base (Under Sparkcrag)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1399,7 +1399,7 @@
       "level": 34,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Act II — Team Talon Hidden Base (Dark-Resonance Cell)",
+      "location_label": "Team Talon Hidden Base (Dark-Resonance Cell)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1417,7 +1417,7 @@
       "level": 74,
       "act": 3,
       "location_id": "worldhearth_ridge",
-      "location_label": "Act III / Post-Game — Worldhearth Ridge Temporal Vault",
+      "location_label": "Worldhearth Ridge Temporal Vault",
       "arena_theme": "ancient_ruins",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1434,7 +1434,7 @@
       "level": 76,
       "act": 3,
       "location_id": "caldera_ascent",
-      "location_label": "Act III / Post-Game — Caldera Ascent Secret Vault",
+      "location_label": "Caldera Ascent Secret Vault",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,

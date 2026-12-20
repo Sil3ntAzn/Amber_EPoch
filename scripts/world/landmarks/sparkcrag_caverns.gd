@@ -26,7 +26,7 @@ var _crystal_onix_light: OmniLight3D = null
 func _ready() -> void:
 	landmark_id = "sparkcrag_caverns"
 	landmark_title = "SPARKCRAG STORM-GLASS CAVERNS"
-	landmark_subtitle = "ACT 1 · MAGNETIC CRYSTAL CHASM"
+	landmark_subtitle = "MAGNETIC CRYSTAL CHASM"
 	super._ready()
 	if QuestManager != null and not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
 		if not QuestManager.is_quest_active("msq_act1_sparkcrag_caverns"):
@@ -300,6 +300,6 @@ func stage_puzzle_showcase() -> void:
 		QuestManager.show_quest_toast_pinned(
 			"STORM-GLASS CAVERNS",
 			"Magnet Boulders bridged (2/3) — lock East Boulder to cross!",
-			"ACT 1",
+			"CAVERNS",
 			false
 		)

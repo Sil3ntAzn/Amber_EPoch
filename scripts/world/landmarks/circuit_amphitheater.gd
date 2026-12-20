@@ -22,7 +22,7 @@ var cleared_councilors: int = 0
 func _ready() -> void:
 	landmark_id = "circuit_amphitheater"
 	landmark_title = "THE CIRCUIT AMPHITHEATER"
-	landmark_subtitle = "ACT 3 · OPEN-AIR ARCHIPELAGO COLOSSEUM"
+	landmark_subtitle = "OPEN-AIR ARCHIPELAGO COLOSSEUM"
 	super._ready()
 	if QuestManager != null:
 		cleared_councilors = int(QuestManager.get_poi_flag("amphitheater_council_cleared", 0))
@@ -115,7 +115,7 @@ func start_council_bout(councilor_idx: int) -> Dictionary:
 func start_champion_climax() -> Dictionary:
 	show_bronze_dialogue(
 		"CHAMPION VEX",
-		"[CIRCUIT AMPHITHEATER CLIMAX]",
+		"[CIRCUIT AMPHITHEATER FINALE]",
 		"The entire Kindle Isles archipelago is watching from these cliffs! Show me everything we built from Fernhollow to Worldhearth!"
 	)
 	var bctx := {

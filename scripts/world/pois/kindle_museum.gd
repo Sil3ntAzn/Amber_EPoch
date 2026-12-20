@@ -20,6 +20,7 @@ signal trophy_plaque_locked_hint_shown(boss_id: String, hint_text: String)
 signal grand_accord_pedestal_activated(reward_res: Dictionary)
 signal side_story_plaque_inspected(story_id: String, cleared: bool, record: Dictionary)
 signal hall_of_epochs_entered
+signal volo_encounter_started(payload: Dictionary)
 
 const HALL_OF_EPOCHS_SCENE_PATH: String = "res://scenes/interiors/HallOfEpochs.tscn"
 
@@ -78,6 +79,13 @@ var _flame_t: float = 0.0
 
 var _exhibit_mounts: Array[Node3D] = []
 var _critter_nodes: Array[Sprite3D] = []
+
+# East Wing Arceus Plates Exhibit & Ancient Lore Superboss Volo
+var arceus_plates_exhibit: Node3D = null
+var volo_sprite: Sprite3D = null
+var volo_trigger_area: Area3D = null
+var _volo_choice_modal: CanvasLayer = null
+var _volo_last_bgm: String = ""
 
 static var _amber_flame_outer_tex: ImageTexture = null
 static var _amber_flame_inner_tex: ImageTexture = null
@@ -224,6 +232,93 @@ func _build_landmark_geometry() -> void:
 	relic_antiquarian_sprite = antiquarian_npc.orin_sprite
 	antiquarian_npc.shop_opened.connect(func(ui: RelicAntiquarianUI) -> void: antiquarian_ui = ui)
 	antiquarian_npc.shop_closed.connect(func() -> void: antiquarian_ui = null)
+
+	# 9. East Wing Arceus Plates Exhibit & Ancient Lore Superboss Volo
+	_build_arceus_plates_exhibit_and_volo(dark_basalt, bronze_mat)
+
+
+func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Material) -> void:
+	arceus_plates_exhibit = Node3D.new()
+	arceus_plates_exhibit.name = "ArceusPlatesExhibit"
+	arceus_plates_exhibit.position = Vector3(4.35, 0.0, -0.75)
+	stage_root.add_child(arceus_plates_exhibit)
+
+	add_box(arceus_plates_exhibit, Vector3(1.85, 0.85, 0.95), Vector3(0.0, 0.42, 0.0), dark_basalt)
+	add_box(arceus_plates_exhibit, Vector3(1.94, 0.08, 1.04), Vector3(0.0, 0.88, 0.0), bronze_mat)
+	var plate_cols := [Color("#FF7B00"), Color("#48CAE4"), Color("#FFD166"), Color("#B565FF"), Color("#70E000")]
+	for pi in range(plate_cols.size()):
+		var pmat := make_px_mat("", plate_cols[pi], Vector3.ONE, 0.25, plate_cols[pi], 1.15)
+		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		add_box(arceus_plates_exhibit, Vector3(0.24, 0.34, 0.06), Vector3(-0.64 + float(pi) * 0.32, 1.14, 0.0), pmat, Vector3(-16.0, 0.0, 0.0), false)
+	add_omni(arceus_plates_exhibit, Vector3(0.0, 1.55, 0.45), Color("#FFE278"), 1.35, 5.0)
+
+	volo_sprite = spawn_character_3d("lorekeeper", Vector3(3.65, 0.0, -0.45), 0, 1.52)
+	volo_sprite.name = "SuperbossVoloSprite"
+	volo_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	volo_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	volo_sprite.modulate = Color("#F5ECD4")
+
+	volo_trigger_area = Area3D.new()
+	volo_trigger_area.name = "VoloExhibitTriggerArea"
+	volo_trigger_area.position = Vector3(3.65, 0.8, -0.45)
+	var vcol := CollisionShape3D.new()
+	var vshp := SphereShape3D.new()
+	vshp.radius = 1.45
+	vcol.shape = vshp
+	volo_trigger_area.add_child(vcol)
+	stage_root.add_child(volo_trigger_area)
+
+	refresh_volo_exhibit()
+
+
+func refresh_volo_exhibit() -> bool:
+	var vis := GameState != null and GameState.is_volo_visible_in_museum()
+	if is_instance_valid(volo_sprite):
+		volo_sprite.visible = vis
+	if is_instance_valid(volo_trigger_area):
+		volo_trigger_area.monitoring = vis
+		volo_trigger_area.monitorable = vis
+	return vis
+
+
+func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> Dictionary:
+	if not refresh_volo_exhibit():
+		return { "ok": false, "reason": "volo_not_visible" }
+	if AudioManager != null and AudioManager.has_method("stop_ambient_loop"):
+		AudioManager.stop_ambient_loop(0.25)
+	_volo_last_bgm = ClassicHomagePayloads.play_official_bgm_with_fallback("volo_battle", "legendary_battle_default")
+	var dlg := "All these Plates, all these echoes of the Creator... yet they chose you. Let's see if you can withstand my full resolve."
+
+	var accept_fn := func() -> Dictionary:
+		var payload := ClassicHomagePayloads.build_volo_sanctum_payload()
+		volo_encounter_started.emit(payload)
+		launch_landmark_battle(payload, do_scene_change)
+		return { "ok": true, "choice": "battle", "started_battle": true, "bgm": _volo_last_bgm, "payload": payload }
+
+	var decline_fn := func() -> Dictionary:
+		if AudioManager != null and AudioManager.has_method("resume_overworld_bgm"):
+			AudioManager.resume_overworld_bgm()
+		show_bronze_dialogue("WIELDER VOLO", "[ARCEUS PLATES EXHIBIT]", "Hesitating before history? Very well. I shall keep studying the Plates until you find your nerve.")
+		return { "ok": true, "choice": "step_back", "started_battle": false, "bgm": _volo_last_bgm }
+
+	if auto_choice == "accept":
+		return accept_fn.call()
+	if auto_choice == "decline":
+		return decline_fn.call()
+
+	if is_instance_valid(_volo_choice_modal):
+		_volo_choice_modal.queue_free()
+	_volo_choice_modal = ClassicHomagePayloads.show_choice_modal(
+		self,
+		"WIELDER VOLO",
+		"ARCEUS PLATES EXHIBIT" if not (GameState != null and GameState.volo_sanctum_defeated) else "REMATCH READY",
+		dlg,
+		"BATTLE",
+		"STEP BACK",
+		func() -> void: accept_fn.call(),
+		func() -> void: decline_fn.call()
+	)
+	return { "ok": true, "choice": "prompted", "bgm": _volo_last_bgm }
 
 
 func _build_ten_trophy_plaques(west_wall: Node3D) -> void:

@@ -121,7 +121,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 	},
 	{
 		"quest_id": "msq_act3_circuit_amphitheater",
-		"title": "Rimwatch Ascent & Circuit Climax",
+		"title": "Rimwatch Ascent & Grand Circuit",
 		"category": "MAIN_STORY",
 		"act_number": 3,
 		"landmark_id": "circuit_amphitheater",
@@ -395,7 +395,7 @@ func set_main_story_act(new_act: int, show_toast: bool = true) -> int:
 		var era := get_act_era_name(clamped)
 		main_story_act_changed.emit(clamped, era)
 		if show_toast:
-			show_quest_toast("ACT %d — %s ERA" % [clamped, era], "New Kindle Isles landmarks unlocked!", "ACT", false)
+			show_quest_toast("%s ERA" % era, "New Kindle Isles landmarks unlocked!", "ERA", false)
 	return clamped
 
 
@@ -465,7 +465,7 @@ func start_quest(quest_id: String, show_toast: bool = true) -> bool:
 	}
 	quest_started.emit(key, qd)
 	if show_toast:
-		var badge := "ACT %d" % qd.act_number if qd.category == "MAIN_STORY" else "SIDE"
+		var badge := get_act_era_name(qd.act_number) if qd.category == "MAIN_STORY" else "SIDE"
 		show_quest_toast(qd.title, first_obj, badge, false)
 	return true
 
@@ -748,7 +748,7 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	return panel
 
 
-func show_quest_toast_pinned(title_text: String, objective_text: String, badge_text: String = "ACT 1", is_complete: bool = false) -> PanelContainer:
+func show_quest_toast_pinned(title_text: String, objective_text: String, badge_text: String = "QUEST", is_complete: bool = false) -> PanelContainer:
 	## Deterministic zero-tween pinned variant for instant visual inspection captures!
 	return show_quest_toast(title_text, objective_text, badge_text, is_complete, 0.0)
 

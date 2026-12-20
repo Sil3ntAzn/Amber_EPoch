@@ -330,7 +330,7 @@ static func _populate_frosthearth(zone: OverworldZone2D) -> void:
 		"Thermal vents beneath our Longhouses keep Frosthearth cozy even in biting ridge winds!", 23.0)
 	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Soren", "scientist", Vector2(548.0, 296.0),
 		PackedVector2Array([Vector2(526.0, 296.0), Vector2(586.0, 296.0), Vector2(586.0, 338.0)]), "follower", "Frosthearth",
-		"Earn the Glacier Crest and our Circuit Council Outpost issues Obsidian Cliff Claws for Act III!", 22.0)
+		"Earn the Glacier Crest and our Circuit Council Outpost issues Obsidian Cliff Claws for the High Caldera!", 22.0)
 	# Reflective Lore Keeper — Myth of the Triassic & Jurassic Eras
 	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "campfire_lorekeeper", Vector2(436.0, 298.0),
 		"myth_triassic_jurassic", "Frosthearth")

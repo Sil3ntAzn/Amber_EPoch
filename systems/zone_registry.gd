@@ -48,7 +48,7 @@ const ENDGAME_FACILITIES: Dictionary = {
 	},
 	"syndicate_climax": {
 		"facility_id": "syndicate_climax",
-		"display_name": "Epoch Citadel — Syndicate Climax",
+		"display_name": "Epoch Citadel — Grand Sanctum",
 		"era": "Endgame",
 		"zone_id": "epoch_citadel_approach",
 		"scene_path": "res://overworld/epoch_citadel_hub.tscn",

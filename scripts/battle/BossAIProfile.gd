@@ -45,6 +45,8 @@ const SUPERBOSS_IDS: Array[String] = [
 	"n",
 	"blue",
 	"lance",
+	"alder",
+	"volo",
 ]
 
 var tier: int = Tier.WILD_INSTINCT

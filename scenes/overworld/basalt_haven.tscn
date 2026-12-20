@@ -1,6 +1,7 @@
-[gd_scene load_steps=22 format=3]
+[gd_scene load_steps=23 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
+[ext_resource type="Script" path="res://scripts/world/mechanics/OverworldHomageEvent2D.gd" id="homage_ev"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
@@ -400,3 +401,9 @@ dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has co
 [node name="GagChronoCommuter" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(516, 152)
 gag_type = 1
+
+[node name="BasaltPaleodexBoatman" type="Area2D" parent="YSortEntities"]
+position = Vector2(612, 208)
+texture_filter = 1
+script = ExtResource("homage_ev")
+event_kind = 2

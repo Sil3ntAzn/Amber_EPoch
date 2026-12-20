@@ -489,8 +489,14 @@ func show_syndicate_story_banner(
 	vb.add_child(sub_l)
 
 	if hold_sec > 0.0:
+		panel.offset_left = 8.0
+		panel.offset_right = 170.0
 		_banner_tween = create_tween()
+		_banner_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_banner_tween.tween_property(panel, "offset_left", -168.0, 0.24)
+		_banner_tween.parallel().tween_property(panel, "offset_right", -6.0, 0.24)
 		_banner_tween.tween_interval(hold_sec)
+		_banner_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 		_banner_tween.tween_property(panel, "modulate:a", 0.0, 0.25)
 		_banner_tween.tween_callback(dismiss_syndicate_story_banner)
 	return panel
@@ -817,11 +823,13 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 	## Act 3 Climax Phase 3 — Post-Fossil Legendary Handoff (Step 5 -> 6):
 	## Plays the 2.5s jagged violet-gold Sky-Breach cutscene, sets rift_capacitor_shattered = true,
 	## advances syndicate_story_step = 6, and arms SideStoryManager's post-credits fractured_sky handoff!
+	dismiss_syndicate_story_banner()
 	_is_playing = true
 	_set_all_players_locked(caldera_scene, true)
 	var dur := float(options.get("breach_duration_sec", 2.5))
 	var keep_beam := bool(options.get("keep_beam_visible", false))
 	var pin_dlg := bool(options.get("pin_breach_dialogue", false))
+	var toast_delay_sec := maxf(0.0, float(options.get("toast_delay_sec", 1.35)))
 	var beat := get_story_beat("act3_caldera_climax")
 
 	if is_instance_valid(caldera_scene) and caldera_scene.has_method("play_sky_breach_sequence"):
@@ -841,9 +849,18 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 		GameState.set_flag("act3_worldhearth_stabilized", true)
 	set_step(6, bool(options.get("auto_save", false)))
 
+	var before_toast_cb: Variant = options.get("on_before_toast", Callable())
+	if before_toast_cb is Callable and (before_toast_cb as Callable).is_valid():
+		await (before_toast_cb as Callable).call()
+
+	# Let the violet-gold sky breach finish playing unobstructed across the top of screen
+	# before sliding in the RIFT-CAPACITOR SHATTERED milestone toast.
+	if is_inside_tree() and toast_delay_sec > 0.0:
+		await get_tree().create_timer(toast_delay_sec).timeout
+
 	show_syndicate_story_banner(
 		str(beat.get("banner_title", "RIFT-CAPACITOR SHATTERED")),
-		str(beat.get("banner_subtitle", "SKY BREACH ABOVE WORLDHEARTH OBSERVATORY")),
+		str(beat.get("banner_subtitle", "WORLDHEARTH SAVED · SKY BREACH DETECTED")),
 		0.0 if pin_dlg else float(options.get("banner_hold_sec", 3.2)),
 		Color("#D654FF")
 	)
@@ -853,6 +870,7 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 	return {
 		"ok": true,
 		"step": get_step(),
+		"toast_delay_sec": toast_delay_sec,
 		"rift_capacitor_shattered": GameState.rift_capacitor_shattered if GameState != null else true,
 		"fractured_sky_ready": SideStoryManager.can_trigger_fractured_sky_opening() if SideStoryManager != null else true,
 	}
@@ -992,12 +1010,12 @@ func _spawn_pixel_emote(target_node: Node, _emote_kind: String = "exclamation", 
 		sp.name = "Gen5ExclamationEmote"
 		sp.texture = tex
 		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		sp.position = Vector2(0.0, -24.0)
+		sp.position = Vector2(0.0, -30.0)
 		sp.scale = Vector2(0.2, 0.2)
 		sp.z_index = 48
 		target_node.add_child(sp)
 		var tw := sp.create_tween()
-		tw.tween_property(sp, "scale", Vector2.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(sp, "scale", Vector2(0.75, 0.75), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if duration_sec > 0.0:
 			tw.tween_interval(maxf(0.15, duration_sec))
 			tw.tween_property(sp, "modulate:a", 0.0, 0.14)
@@ -1014,12 +1032,12 @@ func _spawn_pixel_emote(target_node: Node, _emote_kind: String = "exclamation", 
 		sp3.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		sp3.shaded = false
 		sp3.pixel_size = 0.058
-		sp3.position = Vector3(0.0, 1.02, 0.15)
+		sp3.position = Vector3(0.0, 1.56, 0.15)
 		sp3.scale = Vector3(0.2, 0.2, 0.2)
 		sp3.render_priority = 12
 		target_node.add_child(sp3)
 		var tw3 := sp3.create_tween()
-		tw3.tween_property(sp3, "scale", Vector3.ONE, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw3.tween_property(sp3, "scale", Vector3(0.75, 0.75, 0.75), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		if duration_sec > 0.0:
 			tw3.tween_interval(maxf(0.15, duration_sec))
 			tw3.tween_property(sp3, "modulate:a", 0.0, 0.14)
@@ -1205,7 +1223,7 @@ func play_warden_descent_assist(
 		GameState.set_flag("act3_spire_breached", true)
 
 	show_syndicate_story_banner(
-		"ACT 3 — WARDEN DESCENT ASSIST",
+		"WARDEN DESCENT ASSIST",
 		"CALDERA LIFT IGNITED · PATH TO KAEL OPEN",
 		float(options.get("banner_hold_sec", 2.4)),
 		Color("#63E2FF")

@@ -1853,6 +1853,9 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"obsidian_lens": { "display_name": "Obsidian Lens", "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Volcanic glass focus lens (+1 Crit stage & +12% Special Attack)." },
 	"tidal_shell":   { "display_name": "Tidal Shell",   "price": 5200, "bp_cost": 0, "min_trials": 1, "desc": "Ancient ammonite shell (+20% Water power & 3% periodic HP recovery)." },
 	"focus_fossil":  { "display_name": "Focus Fossil",  "price": 5600, "bp_cost": 0, "min_trials": 2, "desc": "Endures one lethal hit from full HP and boosts Rock/Ground moves by 12%." },
+	# --- Classic Homage Signature Relics ---
+	"red_scale":        { "display_name": "Red Scale",        "price": 8000,  "bp_cost": 0, "min_trials": 4, "desc": "A gleaming crimson scale shed by the Shiny Gyarados of Tideglass Cove (+15% Water/Dragon power)." },
+	"sun_forged_relic": { "display_name": "Sun-Forged Relic", "price": 12000, "bp_cost": 0, "min_trials": 8, "desc": "Champion Alder's blazing keepsake (+15% Fire/Bug power and +12% Primal Charge)." },
 }
 
 const FIELD_HUNTING_ITEMS: Dictionary = {
@@ -2003,6 +2006,16 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 		"display_name": "Bone Flute",
 		"flag": "has_bone_flute",
 		"desc": "A carved prehistoric bone flute whose resonant melody awakens slumbering wild dinosaurs outdoors.",
+	},
+	"amber_flute": {
+		"display_name": "Amber Flute",
+		"flag": "has_amber_flute",
+		"desc": "A golden resin-cast flute whose resonant melody awakens slumbering Snorlax blocking Kindle Isles trails.",
+	},
+	"odd_keystone": {
+		"display_name": "Odd Keystone",
+		"flag": "has_odd_keystone",
+		"desc": "A weathered stone humming with 108 restless spirits. Fits neatly inside the Hallowed Cairn at Obsidian Ossuary.",
 	},
 	"cosmic_meteorite": {
 		"display_name": "Cosmic Meteorite",
@@ -2986,6 +2999,21 @@ var relic_shards: int = 0
 var daily_grid_streak: int = 0
 var daily_grid_last_date: String = ""
 
+# --- Classic Overworld Homage Events (A-H) Persistent State ---
+signal homage_event_resolved(event_id: String, outcome: String, summary: Dictionary)
+var red_gyarados_resolved: bool = false
+var has_red_scale: bool = false
+var alder_cottage_defeated: bool = false
+var volo_sanctum_defeated: bool = false
+var shiny_haxorus_resolved: bool = false
+var ruin_volcarona_caught: bool = false
+var ruin_volcarona_fled_or_ko: bool = false
+var sleeping_snorlax_resolved: bool = false
+var has_amber_flute: bool = false
+var has_odd_keystone: bool = false
+var spiritomb_cairn_resolved: bool = false
+var ambush_balls_resolved: Array[String] = []
+
 # --- Epoch Citadel Transient Gauntlet & Permanent Post-Game State ---
 var citadel_run_active: bool = false
 var citadel_cleared_councilors: Array[String] = [] # Transient: reset on blackout or leaving Citadel
@@ -3851,6 +3879,19 @@ func to_save_dict() -> Dictionary:
 		"active_quests": active_quests.duplicate(true),
 		"completed_quests": completed_quests.duplicate(),
 		"poi_state_flags": poi_state_flags.duplicate(true),
+		# Classic Overworld Homage Events (A-H)
+		"red_gyarados_resolved": red_gyarados_resolved,
+		"has_red_scale": has_red_scale,
+		"alder_cottage_defeated": alder_cottage_defeated,
+		"volo_sanctum_defeated": volo_sanctum_defeated,
+		"shiny_haxorus_resolved": shiny_haxorus_resolved,
+		"ruin_volcarona_caught": ruin_volcarona_caught,
+		"ruin_volcarona_fled_or_ko": ruin_volcarona_fled_or_ko,
+		"sleeping_snorlax_resolved": sleeping_snorlax_resolved,
+		"has_amber_flute": has_amber_flute,
+		"has_odd_keystone": has_odd_keystone,
+		"spiritomb_cairn_resolved": spiritomb_cairn_resolved,
+		"ambush_balls_resolved": ambush_balls_resolved.duplicate(),
 	}
 
 
@@ -4555,6 +4596,26 @@ func from_save_dict(raw_data: Dictionary) -> void:
 				completed_quests.append(cqs)
 	poi_state_flags = (data.get("poi_state_flags", {}) as Dictionary).duplicate(true) if data.get("poi_state_flags") is Dictionary else {}
 
+	# Classic Overworld Homage Events (A-H)
+	red_gyarados_resolved = bool(data.get("red_gyarados_resolved", false))
+	has_red_scale = bool(data.get("has_red_scale", false))
+	alder_cottage_defeated = bool(data.get("alder_cottage_defeated", false))
+	volo_sanctum_defeated = bool(data.get("volo_sanctum_defeated", false))
+	shiny_haxorus_resolved = bool(data.get("shiny_haxorus_resolved", false))
+	ruin_volcarona_caught = bool(data.get("ruin_volcarona_caught", false))
+	ruin_volcarona_fled_or_ko = bool(data.get("ruin_volcarona_fled_or_ko", false))
+	sleeping_snorlax_resolved = bool(data.get("sleeping_snorlax_resolved", false))
+	has_amber_flute = bool(data.get("has_amber_flute", false))
+	has_odd_keystone = bool(data.get("has_odd_keystone", false))
+	spiritomb_cairn_resolved = bool(data.get("spiritomb_cairn_resolved", false))
+	ambush_balls_resolved.clear()
+	var loaded_ambush: Variant = data.get("ambush_balls_resolved", [])
+	if loaded_ambush is Array:
+		for raw_ab in (loaded_ambush as Array):
+			var ab_s := str(raw_ab).strip_edges().to_lower()
+			if not ab_s.is_empty() and not ambush_balls_resolved.has(ab_s):
+				ambush_balls_resolved.append(ab_s)
+
 	# Citadel gauntlet, Amber Preserve & Blackout overlay state are strictly transient across saves/loads
 	citadel_run_active = false
 	citadel_cleared_councilors.clear()
@@ -4826,6 +4887,17 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"bought_scam_rock",
 	"defeated_prehistoric_joey",
 	"defeated_suspicious_rock",
+	"red_gyarados_resolved",
+	"has_red_scale",
+	"alder_cottage_defeated",
+	"volo_sanctum_defeated",
+	"shiny_haxorus_resolved",
+	"ruin_volcarona_caught",
+	"ruin_volcarona_fled_or_ko",
+	"sleeping_snorlax_resolved",
+	"has_amber_flute",
+	"has_odd_keystone",
+	"spiritomb_cairn_resolved",
 ]
 
 
@@ -4843,6 +4915,18 @@ func _clear_new_game_explicit_flags() -> void:
 	pending_legendary_id = ""
 	pending_legendary_level = 75
 	pending_legendary_return_portal.clear()
+	red_gyarados_resolved = false
+	has_red_scale = false
+	alder_cottage_defeated = false
+	volo_sanctum_defeated = false
+	shiny_haxorus_resolved = false
+	ruin_volcarona_caught = false
+	ruin_volcarona_fled_or_ko = false
+	sleeping_snorlax_resolved = false
+	has_amber_flute = false
+	has_odd_keystone = false
+	spiritomb_cairn_resolved = false
+	ambush_balls_resolved.clear()
 
 
 func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
@@ -12029,6 +12113,151 @@ func is_paleodex_complete() -> bool:
 	return true
 
 
+func is_regional_paleodex_complete() -> bool:
+	## Public alias for regional Paleodex completion (gates Amber Preserve Shiny Haxorus sanctuary).
+	return is_paleodex_complete()
+
+
+func is_league_cleared() -> bool:
+	return is_prime_sovereign or has_flag("act3_caldera_cleared")
+
+
+func has_any_arceus_plate() -> bool:
+	const PLATE_IDS: Array[String] = [
+		"flame_plate", "splash_plate", "zap_plate", "meadow_plate", "icicle_plate",
+		"fist_plate", "toxic_plate", "earth_plate", "sky_plate", "mind_plate",
+		"insect_plate", "stone_plate", "spooky_plate", "draco_plate", "dread_plate",
+		"iron_plate", "pixie_plate",
+	]
+	for pid: String in PLATE_IDS:
+		if int(bag.get(pid, 0)) > 0:
+			return true
+		if collected_relics.has(pid):
+			return true
+	for mon in party:
+		if mon is Dictionary and PLATE_IDS.has(str((mon as Dictionary).get("held_item", "")).strip_edges().to_lower()):
+			return true
+	for bmon in storage_box:
+		if bmon is Dictionary and PLATE_IDS.has(str((bmon as Dictionary).get("held_item", "")).strip_edges().to_lower()):
+			return true
+	return false
+
+
+func is_volo_visible_in_museum() -> bool:
+	return is_league_cleared() or has_any_arceus_plate()
+
+
+func is_ruin_volcarona_visible() -> bool:
+	if ruin_volcarona_caught:
+		return false
+	if ruin_volcarona_fled_or_ko and not is_league_cleared():
+		return false
+	return true
+
+
+func get_ruin_volcarona_level() -> int:
+	return 65 if (ruin_volcarona_fled_or_ko and is_league_cleared()) else 35
+
+
+func is_ambush_ball_resolved(ambush_id: String) -> bool:
+	var key := ambush_id.strip_edges().to_lower()
+	return not key.is_empty() and ambush_balls_resolved.has(key)
+
+
+func mark_ambush_ball_resolved(ambush_id: String) -> void:
+	var key := ambush_id.strip_edges().to_lower()
+	if not key.is_empty() and not ambush_balls_resolved.has(key):
+		ambush_balls_resolved.append(key)
+
+
+func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dictionary = {}) -> Dictionary:
+	## Unified post-battle resolution for all 8 Classic Overworld Homage Events (A-H).
+	var eid := event_id.strip_edges().to_lower()
+	var clean_out := outcome.strip_edges().to_lower()
+	var did_catch := clean_out in ["catch", "caught"]
+	var did_win := clean_out in ["win", "victory"]
+	var did_flee := clean_out in ["flee", "fled", "run"]
+	var resolved_positive := did_catch or did_win
+	var summary: Dictionary = { "event_id": eid, "outcome": clean_out, "changed": false, "rewards": [] }
+
+	match eid:
+		"red_gyarados":
+			if resolved_positive:
+				red_gyarados_resolved = true
+				set_flag("red_gyarados_resolved", true, false)
+				if not has_red_scale:
+					has_red_scale = true
+					set_flag("has_red_scale", true, false)
+					add_item("red_scale", 1, false)
+					summary["rewards"].append("red_scale")
+					if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+						HUDToastManager.show_toast("Obtained the RED SCALE!")
+				summary["changed"] = true
+		"alder_cottage":
+			if did_win:
+				if not alder_cottage_defeated:
+					alder_cottage_defeated = true
+					set_flag("alder_cottage_defeated", true, false)
+					wallet += 50000
+					wallet_changed.emit(wallet)
+					add_item("sun_forged_relic", 1, false)
+					summary["rewards"].append("50000_credits")
+					summary["rewards"].append("sun_forged_relic")
+					summary["first_clear"] = true
+					if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+						HUDToastManager.show_toast("Defeated Champion Alder! +50,000 Credits & SUN-FORGED RELIC!")
+				summary["changed"] = true
+		"volo_sanctum":
+			if did_win:
+				if not volo_sanctum_defeated:
+					volo_sanctum_defeated = true
+					set_flag("volo_sanctum_defeated", true, false)
+					add_relic_shards(20, false)
+					wallet += 60000
+					wallet_changed.emit(wallet)
+					summary["rewards"].append("20_relic_shards")
+					summary["rewards"].append("60000_credits")
+					summary["first_clear"] = true
+					if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+						HUDToastManager.show_toast("Defeated Volo! +20 Relic Shards & +60,000 Credits!")
+				summary["changed"] = true
+		"shiny_haxorus":
+			if resolved_positive:
+				shiny_haxorus_resolved = true
+				set_flag("shiny_haxorus_resolved", true, false)
+				summary["changed"] = true
+		"ruin_volcarona":
+			if did_catch:
+				ruin_volcarona_caught = true
+				set_flag("ruin_volcarona_caught", true, false)
+				summary["changed"] = true
+			elif did_win or did_flee:
+				ruin_volcarona_fled_or_ko = true
+				set_flag("ruin_volcarona_fled_or_ko", true, false)
+				summary["changed"] = true
+		"sleeping_snorlax":
+			if resolved_positive:
+				sleeping_snorlax_resolved = true
+				set_flag("sleeping_snorlax_resolved", true, false)
+				summary["changed"] = true
+		"spiritomb_cairn":
+			if resolved_positive:
+				spiritomb_cairn_resolved = true
+				set_flag("spiritomb_cairn_resolved", true, false)
+				summary["changed"] = true
+		"ambush_item_ball":
+			if resolved_positive:
+				var aid := str(extra.get("ambush_id", "")).strip_edges().to_lower()
+				if not aid.is_empty():
+					mark_ambush_ball_resolved(aid)
+					summary["ambush_id"] = aid
+					summary["changed"] = true
+
+	if bool(summary.get("changed", false)):
+		homage_event_resolved.emit(eid, clean_out, summary.duplicate(true))
+	return summary
+
+
 func _check_paleodex_completion(_banner_font: Font = null) -> void:
 	if has_shiny_charm() or not is_paleodex_complete():
 		return
@@ -12889,6 +13118,10 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		resolve_berry_ambush_outcome(clean_outcome, battle_context)
 	if bool(battle_context.get("is_honey_tree_encounter", false)):
 		resolve_honey_tree_outcome(clean_outcome, battle_context)
+	# 5c. Classic Overworld Homage Events (A-H) resolution
+	var homage_eid := str(battle_context.get("homage_event_id", "")).strip_edges().to_lower()
+	if not homage_eid.is_empty() and not bool(battle_context.get("no_story_side_effects", false)):
+		resolve_homage_event_outcome(homage_eid, clean_outcome, battle_context)
 
 	# 5d. Overworld Alpha Loot Drops, Catch Combos & Mass Outbreak resolution!
 	var bc_mode := str(battle_context.get("mode", "")).strip_edges().to_lower()
@@ -13232,6 +13465,8 @@ func register_extinction_wild_encounter(zone_id: String = "", auto_save: bool = 
 
 
 func can_use_catch_orb_in_battle(battle_context: Dictionary) -> Dictionary:
+	if bool(battle_context.get("uncatchable", false)) or (battle_context.has("allow_catch") and not bool(battle_context.get("allow_catch", true))):
+		return { "allowed": false, "reason": "uncatchable_boss", "notice": "A dark distortion repels your Catch Orb!" }
 	var mode := str(battle_context.get("mode", "wild")).strip_edges().to_lower()
 	var is_legendary := bool(battle_context.get("is_legendary", false)) or bool(battle_context.get("is_legendary_encounter", false))
 	if mode != "wild" and not is_legendary:

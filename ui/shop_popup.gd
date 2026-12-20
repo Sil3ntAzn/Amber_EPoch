@@ -430,7 +430,8 @@ func _refresh_all() -> void:
 	var trials := GameState.crest_count
 	var act_n := GameState.main_story_act
 	if is_instance_valid(_tier_lbl):
-		_tier_lbl.text = "ACT %d · %d/8 CRESTS" % [act_n, trials]
+		var era_lbl := "TRIASSIC" if act_n <= 1 else ("JURASSIC" if act_n == 2 else "CRETACEOUS")
+		_tier_lbl.text = "%s · %d/8 CRESTS" % [era_lbl, trials]
 	if is_instance_valid(_wallet_lbl):
 		_wallet_lbl.text = "%s | %d BP" % [GameState.format_pokedollars(GameState.wallet), GameState.battle_points]
 

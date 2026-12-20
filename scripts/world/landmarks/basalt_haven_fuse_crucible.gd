@@ -24,7 +24,7 @@ var _grunt_sprites: Array[Sprite3D] = []
 func _ready() -> void:
 	landmark_id = "basalt_haven_fuse_crucible"
 	landmark_title = "THE FUSE CRUCIBLE"
-	landmark_subtitle = "ACT 1 · PROF. GINKGO'S PALEO-TECH LAB"
+	landmark_subtitle = "PROF. GINKGO'S PALEO-TECH LAB"
 	super._ready()
 	if QuestManager != null:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))

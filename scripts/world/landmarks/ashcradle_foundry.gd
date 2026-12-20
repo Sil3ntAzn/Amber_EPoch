@@ -22,7 +22,7 @@ var _admin_sera_sprite: Sprite3D = null
 func _ready() -> void:
 	landmark_id = "ashcradle_foundry"
 	landmark_title = "ASHCRADLE GEOTHERMAL FOUNDRY"
-	landmark_subtitle = "ACT 2 · TEAM TALON MAGMA STRONGHOLD"
+	landmark_subtitle = "TEAM TALON MAGMA STRONGHOLD"
 	super._ready()
 	if QuestManager != null:
 		apexes_rescued = bool(QuestManager.get_poi_flag("ashcradle_apexes_rescued", false))

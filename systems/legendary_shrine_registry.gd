@@ -282,19 +282,19 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 	# Legacy Act I-III story fossil aliases (retained for save/test backwards compatibility)
 	{
 		"id": "ignition_fossil", "display_name": "Ignisaur Prime", "classification": "original",
-		"landmark": "Caldera Flats (Act I)", "scene_path": "res://scenes/overworld/caldera_flats.tscn",
+		"landmark": "Caldera Flats (Triassic)", "scene_path": "res://scenes/overworld/caldera_flats.tscn",
 		"biome_layout": "volcanic_magma_cavern", "cry_path": "res://assets/audio/cries/ignition_fossil.ogg",
 		"battle_bgm": "bgm_battle_legendary_primal",
 	},
 	{
 		"id": "conduit_fossil", "display_name": "Voltrax Prime", "classification": "original",
-		"landmark": "Canopy Basin (Act II)", "scene_path": "res://scenes/overworld/canopy_basin.tscn",
+		"landmark": "Canopy Basin (Jurassic)", "scene_path": "res://scenes/overworld/canopy_basin.tscn",
 		"biome_layout": "sky_pillar_summit", "cry_path": "res://assets/audio/cries/conduit_fossil.ogg",
 		"battle_bgm": "bgm_battle_legendary_sky",
 	},
 	{
 		"id": "extinction_fossil", "display_name": "K-Pg Apex", "classification": "original",
-		"landmark": "Stormcrest Highlands / Drakeperch (Act III)", "scene_path": "res://scenes/overworld/stormcrest_highlands.tscn",
+		"landmark": "Stormcrest Highlands / Drakeperch (Cretaceous)", "scene_path": "res://scenes/overworld/stormcrest_highlands.tscn",
 		"biome_layout": "ancient_columned_ruin", "cry_path": "res://assets/audio/cries/extinction_fossil.ogg",
 		"battle_bgm": "bgm_battle_legendary_temporal",
 	},

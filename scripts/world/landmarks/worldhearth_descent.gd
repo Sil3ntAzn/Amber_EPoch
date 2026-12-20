@@ -69,24 +69,37 @@ var _caldera_lift_unlocked: bool = false
 
 class CalderaLiftGateController extends Node3D:
 	var glow_mat: StandardMaterial3D = null
+	var rim_mat: StandardMaterial3D = null
+	var locked_tex: Texture2D = null
+	var unlocked_tex: Texture2D = null
 	var gate_light: OmniLight3D = null
 	var is_unlocked: bool = false
 
 	func set_unlocked(unlocked: bool) -> void:
 		is_unlocked = unlocked
 		if glow_mat != null:
-			glow_mat.albedo_color = Color("#63E2FF") if unlocked else Color("#FF5228")
-			glow_mat.emission = Color("#48D8FF") if unlocked else Color("#FF3B1A")
-			glow_mat.emission_energy_multiplier = 2.8 if unlocked else 1.8
+			var tex := unlocked_tex if unlocked else locked_tex
+			if tex != null:
+				glow_mat.albedo_texture = tex
+				glow_mat.albedo_color = Color.WHITE
+				glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				glow_mat.emission_enabled = false
+			else:
+				glow_mat.albedo_color = Color("#63E2FF") if unlocked else Color("#C83B18")
+				glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		if rim_mat != null:
+			rim_mat.albedo_color = Color("#7AEFFF") if unlocked else Color("#E87432")
+			rim_mat.emission = Color("#48D8FF") if unlocked else Color("#FF6420")
+			rim_mat.emission_energy_multiplier = 2.0 if unlocked else 1.25
 		if is_instance_valid(gate_light):
-			gate_light.light_color = Color("#63E2FF") if unlocked else Color("#FF5228")
-			gate_light.light_energy = 3.2 if unlocked else 1.8
+			gate_light.light_color = Color("#63E2FF") if unlocked else Color("#FF6424")
+			gate_light.light_energy = 2.8 if unlocked else 1.55
 
 
 func _ready() -> void:
 	landmark_id = "worldhearth_descent"
 	landmark_title = "WORLDHEARTH CALDERA DESCENT"
-	landmark_subtitle = "ACT 3 · STRATUM I · TRIASSIC CANOPY RIM"
+	landmark_subtitle = "STRATUM I · TRIASSIC CANOPY RIM"
 	super._ready()
 	if QuestManager != null:
 		current_stratum = clampi(int(QuestManager.get_poi_flag("worldhearth_descent_stratum", 0)), 0, 2)
@@ -118,14 +131,42 @@ func _build_landmark_geometry() -> void:
 			add_cyl(stage_root, 0.55, 1.35, 6.4, 7, Vector3(side * 5.8, 2.2, 3.5 - float(i) * 3.2), cliff_mat)
 		add_brazier(stage_root, Vector3(side * 2.8, -0.46, -5.6), Color("#FF7018"), 1.6)
 
-	_shrine_gate_glow_mat = make_px_mat("", Color("#FF5228"), Vector3.ONE, 0.2, Color("#FF3B1A"), 1.8).duplicate() as StandardMaterial3D
+	# Carved Dark-Basalt Caldera Lift Archway + Vertical Magma-Gradient Portal Field
+	var arch_stone_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#262028"), Vector3(1.5, 2.2, 1.0), 0.90)
+	var arch_lintel_mat := make_px_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#2E2630"), Vector3(3.0, 1.0, 1.0), 0.88)
+	var arch_bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#9E744A"), Vector3(2.0, 1.0, 1.0), true)
+	var arch_rim_mat := make_px_mat("", Color("#E87432"), Vector3.ONE, 0.4, Color("#FF6420"), 1.25).duplicate() as StandardMaterial3D
+	arch_rim_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+
+	# Flanking dark basalt archway jambs, plinths, and stepped lintel cap
+	for side: float in [-1.0, 1.0]:
+		add_box(stage_root, Vector3(0.92, 0.42, 0.96), Vector3(side * 2.18, -0.34, -7.2), arch_stone_mat)
+		add_box(stage_root, Vector3(0.72, 3.25, 0.78), Vector3(side * 2.18, 1.38, -7.2), arch_stone_mat)
+		add_box(stage_root, Vector3(0.84, 0.24, 0.88), Vector3(side * 2.18, 2.74, -7.2), arch_bronze_mat)
+		# Subtle warm inner rim-lighting strips framing the recessed lift opening
+		add_box(stage_root, Vector3(0.10, 3.05, 0.14), Vector3(side * 1.78, 1.32, -7.08), arch_rim_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(5.35, 0.62, 0.96), Vector3(0.0, 3.16, -7.2), arch_lintel_mat)
+	add_box(stage_root, Vector3(3.60, 0.34, 0.78), Vector3(0.0, 3.60, -7.2), arch_stone_mat)
+	add_box(stage_root, Vector3(3.66, 0.10, 0.14), Vector3(0.0, 2.82, -7.08), arch_rim_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(0.78, 0.46, 0.22), Vector3(0.0, 3.16, -6.70), arch_bronze_mat)
+
+	var locked_portal_tex := _build_caldera_portal_gradient_texture(false)
+	var unlocked_portal_tex := _build_caldera_portal_gradient_texture(true)
+	_shrine_gate_glow_mat = StandardMaterial3D.new()
+	_shrine_gate_glow_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	_shrine_gate_glow_mat.albedo_texture = locked_portal_tex
+	_shrine_gate_glow_mat.albedo_color = Color.WHITE
 	_shrine_gate_glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	add_box(stage_root, Vector3(4.2, 3.4, 0.26), Vector3(0.0, 1.2, -7.2), _shrine_gate_glow_mat, Vector3.ZERO, false)
-	var gate_l := add_omni(stage_root, Vector3(0.0, 1.8, -6.4), Color("#FF5228"), 2.2, 9.5)
+	_shrine_gate_glow_mat.emission_enabled = false
+	add_box(stage_root, Vector3(3.54, 3.06, 0.22), Vector3(0.0, 1.32, -7.26), _shrine_gate_glow_mat, Vector3.ZERO, false)
+	var gate_l := add_omni(stage_root, Vector3(0.0, 1.55, -6.4), Color("#FF6424"), 1.55, 8.8)
 	var lift_ctrl := CalderaLiftGateController.new()
 	lift_ctrl.name = "CalderaLiftGate"
-	lift_ctrl.position = Vector3(0.0, 1.2, -7.2)
+	lift_ctrl.position = Vector3(0.0, 1.32, -7.26)
 	lift_ctrl.glow_mat = _shrine_gate_glow_mat
+	lift_ctrl.rim_mat = arch_rim_mat
+	lift_ctrl.locked_tex = locked_portal_tex
+	lift_ctrl.unlocked_tex = unlocked_portal_tex
 	lift_ctrl.gate_light = gate_l
 	lift_ctrl.set_unlocked(GameState != null and bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false)))
 	stage_root.add_child(lift_ctrl)
@@ -170,10 +211,10 @@ func _build_landmark_geometry() -> void:
 			_assist_wardens.append(wsp)
 
 	# Static Lv. 74 Ancient Paradox Apex: Gouging Fire on the Worldhearth Magma Ridge!
-	add_box(stage_root, Vector3(2.2, 0.45, 2.0), Vector3(3.15, 0.16, -2.55), cliff_mat)
-	_gouging_fire_apex_sprite = spawn_creature_3d("gouging_fire", Vector3(3.15, 0.40, -2.55), 2.45, false, true, 0.07)
+	add_box(stage_root, Vector3(2.2, 0.45, 2.0), Vector3(3.80, 0.16, -2.55), cliff_mat)
+	_gouging_fire_apex_sprite = spawn_creature_3d("gouging_fire", Vector3(3.80, 0.40, -2.55), 2.45, false, true, 0.07)
 	_gouging_fire_apex_sprite.name = "StaticApex_GougingFire"
-	_gouging_fire_light = add_omni(stage_root, Vector3(3.15, 1.55, -2.35), Color("#FF7424"), 2.3, 6.8)
+	_gouging_fire_light = add_omni(stage_root, Vector3(3.80, 1.55, -2.35), Color("#FF7424"), 2.3, 6.8)
 	refresh_static_apex_spawns()
 
 
@@ -288,7 +329,7 @@ func set_stratum(stratum_idx: int, instant: bool = false) -> Dictionary:
 				tw.parallel().tween_property(sun_light, "light_color", cfg["sun"] as Color, 0.45)
 	if _stratum_floor_mat != null:
 		_stratum_floor_mat.albedo_color = cfg["floor_tint"] as Color
-	landmark_subtitle = "ACT 3 · " + str(cfg["name"])
+	landmark_subtitle = str(cfg["name"])
 	var sub_lbl := _hud_layer.find_child("LandmarkHeaderSubtitle", true, false) as Label if is_instance_valid(_hud_layer) else null
 	if sub_lbl != null:
 		sub_lbl.text = landmark_subtitle
@@ -361,3 +402,49 @@ func enter_final_legendary_shrine(do_scene_change: bool = false) -> String:
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
 		get_tree().change_scene_to_file(FINAL_SHRINE_SCENE)
 	return FINAL_SHRINE_SCENE
+
+
+static func _build_caldera_portal_gradient_texture(unlocked: bool) -> ImageTexture:
+	## Generates a crisp 32x32 Bayer-dithered vertical magma (locked) or rift-cyan (unlocked)
+	## pixel-art gradient with subtle dark basalt inner vignette and warm edge rim-lighting.
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var bands: Array[Color] = []
+	if unlocked:
+		bands = [
+			Color("#0C1628"),
+			Color("#132D52"),
+			Color("#1D5A8A"),
+			Color("#3298C8"),
+			Color("#68E0FF"),
+			Color("#C6FAFF"),
+		]
+	else:
+		bands = [
+			Color("#14070B"),
+			Color("#2B0D11"),
+			Color("#521712"),
+			Color("#8E2A14"),
+			Color("#D45218"),
+			Color("#FF8E28"),
+		]
+	var rim_col := Color("#74EEFF") if unlocked else Color("#E8742E")
+	var bayer: Array[int] = [0, 2, 3, 1]
+	var max_idx := bands.size() - 1
+	for y in range(32):
+		# Vertical gradient: dark crimson-obsidian at top (y=0) fading to molten magma at floor (y=31)
+		var t := pow(float(y) / 31.0, 1.12) * float(max_idx)
+		var base_i := clampi(int(floor(t)), 0, max_idx - 1)
+		var frac := t - float(base_i)
+		for x in range(32):
+			var d_thresh := (float(bayer[(y & 1) * 2 + (x & 1)]) + 0.5) / 4.0
+			var idx := mini(max_idx, base_i + (1 if frac > d_thresh else 0))
+			var col := bands[idx]
+			# Subtle recessed archway shadow at extreme outer border + warm inner rim edge
+			if x == 0 or x == 31 or y == 0:
+				col = col.darkened(0.45)
+			elif x == 1 or x == 30 or y == 1:
+				col = col.lerp(rim_col, 0.34)
+			elif ((x + y) % 8 == 0) and y > 6 and y < 28:
+				col = col.lightened(0.06)
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)

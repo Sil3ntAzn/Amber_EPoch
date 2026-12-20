@@ -40,7 +40,7 @@
       "steps": {
         "0": {
           "label": "UNSTARTED",
-          "objective": "Visit Worldhearth Observatory after Act 3 to investigate violet-gold skylight anomalies."
+          "objective": "Visit Worldhearth Observatory after stabilizing the Caldera to investigate violet-gold skylight anomalies."
         },
         "1": {
           "label": "SKYLIGHT BREACH",

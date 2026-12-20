@@ -1,0 +1,10 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/pois/amber_preserve_sanctuary.gd" id="1"]
+
+[node name="AmberPreserveSanctuary" type="Node3D"]
+script = ExtResource("1")
+landmark_id = "amber_preserve_sanctuary"
+landmark_title = "AMBER PRESERVE SANCTUARY"
+landmark_subtitle = "PALEODEX COMPLETION CLEARING · SHINY HAXORUS"
+perform_scene_change = true

@@ -553,7 +553,7 @@ func _build_location_header_hud() -> void:
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.position = Vector2(6.0, 6.0)
-	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 5.0, 10.0, 5.0))
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 5.0, 18.0, 5.0))
 	_hud_layer.add_child(panel)
 
 	var vb := VBoxContainer.new()

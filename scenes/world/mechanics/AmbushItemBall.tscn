@@ -1,0 +1,20 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/mechanics/AmbushItemBall.gd" id="1"]
+
+[sub_resource type="SphereShape3D" id="Sphere_1"]
+radius = 1.15
+
+[node name="AmbushItemBall" type="Area3D"]
+script = ExtResource("1")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+shape = SubResource("Sphere_1")
+
+[node name="BallSprite" type="Sprite3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
+billboard = 2
+shaded = false
+alpha_cut = 1
+texture_filter = 0
+pixel_size = 0.036

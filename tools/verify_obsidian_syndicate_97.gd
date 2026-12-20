@@ -1,6 +1,7 @@
 extends Node
 
 const OUT_97A_KAEL := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97a_kael_caldera_confrontation.png"
+const OUT_97B_PRE_TOAST := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97b_breach_pre_toast.png"
 const OUT_97B_BREACH := "D:/Amber Epoch/amber_epoch_bw2_godot/_visual_check/97b_rift_capacitor_sky_breach.png"
 const TMP_SAVE := "user://tmp_97_obsidian_syndicate_verify.json"
 
@@ -170,13 +171,27 @@ func _run_all() -> void:
 	var p2_bctx: Dictionary = res_p2.get("battle_context", {}) as Dictionary
 	var step5_ok := (GameState.syndicate_story_step == 5 and str(p2_bctx.get("enemy_species_id", "")) == "extinction_fossil")
 
-	# Phase 3: 3-Stage MesozoicVFXManager.play_rift_capacitor_sky_breach() -> Capture 97b -> rift_capacitor_shattered = true & Step 6!
+	# Phase 3: 3-Stage MesozoicVFXManager.play_rift_capacitor_sky_breach() -> Capture unobstructed pre-toast beam + delayed 97b toast!
+	var pre_toast_state := { "no_toast_during_breach": false, "saved": false, "t_before_ms": 0 }
+	var on_before_toast := func() -> void:
+		for _fp in range(4):
+			await get_tree().process_frame
+		pre_toast_state["no_toast_during_breach"] = not is_instance_valid(SyndicateStoryDirector._banner_layer)
+		await RenderingServer.frame_post_draw
+		var img_pre := get_viewport().get_texture().get_image()
+		pre_toast_state["saved"] = (img_pre != null and img_pre.save_png(OUT_97B_PRE_TOAST) == OK)
+		pre_toast_state["t_before_ms"] = Time.get_ticks_msec()
+		print("[CAPTURE 97b-pre] Saved %s (toast_absent=%s)" % [OUT_97B_PRE_TOAST, str(pre_toast_state["no_toast_during_breach"])])
 	var res_p3: Dictionary = await SyndicateStoryDirector.play_act3_caldera_phase3_sky_breach(cald, {
 		"breach_duration_sec": 2.5,
 		"keep_beam_visible": true,
 		"pin_breach_dialogue": true,
 		"line_hold_sec": 0.04,
+		"on_before_toast": on_before_toast,
 	})
+	var toast_delay_elapsed_ms: int = Time.get_ticks_msec() - int(pre_toast_state["t_before_ms"])
+	var banner_sub_lbl := cald.find_child("LandmarkHeaderSubtitle", true, false) as Label
+	var banner_clean: bool = (banner_sub_lbl == null or (not banner_sub_lbl.text.to_upper().contains("ACT ") and not banner_sub_lbl.text.to_upper().contains("CLIMAX")))
 	for _f97b in range(6):
 		await get_tree().process_frame
 	var tel: Dictionary = MesozoicVFXManager.last_shadow_vfx_telemetry
@@ -187,7 +202,8 @@ func _run_all() -> void:
 	await RenderingServer.frame_post_draw
 	var img_97b := get_viewport().get_texture().get_image()
 	var saved_97b := (img_97b != null and img_97b.save_png(OUT_97B_BREACH) == OK)
-	print("[CAPTURE 97b] Saved %s (%dx%d, StyleBoxFlats=%d, 3Stage=%s, transient_leaks=%d, tear_persists=%s)" % [OUT_97B_BREACH, img_97b.get_width(), img_97b.get_height(), flats_97b, str(breach_3stage_ok), transient_leaks, str(tear_persists)])
+	print("[CAPTURE 97b] Saved %s (%dx%d, StyleBoxFlats=%d, 3Stage=%s, transient_leaks=%d, tear_persists=%s, toast_delay_ms=%d, banner_clean=%s)" % [OUT_97B_BREACH, img_97b.get_width(), img_97b.get_height(), flats_97b, str(breach_3stage_ok), transient_leaks, str(tear_persists), toast_delay_elapsed_ms, str(banner_clean)])
+	_chk(bool(pre_toast_state["no_toast_during_breach"]) and bool(pre_toast_state["saved"]) and toast_delay_elapsed_ms >= 1200 and banner_clean, "Sky-breach burst plays unobstructed before >=1.2s delayed toast & zero meta ACT/CLIMAX labels")
 	SyndicateStoryDirector.dismiss_syndicate_dialogue()
 	SyndicateStoryDirector.dismiss_syndicate_story_banner()
 

@@ -27,7 +27,7 @@ var _raging_bolt_light: OmniLight3D = null
 func _ready() -> void:
 	landmark_id = "rimwatch_ascent"
 	landmark_title = "RIMWATCH ASCENT"
-	landmark_subtitle = "ACT 3 · VOLCANIC RIM GAUNTLET"
+	landmark_subtitle = "VOLCANIC RIM GAUNTLET"
 	super._ready()
 	if QuestManager != null:
 		cleared_gauntlet_count = int(QuestManager.get_poi_flag("rimwatch_gauntlet_cleared", 0))

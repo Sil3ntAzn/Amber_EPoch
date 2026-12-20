@@ -2552,9 +2552,12 @@ func _start_new_encounter() -> void:
 				_launch_triple_boss_intro_cutin(_triple_boss_fusion_id)
 		else:
 			var req_battle_bgm := str(_battle_context.get("battle_bgm", "")).strip_edges()
+			var fallback_battle_bgm := str(_battle_context.get("battle_bgm_fallback", "")).strip_edges()
 			var loaded_battle_bgm: AudioStream = null
 			if not req_battle_bgm.is_empty():
 				loaded_battle_bgm = OfficialAudioLoaderScript.load_stream("bgm", req_battle_bgm, true)
+			if loaded_battle_bgm == null and not fallback_battle_bgm.is_empty():
+				loaded_battle_bgm = OfficialAudioLoaderScript.load_stream("bgm", fallback_battle_bgm, true)
 			if loaded_battle_bgm != null and AudioManager.has_method("play_bgm"):
 				AudioManager.stop_ambient_loop(0.35)
 				AudioManager.bookmark_overworld_bgm()
@@ -3055,6 +3058,52 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			trigger_boss_ace_toast(false)
 		else:
 			trigger_switch_pause("%s SENT OUT %s!" % [str(_battle_context.get("trainer_name", "TRAINER")).to_upper(), enemy_battler.display_name.to_upper()], 0.70, false, true)
+		return
+
+	# Chained Phase 2 Boss Encounter (e.g., Volo -> uncatchable Lv. 85 Giratina!)
+	var chained_raw: Variant = _battle_context.get("chained_encounter", {})
+	if chained_raw is Dictionary and not (chained_raw as Dictionary).is_empty() and not bool(_battle_context.get("_chained_encounter_triggered", false)):
+		var ch_cfg: Dictionary = (chained_raw as Dictionary).duplicate(true)
+		_battle_context["_chained_encounter_triggered"] = true
+		_battle_context.erase("chained_encounter")
+		_trainer_roster.clear()
+		_trainer_roster_idx = 0
+		battle_controller.enemy_roster_remaining = 0
+		battle_controller._battle_ended = false
+		_battle_over = false
+		if ch_cfg.has("uncatchable"):
+			_battle_context["uncatchable"] = bool(ch_cfg["uncatchable"])
+		if ch_cfg.has("allow_catch"):
+			_battle_context["allow_catch"] = bool(ch_cfg["allow_catch"])
+		_battle_context["is_legendary"] = bool(ch_cfg.get("is_legendary", true))
+		var ch_sp := str(ch_cfg.get("species_id", "giratina")).strip_edges().to_lower()
+		var ch_lv := clampi(int(ch_cfg.get("level", 85)), 1, GameState.MAX_LEVEL)
+		var ch_mon: Dictionary = GameState.create_creature(ch_sp, ch_lv)
+		if ch_cfg.get("moves") is Array and not (ch_cfg["moves"] as Array).is_empty():
+			ch_mon["moves"] = (ch_cfg["moves"] as Array).duplicate()
+		if not str(ch_cfg.get("ability", "")).is_empty():
+			ch_mon["ability"] = str(ch_cfg["ability"]).strip_edges().to_lower()
+		ch_mon["is_boss"] = true
+		_load_enemy_from_dict(ch_mon, "")
+		enemy_battler.on_switch_in()
+		battle_hud.bind_battlers(player_battler, enemy_battler)
+		_refresh_sprites()
+		if is_instance_valid(enemy_animator):
+			enemy_animator.play_switch_in(Color("#C068FF"))
+		if is_instance_valid(pb_engine):
+			pb_engine.active_enemy_roster_index = 0
+			pb_engine.battle_active = true
+		add_camera_shake(6.5, 0.35)
+		var ch_cry := OfficialAudioLoaderScript.load_stream("cries", ch_sp)
+		if ch_cry != null and AudioManager != null and AudioManager.has_method("play_sfx"):
+			AudioManager.play_sfx(ch_cry)
+		elif AudioManager != null:
+			AudioManager.play_cry(ch_sp, 0.92)
+		if AudioManager != null:
+			AudioManager.set_battle_intensity("final_creature")
+		var ch_banner := str(ch_cfg.get("intro_banner", "A DISTORTION TEARS OPEN! %s EMERGES!" % enemy_battler.display_name.to_upper()))
+		_set_log(ch_banner)
+		trigger_switch_pause(ch_banner, 0.95, false, true)
 		return
 
 	_battle_over = true

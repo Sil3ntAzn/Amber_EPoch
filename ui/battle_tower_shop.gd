@@ -287,7 +287,8 @@ func _refresh_all() -> void:
 	var act_n := GameState.main_story_act
 	var crests := GameState.crest_count
 	if is_instance_valid(_milestone_lbl):
-		_milestone_lbl.text = "ACT %d · %d/8 CRESTS" % [act_n, crests]
+		var era_lbl := "TRIASSIC" if act_n <= 1 else ("JURASSIC" if act_n == 2 else "CRETACEOUS")
+		_milestone_lbl.text = "%s · %d/8 CRESTS" % [era_lbl, crests]
 	if is_instance_valid(_bp_lbl):
 		_bp_lbl.text = "%d BP" % GameState.battle_points
 	for i in range(_tab_btns.size()):

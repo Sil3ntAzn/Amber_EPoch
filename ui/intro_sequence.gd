@@ -14,7 +14,7 @@ const NEXT_SCENE_PATH: String = "res://ui/professor_intro.tscn"
 
 const STORY_CAPTIONS: Array[Dictionary] = [
 	{
-		"era": "ACT I • THE KINDLE ISLES",
+		"era": "TRIASSIC DAWN • THE KINDLE ISLES",
 		"text": "Three ancient eras survive side by side—Triassic basalt, Jurassic canopy, and Cretaceous spires.",
 		"cam_pos": Vector3(-7.6, 5.2, 13.8),
 		"cam_look": Vector3(0.0, 2.0, -0.5),

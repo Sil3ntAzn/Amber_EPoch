@@ -928,7 +928,6 @@ func _refresh_sidebar() -> void:
 		var rh := GameState.get_world_map_rest_house(_selected_rest_id)
 		if not rh.is_empty():
 			var rh_era := str(rh.get("era", "Jurassic"))
-			var rh_act := int(rh.get("act", 2))
 			var rh_col: Color = ERA_COLORS.get(rh_era, COL_AMBER_GOLD) as Color
 			var rh_key := rh_era.strip_edges().to_lower()
 			if not ["triassic", "jurassic", "cretaceous"].has(rh_key):
@@ -937,7 +936,6 @@ func _refresh_sidebar() -> void:
 			_zone_name_lbl.add_theme_color_override("font_color", Color("#98F0AA"))
 			_zone_subtitle_lbl.visible = true
 			_zone_subtitle_lbl.text = str(rh.get("subtitle", "MID-ROUTE REST STOP")).to_upper()
-			var act_rom := "I" if rh_act == 1 else ("II" if rh_act == 2 else "III")
 			_era_pill_lbl.text = "%s ERA" % rh_era.to_upper()
 			_era_pill_lbl.add_theme_color_override("font_color", rh_col.lightened(0.36))
 			if is_instance_valid(_era_pill_icon):
@@ -950,7 +948,7 @@ func _refresh_sidebar() -> void:
 			_era_pill.add_theme_stylebox_override("panel", r_era_sb)
 			if is_instance_valid(_tier_pill) and is_instance_valid(_tier_pill_lbl):
 				_tier_pill.visible = true
-				_tier_pill_lbl.text = "REST HOUSE · ACT %s" % act_rom
+				_tier_pill_lbl.text = "REST HOUSE · %s" % rh_era.to_upper()
 				_tier_pill_lbl.add_theme_color_override("font_color", Color("#98F0AA"))
 				var ts := _make_bevel_style(Color("#16231A"), Color("#56B86C"), 1, 2, 2)
 				ts.content_margin_left = 4.0

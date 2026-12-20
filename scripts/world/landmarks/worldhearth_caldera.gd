@@ -31,13 +31,13 @@ var _base_cam_pos: Vector3 = Vector3(0.0, 4.6, 9.6)
 func _ready() -> void:
 	landmark_id = "worldhearth_caldera"
 	landmark_title = "WORLDHEARTH CALDERA"
-	landmark_subtitle = "ACT 3 CLIMAX · RIFT-CAPACITOR CORE"
+	landmark_subtitle = "RIFT-CAPACITOR CORE"
 	super._ready()
 	_sync_persistent_caldera_state()
 
 
 func _get_default_camera_pose() -> Dictionary:
-	return { "pos": Vector3(0.0, 5.0, 10.6), "rot": Vector3(-18.0, 0.0, 0.0), "fov": 42.0 }
+	return { "pos": Vector3(0.0, 5.2, 12.4), "rot": Vector3(-17.5, 0.0, 0.0), "fov": 46.0 }
 
 
 func _get_default_env_colors() -> Dictionary:
@@ -241,9 +241,9 @@ func set_climax_visual_phase(phase_name: String) -> void:
 			if is_instance_valid(_sky_fracture_light):
 				_sky_fracture_light.visible = false
 			if is_instance_valid(camera):
-				camera.position = Vector3(0.0, 5.0, 10.6)
-				camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
-				camera.fov = 42.0
+				camera.position = Vector3(0.0, 5.2, 12.4)
+				camera.rotation_degrees = Vector3(-17.5, 0.0, 0.0)
+				camera.fov = 46.0
 		"destabilize":
 			_breach_shake_amp = 0.08
 			if is_instance_valid(rift_capacitor):
@@ -267,9 +267,9 @@ func set_climax_visual_phase(phase_name: String) -> void:
 				world_env.environment.ambient_light_color = Color("#7A3CA8")
 				world_env.environment.fog_light_color = Color("#34144E")
 			if is_instance_valid(camera):
-				camera.position = Vector3(0.0, 4.3, 12.6)
-				camera.rotation_degrees = Vector3(-7.0, 0.0, 0.0)
-				camera.fov = 45.0
+				camera.position = Vector3(0.0, 4.9, 14.6)
+				camera.rotation_degrees = Vector3(-11.5, 0.0, 0.0)
+				camera.fov = 50.0
 		"shattered":
 			_breach_shake_amp = 0.0
 			if is_instance_valid(rift_capacitor):
@@ -283,10 +283,9 @@ func set_climax_visual_phase(phase_name: String) -> void:
 				world_env.environment.ambient_light_color = Color("#5C2D24")
 				world_env.environment.fog_light_color = Color("#281016")
 			if is_instance_valid(camera):
-				camera.position = Vector3(0.0, 5.0, 10.6)
-				camera.rotation_degrees = Vector3(-18.0, 0.0, 0.0)
-				camera.fov = 42.0
-				camera.fov = 42.0
+				camera.position = Vector3(0.0, 5.2, 12.4)
+				camera.rotation_degrees = Vector3(-17.5, 0.0, 0.0)
+				camera.fov = 46.0
 
 
 func play_sky_breach_sequence(duration_sec: float = 2.5, keep_beam_visible_at_end: bool = false, hold_stage2_sec: float = 0.0) -> Node2D:
@@ -296,8 +295,9 @@ func play_sky_breach_sequence(duration_sec: float = 2.5, keep_beam_visible_at_en
 	if is_instance_valid(camera) and is_inside_tree():
 		var cam_tw := create_tween()
 		cam_tw.set_parallel(true)
-		cam_tw.tween_property(camera, "position", Vector3(0.0, 4.3, 12.6), maxf(0.45, duration_sec * 0.44)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-		cam_tw.tween_property(camera, "rotation_degrees", Vector3(-7.0, 0.0, 0.0), maxf(0.45, duration_sec * 0.44)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(camera, "position", Vector3(0.0, 4.9, 14.6), maxf(0.45, duration_sec * 0.44)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(camera, "rotation_degrees", Vector3(-11.5, 0.0, 0.0), maxf(0.45, duration_sec * 0.44)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		cam_tw.tween_property(camera, "fov", 50.0, maxf(0.45, duration_sec * 0.44)).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(world_env) and world_env.environment != null:
 		world_env.environment.background_color = Color("#1F0D32")
 		world_env.environment.ambient_light_color = Color("#7A3CA8")

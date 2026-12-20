@@ -2417,6 +2417,29 @@ func _build_dynamic_actors() -> void:
 							"glance_phase": float(n_idx) * 1.9,
 						})
 						n_idx += 1
+			elif ch is AmbushItemBall2D:
+				var ab2 := ch as AmbushItemBall2D
+				var ab3_pos := _map_2d(ab2.position)
+				ab3_pos.y = _get_ground_surface_y(ab2.position)
+				var ball_ps := load("res://scenes/world/mechanics/AmbushItemBall.tscn") as PackedScene
+				var ball_3d: AmbushItemBall = (ball_ps.instantiate() as AmbushItemBall) if ball_ps != null else AmbushItemBall.new()
+				ball_3d.name = "HD2DAmbushBall_" + ab2.name
+				ball_3d.ambush_id = ab2.ambush_id
+				ball_3d.species_id = ab2.species_id
+				ball_3d.level = ab2.level
+				ball_3d.habitat = ab2.habitat
+				ball_3d.perform_scene_change = ab2.perform_scene_change
+				ball_3d.position = ab3_pos
+				add_child(ball_3d)
+				ab2.link_3d_ball(ball_3d)
+			elif ch is OverworldHomageEvent2D:
+				var he2 := ch as OverworldHomageEvent2D
+				var he3_pos := _map_2d(he2.position)
+				he3_pos.y = _get_ground_surface_y(he2.position)
+				var hr := _build_3d_homage_event(he2, he3_pos)
+				if hr != null:
+					add_child(hr)
+					he2.link_3d_visual(hr)
 
 
 func show_fishing_bobber(water_world_2d: Vector2) -> void:
@@ -2441,6 +2464,167 @@ func hide_fishing_bobber() -> void:
 	if is_instance_valid(_fishing_bobber_3d):
 		_fishing_bobber_3d.queue_free()
 		_fishing_bobber_3d = null
+
+
+func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DHomage_" + he2.name
+	root.position = pos3
+	root.visible = he2.should_be_visible()
+
+	match he2.event_kind:
+		OverworldHomageEvent2D.EventKind.RED_GYARADOS:
+			# Churning Deep Lagoon Area3D + crimson-tinted Sprite3D Gyarados + splash/ripple particles
+			var area := Area3D.new()
+			area.name = "RedGyaradosLagoonArea3D"
+			var acol := CollisionShape3D.new()
+			var ashp := SphereShape3D.new()
+			ashp.radius = 1.65
+			acol.shape = ashp
+			area.add_child(acol)
+			root.add_child(area)
+
+			var g_sp := Sprite3D.new()
+			g_sp.name = "RedGyaradosSprite3D"
+			var g_tex := ShinyVisuals.load_dedicated_shiny_texture("gyarados")
+			if g_tex == null:
+				g_tex = PortedDexLoader.get_base_sprite("gyarados")
+			g_sp.texture = g_tex
+			g_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			g_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			g_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			g_sp.shaded = false
+			g_sp.modulate = Color(1.12, 0.86, 0.86, 1.0)
+			g_sp.pixel_size = 0.026
+			g_sp.position = Vector3(0.0, 1.08, 0.0)
+			root.add_child(g_sp)
+
+			# Churning water foam ring + splash particles
+			var ring_m := MeshInstance3D.new()
+			var tm := TorusMesh.new()
+			tm.inner_radius = 0.82
+			tm.outer_radius = 1.06
+			tm.rings = 24
+			ring_m.mesh = tm
+			ring_m.position = Vector3(0.0, 0.06, 0.0)
+			var rmat := StandardMaterial3D.new()
+			rmat.albedo_color = Color("#8CEEFF", 0.78)
+			rmat.emission_enabled = true
+			rmat.emission = Color("#46D8FF")
+			rmat.emission_energy_multiplier = 1.25
+			rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			ring_m.material_override = rmat
+			root.add_child(ring_m)
+
+			var splash := GPUParticles3D.new()
+			splash.name = "LagoonSplashParticles"
+			splash.position = Vector3(0.0, 0.16, 0.0)
+			splash.amount = 28
+			splash.lifetime = 0.95
+			var spm := ParticleProcessMaterial.new()
+			spm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_RING
+			spm.emission_ring_radius = 1.05
+			spm.emission_ring_inner_radius = 0.45
+			spm.emission_ring_height = 0.12
+			spm.direction = Vector3(0.0, 1.0, 0.0)
+			spm.spread = 32.0
+			spm.initial_velocity_min = 1.15
+			spm.initial_velocity_max = 2.35
+			spm.gravity = Vector3(0.0, -4.8, 0.0)
+			splash.process_material = spm
+			var qm := QuadMesh.new()
+			qm.size = Vector2(0.16, 0.16)
+			var pmat := StandardMaterial3D.new()
+			pmat.albedo_texture = ClassicHomagePayloads.make_water_ripple_tex()
+			pmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			pmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			pmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+			pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			qm.material = pmat
+			splash.draw_pass_1 = qm
+			root.add_child(splash)
+
+		OverworldHomageEvent2D.EventKind.ALDER_COTTAGE:
+			# Unmarked rustic coastal timber-and-thatch cottage with Alder resting inside!
+			var wall_m := MeshInstance3D.new()
+			var wb := BoxMesh.new()
+			wb.size = Vector3(2.8, 1.75, 2.2)
+			wall_m.mesh = wb
+			wall_m.position = Vector3(0.0, 0.88, -0.35)
+			wall_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#DFCCA8"), Vector3(2.0, 1.5, 2.0))
+			root.add_child(wall_m)
+
+			var roof_m := MeshInstance3D.new()
+			var rp := PrismMesh.new()
+			rp.size = Vector3(3.25, 1.05, 2.6)
+			roof_m.mesh = rp
+			roof_m.position = Vector3(0.0, 2.25, -0.35)
+			roof_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#9E422E"), Vector3(2.5, 1.5, 2.0))
+			root.add_child(roof_m)
+
+			var porch_m := MeshInstance3D.new()
+			var pb := BoxMesh.new()
+			pb.size = Vector3(2.4, 0.16, 0.95)
+			porch_m.mesh = pb
+			porch_m.position = Vector3(0.0, 0.08, 1.05)
+			porch_m.material_override = Pixel3DMaterials.get_material("wood_plank_table", Color("#8C6239"), Vector3(2.0, 1.0, 1.0))
+			root.add_child(porch_m)
+
+			var alder_bb := HD2DSpriteBillboard.new()
+			alder_bb.name = "AlderCottageSprite3D"
+			if not alder_bb.set_character_role("warden_taro", 1.38):
+				alder_bb.set_character_role("scout_male", 1.38)
+			alder_bb.position = Vector3(0.0, 0.16, 0.92)
+			alder_bb.set_facing_dir(Vector2.DOWN)
+			root.add_child(alder_bb)
+
+		OverworldHomageEvent2D.EventKind.PALEODEX_BOATMAN:
+			var bm_bb := HD2DSpriteBillboard.new()
+			bm_bb.name = "HarborBoatmanSprite3D"
+			if not bm_bb.set_character_role("angler", 1.38):
+				bm_bb.set_character_role("ranger", 1.38)
+			bm_bb.position = Vector3(0.0, 0.0, 0.0)
+			bm_bb.set_facing_dir(Vector2.DOWN)
+			root.add_child(bm_bb)
+
+		OverworldHomageEvent2D.EventKind.SLEEPING_SNORLAX:
+			var sn_sp := Sprite3D.new()
+			sn_sp.name = "SleepingSnorlaxSprite3D"
+			sn_sp.texture = PortedDexLoader.get_base_sprite("snorlax")
+			sn_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sn_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sn_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			sn_sp.shaded = false
+			sn_sp.pixel_size = 0.025
+			sn_sp.position = Vector3(0.0, 0.88, 0.0)
+			root.add_child(sn_sp)
+
+		OverworldHomageEvent2D.EventKind.AMBER_FLUTE_PICKUP:
+			var fl_sp := Sprite3D.new()
+			fl_sp.name = "AmberFluteSprite3D"
+			fl_sp.texture = ClassicHomagePayloads.make_flute_sprite_tex()
+			fl_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			fl_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			fl_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			fl_sp.shaded = false
+			fl_sp.pixel_size = 0.036
+			fl_sp.position = Vector3(0.0, 0.52, 0.0)
+			root.add_child(fl_sp)
+
+		OverworldHomageEvent2D.EventKind.ODD_KEYSTONE_PICKUP:
+			var ks_sp := Sprite3D.new()
+			ks_sp.name = "OddKeystoneSprite3D"
+			ks_sp.texture = ClassicHomagePayloads.make_keystone_sprite_tex()
+			ks_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			ks_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			ks_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			ks_sp.shaded = false
+			ks_sp.pixel_size = 0.038
+			ks_sp.position = Vector3(0.0, 0.45, 0.0)
+			root.add_child(ks_sp)
+
+	return root
 
 
 func get_ambient_bark_bubbles() -> Array[AmbientBarkBubble]:

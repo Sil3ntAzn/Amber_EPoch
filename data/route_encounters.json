@@ -81,6 +81,7 @@
   "route_1_triassic_basin": [
     "aipom",
     "bibarel",
+    "bouffalant",
     "chansey",
     "delcatty",
     "ditto",
@@ -115,10 +116,12 @@
     "taillow"
   ],
   "route_3_amber_canopy": [
+    "accelgor",
     "beedrill",
     "butterfree",
     "caterpie",
     "dustox",
+    "escavalier",
     "heracross",
     "kakuna",
     "kricketot",
@@ -141,6 +144,7 @@
     "bellsprout",
     "bulbasaur",
     "exeggcute",
+    "foongus",
     "gloom",
     "ivysaur",
     "oddish",
@@ -308,7 +312,8 @@
   ],
   "drakeperch_spire": [
     "dragonair",
-    "dratini"
+    "dratini",
+    "druddigon"
   ],
   "amber_hollows": [
     "aggron",
@@ -321,6 +326,7 @@
     "entei",
     "exeggutor",
     "gyarados",
+    "haxorus",
     "lapras",
     "magnezone",
     "mesprit",
@@ -335,6 +341,7 @@
     "thundurus_incarnate",
     "togekiss",
     "tornadus_incarnate",
+    "vanilluxe",
     "zapdos"
   ],
   "chrono_rift_portals": [

@@ -7,20 +7,39 @@ extends LandmarkStageBase
 ## Target Capture: _visual_check/88b_johto_beasts_sanctum_cutscene.png
 
 signal beasts_awakened(unlocked_species: Array[String])
+signal ruin_volcarona_triggered(payload: Dictionary)
 
 @export var auto_trigger_roamer_cutscene: bool = true
 
 var _dais_glow_rings: Array[MeshInstance3D] = []
 var _ember_particles: GPUParticles3D = null
+var volcarona_sprite: Sprite3D = null
+var volcarona_area: Area3D = null
+var volcarona_light: OmniLight3D = null
+var _volcarona_busy: bool = false
 
 
 func _ready() -> void:
 	landmark_id = "sparkcrag_sanctum"
 	landmark_title = "SPARKCRAG SANCTUM"
-	landmark_subtitle = "POST-ACT 1 · ASHEN BASALT DAIS"
+	landmark_subtitle = "ASHEN BASALT DAIS"
 	super._ready()
+	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
+		GameState.homage_event_resolved.connect(_on_homage_resolved)
+	refresh_ruin_volcarona()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _exit_tree() -> void:
+	if GameState != null and GameState.homage_event_resolved.is_connected(_on_homage_resolved):
+		GameState.homage_event_resolved.disconnect(_on_homage_resolved)
+	super._exit_tree()
+
+
+func _on_homage_resolved(event_id: String, _outcome: String, _summary: Dictionary) -> void:
+	if event_id == "ruin_volcarona":
+		refresh_ruin_volcarona()
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -157,6 +176,23 @@ func _build_landmark_geometry() -> void:
 	spawn_player_at(Vector3(0.0, 0.0, 3.6), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-1.45, 0.0, 3.9), 1.32, false, false, 0.04)
 
+	# Deepest Chamber Relic Castle Homage: Static Ancient Ruin Volcarona (Lv. 35 -> Lv. 65 Post-League Respawn)
+	add_cyl(stage_root, 1.15, 1.35, 0.24, 16, Vector3(0.0, 0.12, -5.25), dais_mat)
+	volcarona_sprite = spawn_creature_3d("volcarona", Vector3(0.0, 0.56, -5.25), 2.15, false, false, 0.09)
+	volcarona_sprite.name = "AncientRuinVolcaronaSprite"
+	volcarona_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	volcarona_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	volcarona_light = add_omni(stage_root, Vector3(0.0, 1.85, -4.95), Color("#FF9436"), 2.25, 7.2)
+	volcarona_area = Area3D.new()
+	volcarona_area.name = "AncientRuinVolcaronaArea"
+	volcarona_area.position = Vector3(0.0, 0.95, -5.25)
+	var vcol := CollisionShape3D.new()
+	var vshp := SphereShape3D.new()
+	vshp.radius = 1.55
+	vcol.shape = vshp
+	volcarona_area.add_child(vcol)
+	stage_root.add_child(volcarona_area)
+
 	# Act 1 Obsidian Syndicate Siphon Staging (visible ONLY in Act 1 while syndicate_story_step == 0):
 	# Admin Petra + 2 Syndicate Grunts drilling into the basalt dais + Rival Vex backing you up!
 	var act1_syndicate_active := (GameState == null or GameState.main_story_act <= 1) and (SyndicateStoryDirector == null or SyndicateStoryDirector.get_step() == 0)
@@ -216,3 +252,39 @@ func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
 			sp_arr.append(str(raw_s))
 		beasts_awakened.emit(sp_arr)
 	return res
+
+
+func refresh_ruin_volcarona() -> bool:
+	var vis := GameState == null or GameState.is_ruin_volcarona_visible()
+	if is_instance_valid(volcarona_sprite):
+		volcarona_sprite.visible = vis
+	if is_instance_valid(volcarona_light):
+		volcarona_light.visible = vis
+	if is_instance_valid(volcarona_area):
+		volcarona_area.monitoring = vis
+		volcarona_area.monitorable = vis
+	return vis
+
+
+func interact_ruin_volcarona(do_scene_change: bool = false) -> Dictionary:
+	if _volcarona_busy or not refresh_ruin_volcarona():
+		return { "ok": false, "reason": "volcarona_unavailable" }
+	_volcarona_busy = true
+	ClassicHomagePayloads.play_official_cry("volcarona")
+	spawn_shiny_starburst_at(Vector3(0.0, 1.65, -5.15), 1.05, true)
+	var lv: int = GameState.get_ruin_volcarona_level() if GameState != null else 35
+	var msg := "SHREEE-AAHH!! Solar embers erupt across the sunken sanctum as an ancient Lv.%d Volcarona spreads its six blazing wings!" % lv
+	if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+		HUDToastManager.show_toast(msg)
+	show_bronze_dialogue(
+		"ANCIENT VOLCARONA",
+		"[SUNKEN SANCTUM · LV.%d]" % lv,
+		msg,
+		volcarona_sprite.texture if is_instance_valid(volcarona_sprite) else null,
+		false
+	)
+	var payload := ClassicHomagePayloads.build_ruin_volcarona_payload()
+	ruin_volcarona_triggered.emit(payload)
+	launch_landmark_battle(payload, do_scene_change)
+	_volcarona_busy = false
+	return { "ok": true, "level": lv, "payload": payload }

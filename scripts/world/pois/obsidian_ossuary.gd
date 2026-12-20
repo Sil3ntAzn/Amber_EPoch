@@ -17,6 +17,7 @@ signal memorial_plaque_opened(record_count: int)
 signal chrono_rift_portal_opened(ui: ChronoRiftUI)
 signal chrono_rift_portal_closed
 signal echoes_accord_climax_completed(result: Dictionary)
+signal spiritomb_cairn_triggered(payload: Dictionary)
 
 const CHRONO_RIFT_UI_SCENE := "res://ui/ChronoRiftUI.tscn"
 
@@ -38,6 +39,12 @@ var _chrono_rift_ui: ChronoRiftUI = null
 var _chrono_anim_time: float = 0.0
 var _orin_ossuary_sprite: Sprite3D = null
 var _accord_tablet_prop: Node3D = null
+var hallowed_cairn_node: Node3D = null
+var hallowed_cairn_area: Area3D = null
+var _cairn_mist_particles: GPUParticles3D = null
+var _cairn_violet_light: OmniLight3D = null
+var _cairn_choice_modal: CanvasLayer = null
+var _cairn_last_toast: String = ""
 
 
 func _ready() -> void:
@@ -53,8 +60,25 @@ func _ready() -> void:
 				QuestManager.start_quest("side_obsidian_ossuary", false)
 	_apply_fog_state()
 	_sync_extinction_hud_badge()
+	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
+		GameState.homage_event_resolved.connect(_on_homage_resolved)
+	refresh_hallowed_cairn()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_cairn_choice_modal):
+		_cairn_choice_modal.queue_free()
+		_cairn_choice_modal = null
+	if GameState != null and GameState.homage_event_resolved.is_connected(_on_homage_resolved):
+		GameState.homage_event_resolved.disconnect(_on_homage_resolved)
+	super._exit_tree()
+
+
+func _on_homage_resolved(event_id: String, _outcome: String, _summary: Dictionary) -> void:
+	if event_id == "spiritomb_cairn":
+		refresh_hallowed_cairn()
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -123,6 +147,9 @@ func _build_landmark_geometry() -> void:
 
 	# Post-Game Chrono-Rift Archway (East Sanctuary Alcove — houses all 40 mainline Rift Legendaries!)
 	_build_chrono_rift_archway(tomb_mat, bronze_mat)
+
+	# Event G: Weathered Hallowed Cairn (West Ossuary Alcove — Odd Keystone -> Spiritomb Lv. 50)
+	_build_hallowed_cairn(tomb_mat, bronze_mat)
 
 	spawn_player_at(Vector3(0.0, 0.12, 3.6), 3)
 	_thief_sprite = spawn_creature_3d("velorix", Vector3(-2.1, 0.12, 0.8), 1.55, false, false, 0.07)
@@ -668,3 +695,123 @@ func trigger_static_phantom_encounter(force_shiny: bool = false) -> Dictionary:
 	}
 	phantom_encounter_started.emit(bctx.duplicate(true))
 	return launch_landmark_battle(bctx, false)
+
+
+func _build_hallowed_cairn(tomb_mat: Material, bronze_mat: Material) -> void:
+	hallowed_cairn_node = Node3D.new()
+	hallowed_cairn_node.name = "HallowedCairn"
+	hallowed_cairn_node.position = Vector3(-2.85, 0.12, -2.55)
+	stage_root.add_child(hallowed_cairn_node)
+
+	# Weathered stacked stone cairn with hollow keystone niche
+	add_cyl(hallowed_cairn_node, 0.92, 1.08, 0.28, 8, Vector3(0.0, 0.14, 0.0), tomb_mat)
+	add_box(hallowed_cairn_node, Vector3(1.12, 0.95, 0.78), Vector3(0.0, 0.74, 0.0), tomb_mat)
+	add_box(hallowed_cairn_node, Vector3(0.76, 0.42, 0.56), Vector3(0.0, 1.42, 0.0), tomb_mat)
+	add_box(hallowed_cairn_node, Vector3(0.32, 0.34, 0.10), Vector3(0.0, 0.82, 0.38), bronze_mat)
+	_cairn_violet_light = add_omni(hallowed_cairn_node, Vector3(0.0, 1.05, 0.55), Color("#B44CFF"), 1.35, 5.2)
+
+	_cairn_mist_particles = GPUParticles3D.new()
+	_cairn_mist_particles.name = "CairnPurpleMist"
+	_cairn_mist_particles.position = Vector3(0.0, 0.95, 0.15)
+	_cairn_mist_particles.amount = 32
+	_cairn_mist_particles.lifetime = 1.6
+	_cairn_mist_particles.emitting = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_SPHERE
+	pm.emission_sphere_radius = 0.65
+	pm.gravity = Vector3(0.0, 0.85, 0.0)
+	pm.initial_velocity_min = 0.45
+	pm.initial_velocity_max = 1.25
+	_cairn_mist_particles.process_material = pm
+	var qm := QuadMesh.new()
+	qm.size = Vector2(0.24, 0.24)
+	var mmat := StandardMaterial3D.new()
+	mmat.albedo_color = Color("#B852FF", 0.85)
+	mmat.emission_enabled = true
+	mmat.emission = Color("#9832FF")
+	mmat.emission_energy_multiplier = 2.4
+	mmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	mmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	qm.material = mmat
+	_cairn_mist_particles.draw_pass_1 = qm
+	hallowed_cairn_node.add_child(_cairn_mist_particles)
+
+	hallowed_cairn_area = Area3D.new()
+	hallowed_cairn_area.name = "HallowedCairnArea"
+	hallowed_cairn_area.position = Vector3(0.0, 0.85, 0.0)
+	var ccol := CollisionShape3D.new()
+	var cshp := SphereShape3D.new()
+	cshp.radius = 1.45
+	ccol.shape = cshp
+	hallowed_cairn_area.add_child(ccol)
+	hallowed_cairn_node.add_child(hallowed_cairn_area)
+
+
+func refresh_hallowed_cairn() -> bool:
+	var active := GameState == null or not GameState.spiritomb_cairn_resolved
+	if is_instance_valid(_cairn_violet_light):
+		_cairn_violet_light.visible = active
+	if is_instance_valid(hallowed_cairn_area):
+		hallowed_cairn_area.monitoring = active
+		hallowed_cairn_area.monitorable = active
+	return active
+
+
+func get_cairn_last_toast() -> String:
+	return _cairn_last_toast
+
+
+func interact_hallowed_cairn(auto_choice: String = "", do_scene_change: bool = false) -> Dictionary:
+	if GameState != null and GameState.spiritomb_cairn_resolved:
+		_cairn_last_toast = "The Hallowed Cairn stands silent. Its restless spirits have dispersed."
+		show_bronze_dialogue("HALLOWED CAIRN", "[QUIET STONE]", _cairn_last_toast)
+		return { "ok": false, "reason": "already_resolved", "message": _cairn_last_toast }
+
+	if GameState == null or not GameState.has_odd_keystone:
+		_cairn_last_toast = "A weathered stone cairn. Something feels like it fits inside the hollow..."
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast(_cairn_last_toast)
+		show_bronze_dialogue("HALLOWED CAIRN", "[MISSING KEYSTONE]", _cairn_last_toast)
+		return { "ok": false, "needs_keystone": true, "message": _cairn_last_toast }
+
+	var dlg := "The ODD KEYSTONE trembles in your hand. Slot the Odd Keystone into the Hallowed Cairn?"
+	var accept_fn := func() -> Dictionary:
+		# Screen dims, purple mist erupts, Spiritomb's cry plays!
+		if is_instance_valid(world_env) and world_env.environment != null:
+			world_env.environment.ambient_light_energy = 0.28
+		if is_instance_valid(_cairn_mist_particles):
+			_cairn_mist_particles.emitting = true
+		if is_instance_valid(_cairn_violet_light):
+			_cairn_violet_light.light_energy = 3.6
+		ClassicHomagePayloads.play_official_cry("spiritomb")
+		_cairn_last_toast = "Purple mist erupts from the Hallowed Cairn! A furious Spiritomb materializes!"
+		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
+			HUDToastManager.show_toast(_cairn_last_toast)
+		var payload := ClassicHomagePayloads.build_spiritomb_cairn_payload()
+		spiritomb_cairn_triggered.emit(payload)
+		launch_landmark_battle(payload, do_scene_change)
+		return { "ok": true, "choice": "slot", "started_battle": true, "payload": payload }
+
+	var decline_fn := func() -> Dictionary:
+		_cairn_last_toast = "You pull your hand back from the cold stone hollow."
+		return { "ok": true, "choice": "leave", "started_battle": false }
+
+	if auto_choice == "accept":
+		return accept_fn.call()
+	if auto_choice == "decline":
+		return decline_fn.call()
+
+	if is_instance_valid(_cairn_choice_modal):
+		_cairn_choice_modal.queue_free()
+	_cairn_choice_modal = ClassicHomagePayloads.show_choice_modal(
+		self,
+		"HALLOWED CAIRN",
+		"ODD KEYSTONE READY",
+		dlg,
+		"SLOT KEYSTONE",
+		"LEAVE",
+		func() -> void: accept_fn.call(),
+		func() -> void: decline_fn.call()
+	)
+	return { "ok": true, "choice": "prompted" }
