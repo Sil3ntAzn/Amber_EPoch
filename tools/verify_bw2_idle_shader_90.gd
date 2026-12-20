@@ -156,7 +156,36 @@ func _ready() -> void:
 	add_child(sh_sum)
 	await get_tree().create_timer(0.22).timeout
 	var sum_vfx := sh_sum.find_child("SummaryShinySparkleVFX", true, false) as ShinySparkleVFX
-	_assert(sum_vfx != null and sum_vfx._ambient_particles.emitting, "SummaryUI mounts live ShinySparkleVFX on Shiny creature stage")
+	var ring_min_r := 9999.0
+	if sum_vfx != null and sum_vfx._ambient_particles != null:
+		for pt in sum_vfx._ambient_particles.emission_points:
+			ring_min_r = minf(ring_min_r, (pt * sum_vfx.scale).length())
+	_assert(
+		sum_vfx != null
+		and sum_vfx._ambient_particles.emitting
+		and sum_vfx._ambient_particles.emission_shape == CPUParticles2D.EMISSION_SHAPE_DIRECTED_POINTS
+		and sum_vfx._burst_particles.emission_shape == CPUParticles2D.EMISSION_SHAPE_DIRECTED_POINTS
+		and ring_min_r >= 20.0,
+		"SummaryUI ring-frames ShinySparkleVFX outside portrait face (min_screen_r=%.1fpx)" % ring_min_r
+	)
+	var alt_prev := sh_sum.find_child("SummaryAltPrevBtn", true, false) as Button
+	var alt_next := sh_sum.find_child("SummaryAltNextBtn", true, false) as Button
+	var prev_sb := alt_prev.get_theme_stylebox("normal") if alt_prev != null else null
+	var next_sb := alt_next.get_theme_stylebox("normal") if alt_next != null else null
+	_assert(
+		prev_sb is StyleBoxFlat and next_sb is StyleBoxFlat
+		and int((prev_sb as StyleBoxFlat).border_width_left) == 1
+		and is_equal_approx((prev_sb as StyleBoxFlat).content_margin_left, 4.0)
+		and int((next_sb as StyleBoxFlat).border_width_left) == 1
+		and is_equal_approx((next_sb as StyleBoxFlat).content_margin_left, 4.0),
+		"Alt-sprite < / > buttons use clean 1px bronze-bevel StyleBoxFlat with 4px horizontal margin"
+	)
+	var sh_rel_name := sh_sum.find_child("SummaryHeldRelicName", true, false) as Label
+	var sh_rel_foot := sh_sum.find_child("SummaryHeldRelicFooter", true, false) as Label
+	_assert(
+		sh_rel_name != null and sh_rel_name.text == "NONE — [F] EQUIP" and sh_rel_foot == null,
+		"Held Relic box deduplicates copy when unequipped (keeps 'NONE — [F] EQUIP', omits redundant footer)"
+	)
 	await RenderingServer.frame_post_draw
 	var sh_sum_img := get_viewport().get_texture().get_image()
 	if sh_sum_img != null:

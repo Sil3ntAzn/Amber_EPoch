@@ -59,9 +59,9 @@ func _ready() -> void:
 	_check(rel_lbl != null and rel_lbl.text == "NONE — [F] EQUIP",
 		"Outside battle Held Relic shows 'NONE — [F] EQUIP'",
 		rel_lbl.text if rel_lbl else "null")
-	_check(rel_foot != null and rel_foot.text == "[F] / CLICK TO EQUIP",
-		"Outside battle Held Relic footer shows '[F] / CLICK TO EQUIP'",
-		rel_foot.text if rel_foot else "null")
+	_check(rel_foot == null,
+		"Outside battle Held Relic omits redundant '[F] / CLICK TO EQUIP' footer when unequipped",
+		rel_foot.text if rel_foot else "omitted (clean)")
 	_check(foot_lbl != null and foot_lbl.text.contains("[F] EQUIP"),
 		"Footer legend includes '[F] EQUIP' on OVERVIEW tab outside battle",
 		foot_lbl.text if foot_lbl else "null")

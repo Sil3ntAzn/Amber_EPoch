@@ -989,8 +989,9 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		sh_vfx.z_index = 2
 		sh_vfx.scale = Vector2(0.62, 0.62)
 		stage_stack.add_child(sh_vfx)
-		sh_vfx.set_emission_extents(Vector2(42.0, 34.0))
-		sh_vfx.position = Vector2(58.0, 40.0)
+		# Hollow ring perimeter (~26px..44px screen radius at 0.62x scale) so stars frame the silhouette without covering the face
+		sh_vfx.set_ring_emission(44.0, 70.0, Vector2(1.0, 0.80))
+		sh_vfx.position = Vector2(58.0, 42.0)
 		stage_stack.resized.connect(func() -> void:
 			if is_instance_valid(sh_vfx):
 				sh_vfx.position = stage_stack.size * 0.5
@@ -1039,9 +1040,9 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		var prev_alt_btn := Button.new()
 		prev_alt_btn.name = "SummaryAltPrevBtn"
 		prev_alt_btn.text = "<"
-		prev_alt_btn.custom_minimum_size = Vector2(18.0, 13.0)
+		prev_alt_btn.custom_minimum_size = Vector2(16.0, 13.0)
 		prev_alt_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		MesozoicUIStyle.style_bronze_button(prev_alt_btn, _font, FONT_SZ_BODY, false)
+		_style_alt_arrow_button(prev_alt_btn)
 		prev_alt_btn.pressed.connect(func() -> void: cycle_sprite_alt(-1))
 		alt_hb.add_child(prev_alt_btn)
 
@@ -1057,9 +1058,9 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		var next_alt_btn := Button.new()
 		next_alt_btn.name = "SummaryAltNextBtn"
 		next_alt_btn.text = ">"
-		next_alt_btn.custom_minimum_size = Vector2(18.0, 13.0)
+		next_alt_btn.custom_minimum_size = Vector2(16.0, 13.0)
 		next_alt_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		MesozoicUIStyle.style_bronze_button(next_alt_btn, _font, FONT_SZ_BODY, false)
+		_style_alt_arrow_button(next_alt_btn)
 		next_alt_btn.pressed.connect(func() -> void: cycle_sprite_alt(1))
 		alt_hb.add_child(next_alt_btn)
 
@@ -1475,11 +1476,14 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		_style_label(rel_desc, FONT_SZ_BODY, Color("#7A7060") if relic_equip_locked else Color("#8E8372"), false)
 	rel_vb.add_child(rel_desc)
 
-	var rel_foot := Label.new()
-	rel_foot.name = "SummaryHeldRelicFooter"
-	rel_foot.text = "STATUS: BATTLE LOCKED" if in_battle_locked else ("STORAGE LOCKED" if from_box else ("[F] / CLICK TO SWAP" if has_relic else "[F] / CLICK TO EQUIP"))
-	_style_label(rel_foot, FONT_SZ_BODY, Color("#7A7060") if relic_equip_locked else MesozoicUIStyle.COL_AMBER_GOLD, false)
-	rel_vb.add_child(rel_foot)
+	# Only show the footer when battle-locked, storage-locked, or a relic is equipped
+	# (omit redundant "[F] / CLICK TO EQUIP" when open so "NONE — [F] EQUIP" + helper line breathe cleanly)
+	if in_battle_locked or from_box or has_relic:
+		var rel_foot := Label.new()
+		rel_foot.name = "SummaryHeldRelicFooter"
+		rel_foot.text = "STATUS: BATTLE LOCKED" if in_battle_locked else ("STORAGE LOCKED" if from_box else "[F] / CLICK TO SWAP")
+		_style_label(rel_foot, FONT_SZ_BODY, Color("#7A7060") if relic_equip_locked else MesozoicUIStyle.COL_AMBER_GOLD, false)
+		rel_vb.add_child(rel_foot)
 
 	# Optional Fusion Controls Row (for 2-part spliced creatures)
 	if is_fused and not is_triple:
@@ -2240,6 +2244,25 @@ func _style_compact_button(btn: Button, active: bool, pad_h: int = 4, pad_top: i
 	btn.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if active else MesozoicUIStyle.COL_CREAM_TEXT)
 	btn.add_theme_color_override("font_hover_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	btn.add_theme_color_override("font_focus_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
+	btn.add_theme_color_override("font_disabled_color", Color("#6B6458"))
+
+
+func _style_alt_arrow_button(btn: Button) -> void:
+	if not is_instance_valid(btn):
+		return
+	var f: Font = _title_font if _title_font != null else _font
+	if f != null:
+		btn.add_theme_font_override("font", f)
+	btn.add_theme_font_size_override("font_size", FONT_SZ_BODY)
+	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	btn.add_theme_stylebox_override("normal", _make_compact_btn_style(Color("#1A1B23"), MesozoicUIStyle.COL_AMBER_GOLD, 4, 1, 1))
+	btn.add_theme_stylebox_override("hover", _make_compact_btn_style(Color("#2D2114"), MesozoicUIStyle.COL_AMBER_BRIGHT, 4, 1, 1))
+	btn.add_theme_stylebox_override("focus", _make_compact_btn_style(Color("#2D2114"), MesozoicUIStyle.COL_AMBER_BRIGHT, 4, 1, 1))
+	btn.add_theme_stylebox_override("pressed", _make_compact_btn_style(Color("#443018"), MesozoicUIStyle.COL_AMBER_BRIGHT, 4, 1, 1))
+	btn.add_theme_stylebox_override("disabled", _make_compact_btn_style(Color("#14151A"), Color("#3A3127"), 4, 1, 1))
+	btn.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
+	btn.add_theme_color_override("font_hover_color", Color("#FFF8D4"))
+	btn.add_theme_color_override("font_focus_color", Color("#FFF8D4"))
 	btn.add_theme_color_override("font_disabled_color", Color("#6B6458"))
 
 

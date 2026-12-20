@@ -30,32 +30,34 @@ signal closed
 
 const ORIGINAL_LEGENDARIES_JSON := "res://data/original_legendaries.json"
 const ROUTE_ENCOUNTERS_PATH := "res://data/route_encounters.json"
+const MAP_CANVAS_SIZE: Vector2 = Vector2(1280.0, 960.0)
+const ZOOM_STEPS: Array[float] = [1.0, 1.5, 2.0, 2.5]
 
 ## Integer-snapped pixel coordinates on the 452x344 Kindle Isles Archipelago canvas
 ## covering all Routes 1-11, Major Hubs & Landmarks, and route_encounters.json keys.
 const ZONE_COORDS: Dictionary = {
-	# Routes 1-11
-	"route_1_triassic_basin":      Vector2(178, 226),
-	"route_2_triassic_basin":      Vector2(160, 204),
+	# Routes 1-11 (spread out cleanly across 1280x960 canvas, >= 20w / >= 56px@1280 separation)
+	"route_1_triassic_basin":      Vector2(198, 212),
+	"route_2_triassic_basin":      Vector2(148, 196),
 	"route_3_amber_canopy":        Vector2(292, 186),
 	"route_4_amber_canopy":        Vector2(304, 148),
 	"route_5_coastal_lagoon":      Vector2(290, 118),
-	"route_6_volcanic_caldera":    Vector2(204, 152),
-	"route_7_storm_glass_caverns": Vector2(156, 156),
-	"route_8_obsidian_badlands":   Vector2(154, 174),
+	"route_6_volcanic_caldera":    Vector2(204, 156),
+	"route_7_storm_glass_caverns": Vector2(160, 150),
+	"route_8_obsidian_badlands":   Vector2(150, 174),
 	"route_9_glacial_ridge":       Vector2(190, 114),
-	"route_10_rimwatch_trail":     Vector2(248, 192),
-	"route_11_high_badlands":      Vector2(288, 216),
+	"route_10_rimwatch_trail":     Vector2(248, 190),
+	"route_11_high_badlands":      Vector2(288, 224),
 	# Major Hubs & Landmarks
 	"fernhollow":                  Vector2(212, 232),
 	"bogstilt":                    Vector2(162, 120),
 	"ochrebasin":                  Vector2(174, 192),
-	"sparkcrag_guildhall":         Vector2(124, 148),
-	"apex_battle_colosseum":       Vector2(326, 214),
-	"hearthstone_mess_hall":       Vector2(252, 216),
-	"team_talon_outpost":          Vector2(146, 138),
+	"sparkcrag_guildhall":         Vector2(122, 142),
+	"apex_battle_colosseum":       Vector2(334, 198),
+	"hearthstone_mess_hall":       Vector2(240, 218),
+	"team_talon_outpost":          Vector2(146, 134),
 	"worldhearth_observatory":     Vector2(278, 152),
-	"drakeperch_spire":            Vector2(322, 234),
+	"drakeperch_spire":            Vector2(330, 236),
 	# Additional Archipelago Towns, Facilities & Encounter Pools
 	"basalt_haven":                Vector2(146, 218),
 	"sparkcrag":                   Vector2(134, 158),
@@ -182,6 +184,13 @@ const REGION_ORDER: Array[String] = [
 ]
 
 @export var perform_scene_change: bool = true
+## Optional Inspector-assigned map hierarchy references (auto-built when null)
+@export var map_viewport: Control
+@export var map_canvas: Control
+@export var layer_towns: Control
+@export var layer_routes: Control
+@export var layer_legendaries: Control
+@export var layer_roamers: Control
 ## Optional custom nearest-neighbor pixel icon overrides (procedural icons used automatically when null)
 @export var legendary_icon_tex: Texture2D = null
 @export var roamer_icon_tex: Texture2D = null
@@ -206,18 +215,37 @@ var _tex_crown: Texture2D = null
 var _completed_route_zones: Array[String] = []
 var _camera_world_pos: Vector2 = Vector2(226.0, 172.0)
 var _camera_target_pos: Vector2 = Vector2(226.0, 172.0)
+var _zoom_index: int = 0
 var _dragging: bool = false
 var _drag_last_local: Vector2 = Vector2.ZERO
 var _pan_speed_px: float = 165.0
 var _last_hover_key: String = ""
+var _last_viewport_size: Vector2 = Vector2.ZERO
 
 var _map_texture: Texture2D = null
+var island_texture: TextureRect = null
+var _ocean_backdrop: ColorRect = null
 var _canvas: _ArchipelagoCanvas = null
+var _player_pip_tex: ImageTexture = null
+var _last_layers_sig: String = ""
+var _last_layout_key: String = ""
+var _anim_time: float = 0.0
+var _last_bob_step: int = -1
+var _last_vortex_frame: int = -1
+var _last_ferry_phase: int = -1
+var _static_leg_entries: Array[Dictionary] = []
+var _chrono_rift_nodes: Array[TextureButton] = []
 var _region_btns: Dictionary = {}
 var _zoom_btn: Button = null
 var _radar_filter_btn: Button = null
 var _caught_filter_lbl: Label = null
 var _close_btn: Button = null
+var _layer_towns_btn: Button = null
+var _layer_routes_btn: Button = null
+var _layer_legends_btn: Button = null
+var _layer_radar_btn: Button = null
+var _reset_view_btn: Button = null
+var _routes_user_override: int = 0 # 0 = auto (OFF at 1.0x, ON at >= 1.5x), 1 = manual ON, -1 = manual OFF
 
 # Carved-bronze corner tooltip / inspector widgets
 var _side_region_lbl: Label = null
@@ -268,6 +296,12 @@ func _ready() -> void:
 	_camera_target_pos = _camera_world_pos
 
 	_build_ui()
+	if map_viewport:
+		map_viewport.clip_contents = true
+		if not map_viewport.gui_input.is_connected(_on_map_gui_input):
+			map_viewport.gui_input.connect(_on_map_gui_input)
+	_rebuild_map_layers()
+	_apply_zoom(ZOOM_STEPS[0], Vector2.ZERO)
 	_refresh_region_tabs()
 	_refresh_header_buttons()
 	_refresh_legend_filter_hint()
@@ -291,6 +325,7 @@ func _exit_tree() -> void:
 
 
 func _on_roamers_updated() -> void:
+	_rebuild_map_layers()
 	_refresh_header_buttons()
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
@@ -303,9 +338,11 @@ func _on_game_state_roamer_moved(_new_zone_id: String) -> void:
 
 func refresh_map_markers() -> void:
 	## Reloads static Original Legendary data, live Roaming Fulguiraptor position,
-	## route completion crowns, and active Chrono-Rift portals, then refreshes UI and canvas.
+	## route completion crowns, and active Chrono-Rift portals, then refreshes UI, layers, and canvas.
 	_load_original_legendaries()
 	_spawn_route_completion_crowns()
+	_rebuild_map_layers()
+	_sync_map_canvas_transform()
 	_refresh_header_buttons()
 	_refresh_legend_filter_hint()
 	_refresh_sidebar()
@@ -368,6 +405,8 @@ func _spawn_route_completion_crowns() -> void:
 	_completed_route_zones.clear()
 	for raw_zone_id in _route_pools.keys():
 		var zone_id := str(raw_zone_id).strip_edges().to_lower()
+		if zone_id.begins_with("_"):
+			continue
 		var stats := _get_route_completion(zone_id)
 		if bool(stats.get("complete", false)):
 			_completed_route_zones.append(zone_id)
@@ -651,12 +690,678 @@ func toggle_show_caught_legendaries(play_sfx: bool = true) -> bool:
 	show_caught_legendaries = not show_caught_legendaries
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_tab_switch", 0.02, -3.5)
+	_rebuild_map_layers()
 	_refresh_legend_filter_hint()
 	_refresh_sidebar()
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
 	caught_filter_changed.emit(show_caught_legendaries)
 	return show_caught_legendaries
+
+
+func get_map_layer(layer_name: String) -> Control:
+	match layer_name.strip_edges().to_lower():
+		"towns", "layer_towns":
+			return layer_towns
+		"routes", "layer_routes":
+			return layer_routes
+		"legendaries", "layer_legendaries":
+			return layer_legendaries
+		"roamers", "layer_roamers":
+			return layer_roamers
+	return null
+
+
+func set_layer_visible(layer_name: String, is_vis: bool) -> bool:
+	var lyr := get_map_layer(layer_name)
+	if not is_instance_valid(lyr):
+		return false
+	lyr.visible = is_vis
+	if lyr == layer_routes:
+		_routes_user_override = 1 if is_vis else -1
+	_refresh_layer_toggle_buttons()
+	_refresh_legend_filter_hint()
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+	return lyr.visible
+
+
+func toggle_layer(layer: Control) -> void:
+	if not is_instance_valid(layer):
+		return
+	layer.visible = not layer.visible
+	if layer == layer_routes:
+		_routes_user_override = 1 if layer.visible else -1
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_tab_switch", 0.02, -4.0)
+	_refresh_layer_toggle_buttons()
+	_refresh_legend_filter_hint()
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+
+
+func _sync_routes_auto_visibility(zoom_val: float) -> void:
+	if not is_instance_valid(layer_routes):
+		return
+	if _routes_user_override == 0:
+		layer_routes.visible = (zoom_val >= 1.5)
+	_refresh_layer_toggle_buttons()
+
+
+func is_layer_visible(layer_name: String) -> bool:
+	var lyr := get_map_layer(layer_name)
+	return is_instance_valid(lyr) and lyr.visible
+
+
+func get_zoom_factor() -> float:
+	return ZOOM_STEPS[clampi(_zoom_index, 0, ZOOM_STEPS.size() - 1)]
+
+
+func get_effective_world_zoom() -> float:
+	return 0.5 * get_zoom_factor()
+
+
+func get_pin_screen_scale_multiplier() -> float:
+	var zf := get_zoom_factor()
+	return zf / lerpf(1.0, zf, 0.65)
+
+
+func _get_base_canvas_scale() -> Vector2:
+	var csz := OverworldManager.get_archipelago_canvas_size()
+	if csz.x <= 1.0 or csz.y <= 1.0:
+		csz = Vector2(452.0, 344.0)
+	var base_drawn := (csz * 0.5).round()
+	return Vector2(base_drawn.x / MAP_CANVAS_SIZE.x, base_drawn.y / MAP_CANVAS_SIZE.y)
+
+
+func _step_zoom(delta: int, focal_point: Vector2) -> void:
+	var next_idx := clampi(_zoom_index + delta, 0, ZOOM_STEPS.size() - 1)
+	if next_idx == _zoom_index:
+		return
+	_zoom_index = next_idx
+	overview_mode = (_zoom_index == 0)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_tab_switch", 0.03 if delta > 0 else -0.03, -4.0)
+	_apply_zoom(ZOOM_STEPS[_zoom_index], focal_point)
+	_refresh_header_buttons()
+
+
+func _apply_zoom(new_zoom: float, focal_point: Vector2) -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+
+	var base_scale := _get_base_canvas_scale()
+	var old_scale := map_canvas.scale
+	if old_scale.x <= 0.0001 or old_scale.y <= 0.0001:
+		old_scale = base_scale
+
+	var local_focal := Vector2(
+		(focal_point.x - map_canvas.position.x) / old_scale.x,
+		(focal_point.y - map_canvas.position.y) / old_scale.y
+	)
+
+	var new_scale := base_scale * new_zoom
+	map_canvas.scale = new_scale
+	map_canvas.position = Vector2(
+		focal_point.x - local_focal.x * new_scale.x,
+		focal_point.y - local_focal.y * new_scale.y
+	).round()
+	_clamp_canvas_position()
+	_sync_camera_from_canvas()
+
+	# Keep town/route/legendary/roamer pins readable instead of blowing up huge at 2.5x
+	_apply_pin_zoom_compensation(new_zoom)
+	# Auto-show Layer_Routes when zoomed >= 1.5x, clean OFF at 1.0x (unless manually toggled via [2])
+	_sync_routes_auto_visibility(new_zoom)
+	_refresh_legend_filter_hint()
+
+	if is_instance_valid(island_texture):
+		island_texture.queue_redraw()
+	if is_instance_valid(_canvas):
+		_canvas.queue_redraw()
+
+
+func _apply_pin_zoom_compensation(zoom_val: float) -> void:
+	var base_scale := _get_base_canvas_scale()
+	var pin_damp := lerpf(1.0, zoom_val, 0.65)
+	var inv_pin_scale := Vector2.ONE / pin_damp
+	for layer in [layer_towns, layer_routes, layer_legendaries, layer_roamers]:
+		if not is_instance_valid(layer):
+			continue
+		for pin in layer.get_children():
+			if pin is Control:
+				var c := pin as Control
+				_position_marker_control(c, base_scale, pin_damp)
+				c.scale = inv_pin_scale
+	_apply_layer_animations(true)
+
+
+func _clamp_canvas_position() -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+	var vp_sz := map_viewport.size
+	if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
+		return
+	var scaled_size := map_canvas.size * map_canvas.scale
+	if scaled_size.x <= vp_sz.x:
+		map_canvas.position.x = roundf((vp_sz.x - scaled_size.x) * 0.5)
+	else:
+		var min_x := minf(0.0, vp_sz.x - scaled_size.x)
+		map_canvas.position.x = roundf(clampf(map_canvas.position.x, min_x, 0.0))
+	if scaled_size.y <= vp_sz.y:
+		map_canvas.position.y = roundf((vp_sz.y - scaled_size.y) * 0.5)
+	else:
+		var min_y := minf(0.0, vp_sz.y - scaled_size.y)
+		map_canvas.position.y = roundf(clampf(map_canvas.position.y, min_y, 0.0))
+
+
+func _sync_camera_from_canvas() -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+	var vp_sz := map_viewport.size
+	if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
+		return
+	var eff_z := get_effective_world_zoom()
+	if eff_z <= 0.0001:
+		return
+	_camera_world_pos = ((vp_sz * 0.5 - map_canvas.position) / eff_z).round()
+	_camera_target_pos = _camera_world_pos
+
+
+func _apply_camera_to_canvas() -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+	var vp_sz := map_viewport.size
+	if vp_sz.x <= 1.0 or vp_sz.y <= 1.0:
+		return
+	var eff_z := get_effective_world_zoom()
+	map_canvas.position = ((Vector2.ZERO - _camera_world_pos) * eff_z + vp_sz * 0.5).round()
+	_clamp_canvas_position()
+
+
+func reset_view() -> void:
+	_zoom_index = 0
+	overview_mode = true
+	_dragging = false
+	_routes_user_override = 0
+	_apply_zoom(ZOOM_STEPS[0], Vector2.ZERO)
+	_refresh_header_buttons()
+	_refresh_layer_toggle_buttons()
+	_refresh_legend_filter_hint()
+
+
+func _on_map_gui_input(event: InputEvent) -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP and mb.pressed:
+			_step_zoom(1, mb.position)
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN and mb.pressed:
+			_step_zoom(-1, mb.position)
+			get_viewport().set_input_as_handled()
+		elif mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				var hit := _canvas._hit_test(mb.position) if is_instance_valid(_canvas) else {}
+				if not hit.is_empty():
+					var hk := str(hit["kind"])
+					if hk == "fulguiraptor":
+						select_fulguiraptor_tracker(true)
+					elif hk == "chrono_rift":
+						select_chrono_rift(str(hit["id"]), true)
+					elif hk == "roamer":
+						select_roamer_route(str(hit["id"]), true)
+					else:
+						var nid := str(hit["id"])
+						if nid == selected_node_id and not selected_fulguiraptor and selected_rift_id.is_empty() and OverworldManager.can_fast_travel_to_node(nid):
+							trigger_fast_travel(nid)
+						else:
+							select_node(nid, true)
+				else:
+					_dragging = true
+					_drag_last_local = mb.position
+			else:
+				_dragging = false
+	elif event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		if _dragging:
+			map_canvas.position = (map_canvas.position + mm.relative).round()
+			_clamp_canvas_position()
+			_sync_camera_from_canvas()
+			if is_instance_valid(_canvas):
+				_canvas.queue_redraw()
+		elif is_instance_valid(_canvas):
+			var hover := _canvas._hit_test(mm.position)
+			if not hover.is_empty():
+				var hkey := "%s:%s" % [str(hover["kind"]), str(hover["id"])]
+				if hkey != _last_hover_key:
+					_last_hover_key = hkey
+					var hk := str(hover["kind"])
+					if hk == "fulguiraptor":
+						select_fulguiraptor_tracker(false)
+					elif hk == "chrono_rift":
+						select_chrono_rift(str(hover["id"]), false)
+					elif hk == "roamer":
+						select_roamer_route(str(hover["id"]), false)
+					else:
+						select_node(str(hover["id"]), false)
+
+
+func world_to_canvas_1280(wpos: Vector2) -> Vector2:
+	var csz := OverworldManager.get_archipelago_canvas_size()
+	if csz.x <= 1.0 or csz.y <= 1.0:
+		csz = Vector2(452.0, 344.0)
+	return Vector2(
+		wpos.x * (MAP_CANVAS_SIZE.x / csz.x),
+		wpos.y * (MAP_CANVAS_SIZE.y / csz.y)
+	).round()
+
+
+func _get_player_pip_texture() -> ImageTexture:
+	if _player_pip_tex != null:
+		return _player_pip_tex
+	var img := Image.create(4, 2, false, Image.FORMAT_RGBA8)
+	img.fill(Color("#63E2FF"))
+	_player_pip_tex = ImageTexture.create_from_image(img)
+	return _player_pip_tex
+
+
+func _get_canvas_scale_vec() -> Vector2:
+	return _get_base_canvas_scale() * get_zoom_factor()
+
+
+func _compute_layers_state_signature() -> String:
+	var gs_act: int = GameState.main_story_act if GameState != null else 1
+	var gs_rift: bool = GameState.rift_capacitor_shattered if GameState != null else false
+	var gs_zone: String = str(GameState.current_zone_id) if GameState != null else ""
+	var gs_fulg_c: bool = GameState.roaming_fulguiraptor_caught if GameState != null else true
+	var gs_fulg_z: String = str(GameState.roaming_fulguiraptor_zone) if GameState != null else ""
+	var gs_caldera: bool = bool(GameState.get_flag("act3_caldera_cleared", false)) if GameState != null else false
+	var gs_seals: int = GameState.get_cleared_triple_boss_count() if GameState != null else 0
+	var gs_legs: int = GameState.legendary_states.hash() if GameState != null else 0
+	var gs_dex: int = GameState.paleodex.size() if GameState != null else 0
+	var roam_sig := ""
+	for r in get_visible_roamers():
+		roam_sig += "%s@%s," % [str(r.get("species_id", "")), str(r.get("current_route_id", ""))]
+	var disc_cnt: int = OverworldManager.discovered_nodes.size() if "discovered_nodes" in OverworldManager else 0
+	return "%d|%s|%s|%s|%s|%s|%d|%d|%d|%s|%s|%s|%d|%d" % [
+		gs_act, str(gs_rift), gs_zone, str(gs_fulg_c), gs_fulg_z, str(gs_caldera),
+		gs_seals, gs_legs, gs_dex, str(show_caught_legendaries), roamer_filter_mode,
+		roam_sig, _completed_route_zones.size(), disc_cnt
+	]
+
+
+func _clear_layer_children(lyr: Control) -> void:
+	if not is_instance_valid(lyr):
+		return
+	for ch in lyr.get_children():
+		lyr.remove_child(ch)
+		ch.queue_free()
+
+
+func _make_layer_marker_button(
+	marker_name: String,
+	tex: Texture2D,
+	world_pos: Vector2,
+	screen_offset: Vector2,
+	sz_overview: float,
+	sz_pan: float,
+	tint: Color = Color.WHITE,
+	center_anchor: bool = true
+) -> TextureButton:
+	var btn := TextureButton.new()
+	btn.name = marker_name
+	btn.texture_normal = tex
+	btn.ignore_texture_size = true
+	btn.stretch_mode = TextureButton.STRETCH_SCALE
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	btn.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.focus_mode = Control.FOCUS_NONE
+	btn.self_modulate = tint
+	btn.set_meta("world_pos", world_pos.round())
+	btn.set_meta("canvas_pos", world_to_canvas_1280(world_pos))
+	btn.set_meta("screen_offset", screen_offset)
+	btn.set_meta("sz_overview", sz_overview)
+	btn.set_meta("sz_pan", sz_pan)
+	btn.set_meta("center_anchor", center_anchor)
+	return btn
+
+
+func _position_marker_control(ctrl: Control, base_scale: Vector2, pin_damp: float = 1.0) -> void:
+	if not is_instance_valid(ctrl) or not ctrl.has_meta("world_pos"):
+		return
+	var wpos: Vector2 = ctrl.get_meta("world_pos") as Vector2
+	var s_off: Vector2 = ctrl.get_meta("screen_offset", Vector2.ZERO) as Vector2
+	var sz_val: float = float(ctrl.get_meta("sz_overview", 9.0))
+	var screen_sz := Vector2(sz_val, sz_val)
+	if ctrl.has_meta("fixed_screen_size"):
+		screen_sz = ctrl.get_meta("fixed_screen_size") as Vector2
+	var center_anchor: bool = bool(ctrl.get_meta("center_anchor", true))
+	var inv_x := 1.0 / maxf(base_scale.x, 0.0001)
+	var inv_y := 1.0 / maxf(base_scale.y, 0.0001)
+	var damp := maxf(pin_damp, 0.01)
+
+	var base_anchor_c := Vector2(
+		(wpos.x * 0.5) * inv_x + (s_off.x / damp) * inv_x,
+		(wpos.y * 0.5) * inv_y + (s_off.y / damp) * inv_y
+	)
+	var c_sz := Vector2(screen_sz.x * inv_x, screen_sz.y * inv_y)
+	ctrl.size = c_sz
+	ctrl.pivot_offset = c_sz * 0.5 if center_anchor else Vector2(c_sz.x * 0.5, c_sz.y)
+
+	var c_pos := base_anchor_c - c_sz * 0.5 if center_anchor else Vector2(base_anchor_c.x - c_sz.x * 0.5, base_anchor_c.y - c_sz.y)
+	ctrl.position = c_pos
+	ctrl.set_meta("base_canvas_pos", c_pos)
+
+	# Sub-badge children inherit ctrl.scale automatically and stay locked cleanly to the marker!
+	var pip := ctrl.get_node_or_null("PlayerPip") as TextureRect
+	if is_instance_valid(pip):
+		var half_x := floorf(screen_sz.x * 0.5)
+		pip.position = Vector2((half_x - 2.0) * inv_x, -3.0 * inv_y)
+		pip.size = Vector2(4.0 * inv_x, 2.0 * inv_y)
+	var chk := ctrl.get_node_or_null("CapturedCheckPip") as TextureRect
+	if is_instance_valid(chk):
+		chk.position = Vector2((screen_sz.x - 3.0) * inv_x, (screen_sz.y - 3.0) * inv_y)
+		chk.size = Vector2(5.0 * inv_x, 5.0 * inv_y)
+
+
+func _rebuild_map_layers() -> void:
+	if not is_instance_valid(layer_towns) or not is_instance_valid(layer_routes) \
+			or not is_instance_valid(layer_legendaries) or not is_instance_valid(layer_roamers):
+		return
+
+	_clear_layer_children(layer_towns)
+	_clear_layer_children(layer_routes)
+	_clear_layer_children(layer_legendaries)
+	_clear_layer_children(layer_roamers)
+	_static_leg_entries.clear()
+	_chrono_rift_nodes.clear()
+
+	var cur_zone := str(GameState.current_zone_id).to_lower() if GameState != null else ""
+	var all_pins := get_all_display_nodes()
+	var crowned_placed: Dictionary = {}
+
+	# 1. Populate Layer_Towns, Layer_Routes (Routes 1-11 + Route Dex Gold Crowns), & Shrine/Rift bases in Layer_Legendaries
+	for n in all_pins:
+		var nid := str(n["node_id"])
+		var wpos: Vector2 = (n.get("map_pos_vec", Vector2.ZERO) as Vector2).round()
+		var cat := str(n.get("pin_category", "town_hub"))
+		var icon_kind := cat
+		if cat == "triple_boss_shrine":
+			var bid := str(n.get("boss_id", "")).strip_edges().to_lower()
+			var rec := GameState.get_triple_boss_record(bid) if GameState != null else {}
+			if bool(rec.get("cleared", false)):
+				icon_kind = "triple_boss_shrine_cleared"
+		var host_id := str(n.get("fast_travel_host", nid))
+		var disc := OverworldManager.is_node_discovered(host_id)
+		var tex := WorldMapUI.get_pin_icon_texture(icon_kind)
+		var tint := Color.WHITE if disc else Color(0.62, 0.64, 0.72, 0.85)
+		var sz_ov := 7.0 if cat == "route_trail" else 9.0
+		var sz_pan := 9.0 if cat == "route_trail" else 11.0
+
+		var btn := _make_layer_marker_button("Pin_%s" % nid, tex, wpos, Vector2.ZERO, sz_ov, sz_pan, tint, true)
+		btn.set_meta("node_id", nid)
+		btn.set_meta("pin_category", cat)
+		btn.pressed.connect(select_node.bind(nid, true))
+
+		if cur_zone == nid:
+			var pip := TextureRect.new()
+			pip.name = "PlayerPip"
+			pip.texture = _get_player_pip_texture()
+			pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			pip.stretch_mode = TextureRect.STRETCH_SCALE
+			pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			btn.add_child(pip)
+
+		if cat == "route_trail":
+			layer_routes.add_child(btn)
+		elif cat == "triple_boss_shrine" or cat == "rift_facility":
+			layer_legendaries.add_child(btn)
+		else:
+			layer_towns.add_child(btn)
+
+		# Route Completion Gold Crown (7x7 nearest-neighbor #FFE14D / #D97706 in Layer_Routes; unaffected by [F])
+		if _tex_crown != null and (nid in _completed_route_zones):
+			crowned_placed[nid] = true
+			var crown_rect := TextureRect.new()
+			crown_rect.name = "RouteCrown_%s" % nid
+			crown_rect.texture = _tex_crown
+			crown_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			crown_rect.stretch_mode = TextureRect.STRETCH_SCALE
+			crown_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			crown_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crown_rect.set_meta("world_pos", wpos)
+			crown_rect.set_meta("canvas_pos", world_to_canvas_1280(wpos))
+			var crown_off_y := -(floorf(sz_ov * 0.5) + 1.0)
+			crown_rect.set_meta("screen_offset", Vector2(0.0, crown_off_y))
+			crown_rect.set_meta("fixed_screen_size", Vector2(7.0, 7.0))
+			crown_rect.set_meta("center_anchor", false)
+			crown_rect.set_meta("crown_parent_cat", cat)
+			layer_routes.add_child(crown_rect)
+
+	# Any additional completed encounter pool zones in ZONE_COORDS not already crowned above
+	if _tex_crown != null:
+		for zid in _completed_route_zones:
+			if crowned_placed.has(zid) or not ZONE_COORDS.has(zid):
+				continue
+			var cwpos: Vector2 = (ZONE_COORDS[zid] as Vector2).round()
+			var crown_rect := TextureRect.new()
+			crown_rect.name = "RouteCrown_%s" % zid
+			crown_rect.texture = _tex_crown
+			crown_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			crown_rect.stretch_mode = TextureRect.STRETCH_SCALE
+			crown_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			crown_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			crown_rect.set_meta("world_pos", cwpos)
+			crown_rect.set_meta("canvas_pos", world_to_canvas_1280(cwpos))
+			crown_rect.set_meta("screen_offset", Vector2(0.0, -5.0))
+			crown_rect.set_meta("fixed_screen_size", Vector2(7.0, 7.0))
+			crown_rect.set_meta("center_anchor", false)
+			layer_routes.add_child(crown_rect)
+
+	# 2. Populate Layer_Legendaries: Static Original Legendary Crowns (2-frame bob + caught 0.45 alpha + 5x5 check pip)
+	var crown_tex := resolve_legendary_marker_texture()
+	var check_pip_tex := WorldMapUI.get_pin_icon_texture("captured_check_pip")
+	for lm in get_static_original_legendary_markers(false):
+		var sid := str(lm.get("species_id", ""))
+		var zid := str(lm.get("zone_id", ""))
+		var lwpos: Vector2 = (lm.get("map_pos", Vector2(226.0, 172.0)) as Vector2).round()
+		var is_caught := bool(lm.get("is_caught", false))
+		var crown_tint := Color(1.0, 1.0, 1.0, 0.45) if is_caught else Color.WHITE
+		var lbtn := _make_layer_marker_button("OrigLeg_%s" % sid, crown_tex, lwpos, Vector2(5.0, -5.0), 9.0, 11.0, crown_tint, true)
+		lbtn.set_meta("species_id", sid)
+		lbtn.set_meta("zone_id", zid)
+		lbtn.set_meta("is_caught", is_caught)
+		lbtn.pressed.connect(select_node.bind(zid, true))
+		if is_caught:
+			var chk := TextureRect.new()
+			chk.name = "CapturedCheckPip"
+			chk.texture = check_pip_tex
+			chk.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			chk.stretch_mode = TextureRect.STRETCH_SCALE
+			chk.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			chk.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			lbtn.add_child(chk)
+		layer_legendaries.add_child(lbtn)
+		_static_leg_entries.append({ "node": lbtn, "is_caught": is_caught })
+
+	# 3. Populate Layer_Legendaries: Chrono-Rift / Canon Domain Vortex Portals (stepped 90° rotation every 0.25s)
+	var vortex_frame: int = int(floorf(_anim_time / 0.25)) % 4
+	var vortex_tex := resolve_rift_marker_texture(vortex_frame)
+	for rf in get_active_chrono_rift_markers():
+		var rf_id := str(rf.get("rift_id", ""))
+		var rwpos: Vector2 = (rf.get("map_pos", Vector2(226.0, 172.0)) as Vector2).round()
+		var r_off := Vector2.ZERO if bool(rf.get("is_daily_rift", false)) else Vector2(-5.0, -5.0)
+		var rbtn := _make_layer_marker_button("ChronoRift_%s" % rf_id, vortex_tex, rwpos, r_off, 9.0, 11.0, Color.WHITE, true)
+		rbtn.set_meta("rift_id", rf_id)
+		rbtn.pressed.connect(select_chrono_rift.bind(rf_id, true))
+		layer_legendaries.add_child(rbtn)
+		_chrono_rift_nodes.append(rbtn)
+
+	# 4. Populate Layer_Roamers: Active RoamingLegendaryManager Beacons (Thundurus, Beasts, Eon Duo, etc.)
+	if RoamingLegendaryManager != null:
+		var by_r: Dictionary = {}
+		for r in get_visible_roamers():
+			if str(r.get("species_id", "")).to_lower() == "fulguiraptor":
+				continue
+			var rid := str(r.get("current_route_id", "")).strip_edges().to_lower()
+			if rid.is_empty():
+				continue
+			if not by_r.has(rid):
+				by_r[rid] = []
+			(by_r[rid] as Array).append(r)
+		var r_tex := WorldMapUI.get_pin_icon_texture("roamer_radar")
+		for rid in by_r.keys():
+			var rwp := RoamingLegendaryManager.get_route_archipelago_pos(str(rid)).round()
+			var rbtn := _make_layer_marker_button("RoamerBeacon_%s" % str(rid), r_tex, rwp, Vector2.ZERO, 9.0, 11.0, Color.WHITE, true)
+			rbtn.set_meta("route_id", str(rid))
+			rbtn.set_meta("roamer_count", (by_r[rid] as Array).size())
+			rbtn.pressed.connect(select_roamer_route.bind(str(rid), true))
+			layer_roamers.add_child(rbtn)
+
+	# 5. Populate Layer_Roamers: Live Roaming Fulguiraptor Storm-Pin
+	if is_fulguiraptor_roaming_active():
+		var fwpos := get_fulguiraptor_world_pos().round()
+		var storm_tex := resolve_roamer_marker_texture()
+		var fbtn := _make_layer_marker_button("Roamer_fulguiraptor", storm_tex, fwpos, Vector2.ZERO, 11.0, 11.0, Color.WHITE, true)
+		fbtn.set_meta("species_id", "fulguiraptor")
+		fbtn.set_meta("route_id", get_fulguiraptor_route_id())
+		fbtn.pressed.connect(select_fulguiraptor_tracker.bind(true))
+		layer_roamers.add_child(fbtn)
+
+	_last_layers_sig = _compute_layers_state_signature()
+	_last_layout_key = ""
+	_last_bob_step = -1
+	_last_vortex_frame = vortex_frame
+	_sync_map_canvas_transform()
+
+
+func _relayout_layer_markers(_z: float, _sc: Vector2) -> void:
+	_apply_pin_zoom_compensation(get_zoom_factor())
+
+
+func _sync_map_canvas_transform() -> void:
+	if not is_instance_valid(map_canvas) or not is_instance_valid(map_viewport):
+		return
+	var zf := get_zoom_factor()
+	var sc := _get_base_canvas_scale() * zf
+	var vp_sz := map_viewport.size
+	var layout_key := "%d|%d|%d" % [_zoom_index, int(roundf(vp_sz.x)), int(roundf(vp_sz.y))]
+	var vp_resized := (vp_sz != _last_viewport_size and vp_sz.x > 1.0 and vp_sz.y > 1.0)
+	if vp_resized:
+		_last_viewport_size = vp_sz
+		map_canvas.scale = sc
+		if _zoom_index == 0:
+			_clamp_canvas_position()
+			_sync_camera_from_canvas()
+		else:
+			_apply_camera_to_canvas()
+	elif map_canvas.scale != sc:
+		map_canvas.scale = sc
+		_clamp_canvas_position()
+
+	if layout_key != _last_layout_key:
+		_last_layout_key = layout_key
+		_apply_pin_zoom_compensation(zf)
+		if is_instance_valid(island_texture):
+			island_texture.queue_redraw()
+
+
+func _apply_layer_animations(force_update: bool = false) -> void:
+	var sc := map_canvas.scale if is_instance_valid(map_canvas) and map_canvas.scale.y > 0.0001 else _get_canvas_scale_vec()
+	var bob_step: int = -1 if (int(floorf(_anim_time / 0.45)) % 2 == 1) else 0
+	if force_update or bob_step != _last_bob_step:
+		_last_bob_step = bob_step
+		var inv_y := 1.0 / maxf(sc.y, 0.0001)
+		for entry in _static_leg_entries:
+			var lbtn: TextureButton = entry["node"] as TextureButton
+			if not is_instance_valid(lbtn) or bool(entry["is_caught"]):
+				continue
+			var base_p: Vector2 = lbtn.get_meta("base_canvas_pos", lbtn.position) as Vector2
+			lbtn.position = Vector2(base_p.x, base_p.y + float(bob_step) * inv_y)
+
+	var vortex_frame: int = int(floorf(_anim_time / 0.25)) % 4
+	if force_update or vortex_frame != _last_vortex_frame:
+		_last_vortex_frame = vortex_frame
+		var vtex := resolve_rift_marker_texture(vortex_frame)
+		for rbtn in _chrono_rift_nodes:
+			if is_instance_valid(rbtn):
+				rbtn.texture_normal = vtex
+
+	var ferry_phase: int = int(floorf(_anim_time * 6.0)) % 5
+	if force_update or ferry_phase != _last_ferry_phase:
+		_last_ferry_phase = ferry_phase
+		if is_instance_valid(island_texture):
+			island_texture.queue_redraw()
+
+
+func _draw_island_routes_and_ferries() -> void:
+	if not is_instance_valid(island_texture):
+		return
+	var sc := map_canvas.scale if is_instance_valid(map_canvas) and map_canvas.scale.x > 0.0001 else _get_canvas_scale_vec()
+	var z := get_effective_world_zoom()
+	var inv_x := 1.0 / maxf(sc.x, 0.0001)
+	var inv_y := 1.0 / maxf(sc.y, 0.0001)
+	var px_w := maxf(inv_x, inv_y)
+
+	# 1. Dotted Bronze Ferry Routes across ocean channels (strictly under Layer_Towns/Routes/Legendaries/Roamers)
+	var dot_col := Color("#E2AE52")
+	var hi_col := Color("#FFF0B8")
+	var step_px := 5.0
+	var phase := fmod(floorf(_anim_time * 6.0), step_px)
+	for fr in OverworldManager.get_ferry_routes():
+		var wps: Variant = fr.get("waypoints", [])
+		if not (wps is Array) or (wps as Array).size() < 2:
+			continue
+		var pts := wps as Array
+		for i in range(pts.size() - 1):
+			var a_v: Array = pts[i] as Array
+			var b_v: Array = pts[i + 1] as Array
+			var p0 := (Vector2(float(a_v[0]), float(a_v[1])) * z).round()
+			var p1 := (Vector2(float(b_v[0]), float(b_v[1])) * z).round()
+			var dist := p0.distance_to(p1)
+			if dist < 1.0:
+				continue
+			var dir := (p1 - p0) / dist
+			var d := phase
+			var idx := 0
+			while d < dist:
+				var dp := (p0 + dir * d).round()
+				island_texture.draw_rect(
+					Rect2(Vector2((dp.x - 1.0) * inv_x, (dp.y - 1.0) * inv_y), Vector2(2.0 * inv_x, 2.0 * inv_y)),
+					hi_col if (idx % 3 == 0) else dot_col
+				)
+				d += step_px
+				idx += 1
+
+	# 2. Land Road Connections on each island
+	var drawn_edges: Dictionary = {}
+	var nodes := OverworldManager.get_all_map_nodes()
+	var node_map: Dictionary = {}
+	for n in nodes:
+		node_map[str(n["node_id"])] = n
+	for n in nodes:
+		var nid := str(n["node_id"])
+		var nreg := str(n.get("region_id", ""))
+		var p0_rel := ((n.get("map_pos_vec", Vector2.ZERO) as Vector2) * z).round()
+		var p0_c := Vector2(p0_rel.x * inv_x, p0_rel.y * inv_y)
+		for raw_adj in (n.get("adjacent_routes", []) as Array):
+			var aid := str(raw_adj)
+			if not node_map.has(aid):
+				continue
+			var an: Dictionary = node_map[aid] as Dictionary
+			if str(an.get("region_id", "")) != nreg:
+				continue
+			var ek := (nid + ":" + aid) if nid < aid else (aid + ":" + nid)
+			if drawn_edges.has(ek):
+				continue
+			drawn_edges[ek] = true
+			var p1_rel := ((an.get("map_pos_vec", Vector2.ZERO) as Vector2) * z).round()
+			var p1_c := Vector2(p1_rel.x * inv_x, p1_rel.y * inv_y)
+			island_texture.draw_line(p0_c, p1_c, Color(0.08, 0.06, 0.05, 0.72), 2.0 * px_w, false)
+			island_texture.draw_line(p0_c, p1_c, Color("#E4A846"), px_w, false)
 
 
 func get_active_region_id() -> String:
@@ -669,8 +1374,14 @@ func get_camera_world_pos() -> Vector2:
 
 func set_overview_mode(enabled: bool, play_sfx: bool = false) -> void:
 	overview_mode = enabled
+	_zoom_index = 0 if enabled else 2
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_tab_switch", 0.0, -3.5)
+	if enabled:
+		_apply_zoom(ZOOM_STEPS[0], Vector2.ZERO)
+	else:
+		var focal := map_viewport.size * 0.5 if is_instance_valid(map_viewport) else Vector2(113.0, 86.0)
+		_apply_zoom(ZOOM_STEPS[2], focal)
 	_refresh_header_buttons()
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
@@ -694,10 +1405,21 @@ func jump_to_region(region_id_or_index: Variant, switch_to_pan: bool = false, pl
 	var rid_now := get_active_region_id()
 	var r_info := OverworldManager.get_region_info(rid_now)
 	var center: Vector2 = (r_info.get("camera_center_vec", Vector2(226.0, 172.0)) as Vector2).round()
-	_camera_target_pos = _clamp_camera_pos(center)
 	if switch_to_pan:
+		if _zoom_index == 0:
+			_zoom_index = 2
 		overview_mode = false
+		_camera_target_pos = _clamp_camera_pos(center)
 		_camera_world_pos = _camera_target_pos
+		if is_instance_valid(map_canvas):
+			map_canvas.scale = _get_base_canvas_scale() * get_zoom_factor()
+		_apply_camera_to_canvas()
+		_apply_pin_zoom_compensation(get_zoom_factor())
+		_sync_routes_auto_visibility(get_zoom_factor())
+		if is_instance_valid(island_texture):
+			island_texture.queue_redraw()
+	else:
+		_camera_target_pos = _clamp_camera_pos(center)
 
 	var cur_n := OverworldManager.get_map_node(selected_node_id)
 	if cur_n.is_empty() or str(cur_n.get("region_id", "")) != rid_now:
@@ -710,6 +1432,7 @@ func jump_to_region(region_id_or_index: Variant, switch_to_pan: bool = false, pl
 
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_tab_switch", 0.04, -3.0)
+	_sync_map_canvas_transform()
 	_refresh_region_tabs()
 	_refresh_header_buttons()
 	_refresh_sidebar()
@@ -819,6 +1542,7 @@ func set_roamer_filter_mode(mode: String, play_sfx: bool = false) -> String:
 				RoamingLegendaryManager.set_pinned_roamer(str(act[0].get("species_id", "")))
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_tab_switch", 0.02, -3.5)
+	_rebuild_map_layers()
 	_refresh_header_buttons()
 	_refresh_sidebar()
 	if is_instance_valid(_canvas):
@@ -884,17 +1608,19 @@ func close_map() -> void:
 
 func _clamp_camera_pos(world_pos: Vector2) -> Vector2:
 	var csz := OverworldManager.get_archipelago_canvas_size()
-	var vp_sz := _canvas.size if is_instance_valid(_canvas) and _canvas.size.x > 16.0 else Vector2(226.0, 172.0)
-	var half_w := vp_sz.x * 0.5
-	var half_h := vp_sz.y * 0.5
+	var vp_sz := map_viewport.size if is_instance_valid(map_viewport) and map_viewport.size.x > 16.0 else Vector2(226.0, 172.0)
+	var eff_z := maxf(get_effective_world_zoom(), 0.25)
+	var half_w := (vp_sz.x * 0.5) / eff_z
+	var half_h := (vp_sz.y * 0.5) / eff_z
 	return Vector2(
-		clampf(world_pos.x, half_w, maxf(half_w, csz.x - half_w)),
-		clampf(world_pos.y, half_h, maxf(half_h, csz.y - half_h))
+		clampf(world_pos.x, minf(half_w, csz.x * 0.5), maxf(csz.x * 0.5, csz.x - half_w)),
+		clampf(world_pos.y, minf(half_h, csz.y * 0.5), maxf(csz.y * 0.5, csz.y - half_h))
 	).round()
 
 
 func _process(delta: float) -> void:
-	if not overview_mode:
+	_anim_time += delta
+	if not overview_mode and not _dragging:
 		var pan_vec := Vector2.ZERO
 		if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
 			pan_vec.x -= 1.0
@@ -905,21 +1631,62 @@ func _process(delta: float) -> void:
 		if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
 			pan_vec.y += 1.0
 		if pan_vec.length_squared() > 0.01:
-			_camera_target_pos = _clamp_camera_pos(_camera_target_pos + pan_vec.normalized() * _pan_speed_px * delta)
-		_camera_world_pos = _camera_world_pos.lerp(_camera_target_pos, clampf(delta * 14.0, 0.0, 1.0))
-		if _camera_world_pos.distance_to(_camera_target_pos) < 0.35:
-			_camera_world_pos = _camera_target_pos
+			var speed_world := _pan_speed_px / maxf(get_effective_world_zoom(), 0.5)
+			_camera_target_pos = _clamp_camera_pos(_camera_target_pos + pan_vec.normalized() * speed_world * delta)
+		if _camera_world_pos.distance_to(_camera_target_pos) > 0.01:
+			_camera_world_pos = _camera_world_pos.lerp(_camera_target_pos, clampf(delta * 14.0, 0.0, 1.0))
+			if _camera_world_pos.distance_to(_camera_target_pos) < 0.35:
+				_camera_world_pos = _camera_target_pos
+			_apply_camera_to_canvas()
+	# Keep the 4 MapCanvas layers live-synced with GameState & animations
+	var sig := _compute_layers_state_signature()
+	if sig != _last_layers_sig:
+		_rebuild_map_layers()
+	_sync_map_canvas_transform()
+	_apply_layer_animations(false)
 	if is_instance_valid(_canvas):
 		_canvas.queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if not visible:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		close_map()
 		get_viewport().set_input_as_handled()
 		return
+	var vp_center := map_viewport.size * 0.5 if is_instance_valid(map_viewport) else Vector2(113.0, 86.0)
+	if event.is_action_pressed("ui_page_up") or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and ((event as InputEventKey).keycode == KEY_EQUAL or (event as InputEventKey).keycode == KEY_KP_ADD)):
+		_step_zoom(1, vp_center)
+		get_viewport().set_input_as_handled()
+		return
+	if event.is_action_pressed("ui_page_down") or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and ((event as InputEventKey).keycode == KEY_MINUS or (event as InputEventKey).keycode == KEY_KP_SUBTRACT)):
+		_step_zoom(-1, vp_center)
+		get_viewport().set_input_as_handled()
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
+		match kc:
+			KEY_1:
+				toggle_layer(layer_towns)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_2:
+				toggle_layer(layer_routes)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_3:
+				toggle_layer(layer_legendaries)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_4:
+				toggle_layer(layer_roamers)
+				get_viewport().set_input_as_handled()
+				return
+			KEY_0:
+				reset_view()
+				get_viewport().set_input_as_handled()
+				return
 		if kc == KEY_ESCAPE or kc == KEY_M:
 			close_map()
 			get_viewport().set_input_as_handled()
@@ -1364,13 +2131,91 @@ func _build_ui() -> void:
 	)
 	split.add_child(map_frame)
 
+	# 5-Layer Clipped MapViewport -> MapCanvas (1280x960) Architecture:
+	#   MapViewport (Control — clip_contents = true)
+	#    └─ MapCanvas (Control — custom_minimum_size = 1280x960)
+	#        ├─ IslandTexture (TextureRect — TEXTURE_FILTER_NEAREST)
+	#        ├─ Layer_Towns (Control)        # Starter, Trial, Major Cities, Rest Houses
+	#        ├─ Layer_Routes (Control)       # Routes 1–11 + Route Dex Gold Crowns
+	#        ├─ Layer_Legendaries (Control)  # Static Shrines & Canon Domain Portals
+	#        └─ Layer_Roamers (Control)      # Live Roamer Radar pings (Thundurus, Beasts, Fulguiraptor, etc.)
+	map_viewport = Control.new()
+	map_viewport.name = "MapViewport"
+	map_viewport.clip_contents = true
+	map_viewport.mouse_filter = Control.MOUSE_FILTER_STOP
+	map_viewport.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	map_viewport.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	map_viewport.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_frame.add_child(map_viewport)
+
+	_ocean_backdrop = ColorRect.new()
+	_ocean_backdrop.name = "OceanBackdrop"
+	_ocean_backdrop.color = Color("#0D233A")
+	_ocean_backdrop.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_ocean_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_ocean_backdrop.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_viewport.add_child(_ocean_backdrop)
+
+	map_canvas = Control.new()
+	map_canvas.name = "MapCanvas"
+	map_canvas.custom_minimum_size = MAP_CANVAS_SIZE
+	map_canvas.size = MAP_CANVAS_SIZE
+	map_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	map_canvas.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_viewport.add_child(map_canvas)
+
+	island_texture = TextureRect.new()
+	island_texture.name = "IslandTexture"
+	island_texture.texture = _map_texture
+	island_texture.position = Vector2.ZERO
+	island_texture.size = MAP_CANVAS_SIZE
+	island_texture.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	island_texture.stretch_mode = TextureRect.STRETCH_SCALE
+	island_texture.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	island_texture.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	island_texture.draw.connect(_draw_island_routes_and_ferries)
+	map_canvas.add_child(island_texture)
+
+	layer_towns = Control.new()
+	layer_towns.name = "Layer_Towns"
+	layer_towns.position = Vector2.ZERO
+	layer_towns.size = MAP_CANVAS_SIZE
+	layer_towns.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_towns.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_canvas.add_child(layer_towns)
+
+	layer_routes = Control.new()
+	layer_routes.name = "Layer_Routes"
+	layer_routes.position = Vector2.ZERO
+	layer_routes.size = MAP_CANVAS_SIZE
+	layer_routes.visible = false # Default OFF at 1.0x; auto-shows when zoomed >= 1.5x or toggled via [2]
+	layer_routes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_routes.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_canvas.add_child(layer_routes)
+
+	layer_legendaries = Control.new()
+	layer_legendaries.name = "Layer_Legendaries"
+	layer_legendaries.position = Vector2.ZERO
+	layer_legendaries.size = MAP_CANVAS_SIZE
+	layer_legendaries.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_legendaries.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_canvas.add_child(layer_legendaries)
+
+	layer_roamers = Control.new()
+	layer_roamers.name = "Layer_Roamers"
+	layer_roamers.position = Vector2.ZERO
+	layer_roamers.size = MAP_CANVAS_SIZE
+	layer_roamers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer_roamers.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_canvas.add_child(layer_roamers)
+
 	_canvas = _ArchipelagoCanvas.new()
 	_canvas.name = "ArchipelagoCanvas"
 	_canvas.owner_ui = self
-	_canvas.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_canvas.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_canvas.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_canvas.clip_contents = true
-	map_frame.add_child(_canvas)
+	map_viewport.add_child(_canvas)
 
 	# Right Carved-Bronze Location Tooltip & Encounter Inspector Card
 	var side_panel := PanelContainer.new()
@@ -1457,61 +2302,91 @@ func _build_ui() -> void:
 	side_vb.add_child(_side_travel_btn)
 
 	# --------------------------------------------------------------------------
-	# 3. COMPACT BOTTOM-LEFT MAP LEGEND BAR (Legendary · Roaming · Chrono-Rift + [F] Toggle Captured)
+	# 3. COMPACT BOTTOM LAYER TOGGLE & RESET TOOLBAR ([1] TOWNS · [2] ROUTES · [3] LEGENDS · [4] RADAR · RESET [0])
 	# --------------------------------------------------------------------------
 	var leg_panel := PanelContainer.new()
 	leg_panel.name = "ArchipelagoLegendBar"
 	leg_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	leg_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 2.0, 6.0, 2.0)
+		MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0)
 	)
 	vbox.add_child(leg_panel)
 
 	var leg_hb := HBoxContainer.new()
-	leg_hb.add_theme_constant_override("separation", 7)
+	leg_hb.name = "LayerToggleBar"
+	leg_hb.add_theme_constant_override("separation", 3)
 	leg_panel.add_child(leg_hb)
 
-	var leg_items := [
-		[resolve_legendary_marker_texture(), "LEGENDARY", Color("#FFBE3B")],
-		[resolve_roamer_marker_texture(), "ROAMING", Color("#FFD166")],
-		[resolve_rift_marker_texture(0), "CHRONO-RIFT", Color("#63E2FF")],
-	]
-	for li in leg_items:
-		var chip := HBoxContainer.new()
-		chip.add_theme_constant_override("separation", 3)
-		leg_hb.add_child(chip)
-		var ir := TextureRect.new()
-		ir.texture = li[0] as Texture2D
-		ir.custom_minimum_size = Vector2(10.0, 10.0)
-		ir.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		ir.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		ir.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ir.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		chip.add_child(ir)
-		var ll := Label.new()
-		ll.text = str(li[1])
-		ll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ll.add_theme_font_override("font", fnt)
-		ll.add_theme_font_size_override("font_size", 4)
-		ll.add_theme_color_override("font_color", li[2] as Color)
-		chip.add_child(ll)
+	_layer_towns_btn = _make_paleo_btn("[1] TOWNS", fnt, 4, false)
+	_layer_towns_btn.name = "LayerToggleTownsBtn"
+	_layer_towns_btn.custom_minimum_size = Vector2(44.0, 13.0)
+	_layer_towns_btn.pressed.connect(toggle_layer.bind(layer_towns))
+	leg_hb.add_child(_layer_towns_btn)
+
+	_layer_routes_btn = _make_paleo_btn("[2] ROUTES", fnt, 4, false)
+	_layer_routes_btn.name = "LayerToggleRoutesBtn"
+	_layer_routes_btn.custom_minimum_size = Vector2(48.0, 13.0)
+	_layer_routes_btn.pressed.connect(toggle_layer.bind(layer_routes))
+	leg_hb.add_child(_layer_routes_btn)
+
+	_layer_legends_btn = _make_paleo_btn("[3] LEGENDS", fnt, 4, false)
+	_layer_legends_btn.name = "LayerToggleLegendsBtn"
+	_layer_legends_btn.custom_minimum_size = Vector2(52.0, 13.0)
+	_layer_legends_btn.pressed.connect(toggle_layer.bind(layer_legendaries))
+	leg_hb.add_child(_layer_legends_btn)
+
+	_layer_radar_btn = _make_paleo_btn("[4] RADAR", fnt, 4, false)
+	_layer_radar_btn.name = "LayerToggleRadarBtn"
+	_layer_radar_btn.custom_minimum_size = Vector2(44.0, 13.0)
+	_layer_radar_btn.pressed.connect(toggle_layer.bind(layer_roamers))
+	leg_hb.add_child(_layer_radar_btn)
+
+	_reset_view_btn = _make_paleo_btn("RESET [0]", fnt, 4, false)
+	_reset_view_btn.name = "ResetViewButton"
+	_reset_view_btn.custom_minimum_size = Vector2(44.0, 13.0)
+	_reset_view_btn.pressed.connect(reset_view)
+	leg_hb.add_child(_reset_view_btn)
 
 	_caught_filter_lbl = Label.new()
 	_caught_filter_lbl.name = "FilterCaughtHintLabel"
 	_caught_filter_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_caught_filter_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_caught_filter_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_caught_filter_lbl.text = "[F] TOGGLE CAPTURED (ON) · [Q/E] REGION"
+	_caught_filter_lbl.text = "[+/-] ZOOM · [F] CAUGHT:ON"
 	_caught_filter_lbl.add_theme_font_override("font", fnt)
 	_caught_filter_lbl.add_theme_font_size_override("font_size", 4)
 	_caught_filter_lbl.add_theme_color_override("font_color", Color("#2EC4B6"))
 	leg_hb.add_child(_caught_filter_lbl)
 
+	_refresh_layer_toggle_buttons()
+
+
+func _style_layer_toggle_btn(btn: Button, active: bool, active_col: Color) -> void:
+	if not is_instance_valid(btn):
+		return
+	var sb := MesozoicUIStyle.load_paleo_tech_stylebox(
+		"plaque_amber_selected" if active else "recessed_slate_pill",
+		4.0, 1.0, 4.0, 1.0
+	)
+	btn.add_theme_stylebox_override("normal", sb)
+	btn.add_theme_color_override("font_color", active_col if active else Color("#7A7368"))
+
+
+func _refresh_layer_toggle_buttons() -> void:
+	_style_layer_toggle_btn(_layer_towns_btn, is_layer_visible("towns"), Color("#FFF8D0"))
+	_style_layer_toggle_btn(_layer_routes_btn, is_layer_visible("routes"), Color("#7BFFAE"))
+	_style_layer_toggle_btn(_layer_legends_btn, is_layer_visible("legendaries"), Color("#FFE27A"))
+	_style_layer_toggle_btn(_layer_radar_btn, is_layer_visible("roamers"), Color("#63E2FF"))
+	if is_instance_valid(_reset_view_btn):
+		var zoomed := (_zoom_index > 0 or _routes_user_override != 0)
+		_reset_view_btn.add_theme_color_override("font_color", Color("#FFE87A") if zoomed else Color("#B8B0A0"))
+
 
 func _refresh_legend_filter_hint() -> void:
 	if is_instance_valid(_caught_filter_lbl):
 		var st := "ON" if show_caught_legendaries else "HIDDEN"
-		_caught_filter_lbl.text = "[F] TOGGLE CAPTURED (%s) · [Q/E] REGION" % st
+		_caught_filter_lbl.text = "[+/-] ZOOM · [F] CAUGHT:%s" % st
 		_caught_filter_lbl.add_theme_color_override("font_color", Color("#2EC4B6") if show_caught_legendaries else Color("#F4A236"))
 
 
@@ -1553,10 +2428,11 @@ func _refresh_region_tabs() -> void:
 
 func _refresh_header_buttons() -> void:
 	if is_instance_valid(_zoom_btn):
-		_zoom_btn.text = "5-ISLE [Z]" if overview_mode else "PAN 1:1 [Z]"
+		var zf := get_zoom_factor()
+		_zoom_btn.text = "5-ISLE [Z]" if _zoom_index == 0 else ("ZOOM %.1fx" % zf)
 		_zoom_btn.add_theme_stylebox_override(
 			"normal",
-			MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if overview_mode else "plaque_slate_row", 4.0, 2.0, 4.0, 2.0)
+			MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if _zoom_index == 0 else "plaque_slate_row", 4.0, 2.0, 4.0, 2.0)
 		)
 	if is_instance_valid(_radar_filter_btn):
 		var act_cnt := get_visible_roamers().size() + (1 if is_fulguiraptor_roaming_active() else 0)
@@ -1948,7 +2824,7 @@ class _ArchipelagoCanvas extends Control:
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		mouse_filter = Control.MOUSE_FILTER_STOP
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	func _process(delta: float) -> void:
 		_t += delta
@@ -1957,120 +2833,79 @@ class _ArchipelagoCanvas extends Control:
 	func _get_zoom() -> float:
 		if owner_ui == null:
 			return 0.5
-		return 0.5 if owner_ui.overview_mode else 1.0
+		return owner_ui.get_effective_world_zoom()
 
 	func world_to_screen(wpos: Vector2) -> Vector2:
 		var z := _get_zoom()
+		if owner_ui != null and is_instance_valid(owner_ui.map_canvas):
+			return (owner_ui.map_canvas.position + wpos * z).round()
 		var csz := OverworldManager.get_archipelago_canvas_size()
-		if owner_ui != null and owner_ui.overview_mode:
-			var draw_w := csz.x * z
-			var draw_h := csz.y * z
-			var origin := ((size - Vector2(draw_w, draw_h)) * 0.5).round()
-			return (origin + wpos * z).round()
-		var cam := owner_ui.get_camera_world_pos() if owner_ui != null else (csz * 0.5)
-		return ((wpos - cam) * z + size * 0.5).round()
-
-	func _gui_input(event: InputEvent) -> void:
-		if owner_ui == null:
-			return
-		if event is InputEventMouseButton:
-			var mb := event as InputEventMouseButton
-			if mb.button_index == MOUSE_BUTTON_LEFT:
-				if mb.pressed:
-					var hit := _hit_test(mb.position)
-					if not hit.is_empty():
-						var hk := str(hit["kind"])
-						if hk == "fulguiraptor":
-							owner_ui.select_fulguiraptor_tracker(true)
-						elif hk == "chrono_rift":
-							owner_ui.select_chrono_rift(str(hit["id"]), true)
-						elif hk == "roamer":
-							owner_ui.select_roamer_route(str(hit["id"]), true)
-						else:
-							var nid := str(hit["id"])
-							if nid == owner_ui.selected_node_id and not owner_ui.selected_fulguiraptor and owner_ui.selected_rift_id.is_empty() and OverworldManager.can_fast_travel_to_node(nid):
-								owner_ui.trigger_fast_travel(nid)
-							else:
-								owner_ui.select_node(nid, true)
-					elif not owner_ui.overview_mode:
-						owner_ui._dragging = true
-						owner_ui._drag_last_local = mb.position
-				else:
-					owner_ui._dragging = false
-		elif event is InputEventMouseMotion:
-			var mm := event as InputEventMouseMotion
-			if owner_ui._dragging and not owner_ui.overview_mode:
-				var delta_px := mm.position - owner_ui._drag_last_local
-				owner_ui._drag_last_local = mm.position
-				owner_ui._camera_target_pos = owner_ui._clamp_camera_pos(owner_ui._camera_target_pos - delta_px)
-				owner_ui._camera_world_pos = owner_ui._camera_target_pos
-				queue_redraw()
-			else:
-				# Live interactive mouse hover updates the carved-bronze tooltip card cleanly
-				var hover := _hit_test(mm.position)
-				if not hover.is_empty():
-					var hkey := "%s:%s" % [str(hover["kind"]), str(hover["id"])]
-					if hkey != owner_ui._last_hover_key:
-						owner_ui._last_hover_key = hkey
-						var hk := str(hover["kind"])
-						if hk == "fulguiraptor":
-							owner_ui.select_fulguiraptor_tracker(false)
-						elif hk == "chrono_rift":
-							owner_ui.select_chrono_rift(str(hover["id"]), false)
-						elif hk == "roamer":
-							owner_ui.select_roamer_route(str(hover["id"]), false)
-						else:
-							owner_ui.select_node(str(hover["id"]), false)
+		var origin := ((size - csz * z) * 0.5).round()
+		return (origin + wpos * z).round()
 
 	func _get_chrono_rift_screen_pos(rf: Dictionary) -> Vector2:
 		var base_sp := world_to_screen(rf.get("map_pos", Vector2(226.0, 172.0)) as Vector2)
 		if bool(rf.get("is_daily_rift", false)):
 			return base_sp.round()
-		# Offset slightly top-left of landmark pin so both landmark & rift vortex stay razor-clear
-		return (base_sp + Vector2(-5.0, -5.0)).round()
+		var pm := owner_ui.get_pin_screen_scale_multiplier() if owner_ui != null else 1.0
+		return (base_sp + Vector2(-5.0, -5.0) * pm).round()
 
 	func _get_static_legendary_screen_pos(lm: Dictionary) -> Vector2:
 		var base_sp := world_to_screen(lm.get("map_pos", Vector2(226.0, 172.0)) as Vector2)
-		# Offset slightly top-right of town/landmark pin so golden crown sits cleanly beside it
-		return (base_sp + Vector2(5.0, -5.0)).round()
+		var pm := owner_ui.get_pin_screen_scale_multiplier() if owner_ui != null else 1.0
+		return (base_sp + Vector2(5.0, -5.0) * pm).round()
 
 	func _hit_test(local_pos: Vector2) -> Dictionary:
 		if owner_ui == null:
 			return {}
+		var roamers_vis := owner_ui.is_layer_visible("roamers")
+		var legendaries_vis := owner_ui.is_layer_visible("legendaries")
+		var routes_vis := owner_ui.is_layer_visible("routes")
+		var towns_vis := owner_ui.is_layer_visible("towns")
+
 		# 1. Roaming Fulguiraptor Storm-Pin (highest priority)
-		if owner_ui.is_fulguiraptor_roaming_active():
+		if roamers_vis and owner_ui.is_fulguiraptor_roaming_active():
 			var fp := world_to_screen(owner_ui.get_fulguiraptor_world_pos())
 			if fp.distance_to(local_pos) < 10.0:
 				return { "kind": "fulguiraptor", "id": owner_ui.get_fulguiraptor_route_id() }
 
 		# 2. Chrono-Rift Vortex Portals
-		for rf in owner_ui.get_active_chrono_rift_markers():
-			var rp := _get_chrono_rift_screen_pos(rf)
-			if rp.distance_to(local_pos) < 9.0:
-				return { "kind": "chrono_rift", "id": str(rf.get("rift_id", "")) }
+		if legendaries_vis:
+			for rf in owner_ui.get_active_chrono_rift_markers():
+				var rp := _get_chrono_rift_screen_pos(rf)
+				if rp.distance_to(local_pos) < 9.0:
+					return { "kind": "chrono_rift", "id": str(rf.get("rift_id", "")) }
 
-		# 3. Static Original Legendary Crowns -> select their host map node
-		for lm in owner_ui.get_static_original_legendary_markers(false):
-			var lp := _get_static_legendary_screen_pos(lm)
-			if lp.distance_to(local_pos) < 8.0:
-				return { "kind": "node", "id": str(lm.get("zone_id", "")) }
+			# 3. Static Original Legendary Crowns -> select their host map node
+			for lm in owner_ui.get_static_original_legendary_markers(false):
+				var lp := _get_static_legendary_screen_pos(lm)
+				if lp.distance_to(local_pos) < 8.0:
+					return { "kind": "node", "id": str(lm.get("zone_id", "")) }
 
 		# 4. General Roamer Radar beacons
-		var r_entries := _get_roamer_beacons()
-		var best_rd := 10.0
-		var best_rid := ""
-		for re in r_entries:
-			var d := (re["pos"] as Vector2).distance_to(local_pos)
-			if d < best_rd:
-				best_rd = d
-				best_rid = str(re["route_id"])
-		if not best_rid.is_empty():
-			return { "kind": "roamer", "id": best_rid }
+		if roamers_vis:
+			var r_entries := _get_roamer_beacons()
+			var best_rd := 10.0
+			var best_rid := ""
+			for re in r_entries:
+				var d := (re["pos"] as Vector2).distance_to(local_pos)
+				if d < best_rd:
+					best_rd = d
+					best_rid = str(re["route_id"])
+			if not best_rid.is_empty():
+				return { "kind": "roamer", "id": best_rid }
 
 		# 5. Map Nodes (Core Archipelago + Routes 1-11 + Major POI Landmarks)
 		var best_d := 11.0
 		var best_nid := ""
 		for n in owner_ui.get_all_display_nodes():
+			var cat := str(n.get("pin_category", "town_hub"))
+			if cat == "route_trail" and not routes_vis:
+				continue
+			elif (cat == "triple_boss_shrine" or cat == "rift_facility") and not legendaries_vis:
+				continue
+			elif cat != "route_trail" and cat != "triple_boss_shrine" and cat != "rift_facility" and not towns_vis:
+				continue
 			var sp := world_to_screen(n.get("map_pos_vec", Vector2.ZERO) as Vector2)
 			var d := sp.distance_to(local_pos)
 			if d < best_d:
@@ -2103,28 +2938,6 @@ class _ArchipelagoCanvas extends Control:
 			})
 		return out
 
-	func _draw_dotted_bronze_ferry(pts_world: Array) -> void:
-		var dot_col := Color("#E2AE52")
-		var hi_col := Color("#FFF0B8")
-		var step_px := 5.0
-		var phase := fmod(floorf(_t * 6.0), step_px)
-		for i in range(pts_world.size() - 1):
-			var a_v: Array = pts_world[i] as Array
-			var b_v: Array = pts_world[i + 1] as Array
-			var p0 := world_to_screen(Vector2(float(a_v[0]), float(a_v[1])))
-			var p1 := world_to_screen(Vector2(float(b_v[0]), float(b_v[1])))
-			var dist := p0.distance_to(p1)
-			if dist < 1.0:
-				continue
-			var dir := (p1 - p0) / dist
-			var d := phase
-			var idx := 0
-			while d < dist:
-				var dp := (p0 + dir * d).round()
-				draw_rect(Rect2(dp - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), hi_col if (idx % 3 == 0) else dot_col)
-				d += step_px
-				idx += 1
-
 	func _draw_pixel_circle_outline(center: Vector2, radius_px: int, col: Color) -> void:
 		## Crisp 1px integer-snapped Bresenham pixel ring (zero antialiasing blur!).
 		if radius_px <= 0:
@@ -2150,49 +2963,16 @@ class _ArchipelagoCanvas extends Control:
 	func _draw() -> void:
 		if owner_ui == null:
 			return
+		# Sync MapCanvas (IslandTexture + 4 Marker Layers) pixel-for-pixel before drawing HUD overlays
+		owner_ui._sync_map_canvas_transform()
+
 		var fnt := MesozoicUIStyle.get_pixel_font()
-		var csz := OverworldManager.get_archipelago_canvas_size()
-		var z := _get_zoom()
+		var roamers_vis := owner_ui.is_layer_visible("roamers")
+		var legendaries_vis := owner_ui.is_layer_visible("legendaries")
+		var routes_vis := owner_ui.is_layer_visible("routes")
+		var towns_vis := owner_ui.is_layer_visible("towns")
 
-		# 0. Deep ocean backing + crisp TEXTURE_FILTER_NEAREST 5-Island Archipelago Map Texture
-		draw_rect(Rect2(Vector2.ZERO, size), Color("#0D233A"))
-		if owner_ui._map_texture != null:
-			var tl := world_to_screen(Vector2.ZERO)
-			var dst := Rect2(tl, (csz * z).round())
-			draw_texture_rect(owner_ui._map_texture, dst, false)
-
-		# 1. Dotted Bronze Ferry Routes across ocean channels
-		for fr in OverworldManager.get_ferry_routes():
-			var wps: Variant = fr.get("waypoints", [])
-			if wps is Array and (wps as Array).size() >= 2:
-				_draw_dotted_bronze_ferry(wps as Array)
-
-		# 2. Land Road Connections on each island
-		var drawn_edges: Dictionary = {}
-		var nodes := OverworldManager.get_all_map_nodes()
-		var node_map: Dictionary = {}
-		for n in nodes:
-			node_map[str(n["node_id"])] = n
-		for n in nodes:
-			var nid := str(n["node_id"])
-			var nreg := str(n.get("region_id", ""))
-			var p0 := world_to_screen(n.get("map_pos_vec", Vector2.ZERO) as Vector2)
-			for raw_adj in (n.get("adjacent_routes", []) as Array):
-				var aid := str(raw_adj)
-				if not node_map.has(aid):
-					continue
-				var an: Dictionary = node_map[aid] as Dictionary
-				if str(an.get("region_id", "")) != nreg:
-					continue
-				var ek := (nid + ":" + aid) if nid < aid else (aid + ":" + nid)
-				if drawn_edges.has(ek):
-					continue
-				drawn_edges[ek] = true
-				var p1 := world_to_screen(an.get("map_pos_vec", Vector2.ZERO) as Vector2)
-				draw_line(p0, p1, Color(0.08, 0.06, 0.05, 0.72), 2.0, false)
-				draw_line(p0, p1, Color("#E4A846"), 1.0, false)
-
-		# 3. Crisp 5-Island Region Banners
+		# 1. Crisp 5-Island Region Banners (rendered at native screen pixels for razor-sharp 4px font)
 		var active_rid := owner_ui.get_active_region_id()
 		for r in OverworldManager.get_archipelago_regions():
 			var rid := str(r.get("region_id", ""))
@@ -2216,129 +2996,77 @@ class _ArchipelagoCanvas extends Control:
 			draw_rect(box, r_col if is_cur else Color("#6E5436"), false, 1.0)
 			draw_string(fnt, Vector2(bx + 3.0, by + 6.0), tag_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color("#FFF8D0") if is_cur else r_col.lightened(0.25))
 
-		# 4. Base Map Node Pins (Town/Hub, Route Trails 1-11, Major POIs, Ferry Dock, 3-Head Shrines, Rift Facility)
+		# 2. Resolve Selection Anchor (pins themselves render inside MapCanvas/Layer_* — ZERO double-drawing!)
 		var sel_screen := Vector2.ZERO
 		var sel_label := ""
-		var pin_sz := 9.0 if owner_ui.overview_mode else 11.0
+		var pin_sz := roundf(9.0 * owner_ui.get_pin_screen_scale_multiplier())
 		var half_pin := Vector2(floorf(pin_sz * 0.5), floorf(pin_sz * 0.5))
-		var all_pins := owner_ui.get_all_display_nodes()
 
-		for n in all_pins:
-			var nid := str(n["node_id"])
-			var sp := world_to_screen(n.get("map_pos_vec", Vector2.ZERO) as Vector2)
-			if sp.x < -12.0 or sp.x > size.x + 12.0 or sp.y < -12.0 or sp.y > size.y + 12.0:
-				continue
-			var cat := str(n.get("pin_category", "town_hub"))
-			var icon_kind := cat
-			if cat == "triple_boss_shrine":
-				var bid := str(n.get("boss_id", "")).strip_edges().to_lower()
-				var rec := GameState.get_triple_boss_record(bid) if GameState != null else {}
-				if bool(rec.get("cleared", false)):
-					icon_kind = "triple_boss_shrine_cleared"
-			var host_id := str(n.get("fast_travel_host", nid))
-			var disc := OverworldManager.is_node_discovered(host_id)
-			var tex := WorldMapUI.get_pin_icon_texture(icon_kind)
-			var tint := Color.WHITE if disc else Color(0.62, 0.64, 0.72, 0.85)
-			var this_sz := (7.0 if owner_ui.overview_mode else 9.0) if cat == "route_trail" else pin_sz
-			var this_half := Vector2(floorf(this_sz * 0.5), floorf(this_sz * 0.5))
-			draw_texture_rect(tex, Rect2((sp - this_half).round(), Vector2(this_sz, this_sz)), false, tint)
+		if owner_ui.selected_roamer_route_id.is_empty() and owner_ui.selected_rift_id.is_empty() and not owner_ui.selected_fulguiraptor:
+			var sel_node := owner_ui.get_display_node(owner_ui.selected_node_id)
+			if not sel_node.is_empty():
+				var scat := str(sel_node.get("pin_category", "town_hub"))
+				var sel_vis := true
+				if scat == "route_trail":
+					sel_vis = routes_vis
+				elif scat == "triple_boss_shrine" or scat == "rift_facility":
+					sel_vis = legendaries_vis
+				else:
+					sel_vis = towns_vis
+				if sel_vis:
+					sel_screen = world_to_screen(sel_node.get("map_pos_vec", Vector2.ZERO) as Vector2)
+					sel_label = str(sel_node.get("short_label", owner_ui.selected_node_id.to_upper()))
 
-			# Current player indicator pip
-			if GameState != null and str(GameState.current_zone_id).to_lower() == nid:
-				draw_rect(Rect2((sp + Vector2(-2.0, -this_half.y - 3.0)).round(), Vector2(4.0, 2.0)), Color("#63E2FF"))
+		if legendaries_vis and not owner_ui.selected_rift_id.is_empty():
+			for rf in owner_ui.get_active_chrono_rift_markers():
+				if str(rf.get("rift_id", "")) == owner_ui.selected_rift_id:
+					sel_screen = _get_chrono_rift_screen_pos(rf)
+					sel_label = "CHRONO-RIFT (+SHINY)"
+					break
 
-			# Route Completion Gold Crown (7x7 nearest-neighbor #FFE14D / #D97706 above completed routes; unaffected by [F])
-			if owner_ui._tex_crown != null and (nid in owner_ui._completed_route_zones):
-				var crown_p := (sp + Vector2(-3.0, -this_half.y - 8.0)).round()
-				draw_texture_rect(owner_ui._tex_crown, Rect2(crown_p, Vector2(7.0, 7.0)), false, Color.WHITE)
-
-			if nid == owner_ui.selected_node_id and owner_ui.selected_roamer_route_id.is_empty() and owner_ui.selected_rift_id.is_empty() and not owner_ui.selected_fulguiraptor:
-				sel_screen = sp
-				sel_label = str(n.get("short_label", nid.to_upper()))
-
-		# 5. SECTION 1: Static Original Legendary Crown Markers (2-frame 1px bob every 0.45s; caught = 0.45 alpha + 5x5 #2EC4B6 check pip)
-		var crown_tex := owner_ui.resolve_legendary_marker_texture()
-		var check_pip_tex := WorldMapUI.get_pin_icon_texture("captured_check_pip")
-		var bob_step: float = -1.0 if (int(floorf(_t / 0.45)) % 2 == 1) else 0.0
-		var crown_sz := 9.0 if owner_ui.overview_mode else 11.0
-		var half_crown := Vector2(floorf(crown_sz * 0.5), floorf(crown_sz * 0.5))
-
-		for lm in owner_ui.get_static_original_legendary_markers(false):
-			var lp := _get_static_legendary_screen_pos(lm)
-			if lp.x < -14.0 or lp.x > size.x + 14.0 or lp.y < -14.0 or lp.y > size.y + 14.0:
-				continue
-			var is_caught := bool(lm.get("is_caught", false))
-			var draw_p := (lp + Vector2(0.0, 0.0 if is_caught else bob_step)).round()
-			var crown_tint := Color(1.0, 1.0, 1.0, 0.45) if is_caught else Color.WHITE
-			draw_texture_rect(crown_tex, Rect2((draw_p - half_crown).round(), Vector2(crown_sz, crown_sz)), false, crown_tint)
-			if is_caught:
-				var pip_pos := (draw_p + Vector2(half_crown.x - 3.0, half_crown.y - 3.0)).round()
-				draw_texture_rect(check_pip_tex, Rect2(pip_pos, Vector2(5.0, 5.0)), false, Color.WHITE)
-
-		# 6. SECTION 3: Chrono-Rift Swirling Violet-Cyan Vortex Portals (stepped 90° rotation every 0.25s!)
-		var vortex_frame: int = int(floorf(_t / 0.25)) % 4
-		var vortex_tex := owner_ui.resolve_rift_marker_texture(vortex_frame)
-		var vortex_sz := 9.0 if owner_ui.overview_mode else 11.0
-		var half_vortex := Vector2(floorf(vortex_sz * 0.5), floorf(vortex_sz * 0.5))
-
-		for rf in owner_ui.get_active_chrono_rift_markers():
-			var rfp := _get_chrono_rift_screen_pos(rf)
-			if rfp.x < -14.0 or rfp.x > size.x + 14.0 or rfp.y < -14.0 or rfp.y > size.y + 14.0:
-				continue
-			draw_texture_rect(vortex_tex, Rect2((rfp - half_vortex).round(), Vector2(vortex_sz, vortex_sz)), false, Color.WHITE)
-			if str(rf.get("rift_id", "")) == owner_ui.selected_rift_id:
-				sel_screen = rfp
-				sel_label = "CHRONO-RIFT (+SHINY)"
-
-		# 7. General Roamer Radar Rings (non-Fulguiraptor roamers)
+		# 3. Animated 1px Bresenham Roamer Radar Rings & Multi-Roamer Badges (synced to Layer_Roamers)
 		var step_p := 0.5 + 0.5 * sin(floorf(_t * 8.0) / 8.0 * 6.0)
-		var base_rr := 4.0 if owner_ui.overview_mode else 6.0
-		var pulse_rr := 2.0 if owner_ui.overview_mode else 3.0
-		for re in _get_roamer_beacons():
-			var rp: Vector2 = (re["pos"] as Vector2).round()
-			if rp.x < -14.0 or rp.x > size.x + 14.0 or rp.y < -14.0 or rp.y > size.y + 14.0:
-				continue
-			var r_grp: Array = re["roamers"] as Array
-			var r_rad := int(roundf(base_rr + step_p * pulse_rr))
-			_draw_pixel_circle_outline(rp, r_rad + 1, Color(0.06, 0.05, 0.04, 0.85))
-			_draw_pixel_circle_outline(rp, r_rad, Color("#FFF6C4").lerp(Color("#F4A236"), step_p))
-			draw_rect(Rect2(rp - Vector2(1.0, 1.0), Vector2(2.0, 2.0)), Color("#FFFCE0"))
-			if r_grp.size() > 1:
-				var cnt_s := str(r_grp.size())
-				draw_rect(Rect2((rp + Vector2(3.0, -7.0)).round(), Vector2(7.0, 7.0)), Color("#1A1B20"))
-				draw_rect(Rect2((rp + Vector2(3.0, -7.0)).round(), Vector2(7.0, 7.0)), Color("#FFE27A"), false, 1.0)
-				draw_string(fnt, (rp + Vector2(4.0, -1.0)).round(), cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color("#FFF6C4"))
-			if str(re["route_id"]) == owner_ui.selected_roamer_route_id:
-				sel_screen = rp
-				sel_label = "ROAMER RADAR (%d)" % r_grp.size()
+		if roamers_vis:
+			var base_rr := 4.0 if owner_ui.overview_mode else 6.0
+			var pulse_rr := 2.0 if owner_ui.overview_mode else 3.0
+			for re in _get_roamer_beacons():
+				var rp: Vector2 = (re["pos"] as Vector2).round()
+				if rp.x < -14.0 or rp.x > size.x + 14.0 or rp.y < -14.0 or rp.y > size.y + 14.0:
+					continue
+				var r_grp: Array = re["roamers"] as Array
+				var r_rad := int(roundf(base_rr + step_p * pulse_rr))
+				_draw_pixel_circle_outline(rp, r_rad + 1, Color(0.06, 0.05, 0.04, 0.85))
+				_draw_pixel_circle_outline(rp, r_rad, Color("#FFF6C4").lerp(Color("#F4A236"), step_p))
+				if r_grp.size() > 1:
+					var cnt_s := str(r_grp.size())
+					draw_rect(Rect2((rp + Vector2(3.0, -7.0)).round(), Vector2(7.0, 7.0)), Color("#1A1B20"))
+					draw_rect(Rect2((rp + Vector2(3.0, -7.0)).round(), Vector2(7.0, 7.0)), Color("#FFE27A"), false, 1.0)
+					draw_string(fnt, (rp + Vector2(4.0, -1.0)).round(), cnt_s, HORIZONTAL_ALIGNMENT_LEFT, -1, 4, Color("#FFF6C4"))
+				if str(re["route_id"]) == owner_ui.selected_roamer_route_id:
+					sel_screen = rp
+					sel_label = "ROAMER RADAR (%d)" % r_grp.size()
 
-		# 8. SECTION 2: Live Roaming Fulguiraptor Storm-Pin + Expanding 1px Concentric Radar Ring (1.2s cycle)
-		if owner_ui.is_fulguiraptor_roaming_active():
-			var fp := world_to_screen(owner_ui.get_fulguiraptor_world_pos()).round()
-			if fp.x >= -16.0 and fp.x <= size.x + 16.0 and fp.y >= -16.0 and fp.y <= size.y + 16.0:
-				var same_zone := owner_ui.is_player_in_fulguiraptor_zone()
-				var base_ring_col := Color("#E63946") if same_zone else Color("#63E2FF")
-				var accent_ring_col := Color("#FF8FA3") if same_zone else Color("#FFD166")
+			# 4. Expanding 1px Concentric Radar Rings (1.2s cycle) for Live Roaming Fulguiraptor (icon renders in Layer_Roamers)
+			if owner_ui.is_fulguiraptor_roaming_active():
+				var fp := world_to_screen(owner_ui.get_fulguiraptor_world_pos()).round()
+				if fp.x >= -16.0 and fp.x <= size.x + 16.0 and fp.y >= -16.0 and fp.y <= size.y + 16.0:
+					var same_zone := owner_ui.is_player_in_fulguiraptor_zone()
+					var base_ring_col := Color("#E63946") if same_zone else Color("#63E2FF")
+					var accent_ring_col := Color("#FF8FA3") if same_zone else Color("#FFD166")
 
-				# Dual-phase expanding 1px concentric pixel radar rings (1.2s cycle)
-				for phase_off in [0.0, 0.6]:
-					var prog := fmod(_t + phase_off, 1.2) / 1.2
-					var rad_px := int(roundf(5.0 + prog * 9.0))
-					var alpha := clampf(1.0 - prog * 0.80, 0.18, 0.96)
-					var r_col := base_ring_col.lerp(accent_ring_col, 1.0 - prog)
-					r_col.a = alpha
-					_draw_pixel_circle_outline(fp, rad_px, r_col)
+					for phase_off in [0.0, 0.6]:
+						var prog := fmod(_t + phase_off, 1.2) / 1.2
+						var rad_px := int(roundf(5.0 + prog * 9.0))
+						var alpha := clampf(1.0 - prog * 0.80, 0.18, 0.96)
+						var r_col := base_ring_col.lerp(accent_ring_col, 1.0 - prog)
+						r_col.a = alpha
+						_draw_pixel_circle_outline(fp, rad_px, r_col)
 
-				var storm_tex := owner_ui.resolve_roamer_marker_texture()
-				var storm_sz := 11.0
-				var half_storm := Vector2(5.0, 5.0)
-				draw_texture_rect(storm_tex, Rect2((fp - half_storm).round(), Vector2(storm_sz, storm_sz)), false, Color.WHITE)
+					if owner_ui.selected_fulguiraptor:
+						sel_screen = fp
+						sel_label = "FULGUIRAPTOR — SAME ZONE!" if same_zone else "ROAMING FULGUIRAPTOR"
 
-				if owner_ui.selected_fulguiraptor:
-					sel_screen = fp
-					sel_label = "FULGUIRAPTOR — SAME ZONE!" if same_zone else "ROAMING FULGUIRAPTOR"
-
-		# 9. Golden Corner-Bracket Selection Reticle + Floating Integer-Snapped Nameplate
+		# 5. Golden Corner-Bracket Selection Reticle + Floating Integer-Snapped Nameplate
 		if not sel_label.is_empty():
 			var pad := roundf(half_pin.x + 3.0 + step_p * 1.0)
 			var c_col := Color("#FF6B78") if (owner_ui.selected_fulguiraptor and owner_ui.is_player_in_fulguiraptor_zone()) else Color("#FFF0A0")
@@ -2349,7 +3077,8 @@ class _ArchipelagoCanvas extends Control:
 					draw_line(corner, (corner - Vector2(0.0, cy_s * 3.0)).round(), c_col, 1.0, false)
 			var ltw := fnt.get_string_size(sel_label, HORIZONTAL_ALIGNMENT_LEFT, -1, 5).x
 			var lx := clampf(roundf(sel_screen.x - ltw * 0.5 - 3.0), 3.0, maxf(3.0, size.x - ltw - 9.0))
-			var ly := roundf(sel_screen.y - pad - 12.0)
+			var crown_lift := 9.0 if (routes_vis and owner_ui.selected_roamer_route_id.is_empty() and owner_ui.selected_rift_id.is_empty() and not owner_ui.selected_fulguiraptor and (owner_ui.selected_node_id in owner_ui._completed_route_zones)) else 0.0
+			var ly := roundf(sel_screen.y - pad - 12.0 - crown_lift)
 			if ly < 11.0:
 				ly = roundf(sel_screen.y + pad + 3.0)
 			var lbox := Rect2(lx, ly, roundf(ltw + 6.0), 10.0)

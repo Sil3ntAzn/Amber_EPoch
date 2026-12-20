@@ -73,7 +73,58 @@ func _setup_particles() -> void:
 
 func set_emission_extents(extents: Vector2) -> void:
 	if _ambient_particles:
+		_ambient_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_RECTANGLE
 		_ambient_particles.emission_rect_extents = extents
+
+
+func set_ring_emission(inner_radius: float = 26.0, outer_radius: float = 44.0, aspect: Vector2 = Vector2.ONE, ring_samples: int = 32) -> void:
+	## Configures both ambient twinkles and the entry burst to spawn along a hollow
+	## perimeter ring around the silhouette so sparkles never cluster over the face.
+	var r_in := maxf(4.0, inner_radius)
+	var r_out := maxf(r_in + 2.0, outer_radius)
+	var count := maxi(12, ring_samples)
+
+	var amb_pts := PackedVector2Array()
+	var amb_norms := PackedVector2Array()
+	var burst_pts := PackedVector2Array()
+	var burst_norms := PackedVector2Array()
+
+	for i in range(count):
+		var angle := (TAU * float(i)) / float(count)
+		var dir := Vector2(cos(angle), sin(angle))
+		# Deterministic staggered radii across [r_in, r_out] (hollow core strictly >= r_in)
+		var t_rad := float((i * 5) % 4) / 3.0
+		var r := lerpf(r_in, r_out, t_rad)
+		amb_pts.append(Vector2(dir.x * r * aspect.x, dir.y * r * aspect.y))
+		amb_norms.append(dir)
+
+		var r_b := lerpf(r_in, r_in + (r_out - r_in) * 0.35, float(i % 2))
+		burst_pts.append(Vector2(dir.x * r_b * aspect.x, dir.y * r_b * aspect.y))
+		burst_norms.append(dir)
+
+	if _ambient_particles:
+		_ambient_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_DIRECTED_POINTS
+		_ambient_particles.emission_points = amb_pts
+		_ambient_particles.emission_normals = amb_norms
+		_ambient_particles.spread = 24.0
+		_ambient_particles.initial_velocity_min = 4.0
+		_ambient_particles.initial_velocity_max = 12.0
+		_ambient_particles.gravity = Vector2(0.0, -6.0)
+		_ambient_particles.scale_amount_min = 0.85
+		_ambient_particles.scale_amount_max = 1.25
+
+	if _burst_particles:
+		_burst_particles.emission_shape = CPUParticles2D.EMISSION_SHAPE_DIRECTED_POINTS
+		_burst_particles.emission_points = burst_pts
+		_burst_particles.emission_normals = burst_norms
+		_burst_particles.spread = 18.0
+		_burst_particles.initial_velocity_min = 24.0
+		_burst_particles.initial_velocity_max = 42.0
+		_burst_particles.damping_min = 75.0
+		_burst_particles.damping_max = 95.0
+		_burst_particles.gravity = Vector2.ZERO
+		_burst_particles.scale_amount_min = 1.1
+		_burst_particles.scale_amount_max = 1.55
 
 
 func set_ambient_active(active: bool) -> void:
