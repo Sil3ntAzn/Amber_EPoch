@@ -80,6 +80,25 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"epoch_citadel": "obsidian_peak",
 }
 
+const ROUTE_ENCOUNTERS_PATH: String = "res://data/route_encounters.json"
+const ACT1_ORIGINAL_WEIGHT_RATIO: float = 0.70
+const ACT1_ROUTE_TO_ENCOUNTER_KEY: Dictionary = {
+	"route_1": "route_1_triassic_basin",
+	"route_1_grass": "route_1_triassic_basin",
+	"route1_grass": "route_1_triassic_basin",
+	"route1": "route_1_triassic_basin",
+	"route_1_triassic_basin": "route_1_triassic_basin",
+	"cycad_trail": "route_1_triassic_basin",
+	"triassic_basin": "route_1_triassic_basin",
+	"route_2": "route_2_triassic_basin",
+	"route_2_triassic_basin": "route_2_triassic_basin",
+	"route_3": "route_3_amber_canopy",
+	"route_3_amber_canopy": "route_3_amber_canopy",
+	"sunlit_canopy": "route_3_amber_canopy",
+}
+
+static var _route_encounters_cache: Dictionary = {}
+
 const NIGHT_HELD_ITEM_BONUS: float = 0.10
 
 const NIGHT_WILD_HELD_ITEMS: Array[String] = [
@@ -95,22 +114,23 @@ const NIGHT_WILD_HELD_ITEMS: Array[String] = [
 ## Note: cycad_trail daytime pool uses `time_filter = "day"`, so at Night this exact 50/50 Night Override replaces it!
 const NOCTURNAL_HABITAT_POOLS: Dictionary = {
 	"fernhollow_camp": [
-		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 6,  "weight": 25, "time_filter": "night" },
-		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 6,  "weight": 15, "time_filter": "night" },
-		{ "species_id": "amberglow", "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
-		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 6,  "weight": 20, "time_filter": "night" },
-		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 6,  "weight": 15, "time_filter": "night" },
-		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
+		# Act 1 Night Override: 70% Original Amber Epoch + 30% Ported Pokémon
+		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 6,  "weight": 32, "time_filter": "night" },
+		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 6,  "weight": 22, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 4,  "max_lvl": 6,  "weight": 16, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 6,  "weight": 8,  "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 6,  "weight": 7,  "time_filter": "night" },
 		{ "species_id": "gastly",    "min_lvl": 4,  "max_lvl": 6,  "weight": 5,  "time_filter": "night" },
 	],
 	"cycad_trail": [
-		# Route 1 — Night Override (Lv. 4-7): 50% Original Amber Epoch + 50% Canon Pokémon!
-		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 7,  "weight": 25, "time_filter": "night" },
-		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 7,  "weight": 15, "time_filter": "night" },
-		{ "species_id": "amberglow", "min_lvl": 5,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
-		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 7,  "weight": 20, "time_filter": "night" },
-		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 7,  "weight": 15, "time_filter": "night" },
-		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
+		# Route 1-2 Night Override (Lv. 4-7): 70% Original Amber Epoch + 30% Ported Pokémon!
+		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 7,  "weight": 32, "time_filter": "night" },
+		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 7,  "weight": 22, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 5,  "max_lvl": 7,  "weight": 16, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 7,  "weight": 8,  "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 7,  "weight": 7,  "time_filter": "night" },
 		{ "species_id": "gastly",    "min_lvl": 5,  "max_lvl": 7,  "weight": 5,  "time_filter": "night" },
 	],
 	"amber_marsh": [
@@ -126,10 +146,11 @@ const NOCTURNAL_HABITAT_POOLS: Dictionary = {
 		{ "species_id": "staryu",    "min_lvl": 15, "max_lvl": 20, "weight": 16, "time_filter": "night" },
 	],
 	"sunlit_canopy": [
-		{ "species_id": "amberglow", "min_lvl": 18, "max_lvl": 24, "weight": 20, "time_filter": "night" },
-		{ "species_id": "pteravolt", "min_lvl": 19, "max_lvl": 24, "weight": 20, "time_filter": "night" },
-		{ "species_id": "hoothoot",  "min_lvl": 18, "max_lvl": 23, "weight": 16, "time_filter": "night" },
-		{ "species_id": "spinarak",  "min_lvl": 18, "max_lvl": 23, "weight": 16, "time_filter": "night" },
+		# Route 3 Night Override: 70% Original Amber Epoch + 30% Ported Pokémon
+		{ "species_id": "amberglow", "min_lvl": 18, "max_lvl": 24, "weight": 38, "time_filter": "night" },
+		{ "species_id": "pteravolt", "min_lvl": 19, "max_lvl": 24, "weight": 32, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 18, "max_lvl": 23, "weight": 15, "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 18, "max_lvl": 23, "weight": 15, "time_filter": "night" },
 	],
 	"basalt_caldera": [
 		{ "species_id": "velorix",   "min_lvl": 24, "max_lvl": 31, "weight": 24, "time_filter": "night" },
@@ -355,6 +376,51 @@ static func _compute_pool_level_bounds(pool: Array[Dictionary], default_min: int
 	return Vector2i(min_lv, max_lv)
 
 
+static func _get_route_encounters_data() -> Dictionary:
+	if _route_encounters_cache.is_empty() and FileAccess.file_exists(ROUTE_ENCOUNTERS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROUTE_ENCOUNTERS_PATH))
+		if parsed is Dictionary:
+			_route_encounters_cache = parsed as Dictionary
+	return _route_encounters_cache
+
+
+static func get_act1_original_weight_ratio(zone_id: String, hours_override: float = -1.0) -> float:
+	## Computes the exact weight share held by original Amber Epoch prehistoric species in a zone.
+	var pool := get_effective_habitat_pool(zone_id, hours_override)
+	var orig_w := 0
+	var total_w := 0
+	for item in pool:
+		var w := maxi(1, int(item.get("weight", 1)))
+		total_w += w
+		if is_original_mesozoic_species(str(item.get("species_id", ""))):
+			orig_w += w
+	return float(orig_w) / float(maxi(1, total_w))
+
+
+static func _pick_ported_species_from_route_pool(raw_zone_id: String, fallback_species_id: String) -> String:
+	var rz := raw_zone_id.strip_edges().to_lower()
+	if not ACT1_ROUTE_TO_ENCOUNTER_KEY.has(rz):
+		return fallback_species_id
+	var rk := str(ACT1_ROUTE_TO_ENCOUNTER_KEY[rz])
+	var data := _get_route_encounters_data()
+	var pool_raw: Variant = data.get(rk, [])
+	if not (pool_raw is Array) or (pool_raw as Array).is_empty():
+		return fallback_species_id
+	var valid_ported: Array[String] = []
+	for raw_sid in (pool_raw as Array):
+		var sid := str(raw_sid).strip_edges().to_lower()
+		if sid.is_empty() or is_starter_species(sid) or is_original_mesozoic_species(sid):
+			continue
+		if GameState != null and GameState.has_species(sid):
+			valid_ported.append(sid)
+	if valid_ported.is_empty():
+		return fallback_species_id
+	# 50% curated iconic route Pokémon, 50% full route_encounters.json ported pool (all inside the 30% ported slice!)
+	if randf() < 0.50:
+		return valid_ported[randi() % valid_ported.size()]
+	return fallback_species_id
+
+
 static func roll_habitat_encounter(
 	zone_id: String = "",
 	shiny_odds: int = 4096,
@@ -438,6 +504,8 @@ static func roll_habitat_encounter(
 			break
 
 	var sp_id := str(chosen.get("species_id", "microrapt")).strip_edges().to_lower()
+	if not is_original_mesozoic_species(sp_id) and ACT1_ROUTE_TO_ENCOUNTER_KEY.has(zone_id.strip_edges().to_lower()):
+		sp_id = _pick_ported_species_from_route_pool(zone_id, sp_id)
 	if is_starter_species(sp_id) or (GameState != null and not GameState.has_species(sp_id)):
 		push_warning("[HabitatEncounterTables] Invalid or starter roll '%s' in '%s' — substituting 'microrapt'." % [sp_id, key])
 		sp_id = "microrapt"

@@ -203,10 +203,12 @@ func _run_all() -> void:
 	OfficialAudioLoaderScript.clear_cache()
 	var override_path: String = OfficialAudioLoaderScript.resolve_stream_path("bgm", tmp_name)
 	var override_stream: AudioStream = OfficialAudioLoaderScript.load_stream("bgm", tmp_name)
+	var bgm_loop_ok: bool = (override_stream is AudioStreamWAV and (override_stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_FORWARD)
 	var am_sees_override: bool = AudioManager != null and AudioManager._has_registered_bgm_cue(tmp_name)
 	var stream_play_ok := false
 	var sfx_stream_ok := false
 	var cry_stream: AudioStream = OfficialAudioLoaderScript.load_stream("cries", "giratina")
+	var cry_noloop_ok: bool = (cry_stream is AudioStreamOggVorbis and not (cry_stream as AudioStreamOggVorbis).loop) or (cry_stream is AudioStreamWAV and (cry_stream as AudioStreamWAV).loop_mode == AudioStreamWAV.LOOP_DISABLED)
 	var async_cry_hit := [false]
 	OfficialAudioLoaderScript.fetch_cry_async(self, "giratina", func(s: AudioStream) -> void:
 		async_cry_hit[0] = (s != null)
@@ -220,9 +222,9 @@ func _run_all() -> void:
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(tmp_path))
 	OfficialAudioLoaderScript.clear_cache()
 	_check(
-		bundled_stream != null and cry_stream != null and bool(async_cry_hit[0]) and override_path == tmp_path and override_stream != null and am_sees_override and stream_play_ok and sfx_stream_ok,
-		"OfficialAudioLoader (bgm/cries/fetch_cry_async/user://custom_audio) + AudioManager.play_bgm & play_sfx(stream)",
-		"bundled=%s cry=%s async_cry=%s override_path=%s am_hook=%s bgm_play=%s sfx_play=%s" % [str(bundled_stream != null), str(cry_stream != null), str(async_cry_hit[0]), override_path, str(am_sees_override), str(stream_play_ok), str(sfx_stream_ok)]
+		bundled_stream != null and cry_stream != null and bgm_loop_ok and cry_noloop_ok and bool(async_cry_hit[0]) and override_path == tmp_path and override_stream != null and am_sees_override and stream_play_ok and sfx_stream_ok,
+		"OfficialAudioLoader (bgm auto-loop / cries no-loop / fetch_cry_async / user://custom_audio) + AudioManager",
+		"bundled=%s bgm_loop=%s cry_noloop=%s async_cry=%s am_hook=%s bgm_play=%s sfx_play=%s" % [str(bundled_stream != null), str(bgm_loop_ok), str(cry_noloop_ok), str(async_cry_hit[0]), str(am_sees_override), str(stream_play_ok), str(sfx_stream_ok)]
 	)
 
 	print("CANON DOMAINS SUMMARY: %d passed | %d failed" % [_passed, _failed])

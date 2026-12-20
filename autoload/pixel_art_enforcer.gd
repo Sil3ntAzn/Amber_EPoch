@@ -13,6 +13,12 @@ const GEN5_PIXEL_OUTLINE_SHADER_PATH: String = "res://shaders/gen5_pixel_outline
 const DEFAULT_GEN5_TARGET_WIDTH: float = 480.0
 const DEFAULT_OUTLINE_THRESHOLD: float = 0.16
 const DEFAULT_OUTLINE_STRENGTH: float = 0.45
+const MAX_PIXEL_OUTLINE_LAYER: int = 1
+const MIN_UI_CANVAS_LAYER: int = 10
+
+const _PROTECTED_UI_LAYER_TOKENS: PackedStringArray = [
+	"battlehud", "dialogue", "hudtoast", "worldmap", "pausemenu", "amberbox", "storagebox",
+]
 
 var gen5_pixel_outline_enabled: bool = true
 var _gen5_outline_shader: Shader = null
@@ -62,9 +68,11 @@ func attach_gen5_pixel_outline_pass(
 		return null
 
 	var res := target_resolution if (target_resolution.x > 0.0 and target_resolution.y > 0.0) else compute_aspect_matched_resolution()
+	# Strictly lock pixel-snap post-process layer <= 1 (default -1), guaranteed below all UI CanvasLayers (layer >= 10)
+	var safe_layer := clampi(canvas_layer_index, -1, MAX_PIXEL_OUTLINE_LAYER)
 	var existing := stage_node.get_node_or_null("Gen5PixelOutlineLayer") as CanvasLayer
 	if existing != null:
-		existing.layer = canvas_layer_index
+		existing.layer = safe_layer
 		existing.visible = gen5_pixel_outline_enabled
 		var ex_rect := existing.get_node_or_null("Gen5PixelOutlineRect") as ColorRect
 		if ex_rect != null and ex_rect.material is ShaderMaterial:
@@ -76,7 +84,7 @@ func attach_gen5_pixel_outline_pass(
 
 	var cl := CanvasLayer.new()
 	cl.name = "Gen5PixelOutlineLayer"
-	cl.layer = canvas_layer_index
+	cl.layer = safe_layer
 	cl.visible = gen5_pixel_outline_enabled
 	cl.add_to_group("gen5_pixel_outline_layers")
 
@@ -128,6 +136,23 @@ func _walk_and_enforce(node: Node) -> void:
 
 
 func _enforce_on_node(node: Node) -> void:
+	# 0. Keep pixel-snap CanvasLayers <= 1 and protected UI CanvasLayers >= 10
+	if node is CanvasLayer:
+		var cl := node as CanvasLayer
+		var cl_low := cl.name.to_lower()
+		if cl_low == "gen5pixeloutlinelayer" or cl.is_in_group("gen5_pixel_outline_layers"):
+			if cl.layer > MAX_PIXEL_OUTLINE_LAYER:
+				cl.layer = MAX_PIXEL_OUTLINE_LAYER
+		else:
+			var is_ui_layer := cl.is_in_group("overworld_hud") or cl.is_in_group("ui_hud")
+			if not is_ui_layer:
+				for tok in _PROTECTED_UI_LAYER_TOKENS:
+					if cl_low.contains(tok):
+						is_ui_layer = true
+						break
+			if is_ui_layer and cl.layer < MIN_UI_CANVAS_LAYER:
+				cl.layer = MIN_UI_CANVAS_LAYER
+
 	# 1. Force crisp nearest-neighbor on all 2D & UI nodes
 	if node is CanvasItem:
 		(node as CanvasItem).texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

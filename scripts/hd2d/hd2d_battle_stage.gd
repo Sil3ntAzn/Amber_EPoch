@@ -196,6 +196,9 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 	## jurassic_canopy, storm_glass_deck, kpg_crater, epoch_observatory.
 	var clean_theme := theme_id.strip_edges().to_lower()
 	if not LightingManager.VALID_ARENA_THEMES.has(clean_theme):
+		var mapped_atmo: Dictionary = LightingManager.resolve_zone_atmosphere("", clean_theme, { "habitat": clean_theme })
+		clean_theme = str(mapped_atmo.get("arena_theme", "meadow_clearing"))
+	if not LightingManager.VALID_ARENA_THEMES.has(clean_theme):
 		clean_theme = "meadow_clearing"
 	active_arena_theme = clean_theme
 

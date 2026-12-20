@@ -14,6 +14,8 @@ signal chimera_phase_changed(phase: int, hazard_preset_id: String)
 ## BattleHUD (move disabling, weather badge, entry hazard badges), transparent Gen 5 sprites
 ## from BW2SpriteAtlas, tiled BW2 battleground, weather VFX, HP lag trails, and Paleodex.
 
+const OfficialAudioLoaderScript := preload("res://scripts/audio/official_audio_loader.gd")
+
 const HELD_ITEM_CYCLE: Array[String] = [
 	"",
 	"amulet_coin",
@@ -2258,6 +2260,13 @@ func _revert_all_active_prml_forms() -> void:
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 
 
+func start_battle(payload: Dictionary) -> void:
+	## Direct public battle entry point supporting payload["habitat"] and payload["battle_bgm"].
+	if GameState != null:
+		GameState.pending_battle_context = payload.duplicate(true)
+	_start_new_encounter()
+
+
 func _start_new_encounter() -> void:
 	_battle_over = false
 	_used_tactical_swap_this_battle = false
@@ -2307,7 +2316,10 @@ func _start_new_encounter() -> void:
 	_battle_exit_resolved = false
 	battle_controller.enemy_roster_remaining = 0
 
-	var ctx_habitat := str(_battle_context.get("habitat_id", GameState.current_habitat_id))
+	var payload_hab := str(_battle_context.get("habitat", "")).strip_edges()
+	var ctx_habitat := payload_hab if not payload_hab.is_empty() else str(_battle_context.get("habitat_id", GameState.current_habitat_id)).strip_edges()
+	if ctx_habitat.is_empty():
+		ctx_habitat = GameState.current_habitat_id
 	var ctx_weather := int(_battle_context.get("weather", GameState.current_overworld_weather))
 	var mode := str(_battle_context.get("mode", "trainer" if bool(_battle_context.get("is_trainer_battle", false)) else "wild"))
 	if bool(_battle_context.get("is_trainer_battle", false)):
@@ -2539,7 +2551,19 @@ func _start_new_encounter() -> void:
 				AudioManager.prepare_triple_boss_intro_audio(_triple_boss_fusion_id)
 				_launch_triple_boss_intro_cutin(_triple_boss_fusion_id)
 		else:
-			AudioManager.enter_battle_audio(_battle_context)
+			var req_battle_bgm := str(_battle_context.get("battle_bgm", "")).strip_edges()
+			var loaded_battle_bgm: AudioStream = null
+			if not req_battle_bgm.is_empty():
+				loaded_battle_bgm = OfficialAudioLoaderScript.load_stream("bgm", req_battle_bgm, true)
+			if loaded_battle_bgm != null and AudioManager.has_method("play_bgm"):
+				AudioManager.stop_ambient_loop(0.35)
+				AudioManager.bookmark_overworld_bgm()
+				AudioManager.set_low_hp_alert(false)
+				AudioManager.set_battle_intensity("normal")
+				AudioManager.current_scenario = AudioManager.resolve_battle_scenario(_battle_context)
+				AudioManager.play_bgm(loaded_battle_bgm, true)
+			else:
+				AudioManager.enter_battle_audio(_battle_context)
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if is_instance_valid(arena_environment):
 		arena_environment.apply_habitat(ctx_habitat, ctx_weather, GameState.active_weather == GameState.Weather.NONE)
@@ -2558,9 +2582,8 @@ func _start_new_encounter() -> void:
 	if is_instance_valid(hd2d_stage):
 		var ctx_zone := str(_battle_context.get("zone_id", GameState.current_zone_id))
 		var atmo: Dictionary = LightingManager.resolve_zone_atmosphere(ctx_zone, ctx_habitat, _battle_context)
-		var resolved_theme: String = str(_battle_context.get("arena_environment_id", _battle_context.get("arena_theme", ""))).strip_edges().to_lower()
-		if resolved_theme.is_empty():
-			resolved_theme = str(atmo.get("arena_theme", "meadow_clearing"))
+		var explicit_arena := str(_battle_context.get("arena_environment_id", _battle_context.get("arena_theme", ""))).strip_edges().to_lower()
+		var resolved_theme: String = explicit_arena if LightingManager.VALID_ARENA_THEMES.has(explicit_arena) else str(atmo.get("arena_theme", "meadow_clearing"))
 		var resolved_light: String = str(_battle_context.get("lighting_preset", "")).strip_edges().to_upper()
 		if resolved_light.is_empty():
 			resolved_light = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))

@@ -57,34 +57,39 @@ static func resolve_stream_path(subfolder: String, base_name: String) -> String:
 	return ""
 
 
-static func load_user_override(subfolder: String, base_name: String) -> AudioStream:
+static func load_user_override(subfolder: String, base_name: String, loop: bool = false) -> AudioStream:
 	var user_path := resolve_user_override_path(subfolder, base_name)
 	if user_path.is_empty():
 		return null
+	var sub := subfolder.strip_edges().trim_prefix("/").trim_suffix("/").to_lower()
+	var should_loop := loop or sub == "bgm"
 	if _user_stream_cache.has(user_path):
 		var cached: Variant = _user_stream_cache[user_path]
 		if cached is AudioStream:
-			return cached as AudioStream
+			var cs := cached as AudioStream
+			_apply_loop(cs, should_loop)
+			return cs
 	var ext := "." + user_path.get_extension().to_lower()
-	var stream := _load_external_audio(user_path, ext)
+	var stream := _load_external_audio(user_path, ext, should_loop)
 	if stream != null:
 		_user_stream_cache[user_path] = stream
 	return stream
 
 
-static func load_stream(subfolder: String, base_name: String) -> AudioStream:
+static func load_stream(subfolder: String, base_name: String, loop: bool = false) -> AudioStream:
 	var norm := _normalize_base_name(base_name)
 	if norm.is_empty():
 		return null
 
 	var sub := subfolder.strip_edges().trim_prefix("/").trim_suffix("/")
+	var should_loop := loop or sub.to_lower() == "bgm"
 	var subs: Array[String] = [sub]
 	if sub == "cries":
 		subs.append("cries/pokemon")
 
 	# 1. Check user://custom_audio/<subfolder>/<base_name>.* (runtime drop-in override)
 	for candidate_sub in subs:
-		var override_stream := load_user_override(candidate_sub, norm)
+		var override_stream := load_user_override(candidate_sub, norm, should_loop)
 		if override_stream != null:
 			return override_stream
 
@@ -95,6 +100,7 @@ static func load_stream(subfolder: String, base_name: String) -> AudioStream:
 			if ResourceLoader.exists(res_path):
 				var bundled := ResourceLoader.load(res_path) as AudioStream
 				if bundled != null:
+					_apply_loop(bundled, should_loop)
 					return bundled
 
 	return null
@@ -138,12 +144,8 @@ static func _request_showdown_cry(owner: Node, species_key: String, clean_slug: 
 		if is_instance_valid(http):
 			http.queue_free()
 		if res == HTTPRequest.RESULT_SUCCESS and code == 200 and FileAccess.file_exists(save_path):
-			var stream := _load_external_audio(save_path, ext)
+			var stream := _load_external_audio(save_path, ext, false)
 			if stream != null:
-				if stream is AudioStreamOggVorbis:
-					(stream as AudioStreamOggVorbis).loop = false
-				elif stream is AudioStreamMP3:
-					(stream as AudioStreamMP3).loop = false
 				_user_stream_cache[save_path] = stream
 				if on_ready.is_valid():
 					on_ready.call(stream)
@@ -160,7 +162,7 @@ static func _request_showdown_cry(owner: Node, species_key: String, clean_slug: 
 		http.queue_free()
 
 
-static func _load_external_audio(path: String, ext: String) -> AudioStream:
+static func _load_external_audio(path: String, ext: String, loop: bool = false) -> AudioStream:
 	if not FileAccess.file_exists(path):
 		return null
 	var bytes := FileAccess.get_file_as_bytes(path)
@@ -170,20 +172,41 @@ static func _load_external_audio(path: String, ext: String) -> AudioStream:
 	if bytes[0] == 60: # '<'
 		return null
 
+	var stream: AudioStream = null
 	match ext.to_lower():
 		".ogg":
 			if bytes[0] != 79 or bytes[1] != 103 or bytes[2] != 103 or bytes[3] != 83: # "OggS"
 				return null
-			return AudioStreamOggVorbis.load_from_file(path)
+			stream = AudioStreamOggVorbis.load_from_file(path)
 		".mp3":
 			var mp3 := AudioStreamMP3.new()
 			mp3.data = bytes
-			return mp3
+			stream = mp3
 		".wav":
 			var parsed_wav := AudioStreamWAV.load_from_file(path)
 			if parsed_wav != null:
-				return parsed_wav
-			var wav := AudioStreamWAV.new()
-			wav.data = bytes
-			return wav
-	return null
+				stream = parsed_wav
+			else:
+				var wav := AudioStreamWAV.new()
+				wav.data = bytes
+				stream = wav
+
+	_apply_loop(stream, loop)
+	return stream
+
+
+static func _apply_loop(stream: AudioStream, loop: bool) -> void:
+	if stream == null:
+		return
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = loop
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = loop
+	elif stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD if loop else AudioStreamWAV.LOOP_DISABLED
+		if loop and wav.loop_end <= 0 and not wav.data.is_empty():
+			var bps: int = 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+			var ch: int = 2 if wav.stereo else 1
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.data.size() / maxi(1, bps * ch))

@@ -219,13 +219,16 @@ static func resolve_zone_atmosphere(
 	var explicit_light := str(battle_context.get("lighting_preset", "")).strip_edges().to_upper()
 	var explicit_theme := str(battle_context.get("arena_theme", "")).strip_edges().to_lower()
 
-	var z := str(battle_context.get("zone_id", zone_id)).strip_edges().to_lower()
-	if z.is_empty() and GameState != null:
-		z = str(GameState.current_zone_id).strip_edges().to_lower()
-	var h := str(battle_context.get("habitat_id", habitat_id)).strip_edges().to_lower()
+	var payload_h := str(battle_context.get("habitat", "")).strip_edges().to_lower()
+	var z := ""
+	if payload_h.is_empty():
+		z = str(battle_context.get("zone_id", zone_id)).strip_edges().to_lower()
+		if z.is_empty() and GameState != null:
+			z = str(GameState.current_zone_id).strip_edges().to_lower()
+	var h := payload_h if not payload_h.is_empty() else str(battle_context.get("habitat_id", habitat_id)).strip_edges().to_lower()
 	var trial_id := str(battle_context.get("trial_id", "")).strip_edges().to_lower()
 	var trainer_s := str(battle_context.get("trainer_name", "")).strip_edges().to_lower()
-	var combined := "%s %s %s %s" % [z, h, trial_id, trainer_s]
+	var combined := "%s %s %s %s" % [h, z, trial_id, trainer_s]
 
 	var light_id := "DAYLIGHT_MORNING"
 	var theme_id := "meadow_clearing"
@@ -233,10 +236,10 @@ static func resolve_zone_atmosphere(
 	if bool(battle_context.get("is_chimera_climax", false)) or combined.contains("kpg") or combined.contains("crater") or combined.contains("chimera") or combined.contains("extinction"):
 		light_id = "NIGHT_ECLIPSE"
 		theme_id = "kpg_crater"
-	elif combined.contains("citadel") or combined.contains("observatory") or combined.contains("council") or combined.contains("champion"):
+	elif combined.contains("citadel") or combined.contains("observatory") or combined.contains("council") or combined.contains("champion") or combined.contains("ossuary") or combined.contains("drakeperch") or combined.contains("spire"):
 		light_id = "NIGHT_CITADEL"
 		theme_id = "epoch_observatory"
-	elif combined.contains("storm_glass") or combined.contains("lattice") or combined.contains("stormcrest") or combined.contains("sera") or combined.contains("voltrax") or combined.contains("rift"):
+	elif combined.contains("storm_glass") or combined.contains("lattice") or combined.contains("stormcrest") or combined.contains("sera") or combined.contains("voltrax") or combined.contains("rift") or combined.contains("glacial") or combined.contains("frost"):
 		light_id = "EVENING_STORM"
 		theme_id = "storm_glass_deck"
 	elif combined.contains("caldera") or combined.contains("volcan") or combined.contains("cave") or combined.contains("cavern") or combined.contains("magma") or combined.contains("ignisaur") or combined.contains("obsidian"):
@@ -245,7 +248,7 @@ static func resolve_zone_atmosphere(
 	elif combined.contains("canopy") or combined.contains("fernwood") or combined.contains("amberlink") or combined.contains("jurassic") or combined.contains("verdant"):
 		light_id = "CANOPY_DAPPLED"
 		theme_id = "jurassic_canopy"
-	elif combined.contains("waterfront") or combined.contains("shoreline") or combined.contains("tidepool") or combined.contains("splice_port") or combined.contains("fishing"):
+	elif combined.contains("waterfront") or combined.contains("shoreline") or combined.contains("tidepool") or combined.contains("splice_port") or combined.contains("fishing") or combined.contains("coastal") or combined.contains("lagoon") or combined.contains("reef"):
 		light_id = "DAYLIGHT_MORNING"
 		theme_id = "waterfront_shoreline"
 	elif combined.contains("sparkcrag") or combined.contains("taro") or combined.contains("trial_01") or combined.contains("stadium") or combined.contains("dojo"):

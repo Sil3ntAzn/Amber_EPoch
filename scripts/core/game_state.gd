@@ -1248,16 +1248,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "forest",
 		"weather_odds": { Weather.NONE: 75, Weather.SUN: 15, Weather.RAIN: 10 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 5, "weight": 20 },
-			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 5, "weight": 15 },
-			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 5, "weight": 10 },
-			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 5, "weight": 5 },
-			# Canon Pokémon (50%)
-			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 5, "weight": 15 },
-			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 5, "weight": 15 },
-			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 10 },
-			{ "species_id": "ekans",       "min_lvl": 3, "max_lvl": 5, "weight": 10 },
+			# Original Amber Epoch Triassic Basin (70% protected Act 1 weight)
+			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 5, "weight": 26 },
+			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 5, "weight": 20 },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 5, "weight": 14 },
+			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 5, "weight": 10 },
+			# Ported Gen 1-9 Pokémon (30% shared pool)
+			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 5, "weight": 9 },
+			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 5, "weight": 9 },
+			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 6 },
+			{ "species_id": "ekans",       "min_lvl": 3, "max_lvl": 5, "weight": 6 },
 		],
 	},
 	"cycad_trail": {
@@ -1265,17 +1265,17 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "forest",
 		"weather_odds": { Weather.NONE: 60, Weather.SUN: 25, Weather.RAIN: 15 },
 		"pool": [
-			# Original Amber Epoch (50% Day — Lv. 3-6)
-			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 6, "weight": 20, "time_filter": "day" },
-			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
-			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 6, "weight": 10, "time_filter": "day" },
-			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
-			# Canon Pokémon (50% Day — Lv. 3-6)
-			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
-			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 6, "weight": 15, "time_filter": "day" },
-			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 10, "time_filter": "day" },
-			{ "species_id": "tyrunt",      "min_lvl": 4, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
-			{ "species_id": "sandshrew",   "min_lvl": 3, "max_lvl": 6, "weight": 5,  "time_filter": "day" },
+			# Original Amber Epoch Triassic Basin (70% Day — Routes 1-2 protected prehistoric weight)
+			{ "species_id": "microrapt",   "min_lvl": 3, "max_lvl": 6, "weight": 26, "time_filter": "day" },
+			{ "species_id": "sapshell",    "min_lvl": 3, "max_lvl": 6, "weight": 20, "time_filter": "day" },
+			{ "species_id": "trilobug",    "min_lvl": 3, "max_lvl": 6, "weight": 14, "time_filter": "day" },
+			{ "species_id": "archaoplume", "min_lvl": 4, "max_lvl": 6, "weight": 10, "time_filter": "day" },
+			# Ported Gen 1-9 Pokémon (30% Day — Routes 1-2 shared pool)
+			{ "species_id": "pidgey",      "min_lvl": 3, "max_lvl": 6, "weight": 8,  "time_filter": "day" },
+			{ "species_id": "rattata",     "min_lvl": 3, "max_lvl": 6, "weight": 8,  "time_filter": "day" },
+			{ "species_id": "caterpie",    "min_lvl": 3, "max_lvl": 5, "weight": 6,  "time_filter": "day" },
+			{ "species_id": "tyrunt",      "min_lvl": 4, "max_lvl": 6, "weight": 4,  "time_filter": "day" },
+			{ "species_id": "sandshrew",   "min_lvl": 3, "max_lvl": 6, "weight": 4,  "time_filter": "day" },
 		],
 	},
 	"amber_marsh": {
@@ -1317,16 +1317,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "forest",
 		"weather_odds": { Weather.SUN: 55, Weather.NONE: 45 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "microrapt",   "min_lvl": 16, "max_lvl": 22, "weight": 15 },
-			{ "species_id": "archaoplume", "min_lvl": 17, "max_lvl": 23, "weight": 15 },
-			{ "species_id": "pteravolt",   "min_lvl": 18, "max_lvl": 24, "weight": 10 },
-			{ "species_id": "sapshell",    "min_lvl": 16, "max_lvl": 22, "weight": 10 },
-			# Canon Pokémon (50%)
-			{ "species_id": "yanma",       "min_lvl": 16, "max_lvl": 22, "weight": 15 },
-			{ "species_id": "shroomish",   "min_lvl": 16, "max_lvl": 22, "weight": 15 },
-			{ "species_id": "swablu",      "min_lvl": 17, "max_lvl": 23, "weight": 10 },
-			{ "species_id": "tropius",     "min_lvl": 18, "max_lvl": 24, "weight": 10 },
+			# Original Amber Epoch (70% Day — Route 3 protected prehistoric weight)
+			{ "species_id": "microrapt",   "min_lvl": 16, "max_lvl": 22, "weight": 22, "time_filter": "day" },
+			{ "species_id": "archaoplume", "min_lvl": 17, "max_lvl": 23, "weight": 20, "time_filter": "day" },
+			{ "species_id": "pteravolt",   "min_lvl": 18, "max_lvl": 24, "weight": 14, "time_filter": "day" },
+			{ "species_id": "sapshell",    "min_lvl": 16, "max_lvl": 22, "weight": 14, "time_filter": "day" },
+			# Ported Gen 1-9 Pokémon (30% Day — Route 3 shared pool)
+			{ "species_id": "yanma",       "min_lvl": 16, "max_lvl": 22, "weight": 9,  "time_filter": "day" },
+			{ "species_id": "shroomish",   "min_lvl": 16, "max_lvl": 22, "weight": 9,  "time_filter": "day" },
+			{ "species_id": "swablu",      "min_lvl": 17, "max_lvl": 23, "weight": 6,  "time_filter": "day" },
+			{ "species_id": "tropius",     "min_lvl": 18, "max_lvl": 24, "weight": 6,  "time_filter": "day" },
 		],
 	},
 	"basalt_caldera": {
@@ -4817,6 +4817,34 @@ static func _resolve_save_location_display_name(zone_id: String, scene_path: Str
 	return fallback_raw.replace("_", " ").capitalize()
 
 
+const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
+	"destined_shiny_legendary",
+	"quest_shiny_ambree_started",
+	"shiny_ambree_caught",
+	"chonk_2_0_caught",
+	"rotom_outpost_caught",
+	"bought_scam_rock",
+	"defeated_prehistoric_joey",
+	"defeated_suspicious_rock",
+]
+
+
+func reset_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
+	## Alias for reset_for_new_game() ensuring all New Game entry points clear every flag cleanly.
+	reset_for_new_game(delete_existing_save, path)
+
+
+func _clear_new_game_explicit_flags() -> void:
+	for fk: String in NEW_GAME_EXPLICIT_RESET_FLAGS:
+		flags.erase(fk)
+		story_flags.erase(fk)
+		gag_flags.erase(fk)
+		poi_state_flags.erase(fk)
+	pending_legendary_id = ""
+	pending_legendary_level = 75
+	pending_legendary_return_portal.clear()
+
+
 func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
 	# Note: Global TrainerSettings (user://trainer_settings.cfg) are intentionally preserved!
 	EpochMedalManager.dismiss_active_toast()
@@ -5019,9 +5047,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	return_overworld_state.clear()
 	clear_last_building_exit()
 	pending_battle_context.clear()
-	pending_legendary_id = ""
-	pending_legendary_level = 75
-	pending_legendary_return_portal.clear()
+	_clear_new_game_explicit_flags()
 	last_heal_scene_path = ""
 	last_heal_position = Vector2.ZERO
 	last_heal_hub_name = "SAFETY"

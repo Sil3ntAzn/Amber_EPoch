@@ -409,5 +409,97 @@
     "zamazenta",
     "zekrom",
     "zygarde_50"
-  ]
+  ],
+  "_act1_spawn_weights": {
+    "route_1_triassic_basin": {
+      "original_weight": 0.7,
+      "ported_weight": 0.3,
+      "originals": [
+        {
+          "species_id": "microrapt",
+          "weight": 26,
+          "min_lvl": 3,
+          "max_lvl": 6
+        },
+        {
+          "species_id": "sapshell",
+          "weight": 20,
+          "min_lvl": 3,
+          "max_lvl": 6
+        },
+        {
+          "species_id": "trilobug",
+          "weight": 14,
+          "min_lvl": 3,
+          "max_lvl": 6
+        },
+        {
+          "species_id": "archaoplume",
+          "weight": 10,
+          "min_lvl": 4,
+          "max_lvl": 6
+        }
+      ]
+    },
+    "route_2_triassic_basin": {
+      "original_weight": 0.7,
+      "ported_weight": 0.3,
+      "originals": [
+        {
+          "species_id": "microrapt",
+          "weight": 26,
+          "min_lvl": 4,
+          "max_lvl": 7
+        },
+        {
+          "species_id": "sapshell",
+          "weight": 20,
+          "min_lvl": 4,
+          "max_lvl": 7
+        },
+        {
+          "species_id": "trilobug",
+          "weight": 14,
+          "min_lvl": 4,
+          "max_lvl": 7
+        },
+        {
+          "species_id": "archaoplume",
+          "weight": 10,
+          "min_lvl": 5,
+          "max_lvl": 7
+        }
+      ]
+    },
+    "route_3_amber_canopy": {
+      "original_weight": 0.7,
+      "ported_weight": 0.3,
+      "originals": [
+        {
+          "species_id": "microrapt",
+          "weight": 22,
+          "min_lvl": 16,
+          "max_lvl": 22
+        },
+        {
+          "species_id": "archaoplume",
+          "weight": 20,
+          "min_lvl": 17,
+          "max_lvl": 23
+        },
+        {
+          "species_id": "pteravolt",
+          "weight": 14,
+          "min_lvl": 18,
+          "max_lvl": 24
+        },
+        {
+          "species_id": "sapshell",
+          "weight": 14,
+          "min_lvl": 16,
+          "max_lvl": 22
+        }
+      ]
+    }
+  }
 }

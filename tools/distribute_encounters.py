@@ -88,6 +88,41 @@ SPECIAL_LOCATION_OVERRIDES = {
     "chonk_2_0":   "Basalt Haven · Obsidian Badlands (Rock)",
 }
 
+# Act 1 Prehistoric Protection: Amber Epoch Triassic/Canopy originals keep 70% weight
+# on Routes 1-3, with ported Gen 1-9 Pokémon sharing the remaining 30% pool.
+ACT1_PREHISTORIC_SPAWN_WEIGHTS = {
+    "route_1_triassic_basin": {
+        "original_weight": 0.70,
+        "ported_weight": 0.30,
+        "originals": [
+            {"species_id": "microrapt",   "weight": 26, "min_lvl": 3, "max_lvl": 6},
+            {"species_id": "sapshell",    "weight": 20, "min_lvl": 3, "max_lvl": 6},
+            {"species_id": "trilobug",    "weight": 14, "min_lvl": 3, "max_lvl": 6},
+            {"species_id": "archaoplume", "weight": 10, "min_lvl": 4, "max_lvl": 6},
+        ],
+    },
+    "route_2_triassic_basin": {
+        "original_weight": 0.70,
+        "ported_weight": 0.30,
+        "originals": [
+            {"species_id": "microrapt",   "weight": 26, "min_lvl": 4, "max_lvl": 7},
+            {"species_id": "sapshell",    "weight": 20, "min_lvl": 4, "max_lvl": 7},
+            {"species_id": "trilobug",    "weight": 14, "min_lvl": 4, "max_lvl": 7},
+            {"species_id": "archaoplume", "weight": 10, "min_lvl": 5, "max_lvl": 7},
+        ],
+    },
+    "route_3_amber_canopy": {
+        "original_weight": 0.70,
+        "ported_weight": 0.30,
+        "originals": [
+            {"species_id": "microrapt",   "weight": 22, "min_lvl": 16, "max_lvl": 22},
+            {"species_id": "archaoplume", "weight": 20, "min_lvl": 17, "max_lvl": 23},
+            {"species_id": "pteravolt",   "weight": 14, "min_lvl": 18, "max_lvl": 24},
+            {"species_id": "sapshell",    "weight": 14, "min_lvl": 16, "max_lvl": 22},
+        ],
+    },
+}
+
 
 def _collect_special_legendary_ids() -> set[str]:
     """Cross-reference Legendary / Chrono-Rift / UB / Paradox / Anomaly registries."""
@@ -232,9 +267,13 @@ def main() -> None:
             if sid and sid not in locations:
                 locations[sid] = lbl
 
-    ROUTE_OUT.write_text(json.dumps(routes, indent=2) + "\n", encoding="utf-8")
+    # Embed Act 1 70/30 prehistoric weight metadata alongside route pools
+    routes_output = dict(routes)
+    routes_output["_act1_spawn_weights"] = ACT1_PREHISTORIC_SPAWN_WEIGHTS
+
+    ROUTE_OUT.write_text(json.dumps(routes_output, indent=2) + "\n", encoding="utf-8")
     LOC_OUT.write_text(json.dumps(locations, indent=2) + "\n", encoding="utf-8")
-    print(f"Distributed {len(locations)} Pokémon across {len(ZONE_LABELS)} biome zones (+{len(preserved_archipelago)} WorldMap archipelago pools preserved).")
+    print(f"Distributed {len(locations)} Pokémon across {len(ZONE_LABELS)} biome zones (+{len(preserved_archipelago)} WorldMap archipelago pools preserved; Act 1 Routes 1-3 locked 70% Original / 30% Ported).")
 
 
 if __name__ == "__main__":
