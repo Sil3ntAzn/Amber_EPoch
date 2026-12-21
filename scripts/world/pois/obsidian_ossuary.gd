@@ -63,6 +63,9 @@ func _ready() -> void:
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_hallowed_cairn()
+	var rift_ready := is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible
+	var hint_str := "[E] HALLOWED CAIRN  ·  [R] CHRONO-RIFT  ·  [H] HEIRLOOM  ·  [M] MEMORIAL  ·  [ESC] EXIT" if rift_ready else "[E] HALLOWED CAIRN  ·  [H] HEIRLOOM/PHANTOM  ·  [M] MEMORIAL  ·  [ESC] EXIT"
+	add_action_hint_bar(hint_str)
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
 
@@ -420,16 +423,6 @@ func _on_chrono_rift_ui_closed() -> void:
 	chrono_rift_portal_closed.emit()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if input_locked or is_instance_valid(_chrono_rift_ui) or is_instance_valid(_memorial_modal_layer):
-		return
-	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
-		if (event as InputEventKey).keycode == KEY_E:
-			if is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
-				get_viewport().set_input_as_handled()
-				open_chrono_rift_portal()
-
-
 func _sync_extinction_hud_badge() -> void:
 	if is_instance_valid(_extinction_hud_badge):
 		_extinction_hud_badge.queue_free()
@@ -769,9 +762,11 @@ func interact_hallowed_cairn(auto_choice: String = "", do_scene_change: bool = f
 		return { "ok": false, "reason": "already_resolved", "message": _cairn_last_toast }
 
 	if GameState == null or not GameState.has_odd_keystone:
-		_cairn_last_toast = "A weathered stone cairn. Something feels like it fits inside the hollow..."
+		_cairn_last_toast = "A weathered stone cairn. Something feels like it fits inside the hollow... (Hint: Search the volcanic basalt rocks of Caldera Flats to find the ODD KEYSTONE!)"
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
 			HUDToastManager.show_toast(_cairn_last_toast)
+		if MissionManager != null and MissionManager.has_method("discover_spiritomb_hint_mission"):
+			MissionManager.discover_spiritomb_hint_mission(false)
 		show_bronze_dialogue("HALLOWED CAIRN", "[MISSING KEYSTONE]", _cairn_last_toast)
 		return { "ok": false, "needs_keystone": true, "message": _cairn_last_toast }
 
@@ -815,3 +810,51 @@ func interact_hallowed_cairn(auto_choice: String = "", do_scene_change: bool = f
 		func() -> void: decline_fn.call()
 	)
 	return { "ok": true, "choice": "prompted" }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_memorial_modal_layer):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close_memorial_plaque_modal()
+		return
+	if is_instance_valid(_cairn_choice_modal) or is_instance_valid(_chrono_rift_ui):
+		return
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/caldera_flats.tscn")
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_R and is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
+			get_viewport().set_input_as_handled()
+			open_chrono_rift_portal()
+			return
+		elif kc == KEY_M:
+			get_viewport().set_input_as_handled()
+			open_memorial_plaque_modal()
+			return
+		elif kc == KEY_H:
+			get_viewport().set_input_as_handled()
+			if not heirloom_found:
+				recover_stolen_heirloom()
+			elif not fog_cleared:
+				clear_ossuary_fog_and_unlock_phantom()
+				show_bronze_dialogue("OSSUARY CENSER", "[FOG CLEARED]", "The amber heirloom ignites the censer—the tar-pit mist parts to reveal a towering spectral silhouette!")
+			else:
+				trigger_static_phantom_encounter(false)
+			return
+	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not pressed and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E:
+		pressed = true
+	if pressed:
+		get_viewport().set_input_as_handled()
+		if GameState != null and GameState.spiritomb_cairn_resolved and is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible:
+			open_chrono_rift_portal()
+		else:
+			interact_hallowed_cairn("", perform_scene_change or DisplayServer.get_name() != "headless")

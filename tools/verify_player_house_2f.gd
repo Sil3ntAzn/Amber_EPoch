@@ -1,6 +1,6 @@
 extends Node
 
-## Verification & Visual Capture Suite for the 16-bit HD-2D 2F Bedroom Overhaul
+## Verification & Visual Capture Suite for the True 3D HD-2D 2F Bedroom Diorama
 ## (res://scenes/interior/player_house_2f.tscn, res://ui/rest_bed_dialog.tscn, res://ui/fade_transition.tscn)
 
 const OUT_DIR := "res://_visual_check"
@@ -36,9 +36,18 @@ func _save_shot(filename: String) -> void:
 		print("[CAPTURE] Saved %s (%dx%d)" % [filename, img.get_width(), img.get_height()])
 
 
+func _get_first_omni_energy(stage: Node3D) -> float:
+	if stage == null:
+		return 0.0
+	for ch in stage.get_children():
+		if ch is OmniLight3D:
+			return (ch as OmniLight3D).light_energy
+	return 0.0
+
+
 func _run() -> void:
 	await get_tree().process_frame
-	print("=== AMBER EPOCH: PLAYER HOUSE 2F HD-2D OVERHAUL VERIFICATION ===")
+	print("=== AMBER EPOCH: PLAYER HOUSE 2F TRUE 3D HD-2D VERIFICATION ===")
 
 	GameState.reset_for_new_game(false)
 	GameState.trainer_name = "Aurora"
@@ -49,67 +58,49 @@ func _run() -> void:
 	if TimeOfDayManager != null:
 		TimeOfDayManager.set_world_time(10.0, true) # 10:00 - DAY
 
-	# 1. Verify TileSet & both scene paths exist
-	var ts := load("res://assets/tilesets/interior_house.tres") as TileSet
-	_assert_ok(ts != null and ts.tile_size == Vector2i(16, 16), "res://assets/tilesets/interior_house.tres loads cleanly as 16x16 TileSet")
-
+	# 1. Verify both scene paths exist
 	var house_2f_ps := load("res://scenes/interior/player_house_2f.tscn") as PackedScene
 	var legacy_bed_ps := load("res://scenes/interiors/player_bedroom_interior.tscn") as PackedScene
 	_assert_ok(house_2f_ps != null and legacy_bed_ps != null, "Both player_house_2f.tscn and player_bedroom_interior.tscn load cleanly")
 
-	# 2. Instantiate PlayerHouse2F & verify 16-bit HD-2D environment, furnishings, lighting & ZERO 3D blocky stage
+	# 2. Instantiate PlayerHouse2F & verify True 3D HD2DInteriorStage ("bedroom") matching Prof. Lab & 1F
 	var room := house_2f_ps.instantiate() as PlayerBedroomInterior
 	add_child(room)
 	for _i in range(8):
 		await get_tree().process_frame
 
-	var floor_tm := room.get_node_or_null("FloorTileMap") as TileMapLayer
-	var wall_tm := room.get_node_or_null("WallTileMap") as TileMapLayer
-	var ysort := room.get_node_or_null("YSortEntities") as Node2D
-	var mod := room.get_node_or_null("IndoorAmbientTint") as CanvasModulate
-	var bed_lt := room.get_node_or_null("BedsideLampLight") as PointLight2D
-	var desk_lt := room.get_node_or_null("DeskLampLight") as PointLight2D
-	var tv_lt := room.get_node_or_null("TVScreenLight") as PointLight2D
-	var sunbeam := room.get_node_or_null("WindowSunlightBeam") as Polygon2D
-	var legacy_3d := room.get_node_or_null("HD2DBedroomStage")
+	var stage := room.hd2d_stage
+	var cam_3d := stage.camera if stage != null else null
+	var player_bb := stage.get_node_or_null("HD2DPlayer") if stage != null else null
+	var plush_sp := stage.get_node_or_null("BedroomDinoPlushiesShelf") as Sprite3D if stage != null else null
+	var floor_tm := room.get_node_or_null("FloorTileMap") as CanvasItem
 
 	_assert_ok(
-		legacy_3d == null
-		and floor_tm != null and floor_tm.tile_set == ts and floor_tm.get_used_cells().size() >= 140
-		and wall_tm != null and wall_tm.tile_set == ts and wall_tm.get_used_cells().size() >= 100
-		and ysort != null and ysort.y_sort_enabled
-		and room.player != null and room.player.modulate.a >= 0.99,
-		"PlayerHouse2F renders 100% handcrafted 16-bit 2D tilemaps & Y-sorted OverworldPlayer (0 legacy 3D blocks)",
-		"floor_cells=%d wall_cells=%d" % [
-			floor_tm.get_used_cells().size() if floor_tm != null else 0,
-			wall_tm.get_used_cells().size() if wall_tm != null else 0
-		]
+		stage != null and room.get_node_or_null("HD2DBedroomStage") != null
+		and cam_3d != null and cam_3d.current
+		and player_bb != null
+		and plush_sp != null and plush_sp.texture_filter == BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		and (floor_tm == null or not floor_tm.visible)
+		and room.player != null and room.player.modulate.a == 0.0,
+		"PlayerHouse2F renders true 3D HD2DInteriorStage ('bedroom') with nearest-neighbor pixel surfaces & hidden legacy 2D"
 	)
 
 	var required_props: PackedStringArray = [
-		"WovenAreaRug", "KindleIslesWallMap", "AncientCastlePainting", "MultiPanedWindow",
-		"YSortEntities/StudyDeskSprite", "YSortEntities/BookshelfPlushiesSprite",
-		"YSortEntities/CRTTVStandSprite", "YSortEntities/PottedFernSprite",
-		"YSortEntities/TimberStairsSprite", "YSortEntities/PatchworkBedSprite",
-		"YSortEntities/BedsideLampTableSprite",
+		"Prop_pc_desk", "Prop_game_console", "Prop_dino_plushies",
+		"Prop_bookshelf", "Prop_bedroom_tv", "Prop_league_poster",
+		"Prop_player_bed", "StairsDownTo1F",
 	]
 	var missing_props: Array[String] = []
-	for p_path in required_props:
-		var sp := room.get_node_or_null(p_path) as Sprite2D
-		if sp == null or sp.texture == null or sp.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
-			missing_props.append(p_path)
+	for p_name in required_props:
+		if room.get_node_or_null(p_name) == null:
+			missing_props.append(p_name)
 	_assert_ok(
 		missing_props.is_empty(),
-		"All 11 handcrafted pixel-art bedroom furnishings & wall decor loaded with TEXTURE_FILTER_NEAREST",
+		"All 8 interactive 2F bedroom props & staircase warp mounted cleanly",
 		"missing=%s" % str(missing_props)
 	)
 
-	_assert_ok(
-		mod != null and bed_lt != null and desk_lt != null and tv_lt != null and sunbeam != null,
-		"Warm CanvasModulate, bedside/desk/TV PointLight2D glows & volumetric window sunlight beam mounted"
-	)
-
-	# Capture 1: Warm Daytime 2F Bedroom
+	# Capture 1: Warm Daytime 3D HD-2D 2F Bedroom
 	await _save_shot("house_2f_day_room.png")
 
 	# 3. Interact with bed -> verify RestBedDialog (res://ui/rest_bed_dialog.tscn) layout, copy & default focus
@@ -146,25 +137,23 @@ func _run() -> void:
 			"hdr='%s' focus=%s" % [hdr_txt, str(m_focused)]
 		)
 
-		# Capture 2: Bronze-and-Navy RestBedDialog over the 2F bedroom
+		# Capture 2: Bronze-and-Navy RestBedDialog over the 3D HD-2D 2F bedroom
 		await _save_shot("house_2f_bed_dialog.png")
 
-		# 4. Select Rest until Night (20:30) -> verify FadeTransition, clock advance, full HP/status heal & Night lighting crossfade!
+		# 4. Select Rest until Night (20:30) -> verify FadeTransition, clock advance, full HP/status heal & 3D Night lighting crossfade!
 		var lead: Dictionary = GameState.party[0]
 		lead["hp"] = 1
 		lead["status"] = "burn"
 		var day_tint := room.get_ambient_tint_color()
-		var day_lamp_e := bed_lt.energy
+		var day_lamp_e := _get_first_omni_energy(stage)
 
-		var is_headless := DisplayServer.get_name() == "headless"
-		# Run full animated FadeTransition in GPU mode (instant in headless if needed, or live fade!)
 		var fade_ok := ResourceLoader.exists("res://ui/fade_transition.tscn")
 		await bed.execute_sleep_sequence(room.player, false, 20.5)
-		for _i in range(38): # Wait for 0.55s ambient crossfade tween
+		for _i in range(42): # Wait for 0.50s 3D ambient crossfade tween
 			await get_tree().process_frame
 
 		var night_tint := room.get_ambient_tint_color()
-		var night_lamp_e := bed_lt.energy
+		var night_lamp_e := _get_first_omni_energy(stage)
 		var healed_lead: Dictionary = GameState.party[0]
 		var full_hp_ok := int(healed_lead.get("hp", 0)) == int(healed_lead.get("max_hp", 1)) and str(healed_lead.get("status", "")) == ""
 		var clock_night := TimeOfDayManager.get_formatted_clock() if TimeOfDayManager != null else ""
@@ -174,17 +163,17 @@ func _run() -> void:
 			and clock_night == "20:30"
 			and phase_night == "night"
 			and night_tint.r < day_tint.r - 0.25
-			and night_lamp_e > day_lamp_e + 0.45
+			and night_lamp_e > day_lamp_e + 0.40
 			and full_hp_ok
 			and not room.player.is_sleeping
 			and not room.player.movement_locked,
-			"Rest until Night (20:30) runs FadeTransition, advances time, crossfades ambient lighting & restores full health",
+			"Rest until Night (20:30) runs FadeTransition, advances time, crossfades 3D ambient & OmniLight3D lamps & restores full health",
 			"clock=%s phase=%s day_r=%.2f->night_r=%.2f lamp=%.2f->%.2f healed=%s" % [
 				clock_night, phase_night, day_tint.r, night_tint.r, day_lamp_e, night_lamp_e, str(full_hp_ok)
 			]
 		)
 
-		# Capture 3: Cozy Moonlit Night 2F Bedroom with warm lamp & CRT glow
+		# Capture 3: Cozy Moonlit Night 3D HD-2D 2F Bedroom with warm lamp & CRT glow
 		await _save_shot("house_2f_night_room.png")
 
 		# 5. Select Rest until Morning (08:00) -> verify Morning crossfade & clock
@@ -196,7 +185,7 @@ func _run() -> void:
 		var morn_tint := room.get_ambient_tint_color()
 		_assert_ok(
 			clock_morn == "08:00" and phase_morn == "morning" and morn_tint.r > 0.95,
-			"Rest until Morning (08:00) restores warm sunlit morning lighting & clock",
+			"Rest until Morning (08:00) restores warm sunlit 3D morning lighting & clock",
 			"clock=%s phase=%s tint=%s" % [clock_morn, phase_morn, str(morn_tint)]
 		)
 

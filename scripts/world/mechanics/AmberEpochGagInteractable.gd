@@ -29,6 +29,7 @@ var _player_ref: Node = null
 var _rock_pokes: int = 0
 var _busy: bool = false
 var _last_toast: String = ""
+var _last_interact_msec: int = -1000
 
 
 func _ready() -> void:
@@ -69,19 +70,26 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player_in_range or _busy:
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
-		_trigger_gag()
+		interact(_player_ref)
 
 
 func interact(actor: Node = null) -> void:
 	if _busy:
 		return
+	if actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return
+	_last_interact_msec = Time.get_ticks_msec()
 	if is_instance_valid(actor):
 		_player_ref = actor
 	await _trigger_gag()
@@ -143,7 +151,7 @@ func _trigger_gag() -> void:
 
 func _handle_fossil_salesman() -> void:
 	if _has_flag("bought_scam_rock"):
-		_toast("Shady Salesman: \"No refunds, kid! That Slightly Warm Rock is a collector's item!\"")
+		_toast("Shady Salesman: \"No refunds, kid! That Slightly Warm Rock is a collector's item!\" (Hint: Bring it to Prof. Von Valencius's Lab Revival Matrix for an appraisal!)")
 		return
 
 	var gold: int = int(GameState.gold) if (GameState != null and "gold" in GameState) else 0
@@ -155,7 +163,7 @@ func _handle_fossil_salesman() -> void:
 	if GameState.has_method("add_item"):
 		GameState.add_item("slightly_warm_rock", 1)
 	_set_flag("bought_scam_rock", true)
-	_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (It's a regular rock. You got scammed.)")
+	_toast("Paid 500G for an 'Apex Fossil'... Received Slightly Warm Rock! (It's a regular rock. You got scammed. Hint: Show it to Prof. Von Valencius's Fossil Revival Matrix!)")
 
 
 func _handle_prehistoric_joey() -> void:
@@ -164,7 +172,8 @@ func _handle_prehistoric_joey() -> void:
 		return
 
 	_busy = true
-	_toast("Youngster Joey: \"I like pelts! They're comfy and easy to wear! Meet TOP PERCENT!\"")
+	_set_player_locked(true)
+	_toast("Youngster Joey: \"I like pelts! They're comfy and easy to wear! Meet TOP PERCENT!\"", false)
 	await get_tree().create_timer(0.55).timeout
 
 	_start_battle({
@@ -176,6 +185,7 @@ func _handle_prehistoric_joey() -> void:
 		"flag_on_victory": "defeated_prehistoric_joey",
 		"source": "gag_joey",
 	})
+	_set_player_locked(false)
 	_busy = false
 
 
@@ -196,26 +206,43 @@ func _handle_suspicious_rock() -> void:
 			_toast("Stop poking it.")
 		_:
 			_busy = true
-			_toast("The rock had enough and lunged at you!")
+			_set_player_locked(true)
+			_toast("The rock had enough and lunged at you!", false)
 			await get_tree().create_timer(0.45).timeout
-			_start_battle({
+			var ambush_payload := {
 				"species_id": rock_ambush_species,
 				"level": rock_ambush_level,
 				"is_static": true,
 				"flag_on_capture": "defeated_suspicious_rock",
 				"flag_on_victory": "defeated_suspicious_rock",
 				"source": "gag_suspicious_rock",
-			})
+			}
+			if rock_ambush_species.strip_edges().to_lower() == ChonkSpeciesDB.SPECIES_ID:
+				ambush_payload["is_shiny"] = ChonkSpeciesDB.roll_static_shiny()
+			_start_battle(ambush_payload)
+			_set_player_locked(false)
 			_busy = false
 
 
+func _set_player_locked(locked: bool) -> void:
+	if is_instance_valid(_player_ref) and _player_ref.has_method("set_movement_locked"):
+		_player_ref.call("set_movement_locked", locked)
+
+
 func _start_battle(payload: Dictionary) -> void:
-	gag_battle_started.emit(payload)
+	var ctx := payload.duplicate(true)
+	if not ctx.has("return_scene_path") and is_inside_tree() and get_tree().current_scene != null:
+		ctx["return_scene_path"] = get_tree().current_scene.scene_file_path
+	if not ctx.has("habitat_id") and GameState != null:
+		ctx["habitat_id"] = GameState.current_habitat_id
+	gag_battle_started.emit(ctx)
 	var scene := get_tree().current_scene if get_tree() != null else null
 	if scene != null and scene.has_method("start_battle"):
-		scene.call("start_battle", payload)
+		scene.call("start_battle", ctx)
 	elif ZoneManager != null and ZoneManager.has_method("start_battle"):
-		ZoneManager.start_battle(payload, _player_ref)
+		ZoneManager.start_battle(ctx, _player_ref)
+	elif GameState != null and GameState.has_method("launch_battle"):
+		GameState.launch_battle(ctx, _player_ref)
 
 
 func _has_flag(flag: String) -> bool:
@@ -227,11 +254,26 @@ func _set_flag(flag: String, val: bool) -> void:
 		GameState.set_flag(flag, val)
 
 
-func _toast(msg: String) -> void:
+func _speaker_title_for_gag() -> String:
+	match gag_type:
+		GagType.LAVA_FISHERMAN: return "LAVA ANGLER"
+		GagType.CHRONO_COMMUTER: return "LOST COMMUTER"
+		GagType.SHADY_FOSSIL_SALESMAN: return "SHADY SALESMAN"
+		GagType.PREHISTORIC_JOEY: return "YOUNGSTER JOEY"
+		GagType.DEFINITELY_JUST_A_ROCK: return "SUSPICIOUS ROCK"
+		GagType.F11_SIGN: return "MYSTERIOUS SIGN"
+		GagType.MESS_HALL_YELP: return "MESS HALL NOTICEBOARD"
+		_: return "INSPECT"
+
+
+func _toast(msg: String, show_live_dialogue: bool = true) -> void:
 	_last_toast = msg
 	gag_interacted.emit(int(gag_type), msg)
 	if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
 		HUDToastManager.show_toast(msg)
+	# In live player interactions, also open locked Pokémon dialogue box so players never walk off mid-line!
+	if show_live_dialogue and is_instance_valid(_player_ref) and DisplayServer.get_name() != "headless" and is_inside_tree():
+		ClassicHomagePayloads.show_dialogue_lines(self, _speaker_title_for_gag(), PackedStringArray([msg]))
 
 
 func _build_2d_visual() -> void:

@@ -53,7 +53,15 @@ var _shiny_tag_label: Label = null
 @onready var body_label: Label = get_node_or_null("Root/DialoguePanel/ContentHBox/TextVBox/BodyLabel") as Label
 @onready var advance_label: Label = get_node_or_null("Root/DialoguePanel/ContentHBox/TextVBox/AdvanceLabel") as Label
 
+const OPEN_DEBOUNCE_SEC: float = 0.14
+const ADVANCE_DEBOUNCE_SEC: float = 0.12
+
 var _is_open: bool = false
+var _is_typing: bool = false
+var _visible_chars: float = 0.0
+var _last_blip_char: int = -1
+var _open_lockout: float = 0.0
+var _advance_debounce: float = 0.0
 var _lines: PackedStringArray = PackedStringArray()
 var _line_idx: int = 0
 var _on_done: Callable = Callable()
@@ -78,6 +86,73 @@ func is_dialogue_open() -> bool:
 	return _is_open
 
 
+func is_typing() -> bool:
+	return _is_typing
+
+
+func get_line_index() -> int:
+	return _line_idx
+
+
+func get_lockout_remaining() -> float:
+	return maxf(_open_lockout, _advance_debounce)
+
+
+func _resolve_active_player(explicit_player: OverworldPlayer) -> OverworldPlayer:
+	if is_instance_valid(explicit_player):
+		return explicit_player
+	if is_inside_tree() and get_tree() != null:
+		var raw_p := get_tree().get_first_node_in_group("player")
+		if raw_p is OverworldPlayer:
+			return raw_p as OverworldPlayer
+	return null
+
+
+func _release_stray_ui_focus() -> void:
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
+
+
+func _begin_line_reveal(text_str: String) -> void:
+	if not is_instance_valid(body_label):
+		return
+	body_label.text = text_str
+	_last_blip_char = -1
+	var instant: bool = (
+		(TrainerSettings != null and TrainerSettings.is_instant_text_active())
+		or text_str.is_empty()
+	)
+	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant or cps <= 0.0 or cps >= 500.0:
+		_visible_chars = float(text_str.length())
+		body_label.visible_characters = -1
+		_is_typing = false
+		_advance_debounce = ADVANCE_DEBOUNCE_SEC
+		if is_instance_valid(advance_label):
+			advance_label.visible = true
+			advance_label.modulate.a = 1.0
+	else:
+		_visible_chars = 0.0
+		body_label.visible_characters = 0
+		_is_typing = true
+		_advance_debounce = 0.0
+		if is_instance_valid(advance_label):
+			advance_label.visible = false
+
+
+func _finish_current_line_instantly() -> void:
+	_is_typing = false
+	if is_instance_valid(body_label):
+		body_label.visible_characters = -1
+	_advance_debounce = ADVANCE_DEBOUNCE_SEC
+	if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
+		AudioManager.stop_dialogue_bleeps()
+	if is_instance_valid(advance_label):
+		advance_label.visible = true
+		advance_label.modulate.a = 1.0
+
+
 func open_dialogue(
 	speaker: String,
 	lines: PackedStringArray,
@@ -90,13 +165,15 @@ func open_dialogue(
 	if lines.is_empty():
 		return
 	_ensure_tree_and_styling()
+	_release_stray_ui_focus()
 
 	_lines = lines
 	_line_idx = 0
 	_on_done = on_done
 	_is_open = true
 	_anim_t = 0.0
-	_locked_player = lock_player
+	_open_lockout = OPEN_DEBOUNCE_SEC
+	_locked_player = _resolve_active_player(lock_player)
 
 	if is_instance_valid(_locked_player):
 		_locked_player.set_movement_locked(true)
@@ -132,11 +209,9 @@ func open_dialogue(
 			portrait_rect.texture = null
 			portrait_holder.visible = false
 
-	if is_instance_valid(body_label):
-		body_label.text = _lines[0]
 	if is_instance_valid(advance_label):
 		advance_label.text = advance_prompt_text
-		advance_label.modulate.a = 1.0
+	_begin_line_reveal(_lines[0])
 
 	visible = true
 	BattleSFX.play_cue("select", self)
@@ -156,12 +231,16 @@ func open_legendary_dialogue(
 	## Ornate bronze-and-navy filigree frame anchored cleanly at the bottom, displaying gold
 	## Legendary name, pale cyan/accent biome subtitle, optional ✦ SHINY tag, and crisp encounter text.
 	_ensure_tree_and_styling()
+	_release_stray_ui_focus()
 	_lines = PackedStringArray([line_text])
 	_line_idx = 0
 	_on_done = on_done
 	_is_open = true
 	_anim_t = 0.0
-	_locked_player = null
+	_open_lockout = OPEN_DEBOUNCE_SEC
+	_locked_player = _resolve_active_player(null)
+	if is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(true)
 	_register_active()
 
 	# Compact bottom anchoring so full Legendary sprite & altar dais never clip behind the box
@@ -189,11 +268,18 @@ func open_legendary_dialogue(
 		nameplate_panel.reset_size()
 
 	if is_instance_valid(body_label):
-		body_label.text = line_text
 		var fnt := pixel_font if pixel_font != null else (MesozoicUIStyle.get_pixel_font() if MesozoicUIStyle != null else null)
 		_style_label(body_label, fnt, 7, Color("#FBF5E6"))
 	if is_instance_valid(advance_label):
 		advance_label.text = "▼"
+	# Legendary single-line intro banners display immediately for screenshot framing, still debounced on Spacebar!
+	if is_instance_valid(body_label):
+		body_label.text = line_text
+		body_label.visible_characters = -1
+	_is_typing = false
+	_advance_debounce = ADVANCE_DEBOUNCE_SEC
+	if is_instance_valid(advance_label):
+		advance_label.visible = true
 		advance_label.modulate.a = 1.0
 
 	visible = true
@@ -238,7 +324,10 @@ func close_dialogue(invoke_callback: bool = true) -> void:
 	if not _is_open:
 		return
 	_is_open = false
+	_is_typing = false
 	visible = false
+	if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
+		AudioManager.stop_dialogue_bleeps()
 	_unregister_active()
 	_restore_hidden_hud_layers()
 	if is_instance_valid(_locked_player):
@@ -253,16 +342,36 @@ func close_dialogue(invoke_callback: bool = true) -> void:
 		_on_done = Callable()
 
 
+func handle_confirm_input() -> String:
+	## Authentic Pokémon Spacebar / Enter / E / Click behavior:
+	##  1) Ignores stray opening-frame press during brief open lockout.
+	##  2) While typing: ONLY finishes revealing the current line + arms 0.12s debounce (NEVER skips!).
+	##  3) Once complete & debounce elapsed: advances cleanly to next line (closes only after final line).
+	if not _is_open:
+		return "inactive"
+	if _open_lockout > 0.0:
+		return "ignored_open_lockout"
+	if _is_typing:
+		_finish_current_line_instantly()
+		return "completed_line"
+	if _advance_debounce > 0.0:
+		return "ignored_debounce"
+	advance_line()
+	return "advanced" if _is_open else "closed"
+
+
 func advance_line() -> void:
 	if not _is_open:
+		return
+	if _is_typing:
+		_finish_current_line_instantly()
 		return
 	_line_idx += 1
 	if _line_idx >= _lines.size():
 		close_dialogue(true)
 	else:
 		BattleSFX.play_cue("select", self)
-		if is_instance_valid(body_label):
-			body_label.text = _lines[_line_idx]
+		_begin_line_reveal(_lines[_line_idx])
 		line_advanced.emit(_line_idx, _lines.size())
 
 
@@ -270,7 +379,27 @@ func _process(delta: float) -> void:
 	if not _is_open:
 		return
 	_anim_t += delta
-	if is_instance_valid(advance_label):
+	if _open_lockout > 0.0:
+		_open_lockout = maxf(0.0, _open_lockout - delta)
+	if _advance_debounce > 0.0:
+		_advance_debounce = maxf(0.0, _advance_debounce - delta)
+
+	if _is_typing and is_instance_valid(body_label):
+		var ff_mult: float = TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
+		var cps: float = (TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0) * ff_mult
+		_visible_chars += cps * delta
+		var total_len: int = body_label.text.length()
+		var cur_i: int = int(_visible_chars)
+		if cur_i >= total_len:
+			_finish_current_line_instantly()
+		else:
+			body_label.visible_characters = cur_i
+			if cur_i > _last_blip_char and (cur_i % 3 == 0) and AudioManager != null:
+				_last_blip_char = cur_i
+				var ch_s := body_label.text.substr(maxi(0, cur_i - 1), 1)
+				if not ch_s.strip_edges().is_empty():
+					AudioManager.play_dialogue_bleep(1.0, "dialogue_blip", -9.0)
+	elif is_instance_valid(advance_label) and advance_label.visible:
 		# Crisp golden pulse + subtle stepped triangle indicator motion
 		advance_label.modulate.a = 0.68 + 0.32 * (0.5 + 0.5 * sin(_anim_t * 6.8))
 		var bob_px := 1.0 if sin(_anim_t * 6.8) > 0.25 else 0.0
@@ -280,9 +409,12 @@ func _process(delta: float) -> void:
 func _input(event: InputEvent) -> void:
 	if not _is_open or not visible:
 		return
+	# Never allow Cancel/Esc to abort dialogue mid-way (holding Esc/Shift fast-forwards typing only!)
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	var triggered := (
 		event.is_action_pressed("ui_accept")
-		or event.is_action_pressed("ui_cancel")
 		or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	)
 	if not triggered and event is InputEventKey:
@@ -300,7 +432,7 @@ func _input(event: InputEvent) -> void:
 
 	if triggered:
 		get_viewport().set_input_as_handled()
-		advance_line()
+		handle_confirm_input()
 
 
 func _register_active() -> void:

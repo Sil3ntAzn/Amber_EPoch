@@ -43,6 +43,8 @@ var _heist_cutscene_excl: Sprite3D = null
 var _ambient_creature_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "base_pos", "behavior", "phase" }
 var _chonk_pairs: Array[Dictionary] = [] # { "node2d", "billboard" }
 var _chonk_roadblock_pairs: Array[Dictionary] = [] # { "node2d", "root", "sprite3d", "shadow3d", "zzz3d" }
+var _rotom_monitor_pairs: Array[Dictionary] = [] # { "node2d", "root", "screen_mat", "light" }
+var _shiny_ambree_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "sparkle", "light" }
 var _berry_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "phase", "shake_t", "base_x" }
 var _honey_tree_pairs: Array[Dictionary] = [] # { "tree2d", "sprite3d", "drip_particles", "alert_cue", "sway_t", "base_x" }
 var medbay_exteriors: Array[AmberCoreMedBayExterior] = []
@@ -2790,6 +2792,22 @@ func _build_dynamic_actors() -> void:
 				if hr != null:
 					add_child(hr)
 					he2.link_3d_visual(hr)
+			elif ch is RotomMonitorEncounter:
+				var rm := ch as RotomMonitorEncounter
+				var rm3 := _map_2d(rm.position)
+				rm3.y = _get_ground_surface_y(rm.position)
+				var rm_entry := _build_3d_rotom_monitor(rm, rm3)
+				if not rm_entry.is_empty():
+					add_child(rm_entry["root"] as Node3D)
+					_rotom_monitor_pairs.append(rm_entry)
+			elif ch is ShinyAmbreeEncounter:
+				var sa := ch as ShinyAmbreeEncounter
+				var sa3 := _map_2d(sa.position)
+				sa3.y = _get_ground_surface_y(sa.position)
+				var sa_entry := _build_3d_shiny_ambree(sa, sa3)
+				if not sa_entry.is_empty():
+					add_child(sa_entry["root"] as Node3D)
+					_shiny_ambree_pairs.append(sa_entry)
 
 
 func show_fishing_bobber(water_world_2d: Vector2) -> void:
@@ -2814,6 +2832,56 @@ func hide_fishing_bobber() -> void:
 	if is_instance_valid(_fishing_bobber_3d):
 		_fishing_bobber_3d.queue_free()
 		_fishing_bobber_3d = null
+
+
+func _build_3d_rotom_monitor(rm: RotomMonitorEncounter, pos3: Vector3) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "HD2DRotomMonitor_" + rm.name
+	root.position = pos3
+	var casing_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#20222E"), Vector3.ONE, 0.72, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#A67C46"), Vector3.ONE, 0.50, true)
+	var screen_mat := StandardMaterial3D.new()
+	screen_mat.albedo_color = Color("#63E2FF")
+	screen_mat.emission_enabled = true
+	screen_mat.emission = Color("#63E2FF")
+	screen_mat.emission_energy_multiplier = 1.65
+	screen_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	HD2DEnvironment.add_box(root, Vector3(0.86, 0.56, 0.54), Vector3(0.0, 0.28, 0.0), casing_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.90, 0.06, 0.58), Vector3(0.0, 0.58, 0.0), bronze_mat)
+	HD2DEnvironment.add_box(root, Vector3(0.76, 0.58, 0.44), Vector3(0.0, 0.88, -0.02), casing_mat)
+	HD2DEnvironment.add_quad_screen(root, Vector2(0.58, 0.40), Vector3(0.0, 0.90, 0.21), screen_mat)
+	var lt := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.95, 0.45), Color("#63E2FF"), 1.05, 3.6)
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.015, 0.0), Vector2(1.05, 0.72), 0.44)
+	return { "node2d": rm, "root": root, "screen_mat": screen_mat, "light": lt }
+
+
+func _build_3d_shiny_ambree(sa: ShinyAmbreeEncounter, pos3: Vector3) -> Dictionary:
+	var root := Node3D.new()
+	root.name = "HD2DShinyAmbree_" + sa.name
+	root.position = pos3
+	root.visible = sa.visible
+	var bb := HD2DSpriteBillboard.new()
+	bb.name = "ShinyAmbreeBillboard"
+	var tex := ShinyVisuals.load_dedicated_shiny_texture("ambree")
+	if tex == null:
+		tex = BW2SpriteAtlas.get_species_texture("ambree")
+	if tex != null:
+		bb.set_creature_texture(tex, 1.08, false, true, "ambree")
+		if is_instance_valid(bb.sprite):
+			bb.sprite.modulate = Color("#DCE6FF")
+	root.add_child(bb)
+	var spk := Sprite3D.new()
+	spk.name = "ShinyAmbreeStar3D"
+	spk.texture = MesozoicUIStyle.make_amber_spark4_icon(11)
+	spk.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	spk.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	spk.shaded = false
+	spk.modulate = Color("#FFE45C")
+	spk.pixel_size = 0.036
+	spk.position = Vector3(0.28, 1.05, 0.08)
+	root.add_child(spk)
+	var lt := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.72, 0.12), Color("#FFE478"), 0.85, 3.2)
+	return { "node2d": sa, "root": root, "billboard": bb, "sparkle": spk, "light": lt }
 
 
 func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3D:
@@ -4632,6 +4700,42 @@ func _sync_all_actors(delta: float) -> void:
 			rb_zzz.visible = rb_root.visible and snoring
 			if rb_zzz.visible:
 				rb_zzz.position = Vector3(0.56, 1.55 + sin(_anim_t * 2.5) * 0.14, 0.05)
+
+	for rm_entry in _rotom_monitor_pairs:
+		var rm_node := rm_entry.get("node2d") as RotomMonitorEncounter
+		var smat := rm_entry.get("screen_mat") as StandardMaterial3D
+		var rlt := rm_entry.get("light") as OmniLight3D
+		if not is_instance_valid(rm_node):
+			continue
+		var uncaught := GameState == null or not GameState.has_flag(rm_node.capture_flag)
+		if smat != null:
+			if uncaught:
+				var flick := 1.15 + 0.55 * absf(sin(_anim_t * 14.0))
+				smat.albedo_color = Color("#63E2FF")
+				smat.emission_enabled = true
+				smat.emission_energy_multiplier = flick
+			else:
+				smat.albedo_color = Color("#1A1E28")
+				smat.emission_enabled = false
+		if is_instance_valid(rlt):
+			rlt.visible = uncaught
+			if uncaught:
+				rlt.light_energy = 0.75 + 0.45 * absf(sin(_anim_t * 14.0))
+
+	for sa_entry in _shiny_ambree_pairs:
+		var sa_node := sa_entry.get("node2d") as ShinyAmbreeEncounter
+		var sa_root := sa_entry.get("root") as Node3D
+		var sa_spk := sa_entry.get("sparkle") as Sprite3D
+		var sa_bb := sa_entry.get("billboard") as HD2DSpriteBillboard
+		if not is_instance_valid(sa_node) or not is_instance_valid(sa_root):
+			continue
+		sa_root.visible = sa_node.visible
+		if sa_root.visible:
+			if is_instance_valid(sa_spk):
+				sa_spk.visible = int(floor(_anim_t * 4.5)) % 2 == 0
+				sa_spk.position = Vector3(cos(_anim_t * 2.4) * 0.34, 0.96 + sin(_anim_t * 3.8) * 0.12, 0.10)
+			if is_instance_valid(sa_bb):
+				sa_bb.set_vertical_hop(absf(sin(_anim_t * 3.4)) * 0.06)
 
 	for gi in range(_wheelworks_gears.size()):
 		var g_nd := _wheelworks_gears[gi]

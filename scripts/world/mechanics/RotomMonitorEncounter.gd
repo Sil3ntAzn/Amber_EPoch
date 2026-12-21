@@ -19,6 +19,7 @@ var _player_ref: Node = null
 var _encounter_active: bool = false
 var _flicker_timer: float = 0.0
 var _screen_glow: Polygon2D = null
+var _last_interact_msec: int = -1000
 
 
 func _ready() -> void:
@@ -82,17 +83,24 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _player_in_range or _encounter_active:
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
-		_interact_monitor()
+		interact(_player_ref)
 
 
 func interact(actor: Node = null) -> void:
+	if actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return
+	_last_interact_msec = Time.get_ticks_msec()
 	if is_instance_valid(actor):
 		_player_ref = actor
 	await _interact_monitor()
@@ -104,9 +112,13 @@ func _interact_monitor() -> void:
 	if _is_already_caught():
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
 			HUDToastManager.show_toast("The Team Talon monitor is dead silent.")
+		if is_instance_valid(_player_ref) and DisplayServer.get_name() != "headless" and is_inside_tree():
+			ClassicHomagePayloads.show_dialogue_lines(self, "TEAM TALON MONITOR", PackedStringArray(["The Team Talon monitor is dead silent."]))
 		return
 
 	_encounter_active = true
+	if is_instance_valid(_player_ref) and _player_ref.has_method("set_movement_locked"):
+		_player_ref.call("set_movement_locked", true)
 	if AudioManager != null:
 		AudioManager.play_sfx("glitch")
 		AudioManager.play_cry(479)
@@ -122,6 +134,7 @@ func _interact_monitor() -> void:
 		else false
 	)
 
+	var ret_path := get_tree().current_scene.scene_file_path if (is_inside_tree() and get_tree().current_scene != null) else ""
 	var payload := {
 		"species_id": "rotom",
 		"national_dex_id": 479,
@@ -129,6 +142,8 @@ func _interact_monitor() -> void:
 		"is_static": true,
 		"is_shiny": shiny,
 		"flag_on_capture": capture_flag,
+		"return_scene_path": ret_path,
+		"habitat_id": GameState.current_habitat_id if GameState != null else "amberlink_hub",
 		"source": "talon_outpost_monitor",
 	}
 
@@ -139,7 +154,11 @@ func _interact_monitor() -> void:
 		scene.call("start_battle", payload)
 	elif ZoneManager != null and ZoneManager.has_method("start_battle"):
 		ZoneManager.start_battle(payload, _player_ref)
+	elif GameState != null and GameState.has_method("launch_battle"):
+		GameState.launch_battle(payload, _player_ref)
 
+	if is_instance_valid(_player_ref) and _player_ref.has_method("set_movement_locked"):
+		_player_ref.call("set_movement_locked", false)
 	_encounter_active = false
 	_refresh_monitor_state()
 

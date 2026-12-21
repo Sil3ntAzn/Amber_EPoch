@@ -330,6 +330,11 @@ func _open_dialogue_ui() -> void:
 	_ui_layer.name = "SuperbossDialogueLayer"
 	_ui_layer.layer = 86
 	add_child(_ui_layer)
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(_ui_layer)
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var margin := MarginContainer.new()
@@ -749,15 +754,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				AudioManager.play_sfx("ui_cursor", 0.01, -4.0, "SFX_UI")
 			get_viewport().set_input_as_handled()
 			return
-		if event.is_action_pressed("ui_cancel"):
+	if event.is_action_pressed("ui_cancel"):
+		if _choice_visible:
 			choose_decline()
-			get_viewport().set_input_as_handled()
-			return
+		get_viewport().set_input_as_handled()
+		return
 
 	var accept_pressed := event.is_action_pressed("ui_accept")
+	if not accept_pressed and InputMap.has_action("interact") and event.is_action_pressed("interact"):
+		accept_pressed = true
 	if not accept_pressed and event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and (k.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]):
+		if k.pressed and not k.echo and (k.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]):
 			accept_pressed = true
 	if not accept_pressed and event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
@@ -773,6 +781,8 @@ func close_dialogue_ui() -> void:
 	_is_typing = false
 	_choice_visible = false
 	if is_instance_valid(_ui_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_ui_layer)
 		_ui_layer.queue_free()
 	_ui_layer = null
 	_dialogue_panel = null

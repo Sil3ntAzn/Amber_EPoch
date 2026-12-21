@@ -348,12 +348,17 @@ func open_lines(lines: Array, animate_intro: bool = true) -> void:
 	if not _is_open:
 		active_dialogue_count += 1
 	_is_open = true
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(self)
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	_choice_open = false
 	_clear_choice_panel()
 	_line_index = 0
 	_page_index = 0
-	advance_debounce_timer = 0.0
-	_input_lockout = 0.0
+	advance_debounce_timer = ADVANCE_DEBOUNCE_SEC
+	_input_lockout = ADVANCE_DEBOUNCE_SEC
 
 	if animate_intro and is_inside_tree():
 		_scrim.color.a = 0.0
@@ -591,6 +596,8 @@ func _show_continue_chevron() -> void:
 
 
 func _exit_tree() -> void:
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.unregister_active_dialogue(self)
 	if _is_open:
 		_is_open = false
 		active_dialogue_count = maxi(0, active_dialogue_count - 1)
@@ -607,6 +614,8 @@ func _close_dialogue() -> void:
 	_stop_typewriter_bleeps()
 	if is_instance_valid(_ff_lbl):
 		_ff_lbl.visible = false
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.unregister_active_dialogue(self)
 	if _is_open:
 		active_dialogue_count = maxi(0, active_dialogue_count - 1)
 	_is_open = false
@@ -731,6 +740,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				if AudioManager != null:
 					AudioManager.play_sfx("ui_cursor", 0.01, -5.0, "SFX_UI")
 				return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	var is_pressed: bool = event.is_action_pressed("ui_accept")
 	if not is_pressed and InputMap.has_action("interact") and event.is_action_pressed("interact"):
 		is_pressed = true

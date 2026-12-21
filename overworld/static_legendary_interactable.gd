@@ -123,8 +123,13 @@ func is_inscription_open() -> bool:
 	return is_instance_valid(_inscription_layer)
 
 
+var _inscription_opened_msec: int = 0
+
+
 func close_inscription() -> void:
 	if is_instance_valid(_inscription_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_inscription_layer)
 		_inscription_layer.queue_free()
 		_inscription_layer = null
 		inscription_closed.emit()
@@ -143,12 +148,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if jb.pressed and jb.button_index in [JOY_BUTTON_A, JOY_BUTTON_B]:
 			dismiss = true
 	if dismiss:
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_confirm", 0.02, -4.0)
-		close_inscription()
 		var vp := get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
+		if Time.get_ticks_msec() - _inscription_opened_msec < 140:
+			return
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.02, -4.0)
+		close_inscription()
 
 
 func interact(player_node: Node = null) -> Dictionary:
@@ -351,6 +358,9 @@ func _show_carved_bronze_inscription(title_text: String, body_text: String, titl
 	vb.add_child(bl)
 
 	MesozoicUIStyle.attach_pulsing_continue_caret(panel, fnt, "[E]", 6, 10.0, 8.0)
+	_inscription_opened_msec = Time.get_ticks_msec()
+	if MesozoicUIStyle != null and is_instance_valid(_inscription_layer):
+		MesozoicUIStyle.register_active_dialogue(_inscription_layer)
 
 
 class _LegendaryShadow2D extends Node2D:

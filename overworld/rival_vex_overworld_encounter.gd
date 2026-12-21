@@ -744,6 +744,7 @@ func _display_current_line() -> void:
 
 func _finish_line_instantly() -> void:
 	_is_typing = false
+	_input_lockout = INPUT_LOCKOUT_SEC
 	if is_instance_valid(_body_lbl):
 		_body_lbl.visible_characters = -1
 	if is_instance_valid(_chevron_lbl):
@@ -789,6 +790,9 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(_dlg_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
 		return
 	var advance := false
 	if event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")):

@@ -92,6 +92,7 @@ func _ready() -> void:
 	landmark_subtitle = "DAILY REMATCH ROSTER · MULTI-COURSE GAUNTLET"
 	_compute_daily_guests()
 	super._ready()
+	add_action_hint_bar("[E] DAILY FEAST ROSTER  ·  [N] 1-STAR NOTICEBOARD  ·  [ESC] EXIT")
 	if QuestManager != null and not QuestManager.is_quest_completed("side_hearthstone_mess_hall"):
 		if not QuestManager.is_quest_active("side_hearthstone_mess_hall"):
 			QuestManager.start_quest("side_hearthstone_mess_hall", false)
@@ -408,6 +409,15 @@ func open_daily_mess_hall_menu() -> CanvasLayer:
 		q_lbl.add_theme_color_override("font_color", Color("#D8CEBC"))
 		cvb.add_child(q_lbl)
 
+		var ch_btn := build_bronze_button("CHALLENGE", i == current_course_index, Vector2(68.0, 14.0))
+		ch_btn.name = "ChallengeGuestBtn_%d" % i
+		var cap_i := i
+		ch_btn.pressed.connect(func() -> void:
+			close_modal()
+			challenge_daily_guest(cap_i, perform_scene_change or DisplayServer.get_name() != "headless")
+		)
+		cvb.add_child(ch_btn)
+
 	return _modal_layer
 
 
@@ -420,10 +430,13 @@ func inspect_noticeboard() -> String:
 		noticeboard_gag.visible = false
 		add_child(noticeboard_gag)
 	noticeboard_gag.interact(null)
-	return noticeboard_gag.get_last_toast()
+	var review_msg := noticeboard_gag.get_last_toast()
+	if DisplayServer.get_name() != "headless" and not review_msg.is_empty():
+		show_bronze_dialogue("HEARTHSTONE NOTICEBOARD", "[PINNED GUEST REVIEW]", review_msg)
+	return review_msg
 
 
-func challenge_daily_guest(guest_slot: int) -> Dictionary:
+func challenge_daily_guest(guest_slot: int, do_scene_change: bool = false) -> Dictionary:
 	var idx := clampi(guest_slot, 0, maxi(0, todays_guests.size() - 1))
 	var g: Dictionary = todays_guests[idx]
 	current_course_index = idx
@@ -440,9 +453,35 @@ func challenge_daily_guest(guest_slot: int) -> Dictionary:
 		"party_roster": roster,
 		"reward_relic_id": str(g["relic_reward"]),
 		"landmark_id": landmark_id,
+		"return_scene_path": "res://scenes/pois/HearthstoneMessHall.tscn",
 	}
 	daily_guest_challenged.emit(str(g["id"]), idx, bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_modal_layer):
+			close_modal()
+		else:
+			return_to_overworld_zone("res://scenes/overworld/ochrebasin.tscn")
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_N:
+			get_viewport().set_input_as_handled()
+			inspect_noticeboard()
+			return
+		elif kc == KEY_E and not is_instance_valid(_modal_layer):
+			get_viewport().set_input_as_handled()
+			open_daily_mess_hall_menu()
+			return
 
 
 func claim_daily_gauntlet_relic(guest_slot: int = 0) -> Dictionary:

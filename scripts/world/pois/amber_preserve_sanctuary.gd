@@ -25,6 +25,7 @@ func _ready() -> void:
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_haxorus_state()
+	add_action_hint_bar("[E] CHALLENGE SHINY HAXORUS  ·  [ESC] SAIL TO TIDEGLASS COVE")
 
 
 func _exit_tree() -> void:
@@ -36,6 +37,7 @@ func _exit_tree() -> void:
 func _on_homage_resolved(event_id: String, _outcome: String, _summary: Dictionary) -> void:
 	if event_id == "shiny_haxorus":
 		refresh_haxorus_state()
+	add_action_hint_bar("[E] CHALLENGE SHINY HAXORUS  ·  [ESC] SAIL TO TIDEGLASS COVE")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -156,13 +158,23 @@ func interact_shiny_haxorus(do_scene_change: bool = false) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
 	if input_locked or _busy:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/tideglass_cove.tscn")
 		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
-	if pressed and (GameState == null or not GameState.shiny_haxorus_resolved):
+	if pressed:
 		get_viewport().set_input_as_handled()
-		interact_shiny_haxorus(perform_scene_change)
+		if GameState == null or not GameState.shiny_haxorus_resolved:
+			interact_shiny_haxorus(perform_scene_change or DisplayServer.get_name() != "headless")
+		else:
+			show_bronze_dialogue("HARBOR BOATMAN", "[RETURN SKIFF]", "The obsidian Shiny Haxorus is already yours! Press [ESC] anytime to sail back to Tideglass Cove.")

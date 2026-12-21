@@ -789,6 +789,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					return
 		return
 
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	var is_ack := event.is_action_pressed("ui_accept")
 	if not is_ack and InputMap.has_action("interact") and event.is_action_pressed("interact"):
 		is_ack = true
@@ -807,6 +810,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _is_typing:
 		_finish_line_instantly()
+		_input_lockout = 0.14
 		return
 
 	_line_idx += 1

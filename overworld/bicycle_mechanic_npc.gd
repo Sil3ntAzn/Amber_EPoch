@@ -84,6 +84,45 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	return { "ok": true, "gifted_bicycle": gifted, "lines": lines }
 
 
+var _dlg_typing: bool = false
+var _dlg_vis_chars: float = 0.0
+var _dlg_lockout: float = 0.0
+
+
+func _begin_bike_line(txt: String) -> void:
+	if not is_instance_valid(_dlg_label):
+		return
+	_dlg_label.text = txt
+	var instant := TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	var cps := TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant or cps <= 0.0 or cps >= 500.0 or txt.is_empty():
+		_dlg_typing = false
+		_dlg_label.visible_characters = -1
+		_dlg_lockout = 0.12
+	else:
+		_dlg_typing = true
+		_dlg_vis_chars = 0.0
+		_dlg_label.visible_characters = 0
+		_dlg_lockout = 0.14
+
+
+func _process(delta: float) -> void:
+	if not _dlg_active:
+		return
+	if _dlg_lockout > 0.0:
+		_dlg_lockout = maxf(0.0, _dlg_lockout - delta)
+	if _dlg_typing and is_instance_valid(_dlg_label):
+		var ff := TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
+		var cps := (TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0) * ff
+		_dlg_vis_chars += cps * delta
+		if int(_dlg_vis_chars) >= _dlg_label.text.length():
+			_dlg_typing = false
+			_dlg_label.visible_characters = -1
+			_dlg_lockout = 0.12
+		else:
+			_dlg_label.visible_characters = int(_dlg_vis_chars)
+
+
 func _open_dialogue(lines: PackedStringArray) -> void:
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
 		return
@@ -93,11 +132,16 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 	_dlg_active = true
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 
 	_dlg_layer = CanvasLayer.new()
 	_dlg_layer.name = "BikeMechanicDialogueLayer"
 	_dlg_layer.layer = 66
 	add_child(_dlg_layer)
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(_dlg_layer)
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(14.0, 174.0)
@@ -135,32 +179,50 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 	_dlg_label.add_theme_font_size_override("font_size", 6)
 	_dlg_label.add_theme_color_override("font_color", Color("#F5EFE6"))
 	vb.add_child(_dlg_label)
+	_begin_bike_line(_dlg_lines[0] if not _dlg_lines.is_empty() else "")
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _dlg_active:
 		return
-	var adv := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
+	var adv := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not adv and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
 			adv = true
+	if not adv and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			adv = true
 	if not adv:
 		return
 	get_viewport().set_input_as_handled()
+	if _dlg_lockout > 0.0:
+		return
+	if _dlg_typing:
+		_dlg_typing = false
+		if is_instance_valid(_dlg_label):
+			_dlg_label.visible_characters = -1
+		_dlg_lockout = 0.12
+		return
 	_dlg_idx += 1
 	if _dlg_idx >= _dlg_lines.size():
 		_close_dialogue()
 		return
-	if is_instance_valid(_dlg_label):
-		_dlg_label.text = _dlg_lines[_dlg_idx]
+	_begin_bike_line(_dlg_lines[_dlg_idx])
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("dialogue")
 
 
 func _close_dialogue() -> void:
 	_dlg_active = false
+	_dlg_typing = false
 	if is_instance_valid(_dlg_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
 		_dlg_layer.queue_free()
 		_dlg_layer = null
 	_dlg_label = null

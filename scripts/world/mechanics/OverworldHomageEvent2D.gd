@@ -32,6 +32,7 @@ var _linked_3d_root: Node3D = null
 var _anim_t: float = 0.0
 var _visual_2d: Node2D = null
 var _snorlax_z_lbl: Label = null
+var _last_interact_msec: int = -1000
 
 
 func _ready() -> void:
@@ -124,12 +125,16 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not _player_in_range or _busy or is_instance_valid(_active_choice_modal):
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
 		interact()
 
@@ -146,11 +151,14 @@ func get_last_payload() -> Dictionary:
 	return _last_payload.duplicate(true)
 
 
-func interact(_actor: Node = null, auto_choice: String = "") -> Dictionary:
+func interact(actor: Node = null, auto_choice: String = "") -> Dictionary:
 	## Runs this overworld homage event. `auto_choice` ("accept" | "decline" | "") supports
 	## deterministic choice resolution in automated tests while showing live modals in gameplay.
 	if not should_be_visible() or _busy:
 		return { "ok": false, "reason": "inactive" }
+	if auto_choice.is_empty() and actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return { "ok": false, "reason": "debounced" }
+	_last_interact_msec = Time.get_ticks_msec()
 	match event_kind:
 		EventKind.RED_GYARADOS:
 			return _trigger_red_gyarados()
@@ -219,8 +227,16 @@ func _trigger_alder_cottage(auto_choice: String) -> Dictionary:
 func _trigger_paleodex_boatman(auto_choice: String) -> Dictionary:
 	var complete := GameState != null and GameState.is_regional_paleodex_complete()
 	if not complete:
-		var msg := "Harbor Boatman: \"The Amber Preserve Sanctuary is restricted to scholars who complete the Regional Paleodex!\""
-		_emit_toast(msg)
+		var caught_cnt: int = GameState.get_regional_paleodex_caught_count() if (GameState != null and GameState.has_method("get_regional_paleodex_caught_count")) else 0
+		var total_cnt: int = GameState.get_regional_paleodex_total_count() if (GameState != null and GameState.has_method("get_regional_paleodex_total_count")) else 0
+		var prog_str := (" (Progress: %d / %d Regional species registered — explore routes & hatch fossils to complete your Paleodex!)" % [caught_cnt, total_cnt]) if total_cnt > 0 else " (Hint: Catch every Kindle Isles Regional species to unlock the voyage!)"
+		var msg := "Harbor Boatman: \"The Amber Preserve Sanctuary is restricted to scholars who complete the Regional Paleodex!\"%s" % prog_str
+		if auto_choice.is_empty() and DisplayServer.get_name() != "headless" and is_inside_tree():
+			_last_toast = msg
+			homage_interacted.emit(event_kind, msg)
+			ClassicHomagePayloads.show_dialogue_lines(self, "HARBOR BOATMAN", PackedStringArray([msg]))
+		else:
+			_emit_toast(msg)
 		return { "ok": false, "gated": true, "message": msg }
 
 	var dlg := "Harbor Boatman: \"By the Amber Crest—your Regional Paleodex is complete! Set sail for the Amber Preserve Sanctuary?\""
@@ -255,8 +271,15 @@ func _trigger_paleodex_boatman(auto_choice: String) -> Dictionary:
 
 func _trigger_sleeping_snorlax(auto_choice: String) -> Dictionary:
 	if GameState == null or not GameState.has_amber_flute:
-		var snooze_msg := "A colossal, fluffy Chonk 2.0 is fast asleep, clutching its Sweet Strawberry... An Amber Flute might wake it."
-		_emit_toast(snooze_msg)
+		var snooze_msg := "A colossal, fluffy Chonk 2.0 is fast asleep, clutching its Sweet Strawberry... An Amber Flute might wake it! (Hint: Search the glowing Amber Shrine in Route 1's northwest clearing!)"
+		if MissionManager != null and MissionManager.has_method("discover_chonk_hint_mission"):
+			MissionManager.discover_chonk_hint_mission(false)
+		if auto_choice.is_empty() and DisplayServer.get_name() != "headless" and is_inside_tree():
+			_last_toast = snooze_msg
+			homage_interacted.emit(event_kind, snooze_msg)
+			ClassicHomagePayloads.show_dialogue_lines(self, "SLEEPING CHONK 2.0", PackedStringArray([snooze_msg]))
+		else:
+			_emit_toast(snooze_msg)
 		return { "ok": false, "blocked_by_flute": true, "message": snooze_msg }
 
 	var dlg := "Chonk 2.0 is fast asleep across the bridge with its Sweet Strawberry. Play the AMBER FLUTE to wake it up?"
@@ -299,7 +322,15 @@ func _trigger_amber_flute_pickup() -> Dictionary:
 		GameState.set_flag("has_amber_flute", true, false)
 	if AudioManager != null and AudioManager.has_method("play_jingle"):
 		AudioManager.play_jingle("item_get")
-	_emit_toast("Obtained the AMBER FLUTE! Its sweet melody can wake a sleeping Chonk 2.0.")
+	var msg := "Obtained the AMBER FLUTE! Its sweet melody can wake a sleeping Chonk 2.0. (Hint: Return to Route 1's eastern bridge and press [E] in front of Chonk 2.0!)"
+	if MissionManager != null and MissionManager.has_method("advance_chonk_flute_obtained"):
+		MissionManager.advance_chonk_flute_obtained(false)
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		_last_toast = msg
+		homage_interacted.emit(event_kind, msg)
+		ClassicHomagePayloads.show_dialogue_lines(self, "AMBER SHRINE", PackedStringArray([msg]))
+	else:
+		_emit_toast(msg)
 	refresh_visibility()
 	return { "ok": true, "item": "amber_flute" }
 
@@ -310,7 +341,15 @@ func _trigger_odd_keystone_pickup() -> Dictionary:
 		GameState.set_flag("has_odd_keystone", true, false)
 	if AudioManager != null and AudioManager.has_method("play_jingle"):
 		AudioManager.play_jingle("item_get")
-	_emit_toast("Obtained the ODD KEYSTONE! A faint whisper echoes from inside...")
+	var msg := "Obtained the ODD KEYSTONE! A faint whisper echoes from inside... (Hint: Slot it into the Hallowed Cairn inside Obsidian Ossuary!)"
+	if MissionManager != null and MissionManager.has_method("advance_spiritomb_keystone_obtained"):
+		MissionManager.advance_spiritomb_keystone_obtained(false)
+	if DisplayServer.get_name() != "headless" and is_inside_tree():
+		_last_toast = msg
+		homage_interacted.emit(event_kind, msg)
+		ClassicHomagePayloads.show_dialogue_lines(self, "ODD KEYSTONE", PackedStringArray([msg]))
+	else:
+		_emit_toast(msg)
 	refresh_visibility()
 	return { "ok": true, "item": "odd_keystone" }
 

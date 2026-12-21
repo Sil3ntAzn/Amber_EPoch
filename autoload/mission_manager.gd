@@ -13,6 +13,8 @@ signal mission_completed(mission_id: String, reward_summary: String)
 signal milestone_unlocked(threshold: int, reward_summary: String)
 
 const MISSION_PALEO_BIKE: String = "mission_paleo_bike"
+const MISSION_WAKE_CHONK: String = "mission_wake_chonk"
+const MISSION_SPIRITOMB_CAIRN: String = "mission_spiritomb_cairn"
 
 const HONEY_TREE_EXCLUSIVES: PackedStringArray = [
 	"amberglow", "nectaraptor", "resinmaw", "cycadwing", "gildodon",
@@ -30,6 +32,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Basalt Harvest",
 		"category": "FORAGING",
 		"description": "Harvest 5 berries from a watered Berry Tree patch.",
+		"hint": "HINT: Plant a berry in soft soil on Route 1 or Ochrebasin, water it, then press [E] once ripe.",
 		"progress_label": "Watered Berries Harvested",
 		"target": 5,
 		"reward_credits": 1200,
@@ -41,6 +44,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Sweet Alchemy",
 		"category": "FORAGING",
 		"description": "Blend 1 Amber-Nectar or Spiced Honey Bait at the Berry & Sap Stall.",
+		"hint": "HINT: Visit the Berry & Sap Stall in Ochrebasin's town square to blend berries and sap.",
 		"progress_label": "Blended Recipes",
 		"target": 1,
 		"reward_credits": 1500,
@@ -54,6 +58,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Golden Bark Hunter",
 		"category": "RARE SIGHTING",
 		"description": "Catch or show the Clerk any Honey-Tree exclusive (Amberglow, Nectaraptor, Resinmaw, Cycadwing, or Gildodon).",
+		"hint": "HINT: Slather Sweet Amber-Honey onto a golden Honey Tree (Route 1, Caldera Flats, or Bogstilt) and interact when it rustles.",
 		"progress_label": "Honey-Tree Species",
 		"target": 1,
 		"reward_credits": 2200,
@@ -65,6 +70,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Storm Chaser",
 		"category": "RARE SIGHTING",
 		"description": "Catch Ashenmaw, Monsoodon, or Fulgurops during its active weather.",
+		"hint": "HINT: Check the weather forecast on TV! Ashenmaw appears in Volcanic Ashfall, Monsoodon in Tropical Rain, and Fulgurops in Amber Storms.",
 		"progress_label": "Weather Exclusive Caught",
 		"target": 1,
 		"reward_credits": 3000,
@@ -78,6 +84,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Route 1 Disruption",
 		"category": "BOUNTY",
 		"description": "Defeat a rogue wild raptor on Route 1 (Cycad Trail).",
+		"hint": "HINT: Search Route 1's tall cycad grass east of Basalt Haven and defeat a wild Velorix, Kindlony, or raptor.",
 		"progress_label": "Rogue Raptor Defeated",
 		"target": 1,
 		"reward_credits": 1400,
@@ -89,6 +96,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Lounge Exhibition",
 		"category": "BOUNTY",
 		"description": "Win a 2v2 match against a Daily Challenger in the 2F Med-Bay Sparring Ring.",
+		"hint": "HINT: Walk upstairs inside any Med-Bay to the 2F Lounge and speak with the Sparring Ring Attendant.",
 		"progress_label": "2v2 Exhibition Won",
 		"target": 1,
 		"reward_credits": 2400,
@@ -102,6 +110,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Ancient Infusion",
 		"category": "RESEARCH",
 		"description": "Revive a Fossil with a Primal or Tech Held Relic at Prof. Ginkgo's Lab.",
+		"hint": "HINT: Visit Prof. Von Valencius's Lab in Basalt Haven and use the Fossil Revival Matrix while attaching a Held Relic.",
 		"progress_label": "Infused Fossil Revived",
 		"target": 1,
 		"reward_credits": 2500,
@@ -109,13 +118,14 @@ const MISSION_CATALOG: Dictionary = {
 		"reward_label": "₽2,500 + 1x Amber Heart",
 	},
 
-	# --- 5. Story / Wheelworks Quests ---
+	# --- 5. Story / Wheelworks & Encounter Hint Quests ---
 	"mission_paleo_bike": {
 		"id": "mission_paleo_bike",
 		"title": "The ₽1,000,000 Ride",
 		"category": "STORY QUEST",
 		"story_quest": true,
 		"description": "Visit Master Cog's Basalt Wheelworks in Fernhollow to inspect the Amber-Drive Paleo-Bike.",
+		"hint": "HINT: Enter Basalt Wheelworks in Fernhollow, speak with Master Cog, chase the Team Talon Grunts in east Fernhollow, and return the bike!",
 		"stages": [
 			"Visit Master Cog's Basalt Wheelworks in Fernhollow.",
 			"Corner the Team Talon Grunts at Fernhollow's east plaza and recover the stolen Paleo-Bike!",
@@ -126,6 +136,40 @@ const MISSION_CATALOG: Dictionary = {
 		"reward_credits": 0,
 		"reward_items": {},
 		"reward_label": "All-Terrain Paleo-Bike (Key Item)",
+	},
+	"mission_wake_chonk": {
+		"id": "mission_wake_chonk",
+		"title": "Wake Sleeping Chonk 2.0",
+		"category": "ENCOUNTER HINT",
+		"story_quest": true,
+		"description": "Find the AMBER FLUTE to wake the colossal Chonk 2.0 blocking Route 1's eastern shortcut bridge.",
+		"hint": "HINT: Search the glowing Amber Shrine in Route 1's northwest clearing to pick up the AMBER FLUTE, then press [E] in front of Chonk 2.0!",
+		"stages": [
+			"Search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE.",
+			"Play the AMBER FLUTE ([E]) in front of sleeping Chonk 2.0 on Route 1's eastern bridge!",
+		],
+		"progress_label": "Step",
+		"target": 2,
+		"reward_credits": 0,
+		"reward_items": {},
+		"reward_label": "Clears Eastern Bridge + Rare Chonk 2.0 Encounter",
+	},
+	"mission_spiritomb_cairn": {
+		"id": "mission_spiritomb_cairn",
+		"title": "The Hallowed Cairn",
+		"category": "ENCOUNTER HINT",
+		"story_quest": true,
+		"description": "Find an ODD KEYSTONE to place inside the hollow Hallowed Cairn at Obsidian Ossuary.",
+		"hint": "HINT: Search among the volcanic basalt rocks of Caldera Flats for the glowing ODD KEYSTONE, then slot it into Obsidian Ossuary's Hallowed Cairn!",
+		"stages": [
+			"Search Caldera Flats for the glowing ODD KEYSTONE.",
+			"Bring the ODD KEYSTONE to Obsidian Ossuary and press [E] at the Hallowed Cairn!",
+		],
+		"progress_label": "Step",
+		"target": 2,
+		"reward_credits": 0,
+		"reward_items": {},
+		"reward_label": "Awakens Static Lv. 50 Spiritomb",
 	},
 }
 
@@ -200,6 +244,8 @@ func _ready() -> void:
 			GameState.fossil_revived.connect(_on_fossil_revived)
 		if not GameState.pause_menu_visibility_changed.is_connected(_on_pause_visibility_changed):
 			GameState.pause_menu_visibility_changed.connect(_on_pause_visibility_changed)
+		if GameState.has_signal("homage_event_resolved") and not GameState.homage_event_resolved.is_connected(_on_homage_event_resolved):
+			GameState.homage_event_resolved.connect(_on_homage_event_resolved)
 
 
 func _on_pause_visibility_changed(is_open: bool) -> void:
@@ -416,6 +462,129 @@ func complete_paleo_bike_mission(auto_save: bool = false) -> Dictionary:
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return { "ok": true, "mission_id": key, "reward_summary": summary }
+
+
+func _on_homage_event_resolved(event_id: String, _outcome: String, _summary: Dictionary) -> void:
+	if event_id == "sleeping_snorlax":
+		complete_chonk_hint_mission(false)
+	elif event_id == "spiritomb_cairn":
+		complete_spiritomb_hint_mission(false)
+
+
+func discover_chonk_hint_mission(auto_save: bool = false) -> Dictionary:
+	## Logs the Chonk 2.0 / Amber Flute encounter hint into [J] Mission Log when the player inspects sleeping Chonk 2.0.
+	var key := MISSION_WAKE_CHONK
+	if is_mission_completed(key) or (GameState != null and GameState.sleeping_snorlax_resolved):
+		return { "ok": false, "reason": "already_completed" }
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	var has_flute: bool = GameState != null and GameState.has_amber_flute
+	var stage_val: int = 1 if has_flute else 0
+	if not act.has(key):
+		act.append(key)
+		prog[key] = stage_val
+		mission_accepted.emit(key)
+		mission_progress_updated.emit(key, stage_val, 2)
+		_show_mission_toast("MISSION HINT LOGGED [J]", "Find the AMBER FLUTE in Route 1's northwest clearing!", Color("#8CEEFF"))
+	elif int(prog.get(key, 0)) < stage_val:
+		prog[key] = stage_val
+		mission_progress_updated.emit(key, stage_val, 2)
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return { "ok": true, "mission_id": key, "stage": int(prog.get(key, stage_val)) }
+
+
+func advance_chonk_flute_obtained(auto_save: bool = false) -> bool:
+	var key := MISSION_WAKE_CHONK
+	if is_mission_completed(key) or (GameState != null and GameState.sleeping_snorlax_resolved):
+		return false
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	if not act.has(key):
+		act.append(key)
+		mission_accepted.emit(key)
+	prog[key] = 1
+	mission_progress_updated.emit(key, 1, 2)
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return true
+
+
+func complete_chonk_hint_mission(auto_save: bool = false) -> bool:
+	var key := MISSION_WAKE_CHONK
+	if is_mission_completed(key):
+		return false
+	var m := _ensure_missions_dict()
+	if not (m["active"] as Array).has(key) and not (m["ready_to_turn_in"] as Array).has(key):
+		return false
+	(m["active"] as Array).erase(key)
+	(m["ready_to_turn_in"] as Array).erase(key)
+	if not (m["completed_ids"] as Array).has(key):
+		(m["completed_ids"] as Array).append(key)
+	(m["progress"] as Dictionary)[key] = 2
+	mission_progress_updated.emit(key, 2, 2)
+	mission_completed.emit(key, "Chonk 2.0 Awakened!")
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return true
+
+
+func discover_spiritomb_hint_mission(auto_save: bool = false) -> Dictionary:
+	var key := MISSION_SPIRITOMB_CAIRN
+	if is_mission_completed(key) or (GameState != null and GameState.spiritomb_cairn_resolved):
+		return { "ok": false, "reason": "already_completed" }
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	var has_ks: bool = GameState != null and GameState.has_odd_keystone
+	var stage_val: int = 1 if has_ks else 0
+	if not act.has(key):
+		act.append(key)
+		prog[key] = stage_val
+		mission_accepted.emit(key)
+		mission_progress_updated.emit(key, stage_val, 2)
+		_show_mission_toast("MISSION HINT LOGGED [J]", "Find the ODD KEYSTONE among Caldera Flats rocks!", Color("#C89EFF"))
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return { "ok": true, "mission_id": key, "stage": int(prog.get(key, stage_val)) }
+
+
+func advance_spiritomb_keystone_obtained(auto_save: bool = false) -> bool:
+	var key := MISSION_SPIRITOMB_CAIRN
+	if is_mission_completed(key) or (GameState != null and GameState.spiritomb_cairn_resolved):
+		return false
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	if not act.has(key):
+		act.append(key)
+		mission_accepted.emit(key)
+	prog[key] = 1
+	mission_progress_updated.emit(key, 1, 2)
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return true
+
+
+func complete_spiritomb_hint_mission(auto_save: bool = false) -> bool:
+	var key := MISSION_SPIRITOMB_CAIRN
+	if is_mission_completed(key):
+		return false
+	var m := _ensure_missions_dict()
+	if not (m["active"] as Array).has(key) and not (m["ready_to_turn_in"] as Array).has(key):
+		return false
+	(m["active"] as Array).erase(key)
+	(m["ready_to_turn_in"] as Array).erase(key)
+	if not (m["completed_ids"] as Array).has(key):
+		(m["completed_ids"] as Array).append(key)
+	(m["progress"] as Dictionary)[key] = 2
+	mission_progress_updated.emit(key, 2, 2)
+	mission_completed.emit(key, "Hallowed Cairn Awakened!")
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return true
 
 
 func get_claimable_milestones() -> Array[Dictionary]:

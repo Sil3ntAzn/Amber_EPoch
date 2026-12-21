@@ -44,6 +44,8 @@ var _viewport_display: TextureRect = null
 var _outline_quad: MeshInstance3D = null
 var _hud_layer: CanvasLayer = null
 var _dialogue_layer: CanvasLayer = null
+var _dialogue_opened_msec: int = 0
+var _action_hint_panel: PanelContainer = null
 var _modal_layer: CanvasLayer = null
 var _mat_cache: Dictionary = {}
 var _last_battle_context: Dictionary = {}
@@ -722,15 +724,65 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 	bl.add_theme_constant_override("shadow_offset_y", 1)
 	bl.add_theme_constant_override("line_spacing", 2)
 	vb.add_child(bl)
+	_dialogue_opened_msec = Time.get_ticks_msec()
+	if MesozoicUIStyle != null and is_instance_valid(_dialogue_layer):
+		MesozoicUIStyle.register_active_dialogue(_dialogue_layer)
 
 	return _dialogue_layer
 
 
 func close_dialogue() -> void:
 	if is_instance_valid(_dialogue_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dialogue_layer)
 		_dialogue_layer.queue_free()
 		_dialogue_layer = null
 		landmark_dialogue_closed.emit()
+
+
+func add_action_hint_bar(hint_text: String) -> PanelContainer:
+	if not is_instance_valid(_hud_layer):
+		return null
+	if is_instance_valid(_action_hint_panel):
+		_action_hint_panel.queue_free()
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var panel := PanelContainer.new()
+	panel.name = "LandmarkActionHintBar"
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -168.0
+	panel.offset_right = 168.0
+	panel.offset_top = -22.0
+	panel.offset_bottom = -4.0
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 2.0, 8.0, 2.0))
+	var lbl := Label.new()
+	lbl.text = hint_text
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.add_theme_font_override("font", fnt)
+	lbl.add_theme_font_size_override("font_size", 5)
+	lbl.add_theme_color_override("font_color", Color("#F4E6C8"))
+	panel.add_child(lbl)
+	_hud_layer.add_child(panel)
+	_action_hint_panel = panel
+	return panel
+
+
+func return_to_overworld_zone(fallback_scene_path: String, spawn_id: String = "") -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var target := fallback_scene_path
+	if target.is_empty():
+		target = "res://scenes/overworld/basalt_haven.tscn"
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+	if not spawn_id.is_empty() and GameState != null:
+		GameState.pending_warp_spawn_id = spawn_id
+	get_tree().change_scene_to_file(target)
 
 
 func close_modal() -> void:
@@ -953,9 +1005,23 @@ func challenge_raid_grunt(grunt_id: String = "", do_scene_change: bool = false) 
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		var ack := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+		if not ack and event is InputEventKey:
+			var dk := event as InputEventKey
+			if dk.pressed and not dk.echo and dk.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
+				ack = true
+		if ack:
+			get_viewport().set_input_as_handled()
+			if Time.get_ticks_msec() - _dialogue_opened_msec >= 140:
+				close_dialogue()
+			return
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			return
 	if input_locked or _raid_grunt_entries.is_empty():
 		return
-	if is_instance_valid(_dialogue_layer) or is_instance_valid(_modal_layer):
+	if is_instance_valid(_modal_layer):
 		return
 	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
 		return
@@ -966,4 +1032,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			pressed = true
 	if pressed and not get_undefeated_raid_grunt_ids().is_empty():
 		get_viewport().set_input_as_handled()
-		challenge_raid_grunt("", perform_scene_change)
+		challenge_raid_grunt("", perform_scene_change or DisplayServer.get_name() != "headless")

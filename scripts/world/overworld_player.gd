@@ -931,9 +931,20 @@ func get_detected_interactable() -> Object:
 	return best_obj
 
 
+func is_dialogue_or_modal_blocking() -> bool:
+	if movement_locked or is_grappling or is_sleeping:
+		return true
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return true
+	if GameState != null and GameState.is_pause_menu_open:
+		return true
+	return false
+
+
 func _physics_process(delta: float) -> void:
 	_hover_time += delta
 	sync_active_player_avatar()
+	var ui_blocking := is_dialogue_or_modal_blocking()
 	if _sit_stand_cooldown > 0.0:
 		_sit_stand_cooldown = maxf(0.0, _sit_stand_cooldown - delta)
 	if _tether_active and not is_grappling:
@@ -944,8 +955,8 @@ func _physics_process(delta: float) -> void:
 	elif is_grappling or is_skimming:
 		queue_redraw()
 
-	# Standing up from a Bench whenever any movement key is pressed!
-	if is_sitting and not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
+	# Standing up from a Bench whenever any movement key is pressed (blocked during dialogue/modals!)
+	if is_sitting and not ui_blocking and not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
 		if _read_move_input().length_squared() > 0.04:
 			stand_up_from_bench()
 			return
@@ -963,7 +974,7 @@ func _physics_process(delta: float) -> void:
 		var show_generic: bool = (
 			not is_sitting
 			and not is_sleeping
-			and not movement_locked
+			and not ui_blocking
 			and _current_ray_target != null
 			and is_instance_valid(_current_ray_target)
 			and _current_ray_target.has_method("interact")
@@ -975,7 +986,7 @@ func _physics_process(delta: float) -> void:
 			var bob := sin(_hover_time * 5.0) * 2.4
 			_interact_prompt_pill.global_position = t_pos + Vector2(-8.0, -28.0 + bob)
 
-	if movement_locked or is_grappling:
+	if ui_blocking:
 		velocity = Vector2.ZERO
 		is_running = false
 		if is_instance_valid(_char_sprite):
@@ -1096,7 +1107,7 @@ func _read_move_input() -> Vector2:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if is_grappling or is_sleeping:
+	if is_dialogue_or_modal_blocking():
 		return
 	var pressed := event.is_action_pressed("ui_accept")
 	if not pressed and InputMap.has_action("interact"):
@@ -1109,8 +1120,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			if pressed or event.is_action_pressed("ui_cancel"):
 				stand_up_from_bench()
 				get_viewport().set_input_as_handled()
-		return
-	if movement_locked:
 		return
 	# [B] / Gamepad [Y] Quick-Toggle Folding Paleo-Bicycle, [Space]/[A]/[RB] Acro Hop on Bike, [F]/[RB] Fish, [G]/[LB] Mount!
 	if InputMap.has_action("bike_toggle") and event.is_action_pressed("bike_toggle"):
@@ -1250,7 +1259,7 @@ func _trigger_zone_fishing(rod_id: String = "") -> bool:
 
 
 func try_interact() -> bool:
-	if movement_locked or is_grappling or is_sitting or is_sleeping:
+	if is_dialogue_or_modal_blocking() or is_sitting:
 		return false
 
 	var collider: Object = get_detected_interactable()

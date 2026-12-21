@@ -177,12 +177,8 @@ static func build_chonk_roadblock_payload(
 	level: int = 35,
 	force_shiny: bool = false
 ) -> Dictionary:
-	# Standard 1-in-4096 base odds (SHINY_BASE_ODDS = 4096), automatically boosted by Shiny Charm (+2 extra rolls).
-	var shiny: bool = true if force_shiny else (
-		GameState.roll_is_shiny(0)
-		if (GameState != null and GameState.has_method("roll_is_shiny"))
-		else false
-	)
+	# Dedicated 50% shiny chance for static Chonk 2.0 encounters (unless force_shiny is requested).
+	var shiny: bool = true if force_shiny else ChonkSpeciesDB.roll_static_shiny()
 	var enc := _build_static_wild_encounter("chonk_2_0", level, shiny)
 	enc["held_item"] = "sweet_strawberry"
 	enc["held_relic"] = "sweet_strawberry"
@@ -303,6 +299,30 @@ static func dispatch_battle(owner: Node, payload: Dictionary, perform_scene_chan
 	return ctx
 
 
+static func show_dialogue_lines(
+	owner: Node,
+	speaker: String,
+	lines: PackedStringArray,
+	on_done: Callable = Callable(),
+	portrait_id: String = ""
+) -> HD2DDialogueBox:
+	## Opens the unified HD2DDialogueBox (typewriter + player lock + Spacebar debounce)
+	## for overworld gags, static encounters, and hints in live gameplay.
+	if owner == null or not owner.is_inside_tree() or lines.is_empty():
+		if on_done.is_valid():
+			on_done.call()
+		return null
+	var host := owner.get_tree().current_scene if owner.get_tree() != null else owner
+	if host == null:
+		host = owner
+	var existing := host.get_node_or_null("SharedHomageDialogueBox") as HD2DDialogueBox
+	if not is_instance_valid(existing):
+		existing = HD2DDialogueBox.instantiate_in(host)
+		existing.name = "SharedHomageDialogueBox"
+	existing.open_dialogue(speaker, lines, on_done, null, portrait_id, null, null)
+	return existing
+
+
 static func show_choice_modal(
 	owner: Node,
 	speaker: String,
@@ -319,6 +339,9 @@ static func show_choice_modal(
 	layer.name = "HomageChoiceModalLayer"
 	layer.layer = 88
 	owner.add_child(layer)
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(layer)
+	var opened_msec: int = Time.get_ticks_msec()
 
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -404,13 +427,21 @@ static func show_choice_modal(
 	btn_row.add_child(no_btn)
 
 	yes_btn.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - opened_msec < 160:
+			return
 		if is_instance_valid(layer):
+			if MesozoicUIStyle != null:
+				MesozoicUIStyle.unregister_active_dialogue(layer)
 			layer.queue_free()
 		if on_accept.is_valid():
 			on_accept.call()
 	)
 	no_btn.pressed.connect(func() -> void:
+		if Time.get_ticks_msec() - opened_msec < 160:
+			return
 		if is_instance_valid(layer):
+			if MesozoicUIStyle != null:
+				MesozoicUIStyle.unregister_active_dialogue(layer)
 			layer.queue_free()
 		if on_decline.is_valid():
 			on_decline.call()

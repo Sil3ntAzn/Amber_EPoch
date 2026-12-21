@@ -217,10 +217,19 @@ func _refresh_view() -> void:
 	if shown.is_empty():
 		var empty_lbl := Label.new()
 		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		empty_lbl.text = "No missions in this tab. Visit the 2F Med-Bay Guild Clerk to accept new contracts!" if active_tab == 0 else ("No missions ready to turn in yet." if active_tab == 1 else "No completed missions yet.")
+		empty_lbl.text = "No active Guild contracts yet. Visit any 2F Med-Bay Guild Clerk to accept contracts!" if active_tab == 0 else ("No missions ready to turn in yet." if active_tab == 1 else "No completed missions yet.")
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_lbl(empty_lbl, 6, Color("#C4B295"))
 		_list_box.add_child(empty_lbl)
+		if active_tab == 0 and GameState != null and not GameState.sleeping_snorlax_resolved:
+			var tip_card := PanelContainer.new()
+			tip_card.add_theme_stylebox_override("panel", _make_box(Color("#151C26"), Color("#63E2FF").darkened(0.25), 1, 5))
+			_list_box.add_child(tip_card)
+			var tip_lbl := Label.new()
+			tip_lbl.text = "FIELD HINT — ROUTE 1 ROADBLOCK: If a colossal sleeping Chonk 2.0 blocks Route 1's eastern bridge, search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE!"
+			tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			_style_lbl(tip_lbl, 5, Color("#8CEEFF"))
+			tip_card.add_child(tip_lbl)
 	else:
 		for m in shown:
 			var card := PanelContainer.new()
@@ -253,6 +262,15 @@ func _refresh_view() -> void:
 			desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_style_lbl(desc_l, 5, Color(0.84, 0.90, 0.96))
 			cv.add_child(desc_l)
+
+			var hint_txt := str(m.get("hint", "")).strip_edges()
+			if not hint_txt.is_empty() and active_tab != 2:
+				var hint_l := Label.new()
+				hint_l.name = "MissionHintLabel"
+				hint_l.text = hint_txt
+				hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				_style_lbl(hint_l, 5, Color("#8CEEFF"))
+				cv.add_child(hint_l)
 
 	var tot := MissionManager.get_total_completed_count()
 	var next_m_txt := "ALL GUILD MILESTONES UNLOCKED!"

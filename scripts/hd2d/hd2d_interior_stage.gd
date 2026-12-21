@@ -372,6 +372,86 @@ func setup_room(
 	_sync_actors(0.0)
 
 
+var _tod_tween: Tween = null
+
+
+func apply_time_of_day_phase(phase: String, smooth: bool = true) -> void:
+	## Crossfades the 3D HD-2D indoor WorldEnvironment & DirectionalLight3D for Morning / Day / Dusk / Night
+	## so resting in bed visibly shifts the 3D diorama from sunlit golden morning to cozy moonlit night!
+	var env_node: WorldEnvironment = null
+	var sun_node: DirectionalLight3D = null
+	for ch in get_children():
+		if ch is WorldEnvironment:
+			env_node = ch as WorldEnvironment
+		elif ch is DirectionalLight3D:
+			sun_node = ch as DirectionalLight3D
+
+	var amb_col := Color("#D8CBB8")
+	var amb_energy := 0.88
+	var sun_col := Color("#FFE8C2")
+	var sun_energy := 1.24
+	var lamp_scale := 1.0
+	match phase:
+		"morning":
+			amb_col = Color("#F5DFC2")
+			amb_energy = 0.80
+			sun_col = Color("#FFE0A2")
+			sun_energy = 1.06
+			lamp_scale = 0.82
+		"day":
+			amb_col = Color("#DFD3C2")
+			amb_energy = 0.78
+			sun_col = Color("#FFECD0")
+			sun_energy = 1.00
+			lamp_scale = 0.78
+		"dusk":
+			amb_col = Color("#D89E74")
+			amb_energy = 0.74
+			sun_col = Color("#FF9A52")
+			sun_energy = 0.96
+			lamp_scale = 1.25
+		"night":
+			amb_col = Color("#4C5E8E")
+			amb_energy = 0.50
+			sun_col = Color("#7DA4F0")
+			sun_energy = 0.42
+			lamp_scale = 1.75
+
+	if _tod_tween != null and _tod_tween.is_valid():
+		_tod_tween.kill()
+		_tod_tween = null
+
+	if smooth and is_inside_tree():
+		_tod_tween = create_tween()
+		_tod_tween.set_parallel(true)
+		if env_node != null and env_node.environment != null:
+			_tod_tween.tween_property(env_node.environment, "ambient_light_color", amb_col, 0.50).set_trans(Tween.TRANS_SINE)
+			_tod_tween.tween_property(env_node.environment, "ambient_light_energy", amb_energy, 0.50).set_trans(Tween.TRANS_SINE)
+		if sun_node != null:
+			_tod_tween.tween_property(sun_node, "light_color", sun_col, 0.50).set_trans(Tween.TRANS_SINE)
+			_tod_tween.tween_property(sun_node, "light_energy", sun_energy, 0.50).set_trans(Tween.TRANS_SINE)
+	else:
+		if env_node != null and env_node.environment != null:
+			env_node.environment.ambient_light_color = amb_col
+			env_node.environment.ambient_light_energy = amb_energy
+		if sun_node != null:
+			sun_node.light_color = sun_col
+			sun_node.light_energy = sun_energy
+
+	# Warm indoor OmniLight3D lamps brighten naturally at Dusk & Night!
+	for ch in get_children():
+		if ch is OmniLight3D:
+			var ol := ch as OmniLight3D
+			if not ol.has_meta("base_energy"):
+				ol.set_meta("base_energy", ol.light_energy)
+			var base_e: float = float(ol.get_meta("base_energy", ol.light_energy))
+			var target_e := base_e * lamp_scale
+			if smooth and is_inside_tree() and _tod_tween != null:
+				_tod_tween.tween_property(ol, "light_energy", target_e, 0.50)
+			else:
+				ol.light_energy = target_e
+
+
 func _map_2d_to_3d(p2: Vector2) -> Vector3:
 	return Vector3((p2.x - _origin_2d.x) * PX_TO_M, 0.0, (p2.y - _origin_2d.y) * PX_TO_M)
 

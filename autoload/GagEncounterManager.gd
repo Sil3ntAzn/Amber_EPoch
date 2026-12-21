@@ -186,13 +186,16 @@ func _process(delta: float) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_active_dialogue_layer):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			return
 		if _active_dialogue_lockout > 0.0:
 			return
 		var advance := (
 			event.is_action_pressed("ui_accept")
-			or event.is_action_pressed("interact")
-			or event.is_action_pressed("ui_cancel")
-			or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_ESCAPE])
+			or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+			or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z])
+			or (event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT)
 		)
 		if advance:
 			get_viewport().set_input_as_handled()

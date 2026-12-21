@@ -51,6 +51,9 @@ var _dlg_body_lbl: Label = null
 var _dlg_lines: PackedStringArray = PackedStringArray()
 var _dlg_idx: int = 0
 var _dlg_active: bool = false
+var _dlg_typing: bool = false
+var _dlg_vis_chars: float = 0.0
+var _dlg_lockout: float = 0.0
 var _dlg_on_done: Callable = Callable()
 
 
@@ -86,6 +89,19 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_anim_time += delta
+	if _dlg_active:
+		if _dlg_lockout > 0.0:
+			_dlg_lockout = maxf(0.0, _dlg_lockout - delta)
+		if _dlg_typing and is_instance_valid(_dlg_body_lbl):
+			var ff := TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
+			var cps := (TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0) * ff
+			_dlg_vis_chars += cps * delta
+			if int(_dlg_vis_chars) >= _dlg_body_lbl.text.length():
+				_dlg_typing = false
+				_dlg_body_lbl.visible_characters = -1
+				_dlg_lockout = 0.12
+			else:
+				_dlg_body_lbl.visible_characters = int(_dlg_vis_chars)
 	if is_instance_valid(_arch_canvas):
 		_arch_canvas.queue_redraw()
 
@@ -93,18 +109,29 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not _dlg_active:
 		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
 	var advance := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not advance and event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_SPACE or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER):
+		if k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_SPACE or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER or k.keycode == KEY_Z):
+			advance = true
+	if not advance and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
 			advance = true
 	if advance:
 		get_viewport().set_input_as_handled()
+		if _dlg_lockout > 0.0:
+			return
+		if _dlg_typing:
+			_dlg_typing = false
+			if is_instance_valid(_dlg_body_lbl):
+				_dlg_body_lbl.visible_characters = -1
+			_dlg_lockout = 0.12
+			return
 		_advance_dialogue()
-		return
-	if event.is_action_pressed("ui_cancel"):
-		get_viewport().set_input_as_handled()
-		close_dialogue()
 
 
 func get_room_rect() -> Rect2:
@@ -393,6 +420,23 @@ func _setup_dialogue_overlay() -> void:
 	vb.add_child(_dlg_body_lbl)
 
 
+func _begin_hub_dialogue_line(txt: String) -> void:
+	if not is_instance_valid(_dlg_body_lbl):
+		return
+	_dlg_body_lbl.text = txt
+	var instant := TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	var cps := TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant or cps <= 0.0 or cps >= 500.0 or txt.is_empty():
+		_dlg_typing = false
+		_dlg_body_lbl.visible_characters = -1
+		_dlg_lockout = 0.12
+	else:
+		_dlg_typing = true
+		_dlg_vis_chars = 0.0
+		_dlg_body_lbl.visible_characters = 0
+		_dlg_lockout = 0.14
+
+
 func show_dialogue(speaker: String, lines: PackedStringArray, on_done: Callable = Callable()) -> void:
 	if lines.is_empty():
 		if on_done.is_valid():
@@ -402,12 +446,16 @@ func show_dialogue(speaker: String, lines: PackedStringArray, on_done: Callable 
 	_dlg_idx = 0
 	_dlg_on_done = on_done
 	_dlg_active = true
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	if is_instance_valid(_dlg_speaker_lbl):
 		_dlg_speaker_lbl.text = speaker.to_upper()
-	if is_instance_valid(_dlg_body_lbl):
-		_dlg_body_lbl.text = _dlg_lines[0]
 	if is_instance_valid(_dlg_layer):
 		_dlg_layer.visible = true
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.register_active_dialogue(_dlg_layer)
+	_begin_hub_dialogue_line(_dlg_lines[0])
 	if is_instance_valid(player):
 		player.set_input_locked(true)
 
@@ -415,8 +463,7 @@ func show_dialogue(speaker: String, lines: PackedStringArray, on_done: Callable 
 func _advance_dialogue() -> void:
 	_dlg_idx += 1
 	if _dlg_idx < _dlg_lines.size():
-		if is_instance_valid(_dlg_body_lbl):
-			_dlg_body_lbl.text = _dlg_lines[_dlg_idx]
+		_begin_hub_dialogue_line(_dlg_lines[_dlg_idx])
 		return
 	close_dialogue()
 
@@ -425,7 +472,10 @@ func close_dialogue() -> void:
 	var cb := _dlg_on_done
 	_dlg_on_done = Callable()
 	_dlg_active = false
+	_dlg_typing = false
 	if is_instance_valid(_dlg_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
 		_dlg_layer.visible = false
 	if is_instance_valid(player) and not is_instance_valid(_active_modal):
 		player.set_input_locked(false)

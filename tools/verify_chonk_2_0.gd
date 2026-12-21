@@ -207,16 +207,25 @@ func _run() -> void:
 	def_b.held_item = ""
 	atk_b.held_item = ""
 
-	# 5a-3. 1-in-4096 base odds & Shiny Charm bonus rolls check
+	# 5a-3. Static Chonk 2.0 50% shiny rate check (+ global Shiny Charm baseline still intact)
 	GameState.shiny_charm_awarded = false
 	GameState.bag.erase("shiny_charm")
 	var base_rolls: int = GameState.get_shiny_charm_total_rolls(0)
 	GameState.shiny_charm_awarded = true
 	var charm_rolls: int = GameState.get_shiny_charm_total_rolls(0)
 	GameState.shiny_charm_awarded = false
+	var chonk_shiny_hits := 0
+	const CHONK_TRIALS := 400
+	for _t in range(CHONK_TRIALS):
+		var p_roll: Dictionary = ClassicHomagePayloads.build_chonk_roadblock_payload()
+		if bool(p_roll.get("is_shiny", false)):
+			chonk_shiny_hits += 1
+	var chonk_rate := float(chonk_shiny_hits) / float(CHONK_TRIALS)
 	_assert_ok(
-		GameState.SHINY_BASE_ODDS == 4096 and base_rolls == 1 and charm_rolls == 1 + GameState.SHINY_CHARM_EXTRA_ROLLS,
-		"Shiny Chonk uses exact 1-in-4096 base odds (1 roll) and scales with Shiny Charm (%d rolls)" % charm_rolls
+		absf(ChonkSpeciesDB.STATIC_SHINY_CHANCE - 0.50) < 0.0001
+		and chonk_shiny_hits >= 150 and chonk_shiny_hits <= 250
+		and GameState.SHINY_BASE_ODDS == 4096 and base_rolls == 1 and charm_rolls == 1 + GameState.SHINY_CHARM_EXTRA_ROLLS,
+		"Static Chonk 2.0 rolls dedicated 50%% shiny chance (%d/%d = %.1f%%) while global base odds remain 1/4096" % [chonk_shiny_hits, CHONK_TRIALS, chonk_rate * 100.0]
 	)
 
 	# 5b. Thick Fat & Unaware

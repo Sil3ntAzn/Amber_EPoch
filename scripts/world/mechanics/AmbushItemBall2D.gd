@@ -18,6 +18,7 @@ var _triggered: bool = false
 var _sprite_2d: Sprite2D = null
 var _linked_3d: AmbushItemBall = null
 var _last_toast: String = ""
+var _last_interact_msec: int = -1000
 
 
 func _ready() -> void:
@@ -93,12 +94,16 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not _player_in_range or _triggered:
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
 		interact()
 
@@ -107,10 +112,15 @@ func get_last_toast() -> String:
 	return _last_toast
 
 
-func interact(_actor: Node = null, skip_delay: bool = false) -> Dictionary:
+func interact(actor: Node = null, skip_delay: bool = false) -> Dictionary:
 	if is_resolved() or _triggered:
 		return {}
+	if actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return {}
+	_last_interact_msec = Time.get_ticks_msec()
 	_triggered = true
+	if is_instance_valid(actor) and actor.has_method("set_movement_locked"):
+		actor.call("set_movement_locked", true)
 
 	var sp_clean := species_id.strip_edges().to_lower()
 	var sp_data: Dictionary = GameState.get_species_data(sp_clean) if GameState != null else {}
@@ -139,5 +149,7 @@ func interact(_actor: Node = null, skip_delay: bool = false) -> Dictionary:
 	var payload := ClassicHomagePayloads.build_ambush_ball_payload(ambush_id, sp_clean, level, habitat, ret_path)
 	ambush_triggered.emit(ambush_id, payload)
 	ClassicHomagePayloads.dispatch_battle(self, payload, perform_scene_change)
+	if is_instance_valid(actor) and actor.has_method("set_movement_locked"):
+		actor.call("set_movement_locked", false)
 	_triggered = false
 	return payload

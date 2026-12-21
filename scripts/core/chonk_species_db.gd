@@ -11,10 +11,16 @@ const DEX_ID: int = 480
 const FRONT_SPRITE_PATH: String = "res://assets/pokemon/chonk/chonk_2_0_front.png"
 const SHINY_SPRITE_PATH: String = "res://assets/pokemon/chonk/chonk_2_0_shiny.png"
 const OVERWORLD_SPRITE_PATH: String = "res://assets/pokemon/chonk/chonk_2_0_overworld.png"
+const STATIC_SHINY_CHANCE: float = 0.50
 
 static var _loaded: bool = false
 static var _entry: Dictionary = {}
 static var _pokemon_data_entry: Dictionary = {}
+
+
+static func roll_static_shiny() -> bool:
+	## Static Chonk 2.0 encounters roll a dedicated 50% shiny chance.
+	return randf() < STATIC_SHINY_CHANCE
 
 
 static func reload() -> void:

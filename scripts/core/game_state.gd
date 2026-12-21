@@ -12334,6 +12334,20 @@ func is_regional_paleodex_complete() -> bool:
 	return is_paleodex_complete()
 
 
+func get_regional_paleodex_total_count() -> int:
+	return PALEODEX_CATALOG.size()
+
+
+func get_regional_paleodex_caught_count() -> int:
+	var caught := 0
+	for spec in PALEODEX_CATALOG:
+		var sp_id := str(spec["id"]).strip_edges().to_lower()
+		var entry := get_paleodex_entry(sp_id)
+		if bool(entry.get("caught", false)):
+			caught += 1
+	return caught
+
+
 func is_league_cleared() -> bool:
 	return is_prime_sovereign or has_flag("act3_caldera_cleared")
 
@@ -12390,7 +12404,7 @@ func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dict
 	## Unified post-battle resolution for all 8 Classic Overworld Homage Events (A-H).
 	var eid := event_id.strip_edges().to_lower()
 	var clean_out := outcome.strip_edges().to_lower()
-	var did_catch := clean_out in ["catch", "caught"]
+	var did_catch := clean_out in ["catch", "caught", "captured"]
 	var did_win := clean_out in ["win", "victory"]
 	var did_flee := clean_out in ["flee", "fled", "run"]
 	var resolved_positive := did_catch or did_win

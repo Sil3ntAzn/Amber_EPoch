@@ -39,6 +39,7 @@ var _last_toast: String = ""
 var _last_payload: Dictionary = {}
 var _active_choice_modal: CanvasLayer = null
 var _linked_3d_root: Node3D = null
+var _last_interact_msec: int = -1000
 
 @onready var roadblock_chonk: AnimatedSprite2D = get_node_or_null("RoadblockChonk") as AnimatedSprite2D
 @onready var roadblock_blocker: StaticBody2D = get_node_or_null("RoadblockBlocker") as StaticBody2D
@@ -227,12 +228,16 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not _player_in_range or _busy or is_instance_valid(_active_choice_modal):
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
 		interact(_player_ref)
 
@@ -243,13 +248,30 @@ func interact(actor: Node = null, auto_choice: String = "") -> Dictionary:
 	## "move_aside" (play Amber Flute -> wake & gently clear the bridge), "decline" (let it nap).
 	if not should_be_visible() or _busy:
 		return { "ok": false, "reason": "inactive" }
+	if auto_choice.is_empty() and actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return { "ok": false, "reason": "debounced" }
+	_last_interact_msec = Time.get_ticks_msec()
 	if is_instance_valid(actor):
 		_player_ref = actor
 
 	if GameState == null or not GameState.has_amber_flute:
-		var snooze_msg := "A colossal, fluffy Chonk 2.0 is snoozing across the bridge, hugging its Sweet Strawberry... The sweet melody of the Amber Flute might wake it."
-		_emit_toast(snooze_msg)
+		var snooze_msg := "A colossal, fluffy Chonk 2.0 is snoozing across the bridge, hugging its Sweet Strawberry... The sweet melody of the AMBER FLUTE might wake it! (Hint: Search the glowing Amber Shrine in Route 1's northwest clearing to find the Amber Flute!)"
 		_play_sleepy_wiggle()
+		if MissionManager != null and MissionManager.has_method("discover_chonk_hint_mission"):
+			MissionManager.discover_chonk_hint_mission(false)
+		if auto_choice.is_empty() and DisplayServer.get_name() != "headless" and is_inside_tree():
+			_last_toast = snooze_msg
+			roadblock_interacted.emit(snooze_msg)
+			ClassicHomagePayloads.show_dialogue_lines(
+				self,
+				"SLEEPING CHONK 2.0",
+				PackedStringArray([
+					"A colossal, fluffy Chonk 2.0 is snoozing across the shortcut bridge, hugging its prized Sweet Strawberry!",
+					"Only the sweet melody of the AMBER FLUTE can wake it. (Hint: Search the glowing Amber Shrine in Route 1's northwest clearing!)",
+				])
+			)
+		else:
+			_emit_toast(snooze_msg)
 		return { "ok": false, "blocked_by_flute": true, "message": snooze_msg }
 
 	var dlg := "Chonk 2.0 is snoozing across the bridge, clutching its prized Sweet Strawberry. Play the AMBER FLUTE to wake it?"

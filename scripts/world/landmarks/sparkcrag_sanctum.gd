@@ -27,6 +27,7 @@ func _ready() -> void:
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_ruin_volcarona()
+	add_action_hint_bar("[E / V] ANCIENT VOLCARONA  ·  [ESC] EXIT TO SPARKCRAG")
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
 
@@ -290,3 +291,38 @@ func interact_ruin_volcarona(do_scene_change: bool = false) -> Dictionary:
 	launch_landmark_battle(payload, do_scene_change)
 	_volcarona_busy = false
 	return { "ok": true, "level": lv, "payload": payload }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or _volcarona_busy or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/sparkcrag_city.tscn")
+		return
+	var is_volc_key := event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_V
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact and not get_undefeated_raid_grunt_ids().is_empty():
+		super._unhandled_input(event)
+		return
+	if is_volc_key or is_interact:
+		get_viewport().set_input_as_handled()
+		if refresh_ruin_volcarona():
+			interact_ruin_volcarona(perform_scene_change or DisplayServer.get_name() != "headless")
+		elif GameState != null and GameState.ruin_volcarona_fled_or_ko and not GameState.ruin_volcarona_caught:
+			show_bronze_dialogue(
+				"ANCIENT VOLCARONA ALTAR",
+				"[ASHEN EMBERS]",
+				"The ancient Volcarona vanished into the embers... (Hint: Become the Kindle Isles Champion and return to Sparkcrag Sanctum—it will reawaken at Lv. 65!)"
+			)
+		else:
+			show_bronze_dialogue(
+				"ANCIENT VOLCARONA ALTAR",
+				"[SANCTUM CLEARED]",
+				"The ancient solar pedestal rests warm and still."
+			)

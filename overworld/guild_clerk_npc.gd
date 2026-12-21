@@ -342,6 +342,13 @@ func _add_mission_row(m: Dictionary, btn_txt: String, bg: Color, border: Color, 
 	t2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_lbl(t2, 5, Color(0.84, 0.90, 0.96))
 	tv.add_child(t2)
+	var hint_txt := str(m.get("hint", "")).strip_edges()
+	if not hint_txt.is_empty():
+		var t_hint := Label.new()
+		t_hint.text = hint_txt
+		t_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_lbl(t_hint, 5, Color("#8CEEFF"))
+		tv.add_child(t_hint)
 	var b := _make_btn(btn_txt, bg, border)
 	b.pressed.connect(cb)
 	h.add_child(b)

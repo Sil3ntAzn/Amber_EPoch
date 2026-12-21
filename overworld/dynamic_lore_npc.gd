@@ -70,6 +70,7 @@ var _active_voice_pitch: float = 1.0
 var _active_mood: String = "neutral"
 var _active_parsed_line: Dictionary = {}
 var _last_blip_char: int = -1
+var _opened_at_msec: int = 0
 
 var _sprite: Sprite2D = null
 var _char_sprite: BW2CharacterSprite = null
@@ -285,16 +286,36 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 
 	is_talking = true
 	_active_player = player_node
+	if _active_player == null and is_inside_tree() and get_tree() != null:
+		var raw_p := get_tree().get_first_node_in_group("player")
+		if raw_p is OverworldPlayer:
+			_active_player = raw_p as OverworldPlayer
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 
 	_line_index = 0
+	_opened_at_msec = Time.get_ticks_msec()
 	_open_dialogue_box()
 	_show_current_line()
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
 	dialogue_started.emit(str(resolved["source"]), _active_lines)
 	return resolved
+
+
+func is_dialogue_open() -> bool:
+	return is_talking
+
+
+func get_current_line_index() -> int:
+	return _line_index
+
+
+func is_dialogue_typing() -> bool:
+	return is_talking and not _line_complete
 
 
 func is_chevron_visible() -> bool:
@@ -536,11 +557,9 @@ func _process(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not is_talking:
 		return
+	# Never abort multi-line NPC dialogue on Cancel/Esc — holding Esc/X fast-forwards typing only!
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		# While typing, holding Cancel (Esc/X) fast-forwards at 2.5x instead of aborting the dialogue!
-		if _line_complete and _input_lockout <= 0.0:
-			_close_dialogue(false)
 		return
 	var is_ack: bool = event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not is_ack and event is InputEventKey:
@@ -553,6 +572,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			is_ack = true
 	if is_ack:
 		get_viewport().set_input_as_handled()
+		if Time.get_ticks_msec() - _opened_at_msec < 140:
+			return
 		handle_confirm_input()
 
 

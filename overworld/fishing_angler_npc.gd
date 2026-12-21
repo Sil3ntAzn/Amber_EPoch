@@ -161,6 +161,45 @@ func _best_rod_label() -> String:
 	return str(meta.get("display_name", "Old Paleo-Rod"))
 
 
+var _dlg_typing: bool = false
+var _dlg_vis_chars: float = 0.0
+var _dlg_lockout: float = 0.0
+
+
+func _begin_angler_line(txt: String) -> void:
+	if not is_instance_valid(_dlg_label):
+		return
+	_dlg_label.text = txt
+	var instant := TrainerSettings != null and TrainerSettings.is_instant_text_active()
+	var cps := TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
+	if instant or cps <= 0.0 or cps >= 500.0 or txt.is_empty():
+		_dlg_typing = false
+		_dlg_label.visible_characters = -1
+		_dlg_lockout = 0.12
+	else:
+		_dlg_typing = true
+		_dlg_vis_chars = 0.0
+		_dlg_label.visible_characters = 0
+		_dlg_lockout = 0.14
+
+
+func _process(delta: float) -> void:
+	if not _dlg_active:
+		return
+	if _dlg_lockout > 0.0:
+		_dlg_lockout = maxf(0.0, _dlg_lockout - delta)
+	if _dlg_typing and is_instance_valid(_dlg_label):
+		var ff := TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
+		var cps := (TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0) * ff
+		_dlg_vis_chars += cps * delta
+		if int(_dlg_vis_chars) >= _dlg_label.text.length():
+			_dlg_typing = false
+			_dlg_label.visible_characters = -1
+			_dlg_lockout = 0.12
+		else:
+			_dlg_label.visible_characters = int(_dlg_vis_chars)
+
+
 func _open_dialogue(lines: PackedStringArray) -> void:
 	if lines.is_empty() or not is_inside_tree():
 		return
@@ -169,8 +208,12 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 	_dlg_active = true
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	if not is_instance_valid(_dlg_layer):
 		_dlg_layer = CanvasLayer.new()
+		_dlg_layer.name = "FishingAnglerDialogueLayer"
 		_dlg_layer.layer = 74
 		add_child(_dlg_layer)
 
@@ -203,13 +246,18 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 		vb.add_child(hint)
 
 	_dlg_speaker.text = " %s " % angler_name.to_upper()
-	_dlg_label.text = _dlg_lines[0]
 	_dlg_layer.visible = true
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.register_active_dialogue(_dlg_layer)
+	_begin_angler_line(_dlg_lines[0])
 
 
 func dismiss_dialogue_for_qa() -> void:
 	_dlg_active = false
+	_dlg_typing = false
 	if is_instance_valid(_dlg_layer):
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
 		_dlg_layer.visible = false
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
@@ -218,22 +266,33 @@ func dismiss_dialogue_for_qa() -> void:
 func _input(event: InputEvent) -> void:
 	if not _dlg_active:
 		return
-	var adv := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
+	var adv := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not adv and event is InputEventKey:
 		var k := event as InputEventKey
-		adv = k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_SPACE or k.keycode == KEY_Z or k.keycode == KEY_ENTER)
+		adv = k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_SPACE or k.keycode == KEY_Z or k.keycode == KEY_ENTER or k.keycode == KEY_KP_ENTER)
 	if not adv and event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		adv = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
 	if adv:
 		get_viewport().set_input_as_handled()
+		if _dlg_lockout > 0.0:
+			return
+		if _dlg_typing:
+			_dlg_typing = false
+			if is_instance_valid(_dlg_label):
+				_dlg_label.visible_characters = -1
+			_dlg_lockout = 0.12
+			return
 		_dlg_idx += 1
 		if _dlg_idx >= _dlg_lines.size():
 			dismiss_dialogue_for_qa()
 		else:
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
-			_dlg_label.text = _dlg_lines[_dlg_idx]
+			_begin_angler_line(_dlg_lines[_dlg_idx])
 
 
 func _style_lbl(lbl: Label, sz: int, col: Color) -> void:

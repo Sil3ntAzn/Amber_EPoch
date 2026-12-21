@@ -21,6 +21,7 @@ var _encounter_active: bool = false
 var _sparkle_timer: float = 0.0
 var _sparkle_star: Sprite2D = null
 var _ambree_sprite: Sprite2D = null
+var _last_interact_msec: int = -1000
 
 
 func _ready() -> void:
@@ -86,19 +87,26 @@ func _on_body_exited(body: Node) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or not _player_in_range or _encounter_active:
 		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode == KEY_E:
 			pressed = true
 	if pressed:
+		if Time.get_ticks_msec() - _last_interact_msec < 200:
+			return
 		get_viewport().set_input_as_handled()
-		_trigger_encounter()
+		interact(_player_ref)
 
 
 func interact(actor: Node = null) -> void:
 	if not visible or _encounter_active:
 		return
+	if actor != null and Time.get_ticks_msec() - _last_interact_msec < 160:
+		return
+	_last_interact_msec = Time.get_ticks_msec()
 	if is_instance_valid(actor):
 		_player_ref = actor
 	await _trigger_encounter()
@@ -109,6 +117,8 @@ func _trigger_encounter() -> void:
 		return
 
 	_encounter_active = true
+	if is_instance_valid(_player_ref) and _player_ref.has_method("set_movement_locked"):
+		_player_ref.call("set_movement_locked", true)
 	if AudioManager != null:
 		AudioManager.play_shiny_chime(0.45)
 	if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
@@ -116,6 +126,7 @@ func _trigger_encounter() -> void:
 
 	await get_tree().create_timer(0.4).timeout
 
+	var ret_path := get_tree().current_scene.scene_file_path if (is_inside_tree() and get_tree().current_scene != null) else ""
 	var payload := {
 		"species_id": "ambree",
 		"level": encounter_level,
@@ -124,6 +135,8 @@ func _trigger_encounter() -> void:
 		"is_shiny": true, # Guaranteed Shiny
 		"catch_rate_multiplier": 2.0, # Friendly early-game capture
 		"flag_on_capture": capture_flag,
+		"return_scene_path": ret_path,
+		"habitat_id": GameState.current_habitat_id if GameState != null else "triassic_basin",
 		"source": "side_quest_gilded_kit",
 	}
 
@@ -134,7 +147,11 @@ func _trigger_encounter() -> void:
 		scene.call("start_battle", payload)
 	elif ZoneManager != null and ZoneManager.has_method("start_battle"):
 		ZoneManager.start_battle(payload, _player_ref)
+	elif GameState != null and GameState.has_method("launch_battle"):
+		GameState.launch_battle(payload, _player_ref)
 
+	if is_instance_valid(_player_ref) and _player_ref.has_method("set_movement_locked"):
+		_player_ref.call("set_movement_locked", false)
 	_encounter_active = false
 	_refresh_visibility()
 

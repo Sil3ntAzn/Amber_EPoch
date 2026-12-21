@@ -558,7 +558,7 @@ func _build_trophy_wing_counter_hud() -> void:
 	_gallery_hud_status_label = Label.new()
 	_gallery_hud_status_label.name = "AccordPedestalStatusLabel"
 	_gallery_hud_status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT"
+	_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT · [V] VOLO · [ESC] EXIT"
 	_gallery_hud_status_label.add_theme_font_override("font", fnt)
 	_gallery_hud_status_label.add_theme_font_size_override("font_size", 4)
 	_gallery_hud_status_label.add_theme_color_override("font_color", Color("#D8C9AA"))
@@ -614,7 +614,7 @@ func refresh_trophy_gallery() -> void:
 			_gallery_hud_status_label.text = "✦ ETERNAL AMBER FLAME LIT! ✦"
 			_gallery_hud_status_label.add_theme_color_override("font_color", Color("#FFE876"))
 		else:
-			_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT"
+			_gallery_hud_status_label.text = "[Q/R] PLAQUE · [E] INSPECT · [V] VOLO · [ESC] EXIT"
 			_gallery_hud_status_label.add_theme_color_override("font_color", Color("#D8C9AA"))
 
 	_refresh_fractured_sky_plaque_stand()
@@ -972,12 +972,26 @@ func _unhandled_input(event: InputEvent) -> void:
 			inspect_side_story_plaque("echoes_of_the_accord")
 			get_viewport().set_input_as_handled()
 			return
+		elif kc == KEY_V:
+			if is_instance_valid(volo_sprite) and volo_sprite.visible:
+				interact_volo("", perform_scene_change or DisplayServer.get_name() != "headless")
+			else:
+				show_bronze_dialogue(
+					"ANCIENT RELIC EXHIBIT",
+					"[CURATOR'S NOTE]",
+					"A mysterious traveler from Sinnoh named Volo visits this exhibit once you unseal an Arceus Plate or become the Kindle Isles Champion!"
+				)
+			get_viewport().set_input_as_handled()
+			return
 		elif kc == KEY_E or kc == KEY_ENTER or kc == KEY_KP_ENTER:
 			is_accept = true
-		elif kc == KEY_ESCAPE and is_instance_valid(_dialogue_layer):
-			close_dialogue()
-			if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
-				antiquarian_npc._on_shop_closed()
+		elif kc == KEY_ESCAPE:
+			if is_instance_valid(_dialogue_layer):
+				close_dialogue()
+				if is_instance_valid(antiquarian_npc) and antiquarian_npc.is_waiting_greeting():
+					antiquarian_npc._on_shop_closed()
+			else:
+				return_to_overworld_zone("res://scenes/overworld/sparkcrag_city.tscn")
 			get_viewport().set_input_as_handled()
 			return
 	if is_accept:
