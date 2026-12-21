@@ -122,15 +122,15 @@ func _ready() -> void:
 	crate_sprite.scale = Vector2(0.42, 0.42)
 	add_child(crate_sprite)
 
-	# Sightline Area2D spanning the clearing entrance in front of the grunts
+	# Full-trail sightline Area2D spanning the Route 1 southern clearing entrance in front of the grunts
 	sight_area = Area2D.new()
 	sight_area.name = "AmbushSightlineArea"
 	sight_area.collision_layer = 0
 	sight_area.collision_mask = 1 | 2 | 4
-	sight_area.position = Vector2(18.0, 6.0)
+	sight_area.position = Vector2(28.0, -6.0)
 	var scol := CollisionShape2D.new()
 	var ssh := RectangleShape2D.new()
-	ssh.size = Vector2(68.0, 44.0)
+	ssh.size = Vector2(240.0, 72.0)
 	scol.shape = ssh
 	sight_area.add_child(scol)
 	add_child(sight_area)
@@ -149,6 +149,17 @@ func refresh_spawn_state() -> void:
 		sight_area.set_deferred("monitorable", false)
 	if not _is_active_encounter and _is_running:
 		_close_dialogue_ui(true)
+
+
+func _physics_process(_delta: float) -> void:
+	if not _is_active_encounter or _is_running or not is_instance_valid(sight_area) or not sight_area.monitoring:
+		return
+	for body in sight_area.get_overlapping_bodies():
+		if body is OverworldPlayer:
+			var pl := body as OverworldPlayer
+			if not pl.movement_locked:
+				trigger_ambush(pl)
+				return
 
 
 func _on_sight_body_entered(body: Node) -> void:
@@ -177,6 +188,7 @@ func trigger_ambush(player: OverworldPlayer = null) -> Dictionary:
 	_active_player = player
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+		_active_player.velocity = Vector2.ZERO
 	if AudioManager != null:
 		AudioManager.trigger_trainer_sight()
 	ambush_started.emit()

@@ -63,7 +63,7 @@ func _ready() -> void:
 		var col := CollisionShape2D.new()
 		col.name = "CollisionShape2D"
 		var rect := RectangleShape2D.new()
-		rect.size = Vector2(84.0, 22.0)
+		rect.size = Vector2(240.0, 44.0)
 		col.shape = rect
 		add_child(col)
 
@@ -109,7 +109,7 @@ func _mount_area_3d_gate() -> void:
 	area_3d.collision_mask = 16
 	var col3 := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(5.2, 2.2, 1.5)
+	box.size = Vector3(15.0, 2.2, 2.8)
 	col3.shape = box
 	area_3d.add_child(col3)
 	area_3d.area_entered.connect(_on_area_entered_3d)
@@ -153,6 +153,23 @@ func _sync_gate_enabled() -> void:
 func _on_story_flag_changed(flag_name: String, _value: Variant) -> void:
 	if flag_name == GameState.StoryFlags.HAS_STARTER or flag_name == "starter_chosen":
 		_sync_gate_enabled()
+
+
+func _physics_process(_delta: float) -> void:
+	if not is_gate_active() or _is_running:
+		return
+	if monitoring:
+		for body in get_overlapping_bodies():
+			if body is OverworldPlayer:
+				var pl := body as OverworldPlayer
+				if not pl.movement_locked:
+					trigger_intercept(pl)
+					return
+	# Seal the entire NW Route 1 exit approach so players can never slip around the edges without a starter
+	if is_instance_valid(_zone) and is_instance_valid(_zone.player):
+		var zp := _zone.player
+		if not zp.movement_locked and zp.global_position.y <= 112.0 and zp.global_position.x <= 296.0:
+			trigger_intercept(zp)
 
 
 func _on_body_entered_2d(body: Node) -> void:

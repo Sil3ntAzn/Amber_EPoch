@@ -11,7 +11,9 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 
 @export var trainer_id: String = ""
 @export var display_name: String = "Scout"
-@export var sight_range_px: float = 96.0
+@export var sight_range_px: float = 128.0
+@export var sight_corridor_half_width_px: float = 20.0
+@export var close_spot_radius_px: float = 28.0
 @export var facing_dir: Vector2 = Vector2.DOWN
 @export var walk_speed: float = 72.0
 @export var stop_distance_px: float = 28.0
@@ -32,6 +34,7 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 var _sight_ray: RayCast2D = null
 var _char_sprite: BW2CharacterSprite = null
 var _is_challenging: bool = false
+var is_walking_up: bool = false
 var beacon_rematch_active: bool = false
 var _beacon_trials_scale: int = 0
 var _beacon_cue: _BeaconRematchCue2D = null
@@ -94,11 +97,67 @@ func _ensure_sight_ray() -> void:
 	_update_sight_ray()
 
 
+func _effective_sight_range_px() -> float:
+	if sight_range_px <= 0.0:
+		return 0.0
+	return maxf(sight_range_px, 112.0)
+
+
 func _update_sight_ray() -> void:
 	if not is_instance_valid(_sight_ray):
 		return
 	var dir := facing_dir.normalized() if facing_dir.length_squared() > 0.01 else Vector2.DOWN
-	_sight_ray.target_position = dir * maxf(8.0, sight_range_px)
+	_sight_ray.target_position = dir * maxf(8.0, _effective_sight_range_px())
+
+
+func _find_overworld_player() -> OverworldPlayer:
+	if not is_inside_tree() or get_tree() == null:
+		return null
+	for p in get_tree().get_nodes_in_group("player"):
+		if p is OverworldPlayer and is_instance_valid(p):
+			return p as OverworldPlayer
+	return null
+
+
+func _has_clear_line_of_sight(target_pos: Vector2, player: OverworldPlayer) -> bool:
+	var w2d := get_world_2d()
+	if w2d == null:
+		return true
+	var dss := w2d.direct_space_state
+	if dss == null:
+		return true
+	var query := PhysicsRayQueryParameters2D.create(global_position, target_pos, 1 | 2)
+	var excl: Array[RID] = [get_rid()]
+	if is_instance_valid(player):
+		excl.append(player.get_rid())
+	query.exclude = excl
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	var hit := dss.intersect_ray(query)
+	return hit.is_empty()
+
+
+func can_spot_player(player: OverworldPlayer) -> bool:
+	if not is_instance_valid(player) or player.movement_locked or not visible:
+		return false
+	var eff_range := _effective_sight_range_px()
+	if eff_range <= 0.0:
+		return false
+	var to_player := player.global_position - global_position
+	var dist := to_player.length()
+	if dist <= 1.0:
+		return true
+	var dir := facing_dir.normalized() if facing_dir.length_squared() > 0.01 else Vector2.DOWN
+	var forward_dist := to_player.dot(dir)
+	var lateral_dist := absf(to_player.x * (-dir.y) + to_player.y * dir.x)
+
+	# 1. Authentic Pokémon sight-line corridor across the road lane (not a 1px hairline!)
+	var in_corridor := (forward_dist >= -6.0 and forward_dist <= eff_range and lateral_dist <= maxf(14.0, sight_corridor_half_width_px))
+	# 2. Close-quarters brush-past awareness so the player can't squeeze 1px off the trainer's shoulder
+	var in_close_zone := (dist <= maxf(20.0, close_spot_radius_px) and (to_player / dist).dot(dir) >= -0.35)
+	if not in_corridor and not in_close_zone:
+		return false
+	return _has_clear_line_of_sight(player.global_position, player)
 
 
 func is_defeated() -> bool:
@@ -163,9 +222,15 @@ func set_challenger_beacon_rematch(active: bool, trials_cleared: int = 0) -> voi
 
 
 func _physics_process(_delta: float) -> void:
-	if _is_challenging or is_defeated():
+	if _is_challenging or is_defeated() or not visible:
 		return
 	_update_sight_ray()
+	# Primary corridor + close-quarters line-of-sight check (immune to thin-ray misses or prop snags)
+	var player := _find_overworld_player()
+	if is_instance_valid(player) and can_spot_player(player):
+		trigger_sight_challenge(player)
+		return
+	# Fallback legacy RayCast2D hit check
 	if not is_instance_valid(_sight_ray):
 		return
 	_sight_ray.force_raycast_update()
@@ -173,9 +238,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	var collider: Object = _sight_ray.get_collider()
 	if collider is OverworldPlayer:
-		var player := collider as OverworldPlayer
-		if not player.movement_locked:
-			trigger_sight_challenge(player)
+		var ray_player := collider as OverworldPlayer
+		if not ray_player.movement_locked:
+			trigger_sight_challenge(ray_player)
 
 
 func interact(player: OverworldPlayer = null) -> void:
@@ -216,23 +281,45 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 	_is_challenging = true
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
+		player.velocity = Vector2.ZERO
+		var to_player := player.global_position - global_position
+		if to_player.length_squared() > 1.0:
+			var card_dir := Vector2.RIGHT if absf(to_player.x) >= absf(to_player.y) and to_player.x > 0.0 else (Vector2.LEFT if absf(to_player.x) >= absf(to_player.y) else (Vector2.DOWN if to_player.y >= 0.0 else Vector2.UP))
+			facing_dir = card_dir
+			if is_instance_valid(_char_sprite):
+				_char_sprite.set_facing_dir(facing_dir)
+			player.set_facing(-card_dir)
+			_update_sight_ray()
 
 	if walk_up:
 		_spawn_callout("!", Color(1.0, 0.30, 0.25))
+		_spawn_3d_exclamation_alert()
 		if AudioManager != null:
 			AudioManager.trigger_trainer_sight()
 		else:
 			BattleSFX.play_cue("confirm", self)
+
+		if DisplayServer.get_name() != "headless" and is_inside_tree():
+			await get_tree().create_timer(0.36).timeout
 
 		if is_instance_valid(player) and is_inside_tree():
 			var dist := global_position.distance_to(player.global_position)
 			if dist > stop_distance_px:
 				var dir := global_position.direction_to(player.global_position)
 				var dest := player.global_position - dir * stop_distance_px
-				var travel_time := clampf(global_position.distance_to(dest) / maxf(24.0, walk_speed), 0.12, 1.2)
+				var travel_time := clampf(global_position.distance_to(dest) / maxf(48.0, walk_speed), 0.14, 1.05)
+				is_walking_up = true
 				var walk_tween := create_tween()
 				walk_tween.tween_property(self, "global_position", dest, travel_time)
 				await walk_tween.finished
+				is_walking_up = false
+				var final_to_p := player.global_position - global_position
+				if final_to_p.length_squared() > 1.0:
+					var final_card := Vector2.RIGHT if absf(final_to_p.x) >= absf(final_to_p.y) and final_to_p.x > 0.0 else (Vector2.LEFT if absf(final_to_p.x) >= absf(final_to_p.y) else (Vector2.DOWN if final_to_p.y >= 0.0 else Vector2.UP))
+					facing_dir = final_card
+					if is_instance_valid(_char_sprite):
+						_char_sprite.set_facing_dir(facing_dir)
+					player.set_facing(-final_card)
 
 	var stage3 := resolve_3stage_dialogue()
 	var active_pre: Array[String] = stage3.get("pre_battle", intro_lines) as Array[String]
@@ -324,6 +411,28 @@ func mark_defeated(auto_save: bool = true) -> void:
 		GameState.complete_apex_trial(apex_trial_id, false)
 	if auto_save:
 		GameState.save_game()
+
+
+func _spawn_3d_exclamation_alert() -> void:
+	if DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var z: Node = get_parent()
+	while z != null and not (z is OverworldZone2D):
+		z = z.get_parent()
+	if not (z is OverworldZone2D):
+		return
+	var stage := (z as OverworldZone2D).hd2d_stage
+	if not is_instance_valid(stage):
+		return
+	var bb := stage.get_node_or_null("HD2DTrainer_" + name) as Node3D
+	if not is_instance_valid(bb):
+		return
+	var cd := (z as Node).get_node_or_null("CutsceneDirector") as CutsceneDirector
+	if cd == null:
+		cd = CutsceneDirector.new()
+		cd.name = "CutsceneDirector"
+		z.add_child(cd)
+	cd.spawn_emote_above_3d(bb, "!", 0.85, 1.92)
 
 
 func _spawn_callout(text: String, color: Color) -> void:

@@ -19,9 +19,9 @@
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
 [sub_resource type="RectangleShape2D" id="Rect_2"]
-size = Vector2(72, 14)
+size = Vector2(240, 20)
 [sub_resource type="RectangleShape2D" id="Rect_3"]
-size = Vector2(84, 22)
+size = Vector2(240, 44)
 
 [node name="BasaltHaven" type="Node2D"]
 texture_filter = 1
@@ -324,17 +324,17 @@ sprite_height_m = 0.82
 flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. Von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
 
 [node name="RivalVexMorningGreeting" type="Area2D" parent="YSortEntities"]
-position = Vector2(228, 414)
+position = Vector2(184, 424)
 script = ExtResource("rival_enc")
 encounter_mode = "basalt_morning_greeting"
-trigger_box_size = Vector2(74, 46)
-actor_home_pos = Vector2(246, 412)
-post_clear_pos = Vector2(246, 412)
+trigger_box_size = Vector2(216, 84)
+actor_home_pos = Vector2(242, 414)
+post_clear_pos = Vector2(242, 414)
 
 [node name="StoryNPC_VexBasaltHaven" type="Area2D" parent="YSortEntities"]
-position = Vector2(184, 218)
+position = Vector2(176, 206)
 script = ExtResource("rival_enc")
 encounter_mode = "basalt_departure_battle"
-trigger_box_size = Vector2(118, 44)
-actor_home_pos = Vector2(228, 224)
+trigger_box_size = Vector2(252, 74)
+actor_home_pos = Vector2(224, 214)
 post_clear_pos = Vector2(500, 424)

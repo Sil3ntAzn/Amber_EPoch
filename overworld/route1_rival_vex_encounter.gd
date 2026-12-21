@@ -108,15 +108,15 @@ func _ready() -> void:
 	vex_sprite.set_character_role("rival")
 	vex_sprite.set_facing_dir(Vector2.DOWN)
 
-	# Sightline Area2D covering the northern trail approach before Ochrebasin
+	# Full-width sightline Area2D spanning wall-to-wall across Route 1's northern exit approach
 	sight_area = Area2D.new()
 	sight_area.name = "VexExitSightlineArea"
 	sight_area.collision_layer = 0
 	sight_area.collision_mask = 1 | 2 | 4
-	sight_area.position = Vector2(0.0, 18.0)
+	sight_area.position = Vector2(0.0, 14.0)
 	var scol := CollisionShape2D.new()
 	var ssh := RectangleShape2D.new()
-	ssh.size = Vector2(124.0, 38.0)
+	ssh.size = Vector2(720.0, 72.0)
 	scol.shape = ssh
 	sight_area.add_child(scol)
 	add_child(sight_area)
@@ -148,6 +148,26 @@ func refresh_spawn_state() -> void:
 		_close_dialogue_ui(true)
 
 
+func _physics_process(_delta: float) -> void:
+	if not _is_active_encounter or _is_running:
+		return
+	if is_instance_valid(sight_area) and sight_area.monitoring:
+		for body in sight_area.get_overlapping_bodies():
+			if body is OverworldPlayer:
+				var pl := body as OverworldPlayer
+				if not pl.movement_locked:
+					trigger_encounter(pl)
+					return
+	# Wall-to-wall northern exit horizon check so players cannot skirt the cliff trees past Vex
+	if is_inside_tree() and get_tree() != null:
+		for node in get_tree().get_nodes_in_group("player"):
+			if node is OverworldPlayer:
+				var p := node as OverworldPlayer
+				if not p.movement_locked and p.global_position.y <= global_position.y + 48.0:
+					trigger_encounter(p)
+					return
+
+
 func _on_sight_body_entered(body: Node) -> void:
 	if not _is_active_encounter or _is_running:
 		return
@@ -174,6 +194,7 @@ func trigger_encounter(player: OverworldPlayer = null) -> Dictionary:
 	_active_player = player
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+		_active_player.velocity = Vector2.ZERO
 	if AudioManager != null:
 		AudioManager.trigger_trainer_sight()
 	encounter_started.emit()

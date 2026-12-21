@@ -135,10 +135,19 @@ func are_requirements_met() -> bool:
 	return true
 
 
+func _physics_process(_delta: float) -> void:
+	if _is_running or not monitoring:
+		return
+	for body in get_overlapping_bodies():
+		if body is OverworldPlayer and not (body as OverworldPlayer).movement_locked and are_requirements_met():
+			trigger_event(body as OverworldPlayer)
+			return
+
+
 func _on_body_entered(body: Node) -> void:
 	if _is_running:
 		return
-	if body is OverworldPlayer and are_requirements_met():
+	if body is OverworldPlayer and not (body as OverworldPlayer).movement_locked and are_requirements_met():
 		trigger_event(body as OverworldPlayer)
 
 
@@ -154,9 +163,13 @@ func trigger_event(player_node: OverworldPlayer = null) -> void:
 	_active_player = player_node
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+		_active_player.velocity = Vector2.ZERO
 
 	GameState.record_story_event(eff_id)
-	BattleSFX.play_cue("glitch", self)
+	if launch_boss_battle and AudioManager != null:
+		AudioManager.trigger_trainer_sight()
+	else:
+		BattleSFX.play_cue("glitch", self)
 	event_started.emit(event_flag_to_set)
 
 	if not dialogue_lines.is_empty():

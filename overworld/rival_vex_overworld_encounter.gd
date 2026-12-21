@@ -212,6 +212,42 @@ func _sync_2d_actor_nodes() -> void:
 		_interact_body.position = local_off
 
 
+func _physics_process(_delta: float) -> void:
+	if not is_walkup_trigger_active() or _is_running:
+		return
+	var pl: OverworldPlayer = null
+	if monitoring:
+		for body in get_overlapping_bodies():
+			if body is OverworldPlayer:
+				pl = body as OverworldPlayer
+				break
+	if pl == null and is_instance_valid(_zone) and is_instance_valid(_zone.player):
+		var zp := _zone.player
+		if _is_player_in_unskippable_corridor(zp.global_position):
+			pl = zp
+	if is_instance_valid(pl) and not pl.movement_locked:
+		trigger_encounter(pl, true)
+
+
+func _is_player_in_unskippable_corridor(ppos: Vector2) -> bool:
+	## Full-width choke-point guard so players can NEVER skirt the edge of a town road
+	## or boulevard to dodge Rival Vex's story walk-up encounter!
+	match encounter_mode:
+		"basalt_morning_greeting":
+			# Covers the entire front yard & porch lanes of Player's House (176, 412)
+			return ppos.x >= 72.0 and ppos.x <= 292.0 and ppos.y >= 380.0 and ppos.y <= 474.0
+		"basalt_departure_battle":
+			# Seals the entire NW Route 1 exit quadrant so you can't sneak around behind the Lab or trees!
+			return ppos.x <= 296.0 and ppos.y <= 246.0
+		"sparkcrag_boulevard_rematch":
+			# Seals Sparkcrag Grand Boulevard South/Plaza, East Caldera exit approach, and North Ashcradle approach!
+			var in_plaza := (ppos.x >= 250.0 and ppos.x <= 550.0 and ppos.y >= 304.0 and ppos.y <= 390.0)
+			var heading_east := (ppos.x >= 540.0 and ppos.y >= 190.0 and ppos.y <= 380.0)
+			var heading_north := (ppos.y <= 104.0 and ppos.x >= 300.0 and ppos.x <= 500.0)
+			return in_plaza or heading_east or heading_north
+	return false
+
+
 func _on_body_entered(body: Node) -> void:
 	if not is_walkup_trigger_active() or _is_running:
 		return

@@ -26,7 +26,7 @@ size = Vector2(176, 96)
 [sub_resource type="RectangleShape2D" id="Rect_4"]
 size = Vector2(160, 96)
 [sub_resource type="RectangleShape2D" id="Rect_5"]
-size = Vector2(48, 36)
+size = Vector2(240, 110)
 
 [node name="CalderaFlats" type="Node2D"]
 texture_filter = 1
@@ -134,7 +134,7 @@ script = ExtResource("trainer")
 trainer_id = "trainer_caldera_cole"
 display_name = "Pyro Ace Cole"
 facing_dir = Vector2(0, -1)
-sight_range_px = 68.0
+sight_range_px = 148.0
 prize_money = 1100
 party_roster = Array[Dictionary]([{ "species_id": "pyrodon", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
 intro_lines = Array[String](["Shatter the volcanic basalt walls with your Sonic Breaker to reach Admin Korr's relay!"])

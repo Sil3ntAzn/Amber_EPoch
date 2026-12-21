@@ -4816,14 +4816,17 @@ func _sync_all_actors(delta: float) -> void:
 
 		var is_tr := bool(entry["is_trainer"])
 		if is_tr:
+			var tr := n2 as OverworldTrainer
 			if "facing_dir" in n2:
 				var fv: Variant = n2.get("facing_dir")
 				if fv is Vector2:
-					bb.set_facing_dir(fv as Vector2)
+					if tr != null and tr.is_walking_up:
+						bb.update_walk(fv as Vector2, true, false, delta)
+					else:
+						bb.update_walk(fv as Vector2, false, false, delta)
 			var raw_excl: Variant = entry.get("excl_label", null)
 			var excl: Label3D = (raw_excl as Label3D) if is_instance_valid(raw_excl) else null
 			if is_instance_valid(excl):
-				var tr := n2 as OverworldTrainer
 				var defeated := GameState != null and GameState.is_trainer_defeated(tr.trainer_id)
 				var dist_m := 99.0
 				if is_instance_valid(player_billboard):

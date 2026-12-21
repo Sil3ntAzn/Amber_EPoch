@@ -382,10 +382,10 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 		var vex_sc := RivalVexOverworldEncounter.new()
 		vex_sc.name = "StoryNPC_VexSparkcrag"
 		vex_sc.encounter_mode = "sparkcrag_boulevard_rematch"
-		vex_sc.position = Vector2(cx, cy + 54.0)
-		vex_sc.trigger_box_size = Vector2(128.0, 42.0)
-		vex_sc.actor_home_pos = Vector2(cx + 34.0, cy + 44.0)
-		vex_sc.post_clear_pos = Vector2(cx + 34.0, cy + 44.0)
+		vex_sc.position = Vector2(cx, cy + 72.0)
+		vex_sc.trigger_box_size = Vector2(280.0, 84.0)
+		vex_sc.actor_home_pos = Vector2(cx + 34.0, cy + 52.0)
+		vex_sc.post_clear_pos = Vector2(cx + 34.0, cy + 52.0)
 		zone.ysort_entities.add_child(vex_sc)
 		count += 1
 	return count
