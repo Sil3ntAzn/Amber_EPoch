@@ -17,8 +17,10 @@ DATA_DIR = PROJECT_ROOT / "data"
 CRIES_DIR = PROJECT_ROOT / "assets" / "audio" / "cries"
 POKEMON_CRIES_DIR = CRIES_DIR / "pokemon"
 BGM_DIR = PROJECT_ROOT / "assets" / "audio" / "bgm"
+JINGLES_DIR = PROJECT_ROOT / "assets" / "audio" / "jingles"
 CRIES_DIR.mkdir(parents=True, exist_ok=True)
 BGM_DIR.mkdir(parents=True, exist_ok=True)
+JINGLES_DIR.mkdir(parents=True, exist_ok=True)
 
 SHOWDOWN_CRY_BASE = "https://play.pokemonshowdown.com/audio/cries/"
 POKEAPI_CRY_BASE = "https://raw.githubusercontent.com/PokeAPI/cries/main/cries/pokemon/latest/"
@@ -139,6 +141,23 @@ def main():
             downloaded_new += 1
 
     print(f"Done! BGM: {bgm_ok}/{len(BGM_MAP)} | Cries ready: {ready}/{len(species)} (+{downloaded_new} newly fetched) in {CRIES_DIR}")
+
+    # 4. Verify ported Pokémon Victory Themes in assets/audio/jingles/ (with local PIF victory fallback)
+    victory_checks = [
+        ("victory_wild.ogg",    BGM_DIR / "pif_wild_victory.mp3"),
+        ("victory_trainer.ogg", BGM_DIR / "pif_trainer_victory.mp3"),
+        ("victory_boss.ogg",    BGM_DIR / "pif_trainer_victory.mp3"),
+    ]
+    v_ready = 0
+    for v_name, fallback_src in victory_checks:
+        dest = JINGLES_DIR / v_name
+        if dest.exists() and dest.stat().st_size > 10000:
+            v_ready += 1
+        elif fallback_src.exists() and fallback_src.stat().st_size > 10000:
+            (JINGLES_DIR / f"{dest.stem}{fallback_src.suffix}").write_bytes(fallback_src.read_bytes())
+            v_ready += 1
+            print(f"  SYNCED fallback Pokémon victory track -> {dest.stem}{fallback_src.suffix}")
+    print(f"Victory themes ready: {v_ready}/{len(victory_checks)} in {JINGLES_DIR}")
 
 
 if __name__ == "__main__":

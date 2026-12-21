@@ -183,11 +183,11 @@
     "level_up": { "path": "res://assets/audio/jingles/level_up.ogg", "bus": "SFX", "pause_bgm": false },
     "item_get": { "path": "res://assets/audio/jingles/item_get.ogg", "bus": "SFX", "pause_bgm": false },
     "badge_get": { "path": "res://assets/audio/jingles/badge_get.ogg", "bus": "SFX", "pause_bgm": true },
-    "catch_success": { "path": "res://assets/audio/sfx/catch/catch_fanfare.ogg", "bus": "SFX", "pause_bgm": false },
-    "catch_fanfare": { "path": "res://assets/audio/sfx/catch/catch_fanfare.ogg", "bus": "SFX", "pause_bgm": false },
+    "catch_success": { "path": "res://assets/audio/sfx/catch/catch_fanfare.ogg", "bus": "SFX", "pause_bgm": true },
+    "catch_fanfare": { "path": "res://assets/audio/sfx/catch/catch_fanfare.ogg", "bus": "SFX", "pause_bgm": true },
     "evolution_complete": { "path": "res://assets/audio/jingles/evolution_complete.ogg", "bus": "SFX", "pause_bgm": false },
-    "victory_wild": { "path": "res://assets/audio/jingles/victory_wild.ogg", "bus": "SFX", "pause_bgm": false },
-    "victory_trainer": { "path": "res://assets/audio/jingles/victory_trainer.ogg", "bus": "SFX", "pause_bgm": false },
-    "victory_boss": { "path": "res://assets/audio/jingles/victory_boss.ogg", "bus": "SFX", "pause_bgm": false }
+    "victory_wild": { "path": "res://assets/audio/jingles/victory_wild.ogg", "bus": "BGM", "pause_bgm": true },
+    "victory_trainer": { "path": "res://assets/audio/jingles/victory_trainer.ogg", "bus": "BGM", "pause_bgm": true },
+    "victory_boss": { "path": "res://assets/audio/jingles/victory_boss.ogg", "bus": "BGM", "pause_bgm": true }
   }
 }

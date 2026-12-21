@@ -235,7 +235,16 @@ const FINAL_CREATURE_PITCH_BOOST: float = 1.03
 const FINAL_CREATURE_PITCH_FALLBACK: float = 1.06
 const LOW_HP_PULSE_INTERVAL_SEC: float = 1.15
 
-const PAUSE_BGM_JINGLES: Array[String] = ["heal_jingle", "heal_party", "badge_get"]
+const PAUSE_BGM_JINGLES: Array[String] = [
+	"heal_jingle",
+	"heal_party",
+	"badge_get",
+	"catch_success",
+	"catch_fanfare",
+	"victory_wild",
+	"victory_trainer",
+	"victory_boss",
+]
 
 const SCENARIO_TO_BGM: Dictionary = {
 	# Front-End & Intro
@@ -461,6 +470,9 @@ var _bgm_deck_a: AudioStreamPlayer = null
 var _bgm_deck_b: AudioStreamPlayer = null
 var _bgm_intensity_layer: AudioStreamPlayer = null
 var _jingle_player: AudioStreamPlayer = null
+var _overlay_jingle_player: AudioStreamPlayer = null
+var _overlay_duck_tween: Tween = null
+var _queued_post_catch_victory_id: String = ""
 var _ambient_loop_player: AudioStreamPlayer = null
 var _ambient_loop_tween: Tween = null
 var current_ambient_id: String = ""
@@ -706,6 +718,13 @@ func _setup_jingle_player() -> void:
 	_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_jingle_player.finished.connect(_on_jingle_finished)
 	add_child(_jingle_player)
+
+	_overlay_jingle_player = AudioStreamPlayer.new()
+	_overlay_jingle_player.name = "OverlayJinglePlayer"
+	_overlay_jingle_player.bus = &"SFX"
+	_overlay_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	_overlay_jingle_player.finished.connect(_on_overlay_jingle_finished)
+	add_child(_overlay_jingle_player)
 
 
 func _setup_sfx_pool() -> void:
@@ -1088,9 +1107,20 @@ func get_playing_bgm_deck_count() -> int:
 	return count
 
 
+func is_victory_music_playing() -> bool:
+	return is_jingle_playing and active_jingle_id.begins_with("victory_") and is_instance_valid(_jingle_player) and _jingle_player.playing
+
+
 func stop_jingle() -> void:
-	if is_instance_valid(_jingle_player) and _jingle_player.playing:
-		_jingle_player.stop()
+	_queued_post_catch_victory_id = ""
+	if is_instance_valid(_overlay_duck_tween):
+		_overlay_duck_tween.kill()
+	if is_instance_valid(_overlay_jingle_player) and _overlay_jingle_player.playing:
+		_overlay_jingle_player.stop()
+	if is_instance_valid(_jingle_player):
+		_jingle_player.volume_db = JINGLE_BASE_DB
+		if _jingle_player.playing:
+			_jingle_player.stop()
 	if is_jingle_playing or is_bgm_ducked or _bgm_paused_for_jingle:
 		_on_jingle_finished()
 
@@ -2289,13 +2319,15 @@ func play_catch_sfx(cue_id: String, pitch_scale_override: float = 1.0, volume_db
 	return player
 
 
-func play_catch_fanfare() -> AudioStreamPlayer:
-	## Plays catch_fanfare.ogg on the dedicated jingle deck while cleanly ducking battle BGM.
+func play_catch_fanfare(follow_with_victory_id: String = "victory_wild") -> AudioStreamPlayer:
+	## Plays catch_fanfare.ogg while pausing battle BGM, then automatically segues into the
+	## official looping Pokémon Victory theme (`victory_wild`) while the player reads catch rewards!
 	last_catch_sfx_cues.append("catch_fanfare")
 	if last_catch_sfx_cues.size() > 32:
 		last_catch_sfx_cues.pop_front()
-	duck_bgm_for_fanfare(-11.0, 2.2, 0.55)
-	return play_jingle("catch_fanfare")
+	var player := play_jingle("catch_fanfare")
+	_queued_post_catch_victory_id = follow_with_victory_id.strip_edges().to_lower()
+	return player
 
 
 func clear_catch_sfx_log() -> void:
@@ -2776,6 +2808,32 @@ func _acquire_sfx_player() -> AudioStreamPlayer:
 # 4. BGM Ducking for Classic Jingles (play_jingle)
 # ==============================================================================
 
+func _apply_jingle_loop_policy(stream: AudioStream, should_loop: bool) -> AudioStream:
+	if stream == null:
+		return null
+	if should_loop:
+		return _ensure_bgm_looping(stream)
+	if stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = false
+	elif stream is AudioStreamMP3:
+		(stream as AudioStreamMP3).loop = false
+	elif stream is AudioStreamWAV:
+		(stream as AudioStreamWAV).loop_mode = AudioStreamWAV.LOOP_DISABLED
+	return stream
+
+
+func _on_overlay_jingle_finished() -> void:
+	if is_instance_valid(_overlay_duck_tween):
+		_overlay_duck_tween.kill()
+	if is_instance_valid(_jingle_player) and _jingle_player.playing:
+		if is_inside_tree():
+			_overlay_duck_tween = create_tween()
+			_overlay_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_overlay_duck_tween.tween_property(_jingle_player, "volume_db", JINGLE_BASE_DB, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		else:
+			_jingle_player.volume_db = JINGLE_BASE_DB
+
+
 func play_jingle(jingle_id: String) -> AudioStreamPlayer:
 	var key := jingle_id.strip_edges().to_lower()
 	if key.is_empty():
@@ -2789,12 +2847,47 @@ func play_jingle(jingle_id: String) -> AudioStreamPlayer:
 	if stream == null:
 		return null
 
-	var should_pause_bgm: bool = PAUSE_BGM_JINGLES.has(key)
+	var is_victory_cue := key.begins_with("victory_")
+	var is_catch_cue := key in ["catch_fanfare", "catch_success"]
+
+	# If a Pokémon Victory Theme is currently playing, layer short celebratory chimes
+	# (level_up, item_get, badge_get, evolution_complete) cleanly on _overlay_jingle_player
+	# so they NEVER kill the victory music or accidentally un-pause the battle BGM!
+	if is_jingle_playing and active_jingle_id.begins_with("victory_") and not is_victory_cue and not is_catch_cue and is_instance_valid(_overlay_jingle_player):
+		_apply_jingle_loop_policy(stream, false)
+		_overlay_jingle_player.stop()
+		_overlay_jingle_player.stream = stream
+		_overlay_jingle_player.volume_db = JINGLE_BASE_DB
+		_overlay_jingle_player.pitch_scale = 1.0
+		if is_instance_valid(_overlay_duck_tween):
+			_overlay_duck_tween.kill()
+		if is_instance_valid(_jingle_player) and _jingle_player.playing:
+			if is_inside_tree():
+				_overlay_duck_tween = create_tween()
+				_overlay_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				_overlay_duck_tween.tween_property(_jingle_player, "volume_db", JINGLE_BASE_DB - 5.5, 0.12).set_trans(Tween.TRANS_SINE)
+			else:
+				_jingle_player.volume_db = JINGLE_BASE_DB - 5.5
+		_overlay_jingle_player.play()
+		jingle_started.emit(key)
+		return _overlay_jingle_player
+
+	if is_victory_cue or is_catch_cue:
+		if not is_catch_cue:
+			_queued_post_catch_victory_id = ""
+		if AnomalyAudioManager != null and AnomalyAudioManager.has_method("stop_anomaly_boss_bgm"):
+			AnomalyAudioManager.stop_anomaly_boss_bgm()
+		elif AnomalyAudioManager != null and AnomalyAudioManager.has_method("stop_boss_bgm"):
+			AnomalyAudioManager.stop_boss_bgm()
+
+	var should_pause_bgm: bool = PAUSE_BGM_JINGLES.has(key) or is_victory_cue or is_catch_cue
 	active_jingle_id = key
 	is_jingle_playing = true
 	_duck_bgm_for_jingle(should_pause_bgm)
 
+	_apply_jingle_loop_policy(stream, is_victory_cue)
 	_jingle_player.stop()
+	_jingle_player.bus = &"BGM" if (is_victory_cue and AudioServer.get_bus_index("BGM") >= 0) else &"SFX"
 	_jingle_player.stream = stream
 	_jingle_player.volume_db = JINGLE_BASE_DB
 	_jingle_player.pitch_scale = 1.0
@@ -2812,9 +2905,10 @@ func _duck_bgm_for_jingle(pause_bgm: bool) -> void:
 	var active_deck := get_active_bgm_deck()
 	if pause_bgm:
 		_bgm_paused_for_jingle = true
-		if active_deck != null and active_deck.playing:
-			active_deck.volume_db = DUCKED_BGM_DB
-			active_deck.stream_paused = true
+		for deck in [_bgm_deck_a, _bgm_deck_b]:
+			if is_instance_valid(deck) and deck.playing:
+				deck.volume_db = DUCKED_BGM_DB
+				deck.stream_paused = true
 		if _bgm_intensity_layer != null and _bgm_intensity_layer.playing:
 			_bgm_intensity_layer.stream_paused = true
 		return
@@ -2834,6 +2928,16 @@ func _duck_bgm_for_jingle(pause_bgm: bool) -> void:
 
 func _on_jingle_finished() -> void:
 	var finished_id := active_jingle_id
+	if finished_id in ["catch_fanfare", "catch_success"] and not _queued_post_catch_victory_id.is_empty():
+		var next_victory := _queued_post_catch_victory_id
+		_queued_post_catch_victory_id = ""
+		is_jingle_playing = false
+		active_jingle_id = ""
+		if not finished_id.is_empty():
+			jingle_finished.emit(finished_id)
+		# Seamlessly segue from Pokémon Catch Fanfare into the looping Pokémon Victory theme!
+		play_jingle(next_victory)
+		return
 	is_jingle_playing = false
 	active_jingle_id = ""
 	_restore_bgm_after_jingle()
@@ -3057,6 +3161,17 @@ func _resolve_jingle_stream(jingle_id: String) -> AudioStream:
 		if loaded != null:
 			_record_audio_resolution("jingle", jingle_id, true, ext_path)
 			return loaded
+	# Fallback to bundled ported Pokémon victory tracks in assets/audio/bgm/ before procedural synth
+	if jingle_id == "victory_wild":
+		var pif_w := _load_external_stream("res://assets/audio/bgm/pif_wild_victory.mp3")
+		if pif_w != null:
+			_record_audio_resolution("jingle", jingle_id, true, "res://assets/audio/bgm/pif_wild_victory.mp3")
+			return pif_w
+	elif jingle_id == "victory_trainer" or jingle_id == "victory_boss":
+		var pif_t := _load_external_stream("res://assets/audio/bgm/pif_trainer_victory.mp3")
+		if pif_t != null:
+			_record_audio_resolution("jingle", jingle_id, true, "res://assets/audio/bgm/pif_trainer_victory.mp3")
+			return pif_t
 	_record_audio_resolution("jingle", jingle_id, false, "")
 	return _get_or_build_procedural_jingle(jingle_id)
 
