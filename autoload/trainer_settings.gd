@@ -887,10 +887,11 @@ func _init_default_control_specs() -> void:
 			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_STICK },
 		],
 		"dodge": [
-			{ "type": "key", "keycode": KEY_SHIFT },
+			{ "type": "key", "keycode": KEY_SPACE },
 			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
 		],
 		"guard": [
+			{ "type": "key", "keycode": KEY_SHIFT },
 			{ "type": "key", "keycode": KEY_G },
 			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
 		],
@@ -1135,6 +1136,16 @@ func _apply_specs_to_action(action: String, specs: Array) -> void:
 			InputMap.action_add_event(action, ev)
 
 
+func _specs_match_single_key(specs: Array, expected_keycode: int) -> bool:
+	var key_codes: Array[int] = []
+	for raw_spec in specs:
+		if raw_spec is Dictionary and str((raw_spec as Dictionary).get("type", "")).to_lower() == "key":
+			var kc := int((raw_spec as Dictionary).get("keycode", 0))
+			if kc != 0:
+				key_codes.append(kc)
+	return key_codes.size() == 1 and key_codes[0] == expected_keycode
+
+
 # ==============================================================================
 # ConfigFile Atomic Load / Save (user://trainer_settings.cfg)
 # ==============================================================================
@@ -1180,6 +1191,7 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 		cfg.set_value("profile", "active_player_style", active_player_style)
 
 	# [controls]
+	cfg.set_value("controls", "_schema_version", 2)
 	for action in REBINDABLE_ACTIONS:
 		var serialized: Array = []
 		if InputMap.has_action(action):
@@ -1261,10 +1273,17 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	active_player_style = str(cfg.get_value("profile", "active_player_style", "")).strip_edges().to_lower()
 
 	# [controls]
+	var ctrl_schema_ver := int(cfg.get_value("controls", "_schema_version", 1))
 	for action in REBINDABLE_ACTIONS:
 		var raw_specs: Variant = cfg.get_value("controls", action, []) if cfg.has_section_key("controls", action) else []
 		if raw_specs is Array and not (raw_specs as Array).is_empty():
-			_apply_specs_to_action(action, raw_specs as Array)
+			# Auto-migrate untouched legacy v1 defaults (Shift Dodge / G Guard) to PB Ranked v2 defaults (Space Dodge / Shift+G Guard)
+			if ctrl_schema_ver < 2 and action == "dodge" and _specs_match_single_key(raw_specs as Array, KEY_SHIFT):
+				_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+			elif ctrl_schema_ver < 2 and action == "guard" and _specs_match_single_key(raw_specs as Array, KEY_G):
+				_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+			else:
+				_apply_specs_to_action(action, raw_specs as Array)
 		else:
 			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
 

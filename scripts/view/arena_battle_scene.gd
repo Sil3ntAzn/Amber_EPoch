@@ -947,12 +947,12 @@ func _process(delta: float) -> void:
 	if is_enemy_stunned_for_catch:
 		stun_to_catch_timer = maxf(0.0, stun_to_catch_timer - unscaled_dt)
 		if is_instance_valid(_catch_btn):
-			_catch_btn.tooltip_text = "STUN-CATCH! [C] Throw Pokéball (100%% • %.1fs)" % stun_to_catch_timer
+			_catch_btn.tooltip_text = "STUN-CATCH! [T] Throw Pokéball (100%% • %.1fs)" % stun_to_catch_timer
 			_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#261B12"), Color("#F4A236")))
 		if stun_to_catch_timer <= 0.0:
 			is_enemy_stunned_for_catch = false
 			if is_instance_valid(_catch_btn):
-				_catch_btn.tooltip_text = "[C] Throw Pokéball • [V] Cycle Ball"
+				_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] Cycle Ball"
 				_catch_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
 				_catch_btn.disabled = true
 			if _wild_ko_post_stun_pending and not _capture_throw_in_progress and _battle_exit_outcome != "catch":
@@ -1148,11 +1148,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(pb_engine):
 		return
 
-	# Allow [N], [C], or Gamepad [D-UP] Capture Ball even during the brief post-KO Stun-Catch window!
+	# Allow [T] (Throw Ball), [N], or Gamepad [D-UP] Capture Ball even during the brief post-KO Stun-Catch window!
 	if event is InputEventKey:
 		var ck := event as InputEventKey
-		if ck.pressed and not ck.echo and (ck.keycode == KEY_C or ck.keycode == KEY_N):
+		if ck.pressed and not ck.echo and not ck.shift_pressed and (ck.keycode == KEY_T or ck.keycode == KEY_N):
 			if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
+				_flash_dock_button(_catch_btn, Color("#FFE28A"))
 				_on_catch_orb_pressed()
 				get_viewport().set_input_as_handled()
 				return
@@ -1197,6 +1198,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
 			_clear_switch_pause()
 			if pb_engine.trigger_guard(true):
+				_flash_dock_button(_guard_btn, Color("#F4A236"))
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
 				return
@@ -1204,6 +1206,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_clear_switch_pause()
 			var m_dodge_dir := _compute_mouse_steer_vector()
 			if pb_engine.trigger_dodge(true, m_dodge_dir):
+				_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 				get_viewport().set_input_as_handled()
 				_refresh_pb_control_buttons()
 				return
@@ -1219,7 +1222,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				if pb_engine.is_multi_enemy_format() and _try_click_arena_enemy(mpos):
 					get_viewport().set_input_as_handled()
 					return
-				if mpos.y >= 42.0 and mpos.y <= 208.0:
+				if mpos.y >= 42.0 and mpos.y <= 197.0:
 					_drag_active = true
 					_drag_origin = mpos
 					_drag_move_vec = _compute_mouse_steer_vector()
@@ -1292,6 +1295,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if InputMap.has_action("guard") and event.is_action_pressed("guard"):
 		_clear_switch_pause()
 		if pb_engine.trigger_guard(true):
+			_flash_dock_button(_guard_btn, Color("#F4A236"))
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
 			return
@@ -1299,6 +1303,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		_clear_switch_pause()
 		var dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 		if pb_engine.trigger_dodge(true, dir):
+			_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
 			return
@@ -1327,21 +1332,29 @@ func _unhandled_input(event: InputEvent) -> void:
 					cycle_selected_ball(1)
 					get_viewport().set_input_as_handled()
 					return
-			if k.keycode == KEY_M or k.keycode == KEY_SPACE:
+			if k.keycode == KEY_M:
 				_toggle_battle_auto_manual()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_G:
+			elif k.keycode == KEY_SPACE:
+				# PB Ranked iconic [SPACE] Dodge Roll in direction of steering!
+				_clear_switch_pause()
+				var sp_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+				if pb_engine.trigger_dodge(true, sp_dir):
+					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
+					get_viewport().set_input_as_handled()
+					_refresh_pb_control_buttons()
+			elif k.keycode == KEY_SHIFT or k.keycode == KEY_G:
+				# PB Ranked [SHIFT / G] Guard & Perfect Parry!
+				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
+					_flash_dock_button(_guard_btn, Color("#F4A236"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode == KEY_SHIFT:
-				var dir := Vector2(
-					(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
-					(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
-				)
-				if pb_engine.trigger_dodge(true, dir):
+			elif k.keycode in [KEY_Z, KEY_X, KEY_C]:
+				# PB Ranked instant direct Bench Switch shortcuts: Z = Bench #1, X = Bench #2, C = Bench #3!
+				var b_idx := 0 if k.keycode == KEY_Z else (1 if k.keycode == KEY_X else 2)
+				if _trigger_bench_shortcut(b_idx):
 					get_viewport().set_input_as_handled()
-					_refresh_pb_control_buttons()
 			elif k.keycode == KEY_TAB and is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active():
 				triple_boss_controller.cycle_target_head(1)
 				if AudioManager != null:
@@ -1363,12 +1376,14 @@ func _unhandled_input(event: InputEvent) -> void:
 				_clear_switch_pause()
 				var q_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 				if pb_engine.trigger_dodge(true, q_dir):
+					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
 			elif k.keycode == KEY_E and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
 				# Ergonomic 1v1 Manual Left-Hand Guard/Parry right beside WASD!
 				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
+					_flash_dock_button(_guard_btn, Color("#F4A236"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
 			elif k.keycode == KEY_F2:
@@ -2150,7 +2165,7 @@ func _refresh_pb_control_buttons() -> void:
 
 	if is_instance_valid(_mode_btn):
 		_mode_btn.text = "MAN" if is_manual else "AUTO"
-		_mode_btn.custom_minimum_size = Vector2(20.5, 24.0)
+		_mode_btn.custom_minimum_size = Vector2(21.0, 32.0)
 		_mode_btn.set_meta("is_manual_mode", is_manual)
 		var m_state := "man" if is_manual else "auto"
 		if str(_mode_btn.get_meta("dock_style_state", "")) != m_state:
@@ -2275,7 +2290,8 @@ func sync_interactive_field_visuals(field_id: String, banner_msg: String = "", s
 
 
 func _on_primal_awaken_requested() -> void:
-	trigger_primal_awakening()
+	if trigger_primal_awakening():
+		_flash_dock_button(_primal_hud_btn, Color("#FFE28A"))
 
 
 func trigger_enemy_boss_primal_awakening() -> bool:
@@ -3707,6 +3723,7 @@ func _toggle_battle_auto_manual() -> void:
 	pb_engine.toggle_control_mode()
 	var is_man := pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL
 	_refresh_pb_control_buttons()
+	_flash_dock_button(_mode_btn, Color("#4CC8F0") if is_man else Color("#F4A236"))
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.06 if is_man else -0.02, -3.5)
 
@@ -4524,7 +4541,7 @@ func _build_utility_overlay() -> void:
 	)
 	root.add_child(_target_btn)
 
-	# 4. Bottom-Right Carved-Basalt & Bronze Icon-Backed Tactical Action Cluster: PRML | DDG | GRD | AUTO | ORB!
+	# 4. Bottom-Right Carved-Basalt & Bronze Icon-Backed Tactical Action Cluster (32px tall): PRML | DDG | GRD | AUTO | ORB!
 	var util_host: Control = battle_hud.get_utility_dock() if (battle_hud != null and is_instance_valid(battle_hud.get_utility_dock())) else root
 
 	if battle_hud != null:
@@ -4533,12 +4550,14 @@ func _build_utility_overlay() -> void:
 			p_btn.get_parent().remove_child(p_btn)
 			p_btn.visible = true
 			p_btn.focus_mode = Control.FOCUS_NONE
+			p_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 			p_btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
-			p_btn.custom_minimum_size = Vector2(18.5, 24.0)
+			p_btn.custom_minimum_size = Vector2(19.0, 32.0)
 			p_btn.text = "PRML"
-			p_btn.add_theme_font_size_override("font_size", 4)
+			p_btn.add_theme_font_size_override("font_size", 5)
 			p_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#8C6239")))
-			p_btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(Color("#2B1E10"), Color("#F4A236")))
+			p_btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(Color("#2D2112"), Color("#FFE28A")))
+			p_btn.add_theme_stylebox_override("pressed", _make_tactical_dock_style(Color("#3C2B14"), Color("#FFE28A"), true))
 			p_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#16171C"), Color("#684E32")))
 			p_btn.tooltip_text = "[R] Primal Awakening (Fills to 100% — Once per Battle)"
 			for ch in p_btn.get_children():
@@ -4561,28 +4580,56 @@ func _build_utility_overlay() -> void:
 			p_flame.anchor_right = 0.5
 			p_flame.anchor_top = 0.0
 			p_flame.anchor_bottom = 0.0
-			p_flame.offset_left = -4.2
-			p_flame.offset_right = 2.6
-			p_flame.offset_top = 5.6
-			p_flame.offset_bottom = 12.4
+			p_flame.offset_left = -3.8
+			p_flame.offset_right = 3.8
+			p_flame.offset_top = 11.0
+			p_flame.offset_bottom = 18.6
 			p_btn.add_child(p_flame)
 			battle_hud.attach_tactical_keybind_badge(p_btn, "PrimalKeyBadge", "R")
+			p_btn.mouse_entered.connect(func() -> void:
+				if not is_instance_valid(battle_hud):
+					return
+				var pct := int(round(float(p_btn.get_meta("primal_charge_pct", 0.0))))
+				var aw := bool(p_btn.get_meta("primal_awakened", false))
+				var st := "APEX OVERCLOCK ACTIVE!" if aw else ("READY — PRESS [R]!" if pct >= 100 else "CHARGE %d%%" % pct)
+				battle_hud.show_dock_inspect("[R] PRIMAL AWAKENING  •  %s  •  1.25× OVERCLOCK ONCE PER BATTLE" % st, Color("#F4A236"))
+			)
+			p_btn.mouse_exited.connect(func() -> void:
+				if is_instance_valid(battle_hud):
+					battle_hud.clear_dock_inspect()
+			)
 			_primal_hud_btn = p_btn
 			util_host.add_child(p_btn)
 
-	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
+	_dodge_btn = _make_tactical_action_btn("DDG", _make_dodge_dash_icon(), "DodgeIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(21.5, 32.0))
 	_dodge_btn.name = "DodgeActionButton"
-	_dodge_btn.tooltip_text = "[Shift / Q / Mid-Click] Dodge Roll — Quick evasive dash with brief invincibility (2 charges)"
+	_dodge_btn.tooltip_text = "[Space / Q / Mid-Click] Dodge Roll — Quick evasive dash with brief invincibility (2 charges)"
 	if battle_hud != null:
-		battle_hud.attach_tactical_keybind_badge(_dodge_btn, "DodgeKeyBadge", "SH")
+		battle_hud.attach_tactical_keybind_badge(_dodge_btn, "DodgeKeyBadge", "SPC")
 	_dodge_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
 			var d_dir := Vector2(
 				(1.0 if Input.is_action_pressed("move_right") else 0.0) - (1.0 if Input.is_action_pressed("move_left") else 0.0),
 				(1.0 if Input.is_action_pressed("move_down") else 0.0) - (1.0 if Input.is_action_pressed("move_up") else 0.0)
 			)
-			pb_engine.trigger_dodge(true, d_dir)
+			if pb_engine.trigger_dodge(true, d_dir):
+				_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 			_refresh_pb_control_buttons()
+	)
+	_dodge_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var ch := int(_dodge_btn.get_meta("dodge_charges", 2))
+		var fat := bool(_dodge_btn.get_meta("dodge_fatigued", false))
+		var cd_s := float(_dodge_btn.get_meta("dodge_cd_sec", 0.0))
+		var extra := ("RECHARGING %.1fs" % cd_s) if ch < PBRankedArenaEngine.DODGE_MAX_CHARGES else "READY"
+		if fat:
+			extra = "FATIGUED • " + extra
+		battle_hud.show_dock_inspect("[SPACE / Q] DODGE ROLL  •  %d/%d CHARGES (%s)  •  INVINCIBLE DASH" % [ch, PBRankedArenaEngine.DODGE_MAX_CHARGES, extra], Color("#4CE6FF"))
+	)
+	_dodge_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
 	)
 	_dodge_cd_fill = ColorRect.new()
 	_dodge_cd_fill.name = "DodgeCooldownFill"
@@ -4603,15 +4650,28 @@ func _build_utility_overlay() -> void:
 	_dodge_btn.add_child(_dodge_radial_overlay)
 	util_host.add_child(_dodge_btn)
 
-	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.0, 24.0))
+	_guard_btn = _make_tactical_action_btn("GRD", _make_guard_shield_icon(), "GuardIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(19.5, 32.0))
 	_guard_btn.name = "GuardActionButton"
-	_guard_btn.tooltip_text = "[Right-Click / E / G] Guard & Parry — Block hits, or time right before impact for a Perfect Parry!"
+	_guard_btn.tooltip_text = "[Shift / G / Right-Click / E] Guard & Parry — Block hits, or time right before impact for a Perfect Parry!"
 	if battle_hud != null:
-		battle_hud.attach_tactical_keybind_badge(_guard_btn, "GuardKeyBadge", "G")
+		battle_hud.attach_tactical_keybind_badge(_guard_btn, "GuardKeyBadge", "SHF")
 	_guard_btn.pressed.connect(func() -> void:
 		if is_instance_valid(pb_engine):
-			pb_engine.trigger_guard(true)
+			if pb_engine.trigger_guard(true):
+				_flash_dock_button(_guard_btn, Color("#F4A236"))
 			_refresh_pb_control_buttons()
+	)
+	_guard_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var st := int(round(float(_guard_btn.get_meta("guard_strain", 0.0))))
+		var g_cd := float(_guard_btn.get_meta("guard_cd_sec", 0.0))
+		var status_s := ("CD %.1fs" % g_cd) if g_cd > 0.05 else ("STRAIN %d%%" % st)
+		battle_hud.show_dock_inspect("[SHIFT / G / RMB] GUARD & PARRY  •  %s  •  BLOCK OR TIME IMPACT FOR PARRY!" % status_s, Color("#E4A846"))
+	)
+	_guard_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
 	)
 	_guard_cd_fill = ColorRect.new()
 	_guard_cd_fill.name = "GuardCooldownFill"
@@ -4632,9 +4692,9 @@ func _build_utility_overlay() -> void:
 	_guard_btn.add_child(_guard_radial_overlay)
 	util_host.add_child(_guard_btn)
 
-	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(20.5, 24.0))
+	_mode_btn = _make_tactical_action_btn("AUTO", null, "", Color("#241C12"), Color("#F4A236"), Vector2(21.0, 32.0))
 	_mode_btn.name = "AutoModeButton"
-	_mode_btn.tooltip_text = "[M / Space] Toggle AUTO / MANUAL — Move cards [1-4], WASD/Click-Move, Dodge & Guard work in BOTH modes!"
+	_mode_btn.tooltip_text = "[M] Toggle AUTO / MANUAL — Move cards [1-4], WASD/Click-Move, Dodge [Space] & Guard [Shift/G] work in BOTH modes!"
 	_mode_btn.set_meta("is_manual_mode", false)
 	var led_ctrl := Control.new()
 	led_ctrl.name = "AutoLedIndicator"
@@ -4645,29 +4705,40 @@ func _build_utility_overlay() -> void:
 	if battle_hud != null:
 		battle_hud.attach_auto_mode_keybind_badge(_mode_btn)
 	_mode_btn.pressed.connect(_toggle_battle_auto_manual)
+	_mode_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var is_man := bool(_mode_btn.get_meta("is_manual_mode", false))
+		var cur_m := "MANUAL CONTROL" if is_man else "AUTO-COMBAT ACTIVE"
+		battle_hud.show_dock_inspect("[M] %s  •  CLICK TO SWITCH  •  [1-4] MOVES WORK ANYTIME" % cur_m, Color("#4CC8F0") if is_man else Color("#F4A236"))
+	)
+	_mode_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	util_host.add_child(_mode_btn)
 
 	# 4th-Zone Subtle Vertical Bronze Divider separating Tactics (PRML/DDG/GRD/AUTO) from Catch Ball!
 	_catch_divider = ColorRect.new()
 	_catch_divider.name = "CatchZoneDivider"
-	_catch_divider.color = Color(0.549, 0.384, 0.224, 0.75)
-	_catch_divider.custom_minimum_size = Vector2(1.0, 18.0)
+	_catch_divider.color = Color(0.64, 0.46, 0.27, 0.80)
+	_catch_divider.custom_minimum_size = Vector2(1.0, 24.0)
 	_catch_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_catch_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	util_host.add_child(_catch_divider)
 
-	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(27.5, 24.0))
+	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(27.0, 32.0))
 	_catch_btn.name = "CaptureOrbButton"
-	_catch_btn.tooltip_text = "[C] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
+	_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
 	_catch_btn.add_theme_color_override("font_color", Color("#FFE28A"))
 	_catch_icon_rect = _catch_btn.get_node_or_null("PokeballIcon") as TextureRect
 	if is_instance_valid(_catch_icon_rect):
 		_catch_icon_rect.anchor_left = 0.0
 		_catch_icon_rect.anchor_right = 0.0
-		_catch_icon_rect.offset_left = 2.2
-		_catch_icon_rect.offset_right = 11.2
-		_catch_icon_rect.offset_top = 4.4
-		_catch_icon_rect.offset_bottom = 13.4
+		_catch_icon_rect.offset_left = 2.4
+		_catch_icon_rect.offset_right = 12.4
+		_catch_icon_rect.offset_top = 9.8
+		_catch_icon_rect.offset_bottom = 19.8
 	_catch_qty_lbl = Label.new()
 	_catch_qty_lbl.name = "BallCountLabel"
 	_catch_qty_lbl.text = "x0"
@@ -4678,12 +4749,12 @@ func _build_utility_overlay() -> void:
 	_catch_qty_lbl.anchor_right = 0.0
 	_catch_qty_lbl.anchor_top = 0.0
 	_catch_qty_lbl.anchor_bottom = 0.0
-	_catch_qty_lbl.offset_left = 11.6
-	_catch_qty_lbl.offset_right = 20.8
-	_catch_qty_lbl.offset_top = 6.6
-	_catch_qty_lbl.offset_bottom = 13.4
+	_catch_qty_lbl.offset_left = 12.8
+	_catch_qty_lbl.offset_right = 25.8
+	_catch_qty_lbl.offset_top = 11.0
+	_catch_qty_lbl.offset_bottom = 19.0
 	_catch_qty_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
-	_catch_qty_lbl.add_theme_font_size_override("font_size", 4)
+	_catch_qty_lbl.add_theme_font_size_override("font_size", 5)
 	_catch_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9"))
 	_catch_qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
 	_catch_qty_lbl.add_theme_constant_override("outline_size", 1)
@@ -4704,15 +4775,46 @@ func _build_utility_overlay() -> void:
 					battle_hud.toggle_orb_wheel()
 					_catch_btn.accept_event()
 	)
-	_catch_btn.pressed.connect(_on_catch_orb_pressed)
+	_catch_btn.pressed.connect(func() -> void:
+		_flash_dock_button(_catch_btn, Color("#FFE28A"))
+		_on_catch_orb_pressed()
+	)
+	_catch_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var b_id := get_selected_ball_id()
+		var b_name := PokeBallDatabase.get_display_name(b_id).to_upper()
+		var qty_s := _catch_qty_lbl.text if is_instance_valid(_catch_qty_lbl) else "x0"
+		var pct_s := _catch_btn.text
+		battle_hud.show_dock_inspect("[T] THROW %s (%s • %s)  •  [V]/SCROLL CYCLE  •  [O]/RMB ALL BALLS" % [b_name, qty_s, pct_s], Color("#F4A236"))
+	)
+	_catch_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	util_host.add_child(_catch_btn)
 
-	_nectar_btn = _make_tactical_action_btn("NCT", _make_amber_nectar_icon(), "AmberNectarIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.5, 24.0))
+	_nectar_btn = _make_tactical_action_btn("NCT", _make_amber_nectar_icon(), "AmberNectarIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(18.5, 32.0))
 	_nectar_btn.name = "AmberNectarButton"
 	_nectar_btn.tooltip_text = "Use Amber-Nectar (100% HP + Full Status Cure)"
-	_nectar_btn.pressed.connect(func() -> void: use_amber_nectar_in_battle())
+	_nectar_btn.pressed.connect(func() -> void:
+		_flash_dock_button(_nectar_btn, Color("#FFE28A"))
+		use_amber_nectar_in_battle()
+	)
+	_nectar_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var nq: int = int(GameState.bag.get("amber_nectar", 0)) if GameState != null else 0
+		battle_hud.show_dock_inspect("AMBER-NECTAR (x%d)  •  RESTORE 100%% HP & CURE ALL STATUS" % nq, Color("#F4A236"))
+	)
+	_nectar_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_nectar_btn.visible = GameState != null and int(GameState.bag.get("amber_nectar", 0)) > 0 and not GameState.is_simulated_battle(_battle_context)
 	util_host.add_child(_nectar_btn)
+	if battle_hud != null:
+		battle_hud.refresh_keybind_badges()
 
 	var center := CenterContainer.new()
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -5262,7 +5364,7 @@ func _refresh_extinction_catch_ui() -> void:
 		var show_btn := (mode == "wild" or is_leg) and (not is_trio_boss) and not GameState.is_simulated_battle(_battle_context)
 		_catch_btn.visible = show_btn
 		_catch_btn.disabled = not allowed
-		_catch_btn.tooltip_text = notice if not notice.is_empty() else "[C] Throw Pokéball • [V] Cycle Ball"
+		_catch_btn.tooltip_text = notice if not notice.is_empty() else "[T] Throw Pokéball • [V] Cycle Ball"
 		if is_instance_valid(_catch_divider):
 			_catch_divider.visible = show_btn
 		_refresh_ball_quick_throw_slot()
@@ -5351,7 +5453,7 @@ func _on_catch_orb_pressed() -> void:
 	is_enemy_stunned_for_catch = false
 	stun_to_catch_timer = 0.0
 	if is_instance_valid(_catch_btn):
-		_catch_btn.tooltip_text = "[C] Throw Pokéball"
+		_catch_btn.tooltip_text = "[T] Throw Pokéball"
 		_catch_btn.disabled = true
 
 	var used_orb_id := ""
@@ -6039,7 +6141,13 @@ func _rebuild_bench_switch_strip() -> void:
 	_bench_strip.visible = not bench_indices.is_empty()
 	_bench_strip.add_theme_constant_override("separation", 2 if bench_indices.size() <= 3 else 1)
 
-	var card_w: float = 17.5 if bench_indices.size() <= 2 else (14.5 if bench_indices.size() == 3 else (12.5 if bench_indices.size() == 4 else 10.5))
+	var has_both_extra := is_instance_valid(_catch_btn) and _catch_btn.visible and is_instance_valid(_nectar_btn) and _nectar_btn.visible
+	if is_instance_valid(battle_hud) and battle_hud.has_method("set_compact_dock_spacing"):
+		battle_hud.set_compact_dock_spacing(bench_indices.size() >= 5 and has_both_extra)
+
+	var card_w: float = 15.5 if bench_indices.size() <= 2 else (13.5 if bench_indices.size() == 3 else (11.5 if bench_indices.size() == 4 else (9.0 if has_both_extra else 10.0)))
+	var bench_keys: Array[String] = ["Z", "X", "C"]
+	var bench_slot_pos: int = 0
 	for p_idx in bench_indices:
 		var m: Dictionary = GameState.party[p_idx]
 		var sp_id := str(m.get("species_id", "kindlony")).to_lower()
@@ -6047,29 +6155,51 @@ func _rebuild_bench_switch_strip() -> void:
 		var max_hp_val := maxi(1, int(m.get("max_hp", 1)))
 		var ratio := clampf(float(hp_val) / float(max_hp_val), 0.0, 1.0)
 		var is_alive := hp_val > 0
+		var disp_name := str(m.get("display_name", sp_id.capitalize()))
+		var m_lv := int(m.get("level", 1))
+		var key_hint: String = bench_keys[bench_slot_pos] if bench_slot_pos < bench_keys.size() else ""
+		var key_tag: String = "[%s / TAB]" % key_hint if not key_hint.is_empty() else "[TAB]"
 
 		var btn := Button.new()
 		btn.name = "BenchSlot_%d" % p_idx
 		btn.focus_mode = Control.FOCUS_NONE
-		btn.custom_minimum_size = Vector2(card_w, 24.0)
-		btn.tooltip_text = "[TAB] Switch to %s (%d/%d HP)" % [str(m.get("display_name", sp_id.capitalize())), hp_val, max_hp_val]
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		btn.custom_minimum_size = Vector2(card_w, 32.0)
+		btn.tooltip_text = "%s Switch to %s (%d/%d HP)" % [key_tag, disp_name, hp_val, max_hp_val]
 		btn.disabled = not is_alive
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		btn.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), Color("#8C6239"), 2, 2, 2, false))
-		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#25231C"), Color("#F4A236"), 2, 2, 2, false))
+		btn.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#29251C"), Color("#FFE28A"), 2, 2, 2, false))
+		btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.make_chamfered_card_9slice(Color("#382A16"), Color("#FFE28A"), 2, 2, 2, true))
 		btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), Color("#4A3A2A"), 2, 2, 2, true))
 		var cap_idx := p_idx
+		var cap_key_tag := key_tag
 		btn.pressed.connect(func() -> void: _on_bench_slot_clicked(cap_idx))
+		btn.mouse_entered.connect(func() -> void:
+			if not is_instance_valid(battle_hud) or cap_idx < 0 or cap_idx >= GameState.party.size():
+				return
+			var pm: Dictionary = GameState.party[cap_idx]
+			var p_hp := int(pm.get("hp", 0))
+			var p_mhp := maxi(1, int(pm.get("max_hp", 1)))
+			var p_nm := str(pm.get("display_name", sp_id.capitalize())).to_upper()
+			var p_lv := int(pm.get("level", m_lv))
+			var st_txt := "FAINTED" if p_hp <= 0 else ("HP %d/%d  •  CLICK OR PRESS KEY TO SWITCH" % [p_hp, p_mhp])
+			battle_hud.show_dock_inspect("%s %s (LV.%d)  •  %s" % [cap_key_tag, p_nm, p_lv, st_txt], Color("#4CE68A") if p_hp > 0 else Color("#C94A3E"))
+		)
+		btn.mouse_exited.connect(func() -> void:
+			if is_instance_valid(battle_hud):
+				battle_hud.clear_dock_inspect()
+		)
 
 		var icon := TextureRect.new()
 		icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		icon.anchor_left = 0.12
-		icon.anchor_right = 0.88
+		icon.anchor_left = 0.08
+		icon.anchor_right = 0.92
 		icon.anchor_top = 0.14
-		icon.anchor_bottom = 0.74
+		icon.anchor_bottom = 0.78
 		var bench_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else sp_id
 		var sp_tex := FusionSpriteBuilder._resolve_base_texture(bench_vis_id)
 		if sp_tex == null:
@@ -6078,16 +6208,39 @@ func _rebuild_bench_switch_strip() -> void:
 		icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
 		btn.add_child(icon)
 
-		# Crisp HP micro-bar comfortably inset inside widened bench slot
+		# PB Ranked instant bench keycap hint (Z / X / C) cleanly tucked top-right inside bench portrait!
+		if not key_hint.is_empty():
+			var bk_lbl := Label.new()
+			bk_lbl.name = "BenchKeyHint"
+			bk_lbl.text = key_hint
+			bk_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			bk_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+			bk_lbl.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+			bk_lbl.anchor_left = 0.0
+			bk_lbl.anchor_right = 1.0
+			bk_lbl.anchor_top = 0.0
+			bk_lbl.anchor_bottom = 0.0
+			bk_lbl.offset_left = 1.0
+			bk_lbl.offset_right = -1.6
+			bk_lbl.offset_top = 1.2
+			bk_lbl.offset_bottom = 7.2
+			bk_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
+			bk_lbl.add_theme_font_size_override("font_size", 4)
+			bk_lbl.add_theme_color_override("font_color", Color("#FFE28A") if is_alive else Color(0.55, 0.52, 0.48, 0.60))
+			bk_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.03, 0.05, 0.95))
+			bk_lbl.add_theme_constant_override("outline_size", 1)
+			btn.add_child(bk_lbl)
+
+		# Crisp 3px HP bar comfortably inset above bottom border inside 32px bench slot
 		var hp_bg := ColorRect.new()
 		hp_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hp_bg.color = Color(0.09, 0.11, 0.15, 0.94)
-		hp_bg.anchor_left = 0.14
-		hp_bg.anchor_right = 0.86
+		hp_bg.color = Color(0.08, 0.10, 0.14, 0.96)
+		hp_bg.anchor_left = 0.12
+		hp_bg.anchor_right = 0.88
 		hp_bg.anchor_top = 1.0
 		hp_bg.anchor_bottom = 1.0
-		hp_bg.offset_top = -4.6
-		hp_bg.offset_bottom = -2.0
+		hp_bg.offset_top = -5.4
+		hp_bg.offset_bottom = -2.4
 		btn.add_child(hp_bg)
 
 		var hp_fill := ColorRect.new()
@@ -6101,6 +6254,7 @@ func _rebuild_bench_switch_strip() -> void:
 
 		_bench_strip.add_child(btn)
 		_bench_slot_widgets.append({ "party_index": p_idx, "button": btn, "hp_fill": hp_fill, "icon": icon })
+		bench_slot_pos += 1
 
 
 func _update_bench_strip_states() -> void:
@@ -6124,6 +6278,21 @@ func _update_bench_strip_states() -> void:
 			hp_fill.color = Color(0.20, 0.86, 0.44) if ratio > 0.5 else (Color(0.96, 0.76, 0.18) if ratio > 0.22 else Color(0.94, 0.26, 0.26))
 		if is_instance_valid(icon):
 			icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
+
+
+func _trigger_bench_shortcut(bench_slot_index: int) -> bool:
+	## PB Ranked instant bench swap via [Z] (slot 0), [X] (slot 1), [C] (slot 2).
+	if _battle_over or bench_slot_index < 0 or bench_slot_index >= _bench_slot_widgets.size():
+		return false
+	var entry: Dictionary = _bench_slot_widgets[bench_slot_index]
+	var target_idx := int(entry.get("party_index", -1))
+	var btn := entry.get("button") as Button
+	if target_idx < 0 or target_idx >= GameState.party.size():
+		return false
+	if is_instance_valid(btn):
+		_flash_dock_button(btn, Color("#4CE68A"))
+	_on_bench_slot_clicked(target_idx)
+	return true
 
 
 func _on_bench_slot_clicked(target_idx: int) -> void:
@@ -6183,9 +6352,9 @@ func _draw_primal_hex_gauge(hex_gauge: Control, p_btn: Button) -> void:
 	var charge_pct: float = float(p_btn.get_meta("primal_charge_pct", 0.0))
 	var is_aw: bool = bool(p_btn.get_meta("primal_awakened", false))
 	var ratio := 1.0 if is_aw else clampf(charge_pct / 100.0, 0.0, 1.0)
-	var cx := s.x * 0.45
-	var cy := 9.0
-	var r := 4.5
+	var cx := s.x * 0.50
+	var cy := 14.8
+	var r := 5.2
 	var center := Vector2(cx, cy)
 
 	# Warm amber ready glow aura when Primal Awakening is 100% charged or active
@@ -6238,21 +6407,21 @@ func _draw_dodge_cooldown_overlay(ctrl: Control, btn: Button) -> void:
 
 	# Radial cooldown arc around the icon when recharging a charge
 	if charges < PBRankedArenaEngine.DODGE_MAX_CHARGES and cd_ratio > 0.01:
-		var center := Vector2(s.x * 0.48, 9.2)
-		var rad := 5.2
+		var center := Vector2(s.x * 0.50, 14.8)
+		var rad := 5.6
 		var prog := 1.0 - cd_ratio
 		ctrl.draw_arc(center, rad, 0.0, TAU, 18, Color(0.08, 0.10, 0.14, 0.72), 1.2, false)
 		var arc_col := Color("#8B9BB2") if fatigued else Color("#4CE6FF")
 		ctrl.draw_arc(center, rad, -PI * 0.5, -PI * 0.5 + TAU * prog, 18, arc_col, 1.3, false)
 
-	# 2 tactile charge pips along top-left edge (clear of bottom DDG label & top-right [SH] key badge)
-	var pip_y := 2.0
+	# 2 tactile charge pips neatly aligned top-left (x=1.8..7.3, centered vertically with [SPC] badge at x=8.1!)
+	var pip_y := 3.6
 	for ci in range(PBRankedArenaEngine.DODGE_MAX_CHARGES):
-		var px := 2.0 + float(ci) * 3.8
+		var px := 2.0 + float(ci) * 3.0
 		var filled := ci < charges
 		var pip_col := (Color("#7E8DA3") if fatigued else Color("#4CE6FF")) if filled else Color("#1D222B")
-		ctrl.draw_rect(Rect2(px - 0.5, pip_y - 0.5, 3.2, 2.8), Color("#0B0C10"))
-		ctrl.draw_rect(Rect2(px, pip_y, 2.2, 1.8), pip_col)
+		ctrl.draw_rect(Rect2(px - 0.5, pip_y - 0.5, 2.8, 2.8), Color("#0B0C10"))
+		ctrl.draw_rect(Rect2(px, pip_y, 1.8, 1.8), pip_col)
 
 	# Bottom compact recharge bar when recharging
 	if cd_ratio > 0.01:
@@ -6263,7 +6432,7 @@ func _draw_dodge_cooldown_overlay(ctrl: Control, btn: Button) -> void:
 	# Countdown text when 0 charges left
 	if charges <= 0 and cd_sec > 0.05:
 		var fnt := MesozoicUIStyle.get_title_font()
-		ctrl.draw_string(fnt, Vector2(0.0, 12.2), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
+		ctrl.draw_string(fnt, Vector2(0.0, 16.8), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
 
 	# Subtle fatigue slate flash when triggering a fatigued dodge
 	if _dodge_flash_timer > 0.0:
@@ -6285,13 +6454,13 @@ func _draw_guard_cooldown_overlay(ctrl: Control, btn: Button) -> void:
 
 	# Radial cooldown progress ring around the shield icon
 	if not g_active and cd_ratio > 0.01:
-		var center := Vector2(s.x * 0.48, 9.2)
-		var rad := 5.2
+		var center := Vector2(s.x * 0.50, 14.8)
+		var rad := 5.6
 		var prog := 1.0 - cd_ratio
 		ctrl.draw_arc(center, rad, 0.0, TAU, 18, Color(0.08, 0.09, 0.13, 0.76), 1.2, false)
 		ctrl.draw_arc(center, rad, -PI * 0.5, -PI * 0.5 + TAU * prog, 18, Color("#F4A236"), 1.3, false)
 		var fnt := MesozoicUIStyle.get_title_font()
-		ctrl.draw_string(fnt, Vector2(0.0, 12.2), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
+		ctrl.draw_string(fnt, Vector2(0.0, 16.8), "%.1f" % cd_sec, HORIZONTAL_ALIGNMENT_CENTER, s.x, 5, Color("#FFE28A"))
 
 	# Live Guard Strain bar along the bottom edge (amber -> orange -> crimson as strain climbs toward 100 Guard-Break!)
 	if strain > 0.5:
@@ -6315,10 +6484,10 @@ func _draw_auto_led_indicator(led_ctrl: Control, mode_btn: Button) -> void:
 	if s.x < 10.0 or s.y < 10.0:
 		return
 	var is_man := bool(mode_btn.get_meta("is_manual_mode", false))
-	var track_w := 11.4
-	var track_h := 5.2
-	var tx := (s.x - track_w) * 0.5 - 0.8
-	var ty := 7.6
+	var track_w := 13.0
+	var track_h := 6.0
+	var tx := (s.x - track_w) * 0.5
+	var ty := 11.8
 	# Subtle pulsing amber outer glow ring when AUTO is active!
 	if not is_man:
 		var pulse := 0.5 + 0.5 * sin(float(Time.get_ticks_msec()) * 0.006)
@@ -6330,36 +6499,70 @@ func _draw_auto_led_indicator(led_ctrl: Control, mode_btn: Button) -> void:
 	tr_sb.set_corner_radius_all(3)
 	tr_sb.draw(led_ctrl.get_canvas_item(), Rect2(tx, ty, track_w, track_h))
 	led_ctrl.draw_line(Vector2(tx + track_w * 0.5, ty + 1.0), Vector2(tx + track_w * 0.5, ty + track_h - 1.0), Color(0.549, 0.384, 0.224, 0.55), 0.7)
-	var man_pos := Vector2(tx + 2.8, ty + track_h * 0.5)
-	var auto_pos := Vector2(tx + track_w - 2.8, ty + track_h * 0.5)
+	var man_pos := Vector2(tx + 3.1, ty + track_h * 0.5)
+	var auto_pos := Vector2(tx + track_w - 3.1, ty + track_h * 0.5)
 	var led_c := Color("#3CC8FF") if is_man else Color("#F4A236")
 	var active_pos := man_pos if is_man else auto_pos
 	var dim_pos := auto_pos if is_man else man_pos
-	led_ctrl.draw_circle(dim_pos, 1.1, Color(0.26, 0.27, 0.32, 0.72))
-	led_ctrl.draw_circle(active_pos, 3.0, Color(led_c.r, led_c.g, led_c.b, 0.34))
-	led_ctrl.draw_circle(active_pos, 1.7, led_c)
-	led_ctrl.draw_circle(active_pos + Vector2(-0.35, -0.35), 0.60, Color(1.0, 0.99, 0.92, 0.96))
+	led_ctrl.draw_circle(dim_pos, 1.2, Color(0.26, 0.27, 0.32, 0.72))
+	led_ctrl.draw_circle(active_pos, 3.2, Color(led_c.r, led_c.g, led_c.b, 0.34))
+	led_ctrl.draw_circle(active_pos, 1.85, led_c)
+	led_ctrl.draw_circle(active_pos + Vector2(-0.4, -0.4), 0.65, Color(1.0, 0.99, 0.92, 0.96))
 
 
-func _make_tactical_dock_style(bg: Color, border: Color) -> StyleBox:
-	## Consistent chamfered 9-slice carved-basalt/bronze button frame (24px tall with upper icon bay + lower label lane).
-	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 14, 1, false)
+func _make_tactical_dock_style(bg: Color, border: Color, recessed: bool = false) -> StyleBox:
+	## Consistent chamfered 9-slice carved-basalt/bronze button frame (32px tall with generous upper icon bay + crisp 5px label lane).
+	return MesozoicUIStyle.make_chamfered_card_9slice(bg, border, 1, 21, 1, recessed)
+
+
+func _flash_dock_button(btn: Button, flash_col: Color = Color("#FFE28A")) -> void:
+	## Crisp tactile press-punch flash directly on any tactical dock button when triggered by click or hotkey.
+	if not is_instance_valid(btn) or not is_inside_tree():
+		return
+	var fx := btn.get_node_or_null("DockPressFlash") as ColorRect
+	if not is_instance_valid(fx):
+		fx = ColorRect.new()
+		fx.name = "DockPressFlash"
+		fx.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		fx.z_index = 5
+		fx.anchor_left = 0.0
+		fx.anchor_right = 1.0
+		fx.anchor_top = 0.0
+		fx.anchor_bottom = 1.0
+		fx.offset_left = 1.5
+		fx.offset_right = -1.5
+		fx.offset_top = 1.5
+		fx.offset_bottom = -1.5
+		btn.add_child(fx)
+	if btn.has_meta("dock_flash_tween"):
+		var old_tw: Variant = btn.get_meta("dock_flash_tween")
+		if old_tw is Tween and (old_tw as Tween).is_valid():
+			(old_tw as Tween).kill()
+	fx.color = Color(flash_col.r, flash_col.g, flash_col.b, 0.44)
+	fx.visible = true
+	var tw := fx.create_tween()
+	tw.tween_property(fx, "color:a", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(fx.hide)
+	btn.set_meta("dock_flash_tween", tw)
 
 
 func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_name: String, bg: Color, border: Color, min_sz: Vector2) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.focus_mode = Control.FOCUS_NONE
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	btn.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	btn.custom_minimum_size = min_sz
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	btn.add_theme_font_override("font", BattleHUD.get_display_font())
-	btn.add_theme_font_size_override("font_size", 4)
+	btn.add_theme_font_size_override("font_size", 5)
 	btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(bg, border))
-	btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(bg.lightened(0.10), Color("#F4A236")))
+	btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(bg.lightened(0.13), Color("#FFE28A")))
+	btn.add_theme_stylebox_override("pressed", _make_tactical_dock_style(bg.darkened(0.08).lerp(Color("#4A3418"), 0.34), Color("#FFE28A"), true))
 	btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
 	btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
 	btn.add_theme_color_override("font_hover_color", Color(1.0, 0.99, 0.92))
+	btn.add_theme_color_override("font_pressed_color", Color("#FFE89C"))
 	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74))
 	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
 	btn.add_theme_constant_override("outline_size", 1)
@@ -6375,10 +6578,10 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 		ic.anchor_right = 0.5
 		ic.anchor_top = 0.0
 		ic.anchor_bottom = 0.0
-		ic.offset_left = -5.8
-		ic.offset_right = 2.2
-		ic.offset_top = 5.6
-		ic.offset_bottom = 13.6
+		ic.offset_left = -4.2
+		ic.offset_right = 4.2
+		ic.offset_top = 10.6
+		ic.offset_bottom = 19.0
 		btn.add_child(ic)
 	return btn
 
@@ -8860,7 +9063,7 @@ func _refresh_ball_quick_throw_slot() -> void:
 	var allowed := bool(catch_state.get("allowed", false))
 	_catch_btn.disabled = (not allowed) or (active_cnt <= 0)
 	if allowed:
-		_catch_btn.tooltip_text = "[C] Throw %s (x%d • CATCH: %d%%) | [V] / Scroll: Cycle Ball | [O]: All Balls" % [active_name, active_cnt, pct]
+		_catch_btn.tooltip_text = "[T] Throw %s (x%d • CATCH: %d%%) | [V] / Scroll: Cycle Ball | [O]: All Balls" % [active_name, active_cnt, pct]
 
 
 func open_battle_summary(party_idx: int = -1) -> CreatureSummaryPopup:
@@ -9196,15 +9399,15 @@ func _refresh_controls_help_text() -> void:
 		)
 	else:
 		_controls_help_body.text = (
-			"[color=#FFE28A]MOVES & POSITIONING[/color]\n"
-			+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Use Move (auto-approaches if out of reach!)\n"
+			"[color=#FFE28A]PB RANKED COMBAT & MOVEMENT[/color]\n"
+			+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Call Move (auto-approaches if out of reach!)\n"
 			+ "  [color=#8CE8FF]WASD / Arrows / Hold Left-Click[/color]  Steer anytime (works in AUTO & MANUAL!)\n"
-			+ "  [color=#8CE8FF]Shift / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Right-Click / E / G[/color]  Guard & Parry\n\n"
-			+ "[color=#FFE28A]SWITCH, CATCH & SHORTCUTS[/color]\n"
-			+ "  [color=#8CE8FF]Tab / Click Bench[/color]  Switch Partner (or 2v2 Focus)   [color=#8CE8FF]R[/color]  Primal Awakening\n"
-			+ "  [color=#8CE8FF]C[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M / Space[/color]  AUTO/MAN\n"
+			+ "  [color=#8CE8FF]Space / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Shift / G / RMB / E[/color]  Guard & Parry\n\n"
+			+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
+			+ "  [color=#8CE8FF]Z / X / C[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel / 2v2 Focus   [color=#8CE8FF]R[/color]  Primal\n"
+			+ "  [color=#8CE8FF]T[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M[/color]  AUTO/MANUAL\n"
 			+ "  [color=#8CE8FF]B[/color]  Bag (Pauses)   [color=#8CE8FF]P[/color]  Party   [color=#8CE8FF]I[/color]  Summary   [color=#8CE8FF]F[/color]  Field Rules   [color=#8CE8FF]H[/color]  Controls\n"
-			+ "[color=#C8B894]Tip: Hover any move card for Power, Reach & Matchup! Press [H] or [ESC] to resume.[/color]"
+			+ "[color=#C8B894]Tip: Hover any dock button for live stats! Press [H] or [ESC] to resume.[/color]"
 		)
 
 

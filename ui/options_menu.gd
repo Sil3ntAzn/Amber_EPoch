@@ -30,9 +30,9 @@ const CONTROL_ROWS: Array[Dictionary] = [
 	{ "action": "move_3",             "label": "Battle Move 3 [3]" },
 	{ "action": "move_4",             "label": "Battle Move 4 [4]" },
 	{ "action": "primal_awaken",      "label": "Primal Awakening [R]" },
-	{ "action": "dodge",              "label": "Battle Dodge [Shift]" },
-	{ "action": "guard",              "label": "Battle Guard / Parry [G]" },
-	{ "action": "battle_switch",      "label": "Switch Creature [Tab]" },
+	{ "action": "dodge",              "label": "Battle Dodge [Space]" },
+	{ "action": "guard",              "label": "Battle Guard / Parry [Shift / G]" },
+	{ "action": "battle_switch",      "label": "Switch Creature [Tab / Z-X-C]" },
 	{ "action": "battle_toggle_auto", "label": "Auto / Manual Mode [M]" },
 ]
 
