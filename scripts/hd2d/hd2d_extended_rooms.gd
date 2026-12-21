@@ -800,42 +800,87 @@ static func _build_epoch_citadel_hub(stage: Node3D, anims: Array[Dictionary], ex
 	HD2DEnvironment.add_quad_screen(stage, Vector2(5.2, 5.2), Vector3(0.0, 0.022, -0.55), HD2DEnvironment.make_ammonite_plaza_mosaic_mat(), Vector3(-90.0, 0.0, 0.0))
 	_add_woven_rug(stage, Vector3(0.0, 0.015, 2.45), Vector2(1.48, 2.8), pal, "crimson")
 
-	# Four Ornate Era Council Portal Archways (1:1 with CHAMBER_SPECS!)
+	# Four Ornate Era Council Portal Archways (1:1 with CHAMBER_SPECS!) with hanging crystal-and-brass lanterns & era runners!
 	var portals: Array[Dictionary] = [
-		{ "id": "kaelen", "pos": Vector2(-112, -56), "col": Color("#FF7028") },
-		{ "id": "lyra",   "pos": Vector2(-112, 32),  "col": Color("#44E878") },
-		{ "id": "vance",  "pos": Vector2(112, -56),  "col": Color("#30E4FF") },
-		{ "id": "petra",  "pos": Vector2(112, 32),   "col": Color("#F5B83D") },
+		{ "id": "kaelen", "pos": Vector2(-112, -56), "col": Color("#FF7028"), "rug": "crimson" },
+		{ "id": "lyra",   "pos": Vector2(-112, 32),  "col": Color("#44E878"), "rug": "sage" },
+		{ "id": "vance",  "pos": Vector2(112, -56),  "col": Color("#30E4FF"), "rug": "teal" },
+		{ "id": "petra",  "pos": Vector2(112, 32),   "col": Color("#F5B83D"), "rug": "crimson" },
 	]
 	for pi in range(portals.size()):
 		var pd := portals[pi]
 		var p3 := _m(pd["pos"] as Vector2)
 		var cleared := GameState != null and GameState.is_councilor_cleared(str(pd["id"]))
 		var col: Color = Color("#FFD858") if cleared else (pd["col"] as Color)
-		# Stepped stone plinth + twin bronze pillars + lintel + glowing portal crystal
-		_add_cyl(stage, 0.92, 1.02, 0.16, 16, p3 + Vector3(0.0, 0.08, 0.0), pal["masonry"])
-		HD2DEnvironment.add_box(stage, Vector3(0.24, 2.25, 0.24), p3 + Vector3(-0.74, 1.15, -0.18), pal["masonry"])
-		HD2DEnvironment.add_box(stage, Vector3(0.24, 2.25, 0.24), p3 + Vector3(0.74, 1.15, -0.18), pal["masonry"])
-		HD2DEnvironment.add_box(stage, Vector3(1.86, 0.22, 0.34), p3 + Vector3(0.0, 2.34, -0.18), pal["brass"])
-		var pmat := HD2DEnvironment.make_emissive_mat(col, 0.72 if cleared else 0.65)
-		var orb := _add_cyl(stage, 0.22, 0.22, 0.42, 10, p3 + Vector3(0.0, 1.45, -0.14), pmat, false)
-		HD2DEnvironment.add_omni_glow(stage, p3 + Vector3(0.0, 1.55, 0.25), col, 0.95, 4.4)
-		anims.append({ "kind": "bob_node", "node": orb, "base_y": 1.45, "amp": 0.06, "speed": 2.6, "phase": float(pi) * 1.1 })
+		# Woven era runner bridging the central mosaic to each Council archway plinth!
+		var side_sign := -1.0 if p3.x < 0.0 else 1.0
+		_add_woven_rug(stage, Vector3(p3.x - side_sign * 1.32, 0.014, p3.z), Vector2(1.45, 0.92), pal, str(pd["rug"]))
+		# Two-tier stepped octagonal stone plinth + glowing era rune inlay ring
+		_add_cyl(stage, 0.98, 1.08, 0.14, 16, p3 + Vector3(0.0, 0.07, 0.0), pal["masonry"])
+		_add_cyl(stage, 0.78, 0.84, 0.06, 16, p3 + Vector3(0.0, 0.17, 0.0), pal["brass"])
+		var pmat := HD2DEnvironment.make_emissive_mat(col, 0.78 if cleared else 0.68)
+		_add_cyl(stage, 0.58, 0.58, 0.025, 16, p3 + Vector3(0.0, 0.21, 0.0), pmat, false)
+		# Fluted twin stone pillars with carved bronze plinth bases & capitals + double lintel pediment
+		for sx: float in [-0.74, 0.74]:
+			HD2DEnvironment.add_box(stage, Vector3(0.36, 0.20, 0.36), p3 + Vector3(sx, 0.22, -0.18), pal["brass"])
+			HD2DEnvironment.add_box(stage, Vector3(0.24, 2.08, 0.24), p3 + Vector3(sx, 1.24, -0.18), pal["masonry"])
+			HD2DEnvironment.add_box(stage, Vector3(0.34, 0.14, 0.34), p3 + Vector3(sx, 2.26, -0.18), pal["brass"])
+		HD2DEnvironment.add_box(stage, Vector3(1.94, 0.20, 0.34), p3 + Vector3(0.0, 2.38, -0.18), pal["brass"])
+		HD2DEnvironment.add_box(stage, Vector3(1.42, 0.14, 0.28), p3 + Vector3(0.0, 2.54, -0.18), pal["masonry"])
+		HD2DEnvironment.add_box(stage, Vector3(0.32, 0.18, 0.24), p3 + Vector3(0.0, 2.68, -0.18), pal["brass"])
+		# Hanging Ornate Era Crystal Lantern (brass chain + top/bottom bronze caps + faceted crystal prism!)
+		_add_cyl(stage, 0.028, 0.028, 0.44, 6, p3 + Vector3(0.0, 2.08, -0.16), pal["brass"])
+		var lantern := Node3D.new()
+		lantern.name = "EraCrystalLantern_%d" % pi
+		lantern.position = p3 + Vector3(0.0, 1.52, -0.16)
+		stage.add_child(lantern)
+		_add_cyl(lantern, 0.08, 0.22, 0.14, 8, Vector3(0.0, 0.26, 0.0), pal["brass"])
+		_add_cyl(lantern, 0.14, 0.20, 0.22, 6, Vector3(0.0, 0.09, 0.0), pmat, false)
+		_add_cyl(lantern, 0.20, 0.10, 0.22, 6, Vector3(0.0, -0.11, 0.0), pmat, false)
+		_add_cyl(lantern, 0.24, 0.24, 0.05, 8, Vector3(0.0, 0.0, 0.0), pal["brass"])
+		_add_cyl(lantern, 0.16, 0.05, 0.12, 8, Vector3(0.0, -0.26, 0.0), pal["brass"])
+		HD2DEnvironment.add_omni_glow(stage, p3 + Vector3(0.0, 1.55, 0.25), col, 1.05, 4.6)
+		anims.append({ "kind": "bob_node", "node": lantern, "base_y": 1.52, "amp": 0.05, "speed": 2.4, "phase": float(pi) * 1.1 })
 
-	# Central Storm-Glass Observatory Lift Dais (0, -24)
+	# Central Storm-Glass Observatory Lift Dais (0, -24) with concentric stepped bronze rings
 	var lift_p := _m(Vector2(0, -24))
 	var unlocked := GameState != null and GameState.all_councilors_cleared()
 	var lift_col := Color("#F4B838") if unlocked else Color("#36B8DC")
-	_add_cyl(stage, 1.28, 1.42, 0.22, 24, lift_p + Vector3(0.0, 0.11, 0.0), pal["masonry"])
-	_add_cyl(stage, 1.02, 1.06, 0.10, 24, lift_p + Vector3(0.0, 0.26, 0.0), pal["brass"])
+	_add_cyl(stage, 1.32, 1.48, 0.22, 24, lift_p + Vector3(0.0, 0.11, 0.0), pal["masonry"])
+	_add_cyl(stage, 1.06, 1.10, 0.10, 24, lift_p + Vector3(0.0, 0.26, 0.0), pal["brass"])
 	var lift_mat := HD2DEnvironment.make_emissive_mat(lift_col, 0.72 if unlocked else 0.56)
-	_add_cyl(stage, 0.86, 0.86, 0.04, 24, lift_p + Vector3(0.0, 0.32, 0.0), lift_mat, false)
+	_add_cyl(stage, 0.88, 0.88, 0.04, 24, lift_p + Vector3(0.0, 0.32, 0.0), lift_mat, false)
+	_add_cyl(stage, 0.54, 0.54, 0.048, 24, lift_p + Vector3(0.0, 0.325, 0.0), pal["brass"], false)
+	_add_cyl(stage, 0.44, 0.44, 0.054, 24, lift_p + Vector3(0.0, 0.328, 0.0), lift_mat, false)
 	anims.append({ "kind": "pulse_emissive", "mat": lift_mat, "base": 0.62 if unlocked else 0.48, "amp": 0.16, "speed": 3.2, "phase": 0.0 })
 	HD2DEnvironment.add_omni_glow(stage, lift_p + Vector3(0.0, 1.65, 0.0), lift_col, 1.35, 5.8)
 
-	# Flanking Braziers & Framed Citadel Art
+	# Flanking Braziers (Front + North Windows), Corner Potted Prehistoric Ferns & Framed Citadel Art
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-2.15, 0.0, 2.75), 0.98, true))
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(2.15, 0.0, 2.75), 0.98, true))
+	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-1.55, 0.0, -3.35), 0.90, true))
+	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(1.55, 0.0, -3.35), 0.90, true))
+	var citadel_fern := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
+	if citadel_fern != null:
+		var fern_px := 0.025
+		var shadow_mat := StandardMaterial3D.new()
+		shadow_mat.albedo_color = Color(0.06, 0.05, 0.09, 0.30)
+		shadow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		shadow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		for fpos: Vector3 in [Vector3(-4.85, 0.0, 2.90), Vector3(4.85, 0.0, 2.90), Vector3(-5.45, 0.0, -3.10), Vector3(5.45, 0.0, -3.10)]:
+			_add_cyl(stage, 0.32, 0.32, 0.006, 12, fpos + Vector3(0.0, 0.003, 0.0), shadow_mat, false)
+			var sp3 := Sprite3D.new()
+			sp3.texture = citadel_fern
+			sp3.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp3.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sp3.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			sp3.shaded = false
+			sp3.pixel_size = fern_px
+			sp3.position = fpos
+			if PixelArtEnforcer != null:
+				PixelArtEnforcer.anchor_sprite_3d_to_floor(sp3)
+			sp3.set_meta("has_contact_shadow", true)
+			stage.add_child(sp3)
 	_add_framed_art(stage, Vector3(-4.55, 2.25, -3.92), Vector2(1.06, 0.74), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal)
 	_add_framed_art(stage, Vector3(4.55, 2.25, -3.92), Vector2(1.06, 0.74), "res://assets/interiors/dojo_honor_banner.png", pal)
 	var _u := extra_refs

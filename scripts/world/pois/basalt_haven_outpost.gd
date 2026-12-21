@@ -111,9 +111,32 @@ func _build_landmark_geometry() -> void:
 		stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.15, -3.55), 1.35, 3.4, Vector3(22.0, -14.0 if wx < 0.0 else 14.0, 12.0), Color("#FFE4A6"), 0.12))
 	# Framed Kindle Isles Map on West Wall + Baseline Explorer Furnishings (Study Desk, Bookcase, Wall Map & Lamp!)
 	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.42, 1.02), Vector3(-6.45, 2.32, -1.65), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_2f/map_kindle_isles.png"), Vector3(0.0, 90.0, 0.0))
-	# Baseline Center North Wall Painting (adds warm focal art even before Trophy Plaque unlocks)
-	add_box(stage_root, Vector3(1.88, 1.24, 0.10), Vector3(0.0, 2.48, -4.92), walnut)
-	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.66, 1.04), Vector3(0.0, 2.48, -4.85), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/posters/poster_triassic_volcano.png"))
+	# Baseline Center North Wall Expedition Hearth Fireplace + Mantlepiece + Volcanic Landscape Painting
+	var hearth_dark := make_px_mat("", Color("#1B1412"), Vector3.ONE, 0.95)
+	var ember_mat := make_px_mat("", Color("#FF7424"), Vector3.ONE, 0.4, Color("#FF8E34"), 1.35, 0.0)
+	add_box(stage_root, Vector3(2.46, 0.14, 1.02), Vector3(0.0, 0.07, -4.55), masonry)
+	add_box(stage_root, Vector3(2.22, 1.36, 0.72), Vector3(0.0, 0.80, -4.68), masonry)
+	add_box(stage_root, Vector3(1.16, 0.86, 0.42), Vector3(0.0, 0.56, -4.46), hearth_dark)
+	add_cyl(stage_root, 0.10, 0.10, 0.78, 6, Vector3(0.0, 0.24, -4.44), walnut, Vector3(0.0, 0.0, 90.0))
+	add_cyl(stage_root, 0.24, 0.34, 0.38, 7, Vector3(0.0, 0.42, -4.44), ember_mat, Vector3.ZERO, false)
+	add_box(stage_root, Vector3(2.44, 0.14, 0.84), Vector3(0.0, 1.54, -4.62), walnut)
+	add_box(stage_root, Vector3(2.32, 0.06, 0.76), Vector3(0.0, 1.63, -4.62), bronze_mat)
+	# Mantle keepsakes: twin brass candlesticks & amber crystal specimen
+	for mx: float in [-0.88, 0.88]:
+		add_cyl(stage_root, 0.07, 0.10, 0.22, 8, Vector3(mx, 1.76, -4.56), bronze_mat)
+		add_cyl(stage_root, 0.04, 0.04, 0.16, 6, Vector3(mx, 1.94, -4.56), pillow_mat)
+		add_cyl(stage_root, 0.04, 0.02, 0.08, 6, Vector3(mx, 2.05, -4.56), gold_mat, Vector3.ZERO, false)
+	add_omni(stage_root, Vector3(0.0, 0.78, -3.95), Color("#FF9B3E"), 1.35, 5.2)
+	add_box(stage_root, Vector3(1.88, 1.24, 0.10), Vector3(0.0, 2.78, -4.92), walnut)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.66, 1.04), Vector3(0.0, 2.78, -4.85), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/posters/poster_triassic_volcano.png"))
+	# Cozy Low Walnut Expedition Coffee Table centered on Persian Rug (with open Field Atlas & Amber Paperweight!)
+	add_box(stage_root, Vector3(1.68, 0.10, 0.94), Vector3(0.0, 0.42, 0.48), walnut)
+	add_box(stage_root, Vector3(1.58, 0.04, 0.84), Vector3(0.0, 0.48, 0.48), bronze_mat)
+	for lx: float in [-0.70, 0.70]:
+		for lz: float in [-0.34, 0.34]:
+			add_box(stage_root, Vector3(0.10, 0.40, 0.10), Vector3(lx, 0.20, 0.48 + lz), walnut)
+	add_box(stage_root, Vector3(0.52, 0.05, 0.36), Vector3(-0.24, 0.52, 0.48), pillow_mat)
+	add_cyl(stage_root, 0.11, 0.14, 0.18, 8, Vector3(0.36, 0.59, 0.44), gold_mat)
 	# Baseline East Explorer Study Desk + Field Journal + Warm Desk Lamp + Tall Bookshelf
 	add_box(stage_root, Vector3(1.75, 0.72, 0.82), Vector3(4.55, 0.36, -1.85), walnut)
 	add_box(stage_root, Vector3(1.84, 0.08, 0.88), Vector3(4.55, 0.76, -1.85), bronze_mat)
@@ -122,9 +145,14 @@ func _build_landmark_geometry() -> void:
 	add_omni(stage_root, Vector3(5.05, 1.28, -1.75), Color("#FFD274"), 1.05, 4.4)
 	add_box(stage_root, Vector3(1.18, 1.72, 0.48), Vector3(5.85, 0.86, 0.55), walnut, Vector3(0.0, -90.0, 0.0))
 	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.04, 1.54), Vector3(5.59, 0.88, 0.55), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_1f/bookshelf_tall.png"), Vector3(0.0, -90.0, 0.0))
-	# Cozy Reading Armchair & Low Oak Side Table beside the Woven Rug
+	# Framed East Wall Honor Banner balancing the West Wall Map
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.26, 0.96), Vector3(6.45, 2.32, -1.65), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/dojo_honor_banner.png"), Vector3(0.0, -90.0, 0.0))
+	# Cozy Reading Armchair & Low Oak Side Table with Lantern beside the Woven Rug
 	add_box(stage_root, Vector3(1.12, 0.44, 0.96), Vector3(-4.85, 0.22, 0.72), quilt_mat)
 	add_box(stage_root, Vector3(0.22, 0.96, 0.96), Vector3(-5.32, 0.48, 0.72), walnut)
+	add_box(stage_root, Vector3(0.68, 0.52, 0.68), Vector3(-4.85, 0.26, -0.52), walnut)
+	add_cyl(stage_root, 0.12, 0.15, 0.26, 8, Vector3(-4.85, 0.65, -0.52), gold_mat)
+	add_omni(stage_root, Vector3(-4.85, 0.92, -0.45), Color("#FFD478"), 0.85, 3.6)
 	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
 	if fern_tex != null:
 		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-5.85, 0.0, 3.15), 1.35)

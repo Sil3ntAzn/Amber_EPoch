@@ -616,11 +616,27 @@ class _BasaltPlateTrim extends Control:
 		var r := Rect2(Vector2.ZERO, size)
 		if r.size.x < 10.0 or r.size.y < 8.0:
 			return
-		# Subtle inner hammered-bronze top highlight & recessed dark inner hairline matching _ZoneControlHintBar
-		draw_line(Vector2(2.0, 1.5), Vector2(r.size.x - 2.0, 1.5), Color(0.76, 0.56, 0.32, 0.48), 1.0)
+		# Subtle carved diagonal basalt sheen + inner hammered-bronze top highlight & recessed dark inner hairline
+		draw_line(Vector2(2.0, 1.5), Vector2(r.size.x - 2.0, 1.5), Color(0.86, 0.68, 0.38, 0.56), 1.0)
 		draw_rect(Rect2(Vector2(2.0, 2.0), r.size - Vector2(4.0, 5.0)), Color(0.04, 0.045, 0.065, 0.72), false, 1.0)
+		var gx := 22.0
+		while gx < r.size.x - 12.0:
+			draw_line(Vector2(gx, 2.5), Vector2(gx + 6.0, r.size.y - 3.5), Color(1.0, 0.94, 0.76, 0.032), 0.8)
+			gx += 22.0
+		# Ornate bronze corner L-filigree brackets
+		var br_c := Color("#D8A656")
+		var bl := 5.0
+		draw_line(Vector2(1.5, 1.5), Vector2(1.5 + bl, 1.5), br_c, 1.0)
+		draw_line(Vector2(1.5, 1.5), Vector2(1.5, 1.5 + bl), br_c, 1.0)
+		draw_line(Vector2(r.size.x - 1.5, 1.5), Vector2(r.size.x - 1.5 - bl, 1.5), br_c, 1.0)
+		draw_line(Vector2(r.size.x - 1.5, 1.5), Vector2(r.size.x - 1.5, 1.5 + bl), br_c, 1.0)
+		draw_line(Vector2(1.5, r.size.y - 2.0), Vector2(1.5 + bl, r.size.y - 2.0), br_c, 1.0)
+		draw_line(Vector2(1.5, r.size.y - 2.0), Vector2(1.5, r.size.y - 2.0 - bl), br_c, 1.0)
+		draw_line(Vector2(r.size.x - 1.5, r.size.y - 2.0), Vector2(r.size.x - 1.5 - bl, r.size.y - 2.0), br_c, 1.0)
+		draw_line(Vector2(r.size.x - 1.5, r.size.y - 2.0), Vector2(r.size.x - 1.5, r.size.y - 2.0 - bl), br_c, 1.0)
+		# Faceted amber-gold corner gems (2px bronze-gold + 1px ivory specular pixel)
 		var rivet_col := Color("#F4A236")
-		rivet_col.a = 0.88
+		var rivet_hi := Color("#FFF6CC")
 		for pt in [
 			Vector2(1.0, 1.0),
 			Vector2(r.size.x - 3.0, 1.0),
@@ -628,12 +644,14 @@ class _BasaltPlateTrim extends Control:
 			Vector2(r.size.x - 3.0, r.size.y - 3.0),
 		]:
 			draw_rect(Rect2(pt, Vector2(2.0, 2.0)), rivet_col)
+			draw_rect(Rect2(pt, Vector2(1.0, 1.0)), rivet_hi)
 
 
 class _ZoneControlHintBar extends PanelContainer:
 	var _player_ref: Node = null
 	var _idle_timer: float = 0.0
 	var _hint_label: Label = null
+	var _chips_row: HBoxContainer = null
 	var _current_text: String = ""
 
 	func setup_hint(text: String, player_node: Node, _accent: Color) -> void:
@@ -647,35 +665,43 @@ class _ZoneControlHintBar extends PanelContainer:
 		set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 
 		# Unified Carved-Basalt & Aged-Bronze bordered strip (#1A1B20 fill, #8C6239 border)
-		# matching exterior OverworldHUD & Kindle Map styling across both exterior & interior scenes!
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.102, 0.106, 0.125, 0.94) # #1A1B20 carved basalt
-		sb.border_color = Color("#8C6239")             # Aged bronze border
+		sb.bg_color = Color(0.095, 0.100, 0.122, 0.94)
+		sb.border_color = Color("#9B6F3E")
 		sb.anti_aliasing = false
 		sb.border_width_left = 1
 		sb.border_width_right = 1
 		sb.border_width_top = 1
 		sb.border_width_bottom = 2
 		sb.set_corner_radius_all(2)
-		sb.content_margin_left = 8.0
-		sb.content_margin_right = 8.0
+		sb.content_margin_left = 7.0
+		sb.content_margin_right = 7.0
 		sb.content_margin_top = 2.0
 		sb.content_margin_bottom = 2.0
 		add_theme_stylebox_override("panel", sb)
 
+		var host := HBoxContainer.new()
+		host.name = "HintContentHost"
+		host.alignment = BoxContainer.ALIGNMENT_CENTER
+		host.add_theme_constant_override("separation", 0)
+		host.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(host)
+
+		_chips_row = HBoxContainer.new()
+		_chips_row.name = "HintKeycapsRow"
+		_chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		_chips_row.add_theme_constant_override("separation", 3)
+		_chips_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		host.add_child(_chips_row)
+
+		# Hidden plain Label kept synced for QA getters (HintTextLabel)
 		_hint_label = Label.new()
 		_hint_label.name = "HintTextLabel"
-		_hint_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_hint_label.visible = false
 		_hint_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_hint_label.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
-		_hint_label.add_theme_font_size_override("font_size", 10)
-		_hint_label.add_theme_color_override("font_color", Color("#F2EAD3"))
-		_hint_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.96))
-		_hint_label.add_theme_constant_override("shadow_offset_x", 1)
-		_hint_label.add_theme_constant_override("shadow_offset_y", 1)
-		add_child(_hint_label)
+		host.add_child(_hint_label)
 
-		offset_top = -19.0
+		offset_top = -20.0
 		offset_bottom = -4.0
 		set_hint_text(text)
 		modulate.a = 0.98
@@ -689,10 +715,13 @@ class _ZoneControlHintBar extends PanelContainer:
 		var r := Rect2(Vector2.ZERO, size)
 		if r.size.x < 8.0 or r.size.y < 6.0:
 			return
-		# Subtle inner hammered-bronze top sheen & carved amber-gold corner rivets
-		draw_line(Vector2(2.0, 1.5), Vector2(r.size.x - 2.0, 1.5), Color(0.72, 0.54, 0.31, 0.42), 1.0)
+		# Inner hammered-bronze top sheen, filigree corner brackets & faceted amber corner rivets
+		draw_line(Vector2(3.0, 1.5), Vector2(r.size.x - 3.0, 1.5), Color(0.86, 0.68, 0.38, 0.48), 1.0)
+		var br_c := Color("#D8A656")
+		draw_line(Vector2(1.5, 1.5), Vector2(5.5, 1.5), br_c, 1.0)
+		draw_line(Vector2(r.size.x - 5.5, 1.5), Vector2(r.size.x - 1.5, 1.5), br_c, 1.0)
 		var rivet_col := Color("#F4A236")
-		rivet_col.a = 0.82
+		var rivet_hi := Color("#FFF6CC")
 		for pt in [
 			Vector2(1.0, 1.0),
 			Vector2(r.size.x - 3.0, 1.0),
@@ -700,6 +729,110 @@ class _ZoneControlHintBar extends PanelContainer:
 			Vector2(r.size.x - 3.0, r.size.y - 3.0),
 		]:
 			draw_rect(Rect2(pt, Vector2(2.0, 2.0)), rivet_col)
+			draw_rect(Rect2(pt, Vector2(1.0, 1.0)), rivet_hi)
+
+	func _rebuild_keycap_chips(raw_text: String) -> float:
+		if not is_instance_valid(_chips_row):
+			return 180.0
+		for ch in _chips_row.get_children():
+			_chips_row.remove_child(ch)
+			ch.queue_free()
+		var font_sub := ZoneBannerRibbon.get_subtitle_font()
+		var normalized := raw_text.replace("·", "•")
+		var chunks := normalized.split("•")
+		var est_w := 14.0
+		var valid_chunks: Array[String] = []
+		for raw_c in chunks:
+			var sc := raw_c.strip_edges()
+			if not sc.is_empty():
+				valid_chunks.append(sc)
+		# Fit cleanly within 372px even on dense bars (auto-pick 9px or 8px font)
+		var fs := 9 if valid_chunks.size() <= 5 else 8
+		var key_fs := 8 if fs == 9 else 7
+		for idx in range(valid_chunks.size()):
+			if idx > 0:
+				var sep := Label.new()
+				sep.text = "◆"
+				sep.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if font_sub != null:
+					sep.add_theme_font_override("font", font_sub)
+				sep.add_theme_font_size_override("font_size", 5)
+				sep.add_theme_color_override("font_color", Color("#C89242"))
+				_chips_row.add_child(sep)
+				est_w += 8.0
+			var item := valid_chunks[idx]
+			var rb := item.find("]")
+			if item.begins_with("[") and rb > 1:
+				var key_txt := item.substr(1, rb - 1).strip_edges().to_upper()
+				var desc_txt := item.substr(rb + 1).strip_edges()
+				var pair := HBoxContainer.new()
+				pair.alignment = BoxContainer.ALIGNMENT_CENTER
+				pair.add_theme_constant_override("separation", 2)
+				pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				_chips_row.add_child(pair)
+
+				var kp := PanelContainer.new()
+				kp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				kp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				var ksb := StyleBoxFlat.new()
+				ksb.bg_color = Color("#101218")
+				ksb.border_color = Color("#D89E44")
+				ksb.border_width_left = 1
+				ksb.border_width_right = 1
+				ksb.border_width_top = 1
+				ksb.border_width_bottom = 2
+				ksb.set_corner_radius_all(1)
+				ksb.anti_aliasing = false
+				ksb.content_margin_left = 2.5
+				ksb.content_margin_right = 2.5
+				ksb.content_margin_top = 0.0
+				ksb.content_margin_bottom = 0.5
+				kp.add_theme_stylebox_override("panel", ksb)
+				pair.add_child(kp)
+
+				var kl := Label.new()
+				kl.text = key_txt
+				kl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				kl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if font_sub != null:
+					kl.add_theme_font_override("font", font_sub)
+				kl.add_theme_font_size_override("font_size", key_fs)
+				kl.add_theme_color_override("font_color", Color("#FFE89C"))
+				kl.add_theme_color_override("font_shadow_color", Color(0.02, 0.02, 0.04, 0.96))
+				kl.add_theme_constant_override("shadow_offset_x", 1)
+				kl.add_theme_constant_override("shadow_offset_y", 1)
+				kp.add_child(kl)
+
+				var kw := (font_sub.get_string_size(key_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, key_fs).x if font_sub != null else float(key_txt.length()) * 4.2) + 7.0
+				est_w += kw
+				if not desc_txt.is_empty():
+					var dl := Label.new()
+					dl.text = desc_txt
+					dl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+					dl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+					if font_sub != null:
+						dl.add_theme_font_override("font", font_sub)
+					dl.add_theme_font_size_override("font_size", fs)
+					dl.add_theme_color_override("font_color", Color("#F2EAD3"))
+					dl.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.05, 0.96))
+					dl.add_theme_constant_override("shadow_offset_x", 1)
+					dl.add_theme_constant_override("shadow_offset_y", 1)
+					pair.add_child(dl)
+					var dw := (font_sub.get_string_size(desc_txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font_sub != null else float(desc_txt.length()) * 4.0) + 3.0
+					est_w += dw
+			else:
+				var pl := Label.new()
+				pl.text = item
+				pl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+				pl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				if font_sub != null:
+					pl.add_theme_font_override("font", font_sub)
+				pl.add_theme_font_size_override("font_size", fs)
+				pl.add_theme_color_override("font_color", Color("#F2EAD3"))
+				_chips_row.add_child(pl)
+				est_w += (font_sub.get_string_size(item, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x if font_sub != null else float(item.length()) * 4.0) + 4.0
+		return est_w
 
 	func set_hint_text(new_text: String) -> void:
 		if new_text == _current_text and is_instance_valid(_hint_label):
@@ -707,9 +840,8 @@ class _ZoneControlHintBar extends PanelContainer:
 		_current_text = new_text
 		if is_instance_valid(_hint_label):
 			_hint_label.text = new_text
-		var font_sub := ZoneBannerRibbon.get_subtitle_font()
-		var txt_w := font_sub.get_string_size(new_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if font_sub != null else float(new_text.length()) * 3.85
-		var bar_w := clampf(ceilf(txt_w) + 18.0, 120.0, 372.0)
+		var est_w := _rebuild_keycap_chips(new_text)
+		var bar_w := clampf(ceilf(est_w) + 6.0, 128.0, 376.0)
 		var half_w := roundf(bar_w * 0.5)
 		offset_left = -half_w
 		offset_right = half_w

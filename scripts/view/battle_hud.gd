@@ -217,7 +217,10 @@ var _orb_wheel_panel: PanelContainer = null
 var _orb_wheel_row: VBoxContainer = null
 var _inspect_strip_center: CenterContainer = null
 var _inspect_strip_panel: PanelContainer = null
+var _inspect_strip_icon: TextureRect = null
+var _inspect_strip_rich: RichTextLabel = null
 var _inspect_strip_label: Label = null
+var _dock_ornament_trim: Control = null
 var _last_dock_hover_sfx_msec: int = 0
 var _badges_margin: MarginContainer = null
 var _bottom_margin: MarginContainer = null
@@ -448,6 +451,10 @@ func _process(delta: float) -> void:
 		var ge := 0.88 + 0.12 * sin(_sd_pulse_t * 8.0 + 1.4)
 		_enemy_prml_badge.modulate = Color(1.0, ge, 0.72 + 0.28 * ge, 1.0)
 	refresh_move_buttons()
+	for entry in _move_buttons:
+		var det := entry.get("detail_overlay") as Control
+		if is_instance_valid(det) and (bool(entry.get("is_super_effective", false)) or bool(entry.get("was_on_cd", false)) or str(entry.get("visual_state_key", "")) == "queued"):
+			det.queue_redraw()
 	if combat_paused:
 		return
 	if _weather_time_left > 0.0 and _weather_panel != null and _weather_panel.visible:
@@ -1322,12 +1329,12 @@ func _build_ui() -> void:
 	_orb_wheel_row.add_theme_constant_override("separation", 3)
 	_orb_wheel_panel.add_child(_orb_wheel_row)
 
-	# Floating Carved-Bronze Tactical Inspect Strip (instant hover stats & keybind help cleanly above 40px dock!)
+	# Floating Carved-Bronze Tactical Telemetry Inspect Strip (color-coded BBCode + leading icon cleanly above 40px dock!)
 	_inspect_strip_center = CenterContainer.new()
 	_inspect_strip_center.name = "DockInspectStripCenter"
 	_inspect_strip_center.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	_inspect_strip_center.offset_top = -57.5
-	_inspect_strip_center.offset_bottom = -43.5
+	_inspect_strip_center.offset_top = -59.0
+	_inspect_strip_center.offset_bottom = -44.0
 	_inspect_strip_center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_root.add_child(_inspect_strip_center)
 
@@ -1338,17 +1345,53 @@ func _build_ui() -> void:
 	_inspect_strip_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_inspect_strip_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.make_chamfered_card_9slice(Color("#13151C"), Color("#C89448"), 6, 2, 2, false)
+		MesozoicUIStyle.make_chamfered_card_9slice(Color("#12141B"), Color("#C89448"), 7, 2, 2, false)
 	)
+	_inspect_strip_panel.draw.connect(_draw_inspect_strip_trim.bind(_inspect_strip_panel))
 	_inspect_strip_center.add_child(_inspect_strip_panel)
 
+	var insp_hb := HBoxContainer.new()
+	insp_hb.name = "DockInspectRow"
+	insp_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	insp_hb.add_theme_constant_override("separation", 3)
+	insp_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inspect_strip_panel.add_child(insp_hb)
+
+	_inspect_strip_icon = TextureRect.new()
+	_inspect_strip_icon.name = "DockInspectIcon"
+	_inspect_strip_icon.custom_minimum_size = Vector2(7.0, 7.0)
+	_inspect_strip_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_inspect_strip_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_inspect_strip_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_inspect_strip_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_inspect_strip_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_inspect_strip_icon.visible = false
+	insp_hb.add_child(_inspect_strip_icon)
+
+	_inspect_strip_rich = RichTextLabel.new()
+	_inspect_strip_rich.name = "DockInspectStripRich"
+	_inspect_strip_rich.bbcode_enabled = true
+	_inspect_strip_rich.fit_content = true
+	_inspect_strip_rich.scroll_active = false
+	_inspect_strip_rich.autowrap_mode = TextServer.AUTOWRAP_OFF
+	_inspect_strip_rich.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_inspect_strip_rich.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var insp_f := _active_font()
+	if insp_f != null:
+		_inspect_strip_rich.add_theme_font_override("normal_font", insp_f)
+		_inspect_strip_rich.add_theme_font_override("bold_font", MesozoicUIStyle.get_title_font())
+	_inspect_strip_rich.add_theme_font_size_override("normal_font_size", 5)
+	_inspect_strip_rich.add_theme_font_size_override("bold_font_size", 5)
+	_inspect_strip_rich.add_theme_color_override("default_color", Color("#F7EED8"))
+	_inspect_strip_rich.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.94))
+	_inspect_strip_rich.add_theme_constant_override("outline_size", 1)
+	insp_hb.add_child(_inspect_strip_rich)
+
+	# Keep hidden plain Label synced so get_dock_inspect_text() preserves clean plain-text API
 	_inspect_strip_label = Label.new()
 	_inspect_strip_label.name = "DockInspectStripLabel"
+	_inspect_strip_label.visible = false
 	_inspect_strip_label.text = ""
-	_inspect_strip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_inspect_strip_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_inspect_strip_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_hud_label(_inspect_strip_label, 5, Color("#F7EED8"))
 	_inspect_strip_panel.add_child(_inspect_strip_label)
 
 	# Hidden backing containers preserving Primal/Swap widget APIs cleanly (mounted directly into Action Row!)
@@ -1457,10 +1500,11 @@ func _build_ui() -> void:
 
 	_bench_divider = ColorRect.new()
 	_bench_divider.name = "BenchDivider"
-	_bench_divider.color = Color(0.64, 0.46, 0.27, 0.80)
-	_bench_divider.custom_minimum_size = Vector2(1.0, 24.0)
+	_bench_divider.color = Color(0.0, 0.0, 0.0, 0.0)
+	_bench_divider.custom_minimum_size = Vector2(2.0, 28.0)
 	_bench_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_bench_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_bench_divider.draw.connect(_draw_bronze_pillar_divider.bind(_bench_divider))
 	_dock_hbox.add_child(_bench_divider)
 
 	# Zone 2: Moves [1-4]
@@ -1493,10 +1537,11 @@ func _build_ui() -> void:
 
 	_dock_divider = ColorRect.new()
 	_dock_divider.name = "DockDivider"
-	_dock_divider.color = Color(0.64, 0.46, 0.27, 0.80)
-	_dock_divider.custom_minimum_size = Vector2(1.0, 24.0)
+	_dock_divider.color = Color(0.0, 0.0, 0.0, 0.0)
+	_dock_divider.custom_minimum_size = Vector2(2.0, 28.0)
 	_dock_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_dock_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_divider.draw.connect(_draw_bronze_pillar_divider.bind(_dock_divider))
 	_dock_hbox.add_child(_dock_divider)
 
 	# Zones 3 & 4: Tactical Action Cluster (PRML | DDG | GRD | AUTO) | Divider | Catch Ball
@@ -1505,6 +1550,15 @@ func _build_ui() -> void:
 	_utility_dock.alignment = BoxContainer.ALIGNMENT_END
 	_utility_dock.add_theme_constant_override("separation", 2)
 	_dock_hbox.add_child(_utility_dock)
+
+	# Ornate carved-bronze filigree corner L-brackets, specular top rail & amber rivets around the dock!
+	_dock_ornament_trim = Control.new()
+	_dock_ornament_trim.name = "BottomDockOrnamentTrim"
+	_dock_ornament_trim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dock_ornament_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_dock_ornament_trim.z_index = 4
+	_dock_ornament_trim.draw.connect(_draw_bottom_dock_trim.bind(_dock_ornament_trim))
+	_bottom_dock_panel.add_child(_dock_ornament_trim)
 
 	# Compact carved-bronze [TAB] tag anchored cleanly atop the bottom-left Bench Portrait Frame!
 	var bench_badge_layer := Control.new()
@@ -1606,8 +1660,8 @@ func attach_tactical_keybind_badge(target_btn: Button, node_name: String, key_tx
 	return badge
 
 
-func show_dock_inspect(text: String, accent: Color = Color("#F4A236")) -> void:
-	## Shows an instant carved-bronze tactical readout cleanly above the bottom dock on hover.
+func show_dock_inspect(text: String, accent: Color = Color("#F4A236"), icon_tex: Texture2D = null, bbcode_override: String = "") -> void:
+	## Shows an instant carved-bronze tactical telemetry readout (with optional icon & color-coded BBCode) cleanly above the dock.
 	if not is_instance_valid(_inspect_strip_panel) or not is_instance_valid(_inspect_strip_label):
 		return
 	if _bottom_bar_hidden_for_catch or (is_instance_valid(_orb_wheel_panel) and _orb_wheel_panel.visible):
@@ -1617,14 +1671,78 @@ func show_dock_inspect(text: String, accent: Color = Color("#F4A236")) -> void:
 	if clean.is_empty():
 		_inspect_strip_panel.visible = false
 		return
-	var bd := Color("#8C6239").lerp(accent, 0.58)
+	var bd := Color("#8C6239").lerp(accent, 0.62)
 	_inspect_strip_panel.add_theme_stylebox_override(
 		"panel",
-		MesozoicUIStyle.make_chamfered_card_9slice(Color("#13151C"), bd, 6, 2, 2, false)
+		MesozoicUIStyle.make_chamfered_card_9slice(Color("#12141B"), bd, 7, 2, 2, false)
 	)
 	_inspect_strip_label.text = clean
+	if is_instance_valid(_inspect_strip_icon):
+		_inspect_strip_icon.texture = icon_tex
+		_inspect_strip_icon.visible = (icon_tex != null)
+	if is_instance_valid(_inspect_strip_rich):
+		_inspect_strip_rich.text = bbcode_override if not bbcode_override.is_empty() else _format_inspect_bbcode_auto(clean, accent)
 	_inspect_strip_panel.visible = true
+	_inspect_strip_panel.queue_redraw()
 	_play_dock_hover_sfx()
+
+
+func _format_inspect_bbcode_auto(plain: String, accent: Color) -> String:
+	var acc_hex := "#" + accent.lightened(0.24).to_html(false)
+	var parts := plain.split("  •  ")
+	var out: PackedStringArray = []
+	for idx in range(parts.size()):
+		var seg := parts[idx].strip_edges()
+		if idx == 0:
+			var rb := seg.find("]")
+			if seg.begins_with("[") and rb > 0:
+				var k_part := seg.substr(0, rb + 1)
+				var rest := seg.substr(rb + 1).strip_edges()
+				out.append("[color=#FFE28A]%s[/color] [color=%s]%s[/color]" % [k_part, acc_hex, rest])
+			else:
+				out.append("[color=%s]%s[/color]" % [acc_hex, seg])
+		elif seg.contains("SUPER") or seg.contains("READY") or seg.contains("ACTIVE"):
+			out.append("[color=#68F296]%s[/color]" % seg)
+		elif seg.contains("IMMUNE") or seg.contains("FAINTED") or seg.contains("FATIGUED"):
+			out.append("[color=#FF7468]%s[/color]" % seg)
+		elif seg.contains("RES"):
+			out.append("[color=#D6C4A4]%s[/color]" % seg)
+		else:
+			out.append("[color=#F4EAD4]%s[/color]" % seg)
+	return "  [color=#8C6239]◆[/color]  ".join(out)
+
+
+func _draw_inspect_strip_trim(ctrl: Control) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	var s := ctrl.size
+	if s.x < 16.0 or s.y < 8.0:
+		return
+	ctrl.draw_line(Vector2(4.0, 1.4), Vector2(s.x - 4.0, 1.4), Color(1.0, 0.92, 0.70, 0.24), 0.8)
+	var stud_c := Color("#FFE28A")
+	ctrl.draw_rect(Rect2(2.2, s.y * 0.5 - 0.8, 1.6, 1.6), stud_c)
+	ctrl.draw_rect(Rect2(s.x - 3.8, s.y * 0.5 - 0.8, 1.6, 1.6), stud_c)
+
+
+func _draw_bronze_pillar_divider(ctrl: Control) -> void:
+	## Sculpted carved-bronze vertical separator pillar with dark groove, bright highlight & top/bottom amber diamonds!
+	if not is_instance_valid(ctrl):
+		return
+	var s := ctrl.size
+	var cx := s.x * 0.5
+	ctrl.draw_line(Vector2(cx - 0.6, 3.0), Vector2(cx - 0.6, s.y - 3.0), Color("#0A0B10"), 1.0)
+	ctrl.draw_line(Vector2(cx, 3.0), Vector2(cx, s.y - 3.0), Color("#A67842"), 1.0)
+	ctrl.draw_line(Vector2(cx + 0.6, 4.0), Vector2(cx + 0.6, s.y - 4.0), Color(1.0, 0.88, 0.56, 0.35), 0.7)
+	# Top & bottom diamond finials
+	for fy: float in [2.2, s.y - 2.2]:
+		var dpts := PackedVector2Array([
+			Vector2(cx, fy - 1.5),
+			Vector2(cx + 1.4, fy),
+			Vector2(cx, fy + 1.5),
+			Vector2(cx - 1.4, fy),
+		])
+		ctrl.draw_colored_polygon(dpts, Color("#F4A236"))
+		ctrl.draw_rect(Rect2(cx - 0.4, fy - 0.4, 0.8, 0.8), Color("#FFF4C2"))
 
 
 func clear_dock_inspect() -> void:
@@ -2546,25 +2664,118 @@ func _draw_center_medallion_trim(ctrl: Control) -> void:
 	scroll_sb.draw(ctrl.get_canvas_item(), pill_rect)
 	ctrl.draw_line(Vector2(pill_rect.position.x + 3.5, pill_rect.position.y + 1.2), Vector2(pill_rect.end.x - 3.5, pill_rect.position.y + 1.2), Color(1.0, 0.92, 0.70, 0.28), 0.85)
 
-	# 4. Sculpted Bronze Crown Studs (12 o'clock amber crest jewel + left/right scroll rivets)
-	ctrl.draw_circle(Vector2(cx, cy - r + 0.4), 1.45, rivet_c)
+	# 4. Sculpted Bronze Crown Studs (faceted 12 o'clock amber crest gem + ornate wing brackets & scroll rivets!)
+	ctrl.draw_circle(Vector2(cx, cy - r + 0.4), 1.65, Color("#5E3410"))
+	ctrl.draw_circle(Vector2(cx, cy - r + 0.4), 1.25, rivet_c)
+	ctrl.draw_rect(Rect2(cx - 0.45, cy - r - 0.1, 0.9, 0.9), Color("#FFF8D4"))
+	# Decorative side wing filigree notches flanking timer scroll
+	ctrl.draw_line(Vector2(pill_rect.position.x - 2.6, cy), Vector2(pill_rect.position.x, cy), outer_bd, 1.2)
+	ctrl.draw_line(Vector2(pill_rect.end.x, cy), Vector2(pill_rect.end.x + 2.6, cy), outer_bd, 1.2)
+	ctrl.draw_rect(Rect2(pill_rect.position.x - 3.0, cy - 0.7, 1.4, 1.4), rivet_c)
+	ctrl.draw_rect(Rect2(pill_rect.end.x + 1.6, cy - 0.7, 1.4, 1.4), rivet_c)
+	# Inner scroll rivets
 	ctrl.draw_rect(Rect2(pill_rect.position.x + 2.0, cy - 0.8, 1.5, 1.5), rivet_c)
 	ctrl.draw_rect(Rect2(pill_rect.end.x - 3.5, cy - 0.8, 1.5, 1.5), rivet_c)
 	# Vertical bronze bridge strut connecting circular crest neatly into the wide weather pill underneath
-	ctrl.draw_rect(Rect2(cx - 4.2, cy + 5.2, 8.4, 4.2), Color("#8C6239"))
-	ctrl.draw_rect(Rect2(cx - 2.6, cy + 5.4, 5.2, 3.8), Color("#1A1B20"))
+	ctrl.draw_rect(Rect2(cx - 4.4, cy + 5.2, 8.8, 4.2), Color("#8C6239"))
+	ctrl.draw_rect(Rect2(cx - 2.8, cy + 5.4, 5.6, 3.8), Color("#1A1B20"))
+	ctrl.draw_rect(Rect2(cx - 0.7, cy + 6.4, 1.4, 1.4), rivet_c)
 
 
 func _draw_bottom_dock_trim(ctrl: Control) -> void:
+	## Ornate carved-bronze outer filigree L-brackets, specular top bevel highlight, and faceted amber corner rivets!
 	if not is_instance_valid(ctrl):
 		return
 	var s := ctrl.size
-	if s.x < 12.0 or s.y < 8.0:
+	if s.x < 16.0 or s.y < 10.0:
 		return
-	var rivet_c := Color(0.95, 0.80, 0.44, 0.86)
-	ctrl.draw_line(Vector2(5.0, 1.5), Vector2(s.x - 5.0, 1.5), Color(1.0, 0.92, 0.68, 0.20), 1.0)
-	ctrl.draw_rect(Rect2(2.0, 2.0, 1.3, 1.3), rivet_c)
-	ctrl.draw_rect(Rect2(s.x - 3.3, 2.0, 1.3, 1.3), rivet_c)
+	var hi_line := Color(1.0, 0.92, 0.68, 0.24)
+	var lo_line := Color(0.02, 0.02, 0.04, 0.56)
+	var br_col := Color("#D8A656")
+	var gem_hi := Color("#FFF4C2")
+	var gem_mid := Color("#F4A236")
+	# Top metallic specular rail & bottom groove shadow
+	ctrl.draw_line(Vector2(7.0, 2.0), Vector2(s.x - 7.0, 2.0), hi_line, 0.9)
+	ctrl.draw_line(Vector2(7.0, s.y - 2.2), Vector2(s.x - 7.0, s.y - 2.2), lo_line, 0.9)
+	# Four ornate corner bronze filigree L-brackets
+	var bl := 6.0
+	ctrl.draw_line(Vector2(2.0, 2.0), Vector2(2.0 + bl, 2.0), br_col, 1.0)
+	ctrl.draw_line(Vector2(2.0, 2.0), Vector2(2.0, 2.0 + bl), br_col, 1.0)
+	ctrl.draw_line(Vector2(s.x - 2.0, 2.0), Vector2(s.x - 2.0 - bl, 2.0), br_col, 1.0)
+	ctrl.draw_line(Vector2(s.x - 2.0, 2.0), Vector2(s.x - 2.0, 2.0 + bl), br_col, 1.0)
+	ctrl.draw_line(Vector2(2.0, s.y - 2.0), Vector2(2.0 + bl, s.y - 2.0), br_col, 1.0)
+	ctrl.draw_line(Vector2(2.0, s.y - 2.0), Vector2(2.0, s.y - 2.0 - bl), br_col, 1.0)
+	ctrl.draw_line(Vector2(s.x - 2.0, s.y - 2.0), Vector2(s.x - 2.0 - bl, s.y - 2.0), br_col, 1.0)
+	ctrl.draw_line(Vector2(s.x - 2.0, s.y - 2.0), Vector2(s.x - 2.0, s.y - 2.0 - bl), br_col, 1.0)
+	# Faceted amber corner studs
+	for pt: Vector2 in [
+		Vector2(2.2, 2.2),
+		Vector2(s.x - 4.0, 2.2),
+		Vector2(2.2, s.y - 4.0),
+		Vector2(s.x - 4.0, s.y - 4.0),
+	]:
+		ctrl.draw_rect(Rect2(pt, Vector2(1.8, 1.8)), gem_mid)
+		ctrl.draw_rect(Rect2(pt, Vector2(0.9, 0.9)), gem_hi)
+
+
+func _draw_move_card_detail(ctrl: Control, btn: Button, type_col: Color) -> void:
+	## Handcrafted 3D beveled keycap shading, recessed bottom-right icon socket, Super-Effective metallic shimmer sweep,
+	## and queued/cooldown mechanical polish inside every Move Card!
+	if not is_instance_valid(ctrl) or not is_instance_valid(btn):
+		return
+	var s := ctrl.size
+	if s.x < 20.0 or s.y < 16.0:
+		return
+	# 1. Subtle 3D keycap top inner specular sheen & lower carved shadow groove
+	ctrl.draw_line(Vector2(5.2, 1.6), Vector2(s.x - 2.4, 1.6), Color(1.0, 0.94, 0.78, 0.16), 0.8)
+	ctrl.draw_line(Vector2(5.2, s.y - 1.8), Vector2(s.x - 2.4, s.y - 1.8), Color(0.01, 0.01, 0.03, 0.45), 0.9)
+	# 2. Subtle carved diagonal masonry micro-ribs along upper-right background
+	for ri in range(3):
+		var rx := s.x - 12.0 + float(ri) * 3.5
+		ctrl.draw_line(Vector2(rx, 8.6), Vector2(rx + 4.5, 19.6), Color(type_col.r, type_col.g, type_col.b, 0.055), 0.8)
+	# 3. Recessed obsidian mini-socket cleanly framing the bottom-right Category + Type icon pair!
+	var sock := Rect2(s.x - 16.2, s.y - 9.6, 14.4, 7.2)
+	ctrl.draw_rect(sock, Color(0.04, 0.045, 0.068, 0.74), true)
+	ctrl.draw_rect(sock, Color(type_col.r, type_col.g, type_col.b, 0.36).lerp(Color("#8C6239"), 0.45), false, 0.7)
+	# 4. Crisp corner micro-dots on right edge matching forged bronze motif
+	var dot_c := Color(0.86, 0.68, 0.36, 0.48)
+	ctrl.draw_rect(Rect2(s.x - 2.6, s.y - 2.6, 1.0, 1.0), dot_c)
+	# 5. Live subtle amber-gold diagonal glint sweep on ready Super-Effective moves!
+	var is_se := bool(btn.get_meta("card_is_se", false))
+	var is_cd := bool(btn.get_meta("card_on_cd", false))
+	var is_queued := bool(btn.get_meta("card_is_queued", false))
+	if is_se and not is_cd and not btn.disabled:
+		var t_cyc := fmod(_sd_pulse_t * 0.55, 2.4)
+		if t_cyc < 0.85:
+			var prog := t_cyc / 0.85
+			var gx := lerpf(-8.0, s.x + 8.0, prog)
+			var pts := PackedVector2Array([
+				Vector2(clampf(gx, 5.0, s.x - 2.0), 2.0),
+				Vector2(clampf(gx + 5.0, 5.0, s.x - 2.0), 2.0),
+				Vector2(clampf(gx - 2.0, 5.0, s.x - 2.0), s.y - 2.0),
+				Vector2(clampf(gx - 7.0, 5.0, s.x - 2.0), s.y - 2.0),
+			])
+			ctrl.draw_colored_polygon(pts, Color(1.0, 0.90, 0.52, 0.14))
+	# 6. Queued (auto-approaching) animated amber border pulse!
+	if is_queued:
+		var qp := 0.45 + 0.55 * sin(_sd_pulse_t * 10.0)
+		ctrl.draw_rect(Rect2(1.4, 1.4, s.x - 2.8, s.y - 2.8), Color(1.0, 0.86, 0.38, 0.38 + 0.38 * qp), false, 1.0)
+	# 7. Subtle mechanical diagonal hatch lines across active Cooldown curtain!
+	if is_cd:
+		var cd_r := clampf(float(btn.get_meta("card_cd_ratio", 0.0)), 0.0, 1.0)
+		if cd_r > 0.04:
+			var top_y := lerpf(s.y - 2.0, 2.0, cd_r)
+			var hx := 5.0
+			while hx < s.x + 16.0:
+				var y0 := maxf(top_y, 2.0)
+				var y1 := minf(s.y - 2.0, y0 + 18.0)
+				ctrl.draw_line(
+					Vector2(clampf(hx, 2.0, s.x - 2.0), y0),
+					Vector2(clampf(hx - (y1 - y0) * 0.55, 2.0, s.x - 2.0), y1),
+					Color(1.0, 0.86, 0.54, 0.07),
+					0.8
+				)
+				hx += 5.5
 
 
 func _make_carved_basalt_style(bg: Color, border: Color, radius: int = 4, pad_x: int = 5, pad_y: int = 2) -> StyleBoxFlat:
@@ -3022,6 +3233,14 @@ func _rebuild_move_buttons() -> void:
 		sheen.show_behind_parent = false
 		btn.add_child(sheen)
 
+		# Handcrafted card bevel highlight, recessed icon socket, SE shimmer & mechanical cooldown hatch
+		var detail_ov := Control.new()
+		detail_ov.name = "MoveCardDetailOverlay"
+		detail_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+		detail_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail_ov.draw.connect(_draw_move_card_detail.bind(detail_ov, btn, type_col))
+		btn.add_child(detail_ov)
+
 		# Bold 3.2px Left-Edge Elemental Color Bar cleanly inset inside the top/bottom card borders
 		var accent_bar := Panel.new()
 		accent_bar.name = "TypeAccentBar"
@@ -3227,7 +3446,10 @@ func _rebuild_move_buttons() -> void:
 				move_selected.emit(captured_mv)
 		)
 		btn.mouse_entered.connect(func() -> void:
-			show_dock_inspect(_build_move_inspect_line(captured_mv, captured_slot_idx + 1, _resolve_live_effectiveness_target()), type_col)
+			var live_t := _resolve_live_effectiveness_target()
+			var plain_line := _build_move_inspect_line(captured_mv, captured_slot_idx + 1, live_t)
+			var bb_line := _build_move_inspect_bbcode(captured_mv, captured_slot_idx + 1, live_t)
+			show_dock_inspect(plain_line, type_col, get_element_mini_icon(captured_mv.element_type), bb_line)
 		)
 		btn.mouse_exited.connect(clear_dock_inspect)
 
@@ -3397,6 +3619,7 @@ func _rebuild_move_buttons() -> void:
 			"cd_center_label": cd_center_lbl,
 			"was_on_cd": false,
 			"press_flash": press_flash,
+			"detail_overlay": detail_ov,
 			"flash_tween": null,
 			"prompt_pill": prompt_pill,
 			"lock_panel": lock_panel,
@@ -3525,6 +3748,39 @@ func refresh_type_effectiveness_badges() -> void:
 			var slot_n := _move_buttons.find(entry) + 1
 			btn_tt.tooltip_text = _build_move_tooltip_text(mv, slot_n, live_target)
 		_apply_auto_fit_move_font(entry)
+
+
+func _build_move_inspect_bbcode(mv: MoveVFXData, slot_num: int, live_target: ArenaBattler) -> String:
+	if mv == null:
+		return ""
+	var title := (mv.display_name if not mv.display_name.is_empty() else mv.move_id.replace("_", " ").capitalize()).to_upper()
+	var t_hex := "#" + _resolve_clean_type_color(mv.element_type).lightened(0.28).to_html(false)
+	var cat_str := "PHYS"
+	if mv.category == MoveVFXData.Category.SPECIAL:
+		cat_str = "SPEC"
+	elif mv.category == MoveVFXData.Category.STATUS:
+		cat_str = "STAT"
+	var pwr_str := "PWR [color=#FFF2B0]%d[/color]" % mv.power if mv.power > 0 else "[color=#8CE8FF]STATUS[/color]"
+	var acc_str := "ACC [color=#8CE8FF]%d%%[/color]" % int(round(mv.accuracy * 100.0)) if mv.accuracy > 0.0 else "[color=#8CE8FF]SURE-HIT[/color]"
+	var cd_val: float = float(player_battler.get_move_effective_cooldown(mv)) if (is_instance_valid(player_battler) and player_battler.has_method("get_move_effective_cooldown")) else mv.cooldown
+	var parts: PackedStringArray = [
+		"[color=#FFE28A][%d][/color] [color=#FFF8E4]%s[/color]" % [slot_num, title],
+		"[color=%s]%s %s[/color]" % [t_hex, mv.element_type.to_upper(), cat_str],
+		pwr_str,
+		acc_str,
+		"CD [color=#FFE28A]%.1fs[/color]" % cd_val,
+	]
+	if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(live_target):
+		var eff := live_target.get_type_effectiveness(mv.element_type, live_target.types)
+		if eff <= 0.0:
+			parts.append("[color=#FF6860]0× IMMUNE[/color]")
+		elif eff >= 4.0:
+			parts.append("[color=#FFF06A]4× SUPER![/color]")
+		elif eff >= 2.0:
+			parts.append("[color=#68F296]2× SUPER![/color]")
+		elif eff < 1.0:
+			parts.append("[color=#D6C4A4]%s RES[/color]" % ("¼×" if eff <= 0.26 else "½×"))
+	return "  [color=#8C6239]◆[/color]  ".join(parts)
 
 
 func _build_move_inspect_line(mv: MoveVFXData, slot_num: int, live_target: ArenaBattler) -> String:
@@ -3728,6 +3984,10 @@ func refresh_move_buttons() -> void:
 
 		var usable_base := player_battler.can_use_move(mv)
 		var is_se := bool(entry.get("is_super_effective", false))
+		btn.set_meta("card_is_se", is_se)
+		btn.set_meta("card_on_cd", on_numeric_cd)
+		btn.set_meta("card_cd_ratio", cd_ratio)
+		btn.set_meta("card_is_queued", is_queued)
 		btn.disabled = not usable_base
 		entry["ready_glow_active"] = false
 		var visual_state_key := ""

@@ -4329,49 +4329,102 @@ func _build_utility_overlay() -> void:
 	var icon_btn_sb_info := _make_pill_btn_style(Color("#1A1B20"), Color("#8C6239"), 3)
 	icon_btn_sb_info.border_width_bottom = 2
 	icon_btn_sb_info.set_content_margin_all(1)
+	var icon_btn_sb_hover := _make_pill_btn_style(Color("#28241C"), Color("#FFE28A"), 3)
+	icon_btn_sb_hover.border_width_bottom = 2
+	icon_btn_sb_hover.set_content_margin_all(1)
+	var icon_btn_sb_press := _make_pill_btn_style(Color("#362814"), Color("#F4A236"), 3)
+	icon_btn_sb_press.border_width_bottom = 1
+	icon_btn_sb_press.set_content_margin_all(1)
 
 	_help_util_btn = _make_util_btn("?", Color("#1A1B20"), Color("#8C6239"))
 	_help_util_btn.name = "BattleControlsHelpButton"
 	_help_util_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_help_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_help_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_help_util_btn.tooltip_text = "[H] Battle Controls Guide (Pauses Battle)"
 	_help_util_btn.add_theme_font_size_override("font_size", 5)
 	_help_util_btn.add_theme_color_override("font_color", Color("#8CE8FF"))
 	_help_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_help_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_help_util_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_help_util_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("[H] BATTLE CONTROLS GUIDE  •  PB RANKED SHORTCUTS & KEYBINDS (PAUSES BATTLE)", Color("#8CE8FF"))
+	)
+	_help_util_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_help_util_btn.pressed.connect(toggle_battle_controls_help)
 	_top_right_util_bar.add_child(_help_util_btn)
 
 	_summary_util_btn = _make_util_btn("I", Color("#1A1B20"), Color("#8C6239"))
 	_summary_util_btn.name = "BattleSummaryButton"
+	_summary_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_summary_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_summary_util_btn.tooltip_text = "[I] Inspect Creature Summary (Pauses Battle)"
 	_summary_util_btn.add_theme_font_size_override("font_size", 5)
 	_summary_util_btn.add_theme_color_override("font_color", Color("#FFE28A"))
 	_summary_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_summary_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_summary_util_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_summary_util_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("[I] PARTNER SUMMARY  •  STATS, ABILITY, MOVES & HELD RELIC (PAUSES BATTLE)", Color("#FFE28A"))
+	)
+	_summary_util_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_summary_util_btn.pressed.connect(func() -> void: open_battle_summary(_active_party_idx))
 	_top_right_util_bar.add_child(_summary_util_btn)
 
 	_bag_util_btn = _make_util_btn("B", Color("#1A1B20"), Color("#8C6239"))
 	_bag_util_btn.name = "BattleBagButton"
+	_bag_util_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_bag_util_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_bag_util_btn.tooltip_text = "[B] Open Bag & Pokéballs (Pauses Battle)"
 	_bag_util_btn.add_theme_font_size_override("font_size", 5)
 	_bag_util_btn.add_theme_color_override("font_color", Color("#F4A236"))
 	_bag_util_btn.add_theme_stylebox_override("normal", icon_btn_sb_info.duplicate())
+	_bag_util_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_bag_util_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_bag_util_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("[B] BATTLE BAG  •  POTIONS, STATUS CURES & POKÉBALLS (PAUSES BATTLE)", Color("#F4A236"))
+	)
+	_bag_util_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_bag_util_btn.pressed.connect(func() -> void: open_battle_bag())
 	_top_right_util_bar.add_child(_bag_util_btn)
 
 	var icon_btn_sb_flee := _make_pill_btn_style(Color("#1E1618"), Color("#A64A3E"), 3)
 	icon_btn_sb_flee.border_width_bottom = 2
 	icon_btn_sb_flee.set_content_margin_all(1)
+	var icon_btn_sb_flee_hov := _make_pill_btn_style(Color("#321B1D"), Color("#FF6A58"), 3)
+	icon_btn_sb_flee_hov.border_width_bottom = 2
+	icon_btn_sb_flee_hov.set_content_margin_all(1)
 	_flee_btn = _make_util_btn("", Color("#1E1618"), Color("#A64A3E"))
 	_flee_btn.name = "RunBattleButton"
+	_flee_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_flee_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_flee_btn.icon = _make_flee_icon()
 	_flee_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_flee_btn.expand_icon = false
 	_flee_btn.tooltip_text = "Surrender / Run"
 	_flee_btn.add_theme_stylebox_override("normal", icon_btn_sb_flee)
+	_flee_btn.add_theme_stylebox_override("hover", icon_btn_sb_flee_hov)
+	_flee_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_flee_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("RUN / RETREAT  •  EXIT WILD ENCOUNTER OR FORFEIT BOUT", Color("#E8523A"))
+	)
+	_flee_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_flee_btn.pressed.connect(_finish_and_exit_battle.bind("flee"))
 	_top_right_util_bar.add_child(_flee_btn)
 
@@ -4380,24 +4433,46 @@ func _build_utility_overlay() -> void:
 	icon_btn_sb_util.set_content_margin_all(1)
 	_fullscreen_btn = _make_util_btn("", Color("#1A1B20"), Color("#8C6239"))
 	_fullscreen_btn.name = "FullscreenBattleButton"
+	_fullscreen_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_fullscreen_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_fullscreen_btn.icon = _make_fullscreen_icon()
 	_fullscreen_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_fullscreen_btn.expand_icon = false
 	_fullscreen_btn.tooltip_text = "Toggle Fullscreen [F11]"
 	_fullscreen_btn.add_theme_stylebox_override("normal", icon_btn_sb_util)
+	_fullscreen_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_fullscreen_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_fullscreen_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("[F11] FULLSCREEN  •  TOGGLE WINDOWED / EXCLUSIVE FULLSCREEN", Color("#F4A236"))
+	)
+	_fullscreen_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_fullscreen_btn.pressed.connect(_toggle_fullscreen_mode)
 	_top_right_util_bar.add_child(_fullscreen_btn)
 
 	_settings_btn = _make_util_btn("", Color("#1A1B20"), Color("#8C6239"))
 	_settings_btn.name = "BattleSettingsButton"
 	_settings_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	_settings_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_settings_btn.custom_minimum_size = Vector2(14.0, 12.0)
 	_settings_btn.icon = _make_settings_gear_icon()
 	_settings_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_settings_btn.expand_icon = false
 	_settings_btn.tooltip_text = "Battle & Audio Settings (Pauses Battle)"
 	_settings_btn.add_theme_stylebox_override("normal", icon_btn_sb_util.duplicate())
+	_settings_btn.add_theme_stylebox_override("hover", icon_btn_sb_hover.duplicate())
+	_settings_btn.add_theme_stylebox_override("pressed", icon_btn_sb_press.duplicate())
+	_settings_btn.mouse_entered.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.show_dock_inspect("BATTLE & AUDIO SETTINGS  •  AUTO-GUARD, CAMERA [F2] & MUTE (PAUSES BATTLE)", Color("#F4A236"))
+	)
+	_settings_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
 	_settings_btn.pressed.connect(func() -> void:
 		if is_instance_valid(_settings_dropdown):
 			if is_instance_valid(_controls_help_overlay) and _controls_help_overlay.visible:
@@ -4586,13 +4661,14 @@ func _build_utility_overlay() -> void:
 			p_flame.offset_bottom = 18.6
 			p_btn.add_child(p_flame)
 			battle_hud.attach_tactical_keybind_badge(p_btn, "PrimalKeyBadge", "R")
+			var p_icon := p_btn.get_node_or_null("PrimalFlameIcon") as TextureRect
 			p_btn.mouse_entered.connect(func() -> void:
 				if not is_instance_valid(battle_hud):
 					return
 				var pct := int(round(float(p_btn.get_meta("primal_charge_pct", 0.0))))
 				var aw := bool(p_btn.get_meta("primal_awakened", false))
 				var st := "APEX OVERCLOCK ACTIVE!" if aw else ("READY — PRESS [R]!" if pct >= 100 else "CHARGE %d%%" % pct)
-				battle_hud.show_dock_inspect("[R] PRIMAL AWAKENING  •  %s  •  1.25× OVERCLOCK ONCE PER BATTLE" % st, Color("#F4A236"))
+				battle_hud.show_dock_inspect("[R] PRIMAL AWAKENING  •  %s  •  1.25× OVERCLOCK ONCE PER BATTLE" % st, Color("#F4A236"), p_icon.texture if is_instance_valid(p_icon) else null)
 			)
 			p_btn.mouse_exited.connect(func() -> void:
 				if is_instance_valid(battle_hud):
@@ -4625,7 +4701,7 @@ func _build_utility_overlay() -> void:
 		var extra := ("RECHARGING %.1fs" % cd_s) if ch < PBRankedArenaEngine.DODGE_MAX_CHARGES else "READY"
 		if fat:
 			extra = "FATIGUED • " + extra
-		battle_hud.show_dock_inspect("[SPACE / Q] DODGE ROLL  •  %d/%d CHARGES (%s)  •  INVINCIBLE DASH" % [ch, PBRankedArenaEngine.DODGE_MAX_CHARGES, extra], Color("#4CE6FF"))
+		battle_hud.show_dock_inspect("[SPACE / Q] DODGE ROLL  •  %d/%d CHARGES (%s)  •  INVINCIBLE DASH" % [ch, PBRankedArenaEngine.DODGE_MAX_CHARGES, extra], Color("#4CE6FF"), (_dodge_btn.get_node_or_null("DodgeIcon") as TextureRect).texture if is_instance_valid(_dodge_btn.get_node_or_null("DodgeIcon")) else null)
 	)
 	_dodge_btn.mouse_exited.connect(func() -> void:
 		if is_instance_valid(battle_hud):
@@ -4667,7 +4743,7 @@ func _build_utility_overlay() -> void:
 		var st := int(round(float(_guard_btn.get_meta("guard_strain", 0.0))))
 		var g_cd := float(_guard_btn.get_meta("guard_cd_sec", 0.0))
 		var status_s := ("CD %.1fs" % g_cd) if g_cd > 0.05 else ("STRAIN %d%%" % st)
-		battle_hud.show_dock_inspect("[SHIFT / G / RMB] GUARD & PARRY  •  %s  •  BLOCK OR TIME IMPACT FOR PARRY!" % status_s, Color("#E4A846"))
+		battle_hud.show_dock_inspect("[SHIFT / G / RMB] GUARD & PARRY  •  %s  •  BLOCK OR TIME IMPACT FOR PARRY!" % status_s, Color("#E4A846"), (_guard_btn.get_node_or_null("GuardIcon") as TextureRect).texture if is_instance_valid(_guard_btn.get_node_or_null("GuardIcon")) else null)
 	)
 	_guard_btn.mouse_exited.connect(func() -> void:
 		if is_instance_valid(battle_hud):
@@ -4718,13 +4794,15 @@ func _build_utility_overlay() -> void:
 	)
 	util_host.add_child(_mode_btn)
 
-	# 4th-Zone Subtle Vertical Bronze Divider separating Tactics (PRML/DDG/GRD/AUTO) from Catch Ball!
+	# 4th-Zone Carved Bronze Pillar Divider separating Tactics (PRML/DDG/GRD/AUTO) from Catch Ball!
 	_catch_divider = ColorRect.new()
 	_catch_divider.name = "CatchZoneDivider"
-	_catch_divider.color = Color(0.64, 0.46, 0.27, 0.80)
-	_catch_divider.custom_minimum_size = Vector2(1.0, 24.0)
+	_catch_divider.color = Color(0.0, 0.0, 0.0, 0.0)
+	_catch_divider.custom_minimum_size = Vector2(2.0, 28.0)
 	_catch_divider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_catch_divider.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if battle_hud != null and battle_hud.has_method("_draw_bronze_pillar_divider"):
+		_catch_divider.draw.connect(battle_hud._draw_bronze_pillar_divider.bind(_catch_divider))
 	util_host.add_child(_catch_divider)
 
 	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(27.0, 32.0))
@@ -4786,7 +4864,7 @@ func _build_utility_overlay() -> void:
 		var b_name := PokeBallDatabase.get_display_name(b_id).to_upper()
 		var qty_s := _catch_qty_lbl.text if is_instance_valid(_catch_qty_lbl) else "x0"
 		var pct_s := _catch_btn.text
-		battle_hud.show_dock_inspect("[T] THROW %s (%s • %s)  •  [V]/SCROLL CYCLE  •  [O]/RMB ALL BALLS" % [b_name, qty_s, pct_s], Color("#F4A236"))
+		battle_hud.show_dock_inspect("[T] THROW %s (%s • %s)  •  [V]/SCROLL CYCLE  •  [O]/RMB ALL BALLS" % [b_name, qty_s, pct_s], Color("#F4A236"), _catch_icon_rect.texture if is_instance_valid(_catch_icon_rect) else null)
 	)
 	_catch_btn.mouse_exited.connect(func() -> void:
 		if is_instance_valid(battle_hud):
@@ -6208,6 +6286,19 @@ func _rebuild_bench_switch_strip() -> void:
 		icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
 		btn.add_child(icon)
 
+		# Subtle primary-type accent hairline along top edge + recessed portrait vignette & framed HP bar bezel!
+		var bench_types: Array = m.get("types", []) as Array
+		var bench_t0 := str(bench_types[0]) if not bench_types.is_empty() else "Normal"
+		var bench_tcol := _hud_type_color(bench_t0)
+		var b_trim := Control.new()
+		b_trim.name = "BenchCardTrim"
+		b_trim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		b_trim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b_trim.show_behind_parent = false
+		b_trim.draw.connect(_draw_bench_card_trim.bind(b_trim, bench_tcol, is_alive))
+		btn.add_child(b_trim)
+		btn.move_child(b_trim, 0)
+
 		# PB Ranked instant bench keycap hint (Z / X / C) cleanly tucked top-right inside bench portrait!
 		if not key_hint.is_empty():
 			var bk_lbl := Label.new()
@@ -6546,6 +6637,40 @@ func _flash_dock_button(btn: Button, flash_col: Color = Color("#FFE28A")) -> voi
 	btn.set_meta("dock_flash_tween", tw)
 
 
+func _draw_bench_card_trim(ctrl: Control, type_col: Color, is_alive: bool) -> void:
+	if not is_instance_valid(ctrl):
+		return
+	var s := ctrl.size
+	if s.x < 8.0 or s.y < 16.0:
+		return
+	# Top primary-type accent bar + recessed portrait backdrop + metallic bezel around HP bar
+	var top_c := type_col if is_alive else type_col.darkened(0.55)
+	ctrl.draw_rect(Rect2(1.5, 1.4, s.x - 3.0, 1.3), Color(top_c.r, top_c.g, top_c.b, 0.86))
+	ctrl.draw_circle(Vector2(s.x * 0.5, s.y * 0.45), minf(s.x * 0.36, 5.2), Color(top_c.r, top_c.g, top_c.b, 0.12))
+	ctrl.draw_rect(Rect2(s.x * 0.12 - 0.6, s.y - 6.0, s.x * 0.76 + 1.2, 4.2), Color("#8C6239"), false, 0.65)
+
+
+func _draw_tactical_card_socket(ctrl: Control, btn: Button, accent: Color, has_circle_socket: bool) -> void:
+	## Sculpted recessed stone icon socket, subtle metallic top specular sheen, and bottom accent hairline!
+	if not is_instance_valid(ctrl) or not is_instance_valid(btn):
+		return
+	var s := ctrl.size
+	if s.x < 12.0 or s.y < 18.0:
+		return
+	# Subtle upper 3D keycap sheen & lower carved recess line
+	ctrl.draw_line(Vector2(2.2, 1.6), Vector2(s.x - 2.2, 1.6), Color(1.0, 0.94, 0.76, 0.16), 0.7)
+	ctrl.draw_line(Vector2(2.4, s.y - 1.6), Vector2(s.x - 2.4, s.y - 1.6), Color(accent.r, accent.g, accent.b, 0.36), 0.9)
+	# Subtle bottom-left & bottom-right bronze corner micro-rivets
+	var rv := Color(0.84, 0.66, 0.36, 0.45)
+	ctrl.draw_rect(Rect2(1.8, s.y - 2.6, 1.0, 1.0), rv)
+	ctrl.draw_rect(Rect2(s.x - 2.8, s.y - 2.6, 1.0, 1.0), rv)
+	if has_circle_socket:
+		var center := Vector2(s.x * 0.50, 14.8)
+		ctrl.draw_circle(center, 5.4, Color(0.055, 0.062, 0.088, 0.84))
+		ctrl.draw_arc(center, 5.4, 0.0, TAU, 24, Color(accent.r, accent.g, accent.b, 0.30).lerp(Color("#8C6239"), 0.50), 0.85, true)
+		ctrl.draw_arc(center, 4.7, -PI * 0.85, -PI * 0.15, 12, Color(1.0, 0.94, 0.78, 0.22), 0.6, true)
+
+
 func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_name: String, bg: Color, border: Color, min_sz: Vector2) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
@@ -6566,6 +6691,14 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 	btn.add_theme_color_override("font_disabled_color", Color(0.62, 0.66, 0.74))
 	btn.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
 	btn.add_theme_constant_override("outline_size", 1)
+	var sock_accent := Color("#4CE6FF") if label_text == "DDG" else (Color("#E4A846") if label_text == "GRD" else Color("#F4A236"))
+	var has_circ := icon_tex != null and icon_name != "PokeballIcon"
+	var sock_ctrl := Control.new()
+	sock_ctrl.name = "TacticalSocketTrim"
+	sock_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sock_ctrl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sock_ctrl.draw.connect(_draw_tactical_card_socket.bind(sock_ctrl, btn, sock_accent, has_circ))
+	btn.add_child(sock_ctrl)
 	if icon_tex != null:
 		var ic := TextureRect.new()
 		ic.name = icon_name if not icon_name.is_empty() else "ActionIcon"
@@ -6578,10 +6711,10 @@ func _make_tactical_action_btn(label_text: String, icon_tex: Texture2D, icon_nam
 		ic.anchor_right = 0.5
 		ic.anchor_top = 0.0
 		ic.anchor_bottom = 0.0
-		ic.offset_left = -4.2
-		ic.offset_right = 4.2
-		ic.offset_top = 10.6
-		ic.offset_bottom = 19.0
+		ic.offset_left = -4.6
+		ic.offset_right = 4.6
+		ic.offset_top = 10.2
+		ic.offset_bottom = 19.4
 		btn.add_child(ic)
 	return btn
 
@@ -7071,9 +7204,20 @@ func _draw_beveled_plate(canvas: CanvasItem, rect: Rect2, is_left_side: bool, bg
 	canvas.draw_colored_polygon(sh_pts, Color(0.0, 0.0, 0.0, 0.50))
 	# Main carved basalt fill
 	canvas.draw_colored_polygon(pts, bg)
-	# Subtle upper masonry face band (warm lit basalt crown vs darker carved base)
+	# Subtle upper masonry face band + diagonal carved basalt chisel grain lines
 	var split_y := y0 + rect.size.y * 0.44
-	canvas.draw_rect(Rect2(x0 + 2.0, y0 + 1.2, maxf(2.0, rect.size.x - 4.0), maxf(1.0, split_y - y0 - 1.2)), Color(1.0, 0.94, 0.80, 0.045))
+	canvas.draw_rect(Rect2(x0 + 2.0, y0 + 1.2, maxf(2.0, rect.size.x - 4.0), maxf(1.0, split_y - y0 - 1.2)), Color(1.0, 0.94, 0.80, 0.05))
+	var grain_x := x0 + 18.0
+	while grain_x < x1 - 14.0:
+		canvas.draw_line(Vector2(grain_x, y0 + 2.2), Vector2(grain_x + 5.0, y1 - 2.2), Color(1.0, 0.92, 0.76, 0.028), 0.7)
+		grain_x += 18.0
+	# Subtle ornate corner filigree brackets on the inner chamfered shoulder
+	if is_left_side:
+		canvas.draw_line(Vector2(x1 - 7.5, y0 + 1.8), Vector2(x1 - 2.0, y0 + 1.8), Color(1.0, 0.88, 0.56, 0.45), 0.8)
+		canvas.draw_line(Vector2(x1 - 2.0, y0 + 1.8), Vector2(x1 - 2.0, y0 + 6.5), Color(1.0, 0.88, 0.56, 0.45), 0.8)
+	else:
+		canvas.draw_line(Vector2(x0 + 2.0, y0 + 1.8), Vector2(x0 + 7.5, y0 + 1.8), Color(1.0, 0.88, 0.56, 0.45), 0.8)
+		canvas.draw_line(Vector2(x0 + 2.0, y0 + 1.8), Vector2(x0 + 2.0, y0 + 6.5), Color(1.0, 0.88, 0.56, 0.45), 0.8)
 	# Inner carved stone top bevel highlight & dark lower undercut
 	canvas.draw_line(Vector2(x0 + 3.0, y0 + 1.1), Vector2(x1 - 3.0, y0 + 1.1), Color(1.0, 0.90, 0.66, 0.18), 1.0)
 	canvas.draw_line(Vector2(x0 + (3.0 if is_left_side else bev + 1.0), y1 - 1.1), Vector2(x1 - (bev + 1.0 if is_left_side else 3.0), y1 - 1.1), Color(0.02, 0.02, 0.04, 0.56), 1.0)
@@ -7125,16 +7269,25 @@ func _draw_segmented_hp_bar(canvas: CanvasItem, bar_x: float, bar_y: float, bar_
 		# Subtle luminous leading edge cap at HP boundary
 		if ratio < 0.992 and fw > 2.0:
 			canvas.draw_line(Vector2(bar_x + fw - 0.5, bar_y + 0.5), Vector2(bar_x + fw - 0.5, bar_y + bar_h - 0.5), Color(1.0, 0.98, 0.86, 0.72), 0.8)
-	# Crisp segmented tick dividers (5 ticks, or custom boss segments)
+	# Crisp segmented tick dividers (5 major ticks + fine 10-step minor notches + low-HP crimson warning pulse!)
+	if ratio > 0.005 and ratio <= 0.22:
+		var lp := 0.35 + 0.65 * (0.5 + 0.5 * sin(_anim_time * 9.0))
+		canvas.draw_rect(Rect2(bar_x - 0.6, bar_y - 0.6, bar_w + 1.2, bar_h + 1.2), Color(1.0, 0.24, 0.20, 0.42 * lp), false, 1.0)
 	var ticks: int = boss_segments if boss_segments > 1 else 5
-	var tick_col := Color(0.03, 0.04, 0.06, 0.94 if boss_segments > 1 else 0.48)
-	var tick_w := 1.2 if boss_segments > 1 else 0.75
+	var tick_col := Color(0.03, 0.04, 0.06, 0.94 if boss_segments > 1 else 0.52)
+	var tick_w := 1.2 if boss_segments > 1 else 0.8
 	for ti in range(1, ticks):
 		var tx: float = bar_x + (bar_w * float(ti) / float(ticks))
 		canvas.draw_line(Vector2(tx, bar_y), Vector2(tx, bar_y + bar_h), tick_col, tick_w)
-	# Carved bronze micro-bezel around HP trough
-	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.68, 0.54, 0.30, 0.66), false, 0.7)
-	canvas.draw_line(Vector2(bar_x, bar_y + bar_h + 0.4), Vector2(bar_x + bar_w, bar_y + bar_h + 0.4), Color(0.95, 0.82, 0.52, 0.18), 0.6)
+	if boss_segments <= 1 and bar_w >= 60.0:
+		for mi in range(1, 10, 2):
+			var mx: float = bar_x + (bar_w * float(mi) / 10.0)
+			canvas.draw_line(Vector2(mx, bar_y + bar_h - 1.6), Vector2(mx, bar_y + bar_h), Color(0.03, 0.04, 0.06, 0.34), 0.6)
+	# Carved bronze micro-bezel around HP trough + corner end-caps
+	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.74, 0.58, 0.34, 0.72), false, 0.75)
+	canvas.draw_rect(Rect2(bar_x - 0.5, bar_y - 0.5, 1.3, 1.3), Color("#F4A236"))
+	canvas.draw_rect(Rect2(bar_x + bar_w - 0.8, bar_y - 0.5, 1.3, 1.3), Color("#F4A236"))
+	canvas.draw_line(Vector2(bar_x, bar_y + bar_h + 0.4), Vector2(bar_x + bar_w, bar_y + bar_h + 0.4), Color(0.95, 0.82, 0.52, 0.22), 0.6)
 
 
 func _draw_rounded_glass_card(canvas: CanvasItem, rect: Rect2, radius: int, bg: Color, border: Color, border_w: int = 1) -> void:
@@ -7362,12 +7515,19 @@ func _draw_circular_portrait_badge(canvas: CanvasItem, center: Vector2, radius: 
 	canvas.draw_arc(center, radius + 0.5, 0.0, TAU, 36, Color(0.04, 0.04, 0.06, 0.94), 0.9, true)
 	canvas.draw_arc(center, radius - 0.1, 0.0, TAU, 36, eff_rim, 1.5, true)
 	canvas.draw_arc(center, radius - 1.3, -PI * 0.85, -PI * 0.15, 16, Color(0.70, 0.97, 1.0, 0.65) if (b != null and b.is_shiny) else Color(1.0, 0.92, 0.68, 0.45), 0.8, true)
-	# Subtle hammered-bronze cardinal stud rivets around portrait ring (both 1v1 and 2v2 portraits!)
-	var stud_r := 0.95 if radius >= 10.0 else 0.65
+	# Subtle hammered-bronze cardinal stud rivets + diagonal compass micro-notches around portrait ring!
+	var stud_r := 1.05 if radius >= 10.0 else 0.68
 	var stud_c := ShinyVisuals.SHINY_CYAN_COLOR if (b != null and b.is_shiny) else (Color("#F4A236") if radius >= 10.0 else rim_col.lightened(0.28))
 	for ang in [0.0, PI * 0.5, PI, PI * 1.5]:
 		var sp := center + Vector2(cos(ang), sin(ang)) * (radius - 0.1)
+		canvas.draw_circle(sp, stud_r + 0.35, Color("#24170B"))
 		canvas.draw_circle(sp, stud_r, stud_c)
+		canvas.draw_circle(sp + Vector2(-0.25, -0.25), stud_r * 0.42, Color("#FFF8D4"))
+	if radius >= 10.0:
+		for d_ang in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]:
+			var p0 := center + Vector2(cos(d_ang), sin(d_ang)) * (radius - 1.1)
+			var p1 := center + Vector2(cos(d_ang), sin(d_ang)) * (radius + 0.5)
+			canvas.draw_line(p0, p1, Color("#D8A656"), 0.8)
 
 
 var _stat_stage_snapshot_cache: Dictionary = {}
@@ -8210,67 +8370,103 @@ func _make_settings_gear_icon() -> ImageTexture:
 
 
 func _make_primal_flame_icon() -> ImageTexture:
-	## Crisp 9x9 pixel-art glowing fossil-flame emblem with 1px dark basalt outline so it pops cleanly over molten amber fill.
-	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	## Rich 12x12 multi-tone pixel-art glowing primal fossil-flame crest with dark outline & bright ember core!
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var ink := Color(0.08, 0.06, 0.09, 0.96)
-	var mid := Color(1.0, 0.58, 0.14, 1.0)
-	var hi := Color(1.0, 0.97, 0.68, 1.0)
-	# Outer dark crisp outline for instant contrast against both dark stone & glowing amber liquid
-	for p in [Vector2i(4, 0), Vector2i(3, 1), Vector2i(5, 1), Vector2i(2, 2), Vector2i(6, 2), Vector2i(1, 3), Vector2i(7, 3), Vector2i(1, 4), Vector2i(7, 4), Vector2i(1, 5), Vector2i(7, 5), Vector2i(2, 6), Vector2i(6, 6), Vector2i(3, 7), Vector2i(4, 7), Vector2i(5, 7)]:
-		img.set_pixel(p.x, p.y, ink)
-	for p in [Vector2i(4, 1), Vector2i(3, 2), Vector2i(5, 2), Vector2i(2, 3), Vector2i(3, 3), Vector2i(5, 3), Vector2i(6, 3), Vector2i(2, 4), Vector2i(6, 4), Vector2i(2, 5), Vector2i(6, 5), Vector2i(3, 6), Vector2i(5, 6)]:
-		img.set_pixel(p.x, p.y, mid)
-	for p in [Vector2i(4, 2), Vector2i(4, 3), Vector2i(3, 4), Vector2i(4, 4), Vector2i(5, 4), Vector2i(3, 5), Vector2i(4, 5), Vector2i(5, 5), Vector2i(4, 6)]:
-		img.set_pixel(p.x, p.y, hi)
+	var rows := PackedStringArray([
+		"000001100000",
+		"000012210000",
+		"000123321000",
+		"001234432100",
+		"012345432210",
+		"012455543210",
+		"123456543221",
+		"123456543221",
+		"012345432210",
+		"001234322100",
+		"000122221000",
+		"000011110000",
+	])
+	var pal := {
+		"1": Color("#1A1014"),
+		"2": Color("#B83A10"),
+		"3": Color("#F06E18"),
+		"4": Color("#F8B432"),
+		"5": Color("#FFF094"),
+		"6": Color("#FFFFE8"),
+	}
+	for y in range(12):
+		for x in range(12):
+			var ch := rows[y][x]
+			if pal.has(ch):
+				img.set_pixel(x, y, pal[ch] as Color)
 	return ImageTexture.create_from_image(img)
 
 
 func _make_dodge_dash_icon() -> ImageTexture:
-	## Crisp 9x9 pixel-art double kinetic dash-arrow icon for the DDG button.
-	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	## Rich 12x12 multi-tone pixel-art kinetic double-chevron dash emblem with dark outline & cyan energy trail!
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var dk := Color(0.14, 0.42, 0.66, 1.0)
-	var mid := Color(0.36, 0.86, 1.0, 1.0)
-	var hi := Color(0.92, 0.99, 1.0, 1.0)
-	# Trailing wind lines
-	for p in [Vector2i(0, 3), Vector2i(1, 3), Vector2i(0, 5), Vector2i(1, 5)]:
-		img.set_pixel(p.x, p.y, dk)
-	# First chevron
-	for p in [Vector2i(2, 2), Vector2i(3, 3), Vector2i(4, 4), Vector2i(3, 5), Vector2i(2, 6)]:
-		img.set_pixel(p.x, p.y, mid)
-	# Leading bold dash arrow
-	for p in [Vector2i(5, 1), Vector2i(6, 2), Vector2i(7, 3), Vector2i(8, 4), Vector2i(7, 5), Vector2i(6, 6), Vector2i(5, 7)]:
-		img.set_pixel(p.x, p.y, mid)
-	for p in [Vector2i(5, 2), Vector2i(6, 3), Vector2i(7, 4), Vector2i(6, 5), Vector2i(5, 6), Vector2i(2, 4), Vector2i(3, 4)]:
-		img.set_pixel(p.x, p.y, hi)
+	var rows := PackedStringArray([
+		"000000110000",
+		"000110131000",
+		"001231143100",
+		"012342144310",
+		"122343134431",
+		"133444145541",
+		"133444145541",
+		"122343134431",
+		"012342144310",
+		"001231143100",
+		"000110131000",
+		"000000110000",
+	])
+	var pal := {
+		"1": Color("#0B1622"),
+		"2": Color("#1C6494"),
+		"3": Color("#38B8F0"),
+		"4": Color("#8CE8FF"),
+		"5": Color("#F0FDFF"),
+	}
+	for y in range(12):
+		for x in range(12):
+			var ch := rows[y][x]
+			if pal.has(ch):
+				img.set_pixel(x, y, pal[ch] as Color)
 	return ImageTexture.create_from_image(img)
 
 
 func _make_guard_shield_icon() -> ImageTexture:
-	## Crisp 9x9 pixel-art bronze-rimmed heater shield icon for the GRD button.
-	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	## Rich 12x12 multi-tone pixel-art hammered-bronze & brushed-steel heater shield with central amber boss!
+	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
-	var rim := Color(0.88, 0.72, 0.36, 1.0)
-	var steel := Color(0.56, 0.72, 0.88, 1.0)
-	var hi := Color(0.90, 0.96, 1.0, 1.0)
-	var dk := Color(0.16, 0.22, 0.32, 1.0)
-	# Shield outer hammered bronze rim
-	for p in [Vector2i(2, 1), Vector2i(3, 1), Vector2i(4, 0), Vector2i(5, 1), Vector2i(6, 1), Vector2i(1, 2), Vector2i(7, 2), Vector2i(1, 3), Vector2i(7, 3), Vector2i(1, 4), Vector2i(7, 4), Vector2i(2, 5), Vector2i(6, 5), Vector2i(2, 6), Vector2i(6, 6), Vector2i(3, 7), Vector2i(5, 7), Vector2i(4, 8)]:
-		img.set_pixel(p.x, p.y, rim)
-	# Brushed steel body
-	for y in range(2, 7):
-		for x in range(2, 7):
-			if (y == 5 or y == 6) and (x == 2 or x == 6):
-				continue
-			img.set_pixel(x, y, hi if (x <= 3 and y <= 4) else steel)
-	# Subtle center boss ridge & bottom dark edge
-	img.set_pixel(4, 2, hi)
-	img.set_pixel(4, 3, rim)
-	img.set_pixel(4, 4, rim)
-	img.set_pixel(4, 5, dk)
-	img.set_pixel(4, 6, dk)
-	img.set_pixel(4, 7, steel)
+	var rows := PackedStringArray([
+		"000011110000",
+		"001123321100",
+		"012344532210",
+		"013455543210",
+		"013456643210",
+		"012446642210",
+		"001345532100",
+		"001234432100",
+		"000123321000",
+		"000012210000",
+		"000001100000",
+		"000000000000",
+	])
+	var pal := {
+		"1": Color("#141218"),
+		"2": Color("#9A6B30"),
+		"3": Color("#E4B658"),
+		"4": Color("#6488AE"),
+		"5": Color("#B6D4EE"),
+		"6": Color("#FFF4B2"),
+	}
+	for y in range(12):
+		for x in range(12):
+			var ch := rows[y][x]
+			if pal.has(ch):
+				img.set_pixel(x, y, pal[ch] as Color)
 	return ImageTexture.create_from_image(img)
 
 
