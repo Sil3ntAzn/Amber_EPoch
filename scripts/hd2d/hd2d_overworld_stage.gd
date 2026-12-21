@@ -782,48 +782,81 @@ func _build_tilemap_water_surfaces() -> void:
 	var is_void := zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]
 	var is_ice := zone_ref.zone_id in ["frosthearth", "glacier_vault"]
 	var is_prism := zone_ref.zone_id in ["prism_shoreline", "splice_port", "helix_atoll"]
-	var wmat := StandardMaterial3D.new()
-	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	wmat.roughness = 0.22 if not is_lava else 0.35
-	wmat.metallic = 0.14
-	if is_lava:
-		wmat.albedo_color = Color("#E8581C")
-		wmat.emission_enabled = true
-		wmat.emission = Color("#FF6A1E")
-		wmat.emission_energy_multiplier = 1.45
-	elif is_void:
-		wmat.albedo_color = Color("#341B58")
-		wmat.emission_enabled = true
-		wmat.emission = Color("#7A32CC")
-		wmat.emission_energy_multiplier = 0.85
-	elif is_ice:
-		wmat.albedo_color = Color("#347BA8")
-		wmat.emission_enabled = true
-		wmat.emission = Color("#58B8E8")
-		wmat.emission_energy_multiplier = 0.28
-	elif is_prism:
-		wmat.albedo_color = Color("#1E90B0")
-		wmat.emission_enabled = true
-		wmat.emission = Color("#46D4EE")
-		wmat.emission_energy_multiplier = 0.24
-	else:
-		wmat.albedo_color = Color("#246E84")
-		wmat.emission_enabled = true
-		wmat.emission = Color("#2A7A8E")
-		wmat.emission_energy_multiplier = 0.16
-	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_ripple_hd2d.png")
-	if wtex != null:
-		wmat.albedo_texture = wtex
-		wmat.uv1_triplanar = true
-		wmat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	var is_marsh := zone_ref.zone_id in ["bogstilt", "fernwood_canopy", "route_rest_canopy", "route_rest_mirewatch", "fernhollow", "ochrebasin"]
 
+	# Build real animated HD-2D water shader material (fallback to crisp water_bw2.png) — zero flat untextured cyan boxes!
+	var wmat: Material = null
+	var sh := load(HD2DEnvironment.WATER_SHADER_PATH) as Shader
+	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
+	if sh != null and not is_lava:
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		if wtex != null:
+			sm.set_shader_parameter("water_tex", wtex)
+		sm.set_shader_parameter("uv_scale", Vector2(1.0, 1.0))
+		if is_void:
+			sm.set_shader_parameter("deep_color", Color(0.10, 0.05, 0.22))
+			sm.set_shader_parameter("shallow_color", Color(0.32, 0.14, 0.58))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.76, 0.52, 1.00))
+			sm.set_shader_parameter("sparkle_strength", 0.78)
+		elif is_ice:
+			sm.set_shader_parameter("deep_color", Color(0.08, 0.26, 0.44))
+			sm.set_shader_parameter("shallow_color", Color(0.24, 0.58, 0.80))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.84, 0.96, 1.00))
+			sm.set_shader_parameter("sparkle_strength", 0.76)
+		elif is_prism:
+			sm.set_shader_parameter("deep_color", Color(0.05, 0.28, 0.42))
+			sm.set_shader_parameter("shallow_color", Color(0.14, 0.62, 0.74))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.76, 0.96, 1.00))
+			sm.set_shader_parameter("sparkle_strength", 0.82)
+		elif is_marsh:
+			sm.set_shader_parameter("deep_color", Color(0.05, 0.22, 0.28))
+			sm.set_shader_parameter("shallow_color", Color(0.12, 0.44, 0.46))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.62, 0.86, 0.78))
+			sm.set_shader_parameter("sparkle_strength", 0.58)
+		else:
+			sm.set_shader_parameter("deep_color", Color(0.05, 0.25, 0.39))
+			sm.set_shader_parameter("shallow_color", Color(0.14, 0.50, 0.60))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.68, 0.86, 0.94))
+			sm.set_shader_parameter("sparkle_strength", 0.68)
+		wmat = sm
+	else:
+		var std_w := StandardMaterial3D.new()
+		std_w.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		std_w.roughness = 0.26 if not is_lava else 0.34
+		std_w.metallic = 0.12
+		if is_lava:
+			std_w.albedo_color = Color("#E8581C")
+			std_w.emission_enabled = true
+			std_w.emission = Color("#FF6A1E")
+			std_w.emission_energy_multiplier = 1.42
+		else:
+			std_w.albedo_color = Color("#267C96")
+			std_w.emission_enabled = true
+			std_w.emission = Color("#3A96B0")
+			std_w.emission_energy_multiplier = 0.22
+		if wtex != null:
+			std_w.albedo_texture = wtex
+			std_w.uv1_triplanar = true
+			std_w.uv1_scale = Vector3(0.45, 0.45, 0.45)
+		wmat = std_w
+
+	var rim_tint := Color(0.28, 0.22, 0.22) if is_lava else (
+		Color(0.68, 0.78, 0.86) if is_ice else (
+			Color(0.32, 0.24, 0.44) if is_void else Color(0.40, 0.46, 0.38)
+		)
+	)
 	var rim_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/cliff_rock_bw2.png",
-		Color(0.28, 0.22, 0.22) if is_lava else Color(0.42, 0.48, 0.46),
+		rim_tint,
 		Vector3(0.8, 0.8, 1.0),
 		0.92,
 		true
 	)
+
+	var foam_added: int = 0
+	var reed_added: int = 0
+	var pad_added: int = 0
 	for ty in range(zone_ref.map_tiles_h):
 		var run_start := -1
 		for tx in range(zone_ref.map_tiles_w + 1):
@@ -834,15 +867,56 @@ func _build_tilemap_water_surfaces() -> void:
 				var run_len := tx - run_start
 				var wx := float(run_start) + float(run_len) * 0.5
 				var wz := float(ty) + 0.5
-				HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.18, 0.04, 1.18), Vector3(wx, 0.010, wz), rim_mat, false)
+				HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.20, 0.04, 1.20), Vector3(wx, 0.010, wz), rim_mat, false)
 				var wp := MeshInstance3D.new()
 				var wpm := PlaneMesh.new()
-				wpm.size = Vector2(float(run_len) + 0.04, 1.04)
+				wpm.size = Vector2(float(run_len) + 0.08, 1.08)
 				wp.mesh = wpm
-				wp.position = Vector3(wx, 0.036, wz)
-				wp.material_override = wmat
+				wp.position = Vector3(wx, 0.042, wz)
+				if wmat is ShaderMaterial:
+					var row_mat := (wmat as ShaderMaterial).duplicate() as ShaderMaterial
+					row_mat.set_shader_parameter("uv_scale", Vector2(maxf(0.8, float(run_len) * 0.42), 0.48))
+					wp.material_override = row_mat
+				else:
+					wp.material_override = wmat
 				wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				add_child(wp)
+
+				# Naturalize land-adjacent water shorelines with animated shore foam, reeds, lilypads & mossy pebbles!
+				for cx_i in range(run_start, tx):
+					var c_pos := Vector2i(cx_i, ty)
+					var land_w := (cx_i > 0) and (not water_cells.has(Vector2i(cx_i - 1, ty)))
+					var land_e := (cx_i < zone_ref.map_tiles_w - 1) and (not water_cells.has(Vector2i(cx_i + 1, ty)))
+					var land_n := (ty > 0) and (not water_cells.has(Vector2i(cx_i, ty - 1)))
+					var land_s := (ty < zone_ref.map_tiles_h - 1) and (not water_cells.has(Vector2i(cx_i, ty + 1)))
+					var is_edge := land_w or land_e or land_n or land_s
+					var h_hash := (cx_i * 73 + ty * 139) % 100
+					var px := float(cx_i) + 0.5
+					var pz := float(ty) + 0.5
+					if is_edge and not is_lava and foam_added < 72:
+						if land_w and (ty % 2 == 0):
+							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(float(cx_i) + 0.14, 0.056, pz), 1.45, 0.36, 90.0, float(ty) * 0.45))
+							foam_added += 1
+						elif land_e and (ty % 2 == 0):
+							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(float(cx_i + 1) - 0.14, 0.056, pz), 1.45, 0.36, 90.0, float(ty) * 0.45 + 0.8))
+							foam_added += 1
+						elif land_n and (cx_i % 2 == 0):
+							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(px, 0.056, float(ty) + 0.14), 1.45, 0.36, 0.0, float(cx_i) * 0.45))
+							foam_added += 1
+						elif land_s and (cx_i % 2 == 0):
+							add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(px, 0.056, float(ty + 1) - 0.14), 1.45, 0.36, 0.0, float(cx_i) * 0.45 + 1.1))
+							foam_added += 1
+					if is_edge and not is_lava and not is_void and reed_added < 34 and (h_hash < 22):
+						var ox := -0.34 if land_w else (0.34 if land_e else 0.0)
+						var oz := -0.34 if land_n else (0.34 if land_s else 0.0)
+						if is_ice:
+							add_child(HD2DEnvironment.build_pixel_rock_debris(Vector3(px + ox, 0.02, pz + oz), h_hash, 0.68, Color(0.74, 0.88, 0.96)))
+						else:
+							add_child(HD2DEnvironment.build_shore_reeds(Vector3(px + ox, 0.02, pz + oz), 0.86 + float(h_hash % 3) * 0.08, h_hash % 3, float(h_hash) * 0.15))
+						reed_added += 1
+					elif (not is_edge) and is_marsh and pad_added < 26 and (h_hash < 11):
+						add_child(HD2DEnvironment.build_lily_pad_sprite(Vector3(px, 0.052, pz), (h_hash % 3 == 0), 0.85 + float(h_hash % 3) * 0.12))
+						pad_added += 1
 				run_start = -1
 
 
@@ -7975,70 +8049,298 @@ func _build_3d_progression_gate(gate: ProgressionGate) -> Node3D:
 	return root
 
 
+func _add_plaza_ammonite_medallion(center_pos: Vector3, size_m: float = 4.6) -> void:
+	var mosaic := MeshInstance3D.new()
+	var mpm := PlaneMesh.new()
+	mpm.size = Vector2(size_m, size_m)
+	mosaic.mesh = mpm
+	mosaic.position = Vector3(center_pos.x, 0.072, center_pos.z)
+	mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
+	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mosaic)
+
+
 func _build_extended_biome_hd2d_setpieces() -> void:
-	## Bespoke HD-2D lighting & landmark accents for the 14 newly promoted route, summit & Fusion Archipelago zones.
+	## Rich, biome-authentic HD-2D plaza focal landmarks, architectural ruins, braziers, lanterns,
+	## benches, flowerbeds, crystal spires, crates, mossy stones & volumetric godrays for EVERY
+	## town, route, summit & Fusion Archipelago zone — bringing the entire region up to flagship polish!
 	if zone_ref == null:
 		return
 	var cx := float(zone_ref.map_tiles_w) * 0.5
 	var cz := float(zone_ref.map_tiles_h) * 0.5
 	match zone_ref.zone_id:
-		"epoch_citadel", "kpg_central_spire":
+		"bogstilt":
+			# Jurassic Stilt-Marsh Village (52x36) — Ammonite Plaza Mosaic, glowing marsh lanterns, benches, wildflowers, ferns & sunlit mist!
+			_add_plaza_ammonite_medallion(Vector3(26.0, 0.0, 19.6), 4.6)
+			for bp in [
+				[Vector3(22.2, 0.06, 17.6), 0.0],
+				[Vector3(29.8, 0.06, 21.8), 180.0],
+			]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for flp in [
+				Vector3(21.4, 0.0, 14.0), Vector3(30.6, 0.0, 14.0),
+				Vector3(17.4, 0.0, 21.6), Vector3(34.6, 0.0, 21.6),
+				Vector3(20.6, 0.0, 25.0), Vector3(31.4, 0.0, 25.0),
+			]:
+				add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
+			for fp in [
+				Vector3(18.5, 0.0, 13.0), Vector3(32.5, 0.0, 13.2),
+				Vector3(16.0, 0.0, 18.2), Vector3(36.0, 0.0, 18.2),
+				Vector3(17.5, 0.0, 24.4), Vector3(34.5, 0.0, 24.4),
+			]:
+				add_child(HD2DEnvironment.build_3d_fern_or_tree(fp, false, 1.14))
+			for lp in [Vector3(23.5, 0.0, 12.6), Vector3(28.5, 0.0, 12.6)]:
+				add_child(HD2DEnvironment.build_carved_stone_lantern(lp, 0.96, false))
+			for cr in [[Vector3(18.2, 0.0, 20.6), 12.0], [Vector3(33.4, 0.0, 17.2), -14.0]]:
+				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
+			for mp in [Vector3(24.0, 0.066, 15.2), Vector3(28.0, 0.066, 15.2), Vector3(23.4, 0.066, 22.8), Vector3(28.6, 0.066, 22.8)]:
+				add_child(HD2DEnvironment.build_mossy_stepping_stone(mp, 0.84, mp.x > 26.0, true))
+			for bp2 in [Vector3(16.8, 0.0, 12.0), Vector3(35.8, 0.0, 25.8)]:
+				add_child(HD2DEnvironment.build_mossy_basalt_boulder(bp2, 0.92, int(bp2.x) % 4))
+			for sh_p in [Vector3(26.0, 6.2, 18.5), Vector3(21.5, 5.8, 22.0)]:
+				var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(14.0, -22.0, -24.0), Color("#E8FFB8"), 0.11)
+				add_child(sh)
+				_volumetric_godrays.append(sh)
+
+		"ashcradle":
+			# Volcanic Forge Town (50x36) — Scorched Ammonite Plaza, flickering stone braziers, basalt-amber outcrops, crystals & forge crates!
+			_add_plaza_ammonite_medallion(Vector3(25.0, 0.0, 19.6), 4.6)
 			for bpos in [
-				Vector3(cx - 5.2, 0.0, cz - 6.0), Vector3(cx + 5.2, 0.0, cz - 6.0),
-				Vector3(cx - 5.2, 0.0, cz + 4.0), Vector3(cx + 5.2, 0.0, cz + 4.0),
+				Vector3(21.4, 0.0, 16.8), Vector3(28.6, 0.0, 16.8),
+				Vector3(21.4, 0.0, 22.0), Vector3(28.6, 0.0, 22.0),
 			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.05, true))
-				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(bpos.x, 0.016, bpos.z), Vector2(1.4, 1.0), 0.48)
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 0.98, true))
+			for bp in [
+				[Vector3(19.2, 0.06, 20.8), 90.0],
+				[Vector3(30.8, 0.06, 20.8), -90.0],
+			]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for hbp in [
+				Vector3(16.4, 0.0, 13.6), Vector3(33.6, 0.0, 13.6),
+				Vector3(16.6, 0.0, 24.4), Vector3(33.4, 0.0, 24.4),
+			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(hbp, 0.96, true))
+				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(hbp.x, 0.016, hbp.z + 0.2), Vector2(2.4, 1.6), 0.48)
+			for acp in [Vector3(18.6, 0.0, 17.8), Vector3(31.4, 0.0, 17.8), Vector3(20.0, 0.0, 24.8), Vector3(30.0, 0.0, 24.8)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(acp, 0.88, true))
+			for cr in [[Vector3(17.8, 0.0, 21.4), 16.0], [Vector3(32.2, 0.0, 21.2), -14.0]]:
+				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
+			for rdi in range(6):
+				var rp := Vector3(17.0 + float(rdi) * 3.2, 0.0, 14.4 if rdi % 2 == 0 else 25.4)
+				add_child(HD2DEnvironment.build_pixel_rock_debris(rp, 20 + rdi, 0.78, Color(0.46, 0.32, 0.26)))
+			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.0, 6.4, 18.6), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB46A"), 0.10)
+			add_child(ash_sh)
+			_volumetric_godrays.append(ash_sh)
+
+		"frosthearth":
+			# Glacial Ridge Village (52x36) — Warm Hearth Braziers, Stone Lanterns, Frost-Dusted Pines, Crystal Shards & Alpine Sunbeams!
+			_add_plaza_ammonite_medallion(Vector3(26.0, 0.0, 19.6), 4.6)
+			for bpos in [
+				Vector3(22.2, 0.0, 16.8), Vector3(29.8, 0.0, 16.8),
+				Vector3(21.6, 0.0, 21.8), Vector3(30.4, 0.0, 21.8),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 0.98, true))
+			for bp in [
+				[Vector3(23.8, 0.06, 15.8), 0.0],
+				[Vector3(32.2, 0.06, 20.4), -90.0],
+			]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for tp in [
+				Vector3(17.2, 0.0, 12.6), Vector3(34.8, 0.0, 12.6),
+				Vector3(17.6, 0.0, 24.4), Vector3(34.4, 0.0, 24.4),
+				Vector3(20.6, 0.0, 26.0), Vector3(31.4, 0.0, 26.0),
+			]:
+				_spawn_tracked_tree("triassic_pine", tp, 0.94, 740 + int(tp.x), Color(0.76, 0.90, 1.00))
+			for icp in [Vector3(18.6, 0.0, 17.6), Vector3(33.4, 0.0, 17.6), Vector3(23.0, 0.0, 13.0), Vector3(29.0, 0.0, 13.0)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(icp, 0.86, false))
+				var il := OmniLight3D.new()
+				il.light_color = Color("#7CE4FF")
+				il.light_energy = 1.05
+				il.omni_range = 4.6
+				il.position = icp + Vector3(0.0, 1.2, 0.0)
+				add_child(il)
+			for cr in [[Vector3(18.4, 0.0, 21.8), 10.0], [Vector3(33.2, 0.0, 21.8), -12.0]]:
+				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
+			var frost_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 6.6, 18.8), 3.0, 7.6, Vector3(12.0, -24.0, -24.0), Color("#D8F4FF"), 0.10)
+			add_child(frost_sh)
+			_volumetric_godrays.append(frost_sh)
+
+		"geyserwind_hall":
+			# Thermal Worldhearth Sanctuary (48x34) — Grand Medallion, Ruined Temple Columns, Geyser Steam Plumes, Braziers & Crystals!
+			_add_plaza_ammonite_medallion(Vector3(24.0, 0.0, 20.2), 4.8)
+			for cpos in [
+				Vector3(18.6, 0.0, 14.4), Vector3(29.4, 0.0, 14.4),
+				Vector3(18.6, 0.0, 25.0), Vector3(29.4, 0.0, 25.0),
+			]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.75, true))
+				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(cpos.x, 0.016, cpos.z), Vector2(1.6, 1.2), 0.48)
+			for bpos in [
+				Vector3(20.6, 0.0, 17.2), Vector3(27.4, 0.0, 17.2),
+				Vector3(20.6, 0.0, 23.2), Vector3(27.4, 0.0, 23.2),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.02, true))
+			for vp in [Vector3(15.6, 0.0, 14.8), Vector3(32.4, 0.0, 14.8), Vector3(16.2, 0.0, 25.6), Vector3(31.8, 0.0, 25.6)]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(vp, 0.92, true))
+				add_child(HD2DEnvironment.build_chimney_smoke_gpu(vp + Vector3(0.0, 0.65, 0.0), 1.15, true))
+			for bp in [[Vector3(19.6, 0.06, 21.6), 90.0], [Vector3(28.4, 0.06, 21.6), -90.0]]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for pfp in [Vector3(21.4, 0.06, 14.2), Vector3(26.6, 0.06, 14.2)]:
+				add_child(HD2DEnvironment.build_3d_potted_fern(pfp, 0.84))
+			var gw_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.0, 6.8, 19.6), 3.2, 8.0, Vector3(12.0, -22.0, -24.0), Color("#FFE4A4"), 0.12)
+			add_child(gw_sh)
+			_volumetric_godrays.append(gw_sh)
+
+		"drakeperch":
+			# Cretaceous Dragon-Ridge Town (54x36) — Iconic Fossil Ribcage Arch, Crest Medallion, Braziers, Benches, Crystals & Sunbeams!
+			_add_plaza_ammonite_medallion(Vector3(27.0, 0.0, 19.6), 4.8)
+			add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(27.0, 0.0, 13.6), 5.2, 4.1))
+			for bpos in [
+				Vector3(23.2, 0.0, 16.8), Vector3(30.8, 0.0, 16.8),
+				Vector3(22.4, 0.0, 21.8), Vector3(31.6, 0.0, 21.8),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.0, true))
+			for bp in [[Vector3(20.6, 0.06, 20.4), 90.0], [Vector3(33.4, 0.06, 20.4), -90.0]]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for cpos in [Vector3(19.2, 0.0, 14.0), Vector3(34.8, 0.0, 14.0)]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.55, true))
+			for pfp in [Vector3(24.0, 0.06, 15.0), Vector3(30.0, 0.06, 15.0), Vector3(24.0, 0.06, 24.4), Vector3(30.0, 0.06, 24.4)]:
+				add_child(HD2DEnvironment.build_3d_potted_fern(pfp, 0.84))
+			for cr in [[Vector3(18.6, 0.0, 21.8), 14.0], [Vector3(35.2, 0.0, 21.8), -16.0]]:
+				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
+			var dp_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(27.0, 6.8, 19.0), 3.2, 8.0, Vector3(12.0, -24.0, -24.0), Color("#FFE2A8"), 0.11)
+			add_child(dp_sh)
+			_volumetric_godrays.append(dp_sh)
+
+		"epoch_citadel", "kpg_central_spire":
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz + 1.0), 5.0)
+			for bpos in [
+				Vector3(cx - 5.2, 0.0, cz - 5.4), Vector3(cx + 5.2, 0.0, cz - 5.4),
+				Vector3(cx - 5.2, 0.0, cz + 4.4), Vector3(cx + 5.2, 0.0, cz + 4.4),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.06, true))
+			for cpos in [
+				Vector3(cx - 7.6, 0.0, cz - 4.0), Vector3(cx + 7.6, 0.0, cz - 4.0),
+				Vector3(cx - 7.6, 0.0, cz + 3.8), Vector3(cx + 7.6, 0.0, cz + 3.8),
+			]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.95, true))
+				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(cpos.x, 0.016, cpos.z), Vector2(1.7, 1.25), 0.50)
+			for acp in [Vector3(cx - 8.6, 0.0, cz + 0.2), Vector3(cx + 8.6, 0.0, cz + 0.2)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(acp, 1.04, true))
 			add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(cx, 0.0, 5.2), 5.4, 4.0))
+			for sh_p in [Vector3(cx, 7.2, cz), Vector3(cx - 4.2, 6.6, cz - 2.4)]:
+				var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 3.0, 8.2, Vector3(12.0, -22.0, -24.0), Color("#FFE2A0"), 0.12)
+				add_child(sh)
+				_volumetric_godrays.append(sh)
+
 		"storm_glass_lattice":
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.6)
 			for spos in [
-				Vector3(cx - 10.5, 0.0, cz - 6.5), Vector3(cx + 10.5, 0.0, cz - 6.5),
-				Vector3(cx - 11.0, 0.0, cz + 7.5), Vector3(cx + 11.0, 0.0, cz + 7.5),
+				Vector3(cx - 9.5, 0.0, cz - 6.0), Vector3(cx + 9.5, 0.0, cz - 6.0),
+				Vector3(cx - 9.8, 0.0, cz + 6.5), Vector3(cx + 9.8, 0.0, cz + 6.5),
+				Vector3(cx - 6.4, 0.0, cz + 1.0), Vector3(cx + 6.4, 0.0, cz + 1.0),
 			]:
-				add_child(HD2DEnvironment.build_amber_crystal_cluster(spos, 1.15, true))
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(spos, 1.12, true))
 				var sl := OmniLight3D.new()
 				sl.light_color = Color("#58DCFF")
-				sl.light_energy = 1.35
-				sl.omni_range = 6.2
-				sl.position = spos + Vector3(0.0, 1.6, 0.0)
+				sl.light_energy = 1.25
+				sl.omni_range = 5.8
+				sl.position = spos + Vector3(0.0, 1.5, 0.0)
 				add_child(sl)
+			for cpos in [Vector3(cx - 7.4, 0.0, cz - 3.6), Vector3(cx + 7.4, 0.0, cz - 3.6)]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.70, true))
+			var sg_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 7.0, cz - 1.0), 3.0, 8.2, Vector3(12.0, -20.0, -24.0), Color("#8CEEFF"), 0.12)
+			add_child(sg_sh)
+			_volumetric_godrays.append(sg_sh)
+
 		"apex_distortion_spire", "umbra_crypt":
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.8)
 			for dpos in [
-				Vector3(cx - 11.0, 0.0, cz - 7.0), Vector3(cx + 11.0, 0.0, cz - 7.0),
-				Vector3(cx - 11.5, 0.0, cz + 6.5), Vector3(cx + 11.5, 0.0, cz + 6.5),
-			]:
-				add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 1.10, false))
-				var vl := OmniLight3D.new()
-				vl.light_color = Color("#B454FF")
-				vl.light_energy = 1.65
-				vl.omni_range = 7.2
-				vl.position = dpos + Vector3(0.0, 2.2, 0.0)
-				add_child(vl)
-				_living_glow_lights.append({ "light": vl, "base_e": 1.65, "phase": dpos.x * 0.2 })
-		"caldera_flats", "caldera_arch":
-			for cpos in [
-				Vector3(cx - 9.5, 0.0, cz - 6.0), Vector3(cx + 9.5, 0.0, cz - 6.0),
-				Vector3(cx - 9.5, 0.0, cz + 6.0), Vector3(cx + 9.5, 0.0, cz + 6.0),
-			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(cpos, 1.0, true))
-		"glacier_vault":
-			for gpos in [
-				Vector3(cx - 10.0, 0.0, cz - 6.0), Vector3(cx + 10.0, 0.0, cz - 6.0),
+				Vector3(cx - 9.6, 0.0, cz - 6.2), Vector3(cx + 9.6, 0.0, cz - 6.2),
 				Vector3(cx - 10.0, 0.0, cz + 6.0), Vector3(cx + 10.0, 0.0, cz + 6.0),
 			]:
-				add_child(HD2DEnvironment.build_hex_basalt_cluster(gpos, 0.92, false))
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 1.12, false))
+				var vl := OmniLight3D.new()
+				vl.light_color = Color("#B454FF")
+				vl.light_energy = 1.55
+				vl.omni_range = 7.0
+				vl.position = dpos + Vector3(0.0, 2.0, 0.0)
+				add_child(vl)
+				_living_glow_lights.append({ "light": vl, "base_e": 1.55, "phase": dpos.x * 0.2 })
+			for cpos in [Vector3(cx - 6.2, 0.0, cz - 3.8), Vector3(cx + 6.2, 0.0, cz - 3.8), Vector3(cx - 6.2, 0.0, cz + 3.8), Vector3(cx + 6.2, 0.0, cz + 3.8)]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.85, true))
+			var vd_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 7.0, cz - 1.0), 3.0, 8.0, Vector3(12.0, -22.0, -22.0), Color("#C680FF"), 0.12)
+			add_child(vd_sh)
+			_volumetric_godrays.append(vd_sh)
+
+		"caldera_flats", "caldera_arch":
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz + 1.0), 4.6)
+			for cpos in [
+				Vector3(cx - 7.8, 0.0, cz - 4.8), Vector3(cx + 7.8, 0.0, cz - 4.8),
+				Vector3(cx - 7.8, 0.0, cz + 4.8), Vector3(cx + 7.8, 0.0, cz + 4.8),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(cpos, 1.02, true))
+			for hbp in [
+				Vector3(cx - 9.8, 0.0, cz - 1.0), Vector3(cx + 9.8, 0.0, cz - 1.0),
+				Vector3(cx - 6.4, 0.0, cz - 6.8), Vector3(cx + 6.4, 0.0, cz - 6.8),
+			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(hbp, 1.02, true))
+				add_child(HD2DEnvironment.build_chimney_smoke_gpu(hbp + Vector3(0.0, 0.55, 0.0), 0.95, true))
+			for acp in [Vector3(cx - 5.4, 0.0, cz + 3.6), Vector3(cx + 5.4, 0.0, cz + 3.6)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(acp, 0.94, true))
+			for rdi in range(6):
+				add_child(HD2DEnvironment.build_pixel_rock_debris(Vector3(cx - 8.0 + float(rdi) * 3.2, 0.0, cz + 6.4 if rdi % 2 == 0 else cz - 5.8), 32 + rdi, 0.80, Color(0.46, 0.34, 0.28)))
+			var cf_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 6.4, cz), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB86C"), 0.11)
+			add_child(cf_sh)
+			_volumetric_godrays.append(cf_sh)
+
+		"glacier_vault":
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.6)
+			for gpos in [
+				Vector3(cx - 9.2, 0.0, cz - 5.6), Vector3(cx + 9.2, 0.0, cz - 5.6),
+				Vector3(cx - 9.2, 0.0, cz + 5.6), Vector3(cx + 9.2, 0.0, cz + 5.6),
+			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(gpos, 0.96, false))
 				var gl := OmniLight3D.new()
 				gl.light_color = Color("#8EE6FF")
-				gl.light_energy = 1.15
+				gl.light_energy = 1.20
 				gl.omni_range = 6.0
 				gl.position = gpos + Vector3(0.0, 1.8, 0.0)
 				add_child(gl)
+			for icp in [Vector3(cx - 5.8, 0.0, cz - 2.6), Vector3(cx + 5.8, 0.0, cz - 2.6), Vector3(cx - 5.8, 0.0, cz + 3.6), Vector3(cx + 5.8, 0.0, cz + 3.6)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(icp, 0.92, false))
+			var gv_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 6.8, cz - 1.0), 3.0, 7.8, Vector3(12.0, -22.0, -24.0), Color("#C2F0FF"), 0.11)
+			add_child(gv_sh)
+			_volumetric_godrays.append(gv_sh)
+
 		"fernwood_canopy", "route_rest_canopy", "helix_atoll", "prism_shoreline", "splice_port", "route_rest_mirewatch":
-			var shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 5.5, cz - 2.0), 2.8, 7.0, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.12)
-			add_child(shaft)
-			_volumetric_godrays.append(shaft)
-			for fpos in [Vector3(cx - 7.0, 0.0, cz - 5.5), Vector3(cx + 7.0, 0.0, cz - 5.5)]:
-				add_child(HD2DEnvironment.build_3d_fern_or_tree(fpos, false, 1.15))
+			var is_coastal := zone_ref.zone_id in ["splice_port", "prism_shoreline", "helix_atoll"]
+			var med_z := cz + (1.2 if zone_ref.zone_id == "splice_port" else 0.0)
+			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, med_z), 4.4)
+			for flp in [
+				Vector3(cx - 6.2, 0.0, cz - 4.2), Vector3(cx + 6.2, 0.0, cz - 4.2),
+				Vector3(cx - 6.2, 0.0, cz + 4.4), Vector3(cx + 6.2, 0.0, cz + 4.4),
+			]:
+				add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.1, 1.0)))
+			for bp in [[Vector3(cx - 4.6, 0.06, cz + 2.8), 0.0], [Vector3(cx + 4.6, 0.06, cz + 2.8), 0.0]]:
+				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for fpos in [
+				Vector3(cx - 7.8, 0.0, cz - 5.6), Vector3(cx + 7.8, 0.0, cz - 5.6),
+				Vector3(cx - 8.2, 0.0, cz + 2.4), Vector3(cx + 8.2, 0.0, cz + 2.4),
+			]:
+				add_child(HD2DEnvironment.build_3d_fern_or_tree(fpos, false, 1.18))
+			for bpos in [Vector3(cx - 8.6, 0.0, cz - 1.6), Vector3(cx + 8.6, 0.0, cz - 1.6)]:
+				if is_coastal:
+					add_child(HD2DEnvironment.build_3d_supply_crates(bpos, 14.0 if bpos.x < cx else -16.0))
+					add_child(HD2DEnvironment.build_carved_stone_lantern(bpos + Vector3(0.0, 0.0, -2.4), 0.94, false))
+				else:
+					add_child(HD2DEnvironment.build_mossy_basalt_boulder(bpos, 1.02, 1 if bpos.x < cx else 2))
+					add_child(HD2DEnvironment.build_carved_stone_lantern(bpos + Vector3(0.0, 0.0, -2.6), 0.94, false))
+			for sp_p in [Vector3(cx - 3.6, 0.066, cz - 3.0), Vector3(cx + 3.6, 0.066, cz - 3.0), Vector3(cx - 3.6, 0.066, cz + 4.8), Vector3(cx + 3.6, 0.066, cz + 4.8)]:
+				add_child(HD2DEnvironment.build_mossy_stepping_stone(sp_p, 0.84, sp_p.x > cx, true))
+			for sh_p in [Vector3(cx, 5.8, cz - 1.5), Vector3(cx + 4.0, 5.6, cz + 2.0)]:
+				var shaft := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.95, 0.80), 0.12)
+				add_child(shaft)
+				_volumetric_godrays.append(shaft)
 
 
 

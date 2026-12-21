@@ -4044,7 +4044,6 @@ func _build_tech_mart_diorama() -> void:
 	brass.metallic = 0.36
 	var teal_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2B6A88"), Vector3.ONE, 0.78, false)
 	var curt_win := _make_curtained_sunset_window_mat()
-	var lamp_amber := HD2DEnvironment.make_emissive_mat(Color("#FFC85E"), 1.20)
 
 	# 1. Softened Floor, Cutaway Walls, Curtained Sunset Windows & Woven Welcome Mat
 	HD2DEnvironment.add_box(self, Vector3(8.4, 0.24, 6.2), Vector3(0.0, -0.12, 0.0), floor_wood)
@@ -4076,10 +4075,11 @@ func _build_tech_mart_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(2.25, 0.78, 0.56), Vector3(-1.75, 0.39, -0.78), wainscot)
 	HD2DEnvironment.add_box(self, Vector3(2.34, 0.08, 0.64), Vector3(-1.75, 0.82, -0.78), walnut)
 	HD2DEnvironment.add_box(self, Vector3(2.28, 0.12, 0.58), Vector3(-1.75, 0.62, -0.78), teal_trim)
-	# Brass Shop Register & Warm Counter Lamp
+	# Brass Shop Register & Sculpted Brass Banker's Counter Lamp (zero raw white cube!)
 	HD2DEnvironment.add_box(self, Vector3(0.36, 0.24, 0.28), Vector3(-1.25, 0.98, -0.78), brass)
-	HD2DEnvironment.add_box(self, Vector3(0.16, 0.22, 0.16), Vector3(-2.45, 0.98, -0.78), lamp_amber, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.86, 4.4)
+	var mart_pal := { "walnut": walnut, "brass": brass }
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-2.45, 0.86, -0.78), mart_pal, Color("#FFD274"))
+	HD2DEnvironment.add_omni_glow(self, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.82, 4.4)
 
 	# 3. SECTION A: CAPTURE ORB DISPLAY ((56, -40) -> (1.75, -1.25)) — Illuminated Glass Case + 3 Mini Orbs!
 	var orb_mat := StandardMaterial3D.new()
@@ -4114,7 +4114,7 @@ func _build_tech_mart_diorama() -> void:
 	HD2DEnvironment.add_quad_screen(self, Vector2(1.92, 1.06), Vector3(1.75, 0.60, 0.672), med_mat)
 	HD2DEnvironment.add_box(self, Vector3(2.12, 0.06, 0.64), Vector3(1.75, 1.21, 0.375), walnut)
 
-	# 5. SECTION C: FIELD GEAR CORNER ((-84, 26) -> (-2.625, 0.8125)) — Packs, Glowing Amber Lures & Repels!
+	# 5. SECTION C: FIELD GEAR CORNER ((-84, 26) -> (-2.625, 0.8125)) — Packs, Glowing Amber Lures & Brass Lantern!
 	var gear_mat := StandardMaterial3D.new()
 	var gear_t := HD2DEnvironment.load_pixel_tex("res://assets/interiors/mart_field_gear.png")
 	if gear_t != null:
@@ -4123,8 +4123,16 @@ func _build_tech_mart_diorama() -> void:
 	gear_mat.roughness = 0.88
 	HD2DEnvironment.add_box(self, Vector3(1.42, 1.18, 0.62), Vector3(-2.625, 0.59, 0.8125), walnut)
 	HD2DEnvironment.add_quad_screen(self, Vector2(1.32, 1.06), Vector3(-2.625, 0.60, 1.132), gear_mat)
-	HD2DEnvironment.add_box(self, Vector3(0.22, 0.26, 0.22), Vector3(-2.625, 1.32, 0.8125), lamp_amber, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(-2.625, 1.52, 1.10), Color("#FFC85E"), 0.64, 3.2)
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-2.625, 1.18, 0.8125), mart_pal, Color("#FFC85E"))
+	HD2DEnvironment.add_omni_glow(self, Vector3(-2.625, 1.56, 1.10), Color("#FFC85E"), 0.62, 3.2)
+
+	# 6. Cozy Shopper Runner Rug, Framed Side-Wall Posters & Warm Brass Wall Sconces!
+	var mart_full_pal := ExtendedRooms._palette()
+	ExtendedRooms._add_woven_rug(self, Vector3(-0.08, 0.0, 0.82), Vector2(1.18, 2.35), mart_full_pal, "teal")
+	ExtendedRooms._add_framed_art(self, Vector3(-4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/house_2f/map_kindle_isles.png", mart_full_pal, 90.0)
+	ExtendedRooms._add_framed_art(self, Vector3(4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/posters/poster_type_chart.png", mart_full_pal, -90.0)
+	ExtendedRooms._add_wall_sconce(self, Vector3(-4.00, 1.96, 1.25), 90.0, mart_full_pal, Color("#FFD074"), true)
+	ExtendedRooms._add_wall_sconce(self, Vector3(4.00, 1.96, 1.25), -90.0, mart_full_pal, Color("#FFD074"), true)
 
 	# Corner Potted Ferns
 	for fp in [Vector3(-3.55, 0.0, 2.25), Vector3(3.55, 0.0, 2.25)]:

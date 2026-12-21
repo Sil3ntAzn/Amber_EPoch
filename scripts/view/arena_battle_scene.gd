@@ -7664,7 +7664,7 @@ func _get_circular_portrait_texture(b: ArenaBattler, flip_h: bool = false) -> Im
 			var crop_sz: float
 			var cx: float
 			var cy: float
-			var is_large_boss_crop: bool = (not b.is_player) and (maxf(bw, bh) >= 52.0 or b.is_alpha or b.is_triple_fused or b.level >= 65)
+			var is_large_boss_crop: bool = (not b.is_player) and (b.is_alpha or b.is_triple_fused or b.level >= 65)
 			if is_large_boss_crop:
 				# Tight upper-body/head face crop for large bosses so their head fills the top-right medallion cleanly!
 				var head_cutoff_y := min_y + int(ceil(bh * 0.50))

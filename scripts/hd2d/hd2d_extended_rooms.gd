@@ -324,6 +324,96 @@ static func _add_cyl(stage: Node3D, top_r: float, bot_r: float, h: float, segs: 
 	return mi
 
 
+static func _add_wall_sconce(stage: Node3D, pos: Vector3, rot_y: float, pal: Dictionary, glow_col: Color = Color("#FFC864"), add_light: bool = false) -> void:
+	var root := Node3D.new()
+	root.position = pos
+	root.rotation_degrees = Vector3(0.0, rot_y, 0.0)
+	stage.add_child(root)
+	HD2DEnvironment.add_box(root, Vector3(0.18, 0.34, 0.06), Vector3(0.0, 0.0, 0.03), pal["walnut"] as Material, false)
+	HD2DEnvironment.add_box(root, Vector3(0.10, 0.08, 0.16), Vector3(0.0, -0.06, 0.10), pal["brass"] as Material, false)
+	_add_cyl(root, 0.09, 0.07, 0.22, 8, Vector3(0.0, 0.08, 0.14), HD2DEnvironment.make_emissive_mat(glow_col, 0.72), false)
+	_add_cyl(root, 0.05, 0.11, 0.08, 8, Vector3(0.0, 0.22, 0.14), pal["brass"] as Material, false)
+	if add_light:
+		HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.10, 0.36), glow_col, 0.58, 3.8)
+
+
+static func _add_brass_desk_lamp(stage: Node3D, pos: Vector3, pal: Dictionary, glow_col: Color = Color("#FFD274")) -> void:
+	_add_cyl(stage, 0.11, 0.14, 0.05, 10, pos + Vector3(0.0, 0.025, 0.0), pal["walnut"] as Material, false)
+	_add_cyl(stage, 0.028, 0.032, 0.22, 8, pos + Vector3(0.0, 0.15, 0.0), pal["brass"] as Material, false)
+	_add_cyl(stage, 0.08, 0.14, 0.14, 10, pos + Vector3(0.0, 0.30, 0.0), HD2DEnvironment.make_emissive_mat(glow_col, 0.70), false)
+	_add_cyl(stage, 0.04, 0.10, 0.05, 10, pos + Vector3(0.0, 0.39, 0.0), pal["brass"] as Material, false)
+
+
+static func _make_arcade_screen_mat(game_idx: int, accent_col: Color) -> StandardMaterial3D:
+	## Crisp 32x24 pixel-art retro CRT screen texture per Amber Arcade cabinet (zero blown-out white screens!).
+	var img := Image.create(32, 24, false, Image.FORMAT_RGBA8)
+	var bg := Color(0.06, 0.08, 0.16, 1.0)
+	var scan := Color(0.04, 0.05, 0.11, 1.0)
+	for y in range(24):
+		for x in range(32):
+			img.set_pixel(x, y, bg if (y % 2 == 0) else scan)
+	# Outer CRT bezel highlight
+	for x in range(32):
+		img.set_pixel(x, 0, accent_col.darkened(0.35))
+		img.set_pixel(x, 23, accent_col.darkened(0.45))
+	for y in range(24):
+		img.set_pixel(0, y, accent_col.darkened(0.35))
+		img.set_pixel(31, y, accent_col.darkened(0.45))
+	match game_idx % 6:
+		0: # Amber Slots 777
+			for rx in [4, 12, 20]:
+				for y in range(6, 18):
+					for x in range(rx, rx + 7):
+						img.set_pixel(x, y, Color(0.92, 0.90, 0.80) if y > 7 and y < 16 else accent_col)
+				for k in range(4):
+					img.set_pixel(rx + 2 + k, 9, Color("#E63946"))
+					img.set_pixel(rx + 4 - (k / 2), 10 + k, Color("#E63946"))
+		1: # Conduit Spinner wheel
+			for y in range(4, 20):
+				for x in range(8, 24):
+					var d := Vector2(x - 16, y - 12).length()
+					if d >= 5.0 and d <= 7.4:
+						img.set_pixel(x, y, accent_col if (x + y) % 3 != 0 else Color("#FFE066"))
+					elif d < 2.4:
+						img.set_pixel(x, y, Color("#FFFFFF"))
+		2: # Dino Dash runner
+			for x in range(2, 30):
+				img.set_pixel(x, 19, Color("#C47A3C"))
+				img.set_pixel(x, 20, Color("#8A4E22"))
+			for y in range(11, 19):
+				for x in range(6, 12):
+					if not (y < 13 and x < 8):
+						img.set_pixel(x, y, accent_col)
+			img.set_pixel(10, 12, Color("#FFF4A0"))
+			for y in range(13, 19):
+				img.set_pixel(22, y, Color("#4EE484"))
+				img.set_pixel(23, y, Color("#4EE484"))
+		3: # Thermal Wave oscilloscope
+			for x in range(3, 29):
+				var wy := clampi(int(round(12.0 + sin(float(x) * 0.45) * 5.0)), 3, 20)
+				img.set_pixel(x, wy, accent_col)
+				img.set_pixel(x, clampi(wy + 1, 3, 20), Color("#FFFFFF"))
+		4: # Amber Flip 4x3 card grid
+			for gy in range(3):
+				for gx in range(4):
+					var col_c := accent_col if (gx + gy) % 2 == 0 else Color("#FFD24C")
+					for py in range(4):
+						for px in range(5):
+							img.set_pixel(4 + gx * 6 + px, 4 + gy * 6 + py, col_c)
+		_: # Amber Fabricator crystal forge
+			for y in range(5, 19):
+				var half_w := mini(y - 4, 19 - y)
+				for x in range(16 - half_w, 16 + half_w + 1):
+					img.set_pixel(x, y, accent_col if (x + y) % 2 == 0 else Color("#FFE699"))
+	var tex := ImageTexture.create_from_image(img)
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_texture = tex
+	mat.albedo_color = Color(0.92, 0.94, 0.98)
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return mat
+
+
 # ==============================================================================
 # 1. SPARKCRAG GUILDHALL (352 x 224 -> 11.0m x 7.0m)
 # ==============================================================================
@@ -347,34 +437,45 @@ static func _build_sparkcrag_guildhall(stage: Node3D, anims: Array[Dictionary]) 
 	_add_sprite_prop(stage, "res://assets/interiors/dojo_training_scroll.png", _m(Vector2(-118, -36), 0.88), 0.42, true, false, 0.0)
 	_add_bookshelf_unit(stage, Vector3(-4.55, 0.0, -2.55), pal, false)
 
-	# 2. Center Station: Sera's Carved Obsidian & Brass Relic/Plate Anvil (0, -46) — crystal offset to desk side so Sera's face is 100% clear!
+	# 2. Center Station: Sera's Carved Obsidian & Brass Relic/Plate Anvil (0, -46) — faceted amber crystal & filigree cradle!
 	var anvil_p := _m(Vector2(0, -46))
 	_add_oak_counter(stage, anvil_p, Vector3(1.78, 0.74, 0.56), pal, Color("#FFBE3B"))
-	HD2DEnvironment.add_box(stage, Vector3(0.56, 0.20, 0.32), anvil_p + Vector3(0.54, 0.84, 0.0), pal["obsidian"])
-	var gem := HD2DEnvironment.add_box(stage, Vector3(0.20, 0.22, 0.20), anvil_p + Vector3(0.54, 1.06, 0.0), HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 0.72), false, Vector3(0.0, 45.0, 0.0))
-	anims.append({ "kind": "spin_bob", "node": gem, "base_y": 1.06, "amp": 0.04, "speed": 2.4 })
-	HD2DEnvironment.add_omni_glow(stage, anvil_p + Vector3(0.54, 1.32, 0.25), Color("#FFC652"), 0.95, 4.2)
+	HD2DEnvironment.add_box(stage, Vector3(0.48, 0.14, 0.30), anvil_p + Vector3(0.56, 0.80, 0.0), pal["obsidian"])
+	_add_cyl(stage, 0.14, 0.18, 0.08, 8, anvil_p + Vector3(0.56, 0.90, 0.0), pal["brass"], false)
+	var relic_crystal := HD2DEnvironment.build_amber_crystal_cluster(anvil_p + Vector3(0.56, 0.92, 0.0), 0.34, false)
+	stage.add_child(relic_crystal)
+	anims.append({ "kind": "bob_node", "node": relic_crystal, "base_y": 0.92, "amp": 0.025, "speed": 2.4, "phase": 0.2 })
+	_add_brass_desk_lamp(stage, anvil_p + Vector3(-0.62, 0.74, -0.06), pal, Color("#FFD274"))
+	HD2DEnvironment.add_omni_glow(stage, anvil_p + Vector3(0.54, 1.32, 0.25), Color("#FFC652"), 0.85, 4.0)
 
 	# 3. East Station: Bram's Name Rater Calligraphy Desk (104, -36)
 	_add_oak_counter(stage, _m(Vector2(104, -36)), Vector3(1.88, 0.80, 0.56), pal, Color("#60D8FF"))
+	_add_brass_desk_lamp(stage, _m(Vector2(104, -36)) + Vector3(0.66, 0.72, -0.04), pal, Color("#A2ECFF"))
 	_add_bookshelf_unit(stage, Vector3(4.55, 0.0, -2.55), pal, true)
 
-	# 4. SW Rotom Catalog & Appliance Crate (-118, 44)
+	# 4. SW Rotom Catalog & Vintage Appliance Console (-118, 44) — crisp pixel CRT TV screen + brass antenna (zero raw yellow cube!)
 	var rc_p := _m(Vector2(-118, 44))
-	HD2DEnvironment.add_box(stage, Vector3(0.96, 0.74, 0.70), rc_p + Vector3(0.0, 0.37, 0.0), pal["honey_wood"])
-	HD2DEnvironment.add_box(stage, Vector3(1.02, 0.08, 0.76), rc_p + Vector3(0.0, 0.76, 0.0), pal["brass"])
-	var rot_glow := HD2DEnvironment.add_box(stage, Vector3(0.42, 0.34, 0.32), rc_p + Vector3(0.0, 0.98, 0.0), HD2DEnvironment.make_emissive_mat(Color("#FF7A28"), 0.68), false)
-	anims.append({ "kind": "bob_node", "node": rot_glow, "base_y": 0.98, "amp": 0.03, "speed": 4.2, "phase": 1.0 })
-	HD2DEnvironment.add_omni_glow(stage, rc_p + Vector3(0.0, 1.20, 0.2), Color("#FF8C36"), 0.80, 3.6)
+	HD2DEnvironment.add_box(stage, Vector3(0.96, 0.72, 0.70), rc_p + Vector3(0.0, 0.36, 0.0), pal["walnut"])
+	HD2DEnvironment.add_box(stage, Vector3(1.02, 0.08, 0.76), rc_p + Vector3(0.0, 0.74, 0.0), pal["brass"])
+	HD2DEnvironment.add_box(stage, Vector3(0.66, 0.50, 0.44), rc_p + Vector3(0.0, 1.03, -0.02), pal["obsidian"])
+	var rot_tv_mat := HD2DEnvironment.make_tv_broadcast_mat()
+	HD2DEnvironment.add_quad_screen(stage, Vector2(0.52, 0.36), rc_p + Vector3(0.0, 1.04, 0.21), rot_tv_mat)
+	HD2DEnvironment.add_box(stage, Vector3(0.03, 0.24, 0.03), rc_p + Vector3(-0.14, 1.38, -0.04), pal["brass"], false, Vector3(0.0, 0.0, 24.0))
+	HD2DEnvironment.add_box(stage, Vector3(0.03, 0.24, 0.03), rc_p + Vector3(0.14, 1.38, -0.04), pal["brass"], false, Vector3(0.0, 0.0, -24.0))
+	HD2DEnvironment.add_omni_glow(stage, rc_p + Vector3(0.0, 1.20, 0.32), Color("#FF9844"), 0.72, 3.4)
 
 	# 5. SE Competitive Tuning Bench (118, 44)
 	var tb_p := _m(Vector2(118, 44))
 	_add_oak_counter(stage, tb_p, Vector3(1.18, 0.78, 0.62), pal, Color("#66F0B0"))
 	_add_sprite_prop(stage, "res://assets/interiors/mart_field_gear.png", tb_p + Vector3(0.0, 0.86, 0.0), 0.52, true, false, 0.0)
 
-	# 6. Flanking Carved Stone Braziers (±148, 28) & Corner Potted Triassic Ferns
+	# 6. Flanking Carved Stone Braziers, Side-Wall Framed Guild Banners, Brass Sconces & Corner Potted Ferns
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(-148, 28)), 0.96, true))
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(148, 28)), 0.96, true))
+	_add_framed_art(stage, Vector3(-5.34, 1.96, -0.40), Vector2(1.08, 0.78), "res://assets/interiors/house_2f/map_kindle_isles.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(5.34, 1.96, -0.40), Vector2(1.08, 0.78), "res://assets/interiors/dojo_honor_banner.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(-5.34, 2.02, 1.45), 90.0, pal, Color("#FFCA6A"), true)
+	_add_wall_sconce(stage, Vector3(5.34, 2.02, 1.45), -90.0, pal, Color("#FFCA6A"), true)
 	_add_potted_fern(stage, Vector3(-4.85, 0.0, 2.75), 0.95)
 	_add_potted_fern(stage, Vector3(4.85, 0.0, 2.75), 0.95)
 
@@ -390,9 +491,15 @@ static func _build_bogstilt_apricorn_workshop(stage: Node3D, anims: Array[Dictio
 	# Cozy marsh-sage & amber woven rug
 	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.45), Vector2(3.55, 2.05), pal, "sage", "res://assets/interiors/house_2f/woven_rug.png")
 
-	# Framed Kindle Isles Map & Jurassic Canopy Poster on North & Side Walls
+	# Framed Kindle Isles Map, Apricorn Orb Blueprints & Jurassic Posters on North & Side Walls
 	_add_framed_art(stage, Vector3(0.0, 2.05, -2.74), Vector2(1.14, 0.82), "res://assets/interiors/house_2f/map_kindle_isles.png", pal)
-	_add_framed_art(stage, Vector3(-3.84, 1.85, -0.45), Vector2(0.94, 0.72), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-3.84, 1.88, -0.55), Vector2(0.96, 0.72), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(3.84, 1.88, -0.55), Vector2(0.98, 0.72), "res://assets/interiors/mart_orbs_shelf.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(3.84, 1.88, 1.15), Vector2(0.90, 0.66), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(-3.84, 1.94, 1.15), 90.0, pal, Color("#FFD074"), true)
+	_add_wall_sconce(stage, Vector3(3.84, 1.94, -1.78), -90.0, pal, Color("#FFD074"), false)
+	# Stocked Artisan Apothecary Cabinet tucked in back-left corner
+	_add_bookshelf_unit(stage, Vector3(-2.85, 0.0, -2.28), pal, false)
 
 	# Center Apricorn Crafting Workbench (0, -28) topped with colorful berry/apricorn baskets & honey jars
 	var wb_p := _m(Vector2(0, -28))
@@ -410,12 +517,14 @@ static func _build_bogstilt_apricorn_workshop(stage: Node3D, anims: Array[Dictio
 
 	# Craft Storage Barrels, Herb Bundles, Supply Crates & Stone Braziers (±96, 18)
 	var barrel_tex := HD2DEnvironment.get_oak_barrel_cutout_tex(false)
-	var b1 := HD2DEnvironment.make_cutout_sprite(barrel_tex, 0.92, Vector3(-3.25, 0.0, -1.95), false, true, true, 0.48)
+	var b1 := HD2DEnvironment.make_cutout_sprite(barrel_tex, 0.92, Vector3(-3.32, 0.0, -1.50), false, true, true, 0.48)
 	stage.add_child(b1)
-	HD2DEnvironment.add_ground_shadow_decal(stage, Vector3(-3.25, 0.012, -1.95), Vector2(0.72, 0.48), 0.44)
+	HD2DEnvironment.add_ground_shadow_decal(stage, Vector3(-3.32, 0.012, -1.50), Vector2(0.72, 0.48), 0.44)
 	stage.add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(3.15, 0.0, -1.95), -14.0))
 	var herb_sp := HD2DEnvironment.make_cutout_sprite(HD2DEnvironment._get_herb_bundle_tex(0), 0.64, Vector3(3.25, 0.72, -1.95), false, true, true, 0.45)
 	stage.add_child(herb_sp)
+	var herb_sp2 := HD2DEnvironment.make_cutout_sprite(HD2DEnvironment._get_herb_bundle_tex(1), 0.56, Vector3(-3.32, 0.78, -1.50), false, true, true, 0.45)
+	stage.add_child(herb_sp2)
 
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(-96, 18)), 0.90, true))
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(96, 18)), 0.90, true))
@@ -490,19 +599,20 @@ static func _build_hall_of_epochs(stage: Node3D, anims: Array[Dictionary]) -> vo
 	HD2DEnvironment.add_box(stage, Vector3(8.8, 0.025, 5.2), Vector3(0.0, 0.013, -0.2), pal["slate_tile"], false)
 	_add_woven_rug(stage, Vector3(0.0, 0.02, 1.45), Vector2(1.42, 4.10), pal, "crimson")
 
-	# Centerpiece Grand Accord Pedestal (0, 4) with Eternal Amber Flame
+	# Centerpiece Grand Accord Pedestal (0, 4) with Ornate Brass Filigree Base & Eternal Amber Flame
 	var gp := _m(Vector2(0, 4))
-	_add_cyl(stage, 1.24, 1.38, 0.24, 24, gp + Vector3(0.0, 0.12, 0.0), pal["masonry"])
-	_add_cyl(stage, 0.88, 0.96, 0.56, 20, gp + Vector3(0.0, 0.52, 0.0), pal["walnut"])
-	_add_cyl(stage, 0.96, 0.92, 0.12, 20, gp + Vector3(0.0, 0.84, 0.0), pal["brass"])
+	_add_cyl(stage, 1.44, 1.54, 0.06, 28, gp + Vector3(0.0, 0.03, 0.0), pal["brass"], false)
+	_add_cyl(stage, 1.24, 1.38, 0.24, 24, gp + Vector3(0.0, 0.14, 0.0), pal["masonry"])
+	_add_cyl(stage, 0.88, 0.96, 0.56, 20, gp + Vector3(0.0, 0.54, 0.0), pal["walnut"])
+	_add_cyl(stage, 0.96, 0.92, 0.12, 20, gp + Vector3(0.0, 0.86, 0.0), pal["brass"])
 	var fl_tex := Pixel3DMaterials.get_pixel_flame_tex(Color("#FFB832"))
-	var fl_sp := HD2DEnvironment.make_cutout_sprite(fl_tex, 0.96, gp + Vector3(0.0, 0.92, 0.0), false, true, false, 0.45)
+	var fl_sp := HD2DEnvironment.make_cutout_sprite(fl_tex, 0.96, gp + Vector3(0.0, 0.94, 0.0), false, true, false, 0.45)
 	stage.add_child(fl_sp)
 	var fl_light := HD2DEnvironment.add_omni_glow(stage, gp + Vector3(0.0, 1.55, 0.0), Color("#FFCC54"), 1.65, 6.8)
-	anims.append({ "kind": "bob_node", "node": fl_sp, "base_y": 0.92, "amp": 0.04, "speed": 5.2, "phase": 0.0 })
+	anims.append({ "kind": "bob_node", "node": fl_sp, "base_y": 0.94, "amp": 0.04, "speed": 5.2, "phase": 0.0 })
 	anims.append({ "kind": "flicker_light", "light": fl_light, "base": 1.65, "amp": 0.22, "speed": 6.0, "phase": 0.2 })
 
-	# 10 Triple Fusion Boss Trophy Plaques (6 North + 4 Side Gallery Pedestals)
+	# 10 Triple Fusion Boss Trophy Plaques — sculpted bronze-framed pixel crest tablets (zero plain grey slabs!)
 	var boss_order: Array[String] = [
 		"fossil_triple_apex", "kindle_tri_starter", "zapmolcuno", "enraicune", "regiregi",
 		"mewlebichi", "mewdeosect", "paldiatina", "kyodonquaza", "zekyushiram",
@@ -513,19 +623,38 @@ static func _build_hall_of_epochs(stage: Node3D, anims: Array[Dictionary]) -> vo
 		Vector2(-150, -14), Vector2(-150, 38),
 		Vector2(150, -14),  Vector2(150, 38),
 	]
+	var plaque_locked_mat := HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png")
+	plaque_locked_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plaque_locked_mat.albedo_color = Color(0.32, 0.28, 0.34)
+	var plaque_lit_mat := HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png")
+	plaque_lit_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	plaque_lit_mat.albedo_color = Color(1.0, 0.92, 0.62)
 	for i in range(boss_order.size()):
 		var p3 := _m(positions[i])
 		var cleared := GameState != null and bool(GameState.get_triple_boss_record(boss_order[i]).get("cleared", false))
+		var rot_y := 0.0 if i < 6 else (90.0 if p3.x < 0.0 else -90.0)
 		HD2DEnvironment.add_box(stage, Vector3(0.68, 0.88, 0.46), p3 + Vector3(0.0, 0.44, 0.0), pal["walnut"])
 		HD2DEnvironment.add_box(stage, Vector3(0.74, 0.08, 0.52), p3 + Vector3(0.0, 0.90, 0.0), pal["brass"])
-		var seal_col := Color("#FFD454") if cleared else Color("#464252")
-		var seal_mat := HD2DEnvironment.make_emissive_mat(seal_col, 1.55 if cleared else 0.15)
-		var seal := HD2DEnvironment.add_box(stage, Vector3(0.32, 0.38, 0.10), p3 + Vector3(0.0, 1.18, 0.0), seal_mat, false)
+		var tablet := Node3D.new()
+		tablet.position = p3 + Vector3(0.0, 1.18, 0.0)
+		tablet.rotation_degrees = Vector3(0.0, rot_y, 0.0)
+		stage.add_child(tablet)
+		HD2DEnvironment.add_box(tablet, Vector3(0.46, 0.44, 0.10), Vector3.ZERO, pal["brass"], false)
+		HD2DEnvironment.add_box(tablet, Vector3(0.40, 0.38, 0.11), Vector3.ZERO, pal["obsidian"], false)
+		HD2DEnvironment.add_quad_screen(tablet, Vector2(0.36, 0.32), Vector3(0.0, 0.0, 0.062), plaque_lit_mat if cleared else plaque_locked_mat)
 		if cleared:
-			anims.append({ "kind": "bob_node", "node": seal, "base_y": 1.18, "amp": 0.03, "speed": 3.0, "phase": float(i) * 0.7 })
+			anims.append({ "kind": "bob_node", "node": tablet, "base_y": 1.18, "amp": 0.025, "speed": 3.0, "phase": float(i) * 0.7 })
 
-	# Museum Posters & Corner Potted Ferns
+	# Museum Era Murals, Side-Wall Tapestries, Fluted Gallery Pilasters, Wall Sconces & Corner Potted Ferns
 	_add_framed_art(stage, Vector3(0.0, 2.38, -3.60), Vector2(1.22, 0.84), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal)
+	_add_framed_art(stage, Vector3(-5.58, 2.15, -1.10), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-5.58, 2.15, 1.30), Vector2(1.12, 0.80), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(5.58, 2.15, -1.10), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(5.58, 2.15, 1.30), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_amber_crystal.png", pal, -90.0)
+	for side_p: float in [-1.0, 1.0]:
+		_add_wall_sconce(stage, Vector3(side_p * 5.58, 2.10, 0.10), 90.0 if side_p < 0.0 else -90.0, pal, Color("#FFD068"), true)
+		_add_cyl(stage, 0.22, 0.26, 3.80, 10, Vector3(side_p * 5.38, 1.90, -3.25), pal["masonry"])
+		HD2DEnvironment.add_box(stage, Vector3(0.56, 0.12, 0.56), Vector3(side_p * 5.38, 0.06, -3.25), pal["brass"])
 	_add_potted_fern(stage, Vector3(-5.05, 0.0, 2.95), 1.0)
 	_add_potted_fern(stage, Vector3(5.05, 0.0, 2.95), 1.0)
 
@@ -633,10 +762,8 @@ static func _build_amber_arcade(stage: Node3D, anims: Array[Dictionary]) -> void
 	# Warm walnut-and-sandstone Golden-Age Paleo-Tech Arcade Lounge (cohesive with Professor's Lab!)
 	_build_warm_room_shell(stage, 11.25, 7.25, 3.70, pal, pal["dojo_floor"], pal["sandstone"], true, [-1.55, 1.55], "res://assets/interiors/medbay_sunset_window.png")
 
-	# Crimson-Gold Lounge Carpets & Subtle Brass Floor Runner Strips
-	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.55), Vector2(7.6, 3.6), pal, "crimson")
-	for rz: float in [-1.18, 0.56, 2.12]:
-		HD2DEnvironment.add_box(stage, Vector3(9.8, 0.018, 0.08), Vector3(0.0, 0.015, rz), pal["brass"], false)
+	# Crimson-Gold Lounge Carpet (removed thin dark floor-cutting bars that created horizontal artifacts!)
+	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.55), Vector2(7.8, 3.7), pal, "crimson")
 
 	# North-West Token Exchange Counter (-92, -68) & North-East Prize Counter (92, -68)
 	_add_oak_counter(stage, _m(Vector2(-92, -68)), Vector3(2.26, 0.84, 0.58), pal, Color("#FFB020"))
@@ -646,8 +773,12 @@ static func _build_amber_arcade(stage: Node3D, anims: Array[Dictionary]) -> void
 	_add_framed_art(stage, Vector3(0.0, 2.32, -3.48), Vector2(1.20, 0.82), "res://assets/interiors/guild_crest_plaque.png", pal)
 	_add_framed_art(stage, Vector3(-3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/mart_orbs_shelf.png", pal)
 	_add_framed_art(stage, Vector3(3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/dino_plushies_shelf.png", pal)
+	_add_framed_art(stage, Vector3(-5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_amber_crystal.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(-5.48, 2.04, 1.30), 90.0, pal, Color("#FFC860"), true)
+	_add_wall_sconce(stage, Vector3(5.48, 2.04, 1.30), -90.0, pal, Color("#68E4FF"), true)
 
-	# Six Detailed 3D Upright Paleo-Tech Arcade Cabinets (1:1 aligned to CABINET_SPECS!)
+	# Six Detailed 3D Upright Paleo-Tech Arcade Cabinets with readable 16-bit pixel CRT game screens, joysticks & buttons!
 	var cab_specs: Array[Array] = [
 		[Vector2(-92, -8),  Color("#FFB020")],
 		[Vector2(-30, -8),  Color("#00E5FF")],
@@ -656,19 +787,29 @@ static func _build_amber_arcade(stage: Node3D, anims: Array[Dictionary]) -> void
 		[Vector2(-62, 42),  Color("#52F599")],
 		[Vector2(62, 42),   Color("#EA8FFF")],
 	]
+	var joy_red := HD2DEnvironment.make_emissive_mat(Color("#E63946"), 0.25)
+	var btn_gold := HD2DEnvironment.make_emissive_mat(Color("#FFCA3A"), 0.25)
+	var btn_cyan := HD2DEnvironment.make_emissive_mat(Color("#38C8F4"), 0.25)
 	for ci in range(cab_specs.size()):
 		var cp := _m(cab_specs[ci][0] as Vector2)
 		var col: Color = cab_specs[ci][1] as Color
-		# Mahogany & Obsidian upright cabinet chassis + angled control deck + marquee
+		# Mahogany & Obsidian upright cabinet chassis + recessed dark CRT bezel + marquee + joystick control deck
 		HD2DEnvironment.add_box(stage, Vector3(1.12, 1.56, 0.66), cp + Vector3(0.0, 0.78, 0.0), pal["walnut"])
 		HD2DEnvironment.add_box(stage, Vector3(1.16, 0.10, 0.74), cp + Vector3(0.0, 1.58, 0.02), pal["brass"])
+		HD2DEnvironment.add_box(stage, Vector3(0.96, 0.66, 0.06), cp + Vector3(0.0, 1.14, 0.31), pal["obsidian"], false)
 		HD2DEnvironment.add_box(stage, Vector3(1.06, 0.14, 0.44), cp + Vector3(0.0, 0.72, 0.34), pal["obsidian"])
-		var scr := HD2DEnvironment.make_emissive_mat(col, 0.62)
-		HD2DEnvironment.add_quad_screen(stage, Vector2(0.84, 0.56), cp + Vector3(0.0, 1.14, 0.35), scr, Vector3(-12.0, 0.0, 0.0))
-		HD2DEnvironment.add_box(stage, Vector3(0.96, 0.18, 0.06), cp + Vector3(0.0, 1.48, 0.35), scr, false)
+		# Arcade joystick + 2 colored push buttons on the control deck
+		_add_cyl(stage, 0.022, 0.022, 0.09, 6, cp + Vector3(-0.26, 0.82, 0.42), pal["brass"], false)
+		_add_cyl(stage, 0.048, 0.048, 0.06, 8, cp + Vector3(-0.26, 0.87, 0.42), joy_red, false)
+		_add_cyl(stage, 0.042, 0.042, 0.03, 8, cp + Vector3(0.10, 0.80, 0.44), btn_gold, false)
+		_add_cyl(stage, 0.042, 0.042, 0.03, 8, cp + Vector3(0.24, 0.80, 0.40), btn_cyan, false)
+		var scr := _make_arcade_screen_mat(ci, col)
+		var marq := HD2DEnvironment.make_emissive_mat(col, 0.42)
+		HD2DEnvironment.add_quad_screen(stage, Vector2(0.84, 0.56), cp + Vector3(0.0, 1.14, 0.355), scr, Vector3(-12.0, 0.0, 0.0))
+		HD2DEnvironment.add_box(stage, Vector3(0.96, 0.15, 0.06), cp + Vector3(0.0, 1.48, 0.35), marq, false)
 		HD2DEnvironment.add_ground_shadow_decal(stage, cp, Vector2(1.32, 0.94), 0.44)
-		HD2DEnvironment.add_omni_glow(stage, cp + Vector3(0.0, 1.25, 0.55), col, 0.48, 2.6)
-		anims.append({ "kind": "pulse_emissive", "mat": scr, "base": 0.56, "amp": 0.14, "speed": 3.4, "phase": float(ci) * 1.1 })
+		HD2DEnvironment.add_omni_glow(stage, cp + Vector3(0.0, 1.25, 0.55), col, 0.42, 2.5)
+		anims.append({ "kind": "pulse_emissive", "mat": marq, "base": 0.42, "amp": 0.10, "speed": 3.2, "phase": float(ci) * 1.1 })
 
 	# Corner Braziers & Potted Ferns
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-4.85, 0.0, 2.45), 0.90, true))
@@ -1101,71 +1242,112 @@ static func _build_obsidian_syndicate_hq(stage: Node3D, anims: Array[Dictionary]
 	HD2DEnvironment.add_box(stage, Vector3(2.85, 0.66, 0.72), exec_p + Vector3(0.0, 0.33, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(2.96, 0.08, 0.80), exec_p + Vector3(0.0, 0.67, 0.0), pal["brass"])
 	HD2DEnvironment.add_box(stage, Vector3(0.92, 0.34, 0.06), exec_p + Vector3(0.0, 0.34, 0.37), crimson_cloth, false)
-	# Subtle Executive Brass Desk Lamp + Holo-Slate
-	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.26, 0.06), exec_p + Vector3(0.86, 0.84, -0.06), cyan_holo, false, Vector3(-12.0, -18.0, 0.0))
-	HD2DEnvironment.add_box(stage, Vector3(0.18, 0.24, 0.18), exec_p + Vector3(-0.96, 0.82, 0.0), amber_glow, false)
+	# Executive Brass Banker's Lamp + Textured Pixel-Art Executive Data Monitor (zero flat unshaded shapes!)
+	var hq_pc_mat := HD2DEnvironment.make_pc_screen_mat()
+	HD2DEnvironment.add_box(stage, Vector3(0.56, 0.36, 0.08), exec_p + Vector3(0.86, 0.88, -0.06), pal["obsidian"], false, Vector3(-12.0, -16.0, 0.0))
+	HD2DEnvironment.add_quad_screen(stage, Vector2(0.46, 0.28), exec_p + Vector3(0.86, 0.89, -0.01), hq_pc_mat, Vector3(-12.0, -16.0, 0.0))
+	_add_brass_desk_lamp(stage, exec_p + Vector3(-0.96, 0.71, 0.0), pal, Color("#FFC85E"))
 	# Twin Carved Basalt Braziers flanking the Executive Dais (-84, -64) & (84, -64)
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(-84, -64)), 0.96, true))
 	stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(Vector2(84, -64)), 0.96, true))
 
-	# 2. West Tactical War Room — Animated Kindle Isles Holo-Map Table (-132, 6) & Intel Terminal (-188, -62)
+	# 2. West Tactical War Room — Textured Kindle Isles Tactical Map + Translucent Holo-Ring (-132, 6) & Intel Terminal (-188, -62)
 	var map_p := _m(Vector2(-132, 6))
 	HD2DEnvironment.add_box(stage, Vector3(2.15, 0.68, 1.24), map_p + Vector3(0.0, 0.34, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(2.26, 0.08, 1.34), map_p + Vector3(0.0, 0.70, 0.0), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(1.86, 0.06, 0.98), map_p + Vector3(0.0, 0.75, 0.0), cyan_holo, false)
-	# Floating animated holographic volcanic island ring & pulsing Rift nodes above War Table!
+	var tac_map_mat := HD2DEnvironment.make_world_map_mat()
+	tac_map_mat.emission_enabled = true
+	tac_map_mat.emission = Color("#34A8D8")
+	tac_map_mat.emission_energy_multiplier = 0.28
+	HD2DEnvironment.add_quad_screen(stage, Vector2(1.92, 1.04), map_p + Vector3(0.0, 0.752, 0.0), tac_map_mat, Vector3(-90.0, 0.0, 0.0))
+	# Translucent glass holo-ring + faceted amber core floating cleanly above the detailed Kindle Isles map!
+	var holo_glass := StandardMaterial3D.new()
+	holo_glass.albedo_color = Color(0.24, 0.84, 1.0, 0.36)
+	holo_glass.emission_enabled = true
+	holo_glass.emission = Color("#46DCFF")
+	holo_glass.emission_energy_multiplier = 0.65
+	holo_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	holo_glass.roughness = 0.16
 	var holo_piv := Node3D.new()
 	holo_piv.name = "SyndicateHoloMapCore"
-	holo_piv.position = map_p + Vector3(0.0, 1.08, 0.0)
+	holo_piv.position = map_p + Vector3(0.0, 1.02, 0.0)
 	stage.add_child(holo_piv)
-	_add_cyl(holo_piv, 0.44, 0.56, 0.10, 12, Vector3.ZERO, cyan_holo, false)
-	_add_cyl(holo_piv, 0.14, 0.24, 0.34, 8, Vector3(0.0, 0.18, 0.0), amber_glow, false)
-	HD2DEnvironment.add_box(holo_piv, Vector3(0.14, 0.14, 0.14), Vector3(-0.34, 0.16, 0.18), crimson_glow, false, Vector3(0.0, 45.0, 0.0))
-	HD2DEnvironment.add_box(holo_piv, Vector3(0.14, 0.14, 0.14), Vector3(0.36, 0.18, -0.14), crimson_glow, false, Vector3(0.0, 45.0, 0.0))
-	anims.append({ "kind": "spin_bob", "node": holo_piv, "base_y": 1.08, "amp": 0.05, "speed": 2.2, "rot_speed": 0.85, "phase": 0.3 })
-	HD2DEnvironment.add_omni_glow(stage, map_p + Vector3(0.0, 1.35, 0.0), Color("#62E8FF"), 0.88, 4.4)
-	# Encrypted Intel Terminal (-188, -62) + Framed Wall Posters on West Wall
-	var intel_p := _m(Vector2(-188, -62))
-	HD2DEnvironment.add_box(stage, Vector3(0.92, 0.82, 0.62), intel_p + Vector3(0.0, 0.41, 0.0), pal["walnut"])
-	HD2DEnvironment.add_box(stage, Vector3(0.76, 0.48, 0.08), intel_p + Vector3(0.0, 1.04, -0.10), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(0.64, 0.38, 0.10), intel_p + Vector3(0.0, 1.04, -0.08), amber_glow, false)
+	_add_cyl(holo_piv, 0.56, 0.62, 0.04, 18, Vector3.ZERO, holo_glass, false)
+	var holo_spire := HD2DEnvironment.build_amber_crystal_cluster(Vector3(0.0, -0.06, 0.0), 0.36, false)
+	holo_piv.add_child(holo_spire)
+	for n_pt in [Vector3(-0.46, 0.08, 0.18), Vector3(0.46, 0.08, -0.16), Vector3(0.08, 0.08, 0.30)]:
+		_add_cyl(holo_piv, 0.045, 0.045, 0.12, 8, n_pt, crimson_glow, false)
+	anims.append({ "kind": "spin_bob", "node": holo_piv, "base_y": 1.02, "amp": 0.04, "speed": 2.0, "rot_speed": 0.75, "phase": 0.3 })
+	HD2DEnvironment.add_omni_glow(stage, map_p + Vector3(0.0, 1.35, 0.0), Color("#62E8FF"), 0.80, 4.2)
+	# Encrypted Intel Terminal (-188, -62) with real CRT screen + Wall Art & Sconces
+	_add_pc_terminal(stage, _m(Vector2(-188, -62)), pal, anims)
 	_add_framed_art(stage, Vector3(-6.88, 2.20, -0.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(-6.88, 2.20, 1.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_amber_crystal.png", pal, 90.0)
+	_add_wall_sconce(stage, Vector3(-6.88, 2.20, 0.50), 90.0, pal, Color("#FFAA4A"), true)
 
-	# 3. East Paleo-Tech R&D Wing — 3 Glowing Amber Containment Cylinders (138, -64), Med-Pod (174, 10) & Vault Chest (188, -62)
+	# 3. East Paleo-Tech R&D Wing — 3 Translucent Cryo-Amber Containment Tubes (138, -64) with inner crystal cores & bronze struts!
 	var tube_base := _m(Vector2(138, -64))
 	HD2DEnvironment.add_box(stage, Vector3(2.26, 0.42, 0.72), tube_base + Vector3(0.0, 0.21, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(2.34, 0.08, 0.78), tube_base + Vector3(0.0, 0.44, 0.0), pal["brass"])
+	var tube_glass_amber := StandardMaterial3D.new()
+	tube_glass_amber.albedo_color = Color(0.96, 0.74, 0.34, 0.28)
+	tube_glass_amber.emission_enabled = true
+	tube_glass_amber.emission = Color("#FFAE36")
+	tube_glass_amber.emission_energy_multiplier = 0.28
+	tube_glass_amber.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tube_glass_amber.roughness = 0.14
+	var tube_glass_crimson := StandardMaterial3D.new()
+	tube_glass_crimson.albedo_color = Color(0.94, 0.34, 0.32, 0.30)
+	tube_glass_crimson.emission_enabled = true
+	tube_glass_crimson.emission = Color("#E84238")
+	tube_glass_crimson.emission_energy_multiplier = 0.32
+	tube_glass_crimson.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	tube_glass_crimson.roughness = 0.14
 	for ti in range(3):
 		var tx := -0.72 + float(ti) * 0.72
-		_add_cyl(stage, 0.22, 0.22, 1.38, 12, tube_base + Vector3(tx, 1.15, 0.0), amber_glow if ti != 1 else crimson_glow, false)
-		_add_cyl(stage, 0.26, 0.26, 0.12, 12, tube_base + Vector3(tx, 1.88, 0.0), pal["brass"])
+		_add_cyl(stage, 0.26, 0.28, 0.10, 12, tube_base + Vector3(tx, 0.52, 0.0), obs_dark)
+		_add_cyl(stage, 0.23, 0.23, 1.26, 14, tube_base + Vector3(tx, 1.18, 0.0), tube_glass_amber if ti != 1 else tube_glass_crimson, false)
+		# Internal glowing prehistoric fossil/amber specimen suspended inside each glass containment tube!
+		var core_sp := _add_sprite_prop(stage, "res://assets/interiors/lab_amber_showcase_fossil.png", tube_base + Vector3(tx, 0.78, 0.0), 0.74, true, ti == 1, 0.0)
+		if core_sp != null:
+			anims.append({ "kind": "bob_node", "node": core_sp, "base_y": 0.78, "amp": 0.04, "speed": 2.2, "phase": float(ti) * 1.1 })
+		# Vertical bronze containment ribs & top cap
+		for rib_x in [-0.22, 0.22]:
+			HD2DEnvironment.add_box(stage, Vector3(0.035, 1.30, 0.04), tube_base + Vector3(tx + rib_x, 1.18, 0.10), pal["brass"], false)
+		_add_cyl(stage, 0.27, 0.27, 0.12, 12, tube_base + Vector3(tx, 1.86, 0.0), pal["brass"])
+		_add_cyl(stage, 0.18, 0.22, 0.08, 12, tube_base + Vector3(tx, 1.94, 0.0), obs_dark)
 	HD2DEnvironment.add_omni_glow(stage, tube_base + Vector3(0.0, 1.35, 0.45), Color("#FFB448"), 0.85, 4.2)
 
-	# Syndicate Recovery Med-Pod (174, 10) — Sculpted Emerald-Amber Healing Cradle!
+	# Syndicate Recovery Med-Pod (174, 10) — Multi-Ring Sculpted Emerald-Brass Healing Cradle!
 	var med_p := _m(Vector2(174, 10))
 	HD2DEnvironment.add_box(stage, Vector3(1.18, 0.62, 0.82), med_p + Vector3(0.0, 0.31, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(1.26, 0.08, 0.90), med_p + Vector3(0.0, 0.64, 0.0), pal["brass"])
-	_add_cyl(stage, 0.36, 0.40, 0.14, 14, med_p + Vector3(0.0, 0.72, 0.0), emerald_med, false)
-	HD2DEnvironment.add_omni_glow(stage, med_p + Vector3(0.0, 1.15, 0.0), Color("#58EC9A"), 0.78, 3.8)
+	_add_cyl(stage, 0.42, 0.46, 0.10, 16, med_p + Vector3(0.0, 0.71, 0.0), obs_dark)
+	_add_cyl(stage, 0.34, 0.34, 0.06, 16, med_p + Vector3(0.0, 0.76, 0.0), emerald_med, false)
+	var med_dome := StandardMaterial3D.new()
+	med_dome.albedo_color = Color(0.32, 0.94, 0.66, 0.28)
+	med_dome.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	med_dome.roughness = 0.12
+	_add_cyl(stage, 0.30, 0.36, 0.32, 14, med_p + Vector3(0.0, 0.92, 0.0), med_dome, false)
+	_add_cyl(stage, 0.16, 0.20, 0.06, 12, med_p + Vector3(0.0, 1.10, 0.0), pal["brass"], false)
+	HD2DEnvironment.add_omni_glow(stage, med_p + Vector3(0.0, 1.18, 0.0), Color("#58EC9A"), 0.78, 3.8)
 
-	# Reinforced Obsidian & Gold Vault Supply Chest (188, -62)
+	# Reinforced Obsidian & Gold Vault Supply Chest (188, -62) + East Wall Posters & Sconce
 	var v_p := _m(Vector2(188, -62))
 	HD2DEnvironment.add_box(stage, Vector3(0.84, 0.56, 0.58), v_p + Vector3(0.0, 0.28, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(0.88, 0.10, 0.62), v_p + Vector3(0.0, 0.58, 0.0), pal["brass"])
 	HD2DEnvironment.add_box(stage, Vector3(0.20, 0.18, 0.08), v_p + Vector3(0.0, 0.42, 0.30), amber_glow, false)
 	_add_framed_art(stage, Vector3(6.88, 2.20, 0.40), Vector2(1.52, 1.16), "res://assets/interiors/posters/poster_type_chart.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(6.88, 2.20, 1.85), -90.0, pal, Color("#FFAA4A"), true)
 
-	# 4. South Corporate Reception Desk (-68, 86) & AmberBox Lobby Terminal (74, 86)
+	# 4. South Corporate Reception Desk (-68, 86) with Textured CRT Monitor & AmberBox PC Terminal (74, 86)
 	var rec_p := _m(Vector2(-68, 86))
 	HD2DEnvironment.add_box(stage, Vector3(1.76, 0.66, 0.58), rec_p + Vector3(0.0, 0.33, 0.0), pal["walnut"])
 	HD2DEnvironment.add_box(stage, Vector3(1.86, 0.07, 0.66), rec_p + Vector3(0.0, 0.67, 0.0), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.26, 0.08), rec_p + Vector3(0.44, 0.84, -0.06), cyan_holo, false)
-	var pc_p := _m(Vector2(74, 86))
-	HD2DEnvironment.add_box(stage, Vector3(1.06, 0.76, 0.56), pc_p + Vector3(0.0, 0.38, 0.0), pal["walnut"])
-	HD2DEnvironment.add_box(stage, Vector3(1.12, 0.07, 0.62), pc_p + Vector3(0.0, 0.77, 0.0), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(0.72, 0.44, 0.08), pc_p + Vector3(0.0, 1.02, -0.08), pal["brass"])
-	HD2DEnvironment.add_box(stage, Vector3(0.60, 0.34, 0.10), pc_p + Vector3(0.0, 1.02, -0.06), cyan_holo, false)
+	HD2DEnvironment.add_box(stage, Vector3(0.54, 0.36, 0.10), rec_p + Vector3(0.44, 0.88, -0.06), pal["obsidian"], false)
+	HD2DEnvironment.add_quad_screen(stage, Vector2(0.44, 0.28), rec_p + Vector3(0.44, 0.89, 0.00), hq_pc_mat)
+	_add_brass_desk_lamp(stage, rec_p + Vector3(-0.58, 0.70, -0.02), pal, Color("#FFD274"))
+	_add_pc_terminal(stage, _m(Vector2(74, 86)), pal, anims)
 
 	# 5. Flanking Corporate Potted Triassic Cycads & Corner Masonry Columns (100% clear of Holo-Map & Containment Bay!)
 	for side_c: float in [-1.0, 1.0]:

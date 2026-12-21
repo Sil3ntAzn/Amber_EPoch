@@ -1649,10 +1649,11 @@ func attach_tactical_keybind_badge(target_btn: Button, node_name: String, key_tx
 	badge.anchor_right = 1.0
 	badge.anchor_top = 0.0
 	badge.anchor_bottom = 0.0
-	var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.0)
-	badge.offset_left = -(bw + 2.0)
-	badge.offset_right = -2.0
-	badge.offset_top = 2.2
+	var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.8)
+	var right_inset := 3.2 if node_name == "OrbKeyBadge" else 2.0
+	badge.offset_left = -(bw + right_inset)
+	badge.offset_right = -right_inset
+	badge.offset_top = 2.0
 	badge.offset_bottom = 7.6
 	target_btn.add_child(badge)
 	if node_name == "PrimalKeyBadge":
@@ -1914,9 +1915,10 @@ func _update_badge_width_and_text(badge: PanelContainer, lbl: Label, key_txt: St
 	if is_instance_valid(lbl):
 		lbl.text = key_txt
 	if is_instance_valid(badge):
-		var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.0)
-		badge.offset_left = -(bw + 2.0)
-		badge.offset_right = -2.0
+		var bw := 11.4 if key_txt.length() >= 3 else (8.6 if key_txt.length() == 2 else 6.8)
+		var right_inset := 3.2 if str(badge.name) == "OrbKeyBadge" else 2.0
+		badge.offset_left = -(bw + right_inset)
+		badge.offset_right = -right_inset
 
 
 func refresh_keybind_badges() -> void:
