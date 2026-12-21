@@ -84,39 +84,39 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 
 
 static func _populate_fernhollow(zone: OverworldZone2D) -> void:
-	# Signature moment 1: Kid playfully chasing a darting Kindlony hatchling in the sunny plaza near the campfire overlook!
-	_add_dino(zone, "FernhollowPlayfulHatchling", "kindlony", "Playful Hatchling", Vector2(548.0, 342.0), "sniff",
-		PackedVector2Array([Vector2(526.0, 342.0), Vector2(582.0, 342.0), Vector2(582.0, 372.0), Vector2(526.0, 372.0)]),
-		28.0, true, PackedStringArray(["The little Kindlony hatchling yips happily and zig-zags ahead of its best friend!", "Tiny ember sparks trail behind its tail as it darts near the campfire overlook."]))
-	var kid := _add_walker(zone, "FernhollowPlayfulKid", "Milo", "youngster", Vector2(514.0, 344.0),
-		PackedVector2Array([Vector2(514.0, 344.0), Vector2(564.0, 356.0)]), "follower", "Fernhollow",
-		"[mood=happy]Hey, wait up! My hatchling always gets hyper right before campfire stew time!", 30.0, true)
+	# Signature moment 1: Kid playfully chasing a darting Kindlony hatchling along the sunny South-Bank riverfront!
+	_add_dino(zone, "FernhollowPlayfulHatchling", "kindlony", "Playful Hatchling", Vector2(376.0, 324.0), "sniff",
+		PackedVector2Array([Vector2(348.0, 324.0), Vector2(408.0, 324.0), Vector2(408.0, 354.0), Vector2(348.0, 354.0)]),
+		28.0, true, PackedStringArray(["The little Kindlony hatchling yips happily along the emerald riverfront!", "Tiny ember sparks trail behind its tail as it darts near the twin timber bridges."]))
+	var kid := _add_walker(zone, "FernhollowPlayfulKid", "Milo", "youngster", Vector2(332.0, 326.0),
+		PackedVector2Array([Vector2(332.0, 326.0), Vector2(388.0, 338.0)]), "follower", "Fernhollow",
+		"[mood=happy]Hey, wait up! My hatchling loves racing across Fernhollow's timber river bridges!", 30.0, true)
 	kid.chase_target_name = "FernhollowPlayfulHatchling"
 
-	# Signature moment 2: Villager tending raised garden planters + Trial Guide
-	_add_prop(zone, "FernhollowGardenBedA", "garden_planter", Vector2(236.0, 336.0))
-	_add_prop(zone, "FernhollowGardenBedB", "garden_planter", Vector2(272.0, 336.0))
-	_add_walker(zone, "FernhollowGardener", "Villager Clara", "villager_botanist", Vector2(252.0, 354.0),
-		PackedVector2Array([Vector2(234.0, 354.0), Vector2(276.0, 354.0)]), "crests", "Fernhollow",
-		"[mood=happy]Fresh Triassic ferns and Oran Sap sprouts love Fernhollow's warm coastal breeze!", 20.0)
-	_add_walker(zone, "FernhollowPlazaStroller", "Trial Guide Rowan", "trial_guide", Vector2(448.0, 332.0),
-		PackedVector2Array([Vector2(436.0, 332.0), Vector2(492.0, 332.0), Vector2(492.0, 294.0)]), "both", "Fernhollow",
-		"[mood=happy]Nothing beats strolling Fernhollow's sunny plaza—ready to tackle the Kindle Isles circuit?", 24.0)
+	# Signature moment 2: Villager tending raised garden planters on South Bank + Trial Guide on North Bank promenade
+	_add_prop(zone, "FernhollowGardenBedA", "garden_planter", Vector2(236.0, 376.0))
+	_add_prop(zone, "FernhollowGardenBedB", "garden_planter", Vector2(272.0, 376.0))
+	_add_walker(zone, "FernhollowGardener", "Villager Clara", "villager_botanist", Vector2(252.0, 396.0),
+		PackedVector2Array([Vector2(234.0, 396.0), Vector2(278.0, 396.0)]), "crests", "Fernhollow",
+		"[mood=happy]Fresh Triassic ferns and Oran Sap sprouts drink straight from Fernhollow's clear emerald river!", 20.0)
+	_add_walker(zone, "FernhollowPlazaStroller", "Trial Guide Rowan", "trial_guide", Vector2(342.0, 176.0),
+		PackedVector2Array([Vector2(280.0, 176.0), Vector2(452.0, 176.0)]), "both", "Fernhollow",
+		"[mood=happy]Cross either timber footbridge to reach Ginkgo's Lab and Warden Moss's North-Bank Arena!", 24.0)
 
 	# Animated biome props: campfire overlook flames, swaying ferns & canopy spores
-	_add_prop(zone, "FernhollowOverlookFire", "campfire_embers", Vector2(666.0, 206.0), 1.05)
+	_add_prop(zone, "FernhollowOverlookFire", "campfire_embers", Vector2(616.0, 176.0), 1.05)
 	for i in range(4):
-		var pts: Array[Vector2] = [Vector2(182.0, 266.0), Vector2(302.0, 212.0), Vector2(498.0, 212.0), Vector2(476.0, 376.0)]
+		var pts: Array[Vector2] = [Vector2(182.0, 272.0), Vector2(268.0, 176.0), Vector2(544.0, 176.0), Vector2(476.0, 444.0)]
 		_add_prop(zone, "FernhollowSwayFern_%d" % i, "swaying_fern", pts[i])
-	_add_prop(zone, "FernhollowCanopySporesA", "canopy_spores", Vector2(376.0, 264.0))
-	_add_prop(zone, "FernhollowCanopySporesB", "canopy_spores", Vector2(560.0, 290.0))
+	_add_prop(zone, "FernhollowCanopySporesA", "canopy_spores", Vector2(376.0, 278.0))
+	_add_prop(zone, "FernhollowCanopySporesB", "canopy_spores", Vector2(540.0, 294.0))
 
-	_add_notice_board(zone, Vector2(458.0, 296.0), "Fernhollow", "Coastal Starter Hub & Canopy Crossroads",
+	_add_notice_board(zone, Vector2(448.0, 294.0), "Fernhollow", "Twin-Bank River Village & Canopy Crossroads",
 		"Press [Shift] to sprint or [Ctrl] to sneak quietly near wild tall grass!",
-		"Warden Moss's Arena waits north of the plaza—Fire and Flying moves cut cleanly through canopy defenses.",
+		"Warden Moss's Arena sits across the emerald river on the North Bank—Fire and Flying moves cut cleanly through canopy defenses.",
 		"Fernhollow celebrates your Trial victory! Master Cog's Wheelworks salutes you!",
 		"apex_trial_2_cleared",
-		PackedStringArray(["Ginkgo's Lab", "Med-Bay", "Battle Dojo", "Basalt Wheelworks", "Campfire Overlook"]))
+		PackedStringArray(["Ginkgo's Lab", "Med-Bay", "Battle Dojo", "Basalt Wheelworks", "Twin River Bridges"]))
 	_add_sky_gliders(zone, "seabird", 2)
 
 
@@ -155,29 +155,29 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 
 
 static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
-	# Signature moment: Guild diggers inspecting stacked fossil crates outside Paleo-Excavation Guildhouse!
-	_add_prop(zone, "OchreFossilCratesA", "fossil_crates", Vector2(142.0, 344.0))
-	_add_prop(zone, "OchreFossilCratesB", "fossil_crates", Vector2(236.0, 350.0))
-	_add_prop(zone, "OchreAppraiserCrates", "fossil_crates", Vector2(552.0, 344.0))
-	_add_walker(zone, "OchreGuildDiggerA", "Ruin Maniac Renn", "ruin_maniac", Vector2(174.0, 368.0),
-		PackedVector2Array([Vector2(154.0, 368.0), Vector2(226.0, 368.0)]), "crests", "Ochre Basin",
-		"[mood=happy]Just hauled fresh Triassic shale crates back from Amber Spine Pass—check these fossil ridges!", 22.0)
-	_add_walker(zone, "OchreGuildDiggerB", "Appraiser Aide Mira", "paleo_tech_guy", Vector2(476.0, 366.0),
-		PackedVector2Array([Vector2(464.0, 366.0), Vector2(526.0, 366.0)]), "follower", "Ochre Basin",
-		"[mood=happy]We log unearthed Amber Shards on our Paleo-Tech slates right outside the Appraiser's House!", 22.0)
-	_add_dino(zone, "OchreQuarryAnkylith", "ankylith", "Quarry Ankylith", Vector2(318.0, 366.0), "sniff",
-		PackedVector2Array([Vector2(304.0, 366.0), Vector2(342.0, 366.0)]), 16.0, false,
-		PackedStringArray(["A tough Ankylith thumps its armored tail against the warm sandstone plaza!", "Guild crews rely on Ankylith to test rock-wall stability."]))
+	# Signature moment: Guild diggers along the West Quarry Bazaar & SE Oasis Market (clear of central Oasis Pond tx=19..24, ty=22..25!)
+	_add_prop(zone, "OchreFossilCratesA", "fossil_crates", Vector2(124.0, 412.0))
+	_add_prop(zone, "OchreFossilCratesB", "fossil_crates", Vector2(228.0, 416.0))
+	_add_prop(zone, "OchreAppraiserCrates", "fossil_crates", Vector2(520.0, 464.0))
+	_add_walker(zone, "OchreGuildDiggerA", "Ruin Maniac Renn", "ruin_maniac", Vector2(204.0, 428.0),
+		PackedVector2Array([Vector2(178.0, 428.0), Vector2(266.0, 428.0)]), "crests", "Ochre Basin",
+		"[mood=happy]Just hauled fresh Triassic shale crates back from the NW canyon ridge—check these fossil strata!", 22.0)
+	_add_walker(zone, "OchreGuildDiggerB", "Appraiser Aide Mira", "paleo_tech_guy", Vector2(468.0, 326.0),
+		PackedVector2Array([Vector2(448.0, 326.0), Vector2(528.0, 326.0)]), "follower", "Ochre Basin",
+		"[mood=happy]Nothing cools a hot canyon shift like the turquoise oasis right beside Botanist Tala's Berry Stall!", 22.0)
+	_add_dino(zone, "OchreQuarryAnkylith", "ankylith", "Quarry Ankylith", Vector2(318.0, 308.0), "sniff",
+		PackedVector2Array([Vector2(296.0, 308.0), Vector2(364.0, 308.0)]), 16.0, false,
+		PackedStringArray(["A tough Ankylith thumps its armored tail on the warm sandstone plaza above the oasis!", "Guild crews rely on Ankylith to test rock-wall stability."]))
 
 	_add_prop(zone, "OchreSmithyBarrels", "apricorn_ore_barrels", Vector2(656.0, 238.0))
 	_add_prop(zone, "OchreSmithySmoke", "chimney_smoke", Vector2(628.0, 168.0))
 
-	_add_notice_board(zone, Vector2(388.0, 268.0), "Ochre Basin", "The Basin Crossroads • Trial I",
-		"First Hub Tip: Rest at the Med-Bay, grab your Amber-Gourd Pail from Botanist Tala's Berry Stall, and forge Apricorn Pokeballs at the SW Smithy!",
-		"Warden Taro's Basalt Stadium looms to the north—Water and Grass partners counter his Rock/Fire squad.",
+	_add_notice_board(zone, Vector2(388.0, 256.0), "Ochre Basin", "Canyon Oasis Crossroads • Trial I",
+		"First Hub Tip: Rest at the West Med-Bay, grab your Amber-Gourd Pail by the Oasis Berry Stall, and forge Apricorn Pokeballs at the NE Smithy!",
+		"Warden Taro's Basalt Stadium crowns the NW canyon mesa—Water and Grass partners counter his Rock/Fire squad.",
 		"Bulletin: Challenger conquered Warden Taro's Basalt Stadium and earned Apex Crest I!",
 		"apex_trial_1_cleared",
-		PackedStringArray(["Basalt Stadium", "Med-Bay", "Tech-Mart", "Berry & Sap Stall", "Apricorn Smithy", "Paleo-Excavation Guild"]))
+		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 
 
@@ -245,125 +245,126 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 
 
 static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
-	# Bustling Central Jurassic Metropolis: Arcade Goers, Skyrail Commuters, Scouts & Partner Dinos!
-	_add_walker(zone, "AmberlinkCommuterW", "Skyrail Clerk Nia", "guild_clerk", Vector2(316.0, 288.0),
-		PackedVector2Array([Vector2(258.0, 288.0), Vector2(372.0, 288.0)]), "crests", "Amberlink Hub",
-		"Welcome to Amberlink Hub! Our skyline towers connect the Conduit Skyrail straight across the Jurassic Archipelago!", 26.0)
-	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "arcade_host", Vector2(552.0, 212.0),
-		PackedVector2Array([Vector2(524.0, 212.0), Vector2(618.0, 212.0)]), "follower", "Amberlink Hub",
-		"I just cleared Stage 4 inside The Amber Arcade Tower! Have you tried Amber Flip yet?", 28.0)
-	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "lab_assistant_m", Vector2(448.0, 296.0),
-		PackedVector2Array([Vector2(420.0, 296.0), Vector2(522.0, 296.0)]), "both", "Amberlink Hub",
-		"Every tower in Amberlink draws clean resonance power from the central skybridge conduits!", 22.0)
-	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "scout_female", Vector2(416.0, 384.0),
-		PackedVector2Array([Vector2(416.0, 342.0), Vector2(416.0, 462.0)]), "crests", "Amberlink Hub",
-		"Keep your team healed at the Med-Bay before challenging Warden Garrick or boarding an Expedition!", 25.0)
-	_add_persona_walker(zone, "AmberlinkSplicer", "Tech Intern Mylo", "splicer_geek", Vector2(288.0, 356.0),
-		PackedVector2Array([Vector2(262.0, 356.0), Vector2(328.0, 356.0)]), "splicer_researcher", "Amberlink Hub", 20.0)
-	_add_persona_walker(zone, "AmberlinkElder", "Elder Torin", "campfire_lorekeeper", Vector2(582.0, 358.0),
-		PackedVector2Array([Vector2(564.0, 358.0), Vector2(614.0, 358.0)]), "skeptical_elder", "Amberlink Hub", 16.0)
-	_add_dino(zone, "AmberlinkPlazaCycylo", "cycylo", "Metro Cycylo", Vector2(356.0, 326.0), "sniff",
-		PackedVector2Array([Vector2(332.0, 326.0), Vector2(394.0, 326.0)]), 22.0, false,
-		PackedStringArray(["A cheerful Cycylo curls playfully beside Amberlink's gleaming stone plaza!"]))
-	_add_dino(zone, "AmberlinkPlazaPteravolt", "pteravolt", "Skybridge Pteravolt", Vector2(512.0, 258.0), "sniff",
-		PackedVector2Array([Vector2(492.0, 258.0), Vector2(548.0, 258.0)]), 24.0, false,
-		PackedStringArray(["A perched Pteravolt chirps up at the high-rise towers lining Amberlink Concourse!"]))
-	_add_notice_board(zone, Vector2(360.0, 248.0), "Amberlink Hub", "Central Jurassic Metropolis • Skybridge Concourse",
-		"Step inside The Amber Arcade Tower for 6 classic mini-games, or board the East Conduit Skyrail!",
-		"Warden Garrick's Trial 3 Arena rises northwest of the concourse—unlock the Thermal Skimmer!",
+	# Twin-Canal Futuristic Skyrail Metropolis: West Canal Island (x<=240), Central Island (308..560), East Skyrail Pier (x>=630)!
+	_add_walker(zone, "AmberlinkCommuterW", "Skyrail Clerk Nia", "guild_clerk", Vector2(346.0, 276.0),
+		PackedVector2Array([Vector2(328.0, 276.0), Vector2(382.0, 276.0)]), "crests", "Amberlink Hub",
+		"Welcome to Amberlink Hub! Cross our glowing bronze canal skybridges to reach the Arcade, Med-Bay, and East Skyrail Pier!", 26.0)
+	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "arcade_host", Vector2(182.0, 206.0),
+		PackedVector2Array([Vector2(142.0, 206.0), Vector2(218.0, 206.0)]), "follower", "Amberlink Hub",
+		"I just cleared Stage 4 inside The Amber Arcade on West Canal Island! Have you tried Amber Flip yet?", 28.0)
+	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "lab_assistant_m", Vector2(486.0, 276.0),
+		PackedVector2Array([Vector2(456.0, 276.0), Vector2(536.0, 276.0)]), "both", "Amberlink Hub",
+		"Our Twin Canals cool the Central Conduit Fountain Core—it powers the entire Jurassic Skyrail network!", 22.0)
+	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "scout_female", Vector2(416.0, 412.0),
+		PackedVector2Array([Vector2(416.0, 384.0), Vector2(416.0, 468.0)]), "crests", "Amberlink Hub",
+		"Cross the West Canal bridge for the Med-Bay & Tech Mart, or the East Skybridge for Warden Garrick's Trial Arena!", 25.0)
+	_add_persona_walker(zone, "AmberlinkSplicer", "Tech Intern Mylo", "splicer_geek", Vector2(198.0, 368.0),
+		PackedVector2Array([Vector2(174.0, 368.0), Vector2(226.0, 368.0)]), "splicer_researcher", "Amberlink Hub", 20.0)
+	_add_persona_walker(zone, "AmberlinkElder", "Elder Torin", "campfire_lorekeeper", Vector2(676.0, 232.0),
+		PackedVector2Array([Vector2(656.0, 232.0), Vector2(724.0, 232.0)]), "skeptical_elder", "Amberlink Hub", 16.0)
+	_add_dino(zone, "AmberlinkPlazaCycylo", "cycylo", "Metro Cycylo", Vector2(356.0, 344.0), "sniff",
+		PackedVector2Array([Vector2(332.0, 344.0), Vector2(388.0, 344.0)]), 22.0, false,
+		PackedStringArray(["A cheerful Cycylo curls playfully beside Amberlink's glowing cyan Conduit Fountain!"]))
+	_add_dino(zone, "AmberlinkPlazaPteravolt", "pteravolt", "Skybridge Pteravolt", Vector2(484.0, 336.0), "sniff",
+		PackedVector2Array([Vector2(464.0, 336.0), Vector2(524.0, 336.0)]), 24.0, false,
+		PackedStringArray(["A perched Pteravolt chirps above the bronze canal skybridges of Amberlink Hub!"]))
+	_add_notice_board(zone, Vector2(354.0, 260.0), "Amberlink Hub", "Twin-Canal Skyrail Metropolis",
+		"Cross the West Canal bridges for The Amber Arcade, Med-Bay & Mart, or cross East for Trial 3 & the Conduit Ferry!",
+		"Warden Garrick's Trial 3 Arena rises on East Skyrail Pier—unlock the Thermal Skimmer!",
 		"Amberlink Hub salutes your Trial 3 victory!",
 		"apex_trial_3_cleared",
-		PackedStringArray(["The Amber Arcade Tower", "Trial 3 Arena", "Conduit Skyrail Ferry", "Deep-Core Expeditions", "Med-Bay & Tech Mart"]))
+		PackedStringArray(["West Canal Arcade", "Central Conduit Fountain", "East Skyrail Ferry", "Trial 3 Arena", "Med-Bay & Tech Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 3)
 
 
 static func _populate_ashcradle(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Kael", "flint", Vector2(520.0, 294.0),
-		PackedVector2Array([Vector2(496.0, 294.0), Vector2(564.0, 294.0), Vector2(564.0, 332.0)]), "crests", "Ashcradle",
-		"The Ember Smith teaches fiery signature moves right across the eastern square!", 23.0)
-	_add_walker(zone, "AshcradleSpringVisitor", "Hiker Nela", "scout_female", Vector2(268.0, 296.0),
-		PackedVector2Array([Vector2(246.0, 296.0), Vector2(304.0, 296.0), Vector2(304.0, 344.0)]), "follower", "Ashcradle",
-		"Soaking near Ashcradle's mineral springs warms cold feet right after climbing from Sparkcrag!", 21.0)
-	_add_dino(zone, "AshcradleStrollKindlony", "kindlony", "Hearth Kindlony", Vector2(442.0, 358.0), "sniff",
-		PackedVector2Array([Vector2(422.0, 358.0), Vector2(486.0, 358.0)]), 20.0)
+	# Crescent Magma-Moat Volcanic Forge Town: West Terrace (x<=224), Central Forge Island (304..496, y=208..368), East Foundry (x>=576)!
+	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Kael", "flint", Vector2(652.0, 244.0),
+		PackedVector2Array([Vector2(616.0, 244.0), Vector2(688.0, 244.0)]), "crests", "Ashcradle",
+		"Cross the East Magma Bridge to visit the Ember Smith—he forges fiery signature moves right beside the lava channels!", 23.0)
+	_add_walker(zone, "AshcradleSpringVisitor", "Hiker Nela", "scout_female", Vector2(168.0, 304.0),
+		PackedVector2Array([Vector2(142.0, 304.0), Vector2(204.0, 304.0)]), "follower", "Ashcradle",
+		"Our West Hot-Spring Terrace stays steamy and soothing right across the magma moat from the Forge Anvil!", 21.0)
+	_add_dino(zone, "AshcradleStrollKindlony", "kindlony", "Hearth Kindlony", Vector2(448.0, 326.0), "sniff",
+		PackedVector2Array([Vector2(424.0, 326.0), Vector2(476.0, 326.0)]), 20.0)
 
-	# Chimney smoke & hot-spring steam plumes
-	_add_prop(zone, "AshcradleForgeSmoke", "chimney_smoke", Vector2(624.0, 174.0), 1.2)
-	_add_prop(zone, "AshcradleCottageSmokeW", "chimney_smoke", Vector2(212.0, 362.0), 1.0)
-	_add_prop(zone, "AshcradleCottageSmokeE", "chimney_smoke", Vector2(604.0, 362.0), 1.0)
-	_add_prop(zone, "AshcradleSpringSteamA", "hot_spring_steam", Vector2(138.0, 268.0), 1.15)
-	_add_prop(zone, "AshcradleSpringSteamB", "hot_spring_steam", Vector2(236.0, 266.0), 1.0)
-	_add_prop(zone, "AshcradleForgeBarrels", "apricorn_ore_barrels", Vector2(556.0, 258.0))
+	# Chimney smoke & hot-spring steam plumes aligned to relocated buildings
+	_add_prop(zone, "AshcradleForgeSmoke", "chimney_smoke", Vector2(672.0, 128.0), 1.2)
+	_add_prop(zone, "AshcradleCottageSmokeW", "chimney_smoke", Vector2(156.0, 384.0), 1.0)
+	_add_prop(zone, "AshcradleCottageSmokeE", "chimney_smoke", Vector2(672.0, 376.0), 1.0)
+	_add_prop(zone, "AshcradleSpringSteamA", "hot_spring_steam", Vector2(114.0, 268.0), 1.15)
+	_add_prop(zone, "AshcradleSpringSteamB", "hot_spring_steam", Vector2(196.0, 268.0), 1.0)
+	_add_prop(zone, "AshcradleForgeBarrels", "apricorn_ore_barrels", Vector2(616.0, 224.0))
 
-	_add_notice_board(zone, Vector2(476.0, 264.0), "Ashcradle", "Inner West Volcanic Foothills • Trial III",
-		"Visit the Ember Smith Move Tutor to upgrade your party's elemental coverage!",
-		"Warden Garrick's Caldera Arena erupts with magma vents—watch telegraph rings and dodge!",
+	_add_notice_board(zone, Vector2(464.0, 294.0), "Ashcradle", "Magma-Moat Volcanic Forge • Trial III",
+		"Cross the three basalt forge bridges to reach the West Hot-Spring Med-Bay, East Ember Smith, and Central Anvil Island!",
+		"Warden Garrick's Caldera Arena crowns the NW volcanic ridge—watch telegraph rings and dodge!",
 		"Ashcradle cheers your Caldera Arena triumph! The northern marsh trail to Bogstilt is open!",
 		"apex_trial_3_cleared",
-		PackedStringArray(["Caldera Arena", "Hot-Spring Med-Bay", "Ember Smith Tutor", "Foothill Cottages"]))
+		PackedStringArray(["NW Caldera Arena", "Central Forge Anvil", "West Hot-Spring Med-Bay", "East Ember Smith"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 
 
 static func _populate_bogstilt(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "BogstiltHerbalist", "Herbalist Fenn", "villager_botanist", Vector2(564.0, 268.0),
-		PackedVector2Array([Vector2(536.0, 268.0), Vector2(598.0, 268.0), Vector2(598.0, 304.0)]), "crests", "Bogstilt",
-		"Freshly dried marsh herbs keep poison at bay in the Jurassic bayou!", 22.0)
-	_add_walker(zone, "BogstiltBoardwalkStroller", "Angler Joss", "reef_diver", Vector2(284.0, 314.0),
-		PackedVector2Array([Vector2(268.0, 314.0), Vector2(342.0, 314.0), Vector2(342.0, 356.0)]), "follower", "Bogstilt",
-		"Watch the fireflies dance over the cypress pilings as dusk rolls into Bogstilt.", 22.0)
-	_add_dino(zone, "BogstiltMarshSapshell", "sapshell", "Bayou Sapshell", Vector2(376.0, 352.0), "sniff",
-		PackedVector2Array([Vector2(356.0, 352.0), Vector2(416.0, 352.0)]), 16.0)
+	# Flooded Cypress Bayou Stilt-Water Village: all walkers/dinos stand strictly on raised timber stilt islands!
+	_add_walker(zone, "BogstiltHerbalist", "Herbalist Fenn", "villager_botanist", Vector2(676.0, 308.0),
+		PackedVector2Array([Vector2(632.0, 308.0), Vector2(720.0, 308.0)]), "crests", "Bogstilt",
+		"Freshly dried marsh herbs keep poison at bay across Bogstilt's flooded cypress bayou!", 22.0)
+	_add_walker(zone, "BogstiltBoardwalkStroller", "Angler Joss", "reef_diver", Vector2(364.0, 336.0),
+		PackedVector2Array([Vector2(354.0, 336.0), Vector2(412.0, 336.0)]), "follower", "Bogstilt",
+		"Listen to the bayou water lapping under our raised timber boardwalks—every house here sits on cypress stilts!", 22.0)
+	_add_dino(zone, "BogstiltMarshSapshell", "sapshell", "Bayou Sapshell", Vector2(448.0, 344.0), "sniff",
+		PackedVector2Array([Vector2(424.0, 344.0), Vector2(476.0, 344.0)]), 16.0)
 
-	# Drying herb racks, marsh fireflies, swaying ferns & campfire dock embers
-	_add_prop(zone, "BogstiltHerbRackA", "drying_herb_rack", Vector2(582.0, 248.0))
-	_add_prop(zone, "BogstiltHerbRackB", "drying_herb_rack", Vector2(706.0, 250.0))
-	_add_prop(zone, "BogstiltFirefliesW", "marsh_fireflies", Vector2(128.0, 296.0))
-	_add_prop(zone, "BogstiltFirefliesE", "marsh_fireflies", Vector2(552.0, 344.0))
-	_add_prop(zone, "BogstiltDockFire", "campfire_embers", Vector2(536.0, 332.0))
-	_add_prop(zone, "BogstiltFernA", "swaying_fern", Vector2(276.0, 248.0))
-	_add_prop(zone, "BogstiltFernB", "swaying_fern", Vector2(520.0, 212.0))
+	# Drying herb racks, marsh fireflies, swaying ferns & campfire dock embers on stilt islands
+	_add_prop(zone, "BogstiltHerbRackA", "drying_herb_rack", Vector2(636.0, 376.0))
+	_add_prop(zone, "BogstiltHerbRackB", "drying_herb_rack", Vector2(732.0, 376.0))
+	_add_prop(zone, "BogstiltFirefliesW", "marsh_fireflies", Vector2(156.0, 296.0))
+	_add_prop(zone, "BogstiltFirefliesE", "marsh_fireflies", Vector2(564.0, 336.0))
+	_add_prop(zone, "BogstiltDockFire", "campfire_embers", Vector2(474.0, 314.0))
+	_add_prop(zone, "BogstiltFernA", "swaying_fern", Vector2(268.0, 212.0))
+	_add_prop(zone, "BogstiltFernB", "swaying_fern", Vector2(536.0, 204.0))
 
-	_add_notice_board(zone, Vector2(476.0, 262.0), "Bogstilt", "Jurassic Stilt-Marsh Village • Trial IV",
-		"Stock Antidotes or herbal brews before stepping into Warden Soren's Mire Arena!",
-		"Rumor: A cozy Campfire Rest Cabin waits east along Route 6 before Frosthearth's climb.",
+	_add_notice_board(zone, Vector2(468.0, 276.0), "Bogstilt", "Flooded Cypress Stilt-Water Village • Trial IV",
+		"Follow the raised timber boardwalks between our 6 stilt islands—NE pier leads to the Apricorn Workshop!",
+		"Stock Antidotes or herbal brews before stepping onto Warden Soren's North Mire Arena pier!",
 		"Bogstilt salutes your Mire Arena victory! Tide-Strider currents await!",
 		"apex_trial_4_cleared",
-		PackedStringArray(["Mire Arena", "Stilt-House Village", "Herbalist Hut", "Kindle Campfire Dock", "Med-Bay"]))
+		PackedStringArray(["Mire Arena Pier", "NE Apricorn Island", "East Herbalist Pier", "Central Lantern Deck", "NW Med-Bay Deck"]))
 	_add_sky_gliders(zone, "seabird", 2)
 
 
 static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
-	# Signature moment: Roaming trainers, market browsers & strolling plaza dinos!
-	_add_walker(zone, "TideglassPlazaTrainer", "Ace Trainer Selene", "rowan", Vector2(382.0, 266.0),
-		PackedVector2Array([Vector2(368.0, 266.0), Vector2(496.0, 266.0), Vector2(496.0, 294.0), Vector2(368.0, 294.0)]),
+	# Terraced Coastal Harbor City with Central Sea-Glass Fountain Plaza & Northern Stone Lighthouse!
+	_add_walker(zone, "TideglassPlazaTrainer", "Ace Trainer Selene", "rowan", Vector2(368.0, 260.0),
+		PackedVector2Array([Vector2(354.0, 260.0), Vector2(494.0, 260.0)]),
 		"crests", "Tideglass Cove",
-		"Just finished a 2v2 drill at the Battle Dojo—Tideglass Cove attracts the sharpest trainers in the ring!", 26.0)
-	_add_walker(zone, "TideglassMarketBrowser", "Voyager Theo", "scout_male", Vector2(304.0, 336.0),
-		PackedVector2Array([Vector2(276.0, 336.0), Vector2(368.0, 336.0), Vector2(368.0, 360.0), Vector2(276.0, 360.0)]),
+		"Nothing beats jogging around the Sea-Glass Fountain Plaza after a 2v2 drill at the West Terrace Dojo!", 26.0)
+	_add_walker(zone, "TideglassMarketBrowser", "Voyager Theo", "scout_male", Vector2(548.0, 260.0),
+		PackedVector2Array([Vector2(512.0, 260.0), Vector2(616.0, 260.0)]),
 		"follower", "Tideglass Cove",
-		"Harbor Mart just unloaded fresh Dive Balls and Maritime Relics straight off the morning ferry!", 24.0)
-	_add_walker(zone, "TideglassMuseumGuest", "Scholar Wren", "aurora", Vector2(572.0, 286.0),
-		PackedVector2Array([Vector2(548.0, 286.0), Vector2(624.0, 286.0)]), "both", "Tideglass Cove",
-		"Every revived marine fossil looks stunning inside Tideglass Cove's Maritime Museum!", 21.0)
+		"Harbor Mart right on the NE quay unloads fresh Dive Balls straight beneath the Coastal Lighthouse!", 24.0)
+	_add_walker(zone, "TideglassMuseumGuest", "Scholar Wren", "aurora", Vector2(384.0, 476.0),
+		PackedVector2Array([Vector2(356.0, 476.0), Vector2(456.0, 476.0)]), "both", "Tideglass Cove",
+		"Every revived marine fossil gleams inside Tideglass Cove's Maritime Museum on South Promenade!", 21.0)
 
-	# Infinite Fusion-style Splicer banter trio in Tideglass Cove (including boardwalk strollers!)
-	_add_persona_walker(zone, "TideglassSplicerScholar", "Dr. Coralie", "splicer_geek", Vector2(442.0, 296.0),
-		PackedVector2Array([Vector2(426.0, 296.0), Vector2(478.0, 296.0)]), "splicer_researcher", "Tideglass Cove", 19.0)
+	# Infinite Fusion-style Splicer banter trio in Tideglass Cove (clear of Sea-Glass Fountain at 424, 304!)
+	_add_persona_walker(zone, "TideglassSplicerScholar", "Dr. Coralie", "splicer_geek", Vector2(468.0, 344.0),
+		PackedVector2Array([Vector2(448.0, 344.0), Vector2(510.0, 344.0)]), "splicer_researcher", "Tideglass Cove", 19.0)
 	_add_persona_walker(zone, "TideglassDockKid", "Tide Kid Toby", "youngster", Vector2(676.0, 276.0),
 		PackedVector2Array([Vector2(676.0, 256.0), Vector2(676.0, 316.0)]), "curious_kid", "Tideglass Cove", 25.0)
 	_add_persona_walker(zone, "TideglassOldCaptain", "Captain Pike", "campfire_lorekeeper", Vector2(676.0, 364.0),
 		PackedVector2Array([Vector2(676.0, 352.0), Vector2(676.0, 398.0)]), "skeptical_elder", "Tideglass Cove", 16.0)
-	# Harbor Sailor stationed on the Northern Boarding Pier right beside the Ferry Gangplank (non-blocking to pier lane!)
 	_add_walker(zone, "TideglassPierSailor", "Sailor Mateo", "reef_diver", Vector2(724.0, 222.0),
 		PackedVector2Array([Vector2(724.0, 222.0)]), "crests", "Tideglass Cove",
-		"[mood=happy]All aboard the Basalt Haven Express! Gangplank's secured and the bay's calm as tideglass today!", 0.0)
+		"[mood=happy]All aboard the Basalt Haven Express! Gangplank's secured and the lighthouse beacon's gleaming today!", 0.0)
 
-	_add_dino(zone, "TideglassStrollFinnyx", "finnyx", "Plaza Finnyx", Vector2(478.0, 344.0), "sniff",
-		PackedVector2Array([Vector2(468.0, 344.0), Vector2(534.0, 344.0), Vector2(534.0, 324.0)]), 22.0, false,
-		PackedStringArray(["A cheerful Finnyx hops across the warm coastal flagstones!", "It lets out a melodic chirp whenever the harbor ferry bell rings."]))
-	_add_dino(zone, "TideglassStrollTidalyx", "tidalyx", "Harbor Tidalyx", Vector2(316.0, 212.0), "sniff",
-		PackedVector2Array([Vector2(298.0, 212.0), Vector2(364.0, 212.0)]), 19.0, false,
-		PackedStringArray(["A sleek Tidalyx patrols beside the Battle Dojo, flexing its ribbon fins in the sea breeze!"]))
+	_add_dino(zone, "TideglassStrollFinnyx", "finnyx", "Plaza Finnyx", Vector2(358.0, 344.0), "sniff",
+		PackedVector2Array([Vector2(342.0, 344.0), Vector2(396.0, 344.0)]), 22.0, false,
+		PackedStringArray(["A cheerful Finnyx splashes playfully near Tideglass Cove's Sea-Glass Fountain!", "It lets out a melodic chirp whenever the harbor ferry bell rings."]))
+	_add_dino(zone, "TideglassStrollTidalyx", "tidalyx", "Harbor Tidalyx", Vector2(246.0, 286.0), "sniff",
+		PackedVector2Array([Vector2(220.0, 286.0), Vector2(288.0, 286.0)]), 19.0, false,
+		PackedStringArray(["A sleek Tidalyx patrols the seaside crescent terrace below the Battle Dojo!"]))
 
 	# Animated shoreline foam, bobbing harbor buoys & 3 moored wooden sailboats + harbor market crates
 	_add_prop(zone, "TideglassFoamA", "shore_foam", Vector2(710.0, 128.0))
@@ -376,172 +377,171 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "TideglassBoatN", "harbor_boat", Vector2(760.0, 174.0))
 	_add_prop(zone, "TideglassBoatC", "harbor_boat", Vector2(752.0, 294.0))
 	_add_prop(zone, "TideglassBoatS", "harbor_boat", Vector2(746.0, 386.0))
-	_add_prop(zone, "TideglassMartCrates", "market_crates", Vector2(332.0, 424.0))
-	_add_prop(zone, "TideglassDockCrates", "market_crates", Vector2(664.0, 418.0))
+	_add_prop(zone, "TideglassMartCrates", "market_crates", Vector2(624.0, 234.0))
+	_add_prop(zone, "TideglassDockCrates", "market_crates", Vector2(648.0, 424.0))
 
-	_add_notice_board(zone, Vector2(506.0, 298.0), "Tideglass Cove", "Northeast Reef Harbor City • Trial V",
+	_add_notice_board(zone, Vector2(496.0, 276.0), "Tideglass Cove", "Terraced Harbor & Lighthouse City • Trial V",
 		"Ride the eastern Ferry Dock anytime for instant express sailing back to Basalt Haven!",
-		"Warden Yara's Reef Arena rewards sharp timing—Electric and Grass partners shine against her marine aces.",
+		"Warden Yara's Reef Arena crowns the northern sea cliff—Electric and Grass partners shine against her marine aces.",
 		"Harbor Bulletin: Tideglass Cove celebrates your Reef Arena victory!",
 		"apex_trial_5_cleared",
-		PackedStringArray(["Reef Arena", "Battle Dojo", "Maritime Museum", "Harbor Mart", "Med-Bay", "Ferry Dock"]))
+		PackedStringArray(["Reef Arena", "Sea-Glass Fountain", "Coastal Lighthouse", "Maritime Museum", "Harbor Mart", "Ferry Dock"]))
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalKyogre", "shrine_tideglass_kyogre", "TIDEGLASS ABYSSAL SEA-CAVE",
-		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(344.0, 152.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
+		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(336.0, 152.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
 
 
 static func _populate_frosthearth(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "FrosthearthMountaineerA", "Climber Astrid", "scout_female", Vector2(362.0, 272.0),
-		PackedVector2Array([Vector2(342.0, 272.0), Vector2(486.0, 272.0)]), "crests", "Frosthearth",
-		"Thermal vents beneath our Longhouses keep Frosthearth cozy even in biting ridge winds!", 23.0)
+	# Nordic Frozen-Lake & Circular Bonfire-Ring Village (Ice Lake tx=4..20, ty=4..13; Bonfire at 432, 312!)
+	_add_walker(zone, "FrosthearthMountaineerA", "Climber Astrid", "scout_female", Vector2(352.0, 256.0),
+		PackedVector2Array([Vector2(342.0, 256.0), Vector2(492.0, 256.0)]), "crests", "Frosthearth",
+		"Our curved snowy ring-road wraps right around the Alpine Bonfire—every Thermal Longhouse faces the warmth!", 23.0)
 	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Soren", "lab_assistant_m", Vector2(548.0, 296.0),
-		PackedVector2Array([Vector2(526.0, 296.0), Vector2(586.0, 296.0), Vector2(586.0, 338.0)]), "follower", "Frosthearth",
-		"Earn the Glacier Crest and our Circuit Council Outpost issues Obsidian Cliff Claws for the High Caldera!", 22.0)
-	# Reflective Lore Keeper — Myth of the Triassic & Jurassic Eras
-	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "villager_elder_f", Vector2(436.0, 298.0),
+		PackedVector2Array([Vector2(534.0, 296.0), Vector2(598.0, 296.0), Vector2(598.0, 344.0)]), "follower", "Frosthearth",
+		"Earn the Glacier Crest up on the NE Ice Ridge and our lakeshore Council Outpost issues Obsidian Cliff Claws!", 22.0)
+	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "villager_elder_f", Vector2(494.0, 344.0),
 		"myth_triassic_jurassic", "Frosthearth")
-	_add_dino(zone, "FrosthearthStrollCryodon", "cryodon", "Ridge Cryodon", Vector2(316.0, 344.0), "sniff",
-		PackedVector2Array([Vector2(298.0, 344.0), Vector2(362.0, 344.0)]), 18.0)
+	_add_dino(zone, "FrosthearthStrollCryodon", "cryodon", "Ridge Cryodon", Vector2(316.0, 396.0), "sniff",
+		PackedVector2Array([Vector2(298.0, 396.0), Vector2(364.0, 396.0)]), 18.0)
 
-	# Chimney smoke on all 3 Thermal Longhouses + hot-spring steam over both NW/NE mineral pools
-	_add_prop(zone, "FrosthearthSmokeW", "chimney_smoke", Vector2(194.0, 366.0), 1.1)
-	_add_prop(zone, "FrosthearthSmokeC", "chimney_smoke", Vector2(426.0, 370.0), 1.1)
-	_add_prop(zone, "FrosthearthSmokeE", "chimney_smoke", Vector2(658.0, 366.0), 1.1)
-	_add_prop(zone, "FrosthearthSteamNW", "hot_spring_steam", Vector2(112.0, 96.0), 1.2)
-	_add_prop(zone, "FrosthearthSteamNE", "hot_spring_steam", Vector2(720.0, 96.0), 1.2)
+	# Chimney smoke on all 3 semicircle Longhouses + steam vents by the frozen lake rim
+	_add_prop(zone, "FrosthearthSmokeW", "chimney_smoke", Vector2(236.0, 396.0), 1.1)
+	_add_prop(zone, "FrosthearthSmokeC", "chimney_smoke", Vector2(694.0, 212.0), 1.1)
+	_add_prop(zone, "FrosthearthSmokeE", "chimney_smoke", Vector2(642.0, 390.0), 1.1)
+	_add_prop(zone, "FrosthearthSteamNW", "hot_spring_steam", Vector2(296.0, 178.0), 1.15)
+	_add_prop(zone, "FrosthearthSteamNE", "hot_spring_steam", Vector2(732.0, 148.0), 1.15)
 
-	_add_notice_board(zone, Vector2(492.0, 260.0), "Frosthearth", "Far North Glacial Ridge • Trial VI",
-		"Stop at the Canopy Rest Cabin south of town to heal before trekking to Cycad Spire!",
-		"Warden Cael's Glacier Arena chills the floor—Fire and Fighting moves shatter his frost armor.",
+	_add_notice_board(zone, Vector2(508.0, 260.0), "Frosthearth", "Frozen-Lake & Bonfire-Ring Village • Trial VI",
+		"Gather around the central Alpine Bonfire or admire the NW Glacial Ice Lake before trekking south to Cycad Spire!",
+		"Warden Cael's Glacier Arena perches on the NE Ice Ridge—Fire and Fighting moves shatter his frost armor.",
 		"Frosthearth heralds your Glacier Arena victory and grants full Cliff Claw clearance!",
 		"apex_trial_6_cleared",
-		PackedStringArray(["Glacier Arena", "Thermal Longhouses", "Circuit Council Outpost", "Med-Bay"]))
+		PackedStringArray(["NE Glacier Arena", "Alpine Bonfire Ring", "NW Glacial Lake", "Council Outpost", "SW Med-Bay"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalKyurem", "shrine_frosthearth_kyurem", "FROSTHEARTH PERMAFROST CHASM",
-		"res://overworld/sanctuaries/shrine_frosthearth_kyurem.tscn", Vector2(256.0, 206.0), "cryo_shard", Color("#5CE6FF"), Color("#C8F8FF"))
+		"res://overworld/sanctuaries/shrine_frosthearth_kyurem.tscn", Vector2(342.0, 216.0), "cryo_shard", Color("#5CE6FF"), Color("#C8F8FF"))
 
 
 static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "CycadSplicerTech", "Biologist Liora", "lab_assistant_f", Vector2(342.0, 272.0),
-		PackedVector2Array([Vector2(314.0, 272.0), Vector2(404.0, 272.0), Vector2(404.0, 304.0)]), "crests", "Cycad Spire",
-		"Compare both A/B and B/A fusion silhouettes inside the Fuse Crucible Lab before splicing!", 23.0)
-	_add_walker(zone, "CycadTreehouseLocal", "Canopy Guide Nori", "villager_botanist", Vector2(486.0, 344.0),
-		PackedVector2Array([Vector2(464.0, 344.0), Vector2(564.0, 344.0)]), "follower", "Cycad Spire",
-		"Golden pollen drifts down from the giant cycads all afternoon—our partners love chasing it!", 22.0)
+	# Fortree-Style Elevated Figure-8 Canopy Skybridge Village orbiting Mother-Cycad Trunk (432, 328)!
+	_add_walker(zone, "CycadSplicerTech", "Biologist Liora", "lab_assistant_f", Vector2(236.0, 224.0),
+		PackedVector2Array([Vector2(198.0, 224.0), Vector2(288.0, 224.0)]), "crests", "Cycad Spire",
+		"Walk up our NW canopy skybridge to the Fuse Crucible Observatory to preview both A/B and B/A fusions!", 23.0)
+	_add_walker(zone, "CycadTreehouseLocal", "Canopy Guide Nori", "villager_botanist", Vector2(548.0, 324.0),
+		PackedVector2Array([Vector2(524.0, 324.0), Vector2(618.0, 324.0)]), "follower", "Cycad Spire",
+		"Every walkway in Cycad Spire spirals around the ancient Mother-Cycad Trunk right in the heart of our village!", 22.0)
 
-	# Infinite Fusion-style Fuse Crucible banter trio in Cycad Spire
-	_add_persona_walker(zone, "CycadSplicerLead", "Chief Splicer Vane", "splicer_geek", Vector2(396.0, 288.0),
-		PackedVector2Array([Vector2(382.0, 288.0), Vector2(424.0, 288.0)]), "splicer_researcher", "Cycad Spire", 19.0)
-	_add_persona_walker(zone, "CycadCanopyKid", "Spore Kid Jun", "youngster", Vector2(432.0, 344.0),
-		PackedVector2Array([Vector2(416.0, 344.0), Vector2(452.0, 344.0)]), "curious_kid", "Cycad Spire", 25.0)
-	_add_persona_walker(zone, "CycadSkepticalElder", "Elder Oakhart", "campfire_lorekeeper", Vector2(316.0, 344.0),
-		PackedVector2Array([Vector2(298.0, 344.0), Vector2(338.0, 344.0)]), "skeptical_elder", "Cycad Spire", 16.0)
-	_add_dino(zone, "CycadPlazaMicrorapt", "microrapt", "Canopy Microrapt", Vector2(544.0, 286.0), "sniff",
-		PackedVector2Array([Vector2(520.0, 286.0), Vector2(592.0, 286.0)]), 24.0)
+	_add_persona_walker(zone, "CycadSplicerLead", "Chief Splicer Vane", "splicer_geek", Vector2(396.0, 268.0),
+		PackedVector2Array([Vector2(378.0, 268.0), Vector2(458.0, 268.0)]), "splicer_researcher", "Cycad Spire", 19.0)
+	_add_persona_walker(zone, "CycadCanopyKid", "Spore Kid Jun", "youngster", Vector2(476.0, 384.0),
+		PackedVector2Array([Vector2(456.0, 384.0), Vector2(506.0, 384.0)]), "curious_kid", "Cycad Spire", 25.0)
+	_add_persona_walker(zone, "CycadSkepticalElder", "Elder Oakhart", "campfire_lorekeeper", Vector2(354.0, 388.0),
+		PackedVector2Array([Vector2(336.0, 388.0), Vector2(382.0, 388.0)]), "skeptical_elder", "Cycad Spire", 16.0)
+	_add_dino(zone, "CycadPlazaMicrorapt", "microrapt", "Canopy Microrapt", Vector2(504.0, 278.0), "sniff",
+		PackedVector2Array([Vector2(484.0, 278.0), Vector2(548.0, 278.0)]), 24.0)
 
-	# Swaying prehistoric ferns, drifting golden-emerald canopy spores & herb drying rack
-	_add_prop(zone, "CycadSporesA", "canopy_spores", Vector2(336.0, 232.0))
-	_add_prop(zone, "CycadSporesB", "canopy_spores", Vector2(532.0, 338.0))
-	_add_prop(zone, "CycadSporesC", "canopy_spores", Vector2(268.0, 368.0))
-	_add_prop(zone, "CycadSwayFernA", "swaying_fern", Vector2(288.0, 212.0))
-	_add_prop(zone, "CycadSwayFernB", "swaying_fern", Vector2(572.0, 212.0))
-	_add_prop(zone, "CycadSwayFernC", "swaying_fern", Vector2(316.0, 412.0))
-	_add_prop(zone, "CycadHerbRack", "drying_herb_rack", Vector2(616.0, 434.0))
+	_add_prop(zone, "CycadSporesA", "canopy_spores", Vector2(336.0, 268.0))
+	_add_prop(zone, "CycadSporesB", "canopy_spores", Vector2(532.0, 356.0))
+	_add_prop(zone, "CycadSporesC", "canopy_spores", Vector2(276.0, 396.0))
+	_add_prop(zone, "CycadSwayFernA", "swaying_fern", Vector2(272.0, 186.0))
+	_add_prop(zone, "CycadSwayFernB", "swaying_fern", Vector2(532.0, 212.0))
+	_add_prop(zone, "CycadSwayFernC", "swaying_fern", Vector2(356.0, 434.0))
+	_add_prop(zone, "CycadHerbRack", "drying_herb_rack", Vector2(648.0, 344.0))
 
-	_add_notice_board(zone, Vector2(376.0, 314.0), "Cycad Spire", "East Canopy Jungle Sanctuary • Trial VII",
-		"Pick up DNA Reversers at the Rare Relic Trader to flip any fused creature's Head & Body!",
-		"Warden Orin's Canopy Arena heals whoever holds center ring—bring Fire, Ice, or Flying pressure.",
+	_add_notice_board(zone, Vector2(364.0, 282.0), "Cycad Spire", "Spiral Canopy Skybridge Village • Trial VII",
+		"Pick up DNA Reversers on the East Suspended Lookout Deck to flip any fused creature's Head & Body!",
+		"Climb the NE Canopy Skybridge to challenge Warden Orin—Fire, Ice, and Flying pressure break his regen.",
 		"Cycad Spire's elders celebrate your Canopy Arena triumph! Drakeperch awaits to the south!",
 		"apex_trial_7_cleared",
-		PackedStringArray(["Canopy Arena", "Fuse Crucible Lab", "Rare Relic Trader", "Treehouse Residences"]))
+		PackedStringArray(["NE Canopy Arena", "NW Fuse Crucible", "Mother-Cycad Hub", "East Relic Deck", "Suspended Treehouses"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
-	# Signature moment: Roaming Ace Trainers & strolling plaza dinos!
-	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Vance", "rowan", Vector2(376.0, 272.0),
-		PackedVector2Array([Vector2(364.0, 272.0), Vector2(492.0, 272.0), Vector2(492.0, 304.0)]), "crests", "Drakeperch",
-		"Only challengers with nerves of steel cross the southeast cliffs to face Warden Draka!", 26.0)
-	_add_walker(zone, "DrakeperchMarketAce", "Elite Scout Rhea", "odessa", Vector2(484.0, 344.0),
-		PackedVector2Array([Vector2(456.0, 344.0), Vector2(572.0, 344.0)]), "follower", "Drakeperch",
-		"Stock Full Restores and Ultra Balls at the Elite Mart before tackling Trial VIII!", 25.0)
-	# Reflective Lore Keeper — Myth of the Cretaceous Apex & K-Pg Comet
-	_add_lore_keeper(zone, "DrakeperchCretaceousSage", "Cliff Sage Toren", "campfire_lorekeeper", Vector2(422.0, 312.0),
+	# Fortified Cliff-Citadel & Twin-Arena Sovereign Ridge!
+	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Vance", "rowan", Vector2(382.0, 286.0),
+		PackedVector2Array([Vector2(356.0, 286.0), Vector2(492.0, 286.0)]), "crests", "Drakeperch",
+		"Twin Sovereign Arenas crown Drakeperch's north battlement—walk beneath the Dragon Ribcage Arch to face them!", 26.0)
+	_add_walker(zone, "DrakeperchMarketAce", "Elite Scout Rhea", "odessa", Vector2(564.0, 336.0),
+		PackedVector2Array([Vector2(544.0, 336.0), Vector2(632.0, 336.0)]), "follower", "Drakeperch",
+		"Stock Full Restores and Ultra Balls on the East Merchant Terrace before tackling Trial VIII or the Colosseum!", 25.0)
+	_add_lore_keeper(zone, "DrakeperchCretaceousSage", "Cliff Sage Toren", "campfire_lorekeeper", Vector2(432.0, 304.0),
 		"myth_cretaceous_comet", "Drakeperch")
-	_add_dino(zone, "DrakeperchPlazaVelorix", "velorix", "Citadel Velorix", Vector2(304.0, 344.0), "sniff",
-		PackedVector2Array([Vector2(284.0, 344.0), Vector2(354.0, 344.0)]), 24.0)
-	_add_dino(zone, "DrakeperchPlazaSpinosurge", "spinosurge", "Cliff Spinosurge", Vector2(564.0, 294.0), "sniff",
-		PackedVector2Array([Vector2(546.0, 294.0), Vector2(604.0, 294.0)]), 19.0)
+	_add_dino(zone, "DrakeperchPlazaVelorix", "velorix", "Citadel Velorix", Vector2(284.0, 344.0), "sniff",
+		PackedVector2Array([Vector2(256.0, 344.0), Vector2(326.0, 344.0)]), 24.0)
+	_add_dino(zone, "DrakeperchPlazaSpinosurge", "spinosurge", "Cliff Spinosurge", Vector2(552.0, 368.0), "sniff",
+		PackedVector2Array([Vector2(534.0, 368.0), Vector2(604.0, 368.0)]), 19.0)
 
-	_add_prop(zone, "DrakeperchMarketCrates", "market_crates", Vector2(616.0, 250.0))
-	_add_prop(zone, "DrakeperchStormCrystalW", "storm_glass_glint", Vector2(318.0, 214.0))
-	_add_prop(zone, "DrakeperchStormCrystalE", "storm_glass_glint", Vector2(546.0, 214.0))
-	_add_prop(zone, "DrakeperchLodgeSmoke", "chimney_smoke", Vector2(198.0, 368.0))
+	_add_prop(zone, "DrakeperchMarketCrates", "market_crates", Vector2(648.0, 344.0))
+	_add_prop(zone, "DrakeperchStormCrystalW", "storm_glass_glint", Vector2(336.0, 198.0))
+	_add_prop(zone, "DrakeperchStormCrystalE", "storm_glass_glint", Vector2(528.0, 198.0))
+	_add_prop(zone, "DrakeperchLodgeSmoke", "chimney_smoke", Vector2(246.0, 404.0))
 
-	_add_notice_board(zone, Vector2(368.0, 260.0), "Drakeperch", "Southeast Citadel Cliffs • Trial VIII",
-		"Spar inside the Veteran Trainer Lodge to sharpen your team to Lv. 65+!",
-		"Warden Draka commands Apex Dragon/Steel titans—Ice, Fighting, and Ground hits break her formation.",
+	_add_notice_board(zone, Vector2(364.0, 268.0), "Drakeperch", "Fortified Twin-Arena Citadel • Trial VIII",
+		"Spar in the SW Garrison Lodge or step east beneath the Ribcage Arch into the Apex Battle Colosseum!",
+		"Warden Draka commands Apex Dragon/Steel titans in the NW Keep—Ice, Fighting, and Ground break her formation.",
 		"All Eight Apex Crests earned! The western skybridge to Rimwatch Camp stands wide open!",
 		"apex_trial_8_cleared",
-		PackedStringArray(["Apex Arena", "Veteran Trainer Lodge", "Elite Mart", "Citadel Med-Bay"]))
+		PackedStringArray(["NW Apex Arena", "NE Apex Colosseum", "Dragon Ribcage Arch", "West Garrison", "East Elite Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalRayquaza", "shrine_drakeperch_rayquaza", "DRAKEPERCH SKY-SPINE PILLAR",
-		"res://overworld/sanctuaries/shrine_drakeperch_rayquaza.tscn", Vector2(262.0, 212.0), "storm_glass_prism", Color("#4CE89A"), Color("#F4B840"))
+		"res://overworld/sanctuaries/shrine_drakeperch_rayquaza.tscn", Vector2(316.0, 224.0), "storm_glass_prism", Color("#4CE89A"), Color("#F4B840"))
 
 
 static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "RimwatchChallengerA", "Tower Challenger Cole", "flint", Vector2(352.0, 266.0),
-		PackedVector2Array([Vector2(332.0, 266.0), Vector2(486.0, 266.0)]), "crests", "Rimwatch Camp",
-		"My streak in Battle Tower Sudden Death hit 14 floors—time to tweak my Held Relics!", 25.0)
-	_add_walker(zone, "RimwatchTournamentFan", "Tactician Maya", "marla", Vector2(276.0, 336.0),
-		PackedVector2Array([Vector2(262.0, 336.0), Vector2(354.0, 336.0), Vector2(354.0, 364.0)]), "follower", "Rimwatch Camp",
-		"Have you entered the Catch & Evolve Tournament Tent yet? Three quick rounds and awesome ribbons!", 24.0)
-	# Reflective Lore Keepers — Legends of The Worldhearth & The Accord gathered near the campfire
-	_add_lore_keeper(zone, "RimwatchWorldhearthOracle", "Keeper Selva", "lys", Vector2(378.0, 354.0),
+	# Horseshoe Crater-Rim Expedition Basecamp encircling RimwatchPlazaCampfire (416, 344)!
+	_add_walker(zone, "RimwatchChallengerA", "Tower Challenger Cole", "flint", Vector2(382.0, 264.0),
+		PackedVector2Array([Vector2(354.0, 264.0), Vector2(492.0, 264.0)]), "crests", "Rimwatch Camp",
+		"My streak in Battle Tower Sudden Death hit 14 floors—time to tweak my Held Relics along the horseshoe ring!", 25.0)
+	_add_walker(zone, "RimwatchTournamentFan", "Tactician Maya", "marla", Vector2(252.0, 316.0),
+		PackedVector2Array([Vector2(216.0, 316.0), Vector2(298.0, 316.0), Vector2(298.0, 368.0)]), "follower", "Rimwatch Camp",
+		"Have you entered the Tournament Tent on the West Rim yet? Three quick rounds and awesome ribbons!", 24.0)
+	_add_lore_keeper(zone, "RimwatchWorldhearthOracle", "Keeper Selva", "lys", Vector2(378.0, 356.0),
 		"myth_worldhearth", "Rimwatch Camp")
 	_add_lore_keeper(zone, "RimwatchAccordHistorian", "Archivist Dren", "campfire_lorekeeper", Vector2(458.0, 344.0),
 		"myth_the_accord", "Rimwatch Camp")
-	_add_dino(zone, "RimwatchStrollVelorix", "velorix", "Camp Velorix", Vector2(496.0, 344.0), "sniff",
-		PackedVector2Array([Vector2(476.0, 344.0), Vector2(548.0, 344.0)]), 23.0)
+	_add_dino(zone, "RimwatchStrollVelorix", "velorix", "Camp Velorix", Vector2(536.0, 344.0), "sniff",
+		PackedVector2Array([Vector2(512.0, 344.0), Vector2(584.0, 344.0)]), 23.0)
 
-	# Flickering embers at Camp Cabin + expedition supply crates (central hearth is built by RimwatchPlazaCampfire!)
-	_add_prop(zone, "RimwatchCabinEmbers", "campfire_embers", Vector2(564.0, 438.0), 0.9)
-	_add_prop(zone, "RimwatchSupplyCrates", "market_crates", Vector2(268.0, 432.0))
-	_add_prop(zone, "RimwatchCabinSmoke", "chimney_smoke", Vector2(644.0, 372.0))
+	_add_prop(zone, "RimwatchCabinEmbers", "campfire_embers", Vector2(578.0, 464.0), 0.9)
+	_add_prop(zone, "RimwatchSupplyCrates", "market_crates", Vector2(262.0, 462.0))
+	_add_prop(zone, "RimwatchCabinSmoke", "chimney_smoke", Vector2(656.0, 392.0))
 
-	_add_notice_board(zone, Vector2(342.0, 342.0), "Rimwatch Camp", "Caldera Rim Endgame Hub",
-		"Cook Apex Stew at the campfire before challenging the Battle Tower or Geyserwind Hall!",
-		"The northern gate ascends directly to Geyserwind Hall & The Worldhearth Championship!",
+	_add_notice_board(zone, Vector2(342.0, 342.0), "Rimwatch Camp", "Horseshoe Crater-Rim Basecamp",
+		"Cook Apex Stew at the central Kindle Campfire before ascending the Battle Tower or Geyserwind Hall!",
+		"The northern ridge gate ascends directly to Geyserwind Hall & The Worldhearth Championship!",
 		"Prime Sovereign honored! Battle Tower Master tiers and Fusion Archipelago ferries are open!",
 		"is_prime_sovereign",
-		PackedStringArray(["Battle Tower", "Tournament Tent", "Expedition Med-Bay", "Supply Tent", "Campfire"]))
+		PackedStringArray(["Battle Tower Summit", "West Tournament Tent", "East Med-Bay", "Supply & Camp Cabins"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 
 
 static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "WorldhearthAttendantA", "Sanctum Keeper Orla", "lys", Vector2(288.0, 332.0),
-		PackedVector2Array([Vector2(264.0, 332.0), Vector2(332.0, 332.0)]), "crests", "Geyserwind Hall",
-		"Rest at the eastern Summit Healing Shrine before entering the Apex League Chamber.", 20.0)
-	_add_walker(zone, "WorldhearthAttendantB", "Accord Chronicler Bram", "relic_appraiser", Vector2(468.0, 332.0),
-		PackedVector2Array([Vector2(452.0, 332.0), Vector2(524.0, 332.0)]), "follower", "Geyserwind Hall",
-		"The Accord Sanctum preserves the balance of Ignition, Conduit, and Extinction.", 20.0)
-	_add_dino(zone, "WorldhearthGildodon", "gildodon", "Shrine Gildodon", Vector2(524.0, 294.0), "nap",
-		PackedVector2Array([Vector2(524.0, 294.0)]), 14.0)
+	# Grand Imperial Colonnade & Twin Steaming Geyser Lagoons (Avenue tx=21..26 -> x=336..432; Causeways y=288..320!)
+	_add_walker(zone, "WorldhearthAttendantA", "Sanctum Keeper Orla", "lys", Vector2(246.0, 304.0),
+		PackedVector2Array([Vector2(220.0, 304.0), Vector2(316.0, 304.0)]), "crests", "Geyserwind Hall",
+		"Cross the West Geyser Causeway to study the Accord Sanctum's balance of Ignition, Conduit, and Extinction.", 20.0)
+	_add_walker(zone, "WorldhearthAttendantB", "Accord Chronicler Bram", "relic_appraiser", Vector2(506.0, 304.0),
+		PackedVector2Array([Vector2(452.0, 304.0), Vector2(548.0, 304.0)]), "follower", "Geyserwind Hall",
+		"Cross the East Geyser Causeway to restore your party at the Summit Healing Shrine before challenging the Hall!", 20.0)
+	_add_dino(zone, "WorldhearthGildodon", "gildodon", "Shrine Gildodon", Vector2(416.0, 396.0), "nap",
+		PackedVector2Array([Vector2(416.0, 396.0)]), 14.0)
 
-	_add_prop(zone, "WorldhearthSteamW", "hot_spring_steam", Vector2(246.0, 248.0), 1.15)
-	_add_prop(zone, "WorldhearthSteamE", "hot_spring_steam", Vector2(524.0, 248.0), 1.15)
-	_add_prop(zone, "WorldhearthCrystalW", "storm_glass_glint", Vector2(316.0, 212.0), 1.1)
-	_add_prop(zone, "WorldhearthCrystalE", "storm_glass_glint", Vector2(452.0, 212.0), 1.1)
+	# Steaming geyser plumes rising cleanly from all 4 Turquoise Geyser Lagoon basins!
+	_add_prop(zone, "WorldhearthSteamW", "hot_spring_steam", Vector2(264.0, 224.0), 1.25)
+	_add_prop(zone, "WorldhearthSteamE", "hot_spring_steam", Vector2(504.0, 224.0), 1.25)
+	_add_prop(zone, "WorldhearthCrystalW", "storm_glass_glint", Vector2(342.0, 196.0), 1.1)
+	_add_prop(zone, "WorldhearthCrystalE", "storm_glass_glint", Vector2(426.0, 196.0), 1.1)
 
-	_add_notice_board(zone, Vector2(384.0, 268.0), "Geyserwind Hall", "The Worldhearth Summit • Apex League",
-		"Ensure every party partner carries a Held Relic and full PP before crossing the Hall doors!",
-		"The Circuit Council Champions await inside Geyserwind Hall for the ultimate Kindle Isles test.",
+	_add_notice_board(zone, Vector2(342.0, 296.0), "Geyserwind Hall", "Imperial Colonnade & Twin Geyser Lagoons",
+		"Ensure every party partner carries a Held Relic and full PP before ascending the 8-Column Processional Avenue!",
+		"The Circuit Council Champions await inside Apex League Chamber for the ultimate Kindle Isles test.",
 		"Hall of Epochs plaque engraved with the Prime Sovereign's legendary victory!",
 		"is_prime_sovereign",
-		PackedStringArray(["Apex League Chamber", "The Accord Sanctum", "Summit Healing Shrine"]))
+		PackedStringArray(["Apex League Chamber", "West Accord Island", "East Healing Island", "Twin Geyser Lagoons"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalGroudon", "shrine_worldhearth_groudon", "WORLDHEARTH MAGMA VAULT",
-		"res://overworld/sanctuaries/shrine_worldhearth_groudon.tscn", Vector2(276.0, 218.0), "molten_core", Color("#FF6A28"), Color("#FFD25A"))
+		"res://overworld/sanctuaries/shrine_worldhearth_groudon.tscn", Vector2(344.0, 212.0), "molten_core", Color("#FF6A28"), Color("#FFD25A"))
 
 
 static func _populate_rest_house(zone: OverworldZone2D, title: String, motto: String, dino_sp: String, ambient_prop: String) -> void:

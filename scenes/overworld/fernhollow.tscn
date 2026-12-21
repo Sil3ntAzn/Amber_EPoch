@@ -107,7 +107,7 @@ target_habitat_id = "cycad_trail"
 shape = SubResource("Rect_East")
 
 [node name="Trial02MossArena" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(400, 152)
+position = Vector2(392, 144)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "fernhollow_trial_02_moss"
@@ -117,7 +117,7 @@ target_trial_id = "trial_02_moss"
 hologram_icon = "arena"
 
 [node name="FernhollowMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(246, 204)
+position = Vector2(156, 358)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "fernhollow_med_bay"
@@ -126,7 +126,7 @@ interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
 [node name="FernhollowBattleDojo" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(608, 176)
+position = Vector2(616, 366)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "fernhollow_battle_dojo"
@@ -135,7 +135,7 @@ interior_scene_path = "res://overworld/interiors/battle_dojo_interior.tscn"
 hologram_icon = "arena"
 
 [node name="FernhollowResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(512, 236)
+position = Vector2(318, 286)
 script = ExtResource("research")
 kiosk_title = "FERNHOLLOW TOWN QUEST & RESEARCH BOARD"
 
@@ -151,7 +151,7 @@ blocked_message = "Earn Warden Moss's Trial #2 Emblem in Fernhollow before ventu
 shape = SubResource("Rect_Gate")
 
 [node name="FernhollowTownGuide" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(576, 260)
+position = Vector2(462, 284)
 script = ExtResource("lore")
 npc_id = "fernhollow_town_guide"
 dialogue_id = "fernhollow_town_guide"
@@ -161,19 +161,19 @@ enable_ambient_bark = false
 dialogue_by_act = { 1: ["FERNHOLLOW — Trial #2 Hub! Challenge Warden Moss at the north Arena, train at the Battle Dojo, and check out Master Cog's Basalt Wheelworks on the central plaza!"], 2: ["With the Amber-Drive Paleo-Bike and Battle Dojo drills, you're ready for Bogstilt and the Jurassic Basin!"], 3: ["Warden Moss and Master Cog are rooting for you all the way to the Apex Cup!"] }
 
 [node name="CinderPechaTreeFernhollow" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(144, 368)
+position = Vector2(84, 392)
 script = ExtResource("berry")
 tree_id = "tree_fernhollow_pecha_01"
 berry_id = "cinder_pecha_berry"
 
 [node name="AmberSitrusTreeFernhollow" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(656, 424)
+position = Vector2(554, 456)
 script = ExtResource("berry")
 tree_id = "tree_fernhollow_sitrus_02"
 berry_id = "amber_sitrus_berry"
 
 [node name="FernhollowPlazaBench" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(192, 316)
+position = Vector2(262, 336)
 script = ExtResource("bench")
 bench_id = "fernhollow_plaza_bench_01"
 seat_facing = Vector2(0, 1)
@@ -182,7 +182,7 @@ follower_seat_offset = Vector2(-22, 4)
 draw_2d_bench = true
 
 [node name="FernhollowBerryStall" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(256, 404)
+position = Vector2(308, 424)
 script = ExtResource("stall")
 stall_id = "fernhollow_berry_stall"
 botanist_name = "Berry Master Orlo"
@@ -190,32 +190,32 @@ stall_title = "FERNHOLLOW BERRY & SAP STALL"
 facing_dir = Vector2(0, 1)
 
 [node name="BasaltWheelworksMasterCog" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(348, 264)
+position = Vector2(468, 360)
 script = ExtResource("wheelwright")
 npc_id = "basalt_wheelwright_master_cog"
 wheelwright_name = "Master Cog"
 facing_dir = Vector2(0, 1)
 
 [node name="WheelworksBlueprintsProp" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(294, 260)
+position = Vector2(416, 356)
 script = ExtResource("flavor")
 prop_kind = "blueprints"
 collider_size = Vector2(24, 18)
 
 [node name="WheelworksSpinningGearsProp" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(316, 266)
+position = Vector2(438, 362)
 script = ExtResource("flavor")
 prop_kind = "spinning_gears"
 collider_size = Vector2(20, 18)
 
 [node name="WheelworksDisplayBikeProp" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(396, 264)
+position = Vector2(512, 360)
 script = ExtResource("flavor")
 prop_kind = "display_bike"
 collider_size = Vector2(28, 22)
 
 [node name="AmbientWheelworksTrilobug" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(432, 284)
+position = Vector2(488, 384)
 script = ExtResource("ambcritter")
 species_id = "trilobug"
 display_name = "Grease-Spot Trilobug"
@@ -226,31 +226,31 @@ facing_flip_h = true
 flavor_lines = PackedStringArray("A curious Trilobug taps its antennae against the wooden bike rack outside Basalt Wheelworks!", "Master Cog lets this little Trilobug guard the spare rims in exchange for sweet amber-sap drops.")
 
 [node name="FernhollowSyndicateBikeHeist" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(664, 304)
+position = Vector2(680, 296)
 script = ExtResource("bike_quest")
 allowed_zone_id = "fernhollow"
 
 [node name="FernhollowAmberJumpRamp" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(560, 404)
+position = Vector2(548, 424)
 script = ExtResource("obstacle")
 obstacle_id = "fernhollow_amber_jump_ramp_01"
 obstacle_kind = "amber_ramp"
 
 [node name="FernhollowMuddySlope" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(692, 368)
+position = Vector2(704, 388)
 script = ExtResource("obstacle")
 obstacle_id = "fernhollow_mud_slope_01"
 obstacle_kind = "mud_slope"
 
 [node name="FernhollowGinkgoLab" parent="YSortEntities" instance=ExtResource("ginkgo_lab_prefab")]
-position = Vector2(114, 152)
+position = Vector2(120, 148)
 building_id = "fernhollow_ginkgo_lab"
 building_title = "PROF. GINKGO'S LAB"
 plaque_short_label = "GINKGO'S LAB"
 interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
 
 [node name="FernhollowGinkgoLabSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(168, 158)
+position = Vector2(174, 154)
 script = ExtResource("lore")
 npc_id = "fernhollow_ginkgo_lab_sign"
 dialogue_id = "fernhollow_ginkgo_lab_sign"
@@ -261,14 +261,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["PROF. GINKGO'S PALEO-LAB — Starter Research, Paleodex Reviews & Fossil Restoration."] }
 
 [node name="FernhollowPlayerHouse" parent="YSortEntities" instance=ExtResource("player_house_prefab")]
-position = Vector2(118, 458)
+position = Vector2(144, 476)
 building_id = "fernhollow_player_house"
 building_title = "PLAYER'S HOUSE"
 plaque_short_label = "PLAYER'S HOUSE"
 interior_scene_path = "res://scenes/interiors/player_house_f1_interior.tscn"
 
 [node name="FernhollowPlayerHouseSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(168, 462)
+position = Vector2(198, 480)
 script = ExtResource("lore")
 npc_id = "fernhollow_player_house_sign"
 dialogue_id = "fernhollow_player_house_sign"
@@ -279,14 +279,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["PLAYER'S HOUSE — Cozy coastal cottage overlooking the Triassic fern meadows."] }
 
 [node name="FernhollowRivalHouse" parent="YSortEntities" instance=ExtResource("rival_house_prefab")]
-position = Vector2(712, 458)
+position = Vector2(688, 472)
 building_id = "fernhollow_rival_house"
 building_title = "RIVAL VEX'S HOUSE"
 plaque_short_label = "VEX'S HOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FernhollowRivalHouseSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(664, 462)
+position = Vector2(634, 476)
 script = ExtResource("lore")
 npc_id = "fernhollow_rival_house_sign"
 dialogue_id = "fernhollow_rival_house_sign"
@@ -297,14 +297,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["RIVAL VEX'S HOUSE — Filled with scouting maps & Triassic sparring notes."] }
 
 [node name="FernhollowCampfireCabin" parent="YSortEntities" instance=ExtResource("campfire_cabin_prefab")]
-position = Vector2(712, 168)
+position = Vector2(676, 152)
 building_id = "fernhollow_campfire_overlook"
 building_title = "KINDLE CAMPFIRE OVERLOOK"
 plaque_short_label = "CAMPFIRE OVERLOOK"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FernhollowCampfireSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(664, 174)
+position = Vector2(620, 158)
 script = ExtResource("lore")
 npc_id = "fernhollow_campfire_sign"
 dialogue_id = "fernhollow_campfire_sign"

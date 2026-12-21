@@ -61,7 +61,7 @@ effect_area_size = Vector2(864, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="CycadSpireSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(432, 304)
+position = Vector2(432, 384)
 
 [node name="FromTideglass" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(432, 76)
@@ -103,7 +103,7 @@ target_habitat_id = "obsidian_peak"
 shape = SubResource("Rect_Warp_2")
 
 [node name="CanopyArena" parent="YSortEntities" instance=ExtResource("pf_1")]
-position = Vector2(432, 140)
+position = Vector2(616, 148)
 building_id = "cycad_canopy_arena"
 building_title = "CANOPY ARENA (TRIAL VII)"
 plaque_short_label = "CANOPY ARENA"
@@ -111,7 +111,7 @@ interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_07_orin"
 
 [node name="CanopyArenaSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(494, 146)
+position = Vector2(550, 154)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_canopy_arena_sign"
@@ -123,14 +123,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Canopy Arena — Apex Trial VII led by Warden Orin (Canopy / Grass-Verdant)."] }
 
 [node name="FuseCrucibleLab" parent="YSortEntities" instance=ExtResource("pf_2")]
-position = Vector2(192, 238)
+position = Vector2(176, 168)
 building_id = "cycad_fuse_crucible_lab"
 building_title = "FUSE CRUCIBLE LAB"
 plaque_short_label = "FUSE CRUCIBLE"
 interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
 
 [node name="FuseCrucibleLabSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(248, 244)
+position = Vector2(232, 174)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_fuse_crucible_lab_sign"
@@ -142,14 +142,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Fuse Crucible & Resonance Splicer Lab — Ethical DNA Splicing, Previews & DNA Reversal."] }
 
 [node name="RareRelicTrader" parent="YSortEntities" instance=ExtResource("pf_3")]
-position = Vector2(660, 232)
+position = Vector2(708, 312)
 building_id = "cycad_rare_relic_trader"
 building_title = "RARE RELIC TRADER"
 plaque_short_label = "RELIC TRADER"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 
 [node name="RareRelicTraderSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(612, 238)
+position = Vector2(654, 318)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_rare_relic_trader_sign"
@@ -161,14 +161,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Rare Relic Trader — Stocks Resonance Splicers, DNA Reversers & Held Relics."] }
 
 [node name="CanopyTreehouseW" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(236, 398)
+position = Vector2(144, 344)
 building_id = "cycad_treehouse_west"
 building_title = "WEST CANOPY TREEHOUSE"
 plaque_short_label = "TREEHOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CanopyTreehouseWSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(284, 404)
+position = Vector2(198, 350)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_treehouse_west_sign"
@@ -180,14 +180,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Canopy Treehouse — Woven amidst towering Cretaceous cycad trunks."] }
 
 [node name="CanopyTreehouseC" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(408, 444)
+position = Vector2(296, 472)
 building_id = "cycad_treehouse_center"
 building_title = "ELDER TREEHOUSE"
 plaque_short_label = "TREEHOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CanopyTreehouseCSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(456, 450)
+position = Vector2(350, 478)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_treehouse_center_sign"
@@ -199,14 +199,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Elder Botanist Treehouse — Preserves ancient pollen & forest Accord lore."] }
 
 [node name="CanopyTreehouseE" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(644, 412)
+position = Vector2(612, 464)
 building_id = "cycad_treehouse_east"
 building_title = "EAST CANOPY TREEHOUSE"
 plaque_short_label = "TREEHOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CanopyTreehouseESign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(594, 418)
+position = Vector2(556, 470)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_treehouse_east_sign"
@@ -218,7 +218,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Canopy Lookout Treehouse — Watches over the Talonshear cliff path to Drakeperch."] }
 
 [node name="CycadSpireDirectorySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(376, 308)
+position = Vector2(360, 328)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycad_spire_directory_sign"
@@ -230,13 +230,13 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["CYCAD SPIRE — East Canopy Jungle Sanctuary • Trial VII: Warden Orin."] }
 
 [node name="CycadSpireResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(548, 256)
+position = Vector2(514, 274)
 z_index = 0
 script = ExtResource("research")
 kiosk_title = "CYCAD SPIRE CANOPY QUEST BOARD"
 
 [node name="CycadSplicerDr" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(296, 260)
+position = Vector2(274, 224)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycadsplicerdr"
@@ -249,7 +249,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Inside the Fuse Crucible Lab you can preview A/B vs B/A fusions before spending a single Splicer!"] }
 
 [node name="CycadBotanist" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(548, 324)
+position = Vector2(536, 346)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "cycadbotanist"
@@ -262,7 +262,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Warden Orin's Canopy Arena blooms with spore mist—keep Fire and Flying moves ready!"] }
 
 [node name="Ambient_Cycylo" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(348, 344)
+position = Vector2(364, 380)
 z_index = 0
 script = ExtResource("ambcritter")
 species_id = "cycylo"
@@ -273,7 +273,7 @@ sprite_height_m = 0.85
 flavor_lines = PackedStringArray("Canopy Cycylo happily greets visitors along the cobblestone square!")
 
 [node name="BerryTree_tree_cycad_01" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(104, 348)
+position = Vector2(96, 432)
 z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_cycad_01"

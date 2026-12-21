@@ -58,7 +58,7 @@ effect_area_size = Vector2(832, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="AmberlinkHubSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(416, 304)
+position = Vector2(416, 356)
 
 [node name="FromCalderaFlats" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(416, 512)
@@ -90,7 +90,7 @@ target_habitat_id = "sunlit_canopy"
 shape = SubResource("Rect_2")
 
 [node name="Trial03GarrickArena" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(184, 156)
+position = Vector2(704, 168)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "amberlink_trial_03_garrick"
@@ -101,7 +101,7 @@ hologram_icon = "arena"
 accent_color = Color(1.0, 0.54, 0.18, 1.0)
 
 [node name="AmberlinkGlassTowerNW" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
-position = Vector2(336, 156)
+position = Vector2(356, 148)
 prefab_kind = "skyscraper_glass"
 building_id = "amberlink_skyrail_tower_nw"
 building_title = "CONDUIT SKYRAIL TOWER"
@@ -109,7 +109,7 @@ plaque_short_label = "SKYRAIL TOWER"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="AmberlinkCommerceTowerNE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
-position = Vector2(496, 156)
+position = Vector2(480, 148)
 prefab_kind = "skyscraper_amber"
 building_id = "amberlink_amber_tower_ne"
 building_title = "AMBERLINK TRADE TOWER"
@@ -117,7 +117,7 @@ plaque_short_label = "TRADE TOWER"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="TheAmberArcade" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(648, 160)
+position = Vector2(152, 168)
 script = ExtResource("building")
 building_preset = "custom"
 building_id = "amberlink_amber_arcade"
@@ -127,7 +127,7 @@ hologram_icon = "wrench"
 accent_color = Color(1.0, 0.69, 0.13, 1.0)
 
 [node name="AmberlinkMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(192, 416)
+position = Vector2(144, 316)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "amberlink_med_bay"
@@ -136,7 +136,7 @@ interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
 [node name="AmberlinkTechMart" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(336, 416)
+position = Vector2(152, 456)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "amberlink_tech_mart"
@@ -145,7 +145,7 @@ interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
 [node name="ConduitFerryTerminal" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(704, 320)
+position = Vector2(712, 320)
 script = ExtResource("ferry")
 terminal_name = "CONDUIT SKYRAIL — FUSION ARCHIPELAGO FERRY"
 destination_zone_id = "splice_port"
@@ -154,19 +154,19 @@ destination_spawn_id = "SplicePortSpawn"
 requires_prime_sovereign = true
 
 [node name="ExpeditionHubNpc" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(544, 384)
+position = Vector2(494, 424)
 script = ExtResource("expedition")
 npc_name = "Deep-Core Scout Rhea"
 
 [node name="AmberlinkDirectory" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(416, 224)
+position = Vector2(354, 234)
 script = ExtResource("lore")
 npc_name = "AMBERLINK CONCOURSE"
 prop_style = "holo_kiosk"
 dialogue_by_act = { 1: ["AMBERLINK HUB — Trial 3 (Warden Garrick unlocks Thermal Skimmer), The Amber Arcade (6 cabinets), & Deep-Core Expeditions!"], 2: ["Once you earn the Thermal Skimmer from Trial 3, head north to Canopy Basin — scouts intercepted a chilling Team Talon Tri-Core dossier nearby!"], 3: ["Prime Sovereigns may board the east Conduit Ferry Terminal straight to Splice Port and meet Prof. Von Valencius!"] }
 
 [node name="SyndicateTriCoreLogTerminal" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(496, 224)
+position = Vector2(488, 224)
 script = ExtResource("lore")
 npc_name = "INTERCEPTED SYNDICATE LOG // K-PG"
 prop_style = "holo_kiosk"
@@ -175,13 +175,13 @@ flag_to_set_on_read = "act2_tricore_log_found"
 dialogue_by_act = { 1: ["[ENCRYPTED TEAM TALON LOG] Director Vespera's Project K-Pg goes far beyond awakening the 3 Legendary Fossils..."], 2: ["[DECRYPTED LOG — ADMIN KORR TO VESPERA] Director, forcing a forbidden TRI-CORE SPLICE to merge Ignition, Conduit, and Extinction into one Extinction-class apex entity will tear the Stormcrest conduits apart!", "[VESPERA REPLY] Instability is acceptable. The Tri-Core Chimera will force the K-Pg Crater open."], 3: ["[ARCHIVE LOG] Director Vespera deployed the unstable Tri-Core Chimera at Stormcrest Highlands. Report to Splice Port Fusion Lab in the post-game for Von Valencius's stabilized Tri-Core Protocol!"] }
 
 [node name="AmberSitrusTreeAmberlink" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(112, 288)
+position = Vector2(68, 384)
 script = ExtResource("berry")
 tree_id = "tree_amberlink_sitrus_01"
 berry_id = "amber_sitrus_berry"
 
 [node name="DockAnglerMaren" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(664, 344)
+position = Vector2(676, 368)
 script = ExtResource("angler")
 angler_name = "Dock Angler Maren"
 angler_role = "backup_amberlink_dock"

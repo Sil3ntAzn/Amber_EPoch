@@ -67,7 +67,7 @@ effect_area_size = Vector2(704, 512)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="OchrebasinSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(352, 312)
+position = Vector2(352, 288)
 
 [node name="FromRoute1" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(352, 444)
@@ -106,7 +106,7 @@ target_habitat_id = "amber_marsh"
 shape = SubResource("Rect_West")
 
 [node name="Trial01TaroArena" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(352, 132)
+position = Vector2(228, 140)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "ochrebasin_trial_01_taro"
@@ -116,7 +116,7 @@ target_trial_id = "trial_01_taro"
 hologram_icon = "arena"
 
 [node name="OchrebasinMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(216, 212)
+position = Vector2(128, 240)
 script = ExtResource("building")
 building_preset = "med_bay"
 building_id = "ochrebasin_med_bay"
@@ -125,7 +125,7 @@ interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 hologram_icon = "med"
 
 [node name="OchrebasinTechMart" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(488, 212)
+position = Vector2(484, 148)
 script = ExtResource("building")
 building_preset = "tech_mart"
 building_id = "ochrebasin_tech_mart"
@@ -134,7 +134,7 @@ interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 hologram_icon = "mart"
 
 [node name="SparkcragResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(268, 304)
+position = Vector2(462, 260)
 script = ExtResource("research")
 kiosk_title = "OCHREBASIN TOWN QUEST & RESEARCH BOARD"
 
@@ -150,7 +150,7 @@ blocked_message = "Earn Emblem #1 from Warden Taro inside Ochrebasin's Apex Tria
 shape = SubResource("Rect_Gate")
 
 [node name="OchrebasinTownSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(314, 296)
+position = Vector2(306, 280)
 script = ExtResource("lore")
 npc_id = "ochrebasin_town_sign"
 dialogue_id = "ochrebasin_town_sign"
@@ -161,7 +161,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["OCHREBASIN — First Hub of the Triassic Quarry. Rest at the Med-Bay, visit Botanist Tala's Berry Stall & the Apricorn Smithy, stock up at Tech-Mart, and challenge Warden Taro!"] }
 
 [node name="OchrebasinQuarryGuide" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(396, 296)
+position = Vector2(400, 284)
 script = ExtResource("lore")
 npc_id = "ochrebasin_quarry_guide"
 dialogue_id = "ochrebasin_quarry_guide"
@@ -180,7 +180,7 @@ dialogue_by_act = {
 }
 
 [node name="OchrebasinTrialScout" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(296, 218)
+position = Vector2(274, 214)
 script = ExtResource("lore")
 npc_id = "ochrebasin_trial_scout"
 dialogue_id = "ochrebasin_trial_scout"
@@ -196,7 +196,7 @@ dialogue_by_act = {
 }
 
 [node name="OchrebasinPlazaBench" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(436, 304)
+position = Vector2(434, 310)
 script = ExtResource("bench")
 bench_id = "ochrebasin_plaza_bench_01"
 seat_facing = Vector2(0, 1)
@@ -205,13 +205,13 @@ follower_seat_offset = Vector2(-22, 4)
 draw_2d_bench = false
 
 [node name="OchrebasinOranTree" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(92, 304)
+position = Vector2(80, 326)
 script = ExtResource("berry")
 tree_id = "tree_ochrebasin_oran_01"
 berry_id = "oran_sap_berry"
 
 [node name="AmbientOchreTrilobug" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(388, 376)
+position = Vector2(426, 356)
 script = ExtResource("ambcritter")
 species_id = "trilobug"
 display_name = "Quarry Trilobug"
@@ -222,14 +222,14 @@ facing_flip_h = true
 flavor_lines = PackedStringArray("A shiny-shelled Trilobug taps its feelers along Ochrebasin's warm sandstone pavers!", "Local miners treat Trilobug as good luck charms for spotting fossil veins.")
 
 [node name="ExcavationGuildhouse" parent="YSortEntities" instance=ExtResource("excavation_guildhouse")]
-position = Vector2(196, 336)
+position = Vector2(152, 396)
 building_id = "ochrebasin_excavation_guildhouse"
 building_title = "PALEO-EXCAVATION GUILDHOUSE"
 plaque_short_label = "EXCAVATION GUILD"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="ExcavationGuildhouseSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(256, 344)
+position = Vector2(212, 404)
 script = ExtResource("lore")
 npc_id = "ochrebasin_excavation_sign"
 dialogue_id = "ochrebasin_excavation_sign"
@@ -240,14 +240,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["PALEO-EXCAVATION GUILDHOUSE — Gear up with Chisels, Sledges & Paleo-Sonar for Amber Spine Pass fossil walls!"] }
 
 [node name="FossilAppraiserHouse" parent="YSortEntities" instance=ExtResource("cottage_small")]
-position = Vector2(508, 336)
+position = Vector2(580, 444)
 building_id = "ochrebasin_fossil_appraiser"
 building_title = "FOSSIL APPRAISER'S HOUSE"
 plaque_short_label = "FOSSIL APPRAISER"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FossilAppraiserSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(450, 344)
+position = Vector2(522, 450)
 script = ExtResource("lore")
 npc_id = "ochrebasin_appraiser_sign"
 dialogue_id = "ochrebasin_appraiser_sign"
@@ -258,7 +258,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["FOSSIL APPRAISER'S HOUSE — Bring unearthed Amber Shards, Relics & Fossils for high-value appraisals!"] }
 
 [node name="BasaltStadiumSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(416, 146)
+position = Vector2(296, 148)
 script = ExtResource("lore")
 npc_id = "ochrebasin_stadium_sign"
 dialogue_id = "ochrebasin_stadium_sign"
@@ -269,7 +269,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["BASALT STADIUM — Apex Trial I led by Warden Taro (Basalt · Rock / Fire)."] }
 
 [node name="OchrebasinMedBaySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(154, 224)
+position = Vector2(184, 248)
 script = ExtResource("lore")
 npc_id = "ochrebasin_medbay_sign"
 dialogue_id = "ochrebasin_medbay_sign"
@@ -280,7 +280,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["OCHREBASIN MED-BAY — Free Partner Healing, AmberBox & Regional Quest Board."] }
 
 [node name="OchrebasinMartSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(546, 224)
+position = Vector2(538, 156)
 script = ExtResource("lore")
 npc_id = "ochrebasin_mart_sign"
 dialogue_id = "ochrebasin_mart_sign"
@@ -291,7 +291,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["OCHREBASIN TECH-MART — Pokeballs, Potions, Antidotes, Repels & Quarry Gear."] }
 
 [node name="GagShadyFossilSalesman" parent="YSortEntities" instance=ExtResource("gag_interact")]
-position = Vector2(584, 424)
+position = Vector2(642, 448)
 gag_type = 2
 
 [node name="BotanistBerryStall" type="StaticBody2D" parent="YSortEntities"]

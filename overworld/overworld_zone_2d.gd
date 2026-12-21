@@ -1097,14 +1097,30 @@ func _paint_tilemap_layers() -> void:
 	var road_tile := ATLAS_TILE_SKYBRIDGE if use_skybridge_roads else ATLAS_TILE_ROAD
 	if zone_id == "basalt_haven":
 		_paint_basalt_haven_layout(road_tile)
+	elif zone_id == "fernhollow":
+		_paint_fernhollow_layout()
+	elif zone_id == "ochrebasin":
+		_paint_ochrebasin_layout()
 	elif zone_id == "sparkcrag_city":
 		_paint_sparkcrag_city_layout(road_tile)
+	elif zone_id == "amberlink_hub":
+		_paint_amberlink_hub_layout()
+	elif zone_id == "ashcradle":
+		_paint_ashcradle_layout()
+	elif zone_id == "bogstilt":
+		_paint_bogstilt_layout()
 	elif zone_id == "tideglass_cove":
 		_paint_tideglass_cove_layout()
+	elif zone_id == "frosthearth":
+		_paint_frosthearth_layout()
 	elif zone_id == "cycad_spire":
 		_paint_cycad_spire_layout()
+	elif zone_id == "drakeperch":
+		_paint_drakeperch_layout()
 	elif zone_id == "rimwatch_camp":
 		_paint_rimwatch_camp_layout()
+	elif zone_id == "geyserwind_hall":
+		_paint_geyserwind_hall_layout()
 	else:
 		for ty in range(cy - 2, cy + 3):
 			for tx in range(cx - 3, cx + 4):
@@ -1253,11 +1269,286 @@ func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 			detail_layer.erase_cell(Vector2i(px, py))
 
 
+func _paint_fernhollow_layout() -> void:
+	## Twin-Bank River Crossing Village for Fernhollow (50x34 tiles = 800x544px):
+	##  - Sparkling emerald Triassic river cutting East-West (ty=12..14) with organic meanders
+	##  - Twin elevated timber footbridges (West Bridge tx=13..15, East Bridge tx=32..34)
+	##  - North Bank Research & Moss Grove promenade vs. South Bank Meadow Village & Wheelworks loop
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_rect := func(x0: int, y0: int, x1: int, y1: int, ac: Vector2i) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ac)
+
+	# 1. Winding East-West Emerald River across upper-mid town (ty=11..15 meandering!)
+	for tx in range(2, map_tiles_w - 2):
+		var bend := 0
+		if tx >= 17 and tx <= 30:
+			bend = 1
+		elif tx >= 38:
+			bend = -1
+		for dy in range(0, 3):
+			var wy := 12 + bend + dy
+			if wy >= 3 and wy <= map_tiles_h - 4:
+				ground_layer.set_cell(Vector2i(tx, wy), 0, ATLAS_TILE_WATER)
+				detail_layer.erase_cell(Vector2i(tx, wy))
+
+	# 2. North Bank Promenade (Ginkgo Lab -> Trial02 Moss Arena -> Campfire Cabin)
+	paint_rect.call(6, 9, 44, 11, ATLAS_TILE_ROAD)
+	paint_rect.call(21, 9, 28, 12, ATLAS_TILE_ROAD)
+	# 3. South Bank Riverfront Promenade (West Route 1 <-> Center Plaza <-> East Caldera Gate)
+	paint_rect.call(2, 16, 47, 19, ATLAS_TILE_ROAD)
+	paint_rect.call(20, 16, 30, 21, ATLAS_TILE_ROAD)
+	# 4. South Meadow Curved Village Loop (Med-Bay, Player House, Berry Stall, Wheelworks, Dojo, Rival House)
+	paint_rect.call(7, 19, 12, 30, ATLAS_TILE_ROAD)
+	paint_rect.call(10, 22, 22, 24, ATLAS_TILE_ROAD)
+	paint_rect.call(17, 25, 22, 29, ATLAS_TILE_ROAD)
+	paint_rect.call(24, 21, 26, 31, ATLAS_TILE_ROAD) # South avenue to Ochrebasin
+	paint_rect.call(25, 21, 35, 24, ATLAS_TILE_ROAD) # Wheelworks courtyard apron
+	paint_rect.call(36, 19, 42, 26, ATLAS_TILE_ROAD) # Dojo promenade
+	paint_rect.call(34, 28, 44, 30, ATLAS_TILE_ROAD) # Rival House curved lane
+	paint_rect.call(24, 28, 36, 30, ATLAS_TILE_ROAD)
+
+	# 5. Twin Elevated Timber Footbridges spanning cleanly across the emerald river!
+	for br_x in [13, 14, 15, 32, 33, 34]:
+		for br_y in range(11, 17):
+			ground_layer.set_cell(Vector2i(br_x, br_y), 0, ATLAS_TILE_GROUND)
+			detail_layer.set_cell(Vector2i(br_x, br_y), 0, ATLAS_TILE_SKYBRIDGE)
+
+
+func _paint_ochrebasin_layout() -> void:
+	## Split-Level Canyon Amphitheater & Desert Oasis Market for Ochrebasin (44x32 tiles = 704x512px):
+	##  - NW Canyon Mesa terrace for Warden Taro's Arena with diagonal sandstone ramp
+	##  - L-shaped West Quarry Bazaar Terrace (Med-Bay + Excavation Guildhouse)
+	##  - Shimmering South-Central Turquoise Desert Oasis Pond (tx=19..24, ty=22..25)
+	##  - East Apricorn Smithy, Chonk Alcove & SE Berry/Appraiser Oasis Market
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_rect := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Central Canyon Market Plaza & Diagonal Ascent to NW Arena + North Amber Spine Pass
+	paint_rect.call(17, 15, 28, 20)
+	paint_rect.call(21, 2, 23, 16)   # North pass to Amber Spine Pass & Trial 1 Gate
+	paint_rect.call(11, 9, 22, 11)   # NW Mesa Arena terrace
+	paint_rect.call(14, 11, 18, 15)  # Diagonal stepped canyon ramp
+	# 2. NE Sandstone Terrace (Tech-Mart & Apricorn Smithy)
+	paint_rect.call(23, 10, 34, 12)
+	paint_rect.call(33, 12, 39, 17)
+	paint_rect.call(28, 16, 39, 20)  # East lane toward Chonk 2.0 & Smithy
+	# 3. West Quarry Bazaar L-Terrace (West Sparkcrag entry, Med-Bay, Excavation Guildhouse)
+	paint_rect.call(2, 15, 17, 17)
+	paint_rect.call(6, 16, 12, 27)
+	paint_rect.call(12, 25, 18, 27)
+	# 4. South Route 1 Loop skirting cleanly around the Turquoise Oasis Pond!
+	paint_rect.call(16, 20, 18, 29)  # West Oasis Bank
+	paint_rect.call(25, 20, 31, 28)  # East Oasis Berry Market Bank (BotanistBerryStall @ 458, 412)
+	paint_rect.call(16, 27, 39, 29)  # South Canyon Promenade (Appraiser & Shady Salesman)
+	paint_rect.call(21, 27, 23, 29)  # South Warp to Route 1 (352, 496)
+
+	# 5. Shimmering South-Central Turquoise Desert Oasis Pond (tx=19..24, ty=22..25 -> x=304..400, y=352..416)
+	for wy in range(22, 26):
+		for wx in range(19, 25):
+			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx, wy))
+
+
+func _paint_amberlink_hub_layout() -> void:
+	## Twin-Canal Futuristic Skyrail Metropolis for Amberlink Hub (52x36 tiles = 832x576px):
+	##  - Twin North-South glowing cyan canals (West Canal tx=16..18, East Canal tx=36..38)
+	##  - Four elevated bronze-lit skyrail footbridges linking 3 distinct urban island districts
+	##  - Central Skyscraper & Conduit Fountain Island + West Arcade/Med Island + East Arena/Ferry Pier
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_rect := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Twin Shimmering Cyan Urban Water Canals bisecting West & East Districts
+	for wy in range(4, 32):
+		for wx in [16, 17, 18, 36, 37, 38]:
+			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx, wy))
+
+	# 2. Central Skyscraper Concourse Island (tx=19..35)
+	paint_rect.call(24, 2, 27, 33)   # Grand North-South Skyrail Spine
+	paint_rect.call(20, 10, 34, 15)  # Northern Twin-Tower Forecourt & Rotom/TriCore Terrace
+	paint_rect.call(20, 15, 34, 23)  # Central Conduit Fountain Plaza (fountain at 26, 18)
+	paint_rect.call(21, 25, 34, 28)  # South Expedition Promenade
+	# 3. West Canal Island (Arcade -> Med-Bay -> Tech-Mart canal embankment)
+	paint_rect.call(6, 10, 14, 30)
+	paint_rect.call(12, 11, 15, 29)
+	# 4. East Skyrail Pier Island (Trial03 Arena -> Conduit Ferry Terminal)
+	paint_rect.call(40, 10, 47, 26)
+	paint_rect.call(39, 16, 46, 24)
+
+	# 5. Four Elevated Bronze-Lit Skyrail Footbridges crossing both canals!
+	for br_x_range in [[15, 19], [35, 39]]:
+		for br_y in [16, 17, 18, 26, 27]:
+			for bx in range(int(br_x_range[0]), int(br_x_range[1]) + 1):
+				ground_layer.set_cell(Vector2i(bx, br_y), 0, ATLAS_TILE_GROUND)
+				detail_layer.set_cell(Vector2i(bx, br_y), 0, ATLAS_TILE_SKYBRIDGE)
+
+
+func _paint_ashcradle_layout() -> void:
+	## Crescent Magma-Moat Volcanic Forge Town for Ashcradle (50x36 tiles = 800x576px):
+	##  - Glowing molten horseshoe magma moat surrounding the Central Obsidian Forge Island
+	##  - 3 Arched Basalt Bridges (South Main Forge Bridge, West Hot-Spring Bridge, East Foundry Bridge)
+	##  - NW Volcanic Caldera Arena Ridge + West Hot-Spring Terrace + East Foundry Quarter
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_rect := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Horseshoe Molten Magma Moat (rendered as animated glowing lava in HD2D!)
+	for wy in range(11, 27):
+		for wx in [15, 16, 17, 32, 33, 34]:
+			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx, wy))
+	for wy_s in range(24, 27):
+		for wx_s in range(15, 35):
+			ground_layer.set_cell(Vector2i(wx_s, wy_s), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx_s, wy_s))
+
+	# 2. Central Obsidian Forge Island (tx=18..31, ty=12..23)
+	paint_rect.call(19, 13, 30, 22)
+	# 3. North Pass & NW Ridge Arena Approach
+	paint_rect.call(24, 2, 26, 13)   # North trail to Bogstilt
+	paint_rect.call(14, 8, 26, 10)   # Arena Caldera ridge promenade
+	# 4. West Hot-Spring Terrace (Med-Bay + SW Foothill Cottage)
+	paint_rect.call(6, 16, 14, 19)
+	paint_rect.call(7, 18, 11, 29)
+	paint_rect.call(9, 28, 25, 30)   # Southern Foothill Link
+	# 5. East Foundry Quarter (Ember Smith NE + SE Foothill Cottage)
+	paint_rect.call(36, 13, 44, 18)
+	paint_rect.call(39, 17, 43, 29)
+	paint_rect.call(25, 28, 42, 30)
+	paint_rect.call(24, 27, 26, 33)  # South road to Sparkcrag
+
+	# 6. Three Walkable Basalt Forge Bridges crossing the Glowing Magma Moat!
+	# South Main Forge Bridge (tx=23..26, ty=23..27)
+	for by_s in range(23, 28):
+		for bx_s in range(23, 27):
+			ground_layer.set_cell(Vector2i(bx_s, by_s), 0, ATLAS_TILE_GROUND)
+			detail_layer.set_cell(Vector2i(bx_s, by_s), 0, ATLAS_TILE_ROAD)
+	# West Hot-Spring Bridge & East Foundry Bridge (ty=16..18)
+	for b_rng in [[14, 18], [31, 35]]:
+		for by_h in [16, 17, 18]:
+			for bx_h in range(int(b_rng[0]), int(b_rng[1]) + 1):
+				ground_layer.set_cell(Vector2i(bx_h, by_h), 0, ATLAS_TILE_GROUND)
+				detail_layer.set_cell(Vector2i(bx_h, by_h), 0, ATLAS_TILE_ROAD)
+
+
+func _paint_bogstilt_layout() -> void:
+	## Pacifidlog-Style Flooded Cypress Bayou Stilt-Water Village for Bogstilt (52x36 tiles = 832x576px):
+	##  - ~65% flooded shimmering emerald-teal bayou water with lilypads & cypress reeds
+	##  - 6 staggered raised timber stilt-island decks linked solely by Z-shaped raised boardwalks!
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_SKYBRIDGE)
+
+	# 1. Flood the entire interior basin with emerald bayou water first!
+	for wy in range(2, map_tiles_h - 2):
+		for wx in range(2, map_tiles_w - 2):
+			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx, wy))
+
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(2.0)
+	var paint_island := func(x0: int, y0: int, x1: int, y1: int, deck_under_buildings: bool = true) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_GROUND)
+				if deck_under_buildings:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_SKYBRIDGE)
+				else:
+					var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+					var blocked := false
+					for br in ex_rects:
+						if br.has_point(pt):
+							blocked = true
+							break
+					if not blocked:
+						detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_SKYBRIDGE)
+
+	# 2. Six Staggered Timber Stilt-Island Decks!
+	paint_island.call(5, 8, 14, 15, true)     # Island 1: NW Med-Bay Deck
+	paint_island.call(17, 4, 27, 11, true)    # Island 2a: North Mire Arena Deck
+	paint_island.call(36, 6, 46, 14, true)    # Island 2b: Far-NE Apricorn Workshop Island
+	paint_island.call(21, 16, 31, 23, true)   # Island 3: Central Octagonal Bayou Lantern Hub Deck
+	paint_island.call(38, 18, 47, 26, true)   # Island 4: East Herbalist Pier
+	paint_island.call(5, 20, 14, 28, true)    # Island 5a: SW Stilt-House Deck (+ Berry Hummock tx=5..8, ty=17..20)
+	paint_island.call(5, 17, 8, 20, false)    # Mossy cypress hummock for BerryTree
+	paint_island.call(15, 25, 24, 32, true)   # Island 5b: South-West-Center Stilt-House Deck
+	paint_island.call(32, 25, 42, 32, true)   # Island 6: SE Stilt-House Pier
+
+	# 3. Winding Z-Shaped Elevated Timber Stilt Boardwalks connecting all 6 islands & warps!
+	paint_island.call(14, 12, 22, 14, true)   # NW Med-Bay -> Mire Arena boardwalk
+	paint_island.call(22, 11, 25, 16, true)   # Mire Arena -> Central Hub north bridge
+	paint_island.call(27, 9, 36, 11, true)    # Mire Arena -> NE Apricorn Workshop sky-boardwalk
+	paint_island.call(39, 14, 42, 18, true)   # NE Apricorn -> East Herbalist Pier bridge
+	paint_island.call(31, 18, 49, 20, true)   # Central Hub -> East Herbalist & East Mirewatch Warp (814, 296)!
+	paint_island.call(14, 21, 21, 23, true)   # Central Hub -> SW Stilt-House Deck bridge
+	paint_island.call(24, 23, 27, 33, true)   # Central Hub -> South Ashcradle Warp (416, 558)!
+	paint_island.call(24, 28, 32, 30, true)   # South Trunk -> SE Stilt-House Pier bridge
+
+
 func _paint_tideglass_cove_layout() -> void:
-	## Hand-Crafted Coastal Harbor City Layout for Tideglass Cove (54x36 tiles):
-	##  - Stepped warm limestone coastal plazas linking Reef Arena, Battle Dojo, Maritime Museum, Med-Bay & Mart
-	##  - Long walkable eastern timber Harbor Boardwalk (tx 41..43) + jutting Ferry Pier & Lookout Quay
-	##  - Shimmering solid coastal harbor bay water along the entire eastern shoreline (tx 44..53, ty 2..33)
+	## Terraced Coastal Harbor, Sea-Glass Fountain & Lighthouse City for Tideglass Cove (54x36 tiles):
+	##  - Curved seaside crescent promenade encircling the Central Sea-Glass Fountain Plaza
+	##  - Terraced spurs to Reef Arena, Dojo, Med-Bay, Maritime Museum, Harbor Mart & Ferry Quay
+	##  - Preserved Eastern Timber Harbor Boardwalk (tx=41..43), North Lookout Pier & South Ferry Pier
 	for child in warps_root.get_children():
 		if child is OverworldWarp or child is ZoneTransitionPortal:
 			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
@@ -1276,45 +1567,112 @@ func _paint_tideglass_cove_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, tile_ac)
 
-	# 1. Stepped Coastal Limestone Plazas & Winding Harbor Lanes
-	paint_rect.call(21, 16, 34, 22, ATLAS_TILE_ROAD) # Central harbor square
-	paint_rect.call(2, 18, 22, 19, ATLAS_TILE_ROAD)  # West Frosthearth entry avenue
-	paint_rect.call(10, 13, 18, 18, ATLAS_TILE_ROAD) # Battle Dojo terrace spur
-	paint_rect.call(28, 9, 33, 17, ATLAS_TILE_ROAD)  # Reef Arena coastal overlook steps
-	paint_rect.call(33, 16, 40, 19, ATLAS_TILE_ROAD) # Maritime Museum boardwalk promenade
-	paint_rect.call(10, 25, 22, 26, ATLAS_TILE_ROAD) # Med-Bay lower coastal terrace
-	paint_rect.call(19, 19, 21, 26, ATLAS_TILE_ROAD) # Connector down to Med-Bay
-	paint_rect.call(23, 22, 28, 33, ATLAS_TILE_ROAD) # Harbor Mart & South Cycad Spire avenue
-	paint_rect.call(28, 27, 40, 28, ATLAS_TILE_ROAD) # Ferry Dock harbor lane
+	# 1. Central Rounded Sea-Glass Fountain Plaza (center 26.5, 19.0 -> tx=21..32, ty=16..23)
+	paint_rect.call(22, 16, 31, 23, ATLAS_TILE_ROAD)
+	paint_rect.call(20, 17, 33, 22, ATLAS_TILE_ROAD)
+	# 2. Curved Seaside Crescent Promenade & Terraced Harbor Spurs
+	paint_rect.call(2, 18, 21, 20, ATLAS_TILE_ROAD)   # West Frosthearth entry avenue
+	paint_rect.call(7, 15, 16, 18, ATLAS_TILE_ROAD)   # Mid-West Dojo terrace
+	paint_rect.call(26, 9, 32, 16, ATLAS_TILE_ROAD)   # North Reef Arena cliff stairs
+	paint_rect.call(32, 14, 40, 17, ATLAS_TILE_ROAD)  # NE Harbor Mart Quay
+	paint_rect.call(33, 18, 40, 21, ATLAS_TILE_ROAD)  # Central Boardwalk connector
+	paint_rect.call(10, 27, 23, 29, ATLAS_TILE_ROAD)  # SW Med-Bay coastal lane
+	paint_rect.call(17, 21, 20, 28, ATLAS_TILE_ROAD)  # West Crescent arc down to Med-Bay
+	paint_rect.call(25, 23, 29, 33, ATLAS_TILE_ROAD)  # Maritime Museum Promenade -> South Cycad Warp
+	paint_rect.call(29, 27, 40, 29, ATLAS_TILE_ROAD)  # SE Ferry Dock Quay
 
-	# 2. Solid Eastern Harbor Bay Water (tx 44..53, ty 0..35)
+	# 3. Solid Eastern Harbor Bay Water (tx=44..53, ty=0..35)
 	for wy in range(0, map_tiles_h):
 		for wx in range(44, map_tiles_w):
 			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
 			detail_layer.erase_cell(Vector2i(wx, wy))
 			roof_canopy_layer.erase_cell(Vector2i(wx, wy))
 
-	# 3. Walkable Eastern Timber Harbor Boardwalk (tx 41..43) + Jutting Ferry Pier & Reef Lookout Pier!
+	# 4. Walkable Eastern Timber Harbor Boardwalk (tx=41..43) + North Lookout & South Ferry Piers
 	for by in range(6, 31):
 		for bx in range(41, 44):
 			ground_layer.set_cell(Vector2i(bx, by), 0, ATLAS_TILE_GROUND)
 			detail_layer.set_cell(Vector2i(bx, by), 0, ATLAS_TILE_SKYBRIDGE)
-	# Jutting Ferry Pier east to TideglassBasaltFerry (748, 436 -> tx 46..47, ty 26..28)
 	for py in range(26, 29):
 		for px in range(44, 48):
 			ground_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_GROUND)
 			detail_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_SKYBRIDGE)
-	# Scenic North-East Reef Lookout Quay (tx 44..46, ty 13..15)
 	for py2 in range(13, 16):
 		for px2 in range(44, 47):
 			ground_layer.set_cell(Vector2i(px2, py2), 0, ATLAS_TILE_GROUND)
 			detail_layer.set_cell(Vector2i(px2, py2), 0, ATLAS_TILE_SKYBRIDGE)
 
 
+func _paint_frosthearth_layout() -> void:
+	## Nordic Frozen-Lake & Circular Bonfire-Ring Village for Frosthearth (52x36 tiles = 832x576px):
+	##  - Shimmering NW Glacial Ice Lake (tx=4..20, ty=4..13) with crystalline shoreline
+	##  - True Curved Circular Snowy Ring-Road looping around the Central Alpine Bonfire Hearth (27, 19)
+	##  - NE Glacier Arena Ridge + North Ice-Shore Council Outpost + Curved Nordic Longhouse Arc
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_tile := func(tx: int, ty: int) -> void:
+		if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+			return
+		var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+		for br in ex_rects:
+			if br.has_point(pt):
+				return
+		detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Shimmering NW Glacial Frozen Ice Lake (organic rounded basin tx=4..20, ty=4..13)
+	for wy in range(4, 14):
+		for wx in range(4, 21):
+			var dx := (float(wx) - 12.0) / 8.5
+			var dy := (float(wy) - 8.5) / 5.2
+			if dx * dx + dy * dy <= 1.04:
+				ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+				detail_layer.erase_cell(Vector2i(wx, wy))
+
+	# 2. Curved Circular Snowy Ring-Road encircling the Grand Alpine Bonfire Hearth (27, 19)!
+	for ty in range(11, 29):
+		for tx in range(16, 39):
+			var dist := Vector2(float(tx) - 27.0, float(ty) - 19.5).length()
+			if dist <= 8.6 and dist >= 2.2:
+				paint_tile.call(tx, ty)
+	# Inner hearth courtyard stone apron
+	for ty_i in range(17, 23):
+		for tx_i in range(24, 31):
+			paint_tile.call(tx_i, ty_i)
+
+	# 3. Radial Alpine Spurs to Warps, NE Glacier Arena, Council Outpost, SW Med-Bay & 3 Longhouses
+	for tx in range(2, 20):
+		for ty in [18, 19]:
+			paint_tile.call(tx, ty) # West Mirewatch entry
+	for tx in range(34, 50):
+		for ty in [18, 19]:
+			paint_tile.call(tx, ty) # East Tideglass entry + East Longhouse
+	for ty in range(26, 34):
+		for tx in [25, 26, 27]:
+			paint_tile.call(tx, ty) # South Canopy Rest exit
+	for tx in range(24, 42):
+		for ty in [10, 11, 12]:
+			paint_tile.call(tx, ty) # Council Outpost -> NE Glacier Arena ridge
+	for ty in range(11, 15):
+		for tx in [36, 37, 38]:
+			paint_tile.call(tx, ty) # NE Glacier Arena stairs
+	for ty in range(20, 31):
+		for tx in [11, 12, 13, 14, 15]:
+			if ty <= 24 or tx >= 13:
+				paint_tile.call(tx, ty) # SW Med-Bay -> LonghouseWest arc
+	for tx in range(13, 25):
+		for ty in [29, 30]:
+			paint_tile.call(tx, ty) # LonghouseWest front lane
+	for tx in range(30, 42):
+		for ty in [28, 29, 30]:
+			paint_tile.call(tx, ty) # LonghouseEast curved arc
+
+
 func _paint_cycad_spire_layout() -> void:
-	## Multi-Tiered Elevated Timber Canopy Walkways for Cycad Spire (54x36 tiles):
-	##  - Sunlit central cedar deck plaza branching organically to Canopy Arena, Fuse Crucible,
-	##    Rare Relic Trader, and the three staggered raised Stilt Treehouses.
+	## Fortree-Style Spiral Giant-Tree Canopy Skybridge Village for Cycad Spire (54x36 tiles):
+	##  - Asymmetric figure-8 & diagonal elevated timber canopy walkways orbiting the central
+	##    Hollow Mother-Cycad Trunk Hub (27, 20), with recessed jungle streams peeking underneath!
 	for child in warps_root.get_children():
 		if child is OverworldWarp or child is ZoneTransitionPortal:
 			_carve_border_opening((child as Node2D).position, ATLAS_TILE_SKYBRIDGE)
@@ -1333,22 +1691,59 @@ func _paint_cycad_spire_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_SKYBRIDGE)
 
-	paint_deck.call(21, 16, 33, 22) # Central elevated canopy hub deck
-	paint_deck.call(25, 2, 28, 16)  # North Canopy Arena stair walk & Tideglass trail
-	paint_deck.call(2, 16, 22, 19)  # West Canopy Rest & Fuse Crucible Observatory walkway
-	paint_deck.call(11, 14, 15, 17) # Fuse Crucible front entrance landing
-	paint_deck.call(33, 15, 42, 18) # East Rare Relic Trader & lookout bridge
-	paint_deck.call(39, 17, 41, 27) # Eastern Treehouse timber walkway
-	paint_deck.call(10, 26, 23, 28) # Western Stilt Treehouse boardwalk
-	paint_deck.call(20, 21, 22, 28) # South-west connector bridge
-	paint_deck.call(24, 22, 28, 33) # Elder Treehouse deck & South Drakeperch path
+	# 1. Recessed Sunken Jungle Creek Pools visible beneath & beside the canopy walkways!
+	for pool_r: Rect2i in [
+		Rect2i(17, 13, 5, 4), Rect2i(32, 12, 5, 4),
+		Rect2i(14, 24, 5, 4), Rect2i(34, 24, 5, 4),
+	]:
+		for wy in range(pool_r.position.y, pool_r.position.y + pool_r.size.y):
+			for wx in range(pool_r.position.x, pool_r.position.x + pool_r.size.x):
+				ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+
+	# 2. Central Ring Deck around the Hollow Mother-Cycad Trunk Plaza (27, 20)
+	for ty in range(16, 26):
+		for tx in range(21, 34):
+			var dist := Vector2(float(tx) - 27.0, float(ty) - 20.5).length()
+			if dist <= 6.4 and dist >= 2.2:
+				ground_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_GROUND)
+				paint_deck.call(tx, ty, tx, ty)
+	paint_deck.call(24, 22, 30, 25)
+
+	# 3. Diagonal Stepped Figure-8 Canopy Skybridges!
+	paint_deck.call(26, 2, 28, 16)    # North Tideglass sky-path
+	paint_deck.call(26, 24, 28, 33)   # South Drakeperch sky-path
+	paint_deck.call(2, 17, 22, 19)    # West Canopy Rest -> Central Hub
+	# NW diagonal ascent to Fuse Crucible Lab (176, 168 -> tx=11, ty=10)
+	for step_nw in range(0, 8):
+		var sx := 11 + step_nw
+		var sy := 11 + int(step_nw * 0.75)
+		ground_layer.set_cell(Vector2i(sx, sy), 0, ATLAS_TILE_GROUND)
+		ground_layer.set_cell(Vector2i(sx + 1, sy), 0, ATLAS_TILE_GROUND)
+		paint_deck.call(sx, sy, sx + 2, sy + 1)
+	paint_deck.call(9, 10, 15, 13)
+	# NE diagonal ascent to Canopy Arena Peak (616, 148 -> tx=38, ty=9)
+	for step_ne in range(0, 9):
+		var sx2 := 30 + step_ne
+		var sy2 := 16 - int(step_ne * 0.75)
+		ground_layer.set_cell(Vector2i(sx2, sy2), 0, ATLAS_TILE_GROUND)
+		ground_layer.set_cell(Vector2i(sx2 + 1, sy2), 0, ATLAS_TILE_GROUND)
+		paint_deck.call(sx2, sy2, sx2 + 2, sy2 + 1)
+	paint_deck.call(35, 9, 43, 12)
+	# East Suspended Lookout Deck to Rare Relic Trader (708, 312 -> tx=44, ty=19)
+	paint_deck.call(33, 19, 46, 22)
+	# Three Staggered Treehouse Branch Walkways (W, SW, SE)
+	paint_deck.call(8, 19, 12, 24)    # CanopyTreehouseW
+	paint_deck.call(16, 29, 27, 31)   # CanopyTreehouseC (SW branch)
+	paint_deck.call(20, 23, 22, 30)
+	paint_deck.call(32, 28, 42, 31)   # CanopyTreehouseE (SE branch)
+	paint_deck.call(39, 21, 41, 29)
 
 
-func _paint_rimwatch_camp_layout() -> void:
-	## Rugged Terraced Basalt Expedition Outpost Layout for Rimwatch Camp (52x36 tiles):
-	##  - Elevated Northern Battle Ridge terrace below the towering Battle Tower
-	##  - Fortified basalt central camp plaza encircling the crackling central Kindle Campfire
-	##  - Flanking expedition walkways to Tournament Tent, Med-Bay, Supply Tent & Campfire Cabin
+func _paint_drakeperch_layout() -> void:
+	## Fortified Cliff-Citadel & Twin-Arena Sovereign Ridge for Drakeperch (54x36 tiles = 864x576px):
+	##  - Wide elevated fortress stone battlement terrace linking Twin North Sovereign Arenas
+	##    (NW Apex Arena & NE Apex Battle Colosseum) flanking the Colossal Ribcage Arch!
+	##  - Sunken Dragon-Crest Central Fortress Courtyard splitting West Garrison & East Merchant Wards
 	for child in warps_root.get_children():
 		if child is OverworldWarp or child is ZoneTransitionPortal:
 			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
@@ -1367,18 +1762,112 @@ func _paint_rimwatch_camp_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
 
-	paint_stone.call(20, 9, 31, 13)  # Northern Battle Ridge stone terrace
-	paint_stone.call(24, 2, 27, 10)  # North ascent path to Geyserwind Hall
-	paint_stone.call(23, 12, 28, 17) # Broad Battle Tower ceremonial approach steps
-	paint_stone.call(18, 16, 33, 25) # Central Expedition Campfire Court
-	paint_stone.call(2, 17, 19, 19)  # West Caldera Ridge Pass & Tournament Tent lane
-	paint_stone.call(33, 17, 49, 19) # East Drakeperch Pass & Med-Bay lane
-	paint_stone.call(11, 16, 15, 19) # Tournament Tent entry apron
-	paint_stone.call(37, 16, 42, 19) # Expedition Med-Bay entry apron
-	paint_stone.call(11, 27, 23, 28) # Supply Tent depot lane
-	paint_stone.call(20, 24, 22, 28) # SW connector
-	paint_stone.call(29, 27, 40, 28) # Campfire Cabin lane
-	paint_stone.call(29, 24, 31, 28) # SE connector
+	# 1. Twin-Arena Northern Sovereign Ridge Terrace (tx=10..44, ty=9..13)
+	paint_stone.call(10, 9, 44, 13)
+	paint_stone.call(25, 2, 28, 17)   # Grand Central Fortress Stairs & North Cycad Pass
+	# 2. Central Dragon-Crest Stone Fortress Courtyard (octagonal fortress court)
+	paint_stone.call(20, 17, 34, 24)
+	paint_stone.call(22, 16, 32, 25)
+	# 3. West Garrison Ward (West Rimwatch Entry -> Med-Bay Bastion -> Veteran Lodge)
+	paint_stone.call(2, 17, 20, 20)
+	paint_stone.call(8, 20, 13, 24)
+	paint_stone.call(13, 23, 17, 31)
+	paint_stone.call(13, 29, 26, 31)
+	# 4. East Merchant & Citadel Ward (Elite Mart -> Citadel Houses)
+	paint_stone.call(34, 19, 46, 22)
+	paint_stone.call(41, 22, 45, 31)
+	paint_stone.call(26, 28, 44, 31)
+	paint_stone.call(26, 24, 31, 30)
+
+
+func _paint_rimwatch_camp_layout() -> void:
+	## Horseshoe Crater-Rim Expedition Basecamp for Rimwatch Camp (52x36 tiles = 832x576px):
+	##  - Elevated Northern Battle Ridge terrace beneath Battle Tower
+	##  - Wide Curved Horseshoe Trail encircling the Central Kindle Campfire (26, 21.5)
+	##  - Four perimeter camp tents/cabins hugging the outer crater palisades
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_stone := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Northern Battle Ridge Terrace & Ascent to Geyserwind Hall
+	paint_stone.call(20, 8, 31, 12)
+	paint_stone.call(24, 2, 27, 9)
+	paint_stone.call(24, 11, 27, 17)
+	# 2. Central Campfire Clearing & Wide Curved Horseshoe Ring Trail!
+	for ty in range(13, 31):
+		for tx in range(9, 43):
+			var dx := (float(tx) - 26.0) / 14.5
+			var dy := (float(ty) - 21.5) / 8.8
+			var r := sqrt(dx * dx + dy * dy)
+			if (r >= 0.72 and r <= 1.05) or (Vector2(float(tx) - 26.0, float(ty) - 21.0).length() <= 5.4):
+				paint_stone.call(tx, ty, tx, ty)
+	# 3. West Caldera Pass & East Drakeperch Pass + Tent Aprons
+	paint_stone.call(2, 17, 14, 19)
+	paint_stone.call(38, 17, 49, 19)
+	paint_stone.call(14, 15, 22, 18)  # Inner path keeping Specialist (328,224) & Orlo (254,232) paved!
+	paint_stone.call(29, 15, 38, 18)
+	paint_stone.call(10, 28, 18, 30)  # Supply Tent apron
+	paint_stone.call(34, 28, 42, 30)  # Campfire Cabin apron
+
+
+func _paint_geyserwind_hall_layout() -> void:
+	## Grand Imperial Colonnade & Twin Steaming Geyser Lagoons for Geyserwind Hall (48x34 tiles = 768x544px):
+	##  - Broad ceremonial obsidian-and-gold Processional Avenue leading straight north to ApexLeagueChamber
+	##  - Twin Steaming Turquoise Geyser Lagoons (West tx=13..19, East tx=28..34) split by island temple causeways
+	##  - Isolated West Accord Sanctum & East Summit Healing Shrine terraces rising out of geothermal pools!
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_stone := func(x0: int, y0: int, x1: int, y1: int) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
+
+	# 1. Twin Steaming Turquoise Geothermal Geyser Lagoons flanking the Grand Avenue!
+	for lag_r: Rect2i in [
+		Rect2i(13, 11, 7, 6),  # NW Geyser Lagoon
+		Rect2i(13, 21, 7, 6),  # SW Geyser Lagoon
+		Rect2i(28, 11, 7, 6),  # NE Geyser Lagoon
+		Rect2i(28, 21, 7, 6),  # SE Geyser Lagoon
+	]:
+		for wy in range(lag_r.position.y, lag_r.position.y + lag_r.size.y):
+			for wx in range(lag_r.position.x, lag_r.position.x + lag_r.size.x):
+				ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+				detail_layer.erase_cell(Vector2i(wx, wy))
+
+	# 2. Grand Imperial Processional Avenue (tx=20..27) + Central Accord Star Plaza!
+	paint_stone.call(21, 9, 26, 32)
+	paint_stone.call(19, 17, 28, 23)  # Central Accord Star Compass Court
+	paint_stone.call(19, 9, 28, 12)   # Apex League Chamber Grand Forecourt
+	# 3. West & East Geothermal Island Causeways linking to Accord Sanctum & Summit Healing Shrine!
+	paint_stone.call(5, 18, 20, 20)
+	paint_stone.call(5, 15, 11, 22)   # West Accord Sanctum island pad
+	paint_stone.call(27, 18, 42, 20)
+	paint_stone.call(36, 15, 42, 22)  # East Summit Healing Shrine island pad
 
 
 func _paint_navigation_readability() -> void:
@@ -1424,6 +1913,9 @@ func _paint_navigation_readability() -> void:
 								detail_layer.set_cell(c_flank, 0, ATLAS_TILE_PATH_STEP)
 
 	# 2. Subtle habitat terrain accents for immediate visual identity in 2D BW2 view
+	#    (Skip towns that already painted bespoke rivers, canals, magma moats, ice lakes & geyser lagoons!)
+	if zone_id in ["fernhollow", "ochrebasin", "amberlink_hub", "ashcradle", "bogstilt", "tideglass_cove", "frosthearth", "cycad_spire", "drakeperch", "rimwatch_camp", "geyserwind_hall"]:
+		return
 	match canonical_habitat_id:
 		"triassic_basin":
 			if zone_id == "fernhollow":

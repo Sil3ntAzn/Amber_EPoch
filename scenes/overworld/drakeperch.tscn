@@ -64,7 +64,7 @@ effect_area_size = Vector2(864, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="DrakeperchSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(432, 316)
+position = Vector2(432, 332)
 
 [node name="FromCycadSpire" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(432, 76)
@@ -73,7 +73,7 @@ position = Vector2(432, 76)
 position = Vector2(76, 296)
 
 [node name="FromApexColosseum" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(624, 178)
+position = Vector2(628, 184)
 
 [node name="NorthToCycadSpire" type="Area2D" parent="Warps"]
 position = Vector2(432, 18)
@@ -96,7 +96,7 @@ target_habitat_id = "obsidian_peak"
 shape = SubResource("Rect_Warp_1")
 
 [node name="ApexColosseumEntrancePortal" type="Area2D" parent="Warps"]
-position = Vector2(624, 156)
+position = Vector2(628, 160)
 script = ExtResource("portal")
 target_scene_path = "res://scenes/interiors/ApexBattleColosseum.tscn"
 target_zone_id = "apex_battle_colosseum"
@@ -111,7 +111,7 @@ target_habitat_id = "obsidian_badlands"
 shape = SubResource("Rect_Colosseum_Door")
 
 [node name="ApexArena" parent="YSortEntities" instance=ExtResource("pf_1")]
-position = Vector2(432, 148)
+position = Vector2(236, 152)
 building_id = "drakeperch_apex_arena"
 building_title = "APEX ARENA (TRIAL VIII)"
 plaque_short_label = "APEX ARENA"
@@ -119,7 +119,7 @@ interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_08_draka"
 
 [node name="ApexArenaSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(486, 154)
+position = Vector2(300, 158)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_apex_arena_sign"
@@ -131,14 +131,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Apex Arena — Final Trial VIII led by Warden Draka (Dragon / Steel)."] }
 
 [node name="DrakeperchMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
-position = Vector2(188, 244)
+position = Vector2(148, 336)
 building_id = "drakeperch_med_bay"
 building_title = "DRAKEPERCH MED-BAY"
 plaque_short_label = "MED-BAY"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 
 [node name="DrakeperchMedBaySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(242, 250)
+position = Vector2(204, 342)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_med_bay_sign"
@@ -150,14 +150,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Drakeperch Citadel Med-Bay — Full revitalization atop the southeast basalt cliffs."] }
 
 [node name="EliteMart" parent="YSortEntities" instance=ExtResource("pf_3")]
-position = Vector2(676, 244)
+position = Vector2(708, 320)
 building_id = "drakeperch_elite_mart"
 building_title = "DRAKEPERCH ELITE MART"
 plaque_short_label = "ELITE MART"
 interior_scene_path = "res://overworld/interiors/tech_mart_interior.tscn"
 
 [node name="EliteMartSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(622, 250)
+position = Vector2(652, 326)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_elite_mart_sign"
@@ -169,14 +169,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Elite Mart — Ultra Balls, Max Potions, Full Restores, Nature Mints & TMs."] }
 
 [node name="VeteranTrainerLodge" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(188, 438)
+position = Vector2(236, 472)
 building_id = "drakeperch_veteran_lodge"
 building_title = "VETERAN TRAINER LODGE"
 plaque_short_label = "VETERAN LODGE"
 interior_scene_path = "res://overworld/interiors/battle_dojo_interior.tscn"
 
 [node name="VeteranTrainerLodgeSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(242, 444)
+position = Vector2(292, 478)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_veteran_lodge_sign"
@@ -188,14 +188,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Veteran Trainer Lodge — Ace challengers hone teams before Rimwatch Camp."] }
 
 [node name="CitadelHouseCenter" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(432, 442)
+position = Vector2(476, 468)
 building_id = "drakeperch_citadel_c"
 building_title = "CITADEL HOUSE"
 plaque_short_label = "CITADEL HOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CitadelHouseCenterSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(486, 448)
+position = Vector2(532, 474)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_citadel_c_sign"
@@ -207,14 +207,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Citadel Residence — Carved basalt battlements built against cliff gales."] }
 
 [node name="CitadelHouseEast" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(676, 438)
+position = Vector2(704, 464)
 building_id = "drakeperch_citadel_e"
 building_title = "CLIFF AERIE HOUSE"
 plaque_short_label = "CITADEL HOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CitadelHouseEastSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(622, 444)
+position = Vector2(648, 470)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_citadel_e_sign"
@@ -226,7 +226,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Cliff Aerie House — Pterosaur roost overlooking the entire southern Volcanic Ring."] }
 
 [node name="DrakeperchDirectorySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(376, 308)
+position = Vector2(364, 316)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_directory_sign"
@@ -238,13 +238,13 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["DRAKEPERCH — Southeast Citadel Cliffs • Trial VIII: Warden Draka."] }
 
 [node name="DrakeperchResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(548, 260)
+position = Vector2(516, 268)
 z_index = 0
 script = ExtResource("research")
 kiosk_title = "DRAKEPERCH CITADEL QUEST BOARD"
 
 [node name="DrakeperchVeteran" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(344, 308)
+position = Vector2(336, 336)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperchveteran"
@@ -257,7 +257,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Earn Warden Draka's Apex Emblem here to unlock the skybridge west to Rimwatch Camp!"] }
 
 [node name="Ambient_Archaoplume" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(516, 336)
+position = Vector2(520, 348)
 z_index = 0
 script = ExtResource("ambcritter")
 species_id = "archaoplume"
@@ -268,14 +268,14 @@ sprite_height_m = 0.85
 flavor_lines = PackedStringArray("Aerie Archaeo happily greets visitors along the cobblestone square!")
 
 [node name="BerryTree_tree_drakeperch_01" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(104, 348)
+position = Vector2(92, 424)
 z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_drakeperch_01"
 berry_id = "swift_salac_berry"
 
 [node name="ApexBattleColosseumFacade" parent="YSortEntities" instance=ExtResource("pf_colosseum")]
-position = Vector2(624, 148)
+position = Vector2(628, 152)
 building_id = "drakeperch_apex_colosseum"
 building_title = "APEX BATTLE COLOSSEUM"
 plaque_short_label = "COLOSSEUM"
@@ -284,15 +284,15 @@ auto_enter_on_step = false
 delegate_door_to_portal = true
 
 [node name="ColosseumBrazierLeft" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(584, 156)
+position = Vector2(588, 160)
 script = ExtResource("brazier")
 
 [node name="ColosseumBrazierRight" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(664, 156)
+position = Vector2(668, 160)
 script = ExtResource("brazier")
 
 [node name="ApexColosseumSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(686, 158)
+position = Vector2(690, 162)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "drakeperch_apex_colosseum_sign"

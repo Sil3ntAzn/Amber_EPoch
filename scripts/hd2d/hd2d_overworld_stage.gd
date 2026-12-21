@@ -652,15 +652,30 @@ func _build_terrain_and_roads() -> void:
 		0.92,
 		true
 	)
-	var plank_tint := Color(0.86, 0.70, 0.48) if zone_ref.zone_id == "tideglass_cove" else Color(0.76, 0.56, 0.36)
+	var plank_tint := Color(0.86, 0.70, 0.48)
+	var beam_tint := Color(0.36, 0.23, 0.13)
+	match zone_ref.zone_id:
+		"tideglass_cove":
+			plank_tint = Color(0.86, 0.70, 0.48)
+		"bogstilt":
+			plank_tint = Color(0.62, 0.48, 0.30)
+			beam_tint = Color(0.28, 0.20, 0.12)
+		"fernhollow":
+			plank_tint = Color(0.80, 0.60, 0.36)
+			beam_tint = Color(0.38, 0.24, 0.14)
+		"amberlink_hub":
+			plank_tint = Color(0.56, 0.66, 0.76)
+			beam_tint = Color(0.22, 0.28, 0.36)
+		_:
+			plank_tint = Color(0.76, 0.56, 0.36)
 	var boardwalk_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/bridge_planks_bw2.png",
 		plank_tint,
 		Vector3(0.65, 0.65, 1.0),
-		0.88,
+		0.84 if zone_ref.zone_id != "amberlink_hub" else 0.48,
 		true
 	)
-	var timber_beam_mat := HD2DEnvironment.make_interior_wood_mat(Color(0.36, 0.23, 0.13), Vector3(1.5, 1.0, 1.0))
+	var timber_beam_mat := HD2DEnvironment.make_interior_wood_mat(beam_tint, Vector3(1.5, 1.0, 1.0))
 
 	var detail := zone_ref.detail_layer
 	_road_cells.clear()
@@ -670,7 +685,7 @@ func _build_terrain_and_roads() -> void:
 		var bw_cells: Dictionary = _boardwalk_cells
 		for cell in detail.get_used_cells():
 			var ac := detail.get_cell_atlas_coords(cell)
-			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch"]:
+			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "bogstilt", "fernhollow", "amberlink_hub", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch"]:
 				bw_cells[cell] = true
 			elif ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
 				# Keep wooden pier cells over Basalt Haven's NE cove free of cobblestone boxes,
@@ -781,8 +796,11 @@ func _build_tilemap_water_surfaces() -> void:
 	var is_lava := zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]
 	var is_void := zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]
 	var is_ice := zone_ref.zone_id in ["frosthearth", "glacier_vault"]
+	var is_canal := zone_ref.zone_id == "amberlink_hub"
+	var is_geyser := zone_ref.zone_id == "geyserwind_hall"
+	var is_oasis := zone_ref.zone_id == "ochrebasin"
 	var is_prism := zone_ref.zone_id in ["prism_shoreline", "splice_port", "helix_atoll"]
-	var is_marsh := zone_ref.zone_id in ["bogstilt", "fernwood_canopy", "route_rest_canopy", "route_rest_mirewatch", "fernhollow", "ochrebasin"]
+	var is_marsh := zone_ref.zone_id in ["bogstilt", "fernwood_canopy", "route_rest_canopy", "route_rest_mirewatch", "fernhollow", "cycad_spire"]
 
 	# Build real animated HD-2D water shader material (fallback to crisp water_bw2.png) — zero flat untextured cyan boxes!
 	var wmat: Material = null
@@ -800,10 +818,25 @@ func _build_tilemap_water_surfaces() -> void:
 			sm.set_shader_parameter("sky_reflect_color", Color(0.76, 0.52, 1.00))
 			sm.set_shader_parameter("sparkle_strength", 0.78)
 		elif is_ice:
-			sm.set_shader_parameter("deep_color", Color(0.08, 0.26, 0.44))
-			sm.set_shader_parameter("shallow_color", Color(0.24, 0.58, 0.80))
-			sm.set_shader_parameter("sky_reflect_color", Color(0.84, 0.96, 1.00))
-			sm.set_shader_parameter("sparkle_strength", 0.76)
+			sm.set_shader_parameter("deep_color", Color(0.16, 0.44, 0.68))
+			sm.set_shader_parameter("shallow_color", Color(0.46, 0.80, 0.96))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.92, 0.98, 1.00))
+			sm.set_shader_parameter("sparkle_strength", 0.86)
+		elif is_canal:
+			sm.set_shader_parameter("deep_color", Color(0.04, 0.30, 0.46))
+			sm.set_shader_parameter("shallow_color", Color(0.14, 0.68, 0.84))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.76, 0.96, 1.00))
+			sm.set_shader_parameter("sparkle_strength", 0.84)
+		elif is_geyser:
+			sm.set_shader_parameter("deep_color", Color(0.06, 0.38, 0.48))
+			sm.set_shader_parameter("shallow_color", Color(0.22, 0.74, 0.78))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.94, 0.98, 0.92))
+			sm.set_shader_parameter("sparkle_strength", 0.80)
+		elif is_oasis:
+			sm.set_shader_parameter("deep_color", Color(0.04, 0.34, 0.44))
+			sm.set_shader_parameter("shallow_color", Color(0.16, 0.70, 0.72))
+			sm.set_shader_parameter("sky_reflect_color", Color(0.92, 0.96, 0.84))
+			sm.set_shader_parameter("sparkle_strength", 0.78)
 		elif is_prism:
 			sm.set_shader_parameter("deep_color", Color(0.05, 0.28, 0.42))
 			sm.set_shader_parameter("shallow_color", Color(0.14, 0.62, 0.74))
@@ -821,25 +854,22 @@ func _build_tilemap_water_surfaces() -> void:
 			sm.set_shader_parameter("sparkle_strength", 0.68)
 		wmat = sm
 	else:
-		var std_w := StandardMaterial3D.new()
-		std_w.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-		std_w.roughness = 0.26 if not is_lava else 0.34
-		std_w.metallic = 0.12
 		if is_lava:
-			std_w.albedo_color = Color("#E8581C")
-			std_w.emission_enabled = true
-			std_w.emission = Color("#FF6A1E")
-			std_w.emission_energy_multiplier = 1.42
+			wmat = _make_molten_magma_mat()
 		else:
+			var std_w := StandardMaterial3D.new()
+			std_w.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			std_w.roughness = 0.26
+			std_w.metallic = 0.12
 			std_w.albedo_color = Color("#267C96")
 			std_w.emission_enabled = true
 			std_w.emission = Color("#3A96B0")
 			std_w.emission_energy_multiplier = 0.22
-		if wtex != null:
-			std_w.albedo_texture = wtex
-			std_w.uv1_triplanar = true
-			std_w.uv1_scale = Vector3(0.45, 0.45, 0.45)
-		wmat = std_w
+			if wtex != null:
+				std_w.albedo_texture = wtex
+				std_w.uv1_triplanar = true
+				std_w.uv1_scale = Vector3(0.45, 0.45, 0.45)
+			wmat = std_w
 
 	var rim_tint := Color(0.28, 0.22, 0.22) if is_lava else (
 		Color(0.68, 0.78, 0.86) if is_ice else (
@@ -1401,9 +1431,9 @@ func _build_buildings_and_world_props() -> void:
 	elif zone_ref.zone_id == "ochrebasin":
 		lamp_positions_3d = [
 			Vector3(17.5, 0.0, 15.2),
-			Vector3(26.5, 0.0, 15.2),
-			Vector3(17.5, 0.0, 22.8),
-			Vector3(26.5, 0.0, 22.8),
+			Vector3(27.5, 0.0, 15.2),
+			Vector3(17.5, 0.0, 21.0),
+			Vector3(26.5, 0.0, 21.0),
 		]
 	elif zone_ref.zone_id == "sparkcrag_city":
 		lamp_positions_3d = [
@@ -1420,44 +1450,82 @@ func _build_buildings_and_world_props() -> void:
 		]
 	elif zone_ref.zone_id == "amberlink_hub":
 		lamp_positions_3d = [
-			Vector3(21.5, 0.06, 14.2),
-			Vector3(30.5, 0.06, 14.2),
-			Vector3(21.5, 0.06, 22.8),
-			Vector3(30.5, 0.06, 22.8),
-			Vector3(14.0, 0.06, 18.5),
-			Vector3(38.0, 0.06, 18.5),
+			Vector3(20.4, 0.06, 14.8),
+			Vector3(33.6, 0.06, 14.8),
+			Vector3(20.4, 0.06, 22.8),
+			Vector3(33.6, 0.06, 22.8),
+			Vector3(14.6, 0.06, 15.6),
+			Vector3(39.6, 0.06, 15.6),
 		]
 	elif zone_ref.zone_id == "fernhollow":
 		lamp_positions_3d = [
-			Vector3(17.5, 0.0, 14.2),
-			Vector3(31.2, 0.0, 14.2),
-			Vector3(16.8, 0.0, 21.8),
-			Vector3(31.2, 0.0, 21.8),
+			Vector3(12.6, 0.0, 16.2),
+			Vector3(16.2, 0.0, 16.2),
+			Vector3(31.6, 0.0, 16.2),
+			Vector3(35.2, 0.0, 16.2),
+			Vector3(20.5, 0.0, 21.4),
+			Vector3(29.5, 0.0, 21.4),
 		]
 	elif zone_ref.zone_id == "tideglass_cove":
 		lamp_positions_3d = [
-			Vector3(21.2, 0.06, 15.8),
-			Vector3(33.8, 0.06, 15.8),
-			Vector3(21.2, 0.06, 22.8),
+			Vector3(21.4, 0.06, 16.2),
+			Vector3(32.2, 0.06, 16.2),
+			Vector3(21.4, 0.06, 22.8),
+			Vector3(32.2, 0.06, 22.8),
 			Vector3(41.4, 0.21, 13.0),
 			Vector3(41.4, 0.21, 22.0),
 			Vector3(41.4, 0.21, 29.5),
 		]
 	elif zone_ref.zone_id == "cycad_spire":
 		lamp_positions_3d = [
-			Vector3(21.4, 0.21, 16.0),
-			Vector3(32.8, 0.21, 16.0),
-			Vector3(21.4, 0.21, 22.4),
-			Vector3(32.8, 0.21, 22.4),
-			Vector3(15.8, 0.21, 16.0),
-			Vector3(38.6, 0.21, 16.2),
+			Vector3(22.2, 0.21, 16.8),
+			Vector3(31.8, 0.21, 16.8),
+			Vector3(22.2, 0.21, 24.4),
+			Vector3(31.8, 0.21, 24.4),
+			Vector3(15.6, 0.21, 16.4),
+			Vector3(39.2, 0.21, 19.6),
 		]
 	elif zone_ref.zone_id == "rimwatch_camp":
 		lamp_positions_3d = [
 			Vector3(19.2, 0.06, 16.2),
 			Vector3(32.8, 0.06, 16.2),
-			Vector3(19.2, 0.06, 24.8),
-			Vector3(32.8, 0.06, 24.8),
+			Vector3(18.6, 0.06, 25.4),
+			Vector3(33.4, 0.06, 25.4),
+		]
+	elif zone_ref.zone_id == "bogstilt":
+		lamp_positions_3d = [
+			Vector3(21.6, 0.21, 16.6),
+			Vector3(30.4, 0.21, 16.6),
+			Vector3(21.6, 0.21, 22.4),
+			Vector3(30.4, 0.21, 22.4),
+		]
+	elif zone_ref.zone_id == "ashcradle":
+		lamp_positions_3d = [
+			Vector3(19.4, 0.06, 13.8),
+			Vector3(30.6, 0.06, 13.8),
+			Vector3(19.4, 0.06, 22.2),
+			Vector3(30.6, 0.06, 22.2),
+		]
+	elif zone_ref.zone_id == "frosthearth":
+		lamp_positions_3d = [
+			Vector3(22.4, 0.06, 15.6),
+			Vector3(31.6, 0.06, 15.6),
+			Vector3(22.4, 0.06, 24.2),
+			Vector3(31.6, 0.06, 24.2),
+		]
+	elif zone_ref.zone_id == "drakeperch":
+		lamp_positions_3d = [
+			Vector3(20.6, 0.06, 17.4),
+			Vector3(33.4, 0.06, 17.4),
+			Vector3(20.6, 0.06, 24.2),
+			Vector3(33.4, 0.06, 24.2),
+		]
+	elif zone_ref.zone_id == "geyserwind_hall":
+		lamp_positions_3d = [
+			Vector3(20.8, 0.06, 17.4),
+			Vector3(27.2, 0.06, 17.4),
+			Vector3(20.8, 0.06, 23.0),
+			Vector3(27.2, 0.06, 23.0),
 		]
 	else:
 		lamp_positions_3d = [
@@ -1702,50 +1770,75 @@ func _build_buildings_and_world_props() -> void:
 			add_child(HD2DEnvironment.build_pixel_rock_debris(r1_debris[rdi][0] as Vector3, rdi + 10, float(r1_debris[rdi][1]), Color(0.44, 0.42, 0.38)))
 
 	elif zone_ref.zone_id == "ochrebasin":
-		# Warm Triassic Quarry Hub decorations for Ochrebasin (First Hub: Med-Bay, Tech-Mart, Trial #1)
-		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(22.0, 0.0, 4.2), 5.2, 3.8))
+		# Split-Level Canyon Amphitheater & Desert Oasis Market for Ochrebasin (44x32):
+		#  - NW Canyon Mesa Steps + Fossil Ribcage Quarry Archway framing the northern pass
+		#  - South-Central Turquoise Desert Oasis Palm Ring + Sandstone Market Canopy!
+		add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(22.0, 0.0, 4.4), 5.2, 3.8))
+		add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(16.2, 0.0, 11.4), 3.4, 3, 0.0))
+		# Oasis Palm Ring & Sandstone Lanterns encircling the South-Central Turquoise Oasis Pond (tx=19..24, ty=22..25)!
+		for palm_o in [
+			[Vector3(18.2, 0.0, 21.8), 1.06], [Vector3(25.6, 0.0, 21.8), 1.08],
+			[Vector3(18.2, 0.0, 26.2), 1.02], [Vector3(25.6, 0.0, 26.2), 1.04],
+		]:
+			_spawn_tracked_tree("cycad_palm", palm_o[0] as Vector3, float(palm_o[1]), 640 + int((palm_o[0] as Vector3).x))
+		for olp in [Vector3(18.8, 0.0, 20.6), Vector3(25.2, 0.0, 20.6)]:
+			add_child(HD2DEnvironment.build_carved_stone_lantern(olp, 0.92, false))
+		# Striped Terracotta & Cream Quarry Market Awning beside West Bazaar Terrace + Oasis Shoreline Stones!
+		var mkt_post := HD2DEnvironment.make_interior_wood_mat(Color("#5C3A20"), Vector3.ONE)
+		var stripe_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#C44A28"), Vector3(1.0, 1.0, 1.0), 0.86, false)
+		var stripe_cream := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#E8D8B8"), Vector3(1.0, 1.0, 1.0), 0.86, false)
+		for mx_p in [10.4, 13.6]:
+			HD2DEnvironment.add_box(self, Vector3(0.16, 2.2, 0.16), Vector3(mx_p, 1.1, 18.8), mkt_post)
+			HD2DEnvironment.add_box(self, Vector3(0.16, 2.0, 0.16), Vector3(mx_p, 1.0, 20.4), mkt_post)
+		HD2DEnvironment.add_box(self, Vector3(3.6, 0.12, 0.14), Vector3(12.0, 2.18, 18.8), mkt_post)
+		for si in range(7):
+			var sx_s := 10.35 + float(si) * 0.55
+			HD2DEnvironment.add_box(self, Vector3(0.54, 0.10, 1.96), Vector3(sx_s, 2.12, 19.6), stripe_red if (si % 2 == 0) else stripe_cream, true, Vector3(8.0, 0.0, 0.0))
+		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(13.2, 0.0, 19.8), 14.0))
+		for orock in [Vector3(19.2, 0.0, 22.1), Vector3(24.8, 0.0, 22.1), Vector3(19.2, 0.0, 25.8), Vector3(24.8, 0.0, 25.8)]:
+			add_child(HD2DEnvironment.build_mossy_basalt_boulder(orock, 0.78, int(orock.x) % 4))
 		for obp in [
-			Vector3(8.5, 0.0, 9.8), Vector3(35.5, 0.0, 9.8),
-			Vector3(8.2, 0.0, 26.8), Vector3(35.8, 0.0, 26.8),
+			Vector3(5.6, 0.0, 8.6), Vector3(38.6, 0.0, 8.2),
+			Vector3(6.2, 0.0, 28.0), Vector3(39.2, 0.0, 28.0),
 		]:
 			add_child(HD2DEnvironment.build_hex_basalt_cluster(obp, 0.94, true))
 			HD2DEnvironment.add_ground_shadow_decal(self, Vector3(obp.x, 0.018, obp.z + 0.25), Vector2(2.6, 1.8), 0.48)
-		# Recessed canyon rock-shadow gradient strips grounding Ochrebasin's northern & side quarry rims
 		for rim_sh_x: float in [6.0, 14.0, 30.0, 38.0]:
 			HD2DEnvironment.add_ground_shadow_decal(self, Vector3(rim_sh_x, 0.016, 2.4), Vector2(7.6, 3.2), 0.36)
-		for oac in [
-			Vector3(16.4, 0.0, 25.4), Vector3(27.6, 0.0, 25.4),
-		]:
-			add_child(HD2DEnvironment.build_pixel_rock_debris(oac, 14, 0.78, Color(0.68, 0.48, 0.30)))
-			HD2DEnvironment.add_ground_shadow_decal(self, Vector3(oac.x, 0.018, oac.z + 0.15), Vector2(1.6, 1.15), 0.44)
-		for ofl in [
-			Vector3(14.4, 0.0, 17.6), Vector3(29.6, 0.0, 17.6),
-			Vector3(18.5, 0.0, 24.4), Vector3(25.5, 0.0, 24.4),
-		]:
+		for ofl in [Vector3(16.4, 0.0, 14.8), Vector3(28.6, 0.0, 14.8), Vector3(31.4, 0.0, 25.8)]:
 			add_child(HD2DEnvironment.build_flower_bed(ofl, Vector2(2.0, 1.0)))
 		var ob_trees := get_playable_decorative_trees("ochrebasin")
 		for oti in range(ob_trees.size()):
 			var otd: Dictionary = ob_trees[oti]
 			_spawn_tracked_tree(str(otd["style"]), otd["pos"] as Vector3, float(otd["scale"]), 620 + oti)
-		for ofp in [Vector3(6.8, 0.0, 28.0), Vector3(33.2, 0.0, 25.2), Vector3(14.5, 0.0, 10.6), Vector3(29.5, 0.0, 10.6)]:
-			add_child(HD2DEnvironment.build_3d_fern_or_tree(ofp, false, 1.18))
-		var ob_shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(22.0, 5.4, 15.0), 2.8, 7.0, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.92, 0.76), 0.11)
+		var ob_shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(22.0, 5.4, 18.0), 3.0, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.90, 0.72), 0.12)
 		add_child(ob_shaft)
 		_volumetric_godrays.append(ob_shaft)
 
-		# Dramatic Angled Volumetric Canopy Light Shafts streaming across Route 1 Cycad Trail!
-		for gr_pos in [
-			Vector3(21.5, 5.6, 17.6),
-			Vector3(25.2, 5.8, 20.4),
-			Vector3(22.2, 5.5, 24.4),
-			Vector3(26.4, 5.6, 13.8),
-		]:
-			add_child(HD2DEnvironment.build_volumetric_light_shaft(gr_pos, 2.2, 6.8, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.14))
-
 	elif zone_ref.zone_id == "fernhollow":
-		# Subtle non-colliding HD-2D ground detail scatter (grass tufts, small prehistoric ferns, mossy pebbles)
-		# along Fernhollow's cobblestone borders, building foundations & sunlit lawn!
+		# Twin-Bank River Crossing Village Setpieces + Meadow Ground Detail Scatter:
+		#  - Raised timber handrail balustrades & warm stone bridge lanterns on BOTH river footbridges
+		#  - Iconic Giant Mossy Stone & Timber River Arch spanning the emerald river at center (24.5, 14.0)!
 		_build_fernhollow_ground_details()
+		var br_post := HD2DEnvironment.make_interior_wood_mat(Color("#4E3019"), Vector3.ONE)
+		var br_rail := HD2DEnvironment.make_interior_wood_mat(Color("#7C5028"), Vector3.ONE)
+		for br_cx: float in [14.5, 33.5]:
+			for side_x: float in [-1.52, 1.52]:
+				for rz_p: float in [11.6, 13.6, 15.6]:
+					HD2DEnvironment.add_box(self, Vector3(0.18, 0.66, 0.18), Vector3(br_cx + side_x, 0.44, rz_p), br_post)
+				HD2DEnvironment.add_box(self, Vector3(0.10, 0.10, 4.2), Vector3(br_cx + side_x, 0.68, 13.6), br_rail)
+			add_child(HD2DEnvironment.build_carved_stone_lantern(Vector3(br_cx - 1.9, 0.0, 16.4), 0.90, false))
+			add_child(HD2DEnvironment.build_carved_stone_lantern(Vector3(br_cx + 1.9, 0.0, 16.4), 0.90, false))
+		# Central Mossy River Stone-and-Timber Arch framing the shimmering emerald stream between both bridges!
+		add_child(HD2DEnvironment.build_ruined_column(Vector3(21.4, 0.0, 12.2), 3.2, false))
+		add_child(HD2DEnvironment.build_ruined_column(Vector3(27.6, 0.0, 12.2), 3.2, false))
+		var arch_beam_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6B7658"), Vector3(3.0, 1.0, 1.0), 0.88, true)
+		HD2DEnvironment.add_box(self, Vector3(7.0, 0.48, 0.86), Vector3(24.5, 3.15, 12.2), arch_beam_m)
+		for fp_fh in [Vector3(19.6, 0.0, 12.2), Vector3(29.4, 0.0, 12.2), Vector3(19.2, 0.0, 16.4), Vector3(29.8, 0.0, 16.4)]:
+			add_child(HD2DEnvironment.build_3d_fern_or_tree(fp_fh, false, 1.18))
+		var fh_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.5, 6.0, 14.5), 3.2, 7.6, Vector3(12.0, -24.0, -26.0), Color(0.92, 1.0, 0.78), 0.12)
+		add_child(fh_sh)
+		_volumetric_godrays.append(fh_sh)
 	elif zone_ref.zone_id == "tideglass_cove":
 		_build_tideglass_cove_setpieces()
 	elif zone_ref.zone_id == "cycad_spire":
@@ -5786,7 +5879,9 @@ func _build_fernhollow_ground_details() -> void:
 		for ox in [-check_r, 0.0, check_r]:
 			for oz in [-check_r, 0.0, check_r]:
 				var c := Vector2i(int(floor(pt.x + ox)), int(floor(pt.y + oz)))
-				if _road_cells.has(c):
+				if _road_cells.has(c) or _boardwalk_cells.has(c):
+					return false
+				if zone_ref.ground_layer != null and zone_ref.ground_layer.get_cell_atlas_coords(c) == OverworldZone2D.ATLAS_TILE_WATER:
 					return false
 		for er in exclude_rects:
 			if er.has_point(pt):
@@ -7095,173 +7190,184 @@ func _build_tideglass_cove_setpieces() -> void:
 	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.62, 0.02, 4.35), 0.98, 1, 1.25))
 	add_child(HD2DEnvironment.build_shore_reeds(Vector3(44.22, 0.02, 5.25), 0.92, 2, 2.15))
 
-	# 4. Stepped Coastal Stone Stairs leading up to Reef Arena + Harbour Benches, Crates & Flowerbeds!
-	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(31.0, 0.0, 10.6), 3.2, 3, 0.0))
+	# 4. Central Tiered Sea-Glass Fountain Plaza (animated water shader + pixel-art jet spire!) + Smooth Cylindrical Stone Lighthouse!
+	_build_pixel_water_fountain(Vector3(26.5, 0.06, 19.0), Color("#24A8CC"), Color("#7CF6FF"), Color("#C8BFA8"), false)
+
+	# Smooth 16-Segment Cylindrical Coastal Stone Lighthouse Beacon overlooking the northern harbor quay (39.0, 7.8)!
+	var lh_white := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#EAE4D6"), Vector3(3.0, 1.4, 1.0), 0.88, true)
+	var lh_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B53930"), Vector3(3.0, 1.2, 1.0), 0.84, true)
+	var lh_dark := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2C323B"), Vector3(2.0, 1.0, 1.0), 0.68, true)
+	var lh_glow := HD2DEnvironment.make_emissive_mat(Color("#FFE484"), 1.65)
+	var lh_pos := Vector3(39.0, 0.0, 7.8)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 0.28, 0.0), 1.42, 1.54, 0.56, lh_dark, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 1.28, 0.0), 1.18, 1.32, 1.48, lh_white, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 2.66, 0.0), 1.06, 1.18, 1.32, lh_red, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 3.98, 0.0), 0.94, 1.06, 1.32, lh_white, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 4.74, 0.0), 1.24, 1.24, 0.22, lh_dark, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 5.32, 0.0), 0.74, 0.74, 0.96, lh_glow, 16)
+	_add_pixel_cylinder(lh_pos + Vector3(0.0, 6.08, 0.0), 0.08, 1.06, 0.68, lh_red, 16)
+	var lh_lt := OmniLight3D.new()
+	lh_lt.light_color = Color("#FFDE7A")
+	lh_lt.light_energy = 2.4
+	lh_lt.omni_range = 10.5
+	lh_lt.position = lh_pos + Vector3(0.0, 5.5, 0.0)
+	add_child(lh_lt)
+	_living_glow_lights.append({ "light": lh_lt, "base_e": 2.4, "phase": 0.95 })
+
+	# Stepped Coastal Stone Stairs leading up to Reef Arena + Harbour Benches, Crates & Flowerbeds!
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(28.5, 0.0, 10.6), 3.4, 3, 0.0))
 	for bp in [
-		[Vector3(24.5, 0.06, 15.6), 0.0],
-		[Vector3(29.5, 0.06, 22.8), 180.0],
+		[Vector3(23.2, 0.06, 16.6), 0.0],
+		[Vector3(29.8, 0.06, 16.6), 0.0],
 		[Vector3(41.8, 0.21, 18.2), -90.0],
 		[Vector3(41.8, 0.21, 24.0), -90.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 	for flp in [
-		Vector3(24.8, 0.0, 13.6), Vector3(36.2, 0.0, 13.2),
-		Vector3(17.2, 0.0, 22.8), Vector3(31.6, 0.0, 25.0),
-		Vector3(17.8, 0.0, 29.2), Vector3(34.0, 0.0, 29.8),
+		Vector3(21.4, 0.0, 14.0), Vector3(33.2, 0.0, 13.0),
+		Vector3(16.4, 0.0, 23.0), Vector3(33.0, 0.0, 24.4),
+		Vector3(17.8, 0.0, 30.2), Vector3(34.2, 0.0, 30.8),
 	]:
 		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.2, 1.05)))
 	for crp in [
-		[Vector3(39.4, 0.0, 12.2), 14.0], [Vector3(40.2, 0.0, 21.8), -18.0],
-		[Vector3(15.6, 0.0, 16.4), 10.0], [Vector3(29.8, 0.0, 30.8), -12.0],
+		[Vector3(39.4, 0.0, 11.4), 14.0], [Vector3(40.2, 0.0, 21.8), -18.0],
+		[Vector3(15.2, 0.0, 17.0), 10.0], [Vector3(31.2, 0.0, 31.2), -12.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_supply_crates(crp[0] as Vector3, float(crp[1])))
-	for fnc_x in [14.5, 16.3, 28.4, 30.2]:
+	for fnc_x in [14.5, 16.3, 30.4, 32.2]:
 		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fnc_x, 0.0, 31.6), 1.65))
 
 	# 5. Coastal Palms, Reef Rocks & Subtle Ground Clutter (zero bare green lawns!)
 	var palm_spots: Array[Array] = [
-		[Vector3(6.2, 0.0, 9.2), 1.15], [Vector3(22.4, 0.0, 6.8), 1.12],
-		[Vector3(38.6, 0.0, 7.6), 1.18], [Vector3(6.4, 0.0, 26.8), 1.10],
-		[Vector3(15.4, 0.0, 31.2), 1.08], [Vector3(33.2, 0.0, 32.0), 1.14],
+		[Vector3(6.2, 0.0, 11.2), 1.15], [Vector3(21.8, 0.0, 6.8), 1.12],
+		[Vector3(34.6, 0.0, 7.6), 1.18], [Vector3(6.4, 0.0, 26.8), 1.10],
+		[Vector3(15.4, 0.0, 31.8), 1.08], [Vector3(33.8, 0.0, 32.2), 1.14],
 	]
 	for pi in range(palm_spots.size()):
 		_spawn_tracked_tree("cycad_palm", palm_spots[pi][0] as Vector3, float(palm_spots[pi][1]), 820 + pi)
 	for rp in [
 		[Vector3(45.6, 0.02, 7.2), 1.15], [Vector3(48.8, 0.02, 20.6), 1.25],
 		[Vector3(45.8, 0.02, 33.4), 1.10], [Vector3(23.2, 0.0, 11.4), 0.72],
-		[Vector3(15.8, 0.0, 24.4), 0.74], [Vector3(32.8, 0.0, 26.8), 0.68],
+		[Vector3(15.8, 0.0, 25.0), 0.74], [Vector3(32.8, 0.0, 26.8), 0.68],
 	]:
 		add_child(HD2DEnvironment.build_pixel_rock_debris(rp[0] as Vector3, int(rp[0].x), float(rp[1]), Color(0.56, 0.56, 0.52)))
-	# Soft coastal meadow grass tufts & ferns across open pockets
 	for gt_p in [
-		Vector3(16.2, 0.0, 10.8), Vector3(24.2, 0.0, 9.6), Vector3(36.8, 0.0, 10.6),
-		Vector3(16.0, 0.0, 20.8), Vector3(14.8, 0.0, 28.4), Vector3(32.6, 0.0, 23.6),
-		Vector3(36.4, 0.0, 23.2), Vector3(29.8, 0.0, 32.4),
+		Vector3(16.2, 0.0, 11.4), Vector3(24.2, 0.0, 9.6), Vector3(36.4, 0.0, 10.6),
+		Vector3(15.8, 0.0, 21.8), Vector3(14.8, 0.0, 29.0), Vector3(33.2, 0.0, 23.6),
+		Vector3(36.4, 0.0, 23.2), Vector3(30.6, 0.0, 32.4),
 	]:
 		add_child(HD2DEnvironment.build_3d_fern_or_tree(gt_p, false, 0.94))
 
-	# Golden coastal sunbeams streaming across Reef Arena & Harbor Square!
-	for sh_p in [Vector3(30.5, 5.8, 12.0), Vector3(38.5, 5.8, 19.5)]:
+	for sh_p in [Vector3(26.5, 5.8, 18.8), Vector3(38.5, 6.2, 9.5)]:
 		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.11)
 		add_child(sh)
 		_volumetric_godrays.append(sh)
 
 
 func _build_cycad_spire_setpieces() -> void:
-	## Canopy Highlands HD-2D 3D Setpieces:
-	##  - Elevated timber boardwalk balustrades & stepped ramps up to Canopy Arena & Observatory
-	##  - Giant 3D-layered prehistoric ferns & cycads framing every edge & clearing
-	##  - 6 angled volumetric emerald-gold canopy light shafts streaming over the timber decks
-	##  - Benches, flowerbeds, mossy rocks, wooden fences & ground foliage clutter
+	## Fortree-Style Spiral Giant-Tree Canopy Skybridge Village Setpieces:
+	##  - Colossal Hollow Mother-Cycad Trunk Hub centered at (27.0, 20.5) with glowing amber sap rings & overhanging frond crown!
+	##  - Elevated timber canopy balustrades & stepped ramps ascending toward NE Canopy Arena Peak & NW Fuse Crucible!
+	##  - Giant prehistoric cycad palms, lush ferns & dappled emerald-gold sunbeams
 	var post_m := HD2DEnvironment.make_interior_wood_mat(Color("#462B16"), Vector3.ONE)
 	var rail_m := HD2DEnvironment.make_interior_wood_mat(Color("#6A4424"), Vector3.ONE)
+	var bark_m := HD2DEnvironment.make_interior_wood_mat(Color("#54361C"), Vector3(2.2, 1.8, 1.0))
+	var sap_m := HD2DEnvironment.make_emissive_mat(Color("#FFA838"), 1.35)
 
-	# 1. Carved Timber Handrail Posts framing central Canopy Deck & upper walkways!
+	# 1. Colossal Living Ancient Mother-Cycad Tree Centerpiece at (27.0, 20.5) (ZERO square wood boxes!)
+	var trunk_c := Vector3(27.0, 0.0, 20.5)
+	_add_pixel_floor_mosaic(trunk_c + Vector3(0.0, 0.14, 0.0), 4.6, "bayou_ring")
+	_spawn_tracked_tree("cycad_palm", trunk_c + Vector3(0.0, 0.16, -0.1), 2.15, 905)
+	for c_fr in [
+		Vector3(-1.35, 0.16, 0.85), Vector3(1.35, 0.16, 0.85),
+		Vector3(-1.25, 0.16, -0.85), Vector3(1.25, 0.16, -0.85),
+	]:
+		add_child(HD2DEnvironment.build_3d_fern_or_tree(trunk_c + c_fr, false, 1.18))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(trunk_c + Vector3(-1.05, 0.16, 0.45), 0.72, true))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(trunk_c + Vector3(1.05, 0.16, 0.45), 0.72, true))
+	var trunk_lt := OmniLight3D.new()
+	trunk_lt.light_color = Color("#FFBE54")
+	trunk_lt.light_energy = 1.65
+	trunk_lt.omni_range = 7.2
+	trunk_lt.position = trunk_c + Vector3(0.0, 2.4, 0.0)
+	add_child(trunk_lt)
+
+	# 2. Carved Timber Handrail Posts framing central circular canopy ring & NE Arena approach!
 	for rp_p in [
-		Vector3(21.1, 0.42, 16.1), Vector3(24.2, 0.42, 16.1), Vector3(29.6, 0.42, 16.1), Vector3(33.0, 0.42, 16.1),
-		Vector3(21.1, 0.42, 22.8), Vector3(23.6, 0.42, 22.8), Vector3(29.6, 0.42, 22.8), Vector3(33.0, 0.42, 22.8),
+		Vector3(22.2, 0.42, 16.4), Vector3(31.8, 0.42, 16.4),
+		Vector3(22.2, 0.42, 24.8), Vector3(31.8, 0.42, 24.8),
+		Vector3(36.0, 0.42, 19.2), Vector3(41.2, 0.42, 19.2),
 	]:
 		HD2DEnvironment.add_box(self, Vector3(0.18, 0.62, 0.18), rp_p, post_m)
-	HD2DEnvironment.add_box(self, Vector3(3.2, 0.09, 0.10), Vector3(22.65, 0.66, 16.1), rail_m)
-	HD2DEnvironment.add_box(self, Vector3(3.4, 0.09, 0.10), Vector3(31.3, 0.66, 16.1), rail_m)
-	HD2DEnvironment.add_box(self, Vector3(2.5, 0.09, 0.10), Vector3(22.35, 0.66, 22.8), rail_m)
-	HD2DEnvironment.add_box(self, Vector3(3.4, 0.09, 0.10), Vector3(31.3, 0.66, 22.8), rail_m)
+	HD2DEnvironment.add_box(self, Vector3(5.2, 0.09, 0.10), Vector3(38.6, 0.66, 19.2), rail_m)
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(38.5, 0.0, 11.6), 3.4, 3, 0.0))
 
-	# Timber steps ascending toward Canopy Arena terrace
-	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(27.0, 0.0, 11.4), 3.4, 3, 0.0))
-
-	# 2. Towering Giant 3D-Layered Prehistoric Cycad Palms & Jungle Ferns framing every clearing!
+	# 3. Towering Giant 3D-Layered Prehistoric Cycad Palms & Jungle Ferns framing the canopy!
 	var giant_trees: Array[Array] = [
-		["cycad_palm", Vector3(6.2, 0.0, 8.6), 1.38],
-		["triassic_broadleaf", Vector3(17.8, 0.0, 7.8), 1.32],
-		["cycad_palm", Vector3(36.2, 0.0, 7.6), 1.40],
-		["triassic_broadleaf", Vector3(46.8, 0.0, 8.8), 1.35],
-		["cycad_palm", Vector3(6.0, 0.0, 22.2), 1.34],
-		["cycad_palm", Vector3(47.2, 0.0, 21.8), 1.36],
-		["triassic_broadleaf", Vector3(18.6, 0.0, 31.8), 1.28],
-		["cycad_palm", Vector3(34.2, 0.0, 31.8), 1.32],
-		["cycad_palm", Vector3(46.6, 0.0, 31.2), 1.30],
+		["cycad_palm", Vector3(5.8, 0.0, 9.2), 1.38],
+		["triassic_broadleaf", Vector3(22.4, 0.0, 7.6), 1.32],
+		["cycad_palm", Vector3(31.6, 0.0, 7.4), 1.40],
+		["triassic_broadleaf", Vector3(47.4, 0.0, 8.8), 1.35],
+		["cycad_palm", Vector3(5.8, 0.0, 26.8), 1.34],
+		["cycad_palm", Vector3(48.2, 0.0, 24.8), 1.36],
+		["triassic_broadleaf", Vector3(13.2, 0.0, 32.0), 1.28],
+		["cycad_palm", Vector3(33.4, 0.0, 32.2), 1.32],
+		["cycad_palm", Vector3(46.8, 0.0, 31.8), 1.30],
 	]
 	for gi in range(giant_trees.size()):
 		_spawn_tracked_tree(str(giant_trees[gi][0]), giant_trees[gi][1] as Vector3, float(giant_trees[gi][2]), 910 + gi)
 
-	# Dense lush giant prehistoric fern clusters & pixel billboards tucking beneath the elevated walkways!
 	for fp in [
-		[Vector3(19.2, 0.0, 11.6), 1.35], [Vector3(34.8, 0.0, 11.4), 1.38],
-		[Vector3(16.4, 0.0, 21.8), 1.32], [Vector3(36.2, 0.0, 21.6), 1.34],
-		[Vector3(18.2, 0.0, 29.8), 1.28], [Vector3(33.4, 0.0, 29.6), 1.30],
-		[Vector3(44.2, 0.0, 18.8), 1.35], [Vector3(8.6, 0.0, 29.8), 1.32],
+		[Vector3(16.2, 0.0, 12.6), 1.35], [Vector3(32.4, 0.0, 11.4), 1.38],
+		[Vector3(15.2, 0.0, 23.2), 1.32], [Vector3(36.2, 0.0, 23.6), 1.34],
+		[Vector3(23.8, 0.0, 28.8), 1.28], [Vector3(33.8, 0.0, 29.4), 1.30],
 	]:
 		add_child(HD2DEnvironment.build_3d_fern_or_tree(fp[0] as Vector3, false, float(fp[1])))
-	for fb in [
-		[Vector3(20.4, 0.0, 13.8), 1.42, false], [Vector3(33.6, 0.0, 13.6), 1.42, true],
-		[Vector3(19.6, 0.0, 24.4), 1.38, false], [Vector3(35.0, 0.0, 24.2), 1.38, true],
-		[Vector3(31.2, 0.0, 28.4), 1.36, false],
-	]:
-		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", fb[0] as Vector3, float(fb[1]), bool(fb[2]))
-
-	# 3. Canopy Deck Benches, Flowerbeds, Mossy Rocks, Wooden Fences & Glowing Amber Shards near Fuse Crucible!
 	for bp in [
-		[Vector3(23.0, 0.21, 16.8), 0.0],
-		[Vector3(31.0, 0.21, 16.8), 0.0],
-		[Vector3(23.0, 0.21, 22.0), 180.0],
-		[Vector3(31.2, 0.21, 22.0), 180.0],
+		[Vector3(23.4, 0.21, 17.8), 0.0],
+		[Vector3(30.8, 0.21, 17.8), 0.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-	for flp in [
-		Vector3(18.2, 0.0, 15.6), Vector3(35.8, 0.0, 15.4),
-		Vector3(17.6, 0.0, 24.0), Vector3(36.4, 0.0, 23.8),
-		Vector3(21.4, 0.0, 30.8), Vector3(31.6, 0.0, 30.8),
-	]:
-		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.2, 1.05)))
-	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(16.6, 0.0, 14.2), 0.78, true))
-	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(8.2, 0.0, 14.8), 0.72, true))
-	for rp2 in [
-		[Vector3(19.8, 0.0, 10.6), 0.84], [Vector3(34.2, 0.0, 10.6), 0.80],
-		[Vector3(16.8, 0.0, 20.6), 0.76], [Vector3(36.6, 0.0, 20.6), 0.76],
-	]:
-		add_child(HD2DEnvironment.build_pixel_rock_debris(rp2[0] as Vector3, int(rp2[0].x), float(rp2[1]), Color(0.42, 0.48, 0.40)))
-	for fz in [11.0, 12.8]:
-		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(23.6, 0.0, fz), 1.65))
-		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(30.4, 0.0, fz), 1.65))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(15.2, 0.0, 11.2), 0.80, true))
+	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(7.4, 0.0, 12.6), 0.74, true))
 
-	# 4. Dramatic Dappled Emerald-Gold Volumetric Canopy Light Shafts!
 	for sh_d in [
-		[Vector3(23.5, 5.8, 17.5), Color(0.88, 1.0, 0.72), 0.14],
-		[Vector3(30.5, 5.8, 18.2), Color(1.0, 0.96, 0.74), 0.14],
-		[Vector3(15.5, 5.6, 15.2), Color(0.76, 1.0, 0.86), 0.13],
-		[Vector3(27.0, 6.0, 11.2), Color(0.92, 1.0, 0.76), 0.13],
-		[Vector3(37.5, 5.6, 21.0), Color(1.0, 0.95, 0.74), 0.12],
-		[Vector3(24.8, 5.5, 25.5), Color(0.86, 1.0, 0.74), 0.12],
+		[Vector3(27.0, 6.2, 20.2), Color(0.92, 1.0, 0.72), 0.14],
+		[Vector3(13.5, 5.6, 12.5), Color(0.76, 1.0, 0.86), 0.13],
+		[Vector3(38.5, 6.0, 11.0), Color(1.0, 0.96, 0.74), 0.14],
+		[Vector3(23.0, 5.5, 26.0), Color(0.86, 1.0, 0.74), 0.12],
 	]:
-		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_d[0] as Vector3, 2.5, 7.4, Vector3(12.0, -24.0, -26.0), sh_d[1] as Color, float(sh_d[2]))
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_d[0] as Vector3, 2.6, 7.4, Vector3(12.0, -24.0, -26.0), sh_d[1] as Color, float(sh_d[2]))
 		add_child(sh)
 		_volumetric_godrays.append(sh)
 
 
 func _build_rimwatch_camp_setpieces() -> void:
-	## Rugged Caldera Expedition Outpost HD-2D 3D Setpieces:
-	##  - Elevated northern volcanic basalt ridge platform beneath Battle Tower + ceremonial basalt stairs
-	##  - Twin roaring carved basalt stone braziers flanking the Battle Tower ascent
-	##  - Rugged wooden palisade expedition perimeter fences & stacked expedition supply crates
-	##  - Cozy central Kindle Campfire gathering circle with log benches & warm flickering OmniLight3D
-	##  - Hexagonal basalt outcrops, glowing amber crystal seams & volcanic scree
+	## Horseshoe Crater-Rim Expedition Basecamp HD-2D 3D Setpieces:
+	##  - Elevated Northern Battle Ridge terrace beneath Battle Tower + basalt ceremonial stairs
+	##  - Cozy central Kindle Campfire gathering ring + tall expedition banner flagpoles & perimeter palisades
+	##  - Rugged volcanic basalt outcrops & expedition supply depots hugging the wide horseshoe camp arc!
 	var ridge_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#34343C"), Vector3(4.0, 2.4, 1.0), 0.90, true)
 	var ridge_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C6239"), Vector3(2.0, 1.0, 1.0), 0.56, true)
 
 	# 1. Elevated Northern Battle Ridge Terrace Platform + Ceremonial Steps descending into Main Camp!
-	HD2DEnvironment.add_box(self, Vector3(16.6, 0.22, 6.8), Vector3(26.0, 0.08, 9.2), ridge_mat)
-	HD2DEnvironment.add_box(self, Vector3(16.8, 0.08, 0.24), Vector3(26.0, 0.18, 12.6), ridge_trim)
-	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(26.0, 0.0, 13.0), 4.2, 4, 0.0))
+	HD2DEnvironment.add_box(self, Vector3(16.0, 0.22, 6.4), Vector3(26.0, 0.08, 8.6), ridge_mat)
+	HD2DEnvironment.add_box(self, Vector3(16.2, 0.08, 0.24), Vector3(26.0, 0.18, 11.8), ridge_trim)
+	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(26.0, 0.0, 12.2), 4.2, 4, 0.0))
 
-	# 2. Twin Roaring Carved Basalt Stone Braziers flanking the Battle Tower stairs & Central Campfire!
+	# 2. Roaring Basalt Braziers + Tall Expedition Banner Flagpoles framing the Horseshoe Rim!
 	for br_p in [
-		Vector3(22.4, 0.18, 12.0), Vector3(29.6, 0.18, 12.0),
-		Vector3(20.6, 0.06, 20.6), Vector3(31.4, 0.06, 20.6),
+		Vector3(22.4, 0.18, 11.4), Vector3(29.6, 0.18, 11.4),
+		Vector3(20.6, 0.06, 21.4), Vector3(31.4, 0.06, 21.4),
 	]:
 		add_child(HD2DEnvironment.build_3d_stone_brazier(br_p, 1.04, true))
+	var pole_m := HD2DEnvironment.make_interior_wood_mat(Color("#4E321B"), Vector3.ONE)
+	var flag_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#D85A26"), Vector3(1.0, 1.0, 1.0), 0.78, false)
+	for fp_r in [Vector3(16.8, 0.0, 12.6), Vector3(35.2, 0.0, 12.6), Vector3(17.8, 0.0, 29.8), Vector3(34.2, 0.0, 29.8)]:
+		HD2DEnvironment.add_box(self, Vector3(0.14, 3.2, 0.14), fp_r + Vector3(0.0, 1.6, 0.0), pole_m, true)
+		HD2DEnvironment.add_box(self, Vector3(1.15, 0.62, 0.08), fp_r + Vector3(0.58, 2.72, 0.0), flag_m, false)
 
-	# 3. Cozy Central Kindle Campfire Gathering Ring (log benches & dynamic warm light illuminating nearby NPCs & dinos!)
+	# 3. Cozy Central Kindle Campfire Gathering Ring (log benches & warm flickering OmniLight3D)
 	var log_bench_m := HD2DEnvironment.make_interior_wood_mat(Color("#5C3A20"), Vector3(1.6, 1.0, 1.0))
 	var camp_c := Vector3(26.0, 0.06, 21.5)
 	for lb in [
@@ -7270,61 +7376,40 @@ func _build_rimwatch_camp_setpieces() -> void:
 		[Vector3(0.0, 0.24, 2.25), Vector3(0.0, 0.0, 0.0)],
 	]:
 		HD2DEnvironment.add_box(self, Vector3(1.65, 0.34, 0.44), camp_c + (lb[0] as Vector3), log_bench_m, true, lb[1] as Vector3)
-	# Warm crackling dynamic firelight spilling across central plaza, Keeper Selva, Archivist Dren & Pyrodon!
 	var camp_main_lt := OmniLight3D.new()
 	camp_main_lt.name = "RimwatchCentralCampfireLight"
 	camp_main_lt.light_color = Color("#FF9A32")
-	camp_main_lt.light_energy = 2.45
-	camp_main_lt.omni_range = 9.2
+	camp_main_lt.light_energy = 2.55
+	camp_main_lt.omni_range = 9.6
 	camp_main_lt.omni_attenuation = 1.25
 	camp_main_lt.position = camp_c + Vector3(0.0, 1.15, 0.15)
 	add_child(camp_main_lt)
-	_living_glow_lights.append({ "light": camp_main_lt, "base_e": 2.45, "phase": 0.42 })
+	_living_glow_lights.append({ "light": camp_main_lt, "base_e": 2.55, "phase": 0.42 })
 
-	# 4. Rugged Wooden Expedition Palisade Fences framing camp terraces!
+	# 4. Outer Horseshoe Wooden Expedition Palisade Perimeter (hugging rim behind tents!)
 	for pal_d in [
-		[Vector3(17.8, 0.0, 10.6), 5, 0.0], [Vector3(34.2, 0.0, 10.6), 5, 0.0],
-		[Vector3(6.4, 0.0, 13.8), 6, 0.0], [Vector3(45.6, 0.0, 13.8), 6, 0.0],
-		[Vector3(6.6, 0.0, 22.8), 5, 0.0], [Vector3(45.4, 0.0, 22.8), 5, 0.0],
-		[Vector3(17.6, 0.0, 31.2), 6, 0.0], [Vector3(34.4, 0.0, 31.2), 6, 0.0],
-		[Vector3(26.0, 0.0, 31.6), 8, 0.0],
+		[Vector3(16.8, 0.0, 9.6), 5, 0.0], [Vector3(35.2, 0.0, 9.6), 5, 0.0],
+		[Vector3(5.2, 0.0, 12.6), 5, 0.0], [Vector3(46.8, 0.0, 12.6), 5, 0.0],
+		[Vector3(5.4, 0.0, 23.6), 5, 0.0], [Vector3(46.6, 0.0, 23.6), 5, 0.0],
+		[Vector3(26.0, 0.0, 32.0), 10, 0.0],
 	]:
 		add_child(_build_3d_palisade_segment(pal_d[0] as Vector3, int(pal_d[1]), float(pal_d[2])))
 
-	# 5. Expedition Supply Crates, Park Benches, Hexagonal Basalt Outcrops & Amber Crystal Seams!
+	# 5. Expedition Supply Crates, Basalt Outcrops & Amber Crystal Seams
 	for cr_d in [
-		[Vector3(16.6, 0.0, 16.2), 14.0], [Vector3(35.2, 0.0, 16.4), -16.0],
-		[Vector3(17.2, 0.0, 25.8), 18.0], [Vector3(34.6, 0.0, 25.6), -12.0],
-		[Vector3(22.4, 0.0, 29.0), 8.0], [Vector3(29.8, 0.0, 29.0), -10.0],
+		[Vector3(15.4, 0.0, 28.8), 18.0], [Vector3(36.6, 0.0, 28.6), -14.0],
+		[Vector3(22.4, 0.0, 30.2), 8.0], [Vector3(29.8, 0.0, 30.2), -10.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_supply_crates(cr_d[0] as Vector3, float(cr_d[1])))
-	for bp in [
-		[Vector3(21.0, 0.06, 15.8), 0.0],
-		[Vector3(31.0, 0.06, 15.8), 0.0],
-	]:
-		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 	for hex_p in [
-		[Vector3(7.6, 0.0, 8.8), 1.10], [Vector3(44.4, 0.0, 8.8), 1.12],
-		[Vector3(18.6, 0.0, 8.2), 0.94], [Vector3(33.4, 0.0, 8.2), 0.94],
-		[Vector3(7.2, 0.0, 29.6), 1.06], [Vector3(44.8, 0.0, 29.6), 1.06],
-		[Vector3(17.4, 0.0, 21.8), 0.78], [Vector3(34.8, 0.0, 21.8), 0.78],
+		[Vector3(6.8, 0.0, 8.2), 1.10], [Vector3(45.2, 0.0, 8.2), 1.12],
+		[Vector3(6.4, 0.0, 30.4), 1.06], [Vector3(45.6, 0.0, 30.4), 1.06],
 	]:
 		add_child(HD2DEnvironment.build_hex_basalt_cluster(hex_p[0] as Vector3, float(hex_p[1]), true))
-	for amb_p in [
-		Vector3(19.6, 0.0, 11.4), Vector3(32.4, 0.0, 11.4),
-		Vector3(16.8, 0.0, 28.8), Vector3(35.2, 0.0, 28.8),
-	]:
+	for amb_p in [Vector3(19.2, 0.0, 10.6), Vector3(32.8, 0.0, 10.6), Vector3(20.6, 0.0, 29.8), Vector3(31.4, 0.0, 29.8)]:
 		add_child(HD2DEnvironment.build_amber_crystal_cluster(amb_p, 0.76, true))
-	# Volcanic scree pebbles & rubble breaking up the basalt floor
-	for sc_p in [
-		[Vector3(21.8, 0.0, 14.4), 0.72], [Vector3(30.2, 0.0, 14.4), 0.70],
-		[Vector3(17.8, 0.0, 23.6), 0.66], [Vector3(34.2, 0.0, 23.6), 0.68],
-		[Vector3(22.6, 0.0, 27.2), 0.64], [Vector3(29.4, 0.0, 27.2), 0.64],
-	]:
-		add_child(HD2DEnvironment.build_pixel_rock_debris(sc_p[0] as Vector3, int(sc_p[0].x), float(sc_p[1]), Color(0.32, 0.30, 0.34)))
 
-	# Warm golden-amber caldera ridge sunbeams hitting the Battle Tower & Campfire!
-	for sh_r in [Vector3(26.0, 6.2, 11.2), Vector3(26.0, 5.8, 22.0)]:
+	for sh_r in [Vector3(26.0, 6.2, 10.6), Vector3(26.0, 5.8, 21.8)]:
 		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_r, 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.84, 0.56), 0.11)
 		add_child(sh)
 		_volumetric_godrays.append(sh)
@@ -7386,6 +7471,13 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 	HD2DEnvironment.add_box(self, Vector3(2.85, 0.024, 4.20), Vector3(32.25, 0.068, 12.85), hq_trim_mat, false)
 	HD2DEnvironment.add_box(self, Vector3(2.45, 0.028, 4.10), Vector3(32.25, 0.070, 12.85), hq_runner_mat, false)
 
+	# Subtle Recessed Bronze-and-Stone Boulevard Median Curbs (clean metropolitan lane guides!)
+	var med_bronze := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#765C36"), Vector3(2.4, 1.0, 1.0), 0.62, false)
+	for ave_x in [14.5, 36.0]:
+		HD2DEnvironment.add_box(self, Vector3(4.8, 0.018, 0.28), Vector3(ave_x, 0.066, 17.5), med_bronze, false)
+	for ave_z in [24.2, 28.8]:
+		HD2DEnvironment.add_box(self, Vector3(0.28, 0.018, 2.8), Vector3(25.0, 0.066, ave_z), med_bronze, false)
+
 	# 3. Urban Street Planters, Potted Ferns, City Benches & Boulevard Greenery (all clear of walkways!)
 	for flp in [
 		Vector3(21.0, 0.0, 14.0), Vector3(29.0, 0.0, 14.0),
@@ -7413,7 +7505,9 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 
 
 func _build_amberlink_hub_metropolis_setpieces() -> void:
-	## Central Jurassic Metropolis HD-2D Skyscraper Skyline & Concourse for Amberlink Hub!
+	## Twin-Canal Futuristic Skyrail Metropolis for Amberlink Hub!
+	##  - Northern high-rise skyline towers + 4 bronze-lit canal skybridge balustrades
+	##  - Central Glowing Cyan Conduit Ring Fountain Core (NO Ammonite Medallion!)
 	var skyline_specs: Array[Array] = [
 		["amber", Vector3(4.5, 2.2, -4.8),  5.8, 4.2, 5],
 		["glass", Vector3(12.2, 2.2, -5.6), 6.0, 4.4, 7],
@@ -7429,26 +7523,27 @@ func _build_amberlink_hub_metropolis_setpieces() -> void:
 			str(sk[0]), sk[1] as Vector3, float(sk[2]), float(sk[3]), int(sk[4]), _arch_anim_registry
 		))
 
-	var mosaic := MeshInstance3D.new()
-	var mpm := PlaneMesh.new()
-	mpm.size = Vector2(5.2, 5.2)
-	mosaic.mesh = mpm
-	mosaic.position = Vector3(26.0, 0.072, 19.0)
-	mosaic.material_override = HD2DEnvironment.make_ammonite_plaza_mosaic_mat()
-	mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(mosaic)
+	# 1. Central Glowing Cyan Conduit Ring Fountain Core (real animated water shader + pixel crystal spire!)
+	var slate_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3A4858"), Vector3(2.0, 1.0, 1.0), 0.72, true)
+	var bronze_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B48844"), Vector3(2.0, 1.0, 1.0), 0.42, true)
+	var cyan_m := HD2DEnvironment.make_emissive_mat(Color("#3EE8FF"), 1.05)
+	_build_pixel_water_fountain(Vector3(26.0, 0.06, 18.0), Color("#1892C4"), Color("#54EEFF"), Color("#4A5A6C"), true)
 
-	for flp in [
-		Vector3(21.5, 0.0, 15.0), Vector3(30.5, 0.0, 15.0),
-		Vector3(21.5, 0.0, 23.0), Vector3(30.5, 0.0, 23.0),
-	]:
+	# 2. Glowing Bronze Skyrail Bridge Balustrades flanking all 4 Twin-Canal Bridges!
+	for br_x: float in [17.5, 37.5]:
+		for br_z_pair in [[15.8, 19.2], [25.8, 28.2]]:
+			for bz_s in br_z_pair:
+				HD2DEnvironment.add_box(self, Vector3(4.6, 0.12, 0.14), Vector3(br_x, 0.72, float(bz_s)), bronze_m)
+				HD2DEnvironment.add_box(self, Vector3(4.4, 0.08, 0.08), Vector3(br_x, 0.52, float(bz_s)), cyan_m, false)
+				for px_b: float in [br_x - 2.1, br_x, br_x + 2.1]:
+					HD2DEnvironment.add_box(self, Vector3(0.18, 0.68, 0.18), Vector3(px_b, 0.44, float(bz_s)), slate_m)
+
+	# 3. Urban Planters, Benches & Cyan-Tinted Skyscraper Light Shaft!
+	for flp in [Vector3(21.2, 0.0, 14.0), Vector3(30.8, 0.0, 14.0), Vector3(21.2, 0.0, 22.4), Vector3(30.8, 0.0, 22.4)]:
 		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
-	for bp in [
-		[Vector3(22.4, 0.06, 17.0), 0.0],
-		[Vector3(29.6, 0.06, 17.0), 0.0],
-	]:
+	for bp in [[Vector3(22.2, 0.06, 16.0), 0.0], [Vector3(29.8, 0.06, 16.0), 0.0]]:
 		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-	var sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 7.2, 17.0), 3.2, 8.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.80), 0.095)
+	var sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 7.2, 18.0), 3.2, 8.2, Vector3(12.0, -24.0, -26.0), Color(0.76, 0.96, 1.0), 0.10)
 	add_child(sh)
 	_volumetric_godrays.append(sh)
 
@@ -8070,144 +8165,160 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 	var cz := float(zone_ref.map_tiles_h) * 0.5
 	match zone_ref.zone_id:
 		"bogstilt":
-			# Jurassic Stilt-Marsh Village (52x36) — Ammonite Plaza Mosaic, glowing marsh lanterns, benches, wildflowers, ferns & sunlit mist!
-			_add_plaza_ammonite_medallion(Vector3(26.0, 0.0, 19.6), 4.6)
-			for bp in [
-				[Vector3(22.2, 0.06, 17.6), 0.0],
-				[Vector3(29.8, 0.06, 21.8), 180.0],
+			# Pacifidlog-Style Flooded Cypress Bayou Stilt-Water Village (52x36) —
+			# Carved Bayou Ring Deck + Tall Ornate Marsh Lantern Shrine + Cypress Pilings & Firefly Glow!
+			var hub_c := Vector3(26.0, 0.21, 18.0)
+			_add_pixel_floor_mosaic(hub_c + Vector3(0.0, 0.015, 0.0), 4.2, "bayou_ring")
+			add_child(HD2DEnvironment.build_carved_stone_lantern(hub_c, 1.42, true))
+			add_child(HD2DEnvironment.build_3d_fern_or_tree(hub_c + Vector3(-1.35, 0.0, -0.55), false, 0.92))
+			add_child(HD2DEnvironment.build_3d_fern_or_tree(hub_c + Vector3(1.35, 0.0, -0.55), false, 0.92))
+			var bog_lt := OmniLight3D.new()
+			bog_lt.light_color = Color("#D8FF72")
+			bog_lt.light_energy = 1.9
+			bog_lt.omni_range = 8.4
+			bog_lt.position = hub_c + Vector3(0.0, 2.3, 0.0)
+			add_child(bog_lt)
+			_living_glow_lights.append({ "light": bog_lt, "base_e": 1.9, "phase": 0.62 })
+			for lp in [Vector3(21.4, 0.21, 16.4), Vector3(30.6, 0.21, 16.4), Vector3(21.4, 0.21, 22.6), Vector3(30.6, 0.21, 22.6)]:
+				add_child(HD2DEnvironment.build_carved_stone_lantern(lp, 0.92, false))
+			var pil_i := 0
+			for pil_p in [
+				Vector3(14.0, 0.0, 15.2), Vector3(21.0, 0.0, 15.8), Vector3(31.2, 0.0, 15.8),
+				Vector3(38.0, 0.0, 18.0), Vector3(14.0, 0.0, 20.8), Vector3(21.0, 0.0, 23.2),
+				Vector3(31.2, 0.0, 23.2), Vector3(24.0, 0.0, 28.0), Vector3(32.0, 0.0, 28.0),
 			]:
+				add_child(_build_3d_pier_piling(pil_p, 0.19, float(pil_i) * 0.6))
+				pil_i += 1
+			for bp in [[Vector3(22.2, 0.21, 20.2), 90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-			for flp in [
-				Vector3(21.4, 0.0, 14.0), Vector3(30.6, 0.0, 14.0),
-				Vector3(17.4, 0.0, 21.6), Vector3(34.6, 0.0, 21.6),
-				Vector3(20.6, 0.0, 25.0), Vector3(31.4, 0.0, 25.0),
-			]:
-				add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
-			for fp in [
-				Vector3(18.5, 0.0, 13.0), Vector3(32.5, 0.0, 13.2),
-				Vector3(16.0, 0.0, 18.2), Vector3(36.0, 0.0, 18.2),
-				Vector3(17.5, 0.0, 24.4), Vector3(34.5, 0.0, 24.4),
-			]:
-				add_child(HD2DEnvironment.build_3d_fern_or_tree(fp, false, 1.14))
-			for lp in [Vector3(23.5, 0.0, 12.6), Vector3(28.5, 0.0, 12.6)]:
-				add_child(HD2DEnvironment.build_carved_stone_lantern(lp, 0.96, false))
-			for cr in [[Vector3(18.2, 0.0, 20.6), 12.0], [Vector3(33.4, 0.0, 17.2), -14.0]]:
+			for cr in [[Vector3(22.6, 0.21, 22.0), 12.0]]:
 				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
-			for mp in [Vector3(24.0, 0.066, 15.2), Vector3(28.0, 0.066, 15.2), Vector3(23.4, 0.066, 22.8), Vector3(28.6, 0.066, 22.8)]:
-				add_child(HD2DEnvironment.build_mossy_stepping_stone(mp, 0.84, mp.x > 26.0, true))
-			for bp2 in [Vector3(16.8, 0.0, 12.0), Vector3(35.8, 0.0, 25.8)]:
-				add_child(HD2DEnvironment.build_mossy_basalt_boulder(bp2, 0.92, int(bp2.x) % 4))
-			for sh_p in [Vector3(26.0, 6.2, 18.5), Vector3(21.5, 5.8, 22.0)]:
+			for sh_p in [Vector3(26.0, 6.2, 18.8), Vector3(19.5, 5.8, 22.0)]:
 				var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(14.0, -22.0, -24.0), Color("#E8FFB8"), 0.11)
 				add_child(sh)
 				_volumetric_godrays.append(sh)
 
 		"ashcradle":
-			# Volcanic Forge Town (50x36) — Scorched Ammonite Plaza, flickering stone braziers, basalt-amber outcrops, crystals & forge crates!
-			_add_plaza_ammonite_medallion(Vector3(25.0, 0.0, 19.6), 4.6)
+			# Crescent Magma-Moat Volcanic Forge Town (50x36) —
+			# Cracked Obsidian Magma Forge Hearth Mosaic + Sculpted Iron Anvil + Jagged Basalt Moat Rim Rocks!
+			var obs_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#262228"), Vector3(1.8, 1.2, 1.0), 0.72, true)
+			var iron_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#56525C"), Vector3(1.4, 1.0, 1.0), 0.42, true)
+			var forge_c := Vector3(25.0, 0.06, 17.6)
+			_add_pixel_floor_mosaic(forge_c + Vector3(0.0, 0.014, 0.0), 4.6, "forge_hearth")
+			# Sculpted Blacksmith Anvil atop dark octagonal obsidian forge plinth + rising forge embers!
+			_add_pixel_cylinder(forge_c + Vector3(0.0, 0.24, 0.0), 1.05, 1.25, 0.48, obs_m, 8)
+			HD2DEnvironment.add_box(self, Vector3(1.05, 0.56, 0.76), forge_c + Vector3(0.0, 0.76, 0.0), obs_m, true)
+			HD2DEnvironment.add_box(self, Vector3(1.92, 0.40, 0.76), forge_c + Vector3(0.0, 1.18, 0.0), iron_m, true)
+			HD2DEnvironment.add_box(self, Vector3(0.64, 0.24, 0.48), forge_c + Vector3(-1.12, 1.24, 0.0), iron_m, true)
+			add_child(HD2DEnvironment.build_chimney_smoke_gpu(forge_c + Vector3(0.0, 1.45, 0.0), 1.05, false))
+			var forge_lt := OmniLight3D.new()
+			forge_lt.light_color = Color("#FF7A28")
+			forge_lt.light_energy = 2.4
+			forge_lt.omni_range = 9.2
+			forge_lt.position = forge_c + Vector3(0.0, 1.8, 0.0)
+			add_child(forge_lt)
+			_living_glow_lights.append({ "light": forge_lt, "base_e": 2.4, "phase": 0.18 })
+			# Roaring forge braziers framing the central Forge Island & all 3 magma-moat bridgeheads!
 			for bpos in [
-				Vector3(21.4, 0.0, 16.8), Vector3(28.6, 0.0, 16.8),
-				Vector3(21.4, 0.0, 22.0), Vector3(28.6, 0.0, 22.0),
+				Vector3(21.4, 0.06, 15.0), Vector3(28.6, 0.06, 15.0),
+				Vector3(21.4, 0.06, 20.6), Vector3(28.6, 0.06, 20.6),
+				Vector3(22.6, 0.06, 23.6), Vector3(27.4, 0.06, 23.6),
 			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 0.98, true))
-			for bp in [
-				[Vector3(19.2, 0.06, 20.8), 90.0],
-				[Vector3(30.8, 0.06, 20.8), -90.0],
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.0, true))
+			# Jagged volcanic basalt rock clusters softening the magma moat corners & edges!
+			for mr_p in [
+				Vector3(15.2, 0.0, 11.4), Vector3(17.8, 0.0, 11.4), Vector3(32.2, 0.0, 11.4), Vector3(34.8, 0.0, 11.4),
+				Vector3(15.2, 0.0, 26.4), Vector3(34.8, 0.0, 26.4), Vector3(18.2, 0.0, 23.8), Vector3(31.8, 0.0, 23.8),
 			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(mr_p, 0.74, true))
+			for bp in [[Vector3(20.0, 0.06, 18.2), 90.0], [Vector3(30.0, 0.06, 18.2), -90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-			for hbp in [
-				Vector3(16.4, 0.0, 13.6), Vector3(33.6, 0.0, 13.6),
-				Vector3(16.6, 0.0, 24.4), Vector3(33.4, 0.0, 24.4),
-			]:
+			for hbp in [Vector3(7.2, 0.0, 9.6), Vector3(43.2, 0.0, 8.8), Vector3(7.4, 0.0, 29.8), Vector3(43.4, 0.0, 29.8)]:
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(hbp, 0.96, true))
-				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(hbp.x, 0.016, hbp.z + 0.2), Vector2(2.4, 1.6), 0.48)
-			for acp in [Vector3(18.6, 0.0, 17.8), Vector3(31.4, 0.0, 17.8), Vector3(20.0, 0.0, 24.8), Vector3(30.0, 0.0, 24.8)]:
+			for acp in [Vector3(19.6, 0.0, 13.4), Vector3(30.4, 0.0, 13.4)]:
 				add_child(HD2DEnvironment.build_amber_crystal_cluster(acp, 0.88, true))
-			for cr in [[Vector3(17.8, 0.0, 21.4), 16.0], [Vector3(32.2, 0.0, 21.2), -14.0]]:
-				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
-			for rdi in range(6):
-				var rp := Vector3(17.0 + float(rdi) * 3.2, 0.0, 14.4 if rdi % 2 == 0 else 25.4)
-				add_child(HD2DEnvironment.build_pixel_rock_debris(rp, 20 + rdi, 0.78, Color(0.46, 0.32, 0.26)))
-			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.0, 6.4, 18.6), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB46A"), 0.10)
+			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.0, 6.4, 17.8), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB46A"), 0.11)
 			add_child(ash_sh)
 			_volumetric_godrays.append(ash_sh)
 
 		"frosthearth":
-			# Glacial Ridge Village (52x36) — Warm Hearth Braziers, Stone Lanterns, Frost-Dusted Pines, Crystal Shards & Alpine Sunbeams!
-			_add_plaza_ammonite_medallion(Vector3(26.0, 0.0, 19.6), 4.6)
-			for bpos in [
-				Vector3(22.2, 0.0, 16.8), Vector3(29.8, 0.0, 16.8),
-				Vector3(21.6, 0.0, 21.8), Vector3(30.4, 0.0, 21.8),
-			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 0.98, true))
+			# Nordic Frozen-Lake & Circular Bonfire-Ring Village (52x36) —
+			# Handcrafted Pixel-Art Alpine Bonfire Hearth (ZERO glowing yellow cube!) + Glacial Crystal Lake Rim!
+			var bon_c := Vector3(27.0, 0.06, 19.5)
+			_add_pixel_floor_mosaic(bon_c + Vector3(0.0, 0.014, 0.0), 4.0, "hearth_ring")
+			_build_pixel_bonfire_hearth(bon_c)
 			for bp in [
-				[Vector3(23.8, 0.06, 15.8), 0.0],
-				[Vector3(32.2, 0.06, 20.4), -90.0],
+				[Vector3(24.0, 0.06, 17.2), 45.0], [Vector3(30.0, 0.06, 17.2), -45.0],
+				[Vector3(24.0, 0.06, 21.8), 135.0], [Vector3(30.0, 0.06, 21.8), -135.0],
 			]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
+			for bpos in [Vector3(22.8, 0.06, 15.2), Vector3(31.2, 0.06, 15.2), Vector3(34.8, 0.06, 12.0), Vector3(40.6, 0.06, 12.0)]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 0.98, true))
 			for tp in [
-				Vector3(17.2, 0.0, 12.6), Vector3(34.8, 0.0, 12.6),
-				Vector3(17.6, 0.0, 24.4), Vector3(34.4, 0.0, 24.4),
-				Vector3(20.6, 0.0, 26.0), Vector3(31.4, 0.0, 26.0),
+				Vector3(4.8, 0.0, 15.6), Vector3(19.8, 0.0, 4.6), Vector3(21.6, 0.0, 12.8),
+				Vector3(46.2, 0.0, 10.8), Vector3(8.2, 0.0, 29.8), Vector3(45.6, 0.0, 30.8),
 			]:
-				_spawn_tracked_tree("triassic_pine", tp, 0.94, 740 + int(tp.x), Color(0.76, 0.90, 1.00))
-			for icp in [Vector3(18.6, 0.0, 17.6), Vector3(33.4, 0.0, 17.6), Vector3(23.0, 0.0, 13.0), Vector3(29.0, 0.0, 13.0)]:
-				add_child(HD2DEnvironment.build_amber_crystal_cluster(icp, 0.86, false))
+				_spawn_tracked_tree("triassic_pine", tp, 0.98, 740 + int(tp.x), Color(0.76, 0.90, 1.00))
+			for icp in [Vector3(16.8, 0.0, 13.8), Vector3(20.6, 0.0, 9.6), Vector3(34.6, 0.0, 10.2), Vector3(41.8, 0.0, 10.2)]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(icp, 0.90, false))
 				var il := OmniLight3D.new()
 				il.light_color = Color("#7CE4FF")
-				il.light_energy = 1.05
-				il.omni_range = 4.6
+				il.light_energy = 1.15
+				il.omni_range = 4.8
 				il.position = icp + Vector3(0.0, 1.2, 0.0)
 				add_child(il)
-			for cr in [[Vector3(18.4, 0.0, 21.8), 10.0], [Vector3(33.2, 0.0, 21.8), -12.0]]:
-				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
-			var frost_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 6.6, 18.8), 3.0, 7.6, Vector3(12.0, -24.0, -24.0), Color("#D8F4FF"), 0.10)
+			var frost_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(27.0, 6.6, 19.2), 3.2, 7.6, Vector3(12.0, -24.0, -24.0), Color("#D8F4FF"), 0.11)
 			add_child(frost_sh)
 			_volumetric_godrays.append(frost_sh)
 
 		"geyserwind_hall":
-			# Thermal Worldhearth Sanctuary (48x34) — Grand Medallion, Ruined Temple Columns, Geyser Steam Plumes, Braziers & Crystals!
-			_add_plaza_ammonite_medallion(Vector3(24.0, 0.0, 20.2), 4.8)
-			for cpos in [
-				Vector3(18.6, 0.0, 14.4), Vector3(29.4, 0.0, 14.4),
-				Vector3(18.6, 0.0, 25.0), Vector3(29.4, 0.0, 25.0),
-			]:
-				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.75, true))
-				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(cpos.x, 0.016, cpos.z), Vector2(1.6, 1.2), 0.48)
+			# Grand Imperial 8-Column Processional Colonnade & Twin Steaming Turquoise Geyser Lagoons (48x34)!
+			# 1. Handcrafted Circular Pixel-Art Accord Star Compass Stone Mosaic (NO flat black diamond!)
+			_add_pixel_floor_mosaic(Vector3(24.0, 0.074, 20.0), 4.8, "accord_compass")
+			# 2. Eight Towering Fluted Imperial Temple Columns lining the Grand Processional Avenue!
+			for col_z: float in [12.5, 16.5, 23.5, 27.5]:
+				for col_x: float in [20.2, 27.8]:
+					var cpos := Vector3(col_x, 0.0, col_z)
+					add_child(HD2DEnvironment.build_ruined_column(cpos, 3.15, false))
+					HD2DEnvironment.add_ground_shadow_decal(self, Vector3(col_x, 0.016, col_z), Vector2(1.7, 1.3), 0.50)
+			# 3. Six Roaring Ceremonial Bronze Braziers lining the avenue & causeways!
 			for bpos in [
-				Vector3(20.6, 0.0, 17.2), Vector3(27.4, 0.0, 17.2),
-				Vector3(20.6, 0.0, 23.2), Vector3(27.4, 0.0, 23.2),
+				Vector3(21.0, 0.06, 11.2), Vector3(27.0, 0.06, 11.2),
+				Vector3(20.6, 0.06, 18.2), Vector3(27.4, 0.06, 18.2),
+				Vector3(20.6, 0.06, 22.0), Vector3(27.4, 0.06, 22.0),
 			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.02, true))
-			for vp in [Vector3(15.6, 0.0, 14.8), Vector3(32.4, 0.0, 14.8), Vector3(16.2, 0.0, 25.6), Vector3(31.8, 0.0, 25.6)]:
-				add_child(HD2DEnvironment.build_hex_basalt_cluster(vp, 0.92, true))
-				add_child(HD2DEnvironment.build_chimney_smoke_gpu(vp + Vector3(0.0, 0.65, 0.0), 1.15, true))
-			for bp in [[Vector3(19.6, 0.06, 21.6), 90.0], [Vector3(28.4, 0.06, 21.6), -90.0]]:
-				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-			for pfp in [Vector3(21.4, 0.06, 14.2), Vector3(26.6, 0.06, 14.2)]:
-				add_child(HD2DEnvironment.build_3d_potted_fern(pfp, 0.84))
-			var gw_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.0, 6.8, 19.6), 3.2, 8.0, Vector3(12.0, -22.0, -24.0), Color("#FFE4A4"), 0.12)
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.05, true))
+			# 4. Steaming Basalt Geyser Vents erupting directly out of all 4 Turquoise Geyser Lagoon basins!
+			for vp in [Vector3(16.5, 0.0, 14.0), Vector3(31.5, 0.0, 14.0), Vector3(16.5, 0.0, 24.0), Vector3(31.5, 0.0, 24.0)]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(vp, 0.96, true))
+				add_child(HD2DEnvironment.build_chimney_smoke_gpu(vp + Vector3(0.0, 0.72, 0.0), 1.32, true))
+			var gw_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.0, 7.0, 19.6), 3.4, 8.2, Vector3(12.0, -22.0, -24.0), Color("#FFE4A4"), 0.13)
 			add_child(gw_sh)
 			_volumetric_godrays.append(gw_sh)
 
 		"drakeperch":
-			# Cretaceous Dragon-Ridge Town (54x36) — Iconic Fossil Ribcage Arch, Crest Medallion, Braziers, Benches, Crystals & Sunbeams!
-			_add_plaza_ammonite_medallion(Vector3(27.0, 0.0, 19.6), 4.8)
-			add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(27.0, 0.0, 13.6), 5.2, 4.1))
+			# Fortified Twin-Arena Cliff-Citadel (54x36) —
+			# Colossal Fossil Ribcage Arch + Handcrafted Circular Pixel-Art Dragon-Crest Stone Mosaic (NO flat yellow X!)
+			add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(27.0, 0.0, 11.6), 5.6, 4.35))
+			add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(27.0, 0.0, 14.8), 4.2, 4, 0.0))
+			var bat_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3C3842"), Vector3(2.4, 1.0, 1.0), 0.88, true)
+			for wx_b in [18.6, 35.4]:
+				HD2DEnvironment.add_box(self, Vector3(6.2, 0.88, 0.46), Vector3(wx_b, 0.44, 13.6), bat_m, true)
+				for merl in [-2.4, -0.8, 0.8, 2.4]:
+					HD2DEnvironment.add_box(self, Vector3(0.72, 0.36, 0.50), Vector3(wx_b + merl, 1.04, 13.6), bat_m, true)
+			_add_pixel_floor_mosaic(Vector3(27.0, 0.074, 20.5), 4.8, "dragon_crest")
 			for bpos in [
-				Vector3(23.2, 0.0, 16.8), Vector3(30.8, 0.0, 16.8),
-				Vector3(22.4, 0.0, 21.8), Vector3(31.6, 0.0, 21.8),
+				Vector3(23.2, 0.06, 16.8), Vector3(30.8, 0.06, 16.8),
+				Vector3(21.4, 0.06, 23.4), Vector3(32.6, 0.06, 23.4),
 			]:
-				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.0, true))
-			for bp in [[Vector3(20.6, 0.06, 20.4), 90.0], [Vector3(33.4, 0.06, 20.4), -90.0]]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.04, true))
+			for cpos in [Vector3(20.0, 0.0, 15.8), Vector3(34.0, 0.0, 15.8)]:
+				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.75, true))
+			for bp in [[Vector3(21.0, 0.06, 20.2), 90.0], [Vector3(33.0, 0.06, 20.2), -90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-			for cpos in [Vector3(19.2, 0.0, 14.0), Vector3(34.8, 0.0, 14.0)]:
-				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.55, true))
-			for pfp in [Vector3(24.0, 0.06, 15.0), Vector3(30.0, 0.06, 15.0), Vector3(24.0, 0.06, 24.4), Vector3(30.0, 0.06, 24.4)]:
-				add_child(HD2DEnvironment.build_3d_potted_fern(pfp, 0.84))
-			for cr in [[Vector3(18.6, 0.0, 21.8), 14.0], [Vector3(35.2, 0.0, 21.8), -16.0]]:
+			for cr in [[Vector3(17.6, 0.0, 22.8), 14.0], [Vector3(36.4, 0.0, 22.8), -16.0]]:
 				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
-			var dp_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(27.0, 6.8, 19.0), 3.2, 8.0, Vector3(12.0, -24.0, -24.0), Color("#FFE2A8"), 0.11)
+			var dp_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(27.0, 6.8, 18.8), 3.2, 8.0, Vector3(12.0, -24.0, -24.0), Color("#FFE2A8"), 0.11)
 			add_child(dp_sh)
 			_volumetric_godrays.append(dp_sh)
 
@@ -8341,6 +8452,307 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				var shaft := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.95, 0.80), 0.12)
 				add_child(shaft)
 				_volumetric_godrays.append(shaft)
+
+
+func _add_pixel_cylinder(pos: Vector3, top_r: float, bot_r: float, h: float, mat: Material, segs: int = 16) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bot_r
+	cm.height = h
+	cm.radial_segments = segs
+	cm.rings = 1
+	mi.mesh = cm
+	mi.position = pos
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	add_child(mi)
+	return mi
+
+
+func _make_molten_magma_mat() -> StandardMaterial3D:
+	## Handcrafted 16-bit pixel-art molten volcanic magma texture: cooled dark obsidian crust plates
+	## with glowing crimson-orange-gold fractures so ONLY the molten cracks glow (zero flat orange blocks!).
+	const S := 64
+	var alb := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	var emi := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	var crust_dark := Color("#1E1518")
+	var crust_mid := Color("#332022")
+	var magma_red := Color("#B82B16")
+	var magma_orange := Color("#EE661C")
+	var magma_gold := Color("#FFBE42")
+	for y in range(S):
+		for x in range(S):
+			var fx := float(x) / float(S) * TAU
+			var fy := float(y) / float(S) * TAU
+			var v1 := sin(fx * 2.0 + cos(fy * 2.0) * 1.4) + cos(fy * 3.0 - sin(fx * 2.0) * 1.2)
+			var v2 := sin((fx + fy) * 2.0 + sin(fx * 3.0 - fy) * 0.9)
+			var crack := absf(v1 * 0.55 + v2 * 0.45)
+			var dither := ((x * 3 + y * 5) & 3) == 0
+			if crack < 0.16:
+				alb.set_pixel(x, y, magma_gold if not dither else magma_orange)
+				emi.set_pixel(x, y, magma_gold if not dither else magma_orange)
+			elif crack < 0.34:
+				alb.set_pixel(x, y, magma_orange if not dither else magma_red)
+				emi.set_pixel(x, y, magma_orange * 0.85)
+			elif crack < 0.52:
+				alb.set_pixel(x, y, magma_red)
+				emi.set_pixel(x, y, magma_red * 0.55)
+			else:
+				alb.set_pixel(x, y, crust_mid if dither else crust_dark)
+				emi.set_pixel(x, y, Color(0.06, 0.02, 0.01, 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.albedo_texture = ImageTexture.create_from_image(alb)
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_texture = ImageTexture.create_from_image(emi)
+	mat.emission = Color.WHITE
+	mat.emission_energy_multiplier = 1.15
+	mat.roughness = 0.72
+	mat.uv1_triplanar = true
+	mat.uv1_scale = Vector3(0.42, 0.42, 0.42)
+	return mat
+
+
+func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void:
+	## Handcrafted 96x96 pixel-art circular stone floor mosaics (TEXTURE_FILTER_NEAREST) so each city's
+	## central plaza has a unique weathered masonry emblem matching Basalt Haven's flagship pixel art!
+	const S := 96
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var half := float(S) * 0.5
+	var ink := Color("#1C1820")
+	var stone_a := Color("#464852")
+	var stone_b := Color("#32343D")
+	var trim_a := Color("#C9963C")
+	var trim_b := Color("#8C6224")
+	if style == "hearth_ring":
+		stone_a = Color("#6A7482")
+		stone_b = Color("#4C5664")
+		trim_a = Color("#A8B4C4")
+	elif style == "bayou_ring":
+		stone_a = Color("#6B4E32")
+		stone_b = Color("#4E3620")
+		trim_a = Color("#86A856")
+	elif style == "forge_hearth":
+		stone_a = Color("#2C2428")
+		stone_b = Color("#1D171A")
+		trim_a = Color("#E86622")
+	for y in range(S):
+		for x in range(S):
+			var dx := float(x) + 0.5 - half
+			var dy := float(y) + 0.5 - half
+			var r := sqrt(dx * dx + dy * dy)
+			var ang := atan2(dy, dx)
+			if r > 45.5:
+				continue
+			var col := stone_a if (((x / 4) + (y / 4)) % 2 == 0) else stone_b
+			if r > 43.0:
+				col = ink
+			elif r > 38.5:
+				var seg := int(floor((ang + PI) / (TAU / 16.0)))
+				col = ink if (absf(fmod(ang + PI, TAU / 16.0)) < 0.05) else (trim_a if (seg % 2 == 0) else trim_b)
+			elif r > 36.5:
+				col = ink
+			elif style == "accord_compass":
+				# 3-Pointed Accord Star Compass (Ignition red, Conduit cyan, Extinction gold!)
+				var ax := absf(dx)
+				var ay := absf(dy)
+				var diag := absf(ax - ay)
+				if r < 9.0:
+					col = Color("#E64A2E") if r < 6.5 else ink
+				elif (ax < 3.5 and ay < 32.0):
+					col = Color("#F2C448") if ax < 2.2 else ink
+				elif (ay < 3.5 and ax < 32.0):
+					col = Color("#3ED8F4") if ay < 2.2 else ink
+				elif diag < 2.8 and r < 26.0:
+					col = trim_a
+				elif absf(r - 24.0) < 1.8:
+					col = trim_b
+			elif style == "dragon_crest":
+				# Twin-wing Cretaceous Dragon Emblem in gold & crimson on carved dark obsidian
+				var ax := absf(dx)
+				var ay := dy
+				var wing := (ax > 6.0 and ax < 30.0 and absf(ay + ax * 0.42 - 4.0) < 4.5) or (ax > 9.0 and ax < 26.0 and absf(ay - ax * 0.25 - 6.0) < 3.8)
+				if r < 10.0 and ax < 6.0:
+					col = Color("#C43628") if r < 8.0 else ink
+				elif wing:
+					col = Color("#E8B044") if ((x + y) % 2 == 0) else Color("#C88A28")
+				elif absf(r - 27.0) < 1.6:
+					col = trim_b
+			elif style == "forge_hearth":
+				var vein := absf(sin(ang * 6.0 + r * 0.22))
+				if r < 14.0:
+					col = Color("#FF8826") if r < 9.0 else Color("#C43818")
+				elif vein < 0.14 and r < 34.0:
+					col = Color("#EE5E1C")
+			elif style == "hearth_ring":
+				if r < 18.0:
+					col = Color("#2C2424") if ((x + y) % 3 != 0) else Color("#4E3830")
+				elif absf(r - 22.0) < 2.0:
+					col = ink
+			elif style == "bayou_ring":
+				if absf(r - 24.0) < 2.0:
+					col = trim_a
+				elif absf(r - 12.0) < 1.6:
+					col = Color("#D6C070")
+			img.set_pixel(x, y, col)
+	var mat := StandardMaterial3D.new()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold = 0.5
+	mat.albedo_texture = ImageTexture.create_from_image(img)
+	mat.roughness = 0.88
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = Vector2(size_m, size_m)
+	mi.mesh = pm
+	mi.position = pos
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(mi)
+
+
+func _build_pixel_water_fountain(pos: Vector3, water_deep: Color, crystal_col: Color, stone_tint: Color, is_conduit: bool) -> void:
+	## Circular Carved-Stone Pixel-Art Fountain with real animated water shader + crisp Sprite3D crystal/jet plume!
+	var rim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", stone_tint, Vector3(3.0, 1.0, 1.0), 0.86, true)
+	var cap_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", stone_tint.lightened(0.18), Vector3(2.0, 1.0, 1.0), 0.65, true)
+	_add_pixel_cylinder(pos + Vector3(0.0, 0.22, 0.0), 2.05, 2.15, 0.44, rim_mat, 12)
+	_add_pixel_cylinder(pos + Vector3(0.0, 0.46, 0.0), 1.98, 2.08, 0.10, cap_mat, 12)
+	# Animated shader water disc inside circular stone basin (ZERO blown-out solid white!)
+	var w_disc := MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 1.72
+	cm.bottom_radius = 1.72
+	cm.height = 0.06
+	cm.radial_segments = 12
+	w_disc.mesh = cm
+	w_disc.position = pos + Vector3(0.0, 0.525, 0.0)
+	var sh := load(HD2DEnvironment.WATER_SHADER_PATH) as Shader
+	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_bw2.png")
+	if sh != null:
+		var sm := ShaderMaterial.new()
+		sm.shader = sh
+		if wtex != null:
+			sm.set_shader_parameter("water_tex", wtex)
+		sm.set_shader_parameter("uv_scale", Vector2(1.4, 1.4))
+		sm.set_shader_parameter("deep_color", water_deep.darkened(0.45))
+		sm.set_shader_parameter("shallow_color", water_deep)
+		sm.set_shader_parameter("sky_reflect_color", crystal_col)
+		sm.set_shader_parameter("sparkle_strength", 0.85)
+		w_disc.material_override = sm
+	w_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(w_disc)
+	# Carved central tiered pedestal + crisp pixel-art water spray / crystal Sprite3D!
+	_add_pixel_cylinder(pos + Vector3(0.0, 0.68, 0.0), 0.56, 0.72, 0.62, rim_mat, 10)
+	_add_pixel_cylinder(pos + Vector3(0.0, 1.04, 0.0), 0.82, 0.36, 0.22, cap_mat, 10)
+	var sp_tex := _make_pixel_fountain_plume_tex(crystal_col, is_conduit)
+	for yaw in [0.0, 90.0]:
+		var sp := Sprite3D.new()
+		sp.texture = sp_tex
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.double_sided = true
+		sp.pixel_size = 0.056
+		sp.position = pos + Vector3(0.0, 1.62, 0.0)
+		sp.rotation_degrees = Vector3(0.0, yaw, 0.0)
+		add_child(sp)
+	var flt := OmniLight3D.new()
+	flt.light_color = crystal_col
+	flt.light_energy = 1.65
+	flt.omni_range = 7.4
+	flt.position = pos + Vector3(0.0, 1.9, 0.0)
+	add_child(flt)
+	_living_glow_lights.append({ "light": flt, "base_e": 1.65, "phase": 0.4 })
+
+
+static func _make_pixel_fountain_plume_tex(accent: Color, is_conduit: bool) -> ImageTexture:
+	const W := 32
+	const H := 36
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var ink := Color("#16202C")
+	var hi := Color("#EAFBFF")
+	var mid := accent
+	var dark := accent.darkened(0.35)
+	for y in range(H):
+		for x in range(W):
+			var dx := absf(float(x) - 15.5)
+			var dy := float(y)
+			if is_conduit:
+				# Faceted glowing diamond conduit core + curved turquoise energy arcs
+				var diamond := (dx / 6.5 + absf(dy - 14.0) / 11.5)
+				if diamond <= 1.0:
+					img.set_pixel(x, y, ink if diamond > 0.82 else (hi if dx < 2.2 and dy < 14.0 else (mid if x < 16 else dark)))
+				elif absf(dx - (5.0 + sin(dy * 0.22) * 5.0)) < 1.3 and dy > 10.0 and dy < 32.0:
+					img.set_pixel(x, y, hi if ((x + y) % 2 == 0) else mid)
+			else:
+				# Graceful cascading Sea-Glass fountain plume arcs + crystal crown
+				var jet := dx < 2.2 and dy >= 4.0 and dy <= 33.0
+				var arc_y := 5.0 + (dx * dx) * 0.14
+				var in_arc := dx >= 2.0 and dx <= 13.5 and absf(dy - arc_y) < 1.9 and dy < 33.0
+				var crown := (dx / 4.5 + absf(dy - 9.0) / 6.5) <= 1.0
+				if crown:
+					img.set_pixel(x, y, ink if (dx / 4.5 + absf(dy - 9.0) / 6.5) > 0.78 else (hi if dx < 1.8 else mid))
+				elif jet or in_arc:
+					img.set_pixel(x, y, hi if ((x + y) % 2 == 0) else mid)
+	return ImageTexture.create_from_image(img)
+
+
+func _build_pixel_bonfire_hearth(pos: Vector3) -> void:
+	## Handcrafted 16-bit HD-2D Alpine Bonfire Hearth: charred crossed pine logs, dark ash stone ring,
+	## crisp pixel-art flickering flame cards (ZERO glowing yellow box!) & rising chimney smoke!
+	var log_m := HD2DEnvironment.make_interior_wood_mat(Color("#4E2E18"), Vector3(1.5, 1.0, 1.0))
+	var stone_m := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#586270"), Vector3(1.5, 1.0, 1.0), 0.90, true)
+	for i in range(8):
+		var a := float(i) * (TAU / 8.0)
+		var rp := pos + Vector3(cos(a) * 1.15, 0.16, sin(a) * 1.15)
+		HD2DEnvironment.add_box(self, Vector3(0.56, 0.32, 0.44), rp, stone_m, true, Vector3(0.0, rad_to_deg(-a), 0.0))
+	for ang_l in [22.0, -34.0, 82.0]:
+		HD2DEnvironment.add_box(self, Vector3(1.65, 0.28, 0.30), pos + Vector3(0.0, 0.26, 0.0), log_m, true, Vector3(12.0, ang_l, 0.0))
+	# Crisp 16-bit Pixel-Art Bonfire Flame Sprite3D cross-cards!
+	const W := 28
+	const H := 32
+	var fimg := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	fimg.fill(Color(0, 0, 0, 0))
+	for y in range(H):
+		for x in range(W):
+			var nx := (float(x) - 13.5) / 10.5
+			var ny := float(H - 1 - y) / float(H) # 0 at bottom, 1 at tip
+			var wobble := sin(ny * 8.0 + float(x) * 0.25) * 0.16 * ny
+			var width := (1.0 - ny) * (0.95 + 0.25 * sin(ny * 10.0))
+			var d := absf(nx + wobble) / maxf(0.08, width)
+			if ny < 0.06 or ny > 0.96 or d > 1.0:
+				continue
+			var fc := Color("#C82C14")
+			if d < 0.42 and ny < 0.55:
+				fc = Color("#FFF094")
+			elif d < 0.70 and ny < 0.76:
+				fc = Color("#FF9B26")
+			elif d > 0.88:
+				fc = Color("#5A1610")
+			fimg.set_pixel(x, y, fc)
+	var ftex := ImageTexture.create_from_image(fimg)
+	for yaw in [0.0, 60.0, 120.0]:
+		var fsp := Sprite3D.new()
+		fsp.texture = ftex
+		fsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		fsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		fsp.double_sided = true
+		fsp.pixel_size = 0.062
+		fsp.position = pos + Vector3(0.0, 1.15, 0.0)
+		fsp.rotation_degrees = Vector3(0.0, yaw, 0.0)
+		add_child(fsp)
+	add_child(HD2DEnvironment.build_chimney_smoke_gpu(pos + Vector3(0.0, 1.55, 0.0), 1.25, false))
+	var bon_lt := OmniLight3D.new()
+	bon_lt.light_color = Color("#FF9B38")
+	bon_lt.light_energy = 2.75
+	bon_lt.omni_range = 10.5
+	bon_lt.position = pos + Vector3(0.0, 1.65, 0.0)
+	add_child(bon_lt)
+	_living_glow_lights.append({ "light": bon_lt, "base_e": 2.75, "phase": 0.55 })
+
 
 
 

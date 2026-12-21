@@ -59,7 +59,7 @@ effect_area_size = Vector2(800, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="AshcradleSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(400, 316)
+position = Vector2(400, 344)
 
 [node name="FromSparkcrag" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(400, 504)
@@ -88,7 +88,7 @@ target_habitat_id = "sunlit_canopy"
 shape = SubResource("Rect_Warp_1")
 
 [node name="ArenaCaldera" parent="YSortEntities" instance=ExtResource("pf_1")]
-position = Vector2(400, 156)
+position = Vector2(268, 138)
 building_id = "ashcradle_caldera_arena"
 building_title = "CALDERA ARENA (TRIAL III)"
 plaque_short_label = "TRIAL III"
@@ -96,7 +96,7 @@ interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_03_garrick"
 
 [node name="ArenaCalderaSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(454, 162)
+position = Vector2(334, 146)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_caldera_arena_sign"
@@ -108,14 +108,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Caldera Arena — Apex Trial III led by Warden Garrick (Ground / Fire)."] }
 
 [node name="HotSpringMedBay" parent="YSortEntities" instance=ExtResource("pf_2")]
-position = Vector2(180, 248)
+position = Vector2(144, 248)
 building_id = "ashcradle_med_bay"
 building_title = "HOT-SPRING MED-BAY"
 plaque_short_label = "HOT-SPRING MED"
 interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
 
 [node name="HotSpringMedBaySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(234, 254)
+position = Vector2(198, 256)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_med_bay_sign"
@@ -127,14 +127,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Hot-Spring Med-Bay — Steaming volcanic mineral springs restore your whole party."] }
 
 [node name="EmberSmithTutor" parent="YSortEntities" instance=ExtResource("pf_3")]
-position = Vector2(620, 248)
+position = Vector2(668, 200)
 building_id = "ashcradle_ember_smith"
 building_title = "EMBER SMITH TUTOR"
 plaque_short_label = "EMBER SMITH"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="EmberSmithTutorSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(566, 254)
+position = Vector2(612, 208)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_ember_smith_sign"
@@ -146,14 +146,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Ember Smith's Forge — Teaches rare fiery Move Tutor techniques."] }
 
 [node name="FoothillCottageW" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(204, 432)
+position = Vector2(148, 452)
 building_id = "ashcradle_cottage_west"
 building_title = "FOOTHILL COTTAGE"
 plaque_short_label = "COTTAGE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FoothillCottageWSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(258, 438)
+position = Vector2(204, 458)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_cottage_west_sign"
@@ -165,14 +165,14 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Foothill Cottage — Geothermal floor vents keep this stone cottage cozy."] }
 
 [node name="FoothillCottageE" parent="YSortEntities" instance=ExtResource("pf_4")]
-position = Vector2(596, 432)
+position = Vector2(664, 444)
 building_id = "ashcradle_cottage_east"
 building_title = "CALDERA SCOUT HOUSE"
 plaque_short_label = "SCOUT HOUSE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FoothillCottageESign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(542, 438)
+position = Vector2(608, 450)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_cottage_east_sign"
@@ -184,7 +184,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Caldera Scout Cottage — Tracks the Caldera Ridge Pass shortcut to Rimwatch Camp."] }
 
 [node name="AshcradleDirectorySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(344, 308)
+position = Vector2(334, 310)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradle_directory_sign"
@@ -196,13 +196,13 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["ASHCRADLE — Inner West Foothills • Trial III: Warden Garrick."] }
 
 [node name="AshcradleResearchBoard" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(316, 260)
+position = Vector2(466, 254)
 z_index = 0
 script = ExtResource("research")
 kiosk_title = "ASHCRADLE RESEARCH & QUEST BOARD"
 
 [node name="AshcradleSmithGuide" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(304, 316)
+position = Vector2(336, 344)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradlesmithguide"
@@ -215,7 +215,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Warden Garrick's Caldera Arena shakes the floor every volley! Bring Water or Grass moves."] }
 
 [node name="AshcradleBathKeeper" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(244, 336)
+position = Vector2(210, 294)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "ashcradlebathkeeper"
@@ -228,7 +228,7 @@ flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Our geothermal springs feed directly from the Worldhearth magma veins."] }
 
 [node name="Ambient_Kindlony" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(472, 332)
+position = Vector2(462, 340)
 z_index = 0
 script = ExtResource("ambcritter")
 species_id = "kindlony"
@@ -239,7 +239,7 @@ sprite_height_m = 0.85
 flavor_lines = PackedStringArray("Foothill Kindlony happily greets visitors along the cobblestone square!")
 
 [node name="BerryTree_tree_ashcradle_01" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(112, 352)
+position = Vector2(86, 344)
 z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_ashcradle_01"
