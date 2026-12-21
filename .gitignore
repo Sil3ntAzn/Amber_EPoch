@@ -30,3 +30,6 @@ __pycache__/
 *.pyc
 .vscode/
 .idea/
+
+# Local live in-game bug reports
+bug_reports/

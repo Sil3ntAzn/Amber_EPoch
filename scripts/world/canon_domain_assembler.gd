@@ -4450,7 +4450,7 @@ func _build_domain_hud_banner() -> void:
 	var t_lbl := Label.new()
 	t_lbl.text = domain_name.to_upper()
 	t_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
-	t_lbl.add_theme_font_size_override("font_size", 8)
+	t_lbl.add_theme_font_size_override("font_size", 6 if domain_name.length() > 26 else 8)
 	t_lbl.add_theme_color_override("font_color", Color("#FFF0B8"))
 	vb.add_child(t_lbl)
 

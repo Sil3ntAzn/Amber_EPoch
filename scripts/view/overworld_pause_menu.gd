@@ -142,6 +142,7 @@ func _has_blocking_subpopup() -> bool:
 		or is_instance_valid(_camp_popup)
 		or is_instance_valid(_trainer_card_layer)
 		or TownNoticeBoard.is_any_open()
+		or (BugReporter != null and BugReporter.is_open())
 		or ((not _is_open) and MesozoicUIStyle != null and MesozoicUIStyle.get_active_modal_count() > 0)
 	)
 
@@ -647,11 +648,24 @@ func _build_ui() -> void:
 	_footer_panel.add_child(foot_hb)
 
 	var foot_hint := Label.new()
-	foot_hint.text = "[WASD] Select · [E/ENTER] Summary/Swap/Lead · [TAB] Switch · [ESC] Back"
+	foot_hint.text = "[WASD/ARROWS] Select · [E/ENTER] Act · [TAB] Switch · [F9] Report Bug · [ESC] Back"
 	foot_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	foot_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_style_label(foot_hint, 5, Color("#F4CF7C"))
 	foot_hb.add_child(foot_hint)
+
+	var bug_foot_btn := Button.new()
+	bug_foot_btn.name = "PauseBugReportBtn"
+	bug_foot_btn.text = "REPORT [F9]"
+	bug_foot_btn.focus_mode = Control.FOCUS_NONE
+	bug_foot_btn.custom_minimum_size = Vector2(56.0, 12.0)
+	bug_foot_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(bug_foot_btn, pixel_font, 5, false, false)
+	bug_foot_btn.pressed.connect(func() -> void:
+		if BugReporter != null:
+			BugReporter.open_reporter()
+	)
+	foot_hb.add_child(bug_foot_btn)
 
 	_footer_status_lbl = Label.new()
 	_footer_status_lbl.text = ""

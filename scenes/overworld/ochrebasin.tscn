@@ -325,7 +325,7 @@ dialogue_by_act = { 1: ["APRICORN POKEBALL SMITHY — Hand-forges all 7 canonica
 
 [node name="ChonkEncounterOchre" parent="YSortEntities" instance=ExtResource("chonk_encounter")]
 position = Vector2(606, 312)
-encounter_level = 25
+encounter_level = 16
 capture_flag = "chonk_2_0_caught"
 
 [node name="ChonkNoticeSign" type="StaticBody2D" parent="YSortEntities"]

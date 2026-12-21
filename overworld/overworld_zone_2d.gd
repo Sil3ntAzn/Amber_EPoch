@@ -2304,11 +2304,13 @@ func _build_zone_hud_banner() -> void:
 	# Sleek Dark Obsidian Pill Control Hint Bar (Bottom-Left — context-aware [F] Fish vs [Shift] Sneak!)
 	_last_fish_hint_active = -1
 	_hint_bar = ZoneBannerRibbon.create_control_hint_bar(
-		CONTROL_HINT_LAND,
+		_format_context_control_hint(false),
 		player,
 		ZoneBannerRibbon.DEFAULT_ACCENT
 	)
 	root.add_child(_hint_bar)
+	if TrainerSettings != null and not TrainerSettings.controls_changed.is_connected(_on_overworld_controls_changed):
+		TrainerSettings.controls_changed.connect(_on_overworld_controls_changed)
 	refresh_context_control_hint()
 
 	# Paleodex Radar Floating Preview Pill (Shaking Grass & Sneaking close to Wild Creatures!)
@@ -2590,6 +2592,26 @@ func get_control_hint_text() -> String:
 	return ""
 
 
+func _format_context_control_hint(show_fish: bool) -> String:
+	var move_tag := "WASD"
+	var act_tag := "E"
+	if TrainerSettings != null:
+		if TrainerSettings.control_preset == TrainerSettings.PRESET_RH_ARROWS:
+			move_tag = "ARROWS"
+			act_tag = "ENT"
+		elif TrainerSettings.control_preset == TrainerSettings.PRESET_RH_TWOHAND:
+			move_tag = "WASD"
+			act_tag = "J"
+	if show_fish:
+		return "[%s] Move • [Shift] Run • [F] Fish • [%s] Interact • [M] Map • [ESC] Menu" % [move_tag, act_tag]
+	return "[%s] Move • [Shift] Run • [Ctrl] Sneak • [%s] Interact • [M] Map • [ESC] Menu" % [move_tag, act_tag]
+
+
+func _on_overworld_controls_changed(_action_name: String = "") -> void:
+	_last_fish_hint_active = -1
+	refresh_context_control_hint()
+
+
 func refresh_context_control_hint() -> void:
 	if not is_instance_valid(_hint_bar):
 		return
@@ -2598,7 +2620,7 @@ func refresh_context_control_hint() -> void:
 	if state_int == _last_fish_hint_active:
 		return
 	_last_fish_hint_active = state_int
-	var next_txt := CONTROL_HINT_FISH if show_fish else CONTROL_HINT_LAND
+	var next_txt := _format_context_control_hint(show_fish)
 	if _hint_bar.has_method("set_hint_text"):
 		_hint_bar.call("set_hint_text", next_txt)
 
@@ -2855,6 +2877,8 @@ func _on_overworld_weather_changed(_new_weather: String) -> void:
 
 
 func _exit_tree() -> void:
+	if TrainerSettings != null and TrainerSettings.controls_changed.is_connected(_on_overworld_controls_changed):
+		TrainerSettings.controls_changed.disconnect(_on_overworld_controls_changed)
 	if WeatherManager != null and WeatherManager.weather_changed.is_connected(_on_overworld_weather_changed):
 		WeatherManager.weather_changed.disconnect(_on_overworld_weather_changed)
 	if GameState != null:

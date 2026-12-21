@@ -18,6 +18,7 @@ const MIN_MOVE_COOLDOWN_SEC: float = 0.85
 
 const ACT1_STARTER_ROUTES: PackedStringArray = [
 	"fernhollow", "route_1", "cycad_trail", "basalt_haven",
+	"ochrebasin", "ochre_basin", "amber_marsh",
 	"starter_meadow", "amber_clearing", "amber_spine_pass",
 ]
 

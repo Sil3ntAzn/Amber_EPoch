@@ -4,15 +4,17 @@ extends RefCounted
 ## Difficulty Tiers & Soft Level Cap Director (res://systems/difficulty_manager.gd).
 ##
 ## - Difficulty Tiers (persisted in TrainerSettings & GameState save):
-##     * STANDARD  — Balanced classic Kindle Isles progression.
+##     * STORY     — Relaxed exploration: calmer AI, 0.82x enemy damage, +25% XP, -1 Warden Lv.
+##     * STANDARD  — Balanced classic Kindle Isles progression (default).
 ##     * HARD_MODE — Smarter Warden/Boss AI (sharper dodging, guarding & type-switching),
-##                   no mid-battle bag healing items during Trainer/Warden battles, and
-##                   fully EV-trained (510 EV) competitive boss squads.
+##                   1.08x enemy boss pressure, +2 Warden Lv, no Trainer bag heals, and
+##                   fully EV-trained (510 EV) competitive boss squads (unless Minimal Grinding is ON).
 ## - Soft Level Caps (On / Off, toggleable anytime in OptionsMenu or NewGameMenu):
 ##     * Dynamically caps creature XP gain to 1 XP per battle once a party member reaches
 ##       the current next Apex Warden's ace level (e.g., Lv. 16 for Warden Taro),
 ##       automatically raising the cap the moment that Trial is cleared!
 
+const DIFFICULTY_STORY: String = "STORY"
 const DIFFICULTY_STANDARD: String = "STANDARD"
 const DIFFICULTY_HARD: String = "HARD_MODE"
 
@@ -34,6 +36,8 @@ static func sanitize_difficulty(raw: String) -> String:
 	var clean := raw.strip_edges().to_upper()
 	if clean == DIFFICULTY_HARD or clean == "HARD":
 		return DIFFICULTY_HARD
+	if clean == DIFFICULTY_STORY or clean == "CASUAL" or clean == "RELAXED" or clean == "EASY":
+		return DIFFICULTY_STORY
 	return DIFFICULTY_STANDARD
 
 
@@ -45,8 +49,34 @@ static func get_difficulty_mode() -> String:
 	return DIFFICULTY_STANDARD
 
 
+static func is_story_mode() -> bool:
+	return get_difficulty_mode() == DIFFICULTY_STORY
+
+
 static func is_hard_mode() -> bool:
 	return get_difficulty_mode() == DIFFICULTY_HARD
+
+
+static func get_enemy_damage_multiplier(is_boss_or_trainer: bool = false) -> float:
+	if is_story_mode():
+		return 0.82
+	if is_hard_mode():
+		return 1.08 if is_boss_or_trainer else 1.04
+	return 1.0
+
+
+static func get_xp_bonus_multiplier() -> float:
+	if is_story_mode():
+		return 1.25
+	return 1.0
+
+
+static func get_warden_level_offset() -> int:
+	if is_story_mode():
+		return -1
+	if is_hard_mode():
+		return 2
+	return 0
 
 
 static func set_difficulty_mode(mode: String, auto_save: bool = false) -> String:
@@ -145,16 +175,28 @@ static func get_ai_tactical_profile(battle_context: Dictionary = {}) -> Dictiona
 	if is_hard_mode() or is_super:
 		return {
 			"tier": DIFFICULTY_HARD,
-			"dodge_reaction_mult": 1.55 if is_super else 1.45,
-			"guard_reaction_mult": 1.50 if is_super else 1.40,
+			"dodge_reaction_mult": 1.45 if is_super else 1.30,
+			"guard_reaction_mult": 1.40 if is_super else 1.28,
+			"think_interval_mult": 0.85,
 			"type_switch_smartness": 0.96 if is_super else 0.90,
 			"ev_trained_boss_squad": not is_minimal_grinding_enabled(),
 			"bag_heals_blocked": true,
+		}
+	if is_story_mode():
+		return {
+			"tier": DIFFICULTY_STORY,
+			"dodge_reaction_mult": 0.65,
+			"guard_reaction_mult": 0.65,
+			"think_interval_mult": 1.22,
+			"type_switch_smartness": 0.35,
+			"ev_trained_boss_squad": false,
+			"bag_heals_blocked": false,
 		}
 	return {
 		"tier": DIFFICULTY_STANDARD,
 		"dodge_reaction_mult": 1.0,
 		"guard_reaction_mult": 1.0,
+		"think_interval_mult": 1.0,
 		"type_switch_smartness": 0.55,
 		"ev_trained_boss_squad": false,
 		"bag_heals_blocked": false,

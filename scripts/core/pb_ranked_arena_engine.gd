@@ -1982,7 +1982,12 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	if is_triple_boss_target:
 		def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
 
-	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, damage_scale, is_followup_beam_tick, uid)
+	var eff_damage_scale := damage_scale
+	if not src_f.is_player() and def_f.is_player():
+		var is_boss_tier := enemy_ai_profile != null and enemy_ai_profile.tier >= BossAIProfile.Tier.WARDEN_TACTICAL
+		eff_damage_scale *= DifficultyManager.get_enemy_damage_multiplier(is_boss_tier)
+
+	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, eff_damage_scale, is_followup_beam_tick, uid)
 	def_f.battler.pb_guard_active = prev_guard_flag
 	def_f.battler.pb_perfect_parry_active = prev_perfect_flag
 	def_f.battler.pb_whiff_counter_active = prev_counter_flag

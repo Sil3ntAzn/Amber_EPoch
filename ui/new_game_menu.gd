@@ -43,6 +43,7 @@ var _seed_edit: LineEdit = null
 var _rand_checks: Dictionary = {} # key -> CheckButton
 var _extinction_check: CheckButton = null
 var _hard_mode_check: CheckButton = null
+var _difficulty_btn: Button = null
 var _soft_cap_check: CheckButton = null
 var _minimal_grind_check: CheckButton = null
 var _desc_lbl: Label = null
@@ -92,6 +93,23 @@ func set_difficulty_mode(mode: String) -> void:
 	_config["difficulty_mode"] = clean
 	if is_instance_valid(_hard_mode_check):
 		_hard_mode_check.button_pressed = (clean == DifficultyManager.DIFFICULTY_HARD)
+	_sync_difficulty_button()
+
+
+func _sync_difficulty_button() -> void:
+	if not is_instance_valid(_difficulty_btn):
+		return
+	var cur := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
+	match cur:
+		DifficultyManager.DIFFICULTY_STORY:
+			_difficulty_btn.text = "DIFFICULTY: STORY (RELAXED)"
+			_difficulty_btn.add_theme_color_override("font_color", Color("#76F0A8"))
+		DifficultyManager.DIFFICULTY_HARD:
+			_difficulty_btn.text = "DIFFICULTY: HARD MODE"
+			_difficulty_btn.add_theme_color_override("font_color", Color("#FF9A8A"))
+		_:
+			_difficulty_btn.text = "DIFFICULTY: STANDARD"
+			_difficulty_btn.add_theme_color_override("font_color", Color("#FFE49B"))
 
 
 func set_soft_level_caps_enabled(enabled: bool) -> void:
@@ -337,14 +355,30 @@ func _build_ui() -> void:
 	diff_row.add_theme_constant_override("separation", 8)
 	diff_pnl.add_child(diff_row)
 
+	_difficulty_btn = Button.new()
+	_difficulty_btn.name = "DifficultyTierCycleBtn"
+	_difficulty_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_difficulty_btn.add_theme_font_override("font", body_font)
+	_difficulty_btn.add_theme_font_size_override("font_size", 6)
+	_difficulty_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.14, 0.13, 0.20, 0.96), Color("#C89B4B"), 1, 3, 5, 2))
+	_difficulty_btn.pressed.connect(func() -> void:
+		var order: Array[String] = [DifficultyManager.DIFFICULTY_STORY, DifficultyManager.DIFFICULTY_STANDARD, DifficultyManager.DIFFICULTY_HARD]
+		var cur := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
+		var next_i := (maxi(0, order.find(cur)) + 1) % order.size()
+		set_difficulty_mode(order[next_i])
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+	)
+	diff_row.add_child(_difficulty_btn)
+	_sync_difficulty_button()
+
 	_hard_mode_check = CheckButton.new()
 	_hard_mode_check.name = "HardModeCheck"
-	_hard_mode_check.text = "HARD MODE (Smarter AI • No Trainer Heals)"
-	_hard_mode_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_hard_mode_check.add_theme_font_override("font", body_font)
-	_hard_mode_check.add_theme_font_size_override("font_size", 6)
+	_hard_mode_check.visible = false
 	_hard_mode_check.button_pressed = (str(_config.get("difficulty_mode", "STANDARD")) == DifficultyManager.DIFFICULTY_HARD)
-	_hard_mode_check.toggled.connect(func(on: bool) -> void: _config["difficulty_mode"] = DifficultyManager.DIFFICULTY_HARD if on else DifficultyManager.DIFFICULTY_STANDARD)
+	_hard_mode_check.toggled.connect(func(on: bool) -> void:
+		set_difficulty_mode(DifficultyManager.DIFFICULTY_HARD if on else DifficultyManager.DIFFICULTY_STANDARD)
+	)
 	diff_row.add_child(_hard_mode_check)
 
 	_soft_cap_check = CheckButton.new()

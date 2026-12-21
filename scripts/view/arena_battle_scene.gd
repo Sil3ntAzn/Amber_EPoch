@@ -421,6 +421,8 @@ func _ready() -> void:
 	)
 	battle_hud.encounter_banner_fade_requested.connect(fade_out_encounter_banner)
 	add_child(battle_hud)
+	if TrainerSettings != null and not TrainerSettings.controls_changed.is_connected(_on_battle_controls_preset_changed):
+		TrainerSettings.controls_changed.connect(_on_battle_controls_preset_changed)
 
 	# BattleCameraJuice + dedicated Camera2D (respects TrainerSettings.screen_shake_enabled & 2x speed)
 	battle_camera = Camera2D.new()
@@ -549,6 +551,8 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
+	if TrainerSettings != null and TrainerSettings.controls_changed.is_connected(_on_battle_controls_preset_changed):
+		TrainerSettings.controls_changed.disconnect(_on_battle_controls_preset_changed)
 	clear_all_battle_pauses()
 	_clear_superboss_ace_toast()
 	_restore_simulated_vitals_if_needed()
@@ -1144,14 +1148,31 @@ func _process(delta: float) -> void:
 	queue_redraw()
 
 
+func _on_battle_controls_preset_changed(_action_name: String = "") -> void:
+	_rebuild_bench_switch_strip()
+	_refresh_controls_help_text()
+	if is_instance_valid(battle_hud):
+		battle_hud.refresh_keybind_badges()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if BugReporter != null and BugReporter.is_open():
+		return
 	if not is_instance_valid(pb_engine):
 		return
 
-	# Allow [T] (Throw Ball), [N], or Gamepad [D-UP] Capture Ball even during the brief post-KO Stun-Catch window!
+	# Allow Throw Ball action ([T] in Standard / [H] in RH JKLI), [N], or Gamepad [D-UP] even during Stun-Catch window!
+	var throw_act_hit := (InputMap.has_action("throw_ball") and event.is_action_pressed("throw_ball"))
+	if throw_act_hit:
+		if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
+			_flash_dock_button(_catch_btn, Color("#FFE28A"))
+			_on_catch_orb_pressed()
+			get_viewport().set_input_as_handled()
+			return
 	if event is InputEventKey:
 		var ck := event as InputEventKey
-		if ck.pressed and not ck.echo and not ck.shift_pressed and (ck.keycode == KEY_T or ck.keycode == KEY_N):
+		var t_claimed := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(ck.keycode, "throw_ball")
+		if ck.pressed and not ck.echo and not ck.shift_pressed and not t_claimed and (ck.keycode == KEY_T or ck.keycode == KEY_N):
 			if (not _battle_over) or (is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0):
 				_flash_dock_button(_catch_btn, Color("#FFE28A"))
 				_on_catch_orb_pressed()
@@ -1307,35 +1328,42 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 			_refresh_pb_control_buttons()
 			return
+	for b_slot_i in range(3):
+		var b_act := "bench_%d" % (b_slot_i + 1)
+		if InputMap.has_action(b_act) and event.is_action_pressed(b_act):
+			if _trigger_bench_shortcut(b_slot_i):
+				get_viewport().set_input_as_handled()
+				return
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
-			if k.keycode == KEY_H:
+			var claimed_by_preset := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(k.keycode)
+			if k.keycode == KEY_F1 or (k.keycode == KEY_H and not claimed_by_preset):
 				toggle_battle_controls_help()
 				get_viewport().set_input_as_handled()
 				return
-			elif k.keycode == KEY_I:
+			elif k.keycode == KEY_I and not claimed_by_preset:
 				open_battle_summary(_active_party_idx)
 				get_viewport().set_input_as_handled()
 				return
-			elif k.keycode == KEY_B:
+			elif k.keycode == KEY_B and not claimed_by_preset:
 				open_battle_bag()
 				get_viewport().set_input_as_handled()
 				return
-			elif k.keycode == KEY_P:
+			elif k.keycode == KEY_P and not claimed_by_preset:
 				open_battle_party()
 				get_viewport().set_input_as_handled()
 				return
-			elif k.keycode == KEY_V:
+			elif (k.keycode == KEY_V or k.keycode == KEY_Y) and not claimed_by_preset:
 				var catch_ok_v := CaptureSystem.can_throw_orb(_battle_context)
 				if bool(catch_ok_v.get("allowed", false)):
 					cycle_selected_ball(1)
 					get_viewport().set_input_as_handled()
 					return
-			if k.keycode == KEY_M:
+			if k.keycode == KEY_M and not claimed_by_preset:
 				_toggle_battle_auto_manual()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_SPACE:
+			elif k.keycode == KEY_SPACE and not claimed_by_preset:
 				# PB Ranked iconic [SPACE] Dodge Roll in direction of steering!
 				_clear_switch_pause()
 				var sp_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -1343,14 +1371,14 @@ func _unhandled_input(event: InputEvent) -> void:
 					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode == KEY_SHIFT or k.keycode == KEY_G:
+			elif (k.keycode == KEY_SHIFT or k.keycode == KEY_G) and not claimed_by_preset:
 				# PB Ranked [SHIFT / G] Guard & Perfect Parry!
 				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
 					_flash_dock_button(_guard_btn, Color("#F4A236"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode in [KEY_Z, KEY_X, KEY_C]:
+			elif k.keycode in [KEY_Z, KEY_X, KEY_C] and not claimed_by_preset:
 				# PB Ranked instant direct Bench Switch shortcuts: Z = Bench #1, X = Bench #2, C = Bench #3!
 				var b_idx := 0 if k.keycode == KEY_Z else (1 if k.keycode == KEY_X else 2)
 				if _trigger_bench_shortcut(b_idx):
@@ -1365,13 +1393,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				if AudioManager != null:
 					AudioManager.play_sfx("ui_cursor", 0.03, -3.5)
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_Q and pb_engine.is_multi_enemy_format():
+			elif k.keycode == KEY_Q and not claimed_by_preset and pb_engine.is_multi_enemy_format():
 				pb_engine.cycle_enemy_target()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_E and pb_engine.is_multi_enemy_format():
+			elif k.keycode == KEY_E and not claimed_by_preset and pb_engine.is_multi_enemy_format():
 				pb_engine.cycle_enemy_target()
 				get_viewport().set_input_as_handled()
-			elif k.keycode == KEY_Q and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
+			elif k.keycode == KEY_Q and not claimed_by_preset and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
 				# Ergonomic 1v1 Manual Left-Hand Dodge right beside WASD!
 				_clear_switch_pause()
 				var q_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
@@ -1379,7 +1407,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
 					get_viewport().set_input_as_handled()
 					_refresh_pb_control_buttons()
-			elif k.keycode == KEY_E and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
+			elif k.keycode == KEY_E and not claimed_by_preset and pb_engine.control_mode == PBRankedArenaEngine.ControlMode.MANUAL:
 				# Ergonomic 1v1 Manual Left-Hand Guard/Parry right beside WASD!
 				_clear_switch_pause()
 				if pb_engine.trigger_guard(true):
@@ -6224,7 +6252,11 @@ func _rebuild_bench_switch_strip() -> void:
 		battle_hud.set_compact_dock_spacing(bench_indices.size() >= 5 and has_both_extra)
 
 	var card_w: float = 15.5 if bench_indices.size() <= 2 else (13.5 if bench_indices.size() == 3 else (11.5 if bench_indices.size() == 4 else (9.0 if has_both_extra else 10.0)))
-	var bench_keys: Array[String] = ["Z", "X", "C"]
+	var bench_keys: Array[String] = [
+		str(TrainerSettings.get_action_prompt_info("bench_1", "keyboard").get("label", "Z")).left(2) if TrainerSettings != null else "Z",
+		str(TrainerSettings.get_action_prompt_info("bench_2", "keyboard").get("label", "X")).left(2) if TrainerSettings != null else "X",
+		str(TrainerSettings.get_action_prompt_info("bench_3", "keyboard").get("label", "C")).left(2) if TrainerSettings != null else "C",
+	]
 	var bench_slot_pos: int = 0
 	for p_idx in bench_indices:
 		var m: Dictionary = GameState.party[p_idx]
@@ -9548,6 +9580,19 @@ func _build_battle_controls_help_overlay(parent_root: Control) -> void:
 	title_lbl.add_theme_constant_override("outline_size", 1)
 	hdr.add_child(title_lbl)
 
+	var preset_btn := _make_util_btn("PRESET: STANDARD", Color("#1D2330"), Color("#4CE6FF"))
+	preset_btn.name = "BattleControlsPresetCycleBtn"
+	preset_btn.process_mode = Node.PROCESS_MODE_ALWAYS
+	preset_btn.custom_minimum_size = Vector2(74.0, 11.0)
+	preset_btn.add_theme_font_size_override("font_size", 4)
+	preset_btn.pressed.connect(func() -> void:
+		if TrainerSettings != null:
+			TrainerSettings.cycle_control_preset(true)
+			preset_btn.text = "PRESET: %s" % TrainerSettings.get_control_preset_label()
+			_refresh_controls_help_text()
+	)
+	hdr.add_child(preset_btn)
+
 	var close_btn := _make_util_btn("CLOSE [ESC]", Color("#241914"), Color("#F4A236"))
 	close_btn.name = "BattleControlsHelpCloseBtn"
 	close_btn.process_mode = Node.PROCESS_MODE_ALWAYS
@@ -9594,17 +9639,46 @@ func _refresh_controls_help_text() -> void:
 			+ "[color=#C8B894]Tip: Moves auto-approach if out of reach — zero dead clicks![/color]"
 		)
 	else:
-		_controls_help_body.text = (
-			"[color=#FFE28A]PB RANKED COMBAT & MOVEMENT[/color]\n"
-			+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Call Move (auto-approaches if out of reach!)\n"
-			+ "  [color=#8CE8FF]WASD / Arrows / Hold Left-Click[/color]  Steer anytime (works in AUTO & MANUAL!)\n"
-			+ "  [color=#8CE8FF]Space / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Shift / G / RMB / E[/color]  Guard & Parry\n\n"
-			+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
-			+ "  [color=#8CE8FF]Z / X / C[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel / 2v2 Focus   [color=#8CE8FF]R[/color]  Primal\n"
-			+ "  [color=#8CE8FF]T[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M[/color]  AUTO/MANUAL\n"
-			+ "  [color=#8CE8FF]B[/color]  Bag (Pauses)   [color=#8CE8FF]P[/color]  Party   [color=#8CE8FF]I[/color]  Summary   [color=#8CE8FF]F[/color]  Field Rules   [color=#8CE8FF]H[/color]  Controls\n"
-			+ "[color=#C8B894]Tip: Hover any dock button for live stats! Press [H] or [ESC] to resume.[/color]"
-		)
+		var preset_id := TrainerSettings.control_preset if TrainerSettings != null else "standard"
+		var preset_lbl := TrainerSettings.get_control_preset_label() if TrainerSettings != null else "STANDARD"
+		if is_instance_valid(_controls_help_overlay):
+			var pbtn := _controls_help_overlay.find_child("BattleControlsPresetCycleBtn", true, false) as Button
+			if is_instance_valid(pbtn):
+				pbtn.text = "PRESET: %s" % preset_lbl
+		if preset_id == TrainerSettings.PRESET_RH_ARROWS:
+			_controls_help_body.text = (
+				"[color=#FFE28A]RIGHT-HAND ARROWS PRESET  (ARROWS + LEFT-HAND SKILLS)[/color]\n"
+				+ "  [color=#8CE8FF]Arrow Keys / Hold Left-Click[/color]  Steer with Right Hand\n"
+				+ "  [color=#8CE8FF]Q / W / E / R (or 1-4 / Click)[/color]  Call Moves 1-4 (auto-approaches!)\n"
+				+ "  [color=#8CE8FF]Space / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]A / Shift / RMB[/color]  Guard & Parry\n\n"
+				+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
+				+ "  [color=#8CE8FF]Z / X / C[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel   [color=#8CE8FF]F[/color]  Primal\n"
+				+ "  [color=#8CE8FF]T[/color]  Throw Ball   [color=#8CE8FF]V / M[/color]  AUTO/MANUAL   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]B / P / I[/color]  Bag/Party/Info\n"
+				+ "[color=#C8B894]Click [PRESET] above anytime to switch! [F9] Bug Reporter · [H/F1/ESC] Close.[/color]"
+			)
+		elif preset_id == TrainerSettings.PRESET_RH_TWOHAND:
+			_controls_help_body.text = (
+				"[color=#FFE28A]RIGHT-HAND TWO-HAND PRESET  (WASD + J/K/L/I HOME ROW)[/color]\n"
+				+ "  [color=#8CE8FF]WASD / Arrows[/color]  Steer with Left Hand\n"
+				+ "  [color=#8CE8FF]J / K / L / I (or 1-4 / Click)[/color]  Call Moves 1-4 with Right Hand!\n"
+				+ "  [color=#8CE8FF]U / Space / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]O / Shift / RMB[/color]  Guard & Parry\n\n"
+				+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
+				+ "  [color=#8CE8FF]7 / 8 / 9[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel   [color=#8CE8FF]P[/color]  Primal\n"
+				+ "  [color=#8CE8FF]H[/color]  Throw Ball   [color=#8CE8FF]Y / Scroll[/color]  Cycle Ball   [color=#8CE8FF]M[/color]  AUTO/MANUAL   [color=#8CE8FF]B[/color]  Bag\n"
+				+ "[color=#C8B894]Click [PRESET] above anytime to switch! [F9] Bug Reporter · [F1/ESC] Close.[/color]"
+			)
+		else:
+			_controls_help_body.text = (
+				"[color=#FFE28A]PB RANKED COMBAT & MOVEMENT  (STANDARD PRESET)[/color]\n"
+				+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Call Move (auto-approaches if out of reach!)\n"
+				+ "  [color=#8CE8FF]WASD / Arrows / Hold Left-Click[/color]  Steer anytime (works in AUTO & MANUAL!)\n"
+				+ "  [color=#8CE8FF]Space / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Shift / G / RMB / E[/color]  Guard & Parry\n\n"
+				+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
+				+ "  [color=#8CE8FF]Z / X / C[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel / 2v2 Focus   [color=#8CE8FF]R[/color]  Primal\n"
+				+ "  [color=#8CE8FF]T[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M[/color]  AUTO/MANUAL\n"
+				+ "  [color=#8CE8FF]B[/color]  Bag   [color=#8CE8FF]P[/color]  Party   [color=#8CE8FF]I[/color]  Summary   [color=#8CE8FF]F[/color]  Field   [color=#8CE8FF]H/F1[/color]  Controls   [color=#8CE8FF]F9[/color]  Bug Chat\n"
+				+ "[color=#C8B894]Click [PRESET] above for Right-Handed layouts! Press [H] or [ESC] to resume.[/color]"
+			)
 
 
 func toggle_battle_controls_help() -> void:

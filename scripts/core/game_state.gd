@@ -1365,18 +1365,17 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "marsh",
 		"weather_odds": { Weather.RAIN: 55, Weather.NONE: 45 },
 		"pool": [
-			# Original Amber Epoch (Lilypools & Amber Marsh)
-			{ "species_id": "sapshell",    "min_lvl": 9,  "max_lvl": 14, "weight": 17 },
-			{ "species_id": "ottebble",    "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
-			{ "species_id": "trilobug",    "min_lvl": 9,  "max_lvl": 14, "weight": 13 },
-			{ "species_id": "nautilore",   "min_lvl": 10, "max_lvl": 14, "weight": 8 },
-			{ "species_id": "ankylith",    "min_lvl": 11, "max_lvl": 15, "weight": 5 },
-			{ "species_id": "enhydrug",    "min_lvl": 28, "max_lvl": 34, "weight": 2 },
+			# Original Amber Epoch (Lilypools & Ochrebasin Outskirts — smooth Lv. 6-9 ramp!)
+			{ "species_id": "sapshell",    "min_lvl": 6,  "max_lvl": 9,  "weight": 18 },
+			{ "species_id": "ottebble",    "min_lvl": 6,  "max_lvl": 9,  "weight": 16 },
+			{ "species_id": "trilobug",    "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
+			{ "species_id": "nautilore",   "min_lvl": 7,  "max_lvl": 9,  "weight": 8 },
+			{ "species_id": "ankylith",    "min_lvl": 7,  "max_lvl": 9,  "weight": 6 },
 			# Canon Pokémon (50%)
-			{ "species_id": "wooper",      "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
-			{ "species_id": "lotad",       "min_lvl": 9,  "max_lvl": 14, "weight": 15 },
-			{ "species_id": "yanma",       "min_lvl": 10, "max_lvl": 15, "weight": 10 },
-			{ "species_id": "oddish",      "min_lvl": 9,  "max_lvl": 13, "weight": 10 },
+			{ "species_id": "wooper",      "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
+			{ "species_id": "lotad",       "min_lvl": 6,  "max_lvl": 9,  "weight": 14 },
+			{ "species_id": "yanma",       "min_lvl": 7,  "max_lvl": 9,  "weight": 10 },
+			{ "species_id": "oddish",      "min_lvl": 6,  "max_lvl": 8,  "weight": 10 },
 		],
 	},
 	"tidepool_coast": {
@@ -1384,18 +1383,18 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "coastal",
 		"weather_odds": { Weather.RAIN: 45, Weather.SUN: 25, Weather.NONE: 30 },
 		"pool": [
-			# Original Amber Epoch (Tidepool Coast & Sunlit Riverbanks)
-			{ "species_id": "nautilore",   "min_lvl": 14, "max_lvl": 19, "weight": 16 },
-			{ "species_id": "lutrickle",   "min_lvl": 18, "max_lvl": 24, "weight": 14 },
-			{ "species_id": "ottebble",    "min_lvl": 14, "max_lvl": 18, "weight": 8 },
-			{ "species_id": "thalassor",   "min_lvl": 14, "max_lvl": 19, "weight": 12 },
-			{ "species_id": "spinosurge",  "min_lvl": 16, "max_lvl": 20, "weight": 8 },
-			{ "species_id": "pteravolt",   "min_lvl": 15, "max_lvl": 19, "weight": 5 },
+			# Original Amber Epoch (Tidepool Coast & Sunlit Riverbanks — smooth Post-Trial 1 Lv. 12-17 ramp!)
+			{ "species_id": "nautilore",   "min_lvl": 12, "max_lvl": 16, "weight": 16 },
+			{ "species_id": "lutrickle",   "min_lvl": 14, "max_lvl": 18, "weight": 14 },
+			{ "species_id": "ottebble",    "min_lvl": 12, "max_lvl": 15, "weight": 8 },
+			{ "species_id": "thalassor",   "min_lvl": 12, "max_lvl": 16, "weight": 12 },
+			{ "species_id": "spinosurge",  "min_lvl": 13, "max_lvl": 17, "weight": 8 },
+			{ "species_id": "pteravolt",   "min_lvl": 13, "max_lvl": 17, "weight": 5 },
 			# Canon Pokémon (50%)
-			{ "species_id": "krabby",      "min_lvl": 14, "max_lvl": 19, "weight": 15 },
-			{ "species_id": "anorith",     "min_lvl": 15, "max_lvl": 20, "weight": 15 },
-			{ "species_id": "omanyte",     "min_lvl": 14, "max_lvl": 19, "weight": 10 },
-			{ "species_id": "kabuto",      "min_lvl": 14, "max_lvl": 19, "weight": 10 },
+			{ "species_id": "krabby",      "min_lvl": 12, "max_lvl": 16, "weight": 15 },
+			{ "species_id": "anorith",     "min_lvl": 13, "max_lvl": 17, "weight": 15 },
+			{ "species_id": "omanyte",     "min_lvl": 12, "max_lvl": 16, "weight": 10 },
+			{ "species_id": "kabuto",      "min_lvl": 12, "max_lvl": 16, "weight": 10 },
 		],
 	},
 	"sunlit_canopy": {
@@ -1403,16 +1402,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "forest",
 		"weather_odds": { Weather.SUN: 55, Weather.NONE: 45 },
 		"pool": [
-			# Original Amber Epoch (70% Day — Route 3 protected prehistoric weight)
-			{ "species_id": "microrapt",   "min_lvl": 16, "max_lvl": 22, "weight": 22, "time_filter": "day" },
-			{ "species_id": "archaoplume", "min_lvl": 17, "max_lvl": 23, "weight": 20, "time_filter": "day" },
-			{ "species_id": "pteravolt",   "min_lvl": 18, "max_lvl": 24, "weight": 14, "time_filter": "day" },
-			{ "species_id": "sapshell",    "min_lvl": 16, "max_lvl": 22, "weight": 14, "time_filter": "day" },
+			# Original Amber Epoch (70% Day — Route 3 protected prehistoric weight, Lv. 15-20)
+			{ "species_id": "microrapt",   "min_lvl": 15, "max_lvl": 19, "weight": 22, "time_filter": "day" },
+			{ "species_id": "archaoplume", "min_lvl": 15, "max_lvl": 20, "weight": 20, "time_filter": "day" },
+			{ "species_id": "pteravolt",   "min_lvl": 16, "max_lvl": 20, "weight": 14, "time_filter": "day" },
+			{ "species_id": "sapshell",    "min_lvl": 15, "max_lvl": 19, "weight": 14, "time_filter": "day" },
 			# Ported Gen 1-9 Pokémon (30% Day — Route 3 shared pool)
-			{ "species_id": "yanma",       "min_lvl": 16, "max_lvl": 22, "weight": 9,  "time_filter": "day" },
-			{ "species_id": "shroomish",   "min_lvl": 16, "max_lvl": 22, "weight": 9,  "time_filter": "day" },
-			{ "species_id": "swablu",      "min_lvl": 17, "max_lvl": 23, "weight": 6,  "time_filter": "day" },
-			{ "species_id": "tropius",     "min_lvl": 18, "max_lvl": 24, "weight": 6,  "time_filter": "day" },
+			{ "species_id": "yanma",       "min_lvl": 15, "max_lvl": 19, "weight": 9,  "time_filter": "day" },
+			{ "species_id": "shroomish",   "min_lvl": 15, "max_lvl": 19, "weight": 9,  "time_filter": "day" },
+			{ "species_id": "swablu",      "min_lvl": 16, "max_lvl": 20, "weight": 6,  "time_filter": "day" },
+			{ "species_id": "tropius",     "min_lvl": 16, "max_lvl": 20, "weight": 6,  "time_filter": "day" },
 		],
 	},
 	"basalt_caldera": {
@@ -1420,16 +1419,16 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "volcanic",
 		"weather_odds": { Weather.SUN: 50, Weather.SANDSTORM: 35, Weather.NONE: 15 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "velorix",     "min_lvl": 22, "max_lvl": 29, "weight": 15 },
-			{ "species_id": "ankylith",    "min_lvl": 22, "max_lvl": 29, "weight": 15 },
-			{ "species_id": "tricerock",   "min_lvl": 23, "max_lvl": 30, "weight": 15 },
-			{ "species_id": "trilobug",    "min_lvl": 22, "max_lvl": 28, "weight": 5 },
+			# Original Amber Epoch (50% — Lv. 20-27)
+			{ "species_id": "velorix",     "min_lvl": 20, "max_lvl": 26, "weight": 15 },
+			{ "species_id": "ankylith",    "min_lvl": 20, "max_lvl": 26, "weight": 15 },
+			{ "species_id": "tricerock",   "min_lvl": 21, "max_lvl": 27, "weight": 15 },
+			{ "species_id": "trilobug",    "min_lvl": 20, "max_lvl": 25, "weight": 5 },
 			# Canon Pokémon (50%)
-			{ "species_id": "larvitar",    "min_lvl": 22, "max_lvl": 29, "weight": 15 },
-			{ "species_id": "torkoal",     "min_lvl": 23, "max_lvl": 30, "weight": 15 },
-			{ "species_id": "houndour",    "min_lvl": 22, "max_lvl": 28, "weight": 10 },
-			{ "species_id": "larvesta",    "min_lvl": 23, "max_lvl": 29, "weight": 10 },
+			{ "species_id": "larvitar",    "min_lvl": 20, "max_lvl": 26, "weight": 15 },
+			{ "species_id": "torkoal",     "min_lvl": 21, "max_lvl": 27, "weight": 15 },
+			{ "species_id": "houndour",    "min_lvl": 20, "max_lvl": 26, "weight": 10 },
+			{ "species_id": "larvesta",    "min_lvl": 21, "max_lvl": 26, "weight": 10 },
 		],
 	},
 	"obsidian_peak": {
@@ -1437,18 +1436,19 @@ const HABITAT_ENCOUNTERS: Dictionary = {
 		"arena_theme": "ruins",
 		"weather_odds": { Weather.SANDSTORM: 50, Weather.SUN: 25, Weather.RAIN: 25 },
 		"pool": [
-			# Original Amber Epoch (50%)
-			{ "species_id": "velorix",     "min_lvl": 34, "max_lvl": 43, "weight": 12 },
-			{ "species_id": "pteravolt",   "min_lvl": 34, "max_lvl": 43, "weight": 12 },
-			{ "species_id": "tricerock",   "min_lvl": 35, "max_lvl": 44, "weight": 10 },
-			{ "species_id": "spinosurge",  "min_lvl": 35, "max_lvl": 44, "weight": 8 },
-			{ "species_id": "cryodon",     "min_lvl": 35, "max_lvl": 44, "weight": 8 },
+			# Original Amber Epoch (50% — includes rare late-game Enhydrug safely away from early zones!)
+			{ "species_id": "velorix",     "min_lvl": 33, "max_lvl": 42, "weight": 12 },
+			{ "species_id": "pteravolt",   "min_lvl": 33, "max_lvl": 42, "weight": 12 },
+			{ "species_id": "tricerock",   "min_lvl": 34, "max_lvl": 42, "weight": 10 },
+			{ "species_id": "spinosurge",  "min_lvl": 34, "max_lvl": 42, "weight": 8 },
+			{ "species_id": "cryodon",     "min_lvl": 34, "max_lvl": 42, "weight": 6 },
+			{ "species_id": "enhydrug",    "min_lvl": 34, "max_lvl": 42, "weight": 3 },
 			# Canon Pokémon (50%)
-			{ "species_id": "aerodactyl",  "min_lvl": 34, "max_lvl": 43, "weight": 12 },
-			{ "species_id": "deino",       "min_lvl": 34, "max_lvl": 43, "weight": 12 },
-			{ "species_id": "axew",        "min_lvl": 35, "max_lvl": 44, "weight": 10 },
-			{ "species_id": "sneasel",     "min_lvl": 34, "max_lvl": 43, "weight": 8 },
-			{ "species_id": "beldum",      "min_lvl": 35, "max_lvl": 44, "weight": 8 },
+			{ "species_id": "aerodactyl",  "min_lvl": 33, "max_lvl": 42, "weight": 12 },
+			{ "species_id": "deino",       "min_lvl": 33, "max_lvl": 42, "weight": 12 },
+			{ "species_id": "axew",        "min_lvl": 34, "max_lvl": 42, "weight": 10 },
+			{ "species_id": "sneasel",     "min_lvl": 33, "max_lvl": 42, "weight": 8 },
+			{ "species_id": "beldum",      "min_lvl": 34, "max_lvl": 42, "weight": 8 },
 		],
 	},
 }
@@ -16192,10 +16192,10 @@ func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
 			roster.append(m1)
 		2:
 			var support_sp := "cycylo" if rival_base != "cycylo" else "kindlony"
-			var m1 := create_creature(support_sp, 18)
-			m1["moves"] = get_default_moves_for_level(support_sp, 18)
-			var m2 := create_creature(ace_species, 20)
-			m2["moves"] = get_default_moves_for_level(ace_species, 20)
+			var m1 := create_creature(support_sp, 15)
+			m1["moves"] = get_default_moves_for_level(support_sp, 15)
+			var m2 := create_creature(ace_species, 17)
+			m2["moves"] = get_default_moves_for_level(ace_species, 17)
 			m2["held_item"] = "sitrus_berry"
 			roster.append(m1)
 			roster.append(m2)

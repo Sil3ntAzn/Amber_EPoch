@@ -133,7 +133,7 @@ shape = SubResource("Rect_4")
 [node name="Route1NorthMarshGrass" type="Area2D" parent="YSortEntities"]
 position = Vector2(208, 160)
 script = ExtResource("habitat")
-zone_id = "amber_marsh"
+zone_id = "cycad_trail"
 use_postgame_encounters = false
 encounter_rate_per_step = 0.14
 
@@ -148,7 +148,7 @@ display_name = "Scout Kian"
 facing_dir = Vector2(1, 0)
 sight_range_px = 68.0
 prize_money = 320
-party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 6 }])
+party_roster = Array[Dictionary]([{ "species_id": "velorix", "level": 5 }])
 intro_lines = Array[String](["Welcome to Route 1! Let's test your real-time dodge & cooldowns!"])
 defeated_lines = Array[String](["Clean footwork! Watch for rare creatures in the east Amber Hollow."])
 
@@ -160,7 +160,7 @@ display_name = "Ranger Mira"
 facing_dir = Vector2(-1, 0)
 sight_range_px = 68.0
 prize_money = 420
-party_roster = Array[Dictionary]([{ "species_id": "finnyx", "level": 7 }, { "species_id": "ankylith", "level": 8 }])
+party_roster = Array[Dictionary]([{ "species_id": "finnyx", "level": 6 }, { "species_id": "ankylith", "level": 6 }])
 intro_lines = Array[String](["Two-creature squad incoming — ready to swap on the fly?"])
 defeated_lines = Array[String](["Nice bench swap! Ochrebasin is just north of this ridge."])
 
@@ -172,7 +172,7 @@ display_name = "Fossil Hunter Rex"
 facing_dir = Vector2(0, 1)
 sight_range_px = 68.0
 prize_money = 480
-party_roster = Array[Dictionary]([{ "species_id": "tricerock", "level": 9 }])
+party_roster = Array[Dictionary]([{ "species_id": "tricerock", "level": 7 }])
 intro_lines = Array[String](["That cracked basalt wall to the northeast hides something rare!"])
 defeated_lines = Array[String](["Beat Warden Taro in Ochrebasin to earn Emblem #1 and unlock Amber Spine Pass!"])
 
@@ -350,7 +350,7 @@ open_bonding_ui = true
 [node name="AmberHollowRoute1" parent="YSortEntities" instance=ExtResource("amber_hollow")]
 position = Vector2(184, 344)
 hollow_id = "hollow_route_1"
-encounter_level = 16
+encounter_level = 8
 ha_species_pool = Array[String](["kindlony", "finnyx", "cycylo"])
 
 [node name="Route1GildedKitScout" type="StaticBody2D" parent="YSortEntities"]
@@ -368,7 +368,7 @@ dialogue_by_act = { 1: ["Hey! I just spotted a rare silver-shimmering Ambree kit
 
 [node name="ShinyAmbreeRoute1" parent="YSortEntities" instance=ExtResource("shiny_ambree")]
 position = Vector2(248, 256)
-encounter_level = 7
+encounter_level = 6
 require_quest_started = true
 quest_start_flag = "quest_shiny_ambree_started"
 capture_flag = "shiny_ambree_caught"
@@ -379,7 +379,7 @@ gag_type = 3
 
 [node name="ChonkRoadblock" parent="YSortEntities" instance=ExtResource("chonk_roadblock")]
 position = Vector2(548, 304)
-encounter_level = 35
+encounter_level = 18
 resolve_flag = "sleeping_snorlax_resolved"
 capture_flag = "chonk_2_0_caught"
 homage_event_id = "sleeping_snorlax"

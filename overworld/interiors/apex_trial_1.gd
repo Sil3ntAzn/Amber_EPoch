@@ -197,7 +197,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.RIGHT,
 			"sight": 62.0,
 			"prize": 380,
-			"roster": [{ "species_id": "trilobug", "level": 11 }, { "species_id": "sapshell", "level": 11 }],
+			"roster": [{ "species_id": "trilobug", "level": 8 }, { "species_id": "sapshell", "level": 9 }],
 			"intro": ["Think you can haul quarry boulders past the West Ledge? Let's test your Rock-solid footing!"],
 			"defeat": ["Whoa, solid balance! Shove that West boulder into the glowing socket to raise half the summit bridge."],
 		},
@@ -209,7 +209,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.LEFT,
 			"sight": 62.0,
 			"prize": 420,
-			"roster": [{ "species_id": "tricerock", "level": 12 }, { "species_id": "ankylith", "level": 12 }],
+			"roster": [{ "species_id": "tricerock", "level": 9 }, { "species_id": "ankylith", "level": 10 }],
 			"intro": ["Warden Taro carved this whole quarry by hand! Show me your Fossil-grade resolve!"],
 			"defeat": ["Not a scratch left standing! Lock the East boulder onto its Amber Plate to lift the rest of the bridge."],
 		},
@@ -221,7 +221,7 @@ func _populate_preset_contents() -> void:
 			"facing": Vector2.RIGHT,
 			"sight": 50.0,
 			"prize": 460,
-			"roster": [{ "species_id": "ankylith", "level": 13 }],
+			"roster": [{ "species_id": "ankylith", "level": 10 }],
 			"intro": ["One last tectonic test before you cross the dual-slab bridge to Warden Taro's Sanctum!"],
 			"defeat": ["You've earned your shot at the summit. Watch out for Taro's Primal Awakening!"],
 		},
@@ -261,9 +261,9 @@ func _populate_preset_contents() -> void:
 	warden_taro.trial_id = TRIAL_1_ID
 	warden_taro.required_previous_trial_id = ""
 	warden_taro.warden_roster = [
-		{ "species_id": "sapshell", "level": 13, "nature": "impish" },
-		{ "species_id": "trilobug", "level": 14, "nature": "adamant" },
-		{ "species_id": "pyrodon",  "level": 15, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+		{ "species_id": "sapshell", "level": 10, "nature": "impish" },
+		{ "species_id": "trilobug", "level": 11, "nature": "adamant" },
+		{ "species_id": "pyrodon",  "level": 12, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
 	]
 	warden_taro.pre_battle_lines = PackedStringArray([
 		"You raised the tectonic quarry bridges and stood firm against every tremor—steady hands, challenger.",

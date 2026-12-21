@@ -28,6 +28,7 @@ var _no_queue_btn: Button = null
 var _cam_mode_btn: Button = null
 var _calm_cam_btn: Button = null
 var _min_grind_btn: Button = null
+var _preset_btn: Button = null
 var _ctrl_lbl: Label = null
 var _close_btn: Button = null
 var _current_speed_idx: int = 1
@@ -227,6 +228,10 @@ func _build_ui() -> void:
 	)
 	row5.add_child(_calm_cam_btn)
 
+	var row6 := HBoxContainer.new()
+	row6.add_theme_constant_override("separation", 5)
+	vbox.add_child(row6)
+
 	_min_grind_btn = _make_button("MIN GRIND (31 IVs): OFF")
 	_min_grind_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_min_grind_btn.tooltip_text = "All creatures have perfect 31 IVs & 0 EVs (no EV training needed)"
@@ -235,7 +240,17 @@ func _build_ui() -> void:
 		_update_labels()
 		BattleSFX.play_cue("confirm", self)
 	)
-	vbox.add_child(_min_grind_btn)
+	row6.add_child(_min_grind_btn)
+
+	_preset_btn = _make_button("KEYS: STANDARD")
+	_preset_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_preset_btn.tooltip_text = "Switch between Standard, Right-Hand Arrows (Arrows+QWER), and Right-Hand Two-Hand (WASD+JKLI)"
+	_preset_btn.pressed.connect(func() -> void:
+		TrainerSettings.cycle_control_preset(true)
+		_update_labels()
+		BattleSFX.play_cue("confirm", self)
+	)
+	row6.add_child(_preset_btn)
 
 	# [controls] live binding readout + reset
 	var ctrl_panel := PanelContainer.new()
@@ -393,10 +408,12 @@ func _update_labels() -> void:
 	if is_instance_valid(_calm_cam_btn):
 		_calm_cam_btn.text = "CALM CAM: %s" % ("ON" if TrainerSettings.calm_camera else "OFF")
 	if is_instance_valid(_min_grind_btn):
-		_min_grind_btn.text = "MIN GRIND (31 IVs · 0 EVs): %s" % ("ON" if DifficultyManager.is_minimal_grinding_enabled() else "OFF")
-	_ctrl_lbl.text = "INTERACT: %s  |  MAP: %s  |  SPEED: F2  |  MOVES: %s/%s/%s/%s" % [
+		_min_grind_btn.text = "MIN GRIND (31 IVs): %s" % ("ON" if DifficultyManager.is_minimal_grinding_enabled() else "OFF")
+	if is_instance_valid(_preset_btn):
+		_preset_btn.text = "KEYS: %s" % TrainerSettings.get_control_preset_label()
+	_ctrl_lbl.text = "PRESET: %s  |  INTERACT: %s  |  MOVES: %s/%s/%s/%s  |  BUG REPORT: F9" % [
+		TrainerSettings.get_control_preset_label(),
 		TrainerSettings.get_action_binding_label("interact"),
-		TrainerSettings.get_action_binding_label("open_map"),
 		TrainerSettings.get_action_binding_label("move_1"),
 		TrainerSettings.get_action_binding_label("move_2"),
 		TrainerSettings.get_action_binding_label("move_3"),

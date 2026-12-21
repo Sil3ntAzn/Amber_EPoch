@@ -188,6 +188,7 @@ var _side_mode_host: Control = null
 var _side_mode_panel: PanelContainer = null
 var _side_mode_lbl: Label = null
 var _orb_key_badge: PanelContainer = null
+var _orb_key_label: Label = null
 var _weather_icon_rect: TextureRect = null
 var _ow_weather_icon_rect: TextureRect = null
 var _field_effect_center: Control = null
@@ -487,12 +488,15 @@ func trigger_move_slot(slot_idx: int) -> bool:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if BugReporter != null and BugReporter.is_open():
+		return
 	if player_battler == null or not is_instance_valid(player_battler):
 		return
 	var primal_pressed := (InputMap.has_action("primal_awaken") and event.is_action_pressed("primal_awaken"))
 	if not primal_pressed and event is InputEventKey:
 		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode == KEY_R:
+		var r_claimed := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(KEY_R, "primal_awaken")
+		if k.pressed and not k.echo and k.keycode == KEY_R and not r_claimed:
 			primal_pressed = true
 	if primal_pressed and player_battler.can_primal_awaken():
 		get_viewport().set_input_as_handled()
@@ -500,17 +504,19 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey:
 		var fk := event as InputEventKey
-		if fk.pressed and not fk.echo and fk.keycode == KEY_F and not _active_field_id.is_empty():
+		var f_claimed := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(KEY_F)
+		if fk.pressed and not fk.echo and fk.keycode == KEY_F and not f_claimed and not _active_field_id.is_empty():
 			get_viewport().set_input_as_handled()
 			toggle_field_rules_drawer()
 			return
-		if fk.pressed and not fk.echo and (fk.keycode == KEY_O or ((fk.keycode == KEY_T or fk.keycode == KEY_C) and fk.shift_pressed)):
+		var o_claimed := TrainerSettings != null and TrainerSettings.is_keycode_bound_to_battle_action(KEY_O)
+		if fk.pressed and not fk.echo and ((fk.keycode == KEY_O and not o_claimed) or ((fk.keycode == KEY_T or fk.keycode == KEY_C) and fk.shift_pressed)):
 			get_viewport().set_input_as_handled()
 			toggle_orb_wheel()
 			return
 
-	# 1 / 2 / 3 / 4 (actions + direct digit / numpad keys + Gamepad Y/X/A/RT) fire Moves 1-4
-	# in BOTH MANUAL and AUTO (instant manual override while AUTO is ON without disabling AUTO).
+	# Moves 1-4 (via active InputMap preset + direct digit/numpad + Gamepad Y/X/A/RT)
+	# work in BOTH MANUAL and AUTO (instant manual override while AUTO is ON without disabling AUTO).
 	if event is InputEventJoypadMotion:
 		var jm := event as InputEventJoypadMotion
 		if jm.axis == JOY_AXIS_TRIGGER_RIGHT and jm.axis_value >= 0.55:
@@ -543,10 +549,11 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 				return
 
-			# Optional Q / W / E / R instant move override while in 1v1 AUTO mode
+			# Optional Q / W / E / R instant move override while in 1v1 AUTO mode under Standard preset
 			# (never collides with WASD steering in MANUAL or Q/E focus/target in 2v2 Doubles).
 			var in_auto_1v1 := (_pb_engine != null and is_instance_valid(_pb_engine) and _pb_engine.control_mode == PBRankedArenaEngine.ControlMode.AUTO and not _pb_engine.is_doubles())
-			if in_auto_1v1:
+			var is_std_preset := TrainerSettings == null or TrainerSettings.control_preset == TrainerSettings.PRESET_STANDARD
+			if in_auto_1v1 and is_std_preset:
 				var qwer_slot := -1
 				match k.keycode:
 					KEY_Q:
@@ -1807,6 +1814,9 @@ func attach_orb_keybind_badge(orb_btn: Button) -> PanelContainer:
 	## Attaches the crisp carved-bronze [T] Throw Ball hotkey badge cleanly inset at top-right of the Catch Ball button!
 	var badge := attach_tactical_keybind_badge(orb_btn, "OrbKeyBadge", "T")
 	_orb_key_badge = badge
+	_orb_key_label = badge.get_node_or_null("OrbKeyBadgeLabel") as Label
+	if is_instance_valid(_orb_key_label):
+		_update_badge_width_and_text(_orb_key_badge, _orb_key_label, _resolve_short_action_key("throw_ball", "T"))
 	return badge
 
 
@@ -1915,12 +1925,14 @@ func refresh_keybind_badges() -> void:
 	var prml_key := _resolve_short_action_key("primal_awaken", "R")
 	var ddg_key := _resolve_short_action_key("dodge", "SPC")
 	var grd_key := _resolve_short_action_key("guard", "SHF")
+	var orb_key := _resolve_short_action_key("throw_ball", "T")
 	if is_instance_valid(_bench_key_label):
 		_bench_key_label.text = sw_key
 	_update_badge_width_and_text(_auto_key_badge, _auto_key_label, auto_key)
 	_update_badge_width_and_text(_primal_key_badge, _primal_key_label, prml_key)
 	_update_badge_width_and_text(_dodge_key_badge, _dodge_key_label, ddg_key)
 	_update_badge_width_and_text(_guard_key_badge, _guard_key_label, grd_key)
+	_update_badge_width_and_text(_orb_key_badge, _orb_key_label, orb_key)
 	for i in range(_move_buttons.size()):
 		var kb := _move_buttons[i].get("key_badge") as PanelContainer
 		if is_instance_valid(kb):
@@ -1929,7 +1941,9 @@ func refresh_keybind_badges() -> void:
 				var mk := _resolve_short_action_key("move_%d" % (i + 1), str(i + 1))
 				kl.text = "[%s]" % mk.left(2)
 	if is_instance_valid(_auto_collapsed_label):
-		_auto_collapsed_label.text = "AUTO  •  [1-4] CALL MOVE  •  [%s] MANUAL" % auto_key
+		var m1 := _resolve_short_action_key("move_1", "1")
+		var m4 := _resolve_short_action_key("move_4", "4")
+		_auto_collapsed_label.text = "AUTO  •  [%s-%s] CALL MOVE  •  [%s] MANUAL" % [m1, m4, auto_key]
 
 
 func _on_controls_changed(_action_name: String) -> void:
@@ -3480,7 +3494,8 @@ func _rebuild_move_buttons() -> void:
 
 		var key_lbl := Label.new()
 		key_lbl.name = "MoveKeyHint"
-		key_lbl.text = "[%d]" % (i + 1)
+		var mk_init := _resolve_short_action_key("move_%d" % (i + 1), str(i + 1))
+		key_lbl.text = "[%s]" % mk_init.left(2)
 		key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		key_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER

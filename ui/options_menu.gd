@@ -16,24 +16,28 @@ enum Tab { AUDIO = 0, GAMEPLAY = 1, BATTLE = 2, DISPLAY_CONTROLS = 3 }
 
 const TAB_NAMES: PackedStringArray = ["AUDIO", "GAMEPLAY", "BATTLE", "DISPLAY & CONTROLS"]
 const CONTROL_ROWS: Array[Dictionary] = [
-	{ "action": "move_up",            "label": "Move Up [W]" },
-	{ "action": "move_down",          "label": "Move Down [S]" },
-	{ "action": "move_left",          "label": "Move Left [A]" },
-	{ "action": "move_right",         "label": "Move Right [D]" },
-	{ "action": "interact",           "label": "Interact / Confirm [E]" },
-	{ "action": "ui_cancel",          "label": "Menu / Cancel [Esc]" },
+	{ "action": "move_up",            "label": "Move Up" },
+	{ "action": "move_down",          "label": "Move Down" },
+	{ "action": "move_left",          "label": "Move Left" },
+	{ "action": "move_right",         "label": "Move Right" },
+	{ "action": "interact",           "label": "Interact / Confirm" },
+	{ "action": "ui_cancel",          "label": "Menu / Cancel" },
 	{ "action": "sprint",             "label": "Run / Sprint" },
 	{ "action": "sneak",              "label": "Sneak / Stealth" },
 	{ "action": "bike_toggle",        "label": "Paleo-Bike" },
-	{ "action": "move_1",             "label": "Battle Move 1 [1]" },
-	{ "action": "move_2",             "label": "Battle Move 2 [2]" },
-	{ "action": "move_3",             "label": "Battle Move 3 [3]" },
-	{ "action": "move_4",             "label": "Battle Move 4 [4]" },
-	{ "action": "primal_awaken",      "label": "Primal Awakening [R]" },
-	{ "action": "dodge",              "label": "Battle Dodge [Space]" },
-	{ "action": "guard",              "label": "Battle Guard / Parry [Shift / G]" },
-	{ "action": "battle_switch",      "label": "Switch Creature [Tab / Z-X-C]" },
-	{ "action": "battle_toggle_auto", "label": "Auto / Manual Mode [M]" },
+	{ "action": "move_1",             "label": "Battle Move 1" },
+	{ "action": "move_2",             "label": "Battle Move 2" },
+	{ "action": "move_3",             "label": "Battle Move 3" },
+	{ "action": "move_4",             "label": "Battle Move 4" },
+	{ "action": "primal_awaken",      "label": "Primal Awakening" },
+	{ "action": "dodge",              "label": "Battle Dodge Roll" },
+	{ "action": "guard",              "label": "Battle Guard / Parry" },
+	{ "action": "throw_ball",         "label": "Throw Pokéball" },
+	{ "action": "bench_1",            "label": "Quick Switch Bench 1" },
+	{ "action": "bench_2",            "label": "Quick Switch Bench 2" },
+	{ "action": "bench_3",            "label": "Quick Switch Bench 3" },
+	{ "action": "battle_switch",      "label": "Switch Wheel / 2v2 Focus" },
+	{ "action": "battle_toggle_auto", "label": "Auto / Manual Mode" },
 ]
 
 var active_tab: int = Tab.AUDIO
@@ -535,10 +539,12 @@ func _rebuild_tab_rows() -> void:
 				DifficultyManager.set_minimal_grinding_enabled(v, true)
 				option_changed.emit("minimal_grinding", v)
 			)
-			_add_cycle_row("difficulty_mode", "Difficulty Tier", "Hard Mode: smarter Boss AI, no Trainer bag heals & EV-trained bosses", ["Standard", "Hard Mode"], func() -> int:
-				return 1 if DifficultyManager.is_hard_mode() else 0
+			_add_cycle_row("difficulty_mode", "Difficulty Tier", "Story: relaxed (0.82x dmg, +25% XP) · Standard · Hard: smarter AI", ["Story", "Standard", "Hard Mode"], func() -> int:
+				if DifficultyManager.is_story_mode():
+					return 0
+				return 2 if DifficultyManager.is_hard_mode() else 1
 			, func(idx: int) -> void:
-				var tier := DifficultyManager.DIFFICULTY_HARD if idx == 1 else DifficultyManager.DIFFICULTY_STANDARD
+				var tier := DifficultyManager.DIFFICULTY_STORY if idx == 0 else (DifficultyManager.DIFFICULTY_HARD if idx == 2 else DifficultyManager.DIFFICULTY_STANDARD)
 				DifficultyManager.set_difficulty_mode(tier, true)
 				option_changed.emit("difficulty_mode", tier)
 			)
@@ -628,9 +634,28 @@ func _rebuild_tab_rows() -> void:
 				TrainerSettings.set_vsync_enabled(v, true)
 				option_changed.emit("vsync", v)
 			)
-			_add_toggle_row("show_control_bar", "Show Control Bar", "Toggle bottom [WASD] Move • [E] Interact bar", func() -> bool: return TrainerSettings.show_control_bar, func(v: bool) -> void:
+			_add_toggle_row("show_control_bar", "Show Control Bar", "Toggle bottom Move / Interact / Map hint bar", func() -> bool: return TrainerSettings.show_control_bar, func(v: bool) -> void:
 				TrainerSettings.set_show_control_bar(v, true)
 				option_changed.emit("show_control_bar", v)
+			)
+			var get_preset_idx := func() -> int:
+				if TrainerSettings == null:
+					return 0
+				return maxi(0, TrainerSettings.VALID_CONTROL_PRESETS.find(TrainerSettings.control_preset))
+			var set_preset_idx := func(idx: int) -> void:
+				if TrainerSettings != null:
+					var chosen := TrainerSettings.VALID_CONTROL_PRESETS[clampi(idx, 0, TrainerSettings.VALID_CONTROL_PRESETS.size() - 1)]
+					TrainerSettings.apply_control_preset(chosen, true)
+					option_changed.emit("control_preset", chosen)
+					_set_status("Preset: %s (applied & saved)" % TrainerSettings.get_control_preset_label(chosen))
+					call_deferred("_rebuild_tab_rows")
+			_add_cycle_row(
+				"control_preset",
+				"Keybind Layout Preset",
+				TrainerSettings.get_control_preset_description() if TrainerSettings != null else "Choose Standard or Right-Handed alternate controls",
+				["Standard", "RH Arrows", "RH JKLI"],
+				get_preset_idx,
+				set_preset_idx
 			)
 			var sec_lbl := Label.new()
 			sec_lbl.text = "KEYBIND / CONTROLLER REMAPPING (Click or [E] to Rebind)"
@@ -706,6 +731,9 @@ func _create_row_shell(row_idx: int, label_txt: String, sub_txt: String) -> Dict
 	if not sub_txt.is_empty():
 		var sl := Label.new()
 		sl.text = sub_txt
+		sl.clip_text = true
+		sl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		sl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		sl.add_theme_font_override("font", body_font)
 		sl.add_theme_font_size_override("font_size", 5)
 		sl.add_theme_color_override("font_color", MesozoicUIStyle.COL_MUTED_SAND)
@@ -827,7 +855,7 @@ func _add_cycle_row(key: String, label_txt: String, sub_txt: String, choices: Ar
 	var sync_lbl := func() -> void:
 		var ci := clampi(int(get_idx.call()), 0, choices.size() - 1)
 		val_btn.text = choices[ci].to_upper()
-		var is_on := val_btn.text == "ON" or val_btn.text == "INSTANT" or val_btn.text == "AUTOMATIC" or val_btn.text == "HARD MODE"
+		var is_on := val_btn.text == "ON" or val_btn.text == "INSTANT" or val_btn.text == "AUTOMATIC" or val_btn.text == "HARD MODE" or val_btn.text == "RH ARROWS" or val_btn.text == "RH JKLI" or val_btn.text == "STORY"
 		val_btn.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if is_on else MesozoicUIStyle.COL_CREAM_TEXT)
 		val_btn.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected" if is_on else "recessed_slate_pill", 6.0, 2.0))
 

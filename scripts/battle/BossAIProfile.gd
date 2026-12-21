@@ -93,11 +93,11 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 			p.saves_primal_for_ace = true
 		_:
 			p.profile_id = p_id if not p_id.is_empty() else "wild_instinct"
-			p.think_min_sec = 0.62
-			p.think_max_sec = 1.02
-			p.dodge_heavy_chance = 0.18
+			p.think_min_sec = 0.68
+			p.think_max_sec = 1.08
+			p.dodge_heavy_chance = 0.14
 			p.reactive_parry_chance = 0.0
-			p.auto_guard_chance = 0.20
+			p.auto_guard_chance = 0.14
 			p.prefers_early_setup = false
 			p.allows_tactical_swap = false
 			p.swap_weakness_threshold = 99.0
@@ -106,17 +106,35 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 	return p
 
 
+static func _apply_difficulty_scaling(prof: BossAIProfile, battle_context: Dictionary) -> BossAIProfile:
+	if prof == null:
+		return null
+	var d_prof := DifficultyManager.get_ai_tactical_profile(battle_context)
+	var ddg_m := float(d_prof.get("dodge_reaction_mult", 1.0))
+	var grd_m := float(d_prof.get("guard_reaction_mult", 1.0))
+	var thk_m := float(d_prof.get("think_interval_mult", 1.0))
+	prof.think_min_sec = clampf(prof.think_min_sec * thk_m, 0.20, 1.45)
+	prof.think_max_sec = clampf(prof.think_max_sec * thk_m, prof.think_min_sec + 0.14, 1.95)
+	prof.dodge_heavy_chance = clampf(prof.dodge_heavy_chance * ddg_m, 0.05, 0.88)
+	prof.auto_guard_chance = clampf(prof.auto_guard_chance * grd_m, 0.05, 0.72)
+	if DifficultyManager.is_hard_mode() and prof.tier >= Tier.WARDEN_TACTICAL:
+		prof.reactive_parry_chance = clampf(prof.reactive_parry_chance + 0.12, 0.0, 0.62)
+	elif DifficultyManager.is_story_mode():
+		prof.reactive_parry_chance *= 0.45
+	return prof
+
+
 static func resolve_for_context(battle_context: Dictionary) -> BossAIProfile:
 	if battle_context.is_empty():
-		return create_for_tier(Tier.WILD_INSTINCT)
+		return _apply_difficulty_scaling(create_for_tier(Tier.WILD_INSTINCT), battle_context)
 
 	var explicit_tier := str(battle_context.get("ai_tier", "")).strip_edges().to_lower()
 	if explicit_tier == "superboss_apex":
-		return create_for_tier(Tier.SUPERBOSS_APEX, str(battle_context.get("trainer_id", "superboss_apex")))
+		return _apply_difficulty_scaling(create_for_tier(Tier.SUPERBOSS_APEX, str(battle_context.get("trainer_id", "superboss_apex"))), battle_context)
 	if explicit_tier == "warden_tactical":
-		return create_for_tier(Tier.WARDEN_TACTICAL, str(battle_context.get("trainer_id", "warden_tactical")))
+		return _apply_difficulty_scaling(create_for_tier(Tier.WARDEN_TACTICAL, str(battle_context.get("trainer_id", "warden_tactical"))), battle_context)
 	if explicit_tier == "wild_instinct":
-		return create_for_tier(Tier.WILD_INSTINCT)
+		return _apply_difficulty_scaling(create_for_tier(Tier.WILD_INSTINCT), battle_context)
 
 	var sb_key := str(battle_context.get("superboss_id", battle_context.get("superboss_key", ""))).strip_edges().to_lower()
 	var tr_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
@@ -124,29 +142,29 @@ static func resolve_for_context(battle_context: Dictionary) -> BossAIProfile:
 
 	# 1. Superbosses (Red, Cynthia, Ash, Steven, N, Blue, Lance) -> SUPERBOSS_APEX
 	if bool(battle_context.get("is_superboss", false)) or SUPERBOSS_IDS.has(sb_key):
-		return create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + (sb_key if not sb_key.is_empty() else tr_id))
+		return _apply_difficulty_scaling(create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + (sb_key if not sb_key.is_empty() else tr_id)), battle_context)
 	for sid in SUPERBOSS_IDS:
 		if tr_id == sid or tr_id == ("superboss_" + sid) or tr_id.ends_with("_" + sid):
-			return create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + sid)
+			return _apply_difficulty_scaling(create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + sid), battle_context)
 		if tr_name == sid or tr_name.begins_with("champion " + sid) or tr_name.begins_with("legend " + sid):
-			return create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + sid)
+			return _apply_difficulty_scaling(create_for_tier(Tier.SUPERBOSS_APEX, "superboss_" + sid), battle_context)
 
 	# 2. Battle Tower scaling: Floors 1-20 WARDEN_TACTICAL -> Floors 21+ / Tycoon SUPERBOSS_APEX
 	if bool(battle_context.get("is_battle_tower", false)):
 		var floor_num := int(battle_context.get("tower_round", 1))
 		if floor_num >= 21 or bool(battle_context.get("is_tower_boss", false)):
-			return create_for_tier(Tier.SUPERBOSS_APEX, "tower_floor_%d_apex" % floor_num)
-		return create_for_tier(Tier.WARDEN_TACTICAL, "tower_floor_%d_tactical" % floor_num)
+			return _apply_difficulty_scaling(create_for_tier(Tier.SUPERBOSS_APEX, "tower_floor_%d_apex" % floor_num), battle_context)
+		return _apply_difficulty_scaling(create_for_tier(Tier.WARDEN_TACTICAL, "tower_floor_%d_tactical" % floor_num), battle_context)
 
 	# 3. All 8 Elemental Wardens -> WARDEN_TACTICAL
 	var trial_id := str(battle_context.get("trial_id", "")).strip_edges().to_lower()
 	if bool(battle_context.get("is_apex_trial", false)) or bool(battle_context.get("is_trial_boss", false)) or str(battle_context.get("battle_type", "")).to_lower() == "trial" or WARDEN_TRIAL_IDS.has(trial_id):
-		return create_for_tier(Tier.WARDEN_TACTICAL, "warden_" + (trial_id if not trial_id.is_empty() else tr_id))
+		return _apply_difficulty_scaling(create_for_tier(Tier.WARDEN_TACTICAL, "warden_" + (trial_id if not trial_id.is_empty() else tr_id)), battle_context)
 	for wid in WARDEN_TRIAL_IDS:
 		if tr_id.find(wid) >= 0:
-			return create_for_tier(Tier.WARDEN_TACTICAL, "warden_" + wid)
+			return _apply_difficulty_scaling(create_for_tier(Tier.WARDEN_TACTICAL, "warden_" + wid), battle_context)
 
-	return create_for_tier(Tier.WILD_INSTINCT)
+	return _apply_difficulty_scaling(create_for_tier(Tier.WILD_INSTINCT), battle_context)
 
 
 func get_tier_label() -> String:

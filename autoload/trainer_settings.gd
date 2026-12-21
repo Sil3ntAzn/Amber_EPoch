@@ -20,6 +20,10 @@ const DIALOGUE_ADVANCE_DEBOUNCE_SEC: float = 0.12
 const DIALOGUE_FAST_FORWARD_MULT: float = 2.5
 const VALID_WINDOW_MODES: Array[String] = ["fullscreen", "borderless", "windowed"]
 const VALID_BOX_MODES: Array[String] = ["manual", "automatic"]
+const PRESET_STANDARD: String = "standard"
+const PRESET_RH_ARROWS: String = "right_handed_arrows"
+const PRESET_RH_TWOHAND: String = "right_handed_twohand"
+const VALID_CONTROL_PRESETS: Array[String] = [PRESET_STANDARD, PRESET_RH_ARROWS, PRESET_RH_TWOHAND]
 const REBINDABLE_ACTIONS: Array[String] = [
 	"move_up",
 	"move_down",
@@ -36,6 +40,10 @@ const REBINDABLE_ACTIONS: Array[String] = [
 	"move_4",
 	"dodge",
 	"guard",
+	"bench_1",
+	"bench_2",
+	"bench_3",
+	"throw_ball",
 	"battle_switch",
 	"battle_toggle_auto",
 	"battle_auto_manual",
@@ -61,7 +69,8 @@ var nickname_prompt_enabled: bool = true
 var send_to_amberbox_mode: String = "manual" # "manual" | "automatic"
 var follow_partner_enabled: bool = true
 var exp_share_enabled: bool = true
-var difficulty_mode: String = "STANDARD" # "STANDARD" | "HARD_MODE"
+var difficulty_mode: String = "STANDARD" # "STORY" | "STANDARD" | "HARD_MODE"
+var control_preset: String = PRESET_STANDARD # "standard" | "right_handed_arrows" | "right_handed_twohand"
 var soft_level_caps_enabled: bool = false
 var minimal_grinding_enabled: bool = false
 var battle_tutorial_prompts: bool = true
@@ -396,13 +405,240 @@ func set_exp_share_enabled(enabled: bool, auto_save: bool = false) -> void:
 
 
 func set_difficulty_mode(mode: String, auto_save: bool = false) -> void:
-	var clean := "HARD_MODE" if mode.strip_edges().to_upper() in ["HARD_MODE", "HARD"] else "STANDARD"
+	var clean := DifficultyManager.sanitize_difficulty(mode)
 	difficulty_mode = clean
 	if GameState != null:
 		GameState.difficulty_mode = clean
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
+
+
+static func sanitize_control_preset(raw: String) -> String:
+	var clean := raw.strip_edges().to_lower()
+	if clean in [PRESET_RH_ARROWS, "rh_arrows", "arrows"]:
+		return PRESET_RH_ARROWS
+	if clean in [PRESET_RH_TWOHAND, "rh_twohand", "rh_jkli", "jkli"]:
+		return PRESET_RH_TWOHAND
+	return PRESET_STANDARD
+
+
+func get_control_preset_label(preset_id: String = "") -> String:
+	var p := sanitize_control_preset(preset_id if not preset_id.is_empty() else control_preset)
+	match p:
+		PRESET_RH_ARROWS:
+			return "RH ARROWS"
+		PRESET_RH_TWOHAND:
+			return "RH JKLI"
+		_:
+			return "STANDARD"
+
+
+func get_control_preset_description(preset_id: String = "") -> String:
+	var p := sanitize_control_preset(preset_id if not preset_id.is_empty() else control_preset)
+	match p:
+		PRESET_RH_ARROWS:
+			return "Arrows move · Q/W/E/R moves · Space Dodge · A Guard · F Primal"
+		PRESET_RH_TWOHAND:
+			return "WASD move · J/K/L/I moves · U Dodge · O Guard · P Primal · H Ball"
+		_:
+			return "WASD/Arrows move · 1-4 moves · Space Dodge · Shift/G Guard · R Primal"
+
+
+func get_preset_control_specs(preset_id: String) -> Dictionary:
+	var p := sanitize_control_preset(preset_id)
+	var specs: Dictionary = _default_control_specs.duplicate(true)
+	if p == PRESET_RH_ARROWS:
+		specs["move_up"] = [
+			{ "type": "key", "keycode": KEY_UP },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_UP },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": -1.0 },
+		]
+		specs["move_down"] = [
+			{ "type": "key", "keycode": KEY_DOWN },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_DOWN },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": 1.0 },
+		]
+		specs["move_left"] = [
+			{ "type": "key", "keycode": KEY_LEFT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_LEFT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": -1.0 },
+		]
+		specs["move_right"] = [
+			{ "type": "key", "keycode": KEY_RIGHT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_RIGHT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": 1.0 },
+		]
+		specs["interact"] = [
+			{ "type": "key", "keycode": KEY_ENTER },
+			{ "type": "key", "keycode": KEY_Z },
+			{ "type": "key", "keycode": KEY_SPACE },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
+		]
+		specs["move_1"] = [
+			{ "type": "key", "keycode": KEY_Q },
+			{ "type": "key", "keycode": KEY_1 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_Y },
+		]
+		specs["move_2"] = [
+			{ "type": "key", "keycode": KEY_W },
+			{ "type": "key", "keycode": KEY_2 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_X },
+		]
+		specs["move_3"] = [
+			{ "type": "key", "keycode": KEY_E },
+			{ "type": "key", "keycode": KEY_3 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
+		]
+		specs["move_4"] = [
+			{ "type": "key", "keycode": KEY_R },
+			{ "type": "key", "keycode": KEY_4 },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_RIGHT, "axis_value": 1.0 },
+		]
+		specs["dodge"] = [
+			{ "type": "key", "keycode": KEY_SPACE },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
+		]
+		specs["guard"] = [
+			{ "type": "key", "keycode": KEY_A },
+			{ "type": "key", "keycode": KEY_SHIFT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
+		]
+		specs["primal_awaken"] = [
+			{ "type": "key", "keycode": KEY_F },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_STICK },
+		]
+		specs["bench_1"] = [{ "type": "key", "keycode": KEY_Z }]
+		specs["bench_2"] = [{ "type": "key", "keycode": KEY_X }]
+		specs["bench_3"] = [{ "type": "key", "keycode": KEY_C }]
+		specs["throw_ball"] = [{ "type": "key", "keycode": KEY_T }]
+		specs["battle_toggle_auto"] = [
+			{ "type": "key", "keycode": KEY_V },
+			{ "type": "key", "keycode": KEY_M },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_START },
+		]
+		specs["battle_auto_manual"] = specs["battle_toggle_auto"].duplicate(true)
+	elif p == PRESET_RH_TWOHAND:
+		specs["move_up"] = [
+			{ "type": "key", "keycode": KEY_W },
+			{ "type": "key", "keycode": KEY_UP },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_UP },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": -1.0 },
+		]
+		specs["move_down"] = [
+			{ "type": "key", "keycode": KEY_S },
+			{ "type": "key", "keycode": KEY_DOWN },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_DOWN },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_Y, "axis_value": 1.0 },
+		]
+		specs["move_left"] = [
+			{ "type": "key", "keycode": KEY_A },
+			{ "type": "key", "keycode": KEY_LEFT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_LEFT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": -1.0 },
+		]
+		specs["move_right"] = [
+			{ "type": "key", "keycode": KEY_D },
+			{ "type": "key", "keycode": KEY_RIGHT },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_RIGHT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_LEFT_X, "axis_value": 1.0 },
+		]
+		specs["interact"] = [
+			{ "type": "key", "keycode": KEY_J },
+			{ "type": "key", "keycode": KEY_E },
+			{ "type": "key", "keycode": KEY_ENTER },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
+		]
+		specs["move_1"] = [
+			{ "type": "key", "keycode": KEY_J },
+			{ "type": "key", "keycode": KEY_1 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_Y },
+		]
+		specs["move_2"] = [
+			{ "type": "key", "keycode": KEY_K },
+			{ "type": "key", "keycode": KEY_2 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_X },
+		]
+		specs["move_3"] = [
+			{ "type": "key", "keycode": KEY_L },
+			{ "type": "key", "keycode": KEY_3 },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_A },
+		]
+		specs["move_4"] = [
+			{ "type": "key", "keycode": KEY_I },
+			{ "type": "key", "keycode": KEY_4 },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_RIGHT, "axis_value": 1.0 },
+		]
+		specs["dodge"] = [
+			{ "type": "key", "keycode": KEY_U },
+			{ "type": "key", "keycode": KEY_SPACE },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_B },
+		]
+		specs["guard"] = [
+			{ "type": "key", "keycode": KEY_O },
+			{ "type": "key", "keycode": KEY_SHIFT },
+			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
+		]
+		specs["primal_awaken"] = [
+			{ "type": "key", "keycode": KEY_P },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_RIGHT_STICK },
+		]
+		specs["bench_1"] = [{ "type": "key", "keycode": KEY_7 }]
+		specs["bench_2"] = [{ "type": "key", "keycode": KEY_8 }]
+		specs["bench_3"] = [{ "type": "key", "keycode": KEY_9 }]
+		specs["throw_ball"] = [{ "type": "key", "keycode": KEY_H }]
+		specs["battle_toggle_auto"] = [
+			{ "type": "key", "keycode": KEY_M },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_START },
+		]
+		specs["battle_auto_manual"] = specs["battle_toggle_auto"].duplicate(true)
+	return specs
+
+
+func apply_control_preset(preset_id: String, auto_save: bool = false) -> String:
+	var clean := sanitize_control_preset(preset_id)
+	control_preset = clean
+	var specs := get_preset_control_specs(clean)
+	_ensure_ui_gamepad_defaults()
+	for action in REBINDABLE_ACTIONS:
+		if not InputMap.has_action(action):
+			InputMap.add_action(action)
+		_apply_specs_to_action(action, specs.get(action, _default_control_specs.get(action, [])) as Array)
+		if action in ["move_up", "move_down", "move_left", "move_right"]:
+			InputMap.action_set_deadzone(action, 0.25)
+		elif action in ["guard", "move_4", "sneak"]:
+			InputMap.action_set_deadzone(action, 0.45)
+	for action in REBINDABLE_ACTIONS:
+		controls_changed.emit(action)
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+	return clean
+
+
+func cycle_control_preset(auto_save: bool = false) -> String:
+	var idx := maxi(0, VALID_CONTROL_PRESETS.find(control_preset))
+	var next_p := VALID_CONTROL_PRESETS[(idx + 1) % VALID_CONTROL_PRESETS.size()]
+	return apply_control_preset(next_p, auto_save)
+
+
+func is_keycode_bound_to_battle_action(keycode: int, exclude_action: String = "") -> bool:
+	var battle_acts: PackedStringArray = [
+		"move_1", "move_2", "move_3", "move_4",
+		"dodge", "guard", "primal_awaken",
+		"bench_1", "bench_2", "bench_3", "throw_ball",
+		"battle_toggle_auto", "battle_switch",
+	]
+	for act in battle_acts:
+		if act == exclude_action or not InputMap.has_action(act):
+			continue
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventKey:
+				var ek := ev as InputEventKey
+				var code := int(ek.keycode if ek.keycode != KEY_NONE else ek.physical_keycode)
+				if code == keycode:
+					return true
+	return false
 
 
 func set_soft_level_caps_enabled(enabled: bool, auto_save: bool = false) -> void:
@@ -505,6 +741,7 @@ func reset_all_to_defaults(auto_save: bool = true) -> void:
 	follow_partner_enabled = true
 	exp_share_enabled = true
 	difficulty_mode = "STANDARD"
+	control_preset = PRESET_STANDARD
 	soft_level_caps_enabled = false
 	minimal_grinding_enabled = false
 	battle_tutorial_prompts = true
@@ -772,7 +1009,7 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 	if values.has("exp_share_enabled"):
 		exp_share_enabled = bool(values["exp_share_enabled"])
 	if values.has("difficulty_mode"):
-		difficulty_mode = "HARD_MODE" if str(values["difficulty_mode"]).strip_edges().to_upper() in ["HARD_MODE", "HARD"] else "STANDARD"
+		difficulty_mode = DifficultyManager.sanitize_difficulty(str(values["difficulty_mode"]))
 	if values.has("soft_level_caps_enabled"):
 		soft_level_caps_enabled = bool(values["soft_level_caps_enabled"])
 	if values.has("minimal_grinding_enabled"):
@@ -895,6 +1132,20 @@ func _init_default_control_specs() -> void:
 			{ "type": "key", "keycode": KEY_G },
 			{ "type": "joy_axis", "axis": JOY_AXIS_TRIGGER_LEFT, "axis_value": 1.0 },
 		],
+		"bench_1": [
+			{ "type": "key", "keycode": KEY_Z },
+		],
+		"bench_2": [
+			{ "type": "key", "keycode": KEY_X },
+		],
+		"bench_3": [
+			{ "type": "key", "keycode": KEY_C },
+		],
+		"throw_ball": [
+			{ "type": "key", "keycode": KEY_T },
+			{ "type": "key", "keycode": KEY_N },
+			{ "type": "joy_button", "button_index": JOY_BUTTON_DPAD_UP },
+		],
 		"battle_switch": [
 			{ "type": "key", "keycode": KEY_TAB },
 			{ "type": "joy_button", "button_index": JOY_BUTTON_LEFT_SHOULDER },
@@ -1011,6 +1262,7 @@ func _apply_default_controls() -> void:
 
 
 func reset_controls_to_default(auto_save: bool = false) -> void:
+	control_preset = PRESET_STANDARD
 	_apply_default_controls()
 	for action in REBINDABLE_ACTIONS:
 		controls_changed.emit(action)
@@ -1191,7 +1443,8 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 		cfg.set_value("profile", "active_player_style", active_player_style)
 
 	# [controls]
-	cfg.set_value("controls", "_schema_version", 2)
+	cfg.set_value("controls", "_schema_version", 3)
+	cfg.set_value("controls", "preset", control_preset)
 	for action in REBINDABLE_ACTIONS:
 		var serialized: Array = []
 		if InputMap.has_action(action):
@@ -1247,7 +1500,7 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	follow_partner_enabled = bool(cfg.get_value("gameplay", "follow_partner_enabled", true))
 	exp_share_enabled = bool(cfg.get_value("gameplay", "exp_share_enabled", true))
 	var loaded_diff := str(cfg.get_value("gameplay", "difficulty_mode", "STANDARD")).strip_edges().to_upper()
-	difficulty_mode = "HARD_MODE" if loaded_diff in ["HARD_MODE", "HARD"] else "STANDARD"
+	difficulty_mode = DifficultyManager.sanitize_difficulty(loaded_diff)
 	soft_level_caps_enabled = bool(cfg.get_value("gameplay", "soft_level_caps_enabled", false))
 	minimal_grinding_enabled = bool(cfg.get_value("gameplay", "minimal_grinding_enabled", false))
 	battle_tutorial_prompts = bool(cfg.get_value("gameplay", "battle_tutorial_prompts", true))
@@ -1274,18 +1527,20 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 
 	# [controls]
 	var ctrl_schema_ver := int(cfg.get_value("controls", "_schema_version", 1))
+	control_preset = sanitize_control_preset(str(cfg.get_value("controls", "preset", PRESET_STANDARD)))
+	var preset_defaults := get_preset_control_specs(control_preset)
 	for action in REBINDABLE_ACTIONS:
 		var raw_specs: Variant = cfg.get_value("controls", action, []) if cfg.has_section_key("controls", action) else []
 		if raw_specs is Array and not (raw_specs as Array).is_empty():
 			# Auto-migrate untouched legacy v1 defaults (Shift Dodge / G Guard) to PB Ranked v2 defaults (Space Dodge / Shift+G Guard)
 			if ctrl_schema_ver < 2 and action == "dodge" and _specs_match_single_key(raw_specs as Array, KEY_SHIFT):
-				_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+				_apply_specs_to_action(action, preset_defaults.get(action, _default_control_specs.get(action, [])) as Array)
 			elif ctrl_schema_ver < 2 and action == "guard" and _specs_match_single_key(raw_specs as Array, KEY_G):
-				_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+				_apply_specs_to_action(action, preset_defaults.get(action, _default_control_specs.get(action, [])) as Array)
 			else:
 				_apply_specs_to_action(action, raw_specs as Array)
 		else:
-			_apply_specs_to_action(action, _default_control_specs.get(action, []) as Array)
+			_apply_specs_to_action(action, preset_defaults.get(action, _default_control_specs.get(action, [])) as Array)
 
 	apply_audio_settings()
 	apply_display_settings()

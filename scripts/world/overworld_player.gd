@@ -934,6 +934,8 @@ func get_detected_interactable() -> Object:
 func is_dialogue_or_modal_blocking() -> bool:
 	if movement_locked or is_grappling or is_sleeping:
 		return true
+	if BugReporter != null and BugReporter.is_open():
+		return true
 	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
 		return true
 	if GameState != null and GameState.is_pause_menu_open:

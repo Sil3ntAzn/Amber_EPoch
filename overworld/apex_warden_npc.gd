@@ -213,21 +213,30 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 	var scale_lv := GameState.get_current_level_cap() if is_rematch else maxi(14, int(meta.get("level_cap_after", 22)) - 6)
 	var roster: Array[Dictionary] = []
 
+	var diff_lv_offset: int = 0 if is_rematch else DifficultyManager.get_warden_level_offset()
 	if not warden_roster.is_empty():
 		for spec in warden_roster:
 			var sp_id := str(spec.get("species_id", "verdalo")).to_lower()
-			var lv := scale_lv if is_rematch else clampi(int(spec.get("level", scale_lv)), 1, GameState.MAX_LEVEL)
+			var base_lv := scale_lv if is_rematch else int(spec.get("level", scale_lv))
+			var lv := clampi(base_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
 			var mon := GameState.create_creature(sp_id, lv, str(spec.get("nature", "adamant")))
 			mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
 			if spec.has("held_item"):
 				mon["held_item"] = str(spec["held_item"])
+			if DifficultyManager.is_hard_mode():
+				DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if bool(spec.get("is_boss_ace", false)) else "balanced")
 			roster.append(mon)
 	else:
-		var m1 := GameState.create_creature("cycylo", maxi(10, scale_lv - 2), "impish")
-		m1["moves"] = GameState.get_default_moves_for_level("cycylo", maxi(10, scale_lv - 2))
-		var m2 := GameState.create_creature("verdalo", scale_lv, "adamant")
-		m2["moves"] = GameState.get_default_moves_for_level("verdalo", scale_lv)
+		var m1_lv := clampi(maxi(10, scale_lv - 2) + diff_lv_offset, 5, GameState.MAX_LEVEL)
+		var m2_lv := clampi(scale_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
+		var m1 := GameState.create_creature("cycylo", m1_lv, "impish")
+		m1["moves"] = GameState.get_default_moves_for_level("cycylo", m1_lv)
+		var m2 := GameState.create_creature("verdalo", m2_lv, "adamant")
+		m2["moves"] = GameState.get_default_moves_for_level("verdalo", m2_lv)
 		m2["held_item"] = "sitrus_berry"
+		if DifficultyManager.is_hard_mode():
+			DifficultyManager.apply_hard_mode_ev_spread(m1, "balanced")
+			DifficultyManager.apply_hard_mode_ev_spread(m2, "physical")
 		roster = [m1, m2]
 
 	var is_taro_trial := (canon_id == "trial_01_taro")

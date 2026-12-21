@@ -40,6 +40,7 @@ ChronoRiftManager="*res://autoload/chrono_rift_manager.gd"
 SideStoryManager="*res://autoload/side_story_manager.gd"
 SyndicateStoryDirector="*res://autoload/syndicate_story_director.gd"
 GagEncounterManager="*res://autoload/GagEncounterManager.gd"
+BugReporter="*res://autoload/bug_reporter.gd"
 BootValidator="*res://autoload/boot_validator.gd"
 
 [audio]

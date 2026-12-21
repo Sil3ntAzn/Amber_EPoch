@@ -52,7 +52,7 @@ static func distribute_battle_exp(
 
 	var cfg: BalanceConfig = BalanceConfig.get_active()
 	var clean_active := clampi(active_party_index, 0, GameState.party.size() - 1)
-	var clean_base := maxi(0, base_exp)
+	var clean_base := maxi(0, int(round(float(maxi(0, base_exp)) * DifficultyManager.get_xp_bonus_multiplier())))
 	var active_lv := int(GameState.party[clean_active].get("level", 1))
 	var active_exp := cfg.compute_scaled_recipient_xp(clean_base, enemy_level, active_lv, false) if enemy_level > 0 else clean_base
 	active_res = GameState.award_party_exp(clean_active, active_exp, false)
