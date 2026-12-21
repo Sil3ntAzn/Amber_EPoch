@@ -3440,6 +3440,7 @@ var _is_processing_move_learn: bool = false
 var _active_move_popup: MoveLearnPopup = null
 var _pending_evolutions: Array[int] = []
 var _active_evolution_popup: EvolutionPopup = null
+var defer_post_battle_popups: bool = false
 var last_move_learn_banners: Array[String] = []
 var _move_banner_layer: CanvasLayer = null
 var _evolution_ceremony_depth: int = 0
@@ -8224,6 +8225,8 @@ func _process_next_move_learn() -> void:
 
 
 func _advance_pending_popups() -> void:
+	if defer_post_battle_popups:
+		return
 	if _is_processing_move_learn or is_instance_valid(_active_move_popup):
 		return
 	if _active_evolution_popup != null and is_instance_valid(_active_evolution_popup):
@@ -8233,6 +8236,11 @@ func _advance_pending_popups() -> void:
 		_process_next_move_learn()
 	elif not _pending_evolutions.is_empty():
 		_show_next_evolution_popup()
+
+
+func flush_deferred_post_battle_popups() -> void:
+	defer_post_battle_popups = false
+	_advance_pending_popups()
 
 
 # ==============================================================================

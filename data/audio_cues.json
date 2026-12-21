@@ -175,7 +175,12 @@
     "camp_pet_heart": { "path": "res://assets/audio/camp/sfx_pet_happy.wav", "bus": "SFX", "category": "campfire", "volume_db": -6.0, "pitch_jitter": 0.06 },
     "camp_stew_stir_perfect": { "path": "res://assets/audio/camp/sfx_stew_stir.wav", "bus": "SFX", "category": "campfire", "volume_db": -4.0, "pitch_jitter": 0.03 },
     "sfx_shrine_awaken": { "path": "res://assets/audio/legendaries/sfx_shrine_awaken.ogg", "bus": "SFX_WORLD", "category": "legendary", "volume_db": -1.0, "pitch_jitter": 0.0 },
-    "sfx_relic_pedestal": { "path": "res://assets/audio/legendaries/sfx_relic_pedestal.ogg", "bus": "SFX_WORLD", "category": "legendary", "volume_db": -1.5, "pitch_jitter": 0.0 }
+    "sfx_relic_pedestal": { "path": "res://assets/audio/legendaries/sfx_relic_pedestal.ogg", "bus": "SFX_WORLD", "category": "legendary", "volume_db": -1.5, "pitch_jitter": 0.0 },
+    "pkmn_exp_gain": { "path": "res://assets/audio/sfx/pif_bw_exp.wav", "bus": "SFX_UI", "category": "battle", "volume_db": -2.5, "pitch_jitter": 0.0 },
+    "pkmn_exp_full": { "path": "res://assets/audio/sfx/pif_expfull.wav", "bus": "SFX_UI", "category": "battle", "volume_db": -1.5, "pitch_jitter": 0.0 },
+    "pkmn_item_level": { "path": "res://assets/audio/sfx/pif_itemlevel.wav", "bus": "SFX_UI", "category": "battle", "volume_db": -2.0, "pitch_jitter": 0.0 },
+    "pkmn_dialog_advance": { "path": "res://assets/audio/sfx/pif_gui_sel_decision.ogg", "bus": "SFX_UI", "category": "ui", "volume_db": -3.0, "pitch_jitter": 0.0 },
+    "pkmn_faint": { "path": "res://assets/audio/sfx/pif_pkmn_faint.ogg", "bus": "SFX_BATTLE", "category": "battle", "volume_db": -1.5, "pitch_jitter": 0.0 }
   },
   "jingles": {
     "heal_jingle": { "path": "res://assets/audio/jingles/heal_jingle.ogg", "bus": "SFX", "pause_bgm": true },

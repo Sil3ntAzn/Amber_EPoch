@@ -344,7 +344,8 @@ func handle_defeat() -> bool:
 func _on_party_leveled_up(party_index: int, new_level: int, _stat_gains: Dictionary) -> void:
 	if player_battler != null and (player_battler.party_index == party_index or (player_battler.party_index < 0 and party_index == 0)):
 		player_battler.show_callout("LEVEL UP! LV.%d!" % new_level, Color(0.50, 0.98, 0.78))
-		BattleSFX.play_cue("level_up", self)
+		# Official Pokémon level_up fanfare is timed to the EXP bar hitting 100% inside LevelUpUI
+		# (avoid firing a premature duplicate chime on KO frame 0 over the faint cry).
 
 
 func _on_party_evolution_prevented(party_index: int, reason: String) -> void:

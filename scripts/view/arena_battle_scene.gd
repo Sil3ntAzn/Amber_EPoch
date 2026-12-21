@@ -230,6 +230,8 @@ var _bench_slot_widgets: Array[Dictionary] = []
 var _switch_proxy_btn: Button = null
 var _victory_panel: PanelContainer
 var _victory_title_label: Label = null
+var _victory_rewards_label: Label = null
+var _victory_portrait_rect: TextureRect = null
 var _victory_label: Label
 var _victory_continue_btn: Button = null
 const VICTORY_CELEBRATION_BEAT_SEC: float = 1.65
@@ -241,6 +243,7 @@ var _victory_sequence_token: int = 0
 var _pending_wild_ko_exp_res: Dictionary = {}
 var _pending_wild_ko_msg: String = ""
 var _pending_wild_ko_header: String = "★ VICTORY! ★"
+var _pending_victory_summary: Dictionary = {}
 var _wild_ko_post_stun_pending: bool = false
 var last_victory_music_id: String = ""
 var victory_celebration_active: bool = false
@@ -964,13 +967,13 @@ func _process(delta: float) -> void:
 				if is_instance_valid(enemy_animator):
 					enemy_animator.play_faint()
 				if AudioManager != null:
-					AudioManager.play_sfx("faint_drop", 0.0, 0.0, "SFX_BATTLE")
+					AudioManager.play_sfx("pkmn_faint", 0.0, -1.0, "SFX_BATTLE")
 				_run_victory_celebration_sequence(_pending_wild_ko_exp_res, _pending_wild_ko_msg, _pending_wild_ko_header, 0.85)
 	if _victory_continue_lock_timer > 0.0:
 		_victory_continue_lock_timer = maxf(0.0, _victory_continue_lock_timer - unscaled_dt)
 		if _victory_continue_lock_timer <= 0.0 and is_instance_valid(_victory_continue_btn) and _victory_panel != null and _victory_panel.visible:
 			_victory_continue_btn.disabled = false
-			_victory_continue_btn.text = "CONTINUE  [E / ENTER]"
+			_victory_continue_btn.text = "CONTINUE ▼ [E]"
 			_victory_continue_btn.call_deferred("grab_focus")
 	_refresh_ball_quick_throw_slot()
 
@@ -1200,11 +1203,15 @@ func _unhandled_input(event: InputEvent) -> void:
 					if vk.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER]:
 						get_viewport().set_input_as_handled()
 						if _victory_continue_lock_timer <= 0.0 and is_instance_valid(_victory_continue_btn) and not _victory_continue_btn.disabled:
+							if AudioManager != null:
+								AudioManager.play_dialog_advance_sfx()
 							_finish_and_exit_battle(_battle_exit_outcome)
 						return
 		elif event.is_action_pressed("ui_accept") and _victory_panel != null and _victory_panel.visible and not is_instance_valid(active_level_up_ui) and not is_instance_valid(active_paleodex_entry_ui):
 			get_viewport().set_input_as_handled()
 			if _victory_continue_lock_timer <= 0.0 and is_instance_valid(_victory_continue_btn) and not _victory_continue_btn.disabled:
+				if AudioManager != null:
+					AudioManager.play_dialog_advance_sfx()
 				_finish_and_exit_battle(_battle_exit_outcome)
 			return
 		return
@@ -2433,6 +2440,8 @@ func start_battle(payload: Dictionary) -> void:
 
 
 func _start_new_encounter() -> void:
+	if GameState != null and DisplayServer.get_name() != "headless":
+		GameState.defer_post_battle_popups = true
 	_battle_over = false
 	victory_celebration_active = false
 	_victory_sequence_token += 1
@@ -2441,17 +2450,20 @@ func _start_new_encounter() -> void:
 	_pending_wild_ko_exp_res.clear()
 	_pending_wild_ko_msg = ""
 	_pending_wild_ko_header = "★ VICTORY! ★"
+	_pending_victory_summary.clear()
 	last_victory_music_id = ""
 	_used_tactical_swap_this_battle = false
 	_player_kos_this_battle = 0
 	_enemy_ai_timer = 2.4
 	_stat_stage_snapshot_cache.clear()
 	_stat_stage_flash_timers.clear()
+	if is_instance_valid(battle_hud):
+		battle_hud.reset_bottom_bar()
 	if _victory_panel != null:
 		_victory_panel.visible = false
 	if is_instance_valid(_victory_continue_btn):
 		_victory_continue_btn.disabled = false
-		_victory_continue_btn.text = "CONTINUE  [E / ENTER]"
+		_victory_continue_btn.text = "CONTINUE ▼ [E]"
 
 	_active_party_idx = _find_first_alive_party_index()
 	if _active_party_idx < 0:
@@ -3322,7 +3334,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	if AudioManager != null:
 		if is_instance_valid(enemy_battler) and not enemy_battler.species_id.is_empty():
 			AudioManager.play_cry(enemy_battler.species_id, 0.85)
-		AudioManager.play_sfx("faint_drop", 0.0, -1.0, "SFX_BATTLE")
+		AudioManager.play_sfx("pkmn_faint", 0.0, -1.0, "SFX_BATTLE")
 		if not _triple_boss_fusion_id.is_empty():
 			last_victory_music_id = "victory_boss"
 			AudioManager.play_triple_boss_victory_fanfare(_triple_boss_fusion_id)
@@ -3405,30 +3417,61 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	var prize_total: int = int(prize_res.get("total", 0))
 	var is_trainer_mode := str(_battle_context.get("mode", "wild")).strip_edges().to_lower() == "trainer"
 	var opp_trainer_name := str(_battle_context.get("trainer_name", "")).strip_edges()
-	var v_header := ("★ YOU DEFEATED %s! ★" % opp_trainer_name.to_upper()) if (is_trainer_mode and not opp_trainer_name.is_empty()) else "★ VICTORY! ★"
-	var msg := "VICTORY! +%d EXP  |  +%s" % [exp_total, GameState.format_pokedollars(prize_total)]
+	var defeated_sp_name := enemy_battler.display_name if is_instance_valid(enemy_battler) else str(_battle_context.get("species_id", "Opponent")).capitalize()
+	var v_header := ("★ YOU DEFEATED %s! ★" % opp_trainer_name.to_upper()) if (is_trainer_mode and not opp_trainer_name.is_empty()) else ("★ WILD %s FAINTED! ★" % defeated_sp_name.to_upper())
+	var loot_lines: Array[String] = []
+	var msg_parts: Array[String] = []
+	if is_trainer_mode and not opp_trainer_name.is_empty():
+		msg_parts.append("You defeated %s!" % opp_trainer_name)
+	else:
+		msg_parts.append("The wild %s fainted!" % defeated_sp_name)
+	if prize_total > 0:
+		var coin_tag := " (Amulet Coin ×2!)" if bool(prize_res.get("doubled", false)) else ""
+		msg_parts.append("Got %s for winning!%s" % [GameState.format_pokedollars(prize_total), coin_tag])
+	if exp_total > 0:
+		var egg_tag := " (Lucky Egg!)" if bool(exp_res.get("boosted", false)) else ""
+		var party_str := "Your party gained" if GameState.party.size() > 1 else ((str(GameState.party[_active_party_idx].get("display_name", "Your lead")) + " gained") if (_active_party_idx >= 0 and _active_party_idx < GameState.party.size()) else "Gained")
+		msg_parts.append("%s +%d EXP!%s" % [party_str, exp_total, egg_tag])
 	if is_instance_valid(enemy_battler) and enemy_battler.is_alpha:
 		var enc_a: Dictionary = (_battle_context.get("encounter", {}) as Dictionary) if (_battle_context.get("encounter") is Dictionary) else {}
 		var sh_n: int = maxi(1, int(enc_a.get("alpha_relic_shards", _battle_context.get("alpha_relic_shards", 1))))
 		var candy_n := str(enc_a.get("alpha_exp_candy_id", _battle_context.get("alpha_exp_candy_id", "exp_candy_m"))).replace("_", " ").to_upper()
-		msg += "  |  ALPHA LOOT: +%d RELIC SHARD%s + %s!" % [sh_n, "S" if sh_n > 1 else "", candy_n]
+		var alpha_line := "Alpha Loot: +%d Relic Shard%s & %s!" % [sh_n, "s" if sh_n > 1 else "", candy_n]
+		loot_lines.append(alpha_line)
+		msg_parts.append(alpha_line)
 	if is_enemy_stunned_for_catch:
-		msg += "  |  STUNNED — THROW POKÉBALL [C]!"
-	if bool(exp_res.get("boosted", false)):
-		msg += " (Lucky Egg!)"
-	if bool(prize_res.get("doubled", false)):
-		msg += " (Amulet Coin x2!)"
+		msg_parts.append("STUNNED — THROW POKÉBALL [C]!")
 	if GameState != null:
 		var pickup_res := AbilityManager.roll_post_battle_pickup(GameState.party)
 		if bool(pickup_res.get("ok", false)):
 			var p_item := str(pickup_res.get("item_id", "potion"))
 			var p_finder := str(pickup_res.get("finder", "Companion"))
 			GameState.bag[p_item] = int(GameState.bag.get(p_item, 0)) + 1
-			msg += "  |  PICKUP (%s): +%s!" % [p_finder, p_item.replace("_", " ").to_upper()]
+			var pk_line := "%s picked up a %s!" % [p_finder, p_item.replace("_", " ").to_upper()]
+			loot_lines.append(pk_line)
+			msg_parts.append(pk_line)
 			if is_instance_valid(player_battler):
 				AbilityManager.emit_ability_proc(player_battler, "pickup", "+%s" % p_item.replace("_", " ").to_upper())
+	var msg := "  ".join(msg_parts)
 	_set_log(msg)
 	_trigger_post_battle_dialogue(true)
+	var trainer_quote := last_in_battle_defeat_line
+	if trainer_quote.is_empty() and not last_battle_dialogue_lines.is_empty():
+		trainer_quote = str(last_battle_dialogue_lines[0])
+	_pending_victory_summary = {
+		"header_title": v_header,
+		"is_trainer": is_trainer_mode,
+		"trainer_name": opp_trainer_name,
+		"trainer_quote": trainer_quote,
+		"defeated_species_name": defeated_sp_name,
+		"prize_total": prize_total,
+		"prize_doubled": bool(prize_res.get("doubled", false)),
+		"exp_total": exp_total,
+		"exp_boosted": bool(exp_res.get("boosted", false)),
+		"loot_lines": loot_lines,
+		"portrait_species_id": player_battler.species_id if is_instance_valid(player_battler) else "",
+		"portrait_shiny": player_battler.is_shiny if is_instance_valid(player_battler) else false,
+	}
 	if _victory_label != null:
 		_victory_label.text = msg
 
@@ -3437,22 +3480,26 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if is_enemy_stunned_for_catch:
 			# Let the player clearly see the stunned creature & [C] Stun-Catch window before victory summary pops in!
 			_pending_wild_ko_exp_res = exp_res.duplicate(true)
-			_pending_wild_ko_msg = msg.replace("  |  STUNNED — THROW POKÉBALL [C]!", "")
+			_pending_wild_ko_msg = msg.replace("  STUNNED — THROW POKÉBALL [C]!", "")
 			_pending_wild_ko_header = v_header
 			_wild_ko_post_stun_pending = true
 			if _victory_panel != null:
 				_victory_panel.visible = false
 			enqueue_battle_toast("STUNNED! Throw a Poké Ball [C] — or press [ESC] to finish!", Color("#1E1710"), Color("#F4A236"), Color("#FFF4D4"), 3.6)
 		else:
-			enqueue_battle_toast(v_header, Color("#1A1710"), Color("#FFE066"), Color("#FFF8DC"), 2.4)
+			if is_instance_valid(battle_hud):
+				battle_hud.hide_bottom_bar_for_catch_celebration(0.22)
+			enqueue_battle_toast(v_header, Color("#1A1710"), Color("#FFE066"), Color("#FFF8DC"), 2.2)
 			_run_victory_celebration_sequence(exp_res, msg, v_header, VICTORY_CELEBRATION_BEAT_SEC)
 		return
 
 	var should_show_lv_ui := ((show_level_up_ui and DisplayServer.get_name() != "headless") or force_level_up_ui) and exp_total > 0 and _active_party_idx >= 0 and _active_party_idx < GameState.party.size() and not is_enemy_stunned_for_catch
 	if should_show_lv_ui:
+		if is_instance_valid(battle_hud):
+			battle_hud.hide_bottom_bar_for_catch_celebration(0.0)
 		active_level_up_ui = LevelUpUI.new()
 		active_level_up_ui.name = "LevelUpUI"
-		active_level_up_ui.configure(GameState.party[_active_party_idx], exp_res, force_level_up_ui and DisplayServer.get_name() == "headless", null)
+		active_level_up_ui.configure_post_battle(GameState.party, _active_party_idx, exp_res, _pending_victory_summary, force_level_up_ui and DisplayServer.get_name() == "headless", null)
 		active_level_up_ui.dismissed.connect(func() -> void:
 			active_level_up_ui = null
 			_present_victory_panel(msg, 0.0, v_header)
@@ -3463,9 +3510,12 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 
 
 func _run_victory_celebration_sequence(exp_res: Dictionary, msg: String, header_title: String, beat_sec: float) -> void:
-	## Pokémon-style post-KO victory pacing: lets the opponent finish fainting and gives the
-	## official Pokémon Victory Theme opening fanfare room to shine before presenting EXP & Continue.
+	## Authentic Pokémon post-KO victory pacing: hides the battle dock, lets the opponent finish fainting
+	## and gives the official Pokémon Victory Theme opening fanfare room to shine before presenting the
+	## unified Pokémon Party EXP, Stat-Gain & Battle Summary screen!
 	var token := _victory_sequence_token
+	if is_instance_valid(battle_hud):
+		battle_hud.hide_bottom_bar_for_catch_celebration(0.22)
 	if beat_sec > 0.0 and is_inside_tree():
 		await get_tree().create_timer(beat_sec).timeout
 	if not is_inside_tree() or token != _victory_sequence_token or _battle_exit_outcome == "catch":
@@ -3475,11 +3525,16 @@ func _run_victory_celebration_sequence(exp_res: Dictionary, msg: String, header_
 	if should_show_lv_ui:
 		active_level_up_ui = LevelUpUI.new()
 		active_level_up_ui.name = "LevelUpUI"
-		active_level_up_ui.configure(GameState.party[_active_party_idx], exp_res, force_level_up_ui and DisplayServer.get_name() == "headless", null)
+		active_level_up_ui.configure_post_battle(GameState.party, _active_party_idx, exp_res, _pending_victory_summary, force_level_up_ui and DisplayServer.get_name() == "headless", null)
 		active_level_up_ui.dismissed.connect(func() -> void:
 			active_level_up_ui = null
 			if token == _victory_sequence_token:
-				_present_victory_panel(msg, VICTORY_CONTINUE_LOCK_SEC, header_title)
+				# In live gameplay, LevelUpUI already presented the complete Pokémon victory, trainer quote,
+				# prize money, loot, party EXP sweep & stat gains — exit cleanly without a redundant second modal!
+				if DisplayServer.get_name() != "headless" and not force_level_up_ui:
+					_finish_and_exit_battle(_battle_exit_outcome)
+				else:
+					_present_victory_panel(msg, VICTORY_CONTINUE_LOCK_SEC, header_title)
 		)
 		add_child(active_level_up_ui)
 	else:
@@ -3488,32 +3543,52 @@ func _run_victory_celebration_sequence(exp_res: Dictionary, msg: String, header_
 
 func _dismiss_active_battle_tutorials() -> void:
 	if is_instance_valid(battle_tutorial):
-		if battle_tutorial.has_method("skip_tutorial"):
-			battle_tutorial.call("skip_tutorial")
-		elif battle_tutorial.has_method("dismiss"):
-			battle_tutorial.call("dismiss")
-		else:
-			battle_tutorial.visible = false
-			battle_tutorial.queue_free()
+		battle_tutorial.visible = false
+		battle_tutorial.queue_free()
 		battle_tutorial = null
 	if is_instance_valid(battle_tutorial_controller):
-		if battle_tutorial_controller.has_method("skip_tutorial"):
-			battle_tutorial_controller.call("skip_tutorial")
-		elif battle_tutorial_controller.has_method("dismiss"):
-			battle_tutorial_controller.call("dismiss")
-		else:
-			battle_tutorial_controller.visible = false
-			battle_tutorial_controller.queue_free()
+		battle_tutorial_controller.visible = false
+		battle_tutorial_controller.queue_free()
 		battle_tutorial_controller = null
+	set_battle_pause_reason("tutorial", false)
+	if GameState != null:
+		GameState.set_flag("battle_tutorial_complete", true)
 
 
 func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_title: String = "★ VICTORY! ★") -> void:
+	_dismiss_active_battle_tutorials()
+	if is_instance_valid(battle_hud):
+		battle_hud.hide_bottom_bar_for_catch_celebration(0.18 if DisplayServer.get_name() != "headless" else 0.0)
 	if is_instance_valid(_victory_title_label):
 		_victory_title_label.text = header_title
+	if is_instance_valid(_victory_rewards_label):
+		var chips: Array[String] = []
+		var exp_t := int(_pending_victory_summary.get("exp_total", 0))
+		var pr_t := int(_pending_victory_summary.get("prize_total", 0))
+		if exp_t > 0:
+			chips.append("+%d EXP" % exp_t)
+		if pr_t > 0:
+			chips.append("+%s" % GameState.format_pokedollars(pr_t))
+		_victory_rewards_label.text = "  •  ".join(chips)
+	if is_instance_valid(_victory_portrait_rect):
+		var p_sp := str(_pending_victory_summary.get("portrait_species_id", "")).strip_edges().to_lower()
+		if p_sp.is_empty() and is_instance_valid(player_battler):
+			p_sp = player_battler.species_id.to_lower()
+		if not p_sp.is_empty():
+			_victory_portrait_rect.texture = BW2SpriteAtlas.get_species_texture(p_sp)
+			if bool(_pending_victory_summary.get("portrait_shiny", false)):
+				ShinyVisuals.apply_to_canvas_item(_victory_portrait_rect, p_sp, true)
 	if _victory_label != null:
-		_victory_label.text = msg
+		var t_quote := str(_pending_victory_summary.get("trainer_quote", "")).strip_edges()
+		var t_name := str(_pending_victory_summary.get("trainer_name", "")).strip_edges()
+		if not t_quote.is_empty() and not t_name.is_empty() and not msg.contains(t_quote):
+			_victory_label.text = "%s\n%s: \"%s\"" % [msg, t_name, t_quote]
+		else:
+			_victory_label.text = msg
 	if _victory_panel != null:
 		_victory_panel.visible = true
+	if AudioManager != null and (int(_pending_victory_summary.get("prize_total", 0)) > 0 or _battle_exit_outcome == "catch"):
+		AudioManager.play_reward_chime()
 	if is_instance_valid(_victory_continue_btn):
 		var use_lock := continue_lock_sec > 0.0 and ((DisplayServer.get_name() != "headless") or force_victory_pacing_in_headless)
 		if use_lock:
@@ -3523,7 +3598,7 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 		else:
 			_victory_continue_lock_timer = 0.0
 			_victory_continue_btn.disabled = false
-			_victory_continue_btn.text = "CONTINUE  [E / ENTER]"
+			_victory_continue_btn.text = "CONTINUE ▼ [E]"
 			_victory_continue_btn.call_deferred("grab_focus")
 
 
@@ -4963,39 +5038,102 @@ func _build_utility_overlay() -> void:
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(center)
 
+	# Authentic Pokémon Bottom-Anchored Post-Battle Narration & Victory Summary Box
+	# (Carved-Basalt & Aged-Bronze HD-2D Frame — leaves the HD-2D arena & fighters cleanly visible above!)
+	var victory_dock := MarginContainer.new()
+	victory_dock.name = "PokemonVictoryBottomDock"
+	victory_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	victory_dock.offset_top = -82.0
+	victory_dock.offset_bottom = 0.0
+	victory_dock.add_theme_constant_override("margin_left", 10)
+	victory_dock.add_theme_constant_override("margin_right", 10)
+	victory_dock.add_theme_constant_override("margin_bottom", 8)
+	victory_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(victory_dock)
+
 	_victory_panel = PanelContainer.new()
+	_victory_panel.name = "PokemonVictorySummaryBox"
 	_victory_panel.visible = false
-	_victory_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(12, 10, true))
-	center.add_child(_victory_panel)
+	_victory_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_victory_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(11, 8, true))
+	victory_dock.add_child(_victory_panel)
 
 	var v_vbox := VBoxContainer.new()
-	v_vbox.add_theme_constant_override("separation", 6)
+	v_vbox.add_theme_constant_override("separation", 4)
 	_victory_panel.add_child(v_vbox)
+
+	var v_top_row := HBoxContainer.new()
+	v_top_row.add_theme_constant_override("separation", 6)
+	v_vbox.add_child(v_top_row)
 
 	_victory_title_label = Label.new()
 	_victory_title_label.name = "VictoryTitleLabel"
 	_victory_title_label.text = "★ VICTORY! ★"
-	_victory_title_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_victory_title_label.add_theme_font_size_override("font_size", 10)
+	_victory_title_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_victory_title_label.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_victory_title_label.add_theme_font_size_override("font_size", 8)
 	_victory_title_label.add_theme_color_override("font_color", Color("#FFE47A"))
-	v_vbox.add_child(_victory_title_label)
+	_victory_title_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.90))
+	_victory_title_label.add_theme_constant_override("shadow_offset_x", 1)
+	_victory_title_label.add_theme_constant_override("shadow_offset_y", 1)
+	v_top_row.add_child(_victory_title_label)
+
+	_victory_rewards_label = Label.new()
+	_victory_rewards_label.name = "VictoryRewardsChip"
+	_victory_rewards_label.text = ""
+	_victory_rewards_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_victory_rewards_label.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_victory_rewards_label.add_theme_font_size_override("font_size", 6)
+	_victory_rewards_label.add_theme_color_override("font_color", Color("#7CE8B4"))
+	v_top_row.add_child(_victory_rewards_label)
+
+	var v_sep := ColorRect.new()
+	v_sep.custom_minimum_size = Vector2(0.0, 1.0)
+	v_sep.color = Color("#8C6239")
+	v_vbox.add_child(v_sep)
+
+	var v_body_row := HBoxContainer.new()
+	v_body_row.add_theme_constant_override("separation", 8)
+	v_vbox.add_child(v_body_row)
+
+	var v_portrait_frame := PanelContainer.new()
+	v_portrait_frame.custom_minimum_size = Vector2(36.0, 36.0)
+	v_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	v_portrait_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(2, 2, Color("#8C6239")))
+	v_body_row.add_child(v_portrait_frame)
+
+	_victory_portrait_rect = TextureRect.new()
+	_victory_portrait_rect.name = "VictoryPortraitSprite"
+	_victory_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_victory_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_victory_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	v_portrait_frame.add_child(_victory_portrait_rect)
 
 	_victory_label = Label.new()
-	_victory_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_victory_label.add_theme_font_size_override("font_size", 8)
+	_victory_label.name = "VictoryNarrationText"
+	_victory_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_victory_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_victory_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_victory_label.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_victory_label.add_theme_font_size_override("font_size", 7)
 	_victory_label.add_theme_color_override("font_color", Color("#FAF4E6"))
-	v_vbox.add_child(_victory_label)
+	_victory_label.add_theme_color_override("font_shadow_color", Color(0.02, 0.03, 0.06, 0.88))
+	_victory_label.add_theme_constant_override("shadow_offset_x", 1)
+	_victory_label.add_theme_constant_override("shadow_offset_y", 1)
+	v_body_row.add_child(_victory_label)
 
-	var v_btns := HBoxContainer.new()
-	v_btns.alignment = BoxContainer.ALIGNMENT_CENTER
-	v_btns.add_theme_constant_override("separation", 6)
-	v_vbox.add_child(v_btns)
+	var v_btns := VBoxContainer.new()
+	v_btns.alignment = BoxContainer.ALIGNMENT_END
+	v_btns.size_flags_vertical = Control.SIZE_SHRINK_END
+	v_body_row.add_child(v_btns)
 
-	_victory_continue_btn = _make_util_btn("CONTINUE  [E / ENTER]", Color("#2E2314"), Color("#F4A236"))
+	_victory_continue_btn = _make_util_btn("CONTINUE ▼ [E]", Color("#2E2314"), Color("#F4A236"))
 	_victory_continue_btn.name = "VictoryContinueBtn"
 	_victory_continue_btn.focus_mode = Control.FOCUS_ALL
 	_victory_continue_btn.pressed.connect(func() -> void:
 		if _victory_continue_lock_timer <= 0.0:
+			if AudioManager != null:
+				AudioManager.play_dialog_advance_sfx()
 			_finish_and_exit_battle(_battle_exit_outcome)
 	)
 	v_btns.add_child(_victory_continue_btn)
@@ -5851,12 +5989,26 @@ func _on_catch_orb_pressed() -> void:
 	battle_controller._battle_ended = true
 	var dest_txt := "PARTY" if dest_str == "party" else "AMBERBOX"
 	var orb_lbl := CaptureSequence.get_ball_display_name(used_orb_id).to_upper()
-	var msg := "CAUGHT %s (%s)! Sent to %s!" % [str(caught_mon["display_name"]).to_upper(), orb_lbl, dest_txt]
+	var msg := "Gotcha! %s was caught in a %s and sent to %s!" % [str(caught_mon["display_name"]).to_upper(), orb_lbl, dest_txt]
+	_pending_victory_summary = {
+		"header_title": "★ POKÉMON CAUGHT! ★",
+		"is_trainer": false,
+		"trainer_name": "",
+		"trainer_quote": "",
+		"defeated_species_name": str(caught_mon.get("display_name", "")),
+		"prize_total": 0,
+		"prize_doubled": false,
+		"exp_total": 0,
+		"exp_boosted": false,
+		"loot_lines": [],
+		"portrait_species_id": str(caught_mon.get("species_id", "")),
+		"portrait_shiny": bool(caught_mon.get("is_shiny", false)),
+	}
 	GameState.resolve_battle_exit("catch", _battle_context)
 	if bool(caught_mon.get("is_alpha", false)) and not GameState.last_alpha_loot_summary.is_empty():
 		var sh_c := int(GameState.last_alpha_loot_summary.get("relic_shards", 1))
 		var cd_c := str(GameState.last_alpha_loot_summary.get("exp_candy_id", "exp_candy_m")).replace("_", " ").to_upper()
-		msg += "  |  +%d RELIC SHARD%s + %s!" % [sh_c, "S" if sh_c > 1 else "", cd_c]
+		msg += "  Alpha Loot: +%d Relic Shard%s & %s!" % [sh_c, "s" if sh_c > 1 else "", cd_c]
 	_set_log(msg)
 
 	if should_animate_capture:
@@ -5867,7 +6019,7 @@ func _on_catch_orb_pressed() -> void:
 		dex_ui.flow_completed.connect(func(nick: String) -> void:
 			active_paleodex_entry_ui = null
 			var final_name := nick.to_upper() if not nick.is_empty() else str(caught_mon["display_name"]).to_upper()
-			var final_msg := "CAUGHT %s (%s)! Sent to %s!" % [final_name, orb_lbl, dest_txt]
+			var final_msg := "Gotcha! %s was caught in a %s and sent to %s!" % [final_name, orb_lbl, dest_txt]
 			_set_log(final_msg)
 			_present_victory_panel(final_msg, CATCH_CONTINUE_LOCK_SEC, "★ POKÉMON CAUGHT! ★")
 		)
@@ -6257,6 +6409,8 @@ func _finish_and_exit_battle(outcome: String) -> void:
 			GameState.roll_ancient_paradox_wild_drop(enemy_battler.species_id, -1.0, false)
 		GameState.resolve_battle_exit(outcome, _battle_context)
 	GameState.return_from_battle(outcome, "res://scenes/overworld.tscn")
+	if GameState != null and GameState.defer_post_battle_popups:
+		GameState.call_deferred("flush_deferred_post_battle_popups")
 
 
 func _rebuild_bench_switch_strip() -> void:

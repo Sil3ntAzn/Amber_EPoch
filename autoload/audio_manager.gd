@@ -406,6 +406,12 @@ const CLASSIC_JINGLE_IDS: Array[String] = [
 	"low_hp_pulse": "res://assets/audio/sfx/low_hp_pulse.wav",
 	"stadium_crowd_roar": "res://assets/audio/sfx/stadium_crowd_roar.wav",
 	"route_fanfare": "res://assets/audio/sfx/route_fanfare.wav",
+	# Exact Official Pokémon Post-Battle Summary & EXP Cues
+	"pkmn_exp_gain": "res://assets/audio/sfx/pif_bw_exp.wav",
+	"pkmn_exp_full": "res://assets/audio/sfx/pif_expfull.wav",
+	"pkmn_item_level": "res://assets/audio/sfx/pif_itemlevel.wav",
+	"pkmn_dialog_advance": "res://assets/audio/sfx/pif_gui_sel_decision.ogg",
+	"pkmn_faint": "res://assets/audio/sfx/pif_pkmn_faint.ogg",
 }
 
 @export_group("Jingle Registry (Optional explicit overrides)")
@@ -472,6 +478,7 @@ var _bgm_intensity_layer: AudioStreamPlayer = null
 var _jingle_player: AudioStreamPlayer = null
 var _overlay_jingle_player: AudioStreamPlayer = null
 var _overlay_duck_tween: Tween = null
+var _exp_bar_player: AudioStreamPlayer = null
 var _queued_post_catch_victory_id: String = ""
 var _ambient_loop_player: AudioStreamPlayer = null
 var _ambient_loop_tween: Tween = null
@@ -725,6 +732,12 @@ func _setup_jingle_player() -> void:
 	_overlay_jingle_player.process_mode = Node.PROCESS_MODE_ALWAYS
 	_overlay_jingle_player.finished.connect(_on_overlay_jingle_finished)
 	add_child(_overlay_jingle_player)
+
+	_exp_bar_player = AudioStreamPlayer.new()
+	_exp_bar_player.name = "ExpBarSweepPlayer"
+	_exp_bar_player.bus = &"SFX_UI" if AudioServer.get_bus_index("SFX_UI") >= 0 else &"SFX"
+	_exp_bar_player.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(_exp_bar_player)
 
 
 func _setup_sfx_pool() -> void:
@@ -1113,6 +1126,7 @@ func is_victory_music_playing() -> bool:
 
 func stop_jingle() -> void:
 	_queued_post_catch_victory_id = ""
+	stop_exp_bar_sfx()
 	if is_instance_valid(_overlay_duck_tween):
 		_overlay_duck_tween.kill()
 	if is_instance_valid(_overlay_jingle_player) and _overlay_jingle_player.playing:
@@ -2317,6 +2331,72 @@ func play_catch_sfx(cue_id: String, pitch_scale_override: float = 1.0, volume_db
 	if last_catch_sfx_cues.size() > 32:
 		last_catch_sfx_cues.pop_front()
 	return player
+
+
+func start_exp_bar_sfx(pitch_scale: float = 1.0) -> AudioStreamPlayer:
+	## Plays the exact Gen 5 Black/White rising EXP-bar fill sweep (`pif_bw_exp.wav`) cleanly
+	## while party EXP bars animate, gently ducking looping victory music until stop_exp_bar_sfx().
+	if _exp_bar_player == null:
+		_setup_jingle_player()
+	var stream := _resolve_sfx_stream("pkmn_exp_gain")
+	if stream == null or not is_instance_valid(_exp_bar_player):
+		return null
+	if stream is AudioStreamWAV:
+		var wav := stream as AudioStreamWAV
+		if wav.loop_mode == AudioStreamWAV.LOOP_DISABLED and not wav.data.is_empty():
+			var bps: int = 2 if wav.format == AudioStreamWAV.FORMAT_16_BITS else 1
+			var ch: int = 2 if wav.stereo else 1
+			wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+			wav.loop_begin = 0
+			wav.loop_end = int(wav.data.size() / maxi(1, bps * ch))
+	elif stream is AudioStreamOggVorbis:
+		(stream as AudioStreamOggVorbis).loop = true
+	_exp_bar_player.stop()
+	_exp_bar_player.bus = &"SFX_UI" if AudioServer.get_bus_index("SFX_UI") >= 0 else &"SFX"
+	_exp_bar_player.stream = stream
+	_exp_bar_player.volume_db = -2.5
+	_exp_bar_player.pitch_scale = clampf(pitch_scale, 0.8, 1.35)
+	_exp_bar_player.play()
+	if is_instance_valid(_jingle_player) and _jingle_player.playing and active_jingle_id.begins_with("victory_"):
+		if is_inside_tree():
+			if is_instance_valid(_overlay_duck_tween):
+				_overlay_duck_tween.kill()
+			_overlay_duck_tween = create_tween()
+			_overlay_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_overlay_duck_tween.tween_property(_jingle_player, "volume_db", JINGLE_BASE_DB - 3.0, 0.10).set_trans(Tween.TRANS_SINE)
+		else:
+			_jingle_player.volume_db = JINGLE_BASE_DB - 3.0
+	return _exp_bar_player
+
+
+func stop_exp_bar_sfx() -> void:
+	if is_instance_valid(_exp_bar_player) and _exp_bar_player.playing:
+		_exp_bar_player.stop()
+	if is_instance_valid(_jingle_player) and _jingle_player.playing and active_jingle_id.begins_with("victory_") and (not is_instance_valid(_overlay_jingle_player) or not _overlay_jingle_player.playing):
+		if is_inside_tree():
+			if is_instance_valid(_overlay_duck_tween):
+				_overlay_duck_tween.kill()
+			_overlay_duck_tween = create_tween()
+			_overlay_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+			_overlay_duck_tween.tween_property(_jingle_player, "volume_db", JINGLE_BASE_DB, 0.20).set_trans(Tween.TRANS_SINE)
+		else:
+			_jingle_player.volume_db = JINGLE_BASE_DB
+
+
+func play_exp_full_ding() -> AudioStreamPlayer:
+	## Exact Pokémon EXP-bar-full ding (`pif_expfull.wav`) right before the Level-Up fanfare!
+	stop_exp_bar_sfx()
+	return play_sfx("pkmn_exp_full", 0.0, -1.0, "SFX_UI")
+
+
+func play_dialog_advance_sfx() -> AudioStreamPlayer:
+	## Exact Pokémon battle dialogue-box A-button advance blip (`pif_gui_sel_decision.ogg`).
+	return play_sfx("pkmn_dialog_advance", 0.0, -2.0, "SFX_UI")
+
+
+func play_reward_chime() -> AudioStreamPlayer:
+	## Exact Pokémon prize-money / move-learned / item-received chime (`pif_itemlevel.wav`).
+	return play_sfx("pkmn_item_level", 0.0, -1.5, "SFX_UI")
 
 
 func play_catch_fanfare(follow_with_victory_id: String = "victory_wild") -> AudioStreamPlayer:
