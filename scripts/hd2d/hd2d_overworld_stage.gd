@@ -30,6 +30,7 @@ var _follower_antic_last_emote: String = ""
 var _npc_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "is_trainer", "excl_label", "indicator", "base_facing", "glance_phase" }
 var _sprocket_ambush_pairs: Array[Dictionary] = [] # { "node2d", "root", "grunt_a", "grunt_b", "alert_cue", "indicator" }
 var _route1_vex_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "indicator" }
+var _rival_walkup_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "indicator" }
 var _amber_capsule_pairs: Array[Dictionary] = [] # { "node2d", "root", "sprite", "base_y", "phase" }
 var _campsite_pairs: Array[Dictionary] = [] # { "node2d", "root", "flame_sp", "fire_light", "party_bbs", "phase" }
 var _bike_heist_pairs: Array[Dictionary] = [] # { "node2d", "root", "grunt_a", "grunt_b", "bike_sp", "indicator" }
@@ -1195,9 +1196,8 @@ func _build_buildings_and_world_props() -> void:
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(18.875, 0.0, 20.625), 180.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(24.25, 0.0, 21.125), 180.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(31.75, 0.0, 7.625), 180.0))
-		# Expedition Supply Crates tucked neatly beside West flank of Lab, Med-Bay, Player's House & Pier!
+		# Expedition Supply Crates tucked neatly beside West flank of Lab, Player's House & Pier!
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(18.4, 0.0, 10.9), 12.0))
-		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(30.4, 0.0, 13.5), 16.0))
 		# Firmly grounded on the front-west yard lawn beside Player's House foundation (never peeking high off the back corner!)
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(8.38, 0.0, 25.18), 10.0))
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(37.2, 0.0, 6.8), -22.0))
@@ -1345,7 +1345,7 @@ func _build_buildings_and_world_props() -> void:
 		for oti in range(ob_trees.size()):
 			var otd: Dictionary = ob_trees[oti]
 			_spawn_tracked_tree(str(otd["style"]), otd["pos"] as Vector3, float(otd["scale"]), 620 + oti)
-		for ofp in [Vector3(13.2, 0.0, 25.8), Vector3(30.8, 0.0, 25.8), Vector3(14.5, 0.0, 10.6), Vector3(29.5, 0.0, 10.6)]:
+		for ofp in [Vector3(6.8, 0.0, 28.0), Vector3(33.2, 0.0, 25.2), Vector3(14.5, 0.0, 10.6), Vector3(29.5, 0.0, 10.6)]:
 			add_child(HD2DEnvironment.build_3d_fern_or_tree(ofp, false, 1.18))
 		var ob_shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(22.0, 5.4, 15.0), 2.8, 7.0, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.92, 0.76), 0.11)
 		add_child(ob_shaft)
@@ -1681,13 +1681,13 @@ static func get_playable_decorative_trees(zone_id: String) -> Array[Dictionary]:
 	match zone_id:
 		"basalt_haven":
 			return [
-				{ "style": "cycad_palm", "pos": Vector3(5.4, 0.0, 8.9), "scale": 1.04 },
+				{ "style": "cycad_palm", "pos": Vector3(3.4, 0.0, 5.4), "scale": 1.04 },
 				{ "style": "triassic_broadleaf", "pos": Vector3(15.75, 0.0, 8.75), "scale": 0.96 },
 				{ "style": "triassic_pine", "pos": Vector3(26.3, 0.0, 7.2), "scale": 1.00 },
 				{ "style": "cycad_palm", "pos": Vector3(5.6, 0.0, 19.9), "scale": 1.06 },
 				{ "style": "triassic_broadleaf", "pos": Vector3(28.5, 0.0, 28.2), "scale": 1.02 },
 				{ "style": "cycad_palm", "pos": Vector3(4.2, 0.0, 26.8), "scale": 1.05 },
-				{ "style": "triassic_pine", "pos": Vector3(39.2, 0.0, 24.2), "scale": 1.00 },
+				{ "style": "triassic_pine", "pos": Vector3(39.2, 0.0, 25.4), "scale": 1.00 },
 			]
 		"route_1":
 			return [
@@ -1701,7 +1701,7 @@ static func get_playable_decorative_trees(zone_id: String) -> Array[Dictionary]:
 		"ochrebasin":
 			return [
 				{ "style": "cycad_palm", "pos": Vector3(5.6, 0.0, 13.5), "scale": 1.06 },
-				{ "style": "triassic_broadleaf", "pos": Vector3(38.4, 0.0, 13.5), "scale": 1.04 },
+				{ "style": "triassic_broadleaf", "pos": Vector3(39.8, 0.0, 7.2), "scale": 1.04 },
 				{ "style": "triassic_pine", "pos": Vector3(6.2, 0.0, 24.0), "scale": 1.04 },
 				{ "style": "cycad_palm", "pos": Vector3(37.8, 0.0, 24.0), "scale": 1.06 },
 			]
@@ -1715,11 +1715,15 @@ static func get_zone_clearance_obstacles(zone_id: String) -> Dictionary:
 			return {
 				"playable_bounds": Rect2(2.0, 2.0, 40.0, 27.8),
 				"buildings": [
-					Rect2(19.0, 10.15, 6.0, 4.2),   # ValenciusLab main body
-					Rect2(24.75, 8.75, 2.65, 3.25), # Lab East Greenhouse wing
-					Rect2(31.55, 12.4, 5.4, 4.2),   # BasaltMedBay
-					Rect2(8.6, 22.85, 4.8, 3.8),    # PlayerHouse
-					Rect2(31.6, 24.225, 4.8, 3.8),  # RivalVexHouse
+					Rect2(19.0, 10.15, 6.0, 4.2),    # ValenciusLab main body
+					Rect2(24.75, 8.75, 2.65, 3.25),  # Lab East Greenhouse wing
+					Rect2(3.0, 6.75, 4.5, 3.125),    # NeighborCottageNW (Mira's Cottage)
+					Rect2(30.25, 11.375, 4.5, 3.125),# NeighborCottageNE (Elder Marlo's House)
+					Rect2(36.75, 10.125, 4.5, 3.125),# CoveViewCottage
+					Rect2(36.75, 17.25, 4.5, 3.125), # CartographerCottageE
+					Rect2(17.5, 23.0, 4.5, 3.125),   # VillageGreenCottage (Baker Bramble's House)
+					Rect2(8.6, 22.85, 4.8, 3.8),     # PlayerHouse
+					Rect2(31.6, 24.225, 4.8, 3.8),   # RivalVexHouse
 				],
 				"fences": [
 					Rect2(28.0, 5.85, 12.3, 0.45),  # North-East Overlook Railings
@@ -2214,6 +2218,8 @@ func _build_dynamic_actors() -> void:
 
 	# 3. Shaded Sprite3D NPCs & Trainers with crisp Pokémon '!' Exclamation Popups
 	_npc_pairs.clear()
+	_route1_vex_pairs.clear()
+	_rival_walkup_pairs.clear()
 	_chonk_pairs.clear()
 	_chonk_roadblock_pairs.clear()
 	var ysort := zone_ref.ysort_entities
@@ -2423,6 +2429,32 @@ func _build_dynamic_actors() -> void:
 					"root": vex_root,
 					"billboard": vbb,
 					"indicator": v_ind,
+				})
+				n_idx += 1
+			elif ch is RivalVexOverworldEncounter:
+				var rv_enc := ch as RivalVexOverworldEncounter
+				var rv_root := Node3D.new()
+				rv_root.name = "HD2DRivalVexEncounter_" + rv_enc.name
+				rv_root.position = _map_2d(rv_enc.actor_2d_pos)
+				rv_root.visible = rv_enc.is_actor_visible()
+				add_child(rv_root)
+
+				var rv_bb := HD2DSpriteBillboard.new()
+				rv_bb.name = "RivalVexWalkupBillboard"
+				if not rv_bb.set_character_role("rival", 1.44):
+					rv_bb.set_character_role("ace_trainer", 1.44)
+				rv_bb.position = Vector3.ZERO
+				rv_bb.set_facing_dir(rv_enc.actor_facing)
+				rv_root.add_child(rv_bb)
+
+				var rv_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color("#FFB84D"))
+				var rv_ind := NPCInteractionIndicator.wrap_indicator(rv_root, rv_cue, 1.94, 0.08, 5.5, float(n_idx))
+
+				_rival_walkup_pairs.append({
+					"node2d": rv_enc,
+					"root": rv_root,
+					"billboard": rv_bb,
+					"indicator": rv_ind,
 				})
 				n_idx += 1
 			elif ch is PaleoBikeQuest:
@@ -4435,10 +4467,31 @@ func _sync_all_actors(delta: float) -> void:
 		v_node.refresh_spawn_state()
 		var show_v := v_node.is_encounter_active()
 		v_root.visible = show_v
+		v_root.position = _map_2d(v_node.position)
+		var v_bb := vex_entry.get("billboard") as HD2DSpriteBillboard
+		if is_instance_valid(v_bb) and show_v:
+			v_bb.update_walk(v_node.actor_facing, v_node.actor_is_walking, false, delta)
 		var v_ind := vex_entry.get("indicator") as NPCInteractionIndicator
 		if is_instance_valid(v_ind):
 			var dlg_open_v := NPCInteractionIndicator.is_npc_dialogue_active(v_node, zone_ref.player)
-			v_ind.update_indicator(delta, _anim_t, show_v, dlg_open_v)
+			v_ind.update_indicator(delta, _anim_t, show_v and not v_node.actor_is_walking, dlg_open_v)
+
+	for rv_entry: Dictionary in _rival_walkup_pairs:
+		var rv_node := rv_entry.get("node2d") as RivalVexOverworldEncounter
+		var rv_root := rv_entry.get("root") as Node3D
+		if not is_instance_valid(rv_node) or not is_instance_valid(rv_root):
+			continue
+		rv_node.refresh_spawn_state()
+		var show_rv := rv_node.is_actor_visible()
+		rv_root.visible = show_rv
+		rv_root.position = _map_2d(rv_node.actor_2d_pos)
+		var rv_bb := rv_entry.get("billboard") as HD2DSpriteBillboard
+		if is_instance_valid(rv_bb) and show_rv:
+			rv_bb.update_walk(rv_node.actor_facing, rv_node.actor_is_walking, rv_node.actor_is_running, delta)
+		var rv_ind := rv_entry.get("indicator") as NPCInteractionIndicator
+		if is_instance_valid(rv_ind):
+			var dlg_open_rv := NPCInteractionIndicator.is_npc_dialogue_active(rv_node, zone_ref.player)
+			rv_ind.update_indicator(delta, _anim_t, rv_node.should_show_alert_cue(), dlg_open_rv)
 
 	for pk_entry: Dictionary in _amber_capsule_pairs:
 		var pk_node: Variant = pk_entry.get("node2d")

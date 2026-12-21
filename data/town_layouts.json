@@ -23,20 +23,20 @@
     {
       "zone_id": "basalt_haven",
       "display_name": "Basalt Haven",
-      "subtitle": "Southwest Harbor Metropolis",
+      "subtitle": "Peaceful Starter Village • Von Valencius Lab",
       "scene_path": "res://scenes/overworld/basalt_haven.tscn",
       "act": 1,
       "era": "Triassic",
       "biome_palette": "triassic_town",
       "map_tiles": [44, 32],
       "buildings": [
-        { "prefab": "FerryDock.tscn", "title": "BASALT FERRY DOCK", "pos": [568, 108], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Basalt Harbor Ferry Dock — Coastal sailings to Tideglass Cove." },
-        { "prefab": "ApricornSmithy.tscn", "title": "APRICORN POKEBALL SMITHY", "pos": [144, 232], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Apricorn Pokeball Smithy — Hand-forged Fast, Lure, Heavy & Moon Balls." },
-        { "prefab": "Mart.tscn", "title": "HARBOR MART", "pos": [256, 232], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Basalt Harbor Mart — Balls, Potions, Repels & Provisions." },
-        { "prefab": "MedBay.tscn", "title": "BASALT MED-BAY", "pos": [548, 232], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Amber-Core Med-Bay — Free Healing & AmberBox Terminal." },
-        { "prefab": "CottageSmall.tscn", "title": "STEW CHEF'S COTTAGE", "pos": [176, 396], "interior": "res://scenes/interiors/player_house_f1_interior.tscn", "sign": "Stew Chef's Cottage — Hearty Mesozoic Stew tips & berry pairings." },
-        { "prefab": "CottageSmall.tscn", "title": "TYPE-CHART COTTAGE", "pos": [352, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Type-Chart Cottage — Study elemental matchups & dual-type defenses." },
-        { "prefab": "CottageSmall.tscn", "title": "HARBOR COTTAGE", "pos": [544, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Harbor Sailor's Cottage — Tales of Tideglass Cove's reefs." }
+        { "prefab": "PlayerHouse.tscn", "title": "PLAYER'S HOUSE", "pos": [176, 396], "interior": "res://scenes/interiors/player_house_f1_interior.tscn", "sign": "Player's House — Mom heals your entire party for free!" },
+        { "prefab": "RivalHouse.tscn", "title": "VEX'S HOUSE", "pos": [544, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Vex's House — Training notes and battle gear clutter the desk." },
+        { "prefab": "CottageSmall.tscn", "title": "MIRA'S COTTAGE", "pos": [84, 158], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Mira's Cottage — Warm garden home near the Western Spring Pond." },
+        { "prefab": "CottageSmall.tscn", "title": "BAKER BRAMBLE'S HOUSE", "pos": [316, 418], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Baker Bramble's House — Fresh berry tarts and friendly neighborhood chatter." },
+        { "prefab": "CottageSmall.tscn", "title": "ELDER MARLO'S HOUSE", "pos": [520, 232], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Elder Marlo's House — Stories of the ancient Triassic Kindle Isles." },
+        { "prefab": "CottageSmall.tscn", "title": "COVE-VIEW COTTAGE", "pos": [624, 212], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Cove-View Cottage — Overlooks the tranquil northern fishing pier." },
+        { "prefab": "CottageSmall.tscn", "title": "CARTOGRAPHER'S COTTAGE", "pos": [624, 326], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Cartographer's Cottage — Hand-drawn maps of every Kindle Isles route." }
       ]
     },
     {
@@ -50,10 +50,11 @@
       "map_tiles": [44, 32],
       "buildings": [
         { "prefab": "ArenaBasalt.tscn", "title": "BASALT STADIUM (TRIAL I)", "pos": [352, 132], "interior": "res://overworld/interiors/apex_trial_1.tscn", "trial_id": "trial_01_taro", "sign": "Basalt Stadium — Apex Trial I led by Warden Taro (Rock / Fire)." },
-        { "prefab": "MedBay.tscn", "title": "OCHRE BASIN MED-BAY", "pos": [188, 212], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Ochre Basin Med-Bay — Free Partner Restoration & Research Board." },
-        { "prefab": "Mart.tscn", "title": "OCHRE BASIN MART", "pos": [516, 212], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Ochre Basin Tech-Mart — Stock up before entering Amber Spine Pass." },
-        { "prefab": "ExcavationGuildhouse.tscn", "title": "PALEO-EXCAVATION GUILD", "pos": [188, 368], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Paleo-Excavation Guildhouse — Amber Spine Pass digging permits & chisels." },
-        { "prefab": "CottageSmall.tscn", "title": "FOSSIL APPRAISER'S HOUSE", "pos": [516, 368], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Fossil Appraiser's House — Identify amber specimens & rare relics." }
+        { "prefab": "MedBay.tscn", "title": "OCHRE BASIN MED-BAY", "pos": [216, 212], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Ochre Basin Med-Bay — Free Partner Restoration & Research Board." },
+        { "prefab": "Mart.tscn", "title": "OCHRE BASIN MART", "pos": [488, 212], "interior": "res://overworld/interiors/tech_mart_interior.tscn", "sign": "Ochre Basin Tech-Mart — Stock up before entering Amber Spine Pass." },
+        { "prefab": "ExcavationGuildhouse.tscn", "title": "PALEO-EXCAVATION GUILD", "pos": [196, 336], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Paleo-Excavation Guildhouse — Amber Spine Pass digging permits & chisels." },
+        { "prefab": "CottageSmall.tscn", "title": "FOSSIL APPRAISER'S HOUSE", "pos": [508, 336], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Fossil Appraiser's House — Identify amber specimens & rare relics." },
+        { "prefab": "ApricornSmithy.tscn", "title": "APRICORN POKEBALL SMITHY", "pos": [612, 226], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Apricorn Pokeball Smithy — Hand-forged Fast, Lure, Heavy & Moon Balls." }
       ]
     },
     {

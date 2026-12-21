@@ -346,3 +346,7 @@ dialogue_by_act = { 1: ["SPARKCRAG GUILDHALL (Fuse Crucible Courtyard) — Elder
 [node name="GagF11Sign" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(364, 396)
 gag_type = 5
+
+[node name="GagChronoCommuter" parent="YSortEntities" instance=ExtResource("gag_interact")]
+position = Vector2(374, 306)
+gag_type = 1

@@ -314,3 +314,9 @@ ambush_id = "r5_foongus"
 species_id = "foongus"
 level = 32
 habitat = "coastal_lagoon"
+
+[node name="TideglassPaleodexBoatman" type="Area2D" parent="YSortEntities"]
+position = Vector2(676, 388)
+texture_filter = 1
+script = ExtResource("homage_ev")
+event_kind = 2

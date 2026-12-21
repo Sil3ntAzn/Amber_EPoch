@@ -100,7 +100,7 @@ static func get_bark(dialogue_id: String) -> String:
 				return "Meet me past the north arch—let's test our starters!"
 			return "Next time, my team won't drop a single round."
 		"basalt_town_scout":
-			return "The Amber-Core Med-Bay heals your whole team for free."
+			return "Mom heals your team at home—Ochrebasin north has the first Med-Bay!"
 		"basalt_botanist":
 			return "Fresh Oran-Sap Berries and Sweet Amber-Honey!"
 		"basalt_old_angler":
@@ -188,7 +188,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 		"basalt_town_scout":
 			return {
 				"id": key,
-				"speaker": "Scout Elena",
+				"speaker": "Neighbor Elena",
 				"role_hint": "scout_female",
 				"stage": "town",
 				"allow_bark": true,
@@ -196,7 +196,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 				"triggers_battle": false,
 				"battle_id": "",
 				"lines": PackedStringArray([
-					"If your partner gets roughed up on Route 1, swing by the domed Med-Bay. Their 2F Lounge even has a Sparring Ring!",
+					"If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy.",
 				]),
 			}
 
@@ -293,8 +293,8 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 		"basalt_directory_sign":
 			var act := GameState.get_current_story_act() if GameState != null else 1
 			var dir_lines := PackedStringArray([
-				"BASALT HAVEN — Where Ancient Sparks Awaken.",
-				"North: Von Valencius Lab | NW: Route 1 Arch | NE: Med-Bay & Fishing Pier.",
+				"BASALT HAVEN — A Peaceful Starter Village Where Ancient Sparks Awaken.",
+				"North: Von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Vex's Homes.",
 			])
 			if act == 2:
 				dir_lines = PackedStringArray([

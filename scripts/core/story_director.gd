@@ -254,37 +254,10 @@ static func _add_story_trigger(
 
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> int:
-	var count := 0
-	var cx := float(zone.map_tiles_w) * 8.0
-	var cy := float(zone.map_tiles_h) * 8.0
-	# Rival Vex waiting outside Professor Von Valencius's Lab (Act 1)
-	if _add_story_npc(
-		zone,
-		"StoryNPC_VexBasaltHaven",
-		"Rival Vex",
-		"vex",
-		Vector2(488.0, 408.0),
-		COLOR_VEX,
-		{
-			1: [
-				"Professor Von Valencius is already waiting straight north of the plaza in the 2-story Lab—hurry up before he starts without us!",
-			],
-			2: [
-				"Don't bother lecturing me about pacing. The Syndicate is already tapping Jurassic relays while the Council debates.",
-			],
-			3: [
-				"I used to think nobody else cared what the amber took. Meet me up at Stormcrest—we finish this together.",
-			],
-			4: [
-				"Basalt Haven feels quieter now. If you want a real rematch, you know where to find me at the Citadel.",
-			],
-		},
-		{},
-		GameState.StoryFlags.ACT1_VEX_OUTSIDE_SEEN,
-		"rival_vex"
-	) != null:
-		count += 1
-	return count
+	# Rival Vex walk-up encounters (RivalVexMorningGreeting + StoryNPC_VexBasaltHaven) are
+	# mounted directly in scenes/overworld/basalt_haven.tscn so zero duplicate Vex sprites spawn!
+	var _z := zone
+	return 0
 
 
 static func _populate_route_1(zone: OverworldZone2D) -> int:
@@ -401,26 +374,16 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 3. Rival Vex Sparkcrag Rematch Beat
-	if _add_story_npc(
-		zone,
-		"StoryNPC_VexSparkcrag",
-		"Rival Vex",
-		"vex",
-		Vector2(cx + 12.0, cy + 44.0),
-		COLOR_VEX,
-		{
-			1: [
-				"You beat Taro? Good. Don't let one emblem make you soft—Caldera Flats is crawling with Syndicate enforcers.",
-				"I'm heading north alone. You still have a home waiting in Basalt Haven; I've got nothing left to lose.",
-			],
-			2: [
-				"Tch... fine. Maybe you really can keep pace. Let's see if you survive Admin Korr.",
-			],
-		},
-		{},
-		GameState.StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE
-	) != null:
+	# 3. Rival Vex Sparkcrag Walk-Up Boulevard Rematch Encounter!
+	if zone.ysort_entities.get_node_or_null("StoryNPC_VexSparkcrag") == null:
+		var vex_sc := RivalVexOverworldEncounter.new()
+		vex_sc.name = "StoryNPC_VexSparkcrag"
+		vex_sc.encounter_mode = "sparkcrag_boulevard_rematch"
+		vex_sc.position = Vector2(cx, cy + 54.0)
+		vex_sc.trigger_box_size = Vector2(128.0, 42.0)
+		vex_sc.actor_home_pos = Vector2(cx + 34.0, cy + 44.0)
+		vex_sc.post_clear_pos = Vector2(cx + 34.0, cy + 44.0)
+		zone.ysort_entities.add_child(vex_sc)
 		count += 1
 	return count
 

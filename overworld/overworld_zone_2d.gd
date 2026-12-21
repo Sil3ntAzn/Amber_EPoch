@@ -1210,16 +1210,20 @@ func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
 	# 4. Winding North-West Lane up to Route 1 Gate & Warp (176, 16 -> tx 10..11)
 	paint_road_rect.call(10, 2, 11, 10)
 	paint_road_rect.call(11, 10, 12, 17)
-	# 5. Organic South-West Path down to Player's House front mat (176, 412 -> tx 10..11, ty 25..26)
+	# 5. Organic South-West Path down to Player's House (176, 412) & Baker Bramble's House (316, 440)
 	paint_road_rect.call(10, 18, 11, 26)
 	paint_road_rect.call(11, 24, 20, 25)
 	paint_road_rect.call(19, 20, 21, 25)
-	# 6. Staggered South-East Path to Rival Vex's House front mat (528, 412 -> tx 32..33, ty 25..26)
-	paint_road_rect.call(21, 25, 33, 26)
+	paint_road_rect.call(18, 26, 22, 27)
+	# 5b. Garden lane west to Mira's Cottage front porch (84, 180 -> tx 5..10, ty 10..11)
+	paint_road_rect.call(5, 10, 10, 11)
+	# 6. Staggered South-East Path to Rival Vex's House (544, 440) & Cartographer's Cottage (624, 348)
+	paint_road_rect.call(21, 26, 35, 27)
 	paint_road_rect.call(31, 17, 32, 22)
 	paint_road_rect.call(32, 21, 33, 26)
-	# 7. Winding East Avenue up to Basalt Med-Bay door (548, 260) & Scenic Overlook Terrace (tx 28..39, ty 6..9)
-	paint_road_rect.call(33, 16, 35, 18)
+	paint_road_rect.call(33, 21, 39, 22)
+	# 7. Winding East Avenue up to Elder Marlo's House (520, 254), Cove-View Cottage (624, 234) & Scenic Overlook Terrace
+	paint_road_rect.call(32, 15, 39, 16)
 	paint_road_rect.call(28, 11, 29, 17)
 	paint_road_rect.call(29, 8, 30, 12)
 	paint_road_rect.call(28, 6, 39, 9)
@@ -1981,9 +1985,8 @@ func _build_map_boundaries() -> void:
 		# Interactive Wooden Park Benches flanking Ammonite Courtyard & Scenic Overlook (1:1 with HD-2D benches!)
 		# Each BenchInteractable provides its own Layer 2 solid collider AND smooth [E] sit/stand!
 		_mount_basalt_haven_benches()
-		# Solid Wooden Supply Crates beside West flank of Lab, Med-Bay & Player's House
+		# Solid Wooden Supply Crates beside West flank of Lab & Player's House
 		_add_rect_to_body(prop_body, Rect2(284.0, 166.0, 20.0, 16.0))
-		_add_rect_to_body(prop_body, Rect2(490.0, 240.0, 20.0, 16.0))
 		_add_rect_to_body(prop_body, Rect2(122.0, 356.0, 20.0, 16.0))
 		# Solid 2D Colliders matching Von Valencius Lab's East Greenhouse Wing, Exterior Dressing & Amber-Core Relay Box!
 		_add_rect_to_body(prop_body, Rect2(396.0, 140.0, 42.0, 52.0))

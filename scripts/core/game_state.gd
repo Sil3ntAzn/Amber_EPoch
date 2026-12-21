@@ -4952,6 +4952,8 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"syndicate_hq_grunt_west_defeated",
 	"syndicate_hq_grunt_east_defeated",
 	"syndicate_hq_exec_cleared",
+	"act1_vex_town_greeting_done",
+	"act1_vex_town_battle_done",
 ]
 
 
@@ -13260,6 +13262,41 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"accent_color": Color(1.0, 0.56, 0.24),
 					"lines": PackedStringArray([
 						"Not bad, %s! Next time I won't hold back—see you on Route 1!" % get_player_display_name(),
+					]),
+				}
+		if ctx_trainer_id == "rival_vex_basalt_departure":
+			mark_trainer_defeated(ctx_trainer_id, false)
+			set_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, true, false)
+			set_flag(StoryFlags.ACT1_VEX_OUTSIDE_SEEN, true, false)
+			heal_full_party(false)
+			record_story_event("vex_basalt_departure_won")
+			if not has_cutscene_played("vex_basalt_departure_post_battle"):
+				pending_post_battle_dialogue = {
+					"cutscene_id": "vex_basalt_departure_post_battle",
+					"speaker": "Rival Vex",
+					"portrait_id": "vex",
+					"accent_color": Color(1.0, 0.72, 0.28),
+					"jingle": "heal",
+					"lines": PackedStringArray([
+						"Whoa—you and your partner already click like pros, %s!" % get_player_display_name(),
+						"Here, let me patch up your team before you step onto Route 1. Don't forget Mom heals you at home anytime, and Ochrebasin's Med-Bay is just past Cycad Trail!",
+					]),
+				}
+		if ctx_trainer_id == "rival_vex_sparkcrag_rematch":
+			mark_trainer_defeated(ctx_trainer_id, false)
+			set_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, true, false)
+			heal_full_party(false)
+			record_story_event("vex_sparkcrag_rematch_won")
+			if not has_cutscene_played("vex_sparkcrag_rematch_post_battle"):
+				pending_post_battle_dialogue = {
+					"cutscene_id": "vex_sparkcrag_rematch_post_battle",
+					"speaker": "Rival Vex",
+					"portrait_id": "vex",
+					"accent_color": Color(1.0, 0.72, 0.28),
+					"jingle": "heal",
+					"lines": PackedStringArray([
+						"Tch... okay, you earned that Basalt Emblem fair and square, %s!" % get_player_display_name(),
+						"Let me top off your team—keep your guard up inside Obsidian Syndicate HQ and out in Caldera Flats!",
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_route1_exit":

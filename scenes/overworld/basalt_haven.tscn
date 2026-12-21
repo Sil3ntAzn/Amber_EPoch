@@ -1,7 +1,6 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=20 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
-[ext_resource type="Script" path="res://scripts/world/mechanics/OverworldHomageEvent2D.gd" id="homage_ev"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
 [ext_resource type="Script" path="res://scripts/world/overworld_warp.gd" id="warp"]
 [ext_resource type="Script" path="res://overworld/overworld_building.gd" id="building"]
@@ -10,16 +9,12 @@
 [ext_resource type="Script" path="res://overworld/dynamic_lore_npc.gd" id="lore"]
 [ext_resource type="Script" path="res://overworld/berry_tree.gd" id="berry"]
 [ext_resource type="Script" path="res://overworld/berry_soil_patch.gd" id="soil"]
-[ext_resource type="Script" path="res://overworld/berry_stall_npc.gd" id="stall"]
 [ext_resource type="Script" path="res://overworld/bench_interactable.gd" id="bench"]
 [ext_resource type="Script" path="res://overworld/fishing_angler_npc.gd" id="angler"]
 [ext_resource type="Script" path="res://overworld/route1_professor_intercept.gd" id="intercept"]
 [ext_resource type="Script" path="res://overworld/ambient_town_creature.gd" id="ambcritter"]
-[ext_resource type="Script" path="res://overworld/flavor_prop_interactable.gd" id="flavor"]
-[ext_resource type="PackedScene" path="res://scenes/world/buildings/ApricornSmithy.tscn" id="apricorn_smithy"]
-[ext_resource type="PackedScene" path="res://scenes/world/buildings/FerryDock.tscn" id="ferry_dock"]
-[ext_resource type="PackedScene" path="res://scenes/world/mechanics/ChonkEncounter.tscn" id="chonk_encounter"]
-[ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CottageSmall.tscn" id="cottage_small"]
+[ext_resource type="Script" path="res://overworld/rival_vex_overworld_encounter.gd" id="rival_enc"]
 
 [sub_resource type="RectangleShape2D" id="Rect_1"]
 size = Vector2(48, 24)
@@ -126,35 +121,40 @@ enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["Warm steam fogs the conservatory glass—rare Triassic ferns and amber saplings are thriving inside."], 2: ["Warm steam fogs the conservatory glass—rare Triassic ferns and amber saplings are thriving inside."], 3: ["Warm steam fogs the conservatory glass—rare Triassic ferns and amber saplings are thriving inside."] }
 
-[node name="BasaltMedBay" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(548, 232)
-script = ExtResource("building")
-building_preset = "med_bay"
-building_id = "basalt_med_bay"
-building_title = "AMBER-CORE MED-BAY"
-interior_scene_path = "res://overworld/interiors/med_bay_interior.tscn"
-exit_tile_offset = Vector2(0, 22)
-hologram_icon = "med"
+[node name="NeighborCottageNW" parent="YSortEntities" instance=ExtResource("cottage_small")]
+position = Vector2(84, 158)
+building_id = "basalt_cottage_nw"
+building_title = "MIRA'S COTTAGE"
+plaque_short_label = "MIRA'S HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
-[node name="MedBayPorchBench" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(514, 239)
-script = ExtResource("bench")
-bench_id = "basalt_medbay_porch_bench"
-seat_facing = Vector2(0, 1)
-stand_up_offset = Vector2(0, 16)
-follower_seat_offset = Vector2(-20, 4)
-draw_2d_bench = false
+[node name="NeighborCottageNE" parent="YSortEntities" instance=ExtResource("cottage_small")]
+position = Vector2(520, 232)
+building_id = "basalt_cottage_ne"
+building_title = "ELDER MARLO'S HOUSE"
+plaque_short_label = "ELDER'S HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
-[node name="MedBayStoneSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(598, 222)
-script = ExtResource("lore")
-npc_id = "basalt_medbay_sign"
-dialogue_id = "basalt_medbay_sign"
-npc_name = "AMBER-CORE MED-BAY SIGN"
-prop_style = "signpost"
-enable_ambient_bark = false
-flag_override_dialogue = {}
-dialogue_by_act = { 1: ["Amber-Core Med-Bay — Free Partner Restoration (1F) & Kindle Guild Lounge (2F)."], 2: ["Amber-Core Med-Bay — Free Partner Restoration (1F) & Kindle Guild Lounge (2F)."], 3: ["Amber-Core Med-Bay — Free Partner Restoration (1F) & Kindle Guild Lounge (2F)."] }
+[node name="CoveViewCottage" parent="YSortEntities" instance=ExtResource("cottage_small")]
+position = Vector2(624, 212)
+building_id = "basalt_cottage_cove"
+building_title = "COVE-VIEW COTTAGE"
+plaque_short_label = "COVE COTTAGE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="CartographerCottageE" parent="YSortEntities" instance=ExtResource("cottage_small")]
+position = Vector2(624, 326)
+building_id = "basalt_cottage_east"
+building_title = "CARTOGRAPHER'S COTTAGE"
+plaque_short_label = "EAST COTTAGE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="VillageGreenCottage" parent="YSortEntities" instance=ExtResource("cottage_small")]
+position = Vector2(316, 418)
+building_id = "basalt_cottage_green"
+building_title = "BAKER BRAMBLE'S HOUSE"
+plaque_short_label = "VILLAGE HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="PlayerHouse" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(176, 396)
@@ -211,18 +211,7 @@ dialogue_id = "basalt_directory_sign"
 npc_name = "BASALT HAVEN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
-dialogue_by_act = { 1: ["BASALT HAVEN — Where Ancient Sparks Awaken.", "North: Von Valencius Lab | NW: Route 1 Arch | NE: Med-Bay & Fishing Pier."], 2: ["BASALT HAVEN — Bring newly excavated fossils back to Von Valencius's Revival Matrix anytime!"], 3: ["BASALT HAVEN — Look north from the Scenic Overlook: the Epoch Citadel awaits your challenge!"] }
-
-[node name="StoryNPC_VexBasaltHaven" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(220, 186)
-script = ExtResource("lore")
-npc_id = "rival_vex"
-dialogue_id = "rival_vex"
-npc_name = "Rival Vex"
-prop_style = "npc"
-enable_ambient_bark = true
-character_role_hint = "vex"
-flag_to_set_on_read = "act1_vex_outside_seen"
+dialogue_by_act = { 1: ["BASALT HAVEN — A Peaceful Starter Village Where Ancient Sparks Awaken.", "North: Von Valencius Lab | NW: Route 1 Arch | NE: Coastal Fishing Pier | South: Player's & Vex's Homes."], 2: ["BASALT HAVEN — Bring newly excavated fossils back to Von Valencius's Revival Matrix anytime!"], 3: ["BASALT HAVEN — Look north from the Scenic Overlook: the Epoch Citadel awaits your challenge!"] }
 
 [node name="BasaltYoungster" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(282, 284)
@@ -239,41 +228,31 @@ position = Vector2(484, 294)
 script = ExtResource("lore")
 npc_id = "basalt_town_scout"
 dialogue_id = "basalt_town_scout"
-npc_name = "Scout Elena"
+npc_name = "Neighbor Elena"
 prop_style = "npc"
 enable_ambient_bark = true
 character_role_hint = "scout_female"
-dialogue_by_act = { 1: ["If your partner gets roughed up on Route 1, swing by the domed Med-Bay. Their 2F Lounge even has a Sparring Ring!"] }
+dialogue_by_act = { 1: ["If your partner gets tired on Route 1, Mom always heals your whole team for free at home! Once you reach Ochrebasin up north, you'll find the first Med-Bay, Berry Stall, and Apricorn Smithy."] }
 
 [node name="OranSapTreeBasalt" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(364, 388)
+position = Vector2(426, 366)
 script = ExtResource("berry")
 tree_id = "tree_basalt_haven_oran_01"
 berry_id = "oran_sap_berry"
 
 [node name="BasaltSoilPlot01" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(424, 382)
+position = Vector2(440, 296)
 script = ExtResource("soil")
 plot_id = "plot_basalt_haven_01"
 berry_id = "oran_sap_berry"
 initial_stage = 0
 
 [node name="BasaltSoilPlot02" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(212, 296)
+position = Vector2(228, 286)
 script = ExtResource("soil")
 plot_id = "plot_basalt_haven_02"
 berry_id = "cinder_pecha_berry"
 initial_stage = 0
-
-[node name="BotanistBerryStall" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(436, 336)
-script = ExtResource("stall")
-npc_id = "basalt_botanist"
-dialogue_id = "basalt_botanist"
-stall_id = "basalt_berry_stall"
-botanist_name = "Botanist Tala"
-stall_title = "BASALT BERRY & SAP STALL"
-facing_dir = Vector2(0, 1)
 
 [node name="OldAnglerBram" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(544, 106)
@@ -344,67 +323,18 @@ elevation_m = 0.0
 sprite_height_m = 0.82
 flavor_lines = PackedStringArray("A bright Cycadwing flutters around the potting bench beside Prof. Von Valencius's sunlit conservatory!", "Cycadwing chirps excitedly as warm grow-lamp light gleams off the Lab greenhouse glass.")
 
-[node name="BasaltApricornSmithy" parent="YSortEntities" instance=ExtResource("apricorn_smithy")]
-position = Vector2(606, 316)
-building_preset = "custom"
-building_id = "basalt_apricorn_smithy"
-building_title = "APRICORN POKEBALL SMITHY"
-plaque_short_label = "APRICORN SMITHY"
-interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+[node name="RivalVexMorningGreeting" type="Area2D" parent="YSortEntities"]
+position = Vector2(228, 414)
+script = ExtResource("rival_enc")
+encounter_mode = "basalt_morning_greeting"
+trigger_box_size = Vector2(74, 46)
+actor_home_pos = Vector2(246, 412)
+post_clear_pos = Vector2(246, 412)
 
-[node name="BasaltApricornSmithySign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(548, 312)
-script = ExtResource("lore")
-npc_id = "basalt_apricorn_smithy_sign"
-dialogue_id = "basalt_apricorn_smithy_sign"
-npc_name = "APRICORN SMITHY SIGN"
-prop_style = "signpost"
-enable_ambient_bark = false
-flag_override_dialogue = {}
-dialogue_by_act = { 1: ["APRICORN POKEBALL SMITHY — Hand-forges all 7 canonical Apricorn Pokeballs (Fast, Level, Lure, Heavy, Love, Friend & Moon)!"] }
-
-[node name="BasaltFerryDock" parent="YSortEntities" instance=ExtResource("ferry_dock")]
-position = Vector2(636, 152)
-building_preset = "custom"
-building_id = "basalt_ferry_dock"
-building_title = "BASALT HARBOR FERRY DOCK"
-plaque_short_label = "FERRY DOCK"
-footprint_size = Vector2(68, 44)
-interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
-
-[node name="BasaltAmberBoxKiosk" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(474, 214)
-script = ExtResource("lore")
-npc_id = "basalt_amberbox_kiosk"
-dialogue_id = "basalt_amberbox_kiosk"
-npc_name = "AMBERBOX STORAGE KIOSK"
-prop_style = "holo_kiosk"
-enable_ambient_bark = false
-flag_override_dialogue = {}
-dialogue_by_act = { 1: ["AMBERBOX TERMINAL — Deposit, withdraw, or organize up to 16 boxes of revived Mesozoic partners from any harbor kiosk!"] }
-
-[node name="ChonkEncounterBasalt" parent="YSortEntities" instance=ExtResource("chonk_encounter")]
-position = Vector2(396, 408)
-encounter_level = 25
-capture_flag = "chonk_2_0_caught"
-
-[node name="ChonkNoticeSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(372, 414)
-script = ExtResource("lore")
-npc_id = "basalt_chonk_notice_sign"
-dialogue_id = "basalt_chonk_notice_sign"
-npc_name = "TINY WOODEN SIGN"
-prop_style = "signpost"
-enable_ambient_bark = false
-flag_override_dialogue = {}
-dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."], 2: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."], 3: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."] }
-
-[node name="GagChronoCommuter" parent="YSortEntities" instance=ExtResource("gag_interact")]
-position = Vector2(516, 152)
-gag_type = 1
-
-[node name="BasaltPaleodexBoatman" type="Area2D" parent="YSortEntities"]
-position = Vector2(612, 208)
-texture_filter = 1
-script = ExtResource("homage_ev")
-event_kind = 2
+[node name="StoryNPC_VexBasaltHaven" type="Area2D" parent="YSortEntities"]
+position = Vector2(184, 218)
+script = ExtResource("rival_enc")
+encounter_mode = "basalt_departure_battle"
+trigger_box_size = Vector2(118, 44)
+actor_home_pos = Vector2(228, 224)
+post_clear_pos = Vector2(500, 424)

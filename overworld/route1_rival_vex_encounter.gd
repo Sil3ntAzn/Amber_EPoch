@@ -27,6 +27,8 @@ const INPUT_LOCKOUT_SEC: float = 0.25
 
 var sight_area: Area2D = null
 var vex_sprite: BW2CharacterSprite = null
+var actor_facing: Vector2 = Vector2.DOWN
+var actor_is_walking: bool = false
 
 var _is_active_encounter: bool = false
 var _is_running: bool = false
@@ -174,8 +176,58 @@ func trigger_encounter(player: OverworldPlayer = null) -> Dictionary:
 		return { "ok": true, "battle_context": ctx }
 
 	_build_dialogue_lines()
-	_open_dialogue_ui()
+	_walk_up_to_player_then_open_dialogue()
 	return { "ok": true, "dialogue_open": true }
+
+
+func _walk_up_to_player_then_open_dialogue() -> void:
+	# Pop classic '!' emote over the player & smoothly walk Rival Vex up to face them!
+	if is_instance_valid(_active_player) and is_inside_tree():
+		var z: Node = get_parent()
+		while z != null and not (z is OverworldZone2D):
+			z = z.get_parent()
+		if z is OverworldZone2D:
+			var stage := (z as OverworldZone2D).hd2d_stage
+			if is_instance_valid(stage) and is_instance_valid(stage.player_billboard):
+				var cd := (z as Node).get_node_or_null("CutsceneDirector") as CutsceneDirector
+				if cd == null:
+					cd = CutsceneDirector.new()
+					cd.name = "CutsceneDirector"
+					z.add_child(cd)
+				cd.spawn_emote_above_3d(stage.player_billboard, "!", 0.95, 1.88)
+
+		var target_delta := _active_player.global_position - global_position
+		if target_delta.length() > 26.0:
+			var face_dir := Vector2.DOWN if absf(target_delta.y) >= absf(target_delta.x) else (Vector2.RIGHT if target_delta.x > 0.0 else Vector2.LEFT)
+			if target_delta.y < 0.0 and absf(target_delta.y) >= absf(target_delta.x):
+				face_dir = Vector2.UP
+			_active_player.set_facing(-face_dir)
+			var stop_pos := _active_player.global_position - face_dir * 22.0
+			await get_tree().create_timer(0.28).timeout
+			actor_is_walking = true
+			while is_inside_tree():
+				var diff := stop_pos - global_position
+				var dist := diff.length()
+				if dist <= 2.5:
+					global_position = stop_pos
+					break
+				var dir := diff / dist
+				actor_facing = Vector2.RIGHT if absf(dir.x) > absf(dir.y) and dir.x > 0.0 else (Vector2.LEFT if absf(dir.x) > absf(dir.y) else (Vector2.DOWN if dir.y >= 0.0 else Vector2.UP))
+				if is_instance_valid(vex_sprite):
+					vex_sprite.set_facing_dir(actor_facing)
+				var dt := get_process_delta_time()
+				if dt <= 0.0:
+					dt = 1.0 / 60.0
+				global_position += dir * minf(dist, 104.0 * dt)
+				await get_tree().process_frame
+			actor_is_walking = false
+		var final_dir := _active_player.global_position - global_position
+		if final_dir.length() > 1.0:
+			actor_facing = Vector2.RIGHT if absf(final_dir.x) > absf(final_dir.y) and final_dir.x > 0.0 else (Vector2.LEFT if absf(final_dir.x) > absf(final_dir.y) else (Vector2.DOWN if final_dir.y >= 0.0 else Vector2.UP))
+			if is_instance_valid(vex_sprite):
+				vex_sprite.set_facing_dir(actor_facing)
+			_active_player.set_facing(-actor_facing)
+	_open_dialogue_ui()
 
 
 func _build_dialogue_lines() -> void:

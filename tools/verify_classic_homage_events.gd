@@ -218,14 +218,14 @@ func _test_volo_and_phase2() -> bool:
 
 func _test_paleodex_haxorus() -> bool:
 	GameState.reset_new_game(false)
-	var bh_ps := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
-	var bh := bh_ps.instantiate()
-	add_child(bh)
+	var tc_ps := load("res://scenes/overworld/tideglass_cove.tscn") as PackedScene
+	var tc := tc_ps.instantiate()
+	add_child(tc)
 	await get_tree().process_frame
 
-	var bm := bh.get_node_or_null("YSortEntities/BasaltPaleodexBoatman") as OverworldHomageEvent2D
-	if not _check(bm != null, "BasaltPaleodexBoatman missing in basalt_haven.tscn"):
-		bh.queue_free()
+	var bm := tc.get_node_or_null("YSortEntities/TideglassPaleodexBoatman") as OverworldHomageEvent2D
+	if not _check(bm != null, "TideglassPaleodexBoatman missing in tideglass_cove.tscn"):
+		tc.queue_free()
 		return false
 	bm.perform_scene_change = false
 
@@ -239,7 +239,7 @@ func _test_paleodex_haxorus() -> bool:
 	ok = ok and _check(GameState.is_regional_paleodex_complete(), "is_regional_paleodex_complete() must return true")
 	var unlocked := bm.interact(null, "accept")
 	ok = ok and _check(bool(unlocked.get("warped", false)) and str(unlocked.get("target_scene", "")).ends_with("AmberPreserveSanctuary.tscn"), "Boatman must unlock AmberPreserveSanctuary.tscn")
-	bh.queue_free()
+	tc.queue_free()
 
 	# Verify AmberPreserveSanctuary Shiny Haxorus
 	var sanct_ps := load("res://scenes/pois/AmberPreserveSanctuary.tscn") as PackedScene

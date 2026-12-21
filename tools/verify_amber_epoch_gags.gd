@@ -204,7 +204,7 @@ func _run() -> void:
 	# 5. Verify all 7 Quick Placement Map locations (6 overworld zones + Noticeboard inside Hearthstone Mess Hall)
 	var scene_checks: Array[Dictionary] = [
 		{ "path": "res://scenes/overworld/caldera_flats.tscn", "node": "GagLavaFisherman", "type": AmberEpochGagInteractable.GagType.LAVA_FISHERMAN },
-		{ "path": "res://scenes/overworld/basalt_haven.tscn", "node": "GagChronoCommuter", "type": AmberEpochGagInteractable.GagType.CHRONO_COMMUTER },
+		{ "path": "res://scenes/overworld/sparkcrag_city.tscn", "node": "GagChronoCommuter", "type": AmberEpochGagInteractable.GagType.CHRONO_COMMUTER },
 		{ "path": "res://scenes/overworld/ochrebasin.tscn", "node": "GagShadyFossilSalesman", "type": AmberEpochGagInteractable.GagType.SHADY_FOSSIL_SALESMAN },
 		{ "path": "res://scenes/overworld/route_1.tscn", "node": "GagPrehistoricJoey", "type": AmberEpochGagInteractable.GagType.PREHISTORIC_JOEY },
 		{ "path": "res://scenes/overworld/stormcrest_highlands.tscn", "node": "GagDefinitelyJustARock", "type": AmberEpochGagInteractable.GagType.DEFINITELY_JUST_A_ROCK },

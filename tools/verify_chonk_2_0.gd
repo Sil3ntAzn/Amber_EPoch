@@ -446,22 +446,22 @@ func _run() -> void:
 	r1.queue_free()
 	await get_tree().process_frame
 
-	# 11. ChonkEncounter in Basalt Haven still works with updated Cinnamoroll sprite & Gluttony/Sweet Strawberry
+	# 11. ChonkEncounter relocated to Ochrebasin still works with updated Cinnamoroll sprite & Gluttony/Sweet Strawberry
 	GameState.reset_for_new_game(false)
-	var bh_ps := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
-	if bh_ps != null:
-		var bh := bh_ps.instantiate()
-		add_child(bh)
+	var ob_ps := load("res://scenes/overworld/ochrebasin.tscn") as PackedScene
+	if ob_ps != null:
+		var ob := ob_ps.instantiate()
+		add_child(ob)
 		await get_tree().process_frame
 		await get_tree().process_frame
-		var bh_chonk := bh.find_child("ChonkEncounterBasalt", true, false) as ChonkEncounter
-		var hd2d_bb := bh.find_child("HD2DChonk_ChonkEncounterBasalt", true, false) as Node3D
-		var chonk_sign := bh.find_child("ChonkNoticeSign", true, false) as DynamicLoreNPC
+		var ob_chonk := ob.find_child("ChonkEncounterOchre", true, false) as ChonkEncounter
+		var hd2d_bb := ob.find_child("HD2DChonk_ChonkEncounterOchre", true, false) as Node3D
+		var chonk_sign := ob.find_child("ChonkNoticeSign", true, false) as DynamicLoreNPC
 		_assert_ok(
-			bh_chonk != null and bh_chonk.position == Vector2(396, 408) and hd2d_bb != null and hd2d_bb.visible and chonk_sign != null,
-			"Basalt Haven mounts ChonkEncounterBasalt & NOTICE sign with live 3D HD-2D billboard"
+			ob_chonk != null and ob_chonk.position == Vector2(606, 312) and hd2d_bb != null and hd2d_bb.visible and chonk_sign != null,
+			"Ochrebasin mounts relocated ChonkEncounterOchre & NOTICE sign with live 3D HD-2D billboard"
 		)
-		bh.queue_free()
+		ob.queue_free()
 		await get_tree().process_frame
 
 	print("----------------------------------------------------------------------")

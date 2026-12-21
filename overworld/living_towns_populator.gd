@@ -121,40 +121,36 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
-	# Signature moment 1: Resting Tricerock outside Apricorn Pokeball Smithy!
-	_add_dino(zone, "BasaltSmithyTricerock", "tricerock", "Smithy Tricerock", Vector2(654.0, 336.0), "nap",
-		PackedVector2Array([Vector2(654.0, 336.0)]), 14.0, false,
-		PackedStringArray(["A sturdy Tricerock naps contentedly beside the warm Apricorn Smithy hearth!", "Its basalt frill glows softly in the amber forge-light."]))
-	# Signature moment 2: Dockworkers by the Ferry Dock + AmberBox Tech
-	_add_walker(zone, "BasaltDockworkerA", "Dockhand Corin", "reef_diver", Vector2(582.0, 174.0),
-		PackedVector2Array([Vector2(568.0, 174.0), Vector2(616.0, 174.0), Vector2(616.0, 198.0)]), "crests", "Basalt Haven",
-		"[mood=happy]Loading fresh Apricorn crates onto the Tideglass Cove express ferry!", 24.0)
-	_add_walker(zone, "BasaltHarborVillager", "AmberBox Tech Tova", "paleo_tech_guy", Vector2(468.0, 292.0),
-		PackedVector2Array([Vector2(462.0, 292.0), Vector2(512.0, 292.0), Vector2(512.0, 318.0)]), "follower", "Basalt Haven",
-		"[mood=happy]Paleo-Tech AmberBox grids are synced! Drop by the eastern Smithy whenever you harvest Apricorns!", 22.0)
+	# Classic Starter Village life: napping village Tricerock, friendly neighbors & kids strolling cozy house lanes!
+	_add_dino(zone, "BasaltVillageTricerock", "tricerock", "Village Tricerock", Vector2(258.0, 366.0), "nap",
+		PackedVector2Array([Vector2(258.0, 366.0)]), 14.0, false,
+		PackedStringArray(["A sleepy Tricerock sunbathes on the cozy village green beside Baker Bramble's House!", "Its warm basalt frill hums peacefully in the Basalt Haven morning breeze."]))
+	_add_walker(zone, "BasaltNeighborNora", "Neighbor Nora", "trial_guide", Vector2(246.0, 424.0),
+		PackedVector2Array([Vector2(228.0, 424.0), Vector2(272.0, 424.0)]), "follower", "Basalt Haven",
+		"[mood=happy]Morning! If your partner ever gets tired on Route 1, Mom always cooks up a meal and heals your whole team for free at home!", 20.0)
+	_add_walker(zone, "BasaltCoveNeighbor", "Villager Corin", "reef_diver", Vector2(468.0, 152.0),
+		PackedVector2Array([Vector2(458.0, 152.0), Vector2(536.0, 152.0)]), "crests", "Basalt Haven",
+		"[mood=happy]Nothing beats the sea breeze from our quiet starter-village fishing pier—Old Angler Bram's been casting out there since sunrise!", 22.0)
 
-	# Infinite Fusion-style Splicer researcher, curious kid & skeptical elder reacting to fused followers!
-	_add_persona_walker(zone, "BasaltSplicerScout", "Splicer Intern Kiki", "splicer_geek", Vector2(352.0, 264.0),
+	# Infinite Fusion-style Splicer researcher, curious kid & elder strolling near the cottages!
+	_add_persona_walker(zone, "BasaltSplicerScout", "Lab Intern Kiki", "splicer_geek", Vector2(352.0, 264.0),
 		PackedVector2Array([Vector2(338.0, 264.0), Vector2(366.0, 264.0)]), "splicer_researcher", "Basalt Haven", 18.0)
 	_add_persona_walker(zone, "BasaltCuriousKid", "Sprout Kid Pip", "youngster", Vector2(268.0, 304.0),
 		PackedVector2Array([Vector2(256.0, 304.0), Vector2(288.0, 304.0)]), "curious_kid", "Basalt Haven", 24.0)
-	_add_persona_walker(zone, "BasaltSkepticalElder", "Elder Marlo", "campfire_lorekeeper", Vector2(436.0, 314.0),
-		PackedVector2Array([Vector2(426.0, 314.0), Vector2(456.0, 314.0)]), "skeptical_elder", "Basalt Haven", 16.0)
+	_add_persona_walker(zone, "BasaltSkepticalElder", "Elder Marlo", "campfire_lorekeeper", Vector2(516.0, 264.0),
+		PackedVector2Array([Vector2(492.0, 264.0), Vector2(548.0, 264.0)]), "skeptical_elder", "Basalt Haven", 16.0)
 
-	# Environmental props: Apricorn/ore barrels, chimney smoke, coastal shore foam & moored boat
-	_add_prop(zone, "BasaltSmithyBarrels", "apricorn_ore_barrels", Vector2(654.0, 314.0))
-	_add_prop(zone, "BasaltDockBarrels", "apricorn_ore_barrels", Vector2(656.0, 172.0))
-	_add_prop(zone, "BasaltSmithySmoke", "chimney_smoke", Vector2(624.0, 246.0))
+	# Peaceful coastal starter-village touches: gentle shore foam, buoy & moored skiff!
 	_add_prop(zone, "BasaltCoveFoam", "shore_foam", Vector2(512.0, 82.0))
 	_add_prop(zone, "BasaltCoveBuoy", "harbor_buoy", Vector2(496.0, 56.0))
 	_add_prop(zone, "BasaltCoveBoat", "harbor_boat", Vector2(616.0, 62.0))
 
-	_add_notice_board(zone, Vector2(388.0, 248.0), "Basalt Haven", "Southwest Harbor & Apricorn Smithy",
-		"Bring harvested Apricorns to the eastern Smithy to craft Fast, Heavy, Moon & Friend Balls!",
-		"Harbor rumor: Express ferries connect Basalt Haven directly to Tideglass Cove once the northern strait opens.",
-		"Basalt Haven Harbor salutes a veteran of the Kindle Isles circuit!",
+	_add_notice_board(zone, Vector2(388.0, 248.0), "Basalt Haven", "Peaceful Starter Village • Von Valencius Lab",
+		"Visit Prof. Von Valencius's Lab for your first partner! Mom heals your whole party at home—and Ochrebasin north of Route 1 has the first Med-Bay, Berry Stall & Apricorn Smithy.",
+		"Keep an eye out for Rival Vex on the village lanes before heading north onto Route 1!",
+		"Basalt Haven cheers proudly for its hometown hero of the Kindle Isles circuit!",
 		"apex_trial_1_cleared",
-		PackedStringArray(["Von Valencius Lab", "Med-Bay", "Apricorn Smithy", "Harbor Ferry Dock", "AmberBox Kiosk"]))
+		PackedStringArray(["Von Valencius Lab", "Player's House", "Rival Vex's House", "Village Cottages", "Fishing Pier"]))
 	_add_sky_gliders(zone, "seabird", 2)
 
 
@@ -173,12 +169,15 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 		PackedVector2Array([Vector2(304.0, 366.0), Vector2(342.0, 366.0)]), 16.0, false,
 		PackedStringArray(["A tough Ankylith thumps its armored tail against the warm sandstone plaza!", "Guild crews rely on Ankylith to test rock-wall stability."]))
 
+	_add_prop(zone, "OchreSmithyBarrels", "apricorn_ore_barrels", Vector2(656.0, 238.0))
+	_add_prop(zone, "OchreSmithySmoke", "chimney_smoke", Vector2(628.0, 168.0))
+
 	_add_notice_board(zone, Vector2(388.0, 268.0), "Ochre Basin", "The Basin Crossroads • Trial I",
-		"Excavation Tip: Tap [1] Chisel for precision digs and [2] Sledge only on dense basalt layers!",
+		"First Hub Tip: Rest at the Med-Bay, grab your Amber-Gourd Pail from Botanist Tala's Berry Stall, and forge Apricorn Pokeballs at the SW Smithy!",
 		"Warden Taro's Basalt Stadium looms to the north—Water and Grass partners counter his Rock/Fire squad.",
 		"Bulletin: Challenger conquered Warden Taro's Basalt Stadium and earned Apex Crest I!",
 		"apex_trial_1_cleared",
-		PackedStringArray(["Basalt Stadium", "Paleo-Excavation Guild", "Med-Bay", "Tech-Mart", "Fossil Appraiser"]))
+		PackedStringArray(["Basalt Stadium", "Med-Bay", "Tech-Mart", "Berry & Sap Stall", "Apricorn Smithy", "Paleo-Excavation Guild"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 
 

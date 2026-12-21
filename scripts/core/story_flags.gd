@@ -78,6 +78,8 @@ static func get_gym_guide_gift_flag(trial_id_str: String) -> String:
 const ACT1_BEDROOM_TV_SEEN := "act1_bedroom_tv_seen"
 const ACT1_MOM_GEAR_GIVEN := "act1_mom_gear_given"
 const ACT1_VEX_OUTSIDE_SEEN := "act1_vex_outside_seen"
+const ACT1_VEX_TOWN_GREETING_DONE := "act1_vex_town_greeting_done"
+const ACT1_VEX_TOWN_BATTLE_DONE := "act1_vex_town_battle_done"
 const ACT1_LAB_SERA_TREMOR_SEEN := "act1_lab_sera_tremor_seen"
 const ACT1_IGNISAUR_ROAR_SEEN := "act1_ignisaur_roar_seen"
 const ACT1_ROUTE1_GRUNTS_SEEN := "act1_route1_grunts_seen"
@@ -202,6 +204,8 @@ static func get_act_flags(act: int) -> PackedStringArray:
 				ACT1_BEDROOM_TV_SEEN,
 				ACT1_MOM_GEAR_GIVEN,
 				ACT1_VEX_OUTSIDE_SEEN,
+				ACT1_VEX_TOWN_GREETING_DONE,
+				ACT1_VEX_TOWN_BATTLE_DONE,
 				ACT1_LAB_SERA_TREMOR_SEEN,
 				ACT1_IGNISAUR_ROAR_SEEN,
 				ACT1_ROUTE1_GRUNTS_SEEN,
