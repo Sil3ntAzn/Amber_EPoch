@@ -10,5 +10,6 @@ sanctuary_id = "sanctuary_caldera_arch"
 legendary_species_id = "tyranitar"
 boss_level = 80
 cave_theme = "volcanic"
+biome_layout_override = "volcanic_magma_cavern"
 arena_hazard_preset = "caldera_vents"
 fallback_exit_scene = "res://scenes/overworld/fusion_basalt_isles.tscn"

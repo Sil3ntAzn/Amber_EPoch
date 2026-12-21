@@ -82,9 +82,20 @@ func _build_landmark_geometry() -> void:
 	# Glowing Molten Caldera Abyss far below the Rimwatch Peak!
 	add_plane(stage_root, Vector2(46.0, 40.0), Vector3(0.0, -2.8, -4.0), lava_mat)
 
-	# Stepped Obsidian & Carved-Masonry Summit Ridge Plateau
-	add_cyl(stage_root, 6.2, 7.0, 1.4, 14, Vector3(0.0, -0.7, -0.4), summit_mat)
-	add_cyl(stage_root, 4.4, 4.8, 0.28, 24, Vector3(0.0, 0.14, -1.6), crag_mat)
+	# Stepped Obsidian & Carved-Masonry Summit Ridge Plateau + Glowing Bronze Rim Ring
+	add_cyl(stage_root, 6.2, 7.0, 1.4, 24, Vector3(0.0, -0.7, -0.4), summit_mat)
+	add_cyl(stage_root, 4.4, 4.8, 0.28, 32, Vector3(0.0, 0.14, -1.6), make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#5A6478"), Vector3(4.0, 4.0, 1.0), 0.82))
+	var b_rim := MeshInstance3D.new()
+	var brtm := TorusMesh.new()
+	brtm.inner_radius = 4.28
+	brtm.outer_radius = 4.46
+	brtm.rings = 32
+	brtm.ring_segments = 8
+	b_rim.mesh = brtm
+	b_rim.position = Vector3(0.0, 0.28, -1.6)
+	b_rim.material_override = bronze_mat
+	stage_root.add_child(b_rim)
+	add_omni(stage_root, Vector3(0.0, 2.6, -1.0), Color("#A6D8FF"), 1.35, 10.5)
 
 	# Jagged Basalt Spire Teeth framing the Caldera Rim
 	for side: float in [-1.0, 1.0]:
@@ -118,28 +129,35 @@ func _build_landmark_geometry() -> void:
 	add_brazier(stage_root, Vector3(4.1, 0.0, 0.6), Color("#54F09E"), 1.35)
 	add_brazier(stage_root, Vector3(3.6, 0.0, -3.4), Color("#FFE24A"), 1.35)
 
-	# Whipping Gale Rain & Static Storm Particles!
+	# Whipping Gale Rain & Static Storm Particles (slim pixel-art rain droplets — zero thick white bars!)
+	var drop_img := Image.create(4, 12, false, Image.FORMAT_RGBA8)
+	drop_img.fill(Color(0, 0, 0, 0))
+	for ry in range(12):
+		var ra := 0.22 + (float(ry) / 11.0) * 0.68
+		drop_img.set_pixel(1, ry, Color(0.76, 0.94, 1.0, ra))
+		drop_img.set_pixel(2, ry, Color(0.90, 0.98, 1.0, ra * 0.55))
+	var drop_tex := ImageTexture.create_from_image(drop_img)
+
 	_storm_particles = GPUParticles3D.new()
 	_storm_particles.position = Vector3(0.0, 3.8, -1.2)
-	_storm_particles.amount = 64
-	_storm_particles.lifetime = 1.4
+	_storm_particles.amount = 54
+	_storm_particles.lifetime = 1.2
 	_storm_particles.preprocess = 0.8
 	var pm := ParticleProcessMaterial.new()
 	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
 	pm.emission_box_extents = Vector3(7.6, 2.8, 5.2)
-	pm.gravity = Vector3(-5.8, -4.6, 0.0)
-	pm.initial_velocity_min = 2.4
-	pm.initial_velocity_max = 4.8
+	pm.gravity = Vector3(-5.8, -5.2, 0.0)
+	pm.initial_velocity_min = 2.8
+	pm.initial_velocity_max = 5.2
 	_storm_particles.process_material = pm
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.08, 0.34)
+	qm.size = Vector2(0.055, 0.30)
 	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = Color(0.68, 0.94, 1.0, 0.72)
-	rmat.emission_enabled = true
-	rmat.emission = Color("#74E8FF")
-	rmat.emission_energy_multiplier = 1.6
+	rmat.albedo_texture = drop_tex
+	rmat.albedo_color = Color(0.76, 0.94, 1.0, 0.58)
+	rmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	rmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	rmat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	rmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	qm.material = rmat
 	_storm_particles.draw_pass_1 = qm

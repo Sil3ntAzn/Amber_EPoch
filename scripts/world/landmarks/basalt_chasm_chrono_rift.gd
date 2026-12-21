@@ -244,7 +244,7 @@ func _setup_player_and_camera() -> void:
 	add_child(spawns)
 	var entry := Marker2D.new()
 	entry.name = "EntrySpawn"
-	entry.position = Vector2(192, 190)
+	entry.position = Vector2(192, 174)
 	spawns.add_child(entry)
 
 	player = OverworldPlayer.new()

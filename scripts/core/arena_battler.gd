@@ -227,6 +227,12 @@ var _tectonic_move_timer: float = 0.0
 var _tectonic_empowered: bool = false
 var _amber_carapace_ready: bool = false
 var _disguise_broken: bool = false
+var _unburden_active: bool = false
+var _shed_skin_timer: float = 0.0
+var _cycad_bloom_timer: float = 0.0
+var _pickup_used_this_battle: bool = false
+var _berserk_armed: bool = true
+var _last_consumed_item_id: String = ""
 
 # 13 Original Legendary signature ability runtime timers & once-per-battle flags
 var _apex_carapace_ready: bool = false
@@ -626,8 +632,13 @@ func modify_stat_stage(stat_key: String, delta: int, show_callout: bool = true) 
 	if not stat_stages.has(key) or delta == 0:
 		return 0
 
+	var eff_delta := delta
+	if has_ability("contrary"):
+		eff_delta = -delta
+		AbilityManager.emit_ability_proc(self, "contrary", "INVERTED")
+
 	var old_stage := int(stat_stages[key])
-	var new_stage := clampi(old_stage + delta, MIN_STAT_STAGE, MAX_STAT_STAGE)
+	var new_stage := clampi(old_stage + eff_delta, MIN_STAT_STAGE, MAX_STAT_STAGE)
 	var actual_delta := new_stage - old_stage
 	if actual_delta == 0:
 		return 0
@@ -825,11 +836,11 @@ func get_crit_stage(move_data: MoveVFXData) -> int:
 	var stage := move_data.crit_stage_bonus if move_data else 0
 	if _focus_energy_active:
 		stage += 2
-	if has_ability("super_luck"):
-		stage += 1
 	var ab_crit: int = int(AbilityManager.get_ability_data(ability).get("crit_stage_bonus", 0))
 	if ab_crit > 0:
 		stage += ab_crit
+	elif has_ability("super_luck"):
+		stage += 1
 	if get_held_item_id() == "scope_lens" or get_held_item_id() == "razor_claw":
 		stage += 1
 	stage += RelicManager.get_crit_stage_bonus(self)
@@ -841,6 +852,10 @@ func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
 		return false
 	if is_instance_valid(target) and target.is_immune_to_crits():
 		return false
+	# Merciless: attacks against Poisoned or Badly Poisoned targets always land a Critical Hit!
+	if has_ability("merciless") and is_instance_valid(target) and (target.status == StatusCondition.POISON or target.status == StatusCondition.BADLY_POISONED):
+		AbilityManager.emit_ability_proc(self, "merciless", "ALWAYS CRIT")
+		return true
 
 	var stage := get_crit_stage(move_data)
 	# PB Ranked exact base crit chance is 1/20 (5%) for 1.5x damage
@@ -1018,7 +1033,7 @@ func get_trapping_ability_name() -> String:
 			return _trapped_by_move_name
 		clear_move_trap(false)
 
-	# 2. Passive ability traps (Shadow Tag, Arena Trap)
+	# 2. Passive ability traps (Shadow Tag, Arena Trap, Magnet Pull)
 	for opp in get_opposing_battlers():
 		if not is_instance_valid(opp) or opp.state == State.FAINT or opp.hp <= 0:
 			continue
@@ -1026,6 +1041,8 @@ func get_trapping_ability_name() -> String:
 			return "SHADOW TAG"
 		if opp.has_ability("arena_trap") and is_grounded():
 			return "ARENA TRAP"
+		if opp.has_ability("magnet_pull") and has_type("steel"):
+			return "MAGNET PULL"
 
 	return ""
 
@@ -1200,6 +1217,11 @@ func try_block_with_protect(move_data: MoveVFXData, attacker: ArenaBattler = nul
 	if not is_protected():
 		return false
 	if move_data != null and move_data.bypasses_protect:
+		return false
+	# Unseen Fist: contact attacks pierce Protect / Detect barriers!
+	if move_data != null and move_data.is_contact and is_instance_valid(attacker) and attacker.has_ability("unseen_fist"):
+		attacker._emit_callout("UNSEEN FIST PIERCE!", Color("#6A84C8"), Vector2(0, -16))
+		AbilityManager.emit_ability_proc(attacker, "unseen_fist", "PIERCED PROTECT")
 		return false
 
 	if is_instance_valid(_protect_shield):
@@ -1559,6 +1581,12 @@ func trigger_switch_in_intimidate() -> bool:
 
 	var affected_any := false
 	for opp in opponents:
+		if opp.has_ability("guard_dog"):
+			opp.modify_stat_stage("atk", 1, true)
+			opp._emit_callout("GUARD DOG ATK +1!", Color("#C89668"), Vector2(0, -14))
+			AbilityManager.emit_ability_proc(opp, "guard_dog", "ATK +1")
+			affected_any = true
+			continue
 		if opp.is_immune_to_intimidate():
 			opp._emit_callout("INTIMIDATE BLOCKED!", Color(0.75, 0.85, 1.0), Vector2(0, -14))
 			continue
@@ -1566,10 +1594,11 @@ func trigger_switch_in_intimidate() -> bool:
 		var delta := opp.modify_stat_stage("atk", -1, true)
 		if delta != 0:
 			affected_any = true
-			if opp.has_ability("defiant"):
-				opp.modify_stat_stage("atk", 2, true)
-			elif opp.has_ability("competitive"):
-				opp.modify_stat_stage("sp_atk", 2, true)
+			if delta < 0:
+				if opp.has_ability("defiant"):
+					opp.modify_stat_stage("atk", 2, true)
+				elif opp.has_ability("competitive"):
+					opp.modify_stat_stage("sp_atk", 2, true)
 
 	return affected_any
 
@@ -1588,30 +1617,40 @@ func is_multitype_plate_locked() -> bool:
 
 func sync_multitype_from_held_item() -> String:
 	var sp := species_id.strip_edges().to_lower()
-	if sp != "arceus" and not has_ability("multitype"):
+	if sp != "arceus" and sp != "silvally" and not has_ability("multitype") and not has_ability("rks_system"):
 		return ""
 	var item_id := get_held_item_id()
 	var resolved_lower := MultitypeHelper.resolve_arceus_type(item_id)
+	if item_id.ends_with("_memory"):
+		resolved_lower = item_id.trim_suffix("_memory")
 	var resolved_display := resolved_lower.capitalize()
 	types = [resolved_display]
-	if MultitypeHelper.is_plate(item_id):
-		current_form_id = "arceus_%s" % resolved_lower
-		if sp == "arceus" and ability.strip_edges().is_empty():
-			ability = "multitype"
-	elif current_form_id.begins_with("arceus_"):
-		current_form_id = ""
+	if sp == "arceus" or has_ability("multitype"):
+		if MultitypeHelper.is_plate(item_id):
+			current_form_id = "arceus_%s" % resolved_lower
+			if sp == "arceus" and ability.strip_edges().is_empty():
+				ability = "multitype"
+		elif current_form_id.begins_with("arceus_"):
+			current_form_id = ""
 	return resolved_display
 
 
 func get_effective_move_type(move_data: MoveVFXData) -> String:
 	if move_data == null:
 		return "Normal"
-	if move_data.move_id.strip_edges().to_lower() == "judgment":
+	var mid := move_data.move_id.strip_edges().to_lower()
+	if mid == "judgment" or mid == "multi_attack":
 		var item_id := get_held_item_id()
+		if item_id.ends_with("_memory"):
+			return item_id.trim_suffix("_memory").capitalize()
 		if MultitypeHelper.is_plate(item_id):
 			return MultitypeHelper.resolve_arceus_display_type(item_id)
-		if species_id.strip_edges().to_lower() == "arceus" or has_ability("multitype"):
+		if species_id.strip_edges().to_lower() == "arceus" or has_ability("multitype") or has_ability("rks_system"):
 			return MultitypeHelper.resolve_arceus_display_type(item_id)
+	if move_data.category != MoveVFXData.Category.STATUS and move_data.element_type.strip_edges().to_lower() == "normal":
+		var conv_t := str(AbilityManager.get_ability_data(ability).get("normal_convert_type", ""))
+		if not conv_t.is_empty():
+			return conv_t
 	return move_data.element_type
 
 
@@ -1693,7 +1732,7 @@ func _handle_faint(killer: ArenaBattler = null) -> void:
 	fainted.emit(self)
 
 
-func try_apply_status(status_input: Variant) -> bool:
+func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null) -> bool:
 	if state == State.FAINT or hp <= 0:
 		return false
 	if status != StatusCondition.NONE:
@@ -1701,6 +1740,12 @@ func try_apply_status(status_input: Variant) -> bool:
 
 	var new_status: int = parse_status_value(status_input)
 	if new_status == StatusCondition.NONE:
+		return false
+
+	# Leaf Guard: blocks status conditions during Harsh Sunlight
+	if has_ability("leaf_guard") and GameState != null and GameState.active_weather == GameState.Weather.SUN:
+		_emit_callout("LEAF GUARD!", Color("#6CE068"), Vector2(0, -10))
+		AbilityManager.emit_ability_proc(self, "leaf_guard", "STATUS BLOCKED")
 		return false
 
 	# Terrain status blocks (grounded battlers only)
@@ -1712,9 +1757,12 @@ func try_apply_status(status_input: Variant) -> bool:
 			_emit_callout("ELECTRIC TERRAIN!", Color(1.0, 0.92, 0.30), Vector2(0, -10))
 			return false
 
-	# Type immunities
-	if (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")):
+	# Type immunities (Corrosion bypasses Poison/Steel immunity to Poison & Badly Poisoned!)
+	var src_corrosion := is_instance_valid(source_battler) and source_battler.has_ability("corrosion")
+	if (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")) and not src_corrosion:
 		return false
+	if src_corrosion and (new_status == StatusCondition.POISON or new_status == StatusCondition.BADLY_POISONED) and (has_type("poison") or has_type("steel")):
+		AbilityManager.emit_ability_proc(source_battler, "corrosion", "ARMOR CORRODED")
 	if new_status == StatusCondition.BURN and (has_type("fire") or has_ability("water_veil")):
 		if has_ability("water_veil"):
 			_emit_callout("WATER VEIL!", Color("#5CE1FF"), Vector2(0, -10))
@@ -1733,6 +1781,12 @@ func try_apply_status(status_input: Variant) -> bool:
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
 		GameState.party[party_index]["status"] = status_to_string(status)
 	status_changed.emit(status)
+	# Synchronize: mirrors Burn / Poison / Badly Poisoned / Paralysis back onto the inflictor!
+	if has_ability("synchronize") and is_instance_valid(source_battler) and source_battler != self and source_battler.hp > 0:
+		if new_status in [StatusCondition.BURN, StatusCondition.POISON, StatusCondition.BADLY_POISONED, StatusCondition.PARALYSIS]:
+			if source_battler.try_apply_status(new_status, null):
+				_emit_callout("SYNCHRONIZE!", Color("#D87CFF"), Vector2(0, -16))
+				AbilityManager.emit_ability_proc(self, "synchronize", "MIRRORED")
 	try_trigger_held_berry()
 	return true
 
@@ -1797,6 +1851,8 @@ func try_trigger_held_berry() -> bool:
 		return false
 	var item_id := get_held_item_id()
 	if item_id.is_empty():
+		return false
+	if AbilityManager.has_opponent_ability(self, "unnerve"):
 		return false
 
 	# 1. Oran-Sap Berry: restores 25 HP at <= 50% HP
@@ -1973,6 +2029,12 @@ func _apply_move_hazard_effects(move_data: MoveVFXData) -> void:
 func consume_held_item() -> String:
 	var prev: String = held_item
 	held_item = ""
+	if not prev.is_empty():
+		_last_consumed_item_id = prev.strip_edges().to_lower()
+		if has_ability("unburden") and not _unburden_active:
+			_unburden_active = true
+			_emit_callout("UNBURDEN! (+35% SPD)", Color("#94E8C4"), Vector2(0, -16))
+			AbilityManager.emit_ability_proc(self, "unburden", "SPD +35%")
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
 		GameState.party[party_index]["held_item"] = ""
 	if RelicManager.is_choice_item(prev):
@@ -2096,8 +2158,11 @@ func is_flinched() -> bool:
 func apply_flinch(duration: float = 1.2) -> bool:
 	if state == State.FAINT or hp <= 0 or duration <= 0.0:
 		return false
-	if has_ability("inner_focus"):
-		_emit_callout("INNER FOCUS!", Color(0.75, 0.88, 1.0), Vector2(0, -14))
+	if AbilityManager.is_flinch_immune(self):
+		var fl_lbl := "INNER FOCUS!" if has_ability("inner_focus") else "SYNAPSE LINK!"
+		var fl_col := Color(0.75, 0.88, 1.0) if has_ability("inner_focus") else Color("#B458FF")
+		_emit_callout(fl_lbl, fl_col, Vector2(0, -14))
+		AbilityManager.emit_ability_proc(self, "inner_focus" if has_ability("inner_focus") else "synapse_link", "FLINCH IMMUNE")
 		return false
 	_flinch_timer = maxf(_flinch_timer, duration)
 	_is_winding_up_attack = false
@@ -2248,7 +2313,7 @@ func get_effective_move_speed() -> float:
 	speed *= float(relic_mods.get("move_speed_mult", 1.0))
 	if _sticky_web_debuffed:
 		speed *= 0.80
-	if status == StatusCondition.PARALYSIS:
+	if status == StatusCondition.PARALYSIS and not has_ability("quick_feet"):
 		speed *= 0.65
 	if GameState.has_side_screen(get_battle_side(), "tailwind"):
 		speed *= 1.35
@@ -2301,7 +2366,7 @@ func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = 
 		cd *= 0.80 # +20% cast speed on final boss head
 	if _sticky_web_debuffed:
 		cd /= 0.80 # -20% cooldown recovery speed
-	if status == StatusCondition.PARALYSIS:
+	if status == StatusCondition.PARALYSIS and not has_ability("quick_feet"):
 		cd /= 0.65 # -35% cooldown recovery speed
 	if GameState.has_side_screen(get_battle_side(), "tailwind"):
 		cd /= 1.35 # +35% cooldown recovery speed
@@ -3068,9 +3133,9 @@ func _roll_move_accuracy(move_data: MoveVFXData, ignore_accuracy: bool = false, 
 	if move_data.accuracy <= 0.0:
 		return true
 	var eff_acc: float = clampf(move_data.accuracy, 0.0, 1.0)
-	var ab_acc_mult: float = float(AbilityManager.get_ability_data(ability).get("accuracy_mult", 1.0))
-	if ab_acc_mult > 1.0:
-		eff_acc = clampf(eff_acc * ab_acc_mult, 0.0, 1.0)
+	var ab_acc_mult: float = AbilityManager.get_accuracy_multiplier(self)
+	if not is_equal_approx(ab_acc_mult, 1.0):
+		eff_acc = clampf(eff_acc * ab_acc_mult, 0.05, 1.0)
 	if GameState.active_weather == GameState.Weather.RAIN and (move_data.move_id == "thunder" or move_data.move_id == "hurricane"):
 		return true
 	var rain_for_caster: bool = (GameState.active_battle_overworld_weather == "tropical_rain") or RelicManager.has_damp_amber_shard(self)
@@ -3111,9 +3176,15 @@ func _apply_move_secondary_status(move_data: MoveVFXData, target: ArenaBattler) 
 	var chance: float = clampf(move_data.status_chance, 0.0, 1.0)
 	if chance <= 0.0:
 		return false
+	var sg_mult: float = AbilityManager.get_secondary_chance_multiplier(self)
+	if sg_mult > 1.0 and move_data.category != MoveVFXData.Category.STATUS:
+		chance = clampf(chance * sg_mult, 0.0, 1.0)
 	if chance < 1.0 and randf() > chance:
 		return false
-	return target.try_apply_status(status_code)
+	var applied_st := target.try_apply_status(status_code, self)
+	if applied_st and sg_mult > 1.0 and move_data.category != MoveVFXData.Category.STATUS:
+		AbilityManager.emit_ability_proc(self, "serene_grace", "2x EFFECT")
+	return applied_st
 
 
 func _get_weather_move_duration(move_data: MoveVFXData) -> float:
@@ -3353,7 +3424,8 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			return { "ok": true, "damage": 0, "evaded_untargetable": true }
 		if target.try_block_with_protect(move_data, self):
 			return { "ok": true, "damage": 0, "blocked_by_protect": true }
-		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and move_data.priority > 0:
+		var eff_prio: int = AbilityManager.get_effective_move_priority(self, move_data)
+		if GameState.active_terrain == GameState.Terrain.PSYCHIC and target.is_grounded() and eff_prio > 0:
 			target._emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
 			return { "ok": true, "damage": 0, "blocked": true }
 
@@ -3409,8 +3481,12 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				if move_data.applies_encore_duration > 0.0:
 					target.apply_encore(move_data.applies_encore_duration)
 				if move_data.forces_target_switch:
-					target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
-					forced_switch_requested.emit(target, move_data.move_id)
+					if target.has_ability("guard_dog"):
+						target._emit_callout("GUARD DOG ANCHORED!", Color("#C89668"), Vector2(0, -16))
+						AbilityManager.emit_ability_proc(target, "guard_dog", "BLOCKED SWITCH")
+					else:
+						target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
+						forced_switch_requested.emit(target, move_data.move_id)
 
 		if move_data.triggers_baton_pass:
 			execute_baton_pass()
@@ -3439,7 +3515,7 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 		return { "ok": true, "damage": 0 }
 
 	var eff_move_type: String = get_effective_move_type(move_data)
-	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(eff_move_type, target.types)
+	var eff: float = 1.0 if move_data.move_id == "struggle" else get_type_effectiveness(eff_move_type, target)
 	if eff <= 0.0:
 		target._spawn_callout("IMMUNE!", Color(0.72, 0.76, 0.85))
 		return { "ok": true, "damage": 0, "effectiveness": 0.0 }
@@ -3528,9 +3604,11 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 			_apply_move_secondary_status(move_data, target)
 			_apply_move_stat_changes(move_data, target)
 			if move_data.flinch_duration > 0.0 and is_instance_valid(target) and target.hp > 0:
-				var fl_ch := clampf(move_data.flinch_chance, 0.0, 1.0)
+				var sg_fl_mult: float = AbilityManager.get_secondary_chance_multiplier(self)
+				var fl_ch := clampf(move_data.flinch_chance * sg_fl_mult, 0.0, 1.0)
 				if fl_ch >= 1.0 or randf() <= fl_ch:
-					target.apply_flinch(move_data.flinch_duration)
+					if target.apply_flinch(move_data.flinch_duration) and sg_fl_mult > 1.0:
+						AbilityManager.emit_ability_proc(self, "serene_grace", "2x FLINCH")
 			# Incinerate: burns away the target's held Berry on hit!
 			if move_data.move_id == "incinerate" and is_instance_valid(target) and target.hp > 0:
 				var tgt_held := target.get_held_item_id()
@@ -3546,8 +3624,12 @@ func _execute_move_impact(move_data: MoveVFXData, target: ArenaBattler, is_refle
 				apply_focus_energy()
 			if state != State.FAINT and hp > 0:
 				if move_data.forces_target_switch and total_dealt > 0 and is_instance_valid(target) and target.state != State.FAINT and target.hp > 0:
-					target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
-					forced_switch_requested.emit(target, move_data.move_id)
+					if target.has_ability("guard_dog"):
+						target._emit_callout("GUARD DOG ANCHORED!", Color("#C89668"), Vector2(0, -16))
+						AbilityManager.emit_ability_proc(target, "guard_dog", "BLOCKED SWITCH")
+					else:
+						target._emit_callout("BLOWN AWAY!", Color(0.84, 0.92, 1.0), Vector2(0, -16))
+						forced_switch_requested.emit(target, move_data.move_id)
 				if move_data.triggers_baton_pass:
 					execute_baton_pass()
 				elif move_data.triggers_pivot_switch:
@@ -3574,7 +3656,8 @@ func _apply_move_stat_changes(move_data: MoveVFXData, target: ArenaBattler = nul
 	if move_data.self_stat_changes.is_empty() and move_data.target_stat_changes.is_empty() and move_data.timed_target_debuff.is_empty():
 		return
 
-	var chance := clampf(move_data.stat_change_chance, 0.0, 1.0)
+	var sg_stat_mult: float = AbilityManager.get_secondary_chance_multiplier(self) if move_data.category != MoveVFXData.Category.STATUS else 1.0
+	var chance := clampf(move_data.stat_change_chance * sg_stat_mult, 0.0, 1.0)
 	if chance < 1.0 and randf() > chance:
 		return
 
@@ -3631,9 +3714,9 @@ func take_damage(
 		_emit_callout("PHASE GUARD!", Color(0.32, 0.96, 1.0), Vector2(0, -14))
 		return 0
 
-	# Psychic Terrain blocks priority moves against grounded targets
+	# Psychic Terrain blocks priority moves against grounded targets (including Prankster / Gale Wings)
 	if GameState.active_terrain == GameState.Terrain.PSYCHIC and is_grounded():
-		if move_data and move_data.priority > 0:
+		if move_data and AbilityManager.get_effective_move_priority(attacker, move_data) > 0:
 			_emit_callout("PSYCHIC TERRAIN BLOCK!", Color(0.95, 0.45, 0.85), Vector2(0, -10))
 			return 0
 
@@ -3730,10 +3813,25 @@ func take_damage(
 	if hp > 0 and type_effectiveness > 1.0:
 		try_trigger_weakness_policy(type_effectiveness)
 
-	# Knock Off / removes_held_item (after Weakness Policy; Arceus Multitype Plates cannot be removed)
+	# Knock Off / removes_held_item (after Weakness Policy; Arceus Multitype Plates & Sticky Hold cannot be removed)
 	if hp > 0 and move_data != null and move_data.removes_held_item and not held_item.is_empty() and not is_multitype_plate_locked():
-		var knocked: String = consume_held_item()
-		_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
+		if has_ability("sticky_hold"):
+			_emit_callout("STICKY HOLD!", Color("#7ED46C"), Vector2(0, -16))
+			AbilityManager.emit_ability_proc(self, "sticky_hold", "ITEM KEPT")
+		else:
+			var knocked: String = consume_held_item()
+			_spawn_callout("KNOCKED OFF %s!" % knocked.replace("_", " ").to_upper(), Color(0.96, 0.52, 0.72))
+
+	# Berserk (Galarian Moltres): dropping below 50% HP from >= 50% HP raises Sp. Atk +1!
+	if hp > 0 and max_hp > 0 and has_ability("berserk"):
+		var hp_frac := float(hp) / float(max_hp)
+		if _berserk_armed and hp_frac < 0.50:
+			_berserk_armed = false
+			modify_stat_stage("sp_atk", 1, true)
+			_emit_callout("BERSERK SPA +1!", Color("#E03A52"), Vector2(0, -16))
+			AbilityManager.emit_ability_proc(self, "berserk", "SPA +1")
+		elif hp_frac >= 0.50:
+			_berserk_armed = true
 
 	# Held Pinch Berries (Oran-Sap <=50%, Amber-Sitrus <=50%, Swift-Salac <35% HP)
 	if hp > 0:
@@ -3766,7 +3864,7 @@ func _calculate_move_damage(
 	if move_data.move_id == "struggle":
 		eff = 1.0
 	elif eff < 0.0:
-		eff = get_type_effectiveness(eff_move_type, target.types) if target != null else 1.0
+		eff = get_type_effectiveness(eff_move_type, target) if target != null else 1.0
 	if eff <= 0.0:
 		return 0
 
@@ -3864,8 +3962,8 @@ func _calculate_move_damage(
 		if def_se_mult > 0.0 and def_se_mult < 1.0:
 			dmg *= def_se_mult
 
-	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode) unless negated by Dragon's Cape
-	if is_phys and status == StatusCondition.BURN and not RelicManager.ignores_burn_atk_drop(self):
+	# Burn halves Physical damage in PB Ranked (35% reduction in legacy mode) unless negated by Dragon's Cape or Guts
+	if is_phys and status == StatusCondition.BURN and not has_ability("guts") and not RelicManager.ignores_burn_atk_drop(self):
 		dmg *= 0.50 if pb_ranked_rules_enabled else 0.65
 
 	# Knock Off / removes_held_item: 1.5x damage if target holds a removable item
@@ -3981,6 +4079,8 @@ func is_immune_to_sandstorm() -> bool:
 		or has_type("steel")
 		or has_ability("magic_guard")
 		or has_ability("sand_rush")
+		or has_ability("sand_force")
+		or has_ability("overcoat")
 	)
 	return immune_to_sand
 
@@ -4002,6 +4102,7 @@ func is_immune_to_hail() -> bool:
 		has_type("ice")
 		or has_ability("magic_guard")
 		or has_ability("slush_rush")
+		or has_ability("ice_body")
 		or has_ability("overcoat")
 	)
 
@@ -4444,21 +4545,37 @@ func get_type_effectiveness(move_type: String, defender_or_types: Variant) -> fl
 	if _type_chart.is_empty():
 		_load_type_chart()
 	var defender_types: Array = []
+	var def_b: ArenaBattler = null
 	if defender_or_types is ArenaBattler:
-		defender_types = (defender_or_types as ArenaBattler).types
+		def_b = defender_or_types as ArenaBattler
+		defender_types = def_b.types
 	elif defender_or_types is Array:
 		defender_types = defender_or_types
-	var row: Dictionary = _type_chart.get(move_type.strip_edges().to_lower(), {})
+	var move_key := move_type.strip_edges().to_lower()
+	var row: Dictionary = _type_chart.get(move_key, {})
 	var mult: float = 1.0
 	var seen_types: Dictionary = {}
+	var scrappy_active := has_ability("scrappy") and (move_key == "normal" or move_key == "fighting")
+	var corrosion_active := has_ability("corrosion") and move_key == "poison"
+	var ignore_def_ab := bool(AbilityManager.get_ability_data(ability).get("ignores_defender_ability", false))
+	var delta_stream_on := (not ignore_def_ab) and (
+		AbilityManager.is_extreme_weather_active(self, "delta_stream")
+		or (def_b != null and AbilityManager.is_extreme_weather_active(def_b, "delta_stream"))
+	)
 	for dt in defender_types:
 		var dt_key := str(dt).strip_edges().to_lower()
 		if dt_key.is_empty() or seen_types.has(dt_key):
 			continue
 		seen_types[dt_key] = true
-		mult *= float(row.get(dt_key, 1.0))
-	if defender_or_types is ArenaBattler:
-		var def_b := defender_or_types as ArenaBattler
+		var type_m: float = float(row.get(dt_key, 1.0))
+		if scrappy_active and dt_key == "ghost" and type_m == 0.0:
+			type_m = 1.0
+		if corrosion_active and dt_key == "steel" and type_m == 0.0:
+			type_m = 1.0
+		if delta_stream_on and dt_key == "flying" and type_m > 1.0:
+			type_m = 1.0
+		mult *= type_m
+	if def_b != null:
 		if not def_b.anomaly_variant.is_empty():
 			mult = AnomalyVariantDB.modify_type_effectiveness(def_b.anomaly_variant, move_type, mult)
 	return mult

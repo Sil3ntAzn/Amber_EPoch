@@ -75,6 +75,7 @@ var _road_cells: Dictionary = {}
 var _boardwalk_cells: Dictionary = {}
 var _arch_anim_registry: Dictionary = {}
 var _living_bobbing_props: Array[Dictionary] = [] # { "node": Node3D, "base_y": float, "bob_amp": float, "roll_amp": float, "pitch_amp": float, "speed": float, "phase": float }
+var _synced_visibility_props: Array[Dictionary] = [] # { "node2d": Node2D, "node3d": Node3D }
 var _e_keycap_3d: Sprite3D = null
 var _fishing_bobber_3d: Node3D = null
 var _fishing_bite_alert_3d: Sprite3D = null
@@ -103,6 +104,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	zone_ref = zone
 	_arch_anim_registry.clear()
 	_living_bobbing_props.clear()
+	_synced_visibility_props.clear()
 	if zone.zone_id in ["sparkcrag_city", "amberlink_hub"]:
 		# Castelia-City style skyscraper framing: gently lower camera pitch & step back so towering multi-story
 		# skyscrapers, skybridges & Obsidian Syndicate HQ soar cleanly across the metropolis vista!
@@ -113,11 +115,13 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		_cam_dist = 15.6
 	var atmo: Dictionary = zone.get_resolved_atmosphere()
 	var preset_id: String = str(atmo.get("lighting_preset", "DAYLIGHT_MORNING"))
-	if zone.zone_id == "rimwatch_camp":
+	if zone.zone_id in ["rimwatch_camp", "caldera_flats", "caldera_arch", "epoch_citadel", "kpg_central_spire"]:
 		preset_id = "AFTERNOON_GOLDEN"
 	elif zone.zone_id == "ochrebasin":
 		preset_id = "AFTERNOON_GOLDEN"
-	elif zone.zone_id in ["tideglass_cove", "cycad_spire", "sparkcrag_city", "amberlink_hub"]:
+	elif zone.zone_id in ["fernwood_canopy", "route_rest_canopy", "helix_atoll", "route_rest_mirewatch"]:
+		preset_id = "CANOPY_DAPPLED"
+	elif zone.zone_id in ["tideglass_cove", "cycad_spire", "sparkcrag_city", "amberlink_hub", "prism_shoreline", "splice_port"]:
 		preset_id = "DAYLIGHT_MORNING"
 	# Strictly zero blurry DOF across HD-2D overworld zones so pixel-art architecture & UI overlays stay 100% razor-sharp!
 	var disable_dof := true
@@ -153,34 +157,69 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 			wenv.fog_light_energy = 0.90
 			wenv.fog_density = 0.0048
 			wenv.fog_aerial_perspective = 0.18
-		elif zone.zone_id == "frosthearth":
+		elif zone.zone_id in ["frosthearth", "glacier_vault"]:
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 			wenv.fog_light_color = Color(0.76, 0.88, 0.98)
 			wenv.fog_light_energy = 0.92
 			wenv.fog_density = 0.0075
 			wenv.fog_aerial_perspective = 0.22
-		elif zone.zone_id == "bogstilt":
+		elif zone.zone_id in ["bogstilt", "route_rest_mirewatch"]:
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 			wenv.fog_light_color = Color(0.32, 0.46, 0.40)
 			wenv.fog_light_energy = 0.84
 			wenv.fog_density = 0.0095
 			wenv.fog_aerial_perspective = 0.24
-		elif zone.zone_id == "ashcradle":
+		elif zone.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 			wenv.fog_light_color = Color(0.46, 0.24, 0.18)
 			wenv.fog_light_energy = 0.88
 			wenv.fog_density = 0.0085
 			wenv.fog_aerial_perspective = 0.22
-		elif zone.zone_id in ["drakeperch", "geyserwind_hall"]:
+		elif zone.zone_id in ["drakeperch", "geyserwind_hall", "kpg_central_spire"]:
 			wenv.fog_enabled = true
 			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
 			wenv.fog_light_color = Color(0.48, 0.56, 0.64)
 			wenv.fog_light_energy = 0.88
 			wenv.fog_density = 0.007
 			wenv.fog_aerial_perspective = 0.22
+		elif zone.zone_id == "epoch_citadel":
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.42, 0.32, 0.36)
+			wenv.fog_light_energy = 0.88
+			wenv.fog_density = 0.009
+			wenv.fog_aerial_perspective = 0.26
+		elif zone.zone_id == "storm_glass_lattice":
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.34, 0.46, 0.66)
+			wenv.fog_light_energy = 0.90
+			wenv.fog_density = 0.008
+			wenv.fog_aerial_perspective = 0.24
+		elif zone.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.28, 0.16, 0.42)
+			wenv.fog_light_energy = 0.86
+			wenv.fog_density = 0.010
+			wenv.fog_aerial_perspective = 0.28
+		elif zone.zone_id in ["fernwood_canopy", "route_rest_canopy", "helix_atoll"]:
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.46, 0.64, 0.48)
+			wenv.fog_light_energy = 0.88
+			wenv.fog_density = 0.0065
+			wenv.fog_aerial_perspective = 0.20
+		elif zone.zone_id in ["prism_shoreline", "splice_port"]:
+			wenv.fog_enabled = true
+			wenv.fog_mode = Environment.FOG_MODE_EXPONENTIAL
+			wenv.fog_light_color = Color(0.62, 0.82, 0.92)
+			wenv.fog_light_energy = 0.92
+			wenv.fog_density = 0.0055
+			wenv.fog_aerial_perspective = 0.18
 	_use_dynamic_tod = preset_id in ["DAYLIGHT_MORNING", "AFTERNOON_GOLDEN", "CANOPY_DAPPLED"]
 	_volumetric_godrays.clear()
 	if _use_dynamic_tod and TimeOfDayManager != null:
@@ -239,22 +278,38 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		# Warm rising campfire embers across Rimwatch Camp caldera rim
 		mote_col = Color(1.0, 0.64, 0.24, 0.86)
 		mote_cnt = 64
-	elif zone.zone_id == "frosthearth":
-		# Crisp drifting alpine snow motes across Frosthearth
+	elif zone.zone_id in ["frosthearth", "glacier_vault"]:
+		# Crisp drifting alpine snow motes across Frosthearth & Glacier Vault
 		mote_col = Color(0.88, 0.96, 1.0, 0.88)
 		mote_cnt = 72
-	elif zone.zone_id == "bogstilt":
-		# Soft glowing marsh fireflies drifting over Bogstilt walkways
+	elif zone.zone_id in ["bogstilt", "route_rest_mirewatch"]:
+		# Soft glowing marsh fireflies drifting over Bogstilt & Mirewatch walkways
 		mote_col = Color(0.68, 0.98, 0.52, 0.82)
 		mote_cnt = 64
-	elif zone.zone_id == "ashcradle":
-		# Glowing forge embers over Ashcradle
+	elif zone.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
+		# Glowing forge embers over volcanic caldera zones
 		mote_col = Color(1.0, 0.54, 0.20, 0.86)
 		mote_cnt = 64
-	elif zone.zone_id in ["drakeperch", "geyserwind_hall"]:
+	elif zone.zone_id in ["drakeperch", "geyserwind_hall", "kpg_central_spire", "epoch_citadel"]:
 		# High-altitude golden wind/steam motes
-		mote_col = Color(0.92, 0.90, 0.72, 0.78)
-		mote_cnt = 56
+		mote_col = Color(0.96, 0.86, 0.58, 0.80)
+		mote_cnt = 60
+	elif zone.zone_id == "storm_glass_lattice":
+		# Crackling storm-glass electric-cyan sparks
+		mote_col = Color(0.44, 0.92, 1.0, 0.88)
+		mote_cnt = 68
+	elif zone.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		# Ethereal crimson-violet Distortion Realm rift motes
+		mote_col = Color(0.82, 0.42, 1.0, 0.88)
+		mote_cnt = 72
+	elif zone.zone_id in ["prism_shoreline", "splice_port"]:
+		# Sparkling turquoise coastal prism sea-spray motes
+		mote_col = Color(0.62, 0.96, 1.0, 0.82)
+		mote_cnt = 58
+	elif zone.zone_id in ["fernwood_canopy", "route_rest_canopy", "helix_atoll"]:
+		# Sunlit golden canopy spores & pollen
+		mote_col = Color(0.92, 0.98, 0.56, 0.82)
+		mote_cnt = 62
 	HD2DEnvironment.spawn_ambient_motes(self, center_3d, ext_3d, mote_col, mote_cnt)
 
 	_sync_all_actors(0.0)
@@ -329,38 +384,50 @@ func _build_terrain_and_roads() -> void:
 			base_g_tint = Color(0.62, 0.66, 0.74)
 			sunlit_g_tint = Color(0.80, 0.82, 0.88)
 			moss_g_tint = Color(0.46, 0.50, 0.60)
-		"tideglass_cove":
+		"tideglass_cove", "prism_shoreline", "splice_port":
 			base_g_tint = Color(0.64, 0.72, 0.52)
 			sunlit_g_tint = Color(0.88, 0.86, 0.60)
 			moss_g_tint = Color(0.46, 0.60, 0.46)
-		"cycad_spire":
+		"cycad_spire", "fernwood_canopy", "route_rest_canopy", "helix_atoll":
 			base_g_tint = Color(0.42, 0.58, 0.36)
 			sunlit_g_tint = Color(0.68, 0.80, 0.44)
 			moss_g_tint = Color(0.28, 0.44, 0.28)
-		"rimwatch_camp":
+		"rimwatch_camp", "epoch_citadel":
 			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
 			base_g_tint = Color(0.32, 0.31, 0.36)
 			sunlit_g_tint = Color(0.50, 0.44, 0.39)
 			moss_g_tint = Color(0.23, 0.23, 0.28)
-		"frosthearth":
+		"frosthearth", "glacier_vault":
 			# Crisp alpine snowpack with soft cool-slate shadows (zero flat 2D!)
 			ground_tex_path = ""
 			base_g_tint = Color(0.86, 0.92, 0.98)
 			sunlit_g_tint = Color(0.98, 0.99, 1.00)
 			moss_g_tint = Color(0.68, 0.80, 0.92)
-		"bogstilt":
+		"bogstilt", "route_rest_mirewatch":
 			# Dedicated mossy marshland peat + dark glistening bayou pools
 			ground_tex_path = ""
 			base_g_tint = Color(0.62, 0.78, 0.64)
 			sunlit_g_tint = Color(0.84, 0.96, 0.76)
 			moss_g_tint = Color(0.44, 0.62, 0.56)
-		"ashcradle":
+		"ashcradle", "caldera_flats", "caldera_arch":
 			# Dedicated seamless cracked volcanic forge basalt & warm ember-dusted ash (zero green cliff banding!)
 			ground_tex_path = ""
 			base_g_tint = Color(0.66, 0.56, 0.54)
 			sunlit_g_tint = Color(0.88, 0.68, 0.58)
 			moss_g_tint = Color(0.46, 0.38, 0.40)
-		"drakeperch":
+		"storm_glass_lattice":
+			# Fractured indigo storm-slate laced with luminous electric-cyan storm-glass crystal veins
+			ground_tex_path = ""
+			base_g_tint = Color(0.56, 0.68, 0.84)
+			sunlit_g_tint = Color(0.76, 0.90, 1.00)
+			moss_g_tint = Color(0.34, 0.44, 0.64)
+		"apex_distortion_spire", "umbra_crypt":
+			# Cracked dark-obsidian Distortion Realm plateau threaded with crimson-violet rift veins
+			ground_tex_path = ""
+			base_g_tint = Color(0.54, 0.42, 0.68)
+			sunlit_g_tint = Color(0.78, 0.54, 0.92)
+			moss_g_tint = Color(0.34, 0.24, 0.48)
+		"drakeperch", "kpg_central_spire":
 			# Weathered high-altitude limestone & cliff moss
 			ground_tex_path = "res://assets/tiles/bw2/mossy_cobble_hd2d.png"
 			base_g_tint = Color(0.42, 0.48, 0.44)
@@ -373,7 +440,7 @@ func _build_terrain_and_roads() -> void:
 			sunlit_g_tint = Color(0.58, 0.64, 0.68)
 			moss_g_tint = Color(0.24, 0.28, 0.34)
 	var grass_tex: Texture2D = null
-	if ground_tex_path.is_empty() and zone_ref.zone_id == "frosthearth":
+	if ground_tex_path.is_empty() and zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
 		var snow_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		var rng_s := RandomNumberGenerator.new()
 		rng_s.seed = 20260711
@@ -390,25 +457,27 @@ func _build_terrain_and_roads() -> void:
 					col = Color(0.82, 0.89, 0.96, 1.0)
 				snow_img.set_pixel(sx, sy, col)
 		grass_tex = ImageTexture.create_from_image(snow_img)
-	elif ground_tex_path.is_empty() and zone_ref.zone_id == "ashcradle":
-		# Seamless 32x32 cracked volcanic basalt & warm forged ash ground (zero green strata!)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
+		# Seamless 32x32 rich layered volcanic basalt & subtle warm soot grain (no polka-dots!)
 		var ash_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		var rng_a := RandomNumberGenerator.new()
 		rng_a.seed = 20260722
 		for sy in range(32):
 			for sx in range(32):
+				var wave := sin(float(sx) * 0.39) * cos(float(sy) * 0.39)
 				var grain := rng_a.randf()
-				var crack_a := ((sx + sy * 2) % 16 == 0) and (((sx * 3 + sy) % 5) != 0)
-				var crack_b := ((sx * 2 - sy + 32) % 16 == 0) and (((sx + sy * 5) % 4) != 0)
-				var col := Color("#463838")
-				if crack_a or crack_b:
-					col = Color("#241B1D") if grain > 0.22 else Color("#8C3E24")
-				elif grain > 0.84:
-					col = Color("#5A4541")
-				elif grain < 0.24:
-					col = Color("#34282A")
-				elif grain < 0.30 and ((sx + sy) % 7 == 0):
-					col = Color("#6B3B2B")
+				var crack := ((sx + sy * 2) % 16 == 0) and (((sx * 3 + sy) % 5) != 0)
+				var col := Color("#3E3234")
+				if crack:
+					col = Color("#281F22") if grain > 0.16 else Color("#5C352B")
+				elif wave > 0.38:
+					col = Color("#4B3C3D") if grain > 0.45 else Color("#443638")
+				elif wave < -0.38:
+					col = Color("#312729")
+				elif grain > 0.86:
+					col = Color("#504040")
+				elif grain < 0.20:
+					col = Color("#32282B")
 				ash_img.set_pixel(sx, sy, col)
 		grass_tex = ImageTexture.create_from_image(ash_img)
 	elif ground_tex_path.is_empty() and zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]:
@@ -431,7 +500,7 @@ func _build_terrain_and_roads() -> void:
 					col = Color("#4D657A")
 				spk_img.set_pixel(sx, sy, col)
 		grass_tex = ImageTexture.create_from_image(spk_img)
-	elif ground_tex_path.is_empty() and zone_ref.zone_id == "bogstilt":
+	elif ground_tex_path.is_empty() and zone_ref.zone_id in ["bogstilt", "route_rest_mirewatch"]:
 		# Seamless 32x32 lush marsh moss & glistening dark-teal bayou peat
 		var bog_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		var rng_b := RandomNumberGenerator.new()
@@ -451,6 +520,52 @@ func _build_terrain_and_roads() -> void:
 					col = Color("#273D29")
 				bog_img.set_pixel(sx, sy, col)
 		grass_tex = ImageTexture.create_from_image(bog_img)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id == "storm_glass_lattice":
+		# Seamless 32x32 weathered storm-slate bedrock with fine mineral seams (smooth, cohesive pixel grain!)
+		var st_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_st := RandomNumberGenerator.new()
+		rng_st.seed = 20260755
+		for sy in range(32):
+			for sx in range(32):
+				var wave := sin(float(sx) * 0.39 + 0.6) * cos(float(sy) * 0.39)
+				var grain := rng_st.randf()
+				var seam := (sy % 16 == 0 and (sx % 7 != 0)) or ((sx + (sy / 16) * 8) % 16 == 0 and (sy % 6 != 0))
+				var col := Color("#334058")
+				if seam:
+					col = Color("#242E42") if grain > 0.22 else Color("#466D8A")
+				elif wave > 0.42:
+					col = Color("#3E4E6B")
+				elif wave < -0.40:
+					col = Color("#29344A")
+				elif grain > 0.88:
+					col = Color("#465878")
+				elif grain < 0.18:
+					col = Color("#283246")
+				st_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(st_img)
+	elif ground_tex_path.is_empty() and zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		# Seamless 32x32 deep carved obsidian-slate stone with subtle amethyst strata (cohesive, non-noisy!)
+		var um_img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		var rng_um := RandomNumberGenerator.new()
+		rng_um.seed = 20260766
+		for sy in range(32):
+			for sx in range(32):
+				var wave := sin(float(sx) * 0.39) * cos(float(sy) * 0.39 + 0.5)
+				var grain := rng_um.randf()
+				var seam := (sy % 16 == 0 and (sx % 5 != 0)) or ((sx + (sy / 16) * 8) % 16 == 0 and (sy % 5 != 0))
+				var col := Color("#2B233A")
+				if seam:
+					col = Color("#1D1729") if grain > 0.24 else Color("#523370")
+				elif wave > 0.40:
+					col = Color("#362B4A")
+				elif wave < -0.40:
+					col = Color("#211B2E")
+				elif grain > 0.88:
+					col = Color("#3E3254")
+				elif grain < 0.18:
+					col = Color("#201A2C")
+				um_img.set_pixel(sx, sy, col)
+		grass_tex = ImageTexture.create_from_image(um_img)
 	else:
 		grass_tex = HD2DEnvironment.load_pixel_tex(ground_tex_path)
 	if meadow_sh != null and grass_tex != null:
@@ -495,27 +610,33 @@ func _build_terrain_and_roads() -> void:
 	elif zone_ref.zone_id in ["sparkcrag_city", "amberlink_hub"]:
 		road_tint = Color(0.74, 0.72, 0.68)
 		curb_tint = Color(0.42, 0.40, 0.44)
-	elif zone_ref.zone_id == "tideglass_cove":
+	elif zone_ref.zone_id in ["tideglass_cove", "prism_shoreline", "splice_port"]:
 		road_tint = Color(0.90, 0.85, 0.74)
 		curb_tint = Color(0.74, 0.68, 0.56)
-	elif zone_ref.zone_id == "rimwatch_camp":
+	elif zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel"]:
 		road_tint = Color(0.46, 0.44, 0.48)
 		curb_tint = Color(0.32, 0.28, 0.28)
-	elif zone_ref.zone_id == "frosthearth":
+	elif zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
 		road_tint = Color(0.68, 0.76, 0.86)
 		curb_tint = Color(0.46, 0.56, 0.68)
-	elif zone_ref.zone_id == "ashcradle":
+	elif zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
 		road_tint = Color(0.56, 0.45, 0.41)
 		curb_tint = Color(0.32, 0.23, 0.21)
-	elif zone_ref.zone_id == "bogstilt":
+	elif zone_ref.zone_id in ["bogstilt", "route_rest_mirewatch"]:
 		road_tint = Color(0.62, 0.58, 0.46)
 		curb_tint = Color(0.36, 0.38, 0.28)
-	elif zone_ref.zone_id == "drakeperch":
+	elif zone_ref.zone_id in ["drakeperch", "kpg_central_spire"]:
 		road_tint = Color(0.74, 0.74, 0.66)
 		curb_tint = Color(0.46, 0.48, 0.44)
 	elif zone_ref.zone_id == "geyserwind_hall":
 		road_tint = Color(0.62, 0.66, 0.70)
 		curb_tint = Color(0.36, 0.40, 0.46)
+	elif zone_ref.zone_id == "storm_glass_lattice":
+		road_tint = Color(0.56, 0.64, 0.78)
+		curb_tint = Color(0.34, 0.42, 0.58)
+	elif zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		road_tint = Color(0.46, 0.36, 0.58)
+		curb_tint = Color(0.28, 0.20, 0.38)
 	var road_mat := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/mossy_cobble_hd2d.png",
 		road_tint,
@@ -549,7 +670,7 @@ func _build_terrain_and_roads() -> void:
 		var bw_cells: Dictionary = _boardwalk_cells
 		for cell in detail.get_used_cells():
 			var ac := detail.get_cell_atlas_coords(cell)
-			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire"]:
+			if ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE and zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "splice_port", "prism_shoreline", "helix_atoll", "fernwood_canopy", "route_rest_mirewatch"]:
 				bw_cells[cell] = true
 			elif ac == OverworldZone2D.ATLAS_TILE_ROAD or ac == OverworldZone2D.ATLAS_TILE_SKYBRIDGE or ac == OverworldZone2D.ATLAS_TILE_CONDUIT:
 				# Keep wooden pier cells over Basalt Haven's NE cove free of cobblestone boxes,
@@ -593,13 +714,13 @@ func _build_terrain_and_roads() -> void:
 		var edge_decal_mode := "meadow"
 		if zone_ref.zone_id == "ochrebasin":
 			edge_decal_mode = "ochre"
-		elif zone_ref.zone_id in ["sparkcrag_city", "rimwatch_camp", "geyserwind_hall"]:
+		elif zone_ref.zone_id in ["sparkcrag_city", "rimwatch_camp", "geyserwind_hall", "epoch_citadel", "kpg_central_spire", "storm_glass_lattice", "apex_distortion_spire", "umbra_crypt"]:
 			edge_decal_mode = "basalt"
-		elif zone_ref.zone_id == "ashcradle":
+		elif zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
 			edge_decal_mode = "volcanic"
-		elif zone_ref.zone_id == "frosthearth":
+		elif zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
 			edge_decal_mode = "snow"
-		elif zone_ref.zone_id == "bogstilt":
+		elif zone_ref.zone_id in ["bogstilt", "route_rest_mirewatch"]:
 			edge_decal_mode = "marsh"
 		var decal_idx := 0
 		var edge_dirs: Array[Vector2i] = [Vector2i(-1, 0), Vector2i(1, 0), Vector2i(0, -1), Vector2i(0, 1)]
@@ -643,6 +764,87 @@ func _build_terrain_and_roads() -> void:
 		mosaic.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(mosaic)
 
+	# Automatic 3D HD-2D Water / Magma / Ice / Void Surfaces from TileMap ATLAS_TILE_WATER
+	if not (zone_ref.zone_id in ["basalt_haven", "route_1", "tideglass_cove"]):
+		_build_tilemap_water_surfaces()
+
+
+func _build_tilemap_water_surfaces() -> void:
+	if zone_ref == null or zone_ref.ground_layer == null:
+		return
+	var water_cells: Dictionary = {}
+	for cell in zone_ref.ground_layer.get_used_cells():
+		if zone_ref.ground_layer.get_cell_atlas_coords(cell) == OverworldZone2D.ATLAS_TILE_WATER:
+			water_cells[cell] = true
+	if water_cells.is_empty():
+		return
+	var is_lava := zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]
+	var is_void := zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]
+	var is_ice := zone_ref.zone_id in ["frosthearth", "glacier_vault"]
+	var is_prism := zone_ref.zone_id in ["prism_shoreline", "splice_port", "helix_atoll"]
+	var wmat := StandardMaterial3D.new()
+	wmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	wmat.roughness = 0.22 if not is_lava else 0.35
+	wmat.metallic = 0.14
+	if is_lava:
+		wmat.albedo_color = Color("#E8581C")
+		wmat.emission_enabled = true
+		wmat.emission = Color("#FF6A1E")
+		wmat.emission_energy_multiplier = 1.45
+	elif is_void:
+		wmat.albedo_color = Color("#341B58")
+		wmat.emission_enabled = true
+		wmat.emission = Color("#7A32CC")
+		wmat.emission_energy_multiplier = 0.85
+	elif is_ice:
+		wmat.albedo_color = Color("#347BA8")
+		wmat.emission_enabled = true
+		wmat.emission = Color("#58B8E8")
+		wmat.emission_energy_multiplier = 0.28
+	elif is_prism:
+		wmat.albedo_color = Color("#1E90B0")
+		wmat.emission_enabled = true
+		wmat.emission = Color("#46D4EE")
+		wmat.emission_energy_multiplier = 0.24
+	else:
+		wmat.albedo_color = Color("#246E84")
+		wmat.emission_enabled = true
+		wmat.emission = Color("#2A7A8E")
+		wmat.emission_energy_multiplier = 0.16
+	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_ripple_hd2d.png")
+	if wtex != null:
+		wmat.albedo_texture = wtex
+		wmat.uv1_triplanar = true
+		wmat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+
+	var rim_mat := HD2DEnvironment.make_pixel_mat(
+		"res://assets/tiles/bw2/cliff_rock_bw2.png",
+		Color(0.28, 0.22, 0.22) if is_lava else Color(0.42, 0.48, 0.46),
+		Vector3(0.8, 0.8, 1.0),
+		0.92,
+		true
+	)
+	for ty in range(zone_ref.map_tiles_h):
+		var run_start := -1
+		for tx in range(zone_ref.map_tiles_w + 1):
+			var is_w := water_cells.has(Vector2i(tx, ty))
+			if is_w and run_start < 0:
+				run_start = tx
+			elif not is_w and run_start >= 0:
+				var run_len := tx - run_start
+				var wx := float(run_start) + float(run_len) * 0.5
+				var wz := float(ty) + 0.5
+				HD2DEnvironment.add_box(self, Vector3(float(run_len) + 0.18, 0.04, 1.18), Vector3(wx, 0.010, wz), rim_mat, false)
+				var wp := MeshInstance3D.new()
+				var wpm := PlaneMesh.new()
+				wpm.size = Vector2(float(run_len) + 0.04, 1.04)
+				wp.mesh = wpm
+				wp.position = Vector3(wx, 0.036, wz)
+				wp.material_override = wmat
+				wp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(wp)
+				run_start = -1
+
 
 func _build_perimeter_cliffs_and_forest() -> void:
 	var w_m := float(zone_ref.map_tiles_w)
@@ -652,12 +854,21 @@ func _build_perimeter_cliffs_and_forest() -> void:
 	# 0. Continuous outer horizon skirt extending far past camera edges (tailored per biome!)
 	var outer_tex := "res://assets/tiles/bw2/lush_grass_hd2d.png"
 	var outer_col := Color(0.32, 0.42, 0.27)
-	if zone_ref.zone_id == "rimwatch_camp":
+	if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire"]:
 		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
 		outer_col = Color(0.20, 0.20, 0.24)
-	elif zone_ref.zone_id == "sparkcrag_city":
+	elif zone_ref.zone_id in ["sparkcrag_city", "storm_glass_lattice"]:
 		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
 		outer_col = Color(0.16, 0.19, 0.26)
+	elif zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
+		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
+		outer_col = Color(0.28, 0.18, 0.16)
+	elif zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
+		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
+		outer_col = Color(0.68, 0.78, 0.88)
+	elif zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
+		outer_col = Color(0.18, 0.12, 0.28)
 	elif zone_ref.zone_id == "ochrebasin":
 		outer_tex = "res://assets/tiles/bw2/cliff_rock_bw2.png"
 		outer_col = Color(0.54, 0.37, 0.23)
@@ -683,24 +894,53 @@ func _build_perimeter_cliffs_and_forest() -> void:
 	skirt.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(skirt)
 
+	# Collect real Warp positions so perimeter cliffs & treelines NEVER visually block any exit portal!
+	var west_warp_zs: Array[float] = []
+	var east_warp_zs: Array[float] = []
+	var south_warp_xs: Array[float] = []
+	var warps_node := zone_ref.get_node_or_null("Warps")
+	if warps_node != null:
+		for wch in warps_node.get_children():
+			if wch is Node2D:
+				var wp3 := _map_2d((wch as Node2D).position)
+				if wp3.x <= 3.0:
+					west_warp_zs.append(wp3.z)
+				elif wp3.x >= w_m - 3.0:
+					east_warp_zs.append(wp3.z)
+				if wp3.z >= h_m - 3.0:
+					south_warp_xs.append(wp3.x)
+
 	# 1. Terraced, Beveled Basalt Cliff Clusters (customized per biome — warm ochre canyon, cracked storm basalt, open harbor!)
 	var cliff_tint := Color(0.38, 0.40, 0.42)
 	var moss_cap := true
-	if zone_ref.zone_id == "rimwatch_camp":
+	if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire"]:
 		cliff_tint = Color(0.26, 0.26, 0.30)
 		moss_cap = false
-	elif zone_ref.zone_id == "sparkcrag_city":
+	elif zone_ref.zone_id in ["sparkcrag_city", "storm_glass_lattice"]:
 		cliff_tint = Color(0.23, 0.26, 0.35)
+		moss_cap = false
+	elif zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
+		cliff_tint = Color(0.34, 0.23, 0.20)
+		moss_cap = false
+	elif zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
+		cliff_tint = Color(0.62, 0.74, 0.86)
+		moss_cap = false
+	elif zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		cliff_tint = Color(0.26, 0.18, 0.38)
 		moss_cap = false
 	elif zone_ref.zone_id == "ochrebasin":
 		cliff_tint = Color(0.68, 0.45, 0.28)
 		moss_cap = false
-	elif zone_ref.zone_id == "tideglass_cove":
+	elif zone_ref.zone_id in ["tideglass_cove", "prism_shoreline", "splice_port"]:
 		cliff_tint = Color(0.56, 0.54, 0.46)
 	# West Cliff Perimeter (leave west warp opening cleanly clear!)
-	if zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"]:
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, 8.2), 16.5, 2.85, 3.8, "east", 11, moss_cap, true, cliff_tint))
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, 29.0), 14.5, 2.75, 3.8, "east", 17, moss_cap, true, cliff_tint))
+	if zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"] or not west_warp_zs.is_empty():
+		var wz_open := west_warp_zs[0] if not west_warp_zs.is_empty() else 18.5
+		var top_len := maxf(4.0, wz_open - 2.8)
+		var bot_start := wz_open + 2.8
+		var bot_len := maxf(4.0, h_m - bot_start + 2.0)
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, top_len * 0.5), top_len, 2.85, 3.8, "east", 11, moss_cap, true, cliff_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, bot_start + bot_len * 0.5), bot_len, 2.75, 3.8, "east", 17, moss_cap, true, cliff_tint))
 	else:
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, h_m * 0.22), h_m * 0.52 + 8.0, 2.75, 3.8, "east", 11, moss_cap, true, cliff_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(-0.3, 0.0, h_m * 0.76), h_m * 0.54 + 6.0, 2.65, 3.8, "east", 17, moss_cap, true, cliff_tint))
@@ -727,14 +967,22 @@ func _build_perimeter_cliffs_and_forest() -> void:
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(left_rw * 0.5, 0.0, -0.3), left_rw, 3.35, 3.8, "south", 31, false, true, cliff_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m - left_rw * 0.5, 0.0, -0.3), left_rw, 3.35, 3.8, "south", 37, false, true, cliff_tint))
 	else:
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.25), h_m * 0.55 + 8.0, 2.75, 3.8, "west", 23, moss_cap, true, cliff_tint))
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.78), h_m * 0.52 + 6.0, 2.65, 3.8, "west", 29, moss_cap, true, cliff_tint))
+		if not east_warp_zs.is_empty():
+			var ez_open := east_warp_zs[0]
+			var etop := maxf(4.0, ez_open - 2.8)
+			var ebot_s := ez_open + 2.8
+			var ebot := maxf(4.0, h_m - ebot_s + 2.0)
+			add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, etop * 0.5), etop, 2.75, 3.8, "west", 23, moss_cap, true, cliff_tint))
+			add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, ebot_s + ebot * 0.5), ebot, 2.65, 3.8, "west", 29, moss_cap, true, cliff_tint))
+		else:
+			add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.25), h_m * 0.55 + 8.0, 2.75, 3.8, "west", 23, moss_cap, true, cliff_tint))
+			add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m + 0.3, 0.0, h_m * 0.78), h_m * 0.52 + 6.0, 2.65, 3.8, "west", 29, moss_cap, true, cliff_tint))
 		var left_w := mid_x - 3.6
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(left_w * 0.5, 0.0, -0.3), left_w, 2.85, 3.6, "south", 31, moss_cap, true, cliff_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(w_m - left_w * 0.5, 0.0, -0.3), left_w, 2.85, 3.6, "south", 37, moss_cap, true, cliff_tint))
 
 	# 2. Far-Horizon Terraced Ridges & Landmark Silhouettes
-	var far_rock_tint := Color(0.22, 0.22, 0.28) if zone_ref.zone_id == "rimwatch_camp" else Color(0.28, 0.30, 0.38)
+	var far_rock_tint := Color(0.22, 0.22, 0.28) if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "apex_distortion_spire", "umbra_crypt"] else Color(0.28, 0.30, 0.38)
 	if zone_ref.zone_id == "basalt_haven":
 		# Continuous layered far-north basalt ridges spanning from top-left all the way across behind the cove to top-right!
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(6.5, 0.0, -9.8), 22.0, 5.4, 5.5, "south", 51, true, false, far_rock_tint))
@@ -747,25 +995,36 @@ func _build_perimeter_cliffs_and_forest() -> void:
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(49.5, 0.0, -17.0), 22.0, 7.6, 6.5, "south", 71, false, false, Color(0.25, 0.28, 0.38)))
 		# Epoch Citadel silhouette rising dramatically beyond the misty forested cove headland!
 		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(35.0, 1.8, -16.8)))
-	elif zone_ref.zone_id == "rimwatch_camp":
+	elif zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire"]:
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 14.5, 0.0, -8.5), 20.0, 7.4, 6.0, "south", 51, false, false, far_rock_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 14.5, 0.0, -8.8), 20.0, 7.8, 6.0, "south", 59, false, false, far_rock_tint))
 		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x, 0.0, -17.5), 36.0, 10.2, 7.0, "south", 67, false, false, Color(0.20, 0.19, 0.25)))
 		add_child(HD2DEnvironment.build_epoch_citadel_horizon(Vector3(mid_x, 2.6, -18.5)))
 	else:
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 13.5, 0.0, -8.5), 18.0, 6.4, 5.8, "south", 51, true, false, far_rock_tint))
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 13.5, 0.0, -9.2), 18.0, 7.2, 6.0, "south", 59, true, false, far_rock_tint))
-		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x, 0.0, -16.0), 34.0, 8.8, 6.5, "south", 67, false, false, Color(0.24, 0.27, 0.37)))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x - 13.5, 0.0, -8.5), 18.0, 6.4, 5.8, "south", 51, moss_cap, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x + 13.5, 0.0, -9.2), 18.0, 7.2, 6.0, "south", 59, moss_cap, false, far_rock_tint))
+		add_child(BasaltCliffCluster.spawn_cluster(Vector3(mid_x, 0.0, -16.0), 34.0, 8.8, 6.5, "south", 67, false, false, cliff_tint.darkened(0.25)))
 
 	# 3. Continuous Dense Multi-Depth HD-2D Forest Canopy Treeline (biome-tailored!)
 	var tree_styles: Array[String] = ["triassic_pine", "triassic_broadleaf", "cycad_palm", "triassic_pine", "triassic_broadleaf"]
-	if zone_ref.zone_id == "cycad_spire":
+	if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy", "route_rest_canopy", "helix_atoll"]:
 		tree_styles = ["cycad_palm", "triassic_broadleaf", "cycad_palm", "triassic_broadleaf", "cycad_palm"]
-	elif zone_ref.zone_id == "tideglass_cove":
+	elif zone_ref.zone_id in ["tideglass_cove", "prism_shoreline", "splice_port"]:
 		tree_styles = ["cycad_palm", "triassic_broadleaf", "cycad_palm", "triassic_pine"]
-	elif zone_ref.zone_id == "rimwatch_camp":
+	elif zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire", "glacier_vault", "frosthearth", "storm_glass_lattice", "apex_distortion_spire", "umbra_crypt"]:
 		tree_styles = ["triassic_pine", "triassic_pine", "triassic_pine"]
 	var t_seed: int = 100
+	var biome_tree_tint := Color.WHITE
+	if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "kpg_central_spire"]:
+		biome_tree_tint = Color(0.76, 0.74, 0.72)
+	elif zone_ref.zone_id in ["frosthearth", "glacier_vault"]:
+		biome_tree_tint = Color(0.84, 0.94, 1.0)
+	elif zone_ref.zone_id in ["apex_distortion_spire", "umbra_crypt"]:
+		biome_tree_tint = Color(0.68, 0.52, 0.88)
+	elif zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch"]:
+		biome_tree_tint = Color(0.74, 0.62, 0.56)
+	elif zone_ref.zone_id == "storm_glass_lattice":
+		biome_tree_tint = Color(0.76, 0.86, 0.98)
 
 	# North cliff-top treeline + deep background canopy row
 	var n_step := 4 if zone_ref.zone_id == "rimwatch_camp" else 3
@@ -782,46 +1041,56 @@ func _build_perimeter_cliffs_and_forest() -> void:
 			skip_north = absf(float(tx) - mid_x) <= 4.4
 		if not skip_north:
 			var st_a := tree_styles[t_seed % tree_styles.size()]
-			var t_tint := Color(0.76, 0.74, 0.72) if zone_ref.zone_id == "rimwatch_camp" else Color.WHITE
-			add_child(HD2DTree.spawn_tree(st_a, Vector3(float(tx) + sin(float(tx)) * 0.45, 2.75, 0.25), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.06, t_seed, t_tint))
+			add_child(HD2DTree.spawn_tree(st_a, Vector3(float(tx) + sin(float(tx)) * 0.45, 2.75, 0.25), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.06, t_seed, biome_tree_tint))
 			t_seed += 1
 			# Second dense background forest row behind cliff crest
 			var st_b := tree_styles[(t_seed + 1) % tree_styles.size()]
-			add_child(HD2DTree.spawn_tree(st_b, Vector3(float(tx) + 1.35, 2.75, -2.65), 1.30 if zone_ref.zone_id == "cycad_spire" else 1.20, t_seed, Color(0.84, 0.90, 0.88), false))
+			add_child(HD2DTree.spawn_tree(st_b, Vector3(float(tx) + 1.35, 2.75, -2.65), 1.30 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.20, t_seed, biome_tree_tint * Color(0.84, 0.90, 0.88), false))
 			t_seed += 1
 
-		# South perimeter treeline
+		# South perimeter treeline (keep all South warps cleanly unobstructed!)
 		if tx >= 1 and tx <= int(w_m) - 1:
 			if zone_ref.zone_id == "tideglass_cove" and tx >= 40:
 				continue
+			var near_south_warp := false
+			for swx in south_warp_xs:
+				if absf(float(tx) - swx) <= 3.6:
+					near_south_warp = true
+					break
 			var south_clear_half := 6.0 if zone_ref.zone_id == "route_1" else 4.4
-			if zone_ref.zone_id == "basalt_haven" or absf(float(tx) - mid_x) > south_clear_half:
-				var st_s := "cycad_palm" if (t_seed % 3 == 0 and zone_ref.zone_id != "rimwatch_camp") else tree_styles[t_seed % tree_styles.size()]
+			if not near_south_warp and (zone_ref.zone_id == "basalt_haven" or absf(float(tx) - mid_x) > south_clear_half):
+				var st_s := "cycad_palm" if (t_seed % 3 == 0 and biome_tree_tint == Color.WHITE) else tree_styles[t_seed % tree_styles.size()]
 				_spawn_tracked_tree(st_s, Vector3(float(tx) + cos(float(tx)) * 0.35, 0.0, h_m - 0.85), 1.12 if zone_ref.zone_id == "cycad_spire" else 1.02, t_seed)
 				t_seed += 1
 
-	# West & East cliff-rim multi-depth forest canopy (leave Tideglass Cove eastern harbor bay wide open!)
-	var side_step := 4 if zone_ref.zone_id == "rimwatch_camp" else 3
+	# West & East cliff-rim multi-depth forest canopy (leave Tideglass Cove eastern harbor bay & all warps wide open!)
+	var side_step := 4 if zone_ref.zone_id in ["rimwatch_camp", "epoch_citadel", "apex_distortion_spire", "umbra_crypt"] else 3
 	for tz in range(-8, int(h_m) + 3, side_step):
 		var skip_west_warp := zone_ref.zone_id in ["tideglass_cove", "cycad_spire", "rimwatch_camp"] and absf(float(tz) - 18.5) <= 2.4
+		for wwz in west_warp_zs:
+			if absf(float(tz) - wwz) <= 3.2:
+				skip_west_warp = true
 		if not skip_west_warp:
 			var st_w1 := tree_styles[t_seed % tree_styles.size()]
-			add_child(HD2DTree.spawn_tree(st_w1, Vector3(0.4 + sin(float(tz)) * 0.35, 2.72, float(tz)), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.06, t_seed))
+			add_child(HD2DTree.spawn_tree(st_w1, Vector3(0.4 + sin(float(tz)) * 0.35, 2.72, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.06, t_seed, biome_tree_tint))
 			t_seed += 1
 			var st_w2 := tree_styles[(t_seed + 2) % tree_styles.size()]
-			add_child(HD2DTree.spawn_tree(st_w2, Vector3(-2.6, 2.72, float(tz) + 1.2), 1.24, t_seed, Color(0.88, 0.93, 0.90), false))
+			add_child(HD2DTree.spawn_tree(st_w2, Vector3(-2.6, 2.72, float(tz) + 1.2), 1.24, t_seed, biome_tree_tint * Color(0.88, 0.93, 0.90), false))
 			t_seed += 1
 
 		if zone_ref.zone_id == "tideglass_cove":
 			continue
 		var skip_east_warp := zone_ref.zone_id == "rimwatch_camp" and absf(float(tz) - 18.5) <= 2.4
+		for ewz in east_warp_zs:
+			if absf(float(tz) - ewz) <= 3.2:
+				skip_east_warp = true
 		if not skip_east_warp:
 			var st_e1 := tree_styles[t_seed % tree_styles.size()]
 			var e_y := 3.10 if (zone_ref.zone_id == "basalt_haven" and tz < 8) else 2.72
-			add_child(HD2DTree.spawn_tree(st_e1, Vector3(w_m - 0.1 + cos(float(tz)) * 0.35, e_y, float(tz)), 1.18 if zone_ref.zone_id == "cycad_spire" else 1.08, t_seed))
+			add_child(HD2DTree.spawn_tree(st_e1, Vector3(w_m - 0.1 + cos(float(tz)) * 0.35, e_y, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.08, t_seed, biome_tree_tint))
 			t_seed += 1
 			var st_e2 := tree_styles[(t_seed + 1) % tree_styles.size()]
-			add_child(HD2DTree.spawn_tree(st_e2, Vector3(w_m + 3.0, e_y, float(tz) + 1.3), 1.24, t_seed, Color(0.88, 0.93, 0.90), false))
+			add_child(HD2DTree.spawn_tree(st_e2, Vector3(w_m + 3.0, e_y, float(tz) + 1.3), 1.24, t_seed, biome_tree_tint * Color(0.88, 0.93, 0.90), false))
 			t_seed += 1
 
 	# Dense lush forest canopy crowning the Far-North Cove Headland & West/East Sea-Cliff Rims behind Basalt Haven's Fishing Pier!
@@ -996,6 +1265,48 @@ func _build_buildings_and_world_props() -> void:
 				br_3d.name = "HD2DBronzeBrazier_" + ch.name
 				add_child(br_3d)
 				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(bpos.x, bpos.y + 0.015, bpos.z), Vector2(1.25, 0.95), 0.48)
+			elif ch is LegendarySanctuaryShrine:
+				add_child(_build_3d_legendary_sanctuary_shrine(ch as LegendarySanctuaryShrine))
+			elif ch is BattleFacilityEntrance:
+				add_child(_build_3d_battle_facility_entrance(ch as BattleFacilityEntrance))
+			elif ch is FuseCrucibleStation:
+				add_child(_build_3d_fuse_crucible_station(ch as FuseCrucibleStation))
+			elif ch is LegendaryFossilEncounter:
+				add_child(_build_3d_legendary_fossil_encounter(ch as LegendaryFossilEncounter))
+			elif ch is AmberHollow:
+				add_child(_build_3d_amber_hollow(ch as AmberHollow))
+			elif ch is ConduitGrappleAnchor:
+				add_child(_build_3d_conduit_grapple_anchor(ch as ConduitGrappleAnchor))
+			elif ch is ThermalLiquidZone:
+				add_child(_build_3d_thermal_liquid_zone(ch as ThermalLiquidZone))
+			elif ch is ProgressionGate:
+				add_child(_build_3d_progression_gate(ch as ProgressionGate))
+
+	# Also scan root children & Warps container for any shrines, hollows, liquid zones, or gates placed outside YSortEntities
+	var extra_containers: Array[Node] = [zone_ref]
+	var w_cont := zone_ref.get_node_or_null("Warps")
+	if w_cont != null:
+		extra_containers.append(w_cont)
+	for cont in extra_containers:
+		for ch2 in cont.get_children():
+			if ch2 == ysort:
+				continue
+			if ch2 is LegendarySanctuaryShrine:
+				add_child(_build_3d_legendary_sanctuary_shrine(ch2 as LegendarySanctuaryShrine))
+			elif ch2 is BattleFacilityEntrance:
+				add_child(_build_3d_battle_facility_entrance(ch2 as BattleFacilityEntrance))
+			elif ch2 is FuseCrucibleStation:
+				add_child(_build_3d_fuse_crucible_station(ch2 as FuseCrucibleStation))
+			elif ch2 is LegendaryFossilEncounter:
+				add_child(_build_3d_legendary_fossil_encounter(ch2 as LegendaryFossilEncounter))
+			elif ch2 is AmberHollow:
+				add_child(_build_3d_amber_hollow(ch2 as AmberHollow))
+			elif ch2 is ConduitGrappleAnchor:
+				add_child(_build_3d_conduit_grapple_anchor(ch2 as ConduitGrappleAnchor))
+			elif ch2 is ThermalLiquidZone:
+				add_child(_build_3d_thermal_liquid_zone(ch2 as ThermalLiquidZone))
+			elif ch2 is ProgressionGate:
+				add_child(_build_3d_progression_gate(ch2 as ProgressionGate))
 
 	var sky_glider := zone_ref.get_node_or_null("SkyGliderAmbient") as SkyGliderAmbient
 	if sky_glider != null:
@@ -1370,6 +1681,8 @@ func _build_buildings_and_world_props() -> void:
 		_build_sparkcrag_city_metropolis_setpieces()
 	elif zone_ref.zone_id == "amberlink_hub":
 		_build_amberlink_hub_metropolis_setpieces()
+	else:
+		_build_extended_biome_hd2d_setpieces()
 
 
 func _build_route1_gate_overhaul() -> void:
@@ -2618,6 +2931,30 @@ func _build_dynamic_actors() -> void:
 					"bark_bubble": null,
 					"base_facing": grd.facing_dir,
 					"glance_phase": float(n_idx) * 2.3,
+				})
+				n_idx += 1
+			elif ch is ExpeditionHubNpc:
+				var exp_npc := ch as ExpeditionHubNpc
+				var ebb := HD2DSpriteBillboard.new()
+				ebb.name = "HD2DExpeditionScout_" + exp_npc.name
+				if not ebb.set_character_role("ranger", 1.40):
+					ebb.set_character_role("scout_female", 1.40)
+				ebb.position = _map_2d(exp_npc.position)
+				add_child(ebb)
+
+				var e_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color(0.24, 0.92, 1.0))
+				var e_ind := NPCInteractionIndicator.wrap_indicator(ebb, e_cue, 1.88, 0.08, 4.4, float(n_idx) * 1.9)
+
+				_npc_pairs.append({
+					"node2d": exp_npc,
+					"billboard": ebb,
+					"is_trainer": false,
+					"excl_label": null,
+					"gift_cue": e_cue,
+					"indicator": e_ind,
+					"bark_bubble": null,
+					"base_facing": Vector2.DOWN,
+					"glance_phase": float(n_idx) * 1.9,
 				})
 				n_idx += 1
 			elif ch is BerryStallNPC:
@@ -4282,6 +4619,11 @@ func _process(delta: float) -> void:
 
 	_sync_all_actors(delta)
 	_sync_wild_creatures_and_phenomena(delta)
+	for svp in _synced_visibility_props:
+		var n2 := svp.get("node2d") as Node2D
+		var n3 := svp.get("node3d") as Node3D
+		if is_instance_valid(n2) and is_instance_valid(n3):
+			n3.visible = n2.visible
 
 	# Drive live true-3D building animations (interactive door-open light spill, rain/dusk window flicker, swaying banners, crystal conduits)
 	var is_dusk_rain: bool = false
@@ -7183,6 +7525,516 @@ func _sync_follower_antic_bubble_3d(active: bool, emote_kind: String, anim_t: fl
 		_follower_antic_bubble_3d.texture = OverworldFollowerDinosaur.get_pixel_antic_emote_texture(emote_kind)
 	_follower_antic_bubble_3d.visible = true
 	_follower_antic_bubble_3d.position = Vector3(0.0, 1.52 + sin(anim_t * 3.8) * 0.08, 0.15)
+
+
+# ==============================================================================
+# EXTENDED HD-2D OVERWORLD PROP BUILDERS & BIOME SETPIECES (ALL 28 ZONES)
+# ==============================================================================
+
+func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DLegendaryShrine_" + shrine.name
+	var pos := _map_2d(shrine.position)
+	pos.y = _get_ground_surface_y(shrine.position)
+	root.position = pos
+
+	var captured := GameState != null and GameState.is_legendary_captured(shrine.sanctuary_id)
+	var accent: Color = shrine.accent_color.darkened(0.45) if captured else shrine.accent_color
+	var sec: Color = shrine.secondary_color
+
+	var basalt_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.30, 0.28, 0.36), Vector3(1.8, 1.8, 1.0), 0.86, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B68542"), Vector3(1.0, 1.0, 1.0), 0.48, false)
+	bronze_mat.metallic = 0.48
+
+	# Sculpted circular stepped shrine dais (zero boxy slabs!)
+	for tier: Array in [[1.62, 0.16, 0.08], [1.34, 0.14, 0.22]]:
+		var dc := MeshInstance3D.new()
+		var dcm := CylinderMesh.new()
+		dcm.top_radius = float(tier[0])
+		dcm.bottom_radius = float(tier[0]) + 0.10
+		dcm.height = float(tier[1])
+		dcm.radial_segments = 16
+		dc.mesh = dcm
+		dc.position = Vector3(0.0, float(tier[2]), -0.10)
+		dc.material_override = basalt_mat
+		dc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(dc)
+
+	# Fluted ancient stone gateway columns + carved bronze capitals
+	for sx: float in [-0.94, 0.94]:
+		var col := MeshInstance3D.new()
+		var ccm := CylinderMesh.new()
+		ccm.top_radius = 0.22
+		ccm.bottom_radius = 0.27
+		ccm.height = 2.35
+		ccm.radial_segments = 10
+		col.mesh = ccm
+		col.position = Vector3(sx, 1.42, -0.18)
+		col.material_override = basalt_mat
+		col.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(col)
+		var cap := MeshInstance3D.new()
+		var kcm := CylinderMesh.new()
+		kcm.top_radius = 0.32
+		kcm.bottom_radius = 0.24
+		kcm.height = 0.18
+		kcm.radial_segments = 10
+		cap.mesh = kcm
+		cap.position = Vector3(sx, 2.60, -0.18)
+		cap.material_override = bronze_mat
+		root.add_child(cap)
+
+	# Curved arch lintel & gilded crest
+	HD2DEnvironment.add_box(root, Vector3(2.45, 0.30, 0.56), Vector3(0.0, 2.78, -0.18), basalt_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(2.15, 0.10, 0.62), Vector3(0.0, 2.96, -0.18), bronze_mat, false)
+
+	# Rich dark astral gateway backing + subtle glowing mystic ring (no blown-out white rectangle!)
+	var back_veil := MeshInstance3D.new()
+	var bpm := PlaneMesh.new()
+	bpm.size = Vector2(1.42, 2.15)
+	back_veil.mesh = bpm
+	back_veil.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	back_veil.position = Vector3(0.0, 1.38, -0.22)
+	var bmat := StandardMaterial3D.new()
+	bmat.albedo_color = Color(accent.r * 0.22, accent.g * 0.20, accent.b * 0.30, 0.88)
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	bmat.emission_enabled = true
+	bmat.emission = accent.darkened(0.35)
+	bmat.emission_energy_multiplier = 0.42 if captured else 0.92
+	back_veil.material_override = bmat
+	root.add_child(back_veil)
+
+	var rune_ring := MeshInstance3D.new()
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 0.50
+	rtm.outer_radius = 0.57
+	rtm.rings = 24
+	rtm.ring_segments = 8
+	rune_ring.mesh = rtm
+	rune_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	rune_ring.position = Vector3(0.0, 1.42, -0.14)
+	var rmat := StandardMaterial3D.new()
+	rmat.albedo_color = sec
+	rmat.emission_enabled = true
+	rmat.emission = sec
+	rmat.emission_energy_multiplier = 0.45 if captured else 1.25
+	rune_ring.material_override = rmat
+	root.add_child(rune_ring)
+
+	if not captured:
+		var orb := MeshInstance3D.new()
+		var om := SphereMesh.new()
+		om.radius = 0.18
+		om.height = 0.36
+		om.radial_segments = 10
+		om.rings = 6
+		orb.mesh = om
+		orb.position = Vector3(0.0, 3.30, -0.18)
+		var omat := StandardMaterial3D.new()
+		omat.albedo_color = sec
+		omat.emission_enabled = true
+		omat.emission = sec
+		omat.emission_energy_multiplier = 1.45
+		orb.material_override = omat
+		root.add_child(orb)
+		_living_bobbing_props.append({ "node": orb, "base_y": 3.30, "bob_amp": 0.12, "roll_amp": 0.0, "pitch_amp": 0.0, "speed": 2.4, "phase": pos.x * 0.3 })
+
+	var lt := OmniLight3D.new()
+	lt.light_color = accent
+	lt.light_energy = 0.65 if captured else 1.65
+	lt.omni_range = 5.4
+	lt.position = Vector3(0.0, 1.65, 0.55)
+	root.add_child(lt)
+	_living_glow_lights.append({ "light": lt, "base_e": lt.light_energy, "phase": pos.x * 0.25 })
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.1), Vector2(3.4, 2.5), 0.50)
+	return root
+
+
+func _build_3d_battle_facility_entrance(fac: BattleFacilityEntrance) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DBattleFacility_" + fac.name
+	var pos := _map_2d(fac.position)
+	pos.y = _get_ground_surface_y(fac.position)
+	root.position = pos
+
+	var wall_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.32, 0.30, 0.36), Vector3(1.8, 1.5, 1.0), 0.86, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", fac.accent_color.lerp(Color("#D4A44C"), 0.45), Vector3(1.0, 1.0, 1.0), 0.48, false, fac.accent_color, 0.45)
+
+	HD2DEnvironment.add_box(root, Vector3(3.4, 0.18, 2.0), Vector3(0.0, 0.09, 0.0), wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(0.56, 2.65, 0.64), Vector3(-1.18, 1.40, -0.15), wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(0.56, 2.65, 0.64), Vector3(1.18, 1.40, -0.15), wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(3.15, 0.48, 0.78), Vector3(0.0, 2.82, -0.15), wall_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(2.70, 0.16, 0.84), Vector3(0.0, 3.10, -0.15), bronze_mat, false)
+
+	var door := MeshInstance3D.new()
+	var dpm := PlaneMesh.new()
+	dpm.size = Vector2(1.70, 2.25)
+	door.mesh = dpm
+	door.rotation_degrees = Vector3(90.0, 0.0, 0.0)
+	door.position = Vector3(0.0, 1.32, -0.12)
+	var dmat := StandardMaterial3D.new()
+	dmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	dmat.albedo_color = Color(fac.secondary_color.r, fac.secondary_color.g, fac.secondary_color.b, 0.48)
+	dmat.emission_enabled = true
+	dmat.emission = fac.secondary_color
+	dmat.emission_energy_multiplier = 1.65
+	door.material_override = dmat
+	root.add_child(door)
+
+	root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(-1.68, 0.0, 0.55), 0.78, true))
+	root.add_child(HD2DEnvironment.build_3d_stone_brazier(Vector3(1.68, 0.0, 0.55), 0.78, true))
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z + 0.1), Vector2(3.8, 2.4), 0.52)
+	return root
+
+
+func _build_3d_fuse_crucible_station(st: FuseCrucibleStation) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DFuseCrucible_" + st.name
+	var pos := _map_2d(st.position)
+	pos.y = _get_ground_surface_y(st.position)
+	root.position = pos
+
+	var base_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.28, 0.30, 0.38), Vector3(1.6, 1.6, 1.0), 0.82, true)
+	var brass_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C8963E"), Vector3(1.0, 1.0, 1.0), 0.42, false)
+	brass_mat.metallic = 0.52
+
+	# Sculpted circular Paleo-Tech Crucible Pedestal + Astrolabe Halo Ring
+	for tier: Array in [[1.18, 0.18, 0.09, base_mat], [0.84, 0.72, 0.48, base_mat], [0.92, 0.10, 0.88, brass_mat]]:
+		var c := MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = float(tier[0])
+		cm.bottom_radius = float(tier[0]) + 0.08
+		cm.height = float(tier[1])
+		cm.radial_segments = 12
+		c.mesh = cm
+		c.position = Vector3(0.0, float(tier[2]), 0.0)
+		c.material_override = tier[3] as Material
+		c.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(c)
+
+	var ring := MeshInstance3D.new()
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 0.56
+	rtm.outer_radius = 0.63
+	rtm.rings = 24
+	rtm.ring_segments = 8
+	ring.mesh = rtm
+	ring.position = Vector3(0.0, 1.54, 0.0)
+	ring.rotation_degrees = Vector3(24.0, 0.0, 16.0)
+	ring.material_override = brass_mat
+	root.add_child(ring)
+
+	var core := MeshInstance3D.new()
+	var om := CylinderMesh.new()
+	om.top_radius = 0.02
+	om.bottom_radius = 0.24
+	om.height = 0.46
+	om.radial_segments = 6
+	core.mesh = om
+	core.position = Vector3(0.0, 1.56, 0.0)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = st.secondary_color
+	cmat.emission_enabled = true
+	cmat.emission = st.secondary_color
+	cmat.emission_energy_multiplier = 1.35
+	core.material_override = cmat
+	root.add_child(core)
+	_living_bobbing_props.append({ "node": core, "base_y": 1.56, "bob_amp": 0.10, "roll_amp": 0.32, "pitch_amp": 0.22, "speed": 2.4, "phase": 0.6 })
+
+	var lt := OmniLight3D.new()
+	lt.light_color = st.secondary_color.lerp(st.accent_color, 0.4)
+	lt.light_energy = 1.55
+	lt.omni_range = 4.8
+	lt.position = Vector3(0.0, 1.65, 0.45)
+	root.add_child(lt)
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z), Vector2(2.6, 2.0), 0.48)
+	return root
+
+
+func _build_3d_legendary_fossil_encounter(lfe: LegendaryFossilEncounter) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DLegendaryFossil_" + lfe.name
+	var pos := _map_2d(lfe.position)
+	pos.y = _get_ground_surface_y(lfe.position)
+	root.position = pos
+	root.visible = lfe.visible
+
+	var dais_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.34, 0.30, 0.28), Vector3(1.5, 1.5, 1.0), 0.88, true)
+	HD2DEnvironment.add_box(root, Vector3(2.2, 0.22, 1.6), Vector3(0.0, 0.11, 0.0), dais_mat, true)
+	root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(-0.78, 0.16, -0.32), 0.62, true))
+	root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(0.78, 0.16, -0.32), 0.62, true))
+
+	var sp_id := lfe.species_id if not lfe.species_id.is_empty() else lfe.fossil_id
+	var sp3 := Sprite3D.new()
+	sp3.texture = lfe.boss_texture if lfe.boss_texture != null else BW2SpriteAtlas.get_species_texture(sp_id)
+	sp3.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sp3.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	sp3.shaded = true
+	sp3.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	sp3.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	if sp3.texture != null:
+		var th := maxf(1.0, float(sp3.texture.get_height()))
+		sp3.pixel_size = 2.0 / th
+		sp3.offset = Vector2(0.0, th * 0.48)
+	sp3.position = Vector3(0.0, 0.35, 0.0)
+	root.add_child(sp3)
+	_living_bobbing_props.append({ "node": sp3, "base_y": 0.35, "bob_amp": 0.10, "roll_amp": 0.0, "pitch_amp": 0.0, "speed": 2.2, "phase": 0.2 })
+
+	var lt := OmniLight3D.new()
+	lt.light_color = lfe.primary_color
+	lt.light_energy = 1.9
+	lt.omni_range = 5.2
+	lt.position = Vector3(0.0, 1.55, 0.65)
+	root.add_child(lt)
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.23, 0.0), Vector2(1.9, 1.3), 0.50)
+	_synced_visibility_props.append({ "node2d": lfe, "node3d": root })
+	return root
+
+
+func _build_3d_amber_hollow(ah: AmberHollow) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DAmberHollow_" + ah.name
+	var pos := _map_2d(ah.position)
+	pos.y = _get_ground_surface_y(ah.position)
+	root.position = pos
+
+	var rock_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.32, 0.36, 0.28), Vector3(1.5, 1.5, 1.0), 0.92, true)
+	HD2DEnvironment.add_box(root, Vector3(0.45, 1.65, 0.55), Vector3(-0.68, 0.82, 0.0), rock_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(0.45, 1.65, 0.55), Vector3(0.68, 0.82, 0.0), rock_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(1.95, 0.42, 0.65), Vector3(0.0, 1.72, 0.0), rock_mat, true)
+	root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(0.0, 0.05, 0.08), 0.68, true))
+
+	var lt := OmniLight3D.new()
+	lt.light_color = Color("#FFBE3B")
+	lt.light_energy = 1.45
+	lt.omni_range = 4.2
+	lt.position = Vector3(0.0, 0.95, 0.45)
+	root.add_child(lt)
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z), Vector2(2.1, 1.4), 0.45)
+	return root
+
+
+func _build_3d_conduit_grapple_anchor(anchor: ConduitGrappleAnchor) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DGrappleAnchor_" + anchor.name
+	var pos := _map_2d(anchor.position)
+	pos.y = _get_ground_surface_y(anchor.position)
+	root.position = pos
+
+	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.28, 0.30, 0.38), Vector3(1.2, 1.2, 1.0), 0.84, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B98438"), Vector3(1.0, 1.0, 1.0), 0.46, false)
+	bronze_mat.metallic = 0.55
+
+	# Sculpted octagonal basalt plinth + tapered carved obelisk + bronze collar + glowing crystal tip
+	var base := MeshInstance3D.new()
+	var bcm := CylinderMesh.new()
+	bcm.top_radius = 0.34
+	bcm.bottom_radius = 0.42
+	bcm.height = 0.24
+	bcm.radial_segments = 8
+	base.mesh = bcm
+	base.position = Vector3(0.0, 0.12, 0.0)
+	base.material_override = stone_mat
+	base.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(base)
+
+	var shaft := MeshInstance3D.new()
+	var scm := CylinderMesh.new()
+	scm.top_radius = 0.16
+	scm.bottom_radius = 0.24
+	scm.height = 0.92
+	scm.radial_segments = 8
+	shaft.mesh = scm
+	shaft.position = Vector3(0.0, 0.68, 0.0)
+	shaft.material_override = stone_mat
+	shaft.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	root.add_child(shaft)
+
+	var collar := MeshInstance3D.new()
+	var ktm := TorusMesh.new()
+	ktm.inner_radius = 0.17
+	ktm.outer_radius = 0.24
+	ktm.rings = 16
+	ktm.ring_segments = 6
+	collar.mesh = ktm
+	collar.position = Vector3(0.0, 1.12, 0.0)
+	collar.material_override = bronze_mat
+	root.add_child(collar)
+
+	var crystal := MeshInstance3D.new()
+	var crm := CylinderMesh.new()
+	crm.top_radius = 0.01
+	crm.bottom_radius = 0.14
+	crm.height = 0.34
+	crm.radial_segments = 6
+	crystal.mesh = crm
+	crystal.position = Vector3(0.0, 1.38, 0.0)
+	var cmat := StandardMaterial3D.new()
+	cmat.albedo_color = Color("#5CE6FF")
+	cmat.emission_enabled = true
+	cmat.emission = Color("#3ED4FF")
+	cmat.emission_energy_multiplier = 1.25
+	crystal.material_override = cmat
+	root.add_child(crystal)
+	_living_bobbing_props.append({ "node": crystal, "base_y": 1.38, "bob_amp": 0.06, "roll_amp": 0.0, "pitch_amp": 0.0, "speed": 2.8, "phase": pos.x * 0.4 })
+
+	var lt := OmniLight3D.new()
+	lt.light_color = Color("#4CE4FF")
+	lt.light_energy = 1.05
+	lt.omni_range = 3.4
+	lt.position = Vector3(0.0, 1.48, 0.0)
+	root.add_child(lt)
+	HD2DEnvironment.add_ground_shadow_decal(self, Vector3(pos.x, pos.y + 0.015, pos.z), Vector2(1.05, 0.85), 0.44)
+	return root
+
+
+func _build_3d_thermal_liquid_zone(tz: ThermalLiquidZone) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DThermalLiquid_" + tz.name
+	var pos := _map_2d(tz.position)
+	root.position = pos
+	var sz_m := Vector2(maxf(1.5, tz.zone_size.x * PX_TO_M), maxf(1.5, tz.zone_size.y * PX_TO_M))
+	var is_lava := tz.liquid_type == "lava"
+
+	var rim_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.28, 0.21, 0.20) if is_lava else Color(0.44, 0.48, 0.42), Vector3(0.6, 0.6, 1.0), 0.92, true)
+	HD2DEnvironment.add_box(root, Vector3(sz_m.x + 0.35, 0.04, sz_m.y + 0.35), Vector3(0.0, 0.012, 0.0), rim_mat, false)
+
+	var surf := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = sz_m
+	surf.mesh = pm
+	surf.position = Vector3(0.0, 0.042, 0.0)
+	var mat := StandardMaterial3D.new()
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mat.roughness = 0.24
+	if is_lava:
+		mat.albedo_color = Color("#E85A1C")
+		mat.emission_enabled = true
+		mat.emission = Color("#FF7224")
+		mat.emission_energy_multiplier = 1.65
+	else:
+		mat.albedo_color = Color("#248AA8")
+		mat.emission_enabled = true
+		mat.emission = Color("#3CC4E4")
+		mat.emission_energy_multiplier = 0.24
+	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_ripple_hd2d.png")
+	if wtex != null:
+		mat.albedo_texture = wtex
+		mat.uv1_triplanar = true
+		mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+	surf.material_override = mat
+	surf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(surf)
+
+	if is_lava:
+		var lt := OmniLight3D.new()
+		lt.light_color = Color("#FF6E24")
+		lt.light_energy = 1.45
+		lt.omni_range = maxf(sz_m.x, sz_m.y) * 0.9 + 2.5
+		lt.position = Vector3(0.0, 1.1, 0.0)
+		root.add_child(lt)
+	return root
+
+
+func _build_3d_progression_gate(gate: ProgressionGate) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DProgressionGate_" + gate.name
+	var pos := _map_2d(gate.position)
+	pos.y = _get_ground_surface_y(gate.position)
+	root.position = pos
+	root.visible = gate.visible
+
+	var col := gate.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var w_px := 64.0
+	if col != null and col.shape is RectangleShape2D:
+		w_px = (col.shape as RectangleShape2D).size.x
+	var w_m := maxf(2.0, w_px * PX_TO_M)
+	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.32, 0.30, 0.36), Vector3(1.2, 1.2, 1.0), 0.88, true)
+	HD2DEnvironment.add_box(root, Vector3(0.42, 1.85, 0.42), Vector3(-w_m * 0.5, 0.92, 0.0), stone_mat, true)
+	HD2DEnvironment.add_box(root, Vector3(0.42, 1.85, 0.42), Vector3(w_m * 0.5, 0.92, 0.0), stone_mat, true)
+
+	var bar := MeshInstance3D.new()
+	var bm := BoxMesh.new()
+	bm.size = Vector3(w_m, 0.95, 0.14)
+	bar.mesh = bm
+	bar.position = Vector3(0.0, 0.85, 0.0)
+	var bmat := StandardMaterial3D.new()
+	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	bmat.albedo_color = Color(1.0, 0.62, 0.18, 0.48)
+	bmat.emission_enabled = true
+	bmat.emission = Color("#FF9428")
+	bmat.emission_energy_multiplier = 1.65
+	bar.material_override = bmat
+	root.add_child(bar)
+	_synced_visibility_props.append({ "node2d": gate, "node3d": root })
+	return root
+
+
+func _build_extended_biome_hd2d_setpieces() -> void:
+	## Bespoke HD-2D lighting & landmark accents for the 14 newly promoted route, summit & Fusion Archipelago zones.
+	if zone_ref == null:
+		return
+	var cx := float(zone_ref.map_tiles_w) * 0.5
+	var cz := float(zone_ref.map_tiles_h) * 0.5
+	match zone_ref.zone_id:
+		"epoch_citadel", "kpg_central_spire":
+			for bpos in [
+				Vector3(cx - 5.2, 0.0, cz - 6.0), Vector3(cx + 5.2, 0.0, cz - 6.0),
+				Vector3(cx - 5.2, 0.0, cz + 4.0), Vector3(cx + 5.2, 0.0, cz + 4.0),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.05, true))
+				HD2DEnvironment.add_ground_shadow_decal(self, Vector3(bpos.x, 0.016, bpos.z), Vector2(1.4, 1.0), 0.48)
+			add_child(HD2DEnvironment.build_fossil_ribcage_arch(Vector3(cx, 0.0, 5.2), 5.4, 4.0))
+		"storm_glass_lattice":
+			for spos in [
+				Vector3(cx - 10.5, 0.0, cz - 6.5), Vector3(cx + 10.5, 0.0, cz - 6.5),
+				Vector3(cx - 11.0, 0.0, cz + 7.5), Vector3(cx + 11.0, 0.0, cz + 7.5),
+			]:
+				add_child(HD2DEnvironment.build_amber_crystal_cluster(spos, 1.15, true))
+				var sl := OmniLight3D.new()
+				sl.light_color = Color("#58DCFF")
+				sl.light_energy = 1.35
+				sl.omni_range = 6.2
+				sl.position = spos + Vector3(0.0, 1.6, 0.0)
+				add_child(sl)
+		"apex_distortion_spire", "umbra_crypt":
+			for dpos in [
+				Vector3(cx - 11.0, 0.0, cz - 7.0), Vector3(cx + 11.0, 0.0, cz - 7.0),
+				Vector3(cx - 11.5, 0.0, cz + 6.5), Vector3(cx + 11.5, 0.0, cz + 6.5),
+			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(dpos, 1.10, false))
+				var vl := OmniLight3D.new()
+				vl.light_color = Color("#B454FF")
+				vl.light_energy = 1.65
+				vl.omni_range = 7.2
+				vl.position = dpos + Vector3(0.0, 2.2, 0.0)
+				add_child(vl)
+				_living_glow_lights.append({ "light": vl, "base_e": 1.65, "phase": dpos.x * 0.2 })
+		"caldera_flats", "caldera_arch":
+			for cpos in [
+				Vector3(cx - 9.5, 0.0, cz - 6.0), Vector3(cx + 9.5, 0.0, cz - 6.0),
+				Vector3(cx - 9.5, 0.0, cz + 6.0), Vector3(cx + 9.5, 0.0, cz + 6.0),
+			]:
+				add_child(HD2DEnvironment.build_3d_stone_brazier(cpos, 1.0, true))
+		"glacier_vault":
+			for gpos in [
+				Vector3(cx - 10.0, 0.0, cz - 6.0), Vector3(cx + 10.0, 0.0, cz - 6.0),
+				Vector3(cx - 10.0, 0.0, cz + 6.0), Vector3(cx + 10.0, 0.0, cz + 6.0),
+			]:
+				add_child(HD2DEnvironment.build_hex_basalt_cluster(gpos, 0.92, false))
+				var gl := OmniLight3D.new()
+				gl.light_color = Color("#8EE6FF")
+				gl.light_energy = 1.15
+				gl.omni_range = 6.0
+				gl.position = gpos + Vector3(0.0, 1.8, 0.0)
+				add_child(gl)
+		"fernwood_canopy", "route_rest_canopy", "helix_atoll", "prism_shoreline", "splice_port", "route_rest_mirewatch":
+			var shaft := HD2DEnvironment.build_volumetric_light_shaft(Vector3(cx, 5.5, cz - 2.0), 2.8, 7.0, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.12)
+			add_child(shaft)
+			_volumetric_godrays.append(shaft)
+			for fpos in [Vector3(cx - 7.0, 0.0, cz - 5.5), Vector3(cx + 7.0, 0.0, cz - 5.5)]:
+				add_child(HD2DEnvironment.build_3d_fern_or_tree(fpos, false, 1.15))
 
 
 

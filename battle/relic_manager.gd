@@ -859,12 +859,12 @@ static func on_after_hit(
 			if attacker.hp <= 0:
 				attacker._handle_faint(defender)
 
-	# 3. Pinch-Heal Berries (Sweet Strawberry, Sitrus Berry) — Gluttony elevates trigger threshold to 50% HP!
+	# 3. Pinch-Heal Berries (Sweet Strawberry, Sitrus Berry) — Gluttony elevates trigger threshold to 50% HP! (Blocked by opposing Unnerve)
 	if defender != null and defender.hp > 0 and defender.state != ArenaBattler.State.FAINT:
 		var def_item_id := defender.get_held_item_id()
 		var def_relic := get_relic_data(def_item_id)
 		var pinch_heal: float = float(def_relic.get("pinch_heal_ratio", 0.0))
-		if pinch_heal > 0.0 and defender.max_hp > 0:
+		if pinch_heal > 0.0 and defender.max_hp > 0 and not (bool(def_relic.get("is_berry", false)) and AbilityManager.has_opponent_ability(defender, "unnerve")):
 			var hp_thresh: float = float(def_relic.get("pinch_hp_threshold", 0.50))
 			var gluttony_boosted := false
 			if bool(def_relic.get("is_berry", false)) and defender.has_ability("gluttony") and hp_thresh < 0.50:

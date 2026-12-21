@@ -254,7 +254,11 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 			errors.append("[ERROR] SPECIES_HIDDEN_ABILITIES['%s'] unknown ability '%s'" % [str(raw_sp), hab_id])
 	for raw_psp in GameState.ported_species_db.keys():
 		var p_meta: Dictionary = GameState.ported_species_db[raw_psp] as Dictionary
-		for raw_ab in (p_meta.get("abilities", []) as Array):
+		var p_abs: Array = p_meta.get("abilities", []) as Array
+		checks += 1
+		if p_abs.is_empty():
+			errors.append("[ERROR] ported_species_db['%s'] has empty standard abilities pool" % str(raw_psp))
+		for raw_ab in p_abs:
 			var ab_id := str(raw_ab).strip_edges().to_lower()
 			if not ab_id.is_empty():
 				checks += 1
@@ -265,6 +269,53 @@ func _audit_species_and_learnsets(errors: Array[String], warnings: Array[String]
 			checks += 1
 			if not AbilityManager.has_ability_def(p_hab):
 				errors.append("[ERROR] ported_species_db['%s'] unknown hidden_ability '%s'" % [str(raw_psp), p_hab])
+
+	# 6b. Custom & Expansion Species Registries (Ambree, Tyranids, Otter Line, Chonk 2.0, Anomaly Overrides)
+	for amb_sp in AmbreeEvolutionDB.get_all_species_ids():
+		for amb_ab in AmbreeEvolutionDB.get_standard_abilities(amb_sp):
+			checks += 1
+			if not AbilityManager.has_ability_def(amb_ab):
+				errors.append("[ERROR] AmbreeEvolutionDB['%s'] unknown ability '%s'" % [amb_sp, amb_ab])
+		var amb_ha := AmbreeEvolutionDB.get_hidden_ability(amb_sp)
+		if not amb_ha.is_empty():
+			checks += 1
+			if not AbilityManager.has_ability_def(amb_ha):
+				errors.append("[ERROR] AmbreeEvolutionDB['%s'] unknown hidden_ability '%s'" % [amb_sp, amb_ha])
+	for tyr_sp in TyranidSpeciesDB.get_all_species_ids():
+		for tyr_ab in TyranidSpeciesDB.get_standard_abilities(tyr_sp):
+			checks += 1
+			if not AbilityManager.has_ability_def(tyr_ab):
+				errors.append("[ERROR] TyranidSpeciesDB['%s'] unknown ability '%s'" % [tyr_sp, tyr_ab])
+		var tyr_ha := TyranidSpeciesDB.get_hidden_ability(tyr_sp)
+		if not tyr_ha.is_empty():
+			checks += 1
+			if not AbilityManager.has_ability_def(tyr_ha):
+				errors.append("[ERROR] TyranidSpeciesDB['%s'] unknown hidden_ability '%s'" % [tyr_sp, tyr_ha])
+	for ot_sp in OtterLineSpeciesDB.get_all_species_ids():
+		for ot_ab in OtterLineSpeciesDB.get_standard_abilities(ot_sp):
+			checks += 1
+			if not AbilityManager.has_ability_def(ot_ab):
+				errors.append("[ERROR] OtterLineSpeciesDB['%s'] unknown ability '%s'" % [ot_sp, ot_ab])
+		var ot_ha := OtterLineSpeciesDB.get_hidden_ability(ot_sp)
+		if not ot_ha.is_empty():
+			checks += 1
+			if not AbilityManager.has_ability_def(ot_ha):
+				errors.append("[ERROR] OtterLineSpeciesDB['%s'] unknown hidden_ability '%s'" % [ot_sp, ot_ha])
+	for ch_ab in ChonkSpeciesDB.get_standard_abilities():
+		checks += 1
+		if not AbilityManager.has_ability_def(ch_ab):
+			errors.append("[ERROR] ChonkSpeciesDB unknown ability '%s'" % ch_ab)
+	var ch_ha := ChonkSpeciesDB.get_hidden_ability()
+	if not ch_ha.is_empty():
+		checks += 1
+		if not AbilityManager.has_ability_def(ch_ha):
+			errors.append("[ERROR] ChonkSpeciesDB unknown hidden_ability '%s'" % ch_ha)
+	for anom_v in AnomalyVariantDB.ALL_VARIANTS:
+		var a_ov := AnomalyVariantDB.get_ability_override(anom_v)
+		if not a_ov.is_empty():
+			checks += 1
+			if not AbilityManager.has_ability_def(a_ov):
+				errors.append("[ERROR] AnomalyVariantDB['%s'] unknown ability_override '%s'" % [anom_v, a_ov])
 
 	# 7. Deep-Core Expedition Rental Blueprints & Legendary Targets (species, abilities, moves)
 	for bp in ExpeditionManager.RENTAL_BLUEPRINTS:
@@ -2045,13 +2096,15 @@ func _audit_content_vfx_and_icon_coverage(errors: Array[String], _warnings: Arra
 			if l_mv.sfx_id.is_empty():
 				errors.append("[ERROR] Legendary signature move '%s' missing sfx_id" % l_mid)
 
-	# 2. All Abilities: valid registered trigger hook
+	# 2. All Abilities: valid registered trigger hook + UI description in GameState.ABILITY_DESCRIPTIONS
 	const VALID_TRIGS: PackedStringArray = ["on_entry", "on_hit", "on_take_damage", "on_weather", "on_low_hp", "passive_stat"]
 	for aid in AbilityManager.get_all_ability_ids():
-		checks += 1
+		checks += 2
 		var trig := AbilityManager.get_ability_trigger_hook(aid)
 		if not VALID_TRIGS.has(trig):
 			errors.append("[ERROR] Ability '%s' has invalid trigger hook '%s'" % [aid, trig])
+		if not GameState.ABILITY_DESCRIPTIONS.has(aid):
+			errors.append("[ERROR] Ability '%s' missing Summary UI description in GameState.ABILITY_DESCRIPTIONS" % aid)
 
 	# 3. All Held Relics: valid RelicManager def + res://assets/ui/icons/*.png icon
 	RelicManager.ensure_json_relics_loaded()

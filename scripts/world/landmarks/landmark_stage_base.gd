@@ -456,7 +456,7 @@ func spawn_character_3d(role_id: String, pos: Vector3, facing_row: int = 0, heig
 	sp.position = pos
 	sp.set_meta("has_contact_shadow", true)
 	stage_root.add_child(sp)
-	_attach_contact_shadow(pos, 0.46)
+	_attach_contact_shadow(pos, 0.46, sp)
 	return sp
 
 
@@ -503,7 +503,7 @@ func spawn_player_at(pos: Vector3, facing_row: int = 3) -> Sprite3D:
 	return player_sprite
 
 
-func _attach_contact_shadow(pos: Vector3, radius: float) -> void:
+func _attach_contact_shadow(pos: Vector3, radius: float, owner_sprite: Node3D = null) -> MeshInstance3D:
 	var sh := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = radius
@@ -520,6 +520,14 @@ func _attach_contact_shadow(pos: Vector3, radius: float) -> void:
 	sh.material_override = sm
 	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	stage_root.add_child(sh)
+	if is_instance_valid(owner_sprite):
+		sh.visible = owner_sprite.visible
+		owner_sprite.set_meta("contact_shadow_node", sh)
+		owner_sprite.visibility_changed.connect(func() -> void:
+			if is_instance_valid(sh) and is_instance_valid(owner_sprite):
+				sh.visible = owner_sprite.visible
+		)
+	return sh
 
 
 func spawn_shiny_starburst_at(center: Vector3, radius_scale: float = 1.0, instant_showcase: bool = true) -> Node3D:

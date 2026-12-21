@@ -45,6 +45,15 @@ const SLICING_MOVES: PackedStringArray = [
 const BITING_MOVES: PackedStringArray = [
 	"bite", "crunch", "bug_bite", "fossil_clamp", "deluge_fang",
 ]
+const PUNCHING_MOVES: PackedStringArray = [
+	"mach_punch", "drain_punch", "bullet_punch", "ice_punch", "fire_punch",
+	"thunder_punch", "shadow_punch", "meteor_mash", "dynamic_punch", "focus_punch",
+	"power_up_punch", "sky_uppercut", "hammer_arm", "double_iron_bash",
+	"plasma_fists", "wicked_blow", "surging_strikes", "close_combat", "rage_fist",
+]
+const POWDER_MOVES: PackedStringArray = [
+	"spore", "sleep_powder", "stun_spore", "poison_powder", "rage_powder", "cotton_spore",
+]
 
 const ABILITIES: Dictionary = {
 	# --- 1. Weather & Terrain Setters ---
@@ -98,11 +107,11 @@ const ABILITIES: Dictionary = {
 
 	# --- 2. Immunity & Absorption ---
 	"levitate":      { "name": "Levitate",      "category": "immunity", "immune_type": "ground",   "ungrounded": true, "callout": "LEVITATE!" },
-	"flash_fire":    { "name": "Flash Fire",    "category": "absorb",   "immune_type": "fire",     "boost_type": "fire", "boost_mult": 1.25, "callout": "FLASH FIRE BOOST!" },
+	"flash_fire":    { "name": "Flash Fire",    "category": "absorb",   "immune_type": "fire",     "boost_type": "fire", "boost_mult": 1.50, "callout": "FLASH FIRE BOOST!" },
 	"water_absorb":  { "name": "Water Absorb",  "category": "absorb",   "immune_type": "water",    "heal_ratio": 0.25, "callout": "WATER ABSORB!" },
 	"volt_absorb":   { "name": "Volt Absorb",   "category": "absorb",   "immune_type": "electric", "heal_ratio": 0.25, "callout": "VOLT ABSORB!" },
 	"earth_eater":   { "name": "Earth Eater",   "category": "absorb",   "immune_type": "ground",   "heal_ratio": 0.25, "callout": "EARTH EATER!" },
-	"lightning_rod": { "name": "Lightning Rod", "category": "absorb",   "immune_type": "electric", "heal_ratio": 0.10, "boost_stat": "atk", "boost_delta": 1, "callout": "LIGHTNING ROD!" },
+	"lightning_rod": { "name": "Lightning Rod", "category": "absorb",   "immune_type": "electric", "heal_ratio": 0.10, "boost_stat": "sp_atk", "boost_delta": 1, "callout": "LIGHTNING ROD!" },
 	"storm_drain":   { "name": "Storm Drain",   "category": "absorb",   "immune_type": "water",    "boost_stat": "sp_atk", "boost_delta": 1, "callout": "STORM DRAIN!" },
 	"sap_sipper":    { "name": "Sap Sipper",    "category": "absorb",   "immune_type": "grass",    "boost_stat": "atk",    "boost_delta": 1, "callout": "SAP SIPPER!" },
 
@@ -425,6 +434,267 @@ const ABILITIES: Dictionary = {
 		"entry_primal_charge": 10.0, "primal_charge_mult": 1.20,
 		"callout": "HEART OF THE ACCORD!", "color": Color("#FFE066"),
 	},
+
+	# --- 10. Complete Competitive, Ambree Evolution, Tyranid & Imported Gen 1-9 Abilities ---
+	"battle_armor": {
+		"name": "Battle Armor", "category": "defense",
+		"crit_immune": true, "callout": "BATTLE ARMOR!", "color": Color("#9FB4C8"),
+	},
+	"shell_armor": {
+		"name": "Shell Armor", "category": "defense",
+		"crit_immune": true, "callout": "SHELL ARMOR!", "color": Color("#8AA8C0"),
+	},
+	"super_luck": {
+		"name": "Super Luck", "category": "offense",
+		"crit_stage_bonus": 1, "callout": "SUPER LUCK!", "color": Color("#FFD166"),
+	},
+	"anger_point": {
+		"name": "Anger Point", "category": "reactive",
+		"max_atk_on_crit": true, "callout": "ANGER POINT!", "color": Color("#FF4A3D"),
+	},
+	"white_smoke": {
+		"name": "White Smoke", "category": "defense",
+		"blocks_stat_drops": true, "callout": "WHITE SMOKE!", "color": Color("#DCE6F2"),
+	},
+	"hyper_cutter": {
+		"name": "Hyper Cutter", "category": "defense",
+		"blocks_atk_drop": true, "callout": "HYPER CUTTER!", "color": Color("#E07A5F"),
+	},
+	"own_tempo": {
+		"name": "Own Tempo", "category": "defense",
+		"confusion_immune": true, "intimidate_immune": true,
+		"callout": "OWN TEMPO!", "color": Color("#F4B8D4"),
+	},
+	"scrappy": {
+		"name": "Scrappy", "category": "offense",
+		"hits_ghost_normal_fighting": true, "intimidate_immune": true,
+		"callout": "SCRAPPY!", "color": Color("#F2A65A"),
+	},
+	"overcoat": {
+		"name": "Overcoat", "category": "defense",
+		"weather_chip_immune": true, "powder_immune": true,
+		"callout": "OVERCOAT!", "color": Color("#A8B8C8"),
+	},
+	"quark_drive": {
+		"name": "Quark Drive", "category": "paradox_terrain",
+		"stat_mult": 1.30, "speed_dash_mult": 1.25, "speed_cd_mult": 0.80,
+		"callout": "QUARK DRIVE", "color": Color("#4AE8FF"),
+	},
+	"swarm": {
+		"name": "Swarm", "category": "pinch",
+		"pinch_type": "bug", "pinch_mult": 1.5,
+		"callout": "SWARM (+50%)!", "color": Color("#A8E03C"),
+	},
+	"corrosion": {
+		"name": "Corrosion", "category": "offense",
+		"poison_bypasses_immunity": true,
+		"callout": "CORROSION!", "color": Color("#B852E8"),
+	},
+	"gale_wings": {
+		"name": "Gale Wings", "category": "offense",
+		"flying_full_hp_cd_mult": 0.65, "flying_full_hp_priority": 1,
+		"callout": "GALE WINGS!", "color": Color("#7CE8FF"),
+	},
+	"guts": {
+		"name": "Guts", "category": "offense",
+		"status_phys_atk_mult": 1.50,
+		"callout": "GUTS (+50% ATK)!", "color": Color("#FF7844"),
+	},
+	"ice_body": {
+		"name": "Ice Body", "category": "weather_heal",
+		"weather": GameState.Weather.SNOW, "heal_ratio": 0.0625,
+		"callout": "ICE BODY", "color": Color("#7CE4FF"),
+	},
+	"iron_fist": {
+		"name": "Iron Fist", "category": "offense",
+		"punching_mult": 1.20,
+		"callout": "IRON FIST (+20%)!", "color": Color("#D88A48"),
+	},
+	"poison_point": {
+		"name": "Poison Point", "category": "contact_status",
+		"contact_poison_chance": 0.30,
+		"callout": "POISON POINT!", "color": Color("#B65CF0"),
+	},
+	"merciless": {
+		"name": "Merciless", "category": "offense",
+		"always_crit_poisoned": true,
+		"callout": "MERCILESS CRIT!", "color": Color("#C44CE8"),
+	},
+	"sand_force": {
+		"name": "Sand Force", "category": "offense",
+		"sand_power_mult": 1.30, "sand_immune": true,
+		"callout": "SAND FORCE (+30%)!", "color": Color("#D9B26F"),
+	},
+	"aerilate": {
+		"name": "Aerilate", "category": "offense",
+		"normal_convert_type": "Flying", "normal_convert_mult": 1.20,
+		"callout": "AERILATE!", "color": Color("#8AE4FF"),
+	},
+	"pixilate": {
+		"name": "Pixilate", "category": "offense",
+		"normal_convert_type": "Fairy", "normal_convert_mult": 1.20,
+		"callout": "PIXILATE!", "color": Color("#FFA4DC"),
+	},
+	"synchronize": {
+		"name": "Synchronize", "category": "reactive",
+		"mirrors_status": true,
+		"callout": "SYNCHRONIZE!", "color": Color("#D87CFF"),
+	},
+	"solid_rock": {
+		"name": "Solid Rock", "category": "defense",
+		"super_effective_dmg_mult": 0.75,
+		"callout": "SOLID ROCK (-25%)!", "color": Color("#C49A6C"),
+	},
+	"filter": {
+		"name": "Filter", "category": "defense",
+		"super_effective_dmg_mult": 0.75,
+		"callout": "FILTER (-25%)!", "color": Color("#9EC4E8"),
+	},
+	"cursed_body": {
+		"name": "Cursed Body", "category": "reactive",
+		"disable_chance": 0.30, "disable_cd_penalty": 2.5,
+		"callout": "CURSED BODY!", "color": Color("#9A5CE6"),
+	},
+	"quick_feet": {
+		"name": "Quick Feet", "category": "utility",
+		"status_speed_mult": 1.35, "status_cd_mult": 0.75,
+		"callout": "QUICK FEET!", "color": Color("#FFE055"),
+	},
+	"cycad_bloom": {
+		"name": "Cycad Bloom", "category": "weather_heal",
+		"weather": GameState.Weather.SUN, "heal_ratio": 0.0625, "grass_bloom_mult": 1.20,
+		"callout": "CYCAD BLOOM!", "color": Color("#5EE878"),
+	},
+	"rks_system": {
+		"name": "RKS System", "category": "type_shift",
+		"rks_boost_mult": 1.20,
+		"callout": "RKS SYSTEM!", "color": Color("#B8DCFF"),
+	},
+	"soul_heart": {
+		"name": "Soul-Heart", "category": "on_ko",
+		"ko_stat": "sp_atk", "ko_delta": 1,
+		"callout": "SOUL-HEART SPA +1!", "color": Color("#FFA8D0"),
+	},
+	"chilling_neigh": {
+		"name": "Chilling Neigh", "category": "on_ko",
+		"ko_stat": "atk", "ko_delta": 1,
+		"callout": "CHILLING NEIGH ATK +1!", "color": Color("#6EE4FF"),
+	},
+	"grim_neigh": {
+		"name": "Grim Neigh", "category": "on_ko",
+		"ko_stat": "sp_atk", "ko_delta": 1,
+		"callout": "GRIM NEIGH SPA +1!", "color": Color("#A864FF"),
+	},
+	"victory_star": {
+		"name": "Victory Star", "category": "offense",
+		"accuracy_mult": 1.10, "dmg_mult": 1.10,
+		"callout": "VICTORY STAR!", "color": Color("#FFD24C"),
+	},
+	"unseen_fist": {
+		"name": "Unseen Fist", "category": "offense",
+		"contact_pierces_protect": true, "bypasses_sub_and_screens": true,
+		"callout": "UNSEEN FIST!", "color": Color("#6A84C8"),
+	},
+	"hydration": {
+		"name": "Hydration", "category": "weather_heal",
+		"weather": GameState.Weather.RAIN, "rain_cures_status": true,
+		"callout": "HYDRATION!", "color": Color("#4ED6FF"),
+	},
+	"sticky_hold": {
+		"name": "Sticky Hold", "category": "defense",
+		"locks_held_item": true,
+		"callout": "STICKY HOLD!", "color": Color("#7ED46C"),
+	},
+	"unburden": {
+		"name": "Unburden", "category": "utility",
+		"unburden_speed_mult": 1.35, "unburden_cd_mult": 0.75,
+		"callout": "UNBURDEN!", "color": Color("#94E8C4"),
+	},
+	"toxic_chain": {
+		"name": "Toxic Chain", "category": "offense",
+		"toxic_chain_chance": 0.30,
+		"callout": "TOXIC CHAIN!", "color": Color("#B848E8"),
+	},
+	"poison_puppeteer": {
+		"name": "Poison Puppeteer", "category": "offense",
+		"puppeteer_bonus_ratio": 0.06,
+		"callout": "POISON PUPPETEER!", "color": Color("#D058F2"),
+	},
+	"effect_spore": {
+		"name": "Effect Spore", "category": "contact_status",
+		"contact_spore_chance": 0.30,
+		"callout": "EFFECT SPORE!", "color": Color("#8CE064"),
+	},
+	"justified": {
+		"name": "Justified", "category": "reactive",
+		"dark_hit_atk_delta": 1,
+		"callout": "JUSTIFIED ATK +1!", "color": Color("#64C8FF"),
+	},
+	"shed_skin": {
+		"name": "Shed Skin", "category": "tick",
+		"shed_skin_interval": 5.0, "shed_skin_chance": 0.33,
+		"callout": "SHED SKIN!", "color": Color("#C4D884"),
+	},
+	"run_away": {
+		"name": "Run Away", "category": "utility",
+		"guaranteed_flee": true, "move_speed_mult": 1.15,
+		"callout": "RUN AWAY!", "color": Color("#E8D28C"),
+	},
+	"magnet_pull": {
+		"name": "Magnet Pull", "category": "trap",
+		"traps_type": "steel",
+		"callout": "MAGNET PULL!", "color": Color("#B8C8DC"),
+	},
+	"berserk": {
+		"name": "Berserk", "category": "pinch",
+		"berserk_sp_atk_delta": 1,
+		"callout": "BERSERK SPA +1!", "color": Color("#E03A52"),
+	},
+	"frisk": {
+		"name": "Frisk", "category": "utility",
+		"reveals_held_item": true,
+		"callout": "FRISK!", "color": Color("#C8A8F0"),
+	},
+	"guard_dog": {
+		"name": "Guard Dog", "category": "defense",
+		"intimidate_boosts_atk": true, "blocks_forced_switch": true,
+		"callout": "GUARD DOG ATK +1!", "color": Color("#C89668"),
+	},
+	"leaf_guard": {
+		"name": "Leaf Guard", "category": "defense",
+		"sun_status_immune": true,
+		"callout": "LEAF GUARD!", "color": Color("#6CE068"),
+	},
+	"aura_break": {
+		"name": "Aura Break", "category": "defense",
+		"aura_break_mult": 0.75,
+		"callout": "AURA BREAK!", "color": Color("#48E488"),
+	},
+	"rivalry": {
+		"name": "Rivalry", "category": "offense",
+		"same_type_mult": 1.15,
+		"callout": "RIVALRY (+15%)!", "color": Color("#F07848"),
+	},
+	"hustle": {
+		"name": "Hustle", "category": "offense",
+		"phys_atk_mult": 1.50, "accuracy_mult": 0.80,
+		"callout": "HUSTLE!", "color": Color("#FF9844"),
+	},
+	"reckless": {
+		"name": "Reckless", "category": "offense",
+		"recoil_move_mult": 1.20,
+		"callout": "RECKLESS (+20%)!", "color": Color("#F26044"),
+	},
+	"unnerve": {
+		"name": "Unnerve", "category": "defense",
+		"blocks_enemy_berries": true,
+		"callout": "UNNERVE!", "color": Color("#A070D8"),
+	},
+	"weak_armor": {
+		"name": "Weak Armor", "category": "reactive",
+		"phys_hit_def_delta": -1, "phys_hit_spd_delta": 2,
+		"callout": "WEAK ARMOR!", "color": Color("#9EC8E4"),
+	},
 }
 
 
@@ -462,13 +732,13 @@ static func get_ability_trigger_hook(ability_id: String) -> String:
 	var ab: Dictionary = ABILITIES[key] as Dictionary
 	var cat := str(ab.get("category", ""))
 	match key:
-		"amber_carapace", "apex_carapace", "heart_of_the_accord", "impact_horizon", "protosynthesis":
+		"amber_carapace", "apex_carapace", "heart_of_the_accord", "impact_horizon", "protosynthesis", "quark_drive", "frisk", "pressure", "unnerve", "aura_break":
 			return "on_entry"
-		"tectonic_momentum", "apex_predator", "ash_squall_hunter", "geyser_resonance":
+		"tectonic_momentum", "apex_predator", "ash_squall_hunter", "geyser_resonance", "rks_system", "toxic_chain", "poison_puppeteer":
 			return "on_hit"
-		"conduit_overclock", "thermal_updraft":
+		"conduit_overclock", "thermal_updraft", "quick_feet", "unburden", "run_away", "gale_wings":
 			return "passive_stat"
-		"sturdy", "multiscale", "amber_aegis", "solid_amber", "magic_guard", "magic_bounce", "disguise", "rock_head", "clear_body", "inner_focus", "oblivious", "unaware", "carved_bastion", "amber_stasis":
+		"sturdy", "multiscale", "amber_aegis", "solid_amber", "solid_rock", "filter", "magic_guard", "magic_bounce", "disguise", "rock_head", "clear_body", "white_smoke", "hyper_cutter", "inner_focus", "oblivious", "own_tempo", "unaware", "carved_bastion", "amber_stasis", "battle_armor", "shell_armor", "overcoat", "sticky_hold", "guard_dog", "leaf_guard":
 			return "on_take_damage"
 	match cat:
 		"weather_setter", "terrain_setter", "switch_debuff", "switch_out", "trap":
@@ -583,6 +853,10 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	battler._storm_sail_timer = 0.0
 	battler._primeval_renewal_timer = 0.0
 	battler._magnet_rise_timer = 0.0
+	battler._unburden_active = false
+	battler._shed_skin_timer = 0.0
+	battler._cycad_bloom_timer = 0.0
+	battler._berserk_armed = battler.max_hp > 0 and (float(battler.hp) / float(battler.max_hp)) >= 0.50
 	battler.protosynthesis_active = false
 	battler.protosynthesis_stat = ""
 	battler.protosynthesis_source = ""
@@ -592,16 +866,20 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	if ab.is_empty():
 		return
 	var ab_key := normalize_id(battler.ability)
-	if ab_key == "multitype":
+	if ab_key == "multitype" or ab_key == "rks_system":
 		var shifted := battler.sync_multitype_from_held_item()
-		if MultitypeHelper.is_plate(battler.get_held_item_id()):
+		if MultitypeHelper.is_plate(battler.get_held_item_id()) or battler.get_held_item_id().ends_with("_memory"):
 			var plate_pal := MultitypeHelper.resolve_judgment_palette(battler.get_held_item_id())
 			var accent: Color = plate_pal[0] if not plate_pal.is_empty() else (ab.get("color", Color(1.0, 0.88, 0.38)) as Color)
-			battler._emit_callout("MULTITYPE: %s!" % shifted.to_upper(), accent, Vector2(0, -18))
+			var prefix := "RKS SYSTEM" if ab_key == "rks_system" else "MULTITYPE"
+			battler._emit_callout("%s: %s!" % [prefix, shifted.to_upper()], accent, Vector2(0, -18))
 			emit_ability_proc(battler, battler.ability, shifted.to_upper())
 		return
 	if ab_key == "protosynthesis":
 		evaluate_protosynthesis(battler)
+		return
+	if ab_key == "quark_drive":
+		evaluate_quark_drive(battler)
 		return
 	var gs := _get_game_state()
 	var cat := str(ab.get("category", ""))
@@ -609,10 +887,24 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	if cat == "weather_setter" and gs != null:
 		if not LegendaryFormManager.check_battle_entry_transform(battler).is_empty():
 			return
+		var ext_kind := str(ab.get("extreme_weather", ""))
+		# Normal weather setters cannot overwrite active Desolate Land / Primordial Sea / Delta Stream
+		if ext_kind.is_empty() and (
+			is_extreme_weather_active(battler, "desolate_land")
+			or is_extreme_weather_active(battler, "primordial_sea")
+			or is_extreme_weather_active(battler, "delta_stream")
+		):
+			return
+		if ext_kind == "delta_stream":
+			if int(gs.get("active_weather")) != GameState.Weather.NONE:
+				gs.call("clear_weather")
+			battler._trigger_weather_ability_feedback(str(ab.get("callout", "DELTA STREAM!")), ab.get("color", Color(0.28, 0.96, 0.62)) as Color)
+			emit_ability_proc(battler, ab_key, "STRONG WINDS")
+			return
 		var target_w: int = int(ab.get("weather", 0))
-		if int(gs.get("active_weather")) != target_w:
+		if int(gs.get("active_weather")) != target_w or not ext_kind.is_empty():
 			var rock_item := str(ab.get("rock_item", ""))
-			var dur: float = 24.0 if (not rock_item.is_empty() and battler.get_held_item_id() == rock_item) else 18.0
+			var dur: float = 24.0 if (not rock_item.is_empty() and battler.get_held_item_id() == rock_item) else (36.0 if not ext_kind.is_empty() else 18.0)
 			gs.call("set_weather", target_w, dur)
 			battler._trigger_weather_ability_feedback(str(ab.get("callout", "WEATHER!")), ab.get("color", Color.WHITE) as Color)
 			emit_ability_proc(battler, battler.ability, str(ab.get("callout", "")))
@@ -630,6 +922,24 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 	elif cat == "switch_debuff":
 		battler.trigger_switch_in_intimidate()
 		emit_ability_proc(battler, battler.ability, "ATK -1")
+	elif ab_key == "pressure":
+		battler._emit_callout("PRESSURE!", ab.get("color", Color(0.68, 0.78, 0.96)) as Color, Vector2(0, -14))
+		emit_ability_proc(battler, "pressure", "FOE CD +15%")
+	elif ab_key == "unnerve":
+		battler._emit_callout("UNNERVE!", ab.get("color", Color("#A070D8")) as Color, Vector2(0, -14))
+		emit_ability_proc(battler, "unnerve", "NO FOE BERRIES")
+	elif ab_key == "aura_break":
+		battler._emit_callout("AURA BREAK!", ab.get("color", Color("#48E488")) as Color, Vector2(0, -14))
+		emit_ability_proc(battler, "aura_break", "-25% DARK/FAIRY")
+	elif ab_key == "frisk":
+		for opp in battler.get_opposing_battlers():
+			if opp != null and opp.hp > 0:
+				var opp_item := opp.get_held_item_id()
+				if not opp_item.is_empty():
+					var item_lbl := opp_item.replace("_", " ").to_upper()
+					battler._emit_callout("FRISK: %s!" % item_lbl, ab.get("color", Color("#C8A8F0")) as Color, Vector2(0, -16))
+					emit_ability_proc(battler, "frisk", item_lbl)
+					break
 	elif ab_key == "amber_carapace":
 		battler._emit_callout("AMBER CARAPACE READY!", ab.get("color", Color(1.0, 0.72, 0.22)) as Color, Vector2(0, -14))
 		emit_ability_proc(battler, "amber_carapace", "-35% FIRST HIT")
@@ -705,7 +1015,7 @@ static func has_synapse_link_aura(battler: ArenaBattler) -> bool:
 		return true
 	if not _battler_is_bug_type(battler):
 		return false
-	if battler.is_player_controlled and GameState != null:
+	if battler.is_player and GameState != null:
 		for m in GameState.party:
 			if m is Dictionary and int((m as Dictionary).get("hp", 0)) > 0:
 				var mab := normalize_id(str((m as Dictionary).get("ability", (m as Dictionary).get("ability_id", ""))))
@@ -722,6 +1032,85 @@ static func get_accuracy_multiplier(attacker: ArenaBattler) -> float:
 	if has_synapse_link_aura(attacker):
 		mult = maxf(mult, 1.20)
 	return mult
+
+
+static func get_secondary_chance_multiplier(attacker: ArenaBattler) -> float:
+	if attacker == null:
+		return 1.0
+	var a_def := get_ability_data(attacker.ability)
+	return maxf(1.0, float(a_def.get("secondary_chance_mult", 1.0)))
+
+
+static func get_effective_move_priority(attacker: ArenaBattler, move_data: MoveVFXData) -> int:
+	if move_data == null:
+		return 0
+	var prio: int = move_data.priority
+	if attacker == null:
+		return prio
+	var a_def := get_ability_data(attacker.ability)
+	if move_data.category == MoveVFXData.Category.STATUS:
+		prio += int(a_def.get("status_priority_bonus", 0))
+	var gw_prio: int = int(a_def.get("flying_full_hp_priority", 0))
+	if gw_prio > 0 and attacker.hp >= attacker.max_hp and attacker.max_hp > 0:
+		var eff_t := attacker.get_effective_move_type(move_data).strip_edges().to_lower()
+		if eff_t == "flying":
+			prio += gw_prio
+	return prio
+
+
+static func has_opponent_ability(battler: ArenaBattler, ability_id: String) -> bool:
+	if battler == null:
+		return false
+	for opp in battler.get_opposing_battlers():
+		if opp != null and opp.hp > 0 and opp.state != ArenaBattler.State.FAINT and opp.has_ability(ability_id):
+			return true
+	return false
+
+
+static func is_extreme_weather_active(battler: ArenaBattler, extreme_id: String) -> bool:
+	if battler == null or extreme_id.is_empty():
+		return false
+	if battler.hp > 0 and battler.state != ArenaBattler.State.FAINT:
+		if str(get_ability_data(battler.ability).get("extreme_weather", "")) == extreme_id:
+			return true
+	for opp in battler.get_opposing_battlers():
+		if opp != null and opp.hp > 0 and opp.state != ArenaBattler.State.FAINT:
+			if str(get_ability_data(opp.ability).get("extreme_weather", "")) == extreme_id:
+				return true
+	return false
+
+
+static func roll_post_battle_pickup(party_list: Array, force_drop: bool = false) -> Dictionary:
+	## Scans living party members for Pickup; 25% chance per Pickup member to scavenge a level-scaled item.
+	if party_list.is_empty():
+		return {}
+	for raw_m in party_list:
+		if not (raw_m is Dictionary):
+			continue
+		var m := raw_m as Dictionary
+		if int(m.get("hp", 0)) <= 0:
+			continue
+		var mab := normalize_id(str(m.get("ability", "")))
+		if mab != "pickup":
+			continue
+		if not force_drop and randf() > 0.25:
+			continue
+		var lv: int = int(m.get("level", 1))
+		var item_id := "potion"
+		if lv >= 60:
+			item_id = ["rare_candy", "hyper_potion", "amber_sitrus_berry", "ultra_ball"][randi() % 4]
+		elif lv >= 35:
+			item_id = ["hyper_potion", "super_potion", "amber_sitrus_berry", "great_ball"][randi() % 4]
+		elif lv >= 18:
+			item_id = ["super_potion", "oran_sap_berry", "great_ball", "potion"][randi() % 4]
+		else:
+			item_id = ["potion", "oran_sap_berry", "poke_ball"][randi() % 3]
+		return {
+			"ok": true,
+			"item_id": item_id,
+			"finder": str(m.get("display_name", m.get("species_id", "Companion"))),
+		}
+	return {}
 
 
 static func is_flinch_immune(battler: ArenaBattler) -> bool:
@@ -860,15 +1249,28 @@ static func on_before_hit(
 			result["reason"] = normalize_id(defender.ability)
 			return result
 
-		# Extreme Primal Weather Immunities (Desolate Land evaporates Water / Primordial Sea fizzles Fire)
-		var ext_w := str(d_def.get("extreme_weather", ""))
-		if (ext_w == "desolate_land" and elem_lower == "water") or (ext_w == "primordial_sea" and elem_lower == "fire"):
+		# Overcoat: blocks powder/spore moves (Spore, Sleep Powder, Stun Spore, etc.)
+		if bool(d_def.get("powder_immune", false)) and POWDER_MOVES.has(move_data.move_id.strip_edges().to_lower()):
 			if not preview_only:
-				var w_msg := "WATER EVAPORATED!" if ext_w == "desolate_land" else "FIRE FIZZLED OUT!"
-				defender._emit_callout(w_msg, d_def.get("color", Color("#F4A236")) as Color, Vector2(0, -14))
-				emit_ability_proc(defender, defender.ability, w_msg)
+				defender._emit_callout("OVERCOAT!", d_def.get("color", Color("#A8B8C8")) as Color, Vector2(0, -14))
+				emit_ability_proc(defender, defender.ability, "POWDER BLOCKED")
 			result["cancelled"] = true
-			result["reason"] = ext_w
+			result["reason"] = "overcoat"
+			return result
+
+		# Extreme Primal Weather Immunities (Field-wide Desolate Land evaporates Water / Primordial Sea fizzles Fire)
+		var ext_w := str(d_def.get("extreme_weather", ""))
+		var dl_active := ext_w == "desolate_land" or is_extreme_weather_active(defender, "desolate_land")
+		var ps_active := ext_w == "primordial_sea" or is_extreme_weather_active(defender, "primordial_sea")
+		if (dl_active and elem_lower == "water") or (ps_active and elem_lower == "fire"):
+			if not preview_only:
+				var w_msg := "WATER EVAPORATED!" if dl_active else "FIRE FIZZLED OUT!"
+				var w_ab := "desolate_land" if dl_active else "primordial_sea"
+				var w_col: Color = get_ability_data(w_ab).get("color", Color("#F4A236")) as Color
+				defender._emit_callout(w_msg, w_col, Vector2(0, -14))
+				emit_ability_proc(defender, w_ab, w_msg)
+			result["cancelled"] = true
+			result["reason"] = "desolate_land" if dl_active else "primordial_sea"
 			return result
 
 		# Disguise: blocks first damaging hit per battle
@@ -920,12 +1322,53 @@ static func on_before_hit(
 		if move_data.is_contact and float(a_def.get("contact_mult", 1.0)) > 1.0:
 			result["damage_mult"] = float(result["damage_mult"]) * float(a_def["contact_mult"])
 
-		# Sharpness (+30% slicing/claw moves) & Strong Jaw (+35% biting/jaw moves)
+		# Sharpness (+30% slicing/claw moves), Strong Jaw (+35% biting/jaw), Iron Fist (+20% punching), Reckless (+20% recoil)
 		var mv_id_low := move_data.move_id.strip_edges().to_lower()
 		if float(a_def.get("slicing_mult", 1.0)) > 1.0 and SLICING_MOVES.has(mv_id_low):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["slicing_mult"])
 		if float(a_def.get("biting_mult", 1.0)) > 1.0 and BITING_MOVES.has(mv_id_low):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["biting_mult"])
+		if float(a_def.get("punching_mult", 1.0)) > 1.0 and PUNCHING_MOVES.has(mv_id_low):
+			result["power_mult"] = float(result["power_mult"]) * float(a_def["punching_mult"])
+		if float(a_def.get("recoil_move_mult", 1.0)) > 1.0 and move_data.recoil_ratio > 0.0:
+			result["power_mult"] = float(result["power_mult"]) * float(a_def["recoil_move_mult"])
+
+		# Guts: 1.5x Physical Attack when afflicted with a status condition
+		if move_data.category == MoveVFXData.Category.PHYSICAL and float(a_def.get("status_phys_atk_mult", 1.0)) > 1.0 and attacker.status != ArenaBattler.StatusCondition.NONE:
+			result["atk_mult"] = float(result["atk_mult"]) * float(a_def["status_phys_atk_mult"])
+			if not preview_only:
+				emit_ability_proc(attacker, attacker.ability, "+50% ATK")
+
+		# Aerilate / Pixilate: +20% power on Normal-type moves converted to Flying/Fairy
+		if not str(a_def.get("normal_convert_type", "")).is_empty() and move_data.element_type.strip_edges().to_lower() == "normal":
+			result["power_mult"] = float(result["power_mult"]) * float(a_def.get("normal_convert_mult", 1.20))
+
+		# Sand Force: +30% Rock/Ground/Steel power during Sandstorm
+		var sf_mult: float = float(a_def.get("sand_power_mult", 1.0))
+		if sf_mult > 1.0 and elem_lower in ["rock", "ground", "steel"]:
+			var gs_sf := _get_game_state()
+			if gs_sf != null and int(gs_sf.get("active_weather")) == GameState.Weather.SANDSTORM:
+				result["power_mult"] = float(result["power_mult"]) * sf_mult
+
+		# Cycad Bloom (Florabreon): +20% Grass power in Harsh Sunlight or Grassy Terrain
+		var cb_mult: float = float(a_def.get("grass_bloom_mult", 1.0))
+		if cb_mult > 1.0 and elem_lower == "grass":
+			var gs_cb := _get_game_state()
+			if gs_cb != null and (int(gs_cb.get("active_weather")) == GameState.Weather.SUN or int(gs_cb.get("active_terrain")) == GameState.Terrain.GRASSY):
+				result["power_mult"] = float(result["power_mult"]) * cb_mult
+
+		# RKS System (Silvally): +20% power on Multi-Attack or matching held Memory/Plate type
+		var rks_m: float = float(a_def.get("rks_boost_mult", 1.0))
+		if rks_m > 1.0 and (mv_id_low == "multi_attack" or (not attacker.get_held_item_id().is_empty() and attacker.has_type(elem_lower))):
+			result["power_mult"] = float(result["power_mult"]) * rks_m
+
+		# Rivalry: +15% damage against targets sharing a type
+		var riv_m: float = float(a_def.get("same_type_mult", 1.0))
+		if riv_m > 1.0 and defender != null:
+			for at in attacker.types:
+				if defender.has_type(str(at)):
+					result["damage_mult"] = float(result["damage_mult"]) * riv_m
+					break
 
 		# Flash Fire stored Fire boost (+25% power on absorb)
 		if attacker._flash_fire_boosted and elem_lower == "fire":
@@ -1048,6 +1491,20 @@ static func on_before_hit(
 				defender._emit_callout("FRIEND GUARD!", Color("#FFE58F"), Vector2(0, -14))
 				emit_ability_proc(defender, "friend_guard", "-25% DMG")
 
+		# Swarm Schooling (Ripper Swarm): -20% incoming damage while cohesive above 25% HP
+		var d_sch_thr: float = float(d_def.get("schooling_hp_threshold", 0.0))
+		var d_sch_def: float = float(d_def.get("schooling_def_mult", 1.0))
+		if d_sch_thr > 0.0 and d_sch_def < 1.0 and defender.max_hp > 0 and (float(defender.hp) / float(defender.max_hp)) > d_sch_thr:
+			result["damage_mult"] = float(result["damage_mult"]) * d_sch_def
+
+		# Aura Break (Zygarde 50%): dampens incoming Dark & Fairy attacks by 25%
+		var ab_m: float = float(d_def.get("aura_break_mult", 1.0))
+		if ab_m < 1.0 and (elem_lower == "dark" or elem_lower == "fairy"):
+			result["damage_mult"] = float(result["damage_mult"]) * ab_m
+			if bool(hit_ctx.get("apply_visuals", false)):
+				defender._emit_callout("AURA BREAK!", Color("#48E488"), Vector2(0, -14))
+				emit_ability_proc(defender, "aura_break", "-25% AURA")
+
 	return result
 
 
@@ -1114,13 +1571,34 @@ static func on_after_hit(
 			attacker._emit_callout("GEYSER RESONANCE -15% CD!", Color("#7CE0FF"), Vector2(0, -16))
 			emit_ability_proc(attacker, "geyser_resonance", "-15% MOVE CD")
 
-	# Defender Reactive Procs: Magma Mantle contact burn, Boiling Pitch tar slow/poison, Ossuary Echo spectral recoil
+		# Toxic Chain (Loyal Three): 30% chance on any damaging hit to Badly Poison target
+		var tc_ch: float = float(a_def.get("toxic_chain_chance", 0.0))
+		if tc_ch > 0.0 and defender.hp > 0 and defender.status == ArenaBattler.StatusCondition.NONE and randf() < tc_ch:
+			if defender.try_apply_status(ArenaBattler.StatusCondition.BADLY_POISONED, attacker):
+				attacker._emit_callout("TOXIC CHAIN!", Color("#B848E8"), Vector2(0, -16))
+				emit_ability_proc(attacker, "toxic_chain", "BADLY POISONED")
+
+		# Poison Puppeteer (Pecharunt): Poisoned targets suffer Sp.Def -1 & 6% phantom venom chip
+		var pp_r: float = float(a_def.get("puppeteer_bonus_ratio", 0.0))
+		if pp_r > 0.0 and defender.hp > 0 and (defender.status == ArenaBattler.StatusCondition.POISON or defender.status == ArenaBattler.StatusCondition.BADLY_POISONED):
+			if not defender.has_ability("magic_guard"):
+				var pp_chip := maxi(1, int(round(float(defender.max_hp) * pp_r)))
+				defender.hp = maxi(1, defender.hp - pp_chip)
+				defender._sync_hp_to_party()
+				defender.hp_changed.emit(defender.hp, defender.max_hp)
+			if not defender.is_immune_to_stat_drop("sp_def"):
+				defender.modify_stat_stage("sp_def", -1, false)
+			attacker._emit_callout("POISON PUPPETEER!", Color("#D058F2"), Vector2(0, -16))
+			emit_ability_proc(attacker, "poison_puppeteer", "VENOM SHATTER")
+
+	# Defender Reactive Procs: Magma Mantle contact burn, Boiling Pitch tar slow/poison, Poison Point, Effect Spore, Cursed Body, Justified, Weak Armor, Ossuary Echo
 	if attacker != null and defender != null and attacker != defender and attacker.hp > 0:
 		var d_ab := get_ability_data(defender.ability)
+		var hit_elem_low := attacker.get_effective_move_type(move_data).strip_edges().to_lower()
 		if move_data.is_contact:
 			var burn_ch: float = float(d_ab.get("contact_burn_chance", 0.0))
 			if burn_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < burn_ch:
-				attacker.try_apply_status(ArenaBattler.StatusCondition.BURN)
+				attacker.try_apply_status(ArenaBattler.StatusCondition.BURN, defender)
 				defender._emit_callout("MAGMA MANTLE BURN!", Color("#FF6424"), Vector2(0, -16))
 				emit_ability_proc(defender, defender.ability, "SCORCHED")
 			var poi_ch: float = float(d_ab.get("contact_poison_chance", 0.0))
@@ -1128,15 +1606,57 @@ static func on_after_hit(
 				if not attacker.is_immune_to_stat_drop("spd"):
 					attacker.modify_stat_stage("spd", int(d_ab.get("contact_slow_delta", -1)), true)
 				if attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
-					attacker.try_apply_status(ArenaBattler.StatusCondition.POISON)
+					attacker.try_apply_status(ArenaBattler.StatusCondition.POISON, defender)
 				defender._emit_callout("BOILING PITCH!", Color("#A852E0"), Vector2(0, -16))
 				emit_ability_proc(defender, "boiling_pitch", "TAR SPD -1")
+			elif poi_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and randf() < poi_ch:
+				if attacker.try_apply_status(ArenaBattler.StatusCondition.POISON, defender):
+					defender._emit_callout(str(d_ab.get("callout", "POISON POINT!")), d_ab.get("color", Color("#B65CF0")) as Color, Vector2(0, -16))
+					emit_ability_proc(defender, defender.ability, "POISONED")
+			var spore_ch: float = float(d_ab.get("contact_spore_chance", 0.0))
+			if spore_ch > 0.0 and attacker.status == ArenaBattler.StatusCondition.NONE and not attacker.has_ability("overcoat") and randf() < spore_ch:
+				var choices := [ArenaBattler.StatusCondition.POISON, ArenaBattler.StatusCondition.PARALYSIS, ArenaBattler.StatusCondition.SLEEP]
+				var picked_st: int = int(choices[randi() % choices.size()])
+				if attacker.try_apply_status(picked_st, defender):
+					defender._emit_callout("EFFECT SPORE!", Color("#8CE064"), Vector2(0, -16))
+					emit_ability_proc(defender, "effect_spore", "SPORE PROC")
 			var charm_ch: float = float(d_ab.get("contact_charm_chance", 0.0))
 			if charm_ch > 0.0 and defender.has_ability("cute_charm") and randf() < charm_ch:
 				if not attacker.is_immune_to_stat_drop("atk"):
 					attacker.modify_stat_stage("atk", -1, true)
 				defender._emit_callout("CUTE CHARM!", Color("#FF8EC6"), Vector2(0, -16))
 				emit_ability_proc(defender, "cute_charm", "ATK -1")
+		# Justified: taking a Dark-type hit raises Attack +1
+		var dark_atk: int = int(d_ab.get("dark_hit_atk_delta", 0))
+		if dark_atk > 0 and defender.hp > 0 and hit_elem_low == "dark":
+			defender.modify_stat_stage("atk", dark_atk, true)
+			defender._emit_callout("JUSTIFIED ATK +%d!" % dark_atk, Color("#64C8FF"), Vector2(0, -16))
+			emit_ability_proc(defender, "justified", "ATK +%d" % dark_atk)
+		# Weak Armor: taking a Physical hit drops Def -1 and boosts Speed +2
+		var wa_spd: int = int(d_ab.get("phys_hit_spd_delta", 0))
+		if wa_spd > 0 and defender.hp > 0 and move_data.category == MoveVFXData.Category.PHYSICAL:
+			defender.modify_stat_stage("def", int(d_ab.get("phys_hit_def_delta", -1)), true)
+			defender.modify_stat_stage("spd", wa_spd, true)
+			defender._emit_callout("WEAK ARMOR!", Color("#9EC8E4"), Vector2(0, -16))
+			emit_ability_proc(defender, "weak_armor", "DEF -1 · SPD +2")
+		# Cursed Body: 30% chance on taking a hit to add +2.5s cooldown lock to attacker's move
+		var cb_ch: float = float(d_ab.get("disable_chance", 0.0))
+		if cb_ch > 0.0 and randf() < cb_ch and not move_data.move_id.is_empty():
+			var pen_sec := float(d_ab.get("disable_cd_penalty", 2.5))
+			var cur_cd := float(attacker.move_cooldowns.get(move_data.move_id, 0.0))
+			attacker.move_cooldowns[move_data.move_id] = cur_cd + pen_sec
+			defender._emit_callout("CURSED BODY!", Color("#9A5CE6"), Vector2(0, -16))
+			emit_ability_proc(defender, "cursed_body", "+2.5s DISABLE")
+		# Pickup (in-battle 1x scavenge): if opponent consumed a berry and Pickup bearer has no item & HP < 75%, scavenge 15% heal!
+		if defender.has_ability("pickup") and not defender._pickup_used_this_battle and defender.hp > 0 and defender.get_held_item_id().is_empty():
+			if not attacker._last_consumed_item_id.is_empty() and float(defender.hp) / float(maxi(1, defender.max_hp)) < 0.75:
+				defender._pickup_used_this_battle = true
+				var p_heal := maxi(1, int(round(float(defender.max_hp) * 0.15)))
+				defender.hp = mini(defender.max_hp, defender.hp + p_heal)
+				defender._sync_hp_to_party()
+				defender.hp_changed.emit(defender.hp, defender.max_hp)
+				defender._emit_callout("PICKUP +%d!" % p_heal, Color("#F4D06F"), Vector2(0, -16))
+				emit_ability_proc(defender, "pickup", "SCAVENGED +%d" % p_heal)
 		if defender.has_ability("ossuary_echo") and defender._ossuary_echo_cd_timer <= 0.0 and defender.hp > 0:
 			defender._ossuary_echo_cd_timer = float(d_ab.get("echo_cooldown", OSSUARY_ECHO_COOLDOWN))
 			var echo_dmg := maxi(1, int(round(float(damage_dealt) * float(d_ab.get("echo_reflect_ratio", 0.10)))))
@@ -1253,6 +1773,35 @@ static func on_cooldown_tick(battler: ArenaBattler, delta: float, is_moving: boo
 			if battler.modify_stat_stage("spd", 1, true) > 0:
 				battler._emit_callout("SPEED BOOST!", Color(0.32, 0.94, 1.0), Vector2(0, -16))
 				emit_ability_proc(battler, battler.ability, "SPD +1")
+
+	# Shed Skin: 33% chance every 5.0s while statused to shed skin and cure status
+	var ss_int: float = float(ab.get("shed_skin_interval", 0.0))
+	if ss_int > 0.0 and battler.status != ArenaBattler.StatusCondition.NONE:
+		battler._shed_skin_timer += delta
+		if battler._shed_skin_timer >= ss_int:
+			battler._shed_skin_timer -= ss_int
+			if randf() < float(ab.get("shed_skin_chance", 0.33)):
+				battler.clear_status()
+				battler._emit_callout("SHED SKIN!", Color("#C4D884"), Vector2(0, -16))
+				emit_ability_proc(battler, "shed_skin", "STATUS CURED")
+	else:
+		battler._shed_skin_timer = 0.0
+
+	# Cycad Bloom (Florabreon): restores 1/16 max HP every 5.0s in Grassy Terrain (Sun heals on weather tick)
+	if battler.has_ability("cycad_bloom") and battler.hp < battler.max_hp:
+		var gs_cb := _get_game_state()
+		if gs_cb != null and int(gs_cb.get("active_terrain")) == GameState.Terrain.GRASSY:
+			battler._cycad_bloom_timer += delta
+			if battler._cycad_bloom_timer >= 5.0:
+				battler._cycad_bloom_timer -= 5.0
+				var cb_heal := maxi(1, int(round(float(battler.max_hp) * float(ab.get("heal_ratio", 0.0625)))))
+				battler.hp = mini(battler.max_hp, battler.hp + cb_heal)
+				battler._sync_hp_to_party()
+				battler.hp_changed.emit(battler.hp, battler.max_hp)
+				battler._emit_callout("CYCAD BLOOM +%d!" % cb_heal, Color("#5EE878"), Vector2(0, -14))
+				emit_ability_proc(battler, "cycad_bloom", "+%d HP" % cb_heal)
+		else:
+			battler._cycad_bloom_timer = 0.0
 
 	# Tectonic Momentum: continuous movement for 2.0s empowers next melee strike by +25%
 	var tm_dur: float = float(ab.get("charge_time", 0.0))
@@ -1440,6 +1989,87 @@ static func evaluate_protosynthesis(battler: ArenaBattler) -> Dictionary:
 	}
 
 
+static func is_electric_terrain_or_conduits(battler: ArenaBattler = null) -> bool:
+	var gs := _get_game_state()
+	if gs != null and int(gs.get("active_terrain")) == GameState.Terrain.ELECTRIC:
+		return true
+	var env := _get_arena_environment(battler) if battler != null else null
+	if env != null and str(env.get("active_hazard_preset_id")).strip_edges().to_lower() == "storm_conduits":
+		return true
+	return false
+
+
+static func evaluate_quark_drive(battler: ArenaBattler) -> Dictionary:
+	## Future Paradox counterpart to Protosynthesis (Iron Leaves, Iron Boulder, Iron Crown):
+	## Triggers in Electric Terrain / Storm Conduits OR consumes held `booster_energy`.
+	if battler == null or battler.hp <= 0 or battler.state == ArenaBattler.State.FAINT:
+		return { "ok": false, "active": false, "reason": "invalid_battler" }
+	if not battler.has_ability("quark_drive"):
+		return { "ok": false, "active": false, "reason": "no_quark_drive" }
+
+	var elec_active := is_electric_terrain_or_conduits(battler)
+	var holds_booster := battler.get_held_item_id() == "booster_energy"
+
+	if battler.protosynthesis_active and battler.protosynthesis_source == "booster_energy":
+		battler.set_protosynthesis_aura_active(true)
+		return { "ok": true, "active": true, "already_active": true, "stat": battler.protosynthesis_stat, "source": "booster_energy" }
+
+	var should_activate := false
+	var chosen_source := ""
+	var consumed_booster := false
+	if elec_active:
+		should_activate = true
+		chosen_source = "electric_terrain"
+	elif holds_booster:
+		should_activate = true
+		chosen_source = "booster_energy"
+		battler.consume_held_item()
+		consumed_booster = true
+
+	if not should_activate:
+		if battler.protosynthesis_active and battler.protosynthesis_source == "electric_terrain":
+			battler.protosynthesis_active = false
+			battler.protosynthesis_stat = ""
+			battler.protosynthesis_source = ""
+			battler.set_protosynthesis_aura_active(false)
+		return { "ok": true, "active": false, "source": "" }
+
+	if battler.protosynthesis_active and battler.protosynthesis_source == chosen_source:
+		battler.set_protosynthesis_aura_active(true)
+		return { "ok": true, "active": true, "already_active": true, "stat": battler.protosynthesis_stat, "source": chosen_source }
+
+	var best_key := "atk"
+	var best_val := -1
+	for sk: String in ["atk", "def", "sp_atk", "sp_def", "spd"]:
+		var v: int = int(battler.get(sk))
+		if v > best_val:
+			best_val = v
+			best_key = sk
+
+	battler.protosynthesis_active = true
+	battler.protosynthesis_stat = best_key
+	battler.protosynthesis_source = chosen_source
+	battler.set_protosynthesis_aura_active(true)
+
+	var stat_lbl := best_key.replace("sp_atk", "SPA").replace("sp_def", "SPD").replace("spd", "SPE").to_upper()
+	var toast_title := "QUARK DRIVE — %s SURGE" % stat_lbl
+	var callout_suffix := "+25% DASH / -20% CD" if best_key == "spd" else ("+30%% %s" % stat_lbl)
+	battler._emit_callout("QUARK DRIVE: %s!" % callout_suffix, Color("#4AE8FF"), Vector2(0, -18))
+	battler.ability_proc_triggered.emit(toast_title, Color("#4AE8FF"), "")
+	return {
+		"ok": true,
+		"active": true,
+		"stat": best_key,
+		"stat_label": stat_lbl,
+		"source": chosen_source,
+		"consumed_booster": consumed_booster,
+		"toast_title": toast_title,
+		"stat_mult": 1.30 if best_key != "spd" else 1.0,
+		"dash_mult": 1.25 if best_key == "spd" else 1.0,
+		"cooldown_mult": 0.80 if best_key == "spd" else 1.0,
+	}
+
+
 # ==============================================================================
 # Hook 7: on_weather_tick & Speed/Cooldown Modifiers
 # ==============================================================================
@@ -1449,13 +2079,19 @@ static func on_weather_tick(battler: ArenaBattler, weather: int) -> void:
 		return
 	if battler.has_ability("protosynthesis"):
 		evaluate_protosynthesis(battler)
+	elif battler.has_ability("quark_drive"):
+		evaluate_quark_drive(battler)
 	if weather == GameState.Weather.SANDSTORM:
 		battler._apply_sandstorm_tick()
 	elif weather == GameState.Weather.SNOW and battler.pb_ranked_rules_enabled:
 		battler._apply_hail_tick()
 	var ab := get_ability_data(battler.ability)
 	if str(ab.get("category", "")) == "weather_heal" and weather == int(ab.get("weather", -1)):
-		var ratio: float = float(ab.get("heal_ratio", 0.0625))
+		if bool(ab.get("rain_cures_status", false)) and battler.status != ArenaBattler.StatusCondition.NONE:
+			battler.clear_status()
+			battler._emit_callout("HYDRATION!", Color("#4ED6FF"), Vector2(0, -14))
+			emit_ability_proc(battler, battler.ability, "STATUS CURED")
+		var ratio: float = float(ab.get("heal_ratio", 0.0))
 		if ratio > 0.0 and battler.hp < battler.max_hp:
 			var heal_amt: int = maxi(1, int(round(float(battler.max_hp) * ratio)))
 			battler.hp = mini(battler.max_hp, battler.hp + heal_amt)
@@ -1508,10 +2144,35 @@ static func get_speed_and_cooldown_modifiers(battler: ArenaBattler, move_data: M
 	elif battler.has_ability("ash_squall_hunter") and battler._ash_squall_empowered:
 		move_speed_mult *= 1.12
 
-	# Protosynthesis (Ancient Paradox Speed Surge): +25% dash/move velocity & -20% move cooldown time!
+	# Protosynthesis / Quark Drive (Paradox Speed Surge): +25% dash/move velocity & -20% move cooldown time!
 	if battler.protosynthesis_active and (battler.protosynthesis_stat == "spd" or battler.protosynthesis_stat == "spe"):
 		move_speed_mult *= 1.25
 		cooldown_mult *= 0.80
+
+	# Quick Feet: +35% speed & -25% cooldowns while statused
+	if float(ab.get("status_speed_mult", 1.0)) > 1.0 and battler.status != ArenaBattler.StatusCondition.NONE:
+		move_speed_mult *= float(ab["status_speed_mult"])
+		cooldown_mult *= float(ab.get("status_cd_mult", 0.75))
+
+	# Unburden: +35% speed & -25% cooldowns after consuming held item until switch-out
+	if battler._unburden_active and float(ab.get("unburden_speed_mult", 1.0)) > 1.0:
+		move_speed_mult *= float(ab["unburden_speed_mult"])
+		cooldown_mult *= float(ab.get("unburden_cd_mult", 0.75))
+
+	# Gale Wings: -35% cooldown on Flying-type moves while at full HP
+	var gw_cd: float = float(ab.get("flying_full_hp_cd_mult", 1.0))
+	if gw_cd < 1.0 and move_data != null and battler.hp >= battler.max_hp and battler.max_hp > 0:
+		var gw_elem := battler.get_effective_move_type(move_data).strip_edges().to_lower()
+		if gw_elem == "flying":
+			cooldown_mult *= gw_cd
+
+	# Run Away: +15% arena mobility speed
+	if battler.has_ability("run_away"):
+		move_speed_mult *= float(ab.get("move_speed_mult", 1.15))
+
+	# Pressure: opposing battlers with Pressure increase move cooldowns by +15%
+	if has_opponent_ability(battler, "pressure"):
+		cooldown_mult *= 1.15
 
 	return {
 		"move_speed_mult": move_speed_mult,

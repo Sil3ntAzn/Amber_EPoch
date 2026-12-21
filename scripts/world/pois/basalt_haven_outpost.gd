@@ -109,8 +109,22 @@ func _build_landmark_geometry() -> void:
 		add_box(stage_root, Vector3(1.78, 1.46, 0.14), Vector3(wx, 2.38, -4.94), walnut)
 		HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.54, 1.24), Vector3(wx, 2.38, -4.85), wmat)
 		stage_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(wx, 2.15, -3.55), 1.35, 3.4, Vector3(22.0, -14.0 if wx < 0.0 else 14.0, 12.0), Color("#FFE4A6"), 0.12))
-	# Framed Kindle Isles Map on West Wall + Cozy Corner Potted Triassic Ferns + Warm Brazier Lanterns
+	# Framed Kindle Isles Map on West Wall + Baseline Explorer Furnishings (Study Desk, Bookcase, Wall Map & Lamp!)
 	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.42, 1.02), Vector3(-6.45, 2.32, -1.65), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_2f/map_kindle_isles.png"), Vector3(0.0, 90.0, 0.0))
+	# Baseline Center North Wall Painting (adds warm focal art even before Trophy Plaque unlocks)
+	add_box(stage_root, Vector3(1.88, 1.24, 0.10), Vector3(0.0, 2.48, -4.92), walnut)
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.66, 1.04), Vector3(0.0, 2.48, -4.85), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/posters/poster_triassic_volcano.png"))
+	# Baseline East Explorer Study Desk + Field Journal + Warm Desk Lamp + Tall Bookshelf
+	add_box(stage_root, Vector3(1.75, 0.72, 0.82), Vector3(4.55, 0.36, -1.85), walnut)
+	add_box(stage_root, Vector3(1.84, 0.08, 0.88), Vector3(4.55, 0.76, -1.85), bronze_mat)
+	add_box(stage_root, Vector3(0.46, 0.06, 0.34), Vector3(4.25, 0.83, -1.82), pillow_mat)
+	add_cyl(stage_root, 0.14, 0.18, 0.34, 8, Vector3(5.05, 0.96, -1.92), gold_mat)
+	add_omni(stage_root, Vector3(5.05, 1.28, -1.75), Color("#FFD274"), 1.05, 4.4)
+	add_box(stage_root, Vector3(1.18, 1.72, 0.48), Vector3(5.85, 0.86, 0.55), walnut, Vector3(0.0, -90.0, 0.0))
+	HD2DEnvironment.add_quad_screen(stage_root, Vector2(1.04, 1.54), Vector3(5.59, 0.88, 0.55), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/house_1f/bookshelf_tall.png"), Vector3(0.0, -90.0, 0.0))
+	# Cozy Reading Armchair & Low Oak Side Table beside the Woven Rug
+	add_box(stage_root, Vector3(1.12, 0.44, 0.96), Vector3(-4.85, 0.22, 0.72), quilt_mat)
+	add_box(stage_root, Vector3(0.22, 0.96, 0.96), Vector3(-5.32, 0.48, 0.72), walnut)
 	var fern_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/house_plant_triassic_fern.png")
 	if fern_tex != null:
 		add_pixel_prop_sprite(stage_root, fern_tex, Vector3(-5.85, 0.0, 3.15), 1.35)

@@ -185,6 +185,10 @@ const HD2D_VERTICAL_SLICE_ZONES: PackedStringArray = [
 	"basalt_haven", "route_1", "ochrebasin", "fernhollow", "sparkcrag_city",
 	"amberlink_hub", "tideglass_cove", "cycad_spire", "rimwatch_camp",
 	"frosthearth", "ashcradle", "bogstilt", "drakeperch", "geyserwind_hall",
+	"caldera_flats", "fernwood_canopy", "kpg_central_spire", "epoch_citadel",
+	"route_rest_canopy", "route_rest_mirewatch", "storm_glass_lattice",
+	"glacier_vault", "apex_distortion_spire", "caldera_arch", "umbra_crypt",
+	"prism_shoreline", "splice_port", "helix_atoll",
 ]
 const TOWN_HUB_ZONE_IDS: PackedStringArray = [
 	"basalt_haven", "ochrebasin", "sparkcrag", "sparkcrag_city", "amberlink_hub",
@@ -325,9 +329,6 @@ func _mount_hd2d_stage_if_enabled() -> void:
 	if force_2d_bw2_view or force_2d_bw2_zones.has(zone_id):
 		OverworldVisualPolisher2D.mount_2d_world_environment(self)
 		return
-	if not HD2D_VERTICAL_SLICE_ZONES.has(zone_id):
-		OverworldVisualPolisher2D.mount_2d_world_environment(self)
-		return
 	# Hide flat 2D visual layers while preserving authoritative 2D collision/warp/NPC logic
 	OverworldVisualPolisher2D.hide_for_hd2d_stage(self)
 	if is_instance_valid(ground_layer):
@@ -351,6 +352,8 @@ func _mount_hd2d_stage_if_enabled() -> void:
 	for ch in get_children():
 		if ch is Sprite2D:
 			(ch as Sprite2D).visible = false
+		elif ch is Node2D and (ch.name.begins_with("HabitatLandmark") or ch.name.to_lower().contains("chrono_rift_pad") or ch.name.to_lower().contains("waterfall_backdrop")):
+			(ch as Node2D).visible = false
 
 	hd2d_stage = HD2DOverworldStage.new()
 	hd2d_stage.name = "HD2DOverworldStage"

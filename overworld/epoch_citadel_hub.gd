@@ -158,11 +158,31 @@ func _build_citadel_hud() -> void:
 	_style_label(_status_label, 8, Color(1.0, 0.90, 0.42))
 	_status_banner_panel.add_child(_status_label)
 
+	var toast_panel := PanelContainer.new()
+	toast_panel.name = "CitadelToastPanel"
+	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	toast_panel.visible = false
+	var t_sb := StyleBoxFlat.new()
+	t_sb.bg_color = Color(0.06, 0.09, 0.16, 0.92)
+	t_sb.border_color = Color("#C89848")
+	t_sb.set_border_width_all(1)
+	t_sb.content_margin_left = 8.0
+	t_sb.content_margin_right = 8.0
+	t_sb.content_margin_top = 3.0
+	t_sb.content_margin_bottom = 3.0
+	toast_panel.add_theme_stylebox_override("panel", t_sb)
+	vbox.add_child(toast_panel)
+
 	_toast_label = Label.new()
 	_toast_label.visible = false
 	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style_label(_toast_label, 7, Color(0.55, 0.96, 1.0))
-	vbox.add_child(_toast_label)
+	_toast_label.visibility_changed.connect(func() -> void:
+		if is_instance_valid(toast_panel):
+			toast_panel.visible = _toast_label.visible
+	)
+	toast_panel.add_child(_toast_label)
 
 
 func _on_citadel_run_changed(_active: bool, _cleared: Array[String]) -> void:

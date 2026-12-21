@@ -188,7 +188,7 @@ func _populate_preset_contents() -> void:
 		_add_wall_segment(dojo_cols, dbox)
 
 
-func _setup_hd2d_interior_diorama() -> void:
+func _setup_hd2d_interior_diorama(_room_kind_arg: String = "") -> void:
 	if is_instance_valid(_void_backdrop):
 		_void_backdrop.visible = false
 	if is_instance_valid(_room_visual):

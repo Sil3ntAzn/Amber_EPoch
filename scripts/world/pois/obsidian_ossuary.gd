@@ -99,54 +99,162 @@ func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
 
 func _get_default_env_colors() -> Dictionary:
 	return {
-		"bg": Color("#110D1B"),
-		"ambient": Color("#463864"),
-		"ambient_energy": 0.72,
-		"sun_color": Color("#A898D8"),
-		"sun_energy": 0.85,
-		"sun_rot": Vector3(-38.0, -24.0, 0.0),
+		"bg": Color("#0D0918"),
+		"ambient": Color("#5A4B7C"),
+		"ambient_energy": 0.88,
+		"sun_color": Color("#C6B4F0"),
+		"sun_energy": 1.05,
+		"sun_rot": Vector3(-40.0, -24.0, 0.0),
 		"fog_enabled": true,
-		"fog_color": Color("#1E1630"),
-		"fog_density": 0.036,
-		"glow_intensity": 0.68,
+		"fog_color": Color("#1A122C"),
+		"fog_density": 0.018,
+		"glow_intensity": 0.54,
 	}
 
 
 func _build_landmark_geometry() -> void:
-	var mud_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#343040"), Vector3(8.0, 8.0, 1.0), 0.90)
-	var tar_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#161224"), Vector3(6.0, 6.0, 1.0), 0.22, Color("#4C2282"), 0.55)
-	var tomb_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#2B2838"), Vector3(1.5, 2.0, 1.0), 0.85)
-	var mon_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#1E1B28"), Vector3(2.0, 2.5, 1.0), 0.78, Color("#B44A2C"), 0.22)
-	var bronze_mat := make_px_mat("", Color("#8C6239"), Vector3.ONE, 0.45, Color("#F4A236"), 0.35)
-	var wisp_mat := make_px_mat("", Color("#B278FF"), Vector3.ONE, 0.2, Color("#9846FF"), 2.1)
-	wisp_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	var ember_mat := make_px_mat("", Color("#E85A3C"), Vector3.ONE, 0.2, Color("#FF7442"), 2.4)
-	ember_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	## Handcrafted 16-bit HD-2D Tar-Pit Memorial Sanctuary matching Worldhearth Observatory &
+	## Basalt Chasm Chrono-Rift (curved circular obsidian dais, fluted memorial columns,
+	## eternal pixel-flame spirit braziers, weathered monolith cairns, and astral sky backdrop).
+	var dais_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_ancient_ruin.png", Color("#4C4462"), Vector3(4.5, 4.5, 1.0), 0.86)
+	var riser_mat := make_px_mat("res://assets/tiles/legendary_shrines/altar_step_riser.png", Color("#3C354D"), Vector3(10.0, 1.0, 1.0), 0.88)
+	var tar_mat := make_px_mat("res://assets/tiles/legendary_shrines/floor_abyssal_cave.png", Color("#1C1530"), Vector3(7.0, 7.0, 1.0), 0.24, Color("#4E268A"), 0.42)
+	var tomb_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#48425E"), Vector3(1.5, 2.0, 1.0), 0.82)
+	var mon_mat := make_px_mat("res://assets/tiles/legendary_shrines/pillar_carved_basalt.png", Color("#38324A"), Vector3(1.8, 2.2, 1.0), 0.78)
+	var bronze_mat := make_pixel_preset_mat("bronze_riveted_band", Color("#D0A25C"), Vector3(1.6, 1.0, 1.0), true)
 
-	add_plane(stage_root, Vector2(28.0, 24.0), Vector3(0.0, -0.15, -2.0), tar_mat)
-	add_box(stage_root, Vector3(11.0, 0.35, 13.0), Vector3(0.0, -0.05, -0.5), mud_mat)
+	# 1. Atmospheric Panoramic Twilight-Chasm Backdrop (zero flat solid purple void!)
+	var bg_p := "res://assets/tiles/legendary_domains/bg_basalt_chasm_rift.png"
+	if ResourceLoader.exists(bg_p):
+		var bg_q := MeshInstance3D.new()
+		bg_q.name = "OssuaryTwilightBackdrop"
+		var bqm := QuadMesh.new()
+		bqm.size = Vector2(36.0, 20.25)
+		bg_q.mesh = bqm
+		bg_q.position = Vector3(0.0, 3.2, -13.8)
+		var bmat := StandardMaterial3D.new()
+		bmat.albedo_texture = ResourceLoader.load(bg_p) as Texture2D
+		bmat.albedo_color = Color("#7A6CA0")
+		bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		bmat.disable_fog = true
+		bg_q.material_override = bmat
+		bg_q.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(bg_q)
 
-	# Central Carved Obsidian Memorial Stone Monument (Northern Dais)
-	add_box(stage_root, Vector3(3.4, 0.28, 2.2), Vector3(0.0, 0.22, -4.6), tomb_mat)
-	add_box(stage_root, Vector3(2.1, 2.85, 0.55), Vector3(0.0, 1.72, -5.0), mon_mat)
-	add_box(stage_root, Vector3(2.3, 0.22, 0.68), Vector3(0.0, 3.22, -5.0), bronze_mat)
-	add_box(stage_root, Vector3(1.55, 1.65, 0.08), Vector3(0.0, 1.78, -4.69), bronze_mat)
-	# Twin Eternal Memorial Braziers flanking the stone monument
-	for b_side: float in [-1.55, 1.55]:
-		add_cyl(stage_root, 0.28, 0.36, 0.85, 8, Vector3(b_side, 0.72, -4.4), tomb_mat)
-		add_cyl(stage_root, 0.16, 0.12, 0.32, 8, Vector3(b_side, 1.28, -4.4), ember_mat, Vector3.ZERO, false)
-		add_omni(stage_root, Vector3(b_side, 1.55, -4.3), Color("#FF7844"), 1.85, 6.5)
+	# 2. Deep Shimmering Tar-Pit Perimeter + Sculpted 64-Segment Circular Sanctuary Dais & Approach Causeway
+	add_plane(stage_root, Vector2(34.0, 28.0), Vector3(0.0, -0.35, -2.0), tar_mat)
+	add_cyl(stage_root, 5.45, 5.85, 0.46, 48, Vector3(0.0, -0.10, -0.85), riser_mat, Vector3.ZERO, false)
+	add_cyl(stage_root, 5.20, 5.24, 0.08, 48, Vector3(0.0, 0.14, -0.85), dais_mat, Vector3.ZERO, false)
 
-	# Carved Obsidian Headstones & Pale-Violet Spirit Lanterns
+	var rim_torus := MeshInstance3D.new()
+	rim_torus.name = "OssuaryDaisBronzeRim"
+	var rtm := TorusMesh.new()
+	rtm.inner_radius = 5.12
+	rtm.outer_radius = 5.30
+	rtm.rings = 48
+	rtm.ring_segments = 10
+	rim_torus.mesh = rtm
+	rim_torus.position = Vector3(0.0, 0.17, -0.85)
+	rim_torus.material_override = bronze_mat
+	stage_root.add_child(rim_torus)
+
+	# Carved Circular Altar Disc Inlay at Center Sanctuary
+	var altar_p := "res://assets/tiles/legendary_domains/altar_basalt_chasm_rift.png"
+	if ResourceLoader.exists(altar_p):
+		var ad := MeshInstance3D.new()
+		ad.name = "OssuaryCarvedRuneDisc"
+		var apm := PlaneMesh.new()
+		apm.size = Vector2(7.6, 7.6)
+		ad.mesh = apm
+		ad.position = Vector3(0.0, 0.186, -0.85)
+		var amat := StandardMaterial3D.new()
+		amat.albedo_texture = ResourceLoader.load(altar_p) as Texture2D
+		amat.albedo_color = Color("#B8A4DA")
+		amat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		amat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+		amat.roughness = 0.88
+		ad.material_override = amat
+		ad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		stage_root.add_child(ad)
+
+	# South Approach Stone Causeway bridging cleanly onto the Circular Dais
+	add_box(stage_root, Vector3(3.8, 0.36, 3.6), Vector3(0.0, -0.02, 4.1), dais_mat)
+	for sx: float in [-1.92, 1.92]:
+		add_box(stage_root, Vector3(0.18, 0.44, 3.5), Vector3(sx, 0.04, 4.1), bronze_mat)
+
+	# 3. Grand Extinction Memorial Stele (Fluted Columns, Carved Bronze Cornice & Engraved Crest Plaque!)
+	var mon_root := Node3D.new()
+	mon_root.name = "ExtinctionMemorialMonument"
+	mon_root.position = Vector3(0.0, 0.18, -4.55)
+	stage_root.add_child(mon_root)
+	add_cyl(mon_root, 1.95, 2.15, 0.24, 16, Vector3(0.0, 0.12, 0.0), tomb_mat)
+	add_box(mon_root, Vector3(2.25, 2.72, 0.56), Vector3(0.0, 1.56, -0.35), mon_mat)
+	for fx: float in [-1.18, 1.18]:
+		add_cyl(mon_root, 0.22, 0.28, 2.84, 10, Vector3(fx, 1.62, -0.25), tomb_mat)
+		add_cyl(mon_root, 0.30, 0.24, 0.18, 10, Vector3(fx, 3.06, -0.25), bronze_mat)
+	add_box(mon_root, Vector3(2.82, 0.26, 0.74), Vector3(0.0, 3.16, -0.32), bronze_mat)
+	add_box(mon_root, Vector3(1.86, 1.92, 0.10), Vector3(0.0, 1.66, -0.04), bronze_mat)
+	var crest_p := "res://assets/interiors/guild_crest_plaque.png"
+	if ResourceLoader.exists(crest_p):
+		HD2DEnvironment.add_quad_screen(mon_root, Vector2(1.56, 1.18), Vector3(0.0, 1.72, 0.03), HD2DEnvironment.make_framed_poster_mat(crest_p))
+	# Twin Eternal Memorial Braziers with real Pixel-Art Flames flanking the Stele!
+	for b_side: float in [-1.85, 1.85]:
+		add_brazier(stage_root, Vector3(b_side, 0.18, -4.15), Color("#FF883C"), 1.25)
+
+	# 4. Sculpted Ancient Obsidian Memorial Pillars & Spectral Violet Spirit Braziers (zero flat blocks/cylinders!)
 	for side: float in [-1.0, 1.0]:
 		for i in range(3):
-			var pz := 2.4 - float(i) * 2.4
-			add_box(stage_root, Vector3(0.85, 1.55, 0.32), Vector3(side * 4.0, 0.78, pz), tomb_mat)
-			add_cyl(stage_root, 0.14, 0.14, 0.28, 8, Vector3(side * 3.1, 1.15, pz + 0.35), wisp_mat, Vector3.ZERO, false)
-		add_omni(stage_root, Vector3(side * 3.4, 1.6, -1.2), Color("#9E54FF"), 1.7, 7.5)
+			var pz := 2.35 - float(i) * 2.35
+			var px := side * (4.15 - (0.30 if i == 2 else 0.0))
+			# Stepped weathered headstone monolith with bronze cap
+			add_cyl(stage_root, 0.48, 0.58, 0.22, 8, Vector3(px, 0.28, pz), tomb_mat)
+			add_cyl(stage_root, 0.28, 0.36, 1.55, 8, Vector3(px, 1.12, pz), mon_mat)
+			add_cyl(stage_root, 0.34, 0.28, 0.14, 8, Vector3(px, 1.94, pz), bronze_mat)
+			# Real Pixel-Flame Spectral Violet Spirit Brazier beside each memorial stone!
+			add_brazier(stage_root, Vector3(side * (3.15 - (0.25 if i == 2 else 0.0)), 0.18, pz + 0.30), Color("#B468FF"), 0.82)
+
+	# 5. Drifting Spectral Violet & Antique-Gold Pixel Sparkle Motes
+	var mote_img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	mote_img.fill(Color(0, 0, 0, 0))
+	for mp: Vector2i in [Vector2i(2, 0), Vector2i(2, 4), Vector2i(0, 2), Vector2i(4, 2), Vector2i(2, 1), Vector2i(2, 3), Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 2)]:
+		var ma := 1.0 if mp == Vector2i(2, 2) else (0.78 if (absi(mp.x - 2) + absi(mp.y - 2) == 1) else 0.42)
+		mote_img.set_pixelv(mp, Color(1.0, 1.0, 1.0, ma))
+	var mote_tex := ImageTexture.create_from_image(mote_img)
+	var gp := GPUParticles3D.new()
+	gp.name = "OssuarySpiritMotes"
+	gp.amount = 34
+	gp.lifetime = 3.6
+	gp.preprocess = 1.8
+	gp.position = Vector3(0.0, 1.6, -0.8)
+	var gpm := ParticleProcessMaterial.new()
+	gpm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	gpm.emission_box_extents = Vector3(5.2, 1.6, 4.6)
+	gpm.direction = Vector3(0.0, 1.0, 0.0)
+	gpm.spread = 24.0
+	gpm.initial_velocity_min = 0.22
+	gpm.initial_velocity_max = 0.55
+	gpm.gravity = Vector3(0.0, 0.05, 0.0)
+	gp.process_material = gpm
+	var gqm := QuadMesh.new()
+	gqm.size = Vector2(0.12, 0.12)
+	var gmat := StandardMaterial3D.new()
+	gmat.albedo_texture = mote_tex
+	gmat.albedo_color = Color("#C48AFF", 0.85)
+	gmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	gmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	gmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	gmat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	gmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	gmat.disable_fog = true
+	gqm.material = gmat
+	gp.draw_pass_1 = gqm
+	stage_root.add_child(gp)
+
+	add_omni(stage_root, Vector3(0.0, 2.8, -0.8), Color("#B896FF"), 1.35, 11.5)
 
 	# Overworld TM Capsule: TM25 Shadow Ball resting beside the east spirit lantern!
-	spawn_tm_capsule("tm_shadow_ball", "obsidian_ossuary_tm25", Vector3(2.5, 0.12, 3.1))
+	spawn_tm_capsule("tm_shadow_ball", "obsidian_ossuary_tm25", Vector3(2.35, 0.18, 2.75))
 
 	# Post-Game Chrono-Rift Archway (East Sanctuary Alcove — houses all 40 mainline Rift Legendaries!)
 	_build_chrono_rift_archway(tomb_mat, bronze_mat)
@@ -154,9 +262,9 @@ func _build_landmark_geometry() -> void:
 	# Event G: Weathered Hallowed Cairn (West Ossuary Alcove — Odd Keystone -> Spiritomb Lv. 50)
 	_build_hallowed_cairn(tomb_mat, bronze_mat)
 
-	spawn_player_at(Vector3(0.0, 0.12, 3.6), 3)
-	_thief_sprite = spawn_creature_3d("velorix", Vector3(-2.1, 0.12, 0.8), 1.55, false, false, 0.07)
-	_phantom_sprite = spawn_creature_3d("giratina", Vector3(0.0, 0.55, -2.6), 2.85, false, false, 0.10)
+	spawn_player_at(Vector3(0.0, 0.18, 3.25), 3)
+	_thief_sprite = spawn_creature_3d("velorix", Vector3(-1.85, 0.18, 0.65), 1.55, false, false, 0.07)
+	_phantom_sprite = spawn_creature_3d("giratina", Vector3(0.0, 0.58, -2.55), 2.85, false, false, 0.10)
 	_phantom_sprite.visible = false
 
 

@@ -646,6 +646,10 @@ func _setup_terrain_overlay() -> void:
 func _on_terrain_changed(new_terrain: int, _duration: float) -> void:
 	_tween_terrain_glow(_get_terrain_glow_color(new_terrain))
 	_replace_terrain_particles(new_terrain)
+	if is_instance_valid(player_battler):
+		AbilityManager.evaluate_quark_drive(player_battler)
+	if is_instance_valid(enemy_battler):
+		AbilityManager.evaluate_quark_drive(enemy_battler)
 
 
 func _get_terrain_glow_color(terrain: int) -> Color:
@@ -3370,6 +3374,15 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		msg += " (Lucky Egg!)"
 	if bool(prize_res.get("doubled", false)):
 		msg += " (Amulet Coin x2!)"
+	if GameState != null:
+		var pickup_res := AbilityManager.roll_post_battle_pickup(GameState.party)
+		if bool(pickup_res.get("ok", false)):
+			var p_item := str(pickup_res.get("item_id", "potion"))
+			var p_finder := str(pickup_res.get("finder", "Companion"))
+			GameState.bag[p_item] = int(GameState.bag.get(p_item, 0)) + 1
+			msg += "  |  PICKUP (%s): +%s!" % [p_finder, p_item.replace("_", " ").to_upper()]
+			if is_instance_valid(player_battler):
+				AbilityManager.emit_ability_proc(player_battler, "pickup", "+%s" % p_item.replace("_", " ").to_upper())
 	_set_log(msg)
 	_trigger_post_battle_dialogue(true)
 	if _victory_label != null:

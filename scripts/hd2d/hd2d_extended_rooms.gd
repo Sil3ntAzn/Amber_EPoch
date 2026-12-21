@@ -336,9 +336,9 @@ static func _build_sparkcrag_guildhall(stage: Node3D, anims: Array[Dictionary]) 
 	_add_woven_rug(stage, Vector3(0.0, 0.0, 0.65), Vector2(3.9, 2.35), pal, "crimson", "res://assets/interiors/house_1f/living_rug_red_orange.png")
 	_add_woven_rug(stage, Vector3(0.0, 0.0, 2.50), Vector2(1.25, 1.50), pal, "crimson")
 
-	# Roaring Stone Forge Hearth centered along North Wall + Hanging Guild Crests
-	_add_stone_hearth(stage, Vector3(0.0, 0.0, -3.18), pal, anims)
-	_add_framed_art(stage, Vector3(0.0, 2.48, -3.38), Vector2(1.02, 0.72), "res://assets/interiors/guild_crest_plaque.png", pal)
+	# Roaring Stone Forge Hearth tucked cleanly into North Wall + Hanging Guild Crests
+	_add_stone_hearth(stage, Vector3(0.0, 0.0, -3.32), pal, anims)
+	_add_framed_art(stage, Vector3(0.0, 2.52, -3.38), Vector2(1.02, 0.72), "res://assets/interiors/guild_crest_plaque.png", pal)
 	_add_framed_art(stage, Vector3(-4.65, 2.02, -3.38), Vector2(0.96, 0.70), "res://assets/interiors/guild_notice_board_flyers.png", pal)
 	_add_framed_art(stage, Vector3(4.65, 2.02, -3.38), Vector2(0.96, 0.70), "res://assets/interiors/posters/poster_triassic_volcano.png", pal)
 
@@ -347,13 +347,13 @@ static func _build_sparkcrag_guildhall(stage: Node3D, anims: Array[Dictionary]) 
 	_add_sprite_prop(stage, "res://assets/interiors/dojo_training_scroll.png", _m(Vector2(-118, -36), 0.88), 0.42, true, false, 0.0)
 	_add_bookshelf_unit(stage, Vector3(-4.55, 0.0, -2.55), pal, false)
 
-	# 2. Center Station: Sera's Carved Obsidian & Brass Relic/Plate Anvil (0, -46)
+	# 2. Center Station: Sera's Carved Obsidian & Brass Relic/Plate Anvil (0, -46) — crystal offset to desk side so Sera's face is 100% clear!
 	var anvil_p := _m(Vector2(0, -46))
 	_add_oak_counter(stage, anvil_p, Vector3(1.78, 0.74, 0.56), pal, Color("#FFBE3B"))
-	HD2DEnvironment.add_box(stage, Vector3(0.74, 0.26, 0.36), anvil_p + Vector3(0.0, 0.90, 0.0), pal["obsidian"])
-	var gem := HD2DEnvironment.add_box(stage, Vector3(0.24, 0.28, 0.24), anvil_p + Vector3(0.0, 1.16, 0.0), HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 0.72), false, Vector3(0.0, 45.0, 0.0))
-	anims.append({ "kind": "spin_bob", "node": gem, "base_y": 1.16, "amp": 0.05, "speed": 2.4 })
-	HD2DEnvironment.add_omni_glow(stage, anvil_p + Vector3(0.0, 1.45, 0.25), Color("#FFC652"), 0.95, 4.2)
+	HD2DEnvironment.add_box(stage, Vector3(0.56, 0.20, 0.32), anvil_p + Vector3(0.54, 0.84, 0.0), pal["obsidian"])
+	var gem := HD2DEnvironment.add_box(stage, Vector3(0.20, 0.22, 0.20), anvil_p + Vector3(0.54, 1.06, 0.0), HD2DEnvironment.make_emissive_mat(Color("#F4A236"), 0.72), false, Vector3(0.0, 45.0, 0.0))
+	anims.append({ "kind": "spin_bob", "node": gem, "base_y": 1.06, "amp": 0.04, "speed": 2.4 })
+	HD2DEnvironment.add_omni_glow(stage, anvil_p + Vector3(0.54, 1.32, 0.25), Color("#FFC652"), 0.95, 4.2)
 
 	# 3. East Station: Bram's Name Rater Calligraphy Desk (104, -36)
 	_add_oak_counter(stage, _m(Vector2(104, -36)), Vector3(1.88, 0.80, 0.56), pal, Color("#60D8FF"))

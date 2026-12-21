@@ -134,25 +134,37 @@ func _build_visuals() -> void:
 		spk.material_override = bronze_mat
 		_wheel_node.add_child(spk)
 
-	# Roaring Geothermal Steam-Vent Jet GPUParticles3D (strictly pixel-crisp!)
+	# Roaring Geothermal Steam-Vent Jet GPUParticles3D (pixel-art soft circular puff — zero flat white squares!)
+	var puff_img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
+	puff_img.fill(Color(0, 0, 0, 0))
+	for py in range(12):
+		for px in range(12):
+			var d := Vector2(float(px) - 5.5, float(py) - 5.5).length()
+			if d <= 5.2:
+				var a := 0.82 if d <= 2.6 else (0.48 if d <= 4.1 else 0.18)
+				puff_img.set_pixel(px, py, Color(0.96, 0.92, 0.86, a))
+	var puff_tex := ImageTexture.create_from_image(puff_img)
+
 	_steam_gpu = GPUParticles3D.new()
 	_steam_gpu.name = "GeothermalSteamVent"
 	_steam_gpu.position = steam_vent_offset
-	_steam_gpu.amount = 28
-	_steam_gpu.lifetime = 0.95
+	_steam_gpu.amount = 22
+	_steam_gpu.lifetime = 0.85
 	var spm := ParticleProcessMaterial.new()
 	spm.direction = Vector3(0.0, 1.0, 0.0)
-	spm.spread = 16.0
-	spm.initial_velocity_min = 2.6
-	spm.initial_velocity_max = 4.2
-	spm.gravity = Vector3(0.0, 0.6, 0.0)
-	spm.scale_min = 0.8
-	spm.scale_max = 1.6
+	spm.spread = 18.0
+	spm.initial_velocity_min = 2.0
+	spm.initial_velocity_max = 3.4
+	spm.gravity = Vector3(0.0, 0.5, 0.0)
+	spm.scale_min = 0.7
+	spm.scale_max = 1.35
 	_steam_gpu.process_material = spm
 	var qm := QuadMesh.new()
-	qm.size = Vector2(0.32, 0.32)
+	qm.size = Vector2(0.38, 0.38)
 	var qmat := StandardMaterial3D.new()
+	qmat.albedo_texture = puff_tex
 	qmat.albedo_color = Color(0.95, 0.90, 0.84, 0.72)
+	qmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	qmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	qmat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 	qmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
