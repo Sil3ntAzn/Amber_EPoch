@@ -247,65 +247,19 @@ func get_next_flavor_line() -> String:
 			return "A bright %s chirps cheerfully from its sunny perch!" % display_name
 
 
-func interact(_player: OverworldPlayer = null) -> Dictionary:
+func interact(player: OverworldPlayer = null) -> Dictionary:
 	var line := get_next_flavor_line()
 	if AudioManager != null:
 		AudioManager.play_cry(species_id, 1.04)
-	_show_flavor_toast(display_name.to_upper(), line)
+	_show_flavor_toast(display_name.to_upper(), line, player)
 	creature_interacted.emit(species_id, line)
 	return { "ok": true, "species_id": species_id, "line": line }
 
 
-func _show_flavor_toast(title_txt: String, body_txt: String) -> void:
-	if not is_inside_tree() or DisplayServer.get_name() == "headless":
+func _show_flavor_toast(title_txt: String, body_txt: String, player: OverworldPlayer = null) -> void:
+	if not is_inside_tree():
 		return
 	if is_instance_valid(_banner_layer):
 		_banner_layer.queue_free()
-	_banner_layer = CanvasLayer.new()
-	_banner_layer.name = "AmbientCreatureToastLayer"
-	_banner_layer.layer = 78
-	add_child(_banner_layer)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(16.0, 174.0)
-	panel.size = Vector2(352.0, 54.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.075, 0.086, 0.118, 0.96)
-	sb.border_color = Color("#C89B4B")
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
-	_banner_layer.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	panel.add_child(vb)
-
-	var title_f: Font = ZoneBannerRibbon.get_title_font()
-	var body_f: Font = ZoneBannerRibbon.get_subtitle_font()
-
-	var t_lbl := Label.new()
-	t_lbl.text = title_txt
-	t_lbl.add_theme_font_override("font", title_f)
-	t_lbl.add_theme_font_size_override("font_size", 10)
-	t_lbl.add_theme_color_override("font_color", Color("#FFB84D"))
-	vb.add_child(t_lbl)
-
-	var b_lbl := Label.new()
-	b_lbl.text = body_txt
-	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b_lbl.add_theme_font_override("font", body_f)
-	b_lbl.add_theme_font_size_override("font_size", 10)
-	b_lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
-	vb.add_child(b_lbl)
-
-	var tw := create_tween()
-	tw.tween_interval(3.0)
-	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(_banner_layer):
-			_banner_layer.queue_free()
-	)
+		_banner_layer = null
+	HD2DDialogueBox.show_quick_dialogue(self, title_txt, body_txt, "", player)

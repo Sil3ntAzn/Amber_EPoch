@@ -336,64 +336,17 @@ func interact(player: OverworldPlayer = null) -> void:
 	var line := resolve_next_line()
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_confirm", 0.02, -4.0)
-	_show_flavor_banner(_resolve_title(), line)
+	_show_flavor_banner(_resolve_title(), line, player)
 	prop_inspected.emit(prop_kind, line)
 
 
-func _show_flavor_banner(title_txt: String, body_txt: String) -> void:
+func _show_flavor_banner(title_txt: String, body_txt: String, player: OverworldPlayer = null) -> void:
 	if not is_inside_tree():
 		return
 	if is_instance_valid(_banner_layer):
 		_banner_layer.queue_free()
-	_banner_layer = CanvasLayer.new()
-	_banner_layer.layer = 78
-	add_child(_banner_layer)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(16.0, 174.0)
-	panel.size = Vector2(352.0, 56.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.14, 0.96)
-	sb.border_color = accent_color
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(4)
-	sb.set_content_margin_all(5)
-	panel.add_theme_stylebox_override("panel", sb)
-	_banner_layer.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	panel.add_child(vb)
-
-	var t_font: Font = pixel_font if pixel_font != null else ZoneBannerRibbon.get_title_font()
-	var b_font: Font = pixel_font if pixel_font != null else ZoneBannerRibbon.get_subtitle_font()
-
-	var t_lbl := Label.new()
-	t_lbl.text = title_txt
-	t_lbl.add_theme_font_size_override("font_size", 10)
-	t_lbl.add_theme_color_override("font_color", accent_color)
-	if t_font != null:
-		t_lbl.add_theme_font_override("font", t_font)
-	vb.add_child(t_lbl)
-
-	var b_lbl := Label.new()
-	b_lbl.text = body_txt
-	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b_lbl.add_theme_font_size_override("font_size", 10)
-	b_lbl.add_theme_color_override("font_color", Color(0.96, 0.96, 0.92))
-	if b_font != null:
-		b_lbl.add_theme_font_override("font", b_font)
-	vb.add_child(b_lbl)
-
-	var tw := create_tween()
-	tw.tween_interval(3.0)
-	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(_banner_layer):
-			_banner_layer.queue_free()
-	)
+		_banner_layer = null
+	HD2DDialogueBox.show_quick_dialogue(self, title_txt, body_txt, "", player)
 
 
 func _draw() -> void:

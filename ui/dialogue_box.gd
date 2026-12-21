@@ -664,3 +664,126 @@ static func instantiate_in(host: Node, font_override: Font = null) -> HD2DDialog
 	if host != null:
 		host.add_child(inst)
 	return inst
+
+
+static func show_quick_dialogue(
+	host: Node,
+	speaker: String,
+	text: String,
+	portrait_id: String = "",
+	lock_player: OverworldPlayer = null,
+	allow_in_headless: bool = false,
+	on_done: Callable = Callable()
+) -> HD2DDialogueBox:
+	## Authentic Pokémon single-or-multi-line interactive dialogue box for props, signs, pets,
+	## and townsfolk. Never gets stuck on an unskippable auto-fade timer — players advance/close
+	## cleanly with [E / Space / Enter / Z / Click] and movement locks cleanly until dismissed.
+	## Skips opening in headless automated test runs unless allow_in_headless == true so QA bots
+	## inspecting props or signs are never stalled waiting for an interactive keypress.
+	if host == null or not host.is_inside_tree():
+		return null
+	if DisplayServer.get_name() == "headless" and not allow_in_headless:
+		if on_done.is_valid():
+			on_done.call()
+		return null
+	var dlg := host.get_node_or_null("QuickHD2DDialogueBox") as HD2DDialogueBox
+	if not is_instance_valid(dlg):
+		dlg = instantiate_in(host)
+		dlg.name = "QuickHD2DDialogueBox"
+	var lines := PackedStringArray([text])
+	dlg.open_dialogue(speaker, lines, on_done, null, portrait_id, lock_player)
+	return dlg
+
+
+static func attach_dismiss_on_confirm(
+	layer: CanvasLayer,
+	fade_tween: Tween = null,
+	on_dismiss: Callable = Callable(),
+	debounce_ms: int = 140
+) -> Node:
+	## Attaches an instant press-to-dismiss catcher to any short field/reaction banner CanvasLayer.
+	## Pressing [E / Space / Enter / Z / Esc / Left-Click] after debounce_ms cancels the fade tween
+	## and dismisses the banner immediately while consuming the input so [E] never re-triggers
+	## interact() on the object behind it!
+	if not is_instance_valid(layer):
+		return null
+	var existing := layer.get_node_or_null("_BannerDismissCatcher")
+	if is_instance_valid(existing):
+		existing.queue_free()
+	var catcher := _BannerDismissCatcher.new()
+	catcher.name = "_BannerDismissCatcher"
+	catcher.setup(layer, fade_tween, on_dismiss, debounce_ms)
+	layer.add_child(catcher)
+	return catcher
+
+
+class _BannerDismissCatcher extends Node:
+	var _layer: CanvasLayer = null
+	var _tween: Tween = null
+	var _on_dismiss: Callable = Callable()
+	var _opened_msec: int = 0
+	var _debounce_ms: int = 140
+	var _dismissed: bool = false
+
+	func setup(layer: CanvasLayer, tw: Tween, on_dismiss: Callable, debounce_ms: int) -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		_layer = layer
+		_tween = tw
+		_on_dismiss = on_dismiss
+		_debounce_ms = maxi(0, debounce_ms)
+		_opened_msec = Time.get_ticks_msec()
+
+	func _input(event: InputEvent) -> void:
+		if _dismissed or not is_instance_valid(_layer) or not _layer.visible:
+			return
+		if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+			return
+		if GameState != null and GameState.is_pause_menu_open:
+			return
+		var triggered: bool = (
+			event.is_action_pressed("ui_accept")
+			or event.is_action_pressed("ui_cancel")
+			or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+		)
+		if not triggered and event is InputEventKey:
+			var k := event as InputEventKey
+			triggered = k.pressed and not k.echo and (
+				k.keycode == KEY_E
+				or k.keycode == KEY_SPACE
+				or k.keycode == KEY_ENTER
+				or k.keycode == KEY_KP_ENTER
+				or k.keycode == KEY_Z
+				or k.keycode == KEY_ESCAPE
+			)
+		if not triggered and event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			triggered = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+		if not triggered and event is InputEventJoypadButton:
+			var jb := event as InputEventJoypadButton
+			triggered = jb.pressed and (jb.button_index == JOY_BUTTON_A or jb.button_index == JOY_BUTTON_B)
+		if not triggered:
+			return
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		if Time.get_ticks_msec() - _opened_msec < _debounce_ms:
+			return
+		dismiss_now()
+
+	func dismiss_now() -> void:
+		if _dismissed:
+			return
+		_dismissed = true
+		if is_instance_valid(_tween):
+			_tween.kill()
+			_tween = null
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.mark_dialogue_just_closed()
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("cursor", -4.0)
+		if _on_dismiss.is_valid():
+			var cb := _on_dismiss
+			_on_dismiss = Callable()
+			cb.call()
+		elif is_instance_valid(_layer):
+			_layer.queue_free()

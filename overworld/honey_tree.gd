@@ -530,10 +530,14 @@ func _show_banner(text: String, accent: Color) -> void:
 	lbl.add_theme_color_override("font_color", Color(0.97, 0.96, 0.90))
 	panel.add_child(lbl)
 
+	var banner_ref := _banner_layer
+	var close_banner := func() -> void:
+		if is_instance_valid(banner_ref):
+			banner_ref.queue_free()
+		if _banner_layer == banner_ref:
+			_banner_layer = null
 	var tw := create_tween()
 	tw.tween_interval(3.0)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.24)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(_banner_layer):
-			_banner_layer.queue_free()
-	)
+	tw.tween_callback(close_banner)
+	HD2DDialogueBox.attach_dismiss_on_confirm(banner_ref, tw, close_banner)

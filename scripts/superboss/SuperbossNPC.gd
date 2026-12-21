@@ -736,7 +736,7 @@ func choose_decline() -> void:
 		close_dialogue_ui()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _is_dialogue_open:
 		return
 	if _choice_visible:

@@ -303,10 +303,17 @@ func _show_brief_banner(title: String, body: String, accent: Color, duration: fl
 		b_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
 		vbox.add_child(b_lbl)
 
+	var banner_ref := _banner_layer
+	var close_banner := func() -> void:
+		if is_instance_valid(banner_ref):
+			banner_ref.queue_free()
+		if _banner_layer == banner_ref:
+			_banner_layer = null
 	var tw := create_tween()
 	tw.tween_interval(duration)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.22)
-	tw.tween_callback(_banner_layer.queue_free)
+	tw.tween_callback(close_banner)
+	HD2DDialogueBox.attach_dismiss_on_confirm(banner_ref, tw, close_banner)
 
 
 func _show_warden_dialogue_and_wait(speaker: String, lines: Array[String], accent: Color) -> void:

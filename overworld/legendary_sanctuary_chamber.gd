@@ -1003,9 +1003,16 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 	v.add_child(b)
 
 	if is_inside_tree() and is_instance_valid(_notice_layer):
+		var notice_ref := _notice_layer
+		var close_notice := func() -> void:
+			if is_instance_valid(notice_ref):
+				notice_ref.queue_free()
+			if _notice_layer == notice_ref:
+				_notice_layer = null
 		var n_tw := _notice_layer.create_tween()
 		n_tw.tween_interval(2.6)
-		n_tw.tween_callback(_notice_layer.queue_free)
+		n_tw.tween_callback(close_notice)
+		HD2DDialogueBox.attach_dismiss_on_confirm(notice_ref, n_tw, close_notice)
 
 
 # ==============================================================================

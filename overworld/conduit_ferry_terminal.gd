@@ -123,9 +123,16 @@ func _show_notice(title: String, body: String, border: Color) -> void:
 	vbox.add_child(b)
 
 	if is_inside_tree() and is_instance_valid(_toast_layer):
+		var toast_ref := _toast_layer
+		var close_toast := func() -> void:
+			if is_instance_valid(toast_ref):
+				toast_ref.queue_free()
+			if _toast_layer == toast_ref:
+				_toast_layer = null
 		var t_tw := _toast_layer.create_tween()
 		t_tw.tween_interval(2.4)
-		t_tw.tween_callback(_toast_layer.queue_free)
+		t_tw.tween_callback(close_toast)
+		HD2DDialogueBox.attach_dismiss_on_confirm(toast_ref, t_tw, close_toast)
 
 
 func _draw() -> void:

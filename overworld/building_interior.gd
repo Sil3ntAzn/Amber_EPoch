@@ -2079,49 +2079,12 @@ class _WallPosterFrame extends Area2D:
 		else:
 			draw_rect(Rect2(-15.0, -10.0, 30.0, 20.0), Color(0.84, 0.78, 0.66))
 
-	func interact(_player: OverworldPlayer = null) -> void:
+	func interact(player: OverworldPlayer = null) -> void:
 		BattleSFX.play_cue("confirm", self)
 		if is_instance_valid(_toast_layer):
 			_toast_layer.queue_free()
-		_toast_layer = CanvasLayer.new()
-		_toast_layer.layer = 65
-		add_child(_toast_layer)
-		var panel := PanelContainer.new()
-		panel.position = Vector2(18.0, 186.0)
-		panel.size = Vector2(348.0, 44.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.08, 0.07, 0.06, 0.95)
-		sb.border_color = Color(0.86, 0.66, 0.28)
-		sb.anti_aliasing = false
-		sb.set_border_width_all(2)
-		sb.set_content_margin_all(5)
-		panel.add_theme_stylebox_override("panel", sb)
-		_toast_layer.add_child(panel)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 1)
-		panel.add_child(vb)
-		var tl := Label.new()
-		tl.text = poster_title
-		if pixel_font != null:
-			tl.add_theme_font_override("font", pixel_font)
-		tl.add_theme_font_size_override("font_size", 7)
-		tl.add_theme_color_override("font_color", Color(0.98, 0.82, 0.36))
-		vb.add_child(tl)
-		var fl := Label.new()
-		fl.text = poster_flavor
-		fl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		if pixel_font != null:
-			fl.add_theme_font_override("font", pixel_font)
-		fl.add_theme_font_size_override("font_size", 6)
-		fl.add_theme_color_override("font_color", Color(0.95, 0.93, 0.88))
-		vb.add_child(fl)
-		if is_inside_tree() and get_tree() != null:
-			var t := get_tree().create_timer(3.2)
-			t.timeout.connect(func() -> void:
-				if is_instance_valid(_toast_layer):
-					_toast_layer.queue_free()
-					_toast_layer = null
-			)
+			_toast_layer = null
+		HD2DDialogueBox.show_quick_dialogue(self, poster_title, poster_flavor, "", player)
 
 
 class _MedBay2FLiftWarp extends StaticBody2D:

@@ -50,6 +50,7 @@ static var _cached_clean_title_font: Font = null
 static var _nine_slice_cache: Dictionary = {}
 static var _active_modals: Array[int] = []
 static var _active_dialogue_nodes: Array[int] = []
+static var _last_dialogue_closed_msec: int = 0
 static var _cached_caret_tex: ImageTexture = null
 static var _cached_gold_coin_tex: ImageTexture = null
 static var _cached_spark4_tex: Dictionary = {}
@@ -208,7 +209,21 @@ static func register_active_dialogue(node: Node) -> void:
 static func unregister_active_dialogue(node: Node) -> void:
 	if node == null:
 		return
-	_on_dialogue_node_exiting(node.get_instance_id())
+	var nid := node.get_instance_id()
+	if _active_dialogue_nodes.has(nid):
+		mark_dialogue_just_closed()
+	_on_dialogue_node_exiting(nid)
+
+
+static func mark_dialogue_just_closed() -> void:
+	_last_dialogue_closed_msec = Time.get_ticks_msec()
+
+
+static func was_dialogue_just_closed(cooldown_ms: int = 180) -> bool:
+	if _last_dialogue_closed_msec <= 0:
+		return false
+	var elapsed := Time.get_ticks_msec() - _last_dialogue_closed_msec
+	return elapsed >= 0 and elapsed < cooldown_ms
 
 
 static func _on_dialogue_node_exiting(nid: int) -> void:

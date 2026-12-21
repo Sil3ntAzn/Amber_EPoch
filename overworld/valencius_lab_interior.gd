@@ -77,6 +77,7 @@ var _alarm_flash_rect: ColorRect = null
 var _is_choreography_running: bool = false
 var _rival_guarding_exit: bool = false
 var _waiting_for_dialogue_ack: bool = false
+var _banner_dismissible: bool = false
 var _dialogue_typing_active: bool = false
 var _dialogue_ack_lock_timer: float = 0.0
 var _banner_hint_pulse_t: float = 0.0
@@ -592,12 +593,19 @@ func _process(delta: float) -> void:
 	super._process(delta)
 	if _dialogue_ack_lock_timer > 0.0:
 		_dialogue_ack_lock_timer = maxf(0.0, _dialogue_ack_lock_timer - delta)
+	if is_instance_valid(_banner_advance_hint) and _banner_advance_hint.visible:
+		_banner_hint_pulse_t += delta
+		_banner_advance_hint.modulate.a = 0.65 + 0.35 * (0.5 + 0.5 * sin(_banner_hint_pulse_t * 6.5))
 
 
 func _input(event: InputEvent) -> void:
-	if not _waiting_for_dialogue_ack:
+	var can_dismiss_banner := _banner_dismissible and is_instance_valid(_banner_panel) and _banner_panel.visible
+	if not _waiting_for_dialogue_ack and not can_dismiss_banner:
 		return
-	var is_ack := event.is_action_pressed("ui_accept")
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
+	var is_ack := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not is_ack and event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
@@ -611,17 +619,36 @@ func _input(event: InputEvent) -> void:
 	get_viewport().set_input_as_handled()
 	if _dialogue_ack_lock_timer > 0.0:
 		return
-	if _dialogue_typing_active:
-		# First press finishes revealing the entire sentence immediately, with 0.25s lockout before advance
-		_dialogue_typing_active = false
-		if is_instance_valid(_banner_text):
-			_banner_text.visible_characters = -1
-		_dialogue_ack_lock_timer = DIALOGUE_INPUT_LOCKOUT_SEC
-		if is_instance_valid(_banner_advance_hint):
-			_banner_advance_hint.visible = true
+	if _waiting_for_dialogue_ack:
+		if _dialogue_typing_active:
+			# First press finishes revealing the entire sentence immediately, with 0.25s lockout before advance
+			_dialogue_typing_active = false
+			if is_instance_valid(_banner_text):
+				_banner_text.visible_characters = -1
+			_dialogue_ack_lock_timer = DIALOGUE_INPUT_LOCKOUT_SEC
+			if is_instance_valid(_banner_advance_hint):
+				_banner_advance_hint.visible = true
+			return
+		_waiting_for_dialogue_ack = false
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("confirm")
 		return
-	_waiting_for_dialogue_ack = false
-	if AudioManager != null:
+	# Interactive single-line lab dialogue banner: dismiss immediately on [E / Space / Enter / Z / Click]!
+	dismiss_lab_banner(true)
+
+
+func dismiss_lab_banner(play_sfx: bool = false) -> void:
+	if is_instance_valid(_banner_tween):
+		_banner_tween.kill()
+		_banner_tween = null
+	_banner_dismissible = false
+	if is_instance_valid(_banner_advance_hint):
+		_banner_advance_hint.visible = false
+	if is_instance_valid(_banner_panel):
+		_banner_panel.visible = false
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.mark_dialogue_just_closed()
+	if play_sfx and AudioManager != null:
 		AudioManager.play_ui_sfx("confirm")
 
 
@@ -630,6 +657,10 @@ func show_lab_banner(speaker: String, message: String, _border_col: Color = Colo
 		return
 	if is_instance_valid(_banner_tween):
 		_banner_tween.kill()
+		_banner_tween = null
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	if is_instance_valid(_banner_portrait_frame) and is_instance_valid(_banner_portrait_rect):
 		var p_tex := BW2CharacterSprite.load_portrait(portrait_hint if not portrait_hint.is_empty() else speaker)
 		_banner_portrait_rect.texture = p_tex
@@ -637,16 +668,28 @@ func show_lab_banner(speaker: String, message: String, _border_col: Color = Colo
 	_banner_speaker.text = speaker.to_upper()
 	_banner_text.text = message
 	_banner_text.visible_characters = -1
-	if is_instance_valid(_banner_advance_hint):
-		_banner_advance_hint.visible = false
 	_banner_panel.visible = true
 	_banner_panel.modulate.a = 1.0
 	if auto_hide_sec > 0.0:
-		var eff_hide := maxf(auto_hide_sec, 4.2) if DisplayServer.get_name() != "headless" else auto_hide_sec
-		_banner_tween = create_tween()
-		_banner_tween.tween_interval(eff_hide)
-		_banner_tween.tween_property(_banner_panel, "modulate:a", 0.0, 0.25)
-		_banner_tween.tween_callback(func() -> void: _banner_panel.visible = false)
+		_banner_dismissible = true
+		_dialogue_ack_lock_timer = 0.0 if (auto_advance_for_qa or DisplayServer.get_name() == "headless") else 0.14
+		if is_instance_valid(_banner_advance_hint):
+			_banner_advance_hint.visible = true
+		if auto_advance_for_qa or DisplayServer.get_name() == "headless":
+			_banner_tween = create_tween()
+			_banner_tween.tween_interval(auto_hide_sec)
+			_banner_tween.tween_property(_banner_panel, "modulate:a", 0.0, 0.25)
+			_banner_tween.tween_callback(func() -> void:
+				_banner_dismissible = false
+				if is_instance_valid(_banner_advance_hint):
+					_banner_advance_hint.visible = false
+				if is_instance_valid(_banner_panel):
+					_banner_panel.visible = false
+			)
+	else:
+		_banner_dismissible = false
+		if is_instance_valid(_banner_advance_hint):
+			_banner_advance_hint.visible = false
 
 
 func show_lab_dialogue_and_wait(speaker: String, message: String, border_col: Color = Color(0.18, 0.92, 0.98), portrait_hint: String = "", hide_after: bool = false) -> void:
@@ -696,6 +739,8 @@ func show_lab_dialogue_and_wait(speaker: String, message: String, border_col: Co
 		_banner_advance_hint.visible = false
 	if hide_after and is_instance_valid(_banner_panel):
 		_banner_panel.visible = false
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.mark_dialogue_just_closed()
 
 
 func _consume_pending_post_battle_dialogue() -> void:

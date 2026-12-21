@@ -557,6 +557,15 @@ func _show_status_pill(msg: String, border_col: Color, auto_hide_sec: float) -> 
 			if state == State.IDLE and is_instance_valid(_ui_layer) and is_instance_valid(_pill_label) and _pill_label.text == expected:
 				_ui_layer.visible = false
 		)
+		if state == State.IDLE:
+			HD2DDialogueBox.attach_dismiss_on_confirm(_ui_layer, null, func() -> void:
+				if state == State.IDLE and is_instance_valid(_ui_layer):
+					_ui_layer.visible = false
+			)
+	elif is_instance_valid(_ui_layer):
+		var old_catcher := _ui_layer.get_node_or_null("_BannerDismissCatcher")
+		if is_instance_valid(old_catcher):
+			old_catcher.queue_free()
 
 
 class _Bobber2DVisual extends Node2D:

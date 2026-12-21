@@ -299,7 +299,12 @@ func _show_comms_toast(speaker: String, msg: String, accent: Color, portrait_hin
 		_comms_body.add_theme_font_override("font", pixel_font)
 	vbox.add_child(_comms_body)
 
+	var comms_ref := _comms_layer
 	var tw := create_tween()
 	tw.tween_interval(3.0)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.30)
-	tw.tween_callback(_comms_layer.queue_free)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(comms_ref):
+			comms_ref.queue_free()
+	)
+	HD2DDialogueBox.attach_dismiss_on_confirm(comms_ref, tw)

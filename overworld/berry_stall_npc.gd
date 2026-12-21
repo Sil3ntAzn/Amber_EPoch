@@ -710,46 +710,5 @@ func _show_banner(speaker: String, text: String) -> void:
 		return
 	if is_instance_valid(_banner_layer):
 		_banner_layer.queue_free()
-	_banner_layer = CanvasLayer.new()
-	_banner_layer.layer = 79
-	add_child(_banner_layer)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(20.0, 166.0)
-	panel.size = Vector2(344.0, 62.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.05, 0.06, 0.10, 0.95)
-	sb.border_color = Color(0.96, 0.74, 0.24)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.border_width_left = 3
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(6)
-	panel.add_theme_stylebox_override("panel", sb)
-	_banner_layer.add_child(panel)
-
-	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 2)
-	panel.add_child(vb)
-
-	var s_lbl := Label.new()
-	s_lbl.text = speaker
-	s_lbl.add_theme_font_size_override("font_size", 7)
-	s_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.32))
-	vb.add_child(s_lbl)
-
-	var b_lbl := Label.new()
-	b_lbl.text = text
-	b_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b_lbl.add_theme_font_size_override("font_size", 6)
-	b_lbl.add_theme_color_override("font_color", Color(0.97, 0.96, 0.90))
-	vb.add_child(b_lbl)
-
-	var tw := create_tween()
-	tw.tween_interval(4.2)
-	tw.tween_property(panel, "modulate:a", 0.0, 0.26)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(_banner_layer):
-			_banner_layer.queue_free()
-	)
+		_banner_layer = null
+	HD2DDialogueBox.show_quick_dialogue(self, speaker, text)

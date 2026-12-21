@@ -279,13 +279,14 @@ func show_crisp_heal_toast(host_node: Node, text: String, font_override: Font = 
 	pill.add_child(lbl)
 
 	pill.modulate.a = 0.0
-	var tw := layer.create_tween()
-	tw.tween_property(pill, "modulate:a", 1.0, 0.14)
-	tw.tween_interval(TOAST_HOLD_SEC)
-	tw.tween_property(pill, "modulate:a", 0.0, 0.24)
-	tw.tween_callback(func() -> void:
+	var close_toast := func() -> void:
 		if is_instance_valid(layer):
 			layer.queue_free()
 		if _active_toast_layer == layer:
 			_active_toast_layer = null
-	)
+	var tw := layer.create_tween()
+	tw.tween_property(pill, "modulate:a", 1.0, 0.14)
+	tw.tween_interval(TOAST_HOLD_SEC)
+	tw.tween_property(pill, "modulate:a", 0.0, 0.24)
+	tw.tween_callback(close_toast)
+	HD2DDialogueBox.attach_dismiss_on_confirm(layer, tw, close_toast)

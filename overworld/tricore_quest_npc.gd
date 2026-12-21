@@ -127,7 +127,7 @@ func _interact_valencius() -> Dictionary:
 
 	if GameState.is_tricore_splicer_unlocked():
 		var msg := "The Tri-Core Protocol is fully stabilized! Open any Fuse Crucible and press [E] for TRI-CORE MODE to unite Starter, Legendary, or Fossil Trios."
-		_show_dialogue("PROF. VON VALENCIUS", msg, Color(0.24, 0.96, 0.78))
+		HD2DDialogueBox.show_quick_dialogue(self, "PROF. VON VALENCIUS", msg, "valencius", _active_player)
 		return { "status": "already_unlocked", "shards": shards, "required": req }
 
 	if not bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false)):
@@ -140,12 +140,12 @@ func _interact_valencius() -> Dictionary:
 			if AudioManager != null:
 				AudioManager.play_jingle("evolution_complete")
 			var msg := "Brilliant! All 3 Tri-Core Stabilizer Shards have harmonized Vespera's confiscated schematics—TRI-CORE MODE is now unlocked inside the Fuse Crucible!"
-			_show_dialogue("PROF. VON VALENCIUS", msg, Color(1.0, 0.84, 0.24))
+			HD2DDialogueBox.show_quick_dialogue(self, "PROF. VON VALENCIUS", msg, "valencius", _active_player)
 			protocol_unlocked.emit()
 			return { "status": "unlocked", "shards": shards, "required": req }
 
 	var prog_msg := "We confiscated Vespera's Tri-Core schematics from Stormcrest, but they need 3 Stabilizer Shards to splice safely (%d/%d collected). Clear Legendary Sanctuaries or defeat Rival Vex here at Splice Port!" % [shards, req]
-	_show_dialogue("PROF. VON VALENCIUS", prog_msg, Color(0.24, 0.92, 1.0))
+	HD2DDialogueBox.show_quick_dialogue(self, "PROF. VON VALENCIUS", prog_msg, "valencius", _active_player)
 	return { "status": "in_progress", "shards": shards, "required": req }
 
 
@@ -206,7 +206,8 @@ func _show_dialogue(speaker: String, body: String, border: Color) -> void:
 	if is_instance_valid(_dlg_layer):
 		var d_tw := _dlg_layer.create_tween()
 		d_tw.tween_interval(3.2)
-		d_tw.tween_callback(_dlg_layer.queue_free)
+		d_tw.tween_callback(_close_dialogue)
+		HD2DDialogueBox.attach_dismiss_on_confirm(_dlg_layer, d_tw, _close_dialogue)
 
 
 func _close_dialogue() -> void:

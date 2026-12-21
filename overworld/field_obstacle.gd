@@ -230,9 +230,16 @@ func _show_banner(message: String, accent: Color) -> void:
 	lbl.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
 	panel.add_child(lbl)
 
+	var banner_ref := _banner_layer
+	var close_banner := func() -> void:
+		if is_instance_valid(banner_ref):
+			banner_ref.queue_free()
+		if _banner_layer == banner_ref:
+			_banner_layer = null
 	var b_tw := _banner_layer.create_tween()
 	b_tw.tween_interval(2.4)
-	b_tw.tween_callback(_banner_layer.queue_free)
+	b_tw.tween_callback(close_banner)
+	HD2DDialogueBox.attach_dismiss_on_confirm(banner_ref, b_tw, close_banner)
 
 
 func _process(delta: float) -> void:

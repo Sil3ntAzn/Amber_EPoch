@@ -324,17 +324,18 @@ func show_ginkgo_echo_box(message: String = "", duration_sec: float = 3.2) -> Ca
 	body.add_theme_color_override("font_color", Color("#F5EFE6"))
 	vb.add_child(body)
 
+	var close_echo := func() -> void:
+		if is_instance_valid(cl):
+			cl.queue_free()
+		if _active_echo_layer == cl:
+			_active_echo_layer = null
 	var tw := cl.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_active_echo_tween = tw
 	tw.tween_interval(maxf(0.8, duration_sec))
 	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(cl):
-			cl.queue_free()
-		if _active_echo_layer == cl:
-			_active_echo_layer = null
-	)
+	tw.tween_callback(close_echo)
+	HD2DDialogueBox.attach_dismiss_on_confirm(cl, tw, close_echo)
 	return cl
 
 
@@ -845,17 +846,18 @@ func show_ginkgo_nickname_reaction_banner(reaction_text: String, duration_sec: f
 	lbl.add_theme_color_override("font_color", Color("#FFE8B0"))
 	hbox.add_child(lbl)
 
+	var close_nick := func() -> void:
+		if is_instance_valid(cl):
+			cl.queue_free()
+		if _active_nickname_layer == cl:
+			_active_nickname_layer = null
 	var tw := cl.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_active_nickname_tween = tw
 	tw.tween_interval(maxf(0.8, duration_sec))
 	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(cl):
-			cl.queue_free()
-		if _active_nickname_layer == cl:
-			_active_nickname_layer = null
-	)
+	tw.tween_callback(close_nick)
+	HD2DDialogueBox.attach_dismiss_on_confirm(cl, tw, close_nick)
 	return cl
 
 
@@ -925,17 +927,18 @@ func show_npc_reaction_banner(speaker: String, message: String, portrait_id: Str
 	lbl.add_theme_color_override("font_color", Color("#F6EFE2"))
 	vb.add_child(lbl)
 
+	var close_react := func() -> void:
+		if is_instance_valid(cl):
+			cl.queue_free()
+		if _active_nickname_layer == cl:
+			_active_nickname_layer = null
 	var tw := cl.create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	_active_nickname_tween = tw
 	tw.tween_interval(maxf(1.0, duration_sec))
 	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(func() -> void:
-		if is_instance_valid(cl):
-			cl.queue_free()
-		if _active_nickname_layer == cl:
-			_active_nickname_layer = null
-	)
+	tw.tween_callback(close_react)
+	HD2DDialogueBox.attach_dismiss_on_confirm(cl, tw, close_react)
 	return cl
 
 

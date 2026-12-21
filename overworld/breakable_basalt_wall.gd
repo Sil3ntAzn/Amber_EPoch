@@ -267,6 +267,7 @@ func _show_hint_banner(msg: String, border_col: Color) -> void:
 	var l_tw := layer.create_tween()
 	l_tw.tween_interval(2.2)
 	l_tw.tween_callback(layer.queue_free)
+	HD2DDialogueBox.attach_dismiss_on_confirm(layer, l_tw)
 
 
 func _process(delta: float) -> void:

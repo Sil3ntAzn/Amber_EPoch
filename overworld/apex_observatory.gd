@@ -139,6 +139,7 @@ func _build_dialogue_hud() -> void:
 	_dialogue_layer = CanvasLayer.new()
 	_dialogue_layer.name = "ObservatoryDialogueLayer"
 	_dialogue_layer.layer = 70
+	_dialogue_layer.visible = false
 	add_child(_dialogue_layer)
 
 	_dialogue_panel = PanelContainer.new()
@@ -201,8 +202,20 @@ func _on_observatory_trigger_entered(body: Node) -> void:
 		start_twist_cutscene()
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if _waiting_for_advance and event.is_action_pressed("ui_accept"):
+func _input(event: InputEvent) -> void:
+	if not _waiting_for_advance:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
+	var adv := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not adv and event is InputEventKey:
+		var k := event as InputEventKey
+		adv = k.pressed and not k.echo and k.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]
+	if not adv and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		adv = mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT
+	if adv:
 		get_viewport().set_input_as_handled()
 		advance_cutscene_line()
 
@@ -241,6 +254,8 @@ func start_twist_cutscene() -> Dictionary:
 		await pan_tw.finished
 
 	# 2. Grand Warden Aurelius delivers the 3-line twist reveal
+	if is_instance_valid(_dialogue_layer):
+		_dialogue_layer.visible = true
 	_dialogue_panel.visible = true
 	for line_txt in AURELIUS_REVEAL_LINES:
 		await _show_cutscene_line("GRAND WARDEN AURELIUS", line_txt, Color(1.0, 0.82, 0.26))
@@ -258,6 +273,10 @@ func start_twist_cutscene() -> Dictionary:
 		await _show_cutscene_line("CHAMPION VEX", line_txt, Color(1.0, 0.44, 0.22))
 
 	_dialogue_panel.visible = false
+	if is_instance_valid(_dialogue_layer):
+		_dialogue_layer.visible = false
+	if MesozoicUIStyle != null:
+		MesozoicUIStyle.mark_dialogue_just_closed()
 	if is_instance_valid(active_camera):
 		active_camera.offset = orig_cam_offset
 

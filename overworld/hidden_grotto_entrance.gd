@@ -333,9 +333,15 @@ func _show_locked_toast(msg: String) -> void:
 	panel.add_child(lbl)
 
 	if is_inside_tree() and is_instance_valid(layer):
+		var close_toast := func() -> void:
+			if is_instance_valid(layer):
+				layer.queue_free()
+			if _toast_layer == layer:
+				_toast_layer = null
 		var l_tw := layer.create_tween()
 		l_tw.tween_interval(2.0)
-		l_tw.tween_callback(layer.queue_free)
+		l_tw.tween_callback(close_toast)
+		HD2DDialogueBox.attach_dismiss_on_confirm(layer, l_tw, close_toast)
 
 
 func _draw() -> void:

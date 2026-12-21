@@ -187,10 +187,17 @@ func _show_unearthed_banner(message: String) -> void:
 		lbl.add_theme_font_override("font", pixel_font)
 	panel.add_child(lbl)
 
+	var banner_ref := _banner_layer
+	var close_banner := func() -> void:
+		if is_instance_valid(banner_ref):
+			banner_ref.queue_free()
+		if _banner_layer == banner_ref:
+			_banner_layer = null
 	var tw := create_tween()
 	tw.tween_interval(2.6)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.25)
-	tw.tween_callback(_banner_layer.queue_free)
+	tw.tween_callback(close_banner)
+	HD2DDialogueBox.attach_dismiss_on_confirm(banner_ref, tw, close_banner)
 
 
 func _process(delta: float) -> void:

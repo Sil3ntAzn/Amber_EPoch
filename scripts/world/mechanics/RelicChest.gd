@@ -217,6 +217,12 @@ func show_pickup_toast(
 		card.modulate.a = 0.0
 		card.offset_top = 24.0
 		card.offset_bottom = 62.0
+		var toast_ref := _toast_layer
+		var close_toast := func() -> void:
+			if is_instance_valid(toast_ref):
+				toast_ref.queue_free()
+			if _toast_layer == toast_ref:
+				_toast_layer = null
 		var tw := create_tween()
 		tw.set_parallel(true)
 		tw.tween_property(card, "modulate:a", 1.0, 0.16)
@@ -224,11 +230,8 @@ func show_pickup_toast(
 		tw.tween_property(card, "offset_bottom", 72.0, 0.18).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.chain().tween_interval(2.8)
 		tw.chain().tween_property(card, "modulate:a", 0.0, 0.28)
-		tw.chain().tween_callback(func() -> void:
-			if is_instance_valid(_toast_layer):
-				_toast_layer.queue_free()
-				_toast_layer = null
-		)
+		tw.chain().tween_callback(close_toast)
+		HD2DDialogueBox.attach_dismiss_on_confirm(toast_ref, tw, close_toast)
 	return _toast_layer
 
 

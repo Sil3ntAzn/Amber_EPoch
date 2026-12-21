@@ -268,34 +268,8 @@ class _DojoAnomalyTrophyWall extends StaticBody2D:
 	func _show_trophy_banner(txt: String) -> void:
 		if is_instance_valid(_overlay):
 			_overlay.queue_free()
-		_overlay = CanvasLayer.new()
-		_overlay.layer = 80
-		add_child(_overlay)
-		var pnl := PanelContainer.new()
-		pnl.position = Vector2(24.0, 128.0)
-		pnl.size = Vector2(336.0, 96.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.075, 0.086, 0.118, 0.96)
-		sb.border_color = Color("#C89B4B")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(3)
-		sb.set_content_margin_all(6)
-		pnl.add_theme_stylebox_override("panel", sb)
-		_overlay.add_child(pnl)
-		var lbl := Label.new()
-		lbl.text = txt
-		lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		lbl.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
-		lbl.add_theme_font_size_override("font_size", 8)
-		lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
-		pnl.add_child(lbl)
-		var tw := create_tween()
-		tw.tween_interval(4.2)
-		tw.tween_property(pnl, "modulate:a", 0.0, 0.3)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(_overlay):
-				_overlay.queue_free()
-		)
+			_overlay = null
+		HD2DDialogueBox.show_quick_dialogue(self, "ANOMALY TROPHY GALLERY", txt)
 
 
 class _DojoMasterNPC extends StaticBody2D:
@@ -368,52 +342,17 @@ class _DojoApprenticeNPC extends StaticBody2D:
 		col.shape = sh
 		add_child(col)
 
-	func interact(_p: OverworldPlayer = null) -> Dictionary:
+	func interact(p: OverworldPlayer = null) -> Dictionary:
 		var line := dialogue_lines[_idx % dialogue_lines.size()] if not dialogue_lines.is_empty() else "Train hard every day!"
 		_idx += 1
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -4.0)
 		if is_inside_tree() and DisplayServer.get_name() != "headless":
-			_show_toast(line)
+			_show_toast(line, p)
 		return { "ok": true, "speaker": speaker_title, "line": line }
 
-	func _show_toast(line: String) -> void:
+	func _show_toast(line: String, p: OverworldPlayer = null) -> void:
 		if is_instance_valid(_banner):
 			_banner.queue_free()
-		_banner = CanvasLayer.new()
-		_banner.layer = 78
-		add_child(_banner)
-		var pnl := PanelContainer.new()
-		pnl.position = Vector2(16.0, 174.0)
-		pnl.size = Vector2(352.0, 56.0)
-		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.075, 0.086, 0.118, 0.96)
-		sb.border_color = Color("#C89B4B")
-		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(3)
-		sb.set_content_margin_all(5)
-		pnl.add_theme_stylebox_override("panel", sb)
-		_banner.add_child(pnl)
-		var vb := VBoxContainer.new()
-		vb.add_theme_constant_override("separation", 2)
-		pnl.add_child(vb)
-		var tl := Label.new()
-		tl.text = speaker_title
-		tl.add_theme_font_override("font", ZoneBannerRibbon.get_title_font())
-		tl.add_theme_font_size_override("font_size", 10)
-		tl.add_theme_color_override("font_color", Color("#FFB84D"))
-		vb.add_child(tl)
-		var bl := Label.new()
-		bl.text = line
-		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bl.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
-		bl.add_theme_font_size_override("font_size", 10)
-		bl.add_theme_color_override("font_color", Color("#F5EFE6"))
-		vb.add_child(bl)
-		var tw := create_tween()
-		tw.tween_interval(3.0)
-		tw.tween_property(pnl, "modulate:a", 0.0, 0.25)
-		tw.tween_callback(func() -> void:
-			if is_instance_valid(_banner):
-				_banner.queue_free()
-		)
+			_banner = null
+		HD2DDialogueBox.show_quick_dialogue(self, speaker_title, line, "", p)

@@ -478,27 +478,39 @@ func _process(delta: float) -> void:
 				_gym_dlg_body_lbl.visible_characters = int(_gym_dlg_chars)
 
 
+func _input(event: InputEvent) -> void:
+	if not is_instance_valid(_gym_dlg_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return
+	var adv := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not adv and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			adv = true
+	if not adv and event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			adv = true
+	if adv:
+		get_viewport().set_input_as_handled()
+		if _gym_dlg_lockout > 0.0:
+			return
+		if _gym_dlg_typing:
+			_gym_dlg_typing = false
+			if is_instance_valid(_gym_dlg_body_lbl):
+				_gym_dlg_body_lbl.visible_characters = -1
+			if is_instance_valid(_gym_dlg_caret):
+				_gym_dlg_caret.visible = true
+			_gym_dlg_lockout = 0.16
+		else:
+			_gym_dlg_idx += 1
+			_show_gym_dialogue_line()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_gym_dlg_layer):
-		var adv := event.is_action_pressed("ui_accept") or event.is_action_pressed("interact")
-		if not adv and event is InputEventKey:
-			var k := event as InputEventKey
-			if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_SPACE, KEY_ESCAPE]:
-				adv = true
-		if adv:
-			get_viewport().set_input_as_handled()
-			if _gym_dlg_lockout > 0.0:
-				return
-			if _gym_dlg_typing:
-				_gym_dlg_typing = false
-				if is_instance_valid(_gym_dlg_body_lbl):
-					_gym_dlg_body_lbl.visible_characters = -1
-				if is_instance_valid(_gym_dlg_caret):
-					_gym_dlg_caret.visible = true
-				_gym_dlg_lockout = 0.16
-			else:
-				_gym_dlg_idx += 1
-				_show_gym_dialogue_line()
 		return
 
 	# [R] / Gamepad [R3] Reset Puzzle softlock-prevention hotkey anywhere in the Gym (when no menu/dialogue is open)

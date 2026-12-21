@@ -872,14 +872,17 @@ func _show_indoor_bike_toast(message: String) -> void:
 	lbl.add_theme_font_size_override("font_size", 5)
 	lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
 	p.add_child(lbl)
+	var bike_layer_ref := _indoor_bike_toast_layer
+	var close_bike_toast := func() -> void:
+		if is_instance_valid(bike_layer_ref):
+			bike_layer_ref.queue_free()
+		if _indoor_bike_toast_layer == bike_layer_ref:
+			_indoor_bike_toast_layer = null
 	_indoor_bike_toast_tween = create_tween()
 	_indoor_bike_toast_tween.tween_interval(2.6)
 	_indoor_bike_toast_tween.tween_property(p, "modulate:a", 0.0, 0.30)
-	_indoor_bike_toast_tween.tween_callback(func() -> void:
-		if is_instance_valid(_indoor_bike_toast_layer):
-			_indoor_bike_toast_layer.queue_free()
-			_indoor_bike_toast_layer = null
-	)
+	_indoor_bike_toast_tween.tween_callback(close_bike_toast)
+	HD2DDialogueBox.attach_dismiss_on_confirm(bike_layer_ref, _indoor_bike_toast_tween, close_bike_toast)
 
 
 func set_sneak_override(enabled: bool) -> void:
@@ -1376,6 +1379,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					get_viewport().set_input_as_handled()
 					return
 	if pressed:
+		if MesozoicUIStyle != null and MesozoicUIStyle.was_dialogue_just_closed(180):
+			get_viewport().set_input_as_handled()
+			return
 		if try_interact():
 			get_viewport().set_input_as_handled()
 		elif is_riding_bike and trigger_acro_hop():
