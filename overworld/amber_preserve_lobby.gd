@@ -86,7 +86,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 		var c_anchor := Node2D.new()
 		c_anchor.name = "PreserveGateClerkAnchor"
 		c_anchor.position = gate_clerk.position + Vector2(0.0, -18.0)
-		c_anchor.set_meta("character_role", "ranger")
+		c_anchor.set_meta("character_role", "ruin_maniac")
 		c_anchor.set_meta("base_facing", Vector2.DOWN)
 		c_anchor.set_meta("hd2d_y_offset", 0.32)
 		entities_layer.add_child(c_anchor)

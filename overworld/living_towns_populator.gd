@@ -96,7 +96,7 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 	# Signature moment 2: Villager tending raised garden planters + Trial Guide
 	_add_prop(zone, "FernhollowGardenBedA", "garden_planter", Vector2(236.0, 336.0))
 	_add_prop(zone, "FernhollowGardenBedB", "garden_planter", Vector2(272.0, 336.0))
-	_add_walker(zone, "FernhollowGardener", "Villager Clara", "trial_guide", Vector2(252.0, 354.0),
+	_add_walker(zone, "FernhollowGardener", "Villager Clara", "villager_botanist", Vector2(252.0, 354.0),
 		PackedVector2Array([Vector2(234.0, 354.0), Vector2(276.0, 354.0)]), "crests", "Fernhollow",
 		"[mood=happy]Fresh Triassic ferns and Oran Sap sprouts love Fernhollow's warm coastal breeze!", 20.0)
 	_add_walker(zone, "FernhollowPlazaStroller", "Trial Guide Rowan", "trial_guide", Vector2(448.0, 332.0),
@@ -125,7 +125,7 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	_add_dino(zone, "BasaltVillageTricerock", "tricerock", "Village Tricerock", Vector2(258.0, 366.0), "nap",
 		PackedVector2Array([Vector2(258.0, 366.0)]), 14.0, false,
 		PackedStringArray(["A sleepy Tricerock sunbathes on the cozy village green beside Baker Bramble's House!", "Its warm basalt frill hums peacefully in the Basalt Haven morning breeze."]))
-	_add_walker(zone, "BasaltNeighborNora", "Neighbor Nora", "trial_guide", Vector2(246.0, 424.0),
+	_add_walker(zone, "BasaltNeighborNora", "Neighbor Nora", "villager_elder_f", Vector2(246.0, 424.0),
 		PackedVector2Array([Vector2(228.0, 424.0), Vector2(272.0, 424.0)]), "follower", "Basalt Haven",
 		"[mood=happy]Morning! If your partner ever gets tired on Route 1, Mom always cooks up a meal and heals your whole team for free at home!", 20.0)
 	_add_walker(zone, "BasaltCoveNeighbor", "Villager Corin", "reef_diver", Vector2(468.0, 152.0),
@@ -193,19 +193,19 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "SparkcragMarketCrates", "market_crates", Vector2(592.0, 240.0))
 
 	# Bustling Pokémon-Metropolis Cast: Commuters, Shoppers, Engineers, Ace Trainers, Kids & Syndicate HQ Sentries!
-	_add_walker(zone, "SparkcragEngineer", "Storm Engineer Bram", "scientist", Vector2(344.0, 282.0),
+	_add_walker(zone, "SparkcragEngineer", "Storm Engineer Bram", "apricorn_artisan", Vector2(344.0, 282.0),
 		PackedVector2Array([Vector2(318.0, 282.0), Vector2(376.0, 282.0), Vector2(376.0, 332.0)]), "crests", "Sparkcrag City",
 		"Our bronze wind-wheels and geothermal cores power every skyscraper from Amber Exchange Tower to the Trading Post!", 24.0)
-	_add_walker(zone, "SparkcragTraderVisitor", "Ace Scout Tessa", "ranger", Vector2(448.0, 282.0),
+	_add_walker(zone, "SparkcragTraderVisitor", "Ace Scout Tessa", "scout_female", Vector2(448.0, 282.0),
 		PackedVector2Array([Vector2(448.0, 276.0), Vector2(544.0, 276.0), Vector2(544.0, 312.0)]), "follower", "Sparkcrag City",
 		"Between the skyscrapers, Guildhall, and Trading Post, Sparkcrag City never sleeps—stock up on Held Relics while you're downtown!", 26.0)
-	_add_walker(zone, "SparkcragCommuterA", "Executive Mara", "scout_female", Vector2(268.0, 280.0),
+	_add_walker(zone, "SparkcragCommuterA", "Executive Mara", "aurora", Vector2(268.0, 280.0),
 		PackedVector2Array([Vector2(214.0, 280.0), Vector2(326.0, 280.0)]), "both", "Sparkcrag City",
 		"I work on the fourth floor of Amber Exchange Tower! The view of the whole Triassic skyline is unreal up there.", 28.0)
-	_add_walker(zone, "SparkcragCommuterB", "Analyst Corbin", "paleo_tech_guy", Vector2(414.0, 206.0),
+	_add_walker(zone, "SparkcragCommuterB", "Analyst Corbin", "relic_appraiser", Vector2(414.0, 206.0),
 		PackedVector2Array([Vector2(414.0, 174.0), Vector2(414.0, 256.0)]), "crests", "Sparkcrag City",
 		"Notice that massive dark obsidian skyscraper on the northeast boulevard? That's the Obsidian Syndicate's downtown HQ—gives everyone the chills.", 26.0)
-	_add_walker(zone, "SparkcragShopper", "City Shopper Lin", "trial_guide", Vector2(616.0, 278.0),
+	_add_walker(zone, "SparkcragShopper", "City Shopper Lin", "villager_lass", Vector2(616.0, 278.0),
 		PackedVector2Array([Vector2(572.0, 278.0), Vector2(676.0, 278.0)]), "follower", "Sparkcrag City",
 		"I popped out of Kindle Commerce Plaza to grab fresh berries from Master Orlo's stall—Sparkcrag's avenues are packed today!", 24.0)
 	_add_walker(zone, "SparkcragSouthWalker", "Courier Dax", "scout_male", Vector2(396.0, 368.0),
@@ -246,16 +246,16 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 
 static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
 	# Bustling Central Jurassic Metropolis: Arcade Goers, Skyrail Commuters, Scouts & Partner Dinos!
-	_add_walker(zone, "AmberlinkCommuterW", "Skyrail Clerk Nia", "scout_female", Vector2(316.0, 288.0),
+	_add_walker(zone, "AmberlinkCommuterW", "Skyrail Clerk Nia", "guild_clerk", Vector2(316.0, 288.0),
 		PackedVector2Array([Vector2(258.0, 288.0), Vector2(372.0, 288.0)]), "crests", "Amberlink Hub",
 		"Welcome to Amberlink Hub! Our skyline towers connect the Conduit Skyrail straight across the Jurassic Archipelago!", 26.0)
-	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "youngster", Vector2(552.0, 212.0),
+	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "arcade_host", Vector2(552.0, 212.0),
 		PackedVector2Array([Vector2(524.0, 212.0), Vector2(618.0, 212.0)]), "follower", "Amberlink Hub",
 		"I just cleared Stage 4 inside The Amber Arcade Tower! Have you tried Amber Flip yet?", 28.0)
-	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "scientist", Vector2(448.0, 296.0),
+	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "lab_assistant_m", Vector2(448.0, 296.0),
 		PackedVector2Array([Vector2(420.0, 296.0), Vector2(522.0, 296.0)]), "both", "Amberlink Hub",
 		"Every tower in Amberlink draws clean resonance power from the central skybridge conduits!", 22.0)
-	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "ranger", Vector2(416.0, 384.0),
+	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "scout_female", Vector2(416.0, 384.0),
 		PackedVector2Array([Vector2(416.0, 342.0), Vector2(416.0, 462.0)]), "crests", "Amberlink Hub",
 		"Keep your team healed at the Med-Bay before challenging Warden Garrick or boarding an Expedition!", 25.0)
 	_add_persona_walker(zone, "AmberlinkSplicer", "Tech Intern Mylo", "splicer_geek", Vector2(288.0, 356.0),
@@ -278,7 +278,7 @@ static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
 
 
 static func _populate_ashcradle(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Kael", "ranger", Vector2(520.0, 294.0),
+	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Kael", "flint", Vector2(520.0, 294.0),
 		PackedVector2Array([Vector2(496.0, 294.0), Vector2(564.0, 294.0), Vector2(564.0, 332.0)]), "crests", "Ashcradle",
 		"The Ember Smith teaches fiery signature moves right across the eastern square!", 23.0)
 	_add_walker(zone, "AshcradleSpringVisitor", "Hiker Nela", "scout_female", Vector2(268.0, 296.0),
@@ -305,10 +305,10 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 
 
 static func _populate_bogstilt(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "BogstiltHerbalist", "Herbalist Fenn", "scientist", Vector2(564.0, 268.0),
+	_add_walker(zone, "BogstiltHerbalist", "Herbalist Fenn", "villager_botanist", Vector2(564.0, 268.0),
 		PackedVector2Array([Vector2(536.0, 268.0), Vector2(598.0, 268.0), Vector2(598.0, 304.0)]), "crests", "Bogstilt",
 		"Freshly dried marsh herbs keep poison at bay in the Jurassic bayou!", 22.0)
-	_add_walker(zone, "BogstiltBoardwalkStroller", "Angler Joss", "scout_male", Vector2(284.0, 314.0),
+	_add_walker(zone, "BogstiltBoardwalkStroller", "Angler Joss", "reef_diver", Vector2(284.0, 314.0),
 		PackedVector2Array([Vector2(268.0, 314.0), Vector2(342.0, 314.0), Vector2(342.0, 356.0)]), "follower", "Bogstilt",
 		"Watch the fireflies dance over the cypress pilings as dusk rolls into Bogstilt.", 22.0)
 	_add_dino(zone, "BogstiltMarshSapshell", "sapshell", "Bayou Sapshell", Vector2(376.0, 352.0), "sniff",
@@ -334,7 +334,7 @@ static func _populate_bogstilt(zone: OverworldZone2D) -> void:
 
 static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 	# Signature moment: Roaming trainers, market browsers & strolling plaza dinos!
-	_add_walker(zone, "TideglassPlazaTrainer", "Ace Trainer Selene", "ranger", Vector2(382.0, 266.0),
+	_add_walker(zone, "TideglassPlazaTrainer", "Ace Trainer Selene", "rowan", Vector2(382.0, 266.0),
 		PackedVector2Array([Vector2(368.0, 266.0), Vector2(496.0, 266.0), Vector2(496.0, 294.0), Vector2(368.0, 294.0)]),
 		"crests", "Tideglass Cove",
 		"Just finished a 2v2 drill at the Battle Dojo—Tideglass Cove attracts the sharpest trainers in the ring!", 26.0)
@@ -342,7 +342,7 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 		PackedVector2Array([Vector2(276.0, 336.0), Vector2(368.0, 336.0), Vector2(368.0, 360.0), Vector2(276.0, 360.0)]),
 		"follower", "Tideglass Cove",
 		"Harbor Mart just unloaded fresh Dive Balls and Maritime Relics straight off the morning ferry!", 24.0)
-	_add_walker(zone, "TideglassMuseumGuest", "Scholar Wren", "scout_female", Vector2(572.0, 286.0),
+	_add_walker(zone, "TideglassMuseumGuest", "Scholar Wren", "aurora", Vector2(572.0, 286.0),
 		PackedVector2Array([Vector2(548.0, 286.0), Vector2(624.0, 286.0)]), "both", "Tideglass Cove",
 		"Every revived marine fossil looks stunning inside Tideglass Cove's Maritime Museum!", 21.0)
 
@@ -391,14 +391,14 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 
 
 static func _populate_frosthearth(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "FrosthearthMountaineerA", "Climber Astrid", "ranger", Vector2(362.0, 272.0),
+	_add_walker(zone, "FrosthearthMountaineerA", "Climber Astrid", "scout_female", Vector2(362.0, 272.0),
 		PackedVector2Array([Vector2(342.0, 272.0), Vector2(486.0, 272.0)]), "crests", "Frosthearth",
 		"Thermal vents beneath our Longhouses keep Frosthearth cozy even in biting ridge winds!", 23.0)
-	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Soren", "scientist", Vector2(548.0, 296.0),
+	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Soren", "lab_assistant_m", Vector2(548.0, 296.0),
 		PackedVector2Array([Vector2(526.0, 296.0), Vector2(586.0, 296.0), Vector2(586.0, 338.0)]), "follower", "Frosthearth",
 		"Earn the Glacier Crest and our Circuit Council Outpost issues Obsidian Cliff Claws for the High Caldera!", 22.0)
 	# Reflective Lore Keeper — Myth of the Triassic & Jurassic Eras
-	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "campfire_lorekeeper", Vector2(436.0, 298.0),
+	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "villager_elder_f", Vector2(436.0, 298.0),
 		"myth_triassic_jurassic", "Frosthearth")
 	_add_dino(zone, "FrosthearthStrollCryodon", "cryodon", "Ridge Cryodon", Vector2(316.0, 344.0), "sniff",
 		PackedVector2Array([Vector2(298.0, 344.0), Vector2(362.0, 344.0)]), 18.0)
@@ -422,10 +422,10 @@ static func _populate_frosthearth(zone: OverworldZone2D) -> void:
 
 
 static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "CycadSplicerTech", "Biologist Liora", "trial_guide", Vector2(342.0, 272.0),
+	_add_walker(zone, "CycadSplicerTech", "Biologist Liora", "lab_assistant_f", Vector2(342.0, 272.0),
 		PackedVector2Array([Vector2(314.0, 272.0), Vector2(404.0, 272.0), Vector2(404.0, 304.0)]), "crests", "Cycad Spire",
 		"Compare both A/B and B/A fusion silhouettes inside the Fuse Crucible Lab before splicing!", 23.0)
-	_add_walker(zone, "CycadTreehouseLocal", "Canopy Guide Nori", "scout_female", Vector2(486.0, 344.0),
+	_add_walker(zone, "CycadTreehouseLocal", "Canopy Guide Nori", "villager_botanist", Vector2(486.0, 344.0),
 		PackedVector2Array([Vector2(464.0, 344.0), Vector2(564.0, 344.0)]), "follower", "Cycad Spire",
 		"Golden pollen drifts down from the giant cycads all afternoon—our partners love chasing it!", 22.0)
 
@@ -459,10 +459,10 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 	# Signature moment: Roaming Ace Trainers & strolling plaza dinos!
-	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Vance", "ranger", Vector2(376.0, 272.0),
+	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Vance", "rowan", Vector2(376.0, 272.0),
 		PackedVector2Array([Vector2(364.0, 272.0), Vector2(492.0, 272.0), Vector2(492.0, 304.0)]), "crests", "Drakeperch",
 		"Only challengers with nerves of steel cross the southeast cliffs to face Warden Draka!", 26.0)
-	_add_walker(zone, "DrakeperchMarketAce", "Elite Scout Rhea", "scout_female", Vector2(484.0, 344.0),
+	_add_walker(zone, "DrakeperchMarketAce", "Elite Scout Rhea", "odessa", Vector2(484.0, 344.0),
 		PackedVector2Array([Vector2(456.0, 344.0), Vector2(572.0, 344.0)]), "follower", "Drakeperch",
 		"Stock Full Restores and Ultra Balls at the Elite Mart before tackling Trial VIII!", 25.0)
 	# Reflective Lore Keeper — Myth of the Cretaceous Apex & K-Pg Comet
@@ -490,14 +490,14 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 
 
 static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "RimwatchChallengerA", "Tower Challenger Cole", "ranger", Vector2(352.0, 266.0),
+	_add_walker(zone, "RimwatchChallengerA", "Tower Challenger Cole", "flint", Vector2(352.0, 266.0),
 		PackedVector2Array([Vector2(332.0, 266.0), Vector2(486.0, 266.0)]), "crests", "Rimwatch Camp",
 		"My streak in Battle Tower Sudden Death hit 14 floors—time to tweak my Held Relics!", 25.0)
-	_add_walker(zone, "RimwatchTournamentFan", "Tactician Maya", "scout_female", Vector2(276.0, 336.0),
+	_add_walker(zone, "RimwatchTournamentFan", "Tactician Maya", "marla", Vector2(276.0, 336.0),
 		PackedVector2Array([Vector2(262.0, 336.0), Vector2(354.0, 336.0), Vector2(354.0, 364.0)]), "follower", "Rimwatch Camp",
 		"Have you entered the Catch & Evolve Tournament Tent yet? Three quick rounds and awesome ribbons!", 24.0)
 	# Reflective Lore Keepers — Legends of The Worldhearth & The Accord gathered near the campfire
-	_add_lore_keeper(zone, "RimwatchWorldhearthOracle", "Keeper Selva", "campfire_lorekeeper", Vector2(378.0, 354.0),
+	_add_lore_keeper(zone, "RimwatchWorldhearthOracle", "Keeper Selva", "lys", Vector2(378.0, 354.0),
 		"myth_worldhearth", "Rimwatch Camp")
 	_add_lore_keeper(zone, "RimwatchAccordHistorian", "Archivist Dren", "campfire_lorekeeper", Vector2(458.0, 344.0),
 		"myth_the_accord", "Rimwatch Camp")
@@ -519,10 +519,10 @@ static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
 
 
 static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
-	_add_walker(zone, "WorldhearthAttendantA", "Sanctum Keeper Orla", "scientist", Vector2(288.0, 332.0),
+	_add_walker(zone, "WorldhearthAttendantA", "Sanctum Keeper Orla", "lys", Vector2(288.0, 332.0),
 		PackedVector2Array([Vector2(264.0, 332.0), Vector2(332.0, 332.0)]), "crests", "Geyserwind Hall",
 		"Rest at the eastern Summit Healing Shrine before entering the Apex League Chamber.", 20.0)
-	_add_walker(zone, "WorldhearthAttendantB", "Accord Chronicler Bram", "ranger", Vector2(468.0, 332.0),
+	_add_walker(zone, "WorldhearthAttendantB", "Accord Chronicler Bram", "relic_appraiser", Vector2(468.0, 332.0),
 		PackedVector2Array([Vector2(452.0, 332.0), Vector2(524.0, 332.0)]), "follower", "Geyserwind Hall",
 		"The Accord Sanctum preserves the balance of Ignition, Conduit, and Extinction.", 20.0)
 	_add_dino(zone, "WorldhearthGildodon", "gildodon", "Shrine Gildodon", Vector2(524.0, 294.0), "nap",
@@ -655,7 +655,7 @@ static func _add_lore_keeper(
 	var w := _add_walker(zone, node_name, disp_name, role_hint, start_pos, PackedVector2Array([start_pos]), "crests", town_label, "", 16.0, false)
 	w.reaction_persona = "lore_keeper"
 	w.lore_myth_id = myth_id
-	w.archetype_id = "campfire_lorekeeper"
+	w.archetype_id = role_hint if not role_hint.strip_edges().is_empty() else "campfire_lorekeeper"
 	return w
 
 

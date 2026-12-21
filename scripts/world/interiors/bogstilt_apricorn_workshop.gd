@@ -40,7 +40,7 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 
 func _populate_interior() -> void:
 	add_hub_prop("ApricornWorkbench", Vector2(0, -28), Vector2(68, 18), "apricorn_bench", "APRICORN BENCH", open_apricorn_crafter)
-	crafter_npc = add_hub_npc("ArtisanKurtis", Vector2(0, -48), "clerk", Vector2.DOWN, "ARTISAN KURTIS", open_apricorn_crafter)
+	crafter_npc = add_hub_npc("ArtisanKurtis", Vector2(0, -48), "apricorn_artisan", Vector2.DOWN, "ARTISAN KURTIS", open_apricorn_crafter)
 	add_hub_prop("WorkshopLanternW", Vector2(-96, 18), Vector2(16, 14), "brazier", "")
 	add_hub_prop("WorkshopLanternE", Vector2(96, 18), Vector2(16, 14), "brazier", "")
 

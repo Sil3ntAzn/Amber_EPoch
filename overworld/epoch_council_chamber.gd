@@ -115,10 +115,10 @@ func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	if is_instance_valid(councilor_npc):
 		var role_map := {
-			"kaelen": "warden_taro",
-			"lyra": "ranger",
-			"vance": "ace_trainer",
-			"petra": "scientist",
+			"kaelen": "flint",
+			"lyra": "lys",
+			"vance": "rowan",
+			"petra": "odessa",
 		}
 		councilor_npc.set_meta("character_role", str(role_map.get(councilor_id.to_lower(), "ace_trainer")))
 		councilor_npc.set_meta("base_facing", Vector2.DOWN)

@@ -68,15 +68,15 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 func _populate_interior() -> void:
 	# 1. Left Station — Elder Kael (Move Relearner)
 	add_hub_prop("ScrollDeskWest", Vector2(-104, -36), Vector2(58, 16), "desk", "MOVE RELEARNER", open_move_relearner)
-	elder_kael_npc = add_hub_npc("ElderKael", Vector2(-104, -56), "professor", Vector2.DOWN, "ELDER KAEL", open_move_relearner)
+	elder_kael_npc = add_hub_npc("ElderKael", Vector2(-104, -56), "campfire_lorekeeper", Vector2.DOWN, "ELDER KAEL", open_move_relearner)
 
 	# 2. Center Station — Sera (Relic & Plate Appraiser)
 	add_hub_prop("ObsidianAnvilCenter", Vector2(0, -46), Vector2(56, 16), "anvil", "RELICS & PLATES", open_relic_plate_appraiser)
-	sera_npc = add_hub_npc("AppraiserSera", Vector2(0, -66), "scientist", Vector2.DOWN, "SERA", open_relic_plate_appraiser)
+	sera_npc = add_hub_npc("AppraiserSera", Vector2(0, -66), "sera", Vector2.DOWN, "SERA", open_relic_plate_appraiser)
 
 	# 3. Right Station — Bram (Name Rater)
 	add_hub_prop("CalligraphyDeskEast", Vector2(104, -36), Vector2(58, 16), "desk", "NAME RATER", open_name_rater)
-	bram_npc = add_hub_npc("NameRaterBram", Vector2(104, -56), "clerk", Vector2.DOWN, "BRAM", open_name_rater)
+	bram_npc = add_hub_npc("NameRaterBram", Vector2(104, -56), "relic_appraiser", Vector2.DOWN, "BRAM", open_name_rater)
 
 	# 4. Sparkcrag Rotom Catalog & Appliance Crate (West Alcove) + Competitive Tuning Bench (East Alcove)
 	rotom_catalog = RotomCatalog.new()

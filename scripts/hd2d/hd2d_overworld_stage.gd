@@ -2962,8 +2962,8 @@ func _build_dynamic_actors() -> void:
 				var mech := ch as BicycleMechanicNPC
 				var mbb := HD2DSpriteBillboard.new()
 				mbb.name = "HD2DBikeMechanic_" + mech.name
-				if not mbb.set_character_role("ranger", 1.38):
-					mbb.set_character_role("scout_male", 1.38)
+				if not mbb.set_character_role("apricorn_artisan", 1.38):
+					mbb.set_character_role("master_cog", 1.38)
 				mbb.position = _map_2d(mech.position)
 				add_child(mbb)
 
@@ -2987,8 +2987,8 @@ func _build_dynamic_actors() -> void:
 				var grd := ch as BerryGardenerNPC
 				var gbb := HD2DSpriteBillboard.new()
 				gbb.name = "HD2DGardener_" + grd.name
-				if not gbb.set_character_role("mom", 1.36):
-					gbb.set_character_role("lab_assistant_f", 1.36)
+				if not gbb.set_character_role("villager_botanist", 1.36):
+					gbb.set_character_role("nursery_caretaker", 1.36)
 				gbb.position = _map_2d(grd.position)
 				add_child(gbb)
 
@@ -3012,7 +3012,7 @@ func _build_dynamic_actors() -> void:
 				var exp_npc := ch as ExpeditionHubNpc
 				var ebb := HD2DSpriteBillboard.new()
 				ebb.name = "HD2DExpeditionScout_" + exp_npc.name
-				if not ebb.set_character_role("ranger", 1.40):
+				if not ebb.set_character_role("ruin_maniac", 1.40):
 					ebb.set_character_role("scout_female", 1.40)
 				ebb.position = _map_2d(exp_npc.position)
 				add_child(ebb)
@@ -3040,8 +3040,8 @@ func _build_dynamic_actors() -> void:
 
 				var sbb := HD2DSpriteBillboard.new()
 				sbb.name = "HD2DBotanist_" + st.name
-				if not sbb.set_character_role("mom", 1.38):
-					sbb.set_character_role("lab_assistant_f", 1.38)
+				if not sbb.set_character_role("villager_botanist", 1.38):
+					sbb.set_character_role("nursery_caretaker", 1.38)
 				# Elevated cleanly on wooden duckboard behind berry baskets so her face & apron sit squarely in the raised stall opening!
 				sbb.position = st_pos3 + Vector3(0.0, 0.28, -0.32)
 				add_child(sbb)

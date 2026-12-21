@@ -114,28 +114,68 @@ static func resolve_archetype_id(hint_or_id: String, persona_hint: String = "", 
 		return "mom"
 	if probe.contains("nurse") or probe.contains("medbay_nurse") or probe.contains("healer"):
 		return "nurse"
+	if probe.contains("nursery") or probe.contains("vera"):
+		return "nursery_caretaker"
+	if probe.contains("mart_clerk") or probe.contains("shop_clerk") or probe.contains("tech_mart"):
+		return "mart_clerk"
+	if probe.contains("guild_clerk") or probe.contains("skyrail clerk"):
+		return "guild_clerk"
+	if probe.contains("kenji") or probe.contains("dojo_master") or probe.contains("sensei"):
+		return "dojo_master"
+	if probe.contains("tea_master") or probe.contains("tea_host") or probe.contains("bathkeeper"):
+		return "tea_master"
+	if probe.contains("kurtis") or probe.contains("artisan") or probe.contains("baker") or probe.contains("bramble") or probe.contains("craftsman"):
+		return "apricorn_artisan"
+	if probe.contains("botanist") or probe.contains("herbalist") or probe.contains("gardener") or probe.contains("tala"):
+		return "villager_botanist"
+	if probe.contains("arcade") or probe.contains("concierge"):
+		return "arcade_host"
+	if probe.contains("curator") or probe.contains("appraiser") or probe.contains("name_rater"):
+		return "relic_appraiser"
+	if probe.contains("kaia") or probe.contains("lass") or probe.contains("shopper") or probe.contains("clara"):
+		return "villager_lass"
+	if probe.contains("halka") or probe.contains("elder_f") or probe.contains("grandma"):
+		return "villager_elder_f"
+	if probe.contains("orla") or probe.contains("selva") or probe.contains("oracle") or probe.contains("sanctum"):
+		return "lys"
+	if probe.contains("aurora") or probe.contains("cartographer") or probe.contains("herald"):
+		return "aurora"
+	if probe.contains("marla") or probe.contains("receptionist") or probe.contains("tactician"):
+		return "marla"
+	if probe.contains("flint") or probe.contains("sparring") or probe.contains("forge"):
+		return "flint"
+	if probe.contains("rowan") or probe.contains("vance") or probe.contains("selene"):
+		return "rowan"
+	if probe.contains("odessa") or probe.contains("mireia") or probe.contains("rhea"):
+		return "odessa"
 	if probe.contains("talon") or probe.contains("grunt") or probe.contains("syndicate") or probe.contains("siphoner"):
 		return "team_talon_grunt"
-	if probe.contains("splicer") or probe.contains("crucible") or probe.contains("biologist") or probe.contains("coralie") or probe.contains("kiki") or probe.contains("vane") or probe.contains("scientist") or probe.contains("lab_assistant"):
+	if probe.contains("splicer") or probe.contains("crucible") or probe.contains("coralie") or probe.contains("kiki") or probe.contains("vane") or probe.contains("mylo"):
 		return "splicer_geek"
-	if probe.contains("amberbox") or probe.contains("paleo_tech") or probe.contains("paleo-tech") or probe.contains("tinker") or probe.contains("craftsman") or probe.contains("engineer") or probe.contains("mart_clerk") or probe.contains("clerk") or probe.contains("envoy"):
+	if probe.contains("lab_assistant_f") or probe.contains("biologist") or probe.contains("liora"):
+		return "lab_assistant_f"
+	if probe.contains("lab_assistant_m") or probe.contains("scientist") or probe.contains("soren"):
+		return "lab_assistant_m"
+	if probe.contains("amberbox") or probe.contains("paleo_tech") or probe.contains("paleo-tech") or probe.contains("tinker") or probe.contains("engineer") or probe.contains("envoy"):
 		return "paleo_tech_guy"
-	if probe.contains("trial_guide") or probe.contains("trial guide") or probe.contains("arena scout") or probe.contains("guide") or probe.contains("scout"):
+	if probe.contains("trial_guide") or probe.contains("trial guide") or probe.contains("arena scout") or probe.contains("guide"):
 		return "trial_guide"
 	if probe.contains("youngster") or probe.contains("kid") or probe.contains("milo") or probe.contains("pip") or probe.contains("toby") or probe.contains("jun") or probe.contains("sprout"):
 		return "youngster"
-	if probe.contains("ruin") or probe.contains("maniac") or probe.contains("digger") or probe.contains("appraiser") or probe.contains("fossil") or probe.contains("hiker") or probe.contains("climber") or probe.contains("forge") or probe.contains("smith") or probe.contains("kian") or probe.contains("cole"):
+	if probe.contains("ruin") or probe.contains("maniac") or probe.contains("digger") or probe.contains("fossil") or probe.contains("hiker") or probe.contains("climber") or probe.contains("smith") or probe.contains("kian") or probe.contains("cole"):
 		return "ruin_maniac"
-	if probe.contains("reef") or probe.contains("diver") or probe.contains("swimmer") or probe.contains("angler") or probe.contains("dock") or probe.contains("voyager") or probe.contains("tide") or probe.contains("coral") or probe.contains("mara"):
+	if probe.contains("reef") or probe.contains("diver") or probe.contains("swimmer") or probe.contains("angler") or probe.contains("dock") or probe.contains("tide") or probe.contains("coral") or probe.contains("mara"):
 		return "reef_diver"
-	if probe.contains("lore") or probe.contains("chronicler") or probe.contains("sage") or probe.contains("elder") or probe.contains("archivist") or probe.contains("keeper") or probe.contains("oracle") or probe.contains("captain pike") or probe.contains("oakhart") or probe.contains("marlo") or probe.contains("halka") or probe.contains("toren") or probe.contains("selva") or probe.contains("dren"):
+	if probe.contains("lore") or probe.contains("chronicler") or probe.contains("sage") or probe.contains("elder") or probe.contains("archivist") or probe.contains("keeper") or probe.contains("captain pike") or probe.contains("oakhart") or probe.contains("marlo") or probe.contains("toren") or probe.contains("dren"):
 		return "campfire_lorekeeper"
+	if probe.contains("scout_male") or probe.contains("courier") or probe.contains("voyager"):
+		return "field_scout"
 	if probe.contains("storm") or probe.contains("chaser") or probe.contains("mira") or probe.contains("corvus") or probe.contains("bram"):
 		return "storm_chaser"
 	if probe.contains("veteran") or probe.contains("tamer") or probe.contains("duelist") or probe.contains("elite") or probe.contains("valkyrie") or probe.contains("nova") or probe.contains("darius") or probe.contains("ranger") or probe.contains("ace"):
 		return "veteran_tamer"
-	if probe.contains("herbalist") or probe.contains("botanist") or probe.contains("gardener") or probe.contains("scholar") or probe.contains("wren") or probe.contains("tactician") or probe.contains("maya") or probe.contains("clara"):
-		return "trial_guide"
+	if probe.contains("scholar") or probe.contains("wren") or probe.contains("maya"):
+		return "aurora"
 
 	return "paleo_tech_guy"
 

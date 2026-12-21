@@ -74,7 +74,7 @@ func _ready() -> void:
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	if is_instance_valid(aurelius_actor):
-		aurelius_actor.set_meta("character_role", "professor")
+		aurelius_actor.set_meta("character_role", "grand_warden_aurelius")
 		aurelius_actor.set_meta("base_facing", Vector2.DOWN)
 		npcs.append(aurelius_actor)
 	if is_instance_valid(champion_vex_actor):

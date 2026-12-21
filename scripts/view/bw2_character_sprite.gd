@@ -34,13 +34,63 @@ const SHEET_BY_ROLE: Dictionary = {
 	"aurelius": "res://assets/characters/bw2/aurelius_walk.png",
 	"grand_warden_aurelius": "res://assets/characters/bw2/aurelius_walk.png",
 	"scout_male": "res://assets/characters/bw2/scout_male_walk.png",
+	"field_scout": "res://assets/characters/bw2/scout_male_walk.png",
 	"scout_female": "res://assets/characters/bw2/scout_female_walk.png",
 	"ace_trainer": "res://assets/characters/bw2/scout_female_walk.png",
-	"youngster": "res://assets/characters/bw2/scout_male_walk.png",
+	"youngster": "res://assets/characters/bw2/archetype_youngster_walk.png",
 	"lab_assistant_m": "res://assets/characters/bw2/lab_assistant_m_walk.png",
 	"lab_assistant_f": "res://assets/characters/bw2/lab_assistant_f_walk.png",
 	"scientist": "res://assets/characters/bw2/lab_assistant_m_walk.png",
 	"nurse": "res://assets/characters/bw2/med_nurse_walk.png",
+	"med_nurse": "res://assets/characters/bw2/med_nurse_walk.png",
+	"medbay_nurse": "res://assets/characters/bw2/med_nurse_walk.png",
+	"nurse_joy": "res://assets/characters/bw2/med_nurse_walk.png",
+	"nursery_caretaker": "res://assets/characters/bw2/nursery_caretaker_walk.png",
+	"caretaker_vera": "res://assets/characters/bw2/nursery_caretaker_walk.png",
+	"mart_clerk": "res://assets/characters/bw2/mart_clerk_walk.png",
+	"medbay_mart_clerk": "res://assets/characters/bw2/mart_clerk_walk.png",
+	"shop_clerk": "res://assets/characters/bw2/mart_clerk_walk.png",
+	"guild_clerk": "res://assets/characters/bw2/guild_clerk_walk.png",
+	"relic_appraiser": "res://assets/characters/bw2/relic_appraiser_walk.png",
+	"appraiser": "res://assets/characters/bw2/relic_appraiser_walk.png",
+	"curator": "res://assets/characters/bw2/relic_appraiser_walk.png",
+	"dojo_master": "res://assets/characters/bw2/dojo_master_walk.png",
+	"master_kenji": "res://assets/characters/bw2/dojo_master_walk.png",
+	"sensei": "res://assets/characters/bw2/dojo_master_walk.png",
+	"tea_master": "res://assets/characters/bw2/tea_master_walk.png",
+	"tea_host": "res://assets/characters/bw2/tea_master_walk.png",
+	"apricorn_artisan": "res://assets/characters/bw2/apricorn_artisan_walk.png",
+	"artisan_kurtis": "res://assets/characters/bw2/apricorn_artisan_walk.png",
+	"artisan": "res://assets/characters/bw2/apricorn_artisan_walk.png",
+	"baker": "res://assets/characters/bw2/apricorn_artisan_walk.png",
+	"villager_botanist": "res://assets/characters/bw2/villager_botanist_walk.png",
+	"botanist": "res://assets/characters/bw2/villager_botanist_walk.png",
+	"herbalist": "res://assets/characters/bw2/villager_botanist_walk.png",
+	"arcade_host": "res://assets/characters/bw2/arcade_host_walk.png",
+	"clerk": "res://assets/characters/bw2/arcade_host_walk.png",
+	"concierge": "res://assets/characters/bw2/arcade_host_walk.png",
+	"villager_lass": "res://assets/characters/bw2/villager_lass_walk.png",
+	"town_lass": "res://assets/characters/bw2/villager_lass_walk.png",
+	"kaia": "res://assets/characters/bw2/villager_lass_walk.png",
+	"villager_elder_f": "res://assets/characters/bw2/villager_elder_f_walk.png",
+	"elder_woman": "res://assets/characters/bw2/villager_elder_f_walk.png",
+	"aurora": "res://assets/characters/main_characters/overworld/aurora_walk.png",
+	"noble_envoy": "res://assets/characters/main_characters/overworld/aurora_walk.png",
+	"cartographer": "res://assets/characters/main_characters/overworld/aurora_walk.png",
+	"flint": "res://assets/characters/main_characters/overworld/flint_walk.png",
+	"forge_coach": "res://assets/characters/main_characters/overworld/flint_walk.png",
+	"sparring_attendant": "res://assets/characters/main_characters/overworld/flint_walk.png",
+	"lys": "res://assets/characters/main_characters/overworld/lys_walk.png",
+	"sanctum_keeper": "res://assets/characters/main_characters/overworld/lys_walk.png",
+	"mystic_oracle": "res://assets/characters/main_characters/overworld/lys_walk.png",
+	"marla": "res://assets/characters/main_characters/overworld/marla_walk.png",
+	"tech_analyst": "res://assets/characters/main_characters/overworld/marla_walk.png",
+	"arcade_prize_clerk": "res://assets/characters/main_characters/overworld/marla_walk.png",
+	"receptionist": "res://assets/characters/main_characters/overworld/marla_walk.png",
+	"rowan": "res://assets/characters/main_characters/overworld/rowan_walk.png",
+	"martial_ace": "res://assets/characters/main_characters/overworld/rowan_walk.png",
+	"odessa": "res://assets/characters/main_characters/overworld/odessa_walk.png",
+	"tournament_director": "res://assets/characters/main_characters/overworld/odessa_walk.png",
 	"ranger": "res://assets/characters/bw2/ranger_walk.png",
 	"grunt": "res://assets/characters/bw2/syndicate_grunt_walk.png",
 	"master_cog": "res://assets/characters/bw2/master_cog_walk.png",
@@ -150,15 +200,13 @@ func _ensure_sprite() -> void:
 
 static func resolve_sheet_path(role_or_hint: String) -> String:
 	var k := role_or_hint.strip_edges().to_lower()
-	# Preserve exact protagonist/bike/story-cast/Obsidian Syndicate explicit sheet keys first
-	if k in ["player_male", "player_female", "player_male_bike", "player_female_bike", "scout_a", "scout_b", "scout_a_bike", "scout_b_bike", "chrono_tech", "chrono_tech_bike", "spectator_hiker", "spectator_lass", "spectator_youngster", "spectator_scholar", "spectator_cyclist", "spectator_elder", "director_kael", "kael", "admin_petra", "petra", "admin_voss", "voss", "syndicate_grunt", "vex", "ginkgo", "prof_ginkgo", "warden_taro", "taro", "ashcradle_warden", "fernhollow_warden"]:
+	# Exact explicit role keys always win FIRST so unique NPCs are never collapsed onto a generic archetype!
+	if SHEET_BY_ROLE.has(k):
 		return str(SHEET_BY_ROLE[k])
-	# Single-source-of-truth lookup via CharacterArchetypeRegistry for all modernized NPCs & trainers
+	# Fallback to CharacterArchetypeRegistry for alias / keyword / persona lookups
 	var reg_sheet := CharacterArchetypeRegistry.get_overworld_sheet_path(role_or_hint)
 	if not reg_sheet.is_empty():
 		return reg_sheet
-	if SHEET_BY_ROLE.has(k):
-		return str(SHEET_BY_ROLE[k])
 	return str(SHEET_BY_ROLE["scout_male"])
 
 

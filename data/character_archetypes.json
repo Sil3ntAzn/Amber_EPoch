@@ -14,7 +14,7 @@
       "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/paleo_tech_guy_neutral.png",
       "voice_blip_pitch": 1.0,
       "dialogue_bank_id": "paleo_tech_guy",
-      "aliases": ["amberbox_guy", "paleo_tech", "mart_clerk", "medbay_mart_clerk", "tinkerer", "engineer", "craftsman"]
+      "aliases": ["amberbox_guy", "paleo_tech", "tinkerer", "engineer"]
     },
     "trial_guide": {
       "display_name": "Trial Guide",
@@ -56,7 +56,7 @@
       "battle_sprite": "res://assets/characters/bw2/portraits/archetypes/splicer_geek_neutral.png",
       "voice_blip_pitch": 1.06,
       "dialogue_bank_id": "splicer_researcher",
-      "aliases": ["splicer_researcher", "crucible_researcher", "scientist", "lab_assistant_m", "lab_assistant_f", "spectator_scholar"]
+      "aliases": ["splicer_researcher", "crucible_researcher"]
     },
     "ruin_maniac": {
       "display_name": "Ruin Maniac / Fossil Appraiser",
@@ -258,15 +258,15 @@
       "display_name": "Med-Bay Nurse",
       "overworld_sprite_frames": "res://assets/characters/bw2/med_nurse_walk.png",
       "dialogue_portraits": {
-        "neutral": "res://assets/portraits/nurse_joy.png",
-        "happy": "res://assets/portraits/nurse_joy.png",
-        "surprised": "res://assets/portraits/nurse_joy.png",
-        "angry": "res://assets/portraits/nurse_joy.png"
+        "neutral": "res://assets/characters/bw2/portraits/med_nurse_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/med_nurse_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/med_nurse_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/med_nurse_portrait.png"
       },
-      "battle_sprite": "res://assets/portraits/nurse_joy.png",
+      "battle_sprite": "res://assets/characters/bw2/portraits/med_nurse_portrait.png",
       "voice_blip_pitch": 1.08,
       "dialogue_bank_id": "medbay_nurse",
-      "aliases": ["medbay_nurse", "nurse_joy"]
+      "aliases": ["medbay_nurse", "med_nurse", "nurse_joy"]
     },
     "mom": {
       "display_name": "Mom (Wren)",
@@ -281,6 +281,286 @@
       "voice_blip_pitch": 1.02,
       "dialogue_bank_id": "mom",
       "aliases": ["wren", "guardian"]
+    },
+    "nursery_caretaker": {
+      "display_name": "Dr. Vera (Nursery Caretaker)",
+      "overworld_sprite_frames": "res://assets/characters/bw2/nursery_caretaker_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/nursery_caretaker_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/nursery_caretaker_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/nursery_caretaker_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/nursery_caretaker_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/nursery_caretaker_portrait.png",
+      "voice_blip_pitch": 1.06,
+      "dialogue_bank_id": "nursery_caretaker",
+      "aliases": ["caretaker_vera", "vera", "nursery"]
+    },
+    "mart_clerk": {
+      "display_name": "Tech-Mart Clerk",
+      "overworld_sprite_frames": "res://assets/characters/bw2/mart_clerk_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/mart_clerk_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/mart_clerk_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/mart_clerk_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/mart_clerk_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/mart_clerk_portrait.png",
+      "voice_blip_pitch": 1.03,
+      "dialogue_bank_id": "mart_clerk",
+      "aliases": ["medbay_mart_clerk", "shop_clerk", "tech_mart_clerk"]
+    },
+    "guild_clerk": {
+      "display_name": "Guild Clerk Lyra",
+      "overworld_sprite_frames": "res://assets/characters/bw2/guild_clerk_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/guild_clerk_portrait.png",
+      "voice_blip_pitch": 1.08,
+      "dialogue_bank_id": "guild_clerk",
+      "aliases": ["guild_clerk_lyra", "skyrail_clerk"]
+    },
+    "relic_appraiser": {
+      "display_name": "Relic Appraiser Scholar",
+      "overworld_sprite_frames": "res://assets/characters/bw2/relic_appraiser_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+      "voice_blip_pitch": 0.90,
+      "dialogue_bank_id": "relic_appraiser",
+      "aliases": ["appraiser", "museum_curator", "curator", "name_rater"]
+    },
+    "dojo_master": {
+      "display_name": "Dojo Master Kenji",
+      "overworld_sprite_frames": "res://assets/characters/bw2/dojo_master_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/dojo_master_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/dojo_master_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/dojo_master_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/dojo_master_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/dojo_master_portrait.png",
+      "voice_blip_pitch": 0.86,
+      "dialogue_bank_id": "dojo_master",
+      "aliases": ["sensei", "master_kenji", "dojo_disciple"]
+    },
+    "tea_master": {
+      "display_name": "Tea Master Host",
+      "overworld_sprite_frames": "res://assets/characters/bw2/tea_master_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/tea_master_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/tea_master_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/tea_master_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/tea_master_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/tea_master_portrait.png",
+      "voice_blip_pitch": 0.96,
+      "dialogue_bank_id": "tea_master",
+      "aliases": ["tea_host", "bathkeeper", "hearth_host"]
+    },
+    "apricorn_artisan": {
+      "display_name": "Artisan Kurtis",
+      "overworld_sprite_frames": "res://assets/characters/bw2/apricorn_artisan_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/apricorn_artisan_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/apricorn_artisan_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/apricorn_artisan_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/apricorn_artisan_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/apricorn_artisan_portrait.png",
+      "voice_blip_pitch": 0.88,
+      "dialogue_bank_id": "apricorn_artisan",
+      "aliases": ["artisan_kurtis", "artisan", "craftsman", "baker", "baker_bramble"]
+    },
+    "villager_botanist": {
+      "display_name": "Botanist Tala",
+      "overworld_sprite_frames": "res://assets/characters/bw2/villager_botanist_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/villager_botanist_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/villager_botanist_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/villager_botanist_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/villager_botanist_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/villager_botanist_portrait.png",
+      "voice_blip_pitch": 1.07,
+      "dialogue_bank_id": "villager_botanist",
+      "aliases": ["botanist", "herbalist", "berry_keeper", "gardener"]
+    },
+    "arcade_host": {
+      "display_name": "Amber Arcade Host",
+      "overworld_sprite_frames": "res://assets/characters/bw2/arcade_host_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/arcade_host_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/arcade_host_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/arcade_host_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/arcade_host_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/arcade_host_portrait.png",
+      "voice_blip_pitch": 1.01,
+      "dialogue_bank_id": "arcade_host",
+      "aliases": ["concierge", "clerk", "arcade_clerk"]
+    },
+    "villager_lass": {
+      "display_name": "Town Lass",
+      "overworld_sprite_frames": "res://assets/characters/bw2/villager_lass_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/villager_lass_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/villager_lass_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/villager_lass_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/villager_lass_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/villager_lass_portrait.png",
+      "voice_blip_pitch": 1.10,
+      "dialogue_bank_id": "villager_lass",
+      "aliases": ["town_lass", "kaia", "city_shopper"]
+    },
+    "villager_elder_f": {
+      "display_name": "Village Elder Woman",
+      "overworld_sprite_frames": "res://assets/characters/bw2/villager_elder_f_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/characters/bw2/portraits/villager_elder_f_portrait.png",
+        "happy": "res://assets/characters/bw2/portraits/villager_elder_f_portrait.png",
+        "surprised": "res://assets/characters/bw2/portraits/villager_elder_f_portrait.png",
+        "angry": "res://assets/characters/bw2/portraits/villager_elder_f_portrait.png"
+      },
+      "battle_sprite": "res://assets/characters/bw2/portraits/villager_elder_f_portrait.png",
+      "voice_blip_pitch": 0.92,
+      "dialogue_bank_id": "villager_elder_f",
+      "aliases": ["elder_woman", "grandma", "chronicler_f"]
+    },
+    "lab_assistant_m": {
+      "display_name": "Research Aide",
+      "overworld_sprite_frames": "res://assets/characters/bw2/lab_assistant_m_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/ezra.png",
+        "happy": "res://assets/portraits/ezra.png",
+        "surprised": "res://assets/portraits/ezra.png",
+        "angry": "res://assets/portraits/ezra.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/ezra.png",
+      "voice_blip_pitch": 1.02,
+      "dialogue_bank_id": "lab_assistant_m",
+      "aliases": ["scientist", "research_aide_m"]
+    },
+    "lab_assistant_f": {
+      "display_name": "Bio Researcher",
+      "overworld_sprite_frames": "res://assets/characters/bw2/lab_assistant_f_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/mika.png",
+        "happy": "res://assets/portraits/mika.png",
+        "surprised": "res://assets/portraits/mika.png",
+        "angry": "res://assets/portraits/mika.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/mika.png",
+      "voice_blip_pitch": 1.06,
+      "dialogue_bank_id": "lab_assistant_f",
+      "aliases": ["biologist", "research_aide_f"]
+    },
+    "aurora": {
+      "display_name": "Envoy Aurora",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/aurora_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/aurora.png",
+        "happy": "res://assets/portraits/aurora.png",
+        "surprised": "res://assets/portraits/aurora.png",
+        "angry": "res://assets/portraits/aurora.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/aurora.png",
+      "voice_blip_pitch": 1.04,
+      "dialogue_bank_id": "aurora",
+      "aliases": ["noble_envoy", "cartographer", "spectator_scholar"]
+    },
+    "flint": {
+      "display_name": "Forge Duelist",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/flint_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/flint.png",
+        "happy": "res://assets/portraits/flint.png",
+        "surprised": "res://assets/portraits/flint.png",
+        "angry": "res://assets/portraits/flint.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/flint.png",
+      "voice_blip_pitch": 0.94,
+      "dialogue_bank_id": "flint",
+      "aliases": ["forge_coach", "sparring_attendant"]
+    },
+    "lys": {
+      "display_name": "Sanctum Oracle",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/lys_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/lys.png",
+        "happy": "res://assets/portraits/lys.png",
+        "surprised": "res://assets/portraits/lys.png",
+        "angry": "res://assets/portraits/lys.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/lys.png",
+      "voice_blip_pitch": 1.05,
+      "dialogue_bank_id": "lys",
+      "aliases": ["sanctum_keeper", "mystic_oracle"]
+    },
+    "marla": {
+      "display_name": "Tech Analyst Marla",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/marla_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/marla.png",
+        "happy": "res://assets/portraits/marla.png",
+        "surprised": "res://assets/portraits/marla.png",
+        "angry": "res://assets/portraits/marla.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/marla.png",
+      "voice_blip_pitch": 1.03,
+      "dialogue_bank_id": "marla",
+      "aliases": ["tech_analyst", "arcade_prize_clerk", "receptionist"]
+    },
+    "rowan": {
+      "display_name": "Martial Ace Rowan",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/rowan_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/rowan.png",
+        "happy": "res://assets/portraits/rowan.png",
+        "surprised": "res://assets/portraits/rowan.png",
+        "angry": "res://assets/portraits/rowan.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/rowan.png",
+      "voice_blip_pitch": 0.96,
+      "dialogue_bank_id": "rowan",
+      "aliases": ["martial_ace", "colosseum_commander"]
+    },
+    "odessa": {
+      "display_name": "Director Odessa",
+      "overworld_sprite_frames": "res://assets/characters/main_characters/overworld/odessa_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/odessa.png",
+        "happy": "res://assets/portraits/odessa.png",
+        "surprised": "res://assets/portraits/odessa.png",
+        "angry": "res://assets/portraits/odessa.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/odessa.png",
+      "voice_blip_pitch": 0.98,
+      "dialogue_bank_id": "odessa",
+      "aliases": ["tournament_director", "elite_scout_f"]
+    },
+    "field_scout": {
+      "display_name": "Field Scout",
+      "overworld_sprite_frames": "res://assets/characters/bw2/scout_male_walk.png",
+      "dialogue_portraits": {
+        "neutral": "res://assets/portraits/ezra.png",
+        "happy": "res://assets/portraits/ezra.png",
+        "surprised": "res://assets/portraits/ezra.png",
+        "angry": "res://assets/portraits/ezra.png"
+      },
+      "battle_sprite": "res://assets/characters/main_characters/trainers/ezra.png",
+      "voice_blip_pitch": 1.04,
+      "dialogue_bank_id": "field_scout",
+      "aliases": ["scout_male", "courier", "voyager"]
     }
   }
 }

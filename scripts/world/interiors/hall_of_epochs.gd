@@ -86,7 +86,7 @@ func _populate_interior() -> void:
 	grand_pedestal = add_hub_prop("GrandAccordPedestal", Vector2(0, 4), Vector2(40, 28), "grand_pedestal", "GRAND ACCORD", inspect_grand_accord_pedestal)
 
 	# Curator Orin Aide welcoming visitors inside the Hall of Epochs side wing
-	curator_npc = add_hub_npc("HallCuratorMina", Vector2(-56, 48), "scientist", Vector2.RIGHT, "CURATOR MINA", _talk_to_curator)
+	curator_npc = add_hub_npc("HallCuratorMina", Vector2(-56, 48), "aurora", Vector2.RIGHT, "CURATOR MINA", _talk_to_curator)
 
 
 func inspect_trophy_plaque(boss_id: String) -> void:

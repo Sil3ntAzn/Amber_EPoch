@@ -96,7 +96,7 @@ func _populate_interior() -> void:
 
 	# 4. South Corporate Reception Lobby — Receptionist Desk & Security PC Terminal
 	add_hub_prop("SyndicateReceptionDesk", Vector2(-68, 86), Vector2(54, 16), "desk", "RECEPTION", _on_interact_receptionist)
-	receptionist_npc = add_hub_npc("SyndicateReceptionist", Vector2(-68, 66), "clerk", Vector2.DOWN, "RECEPTION", _on_interact_receptionist)
+	receptionist_npc = add_hub_npc("SyndicateReceptionist", Vector2(-68, 66), "marla", Vector2.DOWN, "RECEPTION", _on_interact_receptionist)
 	receptionist_npc.set_meta("hd2d_y_offset", 0.30)
 	add_hub_prop("SyndicateLobbyPC", Vector2(74, 86), Vector2(34, 16), "pc_terminal", "AMBERBOX PC", _on_interact_lobby_pc)
 

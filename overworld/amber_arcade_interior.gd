@@ -145,7 +145,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 		var t_anchor := Node2D.new()
 		t_anchor.name = "ArcadeTokenClerkAnchor"
 		t_anchor.position = token_desk_npc.position + Vector2(0.0, -18.0)
-		t_anchor.set_meta("character_role", "clerk")
+		t_anchor.set_meta("character_role", "arcade_host")
 		t_anchor.set_meta("base_facing", Vector2.DOWN)
 		t_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(t_anchor)
@@ -154,7 +154,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 		var p_anchor := Node2D.new()
 		p_anchor.name = "ArcadePrizeClerkAnchor"
 		p_anchor.position = prize_desk_npc.position + Vector2(0.0, -18.0)
-		p_anchor.set_meta("character_role", "lab_assistant_f")
+		p_anchor.set_meta("character_role", "marla")
 		p_anchor.set_meta("base_facing", Vector2.DOWN)
 		p_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(p_anchor)

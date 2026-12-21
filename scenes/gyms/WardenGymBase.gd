@@ -224,7 +224,7 @@ func build_trial_guide_npc(pos: Vector2, parent_node: Node) -> Node2D:
 	npc.name = "GymTrialGuideNPC"
 	npc.position = pos
 	npc.owner_gym = self
-	npc.set_meta("character_role", "scientist")
+	npc.set_meta("character_role", "trial_guide")
 	npc.set_meta("base_facing", Vector2.RIGHT)
 	parent_node.add_child(npc)
 	gym_guide_npc = npc

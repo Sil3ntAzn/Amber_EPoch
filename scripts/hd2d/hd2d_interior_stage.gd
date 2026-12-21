@@ -305,9 +305,9 @@ func setup_room(
 	if kind == "med_bay":
 		nurse_billboard = HD2DSpriteBillboard.new()
 		nurse_billboard.name = "HD2DMedBayNurse"
-		if not nurse_billboard.set_character_role("lab_assistant_f", 1.44):
-			if not nurse_billboard.set_character_role("mom", 1.44):
-				nurse_billboard.set_character_role("scientist", 1.44)
+		if not nurse_billboard.set_character_role("nurse", 1.44):
+			if not nurse_billboard.set_character_role("lab_assistant_f", 1.44):
+				nurse_billboard.set_character_role("mom", 1.44)
 		nurse_billboard.position = Vector3(0.0, 0.44, -1.48)
 		nurse_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(nurse_billboard)
@@ -315,8 +315,8 @@ func setup_room(
 	if is_instance_valid(_clerk_2d):
 		clerk_billboard = HD2DSpriteBillboard.new()
 		clerk_billboard.name = "HD2DTechMartClerk"
-		if not clerk_billboard.set_character_role("lab_assistant_m", 1.40):
-			clerk_billboard.set_character_role("scientist", 1.40)
+		if not clerk_billboard.set_character_role("mart_clerk", 1.40):
+			clerk_billboard.set_character_role("lab_assistant_m", 1.40)
 		var cp := _map_2d_to_3d(_clerk_2d.position)
 		if kind == "med_bay":
 			# BW2 Left-Wing Tech-Mart: clerk stands behind the left counter facing right (+X) toward the room
@@ -336,9 +336,9 @@ func setup_room(
 		var spec_prop_role: Variant = _specialist_2d.get("character_role_hint")
 		var spec_role: String = str(spec_prop_role).strip_edges() if spec_prop_role != null else ""
 		if spec_role.is_empty():
-			spec_role = str(_specialist_2d.get_meta("character_role", "scientist"))
+			spec_role = str(_specialist_2d.get_meta("character_role", "relic_appraiser"))
 		if not specialist_billboard.set_character_role(spec_role, 1.24):
-			if not specialist_billboard.set_character_role("scientist", 1.24):
+			if not specialist_billboard.set_character_role("relic_appraiser", 1.24):
 				specialist_billboard.set_character_role("lab_assistant_m", 1.24)
 		specialist_billboard.position = _map_2d_to_3d(_specialist_2d.position)
 		var spec_facing_v: Variant = _specialist_2d.get_meta("base_facing", Vector2.DOWN)

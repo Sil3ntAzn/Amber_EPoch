@@ -404,7 +404,7 @@ func _populate_preset_contents() -> void:
 		{
 			"name": "AssistantBalcony",
 			"speaker": "AIDE TOBIAS (2F ARCHIVES)",
-			"role": "lab_assistant_m",
+			"role": "paleo_tech_guy",
 			"pos": Vector2(-24.0, -92.0),
 			"facing": Vector2.DOWN,
 			"is_2f": true,
@@ -418,7 +418,7 @@ func _populate_preset_contents() -> void:
 		{
 			"name": "AssistantAquarium",
 			"speaker": "AIDE MIKA (MARINE BIO)",
-			"role": "lab_assistant_f",
+			"role": "aurora",
 			"pos": Vector2(-56.0, -42.0),
 			"facing": Vector2.UP,
 			"is_2f": false,

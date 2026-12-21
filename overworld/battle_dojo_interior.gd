@@ -49,7 +49,7 @@ func _populate_preset_contents() -> void:
 	master.name = "DojoMasterKenji"
 	master.pixel_font = pixel_font
 	master.position = Vector2(0.0, -70.0)
-	master.set_meta("character_role", "warden_taro")
+	master.set_meta("character_role", "dojo_master")
 	master.set_meta("base_facing", Vector2.DOWN)
 	props_root.add_child(master)
 	dojo_master = master
@@ -60,7 +60,7 @@ func _populate_preset_contents() -> void:
 		{
 			"name": "DojoApprenticeRen",
 			"title": "APPRENTICE REN",
-			"role": "scout_male",
+			"role": "rowan",
 			"pos": Vector2(-88.0, 18.0),
 			"facing": Vector2.RIGHT,
 			"lines": PackedStringArray([

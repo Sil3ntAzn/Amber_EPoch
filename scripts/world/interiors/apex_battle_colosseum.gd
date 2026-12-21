@@ -78,16 +78,16 @@ func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) 
 func _populate_interior() -> void:
 	# 1. Left Desk — Battle Tower (Commander Hal + Streak Leaderboard Plaque)
 	add_hub_prop("BattleTowerDesk", Vector2(-108, -46), Vector2(64, 16), "desk_tower", "BATTLE TOWER", open_battle_tower_desk)
-	tower_npc = add_hub_npc("CommanderHal", Vector2(-108, -66), "warden_taro", Vector2.DOWN, "TOWER DESK", open_battle_tower_desk)
+	tower_npc = add_hub_npc("CommanderHal", Vector2(-108, -66), "rowan", Vector2.DOWN, "TOWER DESK", open_battle_tower_desk)
 	leaderboard_plaque = add_hub_prop("TowerLeaderboardPlaque", Vector2(-162, -52), Vector2(22, 18), "plaque_lit", "STREAK", inspect_leaderboard_plaque)
 
 	# 2. Center Desk — Catch & Evolve Tournaments (Director Mireia)
 	add_hub_prop("TournamentDesk", Vector2(0, -56), Vector2(72, 16), "desk_tournament", "TOURNAMENTS", open_tournament_desk)
-	tournament_npc = add_hub_npc("DirectorMireia", Vector2(0, -76), "ranger", Vector2.DOWN, "CATCH & EVOLVE", open_tournament_desk)
+	tournament_npc = add_hub_npc("DirectorMireia", Vector2(0, -76), "odessa", Vector2.DOWN, "CATCH & EVOLVE", open_tournament_desk)
 
 	# 3. Right Desk — Battle Dojo (Master Kenji)
 	add_hub_prop("BattleDojoDesk", Vector2(108, -46), Vector2(64, 16), "desk_dojo", "BATTLE DOJO", open_battle_dojo_desk)
-	dojo_npc = add_hub_npc("MasterKenji", Vector2(108, -66), "scout_male", Vector2.DOWN, "DOJO MASTER", open_battle_dojo_desk)
+	dojo_npc = add_hub_npc("MasterKenji", Vector2(108, -66), "dojo_master", Vector2.DOWN, "DOJO MASTER", open_battle_dojo_desk)
 
 	# 4. Side Alcoves — Quick-Heal Amber Basin (West) & AmberBox PC Terminal (East)
 	heal_basin = add_hub_prop("QuickHealAmberBasin", Vector2(-142, 44), Vector2(32, 24), "amber_basin", "HEAL BASIN", use_quick_heal_basin)

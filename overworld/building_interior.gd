@@ -303,7 +303,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 				t_idx += 1
 			elif tch.name == "GymTrialGuideNPC":
 				if not tch.has_meta("character_role"):
-					tch.set_meta("character_role", "scientist")
+					tch.set_meta("character_role", "trial_guide")
 				if not tch.has_meta("base_facing"):
 					tch.set_meta("base_facing", Vector2.RIGHT)
 				extra_npcs.append(tch)
@@ -358,7 +358,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"subtitle": "HERBALIST GREENHOUSE",
 		"resident_id": "basalt_mira",
 		"resident_name": "Botanist Mira",
-		"character_role": "scout_female",
+		"character_role": "villager_botanist",
 		"resident_pos": Vector2(-8.0, -28.0),
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
@@ -400,7 +400,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"subtitle": "VILLAGE ARCHIVE & FOSSILS",
 		"resident_id": "basalt_elder_marlo",
 		"resident_name": "Elder Marlo",
-		"character_role": "spectator_elder",
+		"character_role": "campfire_lorekeeper",
 		"resident_pos": Vector2(12.0, -30.0),
 		"resident_facing": Vector2.LEFT,
 		"dialogue_by_act": {
@@ -484,7 +484,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"subtitle": "EXPEDITION CARTOGRAPHY",
 		"resident_id": "basalt_cartographer_lyra",
 		"resident_name": "Cartographer Lyra",
-		"character_role": "spectator_scholar",
+		"character_role": "aurora",
 		"resident_pos": Vector2(-4.0, -32.0),
 		"resident_facing": Vector2.RIGHT,
 		"dialogue_by_act": {
@@ -526,7 +526,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"subtitle": "VILLAGE GREEN OVEN",
 		"resident_id": "basalt_baker_bramble",
 		"resident_name": "Baker Bramble",
-		"character_role": "spectator_hiker",
+		"character_role": "apricorn_artisan",
 		"resident_pos": Vector2(6.0, -26.0),
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
@@ -568,7 +568,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"subtitle": "RIVAL RESIDENCE",
 		"resident_id": "basalt_vex_sister_kaia",
 		"resident_name": "Kaia (Vex's Sister)",
-		"character_role": "spectator_lass",
+		"character_role": "villager_lass",
 		"resident_pos": Vector2(10.0, -28.0),
 		"resident_facing": Vector2.DOWN,
 		"dialogue_by_act": {
@@ -1127,7 +1127,7 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	waiting_npc.name = "MedBayWaitingNPC"
 	waiting_npc.pixel_font = pixel_font
 	waiting_npc.position = Vector2(114.0, 38.0)
-	waiting_npc.set_meta("character_role", "ranger")
+	waiting_npc.set_meta("character_role", "villager_lass")
 	waiting_npc.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(waiting_npc)
 
@@ -1199,7 +1199,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	browser.name = "MartBrowserNPC"
 	browser.pixel_font = pixel_font
 	browser.position = Vector2(6.0, 14.0)
-	browser.set_meta("character_role", "ranger")
+	browser.set_meta("character_role", "ruin_maniac")
 	browser.set_meta("base_facing", Vector2.RIGHT)
 	parent.add_child(browser)
 
@@ -1260,7 +1260,7 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	resident.npc_id = str(prof.get("resident_id", "workshop_archivist"))
 	resident.dialogue_id = resident.npc_id
 	resident.npc_name = str(prof.get("resident_name", "Paleo-Tech Archivist"))
-	var res_role := str(prof.get("character_role", "scientist"))
+	var res_role := str(prof.get("character_role", "relic_appraiser"))
 	resident.character_role_hint = res_role
 	resident.prop_style = "npc"
 	resident.enable_ambient_bark = false

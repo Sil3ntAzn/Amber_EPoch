@@ -38,7 +38,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 		var v_anchor := Node2D.new()
 		v_anchor.name = "NurseryCaretakerAnchor"
 		v_anchor.position = caretaker_npc.position + Vector2(0.0, -14.0)
-		v_anchor.set_meta("character_role", "lab_assistant_f")
+		v_anchor.set_meta("character_role", "nursery_caretaker")
 		v_anchor.set_meta("base_facing", Vector2.DOWN)
 		v_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(v_anchor)
@@ -125,7 +125,7 @@ func play_clueless_caretaker_gag(acting_player: OverworldPlayer = null, then_ope
 			lines.append(str(l))
 	GagEncounterManager.mark_gag_flagged("clueless_nesting_caretaker", true, false)
 	var cb := (func() -> void: open_nursery_console(acting_player)) if then_open_console else Callable()
-	GagEncounterManager.show_gag_dialogue("CARETAKER VERA", lines, "trial_guide", acting_player, cb)
+	GagEncounterManager.show_gag_dialogue("CARETAKER VERA", lines, "nursery_caretaker", acting_player, cb)
 
 
 func _on_caretaker_interacted(acting_player: OverworldPlayer) -> void:

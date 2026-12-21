@@ -43,7 +43,7 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 	{
 		"id": "challenger_selene_2v2",
 		"name": "WEATHER DUO SELENE & VANCE",
-		"role": "scientist",
+		"role": "marla",
 		"is_doubles": true,
 		"reward_credits": 1600,
 		"reward_berry": "swift_salac_berry",
@@ -56,7 +56,7 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 	{
 		"id": "challenger_tomas_1v1",
 		"name": "BOTANIST TOMAS",
-		"role": "lab_assistant_m",
+		"role": "scout_male",
 		"is_doubles": false,
 		"reward_credits": 1100,
 		"reward_berry": "amber_sitrus_berry",
@@ -132,7 +132,7 @@ func _populate_preset_contents() -> void:
 	guild_clerk.clerk_name = "GUILD CLERK LYRA"
 	guild_clerk.pixel_font = pixel_font
 	guild_clerk.position = Vector2(-82.0, -54.0)
-	guild_clerk.set_meta("character_role", "lab_assistant_f")
+	guild_clerk.set_meta("character_role", "guild_clerk")
 	guild_clerk.set_meta("base_facing", Vector2.DOWN)
 	props_root.add_child(guild_clerk)
 	lounge_npc_refs.append(guild_clerk)
@@ -149,7 +149,7 @@ func _populate_preset_contents() -> void:
 	att.name = "SparringRingAttendant"
 	att.pixel_font = pixel_font
 	att.position = Vector2(10.0, -74.0)
-	att.set_meta("character_role", "warden_taro")
+	att.set_meta("character_role", "flint")
 	att.set_meta("base_facing", Vector2.DOWN)
 	props_root.add_child(att)
 	sparring_attendant = att
@@ -184,7 +184,7 @@ func _populate_preset_contents() -> void:
 	app.name = "RelicAppraiserNPC"
 	app.pixel_font = pixel_font
 	app.position = Vector2(118.0, 12.0)
-	app.set_meta("character_role", "scientist")
+	app.set_meta("character_role", "relic_appraiser")
 	app.set_meta("base_facing", Vector2.LEFT)
 	props_root.add_child(app)
 	relic_appraiser = app
@@ -195,7 +195,7 @@ func _populate_preset_contents() -> void:
 	tea.name = "TeaMasterNPC"
 	tea.pixel_font = pixel_font
 	tea.position = Vector2(-106.0, 42.0)
-	tea.set_meta("character_role", "mom")
+	tea.set_meta("character_role", "tea_master")
 	tea.set_meta("base_facing", Vector2.DOWN)
 	props_root.add_child(tea)
 	tea_master = tea
