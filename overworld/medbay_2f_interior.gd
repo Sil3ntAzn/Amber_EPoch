@@ -30,7 +30,7 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 	{
 		"id": "challenger_doran_1v1",
 		"name": "SCOUT DORAN",
-		"role": "rival",
+		"role": "youngster",
 		"is_doubles": false,
 		"reward_credits": 950,
 		"reward_berry": "lum_amber_berry",
@@ -235,7 +235,7 @@ func _populate_preset_contents() -> void:
 		_add_wall_segment(furn_body, frect)
 
 
-func _setup_hd2d_interior_diorama() -> void:
+func _setup_hd2d_interior_diorama(_room_kind: String = "med_bay_2f") -> void:
 	if is_instance_valid(_void_backdrop):
 		_void_backdrop.visible = false
 	if is_instance_valid(_room_visual):

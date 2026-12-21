@@ -566,12 +566,19 @@ func _sync_pedestal_and_rival_states() -> void:
 		ped.set_orb_claimed(claimed, false)
 
 	_rival_guarding_exit = chosen and (not trigger_immediate_rival_battle) and (not GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID))
+	var rival_still_in_lab := (not chosen) or (
+		not GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID)
+		and not bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))
+		and not bool(GameState.get_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, false))
+	)
 	if is_instance_valid(rival_vex_actor):
+		rival_vex_actor.visible = rival_still_in_lab
+		rival_vex_actor.collision_layer = 4 if rival_still_in_lab else 0
 		if _rival_guarding_exit:
 			rival_vex_actor.position = Vector2(28.0, get_room_rect().end.y - 30.0)
 		elif chosen and GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID):
 			rival_vex_actor.position = Vector2(102.0, -34.0)
-		if is_instance_valid(player) and rival_vex_actor.position.distance_to(player.position) < 28.0:
+		if rival_still_in_lab and is_instance_valid(player) and rival_vex_actor.position.distance_to(player.position) < 28.0:
 			var fallback_spot := Vector2(72.0, 6.0) if rival_vex_actor.position.distance_to(Vector2(72.0, 6.0)) > 16.0 else Vector2(102.0, -34.0)
 			if fallback_spot.distance_to(player.position) >= 28.0:
 				rival_vex_actor.position = fallback_spot
@@ -945,7 +952,7 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	if trigger_immediate_rival_battle:
 		await show_lab_dialogue_and_wait(
 			"RIVAL VEX",
-			"%s, huh? Then I'm taking %s. Don't expect me to go easy on you—let's test our new partners right now!" % [p_name, r_name],
+			"%s? Predictable—then I'll claim %s for the apex counter-matchup. If your rookie can't survive natural selection right here, it belongs in a museum case!" % [p_name, r_name],
 			Color(1.0, 0.52, 0.24),
 			"vex",
 			true
@@ -953,7 +960,7 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 	else:
 		await show_lab_dialogue_and_wait(
 			"RIVAL VEX",
-			"%s, huh? Then I'm taking %s. I'll be by the exit—prove you can handle a real fight before stepping onto Route 1." % [p_name, r_name],
+			"%s? Predictable—then I'll take %s for the clean elemental counter. Meet me by the exit and let's see if you're worth racing across the Isles." % [p_name, r_name],
 			Color(1.0, 0.56, 0.24),
 			"vex",
 			true
@@ -1411,13 +1418,15 @@ class _LabRivalActor extends StaticBody2D:
 	func interact(player_node: OverworldPlayer = null) -> void:
 		if not is_instance_valid(owner_lab):
 			return
+		if not visible:
+			return
 		if not bool(GameState.get_flag("starter_chosen", false)):
-			owner_lab.show_lab_banner("RIVAL VEX", "Go ahead and pick first—I want to see which partner you choose before I claim mine.", Color(1.0, 0.56, 0.24), 4.2, "vex")
+			owner_lab.show_lab_banner("RIVAL VEX", "Go ahead and pick first—I'll let a rookie take the handicap before I claim the apex counter.", Color(1.0, 0.56, 0.24), 4.2, "vex")
 		elif not GameState.is_trainer_defeated(RIVAL_LAB_TRAINER_ID):
-			owner_lab.show_lab_banner("RIVAL VEX", "Ready to test our new partners? Let's go!", Color(1.0, 0.38, 0.26), 2.4, "vex")
+			owner_lab.show_lab_banner("RIVAL VEX", "Done admiring your new capsule? Step up and show me if it survives a real predator!", Color(1.0, 0.38, 0.26), 2.4, "vex")
 			owner_lab._launch_rival_first_battle(player_node)
 		else:
-			owner_lab.show_lab_banner("RIVAL VEX", "Not bad. I'm heading out toward Basalt Haven and Route 1—next time we clash, I'll have an Apex Emblem.", Color(0.24, 0.90, 1.0), 4.2, "vex")
+			owner_lab.show_lab_banner("RIVAL VEX", "Tch—a fluke tremor. I'm heading for Route 1 and Ochrebasin; try not to go extinct trying to catch up!", Color(0.24, 0.90, 1.0), 4.2, "vex")
 
 
 class _BattleManualTerminal extends StaticBody2D:

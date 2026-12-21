@@ -121,7 +121,18 @@ func _ready() -> void:
 	sight_area.add_child(scol)
 	add_child(sight_area)
 	sight_area.body_entered.connect(_on_sight_body_entered)
+	if GameState != null and GameState.has_signal("story_flag_changed") and not GameState.story_flag_changed.is_connected(_on_story_flag_changed):
+		GameState.story_flag_changed.connect(_on_story_flag_changed)
 
+	refresh_spawn_state()
+
+
+func _exit_tree() -> void:
+	if GameState != null and GameState.has_signal("story_flag_changed") and GameState.story_flag_changed.is_connected(_on_story_flag_changed):
+		GameState.story_flag_changed.disconnect(_on_story_flag_changed)
+
+
+func _on_story_flag_changed(_f: String = "", _v: Variant = null) -> void:
 	refresh_spawn_state()
 
 
@@ -238,12 +249,12 @@ func _build_dialogue_lines() -> void:
 		{
 			"speaker": "Rival Vex",
 			"accent": Color("#FFB84D"),
-			"text": "Hey, %s! Thought I'd catch you before the Ochrebasin ridge!" % p_name,
+			"text": "Still crawling through Cycad Trail, %s? I've already charted the ridge into Ochrebasin while you were busy chasing bugs." % p_name,
 		},
 		{
 			"speaker": "Rival Vex",
 			"accent": Color("#FF8E3C"),
-			"text": "My %s just picked up its first elemental attack on Cycad Trail. Show me if you're ready for Warden Taro's Trial!" % vex_name,
+			"text": "My %s just mastered its first elemental surge. Step up—let's see if you're actually Trial-worthy or just more Triassic fossil-bait!" % vex_name,
 		},
 	]
 

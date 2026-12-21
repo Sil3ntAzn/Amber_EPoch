@@ -65,12 +65,12 @@ func _handle_rival_vex(player: OverworldPlayer) -> void:
 	var trainer_key := "rival_vex_stage_%d" % clampi(rival_encounter_stage, 1, 3)
 	if GameState.is_trainer_defeated(trainer_key):
 		dialogue_emitted.emit("Rival Vex", [
-			"Don't get comfortable—I'm training for the next Apex Trial right now!",
+			"Don't get comfortable—I'm already prepping for the next Apex Trial while you're still catching your breath!",
 		])
 		return
 
 	dialogue_emitted.emit("Rival Vex", [
-		"Hey! Let's see how strong your partner has gotten since Von Valencia's lab!",
+		"Took you long enough! Let's see if your partner evolved past museum-tier since Von Valencius's lab!",
 	])
 	var context: Dictionary = {
 		"mode": "trainer",

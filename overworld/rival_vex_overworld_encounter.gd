@@ -170,20 +170,8 @@ func is_walkup_trigger_active() -> bool:
 
 
 func is_post_clear_ambient_mode() -> bool:
-	if GameState == null:
-		return false
-	match encounter_mode:
-		"basalt_morning_greeting":
-			return false
-		"basalt_departure_battle":
-			return bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)) and (
-				bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))
-				or GameState.is_trainer_defeated(TRAINER_ID_BASALT_DEPARTURE)
-			)
-		"sparkcrag_boulevard_rematch":
-			return GameState.cleared_apex_trials.size() < 1 \
-				or bool(GameState.get_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, false)) \
-				or GameState.is_trainer_defeated(TRAINER_ID_SPARKCRAG_REMATCH)
+	## Strict single-presence rule: Rival Vex never lingers behind as a duplicate once
+	## an encounter is cleared or before it is story-ready—he moves forward to the next zone!
 	return false
 
 
@@ -419,12 +407,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "Hey, %s! Finally awake? That amber tremor from the Crater rattled every roof tile in Basalt Haven!" % p_name,
+					"text": "Still thawing out, %s? That amber tremor rattled half the Basin an hour ago—thought you went extinct!" % p_name,
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "Prof. Von Valencius just called us both up to the Lab north of the square—he's got three Triassic starter capsules waiting. First one there gets first pick—race ya!",
+					"text": "Prof. Von Valencius summoned us to the Lab north of the square for our starter capsules. History only remembers the apex—try not to fossilize before you get there!",
 				},
 			]
 		"basalt_departure_battle":
@@ -432,12 +420,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "Hold it right there, %s! Heading straight out to Route 1 with your new %s already?" % [p_name, p_starter],
+					"text": "Hold it, %s. Really strutting toward Route 1 with that %s like you already own the Basin?" % [p_name, p_starter],
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "No way you're leaving Basalt Haven without our first real hometown battle! Come on—my %s is itching to see what you've got!" % vex_name,
+					"text": "Natural selection starts right here at the village gate. Let's see if your rookie pick survives a real apex matchup against my %s!" % vex_name,
 				},
 			]
 		"sparkcrag_boulevard_rematch":
@@ -445,12 +433,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "Hey, %s! Heard you conquered Warden Taro's Trial in Ochrebasin—not bad at all!" % p_name,
+					"text": "Well, well—took you long enough, %s. I already claimed Warden Taro's Basalt Emblem while you were still digging through Route 1." % p_name,
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "Look at that dark Obsidian Syndicate HQ towering over Sparkcrag City. Before either of us heads into Caldera Flats, let's test our teams right here on Grand Boulevard!",
+					"text": "See that black Obsidian Syndicate tower looming over Sparkcrag? This city belongs to Apex Trainers, not latecomers. Show me whether you belong in my era—right here on Grand Boulevard!",
 				},
 			]
 	return []
@@ -459,34 +447,20 @@ func _build_encounter_lines() -> Array[Dictionary]:
 func _build_ambient_chat_lines() -> Array[Dictionary]:
 	var act := GameState.get_current_story_act() if (GameState != null and GameState.has_method("get_current_story_act")) else 1
 	if encounter_mode == "sparkcrag_boulevard_rematch":
-		if GameState != null and GameState.cleared_apex_trials.size() < 1:
-			return [
-				{
-					"speaker": "Rival Vex",
-					"accent": Color("#FFB84D"),
-					"text": "Sparkcrag's skyscrapers never sleep—and that huge black Obsidian Syndicate tower up northeast gives me a bad feeling.",
-				},
-				{
-					"speaker": "Rival Vex",
-					"accent": Color("#FF8E3C"),
-					"text": "Go earn Warden Taro's Trial Emblem first, then come find me on Grand Boulevard for a real rematch!",
-				},
-			]
 		return [
 			{
 				"speaker": "Rival Vex",
 				"accent": Color("#FFB84D"),
-				"text": "Tch... fine, you really can keep pace. Keep your guard up inside Obsidian Syndicate HQ and out in Caldera Flats!",
+				"text": "Hmph... don't let one lucky match go to your head. Keep digging—I'll be an era ahead of you by Caldera Flats.",
 			},
 		]
-	# Basalt Haven post-departure-battle ambient chat outside Vex's House
-	var txt := "Route 1 leads straight north to Ochrebasin—that's where the first Med-Bay, Berry Stall, and Apricorn Smithy are. Don't fall behind!"
+	var txt := "Route 1 leads north to Ochrebasin's Med-Bay and Warden Taro's forge. Try not to go extinct before I lap you!"
 	if act >= 4:
-		txt = "Basalt Haven feels peaceful after everything we saw at the Spire. Come challenge me at the Epoch Citadel whenever you want a full-power rematch!"
+		txt = "Basalt Haven looks smaller from the top of the Epoch Citadel. Whenever you think you can take my crown again, climb back up."
 	elif act == 3:
-		txt = "I used to think nobody else cared what the amber took. Meet me up at Stormcrest—we finish this together."
+		txt = "Nobody locks a living world in amber and calls it mercy. Meet me at Stormcrest—you're the only other scout fast enough to watch my flank."
 	elif act == 2:
-		txt = "Don't let up now—the Obsidian Syndicate is already tapping Jurassic relays while the Council debates."
+		txt = "The Obsidian Syndicate thinks they're the apex of these Isles. Let's remind them who actually owns this epoch."
 	return [
 		{
 			"speaker": "Rival Vex",

@@ -185,7 +185,7 @@ func _ready() -> void:
 	await _wait_frames(4)
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false)), "Winning Basalt Departure Battle sets act1_vex_town_battle_done = true")
 	_assert_ok(int(GameState.party[0].get("hp", 0)) == int(GameState.party[0].get("max_hp", 1)), "Post-battle heal restores player's starter to full HP")
-	_assert_ok(r_depart.is_post_clear_ambient_mode() and r_depart.is_actor_visible(), "Post-battle: Vex transitions to peaceful hometown chat outside Vex's House")
+	_assert_ok(not r_depart.is_actor_visible(), "Post-battle: Basalt Departure Vex leaves town for Route 1 (zero lingering duplicate in Basalt Haven)")
 	GameState.pending_post_battle_dialogue = {}
 
 	bh.queue_free()
@@ -229,21 +229,117 @@ func _ready() -> void:
 	tc.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 4B. ZERO RIVAL DUPLICATES & STORY-PHASE GATING AUDIT ACROSS ALL ZONES
+	# ------------------------------------------------------------------
+	# A. Route 1: BEFORE starter -> ZERO Vexes; AFTER starter (before Route 1 clash) -> ONLY Route1RivalVexEncounter;
+	#    AFTER Route 1 clash (before Trial 1) -> ONLY StoryNPC_Route1VexWarning; AFTER Trial 1 -> ZERO Vexes!
+	GameState.reset_new_game(false)
+	var r1_ps := load("res://scenes/overworld/route_1.tscn") as PackedScene
+	var r1 := r1_ps.instantiate() as OverworldZone2D
+	add_child(r1)
+	await _wait_frames(4)
+	var r1_exit_vex := r1.ysort_entities.get_node_or_null("Route1RivalVexEncounter") as Route1RivalVexEncounter
+	var r1_warn_vex := r1.ysort_entities.get_node_or_null("StoryNPC_Route1VexWarning") as DynamicLoreNPC
+	var r1_warn_3d := r1.hd2d_stage.get_node_or_null("HD2DNPC_StoryNPC_Route1VexWarning") as Node3D if is_instance_valid(r1.hd2d_stage) else null
+	_assert_ok(
+		r1_exit_vex != null and not r1_exit_vex.is_encounter_active()
+		and r1_warn_vex != null and not r1_warn_vex.visible
+		and (r1_warn_3d == null or not r1_warn_3d.visible),
+		"Route 1 Pre-Starter: ZERO Rival Vexes visible in 2D or 3D"
+	)
+
+	GameState.player_starter_id = "kindlony"
+	GameState.party = [GameState.create_starter_instance("kindlony", 6)]
+	GameState.set_flag(StoryFlags.HAS_STARTER, true, false)
+	await _wait_frames(4)
+	_assert_ok(
+		r1_exit_vex.is_encounter_active() and not r1_warn_vex.visible and (r1_warn_3d == null or not r1_warn_3d.visible),
+		"Route 1 Post-Starter: ONLY Route1RivalVexEncounter is visible (StoryNPC_Route1VexWarning stays hidden -> ZERO double Vex!)"
+	)
+
+	GameState.set_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, true, false)
+	await _wait_frames(4)
+	_assert_ok(
+		not r1_exit_vex.is_encounter_active() and r1_warn_vex.visible and (r1_warn_3d == null or r1_warn_3d.visible),
+		"Route 1 Post-Clash: ONLY StoryNPC_Route1VexWarning appears (still max 1 Vex!)"
+	)
+
 	GameState.cleared_apex_trials.append("trial_01_taro")
+	r1_warn_vex.refresh_story_visibility()
+	await _wait_frames(4)
+	_assert_ok(
+		not r1_exit_vex.is_encounter_active() and not r1_warn_vex.visible and (r1_warn_3d == null or not r1_warn_3d.visible),
+		"Route 1 After Trial 1: ZERO Rival Vexes left on Route 1 (he moved on to Sparkcrag!)"
+	)
+	r1.queue_free()
+	await _wait_frames(4)
+
+	# B. Sparkcrag City: Hidden BEFORE Trial 1, visible AT Trial 1, hidden AFTER Sparkcrag rematch!
+	GameState.reset_new_game(false)
+	GameState.player_starter_id = "kindlony"
+	GameState.party = [GameState.create_starter_instance("kindlony", 12)]
+	GameState.set_flag(StoryFlags.HAS_STARTER, true, false)
 	var sc_ps := load("res://scenes/overworld/sparkcrag_city.tscn") as PackedScene
 	var sc := sc_ps.instantiate() as OverworldZone2D
 	add_child(sc)
 	await _wait_frames(6)
 	_assert_ok(sc.ysort_entities.get_node_or_null("GagChronoCommuter") != null, "Sparkcrag City mounts relocated Chrono Commuter")
 	var sc_vex := sc.ysort_entities.get_node_or_null("StoryNPC_VexSparkcrag") as RivalVexOverworldEncounter
+	var sc_vex_3d := sc.hd2d_stage.get_node_or_null("HD2DRivalVexEncounter_StoryNPC_VexSparkcrag") as Node3D if is_instance_valid(sc.hd2d_stage) else null
 	_assert_ok(sc_vex != null and sc_vex.encounter_mode == "sparkcrag_boulevard_rematch", "Sparkcrag City mounts walk-up StoryNPC_VexSparkcrag rematch encounter")
-	_assert_ok(sc_vex != null and sc_vex.is_walkup_trigger_active(), "Sparkcrag Rival Rematch activates after Trial 1")
+	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Sparkcrag Pre-Trial-1: Rival Vex stays HIDDEN until Trial 1 is cleared")
+
+	GameState.cleared_apex_trials.append("trial_01_taro")
+	sc_vex.refresh_spawn_state()
+	await _wait_frames(4)
+	_assert_ok(sc_vex.is_walkup_trigger_active() and sc_vex.is_actor_visible(), "Sparkcrag Rival Rematch activates cleanly after Trial 1")
 	var sc_ctx := sc_vex.build_battle_context()
 	_assert_ok(str(sc_ctx.get("trainer_id", "")) == "rival_vex_sparkcrag_rematch" and (sc_ctx.get("party_roster", []) as Array).size() >= 2, "Sparkcrag Rival Rematch launches Stage-2 multi-Pokemon squad")
 	GameState.resolve_battle_exit("win", sc_ctx, false)
+	await _wait_frames(4)
 	_assert_ok(bool(GameState.get_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, false)), "Winning Sparkcrag Rival Rematch sets ACT1_VEX_SPARKCRAG_REMATCH_DONE")
+	_assert_ok(not sc_vex.is_actor_visible() and (sc_vex_3d == null or not sc_vex_3d.visible), "Sparkcrag Post-Rematch: Rival Vex leaves Sparkcrag cleanly (zero duplicate!)")
 	sc.queue_free()
 	await _wait_frames(4)
+
+	# C. Stormcrest Highlands: Hidden in Act 1/2, visible ONLY in Act 3, hidden after Project K-Pg!
+	GameState.reset_new_game(false)
+	var st_ps := load("res://scenes/overworld/stormcrest_highlands.tscn") as PackedScene
+	var st := st_ps.instantiate() as OverworldZone2D
+	add_child(st)
+	await _wait_frames(4)
+	var st_vex := st.ysort_entities.get_node_or_null("StoryNPC_VexStormcrest") as DynamicLoreNPC
+	_assert_ok(st_vex != null and not st_vex.visible, "Stormcrest Act 1/2: Rival Vex stays HIDDEN before Act 3")
+	GameState.set_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, true, false)
+	await _wait_frames(4)
+	_assert_ok(st_vex.visible, "Stormcrest Act 3: Rival Vex appears on time for K-Pg breach")
+	GameState.set_flag(StoryFlags.PROJECT_KPG_STOPPED, true, false)
+	await _wait_frames(4)
+	_assert_ok(not st_vex.visible, "Stormcrest Post-K-Pg: Rival Vex leaves for Epoch Citadel (zero lingering duplicate!)")
+	st.queue_free()
+	await _wait_frames(4)
+
+	# D. Splice Port Tri-Core Rival Vex: Hidden in Act 1, visible ONLY in Post-Game!
+	GameState.reset_new_game(false)
+	var sp_ps := load("res://scenes/overworld/fusion_splice_port.tscn") as PackedScene
+	var sp := sp_ps.instantiate() as OverworldZone2D
+	add_child(sp)
+	await _wait_frames(4)
+	var sp_vex := sp.ysort_entities.get_node_or_null("RivalVexTriCore") as TriCoreQuestNPC
+	_assert_ok(sp_vex != null and not sp_vex.visible, "Splice Port Pre-Postgame: RivalVexTriCore stays HIDDEN until Post-Game")
+	GameState.set_flag(StoryFlags.PROJECT_KPG_STOPPED, true, false)
+	await _wait_frames(4)
+	_assert_ok(sp_vex.visible, "Splice Port Post-Game: RivalVexTriCore appears cleanly when it is time")
+	sp.queue_free()
+	await _wait_frames(4)
+
+	# E. Med-Bay 2F Challenger Pool: ZERO generic NPCs clone Rival Vex's sprite!
+	var any_rival_clone := false
+	for ch_d in MedBay2FInterior.DAILY_CHALLENGER_POOL:
+		if str(ch_d.get("role", "")).to_lower() in ["rival", "vex", "rival_vex"]:
+			any_rival_clone = true
+	_assert_ok(not any_rival_clone, "MedBay 2F daily challengers have ZERO generic NPCs wearing Rival Vex's sprite")
 
 	# ------------------------------------------------------------------
 	# 5. NEW GAME RESET CHECK

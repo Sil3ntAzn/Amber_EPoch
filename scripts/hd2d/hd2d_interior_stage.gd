@@ -287,6 +287,7 @@ func setup_room(
 		if kind == "valencius_lab":
 			rp3.y = get_lab_elevation_y(_rival_2d.position)
 		rival_billboard.position = rp3
+		rival_billboard.visible = _rival_2d.visible
 		rival_billboard.set_contact_shadow_style(Vector2(1.06, 0.94), 0.94, 0.0)
 		rival_billboard.set_facing_dir(Vector2.LEFT)
 		add_child(rival_billboard)
@@ -2562,24 +2563,26 @@ func _sync_actors(delta: float) -> void:
 				prof_billboard.set_facing_dir(dp.normalized())
 
 	if is_instance_valid(_rival_2d) and is_instance_valid(rival_billboard):
-		var r3 := _map_2d_to_3d(_rival_2d.position)
-		if room_kind == "valencius_lab":
-			r3.y = get_lab_elevation_y(_rival_2d.position)
-		rival_billboard.position = r3
-		var raw_rw: Variant = _rival_2d.get("is_walking")
-		var is_rw: bool = (raw_rw is bool) and bool(raw_rw)
-		var raw_rcustom: Variant = _rival_2d.get("use_custom_facing")
-		var use_rcustom: bool = (raw_rcustom is bool) and bool(raw_rcustom)
-		var r_face := Vector2.LEFT
-		if is_rw or use_rcustom:
-			var rcf: Variant = _rival_2d.get("current_facing")
-			if rcf is Vector2 and (rcf as Vector2).length_squared() > 0.01:
-				r_face = (rcf as Vector2).normalized()
-		elif is_instance_valid(_player_2d):
-			var dr := (_player_2d.position - _rival_2d.position)
-			if dr.length_squared() > 1.0:
-				r_face = dr.normalized()
-		rival_billboard.update_walk(r_face, is_rw, false, delta)
+		rival_billboard.visible = _rival_2d.visible
+		if _rival_2d.visible:
+			var r3 := _map_2d_to_3d(_rival_2d.position)
+			if room_kind == "valencius_lab":
+				r3.y = get_lab_elevation_y(_rival_2d.position)
+			rival_billboard.position = r3
+			var raw_rw: Variant = _rival_2d.get("is_walking")
+			var is_rw: bool = (raw_rw is bool) and bool(raw_rw)
+			var raw_rcustom: Variant = _rival_2d.get("use_custom_facing")
+			var use_rcustom: bool = (raw_rcustom is bool) and bool(raw_rcustom)
+			var r_face := Vector2.LEFT
+			if is_rw or use_rcustom:
+				var rcf: Variant = _rival_2d.get("current_facing")
+				if rcf is Vector2 and (rcf as Vector2).length_squared() > 0.01:
+					r_face = (rcf as Vector2).normalized()
+			elif is_instance_valid(_player_2d):
+				var dr := (_player_2d.position - _rival_2d.position)
+				if dr.length_squared() > 1.0:
+					r_face = dr.normalized()
+			rival_billboard.update_walk(r_face, is_rw, false, delta)
 
 	for ap in _assistant_pairs:
 		var a2d := ap["node2d"] as Node2D

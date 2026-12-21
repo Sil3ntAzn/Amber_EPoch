@@ -36,7 +36,7 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 		"level": 68,
 		"relic_reward": "tideglass_pearl",
 		"relic_label": "Tideglass Pearl",
-		"quote": "Hmph—didn't expect to run into you at lunch. Winner picks up the tab and keeps this rare relic!",
+		"quote": "Hmph—still chasing my shadow even at lunch? Fine: loser covers the feast tab, and I'm keeping my win streak intact!",
 	},
 	{
 		"id": "prof_ginkgo",

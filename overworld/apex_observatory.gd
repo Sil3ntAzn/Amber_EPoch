@@ -23,9 +23,9 @@ const AURELIUS_REVEAL_LINES: Array[String] = [
 ]
 
 const VEX_FINAL_LINES: Array[String] = [
-	"You finally made it. I spent years hating what Team Talon froze in amber...",
-	"Seeing you shatter Vespera's Chimera changed something. I'm not fighting for revenge anymore.",
-	"Prime Sovereign to challenger—show me the future you're willing to protect!",
+	"Late as ever. While you were still climbing the Epoch Council steps, I claimed the Prime Sovereign throne cleanly.",
+	"Watching you shatter Vespera's Chimera proved one thing: stagnation is for museum pieces—only living evolution writes the fossil record.",
+	"Prime Sovereign to challenger—show me if you've actually earned the right to share my epoch!",
 ]
 
 @export_group("Observatory Flow")

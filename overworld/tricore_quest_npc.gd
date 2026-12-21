@@ -41,6 +41,31 @@ func _ready() -> void:
 		shape.size = Vector2(18.0, 14.0)
 		col.shape = shape
 		add_child(col)
+	if GameState != null and GameState.has_signal("story_flag_changed") and not GameState.story_flag_changed.is_connected(_on_story_flag_changed):
+		GameState.story_flag_changed.connect(_on_story_flag_changed)
+	refresh_visibility()
+
+
+func _on_story_flag_changed(_f: String = "", _v: Variant = null) -> void:
+	refresh_visibility()
+
+
+func is_npc_story_visible() -> bool:
+	if npc_role != "rival_vex_tricore":
+		return true
+	if GameState == null:
+		return false
+	# Post-game Rival Vex only appears at Splice Port once the main story / Champion arc is cleared or Tri-Core quest started!
+	return GameState.is_prime_sovereign \
+		or bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)) \
+		or bool(GameState.get_flag(GameState.StoryFlags.TRICORE_QUEST_STARTED, false))
+
+
+func refresh_visibility() -> bool:
+	var show := is_npc_story_visible()
+	visible = show
+	collision_layer = 4 if show else 0
+	return show
 
 
 func _process(delta: float) -> void:
@@ -49,6 +74,8 @@ func _process(delta: float) -> void:
 
 
 func _exit_tree() -> void:
+	if GameState != null and GameState.has_signal("story_flag_changed") and GameState.story_flag_changed.is_connected(_on_story_flag_changed):
+		GameState.story_flag_changed.disconnect(_on_story_flag_changed)
 	_close_dialogue()
 
 
@@ -86,6 +113,8 @@ func build_vex_battle_context() -> Dictionary:
 
 
 func interact(player_node: OverworldPlayer = null) -> Dictionary:
+	if not refresh_visibility():
+		return { "status": "hidden" }
 	_active_player = player_node
 	if npc_role == "rival_vex_tricore":
 		return _interact_rival_vex()
@@ -123,7 +152,7 @@ func _interact_valencius() -> Dictionary:
 func _interact_rival_vex() -> Dictionary:
 	var defeated := bool(GameState.get_flag(GameState.StoryFlags.TRICORE_VEX_DEFEATED, false))
 	var ctx := build_vex_battle_context()
-	var intro := "Back for a rematch against my Tri-Epoch Sovereign? Let's test your Tri-Core mastery!" if defeated else "I stabilized a Kindlony + Finnyx + Cycylo Tri-Core Fusion of my own! Beat my Tri-Epoch Sovereign and this Stabilizer Shard is yours!"
+	var intro := "Back for another shot at my Tri-Epoch Sovereign? Good—an apex champion never turns down a challenger!" if defeated else "Three eras spliced into one crown—and naturally, I mastered the Tri-Core Protocol before you even docked. Beat my Tri-Epoch Sovereign if you want this Stabilizer Shard!"
 	_show_dialogue("RIVAL VEX", intro, Color(1.0, 0.56, 0.24))
 	vex_battle_requested.emit(ctx)
 	if auto_launch_battle and not battle_scene_path.is_empty() and is_inside_tree():

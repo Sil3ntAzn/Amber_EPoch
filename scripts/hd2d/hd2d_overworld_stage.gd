@@ -2269,6 +2269,7 @@ func _build_dynamic_actors() -> void:
 					var hint := lore.get_resolved_archetype_id()
 					bb.set_character_role(hint, 1.36)
 					bb.position = _map_2d(lore.position)
+					bb.visible = lore.visible
 					add_child(bb)
 
 					# Sleek HD-2D obsidian-and-amber AmbientBarkBubble (ONLY for NPCs with a valid DialogueDatabase bark; NEVER on signs/props!)
@@ -2289,6 +2290,29 @@ func _build_dynamic_actors() -> void:
 						"glance_phase": float(n_idx) * 2.1,
 					})
 					n_idx += 1
+			elif ch is TriCoreQuestNPC:
+				var tcq := ch as TriCoreQuestNPC
+				var tc_bb := HD2DSpriteBillboard.new()
+				tc_bb.name = "HD2DTriCore_" + tcq.name
+				var tc_role := "rival" if tcq.npc_role == "rival_vex_tricore" else "professor"
+				if not tc_bb.set_character_role(tc_role, 1.42):
+					tc_bb.set_character_role("scientist", 1.42)
+				var tc3 := _map_2d(tcq.position)
+				tc3.y = _get_ground_surface_y(tcq.position)
+				tc_bb.position = tc3
+				tc_bb.visible = tcq.visible
+				tc_bb.set_facing_dir(Vector2.DOWN)
+				add_child(tc_bb)
+				_npc_pairs.append({
+					"node2d": tcq,
+					"billboard": tc_bb,
+					"is_trainer": false,
+					"excl_label": null,
+					"bark_bubble": null,
+					"base_facing": Vector2.DOWN,
+					"glance_phase": float(n_idx) * 2.0,
+				})
+				n_idx += 1
 			elif ch is FishingAnglerNPC:
 				var ang := ch as FishingAnglerNPC
 				var bb := HD2DSpriteBillboard.new()
@@ -4430,6 +4454,20 @@ func _sync_all_actors(delta: float) -> void:
 			continue
 		var n2 := raw_n2 as Node2D
 		var bb := raw_bb as HD2DSpriteBillboard
+		if n2 is DynamicLoreNPC:
+			(n2 as DynamicLoreNPC).refresh_story_visibility()
+		elif n2 is TriCoreQuestNPC:
+			(n2 as TriCoreQuestNPC).refresh_visibility()
+		var n2_vis := n2.visible
+		bb.visible = n2_vis
+		if not n2_vis:
+			var hid_bark := entry.get("bark_bubble", null) as AmbientBarkBubble
+			if is_instance_valid(hid_bark):
+				hid_bark.visible = false
+			var hid_ind := entry.get("indicator", null) as NPCInteractionIndicator
+			if is_instance_valid(hid_ind):
+				hid_ind.update_indicator(delta, _anim_t, false, true)
+			continue
 		var phase: float = float(entry["glance_phase"])
 		var n3 := _map_2d(n2.position)
 		# Living subtle breathing hop while keeping contact shadow anchored on cobblestones/grass!

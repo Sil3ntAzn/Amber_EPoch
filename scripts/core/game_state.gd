@@ -13275,7 +13275,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.56, 0.24),
 					"lines": PackedStringArray([
-						"Not bad, %s! Next time I won't hold back—see you on Route 1!" % get_player_display_name(),
+						"Tch—a fluke tremor in the strata, %s! Enjoy that upset while it lasts—I'll be an era ahead of you on Route 1!" % get_player_display_name(),
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_basalt_departure":
@@ -13292,8 +13292,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
-						"Whoa—you and your partner already click like pros, %s!" % get_player_display_name(),
-						"Here, let me patch up your team before you step onto Route 1. Don't forget Mom heals you at home anytime, and Ochrebasin's Med-Bay is just past Cycad Trail!",
+						"Tch... lucky crit-window, %s. Don't flatter yourself—one skirmish at the village gate doesn't make you an apex!" % get_player_display_name(),
+						"Catch—I patched up your squad so you can't blame fatigue when I bury you on Route 1. Try not to fossilize before Ochrebasin!",
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_sparkcrag_rematch":
@@ -13309,8 +13309,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
-						"Tch... okay, you earned that Basalt Emblem fair and square, %s!" % get_player_display_name(),
-						"Let me top off your team—keep your guard up inside Obsidian Syndicate HQ and out in Caldera Flats!",
+						"Hmph... alright, %s—maybe that Basalt Emblem wasn't a total fluke after all. Still doesn't mean I'm letting you outpace me." % get_player_display_name(),
+						"Take the heal—beating a worn-out squad proves nothing. Watch your back around Obsidian Syndicate HQ; I'm heading for Caldera Flats first!",
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_route1_exit":
@@ -13328,8 +13328,8 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"accent_color": Color(1.0, 0.72, 0.28),
 					"jingle": "heal",
 					"lines": PackedStringArray([
-						"Whoa, %s—your timing on Route 1 is already razor-sharp!" % get_player_display_name(),
-						"Here, let me patch up your party before you step into Ochrebasin. Check the Med-Bay Quest Board, then go test Warden Taro!",
+						"Tch—alright, %s, you've got sharper instincts than I gave you credit for... still a step behind me, though." % get_player_display_name(),
+						"I topped off your squad—don't make a habit of relying on charity. Go claim Warden Taro's Emblem in Ochrebasin if you want to stay in my era!",
 					]),
 				}
 		if str(battle_context.get("boss_id", "")).strip_edges().to_lower() == "director_vespera":

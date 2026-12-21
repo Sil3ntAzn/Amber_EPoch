@@ -95,10 +95,10 @@ static func get_bark(dialogue_id: String) -> String:
 	match key:
 		"rival_vex":
 			if not _has_starter():
-				return "Still haven't picked your partner, %s?" % _player_display_name()
+				return "Still haven't claimed a partner, %s? Don't fossilize in the square." % _player_display_name()
 			if not _defeated_vex_r1():
-				return "Meet me past the north arch—let's test our starters!"
-			return "Next time, my team won't drop a single round."
+				return "Step up by the north arch—let's see if your pick survives natural selection."
+			return "Enjoy your fluke—next era belongs to me."
 		"basalt_town_scout":
 			return "Mom heals your team at home—Ochrebasin north has the first Med-Bay!"
 		"basalt_botanist":
@@ -113,8 +113,8 @@ static func get_bark(dialogue_id: String) -> String:
 			return "Move along, kid—Team Talon extraction in progress."
 		"route1_vex_warning":
 			if not _defeated_vex_r1():
-				return "Watch those Team Talon scouts—they're draining the trail."
-			return "Keep pushing north toward Ochre Basin!"
+				return "Scavengers in Syndicate coats—beneath real Apex trainers."
+			return "Keep digging—I'll beat you to Ochrebasin's Trial!"
 		_:
 			return ""
 
@@ -135,7 +135,7 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 					"triggers_battle": false,
 					"battle_id": "",
 					"lines": PackedStringArray([
-						"Professor Von Valencius is waiting inside the Lab. Grab your starter already—I'll claim mine right after you.",
+						"Professor Von Valencius is already waiting inside the Lab. Go claim your starter—I'll let you have the head start before I take the apex counter.",
 					]),
 				}
 			if not _defeated_vex_r1():
@@ -149,15 +149,15 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 					"triggers_battle": true,
 					"battle_id": "rival_vex_r1",
 					"lines": PackedStringArray([
-						"Nice pick! Don't think I'm going easy on you just because we're neighbors. Ready for our first PB Ranked match?",
+						"Predictable pick—don't expect neighborly mercy. Let's see if that rookie survives natural selection in our first PB Ranked match!",
 					]),
 				}
 			var trials_done := _apex_trials_cleared()
 			var post_lines := PackedStringArray([
-				"Not bad, %s! Next time I won't hold back—see you on Route 1! I'm heading deeper into the Kindle Isles to prep for the first Apex Trial." % _player_display_name(),
+				"Tch—lucky tremor, %s. Enjoy it while it lasts; I'm heading deeper into the Kindle Isles to claim the first Apex Emblem ahead of you." % _player_display_name(),
 			])
 			if trials_done >= 1:
-				post_lines.append("Heard you already cleared %d Apex Trial%s—next time we clash, I'm bringing my upgraded squad." % [trials_done, "" if trials_done == 1 else "s"])
+				post_lines.append("Already cleared %d Apex Trial%s? Good—crushing a worthy rival feels far better than swatting fossil-bait." % [trials_done, "" if trials_done == 1 else "s"])
 			return {
 				"id": key,
 				"speaker": "Rival Vex",
@@ -362,12 +362,12 @@ static func get_dialogue(dialogue_id: String) -> Dictionary:
 		"route1_vex_warning":
 			var act_v := GameState.get_current_story_act() if GameState != null else 1
 			var v_lines := PackedStringArray([
-				"Those Siphoners aren't small-time poachers. They're stripping wild amber conduits faster than anyone realizes.",
-				"Head north to Sparkcrag City and clear Warden Taro's Trial. You'll need the clearance before Caldera Flats.",
+				"Tch... those Syndicate Siphoners are stripping Triassic amber veins like scavengers—totally beneath real trainers.",
+				"I'm already heading north to claim Warden Taro's Trial in Ochrebasin. Don't get buried in the dust before Sparkcrag!",
 			])
 			if act_v >= 2:
 				v_lines = PackedStringArray([
-					"Every time we clear one relay, they open two more. Keep your team sharp.",
+					"Every relay they touch goes sideways. Keep your squad sharp—I refuse to let scavengers steal my spotlight.",
 				])
 			return {
 				"id": key,

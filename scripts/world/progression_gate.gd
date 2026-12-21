@@ -95,9 +95,9 @@ func refresh_gate_state() -> void:
 func _set_collisions_disabled(disabled_state: bool) -> void:
 	for child in get_children():
 		if child is CollisionShape2D:
-			(child as CollisionShape2D).disabled = disabled_state
+			(child as CollisionShape2D).set_deferred("disabled", disabled_state)
 		elif child is CollisionPolygon2D:
-			(child as CollisionPolygon2D).disabled = disabled_state
+			(child as CollisionPolygon2D).set_deferred("disabled", disabled_state)
 
 
 func interact(_player: OverworldPlayer = null) -> void:

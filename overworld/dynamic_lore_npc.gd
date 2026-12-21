@@ -33,6 +33,7 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 	4: ["The skies are clear again! Trainers from across the Basin are testing their teams at the Epoch Citadel."],
 }
 @export var flag_to_set_on_read: String = ""
+@export var story_visibility_rule: String = ""
 @export var flag_override_dialogue: Dictionary = {
 	"tricore_splicer_unlocked": ["Incredible—Professor Von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
 	"is_prime_sovereign": ["Prime Sovereign! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
@@ -97,6 +98,50 @@ func _ready() -> void:
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	_ensure_collider_and_visual()
+	if GameState != null:
+		if GameState.has_signal("story_flag_changed") and not GameState.story_flag_changed.is_connected(_on_story_state_changed):
+			GameState.story_flag_changed.connect(_on_story_state_changed)
+		if GameState.has_signal("apex_trial_cleared") and not GameState.apex_trial_cleared.is_connected(_on_story_state_changed):
+			GameState.apex_trial_cleared.connect(_on_story_state_changed)
+	refresh_story_visibility()
+
+
+func _on_story_state_changed(_a: Variant = null, _b: Variant = null) -> void:
+	refresh_story_visibility()
+
+
+func is_story_actor_visible() -> bool:
+	var rule := story_visibility_rule.strip_edges().to_lower()
+	if rule.is_empty():
+		return true
+	if GameState == null:
+		return false
+	match rule:
+		"route1_vex_warning":
+			# Show Rival Vex's Route 1 Syndicate warning ONLY after his Route 1 exit clash is cleared,
+			# before clearing Trial 1 / Act 2, and before the player has already heard it—so ZERO double Vexes!
+			var has_st := bool(GameState.get_flag(StoryFlags.HAS_STARTER, false))
+			var cleared_r1 := bool(GameState.get_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, false)) or GameState.is_trainer_defeated("rival_vex_route1_exit")
+			var already_read := (not flag_to_set_on_read.strip_edges().is_empty()) and bool(GameState.get_flag(flag_to_set_on_read.strip_edges(), false))
+			var moved_on := GameState.cleared_apex_trials.size() >= 1 \
+				or bool(GameState.get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)) \
+				or bool(GameState.get_flag(StoryFlags.ACT1_VEX_SPARKCRAG_REMATCH_DONE, false)) \
+				or already_read
+			return has_st and cleared_r1 and (not moved_on)
+		"stormcrest_vex_act3":
+			# Show Rival Vex at Stormcrest ONLY during Act 3 (after Vespera's Canopy reveal and before Project K-Pg ends)
+			var act3_ready := bool(GameState.get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) \
+				or (GameState.has_method("get_current_story_act") and GameState.get_current_story_act() == 3)
+			var finished_kpg := bool(GameState.get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)) or GameState.is_prime_sovereign
+			return act3_ready and (not finished_kpg)
+	return true
+
+
+func refresh_story_visibility() -> bool:
+	var show := is_talking or is_story_actor_visible()
+	visible = show
+	collision_layer = 4 if show else 0
+	return show
 
 
 func get_effective_dialogue_id() -> String:
@@ -107,6 +152,8 @@ func get_effective_dialogue_id() -> String:
 
 
 func allows_ambient_bark() -> bool:
+	if not visible or not is_story_actor_visible():
+		return false
 	if prop_style != "npc" or not enable_ambient_bark:
 		return false
 	var eff_id := get_effective_dialogue_id()
@@ -140,6 +187,11 @@ func build_rival_vex_r1_battle_context() -> Dictionary:
 
 
 func _exit_tree() -> void:
+	if GameState != null:
+		if GameState.has_signal("story_flag_changed") and GameState.story_flag_changed.is_connected(_on_story_state_changed):
+			GameState.story_flag_changed.disconnect(_on_story_state_changed)
+		if GameState.has_signal("apex_trial_cleared") and GameState.apex_trial_cleared.is_connected(_on_story_state_changed):
+			GameState.apex_trial_cleared.disconnect(_on_story_state_changed)
 	_close_dialogue()
 
 
@@ -269,6 +321,8 @@ func resolve_active_dialogue() -> Dictionary:
 
 
 func interact(player_node: OverworldPlayer = null) -> Dictionary:
+	if not refresh_story_visibility():
+		return {}
 	if is_talking:
 		handle_confirm_input()
 		return {}
@@ -523,6 +577,7 @@ func _close_dialogue(trigger_pending_battle: bool = true) -> void:
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(false)
 		_active_player = null
+	refresh_story_visibility()
 	dialogue_finished.emit()
 
 

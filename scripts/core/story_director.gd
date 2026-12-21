@@ -85,7 +85,7 @@ static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL VEX",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "You...?! You're the woman from Sparkcrag—and the Syndicate's Director?! Wait... you know Professor Von Valencius?",
+			"text": "You...?! That pretentious stranger from Sparkcrag—you're the Syndicate's Director?! Wait—you know Professor Von Valencius?",
 		},
 		{
 			"speaker": "DIRECTOR VESPERA",
@@ -109,7 +109,7 @@ static func get_act2_vespera_twist_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL VEX",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "...You froze it on purpose?! You locked a living creature inside glass and called it MERCY?!",
+			"text": "...You froze it on purpose?! You trapped an apex creature inside glass like a museum trophy and called it MERCY?!",
 		},
 		{
 			"speaker": "ADMIN SERA",
@@ -144,7 +144,7 @@ static func get_act3_chimera_climax_dialogue() -> Array[Dictionary]:
 			"speaker": "RIVAL VEX",
 			"portrait_id": "vex",
 			"accent_color": COLOR_VEX,
-			"text": "That thing is in agony, Vespera! You didn't save anything—you built a nightmare! Stay behind me—no, fight WITH me!",
+			"text": "That thing is tearing itself apart, Vespera! You didn't create an apex—you built an abomination! Don't get in my way—actually, scratch that... flank me and let's shatter it!",
 		},
 		{
 			"speaker": "DIRECTOR VESPERA",
@@ -290,7 +290,7 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	if _add_story_npc(
+	var r1_vex := _add_story_npc(
 		zone,
 		"StoryNPC_Route1VexWarning",
 		"Rival Vex",
@@ -299,17 +299,20 @@ static func _populate_route_1(zone: OverworldZone2D) -> int:
 		COLOR_VEX,
 		{
 			1: [
-				"Those Siphoners aren't small-time poachers. They're stripping wild amber conduits faster than anyone realizes.",
-				"Head north to Ochrebasin and clear Warden Taro's Trial. You'll need the clearance before Caldera Flats.",
+				"Tch... those Syndicate Siphoners are stripping Triassic amber veins like scavengers—totally beneath real trainers.",
+				"I'm already heading north to claim Warden Taro's Trial in Ochrebasin. Don't get buried in the dust before Sparkcrag!",
 			],
 			2: [
-				"Every time we clear one relay, they open two more. Keep your team sharp.",
+				"Every relay they touch goes sideways. Keep your squad sharp—I refuse to let scavengers steal my spotlight.",
 			],
 		},
 		{},
 		GameState.StoryFlags.ACT1_SYNDICATE_INTRO_SEEN,
 		"route1_vex_warning"
-	) != null:
+	)
+	if r1_vex != null:
+		r1_vex.story_visibility_rule = "route1_vex_warning"
+		r1_vex.refresh_story_visibility()
 		count += 1
 	return count
 
@@ -555,8 +558,8 @@ static func _populate_stormcrest_highlands(zone: OverworldZone2D) -> int:
 	var count := 0
 	var cx := float(zone.map_tiles_w) * 8.0
 	var cy := float(zone.map_tiles_h) * 8.0
-	# 1. Rival Vex — trusting you in Act 3 before the 2v2 Doubles clash with Korr & Sera
-	if _add_story_npc(
+	# 1. Rival Vex — prideful Act 3 alliance before the 2v2 Doubles clash with Korr & Sera (ONLY visible in Act 3!)
+	var sc_vex := _add_story_npc(
 		zone,
 		"StoryNPC_VexStormcrest",
 		"Rival Vex",
@@ -565,16 +568,19 @@ static func _populate_stormcrest_highlands(zone: OverworldZone2D) -> int:
 		COLOR_VEX,
 		{
 			3: [
-				"After what Vespera admitted in the Canopy, I almost rushed the Spire alone. I would've thrown everything away.",
-				"Korr and Sera are holding the Tri-Splicer bridge up ahead. Watch my flank—for once, I'm asking for your help.",
+				"Hmph... after what Vespera admitted in the Canopy, I almost stormed the Spire solo. Nobody puts a crown on stagnation and gets away with it.",
+				"Korr and Sera are blocking the Tri-Splicer bridge ahead. Don't get the wrong idea—I'm letting you watch my flank only because you're the one scout on these Isles fast enough to keep up.",
 			],
 			4: [
-				"We broke the Tri-Splicer together. Next time we battle, it won't be out of grief—meet me at the Epoch Citadel.",
+				"We broke Vespera's Tri-Splicer cleanly. Climb to the Epoch Citadel when you're ready—I'll claim the throne first and wait for you there.",
 			],
 		},
 		{},
 		GameState.StoryFlags.ACT3_SPIRE_BREACHED
-	) != null:
+	)
+	if sc_vex != null:
+		sc_vex.story_visibility_rule = "stormcrest_vex_act3"
+		sc_vex.refresh_story_visibility()
 		count += 1
 
 	# 2. Director Vespera at the K-Pg Spire overlook
