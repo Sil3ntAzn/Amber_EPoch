@@ -577,10 +577,10 @@ func _build_logo_block(parent: Control) -> void:
 		_logo_dedication = Label.new()
 		_logo_dedication.name = "LogoDedication"
 		_logo_anchor.add_child(_logo_dedication)
-	_logo_dedication.text = 'Dedicated to "I love Herms"'
+	_logo_dedication.text = 'Dedicated to Mary who said "I love herms"'
 	_logo_dedication.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_logo_dedication.position = Vector2(-152.0, 35.0)
-	_logo_dedication.size = Vector2(304.0, 14.0)
+	_logo_dedication.position = Vector2(-176.0, 35.0)
+	_logo_dedication.size = Vector2(352.0, 14.0)
 	_logo_dedication.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_logo_dedication.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_style_label(_logo_dedication, 6, Color("#FFF4DC"), Color(0.04, 0.03, 0.06, 0.96), 2, true)
