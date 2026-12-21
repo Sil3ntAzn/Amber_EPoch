@@ -1232,13 +1232,10 @@ func _build_buildings_and_world_props() -> void:
 		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(27.6, 0.0, 19.8), 1.16, true)
 		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(18.6, 0.0, 8.8), 1.15, false)
 
-		# Organic pixel-art mossy rock cluster cutouts breaking straight borders (all safely outside roads, greenhouse & foraging alcoves!)
+		# Subtle non-colliding mossy rock accents tucked far off cobblestone roads & walkways!
 		var town_debris: Array[Array] = [
-			[Vector3(16.4, 0.0, 12.5), 0.82], [Vector3(27.3, 0.0, 13.2), 0.72],
-			[Vector3(15.6, 0.0, 20.9), 0.76], [Vector3(28.5, 0.0, 20.1), 0.72],
-			[Vector3(15.2, 0.0, 14.8), 0.62], [Vector3(28.8, 0.0, 14.8), 0.60],
-			[Vector3(17.0, 0.0, 22.2), 0.70], [Vector3(21.6, 0.0, 21.6), 0.68],
-			[Vector3(30.4, 0.0, 10.6), 0.72], [Vector3(29.8, 0.0, 28.0), 0.70],
+			[Vector3(16.0, 0.0, 12.2), 0.62], [Vector3(26.8, 0.0, 12.8), 0.58],
+			[Vector3(14.6, 0.0, 21.4), 0.60], [Vector3(14.4, 0.0, 14.4), 0.56],
 		]
 		for tdi in range(town_debris.size()):
 			add_child(HD2DEnvironment.build_pixel_rock_debris(town_debris[tdi][0] as Vector3, tdi, float(town_debris[tdi][1]), Color(0.45, 0.43, 0.40)))
@@ -1272,23 +1269,23 @@ func _build_buildings_and_world_props() -> void:
 		add_child(HD2DEnvironment.build_lily_pad_sprite(r1_pond + Vector3(-0.8, 0.062, 0.35), true, 1.0, 42.0))
 		add_child(HD2DEnvironment.build_lily_pad_sprite(r1_pond + Vector3(0.95, 0.062, -0.45), false, 0.92, 195.0))
 
-		# 3. Hexagonal Basalt Outcrops + Glowing Amber Crystals framing the trail (clear of all foraging alcoves!)
+		# 3. Hexagonal Basalt Outcrops + Glowing Amber Crystals framing the trail (pushed outward for wide, obstacle-free road!)
 		for rbp in [
-			Vector3(19.8, 0.0, 20.6), Vector3(29.0, 0.0, 21.8),
-			Vector3(19.4, 0.0, 13.8), Vector3(28.8, 0.0, 13.8),
+			Vector3(19.6, 0.0, 20.6), Vector3(29.2, 0.0, 21.8),
+			Vector3(19.2, 0.0, 13.8), Vector3(29.0, 0.0, 13.8),
 			Vector3(18.0, 0.0, 30.2), Vector3(29.6, 0.0, 25.0),
 		]:
-			add_child(HD2DEnvironment.build_hex_basalt_cluster(rbp, 0.92, true))
+			add_child(HD2DEnvironment.build_hex_basalt_cluster(rbp, 0.90, true))
 		for rac in [
-			Vector3(20.6, 0.0, 19.6), Vector3(27.6, 0.0, 19.6),
-			Vector3(20.8, 0.0, 25.4), Vector3(27.4, 0.0, 25.4),
+			Vector3(20.0, 0.0, 19.6), Vector3(28.2, 0.0, 19.6),
+			Vector3(20.2, 0.0, 25.4), Vector3(28.0, 0.0, 25.4),
 		]:
-			add_child(HD2DEnvironment.build_amber_crystal_cluster(rac, 0.90, true))
+			add_child(HD2DEnvironment.build_amber_crystal_cluster(rac, 0.86, true))
 
-		# 4. Trailside Fences, Flower Beds, Giant Cycad Palms & Layered Mesozoic Ferns
+		# 4. Trailside Fences (widened cleanly outside main trail!), Flower Beds, Giant Cycad Palms & Layered Mesozoic Ferns
 		for fz in [9.5, 13.5, 22.5, 27.5]:
-			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(21.2, 0.0, fz), 1.65))
-			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(26.8, 0.0, fz), 1.65))
+			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(20.8, 0.0, fz), 1.50))
+			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(27.2, 0.0, fz), 1.50))
 		for rfl in [
 			Vector3(20.0, 0.0, 26.2), Vector3(28.0, 0.0, 26.2),
 			Vector3(20.2, 0.0, 17.4), Vector3(27.8, 0.0, 17.4),
@@ -1304,19 +1301,16 @@ func _build_buildings_and_world_props() -> void:
 			Vector3(20.0, 0.0, 15.8), Vector3(28.0, 0.0, 15.8),
 		]:
 			add_child(HD2DEnvironment.build_3d_fern_or_tree(fp2, false, 1.25))
-		# Optional crisp Civitai pixel-art Mesozoic accents along Route 1 trail
-		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(21.0, 0.0, 21.0), 1.35, false)
-		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(27.0, 0.0, 21.0), 1.35, true)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(21.0, 0.0, 16.4), 1.40, false, Color.WHITE)
-		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(27.0, 0.0, 16.4), 1.40, true, Color.WHITE)
+		# Optional crisp Civitai pixel-art Mesozoic accents tucked cleanly outside Route 1 trail & bench
+		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(20.6, 0.0, 21.0), 1.35, false)
+		_spawn_pixel_prop_billboard("res://assets/props/mesozoic_fern.png", Vector3(27.4, 0.0, 21.0), 1.35, true)
+		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(18.8, 0.0, 16.2), 1.38, false, Color.WHITE)
+		_spawn_pixel_prop_billboard("res://assets/props/amber_crystal.png", Vector3(28.8, 0.0, 16.2), 1.38, true, Color.WHITE)
 
-		# Pixel-art mossy rock cluster cutouts along Route 1 trail borders!
+		# Subtle non-colliding mossy rock clusters tucked well outside Route 1's main thoroughfare!
 		var r1_debris: Array[Array] = [
-			[Vector3(21.4, 0.0, 23.2), 0.84], [Vector3(26.6, 0.0, 23.2), 0.80],
-			[Vector3(22.1, 0.0, 19.0), 0.68], [Vector3(25.9, 0.0, 19.0), 0.72],
-			[Vector3(21.6, 0.0, 15.2), 0.88], [Vector3(26.4, 0.0, 15.2), 0.86],
-			[Vector3(22.2, 0.0, 26.8), 0.65], [Vector3(25.8, 0.0, 26.8), 0.65],
-			[Vector3(20.2, 0.0, 20.8), 0.92], [Vector3(28.4, 0.0, 20.4), 0.90],
+			[Vector3(19.6, 0.0, 23.2), 0.66], [Vector3(28.6, 0.0, 23.2), 0.64],
+			[Vector3(19.8, 0.0, 15.2), 0.68], [Vector3(28.6, 0.0, 15.2), 0.66],
 		]
 		for rdi in range(r1_debris.size()):
 			add_child(HD2DEnvironment.build_pixel_rock_debris(r1_debris[rdi][0] as Vector3, rdi + 10, float(r1_debris[rdi][1]), Color(0.44, 0.42, 0.38)))

@@ -341,6 +341,75 @@ func _ready() -> void:
 			any_rival_clone = true
 	_assert_ok(not any_rival_clone, "MedBay 2F daily challengers have ZERO generic NPCs wearing Rival Vex's sprite")
 
+	# F. Snag-Free Path Walkability Audit (Basalt Haven & Route 1 — zero small-rock or invisible-wall blockers!)
+	GameState.reset_new_game(false)
+	GameState.set_flag(StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, true, false)
+	var bh_walk := bh_ps.instantiate() as OverworldZone2D
+	add_child(bh_walk)
+	await _wait_frames(4)
+	var p_col := bh_walk.player.get_node_or_null("CollisionShape2D") as CollisionShape2D if is_instance_valid(bh_walk.player) else null
+	_assert_ok(p_col != null and p_col.shape is CircleShape2D, "OverworldPlayer uses smooth circular hitbox to glide past corners cleanly")
+	# Walk straight SOUTH down Basalt Haven's West Cobblestone Avenue (x=176, y=148 -> y>=330, past former rock & invisible crystal blockers!)
+	bh_walk.player.global_position = Vector2(176.0, 148.0)
+	bh_walk.player.set_movement_locked(false)
+	await get_tree().physics_frame
+	for _step in range(125):
+		bh_walk.player.velocity = Vector2(0.0, 96.0)
+		bh_walk.player.move_and_slide()
+		await get_tree().physics_frame
+	_assert_ok(
+		bh_walk.player.global_position.y >= 330.0,
+		"Basalt Haven west cobblestone avenue is 100%% clear through former rock/crystal spots (y=%.1f)" % bh_walk.player.global_position.y
+	)
+	# Walk straight EAST across Basalt Haven's central plaza & east cobblestone avenue (y=282, x=300 -> x>=450)!
+	bh_walk.player.global_position = Vector2(300.0, 282.0)
+	await get_tree().physics_frame
+	for _step_e in range(105):
+		bh_walk.player.velocity = Vector2(96.0, 0.0)
+		bh_walk.player.move_and_slide()
+		await get_tree().physics_frame
+	_assert_ok(
+		bh_walk.player.global_position.x >= 450.0,
+		"Basalt Haven east plaza cobblestone avenue is 100%% snag-free (x=%.1f)" % bh_walk.player.global_position.x
+	)
+	# Walk straight SOUTH through the removed invisible Wheelworks collider (x=436, inside old 434..454 x 116..128 box; old blocker stopped player at y=111.5!)
+	bh_walk.player.global_position = Vector2(436.0, 106.0)
+	await get_tree().physics_frame
+	for _step_ov in range(24):
+		bh_walk.player.velocity = Vector2(0.0, 96.0)
+		bh_walk.player.move_and_slide()
+		await get_tree().physics_frame
+	_assert_ok(
+		bh_walk.player.global_position.y >= 132.0,
+		"Basalt Haven overlook terrace has zero leftover invisible Wheelworks collider (y=%.1f)" % bh_walk.player.global_position.y
+	)
+	bh_walk.queue_free()
+	await _wait_frames(3)
+
+	GameState.mark_trainer_defeated("trainer_r1_kian")
+	GameState.mark_trainer_defeated("trainer_r1_mira")
+	var r1_walk := r1_ps.instantiate() as OverworldZone2D
+	add_child(r1_walk)
+	await _wait_frames(4)
+	# Walk straight north up Route 1's main trail along x=356 (past former rock blockers at (22.2, 26.8) & (22.1, 19.0))!
+	r1_walk.player.global_position = Vector2(356.0, 448.0)
+	r1_walk.player.set_movement_locked(false)
+	await get_tree().physics_frame
+	for _step2 in range(95):
+		r1_walk.player.velocity = Vector2(0.0, -96.0)
+		r1_walk.player.move_and_slide()
+		await get_tree().physics_frame
+	_assert_ok(
+		r1_walk.player.global_position.y <= 300.0,
+		"Route 1 main trail is 100%% snag-free past all former small-rock spots (y=%.1f)" % r1_walk.player.global_position.y
+	)
+	if DisplayServer.get_name() != "headless":
+		r1_walk.player.global_position = Vector2(384.0, 320.0)
+		await _wait_frames(6)
+		await _save_shot("v137_route1_clear_path.png")
+	r1_walk.queue_free()
+	await _wait_frames(3)
+
 	# ------------------------------------------------------------------
 	# 5. NEW GAME RESET CHECK
 	# ------------------------------------------------------------------

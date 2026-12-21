@@ -1975,97 +1975,73 @@ func _build_map_boundaries() -> void:
 		_add_rect_to_body(prop_body, Rect2(218.0, 428.0, 26.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(462.0, 428.0, 26.0, 12.0))
 		_add_rect_to_body(prop_body, Rect2(566.0, 428.0, 56.0, 12.0))
-		# Staggered organic Iron-and-Wood Street Lantern bases framing Ammonite Courtyard & Pier entrance!
+		# Tight iron-and-wood Street Lantern post bases framing Ammonite Courtyard & Pier entrance
 		for lp: Vector2 in [
 			Vector2(284.0, 238.0), Vector2(422.0, 246.0),
 			Vector2(292.0, 344.0), Vector2(414.0, 330.0),
 			Vector2(600.0, 108.0),
 		]:
-			_add_rect_to_body(prop_body, Rect2(lp.x - 6.0, lp.y - 6.0, 12.0, 12.0))
+			_add_rect_to_body(prop_body, Rect2(lp.x - 3.0, lp.y - 3.0, 6.0, 6.0))
 		# Interactive Wooden Park Benches flanking Ammonite Courtyard & Scenic Overlook (1:1 with HD-2D benches!)
 		# Each BenchInteractable provides its own Layer 2 solid collider AND smooth [E] sit/stand!
 		_mount_basalt_haven_benches()
-		# Solid Wooden Supply Crates beside West flank of Lab & Player's House
-		_add_rect_to_body(prop_body, Rect2(284.0, 166.0, 20.0, 16.0))
-		_add_rect_to_body(prop_body, Rect2(122.0, 356.0, 20.0, 16.0))
+		# Solid Wooden Supply Crates aligned 1:1 with 3D crates beside Lab West flank (18.4, 10.9) & Player's House SW yard (8.38, 25.18)
+		_add_rect_to_body(prop_body, Rect2(286.0, 168.0, 16.0, 12.0))
+		_add_rect_to_body(prop_body, Rect2(126.0, 396.0, 16.0, 12.0))
 		# Solid 2D Colliders matching Von Valencius Lab's East Greenhouse Wing, Exterior Dressing & Amber-Core Relay Box!
 		_add_rect_to_body(prop_body, Rect2(396.0, 140.0, 42.0, 52.0))
 		_add_rect_to_body(prop_body, Rect2(374.0, 188.0, 20.0, 14.0))
-		# Solid 1:1 Colliders matching ALL HD2DOverworldStage 3D Town Trees, Basalt Outcrops, Amber Crystals, Rocks, Crates, Ferns & Ribcage Arch Pillars!
+		# Tight trunk-only colliders for 3D Town Trees & major cliff-edge Basalt Outcrops (small ground rocks, ferns & pebbles are 100% passable!)
 		for tree_d: Dictionary in HD2DOverworldStage.get_playable_decorative_trees("basalt_haven"):
 			var tp3: Vector3 = tree_d["pos"] as Vector3
-			_add_rect_to_body(prop_body, Rect2(tp3.x * 16.0 - 7.0, tp3.z * 16.0 - 6.0, 14.0, 12.0))
+			_add_rect_to_body(prop_body, Rect2(tp3.x * 16.0 - 4.0, tp3.z * 16.0 - 4.0, 8.0, 8.0))
 		for basalt_m: Vector2 in [
-			Vector2(6.2, 5.1), Vector2(16.4, 5.2), Vector2(16.4, 10.2),
-			Vector2(23.2, 6.2), Vector2(5.8, 22.3), Vector2(41.0, 26.8),
+			Vector2(16.4, 10.2), Vector2(23.2, 6.2),
+			Vector2(5.8, 22.3), Vector2(41.0, 26.8),
 		]:
-			_add_rect_to_body(prop_body, Rect2(basalt_m.x * 16.0 - 10.0, basalt_m.y * 16.0 - 8.0, 20.0, 16.0))
-		# Carved Stone Lanterns & secondary mossy boulders flanking Basalt Haven North Gate
+			_add_rect_to_body(prop_body, Rect2(basalt_m.x * 16.0 - 7.0, basalt_m.y * 16.0 - 6.0, 14.0, 12.0))
+		# Tight base colliders for the 2 tall Carved Stone Lanterns flanking Basalt Haven North Gate
 		for gate_prop_m: Vector2 in [
-			Vector2(8.15, 6.3), Vector2(13.85, 6.3), Vector2(5.3, 6.4), Vector2(17.4, 6.5),
+			Vector2(8.15, 6.3), Vector2(13.85, 6.3),
 		]:
-			_add_rect_to_body(prop_body, Rect2(gate_prop_m.x * 16.0 - 6.0, gate_prop_m.y * 16.0 - 5.0, 12.0, 10.0))
-		for crystal_m: Vector2 in [
-			Vector2(16.2, 13.6), Vector2(27.2, 14.4), Vector2(15.6, 23.1), Vector2(29.1, 22.2),
-		]:
-			_add_rect_to_body(prop_body, Rect2(crystal_m.x * 16.0 - 8.0, crystal_m.y * 16.0 - 7.0, 16.0, 14.0))
-		for rock_m: Vector2 in [
-			Vector2(16.4, 12.5), Vector2(27.3, 13.2), Vector2(15.6, 20.9), Vector2(28.5, 20.1),
-			Vector2(15.2, 14.8), Vector2(28.8, 14.8), Vector2(17.0, 22.2), Vector2(21.6, 21.6),
-			Vector2(30.4, 10.6), Vector2(29.8, 28.0),
-		]:
-			_add_rect_to_body(prop_body, Rect2(rock_m.x * 16.0 - 7.0, rock_m.y * 16.0 - 5.0, 14.0, 10.0))
-		# Basalt Wheelworks: solid 1:1 colliders for Master Cog's parked Amber-Drive Paleo-Bike display stand & parts workbench!
-		_add_rect_to_body(prop_body, Rect2(492.0 - 14.0, 126.0 - 8.0, 28.0, 16.0))
-		_add_rect_to_body(prop_body, Rect2(444.0 - 11.0, 122.0 - 8.0, 22.0, 16.0))
-		# Potted ferns, Pier supply crates, Fishing Pier signpost & North Gatehouse Arch left/right carved stone pillars
-		_add_rect_to_body(prop_body, Rect2(17.0 * 16.0 - 7.0, 20.4 * 16.0 - 6.0, 14.0, 12.0))
-		_add_rect_to_body(prop_body, Rect2(26.6 * 16.0 - 7.0, 19.6 * 16.0 - 6.0, 14.0, 12.0))
-		_add_rect_to_body(prop_body, Rect2(37.2 * 16.0 - 9.0, 6.8 * 16.0 - 7.0, 18.0, 14.0))
-		_add_rect_to_body(prop_body, Rect2(34.5 * 16.0 - 6.0, 6.6 * 16.0 - 5.0, 12.0, 10.0))
-		_add_rect_to_body(prop_body, Rect2(8.65 * 16.0 - 10.0, 4.8 * 16.0 - 8.0, 20.0, 16.0))
-		_add_rect_to_body(prop_body, Rect2(13.35 * 16.0 - 10.0, 4.8 * 16.0 - 8.0, 20.0, 16.0))
+			_add_rect_to_body(prop_body, Rect2(gate_prop_m.x * 16.0 - 3.0, gate_prop_m.y * 16.0 - 3.0, 6.0, 6.0))
+		# Scenic waterfront flower planters flanking WaterfrontDockBench (1:1 aligned to 3D planters; stale relocated Wheelworks collider removed!)
+		_add_rect_to_body(prop_body, Rect2(422.0 - 6.0, 124.0 - 4.0, 12.0, 8.0))
+		_add_rect_to_body(prop_body, Rect2(492.0 - 6.0, 124.0 - 4.0, 12.0, 8.0))
+		# Pier supply crates, Fishing Pier signpost & North Gatehouse Arch left/right carved stone pillars
+		_add_rect_to_body(prop_body, Rect2(37.2 * 16.0 - 7.0, 6.8 * 16.0 - 6.0, 14.0, 12.0))
+		_add_rect_to_body(prop_body, Rect2(34.5 * 16.0 - 4.0, 6.6 * 16.0 - 4.0, 8.0, 8.0))
+		_add_rect_to_body(prop_body, Rect2(8.65 * 16.0 - 8.0, 4.8 * 16.0 - 6.0, 16.0, 12.0))
+		_add_rect_to_body(prop_body, Rect2(13.35 * 16.0 - 8.0, 4.8 * 16.0 - 6.0, 16.0, 12.0))
 	elif zone_id == "route_1":
-		# 1:1 Route 1 Trailside Fences (aligned cleanly to HD2DOverworldStage fz in [9.5, 13.5, 22.5, 27.5] at x=21.2 & 26.8!)
+		# Trim Route 1 Trailside Fences (keep road & grass access wide and snag-free!)
 		for fz: float in [9.5, 13.5, 22.5, 27.5]:
-			_add_rect_to_body(prop_body, Rect2(21.2 * 16.0 - 13.0, fz * 16.0 - 5.0, 26.0, 10.0))
-			_add_rect_to_body(prop_body, Rect2(26.8 * 16.0 - 13.0, fz * 16.0 - 5.0, 26.0, 10.0))
+			_add_rect_to_body(prop_body, Rect2(20.8 * 16.0 - 9.0, fz * 16.0 - 3.0, 18.0, 6.0))
+			_add_rect_to_body(prop_body, Rect2(27.2 * 16.0 - 9.0, fz * 16.0 - 3.0, 18.0, 6.0))
 		# Route 1 Reflective Marsh Pool solid water collider (Vector3(32.5, 0.04, 28.5), 5.2m x 3.4m)
 		_add_rect_to_body(water_body, Rect2(32.5 * 16.0 - 42.0, 28.5 * 16.0 - 27.0, 84.0, 54.0))
-		# Route 1 Basalt Outcrops, Amber Crystals, Cycad Palms (shared single source of truth!), Rock Debris & Ribcage Arch Pillars
+		# Route 1 Major Basalt Outcrops & Tree Trunks only (all small trail rocks, pebbles & crystals are 100% passable!)
 		for rbp: Vector2 in [
-			Vector2(19.8, 20.6), Vector2(29.0, 21.8), Vector2(19.4, 13.8),
-			Vector2(28.8, 13.8), Vector2(18.0, 30.2), Vector2(29.6, 25.0),
+			Vector2(19.6, 20.6), Vector2(29.2, 21.8), Vector2(19.2, 13.8),
+			Vector2(29.0, 13.8), Vector2(18.0, 30.2), Vector2(29.6, 25.0),
 		]:
-			_add_rect_to_body(prop_body, Rect2(rbp.x * 16.0 - 10.0, rbp.y * 16.0 - 8.0, 20.0, 16.0))
-		for rac: Vector2 in [
-			Vector2(20.6, 19.6), Vector2(27.6, 19.6), Vector2(20.8, 25.4), Vector2(27.4, 25.4),
-			Vector2(21.0, 16.4), Vector2(27.0, 16.4),
-		]:
-			_add_rect_to_body(prop_body, Rect2(rac.x * 16.0 - 8.0, rac.y * 16.0 - 7.0, 16.0, 14.0))
+			_add_rect_to_body(prop_body, Rect2(rbp.x * 16.0 - 7.0, rbp.y * 16.0 - 6.0, 14.0, 12.0))
 		for rtree_d: Dictionary in HD2DOverworldStage.get_playable_decorative_trees("route_1"):
 			var rtp3: Vector3 = rtree_d["pos"] as Vector3
-			_add_rect_to_body(prop_body, Rect2(rtp3.x * 16.0 - 7.0, rtp3.z * 16.0 - 6.0, 14.0, 12.0))
-		for rrk: Vector2 in [
-			Vector2(21.4, 23.2), Vector2(26.6, 23.2), Vector2(22.1, 19.0), Vector2(25.9, 19.0),
-			Vector2(21.6, 15.2), Vector2(26.4, 15.2), Vector2(22.2, 26.8), Vector2(25.8, 26.8),
-			Vector2(20.2, 20.8), Vector2(28.4, 20.4),
-		]:
-			_add_rect_to_body(prop_body, Rect2(rrk.x * 16.0 - 7.0, rrk.y * 16.0 - 5.0, 14.0, 10.0))
+			_add_rect_to_body(prop_body, Rect2(rtp3.x * 16.0 - 4.0, rtp3.z * 16.0 - 4.0, 8.0, 8.0))
 		# Route 1 Northern Arch left/right stone pillars (24.0 ± 2.8, z=5.4)
-		_add_rect_to_body(prop_body, Rect2(21.2 * 16.0 - 9.0, 5.4 * 16.0 - 8.0, 18.0, 16.0))
-		_add_rect_to_body(prop_body, Rect2(26.8 * 16.0 - 9.0, 5.4 * 16.0 - 8.0, 18.0, 16.0))
+		_add_rect_to_body(prop_body, Rect2(21.2 * 16.0 - 7.0, 5.4 * 16.0 - 6.0, 14.0, 12.0))
+		_add_rect_to_body(prop_body, Rect2(26.8 * 16.0 - 7.0, 5.4 * 16.0 - 6.0, 14.0, 12.0))
 	elif zone_id == "ochrebasin":
 		for otree_d: Dictionary in HD2DOverworldStage.get_playable_decorative_trees("ochrebasin"):
 			var otp3: Vector3 = otree_d["pos"] as Vector3
-			_add_rect_to_body(prop_body, Rect2(otp3.x * 16.0 - 7.0, otp3.z * 16.0 - 6.0, 14.0, 12.0))
+			_add_rect_to_body(prop_body, Rect2(otp3.x * 16.0 - 4.0, otp3.z * 16.0 - 4.0, 8.0, 8.0))
+		# Only the 4 actual corner basalt outcrops (removed 2 invisible colliders & 2 small rock debris blockers!)
 		for obp: Vector2 in [
 			Vector2(8.5, 9.8), Vector2(35.5, 9.8),
 			Vector2(8.2, 26.8), Vector2(35.8, 26.8),
-			Vector2(16.8, 9.6), Vector2(27.2, 9.6),
-			Vector2(16.4, 25.4), Vector2(27.6, 25.4),
 		]:
-			_add_rect_to_body(prop_body, Rect2(obp.x * 16.0 - 9.0, obp.y * 16.0 - 7.0, 18.0, 14.0))
+			_add_rect_to_body(prop_body, Rect2(obp.x * 16.0 - 7.0, obp.y * 16.0 - 6.0, 14.0, 12.0))
 
 
 func _mount_basalt_haven_benches() -> void:
@@ -2159,8 +2135,9 @@ func _setup_player_and_follower() -> void:
 	if player.get_node_or_null("CollisionShape2D") == null:
 		var p_col := CollisionShape2D.new()
 		p_col.name = "CollisionShape2D"
-		var p_shape := RectangleShape2D.new()
-		p_shape.size = Vector2(12.0, 10.0)
+		# Smooth circular hitbox glides naturally past tree trunks, fences & doorway corners with zero snagging!
+		var p_shape := CircleShape2D.new()
+		p_shape.radius = 4.5
 		p_col.shape = p_shape
 		player.add_child(p_col)
 

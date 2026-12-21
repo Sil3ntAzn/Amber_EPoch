@@ -214,7 +214,12 @@ func _ensure_collider_and_visual() -> void:
 		var col := CollisionShape2D.new()
 		col.name = "CollisionShape2D"
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(18.0, 14.0) if prop_style == "npc" else Vector2(22.0, 14.0)
+		if prop_style == "npc":
+			shape.size = Vector2(12.0, 10.0)
+		elif prop_style == "signpost":
+			shape.size = Vector2(10.0, 8.0)
+		else:
+			shape.size = Vector2(14.0, 10.0)
 		col.shape = shape
 		add_child(col)
 

@@ -192,7 +192,7 @@ func _ensure_ground_collider() -> void:
 		var col := CollisionShape2D.new()
 		col.name = "CollisionShape2D"
 		var sh := RectangleShape2D.new()
-		sh.size = Vector2(12.0, 10.0)
+		sh.size = Vector2(10.0, 8.0)
 		col.shape = sh
 		add_child(col)
 

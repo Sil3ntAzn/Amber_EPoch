@@ -47,7 +47,7 @@ func _ensure_structure() -> void:
 		_col = CollisionShape2D.new()
 		_col.name = "CollisionShape2D"
 		var shape := RectangleShape2D.new()
-		shape.size = Vector2(20.0, 14.0)
+		shape.size = Vector2(12.0, 10.0)
 		_col.shape = shape
 		add_child(_col)
 
