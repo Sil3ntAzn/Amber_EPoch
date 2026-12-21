@@ -1720,11 +1720,69 @@ static func _build_cottage_or_house(ctx: Dictionary, kind: String) -> void:
 	var w := fw * 0.88
 	var d := fd * 0.84
 
+	var b_ref := ctx.get("building", null) as OverworldBuilding
+	var bid := b_ref.building_id.strip_edges().to_lower() if is_instance_valid(b_ref) else ""
+
 	var roof_col := Color("#A84232")
 	var wall_col := Color("#E4D8BE")
-	if kind == "rival_house":
+	var win_glow := Color("#FFCA68")
+	var flower_a := Color("#E87052")
+	var flower_b := Color("#F2C248")
+	var wing_side: float = 1.0
+	var dormer_side: float = -1.0
+	var chimney_side: float = 1.0
+	if kind == "rival_house" or bid == "basalt_rival_house":
 		roof_col = Color("#345C88")
 		wall_col = Color("#D8DCE2")
+		win_glow = Color("#C8E4FF")
+		flower_a = Color("#5898E8")
+		flower_b = Color("#E8A438")
+		wing_side = -1.0
+		dormer_side = 1.0
+	elif bid == "basalt_cottage_nw":
+		# Mira's Botanical Cottage — forest emerald roof, sunlit cream plaster, floral boxes
+		roof_col = Color("#2F6E4A")
+		wall_col = Color("#E6E2CC")
+		flower_a = Color("#F07898")
+		flower_b = Color("#72D86E")
+		wing_side = -1.0
+		dormer_side = 1.0
+	elif bid == "basalt_cottage_ne":
+		# Elder Marlo's Relic Study — ochre amber roof, weathered sandstone walls
+		roof_col = Color("#B07234")
+		wall_col = Color("#D8CEB6")
+		flower_a = Color("#F4B840")
+		flower_b = Color("#C86E34")
+		wing_side = 1.0
+		dormer_side = -1.0
+	elif bid == "basalt_cottage_cove":
+		# Captain Corvus's Cove-View Cottage — coastal sea-teal roof, driftwood-ivory plaster
+		roof_col = Color("#2B6A76")
+		wall_col = Color("#D6E0E2")
+		win_glow = Color("#FFE294")
+		flower_a = Color("#56B8D4")
+		flower_b = Color("#F0E6C8")
+		wing_side = -1.0
+		dormer_side = 1.0
+		chimney_side = -1.0
+	elif bid == "basalt_cottage_east":
+		# Cartographer Lyra's Chartroom — twilight indigo roof, pale alabaster plaster
+		roof_col = Color("#3E4A82")
+		wall_col = Color("#DFDFE8")
+		win_glow = Color("#B8D8FF")
+		flower_a = Color("#8E80E8")
+		flower_b = Color("#F2C248")
+		wing_side = 1.0
+		dormer_side = 1.0
+	elif bid == "basalt_cottage_green":
+		# Baker Bramble's Hearth Bakery — warm brick-cinnamon roof, honey-butter plaster
+		roof_col = Color("#B44B2A")
+		wall_col = Color("#EADCC0")
+		win_glow = Color("#FFB84D")
+		flower_a = Color("#E8523A")
+		flower_b = Color("#FFD658")
+		wing_side = 1.0
+		dormer_side = -1.0
 	elif kind == "cottage_small":
 		roof_col = Color("#8E5434")
 		wall_col = Color("#DECDB2")
@@ -1737,20 +1795,20 @@ static func _build_cottage_or_house(ctx: Dictionary, kind: String) -> void:
 	_add_box(root, Vector3(w + 0.38, 0.32, d + 0.36), Vector3(0.0, 0.16, 0.0), stone)
 	_add_box(root, Vector3(w, 1.96, d), Vector3(0.0, 0.32 + 0.98, 0.0), wall)
 	_add_chamfered_quoins(root, w, d, 0.32, 1.98, timber, 0.24)
-	_add_side_wing(ctx, 1.0, w, d, 0.32, 1.36, 1.62, d * 0.68, 0.10, wall, roof, timber, stone, Color("#FFCA68"), roof_col.darkened(0.25), Color("#F2A842"))
+	_add_side_wing(ctx, wing_side, w, d, 0.32, 1.36, 1.62, d * 0.68, 0.10, wall, roof, timber, stone, win_glow, roof_col.darkened(0.25), flower_b)
 	_add_recessed_entry_porch(root, d * 0.5, 0.32, 1.88, 1.62, 0.66, timber, roof, stone, timber, true)
 	_add_pitched_roof(root, w, d, 2.28, 1.04, roof, wall, timber, 0.46, 0.46)
-	_add_roof_dormer(ctx, Vector3(-w * 0.24, 2.48, d * 0.24), 0.74, 0.58, 0.76, wall, roof, timber, Color("#FFCA68"))
-	_add_chimney_with_smoke(ctx, Vector3(w * 0.30, 0.32, -d * 0.22), 3.68, stone)
+	_add_roof_dormer(ctx, Vector3(dormer_side * w * 0.24, 2.48, d * 0.24), 0.74, 0.58, 0.76, wall, roof, timber, win_glow)
+	_add_chimney_with_smoke(ctx, Vector3(chimney_side * w * 0.30, 0.32, -d * 0.22), 3.68, stone)
 
 	var cot_sh := _wood_mat(roof_col.darkened(0.22))
-	_add_mullioned_window(ctx, Vector3(-w * 0.30, 1.32, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, Color("#FFCA68"), 0.0, true, true, cot_sh, true, Color("#E87052"))
-	_add_mullioned_window(ctx, Vector3(w * 0.30, 1.32, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, Color("#FFCA68"), 0.0, true, true, cot_sh, true, Color("#F2C248"))
-	_add_mullioned_window(ctx, Vector3(-w * 0.5 - 0.02, 1.32, 0.0), Vector2(0.70, 0.70), timber, stone, Color("#FFCA68"), -90.0)
-	_add_mullioned_window(ctx, Vector3(w * 0.5 + 0.02, 1.32, 0.0), Vector2(0.70, 0.70), timber, stone, Color("#FFCA68"), 90.0)
-	_add_wall_lantern_and_sign(ctx, Vector3(-w * 0.5 - 0.02, 1.98, d * 0.36), timber, roof_col.darkened(0.32), Color("#F2C248"), Color("#FFCA68"), -1.0)
+	_add_mullioned_window(ctx, Vector3(-w * 0.30, 1.32, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, win_glow, 0.0, true, true, cot_sh, true, flower_a)
+	_add_mullioned_window(ctx, Vector3(w * 0.30, 1.32, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, win_glow, 0.0, true, true, cot_sh, true, flower_b)
+	_add_mullioned_window(ctx, Vector3(-w * 0.5 - 0.02, 1.32, 0.0), Vector2(0.70, 0.70), timber, stone, win_glow, -90.0)
+	_add_mullioned_window(ctx, Vector3(w * 0.5 + 0.02, 1.32, 0.0), Vector2(0.70, 0.70), timber, stone, win_glow, 90.0)
+	_add_wall_lantern_and_sign(ctx, Vector3(-wing_side * (w * 0.5 + 0.02), 1.98, d * 0.36), timber, roof_col.darkened(0.32), flower_b, win_glow, -wing_side)
 
-	_add_interactive_doorway(ctx, d * 0.5, 0.32, 1.20, 1.44, timber, _wood_mat(Color("#7C4E28")), stone, roof_col, Color("#FFD478"), false)
+	_add_interactive_doorway(ctx, d * 0.5, 0.32, 1.20, 1.44, timber, _wood_mat(Color("#7C4E28")), stone, roof_col, win_glow, false)
 
 
 # ==============================================================================

@@ -182,8 +182,8 @@ func refresh_spawn_state() -> void:
 	collision_layer = 4 if _is_active_encounter else 0
 	collision_mask = 0
 	if is_instance_valid(sight_area):
-		sight_area.monitoring = _is_active_encounter
-		sight_area.monitorable = false
+		sight_area.set_deferred("monitoring", _is_active_encounter)
+		sight_area.set_deferred("monitorable", false)
 	if not _is_active_encounter and _is_running:
 		_close_dialogue_ui(true)
 
@@ -365,7 +365,7 @@ func _process(delta: float) -> void:
 	# PulsingDialogueCaret drives its own smooth vertical bob & pulse animation!
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _is_running or not is_instance_valid(_dlg_layer):
 		return
 	var is_adv := (

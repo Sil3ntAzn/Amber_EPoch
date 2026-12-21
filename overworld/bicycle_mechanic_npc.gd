@@ -182,7 +182,7 @@ func _open_dialogue(lines: PackedStringArray) -> void:
 	_begin_bike_line(_dlg_lines[0] if not _dlg_lines.is_empty() else "")
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _dlg_active:
 		return
 	if event.is_action_pressed("ui_cancel"):

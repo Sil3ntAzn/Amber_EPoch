@@ -333,10 +333,16 @@ func setup_room(
 	if is_instance_valid(_specialist_2d):
 		specialist_billboard = HD2DSpriteBillboard.new()
 		specialist_billboard.name = "HD2DWorkshopSpecialist"
-		if not specialist_billboard.set_character_role("scientist", 1.24):
-			specialist_billboard.set_character_role("lab_assistant_m", 1.24)
+		var spec_prop_role: Variant = _specialist_2d.get("character_role_hint")
+		var spec_role: String = str(spec_prop_role).strip_edges() if spec_prop_role != null else ""
+		if spec_role.is_empty():
+			spec_role = str(_specialist_2d.get_meta("character_role", "scientist"))
+		if not specialist_billboard.set_character_role(spec_role, 1.24):
+			if not specialist_billboard.set_character_role("scientist", 1.24):
+				specialist_billboard.set_character_role("lab_assistant_m", 1.24)
 		specialist_billboard.position = _map_2d_to_3d(_specialist_2d.position)
-		specialist_billboard.set_facing_dir(Vector2.DOWN)
+		var spec_facing_v: Variant = _specialist_2d.get_meta("base_facing", Vector2.DOWN)
+		specialist_billboard.set_facing_dir(spec_facing_v as Vector2 if spec_facing_v is Vector2 else Vector2.DOWN)
 		add_child(specialist_billboard)
 
 	# Lively Scientific Assistants & 2F Med-Bay Lounge NPCs with crisp Gen 5 walk sheets & real shadows!
@@ -3297,26 +3303,64 @@ func _spawn_potted_fern_sprite(pos: Vector3, height_m: float = 1.05) -> void:
 
 
 func _build_residence_diorama() -> void:
-	## Lived-in Warm HD-2D Town Residence / NPC Home with 3 Distinct Resident Personalities:
-	##  - "trainer_home" (Vex's House): PB Ranked battle trophies, amber medals & crimson-gold rug.
-	##  - "fossil_researcher": Illuminated amber fossil display cases, cluttered research desk & sage rug.
-	##  - "fisherman_cottage": Hung coastal fishing nets, wooden rod & tackle box, coelacanth plaque & teal rug.
-	var theme_key := _residence_theme if _residence_theme in ["trainer_home", "fossil_researcher", "fisherman_cottage"] else "trainer_home"
-	var floor_oak := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color(0.95, 0.90, 0.84), Vector3(4.0, 3.0, 1.0), 0.88, true)
-	var wall_tint := Color(0.85, 0.79, 0.68) if theme_key == "trainer_home" else (Color(0.82, 0.80, 0.70) if theme_key == "fossil_researcher" else Color(0.82, 0.84, 0.80))
+	## Lived-in Warm HD-2D Town Residence / NPC Home with 6 Distinct Resident Personalities:
+	##  - "botanist_cottage" (Mira's Botanical Cottage): sage-meadow walls, moss rug, herb racks & terrarium.
+	##  - "fossil_researcher" (Elder Marlo's Relic Study): sandstone walls, olive rug, illuminated amber fossil cases.
+	##  - "fisherman_cottage" (Captain Corvus's Cove Cottage): sea-mist walls, teal rug, fishing net & coelacanth plaque.
+	##  - "cartographer_studio" (Lyra's Chartroom): slate-lavender walls, indigo-gold starlight rug, map board & astrolabe.
+	##  - "hearth_bakery" (Baker Bramble's Hearth Bakery): honey-butter walls, terracotta rug, glowing baking oven & bread rack.
+	##  - "trainer_home" (Vex's House): parchment walls, crimson-gold rug, PB Ranked trophies & league banner.
+	const VALID_THEMES := ["trainer_home", "fossil_researcher", "fisherman_cottage", "botanist_cottage", "cartographer_studio", "hearth_bakery"]
+	var theme_key := _residence_theme if _residence_theme in VALID_THEMES else "trainer_home"
+	var floor_tint := Color(0.95, 0.90, 0.84)
+	var wall_tint := Color(0.85, 0.79, 0.68)
+	var rug_col := Color(0.58, 0.22, 0.18)
+	var quilt_col := Color(0.76, 0.46, 0.22)
+	var screen_col := Color(0.26, 0.88, 0.74)
+	match theme_key:
+		"botanist_cottage":
+			floor_tint = Color(0.90, 0.92, 0.82)
+			wall_tint = Color(0.78, 0.85, 0.74)
+			rug_col = Color(0.22, 0.48, 0.28)
+			quilt_col = Color(0.42, 0.68, 0.36)
+			screen_col = Color(0.46, 0.94, 0.56)
+		"fossil_researcher":
+			floor_tint = Color(0.92, 0.86, 0.76)
+			wall_tint = Color(0.84, 0.79, 0.66)
+			rug_col = Color(0.32, 0.44, 0.30)
+			quilt_col = Color(0.78, 0.56, 0.24)
+			screen_col = Color(0.96, 0.74, 0.28)
+		"fisherman_cottage":
+			floor_tint = Color(0.86, 0.88, 0.88)
+			wall_tint = Color(0.78, 0.85, 0.86)
+			rug_col = Color(0.16, 0.44, 0.54)
+			quilt_col = Color(0.24, 0.58, 0.66)
+			screen_col = Color(0.34, 0.88, 0.96)
+		"cartographer_studio":
+			floor_tint = Color(0.86, 0.84, 0.90)
+			wall_tint = Color(0.76, 0.78, 0.86)
+			rug_col = Color(0.22, 0.28, 0.56)
+			quilt_col = Color(0.46, 0.38, 0.72)
+			screen_col = Color(0.56, 0.76, 1.0)
+		"hearth_bakery":
+			floor_tint = Color(0.98, 0.90, 0.78)
+			wall_tint = Color(0.90, 0.82, 0.68)
+			rug_col = Color(0.72, 0.34, 0.20)
+			quilt_col = Color(0.88, 0.56, 0.24)
+			screen_col = Color(1.0, 0.70, 0.30)
+	var floor_oak := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", floor_tint, Vector3(4.0, 3.0, 1.0), 0.88, true)
 	var wall_plaster := HD2DEnvironment.make_interior_plaster_mat(wall_tint)
 	var wainscot := HD2DEnvironment.make_interior_wood_mat(Color(0.48, 0.32, 0.18), Vector3(3.5, 1.2, 1.0))
 	var walnut := HD2DEnvironment.make_interior_wood_mat(Color(0.30, 0.19, 0.11), Vector3(2.0, 2.0, 1.0))
-	var rug_col := Color(0.58, 0.22, 0.18) if theme_key == "trainer_home" else (Color(0.24, 0.44, 0.34) if theme_key == "fossil_researcher" else Color(0.18, 0.42, 0.50))
 	var rug_main := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", rug_col, Vector3(2.0, 2.0, 1.0), 0.94, false, Color.BLACK, 0.0, false)
-	var quilt_amber := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.76, 0.46, 0.22), Vector3(2.0, 1.0, 1.0), 0.92, false, Color.BLACK, 0.0, false)
+	var quilt_amber := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", quilt_col, Vector3(2.0, 1.0, 1.0), 0.92, false, Color.BLACK, 0.0, false)
 	var pillow_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.94, 0.91, 0.84))
 	var stone_hearth := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.56, 0.52, 0.46), Vector3(2.0, 2.0, 1.0), 0.92, true)
 	var brass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.82, 0.66, 0.30), Vector3(2.0, 2.0, 1.0), 0.44, true, Color.BLACK, 0.0, false)
 	brass.metallic = 0.35
 	var curt_win_mat := _make_curtained_sunset_window_mat()
 	var lamp_glow := HD2DEnvironment.make_emissive_mat(Color("#FFC85E"), 1.20)
-	var console_screen := HD2DEnvironment.make_emissive_mat(Color(0.26, 0.88, 0.74), 1.15)
+	var console_screen := HD2DEnvironment.make_emissive_mat(screen_col, 1.15)
 	var cast_iron := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.16, 0.16, 0.19), Vector3.ONE, 0.52, true)
 	var kitchen_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_kitchen_tile.png", Color(0.96, 0.92, 0.86), Vector3(2.0, 1.4, 1.0), 0.88, true)
 
@@ -3411,6 +3455,54 @@ func _build_residence_diorama() -> void:
 		var rod := HD2DEnvironment.add_box(theme_root, Vector3(0.06, 1.72, 0.06), Vector3(3.52, 0.88, -1.68), wainscot)
 		rod.rotation_degrees = Vector3(0.0, 0.0, 11.0)
 		HD2DEnvironment.add_box(theme_root, Vector3(0.36, 0.22, 0.24), Vector3(3.32, 0.11, -1.52), brass)
+	elif theme_key == "botanist_cottage":
+		# Hanging Herb-Drying Rack, Glass Terrarium, Seed Jars & Lush Indoor Blossom Planters!
+		var herb_green := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.26, 0.62, 0.34), Vector3.ONE, 0.86, false)
+		var petal_pink := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.92, 0.52, 0.68), Vector3.ONE, 0.78, false)
+		var terr_glass := StandardMaterial3D.new()
+		terr_glass.albedo_color = Color(0.58, 0.94, 0.74, 0.42)
+		terr_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		terr_glass.roughness = 0.18
+		HD2DEnvironment.add_box(theme_root, Vector3(1.56, 0.08, 0.24), Vector3(2.05, 2.02, -2.52), wainscot)
+		for hx in [1.55, 1.88, 2.22, 2.55]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.18, 0.44, 0.12), Vector3(hx, 1.76, -2.50), herb_green, false)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.12, 0.10, 0.14), Vector3(hx, 1.56, -2.49), petal_pink, false)
+		# Tabletop sunlit botanical terrarium on East wall shelf
+		HD2DEnvironment.add_box(theme_root, Vector3(0.76, 0.10, 0.46), Vector3(3.30, 1.12, -1.05), wainscot)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.58, 0.50, 0.36), Vector3(3.30, 1.42, -1.05), terr_glass, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.12, 1.44, -1.05), Color("#78F298"), 0.55, 3.0)
+		_spawn_potted_fern_sprite(Vector3(-3.20, 0.32, 2.02), 0.92)
+		_spawn_potted_fern_sprite(Vector3(3.26, 0.32, -2.08), 0.86)
+	elif theme_key == "cartographer_studio":
+		# Framed Kindle Isles Expedition Chart Board with Glowing Amber Pins & Brass Tabletop Astrolabe!
+		var chart_parch := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.86, 0.79, 0.62), Vector3(2.0, 1.5, 1.0), 0.90, false)
+		var pin_glow := HD2DEnvironment.make_emissive_mat(Color("#FFD25A"), 1.35)
+		var blue_pin := HD2DEnvironment.make_emissive_mat(Color("#5AC8FF"), 1.25)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.64, 0.98, 0.08), Vector3(2.05, 1.98, -2.58), walnut)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.48, 0.82, 0.09), Vector3(2.05, 1.98, -2.55), chart_parch, false)
+		for pt in [Vector3(1.62, 2.12, -2.49), Vector3(2.05, 1.94, -2.49), Vector3(2.44, 2.08, -2.49)]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.08, 0.08, 0.06), pt, pin_glow, false)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.08, 0.08, 0.06), Vector3(2.18, 1.76, -2.49), blue_pin, false)
+		# Brass astrolabe ring stand on East wall ledge + rolled map tubes
+		HD2DEnvironment.add_box(theme_root, Vector3(0.16, 0.42, 0.16), Vector3(3.38, 0.96, -1.18), brass)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.46, 0.46, 0.08), Vector3(3.38, 1.34, -1.18), brass)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.22, 1.38, -1.18), Color("#80B8FF"), 0.58, 3.2)
+		for ti in range(3):
+			HD2DEnvironment.add_box(theme_root, Vector3(0.12, 0.64, 0.12), Vector3(3.38, 0.32, -0.45 + float(ti) * 0.18), pillow_cream)
+	elif theme_key == "hearth_bakery":
+		# Brick Baking Oven with Glowing Ember Grate & Wooden Pastry Display Rack of Amber-Berry Loaves!
+		var brick_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.68, 0.32, 0.22), Vector3(2.2, 2.0, 1.0), 0.88, true)
+		var ember_glow := HD2DEnvironment.make_emissive_mat(Color("#FF7A28"), 1.55)
+		var loaf_gold := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.86, 0.58, 0.24), Vector3.ONE, 0.82, false)
+		var jar_honey := HD2DEnvironment.make_emissive_mat(Color("#F6B838"), 0.72)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.52, 1.24, 0.58), Vector3(2.05, 1.48, -2.32), brick_red)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.74, 0.46, 0.10), Vector3(2.05, 1.32, -2.02), ember_glow, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.32, -1.78), Color("#FF9438"), 1.05, 4.4)
+		# East-wall wooden bakery shelf stacked with berry loaves & amber honey jars
+		HD2DEnvironment.add_box(theme_root, Vector3(0.42, 1.36, 1.48), Vector3(3.44, 0.68, -0.88), wainscot)
+		for lz in [-1.32, -0.88, -0.44]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.28, 0.18, 0.32), Vector3(3.38, 1.45, lz), loaf_gold)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.16, 0.22, 0.16), Vector3(3.38, 0.96, lz), jar_honey, false)
 
 	for fp in [Vector3(-3.26, 0.0, -2.18), Vector3(3.26, 0.0, 2.02)]:
 		var pot := MeshInstance3D.new()

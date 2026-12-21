@@ -178,6 +178,8 @@ func request_manual_switch(is_player: bool, target_party_index: int) -> bool:
 	if is_player:
 		if target_party_index < 0 or target_party_index >= GameState.party.size():
 			return false
+		if target_party_index == active.party_index:
+			return false
 		if bool(GameState.party[target_party_index].get("is_egg", false)):
 			return false
 		if int(GameState.party[target_party_index].get("hp", 0)) <= 0:

@@ -62,7 +62,7 @@ func _ready() -> void:
 	_refresh_all()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_shop()
@@ -190,6 +190,9 @@ func _build_ui() -> void:
 
 	var frame := PanelContainer.new()
 	frame.name = "BattleTowerShopFrame"
+	frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	frame.clip_contents = true
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
 	margin.add_child(frame)
@@ -216,6 +219,8 @@ func _build_ui() -> void:
 	title.name = "BattleTowerShopTitle"
 	title.text = "BATTLE TOWER · BP EXCHANGE"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(title, 7, Color("#FFE278"))
 	hdr.add_child(title)
 
@@ -279,6 +284,8 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.name = "BattleTowerShopStatus"
 	_status_lbl.text = "[W/S] Browse · [A/D] Category · [E/Enter] Exchange · [Esc] Back"
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(_status_lbl, 5, Color("#D6C8AE"))
 	vb.add_child(_status_lbl)
 
@@ -356,6 +363,9 @@ func _add_tm_row(tm_e: Dictionary) -> void:
 
 	var nm := Label.new()
 	nm.text = TMDistributionDB.format_tm_display_title(tm_e).to_upper()
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(nm, 6, Color("#F6EFE2") if unlocked else Color("#8E96A6"))
 	top.add_child(nm)
 
@@ -373,6 +383,9 @@ func _add_tm_row(tm_e: Dictionary) -> void:
 
 	var mv := MoveDatabase.get_move(str(tm_e.get("move_id", "")))
 	var sub := Label.new()
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.custom_minimum_size = Vector2(40.0, 0.0)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if unlocked:
 		var pwr_s := ("PWR %d" % mv.power) if (mv != null and mv.power > 0) else "STATUS"
 		var el_s := mv.element_type.to_upper() if mv != null else "NORMAL"
@@ -441,6 +454,9 @@ func _add_relic_row(rel_e: Dictionary) -> void:
 
 	var nm := Label.new()
 	nm.text = "%s  (BAG: %d)" % [str(rel_e["display_name"]).to_upper(), owned]
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(nm, 6, Color("#F6EFE2") if unlocked else Color("#8E96A6"))
 	top.add_child(nm)
 
@@ -455,6 +471,9 @@ func _add_relic_row(rel_e: Dictionary) -> void:
 	top.add_child(badge)
 
 	var sub := Label.new()
+	sub.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub.custom_minimum_size = Vector2(40.0, 0.0)
+	sub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	if unlocked:
 		sub.text = str(rel_e["desc"])
 		_style_label(sub, 5, Color("#B8C8DC"))
@@ -506,6 +525,9 @@ func _add_standard_bp_row(entry: Dictionary, cat_hint: String) -> void:
 
 	var nm := Label.new()
 	nm.text = "%s  (BAG: %d)" % [item_id.replace("_", " ").to_upper(), owned]
+	nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(nm, 6, Color("#F6EFE2"))
 	info.add_child(nm)
 

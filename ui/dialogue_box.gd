@@ -73,11 +73,16 @@ var _registered_active: bool = false
 
 func _ready() -> void:
 	layer = 72
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	_ensure_tree_and_styling()
 	visible = false
 
 
 func _exit_tree() -> void:
+	if _is_open and is_instance_valid(_locked_player):
+		_locked_player.set_movement_locked(false)
+	_locked_player = null
+	_is_open = false
 	_unregister_active()
 	_restore_hidden_hud_layers()
 

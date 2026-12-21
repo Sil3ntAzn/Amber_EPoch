@@ -118,7 +118,10 @@ static func get_species_texture(species_id: String) -> Texture2D:
 		_atlas_tex = load(DINO_ATLAS_PATH)
 
 	if _atlas_tex != null:
-		var slot: int = int(SPECIES_ATLAS_SLOTS.get(key, 0))
+		var slot: int = int(SPECIES_ATLAS_SLOTS.get(key, -1))
+		if slot < 0:
+			push_warning("[BW2SpriteAtlas] Missing standalone/ported sprite for '%s'; falling back to atlas slot 0." % key)
+			slot = 0
 		var region := AtlasTexture.new()
 		region.atlas = _atlas_tex
 		region.region = Rect2(slot * CELL_SIZE, 0, CELL_SIZE, CELL_SIZE)

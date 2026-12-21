@@ -177,7 +177,8 @@ func _build_ui() -> void:
 	var frame := PanelContainer.new()
 	frame.name = "RimwatchTrainingShopFrame"
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame.custom_minimum_size = Vector2(354.0, 214.0)
+	frame.custom_minimum_size = Vector2(360.0, 218.0)
+	frame.clip_contents = true
 	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(8, 6, true))
 	cc.add_child(frame)
 
@@ -197,6 +198,8 @@ func _build_ui() -> void:
 	var ttl := Label.new()
 	ttl.text = "RIMWATCH SUPER TRAINING & MINTS"
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ttl.clip_text = true
+	ttl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	ttl.add_theme_font_override("font", title_font)
 	ttl.add_theme_font_size_override("font_size", 9)
 	ttl.add_theme_color_override("font_color", Color("#F5EFE6"))
@@ -243,6 +246,8 @@ func _build_ui() -> void:
 	_status_lbl = Label.new()
 	_status_lbl.text = "Tune competitive Battle Tower squads without endless grinding!"
 	_status_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_status_lbl.clip_text = true
+	_status_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_status_lbl.add_theme_font_override("font", body_font)
 	_status_lbl.add_theme_font_size_override("font_size", 7)
 	_status_lbl.add_theme_color_override("font_color", Color("#C9B99B"))
@@ -298,13 +303,19 @@ func _refresh_wallet_and_list() -> void:
 
 		var n_lbl := Label.new()
 		n_lbl.text = "%s  (Owned: %d)" % [str(e["name"]), owned]
+		n_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		n_lbl.clip_text = true
+		n_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		n_lbl.add_theme_font_override("font", title_font)
-		n_lbl.add_theme_font_size_override("font_size", 8)
+		n_lbl.add_theme_font_size_override("font_size", 7)
 		n_lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
 		info.add_child(n_lbl)
 
 		var d_lbl := Label.new()
 		d_lbl.text = str(e["desc"])
+		d_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		d_lbl.custom_minimum_size = Vector2(40.0, 0.0)
+		d_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d_lbl.add_theme_font_override("font", body_font)
 		d_lbl.add_theme_font_size_override("font_size", 6)
 		d_lbl.add_theme_color_override("font_color", Color("#B8B0A0"))

@@ -166,9 +166,7 @@ func _ensure_scene_structure() -> void:
 	if ui_root == null:
 		ui_root = Control.new()
 		ui_root.name = "UIRoot"
-		ui_root.set_anchors_preset(Control.PRESET_TOP_LEFT)
-		ui_root.position = Vector2.ZERO
-		ui_root.size = Vector2(VIEW_W, VIEW_H)
+		ui_root.set_anchors_preset(Control.PRESET_FULL_RECT)
 		ui_root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cinema_hud.add_child(ui_root)

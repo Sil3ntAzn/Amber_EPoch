@@ -762,7 +762,7 @@ func _process(delta: float) -> void:
 			_body_lbl.visible_characters = int(_visible_chars)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not is_instance_valid(_dlg_layer):
 		return
 	if event.is_action_pressed("ui_cancel"):

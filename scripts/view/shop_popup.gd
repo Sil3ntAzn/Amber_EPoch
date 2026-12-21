@@ -364,7 +364,7 @@ func _exit_tree() -> void:
 		GameState.battle_points_changed.disconnect(_on_battle_points_changed)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
@@ -396,6 +396,7 @@ func _build_ui() -> void:
 	var panel := PanelContainer.new()
 	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.clip_contents = true
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
 	margin.add_child(panel)
 
@@ -413,15 +414,18 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = shop_title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 10, Color(1.0, 0.88, 0.42))
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(title, 8, Color(1.0, 0.88, 0.42))
 	header_hbox.add_child(title)
 
 	_wallet_label = Label.new()
 	_wallet_label.text = "WALLET: ₽0"
-	_style_label(_wallet_label, 9, Color(0.55, 0.96, 0.68))
+	_style_label(_wallet_label, 7, Color(0.55, 0.96, 0.68))
 	header_hbox.add_child(_wallet_label)
 
 	var close_btn := _make_button("CLOSE", Color(0.28, 0.13, 0.14), Color(0.88, 0.36, 0.36))
+	close_btn.custom_minimum_size = Vector2(36.0, 14.0)
 	close_btn.pressed.connect(close)
 	header_hbox.add_child(close_btn)
 
@@ -457,15 +461,22 @@ func _build_ui() -> void:
 	MesozoicUIStyle.style_scroll_container(scroll)
 	root_vbox.add_child(scroll)
 
+	var list_margin := MarginContainer.new()
+	list_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_margin.add_theme_constant_override("margin_right", 10)
+	scroll.add_child(list_margin)
+
 	_items_list = VBoxContainer.new()
 	_items_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_items_list.add_theme_constant_override("separation", 3)
-	scroll.add_child(_items_list)
+	list_margin.add_child(_items_list)
 
 	# Confirmation line
 	_confirm_label = Label.new()
 	_confirm_label.text = "Choose an item to purchase."
-	_style_label(_confirm_label, 7, Color(0.76, 0.86, 0.96))
+	_confirm_label.clip_text = true
+	_confirm_label.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(_confirm_label, 6, Color(0.76, 0.86, 0.96))
 	root_vbox.add_child(_confirm_label)
 
 
@@ -595,13 +606,18 @@ func _refresh_items() -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = "%s   (OWNED: %d)" % [item_name.to_upper(), owned]
-		_style_label(name_lbl, 8, Color(0.98, 0.94, 0.80))
+		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_lbl.clip_text = true
+		name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		_style_label(name_lbl, 7, Color(0.98, 0.94, 0.80))
 		info_vbox.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = desc
+		desc_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		desc_lbl.custom_minimum_size = Vector2(40.0, 0.0)
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_style_label(desc_lbl, 7, Color(0.75, 0.80, 0.88))
+		_style_label(desc_lbl, 6, Color(0.75, 0.80, 0.88))
 		info_vbox.add_child(desc_lbl)
 
 		var right_vbox := VBoxContainer.new()

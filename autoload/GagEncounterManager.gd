@@ -150,6 +150,7 @@ func mark_gag_flagged(gag_id: String, value: Variant = true, save_now: bool = fa
 
 func close_active_overlays() -> void:
 	if is_instance_valid(_active_dialogue_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_active_dialogue_layer)
 		_active_dialogue_layer.queue_free()
 	_active_dialogue_layer = null
 	if is_instance_valid(_active_dialogue_player):
@@ -184,7 +185,7 @@ func _process(delta: float) -> void:
 		_active_dialogue_lockout = maxf(0.0, _active_dialogue_lockout - delta)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if is_instance_valid(_active_dialogue_layer):
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
@@ -265,6 +266,9 @@ func show_ginkgo_echo_box(message: String = "", duration_sec: float = 3.2) -> Ca
 	if is_instance_valid(_active_echo_layer):
 		_active_echo_layer.queue_free()
 
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	var cl := CanvasLayer.new()
 	cl.name = "GinkgoEchoGuardBox"
 	cl.layer = 96
@@ -793,6 +797,9 @@ func show_ginkgo_nickname_reaction_banner(reaction_text: String, duration_sec: f
 	if is_instance_valid(_active_nickname_layer):
 		_active_nickname_layer.queue_free()
 
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	var cl := CanvasLayer.new()
 	cl.name = "GinkgoNicknameReactionLayer"
 	cl.layer = 98
@@ -859,6 +866,9 @@ func show_npc_reaction_banner(speaker: String, message: String, portrait_id: Str
 	if is_instance_valid(_active_nickname_layer):
 		_active_nickname_layer.queue_free()
 
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	var cl := CanvasLayer.new()
 	cl.name = "GagNPCReactionBannerLayer"
 	cl.layer = 96
@@ -972,6 +982,7 @@ func show_gag_dialogue(speaker: String, lines: PackedStringArray, portrait_id: S
 			on_finished.call()
 		return null
 	if is_instance_valid(_active_dialogue_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_active_dialogue_layer)
 		_active_dialogue_layer.queue_free()
 		_active_dialogue_layer = null
 
@@ -983,6 +994,9 @@ func show_gag_dialogue(speaker: String, lines: PackedStringArray, portrait_id: S
 	_active_dialogue_done_cb = on_finished
 	_active_dialogue_lockout = 0.12
 
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	var cl := CanvasLayer.new()
 	cl.name = "GagDialogueLayer"
 	cl.layer = 92
@@ -1048,6 +1062,7 @@ func dismiss_active_dialogue(run_callback: bool = false) -> void:
 	var cb := _active_dialogue_done_cb
 	_active_dialogue_done_cb = Callable()
 	if is_instance_valid(_active_dialogue_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_active_dialogue_layer)
 		_active_dialogue_layer.queue_free()
 	_active_dialogue_layer = null
 	if is_instance_valid(_active_echo_layer):
@@ -1071,6 +1086,7 @@ func _advance_gag_dialogue() -> void:
 	var cb := _active_dialogue_done_cb
 	_active_dialogue_done_cb = Callable()
 	if is_instance_valid(_active_dialogue_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_active_dialogue_layer)
 		_active_dialogue_layer.queue_free()
 	_active_dialogue_layer = null
 	if is_instance_valid(_active_dialogue_player):

@@ -99,47 +99,51 @@ func _build_ui() -> void:
 	add_child(_audio)
 
 	_scrim = ColorRect.new()
-	_scrim.position = Vector2(0, 448)
-	_scrim.size = Vector2(1280, 272)
+	_scrim.position = Vector2(0, 152)
+	_scrim.size = Vector2(384, 88)
+	_scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_scrim.color = Color(0.02, 0.03, 0.06, 0.0)
 	add_child(_scrim)
 
 	_box = PanelContainer.new()
-	_box.position = Vector2(68, 514)
-	_box.size = Vector2(1144, 198)
+	_box.position = Vector2(10, 174)
+	_box.size = Vector2(364, 62)
 	_box.modulate.a = 0.0
 	_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_box)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 18)
+	hbox.add_theme_constant_override("separation", 6)
 	_box.add_child(hbox)
 
 	_por_frame = Panel.new()
-	_por_frame.custom_minimum_size = Vector2(166, 166)
+	_por_frame.custom_minimum_size = Vector2(46, 46)
+	_por_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_por_frame.clip_contents = true
 	hbox.add_child(_por_frame)
 
 	_por_shadow = TextureRect.new()
-	_por_shadow.position = Vector2(4, 14)
-	_por_shadow.size = Vector2(166, 162)
+	_por_shadow.position = Vector2(2, 4)
+	_por_shadow.size = Vector2(42, 42)
 	_por_shadow.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_por_shadow.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_por_shadow.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_por_shadow.modulate = Color(0.02, 0.03, 0.06, 0.45)
 	_por_frame.add_child(_por_shadow)
 
 	_por = TextureRect.new()
-	_por.position = Vector2(0, 6.0)
-	_por.size = Vector2(166, 162)
+	_por.position = Vector2(2, 2.0)
+	_por.size = Vector2(42, 42)
 	_por.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_por.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_por.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_por_frame.add_child(_por)
 
 	_expr_box = Panel.new()
-	_expr_box.position = Vector2(122, 6)
-	_expr_box.size = Vector2(36, 28)
+	_expr_box.position = Vector2(32, 2)
+	_expr_box.size = Vector2(12, 10)
 	_expr_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_expr_box.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 2.0, 1.0, 2.0, 1.0))
+	_expr_box.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 1.0, 1.0, 1.0, 1.0))
 	_por_frame.add_child(_expr_box)
 
 	_expr_lbl = Label.new()
@@ -147,7 +151,7 @@ func _build_ui() -> void:
 	_expr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_expr_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_expr_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
-	_expr_lbl.add_theme_font_size_override("font_size", 15)
+	_expr_lbl.add_theme_font_size_override("font_size", 6)
 	_expr_box.add_child(_expr_lbl)
 
 	_body = RichTextLabel.new()
@@ -157,36 +161,39 @@ func _build_ui() -> void:
 	_body.scroll_active = false
 	var spaced_font: Font = ZoneBannerRibbon.get_dialogue_body_font()
 	_body.add_theme_font_override("normal_font", spaced_font)
-	_body.add_theme_font_size_override("normal_font_size", 23)
+	_body.add_theme_font_size_override("normal_font_size", 7)
 	_body.add_theme_color_override("default_color", Color("#f6f4ec"))
-	_body.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.65))
+	_body.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.72))
 	_body.add_theme_constant_override("shadow_offset_x", 1)
-	_body.add_theme_constant_override("shadow_offset_y", 2)
-	_body.add_theme_constant_override("line_separation", 8)
+	_body.add_theme_constant_override("shadow_offset_y", 1)
+	_body.add_theme_constant_override("line_separation", 2)
 	hbox.add_child(_body)
 
 	_plate = PanelContainer.new()
-	_plate.position = Vector2(266, 460)
-	_plate.custom_minimum_size = Vector2(180, 40)
+	_plate.position = Vector2(16, 152)
+	_plate.custom_minimum_size = Vector2(68, 15)
 	_plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(_plate)
 
 	var pbox := HBoxContainer.new()
-	pbox.add_theme_constant_override("separation", 10)
+	pbox.add_theme_constant_override("separation", 4)
 	_plate.add_child(pbox)
 
 	_plate_name = Label.new()
-	_plate_name.add_theme_font_size_override("font_size", 20)
+	_plate_name.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_plate_name.add_theme_font_size_override("font_size", 7)
 	pbox.add_child(_plate_name)
 
 	_plate_role = Label.new()
-	_plate_role.add_theme_font_size_override("font_size", 12)
+	_plate_role.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_plate_role.add_theme_font_size_override("font_size", 6)
 	_plate_role.add_theme_color_override("font_color", Color("#cfd6f0"))
 	pbox.add_child(_plate_role)
 
 	_page_lbl = Label.new()
-	_page_lbl.position = Vector2(1018, 668)
-	_page_lbl.add_theme_font_size_override("font_size", 12)
+	_page_lbl.position = Vector2(290, 218)
+	_page_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_page_lbl.add_theme_font_size_override("font_size", 6)
 	_page_lbl.add_theme_color_override("font_color", Color("#9aa4c8"))
 	add_child(_page_lbl)
 
@@ -202,15 +209,15 @@ func _build_ui() -> void:
 	_ff_lbl.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_ff_lbl.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_ff_lbl.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_ff_lbl.offset_left = -104.0
-	_ff_lbl.offset_right = -14.0
-	_ff_lbl.offset_top = -32.0
-	_ff_lbl.offset_bottom = -12.0
+	_ff_lbl.offset_left = -44.0
+	_ff_lbl.offset_right = -6.0
+	_ff_lbl.offset_top = -14.0
+	_ff_lbl.offset_bottom = -4.0
 	_ff_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_ff_lbl.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_ff_lbl.text = "» 2.5×"
 	_ff_lbl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
-	_ff_lbl.add_theme_font_size_override("font_size", 14)
+	_ff_lbl.add_theme_font_size_override("font_size", 6)
 	_ff_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	_ff_lbl.visible = false
 	arrow_host.add_child(_ff_lbl)
@@ -220,19 +227,20 @@ func _build_ui() -> void:
 	_arrow.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	_arrow.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	_arrow.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	_arrow.offset_left = -84.0
-	_arrow.offset_right = -12.0
-	_arrow.offset_top = -34.0
-	_arrow.offset_bottom = -12.0
-	_arrow_base_y = -12.0
+	_arrow.offset_left = -46.0
+	_arrow.offset_right = -6.0
+	_arrow.offset_top = -14.0
+	_arrow.offset_bottom = -4.0
+	_arrow_base_y = -4.0
 	_arrow.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_arrow.vertical_alignment = VERTICAL_ALIGNMENT_BOTTOM
 	_arrow.text = "[E] ▾"
-	_arrow.add_theme_font_size_override("font_size", 16)
+	_arrow.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_arrow.add_theme_font_size_override("font_size", 6)
 	_arrow.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_GOLD)
 	_arrow.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
 	_arrow.add_theme_constant_override("shadow_offset_x", 1)
-	_arrow.add_theme_constant_override("shadow_offset_y", 2)
+	_arrow.add_theme_constant_override("shadow_offset_y", 1)
 	_arrow.visible = false
 	arrow_host.add_child(_arrow)
 
@@ -240,15 +248,15 @@ func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String)
 	var c: Dictionary = characters.get(char_id, {"name": char_id.capitalize(), "role": "", "color": "#d8a84a", "voice_pitch": 1.0, "portrait": ""})
 	var accent := Color(str(c.get("color", "#d8a84a")))
 
-	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_box, 20.0, 16.0, MesozoicUIStyle.COL_AMBER_GOLD)
-	_plate.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 14.0, 6.0, 14.0, 6.0))
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_box, 8.0, 6.0, MesozoicUIStyle.COL_AMBER_GOLD)
+	_plate.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 6.0, 2.0, 6.0, 2.0))
 
-	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_por_frame, 4.0, MesozoicUIStyle.COL_AMBER_GOLD)
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_por_frame, 2.0, MesozoicUIStyle.COL_AMBER_GOLD)
 
 	var is_narrator := (char_id == "narrator" or str(c.get("name", "")) == "")
 	_por_frame.visible = not is_narrator
 	_plate.visible = not is_narrator
-	_plate.position.x = 84.0 if is_narrator else 266.0
+	_plate.position = Vector2(16.0 if is_narrator else 64.0, 152.0)
 	_plate_name.text = str(c.get("name", ""))
 	_plate_name.add_theme_color_override("font_color", accent)
 	_plate_role.text = str(c.get("role", ""))
@@ -362,15 +370,15 @@ func open_lines(lines: Array, animate_intro: bool = true) -> void:
 
 	if animate_intro and is_inside_tree():
 		_scrim.color.a = 0.0
-		_box.position.y = 514.0
+		_box.position.y = 176.0
 		_box.modulate.a = 0.0
 		var intro_tw := create_tween().set_parallel(true)
-		intro_tw.tween_property(_scrim, "color:a", 0.38, 0.18)
-		intro_tw.tween_property(_box, "position:y", 500.0, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		intro_tw.tween_property(_box, "modulate:a", 1.0, 0.14)
+		intro_tw.tween_property(_scrim, "color:a", 0.38, 0.16)
+		intro_tw.tween_property(_box, "position:y", 170.0, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		intro_tw.tween_property(_box, "modulate:a", 1.0, 0.12)
 	else:
 		_scrim.color.a = 0.38
-		_box.position.y = 500.0
+		_box.position.y = 170.0
 		_box.modulate.a = 1.0
 
 	_load_current_line()
@@ -455,7 +463,7 @@ func _begin_current_page() -> void:
 		_is_typing = false
 		_stop_typewriter_bleeps()
 		_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, -1))
-		_por.position.y = 6.0
+		_por.position.y = 2.0
 		advance_debounce_timer = BalanceConfig.get_active().dialogue_advance_debounce_sec
 		_input_lockout = advance_debounce_timer
 		if is_instance_valid(_ff_lbl):
@@ -544,12 +552,12 @@ func _open_choice_modal() -> void:
 	_choice_panel = PanelContainer.new()
 	_choice_panel.name = "DialogueChoiceModal"
 	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_choice_panel.position = Vector2(930.0, 488.0 - float(_pending_choices.size()) * 42.0)
-	_choice_panel.custom_minimum_size = Vector2(280.0, 44.0)
-	_choice_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(12, 10))
+	_choice_panel.position = Vector2(246.0, maxf(18.0, 162.0 - float(_pending_choices.size()) * 20.0))
+	_choice_panel.custom_minimum_size = Vector2(126.0, 22.0)
+	_choice_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(6, 5))
 	add_child(_choice_panel)
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 6)
+	vb.add_theme_constant_override("separation", 3)
 	_choice_panel.add_child(vb)
 	for ci in range(_pending_choices.size()):
 		var b := Button.new()
@@ -557,7 +565,7 @@ func _open_choice_modal() -> void:
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		b.focus_mode = Control.FOCUS_NONE
 		b.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
-		b.add_theme_font_size_override("font_size", 16)
+		b.add_theme_font_size_override("font_size", 7)
 		var cap_ci := ci
 		b.pressed.connect(func() -> void: _confirm_choice(cap_ci))
 		vb.add_child(b)
@@ -591,7 +599,7 @@ func _show_continue_chevron() -> void:
 	_arrow.visible = true
 	_chevron_bob_t = 0.0
 	_arrow.offset_bottom = _arrow_base_y
-	_arrow.offset_top = _arrow_base_y - 22.0
+	_arrow.offset_top = _arrow_base_y - 10.0
 	_arrow.modulate.a = 1.0
 
 
@@ -665,7 +673,7 @@ func _process(delta: float) -> void:
 		_body.visible_characters = next_vis
 		_swap_expression_mood(CharacterArchetypeRegistry.get_mood_for_char_count(_active_parsed_line, next_vis))
 		_talk_step += 1
-		_por.position.y = 3.5 if (_talk_step % 4 < 2) else 6.0
+		_por.position.y = 1.0 if (_talk_step % 4 < 2) else 2.0
 		var ch := page[maxi(0, next_vis - 1)]
 		if _talk_step % 3 == 1 and ch != " ":
 			if is_instance_valid(_audio) and _audio.stream != null:
@@ -686,9 +694,9 @@ func _process(delta: float) -> void:
 		# Gently bob & pulse golden amber ▾ advance triangle ONLY once the current line is fully revealed
 		if is_instance_valid(_arrow) and _arrow.visible:
 			_chevron_bob_t += delta
-			var bob := sin(_chevron_bob_t * 5.6) * 2.5
+			var bob := sin(_chevron_bob_t * 5.6) * 1.2
 			_arrow.offset_bottom = _arrow_base_y + bob
-			_arrow.offset_top = _arrow_base_y - 22.0 + bob
+			_arrow.offset_top = _arrow_base_y - 10.0 + bob
 			_arrow.modulate.a = 0.72 + 0.28 * (0.5 + 0.5 * sin(_chevron_bob_t * 5.6))
 
 
@@ -720,7 +728,7 @@ func simulate_confirm_input() -> String:
 	return "advanced" if _is_open else "closed"
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _is_open:
 		return
 	if _choice_open and event is InputEventKey:

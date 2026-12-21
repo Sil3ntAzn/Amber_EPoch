@@ -512,8 +512,8 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	## Sleek Obsidian & Hammered-Gold Trainer Name & Avatar Picker (pre-filled with "Aurora")
 	_id_holder = Control.new()
 	_id_holder.name = "TrainerPickerHolder"
-	_id_holder.position = Vector2(138.0, 14.0)
-	_id_holder.size = Vector2(228.0, 152.0)
+	_id_holder.position = Vector2(142.0, 14.0)
+	_id_holder.size = Vector2(228.0, 138.0)
 	_id_holder.visible = false
 	_id_holder.z_index = 20
 	parent.add_child(_id_holder)
@@ -536,12 +536,12 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	margin.size = _id_holder.size
 	margin.add_theme_constant_override("margin_left", 12)
 	margin.add_theme_constant_override("margin_right", 12)
-	margin.add_theme_constant_override("margin_top", 8)
-	margin.add_theme_constant_override("margin_bottom", 8)
+	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_bottom", 6)
 	_id_holder.add_child(margin)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 3)
+	vbox.add_theme_constant_override("separation", 2)
 	margin.add_child(vbox)
 
 	var header := Label.new()
@@ -563,7 +563,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	_male_btn = _make_gold_button("MALE", false)
 	_male_btn.name = "SelectMaleButton"
 	_male_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_male_btn.custom_minimum_size = Vector2(0.0, 16.0)
+	_male_btn.custom_minimum_size = Vector2(0.0, 14.0)
 	_male_btn.pressed.connect(select_gender.bind("male", true))
 	style_row.add_child(_male_btn)
 	_prev_style_btn = _male_btn
@@ -571,7 +571,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	_female_btn = _make_gold_button("FEMALE", false)
 	_female_btn.name = "SelectFemaleButton"
 	_female_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_female_btn.custom_minimum_size = Vector2(0.0, 16.0)
+	_female_btn.custom_minimum_size = Vector2(0.0, 14.0)
 	_female_btn.pressed.connect(select_gender.bind("female", true))
 	style_row.add_child(_female_btn)
 	_next_style_btn = _female_btn
@@ -582,10 +582,10 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	_style_label(_avatar_style_label, 5, COL_MUTED_GOLD, Color(0.03, 0.03, 0.05, 0.92), 1)
 	vbox.add_child(_avatar_style_label)
 
-	# Live Overworld Walk Sprite Preview Badge (bottom-left of spotlight so player verifies 1:1 sprite match!)
+	# Live Overworld Walk Sprite Preview Badge (clear above nameplate & beside spotlight!)
 	_overworld_preview_panel = PanelContainer.new()
 	_overworld_preview_panel.name = "OverworldSpritePreviewBadge"
-	_overworld_preview_panel.position = Vector2(90.0, 112.0)
+	_overworld_preview_panel.position = Vector2(92.0, 102.0)
 	_overworld_preview_panel.custom_minimum_size = Vector2(40.0, 44.0)
 	_overworld_preview_panel.visible = false
 	_overworld_preview_panel.z_index = 22
@@ -651,13 +651,13 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	for preset_name in QUICK_NAME_PRESETS:
 		var p_btn := _make_gold_button(preset_name, false)
 		p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		p_btn.custom_minimum_size = Vector2(0.0, 15.0)
+		p_btn.custom_minimum_size = Vector2(0.0, 13.0)
 		p_btn.pressed.connect(_apply_quick_name.bind(preset_name))
 		preset_row.add_child(p_btn)
 
 	# 4. Compact Ruleset Toggle
 	_ruleset_btn = _make_gold_button("RULESET: STANDARD", false)
-	_ruleset_btn.custom_minimum_size = Vector2(0.0, 15.0)
+	_ruleset_btn.custom_minimum_size = Vector2(0.0, 14.0)
 	_ruleset_btn.pressed.connect(_toggle_ruleset)
 	vbox.add_child(_ruleset_btn)
 
@@ -668,7 +668,7 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 
 	# 5. Primary Hammered-Gold Confirm Button
 	_confirm_id_btn = _make_gold_button("BEGIN JOURNEY  ▶", true)
-	_confirm_id_btn.custom_minimum_size = Vector2(0.0, 17.0)
+	_confirm_id_btn.custom_minimum_size = Vector2(0.0, 16.0)
 	_confirm_id_btn.pressed.connect(confirm_trainer_id)
 	vbox.add_child(_confirm_id_btn)
 

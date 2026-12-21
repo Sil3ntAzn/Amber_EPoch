@@ -130,8 +130,8 @@ func refresh_haxorus_state() -> void:
 	if is_instance_valid(haxorus_light):
 		haxorus_light.visible = active
 	if is_instance_valid(haxorus_area):
-		haxorus_area.monitoring = active
-		haxorus_area.monitorable = active
+		haxorus_area.set_deferred("monitoring", active)
+		haxorus_area.set_deferred("monitorable", active)
 
 
 func interact_shiny_haxorus(do_scene_change: bool = false) -> Dictionary:

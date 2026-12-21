@@ -180,7 +180,7 @@ static func get_manifest_entry(species_or_fusion_id: String) -> Dictionary:
 					"key": k,
 					"species_id": k,
 					"sprite": direct_base,
-					"icon": direct_icon if ResourceLoader.exists(direct_icon) else "",
+					"icon": direct_icon if ResourceLoader.exists(direct_icon) else direct_base,
 					"shiny_sprite": sh_direct if (not sh_direct.is_empty() and ResourceLoader.exists(sh_direct)) else "",
 					"alts": [],
 				}

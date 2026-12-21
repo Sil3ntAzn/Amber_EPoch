@@ -264,8 +264,8 @@ func refresh_ruin_volcarona() -> bool:
 	if is_instance_valid(volcarona_light):
 		volcarona_light.visible = vis
 	if is_instance_valid(volcarona_area):
-		volcarona_area.monitoring = vis
-		volcarona_area.monitorable = vis
+		volcarona_area.set_deferred("monitoring", vis)
+		volcarona_area.set_deferred("monitorable", vis)
 	return vis
 
 

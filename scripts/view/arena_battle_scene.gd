@@ -3575,6 +3575,7 @@ func _on_battle_defeat(wiped: bool) -> void:
 		_awaiting_faint_switch = true
 		if is_instance_valid(pb_engine):
 			pb_engine.battle_active = false
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
 		_set_log("%s fainted! Choose your next partner!" % player_battler.display_name)
 		return
@@ -3586,9 +3587,33 @@ func _on_battle_defeat(wiped: bool) -> void:
 		_switch_to_party_member(next_idx)
 
 
+func _get_active_player_party_indices() -> Array[int]:
+	var active_indices: Array[int] = []
+	if is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		for pf in pb_engine.player_fighters:
+			if is_instance_valid(pf) and is_instance_valid(pf.battler) and pf.battler.party_index >= 0 and pf.battler.hp > 0:
+				if not active_indices.has(pf.battler.party_index):
+					active_indices.append(pf.battler.party_index)
+	if active_indices.is_empty() and _active_party_idx >= 0:
+		active_indices.append(_active_party_idx)
+	return active_indices
+
+
+func _is_party_index_currently_active(p_idx: int) -> bool:
+	if p_idx < 0:
+		return false
+	return _get_active_player_party_indices().has(p_idx)
+
+
 func _switch_to_party_member(new_idx: int) -> void:
 	if new_idx < 0 or new_idx >= GameState.party.size():
 		return
+	if is_instance_valid(pb_engine) and pb_engine.is_doubles():
+		var focused_f := pb_engine.get_focused_player_fighter()
+		for pf in pb_engine.player_fighters:
+			if pf != focused_f and is_instance_valid(pf) and is_instance_valid(pf.battler) and pf.battler.party_index == new_idx and pf.battler.hp > 0:
+				_set_log("%s is already fighting in the other slot!" % pf.battler.display_name)
+				return
 	_awaiting_faint_switch = false
 	_active_party_idx = new_idx
 	player_battler.party_index = new_idx
@@ -3605,6 +3630,7 @@ func _switch_to_party_member(new_idx: int) -> void:
 	battle_hud.bind_player_battler(player_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	_check_battle_entry_primal_reversions(true, false)
@@ -3678,6 +3704,7 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
@@ -3742,6 +3769,7 @@ func _open_tactical_swap_wheel() -> void:
 	if GameState.party.size() <= 1:
 		_set_log("No other party members available to switch!")
 		return
+	tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 	tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler)
 
 
@@ -3817,6 +3845,9 @@ func cycle_to_next_healthy_bench_creature() -> bool:
 func _on_tactical_swap_selected(target_idx: int) -> void:
 	if _battle_over:
 		return
+	if _is_party_index_currently_active(target_idx):
+		_set_log("That partner is already active on the field!")
+		return
 	if _awaiting_faint_switch:
 		_switch_to_party_member(target_idx)
 		return
@@ -3828,6 +3859,8 @@ func _on_tactical_swap_selected(target_idx: int) -> void:
 		_used_tactical_swap_this_battle = true
 		if is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter()):
 			pb_engine.start_slot_switch_cooldown(pb_engine.get_focused_player_fighter())
+		if is_instance_valid(tactical_swap_wheel):
+			tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 		_rebuild_bench_switch_strip()
 
 
@@ -3836,10 +3869,13 @@ func _on_switch_pressed() -> void:
 		_set_log("No other party members available to switch!")
 		return
 	if is_instance_valid(tactical_swap_wheel):
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
 		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler)
 		return
 	for offset in range(1, GameState.party.size()):
 		var candidate := (_active_party_idx + offset) % GameState.party.size()
+		if _is_party_index_currently_active(candidate):
+			continue
 		if bool(GameState.party[candidate].get("is_egg", false)):
 			continue
 		if int(GameState.party[candidate].get("hp", 0)) > 0:
@@ -5542,10 +5578,11 @@ func throw_capture_orb(preferred_orb_id: String = "") -> void:
 
 var _preferred_throw_orb_id: String = ""
 var _capture_throw_in_progress: bool = false
+var _capture_completed_this_battle: bool = false
 
 
 func _on_catch_orb_pressed() -> void:
-	if _capture_throw_in_progress or is_instance_valid(active_capture_sequence):
+	if _capture_throw_in_progress or _capture_completed_this_battle or is_instance_valid(active_capture_sequence):
 		return
 	var can_stun_catch := is_enemy_stunned_for_catch and stun_to_catch_timer > 0.0 and enemy_battler != null
 	if enemy_battler == null or (not can_stun_catch and (_battle_over or enemy_battler.hp <= 0)):
@@ -5754,6 +5791,10 @@ func _on_catch_orb_pressed() -> void:
 		if AudioManager != null:
 			AudioManager.play_catch_sfx("ball_throw")
 
+	if _capture_completed_this_battle:
+		_capture_throw_in_progress = false
+		return
+	_capture_completed_this_battle = true
 	var res := GameState.add_caught_creature(caught_mon, false)
 	var capture_flag_id := str(_battle_context.get("flag_on_capture", "")).strip_edges()
 	if not capture_flag_id.is_empty():
@@ -6420,6 +6461,9 @@ func _trigger_bench_shortcut(bench_slot_index: int) -> bool:
 
 func _on_bench_slot_clicked(target_idx: int) -> void:
 	if _battle_over or target_idx < 0 or target_idx >= GameState.party.size():
+		return
+	if _is_party_index_currently_active(target_idx):
+		_set_log("That partner is already active on the field!")
 		return
 	if int(GameState.party[target_idx].get("hp", 0)) <= 0:
 		return

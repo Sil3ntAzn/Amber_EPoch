@@ -110,7 +110,7 @@ func _ready() -> void:
 	_refresh_all()
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_popup()
@@ -304,16 +304,22 @@ func _build_ui() -> void:
 
 	var panel := PanelContainer.new()
 	panel.name = "MartBasaltFrame"
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	panel.clip_contents = true
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 6, false))
 	margin.add_child(panel)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 3)
 	panel.add_child(vbox)
 
 	# Header
 	var header := HBoxContainer.new()
-	header.add_theme_constant_override("separation", 5)
+	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_theme_constant_override("separation", 4)
 	vbox.add_child(header)
 
 	var mart_ico := TextureRect.new()
@@ -328,24 +334,45 @@ func _build_ui() -> void:
 	var title := Label.new()
 	title.text = shop_title
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
+	title.clip_text = true
+	title.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(title, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)
 
 	_tier_lbl = Label.new()
-	_style_label(_tier_lbl, 6, MesozoicUIStyle.COL_AMBER_GOLD)
+	_style_label(_tier_lbl, 5, MesozoicUIStyle.COL_AMBER_GOLD)
 	header.add_child(_tier_lbl)
 
 	_wallet_lbl = Label.new()
-	_style_label(_wallet_lbl, 6, MesozoicUIStyle.COL_EMERALD_OK)
+	_style_label(_wallet_lbl, 5, MesozoicUIStyle.COL_EMERALD_OK)
 	header.add_child(_wallet_lbl)
 
 	var close_btn := _make_btn("CLOSE", Color("#331919"), MesozoicUIStyle.COL_DANGER_CRIMSON)
-	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 6, false, true)
+	close_btn.custom_minimum_size = Vector2(36.0, 13.0)
+	var close_sb := StyleBoxFlat.new()
+	close_sb.bg_color = Color("#34181A")
+	close_sb.border_color = Color("#C8524A")
+	close_sb.set_border_width_all(1)
+	close_sb.content_margin_left = 5
+	close_sb.content_margin_right = 5
+	close_sb.content_margin_top = 1
+	close_sb.content_margin_bottom = 1
+	close_sb.anti_aliasing = false
+	var close_hov := close_sb.duplicate() as StyleBoxFlat
+	close_hov.bg_color = Color("#4C2024")
+	close_hov.border_color = Color("#FF7A70")
+	close_btn.add_theme_stylebox_override("normal", close_sb)
+	close_btn.add_theme_stylebox_override("hover", close_hov)
+	close_btn.add_theme_stylebox_override("focus", close_hov)
+	close_btn.add_theme_stylebox_override("pressed", close_sb)
+	close_btn.add_theme_font_size_override("font_size", 5)
+	close_btn.add_theme_color_override("font_color", Color("#F8E6E0"))
 	close_btn.pressed.connect(close_popup)
 	header.add_child(close_btn)
 
-	# Mode tabs: BUY / SELL / BP EXCHANGE
+	# Mode tabs: BUY / SELL / BP EXCHANGE + Qty selector (x1 | x5 | x10) cleanly aligned right
 	var mode_row := HBoxContainer.new()
+	mode_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	mode_row.add_theme_constant_override("separation", 3)
 	vbox.add_child(mode_row)
 	for i in range(MODES.size()):
@@ -356,8 +383,26 @@ func _build_ui() -> void:
 		mode_row.add_child(b)
 		_mode_btns.append(b)
 
-	# Icon-backed Buy category sub-tabs
+	var qty_sep := ColorRect.new()
+	qty_sep.custom_minimum_size = Vector2(1.0, 12.0)
+	qty_sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	qty_sep.color = MesozoicUIStyle.COL_BRONZE_BORDER
+	mode_row.add_child(qty_sep)
+
+	_qty_btns.clear()
+	for qi in range(BUY_QUANTITIES.size()):
+		var qv := BUY_QUANTITIES[qi]
+		var qb := _make_btn("x%d" % qv, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
+		qb.name = "BuyQtyBtn_x%d" % qv
+		qb.custom_minimum_size = Vector2(22.0, 14.0)
+		var cap_qi := qi
+		qb.pressed.connect(func() -> void: set_buy_quantity_index(cap_qi))
+		mode_row.add_child(qb)
+		_qty_btns.append(qb)
+
+	# Icon-backed Buy category sub-tabs (cleanly fits 6 categories with zero crowding!)
 	_cat_bar = HBoxContainer.new()
+	_cat_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_cat_bar.add_theme_constant_override("separation", 2)
 	vbox.add_child(_cat_bar)
 	var cat_icons: Dictionary = {
@@ -370,11 +415,11 @@ func _build_ui() -> void:
 	}
 	for c_i in range(BUY_CATEGORIES.size()):
 		var cat_lbl := BUY_CATEGORIES[c_i]
-		var display_cat := "BALLS" if cat_lbl == "ORBS" else cat_lbl
+		var display_cat := "BALLS" if cat_lbl == "ORBS" else ("MEDS" if cat_lbl == "RECOVERY" else cat_lbl)
 		var cb := _make_btn(display_cat, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
 		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		if cat_lbl == "ORBS":
-			cb.icon = PokeBallDatabase.get_ball_icon("poke_ball", 9, false)
+			cb.icon = PokeBallDatabase.get_ball_icon("poke_ball", 8, false)
 		else:
 			cb.icon = HD2DMenuIcons.get_menu_icon(str(cat_icons.get(cat_lbl, "bag")), MesozoicUIStyle.COL_AMBER_GOLD)
 		cb.expand_icon = false
@@ -383,28 +428,11 @@ func _build_ui() -> void:
 		_cat_bar.add_child(cb)
 		_cat_btns.append(cb)
 
-	# Quantity Selector Strip (x1 | x5 | x10) anchored right beside categories
-	var qty_sep := ColorRect.new()
-	qty_sep.custom_minimum_size = Vector2(1.0, 12.0)
-	qty_sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	qty_sep.color = MesozoicUIStyle.COL_BRONZE_BORDER
-	_cat_bar.add_child(qty_sep)
-
-	_qty_btns.clear()
-	for qi in range(BUY_QUANTITIES.size()):
-		var qv := BUY_QUANTITIES[qi]
-		var qb := _make_btn("x%d" % qv, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
-		qb.name = "BuyQtyBtn_x%d" % qv
-		qb.custom_minimum_size = Vector2(22.0, 14.0)
-		var cap_qi := qi
-		qb.pressed.connect(func() -> void: set_buy_quantity_index(cap_qi))
-		_cat_bar.add_child(qb)
-		_qty_btns.append(qb)
-
 	# Recessed Basalt Scrollable Listing Tray
 	var list_tray := PanelContainer.new()
 	list_tray.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	list_tray.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	list_tray.clip_contents = true
 	list_tray.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 4, MesozoicUIStyle.COL_BRONZE_DIM))
 	vbox.add_child(list_tray)
 
@@ -422,7 +450,9 @@ func _build_ui() -> void:
 
 	_feedback_lbl = Label.new()
 	_feedback_lbl.text = "[W/S] Browse  •  [A/D] Mode  •  [TAB] Qty (x1/x5/x10)  •  [E/Enter] Buy"
-	_style_label(_feedback_lbl, 6, MesozoicUIStyle.COL_MUTED_SAND)
+	_feedback_lbl.clip_text = true
+	_feedback_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(_feedback_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND)
 	vbox.add_child(_feedback_lbl)
 
 
@@ -443,6 +473,7 @@ func _refresh_all() -> void:
 	for i in range(_cat_btns.size()):
 		MesozoicUIStyle.style_bronze_button(_cat_btns[i], pixel_font, 5, i == _cat_idx)
 	for i in range(_qty_btns.size()):
+		_qty_btns[i].visible = (_mode_idx == 0)
 		MesozoicUIStyle.style_bronze_button(_qty_btns[i], pixel_font, 5, i == _buy_qty_idx)
 
 	if _list_box == null:
@@ -527,12 +558,12 @@ func _populate_buy_list(trials: int) -> void:
 		var name_lbl := Label.new()
 		var disp := PokeBallDatabase.get_display_name(item_id).to_upper() if PokeBallDatabase.is_ball_item(item_id) else item_id.replace("_", " ").to_upper()
 		name_lbl.text = "%s  (BAG: %d)" % [disp, owned]
-		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.54, 0.58, 0.66))
+		_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.54, 0.58, 0.66))
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = str(entry["desc"]) if unlocked else "LOCKED — Clear %d Crest(s) to unlock." % req
-		_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.68, 0.44, 0.44))
+		_configure_row_desc_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.68, 0.44, 0.44))
 		info.add_child(desc_lbl)
 
 		var price_txt := ("T%d LOCK" % req if not unlocked else ("%dx %s" % [eff_qty, GameState.format_pokedollars(total_cost)] if eff_qty > 1 else GameState.format_pokedollars(total_cost)))
@@ -591,7 +622,7 @@ func _populate_buy_list(trials: int) -> void:
 
 			var name_lbl := Label.new()
 			name_lbl.text = TMDistributionDB.format_tm_display_title(tm_e).to_upper()
-			_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+			_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
 			title_row.add_child(name_lbl)
 
 			if already_owned:
@@ -599,7 +630,7 @@ func _populate_buy_list(trials: int) -> void:
 
 			var desc_lbl := Label.new()
 			desc_lbl.text = _format_tm_shop_desc(tm_e) if unlocked else "%s — Advance story / earn Crests to unlock." % lock_txt
-			_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
+			_configure_row_desc_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
 			info.add_child(desc_lbl)
 
 			var btn_txt := "OWNED" if already_owned else (lock_txt.replace("LOCKED · ", "") if not unlocked else GameState.format_pokedollars(unit_price))
@@ -647,7 +678,7 @@ func _append_shop_relic_rows(cur_act: int, trials: int, buy_qty: int) -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = "%s  (BAG: %d)" % [str(rel_e["display_name"]).to_upper(), owned]
-		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
 		title_row.add_child(name_lbl)
 
 		var cat_pill := PanelContainer.new()
@@ -662,7 +693,7 @@ func _append_shop_relic_rows(cur_act: int, trials: int, buy_qty: int) -> void:
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = str(rel_e["desc"]) if unlocked else "%s — Advance story / earn Crests to unlock." % lock_txt
-		_style_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
+		_configure_row_desc_label(desc_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND if unlocked else Color(0.76, 0.46, 0.44))
 		info.add_child(desc_lbl)
 
 		var btn_txt := lock_txt.replace("LOCKED · ", "") if not unlocked else ("%dx %s" % [eff_qty, GameState.format_pokedollars(total_cost)] if eff_qty > 1 else GameState.format_pokedollars(total_cost))
@@ -701,9 +732,8 @@ func _populate_sell_list() -> void:
 		hbox.add_child(_make_item_icon_rect(item_id, "TREASURE", true))
 
 		var lbl := Label.new()
-		lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		lbl.text = "%s  x%d   (+%s each)" % [item_id.replace("_", " ").to_upper(), qty, GameState.format_pokedollars(sell_val)]
-		_style_label(lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
+		_configure_row_title_label(lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 		hbox.add_child(lbl)
 
 		var sell_btn := _make_btn("SELL +%s" % GameState.format_pokedollars(sell_val), Color("#2E1F10"), MesozoicUIStyle.COL_AMBER_GOLD)
@@ -747,12 +777,12 @@ func _populate_bp_list() -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = "%s  (BAG: %d)" % [str(rel_e["display_name"]).to_upper(), owned]
-		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = str(rel_e["desc"]) if unlocked else "%s — Reach milestone to unlock." % lock_txt
-		_style_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
+		_configure_row_desc_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
 		info.add_child(desc_lbl)
 
 		var btn := _make_btn(
@@ -789,12 +819,12 @@ func _populate_bp_list() -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = "%s  (BAG: %d)" % [item_id.replace("_", " ").to_upper(), owned]
-		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
+		_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT)
 		info.add_child(name_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = str(entry["desc"])
-		_style_label(desc_lbl, 5, Color("#A8C4DC"))
+		_configure_row_desc_label(desc_lbl, 5, Color("#A8C4DC"))
 		info.add_child(desc_lbl)
 
 		var btn := _make_btn(
@@ -840,14 +870,14 @@ func _populate_bp_list() -> void:
 
 		var name_lbl := Label.new()
 		name_lbl.text = TMDistributionDB.format_tm_display_title(tm_e).to_upper()
-		_style_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
+		_configure_row_title_label(name_lbl, 6, MesozoicUIStyle.COL_CREAM_TEXT if unlocked else Color(0.52, 0.56, 0.64))
 		title_row.add_child(name_lbl)
 		if is_tm_owned:
 			title_row.add_child(_make_owned_badge())
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = _format_tm_shop_desc(tm_e) if unlocked else "%s — Reach milestone to unlock." % lock_txt
-		_style_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
+		_configure_row_desc_label(desc_lbl, 5, Color("#A8C4DC") if unlocked else Color(0.76, 0.46, 0.44))
 		info.add_child(desc_lbl)
 
 		var btn_txt := "OWNED" if is_tm_owned else (lock_txt.replace("LOCKED · ", "") if not unlocked else "%d BP" % bp_cost)
@@ -897,6 +927,8 @@ func _buy_bp_exchange_item(item_id: String, bp_cost: int) -> void:
 
 func _make_row_panel(unlocked: bool) -> PanelContainer:
 	var p := PanelContainer.new()
+	p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	p.clip_contents = true
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	p.add_theme_stylebox_override(
 		"panel",
@@ -905,6 +937,20 @@ func _make_row_panel(unlocked: bool) -> PanelContainer:
 	if not unlocked:
 		p.modulate = Color(0.76, 0.78, 0.84, 0.92)
 	return p
+
+
+func _configure_row_title_label(lbl: Label, size: int, color: Color) -> void:
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.clip_text = true
+	lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_label(lbl, size, color)
+
+
+func _configure_row_desc_label(lbl: Label, size: int, color: Color) -> void:
+	lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	lbl.custom_minimum_size = Vector2(40.0, 0.0)
+	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_label(lbl, size, color)
 
 
 func _make_btn(label_text: String, bg: Color, border: Color) -> Button:

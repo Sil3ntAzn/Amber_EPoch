@@ -3376,6 +3376,8 @@ var recent_story_events: Array[String] = []
 var _transition_layer: CanvasLayer = null
 var _transition_fade: ColorRect = null
 var _is_transitioning: bool = false
+var _is_launching_battle: bool = false
+var _next_creature_uid: int = 1
 
 # --- White-Out & Respawn Tracking ---
 var last_heal_scene_path: String = ""
@@ -3532,6 +3534,7 @@ func create_creature(species_id: String, level: int = 5, nature_id: String = "")
 		default_ab = str((sp["abilities"] as Array)[0]).strip_edges().to_lower()
 
 	var member: Dictionary = {
+		"uid": _generate_creature_uid(key),
 		"species_id": key,
 		"current_form_id": form_id,
 		"display_name": str(sp.get("display_name", key.capitalize())),
@@ -5304,9 +5307,32 @@ func get_typewriter_cps() -> float:
 	return TrainerSettings.get_typewriter_cps()
 
 
+func _generate_creature_uid(species_id: String = "") -> String:
+	_next_creature_uid += 1
+	return "%s_%d_%d" % [species_id.strip_edges().to_lower(), Time.get_ticks_usec(), _next_creature_uid]
+
+
+func _has_creature_uid(uid: String) -> bool:
+	var clean_uid := uid.strip_edges()
+	if clean_uid.is_empty():
+		return false
+	for m in party:
+		if str((m as Dictionary).get("uid", "")) == clean_uid:
+			return true
+	for b in storage_box:
+		if str((b as Dictionary).get("uid", "")) == clean_uid:
+			return true
+	return false
+
+
 func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 	var mon: Dictionary = entry.duplicate(true)
 	var sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
+	var existing_uid := str(mon.get("uid", "")).strip_edges()
+	if existing_uid.is_empty():
+		mon["uid"] = _generate_creature_uid(sp_id)
+	else:
+		mon["uid"] = existing_uid
 	var norm_form_id := str(mon.get("current_form_id", "")).strip_edges().to_lower()
 	if DeoxysFormDB.is_deoxys_species_id(sp_id) or DeoxysFormDB.FORM_ORDER.has(norm_form_id):
 		norm_form_id = DeoxysFormDB.normalize_form_id(norm_form_id if not norm_form_id.is_empty() else sp_id)
@@ -9782,6 +9808,17 @@ func is_species_registered(species_id: String) -> bool:
 
 func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> Dictionary:
 	var mon: Dictionary = _normalize_creature_dict(creature_data)
+	var mon_uid := str(mon.get("uid", "")).strip_edges()
+	if not mon_uid.is_empty() and _has_creature_uid(mon_uid):
+		return {
+			"ok": false,
+			"reason": "duplicate_uid",
+			"destination": "",
+			"index": -1,
+			"was_new_species": false,
+			"granted_cosmic_meteorite": false,
+			"granted_legendary_items": [],
+		}
 	var was_new_species := not is_species_caught(str(mon.get("species_id", "")))
 	var destination: String = ""
 	var idx: int = -1
@@ -13130,6 +13167,9 @@ func transition_to_scene(target_scene_path: String, spawn_id: String = "", fade_
 
 
 func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_scene_path: String = "res://scenes/arena_battle.tscn") -> void:
+	if _is_launching_battle:
+		return
+	_is_launching_battle = true
 	var scene_path := ""
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null:
 		scene_path = get_tree().current_scene.scene_file_path
@@ -13166,6 +13206,7 @@ func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_
 			ov.queue_free()
 
 	await transition_to_scene(battle_scene_path, "")
+	_is_launching_battle = false
 
 
 func play_battle_transition(battle_context: Dictionary, duration_sec: float = 0.65) -> BattleTransitionOverlay:
@@ -13178,6 +13219,7 @@ func play_battle_transition(battle_context: Dictionary, duration_sec: float = 0.
 
 
 func return_from_battle(outcome: String = "win", fallback_scene_path: String = "res://scenes/overworld/basalt_haven.tscn") -> void:
+	_is_launching_battle = false
 	pending_battle_context.clear()
 	pending_legendary_id = ""
 	pending_legendary_level = 75

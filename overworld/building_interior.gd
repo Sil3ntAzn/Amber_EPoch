@@ -174,6 +174,35 @@ func _ready() -> void:
 	interior_ready.emit(interior_preset)
 
 
+var _active_story_dlg: HD2DDialogueBox = null
+var _residence_partner: AmbientTownCreature = null
+
+
+func _connect_story_npc_dialogues(root_node: Node) -> void:
+	if root_node == null:
+		return
+	for ch in root_node.get_children():
+		if ch is StoryNPC:
+			var sn := ch as StoryNPC
+			if not sn.dialogue_emitted.is_connected(_on_interior_story_npc_dialogue):
+				sn.dialogue_emitted.connect(_on_interior_story_npc_dialogue)
+		_connect_story_npc_dialogues(ch)
+
+
+func _on_interior_story_npc_dialogue(speaker_name: String, lines: Array[String]) -> void:
+	if lines.is_empty() or DisplayServer.get_name() == "headless" or not is_inside_tree():
+		return
+	var packed := PackedStringArray()
+	for ln in lines:
+		packed.append(str(ln))
+	if not is_instance_valid(_active_story_dlg):
+		_active_story_dlg = HD2DDialogueBox.new()
+		_active_story_dlg.name = "InteriorStoryNPCDialogue"
+		_active_story_dlg.pixel_font = pixel_font
+		add_child(_active_story_dlg)
+	_active_story_dlg.open_dialogue(speaker_name, packed, Callable(), null, speaker_name.to_lower(), player)
+
+
 func _mount_interior_zone_ribbon() -> void:
 	if get_node_or_null("InteriorRibbonHUD") != null:
 		return
@@ -211,6 +240,13 @@ func _mount_interior_zone_ribbon() -> void:
 	if title_txt.contains("VON VALENCIUS") or get_script() != null and str(get_script().resource_path).contains("valencius_lab"):
 		title_txt = "VON VALENCIUS LAB"
 		sub_txt = "PALEO-RESEARCH LAB"
+
+	if ribbon_key == "residence_workshop":
+		var rprof := _resolve_residence_profile()
+		if not str(rprof.get("title", "")).is_empty():
+			title_txt = str(rprof["title"])
+		if not str(rprof.get("subtitle", "")).is_empty():
+			sub_txt = str(rprof["subtitle"])
 
 	var ribbon := ZoneBannerRibbon.new()
 	ribbon.name = "ZoneLocationRibbon"
@@ -282,6 +318,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		"warden": warden_node,
 		"clerk": clerk_node,
 		"specialist": spec_node,
+		"house_partner": _residence_partner,
 		"assistants": extra_npcs,
 		"poster_path": str(poster_info.get("path", "")),
 		"residence_theme": resolved_theme,
@@ -314,15 +351,295 @@ func _on_medbay_party_healed(_spot_name: String) -> void:
 			_trial_hd2d_stage.play_medbay_heal_lights()
 
 
+const RESIDENCE_PROFILES: Dictionary = {
+	"basalt_cottage_nw": {
+		"theme": "botanist_cottage",
+		"title": "MIRA'S BOTANICAL COTTAGE",
+		"subtitle": "HERBALIST GREENHOUSE",
+		"resident_id": "basalt_mira",
+		"resident_name": "Botanist Mira",
+		"character_role": "scout_female",
+		"resident_pos": Vector2(-8.0, -28.0),
+		"resident_facing": Vector2.DOWN,
+		"dialogue_by_act": {
+			1: [
+				"Welcome in! Mind the ferns—I dry Triassic cycad leaves and Oran-Sap berries right above the hearth.",
+				"If a wild partner wears your squad down on Route 1, tucked-away Berries trigger automatically mid-fight!",
+			],
+			2: [
+				"My cuttings from Fernwood Canopy are finally sprouting! Jurassic amber pollen makes every berry twice as vibrant.",
+				"Feel free to rest on the cot or check the Move Reminder console whenever your squad needs a tune-up.",
+			],
+			3: [
+				"Even with storm clouds over the caldera, these little sprouts refuse to wilt—just like your team, Scout!",
+			],
+		},
+		"pet_species": "cycylo",
+		"pet_name": "Mira's Cycylo",
+		"pet_pos": Vector2(28.0, -18.0),
+		"pet_lines": [
+			"Mira's Cycylo sniffs a sprig of dried amber-mint and chirps happily!",
+			"Tiny sun-warmed leaves rustle on Cycylo's crest as it basks near the sunlit window.",
+		],
+		"pickup_id": "basalt_mira_berries",
+		"pickup_item": "oran_sap_berry",
+		"pickup_qty": 3,
+		"bookshelf_title": "MIRA'S HERBAL JOURNAL",
+		"bookshelf_lines": [
+			"Botany Entry #14: Rich Amber Mulch accelerates Berry Tree regrowth and attracts rare canopy creatures!",
+			"Field Tip: Holding an Oran-Sap or Amber-Sitrus Berry restores HP automatically in real-time combat.",
+		],
+		"hearth_title": "HERB-DRYING HEARTH",
+		"hearth_lines": [
+			"Sweet bundles of Triassic mint and simmered berry-tea fill Mira's cottage with a fresh pine aroma.",
+		],
+	},
+	"basalt_cottage_ne": {
+		"theme": "fossil_researcher",
+		"title": "ELDER MARLO'S RELIC STUDY",
+		"subtitle": "VILLAGE ARCHIVE & FOSSILS",
+		"resident_id": "basalt_elder_marlo",
+		"resident_name": "Elder Marlo",
+		"character_role": "spectator_elder",
+		"resident_pos": Vector2(12.0, -30.0),
+		"resident_facing": Vector2.LEFT,
+		"dialogue_by_act": {
+			1: [
+				"Ah, young Scout! Back when Basalt Haven was only three timber huts, we dug our very first amber nodules out of that eastern ridge.",
+				"Professor Von Valencius is brilliant, mind you—and my Move Reminder terminal here can always jog a partner's memory!",
+			],
+			2: [
+				"Three ancient fossils anchor these isles—Ignition, Conduit, and Extinction. Treat them with respect, not greed.",
+				"Stop by my shelves anytime if you want to read the old Kindle Isles chronicles.",
+			],
+			3: [
+				"You've grown from a rookie on the village square into the finest Scout these isles have seen in fifty years!",
+			],
+		},
+		"pet_species": "trilobug",
+		"pet_name": "Marlo's Trilobug",
+		"pet_pos": Vector2(-24.0, -10.0),
+		"pet_lines": [
+			"Elder Marlo's ancient Trilobug clicks its polished amber shell contentedly.",
+			"Trilobug curls beside a stack of fossil sketches—it's lived in this study for twenty summers!",
+		],
+		"pickup_id": "basalt_marlo_fossil_care",
+		"pickup_item": "super_potion",
+		"pickup_qty": 2,
+		"bookshelf_title": "BASALT HAVEN CHRONICLES",
+		"bookshelf_lines": [
+			"Archive Volume I: 'Before modern Poké Balls, island scouts bonded with dinosaurs through resonant amber chimes.'",
+			"Archive Volume III: 'Unearthed Fossils can be revived at Von Valencius's Lab using the Revival Matrix.'",
+		],
+		"hearth_title": "WARM AMBER BRAZIER",
+		"hearth_lines": [
+			"Polished volcanic river-stones radiate steady, dry warmth to keep Elder Marlo's parchment scrolls crisp.",
+		],
+	},
+	"basalt_cottage_cove": {
+		"theme": "fisherman_cottage",
+		"title": "COVE-VIEW ANGLER'S COTTAGE",
+		"subtitle": "COASTAL TIDE HOUSE",
+		"resident_id": "basalt_captain_corvus",
+		"resident_name": "Captain Corvus",
+		"character_role": "reef_diver",
+		"resident_pos": Vector2(18.0, -24.0),
+		"resident_facing": Vector2.DOWN,
+		"dialogue_by_act": {
+			1: [
+				"Ha! Smell that sea salt? I pulled that Devonian coelacanth plaque right off Basalt Cove's outer reef!",
+				"Water- and Bug-types hate Net Balls—grab the spare pair from my gear pod over there before you head down to the water.",
+			],
+			2: [
+				"Ever seen an Ottebble raft drifting down Lilypools? Gentle little fellows—they'll trade shiny pebbles if they trust you!",
+				"Check the cove shoreline when Tropical Rain rolls in; rare deep-water species surface during storms.",
+			],
+			3: [
+				"Once the sky-rifts calm down, I'm sailing my skiff straight out to the Fusion Archipelago. Save me a story!",
+			],
+		},
+		"pet_species": "ottebble",
+		"pet_name": "Corvus's Ottebble",
+		"pet_pos": Vector2(-18.0, -14.0),
+		"pet_lines": [
+			"Corvus's Ottebble hugs a warm amber pebble tight and rolls playfully onto its back!",
+			"Ottebble squeaks happily and offers to show you its favorite smooth cove stone.",
+		],
+		"pickup_id": "basalt_cove_dive_pack",
+		"pickup_item": "net_ball",
+		"pickup_qty": 2,
+		"bookshelf_title": "TIDE & CURRENT ALMANAC",
+		"bookshelf_lines": [
+			"Harbor Chart: 'Dive Balls & Net Balls jump to 3.5x catch rate on coastal Water-types and during Tropical Rain!'",
+			"Angler's Secret: 'Surfing and fishing along Basalt Cove yields rare aquatic species missed on dry land.'",
+		],
+		"hearth_title": "FISHERMAN'S CHOWDER POT",
+		"hearth_lines": [
+			"A hearty kelp-and-clam sea chowder bubbles over driftwood embers—rich with coastal spices!",
+		],
+	},
+	"basalt_cottage_east": {
+		"theme": "cartographer_studio",
+		"title": "LYRA'S CHARTROOM",
+		"subtitle": "EXPEDITION CARTOGRAPHY",
+		"resident_id": "basalt_cartographer_lyra",
+		"resident_name": "Cartographer Lyra",
+		"character_role": "spectator_scholar",
+		"resident_pos": Vector2(-4.0, -32.0),
+		"resident_facing": Vector2.RIGHT,
+		"dialogue_by_act": {
+			1: [
+				"Every trail, hidden grotto, and volcanic ridge on the Kindle Isles is pinned right on that chart board!",
+				"Press [M] outside to pull up your World Map anytime—it even highlights roaming anomalies once you spot them.",
+			],
+			2: [
+				"I've mapped five whole island sectors now, and the Amber Conduit signals keep pulsing near ancient shrines.",
+				"Quick Balls are a scout's best friend for fast encounters—take the extras from my supply pod!",
+			],
+			3: [
+				"My astrolabe is picking up high-altitude rifts above the Epoch Citadel. Your map will guide you to every last one!",
+			],
+		},
+		"pet_species": "archaoplume",
+		"pet_name": "Lyra's Archaoplume",
+		"pet_pos": Vector2(30.0, -12.0),
+		"pet_lines": [
+			"Lyra's Archaoplume ruffles its emerald gliding feathers and peers closely at the wall map!",
+			"Archaoplume gives a crisp scout trill—it surveys Route 1's treetops every morning for Lyra.",
+		],
+		"pickup_id": "basalt_lyra_scout_kit",
+		"pickup_item": "quick_ball",
+		"pickup_qty": 2,
+		"bookshelf_title": "KINDLE ISLES ATLAS",
+		"bookshelf_lines": [
+			"Surveyor's Note: 'Press [M] in the overworld to inspect all 5 island sectors, Roaming Trackers, and Legendary shrines.'",
+			"Route Memo: 'Quick Balls grant a massive 5x catch rate in the opening seconds of a wild encounter!'",
+		],
+		"hearth_title": "SPICED MAPMAKER'S KETTLE",
+		"hearth_lines": [
+			"Strong roasted-root tea steeps beside Lyra's inkwells to fuel late-night star-charting.",
+		],
+	},
+	"basalt_cottage_green": {
+		"theme": "hearth_bakery",
+		"title": "BRAMBLE'S HEARTH BAKERY",
+		"subtitle": "VILLAGE GREEN OVEN",
+		"resident_id": "basalt_baker_bramble",
+		"resident_name": "Baker Bramble",
+		"character_role": "spectator_hiker",
+		"resident_pos": Vector2(6.0, -26.0),
+		"resident_facing": Vector2.DOWN,
+		"dialogue_by_act": {
+			1: [
+				"Aha! Follow your nose, did you? Fresh amber-berry loaves just came out of the basalt brick oven!",
+				"Word to the wise: if that giant fluffy Chonk 2.0 is snoozing across the northern bridge, only the Amber Flute melody will rouse it!",
+			],
+			2: [
+				"Nothing lifts a tired team's spirits like warm bread and a campfire stew out on the trail.",
+				"Help yourself to the travel rations in my supply crate—you've got a big journey ahead!",
+			],
+			3: [
+				"When you take the Champion crown, I'm baking a three-tier amber cake for the whole village green!",
+			],
+		},
+		"pet_species": "sapshell",
+		"pet_name": "Bramble's Sapshell",
+		"pet_pos": Vector2(-26.0, -18.0),
+		"pet_lines": [
+			"Bramble's Sapshell naps happily near the warm brick oven, smelling faintly of cinnamon honey!",
+			"Sapshell blinks sleepily and nudges a crumb of sweet-berry crust toward your boots.",
+		],
+		"pickup_id": "basalt_bramble_lunch",
+		"pickup_item": "potion",
+		"pickup_qty": 3,
+		"bookshelf_title": "BRAMBLE'S RECIPE LEDGER",
+		"bookshelf_lines": [
+			"Recipe #7: 'Sweet Amber-Berry Buns — Chonk 2.0's absolute favorite treat after a Sweet Strawberry!'",
+			"Baker's Hint: 'Cooking hearty stews at Kindle Campfire boosts party Friendship and heals everyone up!'",
+		],
+		"hearth_title": "BRAMBLE'S BRICK OVEN",
+		"hearth_lines": [
+			"Golden loaves of amber-honey bread crackle inside the stone oven—the whole cottage smells heavenly!",
+		],
+	},
+	"basalt_rival_house": {
+		"theme": "trainer_home",
+		"title": "VEX'S HOUSE",
+		"subtitle": "RIVAL RESIDENCE",
+		"resident_id": "basalt_vex_sister_kaia",
+		"resident_name": "Kaia (Vex's Sister)",
+		"character_role": "spectator_lass",
+		"resident_pos": Vector2(10.0, -28.0),
+		"resident_facing": Vector2.DOWN,
+		"dialogue_by_act": {
+			1: [
+				"Oh, hey! Looking for my brother Vex? He bolted straight for Professor Von Valencius's Lab bragging he'd claim the strongest partner first.",
+				"Don't let his smug attitude fool you—he stayed up all night polishing those trophy cups. Go humble him for me, okay?",
+			],
+			2: [
+				"Vex actually wrote home from Route 1! Half the letter was excuses about why your battle was 'just a warm-up.' Classic Vex!",
+				"If he left spare Poké Balls in his supply pod over there, go right ahead and take them!",
+			],
+			3: [
+				"He won't admit it out loud, but Vex trains twice as hard because of you. Give him a match to remember at the Citadel!",
+			],
+		},
+		"pet_species": "microrapt",
+		"pet_name": "Kaia's Microrapt",
+		"pet_pos": Vector2(-20.0, -16.0),
+		"pet_lines": [
+			"Kaia's little Microrapt puffs its crest proudly—imitating Vex's dramatic battle pose!",
+			"Microrapt hops excitedly on the crimson rug, eager to spar someday.",
+		],
+		"pickup_id": "basalt_vex_house_stash",
+		"pickup_item": "poke_ball",
+		"pickup_qty": 2,
+		"bookshelf_title": "VEX'S PB RANKED NOTEBOOK",
+		"bookshelf_lines": [
+			"Vex's Scrawl: 'Rule #1: Time Guard [G] on impact for a 0s-cooldown Perfect Parry. Rule #2: Never lose to the neighbor!'",
+			"Highlighted Margin: 'Use [SPACE] Dodge i-frames to slip right through slow heavy beams, then counter!'",
+		],
+		"hearth_title": "FAMILY HEARTH",
+		"hearth_lines": [
+			"A cozy pot of spicy pepper-berry soup simmers neatly—Vex's favorite post-sparring meal.",
+		],
+	},
+}
+
+
+func _resolve_active_building_id() -> String:
+	if GameState != null:
+		var bid := str(GameState.last_building_exit.get("building_id", "")).strip_edges().to_lower()
+		if not bid.is_empty():
+			return bid
+	return ""
+
+
+func _resolve_residence_profile() -> Dictionary:
+	var bid := _resolve_active_building_id()
+	if RESIDENCE_PROFILES.has(bid):
+		return (RESIDENCE_PROFILES[bid] as Dictionary).duplicate(true)
+	return {}
+
+
 func _resolve_residence_theme() -> String:
 	var explicit := residence_theme.strip_edges().to_lower()
-	if explicit in ["trainer_home", "fossil_researcher", "fisherman_cottage"]:
+	if explicit in ["trainer_home", "fossil_researcher", "fisherman_cottage", "botanist_cottage", "cartographer_studio", "hearth_bakery"]:
 		return explicit
-	var ctx := (str(scene_file_path) + " " + str(name) + " " + str(GameState.last_building_exit.get("building_id", "") if GameState != null else "")).to_lower()
-	if ctx.contains("fish") or ctx.contains("angler") or ctx.contains("pier") or ctx.contains("harbor"):
+	var prof := _resolve_residence_profile()
+	if not prof.is_empty():
+		return str(prof.get("theme", "trainer_home"))
+	var ctx := (str(scene_file_path) + " " + str(name) + " " + _resolve_active_building_id()).to_lower()
+	if ctx.contains("fish") or ctx.contains("angler") or ctx.contains("pier") or ctx.contains("harbor") or ctx.contains("cove"):
 		return "fisherman_cottage"
 	if ctx.contains("fossil") or ctx.contains("research") or ctx.contains("nursery") or ctx.contains("paleo"):
 		return "fossil_researcher"
+	if ctx.contains("botan") or ctx.contains("mira") or ctx.contains("herb"):
+		return "botanist_cottage"
+	if ctx.contains("chart") or ctx.contains("cartograph") or ctx.contains("lyra"):
+		return "cartographer_studio"
+	if ctx.contains("bak") or ctx.contains("bramble") or ctx.contains("hearth"):
+		return "hearth_bakery"
 	return "trainer_home"
 
 
@@ -669,6 +986,7 @@ func _populate_preset_contents() -> void:
 
 	# Mount unique scene-specific framed wall artwork (inspectable with [E]!) on the north wall
 	_mount_contextual_wall_poster(props_root)
+	_connect_story_npc_dialogues(props_root)
 
 
 func _mount_contextual_wall_poster(parent: Node2D) -> void:
@@ -924,6 +1242,9 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 
 
 func _build_residence_workshop_preset(parent: Node2D) -> void:
+	var prof := _resolve_residence_profile()
+	_residence_partner = null
+
 	# 1. Move Reminder Specialist Terminal (opens MoveReminderPopup)
 	var reminder := _MoveReminderStation.new()
 	reminder.name = "MoveReminderStation"
@@ -933,36 +1254,71 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 	reminder.position = Vector2(-56.0, -34.0)
 	parent.add_child(reminder)
 
-	# 2. Lore Specialist NPC
-	var specialist := StoryNPC.new()
-	specialist.name = "WorkshopSpecialist"
-	specialist.cast_role = "npc"
-	specialist.display_name = "Paleo-Tech Archivist"
-	specialist.default_lines = [
-		"Every Amber-Core building fuses Mesozoic basalt foundations with titanium solar conduits.",
-		"Use the Move Reminder console on the left to restore forgotten techniques anytime!",
-	]
-	specialist.position = Vector2(8.0, -32.0)
-	_attach_box_collider(specialist, Vector2(18.0, 14.0))
-	_attach_npc_visual(specialist, Color(0.36, 0.72, 0.56), secondary_accent, "TECH")
-	parent.add_child(specialist)
+	# 2. Unique Resident NPC (DynamicLoreNPC with unique sprite, portrait, and Act-reactive personality!)
+	var resident := DynamicLoreNPC.new()
+	resident.name = "WorkshopSpecialist"
+	resident.npc_id = str(prof.get("resident_id", "workshop_archivist"))
+	resident.dialogue_id = resident.npc_id
+	resident.npc_name = str(prof.get("resident_name", "Paleo-Tech Archivist"))
+	var res_role := str(prof.get("character_role", "scientist"))
+	resident.character_role_hint = res_role
+	resident.prop_style = "npc"
+	resident.enable_ambient_bark = false
+	resident.pixel_font = pixel_font
+	var res_pos: Vector2 = prof.get("resident_pos", Vector2(8.0, -32.0)) as Vector2
+	var res_face: Vector2 = prof.get("resident_facing", Vector2.DOWN) as Vector2
+	resident.position = res_pos
+	resident.set_meta("character_role", res_role)
+	resident.set_meta("base_facing", res_face)
+	var dlg_map: Dictionary = prof.get("dialogue_by_act", {
+		1: [
+			"Every Amber-Core building fuses Mesozoic basalt foundations with titanium solar conduits.",
+			"Use the Move Reminder console on the left to restore forgotten techniques anytime!",
+		],
+		2: [
+			"How are the trails treating your squad? The Move Reminder terminal on the left is always powered up for you.",
+		],
+		3: [
+			"Your squad looks battle-hardened! Restore any forgotten signature moves on the console before challenging the Citadel.",
+		],
+	}) as Dictionary
+	resident.dialogue_by_act = dlg_map.duplicate(true)
+	parent.add_child(resident)
 
-	# 3. One-Time OverworldPickup Supply Pod (auto-frees in _ready if already collected)
+	# 2b. Optional Unique Indoor Companion / House Pet (rendered in 3D HD-2D!)
+	var pet_sp := str(prof.get("pet_species", "")).strip_edges().to_lower()
+	if not pet_sp.is_empty():
+		var pet := AmbientTownCreature.new()
+		pet.name = "ResidenceHousePartner"
+		pet.species_id = pet_sp
+		pet.display_name = str(prof.get("pet_name", pet_sp.capitalize()))
+		pet.behavior = "nap"
+		pet.sprite_height_m = 0.78
+		pet.position = prof.get("pet_pos", Vector2(26.0, -16.0)) as Vector2
+		var plines := PackedStringArray()
+		for pl in (prof.get("pet_lines", []) as Array):
+			plines.append(str(pl))
+		if not plines.is_empty():
+			pet.flavor_lines = plines
+		parent.add_child(pet)
+		_residence_partner = pet
+
+	# 3. Unique One-Time OverworldPickup Supply Pod per House (auto-frees in _ready if already collected)
 	var pod := OverworldPickup.new()
 	pod.name = "WorkshopSupplyPod"
-	pod.pickup_id = workshop_pickup_id
-	pod.item_id = workshop_pickup_item_id
-	pod.quantity = maxi(1, workshop_pickup_quantity)
+	pod.pickup_id = str(prof.get("pickup_id", workshop_pickup_id))
+	pod.item_id = str(prof.get("pickup_item", workshop_pickup_item_id))
+	pod.quantity = maxi(1, int(prof.get("pickup_qty", workshop_pickup_quantity)))
 	pod.callout_font = pixel_font
 	pod.position = Vector2(68.0, -24.0)
 	_attach_box_collider(pod, Vector2(16.0, 14.0))
 	_attach_supply_pod_visual(pod, secondary_accent, accent_color)
 	parent.add_child(pod)
 
-	# 4. Cozy Rest-Cabin Bed (full party heal + Berry regrowth step!), Indoor Bench & Field Bookshelf
+	# 4. Cozy Rest-Cabin Bed (full party heal + Berry regrowth step!), Indoor Bench & Unique Bookshelf
 	var rest_bed := BedInteractable.new()
 	rest_bed.name = "ResidenceRestBed"
-	rest_bed.bed_id = "residence_rest_bed"
+	rest_bed.bed_id = "residence_rest_bed_" + str(prof.get("resident_id", "default"))
 	rest_bed.bed_title = "REST CABIN BED"
 	rest_bed.position = Vector2(-76.0, 24.0)
 	rest_bed.bed_size = Vector2(36.0, 24.0)
@@ -985,8 +1341,14 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 
 	var shelf := FlavorPropInteractable.new()
 	shelf.name = "ResidenceBookshelf"
-	shelf.prop_kind = "bookshelf"
-	shelf.speaker_title = "EXPEDITION BOOKSHELF"
+	var custom_shelf_lines: Array = prof.get("bookshelf_lines", []) as Array
+	shelf.prop_kind = "custom" if not custom_shelf_lines.is_empty() else "bookshelf"
+	shelf.speaker_title = str(prof.get("bookshelf_title", "EXPEDITION BOOKSHELF"))
+	if not custom_shelf_lines.is_empty():
+		var sl := PackedStringArray()
+		for s in custom_shelf_lines:
+			sl.append(str(s))
+		shelf.custom_lines = sl
 	shelf.position = Vector2(-84.0, -48.0)
 	shelf.collider_size = Vector2(26.0, 14.0)
 	shelf.pixel_font = pixel_font
@@ -995,8 +1357,14 @@ func _build_residence_workshop_preset(parent: Node2D) -> void:
 
 	var hearth_pot := FlavorPropInteractable.new()
 	hearth_pot.name = "ResidenceHearthPot"
-	hearth_pot.prop_kind = "stove_pot"
-	hearth_pot.speaker_title = "STONE HEARTH"
+	var custom_hearth_lines: Array = prof.get("hearth_lines", []) as Array
+	hearth_pot.prop_kind = "custom" if not custom_hearth_lines.is_empty() else "stove_pot"
+	hearth_pot.speaker_title = str(prof.get("hearth_title", "STONE HEARTH"))
+	if not custom_hearth_lines.is_empty():
+		var hl := PackedStringArray()
+		for h in custom_hearth_lines:
+			hl.append(str(h))
+		hearth_pot.custom_lines = hl
 	hearth_pot.position = Vector2(66.0, -68.0)
 	hearth_pot.collider_size = Vector2(54.0, 22.0)
 	hearth_pot.pixel_font = pixel_font
@@ -1510,8 +1878,10 @@ class _MedBayWaitingNPC extends StaticBody2D:
 	var pixel_font: Font = null
 	var _dlg_layer: CanvasLayer = null
 	var _player: OverworldPlayer = null
+	var _opened_at_msec: int = 0
 
 	func _ready() -> void:
+		process_mode = Node.PROCESS_MODE_ALWAYS
 		if not is_in_group("interactables"):
 			add_to_group("interactables")
 		var col := CollisionShape2D.new()
@@ -1519,6 +1889,38 @@ class _MedBayWaitingNPC extends StaticBody2D:
 		shape.size = Vector2(14.0, 14.0)
 		col.shape = shape
 		add_child(col)
+
+	func _exit_tree() -> void:
+		_close_dialog()
+
+	func _close_dialog() -> void:
+		if is_instance_valid(_dlg_layer):
+			MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
+			_dlg_layer.queue_free()
+			_dlg_layer = null
+		if is_instance_valid(_player):
+			_player.set_movement_locked(false)
+			_player = null
+
+	func _input(event: InputEvent) -> void:
+		if not is_instance_valid(_dlg_layer):
+			return
+		var ack := event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel")
+		if not ack and event is InputEventKey:
+			var k := event as InputEventKey
+			if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_ESCAPE]:
+				ack = true
+		if not ack and event is InputEventMouseButton:
+			var mb := event as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				ack = true
+		if ack:
+			get_viewport().set_input_as_handled()
+			if Time.get_ticks_msec() - _opened_at_msec < 140:
+				return
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("confirm")
+			_close_dialog()
 
 	func interact(player: OverworldPlayer = null) -> Dictionary:
 		var dlg := DialogueDatabase.get_dialogue("medbay_waiting_npc")
@@ -1529,13 +1931,19 @@ class _MedBayWaitingNPC extends StaticBody2D:
 		if is_instance_valid(_dlg_layer):
 			return { "ok": true, "speaker": "Resting Scout", "text": msg }
 		_player = player
+		_opened_at_msec = Time.get_ticks_msec()
 		if is_instance_valid(_player):
 			_player.set_movement_locked(true)
+		var vp := get_viewport()
+		if vp != null:
+			vp.gui_release_focus()
 		if AudioManager != null:
 			AudioManager.play_ui_sfx("dialogue")
 		_dlg_layer = CanvasLayer.new()
 		_dlg_layer.layer = 66
+		_dlg_layer.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(_dlg_layer)
+		MesozoicUIStyle.register_active_dialogue(_dlg_layer)
 		var panel := PanelContainer.new()
 		panel.position = Vector2(18.0, 158.0)
 		panel.size = Vector2(348.0, 72.0)
@@ -1588,12 +1996,7 @@ class _MedBayWaitingNPC extends StaticBody2D:
 		ok_btn.pressed.connect(func() -> void:
 			if AudioManager != null:
 				AudioManager.play_ui_sfx("confirm")
-			if is_instance_valid(_dlg_layer):
-				_dlg_layer.queue_free()
-				_dlg_layer = null
-			if is_instance_valid(_player):
-				_player.set_movement_locked(false)
-				_player = null
+			_close_dialog()
 		)
 		return { "ok": true, "speaker": "Resting Scout", "text": msg }
 

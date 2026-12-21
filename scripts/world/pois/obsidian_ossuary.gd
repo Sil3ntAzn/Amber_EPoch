@@ -854,8 +854,8 @@ func refresh_hallowed_cairn() -> bool:
 	if is_instance_valid(_cairn_violet_light):
 		_cairn_violet_light.visible = active
 	if is_instance_valid(hallowed_cairn_area):
-		hallowed_cairn_area.monitoring = active
-		hallowed_cairn_area.monitorable = active
+		hallowed_cairn_area.set_deferred("monitoring", active)
+		hallowed_cairn_area.set_deferred("monitorable", active)
 	return active
 
 

@@ -276,8 +276,8 @@ func refresh_volo_exhibit() -> bool:
 	if is_instance_valid(volo_sprite):
 		volo_sprite.visible = vis
 	if is_instance_valid(volo_trigger_area):
-		volo_trigger_area.monitoring = vis
-		volo_trigger_area.monitorable = vis
+		volo_trigger_area.set_deferred("monitoring", vis)
+		volo_trigger_area.set_deferred("monitorable", vis)
 	return vis
 
 

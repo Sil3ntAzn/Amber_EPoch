@@ -124,36 +124,36 @@ dialogue_by_act = { 1: ["Warm steam fogs the conservatory glass—rare Triassic 
 [node name="NeighborCottageNW" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(84, 158)
 building_id = "basalt_cottage_nw"
-building_title = "MIRA'S COTTAGE"
-plaque_short_label = "MIRA'S HOUSE"
+building_title = "MIRA'S BOTANICAL COTTAGE"
+plaque_short_label = "MIRA'S COTTAGE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="NeighborCottageNE" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(520, 232)
 building_id = "basalt_cottage_ne"
-building_title = "ELDER MARLO'S HOUSE"
-plaque_short_label = "ELDER'S HOUSE"
+building_title = "ELDER MARLO'S RELIC STUDY"
+plaque_short_label = "MARLO'S STUDY"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CoveViewCottage" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(624, 212)
 building_id = "basalt_cottage_cove"
-building_title = "COVE-VIEW COTTAGE"
+building_title = "COVE-VIEW ANGLER'S COTTAGE"
 plaque_short_label = "COVE COTTAGE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="CartographerCottageE" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(624, 326)
 building_id = "basalt_cottage_east"
-building_title = "CARTOGRAPHER'S COTTAGE"
-plaque_short_label = "EAST COTTAGE"
+building_title = "LYRA'S CHARTROOM"
+plaque_short_label = "LYRA'S CHARTS"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="VillageGreenCottage" parent="YSortEntities" instance=ExtResource("cottage_small")]
 position = Vector2(316, 418)
 building_id = "basalt_cottage_green"
-building_title = "BAKER BRAMBLE'S HOUSE"
-plaque_short_label = "VILLAGE HOUSE"
+building_title = "BRAMBLE'S HEARTH BAKERY"
+plaque_short_label = "BRAMBLE BAKERY"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="PlayerHouse" type="StaticBody2D" parent="YSortEntities"]

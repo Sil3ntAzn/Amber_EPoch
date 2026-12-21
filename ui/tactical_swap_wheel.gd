@@ -33,6 +33,7 @@ var pause_handler: Callable = Callable()
 var _font: Font = null
 var _title_font: Font = null
 var _active_party_index: int = 0
+var _active_party_indices: Array[int] = []
 var _enemy_battler: ArenaBattler = null
 var _player_battler: ArenaBattler = null
 var _hold_tab_active: bool = false
@@ -81,10 +82,27 @@ func _exit_tree() -> void:
 	is_faint_switch = false
 
 
+func set_active_party_indices(indices: Array[int]) -> void:
+	_active_party_indices.clear()
+	for idx in indices:
+		if idx >= 0 and not _active_party_indices.has(idx):
+			_active_party_indices.append(idx)
+	if is_open:
+		_refresh_slots()
+
+
+func _is_party_index_active(idx: int) -> bool:
+	if idx == _active_party_index:
+		return true
+	return _active_party_indices.has(idx)
+
+
 func bind_context(player: ArenaBattler, enemy: ArenaBattler, active_idx: int) -> void:
 	_player_battler = player
 	_enemy_battler = enemy
 	_active_party_index = active_idx
+	if not _active_party_indices.has(active_idx) and active_idx >= 0:
+		_active_party_indices = [active_idx]
 	if is_open:
 		_refresh_slots()
 
@@ -124,7 +142,7 @@ func open_wheel(active_idx: int = -1, enemy: ArenaBattler = null, faint_switch: 
 
 func _find_first_selectable_slot() -> int:
 	for i in range(GameState.party.size()):
-		if i == _active_party_index:
+		if _is_party_index_active(i):
 			continue
 		var m := GameState.party[i] as Dictionary
 		if not bool(m.get("is_egg", false)) and int(m.get("hp", 0)) > 0:
@@ -167,7 +185,7 @@ func close_wheel(immediate_restore: bool = true) -> void:
 func select_party_slot(party_index: int) -> bool:
 	if party_index < 0 or party_index >= GameState.party.size():
 		return false
-	if party_index == _active_party_index:
+	if _is_party_index_active(party_index):
 		return false
 	if bool(GameState.party[party_index].get("is_egg", false)):
 		return false
@@ -475,7 +493,7 @@ func _populate_partner_card(slot_btn: Button, mon: Dictionary, idx: int) -> void
 	var max_hp_v: int = maxi(1, int(mon.get("max_hp", 1)))
 	var hp_ratio := clampf(float(hp_v) / float(max_hp_v), 0.0, 1.0)
 	var st := str(mon.get("status", "")).strip_edges().to_upper().substr(0, 3)
-	var is_active := (idx == _active_party_index)
+	var is_active := _is_party_index_active(idx)
 	var is_fainted := (hp_v <= 0)
 	var matchup := evaluate_party_matchup(mon, _enemy_battler)
 

@@ -726,6 +726,39 @@ func apply_display_settings() -> void:
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
 			if DisplayServer.window_get_mode() != DisplayServer.WINDOW_MODE_WINDOWED:
 				DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
+			_clamp_windowed_bounds_to_usable_screen()
+
+
+func _clamp_windowed_bounds_to_usable_screen() -> void:
+	## Prevents 1152x720 default window from clipping off 1080p@150%-DPI / 1366x768 displays!
+	if DisplayServer.get_name() == "headless":
+		return
+	var scr_idx: int = DisplayServer.window_get_current_screen()
+	var usable: Rect2i = DisplayServer.screen_get_usable_rect(scr_idx)
+	if usable.size.x <= 384 or usable.size.y <= 240:
+		return
+	var cur_size: Vector2i = DisplayServer.window_get_size()
+	# Reserve small room for Windows title bar + window borders (~42px vertical, 16px horizontal)
+	var max_w: int = maxi(384, usable.size.x - 16)
+	var max_h: int = maxi(240, usable.size.y - 44)
+	if cur_size.x > max_w or cur_size.y > max_h:
+		var scale_x: int = maxi(1, int(max_w / 384))
+		var scale_y: int = maxi(1, int(max_h / 240))
+		var best_scale: int = clampi(mini(scale_x, scale_y), 1, 4)
+		var target_size := Vector2i(384 * best_scale, 240 * best_scale)
+		DisplayServer.window_set_size(target_size)
+		var centered_pos := Vector2i(
+			usable.position.x + maxi(0, int((usable.size.x - target_size.x) / 2)),
+			usable.position.y + maxi(0, int((usable.size.y - target_size.y) / 2))
+		)
+		DisplayServer.window_set_position(centered_pos)
+	else:
+		# Ensure even a fitting window never opens with its bottom or right edge pushed offscreen
+		var cur_pos: Vector2i = DisplayServer.window_get_position()
+		var clamped_x := clampi(cur_pos.x, usable.position.x, maxi(usable.position.x, usable.position.x + usable.size.x - cur_size.x))
+		var clamped_y := clampi(cur_pos.y, usable.position.y, maxi(usable.position.y, usable.position.y + usable.size.y - cur_size.y))
+		if clamped_x != cur_pos.x or clamped_y != cur_pos.y:
+			DisplayServer.window_set_position(Vector2i(clamped_x, clamped_y))
 
 
 func reset_all_to_defaults(auto_save: bool = true) -> void:

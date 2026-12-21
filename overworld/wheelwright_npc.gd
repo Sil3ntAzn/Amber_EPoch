@@ -751,7 +751,7 @@ func _process(delta: float) -> void:
 	# PulsingDialogueCaret drives its own smooth vertical bob & amber pulse once visible!
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if _modal_active:
 		if _input_lockout > 0.0:
 			return

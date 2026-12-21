@@ -192,7 +192,7 @@ func _exit_tree() -> void:
 			GameState.story_flag_changed.disconnect(_on_story_state_changed)
 		if GameState.has_signal("apex_trial_cleared") and GameState.apex_trial_cleared.is_connected(_on_story_state_changed):
 			GameState.apex_trial_cleared.disconnect(_on_story_state_changed)
-	_close_dialogue()
+	_close_dialogue(false)
 
 
 func get_resolved_archetype_id() -> String:
@@ -408,7 +408,7 @@ func advance_or_close() -> void:
 		AudioManager.play_sfx("ui_confirm", 0.0, -4.0, "SFX_UI")
 	_line_index += 1
 	if _line_index >= _active_lines.size():
-		_close_dialogue()
+		_close_dialogue(false)
 		return
 	_show_current_line()
 
@@ -416,6 +416,9 @@ func advance_or_close() -> void:
 func _open_dialogue_box() -> void:
 	if is_instance_valid(_dlg_layer):
 		return
+	var vp := get_viewport()
+	if vp != null:
+		vp.gui_release_focus()
 	_dlg_layer = CanvasLayer.new()
 	_dlg_layer.name = "DynamicLoreDialogueLayer"
 	_dlg_layer.layer = 68
@@ -569,6 +572,7 @@ func _close_dialogue(trigger_pending_battle: bool = true) -> void:
 	_active_role_override = ""
 	is_talking = false
 	if is_instance_valid(_dlg_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_dlg_layer)
 		_dlg_layer.queue_free()
 		_dlg_layer = null
 	if battle_to_launch == "rival_vex_r1" and GameState != null and is_inside_tree():
@@ -614,7 +618,7 @@ func _process(delta: float) -> void:
 		_prompt_lbl.modulate.a = 0.72 + 0.28 * sin(_chevron_bob_t * 5.2)
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not is_talking:
 		return
 	# Never abort multi-line NPC dialogue on Cancel/Esc — holding Esc/X fast-forwards typing only!

@@ -796,7 +796,7 @@ func _close_bond_box() -> void:
 		_bond_player = null
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not is_interacting:
 		return
 	if event.is_action_pressed("ui_cancel"):
