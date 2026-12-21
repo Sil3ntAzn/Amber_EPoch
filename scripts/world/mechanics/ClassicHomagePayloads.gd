@@ -177,8 +177,9 @@ static func build_chonk_roadblock_payload(
 	level: int = 35,
 	force_shiny: bool = false
 ) -> Dictionary:
-	# Dedicated 50% shiny chance for static Chonk 2.0 encounters (unless force_shiny is requested).
-	var shiny: bool = true if force_shiny else ChonkSpeciesDB.roll_static_shiny()
+	# Dedicated 50% shiny chance for static Chonk 2.0 encounters (or guaranteed if previously fled/lost as Shiny!).
+	var already_locked_shiny := GameState != null and GameState.has_method("has_flag") and GameState.has_flag("chonk_2_0_shiny_locked")
+	var shiny: bool = true if (force_shiny or already_locked_shiny) else ChonkSpeciesDB.roll_static_shiny()
 	var enc := _build_static_wild_encounter("chonk_2_0", level, shiny)
 	enc["held_item"] = "sweet_strawberry"
 	enc["held_relic"] = "sweet_strawberry"

@@ -185,7 +185,11 @@ func _roll_daily_reward() -> Dictionary:
 				"has_hidden_ability": true,
 				"guaranteed_hidden_ability": true,
 				"is_hidden_grotto_encounter": true,
+				"from_amber_hollow": true,
 				"is_shiny": shiny,
+				"zone_id": GameState.current_zone_id if GameState != null else "",
+				"habitat_id": GameState.current_habitat_id if GameState != null else "cycad_trail",
+				"spawn_pos": [position.x, position.y],
 				"source": "amber_hollow",
 			},
 		}

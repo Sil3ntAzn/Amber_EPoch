@@ -29,6 +29,8 @@ signal anomaly_trophy_unlocked(catalog_id: String, plaque: Dictionary)
 signal eclipse_purified(party_index: int, creature: Dictionary)
 signal shiny_rolled(species_id: String, pity_before_reset: int)
 signal shiny_charm_unlocked(unlock_path: String)
+signal overworld_shiny_persisted(uid: String, record: Dictionary)
+signal overworld_shiny_resolved(uid: String, outcome: String)
 signal catch_combo_changed(species_id: String, count: int, broke_previous: bool)
 signal mass_outbreak_changed(outbreak: Dictionary, announcement: String)
 signal field_hunting_effect_changed(kind: String, steps_remaining: int, notice: String)
@@ -2989,6 +2991,12 @@ var anomaly_dex: Dictionary = {}
 var anomaly_trophies: Dictionary = {}
 var shiny_charm_awarded: bool = false
 var shiny_pity_counter: int = 0
+# Overworld Shiny persistence: active shiny creatures never despawn across timers, warps,
+# saves, flees, or blackouts until explicitly caught or defeated!
+# uid -> { "uid", "zone_id", "habitat_id", "pos": [x, y], "home_rect": [x, y, w, h], "encounter": Dictionary, "created_at_playtime": float }
+var persistent_overworld_shinies: Dictionary = {}
+var _persistent_shiny_seq: int = 0
+var recent_fled_shiny_uid: String = ""
 var catch_combo_species: String = ""
 var catch_combo_count: int = 0
 var active_mass_outbreak: Dictionary = {}
@@ -3928,6 +3936,7 @@ func to_save_dict() -> Dictionary:
 		"has_odd_keystone": has_odd_keystone,
 		"spiritomb_cairn_resolved": spiritomb_cairn_resolved,
 		"ambush_balls_resolved": ambush_balls_resolved.duplicate(),
+		"persistent_overworld_shinies": _serialize_persistent_overworld_shinies(),
 	}
 
 
@@ -4654,6 +4663,8 @@ func from_save_dict(raw_data: Dictionary) -> void:
 			var ab_s := str(raw_ab).strip_edges().to_lower()
 			if not ab_s.is_empty() and not ambush_balls_resolved.has(ab_s):
 				ambush_balls_resolved.append(ab_s)
+	_deserialize_persistent_overworld_shinies(data.get("persistent_overworld_shinies", {}))
+	recent_fled_shiny_uid = ""
 
 	# Citadel gauntlet, Amber Preserve & Blackout overlay state are strictly transient across saves/loads
 	citadel_run_active = false
@@ -4739,6 +4750,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 			var p3 := (pl as Node3D).global_position
 			last_saved_position = Vector2(p3.x, p3.z)
 
+	sync_live_overworld_shiny_positions()
 	var payload: Dictionary = to_save_dict()
 	var json_str: String = JSON.stringify(payload, "\t")
 	if not _atomic_write_text(path, json_str):
@@ -4954,6 +4966,7 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"syndicate_hq_exec_cleared",
 	"act1_vex_town_greeting_done",
 	"act1_vex_town_battle_done",
+	"chonk_2_0_shiny_locked",
 ]
 
 
@@ -4983,6 +4996,9 @@ func _clear_new_game_explicit_flags() -> void:
 	has_odd_keystone = false
 	spiritomb_cairn_resolved = false
 	ambush_balls_resolved.clear()
+	persistent_overworld_shinies.clear()
+	_persistent_shiny_seq = 0
+	recent_fled_shiny_uid = ""
 
 
 func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
@@ -12079,6 +12095,11 @@ func roll_legendary_shiny(species_id: String, bonus_rolls: int = 2) -> bool:
 	if is_destined_shiny_legendary(species_id):
 		return true
 
+	# 1b. Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
+	var key := _normalize_legendary_shiny_id(species_id)
+	if not key.is_empty() and has_flag("shiny_locked_legendary_" + key):
+		return true
+
 	# 2. Every other legendary still rolls shiny odds normally on top of it
 	return roll_is_shiny(bonus_rolls) if has_method("roll_is_shiny") else false
 
@@ -12461,7 +12482,8 @@ func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dict
 				ruin_volcarona_caught = true
 				set_flag("ruin_volcarona_caught", true, false)
 				summary["changed"] = true
-			elif did_win or did_flee:
+			elif did_win or (did_flee and not bool(extra.get("is_shiny", false))):
+				# Shiny Volcarona stays in the sanctuary if fled so shinies never vanish until caught or defeated!
 				ruin_volcarona_fled_or_ko = true
 				set_flag("ruin_volcarona_fled_or_ko", true, false)
 				summary["changed"] = true
@@ -12469,7 +12491,13 @@ func resolve_homage_event_outcome(event_id: String, outcome: String, extra: Dict
 			if resolved_positive:
 				sleeping_snorlax_resolved = true
 				set_flag("sleeping_snorlax_resolved", true, false)
+				set_flag("chonk_2_0_shiny_locked", false, false)
+				flags.erase("chonk_2_0_shiny_locked")
+				story_flags.erase("chonk_2_0_shiny_locked")
 				summary["changed"] = true
+			elif bool(extra.get("is_shiny", false)):
+				# If Chonk 2.0 appeared Shiny and the player fled/lost, lock it Shiny until caught or defeated!
+				set_flag("chonk_2_0_shiny_locked", true, false)
 		"spiritomb_cairn":
 			if resolved_positive:
 				spiritomb_cairn_resolved = true
@@ -12588,6 +12616,193 @@ func launch_wild_battle_from_spawn_data(
 	context["encounter"] = enc
 	context["from_overworld_spawn"] = true
 	await launch_battle(context, player_node, battle_scene_path)
+
+
+func register_persistent_overworld_shiny(
+	zone_id: String,
+	encounter: Dictionary,
+	pos: Vector2,
+	home_rect: Rect2 = Rect2(),
+	habitat_id: String = "",
+	existing_uid: String = ""
+) -> String:
+	## Persists an active overworld Shiny creature so it NEVER despawns across timers,
+	## warps, save/load, other battles, flees, or blackouts until caught or defeated.
+	if not bool(encounter.get("is_shiny", false)):
+		return ""
+	var clean_zone := zone_id.strip_edges().to_lower()
+	if clean_zone.is_empty():
+		clean_zone = current_zone_id.strip_edges().to_lower()
+	if clean_zone.is_empty():
+		clean_zone = "route_1"
+	var clean_hab := habitat_id.strip_edges().to_lower()
+	if clean_hab.is_empty():
+		clean_hab = str(encounter.get("habitat_id", current_habitat_id)).strip_edges().to_lower()
+	if clean_hab.is_empty():
+		clean_hab = "cycad_trail"
+
+	var uid := existing_uid.strip_edges()
+	if uid.is_empty():
+		uid = str(encounter.get("persistent_shiny_uid", "")).strip_edges()
+	if uid.is_empty():
+		_persistent_shiny_seq += 1
+		var sp_slug := str(encounter.get("species_id", "mon")).strip_edges().to_lower()
+		uid = "ow_shiny_%s_%s_%d_%d" % [clean_zone, sp_slug, _persistent_shiny_seq, Time.get_ticks_msec() % 100000]
+
+	var enc_copy: Dictionary = encounter.duplicate(true)
+	enc_copy["is_shiny"] = true
+	enc_copy["persistent_shiny_uid"] = uid
+	enc_copy["habitat_id"] = clean_hab
+	enc_copy["from_overworld_spawn"] = true
+
+	var eff_rect := home_rect
+	if eff_rect.size.x < 12.0 or eff_rect.size.y < 12.0:
+		eff_rect = Rect2(pos - Vector2(40.0, 40.0), Vector2(80.0, 80.0))
+
+	var rec := {
+		"uid": uid,
+		"zone_id": clean_zone,
+		"habitat_id": clean_hab,
+		"pos": [pos.x, pos.y],
+		"home_rect": [eff_rect.position.x, eff_rect.position.y, eff_rect.size.x, eff_rect.size.y],
+		"encounter": enc_copy,
+		"created_at_playtime": playtime_seconds,
+	}
+	persistent_overworld_shinies[uid] = rec
+	overworld_shiny_persisted.emit(uid, rec.duplicate(true))
+	return uid
+
+
+func update_persistent_overworld_shiny_pos(uid: String, pos: Vector2) -> void:
+	var key := uid.strip_edges()
+	if key.is_empty() or not persistent_overworld_shinies.has(key):
+		return
+	var rec: Dictionary = persistent_overworld_shinies[key] as Dictionary
+	rec["pos"] = [pos.x, pos.y]
+	persistent_overworld_shinies[key] = rec
+
+
+func sync_live_overworld_shiny_positions() -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	for node in get_tree().get_nodes_in_group("overworld_wild_creatures"):
+		if is_instance_valid(node) and node is Node2D and ("is_shiny" in node) and bool(node.get("is_shiny")):
+			var uid := str(node.get("persistent_shiny_uid")).strip_edges() if ("persistent_shiny_uid" in node) else ""
+			if not uid.is_empty() and persistent_overworld_shinies.has(uid):
+				update_persistent_overworld_shiny_pos(uid, (node as Node2D).position)
+
+
+func get_persistent_overworld_shinies_for_zone(zone_id: String) -> Array[Dictionary]:
+	var clean_zone := zone_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	if clean_zone.is_empty():
+		return out
+	for raw_k in persistent_overworld_shinies.keys():
+		var rec_v: Variant = persistent_overworld_shinies[raw_k]
+		if not (rec_v is Dictionary):
+			continue
+		var rec := rec_v as Dictionary
+		if str(rec.get("zone_id", "")).strip_edges().to_lower() == clean_zone:
+			out.append(rec.duplicate(true))
+	return out
+
+
+func has_persistent_overworld_shinies_for_zone(zone_id: String) -> bool:
+	return not get_persistent_overworld_shinies_for_zone(zone_id).is_empty()
+
+
+func has_persistent_overworld_shiny(uid: String) -> bool:
+	var key := uid.strip_edges()
+	return (not key.is_empty()) and persistent_overworld_shinies.has(key)
+
+
+func resolve_persistent_overworld_shiny(uid: String, outcome: String = "caught") -> bool:
+	## Permanently removes a persistent overworld Shiny ONLY once it has been caught or defeated.
+	var key := uid.strip_edges()
+	if key.is_empty() or not persistent_overworld_shinies.has(key):
+		return false
+	persistent_overworld_shinies.erase(key)
+	if recent_fled_shiny_uid == key:
+		recent_fled_shiny_uid = ""
+	overworld_shiny_resolved.emit(key, outcome.strip_edges().to_lower())
+	return true
+
+
+func _serialize_persistent_overworld_shinies() -> Dictionary:
+	var out: Dictionary = {}
+	for raw_k in persistent_overworld_shinies.keys():
+		var uid := str(raw_k).strip_edges()
+		var rec_v: Variant = persistent_overworld_shinies[raw_k]
+		if uid.is_empty() or not (rec_v is Dictionary):
+			continue
+		var rec := rec_v as Dictionary
+		var enc_raw: Variant = rec.get("encounter", {})
+		var enc_ser: Dictionary = _serialize_creature_dict(enc_raw as Dictionary) if (enc_raw is Dictionary) else {}
+		if enc_raw is Dictionary:
+			# Preserve encounter metadata keys alongside serialized creature stats/IVs/moves
+			for meta_k in ["persistent_shiny_uid", "habitat_id", "from_overworld_spawn", "is_alpha", "is_static_alpha", "static_alpha_id", "alpha_zone_id", "alpha_relic_shards", "alpha_exp_candy_id", "alpha_loot_item", "is_mass_outbreak", "has_hidden_ability", "hidden_ability_unlocked", "rare_egg_move", "is_rare_spawn", "bonus_exp_multiplier"]:
+				if (enc_raw as Dictionary).has(meta_k):
+					enc_ser[meta_k] = (enc_raw as Dictionary)[meta_k]
+		enc_ser["is_shiny"] = true
+		enc_ser["persistent_shiny_uid"] = uid
+		out[uid] = {
+			"uid": uid,
+			"zone_id": str(rec.get("zone_id", "")).strip_edges().to_lower(),
+			"habitat_id": str(rec.get("habitat_id", "cycad_trail")).strip_edges().to_lower(),
+			"pos": rec.get("pos", [0.0, 0.0]),
+			"home_rect": rec.get("home_rect", [0.0, 0.0, 80.0, 80.0]),
+			"encounter": enc_ser,
+			"created_at_playtime": float(rec.get("created_at_playtime", 0.0)),
+		}
+	return out
+
+
+func _deserialize_persistent_overworld_shinies(raw: Variant) -> void:
+	persistent_overworld_shinies.clear()
+	if not (raw is Dictionary):
+		return
+	var loaded := raw as Dictionary
+	var max_seq: int = 0
+	for raw_k in loaded.keys():
+		var uid := str(raw_k).strip_edges()
+		var rec_v: Variant = loaded[raw_k]
+		if uid.is_empty() or not (rec_v is Dictionary):
+			continue
+		var rec := rec_v as Dictionary
+		var zid := str(rec.get("zone_id", "")).strip_edges().to_lower()
+		if zid.is_empty():
+			continue
+		var enc_v: Variant = rec.get("encounter", {})
+		if not (enc_v is Dictionary):
+			continue
+		var enc_src := enc_v as Dictionary
+		var enc_d: Dictionary = _normalize_creature_dict(enc_src)
+		if enc_d.is_empty():
+			continue
+		for meta_k in ["persistent_shiny_uid", "habitat_id", "from_overworld_spawn", "is_alpha", "is_static_alpha", "static_alpha_id", "alpha_zone_id", "alpha_relic_shards", "alpha_exp_candy_id", "alpha_loot_item", "is_mass_outbreak", "has_hidden_ability", "hidden_ability_unlocked", "rare_egg_move", "is_rare_spawn", "bonus_exp_multiplier"]:
+			if enc_src.has(meta_k):
+				enc_d[meta_k] = enc_src[meta_k]
+		enc_d["is_shiny"] = true
+		enc_d["persistent_shiny_uid"] = uid
+		var raw_pos: Variant = rec.get("pos", [0.0, 0.0])
+		var px: float = float(raw_pos[0]) if (raw_pos is Array and (raw_pos as Array).size() >= 2) else 0.0
+		var py: float = float(raw_pos[1]) if (raw_pos is Array and (raw_pos as Array).size() >= 2) else 0.0
+		var raw_hr: Variant = rec.get("home_rect", [px - 40.0, py - 40.0, 80.0, 80.0])
+		var hx: float = float(raw_hr[0]) if (raw_hr is Array and (raw_hr as Array).size() >= 4) else (px - 40.0)
+		var hy: float = float(raw_hr[1]) if (raw_hr is Array and (raw_hr as Array).size() >= 4) else (py - 40.0)
+		var hw: float = float(raw_hr[2]) if (raw_hr is Array and (raw_hr as Array).size() >= 4) else 80.0
+		var hh: float = float(raw_hr[3]) if (raw_hr is Array and (raw_hr as Array).size() >= 4) else 80.0
+		persistent_overworld_shinies[uid] = {
+			"uid": uid,
+			"zone_id": zid,
+			"habitat_id": str(rec.get("habitat_id", "cycad_trail")).strip_edges().to_lower(),
+			"pos": [px, py],
+			"home_rect": [hx, hy, hw, hh],
+			"encounter": enc_d,
+			"created_at_playtime": float(rec.get("created_at_playtime", 0.0)),
+		}
+		max_seq += 1
+	_persistent_shiny_seq = maxi(_persistent_shiny_seq, max_seq)
 
 
 # ==============================================================================
@@ -13342,6 +13557,16 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 
 	# 4. Legendary Fossil & Endgame Sanctuary encounter outcome ("caught"/"captured", "calmed", or "defeated")
 	var fossil_id := str(battle_context.get("fossil_id", battle_context.get("legendary_id", ""))).strip_edges().to_lower()
+	var leg_sp_key := _normalize_legendary_shiny_id(str(battle_context.get("legendary_species_id", battle_context.get("species_id", battle_context.get("enemy_species_id", fossil_id)))))
+	var is_leg_ctx := (not fossil_id.is_empty()) or bool(battle_context.get("is_legendary_encounter", false))
+	if is_leg_ctx and not leg_sp_key.is_empty():
+		var leg_lock_k := "shiny_locked_legendary_" + leg_sp_key
+		if did_win:
+			set_flag(leg_lock_k, false, false)
+			flags.erase(leg_lock_k)
+			story_flags.erase(leg_lock_k)
+		elif bool(battle_context.get("is_shiny", false)):
+			set_flag(leg_lock_k, true, false)
 	if not fossil_id.is_empty() and did_win:
 		var prev_fossil_state := get_legendary_state(fossil_id)
 		var leg_state := "caught" if clean_outcome in ["catch", "caught"] else str(battle_context.get("win_legendary_state", "defeated"))
@@ -13388,9 +13613,40 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 	if not homage_eid.is_empty() and not bool(battle_context.get("no_story_side_effects", false)):
 		resolve_homage_event_outcome(homage_eid, clean_outcome, battle_context)
 
-	# 5d. Overworld Alpha Loot Drops, Catch Combos & Mass Outbreak resolution!
+	# 5d. Overworld Persistent Shiny, Alpha Loot Drops, Catch Combos & Mass Outbreak resolution!
 	var bc_mode := str(battle_context.get("mode", "")).strip_edges().to_lower()
 	var bc_enc: Dictionary = (battle_context.get("encounter", {}) as Dictionary) if (battle_context.get("encounter") is Dictionary) else {}
+	var p_shiny_uid := str(battle_context.get("persistent_shiny_uid", bc_enc.get("persistent_shiny_uid", ""))).strip_edges()
+	var is_shiny_wild_enc: bool = bool(battle_context.get("is_shiny", false)) or bool(bc_enc.get("is_shiny", false))
+	if not p_shiny_uid.is_empty():
+		if did_win:
+			# Caught or defeated -> permanently resolve this overworld Shiny!
+			resolve_persistent_overworld_shiny(p_shiny_uid, clean_outcome)
+		elif persistent_overworld_shinies.has(p_shiny_uid):
+			# Fled or lost/blacked out -> KEEP this overworld Shiny right where it is,
+			# and arm post-flee contact grace so the player can safely walk away to heal/stock up!
+			recent_fled_shiny_uid = p_shiny_uid
+	elif (not did_win) and is_shiny_wild_enc and (bool(battle_context.get("is_shaking_grass_phenomenon", false)) or bool(battle_context.get("from_amber_hollow", false))):
+		# Even if a Shaking Grass or Amber Hollow Shiny was fled/lost, materialize it into the overworld
+		# so it stays waiting until the player catches or defeats it!
+		var mat_zone := str(battle_context.get("zone_id", current_zone_id)).strip_edges().to_lower()
+		var mat_hab := str(battle_context.get("habitat_id", bc_enc.get("habitat_id", current_habitat_id))).strip_edges().to_lower()
+		var raw_sp_pos: Variant = battle_context.get("spawn_pos", null)
+		var mat_pos := last_saved_position
+		if raw_sp_pos is Vector2:
+			mat_pos = raw_sp_pos as Vector2
+		elif raw_sp_pos is Array and (raw_sp_pos as Array).size() >= 2:
+			mat_pos = Vector2(float((raw_sp_pos as Array)[0]), float((raw_sp_pos as Array)[1]))
+		var mat_enc: Dictionary = bc_enc.duplicate(true)
+		if mat_enc.is_empty():
+			var fallback_sp := str(battle_context.get("species_id", battle_context.get("enemy_species_id", "microrapt"))).strip_edges().to_lower()
+			var fallback_lv := clampi(int(battle_context.get("level", 5)), 1, MAX_LEVEL)
+			mat_enc = prepare_wild_encounter(fallback_sp, fallback_lv, BASE_SHINY_ODDS, true)
+		mat_enc["is_shiny"] = true
+		var mat_uid := register_persistent_overworld_shiny(mat_zone, mat_enc, mat_pos, Rect2(), mat_hab)
+		if not mat_uid.is_empty():
+			recent_fled_shiny_uid = mat_uid
+
 	if bc_mode == "wild" or not bc_enc.is_empty():
 		var enc_sp := str(bc_enc.get("species_id", "")).strip_edges().to_lower()
 		var is_alpha_enc: bool = bool(bc_enc.get("is_alpha", false)) or bool(battle_context.get("is_alpha_encounter", false))
@@ -13421,7 +13677,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"bonus_item": drop_id,
 				}
 				alpha_loot_awarded.emit(drop_id, 1)
-			# Respawn timers: Random Wild Alphas use 180s zone cooldown on catch/defeat/flee;
+			# Respawn timers: Random Wild Alphas use 180s zone cooldown on catch/defeat/flee (except fled Shiny Alphas which persist!);
 			# Fixed/Static Landmark Alphas use a separate 2 in-game day timer!
 			if is_static_alpha_enc:
 				if did_win:

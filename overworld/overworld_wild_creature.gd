@@ -6,8 +6,8 @@ extends Area2D
 ## - Syncs 1:1 with HD2DOverworldStage for crisp Sprite3D cutouts, grass leaf rustle particles,
 ##   species-flavored AI (curious / timid / territorial), and persistent golden star aura + spatial
 ##   audio cues when is_shiny == true.
-## - Anti-despawn protection: active Shiny spawns NEVER auto-despawn on a timer while the player
-##   remains in the same zone.
+## - Anti-despawn protection: active Shiny spawns NEVER auto-despawn on a timer, warp, save/load,
+##   flee, or blackout — they persist in GameState until explicitly caught or defeated!
 
 signal contact_encounter_triggered(creature: OverworldWildCreature, encounter_data: Dictionary)
 signal back_strike_landed(creature: OverworldWildCreature, encounter_data: Dictionary)
@@ -36,6 +36,7 @@ const TERRITORIAL_SPECIES: PackedStringArray = [
 var species_id: String = "microrapt"
 var level: int = 4
 var is_shiny: bool = false
+var persistent_shiny_uid: String = ""
 var is_alpha: bool = false
 var is_static_alpha: bool = false
 var static_alpha_id: String = ""
@@ -67,6 +68,8 @@ var _wander_target: Vector2 = Vector2.ZERO
 var _wander_pause_t: float = 0.0
 var _encounter_consumed: bool = false
 var _alert_timer: float = 0.0
+var _contact_grace_sec: float = 0.0
+var _grace_cleared_by_distance: bool = false
 var _sprite_2d: Sprite2D = null
 var shiny_cue: OverworldShinyCue = null
 var was_relocated_from_blocked_spawn: bool = false
@@ -108,6 +111,8 @@ func get_spawn_data() -> Dictionary:
 	out["species_id"] = species_id
 	out["level"] = level
 	out["is_shiny"] = is_shiny
+	if not persistent_shiny_uid.is_empty():
+		out["persistent_shiny_uid"] = persistent_shiny_uid
 	return out
 
 
@@ -132,11 +137,15 @@ func configure_from_encounter(enc: Dictionary, p_home_rect: Rect2, p_spawn_pos: 
 	species_id = str(encounter_dict.get("species_id", "microrapt")).strip_edges().to_lower()
 	level = clampi(int(encounter_dict.get("level", 4)), 1, GameState.MAX_LEVEL if GameState != null else 100)
 	is_shiny = bool(encounter_dict.get("is_shiny", false))
+	persistent_shiny_uid = str(encounter_dict.get("persistent_shiny_uid", persistent_shiny_uid)).strip_edges()
 	spawn_data = {
 		"species_id": species_id,
 		"level": level,
 		"is_shiny": is_shiny,
 	}
+	if not persistent_shiny_uid.is_empty():
+		spawn_data["persistent_shiny_uid"] = persistent_shiny_uid
+		encounter_dict["persistent_shiny_uid"] = persistent_shiny_uid
 	is_alpha = bool(encounter_dict.get("is_alpha", false))
 	is_static_alpha = bool(encounter_dict.get("is_static_alpha", false))
 	static_alpha_id = str(encounter_dict.get("static_alpha_id", "")).strip_edges().to_lower()
@@ -172,6 +181,9 @@ func get_radar_preview_data() -> Dictionary:
 
 
 func is_repelled_by_player() -> bool:
+	# Visible Overworld Shinies are NEVER scared off or blocked by Repel!
+	if is_shiny:
+		return false
 	if GameState == null or not GameState.is_repel_active():
 		return false
 	return level < GameState.get_lead_party_level()
@@ -207,6 +219,21 @@ func _ready() -> void:
 		body_entered.connect(_on_body_entered)
 	validate_and_relocate_spawn()
 	_refresh_2d_fallback_sprite()
+	# Arm brief post-flee / spawn-overlap contact grace so fleeing a persistent Shiny lets the player
+	# safely walk away (e.g. to heal or buy Poke Balls) without getting caught in an instant collision loop.
+	if is_shiny and not persistent_shiny_uid.is_empty() and GameState != null:
+		if GameState.recent_fled_shiny_uid == persistent_shiny_uid:
+			_contact_grace_sec = 2.5
+			GameState.recent_fled_shiny_uid = ""
+	var p_init := _find_overworld_player()
+	if is_shiny and p_init != null and p_init.global_position.distance_to(global_position) < 26.0:
+		_contact_grace_sec = maxf(_contact_grace_sec, 2.0)
+
+
+func _exit_tree() -> void:
+	# Persist the latest wandered position of any unresolved overworld Shiny when leaving the zone
+	if is_shiny and not persistent_shiny_uid.is_empty() and GameState != null and GameState.has_persistent_overworld_shiny(persistent_shiny_uid):
+		GameState.update_persistent_overworld_shiny_pos(persistent_shiny_uid, position)
 
 
 func _find_owner_zone() -> OverworldZone2D:
@@ -278,6 +305,13 @@ func _physics_process(delta: float) -> void:
 	if _encounter_consumed:
 		return
 	age_sec += delta
+	if _contact_grace_sec > 0.0:
+		_contact_grace_sec = maxf(0.0, _contact_grace_sec - delta)
+		var p_gr := _find_overworld_player()
+		if p_gr != null and p_gr.global_position.distance_to(global_position) >= 32.0:
+			# Once player steps cleanly away from the post-flee spot, allow immediate re-engagement if they walk back in
+			_contact_grace_sec = 0.0
+			_grace_cleared_by_distance = true
 	# Anti-despawn protection: NEVER auto-despawn an active overworld Shiny, Mass Outbreak, or Static Alpha on a timer!
 	if (not is_shiny) and (not is_outbreak_spawn) and (not is_static_alpha) and age_sec >= max_lifetime_sec:
 		var p_far := _find_overworld_player()
@@ -389,7 +423,7 @@ func _find_overworld_player() -> Node2D:
 
 
 func _on_body_entered(body: Node) -> void:
-	if _encounter_consumed:
+	if _encounter_consumed or _contact_grace_sec > 0.0:
 		return
 	if body is Node2D and body.is_in_group("player"):
 		if "movement_locked" in body and bool(body.get("movement_locked")):
@@ -421,6 +455,15 @@ func trigger_contact_encounter(player_node: Node = null, perform_scene_launch: b
 	enc["species_id"] = species_id
 	enc["level"] = level
 	enc["is_shiny"] = is_shiny
+	if is_shiny and GameState != null:
+		if persistent_shiny_uid.is_empty():
+			var owner_z_id := _find_owner_zone().zone_id if _find_owner_zone() != null else (GameState.current_zone_id if GameState != null else habitat_id)
+			persistent_shiny_uid = GameState.register_persistent_overworld_shiny(owner_z_id, enc, position, home_rect_2d, habitat_id)
+		else:
+			GameState.update_persistent_overworld_shiny_pos(persistent_shiny_uid, position)
+	if not persistent_shiny_uid.is_empty():
+		enc["persistent_shiny_uid"] = persistent_shiny_uid
+		current_spawn_data["persistent_shiny_uid"] = persistent_shiny_uid
 	enc["spawn_data"] = current_spawn_data.duplicate(true)
 	enc["is_alpha"] = is_alpha
 	enc["is_static_alpha"] = is_static_alpha
@@ -476,6 +519,7 @@ func trigger_contact_encounter(player_node: Node = null, perform_scene_launch: b
 			"species_id": species_id,
 			"level": level,
 			"is_shiny": is_shiny,
+			"persistent_shiny_uid": persistent_shiny_uid,
 			"encounter": enc,
 			"habitat_id": habitat_id,
 			"weather": int(enc.get("weather", GameState.current_overworld_weather)),

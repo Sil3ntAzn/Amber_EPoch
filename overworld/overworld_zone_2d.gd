@@ -312,7 +312,8 @@ func _setup_wild_spawner() -> void:
 		if ch is HabitatEncounterZone:
 			has_grass_zone = true
 			break
-	if not has_grass_zone:
+	var has_persisted_shiny := GameState != null and GameState.has_persistent_overworld_shinies_for_zone(zone_id)
+	if not has_grass_zone and not has_persisted_shiny:
 		return
 	wild_spawner = OverworldWildSpawner.new()
 	wild_spawner.name = "OverworldWildSpawner"

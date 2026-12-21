@@ -126,7 +126,10 @@ func trigger_phenomenon_encounter(player_node: Node = null, force_shiny: bool = 
 		var context: Dictionary = {
 			"mode": "wild",
 			"encounter": enc,
+			"is_shiny": bool(enc.get("is_shiny", false)),
 			"habitat_id": habitat_id,
+			"zone_id": GameState.current_zone_id,
+			"spawn_pos": [position.x, position.y],
 			"weather": int(enc.get("weather", GameState.current_overworld_weather)),
 			"time_phase": str(enc.get("time_phase", TimeOfDayManager.current_phase if TimeOfDayManager != null else "day")),
 			"is_shaking_grass_phenomenon": true,

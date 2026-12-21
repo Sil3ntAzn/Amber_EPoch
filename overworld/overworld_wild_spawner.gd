@@ -71,11 +71,72 @@ func setup_for_zone(zone: OverworldZone2D) -> void:
 				if not hz.encounter_triggered.is_connected(_on_other_battle_started):
 					hz.encounter_triggered.connect(_on_other_battle_started)
 
-	# Connect live Mass Outbreak updates & initial population of 2-4 visible creatures per tall-grass patch!
+	# 1. FIRST restore any unresolved persistent overworld Shinies in this zone (never lost across warps/saves/flees!)
+	restore_persistent_shinies_for_zone()
+	# 2. Connect live Mass Outbreak updates & initial population of 2-4 visible creatures per tall-grass patch!
 	if GameState != null and not GameState.mass_outbreak_changed.is_connected(_on_mass_outbreak_changed):
 		GameState.mass_outbreak_changed.connect(_on_mass_outbreak_changed)
 	populate_initial_spawns()
 	_sync_mass_outbreak_cluster_for_zone()
+
+
+func restore_persistent_shinies_for_zone() -> Array[OverworldWildCreature]:
+	## Re-instantiates every unresolved overworld Shiny recorded in GameState for this zone,
+	## preserving exact species, level, IVs, nature, moves, Alpha/Outbreak flags, and position
+	## until the player catches or defeats it.
+	var restored: Array[OverworldWildCreature] = []
+	if zone_ref == null or zone_ref.ysort_entities == null or GameState == null:
+		return restored
+	var zkey := _get_effective_zone_key("")
+	if zkey.is_empty():
+		return restored
+	var saved_list: Array[Dictionary] = GameState.get_persistent_overworld_shinies_for_zone(zkey)
+	for rec in saved_list:
+		var uid := str(rec.get("uid", "")).strip_edges()
+		if uid.is_empty():
+			continue
+		var already_active := false
+		for existing_c in active_creatures:
+			if is_instance_valid(existing_c) and existing_c.persistent_shiny_uid == uid:
+				already_active = true
+				break
+		if already_active:
+			continue
+		var enc_raw: Variant = rec.get("encounter", {})
+		if not (enc_raw is Dictionary):
+			continue
+		var enc: Dictionary = (enc_raw as Dictionary).duplicate(true)
+		enc["is_shiny"] = true
+		enc["persistent_shiny_uid"] = uid
+		var hab_id := str(rec.get("habitat_id", enc.get("habitat_id", "cycad_trail"))).strip_edges().to_lower()
+		var raw_pos: Variant = rec.get("pos", [0.0, 0.0])
+		var spos := Vector2(float(raw_pos[0]), float(raw_pos[1])) if (raw_pos is Array and (raw_pos as Array).size() >= 2) else Vector2.ZERO
+		var raw_hr: Variant = rec.get("home_rect", [])
+		var rect := Rect2(float(raw_hr[0]), float(raw_hr[1]), float(raw_hr[2]), float(raw_hr[3])) if (raw_hr is Array and (raw_hr as Array).size() >= 4) else Rect2()
+		var matched_hz: HabitatEncounterZone = _find_matching_zone_for_point(spos, hab_id)
+		if (rect.size.x < 12.0 or rect.size.y < 12.0) and matched_hz != null:
+			rect = _zone_rects.get(matched_hz.get_instance_id(), _compute_zone_rect(matched_hz)) as Rect2
+		if spos.length_squared() <= 1.0:
+			spos = _pick_reachable_pos_in_rect(rect, false) if rect.size.x >= 12.0 else Vector2(float(zone_ref.map_tiles_w) * 8.0, float(zone_ref.map_tiles_h) * 8.0)
+		var c := _instantiate_creature(matched_hz, enc, rect, spos, hab_id)
+		if c != null:
+			restored.append(c)
+	return restored
+
+
+func _find_matching_zone_for_point(pt: Vector2, hab_id: String = "") -> HabitatEncounterZone:
+	var best_hab: HabitatEncounterZone = null
+	for hz in encounter_zones:
+		if not is_instance_valid(hz):
+			continue
+		var r: Rect2 = _zone_rects.get(hz.get_instance_id(), _compute_zone_rect(hz)) as Rect2
+		if r.has_point(pt):
+			return hz
+		if best_hab == null and not hab_id.is_empty() and hz.zone_id.strip_edges().to_lower() == hab_id:
+			best_hab = hz
+	if best_hab != null:
+		return best_hab
+	return encounter_zones[0] if not encounter_zones.is_empty() else null
 
 
 func get_effective_target_for_zone(hz: HabitatEncounterZone) -> int:
@@ -215,6 +276,9 @@ func _physics_process(delta: float) -> void:
 
 
 func _on_other_battle_started(_enc: Dictionary = {}) -> void:
+	# Never wipe an active Shaking Grass tile if it holds a pre-rolled Shiny!
+	if is_instance_valid(active_shaking_grass) and bool(active_shaking_grass.preview_encounter.get("is_shiny", false)):
+		return
 	clear_active_shaking_grass()
 
 
@@ -510,8 +574,19 @@ func _instantiate_creature(
 	if zone_ref != null and zone_ref.is_point_blocked_for_creature_spawn(validated_pos):
 		validated_pos = zone_ref.find_nearest_walkable_ground_pos(validated_pos, null, 160.0, rect)
 	creature.name = "Wild_%s_%d" % [str(enc.get("species_id", "mon")).capitalize(), randi() % 99999]
-	creature.set_meta("source_zone_iid", hz.get_instance_id())
+	if is_instance_valid(hz):
+		creature.set_meta("source_zone_iid", hz.get_instance_id())
 	creature.configure_from_encounter(enc, rect, validated_pos, hab_id)
+	# Auto-persist EVERY overworld Shiny in GameState immediately upon spawning so it stays
+	# across warps, save/load, other battles, flees, and blackouts until caught or defeated!
+	if creature.is_shiny and GameState != null:
+		var zkey := _get_effective_zone_key(hab_id)
+		var existing_uid := creature.persistent_shiny_uid
+		if existing_uid.is_empty() or not GameState.has_persistent_overworld_shiny(existing_uid):
+			var uid := GameState.register_persistent_overworld_shiny(zkey, creature.encounter_dict, validated_pos, rect, hab_id, existing_uid)
+			creature.persistent_shiny_uid = uid
+			creature.encounter_dict["persistent_shiny_uid"] = uid
+			creature.spawn_data["persistent_shiny_uid"] = uid
 	creature.contact_encounter_triggered.connect(_on_creature_contact_encounter)
 	creature.despawn_requested.connect(_on_creature_despawn_requested)
 	zone_ref.ysort_entities.add_child(creature)
@@ -521,7 +596,9 @@ func _instantiate_creature(
 
 
 func _on_creature_contact_encounter(_creature: OverworldWildCreature, _enc: Dictionary) -> void:
-	# Entering a battle clears any active Shaking Grass on this route cleanly!
+	# Entering a battle clears any active non-Shiny Shaking Grass on this route cleanly!
+	if is_instance_valid(active_shaking_grass) and bool(active_shaking_grass.preview_encounter.get("is_shiny", false)):
+		return
 	clear_active_shaking_grass()
 
 

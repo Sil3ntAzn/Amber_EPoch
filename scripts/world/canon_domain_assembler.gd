@@ -3670,6 +3670,10 @@ func trigger_canon_grand_entrance(options: Dictionary = {}) -> Dictionary:
 		is_boss_shiny = bool(options["force_shiny"])
 	elif GameState != null and GameState.has_method("roll_legendary_shiny"):
 		is_boss_shiny = GameState.roll_legendary_shiny(active_species_id, 2)
+		if is_boss_shiny and GameState.has_method("set_flag"):
+			var lock_k := GameState._normalize_legendary_shiny_id(active_species_id)
+			if not lock_k.is_empty():
+				GameState.set_flag("shiny_locked_legendary_" + lock_k, true, false)
 	else:
 		is_boss_shiny = false
 
