@@ -1058,6 +1058,15 @@ func show_gag_dialogue(speaker: String, lines: PackedStringArray, portrait_id: S
 	return cl
 
 
+func dismiss_npc_reaction_banner() -> void:
+	if is_instance_valid(_active_nickname_tween):
+		_active_nickname_tween.kill()
+	_active_nickname_tween = null
+	if is_instance_valid(_active_nickname_layer):
+		_active_nickname_layer.queue_free()
+	_active_nickname_layer = null
+
+
 func dismiss_active_dialogue(run_callback: bool = false) -> void:
 	var cb := _active_dialogue_done_cb
 	_active_dialogue_done_cb = Callable()

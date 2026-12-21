@@ -60,6 +60,11 @@ func _ready() -> void:
 	call_deferred("trigger_overleveled_flex_check")
 
 
+func _exit_tree() -> void:
+	if GagEncounterManager != null and GagEncounterManager.has_method("dismiss_npc_reaction_banner"):
+		GagEncounterManager.dismiss_npc_reaction_banner()
+
+
 func trigger_overleveled_flex_check() -> Dictionary:
 	## Systemic overleveled_flex gag: entering Trial #1 with a Lv.25+ creature triggers a one-time
 	## break-character Trial Guide Clyde reaction banner without locking movement or breaking QA sims.

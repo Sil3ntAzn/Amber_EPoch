@@ -567,21 +567,32 @@ static func _build_apex_battle_colosseum(stage: Node3D, anims: Array[Dictionary]
 	HD2DEnvironment.add_box(stage, Vector3(0.74, 1.32, 0.24), lb_p + Vector3(0.0, 0.66, 0.0), pal["walnut"])
 	HD2DEnvironment.add_quad_screen(stage, Vector2(0.58, 0.78), lb_p + Vector3(0.0, 0.88, 0.13), HD2DEnvironment.make_framed_poster_mat("res://assets/interiors/guild_crest_plaque.png"))
 
-	# West Alcove: Quick-Heal Amber Basin (-142, 44)
+	# West Alcove: Quick-Heal Amber Basin (-142, 44) — carved masonry pool with rippling water & central amber crystal!
 	var hb_p := _m(Vector2(-142, 44))
 	_add_cyl(stage, 0.66, 0.74, 0.68, 16, hb_p + Vector3(0.0, 0.34, 0.0), pal["masonry"])
 	_add_cyl(stage, 0.70, 0.68, 0.10, 16, hb_p + Vector3(0.0, 0.70, 0.0), pal["brass"])
-	var water_mat := HD2DEnvironment.make_emissive_mat(Color("#F4A832"), 0.68)
-	_add_cyl(stage, 0.52, 0.52, 0.05, 16, hb_p + Vector3(0.0, 0.74, 0.0), water_mat, false)
-	HD2DEnvironment.add_omni_glow(stage, hb_p + Vector3(0.0, 1.15, 0.0), Color("#FFD060"), 1.15, 4.8)
-	anims.append({ "kind": "pulse_emissive", "mat": water_mat, "base": 0.62, "amp": 0.18, "speed": 3.8, "phase": 0.5 })
+	var basin_inner := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/water_bw2.png", Color("#E89A28"), Vector3(1.8, 1.8, 1.0), 0.24, false)
+	basin_inner.emission_enabled = true
+	basin_inner.emission = Color("#FFAE36")
+	basin_inner.emission_energy_multiplier = 0.42
+	_add_cyl(stage, 0.56, 0.56, 0.05, 16, hb_p + Vector3(0.0, 0.735, 0.0), basin_inner, false)
+	var basin_core := HD2DEnvironment.build_amber_crystal_cluster(hb_p + Vector3(0.0, 0.75, 0.0), 0.30, false)
+	stage.add_child(basin_core)
+	HD2DEnvironment.add_omni_glow(stage, hb_p + Vector3(0.0, 1.15, 0.0), Color("#FFD060"), 0.95, 4.4)
+	anims.append({ "kind": "bob_node", "node": basin_core, "base_y": 0.75, "amp": 0.025, "speed": 2.8, "phase": 0.5 })
 
 	# East Alcove: AmberBox PC Terminal (142, 44)
 	_add_pc_terminal(stage, _m(Vector2(142, 44)), pal, anims)
 
-	# Four Carved Stone Braziers framing the circular arena floor + corner potted ferns
+	# Four Carved Stone Braziers, Side-Wall Framed Colosseum Murals, Brass Sconces & Corner Potted Ferns
 	for bp: Vector2 in [Vector2(-84, -4), Vector2(84, -4), Vector2(-84, 72), Vector2(84, 72)]:
 		stage.add_child(HD2DEnvironment.build_3d_stone_brazier(_m(bp), 0.94, true))
+	_add_framed_art(stage, Vector3(-5.84, 2.25, -0.95), Vector2(1.18, 0.84), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(5.84, 2.25, -0.95), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_amber_crystal.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(-5.84, 2.18, 0.25), 90.0, pal, Color("#FFCA6A"), true)
+	_add_wall_sconce(stage, Vector3(5.84, 2.18, 0.25), -90.0, pal, Color("#FFCA6A"), true)
 	_add_potted_fern(stage, Vector3(-5.35, 0.0, 3.20), 1.05)
 	_add_potted_fern(stage, Vector3(5.35, 0.0, 3.20), 1.05)
 
@@ -748,6 +759,10 @@ static func _build_fossil_nursery(stage: Node3D, anims: Array[Dictionary], extra
 	_add_bookshelf_unit(stage, Vector3(-3.65, 0.0, -1.75), pal, true)
 	_add_amber_showcase(stage, Vector3(-3.65, 0.0, 1.35), pal)
 	_add_framed_art(stage, Vector3(0.0, 2.48, -2.92), Vector2(1.06, 0.74), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal)
+	_add_framed_art(stage, Vector3(-4.34, 1.96, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/house_2f/map_kindle_isles.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(4.34, 1.96, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, -90.0)
+	_add_wall_sconce(stage, Vector3(-4.34, 2.00, 1.15), 90.0, pal, Color("#FFD274"), true)
+	_add_wall_sconce(stage, Vector3(4.34, 2.00, 1.15), -90.0, pal, Color("#FFD274"), true)
 	_add_potted_fern(stage, Vector3(3.75, 0.0, 1.95), 0.95, true)
 	_add_potted_fern(stage, Vector3(-3.75, 0.0, 2.35), 0.90, false)
 	var _unused := extra_refs

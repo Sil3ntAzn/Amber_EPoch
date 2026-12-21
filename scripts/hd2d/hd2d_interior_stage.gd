@@ -518,10 +518,10 @@ func _build_bedroom_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.76, 0.54, 0.10), Vector3(-2.96, 1.12, -2.00), slate_mat)
 	HD2DEnvironment.add_quad_screen(self, Vector2(0.66, 0.44), Vector3(-2.96, 1.12, -1.942), HD2DEnvironment.make_pc_screen_mat())
 	HD2DEnvironment.add_box(self, Vector3(0.28, 0.58, 0.44), Vector3(-3.52, 1.06, -1.94), slate_mat)
-	# Warm glowing Amber Desk Lamp on right side of study desk!
-	HD2DEnvironment.add_box(self, Vector3(0.10, 0.34, 0.10), Vector3(-2.12, 0.95, -2.02), dark_oak)
-	HD2DEnvironment.add_box(self, Vector3(0.28, 0.22, 0.28), Vector3(-2.12, 1.18, -2.02), lamp_amber, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(-2.12, 1.30, -1.78), Color("#FFC25C"), 0.82, 3.4)
+	# Sculpted Brass Amber Desk Lamp on right side of study desk (zero raw white cube!)
+	var bed_pal := { "walnut": dark_oak, "brass": HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.30), Vector3.ONE, 0.42, true) }
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-2.12, 0.78, -2.02), bed_pal, Color("#FFC25C"))
+	HD2DEnvironment.add_omni_glow(self, Vector3(-2.12, 1.30, -1.78), Color("#FFC25C"), 0.80, 3.4)
 	# Handheld Paleo-Switch Console resting on desk front!
 	HD2DEnvironment.add_box(self, Vector3(0.32, 0.05, 0.18), Vector3(-2.66, 0.81, -1.56), slate_mat)
 	HD2DEnvironment.add_box(self, Vector3(0.22, 0.055, 0.13), Vector3(-2.66, 0.815, -1.56), cyan_screen, false)
@@ -564,7 +564,7 @@ func _build_bedroom_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(1.24, 0.26, 1.10), Vector3(-2.62, 0.48, 1.05), quilt_mat)
 	HD2DEnvironment.add_box(self, Vector3(0.44, 0.22, 0.86), Vector3(-3.40, 0.52, 1.05), pillow_mat)
 	HD2DEnvironment.add_box(self, Vector3(0.56, 0.52, 0.56), Vector3(-3.55, 0.26, 0.02), trim_oak)
-	HD2DEnvironment.add_box(self, Vector3(0.28, 0.26, 0.28), Vector3(-3.55, 0.72, 0.02), lamp_amber, false)
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-3.55, 0.52, 0.02), bed_pal, Color("#FFC664"))
 	HD2DEnvironment.add_omni_glow(self, Vector3(-3.35, 0.96, 0.12), Color("#FFC664"), 0.78, 3.4)
 
 	# 7. Wooden Staircase Descending to 1F (clean handrails, ZERO floating Label3D!) + Potted Fern & Amber Display
@@ -3364,11 +3364,11 @@ func _build_residence_diorama() -> void:
 	var cast_iron := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color(0.16, 0.16, 0.19), Vector3.ONE, 0.52, true)
 	var kitchen_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_kitchen_tile.png", Color(0.96, 0.92, 0.86), Vector3(2.0, 1.4, 1.0), 0.88, true)
 
-	# 1. Softened Honey-Oak Floor, Kitchen Hearth Tile, Center Woven Rug & South Welcome Mat
+	# 1. Softened Honey-Oak Floor, Kitchen Hearth Tile, Woven Pixel-Art Living Rug & South Welcome Mat
+	var res_full_pal := ExtendedRooms._palette()
 	HD2DEnvironment.add_box(self, Vector3(7.6, 0.24, 5.8), Vector3(0.0, -0.12, 0.0), floor_oak)
 	HD2DEnvironment.add_box(self, Vector3(2.2, 0.018, 1.45), Vector3(2.05, 0.009, -1.96), kitchen_tile, false)
-	HD2DEnvironment.add_box(self, Vector3(2.8, 0.025, 1.9), Vector3(0.0, 0.015, 0.35), rug_main, false)
-	HD2DEnvironment.add_box(self, Vector3(2.96, 0.018, 2.06), Vector3(0.0, 0.010, 0.35), quilt_amber, false)
+	ExtendedRooms._add_woven_rug(self, Vector3(0.0, 0.0, 0.35), Vector2(3.15, 2.05), res_full_pal, "crimson", "res://assets/interiors/house_1f/living_rug_red_orange.png")
 	var mat_mi := MeshInstance3D.new()
 	var mat_qm := QuadMesh.new()
 	mat_qm.size = Vector2(1.36, 0.76)
@@ -3398,7 +3398,8 @@ func _build_residence_diorama() -> void:
 	# 3. Furnished Props Synced 1:1 with BuildingInterior's Colliders + Simmering Hearth Cooking Steam!
 	HD2DEnvironment.add_box(self, Vector3(1.02, 1.54, 0.52), Vector3(-2.625, 0.77, -1.50), _make_bookshelf_front_mat(2))
 	HD2DEnvironment.add_box(self, Vector3(0.94, 0.76, 0.62), Vector3(-1.75, 0.38, -1.06), walnut)
-	HD2DEnvironment.add_box(self, Vector3(0.56, 0.42, 0.08), Vector3(-1.75, 1.02, -1.16), console_screen, false)
+	HD2DEnvironment.add_box(self, Vector3(0.64, 0.46, 0.10), Vector3(-1.75, 1.02, -1.16), cast_iron)
+	HD2DEnvironment.add_quad_screen(self, Vector2(0.52, 0.36), Vector3(-1.75, 1.02, -1.105), HD2DEnvironment.make_pc_screen_mat())
 	HD2DEnvironment.add_box(self, Vector3(1.65, 0.86, 0.68), Vector3(2.05, 0.43, -2.18), stone_hearth)
 	HD2DEnvironment.add_box(self, Vector3(1.72, 0.08, 0.74), Vector3(2.05, 0.88, -2.18), wainscot)
 	# Simmering Cast-Iron Hearth Stew Pot + Gentle Pixel-Art Cooking Steam GPUParticles3D!
@@ -3407,8 +3408,13 @@ func _build_residence_diorama() -> void:
 	var res_steam := HD2DEnvironment.build_chimney_smoke_gpu(Vector3(1.76, 1.24, -2.16), 0.75, true)
 	res_steam.name = "ResidenceHearthSteamGPU"
 	add_child(res_steam)
-	HD2DEnvironment.add_box(self, Vector3(0.18, 0.22, 0.18), Vector3(2.48, 1.03, -2.14), lamp_glow, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(2.48, 1.18, -1.96), Color(1.0, 0.82, 0.44), 0.90, 4.4)
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(2.48, 0.92, -2.14), res_full_pal, Color("#FFC85E"))
+	HD2DEnvironment.add_omni_glow(self, Vector3(2.48, 1.24, -1.96), Color(1.0, 0.82, 0.44), 0.85, 4.4)
+	# Warm Framed Side-Wall Posters & Glowing Brass Wall Sconces!
+	ExtendedRooms._add_framed_art(self, Vector3(-3.62, 1.88, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/house_2f/map_kindle_isles.png", res_full_pal, 90.0)
+	ExtendedRooms._add_framed_art(self, Vector3(3.62, 1.88, 0.35), Vector2(1.04, 0.76), "res://assets/interiors/posters/poster_jurassic_canopy.png", res_full_pal, -90.0)
+	ExtendedRooms._add_wall_sconce(self, Vector3(-3.62, 1.92, 1.25), 90.0, res_full_pal, Color("#FFD074"), true)
+	ExtendedRooms._add_wall_sconce(self, Vector3(3.62, 1.92, 1.55), -90.0, res_full_pal, Color("#FFD074"), true)
 	HD2DEnvironment.add_box(self, Vector3(0.58, 0.54, 0.54), Vector3(2.125, 0.27, -0.75), wainscot)
 	HD2DEnvironment.add_box(self, Vector3(0.62, 0.08, 0.58), Vector3(2.125, 0.56, -0.75), brass)
 	HD2DEnvironment.add_box(self, Vector3(1.30, 0.34, 0.90), Vector3(-2.375, 0.17, 0.75), walnut)
@@ -3708,13 +3714,15 @@ func _build_med_bay_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.56, 0.34, 0.16), Vector3(fp_p.x, 0.28, fp_p.z + 0.26), HD2DEnvironment.make_emissive_mat(Color("#FF9234"), 1.35), false)
 	HD2DEnvironment.add_omni_glow(self, Vector3(fp_p.x, 0.56, fp_p.z + 0.64), Color("#FFA442"), 0.85, 3.8)
 
-	# 5. NORTH-EAST REMOTE ARENA TERMINAL ((118,-64) -> (3.69, -2.00))
+	# 5. NORTH-EAST REMOTE ARENA TERMINAL ((118,-64) -> (3.69, -2.00)) — crisp unshaded pixel-art grid CRT screen!
 	var tp := Vector3(3.69, 0.0, -2.26)
 	HD2DEnvironment.add_box(self, Vector3(1.12, 0.92, 0.66), Vector3(tp.x, 0.46, tp.z), dark_slate)
 	HD2DEnvironment.add_box(self, Vector3(1.20, 0.08, 0.72), Vector3(tp.x, 0.95, tp.z), gold_trim)
-	HD2DEnvironment.add_box(self, Vector3(0.92, 0.66, 0.14), Vector3(tp.x, 1.32, tp.z - 0.18), walnut)
-	HD2DEnvironment.add_box(self, Vector3(0.78, 0.50, 0.05), Vector3(tp.x, 1.32, tp.z - 0.10), cyan_screen, false)
-	HD2DEnvironment.add_omni_glow(self, Vector3(tp.x, 1.36, tp.z + 0.30), Color(0.24, 0.84, 0.96), 0.68, 3.0)
+	HD2DEnvironment.add_box(self, Vector3(0.92, 0.66, 0.16), Vector3(tp.x, 1.32, tp.z - 0.18), dark_slate)
+	var remote_pc_mat := HD2DEnvironment.make_pc_screen_mat()
+	remote_pc_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	HD2DEnvironment.add_quad_screen(self, Vector2(0.76, 0.50), Vector3(tp.x, 1.32, tp.z - 0.095), remote_pc_mat)
+	HD2DEnvironment.add_omni_glow(self, Vector3(tp.x, 1.36, tp.z + 0.30), Color(0.24, 0.84, 0.96), 0.62, 3.0)
 	# Baked pixel-art Remote Arena Holo-Rings Plaque (ZERO floating Label3D!)
 	HD2DEnvironment.add_quad_screen(self, Vector2(0.76, 0.46), Vector3(tp.x, 1.88, tp.z - 0.12), _make_plaque_emblem_mat("res://assets/interiors/guild_arena_plaque.png"))
 
@@ -3722,13 +3730,14 @@ func _build_med_bay_2f_diorama() -> void:
 	var ap_desk := Vector3(4.55, 0.0, 0.42)
 	HD2DEnvironment.add_box(self, Vector3(0.92, 0.78, 2.05), Vector3(ap_desk.x, 0.39, ap_desk.z), wainscot_oak)
 	HD2DEnvironment.add_box(self, Vector3(1.00, 0.09, 2.15), Vector3(ap_desk.x, 0.82, ap_desk.z), walnut)
-	# Cluttered scholar items: stacked leather tomes, glowing amber relic shard, magnifying lens & banker's lamp!
+	# Cluttered scholar items: stacked leather tomes, glowing amber relic shard, magnifying lens & sculpted brass lamp!
 	HD2DEnvironment.add_box(self, Vector3(0.28, 0.18, 0.24), Vector3(ap_desk.x - 0.12, 0.96, ap_desk.z - 0.62), crimson_rug)
 	HD2DEnvironment.add_box(self, Vector3(0.26, 0.12, 0.22), Vector3(ap_desk.x - 0.10, 1.10, ap_desk.z - 0.60), gold_trim)
 	HD2DEnvironment.add_box(self, Vector3(0.32, 0.04, 0.28), Vector3(ap_desk.x - 0.14, 0.89, ap_desk.z + 0.02), parchment, false)
 	var relic_gem := HD2DEnvironment.build_amber_crystal_cluster(Vector3(ap_desk.x - 0.10, 0.87, ap_desk.z + 0.56), 0.30, true)
 	add_child(relic_gem)
-	HD2DEnvironment.add_box(self, Vector3(0.16, 0.28, 0.16), Vector3(ap_desk.x + 0.18, 1.00, ap_desk.z - 0.18), sconce_glow, false)
+	var m2_pal := { "walnut": walnut, "brass": gold_trim }
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(ap_desk.x + 0.14, 0.86, ap_desk.z - 0.18), m2_pal, Color("#FFD274"))
 	HD2DEnvironment.add_omni_glow(self, Vector3(ap_desk.x - 0.10, 1.32, ap_desk.z + 0.15), Color(1.0, 0.80, 0.36), 0.72, 3.2)
 	# Tall Relic Bookshelf along East Wall behind the desk
 	HD2DEnvironment.add_box(self, Vector3(0.46, 1.82, 1.88), Vector3(5.30, 0.91, ap_desk.z), _make_bookshelf_front_mat(2))
