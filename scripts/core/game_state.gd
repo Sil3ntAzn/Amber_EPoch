@@ -1167,8 +1167,9 @@ const SPECIES_LEARNSETS: Dictionary = {
 	],
 	"microrapt": [
 		{ "level": 1,  "move_id": "quick_attack" },
-		{ "level": 1,  "move_id": "vine_whip" },
-		{ "level": 8,  "move_id": "aerial_ace" },
+		{ "level": 1,  "move_id": "leer" },
+		{ "level": 6,  "move_id": "vine_whip" },
+		{ "level": 9,  "move_id": "aerial_ace" },
 		{ "level": 14, "move_id": "u_turn" },
 		{ "level": 20, "move_id": "leaf_blade" },
 		{ "level": 26, "move_id": "air_slash" },
@@ -1176,7 +1177,8 @@ const SPECIES_LEARNSETS: Dictionary = {
 	],
 	"trilobug": [
 		{ "level": 1,  "move_id": "tackle" },
-		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 1,  "move_id": "leer" },
+		{ "level": 6,  "move_id": "rock_throw" },
 		{ "level": 9,  "move_id": "iron_defense" },
 		{ "level": 15, "move_id": "x_scissor" },
 		{ "level": 22, "move_id": "rock_slide" },
@@ -1184,8 +1186,10 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 36, "move_id": "stone_edge" },
 	],
 	"archaoplume": [
-		{ "level": 1,  "move_id": "aerial_ace" },
-		{ "level": 1,  "move_id": "vine_whip" },
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 1,  "move_id": "leer" },
+		{ "level": 6,  "move_id": "vine_whip" },
+		{ "level": 9,  "move_id": "aerial_ace" },
 		{ "level": 12, "move_id": "slash" },
 		{ "level": 18, "move_id": "leaf_blade" },
 		{ "level": 24, "move_id": "swords_dance" },
@@ -6148,6 +6152,56 @@ func get_moves_learned_at_level(species_id: String, level: int) -> Array[String]
 	return result
 
 
+func _pick_fallback_attack_for_species(species_id: String, level: int) -> String:
+	var sp_data: Dictionary = get_species_data(species_id)
+	var sp_types: Array = sp_data.get("types", ["Normal"]) as Array
+	var ptype := str(sp_types[0]).strip_edges().to_lower() if not sp_types.is_empty() else "normal"
+	if level >= 25:
+		match ptype:
+			"fire": return "flamethrower"
+			"water": return "surf"
+			"grass": return "energy_ball"
+			"electric": return "thunderbolt"
+			"ice": return "ice_beam"
+			"fighting": return "drain_punch"
+			"poison": return "sludge_bomb"
+			"ground": return "earth_power"
+			"flying": return "air_slash"
+			"psychic": return "psychic"
+			"bug": return "x_scissor"
+			"rock": return "rock_slide"
+			"ghost": return "shadow_ball"
+			"dragon": return "dragon_pulse"
+			"dark": return "dark_pulse"
+			"steel": return "iron_head"
+			"fairy": return "dazzling_gleam"
+			_: return "body_slam"
+	match ptype:
+		"fire": return "ember"
+		"water": return "water_gun"
+		"grass": return "vine_whip"
+		"electric": return "thunder_shock"
+		"ice": return "ice_shard"
+		"fighting": return "mach_punch"
+		"poison": return "venoshock" if level >= 12 else "tackle"
+		"ground": return "mud_shot"
+		"flying": return "aerial_ace" if level >= 10 else "quick_attack"
+		"psychic": return "psybeam" if level >= 12 else "tackle"
+		"bug": return "bug_bite" if level >= 10 else "tackle"
+		"rock": return "rock_throw"
+		"ghost": return "shadow_sneak"
+		"dragon": return "dragon_claw" if level >= 18 else "scratch"
+		"dark": return "bite" if level >= 10 else "scratch"
+		"steel": return "bullet_punch"
+		"fairy": return "disarming_voice"
+		_: return "tackle"
+
+
+func _is_damaging_move_id(move_id: String) -> bool:
+	var mv := MoveDatabase.get_move(move_id)
+	return mv != null and mv.category != MoveVFXData.Category.STATUS and mv.power > 0
+
+
 func get_default_moves_for_level(species_id: String, level: int, max_moves: int = 4) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
 	var eligible: Array[String] = []
@@ -6159,12 +6213,51 @@ func get_default_moves_for_level(species_id: String, level: int, max_moves: int 
 				eligible.append(move_id)
 
 	if eligible.is_empty():
-		return ["tackle"]
+		return [_pick_fallback_attack_for_species(key, level)]
 
-	# Keep the 4 most recently learned moves
-	if eligible.size() > max_moves:
-		return eligible.slice(eligible.size() - max_moves, eligible.size())
-	return eligible
+	# Start with the most recently learned moves
+	var selected: Array[String] = eligible.slice(eligible.size() - max_moves, eligible.size()) if eligible.size() > max_moves else eligible.duplicate()
+
+	# Guarantee battle-ready movesets: retain >= 1 damaging move at low levels (and >= 2 at Lv. 15+ when learnset has them)
+	# so wild & trainer Pokémon never spawn with all-Status movesets (e.g. Pidgeot, Cloyster, Charmander Lv.5, Marowak).
+	var desired_attacks := mini(max_moves, 2 if level >= 15 else 1)
+	var cur_attacks := 0
+	for mid in selected:
+		if _is_damaging_move_id(mid):
+			cur_attacks += 1
+
+	if cur_attacks < desired_attacks:
+		# Pull highest-level damaging move(s) from earlier in the eligible learnset first
+		for idx in range(eligible.size() - 1, -1, -1):
+			if cur_attacks >= desired_attacks:
+				break
+			var cand := eligible[idx]
+			if selected.has(cand) or not _is_damaging_move_id(cand):
+				continue
+			if selected.size() < max_moves:
+				selected.append(cand)
+				cur_attacks += 1
+			else:
+				var replaced := false
+				for s_idx in range(selected.size()):
+					if not _is_damaging_move_id(selected[s_idx]):
+						selected[s_idx] = cand
+						cur_attacks += 1
+						replaced = true
+						break
+				if not replaced:
+					break
+
+	# Final safety net: if learnset up to this level had ZERO damaging moves, add a level/type-matched attack
+	if cur_attacks == 0:
+		var fb := _pick_fallback_attack_for_species(key, level)
+		if not selected.has(fb):
+			if selected.size() < max_moves:
+				selected.push_front(fb)
+			else:
+				selected[0] = fb
+
+	return selected
 
 
 func get_relearnable_moves(party_index: int) -> Array[String]:

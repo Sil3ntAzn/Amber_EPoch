@@ -207,10 +207,10 @@ static func _register_elemental_attacks() -> void:
 
 	# --- NORMAL (11) ---
 	_reg("struggle", "Struggle", "Normal", P, 50, 0.0, 1.8, { "is_contact": true, "range_px": 95.0, "recoil_percent": 0.25, "vfx_style": "burst" })
-	_reg("tackle", "Tackle", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "burst" })
-	_reg("scratch", "Scratch", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "slash" })
-	_reg("pound", "Pound", "Normal", P, 40, 1.0, 3.0, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 3.0, "vfx_style": "burst" })
-	_reg("quick_attack", "Quick Attack", "Normal", P, 40, 1.0, 3.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 118.0, "pb_cooldown_override": 3.5, "vfx_style": "slash" })
+	_reg("tackle", "Tackle", "Normal", P, 40, 1.0, 2.3, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 2.3, "vfx_style": "burst" })
+	_reg("scratch", "Scratch", "Normal", P, 40, 1.0, 2.3, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 2.3, "vfx_style": "slash" })
+	_reg("pound", "Pound", "Normal", P, 40, 1.0, 2.3, { "is_contact": true, "range_px": 92.0, "pb_cooldown_override": 2.3, "vfx_style": "burst" })
+	_reg("quick_attack", "Quick Attack", "Normal", P, 40, 1.0, 2.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 118.0, "pb_cooldown_override": 2.5, "vfx_style": "slash" })
 	_reg("extreme_speed", "Extreme Speed", "Normal", P, 80, 1.0, 2.2, { "is_contact": true, "priority": 2, "dash_telegraph_sec": 0.12, "range_px": 135.0, "vfx_style": "slash" })
 	_reg("fake_out", "Fake Out", "Normal", P, 40, 1.0, 2.0, { "is_contact": true, "priority": 3, "dash_telegraph_sec": 0.12, "requires_fresh_switch_in_sec": 3.0, "flinch_duration": 1.2, "range_px": 110.0, "vfx_style": "burst" })
 	_reg("body_slam", "Body Slam", "Normal", P, 85, 1.0, 2.4, { "is_contact": true, "range_px": 100.0, "inflicts_status": PAR, "status_chance": 0.30, "vfx_style": "burst" })
@@ -219,9 +219,9 @@ static func _register_elemental_attacks() -> void:
 	_reg("double_edge", "Double-Edge", "Normal", P, 120, 1.0, 3.2, { "is_contact": true, "range_px": 110.0, "recoil_percent": 0.25, "vfx_style": "burst" })
 
 	# --- FIRE (9) ---
-	_reg("ember", "Ember", "Fire", S, 40, 1.0, 4.0, { "range_px": 175.0, "inflicts_status": BRN, "status_chance": 0.10, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
-	_reg("flame_charge", "Flame Charge", "Fire", P, 50, 1.0, 6.0, { "is_contact": true, "dash_telegraph_sec": 0.14, "range_px": 120.0, "self_stat_changes": { "spd": 1 }, "pb_cooldown_override": 6.0, "vfx_style": "burst" })
-	_reg("fire_fang", "Fire Fang", "Fire", P, 65, 0.95, 5.5, { "is_contact": true, "range_px": 102.0, "inflicts_status": BRN, "status_chance": 0.10, "flinch_duration": 0.70, "flinch_chance": 0.10, "pb_cooldown_override": 5.5, "vfx_style": "burst" })
+	_reg("ember", "Ember", "Fire", S, 40, 1.0, 2.5, { "range_px": 175.0, "inflicts_status": BRN, "status_chance": 0.10, "pb_cooldown_override": 2.5, "vfx_style": "projectile" })
+	_reg("flame_charge", "Flame Charge", "Fire", P, 50, 1.0, 3.1, { "is_contact": true, "dash_telegraph_sec": 0.14, "range_px": 120.0, "self_stat_changes": { "spd": 1 }, "pb_cooldown_override": 3.1, "vfx_style": "burst" })
+	_reg("fire_fang", "Fire Fang", "Fire", P, 65, 0.95, 3.35, { "is_contact": true, "range_px": 102.0, "inflicts_status": BRN, "status_chance": 0.10, "flinch_duration": 0.70, "flinch_chance": 0.10, "pb_cooldown_override": 3.35, "vfx_style": "burst" })
 	_reg("flamethrower", "Flamethrower", "Fire", S, 90, 1.0, 2.5, { "range_px": 205.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "beam" })
 	_reg("fire_blast", "Fire Blast", "Fire", S, 110, 0.85, 3.2, { "range_px": 215.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
 	_reg("heat_wave", "Heat Wave", "Fire", S, 95, 0.90, 2.7, { "range_px": 195.0, "inflicts_status": BRN, "status_chance": 0.10, "vfx_style": "burst" })
@@ -231,9 +231,9 @@ static func _register_elemental_attacks() -> void:
 	_reg("pyroclastic_drift", "Pyroclastic Drift", "Fire", S, 95, 1.0, 10.0, { "range_px": 165.0, "dash_telegraph_sec": 0.14, "untargetable_duration": 0.45, "inflicts_status": BRN, "status_chance": 0.20, "vfx_style": "slash", "vfx_color": Color(1.0, 0.36, 0.16) })
 
 	# --- WATER (10) ---
-	_reg("water_gun", "Water Gun", "Water", S, 40, 1.0, 4.0, { "range_px": 175.0, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
-	_reg("aqua_jet", "Aqua Jet", "Water", P, 40, 1.0, 3.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 122.0, "pb_cooldown_override": 3.5, "vfx_style": "slash" })
-	_reg("water_pulse", "Water Pulse", "Water", S, 60, 1.0, 6.0, { "range_px": 190.0, "pb_cooldown_override": 6.0, "vfx_style": "projectile" })
+	_reg("water_gun", "Water Gun", "Water", S, 40, 1.0, 2.5, { "range_px": 175.0, "pb_cooldown_override": 2.5, "vfx_style": "projectile" })
+	_reg("aqua_jet", "Aqua Jet", "Water", P, 40, 1.0, 2.5, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "range_px": 122.0, "pb_cooldown_override": 2.5, "vfx_style": "slash" })
+	_reg("water_pulse", "Water Pulse", "Water", S, 60, 1.0, 3.2, { "range_px": 190.0, "pb_cooldown_override": 3.2, "vfx_style": "projectile" })
 	_reg("scald", "Scald", "Water", S, 80, 1.0, 2.3, { "range_px": 195.0, "inflicts_status": BRN, "status_chance": 0.30, "vfx_style": "beam" })
 	_reg("surf", "Surf", "Water", S, 90, 1.0, 2.5, { "range_px": 200.0, "vfx_style": "burst" })
 	_reg("waterfall", "Waterfall", "Water", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 110.0, "vfx_style": "burst" })
@@ -243,9 +243,9 @@ static func _register_elemental_attacks() -> void:
 	_reg("deluge_fang", "Deluge Fang", "Water", P, 95, 0.95, 9.5, { "is_contact": true, "dash_telegraph_sec": 0.14, "range_px": 150.0, "vfx_style": "burst", "vfx_color": Color(0.18, 0.78, 0.96) })
 
 	# --- GRASS (8) ---
-	_reg("leafage", "Leafage", "Grass", P, 40, 1.0, 4.0, { "range_px": 175.0, "pb_cooldown_override": 4.0, "vfx_style": "projectile" })
-	_reg("vine_whip", "Vine Whip", "Grass", P, 45, 1.0, 4.0, { "is_contact": true, "range_px": 132.0, "pb_cooldown_override": 4.0, "vfx_style": "slash" })
-	_reg("razor_leaf", "Razor Leaf", "Grass", P, 55, 0.95, 5.5, { "range_px": 185.0, "crit_stage_bonus": 1, "pb_cooldown_override": 5.5, "vfx_style": "projectile" })
+	_reg("leafage", "Leafage", "Grass", P, 40, 1.0, 2.5, { "range_px": 175.0, "pb_cooldown_override": 2.5, "vfx_style": "projectile" })
+	_reg("vine_whip", "Vine Whip", "Grass", P, 45, 1.0, 2.65, { "is_contact": true, "range_px": 132.0, "pb_cooldown_override": 2.65, "vfx_style": "slash" })
+	_reg("razor_leaf", "Razor Leaf", "Grass", P, 55, 0.95, 3.0, { "range_px": 185.0, "crit_stage_bonus": 1, "pb_cooldown_override": 3.0, "vfx_style": "projectile" })
 	_reg("leaf_blade", "Leaf Blade", "Grass", P, 90, 1.0, 2.3, { "is_contact": true, "range_px": 105.0, "crit_stage_bonus": 1, "vfx_style": "slash" })
 	_reg("giga_drain", "Giga Drain", "Grass", S, 75, 1.0, 2.4, { "range_px": 190.0, "drain_percent": 0.50, "vfx_style": "beam" })
 	_reg("energy_ball", "Energy Ball", "Grass", S, 90, 1.0, 2.5, { "range_px": 205.0, "target_stat_changes": { "sp_def": -1 }, "stat_change_chance": 0.10, "vfx_style": "projectile" })
@@ -275,7 +275,7 @@ static func _register_elemental_attacks() -> void:
 	# --- FIGHTING (5) ---
 	_reg("mach_punch", "Mach Punch", "Fighting", P, 40, 1.0, 1.2, { "is_contact": true, "priority": 1, "range_px": 95.0, "vfx_style": "burst" })
 	_reg("drain_punch", "Drain Punch", "Fighting", P, 75, 1.0, 2.3, { "is_contact": true, "range_px": 95.0, "drain_percent": 0.50, "vfx_style": "burst" })
-	_reg("aura_sphere", "Aura Sphere", "Fighting", S, 80, 0.0, 2.3, { "range_px": 210.0, "vfx_style": "projectile" })
+	_reg("aura_sphere", "Aura Sphere", "Fighting", S, 80, 0.0, 2.3, { "range_px": 210.0, "cant_be_dodged": true, "vfx_style": "projectile" })
 	_reg("close_combat", "Close Combat", "Fighting", P, 120, 1.0, 3.2, { "is_contact": true, "range_px": 100.0, "self_stat_changes": { "def": -1, "sp_def": -1 }, "vfx_style": "burst" })
 	_reg("storm_throw", "Storm Throw", "Fighting", P, 60, 1.0, 2.2, { "is_contact": true, "range_px": 95.0, "crit_stage_bonus": 3, "vfx_style": "burst" })
 
@@ -293,7 +293,7 @@ static func _register_elemental_attacks() -> void:
 	_reg("precipice_blades", "Precipice Blades", "Ground", P, 120, 0.85, 3.4, { "range_px": 195.0, "vfx_style": "burst" })
 
 	# --- FLYING (6) ---
-	_reg("aerial_ace", "Aerial Ace", "Flying", P, 60, 0.0, 1.7, { "is_contact": true, "range_px": 120.0, "vfx_style": "slash" })
+	_reg("aerial_ace", "Aerial Ace", "Flying", P, 60, 0.0, 1.7, { "is_contact": true, "range_px": 120.0, "cant_be_dodged": true, "vfx_style": "slash" })
 	_reg("air_slash", "Air Slash", "Flying", S, 75, 0.95, 2.1, { "range_px": 195.0, "vfx_style": "slash" })
 	_reg("canopy_gale", "Canopy Gale", "Flying", S, 85, 1.0, 9.0, { "range_px": 205.0, "self_stat_changes": { "spd": 1 }, "vfx_style": "burst", "vfx_color": Color(0.46, 0.92, 0.44) })
 	_reg("fly", "Fly", "Flying", P, 90, 0.95, 3.1, { "is_contact": true, "range_px": 140.0, "untargetable_duration": 1.1, "vfx_style": "slash" })
@@ -337,7 +337,7 @@ static func _register_elemental_attacks() -> void:
 	_reg("draco_meteor", "Draco Meteor", "Dragon", S, 130, 0.90, 3.5, { "range_px": 215.0, "self_stat_changes": { "sp_atk": -2 }, "vfx_style": "burst" })
 
 	# --- DARK (5) ---
-	_reg("bite", "Bite", "Dark", P, 60, 1.0, 5.0, { "is_contact": true, "range_px": 98.0, "flinch_duration": 0.85, "flinch_chance": 0.30, "pb_cooldown_override": 5.0, "vfx_style": "burst" })
+	_reg("bite", "Bite", "Dark", P, 60, 1.0, 3.2, { "is_contact": true, "range_px": 98.0, "flinch_duration": 0.85, "flinch_chance": 0.30, "pb_cooldown_override": 3.2, "vfx_style": "burst" })
 	_reg("sucker_punch", "Sucker Punch", "Dark", P, 70, 1.0, 1.8, { "is_contact": true, "priority": 1, "dash_telegraph_sec": 0.12, "requires_target_winding_up": true, "range_px": 115.0, "vfx_style": "slash" })
 	_reg("crunch", "Crunch", "Dark", P, 80, 1.0, 2.2, { "is_contact": true, "range_px": 95.0, "target_stat_changes": { "def": -1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
 	_reg("dark_pulse", "Dark Pulse", "Dark", S, 80, 1.0, 2.3, { "range_px": 195.0, "vfx_style": "burst" })
@@ -350,7 +350,7 @@ static func _register_elemental_attacks() -> void:
 	_reg("meteor_mash", "Meteor Mash", "Steel", P, 90, 0.90, 2.6, { "is_contact": true, "range_px": 105.0, "self_stat_changes": { "atk": 1 }, "stat_change_chance": 0.20, "vfx_style": "burst" })
 
 	# --- FAIRY (5) ---
-	_reg("disarming_voice", "Disarming Voice", "Fairy", S, 40, 0.0, 1.5, { "range_px": 185.0, "bypasses_substitute": true, "vfx_style": "burst" })
+	_reg("disarming_voice", "Disarming Voice", "Fairy", S, 40, 0.0, 1.5, { "range_px": 185.0, "cant_be_dodged": true, "bypasses_substitute": true, "vfx_style": "burst" })
 	_reg("dazzling_gleam", "Dazzling Gleam", "Fairy", S, 80, 1.0, 2.3, { "range_px": 195.0, "vfx_style": "burst" })
 	_reg("moonblast", "Moonblast", "Fairy", S, 95, 1.0, 2.6, { "range_px": 210.0, "target_stat_changes": { "sp_atk": -1 }, "stat_change_chance": 0.30, "vfx_style": "projectile" })
 	_reg("play_rough", "Play Rough", "Fairy", P, 90, 0.90, 2.5, { "is_contact": true, "range_px": 105.0, "target_stat_changes": { "atk": -1 }, "stat_change_chance": 0.10, "vfx_style": "burst" })
@@ -639,10 +639,10 @@ static func _register_anomaly_signature_moves() -> void:
 		"vfx_style": "burst",
 		"accent_color": Color(0.98, 0.62, 0.88),
 	})
-	_reg("glaciate", "Glaciate", "Ice", S, 65, 0.95, 3.8, {
+	_reg("glaciate", "Glaciate", "Ice", S, 65, 0.95, 3.5, {
 		"range_px": 190.0,
 		"target_stat_changes": { "spd": -1 },
-		"pb_cooldown_override": 4.2,
+		"pb_cooldown_override": 3.5,
 		"vfx_style": "burst",
 		"accent_color": Color(0.56, 0.92, 1.0),
 	})

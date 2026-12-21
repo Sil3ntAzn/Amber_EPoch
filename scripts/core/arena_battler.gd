@@ -261,6 +261,7 @@ var _is_winding_up_attack: bool = false
 var _windup_timer: float = 0.0
 var _sticky_web_debuffed: bool = false
 var _sleep_timer: float = 0.0
+var _freeze_timer: float = 0.0
 var _status_dot_timer: float = 0.0
 var _toxic_counter: int = 1
 var _untargetable_timer: float = 0.0
@@ -347,6 +348,13 @@ func load_species(p_species_id: String, p_is_shiny: bool = false, p_level: int =
 	ability = str(hydrated.get("ability", ability))
 	held_item = str(hydrated.get("held_item", held_item))
 	current_form_id = str(hydrated.get("current_form_id", ""))
+	var move_ids_raw: Array = hydrated.get("moves", []) as Array
+	if not move_ids_raw.is_empty():
+		moves.clear()
+		for mid_raw in move_ids_raw:
+			var mv_obj := MoveDatabase.get_move(str(mid_raw))
+			if mv_obj != null:
+				moves.append(mv_obj)
 	sync_multitype_from_held_item()
 	for ch in get_children():
 		if ch is Sprite2D:
@@ -529,6 +537,7 @@ static func status_to_string(status_code: int) -> String:
 func clear_status() -> void:
 	status = StatusCondition.NONE
 	_sleep_timer = 0.0
+	_freeze_timer = 0.0
 	_status_dot_timer = 0.0
 	_toxic_counter = 1
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
@@ -660,6 +669,11 @@ func get_stage_multiplier_from_value(stage: int) -> float:
 	if clamped >= 0:
 		return float(2 + clamped) / 2.0
 	return 2.0 / float(2 - clamped)
+
+
+func get_stat_stage(stat_key: String) -> int:
+	var key := stat_key.strip_edges().to_lower()
+	return int(stat_stages.get(key, 0))
 
 
 func get_stat_stage_multiplier(stat_key: String) -> float:
@@ -1776,6 +1790,8 @@ func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null
 	_status_dot_timer = 0.0
 	if new_status == StatusCondition.SLEEP:
 		_sleep_timer = randf_range(2.5, 5.0) if pb_ranked_rules_enabled else SLEEP_BASE_DURATION
+	elif new_status == StatusCondition.FREEZE:
+		_freeze_timer = randf_range(2.2, 3.8) if pb_ranked_rules_enabled else 3.2
 	elif new_status == StatusCondition.BADLY_POISONED:
 		_toxic_counter = 1
 	if is_in_group("player_battlers") and party_index >= 0 and party_index < GameState.party.size():
@@ -1801,6 +1817,16 @@ func _tick_status_effects(delta: float) -> void:
 		if _sleep_timer == 0.0:
 			clear_status()
 			_emit_callout("WOKE UP!", Color(0.65, 0.94, 1.0), Vector2(0, -14))
+		return
+
+	if status == StatusCondition.FREEZE:
+		var frz_mult: float = CampBondingUI.get_loyalty_status_recovery_mult(friendship, is_battle_tower_match) if is_player else 1.0
+		if _freeze_timer <= 0.0:
+			_freeze_timer = 2.6
+		_freeze_timer = maxf(0.0, _freeze_timer - delta * frz_mult)
+		if _freeze_timer == 0.0:
+			clear_status()
+			_emit_callout("THAWED OUT!", Color(0.70, 0.96, 1.0), Vector2(0, -14))
 		return
 
 	if status in [StatusCondition.BURN, StatusCondition.POISON, StatusCondition.BADLY_POISONED]:
@@ -2489,8 +2515,12 @@ static func compute_pb_ranked_base_cooldown(move_data: MoveVFXData) -> float:
 		if not move_data.self_stat_changes.is_empty():
 			return 3.6
 		return clampf(maxf(2.6, move_data.cooldown), 2.4, 5.5)
-	# Power-scaled PB Ranked cooldown: stronger moves wait longer; Speed stat never lowers cooldown.
+	# Power-scaled PB Ranked cooldown: stronger moves (including expected multi-hit total power) wait longer;
+	# Speed stat never lowers cooldown.
 	var pwr: float = float(maxi(20, move_data.power))
+	if move_data.is_multi_hit:
+		var exp_hits: float = 3.15 if (move_data.min_hits == 2 and move_data.max_hits == 5) else (float(maxi(1, move_data.min_hits) + maxi(1, move_data.max_hits)) * 0.5)
+		pwr *= exp_hits
 	return clampf(1.25 + pwr * 0.032, 1.50, 6.20)
 
 
@@ -2527,7 +2557,7 @@ func get_pb_ranked_move_speed_mps() -> float:
 	mult *= float(ab_mods.get("move_speed_mult", 1.0))
 	if _sticky_web_debuffed:
 		mult *= 0.80
-	if status == StatusCondition.PARALYSIS:
+	if status == StatusCondition.PARALYSIS and not has_ability("quick_feet"):
 		mult *= 0.50 if pb_ranked_rules_enabled else 0.65
 	if GameState.has_side_screen(get_battle_side(), "tailwind"):
 		mult *= 1.35
@@ -2538,6 +2568,7 @@ func get_pb_ranked_move_speed_mps() -> float:
 		mult *= PRIMAL_STAT_MULT
 	if _salac_haste_timer > 0.0:
 		mult *= 1.20
+	mult *= DeoxysFormDB.get_move_speed_scale(current_form_id)
 	return clampf(base_mps * mult, 1.40, 8.20)
 
 
@@ -2545,7 +2576,7 @@ func get_pb_ranked_auto_dodge_chance() -> float:
 	# Level-normalized PB Ranked auto-dodge chance so Speed differentiates fast vs. slow creatures
 	# from Lv.1 to Lv.100 without every late-game tank capping out at 75%!
 	var eff_spd: float = float(spd) * get_stat_stage_multiplier("spd")
-	if status == StatusCondition.PARALYSIS:
+	if status == StatusCondition.PARALYSIS and not has_ability("quick_feet"):
 		eff_spd *= 0.50
 	var denom: float = maxf(260.0, 200.0 + float(maxi(1, level)) * 3.4)
 	return clampf(eff_spd / denom, 0.05, 0.55)
@@ -2602,13 +2633,14 @@ func start_move_cooldown(move_data: MoveVFXData) -> float:
 			cd *= 0.80
 		if _sticky_web_debuffed:
 			cd /= 0.80 # -20% cooldown recovery speed
-		if status == StatusCondition.PARALYSIS:
+		if status == StatusCondition.PARALYSIS and not has_ability("quick_feet"):
 			cd /= 0.65 # -35% cooldown recovery speed
 		if GameState.has_side_screen(get_battle_side(), "tailwind"):
 			cd /= 1.35 # +35% cooldown recovery speed
 		if GameState.is_trick_room_active():
 			var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
 			cd *= tr_ratio # Slow battlers recover faster under Trick Room
+		cd *= DeoxysFormDB.get_cooldown_scale(current_form_id)
 		cd = maxf(cd, MIN_MOVE_COOLDOWN_SEC)
 	else:
 		cd = get_effective_move_cooldown(move_data.cooldown, move_data)
@@ -3808,6 +3840,12 @@ func take_damage(
 		if status == StatusCondition.SLEEP and pct_taken >= 0.25:
 			clear_status()
 			_emit_callout("JOLTED AWAKE!", Color(0.65, 0.94, 1.0), Vector2(0, -16))
+		# Fire-type hits or heavy impacts (>= 30% max HP) immediately thaw a frozen battler
+		elif status == StatusCondition.FREEZE:
+			var is_fire_hit := move_data != null and str(move_data.element_type).strip_edges().to_lower() == "fire"
+			if is_fire_hit or pct_taken >= 0.30:
+				clear_status()
+				_emit_callout("THAWED BY FIRE!" if is_fire_hit else "ICE SHATTERED!", Color(1.0, 0.72, 0.36) if is_fire_hit else Color(0.70, 0.96, 1.0), Vector2(0, -16))
 
 	# Weakness Policy: triggers after subtracting damage if hp > 0 and super-effective, BEFORE Knock Off
 	if hp > 0 and type_effectiveness > 1.0:

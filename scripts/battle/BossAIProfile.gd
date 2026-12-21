@@ -72,7 +72,7 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 			p.think_min_sec = 0.36
 			p.think_max_sec = 0.64
 			p.dodge_heavy_chance = 0.64
-			p.reactive_parry_chance = 0.16
+			p.reactive_parry_chance = 0.0
 			p.auto_guard_chance = 0.38
 			p.prefers_early_setup = true
 			p.allows_tactical_swap = true
@@ -118,9 +118,10 @@ static func _apply_difficulty_scaling(prof: BossAIProfile, battle_context: Dicti
 	prof.dodge_heavy_chance = clampf(prof.dodge_heavy_chance * ddg_m, 0.05, 0.88)
 	prof.auto_guard_chance = clampf(prof.auto_guard_chance * grd_m, 0.05, 0.72)
 	if DifficultyManager.is_hard_mode() and prof.tier >= Tier.WARDEN_TACTICAL:
-		prof.reactive_parry_chance = clampf(prof.reactive_parry_chance + 0.12, 0.0, 0.62)
+		var parry_add := 0.18 if prof.tier == Tier.WARDEN_TACTICAL else 0.12
+		prof.reactive_parry_chance = clampf(prof.reactive_parry_chance + parry_add, 0.0, 0.62)
 	elif DifficultyManager.is_story_mode():
-		prof.reactive_parry_chance *= 0.45
+		prof.reactive_parry_chance *= 0.40
 	return prof
 
 
@@ -235,7 +236,7 @@ func should_dodge_incoming_attack(atk: Dictionary, actor: ArenaBattler) -> bool:
 
 
 func should_reactive_parry(atk: Dictionary) -> bool:
-	if tier < Tier.SUPERBOSS_APEX:
+	if reactive_parry_chance <= 0.0:
 		return false
 	var mv: MoveVFXData = atk.get("move") as MoveVFXData
 	if mv != null and mv.category == MoveVFXData.Category.STATUS:

@@ -69,6 +69,7 @@ var guard_strain: float = 0.0
 var guard_strain_decay_delay: float = 0.0
 var stagger_immune_timer: float = 0.0
 var guarded_attack_uids: Dictionary = {}
+var perfect_parried_attack_uids: Dictionary = {}
 var ai_evaluated_attack_uids: Dictionary = {}
 var ai_parry_evaluated_uids: Dictionary = {}
 
@@ -373,6 +374,7 @@ func reset_for_match(start_xz: Vector2) -> void:
 	guard_strain_decay_delay = 0.0
 	stagger_immune_timer = 0.0
 	guarded_attack_uids.clear()
+	perfect_parried_attack_uids.clear()
 	ai_evaluated_attack_uids.clear()
 	ai_parry_evaluated_uids.clear()
 	switch_cd = 0.0
@@ -472,8 +474,18 @@ func register_guarded_attack(attack_uid: int) -> void:
 		guarded_attack_uids[attack_uid] = true
 
 
+func is_perfect_parried_attack(attack_uid: int) -> bool:
+	return attack_uid >= 0 and perfect_parried_attack_uids.has(attack_uid)
+
+
+func register_perfect_parried_attack(attack_uid: int) -> void:
+	register_guarded_attack(attack_uid)
+	if attack_uid >= 0:
+		perfect_parried_attack_uids[attack_uid] = true
+
+
 func prune_guarded_attacks(live_uids: Dictionary) -> void:
-	for uid_dict in [guarded_attack_uids, ai_evaluated_attack_uids, ai_parry_evaluated_uids]:
+	for uid_dict in [guarded_attack_uids, perfect_parried_attack_uids, ai_evaluated_attack_uids, ai_parry_evaluated_uids]:
 		if uid_dict.is_empty():
 			continue
 		var stale: Array = []
@@ -725,7 +737,10 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 				FighterState.GUARDING:
 					billboard.base_modulate = Color(0.66, 0.94, 1.0, 1.0)
 				FighterState.SLEEPING:
-					billboard.base_modulate = Color(0.70, 0.76, 0.94, 0.92)
+					if is_instance_valid(battler) and battler.status == ArenaBattler.StatusCondition.FREEZE:
+						billboard.base_modulate = Color(0.56, 0.90, 1.0, 0.96)
+					else:
+						billboard.base_modulate = Color(0.70, 0.76, 0.94, 0.92)
 				FighterState.STAGGERED:
 					billboard.base_modulate = Color(1.0, 0.64, 0.54, 1.0)
 				FighterState.WINDUP:

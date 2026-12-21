@@ -333,11 +333,13 @@ static func resolve_match_duration(team_size: int, is_wild: bool) -> float:
 
 
 func get_sudden_death_multiplier() -> float:
+	if is_wild_relaxed_timer and not is_sudden_death:
+		return 1.0
 	var sd_threshold := minf(SUDDEN_DEATH_CLOCK_SEC, match_duration_sec * 0.25)
-	if sd_threshold <= 0.01 or match_time_left > sd_threshold:
+	if sd_threshold <= 0.01 or (match_time_left > sd_threshold and not is_sudden_death):
 		return 1.0
 	var sd_progress := clampf(1.0 - (match_time_left / sd_threshold), 0.0, 1.0)
-	return lerpf(SUDDEN_DEATH_MIN_MULT, 2.0, sd_progress)
+	return lerpf(SUDDEN_DEATH_MIN_MULT, 2.5, sd_progress)
 
 
 func get_arena_half_x() -> float:
@@ -711,6 +713,8 @@ func request_fighter_move(fighter: BattleFighterNode, move_data: MoveVFXData, st
 		return { "ok": false, "reason": "inactive" }
 	if not fighter.is_alive():
 		return { "ok": false, "reason": "fainted" }
+	if fighter.battler.status == ArenaBattler.StatusCondition.FREEZE:
+		return { "ok": false, "reason": "frozen" }
 	if fighter.fighter_state == BattleFighterNode.FighterState.SLEEPING or fighter.battler.status == ArenaBattler.StatusCondition.SLEEP:
 		return { "ok": false, "reason": "sleeping" }
 	if fighter.fighter_state == BattleFighterNode.FighterState.STAGGERED:
@@ -1108,7 +1112,9 @@ func trigger_dodge_for_fighter(fighter: BattleFighterNode, input_dir_xz: Vector2
 
 func trigger_guard(is_player: bool, is_manual_override: int = -1) -> bool:
 	var f := get_focused_player_fighter() if is_player else get_targeted_enemy_fighter()
-	var is_manual := (is_player and control_mode == ControlMode.MANUAL) if is_manual_override < 0 else (is_manual_override > 0)
+	# Player-triggered [G]/[E]/GRD presses always count as manual input (enabling Perfect Parry even in AUTO mode);
+	# AI auto-guard calls trigger_guard_for_fighter(f, false) directly.
+	var is_manual := is_player if is_manual_override < 0 else (is_manual_override > 0)
 	return trigger_guard_for_fighter(f, is_manual)
 
 
@@ -1169,6 +1175,7 @@ func start_slot_switch_cooldown(fighter: BattleFighterNode) -> void:
 		fighter.queued_move = null
 		fighter.windup_move = null
 		fighter.guarded_attack_uids.clear()
+		fighter.perfect_parried_attack_uids.clear()
 		fighter.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 
 
@@ -1202,15 +1209,16 @@ func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 	else:
 		match_time_left = maxf(1.0, match_time_left - delta)
 
-	var sd_threshold := maxf(SUDDEN_DEATH_CLOCK_SEC, match_duration_sec * 0.25)
-	if match_time_left <= sd_threshold:
+	var sd_threshold := minf(SUDDEN_DEATH_CLOCK_SEC, match_duration_sec * 0.25)
+	var sd_allowed := (not is_wild_relaxed_timer) or is_sudden_death
+	if sd_allowed and (match_time_left <= sd_threshold or is_sudden_death):
 		if not is_sudden_death:
 			is_sudden_death = true
 			_sudden_death_hazard_cd = 1.8
 			sudden_death_started.emit()
 			log_event.emit("⚡ SUDDEN DEATH — +50% DAMAGE! Arena hazards surging!")
 		var sd_progress := clampf(1.0 - (match_time_left / maxf(0.01, sd_threshold)), 0.0, 1.0)
-		sudden_death_multiplier = lerpf(SUDDEN_DEATH_MIN_MULT, 4.0, sd_progress)
+		sudden_death_multiplier = lerpf(SUDDEN_DEATH_MIN_MULT, 2.5, sd_progress)
 		_sudden_death_hazard_cd -= delta
 		if _sudden_death_hazard_cd <= 0.0:
 			_sudden_death_hazard_cd = SUDDEN_DEATH_HAZARD_INTERVAL_SEC
@@ -1316,8 +1324,8 @@ func _tick_fighter_state_and_timers(f: BattleFighterNode, delta: float) -> void:
 	else:
 		f.hp_trail = float(f.battler.hp)
 
-	# Sync Sleep status into explicit SLEEPING state
-	if f.battler.status == ArenaBattler.StatusCondition.SLEEP:
+	# Sync Sleep & Freeze statuses into explicit immobilized SLEEPING state
+	if f.battler.status == ArenaBattler.StatusCondition.SLEEP or f.battler.status == ArenaBattler.StatusCondition.FREEZE:
 		if f.fighter_state != BattleFighterNode.FighterState.SLEEPING:
 			f.windup_move = null
 			f.set_fighter_state(BattleFighterNode.FighterState.SLEEPING)
@@ -1599,40 +1607,61 @@ func _pick_best_ai_move(fighter: BattleFighterNode, target: BattleFighterNode) -
 		var mv: MoveVFXData = actor.moves[i]
 		if mv == null or not actor.can_use_move(mv) or not actor.get_pb_ranked_block_reason(mv).is_empty():
 			continue
-		var score: float = float(mv.power) * 0.45
-		if mv.category != MoveVFXData.Category.STATUS and is_instance_valid(opp):
-			var eff := actor.get_type_effectiveness(mv.element_type, opp.types)
-			score *= eff
-			if is_doubles() and opps_alive >= 2 and ArenaBattler.is_spread_move(mv):
-				score *= 1.35 # Spread AoE shines in 2v2 Doubles!
+		var score: float = 0.0
+		if mv.category != MoveVFXData.Category.STATUS:
+			var eff_pwr: float = float(maxi(20, mv.power))
+			if mv.is_multi_hit:
+				var exp_hits: float = 3.15 if (mv.min_hits == 2 and mv.max_hits == 5) else (float(maxi(1, mv.min_hits) + maxi(1, mv.max_hits)) * 0.5)
+				eff_pwr *= exp_hits
+			score = 24.0 + eff_pwr * 0.55
+			var eff_elem: String = str(actor.get_effective_move_type(mv))
+			var is_stab: bool = false
+			for t in actor.types:
+				if str(t).to_lower() == eff_elem.to_lower():
+					is_stab = true
+					break
+			if is_stab:
+				score *= 1.28
+			var off_stat: float = float(actor.atk if mv.category == MoveVFXData.Category.PHYSICAL else actor.sp_atk)
+			var alt_stat: float = float(actor.sp_atk if mv.category == MoveVFXData.Category.PHYSICAL else actor.atk)
+			score *= clampf(off_stat / maxf(1.0, (off_stat + alt_stat) * 0.5), 0.88, 1.14)
+			if is_instance_valid(opp):
+				var eff: float = float(actor.get_type_effectiveness(eff_elem, opp.types))
+				score = -90.0 if eff <= 0.0 else (score * eff)
+				if is_doubles() and opps_alive >= 2 and ArenaBattler.is_spread_move(mv):
+					score *= 1.35 # Spread AoE shines in 2v2 Doubles!
 		elif ArenaBattler.is_heal_move(mv):
-			score = 95.0 if float(actor.hp) / float(maxi(1, actor.max_hp)) < 0.48 else -40.0
+			score = 95.0 if float(actor.hp) / float(maxi(1, actor.max_hp)) < 0.48 else -45.0
 		elif ArenaBattler.is_evasion_decoy_move(mv):
-			score = 38.0 if active_decoys.size() < 2 else -15.0
+			score = 38.0 if active_decoys.size() < 2 else -25.0
 		elif mv.grants_protect:
-			score = 18.0 if not active_attacks.is_empty() else -25.0
+			score = 22.0 if not active_attacks.is_empty() else -35.0
 		elif ArenaBattler.is_stat_boost_move(mv):
-			score = 46.0 if actor.pb_stat_boost_uses_this_switch == 0 else 18.0
+			score = 48.0 if actor.pb_stat_boost_uses_this_switch == 0 else 16.0
 		elif not mv.timed_target_debuff.is_empty() and is_instance_valid(opp):
-			var d_stat := str(mv.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
-			score = 34.0 if not opp.has_timed_stat_debuff(d_stat) else 4.0
+			var d_stat: String = str(mv.timed_target_debuff.get("stat", "atk")).strip_edges().to_lower()
+			var stage_ok: bool = int(opp.get_stat_stage(d_stat)) > -2
+			score = 26.0 if (not opp.has_timed_stat_debuff(d_stat) and stage_ok) else -35.0
 		elif not mv.target_stat_changes.is_empty() and is_instance_valid(opp):
-			var can_drop := false
+			var can_drop: bool = false
 			for sk in mv.target_stat_changes.keys():
-				var st_key := str(sk).strip_edges().to_lower()
-				if int(mv.target_stat_changes[sk]) < 0 and opp.get_stat_stage(st_key) > -3:
+				var st_key: String = str(sk).strip_edges().to_lower()
+				if int(mv.target_stat_changes[sk]) < 0 and int(opp.get_stat_stage(st_key)) > -2:
 					can_drop = true
 					break
-			score = 34.0 if can_drop else 4.0
+			score = 26.0 if can_drop else -35.0
+		elif mv.inflicts_status != ArenaBattler.StatusCondition.NONE and is_instance_valid(opp):
+			score = 34.0 if opp.status == ArenaBattler.StatusCondition.NONE else -40.0
 		else:
-			score = 22.0
+			score = 18.0
+		# Only reward immediate reach for positive-value offensive moves so AI never spams useless mid-range debuffs
 		var reach := ArenaBattler.get_move_reach_meters(mv)
-		if dist <= reach:
-			score += 24.0
+		if mv.category != MoveVFXData.Category.STATUS and score > 0.0 and dist <= reach:
+			score += 10.0
 		if not fighter.is_player() and enemy_ai_profile != null:
 			var cur_w := int(GameState.active_weather) if GameState != null else 0
 			score += enemy_ai_profile.score_move_tactical_bonus(actor, opp, mv, target, _battle_elapsed_sec, cur_w)
-		score += randf_range(-6.0, 6.0)
+		score += randf_range(-5.0, 5.0)
 		if score > best_score:
 			best_score = score
 			best_mv = mv
@@ -1731,6 +1760,7 @@ func _step_attacks(delta: float) -> void:
 	if active_attacks.is_empty():
 		for f in get_all_fighters():
 			f.guarded_attack_uids.clear()
+			f.perfect_parried_attack_uids.clear()
 			f.ai_evaluated_attack_uids.clear()
 			f.ai_parry_evaluated_uids.clear()
 		return
@@ -1956,20 +1986,23 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	var bal := BalanceConfig.get_active()
 	var is_unblockable: bool = is_attack_unblockable(atk, src_f, mv)
 	var was_guarding_raw: bool = def_f.is_guarding_attack(uid)
+	var is_parry_continuation: bool = is_followup_beam_tick and def_f.is_perfect_parried_attack(uid)
 	var is_perfect_parry: bool = (
 		was_guarding_raw
+		and not is_parry_continuation
 		and not def_f.guard_caught_hit
 		and def_f.guard_was_manual
 		and def_f.guard_elapsed <= bal.perfect_parry_window_sec
 	)
-	var is_late_guard: bool = was_guarding_raw and (not is_perfect_parry) and (not is_unblockable)
-	var guard_bypassed_unblockable: bool = was_guarding_raw and (not is_perfect_parry) and is_unblockable
-	var is_whiff_counter: bool = (not was_guarding_raw) and def_f.guard_whiff_recovery_timer > 0.0
+	var any_perfect_parry: bool = is_perfect_parry or is_parry_continuation
+	var is_late_guard: bool = was_guarding_raw and (not any_perfect_parry) and (not is_unblockable)
+	var guard_bypassed_unblockable: bool = was_guarding_raw and (not any_perfect_parry) and is_unblockable
+	var is_whiff_counter: bool = (not was_guarding_raw) and (not is_parry_continuation) and def_f.guard_whiff_recovery_timer > 0.0
 
 	var prev_guard_flag := def_f.battler.pb_guard_active
 	var prev_perfect_flag := def_f.battler.pb_perfect_parry_active
 	var prev_counter_flag := def_f.battler.pb_whiff_counter_active
-	def_f.battler.pb_perfect_parry_active = is_perfect_parry
+	def_f.battler.pb_perfect_parry_active = any_perfect_parry
 	def_f.battler.pb_guard_active = is_late_guard
 	def_f.battler.pb_whiff_counter_active = is_whiff_counter
 
@@ -2010,13 +2043,13 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 		def_f.battler.hp_changed.emit(def_f.battler.hp, def_f.battler.max_hp)
 
 	var was_protected: bool = bool(res.get("blocked_by_protect", false))
-	res["perfect_parry"] = is_perfect_parry
+	res["perfect_parry"] = any_perfect_parry
 	res["late_guard"] = is_late_guard
 	res["whiff_counter_hit"] = is_whiff_counter
 	res["unblockable_bypassed"] = guard_bypassed_unblockable
 	res["guard_broken"] = false
 
-	var kb_mult: float = 0.0 if is_perfect_parry else (0.25 if (is_late_guard or was_protected) else (1.20 if is_whiff_counter else 1.0))
+	var kb_mult: float = 0.0 if any_perfect_parry else (0.25 if (is_late_guard or was_protected) else (1.20 if is_whiff_counter else 1.0))
 	var kb_dir: Vector2 = (atk["dir"] as Vector2).normalized()
 	if kb_dir.length_squared() < 0.01:
 		kb_dir = src_f.arena_pos_xz.direction_to(def_f.arena_pos_xz)
@@ -2025,7 +2058,7 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	if is_perfect_parry:
 		# Section 1B Perfect Parry (<= 0.18s): refund CD down to 1.5s (NEVER 0.0s!), refund 20% move CDs,
 		# stagger attacker 0.6s UNLESS attacker has 6.0s stagger_immune_timer active!
-		def_f.register_guarded_attack(uid)
+		def_f.register_perfect_parried_attack(uid)
 		def_f.guard_was_perfect = true
 		def_f.guard_cd = bal.parry_perfect_cooldown_sec
 		var attacker_staggered := false
@@ -2054,6 +2087,9 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 			log_event.emit("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% Move CD!")
 		else:
 			log_event.emit("⚡ PERFECT PARRY! -20% Move CD (Attacker Stagger-Immune!)")
+	elif is_parry_continuation:
+		# Follow-up ticks of an already Perfect-Parried sustained beam stay fully negated (0 dmg, 0 strain, CD preserved)
+		pass
 	elif is_late_guard:
 		# Late Guard: 65% mitigation (35% chip) + builds guard_strain (100 max -> 1.0s Guard-Break!)
 		def_f.register_guarded_attack(uid)

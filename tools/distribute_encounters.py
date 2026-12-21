@@ -263,6 +263,24 @@ def main() -> None:
         else:
             zone = TYPE_TO_ZONE.get(types[0], "route_1_triassic_basin")
 
+        # Progression BST Guardrails: keep fully evolved / 400+ BST powerhouses out of Act 1 starter routes
+        # so Lv. 5 starters on Routes 1-2 never face Kangaskhan/Tauros/Chansey/Pidgeot or Scizor/Heracross on Route 3.
+        if zone in ("route_1_triassic_basin", "route_2_triassic_basin"):
+            if bst >= 500:
+                zone = "amber_hollows"
+            elif bst > 450:
+                zone = "route_11_high_badlands"
+            elif bst > 360:
+                zone = "route_4_amber_canopy" if zone == "route_2_triassic_basin" else "route_8_obsidian_badlands"
+        elif zone == "route_3_amber_canopy":
+            if bst > 455:
+                zone = "route_10_rimwatch_trail"
+            elif bst > 425:
+                zone = "route_8_obsidian_badlands"
+        elif zone == "route_4_amber_canopy":
+            if bst > 460:
+                zone = "route_10_rimwatch_trail"
+
         routes[zone].append(sid)
         locations[sid] = SPECIAL_LOCATION_OVERRIDES.get(sid, ZONE_LABELS[zone])
 

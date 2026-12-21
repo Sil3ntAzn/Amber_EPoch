@@ -172,24 +172,34 @@ static func can_use_bag_heal_in_battle(battle_context: Dictionary) -> Dictionary
 
 static func get_ai_tactical_profile(battle_context: Dictionary = {}) -> Dictionary:
 	var is_super := bool(battle_context.get("is_superboss", false))
-	if is_hard_mode() or is_super:
+	if is_story_mode():
+		return {
+			"tier": DIFFICULTY_STORY,
+			"dodge_reaction_mult": 0.80 if is_super else 0.65,
+			"guard_reaction_mult": 0.80 if is_super else 0.65,
+			"think_interval_mult": 1.08 if is_super else 1.22,
+			"type_switch_smartness": 0.55 if is_super else 0.35,
+			"ev_trained_boss_squad": false,
+			"bag_heals_blocked": false,
+		}
+	if is_hard_mode():
 		return {
 			"tier": DIFFICULTY_HARD,
 			"dodge_reaction_mult": 1.45 if is_super else 1.30,
 			"guard_reaction_mult": 1.40 if is_super else 1.28,
-			"think_interval_mult": 0.85,
+			"think_interval_mult": 0.82 if is_super else 0.85,
 			"type_switch_smartness": 0.96 if is_super else 0.90,
 			"ev_trained_boss_squad": not is_minimal_grinding_enabled(),
 			"bag_heals_blocked": true,
 		}
-	if is_story_mode():
+	if is_super:
 		return {
-			"tier": DIFFICULTY_STORY,
-			"dodge_reaction_mult": 0.65,
-			"guard_reaction_mult": 0.65,
-			"think_interval_mult": 1.22,
-			"type_switch_smartness": 0.35,
-			"ev_trained_boss_squad": false,
+			"tier": DIFFICULTY_STANDARD,
+			"dodge_reaction_mult": 1.18,
+			"guard_reaction_mult": 1.15,
+			"think_interval_mult": 0.90,
+			"type_switch_smartness": 0.82,
+			"ev_trained_boss_squad": not is_minimal_grinding_enabled(),
 			"bag_heals_blocked": false,
 		}
 	return {
