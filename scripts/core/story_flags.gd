@@ -147,6 +147,17 @@ const TRICORE_QUEST_STARTED := "tricore_quest_started"
 const TRICORE_VEX_DEFEATED := "tricore_vex_defeated"
 const TRICORE_SPLICER_UNLOCKED := "tricore_splicer_unlocked"
 const POSTGAME_SUPERBOSS_DEFEATED := "postgame_superboss_defeated"
+const SYNDICATE_HQ_EXEC_CLEARED := "syndicate_hq_exec_cleared"
+const RIFT_CAPACITOR_SHATTERED := "rift_capacitor_shattered"
+const ULTRA_NECROZMA_DEFEATED := "ultra_necrozma_defeated"
+const SYNAPSE_SWARMLORD_RESOLVED := "synapse_swarmlord_resolved"
+const HIVE_MIND_MASTER_EMBLEM_OBTAINED := "hive_mind_master_emblem_obtained"
+const RED_GYARADOS_RESOLVED := "red_gyarados_resolved"
+const ALDER_COTTAGE_DEFEATED := "alder_cottage_defeated"
+const VOLO_SANCTUM_DEFEATED := "volo_sanctum_defeated"
+const SHINY_HAXORUS_RESOLVED := "shiny_haxorus_resolved"
+const SPIRITOMB_CAIRN_RESOLVED := "spiritomb_cairn_resolved"
+const SLEEPING_SNORLAX_RESOLVED := "sleeping_snorlax_resolved"
 
 # ==============================================================================
 # Rare & Exclusive Anomaly Variant Progression Flags
@@ -307,6 +318,17 @@ static func get_all_registered_flags() -> PackedStringArray:
 		HAS_BICYCLE,
 		SYNDICATE_SPROCKET_RECOVERED,
 		POKERUS_EXPLAINED,
+		SYNDICATE_HQ_EXEC_CLEARED,
+		RIFT_CAPACITOR_SHATTERED,
+		ULTRA_NECROZMA_DEFEATED,
+		SYNAPSE_SWARMLORD_RESOLVED,
+		HIVE_MIND_MASTER_EMBLEM_OBTAINED,
+		RED_GYARADOS_RESOLVED,
+		ALDER_COTTAGE_DEFEATED,
+		VOLO_SANCTUM_DEFEATED,
+		SHINY_HAXORUS_RESOLVED,
+		SPIRITOMB_CAIRN_RESOLVED,
+		SLEEPING_SNORLAX_RESOLVED,
 	])
 	for act_i in [1, 2, 3]:
 		for fl in get_act_flags(act_i):

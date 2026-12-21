@@ -361,17 +361,17 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 		COLOR_TARO,
 		{
 			1: [
-				"Name's Taro—fossil-smith and Warden of Ochrebasin's First Trial. Step into my forge-arena when you're ready.",
-				"The basalt under this town has been humming wrong all week. A real trainer learns to read the ground before the quake hits.",
+				"Name's Taro—fossil-smith and Warden of the Basin's First Trial. Step into my forge-arena when you're ready.",
+				"See that obsidian skyscraper looming over Sparkcrag's plaza? The Syndicate calls it corporate infrastructure, but the basalt beneath our feet says otherwise.",
 			],
 			2: [
-				"Good work earning the Basalt Emblem. Use that Sonic Breaker carefully—Caldera Flats doesn't forgive sloppy footing.",
+				"Good work earning the Basalt Emblem. Keep an eye on Obsidian Syndicate HQ right here in Sparkcrag—word is their executives are coordinating raids from the north dais.",
 			],
 			3: [
 				"Stormcrest is glowing red on the horizon. Give Vespera hell for all of us down in the basin.",
 			],
 			4: [
-				"Prime Sovereign, huh? Swing by the forge anytime—nothing beats testing steel against a champion.",
+				"Prime Sovereign, huh? Swing by the forge or your Basalt Haven Outpost cabin anytime—nothing beats testing steel against a champion.",
 			],
 		}
 	) != null:
@@ -646,7 +646,8 @@ static func _populate_epoch_citadel_approach(zone: OverworldZone2D) -> int:
 				"Vex went through those doors twenty minutes ago. They looked calmer than I've ever seen them.",
 			],
 			4: [
-				"Prime Sovereign! The Fusion Archipelago ferry is cleared at Amberlink Hub, and Grand Warden Aurelius opened his Dojo challenge for you.",
+				"Prime Sovereign! Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary (including Megalo Tower's blinding prism signal!) now answer your call.",
+				"Oh—and return to my Basalt Haven Lab soon! My amber seismographs just logged an alien telepathic tremor beneath Basalt Chasm... and rumor says legends like Alder, Cynthia, and a scholar named Volo have arrived across the Isles!",
 			],
 		}
 	) != null:

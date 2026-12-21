@@ -44,7 +44,7 @@ const MISSION_CATALOG: Dictionary = {
 		"title": "Sweet Alchemy",
 		"category": "FORAGING",
 		"description": "Blend 1 Amber-Nectar or Spiced Honey Bait at the Berry & Sap Stall.",
-		"hint": "HINT: Visit the Berry & Sap Stall in Ochrebasin's town square to blend berries and sap.",
+		"hint": "HINT: Visit the Berry & Sap Stall in Sparkcrag City or Fernhollow's town square to blend berries and sap.",
 		"progress_label": "Blended Recipes",
 		"target": 1,
 		"reward_credits": 1500,
@@ -143,7 +143,7 @@ const MISSION_CATALOG: Dictionary = {
 		"category": "ENCOUNTER HINT",
 		"story_quest": true,
 		"description": "Find the AMBER FLUTE to wake the colossal Chonk 2.0 blocking Route 1's eastern shortcut bridge.",
-		"hint": "HINT: Search the glowing Amber Shrine in Route 1's northwest clearing to pick up the AMBER FLUTE, then press [E] in front of Chonk 2.0!",
+		"hint": "HINT: Search the glowing Amber Shrine in Route 1's northwest clearing to pick up the AMBER FLUTE, then press [E] in front of Chonk 2.0 (50% Shiny chance!).",
 		"stages": [
 			"Search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE.",
 			"Play the AMBER FLUTE ([E]) in front of sleeping Chonk 2.0 on Route 1's eastern bridge!",

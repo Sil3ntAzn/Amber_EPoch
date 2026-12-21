@@ -63,16 +63,16 @@
       "id": "fernhollow",
       "order": 1,
       "name": "Fernhollow",
-      "node_kind": "starter_town",
+      "node_kind": "trial_town",
       "era": "Triassic",
       "act": 1,
-      "biome": "triassic_coastal_starter",
+      "biome": "triassic_coastal_canopy",
       "map_pos": [0.41, 0.78],
       "scene_path": "res://scenes/overworld/fernhollow.tscn",
-      "signature_utility": "Professor Ginkgo's Lab, Starter Town & Kindle Campfire Overlook",
-      "facilities": ["Player's House", "Rival Vex's House", "Prof. Ginkgo's Lab", "Med-Bay", "Kindle Campfire Overlook"],
-      "allowed_buildings": ["player_house", "rival_house", "paleo_lab", "med_bay", "campfire_overlook"],
-      "forbidden_buildings": ["trial_arena", "fuse_crucible"],
+      "signature_utility": "Basalt Wheelworks (Paleo-Bike), Berry & Sap Stall, Battle Dojo & Kindle Campfire Overlook",
+      "facilities": ["Basalt Wheelworks", "Berry & Sap Stall", "Battle Dojo", "Med-Bay", "Kindle Campfire Overlook"],
+      "allowed_buildings": ["wheelworks", "berry_stall", "battle_dojo", "med_bay", "campfire_overlook"],
+      "forbidden_buildings": ["fuse_crucible"],
       "apex_trial_index": 0,
       "warden_id": "",
       "warden_name": "",
@@ -86,30 +86,30 @@
         "trials_cleared": 0
       },
       "connected_routes": ["route_1"],
-      "description": "South-central coastal starter town housing Player's House, Rival Vex's House, Prof. Ginkgo's Lab, Med-Bay, and the Kindle Campfire overlook."
+      "description": "Misty coastal canopy hub housing Master Cog's Basalt Wheelworks (Paleo-Bike), Berry & Sap Stall, Battle Dojo, Med-Bay, and the Kindle Campfire overlook."
     },
     {
       "id": "basalt_haven",
       "order": 2,
       "name": "Basalt Haven",
-      "node_kind": "major_city",
+      "node_kind": "starter_town",
       "era": "Triassic",
       "act": 1,
       "biome": "triassic_southwest_harbor",
       "map_pos": [0.17, 0.76],
       "scene_path": "res://scenes/overworld/basalt_haven.tscn",
-      "signature_utility": "Southwest Ferry Dock, Apricorn Pokeball Smithy & Stew Chef Cottages",
-      "facilities": ["Ferry Dock", "Apricorn Pokeball Smithy", "Mart", "Med-Bay", "AmberBox", "Stew Chef / Type-Chart Cottages"],
-      "allowed_buildings": ["ferry_dock", "apricorn_smithy", "tech_mart", "med_bay", "amber_box", "stew_cottage"],
-      "vertical_slice_outpost_buildings": ["med_bay"],
-      "forbidden_buildings": ["trial_arena", "wheelworks", "battle_dojo", "fuse_crucible"],
+      "signature_utility": "Triassic Starter Village: Player's House, Rival Vex's House, Prof. Von Valencius's Lab & Basalt Haven Outpost",
+      "facilities": ["Player's House (1F/2F)", "Rival Vex's House", "Prof. Von Valencius's Lab", "Basalt Haven Outpost Cabin", "Cozy Village Cottages", "Ferry Pier"],
+      "allowed_buildings": ["player_house", "rival_house", "paleo_lab", "outpost_cabin", "cottage_small", "ferry_dock"],
+      "vertical_slice_outpost_buildings": [],
+      "forbidden_buildings": ["trial_arena", "wheelworks", "battle_dojo", "fuse_crucible", "tech_mart"],
       "apex_trial_index": 0,
       "warden_id": "",
       "warden_name": "",
       "warden_specialty": "",
       "level_cap": 12,
-      "has_med_bay": true,
-      "has_quest_board": true,
+      "has_med_bay": false,
+      "has_quest_board": false,
       "unlock_requirements": {
         "flags": [],
         "key_items": [],
@@ -117,7 +117,7 @@
       },
       "connected_routes": ["route_1", "route_2"],
       "ferry_links": ["tideglass_cove"],
-      "description": "Major southwest harbor hub featuring the Ferry Dock (to Tideglass Cove), Apricorn Pokeball Smithy, Mart, Med-Bay, AmberBox, and Stew Chef / Type-Chart cottages."
+      "description": "Cozy Triassic coastal starter village housing Player's House, Rival Vex's House, Prof. Von Valencius's Lab, village cottages, your personal Basalt Haven Outpost cabin, and the southern Ferry Pier."
     },
     {
       "id": "ochrebasin",
@@ -152,15 +152,15 @@
       "id": "sparkcrag",
       "order": 4,
       "name": "Sparkcrag",
-      "node_kind": "trial_town",
+      "node_kind": "major_city",
       "era": "Triassic",
       "act": 1,
       "biome": "triassic_storm_cliffs",
       "map_pos": [0.16, 0.44],
       "scene_path": "res://scenes/overworld/sparkcrag_city.tscn",
-      "signature_utility": "Storm-Glass Arena (Trial II), Sparkcrag Trading Post & Wind-Wheel Generator House",
-      "facilities": ["Storm-Glass Arena", "Sparkcrag Trading Post (Mart + Held Relics)", "Wind-Wheel Generator House", "Med-Bay"],
-      "allowed_buildings": ["med_bay", "trading_post", "hidden_talon_base", "trial_arena", "generator_house"],
+      "signature_utility": "Obsidian Syndicate HQ Tower, Sparkcrag Skyscraper Plaza, Guildhall, Tech-Mart & Berry Stall",
+      "facilities": ["Obsidian Syndicate HQ Tower", "Amber Exchange Skyscraper", "Sparkcrag Guildhall", "Storm-Glass Arena", "Med-Bay", "Tech-Mart", "Berry & Sap Stall"],
+      "allowed_buildings": ["med_bay", "trading_post", "obsidian_syndicate_hq", "hidden_talon_base", "trial_arena", "guildhall", "berry_stall"],
       "forbidden_buildings": ["battle_dojo", "nursery"],
       "apex_trial_index": 2,
       "warden_id": "warden_mirei",
@@ -175,7 +175,7 @@
         "trials_cleared": 1
       },
       "connected_routes": ["route_3", "route_4"],
-      "description": "Northwest cliff hub anchored by Warden Mirei's Storm-Glass Arena (Trial II), Sparkcrag Trading Post (Mart + Held Relics), and Wind-Wheel Generator House."
+      "description": "Bustling skyscraper metropolis anchored by Obsidian Syndicate HQ Tower, Amber Exchange Tower, Sparkcrag Guildhall, Storm-Glass Arena, Med-Bay, Tech-Mart, and Berry & Sap Stall."
     },
     {
       "id": "ashcradle",
@@ -246,8 +246,8 @@
       "biome": "jurassic_reef_harbor",
       "map_pos": [0.79, 0.25],
       "scene_path": "res://scenes/overworld/tideglass_cove.tscn",
-      "signature_utility": "Reef Arena (Trial V), Battle Dojo & Trophy Room / Maritime Museum",
-      "facilities": ["Reef Arena", "Battle Dojo", "Trophy Room / Maritime Museum", "Harbor Mart", "Med-Bay", "Ferry Dock"],
+      "signature_utility": "Reef Arena (Trial V), Battle Dojo, Maritime Museum, Alder's Cottage & Crimson Gyarados Lagoon",
+      "facilities": ["Reef Arena", "Battle Dojo", "Trophy Room / Maritime Museum", "Harbor Mart", "Med-Bay", "Ferry Dock", "Alder's Beach Cottage", "Crimson Gyarados Lagoon"],
       "allowed_buildings": ["med_bay", "battle_dojo", "maritime_museum", "harbor_mart", "trial_arena", "ferry_dock"],
       "forbidden_buildings": ["wheelworks"],
       "apex_trial_index": 5,
@@ -873,6 +873,76 @@
       "required_key_items": ["KEY_CLIFF_CLAW"],
       "required_flags": ["act3_worldhearth_stabilized", "apex_trial_8_cleared"],
       "description": "Rimwatch Camp's culminating arena housing the Circuit Council gauntlet, Apex Cup Finals, and endless PB Ranked Battle Tower."
+    },
+    {
+      "id": "obsidian_syndicate_hq",
+      "name": "Obsidian Syndicate HQ Tower",
+      "kind": "villain_hq",
+      "era": "Triassic",
+      "location_id": "sparkcrag",
+      "required_key_items": [],
+      "required_flags": ["starter_chosen"],
+      "description": "Sparkcrag City's tallest obsidian skyscraper — Corporate Reception, Kindle Isles Tactical Holo-Map War Room, East Paleo-Tech R&D Med-Pod & Vault Cache, and North Executive Command Dais (Admin Petra / Admin Voss / Director Kael)."
+    },
+    {
+      "id": "basalt_haven_outpost",
+      "name": "Basalt Haven Outpost",
+      "kind": "player_outpost",
+      "era": "Triassic",
+      "location_id": "basalt_haven",
+      "required_key_items": [],
+      "required_flags": ["starter_chosen"],
+      "description": "Your customizable hearthside cabin overlooking Basalt Haven featuring a carved stone fireplace, milestone fossil mounts, crests, and visiting Warden & Rival guests."
+    },
+    {
+      "id": "amber_preserve_sanctuary",
+      "name": "Amber Preserve Sanctuary",
+      "kind": "nature_reserve",
+      "era": "Jurassic",
+      "location_id": "fernhollow",
+      "required_key_items": ["KEY_AMBER_CUTTER"],
+      "required_flags": ["apex_trial_2_cleared"],
+      "description": "Protected prehistoric bio-dome preserve housing rare Mesozoic species and the static Lv. 60 Shiny Haxorus clearing."
+    },
+    {
+      "id": "worldhearth_observatory",
+      "name": "Worldhearth Observatory",
+      "kind": "postgame_rift_hub",
+      "era": "Post-Game",
+      "location_id": "geyserwind_hall",
+      "required_key_items": [],
+      "required_flags": ["rift_capacitor_shattered"],
+      "description": "Domed paleo-tech astrolabe tracking The Fractured Sky Ultra Beast breaches (Nihilego through Guzzlord), Jirachi Starfall, and Deoxys Meteorite resonance."
+    },
+    {
+      "id": "obsidian_ossuary",
+      "name": "Obsidian Ossuary & 154 Canon Domains",
+      "kind": "postgame_rift_hub",
+      "era": "Post-Game",
+      "location_id": "geyserwind_hall",
+      "required_key_items": [],
+      "required_flags": ["rift_capacitor_shattered"],
+      "description": "Ancient Chrono-Rift Archway connecting all 154 Canon Legendary Domains (Waves 1–5, Primal/Origin/Fusion items, Megalo Tower Ultra Necrozma boss gate) and the Hallowed Spiritomb Cairn."
+    },
+    {
+      "id": "basalt_chasm_chrono_rift",
+      "name": "Basalt Chasm Chrono-Rift",
+      "kind": "postgame_expansion",
+      "era": "Post-Game",
+      "location_id": "basalt_haven",
+      "required_key_items": [],
+      "required_flags": ["epoch_council_cleared"],
+      "description": "Operation Synapse 3-chamber post-story rift unlocked after the Champion clears the Hall of Fame — sever 3 Synapse Spires, confront #093 Swarmlord (Lv. 85), and unlock 5 Mythic Rift Echo apex hunts."
+    },
+    {
+      "id": "cynthia_villa",
+      "name": "Cynthia's Coastal Villa",
+      "kind": "superboss_retreat",
+      "era": "Post-Game",
+      "location_id": "tideglass_cove",
+      "required_key_items": [],
+      "required_flags": ["epoch_council_cleared"],
+      "description": "Sunlit seaside retreat near Tideglass Cove where Champion Cynthia welcomes Prime Sovereigns for a full Apex superboss battle."
     }
   ],
   "story_beats": [
@@ -962,6 +1032,17 @@
       "location_id": "sparkcrag",
       "title": "Hidden Base Beneath Sparkcrag Trading Post",
       "summary": "Infiltrate Team Talon's secret bunker under Sparkcrag Trading Post and defeat Team Talon Admin Korr.",
+      "battle_format": "SINGLES_1V1"
+    },
+    {
+      "id": "beat_08b_obsidian_syndicate_hq",
+      "order": 85,
+      "act": 2,
+      "era": "Jurassic",
+      "flag": "syndicate_hq_exec_cleared",
+      "location_id": "sparkcrag",
+      "title": "Obsidian Syndicate HQ — Sparkcrag Mega-Tower",
+      "summary": "Walk straight into Sparkcrag's tallest skyscraper, inspect the Kindle Isles Tactical Holo-Map, defeat the Security & R&D Grunts, and challenge the on-duty Syndicate Executive (Petra, Voss, or Director Kael) on the Command Dais.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1083,6 +1164,50 @@
       "location_id": "rimwatch_camp",
       "title": "Circuit Council & The Apex Cup",
       "summary": "Conquer the Circuit Council and claim the Kindle Isles Apex Cup, unlocking the Battle Tower ladder.",
+      "battle_format": "SINGLES_1V1"
+    },
+    {
+      "id": "beat_19_ultra_necrozma_megalo_tower",
+      "order": 20,
+      "act": 4,
+      "era": "Post-Game",
+      "flag": "ultra_necrozma_defeated",
+      "location_id": "geyserwind_hall",
+      "title": "The Blinding Spire — Ultra Necrozma (Megalo Tower Summit)",
+      "summary": "Through Obsidian Ossuary's 154 Canon Domains, defeat Lv. 85 Ultra Necrozma atop Megalo Tower Summit to claim the N-Solarizer, N-Lunarizer, and Ultranecrozium Z and unlock catchable base Necrozma.",
+      "battle_format": "SINGLES_1V1"
+    },
+    {
+      "id": "beat_20_operation_synapse",
+      "order": 21,
+      "act": 4,
+      "era": "Post-Game",
+      "flag": "synapse_swarmlord_resolved",
+      "location_id": "basalt_haven",
+      "title": "Operation Synapse — The Shadow in the Amber",
+      "summary": "Answer Prof. Von Valencius's post-Champion comms alert in Basalt Haven, log 10 Swarm bio-forms for the Synapse Dampener, sever 3 Synapse Spires inside Basalt Chasm Chrono-Rift, defeat #093 Swarmlord (Lv. 85), and hunt 5 Mythic Rift Echoes.",
+      "battle_format": "SINGLES_1V1"
+    },
+    {
+      "id": "beat_21_volo_ancient_sanctum",
+      "order": 22,
+      "act": 4,
+      "era": "Post-Game",
+      "flag": "volo_sanctum_defeated",
+      "location_id": "tideglass_cove",
+      "title": "Wielder Volo & The Plates of Creation",
+      "summary": "Confront Wielder Volo in Kindle Museum's East Wing beside the Arceus Plates exhibit and survive his Lv. 80–84 team followed by a chained Distortion Giratina clash.",
+      "battle_format": "SINGLES_1V1"
+    },
+    {
+      "id": "beat_22_legends_of_kindle_isles",
+      "order": 23,
+      "act": 4,
+      "era": "Post-Game",
+      "flag": "alder_cottage_defeated",
+      "location_id": "tideglass_cove",
+      "title": "Legends of the Kindle Isles (Alder, Crimson Gyarados & Chonk 2.0)",
+      "summary": "Explore classic overworld homage encounters across the archipelago: wake Route 1's 50%-Shiny Chonk 2.0 with the Amber Flute, battle Crimson Gyarados & Champion Alder in Tideglass Cove, calm Shiny Haxorus in Amber Preserve, and awaken Spiritomb at Obsidian Ossuary.",
       "battle_format": "SINGLES_1V1"
     }
   ],

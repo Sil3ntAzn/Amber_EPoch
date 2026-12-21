@@ -102,6 +102,12 @@
             "title_tag": "SKY RIFT SEALED",
             "portrait_key": "ginkgo",
             "text": "Remarkable! With Guzzlord contained, the astrolabe can now lock onto any Ultra Beast wavelength at will. Take these 15 Relic Shards—your plaque is already mounted in the Trophy Room!"
+          },
+          {
+            "speaker": "PROF. GINKGO",
+            "title_tag": "MEGALO TOWER PRISM READING",
+            "portrait_key": "ginkgo",
+            "text": "One more anomaly just flashed across the lens: a blinding golden-white light atop Megalo Tower Summit inside Obsidian Ossuary's Chrono-Rift. If Ultra Necrozma awakens there, defeating it may unlock its solar and lunar prism relics!"
           }
         ]
       }
@@ -245,13 +251,13 @@
             "speaker": "ARCHIVIST ORIN",
             "title_tag": "ECHOES OF THE ACCORD · COMPLETE",
             "portrait_key": "orin",
-            "text": "Magnificent! Eternatus's tempestuous core has settled into calm amber resonance, sealing the Chrono-Rift in eternal balance."
+            "text": "Magnificent! Eternatus's tempestuous core has settled into calm amber resonance, harmonizing all 154 Canon Legendary Domains across the Ossuary Archway."
           },
           {
             "speaker": "ARCHIVIST ORIN",
             "title_tag": "ACCORD LORE TABLET & +20 SHARDS",
             "portrait_key": "orin",
-            "text": "I have inscribed the Final Accord Lore Tablet beside the Ossuary Archway—and please accept these 20 Relic Shards for your unmatched scholarship!"
+            "text": "I have inscribed the Final Accord Lore Tablet beside the archway—please accept these 20 Relic Shards! And if you visit Kindle Museum's East Wing, watch yourself: a sharp-eyed wanderer named Volo has been studying our Arceus Plates..."
           }
         ]
       }

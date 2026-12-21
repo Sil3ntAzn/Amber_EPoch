@@ -10,7 +10,8 @@
 
 Every settlement across the **Kindle Isles** owns **one unmistakable prehistoric identity, one core gameplay utility, and one reason to revisit** as traversal Key Items unlock new back-paths:
 
-- **No Homogenized Hubs**: Starting town **Basalt Haven** intentionally omits an Apex Trial, Basalt Wheelworks, and any standalone Tech-Mart so the player is propelled immediately north through the **Route 1 (Cycad Trail)** Triassic stone archway. *(Note: The vertical-slice `basalt_haven.tscn` retains an accessible field Med-Bay outpost for playtest healing & Quest Board access while strictly forbidding Trials, Wheelworks, and standalone Tech-Marts.)*
+- **No Homogenized Hubs**: Starting town **Basalt Haven** intentionally keeps a cozy classic Pokémon starter-village layout (Player's House, Rival Vex's House, Prof. Von Valencius's Lab, village cottages, and your customizable **Basalt Haven Outpost** cabin) — omitting any Med-Bay, Berry Stall, Apex Trial, Wheelworks, or Tech-Mart so the player is propelled north through **Route 1 (Cycad Trail)** toward **Ochrebasin** and **Sparkcrag City**.
+- **Skyscraper Metropolis & Villain HQ**: **Sparkcrag City** anchors the region's urban skyline with **Amber Exchange Tower**, **Skyline Tower NE**, **Sparkcrag Guildhall**, **Med-Bay**, **Tech-Mart**, **Berry & Sap Stall**, and the towering **Obsidian Syndicate HQ** (complete with Corporate Reception, Tactical Holo-Map War Room, East R&D Wing with Med-Pod & Vault Cache, and the North Executive Command Dais).
 - **Prehistoric Traversal Loop**: The central towns form a connected ring spanning **Triassic -> Jurassic -> Cretaceous** biomes. Four non-HM Key Items gate shortcuts, hidden fossil alcoves, and late-game dungeons without consuming move slots:
   1. **`KEY_PALEO_BIKE`** (*Amber-Drive Paleo-Bike*, earned in **Ochrebasin** after the Team Talon Bike Heist): Scales muddy volcanic slopes & amber-crystal ramps (`1.7×` overworld speed, `[Space]` Acro-Hop).
   2. **`KEY_AMBER_CUTTER`** (*Amber-Edge Cutter*, earned after **Trial #2 in Fernhollow**): Clears dense Triassic cycad briars blocking forest shortcuts and Hidden Base vents.
@@ -99,6 +100,15 @@ To anchor the region's vertical exploration and Metroidvania-lite pacing, three 
 
 ---
 
-## 7. Infinite Fusion-Style Med-Bay Town Quest Board (`QuestBoardUI.gd`)
+## 7. Post-Game Expansions, 154 Canon Domains & Classic Homage Chronicles
+
+1. **The Fractured Sky (`WorldhearthObservatory.tscn`)**: Post-Caldera Ultra Beast skylight breaches (Waves 1 & 2, Rival Vex's Lv. 60 Poipole gift, and Summit Boss Guzzlord Lv. 75).
+2. **Echoes of the Accord & 154 Canon Legendary Domains (`ObsidianOssuary.tscn`)**: Archivist Orin's 4-tier Chrono-Rift Archway spanning Waves 1–5 1-for-1 HD-2D Legendary Domains, Primal/Origin/Fusion form items, and the **Megalo Tower Summit Ultra Necrozma (Lv. 85)** boss gate (`ultra_necrozma_defeated` awards `N-Solarizer`, `N-Lunarizer`, `Ultranecrozium Z` & unlocks catchable base Necrozma).
+3. **Operation Synapse — "The Shadow in the Amber" (`BasaltChasmChronoRift.tscn`)**: Post-Champion 4-Act epilogue triggered via Prof. Von Valencius's lab comms in Basalt Haven — log 10 of 37 Swarm bio-forms for the **Synapse Dampener**, sever 3 Synapse Spires, defeat **#093 Swarmlord (Lv. 85)** for the **Hive Mind Master Emblem**, and hunt 5 Lv. 88–95 **Mythic Rift Echoes** on the World Map.
+4. **Classic Homage Events & Superbosses**: Sleeping **Chonk 2.0** (Route 1 Eastern Bridge — 50% Shiny chance, awakened by NW Shrine's Amber Flute), **Shiny Red Gyarados** & **Champion Alder's Beach Cottage** (Tideglass Cove), **Wielder Volo + Giratina** (Kindle Museum East Wing), **Champion Cynthia's Coastal Villa**, **Static Shiny Haxorus** (Amber Preserve Sanctuary), **Relic Volcarona** (Sparkcrag Sanctum), and the **Hallowed Spiritomb Cairn** (Obsidian Ossuary + Caldera Flats Odd Keystone).
+
+---
+
+## 8. Infinite Fusion-Style Med-Bay Town Quest Board (`QuestBoardUI.gd`)
 
 Every **Med-Bay** across the Kindle Isles houses an interactable **Town Quest Board** (`MedBayTownQuestBoard`) powered by `WorldProgression.gd`. Each town offers local prehistoric contracts tied to its biome and utility—rewarding **Resonance Splicers**, **Held Relics**, **rare Capture Orbs**, **foraging supplies**, and **Kindle Isles lore** without cluttering the main story path.

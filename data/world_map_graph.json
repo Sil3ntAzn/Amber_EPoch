@@ -123,7 +123,7 @@
       "spawn_id": "BasaltHavenSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["fernhollow", "ochrebasin", "basalt_haven_ferry_dock", "fuse_crucible", "shrine_basalt_titans"],
-      "description": "Southwest harbor metropolis with Apricorn Smithy, Med-Bay, AmberBox & Ferry gateway."
+      "description": "Cozy Triassic starter village housing Player's House, Rival Vex's House, Prof. Von Valencius's Lab & your Basalt Haven Outpost cabin."
     },
     {
       "node_id": "basalt_haven_ferry_dock",
@@ -151,7 +151,7 @@
       "spawn_id": "FernhollowSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["basalt_haven", "proving_pit"],
-      "description": "Starter coastal village housing Prof. Ginkgo's Lab, Player's House & Kindle Campfire."
+      "description": "Misty canopy hub housing Master Cog's Basalt Wheelworks (Paleo-Bike), Berry & Sap Stall, Med-Bay & Kindle Campfire Overlook."
     },
     {
       "node_id": "ochrebasin",
@@ -193,7 +193,7 @@
       "spawn_id": "SparkcragSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["ochrebasin", "ashcradle", "fuse_crucible", "obsidian_reach_dock"],
-      "description": "Storm-Glass cliff hub hosting Trial II & the West Basalt Sea-Bridge."
+      "description": "Skyscraper metropolis anchored by Obsidian Syndicate HQ Tower, Sparkcrag Guildhall, Med-Bay, Tech-Mart, Berry Stall & West Sea-Bridge."
     },
     {
       "node_id": "ashcradle",
@@ -249,7 +249,7 @@
       "spawn_id": "DefaultSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["frosthearth", "tideglass_cove"],
-      "description": "Natural History Hall, East Wing Relic Antiquarian & 10-Boss Trophy Wing."
+      "description": "Natural History Hall, East Wing Relic Antiquarian (Orbs, Plates & Form Items), 10-Boss Trophy Wing & Wielder Volo's Sanctum."
     },
     {
       "node_id": "tideglass_cove",
@@ -263,7 +263,7 @@
       "spawn_id": "TideglassCoveSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["kindle_museum", "cycad_spire"],
-      "description": "Northeast reef harbor city hosting Trial V, Battle Dojo & Coastal Market."
+      "description": "Northeast reef harbor hosting Trial V, Battle Dojo, Coastal Market, Alder's Beach Cottage & the Crimson Gyarados Lagoon."
     },
     {
       "node_id": "cycad_spire",
@@ -333,7 +333,7 @@
       "spawn_id": "GeyserwindHallSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["rimwatch_camp", "worldhearth_observatory", "shrine_epoch_citadel"],
-      "description": "Volcanic summit crowning the Apex League Chamber & Accord Sanctum."
+      "description": "Volcanic summit crowning Epoch Citadel Plaza, Worldhearth Caldera, the Apex League Chamber & Accord Sanctum."
     },
     {
       "node_id": "worldhearth_observatory",
@@ -347,7 +347,7 @@
       "spawn_id": "DefaultSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["geyserwind_hall", "tideglass_cove"],
-      "description": "Sky-Rift Astrolabe monitoring Ultra Beast breaches & Deoxys Meteorite Resonance."
+      "description": "Sky-Rift Astrolabe monitoring Fractured Sky Ultra Beast breaches, Jirachi Starfall & Deoxys Meteorite Resonance."
     },
     {
       "node_id": "shrine_basalt_titans",
@@ -551,7 +551,7 @@
       "spawn_id": "DefaultSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["obsidian_reach_dock", "sanctuary_distortion_spire"],
-      "description": "Ancient Chrono-Rift Archway Portal housing 40 Mainline Legendaries & Mythicals."
+      "description": "Ancient Chrono-Rift Archway linking 154 Canon Legendary Domains (incl. Megalo Tower Ultra Necrozma) & the Hallowed Spiritomb Cairn."
     },
     {
       "node_id": "sanctuary_distortion_spire",

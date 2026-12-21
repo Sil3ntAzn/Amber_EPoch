@@ -59,6 +59,14 @@ const ZONE_COORDS: Dictionary = {
 	"team_talon_outpost":          Vector2(146, 134),
 	"worldhearth_observatory":     Vector2(278, 152),
 	"drakeperch_spire":            Vector2(330, 236),
+	"obsidian_syndicate_hq":       Vector2(114, 166),
+	"basalt_haven_outpost":        Vector2(124, 224),
+	"gilded_anomaly_outskirts":    Vector2(164, 236),
+	"epoch_citadel_hub":           Vector2(244, 132),
+	"worldhearth_caldera":         Vector2(260, 172),
+	"amber_preserve_sanctuary":    Vector2(220, 210),
+	"cynthia_villa":               Vector2(332, 140),
+	"basalt_chasm_chrono_rift":    Vector2(76, 198),
 	# Additional Archipelago Towns, Facilities & Encounter Pools
 	"basalt_haven":                Vector2(146, 218),
 	"sparkcrag":                   Vector2(134, 158),
@@ -82,7 +90,7 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"display_name": "Route 1 — Triassic Basin", "short_label": "ROUTE 1",
 		"region_id": "central_main_isle", "pin_category": "route_trail", "era": "Triassic",
 		"fast_travel_host": "basalt_haven",
-		"description": "Sunlit fern trails between Basalt Haven & Fernhollow. Home to Ambree & Prehistoric Joey.",
+		"description": "Sunlit cycad trails north of Basalt Haven. Home to Ambree, Prehistoric Joey & sleeping Chonk 2.0 (50% Shiny!).",
 	},
 	"route_2_triassic_basin": {
 		"display_name": "Route 2 — Triassic Basin", "short_label": "ROUTE 2",
@@ -163,10 +171,66 @@ const EXTRA_ZONE_NODES: Dictionary = {
 		"description": "Daily rotating 3-course Warden & Rival feast gauntlet—and one notorious 1-star review.",
 	},
 	"team_talon_outpost": {
-		"display_name": "Team Talon Outpost", "short_label": "TALON OUTPOST",
+		"display_name": "Syndicate Relay Outpost", "short_label": "RELAY OUTPOST",
 		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Jurassic",
 		"fast_travel_host": "sparkcrag",
-		"description": "Abandoned Syndicate relay station with a flickering CRT monitor housing Rotom.",
+		"description": "Abandoned Syndicate field station outside Sparkcrag Tower with a flickering CRT housing Rotom.",
+	},
+	"obsidian_syndicate_hq": {
+		"display_name": "Obsidian Syndicate HQ", "short_label": "SYNDICATE HQ",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Triassic",
+		"fast_travel_host": "sparkcrag",
+		"direct_scene_path": "res://scenes/interiors/ObsidianSyndicateHQ.tscn",
+		"description": "Sparkcrag's tallest obsidian skyscraper — Reception, Tactical Holo-Map War Room, R&D Med-Pod & Executive Command Dais.",
+	},
+	"basalt_haven_outpost": {
+		"display_name": "Basalt Haven Outpost", "short_label": "MY OUTPOST",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Triassic",
+		"fast_travel_host": "basalt_haven",
+		"direct_scene_path": "res://scenes/pois/BasaltHavenOutpost.tscn",
+		"description": "Your cozy hearthside cabin overlooking Basalt Haven — display milestone fossil mounts, crests & welcome visiting guests.",
+	},
+	"gilded_anomaly_outskirts": {
+		"display_name": "Gilded Anomaly Outskirts", "short_label": "GILDED TRAIL",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Triassic",
+		"fast_travel_host": "basalt_haven",
+		"direct_scene_path": "res://scenes/pois/GildedAnomalyOutskirts.tscn",
+		"description": "Volcanic outskirts south of Basalt Haven where golden tracks lead scouts to a guaranteed static Shiny encounter.",
+	},
+	"epoch_citadel_hub": {
+		"display_name": "Epoch Citadel Plaza", "short_label": "EPOCH CITADEL",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
+		"fast_travel_host": "geyserwind_hall",
+		"direct_scene_path": "res://overworld/epoch_citadel_hub.tscn",
+		"description": "Grand marble Council Sanctum with 4 Era Crystal Lanterns, Archways & the Storm-Glass Lift to Champion Vex.",
+	},
+	"worldhearth_caldera": {
+		"display_name": "Worldhearth Caldera Core", "short_label": "CALDERA CORE",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
+		"fast_travel_host": "geyserwind_hall",
+		"direct_scene_path": "res://scenes/landmarks/WorldhearthCaldera.tscn",
+		"description": "Molten inner caldera chamber where Director Kael's Rift-Capacitor shattered the sky into post-game breaches.",
+	},
+	"amber_preserve_sanctuary": {
+		"display_name": "Amber Preserve Sanctuary", "short_label": "AMBER PRESERVE",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Jurassic",
+		"fast_travel_host": "fernhollow",
+		"direct_scene_path": "res://scenes/pois/AmberPreserveSanctuary.tscn",
+		"description": "Protected Mesozoic nature reserve housing rare preserves and the static Lv. 60 Shiny Haxorus clearing.",
+	},
+	"cynthia_villa": {
+		"display_name": "Cynthia's Coastal Villa", "short_label": "CYNTHIA VILLA",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Post-Game",
+		"fast_travel_host": "tideglass_cove",
+		"direct_scene_path": "res://scenes/pois/CynthiaVilla.tscn",
+		"description": "Sunlit seaside villa near Tideglass Cove where Champion Cynthia welcomes Prime Sovereigns for an Apex rematch.",
+	},
+	"basalt_chasm_chrono_rift": {
+		"display_name": "Basalt Chasm Chrono-Rift", "short_label": "SYNAPSE RIFT",
+		"region_id": "obsidian_reach", "pin_category": "rift_facility", "era": "Post-Game",
+		"fast_travel_host": "obsidian_ossuary",
+		"direct_scene_path": "res://scenes/landmarks/BasaltChasmChronoRift.tscn",
+		"description": "Operation Synapse 3-chamber post-story rift — sever 3 Synapse Spires and face #093 Swarmlord (Lv. 85).",
 	},
 	"drakeperch_spire": {
 		"display_name": "Drakeperch Spire", "short_label": "DRAKEPERCH SPIRE",
@@ -1860,7 +1924,7 @@ func trigger_fast_travel(target_node_id: String = "") -> Dictionary:
 	if target_node_id.is_empty():
 		if not selected_mythic_echo_id.is_empty():
 			return launch_mythic_echo_battle(selected_mythic_echo_id)
-		if selected_synapse_zone_id == "basalt_chasm" and OperationSynapseManager.can_enter_chrono_rift():
+		if (selected_synapse_zone_id == "basalt_chasm" or selected_node_id == "basalt_chasm_chrono_rift") and OperationSynapseManager.can_enter_chrono_rift():
 			return launch_basalt_chasm_rift()
 	var tid := target_node_id if not target_node_id.is_empty() else selected_node_id
 	var resolved_tid := tid
@@ -2589,11 +2653,21 @@ func _build_ui() -> void:
 	_side_desc_lbl.add_theme_constant_override("line_separation", 1)
 	side_vb.add_child(_side_desc_lbl)
 
+	var side_scroll := ScrollContainer.new()
+	side_scroll.name = "InspectorDetailScroll"
+	side_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	side_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	side_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	side_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_NEVER
+	side_scroll.clip_contents = true
+	side_scroll.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	side_vb.add_child(side_scroll)
+
 	_side_detail_box = VBoxContainer.new()
 	_side_detail_box.name = "InspectorDetailBox"
-	_side_detail_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_side_detail_box.add_theme_constant_override("separation", 3)
-	side_vb.add_child(_side_detail_box)
+	_side_detail_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_side_detail_box.add_theme_constant_override("separation", 2)
+	side_scroll.add_child(_side_detail_box)
 
 	_side_travel_btn = _make_paleo_btn("[ENTER] FAST TRAVEL", fnt, 5, true)
 	_side_travel_btn.name = "FastTravelActionButton"
@@ -2818,6 +2892,113 @@ func _add_world_encounter_summary_card(parent: Control) -> void:
 	l2.add_theme_font_size_override("font_size", 4)
 	l2.add_theme_color_override("font_color", Color("#63E2FF"))
 	svb.add_child(l2)
+
+
+func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
+	var badges: Array[Dictionary] = []
+	if GameState == null:
+		return badges
+	match nid:
+		"basalt_haven":
+			if OperationSynapseManager.is_unlocked():
+				var s_act := OperationSynapseManager.get_current_act()
+				if s_act == 0:
+					badges.append({ "text": "★ LAB COMMS: OPERATION SYNAPSE ALERT!", "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
+				elif not OperationSynapseManager.is_swarmlord_resolved():
+					badges.append({ "text": "OPERATION SYNAPSE: STAGE %d/4 · SWARM %d/10" % [s_act, OperationSynapseManager.get_registered_swarm_count()], "col": Color("#E0AAFF"), "style": "recessed_slate_pill" })
+				else:
+					badges.append({ "text": "OPERATION SYNAPSE: SWARMLORD RESOLVED ✓", "col": Color("#7BFFAE"), "style": "recessed_slate_pill" })
+		"basalt_haven_outpost":
+			var trials_n := GameState.cleared_apex_trials.size()
+			badges.append({ "text": "PERSONAL HEARTH CABIN · %d TRIAL CRESTS" % trials_n, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+		"route_1_triassic_basin":
+			if GameState.sleeping_snorlax_resolved:
+				badges.append({ "text": "CHONK 2.0 ROADBLOCK CLEARED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+			elif GameState.has_amber_flute:
+				badges.append({ "text": "AMBER FLUTE READY — WAKE CHONK 2.0 (50% SHINY!)", "col": Color("#FFE27A"), "style": "plaque_amber_selected" })
+			else:
+				badges.append({ "text": "SLEEPING CHONK 2.0 — FIND AMBER FLUTE (NW SHRINE)", "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
+		"sparkcrag", "obsidian_syndicate_hq":
+			var s_step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+			var exec_nm := "DIRECTOR KAEL" if s_step >= 4 else ("ADMIN VOSS" if s_step >= 2 else "ADMIN PETRA")
+			var hq_done := bool(GameState.get_flag("syndicate_hq_exec_cleared", false))
+			badges.append({
+				"text": "SYNDICATE HQ DAIS: %s%s" % [exec_nm, " [CLEARED ✓]" if hq_done else " [ACTIVE]"],
+				"col": Color("#7BFFAE") if hq_done else Color("#FF9470"),
+				"style": "recessed_slate_pill" if hq_done else "plaque_amber_selected",
+			})
+		"tideglass_cove":
+			if GameState.red_gyarados_resolved:
+				badges.append({ "text": "CRIMSON GYARADOS LAGOON: RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+			else:
+				badges.append({ "text": "LAGOON EVENT: SHINY RED GYARADOS (LV. 40)", "col": Color("#FF8888"), "style": "plaque_amber_selected" })
+			badges.append({
+				"text": "ALDER'S BEACH COTTAGE: %s" % ("REMATCH READY ✓" if GameState.alder_cottage_defeated else "CHAMPION BOSS (LV. 78–82)"),
+				"col": Color("#7BFFAE") if GameState.alder_cottage_defeated else Color("#FFE27A"),
+				"style": "recessed_slate_pill",
+			})
+		"kindle_museum":
+			var volo_open := GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false)) or bool(GameState.get_flag("epoch_council_cleared", false)) or GameState.cleared_apex_trials.size() >= 8
+			if volo_open:
+				badges.append({
+					"text": "EAST WING: WIELDER VOLO %s" % ("[REMATCH ✓]" if GameState.volo_sanctum_defeated else "(LV. 80–84 + GIRATINA)"),
+					"col": Color("#7BFFAE") if GameState.volo_sanctum_defeated else Color("#E0AAFF"),
+					"style": "recessed_slate_pill" if GameState.volo_sanctum_defeated else "plaque_amber_selected",
+				})
+			badges.append({ "text": "ANTIQUARIAN: ORBS, PLATES & FORM RELICS", "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+		"amber_preserve_sanctuary":
+			badges.append({
+				"text": "SANCTUARY CLEARING: %s" % ("SHINY HAXORUS RESOLVED ✓" if GameState.shiny_haxorus_resolved else "STATIC SHINY HAXORUS (LV. 60)"),
+				"col": Color("#2EC4B6") if GameState.shiny_haxorus_resolved else Color("#FFE27A"),
+				"style": "recessed_slate_pill" if GameState.shiny_haxorus_resolved else "plaque_amber_selected",
+			})
+		"obsidian_ossuary":
+			badges.append({ "text": "ARCHWAY: 154 CANON DOMAINS", "col": Color("#C77DFF"), "style": "recessed_slate_pill" })
+			var ultra_done := bool(GameState.get_flag("ultra_necrozma_defeated", false))
+			badges.append({
+				"text": "MEGALO: %s" % ("NECROZMA + PRISMS ✓" if ultra_done else "ULTRA NECROZMA (LV.85)"),
+				"col": Color("#7BFFAE") if ultra_done else Color("#FFE27A"),
+				"style": "recessed_slate_pill" if ultra_done else "plaque_amber_selected",
+			})
+			if GameState.spiritomb_cairn_resolved:
+				badges.append({ "text": "CAIRN: SPIRITOMB RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+			else:
+				badges.append({ "text": "CAIRN: %s" % ("KEYSTONE READY!" if GameState.has_odd_keystone else "NEEDS ODD KEYSTONE"), "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
+		"worldhearth_observatory":
+			var fs_step := SideStoryManager.get_step("fractured_sky") if SideStoryManager != null else 0
+			badges.append({
+				"text": "THE FRACTURED SKY: %s" % ("COMPLETE ✓ (FREE ULTRA RIFT)" if fs_step >= 4 else ("STAGE %d/4 ACTIVE" % fs_step if fs_step > 0 else "SKYLIGHT ASTROLABE")),
+				"col": Color("#7BFFAE") if fs_step >= 4 else Color("#8CEEFF"),
+				"style": "recessed_slate_pill",
+			})
+		"epoch_citadel_hub":
+			var c_done := 4 if GameState.all_councilors_cleared() else GameState.citadel_cleared_councilors.size()
+			badges.append({ "text": "EPOCH COUNCIL: %d/4 · STORM-GLASS LIFT" % c_done, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+		"worldhearth_caldera":
+			badges.append({
+				"text": "RIFT-CAPACITOR: %s" % ("SHATTERED ✓ (SKY BREACH OPEN)" if GameState.rift_capacitor_shattered else "SYNDICATE CALDERA CORE"),
+				"col": Color("#7BFFAE") if GameState.rift_capacitor_shattered else Color("#FF9470"),
+				"style": "recessed_slate_pill",
+			})
+		"cynthia_villa":
+			var cyn_rec: Variant = GameState.defeated_superbosses.get("cynthia", null)
+			var cyn_done := cyn_rec is Dictionary and bool((cyn_rec as Dictionary).get("first_cleared", false))
+			badges.append({
+				"text": "SUPERBOSS: CHAMPION CYNTHIA %s" % ("[DEFEATED ✓]" if cyn_done else "(APEX CHALLENGE)"),
+				"col": Color("#7BFFAE") if cyn_done else Color("#FFE27A"),
+				"style": "recessed_slate_pill",
+			})
+		"basalt_chasm_chrono_rift":
+			var s_act2 := OperationSynapseManager.get_current_act()
+			var sp_n := OperationSynapseManager.get_severed_spires().size()
+			var sw_n := OperationSynapseManager.get_registered_swarm_count()
+			if OperationSynapseManager.is_swarmlord_resolved():
+				badges.append({ "text": "RIFT HEART STABILIZED · 5 MYTHIC ECHOES ACTIVE", "col": Color("#7BFFAE"), "style": "plaque_amber_selected" })
+			elif OperationSynapseManager.can_enter_chrono_rift():
+				badges.append({ "text": "DAMPENER ACTIVE · SPIRES %d/3 · SWARMLORD LV.85" % sp_n, "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
+			else:
+				badges.append({ "text": "OPERATION SYNAPSE (STAGE %d/4) · SWARM %d/10" % [s_act2, sw_n], "col": Color("#FF9470"), "style": "recessed_slate_pill" })
+	return badges
 
 
 func _refresh_sidebar() -> void:
@@ -3219,8 +3400,40 @@ func _refresh_sidebar() -> void:
 		stat_l.add_theme_constant_override("line_spacing", 1)
 		lvb.add_child(stat_l)
 
-	# Direct Basalt Chasm Chrono-Rift shortcut when inspecting Basalt Haven with Synapse Dampener
-	if selected_node_id == "basalt_haven" and OperationSynapseManager.can_enter_chrono_rift():
+	# Contextual Story, Homage & Post-Game Activity Card (compact single 9-slice frame, 0 StyleBoxFlat!)
+	var story_badges := _get_story_and_homage_badges_for_node(selected_node_id)
+	if not story_badges.is_empty():
+		var has_highlight := false
+		for hb_chk in story_badges:
+			if str(hb_chk.get("style", "")) == "plaque_amber_selected":
+				has_highlight = true
+				break
+		var st_card := PanelContainer.new()
+		st_card.name = "InspectorStoryCard"
+		st_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		st_card.add_theme_stylebox_override(
+			"panel",
+			MesozoicUIStyle.load_paleo_tech_stylebox(
+				"plaque_amber_selected" if has_highlight else "recessed_slate_pill",
+				10.0 if has_highlight else 6.0, 4.0, 8.0 if has_highlight else 6.0, 4.0
+			)
+		)
+		_side_detail_box.add_child(st_card)
+		var st_vb := VBoxContainer.new()
+		st_vb.add_theme_constant_override("separation", 1)
+		st_card.add_child(st_vb)
+		for hb in story_badges:
+			var hl := Label.new()
+			hl.text = str(hb.get("text", ""))
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.add_theme_font_override("font", fnt)
+			hl.add_theme_font_size_override("font_size", 4)
+			hl.add_theme_color_override("font_color", hb.get("col", Color("#FFE27A")) as Color)
+			hl.add_theme_constant_override("line_spacing", 0)
+			st_vb.add_child(hl)
+
+	# Direct Basalt Chasm Chrono-Rift shortcut when inspecting Basalt Haven or Basalt Chasm Rift with Synapse Dampener
+	if (selected_node_id == "basalt_haven" or selected_node_id == "basalt_chasm_chrono_rift") and OperationSynapseManager.can_enter_chrono_rift():
 		var rift_btn := _make_paleo_btn("ENTER BASALT CHASM RIFT", fnt, 4, true)
 		rift_btn.custom_minimum_size = Vector2(0.0, 14.0)
 		rift_btn.pressed.connect(launch_basalt_chasm_rift)

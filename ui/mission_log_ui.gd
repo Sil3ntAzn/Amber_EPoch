@@ -213,6 +213,9 @@ func _refresh_view() -> void:
 	for ch in _list_box.get_children():
 		ch.queue_free()
 
+	if active_tab == 0:
+		_append_story_and_homage_chronicle_cards()
+
 	var shown: Array[Dictionary] = act_list if active_tab == 0 else (rdy_list if active_tab == 1 else cmp_list)
 	if shown.is_empty():
 		var empty_lbl := Label.new()
@@ -221,15 +224,6 @@ func _refresh_view() -> void:
 		empty_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_lbl(empty_lbl, 6, Color("#C4B295"))
 		_list_box.add_child(empty_lbl)
-		if active_tab == 0 and GameState != null and not GameState.sleeping_snorlax_resolved:
-			var tip_card := PanelContainer.new()
-			tip_card.add_theme_stylebox_override("panel", _make_box(Color("#151C26"), Color("#63E2FF").darkened(0.25), 1, 5))
-			_list_box.add_child(tip_card)
-			var tip_lbl := Label.new()
-			tip_lbl.text = "FIELD HINT — ROUTE 1 ROADBLOCK: If a colossal sleeping Chonk 2.0 blocks Route 1's eastern bridge, search the glowing Amber Shrine in Route 1's northwest clearing to find the AMBER FLUTE!"
-			tip_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			_style_lbl(tip_lbl, 5, Color("#8CEEFF"))
-			tip_card.add_child(tip_lbl)
 	else:
 		for m in shown:
 			var card := PanelContainer.new()
@@ -281,6 +275,91 @@ func _refresh_view() -> void:
 			break
 	_milestone_lbl.text = "GUILD RANK: %d COMPLETED   •   %s" % [tot, next_m_txt]
 	_milestone_bar.value = clampf(float(tot), 0.0, 25.0)
+
+
+func _append_story_and_homage_chronicle_cards() -> void:
+	if GameState == null or _list_box == null:
+		return
+	# 1. Live Story Horizon Card (Main Journey + Sparkcrag Syndicate HQ + Post-Game Expansions)
+	var story_lines: PackedStringArray = PackedStringArray()
+	var trials := GameState.cleared_apex_trials.size()
+	if not bool(GameState.get_flag("starter_chosen", false)):
+		story_lines.append("• Visit Prof. Von Valencius's Lab in Basalt Haven to choose Kindlony, Finnyx, or Cycylo.")
+	elif not GameState.rift_capacitor_shattered:
+		var syn_step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+		var hq_note := " [HQ Executive cleared ✓]" if bool(GameState.get_flag("syndicate_hq_exec_cleared", false)) else " — Infiltrate Obsidian Syndicate HQ Tower in Sparkcrag City!"
+		story_lines.append("• Apex Trials: %d/8 Crests · Syndicate Disruption: %d/6%s" % [trials, syn_step, hq_note])
+		story_lines.append("• Climb toward Worldhearth Caldera & Epoch Citadel Plaza to challenge the Circuit Council.")
+	else:
+		var fs_st := SideStoryManager.get_step("fractured_sky") if SideStoryManager != null else 0
+		var ea_st := SideStoryManager.get_step("echoes_of_the_accord") if SideStoryManager != null else 0
+		var ultra_ok := bool(GameState.get_flag("ultra_necrozma_defeated", false))
+		story_lines.append("• Fractured Sky (Observatory): %s   |   Accord & 154 Canon Domains (Ossuary): %s" % [
+			"COMPLETE ✓" if fs_st >= 4 else "Stage %d/4" % fs_st,
+			"COMPLETE ✓" if ea_st >= 4 else "Stage %d/4" % ea_st,
+		])
+		story_lines.append("• Megalo Tower Ultra Necrozma: %s" % (
+			"DEFEATED ✓ (Solarizer, Lunarizer & Ultranecrozium Z unlocked)" if ultra_ok
+			else "Enter via Obsidian Ossuary to defeat Lv. 85 Ultra Necrozma & unlock Necrozma forms!"
+		))
+		if OperationSynapseManager.is_unlocked():
+			var op_act := OperationSynapseManager.get_current_act()
+			if OperationSynapseManager.is_swarmlord_resolved():
+				story_lines.append("• Operation Synapse: SWARMLORD RESOLVED ✓ — Hunt the 5 Lv. 88–95 Mythic Rift Echoes on the World Map [M]!")
+			elif OperationSynapseManager.can_enter_chrono_rift():
+				story_lines.append("• Operation Synapse: Dampener ready! Enter Basalt Chasm Chrono-Rift & sever %d/3 Spires." % OperationSynapseManager.get_severed_spires().size())
+			else:
+				story_lines.append("• Operation Synapse (Stage %d/4): Report to Basalt Haven Lab & log %d/10 Swarm bio-forms." % [maxi(1, op_act), OperationSynapseManager.get_registered_swarm_count()])
+
+	var story_card := PanelContainer.new()
+	story_card.name = "StoryChronicleCard"
+	story_card.add_theme_stylebox_override("panel", _make_box(Color("#1A1724"), Color("#F4A236"), 1, 5))
+	_list_box.add_child(story_card)
+	var svb := VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 2)
+	story_card.add_child(svb)
+	var shdr := Label.new()
+	shdr.text = "CHRONICLE HORIZON — STORY & POST-GAME GUIDE"
+	_style_lbl(shdr, 6, Color("#FFD26A"))
+	svb.add_child(shdr)
+	var sbody := Label.new()
+	sbody.text = "\n".join(story_lines)
+	sbody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_lbl(sbody, 5, Color("#F2EAD3"))
+	svb.add_child(sbody)
+
+	# 2. Active Field Hints for Classic Homage Encounters & Superbosses
+	var hints: PackedStringArray = PackedStringArray()
+	if not GameState.sleeping_snorlax_resolved:
+		hints.append("• ROUTE 1 CHONK 2.0 (50% SHINY!): Grab the AMBER FLUTE at Route 1's NW Shrine, then press [E] on the eastern bridge.")
+	if not GameState.red_gyarados_resolved:
+		hints.append("• TIDEGLASS COVE LAGOON: Investigate the churning crimson waves for a scripted Lv. 40 Shiny Red Gyarados.")
+	if not GameState.alder_cottage_defeated:
+		hints.append("• TIDEGLASS COVE COTTAGE: Visit the unmarked beach cottage to challenge Champion Alder (Lv. 78–82).")
+	if not GameState.volo_sanctum_defeated and (GameState.is_prime_sovereign or bool(GameState.get_flag("epoch_council_cleared", false)) or trials >= 8):
+		hints.append("• KINDLE MUSEUM EAST WING: Speak with Wielder Volo beside the Arceus Plates (Lv. 80–84 + Giratina).")
+	if not GameState.spiritomb_cairn_resolved:
+		hints.append("• OBSIDIAN OSSUARY CAIRN: Find the ODD KEYSTONE in Caldera Flats to awaken static Lv. 50 Spiritomb.")
+	if not GameState.shiny_haxorus_resolved:
+		hints.append("• AMBER PRESERVE SANCTUARY: Explore the inner clearing for a static Lv. 60 Shiny Haxorus.")
+
+	if not hints.is_empty():
+		var tip_card := PanelContainer.new()
+		tip_card.name = "HomageFieldHintsCard"
+		tip_card.add_theme_stylebox_override("panel", _make_box(Color("#151C26"), Color("#63E2FF").darkened(0.22), 1, 5))
+		_list_box.add_child(tip_card)
+		var hvb := VBoxContainer.new()
+		hvb.add_theme_constant_override("separation", 2)
+		tip_card.add_child(hvb)
+		var hhdr := Label.new()
+		hhdr.text = "FIELD LEADS & LEGENDARY SIGHTINGS  (CHECK WORLD MAP [M])"
+		_style_lbl(hhdr, 6, Color("#8CEEFF"))
+		hvb.add_child(hhdr)
+		var hbody := Label.new()
+		hbody.text = "\n".join(hints)
+		hbody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_lbl(hbody, 5, Color("#D9F3FF"))
+		hvb.add_child(hbody)
 
 
 func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
