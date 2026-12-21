@@ -1504,11 +1504,12 @@ func _build_buildings_and_world_props() -> void:
 			brazier.name = "HD2DStoneBrazier_%d" % bri
 			add_child(brazier)
 
-		# 5. Staggered Organic Town Props: Benches (1:1 synced to BenchInteractables!), Crates, Potted Ferns & Flower Beds!
+		# 5. Staggered Organic Town Props: Benches (1:1 synced to ALL 5 Basalt Haven BenchInteractables!), Crates, Potted Ferns & Flower Beds!
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(25.125, 0.0, 15.375), 0.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(18.875, 0.0, 20.625), 180.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(24.25, 0.0, 21.125), 180.0))
-		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(31.75, 0.0, 7.625), 180.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(32.875, 0.0, 7.375), 180.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(28.5, 0.0, 8.0), 0.0))
 		# Expedition Supply Crates tucked neatly beside West flank of Lab, Player's House & Pier!
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(18.4, 0.0, 10.9), 12.0))
 		# Firmly grounded on the front-west yard lawn beside Player's House foundation (never peeking high off the back corner!)

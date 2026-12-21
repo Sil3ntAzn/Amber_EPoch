@@ -52,11 +52,11 @@ func get_seat_world_pos() -> Vector2:
 
 
 func get_safe_dismount_world_pos() -> Vector2:
-	# Always place dismount strictly OUTSIDE bench_size half-extents + player collider half-height (6px)
+	# Always place dismount strictly OUTSIDE bench_size half-extents + player collider half-size (6px) + safety margin
 	var dir := stand_up_offset.normalized() if stand_up_offset.length_squared() > 0.01 else (seat_facing.normalized() if seat_facing.length_squared() > 0.01 else Vector2.DOWN)
-	var min_clear := maxf(bench_size.y * 0.5 + 10.0, stand_up_offset.length())
+	var min_clear := maxf(bench_size.y * 0.5 + 12.0, stand_up_offset.length())
 	if absf(dir.x) > absf(dir.y):
-		min_clear = maxf(bench_size.x * 0.5 + 10.0, stand_up_offset.length())
+		min_clear = maxf(bench_size.x * 0.5 + 12.0, stand_up_offset.length())
 	return global_position + dir * min_clear
 
 
@@ -68,6 +68,8 @@ func interact(player: OverworldPlayer = null) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	if is_occupied or player.is_sitting or player.is_sleeping:
+		return
+	if player.has_method("can_start_bench_sit") and not player.can_start_bench_sit():
 		return
 
 	is_occupied = true
@@ -88,7 +90,11 @@ func interact(player: OverworldPlayer = null) -> void:
 	player.start_bench_sit(self, seat_pos, face_d, dismount_pos, fol_pos)
 
 
-func on_player_stood_up() -> void:
+func on_player_stood_up(player: OverworldPlayer = null) -> void:
+	# Guarantee the player is cleanly outside our collider before re-enabling it!
+	if player != null and is_instance_valid(player):
+		if get_bench_world_rect().grow(6.5).has_point(player.global_position):
+			player.global_position = get_safe_dismount_world_pos()
 	is_occupied = false
 	if is_instance_valid(_col):
 		_col.set_deferred("disabled", false)

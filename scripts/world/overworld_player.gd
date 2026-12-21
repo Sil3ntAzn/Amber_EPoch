@@ -65,7 +65,11 @@ var _bench_zoom_tween: Tween = null
 var _bench_hop_tween: Tween = null
 var _sit_stand_cooldown: float = 0.0
 var _sitting_dismount_pos: Vector2 = Vector2.ZERO
+var _sitting_pre_pos: Vector2 = Vector2.ZERO
 var _sitting_hop_busy: bool = false
+var _bench_holds_movement_lock: bool = false
+var _external_movement_lock: bool = false
+var _bench_hop_seq: int = 0
 
 var _char_sprite: BW2CharacterSprite = null
 var _synced_avatar_role: String = ""
@@ -164,6 +168,21 @@ func get_character_sprite() -> BW2CharacterSprite:
 
 
 func _exit_tree() -> void:
+	if is_instance_valid(_bench_hop_tween):
+		_bench_hop_tween.kill()
+		_bench_hop_tween = null
+	if is_instance_valid(_bench_zoom_tween):
+		_bench_zoom_tween.kill()
+		_bench_zoom_tween = null
+	if is_sitting:
+		var bench_ref := active_bench
+		is_sitting = false
+		active_bench = null
+		_sitting_hop_busy = false
+		_bench_holds_movement_lock = false
+		movement_locked = _external_movement_lock
+		if is_instance_valid(bench_ref) and bench_ref.has_method("on_player_stood_up"):
+			bench_ref.call("on_player_stood_up")
 	if is_instance_valid(_indoor_bike_toast_tween):
 		_indoor_bike_toast_tween.kill()
 	if is_instance_valid(_indoor_bike_toast_layer):
@@ -295,17 +314,141 @@ func get_current_interactable() -> Object:
 	return _current_ray_target
 
 
+func can_start_bench_sit() -> bool:
+	return (
+		not is_sitting
+		and not _sitting_hop_busy
+		and not is_sleeping
+		and not is_grappling
+		and _sit_stand_cooldown <= 0.0
+		and not _external_movement_lock
+		and not is_external_ui_blocking()
+	)
+
+
+func can_stand_up_from_bench() -> bool:
+	return (
+		is_sitting
+		and not _sitting_hop_busy
+		and _sit_stand_cooldown <= 0.0
+		and not is_sleeping
+		and not is_grappling
+		and not _external_movement_lock
+		and not is_external_ui_blocking()
+	)
+
+
+func _get_player_collider_half_extents() -> Vector2:
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null and col.shape != null:
+		if col.shape is CircleShape2D:
+			var r: float = maxf(4.5, (col.shape as CircleShape2D).radius)
+			return Vector2(r, r)
+		elif col.shape is RectangleShape2D:
+			var sz: Vector2 = (col.shape as RectangleShape2D).size * 0.5
+			return Vector2(maxf(4.5, sz.x), maxf(4.5, sz.y))
+		elif col.shape is CapsuleShape2D:
+			var cap := col.shape as CapsuleShape2D
+			return Vector2(maxf(4.5, cap.radius), maxf(4.5, cap.height * 0.5))
+	return Vector2(6.0, 5.5)
+
+
+func _is_dismount_point_clear(world_pos: Vector2, exclude_rids: Array[RID]) -> bool:
+	if not is_inside_tree() or get_world_2d() == null:
+		return true
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return true
+	var col := get_node_or_null("CollisionShape2D") as CollisionShape2D
+	var q_shape: Shape2D = col.shape if (col != null and col.shape != null) else null
+	if q_shape == null:
+		var circ := CircleShape2D.new()
+		circ.radius = 5.0
+		q_shape = circ
+	var params := PhysicsShapeQueryParameters2D.new()
+	params.shape = q_shape
+	var local_off: Vector2 = col.position if col != null else Vector2.ZERO
+	params.transform = Transform2D(0.0, world_pos + local_off)
+	params.collision_mask = collision_mask
+	params.exclude = exclude_rids
+	params.collide_with_areas = false
+	params.collide_with_bodies = true
+	var hits := space.intersect_shape(params, 4)
+	return hits.is_empty()
+
+
+func _resolve_safe_bench_dismount(bench_ref: Node, preferred_pos: Vector2, pre_sit_pos: Vector2) -> Vector2:
+	var half := _get_player_collider_half_extents()
+	var bench_rect := Rect2(preferred_pos - Vector2(12.0, 5.0), Vector2(24.0, 10.0))
+	var bench_center := preferred_pos
+	var has_bench_rect := false
+	var exclude_rids: Array[RID] = [get_rid()]
+	if is_instance_valid(bench_ref):
+		if bench_ref is CollisionObject2D:
+			exclude_rids.append((bench_ref as CollisionObject2D).get_rid())
+		if bench_ref.has_method("get_bench_world_rect"):
+			var r_var: Variant = bench_ref.call("get_bench_world_rect")
+			if r_var is Rect2:
+				bench_rect = r_var as Rect2
+				bench_center = bench_rect.get_center()
+				has_bench_rect = true
+		elif bench_ref is Node2D:
+			bench_center = (bench_ref as Node2D).global_position
+
+	var safe_margin := Vector2(half.x + 3.5, half.y + 3.5)
+	var forbidden_rect := Rect2(bench_rect.position - safe_margin, bench_rect.size + safe_margin * 2.0)
+
+	var candidates: Array[Vector2] = []
+	if preferred_pos.is_finite():
+		candidates.append(preferred_pos)
+	if pre_sit_pos.is_finite() and not pre_sit_pos.is_zero_approx():
+		candidates.append(pre_sit_pos)
+
+	if has_bench_rect:
+		var cx: float = bench_rect.size.x * 0.5 + half.x + 6.0
+		var cy: float = bench_rect.size.y * 0.5 + half.y + 6.0
+		var pref_dir: Vector2 = (preferred_pos - bench_center).normalized() if preferred_pos.distance_squared_to(bench_center) > 1.0 else Vector2.DOWN
+		candidates.append(bench_center + Vector2(pref_dir.x * cx, pref_dir.y * cy))
+		for card: Vector2 in [
+			Vector2(0.0, cy), Vector2(0.0, -cy), Vector2(-cx, 0.0), Vector2(cx, 0.0),
+			Vector2(-cx, cy), Vector2(cx, cy), Vector2(-cx, -cy), Vector2(cx, -cy),
+			Vector2(0.0, cy + 12.0), Vector2(0.0, -(cy + 12.0)), Vector2(-(cx + 12.0), 0.0), Vector2(cx + 12.0, 0.0),
+		]:
+			candidates.append(bench_center + card)
+
+	for cand in candidates:
+		if has_bench_rect and forbidden_rect.has_point(cand):
+			continue
+		if _is_dismount_point_clear(cand, exclude_rids):
+			return cand
+
+	# Fallback: prefer pre-sit spot or preferred spot pushed strictly outside the bench collider
+	var fallback := pre_sit_pos if (pre_sit_pos.is_finite() and not pre_sit_pos.is_zero_approx() and (not has_bench_rect or not forbidden_rect.has_point(pre_sit_pos))) else preferred_pos
+	if has_bench_rect and forbidden_rect.has_point(fallback):
+		var out_dir: Vector2 = (fallback - bench_center).normalized() if fallback.distance_squared_to(bench_center) > 0.5 else Vector2.DOWN
+		var ox: float = bench_rect.size.x * 0.5 + half.x + 7.0
+		var oy: float = bench_rect.size.y * 0.5 + half.y + 7.0
+		fallback = bench_center + (Vector2(signf(out_dir.x) * ox, 0.0) if absf(out_dir.x) > absf(out_dir.y) else Vector2(0.0, (signf(out_dir.y) if absf(out_dir.y) > 0.05 else 1.0) * oy))
+	return fallback
+
+
 func start_bench_sit(bench_node: Node, seat_world_pos: Vector2, seat_face_dir: Vector2, dismount_world_pos: Vector2, follower_spot: Vector2 = Vector2.INF) -> void:
-	if is_sitting or _sitting_hop_busy or is_sleeping:
+	if not can_start_bench_sit():
 		return
 	if is_riding_bike:
 		dismount_bicycle(true, true)
+	_bench_hop_seq += 1
+	var my_seq := _bench_hop_seq
 	_sitting_hop_busy = true
 	is_sitting = true
 	active_bench = bench_node
+	_sitting_pre_pos = global_position
 	_sitting_dismount_pos = dismount_world_pos
-	_sit_stand_cooldown = 0.28
-	set_movement_locked(true)
+	_sit_stand_cooldown = 0.24
+	# Lock movement via bench-owned flag (NOT _external_movement_lock) so WASD / [E] / [Esc] can stand up cleanly!
+	_bench_holds_movement_lock = true
+	movement_locked = true
+	velocity = Vector2.ZERO
 	set_facing(seat_face_dir)
 	bench_sit_changed.emit(true, bench_node)
 
@@ -336,7 +479,7 @@ func start_bench_sit(bench_node: Node, seat_world_pos: Vector2, seat_face_dir: V
 		await _bench_hop_tween.finished
 	else:
 		global_position = seat_world_pos
-	if not is_sitting:
+	if not is_sitting or my_seq != _bench_hop_seq:
 		return
 	set_facing(seat_face_dir)
 	_sitting_hop_busy = false
@@ -347,12 +490,14 @@ func stand_up_from_bench(instant: bool = false) -> void:
 		return
 	if _sitting_hop_busy and not instant:
 		return
+	_bench_hop_seq += 1
+	var my_seq := _bench_hop_seq
 	if is_instance_valid(_bench_hop_tween):
 		_bench_hop_tween.kill()
 		_bench_hop_tween = null
 	_sitting_hop_busy = true
 	var bench_ref := active_bench
-	var target_pos := _sitting_dismount_pos
+	var target_pos := _resolve_safe_bench_dismount(bench_ref, _sitting_dismount_pos, _sitting_pre_pos)
 
 	# Release Follower Dinosaur from bench resting spot
 	if is_inside_tree() and get_tree() != null:
@@ -381,13 +526,19 @@ func stand_up_from_bench(instant: bool = false) -> void:
 		await _bench_hop_tween.finished
 	else:
 		global_position = target_pos
+	if my_seq != _bench_hop_seq:
+		return
 
 	is_sitting = false
 	active_bench = null
 	_sitting_hop_busy = false
+	_bench_holds_movement_lock = false
+	_sit_stand_cooldown = 0.22
 	if is_instance_valid(bench_ref) and bench_ref.has_method("on_player_stood_up"):
-		bench_ref.call("on_player_stood_up")
-	set_movement_locked(false)
+		bench_ref.call("on_player_stood_up", self)
+	movement_locked = _external_movement_lock
+	if movement_locked:
+		velocity = Vector2.ZERO
 	_reset_breadcrumbs()
 	bench_sit_changed.emit(false, bench_ref)
 
@@ -498,8 +649,9 @@ func set_facing_direction(dir: Vector2) -> void:
 
 
 func set_movement_locked(locked: bool) -> void:
-	movement_locked = locked
-	if locked:
+	_external_movement_lock = locked
+	movement_locked = locked or _bench_holds_movement_lock
+	if movement_locked:
 		velocity = Vector2.ZERO
 
 
@@ -931,9 +1083,7 @@ func get_detected_interactable() -> Object:
 	return best_obj
 
 
-func is_dialogue_or_modal_blocking() -> bool:
-	if movement_locked or is_grappling or is_sleeping:
-		return true
+func is_external_ui_blocking() -> bool:
 	if BugReporter != null and BugReporter.is_open():
 		return true
 	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
@@ -941,6 +1091,12 @@ func is_dialogue_or_modal_blocking() -> bool:
 	if GameState != null and GameState.is_pause_menu_open:
 		return true
 	return false
+
+
+func is_dialogue_or_modal_blocking() -> bool:
+	if movement_locked or is_grappling or is_sleeping:
+		return true
+	return is_external_ui_blocking()
 
 
 func _physics_process(delta: float) -> void:
@@ -957,11 +1113,18 @@ func _physics_process(delta: float) -> void:
 	elif is_grappling or is_skimming:
 		queue_redraw()
 
-	# Standing up from a Bench whenever any movement key is pressed (blocked during dialogue/modals!)
-	if is_sitting and not ui_blocking and not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
-		if _read_move_input().length_squared() > 0.04:
+	# Standing up from a Bench whenever any movement key is pressed (blocked only by real dialogues/modals/cutscenes!)
+	if is_sitting:
+		velocity = Vector2.ZERO
+		is_running = false
+		if is_instance_valid(_interact_prompt_pill):
+			_interact_prompt_pill.visible = false
+		if can_stand_up_from_bench() and _read_move_input().length_squared() > 0.04:
 			stand_up_from_bench()
 			return
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(facing_dir, false, false, delta)
+		return
 
 	# Update contextual interactable target & float [E] keycap cleanly ABOVE the object!
 	if not is_instance_valid(_current_ray_target):
@@ -1108,7 +1271,42 @@ func _read_move_input() -> Vector2:
 	return Vector2(x, y)
 
 
+func _input(event: InputEvent) -> void:
+	# Handle standing up from a Bench in _input() BEFORE Control focus can swallow Space/Enter/E/Esc/WASD!
+	if not is_sitting or not can_stand_up_from_bench():
+		return
+	var want_stand: bool = (
+		event.is_action_pressed("ui_accept")
+		or event.is_action_pressed("ui_cancel")
+		or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+		or event.is_action_pressed("ui_up")
+		or event.is_action_pressed("ui_down")
+		or event.is_action_pressed("ui_left")
+		or event.is_action_pressed("ui_right")
+		or (InputMap.has_action("move_up") and event.is_action_pressed("move_up"))
+		or (InputMap.has_action("move_down") and event.is_action_pressed("move_down"))
+		or (InputMap.has_action("move_left") and event.is_action_pressed("move_left"))
+		or (InputMap.has_action("move_right") and event.is_action_pressed("move_right"))
+	)
+	if not want_stand and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			want_stand = k.keycode in [
+				KEY_E, KEY_Z, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_ESCAPE,
+				KEY_W, KEY_A, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+			]
+	if not want_stand and event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed and jb.button_index in [JOY_BUTTON_A, JOY_BUTTON_B, JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_DPAD_RIGHT]:
+			want_stand = true
+	if want_stand:
+		stand_up_from_bench()
+		get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if is_sitting:
+		return
 	if is_dialogue_or_modal_blocking():
 		return
 	var pressed := event.is_action_pressed("ui_accept")
@@ -1117,12 +1315,6 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
 		pressed = k.pressed and not k.echo and (k.keycode == KEY_E or k.keycode == KEY_Z)
-	if is_sitting:
-		if not _sitting_hop_busy and _sit_stand_cooldown <= 0.0:
-			if pressed or event.is_action_pressed("ui_cancel"):
-				stand_up_from_bench()
-				get_viewport().set_input_as_handled()
-		return
 	# [B] / Gamepad [Y] Quick-Toggle Folding Paleo-Bicycle, [Space]/[A]/[RB] Acro Hop on Bike, [F]/[RB] Fish, [G]/[LB] Mount!
 	if InputMap.has_action("bike_toggle") and event.is_action_pressed("bike_toggle"):
 		var bike_res_act := toggle_bicycle()
