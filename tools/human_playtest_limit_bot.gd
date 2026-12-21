@@ -619,7 +619,7 @@ func _gauntlet_07_pb_ranked_1v1_2v2_combat_torture() -> void:
 			var bt := (child as Button).text.strip_edges().to_upper()
 			if bt.contains("NEXT BATTLE"):
 				has_next_battle_btn = true
-			if bt == "CONTINUE":
+			if bt.begins_with("CONTINUE"):
 				has_continue_btn = true
 	ar.queue_free()
 	await _tick(3)
@@ -931,27 +931,29 @@ func _gauntlet_13_zero_object_clipping_and_interact_reach() -> void:
 	GameState.party = [GameState.create_creature("kindlony", 10)]
 	GameState.set_flag(GameState.StoryFlags.HAS_STARTER, true, false)
 	GameState.set_flag("starter_chosen", true, false)
+	GameState.set_flag(GameState.StoryFlags.ACT1_VEX_TOWN_GREETING_DONE, true, false)
+	GameState.set_flag(GameState.StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, true, false)
 
-	# 13a. Basalt Haven: Town Tree, Basalt Cluster, Amber Crystal, Ribcage Arch Pillar blocked; Arch Center wide open!
+	# 13a. Basalt Haven: Town Tree, Major Basalt Outcrop & North Gatehouse Arch Pillar blocked; Arch Center wide open!
 	var bh_ps := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
 	var bh := bh_ps.instantiate() as OverworldZone2D
 	add_child(bh)
 	await _tick(4)
-	# Walk RIGHT into Town Tree at (5.4*16=86.4, 8.9*16=142.4)
-	bh.player.global_position = Vector2(66.0, 142.0)
+	# Walk RIGHT into Cycad Palm Town Tree at (5.6*16=89.6, 19.9*16=318.4)
+	bh.player.global_position = Vector2(68.0, 318.4)
 	await _phys_tick(2)
 	await _hold_action(&"move_right", 22)
-	var tree_solid := bh.player.global_position.x < 78.0
-	# Walk RIGHT into Amber Crystal at (16.2*16=259.2, 13.6*16=217.6)
-	bh.player.global_position = Vector2(236.0, 218.0)
+	var tree_solid := bh.player.global_position.x < 84.0
+	# Walk RIGHT into Major Basalt Outcrop at (16.4*16=262.4, 10.2*16=163.2)
+	bh.player.global_position = Vector2(236.0, 163.2)
 	await _phys_tick(2)
 	await _hold_action(&"move_right", 22)
-	var crystal_solid := bh.player.global_position.x < 252.0
-	# Walk UP into Ribcage Arch Left Pillar at (8.4*16=134.4, 4.8*16=76.8)
-	bh.player.global_position = Vector2(134.0, 98.0)
+	var crystal_solid := bh.player.global_position.x < 254.0
+	# Walk UP into North Gatehouse Arch Left Pillar at (8.65*16=138.4, 4.8*16=76.8)
+	bh.player.global_position = Vector2(138.0, 98.0)
 	await _phys_tick(2)
 	await _hold_action(&"move_up", 22)
-	var pillar_solid := bh.player.global_position.y > 84.0
+	var pillar_solid := bh.player.global_position.y > 83.0
 	bh.queue_free()
 	await _tick(3)
 

@@ -2534,6 +2534,12 @@ const FORM_CRY_STEM_MAP: Dictionary = {
 	"cry_146_galar": "cry_146_galar",
 	"10171": "cry_146_galar",
 	"urshifu_rapid_strike": "cry_892_rapid",
+	"crystal_onix": "onix",
+	"primal_dialga": "cry_483",
+	"armored_mewtwo": "cry_150",
+	"shadow_lugia": "cry_249",
+	"shadow_ho_oh": "cry_250",
+	"apex_shadow_ho_oh": "cry_250",
 	"892_rapid": "cry_892_rapid",
 	"cry_892_rapid": "cry_892_rapid",
 	"10191": "cry_892_rapid",
@@ -2629,6 +2635,10 @@ func _resolve_cry_lookup_key(raw_id: String) -> String:
 		if discovered_cries.has(dex_str):
 			return dex_str
 	return key
+
+
+func has_cry(species_id: String) -> bool:
+	return has_playable_cry(species_id)
 
 
 func has_playable_cry(species_id: String) -> bool:
@@ -3284,6 +3294,66 @@ const MESOZOIC_REAL_CRY_MAP: Dictionary = {
 	"ottebble": "oshawott",
 	"lutrickle": "dewott",
 	"enhydrug": "lapras",
+	"chonk_2_0": "snorlax",
+	"crystal_onix": "onix",
+	# Ambree & All 18 Prehistoric Eeveelutions -> Authentic Official Pokémon Cries
+	"ambree": "eevee",
+	"pyrobreon": "flareon",
+	"maribreon": "vaporeon",
+	"voltabreon": "jolteon",
+	"florabreon": "leafeon",
+	"cryobreon": "glaceon",
+	"brawbreon": "hitmonlee",
+	"venobreon": "nidoking",
+	"terrabreon": "sandslash",
+	"aerobreon": "pidgeot",
+	"psibreon": "espeon",
+	"chitinbreon": "scizor",
+	"lithobreon": "rhydon",
+	"spectbreon": "gengar",
+	"dracobreon": "dragonite",
+	"umbrabreon": "umbreon",
+	"ferrobreon": "metagross",
+	"sylphbreon": "sylveon",
+	"primebreon": "arceus",
+	# Operation Synapse: All 37 Tyranid Bio-Forms -> Matching Insectoid/Draconic/Psychic/Abyssal Cries
+	"hormite": "venipede",
+	"termite": "ariados",
+	"genestealth": "kabutops",
+	"ravenite": "excadrill",
+	"gargoyl": "aerodactyl",
+	"warriarch": "scizor",
+	"lictoris": "gliscor",
+	"zoanthrope": "alakazam",
+	"biovore": "muk",
+	"carnifex": "aggron",
+	"trygore": "tyranitar",
+	"tyrantifex": "garchomp",
+	"swarmlord": "genesect",
+	"hierotitan": "eternatus",
+	"neurotyrant": "mewtwo",
+	"screamer_killer": "heatran",
+	"pyrovore": "magmortar",
+	"broodlord": "darkrai",
+	"exocrine": "volcarona",
+	"haruspex": "guzzlord",
+	"maleceptor": "deoxys",
+	"psychophage": "chandelure",
+	"old_one_eye": "steelix",
+	"norn_emissary": "giratina",
+	"norn_assimilator": "metagross",
+	"ripper_swarm": "galvantula",
+	"tyrant_guard": "armaldo",
+	"parasite_of_mortrex": "yanmega",
+	"venomthrope": "weezing",
+	"tervigon": "scolipede",
+	"mawloc": "hippowdon",
+	"toxicrene": "drapion",
+	"harpy": "pheromosa",
+	"deathleaper": "dusknoir",
+	"neurolictor": "mismagius",
+	"winged_hive_tyrant": "salamence",
+	"harridan": "rayquaza",
 }
 
 

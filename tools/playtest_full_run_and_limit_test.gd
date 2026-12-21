@@ -304,7 +304,7 @@ func _ch3_world_tour_all_scenes_and_npcs() -> void:
 			await get_tree().physics_frame
 			_send_key(KEY_D, false)
 			await get_tree().process_frame
-			if pl.global_position.distance_to(p0) > 0.01 or not bool(pl.get("_movement_locked")):
+			if pl.global_position.distance_to(p0) > 0.01 or not bool(pl.get("movement_locked")):
 				player_moved_zones += 1
 
 		# Talk to EVERY NPC & validate EVERY portal/warp in this scene

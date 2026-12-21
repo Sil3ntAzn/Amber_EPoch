@@ -28,6 +28,7 @@ const CANON_DOMAIN_EXCLUDED_IDS: PackedStringArray = [
 	"enamorus_incarnate",
 	"shaymin_land",
 	"urshifu_single_strike",
+	"zygarde_50",
 	# Original Amber Epoch & Story Fossil Legendaries (dedicated overworld shrines & roamer radar)
 	"accordia",
 	"aetherwing",
@@ -425,11 +426,36 @@ func get_all_rift_legendaries() -> Array[Dictionary]:
 	return out
 
 
+const RIFT_FORM_ALIASES: Dictionary = {
+	"zygarde": "zygarde_50",
+	"zygarde_50": "zygarde",
+	"keldeo": "keldeo_ordinary",
+	"keldeo_ordinary": "keldeo",
+	"shaymin": "shaymin_land",
+	"shaymin_land": "shaymin",
+	"tornadus": "tornadus_incarnate",
+	"tornadus_incarnate": "tornadus",
+	"thundurus": "thundurus_incarnate",
+	"thundurus_incarnate": "thundurus",
+	"landorus": "landorus_incarnate",
+	"landorus_incarnate": "landorus",
+	"enamorus": "enamorus_incarnate",
+	"enamorus_incarnate": "enamorus",
+	"urshifu": "urshifu_single_strike",
+	"urshifu_single_strike": "urshifu",
+}
+
+
 func is_rift_legendary_caught(species_id: String) -> bool:
 	var sp := species_id.strip_edges().to_lower()
 	if GameState == null or sp.is_empty():
 		return false
-	return GameState.is_species_caught(sp) or bool(GameState.chrono_rift_caught.get(sp, false))
+	if GameState.is_species_caught(sp) or bool(GameState.chrono_rift_caught.get(sp, false)):
+		return true
+	if RIFT_FORM_ALIASES.has(sp):
+		var alt := str(RIFT_FORM_ALIASES[sp])
+		return GameState.is_species_caught(alt) or bool(GameState.chrono_rift_caught.get(alt, false))
+	return false
 
 
 func mark_rift_legendary_caught(species_id: String, auto_save: bool = false) -> void:

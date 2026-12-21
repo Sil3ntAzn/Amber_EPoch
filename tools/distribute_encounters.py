@@ -92,7 +92,7 @@ SPECIAL_LOCATION_OVERRIDES = {
     "enhydrug":    "Amber Marsh (Rare Lilypools) · Evolve Lutrickle (Lv. 42)",
     # Original Amber Epoch Mesozoic Roster (SPECIES_BASE_DATA)
     "kindlony":          "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",
-    "pyrodon":           "Evolve Kindlony (Lv. 16) · Ashcradle (Volcanic Caldera)",
+    "pyrodon":           "Evolve Kindlony (Lv. 16) · Ashcradle · Rimwatch Camp",
     "finnyx":            "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",
     "tidalyx":           "Evolve Finnyx (Lv. 16) · Tideglass Cove (Coastal Lagoon)",
     "cycylo":            "Starter Gift (Prof. Von Valencius) · Daily Amber Hollows",

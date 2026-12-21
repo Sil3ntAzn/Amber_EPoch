@@ -566,7 +566,11 @@ func _spawn_route_completion_crowns() -> void:
 	if FileAccess.file_exists(ROUTE_ENCOUNTERS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROUTE_ENCOUNTERS_PATH))
 		if parsed is Dictionary:
-			_route_pools = parsed as Dictionary
+			_route_pools = {}
+			for raw_k in (parsed as Dictionary).keys():
+				var k_str := str(raw_k).strip_edges().to_lower()
+				if not k_str.is_empty() and not k_str.begins_with("_"):
+					_route_pools[k_str] = (parsed as Dictionary)[raw_k]
 
 	_completed_route_zones.clear()
 	for raw_zone_id in _route_pools.keys():

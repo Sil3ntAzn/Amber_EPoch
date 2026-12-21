@@ -83,6 +83,8 @@ static func get_species_texture(species_id: String) -> Texture2D:
 	var key := species_id.strip_edges().to_lower()
 	if key.is_empty():
 		return null
+	if key == "apex_shadow_ho_oh":
+		key = "shadow_ho_oh"
 
 	if _species_cache.has(key):
 		return _species_cache[key]
@@ -112,6 +114,12 @@ static func get_species_texture(species_id: String) -> Texture2D:
 	if tree_sp_tex != null:
 		_species_cache[key] = tree_sp_tex
 		return tree_sp_tex
+
+	# 2c. Infinite Fusion composite IDs (<head>.<body> or <head>_<body>, e.g. tyranitar_dragonite)
+	var fusion_tex := _resolve_composite_fusion_texture(key)
+	if fusion_tex != null:
+		_species_cache[key] = fusion_tex
+		return fusion_tex
 
 	# 3. Fallback to 8-slot Mesozoic dino atlas (starters & 3 Legendary Fossils)
 	if _atlas_tex == null and ResourceLoader.exists(DINO_ATLAS_PATH):
@@ -246,3 +254,38 @@ static func _build_tree_exclusive_species_texture(species_id: String) -> Texture
 		img.set_pixel(pt.x, pt.y, ink)
 
 	return ImageTexture.create_from_image(img)
+
+
+static func _resolve_composite_fusion_texture(key: String) -> Texture2D:
+	## Resolves composite Infinite Fusion IDs (<head>.<body> or <head>_<body>, e.g. tyranitar_dragonite)
+	## via FusionSpriteLoader so UI cards and icons never fall back to atlas slot 0 with a warning.
+	if key.contains("."):
+		var dot_parts := key.split(".", false)
+		if dot_parts.size() == 2:
+			var h_id := dot_parts[0]
+			var b_id := dot_parts[1]
+			if FusionSpriteLoader.resolve_dex_id(h_id) > 0 and FusionSpriteLoader.resolve_dex_id(b_id) > 0:
+				var f_tex := FusionSpriteLoader.load_fusion_sprite(h_id, b_id, "badass", 0, true)
+				if f_tex != null:
+					return f_tex
+	if key.contains("_"):
+		var search_from := 1
+		while true:
+			var split_idx := key.find("_", search_from)
+			if split_idx < 0 or split_idx >= key.length() - 1:
+				break
+			var left := key.substr(0, split_idx)
+			var right := key.substr(split_idx + 1)
+			var h_dex := FusionSpriteLoader.resolve_dex_id(left)
+			var b_dex := FusionSpriteLoader.resolve_dex_id(right)
+			if h_dex > 0 and b_dex > 0:
+				var f_tex := FusionSpriteLoader.load_fusion_sprite(left, right, "badass", 0, true)
+				if f_tex != null:
+					return f_tex
+			var left_standalone := resolve_standalone_species_path(left)
+			if not left_standalone.is_empty() and (b_dex > 0 or not resolve_standalone_species_path(right).is_empty()):
+				var st_tex := load_tex(left_standalone)
+				if st_tex != null:
+					return st_tex
+			search_from = split_idx + 1
+	return null
