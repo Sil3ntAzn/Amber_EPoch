@@ -1747,7 +1747,8 @@ func _step_beam_clash(delta: float) -> void:
 		active_beam_clash.clear()
 		beam_clash_resolved.emit(winner_is_player, pos)
 		if is_instance_valid(win_f) and is_instance_valid(lose_f) and win_f.is_alive() and lose_f.is_alive() and win_mv != null:
-			var clash_res := win_f.battler.resolve_pb_ranked_hit(win_mv, lose_f.battler, 1.15)
+			var clash_scale := 1.15 * _get_enemy_damage_scale(win_f, lose_f)
+			var clash_res := win_f.battler.resolve_pb_ranked_hit(win_mv, lose_f.battler, clash_scale)
 			var kb_dir := (e_origin - p_origin).normalized() * (1.0 if winner_is_player else -1.0)
 			lose_f.arena_vel_xz += kb_dir * 4.8
 			lose_f.hit_stun_timer = maxf(lose_f.hit_stun_timer, 0.25)
@@ -1980,6 +1981,20 @@ static func is_attack_unblockable(atk: Dictionary, src_f: BattleFighterNode, mv:
 	return false
 
 
+func _get_enemy_damage_scale(src_f: BattleFighterNode, def_f: BattleFighterNode) -> float:
+	if not is_instance_valid(src_f) or not is_instance_valid(def_f):
+		return 1.0
+	if src_f.is_player() or not def_f.is_player():
+		return 1.0
+	var is_boss_tier := enemy_ai_profile != null and enemy_ai_profile.tier >= BossAIProfile.Tier.WARDEN_TACTICAL
+	var is_alpha_foe := is_instance_valid(src_f.battler) and src_f.battler.is_alpha
+	var is_standard_wild := is_wild_relaxed_timer and (not is_boss_tier) and (not is_alpha_foe)
+	var mult := DifficultyManager.get_enemy_damage_multiplier(is_boss_tier, is_standard_wild)
+	if is_standard_wild and is_instance_valid(def_f.battler):
+		mult *= DifficultyManager.get_wild_level_damage_scale(def_f.battler.level)
+	return mult
+
+
 func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: Dictionary, damage_scale: float, is_followup_beam_tick: bool = false) -> void:
 	var uid: int = int(atk["uid"])
 	var mv: MoveVFXData = atk["move"] as MoveVFXData
@@ -2015,10 +2030,7 @@ func _apply_attack_hit(src_f: BattleFighterNode, def_f: BattleFighterNode, atk: 
 	if is_triple_boss_target:
 		def_f.battler.types = [triple_boss_controller.get_active_head_element_type()]
 
-	var eff_damage_scale := damage_scale
-	if not src_f.is_player() and def_f.is_player():
-		var is_boss_tier := enemy_ai_profile != null and enemy_ai_profile.tier >= BossAIProfile.Tier.WARDEN_TACTICAL
-		eff_damage_scale *= DifficultyManager.get_enemy_damage_multiplier(is_boss_tier)
+	var eff_damage_scale := damage_scale * _get_enemy_damage_scale(src_f, def_f)
 
 	var res := src_f.battler.resolve_pb_ranked_hit(mv, def_f.battler, eff_damage_scale, is_followup_beam_tick, uid)
 	def_f.battler.pb_guard_active = prev_guard_flag

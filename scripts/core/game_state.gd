@@ -1206,73 +1206,92 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 38, "move_id": "gunk_shot" },
 	],
 	"amberglow": [
-		{ "level": 1,  "move_id": "spark_dash" },
-		{ "level": 1,  "move_id": "signal_beam" },
-		{ "level": 6,  "move_id": "sticky_web" },
-		{ "level": 10, "move_id": "amber_lantern" },
-		{ "level": 22, "move_id": "volt_switch" },
-		{ "level": 30, "move_id": "bug_buzz" },
-		{ "level": 38, "move_id": "thunderbolt" },
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "thunder_shock" },
+		{ "level": 8,  "move_id": "sticky_web" },
+		{ "level": 13, "move_id": "spark_dash" },
+		{ "level": 20, "move_id": "signal_beam" },
+		{ "level": 26, "move_id": "amber_lantern" },
+		{ "level": 32, "move_id": "volt_switch" },
+		{ "level": 36, "move_id": "bug_buzz" },
+		{ "level": 42, "move_id": "thunderbolt" },
 	],
 	"nectaraptor": [
-		{ "level": 1,  "move_id": "x_scissor" },
-		{ "level": 1,  "move_id": "dragon_rush" },
-		{ "level": 6,  "move_id": "swords_dance" },
-		{ "level": 10, "move_id": "sap_scythe" },
-		{ "level": 24, "move_id": "dragon_dance" },
-		{ "level": 32, "move_id": "leech_life" },
-		{ "level": 40, "move_id": "outrage" },
+		{ "level": 1,  "move_id": "scratch" },
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 12, "move_id": "bug_bite" },
+		{ "level": 18, "move_id": "dragon_claw" },
+		{ "level": 22, "move_id": "swords_dance" },
+		{ "level": 26, "move_id": "x_scissor" },
+		{ "level": 30, "move_id": "sap_scythe" },
+		{ "level": 35, "move_id": "dragon_dance" },
+		{ "level": 40, "move_id": "leech_life" },
+		{ "level": 46, "move_id": "outrage" },
 	],
 	"resinmaw": [
-		{ "level": 1,  "move_id": "rock_blast" },
-		{ "level": 1,  "move_id": "bug_bite" },
-		{ "level": 6,  "move_id": "iron_defense" },
-		{ "level": 10, "move_id": "fossil_clamp" },
-		{ "level": 24, "move_id": "crunch" },
-		{ "level": 34, "move_id": "leech_life" },
-		{ "level": 42, "move_id": "stone_edge" },
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 10, "move_id": "iron_defense" },
+		{ "level": 14, "move_id": "bug_bite" },
+		{ "level": 20, "move_id": "rock_blast" },
+		{ "level": 26, "move_id": "fossil_clamp" },
+		{ "level": 32, "move_id": "crunch" },
+		{ "level": 38, "move_id": "leech_life" },
+		{ "level": 44, "move_id": "stone_edge" },
 	],
 	"cycadwing": [
-		{ "level": 1,  "move_id": "air_slash" },
-		{ "level": 1,  "move_id": "bug_buzz" },
-		{ "level": 6,  "move_id": "u_turn" },
-		{ "level": 10, "move_id": "canopy_gale" },
-		{ "level": 26, "move_id": "agility" },
-		{ "level": 34, "move_id": "tailwind" },
-		{ "level": 42, "move_id": "hurricane" },
+		{ "level": 1,  "move_id": "quick_attack" },
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 12, "move_id": "aerial_ace" },
+		{ "level": 18, "move_id": "u_turn" },
+		{ "level": 24, "move_id": "air_slash" },
+		{ "level": 30, "move_id": "canopy_gale" },
+		{ "level": 34, "move_id": "bug_buzz" },
+		{ "level": 38, "move_id": "agility" },
+		{ "level": 42, "move_id": "tailwind" },
+		{ "level": 46, "move_id": "hurricane" },
 	],
 	"gildodon": [
-		{ "level": 1,  "move_id": "play_rough" },
-		{ "level": 1,  "move_id": "stone_edge" },
-		{ "level": 6,  "move_id": "moonlight" },
-		{ "level": 10, "move_id": "gilded_meteor" },
-		{ "level": 24, "move_id": "calm_mind" },
-		{ "level": 32, "move_id": "dazzling_gleam" },
-		{ "level": 40, "move_id": "moonblast" },
+		{ "level": 1,  "move_id": "tackle" },
+		{ "level": 1,  "move_id": "rock_throw" },
+		{ "level": 10, "move_id": "disarming_voice" },
+		{ "level": 16, "move_id": "moonlight" },
+		{ "level": 24, "move_id": "play_rough" },
+		{ "level": 28, "move_id": "calm_mind" },
+		{ "level": 32, "move_id": "gilded_meteor" },
+		{ "level": 36, "move_id": "dazzling_gleam" },
+		{ "level": 40, "move_id": "stone_edge" },
+		{ "level": 44, "move_id": "moonblast" },
 	],
 	"ashenmaw": [
-		{ "level": 1,  "move_id": "shadow_claw" },
-		{ "level": 1,  "move_id": "incinerate" },
-		{ "level": 8,  "move_id": "will_o_wisp" },
-		{ "level": 14, "move_id": "pyroclastic_drift" },
-		{ "level": 28, "move_id": "flamethrower" },
-		{ "level": 38, "move_id": "heat_wave" },
+		{ "level": 1,  "move_id": "ember" },
+		{ "level": 1,  "move_id": "shadow_sneak" },
+		{ "level": 10, "move_id": "will_o_wisp" },
+		{ "level": 16, "move_id": "incinerate" },
+		{ "level": 22, "move_id": "shadow_claw" },
+		{ "level": 28, "move_id": "pyroclastic_drift" },
+		{ "level": 34, "move_id": "flamethrower" },
+		{ "level": 40, "move_id": "heat_wave" },
 	],
 	"monsoodon": [
+		{ "level": 1,  "move_id": "water_gun" },
 		{ "level": 1,  "move_id": "aqua_jet" },
-		{ "level": 1,  "move_id": "dragon_claw" },
-		{ "level": 8,  "move_id": "scald" },
-		{ "level": 14, "move_id": "deluge_fang" },
-		{ "level": 28, "move_id": "liquidation" },
-		{ "level": 38, "move_id": "hydro_pump" },
+		{ "level": 12, "move_id": "bite" },
+		{ "level": 18, "move_id": "scald" },
+		{ "level": 24, "move_id": "dragon_claw" },
+		{ "level": 30, "move_id": "deluge_fang" },
+		{ "level": 36, "move_id": "liquidation" },
+		{ "level": 42, "move_id": "hydro_pump" },
 	],
 	"fulgurops": [
-		{ "level": 1,  "move_id": "spark_charge" },
-		{ "level": 1,  "move_id": "iron_head" },
-		{ "level": 8,  "move_id": "magnet_rise" },
-		{ "level": 14, "move_id": "voltaic_stampede" },
-		{ "level": 28, "move_id": "discharge" },
-		{ "level": 38, "move_id": "meteor_mash" },
+		{ "level": 1,  "move_id": "thunder_shock" },
+		{ "level": 1,  "move_id": "bullet_punch" },
+		{ "level": 12, "move_id": "magnet_rise" },
+		{ "level": 18, "move_id": "spark_charge" },
+		{ "level": 24, "move_id": "iron_head" },
+		{ "level": 30, "move_id": "voltaic_stampede" },
+		{ "level": 36, "move_id": "discharge" },
+		{ "level": 42, "move_id": "meteor_mash" },
 	],
 	"nautilore": [
 		{ "level": 1,  "move_id": "tackle" },
@@ -6203,18 +6222,50 @@ func _is_damaging_move_id(move_id: String) -> bool:
 	return mv != null and mv.category != MoveVFXData.Category.STATUS and mv.power > 0
 
 
+func _get_default_move_power_cap_for_level(level: int) -> int:
+	## Authentic Pokémon level-scaled Base Power ceiling for default/wild spawn movesets.
+	## Prevents Move-Reminder Lv.1 entries (e.g. Hydro Pump 110 BP, Double-Edge 120 BP,
+	## Stone Edge 100 BP) from appearing on low-level wild creatures and one-shotting early teams.
+	if level <= 9:
+		return 50
+	if level <= 16:
+		return 65
+	if level <= 24:
+		return 80
+	if level <= 33:
+		return 95
+	return 999
+
+
+func _is_move_within_level_power_cap(move_id: String, bp_cap: int) -> bool:
+	if bp_cap >= 999:
+		return true
+	var mv := MoveDatabase.get_move(move_id)
+	if mv == null or mv.category == MoveVFXData.Category.STATUS or mv.power <= 0:
+		return true
+	var eff_bp: int = mv.power
+	if mv.is_multi_hit:
+		eff_bp = int(round(float(mv.power) * 2.5))
+	return eff_bp <= bp_cap
+
+
 func get_default_moves_for_level(species_id: String, level: int, max_moves: int = 4) -> Array[String]:
 	var key := species_id.strip_edges().to_lower()
+	var bp_cap := _get_default_move_power_cap_for_level(level)
 	var eligible: Array[String] = []
 	var learnset: Array = get_species_learnset(key)
 	for entry in learnset:
 		if int(entry["level"]) <= level:
 			var move_id := str(entry["move_id"])
-			if not eligible.has(move_id):
+			if not eligible.has(move_id) and _is_move_within_level_power_cap(move_id, bp_cap):
 				eligible.append(move_id)
 
 	if eligible.is_empty():
-		return [_pick_fallback_attack_for_species(key, level)]
+		var fb_empty := _pick_fallback_attack_for_species(key, level)
+		var empty_res: Array[String] = [fb_empty]
+		if max_moves >= 2:
+			empty_res.append("growl" if fb_empty != "growl" else "tackle")
+		return empty_res
 
 	# Start with the most recently learned moves
 	var selected: Array[String] = eligible.slice(eligible.size() - max_moves, eligible.size()) if eligible.size() > max_moves else eligible.duplicate()
@@ -6257,6 +6308,16 @@ func get_default_moves_for_level(species_id: String, level: int, max_moves: int 
 				selected.push_front(fb)
 			else:
 				selected[0] = fb
+
+	# Ensure level-capped low-level wild creatures still have at least 2 valid moves (BootValidator invariant)
+	var min_required := mini(max_moves, 2)
+	if selected.size() < min_required:
+		var pad_candidates: Array[String] = [_pick_fallback_attack_for_species(key, level), "quick_attack", "growl", "tackle"]
+		for pad_mv in pad_candidates:
+			if selected.size() >= min_required:
+				break
+			if not pad_mv.is_empty() and not selected.has(pad_mv) and MoveDatabase.get_move(pad_mv) != null:
+				selected.append(pad_mv)
 
 	return selected
 

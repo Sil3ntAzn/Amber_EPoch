@@ -532,7 +532,7 @@
       "spd": 45
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -592,7 +592,7 @@
       "spd": 30
     },
     "abilities": [
-      "technician"
+      "shed_skin"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -641,7 +641,7 @@
       "spd": 70
     },
     "abilities": [
-      "technician"
+      "compound_eyes"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -693,7 +693,7 @@
       "spd": 50
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -750,7 +750,7 @@
       "spd": 35
     },
     "abilities": [
-      "technician"
+      "shed_skin"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -807,7 +807,7 @@
       "spd": 75
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "sniper",
     "learnset": [
@@ -855,7 +855,7 @@
       "spd": 56
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -932,7 +932,7 @@
       "spd": 71
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -997,7 +997,7 @@
       "spd": 91
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -1056,7 +1056,8 @@
       "spd": 72
     },
     "abilities": [
-      "technician"
+      "run_away",
+      "guts"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -1123,7 +1124,8 @@
       "spd": 97
     },
     "abilities": [
-      "technician"
+      "run_away",
+      "guts"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -1183,7 +1185,7 @@
       "spd": 70
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "sniper",
     "learnset": [
@@ -1243,7 +1245,7 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "sniper",
     "learnset": [
@@ -2181,7 +2183,7 @@
       "spd": 20
     },
     "abilities": [
-      "technician"
+      "cute_charm"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -2230,7 +2232,8 @@
       "spd": 45
     },
     "abilities": [
-      "technician"
+      "cute_charm",
+      "competitive"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -2593,7 +2596,7 @@
       "spd": 25
     },
     "abilities": [
-      "technician"
+      "effect_spore"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -2646,7 +2649,7 @@
       "spd": 30
     },
     "abilities": [
-      "technician"
+      "effect_spore"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -2690,7 +2693,7 @@
       "spd": 45
     },
     "abilities": [
-      "technician"
+      "compound_eyes"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -2752,7 +2755,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "tinted_lens"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -4714,7 +4717,7 @@
       "spd": 75
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -4767,7 +4770,7 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -6430,7 +6433,8 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "scrappy",
+      "inner_focus"
     ],
     "hidden_ability": "inner_focus",
     "learnset": [
@@ -7400,7 +7404,7 @@
       "spd": 48
     },
     "abilities": [
-      "technician"
+      "natural_cure"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -7656,7 +7660,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "clear_body"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -8028,7 +8032,8 @@
       "spd": 30
     },
     "abilities": [
-      "technician"
+      "thick_fat",
+      "gluttony"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -9062,7 +9067,7 @@
       "spd": 20
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -9114,7 +9119,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -9162,7 +9167,7 @@
       "spd": 50
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -9235,7 +9240,7 @@
       "spd": 70
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -9291,7 +9296,7 @@
       "spd": 55
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -9365,7 +9370,7 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -9429,7 +9434,7 @@
       "spd": 30
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "sniper",
     "learnset": [
@@ -9502,7 +9507,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "sniper",
     "learnset": [
@@ -9862,7 +9867,7 @@
       "spd": 15
     },
     "abilities": [
-      "technician"
+      "cute_charm"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -10772,7 +10777,8 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "run_away",
+      "pickup"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -11654,7 +11660,7 @@
       "spd": 45
     },
     "abilities": [
-      "technician"
+      "serene_grace"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -12125,7 +12131,8 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "swarm",
+      "guts"
     ],
     "hidden_ability": "moxie",
     "learnset": [
@@ -12256,7 +12263,8 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "pickup",
+      "quick_feet"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -12317,7 +12325,8 @@
       "spd": 55
     },
     "abilities": [
-      "technician"
+      "guts",
+      "quick_feet"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -13242,7 +13251,7 @@
       "spd": 60
     },
     "abilities": [
-      "technician"
+      "clear_body"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -13684,7 +13693,8 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "thick_fat",
+      "scrappy"
     ],
     "hidden_ability": "sap_sipper",
     "learnset": [
@@ -14744,7 +14754,8 @@
       "spd": 5
     },
     "abilities": [
-      "technician"
+      "pickup",
+      "thick_fat"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -16378,7 +16389,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "overcoat"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -16433,7 +16444,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "protean"
     ],
     "hidden_ability": "protean",
     "learnset": [
@@ -17508,7 +17519,7 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "thick_fat"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -19560,7 +19571,7 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "clear_body"
     ],
     "hidden_ability": "mold_breaker",
     "learnset": [
@@ -19655,7 +19666,7 @@
       "spd": 99
     },
     "abilities": [
-      "technician"
+      "clear_body"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -19974,7 +19985,7 @@
       "spd": 105
     },
     "abilities": [
-      "technician"
+      "cute_charm"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -20457,7 +20468,7 @@
       "spd": 108
     },
     "abilities": [
-      "technician"
+      "compound_eyes"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -21071,7 +21082,7 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -21516,7 +21527,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "compound_eyes"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -21679,7 +21690,7 @@
       "spd": 30
     },
     "abilities": [
-      "technician"
+      "own_tempo"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -21738,7 +21749,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -22772,7 +22783,7 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -23293,7 +23304,7 @@
       "spd": 65
     },
     "abilities": [
-      "technician"
+      "compound_eyes"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -23607,7 +23618,7 @@
       "spd": 62
     },
     "abilities": [
-      "technician"
+      "gale_wings"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -23735,7 +23746,7 @@
       "spd": 60
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -23921,7 +23932,7 @@
       "spd": 57
     },
     "abilities": [
-      "technician"
+      "poison_point"
     ],
     "hidden_ability": "speed_boost",
     "learnset": [
@@ -23981,7 +23992,7 @@
       "spd": 47
     },
     "abilities": [
-      "technician"
+      "poison_point"
     ],
     "hidden_ability": "speed_boost",
     "learnset": [
@@ -24042,7 +24053,8 @@
       "spd": 112
     },
     "abilities": [
-      "technician"
+      "poison_point",
+      "swarm"
     ],
     "hidden_ability": "speed_boost",
     "learnset": [
@@ -25574,7 +25586,7 @@
       "spd": 50
     },
     "abilities": [
-      "technician"
+      "fluffy"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -25635,7 +25647,7 @@
       "spd": 60
     },
     "abilities": [
-      "technician"
+      "fluffy"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -26451,7 +26463,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "serene_grace"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -26507,7 +26519,7 @@
       "spd": 128
     },
     "abilities": [
-      "technician"
+      "serene_grace"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -26915,7 +26927,7 @@
       "spd": 80
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -26975,7 +26987,7 @@
       "spd": 40
     },
     "abilities": [
-      "technician"
+      "battle_armor"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -28642,7 +28654,8 @@
       "spd": 60
     },
     "abilities": [
-      "technician"
+      "pickup",
+      "gluttony"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -28700,7 +28713,8 @@
       "spd": 100
     },
     "abilities": [
-      "technician"
+      "pickup",
+      "gluttony"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -28747,7 +28761,7 @@
       "spd": 20
     },
     "abilities": [
-      "technician"
+      "run_away"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -28799,7 +28813,7 @@
       "spd": 15
     },
     "abilities": [
-      "technician"
+      "shed_skin"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -28848,7 +28862,7 @@
       "spd": 65
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -28903,7 +28917,7 @@
       "spd": 15
     },
     "abilities": [
-      "technician"
+      "shed_skin"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -28952,7 +28966,7 @@
       "spd": 65
     },
     "abilities": [
-      "technician"
+      "overcoat"
     ],
     "hidden_ability": "skill_link",
     "learnset": [
@@ -29186,7 +29200,7 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "guts"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -29252,7 +29266,7 @@
       "spd": 125
     },
     "abilities": [
-      "technician"
+      "guts"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -29804,7 +29818,7 @@
       "spd": 50
     },
     "abilities": [
-      "technician"
+      "cute_charm"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -29869,7 +29883,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "cute_charm"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -30279,7 +30293,7 @@
       "spd": 85
     },
     "abilities": [
-      "technician"
+      "swarm"
     ],
     "hidden_ability": "prankster",
     "learnset": [
@@ -30722,7 +30736,7 @@
       "spd": 60
     },
     "abilities": [
-      "technician"
+      "own_tempo"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -30770,7 +30784,7 @@
       "spd": 90
     },
     "abilities": [
-      "technician"
+      "inner_focus"
     ],
     "hidden_ability": "adaptability",
     "learnset": [
@@ -31352,7 +31366,7 @@
       "spd": 70
     },
     "abilities": [
-      "technician"
+      "natural_cure"
     ],
     "hidden_ability": "adaptability",
     "learnset": [

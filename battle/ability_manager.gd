@@ -1330,7 +1330,7 @@ static func on_before_hit(
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["biting_mult"])
 		if float(a_def.get("punching_mult", 1.0)) > 1.0 and PUNCHING_MOVES.has(mv_id_low):
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["punching_mult"])
-		if float(a_def.get("recoil_move_mult", 1.0)) > 1.0 and move_data.recoil_ratio > 0.0:
+		if float(a_def.get("recoil_move_mult", 1.0)) > 1.0 and move_data.recoil_percent > 0.0:
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["recoil_move_mult"])
 
 		# Guts: 1.5x Physical Attack when afflicted with a status condition

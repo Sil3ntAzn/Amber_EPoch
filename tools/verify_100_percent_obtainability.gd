@@ -320,6 +320,7 @@ func _run_all() -> void:
 		"thundurus_incarnate": "thundurus",
 		"tornadus_incarnate": "tornadus",
 		"urshifu_single_strike": "urshifu",
+		"zygarde_50": "zygarde",
 	}
 	var missing_rift_all: Array[String] = []
 	var cr_pool_list: Array = re_data.get("chrono_rift_portals", []) as Array

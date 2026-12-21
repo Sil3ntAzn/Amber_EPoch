@@ -93,11 +93,11 @@ static func create_for_tier(p_tier: int, p_id: String = "") -> BossAIProfile:
 			p.saves_primal_for_ace = true
 		_:
 			p.profile_id = p_id if not p_id.is_empty() else "wild_instinct"
-			p.think_min_sec = 0.68
-			p.think_max_sec = 1.08
-			p.dodge_heavy_chance = 0.14
+			p.think_min_sec = 0.95
+			p.think_max_sec = 1.45
+			p.dodge_heavy_chance = 0.10
 			p.reactive_parry_chance = 0.0
-			p.auto_guard_chance = 0.14
+			p.auto_guard_chance = 0.10
 			p.prefers_early_setup = false
 			p.allows_tactical_swap = false
 			p.swap_weakness_threshold = 99.0

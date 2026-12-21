@@ -57,12 +57,28 @@ static func is_hard_mode() -> bool:
 	return get_difficulty_mode() == DIFFICULTY_HARD
 
 
-static func get_enemy_damage_multiplier(is_boss_or_trainer: bool = false) -> float:
+static func get_enemy_damage_multiplier(is_boss_or_trainer: bool = false, is_wild_encounter: bool = false) -> float:
+	if is_wild_encounter and not is_boss_or_trainer:
+		if is_story_mode():
+			return 0.60
+		if is_hard_mode():
+			return 0.86
+		return 0.72
 	if is_story_mode():
 		return 0.82
 	if is_hard_mode():
 		return 1.08 if is_boss_or_trainer else 1.04
 	return 1.0
+
+
+static func get_wild_level_damage_scale(defender_level: int) -> float:
+	## Smooth early-game starter HP cushion for standard wild encounters (Lv. <= 8 -> 0.78x,
+	## tapering linearly to 1.00x by Lv. 20) so low-HP starters aren't deleted in 1 wild hit.
+	if defender_level <= 8:
+		return 0.78
+	if defender_level >= 20:
+		return 1.0
+	return lerpf(0.78, 1.0, float(defender_level - 8) / 12.0)
 
 
 static func get_xp_bonus_multiplier() -> float:

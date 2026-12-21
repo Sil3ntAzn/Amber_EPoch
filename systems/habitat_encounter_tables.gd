@@ -132,7 +132,7 @@ const ZONE_TO_ROUTE_ENCOUNTER_KEYS: Dictionary = {
 	"coastal_lagoon": ["route_5_coastal_lagoon"],
 	"sunken_reef": ["route_5_coastal_lagoon"],
 	"tideglass_cove": ["route_5_coastal_lagoon"],
-	"ochrebasin": ["route_5_coastal_lagoon"],
+	"ochrebasin": ["route_1_triassic_basin", "route_3_amber_canopy"],
 	# Route 6 (Volcanic Caldera)
 	"route_6": ["route_6_volcanic_caldera"],
 	"route_6_volcanic_caldera": ["route_6_volcanic_caldera"],
@@ -283,14 +283,14 @@ const NOCTURNAL_HABITAT_POOLS: Dictionary = {
 		{ "species_id": "gastly",    "min_lvl": 4,  "max_lvl": 6,  "weight": 5,  "time_filter": "night" },
 	],
 	"cycad_trail": [
-		# Route 1-2 Night Override (Lv. 4-7): 70% Original Amber Epoch + 30% Ported Pokémon!
-		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 7,  "weight": 32, "time_filter": "night" },
-		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 7,  "weight": 22, "time_filter": "night" },
-		{ "species_id": "amberglow", "min_lvl": 5,  "max_lvl": 7,  "weight": 16, "time_filter": "night" },
-		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 7,  "weight": 10, "time_filter": "night" },
-		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 7,  "weight": 8,  "time_filter": "night" },
-		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 7,  "weight": 7,  "time_filter": "night" },
-		{ "species_id": "gastly",    "min_lvl": 5,  "max_lvl": 7,  "weight": 5,  "time_filter": "night" },
+		# Route 1-2 Night Override (Lv. 4-6): 70% Original Amber Epoch + 30% Ported Pokémon!
+		{ "species_id": "trilobug",  "min_lvl": 4,  "max_lvl": 6,  "weight": 32, "time_filter": "night" },
+		{ "species_id": "microrapt", "min_lvl": 4,  "max_lvl": 6,  "weight": 22, "time_filter": "night" },
+		{ "species_id": "amberglow", "min_lvl": 4,  "max_lvl": 6,  "weight": 16, "time_filter": "night" },
+		{ "species_id": "zubat",     "min_lvl": 4,  "max_lvl": 6,  "weight": 10, "time_filter": "night" },
+		{ "species_id": "hoothoot",  "min_lvl": 4,  "max_lvl": 6,  "weight": 8,  "time_filter": "night" },
+		{ "species_id": "spinarak",  "min_lvl": 4,  "max_lvl": 6,  "weight": 7,  "time_filter": "night" },
+		{ "species_id": "gastly",    "min_lvl": 4,  "max_lvl": 6,  "weight": 5,  "time_filter": "night" },
 	],
 	"amber_marsh": [
 		{ "species_id": "amberglow", "min_lvl": 6, "max_lvl": 9, "weight": 22, "time_filter": "night" },
@@ -704,7 +704,10 @@ static func roll_habitat_encounter(
 		var w_roll := randf()
 		var chosen_w_sp := ""
 		var is_sig_exclusive := false
-		if force_weather_exclusive or w_roll < w_rate:
+		# High-BST weather apexes (ashenmaw / monsoodon / fulgurops, BST 520-545) only spawn naturally
+		# on mid/late routes (lv_bounds.y >= 12) unless explicitly forced; Act 1 starter routes roll canon weather mons!
+		var allow_sig_apex := force_weather_exclusive or lv_bounds.y >= 12
+		if allow_sig_apex and (force_weather_exclusive or w_roll < w_rate):
 			chosen_w_sp = str(w_spec.get("species_id", "ashenmaw"))
 			is_sig_exclusive = true
 		elif w_roll < (w_rate + c_rate):
@@ -808,13 +811,21 @@ static func roll_shaking_grass_encounter(
 	var key := resolve_habitat_id(zone_id)
 	var base_pool := get_effective_habitat_pool(key, hours_override)
 	var lv_bounds := _compute_pool_level_bounds(base_pool, 5, 8)
-	var rolled_lv := clampi(randi_range(lv_bounds.x + 1, lv_bounds.y + 2), 3, GameState.MAX_LEVEL)
+	var is_early_zone := lv_bounds.y <= 10
+	var rolled_lv := clampi(
+		randi_range(lv_bounds.x, lv_bounds.y) if is_early_zone else randi_range(lv_bounds.x, lv_bounds.y + 1),
+		3,
+		GameState.MAX_LEVEL
+	)
 
 	var valid_pool: Array[Dictionary] = []
 	var total_w: int = 0
 	for item in SHAKING_GRASS_PHENOMENON_POOL:
 		var sid := str(item.get("species_id", "")).strip_edges().to_lower()
 		if sid.is_empty() or is_starter_species(sid):
+			continue
+		# Avoid dropping BST 466-540 Stage-2/apex natives into Lv. 5 starter routes via Shaking Grass
+		if is_early_zone and sid in ["gildodon", "archaoplume", "velorix"]:
 			continue
 		if GameState != null and not GameState.has_species(sid):
 			continue
