@@ -193,9 +193,9 @@ static func get_climate_key_for_zone(zone_id: String) -> String:
 	var z := zone_id.strip_edges().to_lower()
 	if z.contains("storm") or z.contains("lattice") or z.contains("amberlink") or z.contains("rift") or z.contains("kpg") or z.contains("crater") or z.contains("distortion"):
 		return "amber_stormcrest"
-	if z.contains("caldera") or z.contains("volcan") or z.contains("sparkcrag") or z.contains("obsidian") or z.contains("magma") or z.contains("trench"):
+	if z.contains("caldera") or z.contains("volcan") or z.contains("sparkcrag") or z.contains("ashcradle") or z.contains("rimwatch") or z.contains("geyserwind") or z.contains("obsidian") or z.contains("magma") or z.contains("trench"):
 		return "volcanic_caldera"
-	if z.contains("canopy") or z.contains("fernwood") or z.contains("marsh") or z.contains("coast") or z.contains("tidepool") or z.contains("splice") or z.contains("atoll") or z.contains("reef"):
+	if z.contains("canopy") or z.contains("fernwood") or z.contains("bogstilt") or z.contains("tideglass") or z.contains("cycad") or z.contains("marsh") or z.contains("coast") or z.contains("tidepool") or z.contains("splice") or z.contains("atoll") or z.contains("reef"):
 		return "tropical_canopy"
 	return "temperate_basin"
 

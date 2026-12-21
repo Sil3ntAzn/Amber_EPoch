@@ -69,6 +69,7 @@ var _weather_rain_gpu: GPUParticles3D = null
 var _weather_splash_gpu: GPUParticles3D = null
 var _weather_storm_shards_gpu: GPUParticles3D = null
 var _weather_storm_rain_gpu: GPUParticles3D = null
+var _weather_snow_gpu: GPUParticles3D = null
 var _rain_puddles: Array[MeshInstance3D] = []
 var _building_shelter_pts_2d: Array[Vector2] = []
 var _road_cells: Dictionary = {}
@@ -4473,6 +4474,40 @@ func _build_dynamic_weather_vfx() -> void:
 	_weather_storm_rain_gpu.draw_pass_1 = srain_qm
 	_weather_vfx_root.add_child(_weather_storm_rain_gpu)
 
+	# 4. Glacial Ridge Alpine Snowfall — gentle drifting 16-bit pixel snowflakes (NEVER rain streaks over snow!)
+	_weather_snow_gpu = GPUParticles3D.new()
+	_weather_snow_gpu.name = "WeatherGlacialSnowGPU"
+	_weather_snow_gpu.position = Vector3(0.0, 6.2, 0.0)
+	_weather_snow_gpu.amount = 240
+	_weather_snow_gpu.lifetime = 4.6
+	_weather_snow_gpu.preprocess = 2.4
+	_weather_snow_gpu.visibility_aabb = aabb
+	var snow_pm := ParticleProcessMaterial.new()
+	snow_pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	snow_pm.emission_box_extents = Vector3(13.0, 2.2, 11.0)
+	snow_pm.direction = Vector3(-0.28, -1.0, 0.14).normalized()
+	snow_pm.spread = 22.0
+	snow_pm.gravity = Vector3(-0.22, -0.58, 0.08)
+	snow_pm.initial_velocity_min = 0.75
+	snow_pm.initial_velocity_max = 1.65
+	snow_pm.scale_min = 0.65
+	snow_pm.scale_max = 1.25
+	snow_pm.turbulence_enabled = true
+	snow_pm.turbulence_noise_strength = 0.75
+	_weather_snow_gpu.process_material = snow_pm
+	var snow_qm := QuadMesh.new()
+	snow_qm.size = Vector2(0.11, 0.11)
+	var snow_mat := StandardMaterial3D.new()
+	snow_mat.albedo_texture = _make_pixel_snow_tex()
+	snow_mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	snow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	snow_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	snow_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	snow_mat.albedo_color = Color(0.95, 0.99, 1.0, 0.94)
+	snow_qm.material = snow_mat
+	_weather_snow_gpu.draw_pass_1 = snow_qm
+	_weather_vfx_root.add_child(_weather_snow_gpu)
+
 	# Glossy rain puddles along Basalt Haven plaza cobblestones catching lantern & sky reflections during rain!
 	_rain_puddles.clear()
 	var puddle_mat := StandardMaterial3D.new()
@@ -4533,9 +4568,11 @@ func _sync_time_of_day_visuals() -> void:
 			_weather_vfx_root.position = Vector3(float(zone_ref.map_tiles_w) * 0.5, 0.0, float(zone_ref.map_tiles_h) * 0.5)
 
 	var muted: bool = WeatherManager != null and WeatherManager.is_interior_muted
+	var is_snow_zone: bool = zone_ref != null and zone_ref.zone_id in ["frosthearth", "glacier_vault"]
 	var ash_w: float = 0.0 if muted else float(w_ov.get("ash_weight", 0.0))
-	var rain_w: float = 0.0 if muted else float(w_ov.get("rain_weight", 0.0))
+	var rain_w: float = 0.0 if (muted or is_snow_zone) else float(w_ov.get("rain_weight", 0.0))
 	var storm_w: float = 0.0 if muted else float(w_ov.get("storm_weight", 0.0))
+	var snow_on: bool = (not muted) and is_snow_zone
 
 	if is_instance_valid(_weather_ash_gpu):
 		_weather_ash_gpu.emitting = ash_w > 0.05
@@ -4547,17 +4584,20 @@ func _sync_time_of_day_visuals() -> void:
 		_weather_rain_gpu.emitting = (rain_w > 0.05 and storm_w < 0.5)
 		_weather_rain_gpu.visible = (rain_w > 0.02 and storm_w < 0.5)
 	if is_instance_valid(_weather_splash_gpu):
-		_weather_splash_gpu.emitting = (rain_w > 0.05 or storm_w > 0.20)
-		_weather_splash_gpu.visible = (rain_w > 0.02 or storm_w > 0.10)
+		_weather_splash_gpu.emitting = (rain_w > 0.05 or (storm_w > 0.20 and not is_snow_zone))
+		_weather_splash_gpu.visible = (rain_w > 0.02 or (storm_w > 0.10 and not is_snow_zone))
 	if is_instance_valid(_weather_storm_shards_gpu):
 		_weather_storm_shards_gpu.emitting = storm_w > 0.05
 		_weather_storm_shards_gpu.visible = storm_w > 0.02
 	if is_instance_valid(_weather_storm_rain_gpu):
-		_weather_storm_rain_gpu.emitting = storm_w > 0.05
-		_weather_storm_rain_gpu.visible = storm_w > 0.02
+		_weather_storm_rain_gpu.emitting = (storm_w > 0.05 and not is_snow_zone)
+		_weather_storm_rain_gpu.visible = (storm_w > 0.02 and not is_snow_zone)
+	if is_instance_valid(_weather_snow_gpu):
+		_weather_snow_gpu.emitting = snow_on
+		_weather_snow_gpu.visible = snow_on
 
 	# Lower ground & cobblestone roughness cleanly (0.35-0.45) in Tropical Rain / Amber Storm for wet lantern reflections!
-	var gr_ov: float = -1.0 if muted else float(w_ov.get("ground_roughness", -1.0))
+	var gr_ov: float = -1.0 if (muted or is_snow_zone) else float(w_ov.get("ground_roughness", -1.0))
 	if _road_mat != null:
 		_road_mat.roughness = gr_ov if gr_ov >= 0.0 else 0.92
 		_road_mat.metallic = 0.24 if gr_ov >= 0.0 else 0.04
@@ -7761,39 +7801,32 @@ func _build_3d_legendary_sanctuary_shrine(shrine: LegendarySanctuaryShrine) -> N
 	HD2DEnvironment.add_box(root, Vector3(2.45, 0.30, 0.56), Vector3(0.0, 2.78, -0.18), basalt_mat, true)
 	HD2DEnvironment.add_box(root, Vector3(2.15, 0.10, 0.62), Vector3(0.0, 2.96, -0.18), bronze_mat, false)
 
-	# Rich dark astral gateway backing + subtle glowing mystic ring (no blown-out white rectangle!)
+	# Handcrafted 48x64 16-bit Pixel-Art Swirling Astral Rift Gateway Texture (ZERO flat solid rectangle or plain torus!)
 	var back_veil := MeshInstance3D.new()
 	var bpm := PlaneMesh.new()
-	bpm.size = Vector2(1.42, 2.15)
+	bpm.size = Vector2(1.56, 2.22)
 	back_veil.mesh = bpm
 	back_veil.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	back_veil.position = Vector3(0.0, 1.38, -0.22)
+	back_veil.position = Vector3(0.0, 1.42, -0.18)
+	var vortex_tex := _make_shrine_portal_vortex_tex(accent, sec, captured)
 	var bmat := StandardMaterial3D.new()
-	bmat.albedo_color = Color(accent.r * 0.22, accent.g * 0.20, accent.b * 0.30, 0.88)
+	bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	bmat.albedo_texture = vortex_tex
 	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	bmat.cull_mode = BaseMaterial3D.CULL_DISABLED
 	bmat.emission_enabled = true
-	bmat.emission = accent.darkened(0.35)
-	bmat.emission_energy_multiplier = 0.42 if captured else 0.92
+	bmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	bmat.emission_texture = vortex_tex
+	bmat.emission = Color.WHITE
+	bmat.emission_energy_multiplier = 0.55 if captured else 1.22
 	back_veil.material_override = bmat
+	back_veil.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(back_veil)
 
-	var rune_ring := MeshInstance3D.new()
-	var rtm := TorusMesh.new()
-	rtm.inner_radius = 0.50
-	rtm.outer_radius = 0.57
-	rtm.rings = 24
-	rtm.ring_segments = 8
-	rune_ring.mesh = rtm
-	rune_ring.rotation_degrees = Vector3(90.0, 0.0, 0.0)
-	rune_ring.position = Vector3(0.0, 1.42, -0.14)
-	var rmat := StandardMaterial3D.new()
-	rmat.albedo_color = sec
-	rmat.emission_enabled = true
-	rmat.emission = sec
-	rmat.emission_energy_multiplier = 0.45 if captured else 1.25
-	rune_ring.material_override = rmat
-	root.add_child(rune_ring)
+	# Flanking miniature carved stone shrine braziers anchoring the dais cleanly into the ground!
+	for b_sx: float in [-1.22, 1.22]:
+		var mini_br := HD2DEnvironment.build_3d_stone_brazier(Vector3(b_sx, 0.0, 0.42), 0.62, not captured)
+		root.add_child(mini_br)
 
 	if not captured:
 		var orb := MeshInstance3D.new()
@@ -8323,7 +8356,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			_volumetric_godrays.append(dp_sh)
 
 		"epoch_citadel", "kpg_central_spire":
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz + 1.0), 5.0)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, cz + 1.0), 5.0, "accord_compass")
 			for bpos in [
 				Vector3(cx - 5.2, 0.0, cz - 5.4), Vector3(cx + 5.2, 0.0, cz - 5.4),
 				Vector3(cx - 5.2, 0.0, cz + 4.4), Vector3(cx + 5.2, 0.0, cz + 4.4),
@@ -8344,7 +8377,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				_volumetric_godrays.append(sh)
 
 		"storm_glass_lattice":
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.6)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, cz), 4.8, "storm_lattice")
 			for spos in [
 				Vector3(cx - 9.5, 0.0, cz - 6.0), Vector3(cx + 9.5, 0.0, cz - 6.0),
 				Vector3(cx - 9.8, 0.0, cz + 6.5), Vector3(cx + 9.8, 0.0, cz + 6.5),
@@ -8364,7 +8397,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			_volumetric_godrays.append(sg_sh)
 
 		"apex_distortion_spire", "umbra_crypt":
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.8)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, cz), 4.8, "void_rift")
 			for dpos in [
 				Vector3(cx - 9.6, 0.0, cz - 6.2), Vector3(cx + 9.6, 0.0, cz - 6.2),
 				Vector3(cx - 10.0, 0.0, cz + 6.0), Vector3(cx + 10.0, 0.0, cz + 6.0),
@@ -8384,7 +8417,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			_volumetric_godrays.append(vd_sh)
 
 		"caldera_flats", "caldera_arch":
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz + 1.0), 4.6)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, cz + 1.0), 4.8, "forge_hearth")
 			for cpos in [
 				Vector3(cx - 7.8, 0.0, cz - 4.8), Vector3(cx + 7.8, 0.0, cz - 4.8),
 				Vector3(cx - 7.8, 0.0, cz + 4.8), Vector3(cx + 7.8, 0.0, cz + 4.8),
@@ -8405,7 +8438,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			_volumetric_godrays.append(cf_sh)
 
 		"glacier_vault":
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, cz), 4.6)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, cz), 4.8, "glacial_star")
 			for gpos in [
 				Vector3(cx - 9.2, 0.0, cz - 5.6), Vector3(cx + 9.2, 0.0, cz - 5.6),
 				Vector3(cx - 9.2, 0.0, cz + 5.6), Vector3(cx + 9.2, 0.0, cz + 5.6),
@@ -8426,7 +8459,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 		"fernwood_canopy", "route_rest_canopy", "helix_atoll", "prism_shoreline", "splice_port", "route_rest_mirewatch":
 			var is_coastal := zone_ref.zone_id in ["splice_port", "prism_shoreline", "helix_atoll"]
 			var med_z := cz + (1.2 if zone_ref.zone_id == "splice_port" else 0.0)
-			_add_plaza_ammonite_medallion(Vector3(cx, 0.0, med_z), 4.4)
+			_add_pixel_floor_mosaic(Vector3(cx, 0.074, med_z), 4.6, "coral_compass" if is_coastal else "bayou_ring")
 			for flp in [
 				Vector3(cx - 6.2, 0.0, cz - 4.2), Vector3(cx + 6.2, 0.0, cz - 4.2),
 				Vector3(cx - 6.2, 0.0, cz + 4.4), Vector3(cx + 6.2, 0.0, cz + 4.4),
@@ -8539,6 +8572,26 @@ func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void
 		stone_a = Color("#2C2428")
 		stone_b = Color("#1D171A")
 		trim_a = Color("#E86622")
+	elif style == "storm_lattice":
+		stone_a = Color("#243044")
+		stone_b = Color("#1A2334")
+		trim_a = Color("#54E4FF")
+		trim_b = Color("#2688B4")
+	elif style == "void_rift":
+		stone_a = Color("#241936")
+		stone_b = Color("#181026")
+		trim_a = Color("#B85EFF")
+		trim_b = Color("#6C28A8")
+	elif style == "glacial_star":
+		stone_a = Color("#5C829E")
+		stone_b = Color("#426480")
+		trim_a = Color("#BCEFFF")
+		trim_b = Color("#66B4D8")
+	elif style == "coral_compass":
+		stone_a = Color("#C4B696")
+		stone_b = Color("#A89A7A")
+		trim_a = Color("#34C6CC")
+		trim_b = Color("#1D7E8E")
 	for y in range(S):
 		for x in range(S):
 			var dx := float(x) + 0.5 - half
@@ -8597,6 +8650,48 @@ func _add_pixel_floor_mosaic(pos: Vector3, size_m: float, style: String) -> void
 					col = trim_a
 				elif absf(r - 12.0) < 1.6:
 					col = Color("#D6C070")
+			elif style == "storm_lattice":
+				# Electric Storm-Glass Hex Circuit & Cyan Lightning Core
+				var hex := maxf(absf(dx), absf(dx) * 0.5 + absf(dy) * 0.866)
+				if r < 8.5:
+					col = Color("#62F2FF") if r < 6.0 else ink
+				elif absf(hex - 22.0) < 2.2 or absf(hex - 31.0) < 1.6:
+					col = Color("#54E4FF") if ((x + y) % 2 == 0) else Color("#F4C044")
+				elif (absf(dx) < 2.0 or absf(dy) < 2.0) and r < 31.0:
+					col = Color("#38A8CC")
+			elif style == "void_rift":
+				# Cosmic Distortion Spiral & 6-Point Astral Rift Seal
+				var spiral := absf(sin(ang * 3.0 + r * 0.19))
+				if r < 9.5:
+					col = Color("#E074FF") if r < 6.5 else Color("#4C1472")
+				elif absf(r - 26.0) < 2.0:
+					col = Color("#C864FF") if (int(floor((ang + PI) * 6.0)) % 2 == 0) else Color("#F4B242")
+				elif spiral < 0.18 and r < 34.0:
+					col = Color("#9844E4")
+			elif style == "glacial_star":
+				# 8-Pointed Crystalline Alpine Frost Seal
+				var ax := absf(dx)
+				var ay := absf(dy)
+				var diag := absf(ax - ay)
+				if r < 7.5:
+					col = Color("#E6FCFF")
+				elif (ax < 2.4 or ay < 2.4 or diag < 2.4) and r < 33.0:
+					col = Color("#B8F2FF") if r < 22.0 else Color("#6ED4F0")
+				elif absf(r - 20.0) < 1.6:
+					col = Color("#D8F8FF")
+			elif style == "coral_compass":
+				# Coastal Limestone Nautical Compass Rose with Turquoise Sea-Glass Inlays
+				var ax := absf(dx)
+				var ay := absf(dy)
+				var diag := absf(ax - ay)
+				if r < 6.5:
+					col = Color("#D8A642") if r < 4.5 else ink
+				elif (ax < 3.0 and ay < 32.0) or (ay < 3.0 and ax < 32.0):
+					col = Color("#30C8D4") if ((x + y) % 2 == 0) else Color("#E2B648")
+				elif diag < 2.2 and r < 24.0:
+					col = Color("#9E7838")
+				elif absf(r - 25.0) < 1.6:
+					col = ink
 			img.set_pixel(x, y, col)
 	var mat := StandardMaterial3D.new()
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -8752,6 +8847,71 @@ func _build_pixel_bonfire_hearth(pos: Vector3) -> void:
 	bon_lt.position = pos + Vector3(0.0, 1.65, 0.0)
 	add_child(bon_lt)
 	_living_glow_lights.append({ "light": bon_lt, "base_e": 2.75, "phase": 0.55 })
+
+
+static func _make_pixel_snow_tex() -> ImageTexture:
+	const S := 7
+	var img := Image.create(S, S, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var hi := Color("#FFFFFF")
+	var mid := Color("#CBEFFF")
+	var soft := Color(0.75, 0.93, 1.0, 0.72)
+	# Crisp 7x7 delicate pixel snowflake star (center + cardinal arms + soft diagonal tips)
+	img.set_pixel(3, 3, hi)
+	for pt: Vector2i in [Vector2i(3, 2), Vector2i(3, 4), Vector2i(2, 3), Vector2i(4, 3)]:
+		img.set_pixel(pt.x, pt.y, hi)
+	for pt: Vector2i in [Vector2i(3, 1), Vector2i(3, 5), Vector2i(1, 3), Vector2i(5, 3)]:
+		img.set_pixel(pt.x, pt.y, mid)
+	for pt: Vector2i in [Vector2i(2, 2), Vector2i(4, 2), Vector2i(2, 4), Vector2i(4, 4)]:
+		img.set_pixel(pt.x, pt.y, soft)
+	return ImageTexture.create_from_image(img)
+
+
+static func _make_shrine_portal_vortex_tex(accent: Color, sec: Color, captured: bool) -> ImageTexture:
+	## Crisp 48x64 16-bit Pixel-Art Swirling Astral Portal Texture replacing flat solid shrine boxes!
+	const W := 48
+	const H := 64
+	var img := Image.create(W, H, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var cx := float(W) * 0.5
+	var cy := float(H) * 0.52
+	var void_col := Color(accent.r * 0.14, accent.g * 0.12, accent.b * 0.22, 0.96)
+	var mid_col := accent.darkened(0.28 if captured else 0.05)
+	var hi_col := sec.darkened(0.45 if captured else 0.0)
+	var ink := Color("#161220")
+	for y in range(H):
+		for x in range(W):
+			# Graceful pointed gothic arch mask
+			var nx := (float(x) + 0.5 - cx) / (float(W) * 0.48)
+			var ny := (float(y) + 0.5 - cy) / (float(H) * 0.46)
+			if y < 20:
+				var arch_d := nx * nx + ((float(y) - 20.0) / 19.0) * ((float(y) - 20.0) / 19.0)
+				if arch_d > 1.0:
+					continue
+			if x <= 1 or x >= W - 2 or y >= H - 2:
+				img.set_pixel(x, y, ink)
+				continue
+			var dx := float(x) + 0.5 - cx
+			var dy := float(y) + 0.5 - cy
+			var r := sqrt(dx * dx + dy * dy)
+			var ang := atan2(dy, dx)
+			var spiral := sin(ang * 3.0 - r * 0.34)
+			var col := void_col
+			if r < 6.0:
+				col = Color("#FFF8E8") if (not captured and r < 3.2) else hi_col
+			elif absf(r - 14.5) < 1.4:
+				# Carved inner pixel rune ring
+				var rune_dash := int(floor((ang + PI) * 8.0)) % 2 == 0
+				col = hi_col if rune_dash else mid_col
+			elif absf(r - 20.0) < 1.1:
+				col = mid_col
+			elif spiral > 0.38 and r < 22.0:
+				col = mid_col if ((x + y) % 2 == 0) else hi_col.darkened(0.22)
+			elif ((x * 37 + y * 91) % 73) == 0 and r > 7.0:
+				col = hi_col # Twinkling pixel starlight inside the void
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
 
 
 

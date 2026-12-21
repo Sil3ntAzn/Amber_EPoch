@@ -788,7 +788,7 @@ func _setup_hud() -> void:
 	var ribbon := ZoneBannerRibbon.new()
 	ribbon.name = "ZoneLocationRibbon"
 	root.add_child(ribbon)
-	ribbon.setup_banner("BASALT CHASM", "CHRONO-RIFT · SYNAPSE HEART", Color("#B858FF"), true)
+	ribbon.setup_banner("BASALT CHASM", "CHRONO-RIFT · SYNAPSE HEART", Color("#B858FF"), true, "rift")
 
 	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
 		"[WASD] Move  •  [E] Interact  •  [ESC] Menu"

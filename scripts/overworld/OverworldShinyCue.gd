@@ -108,14 +108,23 @@ func set_shiny_active(enabled: bool) -> void:
 
 
 func recheck_visibility() -> bool:
-	## Re-evaluates VisibleOnScreenNotifier2D state after a seamless ZoneManager transition
-	## so newly spawned shiny wild creatures immediately play their cue if on screen.
+	## Re-evaluates VisibleOnScreenNotifier2D state (plus 3D HD-2D stage screen projection when
+	## the 2D ysort layer is hidden beneath HD2DOverworldStage) so newly spawned shiny wild
+	## creatures immediately trigger their chime & star burst when visible on screen.
 	if not is_shiny or not is_inside_tree():
 		return false
 	visible = true
 	if is_instance_valid(notifier) and notifier.is_on_screen():
 		_on_screen_entered()
 		return true
+	var stg := _resolve_hd2d_stage()
+	var parent_2d := get_parent() as Node2D
+	if stg != null and is_instance_valid(parent_2d):
+		var scr: Vector2 = stg.call("project_2d_pos_to_screen", parent_2d.position, 0.85) as Vector2
+		var vp_rect := get_viewport_rect().grow(36.0)
+		if vp_rect.has_point(scr):
+			_on_screen_entered()
+			return true
 	return false
 
 

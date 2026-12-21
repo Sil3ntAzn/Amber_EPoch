@@ -295,7 +295,7 @@ func transition_to_zone(
 		dest_biome_palette,
 		dest_habitat_raw
 	)
-	var habitat_subtitle_final: String = override_habitat_subtitle if not override_habitat_subtitle.is_empty() else HabitatLandmarkKit.get_habitat_subtitle(canonical_habitat)
+	var habitat_subtitle_final: String = override_habitat_subtitle if not override_habitat_subtitle.is_empty() else HabitatLandmarkKit.get_zone_banner_subtitle(dest_zone_id, canonical_habitat)
 	var habitat_accent: Color = HabitatLandmarkKit.get_habitat_accent(canonical_habitat)
 
 	# 6. Zone-entry hooks:

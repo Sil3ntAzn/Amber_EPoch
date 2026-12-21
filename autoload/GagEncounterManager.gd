@@ -1127,7 +1127,7 @@ func spawn_zone_gags(zone: OverworldZone2D) -> void:
 		"route_1":
 			# comfy_sandals_rookie: Rookie Toby on Route 1
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_ComfySandalsRookie", "comfy_sandals_rookie",
-				"ROOKIE TOBY", "youngster", Vector2(296.0, 224.0))
+				"ROOKIE TOBY", "field_scout", Vector2(296.0, 224.0))
 		"tideglass_cove":
 			# lucky_vending_machine: Clunky coastal vending machine
 			_spawn_vending_machine_prop(zone.ysort_entities, "GagProp_LuckyVendingTideglass",

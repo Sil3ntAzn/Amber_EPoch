@@ -641,7 +641,7 @@ static func show_medal_toast(medal_meta: Dictionary, tree_override: SceneTree = 
 	card.name = "MedalToastCard"
 	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card.size = Vector2(168.0, 34.0)
+	card.size = Vector2(160.0, 32.0)
 	card.position = Vector2(392.0, 8.0)
 
 	var tex_sb := StyleBoxTexture.new()
@@ -695,7 +695,7 @@ static func show_medal_toast(medal_meta: Dictionary, tree_override: SceneTree = 
 
 	var tw := layer.create_tween()
 	tw.set_ignore_time_scale(true)
-	tw.tween_property(card, "position:x", 210.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card, "position:x", 218.0, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.tween_interval(2.6)
 	tw.tween_property(card, "position:x", 392.0, 0.22).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	tw.tween_callback(func() -> void:

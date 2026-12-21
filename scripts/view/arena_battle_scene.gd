@@ -310,6 +310,9 @@ var _terrain_glow_tween: Tween = null
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	EpochMedalManager.dismiss_active_toast()
+	if HUDToastManager != null:
+		HUDToastManager.dismiss_all()
 	_tex_grass = BW2SpriteAtlas.load_tex("res://assets/tiles/grass_bw2.png")
 	_tex_stone = BW2SpriteAtlas.load_tex("res://assets/tiles/stone_ruin_bw2.png")
 	_tex_cliff = BW2SpriteAtlas.load_tex("res://assets/tiles/cliff_rock_bw2.png")

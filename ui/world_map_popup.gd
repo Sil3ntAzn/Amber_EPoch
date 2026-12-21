@@ -168,6 +168,9 @@ func _init(font: Font = null) -> void:
 
 func _ready() -> void:
 	MesozoicUIStyle.push_modal_overlay(self)
+	EpochMedalManager.dismiss_active_toast()
+	if HUDToastManager != null:
+		HUDToastManager.dismiss_all()
 	if pixel_font != null:
 		_title_font = pixel_font
 		_body_font = pixel_font

@@ -173,8 +173,10 @@ func show_zone_banner(
 	_divider_rect.texture = _make_solid_pixel_texture(64, 1, accent_color.lerp(Color("#8C6239"), 0.45))
 
 	_zone_banner.reset_size()
-	var snapped_w: float = clampf(ceilf(_zone_banner.get_combined_minimum_size().x), 138.0, 224.0)
+	var snapped_w: float = clampf(ceilf(_zone_banner.get_combined_minimum_size().x), 138.0, 204.0)
 	var snapped_h: float = maxf(28.0, ceilf(_zone_banner.get_combined_minimum_size().y))
+	_zone_title_lbl.clip_text = true
+	_zone_sub_lbl.clip_text = true
 	_zone_banner.size = Vector2(snapped_w, snapped_h)
 	_zone_banner.visible = true
 	_zone_banner.modulate = Color(1.0, 1.0, 1.0, 0.0)
@@ -240,18 +242,18 @@ func show_banner(
 		_toast_panel.name = "CarvedBronzeGlobalToast"
 		_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		# Anchor cleanly to TOP-RIGHT so it NEVER collides with top-left ZoneBannerRibbon or overflows off-screen!
+		# Anchor cleanly to TOP-RIGHT so it NEVER collides with top-left ZoneBannerRibbon (max right=212px)!
 		_toast_panel.anchor_left = 1.0
 		_toast_panel.anchor_right = 1.0
 		_toast_panel.anchor_top = 0.0
 		_toast_panel.anchor_bottom = 0.0
-		_toast_panel.offset_left = -196.0
+		_toast_panel.offset_left = -168.0
 		_toast_panel.offset_right = -6.0
 		_toast_panel.offset_top = 6.0
-		_toast_panel.offset_bottom = 36.0
-		_toast_panel.custom_minimum_size = Vector2(190.0, 26.0)
+		_toast_panel.offset_bottom = 42.0
+		_toast_panel.custom_minimum_size = Vector2(162.0, 32.0)
 		_toast_panel.visible = false
-		_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 4.0, 8.0, 4.0))
+		_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 7.0, 8.0, 6.0))
 		_root.add_child(_toast_panel)
 
 		var vb := VBoxContainer.new()
@@ -265,7 +267,7 @@ func show_banner(
 		_toast_title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_toast_title_lbl.max_lines_visible = 2
 		_toast_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_toast_title_lbl.custom_minimum_size = Vector2(170.0, 0.0)
+		_toast_title_lbl.custom_minimum_size = Vector2(146.0, 0.0)
 		_toast_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toast_title_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 		_toast_title_lbl.add_theme_font_size_override("font_size", 6)
@@ -277,7 +279,7 @@ func show_banner(
 		_toast_sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_toast_sub_lbl.max_lines_visible = 2
 		_toast_sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		_toast_sub_lbl.custom_minimum_size = Vector2(170.0, 0.0)
+		_toast_sub_lbl.custom_minimum_size = Vector2(146.0, 0.0)
 		_toast_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_toast_sub_lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
 		_toast_sub_lbl.add_theme_font_size_override("font_size", 5)

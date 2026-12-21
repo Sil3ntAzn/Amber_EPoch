@@ -2783,7 +2783,7 @@ func _build_zone_hud_banner() -> void:
 	var ribbon := ZoneBannerRibbon.new()
 	ribbon.name = "ZoneLocationRibbon"
 	root.add_child(ribbon)
-	var clean_sub := HabitatLandmarkKit.get_habitat_subtitle(canonical_habitat_id)
+	var clean_sub := HabitatLandmarkKit.get_zone_banner_subtitle(zone_id, canonical_habitat_id)
 	var hab_accent := HabitatLandmarkKit.get_habitat_accent(canonical_habitat_id)
 	if ZoneManager != null and ZoneManager.transition_owns_entry_hooks:
 		ribbon.visible = false
@@ -3363,7 +3363,7 @@ func _on_overworld_weather_changed(_new_weather: String) -> void:
 	if ZoneManager != null and ZoneManager.is_transitioning:
 		return
 	if is_instance_valid(_banner_panel) and _banner_panel is ZoneBannerRibbon and _banner_panel.visible:
-		var clean_sub := HabitatLandmarkKit.get_habitat_subtitle(canonical_habitat_id)
+		var clean_sub := HabitatLandmarkKit.get_zone_banner_subtitle(zone_id, canonical_habitat_id)
 		var hab_accent := HabitatLandmarkKit.get_habitat_accent(canonical_habitat_id)
 		(_banner_panel as ZoneBannerRibbon).setup_banner(display_name, clean_sub, hab_accent, true)
 

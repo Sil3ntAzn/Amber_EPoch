@@ -264,6 +264,20 @@ static func get_weather_icon_texture(weather_id: String) -> ImageTexture:
 			img.set_pixel(7, 2, cyan_sp)
 			img.set_pixel(1, 4, cyan_sp)
 			img.set_pixel(5, 6, cyan_sp)
+		"glacial_snow":
+			# Crisp 9x9 pixel-art pale-cyan & white alpine snowflake
+			var sn_hi := Color("#FFFFFF")
+			var sn_mid := Color("#A8ECFF")
+			var sn_edge := Color("#54B8E4")
+			for pt in [
+				Vector2i(4, 0), Vector2i(4, 1), Vector2i(4, 2), Vector2i(4, 3), Vector2i(4, 4), Vector2i(4, 5), Vector2i(4, 6), Vector2i(4, 7), Vector2i(4, 8),
+				Vector2i(0, 4), Vector2i(1, 4), Vector2i(2, 4), Vector2i(3, 4), Vector2i(5, 4), Vector2i(6, 4), Vector2i(7, 4), Vector2i(8, 4),
+				Vector2i(2, 2), Vector2i(6, 2), Vector2i(2, 6), Vector2i(6, 6),
+				Vector2i(1, 1), Vector2i(7, 1), Vector2i(1, 7), Vector2i(7, 7),
+			]:
+				var is_core: bool = (pt.x == 4 and pt.y == 4) or (absi(pt.x - 4) <= 1 and absi(pt.y - 4) <= 1)
+				var is_tip: bool = (pt.x == 0 or pt.x == 8 or pt.y == 0 or pt.y == 8 or (pt.x in [1, 7] and pt.y in [1, 7]))
+				img.set_pixel(pt.x, pt.y, sn_hi if is_core else (sn_edge if is_tip else sn_mid))
 		_:
 			return null
 
@@ -337,6 +351,19 @@ static func get_elemental_crest_texture(element_name: String) -> ImageTexture:
 				"000000000",
 			])
 			pal = { "1": Color("#6E2212"), "2": Color("#E85826"), "3": Color("#F4A236"), "4": Color("#FFF0A6") }
+		"rift":
+			rows = PackedStringArray([
+				"000010000",
+				"000121000",
+				"001232100",
+				"012343210",
+				"012343210",
+				"001232100",
+				"000121000",
+				"000010000",
+				"000000000",
+			])
+			pal = { "1": Color("#2E1448"), "2": Color("#8A3CE0"), "3": Color("#D48CFF"), "4": Color("#FFF2FF") }
 		"ice":
 			rows = PackedStringArray([
 				"000010000",
@@ -405,15 +432,24 @@ func setup_banner(
 	var active_weather := "clear"
 	if not is_gym_banner and WeatherManager != null and not WeatherManager.is_interior_muted:
 		active_weather = WeatherManager.current_weather
+		var cur_zid := str(GameState.current_zone_id).to_lower() if GameState != null else ""
+		var is_glacial_zone: bool = (cur_zid in ["frosthearth", "glacier_vault"]) or title_text.contains("FROSTHEARTH") or title_text.contains("GLACIER") or subtitle_text.contains("GLACIAL")
+		if active_weather == "tropical_rain" and is_glacial_zone:
+			active_weather = "glacial_snow"
 	var weather_tex := null if is_gym_banner else get_weather_icon_texture(active_weather)
 	var has_weather_icon := weather_tex != null
 
-	var t_px := title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 12).x if title_font != null else float(title_text.length()) * 6.4
-	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.9 if has_sub else 0.0)
+	var title_font_sz := 12
+	var t_px := title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 6.4
 	var icon_extra_w := 12.0 if has_weather_icon else 0.0
 	var title_x := 22.0 + icon_extra_w
+	# Smart font scaling on long zone titles so the top-left banner NEVER collides with top-right Medal toasts!
+	if title_x + t_px + 10.0 > 206.0:
+		title_font_sz = 10
+		t_px = title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 5.2
+	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.9 if has_sub else 0.0)
 	var content_right_w := maxf(title_x + ceilf(t_px), 9.0 + ceilf(s_px))
-	var ribbon_w := clampf(content_right_w + 10.0, 96.0, 268.0)
+	var ribbon_w := clampf(content_right_w + 10.0, 96.0, 206.0)
 	var ribbon_h := 30.0 if has_sub else 19.0
 	custom_minimum_size = Vector2(ribbon_w, ribbon_h)
 	size = Vector2(ribbon_w, ribbon_h)
@@ -507,7 +543,8 @@ func setup_banner(
 	_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_title_lbl.add_theme_font_override("font", title_font)
-	_title_lbl.add_theme_font_size_override("font_size", 12)
+	_title_lbl.add_theme_font_size_override("font_size", title_font_sz)
+	_title_lbl.clip_text = true
 	_title_lbl.add_theme_color_override("font_color", TITLE_COLOR)
 	_title_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.98))
 	_title_lbl.add_theme_constant_override("shadow_offset_x", 1)

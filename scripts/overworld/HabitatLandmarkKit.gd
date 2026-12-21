@@ -197,6 +197,28 @@ static func get_habitat_subtitle(habitat: String) -> String:
 	return str(HABITAT_SUBTITLES.get(habitat, "KINDLE ISLES"))
 
 
+static func get_zone_banner_subtitle(zone_id: String, canonical_habitat: String) -> String:
+	## Authentic per-settlement subtitle on the top-left Zone Banner while preserving
+	## canonical habitat subtitles for Basalt Haven (TRIASSIC BASIN) & Bogstilt (AMBER CANOPY).
+	match zone_id.strip_edges().to_lower():
+		"ochrebasin", "ochre_basin":
+			return "TRIASSIC CANYON QUARRY"
+		"sparkcrag_city", "sparkcrag":
+			return "STORM-GLASS METROPOLIS"
+		"amberlink_hub":
+			return "SKYRAIL METROPOLIS"
+		"tideglass_cove":
+			return "COASTAL HARBOR CITY"
+		"drakeperch":
+			return "CRETACEOUS DRAGON CITADEL"
+		"rimwatch_camp":
+			return "CALDERA RIM BASECAMP"
+		"geyserwind_hall":
+			return "THE WORLDHEARTH SUMMIT"
+		_:
+			return get_habitat_subtitle(canonical_habitat)
+
+
 static func get_habitat_accent(habitat: String) -> Color:
 	return HABITAT_ACCENT_COLORS.get(habitat, Color("#FFBE3B")) as Color
 
