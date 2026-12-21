@@ -1121,6 +1121,8 @@ func _paint_tilemap_layers() -> void:
 		_paint_rimwatch_camp_layout()
 	elif zone_id == "geyserwind_hall":
 		_paint_geyserwind_hall_layout()
+	elif zone_id == "splice_port":
+		_paint_splice_port_layout()
 	else:
 		for ty in range(cy - 2, cy + 3):
 			for tx in range(cx - 3, cx + 4):
@@ -1182,22 +1184,23 @@ func _paint_sparkcrag_city_layout(road_tile: Vector2i) -> void:
 				if tx >= 2 and tx <= map_tiles_w - 3 and ty >= 2 and ty <= map_tiles_h - 3:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, road_tile)
 
-	# 1. Grand North-South Avenue & Wide East-West Metropolis Boulevard
+	# 1. Grand North-South Avenue & Wide East-West Metropolis Boulevard (Saffron / Castelia / Jubilife Grid!)
 	paint_rect.call(23, 2, 26, 31)
-	paint_rect.call(8, 16, 47, 19)
-	# 2. Grand Central Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
-	paint_rect.call(20, 15, 30, 21)
-	# 3. Northern Skyscraper & Obsidian Syndicate HQ Concourse (y = 10..15)
-	paint_rect.call(6, 10, 45, 12)
-	paint_rect.call(19, 10, 22, 15) # Storm-Glass Arena forecourt
-	paint_rect.call(29, 10, 35, 15) # Obsidian Syndicate HQ grand forecourt
-	paint_rect.call(12, 13, 16, 16) # Med-Bay promenade
-	paint_rect.call(38, 13, 42, 16) # Trading Post promenade
-	# 4. Southern Skyscraper & Guildhall Promenade (y = 24..27)
-	paint_rect.call(9, 25, 42, 27)
-	paint_rect.call(28, 22, 32, 27) # Sparkcrag Guildhall courtyard
-	paint_rect.call(16, 20, 19, 26) # Berry Stall & SW Condo connector
-	paint_rect.call(38, 20, 41, 26) # SE Commerce Tower connector
+	paint_rect.call(7, 16, 47, 19)
+	# 2. Grand Central Metropolis Plaza surrounding SparkcragSpawn (400, 288 -> tile 25, 18)
+	paint_rect.call(19, 14, 31, 22)
+	# 3. Northern Skyscraper & Obsidian Syndicate HQ Concourse (y = 9..15)
+	paint_rect.call(5, 9, 46, 12)
+	paint_rect.call(18, 9, 23, 15) # Storm-Glass Arena ceremonial forecourt
+	paint_rect.call(29, 9, 36, 15) # Obsidian Syndicate HQ grand plaza forecourt
+	paint_rect.call(11, 13, 17, 16) # Med-Bay & Wind-Wheel promenade
+	paint_rect.call(5, 14, 11, 18)  # Wind-Wheel Generator terrace
+	paint_rect.call(38, 12, 43, 16) # Trading Post promenade
+	# 4. Southern Skyscraper, Department Plaza & Guildhall Promenade (y = 24..28)
+	paint_rect.call(8, 25, 43, 28)
+	paint_rect.call(27, 22, 33, 27) # Sparkcrag Guildhall cultural courtyard
+	paint_rect.call(15, 20, 19, 27) # SW Trainer Condo Boulevard connector
+	paint_rect.call(38, 20, 42, 27) # SE Commerce Department Plaza connector
 
 
 func _paint_basalt_haven_layout(road_tile: Vector2i) -> void:
@@ -1415,8 +1418,8 @@ func _paint_amberlink_hub_layout() -> void:
 	# 3. West Canal Island (Arcade -> Med-Bay -> Tech-Mart canal embankment)
 	paint_rect.call(6, 10, 14, 30)
 	paint_rect.call(12, 11, 15, 29)
-	# 4. East Skyrail Pier Island (Trial03 Arena -> Conduit Ferry Terminal)
-	paint_rect.call(40, 10, 47, 26)
+	# 4. East Skyrail Pier Island (Trial03 Arena -> Conduit Ferry Terminal -> Amber-Wave Radio Tower)
+	paint_rect.call(40, 10, 47, 30)
 	paint_rect.call(39, 16, 46, 24)
 
 	# 5. Four Elevated Bronze-Lit Skyrail Footbridges crossing both canals!
@@ -1462,9 +1465,9 @@ func _paint_ashcradle_layout() -> void:
 
 	# 2. Central Obsidian Forge Island (tx=18..31, ty=12..23)
 	paint_rect.call(19, 13, 30, 22)
-	# 3. North Pass & NW Ridge Arena Approach
+	# 3. North Pass, NW Ridge Arena Approach & NE Lavaridge Herb Apothecary Promenade
 	paint_rect.call(24, 2, 26, 13)   # North trail to Bogstilt
-	paint_rect.call(14, 8, 26, 10)   # Arena Caldera ridge promenade
+	paint_rect.call(14, 8, 37, 10)   # Arena Caldera <-> Lavaridge Herb Apothecary ridge promenade
 	# 4. West Hot-Spring Terrace (Med-Bay + SW Foothill Cottage)
 	paint_rect.call(6, 16, 14, 19)
 	paint_rect.call(7, 18, 11, 29)
@@ -1651,9 +1654,9 @@ func _paint_frosthearth_layout() -> void:
 	for ty in range(26, 34):
 		for tx in [25, 26, 27]:
 			paint_tile.call(tx, ty) # South Canopy Rest exit
-	for tx in range(24, 42):
+	for tx in range(24, 47):
 		for ty in [10, 11, 12]:
-			paint_tile.call(tx, ty) # Council Outpost -> NE Glacier Arena ridge
+			paint_tile.call(tx, ty) # Council Outpost -> NE Glacier Arena -> Alpine Tea House ridge
 	for ty in range(11, 15):
 		for tx in [36, 37, 38]:
 			paint_tile.call(tx, ty) # NE Glacier Arena stairs
@@ -1868,6 +1871,61 @@ func _paint_geyserwind_hall_layout() -> void:
 	paint_stone.call(5, 15, 11, 22)   # West Accord Sanctum island pad
 	paint_stone.call(27, 18, 42, 20)
 	paint_stone.call(36, 15, 42, 22)  # East Summit Healing Shrine island pad
+
+
+func _paint_splice_port_layout() -> void:
+	## Sevii Islands / Battle Resort Style Post-Game Harbor City for Splice Port (50x34 tiles = 800x544px):
+	##  - Shimmering Western & Southern Fusion Harbor Bay with raised timber Conduit Ferry Pier
+	##  - Grand Central Amber Splicer Crucible Plaza linking Grand Fusion Lab, Med-Bay & Tech-Mart
+	##  - Clean Northern Promenade to Verdant Hollow & Eastern Coastal Boardwalk to Coral Atoll!
+	for child in warps_root.get_children():
+		if child is OverworldWarp or child is ZoneTransitionPortal:
+			_carve_border_opening((child as Node2D).position, ATLAS_TILE_ROAD)
+	var ex_rects: Array[Rect2] = get_building_exclusion_rects(4.0)
+	var paint_stone := func(x0: int, y0: int, x1: int, y1: int, tile_ac: Vector2i = ATLAS_TILE_ROAD) -> void:
+		for ty in range(y0, y1 + 1):
+			for tx in range(x0, x1 + 1):
+				if tx < 2 or tx > map_tiles_w - 3 or ty < 2 or ty > map_tiles_h - 3:
+					continue
+				var pt := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
+				var blocked := false
+				for br in ex_rects:
+					if br.has_point(pt):
+						blocked = true
+						break
+				if not blocked:
+					detail_layer.set_cell(Vector2i(tx, ty), 0, tile_ac)
+
+	# 1. Western & South-West Prism Harbor Cove Water (clear of ReturnFerry at 112,304 -> tx=7,ty=19 & Angler at 156,336 -> tx=9,ty=21!)
+	for wy in range(15, 32):
+		for wx in range(2, 6):
+			ground_layer.set_cell(Vector2i(wx, wy), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx, wy))
+	for wy_s in range(29, 32):
+		for wx_s in range(2, 28):
+			ground_layer.set_cell(Vector2i(wx_s, wy_s), 0, ATLAS_TILE_WATER)
+			detail_layer.erase_cell(Vector2i(wx_s, wy_s))
+
+	# 2. Raised Wooden Harbor Quay & Ferry Pier along West Cove (tx=6..10, ty=17..23)
+	for py in range(17, 24):
+		for px in range(6, 11):
+			ground_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_GROUND)
+			detail_layer.set_cell(Vector2i(px, py), 0, ATLAS_TILE_SKYBRIDGE)
+	# Ferry Boarding Finger Pier extending cleanly west into the bay (tx=3..5, ty=18..20)
+	for py_f in range(18, 21):
+		for px_f in range(3, 6):
+			ground_layer.set_cell(Vector2i(px_f, py_f), 0, ATLAS_TILE_GROUND)
+			detail_layer.set_cell(Vector2i(px_f, py_f), 0, ATLAS_TILE_SKYBRIDGE)
+
+	# 3. Grand Central Amber Splicer Plaza (around 400, 304 -> tx=25, ty=19 & Crucible at 400, 208 -> tx=25, ty=13)
+	paint_stone.call(20, 12, 30, 22)
+	paint_stone.call(24, 2, 26, 13)   # North Verdant Hollow Promenade
+	paint_stone.call(11, 18, 47, 20)  # Grand East-West Harbor Boulevard (Ferry Quay <-> Plaza <-> Coral Atoll)
+	paint_stone.call(11, 10, 21, 14)  # NW Grand Fusion Lab forecourt (208, 160)
+	paint_stone.call(30, 10, 46, 14)  # NE Splice Med-Bay & Archipelago Battle Cafe oceanfront terrace
+	paint_stone.call(11, 20, 16, 27)  # SW Splice Tech-Mart lane (208, 416)
+	paint_stone.call(11, 25, 22, 28)  # SW Tech-Mart front terrace
+	paint_stone.call(23, 22, 32, 28)  # South-Central Sovereign Ribbon Syndicate resort promenade
 
 
 func _paint_navigation_readability() -> void:

@@ -1,4 +1,4 @@
-[gd_scene load_steps=20 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberHollow.tscn" id="amber_hollow"]
@@ -17,6 +17,7 @@
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_4"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/Mart.tscn" id="pf_5"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/FerryDock.tscn" id="pf_6"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/CottageSmall.tscn" id="pf_7"]
 
 [sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
 size = Vector2(24, 56)
@@ -320,3 +321,22 @@ position = Vector2(676, 388)
 texture_filter = 1
 script = ExtResource("homage_ev")
 event_kind = 2
+
+[node name="TideglassFanClub" parent="YSortEntities" instance=ExtResource("pf_7")]
+position = Vector2(288, 368)
+building_id = "tideglass_paleo_fan_club"
+building_title = "KINDLE PALEO-FAN CLUB"
+plaque_short_label = "PALEO-FAN CLUB"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="TideglassFanClubSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(236, 374)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "tideglass_fan_club_sign"
+dialogue_id = "tideglass_fan_club_sign"
+npc_name = "PALEO-FAN CLUB SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["KINDLE PALEO-FAN CLUB — Meet Chairman Orson, share stories of your favorite partners, and test your bond!"] }

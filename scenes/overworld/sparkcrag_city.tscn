@@ -158,7 +158,7 @@ position = Vector2(328, 148)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "sparkcrag_trial_01_taro"
-building_title = "STORM-GLASS ARENA"
+building_title = "TRIASSIC CIRCUIT ARENA"
 interior_scene_path = "res://overworld/interiors/apex_trial_1.tscn"
 target_trial_id = "trial_01_taro"
 hologram_icon = "arena"
@@ -189,7 +189,7 @@ npc_name = "OBSIDIAN SYNDICATE HQ SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OBSIDIAN SYNDICATE HEADQUARTERS — Sparkcrag Spire Tower. Executive Lobby, Tactical Holo-Map & Paleo-Tech R&D Wing. Unauthorized trainers enter at their own risk!"] }
+dialogue_by_act = { 1: ["OBSIDIAN SYNDICATE HEADQUARTERS — Sparkcrag Spire Tower commanded by Regional Director Kael under Supreme Director Vespera. Executive Lobby, Tactical Holo-Map & Paleo-Tech R&D Wing!"] }
 
 [node name="SkylineTowerNE" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
 position = Vector2(714, 146)
@@ -238,7 +238,7 @@ position = Vector2(346, 248)
 script = ExtResource("lore")
 npc_name = "Sparkcrag Metropolis Guide"
 prop_style = "holo_kiosk"
-dialogue_by_act = { 1: ["SPARKCRAG CITY — The Kindle Isles Skyscraper Metropolis! North-East towers over the boulevard: the Obsidian Syndicate HQ! South-East houses the Guildhall, and West Avenue leads to Med-Bay & Amber Exchange Tower!"], 2: ["Check the Research Board on the central plaza to claim Paleodex rewards, or challenge the Obsidian Syndicate inside their downtown tower!"], 3: ["All of Sparkcrag City's towers are lit up in gold for your Apex Cup run, Challenger!"] }
+dialogue_by_act = { 1: ["SPARKCRAG CITY — The Kindle Isles Skyscraper Metropolis! North Avenue features Warden Taro's Triassic Circuit Annex & Obsidian Syndicate HQ Tower; South Boulevard links Basalt Heights, Sparkcrag Guildhall & Kindle Commerce Plaza!"], 2: ["Check the Research Board on Grand Plaza to claim Paleodex rewards, or challenge Regional Director Kael's executives inside Obsidian Syndicate HQ!"], 3: ["All of Sparkcrag City's skyscrapers blaze in gold for your Apex Cup run, Challenger!"] }
 
 [node name="CinderPechaTreeSparkcrag" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(96, 368)

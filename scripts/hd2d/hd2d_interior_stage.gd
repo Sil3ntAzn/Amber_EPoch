@@ -3303,14 +3303,14 @@ func _spawn_potted_fern_sprite(pos: Vector3, height_m: float = 1.05) -> void:
 
 
 func _build_residence_diorama() -> void:
-	## Lived-in Warm HD-2D Town Residence / NPC Home with 6 Distinct Resident Personalities:
-	##  - "botanist_cottage" (Mira's Botanical Cottage): sage-meadow walls, moss rug, herb racks & terrarium.
-	##  - "fossil_researcher" (Elder Marlo's Relic Study): sandstone walls, olive rug, illuminated amber fossil cases.
-	##  - "fisherman_cottage" (Captain Corvus's Cove Cottage): sea-mist walls, teal rug, fishing net & coelacanth plaque.
-	##  - "cartographer_studio" (Lyra's Chartroom): slate-lavender walls, indigo-gold starlight rug, map board & astrolabe.
-	##  - "hearth_bakery" (Baker Bramble's Hearth Bakery): honey-butter walls, terracotta rug, glowing baking oven & bread rack.
-	##  - "trainer_home" (Vex's House): parchment walls, crimson-gold rug, PB Ranked trophies & league banner.
-	const VALID_THEMES := ["trainer_home", "fossil_researcher", "fisherman_cottage", "botanist_cottage", "cartographer_studio", "hearth_bakery"]
+	## Lived-in Warm HD-2D Town Residence / NPC Home with 12 Distinct Pokémon-City Interior Personalities:
+	##  - Core 6: botanist_cottage, fossil_researcher, fisherman_cottage, cartographer_studio, hearth_bakery, trainer_home
+	##  - City 6: metropolis_office_tower, obsidian_foundry_smithy, maritime_museum_hall, nordic_longhouse, canopy_treehouse, dragon_citadel_keep
+	const VALID_THEMES := [
+		"trainer_home", "fossil_researcher", "fisherman_cottage", "botanist_cottage",
+		"cartographer_studio", "hearth_bakery", "metropolis_office_tower", "obsidian_foundry_smithy",
+		"maritime_museum_hall", "nordic_longhouse", "canopy_treehouse", "dragon_citadel_keep",
+	]
 	var theme_key := _residence_theme if _residence_theme in VALID_THEMES else "trainer_home"
 	var floor_tint := Color(0.95, 0.90, 0.84)
 	var wall_tint := Color(0.85, 0.79, 0.68)
@@ -3348,6 +3348,42 @@ func _build_residence_diorama() -> void:
 			rug_col = Color(0.72, 0.34, 0.20)
 			quilt_col = Color(0.88, 0.56, 0.24)
 			screen_col = Color(1.0, 0.70, 0.30)
+		"metropolis_office_tower":
+			floor_tint = Color(0.74, 0.78, 0.84)
+			wall_tint = Color(0.68, 0.74, 0.82)
+			rug_col = Color(0.18, 0.32, 0.52)
+			quilt_col = Color(0.26, 0.44, 0.66)
+			screen_col = Color(0.32, 0.86, 1.0)
+		"obsidian_foundry_smithy":
+			floor_tint = Color(0.62, 0.56, 0.54)
+			wall_tint = Color(0.68, 0.60, 0.55)
+			rug_col = Color(0.64, 0.24, 0.14)
+			quilt_col = Color(0.84, 0.42, 0.18)
+			screen_col = Color(1.0, 0.54, 0.22)
+		"maritime_museum_hall":
+			floor_tint = Color(0.90, 0.92, 0.94)
+			wall_tint = Color(0.82, 0.88, 0.92)
+			rug_col = Color(0.16, 0.38, 0.62)
+			quilt_col = Color(0.24, 0.52, 0.72)
+			screen_col = Color(0.38, 0.92, 0.96)
+		"nordic_longhouse":
+			floor_tint = Color(0.82, 0.86, 0.92)
+			wall_tint = Color(0.78, 0.84, 0.90)
+			rug_col = Color(0.24, 0.40, 0.58)
+			quilt_col = Color(0.78, 0.42, 0.24)
+			screen_col = Color(0.60, 0.90, 1.0)
+		"canopy_treehouse":
+			floor_tint = Color(0.84, 0.88, 0.74)
+			wall_tint = Color(0.72, 0.82, 0.66)
+			rug_col = Color(0.22, 0.52, 0.26)
+			quilt_col = Color(0.56, 0.72, 0.28)
+			screen_col = Color(0.52, 0.96, 0.48)
+		"dragon_citadel_keep":
+			floor_tint = Color(0.66, 0.62, 0.68)
+			wall_tint = Color(0.64, 0.60, 0.66)
+			rug_col = Color(0.54, 0.16, 0.22)
+			quilt_col = Color(0.76, 0.52, 0.18)
+			screen_col = Color(1.0, 0.76, 0.30)
 	var floor_oak := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", floor_tint, Vector3(4.0, 3.0, 1.0), 0.88, true)
 	var wall_plaster := HD2DEnvironment.make_interior_plaster_mat(wall_tint)
 	var wainscot := HD2DEnvironment.make_interior_wood_mat(Color(0.48, 0.32, 0.18), Vector3(3.5, 1.2, 1.0))
@@ -3509,6 +3545,84 @@ func _build_residence_diorama() -> void:
 		for lz in [-1.32, -0.88, -0.44]:
 			HD2DEnvironment.add_box(theme_root, Vector3(0.28, 0.18, 0.32), Vector3(3.38, 1.45, lz), loaf_gold)
 			HD2DEnvironment.add_box(theme_root, Vector3(0.16, 0.22, 0.16), Vector3(3.38, 0.96, lz), jar_honey, false)
+	elif theme_key == "metropolis_office_tower":
+		# Castelia / Jubilife Skyscraper Office: Dual Holo-Ticker Screens, Brass Clock Crest & Amber Conduit Pillars!
+		var holo_cyan := HD2DEnvironment.make_emissive_mat(Color("#48E2FF"), 1.25)
+		var holo_gold := HD2DEnvironment.make_emissive_mat(Color("#FFCA54"), 1.15)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.68, 0.96, 0.10), Vector3(2.05, 1.96, -2.56), cast_iron)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.52, 0.76, 0.12), Vector3(2.05, 1.96, -2.52), holo_cyan, false)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.24, 0.12, 0.14), Vector3(2.05, 2.12, -2.49), holo_gold, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.96, -1.96), Color("#6CE6FF"), 0.72, 3.8)
+		# East-wall illuminated corporate archive terminal + potted skyline ferns
+		HD2DEnvironment.add_box(theme_root, Vector3(0.46, 1.48, 1.44), Vector3(3.44, 0.74, -0.92), cast_iron)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.10, 0.88, 1.20), Vector3(3.18, 1.04, -0.92), holo_gold, false)
+	elif theme_key == "obsidian_foundry_smithy":
+		# Oreburgh / Lavaridge Volcanic Forge & Apricorn Smithy: Glowing Magma Crucible, Iron Anvil & Apricorn Curing Rack!
+		var forge_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#2C262C"), Vector3(2.0, 2.0, 1.0), 0.86, true)
+		var magma_glow := HD2DEnvironment.make_emissive_mat(Color("#FF6822"), 1.65)
+		var apricorn_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C8382C"), Vector3.ONE, 0.56, false)
+		var apricorn_blu := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2874C8"), Vector3.ONE, 0.56, false)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.66, 1.32, 0.62), Vector3(2.05, 1.48, -2.30), forge_stone)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.84, 0.52, 0.12), Vector3(2.05, 1.32, -1.98), magma_glow, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.36, -1.68), Color("#FF7A28"), 1.15, 4.8)
+		# East-wall Apricorn Ball curing shelves + anvil display
+		HD2DEnvironment.add_box(theme_root, Vector3(0.46, 1.34, 1.56), Vector3(3.44, 0.67, -0.88), walnut)
+		for az_i in range(3):
+			var az_pos := -1.32 + float(az_i) * 0.44
+			HD2DEnvironment.add_box(theme_root, Vector3(0.22, 0.22, 0.22), Vector3(3.36, 1.44, az_pos), apricorn_red if az_i % 2 == 0 else apricorn_blu)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.20, 0.18, 0.20), Vector3(3.36, 0.96, az_pos), brass)
+	elif theme_key == "maritime_museum_hall":
+		# Slateport Oceanic & Pewter Fossil Museum: Illuminated Glass Relic Pedestals, Leviathan Banner & Brass Stanchions!
+		var museum_glass := StandardMaterial3D.new()
+		museum_glass.albedo_color = Color(0.56, 0.92, 1.0, 0.42)
+		museum_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		museum_glass.roughness = 0.18
+		var sea_banner := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#1C5882"), Vector3.ONE, 0.84, false)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.56, 0.92, 0.08), Vector3(2.05, 2.02, -2.56), sea_banner)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.36, 0.10, 0.10), Vector3(2.05, 2.48, -2.54), brass)
+		# East-wall illuminated marine-fossil glass exhibit cases
+		for ez in [-1.32, -0.44]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.54, 0.78, 0.54), Vector3(3.36, 0.39, ez), stone_hearth)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.46, 0.56, 0.46), Vector3(3.36, 1.06, ez), museum_glass, false)
+			theme_root.add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(3.36, 0.84, ez), 0.24, true))
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(3.05, 1.24, -0.88), Color("#7CE6FF"), 0.75, 3.6)
+	elif theme_key == "nordic_longhouse":
+		# Snowpoint / Frosthearth Thermal Longhouse: Carved Pine Beams, Glacial Crystal Lanterns & Alpine Shields!
+		var frost_glow := HD2DEnvironment.make_emissive_mat(Color("#7CE4FF"), 1.30)
+		var hearth_fire := HD2DEnvironment.make_emissive_mat(Color("#FF9234"), 1.45)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.56, 1.18, 0.48), Vector3(2.05, 1.48, -2.36), stone_hearth)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.74, 0.46, 0.10), Vector3(2.05, 1.32, -2.10), hearth_fire, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.36, -1.80), Color("#FFA648"), 1.02, 4.4)
+		# East-wall carved pine shields & frost crystal sconce
+		for sz_n in [-1.30, -0.48]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.10, 0.56, 0.56), Vector3(3.56, 1.88, sz_n), wainscot)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.12, 0.28, 0.28), Vector3(3.52, 1.88, sz_n), brass)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.24, 0.44, 0.24), Vector3(3.36, 0.96, -0.88), frost_glow, false)
+	elif theme_key == "canopy_treehouse":
+		# Fortree / Cycad Spire Suspended Treehouse: Hanging Vine Curtains, Glowing Amber-Sap Lanterns & Woven Tapestry!
+		var vine_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#286634"), Vector3.ONE, 0.88, false)
+		var sap_glow := HD2DEnvironment.make_emissive_mat(Color("#FFB438"), 1.35)
+		HD2DEnvironment.add_box(theme_root, Vector3(1.66, 0.12, 0.24), Vector3(2.05, 2.24, -2.52), wainscot)
+		for vx in [1.46, 1.78, 2.12, 2.46]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.14, 0.72, 0.08), Vector3(vx, 1.84, -2.48), vine_mat, false)
+		for sl_p in [Vector3(1.52, 1.48, -2.44), Vector3(2.52, 1.48, -2.44)]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.18, 0.24, 0.18), sl_p, sap_glow, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.05, 1.62, -2.02), Color("#FFCC64"), 0.84, 4.0)
+		_spawn_potted_fern_sprite(Vector3(3.26, 0.32, -1.62), 0.96)
+		_spawn_potted_fern_sprite(Vector3(3.26, 0.32, -0.32), 0.92)
+	elif theme_key == "dragon_citadel_keep":
+		# Blackthorn / Opelucid Dragon-Clan Hall: Crimson-Gold Sovereign Banners, Twin Stone Braziers & Ancient Scroll Rack!
+		var banner_crim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#8C1E26"), Vector3.ONE, 0.84, false)
+		var flame_gold := HD2DEnvironment.make_emissive_mat(Color("#FFB638"), 1.55)
+		for dx in [1.56, 2.54]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.48, 1.18, 0.06), Vector3(dx, 1.98, -2.56), banner_crim)
+			HD2DEnvironment.add_box(theme_root, Vector3(0.54, 0.10, 0.08), Vector3(dx, 2.58, -2.54), brass)
+		# East-wall ceremonial dragon scroll rack + glowing amber brazier orb
+		HD2DEnvironment.add_box(theme_root, Vector3(0.48, 1.42, 1.46), Vector3(3.44, 0.71, -0.90), walnut)
+		for sz_d in [-1.32, -0.90, -0.48]:
+			HD2DEnvironment.add_box(theme_root, Vector3(0.24, 0.12, 0.30), Vector3(3.34, 1.16, sz_d), pillow_cream)
+		HD2DEnvironment.add_box(theme_root, Vector3(0.32, 0.32, 0.32), Vector3(3.36, 1.56, -0.90), flame_gold, false)
+		HD2DEnvironment.add_omni_glow(theme_root, Vector3(2.92, 1.58, -0.90), Color("#FFAA38"), 0.88, 4.2)
 
 	for fp in [Vector3(-3.26, 0.0, -2.18), Vector3(3.26, 0.0, 2.02)]:
 		var pot := MeshInstance3D.new()

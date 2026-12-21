@@ -351,7 +351,7 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 	) != null:
 		count += 1
 
-	# 2. Warden Taro (Seasoned Triassic Fossil-Smith)
+	# 2. Warden Taro (Seasoned Triassic Fossil-Smith — runs Ochre Basin Basalt Stadium & Sparkcrag Challenger Annex)
 	if _add_story_npc(
 		zone,
 		"StoryNPC_WardenTaro",
@@ -361,11 +361,11 @@ static func _populate_sparkcrag_city(zone: OverworldZone2D) -> int:
 		COLOR_TARO,
 		{
 			1: [
-				"Name's Taro—fossil-smith and Warden of the Basin's First Trial. Step into my forge-arena when you're ready.",
-				"See that obsidian skyscraper looming over Sparkcrag's plaza? The Syndicate calls it corporate infrastructure, but the basalt beneath our feet says otherwise.",
+				"Name's Taro—fossil-smith and Warden of the Basin's First Trial. Whether you face me at Ochre Basin's Basalt Stadium or right here at Sparkcrag's Triassic Annex, bring your sharpest squad.",
+				"See that obsidian skyscraper looming over Sparkcrag's plaza? Regional Director Kael calls it Syndicate infrastructure, yet the basalt beneath our feet groans whenever their capacitors cycle.",
 			],
 			2: [
-				"Good work earning the Basalt Emblem. Keep an eye on Obsidian Syndicate HQ right here in Sparkcrag—word is their executives are coordinating raids from the north dais.",
+				"Good work earning the Basalt Emblem. Keep an eye on Obsidian Syndicate HQ right here in Sparkcrag—Kael's tower is feeding power straight up to Supreme Director Vespera's Project K-Pg.",
 			],
 			3: [
 				"Stormcrest is glowing red on the horizon. Give Vespera hell for all of us down in the basin.",

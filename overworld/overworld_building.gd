@@ -14,7 +14,7 @@ signal roof_occlusion_changed(is_occluded: bool)
 const PRESET_CONFIGS: Dictionary = {
 	"paleo_lab": {
 		"building_id": "prof_valencia_lab",
-		"building_title": "VON VALENCIA PALEO-LAB",
+		"building_title": "VON VALENCIUS PALEO-LAB",
 		"interior_scene_path": "res://overworld/valencius_lab_interior.tscn",
 		"footprint_size": Vector2(96.0, 68.0),
 		"facade_height": 54.0,
@@ -42,7 +42,7 @@ const PRESET_CONFIGS: Dictionary = {
 	},
 	"tech_mart": {
 		"building_id": "sparkcrag_tech_mart",
-		"building_title": "OCHREBASIN TECH-MART",
+		"building_title": "KINDLE ISLES TECH-MART",
 		"interior_scene_path": "res://overworld/interiors/tech_mart_interior.tscn",
 		"footprint_size": Vector2(76.0, 58.0),
 		"facade_height": 48.0,

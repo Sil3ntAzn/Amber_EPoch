@@ -192,3 +192,22 @@ position = Vector2(544, 224)
 encounter_level = 32
 bonus_shiny_rolls = 1
 capture_flag = "rotom_outpost_caught"
+
+[node name="AmberWaveRadioTower" parent="YSortEntities" instance=ExtResource("pf_skyscraper")]
+position = Vector2(704, 460)
+prefab_kind = "skyscraper_glass"
+building_id = "amberlink_radio_tower"
+building_title = "AMBER-WAVE RADIO TOWER"
+plaque_short_label = "RADIO TOWER"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="AmberWaveRadioTowerSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(640, 466)
+script = ExtResource("lore")
+npc_id = "amberlink_radio_tower_sign"
+dialogue_id = "amberlink_radio_tower_sign"
+npc_name = "AMBER-WAVE RADIO TOWER SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["AMBER-WAVE RADIO TOWER — Kindle Isles Paleo-Radio Broadcast Studio, DJ Amber's Show & Trainer Lucky-ID Corner!"] }

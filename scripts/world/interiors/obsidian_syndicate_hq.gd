@@ -56,8 +56,8 @@ func _resolve_executive_spec() -> Dictionary:
 			"role": "director_kael",
 			"name": "DIRECTOR KAEL",
 			"trainer_id": "director_kael_caldera",
-			"intro": "You walked straight into Obsidian Syndicate Headquarters, challenger? Bold—let's see if your bond withstands the full force of my Executive Command squad!",
-			"post": "The tower still hums with amber resonance... whether through my methods or yours, the Kindle Isles will endure.",
+			"intro": "You walked straight into Obsidian Syndicate Headquarters, challenger? Bold—as Regional Director of Sparkcrag Spire under Supreme Director Vespera, I'll test your bond against my full Executive Command squad!",
+			"post": "The tower still hums with amber resonance... whether through Vespera's Project K-Pg or your path, the Kindle Isles will endure.",
 		}
 	if step >= 2:
 		return {
@@ -129,7 +129,7 @@ func _on_interact_holo_map(_actor: OverworldPlayer = null) -> void:
 func _on_interact_intel_terminal(_actor: OverworldPlayer = null) -> void:
 	show_dialogue("ENCRYPTED SYNDICATE TERMINAL", PackedStringArray([
 		"[PROJECT K-PG DOSSIER // OBSIDIAN SYNDICATE R&D]",
-		"Director Kael's Rift-Capacitor draws clean amber current directly from Sparkcrag's storm-glass grid—officially logged as 'municipal skyline infrastructure'.",
+		"Regional Director Kael's Rift-Capacitor routes Sparkcrag storm-glass current straight to Supreme Director Vespera's Spire—while Team Talon field units handle street-level requisitions.",
 		"Note from Admin Petra: 'Keep the East Wing Med-Pod online so field squads can recover between caldera raids.'",
 	]))
 

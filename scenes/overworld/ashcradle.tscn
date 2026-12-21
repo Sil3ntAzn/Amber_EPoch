@@ -244,3 +244,22 @@ z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_ashcradle_01"
 berry_id = "oran_sap_berry"
+
+[node name="AshcradleHerbApothecary" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(532, 132)
+building_id = "ashcradle_herb_apothecary"
+building_title = "LAVARIDGE HERB APOTHECARY"
+plaque_short_label = "HERB APOTHECARY"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="AshcradleHerbApothecarySign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(480, 138)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "ashcradle_herb_apothecary_sign"
+dialogue_id = "ashcradle_herb_apothecary_sign"
+npc_name = "HERB APOTHECARY SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["LAVARIDGE HERB APOTHECARY — Granny Toba's volcanic bitter roots, restorative teas & warm Ashcradle Lava Biscuits!"] }

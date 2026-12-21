@@ -1796,6 +1796,13 @@ func _build_buildings_and_world_props() -> void:
 			var sx_s := 10.35 + float(si) * 0.55
 			HD2DEnvironment.add_box(self, Vector3(0.54, 0.10, 1.96), Vector3(sx_s, 2.12, 19.6), stripe_red if (si % 2 == 0) else stripe_cream, true, Vector3(8.0, 0.0, 0.0))
 		add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(13.2, 0.0, 19.8), 14.0))
+		# Oreburgh / Pewter Fossil Museum Forecourt Pedestals flanking Excavation Guildhouse & Apricorn Smithy Lanterns!
+		var mus_plinth := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#8C7A64"), Vector3(1.4, 1.4, 1.0), 0.86, true)
+		for mp_x in [6.4, 12.6]:
+			HD2DEnvironment.add_box(self, Vector3(0.72, 0.88, 0.72), Vector3(mp_x, 0.44, 25.4), mus_plinth, true)
+			add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(mp_x, 0.88, 25.4), 0.34, true))
+		add_child(HD2DEnvironment.build_carved_stone_lantern(Vector3(35.2, 0.0, 15.2), 0.94, false))
+		add_child(HD2DEnvironment.build_carved_stone_lantern(Vector3(41.2, 0.0, 15.2), 0.94, false))
 		for orock in [Vector3(19.2, 0.0, 22.1), Vector3(24.8, 0.0, 22.1), Vector3(19.2, 0.0, 25.8), Vector3(24.8, 0.0, 25.8)]:
 			add_child(HD2DEnvironment.build_mossy_basalt_boulder(orock, 0.78, int(orock.x) % 4))
 		for obp in [
@@ -1837,6 +1844,16 @@ func _build_buildings_and_world_props() -> void:
 		HD2DEnvironment.add_box(self, Vector3(7.0, 0.48, 0.86), Vector3(24.5, 3.15, 12.2), arch_beam_m)
 		for fp_fh in [Vector3(19.6, 0.0, 12.2), Vector3(29.4, 0.0, 12.2), Vector3(19.2, 0.0, 16.4), Vector3(29.8, 0.0, 16.4)]:
 			add_child(HD2DEnvironment.build_3d_fern_or_tree(fp_fh, false, 1.18))
+		# Cerulean / Ecruteak-Style Scenic Riverside Viewing Gazebo on the North Bank (29.8, 9.5)!
+		var gz_c := Vector3(29.8, 0.0, 9.5)
+		var gz_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#7C8470"), Vector3(2.0, 1.0, 1.0), 0.88, true)
+		var gz_roof := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E6B48"), Vector3(2.0, 1.0, 1.0), 0.82, true)
+		_add_pixel_cylinder(gz_c + Vector3(0.0, 0.14, 0.0), 1.65, 1.85, 0.28, gz_stone, 8)
+		for gpx in [-1.05, 1.05]:
+			for gpz in [-1.05, 1.05]:
+				HD2DEnvironment.add_box(self, Vector3(0.20, 2.25, 0.20), gz_c + Vector3(gpx, 1.28, gpz), br_post, true)
+		_add_pixel_cylinder(gz_c + Vector3(0.0, 2.82, 0.0), 0.24, 2.05, 1.05, gz_roof, 8)
+		add_child(HD2DEnvironment.build_carved_stone_lantern(gz_c + Vector3(0.0, 0.28, 0.0), 0.78, true))
 		var fh_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.5, 6.0, 14.5), 3.2, 7.6, Vector3(12.0, -24.0, -26.0), Color(0.92, 1.0, 0.78), 0.12)
 		add_child(fh_sh)
 		_volumetric_godrays.append(fh_sh)
@@ -7274,6 +7291,17 @@ func _build_tideglass_cove_setpieces() -> void:
 		[Vector3(15.2, 0.0, 17.0), 10.0], [Vector3(31.2, 0.0, 31.2), -12.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_supply_crates(crp[0] as Vector3, float(crp[1])))
+	# Slateport-Style Striped Coastal Harbor Market Canopy Stall along NE Quay!
+	var sl_post := HD2DEnvironment.make_interior_wood_mat(Color("#54361E"), Vector3.ONE)
+	var sl_blue := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#266894"), Vector3(1.0, 1.0, 1.0), 0.84, false)
+	var sl_cream := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#EAE0C8"), Vector3(1.0, 1.0, 1.0), 0.84, false)
+	for st_z in [19.4, 21.2]:
+		HD2DEnvironment.add_box(self, Vector3(0.14, 2.1, 0.14), Vector3(36.2, 1.05, st_z), sl_post)
+		HD2DEnvironment.add_box(self, Vector3(0.14, 1.95, 0.14), Vector3(38.4, 0.98, st_z), sl_post)
+	for s_i in range(5):
+		HD2DEnvironment.add_box(self, Vector3(0.46, 0.09, 2.15), Vector3(36.35 + float(s_i) * 0.48, 2.08, 20.3), sl_blue if s_i % 2 == 0 else sl_cream, true, Vector3(0.0, 0.0, -7.0))
+	for hl_z in [9.4, 17.2, 24.4, 30.2]:
+		add_child(HD2DEnvironment.build_carved_stone_lantern(Vector3(41.2, 0.21, hl_z), 0.90, false))
 	for fnc_x in [14.5, 16.3, 30.4, 32.2]:
 		add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(fnc_x, 0.0, 31.6), 1.65))
 
@@ -7449,6 +7477,22 @@ func _build_rimwatch_camp_setpieces() -> void:
 	for amb_p in [Vector3(19.2, 0.0, 10.6), Vector3(32.8, 0.0, 10.6), Vector3(20.6, 0.0, 29.8), Vector3(31.4, 0.0, 29.8)]:
 		add_child(HD2DEnvironment.build_amber_crystal_cluster(amb_p, 0.76, true))
 
+	# 6. Battle Frontier / Indigo Plateau Champion's Victory Bell Shrine crowning the West Battle Ridge (19.5, 11.2)!
+	var bell_c := Vector3(19.5, 0.18, 11.2)
+	var bell_gold := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#E6B84C"), Vector3(1.2, 1.2, 1.0), 0.34, true)
+	_add_pixel_cylinder(bell_c + Vector3(0.0, 0.16, 0.0), 1.35, 1.55, 0.32, ridge_mat, 8)
+	HD2DEnvironment.add_box(self, Vector3(0.24, 2.45, 0.24), bell_c + Vector3(-0.92, 1.38, 0.0), ridge_trim, true)
+	HD2DEnvironment.add_box(self, Vector3(0.24, 2.45, 0.24), bell_c + Vector3(0.92, 1.38, 0.0), ridge_trim, true)
+	HD2DEnvironment.add_box(self, Vector3(2.35, 0.28, 0.42), bell_c + Vector3(0.0, 2.66, 0.0), ridge_trim, true)
+	_add_pixel_cylinder(bell_c + Vector3(0.0, 1.85, 0.0), 0.34, 0.62, 0.88, bell_gold, 12)
+	var bell_lt := OmniLight3D.new()
+	bell_lt.light_color = Color("#FFD466")
+	bell_lt.light_energy = 1.65
+	bell_lt.omni_range = 6.0
+	bell_lt.position = bell_c + Vector3(0.0, 2.0, 0.4)
+	add_child(bell_lt)
+	_living_glow_lights.append({ "light": bell_lt, "base_e": 1.65, "phase": 0.85 })
+
 	for sh_r in [Vector3(26.0, 6.2, 10.6), Vector3(26.0, 5.8, 21.8)]:
 		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_r, 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.84, 0.56), 0.11)
 		add_child(sh)
@@ -7517,6 +7561,21 @@ func _build_sparkcrag_city_metropolis_setpieces() -> void:
 		HD2DEnvironment.add_box(self, Vector3(4.8, 0.018, 0.28), Vector3(ave_x, 0.066, 17.5), med_bronze, false)
 	for ave_z in [24.2, 28.8]:
 		HD2DEnvironment.add_box(self, Vector3(0.28, 0.018, 2.8), Vector3(25.0, 0.066, ave_z), med_bronze, false)
+	# Castelia / Saffron Iconic Metropolis Touches: Grand Bronze Avenue Welcome Arch (South) & Bronze Plaza Bollards!
+	var arch_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#4A4C58"), Vector3(2.0, 2.0, 1.0), 0.78, true)
+	for ax_s in [22.4, 27.6]:
+		HD2DEnvironment.add_box(self, Vector3(0.68, 3.35, 0.68), Vector3(ax_s, 1.68, 30.8), arch_stone, true)
+		HD2DEnvironment.add_box(self, Vector3(0.84, 0.22, 0.84), Vector3(ax_s, 3.42, 30.8), bronze_bridge, true)
+	HD2DEnvironment.add_box(self, Vector3(6.2, 0.42, 0.62), Vector3(25.0, 3.42, 30.8), bronze_bridge, true)
+	HD2DEnvironment.add_box(self, Vector3(4.8, 0.16, 0.66), Vector3(25.0, 3.42, 30.8), bridge_glass, false)
+	# Crisp sculpted bronze plaza bollards framing Grand Plaza corners (zero extra GPUParticles3D / OmniLight3D overhead!)
+	for lp_sc in [
+		Vector3(19.6, 0.06, 14.6), Vector3(30.4, 0.06, 14.6),
+		Vector3(19.6, 0.06, 21.4), Vector3(30.4, 0.06, 21.4),
+	]:
+		HD2DEnvironment.add_box(self, Vector3(0.38, 0.92, 0.38), lp_sc + Vector3(0.0, 0.46, 0.0), arch_stone, false)
+		HD2DEnvironment.add_box(self, Vector3(0.46, 0.16, 0.46), lp_sc + Vector3(0.0, 0.96, 0.0), bronze_bridge, false)
+		HD2DEnvironment.add_box(self, Vector3(0.28, 0.22, 0.28), lp_sc + Vector3(0.0, 1.12, 0.0), bridge_glass, false)
 
 	# 3. Urban Street Planters, Potted Ferns, City Benches & Boulevard Greenery (all clear of walkways!)
 	for flp in [
@@ -7578,7 +7637,12 @@ func _build_amberlink_hub_metropolis_setpieces() -> void:
 				for px_b: float in [br_x - 2.1, br_x, br_x + 2.1]:
 					HD2DEnvironment.add_box(self, Vector3(0.18, 0.68, 0.18), Vector3(px_b, 0.44, float(bz_s)), slate_m)
 
-	# 3. Urban Planters, Benches & Cyan-Tinted Skyscraper Light Shaft!
+	# 3. Urban Planters, Benches, Nimbasa-Style Skyrail Gantry Arches & Cyan Light Shaft!
+	for gz in [13.4, 24.4]:
+		for gx in [23.2, 28.8]:
+			HD2DEnvironment.add_box(self, Vector3(0.46, 3.2, 0.46), Vector3(gx, 1.6, gz), slate_m, true)
+		HD2DEnvironment.add_box(self, Vector3(6.2, 0.34, 0.48), Vector3(26.0, 3.25, gz), bronze_m, true)
+		HD2DEnvironment.add_box(self, Vector3(5.2, 0.14, 0.52), Vector3(26.0, 3.25, gz), cyan_m, false)
 	for flp in [Vector3(21.2, 0.0, 14.0), Vector3(30.8, 0.0, 14.0), Vector3(21.2, 0.0, 22.4), Vector3(30.8, 0.0, 22.4)]:
 		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
 	for bp in [[Vector3(22.2, 0.06, 16.0), 0.0], [Vector3(29.8, 0.06, 16.0), 0.0]]:
@@ -8270,6 +8334,16 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(hbp, 0.96, true))
 			for acp in [Vector3(19.6, 0.0, 13.4), Vector3(30.4, 0.0, 13.4)]:
 				add_child(HD2DEnvironment.build_amber_crystal_cluster(acp, 0.88, true))
+			# Lavaridge-Style Steaming Outdoor Geothermal Hot-Spring Bath on NW Terrace behind HotSpringMedBay!
+			var bath_c := Vector3(8.4, 0.0, 11.4)
+			var bath_rim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#6A6058"), Vector3(2.0, 1.2, 1.0), 0.88, true)
+			var bath_wood := HD2DEnvironment.make_interior_wood_mat(Color("#7C5630"), Vector3(2.0, 1.0, 1.0))
+			_add_pixel_cylinder(bath_c + Vector3(0.0, 0.16, 0.0), 2.55, 2.75, 0.32, bath_rim, 14)
+			HD2DEnvironment.build_water_plane(self, Vector2(4.2, 3.6), bath_c + Vector3(0.0, 0.24, 0.0), Vector2(3.0, 3.0))
+			HD2DEnvironment.add_box(self, Vector3(5.2, 1.05, 0.14), bath_c + Vector3(0.0, 0.52, -2.15), bath_wood, true)
+			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(-0.6, 0.45, 0.0), 1.05, true))
+			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(0.8, 0.45, 0.2), 0.95, true))
+			add_child(HD2DEnvironment.build_carved_stone_lantern(bath_c + Vector3(2.4, 0.0, 1.4), 0.88, false))
 			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.0, 6.4, 17.8), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB46A"), 0.11)
 			add_child(ash_sh)
 			_volumetric_godrays.append(ash_sh)
@@ -8300,6 +8374,28 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				il.omni_range = 4.8
 				il.position = icp + Vector3(0.0, 1.2, 0.0)
 				add_child(il)
+			# Anistar-Style Crystalline Amber Sundial Monument on the Frosthearth Glacial Lake Shore (21.8, 12.2)!
+			var sd_c := Vector3(21.8, 0.0, 12.2)
+			var sd_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B8D4E8"), Vector3(2.0, 1.0, 1.0), 0.62, true)
+			var sd_prism := StandardMaterial3D.new()
+			sd_prism.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sd_prism.albedo_color = Color("#FF9ED8")
+			sd_prism.emission_enabled = true
+			sd_prism.emission = Color("#D872FF")
+			sd_prism.emission_energy_multiplier = 1.55
+			sd_prism.roughness = 0.18
+			_add_pixel_cylinder(sd_c + Vector3(0.0, 0.18, 0.0), 1.45, 1.72, 0.36, sd_stone, 12)
+			var sd_gnomon := _add_pixel_cylinder(sd_c + Vector3(0.0, 1.75, 0.0), 0.14, 0.72, 2.85, sd_prism, 6)
+			sd_gnomon.rotation_degrees = Vector3(18.0, 22.0, 0.0)
+			var sd_ring := _add_pixel_cylinder(sd_c + Vector3(0.0, 1.35, 0.0), 0.96, 0.96, 0.12, sd_prism, 12)
+			sd_ring.rotation_degrees = Vector3(68.0, 22.0, 0.0)
+			var sd_lt := OmniLight3D.new()
+			sd_lt.light_color = Color("#E696FF")
+			sd_lt.light_energy = 1.85
+			sd_lt.omni_range = 7.2
+			sd_lt.position = sd_c + Vector3(0.0, 2.1, 0.0)
+			add_child(sd_lt)
+			_living_glow_lights.append({ "light": sd_lt, "base_e": 1.85, "phase": 0.55 })
 			var frost_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(27.0, 6.6, 19.2), 3.2, 7.6, Vector3(12.0, -24.0, -24.0), Color("#D8F4FF"), 0.11)
 			add_child(frost_sh)
 			_volumetric_godrays.append(frost_sh)
@@ -8347,6 +8443,20 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				add_child(HD2DEnvironment.build_3d_stone_brazier(bpos, 1.04, true))
 			for cpos in [Vector3(20.0, 0.0, 15.8), Vector3(34.0, 0.0, 15.8)]:
 				add_child(HD2DEnvironment.build_ruined_column(cpos, 2.75, true))
+			# Blackthorn / Opelucid Twin Bronze Dragon-Crest Pillar Statues flanking the Sovereign Stairs!
+			var drg_gold := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#D8A642"), Vector3(1.2, 1.2, 1.0), 0.38, true)
+			for ds_x in [23.5, 30.5]:
+				var ds_p := Vector3(ds_x, 0.0, 14.8)
+				_add_pixel_cylinder(ds_p + Vector3(0.0, 0.25, 0.0), 0.72, 0.88, 0.50, bat_m, 8)
+				_add_pixel_cylinder(ds_p + Vector3(0.0, 1.35, 0.0), 0.24, 0.48, 1.75, drg_gold, 6)
+				HD2DEnvironment.add_box(self, Vector3(0.86, 0.28, 0.36), ds_p + Vector3(0.0, 2.18, 0.0), drg_gold, true)
+				var ds_lt := OmniLight3D.new()
+				ds_lt.light_color = Color("#FFAE38")
+				ds_lt.light_energy = 1.4
+				ds_lt.omni_range = 5.4
+				ds_lt.position = ds_p + Vector3(0.0, 2.55, 0.0)
+				add_child(ds_lt)
+				_living_glow_lights.append({ "light": ds_lt, "base_e": 1.4, "phase": ds_x * 0.1 })
 			for bp in [[Vector3(21.0, 0.06, 20.2), 90.0], [Vector3(33.0, 0.06, 20.2), -90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 			for cr in [[Vector3(17.6, 0.0, 22.8), 14.0], [Vector3(36.4, 0.0, 22.8), -16.0]]:
@@ -8460,6 +8570,16 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			var is_coastal := zone_ref.zone_id in ["splice_port", "prism_shoreline", "helix_atoll"]
 			var med_z := cz + (1.2 if zone_ref.zone_id == "splice_port" else 0.0)
 			_add_pixel_floor_mosaic(Vector3(cx, 0.074, med_z), 4.6, "coral_compass" if is_coastal else "bayou_ring")
+			if zone_ref.zone_id == "splice_port":
+				# Sevii / Battle Resort Harbor Pier Pilings, Mooring Bollards, Shore Foam & Coastal Palms!
+				for sp_z in [17.5, 20.5, 23.5]:
+					add_child(_build_3d_pier_piling(Vector3(5.6, 0.0, sp_z), 0.19, sp_z * 0.4))
+					add_child(_build_3d_mooring_bollard(Vector3(6.2, 0.21, sp_z), 0.92))
+				add_child(HD2DEnvironment.build_shore_foam_strip(Vector3(5.2, 0.068, 22.0), 14.0, 0.56, 90.0, 0.8))
+				for sp_palm in [Vector3(10.2, 0.0, 7.6), Vector3(39.6, 0.0, 7.6), Vector3(38.8, 0.0, 26.6), Vector3(29.6, 0.0, 27.4)]:
+					_spawn_tracked_tree("cycad_palm", sp_palm, 1.12, 950 + int(sp_palm.x))
+				for sp_lt in [Vector3(20.6, 0.06, 13.6), Vector3(29.4, 0.06, 13.6), Vector3(20.6, 0.06, 21.8), Vector3(29.4, 0.06, 21.8)]:
+					add_child(HD2DEnvironment.build_carved_stone_lantern(sp_lt, 0.96, false))
 			for flp in [
 				Vector3(cx - 6.2, 0.0, cz - 4.2), Vector3(cx + 6.2, 0.0, cz - 4.2),
 				Vector3(cx - 6.2, 0.0, cz + 4.4), Vector3(cx + 6.2, 0.0, cz + 4.4),

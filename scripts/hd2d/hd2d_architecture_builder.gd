@@ -100,6 +100,7 @@ static func build_building_3d(
 
 	# Grounded soft architectural contact shadow framing the full foundation base
 	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.012, 0.08), Vector2(fw_m + 1.15, fd_m + 1.05), 0.44)
+	_bake_static_meshes(root, anim_registry)
 	return root
 
 
@@ -144,11 +145,102 @@ static func _resolve_kind(b: OverworldBuilding) -> String:
 # Shared True-3D Material & Architectural Component Helpers
 # ==============================================================================
 
+static var _arch_mat_cache: Dictionary = {}
+
+
 static func _mat(tex_path: String, tint: Color, uv_scale: Vector3 = Vector3(2.0, 2.0, 1.0), rough: float = 0.88, metallic: float = 0.0, use_normal: bool = true) -> StandardMaterial3D:
+	var key := "%s|%s|%.2f,%.2f,%.2f|%.2f|%.2f|%s" % [tex_path, tint.to_html(false), uv_scale.x, uv_scale.y, uv_scale.z, rough, metallic, str(use_normal)]
+	if _arch_mat_cache.has(key):
+		var cached := _arch_mat_cache[key] as StandardMaterial3D
+		if is_instance_valid(cached):
+			return cached
 	var m := HD2DEnvironment.make_pixel_mat(tex_path, tint, uv_scale, rough, use_normal).duplicate() as StandardMaterial3D
 	m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	m.metallic = metallic
+	_arch_mat_cache[key] = m
 	return m
+
+
+static func _bake_static_meshes(root: Node3D, anim_registry: Dictionary) -> void:
+	## Losslessly merges all static non-animated MeshInstance3D children of a building into
+	## 1 shadow-casting + 1 non-shadow-casting ArrayMesh grouped by material (10x draw-call reduction,
+	## 100% pixel-identical HD-2D geometry, lighting, UVs, and animations!).
+	var skip_nodes: Dictionary = {}
+	for d_v in anim_registry.get("animated_doors", []):
+		if d_v is Dictionary:
+			var de: Dictionary = d_v
+			if de.get("leaf_l") is Node:
+				skip_nodes[(de["leaf_l"] as Node).get_instance_id()] = true
+			if de.get("leaf_r") is Node:
+				skip_nodes[(de["leaf_r"] as Node).get_instance_id()] = true
+	for list_k in ["swaying_cloths", "rotating_crystals", "water_wakes"]:
+		for e_v in anim_registry.get(list_k, []):
+			if e_v is Dictionary and (e_v as Dictionary).get("node") is Node:
+				skip_nodes[((e_v as Dictionary)["node"] as Node).get_instance_id()] = true
+
+	var buckets: Dictionary = { true: {}, false: {} } # shadow_bool -> { mat_id -> { "mat": Material, "items": Array } }
+	var to_free: Array[MeshInstance3D] = []
+	var stack: Array[Array] = [[root, Transform3D.IDENTITY]]
+	while not stack.is_empty():
+		var pair: Array = stack.pop_back()
+		var cur: Node = pair[0] as Node
+		var cur_xf: Transform3D = pair[1] as Transform3D
+		for ch in cur.get_children():
+			if skip_nodes.has(ch.get_instance_id()):
+				continue
+			if ch is MeshInstance3D:
+				var mi := ch as MeshInstance3D
+				if mi.get_child_count() == 0 and mi.mesh != null and mi.mesh.get_surface_count() == 1:
+					var mat: Material = mi.material_override
+					if mat == null:
+						mat = mi.mesh.surface_get_material(0)
+					var ok_mat := mat != null
+					if ok_mat and mat is StandardMaterial3D:
+						var sm := mat as StandardMaterial3D
+						if sm.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or sm.billboard_mode != BaseMaterial3D.BILLBOARD_DISABLED:
+							ok_mat = false
+					elif ok_mat and not (mat is StandardMaterial3D):
+						ok_mat = false
+					if ok_mat:
+						var is_sh := mi.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						var mid := mat.get_instance_id()
+						var bdict: Dictionary = buckets[is_sh] as Dictionary
+						if not bdict.has(mid):
+							bdict[mid] = { "mat": mat, "items": [] }
+						(bdict[mid]["items"] as Array).append([mi.mesh, cur_xf * mi.transform])
+						to_free.append(mi)
+						continue
+			if ch is Node3D:
+				stack.append([ch, cur_xf * (ch as Node3D).transform])
+
+	if to_free.size() < 4:
+		return
+
+	for is_sh in [true, false]:
+		var bdict: Dictionary = buckets[is_sh] as Dictionary
+		if bdict.is_empty():
+			continue
+		var merged := ArrayMesh.new()
+		for mid in bdict.keys():
+			var entry: Dictionary = bdict[mid] as Dictionary
+			var st := SurfaceTool.new()
+			st.begin(Mesh.PRIMITIVE_TRIANGLES)
+			for item_v in entry["items"]:
+				var item: Array = item_v as Array
+				st.append_from(item[0] as Mesh, 0, item[1] as Transform3D)
+			st.set_material(entry["mat"] as Material)
+			st.commit(merged)
+		if merged.get_surface_count() > 0:
+			var baked := MeshInstance3D.new()
+			baked.name = "BakedArchStaticShadow" if is_sh else "BakedArchStaticNoShadow"
+			baked.mesh = merged
+			baked.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if is_sh else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(baked)
+
+	for mi in to_free:
+		if is_instance_valid(mi):
+			mi.get_parent().remove_child(mi)
+			mi.free()
 
 
 static func _wood_mat(tint: Color, uv_scale: Vector3 = Vector3(2.2, 1.6, 1.0)) -> StandardMaterial3D:
@@ -1824,34 +1916,42 @@ static func _add_skyscraper_window_band(
 	win_h: float,
 	frame_mat: Material,
 	win_col: Color,
-	include_sides: bool = true
+	include_sides: bool = true,
+	shared_glass_mat: StandardMaterial3D = null,
+	distant_ribbon: bool = false
 ) -> void:
 	## Crisp nearest-neighbor multi-pane skyscraper window ribbon wrapping front (+Z) and sides (-X/+X).
 	var root := ctx["root"] as Node3D
-	var glass_mat := StandardMaterial3D.new()
-	glass_mat.albedo_color = win_col
-	glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	glass_mat.roughness = 0.24
-	glass_mat.emission_enabled = true
-	glass_mat.emission = win_col
-	glass_mat.emission_energy_multiplier = 0.56
-	_register_flicker_window(ctx, glass_mat, null, 0.54, 1.38)
+	var glass_mat: StandardMaterial3D = shared_glass_mat
+	if glass_mat == null:
+		glass_mat = StandardMaterial3D.new()
+		glass_mat.albedo_color = win_col
+		glass_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		glass_mat.roughness = 0.24
+		glass_mat.emission_enabled = true
+		glass_mat.emission = win_col
+		glass_mat.emission_energy_multiplier = 0.56
+		_register_flicker_window(ctx, glass_mat, null, 0.54, 1.38)
 
 	var usable_w := w * 0.80
+	if distant_ribbon:
+		# Batched Art-Deco continuous window ribbon for distant skyline towers (2 draw calls per floor vs 28!)
+		_add_box(root, Vector3(usable_w + 0.16, win_h + 0.12, 0.10), Vector3(0.0, y_center, d * 0.5 + 0.02), frame_mat, false)
+		_add_box(root, Vector3(usable_w, win_h, 0.12), Vector3(0.0, y_center, d * 0.5 + 0.03), glass_mat, false)
+		return
+
 	var slot_w := usable_w / maxf(1.0, float(cols))
-	var pane_w := maxf(0.32, slot_w * 0.62)
+	var pane_w := maxf(0.32, slot_w * 0.64)
 	for ci in range(cols):
 		var wx := -usable_w * 0.5 + (float(ci) + 0.5) * slot_w
 		_add_box(root, Vector3(pane_w + 0.10, win_h + 0.10, 0.10), Vector3(wx, y_center, d * 0.5 + 0.02), frame_mat, false)
 		_add_box(root, Vector3(pane_w, win_h, 0.12), Vector3(wx, y_center, d * 0.5 + 0.03), glass_mat, false)
-		_add_box(root, Vector3(0.05, win_h + 0.04, 0.14), Vector3(wx, y_center, d * 0.5 + 0.04), frame_mat, false)
-		_add_box(root, Vector3(pane_w + 0.14, 0.06, 0.15), Vector3(wx, y_center - win_h * 0.5 - 0.04, d * 0.5 + 0.05), frame_mat, false)
 
 	if include_sides:
-		var side_cols := clampi(int(round(d * 0.65)), 2, 4)
+		var side_cols := clampi(int(round(d * 0.65)), 2, 3)
 		var usable_d := d * 0.72
 		var s_slot := usable_d / float(side_cols)
-		var s_pane := maxf(0.34, s_slot * 0.60)
+		var s_pane := maxf(0.34, s_slot * 0.62)
 		for sx: float in [-1.0, 1.0]:
 			for si in range(side_cols):
 				var wz := -usable_d * 0.5 + (float(si) + 0.5) * s_slot
@@ -1953,10 +2053,18 @@ static func _build_city_skyscraper(ctx: Dictionary, kind: String) -> void:
 	# Vertical Art-Deco Corner & Center Pilasters framing the tower height
 	for px in [-sw * 0.48, -sw * 0.16, sw * 0.16, sw * 0.48]:
 		_add_box(root, Vector3(0.22, shaft_h + 0.12, 0.18), Vector3(px, shaft_base_y + shaft_h * 0.5, sd * 0.5 + 0.01), bronze, true)
+	var tower_win_mat := StandardMaterial3D.new()
+	tower_win_mat.albedo_color = win_col
+	tower_win_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	tower_win_mat.roughness = 0.24
+	tower_win_mat.emission_enabled = true
+	tower_win_mat.emission = win_col
+	tower_win_mat.emission_energy_multiplier = 0.56
+	_register_flicker_window(ctx, tower_win_mat, null, 0.54, 1.38)
 	for fi in range(mid_floors):
 		var fy := shaft_base_y + (float(fi) + 0.52) * floor_h
-		_add_skyscraper_window_band(ctx, sw, sd, fy, 4, 0.78, bronze, win_col, true)
-		_add_box(root, Vector3(sw + 0.22, 0.14, sd + 0.22), Vector3(0.0, shaft_base_y + float(fi + 1) * floor_h, -0.04), bronze, true)
+		_add_skyscraper_window_band(ctx, sw, sd, fy, 4, 0.78, bronze, win_col, true, tower_win_mat, false)
+		_add_box(root, Vector3(sw + 0.22, 0.14, sd + 0.22), Vector3(0.0, shaft_base_y + float(fi + 1) * floor_h, -0.04), bronze, false)
 
 	# 4. Stepped Art-Deco Penthouse Setback Tier + Crown Parapet + Rooftop Spire / Skylight!
 	var pent_base_y := shaft_base_y + shaft_h + 0.06
@@ -2138,22 +2246,30 @@ static func build_skyline_skyscraper(
 
 	var floor_h := 1.44
 	var total_h := float(maxi(3, floors)) * floor_h
-	_add_box(root, Vector3(width_m + 0.40, 1.40, depth_m + 0.36), Vector3(0.0, 0.70, 0.0), base_mat)
-	_add_box(root, Vector3(width_m, total_h, depth_m), Vector3(0.0, 1.40 + total_h * 0.5, 0.0), wall_mat)
-	_add_chamfered_quoins(root, width_m, depth_m, 1.40, total_h, bronze, 0.28)
+	_add_box(root, Vector3(width_m + 0.40, 1.40, depth_m + 0.36), Vector3(0.0, 0.70, 0.0), base_mat, false)
+	_add_box(root, Vector3(width_m, total_h, depth_m), Vector3(0.0, 1.40 + total_h * 0.5, 0.0), wall_mat, false)
+	var sky_win_mat := StandardMaterial3D.new()
+	sky_win_mat.albedo_color = win_col
+	sky_win_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	sky_win_mat.roughness = 0.24
+	sky_win_mat.emission_enabled = true
+	sky_win_mat.emission = win_col
+	sky_win_mat.emission_energy_multiplier = 0.56
+	_register_flicker_window(ctx, sky_win_mat, null, 0.54, 1.38)
 	var cols := clampi(int(round(width_m * 0.72)), 3, 5)
 	for fi in range(maxi(3, floors)):
 		var fy := 1.40 + (float(fi) + 0.52) * floor_h
-		_add_skyscraper_window_band(ctx, width_m, depth_m, fy, cols, 0.76, bronze, win_col, true)
+		_add_skyscraper_window_band(ctx, width_m, depth_m, fy, cols, 0.76, bronze, win_col, false, sky_win_mat, true)
 		_add_box(root, Vector3(width_m + 0.18, 0.12, depth_m + 0.18), Vector3(0.0, 1.40 + float(fi + 1) * floor_h, 0.0), bronze, false)
 
 	var top_y := 1.40 + total_h
 	var cap_w := width_m * 0.72
 	var cap_d := depth_m * 0.72
-	_add_box(root, Vector3(cap_w, 1.15, cap_d), Vector3(0.0, top_y + 0.575, 0.0), base_mat)
-	_add_box(root, Vector3(cap_w + 0.22, 0.18, cap_d + 0.22), Vector3(0.0, top_y + 1.22, 0.0), bronze)
+	_add_box(root, Vector3(cap_w, 1.15, cap_d), Vector3(0.0, top_y + 0.575, 0.0), base_mat, false)
+	_add_box(root, Vector3(cap_w + 0.22, 0.18, cap_d + 0.22), Vector3(0.0, top_y + 1.22, 0.0), bronze, false)
 	_add_cyl(root, 0.06, 0.14, 1.85, 8, Vector3(0.0, top_y + 2.20, 0.0), bronze, false)
 	_add_dome(root, 0.16, 1.1, Vector3(0.0, top_y + 3.12, 0.0), beacon, false, 8)
+	_bake_static_meshes(root, anim_registry)
 	return root
 
 

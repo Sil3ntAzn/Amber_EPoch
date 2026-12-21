@@ -245,8 +245,8 @@ obstacle_kind = "mud_slope"
 [node name="FernhollowGinkgoLab" parent="YSortEntities" instance=ExtResource("ginkgo_lab_prefab")]
 position = Vector2(120, 148)
 building_id = "fernhollow_ginkgo_lab"
-building_title = "PROF. GINKGO'S LAB"
-plaque_short_label = "GINKGO'S LAB"
+building_title = "VON VALENCIUS FIELD STATION"
+plaque_short_label = "FIELD STATION"
 interior_scene_path = "res://overworld/valencius_lab_interior.tscn"
 
 [node name="FernhollowGinkgoLabSign" type="StaticBody2D" parent="YSortEntities"]
@@ -254,35 +254,35 @@ position = Vector2(174, 154)
 script = ExtResource("lore")
 npc_id = "fernhollow_ginkgo_lab_sign"
 dialogue_id = "fernhollow_ginkgo_lab_sign"
-npc_name = "GINKGO'S LAB SIGN"
+npc_name = "FIELD STATION SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["PROF. GINKGO'S PALEO-LAB — Starter Research, Paleodex Reviews & Fossil Restoration."] }
+dialogue_by_act = { 1: ["PROF. GINKGO VON VALENCIUS'S FIELD STATION — Northern Botanical Annex, Paleodex Sync & Fossil Restoration."] }
 
 [node name="FernhollowPlayerHouse" parent="YSortEntities" instance=ExtResource("player_house_prefab")]
 position = Vector2(144, 476)
 building_id = "fernhollow_player_house"
-building_title = "PLAYER'S HOUSE"
-plaque_short_label = "PLAYER'S HOUSE"
-interior_scene_path = "res://scenes/interiors/player_house_f1_interior.tscn"
+building_title = "FERNHOLLOW SCOUT LODGE"
+plaque_short_label = "SCOUT LODGE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FernhollowPlayerHouseSign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(198, 480)
 script = ExtResource("lore")
 npc_id = "fernhollow_player_house_sign"
 dialogue_id = "fernhollow_player_house_sign"
-npc_name = "PLAYER'S HOUSE SIGN"
+npc_name = "FERNHOLLOW SCOUT LODGE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["PLAYER'S HOUSE — Cozy coastal cottage overlooking the Triassic fern meadows."] }
+dialogue_by_act = { 1: ["FERNHOLLOW SCOUT LODGE — Family riverside guest cabin where Aunt Linnea welcomes traveling Basalt Haven trainers."] }
 
 [node name="FernhollowRivalHouse" parent="YSortEntities" instance=ExtResource("rival_house_prefab")]
 position = Vector2(688, 472)
 building_id = "fernhollow_rival_house"
-building_title = "RIVAL VEX'S HOUSE"
-plaque_short_label = "VEX'S HOUSE"
+building_title = "RANGER ROWAN'S RIVER LODGE"
+plaque_short_label = "RIVER LODGE"
 interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="FernhollowRivalHouseSign" type="StaticBody2D" parent="YSortEntities"]
@@ -290,11 +290,11 @@ position = Vector2(634, 476)
 script = ExtResource("lore")
 npc_id = "fernhollow_rival_house_sign"
 dialogue_id = "fernhollow_rival_house_sign"
-npc_name = "VEX'S HOUSE SIGN"
+npc_name = "RIVER LODGE SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["RIVAL VEX'S HOUSE — Filled with scouting maps & Triassic sparring notes."] }
+dialogue_by_act = { 1: ["RANGER ROWAN'S RIVER LODGE — Basecamp for river-patrol scouts and Rival Vex's Triassic sparring logs."] }
 
 [node name="FernhollowCampfireCabin" parent="YSortEntities" instance=ExtResource("campfire_cabin_prefab")]
 position = Vector2(676, 152)

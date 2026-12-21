@@ -265,3 +265,34 @@ z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_frosthearth_01"
 berry_id = "amber_sitrus_berry"
+
+[node name="FrosthearthTeaHouse" parent="YSortEntities" instance=ExtResource("pf_4")]
+position = Vector2(728, 168)
+building_id = "frosthearth_alpine_teahouse"
+building_title = "ALPINE TEA & RELIC HOUSE"
+plaque_short_label = "ALPINE TEA HOUSE"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
+
+[node name="FrosthearthTeaHouseSign" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(674, 174)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_teahouse_sign"
+dialogue_id = "frosthearth_teahouse_sign"
+npc_name = "ALPINE TEA HOUSE SIGN"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["ALPINE TEA & RELIC HOUSE — Sip steaming Glacier Mint Tea and inspect ancient Snowpoint-era frost relics!"] }
+
+[node name="FrosthearthSundialPlaque" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(368, 212)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "frosthearth_sundial_plaque"
+dialogue_id = "frosthearth_sundial_plaque"
+npc_name = "AMBER SUNDIAL MONUMENT"
+prop_style = "signpost"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["CRYSTALLINE AMBER SUNDIAL — Ancient glacial prism erected beside Frosthearth Lake. Legend says its beam resonates with Mega & Primal evolutionary stones at twilight!"] }

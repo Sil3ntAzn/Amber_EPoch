@@ -158,7 +158,7 @@ npc_name = "OCHREBASIN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["OCHREBASIN — First Hub of the Triassic Quarry. Rest at the Med-Bay, visit Botanist Tala's Berry Stall & the Apricorn Smithy, stock up at Tech-Mart, and challenge Warden Taro!"] }
+dialogue_by_act = { 1: ["OCHREBASIN — First Quarry Hub north of Route 1! Visit the Excavation Guildhouse & Fossil Appraiser, rest at the Med-Bay, forge Apricorn Pokeballs, and face Warden Taro! West leads to Sparkcrag City; North climbs Amber Spine Pass to Fernhollow."] }
 
 [node name="OchrebasinQuarryGuide" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(400, 284)
@@ -190,9 +190,9 @@ prop_style = "npc"
 enable_ambient_bark = true
 ambient_bark_text = "Warden Taro's Rock-types hate Water and Grass moves!"
 dialogue_by_act = {
-	1: ["Warden Taro's Rock/Ground arena sits right at the north plaza. Step on the three amber conduit plates inside to lower the gate!"],
-	2: ["Heard you beat Warden Taro! Master Cog's Basalt Wheelworks awaits further north in Fernhollow."],
-	3: ["From Ochrebasin all the way to the Apex Cup—keep pushing!"],
+	1: ["Warden Taro's Basalt Stadium (Rock/Fire) sits up on the NW canyon mesa. Step on the three amber conduit plates inside to lower the gate!"],
+	2: ["Heard you beat Warden Taro! Head north through Amber Spine Pass to Fernhollow's Wheelworks, or west into Sparkcrag City's skyscraper district!"],
+	3: ["From Ochrebasin's quarry all the way to the Apex Cup—keep pushing!"],
 }
 
 [node name="OchrebasinPlazaBench" type="StaticBody2D" parent="YSortEntities"]
