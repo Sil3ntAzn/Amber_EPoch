@@ -50,6 +50,7 @@ const SIGNATURE_SHINY_PALETTES: Dictionary = {
 	"groudon": { "hue_shift": 0.14, "sat_mult": 1.06, "val_mult": 1.06, "accent": Color(0.95, 0.84, 0.22), "accent_mix": 0.44 },
 	"kyurem": { "hue_shift": 0.20, "sat_mult": 1.24, "val_mult": 0.98, "accent": Color(0.92, 0.38, 0.86), "accent_mix": 0.38 },
 	"rayquaza": { "hue_shift": -0.34, "sat_mult": 0.30, "val_mult": 0.56, "accent": Color(1.0, 0.84, 0.24), "accent_mix": 0.46 },
+	"quetzalquaza": { "hue_shift": -0.34, "sat_mult": 0.26, "val_mult": 0.50, "accent": Color(1.0, 0.84, 0.22), "accent_mix": 0.50 },
 	"kyogre": { "hue_shift": 0.24, "sat_mult": 1.18, "val_mult": 1.05, "accent": Color(0.96, 0.44, 0.86), "accent_mix": 0.40 },
 	"dialga": { "hue_shift": -0.14, "sat_mult": 1.16, "val_mult": 1.04, "accent": Color(0.32, 0.94, 0.80), "accent_mix": 0.38 },
 	"palkia": { "hue_shift": -0.05, "sat_mult": 1.32, "val_mult": 1.02, "accent": Color(0.98, 0.52, 0.82), "accent_mix": 0.36 },

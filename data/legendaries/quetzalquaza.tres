@@ -1,0 +1,29 @@
+[gd_resource type="Resource" load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://scripts/world/legendary_encounter_data.gd" id="1_led"]
+[ext_resource type="Shader" path="res://shaders/ShinyPaletteSwap.gdshader" id="2_shsh"]
+
+[resource]
+script = ExtResource("1_led")
+species_id = "quetzalquaza"
+display_name = "Quetzalquaza"
+level = 78
+title_tag = "ANCIENT SKY SOVEREIGN"
+roar_dialogue_line = "KWEETZ-RAAAH!! Emerald lightning splits the Cretaceous ash-clouds as Quetzalquaza dives from the stratosphere in a blaze of molten-gold plumes!"
+cry_sfx = "quetzalquaza"
+encounter_bgm = "bgm_battle_legendary_sky"
+arena_environment_id = "storm_glass_deck"
+arena_hazard_preset = "storm_conduits"
+lighting_preset_id = "EVENING_STORM"
+cinematic_style = 3
+element_color = Color(0.235294, 0.909804, 0.580392, 1)
+secondary_color = Color(1, 0.854902, 0.345098, 1)
+lighting_mood = "sky_tempest"
+starts_sealed = false
+required_key_item = ""
+encounter_flag = "shrine_quetzalquaza"
+sealed_inscription_title = "SKY-SPINE CALDERA ALTAR"
+sealed_inscription_text = "Carved Mesoamerican sun-glyphs shimmer in emerald ozone: 'The Feathered Sky-Sovereign Quetzalquaza answers those who ascend Rimwatch.'"
+shiny_odds_denominator = 2
+shiny_palette_shader = ExtResource("2_shsh")
+debug_force_shiny = false

@@ -1,0 +1,23 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://overworld/legendary_sanctuary_chamber.gd" id="sanctuary"]
+[ext_resource type="Resource" path="res://data/legendaries/quetzalquaza.tres" id="enc_data"]
+
+[node name="ShrineQuetzalquaza" type="Node2D"]
+texture_filter = 1
+script = ExtResource("sanctuary")
+interior_preset = "custom"
+sanctuary_id = "shrine_quetzalquaza"
+legendary_species_id = "quetzalquaza"
+boss_level = 78
+cave_theme = "storm_ruins"
+biome_layout_override = "sky_pillar_summit"
+shrine_title_override = "SKY-SPINE CALDERA ALTAR"
+entrance_style_override = "descend_sky"
+cry_line_override = "KWEETZ-RAAAH!! Emerald lightning splits the Cretaceous ash-clouds as Quetzalquaza dives from the stratosphere in a blaze of molten-gold plumes!"
+ambient_cue_override = "amb_summit_wind"
+shrine_bgm_override = "bgm_shrine_sky_pillar"
+battle_bgm_override = "bgm_battle_legendary_sky"
+encounter_data = ExtResource("enc_data")
+arena_hazard_preset = "storm_conduits"
+fallback_exit_scene = "res://scenes/overworld/rimwatch_camp.tscn"

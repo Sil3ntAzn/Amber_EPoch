@@ -756,6 +756,13 @@ static func _register_anomaly_signature_moves() -> void:
 		"vfx_style": "beam",
 		"accent_color": Color("#38E698"),
 	})
+	_reg("stratosphere_plume", "Stratosphere Plume", "Dragon", S, 130, 0.95, 5.6, {
+		"range_px": 240.0,
+		"self_stat_changes": { "spd": 1 },
+		"pb_cooldown_override": 6.0,
+		"vfx_style": "beam",
+		"accent_color": Color("#3CE894"),
+	})
 	_reg("extinction_fang", "Extinction Fang", "Steel", P, 120, 0.95, 5.4, {
 		"range_px": 170.0,
 		"is_contact": true,

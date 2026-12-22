@@ -185,6 +185,7 @@ const SPECIES_STANDARD_ABILITIES: Dictionary = {
 	"fulgurops":         ["lightning_rod"],
 	"nautilore":         ["amber_carapace", "swift_swim"],
 	"thalassor":         ["swift_swim", "water_absorb"],
+	"quetzalquaza":      ["delta_stream"],
 }
 
 const SPECIES_HIDDEN_ABILITIES: Dictionary = {
@@ -217,6 +218,7 @@ const SPECIES_HIDDEN_ABILITIES: Dictionary = {
 	"fulgurops":         "amber_conduit",
 	"nautilore":         "sturdy",
 	"thalassor":         "storm_drain",
+	"quetzalquaza":      "delta_stream",
 }
 
 const SPECIES_ERA_MAP: Dictionary = {
@@ -248,6 +250,7 @@ const SPECIES_ERA_MAP: Dictionary = {
 	"monsoodon":         "Jurassic",
 	"fulgurops":         "Cretaceous",
 	"nautilore":         "Triassic",
+	"quetzalquaza":      "Cretaceous",
 	"thalassor":         "Triassic",
 }
 
@@ -565,6 +568,7 @@ const SPECIES_EV_YIELDS: Dictionary = {
 	"ashenmaw":          { "sp_atk": 2 },
 	"monsoodon":         { "atk": 2 },
 	"fulgurops":         { "def": 2, "atk": 1 },
+	"quetzalquaza":      { "atk": 2, "sp_atk": 1 },
 }
 
 enum Weather {
@@ -828,6 +832,14 @@ const PALEODEX_CATALOG: Array[Dictionary] = [
 		"base_stats": { "hp": 95, "atk": 118, "def": 122, "sp_atk": 75, "sp_def": 85, "spd": 50 },
 		"blurb": "Riveted bronze-and-steel ceratopsian whose amber-crested frill harvests lightning. Charges across the plains only in Amber Storms.",
 	},
+	{
+		"id": "quetzalquaza",
+		"dex_no": 28,
+		"name": "Quetzalquaza",
+		"types": ["Dragon", "Flying"],
+		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
+		"blurb": "Feathered emerald Sky-Sovereign of Pangea whose molten-gold plumage parted the Cretaceous ash clouds. Roosts atop the Sky-Spine Caldera Altar at Rimwatch Camp.",
+	},
 ]
 
 const SPECIES_BASE_DATA: Dictionary = {
@@ -981,6 +993,13 @@ const SPECIES_BASE_DATA: Dictionary = {
 		"types": ["Normal"],
 		"base_stats": { "hp": 103, "atk": 60, "def": 86, "sp_atk": 60, "sp_def": 86, "spd": 50 },
 		"national_dex_id": 531,
+	},
+	"quetzalquaza": {
+		"display_name": "Quetzalquaza",
+		"types": ["Dragon", "Flying"],
+		"base_stats": { "hp": 110, "atk": 145, "def": 95, "sp_atk": 145, "sp_def": 95, "spd": 110 },
+		"is_legendary": true,
+		"habitat": "Rimwatch Camp — Sky-Spine Caldera Altar",
 	},
 }
 
@@ -1166,6 +1185,15 @@ const SPECIES_LEARNSETS: Dictionary = {
 		{ "level": 62, "move_id": "earthquake" },
 		{ "level": 70, "move_id": "precipice_blades" },
 		{ "level": 76, "move_id": "draco_meteor" },
+	],
+	"quetzalquaza": [
+		{ "level": 1,  "move_id": "dragon_claw" },
+		{ "level": 1,  "move_id": "air_slash" },
+		{ "level": 28, "move_id": "dragon_pulse" },
+		{ "level": 44, "move_id": "dragon_dance" },
+		{ "level": 56, "move_id": "hurricane" },
+		{ "level": 68, "move_id": "dragon_ascent" },
+		{ "level": 74, "move_id": "stratosphere_plume" },
 	],
 	"microrapt": [
 		{ "level": 1,  "move_id": "quick_attack" },
@@ -3167,6 +3195,7 @@ var legendary_states: Dictionary = {
 	"ignition_fossil": "unencountered",
 	"conduit_fossil": "unencountered",
 	"extinction_fossil": "unencountered",
+	"shrine_quetzalquaza": "unencountered",
 }
 var _last_emitted_story_act: int = 1
 # Map species_id -> { "seen": bool, "caught": bool, "shiny": bool }
@@ -12893,8 +12922,8 @@ func get_effective_shiny_probability(shiny_odds: int = BASE_SHINY_ODDS, is_boost
 
 
 const LEGENDARY_SHINY_POOL: Array[String] = [
-	# Iconic Legendaries & Exclusive Anomalies
-	"groudon", "rayquaza", "jirachi", "arceus",
+	# Iconic Legendaries & Exclusive Anomalies (Rayquaza & Quetzalquaza excluded: each has its own 50% shiny roll!)
+	"groudon", "jirachi", "arceus",
 	"fulguiraptor", "shadow_lugia", "apex_shadow_ho_oh",
 	"primal_dialga", "eternatus",
 	# 3 Story Fossil Legendaries
@@ -12903,6 +12932,13 @@ const LEGENDARY_SHINY_POOL: Array[String] = [
 	"pyrotitan", "zephyrodon", "kretaclaw", "glaciopleur",
 	"mireloth", "sylvasaur", "bronzolith", "aetherwing",
 	"ochregeist", "ambrix", "chicxulux", "accordia",
+]
+
+## Special favorites with a dedicated 50% shiny encounter chance — excluded from the random guaranteed shiny pool!
+const FIFTY_PERCENT_SHINY_LEGENDARIES: Array[String] = [
+	"rayquaza",
+	"rayquaza_mega",
+	"quetzalquaza",
 ]
 
 
@@ -12922,10 +12958,10 @@ func _ensure_all_legendary_pool_loaded() -> void:
 	var seen: Dictionary = {}
 	for base_sp: String in LEGENDARY_SHINY_POOL:
 		var k := _normalize_legendary_shiny_id(base_sp)
-		if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+		if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
 			seen[k] = true
 			_all_legendary_pool_cache.append(k)
-	# Include all 154+ Canon Legendary & Mythical domains (Arceus, Mew, Giratina, Mewtwo, Lugia, Ho-Oh, Dialga, Palkia, etc.)
+	# Include all 154+ Canon Legendary & Mythical domains (excluding Rayquaza/Quetzalquaza which have dedicated 50% rolls)
 	const CANON_DOMAINS_PATH := "res://data/legendary_canon_domains.json"
 	if FileAccess.file_exists(CANON_DOMAINS_PATH):
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CANON_DOMAINS_PATH))
@@ -12935,7 +12971,7 @@ func _ensure_all_legendary_pool_loaded() -> void:
 			dom_dict = (pd["domains"] as Dictionary) if (pd.has("domains") and pd["domains"] is Dictionary) else pd
 		for raw_sp in dom_dict.keys():
 			var k := _normalize_legendary_shiny_id(str(raw_sp))
-			if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+			if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
 				seen[k] = true
 				_all_legendary_pool_cache.append(k)
 	# Include all Roaming Legendaries
@@ -12946,13 +12982,15 @@ func _ensure_all_legendary_pool_loaded() -> void:
 			for r_entry in ((r_parsed as Dictionary)["roamers"] as Array):
 				if r_entry is Dictionary:
 					var k := _normalize_legendary_shiny_id(str((r_entry as Dictionary).get("species_id", "")))
-					if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+					if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not FIFTY_PERCENT_SHINY_LEGENDARIES.has(k) and not seen.has(k):
 						seen[k] = true
 						_all_legendary_pool_cache.append(k)
 	_all_legendary_set_cache = seen.duplicate()
-	# Also ensure boss-only legendary forms are recognized as legendary for UI silhouetting
+	# Ensure boss-only & 50%-roll legendaries are still recognized as legendary for silhouetting/UI
 	for boss_f: String in NON_CATCHABLE_LEGENDARY_FORMS:
 		_all_legendary_set_cache[boss_f] = true
+	for fav_leg: String in FIFTY_PERCENT_SHINY_LEGENDARIES:
+		_all_legendary_set_cache[fav_leg] = true
 
 
 func get_all_legendary_shiny_pool() -> Array[String]:
@@ -12990,7 +13028,7 @@ func _normalize_legendary_shiny_id(species_id: String) -> String:
 func get_destined_shiny_legendary() -> String:
 	var chosen: String = str(get_flag("destined_shiny_legendary", "")).strip_edges().to_lower()
 	var pool := get_all_legendary_shiny_pool()
-	if chosen.is_empty() and not pool.is_empty():
+	if (chosen.is_empty() or FIFTY_PERCENT_SHINY_LEGENDARIES.has(chosen)) and not pool.is_empty():
 		var rng := RandomNumberGenerator.new()
 		rng.randomize()
 		chosen = pool[rng.randi() % pool.size()]
@@ -13000,18 +13038,26 @@ func get_destined_shiny_legendary() -> String:
 
 func is_destined_shiny_legendary(species_id: String) -> bool:
 	var key := _normalize_legendary_shiny_id(species_id)
-	if key.is_empty():
+	if key.is_empty() or FIFTY_PERCENT_SHINY_LEGENDARIES.has(key):
 		return false
 	return key == _normalize_legendary_shiny_id(get_destined_shiny_legendary())
 
 
 func roll_legendary_shiny(species_id: String, bonus_rolls: int = 2) -> bool:
+	var key := _normalize_legendary_shiny_id(species_id)
+	# 0. Rayquaza & Quetzalquaza: dedicated exact 50% shiny roll (independent of random guaranteed pool!)
+	if FIFTY_PERCENT_SHINY_LEGENDARIES.has(key):
+		if has_flag("shiny_locked_legendary_" + key):
+			return true
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		return rng.randf() < 0.50
+
 	# 1. Guaranteed random shiny for this save file
 	if is_destined_shiny_legendary(species_id):
 		return true
 
 	# 1b. Previously encountered/revealed Shiny Legendary stays Shiny until caught or defeated!
-	var key := _normalize_legendary_shiny_id(species_id)
 	if not key.is_empty() and has_flag("shiny_locked_legendary_" + key):
 		return true
 

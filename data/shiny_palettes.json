@@ -686,6 +686,13 @@
       "midtone": "#B81D2C",
       "highlight": "#3CE896",
       "accent": "#FFD166"
+    },
+    "quetzalquaza": {
+      "theme": "Obsidian Eclipse & Aztec Molten Gold",
+      "shadow": "#101218",
+      "midtone": "#282E3A",
+      "highlight": "#FFD648",
+      "accent": "#FF5A36"
     }
   }
 }

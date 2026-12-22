@@ -68,9 +68,11 @@ func get_shiny_roll_count() -> int:
 
 func roll_encounter_shiny(rng: RandomNumberGenerator = null, force_override: bool = false) -> Dictionary:
 	## Soft-reset friendly shiny roll evaluated fresh on interaction — NEVER baked into save data!
-	var denom := maxi(1, shiny_odds_denominator)
+	var sp_low := species_id.strip_edges().to_lower()
+	var is_fifty_pct := GameState != null and GameState.FIFTY_PERCENT_SHINY_LEGENDARIES.has(sp_low)
+	var denom := 2 if is_fifty_pct else maxi(1, shiny_odds_denominator)
 	var charm := has_player_shiny_charm()
-	var rolls := get_shiny_roll_count()
+	var rolls := 1 if is_fifty_pct else get_shiny_roll_count()
 	if debug_force_shiny or force_override:
 		return {
 			"is_shiny": true,

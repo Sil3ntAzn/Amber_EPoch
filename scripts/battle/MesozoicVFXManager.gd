@@ -76,6 +76,7 @@ const SIGNATURE_VFX_PATH: String = SIGNATURE_VFX_REGISTRY_PATH
 const ORIGINAL_LEGENDARY_SIGNATURE_MOVE_IDS: PackedStringArray = [
 	"caldera_collapse",
 	"geyserwind_tempest",
+	"stratosphere_plume",
 	"extinction_fang",
 	"permafrost_maelstrom",
 	"voltaic_ambush",
@@ -164,6 +165,7 @@ const VFX_ARCHETYPES: Dictionary = {
 	# --- 13 Original Amber Epoch Legendary & Mythical 3-Stage Pixel VFX Choreographies ---
 	"sig_orig_caldera_collapse":     { "kind": "legendary_3stage", "style": "sky_pillar",   "linger": "embers",    "multistage": true, "scar": "scorch", "hit_stop": 0.08 },
 	"sig_orig_geyserwind_tempest":   { "kind": "legendary_3stage", "style": "vortex",       "linger": "wind",      "multistage": true, "scar": "crack",  "hit_stop": 0.07 },
+	"sig_orig_stratosphere_plume":   { "kind": "legendary_3stage", "style": "sky_pillar",   "linger": "wind",      "multistage": true, "scar": "crack",  "hit_stop": 0.08 },
 	"sig_orig_extinction_fang":      { "kind": "legendary_3stage", "style": "rift_slash",   "linger": "sparks",    "multistage": true, "scar": "crack",  "hit_stop": 0.08 },
 	"sig_orig_permafrost_maelstrom": { "kind": "legendary_3stage", "style": "vortex",       "linger": "frost",     "multistage": true, "scar": "splash", "hit_stop": 0.07 },
 	"sig_orig_voltaic_ambush":       { "kind": "legendary_3stage", "style": "rift_slash",   "linger": "sparks",    "multistage": true, "scar": "scorch", "hit_stop": 0.07 },
@@ -267,6 +269,7 @@ const BESPOKE_SIGNATURE_MOVE_MAP: Dictionary = {
 	# 13 Original Amber Epoch Legendary & Mythical Signatures
 	"caldera_collapse":     "sig_orig_caldera_collapse",
 	"geyserwind_tempest":   "sig_orig_geyserwind_tempest",
+	"stratosphere_plume":   "sig_orig_stratosphere_plume",
 	"extinction_fang":      "sig_orig_extinction_fang",
 	"permafrost_maelstrom": "sig_orig_permafrost_maelstrom",
 	"voltaic_ambush":       "sig_orig_voltaic_ambush",
@@ -2095,7 +2098,7 @@ static func play_legendary_signature_vfx(
 			_spawn_stage3_lingering_motes(layer, target_pos, pal[0], pal[1], int(round(16 * vfx_boost)), true, 0.34)
 			await tree.create_timer(0.42).timeout
 
-		"geyserwind_tempest":
+		"geyserwind_tempest", "stratosphere_plume":
 			var pal: Array[Color] = [Color("#E8FFF4"), Color("#38E698"), Color("#FFE064")]
 			# Stage 1: Thermal emerald jetstream charge
 			if is_instance_valid(stage) and stage.has_method("spawn_impact_burst"):

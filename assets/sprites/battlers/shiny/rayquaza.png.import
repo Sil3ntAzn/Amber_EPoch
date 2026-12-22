@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://4esb25g3dhf"
-path="res://.godot/imported/quetzalquaza_shiny.png-d752ab125b4a2f3acb8e4ebbcd6c7b30.ctex"
+uid="uid://drerf5b4qejth"
+path="res://.godot/imported/rayquaza.png-e2db13224c6815bd9adc596236bbd51e.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/quetzalquaza_shiny.png"
-dest_files=["res://.godot/imported/quetzalquaza_shiny.png-d752ab125b4a2f3acb8e4ebbcd6c7b30.ctex"]
+source_file="res://assets/sprites/battlers/shiny/rayquaza.png"
+dest_files=["res://.godot/imported/rayquaza.png-e2db13224c6815bd9adc596236bbd51e.ctex"]
 
 [params]
 

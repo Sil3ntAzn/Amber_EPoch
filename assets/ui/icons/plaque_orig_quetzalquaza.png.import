@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bw5s8ls257gr8"
-path="res://.godot/imported/quetzalquaza_showcase_bw2.png-19c2d6b676a9a45993cd6ebaf6efa30f.ctex"
+uid="uid://vsrm84tf3ph8"
+path="res://.godot/imported/plaque_orig_quetzalquaza.png-c4353921b0d7a3650463d205b666062b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/quetzalquaza_showcase_bw2.png"
-dest_files=["res://.godot/imported/quetzalquaza_showcase_bw2.png-19c2d6b676a9a45993cd6ebaf6efa30f.ctex"]
+source_file="res://assets/ui/icons/plaque_orig_quetzalquaza.png"
+dest_files=["res://.godot/imported/plaque_orig_quetzalquaza.png-c4353921b0d7a3650463d205b666062b.ctex"]
 
 [params]
 

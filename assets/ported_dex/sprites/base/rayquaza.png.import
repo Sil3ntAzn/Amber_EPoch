@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2t4dhfowkwcu"
-path="res://.godot/imported/amber_epoch_cast_sprites_bw2.png-41583df474a3aae0d2478b61d08ce59a.ctex"
+uid="uid://c1q0evw2brwcn"
+path="res://.godot/imported/rayquaza.png-7def2a06b5a8c2d1daa59cf3a423402c.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/characters/amber_epoch_cast_sprites_bw2.png"
-dest_files=["res://.godot/imported/amber_epoch_cast_sprites_bw2.png-41583df474a3aae0d2478b61d08ce59a.ctex"]
+source_file="res://assets/ported_dex/sprites/base/rayquaza.png"
+dest_files=["res://.godot/imported/rayquaza.png-7def2a06b5a8c2d1daa59cf3a423402c.ctex"]
 
 [params]
 

@@ -107,6 +107,8 @@ func setup_from_chamber(chamber: Node, p_biome_layout: String, p_species_id: Str
 	_build_biome_particles()
 	_build_volcanic_heat_shimmer()
 	_sync_actors_from_2d(0.0)
+	_update_visual_animations(0.0)
+	_update_camera(0.0)
 
 
 func _exit_tree() -> void:
@@ -598,14 +600,15 @@ func _build_biome_architecture() -> void:
 			# volumetric golden-emerald god-rays, curved dragon balustrade & weathered jade-stone columns (ZERO blocky cubes!)
 			var sky_bg_p := "res://assets/tiles/legendary_domains/bg_sky_pillar_summit.png"
 			if ResourceLoader.exists(sky_bg_p):
+				var sky_tex := ResourceLoader.load(sky_bg_p) as Texture2D
 				var bg_q := MeshInstance3D.new()
 				bg_q.name = "SkyPillarHD2DBackdrop"
 				var bqm := QuadMesh.new()
-				bqm.size = Vector2(28.0, 15.75)
+				bqm.size = Vector2(44.0, 25.0)
 				bg_q.mesh = bqm
-				bg_q.position = Vector3(0.0, 2.8, -14.5)
+				bg_q.position = Vector3(0.0, -2.2, -14.5)
 				var bmat := StandardMaterial3D.new()
-				bmat.albedo_texture = ResourceLoader.load(sky_bg_p) as Texture2D
+				bmat.albedo_texture = sky_tex
 				bmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 				bmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 				bmat.disable_fog = true
@@ -1289,15 +1292,18 @@ func _build_legendary_actor() -> void:
 	# Crisp TEXTURE_FILTER_NEAREST Legendary Sprite3D anchored cleanly onto the glowing magma spiral!
 	boss_sprite_3d = Sprite3D.new()
 	boss_sprite_3d.name = "LegendaryBossSprite3D"
+	boss_sprite_3d.set_meta("no_contact_shadow", true)
 	boss_sprite_3d.texture = tex
 	boss_sprite_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	boss_sprite_3d.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	boss_sprite_3d.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	boss_sprite_3d.centered = true
 	boss_sprite_3d.shaded = false
+	if biome_layout == "sky_pillar_summit" and (species_id.to_lower() in ["rayquaza", "quetzalquaza"]):
+		_boss_base_pos.z = -2.55
 	if tex != null:
 		var max_d := maxf(float(tex.get_width()), float(tex.get_height()))
-		var target_size_m := 3.18 if biome_layout == "volcanic_magma_cavern" else 2.75
+		var target_size_m := 3.18 if biome_layout == "volcanic_magma_cavern" else (2.92 if species_id.to_lower() in ["rayquaza", "quetzalquaza"] else 2.75)
 		boss_sprite_3d.pixel_size = clampf(target_size_m / maxf(1.0, max_d), 0.015, 0.056)
 		# Compute exact bottom-most opaque pixel so Groudon's claws plant firmly on the circular altar!
 		var bottom_pad_ratio := 0.0
@@ -1317,6 +1323,12 @@ func _build_legendary_actor() -> void:
 		var full_h_m := float(tex.get_height()) * boss_sprite_3d.pixel_size
 		_boss_base_pos.y = 0.67 + full_h_m * (0.50 - bottom_pad_ratio)
 	boss_sprite_3d.position = _boss_base_pos
+	if is_instance_valid(boss_shadow_3d):
+		boss_shadow_3d.position = Vector3(_boss_base_pos.x, 0.684, _boss_base_pos.z + 0.10)
+	if is_instance_valid(boss_aura_ring_3d):
+		boss_aura_ring_3d.position = Vector3(_boss_base_pos.x, 0.68, _boss_base_pos.z)
+	if is_instance_valid(shockwave_ring_3d):
+		shockwave_ring_3d.position = Vector3(_boss_base_pos.x, 0.86, _boss_base_pos.z)
 	add_child(boss_sprite_3d)
 
 	# Ambient Altar Spotlight + Warm Magma Spiral Underglow + Dynamic Entrance Pulse Light
@@ -1349,6 +1361,7 @@ func _build_player_and_follower_actors() -> void:
 	# Crisp 3D Player & Follower sprites synced 1:1 with the chamber's 2D OverworldPlayer!
 	player_sprite_3d = Sprite3D.new()
 	player_sprite_3d.name = "ShrinePlayer3D"
+	player_sprite_3d.set_meta("no_contact_shadow", true)
 	player_sprite_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	player_sprite_3d.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	player_sprite_3d.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -1373,6 +1386,7 @@ func _build_player_and_follower_actors() -> void:
 
 	follower_sprite_3d = Sprite3D.new()
 	follower_sprite_3d.name = "ShrineFollower3D"
+	follower_sprite_3d.set_meta("no_contact_shadow", true)
 	follower_sprite_3d.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	follower_sprite_3d.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	follower_sprite_3d.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
@@ -1633,14 +1647,14 @@ func _update_camera(delta: float) -> void:
 		camera.fov = _cinematic_cam_fov
 	else:
 		var focus := maxf(_approach_blend, _cutscene_focus_blend)
-		var base_pos := Vector3(0.0, 5.15, 11.35) if biome_layout == "ancient_columned_ruin" else Vector3(0.0, 7.6, 11.4)
+		var base_pos := Vector3(0.0, 5.15, 11.35) if biome_layout == "ancient_columned_ruin" else (Vector3(0.0, 5.10, 11.45) if biome_layout == "sky_pillar_summit" else Vector3(0.0, 7.6, 11.4))
 		# Tilt & pan slightly upward on the circular volcanic amphitheater during cutscene focus so the
 		# player stays cleanly below the dialogue box and Groudon + all 6 flaming braziers + lava cascades shine!
-		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else Vector3(0.0, 5.1, 9.6)
+		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else (Vector3(0.0, 4.70, 10.35) if biome_layout == "sky_pillar_summit" else Vector3(0.0, 5.1, 9.6))
 		var tgt_pos := base_pos.lerp(focus_pos, focus)
 
-		var base_pitch := -17.2 if biome_layout == "ancient_columned_ruin" else -31.0
-		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else -18.5
+		var base_pitch := -17.2 if biome_layout == "ancient_columned_ruin" else (-18.2 if biome_layout == "sky_pillar_summit" else -31.0)
+		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else (-15.8 if biome_layout == "sky_pillar_summit" else -18.5)
 		var tgt_pitch := lerpf(base_pitch, focus_pitch, focus)
 
 		if delta > 0.0:

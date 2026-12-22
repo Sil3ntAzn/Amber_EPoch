@@ -23,3 +23,4 @@ required_key_item = "storm_glass_prism"
 encounter_flag = "shrine_drakeperch_rayquaza"
 sealed_inscription_title = "SKY-SPINE SUMMIT SEAL"
 sealed_inscription_text = "Wind-carved bronze glyphs hum atop the broken pillar: 'Raise the Storm-Glass Prism to summon the Sky Apex.'"
+shiny_odds_denominator = 2

@@ -581,12 +581,14 @@ static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "RimwatchCabinSmoke", "chimney_smoke", Vector2(656.0, 392.0))
 
 	_add_notice_board(zone, Vector2(342.0, 342.0), "Rimwatch Camp", "Horseshoe Crater-Rim Basecamp",
-		"Cook Apex Stew at the central Kindle Campfire before ascending the Battle Tower or Geyserwind Hall!",
-		"The northern ridge gate ascends directly to Geyserwind Hall & The Worldhearth Championship!",
+		"Cook Apex Stew at the central Kindle Campfire before ascending the Battle Tower, Sky-Spine Caldera Altar, or Geyserwind Hall!",
+		"The northern ridge gate ascends to Geyserwind Hall, while the emerald Sky-Spine Caldera Altar on the east-north overlook beckons Quetzalquaza!",
 		"Prime Sovereign honored! Battle Tower Master tiers and Fusion Archipelago ferries are open!",
 		"is_prime_sovereign",
-		PackedStringArray(["Battle Tower Summit", "West Tournament Tent", "East Med-Bay", "Supply & Camp Cabins"]))
+		PackedStringArray(["Battle Tower Summit", "Sky-Spine Caldera Altar (Quetzalquaza)", "West Tournament Tent", "East Med-Bay"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_legendary_shrine_portal(zone, "ShrinePortalQuetzalquaza", "shrine_quetzalquaza", "SKY-SPINE CALDERA ALTAR (QUETZALQUAZA)",
+		"res://overworld/sanctuaries/shrine_quetzalquaza.tscn", Vector2(284.0, 200.0), "", Color("#3CE894"), Color("#FFD648"))
 
 
 static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:

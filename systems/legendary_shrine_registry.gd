@@ -298,6 +298,13 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 		"biome_layout": "ancient_columned_ruin", "cry_path": "res://assets/audio/cries/extinction_fossil.ogg",
 		"battle_bgm": "bgm_battle_legendary_temporal",
 	},
+	{
+		"id": "quetzalquaza", "sanctuary_id": "shrine_quetzalquaza", "species_id": "quetzalquaza",
+		"display_name": "Quetzalquaza", "classification": "original", "tier": "era_sovereign",
+		"landmark": "Rimwatch Sky-Spine Caldera Altar", "scene_path": "res://overworld/sanctuaries/shrine_quetzalquaza.tscn",
+		"biome_layout": "sky_pillar_summit", "cry_path": "res://assets/audio/cries/quetzalquaza.ogg",
+		"battle_bgm": "bgm_battle_legendary_sky", "trophy_plaque_id": "plaque_orig_quetzalquaza",
+	},
 ]
 
 

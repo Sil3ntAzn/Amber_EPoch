@@ -1815,12 +1815,14 @@
     "umbraraptor": "blade_cleave",
     "aetheropteryx": "prism_starburst",
     "chronosaur": "prism_starburst",
-    "apex_shadow_ho_oh": "sacred_fire_plus"
+    "apex_shadow_ho_oh": "sacred_fire_plus",
+    "quetzalquaza": "stratosphere_plume"
   },
   "species_signature_move": {
     "ignition_fossil": "fire_blast",
     "conduit_fossil": "thunder",
     "extinction_fossil": "precipice_blades",
-    "enhydrug": "heart_wave_splash"
+    "enhydrug": "heart_wave_splash",
+    "quetzalquaza": "stratosphere_plume"
   }
 }

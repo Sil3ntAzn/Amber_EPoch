@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cip7gv6wypqsr"
-path="res://.godot/imported/quetzalquaza_overworld.png-8db558a1d5fa75212f724083601dfaa2.ctex"
+uid="uid://d1unbi5uow05c"
+path="res://.godot/imported/quetzalquaza.png-3880afe6488c416f5dd34d75fb4c6ba4.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://assets/sprites/quetzalquaza_overworld.png"
-dest_files=["res://.godot/imported/quetzalquaza_overworld.png-8db558a1d5fa75212f724083601dfaa2.ctex"]
+source_file="res://assets/sprites/battlers/quetzalquaza.png"
+dest_files=["res://.godot/imported/quetzalquaza.png-3880afe6488c416f5dd34d75fb4c6ba4.ctex"]
 
 [params]
 
