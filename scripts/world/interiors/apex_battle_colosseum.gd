@@ -117,21 +117,30 @@ func _populate_interior() -> void:
 	add_hub_prop("BrazierSE", Vector2(84, 72), Vector2(16, 14), "brazier", "")
 
 	# 6. Lively Colosseum Challengers & Companion Dinosaur energizing the Battle Frontier lobby!
-	add_hub_npc("ColosseumAceVesper", Vector2(-118, 12), "flint", Vector2.RIGHT, "TOWER ACE", func(_p: OverworldPlayer = null) -> void:
+	var vesp := add_hub_npc("ColosseumAceVesper", Vector2(-118, 12), "flint", Vector2.RIGHT, "TOWER ACE", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("TOWER ACE VESPER", PackedStringArray([
 			"Just cleared Floor 21 in the Battle Tower! Spend your BP at Commander Hal's desk on the left for rare Held Relics and Nature Mints!",
 		]))
 	)
-	add_hub_npc("ColosseumTacticianNia", Vector2(118, 12), "scout_female", Vector2.LEFT, "TACTICIAN", func(_p: OverworldPlayer = null) -> void:
+	vesp.set("enable_stroll", true)
+	vesp.set("stroll_axis", Vector2.DOWN)
+	vesp.set("stroll_dist_px", 16.0)
+	var nia := add_hub_npc("ColosseumTacticianNia", Vector2(118, 12), "scout_female", Vector2.LEFT, "TACTICIAN", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("TACTICIAN NIA", PackedStringArray([
 			"The center desk hosts fast 3-round Catch & Evolve Tournaments — and Master Kenji on the right runs EV drills and Superboss rematches!",
 		]))
 	)
-	add_hub_npc("ColosseumRookiePip", Vector2(-46, 78), "youngster", Vector2.UP, "FAN PIP", func(_p: OverworldPlayer = null) -> void:
+	nia.set("enable_stroll", true)
+	nia.set("stroll_axis", Vector2.DOWN)
+	nia.set("stroll_dist_px", 16.0)
+	var pip := add_hub_npc("ColosseumRookiePip", Vector2(-46, 78), "youngster", Vector2.UP, "FAN PIP", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("COLOSSEUM FAN PIP", PackedStringArray([
 			"WHOA! Look at that glowing golden crown in the floor medallion! If your squad gets worn out, the Amber Heal Basin is right on the west side!",
 		]))
 	)
+	pip.set("enable_stroll", true)
+	pip.set("stroll_axis", Vector2.RIGHT)
+	pip.set("stroll_dist_px", 14.0)
 	var col_pet := AmbientTownCreature.new()
 	col_pet.name = "ColosseumMascotSpinosurge"
 	col_pet.species_id = "spinosurge"

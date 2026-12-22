@@ -25,7 +25,6 @@ extends DynamicLoreNPC
 @export var custom_intro_line: String = ""
 
 var facing_dir: Vector2 = Vector2.DOWN
-var is_walking: bool = false
 var is_yielding_to_player: bool = false
 
 var _waypoint_idx: int = 0
@@ -37,6 +36,14 @@ var _rng := RandomNumberGenerator.new()
 var _owner_zone: OverworldZone2D = null
 var _chase_target: Node2D = null
 var _waypoints_validated: bool = false
+
+
+func _uses_custom_walker_patrol() -> bool:
+	return true
+
+
+func has_idle_movement_active() -> bool:
+	return true
 
 
 func get_resolved_archetype_id() -> String:

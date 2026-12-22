@@ -24,6 +24,10 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 @export var coat_color: Color = Color(0.84, 0.88, 0.94)
 @export var sprite_texture: Texture2D
 @export var pixel_font: Font
+@export_group("Pokémon Idle Movement")
+@export_enum("auto", "stationary", "look_around", "stroll") var idle_movement_mode: String = "auto"
+@export var stroll_distance_px: float = 16.0
+@export var stroll_speed_px: float = 20.0
 
 @export_group("Act-Reactive & Flag-Override Dialogue")
 @export var dialogue_by_act: Dictionary = {
@@ -54,8 +58,28 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 
 const ADVANCE_DEBOUNCE_SEC: float = 0.12
 const INPUT_LOCKOUT_SEC: float = ADVANCE_DEBOUNCE_SEC
+const MAJOR_OR_FIXED_NPC_SUBSTRINGS: Array = [
+	"valencius", "professor", "aurelius", "vespera", "warden", "champion",
+	"councilor", "inspector", "herald", "cynthia", "syndicate", "stranger",
+	"archivist", "workshop", "director", "superboss",
+]
+const MAJOR_OR_FIXED_NPC_TOKENS: Array = [
+	"vex", "rival", "sera", "korr", "taro", "mirei", "garrick", "soren",
+	"yara", "cael", "orin", "draka", "guard", "nurse", "clerk", "mart",
+	"guide", "clyde", "mom", "itzel", "red", "blue", "steven", "lance",
+	"volo", "alder", "ash", "prof",
+]
 
 var is_talking: bool = false
+var is_walking: bool = false
+var current_facing: Vector2 = Vector2.DOWN
+var _resolved_idle_mode: String = "stationary"
+var _idle_home_pos: Vector2 = Vector2.ZERO
+var _idle_axis: Vector2 = Vector2.RIGHT
+var _idle_dir_sign: float = 1.0
+var _idle_timer: float = 1.8
+var _idle_rng := RandomNumberGenerator.new()
+var _idle_owner_zone: OverworldZone2D = null
 var _active_player: OverworldPlayer = null
 var _active_lines: PackedStringArray = PackedStringArray()
 var _active_speaker_override: String = ""
@@ -98,6 +122,7 @@ func _ready() -> void:
 	if not is_in_group("interactables"):
 		add_to_group("interactables")
 	_ensure_collider_and_visual()
+	_init_ambient_pokemon_movement()
 	if GameState != null:
 		if GameState.has_signal("story_flag_changed") and not GameState.story_flag_changed.is_connected(_on_story_state_changed):
 			GameState.story_flag_changed.connect(_on_story_state_changed)
@@ -357,6 +382,14 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 
 	_line_index = 0
 	_opened_at_msec = Time.get_ticks_msec()
+	is_walking = false
+	if is_instance_valid(_active_player):
+		var to_p := _active_player.global_position - global_position
+		if to_p.length_squared() > 1.0:
+			current_facing = Vector2.RIGHT if absf(to_p.x) >= absf(to_p.y) and to_p.x >= 0.0 else (Vector2.LEFT if absf(to_p.x) >= absf(to_p.y) else (Vector2.DOWN if to_p.y >= 0.0 else Vector2.UP))
+			if is_instance_valid(_char_sprite):
+				_char_sprite.set_facing_dir(current_facing)
+				_char_sprite.update_locomotion(current_facing, false, false, 0.0)
 	_open_dialogue_box()
 	_show_current_line()
 	if AudioManager != null:
@@ -590,8 +623,183 @@ func _close_dialogue(trigger_pending_battle: bool = true) -> void:
 	dialogue_finished.emit()
 
 
+static func _extract_alnum_tokens(raw_text: String) -> PackedStringArray:
+	var tokens := PackedStringArray()
+	var buf := ""
+	var low := raw_text.to_lower()
+	for i in range(low.length()):
+		var ch := low.unicode_at(i)
+		var is_alnum := (ch >= 97 and ch <= 122) or (ch >= 48 and ch <= 57)
+		if is_alnum:
+			buf += char(ch)
+		elif not buf.is_empty():
+			tokens.append(buf)
+			buf = ""
+	if not buf.is_empty():
+		tokens.append(buf)
+	return tokens
+
+
+func _uses_custom_walker_patrol() -> bool:
+	return false
+
+
+func _is_major_or_fixed_npc() -> bool:
+	if prop_style != "npc" or _uses_custom_walker_patrol():
+		return true
+	var req := idle_movement_mode.strip_edges().to_lower()
+	if req == "stationary":
+		return true
+	if req == "stroll" or req == "look_around":
+		return false
+	# Lobby visitors inside elemental gyms carry the gym's trial_id (which embeds the Warden's name)
+	# in npc_id, e.g. "trial_02_mirei_lobby_visitor" — they are ambient fans, not the Warden!
+	var id_low := npc_id.strip_edges().to_lower()
+	var name_low := name.strip_edges().to_lower()
+	if id_low.ends_with("_lobby_visitor") or name_low.contains("lobbyvisitor"):
+		return false
+	var low := ("%s %s %s %s" % [name, npc_id, npc_name, character_role_hint]).to_lower()
+	for kw in MAJOR_OR_FIXED_NPC_SUBSTRINGS:
+		if low.contains(kw):
+			return true
+	var toks := _extract_alnum_tokens(low)
+	for kw in MAJOR_OR_FIXED_NPC_TOKENS:
+		if toks.has(kw):
+			return true
+	return false
+
+
+func has_idle_movement_active() -> bool:
+	return _resolved_idle_mode != "stationary"
+
+
+func _init_ambient_pokemon_movement() -> void:
+	_idle_home_pos = position
+	var base_f: Variant = get_meta("base_facing", Vector2.DOWN)
+	current_facing = (base_f as Vector2) if (base_f is Vector2 and (base_f as Vector2).length_squared() > 0.01) else Vector2.DOWN
+	_idle_rng.seed = absi((npc_id + npc_name + name + str(int(position.x))).hash()) + 3571
+	var cur := get_parent()
+	while cur != null:
+		if cur is OverworldZone2D:
+			_idle_owner_zone = cur as OverworldZone2D
+			break
+		cur = cur.get_parent()
+
+	if _is_major_or_fixed_npc():
+		_resolved_idle_mode = "stationary"
+		return
+
+	var req := idle_movement_mode.strip_edges().to_lower()
+	if req == "auto":
+		# Classic Pokémon ambient life: ~55% gentle 1-tile strolls, ~45% calm look-arounds!
+		_resolved_idle_mode = "stroll" if (_idle_rng.randi() % 100) < 55 else "look_around"
+	else:
+		_resolved_idle_mode = req
+	# Stroll perpendicular to base_facing in interiors (e.g., beside arcade cabinets / gym alcoves) or chosen axis outdoors
+	if absf(current_facing.x) > 0.5:
+		_idle_axis = Vector2.DOWN
+	else:
+		_idle_axis = Vector2.RIGHT if (_idle_rng.randi() % 2) == 0 else Vector2.DOWN
+	_idle_timer = _idle_rng.randf_range(1.2, 3.2)
+
+
+func _can_stroll_to(next_pos: Vector2, p_node: OverworldPlayer) -> bool:
+	var par := get_parent()
+	var next_global: Vector2 = (par as Node2D).to_global(next_pos) if par is Node2D else next_pos
+	if is_instance_valid(p_node) and next_global.distance_to(p_node.global_position) < 30.0:
+		return false
+	if is_instance_valid(_idle_owner_zone) and _idle_owner_zone.is_point_blocked_for_creature_spawn(next_global, self, 4.0):
+		return false
+	var w2d := get_world_2d()
+	if w2d != null and w2d.direct_space_state != null:
+		var q := PhysicsRayQueryParameters2D.create(global_position, next_global, 1 | 2 | 4)
+		q.exclude = [get_rid()]
+		q.collide_with_bodies = true
+		q.collide_with_areas = false
+		if not w2d.direct_space_state.intersect_ray(q).is_empty():
+			return false
+	return true
+
+
+func _tick_ambient_pokemon_movement(delta: float) -> void:
+	if _resolved_idle_mode == "stationary" or not visible or _uses_custom_walker_patrol():
+		is_walking = false
+		return
+	var ui_paused: bool = (
+		is_talking
+		or (GameState != null and GameState.is_pause_menu_open)
+		or (MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open())
+	)
+	if ui_paused:
+		is_walking = false
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, false, false, delta)
+		return
+
+	var p_node: OverworldPlayer = null
+	if is_inside_tree() and get_tree() != null:
+		var raw_p := get_tree().get_first_node_in_group("player")
+		if raw_p is OverworldPlayer:
+			p_node = raw_p as OverworldPlayer
+	if is_instance_valid(p_node) and global_position.distance_to(p_node.global_position) <= 34.0:
+		is_walking = false
+		var dp := p_node.global_position - global_position
+		if dp.length_squared() > 1.0:
+			current_facing = Vector2.RIGHT if absf(dp.x) >= absf(dp.y) and dp.x >= 0.0 else (Vector2.LEFT if absf(dp.x) >= absf(dp.y) else (Vector2.DOWN if dp.y >= 0.0 else Vector2.UP))
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+		return
+
+	if _resolved_idle_mode == "look_around":
+		is_walking = false
+		_idle_timer -= delta
+		if _idle_timer <= 0.0:
+			_idle_timer = _idle_rng.randf_range(2.2, 4.4)
+			var dirs: Array[Vector2] = [Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT, Vector2.UP]
+			current_facing = dirs[_idle_rng.randi() % dirs.size()]
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, false, false, delta)
+		return
+
+	if _resolved_idle_mode == "stroll":
+		if _idle_timer > 0.0:
+			_idle_timer -= delta
+			is_walking = false
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+		var target := _idle_home_pos + _idle_axis * (_idle_dir_sign * stroll_distance_px)
+		var diff := target - position
+		var dist := diff.length()
+		if dist <= 2.0:
+			position = target
+			_idle_dir_sign = -_idle_dir_sign
+			is_walking = false
+			var base_f: Variant = get_meta("base_facing", Vector2.DOWN)
+			current_facing = (base_f as Vector2) if (base_f is Vector2 and (base_f as Vector2).length_squared() > 0.01) else Vector2.DOWN
+			_idle_timer = _idle_rng.randf_range(2.0, 4.2)
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+		var step_dir := diff / maxf(0.001, dist)
+		var next_pos := position + step_dir * minf(dist, stroll_speed_px * delta)
+		if not _can_stroll_to(next_pos, p_node):
+			_idle_dir_sign = -_idle_dir_sign
+			is_walking = false
+			_idle_timer = _idle_rng.randf_range(1.4, 2.8)
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+		position = next_pos
+		is_walking = true
+		current_facing = Vector2.RIGHT if absf(step_dir.x) >= absf(step_dir.y) and step_dir.x >= 0.0 else (Vector2.LEFT if absf(step_dir.x) >= absf(step_dir.y) else (Vector2.DOWN if step_dir.y >= 0.0 else Vector2.UP))
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, true, false, delta)
+
+
 func _process(delta: float) -> void:
 	if not is_talking:
+		_tick_ambient_pokemon_movement(delta)
 		return
 	if _input_lockout > 0.0:
 		_input_lockout = maxf(0.0, _input_lockout - delta)

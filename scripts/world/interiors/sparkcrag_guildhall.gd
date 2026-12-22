@@ -92,16 +92,22 @@ func _populate_interior() -> void:
 	add_hub_prop("GuildBrazierE", Vector2(148, 28), Vector2(16, 14), "brazier", "")
 
 	# 6. Visiting Guildhall Artisans & Mascot Ankylith bringing the craftsman hall to life!
-	add_hub_npc("GuildVisitorMilo", Vector2(-74, 42), "scout_male", Vector2.LEFT, "ROTOM FAN", func(_p: OverworldPlayer = null) -> void:
+	var milo := add_hub_npc("GuildVisitorMilo", Vector2(-74, 42), "scout_male", Vector2.LEFT, "ROTOM FAN", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("GUILD APPRENTICE MILO", PackedStringArray([
 			"Check out that antique Appliance Crate on the west side! If you have a Rotom, you can switch it into Wash, Heat, Frost, Fan, or Mow Form right here!",
 		]))
 	)
-	add_hub_npc("GuildScholarNia", Vector2(74, 42), "villager_botanist", Vector2.RIGHT, "SCHOLAR", func(_p: OverworldPlayer = null) -> void:
+	milo.set("enable_stroll", true)
+	milo.set("stroll_axis", Vector2.DOWN)
+	milo.set("stroll_dist_px", 14.0)
+	var gnia := add_hub_npc("GuildScholarNia", Vector2(74, 42), "villager_botanist", Vector2.RIGHT, "SCHOLAR", func(_p: OverworldPlayer = null) -> void:
 		show_dialogue("GUILD SCHOLAR NIA", PackedStringArray([
 			"The East Tuning Bench lets you bottle-cap IVs, swap Nature Mints, and fine-tune Abilities before entering the Battle Colosseum or Geyserwind Hall!",
 		]))
 	)
+	gnia.set("enable_stroll", true)
+	gnia.set("stroll_axis", Vector2.DOWN)
+	gnia.set("stroll_dist_px", 14.0)
 	var guild_pet := AmbientTownCreature.new()
 	guild_pet.name = "GuildMascotAnkylith"
 	guild_pet.species_id = "ankylith"

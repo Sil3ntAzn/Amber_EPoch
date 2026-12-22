@@ -2636,7 +2636,7 @@ func _sync_actors(delta: float) -> void:
 		var is_w: bool = (raw_w is bool) and bool(raw_w)
 		var cf: Variant = a2d.get("current_facing")
 		var face_v: Vector2 = (cf as Vector2) if (cf is Vector2) else (a2d.get_meta("base_facing", Vector2.DOWN) as Vector2)
-		if not is_w and (room_kind == "med_bay_2f" or not _extended_cam_spec.is_empty()) and is_instance_valid(_player_2d):
+		if not is_w and not (a2d is OverworldTrainer) and (room_kind == "med_bay_2f" or not _extended_cam_spec.is_empty()) and is_instance_valid(_player_2d):
 			var d_pl := _player_2d.position - a2d.position
 			if d_pl.length() <= 54.0 and d_pl.length_squared() > 1.0:
 				face_v = d_pl.normalized()

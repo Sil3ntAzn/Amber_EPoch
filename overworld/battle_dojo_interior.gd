@@ -328,8 +328,14 @@ class _DojoApprenticeNPC extends StaticBody2D:
 	var speaker_title: String = "DOJO APPRENTICE"
 	var dialogue_lines: PackedStringArray = PackedStringArray()
 	var pixel_font: Font
+	var is_walking: bool = false
+	var current_facing: Vector2 = Vector2.RIGHT
 	var _idx: int = 0
 	var _banner: CanvasLayer = null
+	var _home_pos: Vector2 = Vector2.ZERO
+	var _dir_sign: float = 1.0
+	var _timer: float = 1.4
+	var _rng := RandomNumberGenerator.new()
 
 	func _ready() -> void:
 		collision_layer = 2
@@ -341,6 +347,46 @@ class _DojoApprenticeNPC extends StaticBody2D:
 		sh.size = Vector2(16.0, 14.0)
 		col.shape = sh
 		add_child(col)
+		_home_pos = position
+		var bf: Variant = get_meta("base_facing", Vector2.RIGHT)
+		current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.RIGHT
+		_rng.seed = absi((name + speaker_title + str(int(position.x))).hash()) + 6131
+		_timer = _rng.randf_range(0.9, 2.2)
+
+	func _process(delta: float) -> void:
+		if (GameState != null and GameState.is_pause_menu_open) or (MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open()):
+			is_walking = false
+			return
+		var pl: OverworldPlayer = null
+		if is_inside_tree() and get_tree() != null:
+			var rp := get_tree().get_first_node_in_group("player")
+			if rp is OverworldPlayer:
+				pl = rp as OverworldPlayer
+		if is_instance_valid(pl) and global_position.distance_to(pl.global_position) <= 34.0:
+			is_walking = false
+			var dp := pl.global_position - global_position
+			if dp.length_squared() > 1.0:
+				current_facing = Vector2.RIGHT if absf(dp.x) >= absf(dp.y) and dp.x >= 0.0 else (Vector2.LEFT if absf(dp.x) >= absf(dp.y) else (Vector2.DOWN if dp.y >= 0.0 else Vector2.UP))
+			return
+		if _timer > 0.0:
+			_timer -= delta
+			is_walking = false
+			return
+		var target := _home_pos + Vector2(0.0, _dir_sign * 14.0)
+		var diff := target - position
+		var dist := diff.length()
+		if dist <= 2.0:
+			position = target
+			_dir_sign = -_dir_sign
+			is_walking = false
+			var bf: Variant = get_meta("base_facing", Vector2.RIGHT)
+			current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.RIGHT
+			_timer = _rng.randf_range(1.6, 3.2)
+			return
+		var sd := diff / maxf(0.001, dist)
+		position += sd * minf(dist, 22.0 * delta)
+		is_walking = true
+		current_facing = Vector2.DOWN if sd.y >= 0.0 else Vector2.UP
 
 	func interact(p: OverworldPlayer = null) -> Dictionary:
 		var line := dialogue_lines[_idx % dialogue_lines.size()] if not dialogue_lines.is_empty() else "Train hard every day!"

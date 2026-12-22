@@ -2877,6 +2877,9 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	patron_npc.speaker_name_override = "Traveling Ace Kael" if wait_role != "ranger" else "Trail Ranger Bryn"
 	patron_npc.custom_line_override = "Smart trainers always grab extra Super Potions and Revives at the left counter before heading up to the 2F Lounge or the next route!"
 	patron_npc.position = Vector2(-46.0, 40.0)
+	patron_npc.enable_stroll = true
+	patron_npc.stroll_axis = Vector2.DOWN
+	patron_npc.stroll_dist_px = 14.0
 	patron_npc.set_meta("character_role", patron_role)
 	patron_npc.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(patron_npc)
@@ -2980,6 +2983,9 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	browser.speaker_name_override = str(tprof.get("shopper_name", "Traveling Shopper"))
 	browser.custom_line_override = str(tprof.get("shopper_line", ""))
 	browser.position = Vector2(6.0, 14.0)
+	browser.enable_stroll = true
+	browser.stroll_axis = Vector2.DOWN
+	browser.stroll_dist_px = 14.0
 	browser.set_meta("character_role", str(tprof.get("shopper_role", "ruin_maniac")))
 	browser.set_meta("base_facing", Vector2.RIGHT)
 	parent.add_child(browser)
@@ -2992,6 +2998,9 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
 	shopper2.custom_line_override = "If you buy 10 Capture Orbs at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
 	shopper2.position = Vector2(-34.0, 36.0)
+	shopper2.enable_stroll = true
+	shopper2.stroll_axis = Vector2.RIGHT
+	shopper2.stroll_dist_px = 12.0
 	shopper2.set_meta("character_role", second_role)
 	shopper2.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(shopper2)
@@ -3696,9 +3705,18 @@ class _MedBayWaitingNPC extends StaticBody2D:
 	var pixel_font: Font = null
 	var speaker_name_override: String = ""
 	var custom_line_override: String = ""
+	var enable_stroll: bool = false
+	var stroll_axis: Vector2 = Vector2.DOWN
+	var stroll_dist_px: float = 14.0
+	var is_walking: bool = false
+	var current_facing: Vector2 = Vector2.LEFT
 	var _dlg_layer: CanvasLayer = null
 	var _player: OverworldPlayer = null
 	var _opened_at_msec: int = 0
+	var _home_pos: Vector2 = Vector2.ZERO
+	var _dir_sign: float = 1.0
+	var _timer: float = 1.6
+	var _rng := RandomNumberGenerator.new()
 
 	func _ready() -> void:
 		process_mode = Node.PROCESS_MODE_ALWAYS
@@ -3709,6 +3727,71 @@ class _MedBayWaitingNPC extends StaticBody2D:
 		shape.size = Vector2(14.0, 14.0)
 		col.shape = shape
 		add_child(col)
+		_home_pos = position
+		var bf: Variant = get_meta("base_facing", Vector2.LEFT)
+		current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.LEFT
+		_rng.seed = absi((name + speaker_name_override + str(int(position.x))).hash()) + 1993
+		_timer = _rng.randf_range(1.2, 2.8)
+
+	func _process(delta: float) -> void:
+		if is_instance_valid(_dlg_layer) or (GameState != null and GameState.is_pause_menu_open) or (MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open()):
+			is_walking = false
+			return
+		var pl: OverworldPlayer = null
+		if is_inside_tree() and get_tree() != null:
+			var rp := get_tree().get_first_node_in_group("player")
+			if rp is OverworldPlayer:
+				pl = rp as OverworldPlayer
+		if is_instance_valid(pl) and global_position.distance_to(pl.global_position) <= 34.0:
+			is_walking = false
+			var dp := pl.global_position - global_position
+			if dp.length_squared() > 1.0:
+				current_facing = Vector2.RIGHT if absf(dp.x) >= absf(dp.y) and dp.x >= 0.0 else (Vector2.LEFT if absf(dp.x) >= absf(dp.y) else (Vector2.DOWN if dp.y >= 0.0 else Vector2.UP))
+			return
+		if not enable_stroll:
+			is_walking = false
+			_timer -= delta
+			if _timer <= 0.0:
+				_timer = _rng.randf_range(2.2, 4.4)
+				var dirs: Array[Vector2] = [Vector2.LEFT, Vector2.DOWN, Vector2.UP, Vector2.LEFT]
+				current_facing = dirs[_rng.randi() % dirs.size()]
+			return
+		if _timer > 0.0:
+			_timer -= delta
+			is_walking = false
+			return
+		var target := _home_pos + stroll_axis * (_dir_sign * stroll_dist_px)
+		var diff := target - position
+		var dist := diff.length()
+		if dist <= 2.0:
+			position = target
+			_dir_sign = -_dir_sign
+			is_walking = false
+			var bf: Variant = get_meta("base_facing", Vector2.LEFT)
+			current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.LEFT
+			_timer = _rng.randf_range(2.0, 3.8)
+			return
+		var sd := diff / maxf(0.001, dist)
+		var next_p := position + sd * minf(dist, 20.0 * delta)
+		var par := get_parent()
+		var next_global: Vector2 = (par as Node2D).to_global(next_p) if par is Node2D else next_p
+		if is_instance_valid(pl) and next_global.distance_to(pl.global_position) < 28.0:
+			is_walking = false
+			return
+		var w2d := get_world_2d()
+		if w2d != null and w2d.direct_space_state != null:
+			var q := PhysicsRayQueryParameters2D.create(global_position, next_global, 1 | 2 | 4)
+			q.exclude = [get_rid()]
+			q.collide_with_bodies = true
+			q.collide_with_areas = false
+			if not w2d.direct_space_state.intersect_ray(q).is_empty():
+				_dir_sign = -_dir_sign
+				is_walking = false
+				_timer = _rng.randf_range(1.4, 2.6)
+				return
+		position = next_p
+		is_walking = true
+		current_facing = Vector2.RIGHT if absf(sd.x) >= absf(sd.y) and sd.x >= 0.0 else (Vector2.LEFT if absf(sd.x) >= absf(sd.y) else (Vector2.DOWN if sd.y >= 0.0 else Vector2.UP))
 
 	func _exit_tree() -> void:
 		_close_dialog()

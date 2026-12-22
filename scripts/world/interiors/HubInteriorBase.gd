@@ -603,20 +603,92 @@ class _HubNPCInteractable extends StaticBody2D:
 	var plaque_label: String = ""
 	var pixel_font: Font = null
 	var sprite_ref: BW2CharacterSprite = null
+	var enable_stroll: bool = false
+	var stroll_axis: Vector2 = Vector2.DOWN
+	var stroll_dist_px: float = 16.0
+	var is_walking: bool = false
+	var current_facing: Vector2 = Vector2.DOWN
+	var _home_pos: Vector2 = Vector2.ZERO
+	var _dir_sign: float = 1.0
+	var _timer: float = 1.6
+	var _rng := RandomNumberGenerator.new()
 
 	func _ready() -> void:
 		texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		if not is_in_group("interactables"):
 			add_to_group("interactables")
+		_home_pos = position
+		var bf: Variant = get_meta("base_facing", Vector2.DOWN)
+		current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.DOWN
+		_rng.seed = absi((name + plaque_label + str(int(position.x))).hash()) + 5113
+		_timer = _rng.randf_range(1.2, 2.8)
 		queue_redraw()
 
+	func _process(delta: float) -> void:
+		if not enable_stroll:
+			is_walking = false
+			return
+		if (GameState != null and GameState.is_pause_menu_open) or (MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open()):
+			is_walking = false
+			if is_instance_valid(sprite_ref):
+				sprite_ref.update_locomotion(current_facing, false, false, delta)
+			return
+		var pl: OverworldPlayer = null
+		if is_inside_tree() and get_tree() != null:
+			var rp := get_tree().get_first_node_in_group("player")
+			if rp is OverworldPlayer:
+				pl = rp as OverworldPlayer
+		if is_instance_valid(pl) and global_position.distance_to(pl.global_position) <= 34.0:
+			is_walking = false
+			var dp := pl.global_position - global_position
+			if dp.length_squared() > 1.0:
+				current_facing = Vector2.RIGHT if absf(dp.x) >= absf(dp.y) and dp.x >= 0.0 else (Vector2.LEFT if absf(dp.x) >= absf(dp.y) else (Vector2.DOWN if dp.y >= 0.0 else Vector2.UP))
+				if is_instance_valid(sprite_ref):
+					sprite_ref.update_locomotion(current_facing, false, false, delta)
+			return
+		if _timer > 0.0:
+			_timer -= delta
+			is_walking = false
+			if is_instance_valid(sprite_ref):
+				sprite_ref.update_locomotion(current_facing, false, false, delta)
+			return
+		var target := _home_pos + stroll_axis * (_dir_sign * stroll_dist_px)
+		var diff := target - position
+		var dist := diff.length()
+		if dist <= 2.0:
+			position = target
+			_dir_sign = -_dir_sign
+			is_walking = false
+			var bf: Variant = get_meta("base_facing", Vector2.DOWN)
+			current_facing = (bf as Vector2) if (bf is Vector2) else Vector2.DOWN
+			_timer = _rng.randf_range(2.0, 4.0)
+			if is_instance_valid(sprite_ref):
+				sprite_ref.update_locomotion(current_facing, false, false, delta)
+			return
+		var sd := diff / maxf(0.001, dist)
+		var next_p := position + sd * minf(dist, 20.0 * delta)
+		var par := get_parent()
+		var next_global: Vector2 = (par as Node2D).to_global(next_p) if par is Node2D else next_p
+		if is_instance_valid(pl) and next_global.distance_to(pl.global_position) < 28.0:
+			is_walking = false
+			if is_instance_valid(sprite_ref):
+				sprite_ref.update_locomotion(current_facing, false, false, delta)
+			return
+		position = next_p
+		is_walking = true
+		current_facing = Vector2.RIGHT if absf(sd.x) >= absf(sd.y) and sd.x >= 0.0 else (Vector2.LEFT if absf(sd.x) >= absf(sd.y) else (Vector2.DOWN if sd.y >= 0.0 else Vector2.UP))
+		if is_instance_valid(sprite_ref):
+			sprite_ref.update_locomotion(current_facing, true, false, delta)
+
 	func interact(actor: OverworldPlayer = null) -> void:
+		is_walking = false
 		if is_instance_valid(actor) and is_instance_valid(sprite_ref):
 			var d := (actor.global_position - global_position)
 			if absf(d.x) > absf(d.y):
-				sprite_ref.set_facing_dir(Vector2.RIGHT if d.x >= 0.0 else Vector2.LEFT)
+				current_facing = Vector2.RIGHT if d.x >= 0.0 else Vector2.LEFT
 			else:
-				sprite_ref.set_facing_dir(Vector2.DOWN if d.y >= 0.0 else Vector2.UP)
+				current_facing = Vector2.DOWN if d.y >= 0.0 else Vector2.UP
+			sprite_ref.update_locomotion(current_facing, false, false, 0.0)
 		if on_interact_cb.is_valid():
 			on_interact_cb.call(actor)
 

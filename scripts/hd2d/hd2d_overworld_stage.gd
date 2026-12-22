@@ -5261,10 +5261,8 @@ func _sync_all_actors(delta: float) -> void:
 			if "facing_dir" in n2:
 				var fv: Variant = n2.get("facing_dir")
 				if fv is Vector2:
-					if tr != null and tr.is_walking_up:
-						bb.update_walk(fv as Vector2, true, false, delta)
-					else:
-						bb.update_walk(fv as Vector2, false, false, delta)
+					var tr_moving: bool = tr != null and (tr.is_walking_up or tr.is_patrolling)
+					bb.update_walk(fv as Vector2, tr_moving, false, delta)
 			var raw_excl: Variant = entry.get("excl_label", null)
 			var excl: Label3D = (raw_excl as Label3D) if is_instance_valid(raw_excl) else null
 			if is_instance_valid(excl):
@@ -5315,13 +5313,19 @@ func _sync_all_actors(delta: float) -> void:
 				var suppress_bark: bool = gift_showing or dlg_open_npc or (GameState != null and GameState.is_pause_menu_open)
 				var p_pos3 := player_billboard.position if is_instance_valid(player_billboard) else Vector3(999.0, 0.0, 999.0)
 				bark.update_proximity(delta, p_pos3, bb.position, _anim_t, suppress_bark)
-			# Live walking TownWalkerNPCs sync exact 2D patrol position & stride animation cleanly into 3D HD-2D!
+			# Live walking TownWalkerNPCs & gently strolling DynamicLoreNPCs sync exact 2D movement & stride cleanly into 3D HD-2D!
 			if n2 is TownWalkerNPC:
 				var walker := n2 as TownWalkerNPC
 				var wp3 := _map_2d(walker.position)
 				wp3.y = _get_ground_surface_y(walker.position)
 				bb.position = wp3
 				bb.update_walk(walker.facing_dir, walker.is_walking, walker.is_running_playfully, delta)
+			elif n2 is DynamicLoreNPC and (n2 as DynamicLoreNPC).has_idle_movement_active():
+				var lore_n := n2 as DynamicLoreNPC
+				var lp3 := _map_2d(lore_n.position)
+				lp3.y = _get_ground_surface_y(lore_n.position)
+				bb.position = lp3
+				bb.update_walk(lore_n.current_facing, lore_n.is_walking, false, delta)
 			# Townsfolk periodically glance around or turn toward nearby player (shopkeeper stays facing customers!)
 			elif bool(entry.get("is_berry_stall", false)):
 				bb.set_facing_dir(Vector2.DOWN)

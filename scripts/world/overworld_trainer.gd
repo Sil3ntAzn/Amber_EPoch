@@ -30,14 +30,42 @@ signal dialogue_requested(speaker_name: String, lines: Array[String])
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
 @export var auto_launch_battle: bool = true
 @export var callout_font: Font
+@export_group("Pokémon Trainer Movement")
+@export_enum("auto", "stationary", "look_around", "patrol") var movement_mode: String = "auto"
+@export var patrol_distance_px: float = 26.0
+@export var patrol_speed_px: float = 28.0
+@export var look_interval_min: float = 2.0
+@export var look_interval_max: float = 3.6
+
+const MAJOR_TRAINER_SUBSTRINGS: Array = [
+	"warden", "champion", "councilor", "aurelius", "vespera",
+	"cynthia", "superboss", "syndicate_exec",
+]
+const MAJOR_TRAINER_TOKENS: Array = [
+	"rival", "vex", "sera", "korr", "kael", "boss", "red", "blue",
+	"steven", "lance", "volo", "alder", "ash",
+]
 
 var _sight_ray: RayCast2D = null
 var _char_sprite: BW2CharacterSprite = null
 var _is_challenging: bool = false
 var is_walking_up: bool = false
+var is_patrolling: bool = false
+var is_walking: bool = false
+var current_facing: Vector2 = Vector2.DOWN
 var beacon_rematch_active: bool = false
 var _beacon_trials_scale: int = 0
 var _beacon_cue: _BeaconRematchCue2D = null
+
+var _resolved_move_mode: String = "stationary"
+var _home_pos: Vector2 = Vector2.ZERO
+var _patrol_axis: Vector2 = Vector2.RIGHT
+var _patrol_dir_sign: float = 1.0
+var _move_pause_timer: float = 1.2
+var _move_rng := RandomNumberGenerator.new()
+var _look_dirs: Array[Vector2] = []
+var _look_idx: int = 0
+var _owner_zone: OverworldZone2D = null
 
 
 func _ready() -> void:
@@ -64,7 +92,214 @@ func _ready() -> void:
 		_char_sprite.set_character_role(get_resolved_archetype_id())
 		_char_sprite.set_facing_dir(facing_dir)
 	_ensure_sight_ray()
+	_init_pokemon_movement_behavior()
 	queue_redraw()
+
+
+static func _extract_alnum_tokens(raw_text: String) -> PackedStringArray:
+	var tokens := PackedStringArray()
+	var buf := ""
+	var low := raw_text.to_lower()
+	for i in range(low.length()):
+		var ch := low.unicode_at(i)
+		var is_alnum := (ch >= 97 and ch <= 122) or (ch >= 48 and ch <= 57)
+		if is_alnum:
+			buf += char(ch)
+		elif not buf.is_empty():
+			tokens.append(buf)
+			buf = ""
+	if not buf.is_empty():
+		tokens.append(buf)
+	return tokens
+
+
+func is_major_trainer() -> bool:
+	if is_apex_trial or not apex_trial_id.strip_edges().is_empty():
+		return true
+	var low := ("%s %s %s" % [trainer_id, display_name, name]).to_lower()
+	for kw in MAJOR_TRAINER_SUBSTRINGS:
+		if low.contains(kw):
+			return true
+	var toks := _extract_alnum_tokens(low)
+	for kw in MAJOR_TRAINER_TOKENS:
+		if toks.has(kw):
+			return true
+	return false
+
+
+func _find_owner_zone() -> OverworldZone2D:
+	var cur := get_parent()
+	while cur != null:
+		if cur is OverworldZone2D:
+			return cur as OverworldZone2D
+		cur = cur.get_parent()
+	return null
+
+
+func _is_inside_building_interior() -> bool:
+	var cur := get_parent()
+	while cur != null:
+		if cur is BuildingInterior:
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+func _init_pokemon_movement_behavior() -> void:
+	_home_pos = position
+	current_facing = _cardinal_dir(facing_dir)
+	facing_dir = current_facing
+	_owner_zone = _find_owner_zone()
+	_move_rng.seed = absi((trainer_id + display_name + name + str(int(position.x))).hash()) + 7919
+
+	if is_major_trainer():
+		_resolved_move_mode = "stationary"
+		return
+
+	var req := movement_mode.strip_edges().to_lower()
+	var in_interior := _is_inside_building_interior() or trainer_id.strip_edges().to_lower().begins_with("gym")
+	if req == "auto":
+		if in_interior:
+			# Inside Gyms: mix classic Pokémon Gym spinners & short safe vertical-aisle patrollers!
+			if position.x > 0.0:
+				_resolved_move_mode = "patrol"
+				patrol_distance_px = minf(patrol_distance_px, 20.0)
+				_patrol_axis = Vector2.DOWN
+			else:
+				_resolved_move_mode = "look_around"
+		else:
+			# Route Trainers: ~45% pace a short lane back-and-forth, ~55% rotate look-around!
+			_resolved_move_mode = "patrol" if (_move_rng.randi() % 100) < 45 else "look_around"
+			# Patrol perpendicular to initial sightline so they sweep across a classic Pokémon road lane
+			if absf(current_facing.x) > 0.5:
+				_patrol_axis = Vector2.DOWN
+			else:
+				_patrol_axis = Vector2.RIGHT
+	else:
+		_resolved_move_mode = req
+		_patrol_axis = Vector2.DOWN if absf(current_facing.x) > 0.5 else Vector2.RIGHT
+
+	# Build classic cardinal look sequence anchored on base facing direction
+	var base_d := current_facing
+	var left_d := Vector2(base_d.y, -base_d.x)
+	var right_d := Vector2(-base_d.y, base_d.x)
+	if in_interior:
+		_look_dirs = [base_d, Vector2.DOWN, base_d, Vector2.UP]
+	elif (_move_rng.randi() % 2) == 0:
+		_look_dirs = [base_d, left_d, -base_d, right_d]
+	else:
+		_look_dirs = [base_d, left_d, base_d, right_d]
+	_move_pause_timer = _move_rng.randf_range(0.9, look_interval_max)
+
+
+static func _cardinal_dir(v: Vector2) -> Vector2:
+	if v.length_squared() < 0.001:
+		return Vector2.DOWN
+	if absf(v.x) >= absf(v.y):
+		return Vector2.RIGHT if v.x >= 0.0 else Vector2.LEFT
+	return Vector2.DOWN if v.y >= 0.0 else Vector2.UP
+
+
+func _apply_facing(dir: Vector2) -> void:
+	var c := _cardinal_dir(dir)
+	facing_dir = c
+	current_facing = c
+	if is_instance_valid(_char_sprite):
+		_char_sprite.set_facing_dir(c)
+	_update_sight_ray()
+
+
+func _tick_pokemon_idle_movement(delta: float, player: OverworldPlayer) -> void:
+	if _resolved_move_mode == "stationary" or _is_challenging or not visible:
+		is_patrolling = false
+		is_walking = is_walking_up
+		return
+
+	var ui_paused: bool = (
+		(GameState != null and GameState.is_pause_menu_open)
+		or (MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open())
+		or (is_instance_valid(player) and player.movement_locked)
+	)
+	if ui_paused:
+		is_patrolling = false
+		is_walking = is_walking_up
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, is_walking, false, delta)
+		return
+
+	# Yield politely if player is standing right beside the trainer
+	var player_close := is_instance_valid(player) and global_position.distance_to(player.global_position) <= 34.0
+	if player_close:
+		is_patrolling = false
+		is_walking = is_walking_up
+		if is_defeated():
+			_apply_facing(player.global_position - global_position)
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, false, false, delta)
+		return
+
+	if _resolved_move_mode == "look_around":
+		is_patrolling = false
+		is_walking = is_walking_up
+		_move_pause_timer -= delta
+		if _move_pause_timer <= 0.0 and not _look_dirs.is_empty():
+			_look_idx = (_look_idx + 1) % _look_dirs.size()
+			_apply_facing(_look_dirs[_look_idx])
+			_move_pause_timer = _move_rng.randf_range(look_interval_min, look_interval_max)
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, false, false, delta)
+		return
+
+	if _resolved_move_mode == "patrol":
+		if _move_pause_timer > 0.0:
+			_move_pause_timer -= delta
+			is_patrolling = false
+			is_walking = is_walking_up
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+
+		var target := _home_pos + _patrol_axis * (_patrol_dir_sign * patrol_distance_px)
+		var diff := target - position
+		var dist := diff.length()
+		if dist <= 2.5:
+			position = target
+			_patrol_dir_sign = -_patrol_dir_sign
+			is_patrolling = false
+			is_walking = is_walking_up
+			# Pause at endpoint and look across the lane like classic Pokémon patrolling trainers!
+			var scan_dir := Vector2(-_patrol_axis.y, _patrol_axis.x)
+			if _is_inside_building_interior():
+				scan_dir = Vector2.LEFT if position.x > 0.0 else Vector2.RIGHT
+			_apply_facing(scan_dir)
+			_move_pause_timer = _move_rng.randf_range(1.4, 2.8)
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+
+		var step_dir := diff / maxf(0.001, dist)
+		var step_vec := step_dir * minf(dist, patrol_speed_px * delta)
+		var next_pos := position + step_vec
+
+		# Bulletproof collision & terrain check — never clips walls, benches, pedestals, water, or player!
+		var blocked := test_move(global_transform, step_vec)
+		if not blocked and is_instance_valid(_owner_zone):
+			blocked = _owner_zone.is_point_blocked_for_creature_spawn(next_pos, self, 4.0)
+		if blocked:
+			_patrol_dir_sign = -_patrol_dir_sign
+			is_patrolling = false
+			is_walking = is_walking_up
+			_move_pause_timer = _move_rng.randf_range(1.0, 2.0)
+			if is_instance_valid(_char_sprite):
+				_char_sprite.update_locomotion(current_facing, false, false, delta)
+			return
+
+		position = next_pos
+		is_patrolling = true
+		is_walking = true
+		_apply_facing(step_dir)
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, true, false, delta)
 
 
 func _draw() -> void:
@@ -221,12 +456,20 @@ func set_challenger_beacon_rematch(active: bool, trials_cleared: int = 0) -> voi
 	queue_redraw()
 
 
-func _physics_process(_delta: float) -> void:
-	if _is_challenging or is_defeated() or not visible:
+func _physics_process(delta: float) -> void:
+	if _is_challenging or not visible:
+		is_patrolling = false
+		is_walking = is_walking_up
+		current_facing = _cardinal_dir(facing_dir)
+		if is_instance_valid(_char_sprite):
+			_char_sprite.update_locomotion(current_facing, is_walking, false, delta)
+		return
+	var player := _find_overworld_player()
+	_tick_pokemon_idle_movement(delta, player)
+	if is_defeated():
 		return
 	_update_sight_ray()
 	# Primary corridor + close-quarters line-of-sight check (immune to thin-ray misses or prop snags)
-	var player := _find_overworld_player()
 	if is_instance_valid(player) and can_spot_player(player):
 		trigger_sight_challenge(player)
 		return
@@ -279,6 +522,10 @@ func trigger_sight_challenge(player: OverworldPlayer) -> void:
 
 func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 	_is_challenging = true
+	is_patrolling = false
+	is_walking = false
+	if is_instance_valid(_char_sprite):
+		_char_sprite.update_locomotion(current_facing, false, false, 0.0)
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
 		player.velocity = Vector2.ZERO
@@ -309,10 +556,16 @@ func _start_challenge_sequence(player: OverworldPlayer, walk_up: bool) -> void:
 				var dest := player.global_position - dir * stop_distance_px
 				var travel_time := clampf(global_position.distance_to(dest) / maxf(48.0, walk_speed), 0.14, 1.05)
 				is_walking_up = true
+				is_walking = true
+				if is_instance_valid(_char_sprite):
+					_char_sprite.update_locomotion(_cardinal_dir(facing_dir), true, false, 0.0)
 				var walk_tween := create_tween()
 				walk_tween.tween_property(self, "global_position", dest, travel_time)
 				await walk_tween.finished
 				is_walking_up = false
+				is_walking = false
+				if is_instance_valid(_char_sprite):
+					_char_sprite.update_locomotion(_cardinal_dir(facing_dir), false, false, 0.0)
 				var final_to_p := player.global_position - global_position
 				if final_to_p.length_squared() > 1.0:
 					var final_card := Vector2.RIGHT if absf(final_to_p.x) >= absf(final_to_p.y) and final_to_p.x > 0.0 else (Vector2.LEFT if absf(final_to_p.x) >= absf(final_to_p.y) else (Vector2.DOWN if final_to_p.y >= 0.0 else Vector2.UP))
