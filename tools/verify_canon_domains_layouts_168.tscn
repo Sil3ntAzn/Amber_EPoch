@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/verify_canon_domains_layouts_168.gd" id="1_v168"]
+
+[node name="VerifyCanonDomainsLayouts168" type="Node"]
+script = ExtResource("1_v168")
