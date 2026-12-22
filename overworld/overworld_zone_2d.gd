@@ -1806,10 +1806,10 @@ func _paint_rimwatch_camp_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ATLAS_TILE_ROAD)
 
-	# 1. Northern Battle Ridge Terrace & Ascent to Geyserwind Hall
-	paint_stone.call(20, 8, 31, 12)
-	paint_stone.call(24, 2, 27, 9)
-	paint_stone.call(24, 11, 27, 17)
+	# 1. Northern Battle Ridge Terrace (NW Battle Tower + Wide-Open Grand Ascent to Geyserwind Hall!)
+	paint_stone.call(12, 8, 22, 12)
+	paint_stone.call(15, 11, 20, 15)
+	paint_stone.call(23, 2, 28, 17)
 	# 2. Central Campfire Clearing & Wide Curved Horseshoe Ring Trail!
 	for ty in range(13, 31):
 		for tx in range(9, 43):

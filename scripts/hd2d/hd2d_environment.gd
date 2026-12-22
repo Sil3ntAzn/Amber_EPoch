@@ -240,19 +240,167 @@ static func build_world_env_and_sun(
 			fog_density = 0.0
 			env.adjustment_saturation = 0.94
 		"valencius_lab", "med_bay", "med_bay_2f", "residence_workshop", "tech_mart", "battle_dojo", \
-		"sparkcrag_guildhall", "bogstilt_apricorn_workshop", "apex_battle_colosseum", "hall_of_epochs", \
-		"paleo_lab", "fossil_nursery", "amber_arcade", "amber_preserve_lobby", \
-		"epoch_citadel_hub", "epoch_council_chamber", "apex_observatory", "obsidian_syndicate_hq":
+		"sparkcrag_guildhall", "bogstilt_apricorn_workshop", "apex_battle_colosseum", \
+		"paleo_lab", "fossil_nursery", "amber_arcade", "amber_preserve_lobby", "obsidian_syndicate_hq":
 			# Warm Sunlit HD-2D Pokémon Interior (warm parchment sunlight + soft interior bounce!)
 			sky_mat.sky_top_color = Color(0.26, 0.44, 0.66)
 			sky_mat.sky_horizon_color = Color(0.92, 0.84, 0.68)
 			sky_mat.ground_bottom_color = Color(0.14, 0.11, 0.09)
 			sky_mat.ground_horizon_color = Color(0.32, 0.26, 0.20)
 			sun_color = Color(1.0, 0.93, 0.80)
-			sun_energy = 1.20 if preset in ["valencius_lab", "paleo_lab", "apex_observatory", "epoch_citadel_hub"] else 1.12
+			sun_energy = 1.20 if preset in ["valencius_lab", "paleo_lab"] else 1.12
 			sun_rot_deg = Vector3(-42.0, -38.0, 0.0)
 			amb_color = Color(0.58, 0.53, 0.46)
 			amb_energy = 0.46
+			fog_density = 0.0
+			env.adjustment_saturation = 0.95
+		"epoch_citadel_hub":
+			# Monumental Pokémon League Courtyard Cathedral — dramatic twilight-indigo vault & warm amber key!
+			sky_mat.sky_top_color = Color(0.10, 0.14, 0.26)
+			sky_mat.sky_horizon_color = Color(0.36, 0.40, 0.56)
+			sky_mat.ground_bottom_color = Color(0.08, 0.10, 0.14)
+			sky_mat.ground_horizon_color = Color(0.20, 0.22, 0.30)
+			sun_color = Color(1.0, 0.92, 0.78)
+			sun_energy = 1.32
+			sun_rot_deg = Vector3(-46.0, -32.0, 0.0)
+			amb_color = Color(0.50, 0.56, 0.72)
+			amb_energy = 0.62
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 0.98
+		"epoch_council_kaelen", "trial_caldera":
+			# Blazing Molten Volcanic Forge Cathedral — warm basalt readability + dramatic magma glow!
+			sky_mat.sky_top_color = Color(0.16, 0.09, 0.10)
+			sky_mat.sky_horizon_color = Color(0.50, 0.24, 0.16)
+			sky_mat.ground_bottom_color = Color(0.12, 0.06, 0.05)
+			sky_mat.ground_horizon_color = Color(0.30, 0.16, 0.12)
+			sun_color = Color(1.0, 0.84, 0.62)
+			sun_energy = 1.36
+			sun_rot_deg = Vector3(-44.0, -30.0, 0.0)
+			amb_color = Color(0.64, 0.42, 0.36)
+			amb_energy = 0.60
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 1.00
+		"epoch_council_lyra", "trial_mire":
+			# Bioluminescent Twilight Canopy & Bayou Sanctuary — deep emerald-indigo shade + readable foliage!
+			sky_mat.sky_top_color = Color(0.08, 0.18, 0.20)
+			sky_mat.sky_horizon_color = Color(0.24, 0.46, 0.38)
+			sky_mat.ground_bottom_color = Color(0.06, 0.12, 0.10)
+			sky_mat.ground_horizon_color = Color(0.16, 0.28, 0.24)
+			sun_color = Color(0.90, 1.0, 0.90)
+			sun_energy = 1.24
+			sun_rot_deg = Vector3(-44.0, -34.0, 0.0)
+			amb_color = Color(0.38, 0.58, 0.50)
+			amb_energy = 0.58
+			fog_density = 0.0
+			env.adjustment_contrast = 1.10
+			env.adjustment_saturation = 0.98
+		"epoch_council_vance", "trial_volt":
+			# Dark Storm-Glass Electric Spire — crisp readable steel-slate architecture + electric accents!
+			sky_mat.sky_top_color = Color(0.08, 0.14, 0.28)
+			sky_mat.sky_horizon_color = Color(0.24, 0.38, 0.58)
+			sky_mat.ground_bottom_color = Color(0.06, 0.10, 0.18)
+			sky_mat.ground_horizon_color = Color(0.16, 0.24, 0.38)
+			sun_color = Color(0.92, 0.96, 1.0)
+			sun_energy = 1.32
+			sun_rot_deg = Vector3(-46.0, -36.0, 0.0)
+			amb_color = Color(0.46, 0.58, 0.78)
+			amb_energy = 0.62
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 1.00
+		"epoch_council_petra", "trial_dragon":
+			# Monumental Carved-Amber & Obsidian Dragon/Archon Vault — crisp sculpted stone + golden glow!
+			sky_mat.sky_top_color = Color(0.14, 0.12, 0.18)
+			sky_mat.sky_horizon_color = Color(0.44, 0.32, 0.22)
+			sky_mat.ground_bottom_color = Color(0.10, 0.08, 0.11)
+			sky_mat.ground_horizon_color = Color(0.26, 0.20, 0.16)
+			sun_color = Color(1.0, 0.90, 0.70)
+			sun_energy = 1.36
+			sun_rot_deg = Vector3(-44.0, -32.0, 0.0)
+			amb_color = Color(0.58, 0.50, 0.46)
+			amb_energy = 0.60
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 0.98
+		"epoch_council_chamber":
+			sky_mat.sky_top_color = Color(0.12, 0.14, 0.20)
+			sky_mat.sky_horizon_color = Color(0.36, 0.32, 0.28)
+			sky_mat.ground_bottom_color = Color(0.08, 0.08, 0.10)
+			sky_mat.ground_horizon_color = Color(0.22, 0.20, 0.18)
+			sun_color = Color(1.0, 0.92, 0.76)
+			sun_energy = 1.30
+			sun_rot_deg = Vector3(-44.0, -34.0, 0.0)
+			amb_color = Color(0.50, 0.50, 0.58)
+			amb_energy = 0.58
+			fog_density = 0.0
+			env.adjustment_saturation = 0.96
+		"apex_observatory":
+			# Starlit Storm-Glass Champion Cathedral (Sinnoh Cynthia x Unova Iris x Amber Epoch Golden Aurora!)
+			sky_mat.sky_top_color = Color(0.10, 0.13, 0.26)
+			sky_mat.sky_horizon_color = Color(0.48, 0.38, 0.44)
+			sky_mat.ground_bottom_color = Color(0.08, 0.09, 0.14)
+			sky_mat.ground_horizon_color = Color(0.24, 0.20, 0.28)
+			sun_color = Color(1.0, 0.92, 0.74)
+			sun_energy = 1.38
+			sun_rot_deg = Vector3(-40.0, -28.0, 0.0)
+			amb_color = Color(0.54, 0.56, 0.74)
+			amb_energy = 0.64
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 1.00
+		"hall_of_epochs":
+			# Sacred Pokémon Hall of Fame Sanctuary — rich dark marble serenity & golden Eternal Flame!
+			sky_mat.sky_top_color = Color(0.10, 0.12, 0.22)
+			sky_mat.sky_horizon_color = Color(0.40, 0.34, 0.28)
+			sky_mat.ground_bottom_color = Color(0.08, 0.08, 0.12)
+			sky_mat.ground_horizon_color = Color(0.24, 0.20, 0.18)
+			sun_color = Color(1.0, 0.92, 0.74)
+			sun_energy = 1.30
+			sun_rot_deg = Vector3(-46.0, -30.0, 0.0)
+			amb_color = Color(0.54, 0.50, 0.60)
+			amb_energy = 0.62
+			fog_density = 0.0
+			env.adjustment_contrast = 1.12
+			env.adjustment_saturation = 0.98
+		"trial_reef":
+			# Sunlit Crystal Lagoon Gym — crisp ocean-turquoise caustics + bright pearl-marble key!
+			sky_mat.sky_top_color = Color(0.12, 0.36, 0.58)
+			sky_mat.sky_horizon_color = Color(0.54, 0.84, 0.92)
+			sky_mat.ground_bottom_color = Color(0.08, 0.22, 0.34)
+			sky_mat.ground_horizon_color = Color(0.20, 0.48, 0.62)
+			sun_color = Color(0.94, 0.98, 1.0)
+			sun_energy = 1.28
+			sun_rot_deg = Vector3(-40.0, -32.0, 0.0)
+			amb_color = Color(0.42, 0.60, 0.72)
+			amb_energy = 0.44
+			fog_density = 0.0
+			env.adjustment_saturation = 0.96
+		"trial_glacier":
+			# Polar Aurora Crystal Ice Rink Gym — crisp arctic-blue skylight + warm amber hearth accent!
+			sky_mat.sky_top_color = Color(0.06, 0.14, 0.28)
+			sky_mat.sky_horizon_color = Color(0.32, 0.62, 0.78)
+			sky_mat.ground_bottom_color = Color(0.06, 0.12, 0.20)
+			sky_mat.ground_horizon_color = Color(0.18, 0.34, 0.48)
+			sun_color = Color(0.88, 0.96, 1.0)
+			sun_energy = 1.24
+			sun_rot_deg = Vector3(-42.0, -34.0, 0.0)
+			amb_color = Color(0.42, 0.58, 0.74)
+			amb_energy = 0.44
+			fog_density = 0.0
+			env.adjustment_saturation = 0.95
+		"trial_canopy":
+			# Sun-Dappled Glass Botanical Conservatory Gym — warm verdant sunlight + soft forest bounce!
+			sky_mat.sky_top_color = Color(0.18, 0.44, 0.56)
+			sky_mat.sky_horizon_color = Color(0.76, 0.88, 0.72)
+			sky_mat.ground_bottom_color = Color(0.12, 0.22, 0.14)
+			sky_mat.ground_horizon_color = Color(0.28, 0.44, 0.30)
+			sun_color = Color(1.0, 0.96, 0.80)
+			sun_energy = 1.28
+			sun_rot_deg = Vector3(-40.0, -34.0, 0.0)
+			amb_color = Color(0.44, 0.56, 0.44)
+			amb_energy = 0.44
 			fog_density = 0.0
 			env.adjustment_saturation = 0.95
 		"hidden_grotto", "amber_preserve_dome":

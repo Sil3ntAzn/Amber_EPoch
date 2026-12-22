@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tests/capture_gym_e4_champ_v1618_qc.gd" id="1"]
+
+[node name="CaptureGymE4ChampV1618QC" type="Node"]
+script = ExtResource("1")

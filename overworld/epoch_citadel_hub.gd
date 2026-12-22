@@ -55,6 +55,9 @@ const CHAMBER_SPECS: Array[Dictionary] = [
 
 var chamber_portals: Dictionary = {} # councilor_id -> _ChamberPortalNode
 var central_elevator: _CitadelElevatorNode = null
+var league_nurse_npc: Node2D = null
+var league_mart_npc: Node2D = null
+var league_guide_npc: Node2D = null
 
 var _hub_hud_layer: CanvasLayer = null
 var _status_banner_panel: PanelContainer = null
@@ -64,6 +67,8 @@ var _confirm_layer: CanvasLayer = null
 var _confirm_yes_btn: Button = null
 var _confirm_no_btn: Button = null
 var _portal_busy: bool = false
+var _citadel_dlg_layer: CanvasLayer = null
+var _citadel_shop: ShopPopup = null
 
 
 func _ready() -> void:
@@ -126,6 +131,42 @@ func _populate_preset_contents() -> void:
 	central_elevator.owner_hub = self
 	plaza.add_child(central_elevator)
 
+	# 3. Classic Pokémon League Reception Foyer: Pre-Gauntlet Med-Nurse, Quartermaster Mart & League Guide Clyde!
+	league_nurse_npc = _CitadelLobbyNPC.new()
+	league_nurse_npc.name = "CitadelLeagueNurse"
+	league_nurse_npc.npc_role = "nurse"
+	league_nurse_npc.owner_hub = self
+	league_nurse_npc.position = Vector2(-76.0, 96.0)
+	league_nurse_npc.set_meta("character_role", "med_nurse")
+	league_nurse_npc.set_meta("base_facing", Vector2.RIGHT)
+	plaza.add_child(league_nurse_npc)
+
+	league_mart_npc = _CitadelLobbyNPC.new()
+	league_mart_npc.name = "CitadelLeagueMart"
+	league_mart_npc.npc_role = "mart"
+	league_mart_npc.owner_hub = self
+	league_mart_npc.position = Vector2(76.0, 96.0)
+	league_mart_npc.set_meta("character_role", "mart_clerk")
+	league_mart_npc.set_meta("base_facing", Vector2.LEFT)
+	plaza.add_child(league_mart_npc)
+
+	league_guide_npc = _CitadelLobbyNPC.new()
+	league_guide_npc.name = "CitadelLeagueGuide"
+	league_guide_npc.npc_role = "guide"
+	league_guide_npc.owner_hub = self
+	league_guide_npc.position = Vector2(-128.0, 96.0)
+	league_guide_npc.set_meta("character_role", "trial_guide")
+	league_guide_npc.set_meta("base_facing", Vector2.RIGHT)
+	plaza.add_child(league_guide_npc)
+
+
+func _get_extra_diorama_refs() -> Dictionary:
+	var npcs: Array[Node] = []
+	for nd in [league_nurse_npc, league_mart_npc, league_guide_npc]:
+		if is_instance_valid(nd):
+			npcs.append(nd)
+	return { "assistants": npcs }
+
 
 func _build_citadel_hud() -> void:
 	_hub_hud_layer = CanvasLayer.new()
@@ -135,7 +176,7 @@ func _build_citadel_hud() -> void:
 
 	var top_right := MarginContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.offset_left = -210.0
+	top_right.offset_left = -182.0
 	top_right.offset_right = -8.0
 	top_right.offset_top = 8.0
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -166,15 +207,10 @@ func _build_citadel_hud() -> void:
 	toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	toast_panel.visible = false
-	var t_sb := StyleBoxFlat.new()
-	t_sb.bg_color = Color(0.06, 0.09, 0.16, 0.92)
-	t_sb.border_color = Color("#C89848")
-	t_sb.set_border_width_all(1)
-	t_sb.content_margin_left = 8.0
-	t_sb.content_margin_right = 8.0
-	t_sb.content_margin_top = 3.0
-	t_sb.content_margin_bottom = 3.0
-	toast_panel.add_theme_stylebox_override("panel", t_sb)
+	toast_panel.add_theme_stylebox_override(
+		"panel",
+		MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 3.0, 8.0, 3.0)
+	)
 	vbox.add_child(toast_panel)
 
 	_toast_label = Label.new()
@@ -227,6 +263,21 @@ func enter_chamber(councilor_id: String) -> bool:
 		return false
 	var key := councilor_id.strip_edges().to_lower()
 	if not chamber_portals.has(key):
+		return false
+
+	# Authentic Pokémon League 8-Emblem Gate Check (respects epoch_citadel_unlocked story flag!)
+	var emblems: int = GameState.get_cleared_trials_count() if GameState != null else 8
+	var league_ready: bool = (
+		emblems >= 8
+		or (GameState != null and (
+			bool(GameState.get_flag("epoch_citadel_unlocked", false))
+			or GameState.is_trial_cleared("trial_08_draka")
+			or GameState.citadel_run_active
+		))
+	)
+	if not league_ready:
+		BattleSFX.play_cue("cancel", self)
+		_show_toast("8 APEX EMBLEMS REQUIRED FOR EPOCH COUNCIL (%d / 8)" % emblems, Color(1.0, 0.46, 0.36))
 		return false
 
 	if GameState.is_councilor_cleared(key):
@@ -323,7 +374,8 @@ func _open_leave_confirmation(triggering_player: Node2D, do_scene_change: bool) 
 
 	var panel := PanelContainer.new()
 	panel.custom_minimum_size = Vector2(288.0, 0.0)
-	panel.add_theme_stylebox_override("panel", _make_style(Color(0.07, 0.09, 0.16, 0.98), Color(1.0, 0.56, 0.24), 2, 9))
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 9.0, 12.0, 9.0))
 	center.add_child(panel)
 
 	var vbox := VBoxContainer.new()
@@ -379,27 +431,94 @@ func cancel_leave_citadel(actor: Node2D = null) -> void:
 	_exit_grace_timer = 0.40
 
 
-func _make_style(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(bw)
-	sb.set_content_margin_all(pad)
-	return sb
-
-
-func _make_btn(text: String, bg: Color, border: Color) -> Button:
+func _make_btn(text: String, _bg: Color, border: Color) -> Button:
 	var btn := Button.new()
 	btn.text = text
+	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if pixel_font != null:
 		btn.add_theme_font_override("font", pixel_font)
-	btn.add_theme_font_size_override("font_size", 8)
-	btn.add_theme_stylebox_override("normal", _make_style(bg, border.darkened(0.20), 1, 4))
-	btn.add_theme_stylebox_override("hover", _make_style(bg.lightened(0.14), border, 2, 4))
-	btn.add_theme_stylebox_override("focus", _make_style(bg.lightened(0.18), Color(1.0, 0.88, 0.30), 2, 4))
-	btn.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0))
+	btn.add_theme_font_size_override("font_size", 7)
+	var is_danger := border.r > 0.8 and border.g < 0.6
+	btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze" if is_danger else "plaque_slate_row", 8.0, 4.0, 8.0, 4.0))
+	btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus" if is_danger else "plaque_slate_hover", 8.0, 4.0, 8.0, 4.0))
+	btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus" if is_danger else "plaque_amber_selected", 8.0, 4.0, 8.0, 4.0))
+	btn.add_theme_color_override("font_color", Color(0.98, 0.96, 0.90))
 	return btn
+
+
+func interact_league_nurse() -> void:
+	var run_active := GameState != null and (GameState.citadel_run_active or not GameState.citadel_cleared_councilors.is_empty())
+	if run_active:
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -2.0)
+		_show_citadel_dialogue(
+			"LEAGUE MED-NURSE",
+			PackedStringArray([
+				"The Epoch Council gauntlet is already underway!",
+				"Per Pokémon League protocol, full Med-Bay recovery is sealed between Councilors — rely on your Bag medicine until your challenge concludes!",
+			]),
+			"med_nurse"
+		)
+		return
+	if GameState != null:
+		GameState.heal_full_party(false)
+	if AudioManager != null:
+		AudioManager.play_jingle("heal_jingle")
+	else:
+		BattleSFX.play_cue("heal", self)
+	_show_toast("PARTY FULLY RESTORED FOR THE EPOCH COUNCIL!", Color(0.45, 0.98, 0.72))
+	_show_citadel_dialogue(
+		"LEAGUE MED-NURSE",
+		PackedStringArray([
+			"Welcome to the Epoch Citadel! Your partners are restored to full fighting strength.",
+			"Remember: once you step into your first Council chamber, full Med-Bay healing locks until the gauntlet ends. Good luck, challenger!",
+		]),
+		"med_nurse"
+	)
+
+
+func interact_league_mart() -> void:
+	if is_instance_valid(_citadel_shop):
+		return
+	if is_instance_valid(player):
+		player.set_movement_locked(true)
+	BattleSFX.play_cue("confirm", self)
+	var shop := ShopPopup.new()
+	shop.pixel_font = pixel_font
+	shop.shop_title = "EPOCH CITADEL QUARTERMASTER"
+	shop.closed.connect(func() -> void:
+		_citadel_shop = null
+		if is_instance_valid(player):
+			player.set_movement_locked(false)
+	)
+	_citadel_shop = shop
+	add_child(shop)
+
+
+func interact_league_guide() -> void:
+	var gift_flag := "citadel_league_guide_gift_claimed"
+	var already_claimed := GameState != null and bool(GameState.get_flag(gift_flag, false))
+	var lines := PackedStringArray()
+	if not already_claimed:
+		if GameState != null:
+			GameState.bag["full_restore"] = int(GameState.bag.get("full_restore", 0)) + 1
+			GameState.set_flag(gift_flag, true, false)
+		if AudioManager != null:
+			AudioManager.play_jingle("key_item")
+		lines.append("Yo, future Prime Sovereign! You made it all the way to the Epoch Citadel Plaza!")
+		lines.append("Take this complimentary Full Restore for the gauntlet ahead! (Placed in your Bag.)")
+	else:
+		lines.append("Stay sharp, future Prime Sovereign! Here's your Epoch Council dossier:")
+	lines.append("Challenge all 4 Councilors in ANY order — Kaelen (Triassic Fire), Lyra (Jurassic Canopy), Vance (Cretaceous Storm), and Petra (Tectonic Archon).")
+	lines.append("Heal with the Nurse on the left & stock up with the Quartermaster on the right BEFORE entering your first chamber. Beat all 4 to unlock the Central Storm-Glass Elevator to the Champion!")
+	_show_citadel_dialogue("LEAGUE GUIDE CLYDE", lines, "scientist")
+
+
+func _show_citadel_dialogue(speaker: String, lines: PackedStringArray, portrait_id: String = "") -> void:
+	if GagEncounterManager != null and GagEncounterManager.has_method("show_gag_dialogue"):
+		GagEncounterManager.show_gag_dialogue(speaker, lines, portrait_id, player)
+	elif not lines.is_empty():
+		_show_toast("%s: %s" % [speaker, lines[0]], Color(1.0, 0.90, 0.42))
 
 
 func _style_label(lbl: Label, sz: int, col: Color) -> void:
@@ -547,3 +666,30 @@ class _CitadelElevatorNode extends Area2D:
 		var f := ThemeDB.fallback_font
 		var txt := "APEX LIFT READY" if _unlocked else ("%d / %d CLEARED" % [_cleared_count, _total_count])
 		draw_string(f, Vector2(-42.0, 38.0), txt, HORIZONTAL_ALIGNMENT_CENTER, 84, 7, Color(0.45, 0.98, 1.0) if _unlocked else Color(0.84, 0.88, 0.94))
+
+
+class _CitadelLobbyNPC extends StaticBody2D:
+	var npc_role: String = "guide" # "nurse" | "mart" | "guide"
+	var owner_hub: EpochCitadelHub = null
+
+	func _ready() -> void:
+		collision_layer = 4
+		collision_mask = 0
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(14.0, 12.0)
+		col.shape = sh
+		add_child(col)
+
+	func interact(_player: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_hub):
+			return
+		match npc_role:
+			"nurse":
+				owner_hub.interact_league_nurse()
+			"mart":
+				owner_hub.interact_league_mart()
+			_:
+				owner_hub.interact_league_guide()

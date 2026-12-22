@@ -1,4 +1,4 @@
-[gd_scene load_steps=18 format=3]
+[gd_scene load_steps=21 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmbushItemBall2D.tscn" id="ambush_ball"]
@@ -14,6 +14,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/MedBay.tscn" id="pf_3"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/SupplyTent.tscn" id="pf_4"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/RouteCampfireCabin.tscn" id="pf_5"]
+[ext_resource type="Script" path="res://scripts/world/progression_gate.gd" id="gate"]
+[ext_resource type="Script" path="res://overworld/rival_vex_overworld_encounter.gd" id="rival_enc"]
 
 [sub_resource type="RectangleShape2D" id="Rect_Warp_0"]
 size = Vector2(24, 56)
@@ -21,6 +23,8 @@ size = Vector2(24, 56)
 size = Vector2(56, 24)
 [sub_resource type="RectangleShape2D" id="Rect_Warp_2"]
 size = Vector2(24, 56)
+[sub_resource type="RectangleShape2D" id="Rect_Gate_League"]
+size = Vector2(96, 16)
 
 [node name="RimwatchCamp" type="Node2D"]
 texture_filter = 1
@@ -106,14 +110,14 @@ target_habitat_id = "basalt_caldera"
 shape = SubResource("Rect_Warp_2")
 
 [node name="BattleTower" parent="YSortEntities" instance=ExtResource("pf_1")]
-position = Vector2(416, 136)
+position = Vector2(272, 136)
 building_id = "rimwatch_battle_tower"
 building_title = "KINDLE BATTLE TOWER"
 plaque_short_label = "BATTLE TOWER"
-interior_scene_path = "res://overworld/epoch_citadel_hub.tscn"
+interior_scene_path = "res://scenes/interiors/ApexBattleColosseum.tscn"
 
 [node name="BattleTowerSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(478, 142)
+position = Vector2(334, 142)
 z_index = 0
 script = ExtResource("lore")
 npc_id = "rimwatch_battle_tower_sign"
@@ -274,3 +278,35 @@ ambush_id = "r10_electrode"
 species_id = "electrode"
 level = 42
 habitat = "obsidian_badlands"
+
+[node name="GeyserwindLeague8EmblemGate" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(416, 56)
+script = ExtResource("gate")
+gate_id = "rimwatch_geyserwind_8_emblem_gate"
+required_flag = ""
+required_trials_count = 8
+blocked_message = "Halt! The Accord League Gate to Geyserwind Hall requires all 8 Apex Emblems!"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/GeyserwindLeague8EmblemGate"]
+shape = SubResource("Rect_Gate_League")
+
+[node name="LeagueBadgeInspector" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(368, 74)
+z_index = 0
+script = ExtResource("lore")
+npc_id = "rimwatch_league_badge_inspector"
+dialogue_id = "rimwatch_league_badge_inspector"
+npc_name = "League Inspector Hal"
+character_role_hint = "ranger"
+prop_style = "npc"
+enable_ambient_bark = false
+flag_override_dialogue = { "epoch_citadel_unlocked": ["All eight Apex Emblems verified—including Warden Draka's Apex Crest! Step proudly up the Imperial Colonnade into Geyserwind Hall!"], "is_prime_sovereign": ["Prime Sovereign! The Accord Gate stands permanently open in your honor—Geyserwind Hall welcomes your return anytime!"] }
+dialogue_by_act = { 1: ["Hold it, challenger! Only trainers carrying all 8 Kindle Isles Apex Emblems may ascend to Geyserwind Hall and face the Epoch Council!"], 2: ["Earn all 8 Apex Emblems—ending with Warden Draka in Drakeperch—then present them here at the Accord League Gate!"], 3: ["Check your emblems! Once you hold all 8 Apex Emblems, this Accord Gate unlocks straight into Geyserwind Hall!"] }
+
+[node name="RivalVexRimwatchDuel" type="Area2D" parent="YSortEntities"]
+position = Vector2(416, 140)
+script = ExtResource("rival_enc")
+encounter_mode = "rimwatch_pre_league"
+trigger_box_size = Vector2(148, 52)
+actor_home_pos = Vector2(452, 136)
+post_clear_pos = Vector2(452, 136)

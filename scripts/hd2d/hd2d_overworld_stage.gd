@@ -8471,23 +8471,50 @@ func _build_3d_progression_gate(gate: ProgressionGate) -> Node3D:
 	if col != null and col.shape is RectangleShape2D:
 		w_px = (col.shape as RectangleShape2D).size.x
 	var w_m := maxf(2.0, w_px * PX_TO_M)
-	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.32, 0.30, 0.36), Vector3(1.2, 1.2, 1.0), 0.88, true)
-	HD2DEnvironment.add_box(root, Vector3(0.42, 1.85, 0.42), Vector3(-w_m * 0.5, 0.92, 0.0), stone_mat, true)
-	HD2DEnvironment.add_box(root, Vector3(0.42, 1.85, 0.42), Vector3(w_m * 0.5, 0.92, 0.0), stone_mat, true)
+	var stone_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color(0.42, 0.38, 0.44), Vector3(1.2, 1.8, 1.0), 0.84, true)
+	var bronze_mat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#B6863E"), Vector3(1.0, 1.0, 1.0), 0.42, true)
+	var crystal_mat := StandardMaterial3D.new()
+	crystal_mat.albedo_color = Color("#FFD468")
+	crystal_mat.emission_enabled = true
+	crystal_mat.emission = Color("#FF9E2C")
+	crystal_mat.emission_energy_multiplier = 0.95
+	crystal_mat.roughness = 0.22
 
-	var bar := MeshInstance3D.new()
-	var bm := BoxMesh.new()
-	bm.size = Vector3(w_m, 0.95, 0.14)
-	bar.mesh = bm
-	bar.position = Vector3(0.0, 0.85, 0.0)
-	var bmat := StandardMaterial3D.new()
-	bmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bmat.albedo_color = Color(1.0, 0.62, 0.18, 0.48)
-	bmat.emission_enabled = true
-	bmat.emission = Color("#FF9428")
-	bmat.emission_energy_multiplier = 1.65
-	bar.material_override = bmat
-	root.add_child(bar)
+	for side_x: float in [-w_m * 0.5, w_m * 0.5]:
+		HD2DEnvironment.add_box(root, Vector3(0.56, 0.22, 0.56), Vector3(side_x, 0.11, 0.0), stone_mat, true)
+		HD2DEnvironment.add_box(root, Vector3(0.42, 1.65, 0.42), Vector3(side_x, 1.04, 0.0), stone_mat, true)
+		HD2DEnvironment.add_box(root, Vector3(0.52, 0.14, 0.52), Vector3(side_x, 1.92, 0.0), bronze_mat, true)
+		var gem := HD2DEnvironment.add_box(root, Vector3(0.24, 0.24, 0.24), Vector3(side_x, 2.16, 0.0), crystal_mat, false)
+		gem.rotation_degrees = Vector3(0.0, 45.0, 45.0)
+
+	# Sleek dual-rail amber energy bars + faint translucent shimmer + central Accord Lock Emblem!
+	var rail_mat := StandardMaterial3D.new()
+	rail_mat.albedo_color = Color("#FFCC66")
+	rail_mat.emission_enabled = true
+	rail_mat.emission = Color("#FF9428")
+	rail_mat.emission_energy_multiplier = 0.82
+	rail_mat.roughness = 0.20
+	for rail_y: float in [0.54, 1.18]:
+		HD2DEnvironment.add_box(root, Vector3(w_m - 0.36, 0.085, 0.085), Vector3(0.0, rail_y, 0.0), rail_mat, false)
+
+	var veil := MeshInstance3D.new()
+	var vm := BoxMesh.new()
+	vm.size = Vector3(w_m - 0.42, 0.56, 0.04)
+	veil.mesh = vm
+	veil.position = Vector3(0.0, 0.86, 0.0)
+	var vmat := StandardMaterial3D.new()
+	vmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	vmat.albedo_color = Color(1.0, 0.68, 0.22, 0.18)
+	vmat.emission_enabled = true
+	vmat.emission = Color("#FF9428")
+	vmat.emission_energy_multiplier = 0.42
+	veil.material_override = vmat
+	root.add_child(veil)
+
+	var lock_ring := HD2DEnvironment.add_box(root, Vector3(0.42, 0.42, 0.14), Vector3(0.0, 0.86, 0.0), bronze_mat, true)
+	lock_ring.rotation_degrees = Vector3(0.0, 0.0, 45.0)
+	var lock_core := HD2DEnvironment.add_box(root, Vector3(0.22, 0.22, 0.18), Vector3(0.0, 0.86, 0.0), crystal_mat, false)
+	lock_core.rotation_degrees = Vector3(0.0, 0.0, 45.0)
 	_synced_visibility_props.append({ "node2d": gate, "node3d": root })
 	return root
 

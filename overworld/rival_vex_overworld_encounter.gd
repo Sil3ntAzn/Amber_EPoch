@@ -26,8 +26,9 @@ signal encounter_completed(mode: String)
 const INPUT_LOCKOUT_SEC: float = 0.22
 const TRAINER_ID_BASALT_DEPARTURE: String = "rival_vex_basalt_departure"
 const TRAINER_ID_SPARKCRAG_REMATCH: String = "rival_vex_sparkcrag_rematch"
+const TRAINER_ID_RIMWATCH_PRE_LEAGUE: String = "rival_vex_rimwatch_pre_league"
 
-@export_enum("basalt_morning_greeting", "basalt_departure_battle", "sparkcrag_boulevard_rematch")
+@export_enum("basalt_morning_greeting", "basalt_departure_battle", "sparkcrag_boulevard_rematch", "rimwatch_pre_league")
 var encounter_mode: String = "basalt_morning_greeting"
 @export var trigger_box_size: Vector2 = Vector2(118.0, 52.0)
 @export var actor_home_pos: Vector2 = Vector2(226.0, 378.0)
@@ -166,6 +167,16 @@ func is_walkup_trigger_active() -> bool:
 			if GameState.is_trainer_defeated(TRAINER_ID_SPARKCRAG_REMATCH):
 				return false
 			return true
+		"rimwatch_pre_league":
+			if GameState.cleared_apex_trials.size() < 8 and not bool(GameState.get_flag("epoch_citadel_unlocked", false)):
+				return false
+			if GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false)):
+				return false
+			if bool(GameState.get_flag(StoryFlags.ACT3_VEX_RIMWATCH_FINAL_DUEL, false)):
+				return false
+			if GameState.is_trainer_defeated(TRAINER_ID_RIMWATCH_PRE_LEAGUE):
+				return false
+			return true
 	return false
 
 
@@ -245,6 +256,9 @@ func _is_player_in_unskippable_corridor(ppos: Vector2) -> bool:
 			var heading_east := (ppos.x >= 540.0 and ppos.y >= 190.0 and ppos.y <= 380.0)
 			var heading_north := (ppos.y <= 104.0 and ppos.x >= 300.0 and ppos.x <= 500.0)
 			return in_plaza or heading_east or heading_north
+		"rimwatch_pre_league":
+			# Seals the northern League Ascent approaching Geyserwind Hall's 8-Emblem Gate!
+			return ppos.x >= 344.0 and ppos.x <= 488.0 and ppos.y >= 80.0 and ppos.y <= 162.0
 	return false
 
 
@@ -477,11 +491,32 @@ func _build_encounter_lines() -> Array[Dictionary]:
 					"text": "See that black Obsidian Syndicate tower looming over Sparkcrag? This city belongs to Apex Trainers, not latecomers. Show me whether you belong in my era—right here on Grand Boulevard!",
 				},
 			]
+		"rimwatch_pre_league":
+			return [
+				{
+					"speaker": "Rival Vex",
+					"accent": Color("#FFB84D"),
+					"text": "There you are, %s. Eight Apex Emblems—and we actually tore down Vespera's Tri-Splicer together. Not bad for a Basalt Haven rookie." % p_name,
+				},
+				{
+					"speaker": "Rival Vex",
+					"accent": Color("#FF8E3C"),
+					"text": "Past that Accord Gate lies Geyserwind Hall, the four Epoch Councilors, and Grand Warden Aurelius. Before I march up there and claim the Prime Sovereign throne first, let's settle one last pre-League check right here!",
+				},
+			]
 	return []
 
 
 func _build_ambient_chat_lines() -> Array[Dictionary]:
 	var act := GameState.get_current_story_act() if (GameState != null and GameState.has_method("get_current_story_act")) else 1
+	if encounter_mode == "rimwatch_pre_league":
+		return [
+			{
+				"speaker": "Rival Vex",
+				"accent": Color("#FFB84D"),
+				"text": "Don't waste time dawdling at camp—heal at Expedition Med-Bay and meet me at the top of Geyserwind Hall!",
+			},
+		]
 	if encounter_mode == "sparkcrag_boulevard_rematch":
 		return [
 			{
@@ -521,6 +556,45 @@ func build_battle_context() -> Dictionary:
 	if GameState != null:
 		GameState.rival_starter_id = vex_sp
 		GameState.set_flag("rival_vex_starter", vex_sp, false)
+
+	if encounter_mode == "rimwatch_pre_league":
+		var evolved_map: Dictionary = { "kindlony": "pyrodon", "finnyx": "tidalyx", "cycylo": "verdalo" }
+		var ace_sp: String = str(evolved_map.get(vex_sp, "tidalyx"))
+		var specs: Array[Dictionary] = [
+			{ "species": "aerodactyl", "level": 62, "item": "focus_sash" },
+			{ "species": "cryodon",    "level": 63, "item": "assault_vest" },
+			{ "species": "fulgurops",  "level": 64, "item": "scope_lens" },
+			{ "species": "spinosurge", "level": 65, "item": "leftovers" },
+			{ "species": ace_sp,       "level": 66, "item": "sitrus_berry" },
+		]
+		var roster_pre: Array[Dictionary] = []
+		if GameState != null:
+			for sp_cfg in specs:
+				var m: Dictionary = GameState.create_creature(str(sp_cfg["species"]), int(sp_cfg["level"]))
+				m["moves"] = GameState.get_default_moves_for_level(str(sp_cfg["species"]), int(sp_cfg["level"]))
+				m["held_item"] = str(sp_cfg["item"])
+				roster_pre.append(m)
+		return {
+			"mode": "trainer",
+			"trainer_id": TRAINER_ID_RIMWATCH_PRE_LEAGUE,
+			"trainer_name": "Rival Vex",
+			"boss_id": "rival_vex",
+			"vex_counter_starter": vex_sp,
+			"ai_archetype": "tactical",
+			"party_roster": roster_pre,
+			"prize_money": 5200,
+			"is_doubles": false,
+			"battle_format": "singles_1v1",
+			"show_spectators": true,
+			"arena_mode": "natural",
+			"arena_theme": "volcanic",
+			"battle_bgm": "rival_battle",
+			"event_flag_to_set": StoryFlags.ACT3_VEX_RIMWATCH_FINAL_DUEL,
+			"no_story_side_effects": false,
+			"zone_id": "rimwatch_camp",
+			"habitat_id": "obsidian_peak",
+			"weather": GameState.current_overworld_weather if GameState != null else 0,
+		}
 
 	if encounter_mode == "sparkcrag_boulevard_rematch":
 		var roster2: Array[Dictionary] = GameState.get_rival_vex_roster(2) if GameState != null else []

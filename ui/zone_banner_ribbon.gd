@@ -351,6 +351,45 @@ static func get_elemental_crest_texture(element_name: String) -> ImageTexture:
 				"000000000",
 			])
 			pal = { "1": Color("#6E2212"), "2": Color("#E85826"), "3": Color("#F4A236"), "4": Color("#FFF0A6") }
+		"poison":
+			rows = PackedStringArray([
+				"001111100",
+				"012232210",
+				"123332221",
+				"122222221",
+				"011222110",
+				"001212100",
+				"000121000",
+				"000111000",
+				"000000000",
+			])
+			pal = { "1": Color("#381C4C"), "2": Color("#9A48DC"), "3": Color("#70F084") }
+		"ice":
+			rows = PackedStringArray([
+				"000010000",
+				"001020100",
+				"000131000",
+				"123343321",
+				"000131000",
+				"001020100",
+				"000010000",
+				"000000000",
+				"000000000",
+			])
+			pal = { "1": Color("#2E6E94"), "2": Color("#6AD8F8"), "3": Color("#B6F4FF"), "4": Color("#FFFFFF") }
+		"dragon":
+			rows = PackedStringArray([
+				"001000100",
+				"012101210",
+				"012313210",
+				"001343100",
+				"012343210",
+				"012232210",
+				"001222100",
+				"000111000",
+				"000000000",
+			])
+			pal = { "1": Color("#5C1C22"), "2": Color("#D83C38"), "3": Color("#F4B238"), "4": Color("#FFF4AA") }
 		"rift":
 			rows = PackedStringArray([
 				"000010000",

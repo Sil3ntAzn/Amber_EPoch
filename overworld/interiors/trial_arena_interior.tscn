@@ -1,8 +1,10 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene load_steps=3 format=3]
 
 [ext_resource type="PackedScene" path="res://overworld/building_interior.tscn" id="1_base"]
+[ext_resource type="Script" path="res://overworld/interiors/elemental_trial_gym.gd" id="2_script"]
 
 [node name="TrialArenaInterior" instance=ExtResource("1_base")]
+script = ExtResource("2_script")
 interior_preset = "trial_arena"
 allow_follower = true
 trial_gate_required_flag = "prof_valencia_intro_done"

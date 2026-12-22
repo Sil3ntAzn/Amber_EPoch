@@ -16,8 +16,8 @@ size = Vector2(56, 24)
 texture_filter = 1
 script = ExtResource("zone")
 zone_id = "geyserwind_hall"
-display_name = "Geyserwind Hall & The Worldhearth"
-subtitle = "Center Volcano Peak • Apex League Finale"
+display_name = "Geyserwind Hall"
+subtitle = "The Worldhearth Summit • Apex League Finale"
 era_theme = "Cretaceous"
 biome_palette = "volcanic_caldera"
 habitat_id = "obsidian_peak"
@@ -93,7 +93,7 @@ position = Vector2(132, 304)
 building_id = "worldhearth_accord_sanctum"
 building_title = "THE ACCORD SANCTUM"
 plaque_short_label = "ACCORD SANCTUM"
-interior_scene_path = "res://overworld/apex_observatory.tscn"
+interior_scene_path = "res://overworld/interiors/residence_workshop_interior.tscn"
 
 [node name="AccordSanctumSign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(188, 310)

@@ -398,10 +398,17 @@ func _on_talk_to_mom() -> void:
 		GameState.heal_full_party(false)
 		if AudioManager != null:
 			AudioManager.play_jingle("heal_jingle")
-		_show_dialogue("MOM", PackedStringArray([
-			"Welcome home! Let me fix a quick meal for you and your team...",
-			"All healed up and energized! Good luck with the Apex Trials!",
-		]), Callable(), "mom")
+		if GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false)):
+			var p_name := GameState.trainer_name if not GameState.trainer_name.is_empty() else "Sweetheart"
+			_show_dialogue("MOM", PackedStringArray([
+				"Welcome home, Prime Sovereign %s! I saw your Hall of Epochs ceremony on the Paleo-Broadcast and nearly cried!" % p_name,
+				"Sit down and let me cook up your team's favorite Triassic berry stew—all healed up! Prof. Von Valencius mentioned new islands and legends waiting whenever you're ready!",
+			]), Callable(), "mom")
+		else:
+			_show_dialogue("MOM", PackedStringArray([
+				"Welcome home! Let me fix a quick meal for you and your team...",
+				"All healed up and energized! Good luck with the Apex Trials!",
+			]), Callable(), "mom")
 	else:
 		_show_dialogue("MOM", PackedStringArray([
 			"Professor Von Valencius's Lab is just north of our house in Basalt Haven. Go claim your first partner!",

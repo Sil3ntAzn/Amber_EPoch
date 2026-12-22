@@ -37,6 +37,23 @@ func _ready() -> void:
 	accent_gold = Color("#FFBE3B")
 	allow_follower = true
 	super._ready()
+	_sync_dynamic_return_portal()
+
+
+func _sync_dynamic_return_portal() -> void:
+	if GameState == null or not GameState.has_last_building_exit():
+		return
+	var exit_scene := str(GameState.last_building_exit.get("scene_path", "")).strip_edges()
+	var exit_portal := get_node_or_null("Warps/ExitPortal")
+	if exit_portal == null or exit_scene.is_empty():
+		return
+	if exit_scene.contains("rimwatch_camp"):
+		exit_portal.set("target_scene_path", "res://scenes/overworld/rimwatch_camp.tscn")
+		exit_portal.set("target_zone_id", "rimwatch_camp")
+		exit_portal.set("target_spawn_id", "RimwatchCampSpawn")
+		exit_portal.set("zone_display_name", "RIMWATCH CAMP")
+		exit_portal.set("habitat_subtitle", "CALDERA RIM ENDGAME HUB")
+		exit_portal.set("target_habitat_id", "obsidian_peak")
 
 
 func _draw_room_architecture(canvas: CanvasItem, rect: Rect2, anim_time: float) -> void:

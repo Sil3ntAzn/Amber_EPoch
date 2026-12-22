@@ -880,8 +880,8 @@ func show_npc_reaction_banner(speaker: String, message: String, portrait_id: Str
 
 	var panel := PanelContainer.new()
 	panel.name = "GagNPCReactionBannerPanel"
-	panel.position = Vector2(16.0, 36.0)
-	panel.size = Vector2(352.0, 50.0)
+	panel.position = Vector2(16.0, 168.0)
+	panel.size = Vector2(352.0, 46.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(7, 5, true))

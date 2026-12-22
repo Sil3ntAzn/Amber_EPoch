@@ -199,11 +199,11 @@ func _build_chamber_hud() -> void:
 	vbox.add_child(panel)
 
 	_header_label = Label.new()
-	_header_label.text = "%s — %s" % [councilor_name.to_upper(), era_title.to_upper()]
+	_header_label.text = "SEALED · CHALLENGE COUNCILOR"
 	_header_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	if pixel_font != null:
 		_header_label.add_theme_font_override("font", pixel_font)
-	_header_label.add_theme_font_size_override("font_size", 8)
+	_header_label.add_theme_font_size_override("font_size", 7)
 	_header_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
 	panel.add_child(_header_label)
 
@@ -221,6 +221,13 @@ func _sync_door_lock_state() -> void:
 	_door_locked = not GameState.is_councilor_cleared(councilor_id)
 	if is_instance_valid(_lock_seal_visual):
 		_lock_seal_visual.set_locked(_door_locked, accent_color)
+	if is_instance_valid(_header_label):
+		if _door_locked:
+			_header_label.text = "SEALED · CHALLENGE COUNCILOR"
+			_header_label.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+		else:
+			_header_label.text = "CLEARED · RETURN CONDUIT OPEN"
+			_header_label.add_theme_color_override("font_color", Color(0.45, 0.98, 0.88))
 
 
 func is_door_locked() -> bool:

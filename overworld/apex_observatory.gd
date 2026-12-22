@@ -80,6 +80,7 @@ func _get_extra_diorama_refs() -> Dictionary:
 	if is_instance_valid(champion_vex_actor):
 		champion_vex_actor.set_meta("character_role", "rival")
 		champion_vex_actor.set_meta("base_facing", Vector2.DOWN)
+		champion_vex_actor.set_meta("hd2d_y_offset", 0.08)
 		npcs.append(champion_vex_actor)
 	return { "assistants": npcs }
 
@@ -157,13 +158,7 @@ func _build_dialogue_hud() -> void:
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_frame.custom_minimum_size = Vector2(44.0, 44.0)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
-	psb.border_color = Color(1.0, 0.82, 0.26)
-	psb.anti_aliasing = false
-	psb.set_border_width_all(1)
-	psb.set_content_margin_all(2)
-	_portrait_frame.add_theme_stylebox_override("panel", psb)
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_portrait_frame, 3.0)
 	hbox.add_child(_portrait_frame)
 
 	_portrait_rect = TextureRect.new()

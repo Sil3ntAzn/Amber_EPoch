@@ -1,6 +1,8 @@
 class_name BuildingInterior
 extends Node2D
 
+const GymArenas = preload("res://scripts/hd2d/hd2d_gym_arenas.gd")
+
 ## Standardized Gen 5 (Black 2 & White 2) Paleo-Tech interior base scene script.
 ## Handles obsidian void framing, automatic Camera2D room clamping, illuminated
 ## ExitPad restoration of GameState.last_building_exit, follower spawn/hide policy,
@@ -260,6 +262,24 @@ func _mount_interior_zone_ribbon() -> void:
 		title_txt = str(tprof.get("title", "KINDLE ISLES TRADING POST"))
 		sub_txt = str(tprof.get("subtitle", "TRADING POST & SUPPLIES"))
 
+	var ribbon_accent := ZoneBannerRibbon.DEFAULT_ACCENT
+	var gym_el := ""
+	if ribbon_key == "trial_arena":
+		var tprof := GymArenas.get_trial_profile(_resolve_active_trial_id())
+		title_txt = str(tprof.get("title", "APEX TRIAL ARENA"))
+		sub_txt = str(tprof.get("subtitle", "WARDEN TARO · ROCK / GROUND"))
+		gym_el = str(tprof.get("element", "rock"))
+		ribbon_accent = tprof.get("accent", ZoneBannerRibbon.DEFAULT_ACCENT) as Color
+	elif ribbon_key == "epoch_council_chamber":
+		var e_title: Variant = self.get("era_title")
+		if e_title != null and not str(e_title).strip_edges().is_empty():
+			sub_txt = str(e_title).strip_edges().to_upper()
+		if accent_color.a > 0.01:
+			ribbon_accent = accent_color
+	elif ribbon_key == "apex_observatory":
+		sub_txt = "PRIME SOVEREIGN CATHEDRAL"
+	elif ribbon_key == "epoch_citadel_hub":
+		sub_txt = "EPOCH COUNCIL SANCTUM"
 	if ribbon_key == "residence_workshop":
 		var rprof := _resolve_residence_profile()
 		if not str(rprof.get("title", "")).is_empty():
@@ -271,8 +291,7 @@ func _mount_interior_zone_ribbon() -> void:
 	var ribbon := ZoneBannerRibbon.new()
 	ribbon.name = "ZoneLocationRibbon"
 	root.add_child(ribbon)
-	var gym_el := "rock" if interior_preset.strip_edges().to_lower() == "trial_arena" else ""
-	ribbon.setup_banner(title_txt, sub_txt, ZoneBannerRibbon.DEFAULT_ACCENT, true, gym_el)
+	ribbon.setup_banner(title_txt, sub_txt, ribbon_accent, true, gym_el)
 
 	var hint_bar := ZoneBannerRibbon.create_control_hint_bar(
 		"[WASD] Move  •  [E] Interact  •  [ESC] Menu",
@@ -342,6 +361,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		"assistants": extra_npcs,
 		"poster_path": str(poster_info.get("path", "")),
 		"residence_theme": resolved_theme,
+		"trial_id": _resolve_active_trial_id(),
 	}
 	var extra_sub := _get_extra_diorama_refs()
 	for ek in extra_sub.keys():
@@ -1830,6 +1850,48 @@ const RESIDENCE_PROFILES: Dictionary = {
 			"A hearty pot of mountain stew crackles warmly for League challengers braving the caldera rim.",
 		],
 	},
+	# --- GEYSERWIND HALL · THE ACCORD SANCTUM (Monument to the Three Legendary Fossils) ---
+	"worldhearth_accord_sanctum": {
+		"theme": "dragon_citadel_keep",
+		"title": "THE ACCORD SANCTUM",
+		"subtitle": "MONUMENT OF THE THREE FOSSILS",
+		"resident_id": "worldhearth_archivist_tessa",
+		"resident_name": "High Archivist Tessa",
+		"character_role": "lys",
+		"resident_pos": Vector2(6.0, -28.0),
+		"resident_facing": Vector2.DOWN,
+		"dialogue_by_act": {
+			1: [
+				"Welcome to The Accord Sanctum—the quiet hall honoring the Three Legendary Fossils of Ignition, Conduit, and Extinction.",
+				"Only challengers who conquer all four Epoch Councilors inside Geyserwind Hall earn the right to ride the Storm-Glass Elevator to Apex Observatory!",
+			],
+			2: [
+				"Prepare well: Kaelen commands Triassic Fire, Lyra rules Jurassic Flora, Vance harnesses Cretaceous Tempest, and Petra wields Tectonic Rock.",
+				"Once you defeat all four Councilors in any order, the central elevator will rise to the Champion's Summit!",
+			],
+			3: [
+				"The Accord Sanctum rings with your triumph, Prime Sovereign! Both the Fusion Archipelago and the ancient Canon Domains now answer your call!",
+			],
+		},
+		"pet_species": "gildodon",
+		"pet_name": "Sanctum Gildodon",
+		"pet_pos": Vector2(-24.0, -14.0),
+		"pet_lines": [
+			"The ancient golden Gildodon bows its crested head respectfully before a challenger of Geyserwind Hall!",
+		],
+		"pickup_id": "accord_sanctum_blessing",
+		"pickup_item": "max_revive",
+		"pickup_qty": 1,
+		"bookshelf_title": "THE FIRST ACCORD CHRONICLE",
+		"bookshelf_lines": [
+			"Tablet I: 'When Ignition, Conduit, and Extinction walk in balance, the Kindle Isles endure beyond every asteroid.'",
+			"Tablet II: 'Challenge Kaelen, Lyra, Vance, and Petra inside Geyserwind Hall—no Med-Bay heals mid-gauntlet, so stock Full Restores!'",
+		],
+		"hearth_title": "ETERNAL ACCORD BRAZIER",
+		"hearth_lines": [
+			"Amber light flickers gently inside an obsidian bowl carved with Triassic, Jurassic, and Cretaceous crests.",
+		],
+	},
 	# --- ICONIC POKEMON-INSPIRED LANDMARK BUILDINGS (Radio Tower, Fan Club, Herb Shop, Tea House, Ribbon Syndicate, Battle Cafe) ---
 	"amberlink_radio_tower": {
 		"theme": "metropolis_office_tower",
@@ -2873,13 +2935,23 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	parent.add_child(browser)
 
 
+func _resolve_active_trial_id() -> String:
+	var local_tid := trial_id.strip_edges().to_lower()
+	if local_tid == "trial_01_taro":
+		return "trial_01_taro"
+	var active_tid: String = GameState.active_trial_id.strip_edges().to_lower() if GameState != null else ""
+	if not active_tid.is_empty():
+		return active_tid
+	return local_tid
+
+
 func _build_trial_arena_preset(parent: Node2D) -> void:
 	# 1. ProgressionGate Energy Barrier gating access to the Warden pedestal
 	var barrier := ProgressionGate.new()
 	barrier.name = "TrialEnergyBarrier"
-	var active_tid: String = GameState.active_trial_id.strip_edges().to_lower()
-	var effective_tid: String = active_tid if not active_tid.is_empty() else trial_id
+	var effective_tid: String = _resolve_active_trial_id()
 	var trial_meta: Dictionary = GameState.get_trial_data(effective_tid)
+	var tprof: Dictionary = GymArenas.get_trial_profile(effective_tid)
 	var trial_idx: int = 0
 	for i in range(GameState.APEX_TRIALS.size()):
 		if str(GameState.APEX_TRIALS[i].get("trial_id", "")) == str(trial_meta.get("trial_id", effective_tid)):
@@ -2895,7 +2967,7 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 	_attach_box_collider(barrier, Vector2(room_size.x - 40.0, 12.0))
 	var barrier_vis := _EnergyBarrierVisual.new()
 	barrier_vis.width = room_size.x - 40.0
-	barrier_vis.accent = trial_meta.get("emblem_color", accent_color) as Color
+	barrier_vis.accent = trial_meta.get("emblem_color", tprof.get("accent", accent_color)) as Color
 	barrier.add_child(barrier_vis)
 	parent.add_child(barrier)
 
@@ -2907,6 +2979,8 @@ func _build_trial_arena_preset(parent: Node2D) -> void:
 		warden.required_previous_trial_id = str(GameState.APEX_TRIALS[trial_idx - 1].get("trial_id", ""))
 	warden.pixel_font = pixel_font
 	warden.position = Vector2(0.0, -68.0)
+	warden.set_meta("character_role", str(tprof.get("warden_role", "warden_taro")))
+	warden.set_meta("hd2d_dais_y", float(tprof.get("dais_y", 0.44)))
 	parent.add_child(warden)
 
 

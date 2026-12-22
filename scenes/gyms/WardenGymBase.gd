@@ -24,6 +24,9 @@ signal gym_guide_gift_claimed(item_id: String)
 @export var guide_gift_display_name: String = "Amber Tonic"
 @export var guide_type_hint: String = "Water, Grass, and Fighting moves shatter Rock and Ground foes! Push the cracked basalt boulders onto the recessed Amber Plates to raise the stone bridges!"
 @export var prior_challengers: PackedStringArray = PackedStringArray(["Rival Vex"])
+@export var puzzle_progress_verb: String = "PLATES LOCKED"
+@export var puzzle_cleared_verb: String = "BRIDGES RAISED"
+@export var puzzle_total_switches: int = 3
 
 var gym_guide_npc: Node2D = null
 var trial_statues: Array[Node2D] = []
@@ -54,7 +57,7 @@ func _ready() -> void:
 	allow_follower = true
 	_load_persisted_puzzle_switches()
 	super._ready()
-	_refresh_gym_progress_pill(3)
+	_refresh_gym_progress_pill(puzzle_total_switches)
 	if WeatherManager != null:
 		WeatherManager.on_interior_entered()
 	call_deferred("trigger_overleveled_flex_check")
@@ -137,18 +140,19 @@ func _mount_interior_zone_ribbon() -> void:
 	_gym_progress_lbl.add_theme_font_size_override("font_size", 6)
 	_gym_progress_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	_gym_progress_pill.add_child(_gym_progress_lbl)
-	_refresh_gym_progress_pill(3)
+	_refresh_gym_progress_pill(puzzle_total_switches)
 
 
-func _refresh_gym_progress_pill(total_switches: int = 3) -> void:
+func _refresh_gym_progress_pill(total_switches: int = -1) -> void:
 	if not is_instance_valid(_gym_progress_lbl):
 		return
+	var target_n: int = total_switches if total_switches > 0 else maxi(1, puzzle_total_switches)
 	var solved := puzzle_switches_solved.size()
-	if solved >= total_switches:
-		_gym_progress_lbl.text = "★ BRIDGES RAISED (%d/%d)" % [solved, total_switches]
+	if solved >= target_n:
+		_gym_progress_lbl.text = "★ %s (%d/%d)" % [puzzle_cleared_verb, mini(solved, target_n), target_n]
 		_gym_progress_lbl.add_theme_color_override("font_color", Color("#76F0A4"))
 	else:
-		_gym_progress_lbl.text = "PLATES LOCKED: %d / %d" % [solved, total_switches]
+		_gym_progress_lbl.text = "%s: %d / %d" % [puzzle_progress_verb, solved, target_n]
 		_gym_progress_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 
 
@@ -314,7 +318,7 @@ func interact_trial_guide() -> void:
 		lines.append(guide_type_hint)
 	else:
 		lines.append("Keep pushing forward, %s! Remember: %s" % [p_name, guide_type_hint])
-		lines.append("If a basalt boulder ever gets wedged in a corner, press [R] or tap the Reset Pedestal to the east!")
+		lines.append("If you ever want to reset the Gym mechanism, press [R] or tap the Reset Pedestal to the east!")
 	open_gym_dialogue("TRIAL GUIDE CLYDE", lines, "scientist")
 
 

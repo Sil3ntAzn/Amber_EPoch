@@ -177,8 +177,12 @@ static func populate_zone_story_actors(zone: OverworldZone2D) -> int:
 			spawned += _populate_stormcrest_highlands(zone)
 		"kpg_central_spire":
 			spawned += _populate_drakeperch_summit(zone)
+		"drakeperch":
+			spawned += _populate_drakeperch_live(zone)
 		"epoch_citadel":
 			spawned += _populate_epoch_citadel_approach(zone)
+		"geyserwind_hall":
+			spawned += _populate_geyserwind_hall_live(zone)
 	return spawned
 
 
@@ -256,8 +260,30 @@ static func _add_story_trigger(
 static func _populate_basalt_haven(zone: OverworldZone2D) -> int:
 	# Rival Vex walk-up encounters (RivalVexMorningGreeting + StoryNPC_VexBasaltHaven) are
 	# mounted directly in scenes/overworld/basalt_haven.tscn so zero duplicate Vex sprites spawn!
-	var _z := zone
-	return 0
+	# Post-Champion Homecoming: Prof. Von Valencius greets the new Prime Sovereign right in front of his Lab!
+	if GameState == null or (not GameState.is_prime_sovereign and not bool(GameState.get_flag("champion_defeated", false))):
+		return 0
+	var count := 0
+	if _add_story_npc(
+		zone,
+		"StoryNPC_ValenciusHomecoming",
+		"Prof. Von Valencius",
+		"valencius",
+		Vector2(396.0, 286.0),
+		COLOR_VALENCIUS,
+		{
+			1: [
+				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
+				"Step inside my Lab whenever you're ready—our amber seismographs just detected the Fusion Archipelago ferry signal, sky breaches at Worldhearth Observatory, and 154 Canon Domains awakening!",
+			],
+			3: [
+				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
+				"Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary now answer your call!",
+			],
+		}
+	) != null:
+		count += 1
+	return count
 
 
 static func _populate_route_1(zone: OverworldZone2D) -> int:
@@ -648,6 +674,72 @@ static func _populate_epoch_citadel_approach(zone: OverworldZone2D) -> int:
 			4: [
 				"Prime Sovereign! Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary (including Megalo Tower's blinding prism signal!) now answer your call.",
 				"Oh—and return to my Basalt Haven Lab soon! My amber seismographs just logged an alien telepathic tremor beneath Basalt Chasm... and rumor says legends like Alder, Cynthia, and a scholar named Volo have arrived across the Isles!",
+			],
+		}
+	) != null:
+		count += 1
+	return count
+
+
+static func _populate_drakeperch_live(zone: OverworldZone2D) -> int:
+	var count := 0
+	if _add_story_npc(
+		zone,
+		"StoryNPC_AureliusDrakeperchLive",
+		"Grand Warden Aurelius",
+		"aurelius",
+		Vector2(416.0, 232.0),
+		COLOR_AURELIUS,
+		{
+			1: [
+				"Welcome to Drakeperch, young challenger. Conquer Warden Draka inside the Apex Arena to the northwest to claim your final Apex Emblem.",
+			],
+			2: [
+				"Warden Draka's Dragon & Steel vault tests every lesson from Basalt Haven to Cycad Spire. Claim her emblem, then march west to Rimwatch Camp.",
+			],
+			3: [
+				"Beyond Drakeperch lies Rimwatch Camp and Geyserwind Hall. Claim Warden Draka's eighth Apex Emblem and prove you are ready for the Epoch Council!",
+			],
+		},
+		{
+			"epoch_citadel_unlocked": [
+				"Eight Apex Emblems—magnificent! Cross west into Rimwatch Camp and present your emblems to Inspector Hal at the north Accord Gate. The Epoch Council awaits you in Geyserwind Hall!",
+			],
+			"is_prime_sovereign": [
+				"Prime Sovereign! Seeing you and Vex push each other past every limit has ushered in a brighter Epoch. Whenever you want a true rematch, find me in the Battle Dojo!",
+			],
+		}
+	) != null:
+		count += 1
+	return count
+
+
+static func _populate_geyserwind_hall_live(zone: OverworldZone2D) -> int:
+	var count := 0
+	if _add_story_npc(
+		zone,
+		"StoryNPC_ValenciusGeyserwind",
+		"Prof. Von Valencius",
+		"valencius",
+		Vector2(422.0, 336.0),
+		COLOR_VALENCIUS,
+		{
+			1: [
+				"You made it all the way to Geyserwind Hall! Four Epoch Councilors—Kaelen, Lyra, Vance, and Petra—stand inside the Apex League Chamber ahead.",
+				"Vex went through those doors twenty minutes ago. They looked calmer and more focused than I've ever seen them.",
+			],
+			2: [
+				"Heal at the East Summit Shrine and visit the West Accord Sanctum before stepping inside—once you challenge your first Councilor, the Med-Bay Nurse locks healing until your run finishes!",
+			],
+			3: [
+				"Four Epoch Councilors—Kaelen, Lyra, Vance, and Petra—stand between you and the Apex Observatory inside Geyserwind Hall.",
+				"Vex went through those doors twenty minutes ago. They looked calmer than I've ever seen them. Give them everything you've learned since Basalt Haven!",
+			],
+		},
+		{
+			"is_prime_sovereign": [
+				"Prime Sovereign! Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary (including Megalo Tower!) now answer your call!",
+				"Return to Basalt Haven soon—Mom and the whole village are waiting to celebrate, and legends like Cynthia, Red, Blue, Steven, Alder, and Volo now roam the Isles!",
 			],
 		}
 	) != null:

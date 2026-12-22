@@ -11,6 +11,7 @@ extends Node3D
 const PX_TO_M: float = 1.0 / 32.0
 const ORIGIN_2D: Vector2 = Vector2(192.0, 144.0)
 const ExtendedRooms = preload("res://scripts/hd2d/hd2d_extended_rooms.gd")
+const GymArenas = preload("res://scripts/hd2d/hd2d_gym_arenas.gd")
 
 var room_kind: String = "bedroom" # "bedroom" | "house_f1" | "valencius_lab" | "trial_arena" | "med_bay" | "residence_workshop"
 var camera: Camera3D = null
@@ -71,6 +72,11 @@ var _gym_conduit_mats: Dictionary = {} # plate_id -> StandardMaterial3D
 var _gym_torch_lights: Array[OmniLight3D] = []
 var _extended_anims: Array[Dictionary] = []
 var _extended_cam_spec: Dictionary = {}
+var _active_trial_id: String = ""
+var _is_elemental_gym: bool = false
+var _warden_dais_y: float = 0.74
+var _elemental_switch_3d: Dictionary = {} # sid -> { "mat", "light", "accent" }
+var _elemental_barrier_3d: Node3D = null
 
 static var _aquarium_shader: Shader = null
 
@@ -134,22 +140,38 @@ func setup_room(
 	_lab_pedestals_2d = extra_refs.get("pedestals", {}) as Dictionary
 	_lab_ref = extra_refs.get("lab_ref", null) as Node
 	_gym_ref = extra_refs.get("gym_ref", null) as Node
+	_active_trial_id = str(extra_refs.get("trial_id", "")).strip_edges().to_lower()
+	_is_elemental_gym = (kind == "trial_arena" and (bool(extra_refs.get("elemental_gym_mode", false)) or (_gym_ref == null and GymArenas.is_custom_elemental_gym(_active_trial_id))))
+	_elemental_switch_3d.clear()
+	_elemental_barrier_3d = null
+	_warden_dais_y = 0.74
+	var env_preset := kind
+	if _is_elemental_gym:
+		var tprof := GymArenas.get_trial_profile(_active_trial_id)
+		env_preset = str(tprof.get("env_preset", "trial_arena"))
+		_warden_dais_y = float(tprof.get("dais_y", 0.44))
+	elif kind == "epoch_council_chamber":
+		var cid := str(extra_refs.get("councilor_id", "kaelen")).strip_edges().to_lower()
+		env_preset = "epoch_council_" + cid
 	var gym_boulders_raw: Array = extra_refs.get("gym_boulders", []) as Array
 	var assistants_raw: Array = extra_refs.get("assistants", []) as Array
 	var ambient_creatures_raw: Array = extra_refs.get("ambient_creatures", []) as Array
 	var is_ext_room: bool = ExtendedRooms.is_extended_room(kind)
 	_origin_2d = Vector2.ZERO if (is_ext_room or kind in ["valencius_lab", "trial_arena", "med_bay", "med_bay_2f", "tech_mart", "battle_dojo", "residence_workshop"]) else ORIGIN_2D
-	_extended_cam_spec = ExtendedRooms.get_camera_spec(kind) if is_ext_room else {}
+	if is_ext_room:
+		_extended_cam_spec = ExtendedRooms.get_camera_spec(kind)
+	else:
+		_extended_cam_spec = {}
 
-	var focus_d: float = float(_extended_cam_spec.get("focus_d", 10.8)) if is_ext_room else (11.8 if kind in ["med_bay_2f", "battle_dojo"] else (11.4 if kind in ["trial_arena", "valencius_lab"] else (10.2 if kind in ["med_bay", "tech_mart"] else 9.2)))
-	HD2DEnvironment.build_world_env_and_sun(self, kind, focus_d)
+	var focus_d: float = float(_extended_cam_spec.get("focus_d", 10.8)) if not _extended_cam_spec.is_empty() else (11.8 if kind in ["med_bay_2f", "battle_dojo"] else (11.4 if kind in ["trial_arena", "valencius_lab"] else (10.2 if kind in ["med_bay", "tech_mart"] else 9.2)))
+	HD2DEnvironment.build_world_env_and_sun(self, env_preset, focus_d)
 
 	# Tilted HD-2D Diorama Camera framing the warm 2-story lab / Med-Bay / 2F Lounge / Dojo / Trading Post!
 	camera = Camera3D.new()
 	camera.name = "HD2DInteriorCamera"
-	camera.fov = float(_extended_cam_spec.get("fov", 37.0)) if is_ext_room else (38.0 if kind == "valencius_lab" else (37.0 if kind in ["med_bay_2f", "battle_dojo"] else (36.0 if kind in ["house_f1", "tech_mart"] else 34.0)))
+	camera.fov = float(_extended_cam_spec.get("fov", 37.0)) if not _extended_cam_spec.is_empty() else (38.0 if kind == "valencius_lab" else (37.0 if kind in ["med_bay_2f", "battle_dojo"] else (36.0 if kind in ["house_f1", "tech_mart"] else 34.0)))
 	var cam_init_pos := Vector3(0.0, 5.4, 7.6)
-	if is_ext_room:
+	if not _extended_cam_spec.is_empty():
 		cam_init_pos = Vector3(0.0, float(_extended_cam_spec.get("base_y", 6.0)), float(_extended_cam_spec.get("base_z", 9.2)))
 	elif kind == "house_f1":
 		cam_init_pos = Vector3(0.0, 5.85, 8.75)
@@ -170,7 +192,7 @@ func setup_room(
 	if PixelArtEnforcer != null:
 		PixelArtEnforcer.attach_gen5_pixel_outline_pass(self)
 	var init_look := Vector3(0.0, 0.50, -0.15)
-	if is_ext_room:
+	if not _extended_cam_spec.is_empty():
 		init_look = Vector3(0.0, float(_extended_cam_spec.get("look_y", 0.72)), -0.35)
 	elif kind == "valencius_lab":
 		init_look = Vector3(0.0, 1.42, -0.75)
@@ -193,7 +215,10 @@ func setup_room(
 			"valencius_lab":
 				_build_valencius_lab_diorama()
 			"trial_arena":
-				_build_trial_arena_diorama(gym_boulders_raw)
+				if _is_elemental_gym:
+					_extended_anims = GymArenas.build_elemental_gym(self, _active_trial_id)
+				else:
+					_build_trial_arena_diorama(gym_boulders_raw)
 			"med_bay":
 				_build_med_bay_diorama()
 			"med_bay_2f":
@@ -295,10 +320,13 @@ func setup_room(
 	if is_instance_valid(_warden_2d):
 		warden_billboard = HD2DSpriteBillboard.new()
 		warden_billboard.name = "HD2DTrialWarden"
-		if not warden_billboard.set_character_role("warden_taro", 1.32):
+		var w_role := str(_warden_2d.get_meta("character_role", "warden_taro")).strip_edges().to_lower()
+		if w_role.is_empty():
+			w_role = "warden_taro"
+		if not warden_billboard.set_character_role(w_role, 1.32):
 			warden_billboard.set_character_role("ace_trainer", 1.32)
 		var wp := _map_2d_to_3d(_warden_2d.position)
-		warden_billboard.position = Vector3(wp.x, 0.72 if kind == "trial_arena" else 0.0, wp.z)
+		warden_billboard.position = Vector3(wp.x, _warden_dais_y if kind == "trial_arena" else 0.0, wp.z)
 		warden_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(warden_billboard)
 
@@ -2462,7 +2490,10 @@ func _sync_actors(delta: float) -> void:
 		if room_kind == "valencius_lab":
 			p3.y = get_lab_elevation_y(_player_2d.position)
 		elif room_kind == "trial_arena":
-			p3.y = get_trial_arena_elevation_y(_player_2d.position)
+			if _is_elemental_gym:
+				p3.y = _get_elemental_gym_elevation_y(_player_2d.position)
+			else:
+				p3.y = get_trial_arena_elevation_y(_player_2d.position)
 		if _player_2d.is_sleeping:
 			p3.y += 0.28
 		elif _player_2d.is_sitting:
@@ -2494,7 +2525,7 @@ func _sync_actors(delta: float) -> void:
 			if show_e:
 				var t2 := (target_obj as Node2D).global_position
 				var t3 := _map_2d_to_3d(t2)
-				var base_y := get_lab_elevation_y(t2) if room_kind == "valencius_lab" else (get_trial_arena_elevation_y(t2) if room_kind == "trial_arena" else 0.0)
+				var base_y := get_lab_elevation_y(t2) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(t2) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(t2) if room_kind == "trial_arena" else 0.0))
 				_e_keycap_3d.position = Vector3(t3.x, base_y + 1.56 + sin(_anim_t * 5.0) * 0.07, t3.z)
 
 		if is_instance_valid(camera):
@@ -2504,12 +2535,12 @@ func _sync_actors(delta: float) -> void:
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.0, 0.0, 1.0)) if delta > 0.0 else target_cam
 				camera.look_at(Vector3(p3.x * 0.22, 1.48 + p3.y * 0.35, -0.75 + p3.z * 0.14), Vector3.UP)
 			elif room_kind == "trial_arena":
-				var cam_x := clampf(p3.x * 0.26, -1.4, 1.4)
-				var cam_y := 5.65 + p3.y * 0.55 + bz * 0.35
-				var cam_z := clampf(p3.z + 6.45, 0.25, 11.45) + bz
+				var cam_x := clampf(p3.x * 0.26, -1.65, 1.65)
+				var cam_y := 5.85 + p3.y * 0.55 + bz * 0.35
+				var cam_z := clampf(p3.z + 6.75, 0.35, 11.95) + bz
 				var target_cam := Vector3(cam_x, cam_y, cam_z)
 				camera.position = camera.position.lerp(target_cam, clampf(delta * 5.5, 0.0, 1.0)) if delta > 0.0 else target_cam
-				camera.look_at(Vector3(p3.x * 0.22, 0.52 + p3.y * 0.62, clampf(p3.z - 1.35, -5.85, 4.65)), Vector3.UP)
+				camera.look_at(Vector3(p3.x * 0.22, 0.56 + p3.y * 0.62, clampf(p3.z - 1.45, -5.85, 4.75)), Vector3.UP)
 			else:
 				var base_y := float(_extended_cam_spec.get("base_y", 5.85)) if not _extended_cam_spec.is_empty() else (6.7 if room_kind == "trial_arena" else (6.25 if room_kind in ["med_bay_2f", "battle_dojo"] else (5.85 if room_kind == "house_f1" else (5.55 if room_kind in ["med_bay", "tech_mart"] else 5.25))))
 				var base_z := float(_extended_cam_spec.get("base_z", 8.95)) if not _extended_cam_spec.is_empty() else (9.1 if room_kind == "trial_arena" else (9.75 if room_kind in ["med_bay_2f", "battle_dojo"] else (8.75 if room_kind in ["med_bay", "house_f1", "tech_mart"] else 7.65)))
@@ -2530,7 +2561,7 @@ func _sync_actors(delta: float) -> void:
 				if tex != null:
 					follower_billboard.set_creature_texture(tex, 1.08, false, true)
 			var f3 := _map_2d_to_3d(_follower_2d.position)
-			var elev := get_lab_elevation_y(_follower_2d.position) if room_kind == "valencius_lab" else (get_trial_arena_elevation_y(_follower_2d.position) if room_kind == "trial_arena" else 0.002)
+			var elev := get_lab_elevation_y(_follower_2d.position) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(_follower_2d.position) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(_follower_2d.position) if room_kind == "trial_arena" else 0.002))
 			var hop := absf(sin(_anim_t * 6.5)) * 0.08 if (_player_2d != null and _player_2d.velocity.length() > 6.0) else 0.0
 			follower_billboard.position = Vector3(f3.x, elev, f3.z)
 			follower_billboard.set_vertical_hop(hop)
@@ -2613,11 +2644,55 @@ func _sync_actors(delta: float) -> void:
 
 	if is_instance_valid(_warden_2d) and is_instance_valid(warden_billboard):
 		var w3 := _map_2d_to_3d(_warden_2d.position)
-		warden_billboard.position = Vector3(w3.x, 0.74 if room_kind == "trial_arena" else 0.0, w3.z)
+		warden_billboard.position = Vector3(w3.x, _warden_dais_y if room_kind == "trial_arena" else 0.0, w3.z)
 		if is_instance_valid(_player_2d):
 			var dw := (_player_2d.position - _warden_2d.position)
 			if dw.length_squared() > 1.0:
 				warden_billboard.set_facing_dir(dw.normalized())
+
+
+func register_elemental_switch_3d(switch_id: String, orb_mat: StandardMaterial3D, glow_light: OmniLight3D, accent_col: Color) -> void:
+	_elemental_switch_3d[switch_id.strip_edges().to_lower()] = {
+		"mat": orb_mat,
+		"light": glow_light,
+		"accent": accent_col,
+	}
+
+
+func register_elemental_barrier_3d(beam_root: Node3D) -> void:
+	_elemental_barrier_3d = beam_root
+
+
+func set_elemental_switch_lit(switch_id: String, is_lit: bool) -> void:
+	var key := switch_id.strip_edges().to_lower()
+	if not _elemental_switch_3d.has(key):
+		return
+	var rec: Dictionary = _elemental_switch_3d[key] as Dictionary
+	var mat := rec.get("mat") as StandardMaterial3D
+	var lgt := rec.get("light") as OmniLight3D
+	var acc: Color = rec.get("accent", Color("#F4B236")) as Color
+	if is_instance_valid(mat):
+		mat.albedo_color = Color("#74FA9E") if is_lit else acc.darkened(0.45)
+		mat.emission = Color("#64F898") if is_lit else acc
+		mat.emission_energy_multiplier = 0.85 if is_lit else 0.26
+	if is_instance_valid(lgt):
+		lgt.light_color = Color("#74FA9E") if is_lit else acc
+		lgt.light_energy = 1.25 if is_lit else 0.36
+
+
+func set_elemental_barrier_open(is_open: bool) -> void:
+	if is_instance_valid(_elemental_barrier_3d):
+		_elemental_barrier_3d.visible = not is_open
+
+
+func _get_elemental_gym_elevation_y(pos_2d: Vector2) -> float:
+	## Smoothly lifts player/follower up the Zone 3 Sanctum staircase onto the Warden's elevated terrace!
+	if pos_2d.y <= -132.0:
+		return _warden_dais_y
+	if pos_2d.y < -104.0:
+		var t := clampf((-104.0 - pos_2d.y) / 28.0, 0.0, 1.0)
+		return t * _warden_dais_y
+	return 0.0
 
 
 

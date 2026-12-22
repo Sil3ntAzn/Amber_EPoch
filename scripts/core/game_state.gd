@@ -15286,8 +15286,13 @@ func complete_champion_run(auto_save: bool = true) -> Dictionary:
 	set_flag("apex_league_cleared", true, false)
 	set_flag("citadel_cleared", true, false)
 	set_flag("epoch_council_cleared", true, false)
+	set_flag("geyserwind_hall_cleared", true, false)
+	set_flag("worldhearth_summit_cleared", true, false)
 	set_flag("act3_apex_cup_champion", true, false)
+	set_flag(StoryFlags.ACT3_CIRCUIT_COUNCIL_CLEARED, true, false)
 	set_flag(StoryFlags.EPOCH_COUNCIL_CLEARED, true, false)
+	if QuestManager != null and QuestManager.has_method("complete_quest"):
+		QuestManager.complete_quest("msq_act3_circuit_amphitheater", false)
 	if is_extinction_mode:
 		set_flag("trophy_extinction_survivor", true, false)
 	set_flag("primordial_shelf_unlocked", true, false)
