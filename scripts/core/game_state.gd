@@ -107,7 +107,9 @@ signal party_egg_ready_to_hatch(party_index: int, egg: Dictionary)
 
 # --- Constants ---
 const SAVE_SCHEMA_VERSION: int = 1
+const SAVE_SLOT_COUNT: int = 4
 const SAVE_PATH: String = "user://save_slot_0.json"
+const ACTIVE_SAVE_SLOT_PATH: String = "user://active_save_slot.txt"
 const LEGACY_SAVE_PATH: String = "user://amber_epoch_game_state.json"
 const CITADEL_COUNCILOR_IDS: Array[String] = ["kaelen", "lyra", "vance", "petra"]
 const PRESERVE_ERAS: Array[String] = ["Triassic", "Jurassic", "Cretaceous"]
@@ -3251,6 +3253,11 @@ var citadel_run_active: bool = false
 var citadel_cleared_councilors: Array[String] = [] # Transient: reset on blackout or leaving Citadel
 var is_prime_sovereign: bool = false
 var hall_of_epochs_records: Array[Dictionary] = [] # Persisted [{ "recorded_at_unix", "playtime_seconds", "is_extinction_mode", "party_snapshot" }]
+var active_save_slot: int = 0 # 0..3 -> user://save_slot_0.json .. save_slot_3.json
+var ng_plus_cycle: int = 0 # 0 = First Journey, 1 = NG+, 2 = NG+2, ...
+var ng_plus_scaled_challenge: bool = false # Optional +20% enemy level scaling per NG+ cycle
+var ng_plus_source_slot: int = -1
+var _reverse_evo_cache: Dictionary = {}
 
 # --- The Amber Preserve (Safari Zone) Transient Session State ---
 # Excluded from permanent save files so reloading inside the Preserve safely returns to Lobby.
@@ -3570,6 +3577,7 @@ var preferred_species_sprites: Dictionary = {}    # species_id or "<head>.<body>
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_load_persisted_active_save_slot()
 	PortedDexLoader.load_species_db(PortedDexLoader.DEFAULT_SPECIES_DB_PATH, true)
 	PortedDexLoader.load_fusion_manifest(PortedDexLoader.DEFAULT_FUSION_MANIFEST_PATH)
 	settings = TrainerSettings.to_dict()
@@ -3964,6 +3972,9 @@ func to_save_dict() -> Dictionary:
 		"trainer_gender": trainer_gender,
 		"is_extinction_mode": is_extinction_mode,
 		"ruleset_mode": ruleset_mode,
+		"ng_plus_cycle": maxi(0, ng_plus_cycle),
+		"ng_plus_scaled_challenge": ng_plus_scaled_challenge,
+		"ng_plus_source_slot": ng_plus_source_slot,
 		"player_starter_id": player_starter_id,
 		"rival_starter_id": rival_starter_id,
 		"last_saved_scene_path": last_saved_scene_path,
@@ -4182,6 +4193,9 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		is_extinction_mode = bool(data["is_extinction_mode"])
 	else:
 		ruleset_mode = "extinction" if str(data.get("ruleset_mode", "standard")).strip_edges().to_lower() == "extinction" else "standard"
+	ng_plus_cycle = maxi(0, int(data.get("ng_plus_cycle", 0)))
+	ng_plus_scaled_challenge = bool(data.get("ng_plus_scaled_challenge", false))
+	ng_plus_source_slot = int(data.get("ng_plus_source_slot", -1))
 	player_starter_id = str(data.get("player_starter_id", "")).strip_edges().to_lower()
 	rival_starter_id = str(data.get("rival_starter_id", "")).strip_edges().to_lower()
 	playtime_seconds = maxf(0.0, float(data.get("playtime_seconds", 0.0)))
@@ -4926,7 +4940,43 @@ func _try_read_valid_save_dict(path: String) -> Dictionary:
 	return {}
 
 
-func save_game(path: String = SAVE_PATH) -> bool:
+func get_save_slot_path(slot_idx: int) -> String:
+	return "user://save_slot_%d.json" % clampi(slot_idx, 0, SAVE_SLOT_COUNT - 1)
+
+
+func get_active_save_path() -> String:
+	return get_save_slot_path(active_save_slot)
+
+
+func _slot_index_from_path(path: String) -> int:
+	var clean := path.strip_edges()
+	for i in range(SAVE_SLOT_COUNT):
+		if clean == get_save_slot_path(i):
+			return i
+	return -1
+
+
+func _load_persisted_active_save_slot() -> void:
+	if FileAccess.file_exists(ACTIVE_SAVE_SLOT_PATH):
+		var raw := FileAccess.get_file_as_string(ACTIVE_SAVE_SLOT_PATH).strip_edges()
+		if raw.is_valid_int():
+			active_save_slot = clampi(int(raw), 0, SAVE_SLOT_COUNT - 1)
+
+
+func set_active_save_slot(slot_idx: int, persist: bool = true) -> void:
+	active_save_slot = clampi(slot_idx, 0, SAVE_SLOT_COUNT - 1)
+	if persist:
+		_atomic_write_text(ACTIVE_SAVE_SLOT_PATH, str(active_save_slot))
+
+
+func save_game(path: String = "") -> bool:
+	var target_path := path.strip_edges()
+	if target_path.is_empty():
+		target_path = get_active_save_path()
+	else:
+		var matched_slot := _slot_index_from_path(target_path)
+		if matched_slot >= 0:
+			set_active_save_slot(matched_slot, true)
 	if is_inside_tree() and get_tree() != null:
 		if get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
 			var cur_path := get_tree().current_scene.scene_file_path
@@ -4935,7 +4985,9 @@ func save_game(path: String = SAVE_PATH) -> bool:
 				and not cur_path.contains("title_screen")
 				and not cur_path.contains("cinematic_intro")
 				and not cur_path.contains("title_intro")
+				and not cur_path.contains("professor_intro")
 				and not cur_path.contains("arena_battle")
+				and not cur_path.contains("/tools/")
 			):
 				if cur_path.contains("amber_preserve_dome"):
 					last_saved_scene_path = "res://overworld/amber_preserve_lobby.tscn"
@@ -4955,27 +5007,30 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	sync_live_overworld_shiny_positions()
 	var payload: Dictionary = to_save_dict()
 	var json_str: String = JSON.stringify(payload, "\t")
-	if not _atomic_write_text(path, json_str):
-		push_warning("GameState: atomic save write failed for '%s'" % path)
+	if not _atomic_write_text(target_path, json_str):
+		push_warning("GameState: atomic save write failed for '%s'" % target_path)
 		return false
 
 	# Mirror verified valid save to .bak for automatic corruption recovery
-	var bak_path := get_backup_save_path(path)
+	var bak_path := get_backup_save_path(target_path)
 	_atomic_write_text(bak_path, json_str)
 
-	game_saved.emit(path)
+	game_saved.emit(target_path)
 	return true
 
 
-func load_game(path: String = SAVE_PATH) -> bool:
-	var candidates: Array[String] = [path]
-	var bak_path := get_backup_save_path(path)
+func load_game(path: String = "") -> bool:
+	var target_path := path.strip_edges()
+	if target_path.is_empty():
+		target_path = get_active_save_path()
+	var candidates: Array[String] = [target_path]
+	var bak_path := get_backup_save_path(target_path)
 	if not candidates.has(bak_path):
 		candidates.append(bak_path)
-	var alt_bak := path + ".bak"
+	var alt_bak := target_path + ".bak"
 	if not candidates.has(alt_bak):
 		candidates.append(alt_bak)
-	if path == SAVE_PATH and not candidates.has(LEGACY_SAVE_PATH):
+	if target_path == SAVE_PATH and not candidates.has(LEGACY_SAVE_PATH):
 		candidates.append(LEGACY_SAVE_PATH)
 
 	var loaded_dict: Dictionary = {}
@@ -4987,26 +5042,359 @@ func load_game(path: String = SAVE_PATH) -> bool:
 			break
 
 	if loaded_dict.is_empty():
-		if FileAccess.file_exists(path):
-			push_warning("GameState: save file is corrupted and no valid backup exists: %s" % path)
+		if FileAccess.file_exists(target_path):
+			push_warning("GameState: save file is corrupted and no valid backup exists: %s" % target_path)
 		return false
+
+	var matched_slot := _slot_index_from_path(target_path)
+	if matched_slot >= 0:
+		set_active_save_slot(matched_slot, true)
 
 	from_save_dict(loaded_dict)
 	# Self-heal primary save file if we recovered from .bak
-	if used_path != path and (used_path == bak_path or used_path == alt_bak):
-		_atomic_write_text(path, JSON.stringify(loaded_dict, "\t"))
+	if used_path != target_path and (used_path == bak_path or used_path == alt_bak):
+		_atomic_write_text(target_path, JSON.stringify(loaded_dict, "\t"))
 	game_loaded.emit(used_path)
 	return true
 
 
-func has_save_file(path: String = SAVE_PATH) -> bool:
-	if not _try_read_valid_save_dict(path).is_empty():
+func has_save_file(path: String = "") -> bool:
+	var target_path := path.strip_edges()
+	if target_path.is_empty():
+		target_path = get_active_save_path()
+	if not _try_read_valid_save_dict(target_path).is_empty():
 		return true
-	if not _try_read_valid_save_dict(get_backup_save_path(path)).is_empty():
+	if not _try_read_valid_save_dict(get_backup_save_path(target_path)).is_empty():
 		return true
-	if path == SAVE_PATH and not _try_read_valid_save_dict(LEGACY_SAVE_PATH).is_empty():
+	if target_path == SAVE_PATH and not _try_read_valid_save_dict(LEGACY_SAVE_PATH).is_empty():
 		return true
 	return false
+
+
+func has_any_save_slot() -> bool:
+	for i in range(SAVE_SLOT_COUNT):
+		if has_save_file(get_save_slot_path(i)):
+			return true
+	return false
+
+
+func delete_save_slot(slot_idx: int) -> bool:
+	var sp := get_save_slot_path(slot_idx)
+	var removed := false
+	var targets: Array[String] = [sp, get_backup_save_path(sp), sp + ".bak"]
+	if slot_idx == 0:
+		targets.append(LEGACY_SAVE_PATH)
+	for rm_p in targets:
+		if FileAccess.file_exists(rm_p):
+			if DirAccess.remove_absolute(ProjectSettings.globalize_path(rm_p)) == OK:
+				removed = true
+	return removed
+
+
+func copy_save_slot(from_slot: int, to_slot: int) -> bool:
+	var src_i := clampi(from_slot, 0, SAVE_SLOT_COUNT - 1)
+	var dst_i := clampi(to_slot, 0, SAVE_SLOT_COUNT - 1)
+	if src_i == dst_i:
+		return false
+	var src_p := get_save_slot_path(src_i)
+	var parsed := _try_read_valid_save_dict(src_p)
+	if parsed.is_empty():
+		parsed = _try_read_valid_save_dict(get_backup_save_path(src_p))
+	if parsed.is_empty() and src_i == 0:
+		parsed = _try_read_valid_save_dict(LEGACY_SAVE_PATH)
+	if parsed.is_empty():
+		return false
+	var dst_p := get_save_slot_path(dst_i)
+	var payload := JSON.stringify(parsed, "\t")
+	if not _atomic_write_text(dst_p, payload):
+		return false
+	_atomic_write_text(get_backup_save_path(dst_p), payload)
+	return true
+
+
+func get_all_save_slot_previews() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in range(SAVE_SLOT_COUNT):
+		var sp := get_save_slot_path(i)
+		var prev := get_save_preview(sp)
+		prev["slot_index"] = i
+		prev["slot_label"] = "SLOT %d" % (i + 1)
+		prev["save_path"] = sp
+		prev["is_active_slot"] = (i == active_save_slot)
+		out.append(prev)
+	return out
+
+
+func is_save_slot_ng_plus_eligible(slot_idx: int) -> bool:
+	var prev := get_save_preview(get_save_slot_path(slot_idx))
+	return bool(prev.get("ng_plus_eligible", false))
+
+
+func get_ng_plus_eligible_slots() -> Array[int]:
+	var out: Array[int] = []
+	for i in range(SAVE_SLOT_COUNT):
+		if is_save_slot_ng_plus_eligible(i):
+			out.append(i)
+	return out
+
+
+func has_any_ng_plus_eligible_slot() -> bool:
+	return not get_ng_plus_eligible_slots().is_empty()
+
+
+func get_ng_plus_scaled_level(base_level: int) -> int:
+	var lv := clampi(base_level, 1, MAX_LEVEL)
+	if ng_plus_cycle <= 0 or not ng_plus_scaled_challenge:
+		return lv
+	var mult := 1.0 + 0.20 * float(mini(ng_plus_cycle, 3))
+	return clampi(int(round(float(lv) * mult)), lv, MAX_LEVEL)
+
+
+func _ensure_reverse_evo_cache() -> void:
+	if not _reverse_evo_cache.is_empty():
+		return
+	for pre_k in SPECIES_EVOLUTIONS.keys():
+		var pre_id := str(pre_k).strip_edges().to_lower()
+		var ev: Variant = SPECIES_EVOLUTIONS[pre_k]
+		if ev is Dictionary:
+			var d := ev as Dictionary
+			var to_id := str(d.get("into", d.get("to_species", d.get("evolves_to", d.get("target_species_id", ""))))).strip_edges().to_lower()
+			if not to_id.is_empty() and not _reverse_evo_cache.has(to_id):
+				_reverse_evo_cache[to_id] = pre_id
+	for stone_k in EvolutionManager.STONE_EVOLUTIONS.keys():
+		var tbl: Variant = EvolutionManager.STONE_EVOLUTIONS[stone_k]
+		if tbl is Dictionary:
+			for from_k in (tbl as Dictionary).keys():
+				var from_id := str(from_k).strip_edges().to_lower()
+				var to_id := str((tbl as Dictionary)[from_k]).strip_edges().to_lower()
+				if not to_id.is_empty() and not _reverse_evo_cache.has(to_id):
+					_reverse_evo_cache[to_id] = from_id
+	for from_k in CampBondingUI.FRIENDSHIP_EVOLUTIONS.keys():
+		var rule: Variant = CampBondingUI.FRIENDSHIP_EVOLUTIONS[from_k]
+		if rule is Dictionary:
+			var from_id := str(from_k).strip_edges().to_lower()
+			for time_k in ["day", "night"]:
+				var to_id := str((rule as Dictionary).get(time_k, "")).strip_edges().to_lower()
+				if not to_id.is_empty() and not _reverse_evo_cache.has(to_id):
+					_reverse_evo_cache[to_id] = from_id
+	# Otter starter/line reverse chain
+	_reverse_evo_cache["otteride"] = "otterix"
+	_reverse_evo_cache["otternova"] = "otteride"
+	# Ambree 18 evolutions -> Ambree
+	for amb_k in AmbreeEvolutionDB.get_all_evolution_species_ids():
+		var ak := str(amb_k).strip_edges().to_lower()
+		if not ak.is_empty():
+			_reverse_evo_cache[ak] = AmbreeEvolutionDB.BASE_SPECIES_ID
+	# Ported Pokédex reverse evolution chains directly from GameState.ported_species_db
+	PortedDexLoader.ensure_loaded()
+	for raw_sp in ported_species_db.keys():
+		var sp_id := str(raw_sp).strip_edges().to_lower()
+		var entry_v: Variant = ported_species_db[raw_sp]
+		if not (entry_v is Dictionary):
+			continue
+		var entry := entry_v as Dictionary
+		var single_evo: Variant = entry.get("evolution", {})
+		if single_evo is Dictionary and not (single_evo as Dictionary).is_empty():
+			var sd := single_evo as Dictionary
+			var nxt := str(sd.get("into", sd.get("to_species", sd.get("evolves_to", sd.get("species_id", ""))))).strip_edges().to_lower()
+			if not nxt.is_empty() and not _reverse_evo_cache.has(nxt):
+				_reverse_evo_cache[nxt] = sp_id
+		var evs: Variant = entry.get("evolutions", entry.get("evolves_to", []))
+		if evs is Array:
+			for raw_ev in (evs as Array):
+				var nxt := ""
+				if raw_ev is Dictionary:
+					var rd := raw_ev as Dictionary
+					nxt = str(rd.get("into", rd.get("to_species", rd.get("species_id", rd.get("species", ""))))).strip_edges().to_lower()
+				elif raw_ev is String:
+					nxt = str(raw_ev).strip_edges().to_lower()
+				if not nxt.is_empty() and not _reverse_evo_cache.has(nxt):
+					_reverse_evo_cache[nxt] = sp_id
+
+
+func get_base_evolution_species(species_id: String) -> String:
+	## Walks backwards to Stage-1 base form (Pokémon Infinite Fusion NG+ style).
+	## Legendaries, Mythicals, Ultra Beasts, and standalone species remain themselves!
+	var cur := species_id.strip_edges().to_lower()
+	if cur.is_empty() or is_legendary_species(cur):
+		return cur
+	_ensure_reverse_evo_cache()
+	var visited := { cur: true }
+	for _hop in range(4):
+		if not _reverse_evo_cache.has(cur):
+			break
+		var pre := str(_reverse_evo_cache[cur])
+		if pre.is_empty() or visited.has(pre):
+			break
+		visited[pre] = true
+		cur = pre
+	return cur
+
+
+func devolve_creature_for_ng_plus(mon: Dictionary, target_level: int = 5) -> Dictionary:
+	## Reverts a carried-over creature to its Lv. 5 base evolutionary stage (Infinite Fusion NG+),
+	## preserving Shiny status, Fusion status, Nature, IVs, Ability, Nickname, Ball, Custom Sprite & Anomaly Variant!
+	var lv := clampi(target_level, 1, 20)
+	var is_sh := bool(mon.get("is_shiny", mon.get("shiny", false)))
+	var orig_nick := str(mon.get("nickname", "")).strip_edges()
+	var orig_ball := str(mon.get("caught_ball_id", "poke_ball"))
+	var orig_nature := str(mon.get("nature", ""))
+	var orig_ability := str(mon.get("ability", ""))
+	var orig_ivs: Dictionary = (mon.get("ivs", {}) as Dictionary).duplicate(true) if (mon.get("ivs") is Dictionary) else {}
+	var orig_anom := str(mon.get("anomaly_variant", ""))
+	var orig_ribbons: Array = (mon.get("ribbons", []) as Array).duplicate(true) if (mon.get("ribbons") is Array) else []
+	var orig_spr_key := str(mon.get("selected_sprite_key", ""))
+	var orig_fus_var := str(mon.get("fusion_sprite_variant", ""))
+
+	var out_mon: Dictionary = {}
+	if bool(mon.get("is_fused", false)):
+		var h_orig := str(mon.get("head_species_id", mon.get("head_id", mon.get("species_id", "kindlony")))).strip_edges().to_lower()
+		var b_orig := str(mon.get("body_species_id", mon.get("body_id", "finnyx"))).strip_edges().to_lower()
+		var h_base := get_base_evolution_species(h_orig)
+		var b_base := get_base_evolution_species(b_orig)
+		out_mon = PostgameEncounterManager.create_fused_creature(h_base, b_base, lv, is_sh, false)
+		if not orig_fus_var.is_empty():
+			out_mon["fusion_sprite_variant"] = orig_fus_var
+	else:
+		var sp_orig := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
+		var sp_base := get_base_evolution_species(sp_orig)
+		out_mon = create_creature(sp_base, lv, orig_nature)
+
+	if not orig_nick.is_empty():
+		out_mon["nickname"] = orig_nick
+	if not orig_ball.is_empty():
+		out_mon["caught_ball_id"] = orig_ball
+	if not orig_nature.is_empty():
+		out_mon["nature"] = orig_nature
+	if not orig_ability.is_empty():
+		out_mon["ability"] = orig_ability
+	if not orig_ivs.is_empty():
+		out_mon["ivs"] = orig_ivs
+	if not orig_anom.is_empty():
+		out_mon["anomaly_variant"] = orig_anom
+	if not orig_ribbons.is_empty():
+		out_mon["ribbons"] = orig_ribbons
+	if not orig_spr_key.is_empty() and str(out_mon.get("species_id", "")) == str(mon.get("species_id", "")):
+		out_mon["selected_sprite_key"] = orig_spr_key
+	out_mon["is_shiny"] = is_sh
+	out_mon["shiny"] = is_sh
+	out_mon["evs"] = { "hp": 0, "atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0 }
+	out_mon["ng_plus_inherited"] = true
+	_recalculate_member_stats(out_mon)
+	out_mon["hp"] = int(out_mon.get("max_hp", 20))
+	out_mon["current_hp"] = int(out_mon.get("max_hp", 20))
+	return out_mon
+
+
+func start_new_game_plus(
+	source_slot: int,
+	target_slot: int,
+	options: Dictionary = {},
+	mode_cfg: Dictionary = {}
+) -> Dictionary:
+	## Launches a Pokémon Infinite Fusion-style New Game+ cycle from a Champion-cleared save slot
+	## into target_slot (can overwrite the same slot OR branch into a separate slot!).
+	var src_i := clampi(source_slot, 0, SAVE_SLOT_COUNT - 1)
+	var dst_i := clampi(target_slot, 0, SAVE_SLOT_COUNT - 1)
+	var src_path := get_save_slot_path(src_i)
+	var raw_src := _try_read_valid_save_dict(src_path)
+	if raw_src.is_empty():
+		raw_src = _try_read_valid_save_dict(get_backup_save_path(src_path))
+	if raw_src.is_empty() and src_i == 0:
+		raw_src = _try_read_valid_save_dict(LEGACY_SAVE_PATH)
+	if raw_src.is_empty():
+		return { "ok": false, "reason": "source_save_missing" }
+
+	var src_data := _migrate_save_dict(raw_src)
+	var carry_pokemon: bool = bool(options.get("carry_pokemon", true))
+	var carry_dex: bool = bool(options.get("carry_dex", true))
+	var carry_unlocks: bool = bool(options.get("carry_unlocks", true))
+	var scaled_challenge: bool = bool(options.get("scaled_challenge", false))
+
+	var prev_cycle: int = maxi(0, int(src_data.get("ng_plus_cycle", 0)))
+	var next_cycle: int = prev_cycle + 1
+	var inherited_trainer_name := str(src_data.get("trainer_name", "SCOUT")).strip_edges()
+	var inherited_trainer_style := str(src_data.get("trainer_style", "scout_a")).strip_edges().to_lower()
+
+	# Gather devolved Lv. 5 collection from Party + AmberBox (Pokémon Infinite Fusion style!)
+	var inherited_box: Array[Dictionary] = []
+	if carry_pokemon:
+		for raw_arr_key in ["party", "amber_box"]:
+			var raw_list: Variant = src_data.get(raw_arr_key, [])
+			if raw_list is Array:
+				for raw_m in (raw_list as Array):
+					if raw_m is Dictionary:
+						var norm_m := _normalize_creature_dict(raw_m as Dictionary)
+						inherited_box.append(devolve_creature_for_ng_plus(norm_m, 5))
+
+	# Snapshot Dex, Sprites, Unlocks & Economy before fresh reset
+	var saved_paleodex: Dictionary = (src_data.get("paleodex", {}) as Dictionary).duplicate(true) if (src_data.get("paleodex") is Dictionary) else {}
+	var saved_fusion_dex: Dictionary = (src_data.get("fusion_dex_entries", {}) as Dictionary).duplicate(true) if (src_data.get("fusion_dex_entries") is Dictionary) else {}
+	var saved_anom_dex: Dictionary = (src_data.get("anomaly_dex", {}) as Dictionary).duplicate(true) if (src_data.get("anomaly_dex") is Dictionary) else {}
+	var saved_anom_troph: Dictionary = (src_data.get("anomaly_trophies", {}) as Dictionary).duplicate(true) if (src_data.get("anomaly_trophies") is Dictionary) else {}
+	var saved_pref_spr: Dictionary = (src_data.get("preferred_species_sprites", {}) as Dictionary).duplicate(true) if (src_data.get("preferred_species_sprites") is Dictionary) else {}
+	var saved_shiny_charm: bool = bool(src_data.get("has_shiny_charm", src_data.get("shiny_charm_awarded", false)))
+	var saved_wallet: int = maxi(1000, int(src_data.get("currency", src_data.get("wallet", 1000))))
+	var saved_bp: int = maxi(0, int(src_data.get("battle_points", 0)))
+	var saved_shards: int = maxi(0, int(src_data.get("relic_shards", 0)))
+	var saved_tokens: int = maxi(0, int(src_data.get("game_tokens", 0)))
+	var saved_wardrobe: Dictionary = (src_data.get("trainer_wardrobe", {}) as Dictionary).duplicate(true) if (src_data.get("trainer_wardrobe") is Dictionary) else {}
+	var saved_tms: Dictionary = (src_data.get("collected_tms", {}) as Dictionary).duplicate(true) if (src_data.get("collected_tms") is Dictionary) else {}
+	var saved_relics: Dictionary = (src_data.get("collected_relics", {}) as Dictionary).duplicate(true) if (src_data.get("collected_relics") is Dictionary) else {}
+	var saved_inf_splicers: bool = bool(src_data.get("infinite_resonance_splicers", false))
+	var saved_hof: Array = (src_data.get("hall_of_epochs_records", []) as Array).duplicate(true) if (src_data.get("hall_of_epochs_records") is Array) else []
+
+	# Fresh story reset (clears badges/story/trainers/legendaries & rolls a NEW guaranteed random Shiny Legendary!)
+	var dst_path := get_save_slot_path(dst_i)
+	set_active_save_slot(dst_i, true)
+	reset_for_new_game(false, dst_path)
+	if not mode_cfg.is_empty():
+		set_game_mode_config(mode_cfg, false)
+
+	if not inherited_trainer_name.is_empty():
+		trainer_name = inherited_trainer_name
+	if not inherited_trainer_style.is_empty():
+		trainer_style = inherited_trainer_style
+	ng_plus_cycle = next_cycle
+	ng_plus_scaled_challenge = scaled_challenge
+	ng_plus_source_slot = src_i
+
+	if carry_pokemon:
+		storage_box = inherited_box
+	if carry_dex:
+		paleodex = saved_paleodex
+		fusion_dex_entries = saved_fusion_dex
+		anomaly_dex = saved_anom_dex
+		anomaly_trophies = saved_anom_troph
+		preferred_species_sprites = saved_pref_spr
+		shiny_charm_awarded = saved_shiny_charm
+		if saved_shiny_charm:
+			bag["shiny_charm"] = 1
+	if carry_unlocks:
+		wallet = saved_wallet
+		battle_points = saved_bp
+		relic_shards = saved_shards
+		game_tokens = saved_tokens
+		trainer_wardrobe = saved_wardrobe
+		collected_tms = saved_tms
+		collected_relics = saved_relics
+		infinite_resonance_splicers = saved_inf_splicers
+		bag["dna_splicer"] = maxi(int(bag.get("dna_splicer", 0)), 3)
+		for raw_hof in saved_hof:
+			if raw_hof is Dictionary:
+				hall_of_epochs_records.append(raw_hof as Dictionary)
+
+	# Persist NG+ slot immediately so it shows right away on all Save Slot menus
+	save_game(dst_path)
+	return {
+		"ok": true,
+		"source_slot": src_i,
+		"target_slot": dst_i,
+		"ng_plus_cycle": ng_plus_cycle,
+		"carried_pokemon_count": inherited_box.size(),
+		"destined_shiny_legendary": get_destined_shiny_legendary(),
+		"scaled_challenge": ng_plus_scaled_challenge,
+	}
 
 
 func format_playtime(total_seconds: float) -> String:
@@ -5016,11 +5404,14 @@ func format_playtime(total_seconds: float) -> String:
 	return "%02d:%02d" % [hours, minutes]
 
 
-func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
-	var parsed_dict := _try_read_valid_save_dict(path)
+func get_save_preview(path: String = "") -> Dictionary:
+	var target_path := path.strip_edges()
+	if target_path.is_empty():
+		target_path = get_active_save_path()
+	var parsed_dict := _try_read_valid_save_dict(target_path)
 	if parsed_dict.is_empty():
-		parsed_dict = _try_read_valid_save_dict(get_backup_save_path(path))
-	if parsed_dict.is_empty() and path == SAVE_PATH:
+		parsed_dict = _try_read_valid_save_dict(get_backup_save_path(target_path))
+	if parsed_dict.is_empty() and target_path == SAVE_PATH:
 		parsed_dict = _try_read_valid_save_dict(LEGACY_SAVE_PATH)
 	if parsed_dict.is_empty():
 		return { "exists": false }
@@ -5068,6 +5459,14 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 
 	var is_sovereign := bool(data.get("is_prime_sovereign", false))
 	var fusion_unlocked := bool(data.get("fusion_region_unlocked", is_sovereign))
+	var raw_flags: Variant = data.get("flags", {})
+	var champ_flag: bool = (raw_flags is Dictionary and bool((raw_flags as Dictionary).get("champion_defeated", false)))
+	var hof_list: Variant = data.get("hall_of_epochs_records", [])
+	var has_hof: bool = (hof_list is Array and not (hof_list as Array).is_empty())
+	var ng_cycle: int = maxi(0, int(data.get("ng_plus_cycle", 0)))
+	var ng_eligible: bool = is_sovereign or champ_flag or has_hof or trials_arr.size() >= 8 or ng_cycle > 0
+	var box_arr: Variant = data.get("amber_box", [])
+	var box_cnt: int = (box_arr as Array).size() if box_arr is Array else 0
 	var resolved_zone_id := str(data.get("current_zone_id", "")).strip_edges().to_lower()
 	if resolved_zone_id.is_empty():
 		resolved_zone_id = scene_p.get_file().get_basename().strip_edges().to_lower()
@@ -5082,6 +5481,10 @@ func get_save_preview(path: String = SAVE_PATH) -> Dictionary:
 		"ruleset_mode": "extinction" if is_ext else "standard",
 		"is_prime_sovereign": is_sovereign,
 		"fusion_region_unlocked": fusion_unlocked,
+		"ng_plus_cycle": ng_cycle,
+		"ng_plus_scaled_challenge": bool(data.get("ng_plus_scaled_challenge", false)),
+		"ng_plus_eligible": ng_eligible,
+		"box_count": box_cnt,
 		"trials_cleared": trials_arr.size(),
 		"cleared_trials": trials_arr.size(),
 		"total_trials": APEX_TRIALS.size(),
@@ -5203,16 +5606,26 @@ func _clear_new_game_explicit_flags() -> void:
 	recent_fled_shiny_uid = ""
 
 
-func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_PATH) -> void:
+func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -> void:
 	# Note: Global TrainerSettings (user://trainer_settings.cfg) are intentionally preserved!
+	var target_path := path.strip_edges()
+	if target_path.is_empty():
+		target_path = get_active_save_path()
+	else:
+		var matched_slot := _slot_index_from_path(target_path)
+		if matched_slot >= 0:
+			set_active_save_slot(matched_slot, true)
 	EpochMedalManager.dismiss_active_toast()
 	if delete_existing_save:
-		for rm_p in [path, get_backup_save_path(path), path + ".bak"]:
+		for rm_p in [target_path, get_backup_save_path(target_path), target_path + ".bak"]:
 			if FileAccess.file_exists(rm_p):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(rm_p))
 	trainer_name = "SCOUT"
 	trainer_style = "scout_a"
 	ruleset_mode = "standard"
+	ng_plus_cycle = 0
+	ng_plus_scaled_challenge = false
+	ng_plus_source_slot = -1
 	game_mode = GameModeConfig.MODE_CLASSIC
 	game_mode_config = GameModeConfig.default_config()
 	challenger_beacon_steps = 0

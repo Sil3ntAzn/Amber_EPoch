@@ -140,8 +140,16 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	_selected_ruleset = "extinction" if GameState.is_extinction_mode else "standard"
+	if GameState.ng_plus_cycle > 0:
+		_selected_style_idx = 1 if GameState.trainer_gender == "female" else 0
 	_intro_audio_log.clear()
 	_ensure_structure()
+	if GameState.ng_plus_cycle > 0 and is_instance_valid(_name_input):
+		var carried_name := GameState.trainer_name.strip_edges()
+		if not carried_name.is_empty() and carried_name.to_upper() != "SCOUT":
+			_name_input.text = carried_name
+	_sync_trainer_id_preview()
 	# 1. Strict Audio Isolation: silence all stray/lingering channels & fade in Intro Theme (1.2s at -4 dB)
 	if AudioManager != null:
 		AudioManager.enter_isolated_intro_audio(1.2, -4.0)
@@ -1017,7 +1025,11 @@ func _begin_beat_6(chosen_name: String) -> void:
 	t.tween_property(_valencius, "modulate:a", 1.0, 0.32)
 	t.tween_property(_player_actor, "position:x", 248.0, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.chain().tween_callback(func() -> void:
-		_start_single_line(SCRIPT_BEAT_6_FMT % chosen_name, _execute_amber_iris_handoff)
+		var line6 := SCRIPT_BEAT_6_FMT % chosen_name
+		if GameState.ng_plus_cycle > 0:
+			var ng_lbl := ("New Game+%d" % GameState.ng_plus_cycle) if GameState.ng_plus_cycle > 1 else "New Game+"
+			line6 = "%s! Welcome back for %s! Your Lv.5 carried-over partners are resting safely in your AmberBox—visit my Lab to pick a fresh starter!" % [chosen_name, ng_lbl]
+		_start_single_line(line6, _execute_amber_iris_handoff)
 	)
 
 

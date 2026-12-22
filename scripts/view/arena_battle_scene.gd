@@ -3035,6 +3035,8 @@ func setup_enemy_battler(encounter_data: Dictionary) -> void:
 		is_shiny = GameState.roll_is_shiny(bonus_rolls, not shiny_locked)
 
 	var lv: int = int(encounter_data.get("level", -1))
+	if lv > 0 and GameState != null and GameState.has_method("get_ng_plus_scaled_level"):
+		lv = GameState.get_ng_plus_scaled_level(lv)
 	var hydrated: Dictionary = enemy_battler.load_species(species_id, is_shiny, lv, encounter_data)
 	hydrated["is_shiny"] = is_shiny
 	_active_enemy_dict = hydrated
@@ -3069,6 +3071,12 @@ func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: S
 	var hydrated: Dictionary = mon.duplicate(true)
 	var sp_id := str(hydrated.get("species_id", "cycylo")).to_lower()
 	var lv := clampi(int(hydrated.get("level", 5)), 1, GameState.MAX_LEVEL)
+	if GameState != null and GameState.ng_plus_cycle > 0 and GameState.ng_plus_scaled_challenge and not bool(hydrated.get("_ng_plus_scaled", false)):
+		lv = GameState.get_ng_plus_scaled_level(lv)
+		hydrated["level"] = lv
+		hydrated["_ng_plus_scaled"] = true
+		if hydrated.has("base_stats"):
+			GameState._recalculate_member_stats(hydrated)
 	if not hydrated.has("max_hp") or not hydrated.has("types"):
 		var base_mon := GameState.create_creature(sp_id, lv)
 		for k in base_mon.keys():

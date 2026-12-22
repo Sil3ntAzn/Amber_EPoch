@@ -12,9 +12,12 @@ extends CanvasLayer
 
 signal opened
 signal closed
+signal title_menu_requested(saved_before_exit: bool)
+signal save_slot_loaded(slot_index: int, target_scene: String)
 
 @export var toggle_action: String = "ui_cancel"
 @export var pixel_font: Font
+@export var perform_scene_transitions: bool = true
 
 var _is_open: bool = false
 var _mint_popup: MintItemPopup = null
@@ -31,7 +34,9 @@ var _mission_log_popup: MissionLogUI = null
 var _medals_popup: EpochMedalsPopup = null
 var _settings_popup: OptionsMenu = null
 var _camp_popup: CampBondingUI = null
+var _save_slots_popup: SaveSlotsModal = null
 var _trainer_card_layer: CanvasLayer = null
+var _title_confirm_layer: CanvasLayer = null
 var _dev_console: DevDebugConsole = null
 
 var _root_control: Control = null
@@ -140,7 +145,9 @@ func _has_blocking_subpopup() -> bool:
 		or is_instance_valid(_medals_popup)
 		or is_instance_valid(_settings_popup)
 		or is_instance_valid(_camp_popup)
+		or is_instance_valid(_save_slots_popup)
 		or is_instance_valid(_trainer_card_layer)
+		or is_instance_valid(_title_confirm_layer)
 		or TownNoticeBoard.is_any_open()
 		or (BugReporter != null and BugReporter.is_open())
 		or ((not _is_open) and MesozoicUIStyle != null and MesozoicUIStyle.get_active_modal_count() > 0)
@@ -162,7 +169,10 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if _has_blocking_subpopup():
-		if is_instance_valid(_trainer_card_layer) and event.is_action_pressed("ui_cancel"):
+		if is_instance_valid(_title_confirm_layer) and event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_title_confirm()
+		elif is_instance_valid(_trainer_card_layer) and event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			_close_trainer_card()
 		return
@@ -300,7 +310,11 @@ func close_menu() -> void:
 		_slide_tween.kill()
 	_close_party_popover()
 	_close_trainer_card()
+	_close_title_confirm()
 	_swap_source_idx = -1
+	if is_instance_valid(_save_slots_popup):
+		_save_slots_popup.queue_free()
+		_save_slots_popup = null
 	if is_instance_valid(_mint_popup):
 		_mint_popup.close()
 		_mint_popup = null
@@ -529,7 +543,7 @@ func _build_ui() -> void:
 		{ "id": "missions",     "label": "MISSIONS",     "icon": "missions",     "cb": Callable(self, "open_mission_log") },
 		{ "id": "camp",         "label": "SET UP CAMP",  "icon": "campfire",     "cb": Callable(self, "open_camp") },
 		{ "id": "trainer_card", "label": "TRAINER CARD", "icon": "trainer_card", "cb": Callable(self, "open_trainer_card") },
-		{ "id": "save_game",    "label": "SAVE GAME",    "icon": "save",         "cb": Callable(self, "_quick_save_game") },
+		{ "id": "save_game",    "label": "SAVE / LOAD",  "icon": "save",         "cb": Callable(self, "open_save_slots_modal") },
 		{ "id": "options",      "label": "OPTIONS",      "icon": "options",      "cb": Callable(self, "open_settings") },
 	]
 	var sb_cmd_norm := MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 3, 2, 2)
@@ -616,23 +630,43 @@ func _build_ui() -> void:
 		_drawer_buttons.append(btn)
 		btn_controls.append(btn)
 
-	# Compact centered crimson-bronze RETURN button inside the command drawer
-	var ret_center := CenterContainer.new()
-	ret_center.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	right_vb.add_child(ret_center)
+	# Compact dual bottom row: crimson-bronze TITLE MENU + bronze BACK [ESC]
+	var bottom_row := HBoxContainer.new()
+	bottom_row.name = "DrawerBottomActionRow"
+	bottom_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	bottom_row.add_theme_constant_override("separation", 3)
+	right_vb.add_child(bottom_row)
+
+	var title_btn := Button.new()
+	title_btn.name = "DrawerBtn_title_menu"
+	title_btn.text = "TITLE MENU"
+	title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_btn.custom_minimum_size = Vector2(54.0, 14.0)
+	title_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(title_btn, pixel_font, 5, false, true)
+	title_btn.pressed.connect(open_return_to_title_confirm)
+	title_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
+	bottom_row.add_child(title_btn)
 
 	var ret_btn := Button.new()
 	ret_btn.name = "DrawerBtn_return"
-	ret_btn.text = "RETURN [ESC]"
-	ret_btn.custom_minimum_size = Vector2(92.0, 14.0)
+	ret_btn.text = "BACK [ESC]"
+	ret_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ret_btn.custom_minimum_size = Vector2(54.0, 14.0)
 	ret_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.style_bronze_button(ret_btn, pixel_font, 5, false, true)
+	MesozoicUIStyle.style_bronze_button(ret_btn, pixel_font, 5, false, false)
 	ret_btn.pressed.connect(close_menu)
-	ret_center.add_child(ret_btn)
-	btn_controls.append(ret_btn)
+	ret_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
+	bottom_row.add_child(ret_btn)
+	btn_controls.append(title_btn)
 
 	UIFocusHelper.ensure_focus_mode_all(btn_controls)
+	UIFocusHelper.ensure_focus_mode_all([ret_btn])
 	UIFocusHelper.wire_vertical_list(btn_controls, true)
+	title_btn.focus_neighbor_right = title_btn.get_path_to(ret_btn)
+	ret_btn.focus_neighbor_left = ret_btn.get_path_to(title_btn)
+	ret_btn.focus_neighbor_top = ret_btn.get_path_to(_drawer_buttons[_drawer_buttons.size() - 1])
+	ret_btn.focus_neighbor_bottom = ret_btn.get_path_to(_drawer_buttons[0])
 
 	# 4. INTEGRATED BEVELED DARK-BASALT FOOTER CONTROL BAR
 	_footer_panel = PanelContainer.new()
@@ -726,7 +760,10 @@ func _refresh_header() -> void:
 		var tn := str(GameState.trainer_name).strip_edges().to_upper()
 		if tn.is_empty() or tn == "SCOUT":
 			tn = "AURORA"
-		_trainer_name_lbl.text = tn.left(10)
+		var slot_tag := "S%d" % (clampi(GameState.active_save_slot, 0, GameState.SAVE_SLOT_COUNT - 1) + 1)
+		if GameState.ng_plus_cycle > 0:
+			slot_tag += "★"
+		_trainer_name_lbl.text = "%s · %s" % [tn.left(7), slot_tag]
 	if is_instance_valid(_wallet_label):
 		_wallet_label.text = _format_credits(GameState.wallet)
 	if is_instance_valid(_dex_label):
@@ -1273,9 +1310,170 @@ func _quick_save_game() -> void:
 	if GameState.save_game():
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.0, -1.0)
-		_set_footer_status("★ GAME SAVED!")
+		_set_footer_status("★ SAVED TO SLOT %d!" % (GameState.active_save_slot + 1))
 	else:
 		_set_footer_status("Save failed.")
+
+
+func open_save_slots_modal() -> SaveSlotsModal:
+	if is_instance_valid(_save_slots_popup):
+		return _save_slots_popup
+	_close_party_popover()
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("confirm")
+	var modal := SaveSlotsModal.new()
+	modal.configure("pause_save_load", GameState.active_save_slot)
+	modal.slot_saved.connect(func(slot_idx: int) -> void:
+		_refresh_header()
+		_set_footer_status("★ SAVED TO SLOT %d!" % (slot_idx + 1))
+	)
+	modal.load_slot_requested.connect(_on_load_slot_from_pause)
+	modal.closed.connect(func() -> void:
+		_save_slots_popup = null
+		_refresh_header()
+		var save_btn := _root_control.find_child("DrawerBtn_save_game", true, false) as Button if is_instance_valid(_root_control) else null
+		if is_instance_valid(save_btn):
+			save_btn.grab_focus()
+	)
+	_save_slots_popup = modal
+	add_child(modal)
+	return modal
+
+
+func _on_load_slot_from_pause(slot_idx: int) -> void:
+	_save_slots_popup = null
+	var path := GameState.get_save_slot_path(slot_idx)
+	if not GameState.load_game(path):
+		_set_footer_status("Could not load Slot %d." % (slot_idx + 1))
+		return
+	var target_scene := GameState.last_saved_scene_path
+	if target_scene.is_empty():
+		target_scene = "res://scenes/overworld/basalt_haven.tscn"
+	if not GameState.last_saved_position.is_zero_approx():
+		GameState.snapshot_overworld_return_state(target_scene, GameState.last_saved_position, Vector2.DOWN)
+	close_menu()
+	save_slot_loaded.emit(slot_idx, target_scene)
+	if perform_scene_transitions:
+		await GameState.transition_to_scene(target_scene, "", 0.26)
+
+
+func open_return_to_title_confirm() -> CanvasLayer:
+	if is_instance_valid(_title_confirm_layer):
+		return _title_confirm_layer
+	_close_party_popover()
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("confirm")
+
+	var cl := CanvasLayer.new()
+	cl.name = "ReturnToTitleConfirmPopup"
+	cl.layer = 92
+	cl.process_mode = Node.PROCESS_MODE_ALWAYS
+	add_child(cl)
+	_title_confirm_layer = cl
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	root.mouse_filter = Control.MOUSE_FILTER_STOP
+	cl.add_child(root)
+
+	MesozoicUIStyle.attach_modal_scrim(root, cl, 0.72)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.name = "ReturnToTitleFrame"
+	panel.custom_minimum_size = Vector2(256.0, 96.0)
+	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 9.0, 10.0, 9.0))
+	center.add_child(panel)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	panel.add_child(vb)
+
+	var hdr := PanelContainer.new()
+	hdr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 8.0, 2.5, 8.0, 2.5))
+	vb.add_child(hdr)
+
+	var title_lbl := Label.new()
+	title_lbl.text = "RETURN TO TITLE SCREEN?"
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(title_lbl, 7, MesozoicUIStyle.COL_AMBER_BRIGHT)
+	hdr.add_child(title_lbl)
+
+	var ng_tag := (" · NG+%d" % GameState.ng_plus_cycle) if GameState.ng_plus_cycle > 1 else (" · NG+" if GameState.ng_plus_cycle == 1 else "")
+	var desc := Label.new()
+	desc.text = "Active Save: SLOT %d%s\nSave your progress before returning to the Title Screen?" % [GameState.active_save_slot + 1, ng_tag]
+	desc.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_style_label(desc, 5, Color("#EFE6D2"))
+	vb.add_child(desc)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 4)
+	vb.add_child(btn_row)
+
+	var save_exit_btn := Button.new()
+	save_exit_btn.name = "BtnSaveAndTitle"
+	save_exit_btn.text = "SAVE & TITLE"
+	save_exit_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	save_exit_btn.custom_minimum_size = Vector2(74.0, 18.0)
+	save_exit_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(save_exit_btn, pixel_font, 5, true, false)
+	save_exit_btn.pressed.connect(func() -> void: _execute_return_to_title(true))
+	btn_row.add_child(save_exit_btn)
+
+	var exit_nosave_btn := Button.new()
+	exit_nosave_btn.name = "BtnTitleNoSave"
+	exit_nosave_btn.text = "NO SAVE"
+	exit_nosave_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	exit_nosave_btn.custom_minimum_size = Vector2(66.0, 18.0)
+	exit_nosave_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(exit_nosave_btn, pixel_font, 5, false, true)
+	exit_nosave_btn.pressed.connect(func() -> void: _execute_return_to_title(false))
+	btn_row.add_child(exit_nosave_btn)
+
+	var cancel_btn := Button.new()
+	cancel_btn.name = "BtnCancelTitle"
+	cancel_btn.text = "CANCEL"
+	cancel_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cancel_btn.custom_minimum_size = Vector2(56.0, 18.0)
+	cancel_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(cancel_btn, pixel_font, 5, false, false)
+	cancel_btn.pressed.connect(_close_title_confirm)
+	btn_row.add_child(cancel_btn)
+
+	var row_btns: Array[Control] = [save_exit_btn, exit_nosave_btn, cancel_btn]
+	UIFocusHelper.ensure_focus_mode_all(row_btns)
+	UIFocusHelper.wire_horizontal_row(row_btns, true)
+	save_exit_btn.grab_focus()
+	return cl
+
+
+func _close_title_confirm() -> void:
+	if is_instance_valid(_title_confirm_layer):
+		_title_confirm_layer.queue_free()
+	_title_confirm_layer = null
+	if _is_open and is_instance_valid(_root_control):
+		var tb := _root_control.find_child("DrawerBtn_title_menu", true, false) as Button
+		if is_instance_valid(tb):
+			tb.grab_focus()
+
+
+func _execute_return_to_title(save_first: bool) -> void:
+	if save_first:
+		GameState.save_game()
+	_close_title_confirm()
+	close_menu()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.0, -2.0)
+	title_menu_requested.emit(save_first)
+	if perform_scene_transitions:
+		await GameState.transition_to_scene("res://ui/title_screen.tscn", "", 0.28)
 
 
 func open_trainer_card() -> CanvasLayer:
@@ -1355,11 +1553,14 @@ func open_trainer_card() -> CanvasLayer:
 	p_rect.custom_minimum_size = Vector2(42.0, 48.0)
 	portrait_frame.add_child(p_rect)
 
+	var ng_card_tag := (" · NG+%d" % GameState.ng_plus_cycle) if GameState.ng_plus_cycle > 1 else (" · NEW GAME+" if GameState.ng_plus_cycle == 1 else "")
 	var stats := Label.new()
 	stats.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	stats.text = "Trainer: %s (%s)   |   Pokédollars: %s\nPaleodex: %d Caught / %d Seen (★%d Shiny)\nApex Emblems: %d / %d   |   Epoch Medals: %d / %d   |   Guild Missions: %d" % [
+	stats.text = "Trainer: %s (%s)   |   File: SLOT %d%s\nPokédollars: %s   |   Paleodex: %d Caught / %d Seen (★%d Shiny)\nApex Emblems: %d / %d   |   Epoch Medals: %d / %d   |   Guild Missions: %d" % [
 		tn,
 		GameState.trainer_gender.to_upper(),
+		GameState.active_save_slot + 1,
+		ng_card_tag,
 		_format_credits(GameState.wallet),
 		int(counts["caught"]), int(counts["seen"]), int(counts["shiny"]),
 		GameState.cleared_apex_trials.size(), GameState.APEX_TRIALS.size(),

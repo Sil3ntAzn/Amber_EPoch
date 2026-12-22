@@ -49,7 +49,7 @@ const COL_MUTED_IVORY: Color = Color("#C2B89E")
 const COL_DISABLED_TEXT: Color = Color("#6A6459")
 const COL_MUTED_GOLD: Color = Color("#D8B064")
 
-enum ScreenState { PRESS_START, MAIN_MENU, CONFIRM_OVERWRITE, MODE_SELECT, SETTINGS_OPEN, TRANSITIONING }
+enum ScreenState { PRESS_START, MAIN_MENU, CONFIRM_OVERWRITE, MODE_SELECT, SAVE_SLOTS_OPEN, SETTINGS_OPEN, TRANSITIONING }
 
 @export_group("Scene & Save Wiring")
 @export var save_file_path: String = GameState.SAVE_PATH
@@ -116,6 +116,7 @@ var _quit_btn: Button = null # Legacy hidden compat reference
 var _menu_buttons: Array[Button] = []
 
 var _overwrite_dialog: PanelContainer = null
+var _overwrite_sub_lbl: Label = null
 var _overwrite_confirm_btn: Button = null
 var _overwrite_cancel_btn: Button = null
 var _entry_flash: ColorRect = null
@@ -124,6 +125,9 @@ var _has_prime_sovereign_star: bool = false
 var _has_fusion_helix_aura: bool = false
 var _active_settings: OptionsMenu = null
 var _active_mode_menu: NewGameMenu = null
+var _active_save_slots_modal: SaveSlotsModal = null
+var _selected_slot: int = 0
+var _pending_ng_plus_payload: Dictionary = {}
 var _pending_delete_save_on_new_game: bool = false
 var _pending_extinction_mode: bool = false
 
@@ -145,6 +149,7 @@ func _ready() -> void:
 	_volcano_noise.seed = 7331
 	_volcano_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX
 	_volcano_noise.frequency = 0.12
+	_init_selected_slot_from_saves()
 	_ensure_structure()
 	refresh_diorama_from_save()
 	if AudioManager != null:
@@ -725,7 +730,7 @@ func _build_main_menu_overlay(parent: Control) -> void:
 	_continue_card.size = Vector2(231.0, 100.0)
 	_continue_card.visible = false
 	_continue_card.modulate.a = 0.0
-	_continue_card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_continue_card.mouse_filter = Control.MOUSE_FILTER_PASS
 	_continue_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_continue_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 10.0, 10.0, 10.0))
 	_menu_panel_holder.add_child(_continue_card)
@@ -777,9 +782,9 @@ func _build_main_menu_overlay(parent: Control) -> void:
 
 	_menu_footer_label = Label.new()
 	_menu_footer_label.name = "MenuFooterHint"
-	_menu_footer_label.text = "[W/S] SELECT · [ENTER/E] CONFIRM · [ESC] VISTA"
+	_menu_footer_label.text = "[W/S] MENU · [A/D] SLOT · [F] SLOTS/NG+ · [E] OK · [ESC] VISTA" if not _is_custom_test_save_path() else "[W/S] SELECT · [ENTER/E] CONFIRM · [ESC] VISTA"
 	_menu_footer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(_menu_footer_label, 6, COL_IVORY_TEXT, Color(0.02, 0.02, 0.04, 0.96), 1, false)
+	_style_label(_menu_footer_label, 5 if not _is_custom_test_save_path() else 6, COL_IVORY_TEXT, Color(0.02, 0.02, 0.04, 0.96), 1, false)
 	_menu_footer_pill.add_child(_menu_footer_label)
 
 
@@ -809,6 +814,7 @@ func _build_overwrite_confirm_dialog(parent: Control) -> void:
 	sub_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_label(sub_lbl, 6, COL_MUTED_IVORY, Color(0.03, 0.03, 0.05, 0.90), 1, false)
 	vbox.add_child(sub_lbl)
+	_overwrite_sub_lbl = sub_lbl
 
 	var btn_row := HBoxContainer.new()
 	btn_row.add_theme_constant_override("separation", 8)
@@ -853,15 +859,87 @@ func _play_entry_sequence() -> void:
 		_transition_tween.tween_property(_press_start_pill, "modulate:a", 1.0, 0.35).set_trans(Tween.TRANS_SINE)
 
 
+func _is_custom_test_save_path() -> bool:
+	return save_file_path != GameState.SAVE_PATH and GameState._slot_index_from_path(save_file_path) < 0
+
+
+func _get_active_slot_path() -> String:
+	if _is_custom_test_save_path():
+		return save_file_path
+	return GameState.get_save_slot_path(_selected_slot)
+
+
+func _init_selected_slot_from_saves() -> void:
+	if _is_custom_test_save_path():
+		return
+	var explicit_idx := GameState._slot_index_from_path(save_file_path)
+	if explicit_idx > 0 and GameState.has_save_file(GameState.get_save_slot_path(explicit_idx)):
+		_selected_slot = explicit_idx
+		return
+	_selected_slot = clampi(GameState.active_save_slot, 0, GameState.SAVE_SLOT_COUNT - 1)
+	if not GameState.has_save_file(GameState.get_save_slot_path(_selected_slot)):
+		for i in range(GameState.SAVE_SLOT_COUNT):
+			if GameState.has_save_file(GameState.get_save_slot_path(i)):
+				_selected_slot = i
+				break
+	save_file_path = GameState.get_save_slot_path(_selected_slot)
+
+
+func select_save_slot(slot_idx: int) -> void:
+	if _is_custom_test_save_path():
+		return
+	var next_idx := clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
+	var changed := (next_idx != _selected_slot)
+	_selected_slot = next_idx
+	save_file_path = GameState.get_save_slot_path(_selected_slot)
+	if changed and AudioManager != null:
+		AudioManager.play_sfx("menu_move", 0.02, -3.5, "SFX_UI")
+	_refresh_continue_card()
+	if _state == ScreenState.MAIN_MENU:
+		_suppress_cursor_sfx = true
+		if not _continue_btn.disabled:
+			_continue_btn.grab_focus()
+		elif is_instance_valid(_new_game_btn):
+			_new_game_btn.grab_focus()
+		_suppress_cursor_sfx = false
+		_set_save_preview_visible(true, true)
+
+
+func _make_slot_tab_button(label_text: String, variant: String = "slate", min_w: float = 22.0, font_sz: int = 5) -> Button:
+	var b := Button.new()
+	b.text = label_text
+	b.custom_minimum_size = Vector2(min_w, 13.0)
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.focus_mode = Control.FOCUS_NONE
+	var f: Font = _title_pixel_font if _title_pixel_font != null else pixel_font
+	if f != null:
+		b.add_theme_font_override("font", f)
+	b.add_theme_font_size_override("font_size", font_sz)
+	b.add_theme_color_override("font_color", Color("#FFF8D4") if variant == "amber" else (COL_IVORY_TEXT if variant == "slate" else Color("#9C9486")))
+	b.add_theme_color_override("font_hover_color", COL_AMBER_BRIGHT)
+	b.add_theme_color_override("font_pressed_color", Color("#FFF8D4"))
+	b.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.02, 0.94))
+	b.add_theme_constant_override("outline_size", 1)
+	var norm_stem := "plaque_amber_selected" if variant == "amber" else ("plaque_slate_row" if variant == "slate" else "recessed_slate_pill")
+	var hov_stem := "header_bronze_bar" if variant == "amber" else "plaque_slate_hover"
+	b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(norm_stem, 7.0, 1.5, 7.0, 1.5))
+	b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox(hov_stem, 7.0, 1.5, 7.0, 1.5))
+	b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 1.5, 7.0, 1.5))
+	b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 1.5, 7.0, 1.5))
+	b.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 7.0, 1.5, 7.0, 1.5))
+	return b
+
+
 func refresh_diorama_from_save() -> void:
 	_sync_postgame_title_decor()
 	if not is_instance_valid(hd2d_stage):
 		return
-	var has_save := GameState.has_save_file(save_file_path)
+	var active_path := _get_active_slot_path()
+	var has_save := GameState.has_save_file(active_path)
 	if not has_save:
 		hd2d_stage.set_featured_creatures(["kindlony", "finnyx", "cycylo"])
 		return
-	var preview: Dictionary = GameState.get_save_preview(save_file_path)
+	var preview: Dictionary = GameState.get_save_preview(active_path)
 	var party_list: Array = preview.get("party_species", [])
 	var featured: Array[String] = []
 	if not party_list.is_empty():
@@ -875,7 +953,7 @@ func refresh_diorama_from_save() -> void:
 
 
 func _sync_postgame_title_decor() -> void:
-	var preview: Dictionary = GameState.get_save_preview(save_file_path)
+	var preview: Dictionary = GameState.get_save_preview(_get_active_slot_path())
 	var is_sov: bool = GameState.is_prime_sovereign or bool(preview.get("is_prime_sovereign", false))
 	var has_helix: bool = is_sov or GameState.is_fusion_region_unlocked() or bool(preview.get("fusion_region_unlocked", false))
 	_has_prime_sovereign_star = is_sov
@@ -905,17 +983,32 @@ func _refresh_continue_card() -> void:
 	for child in _continue_card.get_children():
 		child.queue_free()
 
-	var has_save := GameState.has_save_file(save_file_path)
-	# CONTINUE remains inside the riveted menu panel, auto-disabled when no save exists
+	var is_custom_path := _is_custom_test_save_path()
+	var active_path := _get_active_slot_path()
+	var has_save := GameState.has_save_file(active_path)
+	var any_slot_save := has_save if is_custom_path else GameState.has_any_save_slot()
+	var ng_unlocked := (not is_custom_path) and GameState.has_any_ng_plus_eligible_slot()
+
+	# CONTINUE remains inside the riveted menu panel, auto-disabled when selected slot has no save
 	_continue_btn.visible = true
 	_continue_btn.disabled = not has_save
 	_continue_btn.focus_mode = Control.FOCUS_ALL if has_save else Control.FOCUS_NONE
 
 	# Position menu cleanly: paired left of the prominent B2W2 Save Card when a save exists, centered when no save!
-	if has_save:
+	if any_slot_save:
 		_menu_card.position = Vector2(6.0, 114.0)
 		_menu_card.custom_minimum_size = Vector2(138.0, 100.0)
 		_menu_card.size = Vector2(138.0, 100.0)
+		if is_custom_path:
+			_continue_card.position = Vector2(147.0, 114.0)
+			_continue_card.custom_minimum_size = Vector2(231.0, 100.0)
+			_continue_card.size = Vector2(231.0, 100.0)
+			_continue_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 10.0, 10.0, 10.0))
+		else:
+			_continue_card.position = Vector2(147.0, 100.0)
+			_continue_card.custom_minimum_size = Vector2(231.0, 114.0)
+			_continue_card.size = Vector2(231.0, 114.0)
+			_continue_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 7.0, 9.0, 7.0))
 	else:
 		_menu_card.position = Vector2(123.0, 114.0)
 		_menu_card.custom_minimum_size = Vector2(138.0, 100.0)
@@ -924,19 +1017,99 @@ func _refresh_continue_card() -> void:
 		_continue_card.modulate.a = 0.0
 		return
 
-	var preview: Dictionary = GameState.get_save_preview(save_file_path)
 	var card_vbox := VBoxContainer.new()
 	card_vbox.name = "SaveCardLayout"
-	card_vbox.add_theme_constant_override("separation", 3)
+	card_vbox.add_theme_constant_override("separation", 2 if not is_custom_path else 3)
 	_continue_card.add_child(card_vbox)
 
+	# Row 0 (Multi-Slot Mode): 4-Slot Selector Tabs (S1..S4) + ★ NG+ & SLOTS [F] controls (100% StyleBoxTexture!)
+	if not is_custom_path:
+		var slot_strip := HBoxContainer.new()
+		slot_strip.name = "SaveSlotStripRow"
+		slot_strip.add_theme_constant_override("separation", 2)
+		card_vbox.add_child(slot_strip)
+
+		var all_previews := GameState.get_all_save_slot_previews()
+		for si in range(GameState.SAVE_SLOT_COUNT):
+			var sp: Dictionary = all_previews[si] if si < all_previews.size() else {}
+			var s_exists := bool(sp.get("exists", false))
+			var s_ng := int(sp.get("ng_plus_cycle", 0))
+			var is_sel := (si == _selected_slot)
+			var tab_txt := "S%d%s" % [si + 1, "★" if s_ng > 0 else ("•" if s_exists else "")]
+			var tab_var := "amber" if is_sel else ("slate" if s_exists else "empty")
+			var tab_btn := _make_slot_tab_button(tab_txt, tab_var, 27.0, 5)
+			tab_btn.name = "SlotTabBtn_%d" % si
+			tab_btn.pressed.connect(select_save_slot.bind(si))
+			slot_strip.add_child(tab_btn)
+
+		var strip_spacer := Control.new()
+		strip_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		strip_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_strip.add_child(strip_spacer)
+
+		if ng_unlocked:
+			var ng_btn := _make_slot_tab_button("★ NG+", "amber", 42.0, 5)
+			ng_btn.name = "TitleNewGamePlusBtn"
+			ng_btn.pressed.connect(func() -> void: open_save_slots_modal("ng_plus_setup"))
+			slot_strip.add_child(ng_btn)
+
+		var manage_btn := _make_slot_tab_button("SLOTS [F]" if ng_unlocked else "SLOTS/NG+ [F]", "slate", 48.0 if ng_unlocked else 68.0, 5)
+		manage_btn.name = "TitleManageSlotsBtn"
+		manage_btn.pressed.connect(func() -> void: open_save_slots_modal("title_manage"))
+		slot_strip.add_child(manage_btn)
+
+	# Empty Slot Card view when user switches to an empty slot while another slot has a save!
+	if not has_save:
+		var empty_box := PanelContainer.new()
+		empty_box.name = "EmptySlotCardBody"
+		empty_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		empty_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		empty_box.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 8.0, 6.0, 8.0, 6.0))
+		card_vbox.add_child(empty_box)
+
+		var evb := VBoxContainer.new()
+		evb.alignment = BoxContainer.ALIGNMENT_CENTER
+		evb.add_theme_constant_override("separation", 5)
+		empty_box.add_child(evb)
+
+		var etitle := Label.new()
+		etitle.name = "SaveLocationLabel"
+		etitle.text = "SLOT %d — EMPTY SAVE FILE" % (_selected_slot + 1)
+		etitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_style_label(etitle, 7, COL_AMBER_BRIGHT, Color(0.03, 0.03, 0.05, 0.94), 1, true)
+		evb.add_child(etitle)
+
+		var esub := Label.new()
+		esub.text = "Start a fresh journey here or carry over your cleared roster into New Game+!"
+		esub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		esub.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_style_label(esub, 5, COL_MUTED_IVORY, Color(0.03, 0.03, 0.05, 0.90), 1, false)
+		evb.add_child(esub)
+
+		var ebtn_row := HBoxContainer.new()
+		ebtn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		ebtn_row.add_theme_constant_override("separation", 6)
+		evb.add_child(ebtn_row)
+
+		var new_here_btn := _make_slot_tab_button("NEW GAME HERE", "slate", 76.0, 5)
+		new_here_btn.pressed.connect(_on_new_game_pressed)
+		ebtn_row.add_child(new_here_btn)
+
+		if ng_unlocked:
+			var ng_here_btn := _make_slot_tab_button("★ NEW GAME+ HERE", "amber", 84.0, 5)
+			ng_here_btn.pressed.connect(func() -> void: open_save_slots_modal("ng_plus_setup"))
+			ebtn_row.add_child(ng_here_btn)
+		return
+
+	var preview: Dictionary = GameState.get_save_preview(active_path)
+
 	# Row 1: Sculpted Carved-Bronze Header Banner (header_bronze_bar.png) housing Aurora's red-capped
-	# pixel avatar, golden AURORA name, and a recessed dark-slate TIME pill (recessed_slate_pill.png)!
+	# pixel avatar, golden AURORA name, optional NG+/EXT badges, and a recessed dark-slate TIME pill!
 	var header_tray := PanelContainer.new()
 	header_tray.name = "TrainerHeaderTray"
 	header_tray.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	header_tray.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	header_tray.custom_minimum_size = Vector2(0.0, 20.0)
+	header_tray.custom_minimum_size = Vector2(0.0, 18.0 if not is_custom_path else 20.0)
 	var is_ext_save := bool(preview.get("is_extinction_mode", false))
 	header_tray.add_theme_stylebox_override(
 		"panel",
@@ -946,7 +1119,7 @@ func _refresh_continue_card() -> void:
 
 	var top_row := HBoxContainer.new()
 	top_row.name = "TrainerHeaderRow"
-	top_row.add_theme_constant_override("separation", 5)
+	top_row.add_theme_constant_override("separation", 4)
 	header_tray.add_child(top_row)
 
 	var avatar_icon := TextureRect.new()
@@ -967,8 +1140,22 @@ func _refresh_continue_card() -> void:
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	_style_label(name_lbl, 8, COL_AMBER_BRIGHT, Color(0.06, 0.03, 0.01, 0.96), 1, true)
+	_style_label(name_lbl, 7 if not is_custom_path else 8, COL_AMBER_BRIGHT, Color(0.06, 0.03, 0.01, 0.96), 1, true)
 	top_row.add_child(name_lbl)
+
+	var ng_cycle_val := int(preview.get("ng_plus_cycle", 0))
+	if ng_cycle_val > 0:
+		var ng_pill := PanelContainer.new()
+		ng_pill.name = "NewGamePlusSaveCardPill"
+		ng_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		ng_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 1.0, 4.0, 1.0))
+		var ng_tag := Label.new()
+		ng_tag.name = "NewGamePlusBadgeLabel"
+		ng_tag.text = ("NG+%d" % ng_cycle_val) if ng_cycle_val > 1 else "NG+"
+		ng_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		_style_label(ng_tag, 5, Color("#FFF8D4"), Color(0.05, 0.03, 0.01, 0.96), 1, true)
+		ng_pill.add_child(ng_tag)
+		top_row.add_child(ng_pill)
 
 	if bool(preview.get("is_extinction_mode", false)):
 		var ext_pill := PanelContainer.new()
@@ -1060,7 +1247,7 @@ func _refresh_continue_card() -> void:
 		var slot_box := PanelContainer.new()
 		slot_box.name = "SavePartySlot_%d" % idx
 		slot_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		slot_box.custom_minimum_size = Vector2(31.0, 42.0)
+		slot_box.custom_minimum_size = Vector2(31.0, 38.0 if not is_custom_path else 42.0)
 		slot_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 
 		if idx < party_list.size():
@@ -1083,7 +1270,7 @@ func _refresh_continue_card() -> void:
 			icon.name = "PartySprite"
 			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			icon.texture = BW2SpriteAtlas.get_species_texture(sp_id)
-			icon.custom_minimum_size = Vector2(24.0, 24.0)
+			icon.custom_minimum_size = Vector2(22.0, 22.0) if not is_custom_path else Vector2(24.0, 24.0)
 			icon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1124,7 +1311,8 @@ func _set_save_preview_visible(show_pill: bool, immediate: bool = false) -> void
 	if not is_instance_valid(_continue_card):
 		_save_preview_desired = false
 		return
-	var should_show := show_pill and (not _continue_btn.disabled) and _state == ScreenState.MAIN_MENU
+	var can_show_card := (not _continue_btn.disabled) if _is_custom_test_save_path() else GameState.has_any_save_slot()
+	var should_show := show_pill and can_show_card and _state == ScreenState.MAIN_MENU
 	_save_preview_desired = should_show
 	if _preview_tween != null and _preview_tween.is_valid():
 		_preview_tween.kill()
@@ -1153,7 +1341,10 @@ func _on_menu_button_focused(btn: Button) -> void:
 		return
 	if not _suppress_cursor_sfx and AudioManager != null:
 		AudioManager.play_sfx("menu_move", 0.02, -3.0, "SFX_UI")
-	_set_save_preview_visible(btn == _continue_btn, false)
+	var show_card := (btn == _continue_btn)
+	if not _is_custom_test_save_path() and GameState.has_any_save_slot() and btn in [_continue_btn, _new_game_btn, _extinction_btn]:
+		show_card = true
+	_set_save_preview_visible(show_card, false)
 
 
 func _on_menu_button_hovered(btn: Button) -> void:
@@ -1209,6 +1400,15 @@ func _unhandled_input(event: InputEvent) -> void:
 				elif mk.keycode in [KEY_S, KEY_DOWN]:
 					get_viewport().set_input_as_handled()
 					_step_menu_focus(1)
+				elif mk.keycode in [KEY_A, KEY_LEFT] and not _is_custom_test_save_path() and GameState.has_any_save_slot():
+					get_viewport().set_input_as_handled()
+					select_save_slot(posmod(_selected_slot - 1, GameState.SAVE_SLOT_COUNT))
+				elif mk.keycode in [KEY_D, KEY_RIGHT] and not _is_custom_test_save_path() and GameState.has_any_save_slot():
+					get_viewport().set_input_as_handled()
+					select_save_slot(posmod(_selected_slot + 1, GameState.SAVE_SLOT_COUNT))
+				elif mk.keycode == KEY_F and not _is_custom_test_save_path():
+					get_viewport().set_input_as_handled()
+					open_save_slots_modal("title_manage")
 				elif mk.keycode == KEY_E:
 					# Focused Button already handles KEY_ENTER / ui_accept natively; only KEY_E needs manual emit!
 					var fo := get_viewport().gui_get_focus_owner()
@@ -1409,7 +1609,8 @@ func _play_amber_start_chime() -> void:
 func _on_continue_pressed() -> void:
 	if _state != ScreenState.MAIN_MENU or _continue_btn.disabled:
 		return
-	if not GameState.load_game(save_file_path):
+	var target_path := _get_active_slot_path()
+	if not GameState.load_game(target_path):
 		return
 	_state = ScreenState.TRANSITIONING
 	if AudioManager != null:
@@ -1429,12 +1630,15 @@ func _on_continue_pressed() -> void:
 func _on_new_game_pressed() -> void:
 	if _state != ScreenState.MAIN_MENU:
 		return
+	_pending_ng_plus_payload.clear()
 	_pending_extinction_mode = false
 	if AudioManager != null:
 		AudioManager.play_sfx("menu_confirm", 0.0, -2.0, "SFX_UI")
-	if GameState.has_save_file(save_file_path):
+	if GameState.has_save_file(_get_active_slot_path()):
 		_state = ScreenState.CONFIRM_OVERWRITE
 		_set_save_preview_visible(false, true)
+		if is_instance_valid(_overwrite_sub_lbl):
+			_overwrite_sub_lbl.text = "Slot %d already has a save file. Existing progress in Slot %d will be overwritten." % [_selected_slot + 1, _selected_slot + 1] if not _is_custom_test_save_path() else "Existing save progress and Paleodex data will be overwritten."
 		_overwrite_dialog.visible = true
 		_overwrite_cancel_btn.grab_focus()
 		return
@@ -1444,16 +1648,85 @@ func _on_new_game_pressed() -> void:
 func _on_extinction_mode_pressed() -> void:
 	if _state != ScreenState.MAIN_MENU:
 		return
+	_pending_ng_plus_payload.clear()
 	_pending_extinction_mode = true
 	if AudioManager != null:
 		AudioManager.play_sfx("menu_confirm", 0.0, -2.0, "SFX_UI")
-	if GameState.has_save_file(save_file_path):
+	if GameState.has_save_file(_get_active_slot_path()):
 		_state = ScreenState.CONFIRM_OVERWRITE
 		_set_save_preview_visible(false, true)
+		if is_instance_valid(_overwrite_sub_lbl):
+			_overwrite_sub_lbl.text = "Slot %d already has a save file. Existing progress in Slot %d will be overwritten." % [_selected_slot + 1, _selected_slot + 1] if not _is_custom_test_save_path() else "Existing save progress and Paleodex data will be overwritten."
 		_overwrite_dialog.visible = true
 		_overwrite_cancel_btn.grab_focus()
 		return
 	open_new_game_mode_selector(false, true)
+
+
+func open_save_slots_modal(modal_mode: String = "title_manage") -> SaveSlotsModal:
+	if is_instance_valid(_active_save_slots_modal):
+		return _active_save_slots_modal
+	if _state != ScreenState.MAIN_MENU:
+		return null
+	_state = ScreenState.SAVE_SLOTS_OPEN
+	_set_save_preview_visible(false, true)
+	if AudioManager != null:
+		AudioManager.play_sfx("menu_confirm", 0.0, -2.5, "SFX_UI")
+	var modal := SaveSlotsModal.new()
+	modal.configure(modal_mode, _selected_slot)
+	modal.closed.connect(_on_save_slots_modal_closed)
+	modal.slot_changed.connect(func(si: int) -> void:
+		_selected_slot = clampi(si, 0, GameState.SAVE_SLOT_COUNT - 1)
+		save_file_path = GameState.get_save_slot_path(_selected_slot)
+	)
+	modal.load_slot_requested.connect(_on_modal_load_slot)
+	modal.new_game_slot_requested.connect(_on_modal_new_game_slot)
+	modal.ng_plus_confirmed.connect(_on_modal_ng_plus_confirmed)
+	_active_save_slots_modal = modal
+	add_child(modal)
+	return modal
+
+
+func _on_save_slots_modal_closed() -> void:
+	_active_save_slots_modal = null
+	_state = ScreenState.MAIN_MENU
+	_refresh_continue_card()
+	_focus_initial_menu_button(true)
+	if not _is_custom_test_save_path() and GameState.has_any_save_slot():
+		_set_save_preview_visible(true, true)
+
+
+func _on_modal_load_slot(slot_idx: int) -> void:
+	_active_save_slots_modal = null
+	_selected_slot = clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
+	save_file_path = GameState.get_save_slot_path(_selected_slot)
+	_state = ScreenState.MAIN_MENU
+	_refresh_continue_card()
+	_on_continue_pressed()
+
+
+func _on_modal_new_game_slot(slot_idx: int, overwrite_existing: bool) -> void:
+	_active_save_slots_modal = null
+	_pending_ng_plus_payload.clear()
+	_pending_extinction_mode = false
+	_selected_slot = clampi(slot_idx, 0, GameState.SAVE_SLOT_COUNT - 1)
+	save_file_path = GameState.get_save_slot_path(_selected_slot)
+	_state = ScreenState.MAIN_MENU
+	open_new_game_mode_selector(overwrite_existing, false)
+
+
+func _on_modal_ng_plus_confirmed(source_slot: int, target_slot: int, opts: Dictionary) -> void:
+	_active_save_slots_modal = null
+	_pending_extinction_mode = false
+	_selected_slot = clampi(target_slot, 0, GameState.SAVE_SLOT_COUNT - 1)
+	save_file_path = GameState.get_save_slot_path(_selected_slot)
+	_pending_ng_plus_payload = {
+		"source_slot": source_slot,
+		"target_slot": target_slot,
+		"options": opts.duplicate(true),
+	}
+	_state = ScreenState.MAIN_MENU
+	open_new_game_mode_selector(false, false)
 
 
 func _confirm_overwrite_new_game() -> void:
@@ -1481,17 +1754,25 @@ func open_new_game_mode_selector(delete_existing_save: bool, preselect_extinctio
 
 func _on_new_game_mode_confirmed(cfg: Dictionary) -> void:
 	_active_mode_menu = null
+	if not _pending_ng_plus_payload.is_empty():
+		var payload := _pending_ng_plus_payload.duplicate(true)
+		_pending_ng_plus_payload.clear()
+		_launch_new_game_plus(payload, cfg)
+		return
 	_launch_new_game(_pending_delete_save_on_new_game, cfg)
 
 
 func _on_new_game_mode_cancelled() -> void:
 	_active_mode_menu = null
+	_pending_ng_plus_payload.clear()
 	_state = ScreenState.MAIN_MENU
 	var target_btn := _extinction_btn if _pending_extinction_mode else _new_game_btn
 	if is_instance_valid(target_btn):
 		_suppress_cursor_sfx = true
 		target_btn.grab_focus()
 		_suppress_cursor_sfx = false
+	if not _is_custom_test_save_path() and GameState.has_any_save_slot():
+		_set_save_preview_visible(true, true)
 
 
 func _cancel_overwrite_dialog() -> void:
@@ -1506,15 +1787,33 @@ func _cancel_overwrite_dialog() -> void:
 		_suppress_cursor_sfx = true
 		target_btn.grab_focus()
 		_suppress_cursor_sfx = false
+	if not _is_custom_test_save_path() and GameState.has_any_save_slot():
+		_set_save_preview_visible(true, true)
 
 
 func _launch_new_game(delete_existing_save: bool, mode_cfg: Dictionary = {}) -> void:
 	_state = ScreenState.TRANSITIONING
 	if AudioManager != null:
 		AudioManager.play_sfx("menu_confirm", 0.0, -2.0, "SFX_UI")
-	GameState.reset_for_new_game(delete_existing_save, save_file_path)
+	var target_path := _get_active_slot_path()
+	if not _is_custom_test_save_path():
+		GameState.set_active_save_slot(_selected_slot, true)
+	GameState.reset_for_new_game(delete_existing_save, target_path)
 	if not mode_cfg.is_empty():
 		GameState.set_game_mode_config(mode_cfg, false)
+	new_game_started.emit(new_game_scene_path)
+	if perform_scene_change and not new_game_scene_path.is_empty():
+		await GameState.transition_to_scene(new_game_scene_path, "", 0.28)
+
+
+func _launch_new_game_plus(payload: Dictionary, mode_cfg: Dictionary = {}) -> void:
+	_state = ScreenState.TRANSITIONING
+	if AudioManager != null:
+		AudioManager.play_sfx("menu_confirm", 0.0, -1.5, "SFX_UI")
+	var src_slot := int(payload.get("source_slot", 0))
+	var dst_slot := int(payload.get("target_slot", _selected_slot))
+	var opts: Dictionary = payload.get("options", {}) as Dictionary
+	GameState.start_new_game_plus(src_slot, dst_slot, opts, mode_cfg)
 	new_game_started.emit(new_game_scene_path)
 	if perform_scene_change and not new_game_scene_path.is_empty():
 		await GameState.transition_to_scene(new_game_scene_path, "", 0.28)
