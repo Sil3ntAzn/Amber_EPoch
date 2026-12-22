@@ -196,6 +196,8 @@ func on_villa_entered(instant_showcase: bool = false) -> bool:
 	if _ambush_triggered and not instant_showcase:
 		return false
 	_ambush_triggered = true
+	if GameState != null and not data.trainer_key.is_empty():
+		GameState.set_flag("superboss_met_%s" % data.trainer_key.strip_edges().to_lower(), true, false)
 	show_exclamation_bubble(0.0 if instant_showcase else 1.4)
 	if AudioManager != null:
 		AudioManager.bookmark_overworld_bgm()
@@ -210,6 +212,8 @@ func interact(instant_showcase: bool = false) -> void:
 	var data := ensure_data_loaded()
 	if data == null:
 		return
+	if GameState != null and not data.trainer_key.is_empty():
+		GameState.set_flag("superboss_met_%s" % data.trainer_key.strip_edges().to_lower(), true, false)
 
 	if data.mute_bgm_to_wind_on_interact:
 		# Red's iconic Summit silence: mute area music -> mountain wind ambience

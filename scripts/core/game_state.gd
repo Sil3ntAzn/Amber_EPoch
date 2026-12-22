@@ -2403,7 +2403,7 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"shortcut_ids": [],
 		"route_tags": ["R1", "R2", "FERRY -> Tideglass Cove"],
 		"facilities": ["LAB", "HOME", "RIVAL", "SHINY", "FERRY"],
-		"facility_list": ["Prof. Von Valencius's Lab", "Player's & Rival Vex's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Trail Gate (Static Shiny)", "North Arch -> Route 1 (Chonk 2.0)"],
+		"facility_list": ["Prof. Von Valencius's Lab", "Player's & Rival Vex's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Outskirts Gate", "North Arch -> Route 1"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
 		"description": "Peaceful coastal starter village featuring Prof. Von Valencius's Lab, Player's & Rival Vex's Houses, unique cottages & the western Gilded Trail gate to a guaranteed Static Shiny.",
@@ -15684,9 +15684,6 @@ func unlock_fusion_region(auto_save: bool = true) -> bool:
 	set_flag("deep_dive_module_unlocked", true, false)
 	if int(bag.get("deep_dive_module", 0)) <= 0:
 		bag["deep_dive_module"] = 1
-	if not visited_zones.has("splice_port"):
-		visited_zones.append("splice_port")
-		zone_visited.emit("splice_port")
 	if not was_unlocked:
 		fusion_region_unlocked.emit()
 	if auto_save and not was_unlocked:
@@ -15959,17 +15956,52 @@ func get_outbreak_for_zone(zone_id: String) -> Dictionary:
 	return {}
 
 
+const ZONE_VISIT_EQUIVALENTS: Dictionary = {
+	"route_1_triassic_basin": "route_1",
+	"route_2_triassic_basin": "route_2",
+	"route_3_amber_canopy": "route_3",
+	"route_4_amber_canopy": "route_4",
+	"route_5_coastal_lagoon": "route_5",
+	"route_6_volcanic_caldera": "route_6",
+	"route_7_storm_glass_caverns": "route_7",
+	"route_8_obsidian_badlands": "route_8",
+	"route_9_glacial_ridge": "route_9",
+	"route_10_rimwatch_trail": "route_10",
+	"route_11_high_badlands": "route_11",
+	"basalt_haven_fuse_crucible": "fuse_crucible",
+	"proving_pit_rental": "proving_pit",
+	"rh_mirewatch_cabin": "route_rest_mirewatch",
+	"rh_canopy_tent": "route_rest_canopy",
+	"fusion_splice_port": "splice_port",
+	"fusion_coral_atoll": "prism_shoreline",
+	"fusion_basalt_isles": "caldera_arch",
+	"fusion_verdant_hollow": "helix_atoll",
+	"fusion_conduit_spire": "umbra_crypt",
+	"fusion_abyssal_trench": "glacier_vault",
+	"fusion_apex_sanctum": "apex_distortion_spire",
+}
+
+
+func _canonical_visit_zone_id(zone_id: String) -> String:
+	var key := zone_id.strip_edges().to_lower()
+	if ZONE_VISIT_EQUIVALENTS.has(key):
+		return str(ZONE_VISIT_EQUIVALENTS[key])
+	if key != "route_1" and WORLD_MAP_ZONE_ALIASES.has(key):
+		return str(WORLD_MAP_ZONE_ALIASES[key])
+	return key
+
+
 func is_zone_visited(zone_id: String) -> bool:
 	var key := zone_id.strip_edges().to_lower()
+	if key.is_empty():
+		return false
 	if visited_zones.has(key):
 		return true
-	var canon := _canonical_map_zone_id(key)
-	if visited_zones.has(canon):
-		return true
-	if canon == "ochrebasin" and visited_zones.has("sparkcrag_city"):
+	var vcanon := _canonical_visit_zone_id(key)
+	if visited_zones.has(vcanon):
 		return true
 	for vz in visited_zones:
-		if _canonical_map_zone_id(str(vz)) == canon:
+		if _canonical_visit_zone_id(str(vz)) == vcanon:
 			return true
 	return false
 
@@ -15985,14 +16017,9 @@ func mark_zone_visited(zone_id: String, set_as_current: bool = true, auto_save: 
 		zone_visited.emit(key)
 		if key == "splice_port" or key == "fusion_splice_port":
 			EpochMedalManager.evaluate_all_medals(true)
-	var canon := _canonical_map_zone_id(key)
-	if not canon.is_empty() and canon != key and not visited_zones.has(canon):
-		visited_zones.append(canon)
-	# Legacy Hub 1 compatibility: older saves/tests mark "sparkcrag_city" to visit Ochre Basin as well as Sparkcrag
-	if key == "sparkcrag_city" and not visited_zones.has("ochrebasin"):
-		visited_zones.append("ochrebasin")
-	elif key == "ochrebasin" and not visited_zones.has("sparkcrag_city"):
-		visited_zones.append("sparkcrag_city")
+	var vcanon := _canonical_visit_zone_id(key)
+	if not vcanon.is_empty() and vcanon != key and not visited_zones.has(vcanon):
+		visited_zones.append(vcanon)
 	if set_as_current and current_zone_id != key:
 		current_zone_id = key
 		current_zone_changed.emit(key)
@@ -16057,11 +16084,14 @@ func set_roaming_fulguiraptor_hp_ratio(hp_ratio: float) -> void:
 
 
 func on_zone_entered(new_zone_id: String) -> Dictionary:
-	## Updates current_zone_id and runs the Act 2 Ash Squall Roaming Fulguiraptor hook:
+	## Updates current_zone_id, marks the entered location visited for Pokémon-style map reveal,
+	## and runs the Act 2 Ash Squall Roaming Fulguiraptor hook:
 	##  - If the player walked into Fulguiraptor's active route, rolls check_roaming_fulguiraptor_encounter()
 	##    BEFORE advancing it so they can actually intercept it!
 	##  - Otherwise advances Fulguiraptor to a new route and emits roamer_moved.
 	var clean_id := new_zone_id.strip_edges().to_lower()
+	if not clean_id.is_empty():
+		mark_zone_visited(clean_id, false, false)
 	if not clean_id.is_empty() and current_zone_id != clean_id:
 		current_zone_id = clean_id
 		current_zone_changed.emit(clean_id)
@@ -16244,78 +16274,237 @@ func can_fast_travel_to(zone_id: String) -> bool:
 	return bool(node.get("can_fast_travel", false)) and is_zone_visited(zone_id)
 
 
+const QUEST_TO_MAP_ZONES: Dictionary = {
+	"msq_act1_fuse_crucible": ["basalt_haven", "fuse_crucible"],
+	"msq_act1_sparkcrag_caverns": ["sparkcrag"],
+	"msq_act2_drakeperch_spire": ["drakeperch", "drakeperch_spire"],
+	"msq_act2_ashcradle_foundry": ["ashcradle"],
+	"msq_act3_worldhearth_descent": ["geyserwind_hall"],
+	"msq_act3_circuit_amphitheater": ["rimwatch_camp", "epoch_citadel_hub"],
+	"side_worldhearth_observatory": ["worldhearth_observatory", "geyserwind_hall"],
+	"side_hearthstone_mess_hall": ["hearthstone_mess_hall", "rimwatch_camp"],
+	"side_obsidian_ossuary": ["obsidian_ossuary"],
+	"side_kindle_museum_critters": ["kindle_museum", "amberlink_hub"],
+	"side_dormant_amber_lifts": ["sparkcrag"],
+	"side_gilded_anomaly": ["gilded_anomaly_outskirts", "basalt_haven"],
+	"side_proving_pit_rental": ["proving_pit", "fernhollow"],
+	"side_basalt_haven_outpost": ["basalt_haven_outpost", "basalt_haven"],
+	"operation_synapse": ["basalt_chasm_chrono_rift", "basalt_haven"],
+}
+
+const MISSION_TO_MAP_ZONES: Dictionary = {
+	"mission_wake_chonk": ["route_1", "route_1_triassic_basin", "basalt_haven"],
+	"mission_paleo_bike": ["sparkcrag", "route_1", "route_1_triassic_basin"],
+	"mission_spiritomb_cairn": ["obsidian_ossuary"],
+}
+
+
+func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
+	## Returns ONLY quests/missions the player has actually accepted or triggered via NPC/place
+	## whose objective targets `zone_id`. Never reveals unaccepted or untriggered quests.
+	var out: Array[Dictionary] = []
+	var clean_z := zone_id.strip_edges().to_lower()
+	if clean_z.is_empty():
+		return out
+	var canon_z := _canonical_visit_zone_id(clean_z)
+
+	# 1. Active QuestManager quests explicitly started by talking to an NPC or triggering a landmark
+	if QuestManager != null and QuestManager.has_method("get_active_quests"):
+		for q_raw in QuestManager.get_active_quests():
+			if not (q_raw is Dictionary):
+				continue
+			var qd: Dictionary = q_raw as Dictionary
+			var qid := str(qd.get("quest_id", "")).strip_edges().to_lower()
+			if qid == "operation_synapse" and OperationSynapseManager.get_current_act() < 1:
+				continue
+			var mapped: Array = QUEST_TO_MAP_ZONES.get(qid, []) as Array
+			var matched := false
+			for mz in mapped:
+				var mzs := str(mz).to_lower()
+				if mzs == clean_z or _canonical_visit_zone_id(mzs) == canon_z:
+					matched = true
+					break
+			if matched:
+				out.append({
+					"quest_id": qid,
+					"zone_id": clean_z,
+					"title": str(qd.get("title", qid)).to_upper(),
+					"detail": str(qd.get("current_objective", qd.get("summary", ""))),
+				})
+
+	# 2. Active MissionManager missions explicitly accepted via NPC / obstacle trigger
+	if MissionManager != null and MissionManager.has_method("get_active_missions"):
+		for m_raw in MissionManager.get_active_missions():
+			if not (m_raw is Dictionary):
+				continue
+			var md: Dictionary = m_raw as Dictionary
+			var mid := str(md.get("id", "")).strip_edges().to_lower()
+			var mapped_m: Array = MISSION_TO_MAP_ZONES.get(mid, []) as Array
+			var matched_m := false
+			for mz in mapped_m:
+				var mzs := str(mz).to_lower()
+				if mzs == clean_z or _canonical_visit_zone_id(mzs) == canon_z:
+					matched_m = true
+					break
+			if matched_m:
+				out.append({
+					"quest_id": mid,
+					"zone_id": clean_z,
+					"title": str(md.get("title", mid)).to_upper(),
+					"detail": str(md.get("hint", md.get("description", ""))),
+				})
+
+	# 3. Triggered SideStoryManager arcs (step 1..3 ONLY after player triggers the arc)
+	if SideStoryManager != null:
+		var fs_step := SideStoryManager.get_step("fractured_sky")
+		if fs_step >= 1 and fs_step < 4 and (clean_z == "worldhearth_observatory" or canon_z == "geyserwind_hall"):
+			var info := SideStoryManager.get_step_info("fractured_sky", fs_step)
+			out.append({
+				"quest_id": "fractured_sky",
+				"zone_id": clean_z,
+				"title": "THE FRACTURED SKY (%d/4)" % fs_step,
+				"detail": str(info.get("objective", "Investigate the skylight breach at Worldhearth Observatory.")),
+			})
+		var ea_step := SideStoryManager.get_step("echoes_of_the_accord")
+		if ea_step >= 1 and ea_step < 4 and clean_z == "obsidian_ossuary":
+			var info_ea := SideStoryManager.get_step_info("echoes_of_the_accord", ea_step)
+			out.append({
+				"quest_id": "echoes_of_the_accord",
+				"zone_id": clean_z,
+				"title": "ECHOES OF THE ACCORD (%d/4)" % ea_step,
+				"detail": str(info_ea.get("objective", "Investigate the Chrono-Rift Archway at Obsidian Ossuary.")),
+			})
+
+	# 4. Triggered main-story beat if it targets this zone
+	var active_story := get_active_story_marker()
+	if not active_story.is_empty():
+		var sz := str(active_story.get("zone_id", "")).strip_edges().to_lower()
+		if sz == clean_z or _canonical_visit_zone_id(sz) == canon_z:
+			var dup := false
+			for existing in out:
+				if str(existing.get("title", "")) == str(active_story.get("title", "")):
+					dup = true
+					break
+			if not dup:
+				out.append(active_story)
+
+	return out
+
+
 func get_active_story_marker() -> Dictionary:
+	## Strictly returns a story marker ONLY AFTER the player has talked to the quest-giver
+	## NPC or triggered the story event that assigns that objective. Returns {} otherwise.
+	# 1. Mom tells the player to visit Prof. Von Valencius's Lab in Basalt Haven
 	if not bool(get_flag("starter_chosen", false)):
-		return {
-			"zone_id": "fernhollow",
-			"title": "CLAIM YOUR PARTNER",
-			"detail": "Visit Prof. Von Valencius's Paleo-Research Lab in Fernhollow to select your starter.",
-		}
+		if bool(get_flag("mom_intro_seen", false)):
+			return {
+				"zone_id": "basalt_haven",
+				"title": "VISIT VON VALENCIUS'S LAB",
+				"detail": "Mom said Prof. Von Valencius needs scouts at his Paleo-Research Lab in Basalt Haven.",
+			}
+		return {}
+
+	# 2. After picking starter & lab briefing -> Warden Taro's Trial (only once lab intro finished!)
 	if not is_trial_cleared("trial_01_taro"):
-		return {
-			"zone_id": "ochrebasin",
-			"title": "WARDEN TARO'S TRIAL",
-			"detail": "Challenge Warden Taro at Ochre Basin's Basalt Stadium to raise your Level Cap.",
-		}
+		var lab_briefed := (
+			bool(get_flag("act1_lab_sera_tremor_seen", false))
+			or bool(get_flag("intro_complete", false))
+			or bool(get_flag("prof_valencia_intro_done", false))
+		)
+		if lab_briefed:
+			return {
+				"zone_id": "ochrebasin",
+				"title": "WARDEN TARO'S TRIAL",
+				"detail": "Challenge Warden Taro at Ochre Basin's Basalt Stadium to raise your Level Cap.",
+			}
+		return {}
+
+	# 3. Any explicitly triggered QuestManager main-story quest takes priority
+	if QuestManager != null and QuestManager.has_method("get_active_quests"):
+		for q_raw in QuestManager.get_active_quests():
+			if not (q_raw is Dictionary):
+				continue
+			var qd: Dictionary = q_raw as Dictionary
+			var qid := str(qd.get("quest_id", "")).strip_edges().to_lower()
+			if qid == "operation_synapse" and OperationSynapseManager.get_current_act() < 1:
+				continue
+			var mapped: Array = QUEST_TO_MAP_ZONES.get(qid, []) as Array
+			if not mapped.is_empty():
+				return {
+					"zone_id": str(mapped[0]),
+					"title": str(qd.get("title", qid)).to_upper(),
+					"detail": str(qd.get("current_objective", qd.get("summary", ""))),
+				}
+
+	# 4. Triggered Act 1-3 Syndicate / Vespera story beats (ONLY once the prerequisite NPC/event has fired!)
 	if not bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
-		return {
-			"zone_id": "ashcradle",
-			"title": "ADMIN KORR'S RELAY RAID",
-			"detail": "Stop Team Talon from tapping geothermal conduits at Ashcradle.",
-		}
+		if syndicate_story_step >= 1:
+			return {
+				"zone_id": "ashcradle",
+				"title": "ADMIN KORR'S RELAY RAID",
+				"detail": "Stop the Syndicate from tapping geothermal conduits at Ashcradle.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)):
-		return {
-			"zone_id": "ashcradle",
-			"title": "IGNITION FOSSIL SURGE",
-			"detail": "Calm or capture the awakened Ignition Fossil at Ashcradle's volcanic dig site.",
-		}
+		if bool(get_flag(StoryFlags.ACT1_KORR_RELAY_CLEARED, false)):
+			return {
+				"zone_id": "ashcradle",
+				"title": "IGNITION FOSSIL SURGE",
+				"detail": "Calm or capture the awakened Ignition Fossil at Ashcradle's volcanic dig site.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
-		return {
-			"zone_id": "bogstilt",
-			"title": "MARSH HUB LOCKDOWN",
-			"detail": "Break Admin Sera & Korr's lockdown across Bogstilt and Tideglass Cove.",
-		}
+		if syndicate_story_step >= 2 or bool(get_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false)):
+			return {
+				"zone_id": "bogstilt",
+				"title": "MARSH HUB LOCKDOWN",
+				"detail": "Break Admin Sera & Korr's lockdown across Bogstilt and Tideglass Cove.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.ACT2_CONDUIT_FOSSIL_FREED, false)):
-		return {
-			"zone_id": "cycad_spire",
-			"title": "FREE THE CONDUIT FOSSIL",
-			"detail": "Rescue the cyber-restrained Conduit Fossil at Cycad Spire's Fuse Crucible.",
-		}
+		if bool(get_flag(StoryFlags.ACT2_HUB_LOCKDOWN_CLEARED, false)):
+			return {
+				"zone_id": "cycad_spire",
+				"title": "FREE THE CONDUIT FOSSIL",
+				"detail": "Rescue the cyber-restrained Conduit Fossil at Cycad Spire's Fuse Crucible.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)):
-		return {
-			"zone_id": "frosthearth",
-			"title": "DIRECTOR VESPERA'S REVEAL",
-			"detail": "Intercept Director Vespera along Frosthearth's Glacial Ridge.",
-		}
-	if get_cleared_trials_count() < 8 and not bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false)):
-		return {
-			"zone_id": "drakeperch",
-			"title": "EIGHT APEX TRIALS (%d/8)" % get_cleared_trials_count(),
-			"detail": "Earn all 8 Apex Emblems through Drakeperch to unlock the Caldera Summit.",
-		}
-	if not bool(get_flag(StoryFlags.ACT3_EXTINCTION_FOSSIL_RESOLVED, false)):
-		return {
-			"zone_id": "geyserwind_hall",
-			"title": "EXTINCTION FOSSIL AWAKENED",
-			"detail": "Confront the Extinction Fossil at The Worldhearth summit.",
-		}
+		if bool(get_flag(StoryFlags.ACT2_CONDUIT_FOSSIL_FREED, false)):
+			return {
+				"zone_id": "frosthearth",
+				"title": "DIRECTOR VESPERA'S REVEAL",
+				"detail": "Intercept Director Vespera along Frosthearth's Glacial Ridge.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
-		return {
-			"zone_id": "geyserwind_hall",
-			"title": "STOP PROJECT K-PG",
-			"detail": "Defeat Admin Korr, Admin Sera, and Director Vespera at The Worldhearth!",
-		}
+		if bool(get_flag(StoryFlags.ACT3_SPIRE_BREACHED, false)):
+			return {
+				"zone_id": "geyserwind_hall",
+				"title": "STOP PROJECT K-PG",
+				"detail": "Defeat Admin Korr, Admin Sera, and Director Vespera at The Worldhearth!",
+			}
+		if bool(get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false)) and get_cleared_trials_count() < 8:
+			return {
+				"zone_id": "drakeperch",
+				"title": "EIGHT APEX TRIALS (%d/8)" % get_cleared_trials_count(),
+				"detail": "Earn all 8 Apex Emblems through Drakeperch to unlock the Caldera Summit.",
+			}
+		return {}
+
 	if not bool(get_flag(StoryFlags.EPOCH_COUNCIL_CLEARED, false)):
-		return {
-			"zone_id": "geyserwind_hall",
-			"title": "APEX LEAGUE CHAMBER",
-			"detail": "Ascend from Rimwatch Camp to challenge the Apex League at Geyserwind Hall.",
-		}
-	return {
-		"zone_id": "rimwatch_camp",
-		"title": "ENDGAME BATTLE TOWER",
-		"detail": "Challenge the Battle Tower & Catch-and-Evolve Tournament at Rimwatch Camp!",
-	}
+		if get_cleared_trials_count() >= 8 or bool(get_flag(StoryFlags.PROJECT_KPG_STOPPED, false)):
+			return {
+				"zone_id": "geyserwind_hall",
+				"title": "APEX LEAGUE CHAMBER",
+				"detail": "Ascend from Rimwatch Camp to challenge the Apex League at Geyserwind Hall.",
+			}
+	return {}
 
 
 func get_current_level_cap() -> int:

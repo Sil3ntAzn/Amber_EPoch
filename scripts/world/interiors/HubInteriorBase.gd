@@ -84,6 +84,14 @@ func _ready() -> void:
 	if AudioManager != null and (ZoneManager == null or not ZoneManager.transition_owns_entry_hooks):
 		AudioManager.enter_scene_audio(self, zone_id, "custom")
 
+	if GameState != null:
+		var clean_hid := zone_id.strip_edges().to_lower()
+		if clean_hid.is_empty() or clean_hid == "hub_interior":
+			clean_hid = interior_id.strip_edges().to_lower()
+		if not clean_hid.is_empty() and clean_hid != "hub_interior":
+			GameState.mark_zone_visited(clean_hid, false, false)
+			GameState.set_flag("map_discovered_%s" % clean_hid, true, false)
+
 	interior_ready.emit(interior_id)
 
 

@@ -132,6 +132,8 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
 		ctrl.return_scene_path = get_tree().current_scene.scene_file_path
 	superboss_interacted.emit(d.trainer_key)
+	if GameState != null and not d.trainer_key.is_empty():
+		GameState.set_flag("superboss_met_%s" % d.trainer_key.strip_edges().to_lower(), true, false)
 	ctrl.interact(instant_showcase)
 	return {
 		"ok": true,

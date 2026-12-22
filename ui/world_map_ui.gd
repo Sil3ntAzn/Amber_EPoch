@@ -436,10 +436,10 @@ func _ready() -> void:
 			if img.load(abs_p) == OK:
 				_map_texture = ImageTexture.create_from_image(img)
 
-	# Anchor initial selection to player's current zone if mapped, otherwise Basalt Haven
+	# Anchor initial selection to player's current zone if discovered, otherwise Basalt Haven
 	var cur_z := GameState.current_zone_id if GameState != null else "basalt_haven"
-	var cur_n := OverworldManager.get_map_node(cur_z)
-	if not cur_n.is_empty():
+	var cur_n := get_display_node(cur_z)
+	if not cur_n.is_empty() and is_display_node_discovered(cur_n):
 		selected_node_id = str(cur_n["node_id"])
 		var rid := str(cur_n.get("region_id", "central_main_isle"))
 		var idx := REGION_ORDER.find(rid)
@@ -687,6 +687,44 @@ func get_all_display_nodes() -> Array[Dictionary]:
 	return out
 
 
+func is_display_node_discovered(node: Dictionary) -> bool:
+	## Classic Pokémon Town Map discovery: locations stay hidden until the player actually
+	## enters them (and Superboss Champion pins stay hidden until met/defeated).
+	if node.is_empty():
+		return false
+	var nid := str(node.get("node_id", "")).strip_edges().to_lower()
+	if nid == "basalt_haven":
+		return true
+	if GameState == null:
+		return false
+	var cat := str(node.get("pin_category", "town_hub"))
+	if cat == "superboss_champion":
+		var sk := str(node.get("superboss_key", "")).strip_edges().to_lower()
+		var met := (
+			(not sk.is_empty() and (
+				bool(GameState.get_flag("superboss_met_%s" % sk, false))
+				or GameState.defeated_superbosses.has(sk)
+				or GameState.is_trainer_defeated("superboss_" + sk)
+			))
+			or GameState.is_zone_visited(nid)
+		)
+		if nid == "cynthia_villa":
+			return met
+		var host_z := str(node.get("fast_travel_host", "")).strip_edges().to_lower()
+		return met and (host_z.is_empty() or OverworldManager.is_node_discovered(host_z))
+	return OverworldManager.is_node_discovered(nid)
+
+
+func is_region_discovered(region_id: String) -> bool:
+	var rid := region_id.strip_edges().to_lower()
+	if rid == "central_main_isle":
+		return true
+	for n in get_all_display_nodes():
+		if str(n.get("region_id", "")).to_lower() == rid and is_display_node_discovered(n):
+			return true
+	return false
+
+
 func get_display_node(node_id: String) -> Dictionary:
 	var key := node_id.strip_edges().to_lower()
 	var core := OverworldManager.get_map_node(key)
@@ -861,7 +899,17 @@ func get_static_original_legendary_markers(include_hidden: bool = false) -> Arra
 			continue # Actively roaming in Layer_Roamers — never duplicate as a static crown simultaneously
 		var unlocked := _is_original_legendary_unlocked(entry)
 		var caught := _is_original_legendary_caught(entry)
-		var is_vis := unlocked and (show_caught_legendaries or not caught)
+		var shrine_id := str(entry.get("shrine_id", "shrine_orig_%s" % sid)).strip_edges().to_lower()
+		var lstate_known := (GameState != null and not shrine_id.is_empty() and GameState.get_legendary_canonical_status(shrine_id) != "UNVISITED")
+		var shrine_known: bool = caught or (GameState != null and (
+			GameState.is_species_seen(sid)
+			or lstate_known
+			or (not shrine_id.is_empty() and (
+				GameState.is_zone_visited(shrine_id)
+				or bool(GameState.get_flag("map_discovered_%s" % shrine_id, false))
+			))
+		))
+		var is_vis := unlocked and shrine_known and (show_caught_legendaries or not caught)
 		if not include_hidden and not is_vis:
 			continue
 		out.append({
@@ -891,7 +939,7 @@ func get_static_legendaries_for_node(node_id: String, include_hidden: bool = fal
 func is_fulguiraptor_roaming_active() -> bool:
 	if GameState == null:
 		return false
-	return not GameState.roaming_fulguiraptor_caught
+	return (not GameState.roaming_fulguiraptor_caught) and bool(GameState.get_flag("act2_ash_squall_triggered", false))
 
 
 func get_fulguiraptor_route_id() -> String:
@@ -932,6 +980,13 @@ func get_active_chrono_rift_markers() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if GameState == null or not GameState.has_method("get_active_chrono_rifts"):
 		return out
+	var rifts_triggered := (
+		GameState.rift_capacitor_shattered
+		or (SideStoryManager != null and (SideStoryManager.get_step("fractured_sky") >= 1 or SideStoryManager.get_step("echoes_of_the_accord") >= 1))
+		or bool(GameState.get_flag("orin_echoes_accord_dispatched", false))
+	)
+	if not rifts_triggered:
+		return out
 	var r_graph := OverworldManager.get_roamer_route_graph()
 	for raw_r in (GameState.call("get_active_chrono_rifts") as Array):
 		if not (raw_r is Dictionary):
@@ -956,6 +1011,8 @@ func get_active_chrono_rift_markers() -> Array[Dictionary]:
 			wpos = OverworldManager.get_roamer_route_pos(zid).round()
 			resolved_nid = zid
 			r["display_name"] = str(rg_e.get("display_name", r.get("display_name", zid)))
+		if not bool(r.get("is_daily_rift", false)) and not resolved_nid.is_empty() and not OverworldManager.is_node_discovered(resolved_nid):
+			continue
 		r["resolved_zone_id"] = resolved_nid
 		r["map_pos"] = wpos
 		out.append(r)
@@ -1269,11 +1326,12 @@ func _compute_layers_state_signature() -> String:
 	var roam_sig := ""
 	for r in get_visible_roamers():
 		roam_sig += "%s@%s," % [str(r.get("species_id", "")), str(r.get("current_route_id", ""))]
-	var disc_cnt: int = OverworldManager.discovered_nodes.size() if "discovered_nodes" in OverworldManager else 0
-	return "%d|%s|%s|%s|%s|%s|%d|%d|%d|%s|%s|%s|%d|%d" % [
+	var disc_cnt: int = GameState.visited_zones.size() if GameState != null else 0
+	var sb_cnt: int = GameState.defeated_superbosses.size() if GameState != null else 0
+	return "%d|%s|%s|%s|%s|%s|%d|%d|%d|%s|%s|%s|%d|%d|%d" % [
 		gs_act, str(gs_rift), gs_zone, str(gs_fulg_c), gs_fulg_z, str(gs_caldera),
 		gs_seals, gs_legs, gs_dex, str(show_caught_legendaries), roamer_filter_mode,
-		roam_sig, _completed_route_zones.size(), disc_cnt
+		roam_sig, _completed_route_zones.size(), disc_cnt, sb_cnt
 	]
 
 
@@ -1370,7 +1428,10 @@ func _rebuild_map_layers() -> void:
 	var crowned_placed: Dictionary = {}
 
 	# 1. Populate Layer_Towns, Layer_Routes (Routes 1-11 + Route Dex Gold Crowns), & Shrine/Rift bases in Layer_Legendaries
+	#    Strictly hide undiscovered locations until the player actually visits them!
 	for n in all_pins:
+		if not is_display_node_discovered(n):
+			continue
 		var nid := str(n["node_id"])
 		var wpos: Vector2 = (n.get("map_pos_vec", Vector2.ZERO) as Vector2).round()
 		var cat := str(n.get("pin_category", "town_hub"))
@@ -1386,10 +1447,8 @@ func _rebuild_map_layers() -> void:
 			var sdone := (srec is Dictionary and bool((srec as Dictionary).get("first_cleared", false))) or (GameState != null and GameState.is_trainer_defeated("superboss_" + sk))
 			if sdone:
 				icon_kind = "superboss_champion_cleared"
-		var host_id := str(n.get("fast_travel_host", nid))
-		var disc := OverworldManager.is_node_discovered(host_id)
 		var tex := WorldMapUI.get_pin_icon_texture(icon_kind)
-		var tint := Color.WHITE if disc else Color(0.62, 0.64, 0.72, 0.85)
+		var tint := Color.WHITE
 		var sz_ov := 7.0 if cat == "route_trail" else 9.0
 		var sz_pan := 9.0 if cat == "route_trail" else 11.0
 
@@ -1434,10 +1493,10 @@ func _rebuild_map_layers() -> void:
 			crown_rect.set_meta("crown_parent_cat", cat)
 			layer_routes.add_child(crown_rect)
 
-	# Any additional completed encounter pool zones in ZONE_COORDS not already crowned above
+	# Any additional completed encounter pool zones in ZONE_COORDS not already crowned above (only if discovered!)
 	if _tex_crown != null:
 		for zid in _completed_route_zones:
-			if crowned_placed.has(zid) or not ZONE_COORDS.has(zid):
+			if crowned_placed.has(zid) or not ZONE_COORDS.has(zid) or not OverworldManager.is_node_discovered(zid):
 				continue
 			var cwpos: Vector2 = (ZONE_COORDS[zid] as Vector2).round()
 			var crown_rect := TextureRect.new()
@@ -1644,12 +1703,16 @@ func _draw_island_routes_and_ferries() -> void:
 	var inv_y := 1.0 / maxf(sc.y, 0.0001)
 	var px_w := maxf(inv_x, inv_y)
 
-	# 1. Dotted Bronze Ferry Routes across ocean channels (strictly under Layer_Towns/Routes/Legendaries/Roamers)
+	# 1. Dotted Bronze Ferry Routes across ocean channels (only once BOTH ferry docks are discovered!)
 	var dot_col := Color("#E2AE52")
 	var hi_col := Color("#FFF0B8")
 	var step_px := 5.0
 	var phase := fmod(floorf(_anim_time * 6.0), step_px)
 	for fr in OverworldManager.get_ferry_routes():
+		var from_d := str(fr.get("from_dock", "")).strip_edges().to_lower()
+		var to_d := str(fr.get("to_dock", "")).strip_edges().to_lower()
+		if not OverworldManager.is_node_discovered(from_d) or not OverworldManager.is_node_discovered(to_d):
+			continue
 		var wps: Variant = fr.get("waypoints", [])
 		if not (wps is Array) or (wps as Array).size() < 2:
 			continue
@@ -1674,7 +1737,7 @@ func _draw_island_routes_and_ferries() -> void:
 				d += step_px
 				idx += 1
 
-	# 2. Land Road Connections on each island
+	# 2. Land Road Connections on each island (only once BOTH connected nodes are discovered!)
 	var drawn_edges: Dictionary = {}
 	var nodes := OverworldManager.get_all_map_nodes()
 	var node_map: Dictionary = {}
@@ -1682,12 +1745,14 @@ func _draw_island_routes_and_ferries() -> void:
 		node_map[str(n["node_id"])] = n
 	for n in nodes:
 		var nid := str(n["node_id"])
+		if not OverworldManager.is_node_discovered(nid):
+			continue
 		var nreg := str(n.get("region_id", ""))
 		var p0_rel := ((n.get("map_pos_vec", Vector2.ZERO) as Vector2) * z).round()
 		var p0_c := Vector2(p0_rel.x * inv_x, p0_rel.y * inv_y)
 		for raw_adj in (n.get("adjacent_routes", []) as Array):
 			var aid := str(raw_adj)
-			if not node_map.has(aid):
+			if not node_map.has(aid) or not OverworldManager.is_node_discovered(aid):
 				continue
 			var an: Dictionary = node_map[aid] as Dictionary
 			if str(an.get("region_id", "")) != nreg:
@@ -1759,16 +1824,17 @@ func jump_to_region(region_id_or_index: Variant, switch_to_pan: bool = false, pl
 	else:
 		_camera_target_pos = _clamp_camera_pos(center)
 
-	var cur_n := OverworldManager.get_map_node(selected_node_id)
-	if cur_n.is_empty() or str(cur_n.get("region_id", "")) != rid_now:
-		var reg_nodes := OverworldManager.get_map_nodes_for_region(rid_now)
-		if not reg_nodes.is_empty():
-			selected_node_id = str(reg_nodes[0]["node_id"])
-			selected_roamer_route_id = ""
-			selected_rift_id = ""
-			selected_synapse_zone_id = ""
-			selected_mythic_echo_id = ""
-			selected_fulguiraptor = false
+	var cur_n := get_display_node(selected_node_id)
+	if cur_n.is_empty() or str(cur_n.get("region_id", "")) != rid_now or not is_display_node_discovered(cur_n):
+		for rn in OverworldManager.get_map_nodes_for_region(rid_now):
+			if is_display_node_discovered(rn):
+				selected_node_id = str(rn["node_id"])
+				selected_roamer_route_id = ""
+				selected_rift_id = ""
+				selected_synapse_zone_id = ""
+				selected_mythic_echo_id = ""
+				selected_fulguiraptor = false
+				break
 
 	if play_sfx and AudioManager != null:
 		AudioManager.play_sfx("ui_tab_switch", 0.04, -3.0)
@@ -1784,7 +1850,7 @@ func jump_to_region(region_id_or_index: Variant, switch_to_pan: bool = false, pl
 
 func select_node(node_id: String, play_sfx: bool = true) -> Dictionary:
 	var n := get_display_node(node_id)
-	if n.is_empty():
+	if n.is_empty() or not is_display_node_discovered(n):
 		return {}
 	selected_node_id = str(n["node_id"])
 	selected_roamer_route_id = ""
@@ -1953,6 +2019,8 @@ func _step_node_selection_by_dir(dir: Vector2) -> void:
 	var best_nid := ""
 	var best_score := 999999.0
 	for n in nodes:
+		if not is_display_node_discovered(n):
+			continue
 		var nid := str(n["node_id"])
 		if nid == selected_node_id and not selected_fulguiraptor and selected_rift_id.is_empty():
 			continue
@@ -2025,7 +2093,11 @@ func trigger_fast_travel(target_node_id: String = "") -> Dictionary:
 		resolved_tid = str(extra_d.get("fast_travel_host", tid))
 		direct_scene = str(extra_d.get("direct_scene_path", "")).strip_edges()
 		direct_spawn = str(extra_d.get("spawn_id", "")).strip_edges()
-	if not direct_scene.is_empty() and ResourceLoader.exists(direct_scene) and OverworldManager.can_fast_travel_to_node(resolved_tid):
+	var direct_ft_allowed := OverworldManager.can_fast_travel_to_node(resolved_tid) or (
+		is_display_node_discovered(get_display_node(tid))
+		and not (GameState != null and (GameState.fast_travel_locked or bool(GameState.get_flag("fast_travel_locked", false))))
+	)
+	if not direct_scene.is_empty() and ResourceLoader.exists(direct_scene) and direct_ft_allowed:
 		var direct_res := {
 			"ok": true,
 			"node_id": tid,
@@ -3030,91 +3102,125 @@ func _add_world_encounter_summary_card(parent: Control) -> void:
 
 
 func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
+	## Strictly shows quests/events ONLY AFTER the player has talked to the quest-giver NPC
+	## or triggered/entered the mission location (zero premature spoilers!).
 	var badges: Array[Dictionary] = []
 	if GameState == null:
 		return badges
+	for tq in GameState.get_triggered_map_quests_for_zone(nid):
+		badges.append({
+			"text": "★ QUEST: %s" % str(tq.get("title", "ACTIVE MISSION")),
+			"col": Color("#FFE27A"),
+			"style": "plaque_amber_selected",
+		})
 	match nid:
 		"basalt_haven":
-			if OperationSynapseManager.is_unlocked():
-				var s_act := OperationSynapseManager.get_current_act()
-				if s_act == 0:
-					badges.append({ "text": "★ LAB COMMS: OPERATION SYNAPSE ALERT!", "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
-				elif not OperationSynapseManager.is_swarmlord_resolved():
+			var s_act := OperationSynapseManager.get_current_act()
+			if s_act >= 1:
+				if not OperationSynapseManager.is_swarmlord_resolved():
 					badges.append({ "text": "OPERATION SYNAPSE: STAGE %d/4 · SWARM %d/10" % [s_act, OperationSynapseManager.get_registered_swarm_count()], "col": Color("#E0AAFF"), "style": "recessed_slate_pill" })
 				else:
 					badges.append({ "text": "OPERATION SYNAPSE: SWARMLORD RESOLVED ✓", "col": Color("#7BFFAE"), "style": "recessed_slate_pill" })
 		"basalt_haven_outpost":
-			var trials_n := GameState.cleared_apex_trials.size()
-			badges.append({ "text": "PERSONAL HEARTH CABIN · %d TRIAL CRESTS" % trials_n, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+			if GameState.is_zone_visited("basalt_haven_outpost"):
+				var trials_n := GameState.cleared_apex_trials.size()
+				badges.append({ "text": "PERSONAL HEARTH CABIN · %d TRIAL CRESTS" % trials_n, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
 		"route_1_triassic_basin":
-			if GameState.sleeping_snorlax_resolved:
-				badges.append({ "text": "CHONK 2.0 ROADBLOCK CLEARED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
-			elif GameState.has_amber_flute:
-				badges.append({ "text": "AMBER FLUTE READY — WAKE CHONK 2.0 (50% SHINY!)", "col": Color("#FFE27A"), "style": "plaque_amber_selected" })
-			else:
-				badges.append({ "text": "SLEEPING CHONK 2.0 — FIND AMBER FLUTE (NW SHRINE)", "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
+			var chonk_triggered: bool = (
+				GameState.sleeping_snorlax_resolved
+				or GameState.has_amber_flute
+				or (MissionManager != null and (
+					bool(MissionManager.is_mission_active(MissionManager.MISSION_WAKE_CHONK))
+					or bool(MissionManager.is_mission_ready_to_turn_in(MissionManager.MISSION_WAKE_CHONK))
+				))
+			)
+			if chonk_triggered:
+				if GameState.sleeping_snorlax_resolved:
+					badges.append({ "text": "CHONK 2.0 ROADBLOCK CLEARED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+				elif GameState.has_amber_flute:
+					badges.append({ "text": "AMBER FLUTE READY — WAKE CHONK 2.0 (50% SHINY!)", "col": Color("#FFE27A"), "style": "plaque_amber_selected" })
+				else:
+					badges.append({ "text": "SLEEPING CHONK 2.0 — FIND AMBER FLUTE (NW SHRINE)", "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
 		"sparkcrag", "obsidian_syndicate_hq":
 			var s_step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
-			var exec_nm := "DIRECTOR KAEL" if s_step >= 4 else ("ADMIN VOSS" if s_step >= 2 else "ADMIN PETRA")
-			var hq_done := bool(GameState.get_flag("syndicate_hq_exec_cleared", false))
-			badges.append({
-				"text": "SYNDICATE HQ DAIS: %s%s" % [exec_nm, " [CLEARED ✓]" if hq_done else " [ACTIVE]"],
-				"col": Color("#7BFFAE") if hq_done else Color("#FF9470"),
-				"style": "recessed_slate_pill" if hq_done else "plaque_amber_selected",
-			})
+			if GameState.is_zone_visited("obsidian_syndicate_hq") or s_step >= 1:
+				var exec_nm := "DIRECTOR KAEL" if s_step >= 4 else ("ADMIN VOSS" if s_step >= 2 else "ADMIN PETRA")
+				var hq_done := bool(GameState.get_flag("syndicate_hq_exec_cleared", false))
+				badges.append({
+					"text": "SYNDICATE HQ DAIS: %s%s" % [exec_nm, " [CLEARED ✓]" if hq_done else " [ACTIVE]"],
+					"col": Color("#7BFFAE") if hq_done else Color("#FF9470"),
+					"style": "recessed_slate_pill" if hq_done else "plaque_amber_selected",
+				})
 		"tideglass_cove":
 			if GameState.red_gyarados_resolved:
 				badges.append({ "text": "CRIMSON GYARADOS LAGOON: RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
-			else:
+			elif bool(GameState.get_flag("red_gyarados_spotted", false)):
 				badges.append({ "text": "LAGOON EVENT: SHINY RED GYARADOS (LV. 40)", "col": Color("#FF8888"), "style": "plaque_amber_selected" })
-			badges.append({
-				"text": "ALDER'S BEACH COTTAGE: %s" % ("REMATCH READY ✓" if GameState.alder_cottage_defeated else "CHAMPION BOSS (LV. 78–82)"),
-				"col": Color("#7BFFAE") if GameState.alder_cottage_defeated else Color("#FFE27A"),
-				"style": "recessed_slate_pill",
-			})
+			if GameState.alder_cottage_defeated or bool(GameState.get_flag("alder_cottage_visited", false)):
+				badges.append({
+					"text": "ALDER'S BEACH COTTAGE: %s" % ("REMATCH READY ✓" if GameState.alder_cottage_defeated else "CHAMPION BOSS (LV. 78–82)"),
+					"col": Color("#7BFFAE") if GameState.alder_cottage_defeated else Color("#FFE27A"),
+					"style": "recessed_slate_pill",
+				})
 		"kindle_museum":
-			var volo_open := GameState.is_prime_sovereign or bool(GameState.get_flag("champion_defeated", false)) or bool(GameState.get_flag("epoch_council_cleared", false)) or GameState.cleared_apex_trials.size() >= 8
-			if volo_open:
+			if GameState.volo_sanctum_defeated or bool(GameState.get_flag("volo_met", false)):
 				badges.append({
 					"text": "EAST WING: WIELDER VOLO %s" % ("[REMATCH ✓]" if GameState.volo_sanctum_defeated else "(LV. 80–84 + GIRATINA)"),
 					"col": Color("#7BFFAE") if GameState.volo_sanctum_defeated else Color("#E0AAFF"),
 					"style": "recessed_slate_pill" if GameState.volo_sanctum_defeated else "plaque_amber_selected",
 				})
-			badges.append({ "text": "ANTIQUARIAN: ORBS, PLATES & FORM RELICS", "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+			if GameState.is_zone_visited("kindle_museum"):
+				badges.append({ "text": "ANTIQUARIAN: ORBS, PLATES & FORM RELICS", "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
 		"amber_preserve_sanctuary":
-			badges.append({
-				"text": "SANCTUARY CLEARING: %s" % ("SHINY HAXORUS RESOLVED ✓" if GameState.shiny_haxorus_resolved else "STATIC SHINY HAXORUS (LV. 60)"),
-				"col": Color("#2EC4B6") if GameState.shiny_haxorus_resolved else Color("#FFE27A"),
-				"style": "recessed_slate_pill" if GameState.shiny_haxorus_resolved else "plaque_amber_selected",
-			})
+			if GameState.is_zone_visited("amber_preserve_sanctuary"):
+				badges.append({
+					"text": "SANCTUARY CLEARING: %s" % ("SHINY HAXORUS RESOLVED ✓" if GameState.shiny_haxorus_resolved else "STATIC SHINY HAXORUS (LV. 60)"),
+					"col": Color("#2EC4B6") if GameState.shiny_haxorus_resolved else Color("#FFE27A"),
+					"style": "recessed_slate_pill" if GameState.shiny_haxorus_resolved else "plaque_amber_selected",
+				})
 		"obsidian_ossuary":
-			badges.append({ "text": "ARCHWAY: 154 CANON DOMAINS", "col": Color("#C77DFF"), "style": "recessed_slate_pill" })
+			var ea_step := SideStoryManager.get_step("echoes_of_the_accord") if SideStoryManager != null else 0
+			if ea_step >= 1 or bool(GameState.get_flag("orin_echoes_accord_dispatched", false)):
+				badges.append({ "text": "ARCHWAY: 154 CANON DOMAINS", "col": Color("#C77DFF"), "style": "recessed_slate_pill" })
 			var ultra_done := bool(GameState.get_flag("ultra_necrozma_defeated", false))
-			badges.append({
-				"text": "MEGALO: %s" % ("NECROZMA + PRISMS ✓" if ultra_done else "ULTRA NECROZMA (LV.85)"),
-				"col": Color("#7BFFAE") if ultra_done else Color("#FFE27A"),
-				"style": "recessed_slate_pill" if ultra_done else "plaque_amber_selected",
-			})
-			if GameState.spiritomb_cairn_resolved:
-				badges.append({ "text": "CAIRN: SPIRITOMB RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
-			else:
-				badges.append({ "text": "CAIRN: %s" % ("KEYSTONE READY!" if GameState.has_odd_keystone else "NEEDS ODD KEYSTONE"), "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
+			if ultra_done or ea_step >= 1:
+				badges.append({
+					"text": "MEGALO: %s" % ("NECROZMA + PRISMS ✓" if ultra_done else "ULTRA NECROZMA (LV.85)"),
+					"col": Color("#7BFFAE") if ultra_done else Color("#FFE27A"),
+					"style": "recessed_slate_pill" if ultra_done else "plaque_amber_selected",
+				})
+			var cairn_triggered: bool = (
+				GameState.spiritomb_cairn_resolved
+				or GameState.has_odd_keystone
+				or (MissionManager != null and (
+					bool(MissionManager.is_mission_active(MissionManager.MISSION_SPIRITOMB_CAIRN))
+					or bool(MissionManager.is_mission_ready_to_turn_in(MissionManager.MISSION_SPIRITOMB_CAIRN))
+				))
+			)
+			if cairn_triggered:
+				if GameState.spiritomb_cairn_resolved:
+					badges.append({ "text": "CAIRN: SPIRITOMB RESOLVED ✓", "col": Color("#2EC4B6"), "style": "recessed_slate_pill" })
+				else:
+					badges.append({ "text": "CAIRN: %s" % ("KEYSTONE READY!" if GameState.has_odd_keystone else "NEEDS ODD KEYSTONE"), "col": Color("#8CEEFF"), "style": "recessed_slate_pill" })
 		"worldhearth_observatory":
 			var fs_step := SideStoryManager.get_step("fractured_sky") if SideStoryManager != null else 0
-			badges.append({
-				"text": "THE FRACTURED SKY: %s" % ("COMPLETE ✓ (FREE ULTRA RIFT)" if fs_step >= 4 else ("STAGE %d/4 ACTIVE" % fs_step if fs_step > 0 else "SKYLIGHT ASTROLABE")),
-				"col": Color("#7BFFAE") if fs_step >= 4 else Color("#8CEEFF"),
-				"style": "recessed_slate_pill",
-			})
+			if fs_step >= 1:
+				badges.append({
+					"text": "THE FRACTURED SKY: %s" % ("COMPLETE ✓ (FREE ULTRA RIFT)" if fs_step >= 4 else "STAGE %d/4 ACTIVE" % fs_step),
+					"col": Color("#7BFFAE") if fs_step >= 4 else Color("#8CEEFF"),
+					"style": "recessed_slate_pill",
+				})
 		"epoch_citadel_hub":
-			var c_done := 4 if GameState.all_councilors_cleared() else GameState.citadel_cleared_councilors.size()
-			badges.append({ "text": "EPOCH COUNCIL: %d/4 · STORM-GLASS LIFT" % c_done, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
+			if GameState.is_zone_visited("epoch_citadel_hub"):
+				var c_done := 4 if GameState.all_councilors_cleared() else GameState.citadel_cleared_councilors.size()
+				badges.append({ "text": "EPOCH COUNCIL: %d/4 · STORM-GLASS LIFT" % c_done, "col": Color("#FFE27A"), "style": "recessed_slate_pill" })
 		"worldhearth_caldera":
-			badges.append({
-				"text": "RIFT-CAPACITOR: %s" % ("SHATTERED ✓ (SKY BREACH OPEN)" if GameState.rift_capacitor_shattered else "SYNDICATE CALDERA CORE"),
-				"col": Color("#7BFFAE") if GameState.rift_capacitor_shattered else Color("#FF9470"),
-				"style": "recessed_slate_pill",
-			})
+			if GameState.is_zone_visited("worldhearth_caldera") or GameState.rift_capacitor_shattered:
+				badges.append({
+					"text": "RIFT-CAPACITOR: %s" % ("SHATTERED ✓ (SKY BREACH OPEN)" if GameState.rift_capacitor_shattered else "SYNDICATE CALDERA CORE"),
+					"col": Color("#7BFFAE") if GameState.rift_capacitor_shattered else Color("#FF9470"),
+					"style": "recessed_slate_pill",
+				})
 		"cynthia_villa", "superboss_red", "superboss_ash", "superboss_steven", "superboss_n", "superboss_blue", "superboss_lance":
 			var sb_meta := EXTRA_ZONE_NODES.get(nid, {}) as Dictionary
 			var sb_key := str(sb_meta.get("superboss_key", "cynthia"))
@@ -3129,14 +3235,15 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 			})
 		"basalt_chasm_chrono_rift":
 			var s_act2 := OperationSynapseManager.get_current_act()
-			var sp_n := OperationSynapseManager.get_severed_spires().size()
-			var sw_n := OperationSynapseManager.get_registered_swarm_count()
-			if OperationSynapseManager.is_swarmlord_resolved():
-				badges.append({ "text": "RIFT HEART STABILIZED · 5 MYTHIC ECHOES ACTIVE", "col": Color("#7BFFAE"), "style": "plaque_amber_selected" })
-			elif OperationSynapseManager.can_enter_chrono_rift():
-				badges.append({ "text": "DAMPENER ACTIVE · SPIRES %d/3 · SWARMLORD LV.85" % sp_n, "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
-			else:
-				badges.append({ "text": "OPERATION SYNAPSE (STAGE %d/4) · SWARM %d/10" % [s_act2, sw_n], "col": Color("#FF9470"), "style": "recessed_slate_pill" })
+			if s_act2 >= 1:
+				var sp_n := OperationSynapseManager.get_severed_spires().size()
+				var sw_n := OperationSynapseManager.get_registered_swarm_count()
+				if OperationSynapseManager.is_swarmlord_resolved():
+					badges.append({ "text": "RIFT HEART STABILIZED · 5 MYTHIC ECHOES ACTIVE", "col": Color("#7BFFAE"), "style": "plaque_amber_selected" })
+				elif OperationSynapseManager.can_enter_chrono_rift():
+					badges.append({ "text": "DAMPENER ACTIVE · SPIRES %d/3 · SWARMLORD LV.85" % sp_n, "col": Color("#E0AAFF"), "style": "plaque_amber_selected" })
+				else:
+					badges.append({ "text": "OPERATION SYNAPSE (STAGE %d/4) · SWARM %d/10" % [s_act2, sw_n], "col": Color("#FF9470"), "style": "recessed_slate_pill" })
 	return badges
 
 
@@ -3515,8 +3622,10 @@ func _refresh_sidebar() -> void:
 			ch_l.add_theme_color_override("font_color", Color("#FFE27A"))
 			ivb.add_child(ch_l)
 
-	# Compact Global Telemetry summary (always visible unless Ferry Dock list fills sidebar)
-	if cat != "ferry_dock":
+	# Compact Global Telemetry summary (ONLY shown once Fulguiraptor or Chrono-Rifts have actually awakened!)
+	var fulg_on := is_fulguiraptor_roaming_active()
+	var rift_cnt := get_active_chrono_rift_markers().size()
+	if cat != "ferry_dock" and (fulg_on or rift_cnt > 0):
 		var links_card := PanelContainer.new()
 		links_card.name = "InspectorTelemetryCard"
 		links_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3527,14 +3636,14 @@ func _refresh_sidebar() -> void:
 		lvb.add_theme_constant_override("separation", 1)
 		links_card.add_child(lvb)
 
-		var f_tag := get_fulguiraptor_route_id().to_upper().replace("_", " ")
-		if not is_fulguiraptor_roaming_active():
-			f_tag = "CAPTURED"
-		elif is_player_in_fulguiraptor_zone():
-			f_tag = "SAME ZONE!"
-		var rift_cnt := get_active_chrono_rift_markers().size()
+		var tel_lines: PackedStringArray = PackedStringArray()
+		if fulg_on:
+			var f_tag := "SAME ZONE!" if is_player_in_fulguiraptor_zone() else get_fulguiraptor_route_id().to_upper().replace("_", " ")
+			tel_lines.append("FULGUIRAPTOR: %s" % f_tag)
+		if rift_cnt > 0:
+			tel_lines.append("CHRONO-RIFTS: %d ACTIVE" % rift_cnt)
 		var stat_l := Label.new()
-		stat_l.text = "FULGUIRAPTOR: %s\nCHRONO-RIFTS: %d ACTIVE" % [f_tag, rift_cnt]
+		stat_l.text = "\n".join(tel_lines)
 		stat_l.add_theme_font_override("font", fnt)
 		stat_l.add_theme_font_size_override("font_size", 4)
 		stat_l.add_theme_color_override("font_color", Color("#FF6B78") if is_player_in_fulguiraptor_zone() else Color("#E6C68C"))
@@ -3588,7 +3697,11 @@ func _refresh_sidebar() -> void:
 		me_b.pressed.connect(launch_mythic_echo_battle.bind(me_bid))
 		_side_detail_box.add_child(me_b)
 
-	var can_ft := OverworldManager.can_fast_travel_to_node(host_ft_id)
+	var can_ft := OverworldManager.can_fast_travel_to_node(host_ft_id) or (
+		is_display_node_discovered(node)
+		and not str(node.get("direct_scene_path", "")).strip_edges().is_empty()
+		and not (GameState != null and (GameState.fast_travel_locked or bool(GameState.get_flag("fast_travel_locked", false))))
+	)
 	_side_travel_btn.disabled = not can_ft
 	_side_travel_btn.text = "[ENTER] FAST TRAVEL" if can_ft else "UNDISCOVERED"
 
@@ -3674,10 +3787,12 @@ class _ArchipelagoCanvas extends Control:
 			if not best_rid.is_empty():
 				return { "kind": "roamer", "id": best_rid }
 
-		# 5. Map Nodes (Core Archipelago + Routes 1-11 + Major POI Landmarks)
+		# 5. Map Nodes (strictly DISCOVERED Core Archipelago + Routes 1-11 + Major POI Landmarks)
 		var best_d := 11.0
 		var best_nid := ""
 		for n in owner_ui.get_all_display_nodes():
+			if not owner_ui.is_display_node_discovered(n):
+				continue
 			var cat := str(n.get("pin_category", "town_hub"))
 			if cat == "route_trail" and not routes_vis:
 				continue
@@ -3751,10 +3866,12 @@ class _ArchipelagoCanvas extends Control:
 		var routes_vis := owner_ui.is_layer_visible("routes")
 		var towns_vis := owner_ui.is_layer_visible("towns")
 
-		# 1. Crisp 5-Island Region Banners (rendered at native screen pixels for razor-sharp 4px font)
+		# 1. Crisp 5-Island Region Banners (only shown for islands the player has actually discovered!)
 		var active_rid := owner_ui.get_active_region_id()
 		for r in OverworldManager.get_archipelago_regions():
 			var rid := str(r.get("region_id", ""))
+			if not owner_ui.is_region_discovered(rid):
+				continue
 			var b: Array = r.get("bounds", [0, 0, 100, 100]) as Array
 			var r_col := Color.from_string(str(r.get("accent_color", "#F4A236")), Color("#F4A236"))
 			var tag_txt := str(r.get("short_name", rid.to_upper()))

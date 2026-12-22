@@ -284,6 +284,8 @@ func refresh_volo_exhibit() -> bool:
 func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> Dictionary:
 	if not refresh_volo_exhibit():
 		return { "ok": false, "reason": "volo_not_visible" }
+	if GameState != null:
+		GameState.set_flag("volo_met", true, false)
 	if AudioManager != null and AudioManager.has_method("stop_ambient_loop"):
 		AudioManager.stop_ambient_loop(0.25)
 	_volo_last_bgm = ClassicHomagePayloads.play_official_bgm_with_fallback("volo_battle", "legendary_battle_default")

@@ -127,11 +127,10 @@ static func can_enter_chrono_rift() -> bool:
 
 static func check_unlock_and_sync(show_alert: bool = true) -> bool:
 	## Called automatically on post-Champion save load or Hall of Fame exit.
+	## Does NOT auto-start Operation Synapse until the player talks to Prof. Von Valencius in his Lab.
 	if not is_unlocked():
 		return false
 	_ensure_loaded()
-	if QuestManager != null and not QuestManager.is_quest_active(QUEST_ID) and not QuestManager.is_quest_completed(QUEST_ID):
-		QuestManager.start_quest(QUEST_ID, false)
 	if show_alert and get_current_act() == 0:
 		var acts: Array = _data.get("acts", []) as Array
 		var alert_txt := "INCOMING LAB COMMS — PROF. VON VALENCIUS: Return to Basalt Haven Lab immediately!"

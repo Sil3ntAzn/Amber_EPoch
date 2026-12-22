@@ -201,40 +201,24 @@ func get_roamer_route_pos(route_id: String) -> Vector2:
 
 
 func is_node_discovered(node_id: String) -> bool:
+	## Strict Pokémon-style visit discovery: a location only appears discovered once the player
+	## has actually stepped inside it (only starter village Basalt Haven starts discovered).
 	ensure_graph_loaded()
 	var nid := node_id.strip_edges().to_lower()
-	if not _nodes_by_id.has(nid):
+	if nid.is_empty():
 		return false
-	if nid in ["fernhollow", "basalt_haven", "basalt_haven_ferry_dock"]:
+	if nid == "basalt_haven":
 		return true
 	if GameState == null:
-		return true
+		return false
 	if GameState.is_zone_visited(nid) or bool(GameState.get_flag("map_discovered_%s" % nid, false)):
 		return true
-	# Discover civic hubs once their adjacent Central Main Isle settlements are visited
-	match nid:
-		"kindle_museum":
-			return GameState.is_zone_visited("frosthearth") or GameState.is_zone_visited("tideglass_cove") or GameState.is_zone_visited("basalt_haven")
-		"fuse_crucible":
-			return GameState.is_zone_visited("basalt_haven") or GameState.is_zone_visited("sparkcrag")
-		"proving_pit":
-			return GameState.is_zone_visited("fernhollow") or GameState.is_zone_visited("rimwatch_camp")
-		"worldhearth_observatory":
-			return GameState.is_zone_visited("geyserwind_hall") or GameState.is_zone_visited("tideglass_cove") or GameState.main_story_act >= 3
-		"obsidian_ossuary":
-			return GameState.is_zone_visited("obsidian_reach_dock") or bool(GameState.get_flag("orin_echoes_accord_dispatched", false)) or GameState.main_story_act >= 3
-		_:
-			var node: Dictionary = _nodes_by_id[nid] as Dictionary
-			var bid := str(node.get("boss_id", "")).strip_edges().to_lower()
-			if not bid.is_empty() and GameState.is_triple_fusion_unlocked(bid):
-				return true
-			var reg_id := str(node.get("region_id", ""))
-			if reg_id != "central_main_isle":
-				var r_info := get_region_info(reg_id)
-				var dock_id := str(r_info.get("dock_node_id", ""))
-				if not dock_id.is_empty() and (GameState.is_zone_visited(dock_id) or bool(GameState.get_flag("map_discovered_%s" % dock_id, false))):
-					return true
-			return false
+	# Handle exact 1-to-1 legacy/canonical aliases without revealing any unvisited neighbor
+	if GameState.WORLD_MAP_ZONE_ALIASES.has(nid) and nid != "route_1":
+		var aliased := str(GameState.WORLD_MAP_ZONE_ALIASES[nid]).strip_edges().to_lower()
+		if not aliased.is_empty() and (GameState.is_zone_visited(aliased) or bool(GameState.get_flag("map_discovered_%s" % aliased, false))):
+			return true
+	return false
 
 
 func discover_node(node_id: String, auto_save: bool = false) -> bool:

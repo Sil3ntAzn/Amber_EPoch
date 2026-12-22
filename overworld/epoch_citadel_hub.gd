@@ -80,6 +80,9 @@ func _ready() -> void:
 	_title_text = "EPOCH CITADEL PLAZA"
 
 	super._ready()
+	if GameState != null:
+		GameState.mark_zone_visited("epoch_citadel_hub", false, false)
+		GameState.set_flag("map_discovered_epoch_citadel_hub", true, false)
 	_build_citadel_hud()
 	if not GameState.citadel_run_changed.is_connected(_on_citadel_run_changed):
 		GameState.citadel_run_changed.connect(_on_citadel_run_changed)

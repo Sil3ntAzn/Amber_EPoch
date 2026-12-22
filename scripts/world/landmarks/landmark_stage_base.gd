@@ -85,6 +85,11 @@ func _ready() -> void:
 	_build_landmark_geometry()
 	_build_location_header_hud()
 	enforce_zero_dof()
+	# Mark this Landmark / POI discovered on the World Map the moment the player enters it
+	var clean_lid := landmark_id.strip_edges().to_lower()
+	if GameState != null and not clean_lid.is_empty() and clean_lid != "landmark_base":
+		GameState.mark_zone_visited(clean_lid, false, false)
+		GameState.set_flag("map_discovered_%s" % clean_lid, true, false)
 
 
 func _get_pixel_viewport_size() -> Vector2i:

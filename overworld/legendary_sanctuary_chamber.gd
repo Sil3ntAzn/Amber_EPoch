@@ -144,6 +144,10 @@ func _ready() -> void:
 	_shrine_spec = LegendaryShrineRegistry.get_shrine_spec(sanctuary_id, legendary_species_id)
 	_ensure_encounter_data()
 	super._ready()
+	var clean_sid := sanctuary_id.strip_edges().to_lower()
+	if GameState != null and not clean_sid.is_empty():
+		GameState.mark_zone_visited(clean_sid, false, false)
+		GameState.set_flag("map_discovered_%s" % clean_sid, true, false)
 	if not is_in_group("legendary_sanctuaries"):
 		add_to_group("legendary_sanctuaries")
 	if not GameState.legendary_state_changed.is_connected(_on_legendary_state_changed):

@@ -177,6 +177,8 @@ func interact(actor: Node = null, auto_choice: String = "") -> Dictionary:
 
 func _trigger_red_gyarados() -> Dictionary:
 	_busy = true
+	if GameState != null:
+		GameState.set_flag("red_gyarados_spotted", true, false)
 	ClassicHomagePayloads.play_official_cry("gyarados")
 	if AudioManager != null and AudioManager.has_method("play_shiny_chime"):
 		AudioManager.play_shiny_chime(0.55)
@@ -191,6 +193,8 @@ func _trigger_red_gyarados() -> Dictionary:
 
 
 func _trigger_alder_cottage(auto_choice: String) -> Dictionary:
+	if GameState != null:
+		GameState.set_flag("alder_cottage_visited", true, false)
 	_last_bgm_played = ClassicHomagePayloads.play_official_bgm_with_fallback("alder_battle", "rival_battle")
 	var dlg := "Hahaha! Came in out of the sea breeze, did you? Tell me, traveler—do you and your Pokémon still love to battle?"
 	var accept_fn := func() -> Dictionary:

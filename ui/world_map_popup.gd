@@ -32,6 +32,17 @@ const ZONE_SUPERBOSS_LABELS: Dictionary = {
 	"geyserwind_hall": "PKMN TRAINER RED",
 }
 
+const ZONE_SUPERBOSS_KEYS: Dictionary = {
+	"ochrebasin": "steven",
+	"ashcradle": "ash",
+	"amberlink_hub": "volo",
+	"tideglass_cove": "cynthia",
+	"cycad_spire": "n",
+	"drakeperch": "blue",
+	"drakeperch_summit": "lance",
+	"geyserwind_hall": "red",
+}
+
 const ERA_COLORS: Dictionary = {
 	"Triassic":   Color("#E87434"),
 	"Jurassic":   Color("#42C46C"),
@@ -212,7 +223,10 @@ func _ready() -> void:
 		fusion_backdrop_texture = ResourceLoader.load(DEFAULT_FUSION_MAP_PATH) as Texture2D
 
 	var cur_node := GameState.get_world_map_node(GameState.current_zone_id)
-	_selected_zone_id = str(cur_node.get("zone_id", "basalt_haven")) if not cur_node.is_empty() else "basalt_haven"
+	var candidate_id := str(cur_node.get("zone_id", "basalt_haven")) if not cur_node.is_empty() else "basalt_haven"
+	if not GameState.is_zone_visited(candidate_id):
+		candidate_id = "basalt_haven"
+	_selected_zone_id = candidate_id
 	_active_region_id = GameState.get_zone_region_id(_selected_zone_id)
 	if _active_region_id == "fusion_region" and not GameState.is_fusion_region_unlocked():
 		_active_region_id = "mesozoic_basin"
@@ -461,8 +475,13 @@ func set_active_region(region_id: String, play_sfx: bool = true) -> bool:
 	if _active_region_id == "fusion_region":
 		_era_filter_idx = 0
 	var reg_nodes := get_visible_region_nodes()
-	if GameState.get_zone_region_id(_selected_zone_id) != _active_region_id and not reg_nodes.is_empty():
-		_selected_zone_id = str(reg_nodes[0]["zone_id"])
+	if _selected_zone_id.is_empty() or GameState.get_zone_region_id(_selected_zone_id) != _active_region_id or not _is_zone_revealed(_selected_zone_id):
+		_selected_zone_id = ""
+		for rn in reg_nodes:
+			var rn_id := str(rn.get("zone_id", ""))
+			if _is_zone_revealed(rn_id):
+				_selected_zone_id = rn_id
+				break
 
 	if play_sfx:
 		if AudioManager != null:
@@ -525,6 +544,8 @@ func select_zone(zone_id: String, play_sfx: bool = true) -> void:
 		_refresh_progress_pill()
 		region_changed.emit(_active_region_id)
 	var clean_id := str(node["zone_id"])
+	if not _is_zone_revealed(clean_id):
+		return
 	if clean_id == _selected_zone_id and _selected_rest_id.is_empty():
 		return
 	_selected_rest_id = ""
@@ -544,7 +565,7 @@ func select_rest_house(rest_id: String, play_sfx: bool = true) -> void:
 	if _confirm_open or _is_warping:
 		return
 	var rh := GameState.get_world_map_rest_house(rest_id)
-	if rh.is_empty():
+	if rh.is_empty() or not _is_rest_house_revealed(rh):
 		return
 	var clean_id := str(rh.get("rest_id", ""))
 	if clean_id == _selected_rest_id:
@@ -591,6 +612,8 @@ func select_nearest_in_direction(dir: Vector2) -> String:
 
 	for node in get_visible_region_nodes():
 		var nid := str(node["zone_id"])
+		if not _is_zone_revealed(nid):
+			continue
 		if _selected_rest_id.is_empty() and nid == _selected_zone_id:
 			continue
 		var delta_vec: Vector2 = (node["map_pos"] as Vector2) - cur_pos
@@ -609,6 +632,8 @@ func select_nearest_in_direction(dir: Vector2) -> String:
 			best_is_rest = false
 
 	for rh in get_visible_rest_houses():
+		if not _is_rest_house_revealed(rh):
+			continue
 		var rid := str(rh.get("rest_id", ""))
 		if rid == _selected_rest_id:
 			continue
@@ -846,16 +871,24 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _is_zone_revealed(zone_id: String) -> bool:
-	if GameState.is_zone_visited(zone_id):
-		return true
-	var obj := GameState.get_active_story_marker()
-	return str(obj.get("zone_id", "")) == zone_id
+	## Classic Pokémon Town Map discovery: locations stay hidden until actually visited!
+	return GameState.is_zone_visited(zone_id)
 
 
 func _is_rest_house_revealed(rh: Dictionary) -> bool:
-	var f_id := str(rh.get("from_id", ""))
-	var t_id := str(rh.get("to_id", ""))
-	return GameState.is_zone_visited(f_id) or GameState.is_zone_visited(t_id)
+	var rid := str(rh.get("rest_id", "")).strip_edges().to_lower()
+	return not rid.is_empty() and GameState.is_zone_visited(rid)
+
+
+func _is_zone_superboss_revealed(zone_id: String) -> bool:
+	if not ZONE_SUPERBOSS_KEYS.has(zone_id) or GameState == null:
+		return false
+	var sk := str(ZONE_SUPERBOSS_KEYS[zone_id])
+	if sk == "volo":
+		return GameState.volo_sanctum_defeated or bool(GameState.get_flag("volo_met", false)) or GameState.is_zone_visited("kindle_museum")
+	if sk == "cynthia":
+		return GameState.defeated_superbosses.has("cynthia") or bool(GameState.get_flag("superboss_met_%s" % sk, false)) or GameState.is_zone_visited("cynthia_villa") or GameState.alder_cottage_defeated
+	return GameState.defeated_superbosses.has(sk) or bool(GameState.get_flag("superboss_met_%s" % sk, false)) or GameState.is_trainer_defeated("superboss_" + sk)
 
 
 func _build_facility_chips(facs: Array, facility_list: Array = []) -> void:
@@ -998,8 +1031,39 @@ func _refresh_sidebar() -> void:
 				_warp_btn_icon.visible = true
 			return
 
-	var node := GameState.get_world_map_node(_selected_zone_id)
-	if node.is_empty():
+	var node := GameState.get_world_map_node(_selected_zone_id) if not _selected_zone_id.is_empty() else {}
+	if node.is_empty() or not _is_zone_revealed(_selected_zone_id):
+		_zone_name_lbl.text = "UNCHARTED REGION"
+		_zone_name_lbl.add_theme_color_override("font_color", COL_SAND_MUTED)
+		_zone_subtitle_lbl.visible = true
+		_zone_subtitle_lbl.text = "EXPLORE ON FOOT OR BY FERRY"
+		_era_pill_lbl.text = "FUSION REGION" if _active_region_id == "fusion_region" else "MESOZOIC BASIN"
+		_era_pill_lbl.add_theme_color_override("font_color", COL_SAND_MUTED)
+		_era_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 4.0, 1.0))
+		if is_instance_valid(_tier_pill) and is_instance_valid(_tier_pill_lbl):
+			_tier_pill.visible = true
+			_tier_pill_lbl.text = "UNEXPLORED"
+			_tier_pill_lbl.add_theme_color_override("font_color", Color("#9B958C"))
+			_tier_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0))
+		if is_instance_valid(_biome_preview_rect):
+			_biome_preview_rect.texture = _get_biome_preview_texture("splice_port" if _active_region_id == "fusion_region" else "basalt_haven", "Post-Game")
+		_build_facility_chips([], ["Visit locations to chart them on your Kindle Map"])
+		if is_instance_valid(_routes_pill):
+			_routes_pill.visible = false
+		_trial_card.visible = false
+		_outbreak_card.visible = false
+		_objective_card.visible = false
+		_refresh_progress_pill()
+		_warp_btn.disabled = true
+		_warp_btn.text = "NO LANDING PADS DISCOVERED YET"
+		_warp_btn.custom_minimum_size = Vector2(0.0, 18.0)
+		_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
+		if is_instance_valid(_warp_btn_lbl):
+			_warp_btn_lbl.text = "VISIT ON FOOT OR FERRY FIRST"
+			_warp_btn_lbl.add_theme_color_override("font_color", Color("#9B958C"))
+		if is_instance_valid(_warp_btn_icon):
+			_warp_btn_icon.texture = _get_mini_icon("lock", Color("#8A8074"))
+			_warp_btn_icon.visible = true
 		return
 
 	var revealed := _is_zone_revealed(_selected_zone_id)
@@ -1051,11 +1115,11 @@ func _refresh_sidebar() -> void:
 
 	_desc_lbl.text = str(node.get("description", ""))
 
-	# Bulleted FACILITIES list (include integrated Superboss Champion or Legendary Shrine if present!)
+	# Bulleted FACILITIES list (include integrated Superboss Champion ONLY once met/encountered!)
 	var display_facs: Array = (node.get("facility_list", []) as Array).duplicate()
 	if display_facs.is_empty():
 		display_facs = (node.get("facilities", []) as Array).duplicate()
-	if ZONE_SUPERBOSS_LABELS.has(_selected_zone_id):
+	if ZONE_SUPERBOSS_LABELS.has(_selected_zone_id) and _is_zone_superboss_revealed(_selected_zone_id):
 		var sb_txt := "★ %s" % str(ZONE_SUPERBOSS_LABELS[_selected_zone_id])
 		var already_has := false
 		for df in display_facs:
@@ -1138,11 +1202,15 @@ func _refresh_sidebar() -> void:
 	else:
 		_outbreak_card.visible = false
 
-	# Active Story Objective Banner
-	var obj := GameState.get_active_story_marker()
-	if str(obj.get("zone_id", "")) == _selected_zone_id:
+	# Active Triggered Quest / Mission Banner (compact 2-line plaque — never clips footer!)
+	var zone_quests := GameState.get_triggered_map_quests_for_zone(_selected_zone_id)
+	if not zone_quests.is_empty():
+		var q_top: Dictionary = zone_quests[0] as Dictionary
+		var q_det := str(q_top.get("detail", "")).replace("HINT: ", "").strip_edges()
+		if q_det.length() > 46:
+			q_det = q_det.left(45) + "…"
 		_objective_card.visible = true
-		_objective_lbl.text = "%s\n%s" % [str(obj["title"]), str(obj["detail"])]
+		_objective_lbl.text = "★ %s\n%s" % [str(q_top.get("title", "ACTIVE MISSION")), q_det]
 	else:
 		_objective_card.visible = false
 
@@ -1579,7 +1647,7 @@ func _build_ui() -> void:
 	_outbreak_card.name = "OutbreakCard"
 	_outbreak_card.visible = false
 	_outbreak_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_outbreak_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+	_outbreak_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 2.0, 7.0, 2.0))
 	_outbreak_lbl = Label.new()
 	_outbreak_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_body_label(_outbreak_lbl, 6, Color("#FFD8A8"))
@@ -1590,10 +1658,12 @@ func _build_ui() -> void:
 	_objective_card.name = "StoryObjectiveCard"
 	_objective_card.visible = false
 	_objective_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_objective_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+	_objective_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 1.5, 7.0, 1.5))
 	_objective_lbl = Label.new()
 	_objective_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_body_label(_objective_lbl, 6, COL_AMBER_BRIGHT)
+	_objective_lbl.max_lines_visible = 2
+	_objective_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_style_body_label(_objective_lbl, 5, COL_AMBER_BRIGHT)
 	_objective_card.add_child(_objective_lbl)
 	side_v.add_child(_objective_card)
 
@@ -2902,12 +2972,17 @@ class _HoloAtlasCanvas extends Control:
 		var best: Dictionary = {}
 		var best_d := 14.0
 		for node in owner_popup.get_visible_region_nodes():
+			var nid := str(node["zone_id"])
+			if not owner_popup._is_zone_revealed(nid):
+				continue
 			var p := _node_screen_pos(node["map_pos"] as Vector2)
 			var d := p.distance_to(local_pos)
 			if d < best_d:
 				best_d = d
-				best = { "kind": "zone", "id": str(node["zone_id"]) }
+				best = { "kind": "zone", "id": nid }
 		for rh in owner_popup.get_visible_rest_houses():
+			if not owner_popup._is_rest_house_revealed(rh):
+				continue
 			var p := _node_screen_pos(rh["map_pos"] as Vector2)
 			var d := p.distance_to(local_pos)
 			if d < minf(best_d, 10.0):
@@ -2956,8 +3031,8 @@ class _HoloAtlasCanvas extends Control:
 		else:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.16, 0.22, 1.0))
 
-		# 1A. Backtracking Sea Ferry Maritime Arc (Basalt Haven <-> Tideglass Cove) along deep western/northern sea lane!
-		if region_id == "mesozoic_basin":
+		# 1A. Backtracking Sea Ferry Maritime Arc (Basalt Haven <-> Tideglass Cove) — only once BOTH ports visited!
+		if region_id == "mesozoic_basin" and GameState.is_zone_visited("basalt_haven") and GameState.is_zone_visited("tideglass_cove"):
 			var bh_n := GameState.get_world_map_node("basalt_haven")
 			var tc_n := GameState.get_world_map_node("tideglass_cove")
 			if not bh_n.is_empty() and not tc_n.is_empty():
@@ -2973,10 +3048,8 @@ class _HoloAtlasCanvas extends Control:
 					Vector2(w - 8.0, p_tc.y - 2.0),
 					p_tc,
 				])
-				var ferry_open := GameState.is_zone_visited("basalt_haven") and GameState.is_zone_visited("tideglass_cove")
-				var f_col := Color(0.36, 0.88, 0.98, 0.90 if ferry_open else 0.52)
-				if ferry_open:
-					_draw_dashed_polyline(ferry_pts, Color(0.24, 0.78, 0.96, 0.24 * pulse), 3.6, 5.0)
+				var f_col := Color(0.36, 0.88, 0.98, 0.90)
+				_draw_dashed_polyline(ferry_pts, Color(0.24, 0.78, 0.96, 0.24 * pulse), 3.6, 5.0)
 				_draw_dashed_polyline(ferry_pts, f_col, 1.2, 3.6)
 				# Crisp mini pixel ferry sail icon gliding along the northern sea lane
 				var ship_pt := Vector2(w * 0.30, 6.5)
@@ -2986,16 +3059,18 @@ class _HoloAtlasCanvas extends Control:
 				draw_colored_polygon(sail, Color("#EBFBFF"))
 				draw_line(ship_pt + Vector2(-2.2, 1.6), ship_pt + Vector2(2.2, 1.6), f_col, 1.2)
 
-		# 1B. Glowing Route Paths (Routes 1-11 + Backtracking Caldera Ridge Pass Shortcut!)
+		# 1B. Glowing Route Paths (strictly between VISITED settlements so unvisited areas stay hidden!)
 		var drawn_edges: Dictionary = {}
 		for node in region_nodes:
 			var a_id := str(node["zone_id"])
-			var a_pos := _node_screen_pos(node["map_pos"] as Vector2)
 			var a_vis := GameState.is_zone_visited(a_id)
+			if not a_vis:
+				continue
+			var a_pos := _node_screen_pos(node["map_pos"] as Vector2)
 			var skybridges: Array = node.get("skybridge_ids", []) as Array
 			var shortcuts: Array = node.get("shortcut_ids", []) as Array
 
-			# Main ring connections (Routes 1-11)
+			# Main ring connections (Routes 1-11) — only draw once both endpoints are visited!
 			for raw_b in node.get("connected_ids", []):
 				var b_id := str(raw_b)
 				var b_node := GameState.get_world_map_node(b_id)
@@ -3004,34 +3079,32 @@ class _HoloAtlasCanvas extends Control:
 				var canon_b := str(b_node["zone_id"])
 				if str(b_node.get("region_id", "mesozoic_basin")) != region_id:
 					continue
+				var b_vis := GameState.is_zone_visited(canon_b)
+				if not b_vis:
+					continue
 				var edge_key := (a_id + ":" + canon_b) if a_id < canon_b else (canon_b + ":" + a_id)
 				if drawn_edges.has(edge_key):
 					continue
 				drawn_edges[edge_key] = true
 				var b_pos := _node_screen_pos(b_node["map_pos"] as Vector2)
-				var b_vis := GameState.is_zone_visited(canon_b)
-				var unlocked_edge := a_vis and b_vis
 
 				if skybridges.has(b_id) or skybridges.has(canon_b):
 					var glow_c := Color(0.76, 0.44, 1.0, 0.36 * pulse) if region_id == "fusion_region" else Color(1.0, 0.56, 0.22, 0.34 * pulse)
 					var core_c := Color(0.60, 0.96, 1.0, 0.90) if region_id == "fusion_region" else Color("#FFBA52")
-					if unlocked_edge:
-						draw_line(a_pos, b_pos, glow_c, 3.8)
-						draw_line(a_pos, b_pos, core_c, 1.6)
-					else:
-						draw_dashed_line(a_pos, b_pos, Color(0.95, 0.66, 0.36, 0.68), 1.3, 3.2)
-				elif unlocked_edge:
+					draw_line(a_pos, b_pos, glow_c, 3.8)
+					draw_line(a_pos, b_pos, core_c, 1.6)
+				else:
 					draw_line(a_pos, b_pos, Color(1.0, 0.64, 0.16, 0.32), 3.6)
 					draw_line(a_pos, b_pos, Color("#F8B844"), 1.6)
-				else:
-					draw_dashed_line(a_pos, b_pos, Color(0.92, 0.76, 0.48, 0.68), 1.2, 3.2)
 
-			# Caldera Ridge Pass Backtracking Shortcut (distinct warm copper-amber dashed trail!)
+			# Caldera Ridge Pass Backtracking Shortcut (only once both endpoints visited!)
 			for raw_s in shortcuts:
 				var s_node := GameState.get_world_map_node(str(raw_s))
 				if s_node.is_empty():
 					continue
 				var canon_s := str(s_node["zone_id"])
+				if not GameState.is_zone_visited(canon_s):
+					continue
 				var skey := "sc:" + ((a_id + ":" + canon_s) if a_id < canon_s else (canon_s + ":" + a_id))
 				if drawn_edges.has(skey):
 					continue
@@ -3048,6 +3121,8 @@ class _HoloAtlasCanvas extends Control:
 		var node_obstacles: Array[Rect2] = []
 
 		for rh in rest_houses:
+			if not owner_popup._is_rest_house_revealed(rh):
+				continue
 			var rid := str(rh.get("rest_id", ""))
 			var rpos := _node_screen_pos(rh["map_pos"] as Vector2)
 			var r_era := str(rh.get("era", "Jurassic"))
@@ -3077,19 +3152,19 @@ class _HoloAtlasCanvas extends Control:
 				sel_display_name = str(rh.get("short_label", "REST HOUSE")).to_upper()
 				sel_pad = 7.5
 
-		# 3. Differentiated Regional Nodes (Starter Town, Standard Trial Town, Major City, Endgame Hub & League Peak!)
-		var active_obj := GameState.get_active_story_marker()
-		var obj_zone := str(active_obj.get("zone_id", ""))
+		# 3. Differentiated Regional Nodes (strictly VISITED settlements, like Pokémon Town Map!)
 		var cur_node := GameState.get_world_map_node(GameState.current_zone_id)
 		var cur_zone := str(cur_node.get("zone_id", GameState.current_zone_id))
 		var label_requests: Array[Dictionary] = []
 
 		for node in region_nodes:
 			var nid := str(node["zone_id"])
+			var visited := owner_popup._is_zone_revealed(nid)
+			if not visited:
+				continue
 			var pos := _node_screen_pos(node["map_pos"] as Vector2)
 			var era_str := str(node.get("era", "Triassic"))
 			var era_col: Color = WorldMapPopup.ERA_COLORS.get(era_str, WorldMapPopup.COL_AMBER_GOLD) as Color
-			var visited := GameState.is_zone_visited(nid)
 			var matches_filter := (region_id == "fusion_region" or era_filter == "ALL" or era_str.to_upper() == era_filter)
 			var alpha := 1.0 if matches_filter else 0.26
 
@@ -3190,7 +3265,7 @@ class _HoloAtlasCanvas extends Control:
 				var tri := PackedVector2Array([tp + Vector2(0.0, -2.8), tp + Vector2(2.6, 2.0), tp + Vector2(-2.6, 2.0)])
 				draw_colored_polygon(tri, Color("#FFE05A", alpha) if cleared else Color("#B87A38", alpha * 0.92))
 				draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.08, 0.06, 0.04, alpha), 0.8)
-			if WorldMapPopup.ZONE_SUPERBOSS_LABELS.has(nid):
+			if owner_popup._is_zone_superboss_revealed(nid):
 				var sp_pt := pos + Vector2(-(radius + 1.8), radius + 0.6)
 				var sb_star := PackedVector2Array([
 					sp_pt + Vector2(0.0, -3.2), sp_pt + Vector2(1.0, -1.0),
@@ -3221,8 +3296,9 @@ class _HoloAtlasCanvas extends Control:
 				var beacon_a := 1.0 - fmod(_t * 1.1, 1.0)
 				draw_arc(pos, beacon_r, 0.0, TAU, 24, Color(0.34, 0.96, 1.0, beacon_a), 1.2)
 
-			# Active Story Objective bouncing amber diamond (drawn when not selected)
-			if nid == obj_zone and (nid != sel_zone or not sel_rest.is_empty()):
+			# Triggered Active Quest bouncing amber diamond (ONLY if player accepted/triggered a mission here!)
+			var has_triggered_q := not GameState.get_triggered_map_quests_for_zone(nid).is_empty()
+			if has_triggered_q and (nid != sel_zone or not sel_rest.is_empty()):
 				var bob := sin(_t * 5.6) * 1.6
 				var m_pos := pos + Vector2(0.0, -(radius + 5.5) + bob)
 				draw_colored_polygon(PackedVector2Array([
