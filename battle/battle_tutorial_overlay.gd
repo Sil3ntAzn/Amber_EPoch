@@ -20,7 +20,7 @@ const STEP_CONFIGS: Dictionary = {
 	1: {
 		"title": "STEP 1/3 — REAL-TIME COOLDOWNS",
 		"text": "Steer with [WASD] (or Click) and fire moves with [1-4] or click a Move Card! Watch the Type badge & cooldown rings as moves recharge.",
-		"spotlight": Rect2(45.0, 201.0, 170.0, 34.0),
+		"spotlight": Rect2(36.0, 200.0, 181.0, 36.0),
 		"card_pos": Vector2(18.0, 44.0),
 		"button": "GOT IT  ▶",
 	},
@@ -148,6 +148,9 @@ func show_step(step_index: int) -> void:
 
 	_current_step = step_index
 	_is_showing_step = true
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	EpochMedalManager.dismiss_active_toast()
 
 	var cfg: Dictionary = STEP_CONFIGS[step_index] as Dictionary
 	var spot_rect: Rect2 = cfg["spotlight"] as Rect2
@@ -360,7 +363,7 @@ func _build_ui() -> void:
 	_toast_panel = PanelContainer.new()
 	_toast_panel.name = "ReminderToast"
 	_toast_panel.visible = false
-	_toast_panel.position = Vector2(36.0, 8.0)
+	_toast_panel.position = Vector2(36.0, 174.0)
 	_toast_panel.size = Vector2(312.0, 22.0)
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(6, 4, true))

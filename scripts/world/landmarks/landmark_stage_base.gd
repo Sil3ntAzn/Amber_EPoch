@@ -662,10 +662,20 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 	var panel := PanelContainer.new()
 	panel.name = "LandmarkDialoguePanel"
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 9.0, 12.0, 9.0))
+	panel.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+				get_viewport().set_input_as_handled()
+				if Time.get_ticks_msec() - _dialogue_opened_msec >= 140:
+					close_dialogue()
+	)
 	margin.add_child(panel)
 
 	var hb := HBoxContainer.new()
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hb.add_theme_constant_override("separation", 8)
 	panel.add_child(hb)
 
@@ -689,6 +699,7 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 		bezel.add_child(tr)
 
 	var vb := VBoxContainer.new()
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	vb.add_theme_constant_override("separation", 3)
@@ -737,6 +748,13 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 	bl.add_theme_constant_override("shadow_offset_y", 1)
 	bl.add_theme_constant_override("line_spacing", 2)
 	vb.add_child(bl)
+	var cont_hint := Label.new()
+	cont_hint.text = "[E] / CLICK v"
+	cont_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	cont_hint.add_theme_font_override("font", fnt)
+	cont_hint.add_theme_font_size_override("font_size", 4)
+	cont_hint.add_theme_color_override("font_color", Color("#FFE47C"))
+	vb.add_child(cont_hint)
 	_dialogue_opened_msec = Time.get_ticks_msec()
 	if MesozoicUIStyle != null and is_instance_valid(_dialogue_layer):
 		MesozoicUIStyle.register_active_dialogue(_dialogue_layer)
@@ -787,6 +805,8 @@ func add_action_hint_bar(hint_text: String) -> PanelContainer:
 
 func return_to_overworld_zone(fallback_scene_path: String, spawn_id: String = "") -> void:
 	if not is_inside_tree() or get_tree() == null:
+		return
+	if not perform_scene_change and not is_live_standalone_scene():
 		return
 	var target := fallback_scene_path
 	if target.is_empty():
@@ -1059,14 +1079,23 @@ func _unhandled_input(event: InputEvent) -> void:
 			var dk := event as InputEventKey
 			if dk.pressed and not dk.echo and dk.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
 				ack = true
+		if not ack and event is InputEventMouseButton:
+			var dmb := event as InputEventMouseButton
+			if dmb.pressed and dmb.button_index == MOUSE_BUTTON_LEFT:
+				ack = true
 		if ack:
 			get_viewport().set_input_as_handled()
 			if Time.get_ticks_msec() - _dialogue_opened_msec >= 140:
 				close_dialogue()
 			return
+		if event is InputEventKey and (event as InputEventKey).pressed:
+			get_viewport().set_input_as_handled()
+			return
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			return
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return
 	if is_live_standalone_scene() and not input_locked and not is_instance_valid(_modal_layer):
 		if MesozoicUIStyle == null or (not MesozoicUIStyle.is_any_dialogue_open() and MesozoicUIStyle.get_active_modal_count() == 0):
 			var want_exit := event.is_action_pressed("ui_cancel")
@@ -1082,8 +1111,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_instance_valid(_modal_layer):
 		return
-	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
-		return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey:
 		var k := event as InputEventKey
@@ -1091,4 +1118,4 @@ func _unhandled_input(event: InputEvent) -> void:
 			pressed = true
 	if pressed and not get_undefeated_raid_grunt_ids().is_empty():
 		get_viewport().set_input_as_handled()
-		challenge_raid_grunt("", perform_scene_change or DisplayServer.get_name() != "headless")
+		challenge_raid_grunt("", perform_scene_change or is_live_standalone_scene())

@@ -156,7 +156,7 @@ const FIELD_CATALOG: Dictionary = {
 		"particle_color": Color("#DF92FF"),
 		"rules": [
 			"• Psychic, Electric & Eclipse moves boosted x1.30",
-			"• Team Talon resonance scrambles Terrain Seed stats!",
+			"• Obsidian Syndicate resonance scrambles Terrain Seed stats!",
 			"• Unstable amber energy crackles across the floor.",
 		],
 	},
@@ -186,9 +186,11 @@ static func set_active_field(field_id: String, callout: String = "") -> String:
 
 static func resolve_field_for_habitat(habitat_id: String, zone_id: String = "", arena_theme: String = "") -> String:
 	var joined := (habitat_id + " " + zone_id + " " + arena_theme).strip_edges().to_lower()
+	if joined.find("ziggurat") >= 0 or joined.find("solar_amber") >= 0:
+		return FIELD_AMBER_CAVERN
 	if joined.find("basalt_stadium") >= 0 or joined.find("triassic_stadium") >= 0 or joined.find("ochre_basin") >= 0 or joined.find("ochre_quarry") >= 0 or joined.find("warden_taro") >= 0 or joined.find("trial_01_taro") >= 0 or joined.find("quarry") >= 0:
 		return FIELD_BASALT_STADIUM
-	if joined.find("glitch") >= 0 or joined.find("talon") >= 0 or joined.find("syndicate") >= 0 or joined.find("spire") >= 0 or joined.find("crucible") >= 0 or joined.find("lab") >= 0:
+	if joined.find("glitch") >= 0 or joined.find("talon") >= 0 or joined.find("syndicate") >= 0 or joined.find("central_spire") >= 0 or joined.find("kpg_spire") >= 0 or joined.find("syndicate_spire") >= 0 or joined.find("crucible") >= 0 or joined.find("lab") >= 0:
 		return FIELD_GLITCH_LAB
 	if joined.find("frost") >= 0 or joined.find("glaci") >= 0 or joined.find("snow") >= 0 or joined.find("ice") >= 0 or joined.find("rime") >= 0:
 		return FIELD_GLACIAL

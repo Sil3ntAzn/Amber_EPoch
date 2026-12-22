@@ -261,6 +261,7 @@ func _on_boulder_locked(_bid: String) -> void:
 			QuestManager.set_poi_flag("sparkcrag_chasm_bridged", true)
 			QuestManager.set_quest_progress("msq_act1_sparkcrag_caverns", 1, 1, true)
 		bridge_completed.emit()
+	_refresh_caverns_hint_bar()
 
 
 func get_bridged_boulder_count() -> int:
@@ -310,7 +311,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return_to_overworld_zone("res://scenes/overworld/sparkcrag_city.tscn")
 		return
-	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	var live_sc := perform_scene_change or is_live_standalone_scene()
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_X:
@@ -333,9 +334,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		for i in range(magnet_boulders.size()):
 			if is_instance_valid(magnet_boulders[i]) and not magnet_boulders[i].is_bridged:
-				strike_boulder(i, DisplayServer.get_name() == "headless")
-				_refresh_caverns_hint_bar()
-				return
+				if strike_boulder(i, DisplayServer.get_name() == "headless"):
+					_refresh_caverns_hint_bar()
+					return
+		var any_unbridged := false
+		for mb_rem in magnet_boulders:
+			if is_instance_valid(mb_rem) and not mb_rem.is_bridged:
+				any_unbridged = true
+				break
+		if any_unbridged:
+			return
 		if not get_undefeated_raid_grunt_ids().is_empty():
 			challenge_raid_grunt("", live_sc)
 			_refresh_caverns_hint_bar()

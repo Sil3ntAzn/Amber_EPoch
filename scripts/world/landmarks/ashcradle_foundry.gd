@@ -260,7 +260,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
 	if is_interact:
 		get_viewport().set_input_as_handled()
-		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		var live_sc := perform_scene_change or is_live_standalone_scene()
 		if not get_undefeated_raid_grunt_ids().is_empty():
 			challenge_raid_grunt("", live_sc)
 			_refresh_foundry_hint_bar()

@@ -3448,6 +3448,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("open_map"):
 		if is_instance_valid(_world_map_popup):
 			return
+		if MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
+			return
+		if GameState != null and GameState.is_pause_menu_open:
+			return
+		if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+			return
 		get_viewport().set_input_as_handled()
 		open_world_map()
 

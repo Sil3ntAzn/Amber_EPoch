@@ -850,17 +850,7 @@ func _show_indoor_bike_toast(message: String) -> void:
 	p.size = Vector2(340.0, 26.0)
 	p.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.068, 0.078, 0.112, 0.94)
-	sb.border_color = Color("#C89B4B")
-	sb.anti_aliasing = false
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(3)
-	sb.content_margin_left = 7.0
-	sb.content_margin_right = 7.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	p.add_theme_stylebox_override("panel", sb)
+	p.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 5.0, 9.0, 5.0))
 	_indoor_bike_toast_layer.add_child(p)
 	var lbl := Label.new()
 	lbl.text = message

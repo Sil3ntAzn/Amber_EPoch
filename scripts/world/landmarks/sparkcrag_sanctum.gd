@@ -324,7 +324,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_interact and not is_volc_key and SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0 and (GameState == null or GameState.main_story_act <= 1):
 		get_viewport().set_input_as_handled()
-		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		var live_sc := perform_scene_change or is_live_standalone_scene()
 		var sres := await trigger_syndicate_sparkcrag_siphon({ "fast_mode": DisplayServer.get_name() == "headless" })
 		if bool(sres.get("ok", false)) and sres.get("battle_context") is Dictionary:
 			launch_landmark_battle(sres["battle_context"] as Dictionary, live_sc)
@@ -333,7 +333,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_volc_key or is_interact:
 		get_viewport().set_input_as_handled()
 		if refresh_ruin_volcarona():
-			interact_ruin_volcarona(perform_scene_change or DisplayServer.get_name() != "headless")
+			interact_ruin_volcarona(perform_scene_change or is_live_standalone_scene())
 		elif GameState != null and GameState.ruin_volcarona_fled_or_ko and not GameState.ruin_volcarona_caught:
 			show_bronze_dialogue(
 				"ANCIENT VOLCARONA ALTAR",

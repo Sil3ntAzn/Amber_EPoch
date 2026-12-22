@@ -926,6 +926,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if input_locked or is_instance_valid(_modal_layer):
 		return
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return
 	if is_instance_valid(meteorite_pedestal) and is_instance_valid(meteorite_pedestal._active_modal):
 		return
 	if event.is_action_pressed("ui_cancel"):
@@ -934,7 +936,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
-		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		var live_sc := perform_scene_change or is_live_standalone_scene()
 		if kc == KEY_E:
 			if is_instance_valid(meteorite_pedestal) and not is_instance_valid(meteorite_pedestal._active_modal):
 				var res := interact_meteorite_pedestal(true)

@@ -931,7 +931,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_dialogue_layer):
 		super._unhandled_input(event)
 		return
-	if input_locked:
+	if input_locked or (SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open())):
 		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

@@ -105,7 +105,7 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("side_kindle_museum_critters"):
 		if not QuestManager.is_quest_active("side_kindle_museum_critters"):
 			QuestManager.start_quest("side_kindle_museum_critters", false)
-	add_action_hint_bar("[E] ORIN / PLAQUE  ·  [Q/R] PLAQUES  ·  [F] CRITTERS  ·  [P] PEDESTAL  ·  [V] VOLO  ·  [ESC] EXIT")
+	add_action_hint_bar("[E] ORIN · [Q/R] PLAQUES · [T/Y/U] CHRONICLES · [F] CRITTERS · [V] VOLO · [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -669,12 +669,14 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	## Displays completion playtime and finishing party species icons from GameState.side_story_plaque_records!
 	var sk := story_id.strip_edges().to_lower()
 	var is_echoes := (sk == "echoes_of_the_accord")
+	var is_sun_plume := (sk == "sun_plume_covenant")
 	var rec := GameState.get_side_story_plaque_record(sk) if GameState != null else {}
 	var cleared := bool(rec.get("cleared", false)) or _is_side_story_plaque_unlocked(sk)
 	if not cleared:
-		var hint := "UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN OBSIDIAN OSSUARY TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED TROPHY WING PLAQUE — SEAL THE SKY RIFT ABOVE WORLDHEARTH OBSERVATORY TO CLAIM THIS HONOR."
+		var hint := "UNCLAIMED SOLAR ALCOVE PLAQUE — COMPLETE THE SUN-PLUME COVENANT AT CYCAD SPIRE'S SOLAR-AMBER ZIGGURAT TO CLAIM THIS HONOR." if is_sun_plume else ("UNCLAIMED WEST ALCOVE PLAQUE — STABILIZE THE CHRONO-LOOM IN OBSIDIAN OSSUARY TO CLAIM THIS HONOR." if is_echoes else "UNCLAIMED TROPHY WING PLAQUE — SEAL THE SKY RIFT ABOVE WORLDHEARTH OBSERVATORY TO CLAIM THIS HONOR.")
+		var dlg_title := "SOLAR ALCOVE · CHRONICLE PLAQUE" if is_sun_plume else ("WEST ALCOVE · CHRONICLE PLAQUE" if is_echoes else "TROPHY WING · CHRONICLE PLAQUE")
 		show_bronze_dialogue(
-			"WEST ALCOVE · CHRONICLE PLAQUE" if is_echoes else "TROPHY WING · CHRONICLE PLAQUE",
+			dlg_title,
 			"UNCLAIMED HONOR",
 			hint,
 			TrophyPlaqueProp.build_accord_seal_texture("paldiatina" if is_echoes else "zekyushiram", false),
@@ -704,7 +706,7 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var panel := PanelContainer.new()
-	panel.name = "EchoesAccordPlaqueModal" if is_echoes else "FracturedSkyPlaqueModal"
+	panel.name = "SunPlumeCovenantPlaqueModal" if is_sun_plume else ("EchoesAccordPlaqueModal" if is_echoes else "FracturedSkyPlaqueModal")
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.custom_minimum_size = Vector2(284.0, 152.0)
 	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 10.0, 12.0, 10.0))
@@ -725,7 +727,10 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	hdr.add_child(bezel)
 
 	var emb := TextureRect.new()
-	emb.texture = _get_echoes_accord_seal_texture() if is_echoes else _get_fractured_sky_seal_texture()
+	if is_sun_plume and ResourceLoader.exists("res://assets/ui/icons/sun_plume_crest.png"):
+		emb.texture = ResourceLoader.load("res://assets/ui/icons/sun_plume_crest.png") as Texture2D
+	else:
+		emb.texture = _get_echoes_accord_seal_texture() if is_echoes else _get_fractured_sky_seal_texture()
 	emb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	emb.custom_minimum_size = Vector2(30.0, 30.0)
 	emb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -738,7 +743,7 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	hdr.add_child(tcol)
 
 	var t_lbl := Label.new()
-	t_lbl.text = "ECHOES OF THE ACCORD — CHRONO-LOOM KEEPER" if is_echoes else "THE FRACTURED SKY — ULTRA RIFT SEALER"
+	t_lbl.text = "THE SUN-PLUME COVENANT — SOLAR ZIGGURAT KEEPER" if is_sun_plume else ("ECHOES OF THE ACCORD — CHRONO-LOOM KEEPER" if is_echoes else "THE FRACTURED SKY — ULTRA RIFT SEALER")
 	t_lbl.add_theme_font_override("font", fnt)
 	t_lbl.add_theme_font_size_override("font_size", 6)
 	t_lbl.add_theme_color_override("font_color", Color("#FFE87A"))
@@ -747,14 +752,14 @@ func inspect_side_story_plaque(story_id: String = "fractured_sky") -> Dictionary
 	var pt_sec: float = float(rec.get("completion_timestamp_playtime_sec", 0.0))
 	var pt_str := GameState.format_playtime(pt_sec) if GameState != null else "00:00:00"
 	var sub_lbl := Label.new()
-	sub_lbl.text = ("CHRONO-LOOM STABILIZED AT PLAYTIME: %s" % pt_str) if is_echoes else ("SKY RIFT SEALED AT PLAYTIME: %s" % pt_str)
+	sub_lbl.text = ("COVENANT FULFILLED AT PLAYTIME: %s" % pt_str) if is_sun_plume else (("CHRONO-LOOM STABILIZED AT PLAYTIME: %s" % pt_str) if is_echoes else ("SKY RIFT SEALED AT PLAYTIME: %s" % pt_str))
 	sub_lbl.add_theme_font_override("font", fnt)
 	sub_lbl.add_theme_font_size_override("font_size", 5)
-	sub_lbl.add_theme_color_override("font_color", Color("#63E2FF"))
+	sub_lbl.add_theme_color_override("font_color", Color("#58F6D8") if is_sun_plume else Color("#63E2FF"))
 	tcol.add_child(sub_lbl)
 
 	var desc_lbl := Label.new()
-	desc_lbl.text = "Unveiled by Archivist Orin in the West Alcove to honor stabilizing all four Chrono-Rift tiers and exposing the deeper Corrupted Rift." if is_echoes else "Carved by Archivist Orin in honor of containing the Worldhearth Observatory Ultra Beast breach and sealing Kael's sky tear."
+	desc_lbl.text = "Inscribed by Sun-Chronicler Itzel & Archivist Orin in honor of attuning the Ancient Sun-Dial Obelisk and answering Quetzalquaza atop Cycad Spire's Solar-Amber Ziggurat." if is_sun_plume else ("Unveiled by Archivist Orin in the West Alcove to honor stabilizing all four Chrono-Rift tiers and exposing the deeper Corrupted Rift." if is_echoes else "Carved by Archivist Orin in honor of containing the Worldhearth Observatory Ultra Beast breach and sealing Kael's sky tear.")
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc_lbl.add_theme_font_override("font", fnt)
 	desc_lbl.add_theme_font_size_override("font_size", 4)
@@ -940,6 +945,11 @@ func interact_grand_accord_pedestal(show_dialogue: bool = true) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return
 	if is_instance_valid(_side_story_plaque_layer):
 		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 			var mkc: int = (event as InputEventKey).keycode
@@ -974,6 +984,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		elif kc == KEY_Y:
 			inspect_side_story_plaque("echoes_of_the_accord")
+			get_viewport().set_input_as_handled()
+			return
+		elif kc == KEY_U:
+			inspect_side_story_plaque("sun_plume_covenant")
 			get_viewport().set_input_as_handled()
 			return
 		elif kc == KEY_F:

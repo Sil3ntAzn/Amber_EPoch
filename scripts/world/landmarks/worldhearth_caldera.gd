@@ -388,7 +388,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_interact:
 		return
 	get_viewport().set_input_as_handled()
-	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	var live_sc := perform_scene_change or is_live_standalone_scene()
 	if GameState != null and GameState.rift_capacitor_shattered:
 		show_bronze_dialogue("WORLDHEARTH CALDERA", "[RIFT-CAPACITOR SHATTERED]", "The broken obsidian core rests cold. Report to Prof. Von Valencius at Worldhearth Observatory to seal the violet-gold sky breach!")
 		return

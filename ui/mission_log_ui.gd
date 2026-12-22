@@ -131,7 +131,7 @@ func _build_ui() -> void:
 	_style_lbl(title, 8, Color("#F4A236"))
 	hdr.add_child(title)
 
-	var close_btn := _make_btn("CLOSE", Color("#361B1D"), Color("#A84E4E"))
+	var close_btn := _make_btn("CLOSE", true)
 	close_btn.pressed.connect(close_log)
 	hdr.add_child(close_btn)
 
@@ -141,7 +141,7 @@ func _build_ui() -> void:
 	vb.add_child(tabs)
 	_tab_btns.clear()
 	for i in range(TAB_NAMES.size()):
-		var tb := _make_btn(TAB_NAMES[i], Color("#1C1D24"), Color("#8C6239"))
+		var tb := _make_btn(TAB_NAMES[i], false)
 		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var cap_i := i
 		tb.pressed.connect(func() -> void: set_tab(cap_i))
@@ -184,15 +184,9 @@ func _build_ui() -> void:
 	_milestone_bar.min_value = 0.0
 	_milestone_bar.max_value = 25.0
 	_milestone_bar.show_percentage = false
-	_milestone_bar.custom_minimum_size = Vector2(0.0, 5.0)
-	var bg := StyleBoxFlat.new()
-	bg.bg_color = Color("#121318")
-	bg.border_color = Color("#5C4328")
-	bg.set_border_width_all(1)
-	var fill := StyleBoxFlat.new()
-	fill.bg_color = Color("#F4A236")
-	_milestone_bar.add_theme_stylebox_override("background", bg)
-	_milestone_bar.add_theme_stylebox_override("fill", fill)
+	_milestone_bar.custom_minimum_size = Vector2(0.0, 6.0)
+	_milestone_bar.add_theme_stylebox_override("background", MesozoicUIStyle.make_recessed_tray_9slice(2, 1, Color("#5C4328")))
+	_milestone_bar.add_theme_stylebox_override("fill", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 2.0, 1.0, 2.0, 1.0))
 	fv.add_child(_milestone_bar)
 
 
@@ -207,8 +201,7 @@ func _refresh_view() -> void:
 	for i in range(_tab_btns.size()):
 		var is_cur := (i == active_tab)
 		_tab_btns[i].text = "%s (%d)" % [TAB_NAMES[i], counts[i]]
-		var b_col := Color("#5EF2A8") if (i == 1 and rdy_list.size() > 0) else (Color("#F4A236") if is_cur else Color("#6E5030"))
-		_style_btn(_tab_btns[i], Color("#322515") if is_cur else Color("#1A1B20"), b_col)
+		_style_tab_btn(_tab_btns[i], is_cur, i == 1 and rdy_list.size() > 0)
 
 	for ch in _list_box.get_children():
 		ch.queue_free()
@@ -228,7 +221,7 @@ func _refresh_view() -> void:
 		for m in shown:
 			var card := PanelContainer.new()
 			var c_border := Color("#5EF2A8") if active_tab == 1 else (Color("#6EA474") if active_tab == 2 else Color("#8C6239"))
-			card.add_theme_stylebox_override("panel", _make_box(Color("#1A1B22"), c_border, 1, 5))
+			card.add_theme_stylebox_override("panel", _make_card_box(c_border, active_tab == 1))
 			_list_box.add_child(card)
 
 			var cv := VBoxContainer.new()
@@ -322,7 +315,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 
 	var story_card := PanelContainer.new()
 	story_card.name = "StoryChronicleCard"
-	story_card.add_theme_stylebox_override("panel", _make_box(Color("#1A1724"), Color("#F4A236"), 1, 5))
+	story_card.add_theme_stylebox_override("panel", _make_card_box(Color("#F4A236"), true))
 	_list_box.add_child(story_card)
 	var svb := VBoxContainer.new()
 	svb.add_theme_constant_override("separation", 2)
@@ -355,7 +348,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	if not hints.is_empty():
 		var tip_card := PanelContainer.new()
 		tip_card.name = "HomageFieldHintsCard"
-		tip_card.add_theme_stylebox_override("panel", _make_box(Color("#151C26"), Color("#63E2FF").darkened(0.22), 1, 5))
+		tip_card.add_theme_stylebox_override("panel", _make_card_box(Color("#63E2FF").darkened(0.18), false))
 		_list_box.add_child(tip_card)
 		var hvb := VBoxContainer.new()
 		hvb.add_theme_constant_override("separation", 2)
@@ -378,28 +371,42 @@ func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
 	lbl.add_theme_color_override("font_color", col)
 
 
-func _make_btn(txt: String, bg: Color, border: Color) -> Button:
+func _make_btn(txt: String, is_crimson: bool = false) -> Button:
 	var b := Button.new()
 	b.text = txt
-	_style_btn(b, bg, border)
-	return b
-
-
-func _style_btn(b: Button, bg: Color, border: Color) -> void:
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if pixel_font != null:
 		b.add_theme_font_override("font", pixel_font)
 	b.add_theme_font_size_override("font_size", 6)
-	b.add_theme_stylebox_override("normal", _make_box(bg, border.darkened(0.22), 1, 3))
-	b.add_theme_stylebox_override("hover", _make_box(bg.lightened(0.14), border, 1, 3))
-	b.add_theme_stylebox_override("focus", _make_box(bg.lightened(0.14), border, 1, 3))
+	if is_crimson:
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 8.0, 3.0, 8.0, 3.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 8.0, 3.0, 8.0, 3.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 8.0, 3.0, 8.0, 3.0))
+		b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 8.0, 3.0, 8.0, 3.0))
+	else:
+		_style_tab_btn(b, false, false)
 	b.add_theme_color_override("font_color", Color("#F5EFE6"))
+	b.add_theme_color_override("font_hover_color", Color("#FFE87A"))
+	b.add_theme_color_override("font_focus_color", Color("#FFE87A"))
+	return b
 
 
-func _make_box(bg: Color, border: Color, bw: int, pad: int) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(bw)
-	sb.set_content_margin_all(pad)
-	return sb
+func _style_tab_btn(b: Button, is_selected: bool, highlight_ready: bool) -> void:
+	if pixel_font != null:
+		b.add_theme_font_override("font", pixel_font)
+	b.add_theme_font_size_override("font_size", 6)
+	var norm_key := "plaque_amber_selected" if is_selected else "plaque_slate_row"
+	var hov_key := "plaque_amber_selected" if is_selected else "plaque_slate_hover"
+	b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(norm_key, 7.0, 3.0, 7.0, 3.0))
+	b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox(hov_key, 7.0, 3.0, 7.0, 3.0))
+	b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox(hov_key, 7.0, 3.0, 7.0, 3.0))
+	b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 7.0, 3.0, 7.0, 3.0))
+	b.add_theme_color_override("font_color", Color("#5EF2A8") if highlight_ready else (Color("#FFE87A") if is_selected else Color("#F5EFE6")))
+	b.add_theme_color_override("font_hover_color", Color("#FFE87A"))
+	b.add_theme_color_override("font_focus_color", Color("#FFE87A"))
+
+
+func _make_card_box(border_col: Color, amber_frame: bool = false) -> StyleBoxTexture:
+	if amber_frame:
+		return MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 5.0, 8.0, 5.0)
+	return MesozoicUIStyle.make_recessed_tray_9slice(7, 5, border_col)

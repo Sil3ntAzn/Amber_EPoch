@@ -596,7 +596,7 @@ func show_syndicate_dialogue(
 	return panel
 
 
-func _unhandled_input(event: InputEvent) -> void:
+func _input(event: InputEvent) -> void:
 	if not _dialogue_waiting_manual or not is_instance_valid(_dialogue_layer):
 		return
 	var ack := false
@@ -614,8 +614,8 @@ func _unhandled_input(event: InputEvent) -> void:
 			ack = true
 	if not ack and (event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))):
 		ack = true
+	var vp := get_viewport()
 	if ack:
-		var vp := get_viewport()
 		if vp != null:
 			vp.set_input_as_handled()
 		if Time.get_ticks_msec() - _dialogue_opened_msec >= 130:
@@ -623,6 +623,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_confirm", 0.02, -5.0)
 			_dialogue_advance_requested.emit()
+		return
+	# Swallow conflicting gameplay / menu / movement hotkeys while a live cutscene dialogue is awaiting input!
+	if event is InputEventKey:
+		var blk := event as InputEventKey
+		if blk.pressed and blk.keycode in [
+			KEY_M, KEY_J, KEY_B, KEY_P, KEY_ESCAPE, KEY_TAB,
+			KEY_T, KEY_V, KEY_X, KEY_A, KEY_R, KEY_O, KEY_F, KEY_G,
+			KEY_W, KEY_S, KEY_D, KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT,
+		]:
+			if vp != null:
+				vp.set_input_as_handled()
+
+
+func is_dialogue_open() -> bool:
+	return _dialogue_waiting_manual or is_instance_valid(_dialogue_layer)
 
 
 func advance_active_dialogue() -> bool:
@@ -636,6 +651,7 @@ func advance_active_dialogue() -> bool:
 func dismiss_syndicate_dialogue() -> void:
 	_dialogue_waiting_manual = false
 	if is_instance_valid(_dialogue_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_dialogue_layer)
 		_dialogue_layer.queue_free()
 		_dialogue_layer = null
 
@@ -859,8 +875,9 @@ func play_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) -> D
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act1_sparkcrag_siphon")
-	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false, fast)
 	var bctx := build_syndicate_battle_context("admin_petra_act1")
 	_set_all_players_locked(scene_node, false)
 	_is_playing = false
@@ -874,8 +891,9 @@ func complete_act1_sparkcrag_siphon(scene_node: Node, options: Dictionary = {}) 
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act1_sparkcrag_siphon")
-	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false, fast)
 	set_step(1, bool(options.get("auto_save", false)))
 	if GameState != null:
 		GameState.set_flag("syndicate_act1_sparkcrag_cleared", true)
@@ -903,8 +921,9 @@ func play_act2_ashcradle_foundry(scene_node: Node, options: Dictionary = {}) -> 
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act2_ashcradle_hologram")
-	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false, fast)
 	var bctx := build_syndicate_battle_context("admin_petra_act2")
 	_set_all_players_locked(scene_node, false)
 	_is_playing = false
@@ -917,8 +936,9 @@ func complete_act2_ashcradle_foundry(scene_node: Node, options: Dictionary = {})
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act2_ashcradle_hologram")
-	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false, fast)
 	set_step(2, bool(options.get("auto_save", false)))
 	if GameState != null:
 		GameState.set_flag("syndicate_act2_ashcradle_cleared", true)
@@ -939,8 +959,9 @@ func play_act2_geyserwind_tap(scene_node: Node, options: Dictionary = {}) -> Dic
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act2_geyserwind_tap")
-	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false, fast)
 	var bctx := build_syndicate_battle_context("admin_voss_act2")
 	_set_all_players_locked(scene_node, false)
 	_is_playing = false
@@ -953,8 +974,9 @@ func complete_act2_geyserwind_tap(scene_node: Node, options: Dictionary = {}) ->
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act2_geyserwind_tap")
-	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false, fast)
 	set_step(3, bool(options.get("auto_save", false)))
 	if GameState != null:
 		GameState.set_flag("syndicate_act2_geyserwind_cleared", true)
@@ -983,8 +1005,9 @@ func play_act3_descent_push(scene_node: Node, options: Dictionary = {}) -> Dicti
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act3_descent_push")
-	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("intro_dialogue", []) as Array, hold, false, fast)
 	var bctx := build_syndicate_battle_context("admin_voss_act3")
 	_set_all_players_locked(scene_node, false)
 	_is_playing = false
@@ -997,8 +1020,9 @@ func complete_act3_descent_push(scene_node: Node, options: Dictionary = {}) -> D
 	_is_playing = true
 	_set_all_players_locked(scene_node, true)
 	var hold := float(options.get("line_hold_sec", 0.08))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act3_descent_push")
-	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false)
+	await _play_dialogue_lines(beat.get("post_victory_dialogue", []) as Array, hold, false, fast)
 	set_step(4, bool(options.get("auto_save", false)))
 	if GameState != null:
 		GameState.set_flag("syndicate_act3_descent_cleared", true)
@@ -1021,13 +1045,14 @@ func play_act3_caldera_phase1_kael(caldera_scene: Node, options: Dictionary = {}
 	if is_instance_valid(caldera_scene) and caldera_scene.has_method("set_climax_visual_phase"):
 		caldera_scene.call("set_climax_visual_phase", "confrontation")
 	var hold := float(options.get("line_hold_sec", 0.12))
+	var fast := bool(options.get("fast_mode", false))
 	var pin_dlg := bool(options.get("pin_confrontation_dialogue", false))
 	var beat := get_story_beat("act3_caldera_climax")
 	var kdef := get_trainer_def("director_kael_climax")
 	var intro_lines: Array = (kdef.get("pre_battle", []) as Array)
 	if intro_lines.is_empty():
 		intro_lines = beat.get("kael_intro_dialogue", []) as Array
-	await _play_dialogue_lines(intro_lines, hold, pin_dlg)
+	await _play_dialogue_lines(intro_lines, hold, pin_dlg, fast)
 	var bctx := build_syndicate_battle_context("director_kael_climax")
 	_set_all_players_locked(caldera_scene, false)
 	_is_playing = false
@@ -1045,12 +1070,13 @@ func play_act3_caldera_phase2_fossil(caldera_scene: Node, options: Dictionary = 
 	if is_instance_valid(caldera_scene) and caldera_scene.has_method("set_climax_visual_phase"):
 		caldera_scene.call("set_climax_visual_phase", "destabilize")
 	var hold := float(options.get("line_hold_sec", 0.10))
+	var fast := bool(options.get("fast_mode", false))
 	var beat := get_story_beat("act3_caldera_climax")
 	var kdef := get_trainer_def("director_kael_climax")
 	var post_lines: Array = (kdef.get("post_battle_awakening", []) as Array)
 	if post_lines.is_empty():
 		post_lines = beat.get("phase2_destabilize_dialogue", []) as Array
-	await _play_dialogue_lines(post_lines, hold, false)
+	await _play_dialogue_lines(post_lines, hold, false, fast)
 	var bctx := build_climax_fossil_battle_context()
 	_set_all_players_locked(caldera_scene, false)
 	_is_playing = false
@@ -1064,10 +1090,11 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 	dismiss_syndicate_story_banner()
 	_is_playing = true
 	_set_all_players_locked(caldera_scene, true)
-	var dur := float(options.get("breach_duration_sec", 2.5))
+	var fast := bool(options.get("fast_mode", false))
+	var dur := float(options.get("breach_duration_sec", 0.35 if fast else 2.5))
 	var keep_beam := bool(options.get("keep_beam_visible", false))
 	var pin_dlg := bool(options.get("pin_breach_dialogue", false))
-	var toast_delay_sec := maxf(0.0, float(options.get("toast_delay_sec", 1.35)))
+	var toast_delay_sec := maxf(0.0, float(options.get("toast_delay_sec", 0.05 if fast else 1.35)))
 	var beat := get_story_beat("act3_caldera_climax")
 
 	if is_instance_valid(caldera_scene) and caldera_scene.has_method("play_sky_breach_sequence"):
@@ -1075,7 +1102,7 @@ func play_act3_caldera_phase3_sky_breach(caldera_scene: Node, options: Dictionar
 	elif is_inside_tree():
 		await get_tree().create_timer(maxf(0.1, dur)).timeout
 
-	await _play_dialogue_lines(beat.get("phase3_sky_breach_dialogue", []) as Array, float(options.get("line_hold_sec", 0.10)), pin_dlg)
+	await _play_dialogue_lines(beat.get("phase3_sky_breach_dialogue", []) as Array, float(options.get("line_hold_sec", 0.10)), pin_dlg, fast)
 
 	if GameState != null:
 		GameState.rift_capacitor_shattered = true
@@ -1334,7 +1361,7 @@ func play_warden_descent_assist(
 		{ "speaker": "ADMIN VOSS", "text": "Persistent little fossils. Director Kael's Rift-Capacitor is at ninety percent—nobody steps onto that lift." },
 		{ "speaker": "RIVAL VEX", "text": "Six grunts and an Admin? Fine. Take the left flank—we're not letting Kael tear this island apart." },
 		{ "speaker": "ADMIN VOSS", "text": "Bold words. Grunts—lock the bridge!" },
-	], hold, false)
+	], hold, false, fast)
 
 	# --- BEAT 2: WARDENS ARRIVE ---
 	_play_assist_sfx("warden_gale_chime")
@@ -1400,7 +1427,7 @@ func play_warden_descent_assist(
 		spawned_emotes.clear()
 		dismiss_syndicate_dialogue()
 	else:
-		await _play_dialogue_lines(beat2_lines, hold, false)
+		await _play_dialogue_lines(beat2_lines, hold, false, fast)
 
 	# --- BEAT 3: CLEAR THE PATH & ACTIVATE LIFT ---
 	var w0: Node = (wardens[0] as Node) if (not wardens.is_empty() and wardens[0] is Node) else null
@@ -1447,7 +1474,7 @@ func play_warden_descent_assist(
 	await _play_dialogue_lines([
 		{ "speaker": "WARDEN TARO", "text": "We've got the grunts covered. You two earned every Trial seal on this archipelago—go finish this." },
 		{ "speaker": "RIVAL VEX", "text": "Hear that? Voss is mine if he tries to follow. Get up to the Caldera and shut Kael down—I'm right behind you!" },
-	], hold, false)
+	], hold, false, fast)
 
 	# Ignite Caldera Lift & persist story step 4
 	if is_instance_valid(lift_gate) and lift_gate.has_method("set_unlocked"):

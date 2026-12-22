@@ -433,7 +433,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 		return_to_overworld_zone("res://scenes/overworld/geyserwind_hall.tscn")
 		return
-	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	var live_sc := perform_scene_change or is_live_standalone_scene()
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
 		if kc == KEY_G:

@@ -178,6 +178,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if is_instance_valid(_dev_console) and _dev_console.is_open:
 		return
+	if not _is_open:
+		if MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0:
+			return
+		if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+			return
 	if InputMap.has_action("open_map") and event.is_action_pressed("open_map"):
 		# When outdoors and Pause Menu is closed, let parent OverworldZone2D handle open_map cleanly!
 		if (not _is_open) and (get_parent() is OverworldZone2D):

@@ -299,6 +299,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if input_locked or is_instance_valid(_modal_layer):
 		return
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		return_to_overworld_zone("res://scenes/overworld/drakeperch.tscn")
