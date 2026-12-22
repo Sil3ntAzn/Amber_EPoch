@@ -322,11 +322,10 @@ func _run_all() -> void:
 	th_st["status_id"] = "burn"
 	th_st["current_hp"] = int(float(th_st.get("max_hp", 200)) * 0.62)
 
-	var map_ps := load("res://ui/WorldMapUI.tscn") as PackedScene
-	if map_ps == null:
-		errors.append("Failed to load res://ui/WorldMapUI.tscn")
+	var wmap := WorldMapPopup.new()
+	if wmap == null:
+		errors.append("Failed to instantiate WorldMapPopup")
 	else:
-		var wmap := map_ps.instantiate() as WorldMapPopup
 		add_child(wmap)
 		for _f3 in range(6):
 			await get_tree().process_frame

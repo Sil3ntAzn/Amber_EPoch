@@ -19,6 +19,18 @@ signal closed
 const ERA_FILTERS: Array[String] = ["ALL", "TRIASSIC", "JURASSIC", "CRETACEOUS"]
 const REGION_IDS: Array[String] = ["mesozoic_basin", "fusion_region"]
 const DEFAULT_BASIN_MAP_PATH: String = "res://assets/ui/mesozoic_basin_map_bg.png"
+const DEFAULT_FUSION_MAP_PATH: String = "res://assets/ui/fusion_archipelago_map_bg.png"
+
+const ZONE_SUPERBOSS_LABELS: Dictionary = {
+	"ochrebasin": "CHAMPION STEVEN STONE",
+	"ashcradle": "WORLD MONARCH ASH",
+	"amberlink_hub": "WIELDER VOLO (MUSEUM)",
+	"tideglass_cove": "CHAMPION CYNTHIA (VILLA) & ALDER",
+	"cycad_spire": "NATURAL HARMONIA N",
+	"drakeperch": "CHAMPION BLUE",
+	"drakeperch_summit": "DRAGON MASTER LANCE",
+	"geyserwind_hall": "PKMN TRAINER RED",
+}
 
 const ERA_COLORS: Dictionary = {
 	"Triassic":   Color("#E87434"),
@@ -77,6 +89,7 @@ const WARDEN_PORTRAIT_PATHS: Dictionary = {
 }
 
 @export var map_backdrop_texture: Texture2D
+@export var fusion_backdrop_texture: Texture2D
 @export var perform_scene_change: bool = true
 @export var pixel_font: Font
 
@@ -195,6 +208,8 @@ func _ready() -> void:
 			_body_font = MesozoicUIStyle.get_pixel_font()
 	if map_backdrop_texture == null and ResourceLoader.exists(DEFAULT_BASIN_MAP_PATH):
 		map_backdrop_texture = ResourceLoader.load(DEFAULT_BASIN_MAP_PATH) as Texture2D
+	if fusion_backdrop_texture == null and ResourceLoader.exists(DEFAULT_FUSION_MAP_PATH):
+		fusion_backdrop_texture = ResourceLoader.load(DEFAULT_FUSION_MAP_PATH) as Texture2D
 
 	var cur_node := GameState.get_world_map_node(GameState.current_zone_id)
 	_selected_zone_id = str(cur_node.get("zone_id", "basalt_haven")) if not cur_node.is_empty() else "basalt_haven"
@@ -203,6 +218,7 @@ func _ready() -> void:
 		_active_region_id = "mesozoic_basin"
 		_selected_zone_id = "basalt_haven"
 	_build_ui()
+	_refresh_map_backdrop()
 	if RoamingLegendaryManager != null and RoamingLegendaryManager.has_signal("roamers_updated"):
 		if not RoamingLegendaryManager.roamers_updated.is_connected(_on_roamers_updated):
 			RoamingLegendaryManager.roamers_updated.connect(_on_roamers_updated)
@@ -453,9 +469,9 @@ func set_active_region(region_id: String, play_sfx: bool = true) -> bool:
 			AudioManager.play_sfx("ui_tab_switch", 0.0, 0.0, "SFX_UI")
 		else:
 			BattleSFX.play_cue("confirm", self)
-	if is_instance_valid(_map_bg_rect):
-		_map_bg_rect.visible = (_active_region_id == "mesozoic_basin" and map_backdrop_texture != null)
+	_refresh_map_backdrop()
 	_refresh_region_pills()
+	_refresh_progress_pill()
 	_refresh_era_pills()
 	_refresh_sidebar()
 	if is_instance_valid(_atlas_canvas):
@@ -463,6 +479,17 @@ func set_active_region(region_id: String, play_sfx: bool = true) -> bool:
 	region_changed.emit(_active_region_id)
 	zone_selected.emit(_selected_zone_id)
 	return true
+
+
+func _refresh_map_backdrop() -> void:
+	if not is_instance_valid(_map_bg_rect):
+		return
+	if _active_region_id == "fusion_region":
+		_map_bg_rect.texture = fusion_backdrop_texture
+		_map_bg_rect.visible = (fusion_backdrop_texture != null)
+	else:
+		_map_bg_rect.texture = map_backdrop_texture
+		_map_bg_rect.visible = (map_backdrop_texture != null)
 
 
 func toggle_region() -> bool:
@@ -493,7 +520,9 @@ func select_zone(zone_id: String, play_sfx: bool = true) -> void:
 		if target_reg == "fusion_region" and not GameState.is_fusion_region_unlocked():
 			return
 		_active_region_id = target_reg
+		_refresh_map_backdrop()
 		_refresh_region_pills()
+		_refresh_progress_pill()
 		region_changed.emit(_active_region_id)
 	var clean_id := str(node["zone_id"])
 	if clean_id == _selected_zone_id and _selected_rest_id.is_empty():
@@ -858,10 +887,10 @@ func _build_facility_chips(facs: Array, facility_list: Array = []) -> void:
 func _refresh_progress_pill() -> void:
 	if not is_instance_valid(_progress_lbl):
 		return
-	var basin_nodes := GameState.get_world_map_nodes_for_region("mesozoic_basin")
-	var total_locs: int = maxi(12, basin_nodes.size())
+	var active_nodes := GameState.get_world_map_nodes_for_region(_active_region_id)
+	var total_locs: int = maxi(1, active_nodes.size())
 	var vis_locs: int = 0
-	for n in basin_nodes:
+	for n in active_nodes:
 		if GameState.is_zone_visited(str(n.get("zone_id", ""))):
 			vis_locs += 1
 	var cleared_trials: int = 0
@@ -872,8 +901,9 @@ func _refresh_progress_pill() -> void:
 		cleared_trials = maxi(cleared_trials, (GameState.cleared_apex_trials as Array).size())
 	cleared_trials = clampi(cleared_trials, 0, 8)
 	var ft_on: bool = FastTravelManager != null and FastTravelManager.is_unlocked()
-	_progress_lbl.text = "LOC: %d/%d · TRIALS: %d/8 · TAXI [%s]" % [
-		vis_locs, total_locs, cleared_trials, "ON" if ft_on else "LOCKED"
+	var reg_tag := "FUSION" if _active_region_id == "fusion_region" else "BASIN"
+	_progress_lbl.text = "%s: %d/%d · TRIALS: %d/8 · TAXI [%s]" % [
+		reg_tag, vis_locs, total_locs, cleared_trials, "ON" if ft_on else "LOCKED"
 	]
 	_progress_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT if ft_on else COL_SAND_MUTED)
 
@@ -892,22 +922,20 @@ func _refresh_region_pills() -> void:
 		var txt_col := COL_IVORY
 		if str(reg_id) == "fusion_region":
 			label_txt = "FUSION [TAB]" if fusion_unlocked else "FUSION"
-			ico_tex = _get_mini_icon("fusion" if fusion_unlocked else "lock", Color("#C996FF") if fusion_unlocked else Color("#9C8B74"))
+			ico_tex = _get_mini_icon("fusion" if fusion_unlocked else "lock", Color("#E4BAFF") if is_active else (Color("#C996FF") if fusion_unlocked else Color("#9C8B74")))
 		else:
 			label_txt = "BASIN"
 			ico_tex = _get_mini_icon("basin", COL_AMBER_BRIGHT if is_active else COL_SAND_MUTED)
-		var accent := Color("#B878F4") if str(reg_id) == "fusion_region" else COL_AMBER_GOLD
 		if is_locked:
-			btn.add_theme_stylebox_override("normal", _make_bevel_style(Color("#14151A"), Color("#544230"), 1, 2, 2))
-			btn.add_theme_stylebox_override("disabled", _make_bevel_style(Color("#14151A"), Color("#544230"), 1, 2, 2))
+			var lock_sb := MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.0, 4.0, 1.0)
+			btn.add_theme_stylebox_override("normal", lock_sb)
+			btn.add_theme_stylebox_override("disabled", lock_sb)
 			txt_col = Color("#8D857A")
 		else:
-			var bg := Color("#2B2113") if is_active else COL_BASALT_CARD
-			var bd := accent if is_active else COL_BRONZE_MID
-			btn.add_theme_stylebox_override("normal", _make_bevel_style(bg, bd, 2 if is_active else 1, 2, 2))
-			btn.add_theme_stylebox_override("hover", _make_bevel_style(Color("#352817"), accent.lightened(0.16), 2 if is_active else 1, 2, 2))
+			MesozoicUIStyle.style_bronze_button(btn, _title_font, 5, is_active, false)
 			txt_col = COL_AMBER_BRIGHT if is_active else COL_IVORY
 		_update_grouped_button(btn, label_txt, ico_tex, txt_col)
+		btn.text = ""
 
 
 func _refresh_era_pills() -> void:
@@ -917,12 +945,10 @@ func _refresh_era_pills() -> void:
 		var btn := _era_btns[i]
 		var active := (i == _era_filter_idx)
 		var accent := accent_cols[mini(i, accent_cols.size() - 1)]
-		var ico := _get_mini_icon(icon_keys[mini(i, icon_keys.size() - 1)], accent.lightened(0.22) if active else accent)
-		var bg := Color("#2C2113") if (active and i == 0) else (accent.darkened(0.76) if active else COL_BASALT_CARD)
-		var bd := COL_AMBER_GOLD if (active and i == 0) else (accent if active else COL_BRONZE_MID)
-		btn.add_theme_stylebox_override("normal", _make_bevel_style(bg, bd, 2 if active else 1, 2, 2))
-		btn.add_theme_stylebox_override("hover", _make_bevel_style(accent.darkened(0.66), accent.lightened(0.16), 2 if active else 1, 2, 2))
+		var ico := _get_mini_icon(icon_keys[mini(i, icon_keys.size() - 1)], accent.lightened(0.24) if active else accent)
+		MesozoicUIStyle.style_bronze_button(btn, _title_font, 6, active, false)
 		_update_grouped_button(btn, ERA_FILTERS[i], ico, COL_AMBER_BRIGHT if active else COL_IVORY)
+		btn.text = ""
 
 
 func _refresh_sidebar() -> void:
@@ -943,22 +969,12 @@ func _refresh_sidebar() -> void:
 			_era_pill_lbl.add_theme_color_override("font_color", rh_col.lightened(0.36))
 			if is_instance_valid(_era_pill_icon):
 				_era_pill_icon.texture = _get_mini_icon(rh_key, rh_col.lightened(0.14))
-			var r_era_sb := _make_bevel_style(COL_BASALT_DEEP.lerp(rh_col, 0.14), COL_BRONZE_MID.lerp(rh_col, 0.45), 1, 2, 2)
-			r_era_sb.content_margin_left = 4.0
-			r_era_sb.content_margin_right = 5.0
-			r_era_sb.content_margin_top = 1.0
-			r_era_sb.content_margin_bottom = 1.0
-			_era_pill.add_theme_stylebox_override("panel", r_era_sb)
+			_era_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 4.0, 1.0))
 			if is_instance_valid(_tier_pill) and is_instance_valid(_tier_pill_lbl):
 				_tier_pill.visible = true
 				_tier_pill_lbl.text = "REST HOUSE · %s" % rh_era.to_upper()
 				_tier_pill_lbl.add_theme_color_override("font_color", Color("#98F0AA"))
-				var ts := _make_bevel_style(Color("#16231A"), Color("#56B86C"), 1, 2, 2)
-				ts.content_margin_left = 4.0
-				ts.content_margin_right = 4.0
-				ts.content_margin_top = 1.0
-				ts.content_margin_bottom = 1.0
-				_tier_pill.add_theme_stylebox_override("panel", ts)
+				_tier_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0))
 			if is_instance_valid(_biome_preview_rect):
 				_biome_preview_rect.texture = _get_biome_preview_texture("rest_house", rh_era)
 			_desc_lbl.text = str(rh.get("description", ""))
@@ -973,7 +989,7 @@ func _refresh_sidebar() -> void:
 			_refresh_progress_pill()
 			_warp_btn.disabled = true
 			_warp_btn.text = "MID-ROUTE CAMP & HEAL STOP"
-			_warp_btn.add_theme_stylebox_override("disabled", _make_bevel_style(Color("#152018"), Color("#4D885B"), 1, 2, 2))
+			_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
 			if is_instance_valid(_warp_btn_lbl):
 				_warp_btn_lbl.text = "MID-ROUTE REST HOUSE"
 				_warp_btn_lbl.add_theme_color_override("font_color", Color("#98E0A6"))
@@ -1006,18 +1022,16 @@ func _refresh_sidebar() -> void:
 	else:
 		_zone_subtitle_lbl.visible = false
 
-	_era_pill_lbl.text = ("%s ERA" % era_str.to_upper()) if str(node.get("region_id", "mesozoic_basin")) == "mesozoic_basin" else ("%s REGION" % era_str.to_upper())
+	var trial_id_hdr := str(node.get("linked_trial_id", ""))
+	if str(node.get("region_id", "mesozoic_basin")) == "mesozoic_basin":
+		_era_pill_lbl.text = era_str.to_upper() if not trial_id_hdr.is_empty() else ("%s ERA" % era_str.to_upper())
+	else:
+		_era_pill_lbl.text = "%s REGION" % era_str.to_upper()
 	_era_pill_lbl.add_theme_color_override("font_color", era_col.lightened(0.36))
 	if is_instance_valid(_era_pill_icon):
 		_era_pill_icon.texture = _get_mini_icon(era_key, era_col.lightened(0.14))
-	var era_sb := _make_bevel_style(COL_BASALT_DEEP.lerp(era_col, 0.14), COL_BRONZE_MID.lerp(era_col, 0.45), 1, 2, 2)
-	era_sb.content_margin_left = 3.0
-	era_sb.content_margin_right = 3.0
-	era_sb.content_margin_top = 1.0
-	era_sb.content_margin_bottom = 1.0
-	_era_pill.add_theme_stylebox_override("panel", era_sb)
+	_era_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 4.0, 1.0))
 
-	var trial_id_hdr := str(node.get("linked_trial_id", ""))
 	if is_instance_valid(_tier_pill) and is_instance_valid(_tier_pill_lbl):
 		var k_col: Color = kind_meta.get("color", COL_AMBER_GOLD) as Color
 		_tier_pill.visible = true
@@ -1030,20 +1044,27 @@ func _refresh_sidebar() -> void:
 		else:
 			_tier_pill_lbl.text = str(kind_meta.get("label", "SETTLEMENT"))
 		_tier_pill_lbl.add_theme_color_override("font_color", k_col.lightened(0.24))
-		var t_sb := _make_bevel_style(COL_BASALT_DEEP.lerp(k_col, 0.14), COL_BRONZE_MID.lerp(k_col, 0.46), 1, 2, 2)
-		t_sb.content_margin_left = 3.0
-		t_sb.content_margin_right = 3.0
-		t_sb.content_margin_top = 1.0
-		t_sb.content_margin_bottom = 1.0
-		_tier_pill.add_theme_stylebox_override("panel", t_sb)
+		_tier_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0))
 
 	if is_instance_valid(_biome_preview_rect):
 		_biome_preview_rect.texture = _get_biome_preview_texture(_selected_zone_id, era_str)
 
 	_desc_lbl.text = str(node.get("description", ""))
 
-	# Bulleted FACILITIES list (full facility names with crisp amber bullets!)
-	_build_facility_chips(node.get("facilities", []) as Array, node.get("facility_list", []) as Array)
+	# Bulleted FACILITIES list (include integrated Superboss Champion or Legendary Shrine if present!)
+	var display_facs: Array = (node.get("facility_list", []) as Array).duplicate()
+	if display_facs.is_empty():
+		display_facs = (node.get("facilities", []) as Array).duplicate()
+	if ZONE_SUPERBOSS_LABELS.has(_selected_zone_id):
+		var sb_txt := "★ %s" % str(ZONE_SUPERBOSS_LABELS[_selected_zone_id])
+		var already_has := false
+		for df in display_facs:
+			if str(df).to_upper().contains(str(ZONE_SUPERBOSS_LABELS[_selected_zone_id]).split(" ")[-1]):
+				already_has = true
+				break
+		if not already_has:
+			display_facs.push_front(sb_txt)
+	_build_facility_chips(node.get("facilities", []) as Array, display_facs)
 	_refresh_progress_pill()
 
 	# Connected Routes & Backtracking Shortcuts strip (shown for non-trial towns so Trial cards stay spacious)
@@ -1065,20 +1086,21 @@ func _refresh_sidebar() -> void:
 		var t_num: int = int(TRIAL_NUMBERS.get(trial_id, 1))
 		var t_col: Color = t_meta.get("emblem_color", COL_AMBER_GOLD) as Color
 		_trial_card.visible = true
-		var card_sb := _make_bevel_style(Color("#1E1A15") if cleared else COL_BASALT_CARD, COL_AMBER_GOLD if cleared else COL_BRONZE_MID, 1, 2, 2)
-		card_sb.content_margin_left = 4.0
-		card_sb.content_margin_right = 4.0
-		card_sb.content_margin_top = 2.0
-		card_sb.content_margin_bottom = 2.0
-		_trial_card.add_theme_stylebox_override("panel", card_sb)
+		_trial_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_trial_card.add_theme_stylebox_override(
+			"panel",
+			MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if cleared else "plaque_slate_row", 4.0, 2.0, 4.0, 2.0)
+		)
 
 		if is_instance_valid(_trial_portrait_rect) and is_instance_valid(_trial_portrait_frame):
 			var p_tex := _get_warden_portrait_texture(trial_id, w_name)
 			_trial_portrait_rect.texture = p_tex if p_tex != null else _get_trial_crest_badge_texture(t_num, t_col)
 			_trial_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			var pf_sb := _make_bevel_style(COL_BASALT_DEEP, COL_AMBER_GOLD if cleared else COL_BRONZE_MID, 1, 2, 1)
-			pf_sb.shadow_size = 0
-			_trial_portrait_frame.add_theme_stylebox_override("panel", pf_sb)
+			_trial_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_trial_portrait_frame.add_theme_stylebox_override(
+				"panel",
+				MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_amber" if cleared else "portrait_bezel_bronze", 1.5, 1.5, 1.5, 1.5)
+			)
 
 		_trial_lbl.text = w_name
 		_trial_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT if cleared else COL_IVORY)
@@ -1091,12 +1113,11 @@ func _refresh_sidebar() -> void:
 			_trial_spec_lbl.visible = false
 		if is_instance_valid(_trial_badge_lbl) and is_instance_valid(_trial_badge_panel):
 			_trial_badge_lbl.text = "TRIAL #%d" % t_num
-			var b_sb := _make_bevel_style(Color("#2D200E") if cleared else Color("#231914"), COL_AMBER_GOLD if cleared else COL_BRONZE_LIGHT, 1, 2, 2)
-			b_sb.content_margin_left = 4.0
-			b_sb.content_margin_right = 4.0
-			b_sb.content_margin_top = 1.0
-			b_sb.content_margin_bottom = 1.0
-			_trial_badge_panel.add_theme_stylebox_override("panel", b_sb)
+			_trial_badge_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			_trial_badge_panel.add_theme_stylebox_override(
+				"panel",
+				MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.0, 4.0, 1.0)
+			)
 	else:
 		_trial_card.visible = false
 
@@ -1134,19 +1155,13 @@ func _refresh_sidebar() -> void:
 			_ptero_status_lbl.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 			if is_instance_valid(_ptero_status_icon):
 				_ptero_status_icon.texture = _get_mini_icon("ptero", COL_AMBER_GOLD)
-			var ps_sb := _make_bevel_style(Color("#201B16"), COL_BRONZE_MID, 1, 2, 2)
-			ps_sb.content_margin_left = 5.0
-			ps_sb.content_margin_right = 5.0
-			_ptero_status_pill.add_theme_stylebox_override("panel", ps_sb)
+			_ptero_status_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.5, 5.0, 1.5))
 		else:
 			_ptero_status_lbl.text = "PTERO TAXI LOCKED — EARN BASALT EMBLEM (TRIAL I)"
 			_ptero_status_lbl.add_theme_color_override("font_color", Color("#A49A8E"))
 			if is_instance_valid(_ptero_status_icon):
 				_ptero_status_icon.texture = _get_mini_icon("lock", Color("#8C8276"))
-			var ps_sb := _make_bevel_style(COL_BASALT_DEEP, COL_BRONZE_DIM, 1, 2, 2)
-			ps_sb.content_margin_left = 5.0
-			ps_sb.content_margin_right = 5.0
-			_ptero_status_pill.add_theme_stylebox_override("panel", ps_sb)
+			_ptero_status_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.5, 5.0, 1.5))
 
 	var can_warp := GameState.can_fast_travel_to(_selected_zone_id)
 	var is_pad := bool(node.get("can_fast_travel", false))
@@ -1158,16 +1173,16 @@ func _refresh_sidebar() -> void:
 	var btn_col := Color("#9A9082")
 	var btn_font_sz := 6
 	if can_warp:
-		# State 3 — Unlocked & Visited Node: active amber Ptero Taxi button!
+		# State 3 — Unlocked & Visited Node: crimson-bronze Ptero Taxi button matching WorldMapUI!
 		btn_txt = "PTERO TAXI -> MED-BAY [E]"
 		visible_cta = "PTERO TAXI -> MED-BAY [E]"
 		btn_ico = _get_mini_icon("ptero", COL_AMBER_BRIGHT)
 		btn_col = COL_AMBER_BRIGHT
 		btn_font_sz = 6
-		_warp_btn.custom_minimum_size = Vector2(0.0, 17.0)
-		_warp_btn.add_theme_stylebox_override("normal", _make_bevel_style(Color("#362511"), COL_AMBER_GOLD, 2, 2, 2))
-		_warp_btn.add_theme_stylebox_override("hover", _make_bevel_style(Color("#473015"), COL_AMBER_BRIGHT, 2, 2, 2))
-		_warp_btn.add_theme_stylebox_override("focus", _make_bevel_style(Color("#3F2A13"), COL_AMBER_GOLD, 2, 2, 2))
+		_warp_btn.custom_minimum_size = Vector2(0.0, 18.0)
+		_warp_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 2.0, 6.0, 2.0))
+		_warp_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+		_warp_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
 	elif not taxi_unlocked:
 		# State 1 — Locked (Pre-Milestone): dimmed bronze bar citing Basalt Emblem (Trial I)
 		btn_txt = "PTERO TAXI LOCKED — EARN BASALT EMBLEM (TRIAL I)"
@@ -1176,14 +1191,14 @@ func _refresh_sidebar() -> void:
 		btn_col = Color("#A89A84")
 		btn_font_sz = 5
 		_warp_btn.custom_minimum_size = Vector2(0.0, 21.0)
-		_warp_btn.add_theme_stylebox_override("disabled", _make_bevel_style(Color("#151418"), COL_BRONZE_DIM, 1, 2, 2))
+		_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
 	elif not is_pad:
 		btn_txt = "WILD SECTOR — NO LANDING PAD"
 		visible_cta = btn_txt
 		btn_ico = _get_mini_icon("lock", Color("#8A8074"))
 		btn_font_sz = 5
 		_warp_btn.custom_minimum_size = Vector2(0.0, 17.0)
-		_warp_btn.add_theme_stylebox_override("disabled", _make_bevel_style(COL_BASALT_DEEP, COL_BRONZE_DIM, 1, 2, 2))
+		_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
 	elif not is_visited_pad:
 		# State 2 — Unlocked, Unvisited Node: muted badge prompting on-foot discovery
 		btn_txt = "LANDING PAD UNDISCOVERED — VISIT ON FOOT FIRST"
@@ -1192,14 +1207,14 @@ func _refresh_sidebar() -> void:
 		btn_col = Color("#9B958C")
 		btn_font_sz = 5
 		_warp_btn.custom_minimum_size = Vector2(0.0, 21.0)
-		_warp_btn.add_theme_stylebox_override("disabled", _make_bevel_style(Color("#14161D"), Color("#4B4742"), 1, 2, 2))
+		_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
 	else:
 		btn_txt = "PTERO TAXI UNAVAILABLE"
 		visible_cta = btn_txt
 		btn_ico = _get_mini_icon("lock", Color("#8A8074"))
 		btn_font_sz = 5
 		_warp_btn.custom_minimum_size = Vector2(0.0, 17.0)
-		_warp_btn.add_theme_stylebox_override("disabled", _make_bevel_style(COL_BASALT_DEEP, COL_BRONZE_DIM, 1, 2, 2))
+		_warp_btn.add_theme_stylebox_override("disabled", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
 	_warp_btn.text = btn_txt
 	_warp_btn.icon = null
 	if is_instance_valid(_warp_btn_lbl):
@@ -1236,31 +1251,23 @@ func _build_ui() -> void:
 
 	var frame := PanelContainer.new()
 	frame.name = "HoloAtlasFrame"
-	frame.add_theme_stylebox_override("panel", _make_bevel_style(COL_BASALT_DEEP, COL_BRONZE_MID, 2, 3, 4))
+	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 6.0, 5.0, 6.0, 5.0))
 	margin.add_child(frame)
-
-	# Carved ammonite/fossil bronze corner reliefs overlaid crisply on the outer stone frame
-	var corner_orn := _CarvedCornerRelief.new()
-	corner_orn.name = "BasaltCornerReliefs"
-	corner_orn.set_anchors_preset(Control.PRESET_FULL_RECT)
-	corner_orn.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	frame.add_child(corner_orn)
 
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 3)
 	frame.add_child(vbox)
 
-	# 1. Top Header Bar: Carved Stone Title Plate + Beveled Era Filter Tabs + CLOSE [ESC]
+	# 1. Top Header Bar: Carved Aged-Bronze Title Plate + Era Filter Tabs + CLOSE [ESC]
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 3)
 	vbox.add_child(header)
 
 	var title_plate := PanelContainer.new()
 	title_plate.name = "KindleMapTitlePlate"
-	var tp_sb := _make_bevel_style(Color("#241D15"), COL_AMBER_GOLD, 1, 2, 2)
-	tp_sb.content_margin_left = 4.0
-	tp_sb.content_margin_right = 4.0
-	title_plate.add_theme_stylebox_override("panel", tp_sb)
+	title_plate.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	title_plate.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 5.0, 2.0, 5.0, 2.0))
 	header.add_child(title_plate)
 
 	var title_hb := HBoxContainer.new()
@@ -1288,7 +1295,7 @@ func _build_ui() -> void:
 	title_hb.add_child(ammo_r)
 
 	_era_btns.clear()
-	var era_ratios: Array[float] = [0.66, 1.0, 1.0, 1.24]
+	var era_ratios: Array[float] = [0.78, 1.0, 1.0, 1.22]
 	for i in range(ERA_FILTERS.size()):
 		var eb := _make_grouped_button(ERA_FILTERS[i], null, 6, COL_IVORY, true)
 		eb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1298,14 +1305,14 @@ func _build_ui() -> void:
 		header.add_child(eb)
 		_era_btns.append(eb)
 
-	_close_btn = _make_grouped_button("CLOSE [ESC]", _get_mini_icon("close", Color("#F4A48C")), 6, Color("#F5DFD6"), true)
+	_close_btn = _make_grouped_button("CLOSE [ESC]", _get_mini_icon("close", Color("#F4A48C")), 6, Color("#FFE8DF"), true)
 	_close_btn.custom_minimum_size = Vector2(60.0, 16.0)
-	_close_btn.add_theme_stylebox_override("normal", _make_bevel_style(Color("#271617"), Color("#9E5444"), 1, 2, 2))
-	_close_btn.add_theme_stylebox_override("hover", _make_bevel_style(Color("#361C1C"), Color("#E07E62"), 1, 2, 2))
+	MesozoicUIStyle.style_bronze_button(_close_btn, _title_font, 6, false, true)
+	_close_btn.text = ""
 	_close_btn.pressed.connect(close)
 	header.add_child(_close_btn)
 
-	# 2. Sub-Banner Bar: Compact Region Switcher + Top Progress Pill (LOCATIONS: 12/12 · TRIALS: 8/8 · FAST TRAVEL [ON])
+	# 2. Sub-Banner Bar: Compact Region Switcher + Carved Progress Pill + Roamer Radar
 	var region_bar := HBoxContainer.new()
 	region_bar.name = "RegionSwitcherBar"
 	region_bar.add_theme_constant_override("separation", 3)
@@ -1314,7 +1321,7 @@ func _build_ui() -> void:
 	_region_btns.clear()
 	for reg_id in REGION_IDS:
 		var rb := _make_grouped_button(reg_id.to_upper(), null, 5, COL_IVORY, true)
-		rb.custom_minimum_size = Vector2(42.0 if reg_id == "mesozoic_basin" else 52.0, 14.0)
+		rb.custom_minimum_size = Vector2(44.0 if reg_id == "mesozoic_basin" else 56.0, 14.0)
 		rb.pressed.connect(set_active_region.bind(reg_id, true))
 		region_bar.add_child(rb)
 		_region_btns[reg_id] = rb
@@ -1322,12 +1329,8 @@ func _build_ui() -> void:
 	_progress_pill = PanelContainer.new()
 	_progress_pill.name = "ProgressStatusPill"
 	_progress_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var prog_sb := _make_bevel_style(Color("#1A1B20"), COL_BRONZE_MID, 1, 2, 2)
-	prog_sb.content_margin_left = 5.0
-	prog_sb.content_margin_right = 5.0
-	prog_sb.content_margin_top = 1.0
-	prog_sb.content_margin_bottom = 1.0
-	_progress_pill.add_theme_stylebox_override("panel", prog_sb)
+	_progress_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_progress_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.0, 5.0, 1.0))
 	region_bar.add_child(_progress_pill)
 
 	_progress_lbl = Label.new()
@@ -1341,7 +1344,7 @@ func _build_ui() -> void:
 	# Toggleable Roamer Radar Button + ALL/TRACKED Filter Toggle (Carved Aged-Bronze Paleo-Tech)
 	_radar_toggle_btn = _make_grouped_button("RADAR [G]", _get_mini_icon("radar", COL_AMBER_BRIGHT), 5, COL_AMBER_BRIGHT, true)
 	_radar_toggle_btn.name = "RoamerRadarToggleButton"
-	_radar_toggle_btn.custom_minimum_size = Vector2(58.0, 14.0)
+	_radar_toggle_btn.custom_minimum_size = Vector2(64.0, 14.0)
 	_radar_toggle_btn.pressed.connect(toggle_roamer_radar)
 	region_bar.add_child(_radar_toggle_btn)
 
@@ -1361,7 +1364,8 @@ func _build_ui() -> void:
 	map_panel.name = "IllustratedMapFrame"
 	map_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	map_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	map_panel.add_theme_stylebox_override("panel", _make_bevel_style(Color(0.05, 0.10, 0.14), COL_BRONZE_MID, 2, 2, 1))
+	map_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	map_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 3.0, 3.0, 3.0, 3.0))
 	split.add_child(map_panel)
 
 	var map_stage := Control.new()
@@ -1372,16 +1376,16 @@ func _build_ui() -> void:
 	map_panel.add_child(map_stage)
 	_map_stage_ref = map_stage
 
-	# Smooth HD-2D Cartographic Map TextureRect
+	# Smooth HD-2D Cartographic Map TextureRect (swaps seamlessly between Basin & Fusion Archipelago!)
 	_map_bg_rect = TextureRect.new()
 	_map_bg_rect.name = "CartographicMapBackdrop"
 	_map_bg_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_map_bg_rect.texture = map_backdrop_texture
+	_map_bg_rect.texture = fusion_backdrop_texture if _active_region_id == "fusion_region" else map_backdrop_texture
 	_map_bg_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_map_bg_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_map_bg_rect.stretch_mode = TextureRect.STRETCH_SCALE
 	_map_bg_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_map_bg_rect.visible = (_active_region_id == "mesozoic_basin" and map_backdrop_texture != null)
+	_map_bg_rect.visible = (_map_bg_rect.texture != null)
 	map_stage.add_child(_map_bg_rect)
 
 	_atlas_canvas = _HoloAtlasCanvas.new()
@@ -1392,18 +1396,13 @@ func _build_ui() -> void:
 
 	_build_roamer_tooltip_card(map_stage)
 
-	# Right-Hand Carved-Basalt Location Inspector Sidebar
+	# Right-Hand Carved-Bronze Location Inspector Sidebar
 	var side_panel := PanelContainer.new()
 	side_panel.name = "ZoneSidebar"
 	side_panel.custom_minimum_size = Vector2(154.0, 0.0)
 	side_panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	var side_sb := _make_bevel_style(COL_BASALT_CARD, COL_BRONZE_MID, 2, 3, 4)
-	side_sb.content_margin_top = 3
-	side_sb.content_margin_bottom = 3
-	side_sb.content_margin_left = 4
-	side_sb.content_margin_right = 4
-	side_panel.add_theme_stylebox_override("panel", side_sb)
-	side_panel.draw.connect(_draw_panel_rivets.bind(side_panel, COL_AMBER_GOLD))
+	side_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	side_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 6.0, 5.0, 6.0, 5.0))
 	split.add_child(side_panel)
 
 	var side_v := VBoxContainer.new()
@@ -1441,7 +1440,7 @@ func _build_ui() -> void:
 	_era_pill_icon.custom_minimum_size = Vector2(7.0, 7.0)
 	era_hb.add_child(_era_pill_icon)
 	_era_pill_lbl = Label.new()
-	_style_title_label(_era_pill_lbl, 6, Color.WHITE)
+	_style_title_label(_era_pill_lbl, 5, Color.WHITE)
 	era_hb.add_child(_era_pill_lbl)
 	badge_row.add_child(_era_pill)
 
@@ -1450,18 +1449,17 @@ func _build_ui() -> void:
 	_tier_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_tier_pill_lbl = Label.new()
 	_tier_pill_lbl.clip_text = true
-	_style_title_label(_tier_pill_lbl, 6, COL_AMBER_BRIGHT)
+	_style_title_label(_tier_pill_lbl, 5, COL_AMBER_BRIGHT)
 	_tier_pill.add_child(_tier_pill_lbl)
 	badge_row.add_child(_tier_pill)
 
-	# Framed Pixel-Art Biome Preview Thumbnail
+	# Framed Pixel-Art Biome Preview Thumbnail (Carved-Bronze Bezel)
 	_biome_preview_frame = PanelContainer.new()
 	_biome_preview_frame.name = "BiomePreviewFrame"
 	_biome_preview_frame.custom_minimum_size = Vector2(0.0, 32.0)
 	_biome_preview_frame.clip_contents = true
-	var bp_sb := _make_bevel_style(COL_BASALT_DEEP, COL_BRONZE_MID, 1, 2, 1)
-	bp_sb.shadow_size = 0
-	_biome_preview_frame.add_theme_stylebox_override("panel", bp_sb)
+	_biome_preview_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_biome_preview_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_amber", 2.0, 2.0, 2.0, 2.0))
 	side_v.add_child(_biome_preview_frame)
 
 	_biome_preview_rect = TextureRect.new()
@@ -1479,15 +1477,11 @@ func _build_ui() -> void:
 	_style_body_label(_desc_lbl, 6, COL_IVORY)
 	side_v.add_child(_desc_lbl)
 
-	# Bulleted FACILITIES list inside a recessed stone card
+	# Bulleted FACILITIES list inside a carved recessed stone card
 	var fac_card := PanelContainer.new()
 	fac_card.name = "FacilitiesCard"
-	var fc_sb := _make_bevel_style(Color("#15161B"), COL_BRONZE_DIM, 1, 2, 2)
-	fc_sb.content_margin_left = 4.0
-	fc_sb.content_margin_right = 4.0
-	fc_sb.content_margin_top = 2.0
-	fc_sb.content_margin_bottom = 2.0
-	fac_card.add_theme_stylebox_override("panel", fc_sb)
+	fac_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	fac_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 3.0, 5.0, 3.0))
 	side_v.add_child(fac_card)
 
 	var fac_v := VBoxContainer.new()
@@ -1507,15 +1501,11 @@ func _build_ui() -> void:
 	_routes_pill = PanelContainer.new()
 	_routes_pill.name = "RoutesStripPanel"
 	_routes_pill.visible = false
-	var rp_sb := _make_bevel_style(Color("#15171D"), COL_BRONZE_DIM, 1, 2, 2)
-	rp_sb.content_margin_left = 4.0
-	rp_sb.content_margin_right = 4.0
-	rp_sb.content_margin_top = 1.0
-	rp_sb.content_margin_bottom = 1.0
-	_routes_pill.add_theme_stylebox_override("panel", rp_sb)
+	_routes_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_routes_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 4.0, 1.5, 4.0, 1.5))
 	_routes_lbl = Label.new()
 	_routes_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_style_body_label(_routes_lbl, 6, Color("#D6C39A"))
+	_style_body_label(_routes_lbl, 5, Color("#D6C39A"))
 	_routes_pill.add_child(_routes_lbl)
 	side_v.add_child(_routes_pill)
 
@@ -1588,7 +1578,8 @@ func _build_ui() -> void:
 	_outbreak_card = PanelContainer.new()
 	_outbreak_card.name = "OutbreakCard"
 	_outbreak_card.visible = false
-	_outbreak_card.add_theme_stylebox_override("panel", _make_bevel_style(Color(0.20, 0.09, 0.06), Color("#FF7A38"), 1, 2, 2))
+	_outbreak_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_outbreak_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
 	_outbreak_lbl = Label.new()
 	_outbreak_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_body_label(_outbreak_lbl, 6, Color("#FFD8A8"))
@@ -1598,7 +1589,8 @@ func _build_ui() -> void:
 	_objective_card = PanelContainer.new()
 	_objective_card.name = "StoryObjectiveCard"
 	_objective_card.visible = false
-	_objective_card.add_theme_stylebox_override("panel", _make_bevel_style(Color(0.20, 0.14, 0.05), COL_AMBER_GOLD, 1, 2, 2))
+	_objective_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_objective_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
 	_objective_lbl = Label.new()
 	_objective_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_body_label(_objective_lbl, 6, COL_AMBER_BRIGHT)
@@ -1612,7 +1604,8 @@ func _build_ui() -> void:
 	_ptero_status_pill = PanelContainer.new()
 	_ptero_status_pill.name = "PteroTaxiStatusPill"
 	_ptero_status_pill.visible = false
-	_ptero_status_pill.add_theme_stylebox_override("panel", _make_bevel_style(Color("#201B16"), COL_BRONZE_MID, 1, 2, 2))
+	_ptero_status_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_ptero_status_pill.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 1.5, 5.0, 1.5))
 	var p_hb := HBoxContainer.new()
 	p_hb.alignment = BoxContainer.ALIGNMENT_BEGIN
 	p_hb.add_theme_constant_override("separation", 4)
@@ -1678,31 +1671,28 @@ func _build_ui() -> void:
 	_style_title_label(_warp_btn_lbl, 6, COL_AMBER_BRIGHT)
 	warp_hb.add_child(_warp_btn_lbl)
 
-	# 3B. Dedicated Full-Width Bottom Legend & Controls Footer Bar (zero overlap with coastal pins or compass rose!)
+	# 3B. Dedicated Full-Width Carved-Bronze Bottom Legend & Controls Footer Bar (zero rivet overlap!)
 	_legend_panel = PanelContainer.new()
 	_legend_panel.name = "MapLegendPanel"
 	_legend_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var leg_sb := _make_bevel_style(COL_BASALT_CARD, COL_BRONZE_MID, 1, 2, 2)
-	leg_sb.content_margin_left = 5.0
-	leg_sb.content_margin_right = 5.0
-	leg_sb.content_margin_top = 1.0
-	leg_sb.content_margin_bottom = 1.0
-	_legend_panel.add_theme_stylebox_override("panel", leg_sb)
+	_legend_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_legend_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 8.0, 2.0, 8.0, 2.0))
 	vbox.add_child(_legend_panel)
 
 	var leg_row := HBoxContainer.new()
 	leg_row.name = "MapLegendRow"
 	leg_row.alignment = BoxContainer.ALIGNMENT_BEGIN
 	leg_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	leg_row.add_theme_constant_override("separation", 4)
+	leg_row.add_theme_constant_override("separation", 3)
 	_legend_panel.add_child(leg_row)
 
 	for item_spec in [
-		{ "kind": "leg_starter", "col": Color("#6AD884"), "txt": "Starter Town" },
-		{ "kind": "leg_hub",     "col": Color("#F4A236"), "txt": "Trial Town" },
-		{ "kind": "leg_city",    "col": Color("#FFE07A"), "txt": "Major City" },
-		{ "kind": "leg_league",  "col": Color("#FF6A48"), "txt": "League Hub" },
-		{ "kind": "leg_camp",    "col": Color("#6AD87A"), "txt": "Rest House" },
+		{ "kind": "leg_starter", "col": Color("#6AD884"), "txt": "Starter" },
+		{ "kind": "leg_hub",     "col": Color("#F4A236"), "txt": "Trial" },
+		{ "kind": "leg_city",    "col": Color("#FFE07A"), "txt": "City" },
+		{ "kind": "leg_league",  "col": Color("#FF6A48"), "txt": "League" },
+		{ "kind": "leg_camp",    "col": Color("#6AD87A"), "txt": "Rest" },
+		{ "kind": "star",        "col": Color("#FFE474"), "txt": "Champ" },
 	]:
 		var pair := HBoxContainer.new()
 		pair.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -1718,7 +1708,7 @@ func _build_ui() -> void:
 		var l_lbl := Label.new()
 		l_lbl.text = str(item_spec["txt"])
 		l_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_body_label(l_lbl, 6, Color("#EFE6D2"))
+		_style_body_label(l_lbl, 5, Color("#EFE6D2"))
 		pair.add_child(l_lbl)
 		leg_row.add_child(pair)
 
@@ -1729,19 +1719,20 @@ func _build_ui() -> void:
 
 	var ctrl_lbl := Label.new()
 	ctrl_lbl.name = "MapControlsHintLabel"
-	ctrl_lbl.text = "[Q/R] ERA · [G] RADAR · [E] TAXI"
+	ctrl_lbl.text = "[Q/R] ERA · [TAB] MAP · [G] RADAR · [E] TAXI"
 	ctrl_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_title_label(ctrl_lbl, 6, COL_AMBER_GOLD)
+	_style_title_label(ctrl_lbl, 5, COL_AMBER_BRIGHT)
 	leg_row.add_child(ctrl_lbl)
 
-	# 4. Inline Pterosaur Taxi Confirmation Modal (Carved Basalt & Amber Gold!)
+	# 4. Inline Pterosaur Taxi Confirmation Modal (Carved Aged-Bronze 9-Slice!)
 	_confirm_panel = PanelContainer.new()
 	_confirm_panel.name = "WarpConfirmPanel"
 	_confirm_panel.visible = false
 	_confirm_panel.z_index = 25
 	_confirm_panel.position = Vector2(72.0, 82.0)
 	_confirm_panel.size = Vector2(240.0, 72.0)
-	_confirm_panel.add_theme_stylebox_override("panel", _make_bevel_style(Color(0.09, 0.10, 0.14, 0.99), COL_AMBER_GOLD, 2, 4, 7))
+	_confirm_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_confirm_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 7.0, 8.0, 7.0))
 	root.add_child(_confirm_panel)
 
 	var c_v := VBoxContainer.new()
@@ -1762,12 +1753,16 @@ func _build_ui() -> void:
 	_confirm_yes_btn.icon = _get_mini_icon("ptero", COL_AMBER_BRIGHT)
 	_confirm_yes_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_confirm_yes_btn.custom_minimum_size = Vector2(0.0, 18.0)
-	_confirm_yes_btn.add_theme_stylebox_override("normal", _make_bevel_style(Color(0.30, 0.19, 0.06), COL_AMBER_GOLD, 2, 3, 2))
+	_confirm_yes_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze", 6.0, 2.0, 6.0, 2.0))
+	_confirm_yes_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+	_confirm_yes_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("btn_crimson_bronze_focus", 6.0, 2.0, 6.0, 2.0))
+	_confirm_yes_btn.add_theme_color_override("font_color", COL_AMBER_BRIGHT)
 	_confirm_yes_btn.pressed.connect(execute_fast_travel)
 	c_row.add_child(_confirm_yes_btn)
 
 	_confirm_no_btn = _make_button("CANCEL")
 	_confirm_no_btn.custom_minimum_size = Vector2(62.0, 18.0)
+	MesozoicUIStyle.style_bronze_button(_confirm_no_btn, _title_font, 6, false, false)
 	_confirm_no_btn.pressed.connect(cancel_warp_confirmation)
 	c_row.add_child(_confirm_no_btn)
 
@@ -1784,13 +1779,7 @@ func _make_button(text: String) -> Button:
 	var btn := Button.new()
 	btn.text = text
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if _title_font != null:
-		btn.add_theme_font_override("font", _title_font)
-	btn.add_theme_font_size_override("font_size", 6)
-	btn.add_theme_stylebox_override("normal", _make_bevel_style(COL_BASALT_CARD, COL_BRONZE_MID, 1, 2, 2))
-	btn.add_theme_stylebox_override("hover", _make_bevel_style(Color("#2B2113"), COL_AMBER_GOLD, 1, 2, 2))
-	btn.add_theme_stylebox_override("focus", _make_bevel_style(Color("#322514"), COL_AMBER_BRIGHT, 2, 2, 2))
-	btn.add_theme_color_override("font_color", COL_IVORY)
+	MesozoicUIStyle.style_bronze_button(btn, _title_font, 6, false, false)
 	return btn
 
 
@@ -2001,6 +1990,69 @@ func _get_biome_preview_texture(zone_id: String, era_str: String) -> ImageTextur
 				"hill": Color("#361C1E"), "ground": Color("#4A2D2A"), "path": Color("#9E6B40"),
 				"water": Color("#E85820"), "accent": Color("#FFE066"),
 				"buildings": ["res://assets/buildings/modular/geyserwind_hall.png"],
+			}
+		"amberlink_hub":
+			spec = {
+				"sky_top": Color("#14223C"), "sky_mid": Color("#28466E"), "sky_low": Color("#5C8AB0"),
+				"hill": Color("#24344C"), "ground": Color("#464C5A"), "path": Color("#8A8472"),
+				"water": Color("#3294BE"), "accent": Color("#6CE6FF"),
+				"buildings": ["res://assets/buildings/modular/arena_storm_glass.png", "res://assets/buildings/modular/maritime_museum.png"],
+			}
+		"drakeperch_summit":
+			spec = {
+				"sky_top": Color("#1A1328"), "sky_mid": Color("#4A263C"), "sky_low": Color("#B86246"),
+				"hill": Color("#341E2A"), "ground": Color("#543A3A"), "path": Color("#967458"),
+				"water": Color(0, 0, 0, 0), "accent": Color("#FFD664"),
+				"buildings": ["res://assets/buildings/modular/battle_tower.png", "res://assets/buildings/modular/battle_dojo.png"],
+			}
+		"splice_port":
+			spec = {
+				"sky_top": Color("#18365C"), "sky_mid": Color("#3A6E94"), "sky_low": Color("#DF9E64"),
+				"hill": Color("#32584A"), "ground": Color("#B89868"), "path": Color("#D4BA88"),
+				"water": Color("#2688AE"), "accent": Color("#FFCC56"),
+				"buildings": ["res://assets/buildings/modular/fuse_crucible_lab.png", "res://assets/buildings/modular/ferry_dock.png"],
+			}
+		"prism_shoreline":
+			spec = {
+				"sky_top": Color("#144668"), "sky_mid": Color("#2C86A4"), "sky_low": Color("#86E2DC"),
+				"hill": Color("#22686A"), "ground": Color("#D2BE8A"), "path": Color("#E6D6A8"),
+				"water": Color("#28B0C4"), "accent": Color("#78F8FF"),
+				"buildings": ["res://assets/buildings/modular/arena_reef.png", "res://assets/buildings/modular/ferry_dock.png"],
+			}
+		"caldera_arch":
+			spec = {
+				"sky_top": Color("#221118"), "sky_mid": Color("#5C201C"), "sky_low": Color("#C85624"),
+				"hill": Color("#321A18"), "ground": Color("#422824"), "path": Color("#7A4E3C"),
+				"water": Color("#F0621E"), "accent": Color("#FFA838"),
+				"buildings": ["res://assets/buildings/bw2_caldera_gym.png", "res://assets/buildings/modular/excavation_guildhouse.png"],
+			}
+		"helix_atoll":
+			spec = {
+				"sky_top": Color("#143638"), "sky_mid": Color("#2B6A56"), "sky_low": Color("#78C480"),
+				"hill": Color("#184830"), "ground": Color("#2B683A"), "path": Color("#8A744C"),
+				"water": Color("#2E9084"), "accent": Color("#A4F872"),
+				"buildings": ["res://assets/buildings/modular/canopy_treehouse.png", "res://assets/buildings/modular/fuse_crucible_lab.png"],
+			}
+		"umbra_crypt":
+			spec = {
+				"sky_top": Color("#10142A"), "sky_mid": Color("#242C56"), "sky_low": Color("#4E669E"),
+				"hill": Color("#1E243C"), "ground": Color("#32384C"), "path": Color("#626C86"),
+				"water": Color("#26426C"), "accent": Color("#72F0FF"),
+				"buildings": ["res://assets/buildings/modular/arena_storm_glass.png", "res://assets/buildings/modular/citadel_house.png"],
+			}
+		"glacier_vault":
+			spec = {
+				"sky_top": Color("#0D1834"), "sky_mid": Color("#1F3A68"), "sky_low": Color("#548AB4"),
+				"hill": Color("#22385C"), "ground": Color("#2E4A6C"), "path": Color("#5C7C9E"),
+				"water": Color("#1C6A96"), "accent": Color("#88E8FF"),
+				"buildings": ["res://assets/buildings/modular/arena_glacier.png", "res://assets/buildings/modular/maritime_museum.png"],
+			}
+		"apex_distortion_spire":
+			spec = {
+				"sky_top": Color("#160B28"), "sky_mid": Color("#3B1C5C"), "sky_low": Color("#8C489E"),
+				"hill": Color("#261438"), "ground": Color("#38244A"), "path": Color("#7A588C"),
+				"water": Color("#5C328A"), "accent": Color("#FFD868"),
+				"buildings": ["res://assets/buildings/modular/geyserwind_hall.png", "res://assets/buildings/modular/arena_apex.png"],
 			}
 		"rest_house":
 			spec = {
@@ -2889,30 +2941,18 @@ class _HoloAtlasCanvas extends Control:
 		var region_nodes := owner_popup.get_visible_region_nodes()
 		var rest_houses := owner_popup.get_visible_rest_houses()
 
-		# 0. Smooth Cartographic Map Backdrop is rendered cleanly by CartographicMapBackdrop TextureRect underneath!
+		# 0. Illustrated Cartographic Map Backdrop is rendered cleanly by CartographicMapBackdrop TextureRect underneath
+		#    for BOTH Mesozoic Basin (mesozoic_basin_map_bg.png) AND Fusion Archipelago (fusion_archipelago_map_bg.png)!
 		if region_id == "mesozoic_basin":
 			if era_filter != "ALL":
 				draw_rect(Rect2(Vector2.ZERO, size), Color(0.03, 0.04, 0.07, 0.28))
 		elif region_id == "fusion_region":
-			draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.16, 0.96))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(w * 0.08, h * 0.66), Vector2(w * 0.56, h * 0.70),
-				Vector2(w * 0.52, h * 0.88), Vector2(w * 0.10, h * 0.86),
-			]), Color(0.14, 0.32, 0.40, 0.68))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(w * 0.66, h * 0.26), Vector2(w * 0.94, h * 0.30),
-				Vector2(w * 0.92, h * 0.78), Vector2(w * 0.64, h * 0.74),
-			]), Color(0.22, 0.24, 0.44, 0.68))
-			draw_colored_polygon(PackedVector2Array([
-				Vector2(w * 0.12, h * 0.28), Vector2(w * 0.42, h * 0.12),
-				Vector2(w * 0.74, h * 0.10), Vector2(w * 0.68, h * 0.30),
-				Vector2(w * 0.34, h * 0.54), Vector2(w * 0.12, h * 0.52),
-			]), Color(0.30, 0.16, 0.34, 0.66))
-			draw_arc(Vector2(w * 0.46, h * 0.46), minf(w, h) * 0.12, 0.0, TAU, 24, Color(0.76, 0.42, 1.0, 0.45 * pulse), 2.0)
-			for gx in range(20, int(w), 24):
-				draw_line(Vector2(float(gx), 0.0), Vector2(float(gx), h), Color(0.74, 0.56, 1.0, 0.09), 1.0)
-			for gy in range(18, int(h), 22):
-				draw_line(Vector2(0.0, float(gy)), Vector2(w, float(gy)), Color(0.74, 0.56, 1.0, 0.09), 1.0)
+			if owner_popup.fusion_backdrop_texture == null:
+				draw_rect(Rect2(Vector2.ZERO, size), Color(0.05, 0.08, 0.16, 0.96))
+			else:
+				# Subtle animated temporal rift aura pulsing gently over Abyssal Trench & Apex Sanctum
+				draw_arc(Vector2(w * 0.50, h * 0.18), minf(w, h) * 0.09, 0.0, TAU, 24, Color(0.92, 0.72, 1.0, 0.26 * pulse), 1.4)
+				draw_arc(Vector2(w * 0.50, h * 0.50), minf(w, h) * 0.10, 0.0, TAU, 24, Color(0.46, 0.88, 1.0, 0.22 * pulse), 1.2)
 		else:
 			draw_rect(Rect2(Vector2.ZERO, size), Color(0.08, 0.16, 0.22, 1.0))
 
@@ -3142,7 +3182,7 @@ class _HoloAtlasCanvas extends Control:
 						dot_c.a = alpha
 						draw_circle(pos, radius, dot_c)
 
-			# Apex Trial Crest Triangle (top-right offset ▲)
+			# Apex Trial Crest Triangle (top-right offset ▲) OR Superboss Champion Gold Star!
 			var trial_id := str(node.get("linked_trial_id", ""))
 			if not trial_id.is_empty():
 				var cleared := GameState.is_trial_cleared(trial_id)
@@ -3150,6 +3190,16 @@ class _HoloAtlasCanvas extends Control:
 				var tri := PackedVector2Array([tp + Vector2(0.0, -2.8), tp + Vector2(2.6, 2.0), tp + Vector2(-2.6, 2.0)])
 				draw_colored_polygon(tri, Color("#FFE05A", alpha) if cleared else Color("#B87A38", alpha * 0.92))
 				draw_polyline(tri + PackedVector2Array([tri[0]]), Color(0.08, 0.06, 0.04, alpha), 0.8)
+			if WorldMapPopup.ZONE_SUPERBOSS_LABELS.has(nid):
+				var sp_pt := pos + Vector2(-(radius + 1.8), radius + 0.6)
+				var sb_star := PackedVector2Array([
+					sp_pt + Vector2(0.0, -3.2), sp_pt + Vector2(1.0, -1.0),
+					sp_pt + Vector2(3.2, 0.0), sp_pt + Vector2(1.0, 1.0),
+					sp_pt + Vector2(0.0, 3.2), sp_pt + Vector2(-1.0, 1.0),
+					sp_pt + Vector2(-3.2, 0.0), sp_pt + Vector2(-1.0, -1.0),
+				])
+				draw_colored_polygon(sb_star, Color("#FFE868", alpha))
+				draw_polyline(sb_star + PackedVector2Array([sb_star[0]]), Color(0.10, 0.06, 0.02, alpha), 0.7)
 
 			# Active Mass Outbreak / Temporal Rift Outbreak Indicator (top-left offset)
 			if not MassOutbreakManager.get_active_outbreak_for_zone(nid).is_empty():
@@ -3209,16 +3259,14 @@ class _HoloAtlasCanvas extends Control:
 			]
 			var deferred_selected_draw: Dictionary = {}
 
-			# Place selected label FIRST, then The Worldhearth central peak, then remaining 10 cleanly!
+			# Place The Worldhearth central peak first, then remaining settlements in stable canonical order
+			# so selecting any node NEVER causes neighboring town plaques to jump or collide!
 			var ordered_reqs: Array[Dictionary] = []
 			for rq in label_requests:
-				if bool(rq["selected"]):
+				if str(rq["id"]) == "geyserwind_hall":
 					ordered_reqs.append(rq)
 			for rq in label_requests:
-				if not bool(rq["selected"]) and str(rq["id"]) == "geyserwind_hall":
-					ordered_reqs.append(rq)
-			for rq in label_requests:
-				if not bool(rq["selected"]) and str(rq["id"]) != "geyserwind_hall":
+				if str(rq["id"]) != "geyserwind_hall":
 					ordered_reqs.append(rq)
 
 			for rq in ordered_reqs:
@@ -3228,8 +3276,8 @@ class _HoloAtlasCanvas extends Control:
 				var is_sel: bool = bool(rq["selected"])
 				var fsz: int = 6
 				var tsize := lbl_font.get_string_size(txt, HORIZONTAL_ALIGNMENT_LEFT, -1, fsz)
-				var pw := ceilf(tsize.x) + (8.0 if is_sel else 6.0)
-				var ph := 10.0 if is_sel else 9.0
+				var pw := ceilf(tsize.x) + 6.0
+				var ph := 9.0
 				var rq_id := str(rq["id"])
 				var pref := str(rq["anchor"])
 				if rq_id == "rimwatch_camp":
@@ -3246,30 +3294,29 @@ class _HoloAtlasCanvas extends Control:
 					var ly := pos.y + rad + 2.0
 					match cand:
 						"N":
-							# Extra 3.5px-4px clearance above golden corner selection brackets (especially TIDEGLASS COVE!)
-							var n_clear := (8.5 if rq_id == "tideglass_cove" else 7.5) if is_sel else (5.0 if rq_id == "tideglass_cove" else 3.0)
+							var n_clear := 5.0 if rq_id == "tideglass_cove" else 3.0
 							ly = pos.y - rad - ph - n_clear
 						"S":
-							var s_clear := 7.5 if is_sel else 2.5
+							var s_clear := 3.0
 							ly = pos.y + rad + s_clear
 						"E":
-							lx = pos.x + rad + (6.5 if is_sel else 3.0)
+							lx = pos.x + rad + 3.0
 							ly = pos.y - ph * 0.5
 						"W":
-							lx = pos.x - rad - pw - (6.5 if is_sel else 3.0)
+							lx = pos.x - rad - pw - 3.0
 							ly = pos.y - ph * 0.5
 						"NE":
 							lx = pos.x + rad * 0.4
-							ly = pos.y - rad - ph - (5.5 if is_sel else 2.5)
+							ly = pos.y - rad - ph - 2.5
 						"NW":
 							lx = pos.x - pw - rad * 0.4
-							ly = pos.y - rad - ph - (5.5 if is_sel else 2.5)
+							ly = pos.y - rad - ph - 2.5
 						"SE":
 							lx = pos.x + rad * 0.4
-							ly = pos.y + rad + (5.5 if is_sel else 2.5)
+							ly = pos.y + rad + 2.5
 						"SW":
 							lx = pos.x - pw - rad * 0.4
-							ly = pos.y + rad + (5.5 if is_sel else 2.5)
+							ly = pos.y + rad + 2.5
 					# Separate FERNHOLLOW and RIMWATCH CAMP cleanly so the green starter town vs caldera camp are unmistakable!
 					if rq_id == "fernhollow":
 						lx += 2.5
@@ -3342,7 +3389,7 @@ class _HoloAtlasCanvas extends Control:
 					draw_rect(sr, Color(0.102, 0.106, 0.125, 0.96))
 					draw_rect(sr, Color("#F4A236"), false, 1.0)
 					draw_line(sr.position + Vector2(1.0, 1.0), sr.position + Vector2(sr.size.x - 1.0, 1.0), Color(1.0, 0.92, 0.66, 0.35), 1.0)
-					draw_string(lbl_font, Vector2(sr.position.x + 4.0, sr.position.y + 7.6), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color("#FFE48C"))
+					draw_string(lbl_font, Vector2(sr.position.x + 3.0, sr.position.y + 7.2), stxt, HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color("#FFE48C"))
 				elif not sel_display_name.is_empty():
 					# Selected Rest House floating plaque
 					var fsz_r: int = 6
