@@ -130,7 +130,7 @@ const TEN_TRIPLE_BOSS_SPECS: Dictionary = {
 		"trophy_plaque_id": "plaque_triple_tri_epoch_sovereign",
 		"parents": ["kindlony", "finnyx", "cycylo"],
 		"aliases": ["mesozoic_starters", "mesozoic_starters_apex", "kindle_tri_starter", "epochal_tri_pulse"],
-		"sprite_path": "res://assets/sprites/pyrodon.png",
+		"sprite_path": "res://assets/sprites/cutouts/pyrodon.png",
 		"level": 74,
 	},
 }

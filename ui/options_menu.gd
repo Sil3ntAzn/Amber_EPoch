@@ -277,7 +277,7 @@ func _build_ui() -> void:
 	var hdr_bar := PanelContainer.new()
 	hdr_bar.name = "OptionsHeaderBar"
 	hdr_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	hdr_bar.add_theme_stylebox_override("panel", _pt_sb("header_bronze_bar", 6.0, 3.0))
+	hdr_bar.add_theme_stylebox_override("panel", _pt_sb("header_bronze_bar", 9.0, 3.0))
 	vbox.add_child(hdr_bar)
 
 	var hdr := HBoxContainer.new()
@@ -467,13 +467,13 @@ func _make_action_btn(label_txt: String, style_variant: String, font_ref: Font) 
 	b.add_theme_color_override("font_hover_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 	match style_variant:
 		"crimson":
-			b.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze", 7.0, 2.5))
-			b.add_theme_stylebox_override("hover", _pt_sb("btn_crimson_bronze_focus", 7.0, 2.5))
-			b.add_theme_stylebox_override("pressed", _pt_sb("btn_crimson_bronze_focus", 7.0, 2.5))
+			b.add_theme_stylebox_override("normal", _pt_sb("btn_crimson_bronze", 11.0, 2.5))
+			b.add_theme_stylebox_override("hover", _pt_sb("btn_crimson_bronze_focus", 11.0, 2.5))
+			b.add_theme_stylebox_override("pressed", _pt_sb("btn_crimson_bronze_focus", 11.0, 2.5))
 		"amber":
-			b.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 7.0, 2.5))
-			b.add_theme_stylebox_override("hover", _pt_sb("plaque_amber_selected", 7.0, 2.5))
-			b.add_theme_stylebox_override("pressed", _pt_sb("header_bronze_bar", 7.0, 2.5))
+			b.add_theme_stylebox_override("normal", _pt_sb("plaque_amber_selected", 11.0, 2.5))
+			b.add_theme_stylebox_override("hover", _pt_sb("plaque_amber_selected", 11.0, 2.5))
+			b.add_theme_stylebox_override("pressed", _pt_sb("header_bronze_bar", 11.0, 2.5))
 		_:
 			b.add_theme_stylebox_override("normal", _pt_sb("plaque_slate_row", 6.0, 2.5))
 			b.add_theme_stylebox_override("hover", _pt_sb("plaque_slate_hover", 6.0, 2.5))
@@ -709,7 +709,7 @@ func _create_row_shell(row_idx: int, label_txt: String, sub_txt: String) -> Dict
 
 	var pnl := PanelContainer.new()
 	pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	pnl.add_theme_stylebox_override("panel", _pt_sb("plaque_slate_row", 6.0, 3.0))
+	pnl.add_theme_stylebox_override("panel", _pt_sb("plaque_slate_row", 9.0, 3.0))
 	_content_box.add_child(pnl)
 
 	var hbox := HBoxContainer.new()
@@ -942,8 +942,8 @@ func _activate_selected_row() -> void:
 
 
 func _highlight_selected_row() -> void:
-	var focus_sb := _pt_sb("plaque_amber_selected", 6.0, 3.0)
-	var normal_sb := _pt_sb("plaque_slate_row", 6.0, 3.0)
+	var focus_sb := _pt_sb("plaque_amber_selected", 9.0, 3.0)
+	var normal_sb := _pt_sb("plaque_slate_row", 9.0, 3.0)
 	for i in range(_row_entries.size()):
 		var p := _row_entries[i]["panel"] as PanelContainer
 		if is_instance_valid(p):

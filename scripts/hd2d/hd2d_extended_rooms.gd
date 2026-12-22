@@ -495,7 +495,7 @@ static func _build_bogstilt_apricorn_workshop(stage: Node3D, anims: Array[Dictio
 	_add_framed_art(stage, Vector3(0.0, 2.05, -2.74), Vector2(1.14, 0.82), "res://assets/interiors/house_2f/map_kindle_isles.png", pal)
 	_add_framed_art(stage, Vector3(-3.84, 1.88, -0.55), Vector2(0.96, 0.72), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(3.84, 1.88, -0.55), Vector2(0.98, 0.72), "res://assets/interiors/mart_orbs_shelf.png", pal, -90.0)
-	_add_framed_art(stage, Vector3(3.84, 1.88, 1.15), Vector2(0.90, 0.66), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(3.84, 1.88, 1.15), Vector2(0.90, 0.66), "res://assets/interiors/posters/poster_lab_fossils.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(-3.84, 1.94, 1.15), 90.0, pal, Color("#FFD074"), true)
 	_add_wall_sconce(stage, Vector3(3.84, 1.94, -1.78), -90.0, pal, Color("#FFD074"), false)
 	# Stocked Artisan Apothecary Cabinet tucked in back-left corner
@@ -590,7 +590,7 @@ static func _build_apex_battle_colosseum(stage: Node3D, anims: Array[Dictionary]
 	_add_framed_art(stage, Vector3(-5.84, 2.25, -0.95), Vector2(1.18, 0.84), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(-5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(5.84, 2.25, -0.95), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal, -90.0)
-	_add_framed_art(stage, Vector3(5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_amber_crystal.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(5.84, 2.25, 1.45), Vector2(1.18, 0.84), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(-5.84, 2.18, 0.25), 90.0, pal, Color("#FFCA6A"), true)
 	_add_wall_sconce(stage, Vector3(5.84, 2.18, 0.25), -90.0, pal, Color("#FFCA6A"), true)
 	_add_potted_fern(stage, Vector3(-5.35, 0.0, 3.20), 1.05)
@@ -661,7 +661,7 @@ static func _build_hall_of_epochs(stage: Node3D, anims: Array[Dictionary]) -> vo
 	_add_framed_art(stage, Vector3(-5.58, 2.15, -1.10), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(-5.58, 2.15, 1.30), Vector2(1.12, 0.80), "res://assets/interiors/dojo_honor_banner.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(5.58, 2.15, -1.10), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal, -90.0)
-	_add_framed_art(stage, Vector3(5.58, 2.15, 1.30), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_amber_crystal.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(5.58, 2.15, 1.30), Vector2(1.12, 0.80), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, -90.0)
 	for side_p: float in [-1.0, 1.0]:
 		_add_wall_sconce(stage, Vector3(side_p * 5.58, 2.10, 0.10), 90.0 if side_p < 0.0 else -90.0, pal, Color("#FFD068"), true)
 		_add_cyl(stage, 0.22, 0.26, 3.80, 10, Vector3(side_p * 5.38, 1.90, -3.25), pal["masonry"])
@@ -760,7 +760,7 @@ static func _build_fossil_nursery(stage: Node3D, anims: Array[Dictionary], extra
 	_add_amber_showcase(stage, Vector3(-3.65, 0.0, 1.35), pal)
 	_add_framed_art(stage, Vector3(0.0, 2.48, -2.92), Vector2(1.06, 0.74), "res://assets/interiors/posters/poster_jurassic_canopy.png", pal)
 	_add_framed_art(stage, Vector3(-4.34, 1.96, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/house_2f/map_kindle_isles.png", pal, 90.0)
-	_add_framed_art(stage, Vector3(4.34, 1.96, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(4.34, 1.96, -0.35), Vector2(1.04, 0.76), "res://assets/interiors/posters/poster_lab_fossils.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(-4.34, 2.00, 1.15), 90.0, pal, Color("#FFD274"), true)
 	_add_wall_sconce(stage, Vector3(4.34, 2.00, 1.15), -90.0, pal, Color("#FFD274"), true)
 	_add_potted_fern(stage, Vector3(3.75, 0.0, 1.95), 0.95, true)
@@ -788,7 +788,7 @@ static func _build_amber_arcade(stage: Node3D, anims: Array[Dictionary]) -> void
 	_add_framed_art(stage, Vector3(0.0, 2.32, -3.48), Vector2(1.20, 0.82), "res://assets/interiors/guild_crest_plaque.png", pal)
 	_add_framed_art(stage, Vector3(-3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/mart_orbs_shelf.png", pal)
 	_add_framed_art(stage, Vector3(3.35, 2.08, -3.48), Vector2(0.92, 0.68), "res://assets/interiors/dino_plushies_shelf.png", pal)
-	_add_framed_art(stage, Vector3(-5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_amber_crystal.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_framed_art(stage, Vector3(5.48, 2.04, -0.35), Vector2(1.06, 0.78), "res://assets/interiors/posters/poster_cretaceous_citadel.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(-5.48, 2.04, 1.30), 90.0, pal, Color("#FFC860"), true)
 	_add_wall_sconce(stage, Vector3(5.48, 2.04, 1.30), -90.0, pal, Color("#68E4FF"), true)
@@ -1296,8 +1296,8 @@ static func _build_obsidian_syndicate_hq(stage: Node3D, anims: Array[Dictionary]
 	HD2DEnvironment.add_omni_glow(stage, map_p + Vector3(0.0, 1.35, 0.0), Color("#62E8FF"), 0.80, 4.2)
 	# Encrypted Intel Terminal (-188, -62) with real CRT screen + Wall Art & Sconces
 	_add_pc_terminal(stage, _m(Vector2(-188, -62)), pal, anims)
-	_add_framed_art(stage, Vector3(-6.88, 2.20, -0.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_fossil_evolution.png", pal, 90.0)
-	_add_framed_art(stage, Vector3(-6.88, 2.20, 1.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_amber_crystal.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-6.88, 2.20, -0.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_lab_fossils.png", pal, 90.0)
+	_add_framed_art(stage, Vector3(-6.88, 2.20, 1.60), Vector2(1.42, 1.12), "res://assets/interiors/posters/poster_triassic_volcano.png", pal, 90.0)
 	_add_wall_sconce(stage, Vector3(-6.88, 2.20, 0.50), 90.0, pal, Color("#FFAA4A"), true)
 
 	# 3. East Paleo-Tech R&D Wing — 3 Translucent Cryo-Amber Containment Tubes (138, -64) with inner crystal cores & bronze struts!
@@ -1352,7 +1352,7 @@ static func _build_obsidian_syndicate_hq(stage: Node3D, anims: Array[Dictionary]
 	HD2DEnvironment.add_box(stage, Vector3(0.84, 0.56, 0.58), v_p + Vector3(0.0, 0.28, 0.0), obs_dark)
 	HD2DEnvironment.add_box(stage, Vector3(0.88, 0.10, 0.62), v_p + Vector3(0.0, 0.58, 0.0), pal["brass"])
 	HD2DEnvironment.add_box(stage, Vector3(0.20, 0.18, 0.08), v_p + Vector3(0.0, 0.42, 0.30), amber_glow, false)
-	_add_framed_art(stage, Vector3(6.88, 2.20, 0.40), Vector2(1.52, 1.16), "res://assets/interiors/posters/poster_type_chart.png", pal, -90.0)
+	_add_framed_art(stage, Vector3(6.88, 2.20, 0.40), Vector2(1.52, 1.16), "res://assets/interiors/lab_paleo_chart.png", pal, -90.0)
 	_add_wall_sconce(stage, Vector3(6.88, 2.20, 1.85), -90.0, pal, Color("#FFAA4A"), true)
 
 	# 4. South Corporate Reception Desk (-68, 86) with Textured CRT Monitor & AmberBox PC Terminal (74, 86)

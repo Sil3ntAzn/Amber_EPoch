@@ -138,7 +138,7 @@
       "head_species": ["pyrodon", "tidalyx", "verdalo"],
       "head_labels": ["PYRODON", "TIDALYX", "VERDALO"],
       "types": ["Fire", "Water", "Grass"],
-      "boss_sprite_path": "res://assets/sprites/pyrodon.png",
+      "boss_sprite_path": "res://assets/sprites/cutouts/pyrodon.png",
       "bgm_path": "res://assets/audio/superboss/bgm_boss_kindle_tri_starter.ogg",
       "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_kindle_tri_starter_overdrive.ogg",
       "fallback_bgm_id": "battle_legendary"

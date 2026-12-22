@@ -4253,7 +4253,7 @@ func _build_tech_mart_diorama() -> void:
 	var mart_full_pal := ExtendedRooms._palette()
 	ExtendedRooms._add_woven_rug(self, Vector3(-0.08, 0.0, 0.82), Vector2(1.18, 2.35), mart_full_pal, "teal")
 	ExtendedRooms._add_framed_art(self, Vector3(-4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/house_2f/map_kindle_isles.png", mart_full_pal, 90.0)
-	ExtendedRooms._add_framed_art(self, Vector3(4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/posters/poster_type_chart.png", mart_full_pal, -90.0)
+	ExtendedRooms._add_framed_art(self, Vector3(4.00, 1.92, -0.45), Vector2(1.08, 0.78), "res://assets/interiors/lab_paleo_chart.png", mart_full_pal, -90.0)
 	ExtendedRooms._add_wall_sconce(self, Vector3(-4.00, 1.96, 1.25), 90.0, mart_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(4.00, 1.96, 1.25), -90.0, mart_full_pal, Color("#FFD074"), true)
 

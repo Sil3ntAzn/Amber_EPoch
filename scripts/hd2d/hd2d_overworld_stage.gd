@@ -8313,20 +8313,28 @@ func _build_3d_thermal_liquid_zone(tz: ThermalLiquidZone) -> Node3D:
 	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	mat.roughness = 0.24
 	if is_lava:
-		mat.albedo_color = Color("#E85A1C")
+		var lava_tex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/legendary_shrines/magma_lake_seamless.png")
+		if lava_tex == null:
+			lava_tex = HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/lava_fissure_hd2d.png")
+		mat.albedo_color = Color(1.0, 0.88, 0.76) if lava_tex != null else Color("#E85A1C")
 		mat.emission_enabled = true
 		mat.emission = Color("#FF7224")
-		mat.emission_energy_multiplier = 1.65
+		mat.emission_energy_multiplier = 1.35 if lava_tex != null else 1.65
+		if lava_tex != null:
+			mat.albedo_texture = lava_tex
+			mat.emission_texture = lava_tex
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3(0.42, 0.42, 0.42)
 	else:
-		mat.albedo_color = Color("#248AA8")
+		var water_tex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/bw2_water_pond.png")
+		mat.albedo_color = Color(0.76, 0.96, 1.0) if water_tex != null else Color("#248AA8")
 		mat.emission_enabled = true
 		mat.emission = Color("#3CC4E4")
-		mat.emission_energy_multiplier = 0.24
-	var wtex := HD2DEnvironment.load_pixel_tex("res://assets/tiles/bw2/water_ripple_hd2d.png")
-	if wtex != null:
-		mat.albedo_texture = wtex
-		mat.uv1_triplanar = true
-		mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
+		mat.emission_energy_multiplier = 0.22
+		if water_tex != null:
+			mat.albedo_texture = water_tex
+			mat.uv1_triplanar = true
+			mat.uv1_scale = Vector3(0.45, 0.45, 0.45)
 	surf.material_override = mat
 	surf.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(surf)

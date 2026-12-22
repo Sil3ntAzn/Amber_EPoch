@@ -1795,9 +1795,9 @@ static func _build_bronze_flank_wing_tex() -> ImageTexture:
 
 
 static func _load_classic_pokeball_icon() -> Texture2D:
-	var ball_path := "res://assets/sprites/items/balls/poke-ball.png"
-	if ResourceLoader.exists(ball_path):
-		return ResourceLoader.load(ball_path) as Texture2D
+	var pb_tex := PokeBallDatabase.get_ball_icon("poke_ball", 12, false)
+	if pb_tex != null:
+		return pb_tex
 	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
 	for y in range(12):

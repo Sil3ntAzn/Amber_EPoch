@@ -1360,9 +1360,29 @@ func play_bgm_file(
 
 	var stream: AudioStream = null
 	if not clean_path.is_empty():
-		var file_exists := ResourceLoader.exists(clean_path) or FileAccess.file_exists(ProjectSettings.globalize_path(clean_path))
+		var resolve_path := clean_path
+		var file_exists := ResourceLoader.exists(resolve_path) or FileAccess.file_exists(ProjectSettings.globalize_path(resolve_path))
+		if not file_exists:
+			const SUPERBOSS_BGM_ALIASES := {
+				"res://assets/audio/superboss/bgm/cynthia_battle.ogg": "res://assets/audio/bgm/pif_cynthia_battle.mp3",
+				"res://assets/audio/superboss/bgm/blue_battle.ogg": "res://assets/audio/bgm/pif_champion_blue.mp3",
+				"res://assets/audio/superboss/bgm/red_battle.ogg": "res://assets/audio/bgm/pif_champion_blue.mp3",
+				"res://assets/audio/superboss/bgm/n_battle.ogg": "res://assets/audio/bgm/pif_bw2_ghetsis_battle.mp3",
+				"res://assets/audio/superboss/bgm/lance_battle.ogg": "res://assets/audio/bgm/pif_johto_gym_battle_bw.mp3",
+				"res://assets/audio/superboss/bgm/steven_battle.ogg": "res://assets/audio/bgm/pif_ancientbattle.mp3",
+				"res://assets/audio/superboss/bgm/ash_battle.ogg": "res://assets/audio/bgm/pif_kanto_gym_battle_bw.mp3",
+				"res://assets/audio/superboss/bgm_boss_regiregi.ogg": "res://assets/audio/bgm/pif_regibattle.mp3",
+				"res://assets/audio/superboss/bgm_boss_paldiatina.ogg": "res://assets/audio/bgm/pif_dpp_legend.mp3",
+				"res://assets/audio/superboss/bgm_boss_zapmolcuno.ogg": "res://assets/audio/bgm/pif_legendary_birds.mp3",
+				"res://assets/audio/superboss/bgm_boss_kyodonquaza.ogg": "res://assets/audio/bgm/pif_ancientbattle.mp3",
+				"res://assets/audio/superboss/bgm_boss_zekyushiram.ogg": "res://assets/audio/bgm/pif_bw2_ghetsis_battle.mp3",
+			}
+			var alias_p := str(SUPERBOSS_BGM_ALIASES.get(clean_path, ""))
+			if not alias_p.is_empty() and (ResourceLoader.exists(alias_p) or FileAccess.file_exists(ProjectSettings.globalize_path(alias_p))):
+				resolve_path = alias_p
+				file_exists = true
 		if file_exists:
-			stream = _load_external_stream(clean_path)
+			stream = _load_external_stream(resolve_path)
 
 	if stream == null:
 		var fb := fallback_track_id.strip_edges().to_lower()

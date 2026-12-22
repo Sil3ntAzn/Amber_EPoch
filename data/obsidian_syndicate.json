@@ -357,7 +357,7 @@
     "archivist_orin": {
       "display_name": "ARCHIVIST ORIN",
       "title_tag": "KINDLE MUSEUM ARCHIVIST",
-      "overworld_sheet": "res://assets/characters/bw2/lorekeeper_walk.png",
+      "overworld_sheet": "res://assets/characters/bw2/archetype_campfire_lorekeeper_walk.png",
       "portrait": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
       "accent_color": "#63E2FF"
     }

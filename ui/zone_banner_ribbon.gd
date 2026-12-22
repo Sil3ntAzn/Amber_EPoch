@@ -447,7 +447,14 @@ func setup_banner(
 	if title_x + t_px + 10.0 > 206.0:
 		title_font_sz = 10
 		t_px = title_font.get_string_size(title_text, HORIZONTAL_ALIGNMENT_LEFT, -1, title_font_sz).x if title_font != null else float(title_text.length()) * 5.2
-	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 10).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.9 if has_sub else 0.0)
+	var sub_font_sz := 10
+	var s_px := sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if (has_sub and sub_font != null) else (float(subtitle_text.length()) * 4.9 if has_sub else 0.0)
+	if has_sub and 9.0 + s_px + 10.0 > 206.0:
+		sub_font_sz = 8
+		s_px = sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if sub_font != null else float(subtitle_text.length()) * 4.0
+		if 9.0 + s_px + 10.0 > 206.0:
+			sub_font_sz = 7
+			s_px = sub_font.get_string_size(subtitle_text, HORIZONTAL_ALIGNMENT_LEFT, -1, sub_font_sz).x if sub_font != null else float(subtitle_text.length()) * 3.5
 	var content_right_w := maxf(title_x + ceilf(t_px), 9.0 + ceilf(s_px))
 	var ribbon_w := clampf(content_right_w + 10.0, 96.0, 206.0)
 	var ribbon_h := 30.0 if has_sub else 19.0
@@ -572,7 +579,9 @@ func setup_banner(
 		_sub_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_sub_lbl.add_theme_font_override("font", sub_font)
-		_sub_lbl.add_theme_font_size_override("font_size", 10)
+		_sub_lbl.add_theme_font_size_override("font_size", sub_font_sz)
+		_sub_lbl.clip_text = true
+		_sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		_sub_lbl.add_theme_color_override("font_color", SUBTITLE_COLOR)
 		_sub_lbl.add_theme_color_override("font_shadow_color", Color(0.02, 0.025, 0.04, 0.96))
 		_sub_lbl.add_theme_constant_override("shadow_offset_x", 1)

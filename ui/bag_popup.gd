@@ -1230,7 +1230,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 						"category": "KEY ITEM",
 						"kind": "legendary_toggle",
 						"price": 0,
-						"effect_short": "FORME TOGGLE",
+						"effect_short": "FORM TOGGLE",
 						"desc": str(tk_meta.get("desc", "Shifts compatible Legendary/Mythical partner between alternate formes.")),
 						"tint": Color("#62ECFF"),
 						"can_use": true,
@@ -1383,11 +1383,16 @@ func _rebuild_item_list() -> void:
 	_item_qty_labels.clear()
 
 	if _current_items.is_empty():
+		var empty_pad := MarginContainer.new()
+		empty_pad.add_theme_constant_override("margin_left", 6)
+		empty_pad.add_theme_constant_override("margin_top", 6)
+		empty_pad.add_theme_constant_override("margin_right", 6)
 		var empty := Label.new()
 		empty.text = "This pocket is empty."
 		empty.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_style_label(empty, 6, MesozoicUIStyle.COL_MUTED_SAND)
-		_list_box.add_child(empty)
+		empty_pad.add_child(empty)
+		_list_box.add_child(empty_pad)
 		return
 
 	var btn_controls: Array[Control] = []
@@ -1763,7 +1768,7 @@ func _refresh_selected_preview() -> void:
 	if bool(item.get("can_register", false)):
 		var iid := str(item["id"])
 		var is_reg := GameState != null and GameState.registered_key_item == iid
-		var reg_b := _make_primary_cta_btn("UNREGISTER" if is_reg else "REGISTER KEY", "E")
+		var reg_b := _make_primary_cta_btn("UNREGISTER" if is_reg else "REGISTER", "E")
 		reg_b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		reg_b.pressed.connect(func() -> void:
 			if GameState != null:
@@ -1939,7 +1944,7 @@ func _make_telemetry_pill(txt: String, accent: Color) -> PanelContainer:
 
 
 func _make_micro_pill_style(_bg: Color, _border: Color) -> StyleBoxTexture:
-	return MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0)
+	return MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 1.5, 6.0, 1.5)
 
 
 func _make_primary_cta_btn(label_text: String, key_str: String = "E") -> Button:
