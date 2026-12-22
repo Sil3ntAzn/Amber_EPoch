@@ -447,7 +447,12 @@ static func run_valencius_lab_briefing(host: Node, player: OverworldPlayer = nul
 			"portrait_id": "valencius",
 			"lines": [msg],
 		})
-		final_action = on_done
+		var bm_qty: int = _bag_qty("rift_biomass")
+		if (has_synapse_dampener() or is_swarmlord_resolved()) and bm_qty >= 4:
+			final_action = func() -> void:
+				open_biomass_exchange_modal(host, player, on_done)
+		else:
+			final_action = on_done
 
 	_play_dialogue_beat(dlg, beats, 0, player, final_action)
 	return dlg
@@ -477,3 +482,169 @@ static func _play_dialogue_beat(
 	dlg.open_dialogue(spk, packed, func() -> void:
 		_play_dialogue_beat(dlg, beats, idx + 1, player, final_action)
 	, null, pid, player, null)
+
+
+static func open_biomass_exchange_modal(host: Node, player: OverworldPlayer = null, on_closed: Callable = Callable()) -> CanvasLayer:
+	## Interactive Carved-Bronze Rift Biomass Evolution Stone Exchange (ZERO StyleBoxFlat!).
+	if host == null:
+		return null
+	var existing := host.get_node_or_null("RiftBiomassExchangeModal") as CanvasLayer
+	if is_instance_valid(existing):
+		return existing
+	if is_instance_valid(player):
+		player.set_movement_locked(true)
+
+	var modal := _RiftBiomassExchangeModal.new()
+	modal.name = "RiftBiomassExchangeModal"
+	modal.locked_player = player
+	modal.closed_cb = on_closed
+	host.add_child(modal)
+	return modal
+
+
+class _RiftBiomassExchangeModal extends CanvasLayer:
+	var locked_player: OverworldPlayer = null
+	var closed_cb: Callable = Callable()
+	var _status_lbl: Label = null
+	var _bm_lbl: Label = null
+	var _row_btns: Array[Button] = []
+
+	func _ready() -> void:
+		layer = 88
+		process_mode = Node.PROCESS_MODE_ALWAYS
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.register_active_dialogue(self)
+		_build_ui()
+
+	func _exit_tree() -> void:
+		if MesozoicUIStyle != null:
+			MesozoicUIStyle.unregister_active_dialogue(self)
+		if is_instance_valid(locked_player):
+			locked_player.set_movement_locked(false)
+			locked_player = null
+
+	func close_modal() -> void:
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -4.0, "SFX_UI")
+		var cb := closed_cb
+		closed_cb = Callable()
+		queue_free()
+		if cb.is_valid():
+			cb.call()
+
+	func _build_ui() -> void:
+		var fnt := MesozoicUIStyle.get_pixel_font()
+		var tfnt := MesozoicUIStyle.get_title_font()
+
+		var dim := ColorRect.new()
+		dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+		dim.color = Color(0.03, 0.02, 0.05, 0.62)
+		add_child(dim)
+
+		var panel := PanelContainer.new()
+		panel.name = "BiomassExchangePanel"
+		panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		panel.position = Vector2(56.0, 26.0)
+		panel.size = Vector2(272.0, 188.0)
+		panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 10.0, 12.0, 10.0))
+		add_child(panel)
+
+		var vb := VBoxContainer.new()
+		vb.add_theme_constant_override("separation", 4)
+		panel.add_child(vb)
+
+		var hdr := HBoxContainer.new()
+		vb.add_child(hdr)
+		var title := Label.new()
+		title.text = "RIFT BIOMASS EXCHANGE"
+		title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		title.add_theme_font_override("font", tfnt)
+		title.add_theme_font_size_override("font_size", 8)
+		title.add_theme_color_override("font_color", Color("#E6B8FF"))
+		hdr.add_child(title)
+
+		_bm_lbl = Label.new()
+		_bm_lbl.add_theme_font_override("font", fnt)
+		_bm_lbl.add_theme_font_size_override("font_size", 7)
+		_bm_lbl.add_theme_color_override("font_color", Color("#FFD868"))
+		hdr.add_child(_bm_lbl)
+
+		var catalog := OperationSynapseManager.get_biomass_exchange_catalog()
+		for entry in catalog:
+			var iid := str(entry.get("item_id", ""))
+			var iname := str(entry.get("name", iid.capitalize()))
+			var cost := int(entry.get("cost", 4))
+			var btn := Button.new()
+			btn.name = "BiomassBtn_" + iid
+			btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.custom_minimum_size = Vector2(0.0, 17.0)
+			btn.add_theme_font_override("font", fnt)
+			btn.add_theme_font_size_override("font_size", 7)
+			btn.add_theme_color_override("font_color", Color("#FFF4DC"))
+			btn.add_theme_color_override("font_hover_color", Color("#FFE082"))
+			btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 12.0, 2.0, 12.0, 2.0))
+			btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 12.0, 2.0, 12.0, 2.0))
+			btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 12.0, 2.0, 12.0, 2.0))
+			btn.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_hover", 12.0, 2.0, 12.0, 2.0))
+			btn.pressed.connect(_on_buy_item.bind(iid, iname))
+			btn.set_meta("item_id", iid)
+			btn.set_meta("item_name", iname)
+			btn.set_meta("cost", cost)
+			vb.add_child(btn)
+			_row_btns.append(btn)
+
+		_status_lbl = Label.new()
+		_status_lbl.text = "Select an evolution stone to synthesize, or press [ESC] to exit."
+		_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_status_lbl.add_theme_font_override("font", fnt)
+		_status_lbl.add_theme_font_size_override("font_size", 6)
+		_status_lbl.add_theme_color_override("font_color", Color("#CBE8F6"))
+		vb.add_child(_status_lbl)
+
+		var close_btn := Button.new()
+		close_btn.name = "BiomassCloseBtn"
+		close_btn.text = "CLOSE [ESC]"
+		close_btn.custom_minimum_size = Vector2(0.0, 16.0)
+		close_btn.add_theme_font_override("font", fnt)
+		close_btn.add_theme_font_size_override("font_size", 7)
+		close_btn.add_theme_color_override("font_color", Color("#FFE4B8"))
+		close_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 2.0, 6.0, 2.0))
+		close_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		close_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		close_btn.pressed.connect(close_modal)
+		vb.add_child(close_btn)
+
+		_refresh_rows()
+		if not _row_btns.is_empty():
+			_row_btns[0].grab_focus()
+
+	func _refresh_rows() -> void:
+		var have: int = OperationSynapseManager._bag_qty("rift_biomass")
+		if is_instance_valid(_bm_lbl):
+			_bm_lbl.text = "BIOMASS: %d" % have
+		for btn in _row_btns:
+			var iid := str(btn.get_meta("item_id", ""))
+			var iname := str(btn.get_meta("item_name", iid))
+			var cost := int(btn.get_meta("cost", 4))
+			var owned: int = OperationSynapseManager._bag_qty(iid)
+			btn.text = "%-16s  [%d BIOMASS]  (Bag: %d)" % [iname, cost, owned]
+
+	func _on_buy_item(item_id: String, item_name: String) -> void:
+		var res := OperationSynapseManager.exchange_rift_biomass(item_id)
+		if bool(res.get("ok", false)):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0, "SFX_UI")
+			if is_instance_valid(_status_lbl):
+				_status_lbl.text = "Synthesized 1x %s! Use it from Bag -> Relics on an eligible Swarm bio-form." % item_name
+		else:
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cancel", 0.0, -4.0, "SFX_UI")
+			if is_instance_valid(_status_lbl):
+				_status_lbl.text = "Need %d Rift Biomass (have %d). Battle Synapse Anomalies or Rift Crushers!" % [int(res.get("cost", 4)), int(res.get("have", 0))]
+		_refresh_rows()
+
+	func _unhandled_input(event: InputEvent) -> void:
+		if event.is_action_pressed("ui_cancel") or (event is InputEventKey and event.pressed and not event.echo and (event as InputEventKey).keycode == KEY_ESCAPE):
+			get_viewport().set_input_as_handled()
+			close_modal()

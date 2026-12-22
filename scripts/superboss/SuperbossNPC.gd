@@ -63,6 +63,7 @@ var _wind_ambience_active: bool = false
 var _blink_t: float = 0.0
 var _last_battle_context: Dictionary = {}
 var _last_reward_payout: Dictionary = {}
+var _pending_victory_payout: Dictionary = {}
 var _active_reward_modal: SuperbossRewardModal = null
 var _bleeps_emitted: int = 0
 
@@ -75,6 +76,9 @@ func _ready() -> void:
 
 func _exit_tree() -> void:
 	close_dialogue_ui()
+	if is_instance_valid(_active_reward_modal):
+		_active_reward_modal.queue_free()
+		_active_reward_modal = null
 
 
 func ensure_data_loaded() -> SuperbossTrainerData:
@@ -231,10 +235,11 @@ func interact(instant_showcase: bool = false) -> void:
 	_begin_encounter_dialogue(instant_showcase)
 
 
-func play_defeat_dialogue(instant_reveal: bool = false) -> void:
+func play_defeat_dialogue(instant_reveal: bool = false, payout_override: Dictionary = {}) -> void:
 	var data := ensure_data_loaded()
 	if data == null:
 		return
+	_pending_victory_payout = payout_override.duplicate(true)
 	if GameState != null and GameState.has_method("mark_trainer_defeated"):
 		GameState.mark_trainer_defeated(data.trainer_id, false)
 	_dialogue_mode = "defeat"
@@ -245,6 +250,19 @@ func play_defeat_dialogue(instant_reveal: bool = false) -> void:
 	_choice_visible = false
 	_open_dialogue_ui()
 	_start_line(0, instant_reveal)
+
+
+func _get_ui_host() -> Node:
+	## Escapes low-res 3D SubViewports (e.g. LandmarkStageBase's 480x300 Pixel3DSubViewport)
+	## so dialogue boxes and SuperbossRewardModal render razor-sharp at native window resolution!
+	var p: Node = self
+	while p != null:
+		if p is SubViewport:
+			var outer := p.get_parent()
+			if outer != null:
+				return outer
+		p = p.get_parent()
+	return self
 
 
 func open_victory_reward_modal(payout_override: Dictionary = {}) -> SuperbossRewardModal:
@@ -263,7 +281,7 @@ func open_victory_reward_modal(payout_override: Dictionary = {}) -> SuperbossRew
 			modal = ps.instantiate() as SuperbossRewardModal
 	if modal == null:
 		modal = SuperbossRewardModal.new()
-	add_child(modal)
+	_get_ui_host().add_child(modal)
 	modal.show_reward(data, payout)
 	_active_reward_modal = modal
 	reward_modal_opened.emit(modal, payout.duplicate(true))
@@ -333,7 +351,7 @@ func _open_dialogue_ui() -> void:
 	_ui_layer = CanvasLayer.new()
 	_ui_layer.name = "SuperbossDialogueLayer"
 	_ui_layer.layer = 86
-	add_child(_ui_layer)
+	_get_ui_host().add_child(_ui_layer)
 	if MesozoicUIStyle != null:
 		MesozoicUIStyle.register_active_dialogue(_ui_layer)
 	var vp := get_viewport()
@@ -440,7 +458,7 @@ func _open_dialogue_ui() -> void:
 	header.add_child(cue_pill)
 
 	var cue_lbl := Label.new()
-	cue_lbl.text = "WIND AMBIENCE" if data.mute_bgm_to_wind_on_interact else ("PIANO AMBUSH" if data.is_ambush_on_enter else "CHAMPION THEME")
+	cue_lbl.text = "CHAMPION DEFEATED" if _dialogue_mode == "defeat" else ("WIND AMBIENCE" if data.mute_bgm_to_wind_on_interact else ("PIANO AMBUSH" if data.is_ambush_on_enter else "CHAMPION THEME"))
 	cue_lbl.add_theme_font_override("font", fnt)
 	cue_lbl.add_theme_font_size_override("font_size", 6)
 	cue_lbl.add_theme_color_override("font_color", Color("#9AE6FF") if data.mute_bgm_to_wind_on_interact else Color("#F8C862"))
@@ -682,10 +700,12 @@ func advance_dialogue() -> void:
 		choose_accept()
 	elif _dialogue_mode == "defeat":
 		var data := ensure_data_loaded()
+		var cached_payout := _pending_victory_payout.duplicate(true)
+		_pending_victory_payout.clear()
 		close_dialogue_ui()
 		defeat_dialogue_finished.emit(data)
 		if show_reward_modal_on_defeat and data != null:
-			open_victory_reward_modal()
+			open_victory_reward_modal(cached_payout)
 	else:
 		close_dialogue_ui()
 

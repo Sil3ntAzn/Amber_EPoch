@@ -250,6 +250,13 @@ func _populate_preset_contents() -> void:
 	clean_table.pixel_font = pixel_font
 	props_root.add_child(clean_table)
 
+	# 1f-b. Post-Champion Operation Synapse Rift Biomass Exchange Terminal (1F East Research Bench)
+	var bm_term := _BiomassExchangeTerminal.new()
+	bm_term.name = "LabBiomassExchangeTerminal"
+	bm_term.owner_lab = self
+	bm_term.position = Vector2(86.0, -34.0)
+	props_root.add_child(bm_term)
+
 	# 1g. Professor's Mahogany Study Nook Desk & Snoozing Lab Partner Creature (SE Entry Wing — clear of G3 aisle!)
 	var study_desk := FlavorPropInteractable.new()
 	study_desk.name = "LabProfStudyDesk"
@@ -1399,6 +1406,33 @@ class _ProfValenciusLabNPC extends StoryNPC:
 			OperationSynapseManager.run_valencius_lab_briefing(owner_lab, player_node)
 			return
 		super.interact(player_node)
+
+
+class _BiomassExchangeTerminal extends StaticBody2D:
+	var owner_lab: ValenciusLabInterior = null
+
+	func _ready() -> void:
+		collision_layer = 2
+		collision_mask = 0
+		if not is_in_group("interactables"):
+			add_to_group("interactables")
+		var col := CollisionShape2D.new()
+		var sh := RectangleShape2D.new()
+		sh.size = Vector2(22.0, 16.0)
+		col.shape = sh
+		add_child(col)
+
+	func get_interact_prompt() -> String:
+		return "Rift Biomass Stone Exchange" if OperationSynapseManager.is_unlocked() else "Inspect Bio-Synthesizer"
+
+	func interact(player_node: OverworldPlayer = null) -> void:
+		if not is_instance_valid(owner_lab):
+			return
+		if OperationSynapseManager.is_unlocked() and OperationSynapseManager.get_current_act() >= 1:
+			OperationSynapseManager.open_biomass_exchange_modal(owner_lab, player_node)
+		else:
+			HD2DDialogueBox.show_quick_dialogue(owner_lab, "BIO-SYNTHESIZER TERMINAL",
+				"Prof. Von Valencius's amber harmonic bio-synthesizer. Once Operation Synapse begins post-Champion, you can synthesize Swarm evolution stones from Rift Biomass right here!", "", player_node)
 
 
 class _LabCharacterVisual extends Node2D:

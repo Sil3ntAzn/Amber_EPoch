@@ -631,9 +631,9 @@ static func get_synapse_anomaly_pool_for_zone(zone_id: String, resolved_habitat_
 			if not sid.is_empty() and not seen.has(sid) and (GameState == null or GameState.has_species(sid)):
 				seen[sid] = true
 				out.append(sid)
-		# Once the Synapse Dampener is synthesized (Act III+), Spire Guardians also prowl Basalt Chasm edges
+		# Once the Synapse Dampener is synthesized (Act III+), Spire Guardians & Screamer-Killer also prowl Basalt Chasm edges
 		if zid == "basalt_chasm" and OperationSynapseManager.has_synapse_dampener():
-			for g_sid in ["exocrine", "haruspex", "maleceptor"]:
+			for g_sid in ["exocrine", "haruspex", "maleceptor", "screamer_killer"]:
 				if not seen.has(g_sid) and (GameState == null or GameState.has_species(g_sid)):
 					seen[g_sid] = true
 					out.append(g_sid)

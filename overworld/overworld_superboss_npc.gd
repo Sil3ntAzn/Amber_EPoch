@@ -40,6 +40,25 @@ func _ready() -> void:
 		col.shape = shp
 		add_child(col)
 	ensure_data_loaded()
+	if trainer_key == "first_accord_champion":
+		var unlocked := SecretSuperbossManager.is_summit_unlocked()
+		visible = unlocked
+		var cshape := get_node_or_null("CollisionShape2D") as CollisionShape2D
+		if cshape != null:
+			cshape.disabled = not unlocked
+	elif GameState != null:
+		var pend := GameState.consume_pending_superboss_victory(trainer_key)
+		if not pend.is_empty():
+			call_deferred("_play_pending_victory_return", pend.get("payout", {}) as Dictionary)
+
+
+func _play_pending_victory_return(payout: Dictionary) -> void:
+	if not is_inside_tree():
+		return
+	var ctrl := _ensure_controller()
+	ctrl.perform_scene_change = false
+	ctrl.play_defeat_dialogue(false, payout)
+	refresh_badge_state()
 
 
 func _exit_tree() -> void:
@@ -48,7 +67,25 @@ func _exit_tree() -> void:
 		_active_player = null
 
 
+static func _load_first_accord_standing_tex() -> Texture2D:
+	var sheet_p := "res://assets/characters/bw2/aurelius_walk.png"
+	if ResourceLoader.exists(sheet_p):
+		var sheet := ResourceLoader.load(sheet_p) as Texture2D
+		if sheet != null:
+			var img := sheet.get_image()
+			if img != null and img.get_width() >= 32 and img.get_height() >= 32:
+				var fw := img.get_width() / 4
+				var fh := img.get_height() / 4
+				var sub := img.get_region(Rect2i(0, 0, fw, fh))
+				return ImageTexture.create_from_image(sub)
+	return null
+
+
 func ensure_data_loaded() -> SuperbossTrainerData:
+	if trainer_key == "first_accord_champion":
+		if _sprite_tex == null:
+			_sprite_tex = _load_first_accord_standing_tex()
+		return null
 	if _data == null:
 		_data = SuperbossTrainerData.load_from_json(trainer_key)
 		if _data != null:
@@ -66,6 +103,8 @@ func get_trainer_data() -> SuperbossTrainerData:
 
 
 func is_defeated() -> bool:
+	if trainer_key == "first_accord_champion":
+		return SecretSuperbossManager.is_superboss_defeated()
 	var d := ensure_data_loaded()
 	if d == null or GameState == null:
 		return false
@@ -77,6 +116,8 @@ func is_defeated() -> bool:
 
 
 func get_interact_prompt() -> String:
+	if trainer_key == "first_accord_champion":
+		return "REMATCH FIRST ACCORD CHAMPION" if is_defeated() else "CHALLENGE ???"
 	var d := ensure_data_loaded()
 	var nm := d.display_name if d != null else trainer_key.capitalize()
 	return ("REMATCH %s" % nm.to_upper()) if is_defeated() else ("CHALLENGE %s" % nm.to_upper())
@@ -120,6 +161,36 @@ func _ensure_controller() -> SuperbossNPC:
 func interact(player: OverworldPlayer = null, instant_showcase: bool = false) -> Dictionary:
 	if _busy:
 		return { "ok": false, "reason": "busy" }
+	if trainer_key == "first_accord_champion":
+		var fac := SecretSuperbossManager.interact_with_champion()
+		if not bool(fac.get("ok", false)):
+			HD2DDialogueBox.show_quick_dialogue(self, "WORLDHEARTH SUMMIT", str(fac.get("message", "Win the Apex League first.")), "", player)
+			return fac
+		var fctx: Dictionary = (fac.get("battle_context", {}) as Dictionary).duplicate(true)
+		var ret_s := "res://scenes/overworld/geyserwind_hall.tscn"
+		if is_inside_tree() and get_tree() != null and get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
+			ret_s = get_tree().current_scene.scene_file_path
+		fctx["return_scene_path"] = ret_s
+		_last_battle_context = fctx.duplicate(true)
+		superboss_interacted.emit(trainer_key)
+		superboss_battle_started.emit(trainer_key, fctx.duplicate(true))
+		if perform_scene_change and DisplayServer.get_name() != "headless" and GameState != null and is_inside_tree():
+			var launch_cb := func() -> void:
+				GameState.launch_battle(fctx, player, "res://scenes/arena_battle.tscn")
+			var dlg := HD2DDialogueBox.instantiate_in(self)
+			dlg.open_dialogue("???", PackedStringArray(["...", "...!"]), func() -> void:
+				if is_instance_valid(dlg):
+					dlg.queue_free()
+				launch_cb.call()
+			, null, "aurelius", player, null)
+		return {
+			"ok": true,
+			"trainer_key": "first_accord_champion",
+			"trainer_id": "first_accord_champion",
+			"display_name": SecretSuperbossManager.CHAMPION_NAME,
+			"battle_context": fctx,
+			"defeated_before": is_defeated(),
+		}
 	var d := ensure_data_loaded()
 	if d == null:
 		return { "ok": false, "reason": "missing_data" }
@@ -127,6 +198,8 @@ func interact(player: OverworldPlayer = null, instant_showcase: bool = false) ->
 	_active_player = player
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
+		if GameState != null:
+			GameState.last_saved_position = _active_player.global_position
 	var ctrl := _ensure_controller()
 	ctrl.perform_scene_change = perform_scene_change and DisplayServer.get_name() != "headless"
 	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():

@@ -76,6 +76,7 @@ const ROAMING_POOL: Array[Dictionary] = [
 	{ "species_id": "haruspex", "level": 75 },
 	{ "species_id": "maleceptor", "level": 78 },
 	{ "species_id": "psychophage", "level": 77 },
+	{ "species_id": "screamer_killer", "level": 81 },
 ]
 
 var player: OverworldPlayer = null
@@ -175,7 +176,16 @@ func trigger_swarmlord_boss(launch_battle: bool = false) -> Dictionary:
 
 func roll_roaming_crusher_encounter() -> Dictionary:
 	var pick: Dictionary = ROAMING_POOL[randi() % ROAMING_POOL.size()]
-	return OperationSynapseManager.build_boss_encounter_payload(str(pick["species_id"]), int(pick["level"]), 1)
+	return OperationSynapseManager.build_boss_encounter_payload(str(pick["species_id"]), int(pick["level"]), 1, "", "res://scenes/landmarks/BasaltChasmChronoRift.tscn")
+
+
+func trigger_rift_crusher_patrol(launch_battle: bool = true) -> Dictionary:
+	if not try_enter_inner_chambers():
+		return { "ok": false, "reason": "missing_synapse_dampener" }
+	var payload := roll_roaming_crusher_encounter()
+	if launch_battle and GameState != null and is_inside_tree():
+		GameState.launch_battle(payload, player, "res://scenes/arena_battle.tscn")
+	return { "ok": true, "payload": payload }
 
 
 func _find_spire_spec(spire_id: String) -> Dictionary:
@@ -222,6 +232,18 @@ func _build_chambers_and_entities() -> void:
 	boss.add_child(bcol)
 	ysort_entities.add_child(boss)
 	swarmlord_node = boss
+
+	# Bio-Trench Crusher Patrol Trigger (lets players hunt & catch Exocrine, Haruspex, Maleceptor, Screamer-Killer & farm Rift Biomass!)
+	var patrol := _RiftInteractable.new()
+	patrol.name = "BioTrenchCrusherPatrol"
+	patrol.position = Vector2(192, 126)
+	patrol.on_interact_cb = func() -> void: trigger_rift_crusher_patrol(true)
+	var pcol := CollisionShape2D.new()
+	var psh := RectangleShape2D.new()
+	psh.size = Vector2(24, 18)
+	pcol.shape = psh
+	patrol.add_child(pcol)
+	ysort_entities.add_child(patrol)
 
 	# Exit portal back to Basalt Haven
 	var exit_warp := OverworldWarp.new()

@@ -82,11 +82,11 @@ func _build_ui() -> void:
 	var plaque_id := str(_payout.get("trophy_plaque_id", "")).strip_edges().to_lower()
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
+	var tfnt := MesozoicUIStyle.get_title_font()
 
 	var root := Control.new()
 	root.name = "SuperbossRewardModalRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
 
 	# Crisp dark dim backdrop (zero blur / zero DOF)
@@ -135,8 +135,8 @@ func _build_ui() -> void:
 	title_lbl.name = "RewardTitleLabel"
 	title_lbl.text = ("VICTORY OVER %s" % trainer_name) if is_first else ("REMATCH VICTORY · %s" % trainer_name)
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_lbl.add_theme_font_override("font", fnt)
-	title_lbl.add_theme_font_size_override("font_size", 7)
+	title_lbl.add_theme_font_override("font", tfnt)
+	title_lbl.add_theme_font_size_override("font_size", 8)
 	title_lbl.add_theme_color_override("font_color", Color("#FFD872"))
 	title_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	title_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -155,7 +155,7 @@ func _build_ui() -> void:
 	var mode_lbl := Label.new()
 	mode_lbl.text = "FIRST CLEAR" if is_first else ("DAY %d REMATCH" % int(_payout.get("day", 1)))
 	mode_lbl.add_theme_font_override("font", fnt)
-	mode_lbl.add_theme_font_size_override("font_size", 5)
+	mode_lbl.add_theme_font_size_override("font_size", 6)
 	mode_lbl.add_theme_color_override("font_color", Color("#FFE87A") if is_first else Color("#9AE6FF"))
 	mode_pill.add_child(mode_lbl)
 
@@ -200,8 +200,8 @@ func _build_ui() -> void:
 
 	var tr_sub := Label.new()
 	tr_sub.text = "%s · %s" % [title_tag, loc_name]
-	tr_sub.add_theme_font_override("font", fnt)
-	tr_sub.add_theme_font_size_override("font_size", 5)
+	tr_sub.add_theme_font_override("font", tfnt)
+	tr_sub.add_theme_font_size_override("font_size", 6)
 	tr_sub.add_theme_color_override("font_color", Color("#E6C68C"))
 	tr_info.add_child(tr_sub)
 
@@ -214,7 +214,7 @@ func _build_ui() -> void:
 		tr_note.text = "Daily Championship Rematch cleared! Purse & spoils delivered."
 	tr_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	tr_note.add_theme_font_override("font", fnt)
-	tr_note.add_theme_font_size_override("font_size", 5)
+	tr_note.add_theme_font_size_override("font_size", 6)
 	tr_note.add_theme_color_override("font_color", Color("#F6F0E4"))
 	tr_info.add_child(tr_note)
 
@@ -231,8 +231,8 @@ func _build_ui() -> void:
 	var purse_lbl := Label.new()
 	purse_lbl.name = "CurrencyAmountLabel"
 	purse_lbl.text = "+₽%s" % GameState.format_gold(currency_amt)
-	purse_lbl.add_theme_font_override("font", fnt)
-	purse_lbl.add_theme_font_size_override("font_size", 7)
+	purse_lbl.add_theme_font_override("font", tfnt)
+	purse_lbl.add_theme_font_size_override("font_size", 8)
 	purse_lbl.add_theme_color_override("font_color", Color("#FFE26A"))
 	purse_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	purse_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -291,8 +291,8 @@ func _build_ui() -> void:
 		var r_name_lbl := Label.new()
 		r_name_lbl.name = "RelicNameLabel"
 		r_name_lbl.text = relic_name
-		r_name_lbl.add_theme_font_override("font", fnt)
-		r_name_lbl.add_theme_font_size_override("font_size", 6)
+		r_name_lbl.add_theme_font_override("font", tfnt)
+		r_name_lbl.add_theme_font_size_override("font_size", 7)
 		r_name_lbl.add_theme_color_override("font_color", Color("#FFF4D4"))
 		r_name_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 		r_name_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -303,7 +303,7 @@ func _build_ui() -> void:
 		r_tag.text = "[SIGNATURE HELD RELIC]"
 		r_tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		r_tag.add_theme_font_override("font", fnt)
-		r_tag.add_theme_font_size_override("font_size", 5)
+		r_tag.add_theme_font_size_override("font_size", 6)
 		r_tag.add_theme_color_override("font_color", Color("#FFE066"))
 		r_top.add_child(r_tag)
 
@@ -312,7 +312,7 @@ func _build_ui() -> void:
 		r_desc_lbl.text = relic_desc
 		r_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		r_desc_lbl.add_theme_font_override("font", fnt)
-		r_desc_lbl.add_theme_font_size_override("font_size", 5)
+		r_desc_lbl.add_theme_font_size_override("font_size", 6)
 		r_desc_lbl.add_theme_color_override("font_color", Color("#F6EFE2"))
 		r_desc_lbl.add_theme_constant_override("line_spacing", 1)
 		r_vb.add_child(r_desc_lbl)
@@ -336,7 +336,7 @@ func _build_ui() -> void:
 		b_hdr.text = "SPOILS:"
 		b_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b_hdr.add_theme_font_override("font", fnt)
-		b_hdr.add_theme_font_size_override("font_size", 5)
+		b_hdr.add_theme_font_size_override("font_size", 6)
 		b_hdr.add_theme_color_override("font_color", Color("#E6C68C"))
 		b_hb.add_child(b_hdr)
 
@@ -362,7 +362,7 @@ func _build_ui() -> void:
 			il.text = "%s x%d" % [_format_item_name(item_k), qty]
 			il.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			il.add_theme_font_override("font", fnt)
-			il.add_theme_font_size_override("font_size", 5)
+			il.add_theme_font_size_override("font_size", 6)
 			il.add_theme_color_override("font_color", Color("#F6F0E4"))
 			item_chip.add_child(il)
 
@@ -416,8 +416,8 @@ func _build_ui() -> void:
 		shb.add_child(s_ico)
 		var s_lbl := Label.new()
 		s_lbl.text = "ALL 7 LEGENDS CLEARED — GRAND CHAMPION'S SEAL EARNED!"
-		s_lbl.add_theme_font_override("font", fnt)
-		s_lbl.add_theme_font_size_override("font_size", 5)
+		s_lbl.add_theme_font_override("font", tfnt)
+		s_lbl.add_theme_font_size_override("font_size", 6)
 		s_lbl.add_theme_color_override("font_color", Color("#FFF4B8"))
 		shb.add_child(s_lbl)
 
@@ -429,10 +429,10 @@ func _build_ui() -> void:
 	_claim_btn = Button.new()
 	_claim_btn.name = "ClaimRewardsButton"
 	_claim_btn.text = "[E / ENTER] CLAIM REWARDS" if is_first else "[E / ENTER] CONTINUE"
-	_claim_btn.custom_minimum_size = Vector2(148.0, 18.0)
+	_claim_btn.custom_minimum_size = Vector2(158.0, 19.0)
 	_claim_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_claim_btn.add_theme_font_override("font", fnt)
-	_claim_btn.add_theme_font_size_override("font_size", 6)
+	_claim_btn.add_theme_font_override("font", tfnt)
+	_claim_btn.add_theme_font_size_override("font_size", 7)
 	_claim_btn.add_theme_color_override("font_color", Color("#FFF6E0"))
 	_claim_btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
 	_claim_btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))
@@ -475,7 +475,7 @@ func _make_unlock_badge_card(kicker: String, detail: String, icon_path: String, 
 	var kl := Label.new()
 	kl.text = kicker
 	kl.add_theme_font_override("font", fnt)
-	kl.add_theme_font_size_override("font_size", 5)
+	kl.add_theme_font_size_override("font_size", 6)
 	kl.add_theme_color_override("font_color", Color("#FFD872"))
 	tvb.add_child(kl)
 
@@ -483,7 +483,7 @@ func _make_unlock_badge_card(kicker: String, detail: String, icon_path: String, 
 	dl.text = detail
 	dl.clip_text = true
 	dl.add_theme_font_override("font", fnt)
-	dl.add_theme_font_size_override("font_size", 5)
+	dl.add_theme_font_size_override("font_size", 6)
 	dl.add_theme_color_override("font_color", Color("#E8E0D2"))
 	tvb.add_child(dl)
 
@@ -574,11 +574,11 @@ func _build_triple_boss_ui() -> void:
 	var bonus_items: Dictionary = items_var as Dictionary if items_var is Dictionary else {}
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
+	var tfnt := MesozoicUIStyle.get_title_font()
 
 	var root := Control.new()
 	root.name = "TripleBossRewardModalRoot"
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	add_child(root)
 
 	var scrim := ColorRect.new()
@@ -627,8 +627,8 @@ func _build_triple_boss_ui() -> void:
 	title_lbl.text = ("ACCORD SEAL UNLOCKED · %s" % boss_name) if is_first else ("REMATCH VICTORY · %s" % boss_name)
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
-	title_lbl.add_theme_font_override("font", fnt)
-	title_lbl.add_theme_font_size_override("font_size", 7)
+	title_lbl.add_theme_font_override("font", tfnt)
+	title_lbl.add_theme_font_size_override("font_size", 8)
 	title_lbl.add_theme_color_override("font_color", Color("#FFD872"))
 	title_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	title_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -648,7 +648,7 @@ func _build_triple_boss_ui() -> void:
 	mode_lbl.name = "RewardModeLabel"
 	mode_lbl.text = ("LV.%d · FIRST CLEAR" % boss_lv) if is_first else ("LV.%d · REMATCH" % boss_lv)
 	mode_lbl.add_theme_font_override("font", fnt)
-	mode_lbl.add_theme_font_size_override("font_size", 5)
+	mode_lbl.add_theme_font_size_override("font_size", 6)
 	mode_lbl.add_theme_color_override("font_color", Color("#FFE87A") if is_first else Color("#9AE6FF"))
 	mode_pill.add_child(mode_lbl)
 
@@ -701,8 +701,8 @@ func _build_triple_boss_ui() -> void:
 		sub_lbl.text = "✦ ACCORD SEAL UNLOCKED: %s ✦" % seal_disp
 	else:
 		sub_lbl.text = "%s · %s" % [boss_name, shrine_name]
-	sub_lbl.add_theme_font_override("font", fnt)
-	sub_lbl.add_theme_font_size_override("font_size", 6)
+	sub_lbl.add_theme_font_override("font", tfnt)
+	sub_lbl.add_theme_font_size_override("font_size", 7)
 	sub_lbl.add_theme_color_override("font_color", Color("#FFF4C8") if is_first else Color("#E6C68C"))
 	sub_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	sub_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -717,7 +717,7 @@ func _build_triple_boss_ui() -> void:
 		note_lbl.text = "3-Head Apex Guardian vanquished! Farming Relic Shards & BP awarded."
 	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	note_lbl.add_theme_font_override("font", fnt)
-	note_lbl.add_theme_font_size_override("font_size", 5)
+	note_lbl.add_theme_font_size_override("font_size", 6)
 	note_lbl.add_theme_color_override("font_color", Color("#F6F0E4"))
 	m_vb.add_child(note_lbl)
 
@@ -830,7 +830,7 @@ func _build_triple_boss_ui() -> void:
 		b_hdr.text = "SPOILS:"
 		b_hdr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		b_hdr.add_theme_font_override("font", fnt)
-		b_hdr.add_theme_font_size_override("font_size", 5)
+		b_hdr.add_theme_font_size_override("font_size", 6)
 		b_hdr.add_theme_color_override("font_color", Color("#E6C68C"))
 		b_hb.add_child(b_hdr)
 
@@ -856,7 +856,7 @@ func _build_triple_boss_ui() -> void:
 			il.text = "%s x%d" % [_format_item_name(item_k), qty]
 			il.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			il.add_theme_font_override("font", fnt)
-			il.add_theme_font_size_override("font_size", 5)
+			il.add_theme_font_size_override("font_size", 6)
 			il.add_theme_color_override("font_color", Color("#F6F0E4"))
 			item_chip.add_child(il)
 
@@ -894,10 +894,10 @@ func _build_triple_boss_ui() -> void:
 	_claim_btn = Button.new()
 	_claim_btn.name = "ClaimRewardsButton"
 	_claim_btn.text = "[E / ENTER] CLAIM ACCORD SEAL" if is_first else "[E / ENTER] CLAIM SPOILS"
-	_claim_btn.custom_minimum_size = Vector2(156.0, 18.0)
+	_claim_btn.custom_minimum_size = Vector2(166.0, 19.0)
 	_claim_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_claim_btn.add_theme_font_override("font", fnt)
-	_claim_btn.add_theme_font_size_override("font_size", 6)
+	_claim_btn.add_theme_font_override("font", tfnt)
+	_claim_btn.add_theme_font_size_override("font_size", 7)
 	_claim_btn.add_theme_color_override("font_color", Color("#FFF6E0"))
 	_claim_btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
 	_claim_btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))

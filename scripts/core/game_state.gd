@@ -1845,19 +1845,25 @@ const EVOLUTION_RELICS: Dictionary = {
 	"canopy_relic":   { "display_name": "Canopy Relic",   "species_id": "cycylo",   "into": "verdalo", "price": 2500, "bp_cost": 16, "desc": "Evolution Relic. Instantly evolves Cycylo into Verdalo (or Ambree into Florabreon)." },
 	"amber_catalyst": { "display_name": "Amber Catalyst", "species_id": "*",        "into": "",        "price": 4000, "bp_cost": 24, "desc": "Universal Evolution Relic. Evolves any eligible creature immediately." },
 	# --- Ambree (#494) Elemental Stones, Fossils & Cores ---
-	"fire_stone":     { "display_name": "Fire Stone",     "species_id": "ambree", "into": "pyrobreon",  "price": 2100, "bp_cost": 12, "desc": "Radiant magma stone. Evolves Ambree into Pyrobreon (and Fire-stone species)." },
-	"magma_core":     { "display_name": "Magma Core",     "species_id": "ambree", "into": "pyrobreon",  "price": 2400, "bp_cost": 14, "desc": "Volcanic heartstone. Evolves Ambree into Pyrobreon." },
-	"water_stone":    { "display_name": "Water Stone",    "species_id": "ambree", "into": "maribreon",  "price": 2100, "bp_cost": 12, "desc": "Translucent tidal stone. Evolves Ambree into Maribreon (and Water-stone species)." },
-	"coral_fossil":   { "display_name": "Coral Fossil",   "species_id": "ambree", "into": "maribreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Panthalassic reef fossil. Evolves Ambree into Maribreon." },
-	"thunder_stone":  { "display_name": "Thunder Stone",  "species_id": "ambree", "into": "voltabreon", "price": 2100, "bp_cost": 12, "desc": "Crackling storm stone. Evolves Ambree into Voltabreon (and Thunder-stone species)." },
-	"storm_glass":    { "display_name": "Storm Glass",    "species_id": "ambree", "into": "voltabreon", "price": 2400, "bp_cost": 14, "desc": "Fulgurite shard from Sparkcrag. Evolves Ambree into Voltabreon." },
-	"leaf_stone":     { "display_name": "Leaf Stone",     "species_id": "ambree", "into": "florabreon", "price": 2100, "bp_cost": 12, "desc": "Verdant fossilized leaf stone. Evolves Ambree into Florabreon (and Leaf-stone species)." },
-	"cycad_frond":    { "display_name": "Cycad Frond",    "species_id": "ambree", "into": "florabreon", "price": 2400, "bp_cost": 14, "desc": "Primeval amber-sealed cycad frond. Evolves Ambree into Florabreon." },
-	"ice_stone":      { "display_name": "Ice Stone",      "species_id": "ambree", "into": "cryobreon",  "price": 2100, "bp_cost": 12, "desc": "Glacial snowflake stone. Evolves Ambree into Cryobreon." },
-	"permafrost":     { "display_name": "Permafrost",     "species_id": "ambree", "into": "cryobreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Frosthearth cryo-core. Evolves Ambree into Cryobreon." },
-	"hard_stone":     { "display_name": "Hard Stone",     "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
-	"amber_fossil":   { "display_name": "Amber Fossil",   "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
-	"amber_core":     { "display_name": "Amber Core",     "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
+	"fire_stone":      { "display_name": "Fire Stone",      "species_id": "ambree", "into": "pyrobreon",  "price": 2100, "bp_cost": 12, "desc": "Radiant magma stone. Evolves Ambree into Pyrobreon and Termite into Pyrovore." },
+	"magma_core":      { "display_name": "Magma Core",      "species_id": "ambree", "into": "pyrobreon",  "price": 2400, "bp_cost": 14, "desc": "Volcanic heartstone. Evolves Ambree into Pyrobreon." },
+	"water_stone":     { "display_name": "Water Stone",     "species_id": "ambree", "into": "maribreon",  "price": 2100, "bp_cost": 12, "desc": "Translucent tidal stone. Evolves Ambree into Maribreon (and Water-stone species)." },
+	"coral_fossil":    { "display_name": "Coral Fossil",    "species_id": "ambree", "into": "maribreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Panthalassic reef fossil. Evolves Ambree into Maribreon." },
+	"thunder_stone":   { "display_name": "Thunder Stone",   "species_id": "ambree", "into": "voltabreon", "price": 2100, "bp_cost": 12, "desc": "Crackling storm stone. Evolves Ambree into Voltabreon (and Thunder-stone species)." },
+	"storm_glass":     { "display_name": "Storm Glass",     "species_id": "ambree", "into": "voltabreon", "price": 2400, "bp_cost": 14, "desc": "Fulgurite shard from Sparkcrag. Evolves Ambree into Voltabreon." },
+	"leaf_stone":      { "display_name": "Leaf Stone",      "species_id": "ambree", "into": "florabreon", "price": 2100, "bp_cost": 12, "desc": "Verdant fossilized leaf stone. Evolves Ambree into Florabreon (and Leaf-stone species)." },
+	"cycad_frond":     { "display_name": "Cycad Frond",     "species_id": "ambree", "into": "florabreon", "price": 2400, "bp_cost": 14, "desc": "Primeval amber-sealed cycad frond. Evolves Ambree into Florabreon." },
+	"ice_stone":       { "display_name": "Ice Stone",       "species_id": "ambree", "into": "cryobreon",  "price": 2100, "bp_cost": 12, "desc": "Glacial snowflake stone. Evolves Ambree into Cryobreon." },
+	"permafrost":      { "display_name": "Permafrost",      "species_id": "ambree", "into": "cryobreon",  "price": 2400, "bp_cost": 14, "desc": "Ancient Frosthearth cryo-core. Evolves Ambree into Cryobreon." },
+	"hard_stone":      { "display_name": "Hard Stone",      "species_id": "ambree", "into": "lithobreon", "price": 2100, "bp_cost": 12, "desc": "Dense basalt evolution stone. Evolves Ambree into Lithobreon." },
+	"amber_fossil":    { "display_name": "Amber Fossil",    "species_id": "ambree", "into": "lithobreon", "price": 2400, "bp_cost": 14, "desc": "Crystallized resin fossil. Evolves Ambree into Lithobreon." },
+	"amber_core":      { "display_name": "Amber Core",      "species_id": "ambree", "into": "primebreon", "price": 0,    "bp_cost": 0,  "desc": "Primordial Worldhearth core. Awakens Ambree into Primebreon without being consumed." },
+	# --- Operation Synapse Tyranid Bio-Form Evolution Catalysts ---
+	"sky_stone":       { "display_name": "Sky Stone",       "species_id": "*", "into": "", "price": 2400, "bp_cost": 14, "desc": "Aerodynamic Hive catalyst. Evolves Hormite into Gargoyl or Lv.45+ Warriarch into Winged Hive Tyrant." },
+	"dusk_stone":      { "display_name": "Dusk Stone",      "species_id": "*", "into": "", "price": 2600, "bp_cost": 16, "desc": "Shadow-resonant Swarm stone. Evolves Genestealth into Broodlord." },
+	"synapse_shard":   { "display_name": "Synapse Shard",   "species_id": "*", "into": "", "price": 2800, "bp_cost": 16, "desc": "Psychic Hive crystal. Evolves Genestealth into Neurolictor." },
+	"deep_core_stone": { "display_name": "Deep Core Stone", "species_id": "*", "into": "", "price": 3200, "bp_cost": 18, "desc": "Tectonic subterranean ore. Evolves Lv.40+ Ravenite into Mawloc." },
+	"shadow_mantle":   { "display_name": "Shadow Mantle",   "species_id": "*", "into": "", "price": 3600, "bp_cost": 20, "desc": "Adaptive chameleon cloak. Evolves Lv.50+ Lictoris into Deathleaper." },
 }
 
 # Paleo-Tech Fishing Rods (Key Items — Old -> Good -> Super tier progression!)
@@ -1897,6 +1903,7 @@ const CATCH_ORBS_CATALOG: Dictionary = {
 	"great_orb":    { "display_name": "Great Ball",   "price": 600,  "min_trials": 1, "desc": "Blue-and-red high-performance ball with 1.5x catch rate." },
 	"chrono_orb":   { "display_name": "Timer Ball",   "price": 1000, "min_trials": 2, "desc": "Scales from 1x up to 4x as the battle lasts longer." },
 	"ultra_orb":    { "display_name": "Ultra Ball",   "price": 1200, "min_trials": 3, "desc": "Charcoal-and-gold ball with 2.0x catch rate." },
+	"master_orb":   { "display_name": "Master Ball",  "price": 0,    "min_trials": 99, "desc": "Ultimate purple-and-pink Master Orb that catches any wild creature without fail (100%)." },
 	"apex_orb":     { "display_name": "Master Ball",  "price": 0,    "min_trials": 99, "desc": "Ultimate purple-and-pink ball that catches any wild creature without fail (100%)." },
 	"dusk_orb":     { "display_name": "Dusk Ball",    "price": 1000, "min_trials": 1, "desc": "3x catch rate at Night or in Caves/Underground." },
 	"quick_orb":    { "display_name": "Quick Ball",   "price": 1000, "min_trials": 1, "desc": "5x catch rate on Turn 1 / opening 15s of battle." },
@@ -3579,6 +3586,7 @@ var pending_legendary_id: String = ""
 var pending_legendary_level: int = 75
 var pending_legendary_return_portal: Dictionary = {} # { "scene_path", "position", "facing_dir", "spawn_id" }
 var pending_post_battle_dialogue: Dictionary = {} # { "cutscene_id", "speaker", "portrait_id", "accent_color", "lines" }
+var pending_superboss_victory: Dictionary = {} # { "trainer_key", "payout" }
 var is_riding_bicycle: bool = false
 var last_pokerus_nurse_alert_fired: bool = false
 var recent_story_events: Array[String] = []
@@ -5760,6 +5768,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	active_trial_id = ""
 	pending_completed_trial_id = ""
 	pending_post_battle_dialogue.clear()
+	pending_superboss_victory.clear()
 	recent_story_events.clear()
 	legendary_states = {
 		"ignition_fossil": "unencountered",
@@ -10477,6 +10486,13 @@ func can_use_evolution_relic(party_index: int, relic_item_id: String) -> bool:
 		return true
 	if AmbreeEvolutionDB.is_ambree_plate(key):
 		return can_use_plate_on_ambree(party_index, key)
+	if TyranidSpeciesDB.is_tyranid_evolution_item(key) and int(bag.get(key, 0)) > 0:
+		var t_mem: Dictionary = party[party_index]
+		if not bool(t_mem.get("is_egg", false)) and not bool(t_mem.get("is_fused", false)):
+			var t_sp := str(t_mem.get("species_id", "")).strip_edges().to_lower()
+			var t_lv := int(t_mem.get("level", 1))
+			if not TyranidSpeciesDB.get_item_evolution(t_sp, key, t_lv).is_empty():
+				return true
 	if not EVOLUTION_RELICS.has(key) or int(bag.get(key, 0)) <= 0:
 		return false
 	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
@@ -10497,6 +10513,12 @@ func use_evolution_relic(party_index: int, relic_item_id: String, fast_mode: boo
 		return use_plate_on_ambree(party_index, key, fast_mode, font, auto_save)
 	if AmbreeEvolutionDB.is_ambree_plate(key):
 		return use_plate_on_ambree(party_index, key, fast_mode, font, auto_save)
+	if TyranidSpeciesDB.is_tyranid_evolution_item(key) and party_index >= 0 and party_index < party.size() and int(bag.get(key, 0)) > 0:
+		var t_mem: Dictionary = party[party_index]
+		var t_sp := str(t_mem.get("species_id", "")).strip_edges().to_lower()
+		var t_lv := int(t_mem.get("level", 1))
+		if not bool(t_mem.get("is_egg", false)) and not bool(t_mem.get("is_fused", false)) and not TyranidSpeciesDB.get_item_evolution(t_sp, key, t_lv).is_empty():
+			return use_tyranid_evolution_item(party_index, key, auto_save)
 	if not can_use_evolution_relic(party_index, relic_item_id):
 		return { "ok": false, "reason": "incompatible" }
 	var req_sp := str((EVOLUTION_RELICS[key] as Dictionary).get("species_id", "*")).strip_edges().to_lower()
@@ -14289,6 +14311,18 @@ func consume_pending_post_battle_dialogue() -> Dictionary:
 	return copy
 
 
+func consume_pending_superboss_victory(expected_trainer_key: String = "") -> Dictionary:
+	if pending_superboss_victory.is_empty():
+		return {}
+	var want := expected_trainer_key.strip_edges().to_lower()
+	var got := str(pending_superboss_victory.get("trainer_key", "")).strip_edges().to_lower()
+	if not want.is_empty() and got != want:
+		return {}
+	var copy := pending_superboss_victory.duplicate(true)
+	pending_superboss_victory.clear()
+	return copy
+
+
 func get_player_display_name() -> String:
 	var raw := trainer_name.strip_edges()
 	if raw.is_empty() or raw.to_upper() == "SCOUT" or raw.to_upper() == "AURORA":
@@ -14487,7 +14521,38 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		var sec_flag := str(battle_context.get("secondary_event_flag", "")).strip_edges()
 		if not sec_flag.is_empty():
 			set_flag(sec_flag, true, false)
+		var vic_flag := str(battle_context.get("flag_on_victory", "")).strip_edges()
+		if not vic_flag.is_empty():
+			set_flag(vic_flag, true, false)
 		var ctx_trainer_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+		# Popular Superboss Champion & Secret First Accord Champion live battle victory rewards!
+		if bool(battle_context.get("is_superboss", false)):
+			var sb_key := str(battle_context.get("superboss_key", "")).strip_edges().to_lower()
+			if sb_key.is_empty() and ctx_trainer_id.begins_with("superboss_"):
+				sb_key = ctx_trainer_id.trim_prefix("superboss_")
+			if not sb_key.is_empty() and SuperbossTrainerData.CANONICAL_TRAINER_KEYS.has(sb_key):
+				var sb_data := SuperbossTrainerData.load_from_json(sb_key)
+				if sb_data != null:
+					var sb_payout := record_superboss_victory(sb_data, false)
+					pending_superboss_victory = {
+						"trainer_key": sb_key,
+						"payout": sb_payout,
+					}
+			elif ctx_trainer_id == "first_accord_champion":
+				var fac_res := SecretSuperbossManager.on_superboss_defeated(false)
+				mark_trainer_defeated("first_accord_champion", false)
+				if bool(fac_res.get("ok", false)):
+					pending_post_battle_dialogue = {
+						"cutscene_id": "first_accord_champion_victory",
+						"speaker": "FIRST ACCORD CHAMPION",
+						"portrait_id": "aurelius",
+						"accent_color": Color(1.0, 0.84, 0.36),
+						"jingle": "badge_get",
+						"lines": PackedStringArray([
+							"...",
+							str(fac_res.get("message", "The First Accord Champion nods silently. Unlocked Champion's Relic Cloak, Apex Legend Statue, and Infinite Resonance Splicers!")),
+						]),
+					}
 		var is_birch_tut := bool(battle_context.get("is_birch_rescue_tutorial", false)) or str(battle_context.get("battle_id", "")).strip_edges().to_lower() == "route1_birch_rescue_tutorial"
 		if is_birch_tut:
 			set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
@@ -16064,6 +16129,7 @@ func execute_blackout_respawn(details: Dictionary = {}, perform_scene_change: bo
 	active_trial_id = ""
 	pending_completed_trial_id = ""
 	pending_post_battle_dialogue.clear()
+	pending_superboss_victory.clear()
 	recent_story_events.clear()
 	pending_battle_context.clear()
 	pending_legendary_id = ""

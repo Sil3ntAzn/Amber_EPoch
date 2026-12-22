@@ -23,7 +23,7 @@ const ORB_ORDER: Array[String] = [
 	"poke_ball", "amber_orb",
 	"great_ball", "great_orb",
 	"ultra_ball", "ultra_orb",
-	"master_ball", "apex_orb",
+	"master_ball", "master_orb", "apex_orb",
 	# Situational & Elemental Specialty Balls
 	"premier_ball",
 	"quick_ball", "quick_orb",

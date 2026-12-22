@@ -197,6 +197,9 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (STATIC SHINY)",
 		"res://scenes/pois/GildedAnomalyOutskirts.tscn", Vector2(108.0, 296.0), "", Color("#FFD254"), Color("#FFF2B8"))
+	if OperationSynapseManager.is_unlocked() and OperationSynapseManager.get_current_act() >= 1:
+		_add_legendary_shrine_portal(zone, "PortalBasaltChasmChronoRift", "basalt_chasm_chrono_rift", "BASALT CHASM CHRONO-RIFT",
+			"res://scenes/landmarks/BasaltChasmChronoRift.tscn", Vector2(108.0, 212.0), "synapse_dampener", Color("#B858FF"), Color("#5EE6FF"))
 
 
 static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
@@ -647,6 +650,8 @@ static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
 	_add_legendary_shrine_portal(zone, "ShrinePortalGroudon", "shrine_worldhearth_groudon", "WORLDHEARTH MAGMA VAULT",
 		"res://overworld/sanctuaries/shrine_worldhearth_groudon.tscn", Vector2(344.0, 212.0), "molten_core", Color("#FF6A28"), Color("#FFD25A"))
 	_add_superboss_npc(zone, "SuperbossRedNPC", "red", Vector2(384.0, 260.0))
+	if SecretSuperbossManager.is_summit_unlocked():
+		_add_superboss_npc(zone, "SuperbossFirstAccordNPC", "first_accord_champion", Vector2(408.0, 224.0))
 
 
 static func _populate_splice_port(zone: OverworldZone2D) -> void:

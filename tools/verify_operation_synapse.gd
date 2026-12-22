@@ -167,7 +167,7 @@ func _run_all() -> void:
 	_check(dlg != null and dlg.is_dialogue_open() and dlg.visible, "Act I Prof. Von Valencius / Rival Vex briefing opens upgraded HD2DDialogueBox")
 	await _capture_png("res://_visual_check/synapse_act1_briefing.png")
 	# Advance through all Act I briefing beats cleanly
-	for _k in range(10):
+	for _k in range(18):
 		if is_instance_valid(dlg) and dlg.is_dialogue_open():
 			dlg.advance_line()
 			await _tick(2)

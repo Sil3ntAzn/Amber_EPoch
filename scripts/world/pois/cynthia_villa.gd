@@ -193,8 +193,16 @@ func _build_landmark_geometry() -> void:
 
 	spawn_player_at(Vector3(0.25, 0.0, 1.05), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-0.85, 0.0, 1.35), 1.08, false, false, 0.03)
-	if live_scene:
+	var pending_cyn := GameState.consume_pending_superboss_victory("cynthia") if GameState != null else {}
+	if not pending_cyn.is_empty():
+		call_deferred("_play_cynthia_victory_return", pending_cyn.get("payout", {}) as Dictionary)
+	elif live_scene:
 		call_deferred("trigger_villa_entry_ambush", false)
+
+
+func _play_cynthia_victory_return(payout: Dictionary) -> void:
+	if is_instance_valid(cynthia_npc):
+		cynthia_npc.play_defeat_dialogue(false, payout)
 
 
 func get_exit_destination() -> Dictionary:

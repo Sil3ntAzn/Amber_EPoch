@@ -274,11 +274,14 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> int:
 		{
 			1: [
 				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
-				"Step inside my Lab whenever you're ready—our amber seismographs just detected the Fusion Archipelago ferry signal, sky breaches at Worldhearth Observatory, and 154 Canon Domains awakening!",
+				"Step inside my Lab immediately—our amber seismographs just spiked with strange purple synaptic tremors from Basalt Chasm, while the Fusion Archipelago ferry and 154 Canon Domains also await!",
 			],
 			3: [
 				"Welcome home, Prime Sovereign! The entire village watched your Hall of Epochs triumph over Rival Vex!",
-				"Check your World Map [M]—the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains at Obsidian Ossuary now answer your call!",
+				"Step inside my Lab for an urgent Operation Synapse briefing—and check your World Map [M] for the Fusion Archipelago, Worldhearth Observatory's sky breaches, and all 154 Canon Domains!",
+			],
+			4: [
+				"Welcome home, Prime Sovereign! Step inside my Lab anytime for Operation Synapse briefings or Rift Biomass evolution stone synthesis—and explore the Fusion Archipelago, Worldhearth Observatory, and Canon Domains!",
 			],
 		}
 	) != null:
