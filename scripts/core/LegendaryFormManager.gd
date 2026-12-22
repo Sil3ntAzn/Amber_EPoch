@@ -451,17 +451,33 @@ static func on_held_item_changed(mon: Dictionary, new_item_id: String, prev_item
 
 
 # ==============================================================================
-# 2. KEY ITEM FORM TOGGLES (GRACIDEA, PRISON BOTTLE, REVEAL GLASS)
+# 2. KEY ITEM FORM TOGGLES (GRACIDEA, PRISON BOTTLE, REVEAL GLASS, COSMIC METEORITE)
 # ==============================================================================
 
 static func get_toggle_target_for_key_item(mon: Dictionary, key_item_id: String) -> Dictionary:
-	## Checks if `mon` can toggle forms via `gracidea`, `prison_bottle`, `reveal_glass`, or `zygarde_cube`.
+	## Checks if `mon` can toggle forms via `gracidea`, `prison_bottle`, `reveal_glass`,
+	## `zygarde_cube`, or `cosmic_meteorite` (Deoxys 4-Forme cycle).
 	_ensure_loaded()
 	if mon.is_empty() or bool(mon.get("is_egg", false)):
 		return {}
 	var sp := str(mon.get("species_id", "")).strip_edges().to_lower()
 	var item_k := key_item_id.strip_edges().to_lower()
 	var cur_f := str(mon.get("current_form_id", "")).strip_edges().to_lower()
+
+	# Cosmic Meteorite cycles Deoxys through Normal -> Attack -> Defense -> Speed -> Normal.
+	if item_k == DeoxysFormDB.KEY_ITEM_ID and DeoxysFormDB.is_deoxys_member(mon):
+		var cur_dx := DeoxysFormDB.get_member_form_id(mon)
+		var cur_idx := DeoxysFormDB.FORM_ORDER.find(cur_dx)
+		var next_idx := (cur_idx + 1) % DeoxysFormDB.FORM_ORDER.size() if cur_idx >= 0 else 1
+		var target_dx := DeoxysFormDB.FORM_ORDER[next_idx]
+		var dx_fd := DeoxysFormDB.get_form_data(target_dx)
+		return {
+			"form_id": target_dx,
+			"target_form_id": target_dx,
+			"is_reverting": target_dx == DeoxysFormDB.DEFAULT_FORM_ID,
+			"is_deoxys": true,
+			"form_data": dx_fd,
+		}
 
 	for fid_raw in _forms.keys():
 		var fd: Dictionary = _forms[fid_raw] as Dictionary
@@ -493,7 +509,14 @@ static func toggle_party_member_with_key_item(party_index: int, key_item_id: Str
 	if info.is_empty():
 		return { "ok": false, "reason": "incompatible_species" }
 	var target_f := str(info.get("target_form_id", ""))
-	var res := apply_form_to_member_dict(mon, target_f, gs, true, false)
+	var res: Dictionary = {}
+	if bool(info.get("is_deoxys", false)) and gs.has_method("swap_deoxys_form"):
+		res = gs.call("swap_deoxys_form", party_index, target_f, auto_save) as Dictionary
+		if bool(res.get("ok", false)):
+			res["key_item_id"] = key_item_id
+			res["vfx_color"] = str((info["form_data"] as Dictionary).get("accent_color", "#F862F0"))
+		return res
+	res = apply_form_to_member_dict(mon, target_f, gs, true, false)
 	if bool(res.get("ok", false)):
 		party_arr[party_index] = mon
 		if gs.has_signal("party_changed"):
