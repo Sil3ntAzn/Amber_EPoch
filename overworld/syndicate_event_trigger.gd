@@ -287,7 +287,7 @@ func build_boss_roster() -> Array[Dictionary]:
 	if not boss_roster.is_empty():
 		var built: Array[Dictionary] = []
 		for spec in boss_roster:
-			var sp_id := str(spec.get("species_id", "pyrodon")).strip_edges().to_lower()
+			var sp_id := str(spec.get("species_id", "velorix")).strip_edges().to_lower()
 			var lv := clampi(int(spec.get("level", GameState.get_current_level_cap())), 1, GameState.MAX_LEVEL)
 			var nat := str(spec.get("nature", "hardy"))
 			var mon := GameState.create_creature(sp_id, lv, nat)

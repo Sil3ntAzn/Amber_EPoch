@@ -1012,6 +1012,41 @@ func challenge_raid_grunt(grunt_id: String = "", do_scene_change: bool = false) 
 	return launch_landmark_battle(bctx, do_scene_change)
 
 
+func is_live_standalone_scene() -> bool:
+	return DisplayServer.get_name() != "headless" and is_inside_tree() and get_tree() != null and get_tree().current_scene == self
+
+
+func get_exit_destination() -> Dictionary:
+	if GameState != null and not GameState.last_building_exit.is_empty():
+		var sc := str(GameState.last_building_exit.get("scene_path", "")).strip_edges()
+		if not sc.is_empty() and ResourceLoader.exists(sc):
+			return {
+				"scene_path": sc,
+				"spawn_id": "",
+				"return_pos": GameState.last_building_exit.get("position", Vector2.ZERO),
+				"label": "Overworld",
+			}
+	return {
+		"scene_path": "res://scenes/overworld/basalt_haven.tscn",
+		"spawn_id": "BasaltHavenSpawn",
+		"label": "Basalt Haven",
+	}
+
+
+func exit_landmark_to_overworld() -> void:
+	if not is_inside_tree() or get_tree() == null:
+		return
+	var dest := get_exit_destination()
+	var sc := str(dest.get("scene_path", "res://scenes/overworld/basalt_haven.tscn"))
+	var sp := str(dest.get("spawn_id", ""))
+	if AudioManager != null:
+		AudioManager.play_sfx("door_slide", 0.02, -1.0)
+	if GameState != null and GameState.has_method("transition_to_scene"):
+		GameState.call_deferred("transition_to_scene", sc, sp, 0.22)
+	elif ResourceLoader.exists(sc):
+		get_tree().change_scene_to_file(sc)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_dialogue_layer):
 		var ack := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
@@ -1027,6 +1062,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.is_action_pressed("ui_cancel"):
 			get_viewport().set_input_as_handled()
 			return
+	if is_live_standalone_scene() and not input_locked and not is_instance_valid(_modal_layer):
+		if MesozoicUIStyle == null or (not MesozoicUIStyle.is_any_dialogue_open() and MesozoicUIStyle.get_active_modal_count() == 0):
+			var want_exit := event.is_action_pressed("ui_cancel")
+			if not want_exit and event is InputEventKey:
+				var ek := event as InputEventKey
+				if ek.pressed and not ek.echo and ek.keycode == KEY_ESCAPE:
+					want_exit = true
+			if want_exit:
+				get_viewport().set_input_as_handled()
+				exit_landmark_to_overworld()
+				return
 	if input_locked or _raid_grunt_entries.is_empty():
 		return
 	if is_instance_valid(_modal_layer):

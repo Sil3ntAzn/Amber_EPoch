@@ -63,7 +63,7 @@
       "splicer_researcher": {
         "triple": [
           "[mood=surprised]HOLD MY CLIPBOARD! Is that a stabilized TRI-CORE {name}—{head}, {body}, AND {third} resonating in one body?!",
-          "[mood=happy]Three distinct Mesozoic genomes harmonized into {types} resonance?! Wait till Professor Ginkgo sees my field log from {town}!"
+          "[mood=happy]Three distinct Mesozoic genomes harmonized into {types} resonance?! Wait till Professor Von Valencius sees my field log from {town}!"
         ],
         "double": [
           "[mood=surprised]Fascinating! Look at the amber-seam harmonics on your {name}—{head}'s neural crest grafted seamlessly onto {body}'s frame!",

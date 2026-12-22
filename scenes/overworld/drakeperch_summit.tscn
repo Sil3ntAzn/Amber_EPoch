@@ -147,7 +147,7 @@ display_name = "Veteran Dax"
 facing_dir = Vector2(1, 0)
 sight_range_px = 152.0
 prize_money = 3600
-party_roster = Array[Dictionary]([{ "species_id": "pyrodon", "level": 65 }, { "species_id": "tidalyx", "level": 66 }])
+party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 65 }, { "species_id": "monsoodon", "level": 66 }])
 intro_lines = Array[String](["Show me your endgame synergy before challenging Warden Draka!"])
 defeated_lines = Array[String](["You're Epoch Citadel material. Cross the north skybridge once you beat Draka!"])
 

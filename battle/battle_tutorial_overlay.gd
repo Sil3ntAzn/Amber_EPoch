@@ -19,23 +19,23 @@ const VIEW_H: float = 240.0
 const STEP_CONFIGS: Dictionary = {
 	1: {
 		"title": "STEP 1/3 — REAL-TIME COOLDOWNS",
-		"text": "Combat here happens in real time! Watch your move cooldowns and fire attacks as soon as they charge.",
-		"spotlight": Rect2(8.0, 170.0, 248.0, 64.0),
+		"text": "Steer with [WASD] (or Click) and fire moves with [1-4] or click a Move Card! Watch the Type badge & cooldown rings as moves recharge.",
+		"spotlight": Rect2(45.0, 201.0, 170.0, 34.0),
 		"card_pos": Vector2(18.0, 44.0),
 		"button": "GOT IT  ▶",
 	},
 	2: {
-		"title": "STEP 2/3 — POSITIONING & DEFENSE",
-		"text": "Use Protect or Detect to deflect big hits, or deploy a Substitute Decoy to block incoming fire while positioning!",
+		"title": "STEP 2/3 — DODGE, GUARD & PARRY",
+		"text": "Press [SPACE / Q] to Dodge Roll through telegraphed strikes, or [SHIFT / G / Right-Click] to Guard & trigger a golden Perfect Parry!",
 		"spotlight": Rect2(56.0, 56.0, 272.0, 110.0),
 		"card_pos": Vector2(18.0, 168.0),
 		"button": "GOT IT  ▶",
 	},
 	3: {
-		"title": "STEP 3/3 — STATUS BADGES & SWITCHING",
-		"text": "Status pills (SHIELDED, SUB, TRAPPED, PERISH) track live effects. Use Party Switch to pivot allies before danger hits!",
-		"spotlight": Rect2(6.0, 6.0, 186.0, 52.0),
-		"card_pos": Vector2(18.0, 148.0),
+		"title": "STEP 3/3 — CATCHING, SWITCHING & HELP",
+		"text": "Press [T] to throw an Amber Orb ([V] swaps Balls, [B] opens Bag), [Z/X/C] to quick-switch partners, or [F1/H] anytime for Controls!",
+		"spotlight": Rect2(43.0, 199.0, 298.0, 38.0),
+		"card_pos": Vector2(18.0, 92.0),
 		"button": "START FIGHTING!  ▶",
 	},
 }
@@ -326,7 +326,7 @@ func _build_ui() -> void:
 
 	var portrait_rect := TextureRect.new()
 	portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	portrait_rect.texture = BW2SpriteAtlas.load_tex("res://assets/characters/main_characters/portraits/professor.png")
+	portrait_rect.texture = BW2SpriteAtlas.load_tex("res://assets/characters/bw2/portraits/valencius_portrait.png")
 	portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	portrait_rect.custom_minimum_size = Vector2(36.0, 36.0)

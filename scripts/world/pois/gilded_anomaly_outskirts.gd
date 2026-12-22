@@ -179,7 +179,31 @@ func inspect_footprint_decal(idx: int) -> Dictionary:
 	return { "ok": true, "footprints_followed": footprints_followed }
 
 
-func trigger_gilded_shiny_encounter(instant_showcase: bool = false) -> Dictionary:
+func get_exit_destination() -> Dictionary:
+	return {
+		"scene_path": "res://scenes/overworld/basalt_haven.tscn",
+		"spawn_id": "BasaltHavenSpawn",
+		"label": "Basalt Haven",
+	}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_dialogue_layer) and not is_instance_valid(_modal_layer) and not input_locked:
+		var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+		if not pressed and event is InputEventKey:
+			var k := event as InputEventKey
+			if k.pressed and not k.echo and k.keycode == KEY_E:
+				pressed = true
+		if pressed:
+			get_viewport().set_input_as_handled()
+			if footprints_followed < _footprint_nodes.size():
+				inspect_footprint_decal(_footprint_nodes.size() - 1)
+			trigger_gilded_shiny_encounter(false, perform_scene_change or is_live_standalone_scene())
+			return
+	super._unhandled_input(event)
+
+
+func trigger_gilded_shiny_encounter(instant_showcase: bool = false, do_scene_change: bool = false) -> Dictionary:
 	## Guaranteed Static Shiny trigger (`debug_force_shiny = true` -> `is_shiny = true`)
 	## with full 4-point & 8-point golden-cyan pixel star burst + metallic Shiny Chime SFX!
 	shiny_triggered = true
@@ -206,7 +230,7 @@ func trigger_gilded_shiny_encounter(instant_showcase: bool = false) -> Dictionar
 		QuestManager.complete_quest("side_gilded_anomaly", not instant_showcase)
 	gilded_shiny_encounter_triggered.emit(bctx.duplicate(true))
 	landmark_legendary_triggered.emit("gildodon", is_sh)
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func stage_gilded_anomaly_showcase() -> void:

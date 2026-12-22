@@ -177,10 +177,11 @@ func _build_landmark_geometry() -> void:
 	add_omni(stage_root, Vector3(4.15, 1.6, 0.35), Color("#F4A236"), 1.0, 4.5)
 
 	# 8. Champion Cynthia SuperbossNPC + Player Trainer & Partner Follower
+	var live_scene := is_live_standalone_scene()
 	cynthia_npc = SuperbossNPC.new()
 	cynthia_npc.name = "ChampionCynthiaNPC"
 	cynthia_npc.trainer_key = "cynthia"
-	cynthia_npc.perform_scene_change = perform_scene_change
+	cynthia_npc.perform_scene_change = perform_scene_change or live_scene
 	cynthia_npc.return_scene_path = "res://scenes/pois/CynthiaVilla.tscn"
 	cynthia_npc.position = Vector3(0.25, 0.0, -0.95)
 	cynthia_npc.sprite_pixel_size = 0.028
@@ -192,6 +193,32 @@ func _build_landmark_geometry() -> void:
 
 	spawn_player_at(Vector3(0.25, 0.0, 1.05), 3)
 	follower_sprite = spawn_creature_3d("kindlony", Vector3(-0.85, 0.0, 1.35), 1.08, false, false, 0.03)
+	if live_scene:
+		call_deferred("trigger_villa_entry_ambush", false)
+
+
+func get_exit_destination() -> Dictionary:
+	return {
+		"scene_path": "res://scenes/overworld/tideglass_cove.tscn",
+		"spawn_id": "TideglassCoveSpawn",
+		"label": "Tideglass Cove",
+	}
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(cynthia_npc) and cynthia_npc.is_dialogue_open():
+		return
+	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
+	if not pressed and event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo and k.keycode == KEY_E:
+			pressed = true
+	if pressed and is_instance_valid(cynthia_npc):
+		get_viewport().set_input_as_handled()
+		cynthia_npc.perform_scene_change = perform_scene_change or is_live_standalone_scene()
+		cynthia_npc.interact(false)
+		return
+	super._unhandled_input(event)
 
 
 func trigger_villa_entry_ambush(instant_showcase: bool = false) -> bool:

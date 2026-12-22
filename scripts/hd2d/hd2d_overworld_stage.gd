@@ -3404,6 +3404,59 @@ func _build_dynamic_actors() -> void:
 				if not sa_entry.is_empty():
 					add_child(sa_entry["root"] as Node3D)
 					_shiny_ambree_pairs.append(sa_entry)
+			elif ch is OverworldSuperbossNPC:
+				var sb_npc := ch as OverworldSuperbossNPC
+				var sb3 := _map_2d(sb_npc.position)
+				sb3.y = _get_ground_surface_y(sb_npc.position)
+				var sb_root := _build_3d_superboss_npc(sb_npc, sb3)
+				if sb_root != null:
+					add_child(sb_root)
+
+
+func _build_3d_superboss_npc(sb_npc: OverworldSuperbossNPC, pos3: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DSuperboss_" + sb_npc.name
+	root.position = pos3
+	var tex := sb_npc.get_overworld_texture()
+	if tex != null:
+		var sp := Sprite3D.new()
+		sp.name = "SuperbossSprite3D"
+		sp.texture = tex
+		sp.pixel_size = 1.48 / maxf(24.0, float(tex.get_height()))
+		sp.centered = true
+		sp.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+		sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp.shaded = false
+		sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		root.add_child(sp)
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.015, 0.0), Vector2(0.95, 0.65), 0.44)
+	# Crisp floating Champion Star badge above head (turns emerald once defeated)
+	var bimg := Image.create(11, 11, false, Image.FORMAT_RGBA8)
+	bimg.fill(Color(0, 0, 0, 0))
+	var outline := Color("#1A130D")
+	var fill := Color("#FFFFFF")
+	for y in range(11):
+		for x in range(11):
+			var md := absi(x - 5) + absi(y - 5)
+			if md == 4 or (absi(x - 5) <= 1 and absi(y - 5) <= 4 and (absi(x - 5) == 1 or absi(y - 5) == 4)):
+				bimg.set_pixel(x, y, outline)
+			elif md <= 3:
+				bimg.set_pixel(x, y, fill)
+	var badge := Sprite3D.new()
+	badge.name = "ChampionStarBadge3D"
+	badge.texture = ImageTexture.create_from_image(bimg)
+	badge.pixel_size = 0.032
+	badge.position = Vector3(0.0, 1.88, 0.06)
+	badge.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	badge.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	badge.shaded = false
+	badge.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(badge)
+	sb_npc.link_3d_badge(badge)
+	HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.9, 0.25), Color("#FFD868"), 0.85, 3.2)
+	return root
 
 
 func show_fishing_bobber(water_world_2d: Vector2) -> void:

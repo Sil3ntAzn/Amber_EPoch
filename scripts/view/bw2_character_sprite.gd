@@ -147,8 +147,8 @@ const PORTRAIT_BY_ROLE: Dictionary = {
 	"admin_voss": "res://assets/characters/bw2/portraits/korr_portrait.png",
 	"voss": "res://assets/characters/bw2/portraits/korr_portrait.png",
 	"syndicate_grunt": "res://assets/characters/main_characters/portraits/talon_grunt.png",
-	"ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
-	"prof_ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
+	"ginkgo": "res://assets/characters/bw2/portraits/valencius_portrait.png",
+	"prof_ginkgo": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"ashcradle_warden": "res://assets/portraits/flint.png",
 	"fernhollow_warden": "res://assets/portraits/ezra.png",
 }

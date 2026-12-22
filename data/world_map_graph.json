@@ -207,7 +207,7 @@
       "spawn_id": "AshcradleSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["sparkcrag", "ochrebasin", "bogstilt", "rimwatch_camp"],
-      "description": "Inner caldera foothills housing Trial III, Hot-Spring Med-Bay & Ember Tutor."
+      "description": "Inner caldera foothills housing Trial III, Hot-Spring Med-Bay, Ember Tutor & World Monarch Ash (Lv. 80-84)."
     },
     {
       "node_id": "bogstilt",
@@ -263,7 +263,7 @@
       "spawn_id": "TideglassCoveSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["kindle_museum", "cycad_spire"],
-      "description": "Northeast reef harbor hosting Trial V, Battle Dojo, Coastal Market, Alder's Beach Cottage & the Crimson Gyarados Lagoon."
+      "description": "Northeast reef harbor hosting Trial V, Cynthia's Seaside Villa, Alder's Cottage, Red Gyarados Lagoon, Kyogre Sea-Cave & Battle Dojo."
     },
     {
       "node_id": "cycad_spire",
@@ -277,7 +277,7 @@
       "spawn_id": "CycadSpireSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["tideglass_cove", "drakeperch", "cinder_crag_dock"],
-      "description": "East canopy sanctuary hosting Trial VII & the Cinder Basalt Causeway."
+      "description": "East canopy sanctuary hosting Trial VII, Fuse Crucible Lab, Natural Harmonia N (Lv. 77-80) & the Cinder Basalt Causeway."
     },
     {
       "node_id": "drakeperch",
@@ -291,7 +291,7 @@
       "spawn_id": "DrakeperchSpawn",
       "can_fast_travel": true,
       "adjacent_routes": ["cycad_spire", "rimwatch_camp"],
-      "description": "Southeast citadel cliffs home to Apex Arena (Trial VIII) & Veteran Lodge."
+      "description": "Southeast citadel cliffs home to Apex Arena (Trial VIII), Battle Colosseum, Champion Blue (Lv. 76-79) & Rayquaza Sky-Spine Pillar."
     },
     {
       "node_id": "rimwatch_camp",

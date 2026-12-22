@@ -26,7 +26,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"coat": Color(0.76, 0.24, 0.14),
 		"intro_line": "My Triassic vanguard strikes before your sensors can blink—prepare for blazing multi-hit combos!",
 		"victory_line": "Scorching resolve... The return conduit is open. Advance to the remaining Councilors.",
-		"species": ["pyrodon", "kindlony", "verdalo", "pyrodon"],
+		"species": ["ashenmaw", "velorix", "volcarona", "pyrobreon"],
 		"items": ["scope_lens", "primal_fang", "focus_sash", "heat_rock"],
 	},
 	"lyra": {
@@ -38,7 +38,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"coat": Color(0.18, 0.56, 0.34),
 		"intro_line": "Decoys, spores, and the Perish Song chorus—can you outlast the Jurassic Canopy?",
 		"victory_line": "You pierced every illusion. The seal is lifted—press onward while your team holds.",
-		"species": ["verdalo", "cycylo", "tidalyx", "verdalo"],
+		"species": ["amberglow", "cradily", "cycadwing", "florabreon"],
 		"items": ["leftovers", "sitrus_berry", "lum_berry", "resonance_amp"],
 	},
 	"vance": {
@@ -50,7 +50,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"coat": Color(0.14, 0.38, 0.62),
 		"intro_line": "Sonic resonance bypasses every decoy, and my pivots control the tempo of the storm!",
 		"victory_line": "Clean tactical rhythm! Your return pad is active—claim the summit!",
-		"species": ["tidalyx", "finnyx", "pyrodon", "tidalyx"],
+		"species": ["pteravolt", "nautilore", "fulgurops", "monsoodon"],
 		"items": ["chrono_capacitor", "resonance_amp", "heavy_duty_boots", "damp_rock"],
 	},
 	"petra": {
@@ -62,7 +62,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"coat": Color(0.56, 0.42, 0.20),
 		"intro_line": "Haze strips away arrogance; Baton Pass builds an unbreakable wall. Show me your mastery!",
 		"victory_line": "Bedrock shattered! Step onto the unlocked conduit pad to return to the Citadel plaza.",
-		"species": ["verdalo", "pyrodon", "tidalyx", "verdalo"],
+		"species": ["tricerock", "ankylith", "tyranitar", "spinosurge"],
 		"items": ["clear_amulet", "weakness_policy", "assault_vest", "leftovers"],
 	},
 }

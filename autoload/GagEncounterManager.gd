@@ -218,7 +218,7 @@ func get_indoor_guard_message() -> String:
 	var lines: Variant = g.get("dialogue_lines", [])
 	if lines is Array and not (lines as Array).is_empty():
 		return str((lines as Array)[0])
-	return "Prof. Ginkgo's words echoed... There's a time and place for everything, but not inside here!"
+	return "Prof. Von Valencius's words echoed... There's a time and place for everything, but not inside here!"
 
 
 func is_item_blocked_indoors(item_id: String) -> bool:
@@ -309,7 +309,7 @@ func show_ginkgo_echo_box(message: String = "", duration_sec: float = 3.2) -> Ca
 	hbox.add_child(vb)
 
 	var spk := Label.new()
-	spk.text = "PROF. GINKGO"
+	spk.text = "PROF. VON VALENCIUS"
 	spk.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
 	spk.add_theme_font_size_override("font_size", 8)
 	spk.add_theme_color_override("font_color", Color("#F4A236"))

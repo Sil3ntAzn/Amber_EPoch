@@ -145,7 +145,7 @@ func _populate_card() -> void:
 		_card_panel.add_theme_stylebox_override("panel", _make_box_style(Color("#1A1318"), Color("#C44848"), 2, 10))
 		_title_lbl.text = "TOTAL EXTINCTION — EXPEDITION TERMINATED"
 		_title_lbl.add_theme_color_override("font_color", Color("#FF746E"))
-		_body_lbl.text = "PROF. GINKGO: All party vitals critical and no living backups remain in AmberBox."
+		_body_lbl.text = "PROF. VON VALENCIUS: All party vitals critical and no living backups remain in AmberBox."
 		_fee_lbl.text = "EXTINCTION MODE MEMORIAL: %d FALLEN PARTNER(S) ARCHIVED" % GameState.extinction_memorial.size()
 
 		var lines: Array[String] = []
@@ -164,7 +164,7 @@ func _populate_card() -> void:
 		_style_button(_action_btn, Color(0.28, 0.10, 0.12), Color(0.98, 0.34, 0.38))
 	else:
 		_card_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_basalt_frame_9slice(10, 8, true))
-		_title_lbl.text = "PROF. GINKGO — EMERGENCY RECALL"
+		_title_lbl.text = "PROF. VON VALENCIUS — EMERGENCY RECALL"
 		_title_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT)
 		_body_lbl.text = "All party vitals critical! Initiating Emergency Conduit Recall to %s..." % hub_name
 		_fee_lbl.text = "Recovery fee deducted: %s" % GameState.format_pokedollars(fee)

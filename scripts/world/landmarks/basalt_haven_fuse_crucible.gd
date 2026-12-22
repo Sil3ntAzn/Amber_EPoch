@@ -24,7 +24,7 @@ var _grunt_sprites: Array[Sprite3D] = []
 func _ready() -> void:
 	landmark_id = "basalt_haven_fuse_crucible"
 	landmark_title = "THE FUSE CRUCIBLE"
-	landmark_subtitle = "PROF. GINKGO'S PALEO-TECH LAB"
+	landmark_subtitle = "PROF. VON VALENCIUS'S PALEO-TECH LAB"
 	super._ready()
 	if QuestManager != null:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))
@@ -188,7 +188,7 @@ func trigger_talon_raid_stage_1() -> Dictionary:
 	show_bronze_dialogue(
 		"RIVAL VEX",
 		"[TEAM-UP STAGE 1 / 2]",
-		"Team Talon's after Prof. Ginkgo's Ancient Spark Core! Back me up—let's drop these grunts together!"
+		"Team Talon's after Prof. Von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
 	)
 	var bctx := {
 		"mode": "trainer",
@@ -218,7 +218,7 @@ func trigger_fusion_anomaly_stage_2() -> Dictionary:
 		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 2)
 		QuestManager.set_quest_progress("msq_act1_fuse_crucible", 2, 2, true)
 	show_bronze_dialogue(
-		"PROF. GINKGO",
+		"PROF. VON VALENCIUS",
 		"[FIRST FUSION ANOMALY]",
 		"The Crucible's resonance overloaded! That's a wild Kindlony–Velorix Fusion Anomaly—stabilize it with Vex!"
 	)

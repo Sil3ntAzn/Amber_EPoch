@@ -67,6 +67,15 @@ const ZONE_COORDS: Dictionary = {
 	"amber_preserve_sanctuary":    Vector2(220, 210),
 	"cynthia_villa":               Vector2(332, 140),
 	"basalt_chasm_chrono_rift":    Vector2(76, 198),
+	# New Iconic Hubs & Canonical Superboss Overlooks (verified >= 21.5w separation)
+	"amberlink_hub":               Vector2(194, 136),
+	"drakeperch_summit":           Vector2(354, 218),
+	"superboss_red":               Vector2(252, 152),
+	"superboss_ash":               Vector2(192, 174),
+	"superboss_steven":            Vector2(184, 246),
+	"superboss_n":                 Vector2(342, 166),
+	"superboss_blue":              Vector2(356, 192),
+	"superboss_lance":             Vector2(356, 244),
 	# Additional Archipelago Towns, Facilities & Encounter Pools
 	"basalt_haven":                Vector2(146, 218),
 	"sparkcrag":                   Vector2(134, 158),
@@ -220,10 +229,81 @@ const EXTRA_ZONE_NODES: Dictionary = {
 	},
 	"cynthia_villa": {
 		"display_name": "Cynthia's Coastal Villa", "short_label": "CYNTHIA VILLA",
-		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Post-Game",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "cynthia",
 		"fast_travel_host": "tideglass_cove",
 		"direct_scene_path": "res://scenes/pois/CynthiaVilla.tscn",
-		"description": "Sunlit seaside villa near Tideglass Cove where Champion Cynthia welcomes Prime Sovereigns for an Apex rematch.",
+		"description": "Sunlit Undella-style seaside villa in Tideglass Cove where Champion Cynthia awaits with her Grand Piano ambush (Lv. 75-78).",
+	},
+	"amberlink_hub": {
+		"display_name": "Amberlink Hub", "short_label": "AMBERLINK HUB",
+		"region_id": "central_main_isle", "pin_category": "town_hub", "era": "Jurassic",
+		"fast_travel_host": "ashcradle",
+		"direct_scene_path": "res://scenes/overworld/amberlink_hub.tscn",
+		"spawn_id": "AmberlinkHubSpawn",
+		"description": "Twin-canal futuristic skyrail metropolis featuring The Amber Arcade, Amber-Wave Radio Tower, Commerce Plaza & Kindle Museum / Volo Sanctum portal.",
+	},
+	"drakeperch_summit": {
+		"display_name": "Drakeperch Pinnacle", "short_label": "PINNACLE",
+		"region_id": "central_main_isle", "pin_category": "poi_landmark", "era": "Cretaceous",
+		"fast_travel_host": "drakeperch",
+		"direct_scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
+		"spawn_id": "CentralSpireSpawn",
+		"description": "High-altitude dragon spire housing the Paleo Battle Tower, Paleo Battle Dojo, Trial VIII Arena & Dragon Master Lance.",
+	},
+	"superboss_red": {
+		"display_name": "PKMN Trainer Red — Worldhearth Summit", "short_label": "RED (LV.88)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "red",
+		"fast_travel_host": "geyserwind_hall",
+		"direct_scene_path": "res://scenes/overworld/geyserwind_hall.tscn",
+		"spawn_id": "GeyserwindHallSpawn",
+		"description": "Living Legend PKMN Trainer Red stands silently atop Geyserwind Hall's imperial colonnade (Lv. 80-88, Pikachu ace).",
+	},
+	"superboss_ash": {
+		"display_name": "World Monarch Ash — Amber Caldera", "short_label": "ASH (LV.84)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "ash",
+		"fast_travel_host": "ashcradle",
+		"direct_scene_path": "res://scenes/overworld/ashcradle.tscn",
+		"spawn_id": "AshcradleSpawn",
+		"description": "World Monarch Ash awaits challengers on Ashcradle's central volcanic forge island (Lv. 80-84, Greninja & Pikachu).",
+	},
+	"superboss_steven": {
+		"display_name": "Champion Steven — Ochre Fossil Vault", "short_label": "STEVEN (LV.79)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "steven",
+		"fast_travel_host": "ochrebasin",
+		"direct_scene_path": "res://scenes/overworld/ochrebasin.tscn",
+		"spawn_id": "OchrebasinSpawn",
+		"description": "Hoenn Champion Steven Stone studies amber-meteorite strata beside Ochre Basin's Excavation Guildhouse (Lv. 76-79, Metagross ace).",
+	},
+	"superboss_n": {
+		"display_name": "Natural Harmonia N — Cycad Overlook", "short_label": "N (LV.80)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "n",
+		"fast_travel_host": "cycad_spire",
+		"direct_scene_path": "res://scenes/overworld/cycad_spire.tscn",
+		"spawn_id": "CycadSpireSpawn",
+		"description": "Hero of Ideals N listens to ancient Pokémon voices atop Cycad Spire's upper canopy overlook (Lv. 77-80, Reshiram & Zekrom).",
+	},
+	"superboss_blue": {
+		"display_name": "Champion Blue — Basalt Colosseum", "short_label": "BLUE (LV.79)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "blue",
+		"fast_travel_host": "drakeperch",
+		"direct_scene_path": "res://scenes/overworld/drakeperch.tscn",
+		"spawn_id": "DrakeperchSpawn",
+		"description": "Kanto Legend Champion Blue holds court outside Drakeperch's Apex Battle Colosseum terrace (Lv. 76-79, Blastoise ace).",
+	},
+	"superboss_lance": {
+		"display_name": "Dragon Master Lance — Drakeperch Peak", "short_label": "LANCE (LV.80)",
+		"region_id": "central_main_isle", "pin_category": "superboss_champion", "era": "Post-Game",
+		"superboss_key": "lance",
+		"fast_travel_host": "drakeperch",
+		"direct_scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
+		"spawn_id": "CentralSpireSpawn",
+		"description": "Johto Champion Dragon Master Lance overlooks the dragon crags atop Drakeperch Pinnacle (Lv. 76-80, Dragonite ace).",
 	},
 	"basalt_chasm_chrono_rift": {
 		"display_name": "Basalt Chasm Chrono-Rift", "short_label": "SYNAPSE RIFT",
@@ -1300,6 +1380,12 @@ func _rebuild_map_layers() -> void:
 			var rec := GameState.get_triple_boss_record(bid) if GameState != null else {}
 			if bool(rec.get("cleared", false)):
 				icon_kind = "triple_boss_shrine_cleared"
+		elif cat == "superboss_champion":
+			var sk := str(n.get("superboss_key", "")).strip_edges().to_lower()
+			var srec: Variant = GameState.defeated_superbosses.get(sk, null) if GameState != null else null
+			var sdone := (srec is Dictionary and bool((srec as Dictionary).get("first_cleared", false))) or (GameState != null and GameState.is_trainer_defeated("superboss_" + sk))
+			if sdone:
+				icon_kind = "superboss_champion_cleared"
 		var host_id := str(n.get("fast_travel_host", nid))
 		var disc := OverworldManager.is_node_discovered(host_id)
 		var tex := WorldMapUI.get_pin_icon_texture(icon_kind)
@@ -1932,8 +2018,37 @@ func trigger_fast_travel(target_node_id: String = "") -> Dictionary:
 			return launch_basalt_chasm_rift()
 	var tid := target_node_id if not target_node_id.is_empty() else selected_node_id
 	var resolved_tid := tid
+	var direct_scene := ""
+	var direct_spawn := ""
 	if EXTRA_ZONE_NODES.has(tid):
-		resolved_tid = str((EXTRA_ZONE_NODES[tid] as Dictionary).get("fast_travel_host", tid))
+		var extra_d := EXTRA_ZONE_NODES[tid] as Dictionary
+		resolved_tid = str(extra_d.get("fast_travel_host", tid))
+		direct_scene = str(extra_d.get("direct_scene_path", "")).strip_edges()
+		direct_spawn = str(extra_d.get("spawn_id", "")).strip_edges()
+	if not direct_scene.is_empty() and ResourceLoader.exists(direct_scene) and OverworldManager.can_fast_travel_to_node(resolved_tid):
+		var direct_res := {
+			"ok": true,
+			"node_id": tid,
+			"host_node_id": resolved_tid,
+			"scene_path": direct_scene,
+			"spawn_id": direct_spawn,
+			"direct_poi_warp": true,
+		}
+		if perform_scene_change and is_inside_tree() and get_tree() != null:
+			get_tree().paused = false
+			if GameState != null:
+				GameState.pending_warp_spawn_id = direct_spawn
+				GameState.current_zone_id = tid if direct_scene.contains("/overworld/") else resolved_tid
+			if AudioManager != null:
+				AudioManager.play_sfx("conduit_arrive", 0.05, -2.0)
+			if GameState != null and GameState.has_method("transition_to_scene"):
+				GameState.call_deferred("transition_to_scene", direct_scene, direct_spawn, 0.18)
+			else:
+				get_tree().change_scene_to_file(direct_scene)
+		fast_travel_requested.emit(tid, direct_res)
+		if perform_scene_change:
+			close_map()
+		return direct_res
 	var res := OverworldManager.fast_travel_to_node(resolved_tid, self, perform_scene_change, true)
 	if bool(res.get("ok", false)):
 		fast_travel_requested.emit(tid, res)
@@ -2328,6 +2443,22 @@ static func get_pin_icon_texture(kind: String) -> ImageTexture:
 						img.set_pixel(x, y, rim)
 					elif md <= 1:
 						img.set_pixel(x, y, hi if md == 0 else body)
+		"superboss_champion", "superboss_champion_cleared":
+			var is_done := (kind == "superboss_champion_cleared")
+			var rim := Color("#2EC4B6") if is_done else Color("#E63946")
+			var gold := Color("#A8FFE0") if is_done else Color("#FFD166")
+			var core := Color("#FFFFFF") if not is_done else Color("#1B5E4A")
+			for y in range(1, 10):
+				for x in range(1, 10):
+					var md := absi(x - 5) + absi(y - 5)
+					if md == 4 or (x in [2, 8] and y in [2, 8]):
+						img.set_pixel(x, y, outline)
+					elif md == 3:
+						img.set_pixel(x, y, rim)
+					elif md == 2:
+						img.set_pixel(x, y, gold)
+					elif md <= 1:
+						img.set_pixel(x, y, core if md == 0 else gold)
 		"poi_landmark":
 			var brass := Color("#E8B84B")
 			var hi := Color("#FFF6C4")
@@ -2984,12 +3115,16 @@ func _get_story_and_homage_badges_for_node(nid: String) -> Array[Dictionary]:
 				"col": Color("#7BFFAE") if GameState.rift_capacitor_shattered else Color("#FF9470"),
 				"style": "recessed_slate_pill",
 			})
-		"cynthia_villa":
-			var cyn_rec: Variant = GameState.defeated_superbosses.get("cynthia", null)
-			var cyn_done := cyn_rec is Dictionary and bool((cyn_rec as Dictionary).get("first_cleared", false))
+		"cynthia_villa", "superboss_red", "superboss_ash", "superboss_steven", "superboss_n", "superboss_blue", "superboss_lance":
+			var sb_meta := EXTRA_ZONE_NODES.get(nid, {}) as Dictionary
+			var sb_key := str(sb_meta.get("superboss_key", "cynthia"))
+			var sb_rec: Variant = GameState.defeated_superbosses.get(sb_key, null)
+			var sb_done := (sb_rec is Dictionary and bool((sb_rec as Dictionary).get("first_cleared", false))) or GameState.is_trainer_defeated("superboss_" + sb_key)
+			var sb_data := SuperbossTrainerData.load_from_json(sb_key)
+			var sb_nm := sb_data.display_name.to_upper() if sb_data != null else sb_key.to_upper()
 			badges.append({
-				"text": "SUPERBOSS: CHAMPION CYNTHIA %s" % ("[DEFEATED ✓]" if cyn_done else "(APEX CHALLENGE)"),
-				"col": Color("#7BFFAE") if cyn_done else Color("#FFE27A"),
+				"text": "SUPERBOSS: %s %s" % [sb_nm, "[DEFEATED ✓]" if sb_done else "(APEX CHALLENGE)"],
+				"col": Color("#7BFFAE") if sb_done else Color("#FFD166"),
 				"style": "recessed_slate_pill",
 			})
 		"basalt_chasm_chrono_rift":
@@ -3212,6 +3347,8 @@ func _refresh_sidebar() -> void:
 			_side_cat_lbl.text = "ROUTE"
 		"poi_landmark":
 			_side_cat_lbl.text = "LANDMARK"
+		"superboss_champion":
+			_side_cat_lbl.text = "SUPERBOSS CHAMPION"
 		_:
 			_side_cat_lbl.text = "TOWN / HUB"
 

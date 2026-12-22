@@ -25,6 +25,7 @@ var _species_id: String = ""
 var _caught_mon: Dictionary = {}
 var _destination: String = "party"
 var _is_new_species: bool = true
+var _is_new_shiny: bool = false
 var _stage: String = "entry" # "entry" | "nickname_ask" | "nickname_edit" | "done"
 var _applied_nickname: String = ""
 var _anim_t: float = 0.0
@@ -38,6 +39,7 @@ var _no_btn: Button = null
 var _continue_btn: Button = null
 var _route_badge_lbl: Label = null
 var _sprite_rect: TextureRect = null
+var _shiny_vfx: ShinySparkleVFX = null
 var _scanner_viewport: _SpecimenScannerViewport = null
 var _frame_canvas: _ExpeditionArchiveFrame = null
 var _sprite_base_y: float = 16.0
@@ -47,12 +49,14 @@ func configure(
 	caught_mon: Dictionary,
 	destination: String = "party",
 	is_new_species: bool = true,
-	p_font: Font = null
+	p_font: Font = null,
+	is_new_shiny: bool = false
 ) -> void:
 	_caught_mon = caught_mon
 	_species_id = str(caught_mon.get("species_id", "kindlony")).strip_edges().to_lower()
 	_destination = destination
 	_is_new_species = is_new_species
+	_is_new_shiny = is_new_shiny or (bool(caught_mon.get("is_shiny", caught_mon.get("shiny", false))) and is_new_species)
 	if p_font != null:
 		pixel_font = p_font
 
@@ -62,9 +66,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	MesozoicUIStyle.push_modal_overlay(self)
 	_build_ui()
-	if _is_new_species:
+	if _is_new_species or _is_new_shiny:
 		_show_stage("entry")
 		if AudioManager != null:
+			if bool(_caught_mon.get("is_shiny", _caught_mon.get("shiny", false))):
+				AudioManager.play_sfx("shiny_chime", 0.0, -1.5)
 			AudioManager.play_jingle("key_item")
 			AudioManager.play_cry(_species_id, 1.0)
 	else:
@@ -143,11 +149,17 @@ func _build_ui() -> void:
 	star_l.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hdr_title_row.add_child(star_l)
 
+	var is_caught_shiny: bool = bool(_caught_mon.get("is_shiny", _caught_mon.get("shiny", false)))
+
 	var hdr_lbl := Label.new()
 	hdr_lbl.name = "ArchiveHeaderTitle"
-	hdr_lbl.text = "NEW PALEODEX ENTRY REGISTERED"
+	if is_caught_shiny:
+		hdr_lbl.text = "✦ NEW SHINY PALEODEX ENTRY ✦" if _is_new_species else "✦ SHINY VARIANT REGISTERED ✦"
+		_style_lbl(hdr_lbl, 7, Color("#76F4FF"))
+	else:
+		hdr_lbl.text = "NEW PALEODEX ENTRY REGISTERED"
+		_style_lbl(hdr_lbl, 7, Color("#FFE68A"))
 	hdr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_lbl(hdr_lbl, 7, Color("#FFE68A"))
 	hdr_title_row.add_child(hdr_lbl)
 
 	var star_r := TextureRect.new()
@@ -159,9 +171,9 @@ func _build_ui() -> void:
 
 	var sub_lbl := Label.new()
 	sub_lbl.name = "ArchiveHeaderSubtitle"
-	sub_lbl.text = "KINDLE ISLES PALEODEX  •  EXPEDITION ARCHIVE"
+	sub_lbl.text = "★ RARE SHINY SPECIMEN  •  EXPEDITION ARCHIVE ★" if is_caught_shiny else "KINDLE ISLES PALEODEX  •  EXPEDITION ARCHIVE"
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_lbl(sub_lbl, 5, Color("#D6BA82"))
+	_style_lbl(sub_lbl, 5, Color("#FFE68A") if is_caught_shiny else Color("#D6BA82"))
 	hdr_vb.add_child(sub_lbl)
 
 	# --------------------------------------------------------------------------
@@ -169,6 +181,7 @@ func _build_ui() -> void:
 	# --------------------------------------------------------------------------
 	_scanner_viewport = _SpecimenScannerViewport.new()
 	_scanner_viewport.name = "SpecimenScannerViewport"
+	_scanner_viewport.is_shiny = is_caught_shiny
 	_scanner_viewport.position = Vector2(27.0, 47.0)
 	_scanner_viewport.size = Vector2(116.0, 146.0)
 	_scanner_viewport.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -177,15 +190,36 @@ func _build_ui() -> void:
 
 	_sprite_rect = TextureRect.new()
 	_sprite_rect.name = "SpecimenPixelSprite"
-	_sprite_rect.texture = BW2SpriteAtlas.get_species_texture(_species_id)
 	_sprite_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_sprite_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_sprite_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_sprite_rect.position = Vector2(17.0, _sprite_base_y)
 	_sprite_rect.size = Vector2(82.0, 82.0)
-	if bool(_caught_mon.get("is_shiny", false)):
-		_sprite_rect.modulate = Color(1.16, 1.08, 0.74)
+	var visual_mon: Dictionary = _caught_mon.duplicate(true)
+	visual_mon["species_id"] = _species_id
+	visual_mon["is_shiny"] = is_caught_shiny
+	FusionSpriteBuilder.apply_creature_visual(_sprite_rect, visual_mon)
+	if _sprite_rect.texture == null:
+		_sprite_rect.texture = BW2SpriteAtlas.get_species_texture(_species_id)
+		if is_caught_shiny:
+			ShinyVisuals.apply_to_canvas_item(_sprite_rect, _species_id, true)
+	_sprite_rect.modulate = Color.WHITE
 	_scanner_viewport.add_child(_sprite_rect)
+	SpriteIdleAnimator.apply_to_canvas_item(_sprite_rect, visual_mon)
+
+	if is_caught_shiny:
+		_shiny_vfx = ShinySparkleVFX.new()
+		_shiny_vfx.name = "RegistrationShinySparkleVFX"
+		_shiny_vfx.z_index = 4
+		_shiny_vfx.scale = Vector2(0.74, 0.74)
+		_shiny_vfx.position = Vector2(58.0, _sprite_base_y + 41.0)
+		_scanner_viewport.add_child(_shiny_vfx)
+		if _shiny_vfx.has_method("set_ring_emission"):
+			_shiny_vfx.set_ring_emission(32.0, 46.0)
+		else:
+			_shiny_vfx.set_emission_extents(Vector2(38.0, 34.0))
+		_shiny_vfx.set_ambient_active(true)
+		_shiny_vfx.play_entry_burst()
 
 	# Rounded Routing Status Pill anchored cleanly at bottom of Left Scanner Viewport
 	var route_pill := PanelContainer.new()
@@ -243,13 +277,26 @@ func _build_ui() -> void:
 	_style_lbl(name_lbl, 9, Color("#FAF4E6"))
 	title_row.add_child(name_lbl)
 
-	if bool(_caught_mon.get("is_shiny", false)):
+	if is_caught_shiny:
+		var shiny_pill := PanelContainer.new()
+		shiny_pill.name = "ShinyRegisteredPill"
+		shiny_pill.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		shiny_pill.add_theme_stylebox_override("panel", _make_rounded_pill_sb(Color("#1A2630"), Color("#74EEFF"), 3, 4, 1))
+		var sh_hb := HBoxContainer.new()
+		sh_hb.add_theme_constant_override("separation", 2)
+		shiny_pill.add_child(sh_hb)
 		var sh_star := TextureRect.new()
 		sh_star.texture = star_icon
 		sh_star.custom_minimum_size = Vector2(7.0, 7.0)
 		sh_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 		sh_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		title_row.add_child(sh_star)
+		sh_hb.add_child(sh_star)
+		var sh_txt := Label.new()
+		sh_txt.name = "ShinyRegisteredBadgeLabel"
+		sh_txt.text = "SHINY"
+		_style_lbl(sh_txt, 5, Color("#FFE87A"))
+		sh_hb.add_child(sh_txt)
+		title_row.add_child(shiny_pill)
 
 	# Classification Row: small fern icon + species classification
 	var cat_row := HBoxContainer.new()
@@ -363,7 +410,7 @@ func _build_ui() -> void:
 	_nickname_ask_panel.name = "NicknameAskPanel"
 	_nickname_ask_panel.visible = false
 	_nickname_ask_panel.custom_minimum_size = Vector2(268.0, 0.0)
-	_nickname_ask_panel.add_theme_stylebox_override("panel", _make_panel_sb(Color(0.11, 0.10, 0.10, 0.97), Color(0.84, 0.64, 0.28, 0.94), 2, 10))
+	_nickname_ask_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(10, 9, false))
 	center.add_child(_nickname_ask_panel)
 
 	var avb := VBoxContainer.new()
@@ -371,9 +418,10 @@ func _build_ui() -> void:
 	_nickname_ask_panel.add_child(avb)
 
 	var ask_title := Label.new()
-	ask_title.text = "GIVE A NICKNAME TO %s?" % str(sp_meta["display_name"]).to_upper()
+	var sh_prefix := "✦ SHINY " if is_caught_shiny else ""
+	ask_title.text = "GIVE A NICKNAME TO %s%s?" % [sh_prefix, str(sp_meta["display_name"]).to_upper()]
 	ask_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_lbl(ask_title, 7, Color("#FFE68A"))
+	_style_lbl(ask_title, 7, Color("#76F4FF") if is_caught_shiny else Color("#FFE68A"))
 	avb.add_child(ask_title)
 
 	var ask_sub := Label.new()
@@ -403,7 +451,7 @@ func _build_ui() -> void:
 	_nickname_edit_panel.name = "NicknameEditPanel"
 	_nickname_edit_panel.visible = false
 	_nickname_edit_panel.custom_minimum_size = Vector2(268.0, 0.0)
-	_nickname_edit_panel.add_theme_stylebox_override("panel", _make_panel_sb(Color(0.11, 0.10, 0.10, 0.98), Color(0.92, 0.72, 0.30, 0.96), 2, 10))
+	_nickname_edit_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(10, 9, false))
 	center.add_child(_nickname_edit_panel)
 
 	var evb := VBoxContainer.new()
@@ -597,12 +645,18 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 				d_name = str(sp_row.get("display_name", key.capitalize()))
 			if types.is_empty() and sp_row.get("types") is Array:
 				types = sp_row["types"] as Array
-			if sp_row.has("dex_number"):
+			if sp_row.has("dex_number") and int(sp_row["dex_number"]) > 0:
 				dex_num = int(sp_row["dex_number"])
+			elif sp_row.has("dex_id") and int(sp_row["dex_id"]) > 0:
+				dex_num = int(sp_row["dex_id"])
 			else:
 				dex_num = (abs(key.hash()) % 151) + 1
 			if not str(sp_row.get("category", "")).is_empty():
 				category = str(sp_row["category"])
+			elif not str(sp_row.get("species_title", "")).is_empty():
+				category = str(sp_row["species_title"])
+			elif not str(sp_row.get("species", "")).is_empty():
+				category = str(sp_row["species"])
 			else:
 				category = "%s %s Species" % [era, str(types[0]) if not types.is_empty() else "Fossil"]
 			if not str(sp_row.get("height", "")).is_empty():
@@ -617,6 +671,8 @@ static func _resolve_species_dex_meta(sp_id: String, caught_mon: Dictionary) -> 
 				lore = str(sp_row["lore"])
 			elif not str(sp_row.get("description", "")).is_empty():
 				lore = str(sp_row["description"])
+			elif not str(sp_row.get("blurb", "")).is_empty():
+				lore = str(sp_row["blurb"])
 			else:
 				lore = "Adapted to the volcanic amber ecology of the Kindle Isles. Its fossil lineage resonates strongly with %s energy." % (str(types[0]) if not types.is_empty() else "Mesozoic")
 			var raw_hab := str(caught_mon.get("origin_zone", sp_row.get("habitat", GameState.current_habitat_id)))
@@ -957,15 +1013,21 @@ class _ExpeditionArchiveFrame extends Control:
 
 class _SpecimenScannerViewport extends Control:
 	var anim_t: float = 0.0
+	var is_shiny: bool = false
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		# Deep warm amber-tinted holographic scanner glass
-		draw_rect(r, Color("#17120B"))
-		draw_circle(Vector2(size.x * 0.5, size.y * 0.45), 48.0, Color(0.96, 0.64, 0.20, 0.09))
+		# Deep warm amber-tinted holographic scanner glass (prismatic gold-cyan aura for Shiny!)
+		draw_rect(r, Color("#111520") if is_shiny else Color("#17120B"))
+		if is_shiny:
+			var sh_p := 0.78 + 0.22 * sin(anim_t * 3.8)
+			draw_circle(Vector2(size.x * 0.5, size.y * 0.45), 50.0, Color(0.36, 0.88, 1.0, 0.14 * sh_p))
+			draw_circle(Vector2(size.x * 0.5, size.y * 0.45), 34.0, Color(1.0, 0.84, 0.34, 0.14 * sh_p))
+		else:
+			draw_circle(Vector2(size.x * 0.5, size.y * 0.45), 48.0, Color(0.96, 0.64, 0.20, 0.09))
 
-		# Subtle warm amber holographic grid lines
-		var grid_c := Color(0.94, 0.68, 0.26, 0.13)
+		# Subtle warm amber (or shimmering cyan-gold for Shiny) holographic grid lines
+		var grid_c := Color(0.46, 0.90, 1.0, 0.16) if is_shiny else Color(0.94, 0.68, 0.26, 0.13)
 		var gx := 12.0
 		while gx < size.x:
 			draw_line(Vector2(gx, 2.0), Vector2(gx, size.y - 2.0), grid_c, 1.0)

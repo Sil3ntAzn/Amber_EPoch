@@ -34,7 +34,7 @@
         "unlocks_free_select_ultra_rift": true
       },
       "portraits": {
-        "ginkgo": "res://assets/characters/main_characters/portraits/professor.png",
+        "ginkgo": "res://assets/characters/bw2/portraits/valencius_portrait.png",
         "vex": "res://assets/characters/bw2/portraits/vex_portrait.png"
       },
       "steps": {
@@ -62,13 +62,13 @@
       "dialogues": {
         "opening_ginkgo": [
           {
-            "speaker": "PROF. GINKGO",
+            "speaker": "PROF. VON VALENCIUS",
             "title_tag": "WORLDHEARTH OBSERVATORY",
             "portrait_key": "ginkgo",
             "text": "The bronze astrolabe just spiked off the Mesozoic scale! Look up—a violet-gold skylight rift is tearing open above the dome!"
           },
           {
-            "speaker": "PROF. GINKGO",
+            "speaker": "PROF. VON VALENCIUS",
             "title_tag": "ULTRA RIFT ALERT · +5 BEAST ORBS",
             "portrait_key": "ginkgo",
             "text": "That crystalline silhouette—Nihilego—is an Ultra Beast from beyond our timeline! Take these 5 Beast Orbs; standard Poké Balls barely hold them!"
@@ -90,7 +90,7 @@
         ],
         "guzzlord_summit": [
           {
-            "speaker": "PROF. GINKGO",
+            "speaker": "PROF. VON VALENCIUS",
             "title_tag": "SUMMIT BREACH BOSS · GUZZLORD",
             "portrait_key": "ginkgo",
             "text": "Every seismograph on the Kindle Isles is screaming—UB-05 Glutton, Guzzlord, is devouring the skylight distortion itself! Bring it down!"
@@ -98,13 +98,13 @@
         ],
         "completion_ginkgo": [
           {
-            "speaker": "PROF. GINKGO",
+            "speaker": "PROF. VON VALENCIUS",
             "title_tag": "SKY RIFT SEALED",
             "portrait_key": "ginkgo",
             "text": "Remarkable! With Guzzlord contained, the astrolabe can now lock onto any Ultra Beast wavelength at will. Take these 15 Relic Shards—your plaque is already mounted in the Trophy Room!"
           },
           {
-            "speaker": "PROF. GINKGO",
+            "speaker": "PROF. VON VALENCIUS",
             "title_tag": "MEGALO TOWER PRISM READING",
             "portrait_key": "ginkgo",
             "text": "One more anomaly just flashed across the lens: a blinding golden-white light atop Megalo Tower Summit inside Obsidian Ossuary's Chrono-Rift. If Ultra Necrozma awakens there, defeating it may unlock its solar and lunar prism relics!"

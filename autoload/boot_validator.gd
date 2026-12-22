@@ -609,7 +609,7 @@ func _audit_progression_and_gear(errors: Array[String], _warnings: Array[String]
 			for raw_sp in (roster as Array):
 				var sp_id := str(raw_sp).strip_edges().to_lower()
 				checks += 1
-				if not species_db.has(sp_id):
+				if not species_db.has(sp_id) and GameState.get_species_data(sp_id).is_empty():
 					errors.append("[ERROR] APEX_TRIALS['%s'] roster contains unknown species_id '%s'" % [tid, sp_id])
 
 	# Verify every FIELD_GEAR_CATALOG unlock maps to a valid canonical Apex Trial ID

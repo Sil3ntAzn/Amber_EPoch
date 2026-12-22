@@ -22,9 +22,9 @@ const BOSS_BGM_ID: String = "battle_champion"
 
 const SUPERBOSS_SPECS: Array[Dictionary] = [
 	{
-		"head": "lugia", "body": "ignisaur", "level": 85,
+		"head": "lugia", "body": "ashenmaw", "level": 85,
 		"anomaly": "eclipse", "item": "weakness_policy", "role": "special",
-		"display_name": "Eclipse Lugisaur",
+		"display_name": "Eclipse Lugiamaw",
 	},
 	{
 		"head": "pyrodon", "body": "tyrantrum", "level": 86,
@@ -47,7 +47,7 @@ const SUPERBOSS_SPECS: Array[Dictionary] = [
 		"display_name": "Verdant Scizalo",
 	},
 	{
-		"head": "gildodon", "body": "ignisaur", "level": 90,
+		"head": "gildodon", "body": "ashenmaw", "level": 90,
 		"anomaly": "eclipse", "item": "clear_amulet", "role": "mixed",
 		"display_name": "First Accord Apex",
 	},

@@ -255,7 +255,8 @@ static func apply_to_canvas_item(target: CanvasItem, species_or_mon: Variant, ph
 	mat.shader = sh
 	_write_motion_uniforms(mat, params)
 	mat.set_shader_parameter("hit_flash", 0.0)
-	var use_shift := should_apply_shiny_shift and (sp_key.is_empty() or not SpriteRegistry.has_dedicated_shiny_sprite(sp_key, 0))
+	var has_dedicated_shiny := (not sp_key.is_empty()) and (SpriteRegistry.has_dedicated_shiny_sprite(sp_key, 0) or not ShinyVisuals.get_shiny_sprite_path(sp_key).is_empty())
+	var use_shift := should_apply_shiny_shift and not has_dedicated_shiny
 	_write_shiny_uniforms(mat, sp_key, use_shift)
 	target.material = mat
 	if use_shift and target.is_inside_tree():

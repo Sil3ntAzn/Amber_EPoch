@@ -237,7 +237,7 @@ class _BracketTreeCanvas extends Control:
 		# Always preserve the exact 8 Quarterfinalists in Column 1!
 		var qf_slots: Array[Dictionary] = initial_entrants if initial_entrants.size() >= 8 else entrants
 		if qf_slots.size() < 8:
-			var fallback_names := ["Aurora", "Warden Taro", "Warden Moss", "Warden Silt", "Rival Vex", "Warden Volt", "Warden Cinder", "Warden Glacia"]
+			var fallback_names := ["Aurora", "Warden Taro", "Warden Mirei", "Warden Garrick", "Rival Vex", "Warden Soren", "Warden Yara", "Warden Draka"]
 			qf_slots = []
 			for i in range(8):
 				qf_slots.append({ "name": fallback_names[i], "is_player": i == 0 })

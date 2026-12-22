@@ -4,7 +4,7 @@
   "region_name": "Kindle Isles",
   "professor": {
     "id": "prof_ginkgo",
-    "display_name": "Professor Ginkgo (Von Valencius)",
+    "display_name": "Professor Von Valencius",
     "lab_town_id": "basalt_haven",
     "starters": ["kindlony", "finnyx", "cycylo"]
   },
@@ -89,7 +89,7 @@
       },
       "connected_routes": ["route_1"],
       "ferry_links": ["tideglass_cove"],
-      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Vex's House, Prof. Ginkgo Von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
+      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Vex's House, Prof. Von Valencius Von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
     },
     {
       "id": "ochrebasin",
@@ -955,7 +955,7 @@
       "flag": "starter_chosen",
       "location_id": "basalt_haven",
       "title": "The Triassic Spark",
-      "summary": "Choose Kindlony, Finnyx, or Cycylo in Professor Ginkgo's Lab and test your bond against Rival Vex.",
+      "summary": "Choose Kindlony, Finnyx, or Cycylo in Professor Von Valencius's Lab and test your bond against Rival Vex.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1053,7 +1053,7 @@
       "era": "Jurassic",
       "flag": "apex_trial_4_cleared",
       "location_id": "sparkcrag",
-      "title": "Apex Trial #4 — Warden Volt & Tide Raft",
+      "title": "Apex Trial #4 — Warden Mirei & Tide Raft",
       "summary": "Clear Sparkcrag's geothermal spire Trial and earn KEY_TIDE_RAFT to cross Boiling Strait to Ashcradle.",
       "battle_format": "SINGLES_1V1"
     },
@@ -1075,7 +1075,7 @@
       "era": "Jurassic",
       "flag": "apex_trial_5_cleared",
       "location_id": "ashcradle",
-      "title": "Apex Trial #5 — Warden Cinder",
+      "title": "Apex Trial #5 — Warden Garrick",
       "summary": "Visit Ashcradle's Hatchery, clear Trial #5, and intercept alerts that Team Talon has seized the Fuse Crucible.",
       "battle_format": "SINGLES_1V1"
     },
@@ -1108,8 +1108,8 @@
       "era": "Cretaceous",
       "flag": "apex_trial_6_cleared",
       "location_id": "frosthearth",
-      "title": "Apex Trial #6 — Warden Glacia & Cliff Claw",
-      "summary": "Forge custom relics in Frosthearth, defeat Warden Glacia, and claim KEY_CLIFF_CLAW to scale Drakeperch.",
+      "title": "Apex Trial #6 — Warden Cael & Cliff Claw",
+      "summary": "Forge custom relics in Frosthearth, defeat Warden Cael, and claim KEY_CLIFF_CLAW to scale Drakeperch.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1404,7 +1404,7 @@
       "id": "qb_frosthearth_02_highland_climb",
       "town_id": "frosthearth",
       "title": "Cliff Claw Readiness",
-      "giver": "Warden Glacia",
+      "giver": "Warden Cael",
       "summary": "Clear Apex Trial #6 in Frosthearth to earn your Obsidian Cliff Claw and high-altitude pass.",
       "objective_type": "story_flag",
       "required_flag": "apex_trial_6_cleared",

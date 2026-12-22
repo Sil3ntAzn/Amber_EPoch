@@ -1,0 +1,187 @@
+class_name OverworldSuperbossNPC
+extends StaticBody2D
+
+## Interactive Overworld Superboss Champion NPC (res://overworld/overworld_superboss_npc.gd).
+## Places canonical Champion Superbosses (Red, Cynthia, Ash, Steven, N, Blue, Lance)
+## directly inside Kindle Isles towns & overlooks with crisp nearest-neighbor pixel sprites,
+## floating golden Champion Star badge, full SuperbossNPC typewriter/BGM/portrait dialogue,
+## carved-bronze challenge modal, and 6-creature Champion battle launch!
+## Automatically mirrored into crisp 3D HD-2D by HD2DOverworldStage.
+
+signal superboss_interacted(trainer_key: String)
+signal superboss_battle_started(trainer_key: String, battle_context: Dictionary)
+signal superboss_dialogue_closed(trainer_key: String)
+
+@export var trainer_key: String = "red"
+@export var perform_scene_change: bool = true
+
+var _data: SuperbossTrainerData = null
+var _controller: SuperbossNPC = null
+var _sprite_tex: Texture2D = null
+var _active_player: OverworldPlayer = null
+var _busy: bool = false
+var _anim_t: float = 0.0
+var _last_battle_context: Dictionary = {}
+var _linked_3d_badge: Sprite3D = null
+
+
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	position = position.round()
+	if not is_in_group("interactables"):
+		add_to_group("interactables")
+	if not is_in_group("overworld_superbosses"):
+		add_to_group("overworld_superbosses")
+	if get_node_or_null("CollisionShape2D") == null:
+		var col := CollisionShape2D.new()
+		col.name = "CollisionShape2D"
+		var shp := RectangleShape2D.new()
+		shp.size = Vector2(18.0, 14.0)
+		col.shape = shp
+		add_child(col)
+	ensure_data_loaded()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(false)
+		_active_player = null
+
+
+func ensure_data_loaded() -> SuperbossTrainerData:
+	if _data == null:
+		_data = SuperbossTrainerData.load_from_json(trainer_key)
+		if _data != null:
+			_sprite_tex = _data.get_overworld_texture()
+	return _data
+
+
+func get_overworld_texture() -> Texture2D:
+	ensure_data_loaded()
+	return _sprite_tex
+
+
+func get_trainer_data() -> SuperbossTrainerData:
+	return ensure_data_loaded()
+
+
+func is_defeated() -> bool:
+	var d := ensure_data_loaded()
+	if d == null or GameState == null:
+		return false
+	if GameState.defeated_superbosses.has(d.trainer_key):
+		return true
+	if GameState.has_method("is_trainer_defeated"):
+		return bool(GameState.is_trainer_defeated(d.trainer_id))
+	return GameState.defeated_trainers.has(d.trainer_id)
+
+
+func get_interact_prompt() -> String:
+	var d := ensure_data_loaded()
+	var nm := d.display_name if d != null else trainer_key.capitalize()
+	return ("REMATCH %s" % nm.to_upper()) if is_defeated() else ("CHALLENGE %s" % nm.to_upper())
+
+
+func link_3d_badge(badge: Sprite3D) -> void:
+	_linked_3d_badge = badge
+	refresh_badge_state()
+
+
+func refresh_badge_state() -> void:
+	if is_instance_valid(_linked_3d_badge):
+		_linked_3d_badge.modulate = Color("#5CE8A8") if is_defeated() else Color("#FFD868")
+
+
+func _process(delta: float) -> void:
+	_anim_t += delta
+	queue_redraw()
+	if is_instance_valid(_linked_3d_badge):
+		_linked_3d_badge.position.y = 1.88 + sin(_anim_t * 3.8) * 0.06
+
+
+func _ensure_controller() -> SuperbossNPC:
+	if is_instance_valid(_controller):
+		return _controller
+	_controller = SuperbossNPC.new()
+	_controller.name = "SuperbossController_" + trainer_key
+	_controller.trainer_key = trainer_key
+	_controller.spawn_overworld_sprite = false
+	_controller.perform_scene_change = perform_scene_change
+	var ret_scene := "res://scenes/overworld/basalt_haven.tscn"
+	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
+		ret_scene = get_tree().current_scene.scene_file_path
+	_controller.return_scene_path = ret_scene
+	_controller.challenge_accepted.connect(_on_challenge_accepted)
+	_controller.challenge_declined.connect(_on_challenge_declined)
+	add_child(_controller)
+	return _controller
+
+
+func interact(player: OverworldPlayer = null, instant_showcase: bool = false) -> Dictionary:
+	if _busy:
+		return { "ok": false, "reason": "busy" }
+	var d := ensure_data_loaded()
+	if d == null:
+		return { "ok": false, "reason": "missing_data" }
+	_busy = true
+	_active_player = player
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(true)
+	var ctrl := _ensure_controller()
+	ctrl.perform_scene_change = perform_scene_change and DisplayServer.get_name() != "headless"
+	if is_inside_tree() and get_tree() != null and get_tree().current_scene != null and not get_tree().current_scene.scene_file_path.is_empty():
+		ctrl.return_scene_path = get_tree().current_scene.scene_file_path
+	superboss_interacted.emit(d.trainer_key)
+	ctrl.interact(instant_showcase)
+	return {
+		"ok": true,
+		"trainer_key": d.trainer_key,
+		"trainer_id": d.trainer_id,
+		"display_name": d.display_name,
+		"defeated_before": is_defeated(),
+	}
+
+
+func get_controller() -> SuperbossNPC:
+	return _ensure_controller()
+
+
+func get_last_battle_context() -> Dictionary:
+	return _last_battle_context.duplicate(true)
+
+
+func _on_challenge_accepted(ctx: Dictionary) -> void:
+	_last_battle_context = ctx.duplicate(true)
+	_busy = false
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(false)
+		_active_player = null
+	superboss_battle_started.emit(trainer_key, _last_battle_context.duplicate(true))
+
+
+func _on_challenge_declined(_d: SuperbossTrainerData) -> void:
+	_busy = false
+	if is_instance_valid(_active_player):
+		_active_player.set_movement_locked(false)
+		_active_player = null
+	superboss_dialogue_closed.emit(trainer_key)
+
+
+func _draw() -> void:
+	# Soft grounded contact shadow + golden Champion crest ring
+	var defeated := is_defeated()
+	var ring_col := Color(0.36, 0.90, 0.66, 0.36) if defeated else Color(1.0, 0.80, 0.28, 0.45)
+	draw_circle(Vector2(0.0, 4.0), 10.0, Color(0.04, 0.03, 0.05, 0.35))
+	draw_arc(Vector2(0.0, 4.0), 11.0, 0.0, TAU, 20, ring_col, 1.2)
+	if _sprite_tex != null:
+		var tw := float(_sprite_tex.get_width())
+		var th := float(_sprite_tex.get_height())
+		var scale_f := 24.0 / maxf(16.0, th)
+		var dw := roundf(tw * scale_f)
+		var dh := roundf(th * scale_f)
+		draw_texture_rect(_sprite_tex, Rect2(-dw * 0.5, -dh + 6.0, dw, dh), false)
+	# Floating golden Champion Star pip above head
+	var bob := roundf(sin(_anim_t * 3.8) * 1.5)
+	var pip_col := Color("#5CE8A8") if defeated else Color("#FFD868")
+	draw_rect(Rect2(-3.0, -24.0 + bob, 6.0, 6.0), Color("#1A130D"), true)
+	draw_rect(Rect2(-2.0, -23.0 + bob, 4.0, 4.0), pip_col, true)

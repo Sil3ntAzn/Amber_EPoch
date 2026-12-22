@@ -20,7 +20,7 @@ signal tutorial_completed(skipped: bool)
 const TUTORIAL_FLAG_KEY: String = "battle_tutorial_completed"
 const SLOW_TIME_SCALE: float = 0.15
 const PROF_PORTRAIT_PATH: String = "res://assets/characters/bw2/portraits/valencius_portrait.png"
-const PROF_PORTRAIT_FALLBACK: String = "res://assets/characters/main_characters/portraits/professor.png"
+const PROF_PORTRAIT_FALLBACK: String = "res://assets/characters/bw2/portraits/valencius_portrait.png"
 const FONT_SZ_TITLE: int = 8
 const FONT_SZ_BODY: int = 6
 

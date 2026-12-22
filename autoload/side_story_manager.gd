@@ -309,10 +309,10 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 	var lines: Array = (beat.get("dialogue", []) as Array).duplicate(true)
 	if lines.is_empty():
 		lines = [
-			{ "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
-			{ "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
-			{ "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
-			{ "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
+			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." },
 		]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(lines, float(options.get("line_hold_sec", 0.10)), bool(options.get("pin_dialogue", false)))
@@ -326,7 +326,7 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 	show_side_story_banner(
 		STORY_FRACTURED_SKY,
 		str(beat.get("banner_title", "SKY ANOMALY — THE FRACTURED SKY")),
-		str(beat.get("banner_subtitle", "Meet Prof. Ginkgo at Worldhearth Observatory")),
+		str(beat.get("banner_subtitle", "Meet Prof. Von Valencius at Worldhearth Observatory")),
 		"ANOMALY",
 		false,
 		0.0 if bool(options.get("pin_banner", false)) else 3.6
@@ -572,8 +572,8 @@ func play_fractured_sky_climax(
 	# --- BEAT 1: POST-BATTLE BREATHER ---
 	var beat1_lines: Array = [
 		{ "speaker": "RIVAL VEX", "text": "Whew... That thing was trying to swallow the whole dome. Nice work—guess those Beast Orbs actually held." },
-		{ "speaker": "PROF. GINKGO", "text": "Incredible! With the apex signature contained, the rift's pull is finally dropping—but the tear won't close on its own." },
-		{ "speaker": "PROF. GINKGO", "text": "I've reversed the observatory's amber-dish polarity. Vex, hold the power shunt—and you, step up to the focus plate!" },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "Incredible! With the apex signature contained, the rift's pull is finally dropping—but the tear won't close on its own." },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "I've reversed the observatory's amber-dish polarity. Vex, hold the power shunt—and you, step up to the focus plate!" },
 	]
 	if SyndicateStoryDirector != null:
 		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false)
@@ -655,7 +655,7 @@ func play_fractured_sky_climax(
 
 	var beat3_lines: Array = [
 		{ "speaker": "RIVAL VEX", "text": "Whoa... Look at that. Clear skies over the caldera again." },
-		{ "speaker": "PROF. GINKGO", "text": "The atmosphere is stable. Kael's Rift-Capacitor damage is officially sealed—and your Ultra Beast data is priceless." },
+		{ "speaker": "PROF. VON VALENCIUS", "text": "The atmosphere is stable. Kael's Rift-Capacitor damage is officially sealed—and your Ultra Beast data is priceless." },
 		{ "speaker": "RIVAL VEX", "text": "Archivist Orin said he was carving a spot in the Kindle Museum for this. Go check out the Trophy Wing when you're back in Basalt Haven." },
 	]
 	if SyndicateStoryDirector != null:

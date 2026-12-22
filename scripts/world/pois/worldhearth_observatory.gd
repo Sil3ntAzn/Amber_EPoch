@@ -641,7 +641,7 @@ func play_fractured_sky_opening_cutscene(instant_showcase: bool = false, do_scen
 	var dlgs: Array = res.get("dialogue", []) as Array
 	var show_line: Dictionary = (dlgs[dlgs.size() - 1] as Dictionary) if not dlgs.is_empty() else {}
 	show_bronze_dialogue(
-		str(show_line.get("speaker", "PROF. GINKGO")),
+		str(show_line.get("speaker", "PROF. VON VALENCIUS")),
 		str(show_line.get("title_tag", "ULTRA RIFT ALERT · +5 BEAST ORBS")),
 		str(show_line.get("text", "A violet-gold skylight rift just opened—Nihilego is descending! Take these 5 Beast Orbs!")),
 		ginkgo_portrait
@@ -683,7 +683,7 @@ func trigger_guzzlord_summit_encounter(do_scene_change: bool = false, pin_banner
 	var dlgs: Array = res.get("dialogue", []) as Array
 	var ln: Dictionary = (dlgs[0] as Dictionary) if not dlgs.is_empty() else {}
 	show_bronze_dialogue(
-		str(ln.get("speaker", "PROF. GINKGO")),
+		str(ln.get("speaker", "PROF. VON VALENCIUS")),
 		str(ln.get("title_tag", "SUMMIT BREACH BOSS · GUZZLORD")),
 		str(ln.get("text", "UB-05 Glutton, Guzzlord, is devouring the skylight distortion! Bring it down!")),
 		ginkgo_portrait

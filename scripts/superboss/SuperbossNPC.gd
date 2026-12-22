@@ -336,7 +336,7 @@ func _open_dialogue_ui() -> void:
 	if vp != null:
 		vp.gui_release_focus()
 
-	var fnt := MesozoicUIStyle.get_pixel_font()
+	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
 	var margin := MarginContainer.new()
 	margin.name = "SuperbossDialogueMargin"
 	margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -404,7 +404,7 @@ func _open_dialogue_ui() -> void:
 	name_lbl.name = "SuperbossSpeakerLabel"
 	name_lbl.text = data.display_name.to_upper()
 	name_lbl.add_theme_font_override("font", fnt)
-	name_lbl.add_theme_font_size_override("font_size", 7)
+	name_lbl.add_theme_font_size_override("font_size", 8)
 	name_lbl.add_theme_color_override("font_color", Color("#FFD872"))
 	name_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	name_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -416,7 +416,7 @@ func _open_dialogue_ui() -> void:
 	title_lbl.text = "· %s" % data.title_tag.to_upper()
 	title_lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	title_lbl.add_theme_font_override("font", fnt)
-	title_lbl.add_theme_font_size_override("font_size", 5)
+	title_lbl.add_theme_font_size_override("font_size", 6)
 	title_lbl.add_theme_color_override("font_color", Color("#E6C68C"))
 	header.add_child(title_lbl)
 
@@ -437,7 +437,7 @@ func _open_dialogue_ui() -> void:
 	var cue_lbl := Label.new()
 	cue_lbl.text = "WIND AMBIENCE" if data.mute_bgm_to_wind_on_interact else ("PIANO AMBUSH" if data.is_ambush_on_enter else "CHAMPION THEME")
 	cue_lbl.add_theme_font_override("font", fnt)
-	cue_lbl.add_theme_font_size_override("font_size", 5)
+	cue_lbl.add_theme_font_size_override("font_size", 6)
 	cue_lbl.add_theme_color_override("font_color", Color("#9AE6FF") if data.mute_bgm_to_wind_on_interact else Color("#F8C862"))
 	cue_pill.add_child(cue_lbl)
 
@@ -452,7 +452,7 @@ func _open_dialogue_ui() -> void:
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body_label.add_theme_font_override("font", fnt)
-	_body_label.add_theme_font_size_override("font_size", 6)
+	_body_label.add_theme_font_size_override("font_size", 7)
 	_body_label.add_theme_color_override("font_color", Color("#F6F0E4"))
 	_body_label.add_theme_color_override("font_shadow_color", Color("#090A0E"))
 	_body_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -483,7 +483,7 @@ func _present_choice_box() -> void:
 	if is_instance_valid(_advance_label):
 		_advance_label.visible = false
 
-	var fnt := MesozoicUIStyle.get_pixel_font()
+	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
 	_choice_panel = PanelContainer.new()
 	_choice_panel.name = "SuperbossChoicePanel"
 	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -525,9 +525,9 @@ func _build_choice_button(label_text: String, is_primary: bool) -> Button:
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	btn.custom_minimum_size = Vector2(124.0, 18.0)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var fnt := MesozoicUIStyle.get_pixel_font()
+	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
 	btn.add_theme_font_override("font", fnt)
-	btn.add_theme_font_size_override("font_size", 6)
+	btn.add_theme_font_size_override("font_size", 7)
 	btn.add_theme_color_override("font_color", Color("#FFF3DC") if is_primary else Color("#E6DCCB"))
 	btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
 	btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))

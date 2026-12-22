@@ -161,7 +161,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	match _stage_mode:
 		"pre_starter":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Whoa there, kid—watch the grease! Grab a partner from Prof. Ginkgo first, then come back to see my flagship rig!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Whoa there, kid—watch the grease! Grab a partner from Prof. Von Valencius first, then come back to see my flagship rig!"),
 			]
 		"pitch_1m_gag":
 			_lines = [

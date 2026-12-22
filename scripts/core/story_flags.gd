@@ -53,14 +53,14 @@ const HAS_INFINITE_SPLICERS := "has_infinite_splicers"
 # ==============================================================================
 # 8 Kindle Isles Apex Trials
 # ==============================================================================
-const APEX_TRIAL_1_CLEARED := "apex_trial_1_cleared" # Ochrebasin — Warden Taro
-const APEX_TRIAL_2_CLEARED := "apex_trial_2_cleared" # Fernhollow — Warden Moss
-const APEX_TRIAL_3_CLEARED := "apex_trial_3_cleared" # Bogstilt — Warden Silt
-const APEX_TRIAL_4_CLEARED := "apex_trial_4_cleared" # Sparkcrag — Warden Volt
-const APEX_TRIAL_5_CLEARED := "apex_trial_5_cleared" # Ashcradle — Warden Cinder
-const APEX_TRIAL_6_CLEARED := "apex_trial_6_cleared" # Frosthearth — Warden Glacia
-const APEX_TRIAL_7_CLEARED := "apex_trial_7_cleared" # Drakeperch — Warden Zephyr
-const APEX_TRIAL_8_CLEARED := "apex_trial_8_cleared" # Geyserwind Hall — Grand Warden Aurelius
+const APEX_TRIAL_1_CLEARED := "apex_trial_1_cleared" # Ochre Basin — Warden Taro
+const APEX_TRIAL_2_CLEARED := "apex_trial_2_cleared" # Sparkcrag — Warden Mirei
+const APEX_TRIAL_3_CLEARED := "apex_trial_3_cleared" # Ashcradle — Warden Garrick
+const APEX_TRIAL_4_CLEARED := "apex_trial_4_cleared" # Bogstilt — Warden Soren
+const APEX_TRIAL_5_CLEARED := "apex_trial_5_cleared" # Tideglass Cove — Warden Yara
+const APEX_TRIAL_6_CLEARED := "apex_trial_6_cleared" # Frosthearth — Warden Cael
+const APEX_TRIAL_7_CLEARED := "apex_trial_7_cleared" # Cycad Spire — Warden Orin
+const APEX_TRIAL_8_CLEARED := "apex_trial_8_cleared" # Drakeperch — Warden Draka
 const GYM_PUZZLE_SWITCHES_KEY := "puzzle_switches_solved"
 const GYM_GUIDE_GIFT_PREFIX := "gym_guide_gift_"
 

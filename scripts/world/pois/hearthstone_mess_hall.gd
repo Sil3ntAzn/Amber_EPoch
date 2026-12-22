@@ -18,8 +18,8 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 		"role": "warden_taro",
 		"title": "Ochrebasin Fossil-Smith",
 		"course_name": "Course I · Obsidian Pepper Stew",
-		"ace": "ashenmaw",
-		"team": ["ashenmaw", "pyrodon", "ankylith"],
+		"ace": "tricerock",
+		"team": ["ashenmaw", "tricerock", "ankylith"],
 		"level": 66,
 		"relic_reward": "cinder_amber",
 		"relic_label": "Cinder Amber",
@@ -31,8 +31,8 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 		"role": "rival_vex",
 		"title": "Kindle Isles Rival",
 		"course_name": "Course II · Caldera Flame Skewers",
-		"ace": "pyrodon",
-		"team": ["pyrodon", "tidalyx", "fulgurops"],
+		"ace": "spinosurge",
+		"team": ["aerodactyl", "fulgurops", "spinosurge"],
 		"level": 68,
 		"relic_reward": "tideglass_pearl",
 		"relic_label": "Tideglass Pearl",
@@ -40,12 +40,12 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "prof_ginkgo",
-		"name": "Prof. Ginkgo",
+		"name": "Prof. Von Valencius",
 		"role": "prof_ginkgo",
 		"title": "Paleo-Tech Director",
 		"course_name": "Course III · Ancient Amber Tart",
 		"ace": "gildodon",
-		"team": ["gildodon", "verdalo", "tyrantrum"],
+		"team": ["gildodon", "enhydrug", "spinosurge"],
 		"level": 70,
 		"relic_reward": "amber_heart",
 		"relic_label": "Amber Heart",
@@ -53,12 +53,12 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "warden_glacia",
-		"name": "Warden Glacia",
+		"name": "Warden Cael",
 		"role": "warden_glacia",
-		"title": "Frosthearth Cryo Warden",
+		"title": "Frosthearth Glacier Warden",
 		"course_name": "Course I · Permafrost Berry Broth",
-		"ace": "monsoodon",
-		"team": ["monsoodon", "tidalyx", "thalassor"],
+		"ace": "cryodon",
+		"team": ["cryobreon", "weavile", "cryodon"],
 		"level": 68,
 		"relic_reward": "fernspindle_charm",
 		"relic_label": "Fernspindle Charm",
@@ -66,12 +66,12 @@ const ROTATING_GUEST_POOL: Array[Dictionary] = [
 	},
 	{
 		"id": "warden_volt",
-		"name": "Warden Volt",
+		"name": "Warden Mirei",
 		"role": "warden_volt",
-		"title": "Sparkcrag Storm Warden",
+		"title": "Sparkcrag Volt Warden",
 		"course_name": "Course II · Charged Sap Fritters",
 		"ace": "fulgurops",
-		"team": ["fulgurops", "amberglow", "pyrodon"],
+		"team": ["pteravolt", "ankylith", "fulgurops"],
 		"level": 69,
 		"relic_reward": "leftovers",
 		"relic_label": "Leftovers",
@@ -441,7 +441,7 @@ func challenge_daily_guest(guest_slot: int, do_scene_change: bool = false) -> Di
 	var g: Dictionary = todays_guests[idx]
 	current_course_index = idx
 	var roster: Array[Dictionary] = []
-	for sp_v in (g.get("team", ["pyrodon"]) as Array):
+	for sp_v in (g.get("team", ["ashenmaw"]) as Array):
 		roster.append(GameState.create_creature(str(sp_v), int(g["level"])))
 	var bctx := {
 		"mode": "trainer",

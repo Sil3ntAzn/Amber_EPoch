@@ -89,7 +89,7 @@ func _build_ui() -> void:
 	vbox.add_child(header)
 
 	var title := Label.new()
-	title.text = "PROF. GINKGO'S RESEARCH BOARD"
+	title.text = "PROF. VON VALENCIUS'S RESEARCH BOARD"
 	title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(title, 8, MesozoicUIStyle.COL_AMBER_BRIGHT)
 	header.add_child(title)

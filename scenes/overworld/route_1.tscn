@@ -161,7 +161,7 @@ display_name = "Ranger Mira"
 facing_dir = Vector2(-1, 0)
 sight_range_px = 160.0
 prize_money = 420
-party_roster = Array[Dictionary]([{ "species_id": "finnyx", "level": 6 }, { "species_id": "ankylith", "level": 6 }])
+party_roster = Array[Dictionary]([{ "species_id": "ottebble", "level": 6 }, { "species_id": "ankylith", "level": 6 }])
 intro_lines = Array[String](["Two-creature squad incoming — ready to swap on the fly?"])
 defeated_lines = Array[String](["Nice bench swap! Ochrebasin is just north of this ridge."])
 

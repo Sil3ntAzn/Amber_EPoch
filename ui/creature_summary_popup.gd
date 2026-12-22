@@ -1508,7 +1508,7 @@ func _build_overview_tab(mon: Dictionary) -> void:
 		rev_btn.name = "DnaReverseButton"
 		rev_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		rev_btn.disabled = not can_rev
-		rev_btn.tooltip_text = "Swap Head <-> Body DNA" if can_rev else "Requires a DNA Reverser (or visit Prof. Ginkgo's Lab)"
+		rev_btn.tooltip_text = "Swap Head <-> Body DNA" if can_rev else "Requires a DNA Reverser (or visit Prof. Von Valencius's Lab)"
 		rev_btn.pressed.connect(func() -> void: reverse_active_fusion())
 		fusion_row.add_child(rev_btn)
 

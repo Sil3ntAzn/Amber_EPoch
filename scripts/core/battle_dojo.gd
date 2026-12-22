@@ -12,21 +12,21 @@ signal rematch_completed(opponent_id: String, rewards: Dictionary)
 signal training_bout_prepared(drill_id: String, battle_context: Dictionary)
 
 const WARDEN_ROSTER_SPECIES: Dictionary = {
-	"trial_01_taro":    ["kindlony", "velorix", "pyrodon"],
-	"trial_02_mirei":   ["ankylith", "pteravolt", "tidalyx"],
-	"trial_03_garrick": ["tricerock", "pyrodon", "velorix"],
-	"trial_04_soren":   ["velorix", "tidalyx", "verdalo"],
-	"trial_05_yara":    ["cycylo", "verdalo", "pteravolt"],
-	"trial_06_cael":    ["pteravolt", "spinosurge", "tidalyx"],
-	"trial_07_orin":    ["finnyx", "cryodon", "spinosurge"],
-	"trial_08_draka":   ["ankylith", "spinosurge", "pyrodon"],
+	"trial_01_taro":    ["sapshell", "trilobug", "tricerock"],
+	"trial_02_mirei":   ["pteravolt", "ankylith", "fulgurops"],
+	"trial_03_garrick": ["velorix", "tricerock", "ashenmaw"],
+	"trial_04_soren":   ["sapshell", "tentacruel", "resinmaw"],
+	"trial_05_yara":    ["lutrickle", "nautilore", "monsoodon"],
+	"trial_06_cael":    ["cryobreon", "weavile", "cryodon"],
+	"trial_07_orin":    ["amberglow", "cradily", "cycadwing"],
+	"trial_08_draka":   ["aggron", "haxorus", "spinosurge"],
 }
 
 const EPOCH_COUNCIL_OPPONENTS: Array[Dictionary] = [
 	{
 		"opponent_id": "council_pyra",
 		"display_name": "Councilor Pyra (Triassic)",
-		"species": ["pyrodon", "kindlony", "verdalo"],
+		"species": ["ashenmaw", "volcarona", "torkoal"],
 		"items": ["heat_rock", "scope_lens", "weakness_policy"],
 		"hazard_preset_id": "caldera_vents",
 		"bp_reward": 8,
@@ -35,7 +35,7 @@ const EPOCH_COUNCIL_OPPONENTS: Array[Dictionary] = [
 	{
 		"opponent_id": "council_pelagos",
 		"display_name": "Councilor Pelagos (Jurassic)",
-		"species": ["tidalyx", "finnyx", "verdalo"],
+		"species": ["monsoodon", "nautilore", "lapras"],
 		"items": ["damp_rock", "leftovers", "heavy_duty_boots"],
 		"hazard_preset_id": "storm_conduits",
 		"bp_reward": 8,
@@ -44,7 +44,7 @@ const EPOCH_COUNCIL_OPPONENTS: Array[Dictionary] = [
 	{
 		"opponent_id": "council_sylvan",
 		"display_name": "Councilor Sylvan (Canopy)",
-		"species": ["verdalo", "cycylo", "tidalyx"],
+		"species": ["amberglow", "cradily", "cycadwing"],
 		"items": ["sitrus_berry", "leftovers", "assault_vest"],
 		"hazard_preset_id": "canopy_spores",
 		"bp_reward": 8,
@@ -53,7 +53,7 @@ const EPOCH_COUNCIL_OPPONENTS: Array[Dictionary] = [
 	{
 		"opponent_id": "council_champion_valeria",
 		"display_name": "Epoch Champion Valeria",
-		"species": ["pyrodon", "tidalyx", "verdalo"],
+		"species": ["spinosurge", "cryodon", "tyranitar"],
 		"items": ["focus_sash", "leftovers", "weakness_policy"],
 		"hazard_preset_id": "tectonic_pulses",
 		"bp_reward": 15,
@@ -65,49 +65,49 @@ const EPOCH_COUNCIL_OPPONENTS: Array[Dictionary] = [
 const TRAINING_DRILLS: Dictionary = {
 	"ev_hp": {
 		"display_name": "HP Endurance Spar",
-		"species": ["finnyx", "tidalyx"],
+		"species": ["enhydrug", "lapras"],
 		"bonus_ev_yield": { "hp": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts HP Effort Values (+8 HP EVs per sparring KO).",
 	},
 	"ev_atk": {
 		"display_name": "Primal Power Spar",
-		"species": ["cycylo", "verdalo"],
+		"species": ["spinosurge", "haxorus"],
 		"bonus_ev_yield": { "atk": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts Attack Effort Values (+8 ATK EVs per sparring KO).",
 	},
 	"ev_def": {
 		"display_name": "Basalt Guard Spar",
-		"species": ["cycylo", "verdalo"],
+		"species": ["ankylith", "aggron"],
 		"bonus_ev_yield": { "def": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts Defense Effort Values (+8 DEF EVs per sparring KO).",
 	},
 	"ev_sp_atk": {
 		"display_name": "Amber Surge Spar",
-		"species": ["kindlony", "pyrodon"],
+		"species": ["amberglow", "volcarona"],
 		"bonus_ev_yield": { "sp_atk": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts Sp.Atk Effort Values (+8 SP.ATK EVs per sparring KO).",
 	},
 	"ev_sp_def": {
 		"display_name": "Storm-Glass Ward Spar",
-		"species": ["finnyx", "tidalyx"],
+		"species": ["nautilore", "cradily"],
 		"bonus_ev_yield": { "sp_def": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts Sp.Def Effort Values (+8 SP.DEF EVs per sparring KO).",
 	},
 	"ev_spd": {
 		"display_name": "Velocity Conduit Spar",
-		"species": ["kindlony", "pyrodon"],
+		"species": ["velorix", "aerodactyl"],
 		"bonus_ev_yield": { "spd": 8 },
 		"bonus_exp_multiplier": 1.0,
 		"description": "Boosts Speed Effort Values (+8 SPD EVs per sparring KO).",
 	},
 	"exp_surge": {
 		"display_name": "Holo-EXP Simulation",
-		"species": ["pyrodon", "tidalyx", "verdalo"],
+		"species": ["gildodon", "enhydrug", "spinosurge"],
 		"bonus_ev_yield": {},
 		"bonus_exp_multiplier": 2.25,
 		"description": "High-yield EXP simulation scaled near your current Level Cap.",
@@ -236,7 +236,7 @@ func _build_scaled_roster(entry: Dictionary, target_lv: int) -> Array[Dictionary
 
 	if cat == "warden":
 		var tr_id: String = str(entry.get("trial_id", "trial_01_taro"))
-		species_list = WARDEN_ROSTER_SPECIES.get(tr_id, ["pyrodon", "tidalyx", "verdalo"]) as Array
+		species_list = WARDEN_ROSTER_SPECIES.get(tr_id, ["velorix", "ankylith", "tricerock"]) as Array
 		var t_meta: Dictionary = GameState.get_trial_data(tr_id)
 		var sig_item: String = str(t_meta.get("reward_item_id", "sitrus_berry"))
 		if not sig_item.begins_with("tm_") and not sig_item.is_empty():
@@ -245,10 +245,10 @@ func _build_scaled_roster(entry: Dictionary, target_lv: int) -> Array[Dictionary
 		var rival_base: String = GameState.rival_starter_id if not GameState.rival_starter_id.is_empty() else str(GameState.get_flag("rival_vex_starter", "finnyx"))
 		var evo_map: Dictionary = { "kindlony": "pyrodon", "finnyx": "tidalyx", "cycylo": "verdalo" }
 		var ace: String = str(evo_map.get(rival_base, "tidalyx")) if target_lv >= 16 else rival_base
-		species_list = ["pyrodon", "verdalo", ace]
+		species_list = ["aerodactyl", "fulgurops", ace]
 		items_list = ["heat_rock", "leftovers", "weakness_policy"]
 	elif cat == "superboss":
-		species_list = ["pyrodon", "tidalyx", "verdalo", "pyrodon", "tidalyx", "verdalo"]
+		species_list = ["aerodactyl", "cryodon", "fulgurops", "tyranitar", "spinosurge", "volcarona"]
 		items_list = ["primal_fang", "chrono_capacitor", "resonance_amp", "focus_sash", "leftovers", "amber_heart"]
 	else:
 		for cm in EPOCH_COUNCIL_OPPONENTS:

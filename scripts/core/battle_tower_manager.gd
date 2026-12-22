@@ -390,17 +390,17 @@ func end_tower_run(reason: String = "completed", auto_save: bool = true) -> Dict
 # ==============================================================================
 
 const FACTORY_RENTAL_ARCHETYPES: Array[Dictionary] = [
-	{ "species_id": "pyrodon", "item": "weakness_policy", "is_fused": false, "title": "Caldera Sweeper" },
-	{ "species_id": "tidalyx", "item": "leftovers", "is_fused": false, "title": "Tidal Bulwark" },
-	{ "species_id": "verdalo", "item": "assault_vest", "is_fused": false, "title": "Canopy Bruiser" },
+	{ "species_id": "tricerock", "item": "weakness_policy", "is_fused": false, "title": "Caldera Sweeper" },
+	{ "species_id": "spinosurge", "item": "leftovers", "is_fused": false, "title": "Tidal Bulwark" },
+	{ "species_id": "cycadwing", "item": "assault_vest", "is_fused": false, "title": "Canopy Bruiser" },
 	{ "species_id": "ashenmaw", "item": "focus_sash", "is_fused": false, "title": "Ashfall Striker" },
 	{ "species_id": "fulgurops", "item": "scope_lens", "is_fused": false, "title": "Storm Lancer" },
 	{ "species_id": "monsoodon", "item": "sitrus_berry", "is_fused": false, "title": "Monsoon Tank" },
 	{ "species_id": "gildodon", "item": "leftovers", "is_fused": false, "title": "Gilded Sentinel" },
 	{ "species_id": "resinmaw", "item": "clear_amulet", "is_fused": false, "title": "Resin Juggernaut" },
-	{ "species_id": "pyrodon", "head_id": "pyrodon", "body_id": "tyrantrum", "item": "focus_sash", "is_fused": true, "title": "Pyro-Rex Fusion" },
-	{ "species_id": "tidalyx", "head_id": "tidalyx", "body_id": "aerodactyl", "item": "scope_lens", "is_fused": true, "title": "Aero-Tide Fusion" },
-	{ "species_id": "verdalo", "head_id": "verdalo", "body_id": "scizor", "item": "assault_vest", "is_fused": true, "title": "Steel-Fern Fusion" },
+	{ "species_id": "ashenmaw", "head_id": "ashenmaw", "body_id": "tyranitar", "item": "focus_sash", "is_fused": true, "title": "Magma-Rex Fusion" },
+	{ "species_id": "spinosurge", "head_id": "spinosurge", "body_id": "aerodactyl", "item": "scope_lens", "is_fused": true, "title": "Aero-Tide Fusion" },
+	{ "species_id": "cycadwing", "head_id": "cycadwing", "body_id": "scizor", "item": "assault_vest", "is_fused": true, "title": "Steel-Fern Fusion" },
 	{ "species_id": "fulgurops", "head_id": "fulgurops", "body_id": "metagross", "item": "weakness_policy", "is_fused": true, "title": "Volt-Core Fusion" },
 ]
 
@@ -412,7 +412,7 @@ var _active_factory_context: Dictionary = {}
 
 
 func _build_factory_rental_mon(arch: Dictionary) -> Dictionary:
-	var sp_id: String = str(arch.get("species_id", "pyrodon"))
+	var sp_id: String = str(arch.get("species_id", "ashenmaw"))
 	var mon: Dictionary = GameState.create_creature(sp_id, TOWER_LEVEL)
 	mon["moves"] = GameState.get_default_moves_for_level(sp_id, TOWER_LEVEL)
 	mon["held_item"] = str(arch.get("item", "sitrus_berry"))
@@ -421,7 +421,7 @@ func _build_factory_rental_mon(arch: Dictionary) -> Dictionary:
 	mon["evs"] = { "hp": 84, "atk": 168, "def": 0, "sp_atk": 168, "sp_def": 0, "spd": 90 }
 	if bool(arch.get("is_fused", false)):
 		var h_id: String = str(arch.get("head_id", sp_id))
-		var b_id: String = str(arch.get("body_id", "tyrantrum"))
+		var b_id: String = str(arch.get("body_id", "tyranitar"))
 		mon["is_fused"] = true
 		mon["head_species_id"] = h_id
 		mon["body_species_id"] = b_id
@@ -598,17 +598,18 @@ func end_factory_run(reason: String = "completed", auto_save: bool = false) -> D
 # ==============================================================================
 
 const WARDEN_TOURNAMENT_ROSTER: Array[Dictionary] = [
-	{ "id": "warden_taro", "name": "Warden Taro", "title": "Ochrebasin Fossil-Smith", "ace": "ashenmaw", "team": ["ashenmaw", "pyrodon", "resinmaw"], "postgame": false },
-	{ "id": "warden_moss", "name": "Warden Moss", "title": "Fernhollow Canopy Keeper", "ace": "verdalo", "team": ["verdalo", "cycadwing", "nectaraptor"], "postgame": false },
-	{ "id": "warden_silt", "name": "Warden Silt", "title": "Bogstilt Tide Warden", "ace": "tidalyx", "team": ["tidalyx", "monsoodon", "nautilore"], "postgame": false },
-	{ "id": "warden_volt", "name": "Warden Volt", "title": "Sparkcrag Storm Warden", "ace": "fulgurops", "team": ["fulgurops", "amberglow", "pyrodon"], "postgame": false },
-	{ "id": "warden_cinder", "name": "Warden Cinder", "title": "Ashcradle Magma Warden", "ace": "pyrodon", "team": ["pyrodon", "ashenmaw", "gildodon"], "postgame": false },
-	{ "id": "warden_glacia", "name": "Warden Glacia", "title": "Frosthearth Cryo Warden", "ace": "monsoodon", "team": ["monsoodon", "tidalyx", "thalassor"], "postgame": false },
-	{ "id": "warden_zephyr", "name": "Warden Zephyr", "title": "Drakeperch Sky Warden", "ace": "aerodactyl", "team": ["aerodactyl", "cycadwing", "fulgurops"], "postgame": false },
-	{ "id": "warden_aurelius", "name": "Grand Warden Aurelius", "title": "Geyserwind Elder", "ace": "gildodon", "team": ["gildodon", "pyrodon", "verdalo"], "postgame": false },
-	{ "id": "rival_vex", "name": "Rival Vex", "title": "Kindle Isles Challenger", "ace": "pyrodon", "team": ["pyrodon", "tidalyx", "fulgurops"], "postgame": false },
-	{ "id": "guest_vespera", "name": "Director Vespera", "title": "Post-Game Champion Guest", "ace": "ignisaur", "team": ["ignisaur", "gildodon", "ashenmaw"], "postgame": true },
-	{ "id": "guest_kronos", "name": "Tycoon Kronos", "title": "Battle Tower Champion Guest", "ace": "tyrantrum", "team": ["tyrantrum", "fulgurops", "monsoodon"], "postgame": true },
+	{ "id": "warden_taro", "name": "Warden Taro", "title": "Ochre Basin Basalt Warden", "ace": "tricerock", "team": ["sapshell", "trilobug", "tricerock"], "postgame": false },
+	{ "id": "warden_mirei", "name": "Warden Mirei", "title": "Sparkcrag Volt Warden", "ace": "fulgurops", "team": ["pteravolt", "ankylith", "fulgurops"], "postgame": false },
+	{ "id": "warden_garrick", "name": "Warden Garrick", "title": "Ashcradle Caldera Warden", "ace": "ashenmaw", "team": ["velorix", "tricerock", "ashenmaw"], "postgame": false },
+	{ "id": "warden_soren", "name": "Warden Soren", "title": "Bogstilt Mire Warden", "ace": "resinmaw", "team": ["sapshell", "tentacruel", "resinmaw"], "postgame": false },
+	{ "id": "warden_yara", "name": "Warden Yara", "title": "Tideglass Reef Warden", "ace": "monsoodon", "team": ["lutrickle", "nautilore", "monsoodon"], "postgame": false },
+	{ "id": "warden_cael", "name": "Warden Cael", "title": "Frosthearth Glacier Warden", "ace": "cryodon", "team": ["cryobreon", "weavile", "cryodon"], "postgame": false },
+	{ "id": "warden_orin", "name": "Warden Orin", "title": "Cycad Spire Canopy Warden", "ace": "cycadwing", "team": ["amberglow", "cradily", "cycadwing"], "postgame": false },
+	{ "id": "warden_draka", "name": "Warden Draka", "title": "Drakeperch Apex Warden", "ace": "spinosurge", "team": ["aggron", "haxorus", "spinosurge"], "postgame": false },
+	{ "id": "warden_aurelius", "name": "Grand Warden Aurelius", "title": "Geyserwind Elder", "ace": "gildodon", "team": ["gildodon", "spinosurge", "aerodactyl"], "postgame": false },
+	{ "id": "rival_vex", "name": "Rival Vex", "title": "Kindle Isles Challenger", "ace": "spinosurge", "team": ["aerodactyl", "fulgurops", "spinosurge"], "postgame": false },
+	{ "id": "guest_vespera", "name": "Director Vespera", "title": "Post-Game Champion Guest", "ace": "tyranitar", "team": ["tyranitar", "gildodon", "ashenmaw"], "postgame": true },
+	{ "id": "guest_kronos", "name": "Tycoon Kronos", "title": "Battle Tower Champion Guest", "ace": "haxorus", "team": ["haxorus", "fulgurops", "monsoodon"], "postgame": true },
 ]
 
 var tournament_active: bool = false
@@ -621,13 +622,13 @@ var catch_evolve_roster_log: Array[String] = []
 
 
 const CATCH_EVOLVE_STARTER_POOL: Array[Dictionary] = [
-	{ "id": "ce_taro",    "name": "Warden Taro",    "title": "Basin Seed #2", "starter": "kindlony", "evolved": "pyrodon",    "ace": "pyrodon" },
-	{ "id": "ce_moss",    "name": "Warden Moss",    "title": "Canopy Seed #3", "starter": "cycylo",   "evolved": "verdalo",    "ace": "verdalo" },
-	{ "id": "ce_silt",    "name": "Warden Silt",    "title": "Tidal Seed #4", "starter": "finnyx",   "evolved": "tidalyx",    "ace": "tidalyx" },
-	{ "id": "ce_vex",     "name": "Rival Vex",      "title": "Circuit Seed #5", "starter": "velorix",  "evolved": "ashenmaw",   "ace": "ashenmaw" },
-	{ "id": "ce_volt",    "name": "Warden Volt",    "title": "Storm Seed #6", "starter": "amberglow","evolved": "fulgurops",  "ace": "fulgurops" },
-	{ "id": "ce_cinder",  "name": "Warden Cinder",  "title": "Magma Seed #7", "starter": "tricerock","evolved": "ankylith",   "ace": "ankylith" },
-	{ "id": "ce_glacia",  "name": "Warden Glacia",  "title": "Cryo Seed #8",  "starter": "sapshell", "evolved": "monsoodon",  "ace": "monsoodon" },
+	{ "id": "ce_taro",    "name": "Warden Taro",    "title": "Basalt Seed #2", "starter": "trilobug",  "evolved": "tricerock",  "ace": "tricerock" },
+	{ "id": "ce_mirei",   "name": "Warden Mirei",   "title": "Volt Seed #3",   "starter": "pteravolt", "evolved": "fulgurops",  "ace": "fulgurops" },
+	{ "id": "ce_garrick", "name": "Warden Garrick", "title": "Caldera Seed #4","starter": "velorix",   "evolved": "ashenmaw",   "ace": "ashenmaw" },
+	{ "id": "ce_vex",     "name": "Rival Vex",      "title": "Circuit Seed #5","starter": "ankylith",  "evolved": "spinosurge", "ace": "spinosurge" },
+	{ "id": "ce_soren",   "name": "Warden Soren",   "title": "Mire Seed #6",   "starter": "sapshell",  "evolved": "resinmaw",   "ace": "resinmaw" },
+	{ "id": "ce_yara",    "name": "Warden Yara",    "title": "Reef Seed #7",   "starter": "ottebble",  "evolved": "enhydrug",   "ace": "monsoodon" },
+	{ "id": "ce_cael",    "name": "Warden Cael",    "title": "Glacier Seed #8","starter": "ambree",    "evolved": "cryobreon",  "ace": "cryodon" },
 ]
 
 
@@ -754,7 +755,7 @@ func prepare_warden_tournament_round() -> Dictionary:
 	var opp: Dictionary = tournament_entrants[1]
 	var round_names: Array[String] = ["", "Quarterfinals", "Semifinals", "Grand Finals"]
 	var round_label: String = round_names[clampi(tournament_round, 1, 3)]
-	var team_ids: Array = opp.get("team", ["pyrodon", "tidalyx", "verdalo"]) as Array
+	var team_ids: Array = opp.get("team", ["ashenmaw", "monsoodon", "fulgurops"]) as Array
 	var team_sz: int = 4 if tournament_format == "doubles_2v2" else 3
 	var roster: Array[Dictionary] = []
 	for slot in range(team_sz):

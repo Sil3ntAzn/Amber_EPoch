@@ -3472,7 +3472,7 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		loot_lines.append(alpha_line)
 		msg_parts.append(alpha_line)
 	if is_enemy_stunned_for_catch:
-		msg_parts.append("STUNNED — THROW POKÉBALL [C]!")
+		msg_parts.append("STUNNED — THROW POKÉBALL [T]!")
 	if GameState != null:
 		var pickup_res := AbilityManager.roll_post_battle_pickup(GameState.party)
 		if bool(pickup_res.get("ok", false)):
@@ -3510,14 +3510,14 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 	var use_live_pacing := (DisplayServer.get_name() != "headless") or force_victory_pacing_in_headless
 	if use_live_pacing:
 		if is_enemy_stunned_for_catch:
-			# Let the player clearly see the stunned creature & [C] Stun-Catch window before victory summary pops in!
+			# Let the player clearly see the stunned creature & [T] Stun-Catch window before victory summary pops in!
 			_pending_wild_ko_exp_res = exp_res.duplicate(true)
-			_pending_wild_ko_msg = msg.replace("  STUNNED — THROW POKÉBALL [C]!", "")
+			_pending_wild_ko_msg = msg.replace("  STUNNED — THROW POKÉBALL [T]!", "")
 			_pending_wild_ko_header = v_header
 			_wild_ko_post_stun_pending = true
 			if _victory_panel != null:
 				_victory_panel.visible = false
-			enqueue_battle_toast("STUNNED! Throw a Poké Ball [C] — or press [ESC] to finish!", Color("#1E1710"), Color("#F4A236"), Color("#FFF4D4"), 3.6)
+			enqueue_battle_toast("STUNNED! Throw a Poké Ball [T] — or press [ESC] to finish!", Color("#1E1710"), Color("#F4A236"), Color("#FFF4D4"), 3.6)
 		else:
 			if is_instance_valid(battle_hud):
 				battle_hud.hide_bottom_bar_for_catch_celebration(0.22)
@@ -6002,6 +6002,7 @@ func _on_catch_orb_pressed() -> void:
 		if bool(drop_res.get("dropped", false)):
 			_set_log("Recovered a rare BOOSTER ENERGY from %s!" % enemy_battler.display_name)
 	var was_new_species := bool(res.get("was_new_species", false))
+	var was_new_shiny := bool(res.get("was_new_shiny", false))
 	var dest_str := str(res.get("destination", "party"))
 	_capture_throw_in_progress = false
 	_battle_over = true
@@ -6053,7 +6054,7 @@ func _on_catch_orb_pressed() -> void:
 	if should_animate_capture:
 		var dex_ui := PaleodexNewEntryUI.new()
 		dex_ui.name = "PaleodexNewEntryUI"
-		dex_ui.configure(caught_mon, dest_str, was_new_species, null)
+		dex_ui.configure(caught_mon, dest_str, was_new_species, null, was_new_shiny)
 		active_paleodex_entry_ui = dex_ui
 		dex_ui.flow_completed.connect(func(nick: String) -> void:
 			active_paleodex_entry_ui = null

@@ -207,6 +207,50 @@ func _start_trial_challenge(is_rematch: bool) -> void:
 	_is_busy = false
 
 
+const CANONICAL_WARDEN_ROSTERS: Dictionary = {
+	"trial_01_taro": [
+		{ "species_id": "sapshell",   "level": 10, "nature": "impish" },
+		{ "species_id": "trilobug",   "level": 11, "nature": "adamant" },
+		{ "species_id": "tricerock",  "level": 12, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_02_mirei": [
+		{ "species_id": "pteravolt",  "level": 17, "nature": "timid" },
+		{ "species_id": "ankylith",   "level": 18, "nature": "impish" },
+		{ "species_id": "fulgurops",  "level": 20, "nature": "modest", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_03_garrick": [
+		{ "species_id": "velorix",    "level": 24, "nature": "jolly" },
+		{ "species_id": "tricerock",  "level": 26, "nature": "impish" },
+		{ "species_id": "ashenmaw",   "level": 28, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_04_soren": [
+		{ "species_id": "sapshell",   "level": 32, "nature": "calm" },
+		{ "species_id": "tentacruel", "level": 34, "nature": "timid" },
+		{ "species_id": "resinmaw",   "level": 36, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_05_yara": [
+		{ "species_id": "lutrickle",  "level": 40, "nature": "calm" },
+		{ "species_id": "nautilore",  "level": 42, "nature": "modest" },
+		{ "species_id": "monsoodon",  "level": 44, "nature": "modest", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_06_cael": [
+		{ "species_id": "cryobreon",  "level": 48, "nature": "modest" },
+		{ "species_id": "weavile",    "level": 50, "nature": "jolly" },
+		{ "species_id": "cryodon",    "level": 52, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_07_orin": [
+		{ "species_id": "amberglow",  "level": 56, "nature": "modest" },
+		{ "species_id": "cradily",    "level": 58, "nature": "calm" },
+		{ "species_id": "cycadwing",  "level": 60, "nature": "jolly", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+	"trial_08_draka": [
+		{ "species_id": "aggron",     "level": 64, "nature": "impish" },
+		{ "species_id": "haxorus",    "level": 66, "nature": "jolly" },
+		{ "species_id": "spinosurge", "level": 68, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+	],
+}
+
+
 func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 	var meta := GameState.get_trial_data(trial_id)
 	var canon_id := GameState._resolve_canonical_trial_id(trial_id)
@@ -214,30 +258,20 @@ func build_warden_battle_context(is_rematch: bool = false) -> Dictionary:
 	var roster: Array[Dictionary] = []
 
 	var diff_lv_offset: int = 0 if is_rematch else DifficultyManager.get_warden_level_offset()
-	if not warden_roster.is_empty():
-		for spec in warden_roster:
-			var sp_id := str(spec.get("species_id", "verdalo")).to_lower()
-			var base_lv := scale_lv if is_rematch else int(spec.get("level", scale_lv))
-			var lv := clampi(base_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
-			var mon := GameState.create_creature(sp_id, lv, str(spec.get("nature", "adamant")))
-			mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
-			if spec.has("held_item"):
-				mon["held_item"] = str(spec["held_item"])
-			if DifficultyManager.is_hard_mode():
-				DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if bool(spec.get("is_boss_ace", false)) else "balanced")
-			roster.append(mon)
-	else:
-		var m1_lv := clampi(maxi(10, scale_lv - 2) + diff_lv_offset, 5, GameState.MAX_LEVEL)
-		var m2_lv := clampi(scale_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
-		var m1 := GameState.create_creature("cycylo", m1_lv, "impish")
-		m1["moves"] = GameState.get_default_moves_for_level("cycylo", m1_lv)
-		var m2 := GameState.create_creature("verdalo", m2_lv, "adamant")
-		m2["moves"] = GameState.get_default_moves_for_level("verdalo", m2_lv)
-		m2["held_item"] = "sitrus_berry"
+	var effective_specs: Array = warden_roster
+	if effective_specs.is_empty():
+		effective_specs = CANONICAL_WARDEN_ROSTERS.get(canon_id, CANONICAL_WARDEN_ROSTERS["trial_01_taro"]) as Array
+	for spec in effective_specs:
+		var sp_id := str(spec.get("species_id", "tricerock")).to_lower()
+		var base_lv := scale_lv if is_rematch else int(spec.get("level", scale_lv))
+		var lv := clampi(base_lv + diff_lv_offset, 5, GameState.MAX_LEVEL)
+		var mon := GameState.create_creature(sp_id, lv, str(spec.get("nature", "adamant")))
+		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
+		if spec.has("held_item"):
+			mon["held_item"] = str(spec["held_item"])
 		if DifficultyManager.is_hard_mode():
-			DifficultyManager.apply_hard_mode_ev_spread(m1, "balanced")
-			DifficultyManager.apply_hard_mode_ev_spread(m2, "physical")
-		roster = [m1, m2]
+			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if bool(spec.get("is_boss_ace", false)) else "balanced")
+		roster.append(mon)
 
 	var is_taro_trial := (canon_id == "trial_01_taro")
 	var ctx: Dictionary = {

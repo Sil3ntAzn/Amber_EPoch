@@ -185,7 +185,7 @@ func set_mode(new_mode: String) -> bool:
 	if clean == "tricore":
 		if not GameState.is_tricore_splicer_unlocked():
 			if is_instance_valid(_status_lbl):
-				_status_lbl.text = "🔒 TRI-CORE LOCKED (%d/%d Stabilizer Shards — Visit Prof. Ginkgo at Splice Port!)" % [
+				_status_lbl.text = "🔒 TRI-CORE LOCKED (%d/%d Stabilizer Shards — Visit Prof. Von Valencius at Splice Port!)" % [
 					GameState.get_tricore_shard_count(),
 					GameState.TRICORE_SHARDS_REQUIRED,
 				]

@@ -22,8 +22,8 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 		"reward_credits": 1450,
 		"reward_berry": "amber_sitrus_berry",
 		"roster": [
-			{ "species_id": "kindlony", "level": 18, "held_item": "charred_relic" },
-			{ "species_id": "finnyx",   "level": 18, "held_item": "damp_amber_shard" },
+			{ "species_id": "ashenmaw", "level": 18, "held_item": "charred_relic" },
+			{ "species_id": "ottebble", "level": 18, "held_item": "damp_amber_shard" },
 		],
 		"blurb": "Want a fast 2v2 Doubles exhibition in the Sparring Ring? Winners take ₽1,450 and an Amber-Sitrus Berry!",
 	},
@@ -36,7 +36,7 @@ const DAILY_CHALLENGER_POOL: Array[Dictionary] = [
 		"reward_berry": "lum_amber_berry",
 		"roster": [
 			{ "species_id": "velorix",  "level": 16, "held_item": "oran_sap_berry" },
-			{ "species_id": "cycylo",   "level": 17, "held_item": "swift_salac_berry" },
+			{ "species_id": "sapshell", "level": 17, "held_item": "swift_salac_berry" },
 		],
 		"blurb": "Testing a crisp 1v1 Singles build! Beat my squad for ₽950 and a Lum-Amber Berry.",
 	},

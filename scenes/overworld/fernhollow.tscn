@@ -258,7 +258,7 @@ npc_name = "FIELD STATION SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["PROF. GINKGO VON VALENCIUS'S FIELD STATION — Northern Botanical Annex, Paleodex Sync & Fossil Restoration."] }
+dialogue_by_act = { 1: ["PROF. VON VALENCIUS'S FIELD STATION — Northern Botanical Annex, Paleodex Sync & Fossil Restoration."] }
 
 [node name="FernhollowPlayerHouse" parent="YSortEntities" instance=ExtResource("player_house_prefab")]
 position = Vector2(144, 476)

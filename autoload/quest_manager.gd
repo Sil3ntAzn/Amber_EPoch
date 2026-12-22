@@ -33,7 +33,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 1,
 		"landmark_id": "basalt_haven_fuse_crucible",
 		"scene_path": "res://scenes/landmarks/BasaltHaven_FuseCrucible.tscn",
-		"summary": "Defend Prof. Ginkgo's Fuse Crucible from Team Talon's raid and stabilize the first Fusion Anomaly alongside Rival Vex.",
+		"summary": "Defend Prof. Von Valencius's Fuse Crucible from Team Talon's raid and stabilize the first Fusion Anomaly alongside Rival Vex.",
 		"objectives": [
 			"Intercept Team Talon Grunts attempting to steal the Ancient Spark Core.",
 			"Team up with Rival Vex (Stage 1/2) to drive back Talon's vanguard.",
@@ -167,7 +167,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 2,
 		"landmark_id": "hearthstone_mess_hall",
 		"scene_path": "res://scenes/pois/HearthstoneMessHall.tscn",
-		"summary": "Challenge rotating Wardens, Rival Vex, and Prof. Ginkgo at the Hearthstone Mess Hall in daily multi-course rematch gauntlets.",
+		"summary": "Challenge rotating Wardens, Rival Vex, and Prof. Von Valencius at the Hearthstone Mess Hall in daily multi-course rematch gauntlets.",
 		"objectives": [
 			"Clear a Daily Multi-Course Rematch Gauntlet at the Hearthstone Mess Hall.",
 		],

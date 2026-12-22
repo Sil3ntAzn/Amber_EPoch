@@ -136,7 +136,7 @@ display_name = "Pyro Ace Cole"
 facing_dir = Vector2(0, -1)
 sight_range_px = 148.0
 prize_money = 1100
-party_roster = Array[Dictionary]([{ "species_id": "pyrodon", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
+party_roster = Array[Dictionary]([{ "species_id": "ashenmaw", "level": 20 }, { "species_id": "tricerock", "level": 22 }])
 intro_lines = Array[String](["Shatter the volcanic basalt walls with your Sonic Breaker to reach Admin Korr's relay!"])
 defeated_lines = Array[String](["Heat's rising! Be ready for Korr's Tectonic Substitute tactics."])
 

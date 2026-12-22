@@ -20,7 +20,12 @@ const TOWN_BIOME_AMBIENT_MAP: Dictionary = {
 	"amberlink_hub":        "amb_mountain_wind",
 	"frosthearth":          "amb_mountain_wind",
 	"drakeperch":           "amb_mountain_wind",
+	"drakeperch_summit":    "amb_summit_wind",
+	"kpg_central_spire":    "amb_summit_wind",
 	"geyserwind_hall":      "amb_mountain_wind",
+	"stormcrest_highlands": "amb_mountain_wind",
+	"storm_glass_lattice":  "amb_mountain_wind",
+	"caldera_flats":        "amb_magma_cavern",
 	"bogstilt":             "amb_marsh_crickets",
 	"cycad_spire":          "amb_marsh_crickets",
 	"route_rest_mirewatch": "amb_marsh_crickets",
@@ -66,6 +71,14 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 			_populate_cycad_spire(zone)
 		"drakeperch":
 			_populate_drakeperch(zone)
+		"drakeperch_summit", "kpg_central_spire":
+			_add_superboss_npc(zone, "SuperbossLanceNPC", "lance", Vector2(416.0, 196.0))
+		"stormcrest_highlands", "storm_glass_lattice":
+			_add_legendary_shrine_portal(zone, "PortalSparkcragSanctum", "sparkcrag_sanctum", "SPARKCRAG SANCTUM (VOLCARONA)",
+				"res://scenes/landmarks/SparkcragSanctum.tscn", Vector2(528.0, 368.0), "", Color("#FF8E3C"), Color("#FFE082"))
+		"caldera_flats":
+			_add_legendary_shrine_portal(zone, "PortalObsidianOssuary", "obsidian_ossuary", "OBSIDIAN OSSUARY (SPIRITOMB)",
+				"res://scenes/pois/ObsidianOssuary.tscn", Vector2(528.0, 412.0), "", Color("#A866FF"), Color("#5CE8C8"))
 		"rimwatch_camp":
 			_populate_rimwatch_camp(zone)
 		"geyserwind_hall":
@@ -127,6 +140,8 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 		"apex_trial_2_cleared",
 		PackedStringArray(["Von Valencius Field Station", "Med-Bay", "Battle Dojo", "Basalt Wheelworks", "Fernhollow Scout Lodge", "Twin River Bridges"]))
 	_add_sky_gliders(zone, "seabird", 2)
+	_add_legendary_shrine_portal(zone, "PortalAmberPreserve", "amber_preserve_sanctuary", "AMBER PRESERVE (SHINY HAXORUS)",
+		"res://scenes/pois/AmberPreserveSanctuary.tscn", Vector2(520.0, 240.0), "", Color("#48D87C"), Color("#FFD868"))
 
 
 static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
@@ -161,6 +176,8 @@ static func _populate_basalt_haven(zone: OverworldZone2D) -> void:
 		"apex_trial_1_cleared",
 		PackedStringArray(["Von Valencius Lab", "Player's House", "Rival Vex's House", "Village Cottages", "Fishing Pier"]))
 	_add_sky_gliders(zone, "seabird", 2)
+	_add_legendary_shrine_portal(zone, "PortalGildedAnomaly", "gilded_anomaly_outskirts", "GILDED TRAIL (STATIC SHINY)",
+		"res://scenes/pois/GildedAnomalyOutskirts.tscn", Vector2(108.0, 296.0), "", Color("#FFD254"), Color("#FFF2B8"))
 
 
 static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
@@ -197,6 +214,7 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 		"apex_trial_1_cleared",
 		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_superboss_npc(zone, "SuperbossStevenNPC", "steven", Vector2(288.0, 384.0))
 
 
 static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
@@ -293,6 +311,8 @@ static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
 		"apex_trial_3_cleared",
 		PackedStringArray(["West Canal Arcade", "Amber-Wave Radio Tower", "Central Conduit Fountain", "East Skyrail Ferry", "Trial 3 Arena", "Med-Bay & Tech Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 3)
+	_add_legendary_shrine_portal(zone, "PortalKindleMuseum", "kindle_museum", "KINDLE MUSEUM & VOLO SANCTUM",
+		"res://scenes/pois/KindleMuseum.tscn", Vector2(480.0, 224.0), "", Color("#E6B84C"), Color("#63E2FF"))
 
 
 static func _populate_ashcradle(zone: OverworldZone2D) -> void:
@@ -330,6 +350,7 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 		"apex_trial_3_cleared",
 		PackedStringArray(["NW Caldera Arena", "Lavaridge Herb Apothecary", "Hot-Spring Med-Bay & Bath", "Central Forge Anvil", "East Ember Smith"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_superboss_npc(zone, "SuperbossAshNPC", "ash", Vector2(400.0, 268.0))
 
 
 static func _populate_bogstilt(zone: OverworldZone2D) -> void:
@@ -422,6 +443,8 @@ static func _populate_tideglass_cove(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalKyogre", "shrine_tideglass_kyogre", "TIDEGLASS ABYSSAL SEA-CAVE",
 		"res://overworld/sanctuaries/shrine_tideglass_kyogre.tscn", Vector2(336.0, 152.0), "abyssal_tide_orb", Color("#26C8F0"), Color("#42F5C8"))
+	_add_legendary_shrine_portal(zone, "PortalCynthiaVilla", "cynthia_villa", "CYNTHIA'S SEASIDE VILLA",
+		"res://scenes/pois/CynthiaVilla.tscn", Vector2(276.0, 176.0), "", Color("#F4B840"), Color("#78DCFF"))
 
 
 static func _populate_frosthearth(zone: OverworldZone2D) -> void:
@@ -494,6 +517,7 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 		"apex_trial_7_cleared",
 		PackedStringArray(["NE Canopy Arena", "NW Fuse Crucible", "Mother-Cycad Hub", "East Relic Deck", "Suspended Treehouses"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
+	_add_superboss_npc(zone, "SuperbossNNPC", "n", Vector2(432.0, 228.0))
 
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
@@ -531,6 +555,7 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalRayquaza", "shrine_drakeperch_rayquaza", "DRAKEPERCH SKY-SPINE PILLAR",
 		"res://overworld/sanctuaries/shrine_drakeperch_rayquaza.tscn", Vector2(316.0, 224.0), "storm_glass_prism", Color("#4CE89A"), Color("#F4B840"))
+	_add_superboss_npc(zone, "SuperbossBlueNPC", "blue", Vector2(560.0, 240.0))
 
 
 static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
@@ -596,6 +621,7 @@ static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_legendary_shrine_portal(zone, "ShrinePortalGroudon", "shrine_worldhearth_groudon", "WORLDHEARTH MAGMA VAULT",
 		"res://overworld/sanctuaries/shrine_worldhearth_groudon.tscn", Vector2(344.0, 212.0), "molten_core", Color("#FF6A28"), Color("#FFD25A"))
+	_add_superboss_npc(zone, "SuperbossRedNPC", "red", Vector2(384.0, 260.0))
 
 
 static func _populate_splice_port(zone: OverworldZone2D) -> void:
@@ -851,6 +877,23 @@ static func _add_legendary_shrine_portal(
 	sh.secondary_color = secondary
 	zone.ysort_entities.add_child(sh)
 	return sh
+
+
+static func _add_superboss_npc(
+	zone: OverworldZone2D,
+	node_name: String,
+	trainer_key: String,
+	pos: Vector2
+) -> OverworldSuperbossNPC:
+	var existing := zone.ysort_entities.get_node_or_null(node_name)
+	if existing is OverworldSuperbossNPC:
+		return existing as OverworldSuperbossNPC
+	var sb := OverworldSuperbossNPC.new()
+	sb.name = node_name
+	sb.trainer_key = trainer_key
+	sb.position = pos
+	zone.ysort_entities.add_child(sb)
+	return sb
 
 
 static func _add_sky_gliders(zone: OverworldZone2D, kind: String, count: int) -> SkyGliderAmbient:

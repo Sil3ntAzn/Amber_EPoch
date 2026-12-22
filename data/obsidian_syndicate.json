@@ -320,17 +320,17 @@
       "accent_color": "#FFD464"
     },
     "ginkgo": {
-      "display_name": "PROF. GINKGO",
+      "display_name": "PROF. VON VALENCIUS",
       "title_tag": "FIELD RADIO · BASALT LAB",
       "overworld_sheet": "res://assets/characters/bw2/professor_walk.png",
-      "portrait": "res://assets/characters/main_characters/portraits/professor.png",
+      "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
       "accent_color": "#78F2A8"
     },
     "ginkgo_radio": {
-      "display_name": "PROF. GINKGO (RADIO)",
+      "display_name": "PROF. VON VALENCIUS (RADIO)",
       "title_tag": "FIELD RADIO · WORLDHEARTH OBSERVATORY",
       "overworld_sheet": "res://assets/characters/bw2/professor_walk.png",
-      "portrait": "res://assets/characters/main_characters/portraits/professor.png",
+      "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
       "accent_color": "#63E2FF"
     },
     "warden_taro": {
@@ -530,7 +530,7 @@
       "pre_battle": [
         { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
         { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
         { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
       ],
       "battle_quips": {
@@ -546,7 +546,7 @@
       ],
       "quotes": {
         "pre_battle": [
-          "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!",
+          "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!",
           "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!"
         ],
         "mid_battle_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
@@ -642,7 +642,7 @@
       "kael_intro_dialogue": [
         { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
         { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Ginkgo wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
         { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
       ],
       "phase2_destabilize_dialogue": [
@@ -659,12 +659,12 @@
     "postgame_ginkgo_radio": {
       "story_id": "fractured_sky",
       "banner_title": "SKY ANOMALY — THE FRACTURED SKY",
-      "banner_subtitle": "Meet Prof. Ginkgo at Worldhearth Observatory",
+      "banner_subtitle": "Meet Prof. Von Valencius at Worldhearth Observatory",
       "dialogue": [
-        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
-        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
-        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
-        { "speaker": "PROF. GINKGO (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." }
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." }
       ]
     }
   }

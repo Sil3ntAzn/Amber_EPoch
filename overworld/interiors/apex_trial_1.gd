@@ -261,13 +261,13 @@ func _populate_preset_contents() -> void:
 	warden_taro.trial_id = TRIAL_1_ID
 	warden_taro.required_previous_trial_id = ""
 	warden_taro.warden_roster = [
-		{ "species_id": "sapshell", "level": 10, "nature": "impish" },
-		{ "species_id": "trilobug", "level": 11, "nature": "adamant" },
-		{ "species_id": "pyrodon",  "level": 12, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
+		{ "species_id": "sapshell",  "level": 10, "nature": "impish" },
+		{ "species_id": "trilobug",  "level": 11, "nature": "adamant" },
+		{ "species_id": "tricerock", "level": 12, "nature": "adamant", "held_item": "sitrus_berry", "is_boss_ace": true },
 	]
 	warden_taro.pre_battle_lines = PackedStringArray([
 		"You raised the tectonic quarry bridges and stood firm against every tremor—steady hands, challenger.",
-		"I am Warden Taro of Ochre Basin's Quarry! Face my Pyrodon's Primal Awakening and claim the Basalt Emblem!",
+		"I am Warden Taro of Ochre Basin's Quarry! Face my Tricerock's Primal Awakening and claim the Basalt Emblem!",
 	])
 	warden_taro.victory_lines = PackedStringArray([
 		"What a roar! The Basalt Emblem, TM01 Rock Slide, and the Sonic Breaker are yours—your name now stands on our Trial Statues!",

@@ -143,7 +143,7 @@
       "aliases": ["ranger", "veteran", "duelist", "elite_scout"]
     },
     "professor": {
-      "display_name": "Professor Ginkgo / Von Valencius",
+      "display_name": "Professor Von Valencius",
       "overworld_sprite_frames": "res://assets/characters/bw2/professor_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/valencius_portrait.png",

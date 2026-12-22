@@ -358,17 +358,13 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 	}
 	var ace_species: String = str(evo_map.get(rival_base, "tidalyx"))
 
-	# Revived Fossil Counterpart matching a complementary era element
-	var fossil_counterpart: String = "verdalo" if ace_species == "pyrodon" else ("pyrodon" if ace_species == "tidalyx" else "tidalyx")
-	var third_pillar: String = "tidalyx" if (ace_species != "tidalyx" and fossil_counterpart != "tidalyx") else ("verdalo" if ace_species != "verdalo" else "pyrodon")
-
 	var specs: Array[Dictionary] = [
-		{ "species": third_pillar,       "level": 76, "item": "focus_sash" },
-		{ "species": "pyrodon",          "level": 76, "item": "heat_rock" },
-		{ "species": "tidalyx",          "level": 77, "item": "leftovers" },
-		{ "species": "verdalo",          "level": 77, "item": "assault_vest" },
-		{ "species": fossil_counterpart, "level": 78, "item": "primal_fang" }, # High-level revived Fossil counterpart
-		{ "species": ace_species,        "level": 80, "item": "amber_heart" }, # Evolved Rival Starter w/ Primal Awakening catalyst
+		{ "species": "aerodactyl",  "level": 76, "item": "focus_sash" },
+		{ "species": "cryodon",     "level": 76, "item": "assault_vest" },
+		{ "species": "fulgurops",   "level": 77, "item": "scope_lens" },
+		{ "species": "tyranitar",   "level": 77, "item": "leftovers" },
+		{ "species": "spinosurge",  "level": 78, "item": "primal_fang" }, # High-level revived Apex Dinosaur
+		{ "species": ace_species,   "level": 80, "item": "amber_heart" }, # Evolved Rival Counter-Starter w/ Primal Awakening catalyst
 	]
 
 	var roster: Array[Dictionary] = []

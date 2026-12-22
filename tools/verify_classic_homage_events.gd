@@ -314,7 +314,7 @@ func _test_sleeping_snorlax() -> bool:
 	ok = ok and _check(GameState.has_amber_flute and not fl.visible, "Picking up Amber Flute sets has_amber_flute")
 	var wake := sn.interact(null, "accept")
 	var spay: Dictionary = wake.get("payload", {}) as Dictionary
-	ok = ok and _check(bool(wake.get("woke_snorlax", false)) and bool(wake.get("woke_chonk", false)) and str(spay.get("species_id", "")) == "chonk_2_0" and int(spay.get("level", 0)) == 35 and str(spay.get("held_item", "")) == "sweet_strawberry", "Amber Flute wakes Chonk 2.0 Lv.35 holding Sweet Strawberry")
+	ok = ok and _check(bool(wake.get("woke_snorlax", false)) and bool(wake.get("woke_chonk", false)) and str(spay.get("species_id", "")) == "chonk_2_0" and int(spay.get("level", 0)) == sn.encounter_level and str(spay.get("held_item", "")) == "sweet_strawberry", "Amber Flute wakes Chonk 2.0 Lv.%d holding Sweet Strawberry" % sn.encounter_level)
 
 	GameState.resolve_battle_exit("catch", spay, false)
 	ok = ok and _check(GameState.sleeping_snorlax_resolved and not sn.visible, "Resolving Chonk 2.0 roadblock hides it")

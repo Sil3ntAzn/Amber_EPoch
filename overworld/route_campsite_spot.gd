@@ -45,35 +45,38 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
 
-	# 1. Warm campfire rest: restore party HP & status + subtle friendship boost
+	# 1. Warm campfire rest (respects shared GameState.camp_rest_cooldown_sec to prevent heal/bond spam!)
 	var healed_count: int = 0
-	for i in range(GameState.party.size()):
-		var mon: Dictionary = GameState.party[i]
-		if bool(mon.get("is_egg", false)):
-			continue
-		var max_hp := maxi(1, int(mon.get("max_hp", 1)))
-		var cur_hp := int(mon.get("hp", 0))
-		if full_heal_on_rest:
-			if cur_hp < max_hp or not str(mon.get("status", "")).is_empty():
-				healed_count += 1
-			mon["hp"] = max_hp
-			mon["status"] = ""
+	var rest_on_cooldown: bool = GameState.camp_rest_cooldown_sec > 0.0
+	if not rest_on_cooldown:
+		for i in range(GameState.party.size()):
+			var mon: Dictionary = GameState.party[i]
+			if bool(mon.get("is_egg", false)):
+				continue
+			var max_hp := maxi(1, int(mon.get("max_hp", 1)))
+			var cur_hp := int(mon.get("hp", 0))
+			if full_heal_on_rest:
+				if cur_hp < max_hp or not str(mon.get("status", "")).is_empty():
+					healed_count += 1
+				mon["hp"] = max_hp
+				mon["status"] = ""
+			else:
+				var target_hp := mini(max_hp, cur_hp + maxi(1, int(ceil(float(max_hp) * 0.65))))
+				if target_hp > cur_hp:
+					healed_count += 1
+				mon["hp"] = target_hp
+				mon["status"] = ""
+
+		if friendship_rest_bonus > 0 and not GameState.party.is_empty():
+			GameState.add_party_friendship(friendship_rest_bonus, false)
+		GameState.camp_rest_cooldown_sec = GameState.CAMP_REST_COOLDOWN_DURATION
+		GameState.party_healed.emit()
+		GameState.party_changed.emit()
+
+		if AudioManager != null:
+			AudioManager.play_jingle("heal")
 		else:
-			var target_hp := mini(max_hp, cur_hp + maxi(1, int(ceil(float(max_hp) * 0.65))))
-			if target_hp > cur_hp:
-				healed_count += 1
-			mon["hp"] = target_hp
-			mon["status"] = ""
-
-	if friendship_rest_bonus > 0 and not GameState.party.is_empty():
-		GameState.add_party_friendship(friendship_rest_bonus, false)
-	GameState.party_healed.emit()
-	GameState.party_changed.emit()
-
-	if AudioManager != null:
-		AudioManager.play_jingle("heal")
-	else:
-		BattleSFX.play_cue("heal", self)
+			BattleSFX.play_cue("heal", self)
 
 	var lead_fr: int = int(GameState.party[0].get("friendship", 70)) if not GameState.party.is_empty() else 70
 	campsite_rested.emit(campsite_id, healed_count, lead_fr)
@@ -88,6 +91,8 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 		launched_ui.name = "RouteCampsiteBondingUI"
 		add_child(launched_ui)
 		active_camp_ui = launched_ui
+		if rest_on_cooldown and launched_ui.has_method("_set_status"):
+			launched_ui.call("_set_status", "Your party already rested recently (%ds left — win battles to refresh rest!)." % int(ceil(GameState.camp_rest_cooldown_sec)))
 		camp_ui_opened.emit(launched_ui)
 		launched_ui.camp_closed.connect(func() -> void:
 			if is_instance_valid(_locked_player):
@@ -100,6 +105,7 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 		"ok": true,
 		"campsite_id": campsite_id,
 		"healed_count": healed_count,
+		"rest_on_cooldown": rest_on_cooldown,
 		"lead_friendship": lead_fr,
 		"camp_ui": launched_ui,
 	}

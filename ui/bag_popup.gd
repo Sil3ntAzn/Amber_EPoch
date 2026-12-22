@@ -1126,7 +1126,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"id": fid, "name": str(meta.get("display_name", fid)), "qty": fqty, "qty_str": "x%d" % fqty,
 					"category": "FOSSIL (%s)" % str(meta.get("era", "Triassic")).to_upper(), "kind": "fossil",
 					"price": 0, "effect_short": "REVIVE AT LAB",
-					"desc": "%s Revive at Prof. Ginkgo's Paleo-Research Lab." % str(meta.get("lore_blurb", "")),
+					"desc": "%s Revive at Prof. Von Valencius's Paleo-Research Lab." % str(meta.get("lore_blurb", "")),
 					"tint": Color("#D6B472"), "can_use": false, "can_give": false,
 				})
 			var warm_rock_qty := int(GameState.bag.get("slightly_warm_rock", 0))

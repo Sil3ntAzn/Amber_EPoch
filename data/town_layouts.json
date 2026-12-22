@@ -15,7 +15,7 @@
       "buildings": [
         { "prefab": "PlayerHouse.tscn", "title": "PLAYER'S HOUSE", "pos": [156, 396], "interior": "res://scenes/interiors/player_house_f1_interior.tscn", "sign": "Player's House — Rest upstairs or chat with Mom anytime." },
         { "prefab": "RivalHouse.tscn", "title": "RIVAL VEX'S HOUSE", "pos": [644, 396], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Rival Vex's House — Training notes and battle gear clutter the desk." },
-        { "prefab": "GinkgoLab.tscn", "title": "PROF. GINKGO'S LAB", "pos": [400, 152], "interior": "res://overworld/valencius_lab_interior.tscn", "sign": "Prof. Ginkgo's Paleo-Lab — Starter Showcase & Fossil Research." },
+        { "prefab": "GinkgoLab.tscn", "title": "PROF. VON VALENCIUS'S LAB", "pos": [400, 152], "interior": "res://overworld/valencius_lab_interior.tscn", "sign": "Prof. Von Valencius's Paleo-Lab — Starter Showcase & Fossil Research." },
         { "prefab": "MedBay.tscn", "title": "FERNHOLLOW MED-BAY", "pos": [224, 196], "interior": "res://overworld/interiors/med_bay_interior.tscn", "sign": "Fernhollow Med-Bay — Free Partner Restoration & Quest Board." },
         { "prefab": "RouteCampfireCabin.tscn", "title": "KINDLE CAMPFIRE OVERLOOK", "pos": [624, 468], "interior": "res://overworld/interiors/residence_workshop_interior.tscn", "sign": "Kindle Campfire Overlook — Warm coastal overlook for stew & bonding." }
       ]

@@ -87,13 +87,13 @@
       ],
       "dialogue": [
         {
-          "speaker": "PROF. GINKGO",
+          "speaker": "PROF. VON VALENCIUS",
           "subtitle": "PALEO-RADIO TRANSMISSION",
           "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
           "text": "Scout, come in! Our Drakeperch telemetry just spiked — twin crimson and sapphire jet-shadows are diving right past the Sky Altar!"
         },
         {
-          "speaker": "PROF. GINKGO",
+          "speaker": "PROF. VON VALENCIUS",
           "subtitle": "PALEO-RADIO TRANSMISSION",
           "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
           "text": "That's Latios and Latias! I'm syncing their harmonic trails to your Kindle Map Roamer Radar right now!"
@@ -228,13 +228,13 @@
       "camera_shake_px": 2.0,
       "dialogue": [
         {
-          "speaker": "PROF. GINKGO",
+          "speaker": "PROF. VON VALENCIUS",
           "subtitle": "PALEODEX 100 MILESTONE",
           "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
           "text": "100 Paleodex entries recorded — remarkable! Take this OLD AMBER CHART. It guided me straight to this hidden cycad glade behind Fernhollow..."
         },
         {
-          "speaker": "PROF. GINKGO",
+          "speaker": "PROF. VON VALENCIUS",
           "subtitle": "FERNHOLLOW CLEARING",
           "portrait": "res://assets/characters/bw2/portraits/valencius_portrait.png",
           "text": "Wait — hold still! Behind that giant cycad frond... it's Mew! Look at it giggle before blinking off into the island canopy!"

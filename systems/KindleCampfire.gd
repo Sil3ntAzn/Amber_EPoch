@@ -598,9 +598,9 @@ func pet_creature(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 		return { "ok": false, "reason": "is_egg" }
 
 	var actor := _select_actor_for_party_index(idx)
-	var new_fr: int = GameState.add_creature_friendship(idx, 12, auto_save)
 	var sp_id: String = str(mon.get("species_id", "kindlony"))
 	var m_name: String = str(mon.get("display_name", sp_id.capitalize()))
+	var pet_cd: float = GameState.get_camp_bond_cooldown("pet", mon) if GameState != null else 0.0
 	if AudioManager != null:
 		AudioManager.play_cue("camp_pet_heart", true, -1.0)
 		AudioManager.play_partner_cry(mon, 1.08)
@@ -610,7 +610,17 @@ func pet_creature(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 		actor.react_pet()
 	if is_instance_valid(_hearts_fx_node):
 		var heart_pos := actor.get_heart_spawn_world_pos() if is_instance_valid(actor) else Vector2(192.0, 118.0)
-		_hearts_fx_node.spawn_hearts(heart_pos, 4, Color("#FF6B9E"))
+		_hearts_fx_node.spawn_hearts(heart_pos, 2 if pet_cd > 0.0 else 4, Color("#FF6B9E"))
+
+	if pet_cd > 0.0:
+		var cur_fr: int = int(mon.get("friendship", 70))
+		_set_status("%s is already happily beaming! Battle or explore before earning more Pet bond (%ds)." % [m_name, int(ceil(pet_cd))])
+		_refresh_labels()
+		return { "ok": false, "reason": "cooldown", "cooldown_sec": int(ceil(pet_cd)), "action": "pet", "party_index": idx, "friendship": cur_fr, "evolution": { "evolved": false } }
+
+	var new_fr: int = GameState.add_creature_friendship(idx, 8, auto_save)
+	if GameState != null:
+		GameState.start_camp_bond_cooldown("pet", mon)
 
 	var evo := check_party_friendship_evolution(idx, auto_save)
 	if bool(evo.get("evolved", false)):
@@ -636,9 +646,9 @@ func toss_toy(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 		return { "ok": false, "reason": "is_egg" }
 
 	var actor := _select_actor_for_party_index(idx)
-	var new_fr: int = GameState.add_creature_friendship(idx, 15, auto_save)
 	var sp_id: String = str(mon.get("species_id", "kindlony"))
 	var m_name: String = str(mon.get("display_name", sp_id.capitalize()))
+	var toy_cd: float = GameState.get_camp_bond_cooldown("toy", mon) if GameState != null else 0.0
 
 	var actor_pos := actor.position if is_instance_valid(actor) else Vector2(148.0, 154.0)
 	var land_pos := CampCreatureAI._clamp_to_clearing(actor_pos + Vector2(24.0 if actor_pos.x < 192.0 else -24.0, 8.0))
@@ -660,7 +670,17 @@ func toss_toy(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 
 	if is_instance_valid(_hearts_fx_node):
 		var toy_heart_pos := actor.get_heart_spawn_world_pos() if is_instance_valid(actor) else (land_pos + Vector2(0.0, -28.0))
-		_hearts_fx_node.spawn_hearts(toy_heart_pos, 4, Color("#FFD25A"))
+		_hearts_fx_node.spawn_hearts(toy_heart_pos, 2 if toy_cd > 0.0 else 4, Color("#FFD25A"))
+
+	if toy_cd > 0.0:
+		var cur_fr: int = int(mon.get("friendship", 70))
+		_set_status("%s already played fetch! Win battles or explore before earning more Toy bond (%ds)." % [m_name, int(ceil(toy_cd))])
+		_refresh_labels()
+		return { "ok": false, "reason": "cooldown", "cooldown_sec": int(ceil(toy_cd)), "action": "toss_toy", "party_index": idx, "friendship": cur_fr, "evolution": { "evolved": false } }
+
+	var new_fr: int = GameState.add_creature_friendship(idx, 10, auto_save)
+	if GameState != null:
+		GameState.start_camp_bond_cooldown("toy", mon)
 
 	var evo := check_party_friendship_evolution(idx, auto_save)
 	if bool(evo.get("evolved", false)):
@@ -669,7 +689,7 @@ func toss_toy(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 		friendship_evolution_triggered.emit(idx, str(evo["from_species"]), str(evo["to_species"]))
 		_set_status("PLAYTIME EVOLUTION! %s evolved into %s!" % [m_name, str(evo["to_species"]).capitalize()])
 	else:
-		_set_status("Tossed the Amber Toy! %s dashed over joyfully (+15 Friendship -> %d/255)." % [m_name, new_fr])
+		_set_status("Tossed the Amber Toy! %s dashed over joyfully (+10 Friendship -> %d/255)." % [m_name, new_fr])
 
 	bonding_action_performed.emit("toss_toy", idx, new_fr)
 	_refresh_labels()
@@ -678,9 +698,20 @@ func toss_toy(party_idx: int = -1, auto_save: bool = false) -> Dictionary:
 
 func rest_party(auto_save: bool = false) -> Dictionary:
 	_clear_tossed_toy(0.14)
+	var sel_idx := _get_selected_party_index()
+	if GameState != null and GameState.camp_rest_cooldown_sec > 0.0:
+		var rem_r := int(ceil(GameState.camp_rest_cooldown_sec))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.5)
+		_set_status("Your party already rested by the fire! Win battles or wait %ds (Med-Bays are always open!)." % rem_r)
+		_refresh_labels()
+		var cur_fr_r: int = int(GameState.party[sel_idx].get("friendship", 70)) if sel_idx < GameState.party.size() else 70
+		return { "ok": false, "reason": "cooldown", "cooldown_sec": rem_r, "action": "rest", "friendship": cur_fr_r, "healed_all": false }
+
 	if GameState != null:
 		GameState.heal_full_party(false)
-		GameState.add_party_friendship(8, auto_save)
+		GameState.add_party_friendship(5, auto_save)
+		GameState.camp_rest_cooldown_sec = GameState.CAMP_REST_COOLDOWN_DURATION
 	_fire_boost_t = 0.45
 	if AudioManager != null:
 		AudioManager.play_cue("camp_pet_heart", true, -1.0)
@@ -690,9 +721,8 @@ func rest_party(auto_save: bool = false) -> Dictionary:
 			act.react_pet()
 			if is_instance_valid(_hearts_fx_node):
 				_hearts_fx_node.spawn_hearts(act.get_heart_spawn_world_pos(), 3, Color("#FFAA5C"))
-	var sel_idx := _get_selected_party_index()
 	var new_fr: int = int(GameState.party[sel_idx].get("friendship", 70)) if (GameState != null and sel_idx < GameState.party.size()) else 70
-	_set_status("Your party rested warmly by the fire! Full HP restored & +8 Bond to all!")
+	_set_status("Your party rested warmly by the fire! Full HP restored & +5 Bond to all!")
 	bonding_action_performed.emit("rest", sel_idx, new_fr)
 	_refresh_labels()
 	return { "ok": true, "action": "rest", "friendship": new_fr, "healed_all": true }
@@ -721,6 +751,12 @@ func _clear_tossed_toy(fade_sec: float = 0.14) -> void:
 
 func open_stew_cooking_loop() -> void:
 	if stew_phase != StewPhase.NONE:
+		return
+	if GameState != null and GameState.camp_stew_cooldown_sec > 0.0:
+		var rem_s := int(ceil(GameState.camp_stew_cooldown_sec))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.5)
+		_set_status("Your party is still full from their last Paleo-Stew! Win battles or wait %ds before cooking again." % rem_s)
 		return
 	_clear_tossed_toy(0.14)
 	stew_phase = StewPhase.PICK_INGREDIENTS
@@ -874,7 +910,14 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 		_stew_overlay.visible = false
 	_restore_radar_after_stir()
 
-	# Consume selected bag ingredients (or default cleanly to Wild Fern & Ember-Berry!)
+	if GameState != null and GameState.camp_stew_cooldown_sec > 0.0:
+		var rem_sc := int(ceil(GameState.camp_stew_cooldown_sec))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.5)
+		_set_status("Your party is still full from their last Paleo-Stew! Win battles or wait %ds before cooking again." % rem_sc)
+		return { "ok": false, "reason": "cooldown", "cooldown_sec": rem_sc, "action": "cook_stew", "healed_all": false }
+
+	# Consume selected bag ingredients (real ingredients unlock 15-min EXP/Fossil/Apex Overworld Buffs!)
 	var used_names: PackedStringArray = PackedStringArray()
 	for iid in ingredients:
 		if int(GameState.bag.get(iid, 0)) > 0:
@@ -882,25 +925,31 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 			if int(GameState.bag[iid]) <= 0:
 				GameState.bag.erase(iid)
 			used_names.append(iid.replace("_", " ").capitalize())
-	var ing_label := ", ".join(used_names) if not used_names.is_empty() else "Wild Fern & Ember-Berry"
+	var used_real_ingredients: bool = not used_names.is_empty()
+	var ing_label := ", ".join(used_names) if used_real_ingredients else "Wild Fern Broth (No Berries)"
 
-	var buff_id := _resolve_stew_buff_id(ingredients)
+	var buff_id := _resolve_stew_buff_id(ingredients) if used_real_ingredients else ""
 	var recipe: Dictionary = STEW_RECIPES.get(buff_id, STEW_RECIPES["exp_boost"]) as Dictionary
-	var stew_name := str(recipe["stew_name"])
-	var quality := "MASTERWORK" if sweet_hits >= 3 else ("HEARTY" if sweet_hits >= 2 else "HOMESTYLE")
-	var fr_gain := 22 if sweet_hits >= 3 else 20
+	var stew_name := str(recipe["stew_name"]) if used_real_ingredients else "Campfire Wild Broth"
+	var quality := "MASTERWORK" if (used_real_ingredients and sweet_hits >= 3) else ("HEARTY" if (used_real_ingredients and sweet_hits >= 2) else "HOMESTYLE")
+	var fr_gain := (20 if sweet_hits >= 3 else 18) if used_real_ingredients else 18
 
-	# Heal 100% HP & status, grant +20/+22 Friendship to all, apply 15-min overworld buff!
+	# Apply fullness cooldown so stew cannot be spammed back-to-back!
+	if GameState != null:
+		GameState.camp_stew_cooldown_sec = GameState.CAMP_STEW_COOLDOWN_DURATION
+	# Heal HP & status, grant once-per-meal Friendship, and apply 15-min buff ONLY when real ingredients were used!
 	GameState.heal_full_party(false)
 	GameState.add_party_friendship(fr_gain, false)
-	var buff_data := GameState.apply_stew_buff(
-		buff_id,
-		stew_name,
-		STEW_BUFF_DURATION_SEC,
-		float(recipe["multiplier"]),
-		str(recipe["label"]),
-		false
-	)
+	var buff_data: Dictionary = {}
+	if used_real_ingredients:
+		buff_data = GameState.apply_stew_buff(
+			buff_id,
+			stew_name,
+			STEW_BUFF_DURATION_SEC,
+			float(recipe["multiplier"]),
+			str(recipe["label"]),
+			false
+		)
 	_stew_steam_boost_t = 3.2
 	_fire_boost_t = 0.55
 
@@ -927,9 +976,14 @@ func _complete_stew_dish(ingredients: Array[String], sweet_hits: int, auto_save:
 		if not GameState.party.is_empty():
 			AudioManager.play_partner_cry(GameState.party[0], 1.08)
 
-	_set_status("Served %s %s (%s)! Full HP & +%d Bond + 15m %s!" % [
-		quality, stew_name, ing_label, fr_gain, str(recipe["label"])
-	])
+	if used_real_ingredients:
+		_set_status("Served %s %s (%s)! Full HP & +%d Bond + 15m %s!" % [
+			quality, stew_name, ing_label, fr_gain, str(recipe["label"])
+		])
+	else:
+		_set_status("Served %s! Restored HP & +%d Bond — gather Berries/Honey for 15m Overworld Buffs!" % [
+			stew_name, fr_gain
+		])
 	var lead_fr: int = int(GameState.party[0].get("friendship", 70)) if not GameState.party.is_empty() else 70
 	stew_cooked.emit(stew_name, buff_id, quality)
 	bonding_action_performed.emit("cook_stew", -1, lead_fr)

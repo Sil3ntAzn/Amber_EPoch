@@ -101,6 +101,7 @@ static func restore_party_preserving_pokerus(scene_path: String = "", respawn_po
 			saved_pkrs.append({})
 
 	GameState.heal_full_party(false)
+	GameState.camp_rest_cooldown_sec = 0.0
 
 	# Restore any PP dictionaries & explicitly guarantee Pokérus fields remain untouched
 	for i in range(GameState.party.size()):

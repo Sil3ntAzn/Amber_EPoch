@@ -109,7 +109,7 @@ const MISSION_CATALOG: Dictionary = {
 		"id": "ancient_infusion",
 		"title": "Ancient Infusion",
 		"category": "RESEARCH",
-		"description": "Revive a Fossil with a Primal or Tech Held Relic at Prof. Ginkgo's Lab.",
+		"description": "Revive a Fossil with a Primal or Tech Held Relic at Prof. Von Valencius's Lab.",
 		"hint": "HINT: Visit Prof. Von Valencius's Lab in Basalt Haven and use the Fossil Revival Matrix while attaching a Held Relic.",
 		"progress_label": "Infused Fossil Revived",
 		"target": 1,

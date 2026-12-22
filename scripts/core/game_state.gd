@@ -2209,7 +2209,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"old_amber_chart": {
 		"display_name": "Old Amber Chart",
 		"flag": "has_old_amber_chart",
-		"desc": "Prof. Ginkgo's weathered field map pinpointing Fernhollow Clearing — a hidden cycad sanctuary frequented by the mythical Mew.",
+		"desc": "Prof. Von Valencius's weathered field map pinpointing Fernhollow Clearing — a hidden cycad sanctuary frequented by the mythical Mew.",
 	},
 	"grand_accord_crown": {
 		"display_name": "Grand Accord Crown",
@@ -2282,7 +2282,7 @@ const RESEARCH_MILESTONES: Array[Dictionary] = [
 		"id": "bounty_revive_3_fossils",
 		"category": "bounty",
 		"title": "Revival Matrix Pioneer",
-		"description": "Revive 3 ancient fossils at Prof. Ginkgo's Revival Matrix.",
+		"description": "Revive 3 ancient fossils at Prof. Von Valencius's Revival Matrix.",
 		"target": 3,
 		"reward_currency": 2000,
 		"reward_bp": 0,
@@ -2375,11 +2375,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R1 -> Basalt Haven"],
-		"facilities": ["LAB", "MED", "CAMP", "HOUSES"],
-		"facility_list": ["Prof. Ginkgo's Lab", "Med-Bay", "Kindle Campfire Overlook", "Player & Rival Houses"],
+		"facilities": ["LAB", "MED", "CAMP", "HOUSES", "PRESERVE"],
+		"facility_list": ["Prof. Von Valencius's Field Station", "Med-Bay & Battle Dojo", "Basalt Wheelworks", "Amber Preserve Gate (Shiny Haxorus)", "Kindle Campfire Overlook"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Coastal starter town housing Player's House, Rival Vex's House, Prof. Ginkgo's Lab, Med-Bay & Kindle Campfire overlook.",
+		"description": "Twin-bank river town housing Field Station, Med-Bay, Battle Dojo, Basalt Wheelworks & eastern trail gate to Amber Preserve Sanctuary (Lv. 60 Shiny Haxorus).",
 	},
 	{
 		"zone_id": "basalt_haven",
@@ -2402,11 +2402,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": ["tideglass_cove"],
 		"shortcut_ids": [],
 		"route_tags": ["R1", "R2", "FERRY -> Tideglass Cove"],
-		"facilities": ["FERRY", "SMITHY", "MART", "MED", "BOX", "CHEF"],
-		"facility_list": ["Harbor Ferry Dock", "Apricorn Pokeball Smithy", "Med-Bay & AmberBox", "Harbor Mart & Stew Cottages"],
+		"facilities": ["LAB", "HOME", "RIVAL", "SHINY", "FERRY"],
+		"facility_list": ["Prof. Von Valencius's Lab", "Player's & Rival Vex's Houses", "Village Cottages & Fishing Pier", "Gilded Anomaly Trail Gate (Static Shiny)", "North Arch -> Route 1 (Chonk 2.0)"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Major southwest coastal hub with Ferry Dock, Apricorn Pokeball Smithy, Mart, Med-Bay, AmberBox & Stew Chef cottages.",
+		"description": "Peaceful coastal starter village featuring Prof. Von Valencius's Lab, Player's & Rival Vex's Houses, unique cottages & the western Gilded Trail gate to a guaranteed Static Shiny.",
 	},
 	{
 		"zone_id": "ochrebasin",
@@ -2429,11 +2429,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R2", "R3 (Amber Spine)"],
-		"facilities": ["TRIAL", "EXCAVATION", "MED", "FOSSILS", "MART", "BOARD"],
-		"facility_list": ["Basalt Stadium (Trial I)", "Paleo-Excavation Guildhouse", "Med-Bay & Tech-Mart", "Fossil Appraiser's House", "Research Quest Board"],
+		"facilities": ["TRIAL", "EXCAVATION", "MED", "FOSSILS", "SMITHY", "STEVEN"],
+		"facility_list": ["Basalt Stadium (Trial I)", "Paleo-Excavation Guildhouse", "Champion Steven Stone (Lv. 76-79)", "Chonk 2.0 Quarry & Oasis Berry Stall", "Apricorn Smithy, Med-Bay & Tech-Mart"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "The primary Paleo-Tech crossroads of the Mesozoic Basin, hosting Warden Taro's Basalt Stadium (Trial I), Paleo-Excavation Guildhouse, Med-Bay & Fossil Appraiser.",
+		"description": "Primary Paleo-Tech crossroads hosting Warden Taro's Basalt Stadium (Trial I), Excavation Guildhouse, Apricorn Smithy, Chonk 2.0 & Hoenn Champion Steven Stone.",
 	},
 	{
 		"zone_id": "sparkcrag",
@@ -2483,11 +2483,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": ["rimwatch_camp"],
 		"route_tags": ["R4", "R5", "PASS -> Rimwatch"],
-		"facilities": ["TRIAL", "MED", "TUTOR", "SPRINGS"],
-		"facility_list": ["Caldera Arena (Trial III)", "Hot-Spring Med-Bay", "Ember Smith Move Tutor", "Foothill Cottages"],
+		"facilities": ["TRIAL", "MED", "TUTOR", "SPRINGS", "ASH"],
+		"facility_list": ["Caldera Arena (Trial III)", "World Monarch Ash (Lv. 80-84)", "Hot-Spring Med-Bay & Mineral Bath", "Lavaridge Herb Apothecary & Ember Smith"],
 		"legendary_id": "ignition_fossil",
 		"legendary_required_flag": "act1_korr_relay_cleared",
-		"description": "Inner west volcanic foothills home to Warden Garrick's Caldera Arena (Trial III), Hot-Spring Med-Bay & the Ember Smith Move Tutor.",
+		"description": "Volcanic forge town hosting Warden Garrick's Caldera Arena (Trial III), Hot-Spring Med-Bay, Ember Smith & World Monarch Ash on the central forge island.",
 	},
 	# --- Act II (Jurassic Expanse — North & East Ring) ---
 	{
@@ -2538,11 +2538,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": ["basalt_haven"],
 		"shortcut_ids": [],
 		"route_tags": ["R7", "R8", "FERRY -> Basalt Haven"],
-		"facilities": ["TRIAL", "DOJO", "MUSEUM", "MART", "MED", "FERRY"],
-		"facility_list": ["Reef Arena (Trial V)", "Battle Dojo", "Trophy / Maritime Museum", "Harbor Mart & Med-Bay", "Ferry Dock -> Basalt Haven"],
+		"facilities": ["TRIAL", "DOJO", "CYNTHIA", "ALDER", "GYARADOS", "FERRY"],
+		"facility_list": ["Reef Arena (Trial V) & Kyogre Sea-Cave", "Cynthia's Seaside Villa (Lv. 75-78)", "Alder's Beach Cottage & Red Gyarados Lagoon", "Battle Dojo, Maritime Museum & Harbor Mart", "Ferry Dock -> Basalt Haven & Preserve Boatman"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Major northeast coastal city hosting the Reef Arena (Trial V), Battle Dojo, Trophy Room / Maritime Museum, Harbor Mart & Med-Bay.",
+		"description": "Major northeast coastal harbor hosting Reef Arena (Trial V), Cynthia's Seaside Villa, Alder's Beach Cottage, Red Gyarados Lagoon, Kyogre Shrine & Battle Dojo.",
 	},
 	{
 		"zone_id": "frosthearth",
@@ -2593,11 +2593,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R8", "R9 -> Drakeperch", "Canopy Rest"],
-		"facilities": ["TRIAL", "CRUCIBLE", "RELICS", "MED"],
-		"facility_list": ["Canopy Arena (Trial VII)", "Fuse Crucible Splicer Lab", "Rare Relic Trader", "Canopy Treehouses"],
+		"facilities": ["TRIAL", "CRUCIBLE", "RELICS", "N"],
+		"facility_list": ["Canopy Arena (Trial VII)", "Natural Harmonia N (Lv. 77-80)", "Fuse Crucible Splicer Lab", "Rare Relic Trader & Suspended Treehouses"],
 		"legendary_id": "conduit_fossil",
 		"legendary_required_flag": "act2_hub_lockdown_cleared",
-		"description": "East canopy jungle settlement with Canopy Arena (Trial VII), Fuse Crucible / Resonance Splicer Lab, Treehouse Residences & Rare Relic Trader.",
+		"description": "Spiral canopy skybridge village featuring Canopy Arena (Trial VII), Fuse Crucible Splicer Lab, Rare Relic Trader & Natural Harmonia N on the upper overlook.",
 	},
 	{
 		"zone_id": "drakeperch",
@@ -2620,11 +2620,11 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R9", "R10 -> Rimwatch Camp"],
-		"facilities": ["TRIAL", "LODGE", "MART", "MED"],
-		"facility_list": ["Apex Arena (Trial VIII)", "Veteran Trainer Lodge", "Drakeperch Elite Mart", "Citadel Med-Bay"],
+		"facilities": ["TRIAL", "COLOSSEUM", "BLUE", "SHRINE", "MART"],
+		"facility_list": ["Apex Arena (Trial VIII) & Rayquaza Pillar", "Apex Battle Colosseum & Champion Blue (Lv. 76-79)", "Veteran Trainer Lodge & Elite Mart", "Citadel Med-Bay"],
 		"legendary_id": "extinction_fossil",
 		"legendary_required_flag": "act3_spire_breached",
-		"description": "Major southeast citadel city atop volcanic cliffs: Apex Arena (Trial VIII), Veteran Trainer Lodge, Elite Mart & Med-Bay.",
+		"description": "Fortified twin-arena citadel hosting Apex Arena (Trial VIII), Apex Battle Colosseum, Kanto Champion Blue, Rayquaza Sky-Spine Pillar & Elite Mart.",
 	},
 	{
 		"zone_id": "rimwatch_camp",
@@ -2674,11 +2674,65 @@ const WORLD_MAP_NODES: Array[Dictionary] = [
 		"ferry_ids": [],
 		"shortcut_ids": [],
 		"route_tags": ["R11 (Worldhearth Ascent)"],
-		"facilities": ["LEAGUE", "ACCORD", "SHRINE"],
-		"facility_list": ["Apex League Chamber", "The Accord Sanctum", "Summit Healing Shrine"],
+		"facilities": ["LEAGUE", "ACCORD", "SHRINE", "RED"],
+		"facility_list": ["Apex League Chamber & Epoch Council", "PKMN Trainer Red (Lv. 80-88)", "Worldhearth Magma Vault (Groudon)", "The Accord Sanctum & Summit Healing Shrine"],
 		"legendary_id": "",
 		"legendary_required_flag": "",
-		"description": "Volcanic summit crowning the Apex League Chamber, The Accord Sanctum & summit Healing Shrine.",
+		"description": "Volcanic imperial colonnade crowning the Apex League Chamber, Groudon Magma Vault, Accord Sanctum & Living Legend PKMN Trainer Red.",
+	},
+	{
+		"zone_id": "amberlink_hub",
+		"region_id": "mesozoic_basin",
+		"display_name": "Amberlink Hub",
+		"short_label": "AMBERLINK HUB",
+		"subtitle": "Twin-Canal Skyrail & Broadcast Metropolis",
+		"node_kind": "major_city",
+		"act": 2,
+		"era": "Jurassic",
+		"map_pos": Vector2(0.55, 0.35),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/amberlink_hub.tscn",
+		"fast_travel_spawn_id": "AmberlinkHubSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "",
+		"arena_name": "AMBER ARCADE",
+		"connected_ids": ["ashcradle", "frosthearth", "tideglass_cove"],
+		"skybridge_ids": [],
+		"ferry_ids": ["splice_port"],
+		"shortcut_ids": [],
+		"route_tags": ["SKYRAIL", "FERRY -> Splice Port"],
+		"facilities": ["ARCADE", "RADIO", "MUSEUM", "VOLO", "MED", "MART"],
+		"facility_list": ["The Amber Arcade & Commerce Towers", "Amber-Wave Radio Tower", "Kindle Museum Portal (Wielder Volo & Relics)", "East Skyrail Ferry & Med-Bay"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "Twin-canal Jurassic metropolis linking The Amber Arcade, Amber-Wave Radio Tower, Skyrail Ferry & walk-in portal to Kindle Museum (Relic Antiquarian & Wielder Volo).",
+	},
+	{
+		"zone_id": "drakeperch_summit",
+		"region_id": "mesozoic_basin",
+		"display_name": "Drakeperch Pinnacle",
+		"short_label": "PINNACLE",
+		"subtitle": "Battle Tower, Dojo & Dragon Master Peak",
+		"node_kind": "endgame_hub",
+		"act": 3,
+		"era": "Cretaceous",
+		"map_pos": Vector2(0.89, 0.59),
+		"label_anchor": "S",
+		"scene_path": "res://scenes/overworld/drakeperch_summit.tscn",
+		"fast_travel_spawn_id": "CentralSpireSpawn",
+		"can_fast_travel": true,
+		"linked_trial_id": "",
+		"arena_name": "BATTLE TOWER",
+		"connected_ids": ["drakeperch"],
+		"skybridge_ids": ["drakeperch"],
+		"ferry_ids": [],
+		"shortcut_ids": [],
+		"route_tags": ["PINNACLE ASCENT"],
+		"facilities": ["TOWER", "DOJO", "LANCE", "MED", "MART"],
+		"facility_list": ["Paleo Battle Tower & Battle Dojo", "Dragon Master Lance (Lv. 76-80)", "Summit Med-Bay & Tech-Mart"],
+		"legendary_id": "",
+		"legendary_required_flag": "",
+		"description": "High-altitude dragon spire housing the Paleo Battle Tower, Battle Dojo & Johto Champion Dragon Master Lance.",
 	},
 	# --- Post-Game Second Region: The Fusion Archipelago (7 Islands, Lv. 65-95) ---
 	{
@@ -3302,7 +3356,7 @@ var caught_static_apexes: Dictionary = {} # species_id -> true once captured as 
 var defeated_corrupted_rift_bosses: Dictionary = {} # shadow_lugia / shadow_ho_oh / primal_dialga -> true once defeated in Corrupted Rift
 var syndicate_story_step: int = 0 # Obsidian Syndicate Acts 1-3 main villain progression (0..6)
 var rift_capacitor_shattered: bool = false # Set true after Worldhearth Caldera Rift-Capacitor sky-breach cutscene -> unlocks fractured_sky radio breadcrumb
-var ginkgo_postgame_radio_seen: bool = false # Set true after Prof. Ginkgo's post-credits field-radio call directing player to WorldhearthObservatory.tscn
+var ginkgo_postgame_radio_seen: bool = false # Set true after Prof. Von Valencius's post-credits field-radio call directing player to WorldhearthObservatory.tscn
 var side_story_progress: Dictionary = {
 	"fractured_sky": 0,
 	"echoes_of_the_accord": 0,
@@ -3369,6 +3423,13 @@ var missions: Dictionary = {
 	"progress": {},
 }
 var tea_held_item_buff_timer: float = 0.0
+var camp_rest_cooldown_sec: float = 0.0
+var camp_stew_cooldown_sec: float = 0.0
+var camp_bond_cooldowns: Dictionary = {} # "pet:<key>" | "toy:<key>" -> remaining seconds
+const CAMP_REST_COOLDOWN_DURATION: float = 180.0
+const CAMP_STEW_COOLDOWN_DURATION: float = 240.0
+const CAMP_BOND_COOLDOWN_DURATION: float = 180.0
+const CAMP_BATTLE_WIN_COOLDOWN_REDUCTION: float = 90.0
 var registered_key_item: String = ""
 var is_pause_menu_open: bool = false
 var tea_berry_growth_charges: int = 0
@@ -3497,6 +3558,7 @@ func _process(delta: float) -> void:
 	playtime_seconds += delta
 	if tea_held_item_buff_timer > 0.0:
 		tea_held_item_buff_timer = maxf(0.0, tea_held_item_buff_timer - delta)
+	tick_campfire_cooldowns(delta)
 	if not active_stew_buff.is_empty():
 		var rem_stew: float = maxf(0.0, float(active_stew_buff.get("remaining_sec", 0.0)) - delta)
 		if rem_stew <= 0.0:
@@ -5227,6 +5289,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 	safari_preserve_state = { "active": false, "orbs_left": 0, "steps_left": 0, "biome_id": "triassic_fernlands", "caught_species": [], "encounters_seen": 0 }
 	secret_base_data.clear()
 	active_stew_buff.clear()
+	reset_campfire_cooldowns()
 	difficulty_mode = "STANDARD"
 	soft_level_caps_enabled = false
 	minimal_grinding_enabled = TrainerSettings.minimal_grinding_enabled if TrainerSettings != null else false
@@ -9981,7 +10044,10 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 			"granted_cosmic_meteorite": false,
 			"granted_legendary_items": [],
 		}
-	var was_new_species := not is_species_caught(str(mon.get("species_id", "")))
+	var cap_sp_pre := str(mon.get("species_id", "")).strip_edges().to_lower()
+	var is_mon_shiny := bool(mon.get("is_shiny", mon.get("shiny", false)))
+	var was_new_species := not is_species_caught(cap_sp_pre)
+	var was_new_shiny := is_mon_shiny and not bool(get_paleodex_entry(cap_sp_pre).get("shiny", false))
 	var destination: String = ""
 	var idx: int = -1
 
@@ -10011,9 +10077,54 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 		"destination": destination,
 		"index": idx,
 		"was_new_species": was_new_species,
+		"was_new_shiny": was_new_shiny,
 		"granted_cosmic_meteorite": granted_meteorite,
 		"granted_legendary_items": granted_legendary_items,
 	}
+
+
+func _get_camp_creature_key(mon: Dictionary) -> String:
+	var uid := str(mon.get("uid", "")).strip_edges()
+	if not uid.is_empty():
+		return uid
+	return "%s_%d" % [str(mon.get("species_id", "mon")).to_lower(), int(mon.get("level", 1))]
+
+
+func get_camp_bond_cooldown(action_id: String, mon: Dictionary) -> float:
+	var k := "%s:%s" % [action_id.strip_edges().to_lower(), _get_camp_creature_key(mon)]
+	return maxf(0.0, float(camp_bond_cooldowns.get(k, 0.0)))
+
+
+func start_camp_bond_cooldown(action_id: String, mon: Dictionary, duration_sec: float = CAMP_BOND_COOLDOWN_DURATION) -> void:
+	var k := "%s:%s" % [action_id.strip_edges().to_lower(), _get_camp_creature_key(mon)]
+	camp_bond_cooldowns[k] = maxf(1.0, duration_sec)
+
+
+func tick_campfire_cooldowns(delta: float) -> void:
+	if camp_rest_cooldown_sec > 0.0:
+		camp_rest_cooldown_sec = maxf(0.0, camp_rest_cooldown_sec - delta)
+	if camp_stew_cooldown_sec > 0.0:
+		camp_stew_cooldown_sec = maxf(0.0, camp_stew_cooldown_sec - delta)
+	if not camp_bond_cooldowns.is_empty():
+		var expired: Array[String] = []
+		for raw_k in camp_bond_cooldowns.keys():
+			var rem: float = maxf(0.0, float(camp_bond_cooldowns[raw_k]) - delta)
+			if rem <= 0.0:
+				expired.append(str(raw_k))
+			else:
+				camp_bond_cooldowns[raw_k] = rem
+		for ek in expired:
+			camp_bond_cooldowns.erase(ek)
+
+
+func reduce_campfire_cooldowns_on_battle_win(amount_sec: float = CAMP_BATTLE_WIN_COOLDOWN_REDUCTION) -> void:
+	tick_campfire_cooldowns(amount_sec)
+
+
+func reset_campfire_cooldowns() -> void:
+	camp_rest_cooldown_sec = 0.0
+	camp_stew_cooldown_sec = 0.0
+	camp_bond_cooldowns.clear()
 
 
 func deposit_party_member(party_index: int, auto_save: bool = true) -> bool:
@@ -13737,6 +13848,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 
 	# 3. Syndicate story event / boss battle flag completion & Tri-Core Stabilizer Shards
 	if did_win and not bool(battle_context.get("no_story_side_effects", false)):
+		reduce_campfire_cooldowns_on_battle_win()
 		var was_birch_rescue_cleared_before := bool(get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
 		var ev_flag := str(battle_context.get("event_flag_to_set", "")).strip_edges()
 		if not ev_flag.is_empty():
@@ -16104,7 +16216,7 @@ func get_active_story_marker() -> Dictionary:
 		return {
 			"zone_id": "fernhollow",
 			"title": "CLAIM YOUR PARTNER",
-			"detail": "Visit Prof. Ginkgo's Paleo-Research Lab in Fernhollow to select your starter.",
+			"detail": "Visit Prof. Von Valencius's Paleo-Research Lab in Fernhollow to select your starter.",
 		}
 	if not is_trial_cleared("trial_01_taro"):
 		return {
