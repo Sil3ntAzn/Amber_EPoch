@@ -2726,18 +2726,36 @@ func add_primal_charge(base_amount: float) -> float:
 	return primal_charge
 
 
+func can_mega_evolve() -> bool:
+	if is_primal_awakened or state == State.FAINT or hp <= 0:
+		return false
+	return not LegendaryFormManager.check_prml_transform(self).is_empty()
+
+
 func can_primal_awaken() -> bool:
-	return not is_primal_awakened and primal_charge >= PRIMAL_MAX_CHARGE and state != State.FAINT and hp > 0
+	if is_primal_awakened or state == State.FAINT or hp <= 0:
+		return false
+	return primal_charge >= PRIMAL_MAX_CHARGE or can_mega_evolve()
 
 
 func activate_primal_awakening() -> bool:
 	if not can_primal_awaken():
 		return false
+	var mega_form := LegendaryFormManager.check_prml_transform(self)
+	var is_mega := not mega_form.is_empty()
 	is_primal_awakened = true
 	primal_charge = PRIMAL_MAX_CHARGE
 	primal_charge_changed.emit(primal_charge, true)
 	primal_awakened.emit(self)
-	_emit_callout("⚡ PRIMAL AWAKENING! (x1.25)", Color(1.0, 0.78, 0.24), Vector2(0, -20))
+	if is_mega:
+		var fid := str(mega_form.get("form_id", "")).strip_edges().to_lower()
+		var fname := str(mega_form.get("display_name", "MEGA FORM")).to_upper()
+		if fid == "necrozma_ultra":
+			_emit_callout("★ ULTRA BURST!", Color(1.0, 0.90, 0.34), Vector2(0, -22))
+		else:
+			_emit_callout("★ MEGA EVOLUTION!", Color(0.34, 1.0, 0.66), Vector2(0, -22))
+	else:
+		_emit_callout("⚡ PRIMAL AWAKENING! (x1.25)", Color(1.0, 0.78, 0.24), Vector2(0, -20))
 	return true
 
 

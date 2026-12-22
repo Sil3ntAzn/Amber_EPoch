@@ -704,7 +704,8 @@
         "sp_def": 100,
         "spd": 115
       },
-      "sprite_path": "res://assets/sprites/rayquaza_mega.png",
+      "sprite_path": "res://assets/sprites/battlers/rayquaza_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/rayquaza_mega.png",
       "signature_move_swap": {},
       "weather_id": "delta_stream",
       "vfx_color": "#44F090",

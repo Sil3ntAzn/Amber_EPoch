@@ -342,7 +342,8 @@ func apply_creature_visual(creature_dict: Dictionary) -> Dictionary:
 			typed_arr.append(str(rt))
 		var is_boss_mon := bool(creature_dict.get("is_triple_fused", false)) or bool(creature_dict.get("is_alpha", false))
 		var inferred_mode := SpriteIdleAnimator.classify_motion_mode(creature_dict)
-		var sr_sp_key := SpriteRegistry.resolve_creature_key(creature_dict)
+		var fid_vis := str(creature_dict.get("current_form_id", "")).strip_edges().to_lower()
+		var sr_sp_key := fid_vis if (not fid_vis.is_empty() and (LegendaryFormManager.has_form(fid_vis) or DeoxysFormDB.FORM_ORDER.has(fid_vis))) else SpriteRegistry.resolve_creature_key(creature_dict)
 		pixel_idle_animator.setup_for_creature(typed_arr, is_boss_mon, inferred_mode, is_shiny, sr_sp_key if not sr_sp_key.is_empty() else sp_id)
 		_uses_external_shader = true
 		if is_primal_awakened:

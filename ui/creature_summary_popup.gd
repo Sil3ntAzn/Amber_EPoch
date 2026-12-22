@@ -1819,6 +1819,46 @@ func _build_moveset_tab(mon: Dictionary) -> void:
 		_style_label(sub_lbl, FONT_SZ_BODY, MesozoicUIStyle.COL_MUTED_SAND, false)
 		cvb.add_child(sub_lbl)
 
+	# Rayquaza Mega Evolution Helper Banner / One-Click Dragon Ascent Tutor (supports legacy saves!)
+	var sp_clean := str(mon.get("species_id", "")).strip_edges().to_lower()
+	if sp_clean == "rayquaza":
+		var knows_da := false
+		for raw_m in known:
+			if str(raw_m).strip_edges().to_lower() == "dragon_ascent":
+				knows_da = true
+				break
+		if knows_da:
+			var mega_pill := PanelContainer.new()
+			mega_pill.name = "RayquazaMegaReadyPill"
+			mega_pill.add_theme_stylebox_override("panel", _make_subcard_style(Color("#122820"), Color("#58FFA8"), 6, 3))
+			var mlbl := Label.new()
+			mlbl.text = "★ MEGA RAYQUAZA READY — Press [R] MEGA in Battle! (780 BST · Delta Stream)"
+			mlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_style_label(mlbl, FONT_SZ_BODY, Color("#A8FFD0"), true)
+			mega_pill.add_child(mlbl)
+			list.add_child(mega_pill)
+		elif not in_battle_locked:
+			var teach_btn := _make_compact_button("★ TEACH DRAGON ASCENT (UNLOCKS MEGA RAYQUAZA)", true, 6, 3, 1)
+			teach_btn.name = "TeachDragonAscentButton"
+			teach_btn.pressed.connect(func() -> void:
+				var m_list: Array = mon.get("moves", []) as Array
+				if m_list.size() < 4:
+					m_list.append("dragon_ascent")
+				else:
+					m_list[0] = "dragon_ascent"
+				mon["moves"] = m_list
+				var lrn: Array = mon.get("learned_moves", []) as Array
+				if not lrn.has("dragon_ascent"):
+					lrn.append("dragon_ascent")
+					mon["learned_moves"] = lrn
+				if GameState != null:
+					GameState.save_game()
+				if AudioManager != null:
+					AudioManager.play_sfx("item_get", 0.02, -3.0)
+				_refresh_view()
+			)
+			list.add_child(teach_btn)
+
 	if not in_battle_locked:
 		var manage_btn := _make_compact_button("MANAGE / SWAP MOVES", true, 6, 3, 1)
 		manage_btn.name = "OpenManageMovesButton"

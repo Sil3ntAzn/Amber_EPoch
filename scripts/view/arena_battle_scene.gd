@@ -2116,17 +2116,38 @@ func _refresh_pb_control_buttons() -> void:
 
 	if is_instance_valid(_primal_hud_btn):
 		_primal_hud_btn.visible = true
+		var p_mega_form: Dictionary = LegendaryFormManager.check_prml_transform(player_battler) if is_instance_valid(player_battler) else {}
+		var p_mega_ready := not p_mega_form.is_empty() and is_instance_valid(player_battler) and player_battler.can_mega_evolve()
 		var p_ready := is_instance_valid(player_battler) and player_battler.can_primal_awaken()
 		var p_active := is_instance_valid(player_battler) and player_battler.is_primal_awakened
-		var p_charge := player_battler.primal_charge if is_instance_valid(player_battler) else 0.0
-		_primal_hud_btn.text = "APEX" if p_active else "PRML"
+		var p_is_mega_active := p_active and is_instance_valid(player_battler) and (player_battler.current_form_id.ends_with("_mega") or player_battler.current_form_id.contains("_mega_") or player_battler.current_form_id == "necrozma_ultra")
+		var p_charge := 100.0 if (p_mega_ready or p_active) else (player_battler.primal_charge if is_instance_valid(player_battler) else 0.0)
+		_primal_hud_btn.text = "MEGA" if (p_mega_ready or p_is_mega_active) else ("APEX" if p_active else "PRML")
 		_primal_hud_btn.disabled = not p_ready
 		_primal_hud_btn.set_meta("primal_charge_pct", p_charge)
 		_primal_hud_btn.set_meta("primal_awakened", p_active)
-		var p_state := "active" if p_active else ("ready" if p_ready else "charging")
+		if p_mega_ready:
+			var m_name := str(p_mega_form.get("display_name", "Mega Form"))
+			_primal_hud_btn.tooltip_text = "[R] MEGA EVOLVE → %s (Immediate · Once per Battle!)" % m_name
+		elif p_is_mega_active:
+			_primal_hud_btn.tooltip_text = "MEGA EVOLVED: %s Active!" % player_battler.display_name
+		else:
+			_primal_hud_btn.tooltip_text = "[R] Primal Awakening (Fills to 100%% — Once per Battle)"
+		var p_state := ("mega_active" if p_is_mega_active else "active") if p_active else ("mega_ready" if p_mega_ready else ("ready" if p_ready else "charging"))
 		if str(_primal_hud_btn.get_meta("dock_style_state", "")) != p_state:
 			_primal_hud_btn.set_meta("dock_style_state", p_state)
-			if p_active:
+			if p_state == "mega_active":
+				var st_ma := _make_tactical_dock_style(Color("#163628"), Color("#58FFA8"))
+				_primal_hud_btn.add_theme_stylebox_override("normal", st_ma)
+				_primal_hud_btn.add_theme_stylebox_override("disabled", st_ma)
+				_primal_hud_btn.add_theme_color_override("font_color", Color("#A8FFD0"))
+				_primal_hud_btn.add_theme_color_override("font_disabled_color", Color("#A8FFD0"))
+			elif p_state == "mega_ready":
+				var st_mr := _make_tactical_dock_style(Color("#1C3E2D"), Color("#58FFA8"))
+				_primal_hud_btn.add_theme_stylebox_override("normal", st_mr)
+				_primal_hud_btn.add_theme_stylebox_override("hover", _make_tactical_dock_style(Color("#25523B"), Color("#FFE87C")))
+				_primal_hud_btn.add_theme_color_override("font_color", Color("#FFE87C"))
+			elif p_active:
 				var st_act := _make_tactical_dock_style(Color("#2D2010"), Color("#F4A236"))
 				_primal_hud_btn.add_theme_stylebox_override("normal", st_act)
 				_primal_hud_btn.add_theme_stylebox_override("disabled", st_act)
@@ -2391,8 +2412,15 @@ func trigger_primal_awakening() -> bool:
 	if is_instance_valid(battle_hud):
 		battle_hud.set_primal_awakened_badge(true, true)
 	var p_prml_form := LegendaryFormManager.check_prml_transform(player_battler)
+	var did_mega_transform := false
 	if not p_prml_form.is_empty():
-		apply_live_legendary_form_transform(player_battler, true, p_prml_form, true)
+		var pre_name := player_battler.display_name.to_upper()
+		var tf_res := apply_live_legendary_form_transform(player_battler, true, p_prml_form, true)
+		did_mega_transform = bool(tf_res.get("ok", false))
+		if did_mega_transform:
+			var post_name := player_battler.display_name.to_upper()
+			var tf_accent: Color = tf_res.get("vfx_color", Color("#44F090")) as Color
+			enqueue_battle_toast("★ MEGA EVOLUTION! %s → %s!" % [pre_name, post_name], Color("#122A22"), tf_accent, Color("#FFE87C"), 3.2)
 	elif not LegendaryFormManager.get_prml_stat_boosts(player_battler.species_id).is_empty():
 		LegendaryFormManager.apply_prml_flat_stat_boosts(player_battler, GameState)
 		if is_instance_valid(battle_hud):
@@ -2404,7 +2432,10 @@ func trigger_primal_awakening() -> bool:
 		AudioManager.play_cry(cry_payload, 0.92)
 	if is_instance_valid(enemy_battler) and enemy_battler.boss_shield_active:
 		enemy_battler.break_boss_shield_bars(1)
-	_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())
+	if did_mega_transform:
+		_set_log("★ MEGA EVOLUTION! %s ascended in a surge of emerald-gold energy!" % player_battler.display_name.to_upper())
+	else:
+		_set_log("⚡ PRIMAL AWAKENING! %s surged to 1.25x Paleo-Tech Overclock!" % player_battler.display_name.to_upper())
 	queue_redraw()
 	return true
 
@@ -4187,7 +4218,7 @@ func _refresh_sprites() -> void:
 			var pb_slot := player_battlers[si] if si < player_battlers.size() else player_battler
 			var pt := _player_sprite.texture if (si == 0 and pb_slot == player_battler and is_instance_valid(_player_sprite) and _player_sprite.texture != null) else _resolve_battler_texture(pb_slot)
 			p_tex_list.append(pt)
-			p_sp_list.append(pb_slot.species_id if is_instance_valid(pb_slot) else "")
+			p_sp_list.append((pb_slot.current_form_id if not pb_slot.current_form_id.is_empty() else pb_slot.species_id) if is_instance_valid(pb_slot) else "")
 		for si in range(maxi(1, e_slots)):
 			var eb_slot := enemy_battlers[si] if si < enemy_battlers.size() else enemy_battler
 			var ed: Dictionary = _enemy_slot_dicts[si] if si < _enemy_slot_dicts.size() else _active_enemy_dict
@@ -4200,7 +4231,7 @@ func _refresh_sprites() -> void:
 			if et == null:
 				et = _enemy_sprite.texture if (si == 0 and eb_slot == enemy_battler and is_instance_valid(_enemy_sprite) and _enemy_sprite.texture != null) else _resolve_battler_texture(eb_slot, ed)
 			e_tex_list.append(et)
-			e_sp_list.append(eb_slot.species_id if is_instance_valid(eb_slot) else "")
+			e_sp_list.append((eb_slot.current_form_id if not eb_slot.current_form_id.is_empty() else eb_slot.species_id) if is_instance_valid(eb_slot) else "")
 		hd2d_stage.sync_all_fighter_visuals(p_tex_list, e_tex_list, p_sp_list, e_sp_list)
 	_apply_2d_shiny_warm_arena_contrast()
 	_rebuild_bench_switch_strip()
@@ -4322,6 +4353,7 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 	_refresh_sprites()
 	if is_instance_valid(battle_hud):
 		battle_hud.bind_battlers(player_battler, enemy_battler)
+		battle_hud.set_primal_awakened_badge(is_player, battler.is_primal_awakened)
 		battle_hud.refresh_type_effectiveness_badges()
 	if is_player:
 		_player_hp_trail = float(player_battler.hp)
@@ -7658,8 +7690,8 @@ func _get_circular_portrait_texture(b: ArenaBattler, flip_h: bool = false) -> Im
 		if bool(roar_info.get("needs_shiny_tint", false)):
 			src_img = ShinyVisuals.apply_palette_to_image(src_img, b.species_id)
 	elif b.is_shiny and not is_fused_mon:
-		if ShinyVisuals.load_dedicated_shiny_texture(b.species_id) == null:
-			src_img = ShinyVisuals.apply_palette_to_image(src_img, b.species_id)
+		if ShinyVisuals.load_dedicated_shiny_texture(b_fallback_sp) == null:
+			src_img = ShinyVisuals.apply_palette_to_image(src_img, b_fallback_sp)
 
 	var sw := src_img.get_width()
 	var sh := src_img.get_height()
@@ -9105,6 +9137,10 @@ func _draw_move_banners_on(canvas: CanvasItem, font: Font) -> void:
 			continue
 		var side_strip_y := (_player_stat_strip_bottom_y + 2.5) if side_i == 0 else (_enemy_stat_strip_bottom_y + 16.5)
 		var base_y := maxf(default_base_y, side_strip_y)
+		if side_i == 0 and is_instance_valid(player_battler) and player_battler.is_primal_awakened:
+			base_y = maxf(base_y, 55.0)
+		elif side_i == 1 and is_instance_valid(enemy_battler) and enemy_battler.is_primal_awakened:
+			base_y = maxf(base_y, 64.0)
 		var life: float = float(mb.get("life", 0.0))
 		var max_life: float = maxf(0.01, float(mb.get("max_life", 1.45)))
 		var elapsed := max_life - life

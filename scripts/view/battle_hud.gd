@@ -861,15 +861,23 @@ func _on_player_primal_charge_changed(charge: float, is_awakened: bool) -> void:
 
 
 func _update_primal_meter(charge: float, is_awakened: bool) -> void:
-	var clamped: float = clampf(charge, 0.0, 100.0)
+	var mega_ready := is_instance_valid(_player_battler) and _player_battler.can_mega_evolve()
+	var mega_active := is_awakened and is_instance_valid(_player_battler) and (_player_battler.current_form_id.ends_with("_mega") or _player_battler.current_form_id.contains("_mega_") or _player_battler.current_form_id == "necrozma_ultra")
+	var clamped: float = 100.0 if (mega_ready or is_awakened) else clampf(charge, 0.0, 100.0)
 	_primal_charge_cached = clamped
 	_primal_awakened_cached = is_awakened
 	if is_instance_valid(_primal_progress):
 		_primal_progress.value = clamped
 	if is_instance_valid(_primal_label):
-		if is_awakened:
+		if mega_active:
+			_primal_label.text = "MEGA ACTIVE"
+			_primal_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.72))
+		elif is_awakened:
 			_primal_label.text = "PRIMAL ACTIVE"
 			_primal_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+		elif mega_ready:
+			_primal_label.text = "MEGA READY"
+			_primal_label.add_theme_color_override("font_color", Color(0.42, 1.0, 0.72))
 		elif clamped >= 100.0:
 			_primal_label.text = "PRIMAL READY"
 			_primal_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))
@@ -877,9 +885,9 @@ func _update_primal_meter(charge: float, is_awakened: bool) -> void:
 			_primal_label.text = "PRIMAL %d%%" % int(round(clamped))
 			_primal_label.add_theme_color_override("font_color", Color(0.76, 0.82, 0.92))
 	if is_instance_valid(_primal_btn):
-		var ready_now: bool = (not is_awakened) and clamped >= 100.0
+		var ready_now: bool = (not is_awakened) and (clamped >= 100.0 or mega_ready)
 		_primal_btn.disabled = not ready_now
-		_primal_btn.text = "APEX" if is_awakened else "PRML"
+		_primal_btn.text = "MEGA" if (mega_ready or mega_active) else ("APEX" if is_awakened else "PRML")
 		_primal_btn.set_meta("primal_charge_pct", clamped)
 		_primal_btn.set_meta("primal_awakened", is_awakened)
 		var hex_overlay := _primal_btn.get_node_or_null("PrimalHexGauge") as Control
@@ -897,6 +905,12 @@ func set_primal_awakened_badge(is_player_side: bool, active: bool) -> void:
 	var badge := _player_prml_badge if is_player_side else _enemy_prml_badge
 	if is_instance_valid(badge):
 		badge.visible = active
+		var b_ref: ArenaBattler = _player_battler if is_player_side else _enemy_battler
+		var is_mega := is_instance_valid(b_ref) and (b_ref.current_form_id.ends_with("_mega") or b_ref.current_form_id.contains("_mega_"))
+		for ch in badge.get_children():
+			if ch is Label:
+				(ch as Label).text = "★ MEGA EVOLVED" if is_mega else "⚡ PRML AWAKENED"
+				(ch as Label).add_theme_color_override("font_color", Color("#A8FFD0") if is_mega else Color("#FFE87A"))
 
 
 func set_shadow_aura_badge(is_player_side: bool, active: bool) -> void:

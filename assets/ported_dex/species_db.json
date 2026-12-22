@@ -19378,22 +19378,22 @@
       },
       {
         "level": 64,
-        "move_id": "dragon_pulse"
-      },
-      {
-        "level": 72,
         "move_id": "hurricane"
       },
       {
-        "level": 80,
+        "level": 72,
         "move_id": "draco_meteor"
+      },
+      {
+        "level": 75,
+        "move_id": "dragon_ascent"
       }
     ],
     "egg_moves": [],
     "era_tag": "Post-Game",
     "is_legendary": true,
     "is_mythical": false,
-    "blurb": "Legendary Sky Sovereign roosting above Distortion Spire Peak in the upper stratosphere."
+    "blurb": "Legendary Sky Sovereign roosting atop Drakeperch's Sky-Spine Pillar. Knowing Dragon Ascent awakens Mega Rayquaza!"
   },
   {
     "dex_id": 343,
