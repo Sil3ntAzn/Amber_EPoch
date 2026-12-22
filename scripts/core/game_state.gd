@@ -9289,6 +9289,7 @@ func fuse_party_members(
 	party[lo_idx] = fused
 
 	mark_fusion_registered(h_key, b_key, is_shiny, false)
+	story_flags["total_fusions_created"] = int(story_flags.get("total_fusions_created", 0)) + 1
 	EpochMedalManager.notify_event("first_splice", { "is_shiny": is_shiny })
 	party_changed.emit()
 	if auto_save:

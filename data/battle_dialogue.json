@@ -168,13 +168,13 @@
     },
     "trainer_r1_rex": {
       "archetype": "team_talon_grunt",
-      "speaker": "Team Talon Grunt Rex",
+      "speaker": "Syndicate Grunt Rex",
       "pre_battle": [
-        "Hey, nosey kid! Team Talon is surveying this amber outcrop—beat it or battle!"
+        "Hey, nosey kid! The Obsidian Syndicate's Team Talon crew is surveying this amber outcrop—beat it or battle!"
       ],
-      "in_battle_defeat": "Tch! My report to HQ is gonna look awful after that thrashing!",
+      "in_battle_defeat": "Tch! My report to Sparkcrag HQ is gonna look awful after that thrashing!",
       "post_battle": [
-        "Alright, alright, the amber vein is yours! Team Talon has bigger rigs waiting deeper in the ring anyway..."
+        "Alright, alright, the amber vein is yours! The Obsidian Syndicate has bigger rigs waiting deeper in the ring anyway..."
       ]
     },
     "trainer_caldera_cole": {

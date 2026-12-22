@@ -249,7 +249,7 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 		"Express delivery straight up Grand Boulevard! Watch your step—trainers pour in from Route 1 all day long!", 30.0)
 	_add_persona_walker(zone, "SparkcragSkylineKid", "Skyline Kid Leo", "youngster", Vector2(246.0, 356.0),
 		PackedVector2Array([Vector2(228.0, 356.0), Vector2(266.0, 356.0)]), "curious_kid", "Sparkcrag City", 24.0)
-	_add_persona_walker(zone, "SparkcragSplicerAnalyst", "Dr. Vesper", "splicer_geek", Vector2(564.0, 326.0),
+	_add_persona_walker(zone, "SparkcragSplicerAnalyst", "Dr. Vance", "splicer_geek", Vector2(564.0, 326.0),
 		PackedVector2Array([Vector2(546.0, 326.0), Vector2(598.0, 326.0)]), "splicer_researcher", "Sparkcrag City", 20.0)
 
 	# Obsidian Syndicate HQ Exterior Sentries flanking the towering Villain Headquarters Plaza!

@@ -26,6 +26,12 @@ func _ready() -> void:
 	super._ready()
 	if QuestManager != null:
 		cleared_councilors = int(QuestManager.get_poi_flag("amphitheater_council_cleared", 0))
+	_refresh_amphitheater_hint_bar()
+
+
+func _refresh_amphitheater_hint_bar() -> void:
+	var nxt := "[E] COUNCILOR %d/4" % (cleared_councilors + 1) if cleared_councilors < COUNCIL_ROSTER.size() else "[E] CHAMPION VEX FINALE"
+	add_action_hint_bar("%s  ·  [ESC] EXIT TO RIMWATCH" % nxt)
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -89,7 +95,7 @@ func _build_landmark_geometry() -> void:
 	spawn_character_3d("prof_ginkgo", Vector3(4.6, 0.0, -2.4), 0, 1.52)
 
 
-func start_council_bout(councilor_idx: int) -> Dictionary:
+func start_council_bout(councilor_idx: int, do_scene_change: bool = false) -> Dictionary:
 	var c := COUNCIL_ROSTER[clampi(councilor_idx, 0, COUNCIL_ROSTER.size() - 1)]
 	var bctx := {
 		"mode": "trainer",
@@ -109,10 +115,11 @@ func start_council_bout(councilor_idx: int) -> Dictionary:
 	if QuestManager != null:
 		QuestManager.set_poi_flag("amphitheater_council_cleared", cleared_councilors)
 	council_bout_started.emit(councilor_idx, bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	_refresh_amphitheater_hint_bar()
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
-func start_champion_climax() -> Dictionary:
+func start_champion_climax(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
 		"CHAMPION VEX",
 		"[CIRCUIT AMPHITHEATER FINALE]",
@@ -136,16 +143,41 @@ func start_champion_climax() -> Dictionary:
 			GameState.create_creature("tyrantrum", 80),
 		],
 		"landmark_id": landmark_id,
+		"flag_on_victory": "act3_apex_cup_champion",
 	}
 	champion_climax_started.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func complete_champion_climax() -> Dictionary:
 	if GameState != null:
 		GameState.is_prime_sovereign = true
+		GameState.set_flag("act3_apex_cup_champion", true, false)
 	var res := QuestManager.complete_quest("msq_act3_circuit_amphitheater", true) if QuestManager != null else { "ok": true }
 	if QuestManager != null:
 		QuestManager.set_poi_flag("amphitheater_champion_crowned", true)
 	champion_crowned.emit(res)
+	_refresh_amphitheater_hint_bar()
 	return res
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/rimwatch_camp.tscn")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		var live_sc := perform_scene_change or is_live_standalone_scene()
+		if cleared_councilors < COUNCIL_ROSTER.size():
+			start_council_bout(cleared_councilors, live_sc)
+		else:
+			start_champion_climax(live_sc)
+		return
+	super._unhandled_input(event)

@@ -501,20 +501,34 @@ func compute_town_quest_progress(quest_def: Dictionary) -> Dictionary:
 				current = get_trials_cleared_count()
 			"fusions_created":
 				for mon in GameState.party:
-					if mon is Dictionary and bool((mon as Dictionary).get("is_fusion", false)):
-						current += 1
-				for bmon in GameState.amber_box:
-					if bmon is Dictionary and bool((bmon as Dictionary).get("is_fusion", false)):
-						current += 1
+					if mon is Dictionary:
+						var md: Dictionary = mon as Dictionary
+						if bool(md.get("is_fused", false)) or bool(md.get("is_triple_fused", false)) or bool(md.get("is_fusion", false)):
+							current += 1
+				for bmon in GameState.storage_box:
+					if bmon is Dictionary:
+						var bmd: Dictionary = bmon as Dictionary
+						if bool(bmd.get("is_fused", false)) or bool(bmd.get("is_triple_fused", false)) or bool(bmd.get("is_fusion", false)):
+							current += 1
 				current = maxi(current, int(GameState.story_flags.get("total_fusions_created", 0)))
 			"flag_or_item":
 				var rfl := str(quest_def.get("required_flag", ""))
 				var fitm := str(quest_def.get("fallback_item", ""))
-				if (not rfl.is_empty() and bool(GameState.get_flag(rfl, false))) or (not fitm.is_empty() and int(GameState.bag.get(fitm, 0)) >= target):
+				var flag_ok := not rfl.is_empty() and bool(GameState.get_flag(rfl, false))
+				if not flag_ok and rfl == "has_watering_pail":
+					flag_ok = GameState.has_watering_pail()
+				elif not flag_ok and rfl == "own_paleo_bike":
+					flag_ok = GameState.has_bicycle()
+				if flag_ok or (not fitm.is_empty() and int(GameState.bag.get(fitm, 0)) >= target):
 					current = target
 			_:
 				var req_fl := str(quest_def.get("required_flag", ""))
-				if not req_fl.is_empty() and bool(GameState.get_flag(req_fl, false)):
+				var req_ok := not req_fl.is_empty() and bool(GameState.get_flag(req_fl, false))
+				if not req_ok and req_fl == "own_paleo_bike":
+					req_ok = GameState.has_bicycle()
+				elif not req_ok and req_fl == "act3_apex_cup_champion":
+					req_ok = GameState.is_prime_sovereign
+				if req_ok:
 					current = target
 	return {
 		"current": mini(current, target),
@@ -574,7 +588,7 @@ func claim_town_quest_reward(quest_id: String) -> Dictionary:
 	for item_id_v in r_items.keys():
 		var item_id := str(item_id_v)
 		var qty := maxi(1, int(r_items[item_id_v]))
-		GameState.bag[item_id] = int(GameState.bag.get(item_id, 0)) + qty
+		GameState.add_item(item_id, qty, false)
 		items_awarded[item_id] = qty
 
 	var gold := maxi(0, int(qd.get("reward_currency", 0)))

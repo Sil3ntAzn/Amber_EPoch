@@ -115,7 +115,7 @@ func _compile_regexes() -> void:
 	_re_flag_check_const.compile("(?:has_flag|get_flag|check_flag|is_flag_set)\\s*\\(\\s*(?:GameState\\.)?StoryFlags\\.([A-Z0-9_]+)")
 
 	_re_table_flag_writer = RegEx.new()
-	_re_table_flag_writer.compile("(?:[\"']flag[\"']\\s*:\\s*[\"']((?:milestone_|has_)[a-zA-Z0-9_]+)[\"']|[\"'](?:flag_on_victory|flag_on_capture)[\"']\\s*:\\s*[\"']([a-zA-Z0-9_\\-]+)[\"'])")
+	_re_table_flag_writer.compile("(?:[\"']flag[\"']\\s*:\\s*[\"']((?:milestone_|has_)[a-zA-Z0-9_]+)[\"']|[\"'](?:flag_on_victory|flag_on_capture)[\"'](?:\\s*:\\s*|\\]\\s*=\\s*)[\"']([a-zA-Z0-9_\\-]+)[\"'])")
 
 	_re_trial_const_writer = RegEx.new()
 	_re_trial_const_writer.compile("(?:[\"'](?:trial_\\d+_[a-z0-9_]+|event_flag_to_set|secondary_event_flag)[\"']\\s*:|event_flag_to_set\\s*=)\\s*(?:GameState\\.)?StoryFlags\\.([A-Z0-9_]+)")

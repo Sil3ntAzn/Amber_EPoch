@@ -319,7 +319,7 @@ func try_trigger_fractured_sky_radio(player: Node = null, options: Dictionary = 
 			{ "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." },
 		]
 	if SyndicateStoryDirector != null:
-		await SyndicateStoryDirector._play_dialogue_lines(lines, float(options.get("line_hold_sec", 0.10)), bool(options.get("pin_dialogue", false)))
+		await SyndicateStoryDirector._play_dialogue_lines(lines, float(options.get("line_hold_sec", 0.10)), bool(options.get("pin_dialogue", false)), fast)
 		SyndicateStoryDirector._play_assist_sfx("field_radio_hangup")
 
 	GameState.ginkgo_postgame_radio_seen = true
@@ -460,6 +460,7 @@ func record_ultra_rift_breach_sealed(species_id: String, auto_save: bool = false
 		if gift_spec.get("moves") is Array and not (gift_spec["moves"] as Array).is_empty():
 			poipole["moves"] = (gift_spec["moves"] as Array).duplicate()
 		var gift_res := GameState.gift_creature_to_party_or_box(poipole, false)
+		GameState.side_story_meta["vex_poipole_pending_dialogue"] = true
 		advance_step(STORY_FRACTURED_SKY, 2, true, pin_banner, auto_save)
 		res["step"] = 2
 		res["vex_triggered"] = true
@@ -504,10 +505,13 @@ func complete_guzzlord_summit_boss(auto_save: bool = false, pin_banner: bool = f
 	var shards_awarded: int = 0
 	var plaque_data: Dictionary = {}
 	if first_clear:
-		shards_awarded = int(rewards_cfg.get("relic_shards", 15))
-		if shards_awarded > 0:
-			GameState.add_relic_shards(shards_awarded, false)
+		if not bool(GameState.side_story_meta.get("fractured_sky_rewards_granted", false)):
+			shards_awarded = int(rewards_cfg.get("relic_shards", 15))
+			if shards_awarded > 0:
+				GameState.add_relic_shards(shards_awarded, false)
+			GameState.side_story_meta["fractured_sky_rewards_granted"] = true
 		GameState.side_story_meta["free_select_ultra_rift"] = true
+		GameState.side_story_meta["fractured_sky_climax_pending"] = true
 		var pid := str(rewards_cfg.get("trophy_plaque_id", "plaque_side_fractured_sky"))
 		var ptitle := str(rewards_cfg.get("trophy_plaque_title", "THE FRACTURED SKY — ULTRA RIFT SEALER"))
 		GameState.record_side_story_plaque(STORY_FRACTURED_SKY, ptitle, "guzzlord", false)
@@ -531,6 +535,26 @@ func complete_guzzlord_summit_boss(auto_save: bool = false, pin_banner: bool = f
 	return { "ok": true, "step": 4, "first_clear": false, "rewards": {}, "dialogue": [] }
 
 
+func has_pending_vex_poipole_dialogue() -> bool:
+	return GameState != null and bool(GameState.side_story_meta.get("vex_poipole_pending_dialogue", false))
+
+
+func consume_pending_vex_poipole_dialogue() -> Array:
+	if not has_pending_vex_poipole_dialogue():
+		return []
+	GameState.side_story_meta["vex_poipole_pending_dialogue"] = false
+	var def := get_story_def(STORY_FRACTURED_SKY)
+	return ((def.get("dialogues", {}) as Dictionary).get("vex_poipole_gift", []) as Array).duplicate(true)
+
+
+func has_pending_fractured_sky_climax() -> bool:
+	return GameState != null and bool(GameState.side_story_meta.get("fractured_sky_climax_pending", false))
+
+
+func has_pending_echoes_accord_climax() -> bool:
+	return GameState != null and bool(GameState.side_story_meta.get("echoes_accord_climax_pending", false))
+
+
 func play_fractured_sky_climax(
 	player: Node,
 	ginkgo: Node,
@@ -551,8 +575,10 @@ func play_fractured_sky_climax(
 	##          "SIDE STORY COMPLETE — THE FRACTURED SKY" banner!
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
-	if int(GameState.side_story_progress.get(STORY_FRACTURED_SKY, 0)) >= 4 and not bool(options.get("force", false)):
+	var climax_pending := bool(GameState.side_story_meta.get("fractured_sky_climax_pending", false))
+	if int(GameState.side_story_progress.get(STORY_FRACTURED_SKY, 0)) >= 4 and not climax_pending and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_completed", "step": 4 }
+	GameState.side_story_meta["fractured_sky_climax_pending"] = false
 
 	var scene_host: Node = options.get("scene_node", null) as Node
 	if not is_instance_valid(scene_host) and is_instance_valid(player):
@@ -580,7 +606,7 @@ func play_fractured_sky_climax(
 		{ "speaker": "PROF. VON VALENCIUS", "text": "I've reversed the observatory's amber-dish polarity. Vex, hold the power shunt—and you, step up to the focus plate!" },
 	]
 	if SyndicateStoryDirector != null:
-		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false)
+		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false, fast)
 
 	# --- BEAT 2: SEALING THE SKY TEAR ---
 	var orig_cam_off_2d := (camera as Camera2D).offset if is_2d_cam else Vector2.ZERO
@@ -663,13 +689,15 @@ func play_fractured_sky_climax(
 		{ "speaker": "RIVAL VEX", "text": "Archivist Orin said he was carving a spot in the Kindle Museum for this. Go check out the Trophy Wing when you're back in Basalt Haven." },
 	]
 	if SyndicateStoryDirector != null:
-		await SyndicateStoryDirector._play_dialogue_lines(beat3_lines, hold, false)
+		await SyndicateStoryDirector._play_dialogue_lines(beat3_lines, hold, false, fast)
 
 	# --- PERSIST COMPLETION, TROPHY SNAPSHOT & REWARDS ---
 	var old_step: int = get_step(STORY_FRACTURED_SKY)
 	GameState.side_story_progress[STORY_FRACTURED_SKY] = 4
 	GameState.side_story_meta["free_select_ultra_rift"] = true
-	GameState.add_relic_shards(15, false)
+	if not bool(GameState.side_story_meta.get("fractured_sky_rewards_granted", false)):
+		GameState.add_relic_shards(15, false)
+		GameState.side_story_meta["fractured_sky_rewards_granted"] = true
 
 	var def := get_story_def(STORY_FRACTURED_SKY)
 	var rewards_cfg: Dictionary = def.get("completion_rewards", {}) as Dictionary
@@ -867,11 +895,15 @@ func complete_eternatus_encounter(auto_save: bool = false, pin_banner: bool = fa
 	var rcfg: Dictionary = def.get("completion_rewards", {}) as Dictionary
 	var first_clear := get_step(STORY_ECHOES_ACCORD) < 4
 	if first_clear:
-		var shards: int = int(rcfg.get("relic_shards", 20))
-		if shards > 0:
-			GameState.add_relic_shards(shards, false)
+		var shards: int = 0
+		if not bool(GameState.side_story_meta.get("echoes_accord_rewards_granted", false)):
+			shards = int(rcfg.get("relic_shards", 20))
+			if shards > 0:
+				GameState.add_relic_shards(shards, false)
+			GameState.side_story_meta["echoes_accord_rewards_granted"] = true
 		GameState.side_story_meta["accord_lore_tablet_unlocked"] = true
 		GameState.side_story_meta["chrono_archway_stabilized"] = true
+		GameState.side_story_meta["echoes_accord_climax_pending"] = true
 		GameState.record_side_story_plaque(STORY_ECHOES_ACCORD, "ECHOES OF THE ACCORD — CHRONO-LOOM KEEPER", "eternatus", false)
 		advance_step(STORY_ECHOES_ACCORD, 4, true, pin_banner, auto_save)
 		rift_tier_unlocked.emit("corrupted_rift")
@@ -913,8 +945,10 @@ func play_echoes_of_the_accord_climax(
 	##          the carved-bronze "SIDE STORY COMPLETE — ECHOES OF THE ACCORD" banner!
 	if GameState == null:
 		return { "ok": false, "reason": "no_game_state" }
-	if int(GameState.side_story_progress.get(STORY_ECHOES_ACCORD, 0)) >= 4 and not bool(options.get("force", false)):
+	var climax_pending := bool(GameState.side_story_meta.get("echoes_accord_climax_pending", false))
+	if int(GameState.side_story_progress.get(STORY_ECHOES_ACCORD, 0)) >= 4 and not climax_pending and not bool(options.get("force", false)):
 		return { "ok": false, "reason": "already_completed", "step": 4 }
+	GameState.side_story_meta["echoes_accord_climax_pending"] = false
 
 	var scene_host: Node = options.get("scene_node", null) as Node
 	if not is_instance_valid(scene_host) and is_instance_valid(player):
@@ -941,7 +975,7 @@ func play_echoes_of_the_accord_climax(
 		{ "speaker": "ARCHIVIST ORIN", "text": "For centuries, we thought the Accord was a cage built to lock the old eras away from the new." },
 	]
 	if SyndicateStoryDirector != null:
-		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false)
+		await SyndicateStoryDirector._play_dialogue_lines(beat1_lines, hold, false, fast)
 
 	var orig_cam_off_2d := (camera as Camera2D).offset if is_2d_cam else Vector2.ZERO
 	var orig_cam_pos_3d := (camera as Camera3D).position if is_3d_cam else Vector3.ZERO
@@ -1020,14 +1054,16 @@ func play_echoes_of_the_accord_climax(
 		{ "speaker": "ARCHIVIST ORIN", "text": "One last thing—stabilizing the Loom exposed a deeper Corrupted Rift. If you ever want the ultimate test, the archway will be waiting." },
 	]
 	if SyndicateStoryDirector != null:
-		await SyndicateStoryDirector._play_dialogue_lines(beat2_lines, hold, false)
+		await SyndicateStoryDirector._play_dialogue_lines(beat2_lines, hold, false, fast)
 
 	# --- PERSIST COMPLETION, TROPHY SNAPSHOT & CORRUPTED RIFT UNLOCK ---
 	var old_step: int = get_step(STORY_ECHOES_ACCORD)
 	GameState.side_story_progress[STORY_ECHOES_ACCORD] = 4
 	GameState.side_story_meta["accord_lore_tablet_unlocked"] = true
 	GameState.side_story_meta["chrono_archway_stabilized"] = true
-	GameState.add_relic_shards(15, false)
+	if not bool(GameState.side_story_meta.get("echoes_accord_rewards_granted", false)):
+		GameState.add_relic_shards(15, false)
+		GameState.side_story_meta["echoes_accord_rewards_granted"] = true
 
 	var plaque_rec := GameState.record_side_story_plaque(
 		STORY_ECHOES_ACCORD,

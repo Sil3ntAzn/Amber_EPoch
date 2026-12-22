@@ -3260,6 +3260,7 @@ func _consume_pending_post_battle_dialogue() -> void:
 		return
 	var pending: Dictionary = GameState.consume_pending_post_battle_dialogue()
 	if pending.is_empty():
+		_try_trigger_postgame_side_story_radio()
 		return
 	var cid: String = str(pending.get("cutscene_id", "")).strip_edges().to_lower()
 	if not cid.is_empty() and GameState.has_cutscene_played(cid):
@@ -3413,6 +3414,23 @@ func _consume_pending_post_battle_dialogue() -> void:
 		dlg_layer.queue_free()
 	if is_instance_valid(player):
 		player.set_movement_locked(false)
+	_try_trigger_postgame_side_story_radio()
+
+
+func _try_trigger_postgame_side_story_radio() -> void:
+	if DisplayServer.get_name().to_lower() == "headless":
+		return
+	if not is_inside_tree() or get_tree() == null or get_tree().current_scene != self:
+		return
+	if SideStoryManager == null or not SideStoryManager.can_trigger_postgame_ginkgo_radio():
+		return
+	if is_instance_valid(_world_map_popup):
+		return
+	if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
+		return
+	if MesozoicUIStyle != null and (MesozoicUIStyle.is_any_dialogue_open() or MesozoicUIStyle.get_active_modal_count() > 0):
+		return
+	await SideStoryManager.try_trigger_fractured_sky_radio(self, { "auto_save": true })
 
 
 func _on_overworld_weather_changed(_new_weather: String) -> void:

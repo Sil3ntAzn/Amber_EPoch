@@ -522,12 +522,14 @@ func complete_paleo_bike_mission(auto_save: bool = false) -> Dictionary:
 	if not cmp.has(key):
 		cmp.append(key)
 	(m["progress"] as Dictionary)[key] = 3
-	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	var prev_total := int(m.get("total_completed_count", 0))
+	m["total_completed_count"] = prev_total + 1
 	var def := get_mission_def(key)
 	var summary := str(def.get("reward_label", "All-Terrain Paleo-Bike (Key Item)"))
 	mission_progress_updated.emit(key, 3, 3)
 	mission_completed.emit(key, summary)
 	_show_mission_toast("MISSION COMPLETE: %s" % str(def["title"]).to_upper(), "Claimed: %s" % summary, Color("#FFB020"))
+	_notify_milestone_if_crossed(prev_total, int(m["total_completed_count"]))
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return { "ok": true, "mission_id": key, "reward_summary": summary }
@@ -586,16 +588,16 @@ func complete_chonk_hint_mission(auto_save: bool = false) -> bool:
 	if is_mission_completed(key):
 		return false
 	var m := _ensure_missions_dict()
-	if not (m["active"] as Array).has(key) and not (m["ready_to_turn_in"] as Array).has(key):
-		return false
 	(m["active"] as Array).erase(key)
 	(m["ready_to_turn_in"] as Array).erase(key)
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 2
-	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	var prev_total := int(m.get("total_completed_count", 0))
+	m["total_completed_count"] = prev_total + 1
 	mission_progress_updated.emit(key, 2, 2)
 	mission_completed.emit(key, "Chonk 2.0 Awakened!")
+	_notify_milestone_if_crossed(prev_total, int(m["total_completed_count"]))
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return true
@@ -643,16 +645,16 @@ func complete_spiritomb_hint_mission(auto_save: bool = false) -> bool:
 	if is_mission_completed(key):
 		return false
 	var m := _ensure_missions_dict()
-	if not (m["active"] as Array).has(key) and not (m["ready_to_turn_in"] as Array).has(key):
-		return false
 	(m["active"] as Array).erase(key)
 	(m["ready_to_turn_in"] as Array).erase(key)
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 2
-	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	var prev_total := int(m.get("total_completed_count", 0))
+	m["total_completed_count"] = prev_total + 1
 	mission_progress_updated.emit(key, 2, 2)
 	mission_completed.emit(key, "Hallowed Cairn Awakened!")
+	_notify_milestone_if_crossed(prev_total, int(m["total_completed_count"]))
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return true
@@ -717,12 +719,28 @@ func complete_sun_plume_covenant_mission(auto_save: bool = false) -> bool:
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 3
-	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	var prev_total := int(m.get("total_completed_count", 0))
+	m["total_completed_count"] = prev_total + 1
 	mission_progress_updated.emit(key, 3, 3)
 	mission_completed.emit(key, "+15 Relic Shards, ₽8,000, Amber Heart & Museum Plaque")
+	_notify_milestone_if_crossed(prev_total, int(m["total_completed_count"]))
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return true
+
+
+func _notify_milestone_if_crossed(prev_total: int, new_total: int) -> void:
+	var m := _ensure_missions_dict()
+	var claimed: Array = m["claimed_milestones"] as Array
+	for entry in MILESTONE_REWARDS:
+		var th: int = int(entry.get("threshold", 999))
+		if prev_total < th and new_total >= th and not claimed.has(th):
+			_show_mission_toast(
+				"GUILD MILESTONE (%d) READY!" % th,
+				"%s — Claim from any 2F Med-Bay Guild Clerk!" % str(entry.get("title", "Milestone Reward")),
+				Color("#FFD26A")
+			)
+			break
 
 
 func get_claimable_milestones() -> Array[Dictionary]:
@@ -816,7 +834,8 @@ func turn_in_mission(mission_id: String, auto_save: bool = false) -> Dictionary:
 	(m["ready_to_turn_in"] as Array).erase(key)
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
-	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	var prev_total := int(m.get("total_completed_count", 0))
+	m["total_completed_count"] = prev_total + 1
 
 	var credits: int = int(def.get("reward_credits", 0))
 	if credits > 0 and GameState != null:
@@ -826,13 +845,14 @@ func turn_in_mission(mission_id: String, auto_save: bool = false) -> Dictionary:
 		for raw_k in r_items.keys():
 			var ik := str(raw_k).strip_edges().to_lower()
 			var qty := maxi(1, int(r_items[raw_k]))
-			GameState.bag[ik] = int(GameState.bag.get(ik, 0)) + qty
+			GameState.add_item(ik, qty, false)
 
 	var summary := str(def.get("reward_label", "Mission Reward Claimed"))
 	if AudioManager != null:
 		AudioManager.play_jingle("item_found")
 	mission_completed.emit(key, summary)
 	_show_mission_toast("MISSION COMPLETE: %s" % str(def["title"]).to_upper(), "Earned: %s" % summary, Color("#FFB020"))
+	_notify_milestone_if_crossed(prev_total, int(m["total_completed_count"]))
 
 	if auto_save and GameState != null:
 		GameState.save_game()
@@ -874,7 +894,7 @@ func claim_milestone(threshold: int, choice_item_id: String = "primal_fang", aut
 			GameState.add_currency(r_cred, false)
 		var single_item := str(spec.get("item_id", ""))
 		if not single_item.is_empty():
-			GameState.bag[single_item] = int(GameState.bag.get(single_item, 0)) + 1
+			GameState.add_item(single_item, 1, false)
 			if single_item == "prismatic_amber_charm":
 				GameState.bag["shiny_charm"] = maxi(1, int(GameState.bag.get("shiny_charm", 0)))
 				GameState.shiny_charm_awarded = true
@@ -883,12 +903,12 @@ func claim_milestone(threshold: int, choice_item_id: String = "primal_fang", aut
 			var pick := choice_item_id.strip_edges().to_lower()
 			if not choices.has(pick):
 				pick = str(choices[0])
-			GameState.bag[pick] = int(GameState.bag.get(pick, 0)) + 1
+			GameState.add_item(pick, 1, false)
 			summary = "%s + 3x Spiced Honey Bait" % pick.replace("_", " ").capitalize()
 		var bonus_items: Dictionary = spec.get("bonus_items", {}) as Dictionary
 		for bk in bonus_items.keys():
 			var b_id := str(bk).strip_edges().to_lower()
-			GameState.bag[b_id] = int(GameState.bag.get(b_id, 0)) + maxi(1, int(bonus_items[bk]))
+			GameState.add_item(b_id, maxi(1, int(bonus_items[bk])), false)
 		if bool(spec.get("grants_mystery_egg", false)):
 			var egg := _create_mesozoic_mystery_egg()
 			if GameState.party.size() < GameState.MAX_PARTY_SIZE:

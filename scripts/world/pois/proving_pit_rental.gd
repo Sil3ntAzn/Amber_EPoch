@@ -150,6 +150,7 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("side_proving_pit_rental"):
 		if not QuestManager.is_quest_active("side_proving_pit_rental"):
 			QuestManager.start_quest("side_proving_pit_rental", false)
+	add_action_hint_bar("[E] OPEN RENTAL DRAFT CONSOLE  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -280,7 +281,7 @@ func toggle_draft_pick(pool_index: int) -> Array[int]:
 	return selected_indices.duplicate()
 
 
-func confirm_draft_team() -> Dictionary:
+func confirm_draft_team(do_scene_change: bool = false) -> Dictionary:
 	if selected_indices.size() != 3:
 		return { "ok": false, "reason": "must_select_3" }
 	active_rental_team.clear()
@@ -306,7 +307,7 @@ func confirm_draft_team() -> Dictionary:
 		"bp_reward": 12,
 		"landmark_id": landmark_id,
 	}
-	return { "ok": true, "team": active_rental_team.duplicate(true), "battle_context": launch_landmark_battle(bctx, false) }
+	return { "ok": true, "team": active_rental_team.duplicate(true), "battle_context": launch_landmark_battle(bctx, do_scene_change) }
 
 
 func execute_post_win_opponent_swap(my_slot_idx: int, opp_slot_idx: int) -> Dictionary:
@@ -430,6 +431,12 @@ func open_rental_draft_ui() -> CanvasLayer:
 			"panel",
 			_get_burnished_selected_card_stylebox() if picked else MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 4.0, 4.0, 4.0, 4.0)
 		)
+		var pick_idx := i
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.gui_input.connect(func(ev: InputEvent) -> void:
+			if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed and (ev as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+				toggle_draft_pick(pick_idx)
+		)
 		grid.add_child(card)
 
 		var chb := HBoxContainer.new()
@@ -521,10 +528,29 @@ func open_rental_draft_ui() -> CanvasLayer:
 
 	var btn := build_bronze_button("LOCK SQUAD & ENTER", selected_indices.size() == 3, Vector2(92.0, 17.0))
 	btn.add_theme_font_size_override("font_size", 5)
-	btn.pressed.connect(func() -> void: confirm_draft_team())
+	btn.pressed.connect(func() -> void: confirm_draft_team(perform_scene_change or is_live_standalone_scene()))
 	foot.add_child(btn)
 
 	return _modal_layer
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_modal_layer):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			close_modal()
+		return
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked:
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		open_rental_draft_ui()
+		return
+	super._unhandled_input(event)
 
 
 func stage_rental_draft_showcase() -> void:

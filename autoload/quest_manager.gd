@@ -784,8 +784,8 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	panel.custom_minimum_size = Vector2(168.0, 34.0)
-	panel.offset_left = -174.0
+	panel.custom_minimum_size = Vector2(184.0, 34.0)
+	panel.offset_left = -190.0
 	panel.offset_right = -6.0
 	panel.offset_top = 6.0
 	panel.offset_bottom = 44.0
@@ -817,7 +817,7 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
 	title_lbl.add_theme_font_override("font", fnt)
-	title_lbl.add_theme_font_size_override("font_size", 6)
+	title_lbl.add_theme_font_size_override("font_size", 5 if title_text.length() > 24 else 6)
 	title_lbl.add_theme_color_override("font_color", Color("#76F4A8") if is_complete else Color("#FFD872"))
 	title_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
 	title_lbl.add_theme_constant_override("shadow_offset_x", 1)
@@ -853,10 +853,11 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	vb.add_child(body_lbl)
 
 	if hold_sec > 0.0:
-		panel.position.x += 180.0
+		panel.offset_left = 10.0
+		panel.offset_right = 194.0
 		_toast_tween = create_tween()
 		_toast_tween.set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		_toast_tween.tween_property(panel, "offset_left", -174.0, 0.24)
+		_toast_tween.tween_property(panel, "offset_left", -190.0, 0.24)
 		_toast_tween.parallel().tween_property(panel, "offset_right", -6.0, 0.24)
 		_toast_tween.tween_interval(hold_sec)
 		_toast_tween.set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)

@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "default_bgm_path": "res://assets/audio/superboss/bgm_superboss_triple_default.ogg",
+  "default_bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
   "cutin_timing": {
     "beat1_end_sec": 0.65,
     "beat2_end_sec": 1.10,
@@ -19,8 +19,8 @@
       "head_labels": ["ZEKROM", "KYUREM", "RESHIRAM"],
       "types": ["Dragon", "Electric", "Ice", "Fire"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/zekyushiram.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_zekyushiram.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_zekyushiram_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/pif_bw2_ghetsis_battle.mp3",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_ice"
     },
     "zapmolcuno": {
@@ -34,8 +34,8 @@
       "head_labels": ["ARTICUNO", "ZAPDOS", "MOLTRES"],
       "types": ["Ice", "Electric", "Fire", "Flying"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/zapmolcuno.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_zapmolcuno.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_zapmolcuno_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/pif_legendary_birds.mp3",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_legendary.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_sky"
     },
     "paldiatina": {
@@ -49,8 +49,8 @@
       "head_labels": ["DIALGA", "PALKIA", "GIRATINA"],
       "types": ["Dragon", "Steel", "Water", "Ghost"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/paldiatina.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_paldiatina.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_paldiatina_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/pif_dpp_legend.mp3",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_temporal"
     },
     "kyodonquaza": {
@@ -64,8 +64,8 @@
       "head_labels": ["KYOGRE", "GROUDON", "RAYQUAZA"],
       "types": ["Water", "Ground", "Dragon", "Flying"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/kyodonquaza.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_kyodonquaza.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_kyodonquaza_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/pif_ancientbattle.mp3",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_primal"
     },
     "enraicune": {
@@ -79,8 +79,8 @@
       "head_labels": ["RAIKOU", "ENTEI", "SUICUNE"],
       "types": ["Electric", "Fire", "Water"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/enraicune.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_enraicune.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_enraicune_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/johto_legend_battle.ogg",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_legendary.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_primal"
     },
     "regiregi": {
@@ -94,8 +94,8 @@
       "head_labels": ["REGIROCK", "REGICE", "REGISTEEL"],
       "types": ["Rock", "Ice", "Steel"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/regiregi.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_regiregi.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_regiregi_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/pif_regibattle.mp3",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_legendary.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_temporal"
     },
     "mewdeosect": {
@@ -109,8 +109,8 @@
       "head_labels": ["MEWTWO", "DEOXYS", "GENESECT"],
       "types": ["Psychic", "Bug", "Steel"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/mewdeosect.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_mewdeosect.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_mewdeosect_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/battle_legendary.ogg",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_psychic"
     },
     "mewlebichi": {
@@ -124,8 +124,8 @@
       "head_labels": ["MEW", "CELEBI", "JIRACHI"],
       "types": ["Psychic", "Grass", "Steel", "Fairy"],
       "boss_sprite_path": "res://assets/sprites/triple_fusions/mewlebichi.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_mewlebichi.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_mewlebichi_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/legendary_battle_default.ogg",
+      "overdrive_bgm_path": "res://assets/audio/bgm/battle_legendary.ogg",
       "fallback_bgm_id": "bgm_battle_legendary_psychic"
     },
     "kindle_tri_starter": {
@@ -139,8 +139,8 @@
       "head_labels": ["PYRODON", "TIDALYX", "VERDALO"],
       "types": ["Fire", "Water", "Grass"],
       "boss_sprite_path": "res://assets/sprites/cutouts/pyrodon.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_kindle_tri_starter.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_kindle_tri_starter_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/bgm_warden_final.ogg",
+      "overdrive_bgm_path": "res://assets/audio/bgm/bgm_champion_vex.ogg",
       "fallback_bgm_id": "battle_legendary"
     },
     "fossil_triple_apex": {
@@ -154,8 +154,8 @@
       "head_labels": ["CONDUIT", "IGNITION", "EXTINCTION"],
       "types": ["Fire", "Electric", "Dragon", "Rock"],
       "boss_sprite_path": "res://assets/sprites/fossil_tricore_sovereign.png",
-      "bgm_path": "res://assets/audio/superboss/bgm_boss_fossil_triple_apex.ogg",
-      "overdrive_bgm_path": "res://assets/audio/superboss/bgm_boss_fossil_triple_apex_overdrive.ogg",
+      "bgm_path": "res://assets/audio/bgm/battle_final_creature.ogg",
+      "overdrive_bgm_path": "res://assets/audio/bgm/pif_ancientbattle.mp3",
       "fallback_bgm_id": "battle_legendary"
     }
   }

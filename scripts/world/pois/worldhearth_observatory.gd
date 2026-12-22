@@ -90,7 +90,20 @@ func _refresh_observatory_hint_bar() -> void:
 
 
 func _try_auto_fractured_sky_opening() -> void:
-	if SideStoryManager != null and SideStoryManager.can_trigger_fractured_sky_opening():
+	if SideStoryManager == null:
+		return
+	if SideStoryManager.has_pending_fractured_sky_climax():
+		await play_fractured_sky_climax_cutscene({ "fast_mode": DisplayServer.get_name() == "headless", "auto_save": true })
+		_refresh_observatory_hint_bar()
+		return
+	if SideStoryManager.has_pending_vex_poipole_dialogue():
+		var vlines := SideStoryManager.consume_pending_vex_poipole_dialogue()
+		if not vlines.is_empty() and SyndicateStoryDirector != null:
+			await SyndicateStoryDirector._play_dialogue_lines(vlines, 0.10, false, DisplayServer.get_name() == "headless")
+		refresh_fractured_sky_visuals()
+		_refresh_observatory_hint_bar()
+		return
+	if SideStoryManager.can_trigger_fractured_sky_opening():
 		play_fractured_sky_opening_cutscene(false, false)
 
 
@@ -886,7 +899,7 @@ func collect_meteorite_shard(shard_idx: int) -> Dictionary:
 	return { "ok": true, "shards": meteorite_shards_collected, "cosmic_unlocked": cosmic_unlocked }
 
 
-func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showcase: bool = false) -> Dictionary:
+func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showcase: bool = false, do_scene_change: bool = false) -> Dictionary:
 	## Routes rooftop Cosmic Legendary reveal cleanly through LegendaryEncounterDirector!
 	cosmic_unlocked = true
 	_refresh_shard_visuals()
@@ -910,7 +923,7 @@ func trigger_cosmic_legendary_encounter(force_shiny: bool = false, instant_showc
 		QuestManager.complete_quest("side_worldhearth_observatory", not instant_showcase)
 	cosmic_legendary_awakened.emit("jirachi", is_sh, bctx.duplicate(true))
 	landmark_legendary_triggered.emit("jirachi", is_sh)
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func interact_meteorite_pedestal(auto_save: bool = true) -> Dictionary:
@@ -952,7 +965,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				collect_meteorite_shard(meteorite_shards_collected)
 				show_bronze_dialogue("METEORITE SHARD", "[SHARDS %d/3]" % meteorite_shards_collected, "Recovered a glowing starfall shard! (%d/3 slotted into the Astrolabe)" % meteorite_shards_collected)
 			else:
-				trigger_cosmic_legendary_encounter(false, DisplayServer.get_name() == "headless")
+				trigger_cosmic_legendary_encounter(false, DisplayServer.get_name() == "headless", live_sc)
 			_refresh_observatory_hint_bar()
 			return
 		elif kc == KEY_R:

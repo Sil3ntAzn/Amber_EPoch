@@ -358,7 +358,7 @@ func set_stratum(stratum_idx: int, instant: bool = false) -> Dictionary:
 	return cfg.duplicate(true)
 
 
-func trigger_feral_primal_encounter() -> Dictionary:
+func trigger_feral_primal_encounter(do_scene_change: bool = false) -> Dictionary:
 	var cfg: Dictionary = STRATA_CONFIGS[current_stratum]
 	var sp := str(cfg["feral_species"])
 	var lv := int(cfg["feral_level"])
@@ -378,7 +378,7 @@ func trigger_feral_primal_encounter() -> Dictionary:
 		"stratum": current_stratum,
 	}
 	feral_primal_encounter_started.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func trigger_syndicate_descent_push(options: Dictionary = {}) -> Dictionary:

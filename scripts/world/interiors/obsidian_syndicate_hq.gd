@@ -36,6 +36,20 @@ func _ready() -> void:
 	accent_gold = Color("#FFBE3B")
 	allow_follower = true
 	super._ready()
+	_sync_hq_quest_progress()
+
+
+func _sync_hq_quest_progress() -> void:
+	if QuestManager == null:
+		return
+	var exec_done := GameState != null and bool(GameState.get_flag("syndicate_hq_exec_cleared", false))
+	if exec_done:
+		if not QuestManager.is_quest_completed("msq_syndicate_hq_tower"):
+			if not QuestManager.is_quest_active("msq_syndicate_hq_tower"):
+				QuestManager.start_quest("msq_syndicate_hq_tower", false)
+			QuestManager.complete_quest("msq_syndicate_hq_tower", DisplayServer.get_name() != "headless")
+	elif not QuestManager.is_quest_completed("msq_syndicate_hq_tower") and not QuestManager.is_quest_active("msq_syndicate_hq_tower"):
+		QuestManager.start_quest("msq_syndicate_hq_tower", false)
 
 
 func _get_active_act() -> int:
@@ -120,6 +134,10 @@ func _on_interact_holo_map(_actor: OverworldPlayer = null) -> void:
 		status_line = "ARCHIVE ALERT: Worldhearth Rift-Capacitor shattered! Residual sky-breach anomalies detected across Kindle Isles."
 	elif step >= 2:
 		status_line = "ACTIVE DIRECTIVE: Synchronize Ashcradle Geothermal Tap & Geyserwind Turbines to power Project K-Pg at Worldhearth Caldera."
+	if QuestManager != null and not QuestManager.is_quest_completed("msq_syndicate_hq_tower"):
+		if not QuestManager.is_quest_active("msq_syndicate_hq_tower"):
+			QuestManager.start_quest("msq_syndicate_hq_tower", false)
+		QuestManager.set_quest_progress("msq_syndicate_hq_tower", 1, 1, DisplayServer.get_name() != "headless")
 	show_dialogue("KINDLE ISLES TACTICAL HOLO-MAP", PackedStringArray([
 		"A rotating amber-and-crimson hologram projects the entire Kindle Isles Volcanic Ring with pulsing fault-line markers.",
 		status_line,
@@ -197,10 +215,9 @@ func build_hq_grunt_battle_context(wing: String) -> Dictionary:
 	if not is_west:
 		base_lv += 2
 	var tid := "syndicate_hq_grunt_west" if is_west else "syndicate_hq_grunt_east"
-	var flag_id := "syndicate_hq_grunt_west_defeated" if is_west else "syndicate_hq_grunt_east_defeated"
 	var roster: Array[Dictionary] = SyndicateStoryDirector.build_grunt_party(act, base_lv, 3, tid) if SyndicateStoryDirector != null else []
 	var cast_info: Dictionary = SyndicateStoryDirector.get_cast_asset_info("syndicate_grunt") if SyndicateStoryDirector != null else {}
-	return {
+	var bctx := {
 		"ok": true,
 		"mode": "trainer",
 		"is_trainer_battle": true,
@@ -220,11 +237,15 @@ func build_hq_grunt_battle_context(wing: String) -> Dictionary:
 		"prize_currency": base_lv * 65,
 		"prize_money": base_lv * 65,
 		"party_roster": roster,
-		"flag_on_victory": flag_id,
 		"return_scene_path": "res://scenes/interiors/ObsidianSyndicateHQ.tscn",
 		"return_spawn_id": "entry_door",
 		"act": act,
 	}
+	if is_west:
+		bctx["flag_on_victory"] = "syndicate_hq_grunt_west_defeated"
+	else:
+		bctx["flag_on_victory"] = "syndicate_hq_grunt_east_defeated"
+	return bctx
 
 
 func build_hq_executive_battle_context() -> Dictionary:
@@ -261,8 +282,6 @@ func _on_interact_west_grunt(_actor: OverworldPlayer = null) -> void:
 	show_dialogue("SYNDICATE SECURITY GRUNT", PackedStringArray([
 		"Hey! The Tactical War Room is off-limits to street trainers! My Syndicate security squad will show you the door!",
 	]), func() -> void:
-		if GameState != null:
-			GameState.set_flag("syndicate_hq_grunt_west_defeated", true, false)
 		_launch_hq_battle(build_hq_grunt_battle_context("west"), true)
 	)
 
@@ -276,8 +295,6 @@ func _on_interact_east_grunt(_actor: OverworldPlayer = null) -> void:
 	show_dialogue("SYNDICATE R&D GRUNT", PackedStringArray([
 		"Intruder in the Paleo-Tech R&D Wing! Let's test our Syndicate containment squad against your team!",
 	]), func() -> void:
-		if GameState != null:
-			GameState.set_flag("syndicate_hq_grunt_east_defeated", true, false)
 		_launch_hq_battle(build_hq_grunt_battle_context("east"), true)
 	)
 
@@ -286,10 +303,9 @@ func _on_interact_executive(_actor: OverworldPlayer = null) -> void:
 	var spec := _resolve_executive_spec()
 	var ename := str(spec["name"])
 	if GameState != null and bool(GameState.get_flag("syndicate_hq_exec_cleared", false)):
+		_sync_hq_quest_progress()
 		show_dialogue(ename, PackedStringArray([str(spec["post"])]))
 		return
 	show_dialogue(ename, PackedStringArray([str(spec["intro"])]), func() -> void:
-		if GameState != null:
-			GameState.set_flag("syndicate_hq_exec_cleared", true, false)
 		_launch_hq_battle(build_hq_executive_battle_context(), true)
 	)

@@ -30,6 +30,12 @@ func _ready() -> void:
 		raid_stage = int(QuestManager.get_poi_flag("fuse_crucible_raid_stage", 0))
 		if raid_stage == 0 and not QuestManager.is_quest_completed("msq_act1_fuse_crucible"):
 			QuestManager.start_quest("msq_act1_fuse_crucible", false)
+	_refresh_crucible_hint_bar()
+
+
+func _refresh_crucible_hint_bar() -> void:
+	var step_txt := "[E] REPEL SYNDICATE RAID" if raid_stage <= 0 else ("[E] STABILIZE FUSION ANOMALY" if raid_stage == 1 else ("[E] SECURE SPARK CORE" if raid_stage == 2 else "[E] INSPECT SPARK CORE"))
+	add_action_hint_bar("%s  ·  [T] EVIOLITE CHEST  ·  [ESC] EXIT" % step_txt)
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -179,8 +185,8 @@ func _on_landmark_process(delta: float) -> void:
 		_helix_ring_b.rotation.y -= delta * 1.1
 
 
-func trigger_talon_raid_stage_1() -> Dictionary:
-	## Stage 1 of the Rival Vex Team-Up: 2v2 defense vs Team Talon Grunts raiding the Ancient Spark Core!
+func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
+	## Stage 1 of the Rival Vex Team-Up: 2v2 defense vs Obsidian Syndicate Raiders targeting the Ancient Spark Core!
 	raid_stage = 1
 	if QuestManager != null:
 		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
@@ -188,13 +194,13 @@ func trigger_talon_raid_stage_1() -> Dictionary:
 	show_bronze_dialogue(
 		"RIVAL VEX",
 		"[TEAM-UP STAGE 1 / 2]",
-		"Team Talon's after Prof. Von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
+		"Syndicate raiders are after Prof. Von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_doubles": true,
 		"trainer_id": "talon_crucible_raid_stage1",
-		"trainer_name": "Team Talon Raiders (with Rival Vex)",
+		"trainer_name": "Obsidian Syndicate Raiders (with Rival Vex)",
 		"partner_name": "Rival Vex",
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_syndicate_grunt",
@@ -206,11 +212,12 @@ func trigger_talon_raid_stage_1() -> Dictionary:
 		"raid_stage": 1,
 	}
 	raid_stage_changed.emit(1)
-	return launch_landmark_battle(bctx, false)
+	_refresh_crucible_hint_bar()
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
-func trigger_fusion_anomaly_stage_2() -> Dictionary:
-	## Stage 2 of the Rival Vex Team-Up: Talon's siphon ruptures -> First Fusion Anomaly unleashed!
+func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary:
+	## Stage 2 of the Rival Vex Team-Up: Syndicate siphon ruptures -> First Fusion Anomaly unleashed!
 	raid_stage = 2
 	if is_instance_valid(_anomaly_sprite):
 		_anomaly_sprite.visible = true
@@ -241,7 +248,8 @@ func trigger_fusion_anomaly_stage_2() -> Dictionary:
 	}
 	raid_stage_changed.emit(2)
 	fusion_anomaly_awakened.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	_refresh_crucible_hint_bar()
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func complete_crucible_raid() -> Dictionary:
@@ -252,5 +260,41 @@ func complete_crucible_raid() -> Dictionary:
 		var res := QuestManager.complete_quest("msq_act1_fuse_crucible", true)
 		QuestManager.start_quest("msq_act1_sparkcrag_caverns", false)
 		raid_stage_changed.emit(3)
+		_refresh_crucible_hint_bar()
 		return res
+	_refresh_crucible_hint_bar()
 	return { "ok": true }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/basalt_haven.tscn")
+		return
+	var live_sc := perform_scene_change or is_live_standalone_scene()
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_T:
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(relic_chest) and not relic_chest.is_collected:
+			relic_chest.collect(true)
+		else:
+			show_bronze_dialogue("THE FUSE CRUCIBLE", "[VAULT CLEARED]", "You already claimed the Eviolite (Amber Nucleus) Relic Chest from this alcove.")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		if raid_stage <= 0:
+			trigger_talon_raid_stage_1(live_sc)
+		elif raid_stage == 1:
+			trigger_fusion_anomaly_stage_2(live_sc)
+		elif raid_stage == 2:
+			complete_crucible_raid()
+			show_bronze_dialogue("PROF. VON VALENCIUS", "[CRUCIBLE STABILIZED]", "The Ancient Spark Core is safe thanks to you and Vex! Head north to Sparkcrag Caverns to cut off the Syndicate's excavation rig.")
+		else:
+			show_bronze_dialogue("ANCIENT SPARK CORE", "[RESONANCE NOMINAL]", "Twin paleo-tech rings orbit the Ancient Spark Core in warm, steady harmony.")
+		return
+	super._unhandled_input(event)

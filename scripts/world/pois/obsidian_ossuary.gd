@@ -68,6 +68,12 @@ func _ready() -> void:
 	add_action_hint_bar(hint_str)
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+	call_deferred("_try_auto_echoes_accord_climax")
+
+
+func _try_auto_echoes_accord_climax() -> void:
+	if SideStoryManager != null and SideStoryManager.has_pending_echoes_accord_climax():
+		await play_echoes_of_the_accord_climax_cutscene({ "fast_mode": DisplayServer.get_name() == "headless", "auto_save": true })
 
 
 func _exit_tree() -> void:
@@ -507,7 +513,7 @@ func open_chrono_rift_portal() -> ChronoRiftUI:
 	var ps := load(CHRONO_RIFT_UI_SCENE) as PackedScene
 	var ui: ChronoRiftUI = (ps.instantiate() as ChronoRiftUI) if ps != null else ChronoRiftUI.new()
 	ui.name = "ChronoRiftUI"
-	ui.perform_scene_change = perform_scene_change
+	ui.perform_scene_change = perform_scene_change or is_live_standalone_scene()
 	add_child(ui)
 	_chrono_rift_ui = ui
 	ui.closed.connect(_on_chrono_rift_ui_closed)
@@ -779,7 +785,7 @@ func clear_ossuary_fog_and_unlock_phantom() -> Dictionary:
 	return { "ok": true, "fog_cleared": true, "phantom_unlocked": true }
 
 
-func trigger_static_phantom_encounter(force_shiny: bool = false) -> Dictionary:
+func trigger_static_phantom_encounter(force_shiny: bool = false, do_scene_change: bool = false) -> Dictionary:
 	if not fog_cleared:
 		clear_ossuary_fog_and_unlock_phantom()
 	var mon := GameState.create_creature("giratina", 68)
@@ -795,7 +801,7 @@ func trigger_static_phantom_encounter(force_shiny: bool = false) -> Dictionary:
 		"landmark_id": landmark_id,
 	}
 	phantom_encounter_started.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func _build_hallowed_cairn(tomb_mat: Material, bronze_mat: Material) -> void:
@@ -966,7 +972,7 @@ func _unhandled_input(event: InputEvent) -> void:
 				clear_ossuary_fog_and_unlock_phantom()
 				show_bronze_dialogue("OSSUARY CENSER", "[FOG CLEARED]", "The amber heirloom ignites the censer—the tar-pit mist parts to reveal a towering spectral silhouette!")
 			else:
-				trigger_static_phantom_encounter(false)
+				trigger_static_phantom_encounter(false, perform_scene_change or is_live_standalone_scene())
 			return
 	var pressed := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
 	if not pressed and event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E:

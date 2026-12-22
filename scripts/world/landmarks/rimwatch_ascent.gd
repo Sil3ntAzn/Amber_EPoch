@@ -34,6 +34,12 @@ func _ready() -> void:
 		if not QuestManager.is_quest_completed("msq_act3_circuit_amphitheater"):
 			if not QuestManager.is_quest_active("msq_act3_circuit_amphitheater"):
 				QuestManager.start_quest("msq_act3_circuit_amphitheater", false)
+	_refresh_rimwatch_hint_bar()
+
+
+func _refresh_rimwatch_hint_bar() -> void:
+	var nxt := "[E] GAUNTLET %d/3" % (cleared_gauntlet_count + 1) if cleared_gauntlet_count < 3 else "[E] ENTER AMPHITHEATER"
+	add_action_hint_bar("%s  ·  [W] WALKING WAKE  ·  [R] RAGING BOLT  ·  [T] TREASURE  ·  [ESC] EXIT" % nxt)
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -207,7 +213,7 @@ func trigger_static_apex_encounter(species_id: String, do_scene_change: bool = f
 	return launch_landmark_battle(bctx, do_scene_change)
 
 
-func challenge_gauntlet_trainer(trainer_idx: int) -> Dictionary:
+func challenge_gauntlet_trainer(trainer_idx: int, do_scene_change: bool = false) -> Dictionary:
 	var roster_names := ["Circuit Ace Kael", "Caldera Veteran Miri", "Apex Challenger Orin"]
 	var tname: String = roster_names[clampi(trainer_idx, 0, roster_names.size() - 1)]
 	cleared_gauntlet_count = maxi(cleared_gauntlet_count, trainer_idx + 1)
@@ -229,7 +235,8 @@ func challenge_gauntlet_trainer(trainer_idx: int) -> Dictionary:
 		"landmark_id": landmark_id,
 	}
 	gauntlet_trainer_challenged.emit(trainer_idx, bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	_refresh_rimwatch_hint_bar()
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func proceed_to_amphitheater(do_scene_change: bool = false) -> String:
@@ -237,3 +244,48 @@ func proceed_to_amphitheater(do_scene_change: bool = false) -> String:
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
 		get_tree().change_scene_to_file(AMPHITHEATER_SCENE)
 	return AMPHITHEATER_SCENE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/rimwatch_camp.tscn")
+		return
+	var live_sc := perform_scene_change or is_live_standalone_scene()
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_W:
+			get_viewport().set_input_as_handled()
+			var wres := trigger_static_apex_encounter("walking_wake", live_sc)
+			if not bool(wres.get("ok", false)):
+				show_bronze_dialogue("GEOTHERMAL SPRING", "[QUIET WATERS]", "Walking Wake has already been registered in your Paleodex.")
+			return
+		elif kc == KEY_R:
+			get_viewport().set_input_as_handled()
+			var rres := trigger_static_apex_encounter("raging_bolt", live_sc)
+			if not bool(rres.get("ok", false)):
+				show_bronze_dialogue("STORM-CREST", "[CLEAR RIDGE]", "Raging Bolt has already been registered in your Paleodex.")
+			return
+		elif kc == KEY_T:
+			get_viewport().set_input_as_handled()
+			if is_instance_valid(tm_capsule) and not tm_capsule.is_collected:
+				tm_capsule.collect(true)
+			elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
+				relic_chest.collect(true)
+			else:
+				show_bronze_dialogue("RIMWATCH ASCENT", "[TREASURE CLEARED]", "Both TM24 Dragon Claw and the Resonance Amp Relic Chest have been collected.")
+			return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		if cleared_gauntlet_count < 3:
+			challenge_gauntlet_trainer(cleared_gauntlet_count, live_sc)
+		else:
+			proceed_to_amphitheater(live_sc)
+		return
+	super._unhandled_input(event)

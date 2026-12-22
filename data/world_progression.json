@@ -1384,7 +1384,7 @@
       "objective_type": "story_flag",
       "required_flag": "act2_fuse_crucible_cleared",
       "target_count": 1,
-      "reward_items": { "master_amber_orb": 1, "ultra_orb": 6 },
+      "reward_items": { "master_ball": 1, "ultra_orb": 6 },
       "reward_currency": 5000,
       "lore_note": "The Fuse Crucible was originally built to calm wild resonance storms, never to weaponize them."
     },
