@@ -19,9 +19,74 @@ signal tutorial_completed(skipped: bool)
 
 const TUTORIAL_FLAG_KEY: String = "battle_tutorial_completed"
 const SLOW_TIME_SCALE: float = 0.15
-const PROF_PORTRAIT_PATH: String = "res://assets/characters/main_characters/portraits/professor.png"
+const PROF_PORTRAIT_PATH: String = "res://assets/characters/bw2/portraits/valencius_portrait.png"
+const PROF_PORTRAIT_FALLBACK: String = "res://assets/characters/main_characters/portraits/professor.png"
 const FONT_SZ_TITLE: int = 8
 const FONT_SZ_BODY: int = 6
+
+const BIRCH_CALLOUT_SPECS: Dictionary = {
+	"birch_welcome_moves": {
+		"index": 1,
+		"title": "MOVEMENT & ATTACKS [1-4]",
+		"body": "Steer with [WASD] (or Click) and fire moves with [1-4] or click a Move Card! Watch the Type badge & cooldown ring—land a hit!",
+		"hint": "[ENTER / 1-4] TRY AN ATTACK",
+		"highlight_rect": Rect2(45.0, 201.0, 170.0, 34.0),
+		"card_pos": Vector2(18.0, 92.0),
+		"arrow_dir": "down",
+		"arrow_target_x": 112.0,
+	},
+	"birch_dodge": {
+		"index": 2,
+		"title": "DODGE ROLL [SPACE / Q]",
+		"body": "Watch the warm telegraph ring! Press [SPACE], [Q], or Mid-Click to Dodge Roll cleanly out of danger!",
+		"hint": "[ENTER / SPACE] DODGE NOW",
+		"highlight_rect": Rect2(44.0, 92.0, 296.0, 88.0),
+		"highlight_button": "dodge",
+		"card_pos": Vector2(18.0, 12.0),
+		"arrow_dir": "down",
+		"arrow_target_x": 274.0,
+	},
+	"birch_guard": {
+		"index": 3,
+		"title": "GUARD & PERFECT PARRY [SHIFT / G]",
+		"body": "Press [SHIFT], [G], or Right-Click to Guard! Time it just before impact for a golden PERFECT PARRY that staggers the foe!",
+		"hint": "[ENTER / SHIFT] TEST GUARD",
+		"highlight_rect": Rect2(280.0, 204.0, 26.0, 34.0),
+		"highlight_button": "guard",
+		"card_pos": Vector2(18.0, 92.0),
+		"arrow_dir": "down",
+		"arrow_target_x": 293.0,
+	},
+	"birch_weaken_catch": {
+		"index": 4,
+		"title": "WEAKEN & CATCH [T] AMBER ORB",
+		"body": "Great hit—Velorix is weakened! Press [T] (or click BALL) to throw an Amber Orb! Use [V] to cycle Balls or [B] for Bag.",
+		"hint": "[ENTER / T] THROW AMBER ORB",
+		"highlight_rect": Rect2(328.0, 204.0, 32.0, 34.0),
+		"highlight_button": "catch",
+		"card_pos": Vector2(18.0, 92.0),
+		"arrow_dir": "down",
+		"arrow_target_x": 344.0,
+	},
+	"birch_controls_recap": {
+		"index": 5,
+		"title": "STUN-CATCH & FIELD CONTROLS",
+		"body": "Even at 0 HP, wild foes enter a brief STUN-CATCH window for [T]! Press [F1]/[H] anytime for Controls & Right-Handed Keybinds.",
+		"hint": "[ENTER] FINISH RESCUE!",
+		"highlight_rect": Rect2(43.0, 199.0, 298.0, 38.0),
+		"card_pos": Vector2(18.0, 92.0),
+		"arrow_dir": "down",
+		"arrow_target_x": 192.0,
+	},
+}
+
+const BIRCH_STEP_ORDER: Array[String] = [
+	"birch_welcome_moves",
+	"birch_dodge",
+	"birch_guard",
+	"birch_weaken_catch",
+	"birch_controls_recap",
+]
 
 const CALLOUT_SPECS: Dictionary = {
 	"cooldown_combat": {
@@ -77,9 +142,13 @@ const STEP_ORDER: Array[String] = [
 @export var pause_battle_during_callout: bool = true
 
 var is_active: bool = false
+var is_birch_rescue_mode: bool = false
 var current_step_id: String = ""
 var completed_steps: PackedStringArray = PackedStringArray()
 var pause_handler: Callable = Callable()
+var throw_orb_handler: Callable = Callable()
+var dodge_action_handler: Callable = Callable()
+var guard_action_handler: Callable = Callable()
 
 var _font: Font = null
 var _title_font: Font = null
@@ -87,10 +156,15 @@ var _player_battler: ArenaBattler = null
 var _enemy_battler: ArenaBattler = null
 var _battle_hud: BattleHUD = null
 var _arena_env: ArenaEnvironment = null
+var _action_buttons: Dictionary = {} # "dodge" | "guard" | "catch" -> Control
 var _pending_queue: Array[String] = []
 var _is_showing_callout: bool = false
 var _saved_time_scale: float = 1.0
 var _anim_t: float = 0.0
+var _birch_step_elapsed: float = 0.0
+var _birch_move_used: bool = false
+var _birch_dodged: bool = false
+var _birch_guarded: bool = false
 
 var _root: Control = null
 var _highlight_layer: _TutorialHighlightDrawer = null
@@ -108,15 +182,35 @@ var _skip_btn: Button = null
 
 
 static func should_activate_for_battle(battle_context: Dictionary) -> bool:
-	if bool(GameState.get_flag(TUTORIAL_FLAG_KEY, false)):
-		return false
 	if not TrainerSettings.battle_tutorial_prompts:
+		return false
+	if bool(battle_context.get("is_birch_rescue_tutorial", false)):
+		return not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
+	if bool(GameState.get_flag(TUTORIAL_FLAG_KEY, false)):
 		return false
 	if bool(battle_context.get("is_first_rival_battle", false)):
 		return true
 	var t_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
 	var t_name := str(battle_context.get("trainer_name", "")).strip_edges().to_lower()
 	return t_id.contains("rival_vex") or t_id.contains("vex_lab") or t_name.contains("rival vex") or t_name == "vex"
+
+
+func set_action_button_refs(dodge_btn: Control, guard_btn: Control, catch_btn: Control) -> void:
+	_action_buttons.clear()
+	if is_instance_valid(dodge_btn):
+		_action_buttons["dodge"] = dodge_btn
+	if is_instance_valid(guard_btn):
+		_action_buttons["guard"] = guard_btn
+	if is_instance_valid(catch_btn):
+		_action_buttons["catch"] = catch_btn
+
+
+func _active_specs() -> Dictionary:
+	return BIRCH_CALLOUT_SPECS if is_birch_rescue_mode else CALLOUT_SPECS
+
+
+func _active_step_order() -> Array[String]:
+	return BIRCH_STEP_ORDER if is_birch_rescue_mode else STEP_ORDER
 
 
 func _ready() -> void:
@@ -162,9 +256,14 @@ func attach_to_battle(
 	_enemy_battler = enemy
 	_battle_hud = hud
 	_arena_env = env
+	is_birch_rescue_mode = bool(battle_context.get("is_birch_rescue_tutorial", false))
 	is_active = true
 	completed_steps = PackedStringArray()
 	_pending_queue.clear()
+	_birch_step_elapsed = 0.0
+	_birch_move_used = false
+	_birch_dodged = false
+	_birch_guarded = false
 
 	if is_instance_valid(_player_battler):
 		if not _player_battler.hp_changed.is_connected(_on_player_hp_changed):
@@ -172,13 +271,20 @@ func attach_to_battle(
 		if _player_battler.has_signal("primal_charge_changed") and not _player_battler.primal_charge_changed.is_connected(_on_player_primal_changed):
 			_player_battler.primal_charge_changed.connect(_on_player_primal_changed)
 
+	if is_instance_valid(_enemy_battler):
+		if not _enemy_battler.hp_changed.is_connected(_on_enemy_hp_changed):
+			_enemy_battler.hp_changed.connect(_on_enemy_hp_changed)
+
 	if is_instance_valid(_arena_env):
 		if not _arena_env.hazard_telegraph_spawned.is_connected(_on_hazard_telegraph_spawned):
 			_arena_env.hazard_telegraph_spawned.connect(_on_hazard_telegraph_spawned)
 
-	# Beat 1 triggers immediately on battle start
-	_trigger_step("cooldown_combat")
-	_check_resisted_matchup_trigger()
+	# Beat 1 triggers immediately on battle start!
+	if is_birch_rescue_mode:
+		_trigger_step("birch_welcome_moves")
+	else:
+		_trigger_step("cooldown_combat")
+		_check_resisted_matchup_trigger()
 	return true
 
 
@@ -188,14 +294,66 @@ func _disconnect_battlers() -> void:
 			_player_battler.hp_changed.disconnect(_on_player_hp_changed)
 		if _player_battler.has_signal("primal_charge_changed") and _player_battler.primal_charge_changed.is_connected(_on_player_primal_changed):
 			_player_battler.primal_charge_changed.disconnect(_on_player_primal_changed)
+	if is_instance_valid(_enemy_battler):
+		if _enemy_battler.hp_changed.is_connected(_on_enemy_hp_changed):
+			_enemy_battler.hp_changed.disconnect(_on_enemy_hp_changed)
 	if is_instance_valid(_arena_env):
 		if _arena_env.hazard_telegraph_spawned.is_connected(_on_hazard_telegraph_spawned):
 			_arena_env.hazard_telegraph_spawned.disconnect(_on_hazard_telegraph_spawned)
 
 
 func notify_enemy_telegraph() -> void:
-	if is_active:
-		_trigger_step("telegraph_dodging")
+	if not is_active:
+		return
+	if is_birch_rescue_mode:
+		if completed_steps.has("birch_welcome_moves") and not completed_steps.has("birch_dodge"):
+			_trigger_step("birch_dodge")
+		elif completed_steps.has("birch_dodge") and not completed_steps.has("birch_guard"):
+			_trigger_step("birch_guard")
+		return
+	_trigger_step("telegraph_dodging")
+
+
+func notify_player_move_used() -> void:
+	if not is_active or not is_birch_rescue_mode:
+		return
+	_birch_move_used = true
+	if completed_steps.has("birch_welcome_moves") and not completed_steps.has("birch_dodge"):
+		_birch_step_elapsed = maxf(_birch_step_elapsed, 1.4)
+
+
+func notify_player_dodged() -> void:
+	if not is_active or not is_birch_rescue_mode:
+		return
+	_birch_dodged = true
+	if completed_steps.has("birch_dodge") and not completed_steps.has("birch_guard"):
+		_birch_step_elapsed = maxf(_birch_step_elapsed, 1.6)
+
+
+func notify_player_guarded() -> void:
+	if not is_active or not is_birch_rescue_mode:
+		return
+	_birch_guarded = true
+	if completed_steps.has("birch_guard") and not completed_steps.has("birch_weaken_catch"):
+		_birch_step_elapsed = maxf(_birch_step_elapsed, 1.8)
+
+
+func notify_enemy_stun_catch() -> void:
+	if not is_active or not is_birch_rescue_mode:
+		return
+	if not completed_steps.has("birch_controls_recap"):
+		_trigger_step("birch_controls_recap")
+
+
+func _on_enemy_hp_changed(cur_hp: int, max_hp_v: int) -> void:
+	if not is_active or not is_birch_rescue_mode or max_hp_v <= 0:
+		return
+	var ratio := float(cur_hp) / float(max_hp_v)
+	if ratio <= 0.78 and completed_steps.has("birch_guard") and not completed_steps.has("birch_weaken_catch"):
+		_trigger_step("birch_weaken_catch")
+	elif ratio <= 0.55 and completed_steps.has("birch_welcome_moves") and not completed_steps.has("birch_weaken_catch"):
+		# Fast-killing player -> jump straight to teaching Amber Orb catching before Velorix faints!
+		_trigger_step("birch_weaken_catch")
 
 
 func _on_hazard_telegraph_spawned(_preset_id: String, _center: Vector2) -> void:
@@ -203,7 +361,7 @@ func _on_hazard_telegraph_spawned(_preset_id: String, _center: Vector2) -> void:
 
 
 func _on_player_hp_changed(cur_hp: int, max_hp_v: int) -> void:
-	if not is_active or max_hp_v <= 0 or cur_hp <= 0:
+	if not is_active or is_birch_rescue_mode or max_hp_v <= 0 or cur_hp <= 0:
 		return
 	if float(cur_hp) / float(max_hp_v) < 0.60:
 		_trigger_step("tactical_bench_swap")
@@ -227,14 +385,15 @@ func _check_resisted_matchup_trigger() -> void:
 
 
 func _on_player_primal_changed(charge: float, is_awakened: bool) -> void:
-	if not is_active:
+	if not is_active or is_birch_rescue_mode:
 		return
 	if not is_awakened and charge >= ArenaBattler.PRIMAL_MAX_CHARGE:
 		_trigger_step("primal_awakening")
 
 
 func _trigger_step(step_id: String) -> void:
-	if not is_active or not CALLOUT_SPECS.has(step_id):
+	var specs := _active_specs()
+	if not is_active or not specs.has(step_id):
 		return
 	if completed_steps.has(step_id) or current_step_id == step_id or _pending_queue.has(step_id):
 		return
@@ -244,11 +403,25 @@ func _trigger_step(step_id: String) -> void:
 	_present_step(step_id)
 
 
+func _resolve_step_highlight_rect(spec: Dictionary) -> Rect2:
+	var btn_key := str(spec.get("highlight_button", ""))
+	if not btn_key.is_empty() and _action_buttons.has(btn_key):
+		var ctrl := _action_buttons[btn_key] as Control
+		if is_instance_valid(ctrl) and ctrl.visible:
+			var gr := ctrl.get_global_rect()
+			if gr.size.x > 4.0 and gr.size.y > 4.0:
+				return gr.grow(2.0)
+	return spec["highlight_rect"] as Rect2
+
+
 func _present_step(step_id: String) -> void:
-	var spec: Dictionary = CALLOUT_SPECS[step_id] as Dictionary
+	var specs := _active_specs()
+	var order := _active_step_order()
+	var spec: Dictionary = specs[step_id] as Dictionary
 	var step_idx: int = int(spec.get("index", 1))
 	current_step_id = step_id
 	_is_showing_callout = true
+	_birch_step_elapsed = 0.0
 	_saved_time_scale = Engine.time_scale
 	_set_tutorial_paused(true)
 
@@ -257,10 +430,11 @@ func _present_step(step_id: String) -> void:
 		_card.add_theme_stylebox_override("panel", MesozoicUIStyle.make_chamfered_basalt_9slice(8, 7, false))
 	if is_instance_valid(_pips_ctrl):
 		_pips_ctrl.current_step = step_idx
-		_pips_ctrl.total_steps = STEP_ORDER.size()
+		_pips_ctrl.total_steps = order.size()
+		_pips_ctrl.custom_minimum_size = Vector2(float(order.size()) * 8.0 + 2.0, 7.0)
 		_pips_ctrl.queue_redraw()
 	if is_instance_valid(_step_counter_lbl):
-		_step_counter_lbl.text = "%d/%d" % [step_idx, STEP_ORDER.size()]
+		_step_counter_lbl.text = "%d/%d" % [step_idx, order.size()]
 	if is_instance_valid(_title_lbl):
 		_title_lbl.text = str(spec["title"])
 	if is_instance_valid(_paused_pill):
@@ -272,9 +446,13 @@ func _present_step(step_id: String) -> void:
 	if is_instance_valid(_hint_lbl):
 		_hint_lbl.text = str(spec["hint"])
 	if is_instance_valid(_highlight_layer):
-		_highlight_layer.highlight_rect = spec["highlight_rect"] as Rect2
+		var hrect := _resolve_step_highlight_rect(spec)
+		_highlight_layer.highlight_rect = hrect
 		_highlight_layer.arrow_dir = str(spec.get("arrow_dir", "down"))
-		_highlight_layer.arrow_target_x = float(spec.get("arrow_target_x", 192.0))
+		var ax := float(spec.get("arrow_target_x", hrect.position.x + hrect.size.x * 0.5))
+		if not str(spec.get("highlight_button", "")).is_empty():
+			ax = hrect.position.x + hrect.size.x * 0.5
+		_highlight_layer.arrow_target_x = ax
 		_highlight_layer.queue_redraw()
 
 	if is_instance_valid(_root):
@@ -293,6 +471,7 @@ func dismiss_current_callout() -> void:
 
 	current_step_id = ""
 	_is_showing_callout = false
+	_birch_step_elapsed = 0.0
 	_set_tutorial_paused(false)
 	Engine.time_scale = TrainerSettings.get_base_time_scale() if TrainerSettings != null else 1.0
 	if is_instance_valid(_root):
@@ -306,7 +485,7 @@ func dismiss_current_callout() -> void:
 		_present_step(next_step)
 		return
 
-	if completed_steps.size() >= STEP_ORDER.size():
+	if completed_steps.size() >= _active_step_order().size():
 		_finish_tutorial(false)
 
 
@@ -355,7 +534,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 	# Allow highlighted step hotkey to dismiss seamlessly and trigger its corresponding battle action
 	match current_step_id:
-		"cooldown_combat":
+		"cooldown_combat", "birch_welcome_moves":
 			var move_acts := ["move_1", "move_2", "move_3", "move_4"]
 			for mi in range(move_acts.size()):
 				var act: String = move_acts[mi]
@@ -365,9 +544,38 @@ func _unhandled_input(event: InputEvent) -> void:
 						_battle_hud.trigger_move_slot(mi)
 					get_viewport().set_input_as_handled()
 					return
-		"telegraph_dodging":
-			if InputMap.has_action("dodge") and event.is_action_pressed("dodge"):
+		"telegraph_dodging", "birch_dodge":
+			var d_hit := (InputMap.has_action("dodge") and event.is_action_pressed("dodge"))
+			if not d_hit and event is InputEventKey:
+				var dk := event as InputEventKey
+				d_hit = dk.pressed and not dk.echo and dk.keycode in [KEY_SPACE, KEY_Q]
+			if d_hit:
 				dismiss_current_callout()
+				if dodge_action_handler.is_valid():
+					dodge_action_handler.call()
+				get_viewport().set_input_as_handled()
+				return
+		"birch_guard":
+			var g_hit := (InputMap.has_action("guard") and event.is_action_pressed("guard"))
+			if not g_hit and event is InputEventKey:
+				var gk := event as InputEventKey
+				g_hit = gk.pressed and not gk.echo and gk.keycode in [KEY_SHIFT, KEY_G]
+			if g_hit:
+				dismiss_current_callout()
+				if guard_action_handler.is_valid():
+					guard_action_handler.call()
+				get_viewport().set_input_as_handled()
+				return
+		"birch_weaken_catch":
+			var t_hit := false
+			if event is InputEventKey:
+				var tk := event as InputEventKey
+				t_hit = tk.pressed and not tk.echo and tk.keycode == KEY_T
+			if t_hit:
+				dismiss_current_callout()
+				if throw_orb_handler.is_valid():
+					throw_orb_handler.call()
+				get_viewport().set_input_as_handled()
 				return
 		"tactical_bench_swap":
 			if event is InputEventKey:
@@ -389,15 +597,33 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if not _is_showing_callout:
+	if _is_showing_callout:
+		var unscaled_dt: float = delta / maxf(0.05, Engine.time_scale)
+		_anim_t += unscaled_dt
+		if is_instance_valid(_highlight_layer):
+			_highlight_layer.pulse_t = _anim_t
+			if is_instance_valid(_card):
+				_highlight_layer.card_rect = Rect2(_card.position, _card.size)
+			_highlight_layer.queue_redraw()
 		return
-	var unscaled_dt: float = delta / maxf(0.05, Engine.time_scale)
-	_anim_t += unscaled_dt
-	if is_instance_valid(_highlight_layer):
-		_highlight_layer.pulse_t = _anim_t
-		if is_instance_valid(_card):
-			_highlight_layer.card_rect = Rect2(_card.position, _card.size)
-		_highlight_layer.queue_redraw()
+
+	# Live step pacing during Prof. Birch-style Rescue Tutorial (never interrupts mid-pause!)
+	if is_active and is_birch_rescue_mode:
+		if is_inside_tree() and get_tree() != null and get_tree().paused:
+			return
+		_birch_step_elapsed += delta
+		if completed_steps.has("birch_welcome_moves") and not completed_steps.has("birch_dodge"):
+			if _birch_step_elapsed >= 2.2:
+				_trigger_step("birch_dodge")
+		elif completed_steps.has("birch_dodge") and not completed_steps.has("birch_guard"):
+			if _birch_step_elapsed >= 2.4:
+				_trigger_step("birch_guard")
+		elif completed_steps.has("birch_guard") and not completed_steps.has("birch_weaken_catch"):
+			if _birch_step_elapsed >= 2.6:
+				_trigger_step("birch_weaken_catch")
+		elif completed_steps.has("birch_weaken_catch") and not completed_steps.has("birch_controls_recap"):
+			if _birch_step_elapsed >= 3.2:
+				_trigger_step("birch_controls_recap")
 
 
 func _build_ui() -> void:
@@ -472,6 +698,8 @@ func _build_ui() -> void:
 	_portrait_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if ResourceLoader.exists(PROF_PORTRAIT_PATH):
 		_portrait_tex.texture = ResourceLoader.load(PROF_PORTRAIT_PATH) as Texture2D
+	elif ResourceLoader.exists(PROF_PORTRAIT_FALLBACK):
+		_portrait_tex.texture = ResourceLoader.load(PROF_PORTRAIT_FALLBACK) as Texture2D
 	port_stack.add_child(_portrait_tex)
 
 	var ginkgo_tag := PanelContainer.new()
@@ -483,7 +711,7 @@ func _build_ui() -> void:
 	port_vb.add_child(ginkgo_tag)
 
 	var ginkgo_lbl := Label.new()
-	ginkgo_lbl.text = "PROF. GINKGO"
+	ginkgo_lbl.text = "PROF. VALENCIUS"
 	ginkgo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	ginkgo_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_style_label(ginkgo_lbl, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT, true)

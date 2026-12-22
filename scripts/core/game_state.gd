@@ -13737,6 +13737,7 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 
 	# 3. Syndicate story event / boss battle flag completion & Tri-Core Stabilizer Shards
 	if did_win and not bool(battle_context.get("no_story_side_effects", false)):
+		var was_birch_rescue_cleared_before := bool(get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
 		var ev_flag := str(battle_context.get("event_flag_to_set", "")).strip_edges()
 		if not ev_flag.is_empty():
 			set_flag(ev_flag, true, false)
@@ -13744,6 +13745,36 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if not sec_flag.is_empty():
 			set_flag(sec_flag, true, false)
 		var ctx_trainer_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+		var is_birch_tut := bool(battle_context.get("is_birch_rescue_tutorial", false)) or str(battle_context.get("battle_id", "")).strip_edges().to_lower() == "route1_birch_rescue_tutorial"
+		if is_birch_tut:
+			set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
+			set_flag("battle_tutorial_complete", true, false)
+			set_flag("battle_tutorial_completed", true, false)
+			heal_full_party(false)
+			if not was_birch_rescue_cleared_before:
+				bag["amber_orb"] = int(bag.get("amber_orb", 0)) + 5
+				bag["potion"] = int(bag.get("potion", 0)) + 3
+			record_story_event("route1_birch_rescue_done")
+			if not has_cutscene_played("route1_birch_rescue_post_battle"):
+				var caught_it := clean_outcome in ["catch", "caught"]
+				var open_line := (
+					"Phew—what a rescue, %s! Not only did you calm that wild Velorix, you caught it on your very first throw!" % get_player_display_name()
+					if caught_it else
+					"Phew—what a rescue, %s! You and your partner handled that wild Velorix like seasoned Paleo-Rangers!" % get_player_display_name()
+				)
+				pending_post_battle_dialogue = {
+					"cutscene_id": "route1_birch_rescue_post_battle",
+					"speaker": "Prof. Von Valencius",
+					"portrait_id": "valencius",
+					"accent_color": Color(1.0, 0.78, 0.30),
+					"jingle": "heal",
+					"lines": PackedStringArray([
+						open_line,
+						"Let me heal your team right up—and please take 5 extra AMBER ORBS and 3 POTIONS as my Field Scout Welcome Kit!",
+						"Quick Controls Recap: [WASD] Move • [Shift] Sprint • [E] Interact • [M] World Map • [ESC] Menu (swap to Right-Handed Keybinds anytime in Options!).",
+						"In battle: [1-4] Moves • [Space/Q] Dodge • [Shift/G/RMB] Guard & Parry • [T] Throw Ball • [F1/H] Controls Guide. Head north to OCHREBASIN for Emblem #1!",
+					]),
+				}
 		if ctx_trainer_id == "fernhollow_syndicate_bike_heist" or ctx_trainer_id == "sparkcrag_syndicate_bike_heist" or ctx_trainer_id == "route1_syndicate_sprocket_grunts":
 			mark_trainer_defeated(ctx_trainer_id, false)
 			bag["recovered_paleo_bike"] = 1

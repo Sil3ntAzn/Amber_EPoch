@@ -30,6 +30,7 @@ var _follower_antic_last_emote: String = ""
 var _npc_pairs: Array[Dictionary] = [] # { "node2d", "billboard", "is_trainer", "excl_label", "indicator", "base_facing", "glance_phase" }
 var _sprocket_ambush_pairs: Array[Dictionary] = [] # { "node2d", "root", "grunt_a", "grunt_b", "alert_cue", "indicator" }
 var _route1_vex_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "indicator" }
+var _birch_rescue_pairs: Array[Dictionary] = [] # { "node2d", "root", "prof_bb", "chaser_root", "chaser_sp", "indicator" }
 var _rival_walkup_pairs: Array[Dictionary] = [] # { "node2d", "root", "billboard", "indicator" }
 var _amber_capsule_pairs: Array[Dictionary] = [] # { "node2d", "root", "sprite", "base_y", "phase" }
 var _campsite_pairs: Array[Dictionary] = [] # { "node2d", "root", "flame_sp", "fire_light", "party_bbs", "phase" }
@@ -2714,6 +2715,7 @@ func _build_dynamic_actors() -> void:
 	# 3. Shaded Sprite3D NPCs & Trainers with crisp Pokémon '!' Exclamation Popups
 	_npc_pairs.clear()
 	_route1_vex_pairs.clear()
+	_birch_rescue_pairs.clear()
 	_rival_walkup_pairs.clear()
 	_chonk_pairs.clear()
 	_chonk_roadblock_pairs.clear()
@@ -2948,6 +2950,59 @@ func _build_dynamic_actors() -> void:
 					"root": vex_root,
 					"billboard": vbb,
 					"indicator": v_ind,
+				})
+				n_idx += 1
+			elif ch is Route1BirchRescueEncounter:
+				var birch_enc := ch as Route1BirchRescueEncounter
+				var b_root := Node3D.new()
+				b_root.name = "HD2DBirchRescue_" + birch_enc.name
+				b_root.position = Vector3.ZERO
+				b_root.visible = birch_enc.is_rescue_active()
+				add_child(b_root)
+
+				# Live 3D Prof. Von Valencius billboard fleeing the agitated Velorix!
+				var prof_bb := HD2DSpriteBillboard.new()
+				prof_bb.name = "BirchRescueProfBillboard"
+				if not prof_bb.set_character_role("professor", 1.42):
+					prof_bb.set_character_role("scientist", 1.42)
+				prof_bb.position = _map_2d(birch_enc.prof_2d_pos)
+				prof_bb.set_facing_dir(birch_enc.prof_facing)
+				b_root.add_child(prof_bb)
+
+				# Live 3D chasing wild Velorix sprite (crisp TEXTURE_FILTER_NEAREST + soft shadow)
+				var chaser_root := Node3D.new()
+				chaser_root.name = "BirchRescueVelorix3D"
+				chaser_root.position = _map_2d(birch_enc.chaser_2d_pos)
+				b_root.add_child(chaser_root)
+
+				HD2DEnvironment.add_ground_shadow_decal(chaser_root, Vector3(0.0, 0.015, 0.0), Vector2(1.05, 0.72), 0.44)
+
+				var chaser_sp := Sprite3D.new()
+				chaser_sp.name = "BirchRescueVelorixSprite3D"
+				var vtex := BW2SpriteAtlas.get_species_texture(Route1BirchRescueEncounter.CHASER_SPECIES_ID)
+				if vtex != null:
+					chaser_sp.texture = vtex
+					var vh := maxf(1.0, float(vtex.get_height()))
+					chaser_sp.pixel_size = 1.08 / vh
+					chaser_sp.offset = Vector2(0.0, vh * 0.5)
+				chaser_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				chaser_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+				chaser_sp.shaded = true
+				chaser_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
+				chaser_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+				chaser_sp.position = Vector3(0.0, 0.02, 0.0)
+				chaser_root.add_child(chaser_sp)
+
+				var b_cue := HD2DEnvironment.make_floating_glyph_bubble_3d("!", Color("#FF5244"))
+				var b_ind := NPCInteractionIndicator.wrap_indicator(prof_bb, b_cue, 1.96, 0.09, 6.2, float(n_idx))
+
+				_birch_rescue_pairs.append({
+					"node2d": birch_enc,
+					"root": b_root,
+					"prof_bb": prof_bb,
+					"chaser_root": chaser_root,
+					"chaser_sp": chaser_sp,
+					"indicator": b_ind,
 				})
 				n_idx += 1
 			elif ch is RivalVexOverworldEncounter:
@@ -5145,6 +5200,32 @@ func _sync_all_actors(delta: float) -> void:
 		if is_instance_valid(v_ind):
 			var dlg_open_v := NPCInteractionIndicator.is_npc_dialogue_active(v_node, zone_ref.player)
 			v_ind.update_indicator(delta, _anim_t, show_v and not v_node.actor_is_walking, dlg_open_v)
+
+	for b_entry: Dictionary in _birch_rescue_pairs:
+		var b_node := b_entry.get("node2d") as Route1BirchRescueEncounter
+		var b_root := b_entry.get("root") as Node3D
+		if not is_instance_valid(b_node) or not is_instance_valid(b_root):
+			continue
+		b_node.refresh_spawn_state()
+		var show_b := b_node.is_rescue_active()
+		b_root.visible = show_b
+		if not show_b:
+			continue
+		var p_bb := b_entry.get("prof_bb") as HD2DSpriteBillboard
+		if is_instance_valid(p_bb):
+			p_bb.position = _map_2d(b_node.prof_2d_pos)
+			p_bb.update_walk(b_node.prof_facing, b_node.prof_is_walking, b_node.prof_is_walking, delta)
+		var c_root := b_entry.get("chaser_root") as Node3D
+		var c_sp := b_entry.get("chaser_sp") as Sprite3D
+		if is_instance_valid(c_root):
+			c_root.position = _map_2d(b_node.chaser_2d_pos)
+		if is_instance_valid(c_sp):
+			c_sp.position.y = 0.02 + b_node.chaser_hop_px * PX_TO_M
+			c_sp.flip_h = b_node.chaser_facing.x > 0.0
+		var b_ind := b_entry.get("indicator") as NPCInteractionIndicator
+		if is_instance_valid(b_ind):
+			var dlg_open_b := NPCInteractionIndicator.is_npc_dialogue_active(b_node, zone_ref.player)
+			b_ind.update_indicator(delta, _anim_t, show_b, dlg_open_b)
 
 	for rv_entry: Dictionary in _rival_walkup_pairs:
 		var rv_node := rv_entry.get("node2d") as RivalVexOverworldEncounter

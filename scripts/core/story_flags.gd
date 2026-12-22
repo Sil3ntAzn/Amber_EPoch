@@ -82,6 +82,7 @@ const ACT1_VEX_TOWN_GREETING_DONE := "act1_vex_town_greeting_done"
 const ACT1_VEX_TOWN_BATTLE_DONE := "act1_vex_town_battle_done"
 const ACT1_LAB_SERA_TREMOR_SEEN := "act1_lab_sera_tremor_seen"
 const ACT1_IGNISAUR_ROAR_SEEN := "act1_ignisaur_roar_seen"
+const ACT1_PROF_BIRCH_RESCUE_DONE := "act1_prof_birch_rescue_done"
 const ACT1_ROUTE1_GRUNTS_SEEN := "act1_route1_grunts_seen"
 const ACT1_VEX_ROUTE1_EXIT := "act1_vex_route1_exit"
 const ACT1_SYNDICATE_INTRO_SEEN := "act1_syndicate_intro_seen"
@@ -219,6 +220,7 @@ static func get_act_flags(act: int) -> PackedStringArray:
 				ACT1_VEX_TOWN_BATTLE_DONE,
 				ACT1_LAB_SERA_TREMOR_SEEN,
 				ACT1_IGNISAUR_ROAR_SEEN,
+				ACT1_PROF_BIRCH_RESCUE_DONE,
 				ACT1_ROUTE1_GRUNTS_SEEN,
 				ACT1_VEX_ROUTE1_EXIT,
 				MET_WHEELWRIGHT,

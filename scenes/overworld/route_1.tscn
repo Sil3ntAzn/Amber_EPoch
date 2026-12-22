@@ -1,4 +1,4 @@
-[gd_scene load_steps=30 format=3]
+[gd_scene load_steps=31 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://scripts/world/mechanics/OverworldHomageEvent2D.gd" id="homage_ev"]
@@ -22,6 +22,7 @@
 [ext_resource type="Script" path="res://overworld/route1_sprocket_ambush.gd" id="sprocket_ambush"]
 [ext_resource type="Script" path="res://overworld/field_obstacle.gd" id="field_obs"]
 [ext_resource type="Script" path="res://overworld/route1_rival_vex_encounter.gd" id="vex_r1"]
+[ext_resource type="Script" path="res://overworld/route1_birch_rescue_encounter.gd" id="birch_rescue"]
 [ext_resource type="Script" path="res://overworld/route_campsite_spot.gd" id="campsite"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
 
@@ -293,6 +294,11 @@ position = Vector2(648, 332)
 script = ExtResource("field_obs")
 obstacle_id = "obs_route1_vines_east"
 obstacle_kind = "vines"
+
+[node name="Route1BirchRescueEncounter" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(384, 468)
+script = ExtResource("birch_rescue")
+allowed_zone_id = "route_1"
 
 [node name="Route1RivalVexEncounter" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(384, 128)

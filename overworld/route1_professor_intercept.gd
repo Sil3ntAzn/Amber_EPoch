@@ -239,7 +239,7 @@ func trigger_intercept(player_node: OverworldPlayer = null) -> void:
 	# 4. Professor warning dialogue!
 	await _show_dialogue_line(
 		"PROF. VON VALENCIUS",
-		"It's unsafe! Wild Triassic creatures live in the cycad grass—you need your own partner for protection. Come with me to my lab!",
+		"It's unsafe! A restless wild Velorix just bolted through the Route 1 cycad grass—you need your own partner for protection. Come with me to my lab!",
 		true
 	)
 

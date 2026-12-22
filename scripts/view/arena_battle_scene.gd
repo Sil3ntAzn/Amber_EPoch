@@ -1514,6 +1514,8 @@ func _on_player_move_feedback(mv: MoveVFXData) -> void:
 			_set_log("Queued %s!" % mv.display_name)
 	if is_instance_valid(battle_hud):
 		battle_hud.refresh_move_buttons()
+	if is_instance_valid(battle_tutorial_controller) and bool(res.get("ok", false)):
+		battle_tutorial_controller.notify_player_move_used()
 
 
 func _compute_mouse_steer_vector() -> Vector2:
@@ -1967,6 +1969,8 @@ func _on_pb_dodge_triggered_ex(is_player: bool, dir_xz: Vector2, is_fatigued: bo
 	var dodge_b := player_battler if is_player else enemy_battler
 	if is_instance_valid(dodge_b):
 		AbilityManager.on_dodge(dodge_b)
+	if is_player and is_instance_valid(battle_tutorial_controller):
+		battle_tutorial_controller.notify_player_dodged()
 	_refresh_pb_control_buttons()
 
 
@@ -1988,6 +1992,8 @@ func _on_pb_perfect_guard(is_player: bool) -> void:
 	if is_player:
 		_set_log("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% active Move CD!")
 		trigger_battle_dialogue_mid("on_player_perfect_guard")
+		if is_instance_valid(battle_tutorial_controller):
+			battle_tutorial_controller.notify_player_guarded()
 		if is_roamer_battle and roamer_escape_telegraph_active:
 			cancel_roamer_escape("PERFECT PARRY")
 	var parry_b := player_battler if is_player else enemy_battler
@@ -2860,7 +2866,28 @@ func _start_new_encounter() -> void:
 	_load_battle_dialogue_for_context(_battle_context)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	var is_birch_tutorial_battle := bool(_battle_context.get("is_birch_rescue_tutorial", false)) or bool(_battle_context.get("tutorial_cannot_faint", false))
+	if is_instance_valid(player_battler):
+		player_battler.tutorial_cannot_faint = is_birch_tutorial_battle
+		if is_birch_tutorial_battle and not player_battler.tutorial_safety_heal_triggered.is_connected(_on_tutorial_safety_heal):
+			player_battler.tutorial_safety_heal_triggered.connect(_on_tutorial_safety_heal)
+	if is_birch_tutorial_battle and GameState != null and int(GameState.bag.get("amber_orb", 0)) < 5:
+		GameState.bag["amber_orb"] = 5
 	if is_instance_valid(battle_tutorial_controller):
+		battle_tutorial_controller.set_action_button_refs(_dodge_btn, _guard_btn, _catch_btn)
+		battle_tutorial_controller.throw_orb_handler = func() -> void: _on_catch_orb_pressed()
+		battle_tutorial_controller.dodge_action_handler = func() -> void:
+			if is_instance_valid(pb_engine):
+				if pb_engine.trigger_dodge(true, Input.get_vector("move_left", "move_right", "move_up", "move_down")):
+					_flash_dock_button(_dodge_btn, Color("#4CE6FF"))
+					_refresh_pb_control_buttons()
+		battle_tutorial_controller.guard_action_handler = func() -> void:
+			if is_instance_valid(pb_engine):
+				if pb_engine.trigger_guard(true):
+					_flash_dock_button(_guard_btn, Color("#F4A236"))
+					_refresh_pb_control_buttons()
+					if is_instance_valid(battle_tutorial_controller):
+						battle_tutorial_controller.notify_player_guarded()
 		battle_tutorial_controller.attach_to_battle(_battle_context, player_battler, enemy_battler, battle_hud, arena_environment)
 	var shiny_tag := " ✦SHINY" if enemy_battler.is_shiny else ""
 	var alpha_tag := " ⚡ALPHA" if enemy_battler.is_alpha else ""
@@ -3412,6 +3439,8 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 			_catch_btn.visible = true
 			_catch_btn.disabled = false
 			_catch_btn.text = "STUN-CATCH (%.1fs)" % stun_to_catch_timer
+		if is_instance_valid(battle_tutorial_controller):
+			battle_tutorial_controller.notify_enemy_stun_catch()
 		enemy_stunned_for_catch.emit(stun_to_catch_timer)
 	elif is_instance_valid(enemy_animator):
 		enemy_animator.play_faint()
@@ -3542,6 +3571,13 @@ func _run_victory_celebration_sequence(exp_res: Dictionary, msg: String, header_
 		add_child(active_level_up_ui)
 	else:
 		_present_victory_panel(msg, VICTORY_CONTINUE_LOCK_SEC, header_title)
+
+
+func _on_tutorial_safety_heal(battler: ArenaBattler) -> void:
+	if AudioManager != null:
+		AudioManager.play_sfx("heal_chime", 0.0, -2.0, "SFX_BATTLE")
+	var b_name := battler.display_name if is_instance_valid(battler) else "Your partner"
+	_set_log("PROF. VALENCIUS tossed a Quick Potion! %s recovered full HP—try Dodging [SPACE] or Guarding [SHIFT]!" % b_name)
 
 
 func _dismiss_active_battle_tutorials() -> void:
@@ -5844,7 +5880,7 @@ func _on_catch_orb_pressed() -> void:
 		)
 		var will_catch := bool(roll.get("caught", true))
 		var is_crit_cap := bool(roll.get("is_critical_capture", false))
-		if force_catch_outcome > 0:
+		if force_catch_outcome > 0 or bool(_battle_context.get("tutorial_guaranteed_catch", false)):
 			will_catch = true
 		elif force_catch_outcome < 0:
 			will_catch = false
@@ -6841,6 +6877,8 @@ func _make_tactical_dock_style(bg: Color, border: Color, recessed: bool = false)
 
 func _flash_dock_button(btn: Button, flash_col: Color = Color("#FFE28A")) -> void:
 	## Crisp tactile press-punch flash directly on any tactical dock button when triggered by click or hotkey.
+	if btn == _guard_btn and is_instance_valid(battle_tutorial_controller):
+		battle_tutorial_controller.notify_player_guarded()
 	if not is_instance_valid(btn) or not is_inside_tree():
 		return
 	var fx := btn.get_node_or_null("DockPressFlash") as ColorRect
@@ -9432,7 +9470,7 @@ func get_live_catch_chance_info(ball_id: String = "") -> Dictionary:
 		_build_live_catch_context(),
 		_catch_orb_throws_used == 0,
 		can_stun,
-		force_guaranteed_catch
+		force_guaranteed_catch or bool(_battle_context.get("tutorial_guaranteed_catch", false))
 	)
 
 

@@ -28,6 +28,7 @@ signal move_executed(move_data: MoveVFXData, target: ArenaBattler, result: Dicti
 signal fainted(battler: ArenaBattler)
 signal callout_triggered(text: String, color: Color)
 signal ability_proc_triggered(ability_name: String, accent_color: Color, detail_text: String)
+signal tutorial_safety_heal_triggered(battler: ArenaBattler)
 
 enum State {
 	IDLE,
@@ -100,6 +101,7 @@ const DEFAULT_TYPE_CHART: Dictionary = {
 var purified_eclipse: bool = false
 var friendship: int = 70
 var is_battle_tower_match: bool = false
+var tutorial_cannot_faint: bool = false
 var _loyalty_endure_used: bool = false
 var _monarch_endure_used: bool = false
 var _monarch_haste_timer: float = 0.0
@@ -3822,6 +3824,15 @@ func take_damage(
 		if beam_uid_now >= 0:
 			_beam_endured_uid = beam_uid_now
 		_spawn_callout("%s ENDURED OUT OF LOYALTY!" % display_name.to_upper(), Color(1.0, 0.62, 0.80))
+
+	# Professor Birch-Style Tutorial Safety Net: never let a brand-new player black out!
+	if is_player and tutorial_cannot_faint and damage >= hp and max_hp > 0:
+		hp = max_hp
+		_sync_hp_to_party()
+		hp_changed.emit(hp, max_hp)
+		_spawn_callout("PROF. QUICK-POTION!", Color("#FFE28A"))
+		tutorial_safety_heal_triggered.emit(self)
+		return 0
 
 	hp = maxi(0, hp - damage)
 	_sync_hp_to_party()
