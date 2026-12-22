@@ -2378,8 +2378,10 @@ func trigger_enemy_boss_primal_awakening() -> bool:
 	if is_instance_valid(battle_hud):
 		battle_hud.set_primal_awakened_badge(false, true)
 	var e_prml_form := LegendaryFormManager.check_prml_transform(enemy_battler)
+	var e_did_mega := false
 	if not e_prml_form.is_empty():
-		apply_live_legendary_form_transform(enemy_battler, false, e_prml_form, true)
+		var e_tf := apply_live_legendary_form_transform(enemy_battler, false, e_prml_form, true)
+		e_did_mega = bool(e_tf.get("ok", false)) and enemy_battler.is_mega_evolved()
 	elif not LegendaryFormManager.get_prml_stat_boosts(enemy_battler.species_id).is_empty():
 		LegendaryFormManager.apply_prml_flat_stat_boosts(enemy_battler, GameState)
 		if is_instance_valid(battle_hud):
@@ -2388,7 +2390,10 @@ func trigger_enemy_boss_primal_awakening() -> bool:
 		AudioManager.play_combat_sfx("primal_awaken", 0.5)
 		AudioManager.play_cry(enemy_battler.species_id, 0.90)
 	var trainer_lbl := str(_battle_context.get("trainer_name", "APEX WARDEN")).to_upper()
-	_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
+	if e_did_mega:
+		_set_log("★ %s TRIGGERED MEGA EVOLUTION! %s ascended!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
+	else:
+		_set_log("⚡ %s TRIGGERED PRIMAL AWAKENING! %s surged with Mesozoic energy!" % [trainer_lbl, enemy_battler.display_name.to_upper()])
 	if _has_boss_ace_toast_eligible() and not _superboss_ace_toast_fired:
 		trigger_boss_ace_toast(false)
 	queue_redraw()
@@ -2414,13 +2419,8 @@ func trigger_primal_awakening() -> bool:
 	var p_prml_form := LegendaryFormManager.check_prml_transform(player_battler)
 	var did_mega_transform := false
 	if not p_prml_form.is_empty():
-		var pre_name := player_battler.display_name.to_upper()
 		var tf_res := apply_live_legendary_form_transform(player_battler, true, p_prml_form, true)
 		did_mega_transform = bool(tf_res.get("ok", false))
-		if did_mega_transform:
-			var post_name := player_battler.display_name.to_upper()
-			var tf_accent: Color = tf_res.get("vfx_color", Color("#44F090")) as Color
-			enqueue_battle_toast("★ MEGA EVOLUTION! %s → %s!" % [pre_name, post_name], Color("#122A22"), tf_accent, Color("#FFE87C"), 3.2)
 	elif not LegendaryFormManager.get_prml_stat_boosts(player_battler.species_id).is_empty():
 		LegendaryFormManager.apply_prml_flat_stat_boosts(player_battler, GameState)
 		if is_instance_valid(battle_hud):
@@ -4348,6 +4348,21 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		GameState.set_weather(GameState.Weather.NONE, 0.0)
 		if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
 			battle_hud.show_weather_banner("delta_stream", "DELTA STREAM: Mysterious air current shields Flying-types!", Color("#3AE89C"), null, 3.6)
+	elif weather_id == "sun":
+		if not AbilityManager.is_extreme_weather_active(battler, "primordial_sea") and not AbilityManager.is_extreme_weather_active(battler, "delta_stream"):
+			GameState.set_weather(GameState.Weather.SUN, 18.0)
+			if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
+				battle_hud.show_weather_banner("sun", "DROUGHT: Harsh sunlight intensified! (Fire +50% / Water -50%)", Color("#FF8834"), null, 3.4)
+	elif weather_id == "sandstorm":
+		if not AbilityManager.is_extreme_weather_active(battler, "desolate_land") and not AbilityManager.is_extreme_weather_active(battler, "primordial_sea") and not AbilityManager.is_extreme_weather_active(battler, "delta_stream"):
+			GameState.set_weather(GameState.Weather.SANDSTORM, 18.0)
+			if is_instance_valid(battle_hud) and battle_hud.has_method("show_weather_banner"):
+				battle_hud.show_weather_banner("sandstorm", "SAND STREAM: A raging sandstorm kicked up! (Rock Sp.Def +50%)", Color("#E4BC6A"), null, 3.4)
+
+	# Trigger entry-effect Mega abilities (Intimidate, Trace, Pressure, etc.) immediately on Mega Evolution
+	var is_mega_fid := fid.ends_with("_mega") or fid.contains("_mega_")
+	if is_mega_fid and battler.ability in ["intimidate", "trace", "pressure"]:
+		AbilityManager.on_switch_in(battler)
 
 	# Refresh 2D animator, 3D HD-2D billboard, and BattleHUD immediately
 	_refresh_sprites()
@@ -4373,6 +4388,8 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 		_play_form_color_screen_flash(Color(0.18, 0.66, 1.0, 0.84), Color(0.56, 0.94, 1.0, 0.48))
 	elif fid == "zygarde_complete":
 		_play_form_color_screen_flash(Color(0.28, 0.96, 0.56, 0.82), Color(0.74, 1.0, 0.78, 0.46))
+	elif is_mega_fid:
+		_play_form_color_screen_flash(Color(accent_col.r, accent_col.g, accent_col.b, 0.68), Color(0.86, 1.0, 0.92, 0.40))
 
 	if show_toast:
 		var badge_txt := ""
@@ -4386,11 +4403,15 @@ func apply_live_legendary_form_transform(battler: ArenaBattler, is_player: bool,
 			badge_txt = "POWER CONSTRUCT! %s assembled (+%d Max HP)!" % [dname.to_upper(), int(res.get("hp_gained", 0))]
 		elif fid.begins_with("meloetta_"):
 			badge_txt = "RELIC SONG! %s shifted into %s!" % [battler.species_id.to_upper(), dname.to_upper()]
+		elif is_mega_fid:
+			var ab_pretty := str(AbilityManager.get_ability_data(battler.ability).get("name", battler.ability.capitalize())).to_upper()
+			badge_txt = "★ MEGA EVOLUTION! %s (%s)!" % [dname.to_upper(), ab_pretty]
 		else:
 			badge_txt = "FORM AWAKENED! %s surged to life!" % dname.to_upper()
 		if not showed_unified_weather_banner:
-			enqueue_battle_toast(badge_txt, Color(0.11, 0.12, 0.16, 0.95), accent_col, Color("#FFF4D2"), 2.8)
-		AbilityManager.emit_ability_proc(battler, battler.ability, "")
+			enqueue_battle_toast(badge_txt, Color("#122A22") if is_mega_fid else Color(0.11, 0.12, 0.16, 0.95), accent_col, Color("#FFE87C") if is_mega_fid else Color("#FFF4D2"), 3.0)
+		if not (is_mega_fid and battler.ability in ["intimidate", "trace", "pressure"]):
+			AbilityManager.emit_ability_proc(battler, battler.ability, "")
 	queue_redraw()
 	return res
 

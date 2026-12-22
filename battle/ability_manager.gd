@@ -54,6 +54,9 @@ const PUNCHING_MOVES: PackedStringArray = [
 const POWDER_MOVES: PackedStringArray = [
 	"spore", "sleep_powder", "stun_spore", "poison_powder", "rage_powder", "cotton_spore",
 ]
+const PULSE_AURA_MOVES: PackedStringArray = [
+	"aura_sphere", "dark_pulse", "dragon_pulse", "water_pulse", "origin_pulse", "terrain_pulse", "heal_pulse",
+]
 
 const ABILITIES: Dictionary = {
 	# --- 1. Weather & Terrain Setters ---
@@ -695,6 +698,41 @@ const ABILITIES: Dictionary = {
 		"phys_hit_def_delta": -1, "phys_hit_spd_delta": 2,
 		"callout": "WEAK ARMOR!", "color": Color("#9EC8E4"),
 	},
+	"mega_launcher": {
+		"name": "Mega Launcher", "category": "offense",
+		"pulse_mult": 1.50,
+		"callout": "MEGA LAUNCHER (+50%)!", "color": Color("#48B8FF"),
+	},
+	"parental_bond": {
+		"name": "Parental Bond", "category": "offense",
+		"dmg_mult": 1.25, "parental_bond": true,
+		"callout": "PARENTAL BOND (2x HIT)!", "color": Color("#F4C878"),
+	},
+	"refrigerate": {
+		"name": "Refrigerate", "category": "offense",
+		"normal_convert_type": "Ice", "normal_convert_mult": 1.20,
+		"callout": "REFRIGERATE!", "color": Color("#88F0FF"),
+	},
+	"solar_power": {
+		"name": "Solar Power", "category": "offense",
+		"sun_sp_atk_mult": 1.50,
+		"callout": "SOLAR POWER (+50%)!", "color": Color("#FF7430"),
+	},
+	"steadfast": {
+		"name": "Steadfast", "category": "reactive",
+		"flinch_speed_boost": 1,
+		"callout": "STEADFAST SPD +1!", "color": Color("#64A8FF"),
+	},
+	"insomnia": {
+		"name": "Insomnia", "category": "immunity",
+		"sleep_immune": true,
+		"callout": "INSOMNIA!", "color": Color("#D888FF"),
+	},
+	"trace": {
+		"name": "Trace", "category": "reactive",
+		"copies_foe_ability": true,
+		"callout": "TRACE!", "color": Color("#F0D060"),
+	},
 }
 
 
@@ -939,6 +977,18 @@ static func on_switch_in(battler: ArenaBattler) -> void:
 					var item_lbl := opp_item.replace("_", " ").to_upper()
 					battler._emit_callout("FRISK: %s!" % item_lbl, ab.get("color", Color("#C8A8F0")) as Color, Vector2(0, -16))
 					emit_ability_proc(battler, "frisk", item_lbl)
+					break
+	elif ab_key == "trace":
+		const UNTRACEABLE := ["trace", "multitype", "rks_system", "power_construct", "disguise", "stance_change", "delta_stream", "desolate_land", "primordial_sea", "parental_bond"]
+		for opp in battler.get_opposing_battlers():
+			if opp != null and opp.hp > 0:
+				var opp_ab := normalize_id(opp.ability)
+				if not opp_ab.is_empty() and has_ability_def(opp_ab) and not UNTRACEABLE.has(opp_ab):
+					battler.ability = opp_ab
+					var copied_name := str(get_ability_data(opp_ab).get("name", opp_ab.capitalize())).to_upper()
+					battler._emit_callout("TRACE: %s!" % copied_name, ab.get("color", Color("#F0D060")) as Color, Vector2(0, -16))
+					emit_ability_proc(battler, "trace", copied_name)
+					on_switch_in(battler)
 					break
 	elif ab_key == "amber_carapace":
 		battler._emit_callout("AMBER CARAPACE READY!", ab.get("color", Color(1.0, 0.72, 0.22)) as Color, Vector2(0, -14))
@@ -1332,6 +1382,14 @@ static func on_before_hit(
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["punching_mult"])
 		if float(a_def.get("recoil_move_mult", 1.0)) > 1.0 and move_data.recoil_percent > 0.0:
 			result["power_mult"] = float(result["power_mult"]) * float(a_def["recoil_move_mult"])
+		if float(a_def.get("pulse_mult", 1.0)) > 1.0 and PULSE_AURA_MOVES.has(mv_id_low):
+			result["power_mult"] = float(result["power_mult"]) * float(a_def["pulse_mult"])
+			if not preview_only:
+				emit_ability_proc(attacker, "mega_launcher", "+50% PULSE")
+		if move_data.category == MoveVFXData.Category.SPECIAL and float(a_def.get("sun_sp_atk_mult", 1.0)) > 1.0 and is_harsh_sun_or_volcanic_heat(attacker):
+			result["atk_mult"] = float(result["atk_mult"]) * float(a_def["sun_sp_atk_mult"])
+			if not preview_only:
+				emit_ability_proc(attacker, "solar_power", "+50% SPA")
 
 		# Guts: 1.5x Physical Attack when afflicted with a status condition
 		if move_data.category == MoveVFXData.Category.PHYSICAL and float(a_def.get("status_phys_atk_mult", 1.0)) > 1.0 and attacker.status != ArenaBattler.StatusCondition.NONE:
@@ -1383,6 +1441,8 @@ static func on_before_hit(
 		var flat_mult: float = float(a_def.get("dmg_mult", 1.0))
 		if flat_mult > 1.0:
 			result["damage_mult"] = float(result["damage_mult"]) * flat_mult
+			if not preview_only and bool(a_def.get("parental_bond", false)):
+				emit_ability_proc(attacker, "parental_bond", "2x HIT +25%")
 
 		# Thermal Updraft: +20% Flying/Dragon strike damage while riding a dodge updraft!
 		if attacker.has_ability("thermal_updraft") and attacker._thermal_updraft_timer > 0.0 and (elem_lower == "flying" or elem_lower == "dragon"):

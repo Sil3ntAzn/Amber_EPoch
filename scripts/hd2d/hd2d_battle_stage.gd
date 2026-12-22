@@ -777,14 +777,18 @@ func sync_all_fighter_visuals(
 	for i in range(mini(player_fighters.size(), p_textures.size())):
 		if is_instance_valid(player_fighters[i]) and p_textures[i] != null:
 			var sp_id: String = p_species_ids[i].to_lower() if i < p_species_ids.size() else (player_fighters[i].battler.species_id.to_lower() if is_instance_valid(player_fighters[i].battler) else "")
-			var h_m: float = base_h_m * (1.18 if sp_id == "rayquaza_mega" else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
+			var is_mega_sp := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
+			var mega_scale := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
+			var h_m: float = base_h_m * mega_scale
 			player_fighters[i].set_sprite_texture(p_textures[i], h_m)
 			player_fighters[i].set_arena_footstep_theme(active_arena_theme)
 	for i in range(mini(enemy_fighters.size(), e_textures.size())):
 		if is_instance_valid(enemy_fighters[i]) and e_textures[i] != null:
 			var sp_id: String = e_species_ids[i].to_lower() if i < e_species_ids.size() else (enemy_fighters[i].battler.species_id.to_lower() if is_instance_valid(enemy_fighters[i].battler) else "")
 			var is_triple_boss: bool = (_pb_engine != null and is_instance_valid(_pb_engine.triple_boss_controller) and _pb_engine.triple_boss_controller.is_active())
-			var h_m: float = (2.52 if i == 1 else 2.08) if is_trio else (2.92 if (is_triple_boss and i == 0) else (base_h_m * (1.18 if sp_id == "rayquaza_mega" else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))))
+			var is_mega_sp_e := sp_id.ends_with("_mega") or sp_id.contains("_mega_")
+			var mega_scale_e := 1.18 if sp_id == "rayquaza_mega" else (1.08 if is_mega_sp_e else (0.85 if (is_dbl and sp_id == "cycylo") else 1.0))
+			var h_m: float = (2.52 if i == 1 else 2.08) if is_trio else (2.92 if (is_triple_boss and i == 0) else (base_h_m * mega_scale_e))
 			enemy_fighters[i].set_sprite_texture(e_textures[i], h_m)
 			enemy_fighters[i].set_arena_footstep_theme(active_arena_theme)
 

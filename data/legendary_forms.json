@@ -709,7 +709,8 @@
       "signature_move_swap": {},
       "weather_id": "delta_stream",
       "vfx_color": "#44F090",
-      "temporary_battle_form": true
+      "temporary_battle_form": true,
+      "is_legendary": true
     },
     "mewtwo_mega_x": {
       "form_id": "mewtwo_mega_x",
@@ -722,7 +723,7 @@
         "Psychic",
         "Fighting"
       ],
-      "ability_id": "inner_focus",
+      "ability_id": "steadfast",
       "base_stats": {
         "hp": 106,
         "atk": 190,
@@ -731,10 +732,12 @@
         "sp_def": 100,
         "spd": 130
       },
-      "sprite_path": "res://assets/sprites/mewtwo_mega_x.png",
+      "sprite_path": "res://assets/sprites/battlers/mewtwo_mega_x.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/mewtwo_mega_x.png",
       "signature_move_swap": {},
       "vfx_color": "#5894FF",
-      "temporary_battle_form": true
+      "temporary_battle_form": true,
+      "is_legendary": true
     },
     "mewtwo_mega_y": {
       "form_id": "mewtwo_mega_y",
@@ -746,7 +749,7 @@
       "types": [
         "Psychic"
       ],
-      "ability_id": "magic_guard",
+      "ability_id": "insomnia",
       "base_stats": {
         "hp": 106,
         "atk": 150,
@@ -755,10 +758,12 @@
         "sp_def": 120,
         "spd": 140
       },
-      "sprite_path": "res://assets/sprites/mewtwo_mega_y.png",
+      "sprite_path": "res://assets/sprites/battlers/mewtwo_mega_y.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/mewtwo_mega_y.png",
       "signature_move_swap": {},
       "vfx_color": "#E268FF",
-      "temporary_battle_form": true
+      "temporary_battle_form": true,
+      "is_legendary": true
     },
     "necrozma_ultra": {
       "form_id": "necrozma_ultra",
@@ -1542,6 +1547,1161 @@
       },
       "vfx_color": "#E64A28",
       "temporary_battle_form": false
+    },
+    "venusaur_mega": {
+      "form_id": "venusaur_mega",
+      "base_species_id": "venusaur",
+      "display_name": "Mega Venusaur",
+      "trigger_type": "prml_transform",
+      "required_item_id": "venusaurite",
+      "required_move_id": "",
+      "types": [
+        "Grass",
+        "Poison"
+      ],
+      "ability_id": "thick_fat",
+      "base_stats": {
+        "hp": 80,
+        "atk": 100,
+        "def": 123,
+        "sp_atk": 122,
+        "sp_def": 120,
+        "spd": 80
+      },
+      "sprite_path": "res://assets/sprites/battlers/venusaur_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/venusaur_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3CE87A",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "charizard_mega_x": {
+      "form_id": "charizard_mega_x",
+      "base_species_id": "charizard",
+      "display_name": "Mega Charizard X",
+      "trigger_type": "prml_transform",
+      "required_item_id": "charizardite_x",
+      "required_move_id": "",
+      "types": [
+        "Fire",
+        "Dragon"
+      ],
+      "ability_id": "tough_claws",
+      "base_stats": {
+        "hp": 78,
+        "atk": 130,
+        "def": 111,
+        "sp_atk": 130,
+        "sp_def": 85,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/charizard_mega_x.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/charizard_mega_x.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3AC8FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "charizard_mega_y": {
+      "form_id": "charizard_mega_y",
+      "base_species_id": "charizard",
+      "display_name": "Mega Charizard Y",
+      "trigger_type": "prml_transform",
+      "required_item_id": "charizardite_y",
+      "required_move_id": "",
+      "types": [
+        "Fire",
+        "Flying"
+      ],
+      "ability_id": "drought",
+      "base_stats": {
+        "hp": 78,
+        "atk": 104,
+        "def": 78,
+        "sp_atk": 159,
+        "sp_def": 115,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/charizard_mega_y.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/charizard_mega_y.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF6E2C",
+      "temporary_battle_form": true,
+      "is_legendary": false,
+      "weather_id": "sun"
+    },
+    "blastoise_mega": {
+      "form_id": "blastoise_mega",
+      "base_species_id": "blastoise",
+      "display_name": "Mega Blastoise",
+      "trigger_type": "prml_transform",
+      "required_item_id": "blastoisinite",
+      "required_move_id": "",
+      "types": [
+        "Water"
+      ],
+      "ability_id": "mega_launcher",
+      "base_stats": {
+        "hp": 79,
+        "atk": 103,
+        "def": 120,
+        "sp_atk": 135,
+        "sp_def": 115,
+        "spd": 78
+      },
+      "sprite_path": "res://assets/sprites/battlers/blastoise_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/blastoise_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3C94FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "beedrill_mega": {
+      "form_id": "beedrill_mega",
+      "base_species_id": "beedrill",
+      "display_name": "Mega Beedrill",
+      "trigger_type": "prml_transform",
+      "required_item_id": "beedrillite",
+      "required_move_id": "",
+      "types": [
+        "Bug",
+        "Poison"
+      ],
+      "ability_id": "adaptability",
+      "base_stats": {
+        "hp": 65,
+        "atk": 150,
+        "def": 40,
+        "sp_atk": 15,
+        "sp_def": 80,
+        "spd": 145
+      },
+      "sprite_path": "res://assets/sprites/battlers/beedrill_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/beedrill_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FFD638",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "pidgeot_mega": {
+      "form_id": "pidgeot_mega",
+      "base_species_id": "pidgeot",
+      "display_name": "Mega Pidgeot",
+      "trigger_type": "prml_transform",
+      "required_item_id": "pidgeotite",
+      "required_move_id": "",
+      "types": [
+        "Normal",
+        "Flying"
+      ],
+      "ability_id": "no_guard",
+      "base_stats": {
+        "hp": 83,
+        "atk": 80,
+        "def": 80,
+        "sp_atk": 135,
+        "sp_def": 80,
+        "spd": 121
+      },
+      "sprite_path": "res://assets/sprites/battlers/pidgeot_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/pidgeot_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF6070",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "alakazam_mega": {
+      "form_id": "alakazam_mega",
+      "base_species_id": "alakazam",
+      "display_name": "Mega Alakazam",
+      "trigger_type": "prml_transform",
+      "required_item_id": "alakazite",
+      "required_move_id": "",
+      "types": [
+        "Psychic"
+      ],
+      "ability_id": "trace",
+      "base_stats": {
+        "hp": 55,
+        "atk": 50,
+        "def": 65,
+        "sp_atk": 175,
+        "sp_def": 105,
+        "spd": 150
+      },
+      "sprite_path": "res://assets/sprites/battlers/alakazam_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/alakazam_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#F4C844",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "slowbro_mega": {
+      "form_id": "slowbro_mega",
+      "base_species_id": "slowbro",
+      "display_name": "Mega Slowbro",
+      "trigger_type": "prml_transform",
+      "required_item_id": "slowbronite",
+      "required_move_id": "",
+      "types": [
+        "Water",
+        "Psychic"
+      ],
+      "ability_id": "shell_armor",
+      "base_stats": {
+        "hp": 95,
+        "atk": 75,
+        "def": 180,
+        "sp_atk": 130,
+        "sp_def": 80,
+        "spd": 30
+      },
+      "sprite_path": "res://assets/sprites/battlers/slowbro_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/slowbro_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#F48CB2",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "gengar_mega": {
+      "form_id": "gengar_mega",
+      "base_species_id": "gengar",
+      "display_name": "Mega Gengar",
+      "trigger_type": "prml_transform",
+      "required_item_id": "gengarite",
+      "required_move_id": "",
+      "types": [
+        "Ghost",
+        "Poison"
+      ],
+      "ability_id": "shadow_tag",
+      "base_stats": {
+        "hp": 60,
+        "atk": 65,
+        "def": 80,
+        "sp_atk": 170,
+        "sp_def": 95,
+        "spd": 130
+      },
+      "sprite_path": "res://assets/sprites/battlers/gengar_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/gengar_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#A258FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "kangaskhan_mega": {
+      "form_id": "kangaskhan_mega",
+      "base_species_id": "kangaskhan",
+      "display_name": "Mega Kangaskhan",
+      "trigger_type": "prml_transform",
+      "required_item_id": "kangaskhanite",
+      "required_move_id": "",
+      "types": [
+        "Normal"
+      ],
+      "ability_id": "parental_bond",
+      "base_stats": {
+        "hp": 105,
+        "atk": 125,
+        "def": 100,
+        "sp_atk": 60,
+        "sp_def": 100,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/kangaskhan_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/kangaskhan_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#E8BA78",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "pinsir_mega": {
+      "form_id": "pinsir_mega",
+      "base_species_id": "pinsir",
+      "display_name": "Mega Pinsir",
+      "trigger_type": "prml_transform",
+      "required_item_id": "pinsirite",
+      "required_move_id": "",
+      "types": [
+        "Bug",
+        "Flying"
+      ],
+      "ability_id": "aerilate",
+      "base_stats": {
+        "hp": 65,
+        "atk": 155,
+        "def": 120,
+        "sp_atk": 65,
+        "sp_def": 90,
+        "spd": 105
+      },
+      "sprite_path": "res://assets/sprites/battlers/pinsir_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/pinsir_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#D8A860",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "gyarados_mega": {
+      "form_id": "gyarados_mega",
+      "base_species_id": "gyarados",
+      "display_name": "Mega Gyarados",
+      "trigger_type": "prml_transform",
+      "required_item_id": "gyaradosite",
+      "required_move_id": "",
+      "types": [
+        "Water",
+        "Dark"
+      ],
+      "ability_id": "mold_breaker",
+      "base_stats": {
+        "hp": 95,
+        "atk": 155,
+        "def": 109,
+        "sp_atk": 70,
+        "sp_def": 130,
+        "spd": 81
+      },
+      "sprite_path": "res://assets/sprites/battlers/gyarados_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/gyarados_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3A88FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "aerodactyl_mega": {
+      "form_id": "aerodactyl_mega",
+      "base_species_id": "aerodactyl",
+      "display_name": "Mega Aerodactyl",
+      "trigger_type": "prml_transform",
+      "required_item_id": "aerodactylite",
+      "required_move_id": "",
+      "types": [
+        "Rock",
+        "Flying"
+      ],
+      "ability_id": "tough_claws",
+      "base_stats": {
+        "hp": 80,
+        "atk": 135,
+        "def": 85,
+        "sp_atk": 70,
+        "sp_def": 95,
+        "spd": 150
+      },
+      "sprite_path": "res://assets/sprites/battlers/aerodactyl_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/aerodactyl_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#A292C8",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "ampharos_mega": {
+      "form_id": "ampharos_mega",
+      "base_species_id": "ampharos",
+      "display_name": "Mega Ampharos",
+      "trigger_type": "prml_transform",
+      "required_item_id": "ampharosite",
+      "required_move_id": "",
+      "types": [
+        "Electric",
+        "Dragon"
+      ],
+      "ability_id": "mold_breaker",
+      "base_stats": {
+        "hp": 90,
+        "atk": 95,
+        "def": 105,
+        "sp_atk": 165,
+        "sp_def": 110,
+        "spd": 45
+      },
+      "sprite_path": "res://assets/sprites/battlers/ampharos_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/ampharos_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FFE048",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "steelix_mega": {
+      "form_id": "steelix_mega",
+      "base_species_id": "steelix",
+      "display_name": "Mega Steelix",
+      "trigger_type": "prml_transform",
+      "required_item_id": "steelixite",
+      "required_move_id": "",
+      "types": [
+        "Steel",
+        "Ground"
+      ],
+      "ability_id": "sand_force",
+      "base_stats": {
+        "hp": 75,
+        "atk": 125,
+        "def": 230,
+        "sp_atk": 55,
+        "sp_def": 95,
+        "spd": 30
+      },
+      "sprite_path": "res://assets/sprites/battlers/steelix_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/steelix_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#8CE8FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "scizor_mega": {
+      "form_id": "scizor_mega",
+      "base_species_id": "scizor",
+      "display_name": "Mega Scizor",
+      "trigger_type": "prml_transform",
+      "required_item_id": "scizorite",
+      "required_move_id": "",
+      "types": [
+        "Bug",
+        "Steel"
+      ],
+      "ability_id": "technician",
+      "base_stats": {
+        "hp": 70,
+        "atk": 150,
+        "def": 140,
+        "sp_atk": 65,
+        "sp_def": 100,
+        "spd": 75
+      },
+      "sprite_path": "res://assets/sprites/battlers/scizor_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/scizor_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF4444",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "heracross_mega": {
+      "form_id": "heracross_mega",
+      "base_species_id": "heracross",
+      "display_name": "Mega Heracross",
+      "trigger_type": "prml_transform",
+      "required_item_id": "heracronite",
+      "required_move_id": "",
+      "types": [
+        "Bug",
+        "Fighting"
+      ],
+      "ability_id": "skill_link",
+      "base_stats": {
+        "hp": 80,
+        "atk": 185,
+        "def": 115,
+        "sp_atk": 40,
+        "sp_def": 105,
+        "spd": 75
+      },
+      "sprite_path": "res://assets/sprites/battlers/heracross_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/heracross_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#4884FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "houndoom_mega": {
+      "form_id": "houndoom_mega",
+      "base_species_id": "houndoom",
+      "display_name": "Mega Houndoom",
+      "trigger_type": "prml_transform",
+      "required_item_id": "houndoominite",
+      "required_move_id": "",
+      "types": [
+        "Dark",
+        "Fire"
+      ],
+      "ability_id": "solar_power",
+      "base_stats": {
+        "hp": 75,
+        "atk": 90,
+        "def": 90,
+        "sp_atk": 140,
+        "sp_def": 90,
+        "spd": 115
+      },
+      "sprite_path": "res://assets/sprites/battlers/houndoom_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/houndoom_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF5A2C",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "tyranitar_mega": {
+      "form_id": "tyranitar_mega",
+      "base_species_id": "tyranitar",
+      "display_name": "Mega Tyranitar",
+      "trigger_type": "prml_transform",
+      "required_item_id": "tyranitarite",
+      "required_move_id": "",
+      "types": [
+        "Rock",
+        "Dark"
+      ],
+      "ability_id": "sand_stream",
+      "base_stats": {
+        "hp": 100,
+        "atk": 164,
+        "def": 150,
+        "sp_atk": 95,
+        "sp_def": 120,
+        "spd": 71
+      },
+      "sprite_path": "res://assets/sprites/battlers/tyranitar_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/tyranitar_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#78D064",
+      "temporary_battle_form": true,
+      "is_legendary": false,
+      "weather_id": "sandstorm"
+    },
+    "sceptile_mega": {
+      "form_id": "sceptile_mega",
+      "base_species_id": "sceptile",
+      "display_name": "Mega Sceptile",
+      "trigger_type": "prml_transform",
+      "required_item_id": "sceptilite",
+      "required_move_id": "",
+      "types": [
+        "Grass",
+        "Dragon"
+      ],
+      "ability_id": "lightning_rod",
+      "base_stats": {
+        "hp": 70,
+        "atk": 110,
+        "def": 75,
+        "sp_atk": 145,
+        "sp_def": 85,
+        "spd": 145
+      },
+      "sprite_path": "res://assets/sprites/battlers/sceptile_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/sceptile_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3AE87C",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "blaziken_mega": {
+      "form_id": "blaziken_mega",
+      "base_species_id": "blaziken",
+      "display_name": "Mega Blaziken",
+      "trigger_type": "prml_transform",
+      "required_item_id": "blazikenite",
+      "required_move_id": "",
+      "types": [
+        "Fire",
+        "Fighting"
+      ],
+      "ability_id": "speed_boost",
+      "base_stats": {
+        "hp": 80,
+        "atk": 160,
+        "def": 80,
+        "sp_atk": 130,
+        "sp_def": 80,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/blaziken_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/blaziken_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF5634",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "swampert_mega": {
+      "form_id": "swampert_mega",
+      "base_species_id": "swampert",
+      "display_name": "Mega Swampert",
+      "trigger_type": "prml_transform",
+      "required_item_id": "swampertite",
+      "required_move_id": "",
+      "types": [
+        "Water",
+        "Ground"
+      ],
+      "ability_id": "swift_swim",
+      "base_stats": {
+        "hp": 100,
+        "atk": 150,
+        "def": 110,
+        "sp_atk": 95,
+        "sp_def": 110,
+        "spd": 70
+      },
+      "sprite_path": "res://assets/sprites/battlers/swampert_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/swampert_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#449EFF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "gardevoir_mega": {
+      "form_id": "gardevoir_mega",
+      "base_species_id": "gardevoir",
+      "display_name": "Mega Gardevoir",
+      "trigger_type": "prml_transform",
+      "required_item_id": "gardevoirite",
+      "required_move_id": "",
+      "types": [
+        "Psychic",
+        "Fairy"
+      ],
+      "ability_id": "pixilate",
+      "base_stats": {
+        "hp": 68,
+        "atk": 85,
+        "def": 65,
+        "sp_atk": 165,
+        "sp_def": 135,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/gardevoir_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/gardevoir_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF88C8",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "sableye_mega": {
+      "form_id": "sableye_mega",
+      "base_species_id": "sableye",
+      "display_name": "Mega Sableye",
+      "trigger_type": "prml_transform",
+      "required_item_id": "sablenite",
+      "required_move_id": "",
+      "types": [
+        "Dark",
+        "Ghost"
+      ],
+      "ability_id": "magic_bounce",
+      "base_stats": {
+        "hp": 50,
+        "atk": 85,
+        "def": 125,
+        "sp_atk": 85,
+        "sp_def": 115,
+        "spd": 20
+      },
+      "sprite_path": "res://assets/sprites/battlers/sableye_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/sableye_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF3C64",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "mawile_mega": {
+      "form_id": "mawile_mega",
+      "base_species_id": "mawile",
+      "display_name": "Mega Mawile",
+      "trigger_type": "prml_transform",
+      "required_item_id": "mawilite",
+      "required_move_id": "",
+      "types": [
+        "Steel",
+        "Fairy"
+      ],
+      "ability_id": "huge_power",
+      "base_stats": {
+        "hp": 50,
+        "atk": 105,
+        "def": 125,
+        "sp_atk": 55,
+        "sp_def": 95,
+        "spd": 50
+      },
+      "sprite_path": "res://assets/sprites/battlers/mawile_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/mawile_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF74B8",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "aggron_mega": {
+      "form_id": "aggron_mega",
+      "base_species_id": "aggron",
+      "display_name": "Mega Aggron",
+      "trigger_type": "prml_transform",
+      "required_item_id": "aggronite",
+      "required_move_id": "",
+      "types": [
+        "Steel"
+      ],
+      "ability_id": "filter",
+      "base_stats": {
+        "hp": 70,
+        "atk": 140,
+        "def": 230,
+        "sp_atk": 60,
+        "sp_def": 80,
+        "spd": 50
+      },
+      "sprite_path": "res://assets/sprites/battlers/aggron_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/aggron_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#8AD8F4",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "medicham_mega": {
+      "form_id": "medicham_mega",
+      "base_species_id": "medicham",
+      "display_name": "Mega Medicham",
+      "trigger_type": "prml_transform",
+      "required_item_id": "medichamite",
+      "required_move_id": "",
+      "types": [
+        "Fighting",
+        "Psychic"
+      ],
+      "ability_id": "pure_power",
+      "base_stats": {
+        "hp": 60,
+        "atk": 100,
+        "def": 85,
+        "sp_atk": 80,
+        "sp_def": 85,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/medicham_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/medicham_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF5488",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "manectric_mega": {
+      "form_id": "manectric_mega",
+      "base_species_id": "manectric",
+      "display_name": "Mega Manectric",
+      "trigger_type": "prml_transform",
+      "required_item_id": "manectite",
+      "required_move_id": "",
+      "types": [
+        "Electric"
+      ],
+      "ability_id": "intimidate",
+      "base_stats": {
+        "hp": 70,
+        "atk": 75,
+        "def": 80,
+        "sp_atk": 135,
+        "sp_def": 80,
+        "spd": 135
+      },
+      "sprite_path": "res://assets/sprites/battlers/manectric_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/manectric_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FFE440",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "sharpedo_mega": {
+      "form_id": "sharpedo_mega",
+      "base_species_id": "sharpedo",
+      "display_name": "Mega Sharpedo",
+      "trigger_type": "prml_transform",
+      "required_item_id": "sharpedonite",
+      "required_move_id": "",
+      "types": [
+        "Water",
+        "Dark"
+      ],
+      "ability_id": "strong_jaw",
+      "base_stats": {
+        "hp": 70,
+        "atk": 140,
+        "def": 70,
+        "sp_atk": 110,
+        "sp_def": 65,
+        "spd": 105
+      },
+      "sprite_path": "res://assets/sprites/battlers/sharpedo_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/sharpedo_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#3E84FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "camerupt_mega": {
+      "form_id": "camerupt_mega",
+      "base_species_id": "camerupt",
+      "display_name": "Mega Camerupt",
+      "trigger_type": "prml_transform",
+      "required_item_id": "cameruptite",
+      "required_move_id": "",
+      "types": [
+        "Fire",
+        "Ground"
+      ],
+      "ability_id": "sheer_force",
+      "base_stats": {
+        "hp": 70,
+        "atk": 120,
+        "def": 100,
+        "sp_atk": 145,
+        "sp_def": 105,
+        "spd": 20
+      },
+      "sprite_path": "res://assets/sprites/battlers/camerupt_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/camerupt_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FF6430",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "altaria_mega": {
+      "form_id": "altaria_mega",
+      "base_species_id": "altaria",
+      "display_name": "Mega Altaria",
+      "trigger_type": "prml_transform",
+      "required_item_id": "altarianite",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Fairy"
+      ],
+      "ability_id": "pixilate",
+      "base_stats": {
+        "hp": 75,
+        "atk": 110,
+        "def": 110,
+        "sp_atk": 110,
+        "sp_def": 105,
+        "spd": 80
+      },
+      "sprite_path": "res://assets/sprites/battlers/altaria_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/altaria_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#88D8FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "banette_mega": {
+      "form_id": "banette_mega",
+      "base_species_id": "banette",
+      "display_name": "Mega Banette",
+      "trigger_type": "prml_transform",
+      "required_item_id": "banettite",
+      "required_move_id": "",
+      "types": [
+        "Ghost"
+      ],
+      "ability_id": "prankster",
+      "base_stats": {
+        "hp": 64,
+        "atk": 165,
+        "def": 75,
+        "sp_atk": 93,
+        "sp_def": 83,
+        "spd": 75
+      },
+      "sprite_path": "res://assets/sprites/battlers/banette_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/banette_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#9E78F0",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "absol_mega": {
+      "form_id": "absol_mega",
+      "base_species_id": "absol",
+      "display_name": "Mega Absol",
+      "trigger_type": "prml_transform",
+      "required_item_id": "absolite",
+      "required_move_id": "",
+      "types": [
+        "Dark"
+      ],
+      "ability_id": "magic_bounce",
+      "base_stats": {
+        "hp": 65,
+        "atk": 150,
+        "def": 60,
+        "sp_atk": 115,
+        "sp_def": 60,
+        "spd": 115
+      },
+      "sprite_path": "res://assets/sprites/battlers/absol_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/absol_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#E8F0FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "glalie_mega": {
+      "form_id": "glalie_mega",
+      "base_species_id": "glalie",
+      "display_name": "Mega Glalie",
+      "trigger_type": "prml_transform",
+      "required_item_id": "glalitite",
+      "required_move_id": "",
+      "types": [
+        "Ice"
+      ],
+      "ability_id": "refrigerate",
+      "base_stats": {
+        "hp": 80,
+        "atk": 120,
+        "def": 80,
+        "sp_atk": 120,
+        "sp_def": 80,
+        "spd": 100
+      },
+      "sprite_path": "res://assets/sprites/battlers/glalie_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/glalie_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#84ECFF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "salamence_mega": {
+      "form_id": "salamence_mega",
+      "base_species_id": "salamence",
+      "display_name": "Mega Salamence",
+      "trigger_type": "prml_transform",
+      "required_item_id": "salamencite",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Flying"
+      ],
+      "ability_id": "aerilate",
+      "base_stats": {
+        "hp": 95,
+        "atk": 145,
+        "def": 130,
+        "sp_atk": 120,
+        "sp_def": 90,
+        "spd": 120
+      },
+      "sprite_path": "res://assets/sprites/battlers/salamence_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/salamence_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#48A2FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "metagross_mega": {
+      "form_id": "metagross_mega",
+      "base_species_id": "metagross",
+      "display_name": "Mega Metagross",
+      "trigger_type": "prml_transform",
+      "required_item_id": "metagrossite",
+      "required_move_id": "",
+      "types": [
+        "Steel",
+        "Psychic"
+      ],
+      "ability_id": "tough_claws",
+      "base_stats": {
+        "hp": 80,
+        "atk": 145,
+        "def": 150,
+        "sp_atk": 105,
+        "sp_def": 110,
+        "spd": 110
+      },
+      "sprite_path": "res://assets/sprites/battlers/metagross_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/metagross_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#76B6F8",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "latias_mega": {
+      "form_id": "latias_mega",
+      "base_species_id": "latias",
+      "display_name": "Mega Latias",
+      "trigger_type": "prml_transform",
+      "required_item_id": "latiasite",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Psychic"
+      ],
+      "ability_id": "levitate",
+      "base_stats": {
+        "hp": 80,
+        "atk": 100,
+        "def": 120,
+        "sp_atk": 140,
+        "sp_def": 150,
+        "spd": 110
+      },
+      "sprite_path": "res://assets/sprites/battlers/latias_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/latias_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#C47AFF",
+      "temporary_battle_form": true,
+      "is_legendary": true
+    },
+    "latios_mega": {
+      "form_id": "latios_mega",
+      "base_species_id": "latios",
+      "display_name": "Mega Latios",
+      "trigger_type": "prml_transform",
+      "required_item_id": "latiosite",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Psychic"
+      ],
+      "ability_id": "levitate",
+      "base_stats": {
+        "hp": 80,
+        "atk": 130,
+        "def": 100,
+        "sp_atk": 160,
+        "sp_def": 120,
+        "spd": 110
+      },
+      "sprite_path": "res://assets/sprites/battlers/latios_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/latios_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#7898FF",
+      "temporary_battle_form": true,
+      "is_legendary": true
+    },
+    "lopunny_mega": {
+      "form_id": "lopunny_mega",
+      "base_species_id": "lopunny",
+      "display_name": "Mega Lopunny",
+      "trigger_type": "prml_transform",
+      "required_item_id": "lopunnite",
+      "required_move_id": "",
+      "types": [
+        "Normal",
+        "Fighting"
+      ],
+      "ability_id": "scrappy",
+      "base_stats": {
+        "hp": 65,
+        "atk": 136,
+        "def": 94,
+        "sp_atk": 54,
+        "sp_def": 96,
+        "spd": 135
+      },
+      "sprite_path": "res://assets/sprites/battlers/lopunny_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/lopunny_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#E8B078",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "garchomp_mega": {
+      "form_id": "garchomp_mega",
+      "base_species_id": "garchomp",
+      "display_name": "Mega Garchomp",
+      "trigger_type": "prml_transform",
+      "required_item_id": "garchompite",
+      "required_move_id": "",
+      "types": [
+        "Dragon",
+        "Ground"
+      ],
+      "ability_id": "sand_force",
+      "base_stats": {
+        "hp": 108,
+        "atk": 170,
+        "def": 115,
+        "sp_atk": 120,
+        "sp_def": 95,
+        "spd": 92
+      },
+      "sprite_path": "res://assets/sprites/battlers/garchomp_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/garchomp_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#4E7CE8",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "lucario_mega": {
+      "form_id": "lucario_mega",
+      "base_species_id": "lucario",
+      "display_name": "Mega Lucario",
+      "trigger_type": "prml_transform",
+      "required_item_id": "lucarionite",
+      "required_move_id": "",
+      "types": [
+        "Fighting",
+        "Steel"
+      ],
+      "ability_id": "adaptability",
+      "base_stats": {
+        "hp": 70,
+        "atk": 145,
+        "def": 88,
+        "sp_atk": 140,
+        "sp_def": 70,
+        "spd": 112
+      },
+      "sprite_path": "res://assets/sprites/battlers/lucario_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/lucario_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#48A4FF",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "gallade_mega": {
+      "form_id": "gallade_mega",
+      "base_species_id": "gallade",
+      "display_name": "Mega Gallade",
+      "trigger_type": "prml_transform",
+      "required_item_id": "galladite",
+      "required_move_id": "",
+      "types": [
+        "Psychic",
+        "Fighting"
+      ],
+      "ability_id": "inner_focus",
+      "base_stats": {
+        "hp": 68,
+        "atk": 165,
+        "def": 95,
+        "sp_atk": 65,
+        "sp_def": 115,
+        "spd": 110
+      },
+      "sprite_path": "res://assets/sprites/battlers/gallade_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/gallade_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#52EA9C",
+      "temporary_battle_form": true,
+      "is_legendary": false
+    },
+    "diancie_mega": {
+      "form_id": "diancie_mega",
+      "base_species_id": "diancie",
+      "display_name": "Mega Diancie",
+      "trigger_type": "prml_transform",
+      "required_item_id": "diancite",
+      "required_move_id": "",
+      "types": [
+        "Rock",
+        "Fairy"
+      ],
+      "ability_id": "magic_bounce",
+      "base_stats": {
+        "hp": 50,
+        "atk": 160,
+        "def": 110,
+        "sp_atk": 160,
+        "sp_def": 110,
+        "spd": 110
+      },
+      "sprite_path": "res://assets/sprites/battlers/diancie_mega.png",
+      "shiny_sprite_path": "res://assets/sprites/battlers/shiny/diancie_mega.png",
+      "signature_move_swap": {},
+      "vfx_color": "#FFA0D8",
+      "temporary_battle_form": true,
+      "is_legendary": true
     }
   },
   "arceus_plates": {
@@ -1877,6 +3037,24 @@
         "tricore_splicer"
       ],
       "is_key_item": true
+    },
+    "latias": {
+      "key_items": [],
+      "held_items": [
+        "latiasite"
+      ]
+    },
+    "latios": {
+      "key_items": [],
+      "held_items": [
+        "latiosite"
+      ]
+    },
+    "diancie": {
+      "key_items": [],
+      "held_items": [
+        "diancite"
+      ]
     }
   }
 }

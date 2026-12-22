@@ -957,7 +957,7 @@
         "passive_stat:prml_mega_form",
         "on_before_hit:type_dmg_mult"
       ],
-      "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo X when PRML activates."
+      "desc": "Allows Mewtwo to Mega Evolve into Mega Mewtwo X via [R] MEGA (replaces Primal Awakening)."
     },
     {
       "relic_id": "mewtwonite_y",
@@ -977,7 +977,7 @@
         "passive_stat:prml_mega_form",
         "on_before_hit:type_dmg_mult"
       ],
-      "desc": "Allows Mewtwo to Mega-Evolve into Mega Mewtwo Y when PRML activates."
+      "desc": "Allows Mewtwo to Mega Evolve into Mega Mewtwo Y via [R] MEGA (replaces Primal Awakening)."
     },
     {
       "relic_id": "ultranecrozium_relic",
@@ -1406,7 +1406,7 @@
       "category": "legendary_form",
       "source_type": "antiquarian",
       "source_id": "kindle_museum_antiquarian",
-      "source_label": "Kindle Museum Relic Antiquarian (Mewtwo · 10 Shards)",
+      "source_label": "Kindle Museum Relic Antiquarian (Mewtwo \u00b7 10 Shards)",
       "required_species_id": "mewtwo",
       "antiquarian_group": "apex_relics",
       "unlock_act": 3,
@@ -1426,7 +1426,7 @@
       "category": "legendary_form",
       "source_type": "antiquarian",
       "source_id": "kindle_museum_antiquarian",
-      "source_label": "Kindle Museum Relic Antiquarian (Corrupted Rift · 10 Shards)",
+      "source_label": "Kindle Museum Relic Antiquarian (Corrupted Rift \u00b7 10 Shards)",
       "required_species_id": "",
       "requires_corrupted_rift_unlock": true,
       "antiquarian_group": "apex_relics",
@@ -1447,7 +1447,7 @@
       "category": "sustain",
       "source_type": "poi_reward",
       "source_id": "route_1_chonk_roadblock",
-      "source_label": "Held by Chonk 2.0 (Route 1 Bridge · Amber Flute) & BP Exchange",
+      "source_label": "Held by Chonk 2.0 (Route 1 Bridge \u00b7 Amber Flute) & BP Exchange",
       "unlock_act": 1,
       "required_crests": 0,
       "price_currency": 1200,
@@ -1461,6 +1461,872 @@
         "on_before_hit:type_dmg_mult"
       ],
       "desc": "Chonk 2.0's prized berry. Restores 90 HP when used, or when held restores 33% max HP in a pinch (50% with Gluttony) and boosts Chonk 2.0's Fairy & Normal moves by +20%."
+    },
+    {
+      "relic_id": "venusaurite",
+      "display_name": "Venusaurite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Venusaur to Mega Evolve into Mega Venusaur via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "charizardite_x",
+      "display_name": "Charizardite X",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Charizard to Mega Evolve into Mega Charizard X via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "charizardite_y",
+      "display_name": "Charizardite Y",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Charizard to Mega Evolve into Mega Charizard Y via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "blastoisinite",
+      "display_name": "Blastoisinite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Blastoise to Mega Evolve into Mega Blastoise via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "beedrillite",
+      "display_name": "Beedrillite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Beedrill to Mega Evolve into Mega Beedrill via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "pidgeotite",
+      "display_name": "Pidgeotite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Pidgeot to Mega Evolve into Mega Pidgeot via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "alakazite",
+      "display_name": "Alakazite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Alakazam to Mega Evolve into Mega Alakazam via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "slowbronite",
+      "display_name": "Slowbronite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Slowbro to Mega Evolve into Mega Slowbro via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "gengarite",
+      "display_name": "Gengarite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Gengar to Mega Evolve into Mega Gengar via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "kangaskhanite",
+      "display_name": "Kangaskhanite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Kangaskhan to Mega Evolve into Mega Kangaskhan via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "pinsirite",
+      "display_name": "Pinsirite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Pinsir to Mega Evolve into Mega Pinsir via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "gyaradosite",
+      "display_name": "Gyaradosite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Gyarados to Mega Evolve into Mega Gyarados via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "aerodactylite",
+      "display_name": "Aerodactylite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Aerodactyl to Mega Evolve into Mega Aerodactyl via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "ampharosite",
+      "display_name": "Ampharosite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Ampharos to Mega Evolve into Mega Ampharos via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "steelixite",
+      "display_name": "Steelixite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Steelix to Mega Evolve into Mega Steelix via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "scizorite",
+      "display_name": "Scizorite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Scizor to Mega Evolve into Mega Scizor via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "heracronite",
+      "display_name": "Heracronite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Heracross to Mega Evolve into Mega Heracross via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "houndoominite",
+      "display_name": "Houndoominite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Houndoom to Mega Evolve into Mega Houndoom via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "tyranitarite",
+      "display_name": "Tyranitarite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (6+ Trials)",
+      "unlock_act": 3,
+      "required_crests": 6,
+      "price_currency": 10000,
+      "price_bp": 32,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 6,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Tyranitar to Mega Evolve into Mega Tyranitar via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "sceptilite",
+      "display_name": "Sceptilite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Sceptile to Mega Evolve into Mega Sceptile via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "blazikenite",
+      "display_name": "Blazikenite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Blaziken to Mega Evolve into Mega Blaziken via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "swampertite",
+      "display_name": "Swampertite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Swampert to Mega Evolve into Mega Swampert via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "gardevoirite",
+      "display_name": "Gardevoirite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Gardevoir to Mega Evolve into Mega Gardevoir via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "sablenite",
+      "display_name": "Sablenite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Sableye to Mega Evolve into Mega Sableye via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "mawilite",
+      "display_name": "Mawilite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Mawile to Mega Evolve into Mega Mawile via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "aggronite",
+      "display_name": "Aggronite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Aggron to Mega Evolve into Mega Aggron via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "medichamite",
+      "display_name": "Medichamite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Medicham to Mega Evolve into Mega Medicham via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "manectite",
+      "display_name": "Manectite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Manectric to Mega Evolve into Mega Manectric via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "sharpedonite",
+      "display_name": "Sharpedonite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Sharpedo to Mega Evolve into Mega Sharpedo via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "cameruptite",
+      "display_name": "Cameruptite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Camerupt to Mega Evolve into Mega Camerupt via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "altarianite",
+      "display_name": "Altarianite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Altaria to Mega Evolve into Mega Altaria via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "banettite",
+      "display_name": "Banettite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Banette to Mega Evolve into Mega Banette via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "absolite",
+      "display_name": "Absolite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Absol to Mega Evolve into Mega Absol via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "glalitite",
+      "display_name": "Glalitite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Glalie to Mega Evolve into Mega Glalie via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "salamencite",
+      "display_name": "Salamencite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (6+ Trials)",
+      "unlock_act": 3,
+      "required_crests": 6,
+      "price_currency": 10000,
+      "price_bp": 32,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 6,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Salamence to Mega Evolve into Mega Salamence via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "metagrossite",
+      "display_name": "Metagrossite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (6+ Trials)",
+      "unlock_act": 3,
+      "required_crests": 6,
+      "price_currency": 10000,
+      "price_bp": 32,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 6,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Metagross to Mega Evolve into Mega Metagross via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "latiasite",
+      "display_name": "Latiasite",
+      "category": "legendary_form",
+      "source_type": "antiquarian",
+      "source_id": "kindle_museum_antiquarian",
+      "source_label": "Kindle Museum Relic Antiquarian (Latias)",
+      "required_species_id": "latias",
+      "antiquarian_group": "apex_relics",
+      "unlock_act": 3,
+      "required_crests": 8,
+      "price_currency": 0,
+      "price_bp": 45,
+      "price_relic_shards": 15,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 8,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Latias to Mega Evolve into Mega Latias via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "latiosite",
+      "display_name": "Latiosite",
+      "category": "legendary_form",
+      "source_type": "antiquarian",
+      "source_id": "kindle_museum_antiquarian",
+      "source_label": "Kindle Museum Relic Antiquarian (Latios)",
+      "required_species_id": "latios",
+      "antiquarian_group": "apex_relics",
+      "unlock_act": 3,
+      "required_crests": 8,
+      "price_currency": 0,
+      "price_bp": 45,
+      "price_relic_shards": 15,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 8,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Latios to Mega Evolve into Mega Latios via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "lopunnite",
+      "display_name": "Lopunnite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (3+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 3,
+      "price_currency": 5400,
+      "price_bp": 18,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 3,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Lopunny to Mega Evolve into Mega Lopunny via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "garchompite",
+      "display_name": "Garchompite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (6+ Trials)",
+      "unlock_act": 3,
+      "required_crests": 6,
+      "price_currency": 10000,
+      "price_bp": 32,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 6,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Garchomp to Mega Evolve into Mega Garchomp via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "lucarionite",
+      "display_name": "Lucarionite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Lucario to Mega Evolve into Mega Lucario via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "galladite",
+      "display_name": "Galladite",
+      "category": "competitive",
+      "source_type": "shop",
+      "source_id": "tech_mart_mega_stones",
+      "source_label": "Tech Mart & Battle Tower (4+ Trials)",
+      "unlock_act": 2,
+      "required_crests": 4,
+      "price_currency": 7500,
+      "price_bp": 24,
+      "price_relic_shards": 0,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 2,
+      "bp_required_crests": 4,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Gallade to Mega Evolve into Mega Gallade via [R] MEGA (replaces Primal Awakening)."
+    },
+    {
+      "relic_id": "diancite",
+      "display_name": "Diancite",
+      "category": "legendary_form",
+      "source_type": "antiquarian",
+      "source_id": "kindle_museum_antiquarian",
+      "source_label": "Kindle Museum Relic Antiquarian (Diancie)",
+      "required_species_id": "diancie",
+      "antiquarian_group": "apex_relics",
+      "unlock_act": 3,
+      "required_crests": 8,
+      "price_currency": 0,
+      "price_bp": 45,
+      "price_relic_shards": 15,
+      "also_in_bp_exchange": true,
+      "bp_unlock_act": 3,
+      "bp_required_crests": 8,
+      "stat_hooks": [
+        "passive_stat:prml_mega_form"
+      ],
+      "desc": "Allows Diancie to Mega Evolve into Mega Diancie via [R] MEGA (replaces Primal Awakening)."
     }
   ]
 }

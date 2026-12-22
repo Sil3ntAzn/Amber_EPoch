@@ -929,7 +929,7 @@ func set_sprite_texture(tex: Texture2D, height_m: float = 1.66) -> void:
 			elif is_sh:
 				ShinyVisuals.apply_to_sprite_3d(billboard.sprite, sp_hint, is_sh, not is_player())
 			else:
-				var init_rage := 0.85 if (is_instance_valid(battler) and (battler.is_primal_awakened or battler.is_alpha)) else 0.0
+				var init_rage := 0.85 if (is_instance_valid(battler) and (battler.is_pure_primal_awakened() or battler.is_alpha)) else 0.0
 				CombatJuice.apply_3d_combat_shader(billboard.sprite, tex, not is_player(), init_rage, true)
 			if billboard.sprite.material_override is ShaderMaterial:
 				var idle_ctx: Dictionary = {

@@ -4474,6 +4474,11 @@ var _enemy_toast_min_y: float = 45.0
 func set_side_toast_clearance_y(player_y: float, enemy_y: float) -> void:
 	_player_toast_min_y = maxf(30.0, player_y)
 	_enemy_toast_min_y = maxf(45.0, enemy_y)
+	var prml_host := _root.get_node_or_null("PrimalBadgeMarginHost") as MarginContainer if is_instance_valid(_root) else null
+	if is_instance_valid(prml_host):
+		var target_top := maxf(39.0, _player_toast_min_y + 11.0) if (is_instance_valid(_ability_toast_panels.get("player", null) as PanelContainer)) else maxf(34.0, _player_toast_min_y + 1.0)
+		prml_host.offset_top = target_top
+		prml_host.offset_bottom = target_top + 16.0
 	if not _triple_boss_hud_active:
 		var pp: PanelContainer = _ability_toast_panels.get("player", null) as PanelContainer
 		if is_instance_valid(pp):

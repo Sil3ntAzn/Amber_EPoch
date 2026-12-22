@@ -1819,7 +1819,7 @@ func _build_moveset_tab(mon: Dictionary) -> void:
 		_style_label(sub_lbl, FONT_SZ_BODY, MesozoicUIStyle.COL_MUTED_SAND, false)
 		cvb.add_child(sub_lbl)
 
-	# Rayquaza Mega Evolution Helper Banner / One-Click Dragon Ascent Tutor (supports legacy saves!)
+	# Universal Mega Evolution Status Banner (Rayquaza Dragon Ascent Tutor + All 44 Mega-Capable Species!)
 	var sp_clean := str(mon.get("species_id", "")).strip_edges().to_lower()
 	if sp_clean == "rayquaza":
 		var knows_da := false
@@ -1858,6 +1858,45 @@ func _build_moveset_tab(mon: Dictionary) -> void:
 				_refresh_view()
 			)
 			list.add_child(teach_btn)
+	else:
+		var mega_forms := LegendaryFormManager.get_mega_forms_for_species(sp_clean)
+		if not mega_forms.is_empty():
+			var held_now := str(mon.get("held_item", "")).strip_edges().to_lower()
+			var matched_mega: Dictionary = {}
+			var stone_names: Array[String] = []
+			for mf in mega_forms:
+				var req_st := str(mf.get("required_item_id", "")).strip_edges().to_lower()
+				if not req_st.is_empty():
+					var st_disp := req_st.replace("_", " ").capitalize()
+					if GameState != null and GameState.HELD_RELIC_CATALOG.has(req_st):
+						st_disp = str((GameState.HELD_RELIC_CATALOG[req_st] as Dictionary).get("display_name", st_disp))
+					if not stone_names.has(st_disp):
+						stone_names.append(st_disp)
+					if held_now == req_st:
+						matched_mega = mf
+			if not matched_mega.is_empty():
+				var m_name := str(matched_mega.get("display_name", "MEGA FORM")).to_upper()
+				var m_ab_id := str(matched_mega.get("ability_id", ""))
+				var m_ab_nm := str(AbilityManager.get_ability_data(m_ab_id).get("name", m_ab_id.capitalize()))
+				var mega_pill := PanelContainer.new()
+				mega_pill.name = "MegaEvolutionReadyPill"
+				mega_pill.add_theme_stylebox_override("panel", _make_subcard_style(Color("#122820"), Color("#58FFA8"), 6, 3))
+				var mlbl := Label.new()
+				mlbl.text = "★ %s READY — Press [R] MEGA in Battle! (%s · Replaces PRML)" % [m_name, m_ab_nm]
+				mlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				_style_label(mlbl, FONT_SZ_BODY, Color("#A8FFD0"), true)
+				mega_pill.add_child(mlbl)
+				list.add_child(mega_pill)
+			elif not stone_names.is_empty():
+				var hint_pill := PanelContainer.new()
+				hint_pill.name = "MegaCapableHintPill"
+				hint_pill.add_theme_stylebox_override("panel", _make_subcard_style(Color("#182028"), Color("#6CA8B8"), 6, 3))
+				var hlbl := Label.new()
+				hlbl.text = "★ MEGA CAPABLE — Equip %s for Turn-1 [R] MEGA (Replaces PRML)" % " / ".join(stone_names)
+				hlbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				_style_label(hlbl, FONT_SZ_BODY, Color("#C4E6F0"), false)
+				hint_pill.add_child(hlbl)
+				list.add_child(hint_pill)
 
 	if not in_battle_locked:
 		var manage_btn := _make_compact_button("MANAGE / SWAP MOVES", true, 6, 3, 1)

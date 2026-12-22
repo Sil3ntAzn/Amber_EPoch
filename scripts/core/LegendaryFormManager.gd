@@ -213,7 +213,24 @@ static func build_species_entry_for_form(form_id: String, base_entry: Dictionary
 		out["abilities"] = [ab]
 	out["sprite_path"] = str(fd.get("sprite_path", ""))
 	out["era_tag"] = str(out.get("era_tag", "Post-Game"))
-	out["is_legendary"] = true
+	out["is_legendary"] = bool(fd.get("is_legendary", base_entry.get("is_legendary", false)))
+	return out
+
+
+static func get_mega_forms_for_species(species_id: String) -> Array[Dictionary]:
+	## Returns all canonical Mega Evolution form definitions for `species_id` (e.g., Charizard -> [Mega X, Mega Y]).
+	_ensure_loaded()
+	var sp := species_id.strip_edges().to_lower()
+	var out: Array[Dictionary] = []
+	if sp.is_empty():
+		return out
+	for fid_raw in _forms.keys():
+		var fid := str(fid_raw).strip_edges().to_lower()
+		if not (fid.ends_with("_mega") or fid.contains("_mega_")):
+			continue
+		var fd: Dictionary = _forms[fid_raw] as Dictionary
+		if str(fd.get("base_species_id", "")).strip_edges().to_lower() == sp:
+			out.append(fd.duplicate(true))
 	return out
 
 

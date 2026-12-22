@@ -1783,6 +1783,10 @@ func try_apply_status(status_input: Variant, source_battler: ArenaBattler = null
 		if has_ability("water_veil"):
 			_emit_callout("WATER VEIL!", Color("#5CE1FF"), Vector2(0, -10))
 		return false
+	if new_status == StatusCondition.SLEEP and has_ability("insomnia"):
+		_emit_callout("INSOMNIA!", Color("#D888FF"), Vector2(0, -10))
+		AbilityManager.emit_ability_proc(self, "insomnia", "SLEEP IMMUNE")
+		return false
 	if new_status == StatusCondition.PARALYSIS and has_type("electric"):
 		return false
 	if new_status == StatusCondition.FREEZE and has_type("ice"):
@@ -2196,6 +2200,10 @@ func apply_flinch(duration: float = 1.2) -> bool:
 	_is_winding_up_attack = false
 	_windup_timer = 0.0
 	_emit_callout("FLINCHED!", Color(1.0, 0.78, 0.34), Vector2(0, -16))
+	if has_ability("steadfast"):
+		modify_stat_stage("spd", 1, true)
+		_emit_callout("STEADFAST SPD +1!", Color("#64A8FF"), Vector2(0, -24))
+		AbilityManager.emit_ability_proc(self, "steadfast", "SPD +1")
 	return true
 
 
@@ -2348,7 +2356,7 @@ func get_effective_move_speed() -> float:
 	if GameState.is_trick_room_active():
 		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
 		speed *= (1.0 / tr_ratio)
-	if is_primal_awakened:
+	if is_pure_primal_awakened():
 		speed *= PRIMAL_STAT_MULT
 	if not current_form_id.is_empty():
 		speed *= DeoxysFormDB.get_move_speed_scale(current_form_id)
@@ -2401,7 +2409,7 @@ func get_effective_move_cooldown(base_cooldown: float, move_data: MoveVFXData = 
 	if GameState.is_trick_room_active():
 		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
 		cd *= tr_ratio # Slow battlers recover faster under Trick Room
-	if is_primal_awakened:
+	if is_pure_primal_awakened():
 		cd *= PRIMAL_COOLDOWN_MULT
 	if not current_form_id.is_empty():
 		cd *= DeoxysFormDB.get_cooldown_scale(current_form_id)
@@ -2566,7 +2574,7 @@ func get_pb_ranked_move_speed_mps() -> float:
 	if GameState.is_trick_room_active():
 		var tr_ratio := clampf(float(spd) / 70.0, 0.45, 2.0)
 		mult *= (1.0 / tr_ratio)
-	if is_primal_awakened:
+	if is_pure_primal_awakened():
 		mult *= PRIMAL_STAT_MULT
 	if _salac_haste_timer > 0.0:
 		mult *= 1.20
@@ -2625,7 +2633,7 @@ func start_move_cooldown(move_data: MoveVFXData) -> float:
 		# Apply weather-speed abilities (Swift Swim/Chlorophyll/Sand Rush/Slush Rush), Prankster, Protosynthesis Speed, etc.
 		var pb_ab_mods := AbilityManager.get_speed_and_cooldown_modifiers(self, move_data)
 		cd *= float(pb_ab_mods.get("cooldown_mult", 1.0))
-		if is_primal_awakened:
+		if is_pure_primal_awakened():
 			cd *= PRIMAL_COOLDOWN_MULT
 		var pb_relic_mods := RelicManager.on_cooldown_calc(self, move_data)
 		cd *= float(pb_relic_mods.get("cooldown_mult", 1.0))
@@ -2726,10 +2734,23 @@ func add_primal_charge(base_amount: float) -> float:
 	return primal_charge
 
 
+func is_mega_evolved() -> bool:
+	var f := current_form_id.strip_edges().to_lower()
+	return f.ends_with("_mega") or f.contains("_mega_")
+
+
+func is_pure_primal_awakened() -> bool:
+	return is_primal_awakened and not is_mega_evolved()
+
+
 func can_mega_evolve() -> bool:
 	if is_primal_awakened or state == State.FAINT or hp <= 0:
 		return false
-	return not LegendaryFormManager.check_prml_transform(self).is_empty()
+	var f := LegendaryFormManager.check_prml_transform(self)
+	if f.is_empty():
+		return false
+	var fid := str(f.get("form_id", "")).strip_edges().to_lower()
+	return fid.ends_with("_mega") or fid.contains("_mega_") or fid == "necrozma_ultra"
 
 
 func can_primal_awaken() -> bool:
@@ -3970,7 +3991,7 @@ func _calculate_move_damage(
 	if protosynthesis_active and protosynthesis_stat == atk_stat_key:
 		effective_atk *= 1.30
 	effective_atk *= float(ab_ctx.get("atk_mult", 1.0)) * float(relic_ctx.get("atk_mult", 1.0))
-	if is_primal_awakened:
+	if is_pure_primal_awakened():
 		effective_atk *= PRIMAL_STAT_MULT
 	var effective_def: float = 50.0
 	if target != null:
@@ -3986,7 +4007,7 @@ func _calculate_move_damage(
 			effective_def *= 1.5
 		if GameState.active_weather == GameState.Weather.SNOW and def_stat_key == "def" and target.has_type("ice"):
 			effective_def *= 1.5
-		if target.is_primal_awakened:
+		if target.is_pure_primal_awakened():
 			effective_def *= PRIMAL_STAT_MULT
 		if target.is_shadow:
 			effective_def *= ExclusiveAnomaliesDB.SHADOW_DEFENSE_MULT # -10% Def/SpD from Shadow Aura
