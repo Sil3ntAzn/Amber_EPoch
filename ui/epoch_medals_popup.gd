@@ -1198,6 +1198,7 @@ func _show_superboss_plaque_detail(pdef: Dictionary, mounted: bool) -> void:
 		_detail_panel.add_theme_stylebox_override("panel", _make_engraved_bronze_style(mounted))
 	if is_instance_valid(_detail_icon_rect):
 		_detail_icon_rect.texture = RelicManager.get_relic_icon_texture(relic_id)
+		_detail_icon_rect.modulate = Color.WHITE if mounted else Color(0.02, 0.03, 0.05, 0.96)
 	if is_instance_valid(_detail_title_lbl):
 		_detail_title_lbl.text = ("★ %s" if mounted else "%s") % str(pdef.get("title", "LEGEND PLAQUE"))
 		_detail_title_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if mounted else MesozoicUIStyle.COL_MUTED_SAND)
@@ -1299,7 +1300,7 @@ func _add_shrine_plaque_button(pdef: Dictionary, mounted: bool) -> void:
 	ico.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	ico.modulate = Color.WHITE if mounted else Color(0.26, 0.26, 0.32, 0.55)
+	ico.modulate = Color.WHITE if mounted else Color(0.02, 0.03, 0.05, 0.96)
 	vb.add_child(ico)
 
 	var lbl := Label.new()
@@ -1332,6 +1333,7 @@ func _show_original_legendary_plaque_detail(pdef: Dictionary, mounted: bool) -> 
 		_detail_panel.add_theme_stylebox_override("panel", _make_engraved_bronze_style(mounted))
 	if is_instance_valid(_detail_icon_rect) and not ico_path.is_empty() and ResourceLoader.exists(ico_path):
 		_detail_icon_rect.texture = ResourceLoader.load(ico_path) as Texture2D
+		_detail_icon_rect.modulate = Color.WHITE if mounted else Color(0.02, 0.03, 0.05, 0.96)
 	if is_instance_valid(_detail_title_lbl):
 		_detail_title_lbl.text = ("★ %s" if mounted else "%s") % str(pdef.get("title", "SHRINE PLAQUE"))
 		_detail_title_lbl.add_theme_color_override("font_color", MesozoicUIStyle.COL_AMBER_BRIGHT if mounted else MesozoicUIStyle.COL_MUTED_SAND)
@@ -1381,6 +1383,7 @@ func _show_medal_detail(meta: Dictionary) -> void:
 		_detail_panel.add_theme_stylebox_override("panel", _make_engraved_bronze_style(unlocked))
 	if is_instance_valid(_detail_icon_rect):
 		_detail_icon_rect.texture = CrestArt.get_extinction_seal_icon(unlocked)
+		_detail_icon_rect.modulate = Color.WHITE
 	if is_instance_valid(_detail_title_lbl):
 		_detail_title_lbl.text = ("★ %s" if unlocked else "%s") % str(meta["name"]).to_upper()
 		_detail_title_lbl.add_theme_color_override("font_color", tier_col.lightened(0.20) if unlocked else MesozoicUIStyle.COL_MUTED_SAND)

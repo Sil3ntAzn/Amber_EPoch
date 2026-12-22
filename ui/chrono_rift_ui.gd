@@ -575,6 +575,8 @@ func _add_rift_row(ent: Dictionary, idx: int) -> void:
 	ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	# Silhouette uncaught Legendaries until caught!
+	ico.modulate = Color.WHITE if is_caught else Color(0.02, 0.03, 0.05, 0.96)
 	bezel.add_child(ico)
 
 	var info := VBoxContainer.new()
@@ -675,7 +677,8 @@ func _refresh_vortex_preview() -> void:
 		_vortex_ring.modulate = accent.lightened(0.18) if tier_open else Color(0.45, 0.42, 0.50, 0.75)
 	if is_instance_valid(_preview_sprite):
 		_preview_sprite.texture = _load_species_tex(sp)
-		_preview_sprite.modulate = Color.WHITE if tier_open else Color(0.12, 0.10, 0.16, 0.90)
+		# Silhouette Legendary Pokemon inside the Chrono-Rift Matrix until caught!
+		_preview_sprite.modulate = Color.WHITE if (tier_open and is_caught) else Color(0.02, 0.03, 0.05, 0.96)
 	if is_instance_valid(_preview_padlock):
 		_preview_padlock.visible = not can_enter
 	if is_instance_valid(_preview_name_lbl):
@@ -688,13 +691,31 @@ func _refresh_vortex_preview() -> void:
 		]
 	if is_instance_valid(_preview_status_lbl):
 		if not tier_open:
-			_preview_status_lbl.text = "STATUS: SEALED — CALIBRATE WITH ORIN"
+			var lock_hint := "SEALED — TALK TO ORIN AT KINDLE MUSEUM"
+			match active_tid:
+				"tectonic_rift":
+					lock_hint = "UNLOCK: 1 ACCORD SEAL + TALK TO ORIN (KINDLE MUSEUM)"
+				"sky_storm_rift":
+					lock_hint = "UNLOCK: CALIBRATE TECTONIC RIFT WITH ORIN (OSSUARY)"
+				"sylvan_guardian_rift":
+					lock_hint = "UNLOCK: CALIBRATE SKY RIFT WITH ORIN (OSSUARY)"
+				"cosmic_crown_rift":
+					lock_hint = "UNLOCK: CALIBRATE SYLVAN RIFT WITH ORIN (OSSUARY)"
+				"corrupted_rift":
+					lock_hint = "UNLOCK: DEFEAT ETERNATUS IN COSMIC & CROWN RIFT"
+				"canon_domains_rift":
+					lock_hint = "UNLOCK: DEFEAT THE CHAMPION (POST-GAME)"
+			_preview_status_lbl.text = lock_hint
 			_preview_status_lbl.add_theme_color_override("font_color", Color("#FF9A7A"))
 		elif not entry_open:
-			_preview_status_lbl.text = "STATUS: APEX SEALED (ACCORD SEALS REQ.)"
+			var cur_seals: int = maxi(
+				GameState.get_accord_fusion_seal_count() if (GameState != null and GameState.has_method("get_accord_fusion_seal_count")) else 0,
+				GameState.get_cleared_triple_boss_count() if (GameState != null and GameState.has_method("get_cleared_triple_boss_count")) else 0
+			)
+			_preview_status_lbl.text = "APEX SEALED — NEED 10/10 ACCORD SEALS (%d/10)" % cur_seals
 			_preview_status_lbl.add_theme_color_override("font_color", Color("#FF9A7A"))
 		else:
-			_preview_status_lbl.text = "STATUS: CAPTURED ✓ (REMATCH · NO DUPLICATES)" if is_caught else "STATUS: UNCAUGHT RIFT SIGNAL"
+			_preview_status_lbl.text = "STATUS: CAPTURED ✓ (REMATCH · NO DUPLICATES)" if is_caught else "STATUS: UNCAUGHT — PRESS [E] TO CHALLENGE & CATCH"
 			_preview_status_lbl.add_theme_color_override("font_color", Color("#62EE98") if is_caught else Color("#FFE278"))
 	if is_instance_valid(_enter_btn):
 		if not tier_open:

@@ -1225,14 +1225,17 @@ func _select_anomaly_entry(catalog_id: String) -> void:
 		"anomaly_variant": v_id,
 		"is_shiny": false,
 	}
+	var is_leg_anom := GameState.is_legendary_species(sp_id)
+	var show_anom_color := is_caught if is_leg_anom else is_seen
 	FusionSpriteBuilder.apply_creature_visual(_detail_sprite, preview_mon)
-	if not is_seen:
+	if not show_anom_color:
 		_detail_sprite.material = null
-		_detail_sprite.modulate = Color(0.06, 0.08, 0.12, 0.95)
+		_detail_sprite.modulate = Color(0.02, 0.03, 0.05, 0.96)
 	else:
+		_detail_sprite.modulate = Color.WHITE
 		SpriteIdleAnimator.apply_to_canvas_item(_detail_sprite, preview_mon)
 	if is_instance_valid(_spotlight_stage):
-		_spotlight_stage.set_theme_context("anomaly" if is_seen else "unknown", "Anomaly", is_seen)
+		_spotlight_stage.set_theme_context("anomaly" if show_anom_color else "unknown", "Anomaly", show_anom_color)
 	if is_instance_valid(_detail_ball_icon):
 		_detail_ball_icon.visible = is_caught
 		if is_caught:
@@ -1316,33 +1319,38 @@ func toggle_shiny_preview() -> void:
 	if _selected_id.is_empty():
 		return
 	var entry := GameState.get_paleodex_entry(_selected_id)
-	if not bool(entry.get("shiny", false)):
+	var is_caught := bool(entry.get("caught", false))
+	var is_seen := bool(entry.get("seen", false))
+	if not bool(entry.get("shiny", false)) or (GameState.is_legendary_species(_selected_id) and not is_caught):
 		return
 	_preview_shiny_mode = not _preview_shiny_mode
-	_apply_paleodex_preview_sprite(_selected_id, bool(entry.get("seen", false)), _preview_shiny_mode)
+	_apply_paleodex_preview_sprite(_selected_id, is_seen, _preview_shiny_mode, is_caught)
 	if is_instance_valid(_shiny_toggle_btn):
 		_shiny_toggle_btn.text = "SHINY: ON" if _preview_shiny_mode else "SHINY"
 		_shiny_toggle_btn.icon = DexArt.get_shiny_star_icon(true, _preview_shiny_mode)
 		_style_compact_button(_shiny_toggle_btn, _preview_shiny_mode, 4, 1)
 
 
-func _apply_paleodex_preview_sprite(species_id: String, is_seen: bool, show_shiny: bool) -> void:
+func _apply_paleodex_preview_sprite(species_id: String, is_seen: bool, show_shiny: bool, is_caught: bool = true) -> void:
 	if _detail_sprite == null:
 		return
+	var is_leg := GameState.is_legendary_species(species_id)
+	var reveal_color := is_caught if is_leg else is_seen
 	var primal_fid := ""
-	if _primal_form_mode and OriginalLegendariesDB.has_primal_form(species_id):
+	if reveal_color and _primal_form_mode and OriginalLegendariesDB.has_primal_form(species_id):
 		primal_fid = str(OriginalLegendariesDB.get_entry(species_id).get("primal_form_id", ""))
 	var preview_dict := {
 		"species_id": species_id,
 		"current_form_id": primal_fid,
 		"is_fused": false,
-		"is_shiny": show_shiny,
+		"is_shiny": show_shiny and reveal_color,
 		"selected_sprite_key": GameState.get_preferred_species_sprite(species_id),
 	}
 	FusionSpriteBuilder.apply_creature_visual(_detail_sprite, preview_dict)
-	if not is_seen:
+	if not reveal_color:
+		# Classic mystery silhouette: ALL Legendaries stay silhouetted until actually CAUGHT!
 		_detail_sprite.material = null
-		_detail_sprite.modulate = Color(0.06, 0.08, 0.12, 0.95)
+		_detail_sprite.modulate = Color(0.02, 0.03, 0.05, 0.96)
 	elif _primal_form_mode and not show_shiny and primal_fid.is_empty():
 		CombatJuice.apply_2d_combat_shader(_detail_sprite, 0.80, true)
 		_detail_sprite.modulate = Color(1.06, 0.98, 0.92, 1.0)
@@ -1350,7 +1358,7 @@ func _apply_paleodex_preview_sprite(species_id: String, is_seen: bool, show_shin
 		_detail_sprite.modulate = Color.WHITE
 		SpriteIdleAnimator.apply_to_canvas_item(_detail_sprite, preview_dict)
 	if is_instance_valid(_detail_shiny_vfx):
-		var sh_on := is_seen and show_shiny
+		var sh_on := reveal_color and show_shiny
 		_detail_shiny_vfx.set_ambient_active(sh_on)
 		if sh_on:
 			_detail_shiny_vfx.play_entry_burst()
@@ -1400,15 +1408,17 @@ func _select_species(species_id: String, play_audio: bool = true) -> void:
 	var is_seen := bool(entry["seen"])
 	var is_caught := bool(entry["caught"])
 	var is_shiny := bool(entry["shiny"])
-	_preview_shiny_mode = is_shiny
+	var is_leg_sp := GameState.is_legendary_species(species_id)
+	var reveal_sp := is_caught if is_leg_sp else is_seen
+	_preview_shiny_mode = is_shiny and reveal_sp
 	if play_audio and is_seen and AudioManager != null:
 		AudioManager.play_cry(species_id, 1.0)
 
-	_apply_paleodex_preview_sprite(species_id, is_seen, _preview_shiny_mode)
+	_apply_paleodex_preview_sprite(species_id, is_seen, _preview_shiny_mode, is_caught)
 	if is_instance_valid(_change_sprite_btn):
-		_change_sprite_btn.disabled = not is_seen
+		_change_sprite_btn.disabled = not reveal_sp
 	if is_instance_valid(_shiny_toggle_btn):
-		var shiny_enabled := is_seen and is_shiny
+		var shiny_enabled := reveal_sp and is_shiny
 		_shiny_toggle_btn.disabled = not shiny_enabled
 		_shiny_toggle_btn.text = ("SHINY: ON" if _preview_shiny_mode else "SHINY") if shiny_enabled else "SHINY"
 		_shiny_toggle_btn.icon = DexArt.get_shiny_star_icon(shiny_enabled, shiny_enabled and _preview_shiny_mode)
@@ -1442,7 +1452,7 @@ func _select_species(species_id: String, play_audio: bool = true) -> void:
 		return
 
 	if is_instance_valid(_spotlight_stage):
-		_spotlight_stage.set_theme_context(primary_type, era_str, true)
+		_spotlight_stage.set_theme_context(primary_type if reveal_sp else "unknown", era_str, reveal_sp)
 	if is_instance_valid(_detail_ball_icon):
 		_detail_ball_icon.visible = is_caught
 		if is_caught:
@@ -1500,7 +1510,7 @@ func open_sprite_gallery() -> SpriteGalleryStrip:
 		title_str = "DEFAULT SPRITE — %s × %s" % [h_id.to_upper(), b_id.to_upper()]
 	else:
 		var entry := GameState.get_paleodex_entry(target_key)
-		if not bool(entry.get("seen", false)):
+		if not bool(entry.get("seen", false)) or (GameState.is_legendary_species(target_key) and not bool(entry.get("caught", false))):
 			return null
 		preview_creature = {
 			"species_id": target_key,

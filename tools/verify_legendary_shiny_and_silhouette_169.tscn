@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/verify_legendary_shiny_and_silhouette_169.gd" id="1_v169"]
+
+[node name="VerifyLegendaryShinyAndSilhouette169" type="Node"]
+script = ExtResource("1_v169")

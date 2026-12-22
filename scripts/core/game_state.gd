@@ -5266,6 +5266,8 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = SAVE_
 		"extinction_fossil": "unencountered",
 	}
 	_last_emitted_story_act = 1
+	# Immediately pick a fresh random guaranteed Shiny Legendary for this new playthrough
+	get_destined_shiny_legendary()
 	paleodex.clear()
 	anomaly_dex.clear()
 	anomaly_trophies.clear()
@@ -12491,6 +12493,80 @@ const LEGENDARY_SHINY_POOL: Array[String] = [
 ]
 
 
+static var _all_legendary_pool_cache: Array[String] = []
+static var _all_legendary_set_cache: Dictionary = {}
+
+const NON_CATCHABLE_LEGENDARY_FORMS: Array[String] = [
+	"necrozma_ultra",
+	"eternatus_eternamax",
+	"armored_mewtwo",
+]
+
+
+func _ensure_all_legendary_pool_loaded() -> void:
+	if not _all_legendary_pool_cache.is_empty():
+		return
+	var seen: Dictionary = {}
+	for base_sp: String in LEGENDARY_SHINY_POOL:
+		var k := _normalize_legendary_shiny_id(base_sp)
+		if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+			seen[k] = true
+			_all_legendary_pool_cache.append(k)
+	# Include all 154+ Canon Legendary & Mythical domains (Arceus, Mew, Giratina, Mewtwo, Lugia, Ho-Oh, Dialga, Palkia, etc.)
+	const CANON_DOMAINS_PATH := "res://data/legendary_canon_domains.json"
+	if FileAccess.file_exists(CANON_DOMAINS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(CANON_DOMAINS_PATH))
+		var dom_dict: Dictionary = {}
+		if parsed is Dictionary:
+			var pd := parsed as Dictionary
+			dom_dict = (pd["domains"] as Dictionary) if (pd.has("domains") and pd["domains"] is Dictionary) else pd
+		for raw_sp in dom_dict.keys():
+			var k := _normalize_legendary_shiny_id(str(raw_sp))
+			if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+				seen[k] = true
+				_all_legendary_pool_cache.append(k)
+	# Include all Roaming Legendaries
+	const ROAMERS_PATH := "res://data/roaming_legendaries.json"
+	if FileAccess.file_exists(ROAMERS_PATH):
+		var r_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(ROAMERS_PATH))
+		if r_parsed is Dictionary and (r_parsed as Dictionary).get("roamers") is Array:
+			for r_entry in ((r_parsed as Dictionary)["roamers"] as Array):
+				if r_entry is Dictionary:
+					var k := _normalize_legendary_shiny_id(str((r_entry as Dictionary).get("species_id", "")))
+					if not k.is_empty() and not NON_CATCHABLE_LEGENDARY_FORMS.has(k) and not seen.has(k):
+						seen[k] = true
+						_all_legendary_pool_cache.append(k)
+	_all_legendary_set_cache = seen.duplicate()
+	# Also ensure boss-only legendary forms are recognized as legendary for UI silhouetting
+	for boss_f: String in NON_CATCHABLE_LEGENDARY_FORMS:
+		_all_legendary_set_cache[boss_f] = true
+
+
+func get_all_legendary_shiny_pool() -> Array[String]:
+	_ensure_all_legendary_pool_loaded()
+	return _all_legendary_pool_cache
+
+
+func is_legendary_species(species_id: String) -> bool:
+	var raw := species_id.strip_edges().to_lower()
+	if raw.is_empty():
+		return false
+	_ensure_all_legendary_pool_loaded()
+	var norm := _normalize_legendary_shiny_id(raw)
+	if _all_legendary_set_cache.has(raw) or _all_legendary_set_cache.has(norm):
+		return true
+	if OriginalLegendariesDB.is_original_legendary(raw):
+		return true
+	var sp_data := get_species_data(raw)
+	if not sp_data.is_empty():
+		if bool(sp_data.get("is_legendary", false)) or bool(sp_data.get("is_mythical", false)):
+			return true
+		var tier := str(sp_data.get("tier", sp_data.get("rarity", ""))).strip_edges().to_lower()
+		if tier in ["legendary", "mythical", "ultra_beast", "sub_legendary", "apex_legendary"]:
+			return true
+	return false
+
+
 func _normalize_legendary_shiny_id(species_id: String) -> String:
 	var key := species_id.strip_edges().to_lower()
 	if key == "shadow_ho_oh":
@@ -12500,9 +12576,12 @@ func _normalize_legendary_shiny_id(species_id: String) -> String:
 
 func get_destined_shiny_legendary() -> String:
 	var chosen: String = str(get_flag("destined_shiny_legendary", "")).strip_edges().to_lower()
-	if chosen.is_empty() and not LEGENDARY_SHINY_POOL.is_empty():
-		chosen = LEGENDARY_SHINY_POOL[randi() % LEGENDARY_SHINY_POOL.size()]
-		set_flag("destined_shiny_legendary", chosen)
+	var pool := get_all_legendary_shiny_pool()
+	if chosen.is_empty() and not pool.is_empty():
+		var rng := RandomNumberGenerator.new()
+		rng.randomize()
+		chosen = pool[rng.randi() % pool.size()]
+		set_flag("destined_shiny_legendary", chosen, false)
 	return chosen
 
 

@@ -821,6 +821,10 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			spr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			FusionSpriteBuilder.apply_creature_icon(spr, mon)
+			var cell_sp_id := str(mon.get("species_id", "")).strip_edges().to_lower()
+			if GameState != null and GameState.is_legendary_species(cell_sp_id) and not GameState.is_species_caught(cell_sp_id):
+				spr.material = null
+				spr.modulate = Color(0.02, 0.03, 0.05, 0.96)
 			cell.add_child(spr)
 
 			var lv_lbl := Label.new()
@@ -889,7 +893,14 @@ func _refresh_quick_inspect() -> void:
 		return
 
 	FusionSpriteBuilder.apply_creature_visual(_insp_sprite, mon)
-	SpriteIdleAnimator.apply_to_canvas_item(_insp_sprite, mon)
+	var insp_sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
+	var insp_sil := GameState != null and GameState.is_legendary_species(insp_sp_id) and not GameState.is_species_caught(insp_sp_id)
+	if insp_sil:
+		_insp_sprite.material = null
+		_insp_sprite.modulate = Color(0.02, 0.03, 0.05, 0.96)
+	else:
+		_insp_sprite.modulate = Color.WHITE
+		SpriteIdleAnimator.apply_to_canvas_item(_insp_sprite, mon)
 	if is_instance_valid(_insp_ball_icon):
 		_insp_ball_icon.visible = true
 		var mb_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
