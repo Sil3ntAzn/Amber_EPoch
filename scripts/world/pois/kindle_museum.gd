@@ -252,11 +252,11 @@ func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Ma
 		add_box(arceus_plates_exhibit, Vector3(0.24, 0.34, 0.06), Vector3(-0.64 + float(pi) * 0.32, 1.14, 0.0), pmat, Vector3(-16.0, 0.0, 0.0), false)
 	add_omni(arceus_plates_exhibit, Vector3(0.0, 1.55, 0.45), Color("#FFE278"), 1.35, 5.0)
 
-	volo_sprite = spawn_character_3d("lorekeeper", Vector3(2.85, 0.0, -0.35), 0, 1.52)
+	volo_sprite = spawn_character_3d("volo", Vector3(2.85, 0.0, -0.35), 0, 1.54)
 	volo_sprite.name = "SuperbossVoloSprite"
 	volo_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	volo_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	volo_sprite.modulate = Color("#F5ECD4")
+	volo_sprite.modulate = Color.WHITE
 
 	volo_trigger_area = Area3D.new()
 	volo_trigger_area.name = "VoloExhibitTriggerArea"
@@ -300,7 +300,8 @@ func interact_volo(auto_choice: String = "", do_scene_change: bool = false) -> D
 	var decline_fn := func() -> Dictionary:
 		if AudioManager != null and AudioManager.has_method("resume_overworld_bgm"):
 			AudioManager.resume_overworld_bgm()
-		show_bronze_dialogue("WIELDER VOLO", "[ARCEUS PLATES EXHIBIT]", "Hesitating before history? Very well. I shall keep studying the Plates until you find your nerve.")
+		var volo_port := BW2CharacterSprite.load_portrait("volo")
+		show_bronze_dialogue("WIELDER VOLO", "[ARCEUS PLATES EXHIBIT]", "Hesitating before history? Very well. I shall keep studying the Plates until you find your nerve.", volo_port)
 		return { "ok": true, "choice": "step_back", "started_battle": false, "bgm": _volo_last_bgm }
 
 	if auto_choice == "accept":

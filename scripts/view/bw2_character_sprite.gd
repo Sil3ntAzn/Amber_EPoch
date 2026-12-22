@@ -119,6 +119,12 @@ const SHEET_BY_ROLE: Dictionary = {
 	"prof_ginkgo": "res://assets/characters/bw2/professor_walk.png",
 	"ashcradle_warden": "res://assets/characters/main_characters/overworld/flint_walk.png",
 	"fernhollow_warden": "res://assets/characters/main_characters/overworld/ezra_walk.png",
+	"volo": "res://assets/characters/bw2/volo_walk.png",
+	"wielder_volo": "res://assets/characters/bw2/volo_walk.png",
+	"superboss_volo": "res://assets/characters/bw2/volo_walk.png",
+	"alder": "res://assets/characters/bw2/alder_walk.png",
+	"champion_alder": "res://assets/characters/bw2/alder_walk.png",
+	"superboss_alder": "res://assets/characters/bw2/alder_walk.png",
 }
 
 const PORTRAIT_BY_ROLE: Dictionary = {
@@ -151,6 +157,12 @@ const PORTRAIT_BY_ROLE: Dictionary = {
 	"prof_ginkgo": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"ashcradle_warden": "res://assets/portraits/flint.png",
 	"fernhollow_warden": "res://assets/portraits/ezra.png",
+	"volo": "res://assets/characters/bw2/portraits/volo_portrait.png",
+	"wielder_volo": "res://assets/characters/bw2/portraits/volo_portrait.png",
+	"superboss_volo": "res://assets/characters/bw2/portraits/volo_portrait.png",
+	"alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
+	"champion_alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
+	"superboss_alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
 }
 
 const MAIN_STORY_CAST_IDS: Array[String] = [
@@ -214,15 +226,25 @@ static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral"
 	var k := role_or_hint.strip_edges().to_lower()
 	if k.is_empty():
 		return ""
+	if PORTRAIT_BY_ROLE.has(k):
+		return str(PORTRAIT_BY_ROLE[k])
 	var reg_p := CharacterArchetypeRegistry.get_portrait_path(role_or_hint, mood)
 	if not reg_p.is_empty():
 		return reg_p
-	if PORTRAIT_BY_ROLE.has(k):
-		return str(PORTRAIT_BY_ROLE[k])
 	return ""
 
 
 static func load_portrait(role_or_hint: String, mood: String = "neutral") -> Texture2D:
+	var k := role_or_hint.strip_edges().to_lower()
+	if PORTRAIT_BY_ROLE.has(k):
+		var direct_path := str(PORTRAIT_BY_ROLE[k])
+		if _portrait_cache.has(direct_path):
+			return _portrait_cache[direct_path] as Texture2D
+		if ResourceLoader.exists(direct_path):
+			var dtex := ResourceLoader.load(direct_path) as Texture2D
+			if dtex != null:
+				_portrait_cache[direct_path] = dtex
+				return dtex
 	var reg_tex := CharacterArchetypeRegistry.load_portrait(role_or_hint, mood)
 	if reg_tex != null:
 		return reg_tex

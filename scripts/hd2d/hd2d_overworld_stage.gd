@@ -3651,8 +3651,8 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 
 			var alder_bb := HD2DSpriteBillboard.new()
 			alder_bb.name = "AlderCottageSprite3D"
-			if not alder_bb.set_character_role("warden_taro", 1.38):
-				alder_bb.set_character_role("scout_male", 1.38)
+			if not alder_bb.set_character_role("alder", 1.40):
+				alder_bb.set_character_role("warden_taro", 1.38)
 			alder_bb.position = Vector3(0.0, 0.04, 0.88)
 			alder_bb.set_facing_dir(Vector2.DOWN)
 			root.add_child(alder_bb)
