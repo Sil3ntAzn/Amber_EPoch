@@ -105,23 +105,29 @@ if (-not $SkipPush) {
         Write-Host "No git changes to commit." -ForegroundColor Yellow
     }
 
-    # Optional: Zip and publish AmberEpoch.exe to GitHub Releases (bypasses Git's 100 MB file limit)
+    # Optional: Package shareable Installer + Auto-Updater ZIP and publish to GitHub Releases
     if ($ReleaseTag -ne "" -and (Get-Command gh -ErrorAction SilentlyContinue)) {
-        Write-Host "=== 5. UPLOADING WINDOWS BUILD TO GITHUB RELEASE ($ReleaseTag) ===" -ForegroundColor Cyan
-        $zipPath = "build\AmberEpoch_$ReleaseTag.zip"
-        if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-        Compress-Archive -Path "build\windows\*" -DestinationPath $zipPath
+        Write-Host "=== 5. PACKAGING SHAREABLE INSTALLER & UPLOADING TO GITHUB RELEASE ($ReleaseTag) ===" -ForegroundColor Cyan
+        $WorkspaceRoot = Split-Path -Parent $ProjectRoot
+        $ReleaseDir    = Join-Path $WorkspaceRoot "release"
+        & .\tools\package_shareable_release.ps1 -Version $ReleaseTag -Notes $CommitMessage -ReleaseOutDir $ReleaseDir
+        if ($LASTEXITCODE -ne 0) {
+            Write-Host "[ABORTED] package_shareable_release.ps1 failed with exit code $LASTEXITCODE." -ForegroundColor Red
+            exit $LASTEXITCODE
+        }
+        $zipPath      = Join-Path $ReleaseDir "AmberEpoch_${ReleaseTag}_Installer_Windows.zip"
+        $manifestPath = Join-Path $ReleaseDir "update_manifest.json"
         $prevPref = $ErrorActionPreference
         $ErrorActionPreference = "Continue"
         & gh release view $ReleaseTag *> $null
         $exists = ($LASTEXITCODE -eq 0)
         $ErrorActionPreference = $prevPref
         if ($exists) {
-            Invoke-Native "gh" @("release", "upload", $ReleaseTag, $zipPath, "--clobber") "gh release upload"
+            Invoke-Native "gh" @("release", "upload", $ReleaseTag, $zipPath, $manifestPath, "--clobber") "gh release upload"
             Invoke-Native "gh" @("release", "edit", $ReleaseTag, "--notes", $CommitMessage) "gh release edit"
             Write-Host "Existing GitHub Release $ReleaseTag updated!" -ForegroundColor Green
         } else {
-            Invoke-Native "gh" @("release", "create", $ReleaseTag, $zipPath, "--title", "Amber Epoch $ReleaseTag", "--notes", $CommitMessage) "gh release create"
+            Invoke-Native "gh" @("release", "create", $ReleaseTag, $zipPath, $manifestPath, "--title", "Amber Epoch $ReleaseTag", "--notes", $CommitMessage) "gh release create"
             Write-Host "GitHub Release $ReleaseTag published!" -ForegroundColor Green
         }
     } elseif ($ReleaseTag -ne "") {

@@ -3,19 +3,58 @@
               A Prehistoric Creature-Battling RPG
 ======================================================================
 
-1. QUICK START
+1. QUICK INSTALL & PLAY (FOR FRIENDS)
 ----------------------------------------------------------------------
-Extract the entire folder and double-click AmberEpoch.exe.
-Your save files and settings are stored automatically in:
-  %APPDATA%\Godot\app_userdata\Amber Epoch\
+  Option A — 1-Click Installer (Recommended):
+    1. Right-click the ZIP file and choose "Extract All...".
+    2. Open the extracted folder and double-click:
+         Install_AmberEpoch.exe
+    3. Choose your install folder (defaults to %LOCALAPPDATA%\AmberEpoch,
+       no Administrator password required) and click INSTALL NOW.
+    4. Launch anytime from your Desktop or Start Menu shortcut!
 
-2. CONTROLS
+  Option B — Portable Play (No Install Needed):
+    Extract the ZIP anywhere and double-click AmberEpochLauncher.exe
+    (or AmberEpoch.exe directly to skip the launcher).
+
+  Save Files (Always Preserved Across Updates & Uninstall):
+    %APPDATA%\Godot\app_userdata\Amber Epoch\
+    (Tip: Click the SAVES button in the Launcher to open this folder!)
+
+2. AUTOMATIC UPDATES (GITHUB, SHARED FOLDERS, OR DIRECT URL)
+----------------------------------------------------------------------
+  AmberEpochLauncher.exe checks for updates automatically on startup
+  and safely replaces AmberEpoch.exe with SHA-256 verification without
+  ever touching your save files.
+
+  Click SETTINGS inside the Launcher to configure how you get updates:
+    * Auto (Default) : Checks your Shared Folder first (if set), then
+                       GitHub Releases, then Direct URL.
+    * GitHub Releases: Downloads the latest release from GitHub
+                       (default: Sil3ntAzn/Amber_EPoch).
+                       - If the repo is Public: works automatically!
+                       - If the repo is Private: paste a read-only
+                         GitHub Token once into Settings.
+    * Shared / Local Folder ("Other Folders"):
+                       Click "Browse..." and point to ANY folder:
+                         - Shared Google Drive / OneDrive / Dropbox
+                         - Local LAN network share (\\PC\AmberEpoch)
+                         - USB drive or another folder on your PC
+                       Simply drop a newer AmberEpoch_*_Windows.zip,
+                       update_manifest.json, or AmberEpoch.exe into
+                       that folder and the launcher updates automatically!
+    * Direct URL     : Paste a hosted update_manifest.json URL or a
+                       direct Dropbox / Google Drive / web download link.
+
+  Offline? No problem — click PLAY AMBER EPOCH anytime to play offline.
+
+3. CONTROLS
 ----------------------------------------------------------------------
   Overworld:
     Movement:          WASD or Arrow Keys
-    Interact/Confirm:  Enter, Space, or Z
+    Interact/Confirm:  E, Enter, Space, or Z
     Cancel / Menu:     Escape or X
-    World Map:         M  (F = Toggle Captured Legendaries ON/OFF)
+    World Map:         M  (G = Roamer Radar, Tab = Basin / Fusion Map)
     Fullscreen:        F11
 
   Battle (Keyboard + Mouse — press [H] or click [?] in battle anytime):
@@ -29,23 +68,20 @@ Your save files and settings are stored automatically in:
     AUTO / MANUAL:     M or Space (steering & 1-4 work in BOTH modes!)
     Menus (Pause):     B (Bag), P (Party), I (Summary), F (Field Rules)
 
-3. KEY FEATURES & POST-GAME
+4. KEY FEATURES & POST-GAME
 ----------------------------------------------------------------------
-* 3-Act Prehistoric Story: Journey across the 8 habitats of the Kindle
-  Isles (Triassic, Jurassic, and Cretaceous), challenge 8 Wardens, and
-  unlock the Grand Accord.
-* Live World Map: Track static Original Legendaries, roaming
-  Fulguiraptor's real-time storm signal across Routes 1-11, and active
-  Chrono-Rift anomalies.
-* Shiny Hunting & Shiny Charm: Wild shinies sparkle and chime directly
-  in the overworld. Complete the Grand Accord Pedestal at the Kindle
-  Museum (Archivist Orin) to claim the Shiny Charm for bonus shiny
-  rolls, stacking with Chrono-Rift portals.
+* 3-Act Prehistoric Story: Journey across the Kindle Isles (Triassic,
+  Jurassic, and Cretaceous), challenge 8 Wardens, and unlock the
+  Grand Accord.
+* 150+ Legendaries, 14 Roamers & Grounded HD-2D Canon Domains:
+  Every playthrough rolls a random guaranteed Shiny Legendary across
+  the full Legendary/Mythical roster.
+* Shiny Hunting & Shiny Charm: Wild shinies sparkle and chime in the
+  overworld and never despawn until caught or defeated.
 * Apex Battle Colosseum & Amber Hollows: Test your team in the Battle
-  Tower, Battle Dojo, and daily Amber Hollows on Routes 2, 4, 6, 8,
-  and 10 for Hidden Ability spawns, Held Relics, and Multitype Plates.
+  Tower, Battle Dojo, and daily Amber Hollows.
 
-4. CUSTOM SOUND OVERRIDES (OPTIONAL)
+5. CUSTOM SOUND OVERRIDES (OPTIONAL)
 ----------------------------------------------------------------------
 You can replace the shiny chime or battle SFX without modifying the
 game archive. Drop any .ogg, .wav, or .mp3 file into:
@@ -53,6 +89,4 @@ game archive. Drop any .ogg, .wav, or .mp3 file into:
 
 Example:
   custom_sfx\shiny_sparkle_chime.ogg
-
-The game automatically checks custom_sfx\ first at runtime.
 ======================================================================
