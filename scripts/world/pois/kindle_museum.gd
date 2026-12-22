@@ -252,7 +252,7 @@ func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Ma
 		add_box(arceus_plates_exhibit, Vector3(0.24, 0.34, 0.06), Vector3(-0.64 + float(pi) * 0.32, 1.14, 0.0), pmat, Vector3(-16.0, 0.0, 0.0), false)
 	add_omni(arceus_plates_exhibit, Vector3(0.0, 1.55, 0.45), Color("#FFE278"), 1.35, 5.0)
 
-	volo_sprite = spawn_character_3d("lorekeeper", Vector3(3.65, 0.0, -0.45), 0, 1.52)
+	volo_sprite = spawn_character_3d("lorekeeper", Vector3(2.85, 0.0, -0.35), 0, 1.52)
 	volo_sprite.name = "SuperbossVoloSprite"
 	volo_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	volo_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -260,7 +260,7 @@ func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Ma
 
 	volo_trigger_area = Area3D.new()
 	volo_trigger_area.name = "VoloExhibitTriggerArea"
-	volo_trigger_area.position = Vector3(3.65, 0.8, -0.45)
+	volo_trigger_area.position = Vector3(2.85, 0.8, -0.35)
 	var vcol := CollisionShape3D.new()
 	var vshp := SphereShape3D.new()
 	vshp.radius = 1.45

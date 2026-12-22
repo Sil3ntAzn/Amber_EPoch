@@ -336,7 +336,8 @@ func _open_dialogue_ui() -> void:
 	if vp != null:
 		vp.gui_release_focus()
 
-	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
+	var fnt := MesozoicUIStyle.get_pixel_font()
+	var title_fnt := MesozoicUIStyle.get_title_font()
 	var margin := MarginContainer.new()
 	margin.name = "SuperbossDialogueMargin"
 	margin.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
@@ -403,7 +404,7 @@ func _open_dialogue_ui() -> void:
 	var name_lbl := Label.new()
 	name_lbl.name = "SuperbossSpeakerLabel"
 	name_lbl.text = data.display_name.to_upper()
-	name_lbl.add_theme_font_override("font", fnt)
+	name_lbl.add_theme_font_override("font", title_fnt)
 	name_lbl.add_theme_font_size_override("font_size", 8)
 	name_lbl.add_theme_color_override("font_color", Color("#FFD872"))
 	name_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
@@ -452,7 +453,7 @@ func _open_dialogue_ui() -> void:
 	_body_label.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_body_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body_label.add_theme_font_override("font", fnt)
-	_body_label.add_theme_font_size_override("font_size", 7)
+	_body_label.add_theme_font_size_override("font_size", 8)
 	_body_label.add_theme_color_override("font_color", Color("#F6F0E4"))
 	_body_label.add_theme_color_override("font_shadow_color", Color("#090A0E"))
 	_body_label.add_theme_constant_override("shadow_offset_x", 1)
@@ -483,7 +484,7 @@ func _present_choice_box() -> void:
 	if is_instance_valid(_advance_label):
 		_advance_label.visible = false
 
-	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
+	var fnt := MesozoicUIStyle.get_pixel_font()
 	_choice_panel = PanelContainer.new()
 	_choice_panel.name = "SuperbossChoicePanel"
 	_choice_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -491,9 +492,9 @@ func _present_choice_box() -> void:
 	_choice_panel.anchor_right = 1.0
 	_choice_panel.anchor_top = 1.0
 	_choice_panel.anchor_bottom = 1.0
-	_choice_panel.offset_left = -158.0
+	_choice_panel.offset_left = -172.0
 	_choice_panel.offset_right = -10.0
-	_choice_panel.offset_top = -132.0
+	_choice_panel.offset_top = -140.0
 	_choice_panel.offset_bottom = -74.0
 	_choice_panel.add_theme_stylebox_override(
 		"panel",
@@ -523,11 +524,11 @@ func _build_choice_button(label_text: String, is_primary: bool) -> Button:
 	var btn := Button.new()
 	btn.text = label_text
 	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-	btn.custom_minimum_size = Vector2(124.0, 18.0)
+	btn.custom_minimum_size = Vector2(142.0, 20.0)
 	btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var fnt := HD2DMenuIcons.get_display_font() if HD2DMenuIcons.get_display_font() != null else MesozoicUIStyle.get_pixel_font()
+	var fnt := MesozoicUIStyle.get_pixel_font()
 	btn.add_theme_font_override("font", fnt)
-	btn.add_theme_font_size_override("font_size", 7)
+	btn.add_theme_font_size_override("font_size", 8)
 	btn.add_theme_color_override("font_color", Color("#FFF3DC") if is_primary else Color("#E6DCCB"))
 	btn.add_theme_color_override("font_hover_color", Color("#FFE87A"))
 	btn.add_theme_color_override("font_focus_color", Color("#FFE87A"))

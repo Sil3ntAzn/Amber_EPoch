@@ -214,7 +214,7 @@ static func _populate_ochrebasin(zone: OverworldZone2D) -> void:
 		"apex_trial_1_cleared",
 		PackedStringArray(["NW Basalt Stadium", "West Quarry Bazaar", "Oasis Berry Stall", "Apricorn Smithy", "Med-Bay & Mart"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
-	_add_superboss_npc(zone, "SuperbossStevenNPC", "steven", Vector2(288.0, 384.0))
+	_add_superboss_npc(zone, "SuperbossStevenNPC", "steven", Vector2(352.0, 252.0))
 
 
 static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
@@ -350,7 +350,7 @@ static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 		"apex_trial_3_cleared",
 		PackedStringArray(["NW Caldera Arena", "Lavaridge Herb Apothecary", "Hot-Spring Med-Bay & Bath", "Central Forge Anvil", "East Ember Smith"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
-	_add_superboss_npc(zone, "SuperbossAshNPC", "ash", Vector2(400.0, 268.0))
+	_add_superboss_npc(zone, "SuperbossAshNPC", "ash", Vector2(400.0, 380.0))
 
 
 static func _populate_bogstilt(zone: OverworldZone2D) -> void:
@@ -517,7 +517,7 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 		"apex_trial_7_cleared",
 		PackedStringArray(["NE Canopy Arena", "NW Fuse Crucible", "Mother-Cycad Hub", "East Relic Deck", "Suspended Treehouses"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
-	_add_superboss_npc(zone, "SuperbossNNPC", "n", Vector2(432.0, 228.0))
+	_add_superboss_npc(zone, "SuperbossNNPC", "n", Vector2(560.0, 280.0))
 
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:

@@ -211,6 +211,8 @@ static func get_zone_banner_subtitle(zone_id: String, canonical_habitat: String)
 			return "COASTAL HARBOR CITY"
 		"drakeperch":
 			return "CRETACEOUS DRAGON CITADEL"
+		"drakeperch_summit", "kpg_central_spire":
+			return "DRAGON PINNACLE SUMMIT"
 		"rimwatch_camp":
 			return "CALDERA RIM BASECAMP"
 		"geyserwind_hall":

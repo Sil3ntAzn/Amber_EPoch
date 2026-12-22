@@ -124,6 +124,8 @@ func get_rendered_tile_level(zone: String, idx: int) -> int:
 
 
 func _ready() -> void:
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
+		HUDToastManager.dismiss_all()
 	layer = 85
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if pixel_font == null:

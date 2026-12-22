@@ -138,6 +138,9 @@ func show_side_story_banner(
 	if not is_inside_tree():
 		return null
 	dismiss_side_story_banner()
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	EpochMedalManager.dismiss_active_toast()
 
 	_banner_layer = CanvasLayer.new()
 	_banner_layer.name = "SideStoryBannerLayer"

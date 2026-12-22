@@ -618,6 +618,10 @@ static func show_medal_toast(medal_meta: Dictionary, tree_override: SceneTree = 
 	if is_instance_valid(_active_toast_layer):
 		_active_toast_layer.queue_free()
 		_active_toast_layer = null
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
 
 	var tier: String = str(medal_meta.get("tier", TIER_GOLD)).strip_edges().to_lower()
 	var accent: Color = get_tier_color(tier)

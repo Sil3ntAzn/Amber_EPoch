@@ -235,7 +235,10 @@ func show_banner(
 	accent_color: Color = DEFAULT_ACCENT,
 	hold_sec: float = 2.8
 ) -> Control:
-	## General-purpose top-center carved-bronze milestone/reward banner (Shiny Charm, Story Updates, etc.).
+	## General-purpose top-right carved-bronze milestone/reward banner (Shiny Charm, Story Updates, etc.).
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
+	EpochMedalManager.dismiss_active_toast()
 	_ensure_ui_root()
 	if not is_instance_valid(_toast_panel):
 		_toast_panel = PanelContainer.new()
@@ -327,3 +330,6 @@ func dismiss_toast() -> void:
 func dismiss_all() -> void:
 	dismiss_zone_banner()
 	dismiss_toast()
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
+	EpochMedalManager.dismiss_active_toast()

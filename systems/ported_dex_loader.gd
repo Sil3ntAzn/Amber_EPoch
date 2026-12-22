@@ -775,11 +775,11 @@ static func resolve_base_sprite_path(species_ref: Variant) -> String:
 	var candidates: PackedStringArray = PackedStringArray()
 	if not slug.is_empty():
 		candidates.append("res://assets/sprites/cutouts/%s.png" % slug)
+		candidates.append("res://assets/sprites/battlers/%s.png" % slug)
 	if dex_id > 0:
 		candidates.append("%s%d.png" % [base_sprites_dir, dex_id])
 	if not slug.is_empty():
 		candidates.append("%s%s.png" % [base_sprites_dir, slug])
-		candidates.append("res://assets/sprites/battlers/%s.png" % slug)
 		candidates.append("res://assets/sprites/%s.png" % slug)
 
 	for path in candidates:
