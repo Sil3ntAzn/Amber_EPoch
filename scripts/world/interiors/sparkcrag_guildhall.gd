@@ -91,6 +91,30 @@ func _populate_interior() -> void:
 	add_hub_prop("GuildBrazierW", Vector2(-148, 28), Vector2(16, 14), "brazier", "")
 	add_hub_prop("GuildBrazierE", Vector2(148, 28), Vector2(16, 14), "brazier", "")
 
+	# 6. Visiting Guildhall Artisans & Mascot Ankylith bringing the craftsman hall to life!
+	add_hub_npc("GuildVisitorMilo", Vector2(-74, 42), "scout_male", Vector2.LEFT, "ROTOM FAN", func(_p: OverworldPlayer = null) -> void:
+		show_dialogue("GUILD APPRENTICE MILO", PackedStringArray([
+			"Check out that antique Appliance Crate on the west side! If you have a Rotom, you can switch it into Wash, Heat, Frost, Fan, or Mow Form right here!",
+		]))
+	)
+	add_hub_npc("GuildScholarNia", Vector2(74, 42), "villager_botanist", Vector2.RIGHT, "SCHOLAR", func(_p: OverworldPlayer = null) -> void:
+		show_dialogue("GUILD SCHOLAR NIA", PackedStringArray([
+			"The East Tuning Bench lets you bottle-cap IVs, swap Nature Mints, and fine-tune Abilities before entering the Battle Colosseum or Geyserwind Hall!",
+		]))
+	)
+	var guild_pet := AmbientTownCreature.new()
+	guild_pet.name = "GuildMascotAnkylith"
+	guild_pet.species_id = "ankylith"
+	guild_pet.display_name = "Forge Ankylith"
+	guild_pet.behavior = "nap"
+	guild_pet.sprite_height_m = 0.82
+	guild_pet.position = Vector2(36.0, 62.0)
+	guild_pet.flavor_lines = PackedStringArray([
+		"The Guildhall's sturdy Ankylith naps happily near the obsidian anvil, keeping its tail-club warm by the bronze braziers!",
+	])
+	ysort_entities.add_child(guild_pet)
+	_hub_ambient_creatures.append(guild_pet)
+
 
 func _on_rotom_form_changed(party_index: int, _new_species_id: String) -> void:
 	if party_index == 0 and is_instance_valid(follower):

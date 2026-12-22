@@ -159,13 +159,76 @@ func _populate_preset_contents() -> void:
 	league_guide_npc.set_meta("base_facing", Vector2.RIGHT)
 	plaza.add_child(league_guide_npc)
 
+	# 4. Ceremonial Accord Honor Guards, Fellow League Challengers & Sanctum Golden Gildodon!
+	_extra_lobby_npcs.clear()
+	_extra_lobby_creatures.clear()
+	var foyer_specs: Array[Dictionary] = [
+		{
+			"name": "CitadelHonorGuardWest", "id": "citadel_honor_guard_w", "display": "Accord Guard Rowan",
+			"role": "rowan", "pos": Vector2(-50.0, -94.0), "facing": Vector2.DOWN,
+			"lines": ["Stand proud, Challenger! Once all four Epoch Councilors yield, the Storm-Glass Lift behind us ascends directly to Apex Observatory Summit!"],
+		},
+		{
+			"name": "CitadelHonorGuardEast", "id": "citadel_honor_guard_e", "display": "Accord Guard Odessa",
+			"role": "odessa", "pos": Vector2(50.0, -94.0), "facing": Vector2.DOWN,
+			"lines": ["Grand Warden Aurelius watched your progress all across the Kindle Isles — though rumor says your rival arrived just ahead of you!"],
+		},
+		{
+			"name": "CitadelChallengerBram", "id": "citadel_challenger_bram", "display": "Veteran Bram",
+			"role": "flint", "pos": Vector2(-144.0, 58.0), "facing": Vector2.RIGHT,
+			"lines": ["Phew! Kaelen's Volcanic Cathedral scorched half my party, and Petra's Monolith Vault hits like an asteroid! Stock Full Restores at the right kiosk before stepping through!"],
+		},
+		{
+			"name": "CitadelScoutTessa", "id": "citadel_scout_tessa", "display": "Challenger Tessa",
+			"role": "scout_female", "pos": Vector2(128.0, 96.0), "facing": Vector2.LEFT,
+			"lines": ["You can challenge Kaelen, Lyra, Vance, and Petra in any order! Remember the League rule: once you start a run, the Nurse locks healing until you finish or reset!"],
+		},
+	]
+	for fspec in foyer_specs:
+		var fn := DynamicLoreNPC.new()
+		fn.name = str(fspec["name"])
+		fn.npc_id = str(fspec["id"])
+		fn.dialogue_id = fn.npc_id
+		fn.npc_name = str(fspec["display"])
+		fn.character_role_hint = str(fspec["role"])
+		fn.prop_style = "npc"
+		fn.enable_ambient_bark = false
+		fn.pixel_font = pixel_font
+		fn.position = fspec["pos"] as Vector2
+		fn.set_meta("character_role", str(fspec["role"]))
+		fn.set_meta("base_facing", fspec["facing"] as Vector2)
+		fn.dialogue_by_act = { 1: fspec["lines"], 2: fspec["lines"], 3: fspec["lines"] }
+		plaza.add_child(fn)
+		_extra_lobby_npcs.append(fn)
+
+	var cit_pet := AmbientTownCreature.new()
+	cit_pet.name = "CitadelGoldenGildodon"
+	cit_pet.species_id = "gildodon"
+	cit_pet.display_name = "Citadel Gildodon"
+	cit_pet.behavior = "nap"
+	cit_pet.sprite_height_m = 0.84
+	cit_pet.facing_flip_h = true
+	cit_pet.position = Vector2(146.0, 58.0)
+	cit_pet.flavor_lines = PackedStringArray([
+		"The Epoch Citadel's ceremonial golden Gildodon gleams warmly under the cathedral lights and lets out a dignified hum!",
+	])
+	plaza.add_child(cit_pet)
+	_extra_lobby_creatures.append(cit_pet)
+
+
+var _extra_lobby_npcs: Array[Node] = []
+var _extra_lobby_creatures: Array[Node] = []
+
 
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	for nd in [league_nurse_npc, league_mart_npc, league_guide_npc]:
 		if is_instance_valid(nd):
 			npcs.append(nd)
-	return { "assistants": npcs }
+	for ex in _extra_lobby_npcs:
+		if is_instance_valid(ex):
+			npcs.append(ex)
+	return { "assistants": npcs, "ambient_creatures": _extra_lobby_creatures.duplicate() }
 
 
 func _build_citadel_hud() -> void:

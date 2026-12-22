@@ -43,6 +43,7 @@ var title_font: Font = null
 var _arch_canvas: _HubArchitectureCanvas = null
 var hd2d_stage: HD2DInteriorStage = null
 var _hub_npc_nodes: Array[Node] = []
+var _hub_ambient_creatures: Array[Node] = []
 var _anim_time: float = 0.0
 var _active_modal: Node = null
 var _dlg_layer: CanvasLayer = null
@@ -356,6 +357,7 @@ func _setup_hd2d_hub_diorama() -> void:
 	hd2d_stage.setup_room(interior_id, player, null, {
 		"follower": follower,
 		"assistants": _hub_npc_nodes,
+		"ambient_creatures": _hub_ambient_creatures,
 	})
 
 

@@ -182,6 +182,15 @@ static func _build_spacious_gym_shell(stage: Node3D, wall_mat: Material, dado_ma
 	HD2DEnvironment.add_omni_glow(stage, Vector3(0.0, 4.30, 4.60), fill_col, 0.85, 11.5)
 	HD2DEnvironment.add_omni_glow(stage, Vector3(0.0, 4.30, 0.20), fill_col, 0.92, 12.0)
 	HD2DEnvironment.add_omni_glow(stage, Vector3(0.0, 4.45, -4.80), fill_col, 0.98, 11.5)
+	# Illuminated Side-Wall Brass & Elemental Sconces + Cozy Carved Lobby Spectator Benches!
+	var sconce_glow := HD2DEnvironment.make_emissive_mat(fill_col, 0.68)
+	for side: float in [-1.0, 1.0]:
+		for sz_s: float in [-2.60, 0.90, 4.30]:
+			HD2DEnvironment.add_box(stage, Vector3(0.14, 0.44, 0.22), Vector3(side * 5.88, 2.38, sz_s), trim_mat, false)
+			HD2DEnvironment.add_box(stage, Vector3(0.18, 0.24, 0.16), Vector3(side * 5.78, 2.48, sz_s), sconce_glow, false)
+		# Carved stone spectator bench tucked neatly against East & West Lobby walls
+		HD2DEnvironment.add_box(stage, Vector3(0.48, 0.36, 1.38), Vector3(side * 5.42, 0.18, 5.65), dado_mat)
+		HD2DEnvironment.add_box(stage, Vector3(0.56, 0.08, 1.46), Vector3(side * 5.42, 0.40, 5.65), trim_mat)
 
 
 static func _build_sanctum_terrace_and_stairs(stage: Node3D, deck_mat: Material, step_mat: Material, trim_mat: Material, ring_mat: Material, glow_col: Color) -> void:

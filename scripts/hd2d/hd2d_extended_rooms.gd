@@ -826,6 +826,21 @@ static func _build_fossil_nursery(stage: Node3D, anims: Array[Dictionary], extra
 	_add_wall_sconce(stage, Vector3(4.34, 2.00, 1.15), -90.0, pal, Color("#FFD274"), true)
 	_add_potted_fern(stage, Vector3(3.75, 0.0, 1.95), 0.95, true)
 	_add_potted_fern(stage, Vector3(-3.75, 0.0, 2.35), 0.90, false)
+	# Cozy Woven Egg-Nest Cushion Basket + Hatchling Feeding Bowls (100% clear of central walkway!)
+	var nest_p := Vector3(-2.38, 0.0, -0.68)
+	_add_cyl(stage, 0.56, 0.48, 0.24, 14, nest_p + Vector3(0.0, 0.12, 0.0), pal["honey_wood"])
+	_add_cyl(stage, 0.46, 0.46, 0.08, 14, nest_p + Vector3(0.0, 0.24, 0.0), pal["crimson"], false)
+	var egg_cols: Array[Color] = [Color("#F6E0A8"), Color("#B8E8D4"), Color("#FFD098")]
+	var egg_offs: Array[Vector3] = [Vector3(-0.16, 0.34, -0.06), Vector3(0.16, 0.34, -0.04), Vector3(0.0, 0.35, 0.14)]
+	for ei in range(3):
+		var emat := StandardMaterial3D.new()
+		emat.albedo_color = egg_cols[ei]
+		emat.roughness = 0.45
+		_add_cyl(stage, 0.08, 0.12, 0.20, 10, nest_p + egg_offs[ei], emat, true)
+	# Twin brass hatchling feeding bowls on the east rug border
+	for bx_f: float in [2.35, 2.75]:
+		_add_cyl(stage, 0.16, 0.19, 0.10, 10, Vector3(bx_f, 0.05, 1.28), pal["brass"])
+		_add_cyl(stage, 0.12, 0.12, 0.04, 10, Vector3(bx_f, 0.10, 1.28), pal["teal" if bx_f > 2.5 else "crimson"], false)
 	var _unused := extra_refs
 
 
@@ -1138,6 +1153,13 @@ static func _build_epoch_citadel_hub(stage: Node3D, anims: Array[Dictionary], ex
 	HD2DEnvironment.add_box(stage, Vector3(0.46, 0.64, 1.12), Vector3(1.78, 0.32, 3.00), hub_dado)
 	HD2DEnvironment.add_box(stage, Vector3(0.54, 0.08, 1.20), Vector3(1.78, 0.66, 3.00), brass)
 	HD2DEnvironment.add_box(stage, Vector3(0.06, 0.10, 0.88), Vector3(1.53, 0.50, 3.00), mart_glow, false)
+	# Ceremonial Crimson-Gold North Heraldry Tapestries & Basalt Challenger Benches in SW/SE Foyer
+	for side_b: float in [-1.0, 1.0]:
+		HD2DEnvironment.add_box(stage, Vector3(0.76, 1.56, 0.06), Vector3(side_b * 3.85, 2.55, -3.76), pal["crimson"] as Material, false)
+		HD2DEnvironment.add_box(stage, Vector3(0.84, 0.12, 0.10), Vector3(side_b * 3.85, 3.36, -3.75), brass, false)
+		HD2DEnvironment.add_box(stage, Vector3(0.82, 0.08, 0.10), Vector3(side_b * 3.85, 1.76, -3.75), brass, false)
+		HD2DEnvironment.add_box(stage, Vector3(0.50, 0.36, 1.30), Vector3(side_b * 5.20, 0.18, 1.40), hub_dado)
+		HD2DEnvironment.add_box(stage, Vector3(0.56, 0.08, 1.38), Vector3(side_b * 5.20, 0.40, 1.40), pal["crimson"] as Material)
 	var _u := extra_refs
 
 

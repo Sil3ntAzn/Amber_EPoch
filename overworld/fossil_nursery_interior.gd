@@ -11,6 +11,8 @@ signal nursery_opened(popup: FossilNurseryPopup)
 signal nursery_closed
 
 var caretaker_npc: _NurseryCaretakerNPC = null
+var assistant_npc: DynamicLoreNPC = null
+var nursery_hatchlings: Array[Node] = []
 var active_popup: CanvasLayer = null
 var _pods_visual: _IncubatorPodsVisual = null
 var _locked_player: OverworldPlayer = null
@@ -43,7 +45,12 @@ func _get_extra_diorama_refs() -> Dictionary:
 		v_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(v_anchor)
 		npcs.append(v_anchor)
-	return { "assistants": npcs }
+	if is_instance_valid(assistant_npc):
+		npcs.append(assistant_npc)
+	return {
+		"assistants": npcs,
+		"ambient_creatures": nursery_hatchlings.duplicate(),
+	}
 
 
 func _exit_tree() -> void:
@@ -85,6 +92,62 @@ func _populate_preset_contents() -> void:
 	_attach_box_collider(terminal, Vector2(22.0, 20.0))
 	_attach_terminal_visual(terminal, secondary_accent, accent_color, "BOX")
 	props_root.add_child(terminal)
+
+	# Nursery Breeder Assistant Nori tending the West Egg Basket!
+	assistant_npc = DynamicLoreNPC.new()
+	assistant_npc.name = "NurseryAssistantNori"
+	assistant_npc.npc_id = "route1_nursery_assistant_nori"
+	assistant_npc.dialogue_id = "route1_nursery_assistant_nori"
+	assistant_npc.npc_name = "Breeder Aide Nori"
+	assistant_npc.character_role_hint = "villager_botanist"
+	assistant_npc.prop_style = "npc"
+	assistant_npc.enable_ambient_bark = false
+	assistant_npc.pixel_font = pixel_font
+	assistant_npc.position = Vector2(-84.0, 12.0)
+	assistant_npc.set_meta("character_role", "villager_botanist")
+	assistant_npc.set_meta("base_facing", Vector2.RIGHT)
+	assistant_npc.dialogue_by_act = {
+		1: [
+			"Welcome to Route 1 Fossil Nursery! Leave two compatible partners with Dr. Vera and keep exploring — eggs warm up right inside the bio-cradle!",
+			"Eggs inherit strong IVs and signature moves from their parents, and walking with a warm-hearted party helps them hatch faster!",
+		],
+		2: [
+			"Look at these hatchlings go! Swap parents straight from the east AmberBox PC anytime without even stepping outside!",
+		],
+		3: [
+			"Word is you're raising a champion-caliber squad! Our bio-incubators are tuned for peak IV breeding whenever you want to hatch a Shiny!",
+		],
+	}
+	props_root.add_child(assistant_npc)
+
+	# Two Adorable Playful Hatchlings enjoying the woven nursery play rug!
+	nursery_hatchlings.clear()
+	var h1 := AmbientTownCreature.new()
+	h1.name = "NurseryHatchlingKindlony"
+	h1.species_id = "kindlony"
+	h1.display_name = "Nursery Kindlony"
+	h1.behavior = "nap"
+	h1.sprite_height_m = 0.76
+	h1.position = Vector2(-46.0, 34.0)
+	h1.flavor_lines = PackedStringArray([
+		"A tiny freshly hatched Kindlony curls up on the warm woven rug and sneezes a harmless golden spark!",
+	])
+	props_root.add_child(h1)
+	nursery_hatchlings.append(h1)
+
+	var h2 := AmbientTownCreature.new()
+	h2.name = "NurseryHatchlingFinnyx"
+	h2.species_id = "finnyx"
+	h2.display_name = "Nursery Finnyx"
+	h2.behavior = "sniff"
+	h2.sprite_height_m = 0.76
+	h2.facing_flip_h = true
+	h2.position = Vector2(54.0, 26.0)
+	h2.flavor_lines = PackedStringArray([
+		"A cheerful baby Finnyx hops excitedly beside the Nursery feeding bowl, wagging its fin-tail!",
+	])
+	props_root.add_child(h2)
+	nursery_hatchlings.append(h2)
 
 
 func open_nursery_console(acting_player: OverworldPlayer = null) -> FossilNurseryPopup:

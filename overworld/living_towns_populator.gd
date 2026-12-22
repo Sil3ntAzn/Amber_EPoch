@@ -28,8 +28,14 @@ const TOWN_BIOME_AMBIENT_MAP: Dictionary = {
 	"caldera_flats":        "amb_magma_cavern",
 	"bogstilt":             "amb_marsh_crickets",
 	"cycad_spire":          "amb_marsh_crickets",
+	"route_1":              "amb_marsh_crickets",
 	"route_rest_mirewatch": "amb_marsh_crickets",
 	"route_rest_canopy":    "amb_marsh_crickets",
+	"prism_shoreline":      "amb_coastal_waves",
+	"helix_atoll":          "amb_marsh_crickets",
+	"caldera_arch":         "amb_forge_quarry",
+	"glacier_vault":        "amb_mountain_wind",
+	"umbra_crypt":          "amb_ancient_ruin",
 	"apex_distortion_spire": "amb_ancient_ruin",
 }
 
@@ -85,13 +91,26 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 			_populate_geyserwind_hall(zone)
 		"splice_port":
 			_populate_splice_port(zone)
+		"route_1":
+			_populate_route_1(zone)
 		"route_rest_mirewatch":
 			_populate_rest_house(zone, "Mirewatch Rest Cabin", "Midway Hearth Between Bogstilt & Frosthearth", "finnyx", "marsh_fireflies")
 		"route_rest_canopy":
 			_populate_rest_house(zone, "Canopy Rest Cabin", "Highland Shelter Between Frosthearth & Cycad Spire", "cycylo", "canopy_spores")
+		"prism_shoreline":
+			_populate_fusion_zone(zone, "Prism Coral Atoll", "scout_male", "Coral Splicer Kai", "villager_lass", "Tide Explorer Lin", "nautilore", "finnyx", "seabird", "marsh_fireflies")
+		"helix_atoll":
+			_populate_fusion_zone(zone, "Verdant Hollow", "villager_botanist", "Canopy Botanist Sera", "scout_male", "Hollow Scout Dax", "cycylo", "microrapt", "pterosaur", "canopy_spores")
+		"caldera_arch":
+			_populate_fusion_zone(zone, "Basalt Isles", "ruin_maniac", "Caldera Geologist Bram", "flint", "Forge Veteran Tor", "velorix", "ankylith", "pterosaur", "campfire_embers")
+		"glacier_vault":
+			_populate_fusion_zone(zone, "Abyssal Trench", "lab_assistant_m", "Trench Analyst Mylo", "scout_female", "Glacier Scout Freya", "cryodon", "nautilore", "seabird", "marsh_fireflies")
+		"umbra_crypt":
+			_populate_fusion_zone(zone, "Conduit Spire", "splicer_geek", "Spire Engineer Vane", "relic_appraiser", "Crypt Archivist Orla", "pteravolt", "trilobug", "pterosaur", "canopy_spores")
 		"apex_distortion_spire":
 			_add_legendary_shrine_portal(zone, "ShrinePortalDialga", "shrine_temporal_dialga", "EPOCH TEMPORAL COLONNADE",
 				"res://overworld/sanctuaries/shrine_temporal_dialga.tscn", Vector2(224.0, 140.0), "apex_resonance_key", Color("#9E62FF"), Color("#F4A236"))
+			_populate_fusion_zone(zone, "Fusion Apex Sanctum", "odessa", "Sanctum Champion Rhea", "campfire_lorekeeper", "Epoch Sage Toren", "gildodon", "spinosurge", "pterosaur", "canopy_spores")
 
 	# Add subtle warm amber window/doorway glow halos to every building in this settlement
 	_mount_building_warm_halos(zone)
@@ -668,12 +687,62 @@ static func _populate_splice_port(zone: OverworldZone2D) -> void:
 	_add_sky_gliders(zone, "seabird", 2)
 
 
+static func _populate_route_1(zone: OverworldZone2D) -> void:
+	## Lively first-route trail visitors, napping Triassic wildlife & gliding sky silhouettes!
+	_add_walker(zone, "Route1TrailBotanist", "Berry Guide Clara", "villager_botanist", Vector2(436.0, 468.0),
+		PackedVector2Array([Vector2(420.0, 468.0), Vector2(456.0, 468.0)]), "follower", "Route 1",
+		"Step inside the Fossil Nursery right behind me anytime to hatch eggs, and shake Berry Trees along the trail for free healing snacks!", 18.0)
+	_add_walker(zone, "Route1BenchHiker", "Trail Hiker Milo", "youngster", Vector2(382.0, 276.0),
+		PackedVector2Array([Vector2(366.0, 276.0), Vector2(412.0, 276.0)]), "crests", "Route 1",
+		"Need a breather? Sit on that wooden trailside bench with your partner — and hold [SHIFT] to sprint once you get your Running Shoes!", 20.0)
+	_add_dino(zone, "Route1SunnySapshell", "sapshell", "Trail Sapshell", Vector2(442.0, 356.0), "nap",
+		PackedVector2Array([Vector2(432.0, 356.0), Vector2(468.0, 356.0)]), 14.0)
+	_add_dino(zone, "Route1CuriousMicrorapt", "microrapt", "Canopy Microrapt", Vector2(342.0, 188.0), "sniff",
+		PackedVector2Array([Vector2(326.0, 188.0), Vector2(368.0, 188.0)]), 22.0)
+	_add_prop(zone, "Route1FirefliesA", "marsh_fireflies", Vector2(368.0, 312.0))
+	_add_prop(zone, "Route1FirefliesB", "marsh_fireflies", Vector2(512.0, 224.0))
+	_add_sky_gliders(zone, "pterosaur", 2)
+
+
+static func _populate_fusion_zone(
+	zone: OverworldZone2D,
+	title: String,
+	role_a: String,
+	name_a: String,
+	role_b: String,
+	name_b: String,
+	dino_a: String,
+	dino_b: String,
+	glider_kind: String,
+	ambient_prop: String
+) -> void:
+	var cx := float(zone.map_tiles_w) * 8.0
+	var cy := float(zone.map_tiles_h) * 8.0
+	_add_walker(zone, "FusionExplorerA_" + zone.zone_id, name_a, role_a, Vector2(cx - 72.0, cy - 68.0),
+		PackedVector2Array([Vector2(cx - 96.0, cy - 68.0), Vector2(cx - 48.0, cy - 68.0)]), "both", title,
+		"The spliced wildlife across %s carries rare dual-era synergy — bring plenty of Ultra Orbs and Fusion Splicers!" % title, 22.0)
+	_add_walker(zone, "FusionExplorerB_" + zone.zone_id, name_b, role_b, Vector2(cx + 54.0, cy + 78.0),
+		PackedVector2Array([Vector2(cx + 34.0, cy + 78.0), Vector2(cx + 80.0, cy + 78.0)]), "crests", title,
+		"Every island in the Fusion Archipelago pushes even Prime Sovereigns to their peak. Keep your Held Relics sharp!", 22.0)
+	_add_dino(zone, "FusionDinoA_" + zone.zone_id, dino_a, "%s %s" % [title.split(" ")[0], dino_a.capitalize()], Vector2(cx - 56.0, cy + 76.0), "sniff",
+		PackedVector2Array([Vector2(cx - 76.0, cy + 76.0), Vector2(cx - 32.0, cy + 76.0)]), 18.0)
+	_add_dino(zone, "FusionDinoB_" + zone.zone_id, dino_b, "Wild %s" % dino_b.capitalize(), Vector2(cx + 76.0, cy - 68.0), "nap",
+		PackedVector2Array([Vector2(cx + 58.0, cy - 68.0), Vector2(cx + 96.0, cy - 68.0)]), 16.0)
+	_add_prop(zone, "FusionMotes_" + zone.zone_id, ambient_prop, Vector2(cx, cy - 12.0))
+	_add_sky_gliders(zone, glider_kind, 2)
+
+
 static func _populate_rest_house(zone: OverworldZone2D, title: String, motto: String, dino_sp: String, ambient_prop: String) -> void:
 	_add_walker(zone, "RestHouseTraveler", "Trail Hiker Ivo", "ranger", Vector2(246.0, 254.0),
 		PackedVector2Array([Vector2(226.0, 254.0), Vector2(286.0, 254.0)]), "follower", title,
 		"Nothing feels better mid-route than warm amber broth and a crackling campfire!", 20.0)
+	_add_walker(zone, "RestHouseCampCook", "Camp Cook Nela", "villager_lass", Vector2(292.0, 224.0),
+		PackedVector2Array([Vector2(284.0, 224.0), Vector2(312.0, 224.0)]), "both", title,
+		"Fresh Triassic berry stew is simmering! Rest inside the cabin whenever your party needs full HP and PP!", 16.0)
 	_add_dino(zone, "RestHouseBuddyDino", dino_sp, dino_sp.capitalize(), Vector2(376.0, 256.0), "sniff",
 		PackedVector2Array([Vector2(364.0, 256.0), Vector2(408.0, 256.0)]), 18.0)
+	_add_dino(zone, "RestHouseTrilobug", "trilobug", "Cozy Trilobug", Vector2(214.0, 226.0), "nap",
+		PackedVector2Array([Vector2(204.0, 226.0), Vector2(226.0, 226.0)]), 12.0)
 	_add_prop(zone, "RestHouseEmbers", "campfire_embers", Vector2(248.0, 218.0))
 	_add_prop(zone, "RestHouseSmoke", "chimney_smoke", Vector2(342.0, 114.0))
 	_add_prop(zone, "RestHouseMotes", ambient_prop, Vector2(320.0, 216.0))

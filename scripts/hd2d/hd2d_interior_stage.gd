@@ -4332,7 +4332,14 @@ func _build_tech_mart_diorama() -> void:
 	ExtendedRooms._add_wall_sconce(self, Vector3(-4.00, 1.96, 1.25), 90.0, mart_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(4.00, 1.96, 1.25), -90.0, mart_full_pal, Color("#FFD074"), true)
 
-	# Corner Potted Ferns
+	# Corner Potted Ferns + Stacked Shop Supply Crates & Festive Overhead Shop Pennants!
 	for fp in [Vector3(-3.55, 0.0, 2.25), Vector3(3.55, 0.0, 2.25)]:
 		HD2DEnvironment.add_box(self, Vector3(0.42, 0.38, 0.42), Vector3(fp.x, 0.19, fp.z), teal_trim)
 		_spawn_potted_fern_sprite(Vector3(fp.x, 0.34, fp.z), 0.92)
+	add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(-3.45, 0.0, -1.95), 14.0))
+	var pen_cols: Array[Color] = [Color("#2CA6B8"), Color("#E89B34"), Color("#D44A42"), Color("#48B872")]
+	for pni in range(7):
+		var px_p: float = -2.70 + float(pni) * 0.90
+		var pmat := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", pen_cols[pni % pen_cols.size()], Vector3(1.0, 1.0, 1.0), 0.80, false)
+		HD2DEnvironment.add_box(self, Vector3(0.32, 0.38, 0.04), Vector3(px_p, 2.86, -2.35), pmat, false)
+	HD2DEnvironment.add_box(self, Vector3(6.2, 0.04, 0.04), Vector3(0.0, 3.06, -2.35), brass, false)

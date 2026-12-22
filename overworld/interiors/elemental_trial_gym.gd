@@ -244,7 +244,54 @@ var _switch_nodes: Dictionary = {} # switch_id -> _ElementalPuzzleSwitch
 var _puzzle_barrier_body: StaticBody2D = null
 var _puzzle_barrier_col: CollisionShape2D = null
 var _elemental_trainers: Array[OverworldTrainer] = []
+var _lobby_visitor_npc: DynamicLoreNPC = null
+var _lobby_mascot_critter: AmbientTownCreature = null
 var is_puzzle_solved: bool = false
+
+const GYM_LOBBY_LIFE: Dictionary = {
+	"trial_02_mirei": {
+		"npc_name": "Volt Fan Tim", "npc_role": "youngster",
+		"npc_lines": ["Sparkcrag Gym's floor coils hum right through my sneakers! Warden Mirei's Pteravolt is lightning-fast — bring Ground coverage!"],
+		"mascot": "pteravolt", "mascot_name": "Gym Pteravolt",
+		"mascot_line": "The Sparkcrag Gym mascot Pteravolt ruffles its crackling crest feathers and cheers you on!",
+	},
+	"trial_03_garrick": {
+		"npc_name": "Hiker Colm", "npc_role": "scout_male",
+		"npc_lines": ["Whew, the magma canals in Ashcradle Forge could boil stew in ten seconds! Don't forget Water or Ground moves for Warden Garrick!"],
+		"mascot": "torkoal", "mascot_name": "Forge Torkoal",
+		"mascot_line": "Ashcradle's resident Torkoal puffs a warm ring of white steam from its shell beside the lobby hearth!",
+	},
+	"trial_04_soren": {
+		"npc_name": "Herbalist Bea", "npc_role": "villager_lass",
+		"npc_lines": ["Warden Soren brews antidotes right here in Bogstilt Mire! Stock a couple Pecha or Lum Berries before crossing the alchemy catwalks."],
+		"mascot": "sapshell", "mascot_name": "Bayou Sapshell",
+		"mascot_line": "A gentle Sapshell naps on the mossy cypress boards, its amber shell glowing softly in the marsh lantern light!",
+	},
+	"trial_05_yara": {
+		"npc_name": "Tide Kid Leo", "npc_role": "youngster",
+		"npc_lines": ["Tideglass Lagoon's glass floor lets you see coral fish swimming underneath! Warden Yara's reef squad hits hard in Rain — pack Grass or Electric!"],
+		"mascot": "nautilore", "mascot_name": "Lagoon Nautilore",
+		"mascot_line": "The Tideglass Gym's cheerful Nautilore bobs gently beside the lagoon pool and chirps!",
+	},
+	"trial_06_cael": {
+		"npc_name": "Glacier Guide Tor", "npc_role": "relic_appraiser",
+		"npc_lines": ["Mind the crystal acoustics in Frosthearth Glacier — tapping the Aurora Prisms in left-to-right order sings right across the ice!"],
+		"mascot": "cryodon", "mascot_name": "Glacier Cryodon",
+		"mascot_line": "A young Cryodon frosts tiny snowflakes over the glacier entrance stones and nods respectfully!",
+	},
+	"trial_07_orin": {
+		"npc_name": "Botany Student Lin", "npc_role": "villager_lass",
+		"npc_lines": ["Warden Orin's Cycad Conservatory grows Jurassic ferns you won't find anywhere else on the Isles! Fire and Flying moves breeze right through."],
+		"mascot": "microrapt", "mascot_name": "Canopy Microrapt",
+		"mascot_line": "A feathered Microrapt hops playfully near the conservatory sunbeams and chirps hello!",
+	},
+	"trial_08_draka": {
+		"npc_name": "Dragon Ace Vesper", "npc_role": "odessa",
+		"npc_lines": ["This is the eighth and final Apex Trial! Once you earn Warden Draka's Apex Emblem, Inspector Hal at Rimwatch Camp will open the Accord Gate to Geyserwind Hall!"],
+		"mascot": "velorix", "mascot_name": "Vault Velorix",
+		"mascot_line": "A battle-scarred Velorix watches challengers enter Drakeperch Apex Vault with fierce golden eyes!",
+	},
+}
 
 
 func _ready() -> void:
@@ -369,17 +416,52 @@ func _populate_preset_contents() -> void:
 		props.add_child(tr)
 		_elemental_trainers.append(tr)
 
+	# 6. Entrance Lobby Life: Visiting Gym Challenger / Fan + Elemental Gym Mascot Creature!
+	var life: Dictionary = GYM_LOBBY_LIFE.get(trial_id, GYM_LOBBY_LIFE["trial_02_mirei"]) as Dictionary
+	_lobby_visitor_npc = DynamicLoreNPC.new()
+	_lobby_visitor_npc.name = "GymLobbyVisitorNPC"
+	_lobby_visitor_npc.npc_id = "%s_lobby_visitor" % trial_id
+	_lobby_visitor_npc.dialogue_id = _lobby_visitor_npc.npc_id
+	_lobby_visitor_npc.npc_name = str(life.get("npc_name", "Gym Fan"))
+	var v_role := str(life.get("npc_role", "youngster"))
+	_lobby_visitor_npc.character_role_hint = v_role
+	_lobby_visitor_npc.prop_style = "npc"
+	_lobby_visitor_npc.enable_ambient_bark = false
+	_lobby_visitor_npc.pixel_font = pixel_font
+	_lobby_visitor_npc.position = Vector2(106.0, 126.0)
+	_lobby_visitor_npc.set_meta("character_role", v_role)
+	_lobby_visitor_npc.set_meta("base_facing", Vector2.LEFT)
+	var v_lines: Array = life.get("npc_lines", ["Good luck challenging the Warden!"]) as Array
+	_lobby_visitor_npc.dialogue_by_act = { 1: v_lines, 2: v_lines, 3: v_lines }
+	props.add_child(_lobby_visitor_npc)
+
+	_lobby_mascot_critter = AmbientTownCreature.new()
+	_lobby_mascot_critter.name = "GymLobbyMascot"
+	_lobby_mascot_critter.species_id = str(life.get("mascot", "pteravolt"))
+	_lobby_mascot_critter.display_name = str(life.get("mascot_name", "Gym Mascot"))
+	_lobby_mascot_critter.behavior = "sniff"
+	_lobby_mascot_critter.sprite_height_m = 0.80
+	_lobby_mascot_critter.position = Vector2(-132.0, 118.0)
+	_lobby_mascot_critter.flavor_lines = PackedStringArray([str(life.get("mascot_line", "The Gym mascot cheers you on!"))])
+	props.add_child(_lobby_mascot_critter)
+
 
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
 	if is_instance_valid(gym_guide_npc):
 		npcs.append(gym_guide_npc)
+	if is_instance_valid(_lobby_visitor_npc):
+		npcs.append(_lobby_visitor_npc)
 	for tr in _elemental_trainers:
 		if is_instance_valid(tr):
 			npcs.append(tr)
+	var critters: Array[Node] = []
+	if is_instance_valid(_lobby_mascot_critter):
+		critters.append(_lobby_mascot_critter)
 	return {
 		"gym_ref": self,
 		"assistants": npcs,
+		"ambient_creatures": critters,
 		"trial_id": trial_id,
 		"elemental_gym_mode": true,
 	}

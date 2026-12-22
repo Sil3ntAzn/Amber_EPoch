@@ -32,6 +32,8 @@ const CABINET_SPECS: Array[Dictionary] = [
 
 var token_desk_npc: _ArcadeCounterNPC = null
 var prize_desk_npc: _ArcadeCounterNPC = null
+var arcade_patrons: Array[Node] = []
+var arcade_mascot: AmbientTownCreature = null
 var cabinets: Dictionary = {} # cabinet_id -> _ArcadeCabinetProp
 var active_popup: CanvasLayer = null
 var active_station_id: String = ""
@@ -138,6 +140,56 @@ func _populate_preset_contents() -> void:
 		props_root.add_child(cab)
 		cabinets[cid] = cab
 
+	# 4. Three Lively Game Corner Patrons (flanking cabinets so all 6 fronts stay 100% unobstructed!)
+	arcade_patrons.clear()
+	var patron_specs: Array[Dictionary] = [
+		{
+			"name": "ArcadePatronRico", "id": "arcade_patron_rico", "display": "High-Roller Rico",
+			"role": "scout_male", "pos": Vector2(-132.0, -4.0), "facing": Vector2.RIGHT,
+			"lines": ["Just hit a triple-amber fever on 777 SLOTS! Keep watching the rhythm of the center reel — you'll swim in tokens!"],
+		},
+		{
+			"name": "ArcadePatronMina", "id": "arcade_patron_mina", "display": "Card-Shark Mina",
+			"role": "villager_lass", "pos": Vector2(-128.0, 48.0), "facing": Vector2.RIGHT,
+			"lines": ["AMBER FLIP is pure math! Count the row totals before flipping corners and you'll clear Board 5 without breaking a sweat."],
+		},
+		{
+			"name": "ArcadePatronTobi", "id": "arcade_patron_tobi", "display": "Arcade Kid Tobi",
+			"role": "youngster", "pos": Vector2(132.0, -4.0), "facing": Vector2.LEFT,
+			"lines": ["WHOA! Almost beat the high score on WAVE RUSH! Saving all my tokens for the rare prizes at the northeast counter!"],
+		},
+	]
+	for pspec in patron_specs:
+		var pat := DynamicLoreNPC.new()
+		pat.name = str(pspec["name"])
+		pat.npc_id = str(pspec["id"])
+		pat.dialogue_id = pat.npc_id
+		pat.npc_name = str(pspec["display"])
+		pat.character_role_hint = str(pspec["role"])
+		pat.prop_style = "npc"
+		pat.enable_ambient_bark = false
+		pat.pixel_font = pixel_font
+		pat.position = pspec["pos"] as Vector2
+		pat.set_meta("character_role", str(pspec["role"]))
+		pat.set_meta("base_facing", pspec["facing"] as Vector2)
+		pat.dialogue_by_act = { 1: pspec["lines"], 2: pspec["lines"], 3: pspec["lines"] }
+		props_root.add_child(pat)
+		arcade_patrons.append(pat)
+
+	# 5. Lucky Arcade Pteravolt perched near the Prize Counter!
+	arcade_mascot = AmbientTownCreature.new()
+	arcade_mascot.name = "ArcadeLuckyPteravolt"
+	arcade_mascot.species_id = "pteravolt"
+	arcade_mascot.display_name = "Lucky Pteravolt"
+	arcade_mascot.behavior = "sniff"
+	arcade_mascot.sprite_height_m = 0.80
+	arcade_mascot.facing_flip_h = true
+	arcade_mascot.position = Vector2(128.0, 48.0)
+	arcade_mascot.flavor_lines = PackedStringArray([
+		"The Amber Arcade's mascot Pteravolt crackles with celebratory blue sparks whenever someone hits a 777 jackpot!",
+	])
+	props_root.add_child(arcade_mascot)
+
 
 func _get_extra_diorama_refs() -> Dictionary:
 	var npcs: Array[Node] = []
@@ -159,7 +211,13 @@ func _get_extra_diorama_refs() -> Dictionary:
 		p_anchor.set_meta("hd2d_y_offset", 0.30)
 		entities_layer.add_child(p_anchor)
 		npcs.append(p_anchor)
-	return { "assistants": npcs }
+	for pat in arcade_patrons:
+		if is_instance_valid(pat):
+			npcs.append(pat)
+	var critters: Array[Node] = []
+	if is_instance_valid(arcade_mascot):
+		critters.append(arcade_mascot)
+	return { "assistants": npcs, "ambient_creatures": critters }
 
 
 func open_token_desk(interacting_player: Node = null) -> ArcadeTokenDeskPopup:

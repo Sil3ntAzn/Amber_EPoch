@@ -178,6 +178,7 @@ func _ready() -> void:
 
 var _active_story_dlg: HD2DDialogueBox = null
 var _residence_partner: AmbientTownCreature = null
+var _preset_ambient_creatures: Array[Node] = []
 
 
 func _connect_story_npc_dialogues(root_node: Node) -> void:
@@ -324,7 +325,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		clerk_node = entities_layer.get_node_or_null("PresetProps/TechMartClerk") as Node2D
 	var spec_node: Node2D = entities_layer.get_node_or_null("PresetProps/WorkshopSpecialist") as Node2D if is_instance_valid(entities_layer) else null
 	var extra_npcs: Array[Node] = []
-	for cand_name in ["PresetProps/MedBayWaitingNPC", "PresetProps/MartBrowserNPC"]:
+	for cand_name in ["PresetProps/MedBayWaitingNPC", "PresetProps/MedBayPatronNPC", "PresetProps/MartBrowserNPC", "PresetProps/MartSecondShopperNPC"]:
 		var npc_c := entities_layer.get_node_or_null(cand_name) if is_instance_valid(entities_layer) else null
 		if is_instance_valid(npc_c):
 			extra_npcs.append(npc_c)
@@ -359,6 +360,7 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 		"specialist": spec_node,
 		"house_partner": _residence_partner,
 		"assistants": extra_npcs,
+		"ambient_creatures": _preset_ambient_creatures.duplicate(),
 		"poster_path": str(poster_info.get("path", "")),
 		"residence_theme": resolved_theme,
 		"trial_id": _resolve_active_trial_id(),
@@ -371,6 +373,12 @@ func _setup_hd2d_interior_diorama(room_kind_arg: String = "") -> void:
 				if a is Node and is_instance_valid(a):
 					merged.append(a as Node)
 			gym_setup["assistants"] = merged
+		elif ek == "ambient_creatures" and extra_sub[ek] is Array:
+			var merged_c: Array[Node] = _preset_ambient_creatures.duplicate()
+			for c_item in (extra_sub[ek] as Array):
+				if c_item is Node and is_instance_valid(c_item):
+					merged_c.append(c_item as Node)
+			gym_setup["ambient_creatures"] = merged_c
 		else:
 			gym_setup[ek] = extra_sub[ek]
 	_trial_hd2d_stage.setup_room(target_kind, player, null, gym_setup)
@@ -2692,6 +2700,7 @@ func get_active_wall_poster_info() -> Dictionary:
 func _populate_preset_contents() -> void:
 	if entities_layer.get_node_or_null("PresetProps") != null:
 		return
+	_preset_ambient_creatures.clear()
 	var props_root := Node2D.new()
 	props_root.name = "PresetProps"
 	props_root.y_sort_enabled = true
@@ -2859,6 +2868,47 @@ func _build_med_bay_preset(parent: Node2D) -> void:
 	waiting_npc.set_meta("base_facing", Vector2.LEFT)
 	parent.add_child(waiting_npc)
 
+	# 3a. Second Visiting Trainer browsing the Med-Bay Tech-Mart + Cozy Resting Lounge Partner Creature!
+	var wait_role := str(mprof.get("scout_role", "villager_lass"))
+	var patron_role := "ranger" if wait_role != "ranger" else "ace_trainer"
+	var patron_npc := _MedBayWaitingNPC.new()
+	patron_npc.name = "MedBayPatronNPC"
+	patron_npc.pixel_font = pixel_font
+	patron_npc.speaker_name_override = "Traveling Ace Kael" if wait_role != "ranger" else "Trail Ranger Bryn"
+	patron_npc.custom_line_override = "Smart trainers always grab extra Super Potions and Revives at the left counter before heading up to the 2F Lounge or the next route!"
+	patron_npc.position = Vector2(-46.0, 40.0)
+	patron_npc.set_meta("character_role", patron_role)
+	patron_npc.set_meta("base_facing", Vector2.LEFT)
+	parent.add_child(patron_npc)
+
+	var med_bid := _resolve_active_building_id()
+	var med_pet_sp := "sapshell"
+	if med_bid.contains("sparkcrag") or med_bid.contains("amberlink"):
+		med_pet_sp = "pteravolt"
+	elif med_bid.contains("ashcradle"):
+		med_pet_sp = "velorix"
+	elif med_bid.contains("tideglass") or med_bid.contains("bogstilt"):
+		med_pet_sp = "nautilore"
+	elif med_bid.contains("frosthearth"):
+		med_pet_sp = "cryodon"
+	elif med_bid.contains("cycad"):
+		med_pet_sp = "microrapt"
+	elif med_bid.contains("drakeperch") or med_bid.contains("rimwatch") or med_bid.contains("worldhearth"):
+		med_pet_sp = "gildodon"
+	var lounge_pet := AmbientTownCreature.new()
+	lounge_pet.name = "MedBayLoungeCreature"
+	lounge_pet.species_id = med_pet_sp
+	lounge_pet.display_name = "Resting %s" % med_pet_sp.capitalize()
+	lounge_pet.behavior = "nap"
+	lounge_pet.sprite_height_m = 0.78
+	lounge_pet.position = Vector2(46.0, 20.0)
+	lounge_pet.flavor_lines = PackedStringArray([
+		"A freshly healed %s snoozes peacefully beside the Med-Bay lounge bench!" % med_pet_sp.capitalize(),
+		"%s stretches happily after its Amber-Core recovery session!" % med_pet_sp.capitalize(),
+	])
+	parent.add_child(lounge_pet)
+	_preset_ambient_creatures.append(lounge_pet)
+
 	var care_shelf := FlavorPropInteractable.new()
 	care_shelf.name = "MedBayCareBookshelf"
 	care_shelf.prop_kind = "bookshelf"
@@ -2923,7 +2973,7 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	gear_shelf.pixel_font = pixel_font
 	parent.add_child(gear_shelf)
 
-	# 3. Traveling Shopper NPC browsing the aisles (city-aware!)
+	# 3. Traveling Shoppers browsing the aisles + Friendly Shop Mascot Creature!
 	var browser := _MedBayWaitingNPC.new()
 	browser.name = "MartBrowserNPC"
 	browser.pixel_font = pixel_font
@@ -2933,6 +2983,31 @@ func _build_tech_mart_preset(parent: Node2D) -> void:
 	browser.set_meta("character_role", str(tprof.get("shopper_role", "ruin_maniac")))
 	browser.set_meta("base_facing", Vector2.RIGHT)
 	parent.add_child(browser)
+
+	var first_role := str(tprof.get("shopper_role", "ruin_maniac"))
+	var second_role := "youngster" if first_role != "youngster" else "scout_female"
+	var shopper2 := _MedBayWaitingNPC.new()
+	shopper2.name = "MartSecondShopperNPC"
+	shopper2.pixel_font = pixel_font
+	shopper2.speaker_name_override = "Rookie Shopper Pip" if second_role == "youngster" else "Field Scout Talia"
+	shopper2.custom_line_override = "If you buy 10 Capture Orbs at once or check the Field Gear shelves, you'll never get caught short when a Shiny pops up!"
+	shopper2.position = Vector2(-34.0, 36.0)
+	shopper2.set_meta("character_role", second_role)
+	shopper2.set_meta("base_facing", Vector2.LEFT)
+	parent.add_child(shopper2)
+
+	var mart_pet := AmbientTownCreature.new()
+	mart_pet.name = "MartMascotCreature"
+	mart_pet.species_id = "trilobug"
+	mart_pet.display_name = "Shop Trilobug"
+	mart_pet.behavior = "sniff"
+	mart_pet.sprite_height_m = 0.72
+	mart_pet.position = Vector2(92.0, 50.0)
+	mart_pet.flavor_lines = PackedStringArray([
+		"The shopkeeper's cheerful Trilobug wiggles its antennae near the freshly polished Capture Orb display!",
+	])
+	parent.add_child(mart_pet)
+	_preset_ambient_creatures.append(mart_pet)
 
 
 func _resolve_active_trial_id() -> String:
