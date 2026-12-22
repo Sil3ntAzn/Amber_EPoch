@@ -19,6 +19,7 @@ signal side_story_banner_shown(story_id: String, banner_title: String, objective
 const STORIES_JSON_PATH := "res://data/postgame_side_stories.json"
 const STORY_FRACTURED_SKY := "fractured_sky"
 const STORY_ECHOES_ACCORD := "echoes_of_the_accord"
+const STORY_SUN_PLUME := "sun_plume_covenant"
 
 const TIER_ORDER: Array[String] = [
 	"tectonic_rift",
@@ -1077,6 +1078,146 @@ func play_echoes_of_the_accord_climax(
 
 
 # ==============================================================================
+# QUEST 3: THE SUN-PLUME COVENANT (QUETZALQUAZA — Cycad Spire & Solar-Amber Ziggurat)
+# ==============================================================================
+
+func start_sun_plume_covenant(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
+	## Step 0 -> 1: Speak with Sun-Chronicler Itzel in Cycad Spire.
+	if GameState == null:
+		return { "ok": false, "reason": "no_game_state" }
+	var cur := get_step(STORY_SUN_PLUME)
+	var def := get_story_def(STORY_SUN_PLUME)
+	if cur < 1:
+		advance_step(STORY_SUN_PLUME, 1, true, pin_banner, auto_save)
+	if MissionManager != null and MissionManager.has_method("ensure_sun_plume_covenant_hint"):
+		MissionManager.ensure_sun_plume_covenant_hint()
+	var dlgs: Array = ((def.get("dialogues", {}) as Dictionary).get("itzel_intro", []) as Array).duplicate(true)
+	return {
+		"ok": true,
+		"story_id": STORY_SUN_PLUME,
+		"step": get_step(STORY_SUN_PLUME),
+		"dialogue": dlgs,
+	}
+
+
+func attune_sun_dial_obelisk(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
+	## Step 1 -> 2: Align Cycad Spire's Ancient Sun-Dial Obelisk -> awards SUN-PLUME CREST Key Item!
+	if GameState == null:
+		return { "ok": false, "reason": "no_game_state" }
+	var def := get_story_def(STORY_SUN_PLUME)
+	if int(GameState.bag.get("sun_plume_crest", 0)) <= 0:
+		GameState.add_item("sun_plume_crest", 1, false)
+	GameState.set_flag("has_sun_plume_crest", true, false)
+	GameState.set_flag("sun_plume_crest_unlocked", true, false)
+	if get_step(STORY_SUN_PLUME) < 2:
+		advance_step(STORY_SUN_PLUME, 2, false, false, auto_save)
+		show_side_story_banner(
+			STORY_SUN_PLUME,
+			"SUN-PLUME CREST ATTUNED",
+			"Ascend Cycad Spire's Golden Sun-Plume Gate to face Quetzalquaza!",
+			"STEP 2/4",
+			false,
+			0.0 if pin_banner else 3.6
+		)
+	if MissionManager != null and MissionManager.has_method("sync_sun_plume_covenant_progress"):
+		MissionManager.sync_sun_plume_covenant_progress()
+	var dlgs: Array = ((def.get("dialogues", {}) as Dictionary).get("obelisk_attuned", []) as Array).duplicate(true)
+	return {
+		"ok": true,
+		"story_id": STORY_SUN_PLUME,
+		"step": get_step(STORY_SUN_PLUME),
+		"granted_key_item": "sun_plume_crest",
+		"dialogue": dlgs,
+	}
+
+
+func record_quetzalquaza_resolved(was_shiny: bool = false, auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
+	## Step 2 -> 3: Quetzalquaza defeated or captured atop the Solar-Amber Ziggurat!
+	if GameState == null:
+		return { "ok": false, "reason": "no_game_state" }
+	GameState.side_story_meta["sun_plume_quetzalquaza_resolved"] = true
+	if was_shiny:
+		GameState.side_story_meta["sun_plume_quetzalquaza_shiny"] = true
+	var cur := get_step(STORY_SUN_PLUME)
+	if cur < 3:
+		advance_step(STORY_SUN_PLUME, 3, false, false, auto_save)
+		show_side_story_banner(
+			STORY_SUN_PLUME,
+			"THE SUN-PLUME COVENANT",
+			"Quetzalquaza answered your call! Return to Sun-Chronicler Itzel in Cycad Spire.",
+			"STEP 3/4",
+			false,
+			0.0 if pin_banner else 3.6
+		)
+	if MissionManager != null and MissionManager.has_method("sync_sun_plume_covenant_progress"):
+		MissionManager.sync_sun_plume_covenant_progress()
+	return {
+		"ok": true,
+		"story_id": STORY_SUN_PLUME,
+		"step": get_step(STORY_SUN_PLUME),
+		"was_shiny": was_shiny,
+	}
+
+
+func complete_sun_plume_covenant(auto_save: bool = false, pin_banner: bool = false) -> Dictionary:
+	## Step 3 -> 4: Return to Sun-Chronicler Itzel -> +15 Relic Shards, ₽8,000, 1x Amber Heart & Trophy Plaque!
+	if GameState == null:
+		return { "ok": false, "reason": "no_game_state" }
+	var cur := get_step(STORY_SUN_PLUME)
+	var def := get_story_def(STORY_SUN_PLUME)
+	var was_shiny := bool(GameState.side_story_meta.get("sun_plume_quetzalquaza_shiny", false))
+	var first_clear := cur < 4
+	if first_clear:
+		var rew: Dictionary = def.get("completion_rewards", {}) as Dictionary
+		var shards := maxi(1, int(rew.get("relic_shards", 15)))
+		var credits := maxi(0, int(rew.get("credits", 8000)))
+		var item_id := str(rew.get("item_id", "amber_heart"))
+		var item_qty := maxi(1, int(rew.get("item_qty", 1)))
+		GameState.add_relic_shards(shards, false)
+		if credits > 0:
+			GameState.add_currency(credits, false)
+		if not item_id.is_empty():
+			GameState.add_item(item_id, item_qty, false)
+		var plaque_rec := GameState.record_side_story_plaque(
+			STORY_SUN_PLUME,
+			str(rew.get("trophy_plaque_title", "THE SUN-PLUME COVENANT — SOLAR ZIGGURAT KEEPER")),
+			"quetzalquaza",
+			false
+		)
+		GameState.set_flag("sun_plume_covenant_complete", true, false)
+		advance_step(STORY_SUN_PLUME, 4, false, false, auto_save)
+		if MissionManager != null and MissionManager.has_method("complete_sun_plume_covenant_mission"):
+			MissionManager.complete_sun_plume_covenant_mission()
+		show_side_story_banner(
+			STORY_SUN_PLUME,
+			"THE SUN-PLUME COVENANT — COMPLETE",
+			"+%d Relic Shards, ₽%d, Amber Heart & Museum Plaque!" % [shards, credits],
+			"COMPLETE",
+			true,
+			0.0 if pin_banner else 3.8
+		)
+		var out_rewards := {
+			"relic_shards": shards,
+			"credits": credits,
+			"item_id": item_id,
+			"item_qty": item_qty,
+			"plaque_record": plaque_rec,
+			"was_shiny": was_shiny,
+		}
+		side_story_completed.emit(STORY_SUN_PLUME, out_rewards)
+		var dkey := "itzel_completion_shiny" if was_shiny else "itzel_completion"
+		return {
+			"ok": true,
+			"story_id": STORY_SUN_PLUME,
+			"step": 4,
+			"first_clear": true,
+			"rewards": out_rewards,
+			"dialogue": ((def.get("dialogues", {}) as Dictionary).get(dkey, []) as Array).duplicate(true),
+		}
+	return { "ok": true, "story_id": STORY_SUN_PLUME, "step": 4, "first_clear": false, "rewards": {}, "dialogue": [] }
+
+
+# ==============================================================================
 # BATTLE OUTCOME AUTO-HOOK (BattleArena -> SideStoryManager)
 # ==============================================================================
 
@@ -1085,11 +1226,22 @@ func on_battle_concluded(battle_context: Dictionary, outcome: String) -> Diction
 	if not (out_l in ["victory", "caught", "captured", "win"]):
 		return {}
 	var sp := str(battle_context.get("enemy_species_id", "")).strip_edges().to_lower()
+	if sp.is_empty():
+		sp = str(battle_context.get("legendary_species_id", "")).strip_edges().to_lower()
+	if sp.is_empty():
+		sp = str(battle_context.get("species_id", "")).strip_edges().to_lower()
+	if sp.is_empty() and battle_context.get("enemy_creature") is Dictionary:
+		sp = str((battle_context["enemy_creature"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
 	if sp.is_empty() and battle_context.get("encounter") is Dictionary:
 		sp = str((battle_context["encounter"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
 	var src := str(battle_context.get("rift_source", "")).strip_edges().to_lower()
 	var beat := str(battle_context.get("side_story_beat", "")).strip_edges().to_lower()
 
+	if sp == "quetzalquaza" and get_step(STORY_SUN_PLUME) < 4:
+		var q_shiny := bool(battle_context.get("is_shiny", false))
+		if not q_shiny and battle_context.get("enemy_creature") is Dictionary:
+			q_shiny = bool((battle_context["enemy_creature"] as Dictionary).get("is_shiny", false))
+		return record_quetzalquaza_resolved(q_shiny, true, false)
 	if sp == "guzzlord" and (beat == "summit_guzzlord" or src == "ultra_rift") and get_step(STORY_FRACTURED_SKY) >= 2 and get_step(STORY_FRACTURED_SKY) < 4:
 		return complete_guzzlord_summit_boss(true, false)
 	if src == "ultra_rift" and get_step(STORY_FRACTURED_SKY) == 1:

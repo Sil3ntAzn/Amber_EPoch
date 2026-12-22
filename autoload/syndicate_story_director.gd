@@ -23,6 +23,7 @@ signal syndicate_step_changed(old_step: int, new_step: int)
 signal syndicate_battle_prepared(trainer_id: String, battle_context: Dictionary)
 signal rift_capacitor_sky_breached
 signal postgame_radio_call_triggered(dialogue: Array)
+signal _dialogue_advance_requested
 
 const DATA_JSON_PATH := "res://data/obsidian_syndicate.json"
 const RIFT_CAPACITOR_SCENE := preload("res://scenes/world/props/RiftCapacitorProp.tscn")
@@ -37,6 +38,8 @@ var _banner_layer: CanvasLayer = null
 var _banner_tween: Tween = null
 var _intro_layer: CanvasLayer = null
 var _portrait_cache: Dictionary = {}
+var _dialogue_waiting_manual: bool = false
+var _dialogue_opened_msec: int = 0
 
 
 func _ready() -> void:
@@ -288,6 +291,8 @@ func _normalize_speaker_id(raw_speaker: String) -> String:
 			return "fernhollow_warden"
 		"archivist_orin", "orin":
 			return "archivist_orin"
+		"sun-chronicler_itzel", "sun_chronicler_itzel", "itzel":
+			return "sun_chronicler_itzel"
 		_:
 			return k
 
@@ -461,7 +466,8 @@ func show_syndicate_dialogue(
 	character_id: String,
 	body_text: String,
 	subtitle_override: String = "",
-	pin_open: bool = false
+	pin_open: bool = false,
+	portrait_override: String = ""
 ) -> PanelContainer:
 	dismiss_syndicate_dialogue()
 	if not is_inside_tree():
@@ -469,14 +475,20 @@ func show_syndicate_dialogue(
 
 	var cast := get_cast_asset_info(character_id)
 	var spk_name := str(cast.get("display_name", character_id.replace("_", " ").to_upper()))
-	var sub_tag := subtitle_override if not subtitle_override.is_empty() else str(cast.get("title_tag", "OBSIDIAN SYNDICATE"))
+	var sub_tag := subtitle_override if not subtitle_override.is_empty() else str(cast.get("title_tag", "CHRONICLE"))
 	var accent := Color(str(cast.get("accent_color", "#F4A236")))
-	var portrait_tex := get_character_portrait(character_id)
+	var portrait_tex: Texture2D = null
+	if not portrait_override.strip_edges().is_empty():
+		portrait_tex = get_character_portrait(portrait_override)
+	if portrait_tex == null:
+		portrait_tex = get_character_portrait(character_id)
 
+	_dialogue_opened_msec = Time.get_ticks_msec()
 	_dialogue_layer = CanvasLayer.new()
 	_dialogue_layer.name = "SyndicateDialogueLayer"
 	_dialogue_layer.layer = 94
 	add_child(_dialogue_layer)
+	MesozoicUIStyle.register_active_dialogue(_dialogue_layer)
 
 	var fnt := MesozoicUIStyle.get_pixel_font()
 	var panel := PanelContainer.new()
@@ -569,12 +581,60 @@ func show_syndicate_dialogue(
 	body_lbl.add_theme_constant_override("line_spacing", 2)
 	vb.add_child(body_lbl)
 
+	if not pin_open and DisplayServer.get_name().to_lower() != "headless":
+		var cont_lbl := Label.new()
+		cont_lbl.name = "SyndicateContinuePrompt"
+		cont_lbl.text = "[E] NEXT v"
+		cont_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		cont_lbl.add_theme_font_override("font", fnt)
+		cont_lbl.add_theme_font_size_override("font_size", 4)
+		cont_lbl.add_theme_color_override("font_color", Color("#FFE47C"))
+		vb.add_child(cont_lbl)
+
 	if not pin_open and AudioManager != null:
 		AudioManager.play_sfx("dialogue_blip", 0.0, -5.0)
 	return panel
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not _dialogue_waiting_manual or not is_instance_valid(_dialogue_layer):
+		return
+	var ack := false
+	if event is InputEventKey:
+		var kev := event as InputEventKey
+		if kev.pressed and not kev.echo and kev.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
+			ack = true
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			ack = true
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed and jb.button_index == JOY_BUTTON_A:
+			ack = true
+	if not ack and (event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))):
+		ack = true
+	if ack:
+		var vp := get_viewport()
+		if vp != null:
+			vp.set_input_as_handled()
+		if Time.get_ticks_msec() - _dialogue_opened_msec >= 130:
+			_dialogue_waiting_manual = false
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -5.0)
+			_dialogue_advance_requested.emit()
+
+
+func advance_active_dialogue() -> bool:
+	if not _dialogue_waiting_manual:
+		return false
+	_dialogue_waiting_manual = false
+	_dialogue_advance_requested.emit()
+	return true
+
+
 func dismiss_syndicate_dialogue() -> void:
+	_dialogue_waiting_manual = false
 	if is_instance_valid(_dialogue_layer):
 		_dialogue_layer.queue_free()
 		_dialogue_layer = null
@@ -587,6 +647,15 @@ func show_syndicate_story_banner(
 	accent_color: Color = Color("#F4A236")
 ) -> PanelContainer:
 	dismiss_syndicate_story_banner()
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
+	if QuestManager != null and QuestManager.has_method("dismiss_quest_toast"):
+		QuestManager.dismiss_quest_toast()
+	if MissionManager != null and MissionManager.has_method("dismiss_active_toast"):
+		MissionManager.dismiss_active_toast()
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	EpochMedalManager.dismiss_active_toast()
 	if not is_inside_tree():
 		return null
 
@@ -754,16 +823,26 @@ func dismiss_boss_intro_plaque() -> void:
 		_intro_layer = null
 
 
-func _play_dialogue_lines(lines: Array, line_hold_sec: float = 0.08, pin_last: bool = false) -> void:
+func _play_dialogue_lines(lines: Array, line_hold_sec: float = 0.08, pin_last: bool = false, force_auto_advance: bool = false) -> void:
+	var is_live_manual := (not force_auto_advance) and (DisplayServer.get_name().to_lower() != "headless")
 	for i in range(lines.size()):
 		var entry: Variant = lines[i]
 		if not (entry is Dictionary):
 			continue
 		var d := entry as Dictionary
 		var is_last := (i == lines.size() - 1)
-		show_syndicate_dialogue(str(d.get("speaker", "director_kael")), str(d.get("text", "")), str(d.get("subtitle", "")), pin_last and is_last)
-		if is_inside_tree() and line_hold_sec > 0.0:
-			await get_tree().create_timer(line_hold_sec).timeout
+		var sub_txt := str(d.get("subtitle", d.get("title_tag", "")))
+		var port_key := str(d.get("portrait", d.get("portrait_key", "")))
+		show_syndicate_dialogue(str(d.get("speaker", "director_kael")), str(d.get("text", "")), sub_txt, pin_last and is_last, port_key)
+		if is_inside_tree():
+			if pin_last and is_last:
+				if line_hold_sec > 0.0:
+					await get_tree().create_timer(line_hold_sec).timeout
+			elif is_live_manual:
+				_dialogue_waiting_manual = true
+				await _dialogue_advance_requested
+			elif line_hold_sec > 0.0:
+				await get_tree().create_timer(line_hold_sec).timeout
 	if not pin_last:
 		dismiss_syndicate_dialogue()
 

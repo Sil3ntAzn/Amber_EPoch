@@ -21,18 +21,18 @@ const INPUT_LOCKOUT_SEC: float = 0.25
 
 const SHOWDOWN_LINES: Array[Dictionary] = [
 	{
-		"speaker": "Team Talon Grunt A",
+		"speaker": "Obsidian Syndicate Grunt A",
 		"accent": Color("#FF8E3C"),
 		"text": "Whoa—how'd this kid catch up to us on foot?! Grab the PALEO-BIKE handlebars, we're moving the fossils NOW!",
 	},
 	{
-		"speaker": "Team Talon Grunt B",
+		"speaker": "Obsidian Syndicate Grunt B",
 		"accent": Color("#FFB84D"),
-		"text": "Forget running! One quick thrashing and this ₽1,000,000 ride is Team Talon property for good!",
+		"text": "Forget running! One quick thrashing and this ₽1,000,000 ride is Obsidian Syndicate property for good!",
 	},
 ]
 
-const RETREAT_LINE: String = "Tch—fine, keep the scrap heap! You haven't seen the last of Team Talon!"
+const RETREAT_LINE: String = "Tch—fine, keep the scrap heap! You haven't seen the last of the Obsidian Syndicate!"
 
 @export var allowed_zone_id: String = "fernhollow"
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
@@ -252,7 +252,7 @@ func build_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,
-		"trainer_name": "Team Talon Grunts",
+		"trainer_name": "Obsidian Syndicate Grunts",
 		"boss_id": "syndicate_grunt",
 		"is_syndicate_encounter": true,
 		"ai_archetype": "aggressive",
@@ -324,7 +324,7 @@ func _display_current_line() -> void:
 		return
 	var entry: Dictionary = SHOWDOWN_LINES[_line_idx]
 	if is_instance_valid(_speaker_lbl):
-		_speaker_lbl.text = "%s  •  TEAM TALON" % str(entry.get("speaker", "Team Talon Grunt")).to_upper()
+		_speaker_lbl.text = "%s  •  OBSIDIAN SYNDICATE" % str(entry.get("speaker", "Syndicate Grunt")).to_upper()
 		_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FF8E3C")) as Color)
 	var txt := str(entry.get("text", ""))
 	_body_lbl.text = txt

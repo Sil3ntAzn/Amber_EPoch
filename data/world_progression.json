@@ -89,7 +89,7 @@
       },
       "connected_routes": ["route_1"],
       "ferry_links": ["tideglass_cove"],
-      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Vex's House, Prof. Von Valencius Von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
+      "description": "Cozy Triassic coastal starter village modeled on Pallet & Nuvema Town—housing Player's House, Rival Vex's House, Prof. Von Valencius's Lab, 5 unique village cottages, your personal Basalt Haven Outpost cabin, and the northern Fishing Pier."
     },
     {
       "id": "ochrebasin",
@@ -707,7 +707,7 @@
           "completion_flag": "amber_spine_cleared"
         }
       ],
-      "story_summary": "First Team Talon fossil-dig raid: defeat Grunts to protect a researcher, claim your first choice of Ancient Fossil, and survive Rival Vex's ambush right outside the far cavern exit.",
+      "story_summary": "First Obsidian Syndicate fossil-dig raid: defeat Grunts to protect a researcher, claim your first choice of Ancient Fossil, and survive Rival Vex's ambush right outside the far cavern exit.",
       "battle_format_override": "SINGLES_1V1"
     },
     {
@@ -802,7 +802,7 @@
       "location_id": "fernhollow",
       "required_key_items": [],
       "required_flags": ["apex_trial_1_cleared"],
-      "description": "Master Cog's bicycle workshop in Fernhollow—home of the 1,000,000G Paleo-Bike gag and Team Talon's bike heist."
+      "description": "Master Cog's bicycle workshop in Fernhollow—home of the 1,000,000G Paleo-Bike gag and the Obsidian Syndicate's bike heist."
     },
     {
       "id": "fossil_splicer_sanctuary",
@@ -826,13 +826,13 @@
     },
     {
       "id": "hidden_talon_base",
-      "name": "Hidden Team Talon Base",
+      "name": "Hidden Obsidian Syndicate Base",
       "kind": "villain_dungeon",
       "era": "Jurassic",
       "location_id": "sparkcrag",
       "required_key_items": ["KEY_AMBER_CUTTER"],
       "required_flags": ["act2_hidden_base_found"],
-      "description": "Subterranean bunker beneath Sparkcrag Trading Post where Team Talon weaponizes stolen Resonance Splicers."
+      "description": "Subterranean bunker beneath Sparkcrag Trading Post where the Obsidian Syndicate weaponizes stolen Resonance Splicers."
     },
     {
       "id": "geyserwind_hall",
@@ -852,7 +852,7 @@
       "location_id": "drakeperch",
       "required_key_items": ["KEY_TIDE_RAFT"],
       "required_flags": ["apex_trial_5_cleared"],
-      "description": "Ancient amber resonance chamber seized by Team Talon; stage for the scripted 2v2 Double Battle with Rival Vex against two Talon Admins and the 1v1 clash with Team Talon's Leader."
+      "description": "Ancient amber resonance chamber seized by the Obsidian Syndicate; stage for the scripted 2v2 Double Battle with Rival Vex against two Syndicate Admins and the 1v1 clash with Syndicate Director Vespera."
     },
     {
       "id": "the_worldhearth",
@@ -863,7 +863,7 @@
       "required_key_items": ["KEY_CLIFF_CLAW"],
       "required_flags": ["apex_trial_7_cleared", "act2_fuse_crucible_cleared"],
       "battle_format_override": "STORY_TRIO_BOSS_1V3",
-      "description": "Volcanic heart of the Kindle Isles where Team Talon awakens an unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter with 3 independent boss health bars)."
+      "description": "Volcanic heart of the Kindle Isles where the Obsidian Syndicate awakens an unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter with 3 independent boss health bars)."
     },
     {
       "id": "apex_cup_citadel",
@@ -976,8 +976,8 @@
       "era": "Triassic",
       "flag": "bike_heist_cleared",
       "location_id": "fernhollow",
-      "title": "The 1,000,000G Ride & Team Talon Heist (Fernhollow)",
-      "summary": "Witness Master Cog's 1,000,000G Paleo-Bike gag in Fernhollow, chase down Team Talon Grunts, and earn KEY_PALEO_BIKE.",
+      "title": "The 1,000,000G Ride & Syndicate Heist (Fernhollow)",
+      "summary": "Witness Master Cog's 1,000,000G Paleo-Bike gag in Fernhollow, chase down Obsidian Syndicate Grunts, and earn KEY_PALEO_BIKE.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -999,7 +999,7 @@
       "flag": "amber_spine_cleared",
       "location_id": "amber_spine_pass",
       "title": "Amber Spine Pass — Fossil Raid & Vex Cavern Exit",
-      "summary": "Traverse the volcanic cliffs and glowing amber cavern (one-way hop ledges), stop Team Talon's first fossil-dig raid to claim your first Ancient Fossil, and face Rival Vex outside the far exit.",
+      "summary": "Traverse the volcanic cliffs and glowing amber cavern (one-way hop ledges), stop the Obsidian Syndicate's first fossil-dig raid to claim your first Ancient Fossil, and face Rival Vex outside the far exit.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1032,7 +1032,7 @@
       "flag": "act2_admin_korr_base_defeated",
       "location_id": "sparkcrag",
       "title": "Hidden Base Beneath Sparkcrag Trading Post",
-      "summary": "Infiltrate Team Talon's secret bunker under Sparkcrag Trading Post and defeat Team Talon Admin Korr.",
+      "summary": "Infiltrate the Obsidian Syndicate's secret bunker under Sparkcrag Trading Post and defeat Admin Korr.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1076,7 +1076,7 @@
       "flag": "apex_trial_5_cleared",
       "location_id": "ashcradle",
       "title": "Apex Trial #5 — Warden Garrick",
-      "summary": "Visit Ashcradle's Hatchery, clear Trial #5, and intercept alerts that Team Talon has seized the Fuse Crucible.",
+      "summary": "Visit Ashcradle's Hatchery, clear Trial #5, and intercept alerts that the Obsidian Syndicate has seized the Fuse Crucible.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1087,7 +1087,7 @@
       "flag": "act2_vex_crucible_2v2_cleared",
       "location_id": "fuse_crucible",
       "title": "Fuse Crucible — Tag Team with Rival Vex (2v2)",
-      "summary": "Partner with Rival Vex in a scripted 2v2 Double Battle against Team Talon Admins Korr & Sera inside the Fuse Crucible.",
+      "summary": "Partner with Rival Vex in a scripted 2v2 Double Battle against Syndicate Admins Korr & Sera inside the Fuse Crucible.",
       "battle_format": "DOUBLES_2V2"
     },
     {
@@ -1097,7 +1097,7 @@
       "era": "Jurassic",
       "flag": "act2_fuse_crucible_cleared",
       "location_id": "fuse_crucible",
-      "title": "Clash with Team Talon's Leader (1v1)",
+      "title": "Clash with Obsidian Syndicate Director Vespera (1v1)",
       "summary": "Confront Director Vespera 1v1 at the Fuse Crucible core before she retreats toward the Cretaceous Worldhearth.",
       "battle_format": "SINGLES_1V1"
     },
@@ -1131,7 +1131,7 @@
       "flag": "worldhearth_summit_cleared",
       "location_id": "worldhearth_ridge",
       "title": "Worldhearth Ridge Summit — Unstable Legendary Trio Fusion (1v3)",
-      "summary": "Climb Worldhearth Ridge's Upper Switchbacks with KEY_CLIFF_CLAW through blizzard/ash transitions and defeat Team Talon's unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter, 3 independent HP bars).",
+      "summary": "Climb Worldhearth Ridge's Upper Switchbacks with KEY_CLIFF_CLAW through blizzard/ash transitions and defeat the Obsidian Syndicate's unstable Legendary Trio Fusion (Story-Only 1v3 Boss Encounter, 3 independent HP bars).",
       "battle_format": "STORY_TRIO_BOSS_1V3"
     },
     {
@@ -1281,7 +1281,7 @@
       "town_id": "fernhollow",
       "title": "Wheelworks Safety Check",
       "giver": "Master Cog",
-      "summary": "Recover the stolen Amber-Drive Paleo-Bike from Team Talon and bring speed back to Fernhollow.",
+      "summary": "Recover the stolen Amber-Drive Paleo-Bike from the Obsidian Syndicate and bring speed back to Fernhollow.",
       "objective_type": "story_flag",
       "required_flag": "own_paleo_bike",
       "target_count": 1,
@@ -1324,7 +1324,7 @@
       "target_count": 1,
       "reward_items": { "dna_splicer": 2, "amber_nectar": 2 },
       "reward_currency": 2400,
-      "lore_note": "True Resonance Splicing harmonizes two willing partners—unlike Team Talon's forced overload."
+      "lore_note": "True Resonance Splicing harmonizes two willing partners—unlike the Obsidian Syndicate's forced overload."
     },
     {
       "id": "qb_bogstilt_02_marsh_catalog",
@@ -1343,7 +1343,7 @@
       "town_id": "sparkcrag",
       "title": "Missing Trading Post Crates",
       "giver": "Market Chief Orin",
-      "summary": "Investigate the rumors beneath Sparkcrag Trading Post and clear Team Talon's Hidden Base.",
+      "summary": "Investigate the rumors beneath Sparkcrag Trading Post and clear the Obsidian Syndicate's Hidden Base.",
       "objective_type": "story_flag",
       "required_flag": "act2_admin_korr_base_defeated",
       "target_count": 1,
@@ -1380,7 +1380,7 @@
       "town_id": "ashcradle",
       "title": "Crucible Perimeter Relief",
       "giver": "Warden Cinder",
-      "summary": "Drive Team Talon out of the Fuse Crucible alongside Rival Vex.",
+      "summary": "Drive the Obsidian Syndicate out of the Fuse Crucible alongside Rival Vex.",
       "objective_type": "story_flag",
       "required_flag": "act2_fuse_crucible_cleared",
       "target_count": 1,
@@ -1507,7 +1507,7 @@
       "level": 38,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Team Talon Hidden Base (Under Sparkcrag)",
+      "location_label": "Obsidian Syndicate Hidden Base (Under Sparkcrag)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,
@@ -1515,7 +1515,7 @@
       "required_flags": ["act2_hidden_base_found"],
       "completion_flag": "anomaly_hidden_base_armored_seen",
       "reward_items": { "suppressor_plate": 1 },
-      "lore": "First encounter with Team Talon's prototype Suppressor Plate armor beneath Sparkcrag Trading Post."
+      "lore": "First encounter with the Obsidian Syndicate's prototype Suppressor Plate armor beneath Sparkcrag Trading Post."
     },
     {
       "id": "eclipse_kindlony",
@@ -1525,7 +1525,7 @@
       "level": 34,
       "act": 2,
       "location_id": "hidden_talon_base",
-      "location_label": "Team Talon Hidden Base (Dark-Resonance Cell)",
+      "location_label": "Obsidian Syndicate Hidden Base (Dark-Resonance Cell)",
       "arena_theme": "volcanic_cavern",
       "battle_format": "SINGLES_1V1",
       "is_capturable": true,

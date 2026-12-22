@@ -3411,6 +3411,13 @@ func _build_dynamic_actors() -> void:
 				var sb_root := _build_3d_superboss_npc(sb_npc, sb3)
 				if sb_root != null:
 					add_child(sb_root)
+			elif ch is SunPlumeCovenantInteractable:
+				var sp_actor := ch as SunPlumeCovenantInteractable
+				var sp3 := _map_2d(sp_actor.position)
+				sp3.y = _get_ground_surface_y(sp_actor.position)
+				var sp_root := _build_3d_sun_plume_actor(sp_actor, sp3)
+				if sp_root != null:
+					add_child(sp_root)
 
 
 func _build_3d_superboss_npc(sb_npc: OverworldSuperbossNPC, pos3: Vector3) -> Node3D:
@@ -3456,6 +3463,108 @@ func _build_3d_superboss_npc(sb_npc: OverworldSuperbossNPC, pos3: Vector3) -> No
 	root.add_child(badge)
 	sb_npc.link_3d_badge(badge)
 	HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 0.9, 0.25), Color("#FFD868"), 0.85, 3.2)
+	return root
+
+
+func _build_3d_sun_plume_actor(actor: SunPlumeCovenantInteractable, pos3: Vector3) -> Node3D:
+	var root := Node3D.new()
+	root.name = "HD2DSunPlume_" + actor.name
+	root.position = pos3
+	if actor.role_kind == "itzel":
+		var tex := actor.get_overworld_texture()
+		if tex != null:
+			var sp := Sprite3D.new()
+			sp.name = "ItzelSprite3D"
+			sp.set_meta("no_contact_shadow", true)
+			sp.texture = tex
+			sp.pixel_size = 1.46 / maxf(24.0, float(tex.get_height()))
+			sp.centered = true
+			sp.offset = Vector2(0.0, float(tex.get_height()) * 0.5)
+			sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			sp.shaded = false
+			sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+			root.add_child(sp)
+		HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.015, 0.0), Vector2(0.95, 0.65), 0.44)
+		HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 1.0, 0.3), Color("#FFD868"), 0.95, 3.6)
+		return root
+
+	# Sculpted 3D Mesoamerican Obsidian & Hammered-Gold Ancient Sun-Dial Obelisk!
+	var obs_mat := StandardMaterial3D.new()
+	obs_mat.albedo_color = Color("#7A6C82")
+	obs_mat.roughness = 0.86
+	obs_mat.uv1_scale = Vector3(1.5, 1.5, 1.0)
+	obs_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	if ResourceLoader.exists("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png"):
+		obs_mat.albedo_texture = ResourceLoader.load("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png") as Texture2D
+	var gold_mat := StandardMaterial3D.new()
+	gold_mat.albedo_color = Color("#BE862C")
+	gold_mat.metallic = 0.56
+	gold_mat.roughness = 0.38
+	gold_mat.emission_enabled = true
+	gold_mat.emission = Color("#D89A32")
+	gold_mat.emission_energy_multiplier = 0.08
+	var jade_mat := StandardMaterial3D.new()
+	jade_mat.albedo_color = Color("#1FA88C")
+	jade_mat.roughness = 0.34
+	jade_mat.emission_enabled = true
+	jade_mat.emission = Color("#28D8B4")
+	jade_mat.emission_energy_multiplier = 0.38
+
+	# Stepped plinth (dark obsidian top + perimeter hammered-gold cornice) + tapered obelisk shaft
+	var rim := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(1.62, 0.08, 1.62)
+	rim.mesh = rm
+	rim.position = Vector3(0.0, 0.34, 0.0)
+	rim.material_override = gold_mat
+	root.add_child(rim)
+
+	var plinth := MeshInstance3D.new()
+	var pm := BoxMesh.new()
+	pm.size = Vector3(1.52, 0.42, 1.52)
+	plinth.mesh = pm
+	plinth.position = Vector3(0.0, 0.21, 0.0)
+	plinth.material_override = obs_mat
+	root.add_child(plinth)
+
+	var shaft := MeshInstance3D.new()
+	var sm := BoxMesh.new()
+	sm.size = Vector3(0.86, 1.95, 0.86)
+	shaft.mesh = sm
+	shaft.position = Vector3(0.0, 1.38, 0.0)
+	shaft.material_override = obs_mat
+	root.add_child(shaft)
+
+	for gy: float in [0.85, 1.35, 1.85]:
+		var glyph := MeshInstance3D.new()
+		var gm := BoxMesh.new()
+		gm.size = Vector3(0.90, 0.12, 0.90)
+		glyph.mesh = gm
+		glyph.position = Vector3(0.0, gy, 0.0)
+		glyph.material_override = jade_mat
+		root.add_child(glyph)
+
+	# Glowing Sun-Calendar Medallion crowning the Ancient Sun-Dial Obelisk!
+	var dial_tex_p := "res://assets/tiles/legendary_domains/altar_solar_amber_ziggurat.png"
+	if ResourceLoader.exists(dial_tex_p):
+		var dtex := ResourceLoader.load(dial_tex_p) as Texture2D
+		if dtex != null:
+			var dsp := Sprite3D.new()
+			dsp.name = "SunDialCrown3D"
+			dsp.set_meta("no_contact_shadow", true)
+			dsp.texture = dtex
+			dsp.pixel_size = 1.18 / maxf(1.0, float(dtex.get_height()))
+			dsp.position = Vector3(0.0, 2.86, 0.05)
+			dsp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+			dsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+			dsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+			dsp.shaded = false
+			dsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			root.add_child(dsp)
+	HD2DEnvironment.add_ground_shadow_decal(root, Vector3(0.0, 0.015, 0.0), Vector2(1.8, 1.4), 0.48)
+	HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 2.8, 0.5), Color("#FFD24C"), 2.1, 6.4)
 	return root
 
 

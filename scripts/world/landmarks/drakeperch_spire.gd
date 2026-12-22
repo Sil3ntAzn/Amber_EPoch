@@ -36,8 +36,18 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("msq_act2_drakeperch_spire"):
 		if not QuestManager.is_quest_active("msq_act2_drakeperch_spire"):
 			QuestManager.start_quest("msq_act2_drakeperch_spire", false)
+	_refresh_spire_hint_bar()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _refresh_spire_hint_bar() -> void:
+	if murals_examined < 1:
+		add_action_hint_bar("[E] EXAMINE FIRST ACCORD MURAL  ·  [T] LOOT  ·  [ESC] EXIT")
+	elif not rooftop_awakened:
+		add_action_hint_bar("[E] AWAKEN SKY APEX RAYQUAZA  ·  [T] LOOT  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E] INSPECT SKY ALTAR  ·  [T] LOOT  ·  [ESC] EXIT TO DRAKEPERCH")
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -279,7 +289,39 @@ func trigger_rooftop_legendary_awakening(force_shiny: bool = false, instant_show
 		QuestManager.complete_quest("msq_act2_drakeperch_spire", not instant_showcase)
 	rooftop_legendary_fled_skybox.emit("rayquaza", is_sh)
 	landmark_legendary_triggered.emit("rayquaza", is_sh)
+	_refresh_spire_hint_bar()
 	return { "ok": true, "species_id": "rayquaza", "is_shiny": is_sh, "roll": roll }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/drakeperch.tscn")
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_T:
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(tm_capsule) and not tm_capsule.is_collected:
+			tm_capsule.collect(true)
+		elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
+			relic_chest.collect(true)
+		else:
+			show_bronze_dialogue("DRAKEPERCH SPIRE", "[TREASURE CLEARED]", "Both TM21 Air Slash and the Leftovers Relic Chest have been collected.")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		if murals_examined < 1:
+			examine_accord_mural(0)
+			_refresh_spire_hint_bar()
+		elif not rooftop_awakened:
+			trigger_rooftop_legendary_awakening(false, DisplayServer.get_name() == "headless")
+		else:
+			show_bronze_dialogue("SKY ALTAR", "[FIRST ACCORD]", "Rayquaza has ascended to Drakeperch's Sky-Spine Pillar! Present the Storm-Glass Prism at the Sky-Spine Shrine in Drakeperch to challenge it.")
 
 
 func stage_rooftop_showcase() -> void:

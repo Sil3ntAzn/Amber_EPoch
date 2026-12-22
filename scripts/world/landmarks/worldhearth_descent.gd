@@ -107,6 +107,19 @@ func _ready() -> void:
 			if not QuestManager.is_quest_active("msq_act3_worldhearth_descent"):
 				QuestManager.start_quest("msq_act3_worldhearth_descent", false)
 	set_stratum(current_stratum, true)
+	_refresh_descent_hint_bar()
+
+
+func _refresh_descent_hint_bar() -> void:
+	var lift_open := GameState != null and bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false))
+	if lift_open:
+		add_action_hint_bar("[E] RIDE CALDERA LIFT  ·  [G] GROUDON SHRINE  ·  [F] GOUGING FIRE  ·  [T] LOOT  ·  [ESC] EXIT")
+	elif current_stratum < 2:
+		add_action_hint_bar("[E] DESCEND STRATUM (%d/3)  ·  [F] GOUGING FIRE  ·  [T] LOOT  ·  [ESC] EXIT" % (current_stratum + 1))
+	elif not get_undefeated_raid_grunt_ids().is_empty():
+		add_action_hint_bar("[E] BATTLE VANGUARD GRUNTS  ·  [F] GOUGING FIRE  ·  [T] LOOT  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E] BREAK VOSS BLOCKADE  ·  [G] GROUDON SHRINE  ·  [F] GOUGING FIRE  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -406,6 +419,59 @@ func enter_final_legendary_shrine(do_scene_change: bool = false) -> String:
 	if (do_scene_change or perform_scene_change) and is_inside_tree():
 		get_tree().change_scene_to_file(FINAL_SHRINE_SCENE)
 	return FINAL_SHRINE_SCENE
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/geyserwind_hall.tscn")
+		return
+	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_G:
+			get_viewport().set_input_as_handled()
+			enter_final_legendary_shrine(live_sc)
+			return
+		elif kc == KEY_F:
+			get_viewport().set_input_as_handled()
+			var gfres := trigger_static_apex_encounter("gouging_fire", live_sc)
+			if not bool(gfres.get("ok", false)):
+				show_bronze_dialogue("MAGMA RIDGE", "[QUIET CRATER]", "The Ancient Paradox Gouging Fire has already been registered in your Paleodex.")
+			return
+		elif kc == KEY_T:
+			get_viewport().set_input_as_handled()
+			if is_instance_valid(tm_capsule) and not tm_capsule.is_collected:
+				tm_capsule.collect(true)
+			elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
+				relic_chest.collect(true)
+			else:
+				show_bronze_dialogue("WORLDHEARTH DESCENT", "[TREASURE CLEARED]", "Both TM23 Earth Power and the Primal Fang Relic Chest have been collected.")
+			return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		var lift_open := GameState != null and bool(GameState.get_flag("worldhearth_caldera_lift_unlocked", false))
+		if lift_open:
+			enter_worldhearth_caldera(live_sc)
+			return
+		if current_stratum < 2:
+			set_stratum(current_stratum + 1, DisplayServer.get_name() == "headless")
+			_refresh_descent_hint_bar()
+			return
+		if not get_undefeated_raid_grunt_ids().is_empty():
+			challenge_raid_grunt("", live_sc)
+			_refresh_descent_hint_bar()
+			return
+		await trigger_warden_descent_assist({ "fast_mode": DisplayServer.get_name() == "headless" })
+		_refresh_descent_hint_bar()
 
 
 static func _build_caldera_portal_gradient_texture(unlocked: bool) -> ImageTexture:

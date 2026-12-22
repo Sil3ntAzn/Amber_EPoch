@@ -125,6 +125,9 @@ const SHEET_BY_ROLE: Dictionary = {
 	"alder": "res://assets/characters/bw2/alder_walk.png",
 	"champion_alder": "res://assets/characters/bw2/alder_walk.png",
 	"superboss_alder": "res://assets/characters/bw2/alder_walk.png",
+	"sun_chronicler_itzel": "res://assets/characters/bw2/sun_chronicler_itzel_walk.png",
+	"itzel": "res://assets/characters/bw2/sun_chronicler_itzel_walk.png",
+	"sun_chronicler": "res://assets/characters/bw2/sun_chronicler_itzel_walk.png",
 }
 
 const PORTRAIT_BY_ROLE: Dictionary = {
@@ -163,6 +166,9 @@ const PORTRAIT_BY_ROLE: Dictionary = {
 	"alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
 	"champion_alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
 	"superboss_alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
+	"sun_chronicler_itzel": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png",
+	"itzel": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png",
+	"sun_chronicler": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png",
 }
 
 const MAIN_STORY_CAST_IDS: Array[String] = [

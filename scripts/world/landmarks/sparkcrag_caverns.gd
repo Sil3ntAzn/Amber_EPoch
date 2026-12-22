@@ -31,8 +31,19 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("msq_act1_sparkcrag_caverns"):
 		if not QuestManager.is_quest_active("msq_act1_sparkcrag_caverns"):
 			QuestManager.start_quest("msq_act1_sparkcrag_caverns", false)
+	_refresh_caverns_hint_bar()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _refresh_caverns_hint_bar() -> void:
+	var bridged := get_bridged_boulder_count()
+	if bridged < magnet_boulders.size():
+		add_action_hint_bar("[E] PUSH MAGNET BOULDER (%d/3)  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT" % bridged)
+	elif not get_undefeated_raid_grunt_ids().is_empty():
+		add_action_hint_bar("[E] BATTLE RIG GUARD  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E] CONFRONT ADMIN KORR  ·  [X] CRYSTAL ONIX  ·  [T] LOOT  ·  [ESC] EXIT")
 
 
 func _try_auto_roamer_cutscene() -> void:
@@ -266,17 +277,17 @@ func strike_boulder(index: int, instant: bool = false) -> bool:
 	return magnet_boulders[index].strike_or_interact(instant)
 
 
-func trigger_admin_korr_battle() -> Dictionary:
+func trigger_admin_korr_battle(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
 		"ADMIN KORR",
-		"[TEAM TALON EXCAVATION RIG]",
+		"[OBSIDIAN SYNDICATE EXCAVATION RIG]",
 		"You bridged the storm-glass chasm?! No matter—our rig's already tapped the amber vein! Prepare to get crushed!"
 	)
 	var bctx := {
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"trainer_id": "talon_admin_korr_sparkcrag",
-		"trainer_name": "Team Talon Admin Korr",
+		"trainer_name": "Obsidian Syndicate Admin Korr",
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_syndicate",
 		"party_roster": [
@@ -286,7 +297,51 @@ func trigger_admin_korr_battle() -> Dictionary:
 		"landmark_id": landmark_id,
 	}
 	excavation_rig_battle_started.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/sparkcrag_city.tscn")
+		return
+	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+		var kc := (event as InputEventKey).keycode
+		if kc == KEY_X:
+			get_viewport().set_input_as_handled()
+			var ores := trigger_crystal_onix_encounter(live_sc)
+			if not bool(ores.get("ok", false)):
+				show_bronze_dialogue("CRYSTAL ALCOVE", "[QUIET STORM-GLASS]", "The rare Crystal Onix has already been registered in your Paleodex.")
+			return
+		elif kc == KEY_T:
+			get_viewport().set_input_as_handled()
+			if is_instance_valid(tm_capsule) and not tm_capsule.is_collected:
+				tm_capsule.collect(true)
+			elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
+				relic_chest.collect(true)
+			else:
+				show_bronze_dialogue("STORM-GLASS CAVERNS", "[TREASURE CLEARED]", "Both TM20 Flash Cannon and the Conductive Core Relic Chest have been collected.")
+			return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		for i in range(magnet_boulders.size()):
+			if is_instance_valid(magnet_boulders[i]) and not magnet_boulders[i].is_bridged:
+				strike_boulder(i, DisplayServer.get_name() == "headless")
+				_refresh_caverns_hint_bar()
+				return
+		if not get_undefeated_raid_grunt_ids().is_empty():
+			challenge_raid_grunt("", live_sc)
+			_refresh_caverns_hint_bar()
+			return
+		trigger_admin_korr_battle(live_sc)
+		_refresh_caverns_hint_bar()
 
 
 func stage_puzzle_showcase() -> void:

@@ -2124,7 +2124,7 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 	"amber_drive_sprocket": {
 		"display_name": "Amber-Drive Sprocket",
 		"flag": "syndicate_sprocket_recovered",
-		"desc": "Master Cog's precision amber-alloy drive gear recovered from Team Talon grunts. Return it to Basalt Wheelworks!",
+		"desc": "Master Cog's precision amber-alloy drive gear recovered from Obsidian Syndicate grunts. Return it to Basalt Wheelworks!",
 	},
 	"amber_cutter": {
 		"display_name": "Amber-Edge Cutter",
@@ -2155,6 +2155,11 @@ const KEY_ITEMS_CATALOG: Dictionary = {
 		"display_name": "Storm-Glass Prism",
 		"flag": "has_storm_glass_prism",
 		"desc": "An ozone-charged emerald crystal forged by sky-pillar lightning. Unseals Drakeperch's Sky-Spine Pillar.",
+	},
+	"sun_plume_crest": {
+		"display_name": "Sun-Plume Crest",
+		"flag": "has_sun_plume_crest",
+		"desc": "A hammered-gold Cretaceous sun medallion inlaid with quetzal jade plumes, attuned at Cycad Spire's Ancient Sun-Dial Obelisk. Awakens Quetzalquaza atop the Solar-Amber Ziggurat.",
 	},
 	"apex_resonance_key": {
 		"display_name": "Apex Resonance Key",
@@ -5601,6 +5606,9 @@ const NEW_GAME_EXPLICIT_RESET_FLAGS: PackedStringArray = [
 	"act1_vex_town_greeting_done",
 	"act1_vex_town_battle_done",
 	"chonk_2_0_shiny_locked",
+	"has_sun_plume_crest",
+	"sun_plume_crest_unlocked",
+	"sun_plume_covenant_complete",
 ]
 
 
@@ -16834,6 +16842,7 @@ const MISSION_TO_MAP_ZONES: Dictionary = {
 	"mission_wake_chonk": ["route_1", "route_1_triassic_basin", "basalt_haven"],
 	"mission_paleo_bike": ["sparkcrag", "route_1", "route_1_triassic_basin"],
 	"mission_spiritomb_cairn": ["obsidian_ossuary"],
+	"mission_sun_plume_covenant": ["cycad_spire"],
 }
 
 
@@ -16911,6 +16920,15 @@ func get_triggered_map_quests_for_zone(zone_id: String) -> Array[Dictionary]:
 				"zone_id": clean_z,
 				"title": "ECHOES OF THE ACCORD (%d/4)" % ea_step,
 				"detail": str(info_ea.get("objective", "Investigate the Chrono-Rift Archway at Obsidian Ossuary.")),
+			})
+		var sp_step := SideStoryManager.get_step("sun_plume_covenant")
+		if sp_step >= 1 and sp_step < 4 and clean_z == "cycad_spire":
+			var info_sp := SideStoryManager.get_step_info("sun_plume_covenant", sp_step)
+			out.append({
+				"quest_id": "sun_plume_covenant",
+				"zone_id": clean_z,
+				"title": "THE SUN-PLUME COVENANT (%d/4)" % sp_step,
+				"detail": str(info_sp.get("objective", "Speak with Sun-Chronicler Itzel & attune Cycad Spire's Sun-Dial Obelisk.")),
 			})
 
 	# 4. Triggered main-story beat if it targets this zone

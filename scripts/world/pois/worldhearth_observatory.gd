@@ -79,6 +79,14 @@ func _ready() -> void:
 	if auto_trigger_fractured_sky:
 		call_deferred("_try_auto_fractured_sky_opening")
 	refresh_fractured_sky_visuals()
+	_refresh_observatory_hint_bar()
+
+
+func _refresh_observatory_hint_bar() -> void:
+	var fs_step := SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) if SideStoryManager != null else 0
+	var rift_txt := "[R] SUMMIT GUZZLORD" if (fs_step == 2 or fs_step == 3) else "[R] ULTRA RIFT"
+	var astro_txt := "[A] JIRACHI ALTAR" if cosmic_unlocked else ("[A] SHARD (%d/3)" % meteorite_shards_collected if meteoroid_locked else "[A] ASTROLABE")
+	add_action_hint_bar("[E] METEORITE PEDESTAL  ·  %s  ·  %s  ·  [ESC] EXIT" % [astro_txt, rift_txt])
 
 
 func _try_auto_fractured_sky_opening() -> void:
@@ -913,17 +921,50 @@ func interact_meteorite_pedestal(auto_save: bool = true) -> Dictionary:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if is_instance_valid(meteorite_pedestal) and is_instance_valid(meteorite_pedestal._active_modal):
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/geyserwind_hall.tscn")
+		return
 	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
 		var kc := (event as InputEventKey).keycode
+		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
 		if kc == KEY_E:
 			if is_instance_valid(meteorite_pedestal) and not is_instance_valid(meteorite_pedestal._active_modal):
 				var res := interact_meteorite_pedestal(true)
 				if bool(res.get("opened_modal", false)):
 					get_viewport().set_input_as_handled()
+					return
+		elif kc == KEY_A:
+			get_viewport().set_input_as_handled()
+			if not meteoroid_locked:
+				track_incoming_meteoroid()
+				show_bronze_dialogue("BRONZE ASTROLABE", "[STARFALL OVER WORLDHEARTH]", "Trajectory locked! Three resonant Meteorite Shards are descending onto the Observatory terrace—press [A] to gather them!")
+			elif meteorite_shards_collected < 3:
+				collect_meteorite_shard(meteorite_shards_collected)
+				show_bronze_dialogue("METEORITE SHARD", "[SHARDS %d/3]" % meteorite_shards_collected, "Recovered a glowing starfall shard! (%d/3 slotted into the Astrolabe)" % meteorite_shards_collected)
+			else:
+				trigger_cosmic_legendary_encounter(false, DisplayServer.get_name() == "headless")
+			_refresh_observatory_hint_bar()
+			return
 		elif kc == KEY_R:
-			if is_instance_valid(ultra_rift_portal) and ultra_rift_portal.visible:
-				get_viewport().set_input_as_handled()
-				enter_ultra_rift_breach("", true, false)
+			get_viewport().set_input_as_handled()
+			var fs_step := SideStoryManager.get_step(SideStoryManager.STORY_FRACTURED_SKY) if SideStoryManager != null else 0
+			if fs_step == 2 or fs_step == 3:
+				trigger_guzzlord_summit_encounter(live_sc, false)
+			elif is_instance_valid(ultra_rift_portal) and ultra_rift_portal.visible:
+				enter_ultra_rift_breach("", live_sc, false)
+			else:
+				show_bronze_dialogue("ULTRA RIFT PORTAL", "[DORMANT]", "Complete the Worldhearth Caldera climax to open the Observatory's Ultra Rift skylight!")
+			_refresh_observatory_hint_bar()
+			return
+	super._unhandled_input(event)
 
 
 func stage_observatory_showcase() -> void:

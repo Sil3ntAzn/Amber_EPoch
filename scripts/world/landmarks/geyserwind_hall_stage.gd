@@ -15,8 +15,18 @@ func _ready() -> void:
 	landmark_title = "GEYSERWIND HALL"
 	landmark_subtitle = "OPEN-ARCH SKY GALLERY"
 	super._ready()
+	_refresh_geyserwind_hint_bar()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _refresh_geyserwind_hint_bar() -> void:
+	if not get_undefeated_raid_grunt_ids().is_empty():
+		add_action_hint_bar("[E] BATTLE RELAY GRUNTS  ·  [ESC] EXIT TO GEYSERWIND")
+	elif SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 3:
+		add_action_hint_bar("[E] CONFRONT ADMIN VOSS  ·  [ESC] EXIT TO GEYSERWIND")
+	else:
+		add_action_hint_bar("[E] INSPECT SKY GALLERY  ·  [ESC] EXIT TO GEYSERWIND")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -137,3 +147,32 @@ func trigger_roamer_cutscene(options: Dictionary = {}) -> Dictionary:
 			sp_arr.append(str(raw_s))
 		kanto_birds_released.emit(sp_arr)
 	return res
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/geyserwind_hall.tscn")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		if not get_undefeated_raid_grunt_ids().is_empty():
+			challenge_raid_grunt("", live_sc)
+			_refresh_geyserwind_hint_bar()
+			return
+		if SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 3:
+			var vres := await trigger_syndicate_geyserwind_tap({ "fast_mode": DisplayServer.get_name() == "headless" })
+			if bool(vres.get("ok", false)) and vres.get("battle_context") is Dictionary:
+				launch_landmark_battle(vres["battle_context"] as Dictionary, live_sc)
+			_refresh_geyserwind_hint_bar()
+			return
+		show_bronze_dialogue("GEYSERWIND SKY GALLERY", "[WINDS AT PEACE]", "The Syndicate's storm-siphon relays are silent. The sky-arches hum softly with the wake of Articuno, Zapdos, and Moltres.")

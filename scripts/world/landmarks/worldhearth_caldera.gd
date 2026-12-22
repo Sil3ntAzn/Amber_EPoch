@@ -34,6 +34,38 @@ func _ready() -> void:
 	landmark_subtitle = "RIFT-CAPACITOR CORE"
 	super._ready()
 	_sync_persistent_caldera_state()
+	_refresh_caldera_hint_bar()
+	call_deferred("_try_resume_caldera_climax_phase")
+
+
+func _refresh_caldera_hint_bar() -> void:
+	if GameState != null and GameState.rift_capacitor_shattered:
+		add_action_hint_bar("[E] INSPECT SHATTERED CAPACITOR  ·  [ESC] EXIT TO GEYSERWIND")
+		return
+	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+	var fossil_done := GameState != null and bool(GameState.get_flag("act3_extinction_fossil_resolved", false))
+	if not get_undefeated_raid_grunt_ids().is_empty() and step < 5:
+		add_action_hint_bar("[E] BATTLE CALDERA ELITE GRUNTS  ·  [ESC] EXIT")
+	elif step < 5:
+		add_action_hint_bar("[E] CONFRONT DIRECTOR KAEL  ·  [ESC] EXIT")
+	elif not fossil_done:
+		add_action_hint_bar("[E] CONFRONT EXTINCTION SOVEREIGN  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E] SHATTER RIFT-CAPACITOR  ·  [ESC] EXIT")
+
+
+func _try_resume_caldera_climax_phase() -> void:
+	if GameState == null or GameState.rift_capacitor_shattered:
+		return
+	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+	var fossil_done := bool(GameState.get_flag("act3_extinction_fossil_resolved", false))
+	if step >= 5 and fossil_done and not GameState.rift_capacitor_shattered and is_live_standalone_scene():
+		await on_act3_fossil_climax_resolved({ "fast_mode": false })
+		_sync_persistent_caldera_state()
+		_refresh_caldera_hint_bar()
+	elif step == 5 and not fossil_done:
+		set_climax_visual_phase("destabilize")
+		_refresh_caldera_hint_bar()
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -338,6 +370,51 @@ func on_act3_fossil_climax_resolved(options: Dictionary = {}) -> Dictionary:
 		GameState.syndicate_story_step = 6
 		GameState.set_flag("act3_caldera_cleared", true)
 	return { "ok": true, "step": 6, "rift_capacitor_shattered": true }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/geyserwind_hall.tscn")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if not is_interact:
+		return
+	get_viewport().set_input_as_handled()
+	var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+	if GameState != null and GameState.rift_capacitor_shattered:
+		show_bronze_dialogue("WORLDHEARTH CALDERA", "[RIFT-CAPACITOR SHATTERED]", "The broken obsidian core rests cold. Report to Prof. Von Valencius at Worldhearth Observatory to seal the violet-gold sky breach!")
+		return
+	var step := SyndicateStoryDirector.get_step() if SyndicateStoryDirector != null else 0
+	var fossil_done := GameState != null and bool(GameState.get_flag("act3_extinction_fossil_resolved", false))
+	if not get_undefeated_raid_grunt_ids().is_empty() and step < 5:
+		challenge_raid_grunt("", live_sc)
+		_refresh_caldera_hint_bar()
+		return
+	if step < 5 and SyndicateStoryDirector != null:
+		var p1 := await SyndicateStoryDirector.play_act3_caldera_phase1_kael(self, { "fast_mode": DisplayServer.get_name() == "headless" })
+		if bool(p1.get("ok", false)) and p1.get("battle_context") is Dictionary:
+			kael_confrontation_started.emit(p1["battle_context"] as Dictionary)
+			launch_landmark_battle(p1["battle_context"] as Dictionary, live_sc)
+		_refresh_caldera_hint_bar()
+		return
+	if not fossil_done and SyndicateStoryDirector != null:
+		var p2 := await SyndicateStoryDirector.play_act3_caldera_phase2_fossil(self, { "fast_mode": DisplayServer.get_name() == "headless" })
+		if bool(p2.get("ok", false)) and p2.get("battle_context") is Dictionary:
+			fossil_climax_started.emit(p2["battle_context"] as Dictionary)
+			launch_landmark_battle(p2["battle_context"] as Dictionary, live_sc)
+		_refresh_caldera_hint_bar()
+		return
+	await on_act3_fossil_climax_resolved({ "fast_mode": DisplayServer.get_name() == "headless" })
+	_sync_persistent_caldera_state()
+	_refresh_caldera_hint_bar()
 
 
 static func _build_sky_breach_tear_texture() -> ImageTexture:

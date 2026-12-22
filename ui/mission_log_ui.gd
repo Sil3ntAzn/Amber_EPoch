@@ -310,6 +310,15 @@ func _append_story_and_homage_chronicle_cards() -> void:
 				story_lines.append("• Operation Synapse: Dampener ready! Enter Basalt Chasm Chrono-Rift & sever %d/3 Spires." % OperationSynapseManager.get_severed_spires().size())
 			else:
 				story_lines.append("• Operation Synapse (Stage %d/4): Report to Basalt Haven Lab & log %d/10 Swarm bio-forms." % [maxi(1, op_act), OperationSynapseManager.get_registered_swarm_count()])
+	if SideStoryManager != null:
+		var sp_st := SideStoryManager.get_step("sun_plume_covenant")
+		if sp_st >= 4:
+			story_lines.append("• The Sun-Plume Covenant (Cycad Spire · Quetzalquaza): COMPLETE ✓ (Solar-Amber Ziggurat honored!)")
+		elif sp_st >= 1:
+			var sp_info := SideStoryManager.get_step_info("sun_plume_covenant", sp_st)
+			story_lines.append("• The Sun-Plume Covenant (Stage %d/4): %s" % [sp_st, str(sp_info.get("objective", "Ascend Cycad Spire's Solar-Amber Ziggurat!"))])
+		elif bool(GameState.get_flag("starter_chosen", false)):
+			story_lines.append("• Cycad Spire Rumor: Speak with Sun-Chronicler Itzel on the sunlit northern terrace about the Solar-Amber Ziggurat.")
 
 	var story_card := PanelContainer.new()
 	story_card.name = "StoryChronicleCard"

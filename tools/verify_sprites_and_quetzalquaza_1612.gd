@@ -100,22 +100,22 @@ func _run() -> void:
 	_check(int(qr.get("odds_denominator", 0)) == 2 and int(qr.get("rolls_used", 0)) == 1,
 		"Quetzalquaza shrine encounter enforces exact 1-roll 50%% shiny chance", str(qr))
 
-	# 5. Live Overworld Portal in Rimwatch Camp -> Capture v1612_02_rimwatch_quetzalquaza_portal.png
+	# 5. Live Overworld Portal in Cycad Spire (Solar-Amber Ziggurat!) -> Capture v1612_02_rimwatch_quetzalquaza_portal.png
 	GameState.reset_for_new_game(false, "user://tmp_1612_verify.json")
 	GameState.party = [GameState.create_creature("pyrodon", 75)]
 	if EpochMedalManager != null:
 		EpochMedalManager.dismiss_active_toast()
-	var rim_ps := ResourceLoader.load("res://scenes/overworld/rimwatch_camp.tscn") as PackedScene
-	var rim := rim_ps.instantiate() as OverworldZone2D
-	add_child(rim)
+	var cyc_ps := ResourceLoader.load("res://scenes/overworld/cycad_spire.tscn") as PackedScene
+	var cyc := cyc_ps.instantiate() as OverworldZone2D
+	add_child(cyc)
 	await _wait_frames(8)
-	var q_portal := rim.find_child("ShrinePortalQuetzalquaza", true, false) as Node2D
-	_check(q_portal != null, "Rimwatch Camp mounts live ShrinePortalQuetzalquaza (SKY-SPINE CALDERA ALTAR)")
-	if q_portal != null and is_instance_valid(rim.player):
-		rim.player.global_position = q_portal.global_position + Vector2(0.0, 26.0)
+	var q_portal := cyc.find_child("ShrinePortalQuetzalquaza", true, false) as Node2D
+	_check(q_portal != null, "Cycad Spire mounts live ShrinePortalQuetzalquaza (SOLAR-AMBER ZIGGURAT)")
+	if q_portal != null and is_instance_valid(cyc.player):
+		cyc.player.global_position = q_portal.global_position + Vector2(0.0, 26.0)
 	await _wait_frames(8)
 	await _save_vp("v1612_02_rimwatch_quetzalquaza_portal.png")
-	rim.queue_free()
+	cyc.queue_free()
 	await _wait_frames(3)
 
 	# 6. Live Quetzalquaza Sky-Spine Caldera Altar Shrine -> Capture v1612_03_shrine_quetzalquaza.png

@@ -283,6 +283,11 @@ func _setup_environment_and_camera() -> void:
 			amb_col = Color(0.50, 0.68, 0.66)
 			sun_col = Color(0.95, 0.98, 0.84)
 			sun_energy = 1.45
+		"solar_amber_ziggurat":
+			bg_col = Color(0.18, 0.08, 0.08)
+			amb_col = Color(0.72, 0.46, 0.28)
+			sun_col = Color(1.0, 0.85, 0.54)
+			sun_energy = 1.48
 		"permafrost_chasm":
 			bg_col = Color(0.03, 0.06, 0.14)
 			amb_col = Color(0.36, 0.64, 0.88)
@@ -490,6 +495,32 @@ func _build_base_sanctuary_dais() -> void:
 			top_disc.material_override = _load_pixel_mat("res://assets/tiles/legendary_shrines/altar_amphitheater_top.png", Color.WHITE, Vector3.ONE, 0.82)
 		top_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(top_disc)
+	elif biome_layout == "solar_amber_ziggurat":
+		# Stepped Mesoamerican Obsidian & Hammered-Gold Ziggurat Pyramid Terraces beneath the Sun-Calendar Medallion!
+		var obs_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png", Color("#9A8CA0"), Vector3(4.5, 4.5, 1.0), 0.86)
+		var obs_step_mat := _load_pixel_mat("res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png", Color("#7C6E84"), Vector3(3.5, 1.0, 1.0), 0.88)
+		var gold_trim := _load_pixel_mat("", Color("#B8822A"), Vector3.ONE, 0.40, Color("#D89A30"), 0.06)
+		gold_trim.metallic = 0.58
+		var jade_inlay := _load_pixel_mat("", Color("#24A88E"), Vector3.ONE, 0.32, Color("#30CAA8"), 0.38)
+		# Tier 1: Wide stepped carved-obsidian ziggurat base with perimeter hammered-gold cornice edge (top surface stays dark carved obsidian!)
+		_add_box(self, Vector3(9.46, 0.09, 8.86), Vector3(0.0, 0.14, -2.55), gold_trim, false)
+		_add_box(self, Vector3(9.28, 0.36, 8.68), Vector3(0.0, 0.06, -2.55), obs_mat, false)
+		# Tier 2: Mid ziggurat terrace step with perimeter gold trim & turquoise-jade ceremonial inlay band (top stays dark carved obsidian!)
+		_add_box(self, Vector3(8.38, 0.07, 7.98), Vector3(0.0, 0.40, -2.55), gold_trim, false)
+		_add_box(self, Vector3(8.42, 0.035, 8.02), Vector3(0.0, 0.35, -2.55), jade_inlay, false)
+		_add_box(self, Vector3(8.20, 0.28, 7.80), Vector3(0.0, 0.33, -2.55), obs_mat, false)
+		# Tier 3: Circular temple crown supporting the carved Aztec Sun-Calendar Medallion
+		_add_cyl(self, 3.84, 4.02, 0.24, 64, Vector3(0.0, 0.54, -2.55), obs_step_mat, false)
+		var z_rim := MeshInstance3D.new()
+		var z_tm := TorusMesh.new()
+		z_tm.inner_radius = 3.74
+		z_tm.outer_radius = 3.92
+		z_tm.rings = 64
+		z_tm.ring_segments = 16
+		z_rim.mesh = z_tm
+		z_rim.position = Vector3(0.0, 0.645, -2.55)
+		z_rim.material_override = gold_trim
+		add_child(z_rim)
 	else:
 		# Smooth concentric circular stone temple dais (64 segments — zero blocky stair boxes!)
 		_add_cyl(self, 4.18, 4.46, 0.34, 64, Vector3(0.0, 0.14, -2.55), step_riser_mat, false)
@@ -678,6 +709,101 @@ func _build_biome_architecture() -> void:
 					bsp.material_override = bm
 					bsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 					add_child(bsp)
+
+		"solar_amber_ziggurat":
+			# Bespoke Cretaceous Mesoamerican Solar-Amber Ziggurat for Quetzalquaza (100% separate from Rayquaza's Sky Pillar!)
+			var zig_bg_p := "res://assets/tiles/legendary_domains/bg_solar_amber_ziggurat.png"
+			if ResourceLoader.exists(zig_bg_p):
+				var ztex := ResourceLoader.load(zig_bg_p) as Texture2D
+				var zbg := MeshInstance3D.new()
+				zbg.name = "SolarZigguratHD2DBackdrop"
+				var zqm := QuadMesh.new()
+				zqm.size = Vector2(46.0, 26.5)
+				zbg.mesh = zqm
+				zbg.position = Vector3(0.0, -1.6, -14.5)
+				var zbmat := StandardMaterial3D.new()
+				zbmat.albedo_texture = ztex
+				zbmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				zbmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				zbmat.disable_fog = true
+				zbg.material_override = zbmat
+				zbg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(zbg)
+
+			var altar_zig_p := "res://assets/tiles/legendary_domains/altar_solar_amber_ziggurat.png"
+			if ResourceLoader.exists(altar_zig_p):
+				var zdisc := MeshInstance3D.new()
+				zdisc.name = "SolarZigguratSunCalendarDisc"
+				var zpm := PlaneMesh.new()
+				zpm.size = Vector2(7.65, 7.65)
+				zdisc.mesh = zpm
+				zdisc.position = Vector3(0.0, 0.662, -2.55)
+				var zamat := StandardMaterial3D.new()
+				zamat.albedo_texture = ResourceLoader.load(altar_zig_p) as Texture2D
+				zamat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+				zamat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+				zamat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+				zamat.disable_fog = true
+				zdisc.material_override = zamat
+				zdisc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				add_child(zdisc)
+
+			for zprop_spec: Array in [
+				["res://assets/tiles/legendary_domains/prop_ziggurat_sun_arch.png", Vector3(0.0, 1.56, -5.20), 2.35, false],
+				["res://assets/tiles/legendary_domains/prop_ziggurat_serpent_pillar.png", Vector3(-4.05, 2.30, 0.55), 4.75, false],
+				["res://assets/tiles/legendary_domains/prop_ziggurat_serpent_pillar.png", Vector3(4.05, 2.30, 0.55), 4.75, true],
+				["res://assets/tiles/legendary_domains/prop_ziggurat_serpent_pillar.png", Vector3(-4.80, 2.45, -4.35), 4.35, false],
+				["res://assets/tiles/legendary_domains/prop_ziggurat_serpent_pillar.png", Vector3(4.80, 2.45, -4.35), 4.35, true],
+			]:
+				var zpp := str(zprop_spec[0])
+				if ResourceLoader.exists(zpp):
+					var zptex := ResourceLoader.load(zpp) as Texture2D
+					if zptex != null:
+						var zsp := Sprite3D.new()
+						zsp.set_meta("no_contact_shadow", true)
+						zsp.texture = zptex
+						zsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+						zsp.shaded = false
+						zsp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+						zsp.flip_h = bool(zprop_spec[3])
+						zsp.pixel_size = float(zprop_spec[2]) / maxf(1.0, float(zptex.get_height()))
+						zsp.position = zprop_spec[1] as Vector3
+						zsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						add_child(zsp)
+
+			# Warm golden-amber brazier pools cast by the 4 Feathered-Serpent Flame Pillars!
+			for braz_pos: Vector3 in [
+				Vector3(-4.05, 4.15, 0.55), Vector3(4.05, 4.15, 0.55),
+				Vector3(-4.80, 4.15, -4.35), Vector3(4.80, 4.15, -4.35),
+			]:
+				var bl := OmniLight3D.new()
+				bl.position = braz_pos
+				bl.light_color = Color("#FFBA48")
+				bl.light_energy = 1.65
+				bl.omni_range = 9.0
+				add_child(bl)
+
+			var zbeam_p := "res://assets/tiles/legendary_domains/vfx_volumetric_beam.png"
+			if ResourceLoader.exists(zbeam_p):
+				var zbtex := ResourceLoader.load(zbeam_p) as Texture2D
+				if zbtex != null:
+					var zbsp := Sprite3D.new()
+					zbsp.set_meta("no_contact_shadow", true)
+					zbsp.texture = zbtex
+					zbsp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					zbsp.pixel_size = 6.9 / maxf(1.0, float(zbtex.get_height()))
+					zbsp.position = Vector3(0.0, 3.65, -3.15)
+					var zbm := StandardMaterial3D.new()
+					zbm.albedo_texture = zbtex
+					zbm.albedo_color = Color(1.0, 0.84, 0.42, 0.36)
+					zbm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					zbm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+					zbm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+					zbm.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+					zbm.disable_fog = true
+					zbsp.material_override = zbm
+					zbsp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					add_child(zbsp)
 
 		"permafrost_chasm":
 			# 1. Panoramic Pixel-Art Aurora Borealis & Starry Polar Night Skybox (eliminates empty navy void!)
@@ -1299,7 +1425,7 @@ func _build_legendary_actor() -> void:
 	boss_sprite_3d.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	boss_sprite_3d.centered = true
 	boss_sprite_3d.shaded = false
-	if biome_layout == "sky_pillar_summit" and (species_id.to_lower() in ["rayquaza", "quetzalquaza"]):
+	if biome_layout in ["sky_pillar_summit", "solar_amber_ziggurat"] and (species_id.to_lower() in ["rayquaza", "quetzalquaza"]):
 		_boss_base_pos.z = -2.55
 	if tex != null:
 		var max_d := maxf(float(tex.get_width()), float(tex.get_height()))
@@ -1436,6 +1562,11 @@ func _build_biome_particles() -> void:
 			pm.gravity = Vector3(1.8, 0.55, 0.0)
 			pm.initial_velocity_min = 0.8
 			pm.initial_velocity_max = 2.0
+		"solar_amber_ziggurat":
+			p_col = Color("#FFD454")
+			pm.gravity = Vector3(0.45, 0.95, 0.0)
+			pm.initial_velocity_min = 0.45
+			pm.initial_velocity_max = 1.25
 		"abyssal_sea_cave":
 			p_col = Color("#46ECFF")
 			pm.gravity = Vector3(0.0, 0.55, 0.0)
@@ -1647,14 +1778,14 @@ func _update_camera(delta: float) -> void:
 		camera.fov = _cinematic_cam_fov
 	else:
 		var focus := maxf(_approach_blend, _cutscene_focus_blend)
-		var base_pos := Vector3(0.0, 5.15, 11.35) if biome_layout == "ancient_columned_ruin" else (Vector3(0.0, 5.10, 11.45) if biome_layout == "sky_pillar_summit" else Vector3(0.0, 7.6, 11.4))
+		var base_pos := Vector3(0.0, 5.15, 11.35) if biome_layout == "ancient_columned_ruin" else (Vector3(0.0, 5.10, 11.45) if biome_layout in ["sky_pillar_summit", "solar_amber_ziggurat"] else Vector3(0.0, 7.6, 11.4))
 		# Tilt & pan slightly upward on the circular volcanic amphitheater during cutscene focus so the
 		# player stays cleanly below the dialogue box and Groudon + all 6 flaming braziers + lava cascades shine!
-		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else (Vector3(0.0, 4.70, 10.35) if biome_layout == "sky_pillar_summit" else Vector3(0.0, 5.1, 9.6))
+		var focus_pos := Vector3(0.0, 5.85, 10.65) if biome_layout == "volcanic_magma_cavern" else (Vector3(0.0, 4.70, 10.35) if biome_layout in ["sky_pillar_summit", "solar_amber_ziggurat"] else Vector3(0.0, 5.1, 9.6))
 		var tgt_pos := base_pos.lerp(focus_pos, focus)
 
-		var base_pitch := -17.2 if biome_layout == "ancient_columned_ruin" else (-18.2 if biome_layout == "sky_pillar_summit" else -31.0)
-		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else (-15.8 if biome_layout == "sky_pillar_summit" else -18.5)
+		var base_pitch := -17.2 if biome_layout == "ancient_columned_ruin" else (-18.2 if biome_layout in ["sky_pillar_summit", "solar_amber_ziggurat"] else -31.0)
+		var focus_pitch := -21.2 if biome_layout == "volcanic_magma_cavern" else (-15.8 if biome_layout in ["sky_pillar_summit", "solar_amber_ziggurat"] else -18.5)
 		var tgt_pitch := lerpf(base_pitch, focus_pitch, focus)
 
 		if delta > 0.0:

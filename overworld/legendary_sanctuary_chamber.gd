@@ -92,13 +92,25 @@ const CAVE_THEMES: Dictionary = {
 		"particle_gravity": Vector2(6.0, -12.0),
 		"arena_theme": "forest",
 	},
+	"solar_ziggurat": {
+		"title": "SOLAR-AMBER ZIGGURAT",
+		"biome_layout": "solar_amber_ziggurat",
+		"accent": Color(1.0, 0.74, 0.22),
+		"secondary": Color(0.24, 0.92, 0.74),
+		"floor_base": Color(0.17, 0.12, 0.14),
+		"floor_alt": Color(0.22, 0.15, 0.16),
+		"wall_base": Color(0.24, 0.16, 0.18),
+		"particle_color": Color(1.0, 0.84, 0.36, 0.86),
+		"particle_gravity": Vector2(6.0, -16.0),
+		"arena_theme": "ruins",
+	},
 }
 
 @export_group("Sanctuary Boss Configuration")
 @export var sanctuary_id: String = "sanctuary_distortion_spire"
 @export var legendary_species_id: String = "mewtwo"
 @export var boss_level: int = 75
-@export_enum("volcanic", "glacial", "abyssal", "storm_ruins", "astral_rift", "overgrown_shrine") var cave_theme: String = "astral_rift"
+@export_enum("volcanic", "glacial", "abyssal", "storm_ruins", "astral_rift", "overgrown_shrine", "solar_ziggurat") var cave_theme: String = "astral_rift"
 @export var biome_layout_override: String = ""
 @export var shrine_title_override: String = ""
 @export var entrance_style_override: String = ""
@@ -581,6 +593,8 @@ func trigger_sanctuary_encounter(interactor: OverworldPlayer = null, wait_for_di
 
 	var access := can_access_sanctuary()
 	if not bool(access["allowed"]):
+		if sanctuary_id.strip_edges().to_lower() == "shrine_quetzalquaza" and MissionManager != null and MissionManager.has_method("ensure_sun_plume_covenant_hint"):
+			MissionManager.ensure_sun_plume_covenant_hint()
 		if is_instance_valid(static_interactable) and static_interactable.has_method("_show_carved_bronze_inscription"):
 			var ins_t := str(encounter_data.get("sealed_inscription_title")) if encounter_data != null else "RELIC PEDESTAL SEALED"
 			var ins_b := str(encounter_data.call("get_resolved_sealed_inscription")) if encounter_data != null else str(access["reason"])

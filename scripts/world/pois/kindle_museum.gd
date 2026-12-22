@@ -105,6 +105,7 @@ func _ready() -> void:
 	if QuestManager != null and not QuestManager.is_quest_completed("side_kindle_museum_critters"):
 		if not QuestManager.is_quest_active("side_kindle_museum_critters"):
 			QuestManager.start_quest("side_kindle_museum_critters", false)
+	add_action_hint_bar("[E] ORIN / PLAQUE  ·  [Q/R] PLAQUES  ·  [F] CRITTERS  ·  [P] PEDESTAL  ·  [V] VOLO  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -975,6 +976,19 @@ func _unhandled_input(event: InputEvent) -> void:
 			inspect_side_story_plaque("echoes_of_the_accord")
 			get_viewport().set_input_as_handled()
 			return
+		elif kc == KEY_F:
+			get_viewport().set_input_as_handled()
+			var next_idx := -1
+			for ci in range(TOTAL_HIDDEN_CRITTERS):
+				if not found_critter_indices.has(ci):
+					next_idx = ci
+					break
+			if next_idx >= 0:
+				find_hidden_critter(next_idx)
+				show_bronze_dialogue("CAMOUFLAGED CRITTER", "[%d / %d FOUND]" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS], "Spotted a shy prehistoric critter hiding beside the fossil exhibit! (%d/%d found)" % [found_critter_indices.size(), TOTAL_HIDDEN_CRITTERS])
+			else:
+				show_bronze_dialogue("KINDLE MUSEUM EXHIBITS", "[ALL 12 CRITTERS FOUND]", "Every camouflaged prehistoric critter in the museum has been catalogued!")
+			return
 		elif kc == KEY_V:
 			if is_instance_valid(volo_sprite) and volo_sprite.visible:
 				interact_volo("", perform_scene_change or DisplayServer.get_name() != "headless")
@@ -1005,7 +1019,15 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif selected_plaque_index >= 0 and selected_plaque_index < trophy_plaques.size():
 			inspect_plaque(selected_plaque_index)
 		elif is_instance_valid(antiquarian_npc):
-			antiquarian_npc.interact(self, false)
+			if SideStoryManager != null and SideStoryManager.can_trigger_orin_museum_dispatch():
+				var dres := SideStoryManager.trigger_orin_museum_dispatch(true, false)
+				var orin_p := SideStoryManager.get_portrait_texture(SideStoryManager.STORY_ECHOES_ACCORD, "orin")
+				var dlgs: Array = dres.get("dialogue", []) as Array
+				if not dlgs.is_empty() and dlgs[0] is Dictionary:
+					var first_d: Dictionary = dlgs[0] as Dictionary
+					show_bronze_dialogue(str(first_d.get("speaker", "ARCHIVIST ORIN")), str(first_d.get("title_tag", "ECHOES OF THE ACCORD")), str(first_d.get("text", "Meet me at Obsidian Ossuary—the Chrono-Rift Archway is open!")), orin_p)
+			else:
+				antiquarian_npc.interact(self, false)
 		else:
 			open_relic_antiquarian_shop()
 		get_viewport().set_input_as_handled()

@@ -511,13 +511,19 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "CycadHerbRack", "drying_herb_rack", Vector2(648.0, 344.0))
 
 	_add_notice_board(zone, Vector2(364.0, 282.0), "Cycad Spire", "Spiral Canopy Skybridge Village • Trial VII",
-		"Pick up DNA Reversers on the East Suspended Lookout Deck to flip any fused creature's Head & Body!",
+		"Speak with Sun-Chronicler Itzel on the sunlit northern terrace to uncover Quetzalquaza's Solar-Amber Ziggurat!",
 		"Climb the NE Canopy Skybridge to challenge Warden Orin—Fire, Ice, and Flying pressure break his regen.",
 		"Cycad Spire's elders celebrate your Canopy Arena triumph! Drakeperch awaits to the south!",
 		"apex_trial_7_cleared",
-		PackedStringArray(["NE Canopy Arena", "NW Fuse Crucible", "Mother-Cycad Hub", "East Relic Deck", "Suspended Treehouses"]))
+		PackedStringArray(["Solar-Amber Ziggurat Gate", "NE Canopy Arena", "NW Fuse Crucible", "Mother-Cycad Hub", "East Relic Deck"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
 	_add_superboss_npc(zone, "SuperbossNNPC", "n", Vector2(560.0, 280.0))
+	# Dedicated Quetzalquaza Precinct (100% separate from Drakeperch's Rayquaza Sky-Spine Pillar!):
+	# Golden Sun-Plume Gate (NW sunlit clearing) + Sun-Chronicler Itzel (Center-West) + Ancient Sun-Dial Obelisk (NE clearing)
+	_add_legendary_shrine_portal(zone, "ShrinePortalQuetzalquaza", "shrine_quetzalquaza", "SOLAR-AMBER ZIGGURAT",
+		"res://overworld/sanctuaries/shrine_quetzalquaza.tscn", Vector2(332.0, 140.0), "", Color("#F8B838"), Color("#3CE8C0"))
+	_add_sun_plume_actor(zone, "SunChroniclerItzelNPC", "itzel", "Sun-Chronicler Itzel", Vector2(384.0, 148.0))
+	_add_sun_plume_actor(zone, "CycadSunDialObelisk", "sun_dial_obelisk", "Ancient Sun-Dial Obelisk", Vector2(474.0, 140.0))
 
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
@@ -581,14 +587,12 @@ static func _populate_rimwatch_camp(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "RimwatchCabinSmoke", "chimney_smoke", Vector2(656.0, 392.0))
 
 	_add_notice_board(zone, Vector2(342.0, 342.0), "Rimwatch Camp", "Horseshoe Crater-Rim Basecamp",
-		"Cook Apex Stew at the central Kindle Campfire before ascending the Battle Tower, Sky-Spine Caldera Altar, or Geyserwind Hall!",
-		"The northern ridge gate ascends to Geyserwind Hall, while the emerald Sky-Spine Caldera Altar on the east-north overlook beckons Quetzalquaza!",
+		"Cook Apex Stew at the central Kindle Campfire before ascending the Battle Tower or Geyserwind Hall!",
+		"The northern ridge gate ascends to Geyserwind Hall. Rumor has it Sun-Chronicler Itzel in Cycad Spire guards the ancient Solar-Amber Ziggurat!",
 		"Prime Sovereign honored! Battle Tower Master tiers and Fusion Archipelago ferries are open!",
 		"is_prime_sovereign",
-		PackedStringArray(["Battle Tower Summit", "Sky-Spine Caldera Altar (Quetzalquaza)", "West Tournament Tent", "East Med-Bay"]))
+		PackedStringArray(["Battle Tower Summit", "West Tournament Tent", "East Med-Bay", "Kindle Campfire Hub"]))
 	_add_sky_gliders(zone, "pterosaur", 2)
-	_add_legendary_shrine_portal(zone, "ShrinePortalQuetzalquaza", "shrine_quetzalquaza", "SKY-SPINE CALDERA ALTAR (QUETZALQUAZA)",
-		"res://overworld/sanctuaries/shrine_quetzalquaza.tscn", Vector2(284.0, 200.0), "", Color("#3CE894"), Color("#FFD648"))
 
 
 static func _populate_geyserwind_hall(zone: OverworldZone2D) -> void:
@@ -896,6 +900,25 @@ static func _add_superboss_npc(
 	sb.position = pos
 	zone.ysort_entities.add_child(sb)
 	return sb
+
+
+static func _add_sun_plume_actor(
+	zone: OverworldZone2D,
+	node_name: String,
+	role_kind: String,
+	disp_name: String,
+	pos: Vector2
+) -> SunPlumeCovenantInteractable:
+	var existing := zone.ysort_entities.get_node_or_null(node_name)
+	if existing is SunPlumeCovenantInteractable:
+		return existing as SunPlumeCovenantInteractable
+	var actor := SunPlumeCovenantInteractable.new()
+	actor.name = node_name
+	actor.role_kind = role_kind
+	actor.display_name = disp_name
+	actor.position = pos
+	zone.ysort_entities.add_child(actor)
+	return actor
 
 
 static func _add_sky_gliders(zone: OverworldZone2D, kind: String, count: int) -> SkyGliderAmbient:

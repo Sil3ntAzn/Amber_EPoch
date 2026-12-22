@@ -301,8 +301,9 @@ const ORIGINAL_LEGENDARIES: Array[Dictionary] = [
 	{
 		"id": "quetzalquaza", "sanctuary_id": "shrine_quetzalquaza", "species_id": "quetzalquaza",
 		"display_name": "Quetzalquaza", "classification": "original", "tier": "era_sovereign",
-		"landmark": "Rimwatch Sky-Spine Caldera Altar", "scene_path": "res://overworld/sanctuaries/shrine_quetzalquaza.tscn",
-		"biome_layout": "sky_pillar_summit", "cry_path": "res://assets/audio/cries/quetzalquaza.ogg",
+		"landmark": "Cycad Spire — Solar-Amber Ziggurat", "scene_path": "res://overworld/sanctuaries/shrine_quetzalquaza.tscn",
+		"biome_layout": "solar_amber_ziggurat", "shrine_title": "SOLAR-AMBER ZIGGURAT",
+		"required_key_item": "sun_plume_crest", "cry_path": "res://assets/audio/cries/quetzalquaza.ogg",
 		"battle_bgm": "bgm_battle_legendary_sky", "trophy_plaque_id": "plaque_orig_quetzalquaza",
 	},
 ]
@@ -317,6 +318,12 @@ static func get_shrine_spec(sanctuary_id: String, species_id: String = "") -> Di
 	for entry in OFFICIAL_SHRINES:
 		if str(entry.get("species_id", "")).to_lower() == sp:
 			return entry.duplicate(true)
+	for entry in ORIGINAL_LEGENDARIES:
+		var esid := str(entry.get("sanctuary_id", "")).to_lower()
+		var esp := str(entry.get("species_id", entry.get("id", ""))).to_lower()
+		if (not sid.is_empty() and esid == sid) or (not sp.is_empty() and esp == sp):
+			if not str(entry.get("shrine_title", "")).is_empty():
+				return entry.duplicate(true)
 	var orig := OriginalLegendariesDB.get_entry_by_shrine_id(sid)
 	if orig.is_empty() and not sp.is_empty():
 		orig = OriginalLegendariesDB.get_entry(sp)
@@ -375,6 +382,13 @@ static func get_biome_audio_defaults(biome_layout: String) -> Dictionary:
 				"shrine_bgm": "bgm_shrine_sky_pillar",
 				"battle_bgm": "bgm_battle_legendary_sky",
 				"floor_tex": "res://assets/tiles/legendary_shrines/floor_sky_pillar.png",
+			}
+		"solar_amber_ziggurat":
+			return {
+				"ambient_cue": "amb_summit_wind",
+				"shrine_bgm": "bgm_shrine_ancient_ruin",
+				"battle_bgm": "bgm_battle_legendary_sky",
+				"floor_tex": "res://assets/tiles/legendary_shrines/floor_solar_ziggurat.png",
 			}
 		"permafrost_chasm":
 			return {

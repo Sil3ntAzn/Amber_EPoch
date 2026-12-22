@@ -85,7 +85,7 @@
             "speaker": "RIVAL VEX",
             "title_tag": "RECEIVED LV.60 POIPOLE!",
             "portrait_key": "vex",
-            "text": "Take this Lv. 60 Poipole—Ginkgo's notes say it evolves once it masters Dragon Pulse. Brace yourself, though: something enormous just tore open the summit!"
+            "text": "Take this Lv. 60 Poipole—Prof. Von Valencius's notes say it evolves once it masters Dragon Pulse. Brace yourself, though: something enormous just tore open the summit!"
           }
         ],
         "guzzlord_summit": [
@@ -258,6 +258,118 @@
             "title_tag": "ACCORD LORE TABLET & +20 SHARDS",
             "portrait_key": "orin",
             "text": "I have inscribed the Final Accord Lore Tablet beside the archway—please accept these 20 Relic Shards! And if you visit Kindle Museum's East Wing, watch yourself: a sharp-eyed wanderer named Volo has been studying our Arceus Plates..."
+          }
+        ]
+      }
+    },
+    "sun_plume_covenant": {
+      "story_id": "sun_plume_covenant",
+      "title": "THE SUN-PLUME COVENANT",
+      "banner_title": "THE SUN-PLUME COVENANT",
+      "hub_scene": "res://scenes/overworld/cycad_spire.tscn",
+      "shrine_scene": "res://overworld/sanctuaries/shrine_quetzalquaza.tscn",
+      "required_key_item": "sun_plume_crest",
+      "boss_species_id": "quetzalquaza",
+      "boss_level": 78,
+      "completion_rewards": {
+        "relic_shards": 15,
+        "credits": 8000,
+        "item_id": "amber_heart",
+        "item_qty": 1,
+        "trophy_plaque_id": "plaque_side_sun_plume_covenant",
+        "trophy_plaque_title": "THE SUN-PLUME COVENANT — SOLAR ZIGGURAT KEEPER"
+      },
+      "portraits": {
+        "itzel": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png"
+      },
+      "steps": {
+        "0": {
+          "label": "UNSTARTED",
+          "objective": "Speak with Sun-Chronicler Itzel on Cycad Spire's sunlit northern terrace."
+        },
+        "1": {
+          "label": "ATTUNE THE SUN-DIAL",
+          "objective": "Align Cycad Spire's Ancient Sun-Dial Obelisk ([E]) to awaken the Sun-Plume Crest."
+        },
+        "2": {
+          "label": "ASCEND THE ZIGGURAT",
+          "objective": "Enter the Golden Sun-Plume Gate in Cycad Spire and offer the Sun-Plume Crest to Quetzalquaza atop the Solar-Amber Ziggurat!"
+        },
+        "3": {
+          "label": "REPORT TO ITZEL",
+          "objective": "Return to Sun-Chronicler Itzel in Cycad Spire to record the fulfilled Sun-Plume Covenant."
+        },
+        "4": {
+          "label": "COMPLETE",
+          "objective": "The Sun-Plume Covenant shines anew! (+15 Relic Shards, ₽8,000, Amber Heart & Museum Plaque)"
+        }
+      },
+      "dialogues": {
+        "itzel_intro": [
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "CYCAD SPIRE · SUN-PLUME KEEPER",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "Ah—warm amber sunlight favors your footsteps, young scout! Many travelers mistake our Canopy myths for Drakeperch's storm-dragon Rayquaza, yet our skies remember an older sovereign."
+          },
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "LEGEND OF QUETZALQUAZA",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "Long before the Accord Rings were forged, when volcanic ash nearly choked the Cretaceous canopy, the Feathered Sun-Sovereign QUETZALQUAZA parted the soot with golden-emerald plumes and nested atop the Solar-Amber Ziggurat."
+          },
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "NEW SIDE STORY · THE SUN-PLUME COVENANT",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "The Golden Sun-Plume Gate beside me leads straight to its stepped pyramid above the clouds—but its Sun-Calendar Altar sleeps until you attune the Ancient Sun-Dial Obelisk just east of here!"
+          }
+        ],
+        "obelisk_attuned": [
+          {
+            "speaker": "ANCIENT SUN-DIAL OBELISK",
+            "title_tag": "SOLAR RESONANCE ALIGNED",
+            "text": "CHIME—CHIME—CHIME!! Three concentric obsidian rings lock into solar noon, bathing Cycad Spire's terrace in molten amber light!"
+          },
+          {
+            "speaker": "ANCIENT SUN-DIAL OBELISK",
+            "title_tag": "OBTAINED KEY ITEM · SUN-PLUME CREST",
+            "text": "A gleaming hammered-gold medallion inlaid with quetzal jade feathers rises from the stone socket—you received the SUN-PLUME CREST! Step through the Golden Sun-Plume Gate to face Quetzalquaza!"
+          }
+        ],
+        "itzel_completion": [
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "SUN-PLUME COVENANT FULFILLED",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "I felt the warm Cretaceous downdraft all the way from the Mother-Cycad! Quetzalquaza answered your Sun-Plume Crest atop the Solar-Amber Ziggurat!"
+          },
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "+15 SHARDS · ₽8,000 · AMBER HEART",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "Please accept our temple's blessing—15 Relic Shards, ₽8,000, and a sacred Amber Heart! I have already sent word to Kindle Museum to mount your Sun-Plume Covenant plaque in the Trophy Wing."
+          }
+        ],
+        "itzel_completion_shiny": [
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "ECLIPSE-PLUME SHINY SOVEREIGN!",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "By the First Sun—your Quetzalquaza bears Obsidian-Gold Eclipse Plumes!! Our oldest stone codices spoke of that shimmering golden silhouette only once every thousand solstices!"
+          },
+          {
+            "speaker": "SUN-CHRONICLER ITZEL",
+            "title_tag": "+15 SHARDS · ₽8,000 · AMBER HEART",
+            "portrait_key": "itzel",
+            "portrait": "sun_chronicler_itzel",
+            "text": "Accept our highest temple tribute—15 Relic Shards, ₽8,000, and a sacred Amber Heart! Your Eclipse-Plume Covenant plaque will shine forever inside Kindle Museum's Trophy Wing."
           }
         ]
       }

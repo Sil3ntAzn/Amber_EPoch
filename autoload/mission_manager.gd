@@ -15,6 +15,7 @@ signal milestone_unlocked(threshold: int, reward_summary: String)
 const MISSION_PALEO_BIKE: String = "mission_paleo_bike"
 const MISSION_WAKE_CHONK: String = "mission_wake_chonk"
 const MISSION_SPIRITOMB_CAIRN: String = "mission_spiritomb_cairn"
+const MISSION_SUN_PLUME: String = "mission_sun_plume_covenant"
 
 const HONEY_TREE_EXCLUSIVES: PackedStringArray = [
 	"amberglow", "nectaraptor", "resinmaw", "cycadwing", "gildodon",
@@ -117,6 +118,42 @@ const MISSION_CATALOG: Dictionary = {
 		"reward_items": { "amber_heart": 1 },
 		"reward_label": "₽2,500 + 1x Amber Heart",
 	},
+	"strata_survey": {
+		"id": "strata_survey",
+		"title": "Basin Strata Survey",
+		"category": "RESEARCH",
+		"description": "Capture 3 wild creatures across any Kindle Isles habitat to expand Prof. Von Valencius's field census.",
+		"hint": "HINT: Catch any 3 wild Pokémon or dinosaurs across Triassic, Jurassic, or Cretaceous routes.",
+		"progress_label": "Species Logged",
+		"target": 3,
+		"reward_credits": 1800,
+		"reward_items": { "great_orb": 3 },
+		"reward_label": "₽1,800 + 3x Great Ball",
+	},
+	"relic_excavator": {
+		"id": "relic_excavator",
+		"title": "Fossil Restoration",
+		"category": "RESEARCH",
+		"description": "Revive any Ancient Fossil specimen at Prof. Von Valencius's Paleo-Research Lab.",
+		"hint": "HINT: Bring any fossil found in caverns or ruins to Basalt Haven's Lab to restore it.",
+		"progress_label": "Fossil Restored",
+		"target": 1,
+		"reward_credits": 2000,
+		"reward_items": { "ultra_orb": 2 },
+		"reward_label": "₽2,000 + 2x Ultra Ball",
+	},
+	"apex_sparring": {
+		"id": "apex_sparring",
+		"title": "Circuit Field Duel",
+		"category": "BOUNTY",
+		"description": "Win 2 Trainer, Syndicate, or Warden battles anywhere across the Kindle Isles.",
+		"hint": "HINT: Challenge route scouts, Obsidian Syndicate raiders, or Arena trainers.",
+		"progress_label": "Duels Won",
+		"target": 2,
+		"reward_credits": 2200,
+		"reward_items": { "hyper_potion": 2 },
+		"reward_label": "₽2,200 + 2x Hyper Potion",
+	},
 
 	# --- 5. Story / Wheelworks & Encounter Hint Quests ---
 	"mission_paleo_bike": {
@@ -125,10 +162,10 @@ const MISSION_CATALOG: Dictionary = {
 		"category": "STORY QUEST",
 		"story_quest": true,
 		"description": "Visit Master Cog's Basalt Wheelworks in Fernhollow to inspect the Amber-Drive Paleo-Bike.",
-		"hint": "HINT: Enter Basalt Wheelworks in Fernhollow, speak with Master Cog, chase the Team Talon Grunts in east Fernhollow, and return the bike!",
+		"hint": "HINT: Enter Basalt Wheelworks in Fernhollow, speak with Master Cog, chase the Obsidian Syndicate Grunts in east Fernhollow, and return the bike!",
 		"stages": [
 			"Visit Master Cog's Basalt Wheelworks in Fernhollow.",
-			"Corner the Team Talon Grunts at Fernhollow's east plaza and recover the stolen Paleo-Bike!",
+			"Corner the Obsidian Syndicate Grunts at Fernhollow's east plaza and recover the stolen Paleo-Bike!",
 			"Return the recovered Paleo-Bike to Master Cog at Basalt Wheelworks to claim your reward.",
 		],
 		"progress_label": "Quest Stage",
@@ -171,6 +208,24 @@ const MISSION_CATALOG: Dictionary = {
 		"reward_items": {},
 		"reward_label": "Awakens Static Lv. 50 Spiritomb",
 	},
+	"mission_sun_plume_covenant": {
+		"id": "mission_sun_plume_covenant",
+		"title": "The Sun-Plume Covenant",
+		"category": "SIDE STORY",
+		"story_quest": true,
+		"description": "Uncover Quetzalquaza's ancient Solar-Amber Ziggurat perched above Cycad Spire.",
+		"hint": "HINT: Speak with Sun-Chronicler Itzel on Cycad Spire's sunlit north terrace, attune the Ancient Sun-Dial Obelisk for the SUN-PLUME CREST, and ascend the Golden Sun-Plume Gate!",
+		"stages": [
+			"Speak with Sun-Chronicler Itzel and attune Cycad Spire's Ancient Sun-Dial Obelisk ([E]) to awaken the SUN-PLUME CREST.",
+			"Enter Cycad Spire's Golden Sun-Plume Gate and offer the SUN-PLUME CREST to Quetzalquaza atop the Solar-Amber Ziggurat!",
+			"Return to Sun-Chronicler Itzel in Cycad Spire to claim your temple tribute and museum plaque.",
+		],
+		"progress_label": "Step",
+		"target": 3,
+		"reward_credits": 8000,
+		"reward_items": { "amber_heart": 1 },
+		"reward_label": "+15 Relic Shards, ₽8,000, Amber Heart & Museum Plaque",
+	},
 }
 
 const MISSION_ORDER: Array[String] = [
@@ -181,6 +236,9 @@ const MISSION_ORDER: Array[String] = [
 	"route1_disruption",
 	"lounge_exhibition",
 	"ancient_infusion",
+	"strata_survey",
+	"relic_excavator",
+	"apex_sparring",
 ]
 
 const MILESTONE_REWARDS: Array[Dictionary] = [
@@ -327,13 +385,24 @@ func get_total_completed_count() -> int:
 
 
 func get_available_missions() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
+	## Fresh Guild contracts list first, followed by repeatable Guild contracts so players can
+	## smoothly reach ALL Guild Milestones (3, 6, 10, 15, and 25 Prismatic Amber Charm)!
+	var fresh: Array[Dictionary] = []
+	var repeatable: Array[Dictionary] = []
 	for mid in MISSION_ORDER:
-		if not is_mission_active(mid) and not is_mission_ready(mid) and not is_mission_completed(mid):
-			var def := get_mission_def(mid)
-			if not bool(def.get("story_quest", false)):
-				out.append(def)
-	return out
+		if is_mission_active(mid) or is_mission_ready(mid):
+			continue
+		var def := get_mission_def(mid)
+		if bool(def.get("story_quest", false)):
+			continue
+		if is_mission_completed(mid):
+			def["is_repeatable_contract"] = true
+			def["category"] = "REPEATABLE"
+			repeatable.append(def)
+		else:
+			fresh.append(def)
+	fresh.append_array(repeatable)
+	return fresh
 
 
 func _apply_stage_description(d: Dictionary, cur_stage: int) -> Dictionary:
@@ -524,6 +593,7 @@ func complete_chonk_hint_mission(auto_save: bool = false) -> bool:
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 2
+	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
 	mission_progress_updated.emit(key, 2, 2)
 	mission_completed.emit(key, "Chonk 2.0 Awakened!")
 	if auto_save and GameState != null:
@@ -580,8 +650,76 @@ func complete_spiritomb_hint_mission(auto_save: bool = false) -> bool:
 	if not (m["completed_ids"] as Array).has(key):
 		(m["completed_ids"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 2
+	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
 	mission_progress_updated.emit(key, 2, 2)
 	mission_completed.emit(key, "Hallowed Cairn Awakened!")
+	if auto_save and GameState != null:
+		GameState.save_game()
+	return true
+
+
+func ensure_sun_plume_covenant_hint(auto_save: bool = false) -> Dictionary:
+	var key := MISSION_SUN_PLUME
+	if is_mission_completed(key):
+		return { "ok": false, "reason": "already_completed" }
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var rdy: Array = m["ready_to_turn_in"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	var sp_step := SideStoryManager.get_step("sun_plume_covenant") if SideStoryManager != null else 0
+	var stage_val := clampi(maxi(0, sp_step - 1), 0, 2)
+	if not act.has(key) and not rdy.has(key):
+		act.append(key)
+		prog[key] = stage_val
+		mission_accepted.emit(key)
+		mission_progress_updated.emit(key, stage_val, 3)
+	sync_sun_plume_covenant_progress(auto_save)
+	return { "ok": true, "mission_id": key, "stage": int(prog.get(key, stage_val)) }
+
+
+func sync_sun_plume_covenant_progress(auto_save: bool = false) -> void:
+	var key := MISSION_SUN_PLUME
+	if is_mission_completed(key):
+		return
+	var m := _ensure_missions_dict()
+	var act: Array = m["active"] as Array
+	var rdy: Array = m["ready_to_turn_in"] as Array
+	var prog: Dictionary = m["progress"] as Dictionary
+	var sp_step := SideStoryManager.get_step("sun_plume_covenant") if SideStoryManager != null else 0
+	if sp_step >= 4:
+		complete_sun_plume_covenant_mission(auto_save)
+		return
+	if sp_step >= 3:
+		act.erase(key)
+		if not rdy.has(key):
+			rdy.append(key)
+		prog[key] = 2
+		mission_progress_updated.emit(key, 2, 3)
+		mission_ready_to_turn_in.emit(key)
+	elif sp_step >= 1:
+		if not act.has(key) and not rdy.has(key):
+			act.append(key)
+			mission_accepted.emit(key)
+		var st := 1 if sp_step >= 2 else 0
+		prog[key] = st
+		mission_progress_updated.emit(key, st, 3)
+	if auto_save and GameState != null:
+		GameState.save_game()
+
+
+func complete_sun_plume_covenant_mission(auto_save: bool = false) -> bool:
+	var key := MISSION_SUN_PLUME
+	if is_mission_completed(key):
+		return false
+	var m := _ensure_missions_dict()
+	(m["active"] as Array).erase(key)
+	(m["ready_to_turn_in"] as Array).erase(key)
+	if not (m["completed_ids"] as Array).has(key):
+		(m["completed_ids"] as Array).append(key)
+	(m["progress"] as Dictionary)[key] = 3
+	m["total_completed_count"] = int(m.get("total_completed_count", 0)) + 1
+	mission_progress_updated.emit(key, 3, 3)
+	mission_completed.emit(key, "+15 Relic Shards, ₽8,000, Amber Heart & Museum Plaque")
 	if auto_save and GameState != null:
 		GameState.save_game()
 	return true
@@ -610,15 +748,17 @@ func accept_mission(mission_id: String, auto_save: bool = false) -> Dictionary:
 	var key := mission_id.strip_edges().to_lower()
 	if not MISSION_CATALOG.has(key):
 		return { "ok": false, "reason": "unknown_mission" }
-	if is_mission_active(key) or is_mission_ready(key) or is_mission_completed(key):
+	var def := get_mission_def(key)
+	if is_mission_active(key) or is_mission_ready(key):
 		return { "ok": false, "reason": "already_tracked" }
+	if is_mission_completed(key) and bool(def.get("story_quest", false)):
+		return { "ok": false, "reason": "already_completed" }
 
 	var m := _ensure_missions_dict()
 	(m["active"] as Array).append(key)
 	(m["progress"] as Dictionary)[key] = 0
 	mission_accepted.emit(key)
 
-	var def := get_mission_def(key)
 	_show_mission_toast("MISSION ACCEPTED: %s" % str(def["title"]).to_upper(), str(def["description"]), Color("#FFB020"))
 
 	# Auto-check "show the Clerk" species requirement immediately on accept!
@@ -821,6 +961,7 @@ func _on_botany_item_crafted(item_id: String, quantity: int) -> void:
 
 func _on_creature_caught(creature: Dictionary, _destination: String) -> void:
 	var sid := str(creature.get("species_id", "")).strip_edges().to_lower()
+	record_progress("strata_survey", 1, true)
 	if HONEY_TREE_EXCLUSIVES.has(sid):
 		record_progress("golden_bark_hunter", 1, true)
 	if WEATHER_EXCLUSIVES.has(sid):
@@ -843,71 +984,84 @@ func _on_battle_completed_detail(outcome: String, battle_context: Dictionary) ->
 		return
 	var zone_id := str(battle_context.get("zone_id", GameState.current_zone_id if GameState != null else "")).strip_edges().to_lower()
 	var hab_id := str(battle_context.get("habitat_id", "")).strip_edges().to_lower()
-	var enemy_sp := str(battle_context.get("species_id", "")).strip_edges().to_lower()
-	if (zone_id == "route_1" or hab_id == "cycad_trail") and str(battle_context.get("mode", "wild")) == "wild":
+	var enemy_sp := str(battle_context.get("species_id", battle_context.get("enemy_species_id", ""))).strip_edges().to_lower()
+	if enemy_sp.is_empty() and battle_context.get("encounter") is Dictionary:
+		enemy_sp = str((battle_context["encounter"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
+	if enemy_sp.is_empty() and battle_context.get("enemy_creature") is Dictionary:
+		enemy_sp = str((battle_context["enemy_creature"] as Dictionary).get("species_id", "")).strip_edges().to_lower()
+	if (zone_id == "route_1" or zone_id == "route_1_triassic_basin" or hab_id == "cycad_trail") and str(battle_context.get("mode", "wild")) == "wild":
 		if enemy_sp in ["velorix", "kindlony", "pyroraptor", "voltraptor", "nectaraptor"] or bool(battle_context.get("is_rogue_raptor", false)):
 			record_progress("route1_disruption", 1, true)
+	if bool(battle_context.get("is_trainer_battle", false)) or str(battle_context.get("mode", "")) == "trainer":
+		record_progress("apex_sparring", 1, true)
 	if bool(battle_context.get("is_lounge_challenger", false)) and bool(battle_context.get("is_doubles", false)):
 		record_progress("lounge_exhibition", 1, true)
 
 
 func _on_fossil_revived(_fossil_item_id: String, creature: Dictionary, _destination: String) -> void:
+	record_progress("relic_excavator", 1, true)
 	var relic := str(creature.get("held_item", creature.get("revival_relic", ""))).strip_edges().to_lower()
 	if not relic.is_empty():
 		record_progress("ancient_infusion", 1, true)
 
 
 # ==============================================================================
-# Non-Intrusive Auto-Fading Toast Notification (amber_hd2d_theme.tres)
+# Non-Intrusive Auto-Fading Carved-Bronze 9-Slice Toast (0 StyleBoxFlat!)
 # ==============================================================================
 
 func _show_mission_toast(title_txt: String, sub_txt: String, accent: Color = Color("#FFB020")) -> void:
 	if not is_inside_tree() or DisplayServer.get_name() == "headless":
 		return
-	if is_instance_valid(_toast_layer):
-		_toast_layer.queue_free()
+	dismiss_active_toast()
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.has_method("dismiss_syndicate_story_banner"):
+		SyndicateStoryDirector.dismiss_syndicate_story_banner()
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
+	if QuestManager != null and QuestManager.has_method("dismiss_quest_toast"):
+		QuestManager.dismiss_quest_toast()
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	EpochMedalManager.dismiss_active_toast()
+
 	_toast_layer = CanvasLayer.new()
 	_toast_layer.name = "MissionProgressToastLayer"
 	_toast_layer.layer = 72
 	add_child(_toast_layer)
 
 	var panel := PanelContainer.new()
+	panel.name = "MissionProgressToastPanel"
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if ResourceLoader.exists("res://ui/amber_hd2d_theme.tres"):
-		panel.theme = ResourceLoader.load("res://ui/amber_hd2d_theme.tres") as Theme
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.12, 0.90)
-	sb.border_width_left = 3
-	sb.border_width_top = 1
-	sb.border_width_right = 1
-	sb.border_width_bottom = 1
-	sb.border_color = accent
-	sb.content_margin_left = 8.0
-	sb.content_margin_right = 8.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 6.0, 10.0, 6.0))
 
 	var vb := VBoxContainer.new()
 	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vb.add_theme_constant_override("separation", 1)
+	vb.add_theme_constant_override("separation", 2)
 	panel.add_child(vb)
 
+	var fnt := MesozoicUIStyle.get_pixel_font()
 	var tl := Label.new()
-	tl.text = title_txt
+	tl.text = title_txt.to_upper()
 	tl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tl.add_theme_font_override("font", ZoneBannerRibbon.get_title_font())
-	tl.add_theme_font_size_override("font_size", 10)
+	tl.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	tl.add_theme_font_size_override("font_size", 6)
 	tl.add_theme_color_override("font_color", accent.lightened(0.18))
+	tl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+	tl.add_theme_constant_override("shadow_offset_x", 1)
+	tl.add_theme_constant_override("shadow_offset_y", 1)
 	vb.add_child(tl)
 
 	var sl := Label.new()
 	sl.text = sub_txt
+	sl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	sl.custom_minimum_size = Vector2(162.0, 0.0)
 	sl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sl.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
-	sl.add_theme_font_size_override("font_size", 8)
+	sl.add_theme_font_override("font", fnt)
+	sl.add_theme_font_size_override("font_size", 5)
 	sl.add_theme_color_override("font_color", Color("#F5EFE6"))
+	sl.add_theme_color_override("font_shadow_color", Color("#090A0E"))
+	sl.add_theme_constant_override("shadow_offset_x", 1)
+	sl.add_theme_constant_override("shadow_offset_y", 1)
 	vb.add_child(sl)
 
 	_toast_layer.add_child(panel)
@@ -918,4 +1072,4 @@ func _show_mission_toast(title_txt: String, sub_txt: String, accent: Color = Col
 	tw.tween_property(panel, "modulate:a", 1.0, 0.22)
 	tw.tween_interval(2.6)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.40)
-	tw.tween_callback(_toast_layer.queue_free)
+	tw.tween_callback(dismiss_active_toast)

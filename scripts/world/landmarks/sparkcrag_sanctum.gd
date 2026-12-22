@@ -27,9 +27,20 @@ func _ready() -> void:
 	if GameState != null and not GameState.homage_event_resolved.is_connected(_on_homage_resolved):
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_ruin_volcarona()
-	add_action_hint_bar("[E / V] ANCIENT VOLCARONA  ·  [ESC] EXIT TO SPARKCRAG")
+	_refresh_sanctum_hint_bar()
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
+
+
+func _refresh_sanctum_hint_bar() -> void:
+	var act1_ready := SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0 and (GameState == null or GameState.main_story_act <= 1)
+	if act1_ready:
+		if not get_undefeated_raid_grunt_ids().is_empty():
+			add_action_hint_bar("[E] BATTLE SYNDICATE GRUNTS  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
+		else:
+			add_action_hint_bar("[E] CONFRONT ADMIN PETRA  ·  [V] ANCIENT VOLCARONA  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E / V] ANCIENT VOLCARONA  ·  [ESC] EXIT TO SPARKCRAG")
 
 
 func _exit_tree() -> void:
@@ -309,6 +320,15 @@ func _unhandled_input(event: InputEvent) -> void:
 	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
 	if is_interact and not get_undefeated_raid_grunt_ids().is_empty():
 		super._unhandled_input(event)
+		_refresh_sanctum_hint_bar()
+		return
+	if is_interact and not is_volc_key and SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() == 0 and (GameState == null or GameState.main_story_act <= 1):
+		get_viewport().set_input_as_handled()
+		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		var sres := await trigger_syndicate_sparkcrag_siphon({ "fast_mode": DisplayServer.get_name() == "headless" })
+		if bool(sres.get("ok", false)) and sres.get("battle_context") is Dictionary:
+			launch_landmark_battle(sres["battle_context"] as Dictionary, live_sc)
+		_refresh_sanctum_hint_bar()
 		return
 	if is_volc_key or is_interact:
 		get_viewport().set_input_as_handled()

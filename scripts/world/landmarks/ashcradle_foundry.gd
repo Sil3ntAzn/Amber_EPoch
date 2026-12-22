@@ -22,13 +22,28 @@ var _admin_sera_sprite: Sprite3D = null
 func _ready() -> void:
 	landmark_id = "ashcradle_foundry"
 	landmark_title = "ASHCRADLE GEOTHERMAL FOUNDRY"
-	landmark_subtitle = "TEAM TALON MAGMA STRONGHOLD"
+	landmark_subtitle = "OBSIDIAN SYNDICATE MAGMA STRONGHOLD"
 	super._ready()
 	if QuestManager != null:
 		apexes_rescued = bool(QuestManager.get_poi_flag("ashcradle_apexes_rescued", false))
 		if not apexes_rescued and not QuestManager.is_quest_completed("msq_act2_ashcradle_foundry"):
 			if not QuestManager.is_quest_active("msq_act2_ashcradle_foundry"):
 				QuestManager.start_quest("msq_act2_ashcradle_foundry", false)
+	_refresh_foundry_hint_bar()
+
+
+func _refresh_foundry_hint_bar() -> void:
+	var open_b := get_disabled_barrier_count()
+	if not get_undefeated_raid_grunt_ids().is_empty():
+		add_action_hint_bar("[E] BATTLE FOUNDRY GRUNTS  ·  [T] LOOT  ·  [ESC] EXIT")
+	elif open_b < laser_barriers.size():
+		add_action_hint_bar("[E] VENT PRESSURE VALVE (%d/2 GRIDS)  ·  [T] LOOT  ·  [ESC] EXIT" % open_b)
+	elif SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 2:
+		add_action_hint_bar("[E] CONFRONT KAEL & ADMIN PETRA  ·  [T] LOOT  ·  [ESC] EXIT")
+	elif not apexes_rescued:
+		add_action_hint_bar("[E] RESCUE CAPTURED APEXES  ·  [T] LOOT  ·  [ESC] EXIT")
+	else:
+		add_action_hint_bar("[E] INSPECT CONTAINMENT BAY  ·  [T] LOOT  ·  [ESC] EXIT")
 
 
 func _get_default_camera_pose() -> Dictionary:
@@ -184,7 +199,7 @@ func get_disabled_barrier_count() -> int:
 	return n
 
 
-func trigger_admin_sera_rescue_battle() -> Dictionary:
+func trigger_admin_sera_rescue_battle(do_scene_change: bool = false) -> Dictionary:
 	show_bronze_dialogue(
 		"ADMIN SERA",
 		"[APEX CONTAINMENT BAY]",
@@ -194,7 +209,7 @@ func trigger_admin_sera_rescue_battle() -> Dictionary:
 		"mode": "trainer",
 		"is_trainer_battle": true,
 		"trainer_id": "talon_admin_sera_foundry",
-		"trainer_name": "Team Talon Admin Sera",
+		"trainer_name": "Obsidian Syndicate Admin Sera",
 		"arena_theme": "volcanic_cavern",
 		"arena_hazard_preset": "caldera_vents",
 		"battle_bgm": "battle_syndicate",
@@ -206,7 +221,7 @@ func trigger_admin_sera_rescue_battle() -> Dictionary:
 		"landmark_id": landmark_id,
 	}
 	apex_rescue_battle_started.emit(bctx.duplicate(true))
-	return launch_landmark_battle(bctx, false)
+	return launch_landmark_battle(bctx, do_scene_change)
 
 
 func complete_apex_rescue() -> Dictionary:
@@ -215,5 +230,55 @@ func complete_apex_rescue() -> Dictionary:
 		QuestManager.set_poi_flag("ashcradle_apexes_rescued", true)
 		var res := QuestManager.complete_quest("msq_act2_ashcradle_foundry", true)
 		QuestManager.set_main_story_act(3, false)
+		_refresh_foundry_hint_bar()
 		return res
+	_refresh_foundry_hint_bar()
 	return { "ok": true }
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_dialogue_layer):
+		super._unhandled_input(event)
+		return
+	if input_locked or is_instance_valid(_modal_layer):
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		return_to_overworld_zone("res://scenes/overworld/ashcradle.tscn")
+		return
+	if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_T:
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(tm_capsule) and not tm_capsule.is_collected:
+			tm_capsule.collect(true)
+		elif is_instance_valid(relic_chest) and not relic_chest.is_collected:
+			relic_chest.collect(true)
+		else:
+			show_bronze_dialogue("ASHCRADLE FOUNDRY", "[TREASURE CLEARED]", "Both TM22 Heat Wave and the Charred Relic Chest have been collected.")
+		return
+	var is_interact := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact")) or (event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo and (event as InputEventKey).keycode == KEY_E)
+	if is_interact:
+		get_viewport().set_input_as_handled()
+		var live_sc := perform_scene_change or DisplayServer.get_name() != "headless"
+		if not get_undefeated_raid_grunt_ids().is_empty():
+			challenge_raid_grunt("", live_sc)
+			_refresh_foundry_hint_bar()
+			return
+		for i in range(pressure_valves.size()):
+			if is_instance_valid(pressure_valves[i]) and not pressure_valves[i].is_depressurized:
+				toggle_valve_by_index(i, DisplayServer.get_name() == "headless")
+				_refresh_foundry_hint_bar()
+				return
+		if SyndicateStoryDirector != null and SyndicateStoryDirector.get_step() < 2:
+			var fres := await trigger_syndicate_foundry_encounter({ "fast_mode": DisplayServer.get_name() == "headless" })
+			if bool(fres.get("ok", false)) and fres.get("battle_context") is Dictionary:
+				launch_landmark_battle(fres["battle_context"] as Dictionary, live_sc)
+			_refresh_foundry_hint_bar()
+			return
+		if not apexes_rescued:
+			trigger_admin_sera_rescue_battle(live_sc)
+			if not live_sc:
+				complete_apex_rescue()
+			return
+		show_bronze_dialogue("APEX CONTAINMENT BAY", "[APEXES FREED]", "All captured Kindle Isles Apexes have been safely returned to the volcanic wilds.")

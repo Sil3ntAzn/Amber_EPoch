@@ -17,7 +17,9 @@ const REQUIRED_CORE_NPCS: Array[String] = [
 const KNOWN_SYSTEM_FLAGS: Array[String] = [
 	"act2_ash_squall_triggered",
 	"act3_caldera_cleared",
-	"has_shiny_charm"
+	"has_shiny_charm",
+	"defeated_prehistoric_joey",
+	"defeated_suspicious_rock",
 ]
 
 const PLACEHOLDER_PATTERNS: Array[String] = [

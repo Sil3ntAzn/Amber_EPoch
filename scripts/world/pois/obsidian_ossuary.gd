@@ -64,7 +64,7 @@ func _ready() -> void:
 		GameState.homage_event_resolved.connect(_on_homage_resolved)
 	refresh_hallowed_cairn()
 	var rift_ready := is_instance_valid(chrono_rift_archway) and chrono_rift_archway.visible
-	var hint_str := "[E] HALLOWED CAIRN  ·  [R] CHRONO-RIFT  ·  [H] HEIRLOOM  ·  [M] MEMORIAL  ·  [ESC] EXIT" if rift_ready else "[E] HALLOWED CAIRN  ·  [H] HEIRLOOM/PHANTOM  ·  [M] MEMORIAL  ·  [ESC] EXIT"
+	var hint_str := "[E] CAIRN  ·  [R] CHRONO-RIFT  ·  [O] ORIN CALIBRATE  ·  [H] HEIRLOOM  ·  [M] MEMORIAL  ·  [ESC] EXIT" if rift_ready else "[E] CAIRN  ·  [O] ORIN  ·  [H] HEIRLOOM/PHANTOM  ·  [M] MEMORIAL  ·  [ESC] EXIT"
 	add_action_hint_bar(hint_str)
 	if auto_trigger_roamer_cutscene:
 		call_deferred("_try_auto_roamer_cutscene")
@@ -946,6 +946,17 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif kc == KEY_M:
 			get_viewport().set_input_as_handled()
 			open_memorial_plaque_modal()
+			return
+		elif kc == KEY_O:
+			get_viewport().set_input_as_handled()
+			if SideStoryManager != null and SideStoryManager.is_accord_lore_tablet_unlocked():
+				inspect_accord_lore_tablet()
+			elif SideStoryManager != null and not SideStoryManager.get_next_calibratable_tier().is_empty():
+				run_orin_tier_calibration("", false)
+			elif SideStoryManager != null and SideStoryManager.get_step(SideStoryManager.STORY_ECHOES_ACCORD) == 0:
+				show_bronze_dialogue("ARCHIVIST ORIN", "[ECHOES OF THE ACCORD]", "Earn at least 1 Accord Fusion Seal and speak with Archivist Orin at Kindle Museum to awaken the Chrono-Rift Archway!")
+			else:
+				show_bronze_dialogue("ARCHIVIST ORIN", "[COSMIC & CROWN READY]", "All three harmonics are calibrated! Step through the Chrono-Rift Archway ([R]) and quell Eternatus in the Cosmic & Crown tier!")
 			return
 		elif kc == KEY_H:
 			get_viewport().set_input_as_handled()

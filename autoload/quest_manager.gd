@@ -33,10 +33,10 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 1,
 		"landmark_id": "basalt_haven_fuse_crucible",
 		"scene_path": "res://scenes/landmarks/BasaltHaven_FuseCrucible.tscn",
-		"summary": "Defend Prof. Von Valencius's Fuse Crucible from Team Talon's raid and stabilize the first Fusion Anomaly alongside Rival Vex.",
+		"summary": "Defend Prof. Von Valencius's Fuse Crucible from the Obsidian Syndicate's raid and stabilize the first Fusion Anomaly alongside Rival Vex.",
 		"objectives": [
-			"Intercept Team Talon Grunts attempting to steal the Ancient Spark Core.",
-			"Team up with Rival Vex (Stage 1/2) to drive back Talon's vanguard.",
+			"Intercept Obsidian Syndicate Grunts attempting to steal the Ancient Spark Core.",
+			"Team up with Rival Vex (Stage 1/2) to drive back the Syndicate vanguard.",
 			"Contain the unleashed Fusion Anomaly (Stage 2/2) with Rival Vex.",
 		],
 		"target_count": 3,
@@ -52,10 +52,10 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 1,
 		"landmark_id": "sparkcrag_caverns",
 		"scene_path": "res://scenes/landmarks/SparkcragCaverns.tscn",
-		"summary": "Guide floating magnetized amber boulders along crystal rails to bridge the chasm and shut down Team Talon's illegal excavation rig.",
+		"summary": "Guide floating magnetized amber boulders along crystal rails to bridge the chasm and shut down the Obsidian Syndicate's illegal excavation rig.",
 		"objectives": [
 			"Slide the 3 Magnetized Amber Boulders into their chasm bridge sockets.",
-			"Cross the crystal bridge and defeat Admin Korr at Talon's Excavation Rig.",
+			"Cross the crystal bridge and defeat Admin Korr at the Syndicate's Excavation Rig.",
 		],
 		"target_count": 2,
 		"reward_credits": 2600,
@@ -88,7 +88,7 @@ const QUEST_CATALOG_DEFS: Array[Dictionary] = [
 		"act_number": 2,
 		"landmark_id": "ashcradle_foundry",
 		"scene_path": "res://scenes/landmarks/AshcradleFoundry.tscn",
-		"summary": "Infiltrate Team Talon's geothermal stronghold, shut off magma pressure valves and amber laser barriers, and free the captured Apexes.",
+		"summary": "Infiltrate the Obsidian Syndicate's geothermal stronghold, shut off magma pressure valves and amber laser barriers, and free the captured Apexes.",
 		"objectives": [
 			"Toggle the 3 Geothermal Pressure Valves to depressurize the laser grid.",
 			"Disable both Amber Laser Barriers guarding the Apex Containment Cells.",
@@ -764,6 +764,15 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	if not is_inside_tree():
 		return null
 	dismiss_quest_toast()
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.has_method("dismiss_syndicate_story_banner"):
+		SyndicateStoryDirector.dismiss_syndicate_story_banner()
+	if SideStoryManager != null and SideStoryManager.has_method("dismiss_side_story_banner"):
+		SideStoryManager.dismiss_side_story_banner()
+	if MissionManager != null and MissionManager.has_method("dismiss_active_toast"):
+		MissionManager.dismiss_active_toast()
+	if HUDToastManager != null and HUDToastManager.has_method("dismiss_toast"):
+		HUDToastManager.dismiss_toast()
+	EpochMedalManager.dismiss_active_toast()
 	_toast_layer = CanvasLayer.new()
 	_toast_layer.name = "QuestTrackerToastLayer"
 	_toast_layer.layer = 90
