@@ -1899,6 +1899,7 @@ func _on_pb_focus_slot_changed(slot_index: int) -> void:
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("cursor")
 	_refresh_pb_control_buttons()
@@ -3988,6 +3989,7 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#FFB020"))
@@ -4004,6 +4006,7 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
@@ -4020,6 +4023,7 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color(0.96, 0.44, 0.42))
@@ -4043,6 +4047,7 @@ func _on_manual_switch_completed(is_player: bool, new_party_index: int) -> void:
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
 		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
+	_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 	_refresh_sprites()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
@@ -6672,7 +6677,7 @@ func _launch_preserve_capture_mode(ctx: Dictionary) -> void:
 func _on_player_hp_changed_audio_check(cur_hp: int, max_hp_val: int) -> void:
 	if AudioManager == null:
 		return
-	var is_low: bool = not _battle_over and cur_hp > 0 and float(cur_hp) / float(maxi(1, max_hp_val)) < 0.25
+	var is_low: bool = (not _battle_over) and (not _faint_transition_in_progress) and cur_hp > 0 and float(cur_hp) / float(maxi(1, max_hp_val)) < 0.25
 	AudioManager.set_low_hp_alert(is_low)
 
 
@@ -10228,6 +10233,7 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		if p_idx == _active_party_idx and is_instance_valid(player_battler) and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
 			player_battler.sync_from_party(_active_party_idx)
 			_player_hp_trail = float(player_battler.hp)
+			_on_player_hp_changed_audio_check(player_battler.hp, player_battler.max_hp)
 		_rebuild_bench_switch_strip()
 		_refresh_ball_quick_throw_slot()
 		_refresh_quick_heal_slot()

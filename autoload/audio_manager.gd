@@ -434,6 +434,7 @@ var current_scenario: String = ""
 var _pre_bike_bgm_track_id: String = ""
 var current_intensity_mode: String = "normal"
 var low_hp_alert_active: bool = false
+var _low_hp_bgm_active: bool = false
 var is_jingle_playing: bool = false
 var active_jingle_id: String = ""
 var is_bgm_ducked: bool = false
@@ -1174,10 +1175,12 @@ func play_bgm(track_or_stream: Variant, fade_duration_or_loop: Variant = DEFAULT
 	if not _is_battle_bgm_id(key):
 		set_low_hp_alert(false)
 		reset_triple_boss_audio_state()
-		if current_intensity_mode != "normal":
-			_stop_intensity_layer_immediate()
+		_stop_intensity_layer_immediate()
 		if is_jingle_playing and active_jingle_id.begins_with("victory_"):
 			stop_jingle()
+	elif _low_hp_bgm_active:
+		# Starting a new battle track (e.g. phase transition / next battle) clears any prior low-HP override cleanly
+		set_low_hp_alert(false)
 	if key != "bgm_campfire" and key != "bgm_camp" and key != "bgm_cooking":
 		if current_ambient_id == "amb_fire_crackle" or current_ambient_id == "amb_campfire_crackle":
 			stop_ambient_loop(0.35)
@@ -1914,6 +1917,8 @@ func fade_out_bgm(duration: float = 0.6) -> void:
 
 
 func _stop_all_bgm_immediate() -> void:
+	if is_instance_valid(_intensity_tween):
+		_intensity_tween.kill()
 	for deck in [_bgm_deck_a, _bgm_deck_b, _bgm_intensity_layer]:
 		if deck != null:
 			deck.stop()
@@ -1922,6 +1927,8 @@ func _stop_all_bgm_immediate() -> void:
 			deck.pitch_scale = 1.0
 	current_track_id = ""
 	_bgm_paused_for_jingle = false
+	_low_hp_bgm_active = false
+	low_hp_alert_active = false
 	if current_intensity_mode != "normal":
 		current_intensity_mode = "normal"
 		battle_intensity_changed.emit("normal")
@@ -1930,14 +1937,20 @@ func _stop_all_bgm_immediate() -> void:
 func _stop_intensity_layer_immediate() -> void:
 	if is_instance_valid(_intensity_tween):
 		_intensity_tween.kill()
+	var was_low_hp_bgm := _low_hp_bgm_active
+	_low_hp_bgm_active = false
 	if _bgm_intensity_layer != null:
 		_bgm_intensity_layer.stop()
+		_bgm_intensity_layer.stream_paused = false
 		_bgm_intensity_layer.volume_db = MUTE_DB
 	var active_deck := get_active_bgm_deck()
 	if active_deck != null:
 		active_deck.pitch_scale = 1.0
-	current_intensity_mode = "normal"
-	battle_intensity_changed.emit("normal")
+		if was_low_hp_bgm and not _bgm_paused_for_jingle:
+			active_deck.stream_paused = false
+	if current_intensity_mode != "normal":
+		current_intensity_mode = "normal"
+		battle_intensity_changed.emit("normal")
 
 
 # ==============================================================================
@@ -1977,7 +1990,9 @@ func set_battle_intensity(mode: String) -> void:
 		battle_intensity_changed.emit("normal")
 		return
 
-	# "final_creature": BW2 "Victory Is Right Before Your Eyes!" surge
+	# "final_creature": BW2 "Victory Is Right Before Your Eyes!" surge (cleanly supersedes low-HP BGM!)
+	if _low_hp_bgm_active:
+		set_low_hp_alert(false)
 	play_sfx("intensity_stinger", 0.02, -2.0)
 
 	# Priority 1: Auto-discovered bgm_warden_final or battle_final_creature on disk (BW2 Final Stand!)
@@ -2050,18 +2065,70 @@ func _start_intensity_layer(stream: AudioStream, sync_pos: float, pitch: float) 
 # ==============================================================================
 
 func set_low_hp_alert(active: bool) -> void:
-	if low_hp_alert_active == active:
+	if low_hp_alert_active == active and (active or not _low_hp_bgm_active):
 		return
 	low_hp_alert_active = active
 	_low_hp_timer = 0.05 if active else 0.0
-	# BW2 Low-HP tension layer when real bgm_low_hp.ogg is present and boss final-stand isn't overriding it
-	if active and current_intensity_mode == "normal" and discovered_bgm.has("bgm_low_hp"):
+
+	if is_instance_valid(_intensity_tween):
+		_intensity_tween.kill()
+
+	# Authentic Gen 5 BW2 Critical-HP BGM replacement:
+	# When active (<25% HP) in normal battle mode, pause the main battle BGM deck and play
+	# bgm_low_hp.ogg exclusively (no overlapping battle music or redundant double-beep!).
+	if active and current_intensity_mode == "normal" and discovered_bgm.has("bgm_low_hp") and _bgm_intensity_layer != null:
 		var low_stream := _resolve_bgm_stream("bgm_low_hp")
-		if low_stream != null and _bgm_intensity_layer != null:
-			_start_intensity_layer(low_stream, 0.0, 1.0)
+		if low_stream != null:
+			low_stream = _ensure_bgm_looping(low_stream)
+			_low_hp_bgm_active = true
+			if is_instance_valid(_crossfade_tween):
+				_crossfade_tween.kill()
+			for deck in [_bgm_deck_a, _bgm_deck_b]:
+				if is_instance_valid(deck) and deck.playing:
+					deck.stream_paused = true
+			if AnomalyAudioManager != null and is_instance_valid(AnomalyAudioManager._boss_bgm_player) and AnomalyAudioManager._boss_bgm_player.playing:
+				AnomalyAudioManager._boss_bgm_player.stream_paused = true
+			var target_low_db: float = DUCKED_BGM_DB if is_bgm_ducked else NORMAL_BGM_DB
+			_bgm_intensity_layer.stream = low_stream
+			_bgm_intensity_layer.pitch_scale = 1.0
+			_bgm_intensity_layer.stream_paused = false
+			_bgm_intensity_layer.volume_db = MUTE_DB if is_inside_tree() else target_low_db
+			_bgm_intensity_layer.play(0.0)
+			if _bgm_paused_for_jingle:
+				_bgm_intensity_layer.stream_paused = true
+			elif is_inside_tree():
+				_intensity_tween = create_tween()
+				_intensity_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				_intensity_tween.tween_property(_bgm_intensity_layer, "volume_db", target_low_db, 0.22).set_trans(Tween.TRANS_SINE)
+	elif not active and _low_hp_bgm_active:
+		_low_hp_bgm_active = false
+		if _bgm_intensity_layer != null:
+			_bgm_intensity_layer.stop()
+			_bgm_intensity_layer.stream_paused = false
+			_bgm_intensity_layer.volume_db = MUTE_DB
+		# Resume the paused battle BGM cleanly right where it left off!
+		# Note: In Godot 4, AudioStreamPlayer.playing returns false while stream_paused == true,
+		# so check stream_paused/stream instead of .playing before unpausing!
+		if AnomalyAudioManager != null and is_instance_valid(AnomalyAudioManager._boss_bgm_player) and AnomalyAudioManager._boss_bgm_player.stream_paused and not _bgm_paused_for_jingle:
+			AnomalyAudioManager._boss_bgm_player.stream_paused = false
+		var active_deck := get_active_bgm_deck()
+		if active_deck != null and active_deck.stream != null and (active_deck.stream_paused or active_deck.playing) and _is_battle_bgm_id(current_track_id) and not _bgm_paused_for_jingle:
+			var resume_db: float = DUCKED_BGM_DB if is_bgm_ducked else NORMAL_BGM_DB
+			active_deck.stream_paused = false
+			if not active_deck.playing:
+				active_deck.play(maxf(0.0, float(_track_bookmarks.get(current_track_id, 0.0))))
+			if is_inside_tree():
+				active_deck.volume_db = MUTE_DB
+				_intensity_tween = create_tween()
+				_intensity_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+				_intensity_tween.tween_property(active_deck, "volume_db", resume_db, 0.28).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			else:
+				active_deck.volume_db = resume_db
 	elif not active and current_intensity_mode == "normal" and _bgm_intensity_layer != null and _bgm_intensity_layer.playing:
 		_bgm_intensity_layer.stop()
+		_bgm_intensity_layer.stream_paused = false
 		_bgm_intensity_layer.volume_db = MUTE_DB
+
 	low_hp_alert_changed.emit(low_hp_alert_active)
 
 
@@ -2089,15 +2156,15 @@ func _process(delta: float) -> void:
 		if _cry_duck_timer <= 0.0:
 			_cry_duck_active = false
 			if not is_jingle_playing and not is_bgm_ducked:
-				var act := get_active_bgm_deck()
-				if act != null and act.playing:
+				var act: AudioStreamPlayer = _bgm_intensity_layer if (_low_hp_bgm_active and _bgm_intensity_layer != null and _bgm_intensity_layer.playing) else get_active_bgm_deck()
+				if act != null and act.playing and not act.stream_paused:
 					if is_inside_tree():
 						var tw := create_tween()
 						tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 						tw.tween_property(act, "volume_db", NORMAL_BGM_DB, 0.25).set_trans(Tween.TRANS_SINE)
 					else:
 						act.volume_db = NORMAL_BGM_DB
-	if not low_hp_alert_active:
+	if not low_hp_alert_active or _low_hp_bgm_active or is_jingle_playing:
 		return
 	_low_hp_timer -= delta
 	if _low_hp_timer <= 0.0:
@@ -3065,18 +3132,23 @@ func _restore_bgm_after_jingle() -> void:
 
 	var active_deck := get_active_bgm_deck()
 	if was_paused:
-		if active_deck != null:
-			active_deck.stream_paused = false
-		if _bgm_intensity_layer != null:
-			_bgm_intensity_layer.stream_paused = false
+		if _low_hp_bgm_active:
+			if _bgm_intensity_layer != null:
+				_bgm_intensity_layer.stream_paused = false
+		else:
+			if active_deck != null:
+				active_deck.stream_paused = false
+			if _bgm_intensity_layer != null and current_intensity_mode != "normal":
+				_bgm_intensity_layer.stream_paused = false
 
-	if active_deck != null and active_deck.playing:
+	var restore_deck: AudioStreamPlayer = _bgm_intensity_layer if _low_hp_bgm_active else active_deck
+	if restore_deck != null and restore_deck.playing and not restore_deck.stream_paused:
 		if is_inside_tree():
 			_duck_tween = create_tween()
 			_duck_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-			_duck_tween.tween_property(active_deck, "volume_db", NORMAL_BGM_DB, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			_duck_tween.tween_property(restore_deck, "volume_db", NORMAL_BGM_DB, 0.35).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 		else:
-			active_deck.volume_db = NORMAL_BGM_DB
+			restore_deck.volume_db = NORMAL_BGM_DB
 
 
 func get_zone_bgm_id(zone_or_scene_path: String) -> String:

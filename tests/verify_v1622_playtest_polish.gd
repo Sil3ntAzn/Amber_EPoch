@@ -361,12 +361,23 @@ func _run_all() -> void:
 	var bench_star := battle_scene.find_child("BenchShinyStar", true, false)
 	_check(bench_star != null, "Battle Bench Strip shows golden BenchShinyStar badge on shiny bench partner")
 
-	# Lower active player HP to 32% so Quick-Heal [5] urgent glow is clearly visible in QC capture!
+	# Lower active player HP to 15% (<25%) -> verify Low-HP BGM replaces battle BGM with ZERO overlap!
 	var p_b := battle_scene.player_battler
+	p_b.hp = maxi(1, int(round(float(p_b.max_hp) * 0.15)))
+	p_b.hp_changed.emit(p_b.hp, p_b.max_hp)
+	battle_scene._refresh_quick_heal_slot()
+	await _wait_frames(6)
+	var b_deck := AudioManager.get_active_bgm_deck()
+	_check(AudioManager.low_hp_alert_active and AudioManager._low_hp_bgm_active, "Low HP (<25%) activates exclusive Gen 5 Low-HP BGM")
+	_check(AudioManager._bgm_intensity_layer.playing and (b_deck == null or not b_deck.playing or b_deck.stream_paused), "Main battle BGM pauses while Low-HP BGM plays (zero dual-music clash!)")
+
+	# Raise HP slightly to 32% for clean urgent Quick-Heal screenshot -> verify battle BGM resumes & Low-HP stops!
 	p_b.hp = maxi(1, int(round(float(p_b.max_hp) * 0.32)))
 	p_b.hp_changed.emit(p_b.hp, p_b.max_hp)
 	battle_scene._refresh_quick_heal_slot()
 	await _wait_frames(6)
+	_check((not AudioManager.low_hp_alert_active) and (not AudioManager._low_hp_bgm_active) and (not AudioManager._bgm_intensity_layer.playing), "Healing above 25% immediately stops Low-HP BGM")
+	_check(b_deck != null and b_deck.playing and not b_deck.stream_paused, "Main battle BGM cleanly resumes playing once healed above 25%")
 	await _capture_png("v1622_07_battle_hud_quick_heal_ambree.png")
 
 	# Test Quick-Heal item use & cycling!
