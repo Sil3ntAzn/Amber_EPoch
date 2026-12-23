@@ -1314,10 +1314,10 @@ func _build_buildings_and_world_props() -> void:
 						sign_lbl = "TECH-MART"
 					elif did == "basalt_apricorn_smithy_sign":
 						sign_lbl = "APRICORN SMITHY"
-					elif did == "basalt_chonk_notice_sign":
+					elif did == "basalt_chonk_notice_sign" or did == "route1_chonk_flute_hint_sign":
 						sign_lbl = "NOTICE"
 					var sign_3d := HD2DEnvironment.build_3d_signpost(_map_2d(lore.position), sign_lbl)
-					if did == "basalt_chonk_notice_sign":
+					if did == "basalt_chonk_notice_sign" or did == "route1_chonk_flute_hint_sign":
 						sign_3d.name = "HD2DChonkNoticeSign"
 						sign_3d.scale = Vector3(0.76, 0.76, 0.76)
 					add_child(sign_3d)

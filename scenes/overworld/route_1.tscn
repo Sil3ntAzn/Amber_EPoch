@@ -399,12 +399,12 @@ script = ExtResource("homage_ev")
 event_kind = 4
 
 [node name="Route1ChonkFluteHintSign" type="StaticBody2D" parent="YSortEntities"]
-position = Vector2(464, 304)
+position = Vector2(514, 336)
 script = ExtResource("lore")
 npc_id = "route1_chonk_flute_hint_sign"
 dialogue_id = "route1_chonk_flute_hint_sign"
-npc_name = "TRAIL NOTICE · EASTERN BRIDGE"
+npc_name = "TINY WOODEN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["TRAIL NOTICE: A giant sleeping Chonk 2.0 loves napping across the eastern shortcut bridge!", "TIP: Ancient travelers soothe it awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"], 2: ["TRAIL NOTICE: A giant sleeping Chonk 2.0 loves napping across the eastern shortcut bridge!", "TIP: Ancient travelers soothe it awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"], 3: ["TRAIL NOTICE: A giant sleeping Chonk 2.0 loves napping across the eastern shortcut bridge!", "TIP: Ancient travelers soothe it awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"] }
+dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight.", "TIP: Ancient travelers soothe the sleeping Chonk 2.0 awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"], 2: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight.", "TIP: Ancient travelers soothe the sleeping Chonk 2.0 awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"], 3: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight.", "TIP: Ancient travelers soothe the sleeping Chonk 2.0 awake with the AMBER FLUTE resting at the glowing Amber Shrine in Route 1's northwest clearing!"] }

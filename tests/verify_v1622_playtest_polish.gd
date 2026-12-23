@@ -262,7 +262,20 @@ func _run_all() -> void:
 	_check(r1_phantom == 0, "Route 1 has ZERO invisible middle Landmark StaticBody2D barriers (count=%d)" % r1_phantom)
 
 	# Verify ONLY ONE Chonk 2.0 exists in the entire world (Route 1 ChonkRoadblock only; none in Ochrebasin, Stormcrest rock, or wild tables!)
-	_check(r1_zone.ysort_entities.get_node_or_null("ChonkRoadblock") != null, "Route 1 hosts the ONE unique Chonk 2.0 (ChonkRoadblock)")
+	var r1_chonk := r1_zone.ysort_entities.get_node_or_null("ChonkRoadblock") as Node2D
+	_check(r1_chonk != null, "Route 1 hosts the ONE unique Chonk 2.0 (ChonkRoadblock)")
+	var r1_chonk_sign := r1_zone.ysort_entities.get_node_or_null("Route1ChonkFluteHintSign") as DynamicLoreNPC
+	var r1_sign_lines: Array = r1_chonk_sign.dialogue_by_act.get(1, []) as Array if is_instance_valid(r1_chonk_sign) else []
+	_check(is_instance_valid(r1_chonk_sign) and not r1_sign_lines.is_empty() and str(r1_sign_lines[0]).contains("Chonk 1.0 was too aerodynamic"), "Route 1 Chonk 2.0 has the iconic 'Chonk 1.0 was too aerodynamic' NOTICE sign right beside it")
+	var r1_sign_3d := r1_zone.hd2d_stage.find_child("HD2DChonkNoticeSign", true, false) if is_instance_valid(r1_zone.hd2d_stage) else null
+	_check(is_instance_valid(r1_sign_3d), "Route 1 HD2D stage mounts 3D NOTICE wooden signpost right beside Chonk 2.0")
+	if is_instance_valid(r1_chonk) and is_instance_valid(r1_zone.player):
+		var saved_r1_pos := r1_zone.player.global_position
+		r1_zone.player.global_position = r1_chonk.global_position + Vector2(-46.0, 44.0)
+		await _wait_frames(8)
+		await _capture_png("v1627_route1_chonk_with_sign.png")
+		r1_zone.player.global_position = saved_r1_pos
+		await _wait_frames(4)
 	var ob_chk := (load("res://scenes/overworld/ochrebasin.tscn") as PackedScene).instantiate() as OverworldZone2D
 	_check(ob_chk.get_node_or_null("YSortEntities/ChonkEncounterOchre") == null, "Ochrebasin has NO duplicate ChonkEncounterOchre")
 	ob_chk.free()
