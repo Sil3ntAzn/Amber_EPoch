@@ -609,6 +609,174 @@ func _run_all() -> void:
 	och_doors.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 9. POKÉMON-STYLE SHOP QUANTITY SELECTOR ACROSS ALL ITEM SHOPS (v1.6.28)
+	# ------------------------------------------------------------------
+	var make_key_event := func(code: Key) -> InputEventKey:
+		var ev := InputEventKey.new()
+		ev.keycode = code
+		ev.physical_keycode = code
+		ev.pressed = true
+		return ev
+
+	GameState.wallet = 5000
+	GameState.battle_points = 120
+	GameState.crest_count = 3
+	GameState.bag["amber_orb"] = 0
+	GameState.bag["premier_ball"] = 0
+	GameState.bag["potion"] = 0
+
+	# 9a. Med-Bay / Tech-Mart Clerk Shop (ShopPopup: scripts/view/shop_popup.gd)
+	var mart := ShopPopup.new()
+	mart.shop_title = "BASALT HAVEN TECH-MART"
+	add_child(mart)
+	await _wait_frames(6)
+	mart._select_category("Catch Orbs")
+	await _wait_frames(4)
+	var orb_btn := mart.find_child("ShopBuyBtn_amber_orb", true, false) as Button
+	_check(is_instance_valid(orb_btn) and not orb_btn.disabled, "Med-Bay / Tech-Mart ShopPopup renders active Poké Ball BUY button")
+	if is_instance_valid(orb_btn):
+		orb_btn.pressed.emit()
+		await _wait_frames(4)
+		_check(is_instance_valid(mart._qty_modal), "Clicking BUY in Med-Bay / Tech-Mart opens ShopQuantityModal")
+		if is_instance_valid(mart._qty_modal):
+			var qm: ShopQuantityModal = mart._qty_modal
+			_check(qm.max_qty == 25 and qm.get_quantity() == 1, "ShopQuantityModal clamps max affordable qty cleanly (max=%d, start=%d)" % [qm.max_qty, qm.get_quantity()])
+			# Classic Pokémon wrap: Down/S from 1 -> max (25), Up/W from 25 -> 1, Right/D -> +10 (11), Up/W -> +1 (12)
+			get_viewport().push_input(make_key_event.call(KEY_S))
+			await _wait_frames(2)
+			_check(qm.get_quantity() == 25, "Pressing [S/Down] at x01 wraps to MAX affordable (x%02d)" % qm.get_quantity())
+			get_viewport().push_input(make_key_event.call(KEY_W))
+			await _wait_frames(2)
+			_check(qm.get_quantity() == 1, "Pressing [W/Up] at MAX wraps cleanly back to x01 (x%02d)" % qm.get_quantity())
+			get_viewport().push_input(make_key_event.call(KEY_D))
+			await _wait_frames(2)
+			get_viewport().push_input(make_key_event.call(KEY_W))
+			await _wait_frames(4)
+			_check(qm.get_quantity() == 12, "Pressing [D] (+10) then [W] (+1) selects exact x12 Poké Balls (got %d)" % qm.get_quantity())
+			_check(is_instance_valid(qm._bonus_lbl) and qm._bonus_lbl.visible and qm._bonus_lbl.text.contains("PREMIER BALL"), "ShopQuantityModal displays live +1 FREE PREMIER BALL bonus callout at x12")
+			await _capture_png("v1628_01_shop_quantity_modal_pokeballs.png")
+			# Confirm with Enter
+			get_viewport().push_input(make_key_event.call(KEY_ENTER))
+			await _wait_frames(5)
+			_check(not is_instance_valid(mart._qty_modal), "Confirming with [Enter] closes ShopQuantityModal while keeping shop open")
+			_check(int(GameState.bag.get("amber_orb", 0)) == 12 and int(GameState.bag.get("premier_ball", 0)) == 1 and GameState.wallet == 2600, "Confirmed x12 Poké Balls purchase grants 12 balls + 1 free Premier Ball and deducts ₽2,400 (wallet=%d)" % GameState.wallet)
+		# Verify ESC inside quantity modal cancels ONLY the modal, not the parent shop
+		var orb_btn2 := mart.find_child("ShopBuyBtn_amber_orb", true, false) as Button
+		if is_instance_valid(orb_btn2):
+			orb_btn2.pressed.emit()
+			await _wait_frames(4)
+			_check(is_instance_valid(mart._qty_modal), "Re-opening ShopQuantityModal works after a completed purchase")
+			get_viewport().push_input(make_esc_event.call())
+			await _wait_frames(4)
+			_check((not is_instance_valid(mart._qty_modal)) and is_instance_valid(mart) and GameState.wallet == 2600, "Pressing [ESC] cancels only ShopQuantityModal without closing parent ShopPopup")
+	mart.queue_free()
+	await _wait_frames(4)
+
+	# 9b. Pause Menu / Trading Post Shop (TradingPostShopPopup: ui/shop_popup.gd)
+	GameState.wallet = 5000
+	GameState.bag["potion"] = 0
+	var tp := TradingPostShopPopup.new()
+	add_child(tp)
+	await _wait_frames(6)
+	var qty1_btn := tp.find_child("BuyQtyBtn_x1", true, false) as Button
+	_check(is_instance_valid(qty1_btn) and qty1_btn.text == "QTY", "TradingPostShopPopup default mode is 'QTY' custom quantity picker")
+	_check(not tp._row_action_btns.is_empty(), "TradingPostShopPopup renders Buy catalog rows")
+	if not tp._row_action_btns.is_empty():
+		# Click Potion (row 0, ₽200 each) in default QTY mode -> opens ShopQuantityModal
+		tp._row_action_btns[0].pressed.emit()
+		await _wait_frames(4)
+		_check(is_instance_valid(tp._qty_modal), "Clicking Potion in TradingPostShopPopup QTY mode opens ShopQuantityModal")
+		if is_instance_valid(tp._qty_modal):
+			tp._qty_modal.set_quantity(7, false)
+			await _wait_frames(4)
+			await _capture_png("v1628_02_trading_post_qty_modal.png")
+			tp._qty_modal.confirm()
+			await _wait_frames(5)
+			_check(int(GameState.bag.get("potion", 0)) == 7 and GameState.wallet == 3600, "TradingPostShopPopup custom x7 Potion purchase updates bag=7 and wallet=3600 (bag=%d, wallet=%d)" % [int(GameState.bag.get("potion", 0)), GameState.wallet])
+		# Quick preset x10 still completes in 1 click (preserves controller sim compatibility)
+		tp.set_buy_quantity_index(2)
+		await _wait_frames(3)
+		if not tp._row_action_btns.is_empty():
+			tp._row_action_btns[0].pressed.emit()
+			await _wait_frames(4)
+			_check((not is_instance_valid(tp._qty_modal)) and int(GameState.bag.get("potion", 0)) == 17 and GameState.wallet == 1600, "TradingPostShopPopup x10 quick preset buys 10x in 1 click without modal (bag=%d, wallet=%d)" % [int(GameState.bag.get("potion", 0)), GameState.wallet])
+		# SELL mode opens ShopQuantityModal in 'sell' mode for multi-unit sales
+		tp.set_mode(1)
+		await _wait_frames(4)
+		var sell_potion_btn: Button = null
+		for b in tp._row_action_btns:
+			var parent_hbox := b.get_parent()
+			if is_instance_valid(parent_hbox):
+				for ch in parent_hbox.get_children():
+					if ch is Label and (ch as Label).text.begins_with("POTION"):
+						sell_potion_btn = b
+						break
+			if is_instance_valid(sell_potion_btn):
+				break
+		_check(is_instance_valid(sell_potion_btn), "TradingPostShopPopup SELL tab lists owned Potions")
+		if is_instance_valid(sell_potion_btn):
+			sell_potion_btn.pressed.emit()
+			await _wait_frames(4)
+			_check(is_instance_valid(tp._qty_modal) and tp._qty_modal.mode == "sell" and tp._qty_modal.max_qty == 17, "Clicking SELL opens ShopQuantityModal in 'sell' mode capped at owned bag count (max=%d)" % (tp._qty_modal.max_qty if is_instance_valid(tp._qty_modal) else -1))
+			if is_instance_valid(tp._qty_modal):
+				var w_before := GameState.wallet
+				tp._qty_modal.set_quantity(7, false)
+				tp._qty_modal.confirm()
+				await _wait_frames(4)
+				_check(int(GameState.bag.get("potion", 0)) == 10 and GameState.wallet > w_before, "Confirming x7 Potion sale leaves 10 in bag and credits wallet (%d -> %d)" % [w_before, GameState.wallet])
+	tp.queue_free()
+	await _wait_frames(4)
+
+	# 9c. Rimwatch Training Shop & Battle Tower BP Shop quantity modal smoke checks
+	GameState.wallet = 40000
+	var rshop := RimwatchTrainingShop.new()
+	add_child(rshop)
+	await _wait_frames(5)
+	var r_buy_btns := rshop.find_children("*", "Button", true, false)
+	var r_first_buy: Button = null
+	for b in r_buy_btns:
+		if (b as Button).text.begins_with("BUY") and not (b as Button).disabled:
+			r_first_buy = b as Button
+			break
+	_check(is_instance_valid(r_first_buy), "RimwatchTrainingShop renders active BUY button")
+	if is_instance_valid(r_first_buy):
+		r_first_buy.pressed.emit()
+		await _wait_frames(4)
+		_check(is_instance_valid(rshop._qty_modal), "Clicking BUY in RimwatchTrainingShop opens ShopQuantityModal")
+		if is_instance_valid(rshop._qty_modal):
+			rshop._qty_modal.set_quantity(3, false)
+			rshop._qty_modal.confirm()
+			await _wait_frames(4)
+			_check(GameState.wallet == 10000, "RimwatchTrainingShop bulk x3 Mint purchase deducts ₽30,000 (wallet=%d)" % GameState.wallet)
+	rshop.queue_free()
+	await _wait_frames(4)
+
+	GameState.battle_points = 120
+	var bshop := BattleTowerShop.new()
+	add_child(bshop)
+	await _wait_frames(5)
+	bshop.set_tab(2) # TUNING tab (stackable BP items: Mints, Ability Capsules, Lucky Egg)
+	await _wait_frames(4)
+	var bt_ex_btn: Button = null
+	for b in bshop._row_btns:
+		if is_instance_valid(b) and not b.disabled:
+			bt_ex_btn = b
+			break
+	_check(is_instance_valid(bt_ex_btn), "BattleTowerShop renders active BP exchange button on TUNING tab")
+	if is_instance_valid(bt_ex_btn):
+		bt_ex_btn.pressed.emit()
+		await _wait_frames(4)
+		_check(is_instance_valid(bshop._qty_modal) and bshop._qty_modal.mode == "bp", "Clicking stackable item in BattleTowerShop opens ShopQuantityModal in 'bp' mode")
+		if is_instance_valid(bshop._qty_modal):
+			var bp_before := GameState.battle_points
+			bshop._qty_modal.set_quantity(2, false)
+			bshop._qty_modal.confirm()
+			await _wait_frames(4)
+			_check(GameState.battle_points < bp_before, "BattleTowerShop bulk x2 BP exchange deducts BP (%d -> %d)" % [bp_before, GameState.battle_points])
+	bshop.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

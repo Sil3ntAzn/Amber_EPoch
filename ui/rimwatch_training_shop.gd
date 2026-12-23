@@ -41,6 +41,7 @@ var _tab_btns: Array[Button] = []
 var _list_box: VBoxContainer = null
 var _wallet_lbl: Label = null
 var _status_lbl: Label = null
+var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
@@ -51,12 +52,17 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_qty_modal):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_shop()
 
 
 func close_shop() -> void:
+	if is_instance_valid(_qty_modal):
+		_qty_modal.queue_free()
+		_qty_modal = null
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
 	closed.emit()
@@ -329,5 +335,25 @@ func _refresh_wallet_and_list() -> void:
 		buy_btn.add_theme_font_size_override("font_size", 7)
 		buy_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.20, 0.15, 0.07), Color("#FFB84D"), 1, 3, 4, 2))
 		var cap_id := iid
-		buy_btn.pressed.connect(func() -> void: buy_item(cap_id, 1, false))
+		var cap_name := str(e["name"])
+		var cap_price := price
+		buy_btn.pressed.connect(func() -> void:
+			if is_instance_valid(_qty_modal):
+				return
+			if GameState != null and GameState.wallet < cap_price:
+				buy_item(cap_id, 1, false)
+				return
+			var on_ok := func(qty: int) -> void:
+				_qty_modal = null
+				buy_item(cap_id, qty, false)
+			_qty_modal = ShopQuantityModal.open_for(self, {
+				"mode": "buy",
+				"item_id": cap_id,
+				"item_name": cap_name,
+				"unit_price": cap_price,
+				"owned": int(GameState.bag.get(cap_id, 0)) if GameState != null else 0,
+				"on_confirm": on_ok,
+			})
+			_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
+		)
 		hb.add_child(buy_btn)

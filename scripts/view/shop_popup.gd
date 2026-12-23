@@ -337,6 +337,7 @@ var _confirm_label: Label
 var _tabs_hbox: HFlowContainer
 var _items_list: VBoxContainer
 var _tab_buttons: Dictionary = {}
+var _qty_modal: ShopQuantityModal = null
 
 const BG_PANEL := Color("#1A1B20")
 const BORDER_PANEL := Color("#8C6239")
@@ -365,12 +366,17 @@ func _exit_tree() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_qty_modal):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close()
 
 
 func close() -> void:
+	if is_instance_valid(_qty_modal):
+		_qty_modal.queue_free()
+		_qty_modal = null
 	closed.emit()
 	queue_free()
 
@@ -632,23 +638,51 @@ func _refresh_items() -> void:
 		right_vbox.add_child(price_lbl)
 
 		var buy_btn := _make_button("EXCHANGE" if is_bp else "BUY", Color(0.20, 0.14, 0.30) if is_bp else Color(0.14, 0.28, 0.20), Color(0.76, 0.56, 1.0) if is_bp else Color(0.45, 0.88, 0.62))
+		buy_btn.name = "ShopBuyBtn_%s" % item_id
 		buy_btn.disabled = not can_afford
-		buy_btn.pressed.connect(func() -> void: _attempt_buy(item_id, item_name, price, is_bp))
+		buy_btn.pressed.connect(func() -> void: _open_quantity_picker(item_id, item_name, price, is_bp))
 		right_vbox.add_child(buy_btn)
 
 
-func _attempt_buy(item_id: String, item_name: String, price: int, is_bp: bool = false) -> void:
-	var ok: bool = GameState.buy_bp_item(item_id, price, 1, true) if is_bp else GameState.buy_item(item_id, price, 1, true)
+func _open_quantity_picker(item_id: String, item_name: String, unit_price: int, is_bp: bool = false) -> void:
+	if is_instance_valid(_qty_modal):
+		return
+	if item_id.begins_with("tm_"):
+		_attempt_buy(item_id, item_name, unit_price, is_bp, 1)
+		return
+	var on_ok := func(qty: int) -> void:
+		_qty_modal = null
+		_attempt_buy(item_id, item_name, unit_price, is_bp, qty)
+	_qty_modal = ShopQuantityModal.open_for(self, {
+		"mode": "bp" if is_bp else "buy",
+		"item_id": item_id,
+		"item_name": item_name,
+		"unit_price": unit_price,
+		"owned": int(GameState.bag.get(item_id, 0)),
+		"pixel_font": pixel_font,
+		"on_confirm": on_ok,
+	})
+	_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
+
+
+func _attempt_buy(item_id: String, item_name: String, price: int, is_bp: bool = false, quantity: int = 1) -> void:
+	var qty := maxi(1, quantity)
+	var ok: bool = GameState.buy_bp_item(item_id, price, qty, true) if is_bp else GameState.buy_item(item_id, price, qty, true)
 	if ok:
 		BattleSFX.play_cue("buy", self)
 		var new_owned: int = int(GameState.bag.get(item_id, 0))
-		var cost_txt := "%d BP" % price if is_bp else GameState.format_pokedollars(price)
-		_confirm_label.text = "Purchased %s for %s! (Owned: %d)" % [item_name, cost_txt, new_owned]
+		var total_cost := price * qty
+		var cost_txt := "%d BP" % total_cost if is_bp else GameState.format_pokedollars(total_cost)
+		if (not is_bp) and PokeBallDatabase.is_ball_item(item_id) and PokeBallDatabase.normalize_ball_id(item_id) == "poke_ball" and qty >= 10:
+			var bonus_p: int = int(qty / 10)
+			_confirm_label.text = "Purchased %dx %s for %s + %d FREE PREMIER BALL! (Owned: %d)" % [qty, item_name, cost_txt, bonus_p, new_owned]
+		else:
+			_confirm_label.text = "Purchased %dx %s for %s! (Owned: %d)" % [qty, item_name, cost_txt, new_owned]
 		_confirm_label.add_theme_color_override("font_color", Color(0.55, 0.96, 0.68))
 		_update_wallet_label(GameState.wallet)
 		_refresh_items()
 	else:
-		_confirm_label.text = "Not enough %s for %s!" % ["BP" if is_bp else "Pokédollars", item_name]
+		_confirm_label.text = "Not enough %s for %dx %s!" % ["BP" if is_bp else "Pokédollars", qty, item_name]
 		_confirm_label.add_theme_color_override("font_color", Color(0.95, 0.45, 0.45))
 
 

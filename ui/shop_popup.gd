@@ -99,6 +99,7 @@ var _selected_row_idx: int = 0
 var _wallet_lbl: Label = null
 var _tier_lbl: Label = null
 var _feedback_lbl: Label = null
+var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
@@ -111,6 +112,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_qty_modal):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_popup()
@@ -209,6 +212,9 @@ func get_active_buy_quantity() -> int:
 
 
 func close_popup() -> void:
+	if is_instance_valid(_qty_modal):
+		_qty_modal.queue_free()
+		_qty_modal = null
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
 	closed.emit()
@@ -392,9 +398,9 @@ func _build_ui() -> void:
 	_qty_btns.clear()
 	for qi in range(BUY_QUANTITIES.size()):
 		var qv := BUY_QUANTITIES[qi]
-		var qb := _make_btn("x%d" % qv, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
+		var qb := _make_btn("QTY" if qv == 1 else "x%d" % qv, MesozoicUIStyle.COL_BASALT_DEEP, MesozoicUIStyle.COL_BRONZE_DIM)
 		qb.name = "BuyQtyBtn_x%d" % qv
-		qb.custom_minimum_size = Vector2(22.0, 14.0)
+		qb.custom_minimum_size = Vector2(24.0, 14.0)
 		var cap_qi := qi
 		qb.pressed.connect(func() -> void: set_buy_quantity_index(cap_qi))
 		mode_row.add_child(qb)
@@ -449,7 +455,7 @@ func _build_ui() -> void:
 	_list_scroll.add_child(_list_box)
 
 	_feedback_lbl = Label.new()
-	_feedback_lbl.text = "[W/S] Browse  •  [A/D] Mode  •  [TAB] Qty (x1/x5/x10)  •  [E/Enter] Buy"
+	_feedback_lbl.text = "[W/S] Browse  •  [A/D] Mode  •  [E/Enter] Pick Qty (1-99)  •  [TAB] Quick x5/x10"
 	_feedback_lbl.clip_text = true
 	_feedback_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_style_label(_feedback_lbl, 5, MesozoicUIStyle.COL_MUTED_SAND)
@@ -575,9 +581,15 @@ func _populate_buy_list(trials: int) -> void:
 		btn.custom_minimum_size = Vector2(54.0, 16.0)
 		btn.disabled = (not unlocked) or GameState.wallet < total_cost
 		var cap_id := item_id
+		var cap_name := disp
 		var cap_p := unit_price
 		var cap_q := eff_qty
-		btn.pressed.connect(func() -> void: _buy_credit_item(cap_id, cap_p, cap_q))
+		btn.pressed.connect(func() -> void:
+			if cap_q == 1:
+				_open_qty_modal("buy", cap_id, cap_name, cap_p)
+			else:
+				_buy_credit_item(cap_id, cap_p, cap_q)
+		)
 		hbox.add_child(btn)
 		_row_action_btns.append(btn)
 		if item_id == "poke_ball" and unlocked:
@@ -705,9 +717,15 @@ func _append_shop_relic_rows(cur_act: int, trials: int, buy_qty: int) -> void:
 		btn.custom_minimum_size = Vector2(58.0, 16.0)
 		btn.disabled = (not unlocked) or GameState.wallet < total_cost
 		var cap_rid := rel_id
+		var cap_rname := str(rel_e["display_name"]).to_upper()
 		var cap_rp := unit_price
 		var cap_rq := eff_qty
-		btn.pressed.connect(func() -> void: _buy_credit_item(cap_rid, cap_rp, cap_rq))
+		btn.pressed.connect(func() -> void:
+			if cap_rq == 1:
+				_open_qty_modal("buy", cap_rid, cap_rname, cap_rp)
+			else:
+				_buy_credit_item(cap_rid, cap_rp, cap_rq)
+		)
 		hbox.add_child(btn)
 		_row_action_btns.append(btn)
 		_list_box.add_child(row)
@@ -739,7 +757,9 @@ func _populate_sell_list() -> void:
 		var sell_btn := _make_btn("SELL +%s" % GameState.format_pokedollars(sell_val), Color("#2E1F10"), MesozoicUIStyle.COL_AMBER_GOLD)
 		sell_btn.custom_minimum_size = Vector2(58.0, 16.0)
 		var cap_id := item_id
-		sell_btn.pressed.connect(func() -> void: _sell_bag_item(cap_id))
+		var cap_sname := item_id.replace("_", " ").to_upper()
+		var cap_sp := sell_val
+		sell_btn.pressed.connect(func() -> void: _open_qty_modal("sell", cap_id, cap_sname, cap_sp))
 		hbox.add_child(sell_btn)
 		_row_action_btns.append(sell_btn)
 		_list_box.add_child(row)
@@ -793,8 +813,9 @@ func _populate_bp_list() -> void:
 		btn.custom_minimum_size = Vector2(58.0, 16.0)
 		btn.disabled = (not unlocked) or GameState.battle_points < bp_cost
 		var cap_rid := rel_id
+		var cap_rname := str(rel_e["display_name"]).to_upper()
 		var cap_bp := bp_cost
-		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(cap_rid, cap_bp))
+		btn.pressed.connect(func() -> void: _open_qty_modal("bp", cap_rid, cap_rname, cap_bp))
 		hbox.add_child(btn)
 		_row_action_btns.append(btn)
 		_list_box.add_child(row)
@@ -835,8 +856,14 @@ func _populate_bp_list() -> void:
 		btn.custom_minimum_size = Vector2(54.0, 16.0)
 		btn.disabled = is_tm_owned or GameState.battle_points < bp_cost
 		var cap_id := item_id
+		var cap_name := item_id.replace("_", " ").to_upper()
 		var cap_bp := bp_cost
-		btn.pressed.connect(func() -> void: _buy_bp_exchange_item(cap_id, cap_bp))
+		btn.pressed.connect(func() -> void:
+			if cap_id.begins_with("tm_"):
+				_buy_bp_exchange_item(cap_id, cap_bp, 1)
+			else:
+				_open_qty_modal("bp", cap_id, cap_name, cap_bp)
+		)
 		hbox.add_child(btn)
 		_row_action_btns.append(btn)
 		_list_box.add_child(row)
@@ -892,6 +919,30 @@ func _populate_bp_list() -> void:
 		_list_box.add_child(row)
 
 
+func _open_qty_modal(modal_mode: String, item_id: String, disp_name: String, unit_price: int) -> void:
+	if is_instance_valid(_qty_modal):
+		return
+	var on_ok := func(qty: int) -> void:
+		_qty_modal = null
+		match modal_mode:
+			"sell":
+				_sell_bag_item(item_id, qty)
+			"bp":
+				_buy_bp_exchange_item(item_id, unit_price, qty)
+			_:
+				_buy_credit_item(item_id, unit_price, qty)
+	_qty_modal = ShopQuantityModal.open_for(self, {
+		"mode": modal_mode,
+		"item_id": item_id,
+		"item_name": disp_name,
+		"unit_price": unit_price,
+		"owned": int(GameState.bag.get(item_id, 0)),
+		"pixel_font": pixel_font,
+		"on_confirm": on_ok,
+	})
+	_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
+
+
 func _buy_credit_item(item_id: String, price: int, qty: int = 1) -> void:
 	if GameState.buy_item(item_id, price, qty, true):
 		if AudioManager != null:
@@ -906,22 +957,24 @@ func _buy_credit_item(item_id: String, price: int, qty: int = 1) -> void:
 		_refresh_all()
 
 
-func _sell_bag_item(item_id: String) -> void:
-	var res := GameState.sell_item(item_id, 1, true)
+func _sell_bag_item(item_id: String, qty: int = 1) -> void:
+	var res := GameState.sell_item(item_id, maxi(1, qty), true)
 	if bool(res.get("ok", false)):
+		var sold_q := int(res.get("quantity", qty))
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-		_feedback_lbl.text = "Sold %s for +%s!" % [item_id.replace("_", " ").to_upper(), GameState.format_pokedollars(int(res.get("earned", 0)))]
-		transaction_completed.emit("sell", item_id, 1)
+		_feedback_lbl.text = "Sold %dx %s for +%s!" % [sold_q, item_id.replace("_", " ").to_upper(), GameState.format_pokedollars(int(res.get("earned", 0)))]
+		transaction_completed.emit("sell", item_id, sold_q)
 		_refresh_all()
 
 
-func _buy_bp_exchange_item(item_id: String, bp_cost: int) -> void:
-	if GameState.buy_bp_item(item_id, bp_cost, 1, true):
+func _buy_bp_exchange_item(item_id: String, bp_cost: int, qty: int = 1) -> void:
+	var count := maxi(1, qty)
+	if GameState.buy_bp_item(item_id, bp_cost, count, true):
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
-		_feedback_lbl.text = "Exchanged %d BP for %s!" % [bp_cost, item_id.replace("_", " ").to_upper()]
-		transaction_completed.emit("bp", item_id, 1)
+		_feedback_lbl.text = "Exchanged %d BP for %dx %s!" % [bp_cost * count, count, item_id.replace("_", " ").to_upper()]
+		transaction_completed.emit("bp", item_id, count)
 		_refresh_all()
 
 

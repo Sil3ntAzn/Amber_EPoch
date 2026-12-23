@@ -51,6 +51,7 @@ var _list_box: VBoxContainer = null
 var _bp_lbl: Label = null
 var _milestone_lbl: Label = null
 var _status_lbl: Label = null
+var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
@@ -63,6 +64,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if is_instance_valid(_qty_modal):
+		return
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
 		close_shop()
@@ -99,6 +102,9 @@ func set_tab(idx: int) -> void:
 
 
 func close_shop() -> void:
+	if is_instance_valid(_qty_modal):
+		_qty_modal.queue_free()
+		_qty_modal = null
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
 	closed.emit()
@@ -121,9 +127,11 @@ func get_visible_relic_entries() -> Array[Dictionary]:
 	)
 
 
-func exchange_item(item_id: String, bp_cost: int, auto_save: bool = true) -> Dictionary:
+func exchange_item(item_id: String, bp_cost: int, auto_save: bool = true, quantity: int = 1) -> Dictionary:
 	var key := item_id.strip_edges().to_lower()
+	var qty := maxi(1, quantity)
 	if key.begins_with("tm_"):
+		qty = 1
 		var entry := TMDistributionDB.get_entry(key)
 		if not entry.is_empty() and not TMDistributionDB.is_tm_unlocked(entry, GameState.main_story_act, GameState.crest_count):
 			_set_status("%s to unlock this Move Manual!" % TMDistributionDB.format_lock_reason(entry, GameState.main_story_act, GameState.crest_count), Color("#F0786C"))
@@ -140,18 +148,37 @@ func exchange_item(item_id: String, bp_cost: int, auto_save: bool = true) -> Dic
 			if not RelicDistributionDB.is_relic_unlocked(rel_entry, GameState.main_story_act, GameState.crest_count, use_bp_gate):
 				_set_status("%s to unlock this Held Relic!" % RelicDistributionDB.format_lock_reason(rel_entry, GameState.main_story_act, GameState.crest_count, use_bp_gate), Color("#F0786C"))
 				return { "ok": false, "reason": "locked" }
-	if not GameState.buy_bp_item(key, bp_cost, 1, auto_save):
-		_set_status("Insufficient BP! Need %d BP (have %d BP)." % [bp_cost, GameState.battle_points], Color("#F0786C"))
+	var total_bp := bp_cost * qty
+	if not GameState.buy_bp_item(key, bp_cost, qty, auto_save):
+		_set_status("Insufficient BP! Need %d BP (have %d BP)." % [total_bp, GameState.battle_points], Color("#F0786C"))
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cancel", 0.02, -3.0)
 		return { "ok": false, "reason": "insufficient_bp" }
 	if AudioManager != null:
 		AudioManager.play_sfx("item_pickup", 0.02, -2.0)
 	var disp := TMDistributionDB.format_tm_display_title(TMDistributionDB.get_entry(key)) if key.begins_with("tm_") else key.replace("_", " ").capitalize()
-	_set_status("Exchanged %d BP for %s!" % [bp_cost, disp.to_upper()], Color("#62EE98"))
-	item_exchanged.emit(key, bp_cost)
+	_set_status("Exchanged %d BP for %dx %s!" % [total_bp, qty, disp.to_upper()], Color("#62EE98"))
+	item_exchanged.emit(key, total_bp)
 	_refresh_all()
-	return { "ok": true, "item_id": key, "bp_cost": bp_cost }
+	return { "ok": true, "item_id": key, "bp_cost": total_bp, "quantity": qty }
+
+
+func _open_bp_qty_modal(item_id: String, disp_name: String, bp_cost: int) -> void:
+	if is_instance_valid(_qty_modal):
+		return
+	var on_ok := func(qty: int) -> void:
+		_qty_modal = null
+		exchange_item(item_id, bp_cost, true, qty)
+	_qty_modal = ShopQuantityModal.open_for(self, {
+		"mode": "bp",
+		"item_id": item_id,
+		"item_name": disp_name,
+		"unit_price": bp_cost,
+		"owned": int(GameState.bag.get(item_id, 0)),
+		"pixel_font": pixel_font,
+		"on_confirm": on_ok,
+	})
+	_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
 
 
 func _step_selection(delta: int) -> void:
@@ -489,8 +516,9 @@ func _add_relic_row(rel_e: Dictionary) -> void:
 	MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, unlocked, false)
 	btn.disabled = (not unlocked) or GameState.battle_points < bp_cost
 	var cap_id := rel_id
+	var cap_name := str(rel_e["display_name"]).to_upper()
 	var cap_bp := bp_cost
-	btn.pressed.connect(func() -> void: exchange_item(cap_id, cap_bp, true))
+	btn.pressed.connect(func() -> void: _open_bp_qty_modal(cap_id, cap_name, cap_bp))
 	hb.add_child(btn)
 	_row_btns.append(btn)
 	_list_box.add_child(row)
@@ -543,8 +571,9 @@ func _add_standard_bp_row(entry: Dictionary, cat_hint: String) -> void:
 	MesozoicUIStyle.style_bronze_button(btn, pixel_font, 5, true, false)
 	btn.disabled = GameState.battle_points < bp_cost
 	var cap_id := item_id
+	var cap_name := item_id.replace("_", " ").to_upper()
 	var cap_bp := bp_cost
-	btn.pressed.connect(func() -> void: exchange_item(cap_id, cap_bp, true))
+	btn.pressed.connect(func() -> void: _open_bp_qty_modal(cap_id, cap_name, cap_bp))
 	hb.add_child(btn)
 	_row_btns.append(btn)
 	_list_box.add_child(row)

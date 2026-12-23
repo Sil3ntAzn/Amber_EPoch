@@ -61,6 +61,7 @@ var _list_box: VBoxContainer = null
 var _wallet_lbl: Label = null
 var _feedback_lbl: Label = null
 var _tab_btns: Array[Button] = []
+var _qty_modal: ShopQuantityModal = null
 
 
 func _ready() -> void:
@@ -507,6 +508,9 @@ func open_stall_ui(player: OverworldPlayer = null) -> void:
 
 
 func close_stall_ui(unlock_player: bool = true) -> void:
+	if is_instance_valid(_qty_modal):
+		_qty_modal.queue_free()
+		_qty_modal = null
 	if is_instance_valid(_ui_layer):
 		_ui_layer.queue_free()
 		_ui_layer = null
@@ -514,6 +518,19 @@ func close_stall_ui(unlock_player: bool = true) -> void:
 		_active_player.set_movement_locked(false)
 	if unlock_player:
 		stall_closed.emit()
+
+
+func _open_qty_modal(cfg: Dictionary) -> void:
+	if is_instance_valid(_qty_modal):
+		return
+	var wrapped := cfg.duplicate()
+	var orig_cb: Callable = cfg.get("on_confirm", Callable()) as Callable
+	wrapped["on_confirm"] = func(qty: int) -> void:
+		_qty_modal = null
+		if orig_cb.is_valid():
+			orig_cb.call(qty)
+	_qty_modal = ShopQuantityModal.open_for(self, wrapped)
+	_qty_modal.cancelled.connect(func() -> void: _qty_modal = null)
 
 
 func _refresh_stall_ui() -> void:
@@ -534,11 +551,24 @@ func _refresh_stall_ui() -> void:
 				var title_s := "%s [%s] (Bag: %d)" % [str(entry["display_name"]).to_upper(), str(entry["tag"]), owned]
 				var act_s := GameState.format_pokedollars(price) if unlocked else "LOCKED"
 				var cap_id := iid
+				var cap_name := str(entry["display_name"])
 				var cap_p := price
 				_add_row(title_s, str(entry["desc"]), act_s, entry["accent"] as Color, unlocked, func() -> void:
-					var res := buy_item(cap_id, 1, cap_p, true)
-					_feedback_lbl.text = "Bought %s!" % str(entry["display_name"]) if bool(res.get("ok", false)) else "Not enough Pokédollars (%s needed)." % GameState.format_pokedollars(cap_p)
-					_refresh_stall_ui()
+					if GameState != null and GameState.wallet < cap_p:
+						_feedback_lbl.text = "Not enough Pokédollars (%s needed)." % GameState.format_pokedollars(cap_p)
+						return
+					var on_buy := func(qty: int) -> void:
+						var res := buy_item(cap_id, qty, cap_p, true)
+						_feedback_lbl.text = "Bought %dx %s!" % [qty, cap_name] if bool(res.get("ok", false)) else "Not enough Pokédollars (%s needed)." % GameState.format_pokedollars(cap_p * qty)
+						_refresh_stall_ui()
+					_open_qty_modal({
+						"mode": "buy",
+						"item_id": cap_id,
+						"item_name": cap_name,
+						"unit_price": cap_p,
+						"owned": int(GameState.bag.get(cap_id, 0)),
+						"on_confirm": on_buy,
+					})
 				)
 		1:
 			# Bulk 5 common berries trade
@@ -575,9 +605,18 @@ func _refresh_stall_ui() -> void:
 					Color(1.0, 0.80, 0.24),
 					true,
 					func() -> void:
-						sell_item("fossilized_sap_chunk", 1, true)
-						_feedback_lbl.text = "Sold 1 Fossilized Sap Chunk for 1,200 Cr!"
-						_refresh_stall_ui()
+						var on_sell_sap := func(qty: int) -> void:
+							sell_item("fossilized_sap_chunk", qty, true)
+							_feedback_lbl.text = "Sold %dx Fossilized Sap Chunk for %s!" % [qty, GameState.format_pokedollars(1200 * qty)]
+							_refresh_stall_ui()
+						_open_qty_modal({
+							"mode": "sell",
+							"item_id": "fossilized_sap_chunk",
+							"item_name": "Fossilized Sap Chunk",
+							"unit_price": 1200,
+							"owned": int(GameState.bag.get("fossilized_sap_chunk", 0)),
+							"on_confirm": on_sell_sap,
+						})
 				)
 				for rbid in RARE_TRADE_BERRIES:
 					var cap_r := rbid
@@ -602,16 +641,27 @@ func _refresh_stall_ui() -> void:
 				var sp := _get_sell_price(bid)
 				var bmeta := _get_item_meta(bid)
 				var cap_b := bid
+				var cap_bname := str(bmeta.get("display_name", bid))
+				var cap_sp := sp
 				_add_row(
-					"SELL %s (x%d)" % [str(bmeta.get("display_name", bid)).to_upper(), qty],
+					"SELL %s (x%d)" % [cap_bname.to_upper(), qty],
 					"Sell surplus harvested berries for Pokédollars.",
 					"+%d Cr" % sp,
 					bmeta.get("accent", Color(0.5, 0.8, 0.9)) as Color,
 					true,
 					func() -> void:
-						sell_item(cap_b, 1, true)
-						_feedback_lbl.text = "Sold 1 %s for %d Cr!" % [str(bmeta.get("display_name", cap_b)), sp]
-						_refresh_stall_ui()
+						var on_sell_b := func(sell_q: int) -> void:
+							sell_item(cap_b, sell_q, true)
+							_feedback_lbl.text = "Sold %dx %s for %s!" % [sell_q, cap_bname, GameState.format_pokedollars(cap_sp * sell_q)]
+							_refresh_stall_ui()
+						_open_qty_modal({
+							"mode": "sell",
+							"item_id": cap_b,
+							"item_name": cap_bname,
+							"unit_price": cap_sp,
+							"owned": int(GameState.bag.get(cap_b, 0)),
+							"on_confirm": on_sell_b,
+						})
 				)
 		2:
 			var b_cnt := _count_all_berries()
