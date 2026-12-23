@@ -993,20 +993,47 @@ func _run_all() -> void:
 	GameState.set_pc_box_wallpaper(3, 7, false)
 	GameState.set_pc_box_wallpaper(0, 1, false)
 
-	# 12a. Pokemon PC Boot Menu (AmberBoxTerminal) — zero StyleBoxFlat, dynamic VALENCIUS'S PC title
+	# 12a. AmberBox PC Boot Menu (AmberBoxTerminal) — zero StyleBoxFlat, dynamic VALENCIUS'S PC title, Live Box Monitor & Valencius Eval Portrait
 	var pc_term := AmberBoxTerminal.new()
 	add_child(pc_term)
 	pc_term.open_pc_boot_menu()
 	await _wait_frames(6)
 	var pc_title_lbl := pc_term._prompt_layer.find_child("PCOwnerTitleLabel", true, false) as Label if is_instance_valid(pc_term._prompt_layer) else null
-	_check(is_instance_valid(pc_title_lbl) and pc_title_lbl.text.contains("VALENCIUS'S PC"), "Pokemon PC Boot Menu shows dynamic VALENCIUS'S PC owner title")
-	_check(pc_term._menu_buttons.size() == 6, "Pokemon PC Boot Menu lists all 6 authentic PC options (Move, Withdraw, Deposit, Hall of Fame, Paleodex Eval, Log Off)")
-	await _capture_png("v1631_01_pokemon_pc_boot_menu.png")
+	var pc_live_mon := pc_term._prompt_layer.find_child("ActiveBoxLiveMonitor", true, false) if is_instance_valid(pc_term._prompt_layer) else null
+	var pc_arr0 := pc_term._prompt_layer.find_child("RowCursorArrow", true, false) as TextureRect if is_instance_valid(pc_term._prompt_layer) else null
+	_check(is_instance_valid(pc_title_lbl) and pc_title_lbl.text.contains("VALENCIUS'S PC") and pc_title_lbl.text.contains("AMBERBOX"), "AmberBox PC Boot Menu shows dynamic VALENCIUS'S PC · AMBERBOX title")
+	_check(pc_term._menu_buttons.size() == 6 and is_instance_valid(pc_live_mon) and is_instance_valid(pc_arr0), "AmberBox PC Boot Menu lists all 6 options with live Active Box Monitor & pixel-art cursor arrow")
+	var boot_flat_cnt := 0
+	var boot_stack: Array[Node] = [pc_term._prompt_layer]
+	while not boot_stack.is_empty():
+		var bnd: Node = boot_stack.pop_back()
+		if (bnd is PanelContainer or bnd is Button) and not (bnd is ProgressBar):
+			for st in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
+				if (bnd as Control).has_theme_stylebox_override(st) and ((bnd as Control).get_theme_stylebox(st) is StyleBoxFlat):
+					boot_flat_cnt += 1
+		for bch in bnd.get_children():
+			boot_stack.append(bch)
+	_check(boot_flat_cnt == 0, "AmberBox PC Boot Menu maintains ZERO StyleBoxFlat on all panels & buttons (found %d)" % boot_flat_cnt)
+	await _capture_png("v1632_01_amberbox_pc_boot_menu.png")
+
+	# Verify Prof. Von Valencius Portrait on Paleodex Eval modal
+	pc_term._open_paleodex_eval_modal()
+	await _wait_frames(4)
+	var eval_por := pc_term._sub_modal_layer.find_child("ValenciusPortraitBezel", true, false) if is_instance_valid(pc_term._sub_modal_layer) else null
+	_check(is_instance_valid(eval_por), "PC Paleodex Eval modal displays Prof. Von Valencius portrait inside carved bronze bezel")
+	await _capture_png("v1632_04_amberbox_paleodex_eval.png")
 	pc_term.log_off_pc()
 	pc_term.queue_free()
 	await _wait_frames(4)
 
-	# 12b. Pokemon PC Box — 16 Sparse Boxes, Floating Hand Cursor Pickup & Cross-Box Move, Markings, Item, Release, Zero StyleBoxFlat
+	# 12b. AmberBox PC Box — 16 Sparse Boxes, 8 Scenic Pixel-Art Wallpapers, Gauntlet Hand Cursor, Compact 6x6 Shiny Sparkles (NO big star!), Zero StyleBoxFlat
+	var all_wp_valid := true
+	for wp_i in range(StorageBoxPopup.WALLPAPERS.size()):
+		var wp_tex := StorageBoxPopup.get_wallpaper_texture(wp_i)
+		if wp_tex == null or wp_tex.get_width() != 218 or wp_tex.get_height() != 124:
+			all_wp_valid = false
+	_check(all_wp_valid, "All 8 AmberBox scenic biome wallpapers generate crisp 218x124 pixel-art textures")
+
 	var pc_box := StorageBoxPopup.new()
 	pc_box.initial_mode = "quick"
 	add_child(pc_box)
@@ -1019,8 +1046,30 @@ func _run_all() -> void:
 	var picked_ok := pc_box.pickup_creature_at("box", 8)
 	pc_box.select_entry("box", 16)
 	await _wait_frames(6)
-	_check(picked_ok and pc_box.is_holding_creature(), "Floating Pokemon Hand Cursor picks up creature cleanly from Box slot 8")
-	await _capture_png("v1631_02_pokemon_pc_box_holding_hand.png")
+	_check(picked_ok and pc_box.is_holding_creature(), "Floating Amber Epoch Gauntlet Cursor picks up creature cleanly from Box slot 8")
+
+	# Strict NO BIG STAR assertion: verify every shiny icon inside StorageBoxPopup is strictly <= 8x8 px and NONE is inside InspectorPreviewViewport!
+	var insp_vp := pc_box.find_child("InspectorPreviewViewport", true, false)
+	var stray_vp_star := insp_vp.find_child("InspectorShinyStarIcon", true, false) if is_instance_valid(insp_vp) else null
+	_check(stray_vp_star == null, "InspectorPreviewViewport contains ZERO floating/stretched shiny star overlays")
+	var shiny_icon_count := 0
+	var max_shiny_dim := 0.0
+	var max_cell_ball_dim := 0.0
+	var star_stack: Array[Node] = [pc_box]
+	while not star_stack.is_empty():
+		var snd: Node = star_stack.pop_back()
+		if snd is TextureRect:
+			var tr := snd as TextureRect
+			if tr.visible and (snd.name == "InspectorShinyStarIcon" or snd.name == "PartyShinySparkle" or snd.name == "BoxCellShinySparkle"):
+				shiny_icon_count += 1
+				max_shiny_dim = maxf(max_shiny_dim, maxf(tr.size.x, tr.size.y))
+			elif tr.visible and snd.name == "BoxCellBallIcon":
+				max_cell_ball_dim = maxf(max_cell_ball_dim, maxf(tr.size.x, tr.size.y))
+		for sch in snd.get_children():
+			star_stack.append(sch)
+	_check(shiny_icon_count >= 3 and max_shiny_dim > 0.0 and max_shiny_dim <= 8.0, "All visible PC Box shiny sparkles stay strictly compact (count=%d, max_dim=%.1fpx <= 8px)" % [shiny_icon_count, max_shiny_dim])
+	_check(max_cell_ball_dim > 0.0 and max_cell_ball_dim <= 8.0, "All Box cell caught-ball icons stay strictly compact (max_dim=%.1fpx <= 8px)" % max_cell_ball_dim)
+	await _capture_png("v1632_02_amberbox_pc_box_gauntlet_hand.png")
 
 	# Carry across Boxes to Box 3 ('SHINIES') and drop into exact Slot 5!
 	pc_box.jump_to_box(3)
@@ -1035,7 +1084,7 @@ func _run_all() -> void:
 	await _wait_frames(6)
 	var jump_panel := pc_box.find_child("PokemonBoxJumpOverview", true, false)
 	_check(is_instance_valid(jump_panel) and GameState.get_pc_box_name(3) == "SHINIES" and GameState.get_pc_box_count(3) == 2, "4x4 Box Jump Overview displays custom renamed 'SHINIES' box with exact count=2")
-	await _capture_png("v1631_03_pokemon_pc_box_jump_overview.png")
+	await _capture_png("v1632_03_amberbox_pc_box_jump_overview.png")
 	pc_box._close_sub_overlay()
 	await _wait_frames(2)
 

@@ -154,7 +154,7 @@ func open_pc_boot_menu() -> void:
 	mvb.add_child(hdr_row)
 
 	var orb_ic := TextureRect.new()
-	orb_ic.texture = PaleodexNewEntryUI._make_mini_capture_orb_icon()
+	orb_ic.texture = MesozoicUIStyle.make_amber_spark4_icon(9)
 	orb_ic.custom_minimum_size = Vector2(9.0, 9.0)
 	orb_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	orb_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -163,7 +163,7 @@ func open_pc_boot_menu() -> void:
 
 	var hdr_lbl := Label.new()
 	hdr_lbl.name = "PCOwnerTitleLabel"
-	hdr_lbl.text = "%s  ·  %s'S PC" % [owner_pc, player_name.left(10)]
+	hdr_lbl.text = "%s · AMBERBOX LINK" % owner_pc
 	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hdr_lbl.clip_text = true
 	_style_lbl(hdr_lbl, 6, Color("#FFE28A"))
@@ -186,7 +186,7 @@ func open_pc_boot_menu() -> void:
 		mvb.add_child(btn)
 		_menu_buttons.append(btn)
 
-	# Right-Side Compact PC System Status Plaque (Box Summary & Active Box Preview)
+	# Right-Side Compact AMBERBOX LINK Status & Live Active Box Monitor Plaque
 	var status_card := PanelContainer.new()
 	status_card.name = "PokemonPCStatusCard"
 	status_card.position = Vector2(234.0, 14.0)
@@ -196,21 +196,90 @@ func open_pc_boot_menu() -> void:
 	root.add_child(status_card)
 
 	var svb := VBoxContainer.new()
-	svb.add_theme_constant_override("separation", 4)
+	svb.add_theme_constant_override("separation", 3)
 	status_card.add_child(svb)
 
+	var sys_hdr_row := HBoxContainer.new()
+	sys_hdr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	sys_hdr_row.add_theme_constant_override("separation", 3)
+	svb.add_child(sys_hdr_row)
+
+	var sys_spark := TextureRect.new()
+	sys_spark.texture = MesozoicUIStyle.make_amber_spark4_icon(7)
+	sys_spark.custom_minimum_size = Vector2(7.0, 7.0)
+	sys_spark.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sys_spark.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	sys_spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sys_hdr_row.add_child(sys_spark)
+
 	var sys_hdr := Label.new()
-	sys_hdr.text = "STORAGE LINK"
+	sys_hdr.text = "AMBERBOX LINK"
 	sys_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_lbl(sys_hdr, 6, Color("#7AE8FF"))
-	svb.add_child(sys_hdr)
+	_style_lbl(sys_hdr, 6, Color("#FFE28A"))
+	sys_hdr_row.add_child(sys_hdr)
+
+	var active_box_idx: int = clampi(GameState.pc_active_box, 0, GameState.PC_BOX_COUNT - 1) if GameState != null else 0
+	var active_box_wp: int = GameState.get_pc_box_wallpaper(active_box_idx) if GameState != null else 0
+	var active_box_name: String = GameState.get_pc_box_name(active_box_idx) if GameState != null else "BOX 1"
+	var active_box_cnt: int = GameState.get_pc_box_count(active_box_idx) if GameState != null else 0
+
+	# Live Miniature Active Box Monitor (Real pixel-art biome wallpaper + 6x5 occupied slot radar pips!)
+	var mon_frame := PanelContainer.new()
+	mon_frame.name = "ActiveBoxLiveMonitor"
+	mon_frame.custom_minimum_size = Vector2(0.0, 52.0)
+	mon_frame.clip_contents = true
+	mon_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mon_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 3.0, 3.0, 3.0))
+	svb.add_child(mon_frame)
+
+	var mon_inner := Control.new()
+	mon_inner.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mon_inner.clip_contents = true
+	mon_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mon_frame.add_child(mon_inner)
+
+	var mon_bg := TextureRect.new()
+	mon_bg.name = "ActiveBoxMonitorWallpaper"
+	mon_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	mon_bg.texture = StorageBoxPopup.get_wallpaper_texture(active_box_wp)
+	mon_bg.clip_contents = true
+	mon_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	mon_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	mon_bg.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mon_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	mon_inner.add_child(mon_bg)
+
+	var slot_states: Array[int] = []
+	for sl_i in range(30):
+		var m_sl := GameState.get_pc_slot_creature(active_box_idx, sl_i) if GameState != null else {}
+		if m_sl.is_empty():
+			slot_states.append(0)
+		elif bool(m_sl.get("is_shiny", false)):
+			slot_states.append(2)
+		else:
+			slot_states.append(1)
+
+	var dots_ov := _ActiveBoxMonitorOverlay.new()
+	dots_ov.name = "ActiveBoxSlotDots"
+	dots_ov.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dots_ov.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dots_ov.slot_states = slot_states
+	mon_inner.add_child(dots_ov)
+
+	var mon_cap := Label.new()
+	mon_cap.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	mon_cap.offset_top = -10.0
+	mon_cap.offset_bottom = -1.0
+	mon_cap.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	mon_cap.text = "%s (%d/30)" % [active_box_name.to_upper().left(11), active_box_cnt]
+	mon_cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_lbl(mon_cap, 4, Color("#FFF4D4"))
+	mon_inner.add_child(mon_cap)
 
 	var stat_lines: Array[String] = [
-		"SYSTEM: %s" % owner_pc,
-		"ACTIVE: %s" % (GameState.get_pc_box_name(GameState.pc_active_box) if GameState != null else "BOX 1"),
+		"LINK:   %s" % player_name.left(10),
 		"STORED: %d / %d" % [stored_cnt, GameState.PC_BOX_COUNT * GameState.PC_BOX_SLOTS if GameState != null else 480],
 		"PARTY:  %d / 6" % (GameState.party.size() if GameState != null else 0),
-		"BOXES:  16 READY",
 		"HOF:    %d RECORD(S)" % hof_cnt,
 	]
 	for sl_txt in stat_lines:
@@ -224,7 +293,7 @@ func open_pc_boot_menu() -> void:
 		sl_box.add_child(sl)
 		svb.add_child(sl_box)
 
-	# Bottom Pokemon-Style Dialogue Caption Box
+	# Bottom Carved-Bronze Paleo-Link Caption Box
 	var cap_panel := PanelContainer.new()
 	cap_panel.name = "PokemonPCCaptionBox"
 	cap_panel.position = Vector2(16.0, 172.0)
@@ -238,7 +307,7 @@ func open_pc_boot_menu() -> void:
 	cap_panel.add_child(cvb)
 
 	var c_hdr := Label.new()
-	c_hdr.text = "BOOTED UP THE PC! WHICH SYSTEM WOULD YOU LIKE TO ACCESS?"
+	c_hdr.text = "AMBERBOX PALEO-LINK ONLINE — SELECT A MODULE:"
 	_style_lbl(c_hdr, 5, Color("#FFD26A"))
 	cvb.add_child(c_hdr)
 
@@ -362,10 +431,13 @@ func _refresh_pc_menu_selection() -> void:
 		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(stem, 6.0, 2.0, 6.0, 2.0))
 		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
 		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		var arr_ico := b.get_node_or_null("RowHB/RowCursorArrow") as TextureRect
 		var left_lbl := b.get_node_or_null("RowHB/RowLabel") as Label
 		var right_lbl := b.get_node_or_null("RowHB/RowTag") as Label
+		if is_instance_valid(arr_ico):
+			arr_ico.modulate.a = 1.0 if sel else 0.0
 		if is_instance_valid(left_lbl):
-			left_lbl.text = ("▶ " if sel else "  ") + str(entry["label"])
+			left_lbl.text = str(entry["label"])
 			left_lbl.add_theme_color_override("font_color", Color("#FFF8DC") if sel else Color("#EAE2D0"))
 		if is_instance_valid(right_lbl):
 			right_lbl.add_theme_color_override("font_color", Color("#FFE278") if sel else Color("#A8B4C4"))
@@ -515,10 +587,22 @@ func _open_hall_of_fame_viewer(reset_page: bool = true) -> void:
 				nl.clip_text = true
 				_style_lbl(nl, 5, Color("#FFF6E0"))
 				col.add_child(nl)
+				var lv_row := HBoxContainer.new()
+				lv_row.add_theme_constant_override("separation", 3)
+				col.add_child(lv_row)
 				var ll := Label.new()
-				ll.text = "Lv.%d%s" % [maxi(1, int(m.get("level", 1))), " ★" if bool(m.get("is_shiny", false)) else ""]
+				ll.text = "Lv.%d" % maxi(1, int(m.get("level", 1)))
 				_style_lbl(ll, 4, Color("#FFD26A"))
-				col.add_child(ll)
+				lv_row.add_child(ll)
+				if bool(m.get("is_shiny", false)):
+					var h_star := TextureRect.new()
+					h_star.texture = StorageBoxPopup._get_mini_shiny_sparkle_tex()
+					h_star.custom_minimum_size = Vector2(6.0, 6.0)
+					h_star.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+					h_star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+					h_star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+					h_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+					lv_row.add_child(h_star)
 
 	var ftr := Label.new()
 	ftr.text = ("[A/D] PREV/NEXT   " if records.size() > 1 else "") + "[E / ESC] BACK TO PC MENU"
@@ -599,12 +683,35 @@ func _open_paleodex_eval_modal() -> void:
 	_style_lbl(counts, 6, Color("#7AE8FF"))
 	vb.add_child(counts)
 
+	var body_row := HBoxContainer.new()
+	body_row.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body_row.add_theme_constant_override("separation", 8)
+	vb.add_child(body_row)
+
+	var prof_tex := BW2CharacterSprite.load_portrait("valencius")
+	if prof_tex != null:
+		var por_bezel := PanelContainer.new()
+		por_bezel.name = "ValenciusPortraitBezel"
+		por_bezel.custom_minimum_size = Vector2(46.0, 46.0)
+		por_bezel.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		por_bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		por_bezel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 4.0, 4.0, 4.0, 4.0))
+		body_row.add_child(por_bezel)
+		var por_tr := TextureRect.new()
+		por_tr.texture = prof_tex
+		por_tr.custom_minimum_size = Vector2(38.0, 38.0)
+		por_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		por_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		por_tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		por_bezel.add_child(por_tr)
+
 	var body := Label.new()
 	body.text = rating
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_style_lbl(body, 5, Color("#F6EFE2"))
-	vb.add_child(body)
+	body_row.add_child(body)
 
 	var ftr := Label.new()
 	ftr.text = "[E / ESC] BACK TO PC MENU"
@@ -627,14 +734,26 @@ func _make_pc_menu_row_btn(label_txt: String, tag_txt: String) -> Button:
 	var hb := HBoxContainer.new()
 	hb.name = "RowHB"
 	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
-	hb.offset_left = 6.0
-	hb.offset_right = -6.0
+	hb.offset_left = 8.0
+	hb.offset_right = -8.0
+	hb.add_theme_constant_override("separation", 4)
 	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(hb)
 
+	var arr := TextureRect.new()
+	arr.name = "RowCursorArrow"
+	arr.texture = MesozoicUIStyle.make_pixel_arrow_icon(7)
+	arr.custom_minimum_size = Vector2(7.0, 7.0)
+	arr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	arr.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	arr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	arr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	arr.modulate.a = 0.0
+	hb.add_child(arr)
+
 	var ll := Label.new()
 	ll.name = "RowLabel"
-	ll.text = "  " + label_txt
+	ll.text = label_txt
 	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ll.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -703,3 +822,47 @@ func withdraw_from_box(box_index: int, auto_save: bool = true) -> bool:
 
 func swap_party_and_box(party_index: int, box_index: int, auto_save: bool = true) -> bool:
 	return GameState.swap_party_and_box(party_index, box_index, auto_save)
+
+
+class _ActiveBoxMonitorOverlay extends Control:
+	## Draws a crisp 6x5 pixel-art occupancy radar over the active Box's biome wallpaper on the PC Boot Menu.
+	var slot_states: Array[int] = [] # 0 = empty, 1 = occupied, 2 = shiny
+
+	func _draw() -> void:
+		# Bottom caption shadow band so Box Name / Count pops sharply against any wallpaper
+		draw_rect(Rect2(0.0, size.y - 11.0, size.x, 11.0), Color(0.05, 0.05, 0.08, 0.76))
+		# Crisp aged-bronze corner targeting ticks inside the monitor glass
+		var tc := Color("#FFE28A")
+		draw_rect(Rect2(1.0, 1.0, 4.0, 1.0), tc)
+		draw_rect(Rect2(1.0, 1.0, 1.0, 4.0), tc)
+		draw_rect(Rect2(size.x - 5.0, 1.0, 4.0, 1.0), tc)
+		draw_rect(Rect2(size.x - 2.0, 1.0, 1.0, 4.0), tc)
+
+		# 6x5 active-box occupancy radar pips centered in upper monitor area
+		var cols := 6
+		var rows := 5
+		var cell_w := 14.0
+		var cell_h := 6.0
+		var grid_w := float(cols - 1) * cell_w + 5.0
+		var grid_h := float(rows - 1) * cell_h + 4.0
+		var ox := floorf((size.x - grid_w) * 0.5)
+		var oy := floorf(((size.y - 11.0) - grid_h) * 0.5) + 1.0
+		for r in range(rows):
+			for c in range(cols):
+				var idx := r * cols + c
+				var st := slot_states[idx] if idx < slot_states.size() else 0
+				var px := ox + float(c) * cell_w
+				var py := oy + float(r) * cell_h
+				if st == 2:
+					# Shiny occupant: bright golden-cyan halo dot
+					draw_rect(Rect2(px - 1.0, py - 1.0, 7.0, 6.0), Color(0.05, 0.05, 0.08, 0.72))
+					draw_rect(Rect2(px, py, 5.0, 4.0), Color("#6CE6FF"))
+					draw_rect(Rect2(px + 1.0, py + 1.0, 3.0, 2.0), Color("#FFFCE0"))
+				elif st == 1:
+					# Occupied slot: glowing amber crystal pip
+					draw_rect(Rect2(px - 1.0, py - 1.0, 7.0, 6.0), Color(0.05, 0.05, 0.08, 0.72))
+					draw_rect(Rect2(px, py, 5.0, 4.0), Color("#E89A28"))
+					draw_rect(Rect2(px + 1.0, py + 1.0, 3.0, 2.0), Color("#FFF2A8"))
+				else:
+					# Empty slot: subtle recessed dot
+					draw_rect(Rect2(px + 1.0, py + 1.0, 3.0, 2.0), Color(0.08, 0.09, 0.13, 0.58))

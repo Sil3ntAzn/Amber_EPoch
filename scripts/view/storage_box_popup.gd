@@ -629,7 +629,7 @@ func _build_ui() -> void:
 	_root_ctrl.add_child(hdr)
 
 	var orb_ico := TextureRect.new()
-	orb_ico.texture = PaleodexNewEntryUI._make_mini_capture_orb_icon()
+	orb_ico.texture = MesozoicUIStyle.make_amber_spark4_icon(9)
 	orb_ico.custom_minimum_size = Vector2(9.0, 9.0)
 	orb_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	orb_ico.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
@@ -637,31 +637,36 @@ func _build_ui() -> void:
 	hdr.add_child(orb_ico)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "PC BOX STORAGE"
+	title_lbl.text = "AMBERBOX MATRIX · PC"
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_style_label(title_lbl, 6, Color("#FFE28A"))
 	hdr.add_child(title_lbl)
 
-	_mode_btn = _make_btn("QUICK MOVE", Color(0.12, 0.22, 0.34), Color("#5CE6FF"), 68.0)
+	_mode_btn = _make_btn("QUICK [TAB]", Color(0.12, 0.22, 0.34), Color("#5CE6FF"), 78.0)
 	_mode_btn.name = "PCHandModeButton"
+	_mode_btn.icon = _get_mode_gem_tex(0)
+	_mode_btn.add_theme_constant_override("h_separation", 4)
+	_mode_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 8.0, 1.0, 7.0, 1.0))
+	_mode_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 1.0, 7.0, 1.0))
+	_mode_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 1.0, 7.0, 1.0))
 	_mode_btn.pressed.connect(cycle_hand_mode)
 	hdr.add_child(_mode_btn)
 
-	var boxes_btn := _make_btn("BOX LIST [B]", Color(0.20, 0.16, 0.11), Color("#FFB84D"), 58.0)
+	var boxes_btn := _make_btn("BOX LIST [B]", Color(0.20, 0.16, 0.11), Color("#FFB84D"), 60.0)
 	boxes_btn.name = "PCBoxListButton"
 	boxes_btn.pressed.connect(open_box_jump_modal)
 	hdr.add_child(boxes_btn)
 
-	_close_btn = _make_btn("CLOSE", Color(0.28, 0.13, 0.14), Color("#D86858"), 34.0)
+	_close_btn = _make_btn("CLOSE", Color(0.28, 0.13, 0.14), Color("#D86858"), 36.0)
 	_close_btn.pressed.connect(close)
 	hdr.add_child(_close_btn)
 
-	# 2. Left-Top Active Party Tray (x: 12..238, y: 26..65, h: 39)
+	# 2. Left-Top Active Party Tray (x: 12..238, y: 25..66, h: 41)
 	var party_frame := PanelContainer.new()
 	party_frame.name = "MatrixPartyStrip"
-	party_frame.position = Vector2(12.0, 26.0)
-	party_frame.size = Vector2(226.0, 39.0)
-	party_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 2, MesozoicUIStyle.COL_BRONZE_BORDER))
+	party_frame.position = Vector2(12.0, 25.0)
+	party_frame.size = Vector2(226.0, 41.0)
+	party_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_BRONZE_BORDER))
 	_root_ctrl.add_child(party_frame)
 
 	var p_vb := VBoxContainer.new()
@@ -670,7 +675,8 @@ func _build_ui() -> void:
 
 	_party_hdr_lbl = Label.new()
 	_party_hdr_lbl.text = "ACTIVE PARTY (0/6)"
-	_style_label(_party_hdr_lbl, 5, Color("#FFD278"))
+	_party_hdr_lbl.clip_text = true
+	_style_label(_party_hdr_lbl, 4, Color("#FFD278"))
 	p_vb.add_child(_party_hdr_lbl)
 
 	_party_row = HBoxContainer.new()
@@ -687,27 +693,37 @@ func _build_ui() -> void:
 	box_hdr.add_theme_constant_override("separation", 3)
 	_root_ctrl.add_child(box_hdr)
 
-	_prev_box_btn = _make_btn("<", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
+	_prev_box_btn = _make_btn("", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
 	_prev_box_btn.name = "PrevBoxBtn"
+	_prev_box_btn.icon = _get_box_arrow_tex(true)
+	_prev_box_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_prev_box_btn.pressed.connect(func() -> void: _change_box_page(-1))
 	box_hdr.add_child(_prev_box_btn)
 
 	_box_title_btn = _make_btn("", Color(0.18, 0.14, 0.10), Color("#E8B858"), 120.0)
 	_box_title_btn.name = "BoxNameHeaderButton"
 	_box_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box_title_btn.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("header_bronze_bar", 8.0, 2.0, 8.0, 2.0))
+	_box_title_btn.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 2.0, 8.0, 2.0))
+	_box_title_btn.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 8.0, 2.0, 8.0, 2.0))
 	_box_title_btn.pressed.connect(open_box_options_menu)
 	box_hdr.add_child(_box_title_btn)
 
 	_box_title_lbl = Label.new()
 	_box_title_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_box_title_lbl.offset_left = 8.0
+	_box_title_lbl.offset_right = -8.0
+	_box_title_lbl.clip_text = true
 	_box_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_box_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_box_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(_box_title_lbl, 6, Color("#FFF4D4"))
+	_style_label(_box_title_lbl, 5, Color("#FFF4D4"))
 	_box_title_btn.add_child(_box_title_lbl)
 
-	_next_box_btn = _make_btn(">", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
+	_next_box_btn = _make_btn("", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
 	_next_box_btn.name = "NextBoxBtn"
+	_next_box_btn.icon = _get_box_arrow_tex(false)
+	_next_box_btn.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_next_box_btn.pressed.connect(func() -> void: _change_box_page(1))
 	box_hdr.add_child(_next_box_btn)
 
@@ -776,25 +792,7 @@ func _build_ui() -> void:
 	_insp_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	scan_cc.add_child(_insp_sprite)
 
-	var scan_overlay := Control.new()
-	scan_overlay.name = "InspectorOverlayLayer"
-	scan_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scan_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	scan_box.add_child(scan_overlay)
-
-	_insp_shiny_icon = TextureRect.new()
-	_insp_shiny_icon.name = "InspectorShinyStarIcon"
-	_insp_shiny_icon.texture = PaleodexNewEntryUI._make_gold_star_icon()
-	_insp_shiny_icon.position = Vector2(104.0, 3.0)
-	_insp_shiny_icon.size = Vector2(9.0, 9.0)
-	_insp_shiny_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_insp_shiny_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	_insp_shiny_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_insp_shiny_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_insp_shiny_icon.visible = false
-	scan_overlay.add_child(_insp_shiny_icon)
-
-	# Name + Gender + Level + Caught Ball Row
+	# Name + Shiny Sparkle + Gender + Level + Caught Ball Row (strict inline 6x6 sizing — never stretched!)
 	var nm_row := HBoxContainer.new()
 	nm_row.add_theme_constant_override("separation", 2)
 	ivb.add_child(nm_row)
@@ -813,6 +811,18 @@ func _build_ui() -> void:
 	_insp_name_lbl.clip_text = true
 	_style_label(_insp_name_lbl, 6, Color("#FFF6E0"))
 	nm_row.add_child(_insp_name_lbl)
+
+	_insp_shiny_icon = TextureRect.new()
+	_insp_shiny_icon.name = "InspectorShinyStarIcon"
+	_insp_shiny_icon.texture = _get_mini_shiny_sparkle_tex()
+	_insp_shiny_icon.custom_minimum_size = Vector2(6.0, 6.0)
+	_insp_shiny_icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	_insp_shiny_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_insp_shiny_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_insp_shiny_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_insp_shiny_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_insp_shiny_icon.visible = false
+	nm_row.add_child(_insp_shiny_icon)
 
 	_insp_gender_lbl = Label.new()
 	_insp_gender_lbl.visible = false
@@ -922,14 +932,17 @@ func _build_ui() -> void:
 
 	_act_primary_btn = _make_btn("DEPOSIT", Color(0.16, 0.24, 0.18), Color("#6ED48A"), 42.0)
 	_act_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_act_primary_btn.add_theme_font_size_override("font_size", 4)
 	_act_primary_btn.pressed.connect(_on_primary_action_pressed)
 	act_row.add_child(_act_primary_btn)
 
-	_act_swap_btn = _make_btn("MOVE", Color(0.24, 0.18, 0.10), Color("#FFB84D"), 32.0)
+	_act_swap_btn = _make_btn("MOVE", Color(0.24, 0.18, 0.10), Color("#FFB84D"), 40.0)
+	_act_swap_btn.add_theme_font_size_override("font_size", 4)
 	_act_swap_btn.pressed.connect(_on_swap_button_pressed)
 	act_row.add_child(_act_swap_btn)
 
-	_act_summary_btn = _make_btn("MENU", Color(0.12, 0.20, 0.28), Color("#58C4E8"), 30.0)
+	_act_summary_btn = _make_btn("MENU", Color(0.12, 0.20, 0.28), Color("#58C4E8"), 32.0)
+	_act_summary_btn.add_theme_font_size_override("font_size", 4)
 	_act_summary_btn.pressed.connect(_on_context_menu_button_pressed)
 	act_row.add_child(_act_summary_btn)
 
@@ -1579,23 +1592,21 @@ func open_markings_modal(zone: String, box_idx: int, slot_or_party: int) -> void
 	for mi in range(6):
 		var cap_m := mi
 		var gb := Button.new()
-		gb.text = MARKING_GLYPHS[mi]
+		gb.text = ""
+		gb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		gb.custom_minimum_size = Vector2(24.0, 22.0)
 		gb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		if pixel_font != null:
-			gb.add_theme_font_override("font", pixel_font)
-		gb.add_theme_font_size_override("font_size", 8)
+		var is_on := (int(mask_state["mask"]) & (1 << mi)) != 0
+		gb.icon = _get_marking_icon_tex(mi, is_on)
 		gb.pressed.connect(func() -> void:
 			mask_state["mask"] = int(mask_state["mask"]) ^ (1 << cap_m)
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_cursor", 0.04, -4.0)
 			for gi in range(6):
 				var on := (int(mask_state["mask"]) & (1 << gi)) != 0
-				glyph_btns[gi].add_theme_color_override("font_color", MARKING_COLORS[gi] if on else Color(0.42, 0.42, 0.46))
+				glyph_btns[gi].icon = _get_marking_icon_tex(gi, on)
 				glyph_btns[gi].add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if on else "recessed_slate_pill", 4.0, 2.0, 4.0, 2.0))
 		)
-		var is_on := (int(mask_state["mask"]) & (1 << mi)) != 0
-		gb.add_theme_color_override("font_color", MARKING_COLORS[mi] if is_on else Color(0.42, 0.42, 0.46))
 		gb.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if is_on else "recessed_slate_pill", 4.0, 2.0, 4.0, 2.0))
 		gb.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
 		gb.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
@@ -1735,12 +1746,11 @@ func open_box_jump_modal() -> void:
 		var cap_b := bi
 		var bname := GameState.get_pc_box_name(bi)
 		var bcnt := GameState.get_pc_box_count(bi)
-		var bwp: Dictionary = WALLPAPERS[GameState.get_pc_box_wallpaper(bi)]
-		var b_acc: Color = bwp.get("accent", Color("#FFB84D")) as Color
+		var bwp_idx: int = GameState.get_pc_box_wallpaper(bi)
 		var b := Button.new()
 		b.name = "BoxJumpCell_%d" % bi
 		b.text = ""
-		b.custom_minimum_size = Vector2(72.0, 28.0)
+		b.custom_minimum_size = Vector2(72.0, 30.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -1758,11 +1768,15 @@ func open_box_jump_modal() -> void:
 		bvb.add_theme_constant_override("separation", 1)
 		b.add_child(bvb)
 
-		var swatch := ColorRect.new()
-		swatch.custom_minimum_size = Vector2(0.0, 3.0)
-		swatch.color = b_acc
-		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bvb.add_child(swatch)
+		var thumb := TextureRect.new()
+		thumb.texture = get_wallpaper_texture(bwp_idx)
+		thumb.custom_minimum_size = Vector2(0.0, 7.0)
+		thumb.clip_contents = true
+		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		thumb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.add_child(thumb)
 
 		var nl := Label.new()
 		nl.text = bname.left(10)
@@ -1831,14 +1845,26 @@ func open_wallpaper_picker_modal() -> void:
 	for wi in range(WALLPAPERS.size()):
 		var cap_w := wi
 		var wp: Dictionary = WALLPAPERS[wi]
-		_add_sub_row_btn(grid, str(wp["name"]), func() -> void:
+		var wbtn := _add_sub_row_btn(grid, "  " + str(wp["name"]), func() -> void:
 			set_wallpaper_index(cap_w)
 			GameState.set_pc_box_wallpaper(current_box_page, cap_w, true)
 			_close_sub_overlay()
 			if AudioManager != null:
 				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
 			_flash_status("Wallpaper set to %s!" % str(wp["name"]))
-		, false, 118.0)
+		, false, 122.0)
+		wbtn.custom_minimum_size = Vector2(122.0, 22.0)
+		wbtn.alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var preview_tr := TextureRect.new()
+		preview_tr.texture = get_wallpaper_texture(wi)
+		preview_tr.position = Vector2(4.0, 3.0)
+		preview_tr.size = Vector2(26.0, 16.0)
+		preview_tr.clip_contents = true
+		preview_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		preview_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		preview_tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		preview_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		wbtn.add_child(preview_tr)
 
 	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
 	_sub_cursor = clampi(wallpaper_index, 0, WALLPAPERS.size() - 1)
@@ -1967,23 +1993,25 @@ func _refresh_all() -> void:
 	var wp := get_active_wallpaper()
 	if is_instance_valid(_wallpaper_canvas):
 		_wallpaper_canvas.wallpaper = wp
+		_wallpaper_canvas.wallpaper_tex = get_wallpaper_texture(wallpaper_index)
 		_wallpaper_canvas.queue_redraw()
 
 	if is_instance_valid(_box_title_lbl):
 		var bname := GameState.get_pc_box_name(current_box_page) if GameState != null else ("BOX %d" % (current_box_page + 1))
 		var bcnt := GameState.get_pc_box_count(current_box_page) if GameState != null else 0
-		_box_title_lbl.text = "%s  (%d/%d)" % [bname.to_upper(), bcnt, SLOTS_PER_BOX]
+		_box_title_lbl.text = "%s · %s (%d/%d)" % [bname.to_upper(), str(wp["name"]).left(14), bcnt, SLOTS_PER_BOX]
 
 	if is_instance_valid(_mode_btn):
+		_mode_btn.icon = _get_mode_gem_tex(int(hand_mode))
 		match hand_mode:
 			HandMode.MENU:
-				_mode_btn.text = "● MENU [TAB]"
+				_mode_btn.text = "MENU [TAB]"
 				_mode_btn.add_theme_color_override("font_color", Color("#FF9E94"))
 			HandMode.MULTI:
-				_mode_btn.text = "● MULTI [TAB]"
+				_mode_btn.text = "MULTI [TAB]"
 				_mode_btn.add_theme_color_override("font_color", Color("#8CF0B8"))
 			_:
-				_mode_btn.text = "● QUICK [TAB]"
+				_mode_btn.text = "QUICK [TAB]"
 				_mode_btn.add_theme_color_override("font_color", Color("#7CE8FF"))
 
 	_refresh_party_strip()
@@ -2089,19 +2117,27 @@ func _refresh_party_strip() -> void:
 
 			if bool(mon.get("is_shiny", false)):
 				var p_star := TextureRect.new()
-				p_star.texture = PaleodexNewEntryUI._make_gold_star_icon()
-				p_star.position = Vector2(25.0, 1.0)
+				p_star.name = "PartyShinySparkle"
+				p_star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				p_star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				p_star.custom_minimum_size = Vector2(6.0, 6.0)
-				p_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				p_star.position = Vector2(26.0, 2.0)
+				p_star.size = Vector2(6.0, 6.0)
 				p_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				p_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				p_star.texture = _get_mini_shiny_sparkle_tex()
 				slot_btn.add_child(p_star)
 
 			if not str(mon.get("held_item", "")).strip_edges().is_empty():
-				var h_pip := _HeldItemPip.new()
-				h_pip.position = Vector2(26.0, 13.0)
-				h_pip.size = Vector2(6.0, 6.0)
+				var h_pip := TextureRect.new()
+				h_pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				h_pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				h_pip.custom_minimum_size = Vector2(7.0, 7.0)
+				h_pip.position = Vector2(25.0, 12.0)
+				h_pip.size = Vector2(7.0, 7.0)
+				h_pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				h_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				h_pip.texture = _get_held_item_icon_tex()
 				slot_btn.add_child(h_pip)
 		else:
 			var dash := Label.new()
@@ -2205,22 +2241,28 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 			cell.add_child(lv_lbl)
 
 			if not str(mon.get("held_item", "")).strip_edges().is_empty():
-				var h_pip := _HeldItemPip.new()
-				h_pip.position = Vector2(26.0, 15.0)
-				h_pip.size = Vector2(6.0, 6.0)
+				var h_pip := TextureRect.new()
+				h_pip.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				h_pip.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				h_pip.custom_minimum_size = Vector2(7.0, 7.0)
+				h_pip.position = Vector2(25.0, 14.0)
+				h_pip.size = Vector2(7.0, 7.0)
+				h_pip.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				h_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				h_pip.texture = _get_held_item_icon_tex()
 				cell.add_child(h_pip)
 			else:
 				var cell_ball_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
 				var b_ico := TextureRect.new()
 				b_ico.name = "BoxCellBallIcon"
-				b_ico.texture = PokeBallDatabase.get_ball_icon(cell_ball_id, 16, false)
-				b_ico.position = Vector2(25.0, 14.0)
-				b_ico.custom_minimum_size = Vector2(7.0, 7.0)
 				b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 				b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				b_ico.custom_minimum_size = Vector2(7.0, 7.0)
+				b_ico.position = Vector2(26.0, 14.0)
+				b_ico.size = Vector2(7.0, 7.0)
 				b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				b_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				b_ico.texture = PokeBallDatabase.get_ball_icon(cell_ball_id, 16, false)
 				cell.add_child(b_ico)
 
 			if bool(mon.get("is_fused", false)):
@@ -2235,12 +2277,15 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 
 			if bool(mon.get("is_shiny", false)):
 				var star := TextureRect.new()
-				star.texture = PaleodexNewEntryUI._make_gold_star_icon()
-				star.position = Vector2(25.0, 1.0)
+				star.name = "BoxCellShinySparkle"
+				star.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				star.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 				star.custom_minimum_size = Vector2(6.0, 6.0)
-				star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				star.position = Vector2(26.0, 2.0)
+				star.size = Vector2(6.0, 6.0)
 				star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 				star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				star.texture = _get_mini_shiny_sparkle_tex()
 				cell.add_child(star)
 
 
@@ -2336,14 +2381,18 @@ func _refresh_quick_inspect() -> void:
 	if fus_pill != null:
 		_insp_types_hb.add_child(fus_pill)
 
-	# 6 Iconic Pokemon Markings (● ▲ ■ ♥ ★ ◆)
+	# 6 Crisp Pixel-Art Markings (● ▲ ■ ♥ ★ ◆ — ImageTexture, zero Unicode font mismatch!)
 	var mark_mask := int(mon.get("pc_markings", 0)) & 63
 	for mi in range(6):
-		var ml := Label.new()
-		ml.text = MARKING_GLYPHS[mi]
 		var lit := (mark_mask & (1 << mi)) != 0
-		_style_label(ml, 4, MARKING_COLORS[mi] if lit else Color(0.32, 0.34, 0.40, 0.72))
-		_insp_markings_hb.add_child(ml)
+		var mic := TextureRect.new()
+		mic.texture = _get_marking_icon_tex(mi, lit)
+		mic.custom_minimum_size = Vector2(6.0, 6.0)
+		mic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		mic.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		mic.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		mic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_insp_markings_hb.add_child(mic)
 
 	# Ability, Nature & Held Item
 	var abil := str(mon.get("ability", "")).strip_edges().replace("_", " ").capitalize()
@@ -2479,6 +2528,424 @@ func _make_btn(label_txt: String, bg: Color, border: Color, min_w: float = 36.0)
 
 static var _gender_male_tex: ImageTexture = null
 static var _gender_female_tex: ImageTexture = null
+static var _mini_shiny_tex: ImageTexture = null
+static var _held_item_tex: ImageTexture = null
+static var _arrow_left_tex: ImageTexture = null
+static var _arrow_right_tex: ImageTexture = null
+static var _mode_gem_cache: Dictionary = {}
+static var _marking_tex_cache: Dictionary = {}
+static var _wallpaper_tex_cache: Dictionary = {}
+static var _gauntlet_tex_cache: Dictionary = {}
+
+
+static func _get_mini_shiny_sparkle_tex() -> ImageTexture:
+	## Crisp 6x6 Gen 5 Amber-Gold Twin Sparkle (strictly compact, never stretches or clips cell borders!)
+	if _mini_shiny_tex != null:
+		return _mini_shiny_tex
+	var img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rows: Array[String] = [
+		"001000",
+		"012100",
+		"123210",
+		"012101",
+		"001012",
+		"000001",
+	]
+	for y in range(6):
+		for x in range(6):
+			var ch: String = rows[y][x]
+			if ch == "1":
+				img.set_pixel(x, y, Color("#C47B18"))
+			elif ch == "2":
+				img.set_pixel(x, y, Color("#FFD658"))
+			elif ch == "3":
+				img.set_pixel(x, y, Color("#FFFCE0"))
+	_mini_shiny_tex = ImageTexture.create_from_image(img)
+	return _mini_shiny_tex
+
+
+static func _get_held_item_icon_tex() -> ImageTexture:
+	## Crisp 7x7 Amber Epoch strapped relic satchel / amber gem icon
+	if _held_item_tex != null:
+		return _held_item_tex
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rows: Array[String] = [
+		"0011100",
+		"0123210",
+		"1222221",
+		"1245421",
+		"1224221",
+		"0122210",
+		"0011100",
+	]
+	for y in range(7):
+		for x in range(7):
+			var ch: String = rows[y][x]
+			if ch == "1": img.set_pixel(x, y, Color("#14100C"))
+			elif ch == "2": img.set_pixel(x, y, Color("#B27636"))
+			elif ch == "3": img.set_pixel(x, y, Color("#E6B868"))
+			elif ch == "4": img.set_pixel(x, y, Color("#FFAA28"))
+			elif ch == "5": img.set_pixel(x, y, Color("#FFF6B8"))
+	_held_item_tex = ImageTexture.create_from_image(img)
+	return _held_item_tex
+
+
+static func _get_box_arrow_tex(point_left: bool) -> ImageTexture:
+	if point_left and _arrow_left_tex != null:
+		return _arrow_left_tex
+	if not point_left and _arrow_right_tex != null:
+		return _arrow_right_tex
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var rows: Array[String] = [
+		"0110000",
+		"0131000",
+		"0132100",
+		"0132210",
+		"0132100",
+		"0131000",
+		"0110000",
+	]
+	for y in range(7):
+		for x in range(7):
+			var sx := (6 - x) if point_left else x
+			var ch: String = rows[y][sx]
+			if ch == "1": img.set_pixel(x, y, Color("#120E0A"))
+			elif ch == "2": img.set_pixel(x, y, Color("#E8A438"))
+			elif ch == "3": img.set_pixel(x, y, Color("#FFF2A8"))
+	var tex := ImageTexture.create_from_image(img)
+	if point_left:
+		_arrow_left_tex = tex
+	else:
+		_arrow_right_tex = tex
+	return tex
+
+
+static func _get_mode_gem_tex(mode_i: int) -> ImageTexture:
+	if _mode_gem_cache.has(mode_i):
+		return _mode_gem_cache[mode_i] as ImageTexture
+	var img := Image.create(7, 7, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var core := Color("#6CE6FF") if mode_i == 0 else (Color("#FF7468") if mode_i == 1 else Color("#6EE898"))
+	var mid := core.darkened(0.28)
+	var hi := core.lightened(0.45)
+	var rows: Array[String] = [
+		"0011100",
+		"0143210",
+		"1433321",
+		"1333221",
+		"1232221",
+		"0122210",
+		"0011100",
+	]
+	for y in range(7):
+		for x in range(7):
+			var ch: String = rows[y][x]
+			if ch == "1": img.set_pixel(x, y, Color("#121014"))
+			elif ch == "2": img.set_pixel(x, y, mid)
+			elif ch == "3": img.set_pixel(x, y, core)
+			elif ch == "4": img.set_pixel(x, y, hi)
+	var tex := ImageTexture.create_from_image(img)
+	_mode_gem_cache[mode_i] = tex
+	return tex
+
+
+static func _get_marking_icon_tex(idx: int, lit: bool) -> ImageTexture:
+	var key := "%d_%d" % [idx, 1 if lit else 0]
+	if _marking_tex_cache.has(key):
+		return _marking_tex_cache[key] as ImageTexture
+	var img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var col: Color = MARKING_COLORS[clampi(idx, 0, 5)] if lit else Color(0.32, 0.34, 0.40, 0.78)
+	var hi: Color = col.lightened(0.30) if lit else col
+	var shapes: Array[Array] = [
+		["011110", "122111", "121111", "111111", "111111", "011110"], # Circle
+		["001100", "002100", "012110", "011110", "111111", "111111"], # Triangle
+		["111111", "122111", "121111", "111111", "111111", "111111"], # Square
+		["011011", "121111", "111111", "011110", "001100", "000000"], # Heart
+		["001100", "002100", "112111", "011110", "010010", "100001"], # Star
+		["001100", "012110", "121111", "111111", "011110", "001100"], # Diamond
+	]
+	var rows: Array = shapes[clampi(idx, 0, 5)]
+	for y in range(6):
+		var line: String = str(rows[y])
+		for x in range(6):
+			if line[x] == "1": img.set_pixel(x, y, col)
+			elif line[x] == "2": img.set_pixel(x, y, hi)
+	var tex := ImageTexture.create_from_image(img)
+	_marking_tex_cache[key] = tex
+	return tex
+
+
+static func _get_paleo_gauntlet_tex(mode_i: int, closed: bool) -> ImageTexture:
+	## 16x16 Hand-Crafted Pixel-Art Amber Epoch Brass-Cuffed Explorer Gauntlet Cursor!
+	var key := "%d_%d" % [mode_i, 1 if closed else 0]
+	if _gauntlet_tex_cache.has(key):
+		return _gauntlet_tex_cache[key] as ImageTexture
+	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var gem := Color("#5CE6FF") if mode_i == 0 else (Color("#FF685C") if mode_i == 1 else Color("#5CE88A"))
+	var gem_hi := gem.lightened(0.45)
+	var rows: Array[String] = []
+	if closed:
+		rows = [
+			"0000111111110000",
+			"0001556776551000",
+			"0001567887651000",
+			"0001111111111000",
+			"0012222222222100",
+			"0123322332233210",
+			"0123321232123210",
+			"0122221222122210",
+			"0142221222122410",
+			"0014441444144100",
+			"0001111111111000",
+			"0000000000000000",
+			"0000000000000000",
+			"0000000000000000",
+			"0000000000000000",
+			"0000000000000000",
+		]
+	else:
+		rows = [
+			"0000111111110000",
+			"0001556776551000",
+			"0001567887651000",
+			"0001111111111000",
+			"0012222222222100",
+			"0123332222244210",
+			"0123322212214210",
+			"0142222212214100",
+			"0014422211111000",
+			"0000123210000000",
+			"0000123210000000",
+			"0000124210000000",
+			"0000014100000000",
+			"0000001000000000",
+			"0000000000000000",
+			"0000000000000000",
+		]
+	for y in range(16):
+		for x in range(16):
+			var ch: String = rows[y][x]
+			match ch:
+				"1": img.set_pixel(x, y, Color("#120E0A"))
+				"2": img.set_pixel(x, y, Color("#EFE6D2"))
+				"3": img.set_pixel(x, y, Color("#FFFDF4"))
+				"4": img.set_pixel(x, y, Color("#C4B69C"))
+				"5": img.set_pixel(x, y, Color("#9A6A34"))
+				"6": img.set_pixel(x, y, Color("#D8A24A"))
+				"7": img.set_pixel(x, y, gem)
+				"8": img.set_pixel(x, y, gem_hi)
+	var tex := ImageTexture.create_from_image(img)
+	_gauntlet_tex_cache[key] = tex
+	return tex
+
+
+static func get_wallpaper_texture(wp_idx: int) -> ImageTexture:
+	## Hand-crafted 218x124 native pixel-art scenic biome backdrops (Bayer dithered, TEXTURE_FILTER_NEAREST)
+	## matching Amber Epoch's Mesozoic HD-2D artstyle — reused across Box Grid, 4x4 Jump Grid & PC Boot Monitor!
+	var idx := posmod(wp_idx, WALLPAPERS.size())
+	if _wallpaper_tex_cache.has(idx):
+		return _wallpaper_tex_cache[idx] as ImageTexture
+	var w := 218
+	var h := 124
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var wp: Dictionary = WALLPAPERS[idx]
+	var wid: String = str(wp.get("id", "volcanic_basalt"))
+	var top_c: Color = wp.get("bg_top", Color("#2A181C")) as Color
+	var bot_c: Color = wp.get("bg_bot", Color("#462018")) as Color
+	var acc_c: Color = wp.get("accent", Color("#F08B32")) as Color
+
+	# 1. Crisp 2x2 Bayer-dithered pixel-art sky gradient (zero smooth banding!)
+	var bayer: Array[int] = [0, 2, 3, 1]
+	for y in range(h):
+		var t := float(y) / float(h - 1)
+		var q := t * 7.0
+		var base_step := int(floorf(q))
+		var frac := q - float(base_step)
+		for x in range(w):
+			var thresh := float(bayer[(y & 1) * 2 + (x & 1)]) * 0.25 + 0.125
+			var step_i := clampi(base_step + (1 if frac > thresh else 0), 0, 7)
+			img.set_pixel(x, y, top_c.lerp(bot_c, float(step_i) / 7.0))
+
+	# 2. Biome-Specific Prehistoric Pixel-Art Scenery & Foreground Floor
+	match wid:
+		"volcanic_basalt":
+			# Distant jagged caldera peaks + smoking volcano silhouette + glowing lava fissures
+			for x in range(w):
+				var peak1 := int(38.0 + sin(float(x) * 0.045) * 14.0 + absf(fmod(float(x) * 0.45, 24.0) - 12.0) * 0.8)
+				var peak2 := int(62.0 + sin(float(x) * 0.065 + 1.4) * 10.0)
+				for y in range(peak1, h):
+					img.set_pixel(x, y, Color("#241418"))
+				for y in range(peak2, h):
+					var is_tile := ((x % 18 == 0 or y % 12 == 0) and y > 86)
+					img.set_pixel(x, y, Color("#1A1014") if is_tile else Color("#2C1919"))
+				# Glowing lava vein meandering across the basalt floor
+				var ly := int(94.0 + sin(float(x) * 0.055) * 6.0)
+				if ly >= 2 and ly < h - 2:
+					img.set_pixel(x, ly - 1, Color("#B83C18"))
+					img.set_pixel(x, ly, Color("#FF7A24"))
+					img.set_pixel(x, ly + 1, Color("#FFD258") if ((x / 3) % 2 == 0) else Color("#E8581C"))
+			# Floating volcanic pixel embers
+			for ei in range(28):
+				var ex := (ei * 31 + 13) % (w - 4) + 2
+				var ey := (ei * 19 + 7) % 72 + 4
+				img.set_pixel(ex, ey, Color("#FFE278") if ei % 3 == 0 else Color("#FF8828"))
+		"cycad_canopy":
+			# Warm sunlit prehistoric fern jungle: misty light rays + layered lush canopy + mossy stone floor
+			for y in range(h):
+				for x in range(w):
+					var ray_v := sin(float(x + y * 0.45) * 0.09)
+					if ray_v > 0.72 and y < 86:
+						img.set_pixel(x, y, img.get_pixel(x, y).lightened(0.10))
+			for x in range(w):
+				var bush_y := int(54.0 + sin(float(x) * 0.07) * 9.0 + cos(float(x) * 0.17) * 4.0)
+				var floor_y := int(88.0 + sin(float(x) * 0.04) * 3.0)
+				for y in range(bush_y, floor_y):
+					var leaf_d := ((x + y) % 5 == 0)
+					img.set_pixel(x, y, Color("#245232") if leaf_d else Color("#1A3D26"))
+				for y in range(floor_y, h):
+					var moss := ((x * 3 + y * 7) % 11 == 0)
+					img.set_pixel(x, y, Color("#346A38") if moss else Color("#1D3422"))
+			# Crisp pixel-art giant cycad palm fronds framing left & right edges
+			for cx: int in [16, 56, 162, 200]:
+				for stem_y in range(44, 92):
+					img.set_pixel(cx, stem_y, Color("#3B2B1E"))
+					img.set_pixel(cx + 1, stem_y, Color("#523C28"))
+				for fi in range(-14, 15):
+					var fy := 44 + int(absf(float(fi)) * 0.35)
+					var fx := clampi(cx + fi, 1, w - 2)
+					img.set_pixel(fx, fy, Color("#6AD468"))
+					img.set_pixel(fx, fy + 1, Color("#3B8E42"))
+					if absf(float(fi)) < 11:
+						img.set_pixel(fx, fy - 4, Color("#8AF07A"))
+						img.set_pixel(fx, fy - 3, Color("#4AA84C"))
+		"tidal_reef":
+			# Sunlit coastal sky + glistening ocean horizon + underwater coral shelf & wave crests
+			for y in range(46, h):
+				for x in range(w):
+					var wave := sin(float(x) * 0.08 + float(y) * 0.25)
+					var base_w := Color("#164A66").lerp(Color("#0E2A3E"), float(y - 46) / float(h - 46))
+					if y == 46 or y == 47:
+						img.set_pixel(x, y, Color("#8CEEFF") if ((x / 2) % 3 != 0) else Color("#46B8DA"))
+					elif wave > 0.78 and y < 96:
+						img.set_pixel(x, y, Color("#52D6F4"))
+					else:
+						img.set_pixel(x, y, base_w)
+			# Pixel-art sun reflection + warm coral silhouettes at bottom
+			for sy in range(14, 30):
+				for sx in range(170, 186):
+					if (sx - 178) * (sx - 178) + (sy - 22) * (sy - 22) <= 48:
+						img.set_pixel(sx, sy, Color("#FFF4B8"))
+			for x in range(w):
+				var reef_y := int(102.0 + sin(float(x) * 0.14) * 7.0 + cos(float(x) * 0.29) * 4.0)
+				for y in range(reef_y, h):
+					img.set_pixel(x, y, Color("#2A6870") if ((x + y) % 4 == 0) else Color("#183E4C"))
+		"amber_cavern":
+			# Ancient underground amber vault: stalactites, glowing faceted amber crystal spires, carved basalt floor
+			for cx: int in [22, 68, 114, 166, 198]:
+				var len_c: int = 16 + (cx % 14)
+				for dy in range(len_c):
+					var hw := maxi(1, int((1.0 - float(dy) / float(len_c)) * 7.0))
+					for dx in range(-hw, hw + 1):
+						var px := clampi(cx + dx, 0, w - 1)
+						img.set_pixel(px, dy, Color("#FFB838") if dx < 0 else Color("#B86818"))
+			for x in range(w):
+				var floor_y := int(92.0 + sin(float(x) * 0.05) * 4.0)
+				for y in range(floor_y, h):
+					img.set_pixel(x, y, Color("#3B2816") if ((x % 16 == 0) or (y % 10 == 0)) else Color("#281A0E"))
+			# Glowing faceted raw amber crystal clusters rising from cavern floor
+			for kx: int in [28, 92, 148, 188]:
+				for dy in range(24):
+					var hw := maxi(1, int(float(dy) * 0.28))
+					for dx in range(-hw, hw + 1):
+						var px := clampi(kx + dx, 0, w - 1)
+						var py := clampi(72 + dy, 0, h - 1)
+						img.set_pixel(px, py, Color("#FFF2A0") if dx == -hw else (Color("#FFAE28") if dx <= 0 else Color("#C46C14")))
+		"obsidian_night":
+			# Starry nocturnal mesa + crescent moon + ancient obsidian standing stones
+			for si in range(42):
+				var sx := (si * 41 + 9) % (w - 4) + 2
+				var sy := (si * 17 + 5) % 68 + 3
+				img.set_pixel(sx, sy, Color("#FFF8D2") if si % 4 == 0 else Color("#A8B4EC"))
+			for sy in range(10, 32):
+				for sx in range(174, 196):
+					var d1 := (sx - 184) * (sx - 184) + (sy - 21) * (sy - 21)
+					var d2 := (sx - 189) * (sx - 189) + (sy - 19) * (sy - 19)
+					if d1 <= 72 and d2 > 60:
+						img.set_pixel(sx, sy, Color("#FFF6CC"))
+			for mx: int in [24, 72, 138, 182]:
+				var mh: int = 28 + (mx % 18)
+				for py in range(96 - mh, 98):
+					for px in range(mx - 6, mx + 7):
+						if px >= 0 and px < w:
+							img.set_pixel(px, py, Color("#24223C") if px < mx else Color("#18162C"))
+			for y in range(92, h):
+				for x in range(w):
+					img.set_pixel(x, y, Color("#18162A") if ((x + y) % 7 != 0) else Color("#282444"))
+		"glacier_spire":
+			# Dancing pixel aurora borealis + crystalline snow-capped spires
+			for x in range(w):
+				var ay := int(24.0 + sin(float(x) * 0.055) * 9.0)
+				for dy in range(-6, 7):
+					var py := clampi(ay + dy, 2, h - 2)
+					var fade := 1.0 - absf(float(dy)) / 7.0
+					if fade > 0.25:
+						img.set_pixel(x, py, img.get_pixel(x, py).lerp(Color("#68FFD8") if dy < 1 else Color("#6CE6FF"), fade * 0.55))
+				var peak := int(64.0 - absf(sin(float(x) * 0.042)) * 28.0)
+				for y in range(peak, h):
+					img.set_pixel(x, y, Color("#A8E6F8") if y < peak + 4 else (Color("#2E5C76") if ((x + y) % 6 == 0) else Color("#20465E")))
+		"solar_ziggurat":
+			# Stepped ancient sun-temple silhouette + radiant pixel sunbeams + sandstone plaza
+			var scx := w / 2
+			for y in range(h):
+				for x in range(w):
+					var dx := float(x - scx)
+					var dy := float(y - 22)
+					var dist := sqrt(dx * dx + dy * dy)
+					if dist <= 13.0:
+						img.set_pixel(x, y, Color("#FFF6B8") if dist <= 8.0 else Color("#FFD658"))
+					elif int(absf(atan2(dy, dx) * 9.0)) % 2 == 0 and y < 86:
+						img.set_pixel(x, y, img.get_pixel(x, y).lightened(0.08))
+			# Stepped Sandstone Ziggurat tiers
+			for tier in range(3):
+				var tw := 46 + tier * 32
+				var ty := 54 + tier * 14
+				for py in range(ty, ty + 14):
+					for px in range(scx - tw / 2, scx + tw / 2):
+						if px >= 0 and px < w and py < h:
+							img.set_pixel(px, py, Color("#A8742E") if py == ty else Color("#4C3216"))
+			for y in range(96, h):
+				for x in range(w):
+					img.set_pixel(x, y, Color("#3E2812") if ((x % 14 == 0) or (y % 9 == 0)) else Color("#563A1A"))
+		_:
+			# Chrono Rift: swirling pixel-art spacetime rings + floating basalt monolith shards
+			var ccx := float(w) * 0.5
+			var ccy := float(h) * 0.48
+			for y in range(h):
+				for x in range(w):
+					var d := Vector2(float(x) - ccx, (float(y) - ccy) * 1.35).length()
+					if absf(d - 46.0) < 1.8:
+						img.set_pixel(x, y, Color("#63E2FF"))
+					elif absf(d - 28.0) < 1.6:
+						img.set_pixel(x, y, Color("#E066FF"))
+					elif d < 12.0 and ((x + y) % 2 == 0):
+						img.set_pixel(x, y, Color("#3B1C58"))
+			for si in range(32):
+				var sx := (si * 37 + 11) % (w - 4) + 2
+				var sy := (si * 23 + 7) % (h - 4) + 2
+				img.set_pixel(sx, sy, Color("#98F4FF") if si % 2 == 0 else Color("#F098FF"))
+
+	# Subtle 1px aged-bronze inner vignette frame around the scenic backdrop
+	for x in range(w):
+		img.set_pixel(x, 0, Color(acc_c.r, acc_c.g, acc_c.b, 0.35).blend(img.get_pixel(x, 0)))
+		img.set_pixel(x, h - 1, Color("#120E0A"))
+	var tex := ImageTexture.create_from_image(img)
+	_wallpaper_tex_cache[idx] = tex
+	return tex
 
 
 static func _get_gender_icon_tex(is_male: bool) -> ImageTexture:
@@ -2541,93 +3008,14 @@ func _make_sb(bg: Color, border: Color, _bw: int, _rad: int, pad_h: int, pad_v: 
 
 class _ContainmentWallpaperCanvas extends Control:
 	var wallpaper: Dictionary = {}
+	var wallpaper_tex: Texture2D = null
 
 	func _draw() -> void:
-		var bg_top: Color = wallpaper.get("bg_top", Color("#2A181C")) as Color
-		var bg_bot: Color = wallpaper.get("bg_bot", Color("#462018")) as Color
-		var g_col: Color = wallpaper.get("grid_col", Color(0.96, 0.56, 0.24, 0.36)) as Color
-		var wid: String = str(wallpaper.get("id", "volcanic_basalt"))
-		# Stepped pixel-art sky-to-ground gradient
-		var bands := 10
-		var bh := size.y / float(bands)
-		for bi in range(bands):
-			var c := bg_top.lerp(bg_bot, float(bi) / float(bands - 1))
-			draw_rect(Rect2(0.0, float(bi) * bh, size.x, bh + 1.0), c)
-
-		match wid:
-			"volcanic_basalt":
-				# Layered volcanic ridge silhouettes + glowing magma river
-				var ridge := PackedVector2Array([
-					Vector2(0, size.y), Vector2(0, size.y * 0.56), Vector2(38, size.y * 0.34),
-					Vector2(76, size.y * 0.52), Vector2(124, size.y * 0.24), Vector2(174, size.y * 0.48),
-					Vector2(size.x, size.y * 0.36), Vector2(size.x, size.y),
-				])
-				draw_colored_polygon(ridge, Color(0.16, 0.08, 0.09, 0.52))
-				draw_line(Vector2(0.0, size.y * 0.78), Vector2(size.x, size.y * 0.68), Color(1.0, 0.52, 0.16, 0.42), 2.0)
-				for x in range(18, int(size.x), 34):
-					draw_rect(Rect2(float(x), float((x * 13) % int(size.y * 0.5)), 2.0, 2.0), Color(1.0, 0.78, 0.36, 0.55))
-			"cycad_canopy":
-				# Sunlit prehistoric fern silhouettes & canopy light shafts
-				for sx in [28.0, 108.0, 178.0]:
-					var shaft := PackedVector2Array([Vector2(sx, 0), Vector2(sx + 18, 0), Vector2(sx - 12, size.y), Vector2(sx - 30, size.y)])
-					draw_colored_polygon(shaft, Color(0.84, 1.0, 0.62, 0.08))
-				for y in range(16, int(size.y), 24):
-					for x in range(14, int(size.x), 28):
-						draw_line(Vector2(float(x) - 7.0, float(y) + 4.0), Vector2(float(x), float(y) - 4.0), g_col, 1.3)
-						draw_line(Vector2(float(x), float(y) - 4.0), Vector2(float(x) + 7.0, float(y) + 4.0), g_col, 1.3)
-			"tidal_reef":
-				# Sunlit ocean ripples & coral arch
-				draw_circle(Vector2(size.x * 0.82, 22.0), 12.0, Color(0.95, 0.96, 0.74, 0.22))
-				for wy in range(18, int(size.y), 16):
-					var pts := PackedVector2Array()
-					for wx in range(0, int(size.x) + 12, 10):
-						pts.append(Vector2(float(wx), float(wy) + sin(float(wx) * 0.09 + float(wy)) * 2.5))
-					draw_polyline(pts, g_col, 1.2)
-			"amber_cavern":
-				# Glowing amber crystal hex lattice + warm ceiling stalactites
-				for cx in range(14, int(size.x), 30):
-					var tri := PackedVector2Array([Vector2(float(cx) - 8, 0), Vector2(float(cx) + 8, 0), Vector2(float(cx), 14.0 + float(cx % 10))])
-					draw_colored_polygon(tri, Color(1.0, 0.72, 0.22, 0.16))
-				for y in range(18, int(size.y), 22):
-					for x in range(16, int(size.x), 26):
-						draw_arc(Vector2(float(x), float(y)), 7.5, 0.0, TAU, 6, g_col, 1.1)
-			"obsidian_night":
-				# Starfield + crescent moon + monolith horizon
-				draw_circle(Vector2(size.x - 32.0, 22.0), 10.0, Color(0.95, 0.94, 0.80, 0.36))
-				draw_circle(Vector2(size.x - 28.0, 20.0), 9.0, bg_top)
-				for si in range(26):
-					var sx := float((si * 37 + 11) % int(maxf(1.0, size.x - 8.0))) + 4.0
-					var sy := float((si * 23 + 7) % int(maxf(1.0, size.y * 0.65))) + 4.0
-					draw_rect(Rect2(sx, sy, 2.0 if si % 3 == 0 else 1.0, 2.0 if si % 3 == 0 else 1.0), Color(0.92, 0.94, 1.0, 0.55))
-			"glacier_spire":
-				# Aurora ribbons + crisp ice peaks
-				var aur := PackedVector2Array()
-				for wx in range(0, int(size.x) + 8, 12):
-					aur.append(Vector2(float(wx), 24.0 + sin(float(wx) * 0.06) * 8.0))
-				draw_polyline(aur, Color(0.46, 0.98, 0.84, 0.36), 4.0)
-				var peaks := PackedVector2Array([
-					Vector2(0, size.y), Vector2(28, size.y * 0.48), Vector2(68, size.y * 0.68),
-					Vector2(118, size.y * 0.36), Vector2(168, size.y * 0.62), Vector2(size.x, size.y * 0.44), Vector2(size.x, size.y),
-				])
-				draw_colored_polygon(peaks, Color(0.76, 0.94, 1.0, 0.14))
-			"solar_ziggurat":
-				# Stepped temple silhouette + golden radial sunbeams
-				var sc := Vector2(size.x * 0.5, 18.0)
-				draw_circle(sc, 16.0, Color(1.0, 0.90, 0.46, 0.28))
-				for ray_i in range(7):
-					var ang := PI * 0.15 + float(ray_i) * (PI * 0.70 / 6.0)
-					draw_line(sc, sc + Vector2(cos(ang), sin(ang)) * 110.0, Color(1.0, 0.88, 0.46, 0.14), 2.0)
-				draw_rect(Rect2(size.x * 0.25, size.y * 0.72, size.x * 0.50, size.y * 0.28), Color(0.28, 0.18, 0.08, 0.38))
-				draw_rect(Rect2(size.x * 0.35, size.y * 0.58, size.x * 0.30, size.y * 0.14), Color(0.28, 0.18, 0.08, 0.38))
-			_:
-				# Chrono Rift cosmic nebula & prism rings
-				var cc := size * 0.5
-				draw_arc(cc, 46.0, 0.0, TAU, 24, Color(0.46, 0.90, 1.0, 0.24), 1.4)
-				draw_arc(cc, 28.0, 0.0, TAU, 18, Color(0.88, 0.46, 1.0, 0.30), 1.2)
-				for si in range(20):
-					var sx := float((si * 43 + 9) % int(maxf(1.0, size.x - 8.0))) + 4.0
-					var sy := float((si * 29 + 5) % int(maxf(1.0, size.y - 8.0))) + 4.0
-					draw_rect(Rect2(sx, sy, 2.0, 2.0), Color(0.76, 0.94, 1.0, 0.42))
+		if wallpaper_tex != null:
+			draw_texture_rect(wallpaper_tex, Rect2(Vector2.ZERO, size), false)
+		else:
+			var bg_top: Color = wallpaper.get("bg_top", Color("#2A181C")) as Color
+			draw_rect(Rect2(Vector2.ZERO, size), bg_top)
 
 
 class _BoxCellVisual extends Control:
@@ -2640,39 +3028,48 @@ class _BoxCellVisual extends Control:
 
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		# Translucent minimal slot tile so the scenic wallpaper shines cleanly through!
+		# Crisp carved-amber corner reticles over open pixel-art biome wallpaper!
 		if in_multi_rect:
 			draw_rect(r.grow(-0.5), Color(0.24, 0.78, 0.48, 0.28))
 			draw_rect(r.grow(-0.5), Color("#8CF0B8"), false, 1.5)
 		elif is_held_source:
-			draw_rect(r.grow(-0.5), Color(0.22, 0.72, 0.96, 0.24))
+			draw_rect(r.grow(-0.5), Color(0.20, 0.70, 0.94, 0.24))
 			draw_rect(r.grow(-0.5), Color("#5CE6FF"), false, 1.5)
 		elif is_selected:
 			var sel_col := Color("#FF8878") if hand_mode == 1 else (Color("#7BFFAE") if hand_mode == 2 else Color("#FFE278"))
-			draw_rect(r.grow(-0.5), Color(sel_col.r, sel_col.g, sel_col.b, 0.20))
-			draw_rect(r.grow(-0.5), sel_col, false, 1.5)
+			draw_rect(r.grow(-0.5), Color(sel_col.r, sel_col.g, sel_col.b, 0.18))
+			# Carved corner L-brackets matching Paleo-Excavation & Paleodex targeting reticles!
+			var cl := 6.0
+			draw_line(Vector2(1, 1), Vector2(1 + cl, 1), sel_col, 1.5)
+			draw_line(Vector2(1, 1), Vector2(1, 1 + cl), sel_col, 1.5)
+			draw_line(Vector2(size.x - 1 - cl, 1), Vector2(size.x - 1, 1), sel_col, 1.5)
+			draw_line(Vector2(size.x - 1, 1), Vector2(size.x - 1, 1 + cl), sel_col, 1.5)
+			draw_line(Vector2(1, size.y - 1), Vector2(1 + cl, size.y - 1), sel_col, 1.5)
+			draw_line(Vector2(1, size.y - 1 - cl), Vector2(1, size.y - 1), sel_col, 1.5)
+			draw_line(Vector2(size.x - 1 - cl, size.y - 1), Vector2(size.x - 1, size.y - 1), sel_col, 1.5)
+			draw_line(Vector2(size.x - 1, size.y - 1 - cl), Vector2(size.x - 1, size.y - 1), sel_col, 1.5)
 		else:
-			# Subtle ground plate + tiny corner dots (clean Pokemon PC look!)
-			draw_rect(r.grow(-1.0), Color(0.05, 0.06, 0.09, 0.18 if has_mon else 0.12))
-			var tick := Color(accent_col.r, accent_col.g, accent_col.b, 0.34 if has_mon else 0.22)
+			draw_rect(r.grow(-1.0), Color(0.05, 0.05, 0.07, 0.16 if has_mon else 0.10))
+			var tick := Color(accent_col.r, accent_col.g, accent_col.b, 0.36 if has_mon else 0.22)
 			draw_rect(Rect2(1.0, 1.0, 2.0, 1.0), tick)
+			draw_rect(Rect2(1.0, 1.0, 1.0, 2.0), tick)
 			draw_rect(Rect2(size.x - 3.0, 1.0, 2.0, 1.0), tick)
+			draw_rect(Rect2(size.x - 2.0, 1.0, 1.0, 2.0), tick)
 			draw_rect(Rect2(1.0, size.y - 2.0, 2.0, 1.0), tick)
 			draw_rect(Rect2(size.x - 3.0, size.y - 2.0, 2.0, 1.0), tick)
 
-		# Subtle grounded shadow oval under each sprite on the scenic wallpaper!
 		if has_mon:
-			var sc := Vector2(size.x * 0.5, size.y - 5.0)
+			var sc := Vector2(size.x * 0.5, size.y - 4.5)
 			var pts := PackedVector2Array()
 			for i in range(14):
 				var a := float(i) * TAU / 14.0
-				pts.append(sc + Vector2(cos(a) * 9.5, sin(a) * 2.6))
-			draw_colored_polygon(pts, Color(0.03, 0.03, 0.05, 0.42))
+				pts.append(sc + Vector2(cos(a) * 9.5, sin(a) * 2.5))
+			draw_colored_polygon(pts, Color(0.03, 0.03, 0.05, 0.45))
 
 
 class _PokemonHandCursor extends Control:
-	## Iconic pixel-art gloved Pokemon PC Hand Cursor (Red = Menu, Blue = Quick Move, Green = Multi)
-	## that floats above the focused slot and visibly carries the picked-up creature sprite (including Shinies & Fusions!).
+	## Hand-crafted 16x16 Pixel-Art Amber Epoch Brass-Cuffed Explorer Gauntlet Cursor
+	## (Cyan Gem = Quick Move, Crimson Gem = Menu, Emerald Gem = Multi-Select)!
 	var cursor_pos: Vector2 = Vector2.ZERO
 	var hand_mode: int = 0
 	var is_holding: bool = false
@@ -2707,14 +3104,7 @@ class _PokemonHandCursor extends Control:
 		_held_spr.visible = true
 
 	func _draw() -> void:
-		var bob := sin(anim_t * 6.5) * 1.6
-		var cuff_col := Color("#3E98F2") # Blue = Quick Move
-		if hand_mode == 1:
-			cuff_col = Color("#E84848") # Red = Menu
-		elif hand_mode == 2:
-			cuff_col = Color("#3EC868") # Green = Multi-Select
-
-		# When holding a creature, draw its floating drop shadow & position lifted sprite directly under the hand!
+		var bob := sin(anim_t * 6.5) * 1.5
 		if is_holding and is_instance_valid(_held_spr) and _held_spr.visible:
 			var drop_c := cursor_pos + Vector2(0.0, 14.0)
 			var pts := PackedVector2Array()
@@ -2727,32 +3117,10 @@ class _PokemonHandCursor extends Control:
 				draw_rect(Rect2(cursor_pos + Vector2(6.0, 8.0), Vector2(12.0, 8.0)), Color(0.08, 0.14, 0.10, 0.94))
 				draw_rect(Rect2(cursor_pos + Vector2(6.0, 8.0), Vector2(12.0, 8.0)), Color("#7BFFAE"), false, 1.0)
 
-		# Pixel-art gloved hand hovering cleanly above the target / held sprite
-		var hx := roundf(cursor_pos.x)
-		var hy := roundf(cursor_pos.y - (13.0 if is_holding else 7.0) + bob)
-		var ink := Color("#101218")
-		var glove := Color("#FFFDF4")
-		var shade := Color("#D4D8E4")
-
-		# Colored wrist cuff (Blue / Red / Green)
-		draw_rect(Rect2(hx - 4.0, hy - 5.0, 8.0, 3.0), ink)
-		draw_rect(Rect2(hx - 3.0, hy - 4.0, 6.0, 2.0), cuff_col)
-
-		if is_holding:
-			# Closed gripping fist pinching the creature!
-			draw_rect(Rect2(hx - 5.0, hy - 2.0, 10.0, 7.0), ink)
-			draw_rect(Rect2(hx - 4.0, hy - 1.0, 8.0, 5.0), glove)
-			draw_rect(Rect2(hx - 4.0, hy + 2.0, 8.0, 2.0), shade)
-			draw_line(Vector2(hx - 1.0, hy), Vector2(hx - 1.0, hy + 3.0), ink, 1.0)
-			draw_line(Vector2(hx + 2.0, hy), Vector2(hx + 2.0, hy + 3.0), ink, 1.0)
-		else:
-			# Classic pointing downward Pokemon glove cursor!
-			draw_rect(Rect2(hx - 4.0, hy - 2.0, 8.0, 5.0), ink)
-			draw_rect(Rect2(hx - 3.0, hy - 1.0, 6.0, 3.0), glove)
-			# Pointing index finger tip
-			draw_rect(Rect2(hx - 2.0, hy + 2.0, 4.0, 4.0), ink)
-			draw_rect(Rect2(hx - 1.0, hy + 2.0, 2.0, 3.0), glove)
-			draw_rect(Rect2(hx - 1.0, hy + 4.0, 2.0, 1.0), shade)
+		var g_tex := StorageBoxPopup._get_paleo_gauntlet_tex(hand_mode, is_holding)
+		var gx := roundf(cursor_pos.x - 8.0)
+		var gy := roundf(cursor_pos.y - (16.0 if is_holding else 13.0) + bob)
+		draw_texture_rect(g_tex, Rect2(gx, gy, 16.0, 16.0), false)
 
 
 class _MiniSlotHpBar extends Control:
