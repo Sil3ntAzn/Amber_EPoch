@@ -62,35 +62,41 @@ func _ensure_structure() -> void:
 
 	var header_amber := HD2DEnvironment.make_emissive_mat(Color("#FFA826"), 1.35)
 
-	# Hammered-bronze portal jambs, recessed sill & paleo-tech header bar with subtle amber status strip
+	# Hammered-bronze portal jambs, recessed sill & paleo-tech header bar flush beneath 2F belt course
 	if get_node_or_null("BronzeHeader") == null:
-		HD2DEnvironment.add_box(self, Vector3(1.66, 0.14, 0.22), Vector3(0.0, 1.54, 0.0), bronze_mat, true).name = "BronzeHeader"
-		HD2DEnvironment.add_box(self, Vector3(1.16, 0.036, 0.04), Vector3(0.0, 1.54, 0.11), header_amber, false).name = "HeaderAmberStrip"
-		HD2DEnvironment.add_box(self, Vector3(0.12, 1.56, 0.22), Vector3(-0.78, 0.78, 0.0), bronze_mat, true).name = "BronzeJambLeft"
-		HD2DEnvironment.add_box(self, Vector3(0.12, 1.56, 0.22), Vector3(0.78, 0.78, 0.0), bronze_mat, true).name = "BronzeJambRight"
+		HD2DEnvironment.add_box(self, Vector3(1.66, 0.12, 0.22), Vector3(0.0, 1.44, 0.0), bronze_mat, true).name = "BronzeHeader"
+		HD2DEnvironment.add_box(self, Vector3(1.16, 0.036, 0.04), Vector3(0.0, 1.44, 0.11), header_amber, false).name = "HeaderAmberStrip"
+		HD2DEnvironment.add_box(self, Vector3(0.12, 1.46, 0.22), Vector3(-0.78, 0.73, 0.0), bronze_mat, true).name = "BronzeJambLeft"
+		HD2DEnvironment.add_box(self, Vector3(0.12, 1.46, 0.22), Vector3(0.78, 0.73, 0.0), bronze_mat, true).name = "BronzeJambRight"
 		HD2DEnvironment.add_box(self, Vector3(1.64, 0.05, 0.24), Vector3(0.0, 0.025, 0.02), bronze_mat, false).name = "BronzeThreshold"
 
-	# Warm sunlit laboratory foyer glow plane recessed behind the sliding glass panels
+	# True 3D recessed dark laboratory vestibule extending 0.60m back into the split 1F recess!
+	if get_node_or_null("LabVestibuleRecess") == null:
+		var vest_root := Node3D.new()
+		vest_root.name = "LabVestibuleRecess"
+		add_child(vest_root)
+		var dark_wall_m := StandardMaterial3D.new()
+		dark_wall_m.albedo_color = Color(0.045, 0.052, 0.072)
+		dark_wall_m.roughness = 0.98
+		dark_wall_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var floor_m := HD2DEnvironment.make_interior_wood_mat(Color(0.32, 0.24, 0.16), Vector3(1.2, 1.2, 1.0))
+		HD2DEnvironment.add_box(vest_root, Vector3(0.05, 1.38, 0.60), Vector3(-0.73, 0.71, -0.32), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(0.05, 1.38, 0.60), Vector3(0.73, 0.71, -0.32), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(1.48, 0.05, 0.60), Vector3(0.0, 1.39, -0.32), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(1.46, 0.04, 0.64), Vector3(0.0, 0.02, -0.31), floor_m, false)
+
+	# Deep recessed laboratory foyer opening backdrop at rear of vestibule (dark interior depth + subtle warm floor glow!)
 	if interior_glow_plane == null:
 		interior_glow_plane = MeshInstance3D.new()
 		interior_glow_plane.name = "InteriorLabGlow"
 		var qm := QuadMesh.new()
-		qm.size = Vector2(1.46, 1.48)
+		qm.size = Vector2(1.46, 1.38)
 		interior_glow_plane.mesh = qm
-		interior_glow_plane.position = Vector3(0.0, 0.76, -0.07)
+		interior_glow_plane.position = Vector3(0.0, 0.71, -0.60)
 		interior_glow_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(interior_glow_plane)
 
-	interior_glow_mat = StandardMaterial3D.new()
-	if ResourceLoader.exists("res://assets/props/lab_observation_window.png"):
-		interior_glow_mat.albedo_texture = ResourceLoader.load("res://assets/props/lab_observation_window.png") as Texture2D
-		interior_glow_mat.emission_texture = interior_glow_mat.albedo_texture
-	interior_glow_mat.albedo_color = Color(0.95, 0.80, 0.54, 1.0)
-	interior_glow_mat.emission_enabled = true
-	interior_glow_mat.emission = Color("#FFB84D")
-	interior_glow_mat.emission_energy_multiplier = 0.34
-	interior_glow_mat.roughness = 0.88
-	interior_glow_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	interior_glow_mat = _make_recessed_lab_opening_mat()
 	interior_glow_plane.material_override = interior_glow_mat
 
 	# Left & Right Translucent Brushed-Bronze Sliding Glass Panels (etched split Amber-Crest motif!)
@@ -101,9 +107,9 @@ func _ensure_structure() -> void:
 		left_door_panel = MeshInstance3D.new()
 		left_door_panel.name = "LeftLabDoor"
 		var lbox := BoxMesh.new()
-		lbox.size = Vector3(0.70, 1.46, 0.045)
+		lbox.size = Vector3(0.70, 1.38, 0.045)
 		left_door_panel.mesh = lbox
-		left_door_panel.position = Vector3(_left_closed_x, 0.76, 0.0)
+		left_door_panel.position = Vector3(_left_closed_x, 0.71, 0.0)
 		left_door_panel.material_override = left_mat
 		left_door_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(left_door_panel)
@@ -112,9 +118,9 @@ func _ensure_structure() -> void:
 		right_door_panel = MeshInstance3D.new()
 		right_door_panel.name = "RightLabDoor"
 		var rbox := BoxMesh.new()
-		rbox.size = Vector3(0.70, 1.46, 0.045)
+		rbox.size = Vector3(0.70, 1.38, 0.045)
 		right_door_panel.mesh = rbox
-		right_door_panel.position = Vector3(_right_closed_x, 0.76, 0.0)
+		right_door_panel.position = Vector3(_right_closed_x, 0.71, 0.0)
 		right_door_panel.material_override = right_mat
 		right_door_panel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(right_door_panel)
@@ -202,14 +208,54 @@ func set_open(open: bool, play_sfx: bool = true) -> void:
 		door_closed.emit()
 
 
+func _make_recessed_lab_opening_mat() -> StandardMaterial3D:
+	var w := 32
+	var h := 40
+	var img_a := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var img_e := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ty := float(y) / float(h - 1)
+		for x in range(w):
+			var tx := absf((float(x) + 0.5) / float(w) - 0.5) * 2.0
+			var edge_ao := clampf(1.0 - smoothstep(0.62, 1.0, tx) * 0.72, 0.22, 1.0)
+			var floor_band := smoothstep(0.62, 0.98, ty)
+			var col := Color(0.035, 0.042, 0.062).lerp(Color(0.13, 0.11, 0.10), smoothstep(0.22, 0.85, ty) * edge_ao)
+			col = col.lerp(Color(0.36, 0.26, 0.15), floor_band * edge_ao)
+			if x <= 1 or x >= w - 2 or y <= 2:
+				col = Color(0.022, 0.026, 0.040)
+			img_a.set_pixel(x, y, col)
+			var ev := pow(floor_band, 1.30) * edge_ao * 0.90 + smoothstep(0.42, 0.82, ty) * (1.0 - tx * 0.78) * 0.14
+			if x <= 1 or x >= w - 2 or y <= 3:
+				ev = 0.0
+			img_e.set_pixel(x, y, Color(ev, ev, ev, 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img_a)
+	mat.albedo_color = Color.WHITE
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_texture = ImageTexture.create_from_image(img_e)
+	mat.emission = Color("#FFB84D")
+	mat.emission_energy_multiplier = 0.28
+	mat.roughness = 0.94
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return mat
+
+
 func _apply_open_ratio(val: float) -> void:
 	open_ratio = clampf(val, 0.0, 1.0)
+	var sx := lerpf(1.0, 0.06, open_ratio)
+	var panel_vis := open_ratio < 0.97
 	if is_instance_valid(left_door_panel):
-		left_door_panel.position.x = _left_closed_x - open_ratio * open_slide_offset_m
+		left_door_panel.scale.x = sx
+		left_door_panel.position.x = -0.70 + 0.35 * sx
+		left_door_panel.visible = panel_vis
 	if is_instance_valid(right_door_panel):
-		right_door_panel.position.x = _right_closed_x + open_ratio * open_slide_offset_m
+		right_door_panel.scale.x = sx
+		right_door_panel.position.x = 0.70 - 0.35 * sx
+		right_door_panel.visible = panel_vis
 	if interior_glow_mat != null:
-		interior_glow_mat.emission_energy_multiplier = lerpf(0.34, 0.78, open_ratio)
+		interior_glow_mat.emission_energy_multiplier = lerpf(0.28, 0.92, open_ratio)
 
 
 func trigger_warp_to_lab(exterior_return_pos_2d: Vector2, perform_scene_change: bool = true) -> void:

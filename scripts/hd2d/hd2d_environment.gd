@@ -2684,7 +2684,13 @@ static func build_3d_stone_steps(world_pos: Vector3, width_m: float = 2.6, steps
 # Iconic Pokémon + Paleo-Tech 3D Buildings
 # ==============================================================================
 
-static func build_3d_building(preset: String, world_pos: Vector3, title: String = "") -> Node3D:
+static func build_3d_building(
+	preset: String,
+	world_pos: Vector3,
+	title: String = "",
+	building_ref: OverworldBuilding = null,
+	anim_registry: Dictionary = {}
+) -> Node3D:
 	var root := Node3D.new()
 	root.name = "HD2DBuilding_" + preset
 	root.position = world_pos
@@ -2882,8 +2888,45 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 				add_box(root, Vector3(0.18, 2.08, 0.18), Vector3(cx_m, 1.24, 1.54), dark_oak)
 			add_box(root, Vector3(4.72, 0.54, 3.54), Vector3(0.0, 2.48, 0.0), blue_roof)
 			add_box(root, Vector3(3.98, 0.42, 2.80), Vector3(0.0, 2.94, 0.0), blue_roof)
-			add_box(root, Vector3(1.24, 1.42, 0.12), Vector3(-0.75, 0.92, 1.56), dark_oak)
-			add_box(root, Vector3(1.06, 1.24, 0.14), Vector3(-0.75, 0.90, 1.58), warm_glass_door, false)
+			# Recessed Animated Double Doorway with True Dark Opening Portal (proud of wall at z=1.56!)
+			var tm_door_root := Node3D.new()
+			tm_door_root.name = "InteractiveDoor3D"
+			tm_door_root.position = Vector3(-0.75, 0.26, 1.56)
+			root.add_child(tm_door_root)
+			add_box(tm_door_root, Vector3(0.10, 1.38, 0.22), Vector3(-0.58, 0.69, 0.08), dark_oak)
+			add_box(tm_door_root, Vector3(0.10, 1.38, 0.22), Vector3(0.58, 0.69, 0.08), dark_oak)
+			add_box(tm_door_root, Vector3(1.28, 0.12, 0.26), Vector3(0.0, 1.38, 0.10), dark_oak)
+			var tm_portal_mat := _make_dark_doorway_opening_mat(Color("#9CEEFF"))
+			var tm_portal := MeshInstance3D.new()
+			tm_portal.name = "InteriorOpeningPortal"
+			var tm_qm := QuadMesh.new()
+			tm_qm.size = Vector2(1.08, 1.30)
+			tm_portal.mesh = tm_qm
+			tm_portal.position = Vector3(0.0, 0.66, 0.035)
+			tm_portal.material_override = tm_portal_mat
+			tm_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			tm_door_root.add_child(tm_portal)
+			var tm_leaf_l := Node3D.new()
+			tm_leaf_l.name = "DoorLeafL"
+			tm_leaf_l.position = Vector3(-0.54, 0.0, 0.115)
+			tm_door_root.add_child(tm_leaf_l)
+			add_box(tm_leaf_l, Vector3(0.52, 1.28, 0.05), Vector3(0.27, 0.65, 0.0), warm_glass_door, false)
+			var tm_leaf_r := Node3D.new()
+			tm_leaf_r.name = "DoorLeafR"
+			tm_leaf_r.position = Vector3(0.54, 0.0, 0.115)
+			tm_door_root.add_child(tm_leaf_r)
+			add_box(tm_leaf_r, Vector3(0.52, 1.28, 0.05), Vector3(-0.27, 0.65, 0.0), warm_glass_door, false)
+			if is_instance_valid(building_ref):
+				var tm_de := {
+					"leaf_l": tm_leaf_l, "leaf_r": tm_leaf_r, "interior_mesh": tm_portal,
+					"is_double": true, "slide_dist": 0.48, "interior_mat": tm_portal_mat,
+					"open_target": 0.0, "open_cur": 0.0, "glow_col": Color("#9CEEFF"),
+				}
+				var tm_list: Array = anim_registry.get("animated_doors", []) as Array
+				tm_list.append(tm_de)
+				anim_registry["animated_doors"] = tm_list
+				building_ref.door_opened.connect(func() -> void: tm_de["open_target"] = 1.0)
+				building_ref.door_closed.connect(func() -> void: tm_de["open_target"] = 0.0)
 			add_box(root, Vector3(1.76, 1.02, 0.12), Vector3(0.95, 1.22, 1.56), dark_oak)
 			add_box(root, Vector3(1.58, 0.84, 0.14), Vector3(0.95, 1.22, 1.58), warm_amber_win, false)
 			var mart_lamp := add_omni_glow(root, Vector3(0.0, 1.45, 2.15), Color(1.0, 0.82, 0.50), 0.0, 4.6)
@@ -2944,10 +2987,54 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 				fb_2f.name = "WindowFlowerbox2F_" + ("L" if wx_h < 0.0 else "R")
 				root.add_child(fb_2f)
 
-			# Recessed Oak Front Door + Swaying Striped Cloth Porch Awning + Swinging Hanging Sign!
-			add_box(root, Vector3(0.96, 1.28, 0.14), Vector3(0.0, 0.76, 1.55), dark_oak)
-			add_box(root, Vector3(0.80, 1.14, 0.16), Vector3(0.0, 0.74, 1.57), oak_mat)
-			add_box(root, Vector3(0.28, 0.30, 0.17), Vector3(0.0, 1.02, 1.58), warm_amber_win, false)
+			# Recessed Animated Oak Front Door with True Dark Interior Opening (strictly proud of wall at z=1.54!)
+			var house_door_root := Node3D.new()
+			house_door_root.name = "InteractiveDoor3D"
+			house_door_root.position = Vector3(0.0, 0.16, 1.54)
+			root.add_child(house_door_root)
+			# Outer dark-oak jambs & header lintel creating 3D recessed shadow depth
+			add_box(house_door_root, Vector3(0.11, 1.26, 0.24), Vector3(-0.46, 0.63, 0.10), dark_oak)
+			add_box(house_door_root, Vector3(0.11, 1.26, 0.24), Vector3(0.46, 0.63, 0.10), dark_oak)
+			add_box(house_door_root, Vector3(1.04, 0.12, 0.28), Vector3(0.0, 1.26, 0.12), dark_oak)
+			# Dark inner recess reveal liners + warm wooden interior floor threshold
+			var h_recess_dark := StandardMaterial3D.new()
+			h_recess_dark.albedo_color = Color(0.04, 0.035, 0.052)
+			h_recess_dark.roughness = 0.98
+			h_recess_dark.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+			add_box(house_door_root, Vector3(0.03, 1.20, 0.16), Vector3(-0.40, 0.60, 0.12), h_recess_dark, false)
+			add_box(house_door_root, Vector3(0.03, 1.20, 0.16), Vector3(0.40, 0.60, 0.12), h_recess_dark, false)
+			add_box(house_door_root, Vector3(0.84, 0.035, 0.16), Vector3(0.0, 1.20, 0.12), h_recess_dark, false)
+			add_box(house_door_root, Vector3(0.82, 0.035, 0.18), Vector3(0.0, 0.02, 0.12), oak_mat, false)
+			# Deep dark interior opening portal strictly in front of sandstone wall (z = +0.055)
+			var h_portal_mat := _make_dark_doorway_opening_mat(Color("#FFD072"))
+			var h_portal := MeshInstance3D.new()
+			h_portal.name = "InteriorOpeningPortal"
+			var h_qm := QuadMesh.new()
+			h_qm.size = Vector2(0.82, 1.20)
+			h_portal.mesh = h_qm
+			h_portal.position = Vector3(0.0, 0.60, 0.055)
+			h_portal.material_override = h_portal_mat
+			h_portal.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			house_door_root.add_child(h_portal)
+			# Animated Oak Door Leaf anchored on left jamb pivot (retracts smoothly into jamb pocket when opened!)
+			var h_leaf_l := Node3D.new()
+			h_leaf_l.name = "DoorLeafL"
+			h_leaf_l.position = Vector3(-0.41, 0.0, 0.14)
+			house_door_root.add_child(h_leaf_l)
+			add_box(h_leaf_l, Vector3(0.81, 1.18, 0.055), Vector3(0.405, 0.59, 0.0), oak_mat, false)
+			add_box(h_leaf_l, Vector3(0.28, 0.30, 0.065), Vector3(0.405, 0.86, 0.01), warm_amber_win, false)
+			add_box(h_leaf_l, Vector3(0.06, 0.14, 0.05), Vector3(0.69, 0.56, 0.035), brass_mat, false)
+			if is_instance_valid(building_ref):
+				var h_de := {
+					"leaf_l": h_leaf_l, "leaf_r": null, "interior_mesh": h_portal,
+					"is_double": false, "slide_dist": 0.42, "interior_mat": h_portal_mat,
+					"open_target": 0.0, "open_cur": 0.0, "glow_col": Color("#FFD072"),
+				}
+				var h_list: Array = anim_registry.get("animated_doors", []) as Array
+				h_list.append(h_de)
+				anim_registry["animated_doors"] = h_list
+				building_ref.door_opened.connect(func() -> void: h_de["open_target"] = 1.0)
+				building_ref.door_closed.connect(func() -> void: h_de["open_target"] = 0.0)
 			# Striped cloth porch awning (terracotta & warm cream stripes) framed cleanly over the doorway
 			var awn_c1 := make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#C44B38") if preset == "player_house" else Color("#3A6898"), Vector3.ONE, 0.86, false)
 			var awn_c2 := make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#EAE0C8"), Vector3.ONE, 0.88, false)
@@ -3019,6 +3106,40 @@ static func build_3d_building(preset: String, world_pos: Vector3, title: String 
 
 	# No floating roof/facade Label3D overlays — buildings rely on diegetic entrance signposts & roof emblems.
 	return root
+
+
+static func _make_dark_doorway_opening_mat(glow_col: Color = Color("#FFD072")) -> StandardMaterial3D:
+	var w := 32
+	var h := 40
+	var img_a := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var img_e := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ty := float(y) / float(h - 1)
+		for x in range(w):
+			var tx := absf((float(x) + 0.5) / float(w) - 0.5) * 2.0
+			var edge_ao := clampf(1.0 - smoothstep(0.62, 1.0, tx) * 0.72, 0.22, 1.0)
+			var floor_band := smoothstep(0.66, 0.98, ty)
+			var col := Color(0.035, 0.032, 0.052).lerp(Color(0.14, 0.10, 0.085), smoothstep(0.18, 0.90, ty) * edge_ao)
+			col = col.lerp(Color(0.38, 0.26, 0.15), floor_band * edge_ao)
+			if x <= 1 or x >= w - 2 or y <= 2:
+				col = Color(0.025, 0.022, 0.038)
+			img_a.set_pixel(x, y, col)
+			var ev := pow(floor_band, 1.30) * edge_ao * 0.90 + smoothstep(0.45, 0.85, ty) * (1.0 - tx * 0.8) * 0.14
+			if x <= 1 or x >= w - 2 or y <= 3:
+				ev = 0.0
+			img_e.set_pixel(x, y, Color(ev, ev, ev, 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img_a)
+	mat.albedo_color = Color.WHITE
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_texture = ImageTexture.create_from_image(img_e)
+	mat.emission = glow_col
+	mat.emission_energy_multiplier = 0.22
+	mat.roughness = 0.96
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return mat
 
 
 static func build_epoch_citadel_horizon(world_pos: Vector3) -> Node3D:

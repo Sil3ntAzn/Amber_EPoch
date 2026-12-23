@@ -1289,7 +1289,7 @@ func _build_buildings_and_world_props() -> void:
 				elif zone_ref.zone_id in ["ochrebasin", "sparkcrag_city", "amberlink_hub"] and b.building_preset in ["trial_arena", "tech_mart", "custom"]:
 					add_child(ArchBuilder.build_building_3d(b, bpos, _arch_anim_registry))
 				else:
-					var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, "")
+					var b3d := HD2DEnvironment.build_3d_building(b.building_preset, bpos, "", b, _arch_anim_registry)
 					add_child(b3d)
 			elif ch is DynamicLoreNPC:
 				var lore := ch as DynamicLoreNPC

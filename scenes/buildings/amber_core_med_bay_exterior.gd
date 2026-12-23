@@ -144,9 +144,11 @@ func build_exterior() -> void:
 	HD2DEnvironment.add_box(self, Vector3(4.94, 1.16, 2.38), Vector3(0.0, 0.82, -0.59), sandstone_mat, true)
 	HD2DEnvironment.add_box(self, Vector3(1.72, 1.16, 1.10), Vector3(-1.61, 0.82, 1.12), sandstone_mat, true)
 	HD2DEnvironment.add_box(self, Vector3(1.72, 1.16, 1.10), Vector3(1.61, 0.82, 1.12), sandstone_mat, true)
-	# Warm cream plaster upper story + sandstone belt course
-	HD2DEnvironment.add_box(self, Vector3(5.06, 0.14, 3.58), Vector3(0.0, 1.44, -0.04), sandstone_trim, true)
-	HD2DEnvironment.add_box(self, Vector3(4.98, 0.94, 3.48), Vector3(0.0, 1.96, -0.04), plaster_mat, true)
+	# Warm cream plaster upper story + sandstone belt course — SPLIT cleanly over the center doorway so nothing cuts across the open entrance!
+	HD2DEnvironment.add_box(self, Vector3(5.06, 0.14, 2.40), Vector3(0.0, 1.44, -0.63), sandstone_trim, true)
+	HD2DEnvironment.add_box(self, Vector3(1.74, 0.14, 1.18), Vector3(-1.66, 1.44, 1.16), sandstone_trim, true)
+	HD2DEnvironment.add_box(self, Vector3(1.74, 0.14, 1.18), Vector3(1.66, 1.44, 1.16), sandstone_trim, true)
+	HD2DEnvironment.add_box(self, Vector3(4.98, 0.84, 3.48), Vector3(0.0, 2.01, -0.04), plaster_mat, true)
 	# Heavy dark-timber roof cornice band
 	HD2DEnvironment.add_box(self, Vector3(5.18, 0.15, 3.68), Vector3(0.0, 2.48, -0.04), dark_timber, true)
 

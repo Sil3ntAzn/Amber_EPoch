@@ -66,24 +66,33 @@ func _ensure_structure() -> void:
 		# Recessed threshold sill
 		HD2DEnvironment.add_box(self, Vector3(1.56, 0.05, 0.22), Vector3(0.0, 0.025, 0.02), bronze_mat, false).name = "BronzeSill"
 
-	# Warm golden interior glow plane seated inside the recessed clinic entryway behind the sliding glass panels
+	# True 3D recessed dark clinic vestibule extending 0.58m into the split 1F building gap!
+	if get_node_or_null("VestibuleDarkRecess") == null:
+		var vest_root := Node3D.new()
+		vest_root.name = "VestibuleDarkRecess"
+		add_child(vest_root)
+		var dark_wall_m := StandardMaterial3D.new()
+		dark_wall_m.albedo_color = Color(0.055, 0.050, 0.075)
+		dark_wall_m.roughness = 0.98
+		dark_wall_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		var floor_m := HD2DEnvironment.make_interior_wood_mat(Color(0.36, 0.25, 0.16), Vector3(1.2, 1.2, 1.0))
+		HD2DEnvironment.add_box(vest_root, Vector3(0.05, 1.44, 0.58), Vector3(-0.70, 0.74, -0.31), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(0.05, 1.44, 0.58), Vector3(0.70, 0.74, -0.31), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(1.42, 0.05, 0.58), Vector3(0.0, 1.44, -0.31), dark_wall_m, false)
+		HD2DEnvironment.add_box(vest_root, Vector3(1.40, 0.04, 0.62), Vector3(0.0, 0.02, -0.30), floor_m, false)
+
+	# Deep recessed interior opening backdrop seated at the rear of the 3D clinic vestibule (dark upper depth + warm lower floor glow!)
 	if interior_glow_plane == null:
 		interior_glow_plane = MeshInstance3D.new()
 		interior_glow_plane.name = "InteriorWarmGlow"
 		var qm := QuadMesh.new()
 		qm.size = Vector2(1.42, 1.44)
 		interior_glow_plane.mesh = qm
-		interior_glow_plane.position = Vector3(0.0, 0.74, -0.06)
+		interior_glow_plane.position = Vector3(0.0, 0.74, -0.58)
 		interior_glow_plane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(interior_glow_plane)
 
-	interior_glow_mat = StandardMaterial3D.new()
-	interior_glow_mat.albedo_color = Color(1.0, 0.88, 0.62, 1.0)
-	interior_glow_mat.emission_enabled = true
-	interior_glow_mat.emission = Color("#FFB84D")
-	interior_glow_mat.emission_energy_multiplier = 0.52
-	interior_glow_mat.roughness = 0.88
-	interior_glow_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	interior_glow_mat = _make_recessed_clinic_opening_mat()
 	interior_glow_plane.material_override = interior_glow_mat
 
 	# Tinted Translucent Sliding Glass Material (alpha=0.55, crisp pixel specular reflections!)
@@ -189,15 +198,54 @@ func set_open(open: bool, play_sfx: bool = true) -> void:
 		door_closed.emit()
 
 
+func _make_recessed_clinic_opening_mat() -> StandardMaterial3D:
+	var w := 32
+	var h := 40
+	var img_a := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var img_e := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ty := float(y) / float(h - 1)
+		for x in range(w):
+			var tx := absf((float(x) + 0.5) / float(w) - 0.5) * 2.0
+			var edge_ao := clampf(1.0 - smoothstep(0.62, 1.0, tx) * 0.72, 0.22, 1.0)
+			var floor_band := smoothstep(0.60, 0.98, ty)
+			var col := Color(0.04, 0.038, 0.062).lerp(Color(0.16, 0.12, 0.10), smoothstep(0.20, 0.85, ty) * edge_ao)
+			col = col.lerp(Color(0.42, 0.28, 0.16), floor_band * edge_ao)
+			if x <= 1 or x >= w - 2 or y <= 2:
+				col = Color(0.025, 0.022, 0.038)
+			img_a.set_pixel(x, y, col)
+			var ev := pow(floor_band, 1.25) * edge_ao * 0.92 + smoothstep(0.38, 0.80, ty) * (1.0 - tx * 0.75) * 0.16
+			if x <= 1 or x >= w - 2 or y <= 3:
+				ev = 0.0
+			img_e.set_pixel(x, y, Color(ev, ev, ev, 1.0))
+	var mat := StandardMaterial3D.new()
+	mat.albedo_texture = ImageTexture.create_from_image(img_a)
+	mat.albedo_color = Color.WHITE
+	mat.emission_enabled = true
+	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	mat.emission_texture = ImageTexture.create_from_image(img_e)
+	mat.emission = Color("#FFB84D")
+	mat.emission_energy_multiplier = 0.34
+	mat.roughness = 0.94
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	return mat
+
+
 func _apply_open_ratio(val: float) -> void:
 	open_ratio = clampf(val, 0.0, 1.0)
+	var sx := lerpf(1.0, 0.06, open_ratio)
+	var panel_vis := open_ratio < 0.97
 	if is_instance_valid(left_door_panel):
-		left_door_panel.position.x = _left_closed_x - open_ratio * open_slide_offset_m
+		left_door_panel.scale.x = sx
+		left_door_panel.position.x = -0.68 + 0.34 * sx
+		left_door_panel.visible = panel_vis
 	if is_instance_valid(right_door_panel):
-		right_door_panel.position.x = _right_closed_x + open_ratio * open_slide_offset_m
+		right_door_panel.scale.x = sx
+		right_door_panel.position.x = 0.68 - 0.34 * sx
+		right_door_panel.visible = panel_vis
 	if interior_glow_mat != null:
-		# Brightens warmly from subtle welcoming glow (0.55) to inviting sunlit amber (1.35) as doors slide open!
-		interior_glow_mat.emission_energy_multiplier = lerpf(0.55, 1.35, open_ratio)
+		interior_glow_mat.emission_energy_multiplier = lerpf(0.34, 0.98, open_ratio)
 
 
 func trigger_warp_to_medbay(exterior_return_pos_2d: Vector2, perform_scene_change: bool = true) -> void:

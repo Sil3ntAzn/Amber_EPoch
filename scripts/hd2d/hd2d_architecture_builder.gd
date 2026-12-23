@@ -173,6 +173,8 @@ static func _bake_static_meshes(root: Node3D, anim_registry: Dictionary) -> void
 				skip_nodes[(de["leaf_l"] as Node).get_instance_id()] = true
 			if de.get("leaf_r") is Node:
 				skip_nodes[(de["leaf_r"] as Node).get_instance_id()] = true
+			if de.get("interior_mesh") is Node:
+				skip_nodes[(de["interior_mesh"] as Node).get_instance_id()] = true
 	for list_k in ["swaying_cloths", "rotating_crystals", "water_wakes"]:
 		for e_v in anim_registry.get(list_k, []):
 			if e_v is Dictionary and (e_v as Dictionary).get("node") is Node:
@@ -746,6 +748,42 @@ static func _add_mullioned_window(
 	_register_flicker_window(ctx, win_mat, wlight, 0.72, 2.25)
 
 
+static var _doorway_opening_albedo_tex: ImageTexture = null
+static var _doorway_opening_emissive_tex: ImageTexture = null
+
+
+static func _ensure_doorway_opening_textures() -> void:
+	if _doorway_opening_albedo_tex != null and _doorway_opening_emissive_tex != null:
+		return
+	var w := 32
+	var h := 40
+	var img_a := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var img_e := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	for y in range(h):
+		var ty := float(y) / float(h - 1) # 0 = top dark shadow, 1 = bottom warm threshold floor
+		for x in range(w):
+			var tx := absf((float(x) + 0.5) / float(w) - 0.5) * 2.0 # 0 = center, 1 = jamb edge
+			# Strong dark ambient occlusion at top lintel & side jamb edges so the doorway unmistakably reads as an open room!
+			var edge_ao := clampf(1.0 - smoothstep(0.62, 1.0, tx) * 0.72, 0.22, 1.0)
+			var top_ao := smoothstep(0.18, 0.92, ty)
+			var checker := 1.0 if ((x / 4 + y / 4) % 2 == 0) else 0.90
+			var floor_band := smoothstep(0.68, 0.98, ty)
+			# Deep unlit obsidian-indigo upper interior fading gently to subtle warm interior wood/stone floor near bottom
+			var base_col := Color(0.035, 0.032, 0.052).lerp(Color(0.14, 0.10, 0.085), top_ao * edge_ao)
+			base_col = base_col.lerp(Color(0.36, 0.24, 0.14) * checker, floor_band * edge_ao)
+			# Crisp 1px dark shadow border along left, right, and top jamb edges
+			if x <= 1 or x >= w - 2 or y <= 2:
+				base_col = Color(0.025, 0.022, 0.038)
+			img_a.set_pixel(x, y, base_col)
+			# Emissive mask concentrated ONLY on the lower floor light-spill band (upper doorway stays genuinely dark!)
+			var e_val := pow(floor_band, 1.35) * edge_ao * 0.92 + smoothstep(0.45, 0.85, ty) * (1.0 - tx * 0.8) * 0.14
+			if x <= 1 or x >= w - 2 or y <= 3:
+				e_val = 0.0
+			img_e.set_pixel(x, y, Color(e_val, e_val, e_val, 1.0))
+	_doorway_opening_albedo_tex = ImageTexture.create_from_image(img_a)
+	_doorway_opening_emissive_tex = ImageTexture.create_from_image(img_e)
+
+
 static func _add_interactive_doorway(
 	ctx: Dictionary,
 	front_z: float,
@@ -759,8 +797,9 @@ static func _add_interactive_doorway(
 	glow_col: Color = Color("#FFD072"),
 	is_double_slide: bool = true
 ) -> void:
-	## Recessed doorway with stone/timber threshold steps, welcome mat, sliding/swinging door leaf,
-	## and warm interior light-spill cue hooked directly to OverworldBuilding.door_opened / door_closed!
+	## Recessed doorway with stone/timber threshold steps, welcome mat, true dark 3D interior opening
+	## proud of the facade wall, pocket-retracting animated door leaves, and warm interior light-spill cue!
+	_ensure_doorway_opening_textures()
 	var parent := ctx["root"] as Node3D
 	var b := ctx["building"] as OverworldBuilding
 
@@ -770,22 +809,51 @@ static func _add_interactive_doorway(
 	parent.add_child(door_root)
 
 	# Threshold step + warm woven welcome mat in front of door
-	_add_box(door_root, Vector3(door_w + 0.62, maxf(0.14, floor_y + 0.08), 0.54), Vector3(0.0, -floor_y * 0.5 + 0.02, 0.26), step_mat, true)
+	_add_box(door_root, Vector3(door_w + 0.62, maxf(0.14, floor_y + 0.08), 0.56), Vector3(0.0, -floor_y * 0.5 + 0.02, 0.30), step_mat, true)
 	var welcome_mat := _mat(TEX_MOSSY_COBBLE, mat_accent_col, Vector3(1.4, 1.0, 1.0), 0.94, 0.0, false)
-	_add_box(door_root, Vector3(door_w + 0.12, 0.035, 0.44), Vector3(0.0, -floor_y + 0.03, 0.68), welcome_mat, false)
+	_add_box(door_root, Vector3(door_w + 0.12, 0.035, 0.44), Vector3(0.0, -floor_y + 0.03, 0.72), welcome_mat, false)
 
-	# Outer jambs & carved lintel creating genuine 3D recessed shadow depth
+	# Outer jambs & carved lintel protruding cleanly past the front wall (z: -0.02..+0.26) creating genuine 3D recess depth!
 	var jamb_w := 0.16
-	_add_box(door_root, Vector3(jamb_w, door_h + 0.16, 0.28), Vector3(-door_w * 0.5 - jamb_w * 0.5, door_h * 0.5, 0.02), frame_mat, true)
-	_add_box(door_root, Vector3(jamb_w, door_h + 0.16, 0.28), Vector3(door_w * 0.5 + jamb_w * 0.5, door_h * 0.5, 0.02), frame_mat, true)
-	_add_box(door_root, Vector3(door_w + jamb_w * 2.0 + 0.16, 0.22, 0.34), Vector3(0.0, door_h + 0.10, 0.04), frame_mat, true)
+	_add_box(door_root, Vector3(jamb_w, door_h + 0.16, 0.28), Vector3(-door_w * 0.5 - jamb_w * 0.5, door_h * 0.5, 0.12), frame_mat, true)
+	_add_box(door_root, Vector3(jamb_w, door_h + 0.16, 0.28), Vector3(door_w * 0.5 + jamb_w * 0.5, door_h * 0.5, 0.12), frame_mat, true)
+	_add_box(door_root, Vector3(door_w + jamb_w * 2.0 + 0.16, 0.22, 0.34), Vector3(0.0, door_h + 0.10, 0.14), frame_mat, true)
 
-	# Deep recessed interior backing panel that brightens warmly when door opens!
-	var interior_mat := _emissive_mat(glow_col, 0.35)
-	interior_mat.albedo_color = Color(0.14, 0.10, 0.08)
-	_add_box(door_root, Vector3(door_w - 0.04, door_h - 0.04, 0.06), Vector3(0.0, door_h * 0.5, -0.10), interior_mat, false)
+	# Dark inner recess reveal walls (left, right, top soffit) + warm interior floor threshold extending into the opening!
+	var recess_dark_mat := StandardMaterial3D.new()
+	recess_dark_mat.albedo_color = Color(0.04, 0.035, 0.055)
+	recess_dark_mat.roughness = 0.98
+	recess_dark_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_add_box(door_root, Vector3(0.035, door_h - 0.02, 0.18), Vector3(-door_w * 0.5 + 0.015, door_h * 0.5, 0.14), recess_dark_mat, false)
+	_add_box(door_root, Vector3(0.035, door_h - 0.02, 0.18), Vector3(door_w * 0.5 - 0.015, door_h * 0.5, 0.14), recess_dark_mat, false)
+	_add_box(door_root, Vector3(door_w, 0.04, 0.18), Vector3(0.0, door_h - 0.015, 0.14), recess_dark_mat, false)
+	var recess_floor_mat := _wood_mat(Color("#5A3E24"), Vector3(1.2, 1.0, 1.0))
+	_add_box(door_root, Vector3(door_w - 0.02, 0.035, 0.18), Vector3(0.0, 0.018, 0.14), recess_floor_mat, false)
 
-	# Animated Door Leaves (double sliding or split hinged leaves)
+	# True recessed dark doorway opening portal strictly IN FRONT of front_z (z = +0.058, clearing all wall/trim geometry!)
+	var interior_mat := StandardMaterial3D.new()
+	interior_mat.albedo_texture = _doorway_opening_albedo_tex
+	interior_mat.albedo_color = Color.WHITE
+	interior_mat.emission_enabled = true
+	interior_mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	interior_mat.emission_texture = _doorway_opening_emissive_tex
+	interior_mat.emission = glow_col
+	interior_mat.emission_energy_multiplier = 0.22
+	interior_mat.roughness = 0.96
+	interior_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	interior_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	var interior_mesh := MeshInstance3D.new()
+	interior_mesh.name = "InteriorOpeningPortal"
+	var iqm := QuadMesh.new()
+	iqm.size = Vector2(door_w - 0.02, door_h - 0.02)
+	interior_mesh.mesh = iqm
+	interior_mesh.position = Vector3(0.0, door_h * 0.5, 0.058)
+	interior_mesh.material_override = interior_mat
+	interior_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	door_root.add_child(interior_mesh)
+
+	# Animated Door Leaves seated cleanly IN FRONT of the dark opening (z = +0.145) & inside the outer jambs (z = +0.26)!
+	# Anchored on jamb edge pivots so leaves retract smoothly straight into the doorframe pockets without clipping walls or windows!
 	var leaf_l := Node3D.new()
 	leaf_l.name = "DoorLeafL"
 	door_root.add_child(leaf_l)
@@ -793,21 +861,24 @@ static func _add_interactive_doorway(
 	leaf_r.name = "DoorLeafR"
 	door_root.add_child(leaf_r)
 
-	var lw := door_w * 0.48
+	var lw := door_w * 0.50
 	var brass_m := _mat(TEX_STONE_RUIN, Color("#D8A648"), Vector3.ONE, 0.42, 0.45, false)
 	if is_double_slide:
-		_add_box(leaf_l, Vector3(lw, door_h - 0.04, 0.09), Vector3(-lw * 0.5 - 0.01, door_h * 0.5, -0.02), leaf_mat, false)
-		_add_box(leaf_l, Vector3(0.05, 0.20, 0.06), Vector3(-0.08, door_h * 0.46, 0.04), brass_m, false)
-		_add_box(leaf_r, Vector3(lw, door_h - 0.04, 0.09), Vector3(lw * 0.5 + 0.01, door_h * 0.5, -0.02), leaf_mat, false)
-		_add_box(leaf_r, Vector3(0.05, 0.20, 0.06), Vector3(0.08, door_h * 0.46, 0.04), brass_m, false)
+		leaf_l.position = Vector3(-door_w * 0.5, 0.0, 0.145)
+		_add_box(leaf_l, Vector3(lw - 0.015, door_h - 0.03, 0.06), Vector3(lw * 0.5, door_h * 0.5, 0.0), leaf_mat, false)
+		_add_box(leaf_l, Vector3(0.05, 0.20, 0.05), Vector3(lw - 0.08, door_h * 0.46, 0.04), brass_m, false)
+		leaf_r.position = Vector3(door_w * 0.5, 0.0, 0.145)
+		_add_box(leaf_r, Vector3(lw - 0.015, door_h - 0.03, 0.06), Vector3(-lw * 0.5, door_h * 0.5, 0.0), leaf_mat, false)
+		_add_box(leaf_r, Vector3(0.05, 0.20, 0.05), Vector3(-lw + 0.08, door_h * 0.46, 0.04), brass_m, false)
 	else:
-		_add_box(leaf_l, Vector3(door_w - 0.04, door_h - 0.04, 0.09), Vector3(0.0, door_h * 0.5, -0.02), leaf_mat, false)
-		_add_box(leaf_l, Vector3(0.07, 0.18, 0.07), Vector3(door_w * 0.34, door_h * 0.46, 0.04), brass_m, false)
+		leaf_l.position = Vector3(-door_w * 0.5, 0.0, 0.145)
+		_add_box(leaf_l, Vector3(door_w - 0.02, door_h - 0.03, 0.06), Vector3(door_w * 0.5, door_h * 0.5, 0.0), leaf_mat, false)
+		_add_box(leaf_l, Vector3(0.07, 0.18, 0.05), Vector3(door_w - 0.16, door_h * 0.46, 0.04), brass_m, false)
 
 	# Overhead doorway lantern + interior light-spill OmniLight3D
 	var lamp_mat := _emissive_mat(glow_col, 1.55)
-	_add_box(door_root, Vector3(0.24, 0.18, 0.20), Vector3(0.0, door_h + 0.28, 0.16), lamp_mat, false)
-	var spill_light := HD2DEnvironment.add_omni_glow(door_root, Vector3(0.0, door_h * 0.65, 0.65), glow_col, 0.45, 4.2)
+	_add_box(door_root, Vector3(0.24, 0.18, 0.20), Vector3(0.0, door_h + 0.28, 0.24), lamp_mat, false)
+	var spill_light := HD2DEnvironment.add_omni_glow(door_root, Vector3(0.0, door_h * 0.65, 0.72), glow_col, 0.45, 4.2)
 	var dusk_ctrl := ctx["dusk_ctrl"] as DuskLightController
 	if dusk_ctrl != null:
 		dusk_ctrl.register_light(spill_light, 1.35, 0.42, 0.10)
@@ -828,15 +899,16 @@ static func _add_interactive_doorway(
 	sp_mat.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
 	sp_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	spill_quad.material_override = sp_mat
-	spill_quad.position = Vector3(0.0, -floor_y + 0.055, 0.72)
+	spill_quad.position = Vector3(0.0, -floor_y + 0.055, 0.76)
 	spill_quad.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	door_root.add_child(spill_quad)
 
 	var door_entry := {
 		"leaf_l": leaf_l,
 		"leaf_r": leaf_r,
+		"interior_mesh": interior_mesh,
 		"is_double": is_double_slide,
-		"slide_dist": lw * 0.84,
+		"slide_dist": lw * 0.92,
 		"interior_mat": interior_mat,
 		"spill_mat": sp_mat,
 		"spill_light": spill_light,
@@ -2288,19 +2360,22 @@ static func update_animations(anim_registry: Dictionary, anim_t: float, delta: f
 		de["open_cur"] = cur
 		var leaf_l := de.get("leaf_l") as Node3D
 		var leaf_r := de.get("leaf_r") as Node3D
-		var slide_d := float(de.get("slide_dist", 0.6))
+		var retract_sx := lerpf(1.0, 0.04, cur)
+		var leaf_vis := cur < 0.96
 		if bool(de.get("is_double", true)):
 			if is_instance_valid(leaf_l):
-				leaf_l.position.x = -slide_d * cur
+				leaf_l.scale.x = retract_sx
+				leaf_l.visible = leaf_vis
 			if is_instance_valid(leaf_r):
-				leaf_r.position.x = slide_d * cur
+				leaf_r.scale.x = retract_sx
+				leaf_r.visible = leaf_vis
 		else:
 			if is_instance_valid(leaf_l):
-				leaf_l.position.x = -slide_d * 0.82 * cur
-				leaf_l.position.z = -0.06 * cur
+				leaf_l.scale.x = retract_sx
+				leaf_l.visible = leaf_vis
 		var imat := de.get("interior_mat") as StandardMaterial3D
 		if is_instance_valid(imat):
-			imat.emission_energy_multiplier = lerpf(0.35, 2.35, cur)
+			imat.emission_energy_multiplier = lerpf(0.22, 0.92, cur)
 		var sp_mat := de.get("spill_mat") as StandardMaterial3D
 		if is_instance_valid(sp_mat):
 			var gcol: Color = de.get("glow_col", Color("#FFD072")) as Color

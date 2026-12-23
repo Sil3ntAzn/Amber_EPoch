@@ -512,6 +512,90 @@ func _run_all() -> void:
 	rift.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 8. OVERWORLD DOOR OPENINGS SHOW DARK RECESSED OPENING, NOT A WALL (v1.6.26)
+	# ------------------------------------------------------------------
+	var bh_doors := (load("res://scenes/overworld/basalt_haven.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(bh_doors)
+	await _wait_frames(12)
+	var bh_stage := bh_doors.hd2d_stage
+	_check(is_instance_valid(bh_stage), "Basalt Haven HD2D stage ready for door-opening geometry QC")
+	if is_instance_valid(bh_stage):
+		# Verify every ArchBuilder InteractiveDoor3D has InteriorOpeningPortal strictly in front of facade wall (z > 0.05)
+		var arch_doors_found := 0
+		var arch_portals_in_front := 0
+		for dnode in bh_stage.find_children("InteractiveDoor3D", "Node3D", true, false):
+			arch_doors_found += 1
+			var portal := dnode.get_node_or_null("InteriorOpeningPortal") as MeshInstance3D
+			if is_instance_valid(portal) and portal.position.z > 0.05:
+				arch_portals_in_front += 1
+		_check(arch_doors_found >= 4 and arch_portals_in_front == arch_doors_found, "All Basalt Haven ArchBuilder doorways have InteriorOpeningPortal proud of facade wall (%d/%d)" % [arch_portals_in_front, arch_doors_found])
+
+		# Open Player's House, Mira's Cottage (ArchBuilder) & Valencius Lab doors & capture live-GPU close-ups!
+		var player_house_b: OverworldBuilding = null
+		var cottage_b: OverworldBuilding = null
+		var lab_b: OverworldBuilding = null
+		for ch in bh_doors.ysort_entities.get_children():
+			if ch is OverworldBuilding:
+				var ob := ch as OverworldBuilding
+				if ob.building_id == "basalt_player_house":
+					player_house_b = ob
+				elif ob.building_id == "basalt_cottage_nw":
+					cottage_b = ob
+				elif ob.building_preset == "paleo_lab":
+					lab_b = ob
+
+		if is_instance_valid(player_house_b):
+			bh_doors.player.global_position = player_house_b.global_position + Vector2(0.0, 26.0)
+			player_house_b.set_door_open(true, false)
+			await get_tree().create_timer(0.45, true, false, true).timeout
+			await _wait_frames(4)
+			await _capture_png("v1626_01_player_house_door_open.png")
+			player_house_b.set_door_open(false, false)
+
+		if is_instance_valid(cottage_b):
+			bh_doors.player.global_position = cottage_b.global_position + Vector2(0.0, 32.0)
+			cottage_b.set_door_open(true, false)
+			await get_tree().create_timer(0.45, true, false, true).timeout
+			await _wait_frames(4)
+			await _capture_png("v1626_03_cottage_door_open.png")
+			cottage_b.set_door_open(false, false)
+
+		if is_instance_valid(lab_b) and not bh_stage.lab_exteriors.is_empty():
+			var lab_ext := bh_stage.lab_exteriors[0]
+			_check(is_instance_valid(lab_ext.door) and lab_ext.door.interior_glow_plane.position.z <= -0.50 and lab_ext.door.get_node_or_null("LabVestibuleRecess") != null, "Valencius Lab door has true 3D recessed dark vestibule (z=%.2f)" % (lab_ext.door.interior_glow_plane.position.z if is_instance_valid(lab_ext.door) else 0.0))
+			bh_doors.player.global_position = lab_b.global_position + Vector2(0.0, 32.0)
+			lab_b.set_door_open(true, false)
+			await get_tree().create_timer(0.45, true, false, true).timeout
+			await _wait_frames(4)
+			await _capture_png("v1626_02_valencius_lab_door_open.png")
+			lab_b.set_door_open(false, false)
+
+	bh_doors.queue_free()
+	await _wait_frames(4)
+
+	# 8b. Ochre Basin Amber-Core Med-Bay Open Doorway QC (MedBayDoor + split belt course!)
+	var och_doors := (load("res://scenes/overworld/ochrebasin.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(och_doors)
+	await _wait_frames(12)
+	var och_stage := och_doors.hd2d_stage
+	var med_b: OverworldBuilding = null
+	for ch in och_doors.ysort_entities.get_children():
+		if ch is OverworldBuilding and (ch as OverworldBuilding).building_preset == "med_bay":
+			med_b = ch as OverworldBuilding
+			break
+	if is_instance_valid(och_stage) and is_instance_valid(med_b) and not och_stage.medbay_exteriors.is_empty():
+		var med_ext := och_stage.medbay_exteriors[0]
+		_check(is_instance_valid(med_ext.door) and med_ext.door.interior_glow_plane.position.z <= -0.50 and med_ext.door.get_node_or_null("VestibuleDarkRecess") != null, "Ochre Basin Amber-Core Med-Bay door has true 3D recessed dark vestibule (z=%.2f)" % (med_ext.door.interior_glow_plane.position.z if is_instance_valid(med_ext.door) else 0.0))
+		och_doors.player.global_position = med_b.global_position + Vector2(0.0, 34.0)
+		med_b.set_door_open(true, false)
+		await get_tree().create_timer(0.45, true, false, true).timeout
+		await _wait_frames(4)
+		await _capture_png("v1626_04_medbay_door_open.png")
+		med_b.set_door_open(false, false)
+	och_doors.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:
