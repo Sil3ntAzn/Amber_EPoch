@@ -82,6 +82,7 @@ const ROAMING_POOL: Array[Dictionary] = [
 var player: OverworldPlayer = null
 var ysort_entities: Node2D = null
 var dialogue_box: HD2DDialogueBox = null
+var pause_menu: OverworldPauseMenu = null
 var swarmlord_node: Node2D = null
 var hd2d_stage: Node3D = null
 
@@ -107,16 +108,35 @@ func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if not is_in_group("overworld_zones"):
 		add_to_group("overworld_zones")
+	if not is_in_group("building_interiors"):
+		add_to_group("building_interiors")
 	_build_chambers_and_entities()
 	_setup_player_and_camera()
 	_build_hd2d_stage_3d()
 	_setup_hud()
+	_mount_pause_menu()
 	_refresh_spire_and_boss_states()
 	if GameState != null:
 		GameState.current_habitat_id = "obsidian_badlands"
 	if AudioManager != null:
 		AudioManager.enter_scenario("CHRONO_RIFT", AudioManager.DEFAULT_BGM_FADE_SEC, true)
 	rift_ready.emit()
+
+
+func _mount_pause_menu() -> void:
+	pause_menu = get_node_or_null("OverworldPauseMenu") as OverworldPauseMenu
+	if pause_menu == null:
+		pause_menu = OverworldPauseMenu.new()
+		pause_menu.name = "OverworldPauseMenu"
+		add_child(pause_menu)
+
+
+func is_blocking_pause_menu() -> bool:
+	if is_instance_valid(dialogue_box) and dialogue_box.visible:
+		return true
+	if is_instance_valid(player) and player.is_input_locked() and not player.is_sitting:
+		return true
+	return false
 
 
 func _process(delta: float) -> void:

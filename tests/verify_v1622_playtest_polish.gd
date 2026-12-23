@@ -412,6 +412,106 @@ func _run_all() -> void:
 	battle_scene.queue_free()
 	await _wait_frames(3)
 
+	# ------------------------------------------------------------------
+	# 7. BUILDING INTERIORS PAUSE MENU (v1.6.25)
+	# ------------------------------------------------------------------
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	GameState.set_flag("starter_chosen", true)
+	GameState.set_flag(GameState.StoryFlags.HAS_STARTER, true)
+	GameState.set_flag("prof_valencia_intro_done", true)
+	GameState.set_flag("lab_intro_complete", true)
+
+	var make_esc_event := func() -> InputEventKey:
+		var ev := InputEventKey.new()
+		ev.keycode = KEY_ESCAPE
+		ev.physical_keycode = KEY_ESCAPE
+		ev.pressed = true
+		ev.echo = false
+		return ev
+
+	# 7a. Route 1 Fossil Nursery (BuildingInterior subclass ON route_01!)
+	GameState.current_zone_id = "route_01"
+	var nursery := (load("res://overworld/fossil_nursery_interior.tscn") as PackedScene).instantiate() as BuildingInterior
+	add_child(nursery)
+	await _wait_frames(10)
+	_check(is_instance_valid(nursery.pause_menu), "Route 1 Fossil Nursery mounts OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(16)
+	_check(is_instance_valid(nursery.pause_menu) and nursery.pause_menu.is_menu_open() and GameState.is_pause_menu_open and get_tree().paused, "Pressing [ESC] inside Route 1 Fossil Nursery opens OverworldPauseMenu & pauses world")
+	var camp_in_nursery := nursery.pause_menu.open_camp(false)
+	_check(camp_in_nursery == null, "Set Up Camp is blocked inside buildings even on outdoor routes (Route 1 Fossil Nursery)")
+	await _capture_png("v1625_01_nursery_pause_menu.png")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(6)
+	_check((not nursery.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open) and (not get_tree().paused), "Pressing [ESC] again inside Route 1 Fossil Nursery closes menu & unpauses")
+	nursery.queue_free()
+	await _wait_frames(4)
+
+	# 7b. Amber-Core Med-Bay (BuildingInterior preset)
+	GameState.current_zone_id = "basalt_haven"
+	var medbay := (load("res://overworld/interiors/med_bay_interior.tscn") as PackedScene).instantiate() as BuildingInterior
+	add_child(medbay)
+	await _wait_frames(10)
+	_check(is_instance_valid(medbay.pause_menu), "Amber-Core Med-Bay mounts OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(16)
+	_check(is_instance_valid(medbay.pause_menu) and medbay.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Med-Bay opens OverworldPauseMenu cleanly")
+	await _capture_png("v1625_02_medbay_pause_menu.png")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(6)
+	_check((not medbay.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Med-Bay closes menu cleanly")
+	medbay.queue_free()
+	await _wait_frames(4)
+
+	# 7c. Prof. Von Valencius Lab (ValenciusLabInterior subclass)
+	var lab := (load("res://overworld/valencius_lab_interior.tscn") as PackedScene).instantiate() as BuildingInterior
+	add_child(lab)
+	await _wait_frames(10)
+	_check(is_instance_valid(lab.pause_menu), "Prof. Von Valencius Lab mounts OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(8)
+	_check(is_instance_valid(lab.pause_menu) and lab.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Prof. Von Valencius Lab opens OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(6)
+	_check((not lab.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Lab closes menu cleanly")
+	lab.queue_free()
+	await _wait_frames(4)
+
+	# 7d. Sparkcrag Guildhall (HubInteriorBase subclass + dialogue guard)
+	var guildhall := (load("res://scenes/interiors/SparkcragGuildhall.tscn") as PackedScene).instantiate() as HubInteriorBase
+	add_child(guildhall)
+	await _wait_frames(10)
+	_check(is_instance_valid(guildhall.pause_menu), "Sparkcrag Guildhall (HubInteriorBase) mounts OverworldPauseMenu")
+	guildhall.show_dialogue("GUILD CLERK", PackedStringArray(["Testing dialogue modal guard."]))
+	await _wait_frames(4)
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(4)
+	_check(not guildhall.pause_menu.is_menu_open(), "Pressing [ESC] while interior dialogue is open does NOT open Pause Menu on top of dialogue")
+	guildhall.close_dialogue()
+	await _wait_frames(4)
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(8)
+	_check(guildhall.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Sparkcrag Guildhall opens OverworldPauseMenu when idle")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(6)
+	_check((not guildhall.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Sparkcrag Guildhall closes menu cleanly")
+	guildhall.queue_free()
+	await _wait_frames(4)
+
+	# 7e. Basalt Chasm Chrono-Rift (BasaltChasmChronoRift walkable sanctuary)
+	var rift := (load("res://scenes/landmarks/BasaltChasmChronoRift.tscn") as PackedScene).instantiate() as BasaltChasmChronoRift
+	add_child(rift)
+	await _wait_frames(10)
+	_check(is_instance_valid(rift.pause_menu), "Basalt Chasm Chrono-Rift mounts OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(8)
+	_check(rift.pause_menu.is_menu_open() and GameState.is_pause_menu_open, "Pressing [ESC] inside Basalt Chasm Chrono-Rift opens OverworldPauseMenu")
+	get_viewport().push_input(make_esc_event.call())
+	await _wait_frames(6)
+	_check((not rift.pause_menu.is_menu_open()) and (not GameState.is_pause_menu_open), "Pressing [ESC] again inside Chrono-Rift closes menu cleanly")
+	rift.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

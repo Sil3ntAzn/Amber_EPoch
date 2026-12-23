@@ -219,6 +219,12 @@ func advance_cutscene_line() -> void:
 	_waiting_for_advance = false
 
 
+func is_blocking_pause_menu() -> bool:
+	if _cutscene_running or _waiting_for_advance:
+		return true
+	return super.is_blocking_pause_menu()
+
+
 func is_cutscene_running() -> bool:
 	return _cutscene_running
 

@@ -301,6 +301,8 @@ func fast_travel_to_node(
 		GameState.mark_zone_visited(nid, true, false)
 		GameState.current_zone_id = nid
 		GameState.pending_warp_spawn_id = spawn_id
+		GameState.clear_last_building_exit()
+		GameState.set_pause_menu_open(false)
 	if AudioManager != null:
 		AudioManager.play_sfx("conduit_arrive", 0.05, -2.0)
 

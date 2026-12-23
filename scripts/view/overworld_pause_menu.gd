@@ -183,6 +183,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if SyndicateStoryDirector != null and (SyndicateStoryDirector.is_playing() or SyndicateStoryDirector.is_dialogue_open()):
 			return
+		var par := get_parent()
+		if par != null and par.has_method("is_blocking_pause_menu") and bool(par.call("is_blocking_pause_menu")):
+			return
 	if InputMap.has_action("open_map") and event.is_action_pressed("open_map"):
 		# When outdoors and Pause Menu is closed, let parent OverworldZone2D handle open_map cleanly!
 		if (not _is_open) and (get_parent() is OverworldZone2D):
@@ -1864,12 +1867,25 @@ func _restore_pause_focus() -> void:
 		_update_drawer_focus_arrows(0)
 
 
+func _is_parent_indoor_scene() -> bool:
+	var par := get_parent()
+	if par == null:
+		return false
+	if par.is_in_group("building_interiors"):
+		return true
+	return (par is BuildingInterior) or (par is HubInteriorBase)
+
+
 func open_camp(force_allow: bool = false) -> CampBondingUI:
 	if is_instance_valid(_camp_popup):
 		return _camp_popup
-	if not force_allow and not CampBondingUI.can_camp_in_zone(GameState.current_zone_id):
-		_set_footer_status("You can only set up camp on outdoor routes!")
-		return null
+	if not force_allow:
+		if _is_parent_indoor_scene():
+			_set_footer_status("Cannot set up camp indoors!")
+			return null
+		if not CampBondingUI.can_camp_in_zone(GameState.current_zone_id):
+			_set_footer_status("Camp only on outdoor routes!")
+			return null
 	if GameState.party.is_empty():
 		_set_footer_status("You need a partner before setting up camp!")
 		return null

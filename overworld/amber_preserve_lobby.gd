@@ -482,6 +482,12 @@ func show_expedition_debrief(debrief: Dictionary) -> void:
 	debrief_opened.emit(debrief)
 
 
+func is_blocking_pause_menu() -> bool:
+	if has_open_overlay():
+		return true
+	return super.is_blocking_pause_menu()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if has_open_overlay() and event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()

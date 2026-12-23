@@ -129,6 +129,7 @@ var active_camera: Camera2D = null
 var entities_layer: Node2D = null
 var exit_pad: Area2D = null
 var entry_spawn: Marker2D = null
+var pause_menu: OverworldPauseMenu = null
 
 var _void_backdrop: ColorRect = null
 var _room_visual: _InteriorRoomVisual = null
@@ -168,12 +169,32 @@ func _ready() -> void:
 	if not hd2d_kind.is_empty():
 		_setup_hd2d_interior_diorama(hd2d_kind)
 	_mount_interior_zone_ribbon()
+	_mount_pause_menu()
 	if AudioManager != null:
 		AudioManager.enter_scene_audio(self, "", interior_preset)
 	if WeatherManager != null:
 		WeatherManager.on_interior_entered()
 
 	interior_ready.emit(interior_preset)
+
+
+func _mount_pause_menu() -> void:
+	pause_menu = get_node_or_null("OverworldPauseMenu") as OverworldPauseMenu
+	if pause_menu == null:
+		pause_menu = OverworldPauseMenu.new()
+		pause_menu.name = "OverworldPauseMenu"
+		pause_menu.pixel_font = pixel_font
+		add_child(pause_menu)
+
+
+func is_blocking_pause_menu() -> bool:
+	if _is_exiting:
+		return true
+	if is_instance_valid(_active_story_dlg) and _active_story_dlg.visible:
+		return true
+	if is_instance_valid(player) and player.is_input_locked() and not player.is_sitting:
+		return true
+	return false
 
 
 var _active_story_dlg: HD2DDialogueBox = null
@@ -2537,12 +2558,25 @@ func _setup_player_and_follower() -> void:
 		player.add_child(p_vis)
 		entities_layer.add_child(player)
 
-	# Only snap to EntrySpawn if not returning from an in-room battle (e.g. Trial Arena)
+	# Only snap to EntrySpawn if not returning from an in-room battle or loading an indoor save
+	var restored_from_return := false
+	if GameState != null and not GameState.return_overworld_state.is_empty():
+		var ret_scene := str(GameState.return_overworld_state.get("scene_path", ""))
+		if not scene_file_path.is_empty() and ret_scene == scene_file_path:
+			var snap := GameState.consume_overworld_return_state()
+			var saved_pos := snap.get("position", Vector2.ZERO) as Vector2
+			var safe_rect := get_room_rect().grow(-8.0)
+			if safe_rect.has_point(saved_pos) and saved_pos.y < (get_room_rect().end.y - 16.0):
+				player.global_position = saved_pos
+				var saved_dir := snap.get("facing_dir", Vector2.DOWN) as Vector2
+				if saved_dir.length_squared() > 0.01:
+					player.set_facing(saved_dir.normalized())
+				restored_from_return = true
 	if interior_preset == "med_bay" and GameState != null and GameState.pending_warp_spawn_id == "MedBay1FLiftReturn":
 		player.global_position = Vector2(-108.0, -40.0)
 		player.set_facing(Vector2.DOWN)
 		GameState.pending_warp_spawn_id = ""
-	elif player.global_position.is_zero_approx() or not get_room_rect().grow(8.0).has_point(player.global_position):
+	elif not restored_from_return and (player.global_position.is_zero_approx() or not get_room_rect().grow(8.0).has_point(player.global_position)):
 		player.global_position = entry_spawn.global_position
 		player.set_facing(Vector2.UP)
 	player.set_movement_locked(false)

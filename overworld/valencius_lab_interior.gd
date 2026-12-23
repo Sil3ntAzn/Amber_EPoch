@@ -1376,6 +1376,14 @@ func _pick_starter_orb_at_screen_pos(screen_pos: Vector2) -> String:
 	return best_sp
 
 
+func is_blocking_pause_menu() -> bool:
+	if _is_choreography_running or _waiting_for_dialogue_ack or is_instance_valid(active_starter_popup):
+		return true
+	if _banner_dismissible and is_instance_valid(_banner_panel) and _banner_panel.visible:
+		return true
+	return super.is_blocking_pause_menu()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	# Allow hovering & clicking directly on any of the 3 Starter Amber Orbs on the Lab Table with the mouse!
 	if _is_choreography_running or is_instance_valid(active_starter_popup):

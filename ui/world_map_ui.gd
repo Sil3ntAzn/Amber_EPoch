@@ -2111,6 +2111,8 @@ func trigger_fast_travel(target_node_id: String = "") -> Dictionary:
 			if GameState != null:
 				GameState.pending_warp_spawn_id = direct_spawn
 				GameState.current_zone_id = tid if direct_scene.contains("/overworld/") else resolved_tid
+				GameState.clear_last_building_exit()
+				GameState.set_pause_menu_open(false)
 			if AudioManager != null:
 				AudioManager.play_sfx("conduit_arrive", 0.05, -2.0)
 			if GameState != null and GameState.has_method("transition_to_scene"):

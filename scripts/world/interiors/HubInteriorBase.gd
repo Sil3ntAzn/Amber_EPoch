@@ -37,6 +37,7 @@ var follower: OverworldFollowerDinosaur = null
 var active_camera: Camera2D = null
 var ysort_entities: Node2D = null
 var room_bounds: StaticBody2D = null
+var pause_menu: OverworldPauseMenu = null
 var pixel_font: Font = null
 var title_font: Font = null
 
@@ -79,6 +80,7 @@ func _ready() -> void:
 	_setup_hd2d_hub_diorama()
 	_mount_hub_zone_ribbon()
 	_setup_dialogue_overlay()
+	_mount_pause_menu()
 
 	if WeatherManager != null:
 		WeatherManager.on_interior_entered()
@@ -94,6 +96,23 @@ func _ready() -> void:
 			GameState.set_flag("map_discovered_%s" % clean_hid, true, false)
 
 	interior_ready.emit(interior_id)
+
+
+func _mount_pause_menu() -> void:
+	pause_menu = get_node_or_null("OverworldPauseMenu") as OverworldPauseMenu
+	if pause_menu == null:
+		pause_menu = OverworldPauseMenu.new()
+		pause_menu.name = "OverworldPauseMenu"
+		pause_menu.pixel_font = pixel_font
+		add_child(pause_menu)
+
+
+func is_blocking_pause_menu() -> bool:
+	if _dlg_active or is_instance_valid(_active_modal):
+		return true
+	if is_instance_valid(player) and player.is_input_locked() and not player.is_sitting:
+		return true
+	return false
 
 
 func _process(delta: float) -> void:

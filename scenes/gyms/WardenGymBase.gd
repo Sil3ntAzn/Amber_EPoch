@@ -513,6 +513,12 @@ func _input(event: InputEvent) -> void:
 			_show_gym_dialogue_line()
 
 
+func is_blocking_pause_menu() -> bool:
+	if is_instance_valid(_gym_dlg_layer):
+		return true
+	return super.is_blocking_pause_menu()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if is_instance_valid(_gym_dlg_layer):
 		return

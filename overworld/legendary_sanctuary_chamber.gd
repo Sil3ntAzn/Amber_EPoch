@@ -215,6 +215,12 @@ func _unhandled_input(event: InputEvent) -> void:
 			vp.set_input_as_handled()
 
 
+func is_blocking_pause_menu() -> bool:
+	if is_instance_valid(_cry_dialogue_layer) or is_instance_valid(_vs_flash_layer) or is_instance_valid(_notice_layer):
+		return true
+	return super.is_blocking_pause_menu()
+
+
 func is_cry_dialogue_open() -> bool:
 	return is_instance_valid(_cry_dialogue_layer)
 
