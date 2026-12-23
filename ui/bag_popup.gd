@@ -926,11 +926,11 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					eff_short = "FIELD USE"
 				items.append({
 					"id": iid, "name": str(spec.get("display_name", iid.replace("_", " ").capitalize())),
-					"qty": qty, "qty_str": "x%d" % qty, "category": "MEDICINE", "kind": "recovery",
+					"qty": qty, "qty_str": "x%d" % qty, "category": "MEDICINE", "kind": "escape_rope" if iid == "escape_rope" else "recovery",
 					"price": int(spec.get("price", 300)),
 					"effect_short": eff_short,
 					"desc": str(spec.get("desc", "Restores HP or cures status conditions.")),
-					"tint": Color("#54C476"), "can_use": iid != "escape_rope", "can_give": false,
+					"tint": Color("#D8A85C") if iid == "escape_rope" else Color("#54C476"), "can_use": true, "can_give": false,
 				})
 			var nec_qty := int(GameState.bag.get("amber_nectar", 0))
 			if nec_qty > 0 and not GameState.RECOVERY_ITEMS.has("amber_nectar"):
@@ -1182,6 +1182,29 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"price": 0, "effect_short": "STORY ITEM",
 					"desc": str(smeta.get("desc", "Master Cog's precision amber-alloy drive gear recovered from Team Talon grunts on Route 1.")),
 					"tint": Color("#FFB84D"), "can_use": false, "can_give": false, "can_register": false,
+				})
+			if GameState != null and bool(GameState.get_flag("has_running_shoes", false)):
+				var ar_on := TrainerSettings != null and TrainerSettings.auto_run_enabled
+				items.append({
+					"id": "running_shoes", "name": "Running Shoes", "qty": 1, "qty_str": _key_reg_tag("running_shoes"),
+					"category": "KEY ITEM", "kind": "running_shoes", "price": 0,
+					"effect_short": "AUTO-RUN ON" if ar_on else "AUTO-RUN OFF",
+					"desc": "High-traction expedition shoes from Mom. Hold [SHIFT] to sprint, or press [CAPSLOCK] / toggle here for HGSS-style Auto-Run!",
+					"tint": Color("#E85848"), "can_use": true, "can_give": false, "can_register": true,
+				})
+			if ChallengerBeacon.has_beacon():
+				items.append({
+					"id": "challenger_beacon", "name": "Challenger Beacon", "qty": 1, "qty_str": _key_reg_tag("challenger_beacon"),
+					"category": "KEY ITEM", "kind": "challenger_beacon", "price": 0, "effect_short": "VS REMATCH",
+					"desc": "Amber Epoch's VS Seeker! Activate outdoors on routes to ping defeated trainers for scaled rematches.",
+					"tint": Color("#54D4F4"), "can_use": true, "can_give": false, "can_register": true,
+				})
+			if MountSystem.has_mount_whistle():
+				items.append({
+					"id": "mount_whistle", "name": "Mount Whistle", "qty": 1, "qty_str": _key_reg_tag("mount_whistle"),
+					"category": "KEY ITEM", "kind": "mount_whistle", "price": 0, "effect_short": "CALL MOUNT",
+					"desc": "Carved prehistoric bone whistle that summons your unlocked Prehistoric Mount outdoors!",
+					"tint": Color("#FFE088"), "can_use": true, "can_give": false, "can_register": true,
 				})
 			for rid: String in ["super_paleo_rod", "good_paleo_rod", "old_paleo_rod"]:
 				if GameState.has_fishing_rod(rid):
@@ -1639,7 +1662,7 @@ func _refresh_selected_preview() -> void:
 
 	var allow_use: bool = bool(item.get("can_use", false))
 	var med_blocked_reason := ""
-	if in_battle_mode and kind in ["bicycle", "rod", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
+	if in_battle_mode and kind in ["bicycle", "rod", "escape_rope", "running_shoes", "challenger_beacon", "mount_whistle", "field_hunting", "tm", "evo_relic", "plate_relic", "cosmic_meteorite", "legendary_toggle", "legendary_fusion", "vitamin", "ev_berry", "mint", "ability_capsule", "ability_patch"]:
 		allow_use = false
 	if in_battle_mode and kind in ["recovery", "berry"]:
 		if not battle_medicine_allowed:
@@ -1652,7 +1675,7 @@ func _refresh_selected_preview() -> void:
 		var use_lbl := (
 			("THROW BALL (%d%%)" % sel_catch_pct if sel_catch_pct >= 0 else "THROW BALL")
 			if kind == "orb" else
-			(("DISMOUNT" if GameState.is_riding_bicycle else "RIDE BIKE") if kind == "bicycle" else ("CAST ROD" if kind == "rod" else ("RESONATE" if kind == "cosmic_meteorite" else ("TRANSFORM" if kind == "legendary_toggle" else ("FUSE / SPLIT" if kind == "legendary_fusion" else ("TEACH TM" if kind == "tm" else ("EVOLVE AMBREE" if kind == "plate_relic" else ("EVOLVE" if kind == "evo_relic" else "USE ITEM"))))))))
+			(("DISMOUNT" if GameState.is_riding_bicycle else "RIDE BIKE") if kind == "bicycle" else ("CAST ROD" if kind == "rod" else ("USE ROPE" if kind == "escape_rope" else (("AUTO-RUN: OFF" if (TrainerSettings != null and TrainerSettings.auto_run_enabled) else "AUTO-RUN: ON") if kind == "running_shoes" else ("ACTIVATE" if kind == "challenger_beacon" else ("CALL MOUNT" if kind == "mount_whistle" else ("RESONATE" if kind == "cosmic_meteorite" else ("TRANSFORM" if kind == "legendary_toggle" else ("FUSE / SPLIT" if kind == "legendary_fusion" else ("TEACH TM" if kind == "tm" else ("EVOLVE AMBREE" if kind == "plate_relic" else ("EVOLVE" if kind == "evo_relic" else "USE ITEM"))))))))))))
 		)
 		if in_battle_mode and kind in ["recovery", "berry"]:
 			if not med_blocked_reason.is_empty():
@@ -1723,6 +1746,61 @@ func _refresh_selected_preview() -> void:
 					item_used.emit(str(item["id"]), -1)
 				else:
 					_feedback_lbl.text = str(fres.get("message", "Place the compatible Legendary pair in your party."))
+			elif kind == "running_shoes":
+				if TrainerSettings != null:
+					var now_ar := TrainerSettings.toggle_auto_run(true)
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+					_feedback_lbl.text = "Running Shoes Auto-Run: %s!" % ("ON" if now_ar else "OFF")
+					item_used.emit("running_shoes", -1)
+					_refresh_all()
+			elif kind == "challenger_beacon":
+				var p_cb := get_tree().get_first_node_in_group("player") if get_tree() != null else null
+				if p_cb is OverworldPlayer and is_instance_valid(p_cb) and not (p_cb as OverworldPlayer).is_in_indoor_scene():
+					var par_cb := get_parent()
+					while par_cb != null:
+						if par_cb.has_method("close_menu"):
+							par_cb.call("close_menu")
+							break
+						par_cb = par_cb.get_parent()
+					var bz_cb := (p_cb as OverworldPlayer)._find_parent_overworld_zone()
+					close_popup()
+					if bz_cb != null:
+						ChallengerBeacon.activate_in_zone(bz_cb, p_cb as OverworldPlayer)
+				else:
+					_feedback_lbl.text = "Step outdoors onto a route to ping trainers!"
+			elif kind == "mount_whistle":
+				var p_mw := get_tree().get_first_node_in_group("player") if get_tree() != null else null
+				if p_mw is OverworldPlayer and is_instance_valid(p_mw) and not (p_mw as OverworldPlayer).is_in_indoor_scene():
+					var par_mw := get_parent()
+					while par_mw != null:
+						if par_mw.has_method("close_menu"):
+							par_mw.call("close_menu")
+							break
+						par_mw = par_mw.get_parent()
+					close_popup()
+					MountSystem.cycle_mount(p_mw as OverworldPlayer, false)
+				else:
+					_feedback_lbl.text = "Step outdoors to summon a Prehistoric Mount!"
+			elif kind == "escape_rope":
+				var er_res := GameState.use_escape_rope(null, true)
+				if bool(er_res.get("ok", false)):
+					if AudioManager != null:
+						AudioManager.play_world_sfx("conduit_recall")
+					item_used.emit("escape_rope", -1)
+					var target_sc := str(er_res.get("target_scene", "res://scenes/overworld/basalt_haven.tscn"))
+					var par_m := get_parent()
+					while par_m != null:
+						if par_m.has_method("close_menu"):
+							par_m.call("close_menu")
+							break
+						par_m = par_m.get_parent()
+					close_popup()
+					GameState.transition_to_scene(target_sc, "", 0.30)
+				else:
+					if AudioManager != null:
+						AudioManager.play_ui_sfx("cancel")
+					_feedback_lbl.text = str(er_res.get("message", "Can't use Escape Rope here!"))
 			elif kind == "field_hunting":
 				var res := GameState.use_field_hunting_item(str(item["id"]), false)
 				if bool(res.get("ok", false)):
@@ -2027,37 +2105,98 @@ func _refresh_party_target_list() -> void:
 	if not is_instance_valid(_party_drawer_list):
 		return
 	for ch in _party_drawer_list.get_children():
+		_party_drawer_list.remove_child(ch)
 		ch.queue_free()
 	_drawer_buttons.clear()
-	_drawer_sel_idx = 0
+	var prev_sel_party := clampi(selected_party_index, 0, maxi(0, GameState.party.size() - 1))
 	var target_btns: Array[Control] = []
-	var is_tm_use := (_party_target_mode == "use" and str(_party_target_item.get("kind", "")) == "tm")
-	var tm_id_sel := str(_party_target_item.get("id", ""))
+	var target_party_indices: Array[int] = []
+	var target_kind := str(_party_target_item.get("kind", ""))
+	var target_iid := str(_party_target_item.get("id", "")).strip_edges().to_lower()
+	var is_tm_use := (_party_target_mode == "use" and target_kind == "tm")
+	var is_evo_use := (_party_target_mode == "use" and (target_kind == "evo_relic" or target_kind == "plate_relic"))
+	var is_med_use := (_party_target_mode == "use" and (target_kind == "recovery" or target_kind == "berry"))
 	var tm_move_sel := str(_party_target_item.get("move_id", "")).strip_edges().to_lower()
+	var med_spec: Dictionary = GameState.RECOVERY_ITEMS.get(target_iid, GameState.BOTANY_ITEMS.get(target_iid, {})) as Dictionary if is_med_use else {}
+	var med_is_revive := bool(med_spec.get("revive", false))
+	var med_heal := int(med_spec.get("heal", med_spec.get("heal_hp", 0)))
+	var med_cures := bool(med_spec.get("cure_status", false)) or not (med_spec.get("cures_statuses", []) as Array).is_empty()
+	var med_is_exp := bool(med_spec.get("level_up", false)) or int(med_spec.get("exp_grant", 0)) > 0
+
 	for i in range(GameState.party.size()):
 		var mon: Dictionary = GameState.party[i]
 		var is_egg := bool(mon.get("is_egg", false))
-		var tm_status := ""
-		var tm_disabled := false
+		var hp := int(mon.get("hp", 0))
+		var mhp := maxi(1, int(mon.get("max_hp", 1)))
+		var st_raw := str(mon.get("status", "")).strip_edges().to_upper()
+		var badge_txt := ""
+		var badge_col := MesozoicUIStyle.COL_MUTED_SAND
+		var row_disabled := is_egg
+
 		if is_tm_use and not is_egg:
 			var mon_moves: Array = mon.get("moves", []) as Array if mon.get("moves") is Array else []
 			var sp_id_m := str(mon.get("species_id", "")).strip_edges().to_lower()
 			if mon_moves.has(tm_move_sel):
-				tm_status = "LEARNED"
-				tm_disabled = true
-			elif GameState.can_species_learn_tm(sp_id_m, tm_id_sel):
-				tm_status = "ABLE"
+				badge_txt = "LEARNED"
+				badge_col = Color("#82C8F4")
+				row_disabled = true
+			elif GameState.can_species_learn_tm(sp_id_m, target_iid):
+				badge_txt = "ABLE"
+				badge_col = Color("#58E088")
 			else:
-				tm_status = "NOT ABLE"
-				tm_disabled = true
+				badge_txt = "NOT ABLE"
+				badge_col = Color("#B87070")
+				row_disabled = true
+		elif is_evo_use and not is_egg:
+			var can_evo := false
+			if target_kind == "plate_relic":
+				can_evo = GameState.can_use_plate_on_ambree(i, target_iid)
+			else:
+				can_evo = GameState.can_use_evolution_relic(i, target_iid)
+				if not can_evo and AmbreeEvolutionDB.is_ambree_direct_item(target_iid):
+					can_evo = GameState.can_use_plate_on_ambree(i, target_iid)
+				if not can_evo and TyranidSpeciesDB.is_tyranid_evolution_item(target_iid):
+					var t_sp := str(mon.get("species_id", "")).strip_edges().to_lower()
+					var t_lv := int(mon.get("level", 1))
+					can_evo = (not bool(mon.get("is_fused", false))) and not TyranidSpeciesDB.get_item_evolution(t_sp, target_iid, t_lv).is_empty()
+			if can_evo:
+				badge_txt = "ABLE"
+				badge_col = Color("#58E088")
+			else:
+				badge_txt = "NO USE"
+				badge_col = Color("#988A78")
+				row_disabled = true
+		elif is_med_use and not is_egg and not med_is_exp:
+			if med_is_revive:
+				if hp <= 0:
+					badge_txt = "ABLE"
+					badge_col = Color("#58E088")
+				else:
+					badge_txt = "OK"
+					badge_col = Color("#8E96A4")
+			elif hp <= 0:
+				# Red StatusBadge_FNT is already shown; no duplicate FNT text label needed
+				badge_txt = ""
+			elif med_cures and not st_raw.is_empty():
+				badge_txt = "CURE"
+				badge_col = Color("#58E088")
+			elif med_heal > 0 and hp < mhp:
+				badge_txt = "HEAL"
+				badge_col = Color("#58E088")
+			elif med_heal > 0 and hp >= mhp and not med_cures:
+				badge_txt = "FULL"
+				badge_col = Color("#8E96A4")
+
 		var b := Button.new()
-		b.custom_minimum_size = Vector2(0.0, 24.0)
+		b.name = "BagPartyTarget_%d" % i
+		b.custom_minimum_size = Vector2(0.0, 26.0)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		b.disabled = is_egg or tm_disabled
+		b.disabled = row_disabled
 		b.text = ""
 		b.add_theme_stylebox_override("normal", MesozoicUIStyle.make_chamfered_card_9slice(Color("#1A1B20"), MesozoicUIStyle.COL_BRONZE_BORDER, 3, 2, 2, false))
 		b.add_theme_stylebox_override("hover", MesozoicUIStyle.make_chamfered_card_9slice(Color("#2D2216"), MesozoicUIStyle.COL_AMBER_GOLD, 3, 2, 2, false))
 		b.add_theme_stylebox_override("focus", MesozoicUIStyle.make_chamfered_card_9slice(Color("#2D2216"), MesozoicUIStyle.COL_AMBER_GOLD, 3, 2, 2, false))
+		b.add_theme_stylebox_override("disabled", MesozoicUIStyle.make_chamfered_card_9slice(Color("#121318"), Color("#3E342A"), 3, 2, 2, true))
 
 		var hb := HBoxContainer.new()
 		hb.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2068,16 +2207,16 @@ func _refresh_party_target_list() -> void:
 		b.add_child(hb)
 
 		var ico := TextureRect.new()
-		ico.custom_minimum_size = Vector2(18.0, 18.0)
-		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		ico.custom_minimum_size = Vector2(18.0, 18.0)
+		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if is_egg:
 			ico.texture = HD2DMenuIcons.get_menu_icon("treasure", MesozoicUIStyle.COL_AMBER_GOLD)
 		else:
-			FusionSpriteBuilder.apply_creature_visual(ico, mon)
+			FusionSpriteBuilder.apply_creature_icon(ico, mon)
 		hb.add_child(ico)
 
 		var ivb := VBoxContainer.new()
@@ -2087,27 +2226,69 @@ func _refresh_party_target_list() -> void:
 		ivb.add_theme_constant_override("separation", 1)
 		hb.add_child(ivb)
 
-		var nm_str := "FOSSIL EGG" if is_egg else "%s  Lv%d" % [str(mon.get("display_name", "?")).left(10), int(mon.get("level", 1))]
+		var top_r := HBoxContainer.new()
+		top_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_r.add_theme_constant_override("separation", 3)
+		ivb.add_child(top_r)
+
+		var nm_str := "FOSSIL EGG" if is_egg else "%s Lv%d" % [str(mon.get("display_name", "?")).left(9), int(mon.get("level", 1))]
 		var top_l := Label.new()
 		top_l.text = nm_str
+		top_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		top_l.clip_text = true
 		top_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_style_label(top_l, 5, MesozoicUIStyle.COL_CREAM_TEXT)
-		ivb.add_child(top_l)
+		_style_label(top_l, 5, Color("#FF746A") if (not is_egg and hp <= 0) else MesozoicUIStyle.COL_CREAM_TEXT)
+		top_r.add_child(top_l)
+
+		if not is_egg and (hp <= 0 or not st_raw.is_empty()):
+			var st_badge := HD2DMenuIcons.make_status_badge_node("FNT" if hp <= 0 else st_raw, pixel_font, true)
+			if st_badge != null:
+				top_r.add_child(st_badge)
+
+		if not badge_txt.is_empty():
+			var bd_l := Label.new()
+			bd_l.name = "DrawerCompatBadge"
+			bd_l.text = badge_txt
+			bd_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_style_label(bd_l, 4, badge_col)
+			top_r.add_child(bd_l)
 
 		if not is_egg:
-			var hp := int(mon.get("hp", 0))
-			var mhp := maxi(1, int(mon.get("max_hp", 1)))
+			var hp_r := HBoxContainer.new()
+			hp_r.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			hp_r.add_theme_constant_override("separation", 3)
+			ivb.add_child(hp_r)
+
+			var hp_ratio := clampf(float(hp) / float(mhp), 0.0, 1.0)
+			var hp_col := Color("#4AE078") if hp_ratio > 0.50 else (Color("#FFD24C") if hp_ratio > 0.20 else Color("#F2524C"))
+			var hp_bar := ProgressBar.new()
+			hp_bar.name = "DrawerPartyHpBar"
+			hp_bar.min_value = 0.0
+			hp_bar.max_value = float(mhp)
+			hp_bar.value = float(hp)
+			hp_bar.show_percentage = false
+			hp_bar.custom_minimum_size = Vector2(46.0, 4.0)
+			hp_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hp_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var bg_sb := StyleBoxFlat.new()
+			bg_sb.bg_color = Color("#0A0B0F")
+			bg_sb.border_color = Color("#5A432A")
+			bg_sb.set_border_width_all(1)
+			bg_sb.anti_aliasing = false
+			var fg_sb := StyleBoxFlat.new()
+			fg_sb.bg_color = hp_col
+			fg_sb.anti_aliasing = false
+			hp_bar.add_theme_stylebox_override("background", bg_sb)
+			hp_bar.add_theme_stylebox_override("fill", fg_sb)
+			hp_r.add_child(hp_bar)
+
 			var held := str(mon.get("held_item", "")).replace("_", " ").capitalize()
 			var sub_l := Label.new()
-			if not tm_status.is_empty():
-				sub_l.text = "HP %d/%d · TM: %s" % [hp, mhp, tm_status]
-				var st_col := Color("#58E088") if tm_status == "ABLE" else (Color("#82C8F4") if tm_status == "LEARNED" else Color("#B87070"))
-				_style_label(sub_l, 4, st_col)
-			else:
-				sub_l.text = "HP %d/%d%s" % [hp, mhp, (" · %s" % held.left(10)) if not held.is_empty() else ""]
-				_style_label(sub_l, 4, MesozoicUIStyle.COL_MUTED_SAND)
+			sub_l.text = ("%d/%d" % [hp, mhp]) if _party_target_mode != "give" else (held.left(9) if not held.is_empty() else "NO ITEM")
 			sub_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			ivb.add_child(sub_l)
+			_style_label(sub_l, 4, MesozoicUIStyle.COL_MUTED_SAND)
+			hp_r.add_child(sub_l)
 
 		var p_idx := i
 		b.pressed.connect(func() -> void: _apply_item_to_party_slot(p_idx))
@@ -2115,11 +2296,16 @@ func _refresh_party_target_list() -> void:
 		if not b.disabled:
 			target_btns.append(b)
 			_drawer_buttons.append(b)
+			target_party_indices.append(i)
 
 	if not target_btns.is_empty():
 		UIFocusHelper.ensure_focus_mode_all(target_btns)
 		UIFocusHelper.wire_vertical_list(target_btns, true)
-		(target_btns[0] as Button).grab_focus()
+		var restore_pos := target_party_indices.find(prev_sel_party)
+		_drawer_sel_idx = restore_pos if restore_pos >= 0 else 0
+		(target_btns[_drawer_sel_idx] as Button).grab_focus()
+	else:
+		_drawer_sel_idx = 0
 
 
 func _apply_item_to_party_slot(party_idx: int) -> void:
@@ -2185,10 +2371,18 @@ func _apply_item_to_party_slot(party_idx: int) -> void:
 				var res := GameState.use_evolution_relic(party_idx, iid, false, pixel_font)
 				ok = bool(res.get("ok", false))
 				msg = ("Activated %s!" % str(item["name"])) if ok else "%s cannot evolve with this." % _target_name()
+				if ok:
+					item_used.emit(iid, party_idx)
+					close_popup()
+					return
 			"plate_relic":
 				var res := GameState.use_plate_on_ambree(party_idx, iid, false, pixel_font)
 				ok = bool(res.get("ok", false))
 				msg = ("Resonated %s -> %s!" % [str(item["name"]), str(res.get("target_name", ""))]) if ok else "%s cannot resonate with this Plate." % _target_name()
+				if ok:
+					item_used.emit(iid, party_idx)
+					close_popup()
+					return
 			"tm":
 				_close_party_target_drawer()
 				await _on_teach_tm_pressed(iid, str(item.get("move_id", "")))

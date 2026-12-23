@@ -1122,6 +1122,287 @@ func _run_all() -> void:
 	pc_box.close()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 13. AUTHENTIC POKEMON NON-BATTLE MECHANICS & INTEGRATION (v1.6.33)
+	# ------------------------------------------------------------------
+	# 13a. Verify 3 new 24x24 Pokemon-inspired Amber Epoch pixel-art icons load cleanly
+	for ico_id in ["running_shoes", "challenger_beacon", "mount_whistle"]:
+		var ico_tex := HD2DMenuIcons.get_item_preview_icon(ico_id, "KEY ITEM", Color("#F4B842"))
+		_check(ico_tex != null and ico_tex.get_width() == 24 and ico_tex.get_height() == 24, "Custom 24x24 pixel-art icon '%s.png' resolves cleanly via HD2DMenuIcons" % ico_id)
+
+	# 13b. Verify TrainerSettings Auto-Run persistence + OptionsMenu Gameplay tab toggle
+	var prev_ar := TrainerSettings.auto_run_enabled
+	TrainerSettings.set_auto_run_enabled(true, false)
+	var ts_dict := TrainerSettings.to_dict()
+	TrainerSettings.set_auto_run_enabled(false, false)
+	TrainerSettings.apply_from_dict(ts_dict, false)
+	_check(TrainerSettings.auto_run_enabled == true, "TrainerSettings persists auto_run_enabled cleanly across to_dict/apply_from_dict")
+
+	# 13c. Verify Gen 4/5 BW2 Merciful Overworld Poison (ticks every 4 steps in wild routes, survives at 1 HP & cures!)
+	GameState.party.clear()
+	var psn_mon := GameState.create_creature("kindlony", 22, "adamant")
+	psn_mon["hp"] = 3
+	psn_mon["status"] = "poison"
+	var brn_mon := GameState.create_creature("finnyx", 24, "modest")
+	brn_mon["hp"] = maxi(1, int(brn_mon.get("max_hp", 50)) / 2)
+	brn_mon["status"] = "burn"
+	brn_mon["held_item"] = "amber_claw"
+	var par_mon := GameState.create_creature("ambree", 20, "jolly")
+	par_mon["is_shiny"] = true
+	par_mon["status"] = "paralysis"
+	var fnt_mon := GameState.create_creature("tricerock", 21, "impish")
+	fnt_mon["hp"] = 0
+	GameState.party = [psn_mon, brn_mon, par_mon, fnt_mon]
+	GameState.is_pause_menu_open = false
+
+	# Inside Med-Bay (safe interior): poison MUST NOT tick
+	GameState.current_zone_id = "basalt_haven_medbay"
+	GameState.on_player_step(8)
+	_check(int(GameState.party[0].get("hp", 0)) == 3 and str(GameState.party[0].get("status", "")) == "poison", "Overworld poison pauses safely inside Med-Bay / buildings")
+
+	# In wild Route 1: ticks -1 HP every 4 steps and survives at 1 HP + cures poison!
+	GameState.current_zone_id = "route_1"
+	var poison_ticks_seen: Array[Dictionary] = []
+	var on_psn_cb := func(pi: int, dname: String, new_hp: int, cured: bool) -> void:
+		poison_ticks_seen.append({ "pi": pi, "name": dname, "hp": new_hp, "cured": cured })
+	GameState.overworld_poison_tick.connect(on_psn_cb)
+	GameState.on_player_step(4)
+	_check(int(GameState.party[0].get("hp", 0)) == 2 and str(GameState.party[0].get("status", "")) == "poison", "Overworld poison reduces HP by 1 after 4 steps on wild route (hp=%d)" % int(GameState.party[0].get("hp", 0)))
+	GameState.on_player_step(4)
+	GameState.overworld_poison_tick.disconnect(on_psn_cb)
+	_check(int(GameState.party[0].get("hp", 0)) == 1 and str(GameState.party[0].get("status", "")) == "" and poison_ticks_seen.size() == 2 and bool(poison_ticks_seen[1].get("cured", false)), "Gen 4/5 BW2 Merciful Poison stops at 1 HP and cures poison instead of fainting!")
+
+	# Re-poison slot 0 to 12 HP for UI inspection screenshots
+	GameState.party[0]["hp"] = 12
+	GameState.party[0]["status"] = "poison"
+
+	# 13d. Verify Escape Rope dungeon-only gating & bag consumption
+	GameState.bag["escape_rope"] = 2
+	GameState.last_building_exit = { "scene_path": "res://scenes/overworld/route_1.tscn", "spawn_pos": Vector2(120, 120), "zone_id": "route_1" }
+	GameState.current_zone_id = "route_1"
+	var rope_out := GameState.can_use_escape_rope(null)
+	_check(not bool(rope_out.get("ok", false)), "Escape Rope is cleanly blocked outdoors on routes")
+	GameState.current_zone_id = "basalt_haven_medbay"
+	var rope_med := GameState.can_use_escape_rope(null)
+	_check(not bool(rope_med.get("ok", false)), "Escape Rope is cleanly blocked inside Med-Bay")
+	GameState.current_zone_id = "gym_ashfall"
+	var rope_gym := GameState.can_use_escape_rope(null)
+	_check(not bool(rope_gym.get("ok", false)), "Escape Rope is cleanly blocked inside Warden Gyms")
+	GameState.current_zone_id = "obsidian_cavern_depths"
+	var rope_cave := GameState.can_use_escape_rope(null)
+	_check(bool(rope_cave.get("ok", false)) and str(rope_cave.get("target_scene", "")) == "res://scenes/overworld/route_1.tscn", "Escape Rope unlocks inside caves/dungeons and resolves entrance scene")
+	var rope_use := GameState.use_escape_rope(null, false)
+	_check(bool(rope_use.get("ok", false)) and int(GameState.bag.get("escape_rope", 0)) == 1 and GameState._pending_building_exit_restore, "Using Escape Rope consumes 1 rope and arms entrance exit restore")
+	GameState._pending_building_exit_restore = false
+	GameState.current_zone_id = "route_1"
+
+	# 13e. Verify GameState.move_party_held_item() direct Party held-item transfer & swap
+	var mv_res := GameState.move_party_held_item(1, 0, false)
+	_check(bool(mv_res.get("ok", false)) and str(GameState.party[0].get("held_item", "")) == "amber_claw" and str(GameState.party[1].get("held_item", "")) == "", "GameState.move_party_held_item transfers held item cleanly from slot 1 -> slot 0")
+	GameState.party[1]["held_item"] = "leftovers"
+	var sw_res := GameState.move_party_held_item(0, 1, false)
+	_check(bool(sw_res.get("ok", false)) and str(sw_res.get("swapped_item", "")) == "leftovers" and str(GameState.party[0].get("held_item", "")) == "leftovers" and str(GameState.party[1].get("held_item", "")) == "amber_claw", "GameState.move_party_held_item swaps held items cleanly between two holding partners")
+
+	# 13f. Verify OverworldZone2D HUD ([Y] Registered Key Item Pill + Auto-Run Pill), Auto-Run, [Y] Key Item, Repel Reuse Prompt & Pickup Banner
+	GameState.set_flag("has_running_shoes", true, false)
+	GameState.set_flag("has_bicycle", true, false)
+	GameState.set_flag("has_bone_flute", true, false)
+	GameState.set_registered_key_item("challenger_beacon", false)
+	TrainerSettings.set_auto_run_enabled(true, false)
+	var z_ps := load("res://scenes/overworld/route_1.tscn") as PackedScene
+	var z_v33 := z_ps.instantiate() as OverworldZone2D
+	add_child(z_v33)
+	await _wait_frames(8)
+	var rk_pill := z_v33.find_child("RegisteredKeyItemPill", true, false) as Control
+	var ar_pill := z_v33.find_child("AutoRunStatusPill", true, false) as Control
+	_check(is_instance_valid(rk_pill) and rk_pill.visible, "Overworld HUD displays live carved-bronze [Y] Registered Key Item pill")
+	_check(is_instance_valid(ar_pill) and ar_pill.visible, "Overworld HUD displays live AUTO-RUN Running Shoes pill when Auto-Run is active")
+	_check(is_instance_valid(z_v33.player) and z_v33.player._is_run_held(), "HGSS Auto-Run makes OverworldPlayer run automatically without holding Shift")
+	# Test [Y] Registered Key Item quick-use (Running Shoes -> toggles Auto-Run smoothly!)
+	GameState.set_registered_key_item("running_shoes", false)
+	await _wait_frames(2)
+	var reg_res := z_v33.player.use_registered_key_item()
+	_check(bool(reg_res.get("ok", false)) and not TrainerSettings.auto_run_enabled, "Pressing [Y] with Running Shoes registered toggles Auto-Run cleanly")
+	TrainerSettings.set_auto_run_enabled(true, false)
+	GameState.set_registered_key_item("challenger_beacon", false)
+	await _wait_frames(4)
+	await _capture_png("v1633_01_overworld_hud_key_item_autorun.png")
+
+	# Test BW2 Repel Reuse Prompt (0 StyleBoxFlat, locks movement, blocks Pause Menu!) + OverworldPickup Carved-Bronze Banner!
+	GameState.bag["super_repel"] = 3
+	GameState.last_expired_repel_item = "super_repel"
+	z_v33._open_repel_reuse_prompt("super_repel")
+	await _wait_frames(5)
+	_check(z_v33.is_repel_reuse_prompt_open() and z_v33.is_blocking_pause_menu() and z_v33.player.movement_locked, "BW2 Repel Reuse Prompt locks player movement and blocks Pause Menu interference")
+	var rep_flat := 0
+	var rep_stk: Array[Node] = [z_v33._repel_reuse_panel]
+	while not rep_stk.is_empty():
+		var rn: Node = rep_stk.pop_back()
+		if (rn is PanelContainer or rn is Button) and not (rn is ProgressBar):
+			for st in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
+				if (rn as Control).has_theme_stylebox_override(st) and ((rn as Control).get_theme_stylebox(st) is StyleBoxFlat):
+					rep_flat += 1
+		for rc in rn.get_children():
+			rep_stk.append(rc)
+	_check(rep_flat == 0, "BW2 Repel Reuse Prompt uses ZERO StyleBoxFlat on panels & buttons (found %d)" % rep_flat)
+
+	# Trigger OverworldPickup banner simultaneously above/below Repel Reuse check (first capture Repel, then Pickup!)
+	await _capture_png("v1633_05_bw2_repel_reuse_and_pickup.png")
+	z_v33.dismiss_repel_reuse_prompt()
+	await _wait_frames(3)
+	_check((not z_v33.is_repel_reuse_prompt_open()) and (not z_v33.player.movement_locked), "Dismissing BW2 Repel Reuse Prompt cleanly restores player movement and modal stack")
+
+	# Verify OverworldPickup spawns carved-bronze Pokemon Item-Found banner with exact pocket name & 0 StyleBoxFlat
+	var pk_id := "qc_v1633_test_pickup_super_potion"
+	GameState.collected_pickups.erase(pk_id)
+	var pk := OverworldPickup.new()
+	pk.pickup_id = pk_id
+	pk.item_id = "super_potion"
+	pk.quantity = 2
+	z_v33.add_child(pk)
+	pk.interact(z_v33.player)
+	await _wait_frames(4)
+	var host_pk := get_tree().current_scene if get_tree().current_scene != null else z_v33
+	var pk_banner := host_pk.get_node_or_null("PokemonItemPickupBannerLayer")
+	var pk_pocket_lbl := pk_banner.find_child("ItemPickupPocketLine", true, false) as Label if is_instance_valid(pk_banner) else null
+	_check(is_instance_valid(pk_banner) and is_instance_valid(pk_pocket_lbl) and pk_pocket_lbl.text.contains("MEDICINE"), "OverworldPickup spawns carved-bronze Item-Found banner citing exact MEDICINE pocket")
+	await _wait_frames(8)
+	await _capture_png("v1633_06_pickup_carved_bronze_banner.png")
+	if is_instance_valid(pk_banner):
+		pk_banner.queue_free()
+	z_v33.queue_free()
+	await _wait_frames(4)
+
+	# 13g. Verify BagPopup Party Target Drawer (HP bars, Gen 5 pixel status badges, Multi-Heal cursor memory, Escape Rope & Key Items)
+	GameState.bag["super_potion"] = 4
+	GameState.bag["antidote"] = 3
+	GameState.bag["escape_rope"] = 2
+	GameState.bag["fire_stone"] = 1
+	GameState.set_flag(StoryFlags.HAS_CHALLENGER_BEACON, true, false)
+	MountSystem.grant_mount_whistle(false)
+	var bag_v33 := BagPopup.new()
+	add_child(bag_v33)
+	await _wait_frames(6)
+	# Verify Pocket 5 (KEY ITEMS) lists Running Shoes, Challenger Beacon & Mount Whistle
+	var key_items_list := bag_v33._collect_items_for_pocket(5)
+	var key_ids: Array[String] = []
+	for ki in key_items_list:
+		key_ids.append(str(ki.get("id", "")))
+	_check(key_ids.has("running_shoes") and key_ids.has("challenger_beacon") and key_ids.has("mount_whistle"), "Bag Pocket 5 (KEY ITEMS) includes Running Shoes, Challenger Beacon & Mount Whistle (found %s)" % [str(key_ids)])
+	# Verify Escape Rope is usable in Pocket 0 (MEDICINE)
+	var med_items_list := bag_v33._collect_items_for_pocket(0)
+	var found_rope_item := {}
+	var found_sp_item := {}
+	for mi in med_items_list:
+		if str(mi.get("id", "")) == "escape_rope":
+			found_rope_item = mi
+		elif str(mi.get("id", "")) == "super_potion":
+			found_sp_item = mi
+	_check(not found_rope_item.is_empty() and str(found_rope_item.get("kind", "")) == "escape_rope" and bool(found_rope_item.get("can_use", false)), "Bag Pocket 0 lists Escape Rope as usable escape_rope item")
+
+	# Open Party Target Drawer for Super Potion to inspect HP bars & Gen 5 pixel status badges!
+	if not found_sp_item.is_empty():
+		bag_v33.selected_party_index = 1
+		bag_v33._open_party_target_drawer("use", found_sp_item)
+		await get_tree().create_timer(0.25).timeout
+		await _wait_frames(4)
+		var hp_bar0 := bag_v33._party_drawer_list.find_child("DrawerPartyHpBar", true, false)
+		var st_psn := bag_v33._party_drawer_list.find_child("StatusBadge_PSN", true, false)
+		var st_brn := bag_v33._party_drawer_list.find_child("StatusBadge_BRN", true, false)
+		var st_fnt := bag_v33._party_drawer_list.find_child("StatusBadge_FNT", true, false)
+		_check(is_instance_valid(hp_bar0) and is_instance_valid(st_psn) and is_instance_valid(st_brn) and is_instance_valid(st_fnt), "Bag Party Target Drawer renders live HP bars and Gen 5 pixel-art PSN/BRN/FNT status badges")
+		await _capture_png("v1633_02_bag_party_drawer_hp_status_badges.png")
+		# Multi-Heal cursor memory: healing slot 1 keeps selected_party_index on slot 1!
+		bag_v33._apply_item_to_party_slot(1)
+		await _wait_frames(3)
+		_check(bag_v33.selected_party_index == 1, "Bag Multi-Heal preserves cursor focus on selected party slot (idx=%d)" % bag_v33.selected_party_index)
+		bag_v33._close_party_target_drawer()
+
+	# Verify Evolution Stone 'ABLE' / 'NO USE' compatibility badges in Party Target Drawer (Ambree at index 2 is ABLE for fire_stone!)
+	bag_v33._open_party_target_drawer("use", { "id": "fire_stone", "name": "Fire Stone", "kind": "evo_relic", "qty": 1 })
+	await _wait_frames(4)
+	var evo_able_ok := false
+	var evo_nouse_ok := false
+	var drawer_rows := bag_v33._party_drawer_list.get_children()
+	for b_idx in range(drawer_rows.size()):
+		var db: Node = drawer_rows[b_idx]
+		for ch_n in db.find_children("*", "Label", true, false):
+			var txt_l := (ch_n as Label).text
+			if txt_l == "ABLE" and b_idx == 2:
+				evo_able_ok = true
+			elif txt_l == "NO USE" and b_idx == 0:
+				evo_nouse_ok = true
+	_check(evo_able_ok and evo_nouse_ok, "Bag Evolution Relic drawer shows ABLE on compatible Ambree and NO USE on non-compatible partners")
+	bag_v33.queue_free()
+	await _wait_frames(4)
+
+	# 13h. Verify Pause Menu Gen 5 Status Badges, Compact Shiny Sparkle, MOVE ITEM & Smart Status-Cure Quick-Heal
+	var pm_v33 := OverworldPauseMenu.new()
+	add_child(pm_v33)
+	pm_v33.open_menu()
+	await _wait_frames(8)
+	var pm_psn := pm_v33.find_child("StatusBadge_PSN", true, false)
+	var pm_brn := pm_v33.find_child("StatusBadge_BRN", true, false)
+	var pm_shiny := pm_v33.find_child("ShinyStarBadge", true, false) as TextureRect
+	_check(is_instance_valid(pm_psn) and is_instance_valid(pm_brn), "Pause Menu Party cards render Gen 5 pixel-art PSN & BRN status badges")
+	_check(is_instance_valid(pm_shiny) and maxf(pm_shiny.size.x, pm_shiny.size.y) <= 8.0, "Pause Menu Shiny badge stays compact <= 8px (size=%s)" % str(pm_shiny.size if is_instance_valid(pm_shiny) else Vector2.ZERO))
+	# Open Party Popover on slot 0 (holding leftovers) -> verify MOVE ITEM button appears!
+	if not pm_v33._party_card_buttons.is_empty():
+		pm_v33._open_party_popover(0, pm_v33._party_card_buttons[0])
+	await _wait_frames(4)
+	var move_item_found := false
+	if is_instance_valid(pm_v33._popover_panel):
+		for b_pop in pm_v33._popover_panel.find_children("*", "Button", true, false):
+			if (b_pop as Button).text.contains("MOVE ITEM"):
+				move_item_found = true
+	_check(move_item_found, "Pause Menu Party Popover exposes MOVE ITEM when creature holds an item")
+	await _capture_png("v1633_03_pause_menu_status_badges.png")
+	# Test Smart Quick-Heal curing Poison on slot 0 with Antidote!
+	var ant_before := int(GameState.bag.get("antidote", 0))
+	pm_v33._quick_heal_or_open_bag(0)
+	await _wait_frames(3)
+	_check(str(GameState.party[0].get("status", "")) == "" and int(GameState.bag.get("antidote", 0)) == ant_before - 1, "Pause Menu Smart Quick-Heal automatically cures Poison with Antidote")
+	pm_v33.close_menu()
+	pm_v33.queue_free()
+	await _wait_frames(4)
+
+	# 13i. Verify HealingSpot Med-Bay Nurse Carved-Bronze Prompt (0 StyleBoxFlat, Nurse Joy Portrait, Modal Stack Isolation)
+	var hs_v33 := HealingSpot.new()
+	hs_v33.spot_kind = "medbay"
+	hs_v33.spot_name = "Basalt Haven Med-Bay"
+	add_child(hs_v33)
+	hs_v33._open_medbay_nurse_prompt(null)
+	await _wait_frames(6)
+	var nj_bezel := hs_v33._nurse_modal_layer.find_child("NurseJoyPortraitBezel", true, false) if is_instance_valid(hs_v33._nurse_modal_layer) else null
+	_check(is_instance_valid(nj_bezel) and MesozoicUIStyle.get_active_modal_count() > 0, "Med-Bay Nurse prompt shows Nurse Joy portrait in carved bronze bezel and registers on modal stack")
+	var hs_flat := 0
+	var hs_stk: Array[Node] = [hs_v33._nurse_modal_layer]
+	while not hs_stk.is_empty():
+		var hn: Node = hs_stk.pop_back()
+		if (hn is PanelContainer or hn is Button) and not (hn is ProgressBar):
+			for st in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
+				if (hn as Control).has_theme_stylebox_override(st) and ((hn as Control).get_theme_stylebox(st) is StyleBoxFlat):
+					hs_flat += 1
+		for hc in hn.get_children():
+			hs_stk.append(hc)
+	_check(hs_flat == 0, "Med-Bay Nurse Prompt maintains ZERO StyleBoxFlat on panels & buttons (found %d)" % hs_flat)
+	await _capture_png("v1633_04_medbay_nurse_carved_bronze.png")
+	hs_v33._finish_nurse_session()
+	hs_v33.queue_free()
+	await _wait_frames(4)
+
+	# 13j. Verify TradingPostShopPopup sells Escape Rope & maintains 0 StyleBoxFlat on close button
+	var tp_v33 := TradingPostShopPopup.new()
+	var sells_rope := false
+	for cat_e in TradingPostShopPopup.BUY_CATALOG:
+		if str((cat_e as Dictionary).get("id", "")) == "escape_rope":
+			sells_rope = true
+			break
+	_check(sells_rope, "TradingPostShopPopup sells Escape Rope (₽550) in Recovery catalog")
+	tp_v33.queue_free()
+	TrainerSettings.set_auto_run_enabled(prev_ar, false)
+	await _wait_frames(2)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

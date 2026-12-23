@@ -20,6 +20,7 @@ signal bicycle_changed(is_riding: bool)
 signal bike_blocked_indoors(message: String)
 signal acro_hop_performed
 signal prehistoric_mount_changed(mount_id: String)
+signal registered_key_item_used(item_id: String, result: Dictionary)
 
 const SKIM_SPEED_MULT: float = 1.25
 const RUN_SPEED_MULT: float = 1.48
@@ -88,6 +89,7 @@ var _active_egg_hatch_popup: EggHatchPopup = null
 var _pending_hatch_indices: Array[int] = []
 var _ambient_lantern: PointLight2D = null
 var _lantern_anim_t: float = 0.0
+var _wall_bump_cooldown: float = 0.0
 static var _ambient_lantern_tex: ImageTexture = null
 
 
@@ -113,6 +115,8 @@ func _ready() -> void:
 		mount_bicycle(true)
 	if GameState != null and not GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
 		GameState.party_egg_ready_to_hatch.connect(_on_party_egg_ready_to_hatch)
+	if GameState != null and not GameState.overworld_poison_tick.is_connected(_on_overworld_poison_tick):
+		GameState.overworld_poison_tick.connect(_on_overworld_poison_tick)
 
 
 static func resolve_active_player_style() -> String:
@@ -190,6 +194,8 @@ func _exit_tree() -> void:
 		_indoor_bike_toast_layer = null
 	if GameState != null and GameState.party_egg_ready_to_hatch.is_connected(_on_party_egg_ready_to_hatch):
 		GameState.party_egg_ready_to_hatch.disconnect(_on_party_egg_ready_to_hatch)
+	if GameState != null and GameState.overworld_poison_tick.is_connected(_on_overworld_poison_tick):
+		GameState.overworld_poison_tick.disconnect(_on_overworld_poison_tick)
 
 
 func _on_party_egg_ready_to_hatch(party_index: int, _egg: Dictionary) -> void:
@@ -907,11 +913,10 @@ func _is_run_held() -> bool:
 	if not has_shoes:
 		return false
 
-	if InputMap.has_action("sprint") and Input.is_action_pressed("sprint"):
-		return true
-	if Input.is_key_pressed(KEY_SHIFT):
-		return true
-	return false
+	var shift_held := (InputMap.has_action("sprint") and Input.is_action_pressed("sprint")) or Input.is_key_pressed(KEY_SHIFT)
+	var auto_run := TrainerSettings != null and TrainerSettings.auto_run_enabled
+	# HGSS / Modern Pokémon Auto-Run: sprint automatically when Auto-Run is ON; holding Shift toggles to Walk!
+	return (not shift_held) if auto_run else shift_held
 
 
 
@@ -1195,10 +1200,22 @@ func _physics_process(delta: float) -> void:
 			_char_sprite.scale.y = 0.86 if is_sneaking else 1.0
 			_char_sprite.update_locomotion(facing_dir, false, false, delta)
 
+	if _wall_bump_cooldown > 0.0:
+		_wall_bump_cooldown = maxf(0.0, _wall_bump_cooldown - delta)
+
 	var prev_pos := global_position
 	move_and_slide()
 
 	var moved_px := prev_pos.distance_to(global_position)
+	if dir.length_squared() > 0.04 and get_slide_collision_count() > 0 and moved_px < 0.28:
+		# Smooth Pokémon Gen 5-9 corner-slide assist so doorways & narrow paths never snag on 2px edges
+		if _try_cardinal_corner_nudge(dir, delta):
+			moved_px = prev_pos.distance_to(global_position)
+		elif not is_sneaking and _wall_bump_cooldown <= 0.0:
+			_wall_bump_cooldown = 0.46
+			if AudioManager != null:
+				AudioManager.play_world_sfx("wall_bump", "", -6.5)
+
 	if moved_px > 0.01:
 		var step_unit := maxf(4.0, step_distance_px)
 		_step_dist_accum += moved_px
@@ -1244,6 +1261,41 @@ func _draw() -> void:
 		draw_polyline(pts, Color(1.0, 0.96, 0.72, 0.95), 1.2)
 		draw_circle(target_local, 4.5, Color(0.24, 0.94, 1.0, 0.85))
 		draw_arc(target_local, 7.0, 0.0, TAU, 16, Color(1.0, 0.80, 0.24, 0.90), 1.4)
+
+
+func _try_cardinal_corner_nudge(dir: Vector2, delta: float) -> bool:
+	## Smooth doorway/tree-gap corner assist: when walking cleanly along a cardinal axis and
+	## clipping a corner edge, probe +/-6px sideways; if one side opens cleanly ahead, nudge smoothly!
+	## Never slides away from NPCs, trainers, benches, counters, or other facing interactables!
+	if is_sitting or is_sleeping or is_grappling or get_detected_interactable() != null:
+		return false
+	for ci in range(get_slide_collision_count()):
+		var col_obj := get_slide_collision(ci).get_collider()
+		if col_obj is CollisionObject2D and (((col_obj as CollisionObject2D).collision_layer & 4) != 0 or col_obj.has_method("interact")):
+			return false
+	var ax := absf(dir.x)
+	var ay := absf(dir.y)
+	var forward := Vector2.ZERO
+	var perp := Vector2.ZERO
+	if ax < 0.18 and ay > 0.4:
+		forward = Vector2(0.0, signf(dir.y))
+		perp = Vector2(1.0, 0.0)
+	elif ay < 0.18 and ax > 0.4:
+		forward = Vector2(signf(dir.x), 0.0)
+		perp = Vector2(0.0, 1.0)
+	else:
+		return false
+	var probe_side: float = 6.0
+	var probe_fwd: float = 4.5
+	var pos_clear := (not test_move(global_transform, perp * probe_side)) and (not test_move(global_transform.translated(perp * probe_side), forward * probe_fwd))
+	var neg_clear := (not test_move(global_transform, -perp * probe_side)) and (not test_move(global_transform.translated(-perp * probe_side), forward * probe_fwd))
+	if pos_clear == neg_clear:
+		return false
+	var nudge_dir := perp if pos_clear else -perp
+	var step_len := clampf(get_effective_move_speed() * 0.65 * delta, 0.4, 2.6)
+	var old_p := global_position
+	move_and_collide(nudge_dir * step_len)
+	return old_p.distance_to(global_position) > 0.15
 
 
 func _read_move_input() -> Vector2:
@@ -1322,6 +1374,10 @@ func _unhandled_input(event: InputEvent) -> void:
 				if bool(bike_res_pad.get("ok", false)) or str(bike_res_pad.get("reason", "")) == "indoors":
 					get_viewport().set_input_as_handled()
 					return
+			elif jb.button_index == JOY_BUTTON_BACK:
+				use_registered_key_item()
+				get_viewport().set_input_as_handled()
+				return
 			elif jb.button_index == JOY_BUTTON_LEFT_SHOULDER:
 				if MountSystem.has_mount_whistle():
 					MountSystem.cycle_mount(self, false)
@@ -1366,6 +1422,18 @@ func _unhandled_input(event: InputEvent) -> void:
 			elif fk.keycode == KEY_G:
 				if MountSystem.has_mount_whistle():
 					MountSystem.cycle_mount(self, false)
+					get_viewport().set_input_as_handled()
+					return
+			elif fk.keycode == KEY_Y:
+				use_registered_key_item()
+				get_viewport().set_input_as_handled()
+				return
+			elif fk.keycode == KEY_CAPSLOCK:
+				if GameState != null and bool(GameState.get_flag("has_running_shoes", false)) and TrainerSettings != null:
+					var now_on := TrainerSettings.toggle_auto_run(true)
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+					_show_indoor_bike_toast("Running Shoes: AUTO-RUN %s (hold Shift to %s)" % ["ON" if now_on else "OFF", "walk" if now_on else "run"])
 					get_viewport().set_input_as_handled()
 					return
 	if pressed:
@@ -1417,6 +1485,105 @@ func can_fish_facing_water() -> bool:
 		return false
 
 	return is_facing_water_tile()
+
+
+func use_registered_key_item() -> Dictionary:
+	## Authentic Pokémon Registered Key Item quick-use ([Y] / Gamepad [Select/View] — zero [R] Gym/POI conflict!).
+	if is_dialogue_or_modal_blocking() or is_sitting or is_sleeping or is_grappling:
+		return { "ok": false, "reason": "busy" }
+	var reg_id: String = GameState.registered_key_item.strip_edges().to_lower() if GameState != null else ""
+	if reg_id.is_empty():
+		var msg := "No Key Item registered! Open Bag -> Key Items to Register one for [Y]."
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.0, -5.0)
+		_show_indoor_bike_toast(msg)
+		var res_empty := { "ok": false, "reason": "unregistered", "message": msg }
+		registered_key_item_used.emit("", res_empty)
+		return res_empty
+	var result: Dictionary = { "ok": false, "item_id": reg_id }
+	match reg_id:
+		"running_shoes":
+			if GameState != null and bool(GameState.get_flag("has_running_shoes", false)) and TrainerSettings != null:
+				var now_on := TrainerSettings.toggle_auto_run(true)
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+				_show_indoor_bike_toast("Running Shoes: AUTO-RUN %s (hold Shift to %s)" % ["ON" if now_on else "OFF", "walk" if now_on else "run"])
+				result = { "ok": true, "reason": "auto_run_toggled", "auto_run": now_on }
+			else:
+				result = { "ok": false, "reason": "no_shoes" }
+		"bicycle":
+			result = toggle_bicycle()
+		"old_paleo_rod", "good_paleo_rod", "super_paleo_rod":
+			if is_in_indoor_scene():
+				if GagEncounterManager != null:
+					result = GagEncounterManager.check_indoor_item_guard(reg_id, self, true)
+				else:
+					_show_indoor_bike_toast(INDOOR_BIKE_DENY_MSG)
+					result = { "ok": false, "reason": "indoors" }
+			elif _trigger_zone_fishing(reg_id):
+				result = { "ok": true, "reason": "casting", "item_id": reg_id }
+			else:
+				var r_name := reg_id.replace("_", " ").capitalize()
+				_show_indoor_bike_toast("Face water or a pier edge to cast your %s!" % r_name)
+				result = { "ok": false, "reason": "no_water", "item_id": reg_id }
+		"bone_flute":
+			result = use_bone_flute()
+		"challenger_beacon":
+			if is_in_indoor_scene():
+				_show_indoor_bike_toast("Step outdoors onto a route to use the Challenger Beacon!")
+				result = { "ok": false, "reason": "indoors" }
+			elif ChallengerBeacon.has_beacon():
+				var bz := _find_parent_overworld_zone()
+				if bz != null:
+					ChallengerBeacon.activate_in_zone(bz, self)
+					result = { "ok": true, "reason": "activated" }
+		"mount_whistle":
+			if is_in_indoor_scene():
+				_show_indoor_bike_toast("You can't summon a Prehistoric Mount indoors!")
+				result = { "ok": false, "reason": "indoors" }
+			elif MountSystem.has_mount_whistle():
+				MountSystem.cycle_mount(self, false)
+				result = { "ok": true, "reason": "cycled" }
+		"cosmic_meteorite":
+			if GameState != null and GameState.has_cosmic_meteorite() and GameState.find_party_deoxys_index() >= 0:
+				var modal_ps := load("res://ui/DeoxysFormModal.tscn") as PackedScene
+				if modal_ps != null:
+					var modal := modal_ps.instantiate() as DeoxysFormModal
+					modal.configure(GameState.find_party_deoxys_index(), "COSMIC METEORITE · QUICK USE", true)
+					var host: Node = get_tree().current_scene if get_tree() != null else self
+					host.add_child(modal)
+					result = { "ok": true, "reason": "opened_modal" }
+			else:
+				_show_indoor_bike_toast("Place Deoxys in your active party to resonate with the Cosmic Meteorite!")
+				result = { "ok": false, "reason": "no_deoxys" }
+		_:
+			var disp := reg_id.replace("_", " ").capitalize()
+			_show_indoor_bike_toast("%s is ready and active in your Key Items!" % disp)
+			result = { "ok": true, "reason": "passive", "item_id": reg_id }
+	registered_key_item_used.emit(reg_id, result)
+	return result
+
+
+func _on_overworld_poison_tick(_party_idx: int, mon_name: String, _new_hp: int, cured_at_one_hp: bool) -> void:
+	if not is_inside_tree():
+		return
+	# Subtle Gen 4/5 BW2 purple poison pulse flash on the screen edges
+	var fl := CanvasLayer.new()
+	fl.name = "OverworldPoisonPulseLayer"
+	fl.layer = 64
+	add_child(fl)
+	var rect := ColorRect.new()
+	rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	rect.color = Color(0.56, 0.16, 0.78, 0.24)
+	rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	fl.add_child(rect)
+	var tw := fl.create_tween()
+	tw.tween_property(rect, "color:a", 0.0, 0.28)
+	tw.tween_callback(fl.queue_free)
+	if cured_at_one_hp:
+		if AudioManager != null:
+			AudioManager.play_sfx("stat_up", 0.02, -4.0)
+		_show_indoor_bike_toast("%s survived the poisoning! The poison faded away!" % mon_name.to_upper())
 
 
 func use_bone_flute() -> Dictionary:

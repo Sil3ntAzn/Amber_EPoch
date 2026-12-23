@@ -63,6 +63,7 @@ var _right_basalt_frame: Control = null
 var _popover_panel: PanelContainer = null
 var _popover_party_idx: int = -1
 var _swap_source_idx: int = -1
+var _item_move_source_idx: int = -1
 var _slide_tween: Tween = null
 
 
@@ -233,8 +234,9 @@ func _unhandled_input(event: InputEvent) -> void:
 					if is_instance_valid(_popover_panel) and _popover_panel.visible:
 						_close_party_popover()
 						return
-					if _swap_source_idx >= 0:
+					if _swap_source_idx >= 0 or _item_move_source_idx >= 0:
 						_swap_source_idx = -1
+						_item_move_source_idx = -1
 						_set_footer_status("")
 						_refresh_party()
 						return
@@ -249,8 +251,9 @@ func _unhandled_input(event: InputEvent) -> void:
 			if is_instance_valid(_popover_panel) and _popover_panel.visible:
 				_close_party_popover()
 				return
-			if _swap_source_idx >= 0:
+			if _swap_source_idx >= 0 or _item_move_source_idx >= 0:
 				_swap_source_idx = -1
+				_item_move_source_idx = -1
 				_set_footer_status("")
 				_refresh_party()
 				return
@@ -264,6 +267,7 @@ func open_menu(animate: bool = true) -> void:
 		return
 	_is_open = true
 	_swap_source_idx = -1
+	_item_move_source_idx = -1
 	_close_party_popover()
 	_root_control.visible = true
 	EpochMedalManager.dismiss_active_toast()
@@ -320,6 +324,7 @@ func close_menu() -> void:
 	_close_trainer_card()
 	_close_title_confirm()
 	_swap_source_idx = -1
+	_item_move_source_idx = -1
 	if is_instance_valid(_save_slots_popup):
 		_save_slots_popup.queue_free()
 		_save_slots_popup = null
@@ -899,7 +904,7 @@ func _build_empty_party_slot() -> PanelContainer:
 func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	var is_egg := bool(member.get("is_egg", false))
 	var is_shiny_mon := (not is_egg) and bool(member.get("is_shiny", member.get("shiny", false)))
-	var is_swap_src := (_swap_source_idx == slot_idx)
+	var is_swap_src := (_swap_source_idx == slot_idx or _item_move_source_idx == slot_idx)
 	var is_lead := (slot_idx == 0)
 	var norm_variant := "selected" if is_swap_src else ("lead" if is_lead else "normal")
 
@@ -1045,12 +1050,13 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		if is_shiny_mon:
 			var shiny_ico := TextureRect.new()
 			shiny_ico.name = "ShinyStarBadge"
-			shiny_ico.texture = PaleodexNewEntryUI._make_gold_star_icon()
-			shiny_ico.custom_minimum_size = Vector2(7.0, 7.0)
+			shiny_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			shiny_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+			shiny_ico.custom_minimum_size = Vector2(6.0, 6.0)
 			shiny_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			shiny_ico.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 			shiny_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			shiny_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			shiny_ico.texture = StorageBoxPopup._get_mini_shiny_sparkle_tex()
 			top_r.add_child(shiny_ico)
 
 		var nm_lbl := Label.new()
@@ -1124,11 +1130,9 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		hp_r.add_child(hp_txt)
 
 		if cur_hp <= 0 or not status_str.is_empty():
-			var st_badge := Label.new()
-			st_badge.text = "FNT" if cur_hp <= 0 else status_str.left(3)
-			st_badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			_style_label(st_badge, 4, Color("#FF746A") if cur_hp <= 0 else Color("#FFD26A"))
-			hp_r.add_child(st_badge)
+			var st_badge := HD2DMenuIcons.make_status_badge_node("FNT" if cur_hp <= 0 else status_str, pixel_font, true)
+			if st_badge != null:
+				hp_r.add_child(st_badge)
 
 		var pkrs_st := int(member.get("pokerus_state", 0))
 		var pkrs_badge := HD2DMenuIcons.make_pokerus_badge_node(pkrs_st, pixel_font, true)
@@ -1184,6 +1188,23 @@ func _on_party_card_mouse_exited(card_btn: Button) -> void:
 
 func _on_party_card_clicked(slot_idx: int, card_btn: Button) -> void:
 	if slot_idx < 0 or slot_idx >= GameState.party.size():
+		return
+	if _item_move_source_idx >= 0:
+		var m_src := _item_move_source_idx
+		_item_move_source_idx = -1
+		if m_src != slot_idx:
+			var m_res := GameState.move_party_held_item(m_src, slot_idx, true)
+			if bool(m_res.get("ok", false)):
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+				var mv_nm := str(m_res.get("moved_item", "")).replace("_", " ").capitalize()
+				var sw_nm := str(m_res.get("swapped_item", "")).replace("_", " ").capitalize()
+				_set_footer_status(("Swapped %s <-> %s!" % [mv_nm, sw_nm]) if not sw_nm.is_empty() else ("Moved %s to %s!" % [mv_nm, str(m_res.get("to_name", "Partner"))]))
+			else:
+				_set_footer_status("Could not move item to that slot.")
+		else:
+			_set_footer_status("")
+		_refresh_party()
 		return
 	if _swap_source_idx >= 0:
 		var src := _swap_source_idx
@@ -1255,6 +1276,11 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
 			_set_footer_status("%s is now Party Lead!" % d_name)
 			_refresh_party()
+	var cb_move_item := func() -> void:
+		_close_party_popover()
+		_item_move_source_idx = idx_c
+		_set_footer_status("Pick partner to receive %s's item" % d_name)
+		_refresh_party()
 	var actions: Array[Dictionary] = [
 		{ "label": "SUMMARY", "cb": cb_summary },
 	]
@@ -1262,6 +1288,8 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 		actions.append({ "label": "SET AS LEAD", "cb": cb_lead })
 	actions.append({ "label": "SWAP POSITION", "cb": cb_swap })
 	actions.append({ "label": item_label, "cb": cb_item })
+	if not held_item.is_empty() and GameState.party.size() >= 2:
+		actions.append({ "label": "MOVE ITEM", "cb": cb_move_item })
 	actions.append({ "label": "HEAL", "cb": cb_heal })
 	var pop_btns: Array[Control] = []
 	for act in actions:
@@ -1280,8 +1308,8 @@ func _open_party_popover(slot_idx: int, anchor_btn: Button) -> void:
 	UIFocusHelper.wire_vertical_list(pop_btns, true)
 
 	var anchor_y := anchor_btn.global_position.y if is_instance_valid(anchor_btn) else (32.0 + float(slot_idx) * 28.0)
-	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 108.0))
-	_popover_panel.size = Vector2(84.0, 102.0)
+	_popover_panel.position = Vector2(184.0, clampf(anchor_y, 10.0, 96.0))
+	_popover_panel.size = Vector2(86.0, 118.0)
 	_popover_panel.visible = true
 	if not pop_btns.is_empty():
 		(pop_btns[0] as Button).grab_focus()
@@ -1297,11 +1325,33 @@ func _quick_heal_or_open_bag(party_idx: int) -> void:
 	if party_idx < 0 or party_idx >= GameState.party.size():
 		return
 	var mon: Dictionary = GameState.party[party_idx]
-	if int(mon.get("hp", 0)) >= int(mon.get("max_hp", 1)) and str(mon.get("status", "")).is_empty():
+	var cur_hp := int(mon.get("hp", 0))
+	var max_hp := maxi(1, int(mon.get("max_hp", 1)))
+	var cur_st := str(mon.get("status", "")).strip_edges().to_lower()
+	if cur_hp >= max_hp and cur_st.is_empty():
 		_set_footer_status("%s is already healthy!" % str(mon.get("display_name", "Partner")))
 		return
-	# Try quick-applying an owned Potion / Berry from Bag; otherwise open Bag directly to Medicine!
-	for med_id in ["potion", "super_potion", "hyper_potion", "amber_nectar", "full_restore", "revive"]:
+	# Smart Pokémon quick-heal: cure status ailments first if statused, or revive if fainted, else Potion!
+	if cur_hp > 0 and not cur_st.is_empty():
+		for cure_id in ["antidote", "full_heal", "full_restore", "amber_nectar"]:
+			if int(GameState.bag.get(cure_id, 0)) > 0:
+				var cres := GameState.use_recovery_item(party_idx, cure_id, true)
+				if bool(cres.get("ok", false)):
+					if AudioManager != null:
+						AudioManager.play_sfx("stat_up", 0.02, -2.0)
+					_set_footer_status("Cured with %s!" % cure_id.replace("_", " ").capitalize())
+					_refresh_party()
+					return
+		for b_id in ["pecha_berry", "lum_berry"]:
+			if int(GameState.bag.get(b_id, 0)) > 0:
+				var bres := GameState.use_berry_item(party_idx, b_id, true)
+				if bool(bres.get("ok", false)):
+					if AudioManager != null:
+						AudioManager.play_sfx("stat_up", 0.02, -2.0)
+					_set_footer_status("Cured with %s!" % b_id.replace("_", " ").capitalize())
+					_refresh_party()
+					return
+	for med_id in ["potion", "super_potion", "hyper_potion", "amber_nectar", "full_restore", "revive", "max_revive"]:
 		if int(GameState.bag.get(med_id, 0)) > 0:
 			var res := GameState.use_recovery_item(party_idx, med_id, true)
 			if bool(res.get("ok", false)):

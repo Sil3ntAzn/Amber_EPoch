@@ -69,6 +69,7 @@ var nickname_prompt_enabled: bool = true
 var send_to_amberbox_mode: String = "manual" # "manual" | "automatic"
 var follow_partner_enabled: bool = true
 var exp_share_enabled: bool = true
+var auto_run_enabled: bool = false
 var difficulty_mode: String = "STANDARD" # "STORY" | "STANDARD" | "HARD_MODE"
 var control_preset: String = PRESET_STANDARD # "standard" | "right_handed_arrows" | "right_handed_twohand"
 var soft_level_caps_enabled: bool = false
@@ -402,6 +403,18 @@ func set_exp_share_enabled(enabled: bool, auto_save: bool = false) -> void:
 	settings_changed.emit()
 	if auto_save:
 		save_settings()
+
+
+func set_auto_run_enabled(enabled: bool, auto_save: bool = false) -> void:
+	auto_run_enabled = enabled
+	settings_changed.emit()
+	if auto_save:
+		save_settings()
+
+
+func toggle_auto_run(auto_save: bool = true) -> bool:
+	set_auto_run_enabled(not auto_run_enabled, auto_save)
+	return auto_run_enabled
 
 
 func set_difficulty_mode(mode: String, auto_save: bool = false) -> void:
@@ -773,6 +786,7 @@ func reset_all_to_defaults(auto_save: bool = true) -> void:
 	send_to_amberbox_mode = "manual"
 	follow_partner_enabled = true
 	exp_share_enabled = true
+	auto_run_enabled = false
 	difficulty_mode = "STANDARD"
 	control_preset = PRESET_STANDARD
 	soft_level_caps_enabled = false
@@ -997,6 +1011,7 @@ func to_dict() -> Dictionary:
 		"send_to_amberbox_mode": send_to_amberbox_mode,
 		"follow_partner_enabled": follow_partner_enabled,
 		"exp_share_enabled": exp_share_enabled,
+		"auto_run_enabled": auto_run_enabled,
 		"difficulty_mode": difficulty_mode,
 		"soft_level_caps_enabled": soft_level_caps_enabled,
 		"minimal_grinding_enabled": minimal_grinding_enabled,
@@ -1041,6 +1056,8 @@ func apply_from_dict(values: Dictionary, auto_save: bool = false) -> void:
 		follow_partner_enabled = bool(values["follow_partner_enabled"])
 	if values.has("exp_share_enabled"):
 		exp_share_enabled = bool(values["exp_share_enabled"])
+	if values.has("auto_run_enabled"):
+		auto_run_enabled = bool(values["auto_run_enabled"])
 	if values.has("difficulty_mode"):
 		difficulty_mode = DifficultyManager.sanitize_difficulty(str(values["difficulty_mode"]))
 	if values.has("soft_level_caps_enabled"):
@@ -1452,6 +1469,7 @@ func save_settings(path: String = SETTINGS_PATH) -> bool:
 	cfg.set_value("gameplay", "send_to_amberbox_mode", send_to_amberbox_mode)
 	cfg.set_value("gameplay", "follow_partner_enabled", follow_partner_enabled)
 	cfg.set_value("gameplay", "exp_share_enabled", exp_share_enabled)
+	cfg.set_value("gameplay", "auto_run_enabled", auto_run_enabled)
 	cfg.set_value("gameplay", "difficulty_mode", difficulty_mode)
 	cfg.set_value("gameplay", "soft_level_caps_enabled", soft_level_caps_enabled)
 	cfg.set_value("gameplay", "minimal_grinding_enabled", minimal_grinding_enabled)
@@ -1532,6 +1550,7 @@ func load_settings(path: String = SETTINGS_PATH) -> bool:
 	send_to_amberbox_mode = "automatic" if loaded_box == "automatic" else "manual"
 	follow_partner_enabled = bool(cfg.get_value("gameplay", "follow_partner_enabled", true))
 	exp_share_enabled = bool(cfg.get_value("gameplay", "exp_share_enabled", true))
+	auto_run_enabled = bool(cfg.get_value("gameplay", "auto_run_enabled", false))
 	var loaded_diff := str(cfg.get_value("gameplay", "difficulty_mode", "STANDARD")).strip_edges().to_upper()
 	difficulty_mode = DifficultyManager.sanitize_difficulty(loaded_diff)
 	soft_level_caps_enabled = bool(cfg.get_value("gameplay", "soft_level_caps_enabled", false))

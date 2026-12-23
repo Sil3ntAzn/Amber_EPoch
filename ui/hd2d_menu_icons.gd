@@ -509,6 +509,105 @@ static func make_pokerus_badge_node(pokerus_state: int, pixel_font: Font = null,
 	return null
 
 
+static var _status_badge_cache: Dictionary = {}
+
+static func make_status_badge_node(raw_status: String, font: Font = null, compact: bool = true) -> Control:
+	## Authentic Gen 5 BW2 Pixel-Art Status Condition Micro-Badge (PSN/TOX/BRN/PAR/SLP/FRZ/FNT)
+	## Rendered cleanly with a cached nearest-neighbor carved pill ImageTexture (ZERO StyleBoxFlat!).
+	var s := raw_status.strip_edges().to_upper()
+	if s.is_empty():
+		return null
+	var code := s.left(3)
+	var bg := Color("#7C3898")
+	var hi := Color("#B872DA")
+	var txt_col := Color("#FFF8F2")
+	match s:
+		"FNT", "FAINTED":
+			code = "FNT"
+			bg = Color("#9E2228")
+			hi = Color("#E85858")
+		"POISON", "PSN":
+			code = "PSN"
+			bg = Color("#7E329A")
+			hi = Color("#C274E4")
+		"BADLY_POISONED", "TOX", "TOXIC":
+			code = "TOX"
+			bg = Color("#581878")
+			hi = Color("#B05CE0")
+		"BURN", "BRN":
+			code = "BRN"
+			bg = Color("#C44220")
+			hi = Color("#F8844A")
+		"PARALYSIS", "PAR", "PARALYZED":
+			code = "PAR"
+			bg = Color("#B48414")
+			hi = Color("#FFE05A")
+		"SLEEP", "SLP", "ASLEEP":
+			code = "SLP"
+			bg = Color("#525E74")
+			hi = Color("#9AB0D2")
+		"FREEZE", "FRZ", "FROZEN":
+			code = "FRZ"
+			bg = Color("#2C88A8")
+			hi = Color("#7CE8FF")
+		_:
+			code = s.left(3)
+			bg = Color("#7A5828")
+			hi = Color("#E8B858")
+
+	var cache_key := "%s_%d" % [code, 1 if compact else 0]
+	var pill_tex: ImageTexture = _status_badge_cache.get(cache_key, null) as ImageTexture
+	if pill_tex == null:
+		var pw := 22 if compact else 26
+		var ph := 10 if compact else 12
+		var img := Image.create(pw, ph, false, Image.FORMAT_RGBA8)
+		img.fill(Color(0, 0, 0, 0))
+		var ink := Color("#121016")
+		var sh := bg.darkened(0.35)
+		for y in range(ph):
+			for x in range(pw):
+				if (x == 0 or x == pw - 1) and (y == 0 or y == ph - 1):
+					continue
+				if x == 0 or x == pw - 1 or y == 0 or y == ph - 1:
+					img.set_pixel(x, y, ink)
+				elif y == 1:
+					img.set_pixel(x, y, hi)
+				elif y == ph - 2:
+					img.set_pixel(x, y, sh)
+				else:
+					img.set_pixel(x, y, bg)
+		pill_tex = ImageTexture.create_from_image(img)
+		_status_badge_cache[cache_key] = pill_tex
+
+	var wrap := TextureRect.new()
+	wrap.name = "StatusBadge_%s" % code
+	wrap.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	wrap.stretch_mode = TextureRect.STRETCH_SCALE
+	wrap.custom_minimum_size = Vector2(22.0, 10.0) if compact else Vector2(26.0, 12.0)
+	wrap.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	wrap.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrap.texture = pill_tex
+
+	var lbl := Label.new()
+	lbl.text = code
+	lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	lbl.offset_top = -0.5
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f: Font = font if font != null else MesozoicUIStyle.get_pixel_font()
+	if f != null:
+		lbl.add_theme_font_override("font", f)
+	lbl.add_theme_font_size_override("font_size", 5 if compact else 6)
+	lbl.add_theme_color_override("font_color", txt_col)
+	lbl.add_theme_color_override("font_shadow_color", Color(0.06, 0.04, 0.08, 0.55))
+	lbl.add_theme_constant_override("shadow_offset_x", 0)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+	wrap.add_child(lbl)
+	return wrap
+
+
 static func _fill_rect(img: Image, x0: int, y0: int, w: int, h: int, col: Color) -> void:
 	for y in range(maxi(0, y0), mini(img.get_height(), y0 + h)):
 		for x in range(maxi(0, x0), mini(img.get_width(), x0 + w)):

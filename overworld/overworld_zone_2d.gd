@@ -218,6 +218,10 @@ var _repel_reuse_panel: PanelContainer = null
 var _repel_reuse_item_id: String = ""
 var _sneak_pill: PanelContainer = null
 var _bike_pill: PanelContainer = null
+var _reg_key_pill: PanelContainer = null
+var _reg_key_ico: TextureRect = null
+var _reg_key_lbl: Label = null
+var _autorun_pill: PanelContainer = null
 var _toast_panel: PanelContainer = null
 var _toast_lbl: Label = null
 var _toast_tween: Tween = null
@@ -2906,19 +2910,88 @@ func _build_zone_hud_banner() -> void:
 	(bike_pair["label"] as Label).text = "BIKE • [SPACE] HOP"
 	_ecosystem_hud_box.add_child(_bike_pill)
 
+	# Authentic Pokémon Registered Key Item HUD Pill ([Y] + Pixel-Art Key Item Icon)
+	_reg_key_pill = PanelContainer.new()
+	_reg_key_pill.name = "RegisteredKeyItemPill"
+	_reg_key_pill.visible = false
+	_reg_key_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_reg_key_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reg_key_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_carved_basalt_pill(_reg_key_pill, Color("#F4B842"), 7.0, 3.0)
+	var rk_hb := HBoxContainer.new()
+	rk_hb.add_theme_constant_override("separation", 3)
+	rk_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_reg_key_pill.add_child(rk_hb)
+	_reg_key_ico = TextureRect.new()
+	_reg_key_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_reg_key_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_reg_key_ico.custom_minimum_size = Vector2(10.0, 10.0)
+	_reg_key_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_reg_key_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_reg_key_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	rk_hb.add_child(_reg_key_ico)
+	_reg_key_lbl = Label.new()
+	_reg_key_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_reg_key_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if pixel_font != null:
+		_reg_key_lbl.add_theme_font_override("font", pixel_font)
+	_reg_key_lbl.add_theme_font_size_override("font_size", 5)
+	_reg_key_lbl.add_theme_color_override("font_color", Color("#FFE69A"))
+	_reg_key_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	_reg_key_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_reg_key_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	rk_hb.add_child(_reg_key_lbl)
+	_ecosystem_hud_box.add_child(_reg_key_pill)
+
+	# HGSS-Style Running Shoes Auto-Run Indicator Pill (with custom 24x24 pixel-art running_shoes.png!)
+	_autorun_pill = PanelContainer.new()
+	_autorun_pill.name = "AutoRunStatusPill"
+	_autorun_pill.visible = false
+	_autorun_pill.size_flags_horizontal = Control.SIZE_SHRINK_END
+	_autorun_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_autorun_pill.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.apply_carved_basalt_pill(_autorun_pill, Color("#E86048"), 7.0, 3.0)
+	var ar_hb := HBoxContainer.new()
+	ar_hb.add_theme_constant_override("separation", 3)
+	ar_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_autorun_pill.add_child(ar_hb)
+	var ar_ico := TextureRect.new()
+	ar_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	ar_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	ar_ico.custom_minimum_size = Vector2(10.0, 10.0)
+	ar_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ar_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	ar_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ar_ico.texture = HD2DMenuIcons.get_item_preview_icon("running_shoes", "KEY ITEM", Color("#E85848"))
+	ar_hb.add_child(ar_ico)
+	var ar_lbl := Label.new()
+	ar_lbl.text = "AUTO-RUN"
+	ar_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ar_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if pixel_font != null:
+		ar_lbl.add_theme_font_override("font", pixel_font)
+	ar_lbl.add_theme_font_size_override("font_size", 5)
+	ar_lbl.add_theme_color_override("font_color", Color("#FFD8B8"))
+	ar_lbl.add_theme_color_override("font_shadow_color", Color(0.03, 0.03, 0.05, 0.94))
+	ar_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	ar_lbl.add_theme_constant_override("shadow_offset_y", 1)
+	ar_hb.add_child(ar_lbl)
+	_ecosystem_hud_box.add_child(_autorun_pill)
+
 	# Top-Center Carved-Bronze Toast Banner (Mass Outbreaks, Back-Strike!, Repel/Lure activation/expiry)
+	# Positioned at y=40..58 below the top-left Zone Banner so it never overlaps Route Name or top-right HUD pills!
 	_toast_panel = PanelContainer.new()
 	_toast_panel.name = "EcosystemToastBanner"
 	_toast_panel.anchor_left = 0.5
 	_toast_panel.anchor_right = 0.5
-	_toast_panel.offset_left = -128.0
-	_toast_panel.offset_right = 128.0
-	_toast_panel.offset_top = 8.0
-	_toast_panel.offset_bottom = 26.0
+	_toast_panel.offset_left = -124.0
+	_toast_panel.offset_right = 124.0
+	_toast_panel.offset_top = 40.0
+	_toast_panel.offset_bottom = 58.0
 	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_toast_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_toast_panel.visible = false
-	_toast_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 6.0, 2.0, 6.0, 2.0))
+	MesozoicUIStyle.apply_carved_basalt_pill(_toast_panel, Color("#E8B458"), 10.0, 4.0)
 	root.add_child(_toast_panel)
 
 	_toast_lbl = Label.new()
@@ -2940,6 +3013,10 @@ func _build_zone_hud_banner() -> void:
 			GameState.field_hunting_effect_changed.connect(_on_field_hunting_changed)
 		if not GameState.pause_menu_visibility_changed.is_connected(_on_pause_menu_visibility_changed):
 			GameState.pause_menu_visibility_changed.connect(_on_pause_menu_visibility_changed)
+		if not GameState.registered_key_item_changed.is_connected(_on_registered_key_item_changed):
+			GameState.registered_key_item_changed.connect(_on_registered_key_item_changed)
+	if TrainerSettings != null and not TrainerSettings.settings_changed.is_connected(_refresh_ecosystem_hud_pills):
+		TrainerSettings.settings_changed.connect(_refresh_ecosystem_hud_pills)
 	if is_instance_valid(player) and not player.back_strike_triggered.is_connected(_on_player_back_strike):
 		player.back_strike_triggered.connect(_on_player_back_strike)
 
@@ -3006,6 +3083,21 @@ func _refresh_ecosystem_hud_pills() -> void:
 		_repel_pill.visible = (not modal_active) and GameState.active_repel_steps > 0
 		if _repel_pill.visible:
 			_repel_pill_lbl.text = "REPEL • %d STEPS" % GameState.active_repel_steps
+	if is_instance_valid(_reg_key_pill) and is_instance_valid(_reg_key_lbl) and is_instance_valid(_reg_key_ico):
+		var rk_id := GameState.registered_key_item.strip_edges().to_lower()
+		_reg_key_pill.visible = (not modal_active) and not rk_id.is_empty()
+		if _reg_key_pill.visible:
+			var short_rk := "BIKE" if rk_id == "bicycle" else ("SHOES" if rk_id == "running_shoes" else ("BEACON" if rk_id == "challenger_beacon" else ("MOUNT" if rk_id == "mount_whistle" else ("ROD" if rk_id.contains("rod") else ("FLUTE" if rk_id == "bone_flute" else rk_id.replace("_", " ").to_upper().left(8))))))
+			_reg_key_lbl.text = "[Y] %s" % short_rk
+			_reg_key_ico.texture = HD2DMenuIcons.get_item_preview_icon(rk_id, "KEY ITEM", Color("#F4B842"))
+	if is_instance_valid(_autorun_pill):
+		var has_shoes_flag := bool(GameState.get_flag("has_running_shoes", false))
+		var ar_active := has_shoes_flag and TrainerSettings != null and TrainerSettings.auto_run_enabled
+		_autorun_pill.visible = (not modal_active) and ar_active
+
+
+func _on_registered_key_item_changed(_item_id: String) -> void:
+	_refresh_ecosystem_hud_pills()
 
 
 func _on_pause_menu_visibility_changed(_is_open: bool) -> void:
@@ -3057,27 +3149,31 @@ func _open_repel_reuse_prompt(item_id: String) -> void:
 	_repel_reuse_item_id = item_id
 	if not is_instance_valid(_hud_layer):
 		return
+	# Authentic BW2 Repel Reuse Prompt: pause player gently so you don't wander into tall grass before choosing!
+	if is_instance_valid(player):
+		player.set_movement_locked(true)
 	var spec: Dictionary = GameState.FIELD_HUNTING_ITEMS.get(item_id, {}) as Dictionary
 	var dname := str(spec.get("display_name", item_id.replace("_", " ").capitalize()))
 	var cnt := int(GameState.bag.get(item_id, 0))
 
 	_repel_reuse_panel = PanelContainer.new()
 	_repel_reuse_panel.name = "RepelReusePrompt"
-	_repel_reuse_panel.position = Vector2(78.0, 148.0)
-	_repel_reuse_panel.size = Vector2(228.0, 50.0)
+	_repel_reuse_panel.position = Vector2(68.0, 154.0)
+	_repel_reuse_panel.size = Vector2(248.0, 56.0)
 	_repel_reuse_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_repel_reuse_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 8.0, 6.0, 8.0, 6.0))
+	_repel_reuse_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 7.0, 9.0, 7.0))
 	_hud_layer.add_child(_repel_reuse_panel)
+	MesozoicUIStyle.push_modal_overlay(_repel_reuse_panel)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
+	vb.add_theme_constant_override("separation", 5)
 	_repel_reuse_panel.add_child(vb)
 
 	var lbl := Label.new()
 	lbl.text = "Repel wore off! Use another %s (%dx left)?" % [dname, cnt]
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.add_theme_font_override("font", ZoneBannerRibbon.get_subtitle_font())
-	lbl.add_theme_font_size_override("font_size", 7)
+	lbl.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	lbl.add_theme_font_size_override("font_size", 5)
 	lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
 	vb.add_child(lbl)
 
@@ -3088,19 +3184,27 @@ func _open_repel_reuse_prompt(item_id: String) -> void:
 
 	var yes_btn := Button.new()
 	yes_btn.name = "RepelReuseYesBtn"
-	yes_btn.text = "YES — USE"
-	yes_btn.add_theme_font_override("font", ZoneBannerRibbon.get_title_font())
-	yes_btn.add_theme_font_size_override("font_size", 7)
+	yes_btn.text = "YES — USE [E]"
+	yes_btn.custom_minimum_size = Vector2(88.0, 17.0)
+	yes_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(yes_btn, MesozoicUIStyle.get_pixel_font(), 5, true, false)
 	yes_btn.pressed.connect(confirm_reuse_repel)
 	row.add_child(yes_btn)
 
 	var no_btn := Button.new()
 	no_btn.name = "RepelReuseNoBtn"
-	no_btn.text = "NO"
-	no_btn.add_theme_font_override("font", ZoneBannerRibbon.get_title_font())
-	no_btn.add_theme_font_size_override("font_size", 7)
+	no_btn.text = "NO [ESC]"
+	no_btn.custom_minimum_size = Vector2(66.0, 17.0)
+	no_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(no_btn, MesozoicUIStyle.get_pixel_font(), 5, false, false)
 	no_btn.pressed.connect(dismiss_repel_reuse_prompt)
 	row.add_child(no_btn)
+
+	var r_ctrls: Array[Control] = [yes_btn, no_btn]
+	UIFocusHelper.ensure_focus_mode_all(r_ctrls)
+	UIFocusHelper.wire_horizontal_row(r_ctrls, true)
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("dialogue")
 	yes_btn.grab_focus()
 
 
@@ -3113,14 +3217,24 @@ func confirm_reuse_repel() -> Dictionary:
 	dismiss_repel_reuse_prompt()
 	if rid.is_empty() or GameState == null:
 		return { "ok": false }
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
 	return GameState.use_field_hunting_item(rid, false)
 
 
 func dismiss_repel_reuse_prompt() -> void:
-	if is_instance_valid(_repel_reuse_panel):
+	var was_open := is_instance_valid(_repel_reuse_panel)
+	if was_open:
+		MesozoicUIStyle.pop_modal_overlay(_repel_reuse_panel)
 		_repel_reuse_panel.queue_free()
 	_repel_reuse_panel = null
 	_repel_reuse_item_id = ""
+	if was_open and is_instance_valid(player):
+		player.set_movement_locked(false)
+
+
+func is_blocking_pause_menu() -> bool:
+	return is_repel_reuse_prompt_open()
 
 
 func _on_player_back_strike(_creature: Node) -> void:
@@ -3458,11 +3572,60 @@ func _exit_tree() -> void:
 			GameState.field_hunting_effect_changed.disconnect(_on_field_hunting_changed)
 		if GameState.pause_menu_visibility_changed.is_connected(_on_pause_menu_visibility_changed):
 			GameState.pause_menu_visibility_changed.disconnect(_on_pause_menu_visibility_changed)
+		if GameState.registered_key_item_changed.is_connected(_on_registered_key_item_changed):
+			GameState.registered_key_item_changed.disconnect(_on_registered_key_item_changed)
+	if TrainerSettings != null and TrainerSettings.settings_changed.is_connected(_refresh_ecosystem_hud_pills):
+		TrainerSettings.settings_changed.disconnect(_refresh_ecosystem_hud_pills)
+	if is_instance_valid(_repel_reuse_panel):
+		MesozoicUIStyle.pop_modal_overlay(_repel_reuse_panel)
 	if is_instance_valid(player) and player.back_strike_triggered.is_connected(_on_player_back_strike):
 		player.back_strike_triggered.disconnect(_on_player_back_strike)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if is_repel_reuse_prompt_open():
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			if AudioManager != null:
+				AudioManager.play_ui_sfx("cancel")
+			dismiss_repel_reuse_prompt()
+			return
+		var yes_b := _repel_reuse_panel.find_child("RepelReuseYesBtn", true, false) as Button
+		var no_b := _repel_reuse_panel.find_child("RepelReuseNoBtn", true, false) as Button
+		if event is InputEventKey:
+			var rk := event as InputEventKey
+			if rk.pressed and not rk.echo:
+				if rk.keycode in [KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT] and is_instance_valid(yes_b) and is_instance_valid(no_b):
+					get_viewport().set_input_as_handled()
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+					if yes_b.has_focus():
+						no_b.grab_focus()
+					else:
+						yes_b.grab_focus()
+					return
+				elif rk.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+					get_viewport().set_input_as_handled()
+					if is_instance_valid(no_b) and no_b.has_focus():
+						dismiss_repel_reuse_prompt()
+					else:
+						confirm_reuse_repel()
+					return
+		elif event is InputEventJoypadButton:
+			var rjb := event as InputEventJoypadButton
+			if rjb.pressed:
+				if rjb.button_index == JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					dismiss_repel_reuse_prompt()
+					return
+				elif rjb.button_index == JOY_BUTTON_A:
+					get_viewport().set_input_as_handled()
+					if is_instance_valid(no_b) and no_b.has_focus():
+						dismiss_repel_reuse_prompt()
+					else:
+						confirm_reuse_repel()
+					return
+		return
 	if event.is_action_pressed("open_map"):
 		if is_instance_valid(_world_map_popup):
 			return

@@ -40,7 +40,7 @@ static func get_mom_intro_lines(player_name: String) -> PackedStringArray:
 	return PackedStringArray([
 		"You felt that tremor from the Crater too, didn't you, %s? The whole house rattled." % player_name,
 		"Von Valencius stopped by before sunrise. He looked exhausted—said he needs dependable scouts out on the Basin.",
-		"Take your RUNNING SHOES & PALEO-GEAR RIG (hold [SHIFT] to sprint). Don't let the noise rattle you, okay?",
+		"Take your RUNNING SHOES & PALEO-GEAR RIG (hold [SHIFT] to sprint, or press [CAPSLOCK] for Auto-Run). Don't let the noise rattle you, okay?",
 	])
 
 

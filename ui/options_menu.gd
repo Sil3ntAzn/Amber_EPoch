@@ -593,6 +593,10 @@ func _rebuild_tab_rows() -> void:
 				TrainerSettings.set_follow_partner_enabled(v, true)
 				option_changed.emit("follow_partner", v)
 			)
+			_add_toggle_row("auto_run", "Auto-Run (Running Shoes)", "Sprint automatically once Running Shoes are unlocked (hold Shift to walk, CapsLock toggles)", func() -> bool: return TrainerSettings.auto_run_enabled, func(v: bool) -> void:
+				TrainerSettings.set_auto_run_enabled(v, true)
+				option_changed.emit("auto_run", v)
+			)
 			_add_toggle_row("exp_share", "Exp. Share (Party-Wide)", "All non-fainted party members earn 50% XP after battle", func() -> bool: return TrainerSettings.exp_share_enabled, func(v: bool) -> void:
 				TrainerSettings.set_exp_share_enabled(v, true)
 				option_changed.emit("exp_share", v)

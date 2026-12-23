@@ -25,6 +25,10 @@ var _nurse_busy: bool = false
 var _active_player: OverworldPlayer = null
 var _pending_pokerus_alert_this_heal: bool = false
 var _medbay_healer: MedBayHealer = null
+var _nurse_modal_opened_msec: int = 0
+var _nurse_yes_btn: Button = null
+var _nurse_no_btn: Button = null
+var _nurse_pokerus_next_btn: Button = null
 
 
 func _ready() -> void:
@@ -79,12 +83,12 @@ func _execute_instant_heal() -> void:
 
 
 func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
-	## Streamlined 1-click prompt: "Restore your party?" with [Yes] pre-selected / [No].
-	## Clicking [Yes] immediately hides the box, plays the snappy ~1.8s orb sequence, bows,
-	## shows a single crisp toast ("All healed up!" / "Your partners are already in top shape!"),
-	## and releases movement with zero extra outro lock-in box!
+	## Streamlined carved-bronze Pokémon Med-Bay prompt (ZERO StyleBoxFlat!):
+	## Nurse portrait bezel + "Welcome to the Med-Bay! Restore your party?" + [YES] / [NO]
+	## Full keyboard ([A/D], [E/Enter], [Esc]) & Gamepad support!
 	_nurse_busy = true
 	_active_player = player
+	_nurse_modal_opened_msec = Time.get_ticks_msec()
 	if is_instance_valid(_active_player):
 		_active_player.set_movement_locked(true)
 
@@ -94,48 +98,73 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	_nurse_modal_layer.name = "MedBayNurseDialogueLayer"
 	_nurse_modal_layer.layer = 66
 	add_child(_nurse_modal_layer)
+	MesozoicUIStyle.push_modal_overlay(_nurse_modal_layer)
 
 	var panel := PanelContainer.new()
 	panel.name = "MedBayQuickPromptPanel"
-	panel.position = Vector2(72.0, 166.0)
-	panel.size = Vector2(240.0, 58.0)
+	panel.position = Vector2(46.0, 162.0)
+	panel.size = Vector2(292.0, 64.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.12, 0.94)
-	sb.border_color = Color("#C89B4B")
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(3)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 	_nurse_modal_layer.add_child(panel)
 
+	var root_hb := HBoxContainer.new()
+	root_hb.add_theme_constant_override("separation", 8)
+	panel.add_child(root_hb)
+
+	var nurse_tex := BW2SpriteAtlas.load_tex("res://assets/portraits/nurse_joy.png")
+	if nurse_tex != null:
+		var por_bezel := PanelContainer.new()
+		por_bezel.name = "NurseJoyPortraitBezel"
+		por_bezel.custom_minimum_size = Vector2(44.0, 44.0)
+		por_bezel.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		por_bezel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		por_bezel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("portrait_bezel_bronze", 4.0, 4.0, 4.0, 4.0))
+		root_hb.add_child(por_bezel)
+		var por := TextureRect.new()
+		por.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		por.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		por.custom_minimum_size = Vector2(36.0, 36.0)
+		por.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		por.texture = nurse_tex
+		por_bezel.add_child(por)
+
 	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.add_theme_constant_override("separation", 4)
-	panel.add_child(vb)
+	root_hb.add_child(vb)
 
 	var header_row := HBoxContainer.new()
-	header_row.add_theme_constant_override("separation", 6)
+	header_row.add_theme_constant_override("separation", 4)
 	vb.add_child(header_row)
 
+	var spark_ico := TextureRect.new()
+	spark_ico.texture = MesozoicUIStyle.make_amber_spark4_icon(7)
+	spark_ico.custom_minimum_size = Vector2(7.0, 7.0)
+	spark_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	spark_ico.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	spark_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	header_row.add_child(spark_ico)
+
+	var fnt: Font = callout_font if callout_font != null else MesozoicUIStyle.get_pixel_font()
 	var sp_lbl := Label.new()
 	sp_lbl.text = "MED-BAY NURSE"
-	if callout_font != null:
-		sp_lbl.add_theme_font_override("font", callout_font)
-	sp_lbl.add_theme_font_size_override("font_size", 7)
-	sp_lbl.add_theme_color_override("font_color", Color("#FFB84D"))
+	if fnt != null:
+		sp_lbl.add_theme_font_override("font", fnt)
+	sp_lbl.add_theme_font_size_override("font_size", 6)
+	sp_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
 	header_row.add_child(sp_lbl)
 
 	var prompt_lbl := Label.new()
 	prompt_lbl.name = "NursePromptLabel"
 	if already_healthy:
-		prompt_lbl.text = "Restore your party? (Already in top shape!)"
+		prompt_lbl.text = "Welcome! Restore your party? (Already in top shape!)"
 	else:
-		prompt_lbl.text = "Restore your party?"
+		prompt_lbl.text = "Welcome! Shall I restore your tired partners to full health?"
 	prompt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	if callout_font != null:
-		prompt_lbl.add_theme_font_override("font", callout_font)
-	prompt_lbl.add_theme_font_size_override("font_size", 7)
+	if fnt != null:
+		prompt_lbl.add_theme_font_override("font", fnt)
+	prompt_lbl.add_theme_font_size_override("font_size", 5)
 	prompt_lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
 	vb.add_child(prompt_lbl)
 
@@ -143,12 +172,18 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	btn_row.add_theme_constant_override("separation", 8)
 	vb.add_child(btn_row)
 
-	var yes_btn := _make_nurse_btn("YES", Color("#A8FF72"))
+	var yes_btn := _make_nurse_btn("YES — HEAL", true)
 	yes_btn.name = "HealYesButton"
-	var no_btn := _make_nurse_btn("NO", Color(0.62, 0.66, 0.72))
+	var no_btn := _make_nurse_btn("NO [ESC]", false)
 	no_btn.name = "HealNoButton"
 	btn_row.add_child(yes_btn)
 	btn_row.add_child(no_btn)
+	_nurse_yes_btn = yes_btn
+	_nurse_no_btn = no_btn
+
+	var nav_row: Array[Control] = [yes_btn, no_btn]
+	UIFocusHelper.ensure_focus_mode_all(nav_row)
+	UIFocusHelper.wire_horizontal_row(nav_row, true)
 
 	if AudioManager != null:
 		AudioManager.play_ui_sfx("dialogue")
@@ -184,36 +219,84 @@ func _open_medbay_nurse_prompt(player: OverworldPlayer) -> void:
 	)
 
 
+func _unhandled_input(event: InputEvent) -> void:
+	if not is_instance_valid(_nurse_modal_layer):
+		return
+	if Time.get_ticks_msec() - _nurse_modal_opened_msec < 120:
+		return
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		if is_instance_valid(_nurse_no_btn):
+			_nurse_no_btn.pressed.emit()
+		elif is_instance_valid(_nurse_pokerus_next_btn):
+			_nurse_pokerus_next_btn.pressed.emit()
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			if k.keycode in [KEY_A, KEY_LEFT, KEY_D, KEY_RIGHT]:
+				if is_instance_valid(_nurse_yes_btn) and is_instance_valid(_nurse_no_btn):
+					get_viewport().set_input_as_handled()
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+					if _nurse_yes_btn.has_focus():
+						_nurse_no_btn.grab_focus()
+					else:
+						_nurse_yes_btn.grab_focus()
+			elif k.keycode in [KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+				get_viewport().set_input_as_handled()
+				if is_instance_valid(_nurse_pokerus_next_btn):
+					_nurse_pokerus_next_btn.pressed.emit()
+				elif is_instance_valid(_nurse_no_btn) and _nurse_no_btn.has_focus():
+					_nurse_no_btn.pressed.emit()
+				elif is_instance_valid(_nurse_yes_btn):
+					_nurse_yes_btn.pressed.emit()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			if jb.button_index == JOY_BUTTON_B:
+				get_viewport().set_input_as_handled()
+				if is_instance_valid(_nurse_no_btn):
+					_nurse_no_btn.pressed.emit()
+				elif is_instance_valid(_nurse_pokerus_next_btn):
+					_nurse_pokerus_next_btn.pressed.emit()
+			elif jb.button_index == JOY_BUTTON_A:
+				get_viewport().set_input_as_handled()
+				if is_instance_valid(_nurse_pokerus_next_btn):
+					_nurse_pokerus_next_btn.pressed.emit()
+				elif is_instance_valid(_nurse_no_btn) and _nurse_no_btn.has_focus():
+					_nurse_no_btn.pressed.emit()
+				elif is_instance_valid(_nurse_yes_btn):
+					_nurse_yes_btn.pressed.emit()
+
+
 func _show_one_time_pokerus_notice() -> void:
-	## Rare one-time Amber-Strain Pokérus briefing after the quick heal completes.
+	## Rare one-time Amber-Strain Pokérus briefing after the quick heal completes (Carved-Bronze 9-slice!).
 	_close_nurse_modal()
+	_nurse_modal_opened_msec = Time.get_ticks_msec()
 	_nurse_modal_layer = CanvasLayer.new()
 	_nurse_modal_layer.name = "MedBayPokerusAlertLayer"
 	_nurse_modal_layer.layer = 66
 	add_child(_nurse_modal_layer)
+	MesozoicUIStyle.push_modal_overlay(_nurse_modal_layer)
 
 	var panel := PanelContainer.new()
 	panel.position = Vector2(16.0, 152.0)
 	panel.size = Vector2(352.0, 76.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.13, 0.96)
-	sb.border_color = Color("#DC96FF")
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
+	panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 7.0, 10.0, 7.0))
 	_nurse_modal_layer.add_child(panel)
 
 	var vb := VBoxContainer.new()
 	vb.add_theme_constant_override("separation", 4)
 	panel.add_child(vb)
 
+	var fnt: Font = callout_font if callout_font != null else MesozoicUIStyle.get_pixel_font()
 	var sp_lbl := Label.new()
 	sp_lbl.text = "MED-BAY NURSE • POKÉRUS SCAN"
-	if callout_font != null:
-		sp_lbl.add_theme_font_override("font", callout_font)
-	sp_lbl.add_theme_font_size_override("font_size", 7)
+	if fnt != null:
+		sp_lbl.add_theme_font_override("font", fnt)
+	sp_lbl.add_theme_font_size_override("font_size", 6)
 	sp_lbl.add_theme_color_override("font_color", Color("#DC96FF"))
 	vb.add_child(sp_lbl)
 
@@ -221,14 +304,15 @@ func _show_one_time_pokerus_notice() -> void:
 	body_lbl.text = POKERUS_NURSE_LINES[0]
 	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if callout_font != null:
-		body_lbl.add_theme_font_override("font", callout_font)
-	body_lbl.add_theme_font_size_override("font_size", 6)
+	if fnt != null:
+		body_lbl.add_theme_font_override("font", fnt)
+	body_lbl.add_theme_font_size_override("font_size", 5)
 	body_lbl.add_theme_color_override("font_color", Color("#F5EFE6"))
 	vb.add_child(body_lbl)
 
 	var pkrs_idx: Array[int] = [0]
-	var next_btn := _make_nurse_btn("CONTINUE [E / ENTER]", Color("#DC96FF"))
+	var next_btn := _make_nurse_btn("CONTINUE [E / ENTER]", true)
+	_nurse_pokerus_next_btn = next_btn
 	vb.add_child(next_btn)
 	next_btn.call_deferred("grab_focus")
 	next_btn.pressed.connect(func() -> void:
@@ -243,32 +327,23 @@ func _show_one_time_pokerus_notice() -> void:
 	)
 
 
-func _make_nurse_btn(label_txt: String, border_col: Color) -> Button:
+func _make_nurse_btn(label_txt: String, is_primary: bool = false) -> Button:
 	var b := Button.new()
 	b.text = label_txt
+	b.custom_minimum_size = Vector2(0.0, 17.0)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if callout_font != null:
-		b.add_theme_font_override("font", callout_font)
-	b.add_theme_font_size_override("font_size", 7)
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(0.11, 0.13, 0.18, 0.96)
-	nsb.border_color = border_col.darkened(0.28)
-	nsb.set_border_width_all(1)
-	nsb.set_content_margin_all(4)
-	nsb.anti_aliasing = false
-	var fsb := nsb.duplicate() as StyleBoxFlat
-	fsb.bg_color = Color(0.16, 0.19, 0.14, 0.98)
-	fsb.border_color = border_col
-	b.add_theme_stylebox_override("normal", nsb)
-	b.add_theme_stylebox_override("hover", fsb)
-	b.add_theme_stylebox_override("focus", fsb)
-	b.add_theme_color_override("font_color", Color("#F5EFE6"))
+	var fnt: Font = callout_font if callout_font != null else MesozoicUIStyle.get_pixel_font()
+	MesozoicUIStyle.style_bronze_button(b, fnt, 5, is_primary, false)
 	return b
 
 
 func _close_nurse_modal() -> void:
+	_nurse_yes_btn = null
+	_nurse_no_btn = null
+	_nurse_pokerus_next_btn = null
 	if is_instance_valid(_nurse_modal_layer):
+		MesozoicUIStyle.pop_modal_overlay(_nurse_modal_layer)
 		_nurse_modal_layer.queue_free()
 		_nurse_modal_layer = null
 

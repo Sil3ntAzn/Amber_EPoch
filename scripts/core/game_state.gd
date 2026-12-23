@@ -63,6 +63,8 @@ signal berry_harvested(plot_id: String, berry_id: String, quantity: int, was_wat
 signal botany_item_crafted(item_id: String, quantity: int)
 signal battle_completed_detail(outcome: String, battle_context: Dictionary)
 signal pause_menu_visibility_changed(is_open: bool)
+signal registered_key_item_changed(item_id: String)
+signal overworld_poison_tick(party_index: int, display_name: String, new_hp: int, cured_at_one_hp: bool)
 signal berry_ambush_resolved(plot_id: String, won: bool, kept_berries: int, bonus_berry_id: String)
 signal honey_tree_changed(tree_id: String, state: int)
 signal rare_sap_dropped(source_id: String, quantity: int)
@@ -3651,6 +3653,8 @@ var _transition_fade: ColorRect = null
 var _is_transitioning: bool = false
 var _is_launching_battle: bool = false
 var _next_creature_uid: int = 1
+var _overworld_poison_step_accum: int = 0
+const OVERWORLD_POISON_STEP_INTERVAL: int = 4
 
 # --- White-Out & Respawn Tracking ---
 var last_heal_scene_path: String = ""
@@ -7970,7 +7974,10 @@ func set_pause_menu_open(open_state: bool) -> void:
 
 
 func set_registered_key_item(item_id: String, auto_save: bool = false) -> void:
-	registered_key_item = item_id.strip_edges().to_lower()
+	var clean := item_id.strip_edges().to_lower()
+	if registered_key_item != clean:
+		registered_key_item = clean
+		registered_key_item_changed.emit(registered_key_item)
 	if auto_save:
 		save_game()
 
@@ -12845,6 +12852,131 @@ func unequip_held_item_to_bag(party_index: int, auto_save: bool = true) -> Strin
 	return prev_item
 
 
+func move_party_held_item(from_idx: int, to_idx: int, auto_save: bool = true) -> Dictionary:
+	## Authentic Pokémon Party Menu "MOVE ITEM": transfers or swaps held items directly
+	## between two living party members without needing to detour through the Bag!
+	if from_idx == to_idx or from_idx < 0 or from_idx >= party.size() or to_idx < 0 or to_idx >= party.size():
+		return { "ok": false, "reason": "invalid_slot" }
+	var src_mon: Dictionary = party[from_idx]
+	var dst_mon: Dictionary = party[to_idx]
+	if bool(src_mon.get("is_egg", false)) or bool(dst_mon.get("is_egg", false)):
+		return { "ok": false, "reason": "is_egg" }
+	var src_item: String = str(src_mon.get("held_item", "")).strip_edges().to_lower()
+	if src_item.is_empty():
+		return { "ok": false, "reason": "no_item" }
+	var dst_item: String = str(dst_mon.get("held_item", "")).strip_edges().to_lower()
+	var taken_src := unequip_held_item_to_bag(from_idx, false)
+	if taken_src.is_empty():
+		return { "ok": false, "reason": "unequip_failed" }
+	var taken_dst := ""
+	if not dst_item.is_empty():
+		taken_dst = unequip_held_item_to_bag(to_idx, false)
+	var eq1 := equip_held_item_from_bag(to_idx, taken_src, false)
+	if not bool(eq1.get("ok", false)):
+		# Roll back cleanly if equipping failed
+		equip_held_item_from_bag(from_idx, taken_src, false)
+		if not taken_dst.is_empty():
+			equip_held_item_from_bag(to_idx, taken_dst, false)
+		return { "ok": false, "reason": "equip_failed" }
+	if not taken_dst.is_empty():
+		equip_held_item_from_bag(from_idx, taken_dst, false)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return {
+		"ok": true,
+		"moved_item": taken_src,
+		"swapped_item": taken_dst,
+		"from_name": str(src_mon.get("display_name", "Partner")),
+		"to_name": str(dst_mon.get("display_name", "Partner")),
+	}
+
+
+func get_item_bag_pocket_name(item_id: String) -> String:
+	## Resolves the exact Amber Epoch 7-Pocket Bag category name for Pokémon pickup notices.
+	var key := item_id.strip_edges().to_lower()
+	if PokeBallDatabase.is_ball_item(key):
+		return "POKÉBALLS"
+	if key.begins_with("tm_") or key.contains("fossil"):
+		return "FOSSILS & TMS"
+	if BOTANY_ITEMS.has(key) or EV_BERRIES.has(key) or key.contains("berry") or key.contains("honey") or key.contains("mulch"):
+		return "BERRIES & SAP"
+	if HELD_RELIC_CATALOG.has(key) or EVOLUTION_RELICS.has(key) or key.ends_with("_plate") or key.ends_with("_relic") or key.ends_with("_stone"):
+		return "HELD RELICS"
+	if RECOVERY_ITEMS.has(key) or VITAMINS.has(key) or FIELD_HUNTING_ITEMS.has(key) or key.ends_with("_mint") or key in ["amber_nectar", "ability_capsule", "ability_patch", "rare_candy", "escape_rope"]:
+		return "MEDICINE"
+	if KEY_ITEMS_CATALOG.has(key) or key in ["running_shoes", "bicycle", "old_paleo_rod", "good_paleo_rod", "super_paleo_rod", "bone_flute", "cosmic_meteorite", "challenger_beacon", "mount_whistle", "shiny_charm", "oval_charm", "starlight_tablet"]:
+		return "KEY ITEMS"
+	if key == "fossilized_sap_chunk" or key.contains("nugget") or key.contains("pearl") or key.contains("scale") or key.contains("shard"):
+		return "TREASURES"
+	return "MEDICINE"
+
+
+func can_use_escape_rope(scene_node: Node = null) -> Dictionary:
+	## Authentic Pokémon Escape Rope check: works strictly inside caves, ruins, grottos, sanctuaries,
+	## Syndicate HQ, and deep dungeons; blocked outdoors, in cozy town buildings, and in Elite Four / Gym gauntlets!
+	if int(bag.get("escape_rope", 0)) <= 0:
+		return { "ok": false, "reason": "no_item", "message": "You don't have an Escape Rope!" }
+	var cur: Node = scene_node
+	if cur == null and get_tree() != null:
+		cur = get_tree().current_scene
+	var sp := str(cur.scene_file_path).to_lower() if cur != null else ""
+	var zid := current_zone_id.strip_edges().to_lower()
+	# Block town buildings, story rooms, and locked Elite Four / Gym gauntlets (just like official Pokémon!)
+	for deny_kw in ["player_bedroom", "player_house", "valencius_lab", "medbay", "med_bay", "pokemon_center", "mart", "shop", "museum", "nursery", "cottage", "guildhall", "colosseum", "council", "hall_of_epochs", "gym", "spire_climax"]:
+		if sp.contains(deny_kw) or zid.contains(deny_kw):
+			return {
+				"ok": false,
+				"reason": "not_dungeon",
+				"message": "Prof. Von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
+			}
+	var is_escapable := false
+	if cur != null:
+		if cur is HiddenGrottoInterior or cur is LegendarySanctuaryChamber:
+			is_escapable = true
+		elif cur.has_method("get") and str(cur.get("room_preset")).to_lower() in ["cave", "ruin", "syndicate_hq", "dungeon", "sanctuary"]:
+			is_escapable = true
+	if not is_escapable:
+		for kw in ["cave", "cavern", "tunnel", "grotto", "sanctuary", "shrine", "ruin", "syndicate_hq", "obsidian_syndicate", "rift", "chasm", "trench", "hollow", "dungeon", "depths", "ossuary", "crater_core"]:
+			if sp.contains(kw) or zid.contains(kw):
+				is_escapable = true
+				break
+	if not is_escapable:
+		return {
+			"ok": false,
+			"reason": "outdoors",
+			"message": "Prof. Von Valencius's words echoed... You can only use an Escape Rope inside caves, ruins, or dungeons!",
+		}
+	var target_scene: String = str(last_building_exit.get("scene_path", ""))
+	var uses_building_exit := not target_scene.is_empty()
+	if target_scene.is_empty():
+		target_scene = last_heal_scene_path
+	if target_scene.is_empty():
+		target_scene = "res://scenes/overworld/basalt_haven.tscn"
+	return {
+		"ok": true,
+		"target_scene": target_scene,
+		"uses_building_exit": uses_building_exit,
+		"message": "Used Escape Rope! Climbing back to the entrance...",
+	}
+
+
+func use_escape_rope(scene_node: Node = null, auto_save: bool = true) -> Dictionary:
+	var chk := can_use_escape_rope(scene_node)
+	if not bool(chk.get("ok", false)):
+		return chk
+	bag["escape_rope"] = maxi(0, int(bag.get("escape_rope", 0)) - 1)
+	if int(bag["escape_rope"]) == 0:
+		bag.erase("escape_rope")
+	if is_riding_bicycle:
+		set_riding_bicycle(false)
+	if bool(chk.get("uses_building_exit", false)) and not last_building_exit.is_empty():
+		_pending_building_exit_restore = true
+	if auto_save:
+		save_game()
+	return chk
+
+
 # ==============================================================================
 # Anomaly Variant System (Creation, Paleodex, Trophy Room & Bogstilt Purification)
 # ==============================================================================
@@ -16256,6 +16388,7 @@ func on_player_step(step_count: int = 1, regen_chance_override: float = -1.0) ->
 	var steps := maxi(1, step_count)
 	NurseryManager.on_overworld_step(steps)
 	ChallengerBeacon.add_charge_steps(steps)
+	_tick_overworld_poison(steps)
 	grotto_step_counter += steps
 	var regenerated_ids: Array[String] = []
 	if grotto_step_counter < GROTTO_REGEN_STEPS:
@@ -16275,6 +16408,58 @@ func on_player_step(step_count: int = 1, regen_chance_override: float = -1.0) ->
 				if not regenerated_ids.has(gid):
 					regenerated_ids.append(gid)
 	return regenerated_ids
+
+
+func _tick_overworld_poison(steps: int) -> void:
+	## Gen 4/5 BW2 Merciful Overworld Poison: poisoned party partners lose 1 HP every 4 steps
+	## in wild routes/dungeons, and when hitting 1 HP they survive and the poison fades cleanly!
+	if party.is_empty() or steps <= 0 or is_pause_menu_open:
+		return
+	if MesozoicUIStyle != null and MesozoicUIStyle.is_any_dialogue_open():
+		return
+	if SyndicateStoryDirector != null and SyndicateStoryDirector.is_playing():
+		return
+	var cur_z := current_zone_id.strip_edges().to_lower()
+	for safe_kw in ["medbay", "med_bay", "bedroom", "house", "lab", "museum", "nursery", "cottage", "mart", "shop"]:
+		if cur_z.contains(safe_kw):
+			return
+	var has_poisoned := false
+	for m in party:
+		if not bool(m.get("is_egg", false)) and int(m.get("hp", 0)) > 1:
+			var st := str(m.get("status", "")).strip_edges().to_lower()
+			if st == "poison" or st == "psn" or st == "badly_poisoned" or st == "tox":
+				has_poisoned = true
+				break
+	if not has_poisoned:
+		_overworld_poison_step_accum = 0
+		return
+	_overworld_poison_step_accum += steps
+	if _overworld_poison_step_accum < OVERWORLD_POISON_STEP_INTERVAL:
+		return
+	var ticks: int = int(_overworld_poison_step_accum / OVERWORLD_POISON_STEP_INTERVAL)
+	_overworld_poison_step_accum = _overworld_poison_step_accum % OVERWORLD_POISON_STEP_INTERVAL
+	var any_changed := false
+	for pi in range(party.size()):
+		var m: Dictionary = party[pi]
+		if bool(m.get("is_egg", false)):
+			continue
+		var hp_now: int = int(m.get("hp", 0))
+		if hp_now <= 1:
+			continue
+		var st := str(m.get("status", "")).strip_edges().to_lower()
+		if st != "poison" and st != "psn" and st != "badly_poisoned" and st != "tox":
+			continue
+		var new_hp := maxi(1, hp_now - ticks)
+		m["hp"] = new_hp
+		var cured := false
+		if new_hp <= 1:
+			m["status"] = ""
+			cured = true
+		any_changed = true
+		var dname := str(m.get("display_name", str(m.get("species_id", "Partner")).capitalize()))
+		overworld_poison_tick.emit(pi, dname, new_hp, cured)
+	if any_changed:
+		party_changed.emit()
 
 
 func _roll_grotto_high_ivs() -> Dictionary:

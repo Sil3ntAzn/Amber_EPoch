@@ -22,6 +22,7 @@ const BUY_CATALOG: Array[Dictionary] = [
 	{ "id": "potion",           "cat": "RECOVERY", "price": 200,  "min_trials": 0, "desc": "Restores 20 HP." },
 	{ "id": "antidote",         "cat": "RECOVERY", "price": 100,  "min_trials": 0, "desc": "Cures Poison status." },
 	{ "id": "repel",            "cat": "RECOVERY", "price": 350,  "min_trials": 0, "desc": "Repels weak wild creatures for 100 steps." },
+	{ "id": "escape_rope",      "cat": "RECOVERY", "price": 550,  "min_trials": 0, "desc": "Escapes caves, ruins, and deep sanctuaries instantly." },
 	{ "id": "full_heal",        "cat": "RECOVERY", "price": 500,  "min_trials": 0, "desc": "Cures all status ailments." },
 	{ "id": "super_potion",     "cat": "RECOVERY", "price": 600,  "min_trials": 1, "desc": "Restores 60 HP." },
 	{ "id": "revive",           "cat": "RECOVERY", "price": 1500, "min_trials": 1, "desc": "Revives fainted partner to 50% HP." },
@@ -354,25 +355,8 @@ func _build_ui() -> void:
 	header.add_child(_wallet_lbl)
 
 	var close_btn := _make_btn("CLOSE", Color("#331919"), MesozoicUIStyle.COL_DANGER_CRIMSON)
-	close_btn.custom_minimum_size = Vector2(36.0, 13.0)
-	var close_sb := StyleBoxFlat.new()
-	close_sb.bg_color = Color("#34181A")
-	close_sb.border_color = Color("#C8524A")
-	close_sb.set_border_width_all(1)
-	close_sb.content_margin_left = 5
-	close_sb.content_margin_right = 5
-	close_sb.content_margin_top = 1
-	close_sb.content_margin_bottom = 1
-	close_sb.anti_aliasing = false
-	var close_hov := close_sb.duplicate() as StyleBoxFlat
-	close_hov.bg_color = Color("#4C2024")
-	close_hov.border_color = Color("#FF7A70")
-	close_btn.add_theme_stylebox_override("normal", close_sb)
-	close_btn.add_theme_stylebox_override("hover", close_hov)
-	close_btn.add_theme_stylebox_override("focus", close_hov)
-	close_btn.add_theme_stylebox_override("pressed", close_sb)
-	close_btn.add_theme_font_size_override("font_size", 5)
-	close_btn.add_theme_color_override("font_color", Color("#F8E6E0"))
+	close_btn.custom_minimum_size = Vector2(38.0, 14.0)
+	MesozoicUIStyle.style_bronze_button(close_btn, pixel_font, 5, false, true)
 	close_btn.pressed.connect(close_popup)
 	header.add_child(close_btn)
 
