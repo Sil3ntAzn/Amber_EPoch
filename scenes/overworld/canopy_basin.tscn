@@ -191,7 +191,7 @@ shape = SubResource("Rect_5")
 [node name="AdminKorrFieldLog" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(368, 224)
 script = ExtResource("lore")
-npc_name = "TEAM TALON RELAY LOG // KORR"
+npc_name = "SYNDICATE RELAY LOG // KORR"
 prop_style = "holo_kiosk"
 accent_color = Color(1.0, 0.62, 0.20, 1.0)
 flag_to_set_on_read = "act2_tricore_log_found"

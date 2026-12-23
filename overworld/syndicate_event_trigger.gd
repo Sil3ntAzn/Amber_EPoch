@@ -43,6 +43,7 @@ const BOSS_ARCHETYPES: Dictionary = {
 @export var event_flag_to_set: String = ""
 @export var extra_flags_to_set: PackedStringArray = PackedStringArray()
 @export var required_flags: PackedStringArray = PackedStringArray()
+@export var required_flags_or_min_trials: int = 0
 @export var required_trials_count: int = 0
 
 @export_group("Comms Dialogue & Boss Battle")
@@ -128,9 +129,14 @@ func are_requirements_met() -> bool:
 
 	if GameState.get_cleared_trials_count() < required_trials_count:
 		return false
+	var flags_satisfied := true
 	for req in required_flags:
 		var key := str(req).strip_edges()
 		if not key.is_empty() and not bool(GameState.get_flag(key, false)):
+			flags_satisfied = false
+			break
+	if not flags_satisfied:
+		if not (required_flags_or_min_trials > 0 and GameState.get_cleared_trials_count() >= required_flags_or_min_trials):
 			return false
 	return true
 
@@ -342,7 +348,7 @@ func build_boss_roster() -> Array[Dictionary]:
 
 func build_boss_battle_context() -> Dictionary:
 	var meta: Dictionary = BOSS_ARCHETYPES.get(boss_id, {
-		"display_name": "Team Talon",
+		"display_name": "Obsidian Syndicate",
 		"ai_archetype": "balanced",
 		"default_hazard": "",
 		"prize_money": 800,
@@ -371,34 +377,27 @@ func _show_comms_overlay() -> void:
 	_comms_layer = CanvasLayer.new()
 	_comms_layer.layer = 82
 	add_child(_comms_layer)
+	MesozoicUIStyle.register_active_dialogue(_comms_layer)
+
+	var title_f: Font = pixel_font if pixel_font != null else MesozoicUIStyle.get_title_font()
+	var body_f: Font = pixel_font if pixel_font != null else ZoneBannerRibbon.get_dialogue_body_font()
 
 	_comms_panel = PanelContainer.new()
-	_comms_panel.position = Vector2(12.0, 174.0)
-	_comms_panel.size = Vector2(360.0, 56.0)
+	_comms_panel.position = Vector2(10.0, 168.0)
+	_comms_panel.size = Vector2(364.0, 62.0)
 	_comms_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.06, 0.08, 0.14, 0.96)
-	sb.border_color = Color(1.0, 0.56, 0.20)
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(6)
-	_comms_panel.add_theme_stylebox_override("panel", sb)
+	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_comms_panel, 9.0, 6.0, MesozoicUIStyle.COL_AMBER_GOLD)
 	_comms_layer.add_child(_comms_panel)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 6)
+	hbox.add_theme_constant_override("separation", 7)
 	_comms_panel.add_child(hbox)
 
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_frame.custom_minimum_size = Vector2(44.0, 44.0)
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.08, 0.11, 0.19, 0.98)
-	psb.border_color = Color(1.0, 0.56, 0.20)
-	psb.anti_aliasing = false
-	psb.set_border_width_all(1)
-	psb.set_content_margin_all(2)
-	_portrait_frame.add_theme_stylebox_override("panel", psb)
+	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_portrait_frame, 2.0, MesozoicUIStyle.COL_AMBER_GOLD)
 	hbox.add_child(_portrait_frame)
 
 	_portrait_rect = TextureRect.new()
@@ -415,28 +414,31 @@ func _show_comms_overlay() -> void:
 	hbox.add_child(vbox)
 
 	_speaker_lbl = Label.new()
-	_speaker_lbl.add_theme_font_size_override("font_size", 8)
-	if pixel_font != null:
-		_speaker_lbl.add_theme_font_override("font", pixel_font)
+	_speaker_lbl.add_theme_font_override("font", title_f)
+	_speaker_lbl.add_theme_font_size_override("font_size", 7)
+	_speaker_lbl.add_theme_color_override("font_shadow_color", Color("#0A0806"))
+	_speaker_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_speaker_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	vbox.add_child(_speaker_lbl)
 
 	_body_lbl = Label.new()
 	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_body_lbl.add_theme_font_override("font", body_f)
 	_body_lbl.add_theme_font_size_override("font_size", 7)
-	_body_lbl.add_theme_color_override("font_color", Color(0.95, 0.97, 1.0))
-	if pixel_font != null:
-		_body_lbl.add_theme_font_override("font", pixel_font)
+	_body_lbl.add_theme_color_override("font_color", Color("#F6F0E2"))
+	_body_lbl.add_theme_color_override("font_shadow_color", Color("#090A0E"))
+	_body_lbl.add_theme_constant_override("shadow_offset_x", 1)
+	_body_lbl.add_theme_constant_override("shadow_offset_y", 1)
 	vbox.add_child(_body_lbl)
 
 	_chevron_lbl = Label.new()
-	_chevron_lbl.text = "▾"
+	_chevron_lbl.text = "[E] ▾"
 	_chevron_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	_chevron_lbl.add_theme_font_size_override("font_size", 8)
-	_chevron_lbl.add_theme_color_override("font_color", Color(1.0, 0.76, 0.28))
+	_chevron_lbl.add_theme_font_override("font", title_f)
+	_chevron_lbl.add_theme_font_size_override("font_size", 6)
+	_chevron_lbl.add_theme_color_override("font_color", Color("#FFE47C"))
 	_chevron_lbl.visible = false
-	if pixel_font != null:
-		_chevron_lbl.add_theme_font_override("font", pixel_font)
 	vbox.add_child(_chevron_lbl)
 
 
@@ -448,10 +450,12 @@ func _display_current_line() -> void:
 	var sb := _comms_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if sb != null:
 		sb.border_color = accent
-	var speaker_txt := str(entry.get("speaker", "PALEO-COMMS"))
+	var raw_speaker_txt := str(entry.get("speaker", "PALEO-COMMS"))
+	var speaker_txt := GameState.format_story_text(raw_speaker_txt) if GameState != null else raw_speaker_txt
 	_speaker_lbl.text = speaker_txt.to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", accent)
-	var line_txt := str(entry.get("text", ""))
+	var raw_line_txt := str(entry.get("text", ""))
+	var line_txt := GameState.format_story_text(raw_line_txt) if GameState != null else raw_line_txt
 	_body_lbl.text = line_txt
 	_input_lockout = INPUT_LOCKOUT_SEC
 	var instant_mode: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
@@ -469,7 +473,7 @@ func _display_current_line() -> void:
 		if is_instance_valid(_chevron_lbl):
 			_chevron_lbl.visible = false
 	if is_instance_valid(_portrait_frame) and is_instance_valid(_portrait_rect):
-		var portrait_hint := str(entry.get("portrait_id", speaker_txt))
+		var portrait_hint := str(entry.get("portrait_id", raw_speaker_txt))
 		var p_tex := BW2CharacterSprite.load_portrait(portrait_hint)
 		_portrait_rect.texture = p_tex
 		_portrait_frame.visible = p_tex != null
@@ -480,6 +484,7 @@ func _display_current_line() -> void:
 
 func _close_comms_overlay() -> void:
 	if is_instance_valid(_comms_layer):
+		MesozoicUIStyle.unregister_active_dialogue(_comms_layer)
 		_comms_layer.queue_free()
 	_comms_layer = null
 	_comms_panel = null

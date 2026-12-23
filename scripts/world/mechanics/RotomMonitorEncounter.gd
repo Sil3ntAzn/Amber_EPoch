@@ -111,9 +111,9 @@ func _interact_monitor() -> void:
 		return
 	if _is_already_caught():
 		if HUDToastManager != null and HUDToastManager.has_method("show_toast"):
-			HUDToastManager.show_toast("The Team Talon monitor is dead silent.")
+			HUDToastManager.show_toast("The Obsidian Syndicate monitor is dead silent.")
 		if is_instance_valid(_player_ref) and DisplayServer.get_name() != "headless" and is_inside_tree():
-			ClassicHomagePayloads.show_dialogue_lines(self, "TEAM TALON MONITOR", PackedStringArray(["The Team Talon monitor is dead silent."]))
+			ClassicHomagePayloads.show_dialogue_lines(self, "SYNDICATE MONITOR", PackedStringArray(["The Obsidian Syndicate monitor is dead silent."]))
 		return
 
 	_encounter_active = true

@@ -58,7 +58,7 @@ func configure_from_context(battle_context: Dictionary) -> void:
 				_subtitle_text = "OBSIDIAN SYNDICATE"
 				_accent_col = Color(0.96, 0.38, 0.24)
 			elif t_id.contains("talon") or t_name.to_lower().contains("talon"):
-				_subtitle_text = "TEAM TALON"
+				_subtitle_text = "OBSIDIAN SYNDICATE"
 				_accent_col = Color(0.96, 0.42, 0.22)
 			else:
 				_subtitle_text = "TRAINER BATTLE"

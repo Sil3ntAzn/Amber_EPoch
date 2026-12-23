@@ -1023,7 +1023,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 		"pickup_qty": 2,
 		"bookshelf_title": "METROPOLIS TRAINER ALMANAC",
 		"bookshelf_lines": [
-			"League Trivia: 'Sparkcrag's Arena hosts Triassic Circuit challenges, while Warden Mirei's full Volt Trial crackles east toward Caldera Flats!'",
+			"League Trivia: 'Sparkcrag's Arena hosts Triassic Circuit challenges, while Warden Mirei's full Hydro-Volt Trial crackles south in Fernhollow!'",
 		],
 		"hearth_title": "LOUNGE ESPRESSO BAR",
 		"hearth_lines": [

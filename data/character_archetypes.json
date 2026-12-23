@@ -101,7 +101,7 @@
       "aliases": ["lore_keeper", "skeptical_elder", "elder", "chronicler", "sage", "archivist", "spectator_elder"]
     },
     "team_talon_grunt": {
-      "display_name": "Team Talon Grunt",
+      "display_name": "Syndicate Grunt",
       "overworld_sprite_frames": "res://assets/characters/bw2/syndicate_grunt_walk.png",
       "dialogue_portraits": {
         "neutral": "res://assets/characters/bw2/portraits/archetypes/team_talon_grunt_neutral.png",

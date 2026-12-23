@@ -1530,8 +1530,17 @@ const SAFE_STARTER_ZONES: PackedStringArray = [
 ]
 const SYNDICATE_ALLOWED_ZONES: PackedStringArray = [
 	"route_1",
+	"ochrebasin",
 	"fernhollow",
 	"sparkcrag_city",
+	"ashcradle",
+	"bogstilt",
+	"tideglass_cove",
+	"frosthearth",
+	"cycad_spire",
+	"drakeperch",
+	"rimwatch_camp",
+	"geyserwind_hall",
 	"caldera_flats",
 	"amber_preserve",
 	"amberlink_hub",
@@ -1978,7 +1987,7 @@ const HELD_RELIC_CATALOG: Dictionary = {
 	"charred_relic":    { "display_name": "Charred Relic",    "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Volcanic ash-forged relic that boosts Fire-type move power by +15%." },
 	"damp_amber_shard": { "display_name": "Damp Amber Shard", "price": 2800, "bp_cost": 18, "min_trials": 2, "desc": "Extends Tropical Rain benefits (+20% Water, Swift Swim, Storm Sail, wet slide) for the holder." },
 	"conductive_core":  { "display_name": "Conductive Core",  "price": 3000, "bp_cost": 20, "min_trials": 3, "desc": "Charged bronze-amber core that boosts Electric and Steel move power by +15%." },
-	"suppressor_plate": { "display_name": "Team Talon Suppressor Plate", "price": 4200, "bp_cost": 28, "min_trials": 3, "desc": "Reversible Team Talon armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, Battle Armor crit immunity)." },
+	"suppressor_plate": { "display_name": "Syndicate Suppressor Plate", "price": 4200, "bp_cost": 28, "min_trials": 3, "desc": "Reversible Obsidian Syndicate (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, Battle Armor crit immunity)." },
 	# --- 8 Signature Superboss Held Relics (res://data/held_relics.json) ---
 	"summit_crest":         { "display_name": "Summit Crest",          "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Forged atop Worldhearth Summit. +10% all damage, +15% Super-Effective damage, and +1 Crit Stage below 50% HP." },
 	"sinnoh_mythic_slate":  { "display_name": "Sinnoh Mythic Slate",   "price": 12000, "bp_cost": 80,  "min_trials": 8, "desc": "Ancient tablet decoded by Cynthia. +15% Dragon, Ground, Steel & Fairy power and +15% Primal Awakening charge." },
@@ -3067,7 +3076,7 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"alias_id": "amber_marsh_trial",
 		"legacy_aliases": ["trial_02_maren", "obsidian_spire_trial", "trial_02_moss"],
 		"warden_name": "Warden Mirei",
-		"location": "Sparkcrag",
+		"location": "Fernhollow",
 		"specialty": "Volt · Electric / Steel",
 		"emblem_name": "Volt Emblem",
 		"emblem_color": Color(0.98, 0.88, 0.24),
@@ -14907,9 +14916,15 @@ func can_trigger_syndicate_cutscene(zone_id: String, cutscene_id: String = "") -
 		return false
 	if not bool(get_flag(StoryFlags.HAS_STARTER, false)):
 		return false
-	if not bool(get_flag(StoryFlags.DEFEATED_VEX_R1, false)):
+	var cleared_opening_rival: bool = (
+		bool(get_flag(StoryFlags.DEFEATED_VEX_R1, false))
+		or bool(get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false))
+		or bool(get_flag(StoryFlags.ACT1_VEX_ROUTE1_EXIT, false))
+		or cleared_apex_trials.size() >= 1
+	)
+	if not cleared_opening_rival:
 		return false
-	if not bool(get_flag(StoryFlags.REACHED_SYNDICATE_ZONE, false)):
+	if not bool(get_flag(StoryFlags.REACHED_SYNDICATE_ZONE, false)) and cleared_apex_trials.size() < 1:
 		return false
 	if not cutscene_id.strip_edges().is_empty() and has_cutscene_played(cutscene_id):
 		return false
@@ -15205,13 +15220,13 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			if not has_cutscene_played("fernhollow_bike_heist_post_battle"):
 				pending_post_battle_dialogue = {
 					"cutscene_id": "fernhollow_bike_heist_post_battle",
-					"speaker": "Team Talon Grunts",
+					"speaker": "Obsidian Syndicate Grunts",
 					"portrait_id": "korr",
 					"accent_color": Color(1.0, 0.56, 0.24),
 					"jingle": "item_get",
 					"lines": PackedStringArray([
-						"Tch—fine, keep the scrap heap! You haven't seen the last of Team Talon!",
-						"The two Team Talon Grunts dropped the stolen PALEO-BIKE and dashed off into the canyon!",
+						"Tch—fine, keep the scrap heap! You haven't seen the last of the Obsidian Syndicate!",
+						"The two Syndicate Talon-Unit Grunts dropped the stolen PALEO-BIKE and dashed off into the canyon!",
 						"Return the recovered PALEO-BIKE to Master Cog at Basalt Wheelworks in Fernhollow!",
 					]),
 				}

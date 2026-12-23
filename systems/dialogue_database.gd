@@ -110,7 +110,7 @@ static func get_bark(dialogue_id: String) -> String:
 		"route1_syndicate_grunt":
 			if GameState != null and bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
 				return "The siphon rigs are shut down for good..."
-			return "Move along, kid—Team Talon extraction in progress."
+			return "Move along, kid—Obsidian Syndicate extraction in progress."
 		"route1_vex_warning":
 			if not _defeated_vex_r1():
 				return "Scavengers in Syndicate coats—beneath real Apex trainers."

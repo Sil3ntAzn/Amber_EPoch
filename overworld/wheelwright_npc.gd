@@ -171,13 +171,13 @@ func interact(player: OverworldPlayer = null) -> Dictionary:
 			_choice_trigger_line = 1
 		"heist_active":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Those Team Talon crooks sprinted straight toward Fernhollow's east plaza with my PALEO-BIKE!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Those Obsidian Syndicate crooks sprinted straight toward Fernhollow's east plaza with my PALEO-BIKE!"),
 				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Corner them before they haul it out of town—I'm counting on you, kid!"),
 			]
 		"turn_in_bike":
 			_lines = [
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "My flagship PALEO-BIKE—not a single scratch on the amber-alloy frame! You really sent those Team Talon grunts packing!"),
-				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million gold—anyone who can out-battle Team Talon deserves to ride this!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "My flagship PALEO-BIKE—not a single scratch on the amber-alloy frame! You really sent those Obsidian Syndicate grunts packing!"),
+				_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Forget the million gold—anyone who can out-battle the Obsidian Syndicate deserves to ride this!"),
 			]
 		_:
 			_lines = [
@@ -254,8 +254,8 @@ func choose_gag_option(choice_id: String) -> Dictionary:
 	var grunt_b_col := Color("#FFA648")
 	var followup: Array[Dictionary] = [
 		_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, reaction_line),
-		_mk_line("TEAM TALON GRUNT A", "korr", grunt_a_col, "Hold it right there! That AMBER-DRIVE PALEO-BIKE is coming with us!", "heist_dash_in"),
-		_mk_line("TEAM TALON GRUNT B", "korr", grunt_b_col, "With this turbo rig, we'll haul stolen fossils out of Fernhollow faster than the Wardens can blink! Smell ya later, pops!", "heist_snatch_bike"),
+		_mk_line("SYNDICATE GRUNT A", "korr", grunt_a_col, "Hold it right there! That AMBER-DRIVE PALEO-BIKE is coming with us!", "heist_dash_in"),
+		_mk_line("SYNDICATE GRUNT B", "korr", grunt_b_col, "With this turbo rig, we'll haul stolen fossils out of Fernhollow faster than the Wardens can blink! Smell ya later, pops!", "heist_snatch_bike"),
 		_mk_line("MASTER COG  •  BASALT WHEELWORKS", "master_cog", cog_col, "Hey—stop them! They just snatched the PALEO-BIKE right off the stand and bolted toward the east plaza! Please, chase them down!", "heist_flee_east"),
 	]
 
@@ -328,7 +328,7 @@ func force_show_heist_confrontation_for_preview() -> void:
 	_choice_resolved = false
 	_choice_trigger_line = -1
 	_lines = [
-		_mk_line("TEAM TALON GRUNT A", "korr", Color("#FF7B38"), "Hands off the ₽1,000,000 PALEO-BIKE! We're hauling stolen fossils out of Fernhollow faster than the Wardens can blink!", "heist_dash_in"),
+		_mk_line("SYNDICATE GRUNT A", "korr", Color("#FF7B38"), "Hands off the ₽1,000,000 PALEO-BIKE! We're hauling stolen fossils out of Fernhollow faster than the Wardens can blink!", "heist_dash_in"),
 	]
 	_open_dialogue_ui()
 	_line_idx = 0

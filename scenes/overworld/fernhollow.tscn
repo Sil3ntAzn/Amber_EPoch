@@ -32,7 +32,7 @@ texture_filter = 1
 script = ExtResource("zone")
 zone_id = "fernhollow"
 display_name = "Fernhollow"
-subtitle = "Triassic Canopy Hub • Apex Trial #2 (Warden Moss)"
+subtitle = "Triassic River Hub • Apex Trial #2 (Warden Mirei)"
 era_theme = "Triassic"
 biome_palette = "triassic_town"
 habitat_id = "fernhollow_camp"
@@ -111,7 +111,7 @@ position = Vector2(392, 144)
 script = ExtResource("building")
 building_preset = "trial_arena"
 building_id = "fernhollow_trial_02_moss"
-building_title = "APEX TRIAL #2: WARDEN MOSS"
+building_title = "APEX TRIAL #2: WARDEN MIREI"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
 target_trial_id = "trial_02_moss"
 hologram_icon = "arena"
@@ -145,7 +145,7 @@ script = ExtResource("gate")
 gate_id = "fernhollow_trial2_gate"
 required_flag = "apex_trial_2_cleared"
 required_trials_count = 2
-blocked_message = "Earn Warden Moss's Trial #2 Emblem in Fernhollow before venturing further east!"
+blocked_message = "Earn Warden Mirei's Trial #2 Volt Emblem in Fernhollow before venturing further east!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/BogstiltTrial2Gate"]
 shape = SubResource("Rect_Gate")
@@ -158,7 +158,7 @@ dialogue_id = "fernhollow_town_guide"
 npc_name = "Fernhollow Canopy Guide"
 prop_style = "holo_kiosk"
 enable_ambient_bark = false
-dialogue_by_act = { 1: ["FERNHOLLOW — Trial #2 Hub! Challenge Warden Moss at the north Arena, train at the Battle Dojo, and check out Master Cog's Basalt Wheelworks on the central plaza!"], 2: ["With the Amber-Drive Paleo-Bike and Battle Dojo drills, you're ready for Bogstilt and the Jurassic Basin!"], 3: ["Warden Moss and Master Cog are rooting for you all the way to the Apex Cup!"] }
+dialogue_by_act = { 1: ["FERNHOLLOW — Trial #2 Hub! Challenge Warden Mirei at the North-Bank Hydro-Volt Arena, train at the Battle Dojo, and visit Master Cog's Basalt Wheelworks on the central plaza!"], 2: ["With the Amber-Drive Paleo-Bike and Warden Mirei's Volt Emblem, you're ready for Sparkcrag, Ashcradle, and the Jurassic Basin!"], 3: ["Warden Mirei and Master Cog are rooting for you all the way to the Epoch Council!"] }
 
 [node name="CinderPechaTreeFernhollow" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(84, 392)

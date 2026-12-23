@@ -130,15 +130,15 @@
       "biome": "triassic_coastal_canopy",
       "map_pos": [0.41, 0.78],
       "scene_path": "res://scenes/overworld/fernhollow.tscn",
-      "signature_utility": "Moss Canopy Arena (Trial II), Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station & Scout Lodge",
-      "facilities": ["Moss Canopy Arena (Trial II)", "Basalt Wheelworks", "Berry & Sap Stall", "Battle Dojo", "Med-Bay", "Von Valencius Field Station", "Fernhollow Scout Lodge", "Ranger Rowan's River Lodge", "Kindle Campfire Overlook"],
+      "signature_utility": "Hydro-Volt Arena (Trial II), Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station & Scout Lodge",
+      "facilities": ["Hydro-Volt Arena (Trial II)", "Basalt Wheelworks", "Berry & Sap Stall", "Battle Dojo", "Med-Bay", "Von Valencius Field Station", "Fernhollow Scout Lodge", "Ranger Rowan's River Lodge", "Kindle Campfire Overlook"],
       "allowed_buildings": ["trial_arena", "wheelworks", "berry_stall", "battle_dojo", "med_bay", "field_station", "scout_lodge", "campfire_overlook"],
       "forbidden_buildings": ["fuse_crucible"],
       "apex_trial_index": 2,
-      "warden_id": "warden_moss",
-      "warden_name": "Warden Moss",
-      "warden_specialty": "Canopy · Grass / Bug",
-      "level_cap": 20,
+      "warden_id": "warden_mirei",
+      "warden_name": "Warden Mirei",
+      "warden_specialty": "Volt · Electric / Steel",
+      "level_cap": 30,
       "has_med_bay": true,
       "has_quest_board": true,
       "unlock_requirements": {
@@ -147,7 +147,7 @@
         "trials_cleared": 1
       },
       "connected_routes": ["route_2", "route_4"],
-      "description": "Cerulean-inspired twin-bank emerald river village housing Warden Moss's North-Bank Arena (Trial II), Master Cog's Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station, Aunt Linnea's Scout Lodge, Berry & Sap Stall, Med-Bay, and Kindle Campfire Overlook."
+      "description": "Cerulean-inspired twin-bank emerald river village housing Warden Mirei's North-Bank Hydro-Volt Arena (Trial II), Master Cog's Basalt Wheelworks (Paleo-Bike), Battle Dojo, Von Valencius Field Station, Aunt Linnea's Scout Lodge, Berry & Sap Stall, Med-Bay, and Kindle Campfire Overlook."
     },
     {
       "id": "sparkcrag",
@@ -1009,8 +1009,8 @@
       "era": "Triassic",
       "flag": "apex_trial_2_cleared",
       "location_id": "fernhollow",
-      "title": "Apex Trial #2 — Warden Moss & Amber Cutter",
-      "summary": "Master real-time counters at Fernhollow's Battle Dojo, clear Trial #2, and earn KEY_AMBER_CUTTER.",
+      "title": "Apex Trial #2 — Warden Mirei & Amber Cutter",
+      "summary": "Master real-time counters at Fernhollow's Battle Dojo, defeat Warden Mirei in the Hydro-Volt Arena, and earn KEY_AMBER_CUTTER.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1053,8 +1053,8 @@
       "era": "Jurassic",
       "flag": "apex_trial_4_cleared",
       "location_id": "sparkcrag",
-      "title": "Apex Trial #4 — Warden Mirei & Tide Raft",
-      "summary": "Clear Sparkcrag's geothermal spire Trial and earn KEY_TIDE_RAFT to cross Boiling Strait to Ashcradle.",
+      "title": "Apex Trial #4 — Warden Soren & Tide Raft",
+      "summary": "Clear Bogstilt's Mire Arena Trial against Warden Soren and earn KEY_TIDE_RAFT to navigate geothermal straits toward Tideglass Cove.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1075,8 +1075,8 @@
       "era": "Jurassic",
       "flag": "apex_trial_5_cleared",
       "location_id": "ashcradle",
-      "title": "Apex Trial #5 — Warden Garrick",
-      "summary": "Visit Ashcradle's Hatchery, clear Trial #5, and intercept alerts that the Obsidian Syndicate has seized the Fuse Crucible.",
+      "title": "Apex Trial #5 — Warden Yara (Reef Arena)",
+      "summary": "Navigate Tideglass Cove's Reef Arena, defeat Warden Yara, and intercept alerts that the Obsidian Syndicate is mobilizing toward Frosthearth and the Fuse Crucible.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1141,8 +1141,8 @@
       "era": "Cretaceous",
       "flag": "apex_trial_8_cleared",
       "location_id": "drakeperch",
-      "title": "Apex Trial #8 — Grand Warden Aurelius",
-      "summary": "Earn the final Accord Seal from Grand Warden Aurelius inside Geyserwind Hall.",
+      "title": "Apex Trial #8 — Warden Draka (Apex Arena)",
+      "summary": "Earn the final Apex Emblem from Warden Draka inside Drakeperch's Dragon/Steel Keep, unlocking Rimwatch Camp and Grand Warden Aurelius's Accord Gate.",
       "battle_format": "SINGLES_1V1"
     },
     {
@@ -1306,7 +1306,7 @@
       "town_id": "fernhollow",
       "title": "Canopy Amber Collection",
       "giver": "Apprentice Kira",
-      "summary": "Clear Apex Trial #2 in Fernhollow and bring back notes on Warden Moss's canopy rhythm.",
+      "summary": "Clear Apex Trial #2 in Fernhollow and bring back notes on Warden Mirei's Hydro-Volt conduit rhythm.",
       "objective_type": "story_flag",
       "required_flag": "apex_trial_2_cleared",
       "target_count": 1,
@@ -1342,7 +1342,7 @@
       "id": "qb_sparkcrag_01_market_audit",
       "town_id": "sparkcrag",
       "title": "Missing Trading Post Crates",
-      "giver": "Market Chief Orin",
+      "giver": "Market Chief Korin",
       "summary": "Investigate the rumors beneath Sparkcrag Trading Post and clear the Obsidian Syndicate's Hidden Base.",
       "objective_type": "story_flag",
       "required_flag": "act2_admin_korr_base_defeated",
@@ -1379,7 +1379,7 @@
       "id": "qb_ashcradle_02_crucible_alert",
       "town_id": "ashcradle",
       "title": "Crucible Perimeter Relief",
-      "giver": "Warden Cinder",
+      "giver": "Warden Garrick",
       "summary": "Drive the Obsidian Syndicate out of the Fuse Crucible alongside Rival Vex.",
       "objective_type": "story_flag",
       "required_flag": "act2_fuse_crucible_cleared",
@@ -1430,7 +1430,7 @@
       "id": "qb_drakeperch_02_aerie_mastery",
       "town_id": "drakeperch",
       "title": "Eight Seals of the Isles",
-      "giver": "Warden Zephyr",
+      "giver": "Warden Draka",
       "summary": "Earn all 8 Apex Trial seals across Triassic, Jurassic, and Cretaceous domains.",
       "objective_type": "trials_cleared",
       "target_count": 8,

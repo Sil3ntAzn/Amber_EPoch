@@ -26,7 +26,7 @@ const DEFAULT_NORMAL_CPS: float = 38.0
 var characters: Dictionary = {}
 var tokens: Dictionary = {
 	"player": "Scout",
-	"rival": "Kael",
+	"rival": "Vex",
 	"pip": "Pyroraptor",
 	"rival_pip": "Voltraptor",
 }
@@ -257,7 +257,9 @@ func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String)
 	_por_frame.visible = not is_narrator
 	_plate.visible = not is_narrator
 	_plate.position = Vector2(16.0 if is_narrator else 64.0, 152.0)
-	_plate_name.text = str(c.get("name", ""))
+	var raw_spk_name := str(c.get("name", ""))
+	var formatted_spk := GameState.format_story_text(raw_spk_name) if GameState != null else raw_spk_name
+	_plate_name.text = formatted_spk
 	_plate_name.add_theme_color_override("font_color", accent)
 	_plate_role.text = str(c.get("role", ""))
 	_plate_role.visible = not _plate_role.text.is_empty()
@@ -291,9 +293,14 @@ func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String)
 	return c
 
 func _substitute_tokens(raw: String) -> String:
+	if GameState != null:
+		tokens["player"] = GameState.get_player_display_name()
+		tokens["rival"] = GameState.get_rival_name()
 	var out := raw
 	for k in tokens.keys():
 		out = out.replace("{%s}" % k, str(tokens[k]))
+	if GameState != null:
+		out = GameState.format_story_text(out)
 	return out
 
 func _paginate_text(full_text: String, max_chars: int = 165) -> Array[String]:

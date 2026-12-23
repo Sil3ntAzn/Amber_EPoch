@@ -100,7 +100,7 @@ static func populate_zone(zone: OverworldZone2D) -> void:
 		"prism_shoreline":
 			_populate_fusion_zone(zone, "Prism Coral Atoll", "scout_male", "Coral Splicer Kai", "villager_lass", "Tide Explorer Lin", "nautilore", "finnyx", "seabird", "marsh_fireflies")
 		"helix_atoll":
-			_populate_fusion_zone(zone, "Verdant Hollow", "villager_botanist", "Canopy Botanist Sera", "scout_male", "Hollow Scout Dax", "cycylo", "microrapt", "pterosaur", "canopy_spores")
+			_populate_fusion_zone(zone, "Verdant Hollow", "villager_botanist", "Canopy Botanist Talia", "scout_male", "Hollow Scout Dax", "cycylo", "microrapt", "pterosaur", "canopy_spores")
 		"caldera_arch":
 			_populate_fusion_zone(zone, "Basalt Isles", "ruin_maniac", "Caldera Geologist Bram", "flint", "Forge Veteran Tor", "velorix", "ankylith", "pterosaur", "campfire_embers")
 		"glacier_vault":
@@ -136,13 +136,13 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 		"[mood=happy]Fresh Triassic ferns and Oran Sap sprouts drink straight from Fernhollow's clear emerald river!", 20.0)
 	_add_walker(zone, "FernhollowPlazaStroller", "Trial Guide Rowan", "trial_guide", Vector2(342.0, 176.0),
 		PackedVector2Array([Vector2(280.0, 176.0), Vector2(452.0, 176.0)]), "both", "Fernhollow",
-		"[mood=happy]Cross either timber footbridge to reach Prof. Von Valencius's Field Station and Warden Moss's North-Bank Arena!", 24.0)
+		"[mood=happy]Cross either timber footbridge to reach Prof. Von Valencius's Field Station and Warden Mirei's North-Bank Hydro-Volt Arena!", 24.0)
 	_add_walker(zone, "FernhollowBikeFan", "Cyclist Kori", "scout_male", Vector2(424.0, 412.0),
 		PackedVector2Array([Vector2(392.0, 412.0), Vector2(464.0, 412.0)]), "follower", "Fernhollow",
 		"[mood=happy]Master Cog's Basalt Wheelworks builds the fastest Paleo-Bikes in the Triassic Basin—just like Cerulean's legendary cycle shop!", 26.0)
 	_add_walker(zone, "FernhollowDojoChallenger", "Karateka Taroji", "flint", Vector2(574.0, 326.0),
 		PackedVector2Array([Vector2(552.0, 326.0), Vector2(616.0, 326.0)]), "crests", "Fernhollow",
-		"I sparred three rounds at Fernhollow Battle Dojo before crossing the river—perfect warmup for Warden Moss!", 22.0)
+		"I sparred three rounds at Fernhollow Battle Dojo before crossing the river—perfect warmup for Warden Mirei's Electric/Steel squad!", 22.0)
 
 	# Animated biome props: campfire overlook flames, swaying ferns & canopy spores
 	_add_prop(zone, "FernhollowOverlookFire", "campfire_embers", Vector2(616.0, 176.0), 1.05)
@@ -152,10 +152,10 @@ static func _populate_fernhollow(zone: OverworldZone2D) -> void:
 	_add_prop(zone, "FernhollowCanopySporesA", "canopy_spores", Vector2(376.0, 278.0))
 	_add_prop(zone, "FernhollowCanopySporesB", "canopy_spores", Vector2(540.0, 294.0))
 
-	_add_notice_board(zone, Vector2(448.0, 294.0), "Fernhollow", "Twin-Bank River Village & Canopy Crossroads",
+	_add_notice_board(zone, Vector2(448.0, 294.0), "Fernhollow", "Twin-Bank River Village & Hydro-Volt Hub",
 		"Press [Shift] to sprint or [Ctrl] to sneak quietly near wild tall grass!",
-		"Warden Moss's Arena sits across the emerald river on the North Bank—Fire and Flying moves cut cleanly through canopy defenses.",
-		"Fernhollow celebrates your Trial victory! Master Cog's Wheelworks salutes you!",
+		"Warden Mirei's Hydro-Volt Arena sits across the emerald river on the North Bank—Ground and Fire moves cut cleanly through her Electric/Steel circuit.",
+		"Fernhollow celebrates your Trial II victory! Master Cog's Wheelworks salutes you!",
 		"apex_trial_2_cleared",
 		PackedStringArray(["Von Valencius Field Station", "Med-Bay", "Battle Dojo", "Basalt Wheelworks", "Fernhollow Scout Lodge", "Twin River Bridges"]))
 	_add_sky_gliders(zone, "seabird", 2)
@@ -271,7 +271,7 @@ static func _populate_sparkcrag(zone: OverworldZone2D) -> void:
 		"Express delivery straight up Grand Boulevard! Watch your step—trainers pour in from Route 1 all day long!", 30.0)
 	_add_persona_walker(zone, "SparkcragSkylineKid", "Skyline Kid Leo", "youngster", Vector2(246.0, 356.0),
 		PackedVector2Array([Vector2(228.0, 356.0), Vector2(266.0, 356.0)]), "curious_kid", "Sparkcrag City", 24.0)
-	_add_persona_walker(zone, "SparkcragSplicerAnalyst", "Dr. Vance", "splicer_geek", Vector2(564.0, 326.0),
+	_add_persona_walker(zone, "SparkcragSplicerAnalyst", "Dr. Kellan", "splicer_geek", Vector2(564.0, 326.0),
 		PackedVector2Array([Vector2(546.0, 326.0), Vector2(598.0, 326.0)]), "splicer_researcher", "Sparkcrag City", 20.0)
 
 	# Obsidian Syndicate HQ Exterior Sentries flanking the towering Villain Headquarters Plaza!
@@ -310,7 +310,7 @@ static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
 	_add_walker(zone, "AmberlinkArcadeFan", "Arcade Ace Rico", "arcade_host", Vector2(182.0, 206.0),
 		PackedVector2Array([Vector2(142.0, 206.0), Vector2(218.0, 206.0)]), "follower", "Amberlink Hub",
 		"I just cleared Stage 4 inside The Amber Arcade on West Canal Island! Have you tried Amber Flip yet?", 28.0)
-	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Soren", "lab_assistant_m", Vector2(486.0, 276.0),
+	_add_walker(zone, "AmberlinkScientist", "Grid Analyst Darian", "lab_assistant_m", Vector2(486.0, 276.0),
 		PackedVector2Array([Vector2(456.0, 276.0), Vector2(536.0, 276.0)]), "both", "Amberlink Hub",
 		"Our Twin Canals cool the Central Conduit Fountain Core—it powers the entire Jurassic Skyrail network!", 22.0)
 	_add_walker(zone, "AmberlinkRanger", "Metro Ranger Kora", "scout_female", Vector2(416.0, 412.0),
@@ -339,13 +339,13 @@ static func _populate_amberlink_hub(zone: OverworldZone2D) -> void:
 
 static func _populate_ashcradle(zone: OverworldZone2D) -> void:
 	# Crescent Magma-Moat Volcanic Forge Town: West Terrace (x<=224), Central Forge Island (304..496, y=208..368), East Foundry (x>=576)!
-	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Kael", "flint", Vector2(652.0, 244.0),
+	_add_walker(zone, "AshcradleSmithHelper", "Forge Hand Gorin", "flint", Vector2(652.0, 244.0),
 		PackedVector2Array([Vector2(616.0, 244.0), Vector2(688.0, 244.0)]), "crests", "Ashcradle",
 		"Cross the East Magma Bridge to visit the Ember Smith—he forges fiery signature moves right beside the lava channels!", 23.0)
 	_add_walker(zone, "AshcradleSpringVisitor", "Hiker Nela", "scout_female", Vector2(168.0, 304.0),
 		PackedVector2Array([Vector2(142.0, 304.0), Vector2(204.0, 304.0)]), "follower", "Ashcradle",
 		"Our West Hot-Spring Terrace stays steamy and soothing right across the magma moat from the Forge Anvil!", 21.0)
-	_add_walker(zone, "AshcradleHotSpringElder", "Hot-Spring Elder Oren", "campfire_lorekeeper", Vector2(114.0, 324.0),
+	_add_walker(zone, "AshcradleHotSpringElder", "Hot-Spring Elder Halen", "campfire_lorekeeper", Vector2(114.0, 324.0),
 		PackedVector2Array([Vector2(104.0, 324.0), Vector2(142.0, 324.0)]), "crests", "Ashcradle",
 		"[mood=happy]Nothing eases volcanic-trail aches like Ashcradle's mineral hot-spring bath behind the Med-Bay—just like old Lavaridge!", 17.0)
 	_add_walker(zone, "AshcradleCalderaScout", "Volcano Scout Dara", "scout_male", Vector2(400.0, 232.0),
@@ -474,7 +474,7 @@ static func _populate_frosthearth(zone: OverworldZone2D) -> void:
 	_add_walker(zone, "FrosthearthMountaineerA", "Climber Astrid", "scout_female", Vector2(352.0, 256.0),
 		PackedVector2Array([Vector2(342.0, 256.0), Vector2(492.0, 256.0)]), "crests", "Frosthearth",
 		"Our curved snowy ring-road wraps right around the Alpine Bonfire—every Thermal Longhouse faces the warmth!", 23.0)
-	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Soren", "lab_assistant_m", Vector2(548.0, 296.0),
+	_add_walker(zone, "FrosthearthCouncilAide", "Envoy Callum", "lab_assistant_m", Vector2(548.0, 296.0),
 		PackedVector2Array([Vector2(534.0, 296.0), Vector2(598.0, 296.0), Vector2(598.0, 344.0)]), "follower", "Frosthearth",
 		"Earn the Glacier Crest up on the NE Ice Ridge and our lakeshore Council Outpost issues Obsidian Cliff Claws!", 22.0)
 	_add_lore_keeper(zone, "FrosthearthEraChronicler", "Chronicler Halka", "villager_elder_f", Vector2(494.0, 344.0),
@@ -550,7 +550,7 @@ static func _populate_cycad_spire(zone: OverworldZone2D) -> void:
 
 static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 	# Fortified Cliff-Citadel & Twin-Arena Sovereign Ridge!
-	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Vance", "rowan", Vector2(382.0, 286.0),
+	_add_walker(zone, "DrakeperchAceA", "Veteran Duelist Garrett", "rowan", Vector2(382.0, 286.0),
 		PackedVector2Array([Vector2(356.0, 286.0), Vector2(492.0, 286.0)]), "crests", "Drakeperch",
 		"Twin Sovereign Arenas crown Drakeperch's north battlement—walk beneath the Dragon Ribcage Arch to face them!", 26.0)
 	_add_walker(zone, "DrakeperchMarketAce", "Elite Scout Rhea", "odessa", Vector2(564.0, 336.0),
@@ -558,10 +558,10 @@ static func _populate_drakeperch(zone: OverworldZone2D) -> void:
 		"Stock Full Restores and Ultra Balls on the East Merchant Terrace before tackling Trial VIII or the Colosseum!", 25.0)
 	_add_lore_keeper(zone, "DrakeperchCretaceousSage", "Cliff Sage Toren", "campfire_lorekeeper", Vector2(432.0, 304.0),
 		"myth_cretaceous_comet", "Drakeperch")
-	_add_walker(zone, "DrakeperchDragonTamer", "Dragon Tamer Kaelen", "rowan", Vector2(432.0, 208.0),
+	_add_walker(zone, "DrakeperchDragonTamer", "Dragon Tamer Dorian", "rowan", Vector2(432.0, 208.0),
 		PackedVector2Array([Vector2(384.0, 208.0), Vector2(480.0, 208.0)]), "crests", "Drakeperch",
 		"Only dragon-blood aces pass beneath Drakeperch's Ribcage Arch with confidence—Warden Draka's Keep accepts no weak links!", 24.0)
-	_add_walker(zone, "DrakeperchColosseumFan", "Colosseum Fan Lyra", "scout_female", Vector2(624.0, 204.0),
+	_add_walker(zone, "DrakeperchColosseumFan", "Colosseum Fan Cleo", "scout_female", Vector2(624.0, 204.0),
 		PackedVector2Array([Vector2(584.0, 204.0), Vector2(664.0, 204.0)]), "follower", "Drakeperch",
 		"[mood=happy]The Apex Battle Colosseum on the east battlement hosts championship exhibitions all night long!", 25.0)
 	_add_dino(zone, "DrakeperchPlazaVelorix", "velorix", "Citadel Velorix", Vector2(284.0, 344.0), "sniff",

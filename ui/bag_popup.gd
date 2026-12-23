@@ -1180,7 +1180,7 @@ func _collect_items_for_pocket(pocket_idx: int) -> Array[Dictionary]:
 					"name": str(smeta.get("display_name", "Amber-Drive Sprocket")),
 					"qty": 1, "qty_str": "QUEST", "category": "KEY ITEM", "kind": "key_info",
 					"price": 0, "effect_short": "STORY ITEM",
-					"desc": str(smeta.get("desc", "Master Cog's precision amber-alloy drive gear recovered from Team Talon grunts on Route 1.")),
+					"desc": str(smeta.get("desc", "Master Cog's precision amber-alloy drive gear recovered from Obsidian Syndicate grunts on Route 1.")),
 					"tint": Color("#FFB84D"), "can_use": false, "can_give": false, "can_register": false,
 				})
 			if GameState != null and bool(GameState.get_flag("has_running_shoes", false)):

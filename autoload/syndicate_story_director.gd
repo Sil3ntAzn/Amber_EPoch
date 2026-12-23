@@ -474,7 +474,9 @@ func show_syndicate_dialogue(
 		return null
 
 	var cast := get_cast_asset_info(character_id)
-	var spk_name := str(cast.get("display_name", character_id.replace("_", " ").to_upper()))
+	var raw_spk_name := str(cast.get("display_name", character_id.replace("_", " ").to_upper()))
+	var spk_name := GameState.format_story_text(raw_spk_name) if GameState != null else raw_spk_name
+	var formatted_body := GameState.format_story_text(body_text) if GameState != null else body_text
 	var sub_tag := subtitle_override if not subtitle_override.is_empty() else str(cast.get("title_tag", "CHRONICLE"))
 	var accent := Color(str(cast.get("accent_color", "#F4A236")))
 	var portrait_tex: Texture2D = null
@@ -516,11 +518,11 @@ func show_syndicate_dialogue(
 		hb.add_child(bezel)
 
 		var tr := TextureRect.new()
-		tr.texture = portrait_tex
 		tr.custom_minimum_size = Vector2(30.0, 30.0)
 		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tr.texture = portrait_tex
 		bezel.add_child(tr)
 
 	var vb := VBoxContainer.new()
@@ -569,7 +571,7 @@ func show_syndicate_dialogue(
 
 	var body_lbl := Label.new()
 	body_lbl.name = "SyndicateDialogueBody"
-	body_lbl.text = body_text
+	body_lbl.text = formatted_body
 	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_lbl.max_lines_visible = 3
 	body_lbl.add_theme_font_override("font", fnt)

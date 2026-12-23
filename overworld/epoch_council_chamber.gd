@@ -60,7 +60,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"ai_profile": "petra_haze_baton",
 		"accent": Color(0.96, 0.72, 0.24),
 		"coat": Color(0.56, 0.42, 0.20),
-		"intro_line": "Haze strips away arrogance; Baton Pass builds an unbreakable wall. Show me your mastery!",
+		"intro_line": "You faced the Syndicate's Excavation Admin who shares my name—let me show you true Epoch Council bedrock! Haze strips arrogance; Baton Pass builds an unbreakable wall!",
 		"victory_line": "Bedrock shattered! Step onto the unlocked conduit pad to return to the Citadel plaza.",
 		"species": ["tricerock", "ankylith", "tyranitar", "spinosurge"],
 		"items": ["clear_amulet", "weakness_policy", "assault_vest", "leftovers"],

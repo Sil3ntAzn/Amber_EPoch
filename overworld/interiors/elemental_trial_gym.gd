@@ -39,7 +39,7 @@ const GYM_GAMEPLAY_SPECS: Dictionary = {
 				"id": "gym2_volt_tech_dax", "name": "Circuit Tech Dax", "role": "paleo_tech_guy",
 				"pos": Vector2(-118.0, 44.0), "facing": Vector2.RIGHT, "sight": 64.0, "prize": 680,
 				"roster": [{ "species_id": "magnemite", "level": 17 }, { "species_id": "pteravolt", "level": 18 }],
-				"intro": ["Welcome to Sparkcrag's Volt Circuit! Let's measure your squad's voltage resistance!"],
+				"intro": ["Welcome to Fernhollow's Hydro-Volt Circuit! Let's measure your squad's voltage resistance!"],
 				"defeat": ["Blown fuse! Tip from maintenance: flip WEST first, then EAST, then the CENTER fuse last!"],
 			},
 			{

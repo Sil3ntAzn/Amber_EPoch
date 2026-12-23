@@ -633,7 +633,7 @@
     },
     {
       "relic_id": "suppressor_plate",
-      "display_name": "Team Talon Suppressor Plate",
+      "display_name": "Syndicate Suppressor Plate",
       "category": "competitive",
       "source_type": "bp_exchange",
       "source_id": "battle_tower",
@@ -648,7 +648,7 @@
         "passive_stat:blocks_crits",
         "passive_stat:armored_form"
       ],
-      "desc": "Reversible Team Talon armor relic: Armored Form (+DEF/SP.DEF, crit immunity)."
+      "desc": "Reversible Obsidian Syndicate (Talon Unit) armor relic: Armored Form (+DEF/SP.DEF, crit immunity)."
     },
     {
       "relic_id": "amber_heart",

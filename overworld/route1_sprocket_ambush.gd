@@ -41,12 +41,12 @@ var _chevron_bob_t: float = 0.0
 
 const AMBUSH_LINES: Array[Dictionary] = [
 	{
-		"speaker": "Team Talon Grunt A",
+		"speaker": "Syndicate Grunt A",
 		"accent": Color("#FF8E3C"),
 		"text": "Heh, easy score! Master Cog's AMBER-DRIVE SPROCKET is ours—Admin Korr's gonna love this.",
 	},
 	{
-		"speaker": "Team Talon Grunt B",
+		"speaker": "Syndicate Grunt B",
 		"accent": Color("#FFB84D"),
 		"text": "Wait—who's the kid?! You didn't see anything! Let's shut 'em up before they run back to Basalt Haven!",
 	},
@@ -214,7 +214,7 @@ func build_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID,
-		"trainer_name": "Team Talon Grunts",
+		"trainer_name": "Obsidian Syndicate Grunts",
 		"boss_id": "syndicate_grunt",
 		"ai_archetype": "aggressive",
 		"party_roster": [m1, m2],
@@ -295,7 +295,7 @@ func _display_current_line() -> void:
 	if _line_idx < 0 or _line_idx >= AMBUSH_LINES.size() or not is_instance_valid(_body_lbl):
 		return
 	var entry: Dictionary = AMBUSH_LINES[_line_idx]
-	_speaker_lbl.text = str(entry.get("speaker", "TEAM TALON GRUNT")).to_upper()
+	_speaker_lbl.text = str(entry.get("speaker", "SYNDICATE GRUNT")).to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FF8E3C")) as Color)
 	var txt := str(entry.get("text", ""))
 	_body_lbl.text = txt

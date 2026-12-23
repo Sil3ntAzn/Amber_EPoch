@@ -34,15 +34,15 @@
       "trainer": "res://assets/characters/main_characters/trainers/rowan.png"
     },
     "vesper": {
-      "name": "Dr. Vesper",
-      "role": "Team Talon Director",
+      "name": "Director Vespera",
+      "role": "Obsidian Syndicate Director",
       "walk_sheet": "res://assets/characters/main_characters/overworld/vesper_walk.png",
       "portrait": "res://assets/portraits/vesper.png",
       "trainer": "res://assets/characters/main_characters/trainers/vesper.png"
     },
     "talon_grunt": {
-      "name": "Team Talon Grunt",
-      "role": "Team Talon",
+      "name": "Syndicate Grunt",
+      "role": "Obsidian Syndicate (Talon Unit)",
       "walk_sheet": "res://assets/characters/main_characters/overworld/talon_grunt_walk.png",
       "portrait": "res://assets/portraits/talon_grunt.png",
       "trainer": "res://assets/characters/main_characters/trainers/talon_grunt.png"

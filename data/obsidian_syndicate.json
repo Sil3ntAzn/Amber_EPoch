@@ -282,7 +282,7 @@
   "cast_assets": {
     "director_kael": {
       "display_name": "DIRECTOR KAEL",
-      "title_tag": "OBSIDIAN SYNDICATE DIRECTOR",
+      "title_tag": "SYNDICATE REGIONAL DIRECTOR",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/hale_walk.png",
       "portrait": "res://assets/portraits/hale.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/hale.png",
@@ -341,18 +341,18 @@
       "accent_color": "#FF9838"
     },
     "ashcradle_warden": {
-      "display_name": "ASHCRADLE WARDEN",
-      "title_tag": "CALDERA FORGE WARDEN",
+      "display_name": "WARDEN GARRICK",
+      "title_tag": "TRIAL III · CALDERA FORGE WARDEN",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/flint_walk.png",
       "portrait": "res://assets/portraits/flint.png",
       "accent_color": "#FF6438"
     },
     "fernhollow_warden": {
-      "display_name": "FERNHOLLOW WARDEN",
-      "title_tag": "ANCIENT CANOPY WARDEN",
-      "overworld_sheet": "res://assets/characters/main_characters/overworld/ezra_walk.png",
-      "portrait": "res://assets/portraits/ezra.png",
-      "accent_color": "#64E882"
+      "display_name": "WARDEN MIREI",
+      "title_tag": "TRIAL II · HYDRO-VOLT WARDEN",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/marla_walk.png",
+      "portrait": "res://assets/portraits/marla.png",
+      "accent_color": "#F8E03C"
     },
     "archivist_orin": {
       "display_name": "ARCHIVIST ORIN",
@@ -529,8 +529,8 @@
       ],
       "pre_battle": [
         { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
-        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Supreme Director Vespera built Project K-Pg to freeze the amber—and my Rift-Capacitor feeds the heart of her Spire." },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. Vespera and I intend to lock it in eternal resonance—one forced Accord, one true Apex awakening!" },
         { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
       ],
       "battle_quips": {
@@ -593,7 +593,7 @@
       "banner_title": "OBSIDIAN SYNDICATE — ASHCRADLE",
       "banner_subtitle": "DIRECTOR KAEL'S RIFT-CAPACITOR REVEALED",
       "intro_dialogue": [
-        { "speaker": "director_kael", "text": "Observe this hologram: the Rift-Capacitor. With geothermal magma and Geyserwind's storm currents, I will force a true Accord Awakening." },
+        { "speaker": "director_kael", "text": "Observe this hologram: the Rift-Capacitor. With Ashcradle's magma and Geyserwind's storm currents, I will feed Supreme Director Vespera's Project K-Pg and force a true Accord Awakening." },
         { "speaker": "director_kael", "text": "The old Wardens let the Mesozoic flame dwindle. Admin Petra—stall our persistent young challenger while I secure Worldhearth." },
         { "speaker": "admin_petra", "text": "Gladly, Director! Let's see how you handle my revived Fossil squad on molten ground!" }
       ],
@@ -641,8 +641,8 @@
       "banner_subtitle": "WORLDHEARTH SAVED · SKY BREACH DETECTED",
       "kael_intro_dialogue": [
         { "speaker": "DIRECTOR KAEL", "text": "So. Petra failed at the Foundry. Voss failed at the bridge. Even the Wardens came crawling out of their shrines." },
-        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Every generation, the amber dims and the old world slips into museum glass." },
-        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!" },
+        { "speaker": "DIRECTOR KAEL", "text": "Look around you! The Kindle Isles are cooling. Supreme Director Vespera built Project K-Pg to freeze the amber—and my Rift-Capacitor feeds the heart of her Spire." },
+        { "speaker": "DIRECTOR KAEL", "text": "Professor Von Valencius wants to catalog the Mesozoic. Vespera and I intend to lock it in eternal resonance—one forced Accord, one true Apex awakening!" },
         { "speaker": "DIRECTOR KAEL", "text": "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!" }
       ],
       "phase2_destabilize_dialogue": [

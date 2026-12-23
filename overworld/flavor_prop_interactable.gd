@@ -183,7 +183,7 @@ static func get_story_tv_bulletin() -> String:
 	if bool(GameState.get_flag(GameState.StoryFlags.PROJECT_KPG_STOPPED, false)):
 		return "BREAKING NEWS: Project K-Pg's sky-rift has stabilized! Trainers are now marching toward the Epoch Citadel!" + weather_tag
 	if GameState.get_current_story_act() >= 3:
-		return "EMERGENCY BROADCAST: Team Talon conduits are surging near Stormcrest Highlands — stay alert, trainers!" + weather_tag
+		return "EMERGENCY BROADCAST: Obsidian Syndicate conduits are surging near Stormcrest Highlands — stay alert, trainers!" + weather_tag
 	if GameState.get_current_story_act() >= 2 or GameState.cleared_apex_trials.size() >= 2:
 		return "ISLE NETWORK NEWS: Researchers in Canopy Basin report unusual amber-resonance spikes along the Jurassic skybridges." + weather_tag
 	if GameState.cleared_apex_trials.size() >= 1:
@@ -249,7 +249,7 @@ func resolve_next_line() -> String:
 			return ln
 		"display_bike":
 			if PaleoBikeQuest.is_display_bike_stolen():
-				return "The display dais is completely empty—only fresh skid marks from Team Talon's getaway!"
+				return "The display dais is completely empty—only fresh skid marks from the Obsidian Syndicate's getaway!"
 			var ln := DISPLAY_BIKE_BLURBS[_cycle_idx % DISPLAY_BIKE_BLURBS.size()]
 			_cycle_idx += 1
 			return ln

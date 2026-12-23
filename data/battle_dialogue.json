@@ -131,14 +131,14 @@
       ]
     },
     "team_talon_grunt": {
-      "label": "Team Talon Grunt",
+      "label": "Obsidian Syndicate Grunt",
       "pre_battle": [
-        "[mood=angry]Halt! Team Talon claims every amber conduit on this trail—hand over your specimens!",
-        "[mood=angry]Boss Vespera ordered zero witnesses near the siphon ridge! Prepare to be flattened!"
+        "[mood=angry]Halt! The Obsidian Syndicate claims every amber conduit on this trail—hand over your specimens!",
+        "[mood=angry]Director Vespera ordered zero witnesses near the siphon ridge! Prepare to be flattened!"
       ],
-      "in_battle_defeat": "[mood=surprised]Ack! My Talon-issue gear shorted out! Don't tell the Commander I lost to a Basin rookie!",
+      "in_battle_defeat": "[mood=surprised]Ack! My Syndicate Talon-issue gear shorted out! Don't tell the Director I lost to a Basin rookie!",
       "post_battle": [
-        "[mood=angry]Grr... fine, pass through! Wait till Team Talon activates the Tri-Core siphon—then we'll see who's laughing!",
+        "[mood=angry]Grr... fine, pass through! Wait till the Obsidian Syndicate activates the Tri-Core siphon—then we'll see who's laughing!",
         "[mood=surprised]Okay, okay, I'm packing up the drill! Nobody told me local kids raised monsters this tough..."
       ]
     }
@@ -170,7 +170,7 @@
       "archetype": "team_talon_grunt",
       "speaker": "Syndicate Grunt Rex",
       "pre_battle": [
-        "Hey, nosey kid! The Obsidian Syndicate's Team Talon crew is surveying this amber outcrop—beat it or battle!"
+        "Hey, nosey kid! The Obsidian Syndicate's Talon Unit is surveying this amber outcrop—beat it or battle!"
       ],
       "in_battle_defeat": "Tch! My report to Sparkcrag HQ is gonna look awful after that thrashing!",
       "post_battle": [

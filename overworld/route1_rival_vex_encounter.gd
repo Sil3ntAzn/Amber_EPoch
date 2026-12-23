@@ -84,7 +84,8 @@ func is_encounter_active() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return "Talk to Rival Vex"
+	var rname := GameState.get_rival_name() if GameState != null else "Vex"
+	return "Talk to Rival %s" % rname
 
 
 func _ready() -> void:

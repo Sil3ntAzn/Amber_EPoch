@@ -154,6 +154,9 @@ func is_walkup_trigger_active() -> bool:
 		"basalt_departure_battle":
 			if not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
 				return false
+			# Skip redundant Lv. 5 town ambush if Rival Battle #1 was already fought inside Von Valencius's Lab!
+			if bool(GameState.get_flag(StoryFlags.DEFEATED_VEX_R1, false)) or GameState.is_trainer_defeated("rival_vex_lab_first"):
+				return false
 			if bool(GameState.get_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false)):
 				return false
 			if GameState.is_trainer_defeated(TRAINER_ID_BASALT_DEPARTURE):
@@ -199,7 +202,8 @@ func should_show_alert_cue() -> bool:
 
 
 func get_interact_prompt() -> String:
-	return "Talk to Rival Vex"
+	var rname := GameState.get_rival_name() if GameState != null else "Vex"
+	return "Talk to Rival %s" % rname
 
 
 func refresh_spawn_state() -> void:

@@ -1492,6 +1492,202 @@ func _run_all() -> void:
 	z_v34.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 15. STORY CONSISTENCY, CUSTOM RIVAL NAMING & 12-TOWN PROC QC (v1.6.35)
+	# ------------------------------------------------------------------
+	# 15a. Early-Game Rival Pacing Guard — no redundant Lv. 5 town ambush after Lab Rival Battle #1
+	GameState.set_flag(StoryFlags.HAS_STARTER, true, false)
+	GameState.set_flag(StoryFlags.DEFEATED_VEX_R1, true, false)
+	GameState.set_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, false, false)
+	var bh_v35 := (load("res://scenes/overworld/basalt_haven.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(bh_v35)
+	await _wait_frames(5)
+	var dep_v35: RivalVexOverworldEncounter = null
+	for rn in get_tree().get_nodes_in_group("rival_vex_encounters"):
+		if rn is RivalVexOverworldEncounter and (rn as RivalVexOverworldEncounter).encounter_mode == "basalt_departure_battle":
+			dep_v35 = rn as RivalVexOverworldEncounter
+			break
+	var skipped_after_lab := dep_v35 != null and not dep_v35.is_walkup_trigger_active()
+	GameState.set_flag(StoryFlags.DEFEATED_VEX_R1, false, false)
+	GameState.defeated_trainers.erase("rival_vex_lab_first")
+	GameState.defeated_trainers.erase(RivalVexOverworldEncounter.TRAINER_ID_BASALT_DEPARTURE)
+	var fallback_if_lab_skipped := dep_v35 != null and dep_v35.is_walkup_trigger_active()
+	_check(skipped_after_lab and fallback_if_lab_skipped, "Basalt Haven Rival departure ambush skips after Lab Battle #1 and remains fallback if skipped")
+	GameState.set_flag(StoryFlags.DEFEATED_VEX_R1, true, false)
+	bh_v35.queue_free()
+	await _wait_frames(3)
+
+	# 15b. Custom Rival Name Propagation across SyndicateStoryDirector, AmberDialogueBox & Interact Prompts
+	var prev_rival_name := GameState.get_rival_name()
+	GameState.set_rival_name("Silver")
+	var syn_panel := SyndicateStoryDirector.show_syndicate_dialogue("vex", "Rival Vex won't lose to Syndicate grunts!", "", true)
+	await _wait_frames(3)
+	var syn_spk := (syn_panel.find_child("SyndicateSpeakerLabel", true, false) as Label).text if is_instance_valid(syn_panel) else ""
+	var syn_body := (syn_panel.find_child("SyndicateDialogueBody", true, false) as Label).text if is_instance_valid(syn_panel) else ""
+	_check(syn_spk == "RIVAL SILVER" and syn_body.contains("Rival Silver"), "SyndicateStoryDirector formats custom Rival name in speaker & body (spk='%s')" % syn_spk)
+	SyndicateStoryDirector.dismiss_syndicate_dialogue()
+
+	var amb_dlg := AmberDialogueBox.new()
+	add_child(amb_dlg)
+	await _wait_frames(2)
+	var sub_txt := amb_dlg._substitute_tokens("{rival} met Vex at Sparkcrag.")
+	_check(sub_txt == "Silver met Silver at Sparkcrag.", "AmberDialogueBox syncs {rival} & Vex tokens dynamically to custom Rival name ('%s')" % sub_txt)
+	amb_dlg.queue_free()
+
+	var p_rv := RivalVexOverworldEncounter.new()
+	var p_r1 := Route1RivalVexEncounter.new()
+	_check(p_rv.get_interact_prompt() == "Talk to Rival Silver" and p_r1.get_interact_prompt() == "Talk to Rival Silver", "Rival overworld interact prompts display custom Rival name")
+	p_rv.free()
+	p_r1.free()
+
+	# 15c. Canonical Warden Mirei (Trial #2 Fernhollow) + Ochre Basin (Prof. Ginkgo & Warden Taro) + Live-GPU Captures
+	_check(str(GameState.APEX_TRIALS[1].get("warden_name", "")) == "Warden Mirei" and str(GameState.APEX_TRIALS[1].get("location", "")) == "Fernhollow", "GameState.APEX_TRIALS[1] aligns Warden Mirei with Fernhollow")
+	var gy_json: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/gyms_elite4_champion.json")) as Dictionary
+	var gy_e4: Array = gy_json.get("elite_four", []) as Array
+	_check(gy_e4.size() == 4 and str((gy_e4[0] as Dictionary).get("name", "")) == "Councilor Kaelen" and str((gy_e4[3] as Dictionary).get("name", "")) == "Councilor Petra", "gyms_elite4_champion.json matches canonical 8 Wardens & 4 Epoch Councilors")
+
+	# Ochre Basin live-GPU capture: Prof. Ginkgo + Warden Taro (Act 1 state)
+	GameState.cleared_apex_trials = []
+	GameState.is_prime_sovereign = false
+	GameState.set_flag("cleared_trial_01_taro", false, false)
+	GameState.set_flag(StoryFlags.PROJECT_KPG_STOPPED, false, false)
+	GameState.set_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false, false)
+	GameState.set_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false, false)
+	var ob_v35 := (load("res://scenes/overworld/ochrebasin.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(ob_v35)
+	await _wait_frames(8)
+	var ob_ginkgo := ob_v35.ysort_entities.get_node_or_null("StoryNPC_ProfGinkgoOchre") as DynamicLoreNPC
+	var ob_taro := ob_v35.ysort_entities.get_node_or_null("StoryNPC_WardenTaroOchre") as DynamicLoreNPC
+	_check(ob_ginkgo != null and ob_taro != null, "Ochre Basin mounts Prof. Ginkgo (Kindle Museum Mentor) & Warden Taro exterior story NPCs")
+	if ob_ginkgo != null:
+		ob_v35.player.global_position = ob_ginkgo.global_position + Vector2(0.0, 22.0)
+		ob_v35.player.set_facing(Vector2.UP)
+		await _wait_frames(5)
+		ob_ginkgo.interact(ob_v35.player)
+		ob_ginkgo._finish_current_line_instantly()
+		await _wait_frames(6)
+		await _capture_png("v1635_01_ochrebasin_ginkgo_taro.png")
+		ob_ginkgo._close_dialogue(false)
+	if ob_taro != null:
+		ob_taro.interact(ob_v35.player)
+		ob_taro._finish_current_line_instantly()
+		await _wait_frames(3)
+		var taro_txt := ob_taro._text_lbl.text if is_instance_valid(ob_taro._text_lbl) else ""
+		_check(taro_txt.contains("Rival Silver"), "DynamicLoreNPC formats 'Rival Vex' to custom Rival name 'Rival Silver' in live dialogue ('%s')" % taro_txt)
+		ob_taro._close_dialogue(false)
+	ob_v35.queue_free()
+	await _wait_frames(4)
+
+	# Fernhollow live-GPU capture: Warden Mirei Arena signage + Warden Mirei & Admin Petra
+	var fh_v35 := (load("res://scenes/overworld/fernhollow.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(fh_v35)
+	await _wait_frames(8)
+	var fh_arena := fh_v35.ysort_entities.get_node_or_null("Trial02MossArena") as OverworldBuilding
+	var fh_mirei := fh_v35.ysort_entities.get_node_or_null("StoryNPC_WardenMireiFernhollow") as DynamicLoreNPC
+	var fh_petra := fh_v35.ysort_entities.get_node_or_null("StoryNPC_AdminPetraFernhollow") as DynamicLoreNPC
+	_check(
+		fh_v35.subtitle.contains("Warden Mirei")
+		and not fh_v35.subtitle.contains("Warden Moss")
+		and fh_arena != null and fh_arena.building_title.contains("WARDEN MIREI")
+		and fh_mirei != null and fh_petra != null,
+		"Fernhollow aligns Gym #2 signage with Warden Mirei and mounts Warden Mirei + Admin Petra"
+	)
+	if fh_mirei != null:
+		fh_v35.player.global_position = fh_mirei.global_position + Vector2(-24.0, 0.0)
+		fh_v35.player.set_facing(Vector2.RIGHT)
+		await _wait_frames(5)
+		fh_mirei.interact(fh_v35.player)
+		fh_mirei._finish_current_line_instantly()
+		await _wait_frames(6)
+		await _capture_png("v1635_02_fernhollow_mirei_petra.png")
+		fh_mirei._close_dialogue(false)
+	fh_v35.queue_free()
+	await _wait_frames(4)
+
+	# 15d. Remaining Main-Path Town Cast & Zero Colliding Pedestrian Names
+	var ash_v35 := (load("res://scenes/overworld/ashcradle.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(ash_v35)
+	await _wait_frames(5)
+	var ash_has_kael_collision := false
+	for an in ash_v35.ysort_entities.get_children():
+		if an.get("npc_name") != null and str(an.get("npc_name")) == "Forge Hand Kael":
+			ash_has_kael_collision = true
+	_check(
+		ash_v35.ysort_entities.get_node_or_null("StoryNPC_AureliusAshcradle") != null
+		and ash_v35.ysort_entities.get_node_or_null("StoryNPC_AdminKorrAshcradle") != null
+		and not ash_has_kael_collision,
+		"Ashcradle mounts Aurelius + Admin Korr and eliminates 'Forge Hand Kael' name collision"
+	)
+	ash_v35.queue_free()
+	await _wait_frames(3)
+
+	var bog_v35 := (load("res://scenes/overworld/bogstilt.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(bog_v35)
+	await _wait_frames(5)
+	_check(bog_v35.ysort_entities.get_node_or_null("StoryNPC_ValenciusBogstilt") != null, "Bogstilt mounts Prof. Von Valencius Act 2 confession")
+	bog_v35.queue_free()
+	await _wait_frames(3)
+
+	var tg_v35 := (load("res://scenes/overworld/tideglass_cove.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(tg_v35)
+	await _wait_frames(5)
+	_check(tg_v35.ysort_entities.get_node_or_null("StoryNPC_VesperaIncognitoTideglass") != null, "Tideglass Cove mounts Stranger in Obsidian (Vespera Incognito #2)")
+	tg_v35.queue_free()
+	await _wait_frames(3)
+
+	var cyc_v35 := (load("res://scenes/overworld/cycad_spire.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(cyc_v35)
+	await _wait_frames(5)
+	_check(
+		cyc_v35.ysort_entities.get_node_or_null("StoryNPC_WardenOrinCycad") != null
+		and cyc_v35.ysort_entities.get_node_or_null("StoryNPC_AdminVossCycad") != null,
+		"Cycad Spire mounts Warden Orin (cousin of Archivist Orin) & Admin Voss"
+	)
+	cyc_v35.queue_free()
+	await _wait_frames(3)
+
+	# 15e. Frosthearth Unmissable Act 2 Vespera Identity & Frozen Rival Partner Plot Twist (live-GPU capture!)
+	GameState.cleared_apex_trials = ["trial_01_taro", "trial_02_mirei", "trial_03_garrick"]
+	GameState.set_flag(StoryFlags.ACT1_IGNITION_FOSSIL_RESOLVED, false, false)
+	GameState.set_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false, false)
+	GameState.set_flag(GameState.get_cutscene_played_flag_key(StoryFlags.ACT2_VESPERA_REVEAL_SEEN), false, false)
+	var fr_v35 := (load("res://scenes/overworld/frosthearth.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(fr_v35)
+	await _wait_frames(6)
+	var fr_sera := fr_v35.ysort_entities.get_node_or_null("StoryNPC_AdminSeraFrosthearth") as DynamicLoreNPC
+	var fr_twist := fr_v35.ysort_entities.get_node_or_null("StoryTrigger_Act2VesperaTwistFrosthearth") as SyndicateEventTrigger
+	var twist_ready := fr_twist != null and fr_twist.are_requirements_met()
+	_check(fr_sera != null and twist_ready, "Frosthearth mounts Admin Sera & unmissable Act 2 Vespera Twist trigger (fires with 3+ Trials!)")
+	if fr_twist != null and twist_ready:
+		fr_twist.trigger_event(fr_v35.player)
+		await _wait_frames(4)
+		# Advance to line 1 (Rival's reaction line!) to verify custom name 'RIVAL SILVER' + portrait!
+		fr_twist.advance_dialogue()
+		fr_twist._finish_current_line_instantly()
+		await _wait_frames(6)
+		var tw_spk := fr_twist._speaker_lbl.text if is_instance_valid(fr_twist._speaker_lbl) else ""
+		var tw_por_ok := is_instance_valid(fr_twist._portrait_rect) and fr_twist._portrait_rect.texture != null
+		_check(tw_spk == "RIVAL SILVER" and tw_por_ok, "Act 2 Vespera Twist formats speaker to custom Rival name 'RIVAL SILVER' while preserving portrait (spk='%s')" % tw_spk)
+		await _capture_png("v1635_03_frosthearth_act2_vespera_twist.png")
+		fr_twist._close_comms_overlay()
+		fr_v35.player.set_movement_locked(false)
+	fr_v35.queue_free()
+	await _wait_frames(4)
+
+	# 15f. Rimwatch Camp 8-Emblem Warden Send-Off (Taro + Draka)
+	GameState.cleared_apex_trials = ["trial_01_taro", "trial_02_mirei", "trial_03_garrick", "trial_04_soren", "trial_05_yara", "trial_06_cael", "trial_07_orin", "trial_08_draka"]
+	var rw_v35 := (load("res://scenes/overworld/rimwatch_camp.tscn") as PackedScene).instantiate() as OverworldZone2D
+	add_child(rw_v35)
+	await _wait_frames(5)
+	_check(
+		rw_v35.ysort_entities.get_node_or_null("StoryNPC_WardenTaroSendoff") != null
+		and rw_v35.ysort_entities.get_node_or_null("StoryNPC_WardenDrakaSendoff") != null,
+		"Rimwatch Camp spawns 8-Emblem Warden Send-Off (Warden Taro & Warden Draka)"
+	)
+	rw_v35.queue_free()
+	GameState.set_rival_name(prev_rival_name)
+	await _wait_frames(3)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

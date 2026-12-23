@@ -416,7 +416,7 @@ const RELICS: Dictionary = {
 		"desc": "Allows switching out even against Shadow Tag, Arena Trap, or Mean Look.",
 	},
 	"suppressor_plate": {
-		"name": "Team Talon Suppressor Plate",
+		"name": "Syndicate Suppressor Plate",
 		"paleo_alias": "Suppressor Plate",
 		"category": "defense",
 		"armored_form": true,
@@ -424,7 +424,7 @@ const RELICS: Dictionary = {
 		"blocks_crits": true,
 		"callout": "ARMORED PLATE!",
 		"color": Color(0.86, 0.30, 0.34),
-		"desc": "Reversible Team Talon armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, crit immunity).",
+		"desc": "Reversible Obsidian Syndicate (Talon Unit) armor relic: transforms holder into ARMORED form (+DEF/+SP.DEF, crit immunity).",
 	},
 
 	# --- Primal, Origin & Mega Legendary Relics ---

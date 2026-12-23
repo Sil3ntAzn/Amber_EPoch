@@ -32,7 +32,7 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 @export_group("Act-Reactive & Flag-Override Dialogue")
 @export var dialogue_by_act: Dictionary = {
 	1: ["Welcome to the Triassic Basin! Professor Von Valencius is tracking conduit ripples near Sparkcrag."],
-	2: ["Did you hear? Team Talon locked down the Jurassic Canopy Hub—watch your footing out there!"],
+	2: ["Did you hear? The Obsidian Syndicate locked down the Jurassic Canopy Hub—watch your footing out there!"],
 	3: ["Storm-glass alarms are blaring toward the K-Pg Crater. All Eight Apex Trials have led to this moment!"],
 	4: ["The skies are clear again! Trainers from across the Basin are testing their teams at the Epoch Citadel."],
 }
@@ -42,7 +42,7 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 	"tricore_splicer_unlocked": ["Incredible—Professor Von Valencius stabilized the Tri-Core Protocol! Now you can splice 3-part Sovereigns at any Fuse Crucible."],
 	"is_prime_sovereign": ["Prime Sovereign! Everyone in town saw your Hall of Epochs victory broadcast across the holo-grid!"],
 	"project_kpg_stopped": ["You actually stopped Project K-Pg and shattered Vespera's Tri-Core Chimera! The amber conduits are humming peacefully again."],
-	"act2_tricore_log_found": ["Wait—you decrypted those Team Talon logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
+	"act2_tricore_log_found": ["Wait—you decrypted those Obsidian Syndicate logs? Vespera isn't just awakening the 3 Legendary Fossils... she's forcing a forbidden Tri-Core Splice!"],
 }
 @export var flag_priority_order: PackedStringArray = PackedStringArray([
 	"tricore_splicer_unlocked",
@@ -61,7 +61,7 @@ const INPUT_LOCKOUT_SEC: float = ADVANCE_DEBOUNCE_SEC
 const MAJOR_OR_FIXED_NPC_SUBSTRINGS: Array = [
 	"valencius", "professor", "aurelius", "vespera", "warden", "champion",
 	"councilor", "inspector", "herald", "cynthia", "syndicate", "stranger",
-	"archivist", "workshop", "director", "superboss",
+	"archivist", "workshop", "director", "superboss", "admin",
 ]
 const MAJOR_OR_FIXED_NPC_TOKENS: Array = [
 	"vex", "rival", "sera", "korr", "taro", "mirei", "garrick", "soren",
@@ -557,6 +557,9 @@ func _show_current_line() -> void:
 	_active_voice_pitch = CharacterArchetypeRegistry.get_voice_blip_pitch(_active_archetype_id)
 	_active_parsed_line = CharacterArchetypeRegistry.parse_mood_tags(line_txt)
 	var clean_txt := str(_active_parsed_line.get("clean_text", line_txt))
+	if GameState != null:
+		line_speaker = GameState.format_story_text(line_speaker)
+		clean_txt = GameState.format_story_text(clean_txt)
 	_last_blip_char = -1
 
 	if is_instance_valid(_speaker_lbl):
