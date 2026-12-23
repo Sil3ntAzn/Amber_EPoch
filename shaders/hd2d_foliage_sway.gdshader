@@ -48,17 +48,18 @@ void fragment() {
 	}
 
 	// Foreground Canopy Occlusion Dither-Fade:
-	// Camera looks north (-Z) from south (+Z), so trees strictly south of focus_world_pos
-	// inside the camera-to-player sightline smoothly dither-fade to keep player & '!' alerts clear!
+	// Camera looks north (-Z) from south (+Z) at ~35 deg pitch, so trees & trunks south of
+	// focus_world_pos project up to ~5.6m north on screen. Smoothly dither-fade a crisp sightline
+	// window whenever the player walks behind ANY tree trunk or canopy!
 	if (focus_world_pos.y > -100.0 && occlude_fade_strength > 0.01) {
 		float dz = v_world_pos.z - focus_world_pos.z;
-		if (dz > 0.35 && dz < 3.6) {
+		if (dz > 0.04 && dz < 6.0) {
 			float dx = abs(v_world_pos.x - focus_world_pos.x);
-			float cone_w = mix(1.05, 1.55, clamp(dz / 3.6, 0.0, 1.0));
-			float horiz_f = 1.0 - smoothstep(cone_w * 0.38, cone_w, dx);
-			float depth_f = smoothstep(0.35, 1.05, dz) * (1.0 - smoothstep(2.45, 3.6, dz));
-			float fade = horiz_f * depth_f * occlude_fade_strength;
-			if (fade > 0.06 && bayer4x4(FRAGCOORD.xy * 0.5) < fade) {
+			float cone_w = mix(1.22, 1.95, clamp(dz / 5.6, 0.0, 1.0));
+			float horiz_f = 1.0 - smoothstep(cone_w * 0.44, cone_w, dx);
+			float depth_f = smoothstep(0.04, 0.45, dz) * (1.0 - smoothstep(4.2, 6.0, dz));
+			float fade = clamp(horiz_f * depth_f * max(occlude_fade_strength, 0.92), 0.0, 0.94);
+			if (fade > 0.05 && bayer4x4(FRAGCOORD.xy * 0.5) < fade) {
 				discard;
 			}
 		}

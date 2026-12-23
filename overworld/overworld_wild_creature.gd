@@ -324,32 +324,42 @@ func _physics_process(delta: float) -> void:
 	var player_node := _find_overworld_player()
 	var player_locked := player_node != null and ("movement_locked" in player_node) and bool(player_node.get("movement_locked"))
 	var player_sneaking := player_node != null and ("is_sneaking" in player_node) and bool(player_node.get("is_sneaking"))
+	var player_running := player_node != null and ("is_running" in player_node) and bool(player_node.get("is_running"))
+	var player_biking := player_node != null and ("is_riding_bike" in player_node) and bool(player_node.get("is_riding_bike"))
+	var player_fast_moving := false
+	if player_node != null and (player_running or player_biking):
+		var pvel: Variant = player_node.get("velocity")
+		player_fast_moving = (pvel is Vector2 and (pvel as Vector2).length() > 16.0)
 	var desired_vel := Vector2.ZERO
 	var now_alert := false
 
 	if player_node != null and not player_locked:
 		var to_player: Vector2 = player_node.global_position - global_position
 		var dist: float = to_player.length()
-		var detect_mult: float = 0.45 if player_sneaking else 1.0
+		# Calm overworld wild AI: creatures wander peacefully unless the player RUNS/BIKES past nearby
+		# OR walks right up close (< 24px standard, < 30px Alpha; sneaking lets you slip past calmly).
+		var run_trigger_dist: float = 48.0 if is_alpha else 44.0
+		var close_trigger_dist: float = 30.0 if is_alpha else 24.0
+		var provoked: bool = (player_fast_moving and dist < run_trigger_dist) or ((not player_sneaking) and dist < close_trigger_dist)
 		if is_repelled_by_player():
 			# Repel active & creature is lower level than lead: actively hop away / never ambush!
-			if dist < 64.0 and dist > 2.0:
+			if dist < 56.0 and dist > 2.0:
 				desired_vel = (-to_player.normalized()) * 30.0
 		else:
 			match ai_temperament:
 				TEMPERAMENT_CURIOUS:
-					if dist < (74.0 * detect_mult) and dist > 6.0:
+					if provoked and dist > 6.0:
 						now_alert = true
 						desired_vel = to_player.normalized() * 24.0
 				TEMPERAMENT_TIMID:
-					# Sneaking prevents timid creatures from spooking!
-					if (not player_sneaking) and dist < 58.0 and dist > 2.0:
+					# Sneaking prevents timid creatures from spooking; walking calmly at a distance won't scatter them!
+					if provoked and dist > 2.0:
 						now_alert = false
 						desired_vel = (-to_player.normalized()) * 32.0
 				TEMPERAMENT_TERRITORIAL:
-					if dist < (82.0 * detect_mult) and dist > 4.0:
+					if provoked and dist > 4.0:
 						now_alert = true
-						desired_vel = to_player.normalized() * (42.0 if is_alpha else 38.0)
+						desired_vel = to_player.normalized() * (40.0 if is_alpha else 34.0)
 
 	if now_alert and not is_alerted:
 		_alert_timer = 1.6

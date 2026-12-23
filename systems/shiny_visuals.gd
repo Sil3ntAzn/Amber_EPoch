@@ -31,6 +31,7 @@ const SIGNATURE_SHINY_PALETTES: Dictionary = {
 	"cycylo": { "hue_shift": -0.24, "sat_mult": 1.24, "val_mult": 1.02, "accent": Color(1.0, 0.58, 0.16), "accent_mix": 0.38 },
 	"verdalo": { "hue_shift": -0.26, "sat_mult": 1.20, "val_mult": 1.02, "accent": Color(0.98, 0.56, 0.18), "accent_mix": 0.36 },
 	# Triassic Basin & Honey/Weather Exclusives
+	"ambree": { "hue_shift": 0.44, "sat_mult": 0.35, "val_mult": 1.18, "accent": Color(0.62, 0.94, 1.0), "accent_mix": 0.42 },
 	"microrapt": { "hue_shift": 0.34, "sat_mult": 1.18, "val_mult": 1.04, "accent": Color(0.36, 0.94, 0.88), "accent_mix": 0.28 },
 	"velorix": { "hue_shift": -0.32, "sat_mult": 1.22, "val_mult": 1.05, "accent": Color(0.86, 0.48, 1.0), "accent_mix": 0.30 },
 	"archaoplume": { "hue_shift": 0.52, "sat_mult": 1.22, "val_mult": 1.08, "accent": Color(1.0, 0.86, 0.36), "accent_mix": 0.32 },

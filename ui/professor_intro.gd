@@ -17,6 +17,7 @@ extends Node2D
 
 signal beat_changed(beat_index: int)
 signal trainer_id_confirmed(trainer_name: String, trainer_style: String, ruleset_mode: String)
+signal rival_name_confirmed(rival_name: String)
 signal intro_completed(target_scene: String)
 
 const VIEW_W: float = 384.0
@@ -59,14 +60,16 @@ const AVATAR_STYLES: Array[Dictionary] = [
 ]
 
 const QUICK_NAME_PRESETS: Array[String] = ["Kai", "Bram", "Aurora", "Wren"]
+const QUICK_RIVAL_PRESETS: Array[String] = ["Vex", "Blue", "Silver", "Kael"]
 
-# 6 Punchy, Hooking Beats (Zero Rambling)
-const SCRIPT_BEAT_1: String = "Welcome to the Kindle Isles—a living sanctuary where the Triassic, Jurassic, and Cretaceous eras never ended."
-const SCRIPT_BEAT_2: String = "I am Professor Von Valencius. Some call these islands a relic of the past... I call them the frontier of the Amber Epoch."
-const SCRIPT_BEAT_3: String = "This world is home to extraordinary creatures—from timeless companions to ancient titans awakened from golden amber."
-const SCRIPT_BEAT_4: String = "Trainers travel across our islands to test their bond in the eight Apex Trials—and uncover the mysteries of Primal Awakening."
-const SCRIPT_BEAT_5: String = "Now, tell me about yourself! Are you a boy or a girl—and what is your name?"
-const SCRIPT_BEAT_6_FMT: String = "%s! Your journey begins in Basalt Haven. Rival Vex is already chomping at the bit—come see me at the Lab to choose your first partner!"
+# 7 Strong, Concise Pokémon-Style Opening Beats (with Paleodex mission & Rival Naming!)
+const SCRIPT_BEAT_1: String = "Hello there! Welcome to the Kindle Isles—a living world where ancient Triassic, Jurassic, and Cretaceous titans roam side by side."
+const SCRIPT_BEAT_2: String = "My name is Professor Von Valencius. People around here call me the Amber Professor!"
+const SCRIPT_BEAT_3: String = "This world is inhabited by extraordinary creatures—Pokémon! Some fight beside us as partners; others await revival in golden amber."
+const SCRIPT_BEAT_4: String = "I'm recruiting a young Trainer to carry my PALEODEX, conquer the eight Apex Trials, and uncover the secrets of Primal Awakening!"
+const SCRIPT_BEAT_5: String = "First, tell me about yourself! Are you a boy or a girl—and what is your name?"
+const SCRIPT_BEAT_6_RIVAL: String = "And this is your childhood rival from Basalt Haven! Remind me—what is his name again?"
+const SCRIPT_BEAT_6_FMT: String = "%s! Your adventure begins right now in Basalt Haven. Rival %s is already racing to my Lab—come meet me for your first partner and Paleodex!"
 
 @export_group("Flow & Transitions")
 @export_file("*.tscn") var target_lab_scene_path: String = "res://scenes/interiors/player_bedroom_interior.tscn"
@@ -89,6 +92,7 @@ var intro_ui: CanvasLayer = null
 var _valencius: _CrispStageActor = null
 var _partner: _CrispStageActor = null
 var _player_actor: _CrispStageActor = null
+var _rival_actor: _CrispStageActor = null
 var _orb_vfx: _AmberCaptureOrbVFX = null
 var _orb_burst: CPUParticles2D = null
 var _radial_wipe: _WarmAmberIrisWipe = null
@@ -119,6 +123,11 @@ var _ruleset_btn: Button = null
 var _ruleset_desc_label: Label = null
 var _confirm_id_btn: Button = null
 
+var _rival_holder: Control = null
+var _rival_frame: NinePatchRect = null
+var _rival_name_input: LineEdit = null
+var _confirm_rival_btn: Button = null
+
 var _current_beat: int = 0
 var _active_full_line: String = ""
 var _visible_chars_f: float = 0.0
@@ -129,6 +138,8 @@ var _dialogue_done_callback: Callable = Callable()
 var _selected_style_idx: int = 1 # Default index 1 = Female (matches initial pre-filled "Aurora" 1:1!)
 var _selected_ruleset: String = "standard"
 var _is_id_setup_active: bool = false
+var _is_rival_setup_active: bool = false
+var _chosen_player_name: String = "Aurora"
 var _is_completing: bool = false
 var _elapsed: float = 0.0
 var _screen_pulse_amp: float = 0.0
@@ -149,6 +160,10 @@ func _ready() -> void:
 		var carried_name := GameState.trainer_name.strip_edges()
 		if not carried_name.is_empty() and carried_name.to_upper() != "SCOUT":
 			_name_input.text = carried_name
+	if GameState.ng_plus_cycle > 0 and is_instance_valid(_rival_name_input):
+		var carried_rival := GameState.get_rival_name()
+		if not carried_rival.is_empty():
+			_rival_name_input.text = carried_rival
 	_sync_trainer_id_preview()
 	# 1. Strict Audio Isolation: silence all stray/lingering channels & fade in Intro Theme (1.2s at -4 dB)
 	if AudioManager != null:
@@ -262,6 +277,10 @@ func _ensure_structure() -> void:
 	_player_actor.position = Vector2(74.0, 92.0)
 	_player_actor.visible = false
 
+	_rival_actor = _create_crisp_actor(actors, "RivalActor", _resolve_rival_tex(), 1.0, false, 59.0)
+	_rival_actor.position = Vector2(-46.0, 92.0)
+	_rival_actor.visible = false
+
 	# Gleaming Amber Capture Orb Parabolic Toss & Flash Ring VFX
 	_orb_vfx = _AmberCaptureOrbVFX.new()
 	_orb_vfx.name = "AmberCaptureOrbVFX"
@@ -307,6 +326,7 @@ func _ensure_structure() -> void:
 	_build_letterbox_bars(ui_root)
 	_build_filigree_dialogue_box(ui_root)
 	_build_trainer_picker_panel(ui_root)
+	_build_rival_picker_panel(ui_root)
 
 	# Warm golden orb-reveal flash overlay
 	_orb_flash_rect = ColorRect.new()
@@ -675,12 +695,115 @@ func _build_trainer_picker_panel(parent: Control) -> void:
 	vbox.add_child(_ruleset_desc_label)
 
 	# 5. Primary Hammered-Gold Confirm Button
-	_confirm_id_btn = _make_gold_button("BEGIN JOURNEY  ▶", true)
+	_confirm_id_btn = _make_gold_button("NEXT: RIVAL  ▶", true)
 	_confirm_id_btn.custom_minimum_size = Vector2(0.0, 16.0)
 	_confirm_id_btn.pressed.connect(confirm_trainer_id)
 	vbox.add_child(_confirm_id_btn)
 
 	_sync_trainer_id_preview()
+
+
+func _build_rival_picker_panel(parent: Control) -> void:
+	## Sleek Obsidian & Hammered-Gold Rival Naming Panel (pre-filled with "Vex" + classic quick presets!)
+	_rival_holder = Control.new()
+	_rival_holder.name = "RivalPickerHolder"
+	_rival_holder.position = Vector2(142.0, 22.0)
+	_rival_holder.size = Vector2(228.0, 122.0)
+	_rival_holder.visible = false
+	_rival_holder.z_index = 20
+	parent.add_child(_rival_holder)
+
+	_rival_frame = NinePatchRect.new()
+	_rival_frame.name = "RivalFiligreeFrame"
+	_rival_frame.position = Vector2.ZERO
+	_rival_frame.size = _rival_holder.size
+	_rival_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if ResourceLoader.exists(FILIGREE_9PATCH_PATH):
+		_rival_frame.texture = ResourceLoader.load(FILIGREE_9PATCH_PATH) as Texture2D
+		_rival_frame.patch_margin_left = 14
+		_rival_frame.patch_margin_top = 14
+		_rival_frame.patch_margin_right = 14
+		_rival_frame.patch_margin_bottom = 14
+	_rival_holder.add_child(_rival_frame)
+
+	var margin := MarginContainer.new()
+	margin.position = Vector2.ZERO
+	margin.size = _rival_holder.size
+	margin.add_theme_constant_override("margin_left", 12)
+	margin.add_theme_constant_override("margin_right", 12)
+	margin.add_theme_constant_override("margin_top", 8)
+	margin.add_theme_constant_override("margin_bottom", 8)
+	_rival_holder.add_child(margin)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 5)
+	margin.add_child(vbox)
+
+	var header := Label.new()
+	header.text = "RIVAL REGISTRY"
+	header.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(header, 8, COL_AMBER_FOCUS, Color(0.03, 0.03, 0.05, 0.95), 1)
+	vbox.add_child(header)
+
+	var rule := ColorRect.new()
+	rule.custom_minimum_size = Vector2(0.0, 1.0)
+	rule.color = Color(0.784, 0.608, 0.294, 0.55)
+	vbox.add_child(rule)
+
+	var sub_lbl := Label.new()
+	sub_lbl.text = "CHILDHOOD RIVAL · BASALT HAVEN"
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(sub_lbl, 5, COL_MUTED_GOLD, Color(0.03, 0.03, 0.05, 0.92), 1)
+	vbox.add_child(sub_lbl)
+
+	# Rival Name LineEdit (pre-filled with "Vex" for quick confirm or custom entry!)
+	var name_row := HBoxContainer.new()
+	name_row.add_theme_constant_override("separation", 5)
+	vbox.add_child(name_row)
+
+	var name_tag := Label.new()
+	name_tag.text = "NAME"
+	name_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(name_tag, 6, COL_MUTED_GOLD, Color(0.03, 0.03, 0.05, 0.92), 1)
+	name_row.add_child(name_tag)
+
+	_rival_name_input = LineEdit.new()
+	_rival_name_input.name = "RivalNameInput"
+	_rival_name_input.text = "Vex"
+	_rival_name_input.max_length = 12
+	_rival_name_input.placeholder_text = "Enter Rival Name"
+	_rival_name_input.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_rival_name_input.custom_minimum_size = Vector2(0.0, 17.0)
+	if pixel_font != null:
+		_rival_name_input.add_theme_font_override("font", pixel_font)
+	_rival_name_input.add_theme_font_size_override("font_size", 8)
+	_rival_name_input.add_theme_stylebox_override("normal", _make_obsidian_style(2, 3, Color(0.56, 0.44, 0.25, 0.72), 5))
+	_rival_name_input.add_theme_stylebox_override("focus", _make_obsidian_style(2, 3, COL_AMBER_FOCUS, 5))
+	_rival_name_input.add_theme_color_override("font_color", COL_IVORY_TEXT)
+	_rival_name_input.text_submitted.connect(func(_t: String) -> void:
+		if is_instance_valid(_confirm_rival_btn):
+			_confirm_rival_btn.grab_focus()
+	)
+	name_row.add_child(_rival_name_input)
+
+	# Quick Rival Name Presets
+	var preset_row := HBoxContainer.new()
+	preset_row.add_theme_constant_override("separation", 3)
+	vbox.add_child(preset_row)
+	for preset_name in QUICK_RIVAL_PRESETS:
+		var p_btn := _make_gold_button(preset_name, false)
+		p_btn.name = "RivalPreset_" + preset_name
+		p_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		p_btn.custom_minimum_size = Vector2(0.0, 14.0)
+		p_btn.pressed.connect(_apply_quick_rival_name.bind(preset_name))
+		preset_row.add_child(p_btn)
+
+	# Confirm Rival Button
+	_confirm_rival_btn = _make_gold_button("BEGIN JOURNEY  ▶", true)
+	_confirm_rival_btn.name = "ConfirmRivalButton"
+	_confirm_rival_btn.custom_minimum_size = Vector2(0.0, 17.0)
+	_confirm_rival_btn.pressed.connect(confirm_rival_name)
+	vbox.add_child(_confirm_rival_btn)
 
 
 func _create_crisp_actor(
@@ -732,17 +855,29 @@ func _resolve_player_tex(style_idx: int) -> Texture2D:
 	return tex
 
 
+func _resolve_rival_tex() -> Texture2D:
+	var tex := BW2SpriteAtlas.load_tex("res://assets/characters/bw2/vex_trainer.png")
+	if tex == null:
+		tex = BW2SpriteAtlas.load_tex("res://assets/characters/bw2/portraits/vex_portrait.png")
+	return tex
+
+
 # ==============================================================================
-# 6-Beat Charismatic Professor Von Valencius Choreography
+# 7-Beat Charismatic Professor Von Valencius Choreography
 # ==============================================================================
 
 func start_intro() -> void:
 	_kill_active_tweens()
 	_is_completing = false
 	_is_id_setup_active = false
+	_is_rival_setup_active = false
 	_id_holder.visible = false
+	if is_instance_valid(_rival_holder):
+		_rival_holder.visible = false
 	_partner.visible = false
 	_player_actor.visible = false
+	if is_instance_valid(_rival_actor):
+		_rival_actor.visible = false
 	_radial_wipe.visible = false
 	_orb_flash_rect.color.a = 0.0
 	_dialogue_holder.modulate.a = 1.0
@@ -942,6 +1077,14 @@ func _apply_quick_name(preset_name: String) -> void:
 		_confirm_id_btn.grab_focus()
 
 
+func _apply_quick_rival_name(preset_name: String) -> void:
+	if is_instance_valid(_rival_name_input):
+		_rival_name_input.text = preset_name
+	_play_intro_ui_tick()
+	if is_instance_valid(_confirm_rival_btn):
+		_confirm_rival_btn.grab_focus()
+
+
 func _toggle_ruleset() -> void:
 	_selected_ruleset = "extinction" if _selected_ruleset == "standard" else "standard"
 	_sync_trainer_id_preview()
@@ -991,6 +1134,7 @@ func confirm_trainer_id() -> void:
 	var chosen_gender := str(st.get("gender", "male"))
 
 	GameState.trainer_name = raw_name
+	_chosen_player_name = raw_name
 	GameState.trainer_style = chosen_style
 	GameState.trainer_gender = chosen_gender
 	if TrainerSettings != null:
@@ -1002,22 +1146,97 @@ func confirm_trainer_id() -> void:
 
 	var out_t := _track_tween(create_tween().set_parallel(true))
 	out_t.tween_property(_id_holder, "modulate:a", 0.0, 0.22)
+	out_t.tween_property(_player_actor, "position:x", -46.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	if is_instance_valid(_overworld_preview_panel):
-		out_t.tween_property(_overworld_preview_panel, "modulate:a", 0.0, 0.20)
+		out_t.tween_property(_overworld_preview_panel, "modulate:a", 0.0, 0.18)
 	out_t.chain().tween_callback(func() -> void:
 		_id_holder.visible = false
-		if is_instance_valid(_overworld_preview_panel):
-			_overworld_preview_panel.visible = false
+		_player_actor.visible = false
 		_begin_beat_6(raw_name)
 	)
 
 
 func _begin_beat_6(chosen_name: String) -> void:
+	## Beat 6: Classic Pokémon Childhood Rival Naming Spotlight!
 	_current_beat = 6
+	_chosen_player_name = chosen_name
 	beat_changed.emit(6)
+	_is_rival_setup_active = true
+	_waiting_for_dialogue_advance = false
+	_advance_chevron.visible = false
+	_speaker_label.text = "PROF. VON VALENCIUS"
+	_active_full_line = SCRIPT_BEAT_6_RIVAL
+	_dialogue_label.text = SCRIPT_BEAT_6_RIVAL
+	_dialogue_label.visible_characters = -1
+	_is_typing = false
+
+	if is_instance_valid(_rival_actor):
+		_rival_actor.set_actor_texture(_resolve_rival_tex())
+		_rival_actor.visible = true
+		_rival_actor.position = Vector2(-46.0, 92.0)
+		_rival_actor.scale = Vector2.ONE
+		_rival_actor.modulate = Color.WHITE
+	if is_instance_valid(_overworld_preview_sprite):
+		_overworld_preview_sprite.set_character_role("rival")
+		_overworld_preview_sprite.set_facing_dir(Vector2.DOWN)
+	if is_instance_valid(_overworld_preview_panel):
+		_overworld_preview_panel.visible = true
+		_overworld_preview_panel.modulate.a = 0.0
+	if is_instance_valid(_rival_holder):
+		_rival_holder.visible = true
+		_rival_holder.modulate.a = 0.0
+
+	var t := _track_tween(create_tween().set_parallel(true))
+	t.tween_property(theater_backdrop, "spotlight_center_x", 66.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	t.tween_property(theater_backdrop, "spotlight_radius_x", 84.0, 0.34).set_trans(Tween.TRANS_CUBIC)
+	if is_instance_valid(_rival_actor):
+		t.tween_property(_rival_actor, "position:x", 54.0, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	if is_instance_valid(_rival_holder):
+		t.tween_property(_rival_holder, "modulate:a", 1.0, 0.28).set_trans(Tween.TRANS_SINE)
+	if is_instance_valid(_overworld_preview_panel):
+		t.tween_property(_overworld_preview_panel, "modulate:a", 1.0, 0.30).set_trans(Tween.TRANS_SINE)
+	t.chain().tween_callback(func() -> void:
+		if is_instance_valid(_confirm_rival_btn):
+			_confirm_rival_btn.grab_focus()
+	)
+
+
+func confirm_rival_name() -> void:
+	if not _is_rival_setup_active:
+		return
+	_is_rival_setup_active = false
+	var raw_rival := _rival_name_input.text.strip_edges() if is_instance_valid(_rival_name_input) else "Vex"
+	var chosen_rival := GameState.set_rival_name(raw_rival)
+	_play_intro_ui_advance()
+	rival_name_confirmed.emit(chosen_rival)
+
+	var out_t := _track_tween(create_tween().set_parallel(true))
+	if is_instance_valid(_rival_holder):
+		out_t.tween_property(_rival_holder, "modulate:a", 0.0, 0.22)
+	if is_instance_valid(_rival_actor):
+		out_t.tween_property(_rival_actor, "position:x", -46.0, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	if is_instance_valid(_overworld_preview_panel):
+		out_t.tween_property(_overworld_preview_panel, "modulate:a", 0.0, 0.20)
+	out_t.chain().tween_callback(func() -> void:
+		if is_instance_valid(_rival_holder):
+			_rival_holder.visible = false
+		if is_instance_valid(_rival_actor):
+			_rival_actor.visible = false
+		if is_instance_valid(_overworld_preview_panel):
+			_overworld_preview_panel.visible = false
+		_begin_beat_7(_chosen_player_name, chosen_rival)
+	)
+
+
+func _begin_beat_7(chosen_name: String, chosen_rival: String) -> void:
+	_current_beat = 7
+	beat_changed.emit(7)
 	_speaker_label.text = "PROF. VON VALENCIUS"
 
 	_valencius.visible = true
+	_player_actor.visible = true
+	_player_actor.position = Vector2(390.0, 92.0)
+	_player_actor.modulate = Color.WHITE
 	var t := _track_tween(create_tween().set_parallel(true))
 	t.tween_property(theater_backdrop, "spotlight_center_x", VIEW_W * 0.5, 0.36).set_trans(Tween.TRANS_CUBIC)
 	t.tween_property(theater_backdrop, "spotlight_radius_x", 122.0, 0.36).set_trans(Tween.TRANS_CUBIC)
@@ -1025,12 +1244,59 @@ func _begin_beat_6(chosen_name: String) -> void:
 	t.tween_property(_valencius, "modulate:a", 1.0, 0.32)
 	t.tween_property(_player_actor, "position:x", 248.0, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	t.chain().tween_callback(func() -> void:
-		var line6 := SCRIPT_BEAT_6_FMT % chosen_name
+		var line7 := SCRIPT_BEAT_6_FMT % [chosen_name, chosen_rival]
 		if GameState.ng_plus_cycle > 0:
 			var ng_lbl := ("New Game+%d" % GameState.ng_plus_cycle) if GameState.ng_plus_cycle > 1 else "New Game+"
-			line6 = "%s! Welcome back for %s! Your Lv.5 carried-over partners are resting safely in your AmberBox—visit my Lab to pick a fresh starter!" % [chosen_name, ng_lbl]
-		_start_single_line(line6, _execute_amber_iris_handoff)
+			line7 = "%s! Welcome back for %s! Rival %s is already waiting—your Lv.5 carried-over partners are resting safely in your AmberBox!" % [chosen_name, ng_lbl, chosen_rival]
+		_start_single_line(line7, _execute_amber_iris_handoff)
 	)
+
+
+func set_showcase_preview_beat_6_rival(sample_name: String = "Blue") -> void:
+	## Deterministic frame helper for visual QC of the Rival Naming step!
+	_kill_active_tweens()
+	_is_completing = false
+	_is_id_setup_active = false
+	_is_rival_setup_active = true
+	_current_beat = 6
+	_fade_rect.color.a = 0.0
+	_orb_flash_rect.color.a = 0.0
+	_id_holder.visible = false
+	_partner.visible = false
+	_player_actor.visible = false
+	_set_letterbox(true, 0.0)
+	_valencius.visible = true
+	_valencius.position = Vector2(342.0, 92.0)
+	_valencius.modulate = Color(1.0, 1.0, 1.0, 0.22)
+	theater_backdrop.spotlight_strength = 1.0
+	theater_backdrop.spotlight_center_x = 66.0
+	theater_backdrop.spotlight_radius_x = 84.0
+	if is_instance_valid(_rival_actor):
+		_rival_actor.set_actor_texture(_resolve_rival_tex())
+		_rival_actor.visible = true
+		_rival_actor.position = Vector2(54.0, 92.0)
+		_rival_actor.scale = Vector2.ONE
+		_rival_actor.modulate = Color.WHITE
+	if is_instance_valid(_overworld_preview_sprite):
+		_overworld_preview_sprite.set_character_role("rival")
+		_overworld_preview_sprite.set_facing_dir(Vector2.DOWN)
+	if is_instance_valid(_overworld_preview_panel):
+		_overworld_preview_panel.visible = true
+		_overworld_preview_panel.modulate.a = 1.0
+	if is_instance_valid(_rival_holder):
+		_rival_holder.visible = true
+		_rival_holder.modulate.a = 1.0
+	if is_instance_valid(_rival_name_input):
+		_rival_name_input.text = sample_name
+	_speaker_label.text = "PROF. VON VALENCIUS"
+	_dialogue_holder.visible = true
+	_dialogue_holder.modulate.a = 1.0
+	_active_full_line = SCRIPT_BEAT_6_RIVAL
+	_dialogue_label.text = SCRIPT_BEAT_6_RIVAL
+	_dialogue_label.visible_characters = -1
+	_is_typing = false
+	_waiting_for_dialogue_advance = false
+	_advance_chevron.visible = false
 
 
 func _execute_amber_iris_handoff() -> void:
@@ -1092,7 +1358,7 @@ func _start_single_line(line_text: String, on_done: Callable) -> void:
 
 
 func advance_dialogue() -> void:
-	if not _waiting_for_dialogue_advance or _is_id_setup_active or _is_completing:
+	if not _waiting_for_dialogue_advance or _is_id_setup_active or _is_rival_setup_active or _is_completing:
 		return
 	if _is_typing:
 		_is_typing = false
@@ -1109,7 +1375,7 @@ func advance_dialogue() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_id_setup_active or _is_completing:
+	if _is_id_setup_active or _is_rival_setup_active or _is_completing:
 		return
 	var pressed := event.is_action_pressed("ui_accept")
 	if not pressed and InputMap.has_action("interact"):
@@ -1174,6 +1440,10 @@ func get_current_beat() -> int:
 
 func is_id_setup_active() -> bool:
 	return _is_id_setup_active
+
+
+func is_rival_setup_active() -> bool:
+	return _is_rival_setup_active
 
 
 func _make_gold_button(text: String, is_primary: bool) -> Button:

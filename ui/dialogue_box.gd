@@ -172,7 +172,9 @@ func open_dialogue(
 	_ensure_tree_and_styling()
 	_release_stray_ui_focus()
 
-	_lines = lines
+	_lines = PackedStringArray()
+	for ln in lines:
+		_lines.append(GameState.format_story_text(str(ln)) if GameState != null else str(ln))
 	_line_idx = 0
 	_on_done = on_done
 	_is_open = true
@@ -190,8 +192,9 @@ func open_dialogue(
 
 	_register_active()
 
-	# Speaker Nameplate badge
-	var spk_clean := speaker.strip_edges()
+	# Speaker Nameplate badge (resolve portrait BEFORE formatting speaker so renamed rival keeps vex_portrait!)
+	var spk_raw := speaker.strip_edges()
+	var spk_clean := GameState.format_story_text(spk_raw) if GameState != null else spk_raw
 	if is_instance_valid(_subtitle_label):
 		_subtitle_label.visible = false
 	if is_instance_valid(_shiny_tag_label):
@@ -205,7 +208,7 @@ func open_dialogue(
 			nameplate_panel.reset_size()
 
 	# Character Portrait slot (bottom-aligned inside left side of box)
-	var resolved_tex := portrait_override if portrait_override != null else _resolve_portrait_texture(spk_clean, portrait_id)
+	var resolved_tex := portrait_override if portrait_override != null else _resolve_portrait_texture(spk_raw, portrait_id)
 	if is_instance_valid(portrait_holder) and is_instance_valid(portrait_rect):
 		if resolved_tex != null:
 			portrait_rect.texture = resolved_tex
@@ -474,6 +477,12 @@ func _resolve_portrait_texture(speaker: String, explicit_id: String) -> Texture2
 		var spk_p := str(SPEAKER_PORTRAIT_ALIASES[spk_l])
 		if ResourceLoader.exists(spk_p):
 			return load(spk_p) as Texture2D
+	if GameState != null:
+		var rlow := GameState.get_rival_name().strip_edges().to_lower()
+		if not rlow.is_empty() and (spk_l == rlow or spk_l == ("rival " + rlow) or spk_l == ("champion " + rlow) or spk_l.begins_with("rival ")):
+			var vp_path := str(SPEAKER_PORTRAIT_ALIASES["vex"])
+			if ResourceLoader.exists(vp_path):
+				return load(vp_path) as Texture2D
 	return null
 
 

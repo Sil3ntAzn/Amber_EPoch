@@ -134,7 +134,7 @@ static var _cached_active: BalanceConfig = null
 @export var alpha_min_perfect_ivs: int = 3
 @export var alpha_relic_shards_min: int = 1
 @export var alpha_relic_shards_max: int = 2
-@export var alpha_shiny_odds_denominator: int = 256
+@export var alpha_shiny_odds_denominator: int = 1024
 @export var alpha_shiny_charm_extra_rolls: int = 2
 
 

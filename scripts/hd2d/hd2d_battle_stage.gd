@@ -1165,6 +1165,80 @@ func spawn_recall_beam(xz: Vector2, is_recall: bool = true) -> void:
 	_burst_nodes.append({ "node": rl, "t": 0.0, "dur": 0.34, "is_light": true, "base_energy": 2.8 })
 
 
+func play_pokeball_recall_vfx(xz: Vector2, is_player: bool, ball_id: String = "amber_orb") -> void:
+	## Authentic Pokémon faint-recall choreography: crimson energy beam pulls the fainted partner
+	## into a floating Poké Ball, which then arcs crisply back toward the trainer's edge!
+	if _vfx_root == null or not is_inside_tree():
+		return
+	spawn_recall_beam(xz, true)
+	var b_sp := Sprite3D.new()
+	b_sp.name = "RecallPokeball3D"
+	var norm_bid := PokeBallDatabase.normalize_ball_id(ball_id)
+	b_sp.texture = PokeBallDatabase.get_ball_icon(norm_bid, 16, false)
+	b_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	b_sp.pixel_size = 0.036
+	b_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b_sp.shaded = false
+	b_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	b_sp.modulate = Color(1.5, 0.72, 0.68, 1.0)
+	var start_pos := Vector3(xz.x, 1.12, xz.y)
+	var trainer_origin := Vector3(-6.2, 2.25, 3.8) if is_player else Vector3(6.2, 2.35, -3.8)
+	b_sp.position = start_pos
+	b_sp.scale = Vector3(0.45, 0.45, 0.45)
+	_vfx_root.add_child(b_sp)
+	var tw := b_sp.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	# Brief crimson absorb pulse above fainted creature -> arc cleanly back to trainer!
+	tw.tween_property(b_sp, "scale", Vector3(1.18, 1.18, 1.18), 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(b_sp, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.16)
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(b_sp):
+			return
+		var p := start_pos.lerp(trainer_origin, t)
+		p.y += sin(t * PI) * 1.35
+		b_sp.position = p
+		b_sp.scale = Vector3.ONE * lerpf(1.12, 0.55, t)
+		b_sp.modulate.a = clampf(1.0 - maxf(0.0, (t - 0.72) / 0.28), 0.0, 1.0)
+	, 0.0, 1.0, 0.30)
+	tw.tween_callback(b_sp.queue_free)
+
+
+func play_pokeball_sendout_vfx(xz: Vector2, is_player: bool, ball_id: String = "amber_orb") -> void:
+	## Authentic Pokémon trainer Poké Ball throw arc -> open flash -> golden release beam!
+	if _vfx_root == null or not is_inside_tree():
+		return
+	var b_sp := Sprite3D.new()
+	b_sp.name = "SendOutPokeball3D"
+	var norm_bid := PokeBallDatabase.normalize_ball_id(ball_id)
+	b_sp.texture = PokeBallDatabase.get_ball_icon(norm_bid, 16, false)
+	b_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	b_sp.pixel_size = 0.038
+	b_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	b_sp.shaded = false
+	b_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var start_pos := Vector3(-6.0, 2.30, 3.6) if is_player else Vector3(6.0, 2.40, -3.6)
+	var land_pos := Vector3(xz.x, 0.85, xz.y)
+	b_sp.position = start_pos
+	b_sp.scale = Vector3(0.65, 0.65, 0.65)
+	_vfx_root.add_child(b_sp)
+	var tw := b_sp.create_tween()
+	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+	tw.tween_method(func(t: float) -> void:
+		if not is_instance_valid(b_sp):
+			return
+		var p := start_pos.lerp(land_pos, t)
+		p.y += sin(t * PI) * 1.85
+		b_sp.position = p
+		b_sp.scale = Vector3.ONE * lerpf(0.72, 1.15, t)
+	, 0.0, 1.0, 0.32)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(b_sp):
+			b_sp.queue_free()
+		spawn_recall_beam(xz, false)
+		spawn_impact_burst(xz, Color("#FFE28A") if not is_player else Color("#52EEFF"), 0.85, "normal", Vector2.ZERO, false)
+	)
+
+
 # ==============================================================================
 # Modular 7-Theme Location-Specific HD-2D Arena Builder (High-Density Tiled Terrain!)
 # ==============================================================================

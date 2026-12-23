@@ -563,7 +563,8 @@ func _build_party_exp_slot(ent: Dictionary, compact: bool) -> Dictionary:
 
 func _build_header_reward_summary() -> String:
 	var chips: Array[String] = []
-	var prize_total := int(_battle_summary.get("prize_total", 0))
+	var is_trainer_sum := bool(_battle_summary.get("is_trainer", false))
+	var prize_total := int(_battle_summary.get("prize_total", 0)) if is_trainer_sum else 0
 	if prize_total > 0:
 		var p_txt := "+%s" % (GameState.format_pokedollars(prize_total) if GameState != null else ("₽%d" % prize_total))
 		if bool(_battle_summary.get("prize_doubled", false)):
@@ -707,20 +708,20 @@ func _run_pokemon_post_battle_sequence() -> void:
 	var loot_lines: Array = _battle_summary.get("loot_lines", []) as Array
 
 	if is_trainer and not trainer_name.is_empty():
-		await _show_narration_step("VICTORY", "You defeated %s!" % trainer_name, true, 0.25)
+		await _show_narration_step("VICTORY", "You defeated %s!" % trainer_name, true, 0.45)
 		if not _sequence_alive: return
 		if not trainer_quote.is_empty():
-			await _show_narration_step(trainer_name.to_upper(), "\"%s\"" % trainer_quote, true, 0.20)
+			await _show_narration_step(trainer_name.to_upper(), "\"%s\"" % trainer_quote, true, 0.36)
 			if not _sequence_alive: return
 	elif not defeated_sp.is_empty():
-		await _show_narration_step("VICTORY", "The wild %s fainted!" % defeated_sp.to_upper(), false, 0.55)
+		await _show_narration_step("VICTORY", "The wild %s fainted!" % defeated_sp.to_upper(), false, 0.78)
 		if not _sequence_alive: return
 
-	if prize_total > 0:
+	if is_trainer and prize_total > 0:
 		var money_str := GameState.format_pokedollars(prize_total) if GameState != null else ("₽%d" % prize_total)
 		var coin_sfx := " (Amulet Coin ×2!)" if prize_doubled else ""
 		_play_audio_cue("pkmn_item_level")
-		await _show_narration_step("PRIZE MONEY", "You got %s for winning!%s" % [money_str, coin_sfx], true, 0.22)
+		await _show_narration_step("PRIZE MONEY", "You got %s for winning!%s" % [money_str, coin_sfx], true, 0.42)
 		if not _sequence_alive: return
 
 	for raw_loot in loot_lines:
@@ -728,7 +729,7 @@ func _run_pokemon_post_battle_sequence() -> void:
 		if l_txt.is_empty():
 			continue
 		_play_audio_cue("pkmn_item_level")
-		await _show_narration_step("BATTLE REWARD", l_txt, true, 0.20)
+		await _show_narration_step("BATTLE REWARD", l_txt, true, 0.36)
 		if not _sequence_alive: return
 
 	# ------------------------------------------------------------------
@@ -746,7 +747,7 @@ func _run_pokemon_post_battle_sequence() -> void:
 	if any_exp_gained:
 		var lead_name := str(_member.get("nickname", _member.get("display_name", "Your lead"))).strip_edges().to_upper()
 		var exp_line := "Your party gained EXP. Points!" if _entries.size() > 1 else ("%s gained %d EXP. Points!" % [lead_name, int(_exp_res.get("total", 0))])
-		await _show_narration_step("EXPERIENCE", exp_line, false, 0.12)
+		await _show_narration_step("EXPERIENCE", exp_line, false, 0.28)
 		if not _sequence_alive: return
 
 		# Compute initial & first-leg target percentages for every party member
@@ -767,7 +768,7 @@ func _run_pokemon_post_battle_sequence() -> void:
 
 		# Play EXACT Gen 5 BW2 rising EXP bar sweep!
 		_play_audio_cue("pkmn_exp_gain")
-		await _tween_all_bars(bar_starts, bar_leg1_ends, 0.72)
+		await _tween_all_bars(bar_starts, bar_leg1_ends, 0.96)
 		if AudioManager != null:
 			AudioManager.stop_exp_bar_sfx()
 		if not _sequence_alive: return
@@ -787,7 +788,7 @@ func _run_pokemon_post_battle_sequence() -> void:
 
 				# Exact Pokémon EXP-full ding -> Official Pokémon Level-Up fanfare (layered over looping Victory theme!)
 				_play_audio_cue("pkmn_exp_full")
-				await _wait_unscaled(0.24)
+				await _wait_unscaled(0.38)
 				if not _sequence_alive: return
 				_play_audio_cue("level_up")
 
@@ -799,14 +800,14 @@ func _run_pokemon_post_battle_sequence() -> void:
 				if is_instance_valid(_stat_card):
 					_stat_card.visible = true
 
-				await _show_narration_step("LEVEL UP!", "%s grew to Lv. %d!" % [mon_name, new_lv], true, 0.35)
+				await _show_narration_step("LEVEL UP!", "%s grew to Lv. %d!" % [mon_name, new_lv], true, 0.52)
 				if not _sequence_alive: return
 
 				# Newly learned move callouts with exact Pokémon move-learned chime!
 				var learned_names := _extract_learned_move_names(er)
 				for mv_name in learned_names:
 					_play_audio_cue("pkmn_item_level")
-					await _show_narration_step("NEW MOVE!", "%s learned %s!" % [mon_name, mv_name], true, 0.25)
+					await _show_narration_step("NEW MOVE!", "%s learned %s!" % [mon_name, mv_name], true, 0.42)
 					if not _sequence_alive: return
 
 				# Sweep remaining EXP past the level-up boundary (0% -> new_exp/new_threshold)
@@ -816,7 +817,7 @@ func _run_pokemon_post_battle_sequence() -> void:
 					bar.value = 0.0
 					if rem_pct > 1.5:
 						_play_audio_cue("pkmn_exp_gain")
-						await _tween_single_bar(bar, 0.0, rem_pct, 0.34)
+						await _tween_single_bar(bar, 0.0, rem_pct, 0.48)
 						if AudioManager != null:
 							AudioManager.stop_exp_bar_sfx()
 						if not _sequence_alive: return

@@ -59,7 +59,7 @@ const MAX_STAT_STAGE: int = 6
 const STAT_STAGE_KEYS: Array[String] = ["atk", "def", "sp_atk", "sp_def", "spd"]
 const CRIT_MULTIPLIER: float = 1.5
 const SNIPER_CRIT_MULTIPLIER: float = 2.25
-const CRIT_CHANCES: Array[float] = [1.0 / 24.0, 1.0 / 8.0, 1.0 / 2.0, 1.0]
+const CRIT_CHANCES: Array[float] = [1.0 / 24.0, 1.0 / 12.0, 1.0 / 4.0, 1.0]
 const PERISH_START_COUNT: int = 3
 const PERISH_TICK_INTERVAL: float = 4.0 # Seconds per countdown tick (12s total)
 const PROTECT_DECAY_DIVISOR: float = 3.0 # 1.0 -> 0.33 -> 0.11 on consecutive uses
@@ -866,6 +866,9 @@ func get_crit_stage(move_data: MoveVFXData) -> int:
 func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
 	if move_data == null or move_data.power <= 0:
 		return false
+	# Never roll extra crits on follow-up ticks of multi-tick sustained beams!
+	if _suppress_secondary_tick_procs:
+		return false
 	if is_instance_valid(target) and target.is_immune_to_crits():
 		return false
 	# Merciless: attacks against Poisoned or Badly Poisoned targets always land a Critical Hit!
@@ -874,9 +877,10 @@ func roll_critical_hit(move_data: MoveVFXData, target: ArenaBattler) -> bool:
 		return true
 
 	var stage := get_crit_stage(move_data)
-	# PB Ranked exact base crit chance is 1/20 (5%) for 1.5x damage
-	if pb_ranked_rules_enabled and stage == 0:
-		return randf() < 0.05
+	# Early-game anti-spike cushion: standard wild/early enemies (non-Alpha, stage 0) do not surprise-crit Lv. <= 10 starters
+	if (not is_player) and (not is_alpha) and stage == 0 and is_instance_valid(target) and target.is_player and target.level <= 10:
+		return false
+	# Mainline Pokémon balanced crit table: 1/24 (~4.17%) base chance at stage 0
 	return randf() < CRIT_CHANCES[stage]
 
 

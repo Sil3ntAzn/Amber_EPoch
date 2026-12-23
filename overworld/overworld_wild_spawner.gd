@@ -14,14 +14,15 @@ signal shaking_grass_cleared
 const WILD_CREATURE_SCENE_PATH: String = "res://overworld/OverworldWildCreature.tscn"
 const SHAKING_GRASS_SCENE_PATH: String = "res://overworld/ShakingGrassNode.tscn"
 
-const MIN_CREATURES_PER_ZONE: int = 2
-const MAX_CREATURES_PER_ZONE: int = 4
-const LURE_BONUS_SPAWNS_PER_ZONE: int = 2
+const MIN_CREATURES_PER_ZONE: int = 1
+const MAX_CREATURES_PER_ZONE: int = 2
+const LURE_BONUS_SPAWNS_PER_ZONE: int = 1
+const MAX_REGULAR_SPAWNS_PER_MAP: int = 5
 const ALPHA_SPAWN_CHANCE: float = BalanceConfig.WILD_ALPHA_BASE_CHANCE
-const SHAKING_GRASS_MIN_STEPS: int = 20
-const SHAKING_GRASS_MAX_STEPS: int = 30
+const SHAKING_GRASS_MIN_STEPS: int = 22
+const SHAKING_GRASS_MAX_STEPS: int = 34
 const STEP_PIXELS: float = 16.0
-const RESPAWN_INTERVAL_SEC: float = 4.5
+const RESPAWN_INTERVAL_SEC: float = 9.0
 
 ## Section 2B verification toggle: forces the next random wild spawn to roll as a Wild Alpha
 ## (bypassing the 1.5% / 2.5% roll & starter-route gate) while still testing caps & rewards cleanly.
@@ -63,9 +64,9 @@ func setup_for_zone(zone: OverworldZone2D) -> void:
 				encounter_zones.append(hz)
 				var zid := hz.get_instance_id()
 				_zone_rects[zid] = rect
-				# Scale target count cleanly in [2, 4] based on patch area
+				# Scale target count gently in [1, 2] based on patch area so routes stay spacious & authentic
 				var area_tiles: float = (rect.size.x / 16.0) * (rect.size.y / 16.0)
-				var target_cnt: int = clampi(int(round(area_tiles / 26.0)), MIN_CREATURES_PER_ZONE, MAX_CREATURES_PER_ZONE)
+				var target_cnt: int = clampi(int(round(area_tiles / 52.0)), MIN_CREATURES_PER_ZONE, MAX_CREATURES_PER_ZONE)
 				_zone_targets[zid] = target_cnt
 				# Connect encounter trigger so entering another wild battle clears active Shaking Grass cleanly!
 				if not hz.encounter_triggered.is_connected(_on_other_battle_started):
@@ -146,13 +147,26 @@ func get_effective_target_for_zone(hz: HabitatEncounterZone) -> int:
 	return base_target
 
 
+func _count_regular_map_spawns() -> int:
+	var cnt := 0
+	for c in active_creatures:
+		if is_instance_valid(c) and (not c.is_shiny) and (not c.is_outbreak_spawn) and (not c.is_static_alpha):
+			cnt += 1
+	return cnt
+
+
 func populate_initial_spawns() -> void:
+	var map_cap := MAX_REGULAR_SPAWNS_PER_MAP + (2 if (GameState != null and GameState.is_amber_lure_active()) else 0)
 	for hz in encounter_zones:
 		if not is_instance_valid(hz):
 			continue
+		if _count_regular_map_spawns() >= map_cap:
+			break
 		var target_cnt: int = get_effective_target_for_zone(hz)
 		var existing := _count_creatures_for_zone(hz)
 		for _i in range(maxi(0, target_cnt - existing)):
+			if _count_regular_map_spawns() >= map_cap:
+				break
 			_spawn_random_creature_in_zone(hz, false)
 
 
@@ -233,17 +247,19 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(active_creatures[i]):
 			active_creatures.remove_at(i)
 
-	# Periodic respawn check to maintain 2-4 (+2 with Amber Lure!) roaming creatures per HabitatEncounterZone
+	# Periodic respawn check with calm map-wide cap so overworld stays clean and breathable
 	_respawn_timer += delta
 	if _respawn_timer >= RESPAWN_INTERVAL_SEC:
 		_respawn_timer = 0.0
-		for hz in encounter_zones:
-			if not is_instance_valid(hz):
-				continue
-			var target_cnt: int = get_effective_target_for_zone(hz)
-			if _count_creatures_for_zone(hz) < target_cnt:
-				_spawn_random_creature_in_zone(hz, false)
-				break # Smoothly trickle 1 spawn per cycle
+		var map_cap := MAX_REGULAR_SPAWNS_PER_MAP + (2 if (GameState != null and GameState.is_amber_lure_active()) else 0)
+		if _count_regular_map_spawns() < map_cap:
+			for hz in encounter_zones:
+				if not is_instance_valid(hz):
+					continue
+				var target_cnt: int = get_effective_target_for_zone(hz)
+				if _count_creatures_for_zone(hz) < target_cnt:
+					_spawn_random_creature_in_zone(hz, false)
+					break # Smoothly trickle 1 spawn per cycle
 
 	# Step tracking near tall grass -> Gen 5 BW2 Shaking Grass Phenomena (every 20-30 steps, max 1 per route!)
 	var p := zone_ref.player

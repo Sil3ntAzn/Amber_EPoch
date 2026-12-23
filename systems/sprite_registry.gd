@@ -432,6 +432,12 @@ static func apply_shiny_presentation(target: CanvasItem, species_or_fusion_id: S
 		target.modulate = Color.WHITE
 		return false
 	if has_dedicated_shiny_sprite(species_or_fusion_id, alt_index):
+		var sh_tex := get_battle_sprite(species_or_fusion_id, alt_index, true)
+		if sh_tex != null:
+			if target is TextureRect:
+				(target as TextureRect).texture = sh_tex
+			elif target is Sprite2D:
+				(target as Sprite2D).texture = sh_tex
 		target.material = null
 		target.modulate = Color.WHITE
 		return true

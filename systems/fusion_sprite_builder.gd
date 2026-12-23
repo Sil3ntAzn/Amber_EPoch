@@ -901,9 +901,10 @@ static func apply_sprite_option(
 		if not tex_path.is_empty():
 			var custom_tex := PortedDexLoader.get_texture_cached(tex_path)
 			if custom_tex != null:
+				var f_sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d("%s_%s" % [h_id, b_id]) if is_shiny else null
 				var c_vis := {
 					"texture": custom_tex,
-					"material": null,
+					"material": f_sh_mat,
 					"is_custom_sprite": true,
 					"source_path": tex_path,
 					"variant": VARIANT_REFERENCE if opt_key.begins_with("reference:") else VARIANT_BADASS,
@@ -918,21 +919,24 @@ static func apply_sprite_option(
 
 	# Unfused sprite option
 	var sp_id := str(creature.get("species_id", "kindlony")).strip_edges().to_lower()
-	var tex: Texture2D = null
-	if not tex_path.is_empty():
+	var tex: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(sp_id) if is_shiny else null
+	var used_dedicated_shiny := (tex != null)
+	if tex == null and not tex_path.is_empty():
 		tex = PortedDexLoader.get_texture_cached(tex_path)
 	if tex == null:
 		tex = _resolve_base_texture(sp_id)
+	var u_sh_mat: ShaderMaterial = ShinyVisuals.make_shiny_material_2d(sp_id) if (is_shiny and not used_dedicated_shiny) else null
 	var u_vis := {
 		"texture": tex,
-		"material": null,
-		"is_custom_sprite": not tex_path.is_empty(),
-		"source_path": tex_path if not tex_path.is_empty() else sp_id,
+		"material": u_sh_mat,
+		"uses_dedicated_shiny": used_dedicated_shiny,
+		"is_custom_sprite": used_dedicated_shiny or (not tex_path.is_empty()),
+		"source_path": ShinyVisuals.get_shiny_sprite_path(sp_id) if used_dedicated_shiny else (tex_path if not tex_path.is_empty() else sp_id),
 		"variant": "",
 		"variant_index": 0,
-		"sprite_key": opt_key if not opt_key.is_empty() else "base:default",
+		"sprite_key": opt_key if not opt_key.is_empty() else ("base:shiny" if is_shiny else "base:default"),
 	}
-	_apply_visual_dict(target_node, u_vis, is_shiny)
+	_apply_visual_dict(target_node, u_vis, is_shiny and (not used_dedicated_shiny) and u_sh_mat == null)
 	return u_vis
 
 

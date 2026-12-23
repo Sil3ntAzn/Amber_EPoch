@@ -34,8 +34,10 @@ static func resolve_transition_style(battle_context: Dictionary) -> String:
 
 func configure_from_context(battle_context: Dictionary) -> void:
 	_style = resolve_transition_style(battle_context)
-	var t_name := str(battle_context.get("trainer_name", "")).strip_edges()
+	var raw_t_name := str(battle_context.get("trainer_name", "")).strip_edges()
+	var t_name := GameState.format_story_text(raw_t_name) if GameState != null else raw_t_name
 	var t_id := str(battle_context.get("trainer_id", "")).strip_edges().to_lower()
+	var r_low := GameState.get_rival_name().strip_edges().to_lower() if GameState != null else "vex"
 	match _style:
 		"boss":
 			_accent_col = Color(1.0, 0.36, 0.22)
@@ -50,7 +52,7 @@ func configure_from_context(battle_context: Dictionary) -> void:
 				_title_text = t_name.to_upper() if not t_name.is_empty() else "APEX CHALLENGER"
 		"trainer":
 			_accent_col = Color(0.98, 0.74, 0.24)
-			if t_id.contains("vex") or t_name.to_lower().contains("vex"):
+			if t_id.contains("vex") or t_id.contains("rival") or t_name.to_lower().contains("vex") or (not r_low.is_empty() and t_name.to_lower().contains(r_low)):
 				_subtitle_text = "RIVAL CHALLENGE"
 			elif t_id.contains("syndicate") or t_id.contains("vespera") or t_id.contains("korr") or t_id.contains("sera") or t_name.to_lower().contains("syndicate"):
 				_subtitle_text = "OBSIDIAN SYNDICATE"
@@ -104,6 +106,10 @@ func _resolve_opponent_portrait(ctx: Dictionary) -> Texture2D:
 	for k in bw2_map.keys():
 		if hay.contains(str(k)):
 			candidates.append("res://assets/characters/bw2/portraits/%s" % str(bw2_map[k]))
+	if GameState != null:
+		var rlow := GameState.get_rival_name().strip_edges().to_lower()
+		if t_id.contains("rival") or (not rlow.is_empty() and (t_name == rlow or t_name == ("rival " + rlow) or t_name == ("champion " + rlow))):
+			candidates.append("res://assets/characters/bw2/portraits/vex_portrait.png")
 
 	# 3. Wardens & Regional Specialists (assets/portraits/*.png)
 	for p_key in ["flint", "marla", "juno", "bram", "aurora", "ezra", "hale", "lys", "mika", "odessa", "rook", "rowan", "tobi", "vesper", "wren"]:

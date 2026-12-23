@@ -70,5 +70,5 @@ alpha_sprite_scale = 1.35
 alpha_min_perfect_ivs = 3
 alpha_relic_shards_min = 1
 alpha_relic_shards_max = 2
-alpha_shiny_odds_denominator = 256
+alpha_shiny_odds_denominator = 1024
 alpha_shiny_charm_extra_rolls = 2

@@ -1549,9 +1549,9 @@ func _step_ai_fighter(f: BattleFighterNode, delta: float, allow_auto_attacks: bo
 	if f.is_player():
 		f.ai_think_timer = randf_range(0.35, 0.72)
 	elif ai_prof != null:
-		f.ai_think_timer = randf_range(ai_prof.think_min_sec, ai_prof.think_max_sec)
+		f.ai_think_timer = randf_range(ai_prof.think_min_sec * 1.15, ai_prof.think_max_sec * 1.18)
 	else:
-		f.ai_think_timer = randf_range(0.48, 0.92)
+		f.ai_think_timer = randf_range(0.62, 1.12)
 
 	if f.fighter_state == BattleFighterNode.FighterState.IDLE_MOVE and desired_move != null and can_fighter_fire_move_now(f, desired_move, true):
 		_begin_move_windup(f, desired_move)
@@ -1992,6 +1992,8 @@ func _get_enemy_damage_scale(src_f: BattleFighterNode, def_f: BattleFighterNode)
 	var mult := DifficultyManager.get_enemy_damage_multiplier(is_boss_tier, is_standard_wild)
 	if is_standard_wild and is_instance_valid(def_f.battler):
 		mult *= DifficultyManager.get_wild_level_damage_scale(def_f.battler.level)
+	elif (not is_boss_tier) and (not is_alpha_foe) and is_instance_valid(def_f.battler) and def_f.battler.level <= 12:
+		mult *= 0.88
 	return mult
 
 

@@ -606,13 +606,14 @@ func _populate_partner_card(slot_btn: Button, mon: Dictionary, idx: int) -> void
 	row1.add_theme_constant_override("separation", 2)
 	rv.add_child(row1)
 
+	var is_mon_shiny := bool(mon.get("is_shiny", mon.get("shiny", false)))
 	var name_lbl := Label.new()
 	name_lbl.name = "PartnerNameLabel_%d" % (idx + 1)
-	name_lbl.text = full_name
+	name_lbl.text = ("✦ " + full_name) if is_mon_shiny else full_name
 	name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_lbl.clip_text = true
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_style_label(name_lbl, FONT_SZ_BODY, MesozoicUIStyle.COL_AMBER_BRIGHT if is_active else (Color("#8C8482") if is_fainted else MesozoicUIStyle.COL_CREAM_TEXT), true)
+	_style_label(name_lbl, FONT_SZ_BODY, Color("#FFE47A") if (is_mon_shiny and not is_fainted) else (MesozoicUIStyle.COL_AMBER_BRIGHT if is_active else (Color("#8C8482") if is_fainted else MesozoicUIStyle.COL_CREAM_TEXT)), true)
 	row1.add_child(name_lbl)
 
 	var lv_lbl := Label.new()

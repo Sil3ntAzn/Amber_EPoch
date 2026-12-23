@@ -287,6 +287,9 @@ func _mount_interior_zone_ribbon() -> void:
 			title_txt = str(rprof["title"])
 		if not str(rprof.get("subtitle", "")).is_empty():
 			sub_txt = str(rprof["subtitle"])
+	if GameState != null:
+		title_txt = GameState.format_story_text(title_txt)
+		sub_txt = GameState.format_story_text(sub_txt)
 	_title_text = title_txt
 
 	var ribbon := ZoneBannerRibbon.new()

@@ -1809,9 +1809,16 @@ func flash_move_slot(slot_idx: int, gleam_only: bool = false) -> void:
 
 
 func set_compact_dock_spacing(compact: bool) -> void:
-	## Optional compact horizontal spacing when all 5 bench portraits + Catch + Nectar appear together.
+	## Optional compact horizontal spacing when all 5 bench portraits + Quick-Heal + Catch appear together.
 	if is_instance_valid(_moves_bar):
 		_moves_bar.add_theme_constant_override("separation", 1 if compact else 2)
+		var card_w := 41.5 if compact else 44.5
+		var empty_w := 32.0 if compact else 35.0
+		for ch in _moves_bar.get_children():
+			if ch is Button:
+				(ch as Button).custom_minimum_size = Vector2(card_w, 32.0)
+			elif ch is PanelContainer and ch.name.begins_with("EmptyMoveSlot_"):
+				(ch as PanelContainer).custom_minimum_size = Vector2(empty_w, 32.0)
 	if is_instance_valid(_utility_dock):
 		_utility_dock.add_theme_constant_override("separation", 1 if compact else 2)
 
@@ -3189,7 +3196,7 @@ func _rebuild_move_buttons() -> void:
 			var empty_slot := PanelContainer.new()
 			empty_slot.name = "EmptyMoveSlot_%d" % (i + 1)
 			empty_slot.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			empty_slot.custom_minimum_size = Vector2(36.0, 32.0)
+			empty_slot.custom_minimum_size = Vector2(35.0, 32.0)
 			empty_slot.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty_slot.add_theme_stylebox_override(
 				"panel",
@@ -3207,7 +3214,7 @@ func _rebuild_move_buttons() -> void:
 		var mv: MoveVFXData = player_battler.moves[i]
 		var btn := Button.new()
 		btn.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		btn.custom_minimum_size = Vector2(45.0, 32.0)
+		btn.custom_minimum_size = Vector2(44.5, 32.0)
 		btn.focus_mode = Control.FOCUS_NONE
 		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.clip_text = true
@@ -3220,9 +3227,9 @@ func _rebuild_move_buttons() -> void:
 		btn.add_theme_font_size_override("font_size", 6)
 		if f != null:
 			btn.add_theme_font_override("font", f)
-		var base_card_bg := Color("#1A1B20").lerp(type_col.darkened(0.64), 0.22)
-		btn.add_theme_stylebox_override("normal", _make_btn_style(base_card_bg, Color("#8C6239")))
-		btn.add_theme_stylebox_override("hover", _make_btn_style(base_card_bg.lightened(0.13), Color("#FFE28A")))
+		var base_card_bg := Color("#1A1B20").lerp(type_col.darkened(0.58), 0.28)
+		btn.add_theme_stylebox_override("normal", _make_btn_style(base_card_bg, Color("#9E7142")))
+		btn.add_theme_stylebox_override("hover", _make_btn_style(base_card_bg.lightened(0.16), Color("#FFE28A")))
 		btn.add_theme_stylebox_override("pressed", _make_btn_style(base_card_bg.darkened(0.08).lerp(Color("#4A3418"), 0.34), Color("#FFE28A"), true))
 		btn.add_theme_stylebox_override("disabled", _make_btn_style(Color(0.105, 0.110, 0.132, 0.94), Color("#52402E")))
 		# Keep btn.text populated for QA getters while MoveTitleLabel renders crisply above the cooldown sweep!
@@ -3302,8 +3309,8 @@ func _rebuild_move_buttons() -> void:
 		type_pill.anchor_right = 0.0
 		type_pill.anchor_top = 1.0
 		type_pill.anchor_bottom = 1.0
-		type_pill.offset_left = 5.8
-		type_pill.offset_right = 5.8
+		type_pill.offset_left = 4.6
+		type_pill.offset_right = 4.6
 		type_pill.offset_top = -9.6
 		type_pill.offset_bottom = -2.4
 		var tp_sb := StyleBoxFlat.new()
@@ -3312,8 +3319,8 @@ func _rebuild_move_buttons() -> void:
 		tp_sb.set_border_width_all(1)
 		tp_sb.set_corner_radius_all(1)
 		tp_sb.anti_aliasing = false
-		tp_sb.content_margin_left = 1.8
-		tp_sb.content_margin_right = 1.8
+		tp_sb.content_margin_left = 1.4
+		tp_sb.content_margin_right = 1.4
 		tp_sb.content_margin_top = -0.3
 		tp_sb.content_margin_bottom = 0.7
 		type_pill.add_theme_stylebox_override("panel", tp_sb)
@@ -3333,21 +3340,21 @@ func _rebuild_move_buttons() -> void:
 		icons_row.name = "MoveMetaIcons"
 		icons_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		icons_row.alignment = BoxContainer.ALIGNMENT_END
-		icons_row.add_theme_constant_override("separation", 2)
+		icons_row.add_theme_constant_override("separation", 1)
 		icons_row.anchor_left = 1.0
 		icons_row.anchor_right = 1.0
 		icons_row.anchor_top = 1.0
 		icons_row.anchor_bottom = 1.0
-		icons_row.offset_left = -15.4
-		icons_row.offset_right = -2.4
-		icons_row.offset_top = -9.0
-		icons_row.offset_bottom = -2.8
+		icons_row.offset_left = -13.2
+		icons_row.offset_right = -2.0
+		icons_row.offset_top = -8.8
+		icons_row.offset_bottom = -3.0
 		btn.add_child(icons_row)
 
 		var cat_icon_r := TextureRect.new()
 		cat_icon_r.name = "MoveCategoryIcon"
 		cat_icon_r.texture = get_category_mini_icon(mv.category)
-		cat_icon_r.custom_minimum_size = Vector2(5.5, 5.5)
+		cat_icon_r.custom_minimum_size = Vector2(5.0, 5.0)
 		cat_icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		cat_icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		cat_icon_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -3357,7 +3364,7 @@ func _rebuild_move_buttons() -> void:
 		var type_icon_r := TextureRect.new()
 		type_icon_r.name = "MoveTypeIcon"
 		type_icon_r.texture = get_element_mini_icon(mv.element_type)
-		type_icon_r.custom_minimum_size = Vector2(5.5, 5.5)
+		type_icon_r.custom_minimum_size = Vector2(5.0, 5.0)
 		type_icon_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		type_icon_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		type_icon_r.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST

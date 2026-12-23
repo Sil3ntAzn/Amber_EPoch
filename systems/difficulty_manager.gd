@@ -72,13 +72,13 @@ static func get_enemy_damage_multiplier(is_boss_or_trainer: bool = false, is_wil
 
 
 static func get_wild_level_damage_scale(defender_level: int) -> float:
-	## Smooth early-game starter HP cushion for standard wild encounters (Lv. <= 8 -> 0.78x,
-	## tapering linearly to 1.00x by Lv. 20) so low-HP starters aren't deleted in 1 wild hit.
-	if defender_level <= 8:
-		return 0.78
-	if defender_level >= 20:
+	## Smooth early-game starter HP cushion for standard wild encounters (Lv. <= 10 -> 0.68x,
+	## tapering linearly to 1.00x by Lv. 22) so low-HP starters feel fair and never get 1-shot.
+	if defender_level <= 10:
+		return 0.68
+	if defender_level >= 22:
 		return 1.0
-	return lerpf(0.78, 1.0, float(defender_level - 8) / 12.0)
+	return lerpf(0.68, 1.0, float(defender_level - 10) / 12.0)
 
 
 static func get_xp_bonus_multiplier() -> float:

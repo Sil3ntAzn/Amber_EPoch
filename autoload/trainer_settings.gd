@@ -975,13 +975,13 @@ func get_typewriter_cps() -> float:
 		return 0.0
 	match text_speed:
 		"slow":
-			return 26.0
+			return 20.0
 		"fast":
-			return 74.0
+			return 56.0
 		"instant":
 			return 0.0
 		_:
-			return 38.0
+			return 28.0
 
 
 func to_dict() -> Dictionary:

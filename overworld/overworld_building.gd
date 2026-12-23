@@ -204,6 +204,8 @@ func _ready() -> void:
 		add_to_group("overworld_buildings")
 
 	_apply_preset_if_configured()
+	if GameState != null:
+		building_title = GameState.format_story_text(building_title)
 	_resolve_building_art()
 	_ensure_structure()
 	_sync_geometry()
@@ -542,6 +544,35 @@ func interact(player: OverworldPlayer = null) -> void:
 func enter_building(player: Node2D = null, perform_scene_change: bool = true) -> void:
 	if _is_entering or delegate_door_to_portal or interior_scene_path.strip_edges().is_empty():
 		return
+
+	# Prevent bypassing the scripted Prof. Birch-style rescue on Route 1 by ducking straight into the Fossil Nursery!
+	var norm_bid := building_id.strip_edges().to_lower()
+	if GameState != null and norm_bid == "route1_fossil_nursery":
+		var has_starter_r1: bool = bool(GameState.get_flag(StoryFlags.HAS_STARTER, false))
+		var birch_done_r1: bool = bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
+		if has_starter_r1 and not birch_done_r1 and is_inside_tree() and get_tree() != null:
+			for rn in get_tree().get_nodes_in_group("route1_birch_rescue"):
+				if is_instance_valid(rn) and rn.has_method("is_rescue_active") and bool(rn.call("is_rescue_active")):
+					if rn.has_method("interact"):
+						rn.call("interact", player as OverworldPlayer)
+					return
+
+	# Keep the opening Basalt Haven beat tight: before claiming your starter + Paleodex, politely direct players to Von Valencius's Lab!
+	if GameState != null and not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
+		if norm_bid in ["basalt_cottage_nw", "basalt_cottage_ne", "basalt_cottage_cove", "basalt_cottage_east", "basalt_cottage_green", "basalt_rival_house"]:
+			if is_instance_valid(player):
+				player.global_position = get_exit_world_position() + Vector2(0.0, 6.0)
+				if player.has_method("set_facing"):
+					player.call("set_facing", Vector2.DOWN)
+			HD2DDialogueBox.show_quick_dialogue(
+				self,
+				"BASALT HAVEN",
+				"Prof. Von Valencius is waiting for you at his Paleo-Lab north of the plaza! Head there first to claim your partner and Paleodex.",
+				"",
+				player as OverworldPlayer
+			)
+			return
+
 	_is_entering = true
 
 	if is_instance_valid(player) and player.has_method("set_movement_locked"):

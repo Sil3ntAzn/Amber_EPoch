@@ -1065,7 +1065,10 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 					return false
 		return true
 
+	var use_hd2d_3d := not zone.force_2d_bw2_view and not zone.force_2d_bw2_zones.has(zone.zone_id)
 	var try_place := func(kind: String, preferred: Vector2, solid: bool, col_sz: Vector2, allow_road: bool = false, z_ord: int = 0) -> bool:
+		# Never spawn invisible 2D-only StaticBody2D barriers in 3D HD-2D zones!
+		var eff_solid: bool = solid and (not use_hd2d_3d)
 		# Try exact preferred spot first, then small integer ring offsets so focal landmarks always land cleanly!
 		var offsets: Array[Vector2] = [
 			Vector2.ZERO, Vector2(24, 0), Vector2(-24, 0), Vector2(0, 24), Vector2(0, -24),
@@ -1076,7 +1079,7 @@ static func decorate_zone_for_habitat(zone: OverworldZone2D, canonical_habitat: 
 			var cand := (preferred + off).round()
 			if can_place.call(cand, allow_road, 24.0 if solid else 16.0):
 				var target_parent: Node2D = zone.ysort_entities if z_ord == 0 else zone
-				spawn_landmark(target_parent, kind, cand, solid, col_sz, 2.0, z_ord)
+				spawn_landmark(target_parent, kind, cand, eff_solid, col_sz, 2.0, z_ord)
 				return true
 		return false
 

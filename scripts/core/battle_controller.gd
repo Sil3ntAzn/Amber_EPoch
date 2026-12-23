@@ -13,7 +13,7 @@ signal forced_switch_completed(is_player: bool, new_party_index: int)
 
 @export var fallback_scene_path: String = "res://scenes/overworld.tscn"
 @export var base_exp_reward: int = 120
-@export var base_prize_money: int = 250
+@export var base_prize_money: int = 0
 @export var player_battler_path: NodePath
 @export var enemy_battler_path: NodePath
 @export var battle_hud_path: NodePath

@@ -120,9 +120,10 @@ func _ensure_contact_shadow_and_plaque() -> void:
 
 func get_plaque_text() -> String:
 	var s := plaque_short_label.strip_edges()
-	if not s.is_empty():
-		return s.to_upper()
-	return building_title.strip_edges().to_upper()
+	var raw := s if not s.is_empty() else building_title.strip_edges()
+	if GameState != null:
+		raw = GameState.format_story_text(raw)
+	return raw.to_upper()
 
 
 class _GroundContactShadow extends Node2D:

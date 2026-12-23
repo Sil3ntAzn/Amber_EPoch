@@ -809,9 +809,11 @@ func _display_current_line() -> void:
 	if _line_idx < 0 or _line_idx >= _lines.size() or not is_instance_valid(_body_lbl):
 		return
 	var entry: Dictionary = _lines[_line_idx]
-	_speaker_lbl.text = str(entry.get("speaker", "RIVAL VEX")).to_upper()
+	var raw_spk := str(entry.get("speaker", "RIVAL VEX"))
+	_speaker_lbl.text = (GameState.format_story_text(raw_spk) if GameState != null else raw_spk).to_upper()
 	_speaker_lbl.add_theme_color_override("font_color", entry.get("accent", Color("#FFB84D")) as Color)
-	var txt := str(entry.get("text", ""))
+	var raw_txt := str(entry.get("text", ""))
+	var txt := GameState.format_story_text(raw_txt) if GameState != null else raw_txt
 	_body_lbl.text = txt
 	_input_lockout = INPUT_LOCKOUT_SEC
 	var instant_mode := auto_advance_for_qa or (TrainerSettings != null and TrainerSettings.is_instant_text_active())

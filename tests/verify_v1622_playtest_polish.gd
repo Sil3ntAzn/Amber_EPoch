@@ -1,0 +1,400 @@
+extends Node
+
+## Comprehensive Live-GPU Verification & Visual QC Suite for v1.6.22 Playtest Polish
+## Verifies all 14 remaining playtest requests end-to-end (Rival redesign/naming already passed 23/23)
+## and captures crisp live-GPU QC screenshots for visual inspection!
+
+const QC_DIR: String = "C:/Users/hermb/.gemini/antigravity/brain/227908f9-bef2-4cf4-9652-f324d9d72630/v163_qc"
+
+var _passed: int = 0
+var _failed: int = 0
+var _failures: Array[String] = []
+
+
+func _check(cond: bool, msg: String) -> void:
+	if cond:
+		_passed += 1
+		print("  [PASS] %s" % msg)
+	else:
+		_failed += 1
+		_failures.append(msg)
+		printerr("  [FAIL] %s" % msg)
+
+
+func _wait_frames(n: int = 4) -> void:
+	for _i in range(n):
+		await get_tree().process_frame
+
+
+func _capture_png(fname: String) -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	DirAccess.make_dir_recursive_absolute(QC_DIR)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img != null:
+		var out_p := QC_DIR.path_join(fname)
+		var err := img.save_png(out_p)
+		print("  [QC_CAPTURE] %s (%dx%d err=%d)" % [out_p, img.get_width(), img.get_height(), err])
+
+
+func _count_enabled_landmark_colliders(zone: OverworldZone2D) -> int:
+	var cnt := 0
+	if zone == null or zone.ysort_entities == null:
+		return 0
+	for ch in zone.ysort_entities.get_children():
+		if not ch.name.begins_with("Landmark_"):
+			continue
+		for sub in ch.get_children():
+			if sub is StaticBody2D and (sub as StaticBody2D).collision_layer != 0:
+				for shp in sub.get_children():
+					if shp is CollisionShape2D and not (shp as CollisionShape2D).disabled:
+						cnt += 1
+	return cnt
+
+
+func _ready() -> void:
+	call_deferred("_run_all")
+
+
+func _run_all() -> void:
+	print("=== VERIFY v1.6.22 PLAYTEST POLISH SUITE (LIVE GPU) ===")
+	await _wait_frames(3)
+
+	# ------------------------------------------------------------------
+	# 1. AMBREE DINO SPRITES + SHINY RATES + DIALOGUE CPS + ENCOUNTER RATES
+	# ------------------------------------------------------------------
+	var amb_n_img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/cutouts/ambree.png"))
+	var amb_s_img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/sprites/shiny/ambree.png"))
+	_check(amb_n_img != null and amb_n_img.get_width() == 96 and amb_n_img.get_height() == 96, "Ambree normal dino sprite is crisp 96x96")
+	_check(amb_s_img != null and amb_s_img.get_width() == 96 and amb_s_img.get_height() == 96, "Ambree shiny dino sprite is crisp 96x96")
+	_check(ShinyVisuals.load_dedicated_shiny_texture("ambree") != null, "ShinyVisuals detects dedicated shiny Ambree PNG")
+	if amb_n_img != null and amb_s_img != null:
+		var semi_n := 0
+		var semi_s := 0
+		for y in range(96):
+			for x in range(96):
+				var an := amb_n_img.get_pixel(x, y).a8
+				var as_ := amb_s_img.get_pixel(x, y).a8
+				if an > 0 and an < 255: semi_n += 1
+				if as_ > 0 and as_ < 255: semi_s += 1
+		_check(semi_n == 0 and semi_s == 0, "Ambree normal & shiny sprites have 0 semi-transparent halo pixels")
+
+	_check(GameState.BASE_SHINY_ODDS == 4096, "Wild BASE_SHINY_ODDS dialed back to authentic 1/4096")
+	_check(GameState.CHARM_BASE_SHINY_ODDS == 1365, "Shiny Charm base odds dialed back to 1/1365")
+	_check(BalanceConfig.get_active().alpha_shiny_odds_denominator == 1024, "Alpha shiny odds dialed back to 1/1024")
+	_check(GameState.FIFTY_PERCENT_SHINY_LEGENDARIES.has("quetzalquaza"), "Quetzalquaza 50% shiny chance preserved")
+	_check(GameState.FIFTY_PERCENT_SHINY_LEGENDARIES.has("rayquaza"), "Rayquaza 50% shiny chance preserved")
+	_check(not GameState.get_destined_shiny_legendary().is_empty(), "Random Destined Shiny Legendary pool intact (%s)" % GameState.get_destined_shiny_legendary())
+
+	if TrainerSettings != null:
+		var prev_spd := TrainerSettings.text_speed
+		TrainerSettings.text_speed = "normal"
+		_check(is_equal_approx(TrainerSettings.get_typewriter_cps(), 28.0), "Default dialogue CPS relaxed to 28.0 for natural reading")
+		TrainerSettings.text_speed = prev_spd
+
+	_check(OverworldWildSpawner.MAX_CREATURES_PER_ZONE == 2 and OverworldWildSpawner.MAX_REGULAR_SPAWNS_PER_MAP == 5, "Overworld wild spawner density dialed back cleanly")
+	var hz_grass := HabitatEncounterZone.new()
+	hz_grass.zone_id = "cycad_trail"
+	hz_grass.encounter_rate_per_step = 0.14
+	var hz_cave := HabitatEncounterZone.new()
+	hz_cave.zone_id = "amber_cavern"
+	hz_cave.encounter_rate_per_step = 0.14
+	_check(is_equal_approx(hz_grass.get_effective_step_encounter_rate(), 0.09), "Tall grass effective encounter rate normalized to 9%")
+	_check(is_equal_approx(hz_cave.get_effective_step_encounter_rate(), 0.045), "Cave effective encounter rate normalized to 4.5%")
+	_check(HabitatEncounterZone.ENTRY_GRACE_STEPS == 4, "4-step entry grace cooldown active on HabitatEncounterZone")
+	hz_grass.free()
+	hz_cave.free()
+
+	# ------------------------------------------------------------------
+	# 2. BALANCED CRIT RATE & EARLY DAMAGE CUSHION
+	# ------------------------------------------------------------------
+	_check(is_equal_approx(DifficultyManager.get_wild_level_damage_scale(5), 0.68), "Early-game Lv.5 wild damage scale cushioned to 0.68x")
+	var atk_b := ArenaBattler.new()
+	atk_b.is_player = true
+	atk_b.level = 25
+	atk_b.pb_ranked_rules_enabled = true
+	var def_b := ArenaBattler.new()
+	def_b.is_player = false
+	def_b.level = 25
+	var mv_probe := MoveDatabase.get_move("tackle")
+	if mv_probe == null:
+		mv_probe = MoveVFXData.new()
+		mv_probe.move_id = "tackle"
+		mv_probe.power = 40
+	var crits := 0
+	for _i in range(3000):
+		if atk_b.roll_critical_hit(mv_probe, def_b):
+			crits += 1
+	var crit_rate := float(crits) / 3000.0
+	_check(crit_rate >= 0.025 and crit_rate <= 0.060, "Base stage-0 crit rate authentic ~4.17%% (measured %.2f%%)" % (crit_rate * 100.0))
+
+	# Beam follow-up tick suppression: 0 crits
+	atk_b._suppress_secondary_tick_procs = true
+	var beam_crits := 0
+	for _i in range(400):
+		if atk_b.roll_critical_hit(mv_probe, def_b):
+			beam_crits += 1
+	_check(beam_crits == 0, "Sustained beam follow-up ticks never re-roll crits (0/400)")
+	atk_b._suppress_secondary_tick_procs = false
+
+	# Early Lv.5 wild enemy stage-0 anti-spike protection
+	var wild_lv5 := ArenaBattler.new()
+	wild_lv5.is_player = false
+	wild_lv5.is_alpha = false
+	wild_lv5.level = 5
+	var starter_lv5 := ArenaBattler.new()
+	starter_lv5.is_player = true
+	starter_lv5.level = 5
+	var early_wild_crits := 0
+	for _i in range(400):
+		if wild_lv5.roll_critical_hit(mv_probe, starter_lv5):
+			early_wild_crits += 1
+	_check(early_wild_crits == 0, "Standard Lv.5 wild foes do not surprise-crit Lv.5 starters (0/400)")
+	atk_b.free()
+	def_b.free()
+	wild_lv5.free()
+	starter_lv5.free()
+
+	# ------------------------------------------------------------------
+	# 3. INTRO PREAMBLE + BASALT HAVEN ZERO MIDDLE BARRIERS + TREE VISIBILITY + PARTY SHINY QC
+	# ------------------------------------------------------------------
+	_check(ProfessorIntro.SCRIPT_BEAT_1.contains("Kindle Isles"), "Professor intro preamble is concise & sets up Kindle Isles")
+	_check(ProfessorIntro.SCRIPT_BEAT_4.contains("PALEODEX") and ProfessorIntro.SCRIPT_BEAT_6_FMT.contains("Paleodex"), "Professor intro introduces the Paleodex mission")
+
+	GameState.reset_for_new_game()
+	GameState.set_flag(StoryFlags.HAS_STARTER, false)
+	var bh_packed := load("res://scenes/overworld/basalt_haven.tscn") as PackedScene
+	var bh_zone := bh_packed.instantiate() as OverworldZone2D
+	add_child(bh_zone)
+	await _wait_frames(10)
+
+	var bh_phantom := _count_enabled_landmark_colliders(bh_zone)
+	_check(bh_phantom == 0, "Basalt Haven has ZERO invisible middle Landmark StaticBody2D barriers (count=%d)" % bh_phantom)
+
+	# Verify pre-starter cottage gate does not warp out of Basalt Haven!
+	var cottage_blocked := false
+	for ch in bh_zone.ysort_entities.get_children():
+		if ch is OverworldBuilding and (ch as OverworldBuilding).building_id == "basalt_cottage_nw":
+			(ch as OverworldBuilding).enter_building(bh_zone.player, false)
+			await _wait_frames(3)
+			cottage_blocked = not (ch as OverworldBuilding)._is_entering
+			# Dismiss quick dialogue cleanly before overworld & party QC screenshots
+			var qdlg := (ch as Node).get_node_or_null("QuickHD2DDialogueBox")
+			if is_instance_valid(qdlg):
+				qdlg.queue_free()
+			if is_instance_valid(bh_zone.player):
+				bh_zone.player.set_movement_locked(false)
+			break
+	_check(cottage_blocked, "Basalt Haven side cottages gently redirect to Von Valencius's Lab before claiming starter")
+
+	# Verify Player Visible Behind Tree (dither-fade + occlusion silhouette) LIVE ON GPU!
+	var stage_bh := bh_zone.get_node_or_null("HD2DOverworldStage") as HD2DOverworldStage
+	_check(stage_bh != null and is_instance_valid(stage_bh.player_billboard), "Basalt Haven HD2D stage & player billboard active")
+	if stage_bh != null and is_instance_valid(stage_bh.player_billboard):
+		_check(is_instance_valid(stage_bh.player_billboard.occlusion_silhouette) and stage_bh.player_billboard.occlusion_silhouette.visible, "Player billboard has active HD2DOcclusionSilhouette pass")
+		_check(stage_bh._fg_fade_mats.size() >= 10, "Tracked trees registered in _fg_fade_mats (%d materials)" % stage_bh._fg_fade_mats.size())
+		# Find a foreground tree inside playable bounds & place player directly behind (north of) it!
+		var chosen_tree: HD2DTree = null
+		for ch3 in stage_bh.get_children():
+			if ch3 is HD2DTree:
+				var tp := (ch3 as HD2DTree).position
+				if tp.y <= 0.25 and tp.x > 6.0 and tp.x < 36.0 and tp.z > 8.0 and tp.z < 28.0:
+					chosen_tree = ch3 as HD2DTree
+					break
+		if chosen_tree != null and is_instance_valid(bh_zone.player):
+			var behind_2d := Vector2(chosen_tree.position.x * 16.0, (chosen_tree.position.z - 1.35) * 16.0)
+			bh_zone.player.global_position = behind_2d
+			bh_zone.player.set_facing(Vector2.DOWN)
+			await _wait_frames(8)
+			await _capture_png("v1622_05_player_behind_tree_visible.png")
+
+	# Verify Party Menu Shiny Display + New Ambree Baby Dino (Normal & Shiny) LIVE ON GPU!
+	GameState.party.clear()
+	var sh_ambree := GameState.create_creature("ambree", 12)
+	sh_ambree["is_shiny"] = true
+	var nm_ambree := GameState.create_creature("ambree", 10)
+	nm_ambree["is_shiny"] = false
+	var sh_quetz := GameState.create_creature("quetzalquaza", 70)
+	sh_quetz["is_shiny"] = true
+	var lead_k := GameState.create_creature("kindlony", 12)
+	lead_k["is_shiny"] = false
+	GameState.party = [sh_ambree, nm_ambree, sh_quetz, lead_k]
+	var pause_menu := OverworldPauseMenu.new()
+	bh_zone.add_child(pause_menu)
+	pause_menu.open_menu(false)
+	await _wait_frames(6)
+	var card0 := pause_menu.find_child("PartyCard_0", true, false)
+	var card1 := pause_menu.find_child("PartyCard_1", true, false)
+	var star0 := card0.find_child("ShinyStarBadge", true, false) if card0 != null else null
+	_check(star0 != null, "Party Menu shows golden ShinyStarBadge on Shiny Ambree")
+	var tex0: Texture2D = null
+	var tex1: Texture2D = null
+	if card0 != null:
+		var sock0 := card0.find_child("PartyPortraitSocket", true, false)
+		if sock0 != null:
+			for c in sock0.get_children():
+				if c is TextureRect:
+					tex0 = (c as TextureRect).texture
+	if card1 != null:
+		var sock1 := card1.find_child("PartyPortraitSocket", true, false)
+		if sock1 != null:
+			for c in sock1.get_children():
+				if c is TextureRect:
+					tex1 = (c as TextureRect).texture
+	_check(tex0 != null and tex1 != null and tex0 != tex1, "Party Menu renders distinct dedicated Shiny sprite texture vs Normal texture")
+	await _capture_png("v1622_06_party_shiny_and_ambree_dino.png")
+	pause_menu.queue_free()
+	bh_zone.queue_free()
+	await _wait_frames(4)
+
+	# ------------------------------------------------------------------
+	# 4. ROUTE 1: ZERO MIDDLE BARRIERS + UNBYPASSABLE BIRCH RESCUE + PASSIVE WILD AI
+	# ------------------------------------------------------------------
+	GameState.set_flag(StoryFlags.HAS_STARTER, true)
+	GameState.set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)
+	var r1_packed := load("res://scenes/overworld/route_1.tscn") as PackedScene
+	var r1_zone := r1_packed.instantiate() as OverworldZone2D
+	add_child(r1_zone)
+	await _wait_frames(10)
+
+	var r1_phantom := _count_enabled_landmark_colliders(r1_zone)
+	_check(r1_phantom == 0, "Route 1 has ZERO invisible middle Landmark StaticBody2D barriers (count=%d)" % r1_phantom)
+
+	var birch_node := get_tree().get_first_node_in_group("route1_birch_rescue") as Route1BirchRescueEncounter
+	_check(birch_node != null and birch_node.is_rescue_active(), "Route 1 Prof. Birch rescue active when starter obtained")
+	var nursery_blocked_by_birch := false
+	for ch in r1_zone.ysort_entities.get_children():
+		if ch is OverworldBuilding and (ch as OverworldBuilding).building_id == "route1_fossil_nursery":
+			(ch as OverworldBuilding).enter_building(r1_zone.player, false)
+			await _wait_frames(3)
+			nursery_blocked_by_birch = (not (ch as OverworldBuilding)._is_entering) and birch_node._is_running
+			break
+	_check(nursery_blocked_by_birch, "Attempting to enter Route 1 Fossil Nursery cannot bypass Prof. Birch rescue (triggers rescue instead)")
+
+	# Test Passive vs Provoked Wild Creature AI on Route 1!
+	if is_instance_valid(birch_node):
+		birch_node.queue_free()
+	if is_instance_valid(r1_zone.player):
+		r1_zone.player.set_movement_locked(false)
+	var wild_probe: OverworldWildCreature = null
+	for ch in r1_zone.ysort_entities.get_children():
+		if ch is OverworldWildCreature:
+			wild_probe = ch as OverworldWildCreature
+			break
+	if wild_probe != null and is_instance_valid(r1_zone.player):
+		wild_probe.ai_temperament = OverworldWildCreature.TEMPERAMENT_TERRITORIAL
+		wild_probe.is_alpha = false
+		wild_probe.is_alerted = false
+		wild_probe._alert_timer = 0.0
+		# Calm walking 38px away -> must NOT aggro!
+		r1_zone.player.global_position = wild_probe.global_position + Vector2(38.0, 0.0)
+		r1_zone.player.is_running = false
+		r1_zone.player.is_riding_bike = false
+		r1_zone.player.is_sneaking = false
+		r1_zone.player.velocity = Vector2(40.0, 0.0)
+		wild_probe._physics_process(0.05)
+		_check(not wild_probe.is_alerted, "Territorial wild creature stays calm when player walks peacefully 38px away")
+		# Running past at 38px -> DOES aggro!
+		r1_zone.player.is_running = true
+		r1_zone.player.velocity = Vector2(96.0, 0.0)
+		wild_probe._physics_process(0.05)
+		_check(wild_probe.is_alerted, "Wild creature alerts when player runs past nearby (38px)")
+		# Reset and walk right up close (18px) -> DOES aggro!
+		wild_probe.is_alerted = false
+		wild_probe._alert_timer = 0.0
+		r1_zone.player.is_running = false
+		r1_zone.player.velocity = Vector2(32.0, 0.0)
+		r1_zone.player.global_position = wild_probe.global_position + Vector2(18.0, 0.0)
+		wild_probe._physics_process(0.05)
+		_check(wild_probe.is_alerted, "Wild creature alerts when player walks right up close (18px)")
+	else:
+		_check(false, "Found active OverworldWildCreature on Route 1 for AI check")
+
+	r1_zone.queue_free()
+	await _wait_frames(4)
+
+	# ------------------------------------------------------------------
+	# 5. WILD BATTLE ZERO PRIZE MONEY CHECK
+	# ------------------------------------------------------------------
+	GameState.set_flag("battle_tutorial_complete", true)
+	GameState.set_flag("first_battle_tutorial_done", true)
+	GameState.bag["potion"] = 5
+	GameState.bag["super_potion"] = 2
+	GameState.bag["amber_orb"] = 8
+	var wild_ctx := {
+		"mode": "wild",
+		"zone_id": "route_1",
+		"encounter": GameState.create_creature("velorix", 6),
+	}
+	GameState.pending_battle_context = wild_ctx
+	var wild_scene := (load("res://scenes/arena_battle.tscn") as PackedScene).instantiate() as ArenaBattleScene
+	add_child(wild_scene)
+	await _wait_frames(8)
+	_check(wild_scene.battle_controller.base_prize_money == 0, "Wild battle sets base_prize_money == 0 (never awards prize money from wild Pokemon)")
+	wild_scene.queue_free()
+	await _wait_frames(4)
+
+	# ------------------------------------------------------------------
+	# 6. TRAINER BATTLE: NEW AMBREE DINO + SHINY BENCH + QUICK-HEAL [5] + FAINT POKEBALL RECALL/SENDOUT
+	# ------------------------------------------------------------------
+	GameState.party[0]["hp"] = GameState.party[0]["max_hp"]
+	GameState.party[1]["hp"] = GameState.party[1]["max_hp"]
+	var tr_mon1 := GameState.create_creature("ambree", 10)
+	tr_mon1["is_shiny"] = false
+	var tr_mon2 := GameState.create_creature("velorix", 11)
+	var trainer_ctx := {
+		"mode": "trainer",
+		"trainer_name": "Scout Kian",
+		"trainer_quote": "Great fight!",
+		"prize_money": 480,
+		"party_roster": [tr_mon1, tr_mon2],
+		"zone_id": "route_1",
+	}
+	GameState.pending_battle_context = trainer_ctx
+	var battle_scene := (load("res://scenes/arena_battle.tscn") as PackedScene).instantiate() as ArenaBattleScene
+	add_child(battle_scene)
+	await _wait_frames(12)
+
+	_check(battle_scene.battle_controller.base_prize_money == 480, "Trainer battle preserves trainer prize money (480)")
+	_check(is_instance_valid(battle_scene._quick_heal_btn) and battle_scene._quick_heal_btn.visible, "Quick-Heal [5] button mounted cleanly in Bottom Command Dock")
+	var bench_star := battle_scene.find_child("BenchShinyStar", true, false)
+	_check(bench_star != null, "Battle Bench Strip shows golden BenchShinyStar badge on shiny bench partner")
+
+	# Lower active player HP to 32% so Quick-Heal [5] urgent glow is clearly visible in QC capture!
+	var p_b := battle_scene.player_battler
+	p_b.hp = maxi(1, int(round(float(p_b.max_hp) * 0.32)))
+	p_b.hp_changed.emit(p_b.hp, p_b.max_hp)
+	battle_scene._refresh_quick_heal_slot()
+	await _wait_frames(6)
+	await _capture_png("v1622_07_battle_hud_quick_heal_ambree.png")
+
+	# Test Quick-Heal item use & cycling!
+	var hp_before := p_b.hp
+	var pot_before := int(GameState.bag.get("potion", 0))
+	var qh_res := battle_scene.use_quick_heal_item("potion")
+	_check(bool(qh_res.get("ok", false)) and p_b.hp > hp_before, "Quick-Heal [5] heals active partner HP immediately (%d -> %d)" % [hp_before, p_b.hp])
+	_check(int(GameState.bag.get("potion", 0)) == pot_before - 1, "Quick-Heal consumes 1 Potion from Bag")
+	_check(battle_scene._battle_bag_med_uses == 1 and battle_scene._battle_bag_med_cd > 0.0, "Quick-Heal tracks Battle Bag medicine cap & cooldown cleanly")
+	var cycled_id := battle_scene.cycle_quick_heal_item(1)
+	_check(not cycled_id.is_empty(), "Quick-Heal cycling switches owned healing items cleanly (%s)" % cycled_id)
+
+	# Trigger Trainer 1st Pokemon KO -> Poké Ball Recall -> Send-Out Pacing!
+	battle_scene.enemy_battler.take_damage(9999, false)
+	await get_tree().create_timer(0.60, true, false, true).timeout
+	_check(battle_scene._faint_transition_in_progress or battle_scene._trainer_roster_idx == 1, "Multi-Pokemon trainer enters Poké Ball faint-recall & send-out pacing sequence")
+	await get_tree().create_timer(0.70, true, false, true).timeout
+	await _capture_png("v1622_08_faint_pokeball_recall_sendout.png")
+	await get_tree().create_timer(1.10, true, false, true).timeout
+	_check(battle_scene.enemy_battler.species_id == "velorix" and battle_scene.enemy_battler.hp > 0, "Trainer cleanly threw out 2nd Pokemon (Velorix) after Poké Ball recall & breathing pause")
+
+	battle_scene.queue_free()
+	await _wait_frames(3)
+
+	print("=======================================================")
+	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
+	if _failed > 0:
+		for f_msg in _failures:
+			printerr("  FAILURE: %s" % f_msg)
+	print("=======================================================")
+	get_tree().quit(0 if _failed == 0 else 1)

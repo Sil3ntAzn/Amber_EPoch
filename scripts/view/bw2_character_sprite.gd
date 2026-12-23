@@ -228,12 +228,29 @@ static func resolve_sheet_path(role_or_hint: String) -> String:
 	return str(SHEET_BY_ROLE["scout_male"])
 
 
+static func _is_custom_rival_label(low_key: String) -> bool:
+	if low_key.is_empty() or GameState == null:
+		return false
+	var rlow := GameState.get_rival_name().strip_edges().to_lower()
+	if rlow.is_empty():
+		return false
+	return (
+		low_key == rlow
+		or low_key == ("rival " + rlow)
+		or low_key == ("champion " + rlow)
+		or low_key == ("prime sovereign " + rlow)
+		or low_key.begins_with("rival ")
+	)
+
+
 static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral") -> String:
 	var k := role_or_hint.strip_edges().to_lower()
 	if k.is_empty():
 		return ""
 	if PORTRAIT_BY_ROLE.has(k):
 		return str(PORTRAIT_BY_ROLE[k])
+	if _is_custom_rival_label(k):
+		return str(PORTRAIT_BY_ROLE["vex"])
 	var reg_p := CharacterArchetypeRegistry.get_portrait_path(role_or_hint, mood)
 	if not reg_p.is_empty():
 		return reg_p
@@ -242,8 +259,9 @@ static func resolve_portrait_path(role_or_hint: String, mood: String = "neutral"
 
 static func load_portrait(role_or_hint: String, mood: String = "neutral") -> Texture2D:
 	var k := role_or_hint.strip_edges().to_lower()
-	if PORTRAIT_BY_ROLE.has(k):
-		var direct_path := str(PORTRAIT_BY_ROLE[k])
+	var lookup_key := k if PORTRAIT_BY_ROLE.has(k) else ("vex" if _is_custom_rival_label(k) else "")
+	if not lookup_key.is_empty():
+		var direct_path := str(PORTRAIT_BY_ROLE[lookup_key])
 		if _portrait_cache.has(direct_path):
 			return _portrait_cache[direct_path] as Texture2D
 		if ResourceLoader.exists(direct_path):

@@ -121,8 +121,8 @@ const MAX_GAME_TOKENS: int = 99999
 const MIN_AMBER_FLIP_LEVEL: int = 1
 const MAX_AMBER_FLIP_LEVEL: int = 8
 const MAX_SAVED_EXPEDITION_ROUTES: int = 3
-const EXPEDITION_SHINY_ODDS_BASE: int = 100
-const EXPEDITION_SHINY_ODDS_CHARM: int = 25
+const EXPEDITION_SHINY_ODDS_BASE: int = 1024
+const EXPEDITION_SHINY_ODDS_CHARM: int = 512
 const GROTTO_POSTGAME_REGEN_CHANCE: float = 0.45
 const GROTTO_SHINY_MULT: float = 2.0
 const GROTTO_IV_FLOOR: int = 20
@@ -512,16 +512,16 @@ const MAX_MOVES: int = 4
 const MAX_PARTY_SIZE: int = 6
 const MAX_SPIKES_LAYERS: int = 3
 const MAX_TOXIC_SPIKES_LAYERS: int = 2
-const BASE_SHINY_ODDS: int = 100
-const BOOSTED_SHINY_ODDS: int = 25
-const CHARM_BASE_SHINY_ODDS: int = 50
-const CHARM_BOOSTED_SHINY_ODDS: int = 12
+const BASE_SHINY_ODDS: int = 4096
+const BOOSTED_SHINY_ODDS: int = 512
+const CHARM_BASE_SHINY_ODDS: int = 1365
+const CHARM_BOOSTED_SHINY_ODDS: int = 256
 const SHINY_BASE_ODDS: int = 4096
 const SHINY_CHARM_EXTRA_ROLLS: int = 2
-const SHINY_PITY_RAMP_START: int = 75
-const SHINY_PITY_GUARANTEE: int = 120
-const CHARM_SHINY_PITY_RAMP_START: int = 38
-const CHARM_SHINY_PITY_GUARANTEE: int = 60
+const SHINY_PITY_RAMP_START: int = 1024
+const SHINY_PITY_GUARANTEE: int = 2048
+const CHARM_SHINY_PITY_RAMP_START: int = 512
+const CHARM_SHINY_PITY_GUARANTEE: int = 1024
 const MAX_EV_PER_STAT: int = 252
 const MAX_TOTAL_EV: int = 510
 const EV_STAT_KEYS: Array[String] = ["hp", "atk", "def", "sp_atk", "sp_def", "spd"]
@@ -3421,7 +3421,56 @@ var nursery_egg_ready: Dictionary = {}
 
 # --- Overworld Habitat, Warp & Battle Return State ---
 var trainer_name: String = "SCOUT"
+var rival_name: String = "Vex"
+var _re_rival_title: RegEx = null
+var _re_rival_upper: RegEx = null
 var trainer_style: String = "scout_a"
+
+
+func get_rival_name() -> String:
+	var clean := rival_name.strip_edges()
+	return "Vex" if clean.is_empty() else clean
+
+
+func set_rival_name(raw_name: String) -> String:
+	var clean := raw_name.strip_edges()
+	if clean.length() > 12:
+		clean = clean.substr(0, 12).strip_edges()
+	rival_name = "Vex" if clean.is_empty() else clean
+	return rival_name
+
+
+func format_story_text(raw_text: String) -> String:
+	## Dynamically substitutes canonical 'Vex' / 'VEX' / '{rival_name}' with the player's
+	## chosen rival name using strict whole-word boundaries (never alters snake_case IDs or words like 'convex').
+	if raw_text.is_empty():
+		return raw_text
+	var rname := get_rival_name()
+	var out := raw_text
+	if out.contains("{rival_name}"):
+		out = out.replace("{rival_name}", rname)
+	if out.contains("{RIVAL_NAME}"):
+		out = out.replace("{RIVAL_NAME}", rname.to_upper())
+	if rname == "Vex":
+		return out
+	if out.contains("Vex"):
+		if _re_rival_title == null:
+			_re_rival_title = RegEx.new()
+			_re_rival_title.compile("\\bVex\\b")
+		out = _re_rival_title.sub(out, rname, true)
+	if out.contains("VEX"):
+		if _re_rival_upper == null:
+			_re_rival_upper = RegEx.new()
+			_re_rival_upper.compile("\\bVEX\\b")
+		out = _re_rival_upper.sub(out, rname.to_upper(), true)
+	return out
+
+
+func format_battle_context_names(ctx: Dictionary) -> Dictionary:
+	for k in ["trainer_name", "trainer_rank_title", "display_name", "subtitle", "intro_line", "defeat_line"]:
+		if ctx.has(k) and ctx[k] is String:
+			ctx[k] = format_story_text(str(ctx[k]))
+	return ctx
 var trainer_gender: String:
 	get:
 		return resolve_trainer_gender(trainer_style)
@@ -4061,6 +4110,7 @@ func to_save_dict() -> Dictionary:
 		"playtime_seconds": playtime_seconds,
 		"world_time_hours": fposmod(world_time_hours, 24.0),
 		"trainer_name": trainer_name,
+		"rival_name": get_rival_name(),
 		"trainer_style": trainer_style,
 		"trainer_gender": trainer_gender,
 		"is_extinction_mode": is_extinction_mode,
@@ -4276,6 +4326,7 @@ func from_save_dict(raw_data: Dictionary) -> void:
 	trainer_name = str(data.get("trainer_name", "SCOUT")).strip_edges()
 	if trainer_name.is_empty():
 		trainer_name = "SCOUT"
+	set_rival_name(str(data.get("rival_name", "Vex")))
 	trainer_style = str(data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 	if trainer_style.is_empty():
 		var saved_g := str(data.get("trainer_gender", "")).strip_edges().to_lower()
@@ -5407,6 +5458,7 @@ func start_new_game_plus(
 	var prev_cycle: int = maxi(0, int(src_data.get("ng_plus_cycle", 0)))
 	var next_cycle: int = prev_cycle + 1
 	var inherited_trainer_name := str(src_data.get("trainer_name", "SCOUT")).strip_edges()
+	var inherited_rival_name := str(src_data.get("rival_name", "Vex")).strip_edges()
 	var inherited_trainer_style := str(src_data.get("trainer_style", "scout_a")).strip_edges().to_lower()
 
 	# Gather devolved Lv. 5 collection from Party + AmberBox (Pokémon Infinite Fusion style!)
@@ -5446,6 +5498,8 @@ func start_new_game_plus(
 
 	if not inherited_trainer_name.is_empty():
 		trainer_name = inherited_trainer_name
+	if not inherited_rival_name.is_empty():
+		set_rival_name(inherited_rival_name)
 	if not inherited_trainer_style.is_empty():
 		trainer_style = inherited_trainer_style
 	ng_plus_cycle = next_cycle
@@ -5569,6 +5623,7 @@ func get_save_preview(path: String = "") -> Dictionary:
 		"exists": true,
 		"schema_version": int(data.get("schema_version", SAVE_SCHEMA_VERSION)),
 		"trainer_name": t_name,
+		"rival_name": str(data.get("rival_name", "Vex")).strip_edges(),
 		"trainer_style": str(data.get("trainer_style", "scout_a")),
 		"is_extinction_mode": is_ext,
 		"ruleset_mode": "extinction" if is_ext else "standard",
@@ -5612,7 +5667,7 @@ static func _resolve_save_location_display_name(zone_id: String, scene_path: Str
 		"player_bedroom_interior": "Aurora's Room",
 		"player_house_1f": "Aurora's House",
 		"player_house": "Aurora's House",
-		"vex_house": "Vex's House",
+		"vex_house": "%s's House" % (GameState.get_rival_name() if GameState != null else "Vex"),
 		"basalt_wheelworks": "Basalt Wheelworks",
 		"battle_dojo": "Basalt Battle Dojo",
 		"guild_hall": "Kindle Guild Hall",
@@ -5717,6 +5772,7 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 			if FileAccess.file_exists(rm_p):
 				DirAccess.remove_absolute(ProjectSettings.globalize_path(rm_p))
 	trainer_name = "SCOUT"
+	rival_name = "Vex"
 	trainer_style = "scout_a"
 	ruleset_mode = "standard"
 	ng_plus_cycle = 0
@@ -14114,7 +14170,7 @@ func launch_battle(battle_context: Dictionary, player_node: Node = null, battle_
 	if not scene_path.is_empty():
 		snapshot_overworld_return_state(scene_path, pos, facing)
 
-	pending_battle_context = battle_context.duplicate(true)
+	pending_battle_context = format_battle_context_names(battle_context.duplicate(true))
 	if not pending_battle_context.has("zone_id"):
 		pending_battle_context["zone_id"] = current_zone_id
 	if not pending_battle_context.has("habitat_id"):

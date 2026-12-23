@@ -672,8 +672,10 @@ func show_lab_banner(speaker: String, message: String, _border_col: Color = Colo
 		var p_tex := BW2CharacterSprite.load_portrait(portrait_hint if not portrait_hint.is_empty() else speaker)
 		_banner_portrait_rect.texture = p_tex
 		_banner_portrait_frame.visible = p_tex != null
-	_banner_speaker.text = speaker.to_upper()
-	_banner_text.text = message
+	var disp_spk := GameState.format_story_text(speaker) if GameState != null else speaker
+	var disp_msg := GameState.format_story_text(message) if GameState != null else message
+	_banner_speaker.text = disp_spk.to_upper()
+	_banner_text.text = disp_msg
 	_banner_text.visible_characters = -1
 	_banner_panel.visible = true
 	_banner_panel.modulate.a = 1.0
@@ -975,6 +977,22 @@ func _run_starter_claim_choreography(species_id: String) -> void:
 		"%s joined your party at Lv.5 and is now walking right beside you!" % str(starter.get("display_name", species_id.capitalize())),
 		chosen_ped.accent if is_instance_valid(chosen_ped) else accent_color,
 		"",
+		false
+	)
+
+	# 2b. Classic Pokémon Professor Pokédex (Paleodex) & Amber Orbs Gift Ceremony!
+	if GameState != null:
+		GameState.set_flag("pokedex_obtained", true, false)
+		GameState.set_flag("has_paleodex", true, false)
+		if int(GameState.bag.get("amber_orb", 0)) < 5:
+			GameState.bag["amber_orb"] = 5
+	if AudioManager != null:
+		AudioManager.play_jingle("item_get")
+	await show_lab_dialogue_and_wait(
+		"PROF. VON VALENCIUS",
+		"Wonderful choice! Now take this—the PALEODEX, plus 5 Amber Orbs. It automatically logs every species you meet or catch across the Kindle Isles!",
+		accent_color,
+		"prof_valencius",
 		false
 	)
 

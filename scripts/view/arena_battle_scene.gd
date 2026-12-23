@@ -95,6 +95,19 @@ var _battle_exit_resolved: bool = false
 var _catch_btn: Button = null
 var _catch_divider: ColorRect = null
 var _nectar_btn: Button = null
+var _quick_heal_btn: Button = null
+var _quick_heal_icon_rect: TextureRect = null
+var _quick_heal_qty_lbl: Label = null
+var _quick_heal_cd_fill: ColorRect = null
+var _selected_quick_heal_id: String = ""
+var _faint_transition_in_progress: bool = false
+var _last_faint_was_player_ko: bool = false
+const QUICK_HEAL_ORDER: Array[String] = [
+	"potion", "jungle_herb", "fresh_water", "amber_tonic", "soda_pop",
+	"super_potion", "amber_lemonade", "thermal_nectar", "sweet_strawberry",
+	"hyper_potion", "max_potion", "full_restore", "amber_nectar", "amber_elixir",
+	"full_heal", "antidote",
+]
 var animate_capture_sequence: bool = true
 var force_capture_sequence_ui: bool = false
 var force_guaranteed_catch: bool = false
@@ -180,7 +193,7 @@ var _switch_pause_timer: float = 0.0
 var _switch_pause_banner: PanelContainer = null
 var _switch_pause_lbl: Label = null
 var _pause_input_proxy: Node = null
-const SWITCH_IN_PAUSE_SEC: float = 0.85
+const SWITCH_IN_PAUSE_SEC: float = 0.90
 const EFFECTIVENESS_DEDUP_SEC: float = 0.25
 const EFFECTIVENESS_STAGGER_Y_LOGICAL: float = 12.5 # >= 37.5 display px at 3x (1152x720) — zero angled-pill overlap!
 
@@ -979,6 +992,7 @@ func _process(delta: float) -> void:
 			_victory_continue_btn.text = "CONTINUE ▼ [E]"
 			_victory_continue_btn.call_deferred("grab_focus")
 	_refresh_ball_quick_throw_slot()
+	_refresh_quick_heal_slot()
 
 	_anim_time += delta
 	if _aura_reader_timer > 0.0:
@@ -1358,6 +1372,13 @@ func _unhandled_input(event: InputEvent) -> void:
 				return
 			elif k.keycode == KEY_B and not claimed_by_preset:
 				open_battle_bag()
+				get_viewport().set_input_as_handled()
+				return
+			elif k.keycode == KEY_5 or k.keycode == KEY_KP_5 or (k.keycode == KEY_U and not claimed_by_preset):
+				if k.shift_pressed:
+					cycle_quick_heal_item(1)
+				else:
+					use_quick_heal_item()
 				get_viewport().set_input_as_handled()
 				return
 			elif k.keycode == KEY_P and not claimed_by_preset:
@@ -1897,6 +1918,7 @@ func _on_pb_target_slot_changed(slot_index: int) -> void:
 		AudioManager.play_ui_sfx("cursor")
 	_refresh_pb_control_buttons()
 	_refresh_ball_quick_throw_slot()
+	_refresh_quick_heal_slot()
 	queue_redraw()
 
 
@@ -2573,7 +2595,7 @@ func _start_new_encounter() -> void:
 		leg_dict["is_shiny"] = _resolve_encounter_shininess(leg_dict, _battle_context)
 		_load_enemy_from_dict(leg_dict, "")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary")
-		battle_controller.base_prize_money = maxi(500, enemy_battler.level * 60)
+		battle_controller.base_prize_money = 0
 	elif mode == "trainer" and (_battle_context.get("party_roster") is Array) and not (_battle_context["party_roster"] as Array).is_empty():
 		for r_mon in (_battle_context["party_roster"] as Array):
 			if r_mon is Dictionary:
@@ -2588,14 +2610,14 @@ func _start_new_encounter() -> void:
 		enc_dict["is_shiny"] = _resolve_encounter_shininess(enc_dict, _battle_context)
 		_load_enemy_from_dict(enc_dict, "Wild")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary" if is_legendary_ctx else "wild")
-		battle_controller.base_prize_money = maxi(150, enemy_battler.level * 45)
+		battle_controller.base_prize_money = 0
 	elif mode == "wild" and (_battle_context.get("spawn_data") is Dictionary) and not (_battle_context["spawn_data"] as Dictionary).is_empty():
 		var sd_dict: Dictionary = (_battle_context["spawn_data"] as Dictionary).duplicate(true)
 		sd_dict["is_shiny"] = _resolve_encounter_shininess(sd_dict, _battle_context)
 		var enc_from_sd: Dictionary = GameState.prepare_wild_encounter_from_spawn_data(sd_dict)
 		_load_enemy_from_dict(enc_from_sd, "Wild")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, "legendary" if is_legendary_ctx else "wild")
-		battle_controller.base_prize_money = maxi(150, enemy_battler.level * 45)
+		battle_controller.base_prize_money = 0
 	elif (mode == "wild" or mode == "trainer") and not str(_battle_context.get("species_id", "")).strip_edges().is_empty():
 		var sp_override := str(_battle_context.get("species_id", "")).strip_edges().to_lower()
 		var lv_override := clampi(int(_battle_context.get("level", maxi(4, player_battler.level))), 2, 95)
@@ -2630,7 +2652,7 @@ func _start_new_encounter() -> void:
 			enc_override["hp"] = clampi(int(roundf(float(mhp_o) * hpr)), 1, mhp_o)
 		_load_enemy_from_dict(enc_override, "" if (mode == "trainer" or bool(_battle_context.get("is_ultra_necrozma_boss", false))) else "Wild")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(lv_override, "trainer" if mode == "trainer" else ("legendary" if is_legendary_ctx else "wild"))
-		battle_controller.base_prize_money = maxi(200 if mode == "trainer" else 150, lv_override * (60 if mode == "trainer" else 45))
+		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", lv_override * 60))) if mode == "trainer" else 0
 	else:
 		var preset: Dictionary = ENEMY_PRESETS[randi() % ENEMY_PRESETS.size()]
 		var player_lv: int = maxi(4, player_battler.level)
@@ -2641,7 +2663,7 @@ func _start_new_encounter() -> void:
 		enemy_mon["display_name"] = str(preset["name"])
 		_load_enemy_from_dict(enemy_mon, "")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_lv, "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "wild"))
-		battle_controller.base_prize_money = maxi(150, enemy_lv * 45)
+		battle_controller.base_prize_money = 0
 
 	# 3-line Hidden Grotto Hook: apply guaranteed Hidden Ability and bonus Egg/Tutor move
 	if is_instance_valid(pb_engine):
@@ -3312,31 +3334,14 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		if bonus_evs is Dictionary and not (bonus_evs as Dictionary).is_empty():
 			GameState.award_party_evs(_active_party_idx, bonus_evs as Dictionary, false)
 
-	# If fighting a multi-creature trainer, send out the next trainer creature before ending
+	# If fighting a multi-creature trainer, play faint Poké Ball recall -> breathing pause -> throw next Poké Ball!
 	if not _trainer_roster.is_empty() and _trainer_roster_idx + 1 < _trainer_roster.size():
+		if _faint_transition_in_progress:
+			return
 		_trainer_roster_idx += 1
 		battle_controller.enemy_roster_remaining = maxi(0, _trainer_roster.size() - 1 - _trainer_roster_idx)
 		battle_controller._battle_ended = false
-		_load_enemy_from_dict(_trainer_roster[_trainer_roster_idx], "")
-		enemy_battler.on_switch_in()
-		battle_hud.bind_battlers(player_battler, enemy_battler)
-		_refresh_sprites()
-		if is_instance_valid(enemy_animator):
-			enemy_animator.play_switch_in(Color("#FFB020"))
-		if is_instance_valid(pb_engine):
-			pb_engine.active_enemy_roster_index = _trainer_roster_idx
-		if _is_major_boss_battle() and _trainer_roster_idx == _trainer_roster.size() - 1:
-			AudioManager.set_battle_intensity("final_creature")
-			var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
-			if bool(_battle_context.get("is_apex_trial", false)) or is_apex_ai:
-				call_deferred("trigger_enemy_boss_primal_awakening")
-		if enemy_battler.is_unstable_chimera:
-			_enter_chimera_phase(1)
-		_set_log("%s sent out %s!" % [str(_battle_context.get("trainer_name", "Trainer")), enemy_battler.display_name])
-		if _has_boss_ace_toast_eligible() and _trainer_roster_idx == _trainer_roster.size() - 1:
-			trigger_boss_ace_toast(false)
-		else:
-			trigger_switch_pause("%s SENT OUT %s!" % [str(_battle_context.get("trainer_name", "TRAINER")).to_upper(), enemy_battler.display_name.to_upper()], 0.70, false, true)
+		_run_enemy_trainer_next_sendout(_trainer_roster_idx)
 		return
 
 	# Chained Phase 2 Boss Encounter (e.g., Volo -> uncatchable Lv. 85 Giratina!)
@@ -3722,21 +3727,192 @@ func _on_battle_defeat(wiped: bool) -> void:
 			continue
 		if int(GameState.party[bi].get("hp", 0)) > 0:
 			alive_bench_indices.append(bi)
-	if alive_bench_indices.size() >= 2 and DisplayServer.get_name() != "headless" and is_instance_valid(tactical_swap_wheel):
+	if not alive_bench_indices.is_empty():
 		_battle_over = false
 		battle_controller._battle_ended = false
-		_awaiting_faint_switch = true
-		if is_instance_valid(pb_engine):
-			pb_engine.battle_active = false
-		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
-		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
-		_set_log("%s fainted! Choose your next partner!" % player_battler.display_name)
+		_run_player_faint_recall_and_next(alive_bench_indices)
 		return
 
 	var next_idx := _find_first_alive_party_index()
 	if next_idx >= 0:
 		_battle_over = false
 		battle_controller._battle_ended = false
+		_switch_to_party_member(next_idx)
+
+
+func _set_player_absorbed_hidden(hidden: bool) -> void:
+	## Cleanly hides/unhides the active player creature during faint Poké Ball recall & send-out!
+	if is_instance_valid(player_battler):
+		player_battler.visible = not hidden
+	if is_instance_valid(_player_sprite):
+		_player_sprite.visible = not hidden
+	if is_instance_valid(hd2d_stage):
+		for pf in hd2d_stage.player_fighters:
+			if is_instance_valid(pf):
+				pf.set_absorbed_into_ball(hidden)
+	if is_instance_valid(pb_engine):
+		for pf in pb_engine.player_fighters:
+			if is_instance_valid(pf):
+				pf.set_absorbed_into_ball(hidden)
+
+
+func _get_fighter_arena_xz(is_player: bool) -> Vector2:
+	if is_instance_valid(pb_engine):
+		var f := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(f):
+			return f.arena_pos_xz
+	return Vector2(-2.2, 0.4) if is_player else Vector2(2.2, -0.4)
+
+
+func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
+	var trainer_name := str(_battle_context.get("trainer_name", "Trainer"))
+	var next_mon: Dictionary = _trainer_roster[next_roster_idx]
+	var next_name := str(next_mon.get("nickname", next_mon.get("display_name", str(next_mon.get("species_id", "Pokemon")).capitalize())))
+	var prev_name := enemy_battler.display_name if is_instance_valid(enemy_battler) else "Foe"
+	var prev_ball := str(_active_enemy_dict.get("caught_ball_id", "amber_orb"))
+	var next_ball := str(next_mon.get("caught_ball_id", "amber_orb"))
+	var is_headless := DisplayServer.get_name() == "headless"
+
+	if not is_headless and is_inside_tree():
+		_faint_transition_in_progress = true
+		_apply_combat_freeze_state(true)
+		var xz := _get_fighter_arena_xz(false)
+		if is_instance_valid(enemy_animator):
+			enemy_animator.play_faint()
+		if AudioManager != null:
+			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
+		_set_log("%s fainted!" % prev_name)
+		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			_switch_pause_lbl.text = "%s FAINTED!" % prev_name.to_upper()
+			_switch_pause_banner.visible = true
+		await get_tree().create_timer(0.38, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+
+		# Recall fainted enemy back into its Poké Ball with crimson recall beam!
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.play_pokeball_recall_vfx(xz, false, prev_ball)
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.05, -3.5)
+		_set_wild_target_absorbed_hidden(true)
+		await get_tree().create_timer(0.46, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+
+		# PB Ranked / Mainline Pokémon breathing announcement before the trainer throws the next Poké Ball!
+		_set_log("%s is sending out %s!" % [trainer_name, next_name])
+		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			_switch_pause_lbl.text = "%s IS SENDING OUT %s!" % [trainer_name.to_upper(), next_name.to_upper()]
+			_switch_pause_banner.visible = true
+		await get_tree().create_timer(0.50, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+
+		# Throw trainer's next Poké Ball cleanly onto the arena pad!
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.play_pokeball_sendout_vfx(xz, false, next_ball)
+		if AudioManager != null:
+			AudioManager.play_sfx("orb_throw", 0.02, -2.0, "SFX_BATTLE")
+		await get_tree().create_timer(0.34, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+		_faint_transition_in_progress = false
+
+	_set_wild_target_absorbed_hidden(false)
+	_load_enemy_from_dict(next_mon, "")
+	enemy_battler.on_switch_in()
+	battle_hud.bind_battlers(player_battler, enemy_battler)
+	_refresh_sprites()
+	if is_instance_valid(enemy_animator):
+		enemy_animator.play_switch_in(Color("#FFB020"))
+	if AudioManager != null and not is_headless:
+		AudioManager.play_cry(enemy_battler.species_id)
+	if is_instance_valid(pb_engine):
+		pb_engine.active_enemy_roster_index = next_roster_idx
+	if _is_major_boss_battle() and next_roster_idx == _trainer_roster.size() - 1:
+		AudioManager.set_battle_intensity("final_creature")
+		var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
+		if bool(_battle_context.get("is_apex_trial", false)) or is_apex_ai:
+			call_deferred("trigger_enemy_boss_primal_awakening")
+	if enemy_battler.is_unstable_chimera:
+		_enter_chimera_phase(1)
+	_set_log("%s sent out %s!" % [trainer_name, enemy_battler.display_name])
+	if _has_boss_ace_toast_eligible() and next_roster_idx == _trainer_roster.size() - 1:
+		_apply_combat_freeze_state(false)
+		trigger_boss_ace_toast(false)
+	else:
+		trigger_switch_pause("%s SENT OUT %s!" % [trainer_name.to_upper(), enemy_battler.display_name.to_upper()], SWITCH_IN_PAUSE_SEC, false, true)
+
+
+func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
+	var is_headless := DisplayServer.get_name() == "headless"
+	var prev_name := player_battler.display_name if is_instance_valid(player_battler) else "Partner"
+	var prev_ball := "amber_orb"
+	if GameState != null and _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+		prev_ball = str(GameState.party[_active_party_idx].get("caught_ball_id", "amber_orb"))
+
+	if not is_headless and is_inside_tree():
+		_faint_transition_in_progress = true
+		_apply_combat_freeze_state(true)
+		var xz := _get_fighter_arena_xz(true)
+		if is_instance_valid(player_animator):
+			player_animator.play_faint()
+		if AudioManager != null:
+			AudioManager.play_sfx("pkmn_faint", 0.0, -1.5, "SFX_BATTLE")
+		_set_log("%s fainted! Come back, %s!" % [prev_name, prev_name])
+		if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+			_switch_pause_lbl.text = "%s FAINTED! COME BACK!" % prev_name.to_upper()
+			_switch_pause_banner.visible = true
+		await get_tree().create_timer(0.36, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+
+		# Pull fainted player partner cleanly back into its Poké Ball!
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.play_pokeball_recall_vfx(xz, true, prev_ball)
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.05, -3.5)
+		_set_player_absorbed_hidden(true)
+		await get_tree().create_timer(0.44, true, false, true).timeout
+		if not is_inside_tree() or _battle_over:
+			_faint_transition_in_progress = false
+			return
+		_faint_transition_in_progress = false
+
+	_last_faint_was_player_ko = true
+	if alive_bench_indices.size() >= 2 and not is_headless and is_instance_valid(tactical_swap_wheel):
+		_awaiting_faint_switch = true
+		if is_instance_valid(pb_engine):
+			pb_engine.battle_active = false
+		if is_instance_valid(_switch_pause_banner):
+			_switch_pause_banner.visible = false
+		tactical_swap_wheel.set_active_party_indices(_get_active_player_party_indices())
+		tactical_swap_wheel.open_wheel(_active_party_idx, enemy_battler, true)
+		_set_log("%s fainted! Choose your next partner!" % prev_name)
+		return
+
+	var next_idx: int = alive_bench_indices[0] if not alive_bench_indices.is_empty() else _find_first_alive_party_index()
+	if next_idx >= 0:
+		if not is_headless and is_inside_tree():
+			var next_m: Dictionary = GameState.party[next_idx]
+			var next_ball := str(next_m.get("caught_ball_id", "amber_orb"))
+			var next_nm := str(next_m.get("nickname", next_m.get("display_name", str(next_m.get("species_id", "Partner")).capitalize())))
+			if is_instance_valid(_switch_pause_banner) and is_instance_valid(_switch_pause_lbl):
+				_switch_pause_lbl.text = "GO, %s!" % next_nm.to_upper()
+				_switch_pause_banner.visible = true
+			if is_instance_valid(hd2d_stage):
+				hd2d_stage.play_pokeball_sendout_vfx(_get_fighter_arena_xz(true), true, next_ball)
+			if AudioManager != null:
+				AudioManager.play_sfx("orb_throw", 0.02, -2.0, "SFX_BATTLE")
+			await get_tree().create_timer(0.34, true, false, true).timeout
+			if not is_inside_tree() or _battle_over:
+				return
+		_set_player_absorbed_hidden(false)
 		_switch_to_party_member(next_idx)
 
 
@@ -3768,6 +3944,9 @@ func _switch_to_party_member(new_idx: int) -> void:
 				_set_log("%s is already fighting in the other slot!" % pf.battler.display_name)
 				return
 	_awaiting_faint_switch = false
+	var came_from_faint := _last_faint_was_player_ko
+	_last_faint_was_player_ko = false
+	_set_player_absorbed_hidden(false)
 	_active_party_idx = new_idx
 	player_battler.party_index = new_idx
 	player_battler.sync_from_party(new_idx)
@@ -3790,6 +3969,12 @@ func _switch_to_party_member(new_idx: int) -> void:
 	_rebuild_bench_switch_strip()
 	if is_instance_valid(player_animator):
 		player_animator.play_switch_in(Color("#00E5FF"))
+	if came_from_faint and DisplayServer.get_name() != "headless":
+		var p_ball := str(GameState.party[new_idx].get("caught_ball_id", "amber_orb")) if (GameState != null and new_idx < GameState.party.size()) else "amber_orb"
+		if is_instance_valid(hd2d_stage):
+			hd2d_stage.play_pokeball_sendout_vfx(_get_fighter_arena_xz(true), true, p_ball)
+		if AudioManager != null:
+			AudioManager.play_cry(player_battler.species_id)
 	_set_log("Go! %s!" % player_battler.display_name)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
@@ -5044,7 +5229,89 @@ func _build_utility_overlay() -> void:
 		_catch_divider.draw.connect(battle_hud._draw_bronze_pillar_divider.bind(_catch_divider))
 	util_host.add_child(_catch_divider)
 
-	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(27.0, 32.0))
+	_quick_heal_btn = _make_tactical_action_btn("HEAL", _make_quick_heal_potion_icon(), "QuickHealIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(25.0, 32.0))
+	_quick_heal_btn.name = "QuickHealSlotButton"
+	_quick_heal_btn.tooltip_text = "[5 / U] Quick-Heal Active Partner • [Shift+5 / RMB / Scroll]: Cycle Healing Item"
+	_quick_heal_btn.add_theme_color_override("font_color", Color("#74F4B8"))
+	_quick_heal_icon_rect = _quick_heal_btn.get_node_or_null("QuickHealIcon") as TextureRect
+	if is_instance_valid(_quick_heal_icon_rect):
+		_quick_heal_icon_rect.anchor_left = 0.0
+		_quick_heal_icon_rect.anchor_right = 0.0
+		_quick_heal_icon_rect.offset_left = 2.0
+		_quick_heal_icon_rect.offset_right = 11.0
+		_quick_heal_icon_rect.offset_top = 10.2
+		_quick_heal_icon_rect.offset_bottom = 19.2
+	_quick_heal_qty_lbl = Label.new()
+	_quick_heal_qty_lbl.name = "QuickHealCountLabel"
+	_quick_heal_qty_lbl.text = "x0"
+	_quick_heal_qty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick_heal_qty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	_quick_heal_qty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_quick_heal_qty_lbl.anchor_left = 0.0
+	_quick_heal_qty_lbl.anchor_right = 0.0
+	_quick_heal_qty_lbl.anchor_top = 0.0
+	_quick_heal_qty_lbl.anchor_bottom = 0.0
+	_quick_heal_qty_lbl.offset_left = 11.4
+	_quick_heal_qty_lbl.offset_right = 24.4
+	_quick_heal_qty_lbl.offset_top = 11.0
+	_quick_heal_qty_lbl.offset_bottom = 19.0
+	_quick_heal_qty_lbl.add_theme_font_override("font", BattleHUD.get_display_font())
+	_quick_heal_qty_lbl.add_theme_font_size_override("font_size", 5)
+	_quick_heal_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9"))
+	_quick_heal_qty_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.92))
+	_quick_heal_qty_lbl.add_theme_constant_override("outline_size", 1)
+	_quick_heal_btn.add_child(_quick_heal_qty_lbl)
+	_quick_heal_cd_fill = ColorRect.new()
+	_quick_heal_cd_fill.name = "QuickHealCooldownFill"
+	_quick_heal_cd_fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_quick_heal_cd_fill.color = Color(0.02, 0.05, 0.07, 0.58)
+	_quick_heal_cd_fill.anchor_left = 0.0
+	_quick_heal_cd_fill.anchor_top = 0.0
+	_quick_heal_cd_fill.anchor_bottom = 1.0
+	_quick_heal_cd_fill.anchor_right = 0.0
+	_quick_heal_cd_fill.visible = false
+	_quick_heal_btn.add_child(_quick_heal_cd_fill)
+	if battle_hud != null and battle_hud.has_method("attach_tactical_keybind_badge"):
+		battle_hud.attach_tactical_keybind_badge(_quick_heal_btn, "QuickHealKeyBadge", "5")
+	_quick_heal_btn.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton:
+			var mb := ev as InputEventMouseButton
+			if mb.pressed:
+				if mb.button_index == MOUSE_BUTTON_WHEEL_UP:
+					cycle_quick_heal_item(-1)
+					_quick_heal_btn.accept_event()
+				elif mb.button_index == MOUSE_BUTTON_WHEEL_DOWN or mb.button_index == MOUSE_BUTTON_RIGHT:
+					cycle_quick_heal_item(1)
+					_quick_heal_btn.accept_event()
+	)
+	_quick_heal_btn.pressed.connect(func() -> void:
+		use_quick_heal_item()
+	)
+	_quick_heal_btn.mouse_entered.connect(func() -> void:
+		if not is_instance_valid(battle_hud):
+			return
+		var qid := get_selected_quick_heal_id()
+		var bal_c := BalanceConfig.get_active()
+		var cap := maxi(1, bal_c.battle_bag_medicine_cap) if bal_c != null else 3
+		var left := maxi(0, cap - _battle_bag_med_uses)
+		if qid.is_empty():
+			battle_hud.show_dock_inspect("[5 / U] QUICK-HEAL  •  NO HEALING ITEMS IN BAG", Color("#B8B2A4"))
+		else:
+			var meta: Dictionary = GameState.RECOVERY_ITEMS.get(qid, {}) as Dictionary
+			var nm := str(meta.get("display_name", qid.replace("_", " ").capitalize())).to_upper()
+			var qty := int(GameState.bag.get(qid, 0)) if GameState != null else 0
+			var heal_v := int(meta.get("heal", 0))
+			var eff := "FULL HP" if heal_v >= 9000 else (("+%d HP" % heal_v) if heal_v > 0 else "CURE STATUS")
+			var cd_s := (" • CD %.1fs" % _battle_bag_med_cd) if _battle_bag_med_cd > 0.05 else ""
+			battle_hud.show_dock_inspect("[5 / U] %s (x%d • %s • %d/%d LEFT%s)  •  RMB/SCROLL CYCLE" % [nm, qty, eff, left, cap, cd_s], Color("#58F2A2"), _quick_heal_icon_rect.texture if is_instance_valid(_quick_heal_icon_rect) else null)
+	)
+	_quick_heal_btn.mouse_exited.connect(func() -> void:
+		if is_instance_valid(battle_hud):
+			battle_hud.clear_dock_inspect()
+	)
+	util_host.add_child(_quick_heal_btn)
+
+	_catch_btn = _make_tactical_action_btn("BALL", _make_classic_pokeball_icon(), "PokeballIcon", Color("#1A1B20"), Color("#8C6239"), Vector2(26.0, 32.0))
 	_catch_btn.name = "CaptureOrbButton"
 	_catch_btn.tooltip_text = "[T] Throw Pokéball • [V] / Scroll: Cycle Ball • [O]: All Balls"
 	_catch_btn.add_theme_color_override("font_color", Color("#FFE28A"))
@@ -5128,8 +5395,10 @@ func _build_utility_overlay() -> void:
 		if is_instance_valid(battle_hud):
 			battle_hud.clear_dock_inspect()
 	)
-	_nectar_btn.visible = GameState != null and int(GameState.bag.get("amber_nectar", 0)) > 0 and not GameState.is_simulated_battle(_battle_context)
+	# Amber-Nectar is cleanly integrated right into the Quick-Heal [5] slot so the bottom dock stays sleek and uncrowded!
+	_nectar_btn.visible = false
 	util_host.add_child(_nectar_btn)
+	_refresh_quick_heal_slot()
 	if battle_hud != null:
 		battle_hud.refresh_keybind_badges()
 
@@ -5748,6 +6017,7 @@ func _refresh_extinction_catch_ui() -> void:
 		if is_instance_valid(_catch_divider):
 			_catch_divider.visible = show_btn
 		_refresh_ball_quick_throw_slot()
+	_refresh_quick_heal_slot()
 	if is_instance_valid(_nectar_btn):
 		var nectar_qty: int = int(GameState.bag.get("amber_nectar", 0)) if GameState != null else 0
 		_nectar_btn.visible = nectar_qty > 0 and not GameState.is_simulated_battle(_battle_context)
@@ -5788,7 +6058,243 @@ func use_amber_nectar_in_battle() -> Dictionary:
 		AudioManager.play_sfx("stat_up", 0.02, -1.5, "SFX_UI")
 	_set_log("Amber-Nectar restored %s to 100%% HP & cured all status!" % player_battler.display_name)
 	_refresh_extinction_catch_ui()
+	_refresh_quick_heal_slot()
 	return { "ok": true, "healed": healed, "cured_status": had_status }
+
+
+func get_available_quick_heal_ids() -> Array[String]:
+	var avail: Array[String] = []
+	if GameState == null:
+		return avail
+	for iid in QUICK_HEAL_ORDER:
+		if int(GameState.bag.get(iid, 0)) > 0:
+			avail.append(iid)
+	return avail
+
+
+func get_selected_quick_heal_id() -> String:
+	var avail := get_available_quick_heal_ids()
+	if avail.is_empty():
+		_selected_quick_heal_id = ""
+		return ""
+	if not _selected_quick_heal_id.is_empty() and avail.has(_selected_quick_heal_id):
+		return _selected_quick_heal_id
+	# Smart default: pick the best-fitting healing item for current missing HP (or lowest-tier heal if full HP)
+	var missing_hp: int = maxi(0, player_battler.max_hp - player_battler.hp) if is_instance_valid(player_battler) else 0
+	var has_status: bool = is_instance_valid(player_battler) and player_battler.status != ArenaBattler.StatusCondition.NONE
+	if missing_hp == 0 and has_status:
+		for st_id in ["full_heal", "antidote", "full_restore", "amber_nectar", "amber_elixir"]:
+			if avail.has(st_id):
+				_selected_quick_heal_id = st_id
+				return st_id
+	var best_id := avail[0]
+	var best_overshoot := 999999
+	for iid in avail:
+		var meta: Dictionary = GameState.RECOVERY_ITEMS.get(iid, {}) as Dictionary
+		var hval := int(meta.get("heal", 0))
+		if hval <= 0:
+			continue
+		if missing_hp <= 0:
+			best_id = iid
+			break
+		if hval >= missing_hp:
+			var over := hval - missing_hp
+			if over < best_overshoot:
+				best_overshoot = over
+				best_id = iid
+		elif best_overshoot == 999999:
+			best_id = iid
+	_selected_quick_heal_id = best_id
+	return _selected_quick_heal_id
+
+
+func cycle_quick_heal_item(step: int = 1) -> String:
+	var avail := get_available_quick_heal_ids()
+	if avail.is_empty():
+		_selected_quick_heal_id = ""
+		_refresh_quick_heal_slot()
+		return ""
+	var cur := get_selected_quick_heal_id()
+	var idx := avail.find(cur)
+	if idx < 0:
+		idx = 0
+	else:
+		idx = posmod(idx + (1 if step >= 0 else -1), avail.size())
+	_selected_quick_heal_id = avail[idx]
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.04, -5.0)
+	var meta: Dictionary = GameState.RECOVERY_ITEMS.get(_selected_quick_heal_id, {}) as Dictionary
+	var nm := str(meta.get("display_name", _selected_quick_heal_id.replace("_", " ").capitalize()))
+	_set_log("Quick-Heal [5] set to %s (x%d)" % [nm, int(GameState.bag.get(_selected_quick_heal_id, 0))])
+	_refresh_quick_heal_slot()
+	return _selected_quick_heal_id
+
+
+static func _status_enum_to_filter_key(st: int) -> String:
+	match st:
+		ArenaBattler.StatusCondition.BURN:
+			return "burn"
+		ArenaBattler.StatusCondition.POISON:
+			return "poison"
+		ArenaBattler.StatusCondition.BADLY_POISONED:
+			return "badly_poisoned"
+		ArenaBattler.StatusCondition.PARALYSIS:
+			return "paralysis"
+		ArenaBattler.StatusCondition.SLEEP:
+			return "sleep"
+		ArenaBattler.StatusCondition.FREEZE:
+			return "freeze"
+		_:
+			return ""
+
+
+func use_quick_heal_item(preferred_item_id: String = "") -> Dictionary:
+	## Instant Battle Quick-Heal Hotkey ([5] / [U]): uses the selected potion/tonic/cure on the active partner!
+	if _battle_over or not is_instance_valid(player_battler) or player_battler.hp <= 0 or GameState == null:
+		return { "ok": false, "reason": "not_active" }
+	var is_competitive := bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false)) or GameState.is_simulated_battle(_battle_context)
+	if is_competitive:
+		_set_log("Quick-Heal items are disabled in competitive / simulated battles!")
+		return { "ok": false, "reason": "competitive_restricted" }
+	var bal_cfg := BalanceConfig.get_active()
+	var med_cap: int = maxi(1, bal_cfg.battle_bag_medicine_cap) if bal_cfg != null else 3
+	if _battle_bag_med_uses >= med_cap:
+		_set_log("Medicine limit reached for this battle (%d/%d used)!" % [_battle_bag_med_uses, med_cap])
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
+		return { "ok": false, "reason": "cap_reached" }
+	if _battle_bag_med_cd > 0.05:
+		_set_log("Quick-Heal recharging (%.1fs left)!" % _battle_bag_med_cd)
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -5.0)
+		return { "ok": false, "reason": "on_cooldown" }
+
+	var item_id := preferred_item_id.strip_edges().to_lower()
+	if item_id.is_empty() or int(GameState.bag.get(item_id, 0)) <= 0:
+		item_id = get_selected_quick_heal_id()
+	if item_id.is_empty() or int(GameState.bag.get(item_id, 0)) <= 0:
+		_set_log("No healing items left in your Bag!")
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
+		return { "ok": false, "reason": "no_item" }
+
+	var meta: Dictionary = GameState.RECOVERY_ITEMS.get(item_id, {}) as Dictionary
+	var heal_amt := int(meta.get("heal", 0))
+	var cures_status := bool(meta.get("cure_status", false))
+	var cure_filter: Array = meta.get("cure_filter", []) as Array
+	var cur_st_key := _status_enum_to_filter_key(player_battler.status)
+	var can_cure_cur := cures_status and (not cur_st_key.is_empty()) and (cure_filter.is_empty() or cure_filter.has(cur_st_key))
+	var needs_hp := heal_amt > 0 and player_battler.hp < player_battler.max_hp
+	if not needs_hp and not can_cure_cur:
+		_set_log("%s is already at full health!" % player_battler.display_name)
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -5.0)
+		return { "ok": false, "reason": "already_healthy" }
+
+	var new_qty := int(GameState.bag.get(item_id, 0)) - 1
+	if new_qty <= 0:
+		GameState.bag.erase(item_id)
+	else:
+		GameState.bag[item_id] = new_qty
+
+	var old_hp := player_battler.hp
+	var healed := 0
+	if needs_hp:
+		player_battler.hp = mini(player_battler.max_hp, player_battler.hp + heal_amt)
+		healed = player_battler.hp - old_hp
+		player_battler.hp_changed.emit(player_battler.hp, player_battler.max_hp)
+		_player_hp_trail = float(player_battler.hp)
+	if can_cure_cur:
+		player_battler.clear_status()
+	if _active_party_idx >= 0 and _active_party_idx < GameState.party.size():
+		GameState.party[_active_party_idx]["hp"] = player_battler.hp
+		if can_cure_cur:
+			GameState.party[_active_party_idx]["status"] = ""
+		GameState.party_changed.emit()
+
+	_battle_bag_med_uses += 1
+	_battle_bag_med_cd = bal_cfg.battle_bag_medicine_cooldown_sec if bal_cfg != null else 8.0
+	var rec_sec: float = bal_cfg.battle_bag_medicine_recovery_sec if bal_cfg != null else 0.55
+	if is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf) and pf.is_alive():
+			pf.set_fighter_state(BattleFighterNode.FighterState.RECOVERY, rec_sec)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.spawn_impact_burst(_get_fighter_arena_xz(true), Color("#4CF09C"), 0.72, "grass", Vector2.ZERO, false)
+	if AudioManager != null:
+		AudioManager.play_sfx("stat_up", 0.02, -1.5, "SFX_UI")
+	var disp := str(meta.get("display_name", item_id.replace("_", " ").capitalize()))
+	if healed > 0:
+		player_battler.show_callout("+%d HP!" % healed, Color("#58F2A2"))
+		_set_log("Used %s! %s recovered %d HP!" % [disp, player_battler.display_name, healed])
+	else:
+		player_battler.show_callout("CURED!", Color("#70F0FF"))
+		_set_log("Used %s! %s's status was cured!" % [disp, player_battler.display_name])
+	_flash_dock_button(_quick_heal_btn, Color("#58F2A2"))
+	_rebuild_bench_switch_strip()
+	_refresh_quick_heal_slot()
+	return { "ok": true, "item_id": item_id, "healed": healed, "cured_status": can_cure_cur }
+
+
+func _refresh_quick_heal_slot() -> void:
+	if not is_instance_valid(_quick_heal_btn):
+		return
+	var is_competitive := GameState != null and (bool(_battle_context.get("is_battle_tower", false)) or bool(_battle_context.get("is_dojo_training", false)) or GameState.is_simulated_battle(_battle_context))
+	_quick_heal_btn.visible = not is_competitive
+	if is_competitive:
+		return
+	var bal_cfg := BalanceConfig.get_active()
+	var med_cap: int = maxi(1, bal_cfg.battle_bag_medicine_cap) if bal_cfg != null else 3
+	var med_cd_max: float = maxf(0.1, bal_cfg.battle_bag_medicine_cooldown_sec) if bal_cfg != null else 8.0
+	var qid := get_selected_quick_heal_id()
+	var qty := int(GameState.bag.get(qid, 0)) if (GameState != null and not qid.is_empty()) else 0
+	var uses_left := maxi(0, med_cap - _battle_bag_med_uses)
+	var short_lbl := "HEAL"
+	match qid:
+		"potion": short_lbl = "POT"
+		"super_potion": short_lbl = "SUP"
+		"hyper_potion": short_lbl = "HYP"
+		"max_potion": short_lbl = "MAX"
+		"full_restore": short_lbl = "FULL"
+		"amber_nectar": short_lbl = "NCT"
+		"amber_elixir": short_lbl = "ELX"
+		"full_heal": short_lbl = "CURE"
+		"antidote": short_lbl = "ANTI"
+		"fresh_water": short_lbl = "WTR"
+		"amber_tonic": short_lbl = "TON"
+		"soda_pop": short_lbl = "SODA"
+		"amber_lemonade": short_lbl = "LEM"
+		"jungle_herb": short_lbl = "HERB"
+		"thermal_nectar": short_lbl = "THRM"
+		"sweet_strawberry": short_lbl = "BRY"
+	if _battle_bag_med_cd > 0.05:
+		_quick_heal_btn.text = "%.0fs" % ceilf(_battle_bag_med_cd)
+	else:
+		_quick_heal_btn.text = short_lbl
+	if is_instance_valid(_quick_heal_qty_lbl):
+		_quick_heal_qty_lbl.text = "x%d" % mini(99, qty)
+		_quick_heal_qty_lbl.add_theme_color_override("font_color", Color("#F6EED9") if qty > 0 else Color("#888278"))
+	if is_instance_valid(_quick_heal_cd_fill):
+		var cd_ratio := clampf(_battle_bag_med_cd / med_cd_max, 0.0, 1.0)
+		_quick_heal_cd_fill.visible = cd_ratio > 0.01
+		_quick_heal_cd_fill.anchor_right = cd_ratio
+	var hp_ratio := float(player_battler.hp) / float(maxi(1, player_battler.max_hp)) if is_instance_valid(player_battler) else 1.0
+	var low_hp_urgent := is_instance_valid(player_battler) and player_battler.hp > 0 and hp_ratio <= 0.40 and qty > 0 and uses_left > 0 and _battle_bag_med_cd <= 0.05
+	var can_use_now := qty > 0 and uses_left > 0 and _battle_bag_med_cd <= 0.05
+	_quick_heal_btn.disabled = (not can_use_now) or _battle_over
+	var style_state := "urgent" if low_hp_urgent else ("ready" if can_use_now else "inactive")
+	if str(_quick_heal_btn.get_meta("dock_style_state", "")) != style_state:
+		_quick_heal_btn.set_meta("dock_style_state", style_state)
+		if style_state == "urgent":
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#153024"), Color("#58F2A2")))
+			_quick_heal_btn.add_theme_color_override("font_color", Color("#A4FFD0"))
+		elif style_state == "ready":
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#1A1B20"), Color("#4B9E78")))
+			_quick_heal_btn.add_theme_color_override("font_color", Color("#74F4B8"))
+		else:
+			_quick_heal_btn.add_theme_stylebox_override("normal", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
+			_quick_heal_btn.add_theme_stylebox_override("disabled", _make_tactical_dock_style(Color("#14151A"), Color("#52402E")))
+			_quick_heal_btn.add_theme_color_override("font_disabled_color", Color("#8C8478"))
 
 
 func _set_wild_target_absorbed_hidden(hidden: bool) -> void:
@@ -6543,10 +7049,9 @@ func _rebuild_bench_switch_strip() -> void:
 	_bench_strip.visible = not bench_indices.is_empty()
 	_bench_strip.add_theme_constant_override("separation", 2 if bench_indices.size() <= 3 else 1)
 
-	var has_both_extra := is_instance_valid(_catch_btn) and _catch_btn.visible and is_instance_valid(_nectar_btn) and _nectar_btn.visible
+	var has_both_extra: bool = is_instance_valid(_catch_btn) and _catch_btn.visible and is_instance_valid(_quick_heal_btn) and _quick_heal_btn.visible
 	if is_instance_valid(battle_hud) and battle_hud.has_method("set_compact_dock_spacing"):
-		battle_hud.set_compact_dock_spacing(bench_indices.size() >= 5 and has_both_extra)
-
+		battle_hud.set_compact_dock_spacing(bench_indices.size() >= 4 or (bench_indices.size() >= 3 and has_both_extra))
 	var card_w: float = 15.5 if bench_indices.size() <= 2 else (13.5 if bench_indices.size() == 3 else (11.5 if bench_indices.size() == 4 else (9.0 if has_both_extra else 10.0)))
 	var bench_keys: Array[String] = [
 		str(TrainerSettings.get_action_prompt_info("bench_1", "keyboard").get("label", "Z")).left(2) if TrainerSettings != null else "Z",
@@ -6607,12 +7112,30 @@ func _rebuild_bench_switch_strip() -> void:
 		icon.anchor_top = 0.14
 		icon.anchor_bottom = 0.78
 		var bench_vis_id := DeoxysFormDB.resolve_effective_visual_species_id(m) if DeoxysFormDB.is_deoxys_member(m) else sp_id
-		var sp_tex := FusionSpriteBuilder._resolve_base_texture(bench_vis_id)
-		if sp_tex == null:
-			sp_tex = BW2SpriteAtlas.get_species_texture(bench_vis_id)
-		icon.texture = sp_tex
+		var bench_visual_mon: Dictionary = m.duplicate()
+		if bench_vis_id != sp_id:
+			bench_visual_mon["species_id"] = bench_vis_id
+		FusionSpriteBuilder.apply_creature_icon(icon, bench_visual_mon)
+		if icon.texture == null:
+			var sp_tex := FusionSpriteBuilder._resolve_base_texture(bench_vis_id)
+			if sp_tex == null:
+				sp_tex = BW2SpriteAtlas.get_species_texture(bench_vis_id)
+			icon.texture = sp_tex
 		icon.modulate = Color.WHITE if is_alive else Color(0.42, 0.42, 0.48, 0.65)
 		btn.add_child(icon)
+
+		# Crisp golden shiny sparkle badge in top-left of battle bench portrait so shiny party members are unmistakable!
+		if bool(m.get("is_shiny", m.get("shiny", false))):
+			var sh_star := TextureRect.new()
+			sh_star.name = "BenchShinyStar"
+			sh_star.texture = PaleodexNewEntryUI._make_gold_star_icon()
+			sh_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sh_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+			sh_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			sh_star.position = Vector2(2.0, 2.0)
+			sh_star.custom_minimum_size = Vector2(7.0, 7.0)
+			sh_star.size = Vector2(7.0, 7.0)
+			btn.add_child(sh_star)
 
 		# Subtle primary-type accent hairline along top edge + recessed portrait vignette & framed HP bar bezel!
 		var bench_types: Array = m.get("types", []) as Array
@@ -6739,6 +7262,36 @@ func _on_bench_slot_clicked(target_idx: int) -> void:
 		if is_instance_valid(pb_engine) and is_instance_valid(pb_engine.get_focused_player_fighter()):
 			pb_engine.start_slot_switch_cooldown(pb_engine.get_focused_player_fighter())
 		_rebuild_bench_switch_strip()
+
+
+func _make_quick_heal_potion_icon() -> ImageTexture:
+	## Crisp 9x9 pixel-art healing Potion spray flask (emerald-glass & golden nozzle) for Quick-Heal [5]!
+	var img := Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var outline := Color("#1E242B")
+	var nozzle := Color("#FFE28A")
+	var neck := Color("#9A7042")
+	var body_mid := Color("#2ED484")
+	var body_hi := Color("#98FFD0")
+	var body_dk := Color("#168452")
+	for p: Vector2i in [Vector2i(4, 0), Vector2i(5, 0), Vector2i(6, 0), Vector2i(4, 1)]:
+		img.set_pixel(p.x, p.y, nozzle)
+	for p: Vector2i in [Vector2i(3, 2), Vector2i(4, 2), Vector2i(5, 2)]:
+		img.set_pixel(p.x, p.y, neck)
+	for p: Vector2i in [
+		Vector2i(2, 3), Vector2i(6, 3), Vector2i(1, 4), Vector2i(7, 4),
+		Vector2i(1, 5), Vector2i(7, 5), Vector2i(1, 6), Vector2i(7, 6),
+		Vector2i(2, 7), Vector2i(6, 7), Vector2i(3, 8), Vector2i(4, 8), Vector2i(5, 8)
+	]:
+		img.set_pixel(p.x, p.y, outline)
+	for y in range(3, 8):
+		for x in range(2, 7):
+			if (y == 3 or y == 7) and (x == 2 or x == 6):
+				continue
+			img.set_pixel(x, y, body_dk if x >= 5 or y >= 7 else body_mid)
+	for p: Vector2i in [Vector2i(3, 4), Vector2i(3, 5), Vector2i(4, 4)]:
+		img.set_pixel(p.x, p.y, body_hi)
+	return ImageTexture.create_from_image(img)
 
 
 func _make_amber_nectar_icon() -> ImageTexture:
@@ -9561,6 +10114,7 @@ func cycle_selected_ball(step: int = 1) -> Dictionary:
 	var chosen: Dictionary = owned[next_idx]
 	_selected_ball_id = str(chosen["orb_id"])
 	_refresh_ball_quick_throw_slot()
+	_refresh_quick_heal_slot()
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.04, -3.5)
 	var pct := get_live_catch_chance_pct(_selected_ball_id)
@@ -9676,6 +10230,7 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 			_player_hp_trail = float(player_battler.hp)
 		_rebuild_bench_switch_strip()
 		_refresh_ball_quick_throw_slot()
+		_refresh_quick_heal_slot()
 		if is_instance_valid(_battle_bag_popup):
 			_battle_bag_popup.close_popup()
 	)
@@ -9684,12 +10239,14 @@ func open_battle_bag(initial_pocket: int = -1) -> BagPopup:
 		set_battle_pause_reason("battle_bag", false)
 		_selected_ball_id = ball_id
 		_refresh_ball_quick_throw_slot()
+		_refresh_quick_heal_slot()
 		call_deferred("throw_capture_orb", ball_id)
 	)
 	_battle_bag_popup.closed.connect(func() -> void:
 		_battle_bag_popup = null
 		set_battle_pause_reason("battle_bag", false)
 		_refresh_ball_quick_throw_slot()
+		_refresh_quick_heal_slot()
 	)
 	add_child(_battle_bag_popup)
 	if AudioManager != null:
@@ -9978,7 +10535,8 @@ func _refresh_controls_help_text() -> void:
 				+ "  [color=#8CE8FF]1 / 2 / 3 / 4 or Click Card[/color]  Call Move (auto-approaches if out of reach!)\n"
 				+ "  [color=#8CE8FF]WASD / Arrows / Hold Left-Click[/color]  Steer anytime (works in AUTO & MANUAL!)\n"
 				+ "  [color=#8CE8FF]Space / Q / Mid-Click[/color]  Dodge Roll   [color=#8CE8FF]Shift / G / RMB / E[/color]  Guard & Parry\n\n"
-				+ "[color=#FFE28A]BENCH SWITCH, CATCH & MENUS[/color]\n"
+				+ "[color=#FFE28A]BENCH SWITCH, HEAL, CATCH & MENUS[/color]\n"
+				+ "  [color=#8CE8FF]5 / U[/color]  Quick-Heal Partner ([color=#8CE8FF]Shift+5 / RMB[/color] Cycle Item)\n"
 				+ "  [color=#8CE8FF]Z / X / C[/color]  Instant Switch Bench 1-3   [color=#8CE8FF]Tab[/color]  Swap Wheel / 2v2 Focus   [color=#8CE8FF]R[/color]  Primal\n"
 				+ "  [color=#8CE8FF]T[/color]  Throw Ball   [color=#8CE8FF]V / Scroll[/color]  Cycle Ball   [color=#8CE8FF]O[/color]  All Balls   [color=#8CE8FF]M[/color]  AUTO/MANUAL\n"
 				+ "  [color=#8CE8FF]B[/color]  Bag   [color=#8CE8FF]P[/color]  Party   [color=#8CE8FF]I[/color]  Summary   [color=#8CE8FF]F[/color]  Field   [color=#8CE8FF]H/F1[/color]  Controls   [color=#8CE8FF]F9[/color]  Bug Chat\n"

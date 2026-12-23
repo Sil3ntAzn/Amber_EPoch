@@ -8,9 +8,13 @@ extends Area2D
 signal player_entered_zone(zone_id: String)
 signal encounter_triggered(encounter_data: Dictionary)
 
+const AUTHENTIC_GRASS_STEP_RATE: float = 0.09
+const AUTHENTIC_CAVE_STEP_RATE: float = 0.045
+const ENTRY_GRACE_STEPS: int = 4
+
 @export var zone_id: String = "cycad_trail"
 @export var use_postgame_encounters: bool = false
-@export_range(0.0, 1.0, 0.01) var encounter_rate_per_step: float = 0.14
+@export_range(0.0, 1.0, 0.01) var encounter_rate_per_step: float = AUTHENTIC_GRASS_STEP_RATE
 @export var step_distance_px: float = 16.0
 @export var battle_scene_path: String = "res://scenes/arena_battle.tscn"
 @export var auto_launch_battle: bool = true
@@ -18,7 +22,26 @@ signal encounter_triggered(encounter_data: Dictionary)
 var _tracked_player: Node2D = null
 var _last_player_pos: Vector2 = Vector2.ZERO
 var _accumulated_dist: float = 0.0
+var _grace_steps_remaining: int = ENTRY_GRACE_STEPS
 var _encounter_in_progress: bool = false
+
+
+static func is_cave_like_habitat(hab: String) -> bool:
+	var h := hab.strip_edges().to_lower()
+	for kw in ["cave", "cavern", "crypt", "chasm", "vault", "trench", "mine", "catacomb", "tunnel", "grotto", "hollow"]:
+		if h.contains(kw):
+			return true
+	return false
+
+
+func get_effective_step_encounter_rate() -> float:
+	var base := clampf(encounter_rate_per_step, 0.0, 1.0)
+	# Normalize legacy exported 0.14 tall-grass/cave defaults to authentic mainline Pokémon rates (~9% grass / ~4.5% cave)
+	if is_equal_approx(base, 0.14) or base > 0.11:
+		base = AUTHENTIC_CAVE_STEP_RATE if is_cave_like_habitat(zone_id) else AUTHENTIC_GRASS_STEP_RATE
+	elif is_cave_like_habitat(zone_id) and base > 0.06:
+		base = AUTHENTIC_CAVE_STEP_RATE
+	return base
 
 
 func _ready() -> void:
@@ -53,9 +76,14 @@ func _physics_process(_delta: float) -> void:
 		return
 
 	_accumulated_dist += moved
+	var step_rate := get_effective_step_encounter_rate()
 	while _accumulated_dist >= maxf(4.0, step_distance_px):
 		_accumulated_dist -= maxf(4.0, step_distance_px)
-		if randf() < clampf(encounter_rate_per_step, 0.0, 1.0):
+		if _grace_steps_remaining > 0:
+			_grace_steps_remaining -= 1
+			continue
+		if randf() < step_rate:
+			_grace_steps_remaining = ENTRY_GRACE_STEPS
 			trigger_encounter(_tracked_player)
 			break
 
@@ -65,6 +93,7 @@ func _on_body_entered(body: Node) -> void:
 		_tracked_player = body as Node2D
 		_last_player_pos = _tracked_player.global_position
 		_accumulated_dist = 0.0
+		_grace_steps_remaining = ENTRY_GRACE_STEPS
 		GameState.set_current_habitat(zone_id)
 		player_entered_zone.emit(zone_id)
 

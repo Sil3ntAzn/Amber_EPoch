@@ -111,6 +111,20 @@ static func hide_for_hd2d_stage(zone: OverworldZone2D) -> void:
 	var we := zone.get_node_or_null("Overworld2DEnvironment")
 	if we != null:
 		we.queue_free()
+	# Disable any 2D-only HabitatLandmarkKit StaticBody2D colliders so hidden 2D props NEVER create
+	# invisible phantom barriers in the middle of 3D HD-2D towns and routes!
+	if is_instance_valid(zone.ysort_entities):
+		for ch in zone.ysort_entities.get_children():
+			if ch is Node2D and str(ch.name).begins_with("Landmark_"):
+				(ch as Node2D).visible = false
+				for sub in ch.get_children():
+					if sub is StaticBody2D:
+						var sb := sub as StaticBody2D
+						sb.collision_layer = 0
+						sb.collision_mask = 0
+						for csh in sb.get_children():
+							if csh is CollisionShape2D:
+								(csh as CollisionShape2D).disabled = true
 
 
 # ==============================================================================

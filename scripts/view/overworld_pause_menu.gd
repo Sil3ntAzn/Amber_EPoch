@@ -895,6 +895,7 @@ func _build_empty_party_slot() -> PanelContainer:
 
 func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	var is_egg := bool(member.get("is_egg", false))
+	var is_shiny_mon := (not is_egg) and bool(member.get("is_shiny", member.get("shiny", false)))
 	var is_swap_src := (_swap_source_idx == slot_idx)
 	var is_lead := (slot_idx == 0)
 	var norm_variant := "selected" if is_swap_src else ("lead" if is_lead else "normal")
@@ -928,8 +929,8 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 	icon_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	icon_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var sock_sb_norm := MesozoicUIStyle.make_chamfered_card_9slice(
-		Color("#251B11") if is_swap_src else (Color("#1D1712") if is_lead else Color("#121319")),
-		Color("#F4B242") if (is_swap_src or is_lead) else Color("#8C6239"),
+		Color("#2B2210") if is_shiny_mon else (Color("#251B11") if is_swap_src else (Color("#1D1712") if is_lead else Color("#121319"))),
+		Color("#FFE47A") if is_shiny_mon else (Color("#F4B242") if (is_swap_src or is_lead) else Color("#8C6239")),
 		1, 1, 1, true
 	)
 	var sock_sb_hi := MesozoicUIStyle.make_chamfered_card_9slice(
@@ -1038,7 +1039,7 @@ func _build_filled_party_card(slot_idx: int, member: Dictionary) -> Button:
 		ball_ico.set_meta("caught_ball_id", ball_id)
 		top_r.add_child(ball_ico)
 
-		if bool(member.get("is_shiny", false)):
+		if is_shiny_mon:
 			var shiny_ico := TextureRect.new()
 			shiny_ico.name = "ShinyStarBadge"
 			shiny_ico.texture = PaleodexNewEntryUI._make_gold_star_icon()

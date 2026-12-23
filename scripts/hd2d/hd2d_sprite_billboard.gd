@@ -8,6 +8,9 @@ extends Node3D
 var sprite: Sprite3D = null
 var shadow_decal: MeshInstance3D = null
 var pmd_controller: PMDSpriteController = null
+var occlusion_silhouette: MeshInstance3D = null
+var _occlusion_quad: QuadMesh = null
+var _occlusion_mat: ShaderMaterial = null
 var is_sheet_mode: bool = false
 var target_height_m: float = 1.25
 var base_modulate: Color = Color.WHITE
@@ -28,8 +31,10 @@ var _shadow_base_scale: Vector2 = Vector2(0.95, 0.80)
 var _shadow_mat: StandardMaterial3D = null
 
 const WALK_SEQUENCE: Array[int] = [0, 1, 2, 3]
+const OCCLUSION_SILHOUETTE_SHADER_PATH: String = "res://shaders/hd2d_player_occlusion_silhouette.gdshader"
 static var _outlined_tex_cache: Dictionary = {}
 static var _soft_shadow_tex: ImageTexture = null
+static var _occlusion_shader_cache: Shader = null
 
 
 static func clear_cache() -> void:
@@ -211,6 +216,60 @@ func set_character_sheet(tex: Texture2D, height_m: float = 1.22, hframes_cnt: in
 	_facing_row = 0
 	_walk_frame_idx = 0
 	_apply_sheet_frame()
+	_sync_occlusion_silhouette()
+
+
+func enable_occlusion_silhouette(enabled: bool = true) -> void:
+	## Adds a crisp depth-tested silhouette overlay so the player remains clearly visible
+	## even when standing directly behind thick tree canopies, trunks, roofs, or cliffs!
+	if not enabled:
+		if is_instance_valid(occlusion_silhouette):
+			occlusion_silhouette.visible = false
+		return
+	if not is_instance_valid(occlusion_silhouette):
+		if _occlusion_shader_cache == null and ResourceLoader.exists(OCCLUSION_SILHOUETTE_SHADER_PATH):
+			_occlusion_shader_cache = ResourceLoader.load(OCCLUSION_SILHOUETTE_SHADER_PATH) as Shader
+		if _occlusion_shader_cache == null:
+			return
+		occlusion_silhouette = MeshInstance3D.new()
+		occlusion_silhouette.name = "HD2DOcclusionSilhouette"
+		_occlusion_quad = QuadMesh.new()
+		_occlusion_quad.size = Vector2(1.0, 1.36)
+		occlusion_silhouette.mesh = _occlusion_quad
+		_occlusion_mat = ShaderMaterial.new()
+		_occlusion_mat.shader = _occlusion_shader_cache
+		_occlusion_mat.render_priority = 24
+		occlusion_silhouette.material_override = _occlusion_mat
+		occlusion_silhouette.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(occlusion_silhouette)
+	occlusion_silhouette.visible = true
+	_sync_occlusion_silhouette()
+
+
+func _sync_occlusion_silhouette() -> void:
+	if not is_instance_valid(occlusion_silhouette) or not occlusion_silhouette.visible:
+		return
+	if sprite == null or sprite.texture == null or _occlusion_mat == null or _occlusion_quad == null:
+		return
+	var tex := sprite.texture
+	var hf: int = maxi(1, sprite.hframes)
+	var vf: int = maxi(1, sprite.vframes)
+	var cell_w: float = maxf(1.0, float(tex.get_width()) / float(hf))
+	var cell_h: float = maxf(1.0, float(tex.get_height()) / float(vf))
+	_occlusion_quad.size = Vector2(cell_w * sprite.pixel_size, cell_h * sprite.pixel_size)
+	occlusion_silhouette.position = Vector3(
+		sprite.position.x,
+		sprite.position.y + sprite.offset.y * sprite.pixel_size,
+		sprite.position.z
+	)
+	occlusion_silhouette.scale = sprite.scale
+	var fr: int = clampi(sprite.frame, 0, hf * vf - 1)
+	var col: int = fr % hf
+	var row: int = fr / hf
+	_occlusion_mat.set_shader_parameter("albedo_tex", tex)
+	_occlusion_mat.set_shader_parameter("frame_uv_offset", Vector2(float(col) / float(hf), float(row) / float(vf)))
+	_occlusion_mat.set_shader_parameter("frame_uv_scale", Vector2(1.0 / float(hf), 1.0 / float(vf)))
+	_occlusion_mat.set_shader_parameter("flip_x", 1.0 if sprite.flip_h else 0.0)
 
 
 func set_creature_texture(tex: Texture2D, height_m: float = 1.35, flip_h: bool = false, enable_breathing: bool = true, species_id_hint: String = "") -> void:
@@ -262,6 +321,7 @@ func set_vertical_hop(hop_m: float) -> void:
 		sprite.position.y = 0.0
 		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
 	_apply_shadow_transform()
+	_sync_occlusion_silhouette()
 
 
 func _apply_shadow_transform() -> void:
@@ -320,6 +380,7 @@ func update_walk(dir_2d: Vector2, is_moving: bool, is_running: bool, delta: floa
 		sprite.position.y = 0.0
 		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
 	_apply_shadow_transform()
+	_sync_occlusion_silhouette()
 
 
 func trigger_flash(col: Color = Color(1.8, 1.8, 1.8, 1.0), dur: float = 0.14) -> void:
@@ -332,6 +393,7 @@ func _apply_sheet_frame() -> void:
 		return
 	var col_idx: int = WALK_SEQUENCE[_walk_frame_idx % WALK_SEQUENCE.size()]
 	sprite.frame = clampi(_facing_row * sprite.hframes + col_idx, 0, sprite.hframes * sprite.vframes - 1)
+	_sync_occlusion_silhouette()
 
 
 func _process(delta: float) -> void:
@@ -353,6 +415,7 @@ func _process(delta: float) -> void:
 	elif sprite != null and is_sheet_mode:
 		sprite.position.y = 0.0
 		sprite.offset.y = _base_offset_y + (hover_lift_m + _hop_y) / maxf(0.001, sprite.pixel_size)
+	_sync_occlusion_silhouette()
 	if _flash_t > 0.0:
 		_flash_t = maxf(0.0, _flash_t - delta)
 		var w := maxf(pmd_flash_w, clampf(_flash_t / PMDSpriteController.HIT_FLASH_SEC, 0.0, 1.0))

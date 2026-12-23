@@ -145,16 +145,16 @@ func _ready() -> void:
 	chaser_sprite_2d.position = Vector2(20.0, 4.0)
 	add_child(chaser_sprite_2d)
 
-	# Southern Route 1 Rescue Corridor (y: 448..500, x: 224..444 centered around (334, 474))
-	# Stops cleanly west of the eastern Nursery Bench (x=456) and Marsh Pool (x=466).
+	# Full-width Southern Route 1 Rescue Corridor (covers the entire trail & Fossil Nursery approach
+	# so players can NEVER bypass Prof. Von Valencius to slip straight into the Nursery house!)
 	trigger_area = Area2D.new()
 	trigger_area.name = "BirchRescueTriggerArea"
 	trigger_area.collision_layer = 0
 	trigger_area.collision_mask = 1 | 2 | 4
-	trigger_area.position = Vector2(-50.0, 6.0)
+	trigger_area.position = Vector2(0.0, 6.0)
 	var tcol := CollisionShape2D.new()
 	var tsh := RectangleShape2D.new()
-	tsh.size = Vector2(220.0, 52.0)
+	tsh.size = Vector2(720.0, 56.0)
 	tcol.shape = tsh
 	trigger_area.add_child(tcol)
 	trigger_area.body_entered.connect(_on_trigger_body_entered)
@@ -233,12 +233,13 @@ func _physics_process(delta: float) -> void:
 			chaser_sprite_2d.position = (chaser_2d_pos - position) + Vector2(0.0, -chaser_hop_px)
 			chaser_sprite_2d.flip_h = chaser_facing.x > 0.0
 
-		# Seal the entire southern Route 1 approach between Basalt Haven (y=512) and Scout Kian (y=424)
-		# while keeping FromBasaltHaven (512), Scout Kian (424), and the East Marsh (x=466) untouched!
+		# Seal the ENTIRE width of Route 1's southern approach (northward AND eastward toward Fossil Nursery!)
+		# while keeping the initial spawn point FromBasaltHaven (384, 512) clear until the player steps out.
 		if is_instance_valid(_zone) and is_instance_valid(_zone.player):
 			var zp := _zone.player
 			var ppos := zp.global_position
-			if not zp.movement_locked and ppos.y >= 446.0 and ppos.y <= 504.0 and ppos.x <= 448.0:
+			var stepped_into_corridor: bool = (ppos.y >= 428.0 and ppos.y <= 504.0) or (ppos.y >= 428.0 and ppos.y <= 544.0 and absf(ppos.x - 384.0) >= 34.0)
+			if not zp.movement_locked and stepped_into_corridor:
 				_begin_rescue_sequence(zp)
 				return
 		if is_instance_valid(trigger_area) and trigger_area.monitoring:

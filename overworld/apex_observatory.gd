@@ -117,7 +117,7 @@ func _populate_preset_contents() -> void:
 	champion_vex_actor.role_id = "vex"
 	champion_vex_actor.coat_color = Color(0.14, 0.18, 0.28)
 	champion_vex_actor.trim_color = Color(1.0, 0.42, 0.20)
-	champion_vex_actor.tag_text = "VEX"
+	champion_vex_actor.tag_text = (GameState.get_rival_name() if GameState != null else "Vex").to_upper()
 	champion_vex_actor.position = Vector2(0.0, -96.0)
 	summit.add_child(champion_vex_actor)
 
@@ -278,7 +278,7 @@ func start_twist_cutscene() -> Dictionary:
 	# 4. Champion VS Flash Banner
 	BattleSFX.play_cue("evolve", self)
 	_vs_flash = EpochCouncilChamber._DiagonalVSBanner.new()
-	_vs_flash.setup("VS  PRIME SOVEREIGN VEX", "TRI-ERA CONDUIT SHIFT", Color(1.0, 0.46, 0.18), pixel_font)
+	_vs_flash.setup("VS  PRIME SOVEREIGN %s" % (GameState.get_rival_name() if GameState != null else "Vex").to_upper(), "TRI-ERA CONDUIT SHIFT", Color(1.0, 0.46, 0.18), pixel_font)
 	add_child(_vs_flash)
 	if is_inside_tree() and get_tree() != null:
 		await get_tree().create_timer(maxf(0.12, vs_banner_duration)).timeout
@@ -292,7 +292,7 @@ func start_twist_cutscene() -> Dictionary:
 		"mode": "trainer",
 		"is_champion_battle": true,
 		"trainer_id": "champion_vex",
-		"trainer_name": "Champion Vex",
+		"trainer_name": "Champion %s" % (GameState.get_rival_name() if GameState != null else "Vex"),
 		"party_roster": build_champion_vex_roster(),
 		"hazard_preset_id": "tri_era_conduit_shift",
 		"ai_profile": "kaelen_rush_multihit",
@@ -322,10 +322,12 @@ func _show_cutscene_line(speaker: String, line_text: String, border_col: Color) 
 		var psb := _portrait_frame.get_theme_stylebox("panel") as StyleBoxFlat
 		if psb != null:
 			psb.border_color = border_col
-	_speaker_label.text = speaker
-	_dialogue_label.text = line_text
+	var disp_spk := GameState.format_story_text(speaker) if GameState != null else speaker
+	var disp_line := GameState.format_story_text(line_text) if GameState != null else line_text
+	_speaker_label.text = disp_spk
+	_dialogue_label.text = disp_line
 	BattleSFX.play_cue("confirm", self)
-	twist_beat_shown.emit(speaker, line_text)
+	twist_beat_shown.emit(disp_spk, disp_line)
 
 	if cutscene_auto_advance:
 		if is_inside_tree() and get_tree() != null:

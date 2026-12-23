@@ -384,7 +384,7 @@ func _run_all() -> void:
 	var ff_cps := dlg.get_active_text_speed_cps()
 	TrainerSettings.debug_force_dialogue_fast_forward = false
 	_assert_ok(
-		dlg.is_typing() and base_cps > 30.0 and absf(ff_cps / base_cps - 2.5) < 0.02,
+		dlg.is_typing() and base_cps >= 20.0 and absf(ff_cps / base_cps - 2.5) < 0.02,
 		"DialogueBox Hold-to-Fast-Forward boosts text_speed_cps by exact 2.5x",
 		"base=%.1f ff=%.1f" % [base_cps, ff_cps]
 	)

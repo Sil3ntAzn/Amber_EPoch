@@ -1178,7 +1178,7 @@ func _build_perimeter_cliffs_and_forest() -> void:
 				skip_west_warp = true
 		if not skip_west_warp:
 			var st_w1 := tree_styles[t_seed % tree_styles.size()]
-			add_child(HD2DTree.spawn_tree(st_w1, Vector3(0.4 + sin(float(tz)) * 0.35, 2.72, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.06, t_seed, biome_tree_tint))
+			_spawn_tracked_tree(st_w1, Vector3(0.4 + sin(float(tz)) * 0.35, 2.72, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.06, t_seed, biome_tree_tint)
 			t_seed += 1
 			var st_w2 := tree_styles[(t_seed + 2) % tree_styles.size()]
 			add_child(HD2DTree.spawn_tree(st_w2, Vector3(-2.6, 2.72, float(tz) + 1.2), 1.24, t_seed, biome_tree_tint * Color(0.88, 0.93, 0.90), false))
@@ -1193,7 +1193,7 @@ func _build_perimeter_cliffs_and_forest() -> void:
 		if not skip_east_warp:
 			var st_e1 := tree_styles[t_seed % tree_styles.size()]
 			var e_y := 3.10 if (zone_ref.zone_id == "basalt_haven" and tz < 8) else 2.72
-			add_child(HD2DTree.spawn_tree(st_e1, Vector3(w_m - 0.1 + cos(float(tz)) * 0.35, e_y, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.08, t_seed, biome_tree_tint))
+			_spawn_tracked_tree(st_e1, Vector3(w_m - 0.1 + cos(float(tz)) * 0.35, e_y, float(tz)), 1.18 if zone_ref.zone_id in ["cycad_spire", "fernwood_canopy"] else 1.08, t_seed, biome_tree_tint)
 			t_seed += 1
 			var st_e2 := tree_styles[(t_seed + 1) % tree_styles.size()]
 			add_child(HD2DTree.spawn_tree(st_e2, Vector3(w_m + 3.0, e_y, float(tz) + 1.3), 1.24, t_seed, biome_tree_tint * Color(0.88, 0.93, 0.90), false))
@@ -2070,7 +2070,10 @@ func _build_route1_gate_overhaul() -> void:
 		["triassic_pine", Vector3(12.9, 0.0, -7.0), 1.12, 946],
 	]
 	for vt in vista_trees:
-		trail_root.add_child(HD2DTree.spawn_tree(str(vt[0]), vt[1] as Vector3, float(vt[2]), int(vt[3]), Color(0.98, 1.0, 0.92), false))
+		var vtr := HD2DTree.spawn_tree(str(vt[0]), vt[1] as Vector3, float(vt[2]), int(vt[3]), Color(0.98, 1.0, 0.92), false)
+		trail_root.add_child(vtr)
+		for sm in vtr.get_fade_materials():
+			_fg_fade_mats.append(sm)
 
 	# Subtle warm golden sunlit clearing dapple & atmospheric depth haze through the far canyon opening!
 	var haze_mi := MeshInstance3D.new()
@@ -2346,6 +2349,28 @@ func _build_berry_trees() -> void:
 		t_idx += 1
 
 
+func _attach_or_update_fg_fade_material(sp: Sprite3D, tex: Texture2D, sway_amp: float = 0.0, occlude_strength: float = 0.90) -> void:
+	if not is_instance_valid(sp) or tex == null:
+		return
+	var sm := sp.material_override as ShaderMaterial
+	if sm == null:
+		if ResourceLoader.exists(HD2DTree.SWAY_SHADER_PATH):
+			var sh := ResourceLoader.load(HD2DTree.SWAY_SHADER_PATH) as Shader
+			if sh != null:
+				sm = ShaderMaterial.new()
+				sm.shader = sh
+				sm.set_shader_parameter("tint_color", Color.WHITE)
+				sm.set_shader_parameter("sway_speed", 1.55)
+				sm.set_shader_parameter("sway_strength", sway_amp)
+				sm.set_shader_parameter("phase_offset", sp.position.x * 0.4 + sp.position.z * 0.3)
+				sm.set_shader_parameter("anchor_bottom", 1.0)
+				sm.set_shader_parameter("occlude_fade_strength", occlude_strength)
+				sp.material_override = sm
+				_fg_fade_mats.append(sm)
+	if sm != null:
+		sm.set_shader_parameter("albedo_tex", tex)
+
+
 func _sync_berry_sprite_3d(sp: Sprite3D, bt: BerrySoilPatch, pad_sp: Sprite3D) -> void:
 	var tex := bt.get_current_stage_texture()
 	sp.texture = tex
@@ -2355,6 +2380,7 @@ func _sync_berry_sprite_3d(sp: Sprite3D, bt: BerrySoilPatch, pad_sp: Sprite3D) -
 	sp.pixel_size = h_m / th
 	sp.offset = Vector2(0.0, th * (0.36 if stg == GameState.BerryPlotStage.EMPTY else 0.45))
 	sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if stg >= GameState.BerryPlotStage.SEED else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_attach_or_update_fg_fade_material(sp, tex, 0.025 if stg >= GameState.BerryPlotStage.SAPLING else 0.0, 0.90)
 	if is_instance_valid(pad_sp):
 		var wet := bt.is_plot_watered()
 		var mulched := bt.is_plot_mulched()
@@ -2473,6 +2499,7 @@ func _sync_honey_tree_3d(sp: Sprite3D, ht: HoneyTree, drips: CPUParticles3D, ale
 	var th := maxf(1.0, float(tex.get_height())) if tex != null else 52.0
 	sp.pixel_size = 2.85 / th
 	sp.offset = Vector2(0.0, th * 0.47)
+	_attach_or_update_fg_fade_material(sp, tex, 0.02, 0.92)
 	var st := ht.get_honey_state()
 	if is_instance_valid(drips):
 		drips.emitting = (st >= GameState.HoneyTreeState.SLATHERED)
@@ -2689,6 +2716,7 @@ func _build_dynamic_actors() -> void:
 	player_billboard.name = "HD2DPlayer"
 	var role := OverworldPlayer.resolve_active_player_role(false)
 	player_billboard.set_character_role(role, 1.36)
+	player_billboard.enable_occlusion_silhouette(true)
 	player_billboard.set_meta("active_avatar_role", role)
 	add_child(player_billboard)
 	_player_bike_mode = false
