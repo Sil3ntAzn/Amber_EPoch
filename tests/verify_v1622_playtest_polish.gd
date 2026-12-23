@@ -947,6 +947,132 @@ func _run_all() -> void:
 	km.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 12. AUTHENTIC POKEMON PC & 16-BOX SPARSE STORAGE SYSTEM (v1.6.31)
+	# ------------------------------------------------------------------
+	GameState.party.clear()
+	GameState.storage_box.clear()
+	GameState.pc_box_names.clear()
+	GameState.pc_box_wallpapers.clear()
+	GameState.pc_active_box = 0
+	GameState.ensure_pc_box_layout()
+
+	var pc_p0 := GameState.create_creature("kindlony", 32, "adamant")
+	pc_p0["held_item"] = "amber_claw"
+	pc_p0["gender"] = "male"
+	var pc_p1 := GameState.create_creature("finnyx", 30, "modest")
+	pc_p1["gender"] = "female"
+	var pc_p2 := GameState.create_creature("tricerock", 29, "impish")
+	var pc_p3 := GameState.create_creature("ambree", 28, "jolly")
+	pc_p3["is_shiny"] = true
+	GameState.party = [pc_p0, pc_p1, pc_p2, pc_p3]
+
+	# Seed sparse box placements across Box 0 and Box 3 (leaving real gaps!)
+	var pc_b0 := GameState.create_creature("velorix", 24, "jolly")
+	pc_b0["pc_box"] = 0
+	pc_b0["pc_slot"] = 1
+	pc_b0["gender"] = "male"
+	pc_b0["pc_markings"] = 0b010101
+	var pc_b1 := GameState.create_creature("pteravolt", 27, "timid")
+	pc_b1["pc_box"] = 0
+	pc_b1["pc_slot"] = 8
+	pc_b1["is_shiny"] = true
+	pc_b1["held_item"] = "leftovers"
+	pc_b1["gender"] = "female"
+	pc_b1["pc_markings"] = 0b111011
+	var pc_b2 := GameState.create_creature("ankylith", 26, "careful")
+	pc_b2["pc_box"] = 0
+	pc_b2["pc_slot"] = 14
+	var pc_b3 := GameState.create_creature("rayquaza", 72, "adamant")
+	pc_b3["pc_box"] = 3
+	pc_b3["pc_slot"] = 12
+	pc_b3["is_shiny"] = true
+	GameState.mark_species_caught("rayquaza", true, false)
+	GameState.storage_box = [pc_b0, pc_b1, pc_b2, pc_b3]
+	GameState.rename_pc_box(3, "SHINIES", false)
+	GameState.set_pc_box_wallpaper(3, 7, false)
+	GameState.set_pc_box_wallpaper(0, 1, false)
+
+	# 12a. Pokemon PC Boot Menu (AmberBoxTerminal) — zero StyleBoxFlat, dynamic VALENCIUS'S PC title
+	var pc_term := AmberBoxTerminal.new()
+	add_child(pc_term)
+	pc_term.open_pc_boot_menu()
+	await _wait_frames(6)
+	var pc_title_lbl := pc_term._prompt_layer.find_child("PCOwnerTitleLabel", true, false) as Label if is_instance_valid(pc_term._prompt_layer) else null
+	_check(is_instance_valid(pc_title_lbl) and pc_title_lbl.text.contains("VALENCIUS'S PC"), "Pokemon PC Boot Menu shows dynamic VALENCIUS'S PC owner title")
+	_check(pc_term._menu_buttons.size() == 6, "Pokemon PC Boot Menu lists all 6 authentic PC options (Move, Withdraw, Deposit, Hall of Fame, Paleodex Eval, Log Off)")
+	await _capture_png("v1631_01_pokemon_pc_boot_menu.png")
+	pc_term.log_off_pc()
+	pc_term.queue_free()
+	await _wait_frames(4)
+
+	# 12b. Pokemon PC Box — 16 Sparse Boxes, Floating Hand Cursor Pickup & Cross-Box Move, Markings, Item, Release, Zero StyleBoxFlat
+	var pc_box := StorageBoxPopup.new()
+	pc_box.initial_mode = "quick"
+	add_child(pc_box)
+	await _wait_frames(6)
+	_check(pc_box.get_total_box_pages() == 16, "Pokemon PC Box supports all 16 persistent storage boxes (480 slots)")
+	_check(GameState.get_pc_slot_creature(0, 0).is_empty() and str(GameState.get_pc_slot_creature(0, 8).get("species_id", "")) == "pteravolt", "Sparse box slots preserve exact (box, slot) positions without compacting gaps")
+
+	# Pick up Shiny Pteravolt at (Box 0, Slot 8) and hover over open Slot 16 for QC screenshot!
+	pc_box.select_entry("box", 8)
+	var picked_ok := pc_box.pickup_creature_at("box", 8)
+	pc_box.select_entry("box", 16)
+	await _wait_frames(6)
+	_check(picked_ok and pc_box.is_holding_creature(), "Floating Pokemon Hand Cursor picks up creature cleanly from Box slot 8")
+	await _capture_png("v1631_02_pokemon_pc_box_holding_hand.png")
+
+	# Carry across Boxes to Box 3 ('SHINIES') and drop into exact Slot 5!
+	pc_box.jump_to_box(3)
+	await _wait_frames(3)
+	_check(pc_box.is_holding_creature() and pc_box.current_box_page == 3, "Switching Boxes keeps held creature floating in Hand Cursor")
+	var dropped_ok := pc_box.drop_held_at("box", 5)
+	await _wait_frames(3)
+	_check(dropped_ok and not pc_box.is_holding_creature() and str(GameState.get_pc_slot_creature(3, 5).get("species_id", "")) == "pteravolt" and GameState.get_pc_slot_creature(0, 8).is_empty(), "Dropping held creature in Box 3 Slot 5 transfers it cleanly across Boxes")
+
+	# Open 4x4 Jump-to-Box Overview Modal & capture QC screenshot!
+	pc_box.open_box_jump_modal()
+	await _wait_frames(6)
+	var jump_panel := pc_box.find_child("PokemonBoxJumpOverview", true, false)
+	_check(is_instance_valid(jump_panel) and GameState.get_pc_box_name(3) == "SHINIES" and GameState.get_pc_box_count(3) == 2, "4x4 Box Jump Overview displays custom renamed 'SHINIES' box with exact count=2")
+	await _capture_png("v1631_03_pokemon_pc_box_jump_overview.png")
+	pc_box._close_sub_overlay()
+	await _wait_frames(2)
+
+	# Test Markings, Take Item, Party Reorder & Release (returning held item to Bag!)
+	GameState.set_creature_markings("box", 3, 5, 0b101010, false)
+	_check(int(GameState.get_pc_slot_creature(3, 5).get("pc_markings", 0)) == 0b101010, "Pokemon 6-symbol Markings persist on stored creatures")
+	var leftovers_before := int(GameState.bag.get("leftovers", 0))
+	var take_res := GameState.take_creature_held_item("box", 3, 5, false)
+	_check(bool(take_res.get("ok", false)) and int(GameState.bag.get("leftovers", 0)) == leftovers_before + 1, "PC Box Take Item returns held item cleanly to Bag")
+	var p0_before := str(GameState.party[0].get("species_id", ""))
+	var p1_before := str(GameState.party[1].get("species_id", ""))
+	GameState.move_party_slot(0, 1, false)
+	_check(str(GameState.party[0].get("species_id", "")) == p1_before and str(GameState.party[1].get("species_id", "")) == p0_before, "PC Box reorders Party slots cleanly")
+	var rel_res := GameState.release_pc_creature(0, 14, false)
+	_check(bool(rel_res.get("ok", false)) and GameState.get_pc_slot_creature(0, 14).is_empty(), "PC Box Release removes creature cleanly with farewell confirmation")
+
+	# Verify Save/Load roundtrip preserves 16-box names, wallpapers, active box & sparse coordinates
+	var save_d := GameState.to_save_dict()
+	GameState.from_save_dict(save_d)
+	_check(GameState.get_pc_box_name(3) == "SHINIES" and GameState.get_pc_box_wallpaper(3) == 7 and str(GameState.get_pc_slot_creature(3, 5).get("species_id", "")) == "pteravolt", "Save/Load roundtrip preserves custom Box names, wallpapers & sparse slot positions")
+
+	# Verify ZERO StyleBoxFlat on panels/buttons inside StorageBoxPopup
+	var pc_flat_cnt := 0
+	var stack_nodes: Array[Node] = [pc_box]
+	while not stack_nodes.is_empty():
+		var nd: Node = stack_nodes.pop_back()
+		if (nd is PanelContainer or nd is Button) and not (nd is ProgressBar):
+			for st in ["panel", "normal", "hover", "pressed", "focus", "disabled"]:
+				if (nd as Control).has_theme_stylebox_override(st) and ((nd as Control).get_theme_stylebox(st) is StyleBoxFlat):
+					pc_flat_cnt += 1
+		for ch in nd.get_children():
+			stack_nodes.append(ch)
+	_check(pc_flat_cnt == 0, "Pokemon PC Box maintains ZERO StyleBoxFlat on all panels & buttons (found %d)" % pc_flat_cnt)
+
+	pc_box.close()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

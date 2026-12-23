@@ -1,8 +1,18 @@
 class_name AmberBoxTerminal
 extends StaticBody2D
 
-## Interactable AmberBox PC terminal that launches StorageBoxPopup backed by
-## GameState's deep-copied deposit_to_box(), withdraw_from_box(), and swap_party_and_box().
+## Authentic Pokemon-Style PC Terminal (res://scripts/world/amber_box_terminal.gd).
+## Features:
+##  - Dynamic Pokemon PC title: "SOMEONE'S PC" until you obtain your starter / meet Prof. Von Valencius,
+##    then "VALENCIUS'S PC" (classic Pokemon Bill's / Lanette's / Amanita's PC touch!).
+##  - Authentic vertical Pokemon PC Menu (Carved Aged-Bronze 9-slice, ZERO StyleBoxFlat):
+##      1. MOVE CREATURES     (Organize, pick up, drag & swap across 16 Boxes & Party)
+##      2. WITHDRAW CREATURE  (Pull stored creatures directly into your Party)
+##      3. DEPOSIT CREATURE   (Store Party creatures directly into your active PC Box)
+##      4. HALL OF FAME       (Browse Champion Hall of Epochs induction teams & playtimes)
+##      5. PALEODEX EVAL      (Live Prof. Von Valencius Paleodex rank evaluation)
+##      6. LOG OFF            (Shut down terminal & restore movement)
+##  - Full Keyboard (W/S/Up/Down, E/Enter, ESC), Gamepad (D-Pad, A, B), and Mouse support.
 
 signal terminal_opened
 signal terminal_closed
@@ -12,7 +22,14 @@ signal terminal_closed
 
 var _active_popup: StorageBoxPopup = null
 var _prompt_layer: CanvasLayer = null
+var _sub_modal_layer: CanvasLayer = null
 var _interacting_player: OverworldPlayer = null
+var _menu_buttons: Array[Button] = []
+var _menu_entries: Array[Dictionary] = []
+var _menu_cursor: int = 0
+var _caption_lbl: Label = null
+var _hof_page: int = 0
+var _boot_opened_msec: int = 0
 
 
 func _ready() -> void:
@@ -22,121 +39,650 @@ func _ready() -> void:
 		add_to_group("amber_box_terminals")
 
 
+func get_pc_system_owner_title() -> String:
+	var knows_prof := false
+	if GameState != null:
+		knows_prof = (
+			not GameState.party.is_empty()
+			or not GameState.player_starter_id.strip_edges().is_empty()
+			or bool(GameState.get_flag("has_paleodex", false))
+			or bool(GameState.get_flag("pokedex_obtained", false))
+		)
+	return "VALENCIUS'S PC" if knows_prof else "SOMEONE'S PC"
+
+
 func interact(player: OverworldPlayer = null) -> void:
-	if is_instance_valid(_active_popup) or is_instance_valid(_prompt_layer):
+	if is_instance_valid(_active_popup) or is_instance_valid(_prompt_layer) or is_instance_valid(_sub_modal_layer):
 		return
 	_interacting_player = player
 	if is_instance_valid(_interacting_player):
 		_interacting_player.set_movement_locked(true)
 
 	if DisplayServer.get_name() == "headless" or not is_inside_tree():
-		_launch_storage_popup()
+		_launch_storage_popup("quick")
 		return
 
+	open_pc_boot_menu()
+
+
+func open_pc_boot_menu() -> void:
+	if is_instance_valid(_prompt_layer):
+		_prompt_layer.queue_free()
+		_prompt_layer = null
+	if pixel_font == null:
+		pixel_font = MesozoicUIStyle.get_pixel_font()
+	if GameState != null:
+		GameState.ensure_pc_box_layout()
 	if AudioManager != null:
 		AudioManager.play_world_sfx("pc_boot")
-	var dlg := DialogueDatabase.get_dialogue("medbay_amberbox_pc")
-	var pc_lines: PackedStringArray = dlg.get("lines", PackedStringArray(["Booted up the AmberBox Storage System! Access your stored creatures and party?"])) as PackedStringArray
-	var boot_txt := str(pc_lines[0]) if not pc_lines.is_empty() else "Booted up the AmberBox Storage System! Access your stored creatures and party?"
+
+	var player_name: String = GameState.trainer_name.strip_edges().to_upper() if (GameState != null and not GameState.trainer_name.strip_edges().is_empty()) else "SCOUT"
+	var owner_pc: String = get_pc_system_owner_title()
+	var stored_cnt: int = GameState.storage_box.size() if GameState != null else 0
+	var hof_cnt: int = GameState.hall_of_epochs_records.size() if GameState != null else 0
+	var dex_stats: Dictionary = _count_paleodex_stats()
+	var caught_cnt: int = int(dex_stats.get("caught", 0))
+
+	_menu_entries = [
+		{
+			"id": "move",
+			"label": "MOVE CREATURES",
+			"tag": "%d IN PC" % stored_cnt,
+			"caption": "%s — Organize, pick up, drag & move creatures across 16 PC Boxes and your Party!" % owner_pc,
+		},
+		{
+			"id": "withdraw",
+			"label": "WITHDRAW CREATURE",
+			"tag": "PARTY %d/6" % (GameState.party.size() if GameState != null else 0),
+			"caption": "Move a creature stored in any PC Box directly into your active Party.",
+		},
+		{
+			"id": "deposit",
+			"label": "DEPOSIT CREATURE",
+			"tag": GameState.get_pc_box_name(GameState.pc_active_box) if GameState != null else "BOX 1",
+			"caption": "Deposit a creature from your Party into your active PC Box.",
+		},
+		{
+			"id": "hall_of_fame",
+			"label": "HALL OF FAME",
+			"tag": "%d ENTRY" % hof_cnt if hof_cnt == 1 else "%d ENTRIES" % hof_cnt,
+			"caption": "%s's PC — View your inducted Champion Hall of Epochs teams & records." % player_name,
+		},
+		{
+			"id": "paleodex_eval",
+			"label": "PALEODEX EVAL",
+			"tag": "%d CAUGHT" % caught_cnt,
+			"caption": "Connect to Prof. Von Valencius's Lab for a live Paleodex completion evaluation.",
+		},
+		{
+			"id": "log_off",
+			"label": "LOG OFF",
+			"tag": "[ESC]",
+			"caption": "Shut down the PC Terminal and return to the room.",
+		},
+	]
+	_menu_cursor = 0
+	_boot_opened_msec = Time.get_ticks_msec()
 
 	_prompt_layer = CanvasLayer.new()
-	_prompt_layer.name = "AmberBoxBootPromptLayer"
-	_prompt_layer.layer = 66
+	_prompt_layer.name = "PokemonPCBootMenuLayer"
+	_prompt_layer.layer = 82
 	add_child(_prompt_layer)
 
-	var panel := PanelContainer.new()
-	panel.position = Vector2(18.0, 158.0)
-	panel.size = Vector2(348.0, 72.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.09, 0.12, 0.96)
-	sb.border_color = Color("#C89B4B")
-	sb.anti_aliasing = false
-	sb.set_border_width_all(2)
-	sb.set_content_margin_all(7)
-	panel.add_theme_stylebox_override("panel", sb)
-	_prompt_layer.add_child(panel)
+	var root := Control.new()
+	root.name = "PokemonPCBootRoot"
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	MesozoicUIStyle.apply_theme(root)
+	_prompt_layer.add_child(root)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.56)
+
+	# Left/Top Vertical Pokemon PC Menu Box (Carved Aged-Bronze 9-slice, ZERO StyleBoxFlat!)
+	var menu_card := PanelContainer.new()
+	menu_card.name = "PokemonPCMenuCard"
+	menu_card.position = Vector2(16.0, 14.0)
+	menu_card.size = Vector2(212.0, 152.0)
+	menu_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	menu_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	root.add_child(menu_card)
+
+	var mvb := VBoxContainer.new()
+	mvb.add_theme_constant_override("separation", 3)
+	menu_card.add_child(mvb)
+
+	var hdr_row := HBoxContainer.new()
+	hdr_row.add_theme_constant_override("separation", 4)
+	mvb.add_child(hdr_row)
+
+	var orb_ic := TextureRect.new()
+	orb_ic.texture = PaleodexNewEntryUI._make_mini_capture_orb_icon()
+	orb_ic.custom_minimum_size = Vector2(9.0, 9.0)
+	orb_ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	orb_ic.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+	orb_ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr_row.add_child(orb_ic)
+
+	var hdr_lbl := Label.new()
+	hdr_lbl.name = "PCOwnerTitleLabel"
+	hdr_lbl.text = "%s  ·  %s'S PC" % [owner_pc, player_name.left(10)]
+	hdr_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hdr_lbl.clip_text = true
+	_style_lbl(hdr_lbl, 6, Color("#FFE28A"))
+	hdr_row.add_child(hdr_lbl)
+
+	_menu_buttons.clear()
+	for i in range(_menu_entries.size()):
+		var entry: Dictionary = _menu_entries[i]
+		var btn := _make_pc_menu_row_btn(str(entry["label"]), str(entry["tag"]))
+		btn.name = "PCMenuBtn_%s" % str(entry["id"])
+		var cap_i := i
+		btn.mouse_entered.connect(func() -> void:
+			_menu_cursor = cap_i
+			_refresh_pc_menu_selection()
+		)
+		btn.pressed.connect(func() -> void:
+			_menu_cursor = cap_i
+			_activate_pc_menu_option(str(entry["id"]))
+		)
+		mvb.add_child(btn)
+		_menu_buttons.append(btn)
+
+	# Right-Side Compact PC System Status Plaque (Box Summary & Active Box Preview)
+	var status_card := PanelContainer.new()
+	status_card.name = "PokemonPCStatusCard"
+	status_card.position = Vector2(234.0, 14.0)
+	status_card.size = Vector2(134.0, 152.0)
+	status_card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	status_card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 8.0, 9.0, 8.0))
+	root.add_child(status_card)
+
+	var svb := VBoxContainer.new()
+	svb.add_theme_constant_override("separation", 4)
+	status_card.add_child(svb)
+
+	var sys_hdr := Label.new()
+	sys_hdr.text = "STORAGE LINK"
+	sys_hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_lbl(sys_hdr, 6, Color("#7AE8FF"))
+	svb.add_child(sys_hdr)
+
+	var stat_lines: Array[String] = [
+		"SYSTEM: %s" % owner_pc,
+		"ACTIVE: %s" % (GameState.get_pc_box_name(GameState.pc_active_box) if GameState != null else "BOX 1"),
+		"STORED: %d / %d" % [stored_cnt, GameState.PC_BOX_COUNT * GameState.PC_BOX_SLOTS if GameState != null else 480],
+		"PARTY:  %d / 6" % (GameState.party.size() if GameState != null else 0),
+		"BOXES:  16 READY",
+		"HOF:    %d RECORD(S)" % hof_cnt,
+	]
+	for sl_txt in stat_lines:
+		var sl_box := PanelContainer.new()
+		sl_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		sl_box.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 2.0, 5.0, 2.0))
+		var sl := Label.new()
+		sl.text = sl_txt
+		sl.clip_text = true
+		_style_lbl(sl, 5, Color("#EFE6D2"))
+		sl_box.add_child(sl)
+		svb.add_child(sl_box)
+
+	# Bottom Pokemon-Style Dialogue Caption Box
+	var cap_panel := PanelContainer.new()
+	cap_panel.name = "PokemonPCCaptionBox"
+	cap_panel.position = Vector2(16.0, 172.0)
+	cap_panel.size = Vector2(352.0, 56.0)
+	cap_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	cap_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 11.0, 8.0, 11.0, 8.0))
+	root.add_child(cap_panel)
+
+	var cvb := VBoxContainer.new()
+	cvb.add_theme_constant_override("separation", 3)
+	cap_panel.add_child(cvb)
+
+	var c_hdr := Label.new()
+	c_hdr.text = "BOOTED UP THE PC! WHICH SYSTEM WOULD YOU LIKE TO ACCESS?"
+	_style_lbl(c_hdr, 5, Color("#FFD26A"))
+	cvb.add_child(c_hdr)
+
+	_caption_lbl = Label.new()
+	_caption_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_caption_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_style_lbl(_caption_lbl, 5, Color("#F6EFE2"))
+	cvb.add_child(_caption_lbl)
+
+	var hint_lbl := Label.new()
+	hint_lbl.text = "[W/S] SELECT   [E/ENTER] ACCESS   [ESC] LOG OFF"
+	hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_lbl(hint_lbl, 4, Color("#C6BA9E"))
+	cvb.add_child(hint_lbl)
+
+	_refresh_pc_menu_selection()
+	terminal_opened.emit()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if is_instance_valid(_active_popup):
+		return
+	if is_instance_valid(_sub_modal_layer):
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_sub_modal()
+			return
+		if event is InputEventKey:
+			var sk := event as InputEventKey
+			if sk.pressed and not sk.echo:
+				if sk.keycode in [KEY_ESCAPE, KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE]:
+					get_viewport().set_input_as_handled()
+					_close_sub_modal()
+					return
+				elif sk.keycode in [KEY_A, KEY_LEFT, KEY_Q]:
+					get_viewport().set_input_as_handled()
+					_step_hof_page(-1)
+					return
+				elif sk.keycode in [KEY_D, KEY_RIGHT]:
+					get_viewport().set_input_as_handled()
+					_step_hof_page(1)
+					return
+		elif event is InputEventJoypadButton:
+			var sjb := event as InputEventJoypadButton
+			if sjb.pressed:
+				if sjb.button_index in [JOY_BUTTON_B, JOY_BUTTON_A]:
+					get_viewport().set_input_as_handled()
+					_close_sub_modal()
+					return
+				elif sjb.button_index in [JOY_BUTTON_DPAD_LEFT, JOY_BUTTON_LEFT_SHOULDER]:
+					get_viewport().set_input_as_handled()
+					_step_hof_page(-1)
+					return
+				elif sjb.button_index in [JOY_BUTTON_DPAD_RIGHT, JOY_BUTTON_RIGHT_SHOULDER]:
+					get_viewport().set_input_as_handled()
+					_step_hof_page(1)
+					return
+		return
+
+	if not is_instance_valid(_prompt_layer):
+		return
+	if Time.get_ticks_msec() - _boot_opened_msec < 110:
+		return
+
+	if event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		log_off_pc()
+		return
+	if event is InputEventKey:
+		var k := event as InputEventKey
+		if k.pressed and not k.echo:
+			match k.keycode:
+				KEY_W, KEY_UP:
+					get_viewport().set_input_as_handled()
+					_menu_cursor = posmod(_menu_cursor - 1, _menu_entries.size())
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+					_refresh_pc_menu_selection()
+				KEY_S, KEY_DOWN:
+					get_viewport().set_input_as_handled()
+					_menu_cursor = posmod(_menu_cursor + 1, _menu_entries.size())
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+					_refresh_pc_menu_selection()
+				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					get_viewport().set_input_as_handled()
+					if _menu_cursor >= 0 and _menu_cursor < _menu_entries.size():
+						_activate_pc_menu_option(str(_menu_entries[_menu_cursor]["id"]))
+				KEY_ESCAPE:
+					get_viewport().set_input_as_handled()
+					log_off_pc()
+	elif event is InputEventJoypadButton:
+		var jb := event as InputEventJoypadButton
+		if jb.pressed:
+			match jb.button_index:
+				JOY_BUTTON_DPAD_UP:
+					get_viewport().set_input_as_handled()
+					_menu_cursor = posmod(_menu_cursor - 1, _menu_entries.size())
+					_refresh_pc_menu_selection()
+				JOY_BUTTON_DPAD_DOWN:
+					get_viewport().set_input_as_handled()
+					_menu_cursor = posmod(_menu_cursor + 1, _menu_entries.size())
+					_refresh_pc_menu_selection()
+				JOY_BUTTON_A:
+					get_viewport().set_input_as_handled()
+					if _menu_cursor >= 0 and _menu_cursor < _menu_entries.size():
+						_activate_pc_menu_option(str(_menu_entries[_menu_cursor]["id"]))
+				JOY_BUTTON_B:
+					get_viewport().set_input_as_handled()
+					log_off_pc()
+
+
+func _refresh_pc_menu_selection() -> void:
+	for i in range(_menu_buttons.size()):
+		var b := _menu_buttons[i]
+		if not is_instance_valid(b):
+			continue
+		var sel := (i == _menu_cursor)
+		var entry: Dictionary = _menu_entries[i]
+		var stem := "plaque_amber_selected" if sel else "plaque_slate_row"
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(stem, 6.0, 2.0, 6.0, 2.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+		var left_lbl := b.get_node_or_null("RowHB/RowLabel") as Label
+		var right_lbl := b.get_node_or_null("RowHB/RowTag") as Label
+		if is_instance_valid(left_lbl):
+			left_lbl.text = ("▶ " if sel else "  ") + str(entry["label"])
+			left_lbl.add_theme_color_override("font_color", Color("#FFF8DC") if sel else Color("#EAE2D0"))
+		if is_instance_valid(right_lbl):
+			right_lbl.add_theme_color_override("font_color", Color("#FFE278") if sel else Color("#A8B4C4"))
+	if is_instance_valid(_caption_lbl) and _menu_cursor >= 0 and _menu_cursor < _menu_entries.size():
+		_caption_lbl.text = str(_menu_entries[_menu_cursor]["caption"])
+
+
+func _activate_pc_menu_option(opt_id: String) -> void:
+	match opt_id:
+		"move":
+			_open_box_from_menu("quick")
+		"withdraw":
+			_open_box_from_menu("withdraw")
+		"deposit":
+			_open_box_from_menu("deposit")
+		"hall_of_fame":
+			_open_hall_of_fame_viewer()
+		"paleodex_eval":
+			_open_paleodex_eval_modal()
+		_:
+			log_off_pc()
+
+
+func _open_box_from_menu(box_mode: String) -> void:
+	if is_instance_valid(_prompt_layer):
+		_prompt_layer.visible = false
+	_launch_storage_popup(box_mode, true)
+
+
+func log_off_pc() -> void:
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("cancel")
+	_close_sub_modal()
+	if is_instance_valid(_prompt_layer):
+		_prompt_layer.queue_free()
+		_prompt_layer = null
+	_on_popup_closed()
+
+
+func _close_sub_modal() -> void:
+	if is_instance_valid(_sub_modal_layer):
+		_sub_modal_layer.queue_free()
+		_sub_modal_layer = null
+
+
+func _step_hof_page(delta: int) -> void:
+	if GameState == null or GameState.hall_of_epochs_records.size() <= 1:
+		return
+	if not is_instance_valid(_sub_modal_layer) or _sub_modal_layer.name != "PCHallOfFameLayer":
+		return
+	_hof_page = posmod(_hof_page + delta, GameState.hall_of_epochs_records.size())
+	_open_hall_of_fame_viewer(false)
+
+
+func _open_hall_of_fame_viewer(reset_page: bool = true) -> void:
+	_close_sub_modal()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+	var records: Array[Dictionary] = GameState.hall_of_epochs_records if GameState != null else []
+	if reset_page:
+		_hof_page = maxi(0, records.size() - 1)
+	_sub_modal_layer = CanvasLayer.new()
+	_sub_modal_layer.name = "PCHallOfFameLayer"
+	_sub_modal_layer.layer = 88
+	add_child(_sub_modal_layer)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	MesozoicUIStyle.apply_theme(root)
+	_sub_modal_layer.add_child(root)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.72)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(316.0, 166.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 9.0, 12.0, 9.0))
+	cc.add_child(card)
 
 	var vb := VBoxContainer.new()
-	vb.add_theme_constant_override("separation", 4)
-	panel.add_child(vb)
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
 
 	var hdr := Label.new()
-	hdr.text = "AMBERBOX PC"
-	if pixel_font != null:
-		hdr.add_theme_font_override("font", pixel_font)
-	hdr.add_theme_font_size_override("font_size", 7)
-	hdr.add_theme_color_override("font_color", Color("#FFB84D"))
+	hdr.text = "HALL OF FAME — CHAMPION ARCHIVE"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_lbl(hdr, 7, Color("#FFE47C"))
 	vb.add_child(hdr)
 
+	if records.is_empty():
+		var emp := Label.new()
+		emp.text = "No Hall of Fame inductions recorded yet!\nDefeat the Epoch Citadel League & Champion to record your squad in the Hall of Epochs."
+		emp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		emp.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		emp.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		emp.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		_style_lbl(emp, 6, Color("#DDD4C2"))
+		vb.add_child(emp)
+	else:
+		var idx := clampi(_hof_page, 0, records.size() - 1)
+		var rec: Dictionary = records[idx]
+		var pt_str := GameState.format_playtime(float(rec.get("playtime_seconds", 0.0)))
+		var mode_tag := "  ·  EXTINCTION" if bool(rec.get("is_extinction_mode", false)) else ""
+		var sub := Label.new()
+		sub.text = "INDUCTION #%d OF %d   |   PLAYTIME: %s%s" % [idx + 1, records.size(), pt_str, mode_tag]
+		sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_style_lbl(sub, 5, Color("#7CE8FF"))
+		vb.add_child(sub)
+
+		var grid := GridContainer.new()
+		grid.columns = 3
+		grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		grid.add_theme_constant_override("h_separation", 6)
+		grid.add_theme_constant_override("v_separation", 5)
+		vb.add_child(grid)
+
+		var snap: Array = rec.get("party_snapshot", []) as Array
+		for si in range(6):
+			var slot := PanelContainer.new()
+			slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			slot.size_flags_vertical = Control.SIZE_EXPAND_FILL
+			slot.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			slot.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 5.0, 3.0, 5.0, 3.0))
+			grid.add_child(slot)
+			if si < snap.size() and snap[si] is Dictionary:
+				var m: Dictionary = snap[si] as Dictionary
+				var hb := HBoxContainer.new()
+				hb.add_theme_constant_override("separation", 4)
+				slot.add_child(hb)
+				var spr := TextureRect.new()
+				spr.custom_minimum_size = Vector2(24.0, 24.0)
+				spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				FusionSpriteBuilder.apply_creature_icon(spr, m)
+				hb.add_child(spr)
+				var col := VBoxContainer.new()
+				col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				col.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+				col.add_theme_constant_override("separation", 1)
+				hb.add_child(col)
+				var nl := Label.new()
+				nl.text = str(m.get("display_name", str(m.get("species_id", "???")).capitalize())).left(11)
+				nl.clip_text = true
+				_style_lbl(nl, 5, Color("#FFF6E0"))
+				col.add_child(nl)
+				var ll := Label.new()
+				ll.text = "Lv.%d%s" % [maxi(1, int(m.get("level", 1))), " ★" if bool(m.get("is_shiny", false)) else ""]
+				_style_lbl(ll, 4, Color("#FFD26A"))
+				col.add_child(ll)
+
+	var ftr := Label.new()
+	ftr.text = ("[A/D] PREV/NEXT   " if records.size() > 1 else "") + "[E / ESC] BACK TO PC MENU"
+	ftr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_lbl(ftr, 4, Color("#D6C6A4"))
+	vb.add_child(ftr)
+
+
+func _count_paleodex_stats() -> Dictionary:
+	var seen := 0
+	var caught := 0
+	if GameState != null:
+		for raw_entry in GameState.paleodex.values():
+			if raw_entry is Dictionary:
+				var e: Dictionary = raw_entry as Dictionary
+				if bool(e.get("caught", false)):
+					caught += 1
+					seen += 1
+				elif bool(e.get("seen", false)):
+					seen += 1
+	return { "seen": seen, "caught": caught }
+
+
+func _open_paleodex_eval_modal() -> void:
+	_close_sub_modal()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+	var dex_stats: Dictionary = _count_paleodex_stats()
+	var caught: int = int(dex_stats.get("caught", 0))
+	var seen: int = int(dex_stats.get("seen", 0))
+	var total: int = PaleodexDB.get_total_species_count()
+	var rating := ""
+	if caught >= total and total > 0:
+		rating = "UNBELIEVABLE! A 100% COMPLETE PALEODEX! You are a true Paleo-Master of the Amber Epoch — visit Archivist Orin in Kindle Museum if you haven't claimed your Shiny Charm!"
+	elif caught >= 120:
+		rating = "Astounding field archive! You've catalogued rare apexes and legends from across eras. Keep hunting shrines and Chrono-Rifts!"
+	elif caught >= 60:
+		rating = "Marvelous progress! Your Paleodex is brimming with prehistoric and fused species. Try exploring Hidden Grottos and revivals!"
+	elif caught >= 20:
+		rating = "Promising start, scout! Keep catching new species in tall grass, caves, and fishing spots to fill out your Paleodex!"
+	else:
+		rating = "Your journey has only just begun! Toss Amber Orbs at wild creatures across Route 1 and beyond to expand your Paleodex!"
+
+	_sub_modal_layer = CanvasLayer.new()
+	_sub_modal_layer.name = "PCPaleodexEvalLayer"
+	_sub_modal_layer.layer = 88
+	add_child(_sub_modal_layer)
+
+	var root := Control.new()
+	root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	MesozoicUIStyle.apply_theme(root)
+	_sub_modal_layer.add_child(root)
+	MesozoicUIStyle.attach_modal_scrim(root, self, 0.72)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	root.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(292.0, 128.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 12.0, 9.0, 12.0, 9.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "PROF. VON VALENCIUS — PALEODEX EVALUATION"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_lbl(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var counts := Label.new()
+	counts.text = "SEEN: %d   ·   CAUGHT: %d / %d" % [seen, caught, total]
+	counts.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_lbl(counts, 6, Color("#7AE8FF"))
+	vb.add_child(counts)
+
 	var body := Label.new()
-	body.text = boot_txt
+	body.text = rating
 	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if pixel_font != null:
-		body.add_theme_font_override("font", pixel_font)
-	body.add_theme_font_size_override("font_size", 6)
-	body.add_theme_color_override("font_color", Color("#F5EFE6"))
+	_style_lbl(body, 5, Color("#F6EFE2"))
 	vb.add_child(body)
 
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 6)
-	vb.add_child(row)
-
-	var open_btn := _make_pc_btn("ACCESS AMBERBOX", Color("#FFB84D"))
-	var cancel_btn := _make_pc_btn("LOG OFF", Color(0.62, 0.66, 0.72))
-	row.add_child(open_btn)
-	row.add_child(cancel_btn)
-	open_btn.call_deferred("grab_focus")
-
-	open_btn.pressed.connect(func() -> void:
-		if is_instance_valid(_prompt_layer):
-			_prompt_layer.queue_free()
-			_prompt_layer = null
-		_launch_storage_popup()
-	)
-	cancel_btn.pressed.connect(func() -> void:
-		if AudioManager != null:
-			AudioManager.play_ui_sfx("cancel")
-		if is_instance_valid(_prompt_layer):
-			_prompt_layer.queue_free()
-			_prompt_layer = null
-		_on_popup_closed()
-	)
+	var ftr := Label.new()
+	ftr.text = "[E / ESC] BACK TO PC MENU"
+	ftr.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_style_lbl(ftr, 4, Color("#D6C6A4"))
+	vb.add_child(ftr)
 
 
-func _make_pc_btn(txt: String, border_col: Color) -> Button:
+func _make_pc_menu_row_btn(label_txt: String, tag_txt: String) -> Button:
 	var b := Button.new()
-	b.text = txt
+	b.text = ""
+	b.custom_minimum_size = Vector2(0.0, 18.0)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	if pixel_font != null:
-		b.add_theme_font_override("font", pixel_font)
-	b.add_theme_font_size_override("font_size", 6)
-	var nsb := StyleBoxFlat.new()
-	nsb.bg_color = Color(0.11, 0.13, 0.18, 0.96)
-	nsb.border_color = border_col.darkened(0.25)
-	nsb.set_border_width_all(1)
-	nsb.set_content_margin_all(4)
-	nsb.anti_aliasing = false
-	var fsb := nsb.duplicate() as StyleBoxFlat
-	fsb.bg_color = Color(0.18, 0.16, 0.12, 0.98)
-	fsb.border_color = border_col
-	b.add_theme_stylebox_override("normal", nsb)
-	b.add_theme_stylebox_override("hover", fsb)
-	b.add_theme_stylebox_override("focus", fsb)
-	b.add_theme_color_override("font_color", Color("#F5EFE6"))
+	b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_slate_row", 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 2.0, 6.0, 2.0))
+
+	var hb := HBoxContainer.new()
+	hb.name = "RowHB"
+	hb.set_anchors_preset(Control.PRESET_FULL_RECT)
+	hb.offset_left = 6.0
+	hb.offset_right = -6.0
+	hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(hb)
+
+	var ll := Label.new()
+	ll.name = "RowLabel"
+	ll.text = "  " + label_txt
+	ll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ll.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	ll.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_lbl(ll, 6, Color("#EAE2D0"))
+	hb.add_child(ll)
+
+	var rl := Label.new()
+	rl.name = "RowTag"
+	rl.text = tag_txt
+	rl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	rl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_lbl(rl, 4, Color("#A8B4C4"))
+	hb.add_child(rl)
 	return b
 
 
-func _launch_storage_popup() -> void:
+func _style_lbl(lbl: Label, sz: int, col: Color) -> void:
+	if pixel_font != null:
+		lbl.add_theme_font_override("font", pixel_font)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_shadow_color", Color("#08090D"))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
+
+
+func _launch_storage_popup(initial_mode: String = "quick", return_to_boot_menu: bool = false) -> void:
 	BattleSFX.play_cue("confirm", self)
 	var popup := StorageBoxPopup.new()
 	popup.pixel_font = pixel_font
-	popup.closed.connect(_on_popup_closed)
+	popup.initial_mode = initial_mode
+	if return_to_boot_menu:
+		popup.closed.connect(_on_storage_popup_return_to_pc)
+	else:
+		popup.closed.connect(_on_popup_closed)
 	_active_popup = popup
 	add_child(popup)
-	terminal_opened.emit()
+	if not return_to_boot_menu:
+		terminal_opened.emit()
+
+
+func _on_storage_popup_return_to_pc() -> void:
+	_active_popup = null
+	if is_instance_valid(_prompt_layer):
+		# Refresh live stored / party counts when returning to the Pokemon PC Menu!
+		open_pc_boot_menu()
+	else:
+		_on_popup_closed()
 
 
 func _on_popup_closed() -> void:

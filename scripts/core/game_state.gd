@@ -3178,8 +3178,15 @@ const BASE_LEVEL_CAP: int = 15
 const LEVEL_CAP_BY_TRIALS: Array[int] = [15, 22, 30, 38, 46, 54, 62, 70, 78]
 
 # --- Persistent State ---
+const PC_BOX_COUNT: int = 16
+const PC_BOX_SLOTS: int = 30
+const PC_WALLPAPER_COUNT: int = 8
+
 var party: Array[Dictionary] = []
 var storage_box: Array[Dictionary] = []
+var pc_box_names: Array[String] = []
+var pc_box_wallpapers: Array[int] = []
+var pc_active_box: int = 0
 var amber_box: Array[Dictionary]:
 	get:
 		return storage_box
@@ -4035,6 +4042,12 @@ func _serialize_creature_dict(raw_mon: Dictionary) -> Dictionary:
 				if not iks.is_empty():
 					clean_ik.append(iks)
 		out_dict["egg_inherited_iv_keys"] = clean_ik
+	if mon.has("pc_box"):
+		out_dict["pc_box"] = int(mon.get("pc_box", -1))
+	if mon.has("pc_slot"):
+		out_dict["pc_slot"] = int(mon.get("pc_slot", -1))
+	if int(mon.get("pc_markings", 0)) != 0:
+		out_dict["pc_markings"] = int(mon.get("pc_markings", 0)) & 63
 	return out_dict
 
 
@@ -4125,6 +4138,9 @@ func to_save_dict() -> Dictionary:
 		# Party & Storage
 		"party": _serialize_creature_array(party),
 		"amber_box": _serialize_creature_array(storage_box),
+		"pc_box_names": pc_box_names.duplicate(),
+		"pc_box_wallpapers": pc_box_wallpapers.duplicate(),
+		"pc_active_box": clampi(pc_active_box, 0, PC_BOX_COUNT - 1),
 
 		# Inventory & Economy
 		"currency": wallet,
@@ -4648,6 +4664,18 @@ func from_save_dict(raw_data: Dictionary) -> void:
 		for entry in (raw_box as Array):
 			if entry is Dictionary:
 				storage_box.append(_normalize_creature_dict(entry as Dictionary))
+	pc_box_names.clear()
+	var raw_bnames: Variant = data.get("pc_box_names", [])
+	if raw_bnames is Array:
+		for bn in (raw_bnames as Array):
+			pc_box_names.append(str(bn).strip_edges().left(14))
+	pc_box_wallpapers.clear()
+	var raw_bwps: Variant = data.get("pc_box_wallpapers", [])
+	if raw_bwps is Array:
+		for bw in (raw_bwps as Array):
+			pc_box_wallpapers.append(posmod(int(bw), PC_WALLPAPER_COUNT))
+	pc_active_box = clampi(int(data.get("pc_active_box", 0)), 0, PC_BOX_COUNT - 1)
+	ensure_pc_box_layout()
 
 	paleodex.clear()
 	var loaded_dex: Variant = data.get("paleodex", {})
@@ -5851,6 +5879,10 @@ func reset_for_new_game(delete_existing_save: bool = false, path: String = "") -
 	last_pokerus_nurse_alert_fired = false
 	party.clear()
 	storage_box.clear()
+	pc_box_names.clear()
+	pc_box_wallpapers.clear()
+	pc_active_box = 0
+	ensure_pc_box_layout()
 	tower_best_streak = 0
 	tower_current_streak = 0
 	is_tower_run_active = false
@@ -6171,6 +6203,12 @@ func _normalize_creature_dict(entry: Dictionary) -> Dictionary:
 		mon["egg_parent_a_species"] = str(mon.get("egg_parent_a_species", "")).strip_edges().to_lower()
 		mon["egg_parent_b_species"] = str(mon.get("egg_parent_b_species", "")).strip_edges().to_lower()
 		mon["egg_is_masuda"] = bool(mon.get("egg_is_masuda", false))
+	if mon.has("pc_box"):
+		mon["pc_box"] = int(mon.get("pc_box", -1))
+	if mon.has("pc_slot"):
+		mon["pc_slot"] = int(mon.get("pc_slot", -1))
+	if mon.has("pc_markings"):
+		mon["pc_markings"] = int(mon.get("pc_markings", 0)) & 63
 	return mon
 
 
@@ -8467,8 +8505,12 @@ func gift_creature_to_party_or_box(mon: Dictionary, auto_save: bool = false) -> 
 		party.append(copy_mon)
 		dest = "party"
 	else:
+		var free_slot := find_first_empty_pc_slot(pc_active_box)
+		copy_mon["pc_box"] = int(free_slot["box"])
+		copy_mon["pc_slot"] = int(free_slot["slot"])
 		storage_box.append(copy_mon)
 		dest = "amber_box"
+		storage_box_changed.emit()
 	if not sp.is_empty():
 		mark_species_caught(sp, bool(copy_mon.get("is_shiny", false)), false)
 	party_changed.emit()
@@ -10672,6 +10714,9 @@ func add_caught_creature(creature_data: Dictionary, auto_save: bool = true) -> D
 		destination = "party"
 		party_changed.emit()
 	else:
+		var free_slot := find_first_empty_pc_slot(pc_active_box)
+		mon["pc_box"] = int(free_slot["box"])
+		mon["pc_slot"] = int(free_slot["slot"])
 		idx = storage_box.size()
 		storage_box.append(mon)
 		destination = "storage_box"
@@ -10756,6 +10801,9 @@ func deposit_party_member(party_index: int, auto_save: bool = true) -> bool:
 		if other_non_eggs <= 0:
 			return false
 	var member: Dictionary = (party[party_index] as Dictionary).duplicate(true)
+	var free_slot := find_first_empty_pc_slot(pc_active_box)
+	member["pc_box"] = int(free_slot["box"])
+	member["pc_slot"] = int(free_slot["slot"])
 	party.remove_at(party_index)
 	storage_box.append(member)
 	party_changed.emit()
@@ -10775,6 +10823,8 @@ func withdraw_box_member(box_index: int, auto_save: bool = true) -> bool:
 	if box_index < 0 or box_index >= storage_box.size():
 		return false
 	var member: Dictionary = (storage_box[box_index] as Dictionary).duplicate(true)
+	member.erase("pc_box")
+	member.erase("pc_slot")
 	storage_box.remove_at(box_index)
 	party.append(member)
 	party_changed.emit()
@@ -10802,6 +10852,13 @@ func swap_party_and_box(party_index: int, box_index: int, auto_save: bool = true
 				other_non_eggs += 1
 		if other_non_eggs <= 0:
 			return false
+	var kept_b := int(box_mon.get("pc_box", -1))
+	var kept_s := int(box_mon.get("pc_slot", -1))
+	if kept_b >= 0 and kept_b < PC_BOX_COUNT and kept_s >= 0 and kept_s < PC_BOX_SLOTS:
+		party_mon["pc_box"] = kept_b
+		party_mon["pc_slot"] = kept_s
+	box_mon.erase("pc_box")
+	box_mon.erase("pc_slot")
 	party[party_index] = box_mon
 	storage_box[box_index] = party_mon
 	party_changed.emit()
@@ -10809,6 +10866,363 @@ func swap_party_and_box(party_index: int, box_index: int, auto_save: bool = true
 	if auto_save:
 		save_game()
 	return true
+
+
+# --- Authentic Pokemon 16-Box Sparse PC Storage API ---
+
+func ensure_pc_box_layout() -> void:
+	while pc_box_names.size() < PC_BOX_COUNT:
+		pc_box_names.append("BOX %d" % (pc_box_names.size() + 1))
+	if pc_box_names.size() > PC_BOX_COUNT:
+		pc_box_names.resize(PC_BOX_COUNT)
+	for bi in range(PC_BOX_COUNT):
+		if str(pc_box_names[bi]).strip_edges().is_empty():
+			pc_box_names[bi] = "BOX %d" % (bi + 1)
+	while pc_box_wallpapers.size() < PC_BOX_COUNT:
+		pc_box_wallpapers.append(pc_box_wallpapers.size() % PC_WALLPAPER_COUNT)
+	if pc_box_wallpapers.size() > PC_BOX_COUNT:
+		pc_box_wallpapers.resize(PC_BOX_COUNT)
+	pc_active_box = clampi(pc_active_box, 0, PC_BOX_COUNT - 1)
+
+	var occupied: Dictionary = {}
+	var unassigned: Array[int] = []
+	for i in range(storage_box.size()):
+		if not (storage_box[i] is Dictionary):
+			continue
+		var m: Dictionary = storage_box[i]
+		var b := int(m.get("pc_box", -1))
+		var s := int(m.get("pc_slot", -1))
+		if b >= 0 and b < PC_BOX_COUNT and s >= 0 and s < PC_BOX_SLOTS:
+			var key := b * PC_BOX_SLOTS + s
+			if not occupied.has(key):
+				occupied[key] = i
+				continue
+		unassigned.append(i)
+
+	var scan_idx := 0
+	for ui in unassigned:
+		while occupied.has(scan_idx) and scan_idx < PC_BOX_COUNT * PC_BOX_SLOTS:
+			scan_idx += 1
+		if scan_idx >= PC_BOX_COUNT * PC_BOX_SLOTS:
+			break
+		var target_b := int(floor(float(scan_idx) / float(PC_BOX_SLOTS)))
+		var target_s := scan_idx % PC_BOX_SLOTS
+		storage_box[ui]["pc_box"] = target_b
+		storage_box[ui]["pc_slot"] = target_s
+		occupied[scan_idx] = ui
+		scan_idx += 1
+
+
+func get_pc_box_name(box_idx: int) -> String:
+	ensure_pc_box_layout()
+	var b := clampi(box_idx, 0, PC_BOX_COUNT - 1)
+	return pc_box_names[b]
+
+
+func rename_pc_box(box_idx: int, new_name: String, auto_save: bool = true) -> String:
+	ensure_pc_box_layout()
+	var b := clampi(box_idx, 0, PC_BOX_COUNT - 1)
+	var clean := new_name.strip_edges().left(14)
+	if clean.is_empty():
+		clean = "BOX %d" % (b + 1)
+	pc_box_names[b] = clean
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return clean
+
+
+func get_pc_box_wallpaper(box_idx: int) -> int:
+	ensure_pc_box_layout()
+	var b := clampi(box_idx, 0, PC_BOX_COUNT - 1)
+	return posmod(pc_box_wallpapers[b], PC_WALLPAPER_COUNT)
+
+
+func set_pc_box_wallpaper(box_idx: int, wp_idx: int, auto_save: bool = true) -> void:
+	ensure_pc_box_layout()
+	var b := clampi(box_idx, 0, PC_BOX_COUNT - 1)
+	pc_box_wallpapers[b] = posmod(wp_idx, PC_WALLPAPER_COUNT)
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
+
+
+func find_first_empty_pc_slot(preferred_box: int = -1) -> Dictionary:
+	ensure_pc_box_layout()
+	var occupied: Dictionary = {}
+	for m in storage_box:
+		if m is Dictionary:
+			var b := int(m.get("pc_box", -1))
+			var s := int(m.get("pc_slot", -1))
+			if b >= 0 and b < PC_BOX_COUNT and s >= 0 and s < PC_BOX_SLOTS:
+				occupied[b * PC_BOX_SLOTS + s] = true
+	var start_b := clampi(preferred_box if preferred_box >= 0 else pc_active_box, 0, PC_BOX_COUNT - 1)
+	for step in range(PC_BOX_COUNT):
+		var b := (start_b + step) % PC_BOX_COUNT
+		for s in range(PC_BOX_SLOTS):
+			if not occupied.has(b * PC_BOX_SLOTS + s):
+				return { "box": b, "slot": s }
+	return { "box": PC_BOX_COUNT - 1, "slot": PC_BOX_SLOTS - 1 }
+
+
+func get_pc_slot_storage_index(box_idx: int, slot_idx: int) -> int:
+	ensure_pc_box_layout()
+	if box_idx < 0 or box_idx >= PC_BOX_COUNT or slot_idx < 0 or slot_idx >= PC_BOX_SLOTS:
+		return -1
+	for i in range(storage_box.size()):
+		if storage_box[i] is Dictionary:
+			if int(storage_box[i].get("pc_box", -1)) == box_idx and int(storage_box[i].get("pc_slot", -1)) == slot_idx:
+				return i
+	return -1
+
+
+func get_pc_slot_creature(box_idx: int, slot_idx: int) -> Dictionary:
+	var si := get_pc_slot_storage_index(box_idx, slot_idx)
+	if si < 0 or si >= storage_box.size():
+		return {}
+	return storage_box[si]
+
+
+func get_pc_box_count(box_idx: int) -> int:
+	ensure_pc_box_layout()
+	if box_idx < 0 or box_idx >= PC_BOX_COUNT:
+		return 0
+	var cnt := 0
+	for m in storage_box:
+		if m is Dictionary and int(m.get("pc_box", -1)) == box_idx:
+			cnt += 1
+	return cnt
+
+
+func _can_party_remove_or_replace_with_egg(party_index: int, incoming_is_egg: bool) -> bool:
+	if party_index < 0 or party_index >= party.size():
+		return false
+	if not incoming_is_egg:
+		return true
+	if bool(party[party_index].get("is_egg", false)):
+		return true
+	var other_non_eggs := 0
+	for i in range(party.size()):
+		if i != party_index and not bool(party[i].get("is_egg", false)):
+			other_non_eggs += 1
+	return other_non_eggs > 0
+
+
+func deposit_party_to_pc_slot(party_index: int, box_idx: int, slot_idx: int, auto_save: bool = true) -> bool:
+	ensure_pc_box_layout()
+	if party_index < 0 or party_index >= party.size():
+		return false
+	if box_idx < 0 or box_idx >= PC_BOX_COUNT or slot_idx < 0 or slot_idx >= PC_BOX_SLOTS:
+		return false
+	var target_si := get_pc_slot_storage_index(box_idx, slot_idx)
+	if target_si >= 0:
+		return swap_party_and_box(party_index, target_si, auto_save)
+	if party.size() <= 1:
+		return false
+	if not _can_party_remove_or_replace_with_egg(party_index, true):
+		return false
+	var member: Dictionary = (party[party_index] as Dictionary).duplicate(true)
+	member["pc_box"] = box_idx
+	member["pc_slot"] = slot_idx
+	party.remove_at(party_index)
+	storage_box.append(member)
+	party_changed.emit()
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func withdraw_pc_slot_to_party(box_idx: int, slot_idx: int, target_party_idx: int = -1, auto_save: bool = true) -> bool:
+	ensure_pc_box_layout()
+	var si := get_pc_slot_storage_index(box_idx, slot_idx)
+	if si < 0:
+		return false
+	if target_party_idx >= 0 and target_party_idx < party.size():
+		return swap_party_and_box(target_party_idx, si, auto_save)
+	return withdraw_box_member(si, auto_save)
+
+
+func move_pc_slot(from_box: int, from_slot: int, to_box: int, to_slot: int, auto_save: bool = true) -> bool:
+	ensure_pc_box_layout()
+	if from_box == to_box and from_slot == to_slot:
+		return false
+	if to_box < 0 or to_box >= PC_BOX_COUNT or to_slot < 0 or to_slot >= PC_BOX_SLOTS:
+		return false
+	var src_i := get_pc_slot_storage_index(from_box, from_slot)
+	if src_i < 0:
+		return false
+	var dst_i := get_pc_slot_storage_index(to_box, to_slot)
+	storage_box[src_i]["pc_box"] = to_box
+	storage_box[src_i]["pc_slot"] = to_slot
+	if dst_i >= 0:
+		storage_box[dst_i]["pc_box"] = from_box
+		storage_box[dst_i]["pc_slot"] = from_slot
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func move_party_slot(from_idx: int, to_idx: int, auto_save: bool = true) -> bool:
+	if from_idx < 0 or from_idx >= party.size():
+		return false
+	var clamped_to := clampi(to_idx, 0, party.size() - 1)
+	if from_idx == clamped_to:
+		return false
+	var tmp: Dictionary = party[from_idx]
+	party[from_idx] = party[clamped_to]
+	party[clamped_to] = tmp
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func release_pc_creature(box_idx: int, slot_idx: int, auto_save: bool = true) -> Dictionary:
+	ensure_pc_box_layout()
+	var si := get_pc_slot_storage_index(box_idx, slot_idx)
+	if si < 0:
+		return { "ok": false, "reason": "empty_slot" }
+	var mon: Dictionary = (storage_box[si] as Dictionary).duplicate(true)
+	var held_id := str(mon.get("held_item", "")).strip_edges().to_lower()
+	if not held_id.is_empty():
+		bag[held_id] = int(bag.get(held_id, 0)) + 1
+	storage_box.remove_at(si)
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "name": str(mon.get("display_name", str(mon.get("species_id", "Creature")).capitalize())), "returned_item": held_id }
+
+
+func release_party_creature(party_idx: int, auto_save: bool = true) -> Dictionary:
+	if party_idx < 0 or party_idx >= party.size():
+		return { "ok": false, "reason": "invalid_index" }
+	if party.size() <= 1 or not _can_party_remove_or_replace_with_egg(party_idx, true):
+		return { "ok": false, "reason": "last_creature" }
+	var mon: Dictionary = (party[party_idx] as Dictionary).duplicate(true)
+	var held_id := str(mon.get("held_item", "")).strip_edges().to_lower()
+	if not held_id.is_empty():
+		bag[held_id] = int(bag.get(held_id, 0)) + 1
+	party.remove_at(party_idx)
+	party_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "name": str(mon.get("display_name", str(mon.get("species_id", "Creature")).capitalize())), "returned_item": held_id }
+
+
+func take_creature_held_item(zone: String, idx_or_box: int, slot_idx: int = -1, auto_save: bool = true) -> Dictionary:
+	var mon: Dictionary = {}
+	if zone == "party":
+		if idx_or_box < 0 or idx_or_box >= party.size():
+			return { "ok": false, "reason": "invalid" }
+		mon = party[idx_or_box]
+	else:
+		var si := get_pc_slot_storage_index(idx_or_box, slot_idx) if slot_idx >= 0 else idx_or_box
+		if si < 0 or si >= storage_box.size():
+			return { "ok": false, "reason": "invalid" }
+		mon = storage_box[si]
+	var held_id := str(mon.get("held_item", "")).strip_edges().to_lower()
+	if held_id.is_empty():
+		return { "ok": false, "reason": "no_item" }
+	mon["held_item"] = ""
+	bag[held_id] = int(bag.get(held_id, 0)) + 1
+	if zone == "party":
+		party_changed.emit()
+	else:
+		storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "item_id": held_id }
+
+
+func give_creature_held_item(item_id: String, zone: String, idx_or_box: int, slot_idx: int = -1, auto_save: bool = true) -> Dictionary:
+	var clean_id := item_id.strip_edges().to_lower()
+	if clean_id.is_empty() or int(bag.get(clean_id, 0)) <= 0:
+		return { "ok": false, "reason": "not_in_bag" }
+	var mon: Dictionary = {}
+	if zone == "party":
+		if idx_or_box < 0 or idx_or_box >= party.size():
+			return { "ok": false, "reason": "invalid" }
+		mon = party[idx_or_box]
+	else:
+		var si := get_pc_slot_storage_index(idx_or_box, slot_idx) if slot_idx >= 0 else idx_or_box
+		if si < 0 or si >= storage_box.size():
+			return { "ok": false, "reason": "invalid" }
+		mon = storage_box[si]
+	var prev_id := str(mon.get("held_item", "")).strip_edges().to_lower()
+	bag[clean_id] = maxi(0, int(bag.get(clean_id, 0)) - 1)
+	if int(bag.get(clean_id, 0)) <= 0:
+		bag.erase(clean_id)
+	if not prev_id.is_empty():
+		bag[prev_id] = int(bag.get(prev_id, 0)) + 1
+	mon["held_item"] = clean_id
+	if zone == "party":
+		party_changed.emit()
+	else:
+		storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return { "ok": true, "item_id": clean_id, "previous_item_id": prev_id }
+
+
+func set_creature_markings(zone: String, idx_or_box: int, slot_idx: int, mask: int, auto_save: bool = true) -> bool:
+	var clean_mask := mask & 63
+	if zone == "party":
+		if idx_or_box < 0 or idx_or_box >= party.size():
+			return false
+		party[idx_or_box]["pc_markings"] = clean_mask
+		party_changed.emit()
+	else:
+		var si := get_pc_slot_storage_index(idx_or_box, slot_idx) if slot_idx >= 0 else idx_or_box
+		if si < 0 or si >= storage_box.size():
+			return false
+		storage_box[si]["pc_markings"] = clean_mask
+		storage_box_changed.emit()
+	if auto_save:
+		save_game()
+	return true
+
+
+func sort_pc_box(box_idx: int, sort_mode: String = "dex", auto_save: bool = true) -> void:
+	ensure_pc_box_layout()
+	var b := clampi(box_idx, 0, PC_BOX_COUNT - 1)
+	var indices: Array[int] = []
+	for i in range(storage_box.size()):
+		if storage_box[i] is Dictionary and int(storage_box[i].get("pc_box", -1)) == b:
+			indices.append(i)
+	if indices.size() <= 1:
+		return
+	indices.sort_custom(func(a_i: int, b_i: int) -> bool:
+		var ma: Dictionary = storage_box[a_i]
+		var mb: Dictionary = storage_box[b_i]
+		match sort_mode:
+			"level":
+				var la := int(ma.get("level", 1))
+				var lb := int(mb.get("level", 1))
+				if la != lb:
+					return la > lb
+			"shiny":
+				var sa := 1 if bool(ma.get("is_shiny", false)) else 0
+				var sb := 1 if bool(mb.get("is_shiny", false)) else 0
+				if sa != sb:
+					return sa > sb
+			"name":
+				var na := str(ma.get("display_name", str(ma.get("species_id", "")))).to_lower()
+				var nb := str(mb.get("display_name", str(mb.get("species_id", "")))).to_lower()
+				if na != nb:
+					return na < nb
+		var da := int(get_species_data(str(ma.get("species_id", ""))).get("dex_number", 9999))
+		var db := int(get_species_data(str(mb.get("species_id", ""))).get("dex_number", 9999))
+		if da != db:
+			return da < db
+		return int(ma.get("level", 1)) > int(mb.get("level", 1))
+	)
+	for slot_pos in range(mini(indices.size(), PC_BOX_SLOTS)):
+		storage_box[indices[slot_pos]]["pc_slot"] = slot_pos
+	storage_box_changed.emit()
+	if auto_save:
+		save_game()
 
 
 # ==============================================================================

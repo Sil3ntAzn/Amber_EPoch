@@ -1,60 +1,106 @@
 class_name StorageBoxPopup
 extends CanvasLayer
 
-## Thematic Amber Containment Matrix PC Storage UI (res://scripts/view/storage_box_popup.gd).
-## Carved basalt-stone & glowing raw-amber chassis matching the Kindle Isles Expedition Archive:
-##  - 4 Switchable Thematic Box Wallpapers:
-##      0: Volcanic Basalt   1: Cycad Canopy   2: Tidal Reef   3: Amber Cavern
-##  - Top Compact Active Party Strip (6 clickable slots)
-##  - 5x4 (20-slot) Containment Matrix Grid with multi-box paging & crisp TEXTURE_FILTER_NEAREST sprites
-##  - Right-Hand Quick-Inspect Card: holographic amber viewport, sprite, level, full Type pills,
-##    Nature, Held Relic, and 6 stats with miniature fill bars
-##  - Fast 1-button DEPOSIT / WITHDRAW, 1-for-1 SWAP (Party <-> Box), and SUMMARY with zero clipping!
+## Authentic Pokemon-Style 16-Box PC Storage System (res://scripts/view/storage_box_popup.gd).
+## Carved aged-bronze & dark-basalt HD-2D framing (ZERO StyleBoxFlat on panels/buttons) featuring:
+##  - 16 Persistent Sparse Boxes (6x5 = 30 slots each, 480 capacity) with custom names & wallpapers
+##  - 8 Scenic Pixel-Art Box Wallpapers visible cleanly behind translucent grid cells
+##  - 3 Iconic Pokemon Hand-Cursor Modes (Blue QUICK MOVE / Red MENU / Green MULTI-SELECT)
+##    plus native Mouse Drag-and-Drop across slots, Party, and Box arrows!
+##  - Floating Animated Pixel-Art Gloved Hand Cursor carrying picked-up sprite(s) across Boxes & Party
+##  - Pokemon Action Popup (MOVE, WITHDRAW/DEPOSIT, SUMMARY, GIVE/TAKE ITEM, MARKINGS, RELEASE)
+##  - Clickable Box Header Menu (4x4 JUMP TO BOX, 8 WALLPAPERS, RENAME BOX, SORT BOX)
+##  - Rich Right-Hand Inspector Card (Pedestal Sprite, Ball, Shiny, Gender, Types, 6 Markings, Ability, Nature, Relic, 6 Stats)
 
 signal closed
 
 @export var pixel_font: Font
+@export var initial_mode: String = "quick" # "quick" | "menu" | "multi" | "withdraw" | "deposit"
 
 const BOX_COLS: int = 6
 const BOX_ROWS: int = 5
 const SLOTS_PER_BOX: int = 30
 
+enum HandMode { QUICK = 0, MENU = 1, MULTI = 2 }
+
+const MARKING_GLYPHS: Array[String] = ["●", "▲", "■", "♥", "★", "◆"]
+const MARKING_COLORS: Array[Color] = [
+	Color("#7CE8FF"), Color("#7BFFAE"), Color("#FFD866"),
+	Color("#FF82A8"), Color("#FFE876"), Color("#C896FF"),
+]
+
 const WALLPAPERS: Array[Dictionary] = [
 	{
 		"id": "volcanic_basalt",
 		"name": "VOLCANIC BASALT",
-		"bg_top": Color("#1D1A22"),
-		"bg_bot": Color("#2A1D1B"),
-		"grid_col": Color(0.84, 0.56, 0.24, 0.22),
+		"bg_top": Color("#2A181C"),
+		"bg_bot": Color("#462018"),
+		"grid_col": Color(0.96, 0.56, 0.24, 0.36),
 		"accent": Color("#F08B32"),
-		"cell_bg": Color(0.11, 0.10, 0.14, 0.88),
+		"cell_bg": Color(0.11, 0.09, 0.12, 0.24),
 	},
 	{
 		"id": "cycad_canopy",
 		"name": "CYCAD CANOPY",
-		"bg_top": Color("#15241D"),
-		"bg_bot": Color("#1E3324"),
-		"grid_col": Color(0.46, 0.78, 0.44, 0.24),
+		"bg_top": Color("#173624"),
+		"bg_bot": Color("#244E30"),
+		"grid_col": Color(0.56, 0.90, 0.48, 0.36),
 		"accent": Color("#6ED46E"),
-		"cell_bg": Color(0.08, 0.14, 0.11, 0.88),
+		"cell_bg": Color(0.08, 0.15, 0.10, 0.24),
 	},
 	{
 		"id": "tidal_reef",
 		"name": "TIDAL REEF",
-		"bg_top": Color("#13202E"),
-		"bg_bot": Color("#183242"),
-		"grid_col": Color(0.36, 0.78, 0.94, 0.24),
+		"bg_top": Color("#12304C"),
+		"bg_bot": Color("#1A4E66"),
+		"grid_col": Color(0.42, 0.86, 0.98, 0.36),
 		"accent": Color("#4CC2F0"),
-		"cell_bg": Color(0.08, 0.12, 0.18, 0.88),
+		"cell_bg": Color(0.07, 0.14, 0.20, 0.24),
 	},
 	{
 		"id": "amber_cavern",
 		"name": "AMBER CAVERN",
-		"bg_top": Color("#241B12"),
-		"bg_bot": Color("#362514"),
-		"grid_col": Color(1.0, 0.78, 0.30, 0.26),
+		"bg_top": Color("#342412"),
+		"bg_bot": Color("#543616"),
+		"grid_col": Color(1.0, 0.80, 0.32, 0.38),
 		"accent": Color("#FFC448"),
-		"cell_bg": Color(0.14, 0.11, 0.08, 0.88),
+		"cell_bg": Color(0.14, 0.10, 0.06, 0.24),
+	},
+	{
+		"id": "obsidian_night",
+		"name": "OBSIDIAN NIGHT",
+		"bg_top": Color("#10142A"),
+		"bg_bot": Color("#1E1A38"),
+		"grid_col": Color(0.70, 0.68, 0.98, 0.36),
+		"accent": Color("#9E8CFF"),
+		"cell_bg": Color(0.08, 0.08, 0.14, 0.24),
+	},
+	{
+		"id": "glacier_spire",
+		"name": "GLACIER SPIRE",
+		"bg_top": Color("#1A384A"),
+		"bg_bot": Color("#2B586C"),
+		"grid_col": Color(0.76, 0.96, 1.0, 0.38),
+		"accent": Color("#8CF0FF"),
+		"cell_bg": Color(0.09, 0.16, 0.22, 0.24),
+	},
+	{
+		"id": "solar_ziggurat",
+		"name": "SOLAR ZIGGURAT",
+		"bg_top": Color("#4A3214"),
+		"bg_bot": Color("#6B4A1C"),
+		"grid_col": Color(1.0, 0.88, 0.44, 0.40),
+		"accent": Color("#FFE066"),
+		"cell_bg": Color(0.16, 0.12, 0.06, 0.24),
+	},
+	{
+		"id": "chrono_rift",
+		"name": "CHRONO RIFT",
+		"bg_top": Color("#1E1236"),
+		"bg_bot": Color("#38184E"),
+		"grid_col": Color(0.84, 0.46, 1.0, 0.38),
+		"accent": Color("#E070FF"),
+		"cell_bg": Color(0.12, 0.08, 0.18, 0.24),
 	},
 ]
 
@@ -69,31 +115,60 @@ const TYPE_COLORS: Dictionary = {
 
 var current_box_page: int = 0
 var wallpaper_index: int = 0
+var hand_mode: HandMode = HandMode.QUICK
+var _pc_action_mode: String = "quick" # "quick" | "menu" | "multi" | "withdraw" | "deposit"
 
-## Selection cursor: { "zone": "party" | "box", "index": int }
+## Selection cursor: { "zone": "party" | "box", "index": int (0..5 for party, 0..29 local slot for box) }
 var _sel_zone: String = "party"
 var _sel_index: int = 0
-## Armed 1-for-1 swap source: { "zone": "", "index": -1 }
+
+## Floating Held Creature State (Pokemon Hand Cursor Pick-Up!)
+## { "active": bool, "zone": "party"|"box", "box": int, "slot": int, "party_idx": int, "mon": Dictionary }
+var _held_single: Dictionary = {}
+## Multi-Select Rectangle & Carried Batch
+var _multi_anchor: Vector2i = Vector2i(-1, -1)
+var _multi_held_items: Array[Dictionary] = [] # [{ "rel_col", "rel_row", "from_box", "from_slot", "mon" }]
+
+## Mouse Drag Tracking
+var _drag_press_active: bool = false
+var _drag_started: bool = false
+var _drag_press_pos: Vector2 = Vector2.ZERO
+var _drag_press_zone: String = ""
+var _drag_press_slot: int = -1
+var _using_mouse_cursor: bool = false
+var _mouse_pos_local: Vector2 = Vector2.ZERO
+
+## Legacy compatibility mirrors
 var _swap_arm_zone: String = ""
 var _swap_arm_index: int = -1
-
-# Legacy compat mirror for any external script reading _selected_party_swap_index
 var _selected_party_swap_index: int = -1
 
+var _root_ctrl: Control = null
+var _box_title_btn: Button = null
 var _box_title_lbl: Label = null
+var _mode_btn: Button = null
 var _party_hdr_lbl: Label = null
 var _status_lbl: Label = null
 var _party_row: HBoxContainer = null
 var _box_grid: GridContainer = null
 var _wallpaper_canvas: _ContainmentWallpaperCanvas = null
+var _hand_cursor: _PokemonHandCursor = null
 var _close_btn: Button = null
+var _prev_box_btn: Button = null
+var _next_box_btn: Button = null
+var _party_slot_btns: Array[Button] = []
+var _box_cell_btns: Array[Button] = []
 
 # Right-hand quick-inspect card widgets
 var _insp_sprite: TextureRect = null
 var _insp_ball_icon: TextureRect = null
+var _insp_shiny_icon: TextureRect = null
 var _insp_name_lbl: Label = null
+var _insp_gender_lbl: Label = null
 var _insp_lv_lbl: Label = null
 var _insp_types_hb: HBoxContainer = null
+var _insp_markings_hb: HBoxContainer = null
+var _insp_ability_lbl: Label = null
 var _insp_nature_lbl: Label = null
 var _insp_held_lbl: Label = null
 var _insp_stat_rows: Array[Dictionary] = []
@@ -103,9 +178,17 @@ var _act_summary_btn: Button = null
 var _inspected_level: int = 0
 var _rendered_tile_levels: Dictionary = {} # "party:0" / "box:3" -> int
 
+# Active Sub-Modal Overlay (Action Menu / Box Options / Jump Grid / Wallpaper / Rename / Markings / Item / Release)
+var _sub_overlay: Control = null
+var _sub_kind: String = ""
+var _sub_buttons: Array[Button] = []
+var _sub_cursor: int = 0
+var _status_flash_msg: String = ""
+var _status_flash_timer: float = 0.0
+var _opened_msec: int = 0
+
 
 static func resolve_creature_level(mon: Dictionary) -> int:
-	## Single authoritative creature level getter shared by Party Strip, Box Grid tiles & Quick-Inspect panel.
 	if mon.is_empty():
 		return 0
 	return maxi(1, int(mon.get("level", mon.get("lv", 1))))
@@ -123,13 +206,47 @@ func get_rendered_tile_level(zone: String, idx: int) -> int:
 	return int(_rendered_tile_levels.get("%s:%d" % [zone, idx], 0))
 
 
+func is_holding_creature() -> bool:
+	return bool(_held_single.get("active", false)) or not _multi_held_items.is_empty()
+
+
 func _ready() -> void:
 	if HUDToastManager != null and HUDToastManager.has_method("dismiss_all"):
 		HUDToastManager.dismiss_all()
 	layer = 85
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_opened_msec = Time.get_ticks_msec()
 	if pixel_font == null:
 		pixel_font = MesozoicUIStyle.get_pixel_font()
+	if GameState != null:
+		GameState.ensure_pc_box_layout()
+		current_box_page = clampi(GameState.pc_active_box, 0, GameState.PC_BOX_COUNT - 1)
+		wallpaper_index = GameState.get_pc_box_wallpaper(current_box_page)
+
+	_pc_action_mode = initial_mode.strip_edges().to_lower()
+	match _pc_action_mode:
+		"menu":
+			hand_mode = HandMode.MENU
+			_sel_zone = "box"
+			_sel_index = 0
+		"multi":
+			hand_mode = HandMode.MULTI
+			_sel_zone = "box"
+			_sel_index = 0
+		"withdraw":
+			hand_mode = HandMode.QUICK
+			_sel_zone = "box"
+			_sel_index = 0
+		"deposit":
+			hand_mode = HandMode.QUICK
+			_sel_zone = "party"
+			_sel_index = 0
+		_:
+			_pc_action_mode = "quick"
+			hand_mode = HandMode.QUICK
+			_sel_zone = "party" if not GameState.party.is_empty() else "box"
+			_sel_index = 0
+
 	_build_ui()
 
 	if not GameState.party_changed.is_connected(_refresh_all):
@@ -141,14 +258,49 @@ func _ready() -> void:
 
 
 func _exit_tree() -> void:
-	if GameState.party_changed.is_connected(_refresh_all):
-		GameState.party_changed.disconnect(_refresh_all)
-	if GameState.storage_box_changed.is_connected(_refresh_all):
-		GameState.storage_box_changed.disconnect(_refresh_all)
+	if GameState != null:
+		GameState.pc_active_box = clampi(current_box_page, 0, GameState.PC_BOX_COUNT - 1)
+		if GameState.party_changed.is_connected(_refresh_all):
+			GameState.party_changed.disconnect(_refresh_all)
+		if GameState.storage_box_changed.is_connected(_refresh_all):
+			GameState.storage_box_changed.disconnect(_refresh_all)
+
+
+func _process(delta: float) -> void:
+	if _status_flash_timer > 0.0:
+		_status_flash_timer = maxf(0.0, _status_flash_timer - delta)
+		if _status_flash_timer <= 0.0:
+			_status_flash_msg = ""
+			_refresh_status_hint()
+	if is_instance_valid(_hand_cursor):
+		_hand_cursor.anim_t += delta
+		_sync_hand_cursor_visual()
+		_hand_cursor.queue_redraw()
+
+
+func set_hand_mode(mode: HandMode) -> void:
+	_cancel_held()
+	hand_mode = mode
+	if mode == HandMode.MENU:
+		_pc_action_mode = "menu"
+	elif mode == HandMode.MULTI:
+		_pc_action_mode = "multi"
+	elif _pc_action_mode != "withdraw" and _pc_action_mode != "deposit":
+		_pc_action_mode = "quick"
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_tab_switch", 0.02, -4.0)
+	_refresh_all()
+
+
+func cycle_hand_mode() -> void:
+	var nxt := (int(hand_mode) + 1) % 3
+	set_hand_mode(nxt as HandMode)
 
 
 func set_wallpaper_index(idx: int) -> void:
 	wallpaper_index = posmod(idx, WALLPAPERS.size())
+	if GameState != null:
+		GameState.set_pc_box_wallpaper(current_box_page, wallpaper_index, false)
 	_refresh_all()
 
 
@@ -164,21 +316,173 @@ func get_active_wallpaper() -> Dictionary:
 
 func select_entry(zone: String, idx: int) -> void:
 	_sel_zone = zone
-	_sel_index = maxi(0, idx)
 	if _sel_zone == "box":
-		current_box_page = int(floor(float(_sel_index) / float(SLOTS_PER_BOX)))
+		var abs_i := maxi(0, idx)
+		if abs_i >= SLOTS_PER_BOX:
+			current_box_page = clampi(int(floor(float(abs_i) / float(SLOTS_PER_BOX))), 0, get_total_box_pages() - 1)
+			wallpaper_index = GameState.get_pc_box_wallpaper(current_box_page)
+			_sel_index = abs_i % SLOTS_PER_BOX
+		else:
+			_sel_index = clampi(abs_i, 0, SLOTS_PER_BOX - 1)
+	else:
+		_sel_index = clampi(idx, 0, GameState.MAX_PARTY_SIZE - 1)
+	_using_mouse_cursor = false
 	_refresh_all()
 
 
+func get_total_box_pages() -> int:
+	return GameState.PC_BOX_COUNT if GameState != null else 16
+
+
+func jump_to_box(box_idx: int) -> void:
+	current_box_page = posmod(box_idx, get_total_box_pages())
+	if GameState != null:
+		GameState.pc_active_box = current_box_page
+		wallpaper_index = GameState.get_pc_box_wallpaper(current_box_page)
+	_multi_anchor = Vector2i(-1, -1)
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_tab_switch", 0.02, -4.0)
+	_refresh_all()
+
+
+func change_box_page(delta: int) -> void:
+	_change_box_page(delta)
+
+
+func _change_box_page(delta: int) -> void:
+	jump_to_box(current_box_page + delta)
+
+
+func _cancel_held() -> void:
+	_held_single.clear()
+	_multi_anchor = Vector2i(-1, -1)
+	_multi_held_items.clear()
+	_drag_press_active = false
+	_drag_started = false
+	_clear_swap_arm()
+
+
+func _clear_swap_arm() -> void:
+	_swap_arm_zone = ""
+	_swap_arm_index = -1
+	_selected_party_swap_index = -1
+
+
+func _flash_status(msg: String, duration: float = 2.4) -> void:
+	_status_flash_msg = msg
+	_status_flash_timer = duration
+	_refresh_status_hint()
+
+
+func close() -> void:
+	_close_sub_overlay()
+	_cancel_held()
+	closed.emit()
+	queue_free()
+
+
+func _input(event: InputEvent) -> void:
+	if is_instance_valid(_sub_overlay):
+		return
+	if event is InputEventMouseMotion:
+		var mm := event as InputEventMouseMotion
+		_mouse_pos_local = mm.position
+		if _drag_press_active and not _drag_started:
+			if mm.position.distance_to(_drag_press_pos) >= 5.0:
+				_drag_started = true
+				_using_mouse_cursor = true
+				_begin_drag_pickup(_drag_press_zone, _drag_press_slot)
+		elif is_holding_creature():
+			_using_mouse_cursor = true
+	elif event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_RIGHT and mb.pressed:
+			if is_holding_creature() or _multi_anchor.x >= 0:
+				get_viewport().set_input_as_handled()
+				_cancel_held()
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
+				_refresh_all()
+				return
+		elif mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			if _drag_press_active:
+				var was_drag := _drag_started
+				_drag_press_active = false
+				_drag_started = false
+				if was_drag and is_holding_creature():
+					_finish_mouse_drop(mb.position)
+					get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
+	if Time.get_ticks_msec() - _opened_msec < 90:
+		return
+
+	# Route input cleanly when a sub-menu / popup is active
+	if is_instance_valid(_sub_overlay):
+		if _sub_kind == "rename":
+			if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+				if (event as InputEventKey).keycode == KEY_ESCAPE:
+					get_viewport().set_input_as_handled()
+					_close_sub_overlay()
+			return
+		if event.is_action_pressed("ui_cancel"):
+			get_viewport().set_input_as_handled()
+			_close_sub_overlay()
+			return
+		if event is InputEventKey:
+			var sk := event as InputEventKey
+			if sk.pressed and not sk.echo:
+				match sk.keycode:
+					KEY_ESCAPE:
+						get_viewport().set_input_as_handled()
+						_close_sub_overlay()
+					KEY_W, KEY_UP:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(-1)
+					KEY_S, KEY_DOWN:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(1)
+					KEY_A, KEY_LEFT:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(-1)
+					KEY_D, KEY_RIGHT:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(1)
+					KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+						get_viewport().set_input_as_handled()
+						if _sub_cursor >= 0 and _sub_cursor < _sub_buttons.size() and is_instance_valid(_sub_buttons[_sub_cursor]):
+							_sub_buttons[_sub_cursor].pressed.emit()
+		elif event is InputEventJoypadButton:
+			var sjb := event as InputEventJoypadButton
+			if sjb.pressed:
+				match sjb.button_index:
+					JOY_BUTTON_B:
+						get_viewport().set_input_as_handled()
+						_close_sub_overlay()
+					JOY_BUTTON_DPAD_UP, JOY_BUTTON_DPAD_LEFT:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(-1)
+					JOY_BUTTON_DPAD_DOWN, JOY_BUTTON_DPAD_RIGHT:
+						get_viewport().set_input_as_handled()
+						_move_sub_cursor(1)
+					JOY_BUTTON_A:
+						get_viewport().set_input_as_handled()
+						if _sub_cursor >= 0 and _sub_cursor < _sub_buttons.size() and is_instance_valid(_sub_buttons[_sub_cursor]):
+							_sub_buttons[_sub_cursor].pressed.emit()
+		return
+
 	if event.is_action_pressed("ui_cancel"):
 		get_viewport().set_input_as_handled()
-		if not _swap_arm_zone.is_empty():
-			_clear_swap_arm()
+		if is_holding_creature() or _multi_anchor.x >= 0:
+			_cancel_held()
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
 			_refresh_all()
 			return
 		close()
 		return
+
 	if event is InputEventKey:
 		var k := event as InputEventKey
 		if k.pressed and not k.echo:
@@ -186,18 +490,30 @@ func _unhandled_input(event: InputEvent) -> void:
 				KEY_Q, KEY_PAGEUP, KEY_BRACKETLEFT:
 					get_viewport().set_input_as_handled()
 					_change_box_page(-1)
-				KEY_TAB, KEY_PAGEDOWN, KEY_BRACKETRIGHT:
+				KEY_PAGEDOWN, KEY_BRACKETRIGHT:
 					get_viewport().set_input_as_handled()
 					_change_box_page(1)
+				KEY_TAB:
+					get_viewport().set_input_as_handled()
+					cycle_hand_mode()
+				KEY_B:
+					get_viewport().set_input_as_handled()
+					open_box_jump_modal()
+				KEY_O:
+					get_viewport().set_input_as_handled()
+					open_box_options_menu()
 				KEY_R:
 					get_viewport().set_input_as_handled()
 					cycle_wallpaper(1)
 				KEY_X:
 					get_viewport().set_input_as_handled()
 					_on_swap_button_pressed()
-				KEY_E, KEY_ENTER, KEY_KP_ENTER:
+				KEY_I:
 					get_viewport().set_input_as_handled()
-					_on_primary_action_pressed()
+					_on_summary_pressed()
+				KEY_E, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE:
+					get_viewport().set_input_as_handled()
+					_activate_current_slot()
 				KEY_W, KEY_UP:
 					get_viewport().set_input_as_handled()
 					_move_cursor(0, -1)
@@ -216,20 +532,20 @@ func _unhandled_input(event: InputEvent) -> void:
 			match jb.button_index:
 				JOY_BUTTON_B:
 					get_viewport().set_input_as_handled()
-					if not _swap_arm_zone.is_empty():
-						_clear_swap_arm()
+					if is_holding_creature() or _multi_anchor.x >= 0:
+						_cancel_held()
 						_refresh_all()
 					else:
 						close()
 				JOY_BUTTON_A:
 					get_viewport().set_input_as_handled()
-					_on_primary_action_pressed()
+					_activate_current_slot()
 				JOY_BUTTON_X:
 					get_viewport().set_input_as_handled()
-					_on_swap_button_pressed()
+					open_box_jump_modal()
 				JOY_BUTTON_Y:
 					get_viewport().set_input_as_handled()
-					cycle_wallpaper(1)
+					cycle_hand_mode()
 				JOY_BUTTON_LEFT_SHOULDER:
 					get_viewport().set_input_as_handled()
 					_change_box_page(-1)
@@ -250,68 +566,52 @@ func _unhandled_input(event: InputEvent) -> void:
 					_move_cursor(1, 0)
 
 
-func close() -> void:
-	closed.emit()
-	queue_free()
-
-
-func get_total_box_pages() -> int:
-	return maxi(2, int(ceil(float(GameState.storage_box.size() + 1) / float(SLOTS_PER_BOX))))
-
-
-func change_box_page(delta: int) -> void:
-	_change_box_page(delta)
-
-
-func _change_box_page(delta: int) -> void:
-	var total_pages := get_total_box_pages()
-	var old_local := posmod(_sel_index, SLOTS_PER_BOX)
-	current_box_page = posmod(current_box_page + delta, total_pages)
-	wallpaper_index = posmod(current_box_page, WALLPAPERS.size())
-	if _sel_zone == "box":
-		_sel_index = current_box_page * SLOTS_PER_BOX + old_local
-	_refresh_all()
-
-
-func _clear_swap_arm() -> void:
-	_swap_arm_zone = ""
-	_swap_arm_index = -1
-	_selected_party_swap_index = -1
-
-
 func _move_cursor(dx: int, dy: int) -> void:
+	_using_mouse_cursor = false
 	if _sel_zone == "party":
 		if dy > 0:
 			_sel_zone = "box"
-			_sel_index = current_box_page * SLOTS_PER_BOX + mini(_sel_index, BOX_COLS - 1)
+			_sel_index = clampi(_sel_index, 0, BOX_COLS - 1)
 		elif dx != 0:
 			_sel_index = posmod(_sel_index + dx, GameState.MAX_PARTY_SIZE)
 	else:
-		var local_i := _sel_index - current_box_page * SLOTS_PER_BOX
-		var col := posmod(local_i, BOX_COLS)
-		var row := int(floor(float(local_i) / float(BOX_COLS)))
+		var col := posmod(_sel_index, BOX_COLS)
+		var row := int(floor(float(_sel_index) / float(BOX_COLS)))
 		if dy < 0 and row == 0:
-			_sel_zone = "party"
-			_sel_index = mini(col, GameState.MAX_PARTY_SIZE - 1)
+			if _multi_anchor.x < 0 and _multi_held_items.is_empty():
+				_sel_zone = "party"
+				_sel_index = clampi(col, 0, GameState.MAX_PARTY_SIZE - 1)
 		else:
-			col = posmod(col + dx, BOX_COLS)
+			if dx < 0 and col == 0 and _multi_anchor.x < 0:
+				_change_box_page(-1)
+				_sel_index = row * BOX_COLS + (BOX_COLS - 1)
+				return
+			elif dx > 0 and col == BOX_COLS - 1 and _multi_anchor.x < 0:
+				_change_box_page(1)
+				_sel_index = row * BOX_COLS
+				return
+			col = clampi(col + dx, 0, BOX_COLS - 1)
 			row = clampi(row + dy, 0, BOX_ROWS - 1)
-			_sel_index = current_box_page * SLOTS_PER_BOX + row * BOX_COLS + col
+			_sel_index = row * BOX_COLS + col
 	if AudioManager != null:
 		AudioManager.play_sfx("ui_cursor", 0.02, -6.0)
 	_refresh_all()
 
 
+# ==============================================================================
+# BUILD UI (CARVED AGED-BRONZE 9-SLICE + OPEN SCENIC BOX WALLPAPER, 0 STYLEBOXFLAT)
+# ==============================================================================
+
 func _build_ui() -> void:
-	var root := Control.new()
-	root.name = "AmberBoxMatrixRoot"
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	MesozoicUIStyle.apply_theme(root)
-	add_child(root)
+	_root_ctrl = Control.new()
+	_root_ctrl.name = "AmberBoxMatrixRoot"
+	_root_ctrl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	MesozoicUIStyle.apply_theme(_root_ctrl)
+	add_child(_root_ctrl)
 
-	MesozoicUIStyle.attach_modal_scrim(root, self, 0.78)
+	MesozoicUIStyle.attach_modal_scrim(_root_ctrl, self, 0.78)
 
-	# Carved Aged-Bronze & Dark-Basalt 9-Slice Outer Chassis (frame_bronze_outer.png, x: 4..380, y: 4..236)
+	# Carved Aged-Bronze & Dark-Basalt 9-Slice Outer Chassis (x: 4..380, y: 4..236)
 	var chassis := PanelContainer.new()
 	chassis.name = "AmberMatrixBasaltChassis"
 	chassis.position = Vector2(4.0, 4.0)
@@ -319,14 +619,14 @@ func _build_ui() -> void:
 	chassis.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	chassis.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	chassis.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
-	root.add_child(chassis)
+	_root_ctrl.add_child(chassis)
 
-	# 1. Top Recessed Bronze & Amber Header Bar (y: 10..27)
+	# 1. Top Header Bar (y: 9..24) — Brand + Hand-Mode Pill + Box List + Close
 	var hdr := HBoxContainer.new()
-	hdr.position = Vector2(14.0, 10.0)
-	hdr.size = Vector2(356.0, 16.0)
+	hdr.position = Vector2(12.0, 9.0)
+	hdr.size = Vector2(360.0, 15.0)
 	hdr.add_theme_constant_override("separation", 4)
-	root.add_child(hdr)
+	_root_ctrl.add_child(hdr)
 
 	var orb_ico := TextureRect.new()
 	orb_ico.texture = PaleodexNewEntryUI._make_mini_capture_orb_icon()
@@ -337,42 +637,35 @@ func _build_ui() -> void:
 	hdr.add_child(orb_ico)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "AMBERBOX MATRIX"
-	_style_label(title_lbl, 7, Color("#FFE28A"))
+	title_lbl.text = "PC BOX STORAGE"
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_label(title_lbl, 6, Color("#FFE28A"))
 	hdr.add_child(title_lbl)
 
-	var prev_btn := _make_btn("<", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 14.0)
-	prev_btn.pressed.connect(func() -> void: _change_box_page(-1))
-	hdr.add_child(prev_btn)
+	_mode_btn = _make_btn("QUICK MOVE", Color(0.12, 0.22, 0.34), Color("#5CE6FF"), 68.0)
+	_mode_btn.name = "PCHandModeButton"
+	_mode_btn.pressed.connect(cycle_hand_mode)
+	hdr.add_child(_mode_btn)
 
-	_box_title_lbl = Label.new()
-	_box_title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_box_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style_label(_box_title_lbl, 6, Color("#F6E7C8"))
-	hdr.add_child(_box_title_lbl)
-
-	var next_btn := _make_btn(">", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 14.0)
-	next_btn.pressed.connect(func() -> void: _change_box_page(1))
-	hdr.add_child(next_btn)
-
-	var theme_btn := _make_btn("THEME", Color(0.20, 0.15, 0.10), Color("#FFB84D"), 34.0)
-	theme_btn.pressed.connect(func() -> void: cycle_wallpaper(1))
-	hdr.add_child(theme_btn)
+	var boxes_btn := _make_btn("BOX LIST [B]", Color(0.20, 0.16, 0.11), Color("#FFB84D"), 58.0)
+	boxes_btn.name = "PCBoxListButton"
+	boxes_btn.pressed.connect(open_box_jump_modal)
+	hdr.add_child(boxes_btn)
 
 	_close_btn = _make_btn("CLOSE", Color(0.28, 0.13, 0.14), Color("#D86858"), 34.0)
 	_close_btn.pressed.connect(close)
 	hdr.add_child(_close_btn)
 
-	# 2. Left Column: Compact 6-Slot Active Party Strip (y: 29..69, w: 226)
+	# 2. Left-Top Active Party Tray (x: 12..238, y: 26..65, h: 39)
 	var party_frame := PanelContainer.new()
 	party_frame.name = "MatrixPartyStrip"
-	party_frame.position = Vector2(12.0, 29.0)
-	party_frame.size = Vector2(226.0, 40.0)
+	party_frame.position = Vector2(12.0, 26.0)
+	party_frame.size = Vector2(226.0, 39.0)
 	party_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 2, MesozoicUIStyle.COL_BRONZE_BORDER))
-	root.add_child(party_frame)
+	_root_ctrl.add_child(party_frame)
 
 	var p_vb := VBoxContainer.new()
-	p_vb.add_theme_constant_override("separation", 2)
+	p_vb.add_theme_constant_override("separation", 1)
 	party_frame.add_child(p_vb)
 
 	_party_hdr_lbl = Label.new()
@@ -386,14 +679,46 @@ func _build_ui() -> void:
 	_party_row.add_theme_constant_override("separation", 3)
 	p_vb.add_child(_party_row)
 
-	# 3. Left-Bottom: Carved-Basalt 6x5 Recessed Stone Box Grid (30 cells) over Thematic Wallpaper (y: 72..212, w: 226)
+	# 3. Left-Middle Authentic Clickable Pokemon Box Header Bar (x: 12..238, y: 67..83, h: 16)
+	var box_hdr := HBoxContainer.new()
+	box_hdr.name = "PokemonBoxHeaderBar"
+	box_hdr.position = Vector2(12.0, 67.0)
+	box_hdr.size = Vector2(226.0, 16.0)
+	box_hdr.add_theme_constant_override("separation", 3)
+	_root_ctrl.add_child(box_hdr)
+
+	_prev_box_btn = _make_btn("<", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
+	_prev_box_btn.name = "PrevBoxBtn"
+	_prev_box_btn.pressed.connect(func() -> void: _change_box_page(-1))
+	box_hdr.add_child(_prev_box_btn)
+
+	_box_title_btn = _make_btn("", Color(0.18, 0.14, 0.10), Color("#E8B858"), 120.0)
+	_box_title_btn.name = "BoxNameHeaderButton"
+	_box_title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_box_title_btn.pressed.connect(open_box_options_menu)
+	box_hdr.add_child(_box_title_btn)
+
+	_box_title_lbl = Label.new()
+	_box_title_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_box_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_box_title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_box_title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_style_label(_box_title_lbl, 6, Color("#FFF4D4"))
+	_box_title_btn.add_child(_box_title_lbl)
+
+	_next_box_btn = _make_btn(">", Color(0.16, 0.14, 0.18), Color("#C89B4B"), 18.0)
+	_next_box_btn.name = "NextBoxBtn"
+	_next_box_btn.pressed.connect(func() -> void: _change_box_page(1))
+	box_hdr.add_child(_next_box_btn)
+
+	# 4. Left-Bottom Open Scenic 6x5 Box Canvas over Pixel-Art Wallpaper (x: 12..238, y: 84..214, h: 130)
 	var matrix_frame := PanelContainer.new()
 	matrix_frame.name = "AmberContainmentGridPanel"
-	matrix_frame.position = Vector2(12.0, 72.0)
-	matrix_frame.size = Vector2(226.0, 140.0)
+	matrix_frame.position = Vector2(12.0, 84.0)
+	matrix_frame.size = Vector2(226.0, 130.0)
 	matrix_frame.clip_contents = true
-	matrix_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 4, MesozoicUIStyle.COL_BRONZE_BORDER))
-	root.add_child(matrix_frame)
+	matrix_frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(4, 3, MesozoicUIStyle.COL_BRONZE_BORDER))
+	_root_ctrl.add_child(matrix_frame)
 
 	_wallpaper_canvas = _ContainmentWallpaperCanvas.new()
 	_wallpaper_canvas.name = "BoxWallpaperBackdrop"
@@ -407,17 +732,17 @@ func _build_ui() -> void:
 	_box_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_box_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_box_grid.add_theme_constant_override("h_separation", 2)
-	_box_grid.add_theme_constant_override("v_separation", 2)
+	_box_grid.add_theme_constant_override("v_separation", 1)
 	matrix_frame.add_child(_box_grid)
 
-	# 4. Right Column: Quick-Inspect Card (x: 242..372, w: 130, y: 29..212, h: 183)
+	# 5. Right Column: Authentic Pokemon Quick-Inspect Card (x: 242..372, y: 26..214, w: 130, h: 188)
 	var insp_panel := PanelContainer.new()
 	insp_panel.name = "QuickInspectCard"
-	insp_panel.position = Vector2(242.0, 29.0)
-	insp_panel.size = Vector2(130.0, 183.0)
+	insp_panel.position = Vector2(242.0, 26.0)
+	insp_panel.size = Vector2(130.0, 188.0)
 	insp_panel.clip_contents = true
 	insp_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_recessed_tray_9slice(5, 4, MesozoicUIStyle.COL_BRONZE_BORDER))
-	root.add_child(insp_panel)
+	_root_ctrl.add_child(insp_panel)
 
 	var ivb := VBoxContainer.new()
 	ivb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -425,10 +750,10 @@ func _build_ui() -> void:
 	ivb.add_theme_constant_override("separation", 2)
 	insp_panel.add_child(ivb)
 
-	# Scanner viewport + warm amber-gold radial spotlight + recessed stone pedestal ring + sprite
+	# Scenic Pedestal Viewport + Ball + Shiny Badge
 	var scan_box := PanelContainer.new()
 	scan_box.name = "InspectorPreviewViewport"
-	scan_box.custom_minimum_size = Vector2(0.0, 52.0)
+	scan_box.custom_minimum_size = Vector2(0.0, 48.0)
 	scan_box.clip_contents = true
 	scan_box.add_theme_stylebox_override("panel", _make_sb(Color(0.07, 0.06, 0.07, 0.98), Color("#B8893E"), 1, 3, 1, 1))
 	ivb.add_child(scan_box)
@@ -441,24 +766,42 @@ func _build_ui() -> void:
 
 	var scan_cc := CenterContainer.new()
 	scan_cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	scan_cc.offset_bottom = -3.0
+	scan_cc.offset_bottom = -2.0
 	scan_box.add_child(scan_cc)
 
 	_insp_sprite = TextureRect.new()
-	_insp_sprite.custom_minimum_size = Vector2(44.0, 44.0)
+	_insp_sprite.custom_minimum_size = Vector2(42.0, 42.0)
 	_insp_sprite.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_insp_sprite.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_insp_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	scan_cc.add_child(_insp_sprite)
 
-	# Name & Level Row with exact Caught Poké Ball Sprite
+	var scan_overlay := Control.new()
+	scan_overlay.name = "InspectorOverlayLayer"
+	scan_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	scan_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	scan_box.add_child(scan_overlay)
+
+	_insp_shiny_icon = TextureRect.new()
+	_insp_shiny_icon.name = "InspectorShinyStarIcon"
+	_insp_shiny_icon.texture = PaleodexNewEntryUI._make_gold_star_icon()
+	_insp_shiny_icon.position = Vector2(104.0, 3.0)
+	_insp_shiny_icon.size = Vector2(9.0, 9.0)
+	_insp_shiny_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_insp_shiny_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_insp_shiny_icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_insp_shiny_icon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_insp_shiny_icon.visible = false
+	scan_overlay.add_child(_insp_shiny_icon)
+
+	# Name + Gender + Level + Caught Ball Row
 	var nm_row := HBoxContainer.new()
-	nm_row.add_theme_constant_override("separation", 3)
+	nm_row.add_theme_constant_override("separation", 2)
 	ivb.add_child(nm_row)
 
 	_insp_ball_icon = TextureRect.new()
 	_insp_ball_icon.name = "InspectorCaughtBallIcon"
-	_insp_ball_icon.custom_minimum_size = Vector2(11.0, 11.0)
+	_insp_ball_icon.custom_minimum_size = Vector2(10.0, 10.0)
 	_insp_ball_icon.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	_insp_ball_icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_insp_ball_icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -468,19 +811,48 @@ func _build_ui() -> void:
 	_insp_name_lbl = Label.new()
 	_insp_name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_insp_name_lbl.clip_text = true
-	_style_label(_insp_name_lbl, 7, Color("#FFF6E0"))
+	_style_label(_insp_name_lbl, 6, Color("#FFF6E0"))
 	nm_row.add_child(_insp_name_lbl)
+
+	_insp_gender_lbl = Label.new()
+	_insp_gender_lbl.visible = false
+	nm_row.add_child(_insp_gender_lbl)
+
+	var gender_ico := TextureRect.new()
+	gender_ico.name = "InspectorGenderIcon"
+	gender_ico.custom_minimum_size = Vector2(7.0, 8.0)
+	gender_ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	gender_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	gender_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	gender_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	gender_ico.visible = false
+	nm_row.add_child(gender_ico)
 
 	_insp_lv_lbl = Label.new()
 	_style_label(_insp_lv_lbl, 6, Color("#FFD26A"))
 	nm_row.add_child(_insp_lv_lbl)
 
-	# Types row
-	_insp_types_hb = HBoxContainer.new()
-	_insp_types_hb.add_theme_constant_override("separation", 3)
-	ivb.add_child(_insp_types_hb)
+	# Types + 6 Markings Row
+	var tm_row := HBoxContainer.new()
+	tm_row.add_theme_constant_override("separation", 3)
+	ivb.add_child(tm_row)
 
-	# Nature & Held Item lines
+	_insp_types_hb = HBoxContainer.new()
+	_insp_types_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_insp_types_hb.add_theme_constant_override("separation", 2)
+	tm_row.add_child(_insp_types_hb)
+
+	_insp_markings_hb = HBoxContainer.new()
+	_insp_markings_hb.name = "InspectorMarkingsRow"
+	_insp_markings_hb.add_theme_constant_override("separation", 1)
+	tm_row.add_child(_insp_markings_hb)
+
+	# Ability, Nature & Held Item
+	_insp_ability_lbl = Label.new()
+	_insp_ability_lbl.clip_text = true
+	_style_label(_insp_ability_lbl, 5, Color("#A8E6CF"))
+	ivb.add_child(_insp_ability_lbl)
+
 	_insp_nature_lbl = Label.new()
 	_insp_nature_lbl.clip_text = true
 	_style_label(_insp_nature_lbl, 5, Color("#D8CEBC"))
@@ -505,12 +877,12 @@ func _build_ui() -> void:
 		{ "key": "spe",    "label": "SPE", "col": Color("#D872D8") },
 	]:
 		var sr := HBoxContainer.new()
-		sr.add_theme_constant_override("separation", 3)
+		sr.add_theme_constant_override("separation", 2)
 		stats_vb.add_child(sr)
 		var sl := Label.new()
 		sl.text = str(s_spec["label"])
-		sl.custom_minimum_size = Vector2(18.0, 0.0)
-		_style_label(sl, 5, Color("#B8B0A0"))
+		sl.custom_minimum_size = Vector2(16.0, 0.0)
+		_style_label(sl, 4, Color("#B8B0A0"))
 		sr.add_child(sl)
 		var bar := ProgressBar.new()
 		bar.min_value = 0.0
@@ -533,9 +905,9 @@ func _build_ui() -> void:
 		sr.add_child(bar)
 		var sv := Label.new()
 		sv.text = "--"
-		sv.custom_minimum_size = Vector2(18.0, 0.0)
+		sv.custom_minimum_size = Vector2(16.0, 0.0)
 		sv.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		_style_label(sv, 5, Color("#F6EFE2"))
+		_style_label(sv, 4, Color("#F6EFE2"))
 		sr.add_child(sv)
 		_insp_stat_rows.append({ "key": str(s_spec["key"]), "bar": bar, "val": sv })
 
@@ -543,114 +915,388 @@ func _build_ui() -> void:
 	spc.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	ivb.add_child(spc)
 
-	# Fast 1-Button Actions (DEPOSIT/WITHDRAW + SWAP + INFO)
+	# Bottom 3 Action Buttons (DEPOSIT/WITHDRAW + MOVE + MENU/INFO)
 	var act_row := HBoxContainer.new()
-	act_row.add_theme_constant_override("separation", 3)
+	act_row.add_theme_constant_override("separation", 2)
 	ivb.add_child(act_row)
 
-	_act_primary_btn = _make_btn("DEPOSIT", Color(0.16, 0.24, 0.18), Color("#6ED48A"), 44.0)
+	_act_primary_btn = _make_btn("DEPOSIT", Color(0.16, 0.24, 0.18), Color("#6ED48A"), 42.0)
 	_act_primary_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_act_primary_btn.pressed.connect(_on_primary_action_pressed)
 	act_row.add_child(_act_primary_btn)
 
-	_act_swap_btn = _make_btn("SWAP", Color(0.26, 0.20, 0.10), Color("#FFB84D"), 34.0)
+	_act_swap_btn = _make_btn("MOVE", Color(0.24, 0.18, 0.10), Color("#FFB84D"), 32.0)
 	_act_swap_btn.pressed.connect(_on_swap_button_pressed)
 	act_row.add_child(_act_swap_btn)
 
-	_act_summary_btn = _make_btn("INFO", Color(0.12, 0.20, 0.28), Color("#58C4E8"), 28.0)
-	_act_summary_btn.pressed.connect(_on_summary_pressed)
+	_act_summary_btn = _make_btn("MENU", Color(0.12, 0.20, 0.28), Color("#58C4E8"), 30.0)
+	_act_summary_btn.pressed.connect(_on_context_menu_button_pressed)
 	act_row.add_child(_act_summary_btn)
 
-	# 5. Bottom Status & Hotkey Strip (y: 216..230)
+	# 6. Bottom Status & Hotkey Bar (y: 217..230)
 	_status_lbl = Label.new()
-	_status_lbl.position = Vector2(14.0, 216.0)
-	_status_lbl.size = Vector2(356.0, 14.0)
+	_status_lbl.position = Vector2(14.0, 217.0)
+	_status_lbl.size = Vector2(356.0, 13.0)
 	_status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_style_label(_status_lbl, 5, Color("#F2CA78"))
-	root.add_child(_status_lbl)
+	_root_ctrl.add_child(_status_lbl)
 
+	# 7. Floating Pixel-Art Pokemon Hand Cursor & Held-Sprite Layer (always above Party & Box!)
+	_hand_cursor = _PokemonHandCursor.new()
+	_hand_cursor.name = "PokemonHandCursorOverlay"
+	_hand_cursor.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_hand_cursor.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_hand_cursor.z_index = 20
+	_root_ctrl.add_child(_hand_cursor)
+
+
+# ==============================================================================
+# POKEMON SLOT ACCESS, PICK-UP, DROP, DRAG, MULTI-SELECT & ACTION HANDLERS
+# ==============================================================================
 
 func _get_member_at(zone: String, idx: int) -> Dictionary:
 	if zone == "party":
 		if idx >= 0 and idx < GameState.party.size():
 			return GameState.party[idx]
 	elif zone == "box":
-		if idx >= 0 and idx < GameState.storage_box.size():
-			return GameState.storage_box[idx]
+		return GameState.get_pc_slot_creature(current_box_page, idx)
 	return {}
 
 
-func _on_slot_clicked(zone: String, idx: int) -> void:
-	# If Swap is armed from the opposite zone, immediately execute 1-for-1 party <-> box swap!
-	if not _swap_arm_zone.is_empty():
-		if _swap_arm_zone == "party" and zone == "box" and idx < GameState.storage_box.size() and _swap_arm_index < GameState.party.size():
-			var p_i := _swap_arm_index
-			_clear_swap_arm()
-			GameState.swap_party_and_box(p_i, idx)
+func _is_slot_held_source(zone: String, idx: int) -> bool:
+	if bool(_held_single.get("active", false)):
+		if zone == "party" and str(_held_single.get("zone", "")) == "party":
+			return int(_held_single.get("party_idx", -1)) == idx
+		if zone == "box" and str(_held_single.get("zone", "")) == "box":
+			return int(_held_single.get("box", -1)) == current_box_page and int(_held_single.get("slot", -1)) == idx
+	if zone == "box" and not _multi_held_items.is_empty():
+		for item in _multi_held_items:
+			if int(item["from_box"]) == current_box_page and int(item["from_slot"]) == idx:
+				return true
+	return false
+
+
+func _get_multi_preview_rect() -> Rect2i:
+	if _multi_anchor.x < 0 or _sel_zone != "box":
+		return Rect2i(-1, -1, 0, 0)
+	var cur_col := posmod(_sel_index, BOX_COLS)
+	var cur_row := int(floor(float(_sel_index) / float(BOX_COLS)))
+	var min_x := mini(_multi_anchor.x, cur_col)
+	var max_x := maxi(_multi_anchor.x, cur_col)
+	var min_y := mini(_multi_anchor.y, cur_row)
+	var max_y := maxi(_multi_anchor.y, cur_row)
+	return Rect2i(min_x, min_y, max_x - min_x + 1, max_y - min_y + 1)
+
+
+func pickup_creature_at(zone: String, idx: int) -> bool:
+	var mon := _get_member_at(zone, idx)
+	if mon.is_empty():
+		return false
+	_multi_anchor = Vector2i(-1, -1)
+	_multi_held_items.clear()
+	_held_single = {
+		"active": true,
+		"zone": zone,
+		"box": current_box_page if zone == "box" else -1,
+		"slot": idx if zone == "box" else -1,
+		"party_idx": idx if zone == "party" else -1,
+		"mon": mon.duplicate(true),
+	}
+	_swap_arm_zone = zone
+	_swap_arm_index = idx
+	_selected_party_swap_index = idx if zone == "party" else -1
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_select", 0.04, -3.0)
+	_refresh_all()
+	return true
+
+
+func drop_held_at(target_zone: String, target_idx: int) -> bool:
+	if not _multi_held_items.is_empty():
+		return _drop_multi_at(target_zone, target_idx)
+	if not bool(_held_single.get("active", false)):
+		return false
+
+	var src_zone := str(_held_single.get("zone", ""))
+	var src_box := int(_held_single.get("box", -1))
+	var src_slot := int(_held_single.get("slot", -1))
+	var src_party := int(_held_single.get("party_idx", -1))
+	var ok := false
+
+	if src_zone == "box" and target_zone == "box":
+		if src_box == current_box_page and src_slot == target_idx:
+			_cancel_held()
+			_refresh_all()
+			return true
+		ok = GameState.move_pc_slot(src_box, src_slot, current_box_page, target_idx, true)
+	elif src_zone == "party" and target_zone == "party":
+		if src_party == target_idx:
+			_cancel_held()
+			_refresh_all()
+			return true
+		ok = GameState.move_party_slot(src_party, target_idx, true)
+	elif src_zone == "party" and target_zone == "box":
+		ok = GameState.deposit_party_to_pc_slot(src_party, current_box_page, target_idx, true)
+		if not ok:
+			_flash_status("Cannot deposit your last battle-ready creature!")
+	elif src_zone == "box" and target_zone == "party":
+		if target_idx < GameState.party.size():
+			ok = GameState.withdraw_pc_slot_to_party(src_box, src_slot, target_idx, true)
+		else:
+			ok = GameState.withdraw_pc_slot_to_party(src_box, src_slot, -1, true)
+		if not ok:
+			_flash_status("Party is full or swap is blocked (must keep a non-Egg)!")
+
+	if ok:
+		_cancel_held()
+		_sel_zone = target_zone
+		_sel_index = mini(target_idx, maxi(0, GameState.party.size() - 1)) if target_zone == "party" else target_idx
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+	else:
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+	_refresh_all()
+	return ok
+
+
+func _drop_multi_at(target_zone: String, target_idx: int) -> bool:
+	if target_zone != "box":
+		_flash_status("Multi-select groups can only be placed into PC Box slots!")
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+		return false
+	var dst_col := posmod(target_idx, BOX_COLS)
+	var dst_row := int(floor(float(target_idx) / float(BOX_COLS)))
+	var src_keys: Dictionary = {}
+	for it in _multi_held_items:
+		src_keys[int(it["from_box"]) * SLOTS_PER_BOX + int(it["from_slot"])] = true
+
+	var planned: Array[Dictionary] = []
+	for it in _multi_held_items:
+		var tc := dst_col + int(it["rel_col"])
+		var tr := dst_row + int(it["rel_row"])
+		if tc < 0 or tc >= BOX_COLS or tr < 0 or tr >= BOX_ROWS:
+			_flash_status("Group doesn't fit inside the 6x5 Box boundary!")
 			if AudioManager != null:
-				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
-			_sel_zone = "party"
-			_sel_index = p_i
-			_refresh_all()
-			return
-		elif _swap_arm_zone == "box" and zone == "party" and idx < GameState.party.size() and _swap_arm_index < GameState.storage_box.size():
-			var b_i := _swap_arm_index
-			_clear_swap_arm()
-			GameState.swap_party_and_box(idx, b_i)
+				AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+			return false
+		var t_slot := tr * BOX_COLS + tc
+		var t_key := current_box_page * SLOTS_PER_BOX + t_slot
+		if not src_keys.has(t_key) and GameState.get_pc_slot_storage_index(current_box_page, t_slot) >= 0:
+			_flash_status("Target area has an occupied slot! Choose open slots.")
 			if AudioManager != null:
-				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
-			_sel_zone = "party"
-			_sel_index = idx
+				AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+			return false
+		planned.append({ "from_box": int(it["from_box"]), "from_slot": int(it["from_slot"]), "to_slot": t_slot })
+
+	# Resolve storage indices first so moves never collide with one another
+	var resolved_indices: Array[int] = []
+	for p in planned:
+		resolved_indices.append(GameState.get_pc_slot_storage_index(int(p["from_box"]), int(p["from_slot"])))
+	for i in range(planned.size()):
+		var si := resolved_indices[i]
+		if si >= 0 and si < GameState.storage_box.size():
+			GameState.storage_box[si]["pc_box"] = current_box_page
+			GameState.storage_box[si]["pc_slot"] = int(planned[i]["to_slot"])
+	GameState.storage_box_changed.emit()
+	GameState.save_game()
+	_cancel_held()
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_confirm", 0.03, -2.0)
+	_flash_status("Moved %d creature(s) to %s!" % [planned.size(), GameState.get_pc_box_name(current_box_page)])
+	_refresh_all()
+	return true
+
+
+func _activate_current_slot() -> void:
+	if is_holding_creature():
+		drop_held_at(_sel_zone, _sel_index)
+		return
+
+	if _pc_action_mode == "withdraw" and _sel_zone == "box":
+		var mon := _get_member_at("box", _sel_index)
+		if not mon.is_empty():
+			if GameState.party.size() >= GameState.MAX_PARTY_SIZE:
+				_flash_status("Your Party is full (6/6)! Switch to MOVE to swap.")
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+			elif GameState.withdraw_pc_slot_to_party(current_box_page, _sel_index, -1, true):
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+				_flash_status("Withdrew %s to your Party!" % str(mon.get("display_name", "creature")))
+				_refresh_all()
+		return
+
+	if _pc_action_mode == "deposit" and _sel_zone == "party":
+		var mon := _get_member_at("party", _sel_index)
+		if not mon.is_empty():
+			var free_s := GameState.find_first_empty_pc_slot(current_box_page)
+			if GameState.deposit_party_to_pc_slot(_sel_index, int(free_s["box"]), int(free_s["slot"]), true):
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+				_sel_index = clampi(_sel_index, 0, maxi(0, GameState.party.size() - 1))
+				_flash_status("Deposited %s into %s!" % [str(mon.get("display_name", "creature")), GameState.get_pc_box_name(int(free_s["box"]))])
+				_refresh_all()
+			else:
+				_flash_status("You must keep at least 1 battle-ready creature in your Party!")
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_cancel", 0.0, -3.0)
+		return
+
+	if hand_mode == HandMode.MULTI and _sel_zone == "box":
+		var cur_col := posmod(_sel_index, BOX_COLS)
+		var cur_row := int(floor(float(_sel_index) / float(BOX_COLS)))
+		if _multi_anchor.x < 0:
+			_multi_anchor = Vector2i(cur_col, cur_row)
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cursor", 0.05, -4.0)
 			_refresh_all()
-			return
-		elif _swap_arm_zone == zone and _swap_arm_index == idx:
-			_clear_swap_arm()
+		else:
+			var rect := _get_multi_preview_rect()
+			_multi_held_items.clear()
+			for r in range(rect.position.y, rect.position.y + rect.size.y):
+				for c in range(rect.position.x, rect.position.x + rect.size.x):
+					var sl := r * BOX_COLS + c
+					var m := GameState.get_pc_slot_creature(current_box_page, sl)
+					if not m.is_empty():
+						_multi_held_items.append({
+							"rel_col": c - rect.position.x,
+							"rel_row": r - rect.position.y,
+							"from_box": current_box_page,
+							"from_slot": sl,
+							"mon": m.duplicate(true),
+						})
+			_multi_anchor = Vector2i(-1, -1)
+			if _multi_held_items.is_empty():
+				_flash_status("No creatures inside selection box.")
+			else:
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_select", 0.05, -3.0)
+				_flash_status("Picked up %d creature(s)! Navigate or change Boxes to drop." % _multi_held_items.size())
 			_refresh_all()
-			return
+		return
+
+	var mon := _get_member_at(_sel_zone, _sel_index)
+	if mon.is_empty():
+		return
+	if hand_mode == HandMode.MENU:
+		open_creature_action_menu(_sel_zone, _sel_index)
+	else:
+		pickup_creature_at(_sel_zone, _sel_index)
+
+
+func _on_slot_gui_input(ev: InputEvent, zone: String, idx: int) -> void:
+	if is_instance_valid(_sub_overlay):
+		return
+	if ev is InputEventMouseButton:
+		var mb := ev as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			if not is_holding_creature() and hand_mode != HandMode.MULTI and not _get_member_at(zone, idx).is_empty():
+				_drag_press_active = true
+				_drag_started = false
+				_drag_press_pos = get_viewport().get_mouse_position()
+				_drag_press_zone = zone
+				_drag_press_slot = idx
+
+
+func _begin_drag_pickup(zone: String, idx: int) -> void:
 	_sel_zone = zone
 	_sel_index = idx
+	pickup_creature_at(zone, idx)
+
+
+func _finish_mouse_drop(global_mouse_pos: Vector2) -> void:
+	if is_instance_valid(_prev_box_btn) and _prev_box_btn.get_global_rect().has_point(global_mouse_pos):
+		_change_box_page(-1)
+		return
+	if is_instance_valid(_next_box_btn) and _next_box_btn.get_global_rect().has_point(global_mouse_pos):
+		_change_box_page(1)
+		return
+	for pi in range(_party_slot_btns.size()):
+		var pb := _party_slot_btns[pi]
+		if is_instance_valid(pb) and pb.get_global_rect().has_point(global_mouse_pos):
+			drop_held_at("party", pi)
+			return
+	for bi in range(_box_cell_btns.size()):
+		var bb := _box_cell_btns[bi]
+		if is_instance_valid(bb) and bb.get_global_rect().has_point(global_mouse_pos):
+			drop_held_at("box", bi)
+			return
+	# Dropped outside any valid slot -> cleanly return creature to its original slot!
+	_cancel_held()
 	if AudioManager != null:
-		AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+		AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
 	_refresh_all()
 
 
+func _on_slot_clicked(zone: String, idx: int) -> void:
+	if _drag_started:
+		return
+	_sel_zone = zone
+	_sel_index = idx
+	_using_mouse_cursor = false
+	if is_holding_creature():
+		drop_held_at(zone, idx)
+		return
+	if _pc_action_mode == "withdraw" or _pc_action_mode == "deposit" or hand_mode == HandMode.MULTI:
+		_activate_current_slot()
+		return
+	var mon := _get_member_at(zone, idx)
+	if mon.is_empty():
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+		_refresh_all()
+		return
+	if hand_mode == HandMode.MENU:
+		_refresh_all()
+		open_creature_action_menu(zone, idx)
+	else:
+		pickup_creature_at(zone, idx)
+
+
 func _on_primary_action_pressed() -> void:
+	if is_holding_creature():
+		drop_held_at(_sel_zone, _sel_index)
+		return
 	var mon := _get_member_at(_sel_zone, _sel_index)
 	if mon.is_empty():
 		return
 	if _sel_zone == "party":
-		if GameState.party.size() <= 1:
-			return
-		_clear_swap_arm()
-		GameState.deposit_party_member(_sel_index)
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
-		_sel_index = clampi(_sel_index, 0, maxi(0, GameState.party.size() - 1))
+		var free_s := GameState.find_first_empty_pc_slot(current_box_page)
+		if GameState.deposit_party_to_pc_slot(_sel_index, int(free_s["box"]), int(free_s["slot"]), true):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_sel_index = clampi(_sel_index, 0, maxi(0, GameState.party.size() - 1))
+			_flash_status("Deposited %s into %s!" % [str(mon.get("display_name", "creature")), GameState.get_pc_box_name(int(free_s["box"]))])
+		else:
+			_flash_status("You must keep at least 1 battle-ready creature in Party!")
 	else:
 		if GameState.party.size() >= GameState.MAX_PARTY_SIZE:
+			_flash_status("Party is full (6/6)! Pick up & drop onto a Party slot to swap.")
 			return
-		_clear_swap_arm()
-		GameState.withdraw_box_member(_sel_index)
-		if AudioManager != null:
-			AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
-		if _sel_index >= GameState.storage_box.size() and GameState.storage_box.size() > 0:
-			_sel_index = GameState.storage_box.size() - 1
+		if GameState.withdraw_pc_slot_to_party(current_box_page, _sel_index, -1, true):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_flash_status("Withdrew %s to your Party!" % str(mon.get("display_name", "creature")))
 	_refresh_all()
 
 
 func _on_swap_button_pressed() -> void:
-	var mon := _get_member_at(_sel_zone, _sel_index)
-	if mon.is_empty() or GameState.storage_box.is_empty() or GameState.party.is_empty():
+	if is_holding_creature():
+		_cancel_held()
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cancel", 0.0, -4.0)
+		_refresh_all()
 		return
-	if _swap_arm_zone == _sel_zone and _swap_arm_index == _sel_index:
-		_clear_swap_arm()
-	else:
-		_swap_arm_zone = _sel_zone
-		_swap_arm_index = _sel_index
-		_selected_party_swap_index = _sel_index if _sel_zone == "party" else -1
-	if AudioManager != null:
-		AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
-	_refresh_all()
+	pickup_creature_at(_sel_zone, _sel_index)
+
+
+func _on_context_menu_button_pressed() -> void:
+	var mon := _get_member_at(_sel_zone, _sel_index)
+	if mon.is_empty():
+		return
+	open_creature_action_menu(_sel_zone, _sel_index)
 
 
 func _on_summary_pressed() -> void:
@@ -658,26 +1304,693 @@ func _on_summary_pressed() -> void:
 	if mon.is_empty():
 		return
 	var pop := CreatureSummaryPopup.new()
-	pop.setup(_sel_index, pixel_font, _sel_zone == "box", false)
+	if _sel_zone == "box":
+		var si := GameState.get_pc_slot_storage_index(current_box_page, _sel_index)
+		if si < 0:
+			pop.queue_free()
+			return
+		pop.setup(si, pixel_font, true, false)
+	else:
+		pop.setup(_sel_index, pixel_font, false, false)
 	add_child(pop)
 
 
+# ==============================================================================
+# AUTHENTIC POKEMON SUB-MENUS (ACTION MENU, BOX OPTIONS, JUMP GRID, WALLPAPER, RENAME, MARKINGS, RELEASE)
+# ==============================================================================
+
+func _close_sub_overlay() -> void:
+	if is_instance_valid(_sub_overlay):
+		_sub_overlay.queue_free()
+		_sub_overlay = null
+	_sub_kind = ""
+	_sub_buttons.clear()
+	_sub_cursor = 0
+
+
+func _move_sub_cursor(delta: int) -> void:
+	if _sub_buttons.is_empty():
+		return
+	_sub_cursor = posmod(_sub_cursor + delta, _sub_buttons.size())
+	if AudioManager != null:
+		AudioManager.play_sfx("ui_cursor", 0.02, -5.0)
+	_highlight_sub_buttons()
+
+
+func _highlight_sub_buttons() -> void:
+	for i in range(_sub_buttons.size()):
+		var b := _sub_buttons[i]
+		if not is_instance_valid(b):
+			continue
+		var sel := (i == _sub_cursor)
+		var stem := "plaque_amber_selected" if sel else "plaque_slate_row"
+		if bool(b.get_meta("is_danger", false)) and sel:
+			stem = "btn_crimson_bronze_focus"
+		elif bool(b.get_meta("is_danger", false)):
+			stem = "btn_crimson_bronze"
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(stem, 6.0, 2.0, 6.0, 2.0))
+
+
+func _create_sub_backdrop(kind: String, dim_alpha: float = 0.45) -> Control:
+	_close_sub_overlay()
+	_sub_kind = kind
+	_sub_overlay = Control.new()
+	_sub_overlay.name = "PCSubOverlay_%s" % kind
+	_sub_overlay.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sub_overlay.z_index = 40
+	MesozoicUIStyle.apply_theme(_sub_overlay)
+	_root_ctrl.add_child(_sub_overlay)
+
+	var bg := ColorRect.new()
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.color = Color(0.03, 0.03, 0.06, dim_alpha)
+	bg.gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and (ev as InputEventMouseButton).pressed:
+			_close_sub_overlay()
+	)
+	_sub_overlay.add_child(bg)
+	return _sub_overlay
+
+
+func _add_sub_row_btn(parent: Container, txt: String, cb: Callable, is_danger: bool = false, min_w: float = 104.0) -> Button:
+	var b := Button.new()
+	b.text = txt
+	b.custom_minimum_size = Vector2(min_w, 16.0)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	b.set_meta("is_danger", is_danger)
+	if pixel_font != null:
+		b.add_theme_font_override("font", pixel_font)
+	b.add_theme_font_size_override("font_size", 5)
+	b.add_theme_color_override("font_color", Color("#FFF8EA"))
+	var stem := "btn_crimson_bronze" if is_danger else "plaque_slate_row"
+	var h_stem := "btn_crimson_bronze_focus" if is_danger else "plaque_amber_selected"
+	b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(stem, 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox(h_stem, 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox(h_stem, 6.0, 2.0, 6.0, 2.0))
+	b.add_theme_stylebox_override("pressed", MesozoicUIStyle.load_paleo_tech_stylebox(h_stem, 6.0, 2.0, 6.0, 2.0))
+	var cap_idx := _sub_buttons.size()
+	b.mouse_entered.connect(func() -> void:
+		_sub_cursor = cap_idx
+		_highlight_sub_buttons()
+	)
+	b.pressed.connect(cb)
+	parent.add_child(b)
+	_sub_buttons.append(b)
+	return b
+
+
+func open_creature_action_menu(zone: String, idx: int) -> void:
+	var mon := _get_member_at(zone, idx)
+	if mon.is_empty():
+		return
+	var host := _create_sub_backdrop("creature_menu", 0.42)
+	var card := PanelContainer.new()
+	card.name = "PokemonActionMenuCard"
+	card.position = Vector2(126.0, 44.0)
+	card.size = Vector2(118.0, 146.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 7.0, 9.0, 7.0))
+	host.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 2)
+	card.add_child(vb)
+
+	var nm := str(mon.get("display_name", str(mon.get("species_id", "???")).capitalize())).to_upper().left(13)
+	var hdr := Label.new()
+	hdr.text = nm
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var cap_z := zone
+	var cap_i := idx
+	var cap_b := current_box_page
+	var has_held := not str(mon.get("held_item", "")).strip_edges().is_empty()
+
+	_add_sub_row_btn(vb, "MOVE", func() -> void:
+		_close_sub_overlay()
+		pickup_creature_at(cap_z, cap_i)
+	)
+	if cap_z == "box":
+		_add_sub_row_btn(vb, "WITHDRAW TO PARTY", func() -> void:
+			_close_sub_overlay()
+			_sel_zone = cap_z
+			_sel_index = cap_i
+			_on_primary_action_pressed()
+		)
+	else:
+		_add_sub_row_btn(vb, "DEPOSIT TO BOX", func() -> void:
+			_close_sub_overlay()
+			_sel_zone = cap_z
+			_sel_index = cap_i
+			_on_primary_action_pressed()
+		)
+	_add_sub_row_btn(vb, "SUMMARY", func() -> void:
+		_close_sub_overlay()
+		_sel_zone = cap_z
+		_sel_index = cap_i
+		_on_summary_pressed()
+	)
+	_add_sub_row_btn(vb, "TAKE ITEM" if has_held else "GIVE ITEM", func() -> void:
+		if has_held:
+			var res := GameState.take_creature_held_item(cap_z, cap_i if cap_z == "party" else cap_b, -1 if cap_z == "party" else cap_i, true)
+			_close_sub_overlay()
+			if bool(res.get("ok", false)):
+				if AudioManager != null:
+					AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+				_flash_status("Took %s -> stored in Bag!" % str(res.get("item_id", "")).replace("_", " ").capitalize())
+			_refresh_all()
+		else:
+			open_give_item_modal(cap_z, cap_b, cap_i)
+	)
+	_add_sub_row_btn(vb, "MARKINGS", func() -> void:
+		open_markings_modal(cap_z, cap_b, cap_i)
+	)
+	_add_sub_row_btn(vb, "RELEASE", func() -> void:
+		open_release_confirm_modal(cap_z, cap_b, cap_i)
+	, true)
+	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+func open_give_item_modal(zone: String, box_idx: int, slot_or_party: int) -> void:
+	var host := _create_sub_backdrop("give_item", 0.55)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(210.0, 146.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 4)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "GIVE HELD ITEM / RELIC"
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var sc := ScrollContainer.new()
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	vb.add_child(sc)
+
+	var list_vb := VBoxContainer.new()
+	list_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list_vb.add_theme_constant_override("separation", 2)
+	sc.add_child(list_vb)
+
+	var equippable: Array[String] = []
+	for raw_k in GameState.bag.keys():
+		var k := str(raw_k).strip_edges().to_lower()
+		if int(GameState.bag.get(k, 0)) <= 0:
+			continue
+		if GameState.HELD_RELIC_CATALOG.has(k) or k.contains("berry") or k.contains("orb") or k.contains("plate") or k.contains("stone") or k.contains("ite") or k.contains("band") or k.contains("scarf") or k.contains("specs") or k.contains("leftovers") or k.contains("vest") or k.contains("sash") or k.contains("crest") or k.contains("claw") or k.contains("fang") or k.contains("charm"):
+			equippable.append(k)
+	equippable.sort()
+
+	if equippable.is_empty():
+		var emp := Label.new()
+		emp.text = "No equippable relics or berries in Bag."
+		emp.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_style_label(emp, 5, Color("#B8B0A0"))
+		list_vb.add_child(emp)
+	else:
+		var max_items := mini(equippable.size(), 18)
+		for ei in range(max_items):
+			var cap_iid: String = equippable[ei]
+			var cnt: int = int(GameState.bag.get(cap_iid, 0))
+			var pretty: String = cap_iid.replace("_", " ").capitalize()
+			_add_sub_row_btn(list_vb, "%s  (x%d)" % [pretty, cnt], func() -> void:
+				var res := GameState.give_creature_held_item(cap_iid, zone, slot_or_party if zone == "party" else box_idx, -1 if zone == "party" else slot_or_party, true)
+				_close_sub_overlay()
+				if bool(res.get("ok", false)):
+					if AudioManager != null:
+						AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+					_flash_status("Gave %s!" % pretty)
+				_refresh_all()
+			, false, 160.0)
+
+	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+func open_markings_modal(zone: String, box_idx: int, slot_or_party: int) -> void:
+	var mon := GameState.party[slot_or_party] if (zone == "party" and slot_or_party < GameState.party.size()) else GameState.get_pc_slot_creature(box_idx, slot_or_party)
+	if mon.is_empty():
+		return
+	var host := _create_sub_backdrop("markings", 0.55)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(214.0, 92.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "MARKINGS — %s" % str(mon.get("display_name", "CREATURE")).to_upper().left(12)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 4)
+	vb.add_child(row)
+
+	var mask_state := { "mask": int(mon.get("pc_markings", 0)) & 63 }
+	var glyph_btns: Array[Button] = []
+	for mi in range(6):
+		var cap_m := mi
+		var gb := Button.new()
+		gb.text = MARKING_GLYPHS[mi]
+		gb.custom_minimum_size = Vector2(24.0, 22.0)
+		gb.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		if pixel_font != null:
+			gb.add_theme_font_override("font", pixel_font)
+		gb.add_theme_font_size_override("font_size", 8)
+		gb.pressed.connect(func() -> void:
+			mask_state["mask"] = int(mask_state["mask"]) ^ (1 << cap_m)
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cursor", 0.04, -4.0)
+			for gi in range(6):
+				var on := (int(mask_state["mask"]) & (1 << gi)) != 0
+				glyph_btns[gi].add_theme_color_override("font_color", MARKING_COLORS[gi] if on else Color(0.42, 0.42, 0.46))
+				glyph_btns[gi].add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if on else "recessed_slate_pill", 4.0, 2.0, 4.0, 2.0))
+		)
+		var is_on := (int(mask_state["mask"]) & (1 << mi)) != 0
+		gb.add_theme_color_override("font_color", MARKING_COLORS[mi] if is_on else Color(0.42, 0.42, 0.46))
+		gb.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected" if is_on else "recessed_slate_pill", 4.0, 2.0, 4.0, 2.0))
+		gb.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+		gb.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+		row.add_child(gb)
+		glyph_btns.append(gb)
+
+	var btn_bar := HBoxContainer.new()
+	btn_bar.add_theme_constant_override("separation", 6)
+	vb.add_child(btn_bar)
+	_add_sub_row_btn(btn_bar, "CONFIRM", func() -> void:
+		GameState.set_creature_markings(zone, slot_or_party if zone == "party" else box_idx, -1 if zone == "party" else slot_or_party, int(mask_state["mask"]), true)
+		_close_sub_overlay()
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+		_refresh_all()
+	, false, 72.0)
+	_add_sub_row_btn(btn_bar, "CANCEL", _close_sub_overlay, false, 72.0)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+func open_release_confirm_modal(zone: String, box_idx: int, slot_or_party: int) -> void:
+	var mon := GameState.party[slot_or_party] if (zone == "party" and slot_or_party < GameState.party.size()) else GameState.get_pc_slot_creature(box_idx, slot_or_party)
+	if mon.is_empty():
+		return
+	var nm := str(mon.get("display_name", str(mon.get("species_id", "Creature")).capitalize())).to_upper()
+	var host := _create_sub_backdrop("release_confirm", 0.62)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(234.0, 98.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 11.0, 9.0, 11.0, 9.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "RELEASE %s?" % nm
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FF9484"))
+	vb.add_child(hdr)
+
+	var body := Label.new()
+	body.text = "Are you sure you want to release %s into the wild? It will be gone forever! (Any held item is returned to your Bag.)" % nm
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(body, 5, Color("#F6EFE2"))
+	vb.add_child(body)
+
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6)
+	vb.add_child(row)
+
+	_add_sub_row_btn(row, "KEEP", _close_sub_overlay, false, 84.0)
+	_add_sub_row_btn(row, "RELEASE", func() -> void:
+		var res := GameState.release_party_creature(slot_or_party, true) if zone == "party" else GameState.release_pc_creature(box_idx, slot_or_party, true)
+		_close_sub_overlay()
+		if bool(res.get("ok", false)):
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cancel", -0.05, -2.0)
+			if zone == "party":
+				_sel_index = clampi(_sel_index, 0, maxi(0, GameState.party.size() - 1))
+			_flash_status("Bye-bye, %s! Take care!" % str(res.get("name", nm)))
+		else:
+			_flash_status("Cannot release your last battle-ready creature!")
+		_refresh_all()
+	, true, 84.0)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+func open_box_options_menu() -> void:
+	var host := _create_sub_backdrop("box_options", 0.45)
+	var card := PanelContainer.new()
+	card.name = "PokemonBoxOptionsCard"
+	card.position = Vector2(64.0, 56.0)
+	card.size = Vector2(130.0, 114.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 9.0, 7.0, 9.0, 7.0))
+	host.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = GameState.get_pc_box_name(current_box_page).to_upper()
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	_add_sub_row_btn(vb, "JUMP TO BOX (1-16)", open_box_jump_modal)
+	_add_sub_row_btn(vb, "WALLPAPER", open_wallpaper_picker_modal)
+	_add_sub_row_btn(vb, "RENAME BOX", open_rename_box_modal)
+	_add_sub_row_btn(vb, "SORT BOX", open_sort_box_modal)
+	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+func open_box_jump_modal() -> void:
+	var host := _create_sub_backdrop("box_jump", 0.58)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.name = "PokemonBoxJumpOverview"
+	card.custom_minimum_size = Vector2(328.0, 178.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "JUMP TO BOX — 16 STORAGE BOXES (%d / %d TOTAL)" % [GameState.storage_box.size(), GameState.PC_BOX_COUNT * SLOTS_PER_BOX]
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	vb.add_child(grid)
+
+	for bi in range(GameState.PC_BOX_COUNT):
+		var cap_b := bi
+		var bname := GameState.get_pc_box_name(bi)
+		var bcnt := GameState.get_pc_box_count(bi)
+		var bwp: Dictionary = WALLPAPERS[GameState.get_pc_box_wallpaper(bi)]
+		var b_acc: Color = bwp.get("accent", Color("#FFB84D")) as Color
+		var b := Button.new()
+		b.name = "BoxJumpCell_%d" % bi
+		b.text = ""
+		b.custom_minimum_size = Vector2(72.0, 28.0)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		b.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var stem := "plaque_amber_selected" if bi == current_box_page else "plaque_slate_row"
+		b.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox(stem, 4.0, 2.0, 4.0, 2.0))
+		b.add_theme_stylebox_override("hover", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+		b.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 4.0, 2.0, 4.0, 2.0))
+		var bvb := VBoxContainer.new()
+		bvb.set_anchors_preset(Control.PRESET_FULL_RECT)
+		bvb.offset_left = 4.0
+		bvb.offset_right = -4.0
+		bvb.offset_top = 3.0
+		bvb.offset_bottom = -3.0
+		bvb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.add_theme_constant_override("separation", 1)
+		b.add_child(bvb)
+
+		var swatch := ColorRect.new()
+		swatch.custom_minimum_size = Vector2(0.0, 3.0)
+		swatch.color = b_acc
+		swatch.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bvb.add_child(swatch)
+
+		var nl := Label.new()
+		nl.text = bname.left(10)
+		nl.clip_text = true
+		nl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(nl, 5, Color("#FFF6E0"))
+		bvb.add_child(nl)
+
+		var cl := Label.new()
+		cl.text = "%d / %d" % [bcnt, SLOTS_PER_BOX]
+		cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_style_label(cl, 4, Color("#7BFFAE") if bcnt > 0 else Color("#8E96A4"))
+		bvb.add_child(cl)
+
+		var cap_idx := _sub_buttons.size()
+		b.mouse_entered.connect(func() -> void:
+			_sub_cursor = cap_idx
+			_highlight_sub_buttons()
+		)
+		b.pressed.connect(func() -> void:
+			_close_sub_overlay()
+			jump_to_box(cap_b)
+		)
+		grid.add_child(b)
+		_sub_buttons.append(b)
+
+	var ftr := Label.new()
+	ftr.text = "CLICK OR [WASD + E] TO JUMP (WORKS WHILE CARRYING A CREATURE!)   [ESC] BACK"
+	ftr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(ftr, 4, Color("#D6C6A4"))
+	vb.add_child(ftr)
+
+	_sub_cursor = clampi(current_box_page, 0, _sub_buttons.size() - 1)
+	_highlight_sub_buttons()
+
+
+func open_wallpaper_picker_modal() -> void:
+	var host := _create_sub_backdrop("wallpaper", 0.56)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(276.0, 146.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "WALLPAPER — %s" % GameState.get_pc_box_name(current_box_page).to_upper()
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	grid.add_theme_constant_override("h_separation", 4)
+	grid.add_theme_constant_override("v_separation", 4)
+	vb.add_child(grid)
+
+	for wi in range(WALLPAPERS.size()):
+		var cap_w := wi
+		var wp: Dictionary = WALLPAPERS[wi]
+		_add_sub_row_btn(grid, str(wp["name"]), func() -> void:
+			set_wallpaper_index(cap_w)
+			GameState.set_pc_box_wallpaper(current_box_page, cap_w, true)
+			_close_sub_overlay()
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_flash_status("Wallpaper set to %s!" % str(wp["name"]))
+		, false, 118.0)
+
+	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
+	_sub_cursor = clampi(wallpaper_index, 0, WALLPAPERS.size() - 1)
+	_highlight_sub_buttons()
+
+
+func open_rename_box_modal() -> void:
+	var host := _create_sub_backdrop("rename", 0.62)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(246.0, 122.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 5)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "RENAME BOX %d" % (current_box_page + 1)
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	var le := LineEdit.new()
+	le.name = "RenameBoxLineEdit"
+	le.text = GameState.get_pc_box_name(current_box_page)
+	le.max_length = 14
+	le.select_all_on_focus = true
+	if pixel_font != null:
+		le.add_theme_font_override("font", pixel_font)
+	le.add_theme_font_size_override("font_size", 6)
+	le.add_theme_stylebox_override("normal", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 3.0, 6.0, 3.0))
+	le.add_theme_stylebox_override("focus", MesozoicUIStyle.load_paleo_tech_stylebox("plaque_amber_selected", 6.0, 3.0, 6.0, 3.0))
+	vb.add_child(le)
+
+	var commit_rename := func(txt: String) -> void:
+		var clean := GameState.rename_pc_box(current_box_page, txt, true)
+		_close_sub_overlay()
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+		_flash_status("Renamed box to '%s'!" % clean)
+		_refresh_all()
+
+	le.text_submitted.connect(commit_rename)
+
+	# 1-Click Preset Box Name Chips
+	var chips := HBoxContainer.new()
+	chips.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips.add_theme_constant_override("separation", 3)
+	vb.add_child(chips)
+	for preset in ["TEAM", "SHINIES", "LEGENDS", "FUSIONS", "EGGS"]:
+		var cap_p: String = preset
+		var cb := _make_btn(preset, Color(0.14, 0.16, 0.22), Color("#C89B4B"), 38.0)
+		cb.pressed.connect(func() -> void: le.text = cap_p)
+		chips.add_child(cb)
+
+	var bar := HBoxContainer.new()
+	bar.add_theme_constant_override("separation", 6)
+	vb.add_child(bar)
+	_add_sub_row_btn(bar, "SAVE NAME", func() -> void: commit_rename.call(le.text), false, 88.0)
+	_add_sub_row_btn(bar, "CANCEL", _close_sub_overlay, false, 72.0)
+	le.call_deferred("grab_focus")
+
+
+func open_sort_box_modal() -> void:
+	var host := _create_sub_backdrop("sort_box", 0.52)
+	var cc := CenterContainer.new()
+	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
+	host.add_child(cc)
+
+	var card := PanelContainer.new()
+	card.custom_minimum_size = Vector2(180.0, 120.0)
+	card.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	card.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("frame_bronze_outer", 10.0, 8.0, 10.0, 8.0))
+	cc.add_child(card)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	card.add_child(vb)
+
+	var hdr := Label.new()
+	hdr.text = "SORT %s" % GameState.get_pc_box_name(current_box_page).to_upper()
+	hdr.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_label(hdr, 6, Color("#FFE47C"))
+	vb.add_child(hdr)
+
+	for spec in [
+		["dex", "BY PALEODEX #"],
+		["level", "BY LEVEL (HIGHEST)"],
+		["shiny", "SHINIES FIRST"],
+		["name", "BY NAME (A-Z)"],
+	]:
+		var cap_k: String = spec[0]
+		var cap_lbl: String = spec[1]
+		_add_sub_row_btn(vb, cap_lbl, func() -> void:
+			GameState.sort_pc_box(current_box_page, cap_k, true)
+			_close_sub_overlay()
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_confirm", 0.02, -3.0)
+			_flash_status("Sorted %s (%s)!" % [GameState.get_pc_box_name(current_box_page), cap_lbl])
+			_refresh_all()
+		)
+	_add_sub_row_btn(vb, "CANCEL", _close_sub_overlay)
+	_sub_cursor = 0
+	_highlight_sub_buttons()
+
+
+# ==============================================================================
+# REFRESH VISUALS (PARTY STRIP, OPEN SCENIC BOX GRID, INSPECTOR, HAND CURSOR)
+# ==============================================================================
+
 func _refresh_all() -> void:
-	var total_pages := get_total_box_pages()
-	current_box_page = clampi(current_box_page, 0, total_pages - 1)
+	if GameState != null:
+		GameState.ensure_pc_box_layout()
+		current_box_page = clampi(current_box_page, 0, get_total_box_pages() - 1)
+		wallpaper_index = GameState.get_pc_box_wallpaper(current_box_page)
 	if _selected_party_swap_index >= GameState.party.size():
 		_selected_party_swap_index = -1
 	_rendered_tile_levels.clear()
+
 	var wp := get_active_wallpaper()
 	if is_instance_valid(_wallpaper_canvas):
 		_wallpaper_canvas.wallpaper = wp
 		_wallpaper_canvas.queue_redraw()
+
 	if is_instance_valid(_box_title_lbl):
-		_box_title_lbl.text = "BOX %d: %s (%d)" % [current_box_page + 1, str(wp["name"]), GameState.storage_box.size()]
+		var bname := GameState.get_pc_box_name(current_box_page) if GameState != null else ("BOX %d" % (current_box_page + 1))
+		var bcnt := GameState.get_pc_box_count(current_box_page) if GameState != null else 0
+		_box_title_lbl.text = "%s  (%d/%d)" % [bname.to_upper(), bcnt, SLOTS_PER_BOX]
+
+	if is_instance_valid(_mode_btn):
+		match hand_mode:
+			HandMode.MENU:
+				_mode_btn.text = "● MENU [TAB]"
+				_mode_btn.add_theme_color_override("font_color", Color("#FF9E94"))
+			HandMode.MULTI:
+				_mode_btn.text = "● MULTI [TAB]"
+				_mode_btn.add_theme_color_override("font_color", Color("#8CF0B8"))
+			_:
+				_mode_btn.text = "● QUICK [TAB]"
+				_mode_btn.add_theme_color_override("font_color", Color("#7CE8FF"))
+
 	_refresh_party_strip()
 	_refresh_matrix_grid(wp)
 	_refresh_quick_inspect()
 	_refresh_status_hint()
+	_sync_hand_cursor_visual()
 
 
 func _refresh_party_strip() -> void:
@@ -686,15 +1999,26 @@ func _refresh_party_strip() -> void:
 	for ch in _party_row.get_children():
 		_party_row.remove_child(ch)
 		ch.queue_free()
+	_party_slot_btns.clear()
+
 	if is_instance_valid(_party_hdr_lbl):
-		_party_hdr_lbl.text = "ACTIVE PARTY (%d/%d)  -  CLICK OR [WASD] TO INSPECT / SWAP" % [GameState.party.size(), GameState.MAX_PARTY_SIZE]
+		if bool(_held_single.get("active", false)):
+			var hmon: Dictionary = _held_single.get("mon", {}) as Dictionary
+			_party_hdr_lbl.text = "HOLDING: %s  —  DROP ON ANY PARTY OR BOX SLOT!" % str(hmon.get("display_name", "CREATURE")).to_upper().left(12)
+			_party_hdr_lbl.add_theme_color_override("font_color", Color("#7CE8FF"))
+		elif not _multi_held_items.is_empty():
+			_party_hdr_lbl.text = "HOLDING %d CREATURE(S)  —  PICK OPEN BOX SLOTS!" % _multi_held_items.size()
+			_party_hdr_lbl.add_theme_color_override("font_color", Color("#8CF0B8"))
+		else:
+			_party_hdr_lbl.text = "ACTIVE PARTY (%d/%d)  ·  DRAG OR [E] TO MOVE" % [GameState.party.size(), GameState.MAX_PARTY_SIZE]
+			_party_hdr_lbl.add_theme_color_override("font_color", Color("#FFD278"))
 
 	for i in range(GameState.MAX_PARTY_SIZE):
 		var has_mon := i < GameState.party.size()
 		var is_sel := (_sel_zone == "party" and _sel_index == i)
-		var is_arm := (_swap_arm_zone == "party" and _swap_arm_index == i)
-		var border := Color("#46E2FF") if is_arm else (Color("#FFE28A") if is_sel else (Color("#C89B4B") if i == 0 else Color(0.50, 0.42, 0.27, 0.78)))
-		var bg := Color(0.18, 0.27, 0.31, 0.96) if is_arm else (Color(0.32, 0.26, 0.17, 0.97) if is_sel else (Color(0.155, 0.160, 0.200, 0.93) if has_mon else Color(0.10, 0.11, 0.145, 0.88)))
+		var is_held_src := _is_slot_held_source("party", i)
+		var border := Color("#46E2FF") if is_held_src else (Color("#FFE28A") if is_sel else (Color("#C89B4B") if i == 0 else Color(0.50, 0.42, 0.27, 0.78)))
+		var bg := Color(0.18, 0.27, 0.31, 0.96) if is_held_src else (Color(0.32, 0.26, 0.17, 0.97) if is_sel else (Color(0.155, 0.160, 0.200, 0.93) if has_mon else Color(0.10, 0.11, 0.145, 0.88)))
 
 		var slot_btn := Button.new()
 		slot_btn.name = "PartySlot_%d" % i
@@ -702,57 +2026,83 @@ func _refresh_party_strip() -> void:
 		slot_btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		slot_btn.custom_minimum_size = Vector2(32.0, 24.0)
 		slot_btn.text = ""
-		slot_btn.add_theme_stylebox_override("normal", _make_sb(bg, border, 2 if (is_sel or is_arm) else 1, 2, 1, 1))
+		slot_btn.add_theme_stylebox_override("normal", _make_sb(bg, border, 2 if (is_sel or is_held_src) else 1, 2, 1, 1))
 		slot_btn.add_theme_stylebox_override("hover", _make_sb(bg.lightened(0.18), Color("#FFE28A"), 1, 2, 1, 1))
 		slot_btn.add_theme_stylebox_override("focus", _make_sb(bg.lightened(0.18), Color("#FFE28A"), 2, 2, 1, 1))
 		var cap_i := i
+		slot_btn.gui_input.connect(func(ev: InputEvent) -> void: _on_slot_gui_input(ev, "party", cap_i))
+		slot_btn.mouse_entered.connect(func() -> void:
+			if not is_instance_valid(_sub_overlay):
+				_sel_zone = "party"
+				_sel_index = cap_i
+				_refresh_quick_inspect()
+		)
 		slot_btn.pressed.connect(func() -> void: _on_slot_clicked("party", cap_i))
 		_party_row.add_child(slot_btn)
+		_party_slot_btns.append(slot_btn)
 
 		if has_mon:
 			var mon: Dictionary = GameState.party[i]
 			var lv := resolve_creature_level(mon)
 			_rendered_tile_levels["party:%d" % i] = lv
 
-			if is_sel or is_arm:
+			if is_sel or is_held_src:
 				var glow_bg := _CellSpotlightBackdrop.new()
 				glow_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 				glow_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glow_bg.accent_color = Color("#5CE6FF") if is_arm else Color("#FFD26A")
+				glow_bg.accent_color = Color("#5CE6FF") if is_held_src else Color("#FFD26A")
 				slot_btn.add_child(glow_bg)
 
 			var spr := TextureRect.new()
 			spr.set_anchors_preset(Control.PRESET_FULL_RECT)
 			spr.offset_left = 2.0
 			spr.offset_right = -2.0
-			spr.offset_top = 1.0
-			spr.offset_bottom = -1.0
+			spr.offset_top = 0.0
+			spr.offset_bottom = -3.0
 			spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			spr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			FusionSpriteBuilder.apply_creature_icon(spr, mon)
+			if is_held_src:
+				spr.modulate.a = 0.34
 			slot_btn.add_child(spr)
 
+			# Live Pokemon PC Party HP Micro-Bar
+			if not bool(mon.get("is_egg", false)):
+				var max_hp := maxi(1, int(mon.get("max_hp", 1)))
+				var cur_hp := clampi(int(mon.get("hp", max_hp)), 0, max_hp)
+				var hp_bar := _MiniSlotHpBar.new()
+				hp_bar.ratio = float(cur_hp) / float(max_hp)
+				hp_bar.position = Vector2(3.0, 21.0)
+				hp_bar.size = Vector2(28.0, 2.0)
+				hp_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				slot_btn.add_child(hp_bar)
+
 			var lv_tag := Label.new()
-			lv_tag.text = "Lv.%d" % lv
-			lv_tag.position = Vector2(2.0, 14.0)
+			lv_tag.text = "EGG" if bool(mon.get("is_egg", false)) else ("Lv.%d" % lv)
+			lv_tag.position = Vector2(2.0, 12.0)
 			lv_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lv_tag.set_meta("creature_level", lv)
 			_style_tile_label(lv_tag, 4, Color("#FFE69A"))
 			slot_btn.add_child(lv_tag)
 
-			var p_ball_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
-			var pb_ico := TextureRect.new()
-			pb_ico.name = "PartyStripBallIcon"
-			pb_ico.texture = PokeBallDatabase.get_ball_icon(p_ball_id, 16, false)
-			pb_ico.position = Vector2(25.0, 15.0)
-			pb_ico.custom_minimum_size = Vector2(7.0, 7.0)
-			pb_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			pb_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			pb_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			pb_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			slot_btn.add_child(pb_ico)
+			if bool(mon.get("is_shiny", false)):
+				var p_star := TextureRect.new()
+				p_star.texture = PaleodexNewEntryUI._make_gold_star_icon()
+				p_star.position = Vector2(25.0, 1.0)
+				p_star.custom_minimum_size = Vector2(6.0, 6.0)
+				p_star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+				p_star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				p_star.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				slot_btn.add_child(p_star)
+
+			if not str(mon.get("held_item", "")).strip_edges().is_empty():
+				var h_pip := _HeldItemPip.new()
+				h_pip.position = Vector2(26.0, 13.0)
+				h_pip.size = Vector2(6.0, 6.0)
+				h_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				slot_btn.add_child(h_pip)
 		else:
 			var dash := Label.new()
 			dash.text = "--"
@@ -770,51 +2120,68 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 	for ch in _box_grid.get_children():
 		_box_grid.remove_child(ch)
 		ch.queue_free()
+	_box_cell_btns.clear()
 
-	var base_idx := current_box_page * SLOTS_PER_BOX
-	var cell_bg: Color = wp.get("cell_bg", Color(0.10, 0.11, 0.14, 0.86)) as Color
 	var wp_acc: Color = wp.get("accent", Color("#FFB84D")) as Color
+	var multi_rect := _get_multi_preview_rect()
+	var empty_sb := StyleBoxEmpty.new()
 
 	for local_i in range(SLOTS_PER_BOX):
-		var box_idx := base_idx + local_i
-		var has_mon := box_idx < GameState.storage_box.size()
-		var is_sel := (_sel_zone == "box" and _sel_index == box_idx)
-		var is_arm := (_swap_arm_zone == "box" and _swap_arm_index == box_idx)
-		var border := Color("#46E2FF") if is_arm else (Color("#FFE28A") if is_sel else Color(wp_acc.r, wp_acc.g, wp_acc.b, 0.52 if has_mon else 0.22))
-		var occ_bg := cell_bg.lightened(0.08)
-		occ_bg.a = 0.92
-		var bg := Color(0.18, 0.27, 0.31, 0.96) if is_arm else (Color(0.32, 0.26, 0.17, 0.97) if is_sel else (occ_bg if has_mon else cell_bg))
+		var mon := GameState.get_pc_slot_creature(current_box_page, local_i)
+		var has_mon := not mon.is_empty()
+		var is_sel := (_sel_zone == "box" and _sel_index == local_i)
+		var is_held_src := _is_slot_held_source("box", local_i)
+		var col := posmod(local_i, BOX_COLS)
+		var row := int(floor(float(local_i) / float(BOX_COLS)))
+		var in_multi := multi_rect.size.x > 0 and multi_rect.has_point(Vector2i(col, row))
 
 		var cell := Button.new()
-		cell.name = "BoxCell_%d" % box_idx
+		cell.name = "BoxCell_%d" % (current_box_page * SLOTS_PER_BOX + local_i)
 		cell.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cell.size_flags_vertical = Control.SIZE_EXPAND_FILL
 		cell.custom_minimum_size = Vector2(32.0, 23.0)
 		cell.text = ""
-		cell.add_theme_stylebox_override("normal", _make_sb(bg, border, 2 if (is_sel or is_arm) else 1, 2, 1, 1))
-		cell.add_theme_stylebox_override("hover", _make_sb(bg.lightened(0.18), MesozoicUIStyle.COL_AMBER_GOLD, 1, 2, 1, 1))
-		cell.add_theme_stylebox_override("focus", _make_sb(bg.lightened(0.18), MesozoicUIStyle.COL_AMBER_GOLD, 2, 2, 1, 1))
-		var cap_b := box_idx
-		cell.pressed.connect(func() -> void: _on_slot_clicked("box", cap_b))
+		# Transparent StyleBoxEmpty lets the open scenic Pokemon Box Wallpaper shine right through!
+		cell.add_theme_stylebox_override("normal", empty_sb)
+		cell.add_theme_stylebox_override("hover", empty_sb)
+		cell.add_theme_stylebox_override("focus", empty_sb)
+		cell.add_theme_stylebox_override("pressed", empty_sb)
+		var cap_local := local_i
+		cell.gui_input.connect(func(ev: InputEvent) -> void: _on_slot_gui_input(ev, "box", cap_local))
+		cell.mouse_entered.connect(func() -> void:
+			if not is_instance_valid(_sub_overlay):
+				_sel_zone = "box"
+				_sel_index = cap_local
+				_refresh_quick_inspect()
+				if _multi_anchor.x >= 0:
+					_refresh_matrix_grid(get_active_wallpaper())
+		)
+		cell.pressed.connect(func() -> void: _on_slot_clicked("box", cap_local))
 		_box_grid.add_child(cell)
+		_box_cell_btns.append(cell)
+
+		# Subtle open-wallpaper slot visual (tiny corner brackets + ground oval shadow + selection ring)
+		var slot_vis := _BoxCellVisual.new()
+		slot_vis.set_anchors_preset(Control.PRESET_FULL_RECT)
+		slot_vis.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		slot_vis.has_mon = has_mon
+		slot_vis.is_selected = is_sel
+		slot_vis.is_held_source = is_held_src
+		slot_vis.in_multi_rect = in_multi
+		slot_vis.accent_col = wp_acc
+		slot_vis.hand_mode = int(hand_mode)
+		cell.add_child(slot_vis)
 
 		if has_mon:
-			var mon: Dictionary = GameState.storage_box[box_idx]
 			var lv := resolve_creature_level(mon)
-			_rendered_tile_levels["box:%d" % box_idx] = lv
-
-			if is_sel or is_arm:
-				var glow_bg := _CellSpotlightBackdrop.new()
-				glow_bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-				glow_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				glow_bg.accent_color = Color("#5CE6FF") if is_arm else Color("#FFD26A")
-				cell.add_child(glow_bg)
+			_rendered_tile_levels["box:%d" % local_i] = lv
+			_rendered_tile_levels["box:%d" % (current_box_page * SLOTS_PER_BOX + local_i)] = lv
 
 			var spr := TextureRect.new()
 			spr.set_anchors_preset(Control.PRESET_FULL_RECT)
 			spr.offset_left = 3.0
 			spr.offset_right = -3.0
-			spr.offset_top = 1.0
+			spr.offset_top = 0.0
 			spr.offset_bottom = -2.0
 			spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 			spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -825,27 +2192,36 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 			if GameState != null and GameState.is_legendary_species(cell_sp_id) and not GameState.is_species_caught(cell_sp_id):
 				spr.material = null
 				spr.modulate = Color(0.02, 0.03, 0.05, 0.96)
+			if is_held_src:
+				spr.modulate.a = 0.32
 			cell.add_child(spr)
 
 			var lv_lbl := Label.new()
-			lv_lbl.text = "Lv.%d" % lv
+			lv_lbl.text = "EGG" if bool(mon.get("is_egg", false)) else ("Lv.%d" % lv)
 			lv_lbl.position = Vector2(2.0, 14.0)
 			lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lv_lbl.set_meta("creature_level", lv)
 			_style_tile_label(lv_lbl, 4, Color("#FFE69A"))
 			cell.add_child(lv_lbl)
 
-			var cell_ball_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
-			var b_ico := TextureRect.new()
-			b_ico.name = "BoxCellBallIcon"
-			b_ico.texture = PokeBallDatabase.get_ball_icon(cell_ball_id, 16, false)
-			b_ico.position = Vector2(24.0, 14.0)
-			b_ico.custom_minimum_size = Vector2(7.0, 7.0)
-			b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-			b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-			b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-			b_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			cell.add_child(b_ico)
+			if not str(mon.get("held_item", "")).strip_edges().is_empty():
+				var h_pip := _HeldItemPip.new()
+				h_pip.position = Vector2(26.0, 15.0)
+				h_pip.size = Vector2(6.0, 6.0)
+				h_pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell.add_child(h_pip)
+			else:
+				var cell_ball_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
+				var b_ico := TextureRect.new()
+				b_ico.name = "BoxCellBallIcon"
+				b_ico.texture = PokeBallDatabase.get_ball_icon(cell_ball_id, 16, false)
+				b_ico.position = Vector2(25.0, 14.0)
+				b_ico.custom_minimum_size = Vector2(7.0, 7.0)
+				b_ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				b_ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+				b_ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				b_ico.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				cell.add_child(b_ico)
 
 			if bool(mon.get("is_fused", false)):
 				var ftag := Label.new()
@@ -860,7 +2236,7 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 			if bool(mon.get("is_shiny", false)):
 				var star := TextureRect.new()
 				star.texture = PaleodexNewEntryUI._make_gold_star_icon()
-				star.position = Vector2(24.0, 1.0)
+				star.position = Vector2(25.0, 1.0)
 				star.custom_minimum_size = Vector2(6.0, 6.0)
 				star.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
 				star.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -870,8 +2246,14 @@ func _refresh_matrix_grid(wp: Dictionary) -> void:
 
 func _refresh_quick_inspect() -> void:
 	var mon := _get_member_at(_sel_zone, _sel_index)
+	if mon.is_empty() and bool(_held_single.get("active", false)):
+		mon = _held_single.get("mon", {}) as Dictionary
+
 	for ch in _insp_types_hb.get_children():
 		_insp_types_hb.remove_child(ch)
+		ch.queue_free()
+	for ch in _insp_markings_hb.get_children():
+		_insp_markings_hb.remove_child(ch)
 		ch.queue_free()
 
 	if mon.is_empty():
@@ -879,16 +2261,24 @@ func _refresh_quick_inspect() -> void:
 		_insp_sprite.texture = null
 		if is_instance_valid(_insp_ball_icon):
 			_insp_ball_icon.visible = false
-		_insp_name_lbl.text = "EMPTY CELL"
+		if is_instance_valid(_insp_shiny_icon):
+			_insp_shiny_icon.visible = false
+		_insp_name_lbl.text = "EMPTY SLOT"
+		_insp_gender_lbl.text = ""
+		var empty_g_ico := _root_ctrl.find_child("InspectorGenderIcon", true, false) as TextureRect
+		if is_instance_valid(empty_g_ico):
+			empty_g_ico.visible = false
 		_insp_lv_lbl.text = ""
-		_insp_nature_lbl.text = "Select a creature"
-		_insp_held_lbl.text = "Held: --"
+		_insp_ability_lbl.text = "Ability: --"
+		_insp_nature_lbl.text = "Nature: --"
+		_insp_held_lbl.text = "Item: None"
 		for sr in _insp_stat_rows:
 			(sr["bar"] as ProgressBar).value = 0.0
 			(sr["val"] as Label).text = "--"
-		_act_primary_btn.text = "DEPOSIT" if _sel_zone == "party" else "WITHDRAW"
-		_act_primary_btn.disabled = true
-		_act_swap_btn.disabled = true
+		_act_primary_btn.text = "DROP" if is_holding_creature() else ("DEPOSIT" if _sel_zone == "party" else "WITHDRAW")
+		_act_primary_btn.disabled = not is_holding_creature()
+		_act_swap_btn.text = "CANCEL" if is_holding_creature() else "MOVE"
+		_act_swap_btn.disabled = not is_holding_creature()
 		_act_summary_btn.disabled = true
 		return
 
@@ -901,46 +2291,70 @@ func _refresh_quick_inspect() -> void:
 	else:
 		_insp_sprite.modulate = Color.WHITE
 		SpriteIdleAnimator.apply_to_canvas_item(_insp_sprite, mon)
+
+	if is_instance_valid(_insp_shiny_icon):
+		_insp_shiny_icon.visible = bool(mon.get("is_shiny", false)) and not insp_sil
 	if is_instance_valid(_insp_ball_icon):
 		_insp_ball_icon.visible = true
 		var mb_id := PokeBallDatabase.normalize_ball_id(str(mon.get("caught_ball_id", "")))
 		_insp_ball_icon.texture = PokeBallDatabase.get_ball_icon(mb_id, 16, false)
 		_insp_ball_icon.tooltip_text = PokeBallDatabase.get_display_name(mb_id)
 		_insp_ball_icon.set_meta("caught_ball_id", mb_id)
-	var sp_id := str(mon.get("species_id", "kindlony")).strip_edges().to_lower()
-	var d_name := str(mon.get("display_name", sp_id.capitalize())).to_upper()
+
+	var d_name := str(mon.get("display_name", insp_sp_id.capitalize())).to_upper()
 	var lv := resolve_creature_level(mon)
 	_inspected_level = lv
-	_insp_name_lbl.text = d_name.left(11)
-	_insp_lv_lbl.text = "Lv.%d" % lv
+	_insp_name_lbl.text = d_name.left(10)
+	_insp_lv_lbl.text = "EGG" if bool(mon.get("is_egg", false)) else ("Lv.%d" % lv)
 
-	# Colored Type pills + Fusion Variant badge (BADASS / REF)
+	# Authentic Pixel-Art Pokemon Gender Icon (Cyan Mars / Rose Venus, zero Unicode box fallback!)
+	var g_str := str(mon.get("gender", "")).strip_edges().to_lower()
+	var g_ico := _root_ctrl.find_child("InspectorGenderIcon", true, false) as TextureRect
+	if is_instance_valid(g_ico):
+		if g_str == "male" or g_str == "m":
+			g_ico.texture = _get_gender_icon_tex(true)
+			g_ico.visible = true
+		elif g_str == "female" or g_str == "f":
+			g_ico.texture = _get_gender_icon_tex(false)
+			g_ico.visible = true
+		else:
+			g_ico.visible = false
+
+	# Type Pills
 	var types := OverworldPauseMenu._resolve_member_types(mon)
 	for t_s in types:
 		var tu := str(t_s).to_upper()
-		var bg: Color = TYPE_COLORS.get(tu, Color("#6A6860")) as Color
 		var tp := PanelContainer.new()
 		tp.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		tp.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 2.0, 6.0, 2.0))
+		tp.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 3.0, 1.0, 3.0, 1.0))
 		var tl := Label.new()
-		tl.text = tu
-		tl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		tl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_style_label(tl, 5, Color("#FFFDF6"))
-		tl.add_theme_constant_override("outline_size", 0)
+		tl.text = tu.left(8)
+		_style_label(tl, 4, Color("#FFFDF6"))
 		tp.add_child(tl)
 		_insp_types_hb.add_child(tp)
 	var fus_pill := MesozoicUIStyle.make_fusion_variant_badge(mon, pixel_font, true)
 	if fus_pill != null:
 		_insp_types_hb.add_child(fus_pill)
 
-	var nat_str := GameState.get_nature_summary(str(mon.get("nature", "hardy")))
-	_insp_nature_lbl.text = nat_str
-	var held_id := str(mon.get("held_item", "")).strip_edges()
-	_insp_held_lbl.text = "Relic: %s" % (held_id.replace("_", " ").capitalize() if not held_id.is_empty() else "None")
+	# 6 Iconic Pokemon Markings (● ▲ ■ ♥ ★ ◆)
+	var mark_mask := int(mon.get("pc_markings", 0)) & 63
+	for mi in range(6):
+		var ml := Label.new()
+		ml.text = MARKING_GLYPHS[mi]
+		var lit := (mark_mask & (1 << mi)) != 0
+		_style_label(ml, 4, MARKING_COLORS[mi] if lit else Color(0.32, 0.34, 0.40, 0.72))
+		_insp_markings_hb.add_child(ml)
 
-	# Populate 6 stats (falling back cleanly to base species stats if needed)
-	var sd: Dictionary = GameState.get_species_data(sp_id)
+	# Ability, Nature & Held Item
+	var abil := str(mon.get("ability", "")).strip_edges().replace("_", " ").capitalize()
+	if abil.is_empty():
+		abil = "Primal Instinct"
+	_insp_ability_lbl.text = "Ability: %s" % abil
+	_insp_nature_lbl.text = GameState.get_nature_summary(str(mon.get("nature", "hardy")))
+	var held_id := str(mon.get("held_item", "")).strip_edges()
+	_insp_held_lbl.text = "Item: %s" % (held_id.replace("_", " ").capitalize() if not held_id.is_empty() else "None")
+
+	var sd: Dictionary = GameState.get_species_data(insp_sp_id)
 	var stat_map := {
 		"max_hp": int(mon.get("max_hp", sd.get("hp", 45))),
 		"atk": int(mon.get("atk", mon.get("attack", sd.get("atk", 45)))),
@@ -955,32 +2369,79 @@ func _refresh_quick_inspect() -> void:
 		(sr["bar"] as ProgressBar).value = clampf(float(v), 0.0, 140.0)
 		(sr["val"] as Label).text = str(v)
 
-	# 1-button contextual Deposit / Withdraw + Swap + Summary
-	if _sel_zone == "party":
-		_act_primary_btn.text = "DEPOSIT"
-		_act_primary_btn.disabled = GameState.party.size() <= 1
+	if is_holding_creature():
+		var hovered_empty := _get_member_at(_sel_zone, _sel_index).is_empty()
+		_act_primary_btn.text = "DROP" if hovered_empty else "SWAP"
+		_act_primary_btn.disabled = false
+		_act_swap_btn.text = "CANCEL"
+		_act_swap_btn.disabled = false
+		_act_summary_btn.disabled = true
 	else:
-		_act_primary_btn.text = "WITHDRAW"
-		_act_primary_btn.disabled = GameState.party.size() >= GameState.MAX_PARTY_SIZE
-
-	var swap_active := (_swap_arm_zone == _sel_zone and _swap_arm_index == _sel_index)
-	_act_swap_btn.text = "ARMED" if swap_active else "SWAP"
-	_act_swap_btn.disabled = GameState.storage_box.is_empty() or GameState.party.is_empty()
-	_act_summary_btn.disabled = false
+		if _sel_zone == "party":
+			_act_primary_btn.text = "DEPOSIT"
+			_act_primary_btn.disabled = GameState.party.size() <= 1
+		else:
+			_act_primary_btn.text = "WITHDRAW"
+			_act_primary_btn.disabled = GameState.party.size() >= GameState.MAX_PARTY_SIZE
+		_act_swap_btn.text = "MOVE"
+		_act_swap_btn.disabled = false
+		_act_summary_btn.disabled = false
 
 
 func _refresh_status_hint() -> void:
 	if not is_instance_valid(_status_lbl):
 		return
-	if not _swap_arm_zone.is_empty():
-		var armed := _get_member_at(_swap_arm_zone, _swap_arm_index)
-		var aname := str(armed.get("display_name", "CREATURE")).to_upper()
-		var target_side := "CONTAINMENT MATRIX" if _swap_arm_zone == "party" else "ACTIVE PARTY"
-		_status_lbl.text = "SWAP ARMED: %s -> Click any %s slot to trade 1-for-1! [ESC] Cancel" % [aname, target_side]
+	if not _status_flash_msg.is_empty():
+		_status_lbl.text = _status_flash_msg
+		_status_lbl.add_theme_color_override("font_color", Color("#7BFFAE"))
+		return
+	if bool(_held_single.get("active", false)):
+		var hm: Dictionary = _held_single.get("mon", {}) as Dictionary
+		_status_lbl.text = "CARRYING %s -> [E]/Click to Place/Swap  [Q]/[B] Switch Box  [ESC]/R-Click Cancel" % str(hm.get("display_name", "CREATURE")).to_upper().left(10)
 		_status_lbl.add_theme_color_override("font_color", Color("#6CE6FF"))
+	elif not _multi_held_items.is_empty():
+		_status_lbl.text = "CARRYING %d CREATURES -> [E]/Click Open Area to Drop  [B] Jump Box  [ESC] Cancel" % _multi_held_items.size()
+		_status_lbl.add_theme_color_override("font_color", Color("#8CF0B8"))
+	elif _multi_anchor.x >= 0:
+		_status_lbl.text = "MULTI-SELECT: Move [WASD] to expand box, press [E] to lift group! [ESC] Cancel"
+		_status_lbl.add_theme_color_override("font_color", Color("#8CF0B8"))
 	else:
-		_status_lbl.text = "[WASD] Move  [E/ENTER] Deposit/Withdraw  [X] Swap  [Q/R] Box/Theme  [ESC] Close"
+		_status_lbl.text = "[WASD]/Mouse Move  [E]/Drag Pick & Drop  [TAB] Hand Mode  [B] Box List  [O] Box Menu  [ESC] Close"
 		_status_lbl.add_theme_color_override("font_color", Color("#F2CA78"))
+
+
+func _sync_hand_cursor_visual() -> void:
+	if not is_instance_valid(_hand_cursor):
+		return
+	_hand_cursor.visible = not is_instance_valid(_sub_overlay)
+	if not _hand_cursor.visible:
+		return
+	_hand_cursor.hand_mode = int(hand_mode)
+	_hand_cursor.is_holding = is_holding_creature()
+
+	var held_mon: Dictionary = {}
+	var held_cnt := 0
+	if bool(_held_single.get("active", false)):
+		held_mon = _held_single.get("mon", {}) as Dictionary
+		held_cnt = 1
+	elif not _multi_held_items.is_empty():
+		held_mon = _multi_held_items[0].get("mon", {}) as Dictionary
+		held_cnt = _multi_held_items.size()
+	_hand_cursor.set_held_creature(held_mon, held_cnt)
+
+	var target_pos := Vector2(120.0, 120.0)
+	if _using_mouse_cursor and is_holding_creature():
+		target_pos = _mouse_pos_local
+	else:
+		var anchor_btn: Button = null
+		if _sel_zone == "party" and _sel_index >= 0 and _sel_index < _party_slot_btns.size():
+			anchor_btn = _party_slot_btns[_sel_index]
+		elif _sel_zone == "box" and _sel_index >= 0 and _sel_index < _box_cell_btns.size():
+			anchor_btn = _box_cell_btns[_sel_index]
+		if is_instance_valid(anchor_btn):
+			var r := anchor_btn.get_global_rect()
+			target_pos = Vector2(r.position.x + r.size.x * 0.5, r.position.y + 3.0)
+	_hand_cursor.cursor_pos = target_pos
 
 
 func _style_label(lbl: Label, font_size: int, color: Color) -> void:
@@ -1016,6 +2477,53 @@ func _make_btn(label_txt: String, bg: Color, border: Color, min_w: float = 36.0)
 	return btn
 
 
+static var _gender_male_tex: ImageTexture = null
+static var _gender_female_tex: ImageTexture = null
+
+
+static func _get_gender_icon_tex(is_male: bool) -> ImageTexture:
+	if is_male and _gender_male_tex != null:
+		return _gender_male_tex
+	if not is_male and _gender_female_tex != null:
+		return _gender_female_tex
+	var img := Image.create(7, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	var col := Color("#5CE6FF") if is_male else Color("#FF7AB8")
+	var rows: Array[String] = []
+	if is_male:
+		rows = [
+			"0000111",
+			"0000011",
+			"0111101",
+			"1000100",
+			"1000100",
+			"1000100",
+			"0111000",
+			"0000000",
+		]
+	else:
+		rows = [
+			"0011100",
+			"0100010",
+			"0100010",
+			"0100010",
+			"0011100",
+			"0001000",
+			"0111110",
+			"0001000",
+		]
+	for y in range(rows.size()):
+		for x in range(7):
+			if rows[y][x] == "1":
+				img.set_pixel(x, y, col)
+	var tex := ImageTexture.create_from_image(img)
+	if is_male:
+		_gender_male_tex = tex
+	else:
+		_gender_female_tex = tex
+	return tex
+
+
 func _make_sb(bg: Color, border: Color, _bw: int, _rad: int, pad_h: int, pad_v: int) -> StyleBoxTexture:
 	var stem := "plaque_slate_row"
 	if border.r > 0.85 and border.g > 0.65 and border.b < 0.45:
@@ -1027,72 +2535,246 @@ func _make_sb(bg: Color, border: Color, _bw: int, _rad: int, pad_h: int, pad_v: 
 	return MesozoicUIStyle.load_paleo_tech_stylebox(stem, float(maxi(2, pad_h)), float(maxi(1, pad_v)), float(maxi(2, pad_h)), float(maxi(1, pad_v)))
 
 
-class _MatrixBasaltChassis extends Control:
-	## Weathered carved basalt-stone outer chassis with hammered amber-gold trim & 4 raw-amber corner crystals!
-	func _draw() -> void:
-		var r := Rect2(Vector2.ZERO, size)
-		draw_rect(r, Color("#15161E"))
-		draw_rect(r.grow(-2.0), Color("#1D1E28"))
-		# Subtle carved basalt masonry joints along top & bottom edges
-		for bx in range(20, int(size.x) - 16, 28):
-			draw_line(Vector2(float(bx), 2.0), Vector2(float(bx), 6.0), Color("#0E0F15"), 1.0)
-			draw_line(Vector2(float(bx), size.y - 6.0), Vector2(float(bx), size.y - 2.0), Color("#0E0F15"), 1.0)
-		draw_rect(r, Color("#C89B4B"), false, 2.0)
-		draw_rect(r.grow(-3.0), Color(0.84, 0.64, 0.28, 0.36), false, 1.0)
-		# Header band recessed bronze strip
-		draw_rect(Rect2(6.0, 4.0, size.x - 12.0, 18.0), Color(0.15, 0.11, 0.07, 0.94))
-		draw_line(Vector2(6.0, 22.0), Vector2(size.x - 6.0, 22.0), Color("#C89B4B"), 1.0)
-		# 4 Glowing raw-amber corner crystals
-		for c in [Vector2(5.0, 5.0), Vector2(size.x - 5.0, 5.0), Vector2(5.0, size.y - 5.0), Vector2(size.x - 5.0, size.y - 5.0)]:
-			draw_rect(Rect2(c - Vector2(4.0, 4.0), Vector2(8.0, 8.0)), Color("#18151B"))
-			var pts := PackedVector2Array([
-				c + Vector2(0.0, -3.5), c + Vector2(3.5, 0.0),
-				c + Vector2(0.0, 3.5), c + Vector2(-3.5, 0.0),
-			])
-			draw_colored_polygon(pts, Color("#E89624"))
-			draw_rect(Rect2(c - Vector2(1.0, 1.5), Vector2(2.0, 2.0)), Color("#FFF2AA"))
-
+# ==============================================================================
+# CUSTOM PIXEL-ART VISUALS (8 SCENIC WALLPAPERS, OPEN SLOT RINGS, POKEMON HAND CURSOR)
+# ==============================================================================
 
 class _ContainmentWallpaperCanvas extends Control:
 	var wallpaper: Dictionary = {}
 
 	func _draw() -> void:
-		var bg_top: Color = wallpaper.get("bg_top", Color("#1D1A22")) as Color
-		var bg_bot: Color = wallpaper.get("bg_bot", Color("#2A1D1B")) as Color
-		var g_col: Color = wallpaper.get("grid_col", Color(0.84, 0.56, 0.24, 0.22)) as Color
+		var bg_top: Color = wallpaper.get("bg_top", Color("#2A181C")) as Color
+		var bg_bot: Color = wallpaper.get("bg_bot", Color("#462018")) as Color
+		var g_col: Color = wallpaper.get("grid_col", Color(0.96, 0.56, 0.24, 0.36)) as Color
 		var wid: String = str(wallpaper.get("id", "volcanic_basalt"))
-		# Smooth horizontal-banded gradient backdrop
-		var bands := 8
+		# Stepped pixel-art sky-to-ground gradient
+		var bands := 10
 		var bh := size.y / float(bands)
 		for bi in range(bands):
 			var c := bg_top.lerp(bg_bot, float(bi) / float(bands - 1))
 			draw_rect(Rect2(0.0, float(bi) * bh, size.x, bh + 1.0), c)
-		# Thematic prehistoric geometric motif per box wallpaper!
-		if wid == "volcanic_basalt":
-			for i in range(0, int(size.x) + 40, 24):
-				draw_line(Vector2(float(i), 0.0), Vector2(float(i) - 24.0, size.y), g_col, 1.0)
-			draw_line(Vector2(0.0, size.y * 0.72), Vector2(size.x, size.y * 0.60), Color(0.95, 0.45, 0.16, 0.24), 2.0)
-		elif wid == "cycad_canopy":
-			for y in range(12, int(size.y), 22):
-				for x in range(12, int(size.x), 28):
-					draw_line(Vector2(float(x) - 6.0, float(y) + 4.0), Vector2(float(x), float(y) - 4.0), g_col, 1.2)
-					draw_line(Vector2(float(x), float(y) - 4.0), Vector2(float(x) + 6.0, float(y) + 4.0), g_col, 1.2)
-		elif wid == "tidal_reef":
-			for wy in range(14, int(size.y), 18):
-				var pts := PackedVector2Array()
-				for wx in range(0, int(size.x) + 12, 12):
-					pts.append(Vector2(float(wx), float(wy) + sin(float(wx) * 0.08 + float(wy)) * 3.0))
-				draw_polyline(pts, g_col, 1.2)
+
+		match wid:
+			"volcanic_basalt":
+				# Layered volcanic ridge silhouettes + glowing magma river
+				var ridge := PackedVector2Array([
+					Vector2(0, size.y), Vector2(0, size.y * 0.56), Vector2(38, size.y * 0.34),
+					Vector2(76, size.y * 0.52), Vector2(124, size.y * 0.24), Vector2(174, size.y * 0.48),
+					Vector2(size.x, size.y * 0.36), Vector2(size.x, size.y),
+				])
+				draw_colored_polygon(ridge, Color(0.16, 0.08, 0.09, 0.52))
+				draw_line(Vector2(0.0, size.y * 0.78), Vector2(size.x, size.y * 0.68), Color(1.0, 0.52, 0.16, 0.42), 2.0)
+				for x in range(18, int(size.x), 34):
+					draw_rect(Rect2(float(x), float((x * 13) % int(size.y * 0.5)), 2.0, 2.0), Color(1.0, 0.78, 0.36, 0.55))
+			"cycad_canopy":
+				# Sunlit prehistoric fern silhouettes & canopy light shafts
+				for sx in [28.0, 108.0, 178.0]:
+					var shaft := PackedVector2Array([Vector2(sx, 0), Vector2(sx + 18, 0), Vector2(sx - 12, size.y), Vector2(sx - 30, size.y)])
+					draw_colored_polygon(shaft, Color(0.84, 1.0, 0.62, 0.08))
+				for y in range(16, int(size.y), 24):
+					for x in range(14, int(size.x), 28):
+						draw_line(Vector2(float(x) - 7.0, float(y) + 4.0), Vector2(float(x), float(y) - 4.0), g_col, 1.3)
+						draw_line(Vector2(float(x), float(y) - 4.0), Vector2(float(x) + 7.0, float(y) + 4.0), g_col, 1.3)
+			"tidal_reef":
+				# Sunlit ocean ripples & coral arch
+				draw_circle(Vector2(size.x * 0.82, 22.0), 12.0, Color(0.95, 0.96, 0.74, 0.22))
+				for wy in range(18, int(size.y), 16):
+					var pts := PackedVector2Array()
+					for wx in range(0, int(size.x) + 12, 10):
+						pts.append(Vector2(float(wx), float(wy) + sin(float(wx) * 0.09 + float(wy)) * 2.5))
+					draw_polyline(pts, g_col, 1.2)
+			"amber_cavern":
+				# Glowing amber crystal hex lattice + warm ceiling stalactites
+				for cx in range(14, int(size.x), 30):
+					var tri := PackedVector2Array([Vector2(float(cx) - 8, 0), Vector2(float(cx) + 8, 0), Vector2(float(cx), 14.0 + float(cx % 10))])
+					draw_colored_polygon(tri, Color(1.0, 0.72, 0.22, 0.16))
+				for y in range(18, int(size.y), 22):
+					for x in range(16, int(size.x), 26):
+						draw_arc(Vector2(float(x), float(y)), 7.5, 0.0, TAU, 6, g_col, 1.1)
+			"obsidian_night":
+				# Starfield + crescent moon + monolith horizon
+				draw_circle(Vector2(size.x - 32.0, 22.0), 10.0, Color(0.95, 0.94, 0.80, 0.36))
+				draw_circle(Vector2(size.x - 28.0, 20.0), 9.0, bg_top)
+				for si in range(26):
+					var sx := float((si * 37 + 11) % int(maxf(1.0, size.x - 8.0))) + 4.0
+					var sy := float((si * 23 + 7) % int(maxf(1.0, size.y * 0.65))) + 4.0
+					draw_rect(Rect2(sx, sy, 2.0 if si % 3 == 0 else 1.0, 2.0 if si % 3 == 0 else 1.0), Color(0.92, 0.94, 1.0, 0.55))
+			"glacier_spire":
+				# Aurora ribbons + crisp ice peaks
+				var aur := PackedVector2Array()
+				for wx in range(0, int(size.x) + 8, 12):
+					aur.append(Vector2(float(wx), 24.0 + sin(float(wx) * 0.06) * 8.0))
+				draw_polyline(aur, Color(0.46, 0.98, 0.84, 0.36), 4.0)
+				var peaks := PackedVector2Array([
+					Vector2(0, size.y), Vector2(28, size.y * 0.48), Vector2(68, size.y * 0.68),
+					Vector2(118, size.y * 0.36), Vector2(168, size.y * 0.62), Vector2(size.x, size.y * 0.44), Vector2(size.x, size.y),
+				])
+				draw_colored_polygon(peaks, Color(0.76, 0.94, 1.0, 0.14))
+			"solar_ziggurat":
+				# Stepped temple silhouette + golden radial sunbeams
+				var sc := Vector2(size.x * 0.5, 18.0)
+				draw_circle(sc, 16.0, Color(1.0, 0.90, 0.46, 0.28))
+				for ray_i in range(7):
+					var ang := PI * 0.15 + float(ray_i) * (PI * 0.70 / 6.0)
+					draw_line(sc, sc + Vector2(cos(ang), sin(ang)) * 110.0, Color(1.0, 0.88, 0.46, 0.14), 2.0)
+				draw_rect(Rect2(size.x * 0.25, size.y * 0.72, size.x * 0.50, size.y * 0.28), Color(0.28, 0.18, 0.08, 0.38))
+				draw_rect(Rect2(size.x * 0.35, size.y * 0.58, size.x * 0.30, size.y * 0.14), Color(0.28, 0.18, 0.08, 0.38))
+			_:
+				# Chrono Rift cosmic nebula & prism rings
+				var cc := size * 0.5
+				draw_arc(cc, 46.0, 0.0, TAU, 24, Color(0.46, 0.90, 1.0, 0.24), 1.4)
+				draw_arc(cc, 28.0, 0.0, TAU, 18, Color(0.88, 0.46, 1.0, 0.30), 1.2)
+				for si in range(20):
+					var sx := float((si * 43 + 9) % int(maxf(1.0, size.x - 8.0))) + 4.0
+					var sy := float((si * 29 + 5) % int(maxf(1.0, size.y - 8.0))) + 4.0
+					draw_rect(Rect2(sx, sy, 2.0, 2.0), Color(0.76, 0.94, 1.0, 0.42))
+
+
+class _BoxCellVisual extends Control:
+	var has_mon: bool = false
+	var is_selected: bool = false
+	var is_held_source: bool = false
+	var in_multi_rect: bool = false
+	var accent_col: Color = Color("#FFB84D")
+	var hand_mode: int = 0
+
+	func _draw() -> void:
+		var r := Rect2(Vector2.ZERO, size)
+		# Translucent minimal slot tile so the scenic wallpaper shines cleanly through!
+		if in_multi_rect:
+			draw_rect(r.grow(-0.5), Color(0.24, 0.78, 0.48, 0.28))
+			draw_rect(r.grow(-0.5), Color("#8CF0B8"), false, 1.5)
+		elif is_held_source:
+			draw_rect(r.grow(-0.5), Color(0.22, 0.72, 0.96, 0.24))
+			draw_rect(r.grow(-0.5), Color("#5CE6FF"), false, 1.5)
+		elif is_selected:
+			var sel_col := Color("#FF8878") if hand_mode == 1 else (Color("#7BFFAE") if hand_mode == 2 else Color("#FFE278"))
+			draw_rect(r.grow(-0.5), Color(sel_col.r, sel_col.g, sel_col.b, 0.20))
+			draw_rect(r.grow(-0.5), sel_col, false, 1.5)
 		else:
-			# Amber Cavern hexagonal amber matrix shimmer
-			for y in range(10, int(size.y), 20):
-				for x in range(10, int(size.x), 24):
-					var c := Vector2(float(x), float(y))
-					draw_arc(c, 7.0, 0.0, TAU, 6, g_col, 1.0)
+			# Subtle ground plate + tiny corner dots (clean Pokemon PC look!)
+			draw_rect(r.grow(-1.0), Color(0.05, 0.06, 0.09, 0.18 if has_mon else 0.12))
+			var tick := Color(accent_col.r, accent_col.g, accent_col.b, 0.34 if has_mon else 0.22)
+			draw_rect(Rect2(1.0, 1.0, 2.0, 1.0), tick)
+			draw_rect(Rect2(size.x - 3.0, 1.0, 2.0, 1.0), tick)
+			draw_rect(Rect2(1.0, size.y - 2.0, 2.0, 1.0), tick)
+			draw_rect(Rect2(size.x - 3.0, size.y - 2.0, 2.0, 1.0), tick)
+
+		# Subtle grounded shadow oval under each sprite on the scenic wallpaper!
+		if has_mon:
+			var sc := Vector2(size.x * 0.5, size.y - 5.0)
+			var pts := PackedVector2Array()
+			for i in range(14):
+				var a := float(i) * TAU / 14.0
+				pts.append(sc + Vector2(cos(a) * 9.5, sin(a) * 2.6))
+			draw_colored_polygon(pts, Color(0.03, 0.03, 0.05, 0.42))
+
+
+class _PokemonHandCursor extends Control:
+	## Iconic pixel-art gloved Pokemon PC Hand Cursor (Red = Menu, Blue = Quick Move, Green = Multi)
+	## that floats above the focused slot and visibly carries the picked-up creature sprite (including Shinies & Fusions!).
+	var cursor_pos: Vector2 = Vector2.ZERO
+	var hand_mode: int = 0
+	var is_holding: bool = false
+	var held_count: int = 0
+	var anim_t: float = 0.0
+	var _held_spr: TextureRect = null
+	var _held_key: String = ""
+
+	func _ready() -> void:
+		_held_spr = TextureRect.new()
+		_held_spr.name = "HeldCreatureSprite"
+		_held_spr.size = Vector2(24.0, 24.0)
+		_held_spr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_held_spr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		_held_spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_held_spr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_held_spr.visible = false
+		add_child(_held_spr)
+
+	func set_held_creature(mon: Dictionary, count: int) -> void:
+		held_count = count
+		if not is_instance_valid(_held_spr):
+			return
+		if mon.is_empty() or count <= 0:
+			_held_spr.visible = false
+			_held_key = ""
+			return
+		var key := "%s|%s|%s|%s" % [str(mon.get("uid", "")), str(mon.get("species_id", "")), str(mon.get("is_shiny", false)), str(mon.get("is_fused", false))]
+		if key != _held_key:
+			_held_key = key
+			FusionSpriteBuilder.apply_creature_icon(_held_spr, mon)
+		_held_spr.visible = true
+
+	func _draw() -> void:
+		var bob := sin(anim_t * 6.5) * 1.6
+		var cuff_col := Color("#3E98F2") # Blue = Quick Move
+		if hand_mode == 1:
+			cuff_col = Color("#E84848") # Red = Menu
+		elif hand_mode == 2:
+			cuff_col = Color("#3EC868") # Green = Multi-Select
+
+		# When holding a creature, draw its floating drop shadow & position lifted sprite directly under the hand!
+		if is_holding and is_instance_valid(_held_spr) and _held_spr.visible:
+			var drop_c := cursor_pos + Vector2(0.0, 14.0)
+			var pts := PackedVector2Array()
+			for i in range(14):
+				var a := float(i) * TAU / 14.0
+				pts.append(drop_c + Vector2(cos(a) * 9.0, sin(a) * 2.8))
+			draw_colored_polygon(pts, Color(0.02, 0.02, 0.05, 0.52))
+			_held_spr.position = cursor_pos + Vector2(-12.0, -7.0 + bob * 0.5)
+			if held_count > 1:
+				draw_rect(Rect2(cursor_pos + Vector2(6.0, 8.0), Vector2(12.0, 8.0)), Color(0.08, 0.14, 0.10, 0.94))
+				draw_rect(Rect2(cursor_pos + Vector2(6.0, 8.0), Vector2(12.0, 8.0)), Color("#7BFFAE"), false, 1.0)
+
+		# Pixel-art gloved hand hovering cleanly above the target / held sprite
+		var hx := roundf(cursor_pos.x)
+		var hy := roundf(cursor_pos.y - (13.0 if is_holding else 7.0) + bob)
+		var ink := Color("#101218")
+		var glove := Color("#FFFDF4")
+		var shade := Color("#D4D8E4")
+
+		# Colored wrist cuff (Blue / Red / Green)
+		draw_rect(Rect2(hx - 4.0, hy - 5.0, 8.0, 3.0), ink)
+		draw_rect(Rect2(hx - 3.0, hy - 4.0, 6.0, 2.0), cuff_col)
+
+		if is_holding:
+			# Closed gripping fist pinching the creature!
+			draw_rect(Rect2(hx - 5.0, hy - 2.0, 10.0, 7.0), ink)
+			draw_rect(Rect2(hx - 4.0, hy - 1.0, 8.0, 5.0), glove)
+			draw_rect(Rect2(hx - 4.0, hy + 2.0, 8.0, 2.0), shade)
+			draw_line(Vector2(hx - 1.0, hy), Vector2(hx - 1.0, hy + 3.0), ink, 1.0)
+			draw_line(Vector2(hx + 2.0, hy), Vector2(hx + 2.0, hy + 3.0), ink, 1.0)
+		else:
+			# Classic pointing downward Pokemon glove cursor!
+			draw_rect(Rect2(hx - 4.0, hy - 2.0, 8.0, 5.0), ink)
+			draw_rect(Rect2(hx - 3.0, hy - 1.0, 6.0, 3.0), glove)
+			# Pointing index finger tip
+			draw_rect(Rect2(hx - 2.0, hy + 2.0, 4.0, 4.0), ink)
+			draw_rect(Rect2(hx - 1.0, hy + 2.0, 2.0, 3.0), glove)
+			draw_rect(Rect2(hx - 1.0, hy + 4.0, 2.0, 1.0), shade)
+
+
+class _MiniSlotHpBar extends Control:
+	var ratio: float = 1.0
+
+	func _draw() -> void:
+		draw_rect(Rect2(Vector2.ZERO, size), Color(0.06, 0.07, 0.10, 0.92))
+		var col := Color("#54E878") if ratio > 0.50 else (Color("#FFD24C") if ratio > 0.22 else Color("#F2524C"))
+		var w := clampf(size.x * ratio, 0.0, size.x)
+		if w > 0.0:
+			draw_rect(Rect2(0.0, 0.0, w, size.y), col)
+
+
+class _HeldItemPip extends Control:
+	## Crisp 6x6 pixel-art golden held-item pouch icon matching Pokemon PC's held-item indicator!
+	func _draw() -> void:
+		draw_rect(Rect2(0.0, 1.0, 6.0, 5.0), Color("#100E0C"))
+		draw_rect(Rect2(1.0, 2.0, 4.0, 3.0), Color("#FFB838"))
+		draw_rect(Rect2(2.0, 0.0, 2.0, 2.0), Color("#FFE888"))
 
 
 class _CellSpotlightBackdrop extends Control:
-	## Soft warm radial backlight inside selected/armed AmberBox cells so dark sprites pop cleanly!
 	var accent_color: Color = Color("#FFD26A")
 
 	func _draw() -> void:
@@ -1103,47 +2785,24 @@ class _CellSpotlightBackdrop extends Control:
 
 
 class _MiniHoloScannerBg extends Control:
-	## Warm Amber-Gold Radial Spotlight + Recessed Stone Pedestal Ring matching PaleodexNewEntryUI
-	## so dark-carapace sprites (Trilobug, Tricerock, Ankylith) pop crisply against the basalt grid!
 	func _draw() -> void:
 		var r := Rect2(Vector2.ZERO, size)
-		# Deep warm amber-obsidian backdrop glass
 		draw_rect(r, Color("#18130E"))
-
-		# Subtle holographic amber grid lines
 		var gc := Color(0.94, 0.70, 0.28, 0.13)
 		for x in range(10, int(size.x), 11):
 			draw_line(Vector2(float(x), 1.0), Vector2(float(x), size.y - 1.0), gc, 1.0)
 		for y in range(9, int(size.y), 11):
 			draw_line(Vector2(1.0, float(y)), Vector2(size.x - 1.0, float(y)), gc, 1.0)
-
-		# Layered warm amber-gold radial spotlight centered behind the creature silhouette
 		var spot_c := Vector2(size.x * 0.5, size.y * 0.44)
-		draw_circle(spot_c, 38.0, Color(0.96, 0.66, 0.20, 0.08))
-		draw_circle(spot_c, 29.0, Color(1.00, 0.76, 0.28, 0.11))
-		draw_circle(spot_c, 21.0, Color(1.00, 0.84, 0.42, 0.14))
-		draw_circle(spot_c, 13.5, Color(1.00, 0.92, 0.64, 0.16))
-
-		# Recessed carved-stone pedestal & luminous amber ring beneath the creature's feet
-		var ped_c := Vector2(size.x * 0.5, size.y - 8.5)
-		# Subtle upward holographic pedestal light cone behind dark silhouettes
-		var beam := PackedVector2Array([
-			ped_c + Vector2(-21.0, -1.5),
-			ped_c + Vector2(21.0, -1.5),
-			ped_c + Vector2(27.0, -39.0),
-			ped_c + Vector2(-27.0, -39.0),
-		])
-		draw_colored_polygon(beam, Color(1.0, 0.80, 0.34, 0.075))
-		# Outer recessed basalt stone plinth & carved bronze rim
-		_draw_ellipse_filled(ped_c + Vector2(0.0, 1.2), 33.5, 7.6, Color(0.05, 0.04, 0.04, 0.85))
-		_draw_ellipse_filled(ped_c, 31.5, 7.0, Color("#2A231D"))
-		_draw_ellipse_outline(ped_c, 31.5, 7.0, Color("#C89238"), 1.3)
-		# Inner glowing amber-gold energy ring (matching Paleodex pedestal)
-		_draw_ellipse_filled(ped_c, 22.5, 4.9, Color(1.0, 0.76, 0.26, 0.26))
-		_draw_ellipse_outline(ped_c, 22.5, 4.9, Color(1.0, 0.88, 0.48, 0.82), 1.0)
-		_draw_ellipse_filled(ped_c, 13.0, 2.6, Color(1.0, 0.95, 0.74, 0.24))
-
-		# Crisp bright amber corner targeting brackets cleanly inside the clipped viewport
+		draw_circle(spot_c, 36.0, Color(0.96, 0.66, 0.20, 0.08))
+		draw_circle(spot_c, 26.0, Color(1.00, 0.76, 0.28, 0.11))
+		draw_circle(spot_c, 16.0, Color(1.00, 0.88, 0.50, 0.15))
+		var ped_c := Vector2(size.x * 0.5, size.y - 7.5)
+		_draw_ellipse_filled(ped_c + Vector2(0.0, 1.0), 31.0, 6.8, Color(0.05, 0.04, 0.04, 0.85))
+		_draw_ellipse_filled(ped_c, 29.0, 6.2, Color("#2A231D"))
+		_draw_ellipse_outline(ped_c, 29.0, 6.2, Color("#C89238"), 1.2)
+		_draw_ellipse_filled(ped_c, 20.0, 4.2, Color(1.0, 0.76, 0.26, 0.26))
+		_draw_ellipse_outline(ped_c, 20.0, 4.2, Color(1.0, 0.88, 0.48, 0.82), 1.0)
 		var bc := Color("#FFC252")
 		draw_line(Vector2(3, 3), Vector2(9, 3), bc, 1.2)
 		draw_line(Vector2(3, 3), Vector2(3, 9), bc, 1.2)

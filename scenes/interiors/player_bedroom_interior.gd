@@ -103,24 +103,34 @@ func _build_room_colliders_and_interactables() -> void:
 	_add_wall_rect(bounds, Rect2(258.0, 174.0, 20.0, 16.0))
 	_add_wall_rect(bounds, Rect2(280.0, 170.0, 28.0, 18.0))
 
-	# 1. Study Desk — Retro CRT Paleo-PC + Pokéball on stand (upper-left)
+	# 1. Study Desk — Retro CRT Paleo-PC (welcome Potion first, then live Pokemon PC Storage once starter obtained!)
 	_add_interact_prop("pc_desk", Rect2(80.0, 94.0, 32.0, 18.0), func() -> void:
-		var lines: PackedStringArray
 		if GameState != null and not bool(GameState.get_flag("bedroom_pc_potion_claimed", false)):
 			GameState.set_flag("bedroom_pc_potion_claimed", true, false)
 			GameState.collect_pickup("bedroom_pc_potion", "potion", 1, false)
 			if AudioManager != null:
 				AudioManager.play_jingle("item_get")
-			lines = PackedStringArray([
+			var lines := PackedStringArray([
 				"Checked your personal Paleo-PC... There's a welcome supply drop!",
 				"Withdrew 1x POTION from PC Storage! (Tip: Press [M] outdoors for the World Map and [F2] for 2x Speed.)",
 			])
+			_show_dialogue("STUDY DESK · PALEO-PC", lines)
+			interactable_used.emit("pc_desk")
+		elif GameState != null and not GameState.party.is_empty():
+			interactable_used.emit("pc_desk")
+			var bed_pc := get_node_or_null("BedroomPCController") as AmberBoxTerminal
+			if bed_pc == null:
+				bed_pc = AmberBoxTerminal.new()
+				bed_pc.name = "BedroomPCController"
+				bed_pc.pixel_font = pixel_font
+				add_child(bed_pc)
+			bed_pc.interact(player)
 		else:
-			lines = PackedStringArray([
-				"Paleo-PC online! AmberBox storage links automatically once you visit Prof. Von Valencius's Lab.",
+			var lines := PackedStringArray([
+				"Paleo-PC online! AmberBox storage links automatically once you receive your starter from Prof. Von Valencius.",
 			])
-		_show_dialogue("STUDY DESK · PALEO-PC", lines)
-		interactable_used.emit("pc_desk")
+			_show_dialogue("STUDY DESK · PALEO-PC", lines)
+			interactable_used.emit("pc_desk")
 	)
 
 	# 2. Handheld Paleo-Switch Console on right edge of desk
