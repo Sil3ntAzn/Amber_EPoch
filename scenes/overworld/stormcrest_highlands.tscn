@@ -230,5 +230,5 @@ zone_id = "stormcrest_highlands"
 [node name="GagDefinitelyJustARock" parent="YSortEntities" instance=ExtResource("gag_interact")]
 position = Vector2(664, 248)
 gag_type = 4
-rock_ambush_species = "chonk_2_0"
+rock_ambush_species = "sudowoodo"
 rock_ambush_level = 38

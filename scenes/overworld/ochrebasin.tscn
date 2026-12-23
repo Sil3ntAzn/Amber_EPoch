@@ -1,4 +1,4 @@
-[gd_scene load_steps=23 format=3]
+[gd_scene load_steps=22 format=3]
 
 [ext_resource type="Script" path="res://overworld/overworld_zone_2d.gd" id="zone"]
 [ext_resource type="Script" path="res://overworld/overworld_atmosphere.gd" id="atmo"]
@@ -14,7 +14,6 @@
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/ExcavationGuildhouse.tscn" id="excavation_guildhouse"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/CottageSmall.tscn" id="cottage_small"]
 [ext_resource type="PackedScene" path="res://scenes/world/buildings/ApricornSmithy.tscn" id="apricorn_smithy"]
-[ext_resource type="PackedScene" path="res://scenes/world/mechanics/ChonkEncounter.tscn" id="chonk_encounter"]
 [ext_resource type="PackedScene" path="res://scenes/world/mechanics/AmberEpochGagInteractable.tscn" id="gag_interact"]
 
 [sub_resource type="RectangleShape2D" id="Rect_South"]
@@ -323,11 +322,6 @@ enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["APRICORN POKEBALL SMITHY — Hand-forges all 7 canonical Apricorn Pokeballs (Fast, Level, Lure, Heavy, Love, Friend & Moon)!"] }
 
-[node name="ChonkEncounterOchre" parent="YSortEntities" instance=ExtResource("chonk_encounter")]
-position = Vector2(606, 312)
-encounter_level = 16
-capture_flag = "chonk_2_0_caught"
-
 [node name="ChonkNoticeSign" type="StaticBody2D" parent="YSortEntities"]
 position = Vector2(580, 318)
 script = ExtResource("lore")
@@ -337,4 +331,4 @@ npc_name = "TINY WOODEN SIGN"
 prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
-dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."], 2: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."], 3: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue. Do not feed after midnight."] }
+dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."], 2: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."], 3: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."] }

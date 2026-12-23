@@ -117,6 +117,8 @@ func is_resolved() -> bool:
 		return true
 	if not resolve_flag.is_empty() and GameState.has_method("has_flag") and GameState.has_flag(resolve_flag):
 		return true
+	if not capture_flag.is_empty() and GameState.has_method("has_flag") and GameState.has_flag(capture_flag):
+		return true
 	return false
 
 

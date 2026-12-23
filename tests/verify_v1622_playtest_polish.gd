@@ -261,6 +261,16 @@ func _run_all() -> void:
 	var r1_phantom := _count_enabled_landmark_colliders(r1_zone)
 	_check(r1_phantom == 0, "Route 1 has ZERO invisible middle Landmark StaticBody2D barriers (count=%d)" % r1_phantom)
 
+	# Verify ONLY ONE Chonk 2.0 exists in the entire world (Route 1 ChonkRoadblock only; none in Ochrebasin, Stormcrest rock, or wild tables!)
+	_check(r1_zone.ysort_entities.get_node_or_null("ChonkRoadblock") != null, "Route 1 hosts the ONE unique Chonk 2.0 (ChonkRoadblock)")
+	var ob_chk := (load("res://scenes/overworld/ochrebasin.tscn") as PackedScene).instantiate() as OverworldZone2D
+	_check(ob_chk.get_node_or_null("YSortEntities/ChonkEncounterOchre") == null, "Ochrebasin has NO duplicate ChonkEncounterOchre")
+	ob_chk.free()
+	var sc_txt := FileAccess.get_file_as_string("res://scenes/overworld/stormcrest_highlands.tscn")
+	_check(not sc_txt.contains("chonk_2_0"), "Stormcrest Highlands rock ambush does not spawn a duplicate Chonk 2.0")
+	var re_txt := FileAccess.get_file_as_string("res://data/route_encounters.json")
+	_check(not re_txt.contains("chonk_2_0"), "Wild route_encounters.json does not spawn duplicate Chonk 2.0")
+
 	var birch_node := get_tree().get_first_node_in_group("route1_birch_rescue") as Route1BirchRescueEncounter
 	_check(birch_node != null and birch_node.is_rescue_active(), "Route 1 Prof. Birch rescue active when starter obtained")
 	var nursery_blocked_by_birch := false

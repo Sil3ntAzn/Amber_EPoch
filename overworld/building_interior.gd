@@ -749,7 +749,7 @@ const RESIDENCE_PROFILES: Dictionary = {
 				"Heavy Balls, Lure Balls, Fast Balls—and once you reach Bogstilt's Bayou Workshop, you'll unlock even rarer specialty shells!",
 			],
 			2: [
-				"Remember: giant sleeping Chonk 2.0 right down our east lane won't budge until you play the Amber Flute!",
+				"Remember: that giant sleeping Chonk 2.0 over on Route 1's eastern bridge won't budge until you play the Amber Flute!",
 			],
 			3: [
 				"If you ever face a Legendary Bio-Titan, carry plenty of Dusk, Timer, and Ultra Balls from the basin!",
