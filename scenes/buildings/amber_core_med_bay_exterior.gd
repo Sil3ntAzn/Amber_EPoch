@@ -88,16 +88,16 @@ func build_exterior() -> void:
 	# Warm Terracotta Roof (rich iconic Pokémon Center crimson-terracotta fused with weathered Meso clay!)
 	var terracotta_roof := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.94, 0.42, 0.30),
+		Color(0.98, 0.34, 0.25),
 		Vector3(3.0, 1.8, 1.0),
-		0.84,
+		0.80,
 		true
 	)
 	var terracotta_trim := HD2DEnvironment.make_pixel_mat(
 		"res://assets/tiles/bw2/terracotta_roof_hd2d.png",
-		Color(0.78, 0.30, 0.22),
+		Color(0.82, 0.26, 0.20),
 		Vector3(2.4, 1.0, 1.0),
-		0.86,
+		0.84,
 		true
 	)
 
@@ -149,8 +149,10 @@ func build_exterior() -> void:
 	HD2DEnvironment.add_box(self, Vector3(1.74, 0.14, 1.18), Vector3(-1.66, 1.44, 1.16), sandstone_trim, true)
 	HD2DEnvironment.add_box(self, Vector3(1.74, 0.14, 1.18), Vector3(1.66, 1.44, 1.16), sandstone_trim, true)
 	HD2DEnvironment.add_box(self, Vector3(4.98, 0.84, 3.48), Vector3(0.0, 2.01, -0.04), plaster_mat, true)
-	# Heavy dark-timber roof cornice band
+	# Heavy dark-timber roof cornice band + crisp ivory Pokémon Center fascia trim collar!
 	HD2DEnvironment.add_box(self, Vector3(5.18, 0.15, 3.68), Vector3(0.0, 2.48, -0.04), dark_timber, true)
+	var ivory_fascia := HD2DEnvironment.make_interior_plaster_mat(Color(0.96, 0.93, 0.87))
+	HD2DEnvironment.add_box(self, Vector3(5.36, 0.14, 3.88), Vector3(0.0, 2.57, -0.04), ivory_fascia, true)
 
 	# Dark-timber structural corner pillars & mid-bay vertical pilasters (casting crisp shadows!)
 	for px in [-2.48, -1.04, 1.04, 2.48]:

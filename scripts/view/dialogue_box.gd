@@ -272,6 +272,8 @@ func _apply_speaker_theme(char_id: String, expr_hint: String, line_text: String)
 	if not is_narrator:
 		if not arch_id.is_empty():
 			tex = CharacterArchetypeRegistry.load_portrait(arch_id, _active_mood)
+		if tex == null:
+			tex = BW2CharacterSprite.load_portrait(char_id, _active_mood)
 		if tex == null and not por_name.is_empty() and ResourceLoader.exists(por_path):
 			tex = load(por_path) as Texture2D
 	_por.texture = tex
@@ -435,6 +437,9 @@ func _load_current_line() -> void:
 	var text := str(_active_parsed_line.get("clean_text", sub_text))
 	_active_mood = str(_active_parsed_line.get("initial_mood", "neutral"))
 	var c := _apply_speaker_theme(char_id, expr_hint, text)
+	var custom_name := str(entry.get("name", "")).strip_edges()
+	if not custom_name.is_empty() and is_instance_valid(_plate_name):
+		_plate_name.text = GameState.format_story_text(custom_name) if GameState != null else custom_name
 	_current_pitch = float(c.get("voice_pitch", 1.0))
 	_active_pages = _paginate_text(text)
 	_page_index = 0

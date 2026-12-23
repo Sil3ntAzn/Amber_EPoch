@@ -1136,12 +1136,12 @@ func spawn_zone_gags(zone: OverworldZone2D) -> void:
 			_spawn_vending_machine_prop(zone.ysort_entities, "GagProp_LuckyVendingTideglass",
 				Vector2(348.0, 268.0), "Tideglass Cove")
 		"geyserwind_hall":
-			# lucky_vending_machine at The Worldhearth + post-game doppelganger overlook
+			# lucky_vending_machine beside East Summit Healing Shrine + post-game doppelganger overlook
 			_spawn_vending_machine_prop(zone.ysort_entities, "GagProp_LuckyVendingWorldhearth",
-				Vector2(318.0, 254.0), "The Worldhearth")
+				Vector2(596.0, 342.0), "The Worldhearth")
 			if GameState != null and (GameState.is_prime_sovereign or bool(GameState.get_flag("champion_cleared", false))):
 				_spawn_gag_npc(zone.ysort_entities, "GagNPC_MirrorDoppelganger", "mirror_match_doppelganger",
-					"???", "player_male", Vector2(442.0, 220.0))
+					"???", "player_male", Vector2(456.0, 186.0))
 		"rimwatch_camp":
 			# cursed_fusion_fan_club outside Rimwatch Camp pavilion (also inside Rimwatch Interior!)
 			_spawn_gag_npc(zone.ysort_entities, "GagNPC_CursedFusionClub", "cursed_fusion_fan_club",

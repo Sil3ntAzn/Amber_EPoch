@@ -88,31 +88,32 @@ const LIGHTING_PRESETS: Dictionary = {
 		"lightning": false,
 	},
 	"CAVERN_VOLCANIC": {
-		"sun_color": Color(1.0, 0.78, 0.56),
-		"sun_energy": 1.18,
-		"sun_rot": Vector3(-46.0, -24.0, 0.0),
+		"sun_color": Color(1.0, 0.82, 0.58),
+		"sun_energy": 1.42,
+		"sun_rot": Vector3(-44.0, -26.0, 0.0),
 		"shadow_blur": 1.5,
-		"ambient_color": Color(0.36, 0.30, 0.36),
-		"ambient_energy": 0.42,
-		"sky_top": Color(0.08, 0.06, 0.09),
-		"sky_horizon": Color(0.28, 0.11, 0.08),
-		"ground_horizon": Color(0.14, 0.08, 0.08),
+		"ambient_color": Color(0.56, 0.40, 0.44),
+		"ambient_energy": 0.64,
+		"sky_top": Color(0.09, 0.06, 0.12),
+		"sky_horizon": Color(0.36, 0.14, 0.10),
+		"ground_horizon": Color(0.18, 0.10, 0.10),
 		"fog_enabled": true,
-		"fog_color": Color(0.16, 0.09, 0.11),
-		"fog_density": 0.0055,
+		"fog_color": Color(0.22, 0.12, 0.14),
+		"fog_density": 0.0052,
 		"saturation": 1.10,
-		"contrast": 1.16,
-		"exposure": 0.98,
-		"glow_intensity": 0.28,
-		"glow_threshold": 1.22,
-		"godray_color": Color(1.0, 0.64, 0.28),
-		"godray_alpha": 0.08,
+		"contrast": 1.12,
+		"exposure": 1.04,
+		"glow_intensity": 0.44,
+		"glow_threshold": 1.32,
+		"godray_color": Color(1.0, 0.68, 0.32),
+		"godray_alpha": 0.16,
 		"particle_mode": "embers",
-		"particle_color": Color(1.0, 0.52, 0.16, 0.92),
-		"particle_count": 48,
-		"perimeter_light_color": Color(1.0, 0.40, 0.14),
-		"perimeter_light_energy": 1.10,
+		"particle_color": Color(1.0, 0.56, 0.18, 0.94),
+		"particle_count": 56,
+		"perimeter_light_color": Color(1.0, 0.44, 0.14),
+		"perimeter_light_energy": 1.35,
 		"lightning": false,
+		"color_grade": "volcanic_ember",
 	},
 	"EVENING_STORM": {
 		"sun_color": Color(0.72, 0.82, 1.0),
@@ -274,6 +275,125 @@ static func resolve_zone_atmosphere(
 	}
 
 
+static var _color_grade_lut_cache: Dictionary = {}
+static var _pixel_mote_tex_cache: Dictionary = {}
+
+
+static func get_color_grading_lut(grade_id: String = "warm_daylight") -> GradientTexture1D:
+	## Procedural Octopath-style Warm-Highlight / Cool-Shadow Split-Tone 1D LUT for Environment.adjustment_color_correction!
+	var key := grade_id.strip_edges().to_lower()
+	if _color_grade_lut_cache.has(key):
+		return _color_grade_lut_cache[key] as GradientTexture1D
+	var grad := Gradient.new()
+	var c0 := Color(0.015, 0.024, 0.045)
+	var c1 := Color(0.24, 0.26, 0.30)
+	var c2 := Color(0.76, 0.74, 0.70)
+	var c3 := Color(1.00, 0.985, 0.945)
+	match key:
+		"golden_hour":
+			c0 = Color(0.032, 0.018, 0.048)
+			c1 = Color(0.28, 0.23, 0.24)
+			c2 = Color(0.80, 0.73, 0.62)
+			c3 = Color(1.00, 0.96, 0.87)
+		"canopy_emerald":
+			c0 = Color(0.010, 0.032, 0.028)
+			c1 = Color(0.20, 0.27, 0.24)
+			c2 = Color(0.73, 0.77, 0.68)
+			c3 = Color(0.99, 1.00, 0.92)
+		"volcanic_ember":
+			c0 = Color(0.040, 0.022, 0.052)
+			c1 = Color(0.28, 0.22, 0.25)
+			c2 = Color(0.80, 0.70, 0.62)
+			c3 = Color(1.00, 0.95, 0.85)
+		"storm_cobalt":
+			c0 = Color(0.012, 0.024, 0.058)
+			c1 = Color(0.21, 0.26, 0.34)
+			c2 = Color(0.70, 0.76, 0.82)
+			c3 = Color(0.94, 0.99, 1.00)
+		"moonlit_indigo":
+			c0 = Color(0.024, 0.028, 0.068)
+			c1 = Color(0.22, 0.25, 0.36)
+			c2 = Color(0.71, 0.74, 0.82)
+			c3 = Color(0.96, 0.95, 1.00)
+		"glacial_frost":
+			c0 = Color(0.018, 0.034, 0.064)
+			c1 = Color(0.23, 0.28, 0.35)
+			c2 = Color(0.74, 0.80, 0.86)
+			c3 = Color(0.96, 0.99, 1.00)
+		_: # warm_daylight
+			c0 = Color(0.015, 0.024, 0.045)
+			c1 = Color(0.24, 0.26, 0.30)
+			c2 = Color(0.76, 0.74, 0.70)
+			c3 = Color(1.00, 0.985, 0.945)
+	grad.offsets = PackedFloat32Array([0.0, 0.26, 0.74, 1.0])
+	grad.colors = PackedColorArray([c0, c1, c2, c3])
+	var lut := GradientTexture1D.new()
+	lut.width = 64
+	lut.gradient = grad
+	_color_grade_lut_cache[key] = lut
+	return lut
+
+
+static func resolve_grade_id_for_preset(preset_id: String) -> String:
+	var k := preset_id.strip_edges().to_upper()
+	match k:
+		"AFTERNOON_GOLDEN":
+			return "golden_hour"
+		"CANOPY_DAPPLED":
+			return "canopy_emerald"
+		"CAVERN_VOLCANIC":
+			return "volcanic_ember"
+		"EVENING_STORM":
+			return "storm_cobalt"
+		"NIGHT_ECLIPSE", "NIGHT_CITADEL":
+			return "moonlit_indigo"
+		_:
+			return "warm_daylight"
+
+
+static func get_pixel_mote_texture(kind: String = "pollen") -> ImageTexture:
+	## Crisp 8x8 TEXTURE_FILTER_NEAREST procedural pixel mote/ember/mist/snow sprite texture!
+	if _pixel_mote_tex_cache.has(kind):
+		return _pixel_mote_tex_cache[kind] as ImageTexture
+	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	match kind:
+		"embers", "ash_amber":
+			for y in range(8):
+				for x in range(8):
+					var d := absi(x - 3) + absi(y - 3)
+					if d <= 1:
+						img.set_pixel(x, y, Color(1.0, 0.96, 0.74, 1.0))
+					elif d == 2:
+						img.set_pixel(x, y, Color(1.0, 0.58, 0.18, 0.88))
+					elif d == 3 and (x == 3 or y == 3):
+						img.set_pixel(x, y, Color(0.95, 0.28, 0.08, 0.45))
+		"snow":
+			for p in [Vector2i(3, 1), Vector2i(3, 2), Vector2i(3, 3), Vector2i(3, 4), Vector2i(3, 5), Vector2i(1, 3), Vector2i(2, 3), Vector2i(4, 3), Vector2i(5, 3)]:
+				img.set_pixel(p.x, p.y, Color(0.96, 0.99, 1.0, 0.95))
+			for p2 in [Vector2i(2, 2), Vector2i(4, 2), Vector2i(2, 4), Vector2i(4, 4)]:
+				img.set_pixel(p2.x, p2.y, Color(0.76, 0.90, 1.0, 0.65))
+		"mist":
+			for y in range(8):
+				for x in range(8):
+					var dx := (float(x) - 3.5) / 3.5
+					var dy := (float(y) - 3.5) / 2.2
+					var dd := dx * dx + dy * dy
+					if dd <= 0.85:
+						img.set_pixel(x, y, Color(0.86, 0.96, 1.0, 0.42 if dd < 0.35 else 0.20))
+		_: # pollen / spores / rune motes
+			for y in range(8):
+				for x in range(8):
+					var d := absi(x - 3) + absi(y - 3)
+					if d <= 1:
+						img.set_pixel(x, y, Color(1.0, 1.0, 0.92, 0.98))
+					elif d == 2:
+						img.set_pixel(x, y, Color(1.0, 0.94, 0.74, 0.62))
+	var tex := ImageTexture.create_from_image(img)
+	_pixel_mote_tex_cache[kind] = tex
+	return tex
+
+
 static func get_preset(preset_id: String) -> Dictionary:
 	var key := preset_id.strip_edges().to_upper()
 	if LIGHTING_PRESETS.has(key):
@@ -328,18 +448,25 @@ static func apply_preset_to_stage(
 	env.ssao_power = 1.35
 	env.ssao_light_affect = 0.25
 
+	# Selective HDR Bloom (glow_hdr_threshold = 1.32 -> ONLY true HDR runes/crystals/lava/fire/VFX bloom, NEVER terrain or UI!)
 	env.glow_enabled = true
-	env.glow_intensity = clampf(float(p["glow_intensity"]), 0.22, 0.35)
-	env.glow_strength = 0.62
-	env.glow_bloom = 0.04
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
-	env.glow_hdr_threshold = maxf(1.15, float(p["glow_threshold"]))
-	env.glow_hdr_scale = 1.35
+	env.glow_intensity = clampf(float(p["glow_intensity"]) + 0.12, 0.34, 0.52)
+	env.glow_strength = 0.84
+	env.glow_bloom = 0.08
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_hdr_threshold = maxf(1.30, float(p["glow_threshold"]))
+	env.glow_hdr_scale = 1.45
+	env.set_glow_level(1, 0.75)
+	env.set_glow_level(2, 0.90)
+	env.set_glow_level(3, 0.60)
+	env.set_glow_level(4, 0.30)
 
 	env.adjustment_enabled = true
 	env.adjustment_brightness = 1.0
 	env.adjustment_contrast = float(p["contrast"])
 	env.adjustment_saturation = float(p["saturation"])
+	var grade_id := str(p.get("color_grade", resolve_grade_id_for_preset(preset_id)))
+	env.adjustment_color_correction = get_color_grading_lut(grade_id)
 
 	env.fog_enabled = bool(p.get("fog_enabled", false))
 	env.fog_light_color = p["fog_color"] as Color
@@ -380,11 +507,11 @@ static func apply_preset_to_stage(
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
 	sun.directional_shadow_max_distance = 44.0
 
-	# 3. Preset-Specific Ambient Atmospheric Particles (Pollen / Spores / Rising Embers / Falling Rain / Ash+Shards)
+	# 3. Preset-Specific 2-Layer Parallax Ambient Atmospheric Particles (Mid-Ground + Close Foreground Drift)
 	var old_part := parent.get_node_or_null("LightingAtmosphereParticles")
 	if old_part != null:
 		old_part.queue_free()
-	var part_node: CPUParticles3D = null
+	var part_node: Node3D = null
 	if spawn_stage_particles:
 		part_node = _spawn_preset_particles(parent, p, particle_extents)
 
@@ -396,77 +523,91 @@ static func apply_preset_to_stage(
 	}
 
 
-static func _spawn_preset_particles(parent: Node3D, p: Dictionary, extents: Vector3) -> CPUParticles3D:
+static func _spawn_preset_particles(parent: Node3D, p: Dictionary, extents: Vector3) -> Node3D:
 	var mode: String = str(p.get("particle_mode", "pollen"))
 	var col: Color = p["particle_color"] as Color
-	var cnt: int = int(p.get("particle_count", 32))
+	var cnt: int = int(p.get("particle_count", 36))
 
-	var cp := CPUParticles3D.new()
-	cp.name = "LightingAtmosphereParticles"
-	cp.amount = cnt
-	cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
-	cp.emission_box_extents = extents
-	cp.preprocess = 1.6
+	var root := Node3D.new()
+	root.name = "LightingAtmosphereParticles"
+	parent.add_child(root)
 
-	var qm := QuadMesh.new()
-	var mat := StandardMaterial3D.new()
-	mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = col
-	mat.emission_enabled = true
-	mat.emission = Color(col.r, col.g, col.b)
-	mat.emission_energy_multiplier = 1.15 if mode in ["embers", "ash_amber"] else 0.72
+	var mote_tex := get_pixel_mote_texture(mode)
+	for layer_i in range(2):
+		var is_fg := (layer_i == 1)
+		if is_fg and mode == "rain":
+			continue
+		var cp := CPUParticles3D.new()
+		cp.name = "ParallaxForegroundMotes" if is_fg else "MidgroundBiomeMotes"
+		cp.amount = maxi(10, cnt / 3) if is_fg else cnt
+		cp.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+		cp.emission_box_extents = Vector3(extents.x * (0.72 if is_fg else 1.0), extents.y * (0.85 if is_fg else 1.0), extents.z * (0.40 if is_fg else 1.0))
+		cp.preprocess = 2.0
 
-	match mode:
-		"rain":
-			cp.position = Vector3(0.0, 7.6, -0.5)
-			cp.lifetime = 0.85
-			cp.direction = Vector3(-0.22, -1.0, 0.05).normalized()
-			cp.spread = 4.0
-			cp.gravity = Vector3(0.0, -4.0, 0.0)
-			cp.initial_velocity_min = 10.5
-			cp.initial_velocity_max = 13.5
-			mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
-			qm.size = Vector2(0.035, 0.58)
-		"embers":
-			cp.position = Vector3(0.0, 0.4, 0.0)
-			cp.lifetime = 2.8
-			cp.direction = Vector3(0.18, 1.0, 0.05).normalized()
-			cp.spread = 28.0
-			cp.gravity = Vector3(0.0, 0.55, 0.0)
-			cp.initial_velocity_min = 0.8
-			cp.initial_velocity_max = 1.9
-			qm.size = Vector2(0.10, 0.10)
-		"ash_amber":
-			cp.position = Vector3(0.0, 2.2, 0.0)
-			cp.lifetime = 3.2
-			cp.direction = Vector3(-0.35, 0.65, 0.1).normalized()
-			cp.spread = 42.0
-			cp.gravity = Vector3(0.0, 0.20, 0.0)
-			cp.initial_velocity_min = 0.6
-			cp.initial_velocity_max = 1.6
-			qm.size = Vector2(0.12, 0.12)
-		"spores":
-			cp.position = Vector3(0.0, 2.6, 0.0)
-			cp.lifetime = 4.2
-			cp.direction = Vector3(0.25, -0.15, 0.1).normalized()
-			cp.spread = 55.0
-			cp.gravity = Vector3(0.0, 0.04, 0.0)
-			cp.initial_velocity_min = 0.18
-			cp.initial_velocity_max = 0.48
-			qm.size = Vector2(0.09, 0.09)
-		_:
-			cp.position = Vector3(0.0, 2.6, 0.0)
-			cp.lifetime = 4.0
-			cp.direction = Vector3(0.22, 0.20, 0.05).normalized()
-			cp.spread = 48.0
-			cp.gravity = Vector3(0.0, 0.06, 0.0)
-			cp.initial_velocity_min = 0.18
-			cp.initial_velocity_max = 0.52
-			qm.size = Vector2(0.085, 0.085)
+		var qm := QuadMesh.new()
+		var mat := StandardMaterial3D.new()
+		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		if mode != "rain":
+			mat.albedo_texture = mote_tex
+		mat.albedo_color = Color(col.r, col.g, col.b, col.a * (0.58 if is_fg else 0.92))
+		mat.emission_enabled = true
+		mat.emission = Color(col.r, col.g, col.b)
+		mat.emission_energy_multiplier = (2.25 if mode in ["embers", "ash_amber"] else 1.48) if not is_fg else (1.75 if mode in ["embers", "ash_amber"] else 1.15)
 
-	qm.material = mat
-	cp.mesh = qm
-	parent.add_child(cp)
-	return cp
+		var fg_z_off := extents.z * 0.58 if is_fg else 0.0
+		var sc_mult := 1.45 if is_fg else 1.0
+		match mode:
+			"rain":
+				cp.position = Vector3(0.0, 7.6, -0.5)
+				cp.lifetime = 0.85
+				cp.direction = Vector3(-0.22, -1.0, 0.05).normalized()
+				cp.spread = 4.0
+				cp.gravity = Vector3(0.0, -4.0, 0.0)
+				cp.initial_velocity_min = 10.5
+				cp.initial_velocity_max = 13.5
+				mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
+				qm.size = Vector2(0.035, 0.58)
+			"embers":
+				cp.position = Vector3(0.0, 0.5, fg_z_off)
+				cp.lifetime = 3.0 if is_fg else 2.7
+				cp.direction = Vector3(0.22, 1.0, 0.06).normalized()
+				cp.spread = 30.0
+				cp.gravity = Vector3(0.0, 0.52, 0.0)
+				cp.initial_velocity_min = 0.75
+				cp.initial_velocity_max = 1.85
+				qm.size = Vector2(0.14 * sc_mult, 0.14 * sc_mult)
+			"ash_amber":
+				cp.position = Vector3(0.0, 2.2, fg_z_off)
+				cp.lifetime = 3.4
+				cp.direction = Vector3(-0.35, 0.65, 0.1).normalized()
+				cp.spread = 42.0
+				cp.gravity = Vector3(0.0, 0.20, 0.0)
+				cp.initial_velocity_min = 0.6
+				cp.initial_velocity_max = 1.6
+				qm.size = Vector2(0.15 * sc_mult, 0.15 * sc_mult)
+			"spores":
+				cp.position = Vector3(0.0, 2.4, fg_z_off)
+				cp.lifetime = 4.4
+				cp.direction = Vector3(0.28, -0.10, 0.08).normalized()
+				cp.spread = 58.0
+				cp.gravity = Vector3(0.0, 0.03, 0.0)
+				cp.initial_velocity_min = 0.18
+				cp.initial_velocity_max = 0.48
+				qm.size = Vector2(0.13 * sc_mult, 0.13 * sc_mult)
+			_:
+				cp.position = Vector3(0.0, 2.5, fg_z_off)
+				cp.lifetime = 4.2
+				cp.direction = Vector3(0.25, 0.18, 0.05).normalized()
+				cp.spread = 50.0
+				cp.gravity = Vector3(0.0, 0.05, 0.0)
+				cp.initial_velocity_min = 0.20
+				cp.initial_velocity_max = 0.55
+				qm.size = Vector2(0.12 * sc_mult, 0.12 * sc_mult)
+
+		qm.material = mat
+		cp.mesh = qm
+		root.add_child(cp)
+	return root

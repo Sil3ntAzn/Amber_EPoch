@@ -167,7 +167,7 @@ required_trials_count = 1
 launch_boss_battle = true
 boss_id = "admin_korr"
 arena_hazard_preset = "tectonic_pulses"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "The Obsidian Syndicate claims the Ignition Fossil! Face my Tectonic Wall!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Admin Korr", "text": "You smashed straight through my basalt barricade? Impulsive brat!" }, { "speaker": "Admin Korr", "text": "While Director Kael taps Ashcradle's magma, I'm claiming the Ignition Fossil for Supreme Director Vespera! Face my Tectonic Wall!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act1AdminKorrBattle"]
 shape = SubResource("Rect_5")

@@ -506,6 +506,29 @@ const HIDDEN_GROTTO_TABLES: Dictionary = {
 			{ "item_id": "grepa_berry",           "weight": 25, "kind": "berry" },
 		],
 	},
+	"grotto_fusion_verdant_hollow": {
+		"display_name": "Verdant Hollow Post-Game Grotto",
+		"era": "Jurassic",
+		"habitat_id": "sunlit_canopy",
+		"level_range": Vector2i(72, 82),
+		"rare_creatures": [
+			{ "species_id": "cycadwing",  "weight": 40, "guaranteed_hidden_ability": true, "hidden_ability": "grassy_surge", "bonus_egg_or_tutor_move": "hurricane" },
+			{ "species_id": "spinosurge", "weight": 35, "guaranteed_hidden_ability": true, "hidden_ability": "swift_swim", "bonus_egg_or_tutor_move": "hydro_pump" },
+			{ "species_id": "amberglow",  "weight": 25, "guaranteed_hidden_ability": true, "hidden_ability": "magic_guard", "bonus_egg_or_tutor_move": "moonblast" },
+		],
+		"visible_items": [
+			{ "item_id": "resonance_amp",     "weight": 30, "kind": "relic" },
+			{ "item_id": "storm_wing_fossil", "weight": 25, "kind": "fossil" },
+			{ "item_id": "calcium",           "weight": 25, "kind": "vitamin" },
+			{ "item_id": "lum_amber_berry",   "weight": 20, "kind": "berry" },
+		],
+		"hidden_items": [
+			{ "item_id": "primal_fang",           "weight": 30, "kind": "relic" },
+			{ "item_id": "tectonic_plate_fossil", "weight": 25, "kind": "fossil" },
+			{ "item_id": "carbos",                "weight": 25, "kind": "vitamin" },
+			{ "item_id": "swift_salac_berry",     "weight": 20, "kind": "berry" },
+		],
+	},
 }
 const WHITE_OUT_PENALTY_RATE: float = 0.10
 const LUCKY_EGG_EXP_MULT: float = 1.5
@@ -3180,13 +3203,13 @@ const APEX_TRIALS: Array[Dictionary] = [
 		"hazard_preset_id": "caldera_vents",
 		"unlocks_gear": "",
 		"opens_epoch_citadel": true,
-		"level_cap_after": 78,
+		"level_cap_after": 80,
 		"reward_currency": 6000,
 		"reward_item_id": "tm_haze",
 	},
 ]
 const BASE_LEVEL_CAP: int = 15
-const LEVEL_CAP_BY_TRIALS: Array[int] = [15, 22, 30, 38, 46, 54, 62, 70, 78]
+const LEVEL_CAP_BY_TRIALS: Array[int] = [15, 22, 30, 38, 46, 54, 62, 70, 80]
 
 # --- Persistent State ---
 const PC_BOX_COUNT: int = 16
@@ -15186,10 +15209,14 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 			set_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, true, false)
 			set_flag("battle_tutorial_complete", true, false)
 			set_flag("battle_tutorial_completed", true, false)
-			heal_full_party(false)
-			if not was_birch_rescue_cleared_before:
-				bag["amber_orb"] = int(bag.get("amber_orb", 0)) + 5
-				bag["potion"] = int(bag.get("potion", 0)) + 3
+			# Keep party alive (>=1 HP) without silent heal yet — Prof. Von Valencius visibly heals
+			# your Pokémon back at the Lab right before Rival Vex's challenge!
+			for pi in range(party.size()):
+				if party[pi] is Dictionary:
+					var pm := party[pi] as Dictionary
+					if int(pm.get("hp", 1)) <= 0:
+						pm["hp"] = 1
+						party[pi] = pm
 			record_story_event("route1_birch_rescue_done")
 			if not has_cutscene_played("route1_birch_rescue_post_battle"):
 				var caught_it := clean_outcome in ["catch", "caught"]
@@ -15198,17 +15225,18 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					if caught_it else
 					"Phew—what a rescue, %s! You and your partner handled that wild Velorix like seasoned Paleo-Rangers!" % get_player_display_name()
 				)
+				var r_name := get_rival_name()
 				pending_post_battle_dialogue = {
 					"cutscene_id": "route1_birch_rescue_post_battle",
 					"speaker": "Prof. Von Valencius",
 					"portrait_id": "valencius",
 					"accent_color": Color(1.0, 0.78, 0.30),
-					"jingle": "heal",
+					"jingle": "item_get",
+					"post_dialogue_transition_scene": "res://overworld/valencius_lab_interior.tscn",
+					"post_dialogue_transition_spawn": "PostRescueLabReturn",
 					"lines": PackedStringArray([
 						open_line,
-						"Let me heal your team right up—and please take 5 extra AMBER ORBS and 3 POTIONS as my Field Scout Welcome Kit!",
-						"Quick Controls Recap: [WASD] Move • [Shift] Sprint • [E] Interact • [M] World Map • [ESC] Menu (swap to Right-Handed Keybinds anytime in Options!).",
-						"In battle: [1-4] Moves • [Space/Q] Dodge • [Shift/G/RMB] Guard & Parry • [T] Throw Ball • [F1/H] Controls Guide. Head north to OCHREBASIN for Emblem #1!",
+						"Come back to my Lab in Basalt Haven with me! I want to thank you properly, heal your partner up, and hand you a Paleodex—plus %s is waiting for you there!" % r_name,
 					]),
 				}
 		if ctx_trainer_id == "fernhollow_syndicate_bike_heist" or ctx_trainer_id == "sparkcrag_syndicate_bike_heist" or ctx_trainer_id == "route1_syndicate_sprocket_grunts":
@@ -15233,6 +15261,9 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 		if ctx_trainer_id == "rival_vex_r1" or ctx_trainer_id == "rival_vex_lab_first":
 			mark_trainer_defeated(ctx_trainer_id, false)
 			set_flag(StoryFlags.DEFEATED_VEX_R1, true, false)
+			set_flag(StoryFlags.ACT1_VEX_TOWN_BATTLE_DONE, true, false)
+			set_flag(StoryFlags.ACT1_LAB_POST_RESCUE_DONE, true, false)
+			heal_full_party(false)
 			record_story_event("vex_r1_battle_won")
 			if not has_cutscene_played("vex_r1_post_battle"):
 				pending_post_battle_dialogue = {
@@ -15240,8 +15271,9 @@ func resolve_battle_exit(outcome: String, battle_context: Dictionary, auto_save:
 					"speaker": "Rival Vex",
 					"portrait_id": "vex",
 					"accent_color": Color(1.0, 0.56, 0.24),
+					"jingle": "heal",
 					"lines": PackedStringArray([
-						"Tch—a fluke tremor in the strata, %s! Enjoy that upset while it lasts—I'll be an era ahead of you on Route 1!" % get_player_display_name(),
+						"Tch—a fluke tremor in the strata, %s! Enjoy that upset while it lasts—I'm heading north through Route 1 to claim Warden Taro's Trial in Ochrebasin first!" % get_player_display_name(),
 					]),
 				}
 		if ctx_trainer_id == "rival_vex_basalt_departure":
@@ -18114,6 +18146,7 @@ func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
 	var ace_species := rival_base if encounter_stage <= 1 else str(evolved_map.get(rival_base, rival_base))
 	var roster: Array[Dictionary] = []
 
+	var diff_offset: int = DifficultyManager.get_warden_level_offset()
 	match clampi(encounter_stage, 1, 3):
 		1:
 			# Lv. 5 counter-starter with exact 2-move starter parity for a balanced first Rival battle!
@@ -18121,23 +18154,34 @@ func get_rival_vex_roster(encounter_stage: int = 1) -> Array[Dictionary]:
 			roster.append(m1)
 		2:
 			var support_sp := "cycylo" if rival_base != "cycylo" else "kindlony"
-			var m1 := create_creature(support_sp, 15)
-			m1["moves"] = get_default_moves_for_level(support_sp, 15)
-			var m2 := create_creature(ace_species, 17)
-			m2["moves"] = get_default_moves_for_level(ace_species, 17)
+			var lv1 := clampi(15 + diff_offset, 5, MAX_LEVEL)
+			var lv2 := clampi(17 + diff_offset, 5, MAX_LEVEL)
+			var m1 := create_creature(support_sp, lv1)
+			m1["moves"] = get_default_moves_for_level(support_sp, lv1)
+			var m2 := create_creature(ace_species, lv2)
+			m2["moves"] = get_default_moves_for_level(ace_species, lv2)
 			m2["held_item"] = "sitrus_berry"
+			if DifficultyManager.is_hard_mode():
+				DifficultyManager.apply_hard_mode_ev_spread(m1, "balanced")
+				DifficultyManager.apply_hard_mode_ev_spread(m2, "physical")
 			roster.append(m1)
 			roster.append(m2)
 		_:
-			var m1 := create_creature("pyrodon", 36)
-			m1["moves"] = get_default_moves_for_level("pyrodon", 36)
+			var lv_sup := clampi(36 + diff_offset, 10, MAX_LEVEL)
+			var lv_ace := clampi(38 + diff_offset, 10, MAX_LEVEL)
+			var m1 := create_creature("pyrodon", lv_sup)
+			m1["moves"] = get_default_moves_for_level("pyrodon", lv_sup)
 			m1["held_item"] = "heat_rock"
-			var m2 := create_creature("tidalyx", 36)
-			m2["moves"] = get_default_moves_for_level("tidalyx", 36)
+			var m2 := create_creature("tidalyx", lv_sup)
+			m2["moves"] = get_default_moves_for_level("tidalyx", lv_sup)
 			m2["held_item"] = "leftovers"
-			var m3 := create_creature(ace_species, 38)
-			m3["moves"] = get_default_moves_for_level(ace_species, 38)
+			var m3 := create_creature(ace_species, lv_ace)
+			m3["moves"] = get_default_moves_for_level(ace_species, lv_ace)
 			m3["held_item"] = "weakness_policy"
+			if DifficultyManager.is_hard_mode():
+				DifficultyManager.apply_hard_mode_ev_spread(m1, "balanced")
+				DifficultyManager.apply_hard_mode_ev_spread(m2, "balanced")
+				DifficultyManager.apply_hard_mode_ev_spread(m3, "physical")
 			roster.append(m1)
 			roster.append(m2)
 			roster.append(m3)

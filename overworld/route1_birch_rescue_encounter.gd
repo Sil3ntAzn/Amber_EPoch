@@ -19,6 +19,7 @@ extends StaticBody2D
 ##    Dodge [SPACE/Q], Guard/Parry [SHIFT/G/RMB], and Weakening & Catching [T] with
 ##    Amber Orbs, followed by a post-rescue full heal, Scout Kit gift, and controls recap!
 
+signal help_requested
 signal rescue_started
 signal battle_launched(battle_context: Dictionary)
 signal rescue_completed
@@ -46,25 +47,15 @@ var prof_sprite_2d: BW2CharacterSprite = null
 var chaser_sprite_2d: Sprite2D = null
 
 var _is_active_encounter: bool = false
+var _is_post_rescue_thanks_pose: bool = false
 var _is_running: bool = false
 var _anim_t: float = 0.0
 var _active_player: OverworldPlayer = null
 var _zone: OverworldZone2D = null
 var _director: CutsceneDirector = null
 
-var _dlg_layer: CanvasLayer = null
-var _dlg_panel: PanelContainer = null
-var _portrait_frame: PanelContainer = null
-var _portrait_rect: TextureRect = null
-var _speaker_lbl: Label = null
-var _body_lbl: Label = null
-var _chevron_lbl: Control = null
-var _lines: Array[Dictionary] = []
-var _line_idx: int = 0
-var _is_typing: bool = false
-var _visible_chars: float = 0.0
-var _input_lockout: float = 0.0
-var _chevron_bob_t: float = 0.0
+var _active_hd2d_dlg: HD2DDialogueBox = null
+var _pending_mode: String = "rescue" # "help_request" | "rescue"
 
 
 func _resolve_parent_zone() -> OverworldZone2D:
@@ -89,15 +80,20 @@ func are_requirements_met() -> bool:
 	var z_id := _resolve_parent_zone_id()
 	if z_id != allowed_zone_id.strip_edges().to_lower():
 		return false
-	if not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
-		return false
+	# Active BOTH before choosing a starter (asks for help -> sends player to Lab)
+	# AND after choosing a starter (rescues Professor + launches Battle Instructions tutorial)
+	# until the Route 1 Velorix rescue is completed!
 	if bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
 		return false
 	return true
 
 
 func is_rescue_active() -> bool:
-	return _is_active_encounter and visible
+	return (_is_active_encounter or _is_post_rescue_thanks_pose) and visible
+
+
+func is_chaser_visible() -> bool:
+	return _is_active_encounter and not _is_post_rescue_thanks_pose
 
 
 func get_interact_prompt() -> String:
@@ -163,6 +159,12 @@ func _ready() -> void:
 	if GameState != null and not GameState.story_flag_changed.is_connected(_on_story_flag_changed):
 		GameState.story_flag_changed.connect(_on_story_flag_changed)
 
+	if GameState != null and str(GameState.pending_post_battle_dialogue.get("cutscene_id", "")).strip_edges().to_lower() == "route1_birch_rescue_post_battle":
+		_is_post_rescue_thanks_pose = true
+		prof_2d_pos = position + Vector2(0.0, -8.0)
+		prof_facing = Vector2.DOWN
+		prof_is_walking = false
+
 	refresh_spawn_state()
 
 
@@ -172,14 +174,25 @@ func _exit_tree() -> void:
 
 
 func _on_story_flag_changed(_flag_name: String, _val: Variant) -> void:
+	if GameState != null and str(GameState.pending_post_battle_dialogue.get("cutscene_id", "")).strip_edges().to_lower() == "route1_birch_rescue_post_battle":
+		_is_post_rescue_thanks_pose = true
+		prof_2d_pos = position + Vector2(0.0, -8.0)
+		prof_facing = Vector2.DOWN
+		prof_is_walking = false
+
 	refresh_spawn_state()
 
 
 func refresh_spawn_state() -> void:
 	var active := are_requirements_met()
 	_is_active_encounter = active
-	visible = active
+	if active:
+		_is_post_rescue_thanks_pose = false
+	var show_any := active or _is_post_rescue_thanks_pose
+	visible = show_any
 	collision_layer = 4 if active else 0
+	if is_instance_valid(chaser_sprite_2d):
+		chaser_sprite_2d.visible = active
 	if is_instance_valid(trigger_area):
 		trigger_area.set_deferred("monitoring", active)
 		trigger_area.set_deferred("monitorable", active)
@@ -249,29 +262,8 @@ func _physics_process(delta: float) -> void:
 					return
 
 
-func _process(delta: float) -> void:
-	if not _is_running or not is_instance_valid(_dlg_layer):
-		return
-	if _input_lockout > 0.0:
-		_input_lockout = maxf(0.0, _input_lockout - delta)
-
-	if _is_typing and _line_idx < _lines.size():
-		var full_txt := str(_lines[_line_idx].get("text", ""))
-		var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
-		_visible_chars += delta * maxf(18.0, cps)
-		var shown := mini(full_txt.length(), int(_visible_chars))
-		if is_instance_valid(_body_lbl):
-			_body_lbl.visible_characters = shown
-		if shown >= full_txt.length():
-			_is_typing = false
-			if is_instance_valid(_body_lbl):
-				_body_lbl.visible_characters = -1
-			if is_instance_valid(_chevron_lbl):
-				_chevron_lbl.visible = true
-			_input_lockout = maxf(_input_lockout, INPUT_LOCKOUT_SEC)
-	elif is_instance_valid(_chevron_lbl) and _chevron_lbl.visible:
-		_chevron_bob_t += delta
-		_chevron_lbl.modulate.a = 0.68 + 0.32 * sin(_chevron_bob_t * 6.0)
+func _process(_delta: float) -> void:
+	pass
 
 
 func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
@@ -286,7 +278,12 @@ func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
 		_active_player.velocity = Vector2.ZERO
 		_active_player.set_facing(Vector2.UP)
 
-	rescue_started.emit()
+	var has_starter := GameState != null and bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)) and not GameState.party.is_empty()
+	_pending_mode = "rescue" if has_starter else "help_request"
+	if has_starter:
+		rescue_started.emit()
+	else:
+		help_requested.emit()
 
 	# Alert beat: exclamation SFX + wild Velorix cry + CutsceneDirector letterbox + '!' emote!
 	if AudioManager != null:
@@ -318,168 +315,62 @@ func _begin_rescue_sequence(player_node: OverworldPlayer) -> void:
 		chaser_sprite_2d.flip_h = false
 
 	if not fast_qa and is_inside_tree() and get_tree() != null:
-		await get_tree().create_timer(0.42).timeout
+		await get_tree().create_timer(0.38).timeout
 
 	var p_name := GameState.get_player_display_name() if GameState != null else "Trainer"
-	var lead_name := "your partner"
-	if GameState != null and not GameState.party.is_empty():
-		lead_name = str(GameState.party[0].get("display_name", GameState.player_starter_id.capitalize()))
-
-	_lines = [
-		{
-			"speaker": "PROF. VON VALENCIUS",
-			"portrait": "valencius",
-			"text": "H-HELP!! Over here, %s! Thank goodness you just walked up from Basalt Haven!" % p_name,
-		},
-		{
-			"speaker": "PROF. VON VALENCIUS",
-			"portrait": "valencius",
-			"text": "I was taking Amber Grid readings near the cycad grass when this wild VELORIX bolted out and cornered me!",
-		},
-		{
-			"speaker": "PROF. VON VALENCIUS",
-			"portrait": "valencius",
-			"text": "Quick—send out %s to help calm it down! Don't worry, I'll coach you step-by-step on attacking, dodging, guarding, and catching wild Pokémon!" % lead_name,
-		},
-	]
-	_line_idx = 0
-	_build_dialogue_ui()
-	_show_current_line()
+	var packed_lines := PackedStringArray()
+	if has_starter:
+		var lead_name := "your partner"
+		if GameState != null and not GameState.party.is_empty():
+			lead_name = str(GameState.party[0].get("display_name", GameState.player_starter_id.capitalize()))
+		packed_lines = PackedStringArray([
+			"You made it back, %s—and you bonded with %s! Thank goodness!" % [p_name, lead_name],
+			"Quick, send out %s to help calm this wild VELORIX down! Don't worry—I'll coach you step-by-step on attacking, dodging, guarding, and catching wild Pokémon!" % lead_name,
+		])
+	else:
+		var already_asked := GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false))
+		if already_asked:
+			packed_lines = PackedStringArray([
+				"I can't keep dodging this wild VELORIX forever, %s! Hurry south to my Lab in Basalt Haven, pick a starter off the table, and rush right back!" % p_name,
+			])
+		else:
+			packed_lines = PackedStringArray([
+				"H-HELP!! Over here, %s! Thank goodness you came looking for me!" % p_name,
+				"I came up to Route 1 to check the Amber Grid tremors, and this wild VELORIX bolted out of the cycad grass and cornered me!",
+				"I left my three starter Poké Balls back on the table in my Lab! Hurry south to my Lab in Basalt Haven, pick a Pokémon, and rush right back here to help me!",
+			])
+		if GameState != null:
+			GameState.set_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, true, false)
 
 	if fast_qa:
-		_finish_dialogue_and_launch_battle()
-
-
-func _build_dialogue_ui() -> void:
-	if is_instance_valid(_dlg_layer):
-		_dlg_layer.queue_free()
-	_dlg_layer = CanvasLayer.new()
-	_dlg_layer.name = "BirchRescueDialogueLayer"
-	_dlg_layer.layer = 84
-	add_child(_dlg_layer)
-
-	var root := Control.new()
-	root.set_anchors_preset(Control.PRESET_FULL_RECT)
-	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if ResourceLoader.exists("res://ui/amber_hd2d_theme.tres"):
-		root.theme = load("res://ui/amber_hd2d_theme.tres") as Theme
-	_dlg_layer.add_child(root)
-
-	_dlg_panel = PanelContainer.new()
-	_dlg_panel.name = "BirchRescueDialoguePanel"
-	_dlg_panel.position = Vector2(10.0, 164.0)
-	_dlg_panel.size = Vector2(364.0, 66.0)
-	_dlg_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(_dlg_panel, 9.0, 7.0)
-	MesozoicUIStyle.register_active_dialogue(_dlg_panel)
-	root.add_child(_dlg_panel)
-
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 8)
-	_dlg_panel.add_child(hbox)
-
-	_portrait_frame = PanelContainer.new()
-	_portrait_frame.custom_minimum_size = Vector2(48.0, 48.0)
-	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_portrait_frame, 3.0)
-	hbox.add_child(_portrait_frame)
-
-	_portrait_rect = TextureRect.new()
-	_portrait_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_portrait_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	var p_tex := BW2CharacterSprite.load_portrait("valencius")
-	if p_tex == null and ResourceLoader.exists("res://assets/characters/bw2/portraits/valencius_portrait.png"):
-		p_tex = load("res://assets/characters/bw2/portraits/valencius_portrait.png") as Texture2D
-	_portrait_rect.texture = p_tex
-	_portrait_frame.visible = p_tex != null
-	_portrait_frame.add_child(_portrait_rect)
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 2)
-	hbox.add_child(vbox)
-
-	var f := MesozoicUIStyle.get_pixel_font()
-	_speaker_lbl = Label.new()
-	if f != null:
-		_speaker_lbl.add_theme_font_override("font", f)
-	_speaker_lbl.add_theme_font_size_override("font_size", 8)
-	_speaker_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
-	vbox.add_child(_speaker_lbl)
-
-	_body_lbl = Label.new()
-	_body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_body_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	if f != null:
-		_body_lbl.add_theme_font_override("font", f)
-	_body_lbl.add_theme_font_size_override("font_size", 7)
-	_body_lbl.add_theme_color_override("font_color", Color("#F2EAD3"))
-	vbox.add_child(_body_lbl)
-
-	_chevron_lbl = MesozoicUIStyle.attach_pulsing_continue_caret(_dlg_panel, f, "[E]", 7, 11.0, 6.0)
-	_chevron_lbl.visible = false
-
-
-func _show_current_line() -> void:
-	if _line_idx >= _lines.size():
-		_finish_dialogue_and_launch_battle()
+		if has_starter:
+			_finish_dialogue_and_launch_battle()
+		else:
+			_finish_help_request_and_step_back()
 		return
-	var entry: Dictionary = _lines[_line_idx]
-	if is_instance_valid(_speaker_lbl):
-		_speaker_lbl.text = str(entry.get("speaker", "PROF. VON VALENCIUS"))
-	var full_txt := str(entry.get("text", ""))
-	if is_instance_valid(_body_lbl):
-		_body_lbl.text = full_txt
-	var instant := (TrainerSettings != null and TrainerSettings.is_instant_text_active()) or auto_advance_for_qa or DisplayServer.get_name() == "headless"
-	if instant:
-		_is_typing = false
-		if is_instance_valid(_body_lbl):
-			_body_lbl.visible_characters = -1
-		if is_instance_valid(_chevron_lbl):
-			_chevron_lbl.visible = true
-	else:
-		_is_typing = true
-		_visible_chars = 0.0
-		if is_instance_valid(_body_lbl):
-			_body_lbl.visible_characters = 0
-		if is_instance_valid(_chevron_lbl):
-			_chevron_lbl.visible = false
-	_input_lockout = INPUT_LOCKOUT_SEC
-	if AudioManager != null:
-		AudioManager.play_ui_sfx("dialogue")
+
+	if is_instance_valid(_active_hd2d_dlg):
+		_active_hd2d_dlg.queue_free()
+		_active_hd2d_dlg = null
+	_active_hd2d_dlg = HD2DDialogueBox.instantiate_in(self)
+	_active_hd2d_dlg.layer = 84
+	var on_done := Callable(self, "_finish_dialogue_and_launch_battle") if has_starter else Callable(self, "_finish_help_request_and_step_back")
+	_active_hd2d_dlg.open_dialogue("Prof. Von Valencius", packed_lines, on_done, null, "valencius", null, null)
 
 
-func _input(event: InputEvent) -> void:
-	if not _is_running or not is_instance_valid(_dlg_layer):
-		return
-	var is_ack := event.is_action_pressed("ui_accept") or (InputMap.has_action("interact") and event.is_action_pressed("interact"))
-	if not is_ack and event is InputEventKey:
-		var k := event as InputEventKey
-		if k.pressed and not k.echo and k.keycode in [KEY_E, KEY_SPACE, KEY_ENTER, KEY_KP_ENTER, KEY_Z]:
-			is_ack = true
-	if not is_ack and event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			is_ack = true
-	if not is_ack:
-		return
-	get_viewport().set_input_as_handled()
-	if _input_lockout > 0.0:
-		return
-	if _is_typing:
-		_is_typing = false
-		if is_instance_valid(_body_lbl):
-			_body_lbl.visible_characters = -1
-		if is_instance_valid(_chevron_lbl):
-			_chevron_lbl.visible = true
-		_input_lockout = INPUT_LOCKOUT_SEC
-		return
-	if AudioManager != null:
-		AudioManager.play_ui_sfx("confirm")
-	_line_idx += 1
-	_show_current_line()
+func _finish_help_request_and_step_back() -> void:
+	if is_instance_valid(_active_hd2d_dlg):
+		_active_hd2d_dlg.queue_free()
+		_active_hd2d_dlg = null
+	if is_instance_valid(_director):
+		_director.set_letterbox(false, 0.20)
+	if is_instance_valid(_active_player):
+		# Gently step player back onto the southern entrance pad facing Basalt Haven so they can run straight to the Lab!
+		_active_player.global_position = Vector2(384.0, 518.0)
+		_active_player.velocity = Vector2.ZERO
+		_active_player.set_facing(Vector2.DOWN)
+		_active_player.set_movement_locked(false)
+	_is_running = false
 
 
 func build_birch_rescue_battle_context() -> Dictionary:
@@ -516,9 +407,9 @@ func build_birch_rescue_battle_context() -> Dictionary:
 
 
 func _finish_dialogue_and_launch_battle() -> void:
-	if is_instance_valid(_dlg_layer):
-		_dlg_layer.queue_free()
-		_dlg_layer = null
+	if is_instance_valid(_active_hd2d_dlg):
+		_active_hd2d_dlg.queue_free()
+		_active_hd2d_dlg = null
 	if MesozoicUIStyle != null:
 		MesozoicUIStyle.mark_dialogue_just_closed()
 	if is_instance_valid(_director):

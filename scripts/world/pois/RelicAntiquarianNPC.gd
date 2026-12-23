@@ -32,7 +32,7 @@ const SHINY_CHARM_CEREMONY_LINES: Array[Dictionary] = [
 ]
 
 var orin_sprite: Sprite3D = null
-var display_orb_mesh: MeshInstance3D = null
+var display_orb_mesh: Node3D = null
 var display_light: OmniLight3D = null
 var active_ui: RelicAntiquarianUI = null
 
@@ -80,19 +80,22 @@ func _build_display_case_and_orin(museum: LandmarkStageBase) -> void:
 			museum.add_box(self, Vector3(0.06, 0.76, 0.06), Vector3(sx, 1.16, sz), bronze_mat)
 	museum.add_box(self, Vector3(1.02, 0.08, 0.84), Vector3(0.0, 1.56, 0.0), bronze_mat)
 
-	# Hovering Glowing Amber Artifact Core inside the Display Case
-	display_orb_mesh = MeshInstance3D.new()
-	display_orb_mesh.name = "GlowingAmberRelicCore"
-	var spm := SphereMesh.new()
-	spm.radius = 0.20
-	spm.height = 0.40
-	spm.radial_segments = 12
-	spm.rings = 8
-	display_orb_mesh.mesh = spm
-	display_orb_mesh.position = Vector3(0.0, _orb_base_y, 0.0)
-	display_orb_mesh.material_override = orb_mat
-	display_orb_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(display_orb_mesh)
+	# Hovering HD-2D Astrolabe Glowing Amber Reliquary Sprite3D inside the Display Case (ZERO SphereMesh!)
+	var relic_sp := Sprite3D.new()
+	relic_sp.name = "GlowingAmberRelicCore"
+	relic_sp.set_meta("no_contact_shadow", true)
+	var r_tex := HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_key_reliquary.png")
+	if r_tex != null:
+		relic_sp.texture = r_tex
+	relic_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	relic_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	relic_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	relic_sp.shaded = false
+	relic_sp.pixel_size = 0.0175
+	relic_sp.position = Vector3(0.0, _orb_base_y, 0.0)
+	relic_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(relic_sp)
+	display_orb_mesh = relic_sp
 
 	display_light = museum.add_omni(self, Vector3(0.0, 1.45, 0.35), Color("#F4A236"), 1.85, 5.5)
 
@@ -105,8 +108,7 @@ func _build_display_case_and_orin(museum: LandmarkStageBase) -> void:
 func _process(delta: float) -> void:
 	_hover_t += delta
 	if is_instance_valid(display_orb_mesh):
-		display_orb_mesh.position.y = _orb_base_y + sin(_hover_t * 2.8) * 0.06
-		display_orb_mesh.rotation.y += delta * 1.4
+		display_orb_mesh.position.y = _orb_base_y + sin(_hover_t * 2.8) * 0.055
 	if is_instance_valid(display_light):
 		display_light.light_energy = 1.65 + sin(_hover_t * 3.2) * 0.28
 

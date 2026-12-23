@@ -376,12 +376,15 @@ func build_syndicate_battle_context(trainer_id: String) -> Dictionary:
 	var defeat_quip := str(quips.get("defeat", "")).strip_edges()
 
 	var roster: Array[Dictionary] = []
-	for raw_m in (tdef.get("party", []) as Array):
+	var diff_lv_offset: int = DifficultyManager.get_warden_level_offset()
+	var party_raw: Array = tdef.get("party", []) as Array
+	for m_idx in range(party_raw.size()):
+		var raw_m: Variant = party_raw[m_idx]
 		if not (raw_m is Dictionary):
 			continue
 		var m := raw_m as Dictionary
 		var sp_id := str(m.get("species_id", "ankylith")).strip_edges().to_lower()
-		var lv := clampi(int(m.get("level", 25)), 1, 100)
+		var lv := clampi(int(m.get("level", 25)) + diff_lv_offset, 1, 100)
 		var mon := GameState.create_creature(sp_id, lv) if GameState != null else { "species_id": sp_id, "level": lv }
 		if m.has("moves") and m["moves"] is Array and not (m["moves"] as Array).is_empty():
 			mon["moves"] = (m["moves"] as Array).duplicate()
@@ -395,8 +398,11 @@ func build_syndicate_battle_context(trainer_id: String) -> Dictionary:
 		if bool(m.get("is_primal_awakened", false)):
 			mon["is_primal_awakened"] = true
 			mon["primal_awakened_on_entry"] = true
+		if DifficultyManager.is_hard_mode():
+			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if m_idx == party_raw.size() - 1 else "balanced")
 		roster.append(mon)
 
+	var boss_prize: int = int(tdef.get("prize_currency", 4000))
 	var bctx := {
 		"ok": true,
 		"mode": "trainer",
@@ -412,7 +418,8 @@ func build_syndicate_battle_context(trainer_id: String) -> Dictionary:
 		"arena_theme": str(tdef.get("arena_theme", "volcanic_cavern")),
 		"arena_hazard_preset": str(tdef.get("arena_hazard_preset", "caldera_vents")),
 		"battle_bgm": str(tdef.get("battle_bgm", "battle_syndicate")),
-		"prize_currency": int(tdef.get("prize_currency", 4000)),
+		"prize_currency": boss_prize,
+		"prize_money": boss_prize,
 		"party_roster": roster,
 		"pre_battle_quotes": (quotes.get("pre_battle", []) as Array).duplicate(),
 		"pre_battle_dialogue": (tdef.get("pre_battle", []) as Array).duplicate(true),

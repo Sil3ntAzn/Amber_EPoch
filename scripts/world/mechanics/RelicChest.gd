@@ -21,7 +21,7 @@ const CHEST_OPEN_PATH: String = "res://assets/sprites/props/relic_chest_open.png
 var is_collected: bool = false
 
 var _chest_sprite: Sprite3D = null
-var _halo_ring: MeshInstance3D = null
+var _sparkle_sprites: Array[Sprite3D] = []
 var _beacon_light: OmniLight3D = null
 var _toast_layer: CanvasLayer = null
 var _closed_tex: Texture2D = null
@@ -50,9 +50,12 @@ func _exit_tree() -> void:
 func _process(delta: float) -> void:
 	_t += delta
 	if not is_collected:
-		if is_instance_valid(_halo_ring):
-			_halo_ring.rotation.y += delta * 1.65
-			_halo_ring.position.y = 0.50 + sin(_t * 2.8) * 0.035
+		for si in range(_sparkle_sprites.size()):
+			var sp := _sparkle_sprites[si]
+			if is_instance_valid(sp):
+				var ph := _t * 2.6 + float(si) * 2.1
+				sp.position.y = 0.88 + fmod(ph * 0.22, 0.56)
+				sp.modulate.a = clampf(sin(fmod(ph * 0.22, 0.56) / 0.56 * PI) * 0.95, 0.0, 1.0)
 		if is_instance_valid(_beacon_light):
 			_beacon_light.light_energy = 1.65 + sin(_t * 3.4) * 0.25
 
@@ -239,8 +242,9 @@ func _apply_visual_state() -> void:
 	if is_instance_valid(_chest_sprite):
 		_chest_sprite.texture = _open_tex if is_collected else _closed_tex
 		_chest_sprite.modulate = Color(0.84, 0.80, 0.76, 1.0) if is_collected else Color.WHITE
-	if is_instance_valid(_halo_ring):
-		_halo_ring.visible = not is_collected
+	for sp in _sparkle_sprites:
+		if is_instance_valid(sp):
+			sp.visible = not is_collected
 	if is_instance_valid(_beacon_light):
 		_beacon_light.light_energy = 0.32 if is_collected else 1.75
 
@@ -259,66 +263,77 @@ func _load_sprite_tex(path: String) -> Texture2D:
 
 
 func _build_visuals() -> void:
+	## Pure HD-2D pixel-art Carved Bronze & Walnut Relic Chest Sprite3D with grounded
+	## pixel contact shadow & rising pixel sparkles (ZERO 3D BoxMesh/TorusMesh geometry!).
 	var rdata := RelicManager.get_relic_data(relic_id)
 	var accent_col: Color = rdata.get("color", Color("#F4A236")) as Color
 
-	var basalt_mat := Pixel3DMaterials.get_material("slate_cracked_tiles", Color("#8490AC"), Vector3(2.0, 1.5, 1.0))
-	var bronze_mat := Pixel3DMaterials.get_material("bronze_riveted_band", Color("#DFB880"), Vector3(2.5, 1.0, 1.0), true)
+	# Grounded HD-2D oval contact shadow under the carved plinth
+	var sh_img := Image.create(24, 16, false, Image.FORMAT_RGBA8)
+	sh_img.fill(Color(0, 0, 0, 0))
+	for y in range(16):
+		for x in range(24):
+			var dx := (float(x) - 11.5) / 10.5
+			var dy := (float(y) - 7.5) / 6.5
+			var d := dx * dx + dy * dy
+			if d <= 0.65:
+				sh_img.set_pixel(x, y, Color(0.04, 0.03, 0.06, 0.56))
+			elif d <= 0.98:
+				sh_img.set_pixel(x, y, Color(0.04, 0.03, 0.06, 0.28))
+	var shadow_sp := Sprite3D.new()
+	shadow_sp.name = "RelicChestContactShadow"
+	shadow_sp.texture = ImageTexture.create_from_image(sh_img)
+	shadow_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shadow_sp.axis = Vector3.AXIS_Y
+	shadow_sp.shaded = false
+	shadow_sp.pixel_size = 0.052
+	shadow_sp.position = Vector3(0.0, 0.025, 0.0)
+	shadow_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow_sp)
 
-	# Carved-Basalt & Aged-Bronze Reliquary Dais
-	var base := MeshInstance3D.new()
-	base.name = "RelicChestPedestal"
-	var bm := BoxMesh.new()
-	bm.size = Vector3(0.92, 0.24, 0.72)
-	base.mesh = bm
-	base.position = Vector3(0.0, 0.12, 0.0)
-	base.material_override = basalt_mat
-	add_child(base)
-
-	var trim := MeshInstance3D.new()
-	trim.name = "RelicChestBronzeTrim"
-	var tm := BoxMesh.new()
-	tm.size = Vector3(0.98, 0.07, 0.78)
-	trim.mesh = tm
-	trim.position = Vector3(0.0, 0.26, 0.0)
-	trim.material_override = bronze_mat
-	add_child(trim)
-
-	# Glowing Amber Halo Ring surrounding unopened chests
-	_halo_ring = MeshInstance3D.new()
-	_halo_ring.name = "RelicChestGlowRing"
-	var ring_m := TorusMesh.new()
-	ring_m.inner_radius = 0.44
-	ring_m.outer_radius = 0.49
-	ring_m.rings = 24
-	_halo_ring.mesh = ring_m
-	_halo_ring.position = Vector3(0.0, 0.50, 0.0)
-	var glow_mat := StandardMaterial3D.new()
-	glow_mat.albedo_color = accent_col.lerp(Color("#FFE278"), 0.55)
-	glow_mat.emission_enabled = true
-	glow_mat.emission = accent_col.lerp(Color("#F4A236"), 0.45)
-	glow_mat.emission_energy_multiplier = 2.0
-	glow_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_halo_ring.material_override = glow_mat
-	add_child(_halo_ring)
-
-	# Nearest-Neighbor Carved Bronze-and-Amber Pixel Chest Sprite3D
+	# Nearest-Neighbor 48x48 Carved Bronze-and-Amber Pixel Chest Sprite3D (includes carved plinth!)
 	_closed_tex = _load_sprite_tex(CHEST_CLOSED_PATH)
 	_open_tex = _load_sprite_tex(CHEST_OPEN_PATH)
 	_chest_sprite = Sprite3D.new()
 	_chest_sprite.name = "RelicChestPixelSprite"
+	_chest_sprite.set_meta("no_contact_shadow", true)
 	_chest_sprite.texture = _closed_tex
-	_chest_sprite.pixel_size = 0.028
+	_chest_sprite.pixel_size = 0.027
 	_chest_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_chest_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	_chest_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-	_chest_sprite.position = Vector3(0.0, 0.70, 0.0)
+	_chest_sprite.alpha_scissor_threshold = 0.45
+	_chest_sprite.shaded = false
+	_chest_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	_chest_sprite.position = Vector3(0.0, 0.64, 0.0)
 	add_child(_chest_sprite)
+
+	# Crisp 4-point HD-2D pixel sparkle motes rising gently above unopened Relic Chests
+	_sparkle_sprites.clear()
+	var sp_img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	sp_img.fill(Color(0, 0, 0, 0))
+	var star_hi := Color("#FFF8D2")
+	var star_mid := accent_col.lerp(Color("#FFD266"), 0.55)
+	sp_img.set_pixel(2, 2, star_hi)
+	for pt: Vector2i in [Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 1), Vector2i(2, 3)]:
+		sp_img.set_pixel(pt.x, pt.y, star_mid)
+	var sp_tex := ImageTexture.create_from_image(sp_img)
+	for off: Vector3 in [Vector3(-0.34, 0.92, 0.14), Vector3(0.32, 1.06, 0.12), Vector3(0.02, 1.18, 0.18)]:
+		var mot := Sprite3D.new()
+		mot.texture = sp_tex
+		mot.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mot.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mot.shaded = false
+		mot.pixel_size = 0.032
+		mot.position = off
+		mot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mot)
+		_sparkle_sprites.append(mot)
 
 	# Warm Amber Beacon Light
 	_beacon_light = OmniLight3D.new()
 	_beacon_light.name = "RelicChestBeaconLight"
-	_beacon_light.position = Vector3(0.0, 1.05, 0.22)
+	_beacon_light.position = Vector3(0.0, 1.02, 0.24)
 	_beacon_light.light_color = accent_col.lerp(Color("#FFCC66"), 0.55)
 	_beacon_light.light_energy = 1.75
 	_beacon_light.omni_range = 4.6

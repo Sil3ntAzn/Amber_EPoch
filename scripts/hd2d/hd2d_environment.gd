@@ -16,6 +16,7 @@ const HD2D_ARCH_DIR: String = "res://assets/props/hd2d_architecture/"
 static var _normal_tex_cache: Dictionary = {}
 static var _mat_cache: Dictionary = {}
 static var _tex_cache: Dictionary = {}
+static var _signpost_tex_cache: Dictionary = {}
 static var _godray_shader: Shader = null
 static var _shore_foam_shader: Shader = null
 static var _foliage_sway_shader: Shader = null
@@ -25,6 +26,7 @@ static func clear_caches() -> void:
 	_normal_tex_cache.clear()
 	_mat_cache.clear()
 	_tex_cache.clear()
+	_signpost_tex_cache.clear()
 	_godray_shader = null
 
 
@@ -242,18 +244,18 @@ static func build_world_env_and_sun(
 		"valencius_lab", "med_bay", "med_bay_2f", "residence_workshop", "tech_mart", "battle_dojo", \
 		"sparkcrag_guildhall", "bogstilt_apricorn_workshop", "apex_battle_colosseum", \
 		"paleo_lab", "fossil_nursery", "amber_arcade", "amber_preserve_lobby", "obsidian_syndicate_hq":
-			# Warm Sunlit HD-2D Pokémon Interior (warm parchment sunlight + soft interior bounce!)
-			sky_mat.sky_top_color = Color(0.26, 0.44, 0.66)
-			sky_mat.sky_horizon_color = Color(0.92, 0.84, 0.68)
+			# Warm Sunlit HD-2D Pokémon Interior (balanced parchment light so plaster walls never blow out!)
+			sky_mat.sky_top_color = Color(0.24, 0.40, 0.60)
+			sky_mat.sky_horizon_color = Color(0.86, 0.78, 0.62)
 			sky_mat.ground_bottom_color = Color(0.14, 0.11, 0.09)
-			sky_mat.ground_horizon_color = Color(0.32, 0.26, 0.20)
-			sun_color = Color(1.0, 0.93, 0.80)
-			sun_energy = 1.20 if preset in ["valencius_lab", "paleo_lab"] else 1.12
-			sun_rot_deg = Vector3(-42.0, -38.0, 0.0)
-			amb_color = Color(0.58, 0.53, 0.46)
-			amb_energy = 0.46
+			sky_mat.ground_horizon_color = Color(0.30, 0.24, 0.18)
+			sun_color = Color(1.0, 0.91, 0.76)
+			sun_energy = 0.94 if preset in ["valencius_lab", "paleo_lab"] else 0.84
+			sun_rot_deg = Vector3(-44.0, -38.0, 0.0)
+			amb_color = Color(0.54, 0.47, 0.39)
+			amb_energy = 0.36
 			fog_density = 0.0
-			env.adjustment_saturation = 0.95
+			env.adjustment_saturation = 0.96
 		"epoch_citadel_hub":
 			# Monumental Pokémon League Courtyard Cathedral — dramatic twilight-indigo vault & warm amber key!
 			sky_mat.sky_top_color = Color(0.10, 0.14, 0.26)
@@ -504,13 +506,30 @@ static func build_world_env_and_sun(
 	env.ambient_light_color = amb_color
 	env.ambient_light_energy = amb_energy
 
-	# Restrained HD-2D Bloom (glow_hdr_threshold = 1.25, glow_intensity = 0.25 -> only true emissives softly bloom!)
+	# Selective HDR Bloom (glow_hdr_threshold = 1.32 -> ONLY glowing crystals/runes/fire/VFX bloom, NEVER UI!)
 	env.glow_enabled = true
-	env.glow_intensity = glow_int
-	env.glow_strength = glow_str
-	env.glow_bloom = glow_blm
-	env.glow_hdr_threshold = glow_thr
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT
+	env.glow_intensity = maxf(0.36, glow_int + 0.12)
+	env.glow_strength = maxf(0.80, glow_str)
+	env.glow_bloom = maxf(0.08, glow_blm)
+	env.glow_hdr_threshold = maxf(1.32, glow_thr)
+	env.glow_hdr_scale = 1.45
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
+	env.set_glow_level(1, 0.72)
+	env.set_glow_level(2, 0.88)
+	env.set_glow_level(3, 0.58)
+	env.set_glow_level(4, 0.28)
+	var grade_k := "warm_daylight"
+	if preset in ["epoch_council_kaelen", "trial_caldera", "battle_caldera"]:
+		grade_k = "volcanic_ember"
+	elif preset in ["epoch_council_lyra", "trial_mire", "trial_canopy", "hidden_grotto", "amber_preserve_dome"]:
+		grade_k = "canopy_emerald"
+	elif preset in ["epoch_council_vance", "trial_volt", "battle_citadel"]:
+		grade_k = "storm_cobalt"
+	elif preset in ["trial_glacier", "trial_reef"]:
+		grade_k = "glacial_frost"
+	elif preset in ["epoch_citadel_hub", "apex_observatory", "hall_of_epochs"]:
+		grade_k = "moonlit_indigo"
+	env.adjustment_color_correction = LightingManager.get_color_grading_lut(grade_k)
 
 	# Grounded Octopath SSAO (rich dark crevices under rock ledges, stairs, and wall corners!)
 	env.ssao_enabled = true
@@ -567,15 +586,17 @@ render_mode unshaded, blend_add, depth_draw_never, cull_disabled;
 uniform vec4 ray_color : source_color = vec4(1.0, 0.93, 0.78, 0.14);
 
 void fragment() {
-	// Soft feathered shaft fading gently at left/right edges, top entry, and floor termination
+	// AAA Octopath II Volumetric Light Shaft: dual-frequency animated god-ray beams + drifting dust shimmer!
 	float edge_x = sin(clamp(UV.x, 0.0, 1.0) * 3.14159265);
-	edge_x = pow(edge_x, 1.65);
-	float top_fade = smoothstep(0.0, 0.18, UV.y);
-	float bot_fade = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.45);
-	float streak = 0.80 + 0.20 * sin(UV.x * 20.0 + TIME * 0.45);
-	float a = edge_x * top_fade * bot_fade * streak * ray_color.a;
-	ALBEDO = ray_color.rgb;
-	ALPHA = a;
+	edge_x = pow(edge_x, 1.45);
+	float top_fade = smoothstep(0.0, 0.16, UV.y);
+	float bot_fade = pow(clamp(1.0 - UV.y, 0.0, 1.0), 1.25);
+	float beam_a = 0.70 + 0.30 * sin(UV.x * 16.0 + TIME * 0.38);
+	float beam_b = 0.80 + 0.20 * cos(UV.x * 32.0 - TIME * 0.52 + UV.y * 2.4);
+	float mote_shimmer = 0.88 + 0.18 * sin(UV.y * 26.0 - TIME * 1.15 + UV.x * 12.0);
+	float a = edge_x * top_fade * bot_fade * beam_a * beam_b * mote_shimmer * ray_color.a;
+	ALBEDO = ray_color.rgb * 1.18;
+	ALPHA = clamp(a, 0.0, 0.42);
 }
 """
 	_godray_shader = sh
@@ -3312,6 +3333,139 @@ static func build_3d_fence_segment(world_pos: Vector3, length_m: float = 1.6) ->
 	return root
 
 
+const _SIGN_FONT_3X5: Dictionary = {
+	"A": ["010", "101", "111", "101", "101"],
+	"B": ["110", "101", "110", "101", "110"],
+	"C": ["011", "100", "100", "100", "011"],
+	"D": ["110", "101", "101", "101", "110"],
+	"E": ["111", "100", "110", "100", "111"],
+	"F": ["111", "100", "110", "100", "100"],
+	"G": ["011", "100", "101", "101", "011"],
+	"H": ["101", "101", "111", "101", "101"],
+	"I": ["111", "010", "010", "010", "111"],
+	"J": ["001", "001", "001", "101", "010"],
+	"K": ["101", "101", "110", "101", "101"],
+	"L": ["100", "100", "100", "100", "111"],
+	"M": ["101", "111", "101", "101", "101"],
+	"N": ["110", "101", "101", "101", "101"],
+	"O": ["010", "101", "101", "101", "010"],
+	"P": ["110", "101", "110", "100", "100"],
+	"Q": ["010", "101", "101", "111", "011"],
+	"R": ["110", "101", "110", "101", "101"],
+	"S": ["011", "100", "010", "001", "110"],
+	"T": ["111", "010", "010", "010", "010"],
+	"U": ["101", "101", "101", "101", "111"],
+	"V": ["101", "101", "101", "101", "010"],
+	"W": ["101", "101", "101", "111", "101"],
+	"X": ["101", "101", "010", "101", "101"],
+	"Y": ["101", "101", "010", "010", "010"],
+	"Z": ["111", "001", "010", "100", "111"],
+	"0": ["111", "101", "101", "101", "111"],
+	"1": ["010", "110", "010", "010", "111"],
+	"2": ["110", "001", "010", "100", "111"],
+	"3": ["110", "001", "010", "001", "110"],
+	"4": ["101", "101", "111", "001", "001"],
+	"5": ["111", "100", "110", "001", "110"],
+	"6": ["011", "100", "111", "101", "111"],
+	"7": ["111", "001", "010", "010", "010"],
+	"8": ["111", "101", "111", "101", "111"],
+	"9": ["111", "101", "111", "001", "110"],
+	"-": ["000", "000", "111", "000", "000"],
+	"!": ["010", "010", "010", "000", "010"],
+	" ": ["000", "000", "000", "000", "000"],
+}
+
+
+static func _get_custom_signpost_tex(label_text: String, base_tex: Texture2D) -> Texture2D:
+	## Stamps razor-sharp 3x5 nearest-neighbor pixel-art lettering onto a blank wooden signpost board
+	## so every town, trial hall, mart, and landmark sign reads accurately (zero wrong-town or blank boards!).
+	var clean := label_text.strip_edges().to_upper()
+	if clean.is_empty() or base_tex == null:
+		return base_tex
+	if _signpost_tex_cache.has(clean):
+		return _signpost_tex_cache[clean] as Texture2D
+	var src_img := base_tex.get_image()
+	if src_img == null:
+		return base_tex
+	var img := src_img.duplicate() as Image
+	img.convert(Image.FORMAT_RGBA8)
+	var iw := img.get_width()
+	var ih := img.get_height()
+	# Detect the wooden signboard horizontal & vertical span on the upper 65% of the texture
+	var board_top := ih
+	var board_bot := 0
+	var board_l := iw
+	var board_r := 0
+	for y in range(int(ih * 0.12), int(ih * 0.64)):
+		var row_opaque := 0
+		var rmin := iw
+		var rmax := 0
+		for x in range(iw):
+			if img.get_pixel(x, y).a > 0.5:
+				row_opaque += 1
+				if x < rmin:
+					rmin = x
+				if x > rmax:
+					rmax = x
+		if row_opaque >= int(iw * 0.48):
+			if y < board_top:
+				board_top = y
+			if y > board_bot:
+				board_bot = y
+			if rmin < board_l:
+				board_l = rmin
+			if rmax > board_r:
+				board_r = rmax
+	if board_bot <= board_top + 6:
+		return base_tex
+	# Split into up to 2 short pixel lines
+	var words := clean.split(" ", false)
+	var lines: Array[String] = []
+	if words.size() >= 2 and clean.length() > 9:
+		lines.append(words[0].substr(0, 10))
+		lines.append(words[1].substr(0, 10))
+	elif clean.length() > 10:
+		lines.append(clean.substr(0, 10))
+	else:
+		lines.append(clean)
+	var board_w := maxi(10, (board_r - board_l) - 6)
+	var board_h := maxi(8, (board_bot - board_top) - 4)
+	var max_chars := 1
+	for ln in lines:
+		max_chars = maxi(max_chars, ln.length())
+	var px_scale := 1
+	if (max_chars * 4 - 1) * 2 <= board_w and (lines.size() * 6 - 1) * 2 <= board_h:
+		px_scale = 2
+	var total_h := (lines.size() * 6 - 1) * px_scale
+	var start_y := board_top + 2 + maxi(0, (board_h - total_h) / 2)
+	var ink_col := Color("#F7E6B6")
+	var shd_col := Color("#2B1A0D")
+	for li in range(lines.size()):
+		var ln := lines[li]
+		var line_w := (ln.length() * 4 - 1) * px_scale
+		var cur_x := board_l + 3 + maxi(0, (board_w - line_w) / 2)
+		var cur_y := start_y + li * 6 * px_scale
+		for ci in range(ln.length()):
+			var ch := ln.substr(ci, 1)
+			var glyph: Array = _SIGN_FONT_3X5.get(ch, _SIGN_FONT_3X5[" "]) as Array
+			for gy in range(5):
+				var row_s: String = str(glyph[gy])
+				for gx in range(3):
+					if row_s.substr(gx, 1) == "1":
+						for sy in range(px_scale):
+							for sx in range(px_scale):
+								var px := cur_x + gx * px_scale + sx
+								var py := cur_y + gy * px_scale + sy
+								if px + 1 < iw and py + 1 < ih:
+									img.set_pixel(px + 1, py + 1, shd_col)
+								if px >= 0 and px < iw and py >= 0 and py < ih:
+									img.set_pixel(px, py, ink_col)
+			cur_x += 4 * px_scale
+	var tex := ImageTexture.create_from_image(img)
+	_signpost_tex_cache[clean] = tex
+	return tex
+
+
 static func build_3d_signpost(world_pos: Vector3, label_text: String = "") -> Node3D:
 	## Handcrafted baked pixel-art Wooden Town / Route / Pier Signpost Sprite3D (ZERO sans-serif Label3D!).
 	var root := Node3D.new()
@@ -3319,15 +3473,22 @@ static func build_3d_signpost(world_pos: Vector3, label_text: String = "") -> No
 	root.position = world_pos
 	var clean := label_text.strip_edges().to_upper()
 	var tex_path := HD2D_ARCH_DIR + "wooden_signpost_hd2d.png"
-	if clean.contains("BASALT"):
+	var use_baked_custom := false
+	if clean.contains("BASALT HAVEN") or clean == "BASALT":
 		tex_path = HD2D_ARCH_DIR + "wooden_signpost_basalt_haven.png"
+		use_baked_custom = true
 	elif clean.contains("ROUTE"):
 		tex_path = HD2D_ARCH_DIR + "wooden_signpost_route_1.png"
+		use_baked_custom = true
 	elif clean.contains("PIER") or clean.contains("FISH"):
 		tex_path = HD2D_ARCH_DIR + "wooden_signpost_fishing_pier.png"
+		use_baked_custom = true
 	var sign_tex := load_pixel_tex(tex_path)
 	if sign_tex == null:
 		sign_tex = load_pixel_tex(HD2D_ARCH_DIR + "wooden_signpost_hd2d.png")
+		use_baked_custom = false
+	if sign_tex != null and not use_baked_custom and not clean.is_empty():
+		sign_tex = _get_custom_signpost_tex(clean, sign_tex)
 	if sign_tex != null:
 		var sign_h := 1.58 if clean.contains("ROUTE") else 1.50
 		var sp := make_cutout_sprite(sign_tex, sign_h, Vector3.ZERO, false, false, true, 0.48)
@@ -3349,6 +3510,50 @@ static func build_3d_signpost(world_pos: Vector3, label_text: String = "") -> No
 	if deep_s != null and sh_s.material_override is StandardMaterial3D:
 		(sh_s.material_override as StandardMaterial3D).albedo_texture = deep_s
 		(sh_s.material_override as StandardMaterial3D).render_priority = 2
+	return root
+
+
+static func build_3d_lore_tablet(world_pos: Vector3, era_key: String = "triassic") -> Node3D:
+	## Handcrafted 3D Carved Ancient Amber Lore Tablet / Runestone Stele (TEXTURE_FILTER_NEAREST!)
+	## Stepped basalt plinth + tapered carved obelisk + glowing era-colored carved rune inlays + bronze crown!
+	var root := Node3D.new()
+	root.name = "HD2DAncientLoreTablet"
+	root.position = world_pos
+
+	var glow_col := Color("#FFB83E")
+	match era_key.strip_edges().to_lower():
+		"marine", "reef", "tideglass":
+			glow_col = Color("#5CE6FF")
+		"volcanic", "caldera", "ashcradle":
+			glow_col = Color("#FF6A34")
+		"glacial", "frosthearth":
+			glow_col = Color("#8CEEFF")
+		"canopy", "cycad", "solar":
+			glow_col = Color("#6CEB86")
+
+	var basalt := make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#3E424E"), Vector3(1.8, 1.8, 1.0), 0.88, true)
+	var basalt_dk := make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#282C36"), Vector3(1.6, 1.4, 1.0), 0.90, true)
+	var bronze := make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#BA8842"), Vector3.ONE, 0.44, true)
+	bronze.metallic = 0.42
+	var rune_mat := make_emissive_mat(glow_col, 1.65)
+
+	# Stepped carved stone pedestal plinth
+	add_box(root, Vector3(1.18, 0.20, 0.86), Vector3(0.0, 0.10, 0.0), basalt_dk, true)
+	add_box(root, Vector3(0.96, 0.16, 0.68), Vector3(0.0, 0.28, 0.0), basalt, true)
+	# Tapered carved basalt obelisk slab + bronze corner molding + peaked capstone
+	add_box(root, Vector3(0.84, 1.28, 0.34), Vector3(0.0, 1.00, 0.0), basalt, true)
+	add_box(root, Vector3(0.92, 0.10, 0.42), Vector3(0.0, 1.66, 0.0), bronze, true)
+	add_box(root, Vector3(0.62, 0.20, 0.30), Vector3(0.0, 1.80, 0.0), basalt_dk, true)
+	# Glowing Amber Accord Crest Diamond + 3 Horizontal Carved Rune Lines on front face!
+	add_box(root, Vector3(0.24, 0.24, 0.06), Vector3(0.0, 1.38, 0.17), rune_mat, false, Vector3(0.0, 0.0, 45.0))
+	for ry in [1.06, 0.88, 0.70]:
+		var rw := 0.56 if ry > 0.80 else 0.40
+		add_box(root, Vector3(rw, 0.055, 0.05), Vector3(0.0, ry, 0.17), rune_mat, false)
+	# Flanking slim bronze tablet border pilasters
+	for sx: float in [-0.42, 0.42]:
+		add_box(root, Vector3(0.08, 1.30, 0.38), Vector3(sx, 1.00, 0.0), bronze, true)
+	add_omni_glow(root, Vector3(0.0, 1.15, 0.55), glow_col, 0.68, 3.6)
+	add_ground_shadow_decal(root, Vector3(0.0, 0.0, 0.06), Vector2(1.48, 1.04), 0.62)
 	return root
 
 

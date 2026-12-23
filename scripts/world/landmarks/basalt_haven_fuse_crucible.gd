@@ -191,8 +191,9 @@ func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 	if QuestManager != null:
 		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 1)
 		QuestManager.set_quest_progress("msq_act1_fuse_crucible", 1, 1, true)
+	var rname: String = GameState.get_rival_name() if GameState != null else "Vex"
 	show_bronze_dialogue(
-		"RIVAL VEX",
+		"RIVAL %s" % rname.to_upper(),
 		"[TEAM-UP STAGE 1 / 2]",
 		"Syndicate raiders are after Prof. Von Valencius's Ancient Spark Core! Back me up—let's drop these grunts together!"
 	)
@@ -200,8 +201,8 @@ func trigger_talon_raid_stage_1(do_scene_change: bool = false) -> Dictionary:
 		"mode": "trainer",
 		"is_doubles": true,
 		"trainer_id": "talon_crucible_raid_stage1",
-		"trainer_name": "Obsidian Syndicate Raiders (with Rival Vex)",
-		"partner_name": "Rival Vex",
+		"trainer_name": "Obsidian Syndicate Raiders (with Rival %s)" % rname,
+		"partner_name": "Rival %s" % rname,
 		"arena_theme": "storm_glass_deck",
 		"battle_bgm": "battle_syndicate_grunt",
 		"party_roster": [
@@ -224,10 +225,11 @@ func trigger_fusion_anomaly_stage_2(do_scene_change: bool = false) -> Dictionary
 	if QuestManager != null:
 		QuestManager.set_poi_flag("fuse_crucible_raid_stage", 2)
 		QuestManager.set_quest_progress("msq_act1_fuse_crucible", 2, 2, true)
+	var rname2: String = GameState.get_rival_name() if GameState != null else "Vex"
 	show_bronze_dialogue(
 		"PROF. VON VALENCIUS",
 		"[FIRST FUSION ANOMALY]",
-		"The Crucible's resonance overloaded! That's a wild Kindlony–Velorix Fusion Anomaly—stabilize it with Vex!"
+		"The Crucible's resonance overloaded! That's a wild Kindlony–Velorix Fusion Anomaly—stabilize it with %s!" % rname2
 	)
 	var fused_mon := GameState.create_creature("kindlony", 16)
 	fused_mon["is_fused"] = true

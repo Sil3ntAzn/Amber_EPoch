@@ -39,8 +39,8 @@ static func get_bedroom_tv_alert_lines() -> PackedStringArray:
 static func get_mom_intro_lines(player_name: String) -> PackedStringArray:
 	return PackedStringArray([
 		"You felt that tremor from the Crater too, didn't you, %s? The whole house rattled." % player_name,
-		"Von Valencius stopped by before sunrise. He looked exhausted—said he needs dependable scouts out on the Basin.",
-		"Take your RUNNING SHOES & PALEO-GEAR RIG (hold [SHIFT] to sprint, or press [CAPSLOCK] for Auto-Run). Don't let the noise rattle you, okay?",
+		"Prof. Von Valencius stopped by before sunrise looking for dependable scouts—then rushed north toward ROUTE 1 to check the Amber Grid!",
+		"Take your RUNNING SHOES & PALEO-GEAR RIG (hold [SHIFT] to sprint, or press [CAPSLOCK] for Auto-Run). Go find the Professor out on Route 1!",
 	])
 
 
@@ -775,7 +775,7 @@ static func _populate_fernhollow_live(zone: OverworldZone2D) -> int:
 		zone,
 		"StoryNPC_WardenMireiFernhollow",
 		"Warden Mirei",
-		"marla",
+		"warden_mirei",
 		Vector2(410.0, 174.0),
 		Color(0.98, 0.88, 0.24),
 		{
@@ -803,7 +803,7 @@ static func _populate_fernhollow_live(zone: OverworldZone2D) -> int:
 		zone,
 		"StoryNPC_AdminPetraFernhollow",
 		"Admin Petra",
-		"odessa",
+		"admin_petra",
 		Vector2(576.0, 288.0),
 		Color(0.96, 0.64, 0.22),
 		{
@@ -896,7 +896,7 @@ static func _populate_bogstilt_live(zone: OverworldZone2D) -> int:
 		"StoryNPC_ValenciusBogstilt",
 		"Prof. Von Valencius",
 		"valencius",
-		Vector2(422.0, 286.0),
+		Vector2(416.0, 252.0),
 		COLOR_VALENCIUS,
 		{
 			1: [
@@ -1018,7 +1018,7 @@ static func _populate_cycad_spire_live(zone: OverworldZone2D) -> int:
 		zone,
 		"StoryNPC_WardenOrinCycad",
 		"Warden Orin",
-		"lab_assistant_m",
+		"warden_orin",
 		Vector2(576.0, 198.0),
 		Color(0.32, 0.92, 0.46),
 		{
@@ -1045,7 +1045,7 @@ static func _populate_cycad_spire_live(zone: OverworldZone2D) -> int:
 		zone,
 		"StoryNPC_AdminVossCycad",
 		"Admin Voss",
-		"korr",
+		"admin_voss",
 		Vector2(304.0, 276.0),
 		Color(0.30, 0.85, 1.0),
 		{
@@ -1100,7 +1100,7 @@ static func _populate_rimwatch_camp_live(zone: OverworldZone2D) -> int:
 		zone,
 		"StoryNPC_WardenDrakaSendoff",
 		"Warden Draka",
-		"aurora",
+		"warden_draka",
 		Vector2(478.0, 220.0),
 		Color(1.0, 0.84, 0.30),
 		{

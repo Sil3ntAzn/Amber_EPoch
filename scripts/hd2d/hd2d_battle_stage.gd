@@ -69,6 +69,10 @@ var _afterimage_nodes: Array[Dictionary] = []
 var _attack_nodes: Dictionary = {} # uid -> Node3D
 var _decoy_nodes: Dictionary = {}  # uid -> HD2DSpriteBillboard
 var _burst_nodes: Array[Dictionary] = []
+var _active_telegraphs: Array[Dictionary] = [] # { "root": Node3D, "fill": MeshInstance3D, "ring_mat": StandardMaterial3D, "fill_mat": StandardMaterial3D, "warn": Sprite3D, "attacker": BattleFighterNode, "kind": String, "t": float, "dur": float, "unblockable": bool, "len": float, "rad": float }
+var _telegraph_stripe_tex_unblockable: ImageTexture = null
+var _telegraph_stripe_tex_heavy: ImageTexture = null
+var _telegraph_warn_icon_tex: ImageTexture = null
 var _shake_amp: float = 0.0
 var _impact_zoom: float = 0.0
 var _anim_t: float = 0.0
@@ -259,6 +263,93 @@ func apply_arena_theme(theme_id: String, lighting_preset_id: String = "") -> voi
 
 	_build_themed_arena_diorama(active_arena_theme, p_cfg)
 	_sync_fighter_footstep_themes()
+	_sync_battle_sprite_rim_lighting()
+
+
+func _sync_battle_sprite_rim_lighting() -> void:
+	## Grounds every Battle fighter & sideline trainer into the active arena's lighting
+	## (molten orange caldera under-glow, stadium sun-rim, storm-glass cyan, or moonlit indigo)!
+	var env_tint := Color(1.0, 0.98, 0.94)
+	var env_mix := 0.14
+	var sun_col := Color("#FFEAB8")
+	var sun_str := 0.48
+	var sun_dir := Vector2(0.70, -0.70)
+	var loc_col := Color("#FF6A20")
+	var loc_str := 0.0
+	var loc_dir := Vector2(0.0, 1.0)
+	var sh_tint := Color(0.06, 0.08, 0.16, 1.0)
+	match active_arena_theme:
+		"volcanic_cavern":
+			env_tint = Color(0.96, 0.86, 0.78)
+			env_mix = 0.22
+			sun_col = Color("#FFD282")
+			sun_str = 0.56
+			loc_col = Color("#FF641E")
+			loc_str = 0.62
+			loc_dir = Vector2(0.0, 1.0)
+			sh_tint = Color(0.12, 0.04, 0.08, 1.0)
+		"kpg_crater":
+			env_tint = Color(0.92, 0.68, 0.78)
+			env_mix = 0.34
+			sun_col = Color("#FF7442")
+			sun_str = 0.72
+			loc_col = Color("#FF4628")
+			loc_str = 1.05
+			loc_dir = Vector2(0.0, 1.0)
+			sh_tint = Color(0.10, 0.03, 0.10, 1.0)
+		"storm_glass_deck":
+			env_tint = Color(0.76, 0.88, 1.0)
+			env_mix = 0.30
+			sun_col = Color("#98DCFF")
+			sun_str = 0.68
+			loc_col = Color("#3CE4FF")
+			loc_str = 0.76
+			loc_dir = Vector2(0.0, 1.0)
+			sh_tint = Color(0.04, 0.08, 0.18, 1.0)
+		"epoch_observatory":
+			env_tint = Color(0.76, 0.80, 0.98)
+			env_mix = 0.32
+			sun_col = Color("#FFE294")
+			sun_str = 0.68
+			loc_col = Color("#88A4FF")
+			loc_str = 0.56
+			loc_dir = Vector2(-0.5, -0.8)
+			sh_tint = Color(0.04, 0.05, 0.16, 1.0)
+		"jurassic_canopy":
+			env_tint = Color(0.88, 0.98, 0.84)
+			env_mix = 0.22
+			sun_col = Color("#E4FFAE")
+			sun_str = 0.58
+			loc_col = Color("#74EC84")
+			loc_str = 0.32
+			loc_dir = Vector2(0.0, 1.0)
+		"waterfront_shoreline":
+			env_tint = Color(0.92, 0.98, 1.0)
+			env_mix = 0.18
+			sun_col = Color("#FFF4D4")
+			sun_str = 0.60
+			loc_col = Color("#58E4FF")
+			loc_str = 0.42
+			loc_dir = Vector2(0.0, 1.0)
+		_: # triassic_stadium / meadow_clearing
+			env_tint = Color(1.0, 0.96, 0.88)
+			env_mix = 0.16
+			sun_col = Color("#FFE49C")
+			sun_str = 0.54
+			loc_col = Color("#FFB84C")
+			loc_str = 0.26
+			loc_dir = Vector2(0.0, 1.0)
+
+	for pf in player_fighters:
+		if is_instance_valid(pf) and is_instance_valid(pf.billboard):
+			pf.billboard.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str, loc_dir, sh_tint)
+	for ef in enemy_fighters:
+		if is_instance_valid(ef) and is_instance_valid(ef.billboard):
+			ef.billboard.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, Vector2(-sun_dir.x, sun_dir.y), loc_col, loc_str, loc_dir, sh_tint)
+	if is_instance_valid(player_trainer_bb):
+		player_trainer_bb.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, sun_dir, loc_col, loc_str * 0.72, loc_dir, sh_tint)
+	if is_instance_valid(enemy_trainer_bb):
+		enemy_trainer_bb.apply_environment_lighting(env_tint, env_mix, sun_col, sun_str, Vector2(-sun_dir.x, sun_dir.y), loc_col, loc_str * 0.72, loc_dir, sh_tint)
 
 
 func _sync_fighter_footstep_themes() -> void:
@@ -724,6 +815,317 @@ func spawn_primal_shockwave(xz: Vector2, color: Color = Color("#F4A236")) -> voi
 	spawn_impact_burst(xz, color, 1.55, "Fire", Vector2.ZERO, true)
 
 
+func _ensure_telegraph_textures() -> void:
+	## Procedural crisp nearest-neighbor pixel-art hazard stripe & unblockable '!' diamond badge textures.
+	if _telegraph_stripe_tex_unblockable == null:
+		var img_u := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in range(32):
+			for x in range(32):
+				var border := (x <= 1 or x >= 30 or y <= 1 or y >= 30)
+				var stripe := (((x + y) / 4) % 2) == 0
+				if border:
+					img_u.set_pixel(x, y, Color(1.0, 0.34, 0.24, 0.96))
+				elif stripe:
+					img_u.set_pixel(x, y, Color(0.95, 0.16, 0.14, 0.56))
+				else:
+					img_u.set_pixel(x, y, Color(0.45, 0.06, 0.08, 0.28))
+		_telegraph_stripe_tex_unblockable = ImageTexture.create_from_image(img_u)
+	if _telegraph_stripe_tex_heavy == null:
+		var img_h := Image.create(32, 32, false, Image.FORMAT_RGBA8)
+		for y in range(32):
+			for x in range(32):
+				var border := (x <= 1 or x >= 30 or y <= 1 or y >= 30)
+				var stripe := (((x + y) / 4) % 2) == 0
+				if border:
+					img_h.set_pixel(x, y, Color(1.0, 0.80, 0.26, 0.94))
+				elif stripe:
+					img_h.set_pixel(x, y, Color(0.96, 0.62, 0.16, 0.48))
+				else:
+					img_h.set_pixel(x, y, Color(0.40, 0.22, 0.06, 0.24))
+		_telegraph_stripe_tex_heavy = ImageTexture.create_from_image(img_h)
+	if _telegraph_warn_icon_tex == null:
+		# Crisp 16x16 nearest-neighbor crimson/gold warning diamond with bold '!' glyph
+		var wimg := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+		wimg.fill(Color(0.0, 0.0, 0.0, 0.0))
+		for y in range(16):
+			for x in range(16):
+				var dx := absi(x - 7)
+				var dy := absi(y - 7)
+				var manh := dx + dy
+				if manh == 7:
+					wimg.set_pixel(x, y, Color(0.08, 0.02, 0.03, 1.0))
+				elif manh == 6:
+					wimg.set_pixel(x, y, Color(1.0, 0.84, 0.30, 1.0))
+				elif manh < 6:
+					wimg.set_pixel(x, y, Color(0.86, 0.14, 0.14, 0.98))
+		# Bold golden-ivory '!' centered in the diamond
+		for yy in range(4, 9):
+			wimg.set_pixel(7, yy, Color(1.0, 0.98, 0.86, 1.0))
+			wimg.set_pixel(8, yy, Color(1.0, 0.86, 0.34, 1.0))
+		wimg.set_pixel(7, 10, Color(1.0, 0.98, 0.86, 1.0))
+		wimg.set_pixel(8, 10, Color(1.0, 0.86, 0.34, 1.0))
+		_telegraph_warn_icon_tex = ImageTexture.create_from_image(wimg)
+
+
+func spawn_ground_telegraph(
+	attacker: BattleFighterNode,
+	move_data: MoveVFXData,
+	attack_kind: String,
+	origin_xz: Vector2,
+	aim_dir: Vector2,
+	target_xz: Vector2,
+	windup_sec: float,
+	is_unblockable: bool
+) -> void:
+	## Spawns crisp 3D HD-2D ground telegraph lanes / AoE rings with live fill-bar windup progress
+	## and overhead '!' diamond signifier for unblockable (Perfect-Parry-only) heavy attacks!
+	if _vfx_root == null or not is_instance_valid(attacker):
+		return
+	_ensure_telegraph_textures()
+
+	# Replace any prior telegraph belonging to the same attacker so visuals never stack
+	for ti in range(_active_telegraphs.size() - 1, -1, -1):
+		var old_t := _active_telegraphs[ti]
+		if old_t.get("attacker") == attacker:
+			var old_r := old_t.get("root") as Node3D
+			if is_instance_valid(old_r):
+				old_r.queue_free()
+			_active_telegraphs.remove_at(ti)
+
+	var dur := maxf(0.18, windup_sec)
+	var base_col := Color("#FF3828") if is_unblockable else Color("#FFB830")
+	if not is_unblockable and move_data != null:
+		var mcol := MoveDatabase.TYPE_COLORS.get(move_data.element_type, base_col) as Color
+		base_col = base_col.lerp(mcol, 0.35)
+	var stripe_tex := _telegraph_stripe_tex_unblockable if is_unblockable else _telegraph_stripe_tex_heavy
+
+	var root := Node3D.new()
+	root.name = "GroundTelegraph_%s" % attack_kind
+	_vfx_root.add_child(root)
+
+	var fill_node: MeshInstance3D = null
+	var fill_mat := StandardMaterial3D.new()
+	fill_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	fill_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	fill_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	fill_mat.albedo_color = Color(base_col.r, base_col.g, base_col.b, 0.42)
+	fill_mat.emission_enabled = true
+	fill_mat.emission = base_col
+	fill_mat.emission_energy_multiplier = 2.0 if is_unblockable else 1.5
+	fill_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var frame_mat := StandardMaterial3D.new()
+	frame_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	frame_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	frame_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	frame_mat.albedo_texture = stripe_tex
+	frame_mat.albedo_color = Color(1.0, 1.0, 1.0, 0.92)
+	frame_mat.emission_enabled = true
+	frame_mat.emission = base_col
+	frame_mat.emission_energy_multiplier = 1.65 if is_unblockable else 1.25
+	frame_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+
+	var lane_len: float = 6.0
+	var blast_rad: float = 2.65
+	if attack_kind == "spread":
+		var is_dbl := is_instance_valid(_pb_engine) and _pb_engine.is_doubles()
+		blast_rad = 3.15 if is_dbl else 2.60
+		root.position = Vector3(origin_xz.x, 0.068, origin_xz.y)
+
+		var outer_disc := MeshInstance3D.new()
+		var cyl_o := CylinderMesh.new()
+		cyl_o.top_radius = blast_rad
+		cyl_o.bottom_radius = blast_rad
+		cyl_o.height = 0.016
+		cyl_o.radial_segments = 24
+		outer_disc.mesh = cyl_o
+		outer_disc.material_override = frame_mat
+		outer_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(outer_disc)
+
+		var rim := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = blast_rad - 0.11
+		torus.outer_radius = blast_rad + 0.05
+		torus.rings = 24
+		torus.ring_segments = 8
+		rim.mesh = torus
+		var rim_mat := fill_mat.duplicate() as StandardMaterial3D
+		rim_mat.albedo_color = Color(base_col.r, base_col.g, base_col.b, 0.95)
+		rim.material_override = rim_mat
+		rim.scale = Vector3(1.0, 0.18, 1.0)
+		rim.position.y = 0.02
+		rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(rim)
+
+		fill_node = MeshInstance3D.new()
+		var cyl_f := CylinderMesh.new()
+		cyl_f.top_radius = blast_rad
+		cyl_f.bottom_radius = blast_rad
+		cyl_f.height = 0.022
+		cyl_f.radial_segments = 24
+		fill_node.mesh = cyl_f
+		fill_node.material_override = fill_mat
+		fill_node.scale = Vector3(0.12, 1.0, 0.12)
+		fill_node.position.y = 0.008
+		fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(fill_node)
+	else:
+		var dir2 := aim_dir.normalized() if aim_dir.length_squared() > 0.001 else (Vector2.RIGHT if attacker.is_player() else Vector2.LEFT)
+		var raw_dist := origin_xz.distance_to(target_xz)
+		lane_len = clampf(raw_dist + 2.4, 4.5, 11.8) if attack_kind == "beam" else clampf(raw_dist + 1.4, 3.8, 7.6)
+		var lane_w: float = 1.48 if attack_kind == "beam" else 1.24
+		var yaw := -atan2(dir2.y, dir2.x)
+		root.position = Vector3(origin_xz.x, 0.068, origin_xz.y)
+		root.rotation.y = yaw
+
+		var lane_bg := MeshInstance3D.new()
+		var p_bg := PlaneMesh.new()
+		p_bg.size = Vector2(lane_len, lane_w)
+		lane_bg.mesh = p_bg
+		lane_bg.material_override = frame_mat
+		lane_bg.position = Vector3(lane_len * 0.5, 0.0, 0.0)
+		lane_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(lane_bg)
+
+		fill_node = MeshInstance3D.new()
+		var p_fill := PlaneMesh.new()
+		p_fill.size = Vector2(lane_len, lane_w * 0.78)
+		fill_node.mesh = p_fill
+		fill_node.material_override = fill_mat
+		fill_node.position = Vector3(lane_len * 0.06, 0.012, 0.0)
+		fill_node.scale = Vector3(0.12, 1.0, 1.0)
+		fill_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(fill_node)
+
+	# Crisp overhead pixel-art '!' warning diamond on unblockable / heavy attacks
+	var warn_sp: Sprite3D = null
+	if is_unblockable:
+		warn_sp = Sprite3D.new()
+		warn_sp.name = "UnblockableWarnDiamond"
+		warn_sp.texture = _telegraph_warn_icon_tex
+		warn_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		warn_sp.shaded = false
+		warn_sp.double_sided = true
+		warn_sp.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		warn_sp.no_depth_test = true
+		warn_sp.pixel_size = 0.052
+		warn_sp.render_priority = 16
+		warn_sp.position = Vector3(0.0, 2.34, 0.0)
+		warn_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(warn_sp)
+
+	_active_telegraphs.append({
+		"root": root,
+		"fill": fill_node,
+		"frame_mat": frame_mat,
+		"fill_mat": fill_mat,
+		"warn": warn_sp,
+		"attacker": attacker,
+		"kind": attack_kind,
+		"t": 0.0,
+		"dur": dur,
+		"unblockable": is_unblockable,
+		"len": lane_len,
+		"rad": blast_rad,
+	})
+
+
+func _update_ground_telegraphs(delta: float) -> void:
+	for i in range(_active_telegraphs.size() - 1, -1, -1):
+		var entry := _active_telegraphs[i]
+		var root := entry.get("root") as Node3D
+		var att := entry.get("attacker") as BattleFighterNode
+		var t := float(entry.get("t", 0.0)) + delta
+		var dur := maxf(0.10, float(entry.get("dur", 0.28)))
+		entry["t"] = t
+		var interrupted := (
+			not is_instance_valid(root)
+			or not is_instance_valid(att)
+			or not att.is_alive()
+			or att.fighter_state in [BattleFighterNode.FighterState.STAGGERED, BattleFighterNode.FighterState.SLEEPING, BattleFighterNode.FighterState.FAINTED]
+		)
+		if interrupted or t >= dur + 0.08:
+			if is_instance_valid(root):
+				root.queue_free()
+			_active_telegraphs.remove_at(i)
+			continue
+
+		var ratio := clampf(t / dur, 0.0, 1.0)
+		var fill_nd := entry.get("fill") as MeshInstance3D
+		var kind := str(entry.get("kind", "beam"))
+		if is_instance_valid(fill_nd):
+			if kind == "spread":
+				var sc := lerpf(0.14, 1.0, ease(ratio, -1.6))
+				fill_nd.scale = Vector3(sc, 1.0, sc)
+			else:
+				var lane_len := float(entry.get("len", 6.0))
+				var prog_x := lerpf(0.10, 1.0, ease(ratio, -1.6))
+				fill_nd.scale = Vector3(prog_x, 1.0, 1.0)
+				fill_nd.position.x = lane_len * 0.5 * prog_x
+		var frame_mat := entry.get("frame_mat") as StandardMaterial3D
+		var fill_mat := entry.get("fill_mat") as StandardMaterial3D
+		var pulse := 0.85 + 0.35 * sin(_anim_t * (38.0 if bool(entry.get("unblockable", false)) else 26.0))
+		var fade := clampf(1.0 - maxf(0.0, t - dur) / 0.08, 0.0, 1.0)
+		if is_instance_valid(frame_mat):
+			frame_mat.uv1_offset.x -= delta * 2.4
+			frame_mat.albedo_color.a = 0.90 * fade
+			frame_mat.emission_energy_multiplier = (1.65 if bool(entry.get("unblockable", false)) else 1.25) * pulse
+		if is_instance_valid(fill_mat):
+			fill_mat.albedo_color.a = lerpf(0.32, 0.68, ratio) * fade
+		var warn_sp := entry.get("warn") as Sprite3D
+		if is_instance_valid(warn_sp):
+			var wsc := 1.0 + 0.16 * sin(_anim_t * 32.0)
+			warn_sp.scale = Vector3(wsc, wsc, 1.0)
+			warn_sp.position.y = 2.38 + sin(_anim_t * 24.0) * 0.08
+			warn_sp.modulate.a = fade
+
+
+func spawn_tag_in_surge(xz: Vector2, is_advantage: bool = false) -> void:
+	## Crisp expanding cyan-gold momentum shockwave ring on Bench Tag-In swaps!
+	if _vfx_root == null:
+		return
+	var col := Color("#FFE055") if is_advantage else Color("#4CE6FF")
+	var col2 := Color("#4CE6FF") if is_advantage else Color("#A6F4FF")
+	for ri in range(2):
+		var ring := MeshInstance3D.new()
+		var torus := TorusMesh.new()
+		torus.inner_radius = 0.72
+		torus.outer_radius = 0.92
+		torus.rings = 22
+		torus.ring_segments = 8
+		ring.mesh = torus
+		var mat := StandardMaterial3D.new()
+		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		var rc := col if ri == 0 else col2
+		mat.albedo_color = Color(rc.r, rc.g, rc.b, 0.92)
+		mat.emission_enabled = true
+		mat.emission = rc
+		mat.emission_energy_multiplier = 2.6 if is_advantage else 2.0
+		ring.material_override = mat
+		ring.position = Vector3(xz.x, 0.12 + float(ri) * 0.22, xz.y)
+		ring.scale = Vector3(0.45, 0.22, 0.45)
+		ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_vfx_root.add_child(ring)
+		if is_inside_tree():
+			var dur := 0.34 + float(ri) * 0.08
+			var target_s := (3.6 if is_advantage else 2.8) - float(ri) * 0.55
+			var tw := create_tween()
+			tw.set_parallel(true)
+			tw.tween_property(ring, "scale", Vector3(target_s, 0.24, target_s), dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_method(func(a: float) -> void:
+				if is_instance_valid(mat):
+					mat.albedo_color.a = a
+			, 0.92, 0.0, dur)
+			tw.chain().tween_callback(func() -> void:
+				if is_instance_valid(ring):
+					ring.queue_free()
+			)
+	spawn_impact_burst(xz, col, 1.22 if is_advantage else 0.88, "Electric", Vector2.ZERO, is_advantage)
+
+
 func project_fighter_screen_pos(xz: Vector2, y_off: float = 1.45) -> Vector2:
 	if not is_instance_valid(camera):
 		return Vector2(192.0, 96.0)
@@ -809,6 +1211,15 @@ func add_impact_zoom(amount: float = 0.45) -> void:
 		_impact_zoom = 0.0
 		return
 	_impact_zoom = maxf(_impact_zoom, clampf(amount, 0.0, 0.9))
+
+
+func trigger_camera_zoom_beat(amount: float = 0.55, hold_sec: float = 0.08) -> void:
+	if is_instance_valid(battle_camera):
+		battle_camera.trigger_zoom_beat(amount, hold_sec)
+	if TrainerSettings != null and TrainerSettings.calm_camera:
+		_impact_zoom = 0.0
+		return
+	_impact_zoom = maxf(_impact_zoom, clampf(amount, 0.0, 1.1))
 
 
 func set_catch_camera_focus(active: bool, target_xz: Vector2 = Vector2.ZERO) -> void:
@@ -1647,11 +2058,11 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 				_arena_root.add_child(sand_mi)
 				has_center_sand_patch = true
 
-	# Soft overhead combat-floor rim fill for dark themes so sprites & stone floor tiles read clearly without orange washout!
+	# Soft overhead combat-floor rim fill for dark themes so sprites & stone floor tiles read clearly without washout!
 	if theme_id in ["volcanic_cavern", "storm_glass_deck", "kpg_crater", "epoch_observatory"]:
-		var fill_col := Color(0.96, 0.78, 0.62) if theme_id == "volcanic_cavern" else (Color(0.54, 0.84, 1.0) if theme_id == "storm_glass_deck" else (Color(1.0, 0.62, 0.48) if theme_id == "kpg_crater" else Color(1.0, 0.88, 0.58)))
-		var fill_e := 0.82 if theme_id == "volcanic_cavern" else 1.45
-		HD2DEnvironment.add_omni_glow(_arena_root, Vector3(0.0, 7.2, 0.8), fill_col, fill_e, 28.0)
+		var fill_col := Color(1.0, 0.78, 0.56) if theme_id == "volcanic_cavern" else (Color(0.54, 0.84, 1.0) if theme_id == "storm_glass_deck" else (Color(1.0, 0.62, 0.48) if theme_id == "kpg_crater" else Color(1.0, 0.88, 0.58)))
+		var fill_e := 1.72 if theme_id == "volcanic_cavern" else 1.55
+		HD2DEnvironment.add_omni_glow(_arena_root, Vector3(0.0, 7.2, 0.8), fill_col, fill_e, 32.0)
 
 	# 2b. Arena Ground Markings & Boundary Decal (skipped on HD-2D Grassy & Ochre Basin floors which have hand-carved curbs!)
 	if not use_hd2d_grassy_floor and not use_hd2d_ochre_floor:
@@ -1780,12 +2191,13 @@ func _build_themed_arena_diorama(theme_id: String, light_cfg: Dictionary) -> voi
 			# Natural outdoor clearings stay 100% clean natural foliage & stone — ZERO bare flames on grass!
 			pass
 
-	# 6. Story-Matched Volumetric God-Ray Shafts!
+	# 6. Story-Matched Volumetric God-Ray Shafts cutting visibly across the upper battle arena!
 	var ray_col: Color = light_cfg.get("godray_color", Color(1.0, 0.94, 0.80)) as Color
-	var ray_alpha: float = float(light_cfg.get("godray_alpha", 0.12))
+	var ray_alpha: float = float(light_cfg.get("godray_alpha", 0.16))
 	if ray_alpha > 0.02:
-		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(-8.5, 9.2, -9.2), 3.8, 12.5, Vector3(14.0, -24.0, -26.0), ray_col, ray_alpha * 0.90))
-		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(5.8, 9.4, -9.8), 4.0, 12.8, Vector3(14.0, -24.0, -26.0), ray_col, ray_alpha * 0.82))
+		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(-7.4, 8.2, -5.6), 4.2, 12.6, Vector3(14.0, -24.0, -26.0), ray_col, clampf(ray_alpha * 1.25, 0.11, 0.23)))
+		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(0.4, 8.6, -5.2), 3.8, 13.0, Vector3(14.0, -22.0, -24.0), ray_col, clampf(ray_alpha * 1.12, 0.10, 0.21)))
+		_arena_root.add_child(HD2DEnvironment.build_volumetric_light_shaft(Vector3(6.8, 8.4, -5.8), 4.4, 12.8, Vector3(14.0, -24.0, -26.0), ray_col, clampf(ray_alpha * 1.20, 0.11, 0.22)))
 
 
 func _build_caldera_magma_vent_grates() -> void:
@@ -1845,12 +2257,24 @@ func _build_caldera_magma_vent_grates() -> void:
 					col.a = 0.96
 					img.set_pixel(x, y, col)
 	var vent_tex := ImageTexture.create_from_image(img)
+	var emi_img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	emi_img.fill(Color(0, 0, 0, 1))
+	for ey_i in range(64):
+		for ex_i in range(64):
+			var pc := img.get_pixel(ex_i, ey_i)
+			if pc.a > 0.5 and pc.r > 0.55 and pc.r > pc.b * 1.8:
+				emi_img.set_pixel(ex_i, ey_i, Color(pc.r, pc.g, pc.b, 1.0))
+	var vent_emi_tex := ImageTexture.create_from_image(emi_img)
 
 	var vmat := StandardMaterial3D.new()
 	vmat.albedo_texture = vent_tex
 	vmat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	vmat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	vmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	vmat.emission_enabled = true
+	vmat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
+	vmat.emission = Color.WHITE
+	vmat.emission_texture = vent_emi_tex
+	vmat.emission_energy_multiplier = 2.15
 	vmat.render_priority = -1
 
 	var ember_img := Image.create(6, 6, false, Image.FORMAT_RGBA8)
@@ -1880,7 +2304,7 @@ func _build_caldera_magma_vent_grates() -> void:
 		grate.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		vents_root.add_child(grate)
 
-		HD2DEnvironment.add_omni_glow(vents_root, Vector3(vp.x, 0.42, vp.z), Color("#FF6A24"), 0.58, 4.2)
+		HD2DEnvironment.add_omni_glow(vents_root, Vector3(vp.x, 0.55, vp.z), Color("#FF6A24"), 1.48, 6.4)
 
 		var embers := CPUParticles3D.new()
 		embers.name = "MagmaVentEmbers_%d" % vi
@@ -2211,6 +2635,7 @@ func _process(delta: float) -> void:
 			pf.set_mirror_match_enemy(false)
 			var look_xz := targeted_e.arena_pos_xz if is_instance_valid(targeted_e) else Vector2(3.35, 0.0)
 			pf.update_visuals(delta, _anim_t, pf == focused_p, false, look_xz)
+	_sync_battle_sprite_rim_lighting()
 	for ef in _pb_engine.enemy_fighters:
 		if is_instance_valid(ef):
 			var is_mirror := (not is_trio_1v3) and ef.is_alive() and is_instance_valid(ef.battler) and alive_player_species.has(ef.battler.species_id.strip_edges().to_lower())
@@ -2220,9 +2645,10 @@ func _process(delta: float) -> void:
 			if is_trio_1v3 and ef.consume_just_shattered():
 				spawn_trio_part_shatter_vfx(ef.get_target_focus_world_pos())
 
-	# 2. Sync live 3D projectiles, sustained beams, close lunges, Spread AoE waves, and Double Team decoys
+	# 2. Sync live 3D projectiles, sustained beams, close lunges, Spread AoE waves, telegraphs, and Double Team decoys
 	_sync_attack_vfx(delta)
 	_sync_decoy_vfx()
+	_update_ground_telegraphs(delta)
 
 	# 3. Sync dramatic Mid-Air Pixel-Art Beam Clash Starburst
 	var has_clash := not _pb_engine.active_beam_clash.is_empty()

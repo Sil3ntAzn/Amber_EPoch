@@ -435,19 +435,19 @@ func play_physical_attack(target_world_pos: Vector2, hit_stop_sec: float = 0.05)
 
 	_action_tween = create_tween()
 
-	# 1. Anticipation squash & pull-back (0.08s)
+	# 1. Anticipation squash & pull-back (0.07s, snappy TRANS_CUBIC)
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "_action_offset", pullback, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "_action_scale", Vector2(1.14, 0.86), 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "_action_skew_rot", -0.10 * facing_sign, 0.08)
+	_action_tween.tween_property(self, "_action_offset", pullback, 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_scale", Vector2(1.16, 0.85), 0.07).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_skew_rot", -0.10 * facing_sign, 0.07)
 
-	# 2. High-speed dash lunge toward target (0.10s) with 3 ghost afterimages
+	# 2. High-speed dash lunge toward target (0.09s) with 3 ghost afterimages
 	_action_tween.chain().tween_callback(func() -> void: _spawn_afterimage(0.50))
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "_action_offset", lunge_vec, 0.10).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "_action_scale", Vector2(1.22, 0.84), 0.10).set_trans(Tween.TRANS_QUAD)
-	_action_tween.tween_property(self, "_jump_offset_y", -9.0, 0.05).set_trans(Tween.TRANS_SINE)
-	_action_tween.tween_property(self, "_action_skew_rot", 0.14 * facing_sign, 0.10)
+	_action_tween.tween_property(self, "_action_offset", lunge_vec, 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_scale", Vector2(1.24, 0.82), 0.09).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_jump_offset_y", -9.0, 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_skew_rot", 0.14 * facing_sign, 0.09)
 	_action_tween.tween_callback(func() -> void: _spawn_afterimage(0.38)).set_delay(0.03)
 	_action_tween.tween_callback(func() -> void: _spawn_afterimage(0.28)).set_delay(0.065)
 
@@ -490,21 +490,21 @@ func play_special_attack(rim_color: Color = Color("#00E5FF")) -> void:
 
 	_action_tween = create_tween()
 
-	# 1. Upward charge stretch + glowing cyan/amber rim-glow (0.12s)
+	# 1. Upward charge stretch + glowing cyan/amber rim-glow (0.11s)
 	_action_tween.set_parallel(true)
-	_action_tween.tween_property(self, "_action_scale", Vector2(0.88, 1.15), 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "_jump_offset_y", -5.0, 0.12).set_trans(Tween.TRANS_SINE)
-	_action_tween.tween_property(self, "_rim_strength", 1.0, 0.12).set_trans(Tween.TRANS_QUAD)
+	_action_tween.tween_property(self, "_action_scale", Vector2(0.88, 1.16), 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_jump_offset_y", -5.0, 0.11).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_rim_strength", 1.0, 0.11).set_trans(Tween.TRANS_CUBIC)
 
 	# 2. Sharp horizontal recoil kickback as beam/projectile fires (0.08s)
 	_action_tween.chain().set_parallel(true)
-	_action_tween.tween_property(self, "_action_offset", kickback, 0.08).set_trans(Tween.TRANS_EXPO).set_ease(Tween.EASE_OUT)
-	_action_tween.tween_property(self, "_action_scale", Vector2(1.12, 0.90), 0.08)
+	_action_tween.tween_property(self, "_action_offset", kickback, 0.08).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_scale", Vector2(1.14, 0.88), 0.08).set_trans(Tween.TRANS_CUBIC)
 	_action_tween.tween_property(self, "_action_skew_rot", -0.10 * facing_sign, 0.08)
 
 	# 3. Settle cleanly back into idle (0.15s)
 	_action_tween.chain().set_parallel(true)
-	_action_tween.tween_property(self, "_action_offset", Vector2.ZERO, 0.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_action_tween.tween_property(self, "_action_offset", Vector2.ZERO, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(self, "_action_scale", Vector2.ONE, 0.15).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	_action_tween.tween_property(self, "_jump_offset_y", 0.0, 0.15)
 	_action_tween.tween_property(self, "_action_skew_rot", 0.0, 0.15)
@@ -566,9 +566,9 @@ func play_hit_reaction(is_crit: bool = false, is_super: bool = false) -> void:
 
 	_hit_tween = create_tween()
 	_hit_tween.set_parallel(true)
-	_hit_tween.tween_property(self, "_recoil_offset", kb_vec, 0.05).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	_hit_tween.tween_property(self, "_action_scale", Vector2(1.18 if heavy else 1.12, 0.82 if heavy else 0.88), 0.05)
-	_hit_tween.tween_property(self, "_flash_amount", 0.0, flash_dur).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(self, "_recoil_offset", kb_vec, 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(self, "_action_scale", Vector2(1.20 if heavy else 1.13, 0.80 if heavy else 0.87), 0.05).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_hit_tween.tween_property(self, "_flash_amount", 0.0, flash_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 	_hit_tween.chain().set_parallel(true)
 	_hit_tween.tween_property(self, "_recoil_offset", Vector2.ZERO, 0.14).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)

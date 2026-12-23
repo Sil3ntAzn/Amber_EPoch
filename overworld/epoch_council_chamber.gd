@@ -39,7 +39,7 @@ const DEFAULT_COUNCIL_CONFIGS: Dictionary = {
 		"intro_line": "Decoys, spores, and the Perish Song chorus—can you outlast the Jurassic Canopy?",
 		"victory_line": "You pierced every illusion. The seal is lifted—press onward while your team holds.",
 		"species": ["amberglow", "cradily", "cycadwing", "florabreon"],
-		"items": ["leftovers", "sitrus_berry", "lum_berry", "resonance_amp"],
+		"items": ["leftovers", "sitrus_berry", "lum_amber_berry", "resonance_amp"],
 	},
 	"vance": {
 		"name": "Councilor Vance",
@@ -255,15 +255,19 @@ func build_councilor_roster() -> Array[Dictionary]:
 	var cfg: Dictionary = DEFAULT_COUNCIL_CONFIGS.get(councilor_id.to_lower(), DEFAULT_COUNCIL_CONFIGS["kaelen"]) as Dictionary
 	var species_arr: Array = cfg.get("species", ["pyrodon", "tidalyx", "verdalo", "pyrodon"]) as Array
 	var items_arr: Array = cfg.get("items", ["sitrus_berry", "leftovers", "focus_sash", "weakness_policy"]) as Array
-	var base_lv: int = clampi(maxi(74, GameState.get_current_level_cap() - 4), 10, GameState.MAX_LEVEL)
+	var diff_offset: int = DifficultyManager.get_warden_level_offset()
+	var base_lv: int = clampi(maxi(74, GameState.get_current_level_cap() - 6) + diff_offset, 10, GameState.MAX_LEVEL)
 
 	var out: Array[Dictionary] = []
 	for i in range(species_arr.size()):
 		var sp_id: String = str(species_arr[i])
-		var lv: int = clampi(base_lv + (2 if i == species_arr.size() - 1 else 0), 1, GameState.MAX_LEVEL)
+		var slot_bonus: int = 2 if i == species_arr.size() - 1 else (1 if i == species_arr.size() - 2 else 0)
+		var lv: int = clampi(base_lv + slot_bonus, 1, GameState.MAX_LEVEL)
 		var mon: Dictionary = GameState.create_creature(sp_id, lv)
 		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
 		mon["held_item"] = str(items_arr[i % items_arr.size()])
+		if DifficultyManager.is_hard_mode():
+			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if i == species_arr.size() - 1 else "balanced")
 		out.append(mon)
 	return out
 

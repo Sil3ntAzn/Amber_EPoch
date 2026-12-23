@@ -326,6 +326,24 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 	battler = b
 	party_index = p_party_idx
 	roster_index = p_roster_idx
+	# Clear transient faint/ball/guard/windup states cleanly so swapped-in fighters NEVER stay frozen or hidden!
+	absorbed_into_ball = false
+	vfx_vanished = false
+	arena_vel_xz = Vector2.ZERO
+	hit_stun_timer = 0.0
+	active_attack_uid = -1
+	dodge_iframe = 0.0
+	dodge_endlag_timer = 0.0
+	guard_timer = 0.0
+	guard_elapsed = 0.0
+	guard_caught_hit = false
+	guard_was_manual = false
+	guard_was_perfect = false
+	guard_whiff_recovery_timer = 0.0
+	windup_move = null
+	queued_move = null
+	if is_instance_valid(protect_barrier):
+		protect_barrier.visible = false
 	if is_instance_valid(battler):
 		battler.pb_ranked_rules_enabled = true
 		hp_trail = float(battler.hp)
@@ -340,6 +358,7 @@ func bind_battler(b: ArenaBattler, p_party_idx: int = -1, p_roster_idx: int = 0)
 			set_fighter_state(FighterState.SLEEPING)
 		else:
 			set_fighter_state(FighterState.IDLE_MOVE)
+	visible = (not absorbed_into_ball) and (not vfx_vanished) and (is_alive() or is_unified_trio_part)
 
 
 func reset_for_match(start_xz: Vector2) -> void:
@@ -521,9 +540,33 @@ func step_character_movement(delta: float, half_x: float, half_z: float) -> void
 	position = Vector3(arena_pos_xz.x, 0.0, arena_pos_xz.y)
 
 
+var _juice_scale_mult: Vector2 = Vector2.ONE
+var _juice_scale_tween: Tween = null
+
+
+func trigger_attack_snap_tween(is_heavy: bool = false) -> void:
+	## Snappy TRANS_CUBIC / TRANS_BACK 3D lunge stretch & spring rebound on move release!
+	if not is_inside_tree():
+		return
+	if is_instance_valid(_juice_scale_tween):
+		_juice_scale_tween.kill()
+	var peak := Vector2(1.18, 0.86) if is_heavy else Vector2(1.11, 0.91)
+	_juice_scale_tween = create_tween()
+	_juice_scale_tween.tween_property(self, "_juice_scale_mult", peak, 0.06).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_juice_scale_tween.tween_property(self, "_juice_scale_mult", Vector2.ONE, 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+
+
 func trigger_hit_knockback(from_dir_xz: Vector2, strength: float = 0.38) -> void:
 	var dir := from_dir_xz.normalized() if from_dir_xz.length_squared() > 0.0001 else Vector2(-facing_xz.x, -facing_xz.y)
 	_knockback_offset_xz = dir * clampf(strength, 0.12, 0.65)
+	if is_inside_tree():
+		if is_instance_valid(_juice_scale_tween):
+			_juice_scale_tween.kill()
+		var heavy := strength >= 0.42
+		var squash := Vector2(1.22, 0.80) if heavy else Vector2(1.13, 0.88)
+		_juice_scale_tween = create_tween()
+		_juice_scale_tween.tween_property(self, "_juice_scale_mult", squash, 0.055).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_juice_scale_tween.tween_property(self, "_juice_scale_mult", Vector2.ONE, 0.18).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(billboard):
 		billboard.trigger_hit_feedback(dir)
 
@@ -730,7 +773,7 @@ func update_visuals(delta: float, anim_t: float, is_focused: bool, is_targeted: 
 				else:
 					sx = 0.88
 					sy = 1.12
-			billboard.scale = billboard.scale.lerp(Vector3(sx, sy, 1.0), clampf(delta * 22.0, 0.0, 1.0))
+			billboard.scale = billboard.scale.lerp(Vector3(sx * _juice_scale_mult.x, sy * _juice_scale_mult.y, 1.0), clampf(delta * 24.0, 0.0, 1.0))
 			match fighter_state:
 				FighterState.DODGING:
 					billboard.base_modulate = Color(0.55, 0.96, 1.0, 0.72) if is_player() else Color(1.0, 0.82, 0.55, 0.72)
@@ -1420,7 +1463,9 @@ func _update_overhead_hp_bar(delta: float) -> void:
 	var max_v := maxf(1.0, float(battler.max_hp))
 	var cur_hp := float(battler.hp)
 	if cur_hp < _oh_hp_trail:
-		_oh_hp_trail = move_toward(_oh_hp_trail, cur_hp, maxf(14.0, max_v * 0.65) * delta)
+		var gap := _oh_hp_trail - cur_hp
+		var eased_step := maxf(max_v * 0.45, gap * 5.8) * delta
+		_oh_hp_trail = maxf(cur_hp, _oh_hp_trail - eased_step)
 	else:
 		_oh_hp_trail = cur_hp
 	var ratio := clampf(cur_hp / max_v, 0.0, 1.0)

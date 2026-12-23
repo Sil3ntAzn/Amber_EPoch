@@ -60,6 +60,8 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"ashcradle": "basalt_caldera",
 	"bogstilt": "amber_marsh",
 	"ochrebasin": "amber_marsh",
+	"ochre_basin": "amber_marsh",
+	"tideglass_cove": "tidepool_coast",
 	"frosthearth": "obsidian_peak",
 	"sparkcrag": "amber_marsh",
 	"sparkcrag_city": "amber_marsh",
@@ -67,10 +69,12 @@ const ZONE_ID_ALIASES: Dictionary = {
 	"caldera_flats": "basalt_caldera",
 	"fernwood_canopy": "sunlit_canopy",
 	"canopy_basin": "sunlit_canopy",
+	"cycad_spire": "sunlit_canopy",
 	"amberlink_hub": "sunlit_canopy",
 	"drakeperch": "obsidian_peak",
 	"drakeperch_spire": "obsidian_peak",
 	"rimwatch_camp": "obsidian_peak",
+	"geyserwind_hall": "obsidian_peak",
 	"worldhearth_observatory": "obsidian_peak",
 	"the_worldhearth": "basalt_caldera",
 	"obsidian_ossuary": "obsidian_peak",
@@ -515,7 +519,46 @@ static func get_nocturnal_held_item_bonus(hours_override: float = -1.0) -> float
 	return NIGHT_HELD_ITEM_BONUS if is_night_time(hours_override) else 0.0
 
 
+## Late-game Act 2/3 zone level band overrides so late routes bridge Gyms 5–8 and the
+## Epoch Council (Lv. 74–80) smoothly instead of stalling at obsidian_peak's Lv. 33–42 band.
+## Leaves stormcrest_highlands & obsidian_peak untouched at Lv. 33–42!
+const LATE_ZONE_LEVEL_BANDS: Dictionary = {
+	"route_7": Vector2i(42, 50),
+	"route_7_storm_glass_caverns": Vector2i(42, 50),
+	"cycad_spire": Vector2i(44, 52),
+	"frosthearth": Vector2i(46, 52),
+	"route_9": Vector2i(46, 52),
+	"route_9_glacial_ridge": Vector2i(46, 52),
+	"route_8": Vector2i(48, 56),
+	"route_8_obsidian_badlands": Vector2i(48, 56),
+	"obsidian_ossuary": Vector2i(50, 58),
+	"drakeperch": Vector2i(56, 64),
+	"drakeperch_spire": Vector2i(56, 64),
+	"kpg_central_spire": Vector2i(56, 64),
+	"route_10": Vector2i(60, 68),
+	"route_10_rimwatch_trail": Vector2i(60, 68),
+	"rimwatch_camp": Vector2i(62, 70),
+	"route_11": Vector2i(62, 70),
+	"route_11_high_badlands": Vector2i(62, 70),
+	"worldhearth_observatory": Vector2i(62, 70),
+	"geyserwind_hall": Vector2i(64, 72),
+	"epoch_citadel": Vector2i(64, 72),
+}
+
+
+static func get_zone_level_band_override(zone_id: String) -> Vector2i:
+	var rz := zone_id.strip_edges().to_lower()
+	if rz.is_empty() and GameState != null:
+		rz = str(GameState.current_zone_id).strip_edges().to_lower()
+	if LATE_ZONE_LEVEL_BANDS.has(rz):
+		return LATE_ZONE_LEVEL_BANDS[rz] as Vector2i
+	return Vector2i(-1, -1)
+
+
 static func get_zone_wild_level_cap(zone_id: String, fallback_cap: int = 7) -> int:
+	var override_band := get_zone_level_band_override(zone_id)
+	if override_band.y > 0:
+		return override_band.y
 	var pool := get_effective_habitat_pool(zone_id)
 	var bounds := _compute_pool_level_bounds(pool, maxi(3, fallback_cap - 3), maxi(4, fallback_cap))
 	return bounds.y
@@ -683,6 +726,9 @@ static func roll_habitat_encounter(
 		active_w = WeatherManager.current_weather
 	var pool := get_effective_habitat_pool(key, hours_override)
 	var lv_bounds := _compute_pool_level_bounds(pool, 4, 7)
+	var zone_band_override := get_zone_level_band_override(zone_id)
+	if zone_band_override.x > 0 and zone_band_override.y >= zone_band_override.x:
+		lv_bounds = zone_band_override
 
 	# 0. Operation Synapse Post-Champion Anomaly Zone Wild Spawner (active once quest_synapse_act >= 1)
 	if not force_weather_exclusive and OperationSynapseManager.get_current_act() >= 1:
@@ -766,6 +812,9 @@ static func roll_habitat_encounter(
 		sp_id = "microrapt"
 	var min_lv := clampi(int(chosen.get("min_lvl", 3)), 1, GameState.MAX_LEVEL)
 	var max_lv := clampi(int(chosen.get("max_lvl", min_lv)), min_lv, GameState.MAX_LEVEL)
+	if zone_band_override.x > 0 and zone_band_override.y >= zone_band_override.x:
+		min_lv = clampi(zone_band_override.x, 1, GameState.MAX_LEVEL)
+		max_lv = clampi(zone_band_override.y, min_lv, GameState.MAX_LEVEL)
 	var rolled_lv := randi_range(min_lv, max_lv)
 
 	var encounter := GameState.prepare_wild_encounter(sp_id, rolled_lv, shiny_odds, force_shiny)
@@ -811,6 +860,9 @@ static func roll_shaking_grass_encounter(
 	var key := resolve_habitat_id(zone_id)
 	var base_pool := get_effective_habitat_pool(key, hours_override)
 	var lv_bounds := _compute_pool_level_bounds(base_pool, 5, 8)
+	var sg_band_override := get_zone_level_band_override(zone_id)
+	if sg_band_override.x > 0 and sg_band_override.y >= sg_band_override.x:
+		lv_bounds = sg_band_override
 	var is_early_zone := lv_bounds.y <= 10
 	var rolled_lv := clampi(
 		randi_range(lv_bounds.x, lv_bounds.y) if is_early_zone else randi_range(lv_bounds.x, lv_bounds.y + 1),

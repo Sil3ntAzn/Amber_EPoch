@@ -9,12 +9,12 @@ const SHADER_3D_PATH := "res://shaders/combat_juice_3d.gdshader"
 
 const HITSTOP_STANDARD: float = 0.0
 const TRAUMA_STANDARD: float = 0.16
-const HITSTOP_SIGNATURE: float = 0.04
+const HITSTOP_SIGNATURE: float = 0.035 # 35ms snappy signature freeze
 const TRAUMA_SIGNATURE: float = 0.36
-const HITSTOP_HEAVY: float = 0.04
-const TRAUMA_HEAVY: float = 0.46
-const HITSTOP_EPIC: float = 0.07
-const TRAUMA_EPIC: float = 0.64
+const HITSTOP_HEAVY: float = 0.048     # 48ms crit / super-effective freeze
+const TRAUMA_HEAVY: float = 0.48
+const HITSTOP_EPIC: float = 0.060      # 60ms Perfect Parry / Guard-Break / KO freeze
+const TRAUMA_EPIC: float = 0.66
 
 @export var battle_camera: Camera2D
 @export var battle_camera_3d: BattleCamera
@@ -114,7 +114,7 @@ func impact_signature(sprite: Object = null, impulse_dir: Vector2 = Vector2.ZERO
 
 
 func impact_super_or_crit(sprite: Object = null, impulse_dir: Vector2 = Vector2.ZERO) -> void:
-	impact(sprite, HITSTOP_EPIC, TRAUMA_HEAVY, impulse_dir)
+	impact(sprite, HITSTOP_HEAVY, TRAUMA_HEAVY, impulse_dir)
 
 
 func impact_parry_or_break(sprite: Object = null, impulse_dir: Vector2 = Vector2.ZERO) -> void:

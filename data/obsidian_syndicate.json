@@ -282,7 +282,7 @@
   "cast_assets": {
     "director_kael": {
       "display_name": "DIRECTOR KAEL",
-      "title_tag": "SYNDICATE REGIONAL DIRECTOR",
+      "title_tag": "CALDERA RIFT DIRECTOR · PROJECT K-PG",
       "overworld_sheet": "res://assets/characters/main_characters/overworld/hale_walk.png",
       "portrait": "res://assets/portraits/hale.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/hale.png",
@@ -291,16 +291,16 @@
     "admin_petra": {
       "display_name": "ADMIN PETRA",
       "title_tag": "SYNDICATE EXCAVATION ADMIN",
-      "overworld_sheet": "res://assets/characters/main_characters/overworld/odessa_walk.png",
-      "portrait": "res://assets/portraits/odessa.png",
-      "trainer_sprite": "res://assets/characters/main_characters/trainers/odessa.png",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/vesper_walk.png",
+      "portrait": "res://assets/portraits/vesper.png",
+      "trainer_sprite": "res://assets/characters/main_characters/trainers/vesper.png",
       "accent_color": "#F4A236"
     },
     "admin_voss": {
       "display_name": "ADMIN VOSS",
-      "title_tag": "SYNDICATE GRID ADMIN",
-      "overworld_sheet": "res://assets/characters/bw2/korr_walk.png",
-      "portrait": "res://assets/characters/bw2/portraits/korr_portrait.png",
+      "title_tag": "SYNDICATE STORM-GRID ADMIN",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/rook_walk.png",
+      "portrait": "res://assets/portraits/rook.png",
       "trainer_sprite": "res://assets/characters/main_characters/trainers/rook.png",
       "accent_color": "#4AD8FF"
     },
@@ -343,15 +343,15 @@
     "ashcradle_warden": {
       "display_name": "WARDEN GARRICK",
       "title_tag": "TRIAL III · CALDERA FORGE WARDEN",
-      "overworld_sheet": "res://assets/characters/main_characters/overworld/flint_walk.png",
-      "portrait": "res://assets/portraits/flint.png",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/bram_walk.png",
+      "portrait": "res://assets/portraits/bram.png",
       "accent_color": "#FF6438"
     },
     "fernhollow_warden": {
       "display_name": "WARDEN MIREI",
       "title_tag": "TRIAL II · HYDRO-VOLT WARDEN",
-      "overworld_sheet": "res://assets/characters/main_characters/overworld/marla_walk.png",
-      "portrait": "res://assets/portraits/marla.png",
+      "overworld_sheet": "res://assets/characters/main_characters/overworld/mika_walk.png",
+      "portrait": "res://assets/portraits/mika.png",
       "accent_color": "#F8E03C"
     },
     "archivist_orin": {
@@ -546,7 +546,7 @@
       ],
       "quotes": {
         "pre_battle": [
-          "Professor Von Valencius wants to catalog the Mesozoic. I intend to reignite it—one forced Accord, one true Apex awakening!",
+          "Professor Von Valencius wants to catalog the Mesozoic. Supreme Director Vespera and I intend to lock it in eternal resonance—my Rift-Capacitor fuels Project K-Pg's heart!",
           "You want to stop the Rift-Capacitor? Then prove your bond can survive the apex of the ancient world!"
         ],
         "mid_battle_low_hp": "Impossible... You're matching an Apex predator blow for blow?!",
@@ -577,7 +577,7 @@
       "banner_title": "OBSIDIAN SYNDICATE — SPARKCRAG",
       "banner_subtitle": "SPARKCRAG SIPHON THWARTED · BEASTS AWAKENED",
       "intro_dialogue": [
-        { "speaker": "admin_petra", "text": "Keep the basalt borer spinning! Once we tap Sparkcrag's First Accord dais, Director Kael gets his ignition core!" },
+        { "speaker": "admin_petra", "text": "Keep the basalt borer spinning! Once we tap Sparkcrag's First Accord dais, Regional Director Kael gets the ignition core Supreme Director Vespera ordered for Project K-Pg!" },
         { "speaker": "vex", "text": "Hold it right there, Obsidian Syndicate! I'll pin these two grunts—you take Admin Petra head-on!" }
       ],
       "post_victory_dialogue": [
@@ -610,7 +610,7 @@
       "banner_title": "OBSIDIAN SYNDICATE — GEYSERWIND",
       "banner_subtitle": "GEYSERWIND TURBINES RESTORED · SKY BIRDS FREED",
       "intro_dialogue": [
-        { "speaker": "admin_voss", "text": "Storm-wheel harmonic siphoning at 94%. Every gale across the archipelago feeds Director Kael's capacitor." },
+        { "speaker": "admin_voss", "text": "Storm-wheel harmonic siphoning at 94%. Every gale across Geyserwind charges Director Kael's Rift-Capacitor for Supreme Director Vespera's Project K-Pg." },
         { "speaker": "admin_voss", "text": "You disrupted Petra's magma tap—I will not permit the same amateur error in Geyserwind Hall." }
       ],
       "post_victory_dialogue": [
@@ -661,8 +661,8 @@
       "banner_title": "SKY ANOMALY — THE FRACTURED SKY",
       "banner_subtitle": "Meet Prof. Von Valencius at Worldhearth Observatory",
       "dialogue": [
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Director Kael and calmed the caldera." },
-        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when Kael's Rift-Capacitor blew, it punched a jagged violet-gold tear straight into the sky." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Kzzht—there you are! First off, congratulations. Warden Taro already sent word—you stopped Kael's Rift-Capacitor and ended Project K-Pg's Caldera threat." },
+        { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "I wish I could let you rest, but when the Rift-Capacitor shattered, it punched a jagged violet-gold tear straight into the sky." },
         { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Our sensors at Worldhearth Observatory are going haywire—unknown bio-signatures are spilling out of the breach. Vex is already holding the perimeter." },
         { "speaker": "PROF. VON VALENCIUS (RADIO)", "portrait": "ginkgo_radio", "text": "Bring your strongest squad to Worldhearth Observatory when you're ready. I'll have experimental Beast Orbs waiting for you." }
       ]

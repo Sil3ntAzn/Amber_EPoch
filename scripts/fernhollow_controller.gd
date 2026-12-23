@@ -207,7 +207,9 @@ func _spawn_initial_wildlife() -> void:
 		spr.pixel_size = 0.022
 		spr.position = slot
 
-		var tex: Texture2D = BW2SpriteAtlas.get_species_texture(species_id)
+		var tex: Texture2D = null
+		if not species_id.is_valid_int():
+			tex = BW2SpriteAtlas.get_species_texture(species_id)
 		if tex == null:
 			tex = rolled.get("texture", null)
 		if tex == null:

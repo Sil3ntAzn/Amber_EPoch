@@ -60,6 +60,8 @@ var _use_dynamic_tod: bool = true
 var _volumetric_godrays: Array[Node3D] = []
 var _night_fireflies: GPUParticles3D = null
 var _night_firefly_mat: StandardMaterial3D = null
+var _ambient_parallax_root: Node3D = null
+var _tall_grass_sway_mat: ShaderMaterial = null
 var _ground_mat: Material = null
 var _road_mat: StandardMaterial3D = null
 var _fg_fade_mats: Array[ShaderMaterial] = []
@@ -125,16 +127,21 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 		preset_id = "CANOPY_DAPPLED"
 	elif zone.zone_id in ["tideglass_cove", "cycad_spire", "sparkcrag_city", "amberlink_hub", "prism_shoreline", "splice_port"]:
 		preset_id = "DAYLIGHT_MORNING"
-	# Strictly zero blurry DOF across HD-2D overworld zones so pixel-art architecture & UI overlays stay 100% razor-sharp!
-	var disable_dof := true
-	var light_res := LightingManager.apply_preset_to_stage(self, preset_id, _cam_dist + 8.8, 12.0, 0.0 if disable_dof else 0.038, false)
+	# Subtle Octopath Traveler II / DQ3 HD-2D Tilt-Shift Depth of Field:
+	# Softens ONLY distant horizon ridges & extreme bottom edge while keeping the playable mid-ground,
+	# player, NPCs, signs, and CanvasLayer UI 100% tack-sharp!
+	var light_res := LightingManager.apply_preset_to_stage(self, preset_id, _cam_dist + 8.8, 9.5, 0.024, false)
 	_world_env = light_res.get("world_env") as WorldEnvironment
 	_sun_light = light_res.get("sun") as DirectionalLight3D
-	if disable_dof and is_instance_valid(_world_env) and _world_env.camera_attributes is CameraAttributesPractical:
+	if is_instance_valid(_world_env) and _world_env.camera_attributes is CameraAttributesPractical:
 		var cattrs := _world_env.camera_attributes as CameraAttributesPractical
-		cattrs.dof_blur_far_enabled = false
-		cattrs.dof_blur_near_enabled = false
-		cattrs.dof_blur_amount = 0.0
+		cattrs.dof_blur_far_enabled = true
+		cattrs.dof_blur_far_distance = _cam_dist + 8.8
+		cattrs.dof_blur_far_transition = 9.5
+		cattrs.dof_blur_near_enabled = true
+		cattrs.dof_blur_near_distance = maxf(2.0, _cam_dist - 7.0)
+		cattrs.dof_blur_near_transition = 3.2
+		cattrs.dof_blur_amount = 0.024
 	# Soft atmospheric depth haze along the rim for Rimwatch Camp & warm canyon haze for Ochrebasin
 	if is_instance_valid(_world_env) and _world_env.environment != null:
 		var wenv := _world_env.environment
@@ -252,6 +259,7 @@ func setup_from_zone(zone: OverworldZone2D) -> void:
 	_build_dynamic_actors()
 	_build_wild_creatures_and_phenomena()
 	_build_night_fireflies()
+	_build_layered_ambient_particles()
 	_build_dynamic_weather_vfx()
 
 	_e_keycap_3d = HD2DEnvironment.make_floating_e_keycap_indicator()
@@ -1293,7 +1301,11 @@ func _build_buildings_and_world_props() -> void:
 					add_child(b3d)
 			elif ch is DynamicLoreNPC:
 				var lore := ch as DynamicLoreNPC
-				if lore.prop_style == "signpost" and lore.name not in ["MedBayStoneSign", "ValenciusLabPlaque", "LabGreenhouseInteract"]:
+				if lore.prop_style == "lore_tablet":
+					var tab_3d := HD2DEnvironment.build_3d_lore_tablet(_map_2d(lore.position), lore.lore_tablet_era)
+					tab_3d.name = "HD2DLoreTablet_" + lore.name
+					add_child(tab_3d)
+				elif lore.prop_style == "signpost" and lore.name not in ["MedBayStoneSign", "ValenciusLabPlaque", "LabGreenhouseInteract"]:
 					var did := lore.get_effective_dialogue_id()
 					var sign_lbl := lore.npc_name.replace(" SIGN", "").strip_edges().to_upper()
 					if sign_lbl.is_empty():
@@ -1647,9 +1659,12 @@ func _build_buildings_and_world_props() -> void:
 			var brazier := HD2DEnvironment.build_3d_stone_brazier(br_positions[bri], 0.92, true)
 			brazier.name = "HD2DStoneBrazier_%d" % bri
 			add_child(brazier)
+		# Potted prehistoric ferns framing the Lab approach steps cleanly clear of signs & benches
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(19.5, 0.0, 14.3), 0.72))
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(24.5, 0.0, 14.3), 0.72))
 
 		# 5. Staggered Organic Town Props: Benches (1:1 synced to ALL 5 Basalt Haven BenchInteractables!), Crates, Potted Ferns & Flower Beds!
-		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(25.125, 0.0, 15.375), 0.0))
+		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(27.6, 0.0, 15.6), 0.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(18.875, 0.0, 20.625), 180.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(24.25, 0.0, 21.125), 180.0))
 		add_child(HD2DEnvironment.build_3d_park_bench(Vector3(32.875, 0.0, 7.375), 180.0))
@@ -1696,13 +1711,16 @@ func _build_buildings_and_world_props() -> void:
 		for tdi in range(town_debris.size()):
 			add_child(HD2DEnvironment.build_pixel_rock_debris(town_debris[tdi][0] as Vector3, tdi, float(town_debris[tdi][1]), Color(0.45, 0.43, 0.40)))
 
-		# Subtle golden-hour diagonal sunlight shafts across plaza & Von Valencius Lab (auto-dim at night!)
-		var shaft_a := HD2DEnvironment.build_volumetric_light_shaft(Vector3(20.0, 5.4, 16.5), 2.4, 6.8, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.12)
-		var shaft_b := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.5, 5.6, 12.0), 2.6, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.78), 0.12)
+		# Warm golden-hour diagonal volumetric sunlight shafts framing Basalt Haven plaza flanks & Von Valencius Lab!
+		var shaft_a := HD2DEnvironment.build_volumetric_light_shaft(Vector3(17.8, 5.8, 17.6), 3.4, 8.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.76), 0.22)
+		var shaft_b := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.4, 6.0, 16.4), 3.6, 8.4, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.93, 0.74), 0.22)
+		var shaft_c := HD2DEnvironment.build_volumetric_light_shaft(Vector3(21.8, 5.8, 12.8), 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.18)
 		add_child(shaft_a)
 		add_child(shaft_b)
+		add_child(shaft_c)
 		_volumetric_godrays.append(shaft_a)
 		_volumetric_godrays.append(shaft_b)
+		_volumetric_godrays.append(shaft_c)
 
 		# Dapple open Basalt Haven green lawns with subtle non-colliding grass tufts, wild clover patches & pebbles!
 		_build_basalt_haven_ground_details()
@@ -1816,6 +1834,23 @@ func _build_buildings_and_world_props() -> void:
 			HD2DEnvironment.add_ground_shadow_decal(self, Vector3(rim_sh_x, 0.016, 2.4), Vector2(7.6, 3.2), 0.36)
 		for ofl in [Vector3(16.4, 0.0, 14.8), Vector3(28.6, 0.0, 14.8), Vector3(31.4, 0.0, 25.8)]:
 			add_child(HD2DEnvironment.build_flower_bed(ofl, Vector2(2.0, 1.0)))
+		# Phase 3 Classic Pokémon Town Plaza Flow for Ochrebasin:
+		# Curbed central town garden planters aligned strictly inside clear road islands (zero lamppost overlap!),
+		# warm carved sandstone lanterns framing Warden Taro's Trial Hall avenue, & timber garden picket edging!
+		var curb_stone := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/carved_masonry_hd2d.png", Color("#B69E7C"), Vector3(2.4, 1.0, 1.0), 0.88, true)
+		for g_center: Vector3 in [Vector3(15.2, 0.0, 15.4), Vector3(21.4, 0.0, 14.4)]:
+			HD2DEnvironment.add_box(self, Vector3(1.88, 0.16, 0.14), g_center + Vector3(0.0, 0.08, -0.62), curb_stone, true)
+			HD2DEnvironment.add_box(self, Vector3(1.88, 0.16, 0.14), g_center + Vector3(0.0, 0.08, 0.62), curb_stone, true)
+			HD2DEnvironment.add_box(self, Vector3(0.14, 0.16, 1.32), g_center + Vector3(-0.90, 0.08, 0.0), curb_stone, true)
+			HD2DEnvironment.add_box(self, Vector3(0.14, 0.16, 1.32), g_center + Vector3(0.90, 0.08, 0.0), curb_stone, true)
+			add_child(HD2DEnvironment.build_flower_bed(g_center, Vector2(1.62, 0.96)))
+		# Warm carved sandstone lanterns & wooden picket garden rail framing the Warden Hall & Amber Spine Pass avenue!
+		for av_lt in [Vector3(17.8, 0.0, 11.8), Vector3(24.2, 0.0, 11.8), Vector3(14.6, 0.0, 18.2), Vector3(26.8, 0.0, 18.4)]:
+			add_child(HD2DEnvironment.build_carved_stone_lantern(av_lt, 0.88, false))
+		for ob_fx in [13.2, 26.8]:
+			add_child(HD2DEnvironment.build_3d_fence_segment(Vector3(ob_fx, 0.0, 13.0), 1.55))
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(18.5, 0.0, 12.2), 0.72))
+		add_child(HD2DEnvironment.build_3d_potted_fern(Vector3(23.5, 0.0, 12.2), 0.72))
 		var ob_trees := get_playable_decorative_trees("ochrebasin")
 		for oti in range(ob_trees.size()):
 			var otd: Dictionary = ob_trees[oti]
@@ -2635,6 +2670,25 @@ func _build_tall_grass_fields() -> void:
 			if step < bh - 2 and px + 1 < 16:
 				img.set_pixel(px + 1, py, c_dark if step < 4 else c_mid)
 	var tuft_tex := ImageTexture.create_from_image(img)
+	var sway_sh := load(HD2DEnvironment.FOLIAGE_SWAY_SHADER_PATH) as Shader
+	_tall_grass_sway_mat = null
+	if sway_sh != null:
+		_tall_grass_sway_mat = ShaderMaterial.new()
+		_tall_grass_sway_mat.shader = sway_sh
+		_tall_grass_sway_mat.set_shader_parameter("albedo_tex", tuft_tex)
+		_tall_grass_sway_mat.set_shader_parameter("tint_color", Color.WHITE)
+		_tall_grass_sway_mat.set_shader_parameter("sun_tip_tint", Color(1.14, 1.16, 0.92))
+		_tall_grass_sway_mat.set_shader_parameter("sway_speed", 2.05)
+		_tall_grass_sway_mat.set_shader_parameter("sway_strength", 0.105)
+		_tall_grass_sway_mat.set_shader_parameter("anchor_bottom", 1.0)
+		_tall_grass_sway_mat.set_shader_parameter("billboard_y", 1.0)
+		_tall_grass_sway_mat.set_shader_parameter("occlude_fade_strength", 0.0)
+		_tall_grass_sway_mat.set_shader_parameter("brush_part_strength", 0.28)
+		_fg_fade_mats.append(_tall_grass_sway_mat)
+
+	var grass_quad := QuadMesh.new()
+	grass_quad.size = Vector2(0.72, 0.70)
+	grass_quad.center_offset = Vector3(0.0, 0.35, 0.0)
 
 	_tall_grass_tufts.clear()
 	_grass_zones_2d.clear()
@@ -2667,20 +2721,27 @@ func _build_tall_grass_fields() -> void:
 				var jz := (float((cx * 23 + rz * 13) % 7) - 3.0) * 0.055
 				var px := x0 + float(cx) * (sz.x * 0.94 / float(maxi(1, cols - 1))) + jx
 				var pz := z0 + float(rz) * (sz.y * 0.94 / float(maxi(1, rows - 1))) + jz
-				var sp := Sprite3D.new()
-				sp.texture = tuft_tex
-				sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-				sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
-				sp.shaded = true
-				sp.double_sided = true
-				sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-				# Knee/waist-height BW2 tall grass (~0.64m) so roaming wild Pokémon & Shaking Grass stand out clearly!
-				sp.pixel_size = 0.044
-				sp.offset = Vector2(0.0, 7.6)
-				sp.position = Vector3(px, 0.02, pz)
-				sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
-				add_child(sp)
-				_tall_grass_tufts.append({ "node": sp, "phase": float(cx * 3 + rz * 5) * 0.45 })
+				if _tall_grass_sway_mat != null:
+					var gm := MeshInstance3D.new()
+					gm.mesh = grass_quad
+					gm.material_override = _tall_grass_sway_mat
+					gm.position = Vector3(px, 0.02, pz)
+					gm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					add_child(gm)
+				else:
+					var sp := Sprite3D.new()
+					sp.texture = tuft_tex
+					sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+					sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+					sp.shaded = true
+					sp.double_sided = true
+					sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+					sp.pixel_size = 0.044
+					sp.offset = Vector2(0.0, 7.6)
+					sp.position = Vector3(px, 0.02, pz)
+					sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+					add_child(sp)
+					_tall_grass_tufts.append({ "node": sp, "phase": float(cx * 3 + rz * 5) * 0.45 })
 
 
 func _build_grass_rustle_particles() -> void:
@@ -2789,7 +2850,8 @@ func _build_dynamic_actors() -> void:
 				if lore.prop_style == "npc":
 					var bb := HD2DSpriteBillboard.new()
 					bb.name = "HD2DNPC_" + lore.name
-					var hint := lore.get_resolved_archetype_id()
+					var raw_hint := lore.character_role_hint.strip_edges().to_lower()
+					var hint := raw_hint if (not raw_hint.is_empty() and BW2CharacterSprite.SHEET_BY_ROLE.has(raw_hint)) else lore.get_resolved_archetype_id()
 					bb.set_character_role(hint, 1.36)
 					bb.position = _map_2d(lore.position)
 					bb.visible = lore.visible
@@ -3830,6 +3892,9 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			root.add_child(sn_sh)
 
 		OverworldHomageEvent2D.EventKind.AMBER_FLUTE_PICKUP:
+			var fl_sh := _make_ground_oval_shadow_3d(Vector2(0.72, 0.46), 0.38)
+			fl_sh.name = "AmberFluteShadow3D"
+			root.add_child(fl_sh)
 			var fl_sp := Sprite3D.new()
 			fl_sp.name = "AmberFluteSprite3D"
 			fl_sp.texture = ClassicHomagePayloads.make_flute_sprite_tex()
@@ -3837,11 +3902,20 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			fl_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			fl_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 			fl_sp.shaded = false
-			fl_sp.pixel_size = 0.036
-			fl_sp.position = Vector3(0.0, 0.52, 0.0)
+			fl_sp.pixel_size = 0.024
+			fl_sp.position = Vector3(0.0, 0.46, 0.0)
 			root.add_child(fl_sp)
+			var fl_lt := OmniLight3D.new()
+			fl_lt.light_color = Color("#FFD468")
+			fl_lt.light_energy = 0.78
+			fl_lt.omni_range = 2.2
+			fl_lt.position = Vector3(0.0, 0.56, 0.14)
+			root.add_child(fl_lt)
 
 		OverworldHomageEvent2D.EventKind.ODD_KEYSTONE_PICKUP:
+			var ks_sh := _make_ground_oval_shadow_3d(Vector2(0.76, 0.50), 0.42)
+			ks_sh.name = "OddKeystoneShadow3D"
+			root.add_child(ks_sh)
 			var ks_sp := Sprite3D.new()
 			ks_sp.name = "OddKeystoneSprite3D"
 			ks_sp.texture = ClassicHomagePayloads.make_keystone_sprite_tex()
@@ -3849,9 +3923,15 @@ func _build_3d_homage_event(he2: OverworldHomageEvent2D, pos3: Vector3) -> Node3
 			ks_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 			ks_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 			ks_sp.shaded = false
-			ks_sp.pixel_size = 0.038
-			ks_sp.position = Vector3(0.0, 0.45, 0.0)
+			ks_sp.pixel_size = 0.025
+			ks_sp.position = Vector3(0.0, 0.42, 0.0)
 			root.add_child(ks_sp)
+			var ks_lt := OmniLight3D.new()
+			ks_lt.light_color = Color("#C472FF")
+			ks_lt.light_energy = 0.85
+			ks_lt.omni_range = 2.4
+			ks_lt.position = Vector3(0.0, 0.52, 0.14)
+			root.add_child(ks_lt)
 
 	return root
 
@@ -4480,6 +4560,103 @@ func _build_night_fireflies() -> void:
 	_sync_time_of_day_visuals()
 
 
+func _build_layered_ambient_particles() -> void:
+	## 2-Layer HD-2D Parallax Ambient Particle System (Mid-Ground Biome Motes + Foreground Close-Plane Drift):
+	## Golden pollen/petals, rising volcanic embers, coastal sea-mist, alpine snowflakes, or glowing rune sparks!
+	if zone_ref == null:
+		return
+	if is_instance_valid(_ambient_parallax_root):
+		_ambient_parallax_root.queue_free()
+	_ambient_parallax_root = Node3D.new()
+	_ambient_parallax_root.name = "LayeredParallaxAmbientParticles"
+	add_child(_ambient_parallax_root)
+
+	var zid := zone_ref.zone_id.strip_edges().to_lower()
+	var mode := "pollen"
+	var col := Color(1.0, 0.93, 0.62, 0.80)
+	var emi_e := 1.65
+	if zid in ["ashcradle", "caldera_flats", "caldera_arch", "rimwatch_camp"]:
+		mode = "embers"
+		col = Color(1.0, 0.54, 0.16, 0.92)
+		emi_e = 2.45
+	elif zid in ["frosthearth", "glacier_vault"]:
+		mode = "snow"
+		col = Color(0.92, 0.97, 1.0, 0.88)
+		emi_e = 1.20
+	elif zid in ["tideglass_cove", "prism_shoreline", "splice_port", "bogstilt", "route_rest_mirewatch", "helix_atoll"]:
+		mode = "mist"
+		col = Color(0.84, 0.96, 1.0, 0.62)
+		emi_e = 1.35
+	elif zid in ["storm_glass_lattice", "epoch_citadel", "apex_distortion_spire", "umbra_crypt", "kpg_central_spire"]:
+		mode = "pollen"
+		col = Color(0.68, 0.86, 1.0, 0.84)
+		emi_e = 2.15
+
+	var mote_tex := LightingManager.get_pixel_mote_texture(mode)
+	var aabb := AABB(Vector3(-16.0, -3.0, -16.0), Vector3(32.0, 14.0, 32.0))
+	for li in range(2):
+		var is_fg := (li == 1)
+		var gpu := GPUParticles3D.new()
+		gpu.name = "ForegroundParallaxMotesGPU" if is_fg else "MidgroundAmbientMotesGPU"
+		gpu.amount = 24 if is_fg else 52
+		gpu.lifetime = 5.2 if is_fg else 4.4
+		gpu.preprocess = 2.4
+		gpu.visibility_aabb = aabb
+		gpu.position = Vector3(0.0, 2.2 if is_fg else 1.5, 4.2 if is_fg else 0.0)
+
+		var pmat := ParticleProcessMaterial.new()
+		pmat.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+		pmat.emission_box_extents = Vector3(9.5 if is_fg else 13.5, 1.8 if is_fg else 2.2, 3.8 if is_fg else 9.5)
+		pmat.turbulence_enabled = true
+		pmat.turbulence_noise_strength = 0.35 if mode == "mist" else 0.55
+		pmat.turbulence_noise_scale = 2.0
+		match mode:
+			"embers":
+				pmat.direction = Vector3(0.24, 1.0, 0.05).normalized()
+				pmat.spread = 32.0
+				pmat.gravity = Vector3(0.0, 0.36, 0.0)
+				pmat.initial_velocity_min = 0.45
+				pmat.initial_velocity_max = 1.15
+			"snow":
+				pmat.direction = Vector3(-0.22, -1.0, 0.08).normalized()
+				pmat.spread = 22.0
+				pmat.gravity = Vector3(0.0, -0.35, 0.0)
+				pmat.initial_velocity_min = 0.65
+				pmat.initial_velocity_max = 1.35
+			"mist":
+				pmat.direction = Vector3(0.65, 0.08, -0.15).normalized()
+				pmat.spread = 28.0
+				pmat.gravity = Vector3(0.0, 0.02, 0.0)
+				pmat.initial_velocity_min = 0.30
+				pmat.initial_velocity_max = 0.72
+			_:
+				pmat.direction = Vector3(0.32, 0.14, 0.08).normalized()
+				pmat.spread = 54.0
+				pmat.gravity = Vector3(0.0, 0.04, 0.0)
+				pmat.initial_velocity_min = 0.18
+				pmat.initial_velocity_max = 0.52
+		pmat.scale_min = 1.15 if is_fg else 0.75
+		pmat.scale_max = 1.75 if is_fg else 1.25
+		gpu.process_material = pmat
+
+		var qm := QuadMesh.new()
+		var base_sz := 0.28 if mode == "mist" else 0.13
+		qm.size = Vector2(base_sz, base_sz) * (1.28 if is_fg else 1.0)
+		var smat := StandardMaterial3D.new()
+		smat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+		smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		smat.albedo_texture = mote_tex
+		smat.albedo_color = Color(col.r, col.g, col.b, col.a * (0.62 if is_fg else 0.90))
+		smat.emission_enabled = true
+		smat.emission = Color(col.r, col.g, col.b)
+		smat.emission_energy_multiplier = emi_e * (0.85 if is_fg else 1.0)
+		qm.material = smat
+		gpu.draw_pass_1 = qm
+		_ambient_parallax_root.add_child(gpu)
+
+
 func _make_pixel_weather_tex(kind: String) -> ImageTexture:
 	## Crisp TEXTURE_FILTER_NEAREST procedural pixel-art particle textures for Ash, Rain, Splash Rings & Amber Shards!
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
@@ -4825,12 +5002,17 @@ func _sync_time_of_day_visuals() -> void:
 		else:
 			w_ov = WeatherManager.get_blended_lighting_overlay()
 
-	# Keep weather GPUParticles3D centered right on the active player/camera plane!
+	# Keep weather & layered parallax ambient GPUParticles3D centered smoothly on the active player plane!
 	if is_instance_valid(_weather_vfx_root):
 		if is_instance_valid(player_billboard):
 			_weather_vfx_root.position = Vector3(player_billboard.position.x, 0.0, player_billboard.position.z)
 		elif zone_ref != null:
 			_weather_vfx_root.position = Vector3(float(zone_ref.map_tiles_w) * 0.5, 0.0, float(zone_ref.map_tiles_h) * 0.5)
+	if is_instance_valid(_ambient_parallax_root):
+		if is_instance_valid(player_billboard):
+			_ambient_parallax_root.position = Vector3(player_billboard.position.x, 0.0, player_billboard.position.z)
+		elif zone_ref != null:
+			_ambient_parallax_root.position = Vector3(float(zone_ref.map_tiles_w) * 0.5, 0.0, float(zone_ref.map_tiles_h) * 0.5)
 
 	var muted: bool = WeatherManager != null and WeatherManager.is_interior_muted
 	var is_snow_zone: bool = zone_ref != null and zone_ref.zone_id in ["frosthearth", "glacier_vault"]
@@ -4895,13 +5077,88 @@ func _sync_time_of_day_visuals() -> void:
 			_night_firefly_mat.emission_energy_multiplier = lerpf(0.0, 1.95, ff_alpha)
 
 	var day_fac: float = float(st.get("daylight_factor", 1.0)) * (1.0 - maxf(rain_w, storm_w) * 0.85)
+	var is_volcanic_or_crystal := zone_ref != null and zone_ref.zone_id in ["ashcradle", "caldera_flats", "caldera_arch", "storm_glass_lattice", "apex_distortion_spire", "umbra_crypt"]
 	for shaft in _volumetric_godrays:
 		if is_instance_valid(shaft):
-			shaft.visible = day_fac > 0.18
+			shaft.visible = true if is_volcanic_or_crystal else (day_fac > 0.14)
 	if is_instance_valid(north_gate_arch):
 		north_gate_arch.set_dusk_factor(1.0 - day_fac)
 
 	_sync_player_and_follower_night_lights(day_fac)
+	_sync_overworld_sprite_rim_lighting(st, day_fac)
+
+
+func _sync_overworld_sprite_rim_lighting(st: Dictionary, day_fac: float) -> void:
+	## Grounds EVERY Overworld character, NPC, follower, and creature into the live biome & time-of-day
+	## lighting (sunlight, moonlight, molten lava under-glow, campfires, lanterns, crystals — zero sticker look!).
+	var zid := zone_ref.zone_id.strip_edges().to_lower() if zone_ref != null else ""
+	var night_w := clampf(1.0 - day_fac, 0.0, 1.0)
+	var sun_col: Color = st.get("sun_color", Color(1.0, 0.95, 0.84)) as Color
+	var amb_col: Color = st.get("ambient_color", Color(0.84, 0.88, 0.96)) as Color
+
+	var env_tint := Color(1.0, 0.98, 0.94).lerp(Color(0.58, 0.68, 0.96), night_w)
+	var env_mix := lerpf(0.16, 0.44, night_w)
+	var sun_rim_col := sun_col.lerp(Color("#88A8FF"), night_w)
+	var sun_rim_str := lerpf(0.56, 0.62, night_w)
+	var sun_rim_dir := Vector2(0.72, -0.70) if day_fac >= 0.35 else Vector2(-0.62, -0.78)
+	var loc_rim_col := Color("#FFB048")
+	var loc_rim_str := 0.56 * night_w
+	var loc_rim_dir := Vector2(-0.35, 0.85)
+	var sh_tint := Color(0.06, 0.08, 0.16, 1.0).lerp(Color(0.03, 0.05, 0.14, 1.0), night_w)
+
+	if zid in ["ashcradle", "caldera_flats", "caldera_arch", "rimwatch_camp"]:
+		# Molten magma under-glow + moody volcanic ambient grounding (eliminates white sticker look at night!)
+		env_tint = Color(0.94, 0.74, 0.64).lerp(Color(0.74, 0.52, 0.56), night_w)
+		env_mix = lerpf(0.28, 0.48, night_w)
+		sun_rim_col = Color("#FFB868").lerp(Color("#8CA6FF"), night_w)
+		sun_rim_str = 0.58
+		loc_rim_col = Color("#FF6A1E")
+		loc_rim_str = lerpf(0.78, 1.15, night_w)
+		loc_rim_dir = Vector2(0.0, 1.0) # Blazing upward lava bounce!
+		sh_tint = Color(0.10, 0.04, 0.08, 1.0)
+	elif zid in ["frosthearth", "glacier_vault"]:
+		env_tint = Color(0.86, 0.94, 1.0).lerp(Color(0.54, 0.72, 0.98), night_w)
+		env_mix = lerpf(0.20, 0.44, night_w)
+		sun_rim_col = Color("#D6F4FF")
+		sun_rim_str = 0.64
+		loc_rim_col = Color("#7CEEFF")
+		loc_rim_str = 0.42
+		loc_rim_dir = Vector2(0.0, 1.0)
+	elif zid in ["storm_glass_lattice", "apex_distortion_spire", "umbra_crypt"]:
+		env_tint = Color(0.74, 0.82, 0.98)
+		env_mix = 0.38
+		sun_rim_col = Color("#8CEEFF") if zid == "storm_glass_lattice" else Color("#CE90FF")
+		sun_rim_str = 0.68
+		loc_rim_col = Color("#46D8FF") if zid == "storm_glass_lattice" else Color("#B858FF")
+		loc_rim_str = 0.62
+		loc_rim_dir = Vector2(0.0, 1.0)
+	elif zid in ["tideglass_cove", "prism_shoreline", "splice_port", "helix_atoll"]:
+		env_tint = Color(0.95, 0.99, 1.0).lerp(Color(0.54, 0.70, 0.94), night_w)
+		env_mix = lerpf(0.16, 0.42, night_w)
+		sun_rim_col = Color("#FFF4D2").lerp(Color("#8AB4FF"), night_w)
+		sun_rim_str = 0.60
+		loc_rim_col = Color("#5CE6FF").lerp(Color("#FFB85C"), night_w)
+		loc_rim_str = lerpf(0.34, 0.58, night_w)
+		loc_rim_dir = Vector2(0.55, 0.82)
+	elif zid in ["fernwood_canopy", "route_rest_canopy", "bogstilt", "route_rest_mirewatch"]:
+		env_tint = Color(0.86, 0.96, 0.84).lerp(Color(0.46, 0.64, 0.72), night_w)
+		env_mix = lerpf(0.22, 0.44, night_w)
+		sun_rim_col = Color("#D8FFA8").lerp(Color("#84C4FF"), night_w)
+		sun_rim_str = 0.56
+	else:
+		# Subtle ambient hue influence for Basalt Haven / Route 1 / Ochrebasin
+		env_tint = env_tint.lerp(amb_col, 0.16)
+
+	# Ground 100% of ALL HD2DSpriteBillboard actors in this stage (including cameos, Champions, Wardens, wild creatures & NPCs!)
+	if is_inside_tree():
+		for node_bb in get_tree().get_nodes_in_group("hd2d_sprite_billboards"):
+			if node_bb is HD2DSpriteBillboard and is_ancestor_of(node_bb):
+				(node_bb as HD2DSpriteBillboard).apply_environment_lighting(env_tint, env_mix, sun_rim_col, sun_rim_str, sun_rim_dir, loc_rim_col, loc_rim_str, loc_rim_dir, sh_tint)
+	else:
+		if is_instance_valid(player_billboard):
+			player_billboard.apply_environment_lighting(env_tint, env_mix, sun_rim_col, sun_rim_str, sun_rim_dir, loc_rim_col, loc_rim_str, loc_rim_dir, sh_tint)
+		if is_instance_valid(follower_billboard):
+			follower_billboard.apply_environment_lighting(env_tint, env_mix, sun_rim_col, sun_rim_str, sun_rim_dir, loc_rim_col, loc_rim_str, loc_rim_dir, sh_tint)
 
 
 static func _get_fire_halo_tex_3d() -> ImageTexture:
@@ -5414,7 +5671,9 @@ func _sync_all_actors(delta: float) -> void:
 			p_bb.update_walk(b_node.prof_facing, b_node.prof_is_walking, b_node.prof_is_walking, delta)
 		var c_root := b_entry.get("chaser_root") as Node3D
 		var c_sp := b_entry.get("chaser_sp") as Sprite3D
+		var show_chaser := b_node.is_chaser_visible()
 		if is_instance_valid(c_root):
+			c_root.visible = show_chaser
 			c_root.position = _map_2d(b_node.chaser_2d_pos)
 		if is_instance_valid(c_sp):
 			c_sp.position.y = 0.02 + b_node.chaser_hop_px * PX_TO_M
@@ -5422,7 +5681,7 @@ func _sync_all_actors(delta: float) -> void:
 		var b_ind := b_entry.get("indicator") as NPCInteractionIndicator
 		if is_instance_valid(b_ind):
 			var dlg_open_b := NPCInteractionIndicator.is_npc_dialogue_active(b_node, zone_ref.player)
-			b_ind.update_indicator(delta, _anim_t, show_b, dlg_open_b)
+			b_ind.update_indicator(delta, _anim_t, show_chaser, dlg_open_b)
 
 	for rv_entry: Dictionary in _rival_walkup_pairs:
 		var rv_node := rv_entry.get("node2d") as RivalVexOverworldEncounter
@@ -6510,53 +6769,112 @@ static var _cached_storm_glass_tex: ImageTexture = null
 static var _cached_campfire_tex: ImageTexture = null
 
 
+static var _cached_overworld_item_tex: Dictionary = {}
+
+
+static func _load_overworld_hd2d_item_spec(item_id: String) -> Dictionary:
+	## Maps any OverworldPickup item_id to a bespoke 32x32 / 48x48 HD-2D pixel-art billboard
+	## sprite + warm category accent light (zero 3D primitive geometry!).
+	var id_l := item_id.strip_edges().to_lower()
+	var path := "res://assets/sprites/items/overworld_hd2d/item_ball_amber.png"
+	var glow_col := Color("#FFB84D")
+	var px_sz := 0.023
+	var base_y := 0.34
+	if id_l.begins_with("tm_"):
+		path = "res://assets/sprites/items/overworld_hd2d/item_tm_capsule.png"
+		glow_col = Color("#5AE8FF")
+		px_sz = 0.021
+		base_y = 0.48
+	elif id_l.contains("fossil") or id_l.contains("amber_mosquito") or id_l == "old_amber":
+		path = "res://assets/sprites/items/overworld_hd2d/item_fossil_amber.png"
+		glow_col = Color("#FFAA3B")
+		px_sz = 0.024
+		base_y = 0.36
+	elif id_l.contains("berry") or id_l.contains("honey") or id_l.contains("mulch") or id_l.contains("herb") or id_l.contains("mint"):
+		path = "res://assets/sprites/items/overworld_hd2d/item_berry_basket.png"
+		glow_col = Color("#8CE668")
+		px_sz = 0.025
+		base_y = 0.38
+	elif id_l.contains("potion") or id_l.contains("revive") or id_l.contains("heal") or id_l.contains("restore") or id_l.contains("elixir") or id_l.contains("nectar") or id_l.contains("tonic") or id_l.contains("candy") or id_l in ["antidote", "fresh_water", "soda_pop", "amber_lemonade", "hp_up", "protein", "iron", "calcium", "zinc", "carbos"]:
+		path = "res://assets/sprites/items/overworld_hd2d/item_potion_flask.png"
+		glow_col = Color("#72F0A8")
+		px_sz = 0.024
+		base_y = 0.38
+	elif id_l.contains("ball") or id_l.contains("orb"):
+		if id_l == "poke_ball":
+			path = "res://assets/sprites/items/overworld_hd2d/item_ball_pokeball.png"
+			glow_col = Color("#FF7868")
+		elif id_l.contains("great"):
+			path = "res://assets/sprites/items/overworld_hd2d/item_ball_great.png"
+			glow_col = Color("#5EA8FF")
+		elif id_l.contains("ultra"):
+			path = "res://assets/sprites/items/overworld_hd2d/item_ball_ultra.png"
+			glow_col = Color("#FFD658")
+		else:
+			path = "res://assets/sprites/items/overworld_hd2d/item_ball_amber.png"
+			glow_col = Color("#FFB84D")
+	elif id_l.contains("relic") or id_l.contains("charm") or id_l.contains("splicer") or id_l.contains("plate") or id_l.contains("stone") or id_l.contains("shard") or id_l.contains("heart") or id_l.contains("core") or id_l.contains("sash") or id_l.contains("band") or id_l.contains("specs") or id_l.contains("scarf") or id_l.contains("vest") or id_l.contains("boots") or id_l.contains("helmet") or id_l in ["leftovers", "life_orb", "eviolite", "scope_lens", "ability_capsule", "ability_patch"]:
+		# Use the item's dedicated 32x32 HD-2D icon if available, else the ornate astrolabe reliquary!
+		var direct_ico := HD2DMenuIcons.get_item_icon_path(id_l)
+		if not direct_ico.is_empty():
+			path = direct_ico
+		else:
+			path = "res://assets/sprites/items/overworld_hd2d/item_key_reliquary.png"
+		glow_col = Color("#FFD464")
+		px_sz = 0.024
+		base_y = 0.38
+
+	var tex: Texture2D = null
+	if _cached_overworld_item_tex.has(path):
+		tex = _cached_overworld_item_tex[path] as Texture2D
+	else:
+		tex = HD2DEnvironment.load_pixel_tex(path)
+		if tex == null:
+			tex = _make_amber_capsule_texture()
+		_cached_overworld_item_tex[path] = tex
+	return { "texture": tex, "glow": glow_col, "pixel_size": px_sz, "base_y": base_y }
+
+
 func _build_3d_amber_capsule(pk: OverworldPickup) -> Node3D:
 	var root := Node3D.new()
 	root.name = "HD2DAmberCapsule_" + pk.name
 	root.position = _map_2d(pk.position)
 	root.visible = pk.visible
 
-	# Subtle grounded shadow disc
-	var sh_sp := Sprite3D.new()
-	sh_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	sh_sp.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	sh_sp.position = Vector3(0.0, 0.03, 0.0)
-	sh_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var sh_img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
-	sh_img.fill(Color(0, 0, 0, 0))
-	for py in range(12):
-		for px in range(12):
-			var d := Vector2(float(px) - 5.5, float(py) - 5.5).length()
-			if d <= 4.5:
-				sh_img.set_pixel(px, py, Color(0.05, 0.04, 0.03, 0.42))
-	sh_sp.texture = ImageTexture.create_from_image(sh_img)
-	sh_sp.pixel_size = 0.045
+	# Soft two-tone pixel contact shadow grounding the HD-2D item sprite cleanly into the terrain
+	var sh_sp := _make_ground_oval_shadow_3d(Vector2(0.76, 0.52), 0.44)
+	sh_sp.name = "ItemContactShadow3D"
 	root.add_child(sh_sp)
+
+	var spec := _load_overworld_hd2d_item_spec(pk.item_id)
+	var base_y: float = float(spec["base_y"])
 
 	var cap_sp := Sprite3D.new()
 	cap_sp.name = "AmberCapsuleSprite"
-	cap_sp.texture = _make_amber_capsule_texture()
+	cap_sp.set_meta("no_contact_shadow", true)
+	cap_sp.texture = spec["texture"] as Texture2D
 	cap_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	cap_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_OPAQUE_PREPASS
-	cap_sp.shaded = true
+	cap_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	cap_sp.alpha_scissor_threshold = 0.45
+	cap_sp.shaded = false
 	cap_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	cap_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	cap_sp.pixel_size = 0.034
-	cap_sp.position = Vector3(0.0, 0.30, 0.0)
+	cap_sp.pixel_size = float(spec["pixel_size"])
+	cap_sp.position = Vector3(0.0, base_y, 0.0)
 	root.add_child(cap_sp)
 
 	var glow := OmniLight3D.new()
-	glow.light_color = Color("#FFB84D")
-	glow.light_energy = 0.72
-	glow.omni_range = 1.9
-	glow.position = Vector3(0.0, 0.42, 0.12)
+	glow.light_color = spec["glow"] as Color
+	glow.light_energy = 0.82
+	glow.omni_range = 2.15
+	glow.position = Vector3(0.0, base_y + 0.14, 0.14)
 	root.add_child(glow)
 
 	_amber_capsule_pairs.append({
 		"node2d": pk,
 		"root": root,
 		"sprite": cap_sp,
-		"base_y": 0.30,
+		"base_y": base_y,
 		"phase": float(_amber_capsule_pairs.size()) * 1.65,
 	})
 	return root
@@ -6667,9 +6985,12 @@ func _build_3d_route_campsite(cs: RouteCampsiteSpot) -> Node3D:
 	return root
 
 
-static func _make_amber_capsule_texture() -> ImageTexture:
+static func _make_amber_capsule_texture() -> Texture2D:
 	if _cached_capsule_tex != null:
 		return _cached_capsule_tex
+	var loaded := HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_ball_amber.png")
+	if loaded != null:
+		return loaded
 	var w := 16
 	var h := 16
 	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
@@ -7552,8 +7873,8 @@ func _build_tideglass_cove_setpieces() -> void:
 	# Stepped Coastal Stone Stairs leading up to Reef Arena + Harbour Benches, Crates & Flowerbeds!
 	add_child(HD2DEnvironment.build_3d_stone_steps(Vector3(28.5, 0.0, 10.6), 3.4, 3, 0.0))
 	for bp in [
-		[Vector3(23.2, 0.06, 16.6), 0.0],
-		[Vector3(29.8, 0.06, 16.6), 0.0],
+		[Vector3(23.9, 0.06, 16.8), 0.0],
+		[Vector3(29.1, 0.06, 16.8), 0.0],
 		[Vector3(41.8, 0.21, 18.2), -90.0],
 		[Vector3(41.8, 0.21, 24.0), -90.0],
 	]:
@@ -7604,8 +7925,8 @@ func _build_tideglass_cove_setpieces() -> void:
 	]:
 		add_child(HD2DEnvironment.build_3d_fern_or_tree(gt_p, false, 0.94))
 
-	for sh_p in [Vector3(26.5, 5.8, 18.8), Vector3(38.5, 6.2, 9.5)]:
-		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.94, 0.78), 0.11)
+	for sh_p in [Vector3(26.5, 5.8, 18.8), Vector3(38.5, 6.2, 9.5), Vector3(44.0, 6.0, 20.8)]:
+		var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 3.0, 7.6, Vector3(12.0, -24.0, -26.0), Color(1.0, 0.95, 0.80), 0.17)
 		add_child(sh)
 		_volumetric_godrays.append(sh)
 
@@ -7670,8 +7991,8 @@ func _build_cycad_spire_setpieces() -> void:
 	]:
 		add_child(HD2DEnvironment.build_3d_fern_or_tree(fp[0] as Vector3, false, float(fp[1])))
 	for bp in [
-		[Vector3(23.4, 0.21, 17.8), 0.0],
-		[Vector3(30.8, 0.21, 17.8), 0.0],
+		[Vector3(24.3, 0.21, 17.4), 0.0],
+		[Vector3(29.7, 0.21, 17.4), 0.0],
 	]:
 		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 	add_child(HD2DEnvironment.build_amber_crystal_cluster(Vector3(15.2, 0.0, 11.2), 0.80, true))
@@ -7923,7 +8244,7 @@ func _build_amberlink_hub_metropolis_setpieces() -> void:
 		HD2DEnvironment.add_box(self, Vector3(5.2, 0.14, 0.52), Vector3(26.0, 3.25, gz), cyan_m, false)
 	for flp in [Vector3(21.2, 0.0, 14.0), Vector3(30.8, 0.0, 14.0), Vector3(21.2, 0.0, 22.4), Vector3(30.8, 0.0, 22.4)]:
 		add_child(HD2DEnvironment.build_flower_bed(flp, Vector2(2.0, 1.0)))
-	for bp in [[Vector3(22.2, 0.06, 16.0), 0.0], [Vector3(29.8, 0.06, 16.0), 0.0]]:
+	for bp in [[Vector3(22.2, 0.06, 20.6), 0.0], [Vector3(29.8, 0.06, 20.6), 0.0]]:
 		add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 	var sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(26.0, 7.2, 18.0), 3.2, 8.2, Vector3(12.0, -24.0, -26.0), Color(0.76, 0.96, 1.0), 0.10)
 	add_child(sh)
@@ -8599,9 +8920,9 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			]:
 				add_child(_build_3d_pier_piling(pil_p, 0.19, float(pil_i) * 0.6))
 				pil_i += 1
-			for bp in [[Vector3(22.2, 0.21, 20.2), 90.0]]:
+			for bp in [[Vector3(22.8, 0.21, 21.8), 90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
-			for cr in [[Vector3(22.6, 0.21, 22.0), 12.0]]:
+			for cr in [[Vector3(29.8, 0.21, 22.2), 12.0]]:
 				add_child(HD2DEnvironment.build_3d_supply_crates(cr[0] as Vector3, float(cr[1])))
 			for sh_p in [Vector3(26.0, 6.2, 18.8), Vector3(19.5, 5.8, 22.0)]:
 				var sh := HD2DEnvironment.build_volumetric_light_shaft(sh_p, 2.8, 7.2, Vector3(14.0, -22.0, -24.0), Color("#E8FFB8"), 0.11)
@@ -8641,7 +8962,7 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 				Vector3(15.2, 0.0, 26.4), Vector3(34.8, 0.0, 26.4), Vector3(18.2, 0.0, 23.8), Vector3(31.8, 0.0, 23.8),
 			]:
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(mr_p, 0.74, true))
-			for bp in [[Vector3(20.0, 0.06, 18.2), 90.0], [Vector3(30.0, 0.06, 18.2), -90.0]]:
+			for bp in [[Vector3(20.2, 0.06, 17.4), 90.0], [Vector3(30.6, 0.06, 19.6), -90.0]]:
 				add_child(HD2DEnvironment.build_3d_park_bench(bp[0] as Vector3, float(bp[1])))
 			for hbp in [Vector3(7.2, 0.0, 9.6), Vector3(43.2, 0.0, 8.8), Vector3(7.4, 0.0, 29.8), Vector3(43.4, 0.0, 29.8)]:
 				add_child(HD2DEnvironment.build_hex_basalt_cluster(hbp, 0.96, true))
@@ -8657,7 +8978,9 @@ func _build_extended_biome_hd2d_setpieces() -> void:
 			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(-0.6, 0.45, 0.0), 1.05, true))
 			add_child(HD2DEnvironment.build_chimney_smoke_gpu(bath_c + Vector3(0.8, 0.45, 0.2), 0.95, true))
 			add_child(HD2DEnvironment.build_carved_stone_lantern(bath_c + Vector3(2.4, 0.0, 1.4), 0.88, false))
-			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(25.0, 6.4, 17.8), 3.0, 7.6, Vector3(14.0, -24.0, -24.0), Color("#FFB46A"), 0.11)
+			# Warm molten bounce light over Ashcradle's basalt plaza so night stonework glows softly from surrounding magma!
+			HD2DEnvironment.add_omni_glow(self, Vector3(25.0, 4.2, 18.0), Color("#FF7430"), 1.35, 18.0)
+			var ash_sh := HD2DEnvironment.build_volumetric_light_shaft(Vector3(24.0, 6.4, 17.6), 3.4, 8.2, Vector3(14.0, -22.0, -24.0), Color("#FF9C4A"), 0.16)
 			add_child(ash_sh)
 			_volumetric_godrays.append(ash_sh)
 
@@ -8974,7 +9297,7 @@ func _make_molten_magma_mat() -> StandardMaterial3D:
 	mat.emission_operator = BaseMaterial3D.EMISSION_OP_MULTIPLY
 	mat.emission_texture = ImageTexture.create_from_image(emi)
 	mat.emission = Color.WHITE
-	mat.emission_energy_multiplier = 1.15
+	mat.emission_energy_multiplier = 2.25
 	mat.roughness = 0.72
 	mat.uv1_triplanar = true
 	mat.uv1_scale = Vector3(0.42, 0.42, 0.42)

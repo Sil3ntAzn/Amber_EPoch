@@ -419,20 +419,22 @@ func resolve_3stage_dialogue() -> Dictionary:
 	var pre_out: Array[String] = []
 	if use_custom_pre:
 		for l in intro_lines:
-			pre_out.append(str(l))
+			pre_out.append(GameState.format_story_text(str(l)) if GameState != null else str(l))
 	else:
 		for l in (db_entry.get("pre_battle", PackedStringArray()) as PackedStringArray):
-			pre_out.append(str(l))
+			pre_out.append(GameState.format_story_text(str(l)) if GameState != null else str(l))
 	var defeat_out := in_battle_defeat_line.strip_edges()
 	if defeat_out.is_empty():
 		defeat_out = str(db_entry.get("in_battle_defeat", "Whoa—what a decisive finish!"))
+	if GameState != null:
+		defeat_out = GameState.format_story_text(defeat_out)
 	var post_out: Array[String] = []
 	if use_custom_post:
 		for l in defeated_lines:
-			post_out.append(str(l))
+			post_out.append(GameState.format_story_text(str(l)) if GameState != null else str(l))
 	else:
 		for l in (db_entry.get("post_battle", PackedStringArray()) as PackedStringArray):
-			post_out.append(str(l))
+			post_out.append(GameState.format_story_text(str(l)) if GameState != null else str(l))
 	return {
 		"archetype": str(db_entry.get("archetype", "ruin_maniac")),
 		"pre_battle": pre_out,

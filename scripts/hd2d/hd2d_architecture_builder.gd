@@ -991,7 +991,7 @@ static func _add_chimney_with_smoke(ctx: Dictionary, pos: Vector3, height: float
 	var parent := ctx["root"] as Node3D
 	_add_box(parent, Vector3(0.68, height, 0.68), pos + Vector3(0.0, height * 0.5, 0.0), stone_mat, true)
 	_add_box(parent, Vector3(0.82, 0.16, 0.82), pos + Vector3(0.0, height + 0.06, 0.0), stone_mat, true)
-	var smoke := HD2DEnvironment.build_chimney_smoke_gpu(pos + Vector3(0.0, height + 0.20, 0.0))
+	var smoke := HD2DEnvironment.build_chimney_smoke_gpu(pos + Vector3(0.0, height + 0.20, 0.0), 0.62, false)
 	parent.add_child(smoke)
 
 
@@ -1138,64 +1138,114 @@ static func _build_arena_canopy(ctx: Dictionary) -> void:
 # ==============================================================================
 
 static func _build_arena_monument(ctx: Dictionary, kind: String) -> void:
+	## Iconic Pokémon Gym / Warden Trial Hall HD-2D Exterior:
+	## Monumental stepped stone terrace, flanked projecting bastion wings, 4 fluted portico columns,
+	## gabled pediment crowned with a glowing sculpted Type Emblem Medallion, twin flanking flame
+	## braziers, double-tier pitched roof with dormers, rotating crest crystal & swaying banners!
 	var root := ctx["root"] as Node3D
 	var fw: float = float(ctx["fw"])
 	var fd: float = float(ctx["fd"])
 	var w := fw * 0.94
 	var d := fd * 0.88
 
-	var wall_col := Color("#46424A")
-	var roof_col := Color("#744432")
-	var glow_col := Color("#F4A236")
-	var banner_col := Color("#A83E28")
+	var wall_col := Color("#5A524C")
+	var trim_col := Color("#D8C6A2")
+	var roof_col := Color("#9A442C")
+	var glow_col := Color("#FFB438")
+	var banner_col := Color("#B83C26")
 	match kind:
 		"arena_storm_glass":
-			wall_col = Color("#3D4658")
-			roof_col = Color("#2C5878")
-			glow_col = Color("#58DCFF")
-			banner_col = Color("#2A7EA6")
+			wall_col = Color("#465066")
+			trim_col = Color("#BCCAD8")
+			roof_col = Color("#2C6488")
+			glow_col = Color("#5CE2FF")
+			banner_col = Color("#2886B0")
 		"arena_glacier":
-			wall_col = Color("#A8BCC8")
-			roof_col = Color("#4A7496")
+			wall_col = Color("#9CB4C4")
+			trim_col = Color("#E4F2FA")
+			roof_col = Color("#42749E")
 			glow_col = Color("#8EE8FF")
-			banner_col = Color("#3D6E96")
+			banner_col = Color("#3674A4")
 		"arena_mire":
-			wall_col = Color("#4E5648")
-			roof_col = Color("#4A6A46")
+			wall_col = Color("#545E4C")
+			trim_col = Color("#C4CEB0")
+			roof_col = Color("#467444")
 			glow_col = Color("#9CE668")
-			banner_col = Color("#4E7A40")
+			banner_col = Color("#46823C")
 		"arena_apex", "geyserwind_hall":
-			wall_col = Color("#2E303A")
-			roof_col = Color("#94642A")
+			wall_col = Color("#3A3C48")
+			trim_col = Color("#E0C488")
+			roof_col = Color("#9E6A2C")
 			glow_col = Color("#FFC64A")
-			banner_col = Color("#B83228")
+			banner_col = Color("#C03228")
 
-	var wall_mat := _mat(TEX_TEMPLE_WALL, wall_col, Vector3(2.8, 1.8, 1.0), 0.90)
-	var stone_mat := _mat(TEX_CARVED_MASONRY, wall_col.darkened(0.22), Vector3(2.4, 1.5, 1.0), 0.92)
-	var roof_mat := _mat(TEX_TERRACOTTA, roof_col, Vector3(2.8, 2.0, 1.0), 0.78, 0.12)
-	var bronze_mat := _mat(TEX_STONE_RUIN, Color("#9E703A"), Vector3(1.4, 1.0, 1.0), 0.46, 0.40)
-	var glow_mat := _emissive_mat(glow_col, 1.85)
+	var wall_mat := _mat(TEX_CARVED_MASONRY, wall_col, Vector3(2.8, 1.8, 1.0), 0.88)
+	var trim_stone := _mat(TEX_CARVED_MASONRY, trim_col, Vector3(2.2, 1.4, 1.0), 0.86)
+	var stone_mat := _mat(TEX_CARVED_MASONRY, wall_col.darkened(0.24), Vector3(2.4, 1.5, 1.0), 0.90)
+	var roof_mat := _mat(TEX_TERRACOTTA, roof_col, Vector3(3.0, 2.0, 1.0), 0.76, 0.14)
+	var bronze_mat := _mat(TEX_STONE_RUIN, Color("#BA8642"), Vector3(1.6, 1.0, 1.0), 0.42, 0.44)
+	var glow_mat := _emissive_mat(glow_col, 1.78)
 
-	_add_box(root, Vector3(w + 0.56, 0.44, d + 0.48), Vector3(0.0, 0.22, 0.0), stone_mat)
-	_add_box(root, Vector3(w, 2.55, d), Vector3(0.0, 0.44 + 1.275, 0.0), wall_mat)
-	_add_corner_pilasters(root, w, d, 0.44, 2.75, stone_mat, 0.42)
-	_add_box(root, Vector3(w + 0.36, 0.24, d + 0.36), Vector3(0.0, 3.05, 0.0), bronze_mat)
-	_add_pitched_roof(root, w * 0.96, d * 0.94, 3.16, 1.22, roof_mat, wall_mat, bronze_mat, 0.44, 0.44)
+	# Wide two-tier stepped ceremonial stone terrace plinth
+	_add_box(root, Vector3(w + 0.76, 0.28, d + 0.64), Vector3(0.0, 0.14, 0.04), stone_mat)
+	_add_box(root, Vector3(w + 0.36, 0.22, d + 0.32), Vector3(0.0, 0.39, 0.0), trim_stone)
 
-	# Glowing Crest Crystal Crown
-	_add_box(root, Vector3(0.62, 0.34, 0.62), Vector3(0.0, 4.55, 0.0), bronze_mat)
-	var crown := _add_box(root, Vector3(0.36, 0.76, 0.36), Vector3(0.0, 5.05, 0.0), glow_mat, false, Vector3(0.0, 45.0, 0.0))
+	# Main sculpted masonry hall + chamfered stone quoins + pale sandstone cornice belt + flanked bastion wings!
+	var base_y := 0.50
+	_add_box(root, Vector3(w, 2.52, d), Vector3(0.0, base_y + 1.26, 0.0), wall_mat)
+	_add_chamfered_quoins(root, w, d, base_y, 2.56, trim_stone, 0.38)
+	_add_box(root, Vector3(w + 0.18, 0.16, d + 0.18), Vector3(0.0, base_y + 1.18, 0.0), trim_stone)
+	_add_side_wing(ctx, -1.0, w, d, base_y, 1.28, 1.88, d * 0.68, -0.14, wall_mat, roof_mat, bronze_mat, stone_mat, glow_col, roof_col.darkened(0.20), glow_col)
+	_add_side_wing(ctx, 1.0, w, d, base_y, 1.28, 1.88, d * 0.68, -0.14, wall_mat, roof_mat, bronze_mat, stone_mat, glow_col, roof_col.darkened(0.20), glow_col)
+
+	# Monumental recessed gabled Gym Portico + 4 fluted classical columns + sculpted steps
+	_add_recessed_entry_porch(root, d * 0.5, base_y, 2.56, 2.12, 0.84, trim_stone, roof_mat, stone_mat, bronze_mat, true)
+	for cx in [-1.18, -0.78, 0.78, 1.18]:
+		_add_cyl(root, 0.13, 0.16, 2.08, 10, Vector3(cx, base_y + 1.04, d * 0.5 + 0.68), trim_stone)
+		_add_box(root, Vector3(0.32, 0.12, 0.32), Vector3(cx, base_y + 2.12, d * 0.5 + 0.68), bronze_mat)
+
+	# Iconic Illuminated Gym / Warden Type Emblem Medallion mounted squarely on the front portico gable!
+	var med_z := d * 0.5 + 0.90
+	var med_y := base_y + 2.48
+	_add_cyl(root, 0.48, 0.48, 0.14, 14, Vector3(0.0, med_y, med_z), bronze_mat, true, Vector3(90.0, 0.0, 0.0))
+	_add_cyl(root, 0.38, 0.38, 0.16, 14, Vector3(0.0, med_y, med_z + 0.02), stone_mat, false, Vector3(90.0, 0.0, 0.0))
+	_add_box(root, Vector3(0.36, 0.36, 0.12), Vector3(0.0, med_y, med_z + 0.06), glow_mat, false, Vector3(0.0, 0.0, 45.0))
+	_add_box(root, Vector3(1.24, 0.10, 0.08), Vector3(0.0, med_y, med_z - 0.02), bronze_mat, false)
+	var med_lt := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, med_y, med_z + 0.42), glow_col, 0.72, 4.2)
+	_register_flicker_window(ctx, glow_mat, med_lt, 0.72, 1.90)
+
+	# Twin Flanking Ceremonial Stone Brazier Pedestals beside the entrance steps!
+	for bx_s: float in [-1.62, 1.62]:
+		var bz_s := d * 0.5 + 0.88
+		_add_box(root, Vector3(0.46, 0.76, 0.46), Vector3(bx_s, 0.38, bz_s), stone_mat, true)
+		_add_box(root, Vector3(0.54, 0.12, 0.54), Vector3(bx_s, 0.78, bz_s), bronze_mat, true)
+		_add_box(root, Vector3(0.24, 0.32, 0.24), Vector3(bx_s, 0.98, bz_s), glow_mat, false, Vector3(0.0, 45.0, 0.0))
+
+	# Stepped Double-Tier Pitched Terracotta/Slate Roof + Twin Gabled Dormers + Rotating Crest Spire
+	_add_box(root, Vector3(w + 0.40, 0.22, d + 0.40), Vector3(0.0, base_y + 2.58, 0.0), bronze_mat)
+	_add_pitched_roof(root, w, d, base_y + 2.68, 1.28, roof_mat, wall_mat, bronze_mat, 0.52, 0.50)
+	_add_roof_dormer(ctx, Vector3(-w * 0.28, base_y + 2.92, d * 0.26), 0.80, 0.62, 0.82, trim_stone, roof_mat, bronze_mat, glow_col)
+	_add_roof_dormer(ctx, Vector3(w * 0.28, base_y + 2.92, d * 0.26), 0.80, 0.62, 0.82, trim_stone, roof_mat, bronze_mat, glow_col)
+
+	# Glowing Crest Crystal Crown atop central ridge
+	_add_box(root, Vector3(0.68, 0.34, 0.68), Vector3(0.0, base_y + 4.10, 0.0), bronze_mat)
+	var crown := _add_box(root, Vector3(0.38, 0.82, 0.38), Vector3(0.0, base_y + 4.66, 0.0), glow_mat, false, Vector3(0.0, 45.0, 0.0))
 	var reg := ctx["anim_registry"] as Dictionary
 	var rot_list: Array = reg.get("rotating_crystals", []) as Array
-	rot_list.append({ "node": crown, "speed": 1.0, "base_y": 5.05, "bob": 0.06, "phase": float(ctx["phase"]) })
+	rot_list.append({ "node": crown, "speed": 1.05, "base_y": base_y + 4.66, "bob": 0.07, "phase": float(ctx["phase"]) })
 	reg["rotating_crystals"] = rot_list
 
-	_add_mullioned_window(ctx, Vector3(-w * 0.30, 1.80, d * 0.5 + 0.02), Vector2(0.76, 0.90), bronze_mat, stone_mat, glow_col, 0.0, true)
-	_add_mullioned_window(ctx, Vector3(w * 0.30, 1.80, d * 0.5 + 0.02), Vector2(0.76, 0.90), bronze_mat, stone_mat, glow_col, 0.0, true)
-	_add_swaying_banner(ctx, Vector3(-1.42, 2.76, d * 0.5 + 0.22), Vector2(0.46, 1.32), banner_col, Color("#F4A236"))
-	_add_swaying_banner(ctx, Vector3(1.42, 2.76, d * 0.5 + 0.22), Vector2(0.46, 1.32), banner_col, Color("#F4A236"))
+	var arena_sh := _wood_mat(roof_col.darkened(0.24))
+	_add_mullioned_window(ctx, Vector3(-w * 0.34, base_y + 1.48, d * 0.5 + 0.02), Vector2(0.76, 0.92), bronze_mat, trim_stone, glow_col, 0.0, true, true, arena_sh)
+	_add_mullioned_window(ctx, Vector3(w * 0.34, base_y + 1.48, d * 0.5 + 0.02), Vector2(0.76, 0.92), bronze_mat, trim_stone, glow_col, 0.0, true, true, arena_sh)
+	_add_mullioned_window(ctx, Vector3(-w * 0.5 - 0.02, base_y + 1.48, 0.0), Vector2(0.84, 0.82), bronze_mat, trim_stone, glow_col, -90.0)
+	_add_mullioned_window(ctx, Vector3(w * 0.5 + 0.02, base_y + 1.48, 0.0), Vector2(0.84, 0.82), bronze_mat, trim_stone, glow_col, 90.0)
+	_add_swaying_banner(ctx, Vector3(-1.46, base_y + 2.38, d * 0.5 + 0.72), Vector2(0.48, 1.38), banner_col, Color("#F4B23E"))
+	_add_swaying_banner(ctx, Vector3(1.46, base_y + 2.38, d * 0.5 + 0.72), Vector2(0.48, 1.38), banner_col, Color("#F4B23E"))
+	_add_flutter_pennant(ctx, Vector3(-w * 0.42, base_y + 3.04, d * 0.42), 1.12, banner_col, Color("#F4B23E"))
+	_add_flutter_pennant(ctx, Vector3(w * 0.42, base_y + 3.04, d * 0.42), 1.12, banner_col, Color("#F4B23E"))
 
-	_add_interactive_doorway(ctx, d * 0.5, 0.44, 1.56, 1.66, bronze_mat, stone_mat, stone_mat, banner_col, glow_col, true)
+	_add_interactive_doorway(ctx, d * 0.5, base_y, 1.60, 1.72, bronze_mat, stone_mat, stone_mat, banner_col, glow_col, true)
 
 
 # ==============================================================================
@@ -1748,34 +1798,47 @@ static func _build_mart_building(ctx: Dictionary, is_combo: bool) -> void:
 	var d := fd * 0.84
 
 	var stone := _mat(TEX_CARVED_MASONRY, Color("#464C58"), Vector3(2.4, 1.6, 1.0), 0.88)
-	var wall := _plaster_mat(Color("#E8E2D4"))
-	var roof_blue := _mat(TEX_CARVED_MASONRY, Color("#2E7EC2"), Vector3(2.8, 2.0, 1.0), 0.72, 0.12)
-	var awning_blue := _mat(TEX_STONE_RUIN, Color("#2A78BC"), Vector3.ONE, 0.86, 0.0, false)
-	var awning_gold := _mat(TEX_STONE_RUIN, Color("#E6B442"), Vector3.ONE, 0.84, 0.0, false)
-	var bronze := _mat(TEX_STONE_RUIN, Color("#9C7038"), Vector3.ONE, 0.48, 0.36)
-	var ball_red := _mat(TEX_STONE_RUIN, Color("#CC322A"), Vector3.ONE, 0.65)
-	var ball_wht := _mat(TEX_STONE_RUIN, Color("#F2ECE0"), Vector3.ONE, 0.70)
-	var glow_cyan := _emissive_mat(Color("#7EE8FF"), 1.55)
+	var wall := _plaster_mat(Color("#E6DFCF"))
+	var roof_blue := _mat(TEX_CARVED_MASONRY, Color("#2476C8"), Vector3(2.8, 2.0, 1.0), 0.68, 0.14)
+	var fascia_cream := _plaster_mat(Color("#F2ECE0"))
+	var awning_blue := _mat(TEX_STONE_RUIN, Color("#2474C4"), Vector3.ONE, 0.84, 0.0, false)
+	var awning_gold := _mat(TEX_STONE_RUIN, Color("#EAB844"), Vector3.ONE, 0.82, 0.0, false)
+	var bronze := _mat(TEX_STONE_RUIN, Color("#A4783C"), Vector3.ONE, 0.46, 0.38)
+	var ball_red := _mat(TEX_STONE_RUIN, Color("#D2342C"), Vector3.ONE, 0.65)
+	var ball_wht := _mat(TEX_STONE_RUIN, Color("#F4EFE4"), Vector3.ONE, 0.70)
+	var glow_cyan := _emissive_mat(Color("#7EE8FF"), 1.65)
 
 	_add_box(root, Vector3(w + 0.44, 0.32, d + 0.38), Vector3(0.0, 0.16, 0.0), stone)
 	_add_box(root, Vector3(w, 2.10, d), Vector3(0.0, 0.32 + 1.05, 0.0), wall)
+	# Crisp ivory Pokémon Mart fascia collar band right under the cobalt roof eaves!
+	_add_box(root, Vector3(w + 0.18, 0.18, d + 0.18), Vector3(0.0, 2.34, 0.0), fascia_cream)
 	_add_chamfered_quoins(root, w, d, 0.32, 2.12, stone, 0.26)
-	# L-shaped stockroom side wing + overhanging hipped blue roof + twin gabled dormers + smoking chimney!
+	# L-shaped stockroom side wing + overhanging tiered cobalt-blue roof + twin gabled dormers + smoking chimney!
 	_add_side_wing(ctx, -1.0, w, d, 0.32, 1.40, 1.72, d * 0.70, -0.10, wall, roof_blue, bronze, stone, Color("#A2EEFF"), Color("#266AA4"), Color("#F2C044"))
-	_add_hipped_roof(root, w, d, 2.42, 0.98, roof_blue, bronze, 0.44, 0.44)
-	_add_roof_dormer(ctx, Vector3(-w * 0.26, 2.60, d * 0.24), 0.74, 0.58, 0.76, wall, roof_blue, bronze, Color("#A2EEFF"))
-	_add_roof_dormer(ctx, Vector3(w * 0.26, 2.60, d * 0.24), 0.74, 0.58, 0.76, wall, roof_blue, bronze, Color("#A2EEFF"))
+	_add_hipped_roof(root, w, d, 2.44, 1.02, roof_blue, bronze, 0.48, 0.48)
+	_add_roof_dormer(ctx, Vector3(-w * 0.26, 2.62, d * 0.24), 0.74, 0.58, 0.76, wall, roof_blue, bronze, Color("#A2EEFF"))
+	_add_roof_dormer(ctx, Vector3(w * 0.26, 2.62, d * 0.24), 0.74, 0.58, 0.76, wall, roof_blue, bronze, Color("#A2EEFF"))
 	_add_chimney_with_smoke(ctx, Vector3(w * 0.34, 0.32, -d * 0.26), 3.68, stone)
 
-	# Recognizable 3D Mart Blue/Gold Emblem Coin (or Pokéball Dome if Combo) mounted on roof front!
+	# Iconic Illuminated 3D Mart Blue/Gold Emblem Shield (or Pokéball Dome if Combo) proudly mounted on roof brow!
 	if is_combo:
-		_add_dome(root, 0.56, 0.95, Vector3(0.0, 3.40, 0.0), ball_red, true, 12)
-		_add_cyl(root, 0.58, 0.58, 0.12, 12, Vector3(0.0, 3.40, 0.0), stone)
-		_add_cyl(root, 0.18, 0.18, 0.14, 10, Vector3(0.0, 3.42, 0.52), ball_wht, false, Vector3(90.0, 0.0, 0.0))
+		_add_dome(root, 0.56, 0.95, Vector3(0.0, 3.42, 0.0), ball_red, true, 12)
+		_add_cyl(root, 0.58, 0.58, 0.12, 12, Vector3(0.0, 3.42, 0.0), stone)
+		_add_cyl(root, 0.18, 0.18, 0.14, 10, Vector3(0.0, 3.44, 0.52), ball_wht, false, Vector3(90.0, 0.0, 0.0))
 	else:
-		_add_cyl(root, 0.46, 0.46, 0.18, 12, Vector3(0.0, 3.06, d * 0.5 + 0.30), awning_blue, true, Vector3(90.0, 0.0, 0.0))
-		_add_cyl(root, 0.34, 0.34, 0.21, 12, Vector3(0.0, 3.06, d * 0.5 + 0.30), awning_gold, false, Vector3(90.0, 0.0, 0.0))
-		_add_cyl(root, 0.16, 0.16, 0.24, 10, Vector3(0.0, 3.06, d * 0.5 + 0.30), glow_cyan, false, Vector3(90.0, 0.0, 0.0))
+		var sign_z := d * 0.5 + 0.36
+		_add_box(root, Vector3(1.18, 0.72, 0.14), Vector3(0.0, 2.98, sign_z), bronze, true)
+		_add_box(root, Vector3(1.04, 0.58, 0.16), Vector3(0.0, 2.98, sign_z + 0.02), awning_blue, false)
+		_add_cyl(root, 0.26, 0.26, 0.18, 12, Vector3(-0.24, 2.98, sign_z + 0.04), awning_gold, false, Vector3(90.0, 0.0, 0.0))
+		_add_cyl(root, 0.14, 0.14, 0.21, 10, Vector3(-0.24, 2.98, sign_z + 0.05), glow_cyan, false, Vector3(90.0, 0.0, 0.0))
+		# Stylized glowing pixel-block "M" bar glyph beside orb crest!
+		_add_box(root, Vector3(0.07, 0.32, 0.06), Vector3(0.14, 2.98, sign_z + 0.10), glow_cyan, false)
+		_add_box(root, Vector3(0.07, 0.32, 0.06), Vector3(0.40, 2.98, sign_z + 0.10), glow_cyan, false)
+		_add_box(root, Vector3(0.10, 0.14, 0.06), Vector3(0.27, 3.04, sign_z + 0.10), glow_cyan, false)
+		var mart_sign_lt := HD2DEnvironment.add_omni_glow(root, Vector3(0.0, 2.98, sign_z + 0.44), Color("#7EE8FF"), 0.58, 3.6)
+		_register_flicker_window(ctx, glow_cyan, mart_sign_lt, 0.58, 1.85)
+	# Grounded wooden market barrel tucked beside the right storefront corner!
+	_add_wooden_cargo_barrel(root, Vector3(w * 0.5 + 0.28, 0.0, d * 0.34), 0.84, false)
 
 	# Recessed covered shop porch with support posts & blue-and-gold striped fabric awning!
 	_add_recessed_entry_porch(root, d * 0.5, 0.32, w * 0.80, 1.78, 0.72, bronze, roof_blue, stone, bronze, false, Color("#2A78BC"), Color("#E6B442"))
@@ -1867,13 +1930,17 @@ static func _build_biome_residence(ctx: Dictionary, kind: String) -> void:
 		_add_box(root, Vector3(w + 0.40, lift_y, d + 0.36), Vector3(0.0, lift_y * 0.5, 0.0), stone)
 
 	_add_box(root, Vector3(w, 1.94, d), Vector3(0.0, lift_y + 0.97, 0.0), wall)
-	_add_corner_pilasters(root, w, d, lift_y, 2.00, timber, 0.24)
-	_add_pitched_roof(root, w, d, lift_y + 1.94, 0.96, roof, wall, timber, 0.44, 0.44)
-	if kind == "thermal_longhouse":
+	_add_chamfered_quoins(root, w, d, lift_y, 2.00, timber, 0.24)
+	_add_recessed_entry_porch(root, d * 0.5, lift_y, 1.82, 1.56, 0.62, timber, roof, stone, timber, true)
+	_add_pitched_roof(root, w, d, lift_y + 1.94, 1.00, roof, wall, timber, 0.48, 0.46)
+	_add_roof_dormer(ctx, Vector3(-w * 0.24, lift_y + 2.12, d * 0.24), 0.72, 0.56, 0.74, wall, roof, timber, Color("#FFCA68"))
+	if kind == "thermal_longhouse" or kind == "citadel_house":
 		_add_chimney_with_smoke(ctx, Vector3(w * 0.30, lift_y, -d * 0.20), 3.65, stone)
 
-	_add_mullioned_window(ctx, Vector3(-w * 0.28, lift_y + 0.96, d * 0.5 + 0.02), Vector2(0.66, 0.72), timber, stone, Color("#FFCA68"), 0.0, true)
-	_add_mullioned_window(ctx, Vector3(w * 0.28, lift_y + 0.96, d * 0.5 + 0.02), Vector2(0.66, 0.72), timber, stone, Color("#FFCA68"), 0.0, true)
+	var res_sh := _wood_mat(roof_col.darkened(0.24))
+	_add_mullioned_window(ctx, Vector3(-w * 0.30, lift_y + 0.96, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, Color("#FFCA68"), 0.0, true, true, res_sh, true, Color("#E8744A"))
+	_add_mullioned_window(ctx, Vector3(w * 0.30, lift_y + 0.96, d * 0.5 + 0.02), Vector2(0.64, 0.70), timber, stone, Color("#FFCA68"), 0.0, true, true, res_sh, true, Color("#F2C248"))
+	_add_wall_lantern_and_sign(ctx, Vector3(-w * 0.5 - 0.02, lift_y + 1.62, d * 0.34), timber, roof_col.darkened(0.28), Color("#F2C248"), Color("#FFCA68"), -1.0)
 	_add_interactive_doorway(ctx, d * 0.5, lift_y, 1.18, 1.42, timber, _wood_mat(Color("#7C4E28")), stone, roof_col, Color("#FFD478"), false)
 
 

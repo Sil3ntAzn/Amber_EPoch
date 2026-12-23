@@ -87,10 +87,58 @@ static func make_vignette_texture() -> ImageTexture:
 	return _vignette_tex
 
 
+static func _load_hd2d_menu_png(res_path: String, size: int = 12) -> ImageTexture:
+	var abs_p := ProjectSettings.globalize_path(res_path)
+	if not FileAccess.file_exists(abs_p):
+		return null
+	var src := Image.new()
+	if src.load(abs_p) != OK:
+		return null
+	if src.get_width() != size or src.get_height() != size:
+		src.resize(size, size, Image.INTERPOLATE_LANCZOS)
+		for y in range(size):
+			for x in range(size):
+				var c := src.get_pixel(x, y)
+				if c.a < 0.45:
+					src.set_pixel(x, y, Color(0, 0, 0, 0))
+				else:
+					src.set_pixel(x, y, Color(c.r, c.g, c.b, 1.0))
+	return ImageTexture.create_from_image(src)
+
+
 static func get_menu_icon(icon_id: String, accent: Color = COL_AMBER_FOCUS) -> ImageTexture:
-	var key := "%s_%s" % [icon_id.strip_edges().to_lower(), accent.to_html(false)]
+	var id_clean := icon_id.strip_edges().to_lower()
+	var key := "%s_%s" % [id_clean, accent.to_html(false)]
 	if _icon_cache.has(key):
 		return _icon_cache[key] as ImageTexture
+
+	# Prefer authentic 32x32 HD-2D pixel-art item PNGs (zero geometric fallback primitives!)
+	const HD2D_MENU_PNG_MAP: Dictionary = {
+		"orb": "res://assets/ui/icons/amber_orb.png",
+		"orbs": "res://assets/ui/icons/poke_ball.png",
+		"medicine": "res://assets/ui/icons/potion.png",
+		"potion": "res://assets/ui/icons/potion.png",
+		"berries": "res://assets/ui/icons/amber_sitrus_berry.png",
+		"berry": "res://assets/ui/icons/amber_sitrus_berry.png",
+		"relics": "res://assets/ui/icons/amber_relic.png",
+		"relic": "res://assets/ui/icons/amber_relic.png",
+		"fossils": "res://assets/ui/icons/ammonite_coil_fossil.png",
+		"tm": "res://assets/ui/icons/tm_electric.png",
+		"key_items": "res://assets/ui/icons/apex_resonance_key.png",
+		"key": "res://assets/ui/icons/apex_resonance_key.png",
+		"treasures": "res://assets/ui/icons/fossilized_sap_chunk.png",
+		"treasure": "res://assets/ui/icons/fossilized_sap_chunk.png",
+		"held_badge": "res://assets/ui/icons/amber_heart.png",
+		"bicycle": "res://assets/ui/icons/bicycle.png",
+		"bike": "res://assets/ui/icons/bicycle.png",
+		"sprocket": "res://assets/ui/icons/amber_drive_sprocket.png",
+		"amber_drive_sprocket": "res://assets/ui/icons/amber_drive_sprocket.png",
+	}
+	if HD2D_MENU_PNG_MAP.has(id_clean):
+		var hd_tex := _load_hd2d_menu_png(str(HD2D_MENU_PNG_MAP[id_clean]), 14)
+		if hd_tex != null:
+			_icon_cache[key] = hd_tex
+			return hd_tex
 
 	var img := Image.create(12, 12, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -376,7 +424,12 @@ static func get_item_icon_path(item_id: String) -> String:
 		"spell_tag":     "spooky_plate",
 		"dragon_scale":  "draco_plate",
 		"metal_coat":    "iron_plate",
+		"amber_flute":   "bone_flute",
 	}
+	if id_l == "odd_keystone":
+		var ks_path := "res://assets/sprites/items/overworld_hd2d/item_odd_keystone.png"
+		if FileAccess.file_exists(ks_path) or ResourceLoader.exists(ks_path):
+			return ks_path
 	if AMBREE_ICON_ALIASES.has(id_l):
 		var a_path := "res://assets/ui/icons/%s.png" % str(AMBREE_ICON_ALIASES[id_l])
 		if FileAccess.file_exists(a_path) or ResourceLoader.exists(a_path):

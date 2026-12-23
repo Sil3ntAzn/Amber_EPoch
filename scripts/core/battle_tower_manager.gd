@@ -20,7 +20,25 @@ const TOWER_TEAM_SIZE: int = 3
 const BASE_BP_REWARD: int = 3
 const BOSS_INTERVAL: int = 7
 const BOSS_BP_BONUS: int = 12
+const DEFAULT_RANKED_RATING: int = 1000
 const TOWER_RULES_PATH: String = "res://data/battle_tower_rules.json"
+
+const RANKED_TIERS: Array[Dictionary] = [
+	{ "min_rp": 0,    "name": "BRONZE III",     "color": "#C9895B" },
+	{ "min_rp": 950,  "name": "BRONZE II",      "color": "#D49566" },
+	{ "min_rp": 1050, "name": "BRONZE I",       "color": "#E2A674" },
+	{ "min_rp": 1150, "name": "SILVER III",     "color": "#B8C4D4" },
+	{ "min_rp": 1225, "name": "SILVER II",      "color": "#C8D6E8" },
+	{ "min_rp": 1300, "name": "SILVER I",       "color": "#DDE8F6" },
+	{ "min_rp": 1375, "name": "GOLD III",       "color": "#E8B84B" },
+	{ "min_rp": 1450, "name": "GOLD II",        "color": "#F5CC58" },
+	{ "min_rp": 1550, "name": "GOLD I",         "color": "#FFE06A" },
+	{ "min_rp": 1650, "name": "PLATINUM III",   "color": "#5CE0E6" },
+	{ "min_rp": 1750, "name": "PLATINUM II",    "color": "#7AF0F4" },
+	{ "min_rp": 1850, "name": "PLATINUM I",     "color": "#A6FAFF" },
+	{ "min_rp": 2000, "name": "AMBER MASTER",   "color": "#FF9A3C" },
+	{ "min_rp": 2200, "name": "APEX SOVEREIGN", "color": "#FF6488" },
+]
 
 static var _tower_rules_cache: Dictionary = {}
 
@@ -94,6 +112,59 @@ static func get_extinction_rules() -> Dictionary:
 	return (rules.get("extinction_mode", {}) as Dictionary).duplicate(true)
 
 
+static func get_ranked_tier_info(rating: int) -> Dictionary:
+	var best: Dictionary = RANKED_TIERS[0]
+	for t in RANKED_TIERS:
+		if rating >= int(t.get("min_rp", 0)):
+			best = t
+		else:
+			break
+	return best.duplicate(true)
+
+
+func get_current_ranked_rating() -> int:
+	if GameState != null and GameState.tower_run is Dictionary:
+		var rp := int(GameState.tower_run.get("ranked_rating", DEFAULT_RANKED_RATING))
+		if rp > 0:
+			return rp
+	return DEFAULT_RANKED_RATING
+
+
+func evaluate_ranked_match_result(won: bool, telemetry: Dictionary = {}, is_boss: bool = false) -> Dictionary:
+	var cur_rp := get_current_ranked_rating()
+	var peak_rp := maxi(cur_rp, int(GameState.tower_run.get("ranked_peak_rating", cur_rp))) if (GameState != null and GameState.tower_run is Dictionary) else cur_rp
+	var parries := int(telemetry.get("parries_landed", 0))
+	var tag_ins := int(telemetry.get("tag_ins", 0))
+	var kos_suffered := int(telemetry.get("player_kos", 0))
+	var delta_rp := 0
+	if won:
+		delta_rp = 22
+		delta_rp += mini(18, parries * 6)
+		delta_rp += mini(8, tag_ins * 4)
+		if is_boss:
+			delta_rp += 12
+		if kos_suffered <= 0:
+			delta_rp += 8
+	else:
+		delta_rp = -16 + mini(6, parries * 3)
+	var new_rp := maxi(600, cur_rp + delta_rp)
+	peak_rp = maxi(peak_rp, new_rp)
+	var tier := get_ranked_tier_info(new_rp)
+	if GameState != null and GameState.tower_run is Dictionary:
+		GameState.tower_run["ranked_rating"] = new_rp
+		GameState.tower_run["ranked_peak_rating"] = peak_rp
+		GameState.tower_run["ranked_tier"] = str(tier.get("name", "BRONZE II"))
+		if not telemetry.is_empty():
+			GameState.tower_run["last_match_telemetry"] = telemetry.duplicate(true)
+	return {
+		"ranked_rating": new_rp,
+		"ranked_peak_rating": peak_rp,
+		"ranked_delta": delta_rp,
+		"ranked_tier": str(tier.get("name", "BRONZE II")),
+		"ranked_tier_color": str(tier.get("color", "#F5CC58")),
+	}
+
+
 func _sync_tower_run_telemetry(mode_id: String, active: bool, floor_num: int, streak_num: int, bp_delta: int = 0, swapped: bool = false, milestones: Array = []) -> void:
 	var best_map: Dictionary = {}
 	if GameState.tower_run.get("best_streaks", null) is Dictionary:
@@ -107,6 +178,12 @@ func _sync_tower_run_telemetry(mode_id: String, active: bool, floor_num: int, st
 	var mode_cfg := get_mode_rules(mode_id)
 	var prev_bp := int(GameState.tower_run.get("bp_earned", 0)) if (active and str(GameState.tower_run.get("mode", "")) == mode_id) else 0
 	var prev_swaps := int(GameState.tower_run.get("swaps_made", 0)) if (active and str(GameState.tower_run.get("mode", "")) == mode_id) else 0
+	var prev_rp := int(GameState.tower_run.get("ranked_rating", DEFAULT_RANKED_RATING))
+	if prev_rp <= 0:
+		prev_rp = DEFAULT_RANKED_RATING
+	var prev_peak := maxi(prev_rp, int(GameState.tower_run.get("ranked_peak_rating", prev_rp)))
+	var prev_telem: Dictionary = (GameState.tower_run.get("last_match_telemetry", {}) as Dictionary).duplicate(true) if (GameState.tower_run.get("last_match_telemetry", null) is Dictionary) else {}
+	var tier_info := get_ranked_tier_info(prev_rp)
 	var hit_ms: Array = []
 	for m in milestones:
 		if streak_num >= int(m):
@@ -123,6 +200,10 @@ func _sync_tower_run_telemetry(mode_id: String, active: bool, floor_num: int, st
 		"heal_between_floors_pct": float(mode_cfg.get("heal_between_floors_pct", 1.0)),
 		"milestones_hit": hit_ms,
 		"best_streaks": best_map,
+		"ranked_rating": prev_rp,
+		"ranked_peak_rating": prev_peak,
+		"ranked_tier": str(tier_info.get("name", "BRONZE II")),
+		"last_match_telemetry": prev_telem,
 	}
 
 
@@ -325,6 +406,12 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 		# Sudden Death: carry exact surviving HP & fainted state forward!
 		GameState.party_changed.emit()
 	_sync_tower_run_telemetry(active_tower_mode, true, GameState.tower_current_streak + 1, GameState.tower_current_streak, bp_awarded, false, mode_rules.get("streak_milestones", [7, 14, 21, 50]) as Array)
+	var last_telem: Dictionary = {}
+	if GameState != null and GameState.has_meta("last_battle_telemetry"):
+		var raw_t: Variant = GameState.get_meta("last_battle_telemetry")
+		if raw_t is Dictionary:
+			last_telem = (raw_t as Dictionary).duplicate(true)
+	var ranked_res := evaluate_ranked_match_result(true, last_telem, is_boss)
 	GameState.tower_streak_changed.emit(GameState.tower_current_streak, GameState.tower_best_streak)
 	if GameState.tower_best_streak >= 10:
 		EpochMedalManager.evaluate_all_medals(true)
@@ -345,6 +432,11 @@ func on_round_won(auto_save: bool = true) -> Dictionary:
 		"ai_tier_label": ai_tier.to_upper(),
 		"mode_label": str(mode_rules.get("label", active_tower_mode.replace("_", " ").to_upper())),
 		"was_boss": is_boss,
+		"ranked_rating": int(ranked_res.get("ranked_rating", DEFAULT_RANKED_RATING)),
+		"ranked_delta": int(ranked_res.get("ranked_delta", 22)),
+		"ranked_tier": str(ranked_res.get("ranked_tier", "BRONZE II")),
+		"ranked_tier_color": str(ranked_res.get("ranked_tier_color", "#F5CC58")),
+		"telemetry": last_telem,
 	}
 
 

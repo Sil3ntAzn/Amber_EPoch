@@ -127,6 +127,9 @@ static func default_config() -> Dictionary:
 		"randomize_item_pickups": false,
 		"protect_key_items_and_bosses": true,
 		"extinction_mode": false,
+		"difficulty_mode": DifficultyManager.DIFFICULTY_STANDARD,
+		"soft_level_caps_enabled": false,
+		"minimal_grinding_enabled": false,
 	}
 
 
@@ -152,6 +155,9 @@ static func normalize_config(raw: Dictionary) -> Dictionary:
 	out["randomize_item_pickups"] = bool(raw.get("randomize_item_pickups", false))
 	out["protect_key_items_and_bosses"] = true
 	out["extinction_mode"] = bool(raw.get("extinction_mode", false))
+	out["difficulty_mode"] = DifficultyManager.sanitize_difficulty(str(raw.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
+	out["soft_level_caps_enabled"] = bool(raw.get("soft_level_caps_enabled", false))
+	out["minimal_grinding_enabled"] = bool(raw.get("minimal_grinding_enabled", false))
 	return out
 
 

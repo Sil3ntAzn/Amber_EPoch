@@ -179,7 +179,7 @@ required_trials_count = 6
 launch_boss_battle = false
 boss_id = "none"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Vex", "text": "The storm-glass conduits are overloading! Director Vespera is firing Project K-Pg ahead!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Rival Vex", "text": "The storm-glass conduits are overloading—Kael's Caldera Capacitor is feeding straight into Supreme Director Vespera's Spire!" }])
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3SpireBreachTrigger"]
 shape = SubResource("Rect_5")
@@ -192,7 +192,7 @@ required_trials_count = 6
 launch_boss_battle = true
 boss_id = "director_vespera"
 arena_hazard_preset = "storm_conduits"
-dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "At last! Ignition, Conduit, and Extinction — forced together into my forbidden TRI-CORE CHIMERA!" }, { "speaker": "Director Vespera", "text": "Before the Extinction Fossil breaks free, witness a 3-type Extinction-class Sovereign tear reality apart!" }])
+dialogue_lines = Array[Dictionary]([{ "speaker": "Director Vespera", "text": "Kael's Rift-Capacitor held just long enough! Ignition, Conduit, and Extinction — forced together into my TRI-CORE CHIMERA!" }, { "speaker": "Director Vespera", "text": "Before the Extinction Fossil breaks free, witness a 3-type Extinction-class Sovereign lock this Era in eternal amber!" }])
 required_flags = PackedStringArray("act3_spire_breached")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Act3DirectorVesperaClimax"]

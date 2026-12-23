@@ -332,3 +332,17 @@ prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."], 2: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."], 3: ["NOTICE: Chonk 1.0 was too aerodynamic. Chonk 2.0 has corrected this issue—last spotted napping across Route 1's eastern bridge! Do not feed after midnight."] }
+
+
+[node name="OchreAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(288, 250)
+script = ExtResource("lore")
+npc_id = "tablet_02_quarry_oath"
+dialogue_id = "tablet_02_quarry_oath"
+npc_name = "AMBER ACCORD TABLET II"
+prop_style = "lore_tablet"
+speaker_subtitle = "CHRONICLE II · THE BEDROCK OATH"
+lore_tablet_era = "triassic"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"Bedrock endures not by refusing to crack, but by holding together when the magma rises. Eight Wardens keep the ring in balance.\"", "\"Carved in smaller script near the plinth: 'A.V. & V. — First Grid Survey, Year 0. May our work outlive our fears.'\""] }

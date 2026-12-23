@@ -11,7 +11,7 @@ extends RefCounted
 ##                   fully EV-trained (510 EV) competitive boss squads (unless Minimal Grinding is ON).
 ## - Soft Level Caps (On / Off, toggleable anytime in OptionsMenu or NewGameMenu):
 ##     * Dynamically caps creature XP gain to 1 XP per battle once a party member reaches
-##       the current next Apex Warden's ace level (e.g., Lv. 16 for Warden Taro),
+##       the current next Apex Warden's ace level (e.g., Lv. 14 for Warden Taro),
 ##       automatically raising the cap the moment that Trial is cleared!
 
 const DIFFICULTY_STORY: String = "STORY"
@@ -19,7 +19,7 @@ const DIFFICULTY_STANDARD: String = "STANDARD"
 const DIFFICULTY_HARD: String = "HARD_MODE"
 
 ## Current next Apex Warden's Ace Level by cleared trials count (0..8 + Champion Lv. 100):
-##   0 cleared -> Lv. 16 (Warden Taro)
+##   0 cleared -> Lv. 14 (Warden Taro)
 ##   1 cleared -> Lv. 22 (Warden Mirei)
 ##   2 cleared -> Lv. 30 (Warden Garrick)
 ##   3 cleared -> Lv. 38 (Warden Soren)
@@ -27,9 +27,9 @@ const DIFFICULTY_HARD: String = "HARD_MODE"
 ##   5 cleared -> Lv. 54 (Warden Cael)
 ##   6 cleared -> Lv. 62 (Warden Orin)
 ##   7 cleared -> Lv. 70 (Warden Draka)
-##   8 cleared -> Lv. 80 (Epoch Council / Rimwatch Apex Cup)
+##   8 cleared -> Lv. 80 (Epoch Council / Champion Rival)
 ##   Champion  -> Lv. 100
-const WARDEN_ACE_LEVEL_CAPS: Array[int] = [16, 22, 30, 38, 46, 54, 62, 70, 80]
+const WARDEN_ACE_LEVEL_CAPS: Array[int] = [14, 22, 30, 38, 46, 54, 62, 70, 80]
 
 
 static func sanitize_difficulty(raw: String) -> String:

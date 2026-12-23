@@ -16,7 +16,9 @@ signal rival_battle_requested(battle_id: String, context: Dictionary)
 @export var npc_id: String = ""
 @export var dialogue_id: String = ""
 @export var npc_name: String = "Basin Researcher"
-@export_enum("npc", "signpost", "holo_kiosk") var prop_style: String = "npc"
+@export_enum("npc", "signpost", "holo_kiosk", "lore_tablet") var prop_style: String = "npc"
+@export var speaker_subtitle: String = ""
+@export var lore_tablet_era: String = "triassic"
 @export var enable_ambient_bark: bool = true
 @export var archetype_id: String = ""
 @export var character_role_hint: String = ""
@@ -100,10 +102,13 @@ var _opened_at_msec: int = 0
 var _sprite: Sprite2D = null
 var _char_sprite: BW2CharacterSprite = null
 var _dlg_layer: CanvasLayer = null
+var _name_tab: PanelContainer = null
 var _speaker_lbl: Label = null
+var _role_pill_lbl: Label = null
 var _portrait_frame: PanelContainer = null
 var _portrait_rect: TextureRect = null
 var _text_lbl: Label = null
+var _page_lbl: Label = null
 var _prompt_lbl: Control = null
 
 
@@ -262,8 +267,12 @@ func _ensure_collider_and_visual() -> void:
 		_char_sprite.name = "NPCCharacterSprite"
 		_char_sprite.target_height_px = 28.0
 		add_child(_char_sprite)
+		var hint_key := character_role_hint.strip_edges().to_lower()
 		var eff_arch := get_resolved_archetype_id()
-		_char_sprite.set_character_role(eff_arch if not eff_arch.is_empty() else (character_role_hint if not character_role_hint.is_empty() else npc_name))
+		if not hint_key.is_empty() and BW2CharacterSprite.SHEET_BY_ROLE.has(hint_key):
+			_char_sprite.set_character_role(hint_key)
+		else:
+			_char_sprite.set_character_role(eff_arch if not eff_arch.is_empty() else (character_role_hint if not character_role_hint.is_empty() else npc_name))
 	queue_redraw()
 
 
@@ -315,6 +324,11 @@ func resolve_active_dialogue() -> Dictionary:
 				"act": GameState.get_current_story_act() if GameState != null else 1,
 			}
 
+	# 0b. Phase 4 Badge-Milestone & Character-Specific Dynamic Commentary (richer than generic villager fallbacks!)
+	var dynamic_react := _resolve_phase4_badge_and_quest_dialogue(eff_id)
+	if not dynamic_react.is_empty():
+		return dynamic_react
+
 	# 1. Flag override priority check
 	for prio_key in flag_priority_order:
 		var fk := str(prio_key).strip_edges()
@@ -360,6 +374,10 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	var resolved := resolve_active_dialogue()
 	if not flag_to_set_on_read.strip_edges().is_empty():
 		GameState.set_flag(flag_to_set_on_read.strip_edges(), true, false)
+	if prop_style == "lore_tablet" and GameState != null:
+		var tid := get_effective_dialogue_id()
+		if not tid.is_empty():
+			GameState.set_flag("lore_tablet_read_" + tid, true, false)
 	_active_lines = resolved["lines"] as PackedStringArray
 	if _active_lines.is_empty():
 		return resolved
@@ -393,9 +411,112 @@ func interact(player_node: OverworldPlayer = null) -> Dictionary:
 	_open_dialogue_box()
 	_show_current_line()
 	if AudioManager != null:
-		AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
+		if prop_style == "lore_tablet":
+			BattleSFX.play_cue("sfx_relic_pedestal", self)
+		else:
+			AudioManager.play_sfx("ui_confirm", 0.02, -2.0)
 	dialogue_started.emit(str(resolved["source"]), _active_lines)
 	return resolved
+
+
+func _resolve_phase4_badge_and_quest_dialogue(eff_id: String) -> Dictionary:
+	## Authentic Pokémon Badge-Milestone & Character-Specific Story Reactions + Field Gifts!
+	if GameState == null or prop_style != "npc":
+		return {}
+	var badges: int = GameState.cleared_apex_trials.size()
+	var kpg_stopped: bool = bool(GameState.get_flag("project_kpg_stopped", false))
+	var logs_found: bool = bool(GameState.get_flag("syndicate_act2_ashcradle_cleared", false)) or bool(GameState.get_flag(StoryFlags.ACT2_VESPERA_REVEAL_SEEN, false))
+	if eff_id == "ochrebasin_quarry_guide":
+		if GameState.is_prime_sovereign:
+			return {
+				"source": "badge_react:dax_sovereign",
+				"lines": PackedStringArray([
+					"[mood=happy]Prime Sovereign! Every quarry crew from Basalt Haven to Drakeperch raised a mug when you beat the Apex Observatory!",
+					"[mood=neutral]Warden Taro still cracks a grin whenever your name comes up. Drop by the quarry anytime—this town will always have your back."
+				]),
+				"act": 4,
+			}
+		if kpg_stopped or badges >= 8:
+			return {
+				"source": "badge_react:dax_8badges",
+				"lines": PackedStringArray([
+					"[mood=surprised]All %d Apex Emblems AND you tore down the Syndicate's Rift-Capacitor?! You've come a long way since that quiet kid from Basalt Haven." % badges,
+					"[mood=happy]Geyserwind Hall and the Epoch Council are waiting at the summit. Go claim the Accord!"
+				]),
+				"act": 3,
+			}
+		if badges >= 4:
+			var bonus_lines := PackedStringArray([
+				"[mood=surprised]Whoa—%d Apex Emblems already?! Back when Vespera and Prof. Valencius surveyed this quarry together, nobody dreamed a rookie would climb this fast." % badges,
+			])
+			if logs_found:
+				bonus_lines.append("[mood=angry]If Vespera's really forcing a Tri-Core Splice from those old stasis logs, she's forgotten why the Accord was forged in the first place.")
+			if not bool(GameState.get_flag("dax_midgame_gift_claimed", false)):
+				GameState.set_flag("dax_midgame_gift_claimed", true, false)
+				GameState.add_item("ultra_ball", 2)
+				GameState.relic_shards += 1
+				bonus_lines.append("[mood=happy]Here—take 2 Ultra Balls and a spare Relic Shard our dig team struck this morning. Show the Syndicate what real Basin steel looks like!")
+			return { "source": "badge_react:dax_4badges", "lines": bonus_lines, "act": 2 }
+	elif eff_id == "ochrebasin_trial_scout":
+		if badges >= 4 and not kpg_stopped:
+			return {
+				"source": "badge_react:lena_midgame",
+				"lines": PackedStringArray([
+					"[mood=happy]%d Apex Emblems on your case! From Taro's quarry ring all the way across the Basin—you're practically a walking legend already." % badges,
+					"[mood=neutral]Rumor says Vex tore through Frosthearth looking for answers about Vespera's stasis vaults. Watch his flank if you catch up!"
+				]),
+				"act": 2,
+			}
+	return {}
+
+
+func _count_discovered_lore_tablets() -> int:
+	if GameState == null:
+		return 0
+	var count := 0
+	for tid in [
+		"tablet_01_accord_genesis",
+		"tablet_02_quarry_oath",
+		"tablet_03_panthalassa_tide",
+		"tablet_04_worldhearth_forge",
+		"tablet_05_stasis_lament",
+		"tablet_06_solar_plume_oath",
+	]:
+		if bool(GameState.get_flag("lore_tablet_read_" + tid, false)):
+			count += 1
+	return count
+
+
+func _resolve_role_subtitle(shown_speaker: String) -> Dictionary:
+	if not speaker_subtitle.strip_edges().is_empty():
+		var col := Color("#FFD274") if prop_style == "lore_tablet" else Color("#8CEEFF")
+		var sub_txt := speaker_subtitle.strip_edges().to_upper()
+		if prop_style == "lore_tablet":
+			var found_n := maxi(1, _count_discovered_lore_tablets())
+			sub_txt = "%s · ✦ %d/6" % [sub_txt, found_n]
+		return { "text": sub_txt, "col": col }
+	if prop_style == "lore_tablet":
+		var era_tag := lore_tablet_era.strip_edges().to_upper()
+		if era_tag.is_empty():
+			era_tag = "ANCIENT"
+		var found_n := maxi(1, _count_discovered_lore_tablets())
+		return { "text": "%s ERA · ✦ %d/6" % [era_tag, found_n], "col": Color("#FFD274") }
+	if prop_style == "signpost":
+		return { "text": "FIELD SIGNPOST", "col": Color("#A8CEE6") }
+	var low := ("%s %s %s" % [shown_speaker, npc_id, character_role_hint]).to_lower()
+	if low.contains("foreman") or low.contains("dax"):
+		return { "text": "OCHREBASIN QUARRY GUILD", "col": Color("#F4BE68") }
+	if low.contains("trial_scout") or low.contains("lena"):
+		return { "text": "OCHREBASIN SCOUT", "col": Color("#8CEEFF") }
+	if low.contains("warden"):
+		return { "text": "APEX TRIAL WARDEN", "col": Color("#FF9E58") }
+	if low.contains("vex") or low.contains("rival"):
+		return { "text": "BASIN CHALLENGER", "col": Color("#FFB858") }
+	if low.contains("valencius") or low.contains("prof"):
+		return { "text": "PALEO-RESEARCHER", "col": Color("#8CEEFF") }
+	if low.contains("syndicate") or low.contains("vespera") or low.contains("korr"):
+		return { "text": "OBSIDIAN SYNDICATE", "col": Color("#E07CFF") }
+	return {}
 
 
 func is_dialogue_open() -> bool:
@@ -459,35 +580,60 @@ func _open_dialogue_box() -> void:
 	add_child(_dlg_layer)
 	MesozoicUIStyle.register_active_dialogue(_dlg_layer)
 
-	# Elevated Carved-Basalt & Aged-Bronze Speaker Nameplate tab
-	var name_tab := PanelContainer.new()
-	name_tab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	name_tab.position = Vector2(18.0, 151.0)
-	MesozoicUIStyle.apply_carved_basalt_pill(name_tab, MesozoicUIStyle.COL_AMBER_GOLD, 6.0, 2.5)
-	_dlg_layer.add_child(name_tab)
+	# Unified Bronze-and-Navy HD-2D Speaker Nameplate (1:1 aligned with res://ui/dialogue_box.tscn!)
+	_name_tab = PanelContainer.new()
+	_name_tab.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_name_tab.position = Vector2(16.0, 154.0)
+	_name_tab.z_index = 2
+	_name_tab.add_theme_stylebox_override(
+		"panel",
+		HD2DDialogueBox._make_9patch(HD2DDialogueBox.NAMEPLATE_TEX_PATH, 7, 10, 10, 4, 4, Color("#101828"), Color("#FFE282"))
+	)
+	_dlg_layer.add_child(_name_tab)
+
+	var hdr_hbox := HBoxContainer.new()
+	hdr_hbox.add_theme_constant_override("separation", 5)
+	hdr_hbox.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_name_tab.add_child(hdr_hbox)
 
 	_speaker_lbl = Label.new()
 	var shown_speaker := _active_speaker_override if not _active_speaker_override.is_empty() else npc_name
-	_speaker_lbl.text = " %s " % shown_speaker.to_upper()
-	_style_label(_speaker_lbl, 8, Color("#FFE28A"))
-	name_tab.add_child(_speaker_lbl)
+	_speaker_lbl.text = shown_speaker.to_upper()
+	_speaker_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(_speaker_lbl, 7, Color("#FFE58A"))
+	hdr_hbox.add_child(_speaker_lbl)
+
+	_role_pill_lbl = Label.new()
+	var rmeta := _resolve_role_subtitle(shown_speaker)
+	var rtxt := str(rmeta.get("text", ""))
+	_role_pill_lbl.text = "· " + rtxt if not rtxt.is_empty() else ""
+	_role_pill_lbl.visible = not rtxt.is_empty()
+	_role_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_label(_role_pill_lbl, 6, rmeta.get("col", Color("#8CEEFF")) as Color)
+	hdr_hbox.add_child(_role_pill_lbl)
 
 	var panel := PanelContainer.new()
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	panel.position = Vector2(10.0, 166.0)
+	panel.position = Vector2(10.0, 170.0)
 	panel.size = Vector2(364.0, 64.0)
-	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 9.0, 7.0)
+	panel.add_theme_stylebox_override(
+		"panel",
+		HD2DDialogueBox._make_9patch(HD2DDialogueBox.MAIN_FRAME_TEX_PATH, 12, 11, 11, 9, 7, Color("#101828"), Color("#D8A44A"))
+	)
 	_dlg_layer.add_child(panel)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 7)
+	hbox.add_theme_constant_override("separation", 8)
 	panel.add_child(hbox)
 
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_portrait_frame.custom_minimum_size = Vector2(46.0, 46.0)
 	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	MesozoicUIStyle.apply_carved_basalt_portrait_frame(_portrait_frame, 3.0)
+	_portrait_frame.add_theme_stylebox_override(
+		"panel",
+		HD2DDialogueBox._make_9patch(HD2DDialogueBox.PORTRAIT_FRAME_TEX_PATH, 5, 3, 3, 3, 2, Color("#0C1322"), Color("#D8A44A"))
+	)
 	hbox.add_child(_portrait_frame)
 
 	_portrait_rect = TextureRect.new()
@@ -497,8 +643,7 @@ func _open_dialogue_box() -> void:
 	_portrait_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_portrait_frame.add_child(_portrait_rect)
 
-	var default_arch := get_resolved_archetype_id()
-	var default_portrait := CharacterArchetypeRegistry.load_portrait(default_arch, "neutral") if prop_style == "npc" else null
+	var default_portrait := _resolve_story_or_archetype_portrait(shown_speaker, "neutral") if prop_style == "npc" else null
 	_portrait_rect.texture = default_portrait
 	_portrait_frame.visible = default_portrait != null
 
@@ -510,11 +655,42 @@ func _open_dialogue_box() -> void:
 	_text_lbl = Label.new()
 	_text_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	_style_label(_text_lbl, 7, Color("#F2EAD3"))
+	_style_label(_text_lbl, 8, Color("#FBF5E6"))
+	_text_lbl.add_theme_constant_override("line_spacing", 3)
 	vbox.add_child(_text_lbl)
 
-	_prompt_lbl = MesozoicUIStyle.attach_pulsing_continue_caret(panel, pixel_font, "[E]", 7, 11.0, 6.0)
+	_page_lbl = Label.new()
+	_page_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_page_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_style_label(_page_lbl, 6, Color("#FFE282"))
+	vbox.add_child(_page_lbl)
+
+	_prompt_lbl = _page_lbl
 	_prompt_lbl.visible = false
+
+
+func _resolve_story_or_archetype_portrait(speaker_label: String, mood: String = "neutral") -> Texture2D:
+	if prop_style != "npc":
+		return null
+	var sp_low := speaker_label.strip_edges().to_lower()
+	if not sp_low.is_empty():
+		var direct_path := str(HD2DDialogueBox.SPEAKER_PORTRAIT_ALIASES.get(sp_low, ""))
+		if not direct_path.is_empty() and ResourceLoader.exists(direct_path):
+			return ResourceLoader.load(direct_path) as Texture2D
+		var sp_key := sp_low.replace(" ", "_")
+		if BW2CharacterSprite.PORTRAIT_BY_ROLE.has(sp_key):
+			var bp := BW2CharacterSprite.load_portrait(sp_key, mood)
+			if bp != null:
+				return bp
+	var role_key := (_active_role_override if not _active_role_override.is_empty() else character_role_hint).strip_edges().to_lower()
+	if not role_key.is_empty():
+		var rp := BW2CharacterSprite.load_portrait(role_key, mood)
+		if rp != null:
+			return rp
+	var arch_id := _active_archetype_id if not _active_archetype_id.is_empty() else get_resolved_archetype_id()
+	if not arch_id.is_empty():
+		return CharacterArchetypeRegistry.load_portrait(arch_id, mood)
+	return null
 
 
 func _apply_portrait_mood(mood: String, pop_anim: bool = false) -> void:
@@ -525,7 +701,8 @@ func _apply_portrait_mood(mood: String, pop_anim: bool = false) -> void:
 	_active_mood = m
 	if prop_style != "npc" or not is_instance_valid(_portrait_frame) or not is_instance_valid(_portrait_rect):
 		return
-	var p_tex := CharacterArchetypeRegistry.load_portrait(_active_archetype_id, m)
+	var shown_spk := _active_speaker_override if not _active_speaker_override.is_empty() else npc_name
+	var p_tex := _resolve_story_or_archetype_portrait(shown_spk, m)
 	_portrait_rect.texture = p_tex
 	_portrait_frame.visible = p_tex != null
 	if pop_anim and changed and is_inside_tree() and _portrait_frame.visible:
@@ -563,7 +740,21 @@ func _show_current_line() -> void:
 	_last_blip_char = -1
 
 	if is_instance_valid(_speaker_lbl):
-		_speaker_lbl.text = " %s " % line_speaker.to_upper()
+		_speaker_lbl.text = line_speaker.to_upper()
+	if is_instance_valid(_role_pill_lbl):
+		var rmeta := _resolve_role_subtitle(line_speaker)
+		var rtxt := str(rmeta.get("text", ""))
+		_role_pill_lbl.text = "· " + rtxt if not rtxt.is_empty() else ""
+		_role_pill_lbl.visible = not rtxt.is_empty()
+		if not rtxt.is_empty():
+			_role_pill_lbl.add_theme_color_override("font_color", rmeta.get("col", Color("#8CEEFF")) as Color)
+	if is_instance_valid(_name_tab):
+		_name_tab.reset_size()
+	if is_instance_valid(_page_lbl):
+		if _active_lines.size() > 1:
+			_page_lbl.text = "[%d/%d]  ▼ [ENTER / E]" % [_line_index + 1, _active_lines.size()]
+		else:
+			_page_lbl.text = "▼ [ENTER / E]"
 	_text_lbl.text = clean_txt
 	_chevron_bob_t = 0.0
 	var instant: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
@@ -895,6 +1086,14 @@ func _draw() -> void:
 			draw_rect(Rect2(-8.0, -14.0, 16.0, 1.0), Color("#F4A236"))
 			draw_line(Vector2(-8.0, -11.5), Vector2(7.0, -11.5), Color("#F6E9CE"), 1.0)
 			draw_line(Vector2(-8.0, -9.0), Vector2(4.0, -9.0), Color("#D4B483"), 1.0)
+		"lore_tablet":
+			# Ancient Carved Basalt-and-Amber Lore Stele (2D fallback visual)
+			draw_rect(Rect2(-9.0, -2.0, 18.0, 7.0), Color("#2A2E38"))
+			draw_rect(Rect2(-7.0, -22.0, 14.0, 21.0), Color("#363A48"))
+			draw_rect(Rect2(-7.0, -22.0, 14.0, 21.0), Color("#B8843C"), false, 1.0)
+			draw_line(Vector2(-4.0, -17.0), Vector2(4.0, -17.0), Color("#FFB840"), 1.5)
+			draw_line(Vector2(-4.0, -12.5), Vector2(4.0, -12.5), Color("#FFD278"), 1.0)
+			draw_line(Vector2(-3.0, -8.5), Vector2(3.0, -8.5), Color("#FFB840"), 1.0)
 		"holo_kiosk":
 			draw_rect(Rect2(-10.0, -8.0, 20.0, 12.0), Color("#1A1B20"))
 			draw_rect(Rect2(-10.0, -8.0, 20.0, 12.0), Color("#8C6239"), false, 1.0)

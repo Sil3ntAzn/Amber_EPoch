@@ -113,7 +113,7 @@ building_preset = "trial_arena"
 building_id = "fernhollow_trial_02_moss"
 building_title = "APEX TRIAL #2: WARDEN MIREI"
 interior_scene_path = "res://overworld/interiors/trial_arena_interior.tscn"
-target_trial_id = "trial_02_moss"
+target_trial_id = "trial_02_mirei"
 hologram_icon = "arena"
 
 [node name="FernhollowMedBay" type="StaticBody2D" parent="YSortEntities"]

@@ -296,3 +296,17 @@ prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["CRYSTALLINE AMBER SUNDIAL — Ancient glacial prism erected beside Frosthearth Lake. Legend says its beam resonates with Mega & Primal evolutionary stones at twilight!"] }
+
+
+[node name="FrosthearthAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(344, 244)
+script = ExtResource("lore")
+npc_id = "tablet_05_stasis_lament"
+dialogue_id = "tablet_05_stasis_lament"
+npc_name = "AMBER ACCORD TABLET V"
+prop_style = "lore_tablet"
+speaker_subtitle = "CHRONICLE V · THE STASIS LAMENT"
+lore_tablet_era = "glacial"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"Ice preserves a blossom's shape, yet steals its scent. Stasis is not mercy—it is silence wearing gold.\"", "\"Scratched hurriedly beneath the frost: 'Forgive me, Arthur. If the Grid dies, I cannot lose another Era.' — V.\""] }

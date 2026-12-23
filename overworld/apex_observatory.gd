@@ -370,13 +370,17 @@ func build_champion_vex_roster() -> Array[Dictionary]:
 		{ "species": ace_species,   "level": 80, "item": "amber_heart" }, # Evolved Rival Counter-Starter w/ Primal Awakening catalyst
 	]
 
+	var diff_offset: int = DifficultyManager.get_warden_level_offset()
 	var roster: Array[Dictionary] = []
-	for s in specs:
+	for idx in range(specs.size()):
+		var s: Dictionary = specs[idx]
 		var sp_id: String = str(s["species"])
-		var lv: int = int(s["level"])
+		var lv: int = clampi(int(s["level"]) + diff_offset, 1, GameState.MAX_LEVEL)
 		var mon: Dictionary = GameState.create_creature(sp_id, lv)
 		mon["moves"] = GameState.get_default_moves_for_level(sp_id, lv)
 		mon["held_item"] = str(s["item"])
+		if DifficultyManager.is_hard_mode():
+			DifficultyManager.apply_hard_mode_ev_spread(mon, "physical" if idx == specs.size() - 1 else "balanced")
 		roster.append(mon)
 	return roster
 

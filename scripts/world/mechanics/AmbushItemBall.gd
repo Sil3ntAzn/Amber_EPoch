@@ -42,13 +42,37 @@ func _ready() -> void:
 		add_child(ball_sprite)
 	if ball_sprite.texture == null:
 		ball_sprite.texture = ClassicHomagePayloads.make_pokeball_sprite_tex()
+	ball_sprite.set_meta("no_contact_shadow", true)
 	ball_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	ball_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	ball_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
 	ball_sprite.shaded = false
-	ball_sprite.pixel_size = 0.036
-	ball_sprite.position = Vector3(0.0, 0.30, 0.0)
+	ball_sprite.pixel_size = 0.022 if (ball_sprite.texture != null and ball_sprite.texture.get_width() >= 24) else 0.036
+	ball_sprite.position = Vector3(0.0, 0.34, 0.0)
 	_base_sprite_pos = ball_sprite.position
+
+	if get_node_or_null("BallContactShadow") == null:
+		var sh_img := Image.create(16, 12, false, Image.FORMAT_RGBA8)
+		sh_img.fill(Color(0, 0, 0, 0))
+		for sy in range(12):
+			for sx in range(16):
+				var ddx := (float(sx) - 7.5) / 6.5
+				var ddy := (float(sy) - 5.5) / 4.5
+				var dd := ddx * ddx + ddy * ddy
+				if dd <= 0.65:
+					sh_img.set_pixel(sx, sy, Color(0.04, 0.03, 0.06, 0.48))
+				elif dd <= 0.96:
+					sh_img.set_pixel(sx, sy, Color(0.04, 0.03, 0.06, 0.22))
+		var sh_sp := Sprite3D.new()
+		sh_sp.name = "BallContactShadow"
+		sh_sp.texture = ImageTexture.create_from_image(sh_img)
+		sh_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sh_sp.axis = Vector3.AXIS_Y
+		sh_sp.shaded = false
+		sh_sp.pixel_size = 0.044
+		sh_sp.position = Vector3(0.0, 0.025, 0.0)
+		sh_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(sh_sp)
 
 	if not body_entered.is_connected(_on_body_entered):
 		body_entered.connect(_on_body_entered)

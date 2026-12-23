@@ -35,9 +35,12 @@ var _medals_popup: EpochMedalsPopup = null
 var _settings_popup: OptionsMenu = null
 var _camp_popup: CampBondingUI = null
 var _save_slots_popup: SaveSlotsModal = null
+var _aspect_forge_popup: AspectAttunementModal = null
+var _portable_box_popup: AmberBoxUI = null
 var _trainer_card_layer: CanvasLayer = null
 var _title_confirm_layer: CanvasLayer = null
 var _dev_console: DevDebugConsole = null
+var _qol_telemetry_lbl: Label = null
 
 var _root_control: Control = null
 var _vignette_rect: TextureRect = null
@@ -147,6 +150,8 @@ func _has_blocking_subpopup() -> bool:
 		or is_instance_valid(_settings_popup)
 		or is_instance_valid(_camp_popup)
 		or is_instance_valid(_save_slots_popup)
+		or is_instance_valid(_aspect_forge_popup)
+		or is_instance_valid(_portable_box_popup)
 		or is_instance_valid(_trainer_card_layer)
 		or is_instance_valid(_title_confirm_layer)
 		or TownNoticeBoard.is_any_open()
@@ -370,6 +375,12 @@ func close_menu() -> void:
 	if is_instance_valid(_camp_popup):
 		_camp_popup.queue_free()
 		_camp_popup = null
+	if is_instance_valid(_aspect_forge_popup):
+		_aspect_forge_popup.queue_free()
+		_aspect_forge_popup = null
+	if is_instance_valid(_portable_box_popup):
+		_portable_box_popup.queue_free()
+		_portable_box_popup = null
 	_is_open = false
 	_root_control.visible = false
 	if GameState != null:
@@ -559,10 +570,10 @@ func _build_ui() -> void:
 		{ "id": "save_game",    "label": "SAVE / LOAD",  "icon": "save",         "cb": Callable(self, "open_save_slots_modal") },
 		{ "id": "options",      "label": "OPTIONS",      "icon": "options",      "cb": Callable(self, "open_settings") },
 	]
-	var sb_cmd_norm := MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 3, 2, 2)
-	var sb_cmd_hov := MesozoicUIStyle.make_beveled_stone_plaque_9slice("hover", 3, 2, 2)
-	var sb_cmd_foc := MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 3, 2, 2)
-	var sb_cmd_prs := MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 3, 2, 2)
+	var sb_cmd_norm := MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 3, 1, 1)
+	var sb_cmd_hov := MesozoicUIStyle.make_beveled_stone_plaque_9slice("hover", 3, 1, 1)
+	var sb_cmd_foc := MesozoicUIStyle.make_beveled_stone_plaque_9slice("selected", 3, 1, 1)
+	var sb_cmd_prs := MesozoicUIStyle.make_beveled_stone_plaque_9slice("pressed", 3, 1, 1)
 	var arrow_tex := MesozoicUIStyle.make_pixel_arrow_icon(7)
 
 	var btn_controls: Array[Control] = []
@@ -571,7 +582,7 @@ func _build_ui() -> void:
 		var btn_idx := di
 		var btn := Button.new()
 		btn.name = "DrawerBtn_%s" % str(spec["id"])
-		btn.custom_minimum_size = Vector2(0.0, 14.0)
+		btn.custom_minimum_size = Vector2(0.0, 12.0)
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
@@ -604,7 +615,7 @@ func _build_ui() -> void:
 
 		var ico := TextureRect.new()
 		ico.texture = HD2DMenuIcons.get_menu_icon(str(spec["icon"]), HD2DMenuIcons.COL_AMBER_FOCUS)
-		ico.custom_minimum_size = Vector2(10.0, 10.0)
+		ico.custom_minimum_size = Vector2(9.0, 9.0)
 		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -643,6 +654,46 @@ func _build_ui() -> void:
 		_drawer_buttons.append(btn)
 		btn_controls.append(btn)
 
+	# Phase 5 Gold-Standard Fan-Game QoL Strip: Aspect/Relic Forge, Portable AmberBox PC & Quick-Heal!
+	var qol_row := HBoxContainer.new()
+	qol_row.name = "PauseMenuQoLQuickRow"
+	qol_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	qol_row.add_theme_constant_override("separation", 2)
+	right_vb.add_child(qol_row)
+
+	var forge_btn := Button.new()
+	forge_btn.name = "DrawerBtn_aspect_forge"
+	forge_btn.text = "FORGE"
+	forge_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	forge_btn.custom_minimum_size = Vector2(36.0, 12.0)
+	forge_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(forge_btn, pixel_font, 5, true, false)
+	forge_btn.pressed.connect(open_aspect_forge)
+	forge_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
+	qol_row.add_child(forge_btn)
+
+	var box_btn := Button.new()
+	box_btn.name = "DrawerBtn_portable_box"
+	box_btn.text = "PC BOX"
+	box_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	box_btn.custom_minimum_size = Vector2(38.0, 12.0)
+	box_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(box_btn, pixel_font, 5, false, false)
+	box_btn.pressed.connect(open_portable_amberbox)
+	box_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
+	qol_row.add_child(box_btn)
+
+	var heal_btn := Button.new()
+	heal_btn.name = "DrawerBtn_quick_heal"
+	heal_btn.text = "HEAL"
+	heal_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	heal_btn.custom_minimum_size = Vector2(34.0, 12.0)
+	heal_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	MesozoicUIStyle.style_bronze_button(heal_btn, pixel_font, 5, false, false)
+	heal_btn.pressed.connect(_trigger_quick_heal)
+	heal_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
+	qol_row.add_child(heal_btn)
+
 	# Compact dual bottom row: crimson-bronze TITLE MENU + bronze BACK [ESC]
 	var bottom_row := HBoxContainer.new()
 	bottom_row.name = "DrawerBottomActionRow"
@@ -654,7 +705,7 @@ func _build_ui() -> void:
 	title_btn.name = "DrawerBtn_title_menu"
 	title_btn.text = "TITLE MENU"
 	title_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	title_btn.custom_minimum_size = Vector2(54.0, 14.0)
+	title_btn.custom_minimum_size = Vector2(54.0, 12.0)
 	title_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(title_btn, pixel_font, 5, false, true)
 	title_btn.pressed.connect(open_return_to_title_confirm)
@@ -665,20 +716,43 @@ func _build_ui() -> void:
 	ret_btn.name = "DrawerBtn_return"
 	ret_btn.text = "BACK [ESC]"
 	ret_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ret_btn.custom_minimum_size = Vector2(54.0, 14.0)
+	ret_btn.custom_minimum_size = Vector2(54.0, 12.0)
 	ret_btn.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	MesozoicUIStyle.style_bronze_button(ret_btn, pixel_font, 5, false, false)
 	ret_btn.pressed.connect(close_menu)
 	ret_btn.focus_entered.connect(func() -> void: _update_drawer_focus_arrows(-1))
 	bottom_row.add_child(ret_btn)
+	btn_controls.append(forge_btn)
 	btn_controls.append(title_btn)
 
+	# Live QoL Telemetry Bar: Shiny Odds + Level Cap + PB Ranked Frontier Tier!
+	var tele_pnl := PanelContainer.new()
+	tele_pnl.name = "PauseQoLTelemetryCard"
+	tele_pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	tele_pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 3, 1, 1))
+	right_vb.add_child(tele_pnl)
+
+	_qol_telemetry_lbl = Label.new()
+	_qol_telemetry_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_qol_telemetry_lbl.clip_text = true
+	_style_label(_qol_telemetry_lbl, 5, Color("#FFE288"))
+	tele_pnl.add_child(_qol_telemetry_lbl)
+	_refresh_qol_telemetry()
+
 	UIFocusHelper.ensure_focus_mode_all(btn_controls)
-	UIFocusHelper.ensure_focus_mode_all([ret_btn])
+	UIFocusHelper.ensure_focus_mode_all([box_btn, heal_btn, ret_btn])
 	UIFocusHelper.wire_vertical_list(btn_controls, true)
+	forge_btn.focus_neighbor_right = forge_btn.get_path_to(box_btn)
+	box_btn.focus_neighbor_left = box_btn.get_path_to(forge_btn)
+	box_btn.focus_neighbor_right = box_btn.get_path_to(heal_btn)
+	box_btn.focus_neighbor_top = box_btn.get_path_to(_drawer_buttons[_drawer_buttons.size() - 1])
+	box_btn.focus_neighbor_bottom = box_btn.get_path_to(title_btn)
+	heal_btn.focus_neighbor_left = heal_btn.get_path_to(box_btn)
+	heal_btn.focus_neighbor_top = heal_btn.get_path_to(_drawer_buttons[_drawer_buttons.size() - 1])
+	heal_btn.focus_neighbor_bottom = heal_btn.get_path_to(ret_btn)
 	title_btn.focus_neighbor_right = title_btn.get_path_to(ret_btn)
 	ret_btn.focus_neighbor_left = ret_btn.get_path_to(title_btn)
-	ret_btn.focus_neighbor_top = ret_btn.get_path_to(_drawer_buttons[_drawer_buttons.size() - 1])
+	ret_btn.focus_neighbor_top = ret_btn.get_path_to(heal_btn)
 	ret_btn.focus_neighbor_bottom = ret_btn.get_path_to(_drawer_buttons[0])
 
 	# 4. INTEGRATED BEVELED DARK-BASALT FOOTER CONTROL BAR
@@ -802,6 +876,7 @@ func _refresh_header() -> void:
 		_right_drawer_panel.size = Vector2(134.0, 208.0)
 	if is_instance_valid(_missions_alert_lbl):
 		_missions_alert_lbl.visible = MissionManager != null and MissionManager.has_clerk_alert()
+	_refresh_qol_telemetry()
 
 
 func _refresh_party() -> void:
@@ -1951,6 +2026,79 @@ func open_camp(force_allow: bool = false) -> CampBondingUI:
 	return _camp_popup
 
 
+func open_aspect_forge(party_idx: int = 0, start_tab: int = 0) -> AspectAttunementModal:
+	if is_instance_valid(_aspect_forge_popup):
+		return _aspect_forge_popup
+	if GameState == null or GameState.party.is_empty():
+		_set_footer_status("Obtain a partner before opening the Aspect Forge!")
+		return null
+	if is_instance_valid(_root_control):
+		_root_control.visible = false
+	_aspect_forge_popup = AspectAttunementModal.new()
+	_aspect_forge_popup.setup(party_idx, start_tab)
+	_aspect_forge_popup.customization_applied.connect(func(summary: String) -> void:
+		_refresh_party()
+		_set_footer_status(summary)
+	)
+	_aspect_forge_popup.closed.connect(func() -> void:
+		_aspect_forge_popup = null
+		if _is_open and is_instance_valid(_root_control):
+			_root_control.visible = true
+		_refresh_party()
+		_refresh_header()
+		_restore_pause_focus()
+	)
+	add_child(_aspect_forge_popup)
+	return _aspect_forge_popup
+
+
+func open_portable_amberbox() -> AmberBoxUI:
+	if is_instance_valid(_portable_box_popup):
+		return _portable_box_popup
+	if is_instance_valid(_root_control):
+		_root_control.visible = false
+	var box := AmberBoxUI.new()
+	box.pixel_font = pixel_font
+	box.initial_mode = "quick"
+	_portable_box_popup = box
+	box.closed.connect(func() -> void:
+		if is_instance_valid(box):
+			box.queue_free()
+		if _portable_box_popup == box:
+			_portable_box_popup = null
+		if _is_open and is_instance_valid(_root_control):
+			_root_control.visible = true
+		_refresh_party()
+		_refresh_header()
+		_restore_pause_focus()
+	)
+	add_child(box)
+	return box
+
+
+func _trigger_quick_heal() -> void:
+	var res: Dictionary = AspectAttunementManager.smart_quick_heal_party()
+	var msg := str(res.get("message", "Party already at full HP!"))
+	if AudioManager != null:
+		AudioManager.play_ui_sfx("heal" if bool(res.get("ok", false)) else "menu_select")
+	_refresh_party()
+	_set_footer_status(msg)
+
+
+func _refresh_qol_telemetry() -> void:
+	if not is_instance_valid(_qol_telemetry_lbl):
+		return
+	var shiny_info: Dictionary = AspectAttunementManager.get_live_shiny_odds_summary()
+	var shiny_str := str(shiny_info.get("label", "1/1024"))
+	var cap_lv: int = DifficultyManager.get_active_soft_level_cap()
+	var rp: int = BattleTowerManager.DEFAULT_RANKED_RATING
+	if GameState != null and GameState.tower_run is Dictionary:
+		rp = maxi(BattleTowerManager.DEFAULT_RANKED_RATING, int(GameState.tower_run.get("ranked_rating", BattleTowerManager.DEFAULT_RANKED_RATING)))
+	var tier_name := str(BattleTowerManager.get_ranked_tier_info(rp).get("name", "BRONZE II"))
+	var short_tier := tier_name.replace("BRONZE ", "BRZ ").replace("SILVER ", "SLV ").replace("GOLD ", "GLD ").replace("PLATINUM ", "PLT ").replace("AMBER MASTER", "MASTER").replace("APEX SOVEREIGN", "APEX")
+	_qol_telemetry_lbl.text = "✦ %s · CAP %d · %s" % [shiny_str, cap_lv, short_tier]
+
+
 func get_dev_console() -> DevDebugConsole:
 	return _dev_console if is_instance_valid(_dev_console) else null
 
@@ -2538,6 +2686,12 @@ static func _resolve_member_types(member: Dictionary) -> Array[String]:
 				out.append(s2)
 	if out.is_empty():
 		out.append("Normal")
+	var asp_t := str(member.get("attuned_aspect_type", "")).strip_edges().capitalize()
+	if not asp_t.is_empty() and not out.has(asp_t):
+		if out.size() >= 2:
+			out[1] = asp_t
+		else:
+			out.append(asp_t)
 	return out
 
 

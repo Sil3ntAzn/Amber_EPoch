@@ -29,12 +29,24 @@ var _base_offset_y: float = 0.0
 var _breathing_enabled: bool = false
 var _shadow_base_scale: Vector2 = Vector2(0.95, 0.80)
 var _shadow_mat: StandardMaterial3D = null
+var _shadow_tint: Color = Color(0.06, 0.08, 0.16, 1.0)
+var _rim_mat: ShaderMaterial = null
+var _env_ambient_tint: Color = Color(1.0, 0.98, 0.94)
+var _env_ambient_mix: float = 0.12
+var _sun_rim_color: Color = Color(1.0, 0.92, 0.72)
+var _sun_rim_strength: float = 0.34
+var _sun_rim_dir: Vector2 = Vector2(0.70, -0.70)
+var _local_rim_color: Color = Color(1.0, 0.56, 0.22)
+var _local_rim_strength: float = 0.0
+var _local_rim_dir: Vector2 = Vector2(0.0, 1.0)
 
 const WALK_SEQUENCE: Array[int] = [0, 1, 2, 3]
 const OCCLUSION_SILHOUETTE_SHADER_PATH: String = "res://shaders/hd2d_player_occlusion_silhouette.gdshader"
+const RIM_GROUND_SHADER_PATH: String = "res://shaders/hd2d_sprite_rim_ground.gdshader"
 static var _outlined_tex_cache: Dictionary = {}
 static var _soft_shadow_tex: ImageTexture = null
 static var _occlusion_shader_cache: Shader = null
+static var _rim_ground_shader_cache: Shader = null
 
 
 static func clear_cache() -> void:
@@ -60,19 +72,109 @@ static func _get_soft_shadow_tex() -> ImageTexture:
 			var d := sqrt(dx * dx + dy * dy)
 			if d >= 1.0:
 				continue
-			# Soft stepped HD-2D elliptical contact shadow with rich dark core & feathered outer rim
+			# Smoothly feathered 5-tier Octopath HD-2D contact shadow (rich anchored core, soft organic penumbra)
 			var a := 0.0
-			if d <= 0.52:
-				a = 0.92
-			elif d <= 0.76:
-				a = 0.68
+			if d <= 0.42:
+				a = 0.90
+			elif d <= 0.62:
+				a = 0.70
+			elif d <= 0.78:
+				a = 0.46
 			elif d <= 0.90:
-				a = 0.38
+				a = 0.24
 			else:
-				a = 0.15
-			img.set_pixel(x, y, Color(0.0, 0.0, 0.0, a))
+				a = 0.10
+			img.set_pixel(x, y, Color(1.0, 1.0, 1.0, a))
 	_soft_shadow_tex = ImageTexture.create_from_image(img)
 	return _soft_shadow_tex
+
+
+static func _get_rim_ground_shader() -> Shader:
+	if _rim_ground_shader_cache == null and ResourceLoader.exists(RIM_GROUND_SHADER_PATH):
+		_rim_ground_shader_cache = ResourceLoader.load(RIM_GROUND_SHADER_PATH) as Shader
+	return _rim_ground_shader_cache
+
+
+func _ensure_rim_ground_material() -> void:
+	if sprite == null:
+		return
+	# Never overwrite a specialized battle/shiny/anomaly shader already installed by another system!
+	if sprite.material_override != null and sprite.material_override != _rim_mat:
+		return
+	var sh := _get_rim_ground_shader()
+	if sh == null:
+		return
+	if _rim_mat == null:
+		_rim_mat = ShaderMaterial.new()
+		_rim_mat.shader = sh
+	sprite.material_override = _rim_mat
+	_sync_rim_ground_shader_params()
+
+
+func _sync_rim_ground_shader_params() -> void:
+	if sprite == null or _rim_mat == null or sprite.material_override != _rim_mat:
+		return
+	if sprite.texture == null:
+		return
+	var hf: int = maxi(1, sprite.hframes)
+	var vf: int = maxi(1, sprite.vframes)
+	var fr: int = clampi(sprite.frame, 0, hf * vf - 1)
+	var col: int = fr % hf
+	var row: int = fr / hf
+	_rim_mat.set_shader_parameter("albedo_tex", sprite.texture)
+	_rim_mat.set_shader_parameter("frame_uv_offset", Vector2(float(col) / float(hf), float(row) / float(vf)))
+	_rim_mat.set_shader_parameter("frame_uv_scale", Vector2(1.0 / float(hf), 1.0 / float(vf)))
+	_rim_mat.set_shader_parameter("flip_x", 1.0 if sprite.flip_h else 0.0)
+	_rim_mat.set_shader_parameter("tint_color", base_modulate)
+	_rim_mat.set_shader_parameter("env_ambient_tint", _env_ambient_tint)
+	_rim_mat.set_shader_parameter("env_ambient_mix", _env_ambient_mix)
+	_rim_mat.set_shader_parameter("sun_rim_color", _sun_rim_color)
+	_rim_mat.set_shader_parameter("sun_rim_strength", _sun_rim_strength)
+	_rim_mat.set_shader_parameter("sun_rim_dir", _sun_rim_dir)
+	_rim_mat.set_shader_parameter("local_rim_color", _local_rim_color)
+	_rim_mat.set_shader_parameter("local_rim_strength", _local_rim_strength)
+	_rim_mat.set_shader_parameter("local_rim_dir", _local_rim_dir)
+	var fl_amt := clampf(_flash_t / 0.14, 0.0, 1.0)
+	_rim_mat.set_shader_parameter("flash_color", _flash_col)
+	_rim_mat.set_shader_parameter("flash_amount", fl_amt)
+
+
+func apply_environment_lighting(
+	ambient_tint: Color,
+	ambient_mix: float,
+	sun_rim_col: Color,
+	sun_rim_str: float,
+	sun_rim_dir: Vector2 = Vector2(0.70, -0.70),
+	local_rim_col: Color = Color.BLACK,
+	local_rim_str: float = 0.0,
+	local_rim_dir: Vector2 = Vector2(0.0, 1.0),
+	shadow_tint: Color = Color(0.06, 0.08, 0.16, 1.0)
+) -> void:
+	## Grounds the billboard sprite dynamically into the scene's ambient tone, directional Sun/Moon rim,
+	## and nearest local light (lava, lantern, campfire, or crystal), eliminating any "sticker" look!
+	_env_ambient_tint = ambient_tint
+	_env_ambient_mix = clampf(ambient_mix, 0.0, 0.65)
+	_sun_rim_color = sun_rim_col
+	_sun_rim_strength = clampf(sun_rim_str, 0.0, 1.5)
+	_sun_rim_dir = sun_rim_dir
+	_local_rim_color = local_rim_col
+	_local_rim_strength = clampf(local_rim_str, 0.0, 1.8)
+	_local_rim_dir = local_rim_dir
+	_shadow_tint = shadow_tint
+	_apply_shadow_transform()
+	if sprite != null and sprite.material_override is ShaderMaterial:
+		var sm := sprite.material_override as ShaderMaterial
+		if sm == _rim_mat:
+			_sync_rim_ground_shader_params()
+		elif sm.shader != null and sm.shader.resource_path == "res://shaders/combat_juice_3d.gdshader":
+			sm.set_shader_parameter("env_ambient_tint", _env_ambient_tint)
+			sm.set_shader_parameter("env_ambient_mix", _env_ambient_mix)
+			sm.set_shader_parameter("rim_color", _sun_rim_color)
+			sm.set_shader_parameter("rim_strength", _sun_rim_strength)
+			sm.set_shader_parameter("rim_dir", _sun_rim_dir)
+			sm.set_shader_parameter("local_rim_color", _local_rim_color)
+			sm.set_shader_parameter("local_rim_strength", _local_rim_strength)
+			sm.set_shader_parameter("local_rim_dir", _local_rim_dir)
 
 
 static func _ensure_crisp_outline(tex: Texture2D, hframes_cnt: int = 1, vframes_cnt: int = 1) -> Texture2D:
@@ -137,6 +239,7 @@ static func _ensure_crisp_outline(tex: Texture2D, hframes_cnt: int = 1, vframes_
 
 
 func _init() -> void:
+	add_to_group("hd2d_sprite_billboards")
 	sprite = Sprite3D.new()
 	sprite.name = "HD2DSprite3D"
 	sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
@@ -162,7 +265,7 @@ func _init() -> void:
 	shadow_decal.position = Vector3(0.0, 0.022, 0.10)
 	var smat := StandardMaterial3D.new()
 	smat.albedo_texture = _get_soft_shadow_tex()
-	smat.albedo_color = Color(1.0, 1.0, 1.0, shadow_alpha_mult)
+	smat.albedo_color = Color(_shadow_tint.r, _shadow_tint.g, _shadow_tint.b, shadow_alpha_mult)
 	smat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
 	smat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	smat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
@@ -215,6 +318,7 @@ func set_character_sheet(tex: Texture2D, height_m: float = 1.22, hframes_cnt: in
 		_apply_shadow_transform()
 	_facing_row = 0
 	_walk_frame_idx = 0
+	_ensure_rim_ground_material()
 	_apply_sheet_frame()
 	_sync_occlusion_silhouette()
 
@@ -305,6 +409,7 @@ func set_creature_texture(tex: Texture2D, height_m: float = 1.35, flip_h: bool =
 		var sc_w := clampf(height_m * 0.96 * aspect, 0.84, 1.95)
 		_shadow_base_scale = Vector2(sc_w, sc_w * 0.78)
 		_apply_shadow_transform()
+	_ensure_rim_ground_material()
 
 
 func set_contact_shadow_style(scale_mult: Vector2, alpha_val: float = 0.94, lift_m: float = 0.0) -> void:
@@ -335,7 +440,7 @@ func _apply_shadow_transform() -> void:
 	shadow_decal.scale = Vector3(sx, sy, 1.0)
 	if _shadow_mat != null:
 		var lift_fade := clampf(1.0 - total_lift * 0.45, 0.52, 1.0)
-		_shadow_mat.albedo_color = Color(1.0, 1.0, 1.0, clampf(shadow_alpha_mult * lift_fade, 0.20, 1.0))
+		_shadow_mat.albedo_color = Color(_shadow_tint.r, _shadow_tint.g, _shadow_tint.b, clampf(shadow_alpha_mult * lift_fade, 0.20, 1.0))
 
 
 func trigger_attack_lunge(facing_dir_xz: Vector2 = Vector2.RIGHT) -> void:
@@ -393,6 +498,7 @@ func _apply_sheet_frame() -> void:
 		return
 	var col_idx: int = WALK_SEQUENCE[_walk_frame_idx % WALK_SEQUENCE.size()]
 	sprite.frame = clampi(_facing_row * sprite.hframes + col_idx, 0, sprite.hframes * sprite.vframes - 1)
+	_sync_rim_ground_shader_params()
 	_sync_occlusion_silhouette()
 
 
@@ -424,3 +530,4 @@ func _process(delta: float) -> void:
 		sprite.modulate = base_modulate.lerp(pmd_controller.current_flash_color, pmd_flash_w)
 	else:
 		sprite.modulate = base_modulate
+	_sync_rim_ground_shader_params()

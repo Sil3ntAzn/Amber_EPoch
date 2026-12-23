@@ -134,11 +134,9 @@ func _mount_area_3d_gate() -> void:
 
 
 func is_gate_active() -> bool:
-	if _is_completed:
-		return false
-	if GameState != null and bool(GameState.get_flag(GameState.StoryFlags.HAS_STARTER, false)):
-		return false
-	return true
+	# Disabled during the Route 1 Birch-rescue opening so players freely walk north onto Route 1
+	# to find Prof. Von Valencius being chased by the wild Velorix!
+	return false
 
 
 func _sync_gate_enabled() -> void:

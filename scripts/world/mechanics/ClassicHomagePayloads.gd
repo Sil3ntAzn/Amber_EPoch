@@ -22,9 +22,9 @@ const VOLO_ROSTER_SPECS: Array[Dictionary] = [
 	{ "species_id": "garchomp",  "level": 84, "moves": ["dragon_claw", "earthquake", "stone_edge", "swords_dance"], "is_ace": true },
 ]
 
-static var _tex_pokeball: ImageTexture = null
-static var _tex_keystone: ImageTexture = null
-static var _tex_flute: ImageTexture = null
+static var _tex_pokeball: Texture2D = null
+static var _tex_keystone: Texture2D = null
+static var _tex_flute: Texture2D = null
 static var _tex_ripple: ImageTexture = null
 
 
@@ -455,8 +455,25 @@ static func show_choice_modal(
 	return layer
 
 
-static func make_pokeball_sprite_tex() -> ImageTexture:
+static func _load_hd2d_item_png(res_path: String) -> Texture2D:
+	if ResourceLoader.exists(res_path):
+		var t := ResourceLoader.load(res_path)
+		if t is Texture2D:
+			return t as Texture2D
+	var abs_p := ProjectSettings.globalize_path(res_path)
+	if FileAccess.file_exists(abs_p):
+		var img := Image.new()
+		if img.load(abs_p) == OK:
+			return ImageTexture.create_from_image(img)
+	return null
+
+
+static func make_pokeball_sprite_tex() -> Texture2D:
 	if _tex_pokeball != null:
+		return _tex_pokeball
+	var loaded := _load_hd2d_item_png("res://assets/sprites/items/overworld_hd2d/item_ball_pokeball.png")
+	if loaded != null:
+		_tex_pokeball = loaded
 		return _tex_pokeball
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -490,8 +507,12 @@ static func make_pokeball_sprite_tex() -> ImageTexture:
 	return _tex_pokeball
 
 
-static func make_keystone_sprite_tex() -> ImageTexture:
+static func make_keystone_sprite_tex() -> Texture2D:
 	if _tex_keystone != null:
+		return _tex_keystone
+	var loaded := _load_hd2d_item_png("res://assets/sprites/items/overworld_hd2d/item_odd_keystone.png")
+	if loaded != null:
+		_tex_keystone = loaded
 		return _tex_keystone
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))
@@ -508,8 +529,12 @@ static func make_keystone_sprite_tex() -> ImageTexture:
 	return _tex_keystone
 
 
-static func make_flute_sprite_tex() -> ImageTexture:
+static func make_flute_sprite_tex() -> Texture2D:
 	if _tex_flute != null:
+		return _tex_flute
+	var loaded := _load_hd2d_item_png("res://assets/sprites/items/overworld_hd2d/item_amber_flute.png")
+	if loaded != null:
+		_tex_flute = loaded
 		return _tex_flute
 	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8)
 	img.fill(Color(0, 0, 0, 0))

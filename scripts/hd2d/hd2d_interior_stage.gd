@@ -61,7 +61,7 @@ var _aquarium_ferns: Array[Dictionary] = [] # { "node": Sprite3D, "phase": float
 var _e_keycap_3d: Sprite3D = null
 var _lab_holo_rings: Array[MeshInstance3D] = []
 var _lab_tube_cores: Array[Node3D] = []
-var _amber_orb_mesh: MeshInstance3D = null
+var _amber_orb_mesh: Node3D = null
 var _follower_species_loaded: String = ""
 var _anim_t: float = 0.0
 var _gym_ref: Node = null
@@ -286,6 +286,7 @@ func setup_room(
 		var c_h: float = float(c_nd.get("sprite_height_m")) if c_nd.get("sprite_height_m") != null else 0.86
 		var c_flip: bool = bool(c_nd.get("facing_flip_h")) if c_nd.get("facing_flip_h") != null else false
 		c_bb.set_creature_texture(c_tex, c_h, c_flip, true, c_sp)
+		c_bb.set_contact_shadow_style(Vector2(1.12, 0.96), 0.98, 0.0)
 		c_bb.position = _map_2d_to_3d(c_nd.position)
 		add_child(c_bb)
 		_extra_creatures.append({ "node2d": c_nd, "billboard": c_bb, "phase": float(ci) * 1.9 })
@@ -299,6 +300,7 @@ func setup_room(
 		var pp3 := _map_2d_to_3d(_prof_2d.position)
 		pp3.y = 0.142 if kind == "valencius_lab" else 0.002
 		prof_billboard.position = pp3
+		prof_billboard.visible = _prof_2d.visible
 		prof_billboard.set_contact_shadow_style(Vector2(1.06, 0.94), 0.94, 0.0)
 		prof_billboard.set_facing_dir(Vector2.DOWN)
 		add_child(prof_billboard)
@@ -404,7 +406,52 @@ func setup_room(
 
 	var mote_col := Color(1.0, 0.92, 0.68, 0.68) if kind == "valencius_lab" else Color(1.0, 0.90, 0.56, 0.72)
 	HD2DEnvironment.spawn_ambient_motes(self, Vector3(0.0, 2.1, -0.4), Vector3(4.2, 1.8, 2.8), mote_col, 26)
+	_sync_interior_sprite_lighting("day")
 	_sync_actors(0.0)
+
+
+func _sync_interior_sprite_lighting(phase: String = "day") -> void:
+	## Grounds every indoor HD2DSpriteBillboard into the warm cozy lamp-lit diorama via Phase 2 rim shaders!
+	var amb_tint := Color("#FFE8C8")
+	var amb_mix := 0.10
+	var rim_col := Color("#FFD088")
+	var rim_str := 0.24
+	var lamp_col := Color("#FFBE64")
+	var lamp_str := 0.22
+	var sh_tint := Color(0.16, 0.11, 0.08, 1.0)
+	match phase:
+		"dusk":
+			amb_tint = Color("#FFD4A8")
+			amb_mix = 0.14
+			rim_col = Color("#FFB060")
+			rim_str = 0.30
+			lamp_str = 0.30
+		"night":
+			amb_tint = Color("#C8D0F0")
+			amb_mix = 0.16
+			rim_col = Color("#FFC66C")
+			rim_str = 0.32
+			lamp_str = 0.38
+			sh_tint = Color(0.08, 0.09, 0.18, 1.0)
+		_:
+			if room_kind in ["med_bay", "med_bay_2f"]:
+				amb_tint = Color("#FFF0DC")
+				rim_col = Color("#FFCE7A")
+				rim_str = 0.26
+				lamp_col = Color("#FFA864")
+			elif room_kind == "tech_mart":
+				amb_tint = Color("#F8ECDC")
+				rim_col = Color("#C4E8FF")
+				rim_str = 0.24
+				lamp_col = Color("#FFD27C")
+	if not is_inside_tree():
+		for ch in get_children():
+			if ch is HD2DSpriteBillboard:
+				(ch as HD2DSpriteBillboard).apply_environment_lighting(amb_tint, amb_mix, rim_col, rim_str, Vector2(0.45, -0.85), lamp_col, lamp_str, Vector2(0.0, -1.0), sh_tint)
+		return
+	for nd in get_tree().get_nodes_in_group("hd2d_sprite_billboards"):
+		if nd is HD2DSpriteBillboard and is_instance_valid(nd):
+			(nd as HD2DSpriteBillboard).apply_environment_lighting(amb_tint, amb_mix, rim_col, rim_str, Vector2(0.45, -0.85), lamp_col, lamp_str, Vector2(0.0, -1.0), sh_tint)
 
 
 var _tod_tween: Tween = null
@@ -485,6 +532,7 @@ func apply_time_of_day_phase(phase: String, smooth: bool = true) -> void:
 				_tod_tween.tween_property(ol, "light_energy", target_e, 0.50)
 			else:
 				ol.light_energy = target_e
+	_sync_interior_sprite_lighting(phase)
 
 
 func _map_2d_to_3d(p2: Vector2) -> Vector3:
@@ -555,15 +603,19 @@ func _build_bedroom_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.22, 0.055, 0.13), Vector3(-2.66, 0.815, -1.56), cyan_screen, false)
 	HD2DEnvironment.add_box(self, Vector3(0.08, 0.055, 0.18), Vector3(-2.85, 0.812, -1.56), HD2DEnvironment.make_emissive_mat(Color(1.0, 0.36, 0.18), 1.4), false)
 	HD2DEnvironment.add_box(self, Vector3(0.08, 0.055, 0.18), Vector3(-2.47, 0.812, -1.56), HD2DEnvironment.make_emissive_mat(Color(0.18, 0.86, 1.0), 1.4), false)
-	# Classic Poké Ball resting on desk stand
-	_amber_orb_mesh = MeshInstance3D.new()
-	var orb_s := SphereMesh.new()
-	orb_s.radius = 0.14
-	orb_s.height = 0.28
-	_amber_orb_mesh.mesh = orb_s
-	_amber_orb_mesh.position = Vector3(-2.06, 0.92, -1.60)
-	_amber_orb_mesh.material_override = _make_pokeball_sphere_mat()
-	add_child(_amber_orb_mesh)
+	# Classic HD-2D Poké Ball Sprite3D resting on desk stand (ZERO SphereMesh geometry!)
+	var desk_ball_sp := Sprite3D.new()
+	desk_ball_sp.name = "BedroomDeskPokeballHD2D"
+	desk_ball_sp.set_meta("no_contact_shadow", true)
+	desk_ball_sp.texture = HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_ball_pokeball.png")
+	desk_ball_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	desk_ball_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	desk_ball_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	desk_ball_sp.shaded = false
+	desk_ball_sp.pixel_size = 0.011
+	desk_ball_sp.position = Vector3(-2.06, 0.94, -1.60)
+	add_child(desk_ball_sp)
+	_amber_orb_mesh = desk_ball_sp
 
 	# 5. Packed Bookshelf + Starter Dino Plushies Wall Shelf (Kindlony, Finnyx & Cycylo!) + Retro TV + World Map
 	HD2DEnvironment.add_box(self, Vector3(1.10, 1.48, 0.52), Vector3(-1.26, 0.74, -2.08), trim_oak)
@@ -2526,7 +2578,7 @@ func _sync_actors(delta: float) -> void:
 				var t2 := (target_obj as Node2D).global_position
 				var t3 := _map_2d_to_3d(t2)
 				var base_y := get_lab_elevation_y(t2) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(t2) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(t2) if room_kind == "trial_arena" else (1.02 if room_kind == "hidden_grotto" else 0.0)))
-				_e_keycap_3d.position = Vector3(t3.x, base_y + 1.56 + sin(_anim_t * 5.0) * 0.07, t3.z)
+				_e_keycap_3d.position = Vector3(t3.x, base_y + 1.84 + sin(_anim_t * 5.0) * 0.06, t3.z)
 
 		if is_instance_valid(camera):
 			var bz := _player_2d.bench_camera_zoom_offset
@@ -2591,13 +2643,15 @@ func _sync_actors(delta: float) -> void:
 		cbb.position = Vector3(c3.x, hop, c3.z)
 
 	if is_instance_valid(_prof_2d) and is_instance_valid(prof_billboard):
-		var pp3 := _map_2d_to_3d(_prof_2d.position)
-		pp3.y = 0.142 if room_kind == "valencius_lab" else 0.002
-		prof_billboard.position = pp3
-		if is_instance_valid(_player_2d):
-			var dp := (_player_2d.position - _prof_2d.position)
-			if dp.length_squared() > 1.0:
-				prof_billboard.set_facing_dir(dp.normalized())
+		prof_billboard.visible = _prof_2d.visible
+		if _prof_2d.visible:
+			var pp3 := _map_2d_to_3d(_prof_2d.position)
+			pp3.y = 0.142 if room_kind == "valencius_lab" else 0.002
+			prof_billboard.position = pp3
+			if is_instance_valid(_player_2d):
+				var dp := (_player_2d.position - _prof_2d.position)
+				if dp.length_squared() > 1.0:
+					prof_billboard.set_facing_dir(dp.normalized())
 
 	if is_instance_valid(_rival_2d) and is_instance_valid(rival_billboard):
 		rival_billboard.visible = _rival_2d.visible
@@ -2641,6 +2695,20 @@ func _sync_actors(delta: float) -> void:
 			if d_pl.length() <= 54.0 and d_pl.length_squared() > 1.0:
 				face_v = d_pl.normalized()
 		abb.update_walk(face_v, is_w, false, delta)
+		if not is_w:
+			# Subtle living indoor idle breathing squash-and-stretch so shop/lounge NPCs never look frozen!
+			var idle_b := sin(_anim_t * 2.1 + float(a2d.get_instance_id() % 13)) * 0.016
+			abb.scale = Vector3(1.0 + idle_b * 0.65, 1.0 - idle_b, 1.0)
+		else:
+			abb.scale = Vector3.ONE
+
+	# Gentle attentive idle breathing for Med-Bay Nurse & Tech-Mart Clerk behind their counters
+	if is_instance_valid(nurse_billboard) and (_nurse_bow_tween == null or not _nurse_bow_tween.is_valid()):
+		var nb := sin(_anim_t * 2.2) * 0.015
+		nurse_billboard.scale = Vector3(1.0 + nb * 0.6, 1.0 - nb, 1.0)
+	if is_instance_valid(clerk_billboard):
+		var cb := sin(_anim_t * 2.4 + 1.1) * 0.015
+		clerk_billboard.scale = Vector3(1.0 + cb * 0.6, 1.0 - cb, 1.0)
 
 	if is_instance_valid(_warden_2d) and is_instance_valid(warden_billboard):
 		var w3 := _map_2d_to_3d(_warden_2d.position)
@@ -2782,9 +2850,9 @@ func _build_med_bay_diorama() -> void:
 	##    coffee table, potted ferns & Resting Scout NPC)
 	##  - Back-Left Corner: Warm-lit 2F Lounge Lift with "2F LOUNGE & GUILD" plaque
 	##  - Wainscoted walls, Kindle Isles Map poster, ceiling rafters & 3 warm OmniLight3D ceiling pendants!
-	var floor_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/medbay_soft_wood_floor.png", Color(0.95, 0.90, 0.84), Vector3(4.5, 3.2, 1.0), 0.88, true)
+	var floor_tile := HD2DEnvironment.make_pixel_mat("res://assets/interiors/medbay_soft_wood_floor.png", Color(0.92, 0.86, 0.78), Vector3(4.5, 3.2, 1.0), 0.88, true)
 	var floor_trim := HD2DEnvironment.make_interior_wood_mat(Color(0.54, 0.36, 0.20), Vector3(4.0, 2.0, 1.0))
-	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.91, 0.85, 0.75))
+	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.79, 0.72, 0.60))
 	var wainscot_oak := HD2DEnvironment.make_interior_wood_mat(Color(0.50, 0.33, 0.19), Vector3(4.2, 1.2, 1.0))
 	var cedar_dark := HD2DEnvironment.make_interior_wood_mat(Color(0.28, 0.18, 0.10), Vector3(2.4, 2.0, 1.0))
 	var coral_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#CC4438"), Vector3(2.0, 1.0, 1.0), 0.80, false)
@@ -2845,9 +2913,43 @@ func _build_med_bay_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.38, 0.07, 6.7), Vector3(-4.60, 0.99, 0.0), cedar_dark)
 	HD2DEnvironment.add_box(self, Vector3(0.34, 0.96, 6.7), Vector3(4.62, 0.48, 0.0), wainscot_oak)
 	HD2DEnvironment.add_box(self, Vector3(0.38, 0.07, 6.7), Vector3(4.60, 0.99, 0.0), cedar_dark)
-	# Recessed upper timber crown & overhead ceiling rafters framing the top edge cleanly (never slicing wall posters!)
+	# Recessed upper timber crown & overhead ceiling rafters + vertical dark-oak wall pilasters for warm shadow relief!
 	HD2DEnvironment.add_box(self, Vector3(9.5, 0.16, 0.36), Vector3(0.0, 3.52, -3.18), cedar_dark)
 	HD2DEnvironment.add_box(self, Vector3(9.4, 0.14, 0.33), Vector3(0.0, 2.94, -3.18), coral_red)
+	for pil_x in [-4.48, -2.92, 2.92, 4.48]:
+		HD2DEnvironment.add_box(self, Vector3(0.16, 3.48, 0.20), Vector3(pil_x, 1.74, -3.14), cedar_dark)
+	# Warm glowing brass floor-guide studs cleanly flanking the welcome mat & counter approach (zero rug overlap!)
+	for gz in [2.26, -0.78]:
+		HD2DEnvironment.add_box(self, Vector3(0.20, 0.022, 0.10), Vector3(-0.92, 0.014, gz), brass_mat, false)
+		HD2DEnvironment.add_box(self, Vector3(0.20, 0.022, 0.10), Vector3(0.92, 0.014, gz), brass_mat, false)
+	# Sculpted Brass Wall Clock mounted cleanly on the east wall above the bookcase!
+	var med_clock := MeshInstance3D.new()
+	var mc_cyl := CylinderMesh.new()
+	mc_cyl.top_radius = 0.24
+	mc_cyl.bottom_radius = 0.24
+	mc_cyl.height = 0.06
+	mc_cyl.radial_segments = 14
+	med_clock.mesh = mc_cyl
+	med_clock.position = Vector3(4.50, 2.18, -0.25)
+	med_clock.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	med_clock.material_override = brass_mat
+	add_child(med_clock)
+	var med_face := MeshInstance3D.new()
+	var mf_cyl := CylinderMesh.new()
+	mf_cyl.top_radius = 0.18
+	mf_cyl.bottom_radius = 0.18
+	mf_cyl.height = 0.07
+	mf_cyl.radial_segments = 12
+	med_face.mesh = mf_cyl
+	med_face.position = Vector3(4.48, 2.18, -0.25)
+	med_face.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	med_face.material_override = stone_counter
+	add_child(med_face)
+	HD2DEnvironment.add_box(self, Vector3(0.04, 0.12, 0.03), Vector3(4.43, 2.23, -0.25), cedar_dark, false)
+	HD2DEnvironment.add_box(self, Vector3(0.04, 0.03, 0.10), Vector3(4.43, 2.18, -0.20), coral_red, false)
+	# Cozy brass desk lamp beside the AmberBox PC console!
+	var med_pal := { "walnut": cedar_dark, "brass": brass_mat }
+	ExtendedRooms._add_brass_desk_lamp(self, Vector3(3.12, 0.88, -1.26), med_pal, Color("#FFD278"))
 	HD2DEnvironment.add_box(self, Vector3(9.5, 0.20, 0.22), Vector3(0.0, 3.62, -2.55), cedar_dark)
 	HD2DEnvironment.add_box(self, Vector3(9.5, 0.20, 0.22), Vector3(0.0, 3.68, 0.35), cedar_dark)
 	for rx in [-4.12, 4.12]:
@@ -3043,16 +3145,17 @@ func _build_med_bay_diorama() -> void:
 	stock_face.material_override = _make_techmart_stock_shelf_mat()
 	stock_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(stock_face)
-	# Display Capture Orb sitting on the Tech-Mart counter
-	var mart_orb := MeshInstance3D.new()
-	var m_sm := SphereMesh.new()
-	m_sm.radius = 0.085
-	m_sm.height = 0.17
-	m_sm.radial_segments = 14
-	m_sm.rings = 8
-	mart_orb.mesh = m_sm
-	mart_orb.material_override = HealingTray.get_shared_capture_orb_material()
-	mart_orb.position = Vector3(mart_p.x + 0.06, 1.02, mart_p.z - 0.52)
+	# Display HD-2D Amber Capture Orb sitting on the Tech-Mart counter (ZERO SphereMesh!)
+	var mart_orb := Sprite3D.new()
+	mart_orb.name = "TechMartCounterOrbHD2D"
+	mart_orb.set_meta("no_contact_shadow", true)
+	mart_orb.texture = HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_ball_amber.png")
+	mart_orb.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	mart_orb.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	mart_orb.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	mart_orb.shaded = false
+	mart_orb.pixel_size = 0.0085
+	mart_orb.position = Vector3(mart_p.x + 0.06, 1.04, mart_p.z - 0.52)
 	add_child(mart_orb)
 	# Warm under-awning counter light illuminating the Tech-Mart Clerk, Capture Orb & warm walnut shelves!
 	HD2DEnvironment.add_omni_glow(self, Vector3(mart_p.x - 0.48, 1.56, mart_p.z + 0.08), Color(1.0, 0.90, 0.68), 0.86, 3.6)
@@ -3083,15 +3186,16 @@ func _build_med_bay_diorama() -> void:
 	for clx in [1.98, 2.77]:
 		HD2DEnvironment.add_box(self, Vector3(0.08, 0.34, 0.44), Vector3(clx, 0.17, 1.48), cedar_dark)
 	HD2DEnvironment.add_box(self, Vector3(0.24, 0.04, 0.18), Vector3(2.22, 0.42, 1.48), coral_red, false)
-	var pot_tea := MeshInstance3D.new()
-	var t_sm := SphereMesh.new()
-	t_sm.radius = 0.075
-	t_sm.height = 0.12
-	t_sm.radial_segments = 10
-	t_sm.rings = 6
-	pot_tea.mesh = t_sm
-	pot_tea.position = Vector3(2.58, 0.46, 1.44)
-	pot_tea.material_override = brass_mat
+	var pot_tea := Sprite3D.new()
+	pot_tea.name = "MedBayLoungeTeapotHD2D"
+	pot_tea.set_meta("no_contact_shadow", true)
+	pot_tea.texture = HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_copper_kettle.png")
+	pot_tea.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pot_tea.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	pot_tea.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	pot_tea.shaded = false
+	pot_tea.pixel_size = 0.0082
+	pot_tea.position = Vector3(2.58, 0.50, 1.44)
 	add_child(pot_tea)
 
 	# Care Bookshelf along the East Wall beside Waiting Nook
@@ -3113,12 +3217,12 @@ func _build_med_bay_diorama() -> void:
 	# 6. BACK-LEFT CORNER — WARM-LIT 2F LOUNGE LIFT / STAIRCASE ("2F LOUNGE & GUILD")
 	var lift_p := Vector3(-3.62, 0.0, -2.62)
 	var amber_glass := StandardMaterial3D.new()
-	amber_glass.albedo_color = Color(0.98, 0.74, 0.26, 0.78)
+	amber_glass.albedo_color = Color(0.86, 0.58, 0.22, 0.84)
 	amber_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	amber_glass.emission_enabled = true
-	amber_glass.emission = Color("#FFB020")
-	amber_glass.emission_energy_multiplier = 1.05
-	amber_glass.roughness = 0.24
+	amber_glass.emission = Color("#D88A24")
+	amber_glass.emission_energy_multiplier = 0.52
+	amber_glass.roughness = 0.28
 	HD2DEnvironment.add_box(self, Vector3(1.26, 2.38, 0.62), Vector3(lift_p.x, 1.19, lift_p.z - 0.18), cedar_dark)
 	HD2DEnvironment.add_box(self, Vector3(0.14, 2.36, 0.72), Vector3(lift_p.x - 0.56, 1.18, lift_p.z - 0.12), brass_mat)
 	HD2DEnvironment.add_box(self, Vector3(0.14, 2.36, 0.72), Vector3(lift_p.x + 0.56, 1.18, lift_p.z - 0.12), brass_mat)
@@ -3127,8 +3231,11 @@ func _build_med_bay_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.46, 1.98, 0.08), Vector3(lift_p.x - 0.24, 1.08, lift_p.z + 0.14), amber_glass, false)
 	HD2DEnvironment.add_box(self, Vector3(0.46, 1.98, 0.08), Vector3(lift_p.x + 0.24, 1.08, lift_p.z + 0.14), amber_glass, false)
 	HD2DEnvironment.add_box(self, Vector3(0.06, 2.02, 0.11), Vector3(lift_p.x, 1.08, lift_p.z + 0.15), brass_mat)
+	# Brass Deco lift door crossbars so the glass reads crisply as a Paleo-Tech elevator!
+	for ly in [0.68, 1.24, 1.76]:
+		HD2DEnvironment.add_box(self, Vector3(0.98, 0.045, 0.10), Vector3(lift_p.x, ly, lift_p.z + 0.15), cedar_dark, false)
 	HD2DEnvironment.add_box(self, Vector3(1.18, 0.08, 0.48), Vector3(lift_p.x, 0.04, lift_p.z + 0.36), stone_counter)
-	HD2DEnvironment.add_omni_glow(self, Vector3(lift_p.x, 1.48, lift_p.z + 0.48), Color(1.0, 0.78, 0.32), 0.65, 3.0)
+	HD2DEnvironment.add_omni_glow(self, Vector3(lift_p.x, 1.48, lift_p.z + 0.48), Color(1.0, 0.74, 0.28), 0.42, 2.6)
 	# Crisp baked pixel-art Up-Stairs & Guild Crest icon plaque mounted cleanly on the 2F arch stonework (ZERO floating Label3D!)
 	var stairs_crest_mat := StandardMaterial3D.new()
 	var stairs_crest_tex := HD2DEnvironment.load_pixel_tex("res://assets/interiors/medbay_2f_stairs_crest.png")
@@ -3942,14 +4049,17 @@ func _build_med_bay_2f_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.22, 0.12, 1.56), Vector3(-5.36, 1.68, 1.38), walnut)
 	for hb_z in [0.85, 1.20, 1.55, 1.90]:
 		HD2DEnvironment.add_box(self, Vector3(0.10, 0.24, 0.14), Vector3(-5.30, 1.48, hb_z), herb_green, false)
-	# Copper teapot, glowing amber teacups & Paleo-Biscuit tray on bar top!
-	var pot_mi := MeshInstance3D.new()
-	var pot_sp := SphereMesh.new()
-	pot_sp.radius = 0.13
-	pot_sp.height = 0.22
-	pot_mi.mesh = pot_sp
-	pot_mi.position = Vector3(tea_c.x - 0.52, 0.86, tea_c.z)
-	pot_mi.material_override = copper_mat
+	# Hand-crafted HD-2D Copper Teapot Sprite3D, glowing amber teacups & Paleo-Biscuit tray on bar top (ZERO SphereMesh!)
+	var pot_mi := Sprite3D.new()
+	pot_mi.name = "GuildTeaCopperKettleHD2D"
+	pot_mi.set_meta("no_contact_shadow", true)
+	pot_mi.texture = HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_copper_kettle.png")
+	pot_mi.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	pot_mi.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	pot_mi.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	pot_mi.shaded = false
+	pot_mi.pixel_size = 0.011
+	pot_mi.position = Vector3(tea_c.x - 0.52, 0.90, tea_c.z)
 	add_child(pot_mi)
 	for cup_x in [-3.74, -2.88]:
 		HD2DEnvironment.add_box(self, Vector3(0.10, 0.10, 0.10), Vector3(cup_x, 0.82, tea_c.z + 0.06), amber_glass, false)
@@ -4154,14 +4264,17 @@ func _build_battle_dojo_diorama() -> void:
 	var ts_p := Vector3(3.88, 0.0, -1.75)
 	HD2DEnvironment.add_box(self, Vector3(1.18, 0.72, 0.72), Vector3(ts_p.x, 0.36, ts_p.z), cedar)
 	HD2DEnvironment.add_box(self, Vector3(1.26, 0.08, 0.78), Vector3(ts_p.x, 0.76, ts_p.z), walnut)
-	# Steaming Copper Berry-Tea Kettle + Ceramic Cups + Stacked Towels!
-	var ket := MeshInstance3D.new()
-	var ksp := SphereMesh.new()
-	ksp.radius = 0.16
-	ksp.height = 0.26
-	ket.mesh = ksp
-	ket.position = Vector3(ts_p.x - 0.24, 0.92, ts_p.z)
-	ket.material_override = copper
+	# Steaming HD-2D Copper Berry-Tea Kettle Sprite3D + Ceramic Cups + Stacked Towels (ZERO SphereMesh!)
+	var ket := Sprite3D.new()
+	ket.name = "DojoCopperKettleHD2D"
+	ket.set_meta("no_contact_shadow", true)
+	ket.texture = HD2DEnvironment.load_pixel_tex("res://assets/sprites/items/overworld_hd2d/item_copper_kettle.png")
+	ket.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	ket.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+	ket.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	ket.shaded = false
+	ket.pixel_size = 0.012
+	ket.position = Vector3(ts_p.x - 0.24, 0.96, ts_p.z)
 	add_child(ket)
 	var ket_steam := HD2DEnvironment.build_chimney_smoke_gpu(Vector3(ts_p.x - 0.24, 1.08, ts_p.z), 0.62, true)
 	ket_steam.name = "DojoKettleSteamGPU"
@@ -4234,13 +4347,15 @@ func _build_tech_mart_diorama() -> void:
 	##    1. Capture Orb Display (color-coded orb tiers gleaming behind illuminated glass)
 	##    2. Medicine & Berry Counter (potions, revives & overflowing fresh fruit crates)
 	##    3. Field Gear Corner (expedition backpacks, glowing Amber Lures & Repels)!
-	var floor_wood := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color(0.95, 0.90, 0.84), Vector3(4.4, 3.2, 1.0), 0.88, true)
-	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.87, 0.82, 0.72))
+	var floor_wood := HD2DEnvironment.make_pixel_mat("res://assets/interiors/house_soft_oak_floor.png", Color(0.92, 0.86, 0.78), Vector3(4.4, 3.2, 1.0), 0.88, true)
+	var wall_cream := HD2DEnvironment.make_interior_plaster_mat(Color(0.78, 0.71, 0.59))
 	var wainscot := HD2DEnvironment.make_interior_wood_mat(Color(0.46, 0.32, 0.18), Vector3(3.6, 1.2, 1.0))
 	var walnut := HD2DEnvironment.make_interior_wood_mat(Color(0.28, 0.18, 0.11), Vector3(2.0, 2.0, 1.0))
 	var brass := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color(0.84, 0.66, 0.30), Vector3.ONE, 0.42, true)
 	brass.metallic = 0.36
-	var teal_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2B6A88"), Vector3.ONE, 0.78, false)
+	var teal_trim := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#2672B2"), Vector3.ONE, 0.76, false)
+	var cream_awning := HD2DEnvironment.make_interior_plaster_mat(Color(0.90, 0.85, 0.74))
+	var slate_board := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/cliff_rock_bw2.png", Color("#1C242C"), Vector3.ONE, 0.86, false)
 	var curt_win := _make_curtained_sunset_window_mat()
 
 	# 1. Softened Floor, Cutaway Walls, Curtained Sunset Windows & Woven Welcome Mat
@@ -4252,6 +4367,12 @@ func _build_tech_mart_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(0.32, 0.88, 6.1), Vector3(-4.08, 0.44, 0.0), wainscot)
 	HD2DEnvironment.add_box(self, Vector3(0.32, 0.88, 6.1), Vector3(4.08, 0.44, 0.0), wainscot)
 	HD2DEnvironment.add_box(self, Vector3(8.5, 0.14, 0.34), Vector3(0.0, 3.20, -2.88), walnut)
+	# Vertical walnut wall pilasters & chair-rail trim for authentic Octopath HD-2D room framing!
+	for mx_p in [-3.98, -1.22, 1.22, 3.98]:
+		HD2DEnvironment.add_box(self, Vector3(0.14, 3.16, 0.18), Vector3(mx_p, 1.58, -2.82), walnut)
+	HD2DEnvironment.add_box(self, Vector3(8.42, 0.06, 0.34), Vector3(0.0, 0.91, -2.86), walnut)
+	HD2DEnvironment.add_box(self, Vector3(0.36, 0.06, 6.12), Vector3(-4.06, 0.91, 0.0), walnut)
+	HD2DEnvironment.add_box(self, Vector3(0.36, 0.06, 6.12), Vector3(4.06, 0.91, 0.0), walnut)
 
 	# Golden-Hour Curtained Windows + Sunlight Shafts + Baked Trading Post Emblem Plaque (ZERO Label3Ds!)
 	for wx in [-2.35, 2.35]:
@@ -4273,11 +4394,34 @@ func _build_tech_mart_diorama() -> void:
 	HD2DEnvironment.add_box(self, Vector3(2.25, 0.78, 0.56), Vector3(-1.75, 0.39, -0.78), wainscot)
 	HD2DEnvironment.add_box(self, Vector3(2.34, 0.08, 0.64), Vector3(-1.75, 0.82, -0.78), walnut)
 	HD2DEnvironment.add_box(self, Vector3(2.28, 0.12, 0.58), Vector3(-1.75, 0.62, -0.78), teal_trim)
-	# Brass Shop Register & Sculpted Brass Banker's Counter Lamp (zero raw white cube!)
+	# Brass Shop Register & Sculpted Brass Banker's Counter Lamp + Classic Cobalt & Cream Shop Counter Awning!
 	HD2DEnvironment.add_box(self, Vector3(0.36, 0.24, 0.28), Vector3(-1.25, 0.98, -0.78), brass)
 	var mart_pal := { "walnut": walnut, "brass": brass }
 	ExtendedRooms._add_brass_desk_lamp(self, Vector3(-2.45, 0.86, -0.78), mart_pal, Color("#FFD274"))
-	HD2DEnvironment.add_omni_glow(self, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.82, 4.4)
+	# Slim brass awning stanchions + striped cobalt-and-cream shop canopy framing the checkout clerk!
+	for apx in [-2.78, -0.72]:
+		var pst := MeshInstance3D.new()
+		var pcyl := CylinderMesh.new()
+		pcyl.top_radius = 0.028
+		pcyl.bottom_radius = 0.034
+		pcyl.height = 1.06
+		pcyl.radial_segments = 8
+		pst.mesh = pcyl
+		pst.position = Vector3(apx, 1.38, -0.56)
+		pst.material_override = brass
+		add_child(pst)
+	for asi in range(6):
+		var ax := -2.62 + float(asi) * 0.35
+		var amat := teal_trim if (asi % 2 == 0) else cream_awning
+		var slp := HD2DEnvironment.add_box(self, Vector3(0.34, 0.07, 0.58), Vector3(ax, 1.94, -0.74), amat)
+		slp.rotation_degrees.x = 16.0
+		HD2DEnvironment.add_box(self, Vector3(0.34, 0.12, 0.06), Vector3(ax, 1.82, -0.46), amat, false)
+	# Framed "Daily Specials" Chalkboard Menu mounted cleanly on the West Wall beside the checkout counter!
+	HD2DEnvironment.add_box(self, Vector3(0.06, 0.64, 0.92), Vector3(-4.00, 1.82, -1.62), walnut)
+	HD2DEnvironment.add_box(self, Vector3(0.07, 0.52, 0.80), Vector3(-3.98, 1.82, -1.62), slate_board, false)
+	for ch_y in [1.94, 1.82, 1.70]:
+		HD2DEnvironment.add_box(self, Vector3(0.08, 0.04, 0.54), Vector3(-3.97, ch_y, -1.62), cream_awning, false)
+	HD2DEnvironment.add_omni_glow(self, Vector3(-1.75, 1.55, -0.35), Color("#FFD27C"), 0.72, 4.2)
 
 	# 3. SECTION A: CAPTURE ORB DISPLAY ((56, -40) -> (1.75, -1.25)) — Illuminated Glass Case + 3 Mini Orbs!
 	var orb_mat := StandardMaterial3D.new()
@@ -4288,17 +4432,24 @@ func _build_tech_mart_diorama() -> void:
 	orb_mat.roughness = 0.64
 	HD2DEnvironment.add_box(self, Vector3(2.05, 1.24, 0.58), Vector3(1.75, 0.62, -1.25), walnut)
 	HD2DEnvironment.add_quad_screen(self, Vector2(1.92, 1.12), Vector3(1.75, 0.64, -0.952), orb_mat)
-	# Gleaming Poké Ball trio displayed atop the Capture Orb Showcase!
-	var pb_mat := _make_pokeball_sphere_mat()
-	for ox_o in [1.22, 1.75, 2.28]:
-		var sp_mi := MeshInstance3D.new()
-		var sm := SphereMesh.new()
-		sm.radius = 0.11
-		sm.height = 0.22
-		sp_mi.mesh = sm
-		sp_mi.position = Vector3(ox_o, 1.35, -1.25)
-		sp_mi.material_override = pb_mat
-		add_child(sp_mi)
+	# Gleaming HD-2D Poké Ball, Great Ball & Ultra Ball Sprite3D trio atop the Capture Orb Showcase (ZERO SphereMesh!)
+	var mart_ball_specs: Array[Dictionary] = [
+		{ "x": 1.22, "tex": "res://assets/sprites/items/overworld_hd2d/item_ball_pokeball.png", "name": "MartShowcasePokeball" },
+		{ "x": 1.75, "tex": "res://assets/sprites/items/overworld_hd2d/item_ball_great.png",    "name": "MartShowcaseGreatball" },
+		{ "x": 2.28, "tex": "res://assets/sprites/items/overworld_hd2d/item_ball_ultra.png",    "name": "MartShowcaseUltraball" },
+	]
+	for bspec in mart_ball_specs:
+		var sp_ball := Sprite3D.new()
+		sp_ball.name = str(bspec["name"])
+		sp_ball.set_meta("no_contact_shadow", true)
+		sp_ball.texture = HD2DEnvironment.load_pixel_tex(str(bspec["tex"]))
+		sp_ball.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		sp_ball.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		sp_ball.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		sp_ball.shaded = false
+		sp_ball.pixel_size = 0.0098
+		sp_ball.position = Vector3(float(bspec["x"]), 1.38, -1.25)
+		add_child(sp_ball)
 	HD2DEnvironment.add_omni_glow(self, Vector3(1.75, 1.55, -0.65), Color("#B8E6FF"), 0.62, 3.4)
 
 	# 4. SECTION B: MEDICINE & BERRY COUNTER ((56, 12) -> (1.75, 0.375)) — Potions, Revives & Fresh Fruit Crates!
@@ -4332,10 +4483,59 @@ func _build_tech_mart_diorama() -> void:
 	ExtendedRooms._add_wall_sconce(self, Vector3(-4.00, 1.96, 1.25), 90.0, mart_full_pal, Color("#FFD074"), true)
 	ExtendedRooms._add_wall_sconce(self, Vector3(4.00, 1.96, 1.25), -90.0, mart_full_pal, Color("#FFD074"), true)
 
-	# Corner Potted Ferns + Stacked Shop Supply Crates & Festive Overhead Shop Pennants!
+	# Corner Potted Ferns + Cozy Tiered Berry & Orb Bargain Display Island on right-front floor + Supply Crates!
 	for fp in [Vector3(-3.55, 0.0, 2.25), Vector3(3.55, 0.0, 2.25)]:
 		HD2DEnvironment.add_box(self, Vector3(0.42, 0.38, 0.42), Vector3(fp.x, 0.19, fp.z), teal_trim)
 		_spawn_potted_fern_sprite(Vector3(fp.x, 0.34, fp.z), 0.92)
+	# Tiered Wooden Berry & Potion Bargain Stand anchoring the open SE floor neatly clear of player walk path!
+	var isl := Vector3(2.85, 0.0, 1.62)
+	HD2DEnvironment.add_box(self, Vector3(1.12, 0.50, 0.74), isl + Vector3(0.0, 0.25, 0.0), wainscot)
+	HD2DEnvironment.add_box(self, Vector3(1.20, 0.06, 0.82), isl + Vector3(0.0, 0.52, 0.0), walnut)
+	HD2DEnvironment.add_box(self, Vector3(0.96, 0.10, 0.60), isl + Vector3(0.0, 0.58, 0.0), teal_trim, false)
+	# Crisp HD-2D Berry Basket, Elixir Flask & Amber Capture Orb Sprite3Ds atop the Bargain Display Island (ZERO colored BoxMesh cubes!)
+	var bargain_specs: Array[Dictionary] = [
+		{ "off": Vector3(-0.32, 0.74, 0.04), "tex": "res://assets/sprites/items/overworld_hd2d/item_berry_basket.png", "px": 0.0115 },
+		{ "off": Vector3(0.0,   0.76, 0.14), "tex": "res://assets/sprites/items/overworld_hd2d/item_potion_flask.png", "px": 0.0115 },
+		{ "off": Vector3(0.32,  0.73, 0.04), "tex": "res://assets/sprites/items/overworld_hd2d/item_ball_amber.png",   "px": 0.0105 },
+	]
+	for bgi in range(bargain_specs.size()):
+		var b_sp := Sprite3D.new()
+		b_sp.name = "MartBargainItemHD2D_%d" % bgi
+		b_sp.set_meta("no_contact_shadow", true)
+		b_sp.texture = HD2DEnvironment.load_pixel_tex(str(bargain_specs[bgi]["tex"]))
+		b_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		b_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		b_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		b_sp.shaded = false
+		b_sp.pixel_size = float(bargain_specs[bgi]["px"])
+		b_sp.position = isl + (bargain_specs[bgi]["off"] as Vector3)
+		add_child(b_sp)
+	# Brass Wall Clock on the East Wall cleanly spaced between the framed paleo chart & east wall sconce!
+	var tm_clk := MeshInstance3D.new()
+	var tmc_c := CylinderMesh.new()
+	tmc_c.top_radius = 0.22
+	tmc_c.bottom_radius = 0.22
+	tmc_c.height = 0.06
+	tmc_c.radial_segments = 12
+	tm_clk.mesh = tmc_c
+	tm_clk.position = Vector3(4.00, 2.24, 0.68)
+	tm_clk.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	tm_clk.material_override = brass
+	add_child(tm_clk)
+	var tm_cf := MeshInstance3D.new()
+	var tmcf_c := CylinderMesh.new()
+	tmcf_c.top_radius = 0.16
+	tmcf_c.bottom_radius = 0.16
+	tmcf_c.height = 0.07
+	tmcf_c.radial_segments = 12
+	tm_cf.mesh = tmcf_c
+	tm_cf.position = Vector3(3.98, 2.24, 0.68)
+	tm_cf.rotation_degrees = Vector3(0.0, 0.0, 90.0)
+	tm_cf.material_override = cream_awning
+	add_child(tm_cf)
+	var clock_hand_red := HD2DEnvironment.make_pixel_mat("res://assets/tiles/bw2/stone_ruin_bw2.png", Color("#D8463C"), Vector3.ONE, 0.76, false)
+	HD2DEnvironment.add_box(self, Vector3(0.04, 0.11, 0.03), Vector3(3.93, 2.29, 0.68), walnut, false)
+	HD2DEnvironment.add_box(self, Vector3(0.04, 0.03, 0.09), Vector3(3.93, 2.24, 0.72), clock_hand_red, false)
 	add_child(HD2DEnvironment.build_3d_supply_crates(Vector3(-3.45, 0.0, -1.95), 14.0))
 	var pen_cols: Array[Color] = [Color("#2CA6B8"), Color("#E89B34"), Color("#D44A42"), Color("#48B872")]
 	for pni in range(7):

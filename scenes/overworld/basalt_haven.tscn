@@ -185,9 +185,9 @@ is_repeatable_postgame = false
 position = Vector2(176, 54)
 script = ExtResource("gate")
 gate_id = "basalt_route1_starter_gate"
-required_flag = "starter_chosen"
+required_flag = ""
 required_trials_count = 0
-blocked_message = "Visit Prof. Von Valencius's Lab right north of the plaza to claim your starter before heading onto Route 1!"
+blocked_message = "Head north onto Route 1 to find Prof. Von Valencius!"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="YSortEntities/Route1StarterGate"]
 shape = SubResource("Rect_2")
@@ -338,3 +338,17 @@ encounter_mode = "basalt_departure_battle"
 trigger_box_size = Vector2(252, 74)
 actor_home_pos = Vector2(224, 214)
 post_clear_pos = Vector2(500, 424)
+
+
+[node name="BasaltAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(258, 252)
+script = ExtResource("lore")
+npc_id = "tablet_01_accord_genesis"
+dialogue_id = "tablet_01_accord_genesis"
+npc_name = "AMBER ACCORD TABLET I"
+prop_style = "lore_tablet"
+speaker_subtitle = "TRIASSIC GENESIS"
+lore_tablet_era = "triassic"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Yet two scholars read the same amber vein and saw opposite futures: one saw a garden, the other saw a tomb.\""], 2: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"Below the glyph, fresh Syndicate chalk marks trace a vector north toward Sparkcrag's conduits.\""], 3: ["\"When the Three Eras first converged, human and saurian swore the Amber Accord—never to cage the pulse of time in stillness.\"", "\"The carved runes glow warm beneath your palm—as if recognizing the Emblems at your belt.\""] }

@@ -38,6 +38,8 @@ signal guard_state_changed(is_player: bool, is_active: bool)
 signal perfect_guard_triggered(is_player: bool)
 signal guard_break_triggered(is_player: bool, pos_xz: Vector2)
 signal whiff_counter_hit_triggered(is_player: bool, pos_xz: Vector2, damage: int)
+signal heavy_telegraph_started(fighter: BattleFighterNode, move_data: MoveVFXData, attack_kind: String, origin_xz: Vector2, aim_dir: Vector2, target_xz: Vector2, windup_sec: float, is_unblockable: bool)
+signal tag_in_momentum_triggered(fighter: BattleFighterNode, is_advantage: bool, primal_gain: float, cd_refund_pct: float)
 signal focus_slot_changed(slot_index: int)
 signal target_slot_changed(slot_index: int)
 signal sudden_death_started
@@ -796,6 +798,20 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 	fighter.facing_xz = aim_dir
 
 	var kind := ArenaBattler.get_move_attack_kind(move_data)
+	var is_unblockable: bool = (
+		move_data.bypasses_protect
+		or (actor.is_primal_awakened and move_data.power >= 95)
+		or move_data.power >= 120
+	)
+	var is_heavy_or_sig: bool = (
+		kind not in ["self", "decoy"]
+		and (
+			is_unblockable
+			or (kind in ["beam", "spread"] and move_data.power >= 75)
+			or (kind == "lunge" and move_data.power >= 90 and move_data.priority <= 0)
+			or move_data.power >= 100
+		)
+	)
 	var windup_dur: float = 0.10
 	match kind:
 		"lunge":
@@ -808,12 +824,80 @@ func _begin_move_windup(fighter: BattleFighterNode, move_data: MoveVFXData) -> D
 			windup_dur = 0.06
 		_:
 			windup_dur = 0.08
+	if is_unblockable and kind not in ["self", "decoy"]:
+		windup_dur = maxf(windup_dur, 0.32)
+	elif is_heavy_or_sig:
+		windup_dur = maxf(windup_dur, 0.24)
 
 	fighter.windup_move = move_data
 	fighter.set_last_cast_from_move(move_data)
 	fighter.windup_target_slot = target.slot_index
 	fighter.set_fighter_state(BattleFighterNode.FighterState.WINDUP, windup_dur)
-	return { "ok": true, "kind": kind, "state": "WINDUP" }
+	if is_heavy_or_sig:
+		heavy_telegraph_started.emit(fighter, move_data, kind, fighter.arena_pos_xz, aim_dir, target.arena_pos_xz, windup_dur, is_unblockable)
+	return { "ok": true, "kind": kind, "state": "WINDUP", "telegraphed": is_heavy_or_sig, "unblockable": is_unblockable }
+
+
+func trigger_tag_in_momentum(fighter: BattleFighterNode, target_enemy: BattleFighterNode = null) -> Dictionary:
+	## PB Ranked Bench Tag-In Momentum swap:
+	## Clears stale guard state, sheds Guard Strain (-35), grants 0.35s entry grace i-frames,
+	## knocks back crowding melee opponents within 3.2m, and rewards type-advantage tag-ins with
+	## +18 Primal Charge & -20% opening move cooldown tempo burst!
+	if not is_instance_valid(fighter) or not fighter.is_alive() or not is_instance_valid(fighter.battler):
+		return { "ok": false }
+	fighter.guard_timer = 0.0
+	fighter.guard_elapsed = 0.0
+	fighter.guard_caught_hit = false
+	fighter.guard_was_manual = false
+	fighter.guard_was_perfect = false
+	fighter.guard_whiff_recovery_timer = 0.0
+	fighter.guard_strain = maxf(0.0, fighter.guard_strain - 35.0)
+	fighter.dodge_iframe = maxf(fighter.dodge_iframe, 0.35)
+	if is_instance_valid(fighter.protect_barrier):
+		fighter.protect_barrier.visible = false
+
+	var opp := target_enemy if is_instance_valid(target_enemy) else _get_primary_target_for(fighter)
+	var is_advantage := false
+	if is_instance_valid(opp) and is_instance_valid(opp.battler):
+		for mv in fighter.battler.moves:
+			if mv != null and mv.power > 0:
+				var eff_elem := fighter.battler.get_effective_move_type(mv)
+				if float(fighter.battler.get_type_effectiveness(eff_elem, opp.battler.types)) >= 2.0:
+					is_advantage = true
+					break
+		if not is_advantage and not opp.battler.types.is_empty():
+			var opp_t := str(opp.battler.types[0])
+			if float(opp.battler.get_type_effectiveness(opp_t, fighter.battler.types)) <= 0.5:
+				is_advantage = true
+
+	# Momentum shockwave: push nearby crowding foes back cleanly so tag-in resets neutral spacing
+	var opps := _get_opponents_for(fighter)
+	var half_x := get_arena_half_x()
+	var half_z := get_arena_half_z()
+	for fo in opps:
+		if is_instance_valid(fo) and fo.is_alive():
+			var delta_v := fo.arena_pos_xz - fighter.arena_pos_xz
+			var dist := delta_v.length()
+			if dist < 3.20:
+				var push_dir := delta_v.normalized() if dist > 0.05 else (Vector2.RIGHT if fighter.is_player() else Vector2.LEFT)
+				fo.arena_pos_xz = Vector2(
+					clampf(fo.arena_pos_xz.x + push_dir.x * 0.85, -half_x + 0.6, half_x - 0.6),
+					clampf(fo.arena_pos_xz.y + push_dir.y * 0.65, -half_z + 0.6, half_z - 0.6)
+				)
+				fo.trigger_hit_knockback(push_dir, 0.28)
+
+	var primal_gain: float = 18.0 if is_advantage else 8.0
+	var cd_refund_pct: float = 0.20 if is_advantage else 0.0
+	fighter.battler.primal_charge = minf(100.0, fighter.battler.primal_charge + primal_gain)
+	if cd_refund_pct > 0.0 and fighter.battler.has_method("refund_active_cooldowns_pct"):
+		fighter.battler.refund_active_cooldowns_pct(cd_refund_pct)
+	tag_in_momentum_triggered.emit(fighter, is_advantage, primal_gain, cd_refund_pct)
+	return {
+		"ok": true,
+		"is_advantage": is_advantage,
+		"primal_gain": primal_gain,
+		"cd_refund_pct": cd_refund_pct,
+	}
 
 
 func _execute_windup_release(fighter: BattleFighterNode) -> void:
@@ -1186,6 +1270,11 @@ func start_slot_switch_cooldown(fighter: BattleFighterNode) -> void:
 func step(delta: float, manual_move_input: Vector2 = Vector2.ZERO) -> void:
 	if not battle_active:
 		return
+	# Defense-in-depth: if a fighter slot was reloaded with a live battler (e.g. trainer next send-out),
+	# never leave it trapped in FighterState.FAINTED!
+	for f_rev in get_all_fighters():
+		if is_instance_valid(f_rev) and f_rev.fighter_state == BattleFighterNode.FighterState.FAINTED and is_instance_valid(f_rev.battler) and f_rev.battler.hp > 0 and f_rev.battler.state != ArenaBattler.State.FAINT:
+			f_rev.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 	_ensure_valid_focus_and_target()
 
 	var any_p_alive := false
@@ -1317,6 +1406,8 @@ func _tick_fighter_state_and_timers(f: BattleFighterNode, delta: float) -> void:
 			f.guard_timer = 0.0
 			f.battler.pb_guard_active = false
 		return
+	elif f.fighter_state == BattleFighterNode.FighterState.FAINTED:
+		f.set_fighter_state(BattleFighterNode.FighterState.IDLE_MOVE)
 
 	# Sync HP trail
 	if float(f.battler.hp) < f.hp_trail:

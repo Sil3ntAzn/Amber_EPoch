@@ -1,13 +1,12 @@
 class_name NewGameMenu
 extends CanvasLayer
 
-## New Game Replayability Mode Selector (res://ui/new_game_menu.gd).
-## Sleek Obsidian & Hammered-Gold (amber_hd2d_theme.tres) overlay launched from TitleScreen
-## when starting a New Journey, letting players select:
-##  - CLASSIC (Hand-crafted Kindle Isles Mesozoic progression & encounter tables)
-##  - REMIX_WILD_FUSIONS (Expanded route pools with natural Wild Fusions & remixed Wardens)
-##  - RANDOMIZER (Seeded randomizer with granular toggles + strict Key Item/Boss protection)
-##  - Plus existing EXTINCTION MODE (permadeath Nuzlocke ruleset) toggle!
+## New Game Replayability & Challenge Ruleset Selector (res://ui/new_game_menu.gd).
+## Carved Aged-Bronze & Dark-Basalt 9-Slice HD-2D Modal (0 StyleBoxFlat, TEXTURE_FILTER_NEAREST!)
+## Fits cleanly inside 384x240 with zero footer clipping and supports:
+##  - CLASSIC / REMIX: WILD FUSIONS / SEEDED RANDOMIZER (with granular toggles + Key Item/Boss safety)
+##  - DIFFICULTY TIER: STORY / STANDARD / CHALLENGE (HARD)
+##  - EXTINCTION (NUZLOCKE) MODE, LEVEL CAPS, and MINIMAL GRINDING (31 IVs / 0 EVs)!
 
 signal mode_confirmed(config: Dictionary)
 signal cancelled
@@ -16,23 +15,23 @@ const MODE_CARDS: Array[Dictionary] = [
 	{
 		"id": GameModeConfig.MODE_CLASSIC,
 		"title": "CLASSIC",
-		"badge": "RECOMMENDED",
-		"desc": "Hand-crafted Kindle Isles Mesozoic progression, balanced wild pools & original Warden teams.",
+		"badge": "CANON",
+		"desc": "Hand-crafted Kindle Isles Mesozoic campaign, balanced wild pools & original Warden trials.",
 		"accent": Color("#FFB84D"),
 	},
 	{
 		"id": GameModeConfig.MODE_REMIX_WILD_FUSIONS,
-		"title": "REMIX: WILD FUSIONS",
-		"badge": "INFINITE FUSION",
-		"desc": "Expanded route pools with natural Wild Fusions in tall grass & remixed Apex Warden squads.",
-		"accent": Color(0.76, 0.48, 1.0),
+		"title": "REMIX FUSIONS",
+		"badge": "INFINITE",
+		"desc": "Wild Fusions roam tall grass + remixed Apex Warden squads with dual-species synergy.",
+		"accent": Color(0.76, 0.56, 1.0),
 	},
 	{
 		"id": GameModeConfig.MODE_RANDOMIZER,
 		"title": "RANDOMIZER",
-		"badge": "SEEDED REPLAY",
+		"badge": "SEEDED",
 		"desc": "Seeded shuffles for Wilds, Starters, Gifts & Pickups — Key Items & Story Bosses always safe.",
-		"accent": Color(0.24, 0.90, 1.0),
+		"accent": Color(0.32, 0.90, 1.0),
 	},
 ]
 
@@ -40,20 +39,25 @@ var _config: Dictionary = GameModeConfig.default_config()
 var _mode_buttons: Dictionary = {} # mode_id -> Button
 var _rand_panel: PanelContainer = null
 var _seed_edit: LineEdit = null
-var _rand_checks: Dictionary = {} # key -> CheckButton
-var _extinction_check: CheckButton = null
+var _rand_checks: Dictionary = {} # key -> Button (toggle)
+var _extinction_check: Button = null
 var _hard_mode_check: CheckButton = null
 var _difficulty_btn: Button = null
-var _soft_cap_check: CheckButton = null
-var _minimal_grind_check: CheckButton = null
+var _soft_cap_check: Button = null
+var _minimal_grind_check: Button = null
 var _desc_lbl: Label = null
+var _summary_lbl: Label = null
 var _start_btn: Button = null
 var _back_btn: Button = null
+var _font: Font = null
+var _title_font: Font = null
 
 
 func _ready() -> void:
 	layer = 92
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_font = MesozoicUIStyle.get_pixel_font()
+	_title_font = MesozoicUIStyle.get_title_font()
 	_build_ui()
 	_refresh_visuals()
 
@@ -73,19 +77,18 @@ func set_seed_value(seed_val: int) -> void:
 	_config["seed"] = maxi(1, absi(seed_val))
 	if is_instance_valid(_seed_edit):
 		_seed_edit.text = str(int(_config["seed"]))
+	_refresh_summary_bar()
 
 
 func set_randomizer_option(key: String, enabled: bool) -> void:
 	if _config.has(key):
 		_config[key] = enabled
-	if _rand_checks.has(key) and is_instance_valid(_rand_checks[key]):
-		(_rand_checks[key] as CheckButton).button_pressed = enabled
+	_refresh_visuals()
 
 
 func set_extinction_enabled(enabled: bool) -> void:
 	_config["extinction_mode"] = enabled
-	if is_instance_valid(_extinction_check):
-		_extinction_check.button_pressed = enabled
+	_refresh_visuals()
 
 
 func set_difficulty_mode(mode: String) -> void:
@@ -93,35 +96,17 @@ func set_difficulty_mode(mode: String) -> void:
 	_config["difficulty_mode"] = clean
 	if is_instance_valid(_hard_mode_check):
 		_hard_mode_check.button_pressed = (clean == DifficultyManager.DIFFICULTY_HARD)
-	_sync_difficulty_button()
-
-
-func _sync_difficulty_button() -> void:
-	if not is_instance_valid(_difficulty_btn):
-		return
-	var cur := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
-	match cur:
-		DifficultyManager.DIFFICULTY_STORY:
-			_difficulty_btn.text = "DIFFICULTY: STORY (RELAXED)"
-			_difficulty_btn.add_theme_color_override("font_color", Color("#76F0A8"))
-		DifficultyManager.DIFFICULTY_HARD:
-			_difficulty_btn.text = "DIFFICULTY: HARD MODE"
-			_difficulty_btn.add_theme_color_override("font_color", Color("#FF9A8A"))
-		_:
-			_difficulty_btn.text = "DIFFICULTY: STANDARD"
-			_difficulty_btn.add_theme_color_override("font_color", Color("#FFE49B"))
+	_refresh_visuals()
 
 
 func set_soft_level_caps_enabled(enabled: bool) -> void:
 	_config["soft_level_caps_enabled"] = enabled
-	if is_instance_valid(_soft_cap_check):
-		_soft_cap_check.button_pressed = enabled
+	_refresh_visuals()
 
 
 func set_minimal_grinding_enabled(enabled: bool) -> void:
 	_config["minimal_grinding_enabled"] = enabled
-	if is_instance_valid(_minimal_grind_check):
-		_minimal_grind_check.button_pressed = enabled
+	_refresh_visuals()
 
 
 func confirm_selection() -> void:
@@ -155,74 +140,71 @@ func _unhandled_input(event: InputEvent) -> void:
 		cancel_menu()
 
 
-func _make_sb(bg: Color, border: Color, bw: int = 1, rad: int = 4, pad_h: int = 6, pad_v: int = 4) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = bg
-	sb.border_color = border
-	sb.anti_aliasing = false
-	sb.set_border_width_all(bw)
-	sb.set_corner_radius_all(rad)
-	sb.content_margin_left = pad_h
-	sb.content_margin_right = pad_h
-	sb.content_margin_top = pad_v
-	sb.content_margin_bottom = pad_v
-	return sb
+func _style_lbl(lbl: Label, sz: int, col: Color, use_title: bool = false) -> void:
+	lbl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var f := _title_font if (use_title and _title_font != null) else _font
+	if f != null:
+		lbl.add_theme_font_override("font", f)
+	lbl.add_theme_font_size_override("font_size", sz)
+	lbl.add_theme_color_override("font_color", col)
+	lbl.add_theme_color_override("font_shadow_color", Color("#080B12"))
+	lbl.add_theme_constant_override("shadow_offset_x", 1)
+	lbl.add_theme_constant_override("shadow_offset_y", 1)
 
 
 func _build_ui() -> void:
-	var title_font := ZoneBannerRibbon.get_title_font()
-	var body_font := ZoneBannerRibbon.get_subtitle_font()
-
 	var dim := ColorRect.new()
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
-	dim.color = Color(0.03, 0.04, 0.07, 0.68)
+	dim.color = Color(0.03, 0.04, 0.07, 0.72)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(dim)
 
-	var cc := CenterContainer.new()
-	cc.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(cc)
-
 	var frame := PanelContainer.new()
 	frame.name = "NewGameModeFrame"
+	frame.position = Vector2(10.0, 6.0)
+	frame.size = Vector2(364.0, 228.0)
+	frame.custom_minimum_size = Vector2(364.0, 228.0)
 	frame.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	frame.custom_minimum_size = Vector2(354.0, 214.0)
-	frame.add_theme_stylebox_override("panel", _make_sb(Color(0.075, 0.086, 0.118, 0.96), Color("#C89B4B"), 2, 5, 8, 6))
-	cc.add_child(frame)
+	frame.add_theme_stylebox_override("panel", MesozoicUIStyle.make_carved_bronze_outer_frame_9slice(9, 7))
+	add_child(frame)
 
 	var vbox := VBoxContainer.new()
-	vbox.add_theme_constant_override("separation", 4)
+	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	vbox.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vbox.add_theme_constant_override("separation", 3)
 	frame.add_child(vbox)
 
-	# Header
+	# 1. Header Strip
 	var hdr := HBoxContainer.new()
 	hdr.add_theme_constant_override("separation", 5)
 	vbox.add_child(hdr)
 
-	var bar := ColorRect.new()
-	bar.custom_minimum_size = Vector2(2.0, 12.0)
-	bar.color = Color("#FFB84D")
-	hdr.add_child(bar)
+	var ico := TextureRect.new()
+	ico.texture = MesozoicUIStyle.make_amber_spark4_icon(10)
+	ico.custom_minimum_size = Vector2(10.0, 10.0)
+	ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ico.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	hdr.add_child(ico)
 
 	var ttl := Label.new()
-	ttl.text = "NEW JOURNEY — SELECT GAMEPLAY MODE"
+	ttl.text = "NEW JOURNEY — CAMPAIGN & CHALLENGE RULESET"
 	ttl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ttl.add_theme_font_override("font", title_font)
-	ttl.add_theme_font_size_override("font_size", 9)
-	ttl.add_theme_color_override("font_color", Color("#F5EFE6"))
+	ttl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_lbl(ttl, 8, Color("#FFE68E"), true)
 	hdr.add_child(ttl)
 
 	var sub_tag := Label.new()
 	sub_tag.text = "PER-SAVE SLOT"
-	sub_tag.add_theme_font_override("font", body_font)
-	sub_tag.add_theme_font_size_override("font_size", 6)
-	sub_tag.add_theme_color_override("font_color", Color("#C9B99B"))
+	sub_tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_lbl(sub_tag, 5, Color("#C9B99B"))
 	hdr.add_child(sub_tag)
 
-	# 3 Mode Cards Row
+	vbox.add_child(MesozoicUIStyle.make_beveled_bronze_divider())
+
+	# 2. Mode Cards Row (CLASSIC / REMIX FUSIONS / RANDOMIZER)
 	var cards_row := HBoxContainer.new()
 	cards_row.name = "ModeCardsRow"
-	cards_row.add_theme_constant_override("separation", 5)
+	cards_row.add_theme_constant_override("separation", 4)
 	vbox.add_child(cards_row)
 
 	_mode_buttons.clear()
@@ -231,10 +213,8 @@ func _build_ui() -> void:
 		var btn := Button.new()
 		btn.name = "ModeBtn_" + mid
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0.0, 34.0)
+		btn.custom_minimum_size = Vector2(0.0, 26.0)
 		btn.text = "%s\n[%s]" % [str(spec["title"]), str(spec["badge"])]
-		btn.add_theme_font_override("font", title_font)
-		btn.add_theme_font_size_override("font_size", 7)
 		var cap_id := mid
 		btn.pressed.connect(func() -> void: select_mode(cap_id))
 		cards_row.add_child(btn)
@@ -242,20 +222,20 @@ func _build_ui() -> void:
 
 	# Active Mode Description Strip
 	var desc_pnl := PanelContainer.new()
-	desc_pnl.add_theme_stylebox_override("panel", _make_sb(Color(0.055, 0.065, 0.095, 0.94), Color("#7B6032"), 1, 3, 6, 3))
+	desc_pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	desc_pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 5, 3, 2))
 	vbox.add_child(desc_pnl)
 
 	_desc_lbl = Label.new()
 	_desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_desc_lbl.add_theme_font_override("font", body_font)
-	_desc_lbl.add_theme_font_size_override("font_size", 7)
-	_desc_lbl.add_theme_color_override("font_color", Color("#E6DFD2"))
+	_style_lbl(_desc_lbl, 6, Color("#E6DFD2"))
 	desc_pnl.add_child(_desc_lbl)
 
-	# Randomizer Seed & Granular Options Panel
+	# 3. Seeded Randomizer Sub-Panel (compact carved-stone grid)
 	_rand_panel = PanelContainer.new()
 	_rand_panel.name = "RandomizerOptionsPanel"
-	_rand_panel.add_theme_stylebox_override("panel", _make_sb(Color(0.06, 0.09, 0.14, 0.94), Color(0.24, 0.88, 1.0, 0.72), 1, 4, 6, 4))
+	_rand_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_rand_panel.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 5, 4, 3))
 	vbox.add_child(_rand_panel)
 
 	var rv := VBoxContainer.new()
@@ -263,104 +243,100 @@ func _build_ui() -> void:
 	_rand_panel.add_child(rv)
 
 	var seed_row := HBoxContainer.new()
-	seed_row.add_theme_constant_override("separation", 5)
+	seed_row.add_theme_constant_override("separation", 4)
 	rv.add_child(seed_row)
 
 	var s_lbl := Label.new()
 	s_lbl.text = "SEED:"
-	s_lbl.add_theme_font_override("font", title_font)
-	s_lbl.add_theme_font_size_override("font_size", 7)
-	s_lbl.add_theme_color_override("font_color", Color(0.46, 0.94, 1.0))
+	s_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_lbl(s_lbl, 6, Color("#7CF2FF"), true)
 	seed_row.add_child(s_lbl)
 
 	_seed_edit = LineEdit.new()
 	_seed_edit.name = "RandomizerSeedInput"
 	_seed_edit.text = str(int(_config["seed"]))
-	_seed_edit.custom_minimum_size = Vector2(92.0, 16.0)
-	_seed_edit.add_theme_font_override("font", body_font)
-	_seed_edit.add_theme_font_size_override("font_size", 7)
+	_seed_edit.custom_minimum_size = Vector2(78.0, 14.0)
+	_seed_edit.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if _font != null:
+		_seed_edit.add_theme_font_override("font", _font)
+	_seed_edit.add_theme_font_size_override("font_size", 6)
+	_seed_edit.add_theme_stylebox_override("normal", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 4, 2, 2))
+	_seed_edit.text_changed.connect(func(_t: String) -> void: _refresh_summary_bar())
 	seed_row.add_child(_seed_edit)
 
 	var roll_btn := Button.new()
-	roll_btn.text = "ROLL SEED"
-	roll_btn.add_theme_font_override("font", title_font)
-	roll_btn.add_theme_font_size_override("font_size", 6)
+	roll_btn.text = "ROLL"
+	roll_btn.custom_minimum_size = Vector2(36.0, 14.0)
+	MesozoicUIStyle.style_bronze_button(roll_btn, _font, 5, false, false)
 	roll_btn.pressed.connect(func() -> void: set_seed_value(randi_range(100000, 99999999)))
 	seed_row.add_child(roll_btn)
 
 	var safe_lbl := Label.new()
-	safe_lbl.text = "Key Items & Bosses Protected"
+	safe_lbl.text = "KEY ITEMS & BOSSES SAFE"
 	safe_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	safe_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	safe_lbl.add_theme_font_override("font", body_font)
-	safe_lbl.add_theme_font_size_override("font_size", 6)
-	safe_lbl.add_theme_color_override("font_color", Color(0.56, 0.96, 0.66))
+	safe_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_style_lbl(safe_lbl, 5, Color("#76F0A8"))
 	seed_row.add_child(safe_lbl)
 
-	var grid := GridContainer.new()
-	grid.columns = 2
-	grid.add_theme_constant_override("h_separation", 8)
-	grid.add_theme_constant_override("v_separation", 2)
-	rv.add_child(grid)
+	var rgrid := GridContainer.new()
+	rgrid.columns = 2
+	rgrid.add_theme_constant_override("h_separation", 4)
+	rgrid.add_theme_constant_override("v_separation", 2)
+	rv.add_child(rgrid)
 
 	var rand_defs := [
-		["randomize_wild_encounters", "Wild Encounters"],
-		["randomize_starters", "Starters"],
-		["randomize_gifts_statics", "Gift / Static Creatures"],
-		["randomize_item_pickups", "Item Pickups"],
+		["randomize_wild_encounters", "WILD ENCOUNTERS"],
+		["randomize_starters", "STARTERS"],
+		["randomize_gifts_statics", "GIFTS / STATICS"],
+		["randomize_item_pickups", "ITEM PICKUPS"],
 	]
 	_rand_checks.clear()
 	for rd in rand_defs:
 		var k := str(rd[0])
-		var cb := CheckButton.new()
-		cb.name = "RandCheck_" + k
-		cb.text = str(rd[1])
-		cb.button_pressed = bool(_config.get(k, false))
-		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		cb.add_theme_font_override("font", body_font)
-		cb.add_theme_font_size_override("font_size", 7)
+		var tb := Button.new()
+		tb.name = "RandCheck_" + k
+		tb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tb.custom_minimum_size = Vector2(0.0, 14.0)
 		var cap_k := k
-		cb.toggled.connect(func(on: bool) -> void: _config[cap_k] = on)
-		grid.add_child(cb)
-		_rand_checks[k] = cb
+		tb.pressed.connect(func() -> void:
+			_config[cap_k] = not bool(_config.get(cap_k, false))
+			if AudioManager != null:
+				AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+			_refresh_visuals()
+		)
+		rgrid.add_child(tb)
+		_rand_checks[k] = tb
 
-	# Existing Extinction Mode (Nuzlocke Ruleset) Row
-	var ext_pnl := PanelContainer.new()
-	ext_pnl.add_theme_stylebox_override("panel", _make_sb(Color(0.14, 0.06, 0.08, 0.90), Color(0.86, 0.34, 0.36, 0.72), 1, 3, 6, 2))
-	vbox.add_child(ext_pnl)
+	# 4. Challenge & Fan-Game QoL Modifiers Grid (2x2 clean carved-stone toggles!)
+	var mod_pnl := PanelContainer.new()
+	mod_pnl.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mod_pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	mod_pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("empty", 5, 4, 3))
+	vbox.add_child(mod_pnl)
 
-	var ext_row := HBoxContainer.new()
-	ext_pnl.add_child(ext_row)
+	var mod_vb := VBoxContainer.new()
+	mod_vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mod_vb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mod_vb.add_theme_constant_override("separation", 3)
+	mod_pnl.add_child(mod_vb)
 
-	var ext_lbl := Label.new()
-	ext_lbl.text = "EXTINCTION MODE (Permadeath • First-Catch Per Zone)"
-	ext_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ext_lbl.add_theme_font_override("font", body_font)
-	ext_lbl.add_theme_font_size_override("font_size", 7)
-	ext_lbl.add_theme_color_override("font_color", Color(1.0, 0.80, 0.78))
-	ext_row.add_child(ext_lbl)
+	var mod_hdr := Label.new()
+	mod_hdr.text = "CHALLENGE & QOL MODIFIERS (TOGGLEABLE PER SAVE):"
+	_style_lbl(mod_hdr, 5, Color("#E4D2AA"))
+	mod_vb.add_child(mod_hdr)
 
-	_extinction_check = CheckButton.new()
-	_extinction_check.name = "ExtinctionModeCheck"
-	_extinction_check.button_pressed = bool(_config.get("extinction_mode", false))
-	_extinction_check.toggled.connect(func(on: bool) -> void: _config["extinction_mode"] = on)
-	ext_row.add_child(_extinction_check)
-
-	# Difficulty & Challenge Row (Hard Mode + Soft Level Caps)
-	var diff_pnl := PanelContainer.new()
-	diff_pnl.add_theme_stylebox_override("panel", _make_sb(Color(0.11, 0.09, 0.14, 0.90), Color("#C89B4B"), 1, 3, 6, 2))
-	vbox.add_child(diff_pnl)
-
-	var diff_row := HBoxContainer.new()
-	diff_row.add_theme_constant_override("separation", 8)
-	diff_pnl.add_child(diff_row)
+	var mod_grid := GridContainer.new()
+	mod_grid.columns = 2
+	mod_grid.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mod_grid.add_theme_constant_override("h_separation", 5)
+	mod_grid.add_theme_constant_override("v_separation", 4)
+	mod_vb.add_child(mod_grid)
 
 	_difficulty_btn = Button.new()
 	_difficulty_btn.name = "DifficultyTierCycleBtn"
 	_difficulty_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_difficulty_btn.add_theme_font_override("font", body_font)
-	_difficulty_btn.add_theme_font_size_override("font_size", 6)
-	_difficulty_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.14, 0.13, 0.20, 0.96), Color("#C89B4B"), 1, 3, 5, 2))
+	_difficulty_btn.custom_minimum_size = Vector2(0.0, 17.0)
 	_difficulty_btn.pressed.connect(func() -> void:
 		var order: Array[String] = [DifficultyManager.DIFFICULTY_STORY, DifficultyManager.DIFFICULTY_STANDARD, DifficultyManager.DIFFICULTY_HARD]
 		var cur := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
@@ -369,52 +345,70 @@ func _build_ui() -> void:
 		if AudioManager != null:
 			AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
 	)
-	diff_row.add_child(_difficulty_btn)
-	_sync_difficulty_button()
+	mod_grid.add_child(_difficulty_btn)
 
+	_extinction_check = Button.new()
+	_extinction_check.name = "ExtinctionModeCheck"
+	_extinction_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_extinction_check.custom_minimum_size = Vector2(0.0, 17.0)
+	_extinction_check.pressed.connect(func() -> void:
+		_config["extinction_mode"] = not bool(_config.get("extinction_mode", false))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+		_refresh_visuals()
+	)
+	mod_grid.add_child(_extinction_check)
+
+	_soft_cap_check = Button.new()
+	_soft_cap_check.name = "SoftLevelCapCheck"
+	_soft_cap_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_soft_cap_check.custom_minimum_size = Vector2(0.0, 17.0)
+	_soft_cap_check.pressed.connect(func() -> void:
+		_config["soft_level_caps_enabled"] = not bool(_config.get("soft_level_caps_enabled", false))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+		_refresh_visuals()
+	)
+	mod_grid.add_child(_soft_cap_check)
+
+	_minimal_grind_check = Button.new()
+	_minimal_grind_check.name = "MinimalGrindingCheck"
+	_minimal_grind_check.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_minimal_grind_check.custom_minimum_size = Vector2(0.0, 17.0)
+	_minimal_grind_check.pressed.connect(func() -> void:
+		_config["minimal_grinding_enabled"] = not bool(_config.get("minimal_grinding_enabled", false))
+		if AudioManager != null:
+			AudioManager.play_sfx("ui_cursor", 0.02, -4.0)
+		_refresh_visuals()
+	)
+	mod_grid.add_child(_minimal_grind_check)
+
+	# Keep hidden compatibility node for callers checking HardModeCheck
 	_hard_mode_check = CheckButton.new()
 	_hard_mode_check.name = "HardModeCheck"
 	_hard_mode_check.visible = false
-	_hard_mode_check.button_pressed = (str(_config.get("difficulty_mode", "STANDARD")) == DifficultyManager.DIFFICULTY_HARD)
-	_hard_mode_check.toggled.connect(func(on: bool) -> void:
-		set_difficulty_mode(DifficultyManager.DIFFICULTY_HARD if on else DifficultyManager.DIFFICULTY_STANDARD)
-	)
-	diff_row.add_child(_hard_mode_check)
+	vbox.add_child(_hard_mode_check)
 
-	_soft_cap_check = CheckButton.new()
-	_soft_cap_check.name = "SoftLevelCapCheck"
-	_soft_cap_check.text = "SOFT LEVEL CAPS"
-	_soft_cap_check.add_theme_font_override("font", body_font)
-	_soft_cap_check.add_theme_font_size_override("font_size", 6)
-	_soft_cap_check.button_pressed = bool(_config.get("soft_level_caps_enabled", false))
-	_soft_cap_check.toggled.connect(func(on: bool) -> void: _config["soft_level_caps_enabled"] = on)
-	diff_row.add_child(_soft_cap_check)
+	# 5. Live Active Ruleset Summary Bar + Clean Unclipped Action Footer
+	var sum_pnl := PanelContainer.new()
+	sum_pnl.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	sum_pnl.add_theme_stylebox_override("panel", MesozoicUIStyle.make_beveled_stone_plaque_9slice("normal", 5, 2, 2))
+	vbox.add_child(sum_pnl)
 
-	_minimal_grind_check = CheckButton.new()
-	_minimal_grind_check.name = "MinimalGrindingCheck"
-	_minimal_grind_check.text = "MIN GRIND (31 IVs • 0 EVs)"
-	_minimal_grind_check.add_theme_font_override("font", body_font)
-	_minimal_grind_check.add_theme_font_size_override("font_size", 6)
-	_minimal_grind_check.button_pressed = bool(_config.get("minimal_grinding_enabled", DifficultyManager.is_minimal_grinding_enabled()))
-	_minimal_grind_check.toggled.connect(func(on: bool) -> void: _config["minimal_grinding_enabled"] = on)
-	diff_row.add_child(_minimal_grind_check)
+	_summary_lbl = Label.new()
+	_summary_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_lbl(_summary_lbl, 5, Color("#FFE288"))
+	sum_pnl.add_child(_summary_lbl)
 
-	var spacer := Control.new()
-	spacer.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	vbox.add_child(spacer)
-
-	# Footer Action Buttons
 	var foot := HBoxContainer.new()
-	foot.add_theme_constant_override("separation", 8)
+	foot.add_theme_constant_override("separation", 6)
 	vbox.add_child(foot)
 
 	_back_btn = Button.new()
 	_back_btn.name = "NewGameModeBackBtn"
 	_back_btn.text = "BACK [ESC]"
-	_back_btn.custom_minimum_size = Vector2(88.0, 20.0)
-	_back_btn.add_theme_font_override("font", title_font)
-	_back_btn.add_theme_font_size_override("font_size", 7)
-	_back_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.14, 0.14, 0.18), Color("#8B6D38"), 1, 3, 6, 2))
+	_back_btn.custom_minimum_size = Vector2(82.0, 18.0)
+	MesozoicUIStyle.style_bronze_button(_back_btn, _font, 6, false, false)
 	_back_btn.pressed.connect(cancel_menu)
 	foot.add_child(_back_btn)
 
@@ -422,11 +416,8 @@ func _build_ui() -> void:
 	_start_btn.name = "NewGameModeStartBtn"
 	_start_btn.text = "BEGIN JOURNEY ->"
 	_start_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_start_btn.custom_minimum_size = Vector2(0.0, 20.0)
-	_start_btn.add_theme_font_override("font", title_font)
-	_start_btn.add_theme_font_size_override("font_size", 8)
-	_start_btn.add_theme_stylebox_override("normal", _make_sb(Color(0.24, 0.16, 0.06), Color("#FFB84D"), 2, 3, 8, 2))
-	_start_btn.add_theme_color_override("font_color", Color("#FFF2C8"))
+	_start_btn.custom_minimum_size = Vector2(0.0, 18.0)
+	MesozoicUIStyle.style_bronze_button(_start_btn, _font, 7, true, false)
 	_start_btn.pressed.connect(confirm_selection)
 	foot.add_child(_start_btn)
 	_start_btn.grab_focus()
@@ -437,15 +428,78 @@ func _refresh_visuals() -> void:
 	for spec in MODE_CARDS:
 		var mid := str(spec["id"])
 		var btn: Button = _mode_buttons.get(mid, null) as Button
-		var accent: Color = spec["accent"] as Color
 		var is_sel := (mid == active_mode)
 		if is_instance_valid(btn):
-			btn.add_theme_stylebox_override(
-				"normal",
-				_make_sb(accent.darkened(0.72) if is_sel else Color(0.10, 0.11, 0.15), accent if is_sel else Color("#6E5A36"), 2 if is_sel else 1, 4, 4, 3)
-			)
-			btn.add_theme_color_override("font_color", accent.lightened(0.32) if is_sel else Color("#D2C8B8"))
+			MesozoicUIStyle.style_bronze_button(btn, _font, 6, is_sel, false)
 		if is_sel and is_instance_valid(_desc_lbl):
 			_desc_lbl.text = str(spec["desc"])
 	if is_instance_valid(_rand_panel):
 		_rand_panel.visible = (active_mode == GameModeConfig.MODE_RANDOMIZER)
+
+	var rand_labels := {
+		"randomize_wild_encounters": "WILD ENCOUNTERS",
+		"randomize_starters": "STARTERS",
+		"randomize_gifts_statics": "GIFTS / STATICS",
+		"randomize_item_pickups": "ITEM PICKUPS",
+	}
+	for rk in _rand_checks.keys():
+		var rb := _rand_checks[rk] as Button
+		var on := bool(_config.get(rk, false))
+		if is_instance_valid(rb):
+			rb.text = "%s: %s" % [str(rand_labels.get(rk, rk)), "ON" if on else "OFF"]
+			MesozoicUIStyle.style_bronze_button(rb, _font, 5, on, false)
+
+	var diff := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
+	if is_instance_valid(_difficulty_btn):
+		var dlabel := "DIFFICULTY: STANDARD"
+		var is_ch := false
+		if diff == DifficultyManager.DIFFICULTY_STORY:
+			dlabel = "DIFFICULTY: STORY"
+		elif diff == DifficultyManager.DIFFICULTY_HARD:
+			dlabel = "CHALLENGE MODE: ON"
+			is_ch = true
+		_difficulty_btn.text = dlabel
+		MesozoicUIStyle.style_bronze_button(_difficulty_btn, _font, 5, is_ch, false)
+
+	var ext_on := bool(_config.get("extinction_mode", false))
+	if is_instance_valid(_extinction_check):
+		_extinction_check.text = "NUZLOCKE / EXTINCTION: %s" % ("ON" if ext_on else "OFF")
+		MesozoicUIStyle.style_bronze_button(_extinction_check, _font, 5, ext_on, ext_on)
+
+	var cap_on := bool(_config.get("soft_level_caps_enabled", false))
+	if is_instance_valid(_soft_cap_check):
+		_soft_cap_check.text = "WARDEN LEVEL CAPS: %s" % ("ON" if cap_on else "OFF")
+		MesozoicUIStyle.style_bronze_button(_soft_cap_check, _font, 5, cap_on, false)
+
+	var mg_on := bool(_config.get("minimal_grinding_enabled", false))
+	if is_instance_valid(_minimal_grind_check):
+		_minimal_grind_check.text = "MIN GRIND (31 IV/0 EV): %s" % ("ON" if mg_on else "OFF")
+		MesozoicUIStyle.style_bronze_button(_minimal_grind_check, _font, 5, mg_on, false)
+
+	_refresh_summary_bar()
+
+
+func _refresh_summary_bar() -> void:
+	if not is_instance_valid(_summary_lbl):
+		return
+	var tags: Array[String] = []
+	var m := str(_config.get("mode", GameModeConfig.MODE_CLASSIC))
+	if m == GameModeConfig.MODE_RANDOMIZER:
+		var seed_s := _seed_edit.text.strip_edges() if is_instance_valid(_seed_edit) else str(int(_config.get("seed", 20260401)))
+		tags.append("RANDOMIZER #%s" % seed_s)
+	elif m == GameModeConfig.MODE_REMIX_WILD_FUSIONS:
+		tags.append("REMIX WILD FUSIONS")
+	else:
+		tags.append("CLASSIC CAMPAIGN")
+	var diff := DifficultyManager.sanitize_difficulty(str(_config.get("difficulty_mode", DifficultyManager.DIFFICULTY_STANDARD)))
+	if diff == DifficultyManager.DIFFICULTY_HARD:
+		tags.append("CHALLENGE")
+	elif diff == DifficultyManager.DIFFICULTY_STORY:
+		tags.append("STORY")
+	if bool(_config.get("extinction_mode", false)):
+		tags.append("NUZLOCKE")
+	if bool(_config.get("soft_level_caps_enabled", false)):
+		tags.append("LVL CAP")
+	if bool(_config.get("minimal_grinding_enabled", false)):
+		tags.append("MIN GRIND")
+	_summary_lbl.text = "ACTIVE RULESET: " + " · ".join(tags)

@@ -2410,14 +2410,19 @@ func _refresh_quick_inspect() -> void:
 		"max_hp": int(mon.get("max_hp", sd.get("hp", 45))),
 		"atk": int(mon.get("atk", mon.get("attack", sd.get("atk", 45)))),
 		"def": int(mon.get("def", mon.get("defense", sd.get("def", 45)))),
-		"spa": int(mon.get("spa", mon.get("sp_atk", sd.get("spa", 45)))),
-		"spd": int(mon.get("spd", mon.get("sp_def", sd.get("spd", 45)))),
-		"spe": int(mon.get("spe", mon.get("speed", sd.get("spe", 45)))),
+		"spa": int(mon.get("sp_atk", mon.get("spa", sd.get("sp_atk", sd.get("spa", 45))))),
+		"spd": int(mon.get("sp_def", sd.get("sp_def", 45))),
+		"spe": int(mon.get("spd", mon.get("spe", mon.get("speed", sd.get("spd", sd.get("spe", 45)))))),
 	}
+	var stat_bar_cap := 140.0
+	for sv in stat_map.values():
+		stat_bar_cap = maxf(stat_bar_cap, float(int(sv)))
 	for sr in _insp_stat_rows:
 		var k := str(sr["key"])
 		var v: int = maxi(1, int(stat_map.get(k, 20)))
-		(sr["bar"] as ProgressBar).value = clampf(float(v), 0.0, 140.0)
+		var pbar := sr["bar"] as ProgressBar
+		pbar.max_value = stat_bar_cap
+		pbar.value = clampf(float(v), 0.0, stat_bar_cap)
 		(sr["val"] as Label).text = str(v)
 
 	if is_holding_creature():

@@ -1,0 +1,6 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://tools/capture_phase4_story_qc.gd" id="1_script"]
+
+[node name="CapturePhase4StoryQC" type="Node"]
+script = ExtResource("1_script")

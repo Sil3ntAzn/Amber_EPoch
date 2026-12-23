@@ -278,3 +278,17 @@ z_index = 0
 script = ExtResource("berry")
 tree_id = "tree_cycad_01"
 berry_id = "lum_amber_berry"
+
+
+[node name="CycadAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(352, 248)
+script = ExtResource("lore")
+npc_id = "tablet_06_solar_plume_oath"
+dialogue_id = "tablet_06_solar_plume_oath"
+npc_name = "AMBER ACCORD TABLET VI"
+prop_style = "lore_tablet"
+speaker_subtitle = "CHRONICLE VI · SOLAR-PLUME SKY"
+lore_tablet_era = "canopy"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"Above the highest cycad bough circles Quetzalquaza—wing of sunlit emerald and sovereign of the Cretaceous sky.\"", "\"When Eight Emblems resonate as one, the Solar-Amber Ziggurat opens to the trainer who fights for living bonds.\""] }

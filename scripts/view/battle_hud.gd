@@ -595,6 +595,17 @@ func bind_battlers(player: ArenaBattler, enemy: ArenaBattler) -> void:
 	_rebuild_move_buttons()
 	refresh_type_effectiveness_badges()
 	refresh_move_buttons()
+	if is_instance_valid(_moves_bar):
+		_moves_bar.reset_size()
+		_moves_bar.queue_sort()
+	if is_instance_valid(_dock_hbox):
+		_dock_hbox.reset_size()
+		_dock_hbox.queue_sort()
+	if is_instance_valid(_bottom_dock_panel):
+		_bottom_dock_panel.reset_size()
+		_bottom_dock_panel.queue_sort()
+	if is_instance_valid(_bottom_center):
+		_bottom_center.queue_sort()
 	refresh_trapped_state()
 
 
@@ -3183,7 +3194,13 @@ func _rebuild_move_buttons() -> void:
 	if _moves_bar == null:
 		return
 	for child in _moves_bar.get_children():
+		_moves_bar.remove_child(child)
 		child.queue_free()
+	_moves_bar.reset_size()
+	if is_instance_valid(_dock_hbox):
+		_dock_hbox.reset_size()
+	if is_instance_valid(_bottom_dock_panel):
+		_bottom_dock_panel.reset_size()
 
 	if player_battler == null:
 		return
@@ -3666,6 +3683,17 @@ func _rebuild_move_buttons() -> void:
 		})
 	refresh_type_effectiveness_badges()
 	refresh_move_buttons()
+	if is_instance_valid(_moves_bar):
+		_moves_bar.reset_size()
+		_moves_bar.queue_sort()
+	if is_instance_valid(_dock_hbox):
+		_dock_hbox.reset_size()
+		_dock_hbox.queue_sort()
+	if is_instance_valid(_bottom_dock_panel):
+		_bottom_dock_panel.reset_size()
+		_bottom_dock_panel.queue_sort()
+	if is_instance_valid(_bottom_center):
+		_bottom_center.queue_sort()
 
 
 static func evaluate_move_effectiveness_badge(mv: MoveVFXData, target: ArenaBattler) -> Dictionary:

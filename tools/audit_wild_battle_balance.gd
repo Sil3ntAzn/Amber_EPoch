@@ -57,11 +57,11 @@ func _run_audit() -> void:
 	var std_boss := DifficultyManager.get_enemy_damage_multiplier(true, false)
 	var std_wild := DifficultyManager.get_enemy_damage_multiplier(false, true)
 	var lv5_scale := DifficultyManager.get_wild_level_damage_scale(5)
-	var lv20_scale := DifficultyManager.get_wild_level_damage_scale(20)
-	print("  Difficulty multipliers: STANDARD boss=%.2f wild=%.2f | wild Lv.5 scale=%.2f, Lv.20 scale=%.2f" % [
-		std_boss, std_wild, lv5_scale, lv20_scale
+	var lv22_scale := DifficultyManager.get_wild_level_damage_scale(22)
+	print("  Difficulty multipliers: STANDARD boss=%.2f wild=%.2f | wild Lv.5 scale=%.2f, Lv.22 scale=%.2f" % [
+		std_boss, std_wild, lv5_scale, lv22_scale
 	])
-	if not is_equal_approx(std_boss, 1.0) or std_wild >= 0.90 or lv5_scale >= 0.90 or not is_equal_approx(lv20_scale, 1.0):
+	if not is_equal_approx(std_boss, 1.0) or std_wild >= 0.90 or lv5_scale >= 0.90 or not is_equal_approx(lv22_scale, 1.0):
 		push_error("[FAIL] DifficultyManager wild/boss multipliers out of expected range!")
 		total_checks_failed += 1
 

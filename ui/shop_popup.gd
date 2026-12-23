@@ -491,7 +491,10 @@ func _make_item_icon_rect(item_id: String, cat_hint: String, unlocked: bool = tr
 	ic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	if PokeBallDatabase.is_ball_item(item_id):
 		ic.name = "MartBallIcon_%s" % PokeBallDatabase.normalize_ball_id(item_id)
-		ic.texture = PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
+		var b_hd := HD2DMenuIcons.get_item_preview_icon(item_id, "BALLS", MesozoicUIStyle.COL_AMBER_GOLD)
+		ic.texture = b_hd if b_hd != null else PokeBallDatabase.get_ball_texture(item_id, not unlocked, false)
+		if not unlocked:
+			ic.modulate = Color(0.42, 0.44, 0.50, 0.72)
 	elif RelicManager.has_relic_def(item_id):
 		ic.name = "MartRelicIcon_%s" % RelicManager.normalize_id(item_id)
 		var rtex := RelicManager.get_relic_icon_texture(item_id)

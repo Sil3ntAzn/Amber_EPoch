@@ -69,7 +69,7 @@ const SCRIPT_BEAT_3: String = "This world is inhabited by extraordinary creature
 const SCRIPT_BEAT_4: String = "I'm recruiting a young Trainer to carry my PALEODEX, conquer the eight Apex Trials, and uncover the secrets of Primal Awakening!"
 const SCRIPT_BEAT_5: String = "First, tell me about yourself! Are you a boy or a girl—and what is your name?"
 const SCRIPT_BEAT_6_RIVAL: String = "And this is your childhood rival from Basalt Haven! Remind me—what is his name again?"
-const SCRIPT_BEAT_6_FMT: String = "%s! Your adventure begins right now in Basalt Haven. Rival %s is already racing to my Lab—come meet me for your first partner and Paleodex!"
+const SCRIPT_BEAT_6_FMT: String = "%s! Your adventure begins right now in Basalt Haven. Rival %s is already racing to my Lab—come find me for your first partner and Paleodex!"
 
 @export_group("Flow & Transitions")
 @export_file("*.tscn") var target_lab_scene_path: String = "res://scenes/interiors/player_bedroom_interior.tscn"

@@ -19,7 +19,7 @@ const CAPSULE_SPRITE_PATH: String = "res://assets/sprites/props/tm_capsule_relic
 var is_collected: bool = false
 
 var _capsule_sprite: Sprite3D = null
-var _halo_ring: MeshInstance3D = null
+var _sparkle_sprites: Array[Sprite3D] = []
 var _beacon_light: OmniLight3D = null
 var _toast_layer: CanvasLayer = null
 var _t: float = 0.0
@@ -46,10 +46,15 @@ func _process(delta: float) -> void:
 	_t += delta
 	if not is_collected:
 		if is_instance_valid(_capsule_sprite):
-			_capsule_sprite.position.y = 0.86 + sin(_t * 3.1) * 0.08
-		if is_instance_valid(_halo_ring):
-			_halo_ring.rotation.y += delta * 1.9
-			_halo_ring.position.y = 0.52 + sin(_t * 3.1 + 0.8) * 0.04
+			_capsule_sprite.position.y = 0.68 + sin(_t * 2.8) * 0.05
+		for si in range(_sparkle_sprites.size()):
+			var sp := _sparkle_sprites[si]
+			if is_instance_valid(sp):
+				var ph := _t * 2.8 + float(si) * 2.0
+				sp.position.y = 0.78 + fmod(ph * 0.24, 0.52)
+				sp.modulate.a = clampf(sin(fmod(ph * 0.24, 0.52) / 0.52 * PI) * 0.95, 0.0, 1.0)
+		if is_instance_valid(_beacon_light):
+			_beacon_light.light_energy = 1.75 + sin(_t * 3.4) * 0.24
 
 
 func get_tm_entry() -> Dictionary:
@@ -227,80 +232,85 @@ func show_pickup_toast(
 func _apply_visual_state() -> void:
 	if is_instance_valid(_capsule_sprite):
 		_capsule_sprite.visible = not is_collected
-	if is_instance_valid(_halo_ring):
-		_halo_ring.visible = not is_collected
+	for sp in _sparkle_sprites:
+		if is_instance_valid(sp):
+			sp.visible = not is_collected
 	if is_instance_valid(_beacon_light):
 		_beacon_light.light_energy = 0.25 if is_collected else 1.85
 
 
 func _build_visuals() -> void:
+	## Pure HD-2D 48x48 pixel-art Floating Holo-TM Disc & Carved Shrine Cradle Sprite3D
+	## with grounded pixel contact shadow & sparkles (ZERO 3D CylinderMesh/TorusMesh geometry!).
 	var entry := get_tm_entry()
 	var mv := MoveDatabase.get_move(str(entry.get("move_id", "")))
 	var elem_col := MoveDatabase.TYPE_COLORS.get(mv.element_type if mv != null else "Normal", Color("#F4A236")) as Color
 
-	var basalt_mat := Pixel3DMaterials.get_material("slate_cracked_tiles", Color("#8490AC"), Vector3(2.0, 1.5, 1.0))
-	var bronze_mat := Pixel3DMaterials.get_material("bronze_riveted_band", Color("#DFB880"), Vector3(2.5, 1.0, 1.0), true)
+	# Grounded HD-2D oval contact shadow under the carved shrine cradle
+	var sh_img := Image.create(24, 16, false, Image.FORMAT_RGBA8)
+	sh_img.fill(Color(0, 0, 0, 0))
+	for y in range(16):
+		for x in range(24):
+			var dx := (float(x) - 11.5) / 10.5
+			var dy := (float(y) - 7.5) / 6.5
+			var d := dx * dx + dy * dy
+			if d <= 0.65:
+				sh_img.set_pixel(x, y, Color(0.04, 0.03, 0.06, 0.54))
+			elif d <= 0.98:
+				sh_img.set_pixel(x, y, Color(0.04, 0.03, 0.06, 0.26))
+	var shadow_sp := Sprite3D.new()
+	shadow_sp.name = "TMCapsuleContactShadow"
+	shadow_sp.texture = ImageTexture.create_from_image(sh_img)
+	shadow_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	shadow_sp.axis = Vector3.AXIS_Y
+	shadow_sp.shaded = false
+	shadow_sp.pixel_size = 0.046
+	shadow_sp.position = Vector3(0.0, 0.025, 0.0)
+	shadow_sp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(shadow_sp)
 
-	# Octagonal Carved-Basalt & Aged-Bronze Relic Pedestal
-	var base := MeshInstance3D.new()
-	base.name = "CapsulePedestalBase"
-	var bm := CylinderMesh.new()
-	bm.top_radius = 0.44
-	bm.bottom_radius = 0.54
-	bm.height = 0.24
-	bm.radial_segments = 8
-	base.mesh = bm
-	base.position = Vector3(0.0, 0.12, 0.0)
-	base.material_override = basalt_mat
-	add_child(base)
-
-	var trim := MeshInstance3D.new()
-	trim.name = "CapsuleBronzeTrim"
-	var tm := CylinderMesh.new()
-	tm.top_radius = 0.47
-	tm.bottom_radius = 0.47
-	tm.height = 0.06
-	tm.radial_segments = 8
-	trim.mesh = tm
-	trim.position = Vector3(0.0, 0.24, 0.0)
-	trim.material_override = bronze_mat
-	add_child(trim)
-
-	# Rotating Glowing Amber/Element Halo Ring
-	_halo_ring = MeshInstance3D.new()
-	_halo_ring.name = "CapsuleGlowRing"
-	var hm := TorusMesh.new()
-	hm.inner_radius = 0.34
-	hm.outer_radius = 0.40
-	hm.rings = 16
-	hm.ring_segments = 8
-	_halo_ring.mesh = hm
-	_halo_ring.position = Vector3(0.0, 0.52, 0.0)
-	var hmat := StandardMaterial3D.new()
-	hmat.albedo_color = Color("#F4A236").lerp(elem_col, 0.35)
-	hmat.emission_enabled = true
-	hmat.emission = Color("#FFAE36").lerp(elem_col, 0.40)
-	hmat.emission_energy_multiplier = 1.9
-	hmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_halo_ring.material_override = hmat
-	add_child(_halo_ring)
-
-	# Crisp TEXTURE_FILTER_NEAREST 32x32 Pixel-Art Amber-and-Bronze Relic Capsule Sprite3D
+	# Crisp TEXTURE_FILTER_NEAREST 48x48 Pixel-Art Holo-TM Disc & Cradle Sprite3D
 	_capsule_sprite = Sprite3D.new()
 	_capsule_sprite.name = "TMCapsulePixelSprite"
-	_capsule_sprite.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_capsule_sprite.set_meta("no_contact_shadow", true)
+	_capsule_sprite.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
 	_capsule_sprite.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
-	_capsule_sprite.pixel_size = 0.028
-	_capsule_sprite.position = Vector3(0.0, 0.86, 0.0)
+	_capsule_sprite.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+	_capsule_sprite.alpha_scissor_threshold = 0.45
+	_capsule_sprite.pixel_size = 0.027
+	_capsule_sprite.position = Vector3(0.0, 0.68, 0.0)
 	_capsule_sprite.shaded = false
+	_capsule_sprite.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 	_capsule_sprite.texture = _load_capsule_texture()
 	add_child(_capsule_sprite)
 
-	# Warm Amber OmniLight3D Relic Beacon
+	# Crisp 4-point HD-2D elemental pixel sparkles rising around the floating TM Disc
+	_sparkle_sprites.clear()
+	var sp_img := Image.create(5, 5, false, Image.FORMAT_RGBA8)
+	sp_img.fill(Color(0, 0, 0, 0))
+	var star_hi := Color("#FFFFFF")
+	var star_mid := elem_col.lerp(Color("#78F4FF"), 0.45)
+	sp_img.set_pixel(2, 2, star_hi)
+	for pt: Vector2i in [Vector2i(1, 2), Vector2i(3, 2), Vector2i(2, 1), Vector2i(2, 3)]:
+		sp_img.set_pixel(pt.x, pt.y, star_mid)
+	var sp_tex := ImageTexture.create_from_image(sp_img)
+	for off: Vector3 in [Vector3(-0.30, 0.85, 0.14), Vector3(0.30, 0.98, 0.12), Vector3(0.0, 1.12, 0.18)]:
+		var mot := Sprite3D.new()
+		mot.texture = sp_tex
+		mot.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		mot.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		mot.shaded = false
+		mot.pixel_size = 0.030
+		mot.position = off
+		mot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(mot)
+		_sparkle_sprites.append(mot)
+
+	# Warm Elemental Amber OmniLight3D Relic Beacon
 	_beacon_light = OmniLight3D.new()
 	_beacon_light.name = "CapsuleAmberBeacon"
-	_beacon_light.position = Vector3(0.0, 0.92, 0.15)
-	_beacon_light.light_color = Color("#FFBA48").lerp(elem_col, 0.25)
+	_beacon_light.position = Vector3(0.0, 0.92, 0.20)
+	_beacon_light.light_color = Color("#FFBA48").lerp(elem_col, 0.35)
 	_beacon_light.light_energy = 1.85
 	_beacon_light.omni_range = 4.6
 	add_child(_beacon_light)

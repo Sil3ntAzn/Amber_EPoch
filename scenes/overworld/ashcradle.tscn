@@ -263,3 +263,17 @@ prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["LAVARIDGE HERB APOTHECARY — Granny Toba's volcanic bitter roots, restorative teas & warm Ashcradle Lava Biscuits!"] }
+
+
+[node name="AshcradleAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(352, 232)
+script = ExtResource("lore")
+npc_id = "tablet_04_worldhearth_forge"
+dialogue_id = "tablet_04_worldhearth_forge"
+npc_name = "AMBER ACCORD TABLET IV"
+prop_style = "lore_tablet"
+speaker_subtitle = "CHRONICLE IV · WORLDHEARTH FORGE"
+lore_tablet_era = "volcanic"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"The Ignition Fossil does not destroy to spite the world—it clears old ash so new forests may rise.\"", "\"Those who siphon Worldhearth's flame for eternity will wake a furnace no cage can hold.\""] }

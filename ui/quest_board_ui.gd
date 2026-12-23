@@ -282,7 +282,8 @@ func refresh_board() -> void:
 
 		var hdr := Label.new()
 		var prefix := "[%s] " % q_town_name if show_all_towns else ""
-		hdr.text = "%s%s  (%s)" % [prefix, str(q.get("title", "")), str(q.get("giver", "Villager"))]
+		var raw_hdr := "%s%s  (%s)" % [prefix, str(q.get("title", "")), str(q.get("giver", "Villager"))]
+		hdr.text = GameState.format_story_text(raw_hdr) if GameState != null else raw_hdr
 		hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hdr.add_theme_font_override("font", title_font)
 		hdr.add_theme_font_size_override("font_size", 7)
@@ -290,7 +291,8 @@ func refresh_board() -> void:
 		info.add_child(hdr)
 
 		var desc := Label.new()
-		desc.text = str(q.get("summary", ""))
+		var raw_sum := str(q.get("summary", ""))
+		desc.text = GameState.format_story_text(raw_sum) if GameState != null else raw_sum
 		desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		desc.add_theme_font_override("font", body_font)
 		desc.add_theme_font_size_override("font_size", 6)
@@ -321,7 +323,8 @@ func refresh_board() -> void:
 
 		if st == "claimed":
 			var lore_lbl := Label.new()
-			lore_lbl.text = "Lore: %s" % str(q.get("lore_note", ""))
+			var raw_lore := "Lore: %s" % str(q.get("lore_note", ""))
+			lore_lbl.text = GameState.format_story_text(raw_lore) if GameState != null else raw_lore
 			lore_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			lore_lbl.add_theme_font_override("font", body_font)
 			lore_lbl.add_theme_font_size_override("font_size", 6)

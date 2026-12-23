@@ -66,7 +66,7 @@ effect_area_size = Vector2(864, 576)
 [node name="Warps" type="Node2D" parent="."]
 
 [node name="TideglassCoveSpawn" type="Marker2D" parent="SpawnMarkers"]
-position = Vector2(424, 356)
+position = Vector2(424, 236)
 
 [node name="FromFrosthearth" type="Marker2D" parent="SpawnMarkers"]
 position = Vector2(76, 296)
@@ -340,3 +340,17 @@ prop_style = "signpost"
 enable_ambient_bark = false
 flag_override_dialogue = {}
 dialogue_by_act = { 1: ["KINDLE PALEO-FAN CLUB — Meet Chairman Orson, share stories of your favorite partners, and test your bond!"] }
+
+
+[node name="TideglassAccordLoreTablet" type="StaticBody2D" parent="YSortEntities"]
+position = Vector2(360, 240)
+script = ExtResource("lore")
+npc_id = "tablet_03_panthalassa_tide"
+dialogue_id = "tablet_03_panthalassa_tide"
+npc_name = "AMBER ACCORD TABLET III"
+prop_style = "lore_tablet"
+speaker_subtitle = "CHRONICLE III · PANTHALASSA TIDE"
+lore_tablet_era = "marine"
+enable_ambient_bark = false
+flag_override_dialogue = {}
+dialogue_by_act = { 1: ["\"Beneath Tideglass's reef sleeps the ocean's memory. When the Amber Grid weakens, sea and storm lose their compass.\"", "\"Do not bind the Leviathan of the trench; walk beside it, and the waters will part.\""] }

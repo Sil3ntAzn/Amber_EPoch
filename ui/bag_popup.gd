@@ -431,10 +431,10 @@ func _build_ui() -> void:
 
 		var pico := TextureRect.new()
 		if str(pm["icon"]) == "orbs":
-			pico.texture = PokeBallDatabase.get_ball_icon("poke_ball", 10, false)
+			pico.texture = HD2DMenuIcons.get_item_preview_icon("poke_ball", "BALLS", p_acc)
 		else:
 			pico.texture = HD2DMenuIcons.get_menu_icon(str(pm["icon"]), p_acc)
-		pico.custom_minimum_size = Vector2(9.0, 9.0)
+		pico.custom_minimum_size = Vector2(11.0, 11.0)
 		pico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		pico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		pico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1473,7 +1473,7 @@ func _rebuild_item_list() -> void:
 
 		var ico := TextureRect.new()
 		ico.texture = HD2DMenuIcons.get_item_preview_icon(str(entry["id"]), str(entry["category"]), entry.get("tint", MesozoicUIStyle.COL_AMBER_GOLD) as Color)
-		ico.custom_minimum_size = Vector2(11.0, 11.0)
+		ico.custom_minimum_size = Vector2(14.0, 14.0)
 		ico.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		ico.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		ico.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -1593,7 +1593,12 @@ func _refresh_selected_preview() -> void:
 
 	if _current_items.is_empty() or selected_item_index < 0 or selected_item_index >= _current_items.size():
 		var pm := POCKET_META[active_pocket]
-		_preview_icon.texture = HD2DMenuIcons.get_menu_icon(str(pm["icon"]), _active_accent)
+		const POCKET_EMPTY_SPRITE_IDS: Array[String] = [
+			"potion", "poke_ball", "amber_sitrus_berry", "amber_relic",
+			"ammonite_coil_fossil", "apex_resonance_key", "fossilized_sap_chunk",
+		]
+		var emp_id: String = POCKET_EMPTY_SPRITE_IDS[active_pocket] if active_pocket < POCKET_EMPTY_SPRITE_IDS.size() else "amber_relic"
+		_preview_icon.texture = HD2DMenuIcons.get_item_preview_icon(emp_id, str(pm["title"]), _active_accent)
 		_preview_name_lbl.text = "EMPTY POCKET"
 		_preview_cat_lbl.text = str(pm["short"])
 		_preview_qty_lbl.text = "OWNED: 0"

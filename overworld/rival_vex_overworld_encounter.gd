@@ -154,6 +154,9 @@ func is_walkup_trigger_active() -> bool:
 		"basalt_departure_battle":
 			if not bool(GameState.get_flag(StoryFlags.HAS_STARTER, false)):
 				return false
+			# Never ambush the player before they rescue Prof. Von Valencius on Route 1!
+			if not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
+				return false
 			# Skip redundant Lv. 5 town ambush if Rival Battle #1 was already fought inside Von Valencius's Lab!
 			if bool(GameState.get_flag(StoryFlags.DEFEATED_VEX_R1, false)) or GameState.is_trainer_defeated("rival_vex_lab_first"):
 				return false
@@ -466,7 +469,7 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "Prof. Von Valencius summoned us to the Lab north of the square for our starter capsules. History only remembers the apex—try not to fossilize before you get there!",
+					"text": "I already checked the Lab, and Prof. Von Valencius isn't even there—his aides say he rushed north onto ROUTE 1! I'll wait at the Lab while you go track him down!",
 				},
 			]
 		"basalt_departure_battle":
@@ -474,12 +477,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "Hold it, %s. Really strutting toward Route 1 with that %s like you already own the Basin?" % [p_name, p_starter],
+					"text": "Hold it, %s. Strutting toward Route 1 with %s like you already own the Basin?" % [p_name, p_starter],
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "Natural selection starts right here at the village gate. Let's see if your rookie pick survives a real apex matchup against my %s!" % vex_name,
+					"text": "My family's old partner vanished when the conduits first cracked. If I'm tracking the Syndicate down, I need a rival worth sharpening against—show me what you've got!",
 				},
 			]
 		"sparkcrag_boulevard_rematch":
@@ -487,12 +490,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "Well, well—took you long enough, %s. I already claimed Warden Taro's Basalt Emblem while you were still digging through Route 1." % p_name,
+					"text": "Took you long enough, %s. I already cleared Warden Taro's ring—and I just caught Syndicate scouts hauling stasis crates into that tower." % p_name,
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "See that black Obsidian Syndicate tower looming over Sparkcrag? This city belongs to Apex Trainers, not latecomers. Show me whether you belong in my era—right here on Grand Boulevard!",
+					"text": "If you're marching into Sparkcrag's storm with me, prove your squad won't crumble when Vespera's enforcers strike!",
 				},
 			]
 		"rimwatch_pre_league":
@@ -500,12 +503,12 @@ func _build_encounter_lines() -> Array[Dictionary]:
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FFB84D"),
-					"text": "There you are, %s. Eight Apex Emblems—and we actually tore down Vespera's Tri-Splicer together. Not bad for a Basalt Haven rookie." % p_name,
+					"text": "Eight Apex Emblems, %s—and we actually broke Vespera's Tri-Core Chimera without losing a single soul. I owe you one." % p_name,
 				},
 				{
 					"speaker": "Rival Vex",
 					"accent": Color("#FF8E3C"),
-					"text": "Past that Accord Gate lies Geyserwind Hall, the four Epoch Councilors, and Grand Warden Aurelius. Before I march up there and claim the Prime Sovereign throne first, let's settle one last pre-League check right here!",
+					"text": "No Syndicate left. No stasis cages. Just you, me, and the road to the Epoch Council—let's see who claims the Prime Sovereign crown first!",
 				},
 			]
 	return []
@@ -557,6 +560,8 @@ func _resolve_player_starter_name() -> String:
 
 func build_battle_context() -> Dictionary:
 	var vex_sp: String = GameState.resolve_rival_counter_starter() if GameState != null else "finnyx"
+	var rname: String = GameState.get_rival_name() if GameState != null else "Vex"
+	var rival_trainer_label: String = "Rival %s" % rname
 	if GameState != null:
 		GameState.rival_starter_id = vex_sp
 		GameState.set_flag("rival_vex_starter", vex_sp, false)
@@ -564,29 +569,34 @@ func build_battle_context() -> Dictionary:
 	if encounter_mode == "rimwatch_pre_league":
 		var evolved_map: Dictionary = { "kindlony": "pyrodon", "finnyx": "tidalyx", "cycylo": "verdalo" }
 		var ace_sp: String = str(evolved_map.get(vex_sp, "tidalyx"))
+		var diff_offset: int = DifficultyManager.get_warden_level_offset()
 		var specs: Array[Dictionary] = [
-			{ "species": "aerodactyl", "level": 62, "item": "focus_sash" },
-			{ "species": "cryodon",    "level": 63, "item": "assault_vest" },
-			{ "species": "fulgurops",  "level": 64, "item": "scope_lens" },
-			{ "species": "spinosurge", "level": 65, "item": "leftovers" },
-			{ "species": ace_sp,       "level": 66, "item": "sitrus_berry" },
+			{ "species": "aerodactyl", "level": 69, "item": "focus_sash" },
+			{ "species": "cryodon",    "level": 70, "item": "assault_vest" },
+			{ "species": "fulgurops",  "level": 71, "item": "scope_lens" },
+			{ "species": "spinosurge", "level": 72, "item": "leftovers" },
+			{ "species": ace_sp,       "level": 74, "item": "sitrus_berry" },
 		]
 		var roster_pre: Array[Dictionary] = []
 		if GameState != null:
-			for sp_cfg in specs:
-				var m: Dictionary = GameState.create_creature(str(sp_cfg["species"]), int(sp_cfg["level"]))
-				m["moves"] = GameState.get_default_moves_for_level(str(sp_cfg["species"]), int(sp_cfg["level"]))
+			for s_idx in range(specs.size()):
+				var sp_cfg: Dictionary = specs[s_idx]
+				var lv: int = clampi(int(sp_cfg["level"]) + diff_offset, 1, GameState.MAX_LEVEL)
+				var m: Dictionary = GameState.create_creature(str(sp_cfg["species"]), lv)
+				m["moves"] = GameState.get_default_moves_for_level(str(sp_cfg["species"]), lv)
 				m["held_item"] = str(sp_cfg["item"])
+				if DifficultyManager.is_hard_mode():
+					DifficultyManager.apply_hard_mode_ev_spread(m, "physical" if s_idx == specs.size() - 1 else "balanced")
 				roster_pre.append(m)
 		return {
 			"mode": "trainer",
 			"trainer_id": TRAINER_ID_RIMWATCH_PRE_LEAGUE,
-			"trainer_name": "Rival Vex",
+			"trainer_name": rival_trainer_label,
 			"boss_id": "rival_vex",
 			"vex_counter_starter": vex_sp,
 			"ai_archetype": "tactical",
 			"party_roster": roster_pre,
-			"prize_money": 5200,
+			"prize_money": 7400,
 			"is_doubles": false,
 			"battle_format": "singles_1v1",
 			"show_spectators": true,
@@ -605,7 +615,7 @@ func build_battle_context() -> Dictionary:
 		return {
 			"mode": "trainer",
 			"trainer_id": TRAINER_ID_SPARKCRAG_REMATCH,
-			"trainer_name": "Rival Vex",
+			"trainer_name": rival_trainer_label,
 			"boss_id": "rival_vex",
 			"vex_counter_starter": vex_sp,
 			"ai_archetype": "tactical",
@@ -630,7 +640,7 @@ func build_battle_context() -> Dictionary:
 	return {
 		"mode": "trainer",
 		"trainer_id": TRAINER_ID_BASALT_DEPARTURE,
-		"trainer_name": "Rival Vex",
+		"trainer_name": rival_trainer_label,
 		"boss_id": "rival_vex",
 		"vex_counter_starter": vex_sp,
 		"ai_archetype": "aggressive",
@@ -757,7 +767,21 @@ func _open_dialogue_ui() -> void:
 	panel.position = Vector2(10.0, 160.0)
 	panel.size = Vector2(364.0, 66.0)
 	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 10.0, 8.0)
+	var main_tex := load(HD2DDialogueBox.MAIN_FRAME_TEX_PATH) as Texture2D
+	if main_tex != null:
+		var main_sb := StyleBoxTexture.new()
+		main_sb.texture = main_tex
+		main_sb.texture_margin_left = 10.0
+		main_sb.texture_margin_top = 10.0
+		main_sb.texture_margin_right = 10.0
+		main_sb.texture_margin_bottom = 10.0
+		main_sb.content_margin_left = 10.0
+		main_sb.content_margin_right = 10.0
+		main_sb.content_margin_top = 8.0
+		main_sb.content_margin_bottom = 8.0
+		panel.add_theme_stylebox_override("panel", main_sb)
+	else:
+		MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 10.0, 8.0)
 	_dlg_layer.add_child(panel)
 
 	var hbox := HBoxContainer.new()
@@ -770,7 +794,21 @@ func _open_dialogue_ui() -> void:
 		p_frame.name = "SpeakerPortraitFrame"
 		p_frame.custom_minimum_size = Vector2(48.0, 48.0)
 		p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		MesozoicUIStyle.apply_carved_basalt_portrait_frame(p_frame, 3.0)
+		var p_frame_tex := load(HD2DDialogueBox.PORTRAIT_FRAME_TEX_PATH) as Texture2D
+		if p_frame_tex != null:
+			var p_sb := StyleBoxTexture.new()
+			p_sb.texture = p_frame_tex
+			p_sb.texture_margin_left = 4.0
+			p_sb.texture_margin_top = 4.0
+			p_sb.texture_margin_right = 4.0
+			p_sb.texture_margin_bottom = 4.0
+			p_sb.content_margin_left = 3.0
+			p_sb.content_margin_right = 3.0
+			p_sb.content_margin_top = 3.0
+			p_sb.content_margin_bottom = 3.0
+			p_frame.add_theme_stylebox_override("panel", p_sb)
+		else:
+			MesozoicUIStyle.apply_carved_basalt_portrait_frame(p_frame, 3.0)
 		hbox.add_child(p_frame)
 		var ptr := TextureRect.new()
 		ptr.texture = p_tex

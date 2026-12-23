@@ -483,6 +483,19 @@ func sync_from_party(index: int = -1) -> void:
 		types.clear()
 		for t in member_types:
 			types.append(str(t))
+	# Phase 5: Paleo-Aspect Attunement grants clean secondary typing in live combat (zero sprite breakage!)
+	var aspect_type := str(member.get("attuned_aspect_type", "")).strip_edges()
+	if not aspect_type.is_empty():
+		var has_t := false
+		for existing_t in types:
+			if str(existing_t).to_lower() == aspect_type.to_lower():
+				has_t = true
+				break
+		if not has_t:
+			if types.size() >= 2:
+				types[1] = aspect_type
+			else:
+				types.append(aspect_type)
 	sync_multitype_from_held_item()
 	is_triple_fused = bool(member.get("is_triple_fused", false))
 	is_unstable_chimera = bool(member.get("is_unstable_chimera", false))

@@ -232,7 +232,8 @@ func _refresh_view() -> void:
 			cv.add_child(top_row)
 
 			var name_l := Label.new()
-			name_l.text = "[%s] %s" % [str(m.get("category", "GUILD")), str(m.get("title", "Mission")).to_upper()]
+			var raw_title := "[%s] %s" % [str(m.get("category", "GUILD")), str(m.get("title", "Mission"))]
+			name_l.text = (GameState.format_story_text(raw_title) if GameState != null else raw_title).to_upper()
 			name_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			_style_lbl(name_l, 7, Color("#FFD26A"))
 			top_row.add_child(name_l)
@@ -245,7 +246,8 @@ func _refresh_view() -> void:
 			top_row.add_child(prog_l)
 
 			var desc_l := Label.new()
-			desc_l.text = "%s   |   Reward: %s" % [str(m.get("description", "")), str(m.get("reward_label", ""))]
+			var raw_desc := "%s   |   Reward: %s" % [str(m.get("description", "")), str(m.get("reward_label", ""))]
+			desc_l.text = GameState.format_story_text(raw_desc) if GameState != null else raw_desc
 			desc_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			_style_lbl(desc_l, 5, Color(0.84, 0.90, 0.96))
 			cv.add_child(desc_l)
@@ -254,7 +256,7 @@ func _refresh_view() -> void:
 			if not hint_txt.is_empty() and active_tab != 2:
 				var hint_l := Label.new()
 				hint_l.name = "MissionHintLabel"
-				hint_l.text = hint_txt
+				hint_l.text = GameState.format_story_text(hint_txt) if GameState != null else hint_txt
 				hint_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				_style_lbl(hint_l, 5, Color("#8CEEFF"))
 				cv.add_child(hint_l)
@@ -325,7 +327,7 @@ func _append_story_and_homage_chronicle_cards() -> void:
 	_style_lbl(shdr, 6, Color("#FFD26A"))
 	svb.add_child(shdr)
 	var sbody := Label.new()
-	sbody.text = "\n".join(story_lines)
+	sbody.text = GameState.format_story_text("\n".join(story_lines)) if GameState != null else "\n".join(story_lines)
 	sbody.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_style_lbl(sbody, 5, Color("#F2EAD3"))
 	svb.add_child(sbody)

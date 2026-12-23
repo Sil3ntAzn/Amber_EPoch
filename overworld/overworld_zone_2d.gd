@@ -1299,20 +1299,22 @@ func _paint_fernhollow_layout() -> void:
 				if not blocked:
 					detail_layer.set_cell(Vector2i(tx, ty), 0, ac)
 
-	# 1. Winding East-West Emerald River across upper-mid town (ty=11..15 meandering!)
+	# 1. Winding East-West Emerald River across upper-mid town (ty=12..15 meandering,
+	#    staying cleanly south of North Bank Promenade ty=9..11 so FernhollowCampfireCabin never overlaps water!)
 	for tx in range(2, map_tiles_w - 2):
 		var bend := 0
 		if tx >= 17 and tx <= 30:
 			bend = 1
-		elif tx >= 38:
-			bend = -1
 		for dy in range(0, 3):
 			var wy := 12 + bend + dy
 			if wy >= 3 and wy <= map_tiles_h - 4:
 				ground_layer.set_cell(Vector2i(tx, wy), 0, ATLAS_TILE_WATER)
 				detail_layer.erase_cell(Vector2i(tx, wy))
 
-	# 2. North Bank Promenade (Ginkgo Lab -> Trial02 Moss Arena -> Campfire Cabin)
+	# 2. North Bank Promenade (Ginkgo Lab -> Trial02 Mirei Arena -> Campfire Cabin) — ensure dry ground under road!
+	for ntx in range(6, 45):
+		for nty in range(9, 12):
+			ground_layer.set_cell(Vector2i(ntx, nty), 0, ATLAS_TILE_GROUND)
 	paint_rect.call(6, 9, 44, 11, ATLAS_TILE_ROAD)
 	paint_rect.call(21, 9, 28, 12, ATLAS_TILE_ROAD)
 	# 3. South Bank Riverfront Promenade (West Route 1 <-> Center Plaza <-> East Caldera Gate)
@@ -2483,9 +2485,13 @@ func _build_map_boundaries() -> void:
 				if tx < map_tiles_w:
 					var cell := Vector2i(tx, ty)
 					var ac := ground_layer.get_cell_atlas_coords(cell)
-					if ac == ATLAS_TILE_CLIFF:
+					var has_walkable_deck := false
+					if is_instance_valid(detail_layer) and detail_layer.get_cell_source_id(cell) != -1:
+						var dac := detail_layer.get_cell_atlas_coords(cell)
+						has_walkable_deck = (dac == ATLAS_TILE_ROAD or dac == ATLAS_TILE_SKYBRIDGE or dac == ATLAS_TILE_CONDUIT or dac == ATLAS_TILE_PATH_STEP)
+					if ac == ATLAS_TILE_CLIFF and not has_walkable_deck:
 						is_cliff = true
-					elif ac == ATLAS_TILE_WATER:
+					elif ac == ATLAS_TILE_WATER and not has_walkable_deck:
 						var tile_center := Vector2((float(tx) + 0.5) * float(TILE_SIZE), (float(ty) + 0.5) * float(TILE_SIZE))
 						var in_skim := false
 						for sr in skim_rects:
@@ -3398,137 +3404,36 @@ func _consume_pending_post_battle_dialogue() -> void:
 
 	if is_instance_valid(player):
 		player.set_movement_locked(true)
+		if cid == "route1_birch_rescue_post_battle":
+			player.set_facing(Vector2.UP)
 
 	var speaker: String = str(pending.get("speaker", "Rival Vex"))
 	var portrait_id: String = str(pending.get("portrait_id", "vex"))
-	var border_col: Color = pending.get("accent_color", Color(0.784, 0.608, 0.294)) as Color
 	var jingle_id: String = str(pending.get("jingle", "")).strip_edges()
+	var transition_scene: String = str(pending.get("post_dialogue_transition_scene", "")).strip_edges()
+	var transition_spawn: String = str(pending.get("post_dialogue_transition_spawn", "")).strip_edges()
 	if not jingle_id.is_empty() and AudioManager != null:
 		AudioManager.play_jingle(jingle_id)
 
-	var dlg_layer := CanvasLayer.new()
-	dlg_layer.name = "PostBattleDialogueLayer"
-	dlg_layer.layer = 74
-	add_child(dlg_layer)
-	MesozoicUIStyle.register_active_dialogue(dlg_layer)
-
-	var panel := PanelContainer.new()
-	panel.position = Vector2(10.0, 166.0)
-	panel.size = Vector2(364.0, 64.0)
-	panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	MesozoicUIStyle.apply_carved_basalt_dialogue_frame(panel, 9.0, 7.0)
-	dlg_layer.add_child(panel)
-
-	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 7)
-	panel.add_child(hbox)
-
-	var p_tex := BW2CharacterSprite.load_portrait(portrait_id)
-	if p_tex != null:
-		var p_frame := PanelContainer.new()
-		p_frame.custom_minimum_size = Vector2(46.0, 46.0)
-		p_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		MesozoicUIStyle.apply_carved_basalt_portrait_frame(p_frame, 3.0)
-		hbox.add_child(p_frame)
-		var p_rect := TextureRect.new()
-		p_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		p_rect.custom_minimum_size = Vector2(40.0, 40.0)
-		p_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		p_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		p_rect.texture = p_tex
-		p_frame.add_child(p_rect)
-
-	var vbox := VBoxContainer.new()
-	vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vbox.add_theme_constant_override("separation", 2)
-	hbox.add_child(vbox)
-
-	var sp_lbl := Label.new()
-	sp_lbl.text = speaker.to_upper()
-	sp_lbl.add_theme_font_size_override("font_size", 8)
-	sp_lbl.add_theme_color_override("font_color", Color("#FFE28A"))
-	if pixel_font != null:
-		sp_lbl.add_theme_font_override("font", pixel_font)
-	vbox.add_child(sp_lbl)
-
-	var txt_lbl := Label.new()
-	txt_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	txt_lbl.add_theme_font_size_override("font_size", 7)
-	txt_lbl.add_theme_color_override("font_color", Color("#F2EAD3"))
-	if pixel_font != null:
-		txt_lbl.add_theme_font_override("font", pixel_font)
-	vbox.add_child(txt_lbl)
-
-	var chev_lbl: Control = MesozoicUIStyle.attach_pulsing_continue_caret(panel, pixel_font, "[E]", 7)
-	chev_lbl.visible = false
-
-	const ADVANCE_DEBOUNCE_SEC := 0.12
-	var cps: float = TrainerSettings.get_typewriter_cps() if TrainerSettings != null else 38.0
-	var instant_mode: bool = TrainerSettings != null and TrainerSettings.is_instant_text_active()
-	for line_txt in lines:
-		if not is_inside_tree() or get_tree() == null:
-			break
-		txt_lbl.text = line_txt
-		var typing: bool = (not instant_mode) and cps > 0.0 and cps < 500.0 and line_txt.length() > 0
-		var advance_debounce: float = 0.0 if typing else ADVANCE_DEBOUNCE_SEC
-		var shown: float = 0.0
-		txt_lbl.visible_characters = 0 if typing else -1
-		chev_lbl.visible = not typing
-		var bob_t: float = 0.0
-		var prev_pressed: bool = true # require fresh press after opening
-		if AudioManager != null and typing:
-			AudioManager.play_dialogue_bleep(1.0, "dialogue_blip", -8.0)
-		while is_inside_tree():
-			await get_tree().process_frame
-			var dt := maxf(0.001, get_process_delta_time())
-			advance_debounce = maxf(0.0, advance_debounce - dt)
-			if typing:
-				var ff_mult: float = TrainerSettings.get_dialogue_fast_forward_mult() if TrainerSettings != null else 1.0
-				shown += dt * cps * ff_mult
-				if int(shown) >= line_txt.length():
-					typing = false
-					txt_lbl.visible_characters = -1
-					chev_lbl.visible = true
-					advance_debounce = ADVANCE_DEBOUNCE_SEC
-					if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
-						AudioManager.stop_dialogue_bleeps()
-				else:
-					txt_lbl.visible_characters = int(shown)
-			else:
-				bob_t += dt
-				chev_lbl.modulate.a = 0.72 + 0.28 * sin(bob_t * 5.2)
-			var cur_pressed: bool = (
-				Input.is_key_pressed(KEY_E)
-				or Input.is_key_pressed(KEY_ENTER)
-				or Input.is_key_pressed(KEY_KP_ENTER)
-				or Input.is_key_pressed(KEY_SPACE)
-				or Input.is_key_pressed(KEY_Z)
-				or Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
-				or Input.is_action_pressed("ui_accept")
-				or (InputMap.has_action("interact") and Input.is_action_pressed("interact"))
-				or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
-			)
-			var just_pressed: bool = cur_pressed and not prev_pressed
-			prev_pressed = cur_pressed
-			if just_pressed:
-				if typing:
-					typing = false
-					txt_lbl.visible_characters = -1
-					chev_lbl.visible = true
-					advance_debounce = ADVANCE_DEBOUNCE_SEC
-					if AudioManager != null and AudioManager.has_method("stop_dialogue_bleeps"):
-						AudioManager.stop_dialogue_bleeps()
-				elif advance_debounce <= 0.0:
-					if AudioManager != null:
-						AudioManager.play_sfx("ui_confirm", 0.0, -4.0, "SFX_UI")
-					break
-
-	if is_instance_valid(dlg_layer):
-		dlg_layer.queue_free()
-	if is_instance_valid(player):
-		player.set_movement_locked(false)
-	_try_trigger_postgame_side_story_radio()
+	var hd_dlg := HD2DDialogueBox.instantiate_in(self, pixel_font)
+	hd_dlg.layer = 74
+	hd_dlg.open_dialogue(speaker, lines, func() -> void:
+		if is_instance_valid(hd_dlg):
+			hd_dlg.queue_free()
+		if not transition_scene.is_empty() and GameState != null and is_inside_tree():
+			if transition_scene.contains("valencius_lab"):
+				GameState.set_last_building_exit(
+					"res://scenes/overworld/basalt_haven.tscn",
+					Vector2(352.0, 240.0),
+					Vector2.DOWN,
+					"basalt_valencius_lab"
+				)
+			GameState.transition_to_scene(transition_scene, transition_spawn, 0.28)
+			return
+		if is_instance_valid(player):
+			player.set_movement_locked(false)
+		_try_trigger_postgame_side_story_radio()
+	, null, portrait_id, null, null)
 
 
 func _try_trigger_postgame_side_story_radio() -> void:

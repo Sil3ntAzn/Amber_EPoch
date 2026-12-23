@@ -134,7 +134,7 @@ hologram_icon = "med"
 [node name="VerdantHiddenGrotto" type="Area2D" parent="YSortEntities"]
 position = Vector2(112, 240)
 script = ExtResource("grotto")
-grotto_id = "grotto_jurassic_canopy"
+grotto_id = "grotto_fusion_verdant_hollow"
 entrance_style = "fern_arch"
 fallback_overworld_scene = "res://scenes/overworld/fusion_verdant_hollow.tscn"
 

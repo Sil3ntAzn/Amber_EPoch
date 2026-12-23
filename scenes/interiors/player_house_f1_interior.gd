@@ -410,9 +410,14 @@ func _on_talk_to_mom() -> void:
 				"All healed up and energized! Good luck with the Apex Trials!",
 			]), Callable(), "mom")
 	else:
-		_show_dialogue("MOM", PackedStringArray([
-			"Professor Von Valencius's Lab is just north of our house in Basalt Haven. Go claim your first partner!",
-		]), Callable(), "mom")
+		if GameState != null and bool(GameState.get_flag(StoryFlags.ACT1_PROF_ROUTE1_HELP_REQUESTED, false)):
+			_show_dialogue("MOM", PackedStringArray([
+				"Oh my—Prof. Von Valencius is cornered by a wild Velorix on Route 1?! Hurry to his Lab just north of the plaza, pick a partner, and go help him!",
+			]), Callable(), "mom")
+		else:
+			_show_dialogue("MOM", PackedStringArray([
+				"Prof. Von Valencius headed out toward Route 1 north of Basalt Haven to check those tremors. Go find him and make sure he's alright!",
+			]), Callable(), "mom")
 
 
 func _show_dialogue(speaker: String, lines: PackedStringArray, on_done: Callable = Callable(), portrait_id: String = "") -> void:

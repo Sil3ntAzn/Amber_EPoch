@@ -232,6 +232,8 @@ func build_exterior() -> void:
 
 	# Rooftop Atmospheric Sensor Mast & Rotating Weather Vane (west roof ridge)
 	_build_rooftop_weather_vane(bronze_mat)
+	# Iconic Pokémon Research Lab Copper-Amber Observatory Cupola Dome crowning the central ridge!
+	_build_observatory_cupola(bronze_mat, slate_trim_mat)
 
 	# ==========================================================================
 	# 3. Glowing Amber Conduits & Grounded Amber-Core Relay Box
@@ -376,6 +378,85 @@ func _build_rooftop_weather_vane(bronze_mat: StandardMaterial3D) -> void:
 		_anemometer_spinner.add_child(arm)
 		HD2DEnvironment.add_box(arm, Vector3(0.32, 0.03, 0.03), Vector3(0.16, 0.0, 0.0), bronze_mat, false)
 		HD2DEnvironment.add_box(arm, Vector3(0.09, 0.10, 0.09), Vector3(0.32, 0.0, 0.0), bronze_mat, true)
+
+
+func _build_observatory_cupola(bronze_mat: StandardMaterial3D, slate_trim_mat: StandardMaterial3D) -> void:
+	## Sculpted Pokémon Research Lab Copper-Amber Observatory Dome & Skylight Ribs crowning the ridge!
+	var cup := Node3D.new()
+	cup.name = "LabObservatoryCupola"
+	cup.position = Vector3(0.0, 4.56, -0.04)
+	add_child(cup)
+
+	var drum := MeshInstance3D.new()
+	var dcyl := CylinderMesh.new()
+	dcyl.top_radius = 1.02
+	dcyl.bottom_radius = 1.08
+	dcyl.height = 0.42
+	dcyl.radial_segments = 14
+	drum.mesh = dcyl
+	drum.position = Vector3(0.0, 0.16, 0.0)
+	drum.material_override = slate_trim_mat
+	drum.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	cup.add_child(drum)
+
+	var ring := MeshInstance3D.new()
+	var rcyl := CylinderMesh.new()
+	rcyl.top_radius = 1.12
+	rcyl.bottom_radius = 1.12
+	rcyl.height = 0.12
+	rcyl.radial_segments = 14
+	ring.mesh = rcyl
+	ring.position = Vector3(0.0, 0.38, 0.0)
+	ring.material_override = bronze_mat
+	cup.add_child(ring)
+
+	var dome_mat := StandardMaterial3D.new()
+	dome_mat.albedo_color = Color(0.95, 0.72, 0.34, 0.88)
+	dome_mat.emission_enabled = true
+	dome_mat.emission = Color("#FFB848")
+	dome_mat.emission_energy_multiplier = 0.72
+	dome_mat.roughness = 0.32
+	dome_mat.metallic = 0.16
+	dome_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+	if is_instance_valid(dusk_lights):
+		dusk_lights.register_emissive_material(dome_mat, 0.65, 1.50)
+
+	var dome := MeshInstance3D.new()
+	var dsph := SphereMesh.new()
+	dsph.radius = 0.96
+	dsph.height = 1.16
+	dsph.radial_segments = 14
+	dsph.rings = 8
+	dsph.is_hemisphere = true
+	dome.mesh = dsph
+	dome.position = Vector3(0.0, 0.42, 0.0)
+	dome.material_override = dome_mat
+	cup.add_child(dome)
+
+	# 4 Hammered-bronze meridional skylight ribs + apex spire finial
+	for ri in range(4):
+		var rang := float(ri) * 45.0
+		HD2DEnvironment.add_box(cup, Vector3(1.98, 0.09, 0.09), Vector3(0.0, 0.56, 0.0), bronze_mat, false, Vector3(0.0, rang, 0.0))
+	var finial := MeshInstance3D.new()
+	var fcyl := CylinderMesh.new()
+	fcyl.top_radius = 0.04
+	fcyl.bottom_radius = 0.20
+	fcyl.height = 0.48
+	fcyl.radial_segments = 8
+	finial.mesh = fcyl
+	finial.position = Vector3(0.0, 1.18, 0.0)
+	finial.material_override = bronze_mat
+	cup.add_child(finial)
+	var orb := MeshInstance3D.new()
+	var osph := SphereMesh.new()
+	osph.radius = 0.11
+	osph.height = 0.22
+	osph.radial_segments = 8
+	osph.rings = 6
+	orb.mesh = osph
+	orb.position = Vector3(0.0, 1.46, 0.0)
+	orb.material_override = amber_conduit_mat
+	cup.add_child(orb)
 
 
 func _build_amber_conduits_and_relay_box(basalt_mat: StandardMaterial3D, bronze_mat: StandardMaterial3D) -> void:

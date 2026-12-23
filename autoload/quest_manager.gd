@@ -811,9 +811,10 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	spark.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	hdr.add_child(spark)
 
+	var disp_title := GameState.format_story_text(title_text) if GameState != null else title_text
 	var title_lbl := Label.new()
 	title_lbl.name = "QuestToastTitle"
-	title_lbl.text = title_text.to_upper()
+	title_lbl.text = disp_title.to_upper()
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	title_lbl.clip_text = true
 	title_lbl.add_theme_font_override("font", fnt)
@@ -839,9 +840,10 @@ func show_quest_toast(title_text: String, objective_text: String, badge_text: St
 	b_lbl.add_theme_color_override("font_color", Color("#72F6FF") if is_complete else Color("#F4A236"))
 	pill.add_child(b_lbl)
 
+	var disp_obj := GameState.format_story_text(objective_text) if GameState != null else objective_text
 	var body_lbl := Label.new()
 	body_lbl.name = "QuestToastObjective"
-	body_lbl.text = objective_text
+	body_lbl.text = disp_obj
 	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	body_lbl.max_lines_visible = 2
 	body_lbl.add_theme_font_override("font", fnt)

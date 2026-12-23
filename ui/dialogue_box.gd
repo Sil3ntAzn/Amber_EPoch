@@ -28,11 +28,84 @@ const SPEAKER_PORTRAIT_ALIASES: Dictionary = {
 	"aurora": "res://assets/portraits/aurora.png",
 	"vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
 	"rival vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
+	"champion vex": "res://assets/characters/bw2/portraits/vex_portrait.png",
 	"valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"professor": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"prof. von valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"professor von valencius": "res://assets/characters/bw2/portraits/valencius_portrait.png",
 	"sera": "res://assets/characters/bw2/portraits/sera_portrait.png",
+	"admin sera": "res://assets/characters/bw2/portraits/sera_portrait.png",
+	"taro": "res://assets/characters/bw2/portraits/taro_portrait.png",
+	"warden taro": "res://assets/characters/bw2/portraits/taro_portrait.png",
+	"warden_taro": "res://assets/characters/bw2/portraits/taro_portrait.png",
+	"mirei": "res://assets/portraits/mika.png",
+	"warden mirei": "res://assets/portraits/mika.png",
+	"warden_mirei": "res://assets/portraits/mika.png",
+	"garrick": "res://assets/portraits/bram.png",
+	"warden garrick": "res://assets/portraits/bram.png",
+	"warden_garrick": "res://assets/portraits/bram.png",
+	"soren": "res://assets/portraits/ezra.png",
+	"warden soren": "res://assets/portraits/ezra.png",
+	"warden_soren": "res://assets/portraits/ezra.png",
+	"yara": "res://assets/portraits/juno.png",
+	"warden yara": "res://assets/portraits/juno.png",
+	"warden_yara": "res://assets/portraits/juno.png",
+	"cael": "res://assets/portraits/lys.png",
+	"warden cael": "res://assets/portraits/lys.png",
+	"warden_cael": "res://assets/portraits/lys.png",
+	"orin": "res://assets/portraits/rowan.png",
+	"warden orin": "res://assets/portraits/rowan.png",
+	"warden_orin": "res://assets/portraits/rowan.png",
+	"archivist orin": "res://assets/characters/bw2/portraits/archetypes/campfire_lorekeeper_neutral.png",
+	"draka": "res://assets/portraits/odessa.png",
+	"warden draka": "res://assets/portraits/odessa.png",
+	"warden_draka": "res://assets/portraits/odessa.png",
+	"aurelius": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+	"grand warden aurelius": "res://assets/characters/bw2/portraits/aurelius_portrait.png",
+	"vespera": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"director vespera": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"supreme director vespera": "res://assets/characters/bw2/portraits/vespera_portrait.png",
+	"kael": "res://assets/portraits/hale.png",
+	"director kael": "res://assets/portraits/hale.png",
+	"regional director kael": "res://assets/portraits/hale.png",
+	"korr": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"admin korr": "res://assets/characters/bw2/portraits/korr_portrait.png",
+	"petra": "res://assets/portraits/vesper.png",
+	"admin petra": "res://assets/portraits/vesper.png",
+	"voss": "res://assets/portraits/rook.png",
+	"admin voss": "res://assets/portraits/rook.png",
+	"itzel": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png",
+	"sun-chronicler itzel": "res://assets/characters/bw2/portraits/sun_chronicler_itzel_portrait.png",
+	"volo": "res://assets/characters/bw2/portraits/volo_portrait.png",
+	"alder": "res://assets/characters/bw2/portraits/alder_portrait.png",
+	"ginkgo": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+	"prof. ginkgo": "res://assets/characters/bw2/portraits/relic_appraiser_portrait.png",
+	"mika": "res://assets/portraits/mika.png",
+	"bram": "res://assets/portraits/bram.png",
+}
+
+const SPEAKER_ROLE_MAP: Dictionary = {
+	"vex": { "role": "BASIN CHALLENGER", "col": Color("#FFB858"), "pitch": 1.05 },
+	"rival": { "role": "BASIN CHALLENGER", "col": Color("#FFB858"), "pitch": 1.05 },
+	"champion": { "role": "PRIME SOVEREIGN", "col": Color("#FFE668"), "pitch": 1.02 },
+	"valencius": { "role": "PALEO-RESEARCHER", "col": Color("#8CEEFF"), "pitch": 0.86 },
+	"professor": { "role": "PALEO-RESEARCHER", "col": Color("#8CEEFF"), "pitch": 0.86 },
+	"mom": { "role": "BASALT HAVEN", "col": Color("#FFC488"), "pitch": 1.10 },
+	"wren": { "role": "BASALT HAVEN", "col": Color("#FFC488"), "pitch": 1.10 },
+	"warden": { "role": "APEX TRIAL WARDEN", "col": Color("#FF9E58"), "pitch": 0.90 },
+	"councilor": { "role": "EPOCH COUNCIL", "col": Color("#D8A6FF"), "pitch": 0.92 },
+	"vespera": { "role": "SYNDICATE SUPREME DIRECTOR", "col": Color("#E07CFF"), "pitch": 0.90 },
+	"kael": { "role": "CALDERA RIFT DIRECTOR", "col": Color("#E07CFF"), "pitch": 0.88 },
+	"petra": { "role": "SYNDICATE EXCAVATION", "col": Color("#F4A236"), "pitch": 0.96 },
+	"voss": { "role": "SYNDICATE STORM-GRID", "col": Color("#63E2FF"), "pitch": 0.90 },
+	"korr": { "role": "SYNDICATE STRIKE LEAD", "col": Color("#FF8852"), "pitch": 0.86 },
+	"sera": { "role": "SYNDICATE GENETICIST", "col": Color("#63E2FF"), "pitch": 1.02 },
+	"syndicate": { "role": "OBSIDIAN SYNDICATE", "col": Color("#E07CFF"), "pitch": 0.94 },
+	"tablet": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
+	"chronicle": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
+	"stele": { "role": "ANCIENT ACCORD LORE", "col": Color("#FFD274"), "pitch": 0.78 },
+	"sign": { "role": "FIELD MARKER", "col": Color("#B8D4E8"), "pitch": 0.96 },
+	"plaque": { "role": "FIELD PLAQUE", "col": Color("#B8D4E8"), "pitch": 0.96 },
 }
 
 @export var pixel_font: Font
@@ -69,6 +142,7 @@ var _locked_player: OverworldPlayer = null
 var _hidden_hud_layers: Array[CanvasLayer] = []
 var _anim_t: float = 0.0
 var _registered_active: bool = false
+var _voice_pitch: float = 1.0
 
 
 func _ready() -> void:
@@ -192,13 +266,22 @@ func open_dialogue(
 
 	_register_active()
 
-	# Speaker Nameplate badge (resolve portrait BEFORE formatting speaker so renamed rival keeps vex_portrait!)
+	# Speaker Nameplate badge + Role Subtitle Pill + Voice Pitch tuning!
 	var spk_raw := speaker.strip_edges()
 	var spk_clean := GameState.format_story_text(spk_raw) if GameState != null else spk_raw
-	if is_instance_valid(_subtitle_label):
-		_subtitle_label.visible = false
+	var role_meta := _resolve_speaker_role_meta(spk_raw, portrait_id)
+	_voice_pitch = float(role_meta.get("pitch", 1.0))
+	_ensure_legendary_header_nodes()
 	if is_instance_valid(_shiny_tag_label):
 		_shiny_tag_label.visible = false
+	if is_instance_valid(_subtitle_label):
+		var role_txt := str(role_meta.get("role", "")).strip_edges()
+		if not role_txt.is_empty():
+			_subtitle_label.text = "· " + role_txt
+			_subtitle_label.add_theme_color_override("font_color", role_meta.get("col", Color("#8CEEFF")) as Color)
+			_subtitle_label.visible = true
+		else:
+			_subtitle_label.visible = false
 	if is_instance_valid(nameplate_panel) and is_instance_valid(speaker_label):
 		if spk_clean.is_empty():
 			nameplate_panel.visible = false
@@ -217,8 +300,7 @@ func open_dialogue(
 			portrait_rect.texture = null
 			portrait_holder.visible = false
 
-	if is_instance_valid(advance_label):
-		advance_label.text = advance_prompt_text
+	_update_advance_prompt_label()
 	_begin_line_reveal(_lines[0])
 
 	visible = true
@@ -317,6 +399,7 @@ func _ensure_legendary_header_nodes() -> void:
 		_subtitle_label = Label.new()
 		_subtitle_label.name = "SubtitleLabel"
 		_subtitle_label.visible = false
+		_subtitle_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_style_label(_subtitle_label, fnt, 6, Color("#8CEEFF"))
 		_header_hbox.add_child(_subtitle_label)
 
@@ -324,6 +407,7 @@ func _ensure_legendary_header_nodes() -> void:
 		_shiny_tag_label = Label.new()
 		_shiny_tag_label.name = "ShinyTagLabel"
 		_shiny_tag_label.visible = false
+		_shiny_tag_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		_style_label(_shiny_tag_label, fnt, 6, Color("#FFE658"))
 		_header_hbox.add_child(_shiny_tag_label)
 
@@ -379,8 +463,32 @@ func advance_line() -> void:
 		close_dialogue(true)
 	else:
 		BattleSFX.play_cue("select", self)
+		_update_advance_prompt_label()
 		_begin_line_reveal(_lines[_line_idx])
 		line_advanced.emit(_line_idx, _lines.size())
+
+
+func _update_advance_prompt_label() -> void:
+	if not is_instance_valid(advance_label):
+		return
+	if _lines.size() > 1:
+		advance_label.text = "[%d/%d]  %s" % [_line_idx + 1, _lines.size(), advance_prompt_text]
+	else:
+		advance_label.text = advance_prompt_text
+
+
+func _resolve_speaker_role_meta(speaker_raw: String, explicit_id: String) -> Dictionary:
+	var probe := ("%s %s" % [speaker_raw, explicit_id]).strip_edges().to_lower()
+	if GameState != null:
+		var rlow := GameState.get_rival_name().strip_edges().to_lower()
+		if not rlow.is_empty() and (probe.contains(rlow) or probe.contains("vex")):
+			if probe.contains("champion"):
+				return { "role": "CHAMPION · RIVAL", "col": Color("#FFE668"), "pitch": 1.04 }
+			return SPEAKER_ROLE_MAP["vex"]
+	for kw in SPEAKER_ROLE_MAP.keys():
+		if probe.contains(str(kw)):
+			return SPEAKER_ROLE_MAP[kw] as Dictionary
+	return {}
 
 
 func _process(delta: float) -> void:
@@ -406,7 +514,7 @@ func _process(delta: float) -> void:
 				_last_blip_char = cur_i
 				var ch_s := body_label.text.substr(maxi(0, cur_i - 1), 1)
 				if not ch_s.strip_edges().is_empty():
-					AudioManager.play_dialogue_bleep(1.0, "dialogue_blip", -9.0)
+					AudioManager.play_dialogue_bleep(_voice_pitch, "dialogue_blip", -9.0)
 	elif is_instance_valid(advance_label) and advance_label.visible:
 		# Crisp golden pulse + subtle stepped triangle indicator motion
 		advance_label.modulate.a = 0.68 + 0.32 * (0.5 + 0.5 * sin(_anim_t * 6.8))

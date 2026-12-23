@@ -246,7 +246,15 @@ var _victory_title_label: Label = null
 var _victory_rewards_label: Label = null
 var _victory_portrait_rect: TextureRect = null
 var _victory_label: Label
+var _victory_telemetry_bar: PanelContainer = null
+var _victory_telemetry_label: Label = null
+var _victory_mvp_label: Label = null
 var _victory_continue_btn: Button = null
+var match_telemetry: Dictionary = {}
+var _player_hp_trail_tween: Tween = null
+var _enemy_hp_trail_tween: Tween = null
+var _last_player_hp_target: int = -1
+var _last_enemy_hp_target: int = -1
 const VICTORY_CELEBRATION_BEAT_SEC: float = 1.65
 const VICTORY_CONTINUE_LOCK_SEC: float = 0.85
 const CATCH_CONTINUE_LOCK_SEC: float = 0.90
@@ -520,6 +528,8 @@ func _ready() -> void:
 	pb_engine.perfect_guard_triggered.connect(_on_pb_perfect_guard)
 	pb_engine.guard_break_triggered.connect(_on_pb_guard_break)
 	pb_engine.whiff_counter_hit_triggered.connect(_on_pb_whiff_counter_hit)
+	pb_engine.heavy_telegraph_started.connect(_on_pb_heavy_telegraph_started)
+	pb_engine.tag_in_momentum_triggered.connect(_on_pb_tag_in_momentum)
 	pb_engine.ai_tactical_swap_requested.connect(_on_pb_ai_tactical_swap_requested)
 	pb_engine.sudden_death_started.connect(_on_pb_sudden_death_started)
 	pb_engine.sudden_death_hazard_pulse.connect(_on_pb_sudden_death_hazard_pulse)
@@ -1030,17 +1040,39 @@ func _process(delta: float) -> void:
 		enemy_animator.set_status(ArenaBattler.status_to_string(enemy_battler.status))
 		enemy_animator.visible = enemy_battler.hp > 0 or is_enemy_stunned_for_catch or enemy_animator.is_fainted
 
-	# Smooth warm-white HP lag trails
+	# Snappy TRANS_CUBIC eased warm-white HP lag trails (instant snap upward on heal, cubic ease-out drain on damage!)
 	if player_battler != null:
-		if float(player_battler.hp) < _player_hp_trail:
-			_player_hp_trail = move_toward(_player_hp_trail, float(player_battler.hp), maxf(24.0, float(player_battler.max_hp) * 1.1) * delta)
-		else:
-			_player_hp_trail = float(player_battler.hp)
+		var p_hp_i := player_battler.hp
+		if _last_player_hp_target != p_hp_i:
+			_last_player_hp_target = p_hp_i
+			if float(p_hp_i) < _player_hp_trail:
+				if is_instance_valid(_player_hp_trail_tween):
+					_player_hp_trail_tween.kill()
+				if is_inside_tree():
+					_player_hp_trail_tween = create_tween()
+					_player_hp_trail_tween.tween_property(self, "_player_hp_trail", float(p_hp_i), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			else:
+				if is_instance_valid(_player_hp_trail_tween):
+					_player_hp_trail_tween.kill()
+				_player_hp_trail = float(p_hp_i)
+		elif not is_instance_valid(_player_hp_trail_tween) or not _player_hp_trail_tween.is_running():
+			_player_hp_trail = float(p_hp_i)
 	if enemy_battler != null:
-		if float(enemy_battler.hp) < _enemy_hp_trail:
-			_enemy_hp_trail = move_toward(_enemy_hp_trail, float(enemy_battler.hp), maxf(24.0, float(enemy_battler.max_hp) * 1.1) * delta)
-		else:
-			_enemy_hp_trail = float(enemy_battler.hp)
+		var e_hp_i := enemy_battler.hp
+		if _last_enemy_hp_target != e_hp_i:
+			_last_enemy_hp_target = e_hp_i
+			if float(e_hp_i) < _enemy_hp_trail:
+				if is_instance_valid(_enemy_hp_trail_tween):
+					_enemy_hp_trail_tween.kill()
+				if is_inside_tree():
+					_enemy_hp_trail_tween = create_tween()
+					_enemy_hp_trail_tween.tween_property(self, "_enemy_hp_trail", float(e_hp_i), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			else:
+				if is_instance_valid(_enemy_hp_trail_tween):
+					_enemy_hp_trail_tween.kill()
+				_enemy_hp_trail = float(e_hp_i)
+		elif not is_instance_valid(_enemy_hp_trail_tween) or not _enemy_hp_trail_tween.is_running():
+			_enemy_hp_trail = float(e_hp_i)
 
 	if _switch_pause_timer > 0.0:
 		_switch_pause_timer = maxf(0.0, _switch_pause_timer - unscaled_dt)
@@ -1592,6 +1624,11 @@ func _on_pb_move_launched(is_player: bool, move_data: MoveVFXData, attack_kind: 
 			atk_anim.play_physical_attack(atk_anim.global_position + Vector2(atk_anim.facing_sign * 42.0, 0.0))
 		else:
 			atk_anim.play_special_attack(rim_col)
+	if is_instance_valid(pb_engine):
+		var atk_f := pb_engine.get_focused_player_fighter() if is_player else pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(atk_f):
+			var is_heavy_launch := move_data != null and (move_data.power >= 85 or attack_kind in ["beam", "spread"])
+			atk_f.trigger_attack_snap_tween(is_heavy_launch)
 	if is_instance_valid(hd2d_stage) and move_data != null:
 		# Elemental speed-afterimage trail on priority dashes & explosive melee lunges!
 		if (attack_kind == "lunge" and (move_data.priority > 0 or move_data.dash_telegraph_sec > 0.0 or move_data.power >= 90)) and is_instance_valid(pb_engine):
@@ -1653,12 +1690,13 @@ func _spawn_floating_popup(world_xz: Vector2, text: String, col: Color, font_sz:
 
 	if style == "effectiveness":
 		# Clamp away from Boss HP / Toast band (y >= 64) and bottom dock (y <= 174),
-		# and stagger vertically by >= 8.5 logical px (~25.5 display px at 3x) per simultaneous callout!
+		# also stay clear below the top-right carved-bronze Warden / Superboss portrait card (y >= 95)!
+		var min_eff_y := 95.0 if (is_superboss_ace_toast_visible() and pos.x >= 166.0) else 64.0
 		pos.x = clampf(pos.x, 60.0, 322.0)
-		pos.y = clampf(pos.y, 64.0, 166.0)
+		pos.y = clampf(pos.y, min_eff_y, 166.0)
 		# Keep effectiveness callouts clear of the [Q] LOCK reticle over the locked Kaiju head
 		if reticle_sp.x > 0.0 and absf(pos.x - reticle_sp.x) < 42.0 and absf(pos.y - reticle_sp.y) < 16.0:
-			pos.y = clampf(reticle_sp.y - 20.0, 64.0, 166.0)
+			pos.y = clampf(reticle_sp.y - 20.0, min_eff_y, 166.0)
 		for _step in range(8):
 			var conflict := false
 			for ex in _floating_popups:
@@ -1672,7 +1710,7 @@ func _spawn_floating_popup(world_xz: Vector2, text: String, col: Color, font_sz:
 				break
 			pos.y += EFFECTIVENESS_STAGGER_Y_LOGICAL
 			if pos.y > 170.0:
-				pos.y = 64.0 + float(_step) * EFFECTIVENESS_STAGGER_Y_LOGICAL
+				pos.y = min_eff_y + float(_step) * EFFECTIVENESS_STAGGER_Y_LOGICAL
 	else:
 		# Clean deterministic spatial separation for multi-part damage numbers (clear of each other & [Q] LOCK reticle!)
 		var jitter := Vector2(randf_range(-5.0, 5.0), randf_range(-2.0, 2.0))
@@ -1776,7 +1814,7 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 
 			# Single unified hitstop path lives in _on_pb_fighter_attack_landed -> CombatJuice (zero duplicate timers!)
 			if is_crit or eff >= 2.0 or is_sig_mv:
-				hd2d_stage.add_impact_zoom(0.48 if is_crit else 0.36)
+				hd2d_stage.trigger_camera_zoom_beat(0.62 if is_crit else (0.50 if eff >= 2.0 else 0.38), 0.08 if is_crit else 0.06)
 				hd2d_stage.trigger_crowd_cheer(1.18 if (is_crit and eff >= 2.0) else 0.96, "crit" if is_crit else "super_effective")
 				if TrainerSettings == null or not TrainerSettings.calm_camera:
 					_speedline_timer = maxf(_speedline_timer, 0.24)
@@ -1857,10 +1895,13 @@ func _on_pb_attack_landed(attacker_is_player: bool, move_data: MoveVFXData, resu
 
 
 func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleFighterNode, move_data: MoveVFXData, result: Dictionary, _impact_xz: Vector2, was_shielded: bool) -> void:
-	if int(result.get("damage", 0)) > 0 and is_instance_valid(defender):
+	var dealt_v := int(result.get("damage", 0))
+	if dealt_v > 0 and is_instance_valid(defender):
 		var is_crit := bool(result.get("crit", false))
 		var eff := float(result.get("effectiveness", 1.0))
 		var is_sig := move_data != null and (move_data.power >= 85 or move_data.vfx_style == "beam")
+		if is_instance_valid(attacker) and attacker.is_player():
+			_record_telemetry_damage(attacker.battler, dealt_v, eff >= 2.0, is_crit, defender.battler != null and defender.battler.hp <= 0)
 		var kb_dir := (defender.arena_pos_xz - attacker.arena_pos_xz) if is_instance_valid(attacker) else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
 		var norm_dir := kb_dir.normalized() if kb_dir.length_squared() > 0.001 else Vector2(1.0 if not defender.is_player() else -1.0, 0.0)
 		if is_instance_valid(combat_juice):
@@ -1878,6 +1919,8 @@ func _on_pb_fighter_attack_landed(attacker: BattleFighterNode, defender: BattleF
 			defender.billboard.trigger_flash(Color(2.2, 2.2, 2.2) if not was_shielded else Color(0.45, 0.94, 1.0), 0.14)
 		var kb_str := 0.20 if was_shielded else (0.52 if is_crit else (0.42 if is_sig else 0.34))
 		defender.trigger_hit_knockback(kb_dir, kb_str)
+		if defender.battler != null and defender.battler.hp <= 0 and is_instance_valid(hd2d_stage):
+			hd2d_stage.trigger_camera_zoom_beat(0.76, 0.11)
 
 
 func _on_pb_decoy_intercepted(is_player_decoy: bool, pos_xz: Vector2, _move_data: MoveVFXData) -> void:
@@ -1934,8 +1977,10 @@ func _on_pb_match_timeout_resolved(player_won: bool, player_hp_pct: float, enemy
 		battle_controller.handle_defeat()
 
 
-func _on_pb_attack_missed(_attacker_is_player: bool, _move_data: MoveVFXData, pos_xz: Vector2, reason: String) -> void:
+func _on_pb_attack_missed(attacker_is_player: bool, _move_data: MoveVFXData, pos_xz: Vector2, reason: String) -> void:
 	if reason == "dodged" and is_instance_valid(hd2d_stage):
+		if not attacker_is_player:
+			_record_telemetry_dodge(player_battler)
 		hd2d_stage.spawn_impact_burst(pos_xz, Color(0.55, 0.94, 1.0), 0.42)
 		_spawn_floating_popup(pos_xz, "DODGE!", Color(0.45, 0.96, 1.0), 8, 1.65)
 	elif reason == "missed":
@@ -2004,15 +2049,17 @@ func _on_pb_perfect_guard(is_player: bool) -> void:
 		combat_juice.impact_parry_or_break(g_node, parry_dir)
 	if is_instance_valid(hd2d_stage):
 		var pos := pb_engine.player_pos if is_player else pb_engine.enemy_pos
-		hd2d_stage.add_shake(0.22, 0.13, parry_dir)
+		hd2d_stage.add_shake(0.24, 0.14, parry_dir)
+		hd2d_stage.trigger_camera_zoom_beat(0.68, 0.10)
 		hd2d_stage.spawn_parry_shield_flash(pos, Color("#FFD84D"))
-		_spawn_floating_popup(pos, "PERFECT PARRY! -20% CD", Color("#FFE055"), 7, 4.45, "effectiveness")
+		_spawn_floating_popup(pos, "PERFECT PARRY! -20% CD", Color("#FFE055"), 7, 3.65, "effectiveness")
 	if AudioManager != null:
 		AudioManager.play_cue("sfx_iron_clang", true, -1.0)
 		AudioManager.play_combat_sfx("perfect_guard")
 	else:
 		BattleSFX.play_cue("parry", self)
 	if is_player:
+		_record_telemetry_parry(player_battler)
 		_set_log("⚡ PERFECT PARRY! Attacker staggered 0.6s & -20% active Move CD!")
 		trigger_battle_dialogue_mid("on_player_perfect_guard")
 		if is_instance_valid(battle_tutorial_controller):
@@ -2032,6 +2079,7 @@ func _on_pb_guard_break(is_player: bool, pos_xz: Vector2) -> void:
 		combat_juice.impact_parry_or_break(g_node, dir)
 	if is_instance_valid(hd2d_stage):
 		hd2d_stage.add_shake(0.32, 0.22, dir)
+		hd2d_stage.trigger_camera_zoom_beat(0.72, 0.11)
 		hd2d_stage.spawn_impact_burst(pos_xz, Color("#FF4A36"), 1.05)
 		_spawn_floating_popup(pos_xz, "GUARD BREAK!", Color("#FF5238"), 8, 2.75, "effectiveness")
 	if is_player:
@@ -2058,6 +2106,148 @@ func _on_pb_whiff_counter_hit(is_player: bool, pos_xz: Vector2, _damage: int) ->
 	_refresh_pb_control_buttons()
 
 
+func _on_pb_heavy_telegraph_started(
+	fighter: BattleFighterNode,
+	move_data: MoveVFXData,
+	attack_kind: String,
+	origin_xz: Vector2,
+	aim_dir: Vector2,
+	target_xz: Vector2,
+	windup_sec: float,
+	is_unblockable: bool
+) -> void:
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.spawn_ground_telegraph(fighter, move_data, attack_kind, origin_xz, aim_dir, target_xz, windup_sec, is_unblockable)
+	if is_unblockable and is_instance_valid(fighter) and not fighter.is_player():
+		_spawn_floating_popup(origin_xz, "! PARRY / DODGE !", Color("#FF5238"), 6, 2.65, "effectiveness")
+		if AudioManager != null:
+			AudioManager.play_ui_sfx("cursor")
+
+
+func _on_pb_tag_in_momentum(fighter: BattleFighterNode, is_advantage: bool, primal_gain: float, _cd_refund_pct: float) -> void:
+	if not is_instance_valid(fighter):
+		return
+	if fighter.is_player():
+		_record_telemetry_tag_in(fighter.battler)
+	if is_instance_valid(hd2d_stage):
+		hd2d_stage.spawn_tag_in_surge(fighter.arena_pos_xz, is_advantage)
+		hd2d_stage.trigger_camera_zoom_beat(0.44 if is_advantage else 0.28, 0.07)
+	if is_advantage:
+		_spawn_floating_popup(fighter.arena_pos_xz, "TAG-IN MOMENTUM! +%d%% PRML" % int(round(primal_gain)), Color("#FFE055"), 6, 3.45, "effectiveness")
+	else:
+		_spawn_floating_popup(fighter.arena_pos_xz, "TAG-IN! +%d%% PRML" % int(round(primal_gain)), Color("#64ECFF"), 6, 3.25, "effectiveness")
+	_refresh_pb_control_buttons()
+
+
+func _reset_match_telemetry() -> void:
+	match_telemetry = {
+		"total_damage": 0,
+		"parries_landed": 0,
+		"dodges_evaded": 0,
+		"tag_ins": 0,
+		"super_effective_hits": 0,
+		"crits_landed": 0,
+		"kos_scored": 0,
+		"player_kos": 0,
+		"by_member": {},
+	}
+
+
+func _ensure_telemetry_member(b: ArenaBattler) -> Dictionary:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	var by_m: Dictionary = match_telemetry["by_member"] as Dictionary
+	var key := "%d:%s" % [b.party_index, b.species_id] if is_instance_valid(b) else "0:active"
+	if not by_m.has(key):
+		by_m[key] = {
+			"name": b.display_name if is_instance_valid(b) else "Partner",
+			"species_id": b.species_id if is_instance_valid(b) else "",
+			"damage": 0,
+			"parries": 0,
+			"dodges": 0,
+			"tag_ins": 0,
+			"kos": 0,
+			"score": 0,
+		}
+	return by_m[key] as Dictionary
+
+
+func _record_telemetry_damage(b: ArenaBattler, dmg: int, is_se: bool, is_crit: bool, scored_ko: bool) -> void:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	match_telemetry["total_damage"] = int(match_telemetry.get("total_damage", 0)) + maxi(0, dmg)
+	if is_se:
+		match_telemetry["super_effective_hits"] = int(match_telemetry.get("super_effective_hits", 0)) + 1
+	if is_crit:
+		match_telemetry["crits_landed"] = int(match_telemetry.get("crits_landed", 0)) + 1
+	if scored_ko:
+		match_telemetry["kos_scored"] = int(match_telemetry.get("kos_scored", 0)) + 1
+	var m := _ensure_telemetry_member(b)
+	m["damage"] = int(m.get("damage", 0)) + maxi(0, dmg)
+	if scored_ko:
+		m["kos"] = int(m.get("kos", 0)) + 1
+	m["score"] = int(m.get("score", 0)) + maxi(0, dmg) + (25 if is_se else 0) + (30 if is_crit else 0) + (90 if scored_ko else 0)
+
+
+func _record_telemetry_parry(b: ArenaBattler) -> void:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	match_telemetry["parries_landed"] = int(match_telemetry.get("parries_landed", 0)) + 1
+	var m := _ensure_telemetry_member(b)
+	m["parries"] = int(m.get("parries", 0)) + 1
+	m["score"] = int(m.get("score", 0)) + 75
+
+
+func _record_telemetry_dodge(b: ArenaBattler) -> void:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	match_telemetry["dodges_evaded"] = int(match_telemetry.get("dodges_evaded", 0)) + 1
+	var m := _ensure_telemetry_member(b)
+	m["dodges"] = int(m.get("dodges", 0)) + 1
+	m["score"] = int(m.get("score", 0)) + 35
+
+
+func _record_telemetry_tag_in(b: ArenaBattler) -> void:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	match_telemetry["tag_ins"] = int(match_telemetry.get("tag_ins", 0)) + 1
+	var m := _ensure_telemetry_member(b)
+	m["tag_ins"] = int(m.get("tag_ins", 0)) + 1
+	m["score"] = int(m.get("score", 0)) + 30
+
+
+func get_match_telemetry_summary() -> Dictionary:
+	if match_telemetry.is_empty():
+		_reset_match_telemetry()
+	var best_name := player_battler.display_name if is_instance_valid(player_battler) else "Partner"
+	var best_sp := player_battler.species_id if is_instance_valid(player_battler) else ""
+	var best_score := -1
+	var by_m: Dictionary = match_telemetry.get("by_member", {}) as Dictionary
+	for rec in by_m.values():
+		if rec is Dictionary:
+			var sc := int((rec as Dictionary).get("score", 0))
+			if sc > best_score:
+				best_score = sc
+				best_name = str((rec as Dictionary).get("name", best_name))
+				best_sp = str((rec as Dictionary).get("species_id", best_sp))
+	var summary := {
+		"total_damage": int(match_telemetry.get("total_damage", 0)),
+		"parries_landed": int(match_telemetry.get("parries_landed", 0)),
+		"dodges_evaded": int(match_telemetry.get("dodges_evaded", 0)),
+		"tag_ins": int(match_telemetry.get("tag_ins", 0)),
+		"super_effective_hits": int(match_telemetry.get("super_effective_hits", 0)),
+		"crits_landed": int(match_telemetry.get("crits_landed", 0)),
+		"kos_scored": int(match_telemetry.get("kos_scored", 0)),
+		"player_kos": _player_kos_this_battle,
+		"mvp_name": best_name,
+		"mvp_species_id": best_sp,
+		"mvp_score": maxi(0, best_score),
+	}
+	if GameState != null:
+		GameState.set_meta("last_battle_telemetry", summary.duplicate(true))
+	return summary
+
+
 func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) -> void:
 	if _battle_over or target_roster_idx < 0 or target_roster_idx >= _trainer_roster.size():
 		return
@@ -2072,13 +2262,17 @@ func _on_pb_ai_tactical_swap_requested(target_roster_idx: int, _reason: String) 
 		_trainer_roster[_trainer_roster_idx]["status"] = ArenaBattler.status_to_string(enemy_battler.status)
 	_trainer_roster_idx = target_roster_idx
 	_load_enemy_from_dict(next_mon, "")
+	enemy_battler.on_switch_in()
 	if is_instance_valid(pb_engine):
 		pb_engine.active_enemy_roster_index = _trainer_roster_idx
 		var ef := pb_engine.get_targeted_enemy_fighter()
 		if is_instance_valid(ef):
+			ef.bind_battler(enemy_battler, -1, _trainer_roster_idx)
 			pb_engine.start_slot_switch_cooldown(ef)
 			if is_instance_valid(hd2d_stage):
 				hd2d_stage.spawn_recall_beam(ef.arena_pos_xz, true)
+	if is_instance_valid(battle_hud):
+		battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
 	var tr_nm := str(_battle_context.get("trainer_name", "Trainer"))
 	_set_log("%s tactically withdrew & sent out %s!" % [tr_nm, enemy_battler.display_name])
@@ -2517,6 +2711,9 @@ func _start_new_encounter() -> void:
 	last_victory_music_id = ""
 	_used_tactical_swap_this_battle = false
 	_player_kos_this_battle = 0
+	_reset_match_telemetry()
+	_last_player_hp_target = -1
+	_last_enemy_hp_target = -1
 	_enemy_ai_timer = 2.4
 	_stat_stage_snapshot_cache.clear()
 	_stat_stage_flash_timers.clear()
@@ -2605,7 +2802,7 @@ func _start_new_encounter() -> void:
 		_load_enemy_from_dict(_trainer_roster[0], "")
 		var trainer_xp_kind := "superboss" if is_superboss_ctx else ("warden" if is_warden_ctx else "trainer")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(enemy_battler.level, trainer_xp_kind)
-		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", enemy_battler.level * 60)))
+		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", _battle_context.get("prize_currency", enemy_battler.level * 60))))
 	elif mode == "wild" and (_battle_context.get("encounter") is Dictionary) and not (_battle_context["encounter"] as Dictionary).is_empty():
 		var enc_dict: Dictionary = (_battle_context["encounter"] as Dictionary).duplicate(true)
 		enc_dict["is_shiny"] = _resolve_encounter_shininess(enc_dict, _battle_context)
@@ -2653,7 +2850,7 @@ func _start_new_encounter() -> void:
 			enc_override["hp"] = clampi(int(roundf(float(mhp_o) * hpr)), 1, mhp_o)
 		_load_enemy_from_dict(enc_override, "" if (mode == "trainer" or bool(_battle_context.get("is_ultra_necrozma_boss", false))) else "Wild")
 		battle_controller.base_exp_reward = bal_cfg.compute_battle_base_xp(lv_override, "trainer" if mode == "trainer" else ("legendary" if is_legendary_ctx else "wild"))
-		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", lv_override * 60))) if mode == "trainer" else 0
+		battle_controller.base_prize_money = maxi(200, int(_battle_context.get("prize_money", _battle_context.get("prize_currency", lv_override * 60)))) if mode == "trainer" else 0
 	else:
 		var preset: Dictionary = ENEMY_PRESETS[randi() % ENEMY_PRESETS.size()]
 		var player_lv: int = maxi(4, player_battler.level)
@@ -3119,6 +3316,7 @@ func _load_enemy_from_dict(mon: Dictionary, prefix: String) -> void:
 		_enemy_slot_dicts = [{}, {}, {}]
 	_enemy_slot_dicts[0] = hydrated
 	_enemy_hp_trail = float(enemy_battlers[0].hp)
+	_last_enemy_hp_target = enemy_battlers[0].hp
 
 
 func _load_enemy_into_battler(target_b: ArenaBattler, mon: Dictionary, prefix: String) -> Dictionary:
@@ -3371,13 +3569,16 @@ func _on_battle_victory(exp_res: Dictionary, prize_res: Dictionary) -> void:
 		ch_mon["is_boss"] = true
 		_load_enemy_from_dict(ch_mon, "")
 		enemy_battler.on_switch_in()
+		if is_instance_valid(pb_engine):
+			if not pb_engine.enemy_fighters.is_empty() and is_instance_valid(pb_engine.enemy_fighters[0]):
+				pb_engine.enemy_fighters[0].bind_battler(enemy_battler, -1, 0)
+			pb_engine.active_enemy_roster_index = 0
+			pb_engine.battle_active = true
+		_set_wild_target_absorbed_hidden(false)
 		battle_hud.bind_battlers(player_battler, enemy_battler)
 		_refresh_sprites()
 		if is_instance_valid(enemy_animator):
 			enemy_animator.play_switch_in(Color("#C068FF"))
-		if is_instance_valid(pb_engine):
-			pb_engine.active_enemy_roster_index = 0
-			pb_engine.battle_active = true
 		add_camera_shake(6.5, 0.35)
 		var ch_cry := OfficialAudioLoaderScript.load_stream("cries", ch_sp)
 		if ch_cry != null and AudioManager != null and AudioManager.has_method("play_sfx"):
@@ -3641,6 +3842,13 @@ func _dismiss_active_battle_tutorials() -> void:
 
 func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_title: String = "★ VICTORY! ★") -> void:
 	_dismiss_active_battle_tutorials()
+	_clear_superboss_ace_toast()
+	fade_out_encounter_banner(0.0)
+	# Clear lingering mid-combat floating callouts / K.O. stamps so the Victory presentation is crisp and uncluttered!
+	_floating_popups.clear()
+	_ko_stamps.clear()
+	_move_banners = [{}, {}]
+	var telem_sum := get_match_telemetry_summary()
 	if is_instance_valid(battle_hud):
 		battle_hud.hide_bottom_bar_for_catch_celebration(0.18 if DisplayServer.get_name() != "headless" else 0.0)
 	if is_instance_valid(_victory_title_label):
@@ -3654,6 +3862,19 @@ func _present_victory_panel(msg: String, continue_lock_sec: float = 0.0, header_
 		if pr_t > 0:
 			chips.append("+%s" % GameState.format_pokedollars(pr_t))
 		_victory_rewards_label.text = "  •  ".join(chips)
+	if is_instance_valid(_victory_telemetry_bar) and is_instance_valid(_victory_telemetry_label):
+		var show_t := int(telem_sum.get("total_damage", 0)) > 0 or int(telem_sum.get("parries_landed", 0)) > 0 or int(telem_sum.get("tag_ins", 0)) > 0
+		_victory_telemetry_bar.visible = show_t
+		if show_t:
+			_victory_telemetry_label.text = "DMG %d  ·  PARRIES %d  ·  DODGES %d  ·  TAG-INS %d" % [
+				int(telem_sum.get("total_damage", 0)),
+				int(telem_sum.get("parries_landed", 0)),
+				int(telem_sum.get("dodges_evaded", 0)),
+				int(telem_sum.get("tag_ins", 0)),
+			]
+			if is_instance_valid(_victory_mvp_label):
+				var mvp_n := str(telem_sum.get("mvp_name", "")).strip_edges().to_upper()
+				_victory_mvp_label.text = ("★ MVP: %s" % mvp_n.left(12)) if not mvp_n.is_empty() else ""
 	if is_instance_valid(_victory_portrait_rect):
 		var p_sp := str(_pending_victory_summary.get("portrait_species_id", "")).strip_edges().to_lower()
 		if p_sp.is_empty() and is_instance_valid(player_battler):
@@ -3823,17 +4044,23 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 			return
 		_faint_transition_in_progress = false
 
-	_set_wild_target_absorbed_hidden(false)
 	_load_enemy_from_dict(next_mon, "")
 	enemy_battler.on_switch_in()
+	# Re-bind the 3D BattleFighterNode AFTER loading the new enemy so fighter_state resets from FAINTED -> IDLE_MOVE,
+	# overhead HP bar refreshes, and pb_engine resumes simulation cleanly!
+	if is_instance_valid(pb_engine):
+		var target_ef: BattleFighterNode = pb_engine.enemy_fighters[0] if not pb_engine.enemy_fighters.is_empty() else pb_engine.get_targeted_enemy_fighter()
+		if is_instance_valid(target_ef):
+			target_ef.bind_battler(enemy_battler, -1, next_roster_idx)
+		pb_engine.active_enemy_roster_index = next_roster_idx
+		pb_engine.battle_active = true
+	_set_wild_target_absorbed_hidden(false)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	_refresh_sprites()
 	if is_instance_valid(enemy_animator):
 		enemy_animator.play_switch_in(Color("#FFB020"))
 	if AudioManager != null and not is_headless:
 		AudioManager.play_cry(enemy_battler.species_id)
-	if is_instance_valid(pb_engine):
-		pb_engine.active_enemy_roster_index = next_roster_idx
 	if _is_major_boss_battle() and next_roster_idx == _trainer_roster.size() - 1:
 		AudioManager.set_battle_intensity("final_creature")
 		var is_apex_ai := is_instance_valid(pb_engine) and pb_engine.enemy_ai_profile != null and pb_engine.enemy_ai_profile.tier == BossAIProfile.Tier.SUPERBOSS_APEX
@@ -3843,10 +4070,14 @@ func _run_enemy_trainer_next_sendout(next_roster_idx: int) -> void:
 		_enter_chimera_phase(1)
 	_set_log("%s sent out %s!" % [trainer_name, enemy_battler.display_name])
 	if _has_boss_ace_toast_eligible() and next_roster_idx == _trainer_roster.size() - 1:
+		_clear_switch_pause()
 		_apply_combat_freeze_state(false)
 		trigger_boss_ace_toast(false)
-	else:
+	elif not is_headless:
 		trigger_switch_pause("%s SENT OUT %s!" % [trainer_name.to_upper(), enemy_battler.display_name.to_upper()], SWITCH_IN_PAUSE_SEC, false, true)
+	else:
+		_clear_switch_pause()
+		_apply_combat_freeze_state(false)
 
 
 func _run_player_faint_recall_and_next(alive_bench_indices: Array[int]) -> void:
@@ -3947,7 +4178,6 @@ func _switch_to_party_member(new_idx: int) -> void:
 	_awaiting_faint_switch = false
 	var came_from_faint := _last_faint_was_player_ko
 	_last_faint_was_player_ko = false
-	_set_player_absorbed_hidden(false)
 	_active_party_idx = new_idx
 	player_battler.party_index = new_idx
 	player_battler.sync_from_party(new_idx)
@@ -3955,11 +4185,16 @@ func _switch_to_party_member(new_idx: int) -> void:
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	player_battler.on_switch_in()
 	_player_hp_trail = float(player_battler.hp)
+	_last_player_hp_target = player_battler.hp
+	var tag_in_momentum_res: Dictionary = {}
 	if is_instance_valid(pb_engine):
 		var pf := pb_engine.get_focused_player_fighter()
 		if is_instance_valid(pf):
 			pf.bind_battler(player_battler, new_idx, pf.slot_index)
+			if not came_from_faint:
+				tag_in_momentum_res = pb_engine.trigger_tag_in_momentum(pf, pb_engine.get_targeted_enemy_fighter())
 		pb_engine.battle_active = true
+	_set_player_absorbed_hidden(false)
 	battle_hud.bind_player_battler(player_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -3976,7 +4211,10 @@ func _switch_to_party_member(new_idx: int) -> void:
 			hd2d_stage.play_pokeball_sendout_vfx(_get_fighter_arena_xz(true), true, p_ball)
 		if AudioManager != null:
 			AudioManager.play_cry(player_battler.species_id)
-	_set_log("Go! %s!" % player_battler.display_name)
+	if bool(tag_in_momentum_res.get("is_advantage", false)):
+		_set_log("⚡ TAG-IN MOMENTUM! Go, %s! (+%d%% PRML · Guard Strain cooled!)" % [player_battler.display_name, int(round(float(tag_in_momentum_res.get("primal_gain", 18.0))))])
+	else:
+		_set_log("Go! %s!" % player_battler.display_name)
 	trigger_switch_pause(player_battler.display_name, SWITCH_IN_PAUSE_SEC)
 
 
@@ -3986,6 +4224,11 @@ func _on_baton_pass_completed(is_player: bool, new_party_index: int) -> void:
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	_player_hp_trail = float(player_battler.hp)
+	_last_player_hp_target = player_battler.hp
+	if is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf):
+			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -4003,6 +4246,11 @@ func _on_pivot_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	_player_hp_trail = float(player_battler.hp)
+	_last_player_hp_target = player_battler.hp
+	if is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf):
+			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -4020,6 +4268,11 @@ func _on_forced_switch_completed(is_player: bool, new_party_index: int) -> void:
 	_active_party_idx = new_party_index
 	player_battler.moves = _build_moves_for_battler(player_battler)
 	_player_hp_trail = float(player_battler.hp)
+	_last_player_hp_target = player_battler.hp
+	if is_instance_valid(pb_engine):
+		var pf := pb_engine.get_focused_player_fighter()
+		if is_instance_valid(pf):
+			pf.bind_battler(player_battler, new_party_index, pf.slot_index)
 	battle_hud.bind_battlers(player_battler, enemy_battler)
 	if is_instance_valid(tactical_swap_wheel):
 		tactical_swap_wheel.bind_context(player_battler, enemy_battler, _active_party_idx)
@@ -5420,11 +5673,11 @@ func _build_utility_overlay() -> void:
 	var victory_dock := MarginContainer.new()
 	victory_dock.name = "PokemonVictoryBottomDock"
 	victory_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-	victory_dock.offset_top = -82.0
+	victory_dock.offset_top = -98.0
 	victory_dock.offset_bottom = 0.0
 	victory_dock.add_theme_constant_override("margin_left", 10)
 	victory_dock.add_theme_constant_override("margin_right", 10)
-	victory_dock.add_theme_constant_override("margin_bottom", 8)
+	victory_dock.add_theme_constant_override("margin_bottom", 6)
 	victory_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(victory_dock)
 
@@ -5514,6 +5767,34 @@ func _build_utility_overlay() -> void:
 			_finish_and_exit_battle(_battle_exit_outcome)
 	)
 	v_btns.add_child(_victory_continue_btn)
+
+	# PB Ranked Post-Match Telemetry Strip (Carved Recessed Slate Pill — ZERO StyleBoxFlat!)
+	_victory_telemetry_bar = PanelContainer.new()
+	_victory_telemetry_bar.name = "VictoryMatchTelemetryBar"
+	_victory_telemetry_bar.visible = false
+	_victory_telemetry_bar.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_victory_telemetry_bar.add_theme_stylebox_override("panel", MesozoicUIStyle.load_paleo_tech_stylebox("recessed_slate_pill", 6.0, 2.0, 6.0, 2.0))
+	v_vbox.add_child(_victory_telemetry_bar)
+
+	var v_telem_hb := HBoxContainer.new()
+	v_telem_hb.add_theme_constant_override("separation", 6)
+	_victory_telemetry_bar.add_child(v_telem_hb)
+
+	_victory_telemetry_label = Label.new()
+	_victory_telemetry_label.name = "VictoryTelemetryMetrics"
+	_victory_telemetry_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_victory_telemetry_label.add_theme_font_override("font", MesozoicUIStyle.get_pixel_font())
+	_victory_telemetry_label.add_theme_font_size_override("font_size", 5)
+	_victory_telemetry_label.add_theme_color_override("font_color", Color("#D8E2F0"))
+	v_telem_hb.add_child(_victory_telemetry_label)
+
+	_victory_mvp_label = Label.new()
+	_victory_mvp_label.name = "VictoryTelemetryMVP"
+	_victory_mvp_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_victory_mvp_label.add_theme_font_override("font", MesozoicUIStyle.get_title_font())
+	_victory_mvp_label.add_theme_font_size_override("font_size", 5)
+	_victory_mvp_label.add_theme_color_override("font_color", Color("#FFE28A"))
+	v_telem_hb.add_child(_victory_mvp_label)
 
 	# Guaranteed Expedition Catch & Swap Rental Bar (Deep-Core Expeditions)
 	_expedition_catch_panel = PanelContainer.new()
@@ -5699,11 +5980,31 @@ static func resolve_battle_dialogue_id(ctx: Dictionary) -> String:
 	var trial_id := str(ctx.get("trial_id", "")).strip_edges().to_lower()
 	if tid.contains("warden_taro") or trial_id == "trial_01_taro" or tname.contains("warden taro"):
 		return "warden_taro_trial_01"
+	if tid.contains("warden_mirei") or trial_id == "trial_02_mirei" or tname.contains("warden mirei"):
+		return "warden_mirei_trial_02"
+	if tid.contains("warden_garrick") or trial_id == "trial_03_garrick" or tname.contains("warden garrick"):
+		return "warden_garrick_trial_03"
+	if tid.contains("warden_soren") or trial_id == "trial_04_soren" or tname.contains("warden soren"):
+		return "warden_soren_trial_04"
+	if tid.contains("warden_yara") or trial_id == "trial_05_yara" or tname.contains("warden yara"):
+		return "warden_yara_trial_05"
+	if tid.contains("warden_cael") or trial_id == "trial_06_cael" or tname.contains("warden cael"):
+		return "warden_cael_trial_06"
+	if tid.contains("warden_orin") or trial_id == "trial_07_orin" or tname.contains("warden orin"):
+		return "warden_orin_trial_07"
+	if tid.contains("warden_draka") or trial_id == "trial_08_draka" or tname.contains("warden draka"):
+		return "warden_draka_trial_08"
 	if tid.contains("warden_sola") or trial_id == "trial_02_sola" or tname.contains("warden sola"):
 		return "warden_sola_trial_02"
+	if tid.contains("vespera") or tname.contains("vespera"):
+		return "director_vespera_climax"
 	if tid.contains("scout_twins") or tname.contains("scout twins"):
 		return "scout_twins_2v2"
-	if tid.contains("rival_vex") or bool(ctx.get("is_rival_battle", false)) or tname.contains("rival vex"):
+	if tid.contains("rival_vex") or bool(ctx.get("is_rival_battle", false)) or tname.contains("vex"):
+		if tid.contains("champion") or tname.contains("champion") or bool(ctx.get("is_champion_battle", false)):
+			return "rival_vex_champion_04"
+		if tid.contains("sparkcrag") or tid.contains("02") or tid.contains("mid") or (GameState != null and GameState.cleared_apex_trials.size() >= 2):
+			return "rival_vex_sparkcrag_02"
 		return "rival_vex_basin_01"
 	return ""
 
@@ -5815,7 +6116,19 @@ func _present_battle_dialogue_box(speaker: String, lines: Array[String]) -> void
 			set_battle_pause_reason("battle_dialogue", false)
 		)
 		add_child(_battle_dialogue_box)
-	var char_id := "rival_vex" if speaker.to_lower().contains("vex") else ("warden_taro" if speaker.to_lower().contains("taro") else "narrator")
+	var char_id := str(_battle_dialogue_entry.get("portrait_id", "")).strip_edges().to_lower()
+	if char_id.is_empty():
+		var sl := speaker.to_lower()
+		if sl.contains("vex"):
+			char_id = "rival_vex"
+		elif sl.contains("vespera"):
+			char_id = "vespera"
+		elif sl.contains("kael"):
+			char_id = "director_kael"
+		elif sl.contains("warden "):
+			char_id = sl.replace(" ", "_")
+		else:
+			char_id = "narrator"
 	var payload: Array = []
 	for ln in lines:
 		payload.append({ "speaker": char_id, "name": speaker, "text": ln })
@@ -6771,6 +7084,7 @@ func trigger_superboss_ace_toast(instant_showcase: bool = false, force_retrigger
 	var bleep_sfx := str(_battle_context.get("bleep_sfx_id", sb_data.bleep_sfx_id if sb_data != null else "dialogue_blip"))
 
 	_clear_superboss_ace_toast()
+	fade_out_encounter_banner(0.08)
 	if mark_fired:
 		_superboss_ace_toast_fired = true
 
@@ -7736,6 +8050,11 @@ func fade_out_encounter_banner(duration_sec: float = 0.20) -> void:
 func _show_toast_entry(entry: Dictionary) -> void:
 	if not is_instance_valid(_toast_panel) or not is_instance_valid(_log_label):
 		return
+	# Never collide flat battle toast over the carved-bronze Warden / Superboss portrait card or Victory panel!
+	if is_superboss_ace_toast_visible() or (_victory_panel != null and _victory_panel.visible):
+		if _toast_queue.size() < 4 and not (_victory_panel != null and _victory_panel.visible):
+			_toast_queue.append(entry)
+		return
 	if _toast_fade_tween != null and _toast_fade_tween.is_valid():
 		_toast_fade_tween.kill()
 	_toast_fade_tween = null
@@ -8036,6 +8355,10 @@ func _draw_hd2d_hud_overlay() -> void:
 		c.draw_line(Vector2(224.0, bridge_y - 2.0), Vector2(228.5, bridge_y - 2.0), Color("#8C6239"), 1.0)
 		c.draw_line(Vector2(224.0, bridge_y + 3.0), Vector2(228.5, bridge_y + 3.0), Color("#5A4027"), 1.0)
 
+	# 1b. PB Ranked Player Defense Tempo Micro-Strip (Dodge Charge Pips + Live Guard Strain Gauge)
+	if not _battle_over and is_instance_valid(pb_engine):
+		_draw_player_defense_tempo_strip_on(c, hd_font)
+
 	# 2. Sleek Angled Move Banners sliding cleanly beneath each side's Top Broadcast Header!
 	_draw_move_banners_on(c, hd_font)
 
@@ -8056,6 +8379,65 @@ func _draw_hd2d_hud_overlay() -> void:
 func _draw_text_shadow(canvas: CanvasItem, font: Font, pos: Vector2, text: String, align: HorizontalAlignment, width: float, size: int, color: Color) -> void:
 	canvas.draw_string(font, pos + Vector2(0.75, 0.75), text, align, width, size, Color(0.02, 0.03, 0.06, 0.82 * color.a))
 	canvas.draw_string(font, pos, text, align, width, size, color)
+
+
+func _draw_player_defense_tempo_strip_on(canvas: CanvasItem, font: Font) -> void:
+	## Crisp carved-basalt Defense Tempo Strip tucked cleanly under the player's top-left HP plate:
+	## Displays Dodge Charge pips (DDG 1/2) & live Guard Strain bar (amber -> orange -> crimson)!
+	if not is_instance_valid(pb_engine):
+		return
+	var pf := pb_engine.get_focused_player_fighter()
+	if not is_instance_valid(pf) or not pf.is_alive():
+		return
+	var is_triple := is_instance_valid(triple_boss_controller) and triple_boss_controller.is_active()
+	if is_triple:
+		return
+	var strip_x := 17.0
+	var strip_y := maxf(27.2, _player_stat_strip_bottom_y + 2.4)
+	var strip_w := 102.0
+	var strip_h := 9.0
+	# Carved dark basalt tray with subtle aged-bronze border + corner rivets
+	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.08, 0.09, 0.12, 0.90))
+	canvas.draw_rect(Rect2(strip_x, strip_y, strip_w, strip_h), Color(0.549, 0.384, 0.224, 0.86), false, 0.8)
+	canvas.draw_rect(Rect2(strip_x + 1.0, strip_y + 1.0, 1.1, 1.1), Color("#F4A236"))
+	canvas.draw_rect(Rect2(strip_x + strip_w - 2.1, strip_y + 1.0, 1.1, 1.1), Color("#F4A236"))
+
+	# Left half: DDG + 2 crisp cyan/slate charge diamonds
+	var fatigued := pf.dodge_fatigue_timer > 0.0
+	_draw_text_shadow(canvas, font, Vector2(strip_x + 2.8, strip_y + 6.4), "DDG", HORIZONTAL_ALIGNMENT_LEFT, 16.0, 4, Color("#9EAEC4") if fatigued else Color("#7EE8FF"))
+	for ci in range(PBRankedArenaEngine.DODGE_MAX_CHARGES):
+		var cx := strip_x + 18.5 + float(ci) * 6.0
+		var cy := strip_y + 4.3
+		var filled := ci < pf.dodge_charges
+		var pcol := (Color("#7E8DA3") if fatigued else Color("#4CE6FF")) if filled else Color("#202632")
+		var pts := PackedVector2Array([
+			Vector2(cx, cy - 2.2),
+			Vector2(cx + 2.2, cy),
+			Vector2(cx, cy + 2.2),
+			Vector2(cx - 2.2, cy),
+		])
+		canvas.draw_colored_polygon(pts, pcol)
+		canvas.draw_polyline(PackedVector2Array([pts[0], pts[1], pts[2], pts[3], pts[0]]), Color("#0A0C12"), 0.7)
+
+	# Divider
+	canvas.draw_line(Vector2(strip_x + 31.5, strip_y + 1.5), Vector2(strip_x + 31.5, strip_y + strip_h - 1.5), Color(0.549, 0.384, 0.224, 0.55), 0.7)
+
+	# Right half: GRD STRAIN meter
+	var strain_ratio := clampf(pf.guard_strain / PBRankedArenaEngine.GUARD_STRAIN_MAX, 0.0, 1.0)
+	var grd_col := Color("#F4A236").lerp(Color("#FF3028"), strain_ratio) if strain_ratio > 0.02 else Color("#B8A88A")
+	_draw_text_shadow(canvas, font, Vector2(strip_x + 34.0, strip_y + 6.4), "GRD", HORIZONTAL_ALIGNMENT_LEFT, 16.0, 4, grd_col)
+	var bar_x := strip_x + 49.5
+	var bar_y := strip_y + 2.4
+	var bar_w := 49.0
+	var bar_h := 3.7
+	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.04, 0.05, 0.07, 0.96))
+	if strain_ratio > 0.01:
+		var fill_c := Color("#F4A236").lerp(Color("#FF3428"), strain_ratio)
+		canvas.draw_rect(Rect2(bar_x, bar_y, bar_w * strain_ratio, bar_h), fill_c)
+		canvas.draw_rect(Rect2(bar_x, bar_y, bar_w * strain_ratio, 1.2), fill_c.lightened(0.32))
+	canvas.draw_rect(Rect2(bar_x, bar_y, bar_w, bar_h), Color(0.62, 0.46, 0.28, 0.72), false, 0.7)
+	# Advance stat strip bottom so angled move banner slides cleanly below the Defense Strip (zero overlap!)
+	_player_stat_strip_bottom_y = strip_y + strip_h + 1.2
 
 
 func _draw_beveled_plate(canvas: CanvasItem, rect: Rect2, is_left_side: bool, bg: Color, border: Color, accent_edge: Color) -> void:

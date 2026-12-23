@@ -79,6 +79,194 @@
       "post_battle_loss": [
         "Use [TAB] to cycle focus between your partners in Doubles!"
       ]
+    },
+    "rival_vex_sparkcrag_02": {
+      "speaker": "Rival Vex",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "Vespera froze my family's old partner inside a stasis rig—and I'm done waiting for adults to clean it up.",
+        "If we're storming the Syndicate's conduits, show me your team can keep pace with mine!"
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "Nice angle! You actually read my pivot!",
+        "on_enemy_low_hp": "Don't blink now—this is where real battles start!",
+        "on_player_perfect_guard": "Clean parry! Yeah—now you're fighting like a Basin contender!"
+      },
+      "in_battle_defeat": "Hah... you really are the only scout who can match my tempo!",
+      "post_battle_win": [
+        "Alright, I'll admit it—you're sharper than I was at this stage.",
+        "Watch my flank when we hit the Syndicate's Foundry. Nobody traps a living world in amber."
+      ],
+      "post_battle_loss": [
+        "Not fast enough yet. Sharpen your tag-ins at the Med-Bay and meet me back on the boulevard."
+      ]
+    },
+    "rival_vex_champion_04": {
+      "speaker": "Champion Vex",
+      "portrait_id": "portrait_rival_vex",
+      "pre_battle": [
+        "From two rookies arguing outside Prof. Valencius's lab to the summit of the Apex Observatory.",
+        "I claimed this throne first so I'd be the final wall standing in your way. Give me everything you've got!"
+      ],
+      "mid_battle": {
+        "on_player_super_effective": "That's the spark that broke Vespera's Chimera—keep coming!",
+        "on_enemy_low_hp": "Last bar standing! One final clash for the Prime Sovereign title!",
+        "on_player_perfect_guard": "Parried my ace?! You've got ice in your veins!"
+      },
+      "in_battle_defeat": "Incredible... from Basalt Haven to the sky, you never stopped growing. The crown is yours!",
+      "post_battle_win": [
+        "Heh... Prime Sovereign suits you better than I'd ever admit back on Route 1.",
+        "Don't think I'm retiring, though—next time we meet at the Observatory, I'm taking that title right back!"
+      ],
+      "post_battle_loss": [
+        "That's why I climbed up here first. Regroup, tune your squad, and come knock me off this throne!"
+      ]
+    },
+    "warden_mirei_trial_02": {
+      "speaker": "Warden Mirei",
+      "portrait_id": "warden_mirei",
+      "pre_battle": [
+        "Hear Fernhollow's hydro-wheels humming? Every current carries rhythm—break mine and the Volt Emblem is yours."
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Turbines at maximum output—let's see your reflexes under high voltage!",
+        "on_player_perfect_guard": "Grounded my surge cleanly! Now that's poise!"
+      },
+      "in_battle_defeat": "Circuit tripped! Clean tempo from the opening spark to the final bolt!",
+      "post_battle_win": [
+        "Brilliant conductivity! Take the Volt Emblem—and watch Sparkcrag's skyline; the Syndicate's towers are drawing too much current."
+      ],
+      "post_battle_loss": [
+        "Too fast for your grounding! Watch the storm rings before dashing in."
+      ]
+    },
+    "warden_garrick_trial_03": {
+      "speaker": "Warden Garrick",
+      "portrait_id": "warden_garrick",
+      "pre_battle": [
+        "Iron only holds an edge after the furnace tests it. Step onto Ashcradle's anvil and show me your steel!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Forge bellows wide open! Brace for tectonic impact!",
+        "on_player_super_effective": "Hah! Struck straight through the slag!"
+      },
+      "in_battle_defeat": "Tempered true! Not a single hairline crack in your whole squad!",
+      "post_battle_win": [
+        "Take the Caldera Emblem with pride. Tell Prof. Valencius the Foundry's vents are steady again—for now."
+      ],
+      "post_battle_loss": [
+        "Back to the quenching trough, challenger. Return when your guard holds against the quake!"
+      ]
+    },
+    "warden_soren_trial_04": {
+      "speaker": "Warden Soren",
+      "portrait_id": "warden_soren",
+      "pre_battle": [
+        "Out in Bogstilt, impatience sinks faster than iron. Read the mist, pace your strikes, and earn the Mire Emblem."
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Spores rising! Keep your footing and watch your flank!",
+        "on_player_perfect_guard": "Patient counter—you actually listened to the marsh."
+      },
+      "in_battle_defeat": "Clear water after the storm... splendid discipline, challenger.",
+      "post_battle_win": [
+        "The Mire Emblem is yours. Head south to Tideglass Cove—Warden Yara's tides will test everything you've learned."
+      ],
+      "post_battle_loss": [
+        "The bayou punishes haste. Breathe, clear the toxins, and step back onto the pier."
+      ]
+    },
+    "warden_yara_trial_05": {
+      "speaker": "Warden Yara",
+      "portrait_id": "warden_yara",
+      "pre_battle": [
+        "Panthalassa's tides never ask permission before cresting. Ride the surge or get swept off the reef!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "High tide rolling in—double wave formation!",
+        "on_player_super_effective": "Cut clean through the undertow—nice!"
+      },
+      "in_battle_defeat": "Calm seas! You steered straight through the storm like a true captain!",
+      "post_battle_win": [
+        "The Reef Emblem belongs to you! Frosthearth's glacier lies ahead—bring warm gear and sharper nerve."
+      ],
+      "post_battle_loss": [
+        "Wiped out by the swell! Read the water lanes and come sail again."
+      ]
+    },
+    "warden_cael_trial_06": {
+      "speaker": "Warden Cael",
+      "portrait_id": "warden_cael",
+      "pre_battle": [
+        "Vespera mistakes frozen stillness for peace. True frost teaches clarity under pressure—let's see yours."
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Permafrost winds rising—don't lose your warmth now!",
+        "on_player_perfect_guard": "Crystal-clear parry! Not a wasted motion!"
+      },
+      "in_battle_defeat": "The glacier parts before real fire... well fought.",
+      "post_battle_win": [
+        "Take the Glacier Emblem. Whatever Vespera locked away in her stasis logs, you have the heart to set it free."
+      ],
+      "post_battle_loss": [
+        "Shivering already? Warm up at Frosthearth's hearth and step back onto the ice."
+      ]
+    },
+    "warden_orin_trial_07": {
+      "speaker": "Warden Orin",
+      "portrait_id": "warden_orin",
+      "pre_battle": [
+        "Every ring inside Mother-Cycad remembers a century of seasons. Show this canopy a bond worthy of the future!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Sunlight flooding the canopy—feel ancient roots awaken!",
+        "on_player_super_effective": "Pruning back the overgrowth—well played!"
+      },
+      "in_battle_defeat": "Splendid! Even the oldest fronds bow to a bond that vibrant!",
+      "post_battle_win": [
+        "Carry the Canopy Emblem up to Drakeperch—and listen for Quetzalquaza's cry above the sunlit ziggurat."
+      ],
+      "post_battle_loss": [
+        "Roots hold fast against hasty winds. Grow stronger and climb back to the boughs."
+      ]
+    },
+    "warden_draka_trial_08": {
+      "speaker": "Warden Draka",
+      "portrait_id": "warden_draka",
+      "pre_battle": [
+        "Seven Emblems brought you to Drakeperch's sky-keep. Here, iron meets dragonfire—prove you belong at the Epoch Council!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "Wings spread across the summit—endure the Apex Gale!",
+        "on_player_perfect_guard": "You stood unshaken against dragonsteel?! Magnificent!"
+      },
+      "in_battle_defeat": "Soaring victory! Eight Emblems—the Epoch Citadel's gates open before you!",
+      "post_battle_win": [
+        "Take the Apex Emblem. Climb Geyserwind Hall with your head high—you are ready for the League."
+      ],
+      "post_battle_loss": [
+        "The summit wind is unforgiving. Sharpen your synergy and ascend once more."
+      ]
+    },
+    "director_vespera_climax": {
+      "speaker": "Director Vespera",
+      "portrait_id": "vespera",
+      "pre_battle": [
+        "Arthur calls my Grid stasis cruel—yet he never watched an entire Era crumble to ash before his eyes.",
+        "If nature refuses to preserve what we love, I will lock the Kindle Isles in eternal amber myself!"
+      ],
+      "mid_battle": {
+        "on_phase_shift_50pct": "The Tri-Core resonates! Witness an Era that can never fade!",
+        "on_player_super_effective": "No—how can fleeting bonds fracture perfect amber?!"
+      },
+      "in_battle_defeat": "Impossible... even shattered, your partners reach for tomorrow instead of stillness...",
+      "post_battle_win": [
+        "Arthur was right about one thing... amber only keeps the shell. Living hearts have to keep moving forward.",
+        "Hurry to Worldhearth Caldera—my Caldera Rift Director, Kael, still has the Rift-Capacitor running at critical load. Stop him before the sky fractures!"
+      ],
+      "post_battle_loss": [
+        "Still clinging to chaos? Then watch the Grid close gently over this fragile epoch."
+      ]
     }
   },
   "trainer_archetypes": {

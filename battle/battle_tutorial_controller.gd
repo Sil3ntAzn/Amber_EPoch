@@ -30,7 +30,8 @@ const BIRCH_CALLOUT_SPECS: Dictionary = {
 		"title": "MOVEMENT & ATTACKS [1-4]",
 		"body": "Steer with [WASD] (or Click) and fire moves with [1-4] or click a Move Card! Watch the Type badge & cooldown ring—land a hit!",
 		"hint": "[ENTER / 1-4] TRY AN ATTACK",
-		"highlight_rect": Rect2(45.0, 201.0, 170.0, 34.0),
+		"highlight_rect": Rect2(32.0, 201.0, 166.0, 34.0),
+		"highlight_button": "moves",
 		"card_pos": Vector2(18.0, 92.0),
 		"arrow_dir": "down",
 		"arrow_target_x": 112.0,
@@ -74,6 +75,7 @@ const BIRCH_CALLOUT_SPECS: Dictionary = {
 		"body": "Even at 0 HP, wild foes enter a brief STUN-CATCH window for [T]! Press [F1]/[H] anytime for Controls & Right-Handed Keybinds.",
 		"hint": "[ENTER] FINISH RESCUE!",
 		"highlight_rect": Rect2(43.0, 199.0, 298.0, 38.0),
+		"highlight_button": "dock",
 		"card_pos": Vector2(18.0, 92.0),
 		"arrow_dir": "down",
 		"arrow_target_x": 192.0,
@@ -184,9 +186,10 @@ var _skip_btn: Button = null
 static func should_activate_for_battle(battle_context: Dictionary) -> bool:
 	if not TrainerSettings.battle_tutorial_prompts:
 		return false
+	# Battle instructions activate cleanly during the Route 1 Professor rescue tutorial!
 	if bool(battle_context.get("is_birch_rescue_tutorial", false)):
 		return not bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false))
-	if bool(GameState.get_flag(TUTORIAL_FLAG_KEY, false)):
+	if bool(GameState.get_flag(TUTORIAL_FLAG_KEY, false)) or bool(GameState.get_flag(StoryFlags.ACT1_PROF_BIRCH_RESCUE_DONE, false)):
 		return false
 	if bool(battle_context.get("is_first_rival_battle", false)):
 		return true
@@ -405,6 +408,18 @@ func _trigger_step(step_id: String) -> void:
 
 func _resolve_step_highlight_rect(spec: Dictionary) -> Rect2:
 	var btn_key := str(spec.get("highlight_button", ""))
+	if btn_key == "moves" and is_instance_valid(_battle_hud):
+		var mbar := _battle_hud.get("_moves_bar") as Control
+		if is_instance_valid(mbar) and mbar.visible:
+			var mgr := mbar.get_global_rect()
+			if mgr.size.x > 8.0 and mgr.size.y > 8.0:
+				return mgr.grow(2.0)
+	elif btn_key == "dock" and is_instance_valid(_battle_hud):
+		var dpanel := _battle_hud.get("_bottom_dock_panel") as Control
+		if is_instance_valid(dpanel) and dpanel.visible:
+			var dgr := dpanel.get_global_rect()
+			if dgr.size.x > 8.0 and dgr.size.y > 8.0:
+				return dgr.grow(2.0)
 	if not btn_key.is_empty() and _action_buttons.has(btn_key):
 		var ctrl := _action_buttons[btn_key] as Control
 		if is_instance_valid(ctrl) and ctrl.visible:
@@ -602,6 +617,14 @@ func _process(delta: float) -> void:
 		_anim_t += unscaled_dt
 		if is_instance_valid(_highlight_layer):
 			_highlight_layer.pulse_t = _anim_t
+			if not current_step_id.is_empty():
+				var specs := _active_specs()
+				if specs.has(current_step_id):
+					var spec_cur := specs[current_step_id] as Dictionary
+					var hrect := _resolve_step_highlight_rect(spec_cur)
+					_highlight_layer.highlight_rect = hrect
+					if not str(spec_cur.get("highlight_button", "")).is_empty():
+						_highlight_layer.arrow_target_x = hrect.position.x + hrect.size.x * 0.5
 			if is_instance_valid(_card):
 				_highlight_layer.card_rect = Rect2(_card.position, _card.size)
 			_highlight_layer.queue_redraw()

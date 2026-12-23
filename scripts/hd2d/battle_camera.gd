@@ -27,6 +27,7 @@ var last_fighter_span: float = 8.8
 var _base_pos: Vector3 = Vector3(0.0, 12.4, 18.2)
 var _smooth_look_at: Vector3 = Vector3(0.0, 0.50, -0.60)
 var _impact_zoom: float = 0.0
+var _impact_zoom_hold: float = 0.0
 var _shake_timer: float = 0.0
 var _shake_duration: float = 0.12
 var _shake_intensity: float = 0.0
@@ -47,6 +48,7 @@ func _ready() -> void:
 func reset_default_framing() -> void:
 	_initialized = false
 	_impact_zoom = 0.0
+	_impact_zoom_hold = 0.0
 	_shake_timer = 0.0
 	_shake_intensity = 0.0
 	_shake_dir = Vector3.ZERO
@@ -86,7 +88,16 @@ func get_last_shake_dir() -> Vector3:
 func add_impact_zoom(amount: float = 0.45) -> void:
 	if TrainerSettings != null and TrainerSettings.calm_camera:
 		return
-	_impact_zoom = minf(1.25, _impact_zoom + maxf(0.0, amount))
+	_impact_zoom = minf(1.30, _impact_zoom + maxf(0.0, amount))
+
+
+func trigger_zoom_beat(amount: float = 0.55, hold_sec: float = 0.08) -> void:
+	## Dynamic combat camera zoom beat: punches FOV/distance inward for a tactile hold window,
+	## then springs smoothly back out on crits, Perfect Parries, Tag-In Momentum, and KO finishers!
+	if TrainerSettings != null and TrainerSettings.calm_camera:
+		return
+	_impact_zoom = clampf(maxf(_impact_zoom, amount), 0.0, 1.35)
+	_impact_zoom_hold = maxf(_impact_zoom_hold, clampf(hold_sec, 0.03, 0.22))
 
 
 func set_catch_camera_focus(active: bool, target_xz: Vector2 = Vector2.ZERO) -> void:
@@ -114,14 +125,19 @@ func update_tracking(
 	focused_p: BattleFighterNode = null,
 	targeted_e: BattleFighterNode = null
 ) -> void:
-	if _impact_zoom > 0.004:
-		_impact_zoom = maxf(0.0, _impact_zoom - delta * 2.6)
+	if _impact_zoom_hold > 0.0:
+		_impact_zoom_hold = maxf(0.0, _impact_zoom_hold - delta)
+	elif _impact_zoom > 0.004:
+		_impact_zoom = lerpf(_impact_zoom, 0.0, clampf(delta * 5.2, 0.0, 1.0))
+		if _impact_zoom < 0.005:
+			_impact_zoom = 0.0
 	var target_catch_w: float = 1.0 if (_catch_focus_active and not calm) else 0.0
 	_catch_push_weight = move_toward(_catch_push_weight, target_catch_w, delta * (2.2 if _catch_focus_active else 3.4))
 	if calm:
 		_shake_timer = 0.0
 		_shake_intensity = 0.0
 		_impact_zoom = 0.0
+		_impact_zoom_hold = 0.0
 		_catch_push_weight = 0.0
 
 	var desired_pos := Vector3(0.0, 12.4, 18.2)

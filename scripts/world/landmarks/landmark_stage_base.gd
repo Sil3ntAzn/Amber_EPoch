@@ -720,8 +720,12 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	top.add_child(icon)
 
+	var disp_speaker := GameState.format_story_text(speaker_name) if GameState != null else speaker_name
+	var disp_sub := GameState.format_story_text(subtitle_tag) if GameState != null else subtitle_tag
+	var disp_body := GameState.format_story_text(body_text) if GameState != null else body_text
+
 	var spk := Label.new()
-	spk.text = speaker_name.to_upper()
+	spk.text = disp_speaker.to_upper()
 	spk.add_theme_font_override("font", fnt)
 	spk.add_theme_font_size_override("font_size", 7)
 	spk.add_theme_color_override("font_color", Color("#FFE876") if is_shiny_header else Color("#FFD872"))
@@ -730,9 +734,9 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 	spk.add_theme_constant_override("shadow_offset_y", 1)
 	top.add_child(spk)
 
-	if not subtitle_tag.is_empty():
+	if not disp_sub.is_empty():
 		var tag := Label.new()
-		tag.text = subtitle_tag.to_upper()
+		tag.text = disp_sub.to_upper()
 		tag.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tag.add_theme_font_override("font", fnt)
 		tag.add_theme_font_size_override("font_size", 5)
@@ -740,7 +744,7 @@ func show_bronze_dialogue(speaker_name: String, subtitle_tag: String, body_text:
 		top.add_child(tag)
 
 	var bl := Label.new()
-	bl.text = body_text
+	bl.text = disp_body
 	bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	bl.add_theme_font_override("font", fnt)
 	bl.add_theme_font_size_override("font_size", 6)

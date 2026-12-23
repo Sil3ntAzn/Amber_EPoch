@@ -41,8 +41,8 @@ const LIGHTING_KEYFRAMES: Array[Dictionary] = [
 		"sun_rot": Vector3(-48.0, 32.0, 0.0),
 		"shadow_blur": 2.2,
 		"shadow_opacity": 0.56,
-		"ambient_color": Color(0.28, 0.35, 0.58),
-		"ambient_energy": 0.52,
+		"ambient_color": Color(0.32, 0.40, 0.64),
+		"ambient_energy": 0.58,
 		"sky_top": Color(0.05, 0.08, 0.20),
 		"sky_horizon": Color(0.14, 0.20, 0.38),
 		"ground_horizon": Color(0.09, 0.12, 0.22),
@@ -188,8 +188,8 @@ const LIGHTING_KEYFRAMES: Array[Dictionary] = [
 		"sun_rot": Vector3(-46.0, 26.0, 0.0),
 		"shadow_blur": 2.2,
 		"shadow_opacity": 0.56,
-		"ambient_color": Color(0.28, 0.35, 0.58),
-		"ambient_energy": 0.52,
+		"ambient_color": Color(0.32, 0.40, 0.64),
+		"ambient_energy": 0.58,
 		"sky_top": Color(0.05, 0.08, 0.20),
 		"sky_horizon": Color(0.14, 0.20, 0.38),
 		"ground_horizon": Color(0.09, 0.12, 0.22),
@@ -209,8 +209,8 @@ const LIGHTING_KEYFRAMES: Array[Dictionary] = [
 		"sun_rot": Vector3(-48.0, 32.0, 0.0),
 		"shadow_blur": 2.2,
 		"shadow_opacity": 0.56,
-		"ambient_color": Color(0.28, 0.35, 0.58),
-		"ambient_energy": 0.52,
+		"ambient_color": Color(0.32, 0.40, 0.64),
+		"ambient_energy": 0.58,
 		"sky_top": Color(0.05, 0.08, 0.20),
 		"sky_horizon": Color(0.14, 0.20, 0.38),
 		"ground_horizon": Color(0.09, 0.12, 0.22),
@@ -399,7 +399,7 @@ func sample_lighting_state(hours: float = -1.0) -> Dictionary:
 		"saturation": lerpf(float(kf_a["saturation"]), float(kf_b["saturation"]), t),
 		"contrast": lerpf(float(kf_a["contrast"]), float(kf_b["contrast"]), t),
 		"glow_intensity": lerpf(float(kf_a["glow_intensity"]), float(kf_b["glow_intensity"]), t),
-		"glow_threshold": 1.15,
+		"glow_threshold": 1.32,
 		"firefly_alpha": lerpf(float(kf_a["firefly_alpha"]), float(kf_b["firefly_alpha"]), t),
 		"daylight_factor": lerpf(float(kf_a["daylight_factor"]), float(kf_b["daylight_factor"]), t),
 	}
@@ -422,11 +422,17 @@ func apply_to_world_and_sun(
 		env.fog_light_color = st["fog_color"] as Color
 		env.fog_density = float(st["fog_density"])
 		env.glow_enabled = true
-		env.glow_hdr_threshold = 1.15
-		env.glow_intensity = clampf(float(st["glow_intensity"]), 0.24, 0.35)
+		env.glow_hdr_threshold = 1.32
+		env.glow_intensity = clampf(float(st["glow_intensity"]) + 0.12, 0.36, 0.48)
+		env.glow_strength = 0.84
+		env.glow_bloom = 0.08
+		env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 		env.adjustment_enabled = true
 		env.adjustment_saturation = float(st["saturation"])
 		env.adjustment_contrast = float(st["contrast"])
+		var tod_phase := str(st.get("phase", "day"))
+		var tod_grade := "moonlit_indigo" if tod_phase == "night" else ("golden_hour" if tod_phase in ["dawn", "dusk"] else "warm_daylight")
+		env.adjustment_color_correction = LightingManager.get_color_grading_lut(tod_grade)
 		if env.sky != null and env.sky.sky_material is ProceduralSkyMaterial:
 			var sm := env.sky.sky_material as ProceduralSkyMaterial
 			sm.sky_top_color = st["sky_top"] as Color

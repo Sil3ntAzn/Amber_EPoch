@@ -16,10 +16,10 @@
       "sprite_id": "taro",
       "badge": "Basalt Emblem",
       "specialty": "Rock / Fire",
-      "level_cap": 22,
+      "level_cap": 14,
       "exclusive_puzzle": "Basalt Seismograph Switches — Step across quarry fault switches and fossil pillars to unlock the central magma dais.",
       "battle_twist": "Caldera Vents: Periodic thermal eruptions boost Fire/Rock tempo while rewarding Timed Dodge & Brace.",
-      "signature_team": ["tricerock", "pyrodon", "ashenmaw"]
+      "signature_team": ["sapshell", "trilobug", "tricerock"]
     },
     {
       "number": 2,
@@ -30,10 +30,10 @@
       "sprite_id": "marla",
       "badge": "Volt Emblem",
       "specialty": "Electric / Steel",
-      "level_cap": 30,
+      "level_cap": 22,
       "exclusive_puzzle": "Hydro-Volt Conduit Bridges — Align river turbine switches to energize amber-copper walkways across the arena.",
       "battle_twist": "Storm Conduits: Electrified floor rings punish reckless standing and reward Ground/Fire counter-windows.",
-      "signature_team": ["pteravolt", "magneton", "fulgurops"]
+      "signature_team": ["pteravolt", "ankylith", "fulgurops"]
     },
     {
       "number": 3,
@@ -44,10 +44,10 @@
       "sprite_id": "flint",
       "badge": "Caldera Emblem",
       "specialty": "Ground / Fire",
-      "level_cap": 38,
+      "level_cap": 30,
       "exclusive_puzzle": "Magma Crucible Valves — Toggle forge pressure valves to solidify basalt catwalks across molten channels.",
       "battle_twist": "Tectonic Pulses: Seismic shockwaves sweep the foundry ring, testing jump/dodge timing and Guard counters.",
-      "signature_team": ["ankylith", "pyrodon", "rhyperior"]
+      "signature_team": ["velorix", "tricerock", "ashenmaw"]
     },
     {
       "number": 4,
@@ -58,10 +58,10 @@
       "sprite_id": "soren",
       "badge": "Mire Emblem",
       "specialty": "Water / Poison",
-      "level_cap": 46,
+      "level_cap": 38,
       "exclusive_puzzle": "Cypress Bayou Sluiceways — Rotate floating timber sluices across marsh pools to reach the warden pier.",
       "battle_twist": "Canopy Spores: Toxic mist pockets drift across the bayou deck unless cleared or sidestepped.",
-      "signature_team": ["sapshell", "tidalyx", "muk"]
+      "signature_team": ["sapshell", "muk", "tentacruel", "resinmaw"]
     },
     {
       "number": 5,
@@ -72,10 +72,10 @@
       "sprite_id": "odessa",
       "badge": "Reef Emblem",
       "specialty": "Water / Marine",
-      "level_cap": 54,
+      "level_cap": 46,
       "exclusive_puzzle": "Tidal Floodgate Aquariums — Toggle sea-glass floodgates to raise reef currents and float coral walkways.",
       "battle_twist": "Storm Conduits & Surging Tides: High-velocity marine rushes punish passive zoning.",
-      "signature_team": ["nautilore", "spinosurge", "monsoodon"]
+      "signature_team": ["lutrickle", "nautilore", "spinosurge", "monsoodon"]
     },
     {
       "number": 6,
@@ -86,10 +86,10 @@
       "sprite_id": "aurora",
       "badge": "Glacier Emblem",
       "specialty": "Ice / Frost",
-      "level_cap": 62,
+      "level_cap": 54,
       "exclusive_puzzle": "Amber-Refraction Ice Slides — Navigate mirrored glacial tiles between warm geothermal bumpers to reach the summit ice dais.",
       "battle_twist": "Permafrost Conduit Field: Icy gusts test crisp movement control and Fire/Fighting breakouts.",
-      "signature_team": ["cryodon", "weavile", "glaceon"]
+      "signature_team": ["lapras", "cryobreon", "weavile", "cryodon"]
     },
     {
       "number": 7,
@@ -100,10 +100,10 @@
       "sprite_id": "ezra",
       "badge": "Canopy Emblem",
       "specialty": "Grass / Verdant",
-      "level_cap": 70,
+      "level_cap": 62,
       "exclusive_puzzle": "Solar Prism Canopy Lifts — Align hanging amber mirrors around the ancient trunk to bloom suspended vine bridges.",
       "battle_twist": "Canopy Spores: Regenerating verdant aura rewards sustained Fire, Ice, and Flying pressure.",
-      "signature_team": ["verdalo", "cycadwing", "cradily"]
+      "signature_team": ["amberglow", "cradily", "verdalo", "cycadwing"]
     },
     {
       "number": 8,
@@ -114,10 +114,10 @@
       "sprite_id": "aurora",
       "badge": "Apex Emblem",
       "specialty": "Dragon / Steel",
-      "level_cap": 78,
+      "level_cap": 70,
       "exclusive_puzzle": "Ribcage Bridge Seals — Defeat the Dragon-Keep guardians to lower the obsidian drawbridge across the cliff spire.",
       "battle_twist": "Caldera Vents: High-pressure Dragon/Steel titans test full squad synergy before Rimwatch Camp.",
-      "signature_team": ["tyrantrum", "aggron", "garchomp"]
+      "signature_team": ["skarmory", "aggron", "haxorus", "dragonite", "spinosurge"]
     }
   ],
   "elite_four": [
@@ -130,7 +130,7 @@
       "specialty": "Fire / Multi-Hit Rush",
       "arena_theme": "Caldera Vents Chamber",
       "twist": "Blazing multi-hit combos under active Caldera Vents.",
-      "level_cap": 78
+      "level_cap": 76
     },
     {
       "rank": 2,
@@ -141,7 +141,7 @@
       "specialty": "Grass / Decoy & Perish Chorus",
       "arena_theme": "Canopy Spores Conservatory",
       "twist": "Decoy illusions and Perish Song pressure amidst Canopy Spores.",
-      "level_cap": 78
+      "level_cap": 76
     },
     {
       "rank": 3,
@@ -152,7 +152,7 @@
       "specialty": "Electric / Water Pivot & Sound",
       "arena_theme": "Storm Conduits Spire",
       "twist": "Sonic attacks bypass decoys while rapid pivots control arena tempo.",
-      "level_cap": 78
+      "level_cap": 76
     },
     {
       "rank": 4,
@@ -163,7 +163,7 @@
       "specialty": "Rock / Ground Haze & Baton Wall",
       "arena_theme": "Tectonic Pulses Vault",
       "twist": "Haze strips stat sweeps while Baton Pass fortifies an unbreakable Mesozoic front line (not to be confused with Syndicate Admin Petra!).",
-      "level_cap": 78
+      "level_cap": 76
     }
   ],
   "champion": {
@@ -172,7 +172,7 @@
     "title": "Prime Sovereign of the Kindle Isles (Apex Observatory)",
     "secret_rematch": "Grand Warden Aurelius & 8 Visiting Legendary Champions (Red, Cynthia, Ash, Steven, N, Blue, Lance, Alder & Wielder Volo!)",
     "arena_theme": "Apex Observatory — Glass-Domed Summit Overlooking All Three Eras",
-    "level_cap": 82,
+    "level_cap": 80,
     "twist": "Rival Vex (or your custom Rival name) claimed the throne minutes before you arrived, leading with their evolved counter-starter and a Primal-awakening ace in a full championship clash!"
   }
 }

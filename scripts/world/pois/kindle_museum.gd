@@ -284,11 +284,31 @@ func _build_arceus_plates_exhibit_and_volo(dark_basalt: Material, bronze_mat: Ma
 
 	add_box(arceus_plates_exhibit, Vector3(1.85, 0.85, 0.95), Vector3(0.0, 0.42, 0.0), dark_basalt)
 	add_box(arceus_plates_exhibit, Vector3(1.94, 0.08, 1.04), Vector3(0.0, 0.88, 0.0), bronze_mat)
-	var plate_cols := [Color("#FF7B00"), Color("#48CAE4"), Color("#FFD166"), Color("#B565FF"), Color("#70E000")]
-	for pi in range(plate_cols.size()):
-		var pmat := make_px_mat("", plate_cols[pi], Vector3.ONE, 0.25, plate_cols[pi], 1.15)
-		pmat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		add_box(arceus_plates_exhibit, Vector3(0.24, 0.34, 0.06), Vector3(-0.64 + float(pi) * 0.32, 1.14, 0.0), pmat, Vector3(-16.0, 0.0, 0.0), false)
+	# 5 Hand-Crafted 32x32 HD-2D Arceus Plate Relics displayed on miniature bronze stands (ZERO flat neon BoxMesh cubes!)
+	var plate_specs: Array[Dictionary] = [
+		{ "id": "flame_plate",  "col": Color("#FF7B00") },
+		{ "id": "splash_plate", "col": Color("#48CAE4") },
+		{ "id": "zap_plate",    "col": Color("#FFD166") },
+		{ "id": "draco_plate",  "col": Color("#B565FF") },
+		{ "id": "meadow_plate", "col": Color("#70E000") },
+	]
+	for pi in range(plate_specs.size()):
+		var p_id := str(plate_specs[pi]["id"])
+		var p_x := -0.68 + float(pi) * 0.34
+		add_box(arceus_plates_exhibit, Vector3(0.16, 0.05, 0.14), Vector3(p_x, 0.94, 0.0), bronze_mat, Vector3.ZERO, false)
+		var p_sp := Sprite3D.new()
+		p_sp.name = "ArceusPlateSprite_%s" % p_id
+		p_sp.set_meta("no_contact_shadow", true)
+		var p_tex := HD2DEnvironment.load_pixel_tex("res://assets/ui/icons/%s.png" % p_id)
+		if p_tex != null:
+			p_sp.texture = p_tex
+		p_sp.texture_filter = BaseMaterial3D.TEXTURE_FILTER_NEAREST
+		p_sp.billboard = BaseMaterial3D.BILLBOARD_FIXED_Y
+		p_sp.alpha_cut = SpriteBase3D.ALPHA_CUT_DISCARD
+		p_sp.shaded = false
+		p_sp.pixel_size = 0.0135
+		p_sp.position = Vector3(p_x, 1.15, 0.02)
+		arceus_plates_exhibit.add_child(p_sp)
 	add_omni(arceus_plates_exhibit, Vector3(0.0, 1.55, 0.45), Color("#FFE278"), 1.35, 5.0)
 
 	volo_sprite = spawn_character_3d("volo", Vector3(2.85, 0.0, -0.35), 0, 1.54)

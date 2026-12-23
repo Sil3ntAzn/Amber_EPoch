@@ -15,6 +15,17 @@ uniform vec4 rage_color : source_color = vec4(0.95, 0.35, 0.12, 1.0);
 uniform float rage_intensity : hint_range(0.0, 1.0) = 0.0;
 uniform float rage_pulse_speed = 6.0;
 
+// AAA HD-2D Arena Ambient Grounding & 1px Directional Rim-Lighting (sunlight, lava, crystals, moonlight)
+uniform vec3 env_ambient_tint : source_color = vec3(1.0, 0.98, 0.94);
+uniform float env_ambient_mix : hint_range(0.0, 0.55) = 0.12;
+uniform float ground_ao_strength : hint_range(0.0, 0.30) = 0.12;
+uniform vec3 rim_color : source_color = vec3(1.0, 0.92, 0.72);
+uniform float rim_strength : hint_range(0.0, 1.4) = 0.36;
+uniform vec2 rim_dir = vec2(0.70, -0.70);
+uniform vec3 local_rim_color : source_color = vec3(1.0, 0.46, 0.16);
+uniform float local_rim_strength : hint_range(0.0, 1.6) = 0.0;
+uniform vec2 local_rim_dir = vec2(0.0, 1.0);
+
 // Gen 5 stepped pixel-art idle motion (0=Grounded, 1=Wing-Flap, 2=Hover)
 uniform int motion_mode : hint_range(0, 2) = 0;
 uniform float speed : hint_range(0.5, 8.0) = 2.6;
@@ -88,12 +99,33 @@ void fragment() {
 	vec4 active_outline = mix(outline_color, rage_color, rage_intensity * (0.6 + 0.4 * pulse));
 
 	vec3 body_rgb = tex.rgb * tint_color.rgb;
+	// Ground into arena biome ambient lighting + subtle foot contact AO
+	float foot_ao = 1.0 - smoothstep(0.80, 1.0, uv.y) * ground_ao_strength;
+	body_rgb = body_rgb * mix(vec3(1.0), env_ambient_tint, env_ambient_mix) * foot_ao;
+
+	// Crisp 1px directional Sun/Key + Local Arena Rim-Light (lava under-glow / storm-glass cyan / stadium gold)
+	float fsign = flip_x > 0.5 ? -1.0 : 1.0;
+	vec2 sdir = normalize(rim_dir + vec2(0.0001, 0.0));
+	float a_sun = texture(sprite_tex, clamp(sample_uv + vec2(sdir.x * fsign, sdir.y) * px * 1.4, vec2(0.0), vec2(1.0))).a;
+	float sun_edge = (1.0 - smoothstep(0.20, 0.60, a_sun)) * step(0.40, tex.a);
+	vec3 rim_glow = rim_color * (sun_edge * rim_strength * 0.48);
+
+	if (local_rim_strength > 0.01) {
+		vec2 ldir = normalize(local_rim_dir + vec2(0.0001, 0.0));
+		float a_loc = texture(sprite_tex, clamp(sample_uv + vec2(ldir.x * fsign, ldir.y) * px * 1.4, vec2(0.0), vec2(1.0))).a;
+		float loc_edge = (1.0 - smoothstep(0.20, 0.60, a_loc)) * step(0.40, tex.a);
+		float wrap_w = clamp(dot(normalize(uv - vec2(0.5) + vec2(0.0001, 0.0)), ldir) * 0.5 + 0.5, 0.0, 1.0);
+		rim_glow += local_rim_color * ((loc_edge * 0.68 + wrap_w * wrap_w * 0.09) * local_rim_strength * 0.46);
+	}
+
+	body_rgb += rim_glow;
 	body_rgb = mix(body_rgb, rage_color.rgb, rage_intensity * 0.22 * pulse);
 	body_rgb = mix(body_rgb, flash_color.rgb, flash_amount);
 
 	vec3 final_rgb = mix(body_rgb, active_outline.rgb, is_outline);
 	ALBEDO = final_rgb;
 	EMISSION = rage_color.rgb * (rage_intensity * (0.28 + 0.35 * pulse) * max(is_outline, 0.25))
-		+ flash_color.rgb * (flash_amount * 0.85);
+		+ flash_color.rgb * (flash_amount * 0.85)
+		+ rim_glow * 0.16;
 	ALPHA = out_alpha * tint_color.a;
 }
