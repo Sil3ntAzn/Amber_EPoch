@@ -4056,7 +4056,10 @@ func _mount_wild_creature_3d(creature: OverworldWildCreature) -> void:
 	var bb := HD2DSpriteBillboard.new()
 	bb.name = "WildBillboard"
 	rig.add_child(bb)
-	var tex := FusionSpriteBuilder._resolve_base_texture(creature.species_id)
+	var ded_sh_w: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(creature.species_id) if creature.is_shiny else null
+	var tex: Texture2D = ded_sh_w
+	if tex == null:
+		tex = FusionSpriteBuilder._resolve_base_texture(creature.species_id)
 	if tex == null:
 		tex = BW2SpriteAtlas.get_species_texture(creature.species_id)
 	if tex != null:

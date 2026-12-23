@@ -448,7 +448,9 @@ func _build_ui() -> void:
 
 
 func _load_species_tex(sp: String) -> Texture2D:
-	var tex: Texture2D = SpriteRegistry.get_battle_sprite(sp)
+	var tex: Texture2D = FusionSpriteBuilder._resolve_base_texture(sp)
+	if tex == null:
+		tex = SpriteRegistry.get_battle_sprite(sp)
 	if tex == null:
 		PortedDexLoader.ensure_loaded()
 		tex = PortedDexLoader.get_base_sprite(sp)

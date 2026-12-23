@@ -777,6 +777,70 @@ func _run_all() -> void:
 	bshop.queue_free()
 	await _wait_frames(4)
 
+	# ------------------------------------------------------------------
+	# 10. HIDDEN GROTTO & HIDDEN SPECIES SPRITE PARITY (v1.6.29)
+	# ------------------------------------------------------------------
+	# 10a. Triassic Ridge Hidden Grotto seeded with Kindlony (must render Kindlony, NOT fallback Velorix!)
+	GameState.active_grotto_id = "grotto_triassic_ridge"
+	GameState.grotto_states["grotto_triassic_ridge"] = {
+		"status": "creature",
+		"payload_id": "kindlony",
+		"bonus_move": "dragon_dance",
+		"hidden_ability": "drought",
+		"level": 18,
+		"is_shiny": false,
+		"discovered": true,
+	}
+	var grotto_a := (load("res://overworld/hidden_grotto_interior.tscn") as PackedScene).instantiate() as HiddenGrottoInterior
+	add_child(grotto_a)
+	await _wait_frames(12)
+	var g_bb_a := grotto_a.find_child("HD2DGrottoCreature", true, false) as HD2DSpriteBillboard
+	var expected_kindlony_tex := FusionSpriteBuilder._resolve_base_texture("kindlony")
+	var velorix_tex := FusionSpriteBuilder._resolve_base_texture("velorix")
+	var enc_a := GameState.build_grotto_creature_encounter("grotto_triassic_ridge")
+	_check(is_instance_valid(g_bb_a) and str(g_bb_a.get_meta("grotto_species_id", "")) == "kindlony", "Hidden Grotto 3D pedestal resolves exact payload_id 'kindlony' (got '%s')" % (str(g_bb_a.get_meta("grotto_species_id", "")) if is_instance_valid(g_bb_a) else "missing"))
+	_check(is_instance_valid(g_bb_a) and g_bb_a.sprite.texture == expected_kindlony_tex and g_bb_a.sprite.texture != velorix_tex, "Hidden Grotto 3D pedestal texture matches Kindlony (NOT Velorix fallback)")
+	_check(str((enc_a.get("encounter", {}) as Dictionary).get("species_id", "")) == "kindlony", "Hidden Grotto battle encounter matches 3D pedestal species 'kindlony'")
+	await _capture_png("v1629_01_hidden_grotto_kindlony.png")
+	grotto_a.queue_free()
+	await _wait_frames(4)
+
+	# 10b. Jurassic Canopy Hidden Grotto seeded with Shiny Finnyx (exact species + shiny visuals!)
+	GameState.active_grotto_id = "grotto_jurassic_canopy"
+	GameState.grotto_states["grotto_jurassic_canopy"] = {
+		"status": "creature",
+		"payload_id": "finnyx",
+		"bonus_move": "aura_sphere",
+		"hidden_ability": "drizzle",
+		"level": 28,
+		"is_shiny": true,
+		"discovered": true,
+	}
+	var grotto_b := (load("res://overworld/hidden_grotto_interior.tscn") as PackedScene).instantiate() as HiddenGrottoInterior
+	add_child(grotto_b)
+	await _wait_frames(12)
+	var g_bb_b := grotto_b.find_child("HD2DGrottoCreature", true, false) as HD2DSpriteBillboard
+	var finnyx_ded_sh := ShinyVisuals.load_dedicated_shiny_texture("finnyx")
+	var finnyx_base := FusionSpriteBuilder._resolve_base_texture("finnyx")
+	var g_bb_b_shiny_ok := is_instance_valid(g_bb_b) and g_bb_b.sprite != null and (
+		(finnyx_ded_sh != null and g_bb_b.sprite.texture == finnyx_ded_sh)
+		or (finnyx_ded_sh == null and g_bb_b.sprite.texture == finnyx_base and g_bb_b.sprite.material_override != null)
+	)
+	_check(is_instance_valid(g_bb_b) and str(g_bb_b.get_meta("grotto_species_id", "")) == "finnyx" and bool(g_bb_b.get_meta("grotto_is_shiny", false)), "Jurassic Hidden Grotto pedestal resolves exact payload_id 'finnyx' with is_shiny=true")
+	_check(g_bb_b_shiny_ok and g_bb_b.sprite.texture != velorix_tex, "Shiny Hidden Grotto Finnyx renders Finnyx shiny sprite/shader on 3D pedestal")
+	await _capture_png("v1629_02_hidden_grotto_shiny_finnyx.png")
+	grotto_b.queue_free()
+	await _wait_frames(4)
+
+	# 10c. Chrono-Rift Matrix silhouetted Legendaries match curated standalone Battle/Paleodex sprites
+	var cr_ui := ChronoRiftUI.new()
+	add_child(cr_ui)
+	await _wait_frames(4)
+	_check(cr_ui._load_species_tex("groudon") == FusionSpriteBuilder._resolve_base_texture("groudon"), "Chrono-Rift Matrix silhouetted Groudon uses curated standalone sprite matching Battle/Paleodex")
+	_check(cr_ui._load_species_tex("kyurem") == FusionSpriteBuilder._resolve_base_texture("kyurem"), "Chrono-Rift Matrix silhouetted Kyurem uses curated standalone sprite matching Battle/Paleodex")
+	cr_ui.queue_free()
+	await _wait_frames(4)
+
 	print("=======================================================")
 	print("VERIFY v1.6.22 PLAYTEST POLISH RESULT: %d PASSED, %d FAILED" % [_passed, _failed])
 	if _failed > 0:

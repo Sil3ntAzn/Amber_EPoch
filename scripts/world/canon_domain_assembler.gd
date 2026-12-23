@@ -3693,6 +3693,8 @@ func _load_boss_texture(species_id: String, shiny: bool) -> Dictionary:
 		if tex == null:
 			use_shiny_shader = true
 	if tex == null:
+		tex = FusionSpriteBuilder._resolve_base_texture(sp)
+	if tex == null:
 		tex = PortedDexLoader.get_base_sprite(sp)
 	if tex == null:
 		tex = SpriteRegistry.get_battle_sprite(sp)

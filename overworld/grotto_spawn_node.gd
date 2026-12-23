@@ -157,14 +157,19 @@ func _apply_visuals() -> void:
 			if is_instance_valid(_solid_col):
 				_solid_col.set_deferred("disabled", false)
 				_solid_col.disabled = false
-			var tex := creature_texture_override if creature_texture_override != null else BW2SpriteAtlas.get_species_texture(payload_id)
+			var ded_sh: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(payload_id) if (is_shiny and creature_texture_override == null) else null
+			var tex: Texture2D = creature_texture_override if creature_texture_override != null else ded_sh
+			if tex == null:
+				tex = FusionSpriteBuilder._resolve_base_texture(payload_id)
+			if tex == null:
+				tex = BW2SpriteAtlas.get_species_texture(payload_id)
 			_sprite.texture = tex
 			_sprite.visible = tex != null
 			if tex != null:
 				var sc := clampf(34.0 / maxf(1.0, tex.get_size().y), 0.35, 1.15)
 				_sprite.scale = Vector2(sc, sc)
 				_sprite.position = Vector2(0.0, -12.0)
-				_sprite.modulate = Color(1.16, 1.08, 0.72) if is_shiny else Color.WHITE
+				ShinyVisuals.apply_to_canvas_item(_sprite, payload_id, is_shiny and ded_sh == null)
 			if is_instance_valid(_aura_particles):
 				_aura_particles.color = Color(1.0, 0.86, 0.30, 0.85) if is_shiny else Color(0.24, 0.94, 1.0, 0.78)
 				_aura_particles.emitting = true

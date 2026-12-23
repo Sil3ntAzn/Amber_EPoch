@@ -319,7 +319,9 @@ func restore_camera(duration: float = 0.28) -> void:
 func _load_roamer_texture(species_id: String) -> Texture2D:
 	var sp := species_id.strip_edges().to_lower()
 	PortedDexLoader.ensure_loaded()
-	var tex: Texture2D = PortedDexLoader.get_base_sprite(sp)
+	var tex: Texture2D = FusionSpriteBuilder._resolve_base_texture(sp)
+	if tex == null:
+		tex = PortedDexLoader.get_base_sprite(sp)
 	if tex == null:
 		tex = SpriteRegistry.get_battle_sprite(sp)
 	if tex == null:

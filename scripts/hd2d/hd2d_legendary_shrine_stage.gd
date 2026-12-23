@@ -1348,7 +1348,9 @@ func _build_relic_pedestal() -> void:
 func _build_legendary_actor() -> void:
 	## Animated Overworld Legendary Sprite3D at the focal altar center + shadow + rune aura + dynamic lights!
 	PortedDexLoader.ensure_loaded()
-	var tex: Texture2D = PortedDexLoader.get_base_sprite(species_id)
+	var tex: Texture2D = FusionSpriteBuilder._resolve_base_texture(species_id)
+	if tex == null:
+		tex = PortedDexLoader.get_base_sprite(species_id)
 	if tex == null:
 		tex = BW2SpriteAtlas.get_species_texture(species_id)
 
@@ -1891,7 +1893,9 @@ func set_boss_rearing_cinematic_pose(active: bool) -> void:
 				target_size_m = 4.35
 		if tex == null:
 			PortedDexLoader.ensure_loaded()
-			tex = PortedDexLoader.get_base_sprite(species_id)
+			tex = FusionSpriteBuilder._resolve_base_texture(species_id)
+			if tex == null:
+				tex = PortedDexLoader.get_base_sprite(species_id)
 			if tex == null:
 				tex = BW2SpriteAtlas.get_species_texture(species_id)
 	if tex == null:

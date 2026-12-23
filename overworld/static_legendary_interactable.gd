@@ -269,7 +269,9 @@ func _refresh_textures_and_colors() -> void:
 	var sp_key := str(encounter_data.get("species_id")).strip_edges().to_lower()
 	if is_instance_valid(sprite_node):
 		PortedDexLoader.ensure_loaded()
-		var tex := PortedDexLoader.get_base_sprite(sp_key)
+		var tex: Texture2D = FusionSpriteBuilder._resolve_base_texture(sp_key)
+		if tex == null:
+			tex = PortedDexLoader.get_base_sprite(sp_key)
 		if tex == null:
 			tex = BW2SpriteAtlas.get_species_texture(sp_key)
 		sprite_node.texture = tex

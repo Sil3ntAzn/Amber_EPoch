@@ -1518,14 +1518,28 @@ static func _build_hidden_grotto(stage: Node3D, anims: Array[Dictionary], extra_
 	# Live 3D Creature or Amber-Tech Cache synced directly to GrottoSpawnNode!
 	var gstate: Dictionary = extra_refs.get("grotto_state", {}) as Dictionary
 	var spawn_nd: Node = extra_refs.get("spawn_node", null) as Node
-	var status := str(gstate.get("status", "empty"))
+	var status := str(gstate.get("status", "empty")).strip_edges().to_lower()
 	if status == "creature":
-		var sp_id := str(gstate.get("species_id", "velorix")).strip_edges().to_lower()
-		var ctex := BW2SpriteAtlas.get_species_texture(sp_id)
+		var sp_id := str(gstate.get("payload_id", gstate.get("species_id", ""))).strip_edges().to_lower()
+		if sp_id.is_empty() and spawn_nd is GrottoSpawnNode:
+			sp_id = (spawn_nd as GrottoSpawnNode).payload_id.strip_edges().to_lower()
+		var is_sh := bool(gstate.get("is_shiny", false))
+		if not is_sh and spawn_nd is GrottoSpawnNode:
+			is_sh = (spawn_nd as GrottoSpawnNode).is_shiny
+		var ded_sh: Texture2D = ShinyVisuals.load_dedicated_shiny_texture(sp_id) if (is_sh and not sp_id.is_empty()) else null
+		var ctex: Texture2D = ded_sh
+		if ctex == null and not sp_id.is_empty():
+			ctex = FusionSpriteBuilder._resolve_base_texture(sp_id)
+		if ctex == null and not sp_id.is_empty():
+			ctex = BW2SpriteAtlas.get_species_texture(sp_id)
 		if ctex != null:
 			var cbb := HD2DSpriteBillboard.new()
 			cbb.name = "HD2DGrottoCreature"
+			cbb.set_meta("grotto_species_id", sp_id)
+			cbb.set_meta("grotto_is_shiny", is_sh)
 			cbb.set_creature_texture(ctex, 1.15, false, true, sp_id)
+			if is_sh and cbb.sprite != null:
+				ShinyVisuals.apply_to_sprite_3d(cbb.sprite, sp_id, true, false)
 			cbb.position = ped_p + Vector3(0.0, 0.26, 0.0)
 			stage.add_child(cbb)
 			anims.append({ "kind": "sync_visible_bob", "node": cbb, "source": spawn_nd, "base_y": 0.26, "amp": 0.06, "speed": 3.0 })

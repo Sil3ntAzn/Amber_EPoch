@@ -476,6 +476,8 @@ func spawn_creature_3d(species_id: String, pos: Vector3, height_m: float = 1.85,
 		if tex == null:
 			use_shiny_shader = true
 	if tex == null:
+		tex = FusionSpriteBuilder._resolve_base_texture(sp_key)
+	if tex == null:
 		tex = PortedDexLoader.get_base_sprite(sp_key)
 	if tex == null:
 		tex = BW2SpriteAtlas.get_species_texture(sp_key)

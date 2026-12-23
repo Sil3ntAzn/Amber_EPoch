@@ -2525,7 +2525,7 @@ func _sync_actors(delta: float) -> void:
 			if show_e:
 				var t2 := (target_obj as Node2D).global_position
 				var t3 := _map_2d_to_3d(t2)
-				var base_y := get_lab_elevation_y(t2) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(t2) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(t2) if room_kind == "trial_arena" else 0.0))
+				var base_y := get_lab_elevation_y(t2) if room_kind == "valencius_lab" else (_get_elemental_gym_elevation_y(t2) if (room_kind == "trial_arena" and _is_elemental_gym) else (get_trial_arena_elevation_y(t2) if room_kind == "trial_arena" else (1.02 if room_kind == "hidden_grotto" else 0.0)))
 				_e_keycap_3d.position = Vector3(t3.x, base_y + 1.56 + sin(_anim_t * 5.0) * 0.07, t3.z)
 
 		if is_instance_valid(camera):

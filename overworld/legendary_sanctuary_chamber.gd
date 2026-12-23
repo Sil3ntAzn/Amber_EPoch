@@ -402,7 +402,9 @@ func _apply_boss_sprite_texture() -> void:
 		return
 	PortedDexLoader.ensure_loaded()
 	var sp_key := legendary_species_id.strip_edges().to_lower()
-	var tex: Texture2D = PortedDexLoader.get_base_sprite(sp_key)
+	var tex: Texture2D = FusionSpriteBuilder._resolve_base_texture(sp_key)
+	if tex == null:
+		tex = PortedDexLoader.get_base_sprite(sp_key)
 	if tex == null:
 		tex = BW2SpriteAtlas.get_species_texture(sp_key)
 	boss_sprite_node.texture = tex
@@ -693,6 +695,8 @@ func _show_cry_dialogue_box(disp_name: String, sp_key: String, line_text: String
 	var roar_port_path := "res://assets/sprites/legendaries/%s_portrait_roar.png" % sp_key.strip_edges().to_lower()
 	if ResourceLoader.exists(roar_port_path):
 		sp_tex = ResourceLoader.load(roar_port_path) as Texture2D
+	if sp_tex == null:
+		sp_tex = FusionSpriteBuilder._resolve_base_texture(sp_key)
 	if sp_tex == null:
 		sp_tex = PortedDexLoader.get_base_sprite(sp_key)
 	if sp_tex == null:

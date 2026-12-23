@@ -4313,7 +4313,9 @@ func _resolve_battler_texture(b: ArenaBattler, custom_dict: Dictionary = {}) -> 
 		var want_shiny_d := b.is_shiny or bool(d.get("is_shiny", false))
 		var sr_key := SpriteRegistry.resolve_creature_key(d)
 		var sr_alt := SpriteRegistry.get_creature_alt_index(d)
-		if not has_dedicated_leg_form and not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
+		var is_single_base_d := (not bool(d.get("is_fused", false))) and (not bool(d.get("is_triple_fused", false)))
+		var has_custom_standalone_d := is_single_base_d and sr_alt == 0 and (not BW2SpriteAtlas.resolve_standalone_species_path(sr_key).is_empty())
+		if not has_dedicated_leg_form and not has_custom_standalone_d and not sr_key.is_empty() and SpriteRegistry.has_manifest_entry(sr_key):
 			var d_var := FusionSpriteBuilder.normalize_variant(str(d.get("fusion_sprite_variant", FusionSpriteBuilder.VARIANT_BADASS)))
 			if (not bool(d.get("is_fused", false))) or d_var == FusionSpriteBuilder.VARIANT_BADASS:
 				var sr_tex := SpriteRegistry.get_battle_sprite(sr_key, sr_alt, want_shiny_d)
@@ -4349,15 +4351,16 @@ func _resolve_battler_texture(b: ArenaBattler, custom_dict: Dictionary = {}) -> 
 		if sp_tex != null:
 			return sp_tex
 	var b_vis_key := b.current_form_id if (not b.current_form_id.is_empty() and LegendaryFormManager.has_form(b.current_form_id)) else b.species_id
-	if SpriteRegistry.has_manifest_entry(b_vis_key):
-		var sr_b_tex := SpriteRegistry.get_battle_sprite(b_vis_key, 0, b.is_shiny)
-		if sr_b_tex != null:
-			return sr_b_tex
 	if b.is_shiny:
 		var ded_sh_b := ShinyVisuals.load_dedicated_shiny_texture(b_vis_key)
 		if ded_sh_b != null:
 			return ded_sh_b
-	return BW2SpriteAtlas.get_species_texture(b_vis_key)
+	var has_custom_standalone_b := not BW2SpriteAtlas.resolve_standalone_species_path(b_vis_key).is_empty()
+	if not has_custom_standalone_b and SpriteRegistry.has_manifest_entry(b_vis_key):
+		var sr_b_tex := SpriteRegistry.get_battle_sprite(b_vis_key, 0, b.is_shiny)
+		if sr_b_tex != null:
+			return sr_b_tex
+	return FusionSpriteBuilder._resolve_base_texture(b_vis_key)
 
 
 func _refresh_sprites() -> void:
